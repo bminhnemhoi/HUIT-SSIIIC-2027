@@ -1,7 +1,7 @@
 # Xác nhận từ Ban Tổ chức — email phản hồi ngày 08/12/2026
 
 > **Nguồn:** email trả lời của **ThS. Vũ Văn Vinh — Trưởng BTC** (`vinhvv@huit.edu.vn`), nhận lúc ~08:05 sáng 08/12/2026.
-> **Trả lời cho:** email đội Fprinciples (ĐH Tôn Đức Thắng) gửi BTC lúc 20:59 ngày 07/12/2026.
+> **Trả lời cho:** email một đội khách mời ngoài trường gửi BTC lúc 20:59 ngày 07/12/2026.
 > Bản gốc có chứa email cá nhân trong phần header nên **không đưa lên repo**; dưới đây là phần nội dung của BTC.
 
 ## Nội dung BTC xác nhận (trích nguyên văn)
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | Ngày Vòng Loại: 12/12 hay 13/12/2026? | ✅ Có | **Thứ Bảy 12/12/2026, Hội trường C.** Mục 1 của Thông báo 40/TB-KCNTT (ghi 13/12) là sai/chưa cập nhật. |
 | 2 | Chưa có GVHD thì có đăng ký được không? | ✅ Có | **Được đăng ký** khi chưa có GVHD. |
-| 3 | Form đăng ký có áp dụng cho đội khách mời (ĐH Tôn Đức Thắng) không? | ❌ Không nói rõ | Mail đáp "nhóm em vẫn có thể đăng ký" — ngầm hiểu là được, nhưng chưa nêu rõ. |
+| 3 | Form đăng ký có áp dụng cho đội khách mời ngoài trường không? | ❌ Không nói rõ | Mail đáp "nhóm em vẫn có thể đăng ký" — ngầm hiểu là được, nhưng chưa nêu rõ. |
 | 4 | Ngoài form có cần xác nhận của Trường/Khoa hay giấy tờ khác không? | ❌ Không nói | **Chưa rõ.** |
 | — | Nếu chưa có GVHD thì bổ sung sau hay nhờ Khoa phân công? | ❌ Không nói | **Chưa rõ** (đây là câu hỏi phụ trong mục 2 của mail gốc). |
 
