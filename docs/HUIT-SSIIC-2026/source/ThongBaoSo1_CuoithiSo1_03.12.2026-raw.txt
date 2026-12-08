@@ -1,0 +1,135 @@
+
+===== PAGE 1/4 =====
+Mẫu 01_KHTC-RL 
+TRƯỜNG ĐẠI HỌC CÔNG THƯƠNG 
+THÀNH PHỐ HỒ CHÍ MINH 
+KHOA CÔNG NGHỆ THÔNG TIN 
+CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM 
+Độc lập - Tự do - Hạnh phúc 
+Số: 40/TB-KCNTT 
+Tp.HCM, ngày 03 tháng 12 năm 2026 
+THÔNG BÁO 
+Tổ chức hoạt động học thuật dành cho sinh viên năm học 2026 - 2027 
+Cuộc thi “HUIT Smart Software and Information Systems Innovation Challenge 2026” 
+Căn cứ thông báo số 1230/TB-DCT ngày 21 tháng 09 năm 2026 về việc Tổ chức hoạt động học 
+thuật dành cho sinh viên năm học 2026 - 2027 trường Đại học Công Thương Thành phố  
+Hồ Chí Minh; 
+Căn cứ quyết định số 4006/QĐ-DCT ngày 16 tháng 09 năm 2026 về việc Chi hỗ trợ học thuật 
+cho sinh viên năm học 2026 - 2027 trường Đại học Công Thương Thành phố Hồ Chí Minh; 
+Căn cứ kế hoạch tổ chức các hoạt động học thuật cho sinh viên Khoa Công nghệ Thông tin, 
+năm học 2026 - 2027. 
+Khoa Công nghệ Thông tin xây dựng kế hoạch tổ chức cuộc thi HUIT Smart Software and 
+Information Systems Innovation Challenge 2026 (HUIT SSIIC 2026) như sau: 
+I. MỤC ĐÍCH - YÊU CẦU 
+1. Mục đích 
+- Tổ chức các hoạt động học thuật sinh viên thuộc lĩnh vực Công nghệ thông tin mang tính chất 
+thường niên. 
+- Tạo môi trường để sinh viên đề xuất ý tưởng, sản phẩm công nghệ sáng tạo thuộc lĩnh vực Kỹ 
+thuật phần mềm và Hệ thống thông tin. 
+- Tạo mối quan hệ, đoàn kết, giúp đỡ, chia sẻ kinh nghiệm trong học tập và học thuật của sinh viên 
+tại Khoa Công nghệ Thông tin.  
+- Phát hiện và bồi dưỡng những sinh viên có tư duy và năng lực nghiên cứu, có khả năng thực hiện 
+các đề tài thuộc lĩnh vực Công nghệ Thông tin thông qua các cuộc thi học thuật. 
+- Phát triển kỹ năng thuyết trình, bảo vệ quan điểm cá nhân và trình bày vấn đề thực hiện của  
+sinh viên. 
+- Tạo sân chơi về học thuật cho tất cả sinh viên Khoa Công nghệ Thông tin nhằm phát triển các 
+hướng nghiên cứu để phục vụ cho các định hướng nghiên cứu khoa học. 
+- Kết quả các cuộc thi học thuật có thể tuyển chọn một số đề tài có tính ứng dụng thực tiễn để phát 
+triển, mở rộng và tham dự các cuộc thi SV NCKH cấp Trường và các cuộc thi cấp cao hơn. 
+- Gắn kết hoạt động học thuật với chuẩn đầu ra của các chương trình đào tạo, góp phần nâng cao 
+chất lượng đào tạo theo định hướng ứng dụng thực tiễn.  
+
+===== PAGE 2/4 =====
+Mẫu 01_KHTC-RL 
+- Kết nối nhu cầu nhân lực và công nghệ thực tế từ doanh nghiệp với chương trình đào tạo, tạo cơ 
+hội thực tập, tuyển dụng và hợp tác nghiên cứu giữa Khoa và doanh nghiệp. 
+- Quảng bá hình ảnh, năng lực đào tạo và nghiên cứu khoa học của Khoa Công nghệ Thông tin 
+đến sinh viên, doanh nghiệp và cộng đồng học thuật. 
+2. Yêu cầu 
+- Nội dung học thuật tổ chức cho tất cả sinh viên thuộc lĩnh vực Công nghệ Thông tin. 
+- Công tác tổ chức chương trình học thuật đảm bảo chu đáo, phát huy hoạt động kết nối, hỗ trợ 
+sinh viên trong quá trình triển khai; đúng nhu cầu thực tiễn của sinh viên; bám sát các vấn đề 
+công nghệ và thực tiễn mà doanh nghiệp đang triển khai.  
+- Các đề tài đăng ký tham gia phải có đầy đủ hồ sơ, thông tin, nộp và lưu trữ về Khoa trong thời 
+gian quy định.  
+- Tổ chức cuộc thi đảm bảo tính thiết thực, hiệu quả và tiết kiệm.  
+- Nội dung trình bày, đề tài tham gia phải đảm bảo tính trung thực học thuật, không vi phạm bản 
+quyền, sở hữu trí tuệ, có quy định rõ về tỷ lệ trùng lặp, tỉ lệ sử dụng AI hỗ trợ (nếu có).  
+- Có sự tham gia phối hợp của giảng viên hướng dẫn, đảm bảo tính khoa học và khả thi của đề tài 
+trước khi đăng ký dự thi.  
+- Có tiêu chí, thang điểm đánh giá rõ ràng, công khai, thành lập hội đồng chấm thi/giám khảo phù 
+hợp với từng ngành đào tạo.  
+- Đảm bảo công tác truyền thông (thông báo, poster, mạng xã hội...) để thu hút sự tham gia rộng 
+rãi của sinh viên toàn Khoa.  
+- Đảm bảo kinh phí tổ chức được dự trù, sử dụng đúng quy định và được phê duyệt trước khi triển 
+khai. 
+II. TỔ CHỨC THỰC HIỆN 
+1. Thời gian và địa điểm 
+- Vòng loại: 
++ Thời gian: Sáng chủ nhật, ngày 13/12/2026  
++ Địa điểm tổ chức: Hội trường C 
++ Khách mời: Các Trường Đại học trong khu vực Thành phố Hồ Chí Minh 
+- Vòng chung kết: 
++ Thời gian: Sáng chủ nhật, ngày 17/01/2027 
++ Địa điểm tổ chức: Hội trường C 
+ 
+ 
+
+===== PAGE 3/4 =====
+Mẫu 01_KHTC-RL 
+2. Cơ cấu giải thưởng 
++ 01 giải Nhất: 5.000.000 đồng và giấy chứng nhận. 
++ 01 giải Nhì: 3.000.000 đồng và giấy chứng nhận. 
++ 01 giải Ba: 2.000.000 đồng và giấy chứng nhận. 
++ 05 giải Khuyến khích: 1.000.000 đồng/giải và giấy chứng nhận. 
+3.  Tiến độ thực hiện 
+- Thời gian đăng ký: Từ 01/12/2026 đến 08/12/2026, đăng ký trực tuyến qua đường link sau: 
+https://forms.gle/9jc5hbxnWng8gx969 
+- Thời gian tổ chức vòng loại: Sáng Thứ 7, ngày 12/12/2026. 
+- Thời gian tổ chức Vòng chung kết: Sáng Thứ 6, ngày 08/01/2027. 
+4. Đối tượng tham gia 
+- Sinh viên Khoa Công nghệ Thông tin và sinh viên quan tâm trong Trường;  
+- Sinh viên đội thi mời từ các Trường Đại học trong khu vực Thành phố Hồ Chí Minh.  
+- Số lượng sinh viên (dự kiến) tham gia (Trong trường và ngoài trường): 120 - 180 sinh viên 
+- Số lượng sinh viên cổ vũ: 300 sinh viên 
+5. Nội dung tổ chức 
+- Sinh viên tham gia HUIT SSIIC 2026 theo cá nhân hoặc nhóm và đề xuất một ý tưởng/sản phẩm 
+công nghệ sáng tạo thuộc lĩnh vực Kỹ thuật phần mềm và Hệ thống thông tin. Đề tài cần hướng 
+đến giải quyết một vấn đề thực tế trong học tập, doanh nghiệp, sản xuất, dịch vụ hoặc đời sống 
+xã hội, khuyến khích ứng dụng các công nghệ mới như AI, Data Analytics, Cloud Computing, 
+IoT và các nền tảng số. 
+- Các đội thi cần phân tích bài toán, thiết kế giải pháp và xây dựng sản phẩm mẫu (prototype) 
+hoặc hệ thống có khả năng minh họa các chức năng chính. Sản phẩm cần thể hiện rõ tính sáng 
+tạo, tính khả thi, khả năng ứng dụng thực tế và giá trị mà giải pháp mang lại. Sinh viên cần vận 
+dụng kiến thức về phân tích và thiết kế hệ thống, phát triển phần mềm, cơ sở dữ liệu, giao diện 
+người dùng và các công nghệ phù hợp với đề tài. 
+- Ở vòng trình bày, mỗi đội chuẩn bị báo cáo ngắn, slide thuyết trình và demo sản phẩm trước 
+Ban giám khảo đánh giá. Nội dung cần trình bày rõ vấn đề, giải pháp đề xuất, kiến trúc hệ thống, 
+công nghệ sử dụng, các chức năng nổi bật, kết quả đạt được và định hướng phát triển. Các đội 
+được khuyến khích nhấn mạnh tính thông minh (Smart), tính đổi mới sáng tạo (Innovation) và 
+khả năng triển khai thực tế của sản phẩm. 
+ 
+ 
+
+===== PAGE 4/4 =====
+Mẫu 01_KHTC-RL 
+Mọi thắc mắc sinh viên liên hệ: 
+• ThS. Vũ Văn Vinh - Trưởng Ban Tổ chức. Email: vinhvv@huit.edu.vn 
+• ThS. Nguyễn Văn Lễ - Phó Trưởng Ban Tổ chức. Email: lenv@huit.edu.vn 
+• TS. Trần Thị Thanh Dịu - Phó Trưởng Ban Tổ chức. Email: diuttt@huit.edu.vn 
+• Khoa CNTT, Trường Đại học Công Thương TP.HCM, phòng B107, 140 Lê Trọng Tấn, P. Tây 
+Thạnh, TP.HCM. Website: https://fit.huit.edu.vn/. 
+Trân trọng./. 
+ 
+ 
+TM. BAN TỔ CHỨC 
+ 
+ 
+ 
+ 
+Vũ Văn Vinh 
+Nơi nhận: 
+- Phòng CTSV để tính ĐRL; 
+- BCN Khoa CNTT để báo cáo; 
+- GV, CVHT, HV, SV khoa CNTT; 
+- Lưu: VP khoa CNTT 

@@ -1,0 +1,253 @@
+{
+  "meta": {
+    "name": "Huit Smart Software And Information Systems Innovation Challenge 2026",
+    "abbreviation": "HUIT SSIIC 2026",
+    "edition": 2026,
+    "language": "vi",
+    "authoritative_source": "TheLeCuocThi01_Final_03.12.2026.pdf",
+    "authoritative_source_pages": 5,
+    "rules_signed_date": "2026-11-25",
+    "companion_notice": "ThongBaoSo1_CuoithiSo1_03.12.2026.pdf (Số 40/TB-KCNTT, 03/12/2026)",
+    "compiled_at": "2026-12-07",
+    "web_crawled_at": "2026-12-08",
+    "supersedes": "Thể lệ cuộc thi HUIT SSIIC 2026.pdf (bản nháp không ghi ngày ký)"
+  },
+  "document_versions": [
+    {
+      "file": "Thể lệ cuộc thi HUIT SSIIC 2026.pdf",
+      "signed_date": null,
+      "status": "draft_obsolete",
+      "note": "Bản nháp, không ngày ký; số liệu cũ (13 triệu/06 giải; 01–05 thành viên; 13/12 & 17/01)."
+    },
+    {
+      "file": "TheLeCuocThi01_Final_03.12.2026.pdf",
+      "signed_date": "2026-11-25",
+      "status": "authoritative",
+      "note": "Bản thể lệ chính thức, ký bởi Trưởng BTC Vũ Văn Vinh."
+    },
+    {
+      "file": "ThongBaoSo1_CuoithiSo1_03.12.2026.pdf",
+      "signed_date": "2026-12-03",
+      "status": "companion_with_internal_conflict",
+      "note": "Thông báo kế hoạch; mục 1 ghi 13/12 & 17/01, mục 3 ghi 12/12 & 08/01."
+    }
+  ],
+  "open_conflicts": [
+    {
+      "item": "Ngày Vòng Loại",
+      "values": ["Thứ Bảy 12/12/2026 (Thể lệ Final, Thông báo mục 3)", "Chủ nhật 13/12/2026 (Thông báo mục 1)"],
+      "recommended": "2026-12-12",
+      "action": "Xác nhận với BTC"
+    },
+    {
+      "item": "Ngày Vòng Chung kết",
+      "values": ["Thứ Sáu 08/01/2027 (Thể lệ Final, Thông báo mục 3)", "Chủ nhật 17/01/2027 (Thông báo mục 1)"],
+      "recommended": "2027-01-08",
+      "action": "Xác nhận với BTC"
+    }
+  ],
+  "organizer": {
+    "institution": "Trường Đại học Công Thương Thành phố Hồ Chí Minh",
+    "institution_abbr": "HUIT",
+    "faculty": "Khoa Công nghệ Thông tin",
+    "host_departments": ["Bộ môn Kỹ thuật Phần mềm", "Bộ môn Hệ thống Thông tin"],
+    "legal_basis": [
+      "Thông báo số 1230/TB-DCT ngày 21/09/2026",
+      "Quyết định số 4006/QĐ-DCT ngày 16/09/2026",
+      "Kế hoạch tổ chức hoạt động học thuật năm học 2026–2027 của Khoa CNTT"
+    ]
+  },
+  "purpose": [
+    "Hướng đến ý tưởng/sản phẩm công nghệ sáng tạo trong Kỹ thuật phần mềm và Hệ thống thông tin, giải quyết bài toán thực tế",
+    "Khuyến khích ứng dụng AI, Data Analytics, Cloud Computing, IoT và nền tảng số",
+    "Tạo môi trường học thuật năng động để sinh viên đề xuất ý tưởng và xây dựng sản phẩm",
+    "Giao lưu, chia sẻ kinh nghiệm học tập và nghiên cứu với sinh viên các trường đại học bạn",
+    "Phát hiện, bồi dưỡng sinh viên có tư duy sáng tạo; rèn phân tích, thiết kế hệ thống, thuyết trình, bảo vệ giải pháp",
+    "Tuyển chọn đề tài ứng dụng cao để tiếp tục dự thi Sinh viên NCKH cấp Trường và các cuộc thi cao hơn",
+    "Gắn hoạt động học thuật với chuẩn đầu ra; kết nối doanh nghiệp về thực tập, tuyển dụng, hợp tác nghiên cứu"
+  ],
+  "eligibility": {
+    "primary": "Sinh viên Khoa CNTT và sinh viên quan tâm thuộc HUIT",
+    "guest": "Sinh viên các đội thi khách mời từ các Trường Đại học trong khu vực Thành phố Hồ Chí Minh",
+    "expected_scale": {
+      "contestants": "120-180",
+      "audience": 300
+    }
+  },
+  "team_rules": {
+    "min_members": 2,
+    "max_members": 5,
+    "individual_allowed": true,
+    "max_teams_per_student": 1,
+    "advisor_required": true,
+    "advisors_per_team": 1,
+    "team_leader_required": true
+  },
+  "topic": {
+    "fields": ["Kỹ thuật phần mềm", "Hệ thống thông tin"],
+    "target_domains": ["học tập", "doanh nghiệp", "sản xuất", "dịch vụ", "đời sống xã hội"],
+    "encouraged_technologies": ["AI", "Data Analytics", "Cloud Computing", "IoT", "nền tảng số"],
+    "required_work": [
+      "Phân tích bài toán",
+      "Thiết kế giải pháp",
+      "Xây dựng sản phẩm mẫu/prototype thể hiện các chức năng chính",
+      "Vận dụng phân tích–thiết kế hệ thống, phát triển phần mềm, cơ sở dữ liệu, giao diện người dùng"
+    ],
+    "key_highlight_factors": ["Smart", "Innovation", "khả năng triển khai thực tế"]
+  },
+  "timeline": [
+    {
+      "milestone": "Công bố kế hoạch và thể lệ",
+      "start": "2026-11-21",
+      "end": null,
+      "location": null
+    },
+    {
+      "milestone": "Đăng ký dự thi",
+      "start": "2026-12-01",
+      "end": "2026-12-08",
+      "location": null,
+      "channel": "https://forms.gle/9jc5hbxnWng8gx969"
+    },
+    {
+      "milestone": "Vòng Loại (theo Thể lệ Final)",
+      "start": "2026-12-12T07:30",
+      "end": "2026-12-12T11:30",
+      "location": "Hội trường C, HUIT, 140 Lê Trọng Tấn, P. Tây Thạnh, TP.HCM",
+      "conflict": "Thông báo mục 1 ghi 13/12/2026"
+    },
+    {
+      "milestone": "Vòng Chung kết và Trao giải (theo Thể lệ Final)",
+      "start": "2027-01-08T07:30",
+      "end": "2027-01-08T11:30",
+      "location": "Hội trường C, HUIT",
+      "conflict": "Thông báo mục 1 ghi 17/01/2027"
+    }
+  ],
+  "rounds": [
+    {
+      "name": "Vòng Loại",
+      "date": "2026-12-12",
+      "weekday": "Thứ Bảy",
+      "time": "07:30-11:30",
+      "tasks": [
+        "Chuẩn bị báo cáo ngắn",
+        "Chuẩn bị slide thuyết trình",
+        "Trình bày ý tưởng và demo/prototype trước Hội đồng BGK"
+      ],
+      "advancement": "Chọn tối đa 12-15 đội xuất sắc vào Chung kết"
+    },
+    {
+      "name": "Vòng Chung kết và Trao giải",
+      "date": "2027-01-08",
+      "weekday": "Thứ Sáu",
+      "time": "07:30-11:30",
+      "agenda": [
+        { "time": "07:30-08:00", "activity": "Đón tiếp đại biểu, BGK, điểm danh thí sinh và sinh viên cổ vũ" },
+        { "time": "08:00-08:15", "activity": "Khai mạc" },
+        { "time": "08:15-10:45", "activity": "Thuyết trình, demo sản phẩm, trả lời vấn đáp" },
+        { "time": "10:45-11:30", "activity": "Tổng kết, công bố kết quả, trao giải" }
+      ],
+      "time_per_team": {
+        "total_minutes": "10-15",
+        "presentation_and_demo": "7-10",
+        "qa": "3-5"
+      },
+      "presentation_must_cover": [
+        "Vấn đề thực tế",
+        "Giải pháp đề xuất",
+        "Kiến trúc hệ thống",
+        "Công nghệ sử dụng",
+        "Các chức năng nổi bật",
+        "Kết quả đạt được",
+        "Định hướng phát triển/triển khai thực tế"
+      ],
+      "advancement": "Chọn 06 đội điểm cao nhất để xếp hạng và trao giải"
+    }
+  ],
+  "registration_form": {
+    "short_url": "https://forms.gle/9jc5hbxnWng8gx969",
+    "resolved_url": "https://docs.google.com/forms/d/e/1FAIpQLSevSMFpLHRPn5FH7oyjk0xUEbmaqxL1ULgiHjwS_AI0FT084w/viewform",
+    "title": "Đăng ký dự thi cuộc thi học thuật Huit Smart Software And Information Systems Innovation Challenge 2026",
+    "deadline": "2026-12-08 (hết ngày)",
+    "status_checked_2026-12-08": "open",
+    "first_page_fields": [
+      { "label": "Tên đề tài dự kiến", "required": true },
+      { "label": "Công nghệ áp dụng (VD: AI, Data Analytics, Cloud, IoT…)", "required": false },
+      { "label": "Giảng viên hướng dẫn", "required": true }
+    ],
+    "note": "Form còn các trang sau nút 'Tiếp' chưa xem được; trường thông tin thành viên có thể nằm ở đó."
+  },
+  "web_presence": {
+    "checked_at": "2026-12-08",
+    "fit_huit_edu_vn_announcement_found": false,
+    "pages_checked": ["https://fit.huit.edu.vn", "https://fit.huit.edu.vn/thong-bao", "https://fit.huit.edu.vn/thong-bao/2", "https://fit.huit.edu.vn/thong-bao/3"],
+    "detail": "source/web-crawl-2026-12-08.md"
+  },
+  "submission": {
+    "registration_fields":["họ tên", "MSSV", "lớp", "khoa", "trường", "email", "số điện thoại", "tên đề tài", "thông tin GVHD"],
+    "per_round_documents": ["Báo cáo ngắn mô tả đề tài", "Slide thuyết trình", "Link mã nguồn/video demo dự phòng (nếu có)"],
+    "submission_channel": "Theo thông báo của Ban Tổ chức trước mỗi vòng"
+  },
+  "judging": {
+    "scale": 100,
+    "criteria_groups": [
+      "Phân tích bài toán & Tính cấp thiết",
+      "Tính thông minh (Smart) & Đổi mới sáng tạo (Innovation)",
+      "Chất lượng kỹ thuật & Mức độ hoàn thiện sản phẩm",
+      "Tính khả thi, giá trị ứng dụng & Định hướng phát triển",
+      "Báo cáo, thuyết trình, demo & Vấn đáp"
+    ],
+    "weights_published": false,
+    "detail_publication": "Phiếu chấm điểm công bố trước ngày chấm thi",
+    "judges_per_round": 5,
+    "judge_composition": {
+      "internal": 3,
+      "external": 2,
+      "description": "Giảng viên chuyên môn KTPM/HTTT + chuyên gia công nghệ doanh nghiệp"
+    }
+  },
+  "prizes": {
+    "total_cash_vnd": 15000000,
+    "total_awards": 8,
+    "awards": [
+      { "rank": "Nhất", "count": 1, "cash_vnd": 5000000 },
+      { "rank": "Nhì", "count": 1, "cash_vnd": 3000000 },
+      { "rank": "Ba", "count": 1, "cash_vnd": 2000000 },
+      { "rank": "Khuyến khích", "count": 5, "cash_vnd_each": 1000000 }
+    ],
+    "extras": ["Giấy chứng nhận/Giấy khen của Khoa CNTT", "Hoa chúc mừng"],
+    "adjustable": true
+  },
+  "rules": {
+    "originality": "Sản phẩm chưa từng đạt giải tại cuộc thi học thuật khác cấp tương đương trở lên",
+    "audit": "BTC có quyền kiểm tra mã nguồn, dữ liệu, sản phẩm thực tế",
+    "violations": ["vi phạm quy chế", "gian lận", "đạo văn", "vi phạm đạo đức AI", "vi phạm pháp luật"],
+    "penalty": "Hủy kết quả dự thi và thu hồi giải thưởng (nếu đã trao)",
+    "academic_integrity": "Tuân thủ quy định tỷ lệ trùng lặp và sử dụng công cụ AI hỗ trợ"
+  },
+  "ip": {
+    "responsibility": "Đội thi tự chịu trách nhiệm bản quyền ý tưởng, báo cáo, mã nguồn, dữ liệu, sản phẩm",
+    "organizer_rights": "Được dùng hình ảnh, thông tin nhóm tác giả, tóm tắt sản phẩm cho truyền thông/báo cáo/quảng bá",
+    "support": "Sản phẩm đủ điều kiện được tư vấn, hướng dẫn đăng ký bảo hộ SHTT"
+  },
+  "benefits": [
+    "Đội đạt giải được Khoa hỗ trợ, bồi dưỡng để dự SV NCKH cấp Trường và cuộc thi cao hơn",
+    "Cơ hội kết nối doanh nghiệp: thực tập, tuyển dụng, hợp tác nghiên cứu"
+  ],
+  "contacts": {
+    "head_of_organizing_committee": {
+      "name": "ThS. Vũ Văn Vinh",
+      "role": "Trưởng Ban Tổ chức",
+      "email": "vinhvv@huit.edu.vn"
+    },
+    "deputy_heads": [
+      { "name": "ThS. Nguyễn Văn Lễ", "role": "Phó Trưởng Ban Tổ chức", "email": "lenv@huit.edu.vn" },
+      { "name": "TS. Trần Thị Thanh Dịu", "role": "Phó Trưởng Ban Tổ chức", "email": "diuttt@huit.edu.vn" }
+    ],
+    "office": "Văn phòng Khoa CNTT, Phòng B107, 140 Lê Trọng Tấn, P. Tây Thạnh, TP.HCM",
+    "website": "https://fit.huit.edu.vn",
+    "channels": ["Website Khoa CNTT", "Fanpage Khoa Công nghệ Thông tin – HUIT", "Hệ thống Cố vấn học tập các lớp"]
+  },
+  "final_provisions": "Thể lệ có hiệu lực từ ngày ký; vấn đề phát sinh ngoài phạm vi quy định do BTC quyết định và là quyết định cuối cùng."
+}
