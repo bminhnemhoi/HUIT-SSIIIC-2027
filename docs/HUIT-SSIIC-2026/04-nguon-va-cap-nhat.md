@@ -37,7 +37,12 @@ Text trích xuất tương ứng nằm trong `source/`:
 | Giám khảo | 5 giám khảo | **5 = 3 trong trường + 2 ngoài trường** |
 | Giải thưởng | 13.000.000 đ / 06 giải / 3 KK | **15.000.000 đ / 08 giải / 5 KK** |
 
-## 4. Mâu thuẫn cần xác minh (ưu tiên cao)
+## 4. Mâu thuẫn ngày thi và trạng thái xác minh
+
+| Mục | Trạng thái |
+|---|---|
+| **Vòng Loại** | ✅ **Đã giải quyết — Thứ Bảy 12/12/2026**, Hội trường C. BTC (ThS. Vũ Văn Vinh) xác nhận bằng email 08/12/2026. Xem [`source/xac-nhan-btc-2026-12-08.md`](source/xac-nhan-btc-2026-12-08.md). |
+| **Chung kết** | ⏳ **Còn mở** — 08/01/2027 (nghiêng về) hay 17/01/2027. BTC chưa xác nhận. |
 
 Thông báo 40/TB-KCNTT tự mâu thuẫn:
 
@@ -48,7 +53,17 @@ Thông báo 40/TB-KCNTT tự mâu thuẫn:
 
 Kiểm tra lịch: 12/12/2026 đúng là Thứ Bảy, 13/12/2026 là Chủ Nhật; 08/01/2027 đúng là Thứ Sáu, 17/01/2027 là Chủ Nhật. Cả hai cặp đều "đúng thứ" nên không phải lỗi gõ — đây là **hai phiên bản lịch khác nhau**.
 
-Thể lệ Final (25/11) và mục 3 của Thông báo (03/12) cùng ghi 12/12 & 08/01 → nhiều khả năng đây là lịch đã cập nhật; mục 1 có thể là bản copy chưa sửa. **Cần gọi/xác nhận với BTC** trước khi chốt.
+Thể lệ Final (25/11) và mục 3 của Thông báo (03/12) cùng ghi 12/12 & 08/01. BTC đã xác nhận Vòng Loại = 12/12, khớp hai nguồn này → mục 1 của Thông báo là bản chưa cập nhật. **Suy luận** (chưa được BTC nói rõ): Chung kết cũng là 08/01/2027. Nên hỏi BTC để chắc chắn.
+
+Đã được BTC trả lời (email 08/12/2026):
+- [x] Ngày Vòng Loại → 12/12/2026.
+- [x] Chưa có GVHD có đăng ký được không → **được**.
+
+Chưa được trả lời (có trong mail gốc của đội):
+- [ ] Form có áp dụng cho đội khách mời ngoài trường không (mail đáp "vẫn đăng ký được", ngầm hiểu là có).
+- [ ] Ngoài form có cần xác nhận của Trường/Khoa hoặc giấy tờ khác không.
+- [ ] Chưa có GVHD thì ô bắt buộc trên form điền gì; bổ sung sau hay nhờ Khoa phân công.
+- [ ] Ngày Chung kết (08/01 hay 17/01/2027).
 
 Các điểm khác cần hỏi BTC:
 - [ ] Hạn nộp hồ sơ từng vòng (Điều 5 chỉ ghi "theo thời hạn thông báo").

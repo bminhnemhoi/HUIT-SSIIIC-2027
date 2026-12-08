@@ -14,14 +14,17 @@ Trong thư mục có **03 tài liệu** với nội dung khác nhau:
 | `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký 25/11/2026, có tên Trưởng BTC | **Bản chuẩn — dùng bản này** |
 | `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | 03/12/2026, số 40/TB-KCNTT | Thông báo kế hoạch; **mâu thuẫn nội bộ về ngày thi** |
 
-**Mâu thuẫn timeline cần xác nhận với BTC:**
+**Mâu thuẫn timeline và trạng thái xác minh:**
+
+> ✅ **08/12/2026 — BTC (ThS. Vũ Văn Vinh, Trưởng BTC) đã xác nhận bằng email: Vòng Loại là sáng Thứ Bảy 12/12/2026 tại Hội trường C.** Mục 1 của Thông báo 40/TB-KCNTT (ghi 13/12) là sai. Chi tiết: [`source/xac-nhan-btc-2026-12-08.md`](source/xac-nhan-btc-2026-12-08.md).
+> ⏳ **Ngày Chung kết chưa được BTC xác nhận** (08/01/2027 hay 17/01/2027).
 
 | Vòng | Thể lệ Final | Thông báo — mục 1 | Thông báo — mục 3 (Tiến độ) |
 |---|---|---|---|
 | Vòng Loại | **Thứ Bảy 12/12/2026** | Chủ nhật 13/12/2026 | **Thứ 7, 12/12/2026** |
 | Chung kết | **Thứ Sáu 08/01/2027** | Chủ nhật 17/01/2027 | **Thứ 6, 08/01/2027** |
 
-Hai nguồn mới hơn (Thể lệ Final + mục "Tiến độ thực hiện" của Thông báo 03/12) đều ghi **12/12/2026** và **08/01/2027**, nên đây là lịch nhiều khả năng đúng; mục 1 của Thông báo có vẻ là bản copy chưa cập nhật. **Vẫn phải hỏi BTC** trước khi chốt lịch.
+Thể lệ Final + mục "Tiến độ thực hiện" của Thông báo 03/12 đều ghi **12/12/2026** và **08/01/2027**. Việc BTC xác nhận Vòng Loại = 12/12 khớp với hai nguồn này và loại mục 1 của Thông báo → **suy luận** (chưa được BTC nói rõ): Chung kết nhiều khả năng là **08/01/2027**. Vẫn nên hỏi BTC để chắc chắn.
 
 ## 1. Định danh
 
@@ -58,12 +61,14 @@ Hai nguồn mới hơn (Thể lệ Final + mục "Tiến độ thực hiện" c�
 |---|---|---|
 | Công bố kế hoạch & thể lệ | Từ 21/11/2026 | |
 | **Đăng ký** | **01/12/2026 → hết 08/12/2026** | https://forms.gle/9jc5hbxnWng8gx969 |
-| **Vòng Loại** | **Thứ Bảy 12/12/2026, 07:30–11:30** | Hội trường C, 140 Lê Trọng Tấn, P. Tây Thạnh |
+| **Vòng Loại** | **Thứ Bảy 12/12/2026, 07:30–11:30** | ✅ BTC xác nhận 08/12. Hội trường C, 140 Lê Trọng Tấn, P. Tây Thạnh |
 | Công bố đội vào Chung kết | Sau Vòng Loại | Chọn tối đa **12–15 đội** |
 | **Chung kết & Trao giải** | **Thứ Sáu 08/01/2027, 07:30–11:30** | Hội trường C |
 | Số đội trao giải | Tại Chung kết | **06 đội** điểm cao nhất |
 
-> ⚠️ **08/12/2026 là ngày cuối đăng ký** ("đến hết ngày 08/12/2026"). Lịch thi đang có mâu thuẫn giữa 2 văn bản, xem mục 0.
+> ⚠️ **08/12/2026 là ngày cuối đăng ký** ("đến hết ngày 08/12/2026"). Vòng Loại đã được BTC xác nhận là 12/12 (ngày Chung kết còn mở), xem mục 0.
+>
+> **Đăng ký khi chưa có GVHD:** BTC xác nhận bằng email ngày 08/12 là **vẫn được đăng ký** (chưa hướng dẫn cách điền ô GVHD bắt buộc trên form).
 >
 > **Form đăng ký** (đã xem công khai ngày 08/12, còn mở): trang đầu yêu cầu *Tên đề tài dự kiến* (bắt buộc), *Công nghệ áp dụng* (không bắt buộc), *Giảng viên hướng dẫn* (**bắt buộc**). Chi tiết: [`source/web-crawl-2026-12-08.md`](source/web-crawl-2026-12-08.md).
 >

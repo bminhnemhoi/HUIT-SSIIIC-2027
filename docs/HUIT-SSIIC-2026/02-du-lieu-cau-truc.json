@@ -29,20 +29,39 @@
       "file": "ThongBaoSo1_CuoithiSo1_03.12.2026.pdf",
       "signed_date": "2026-12-03",
       "status": "companion_with_internal_conflict",
-      "note": "Thông báo kế hoạch; mục 1 ghi 13/12 & 17/01, mục 3 ghi 12/12 & 08/01."
+      "note": "Thông báo kế hoạch; mục 1 ghi 13/12 & 17/01, mục 3 ghi 12/12 & 08/01. BTC xác nhận 08/12: Vòng Loại đúng là 12/12 (mục 1 sai)."
+    }
+  ],
+  "btc_confirmations": [
+    {
+      "date": "2026-12-08",
+      "source": "Email của ThS. Vũ Văn Vinh (Trưởng BTC), file docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md",
+      "items": [
+        { "topic": "Ngày Vòng Loại", "answer": "Sáng Thứ Bảy 12/12/2026 tại Hội trường C, Trường ĐH Công Thương TP.HCM" },
+        { "topic": "Đăng ký khi chưa có giảng viên hướng dẫn", "answer": "Vẫn đăng ký được" }
+      ],
+      "not_answered": [
+        "Form đăng ký có áp dụng cho đội khách mời ngoài trường không (ngầm hiểu là được)",
+        "Có cần xác nhận của Trường/Khoa hoặc giấy tờ nào khác ngoài form không",
+        "Bổ sung GVHD sau hay nhờ Khoa phân công",
+        "Ngày Chung kết (không được hỏi)"
+      ]
+    }
+  ],
+  "resolved_conflicts": [
+    {
+      "item": "Ngày Vòng Loại",
+      "values": ["Thứ Bảy 12/12/2026 (Thể lệ Final, Thông báo mục 3)", "Chủ nhật 13/12/2026 (Thông báo mục 1)"],
+      "resolution": "2026-12-12",
+      "resolved_by": "Email BTC 2026-12-08"
     }
   ],
   "open_conflicts": [
     {
-      "item": "Ngày Vòng Loại",
-      "values": ["Thứ Bảy 12/12/2026 (Thể lệ Final, Thông báo mục 3)", "Chủ nhật 13/12/2026 (Thông báo mục 1)"],
-      "recommended": "2026-12-12",
-      "action": "Xác nhận với BTC"
-    },
-    {
       "item": "Ngày Vòng Chung kết",
       "values": ["Thứ Sáu 08/01/2027 (Thể lệ Final, Thông báo mục 3)", "Chủ nhật 17/01/2027 (Thông báo mục 1)"],
       "recommended": "2027-01-08",
+      "basis": "Thể lệ Final + Thông báo mục 3 ghi 08/01; BTC đã xác nhận Vòng Loại theo đúng hai nguồn này nên mục 1 của Thông báo nhiều khả năng sai (suy luận, chưa được BTC xác nhận)",
       "action": "Xác nhận với BTC"
     }
   ],
@@ -114,7 +133,8 @@
       "start": "2026-12-12T07:30",
       "end": "2026-12-12T11:30",
       "location": "Hội trường C, HUIT, 140 Lê Trọng Tấn, P. Tây Thạnh, TP.HCM",
-      "conflict": "Thông báo mục 1 ghi 13/12/2026"
+      "confirmed_by_btc": "2026-12-08",
+      "note": "Thông báo mục 1 ghi 13/12/2026 là sai"
     },
     {
       "milestone": "Vòng Chung kết và Trao giải (theo Thể lệ Final)",

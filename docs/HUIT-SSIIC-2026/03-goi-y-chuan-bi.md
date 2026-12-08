@@ -2,7 +2,8 @@
 > Phần này **không thuộc thể lệ** — là khuyến nghị suy ra từ Điều 6 & Điều 8 của thể lệ.
 > Dùng như checklist nội bộ, không trích dẫn như quy định của BTC.
 
-> ⚠️ **Lịch đang có mâu thuẫn giữa 2 văn bản**: Thể lệ Final + mục "Tiến độ" của Thông báo ghi **12/12/2026 & 08/01/2027**; mục 1 của Thông báo ghi **13/12/2026 & 17/01/2027**. Checklist dưới đây lấy mốc sớm hơn (12/12) để an toàn — xác nhận lại với BTC.
+> ✅ **Vòng Loại: BTC đã xác nhận bằng email 08/12/2026 là sáng Thứ Bảy 12/12/2026, Hội trường C.** Mục 1 của Thông báo (ghi 13/12) là sai.
+> ⏳ **Chung kết chưa được xác nhận**: Thể lệ Final + mục 3 Thông báo ghi **08/01/2027**, mục 1 Thông báo ghi 17/01/2027. Nghiêng về 08/01 nhưng nên hỏi lại BTC.
 
 ## 1. "Đọc vị" 5 nhóm tiêu chí
 
@@ -16,11 +17,11 @@
 
 > Trọng số từng nhóm chưa công bố. Cách an toàn: **không bỏ trắng nhóm nào**; mỗi nhóm phải có ít nhất 1 "điểm chạm" rõ ràng trong bài.
 
-## 2. Checklist hồ sơ Vòng Loại (12/12/2026 — hoặc 13/12/2026 nếu BTC xác nhận lịch cũ)
+## 2. Checklist hồ sơ Vòng Loại (Thứ Bảy 12/12/2026 — BTC đã xác nhận)
 
 - [ ] Đăng ký trực tuyến trước **08/12/2026** (form BTC).
 - [ ] Thông tin thành viên đầy đủ: họ tên, MSSV, lớp, trường/khoa, email, SĐT.
-- [ ] Tên đề tài + thông tin giảng viên hướng dẫn.
+- [ ] Tên đề tài + thông tin giảng viên hướng dẫn. *(BTC xác nhận: chưa có GVHD vẫn đăng ký được; form lại bắt buộc ô GVHD — hỏi BTC nên điền gì, bổ sung sau bằng cách nào.)*
 - [ ] Báo cáo ngắn (nên 2–4 trang: vấn đề → giải pháp → kiến trúc → demo → kết quả → roadmap).
 - [ ] Slide thuyết trình.
 - [ ] Link mã nguồn (repo) + video demo dự phòng.
@@ -92,7 +93,6 @@
 | 08/12 | **Hạn cuối đăng ký**; chốt phạm vi demo |
 | 09–10/12 | Hoàn thiện bản demo chạy được; quay video dự phòng |
 | 11/12 | Viết báo cáo ngắn + chốt slide |
-| 12/12 | Tập thuyết trình 7–10 phút + Q&A; test offline. **Nếu Vòng Loại đúng 12/12: dự thi buổi sáng** |
-| 13/12 | Phương án dự phòng nếu BTC xác nhận Vòng Loại 13/12 |
+| 12/12 (Thứ Bảy) | **Vòng Loại 07:30–11:30, Hội trường C** (BTC đã xác nhận). Đến sớm, test máy/demo offline trước giờ thi |
 
 > Nếu đã lỡ mốc đăng ký: liên hệ ngay ThS. Vũ Văn Vinh (`vinhvv@huit.edu.vn`) hoặc Văn phòng Khoa B107 để hỏi khả năng bổ sung.
