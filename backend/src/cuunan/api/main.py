@@ -97,6 +97,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
         "flood_layer": center.flood.version,
+        "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
     }
 
 
@@ -116,6 +117,14 @@ def meta() -> dict[str, Any]:
         "criteria_vi": CRITERIA_VI,
         "templates": APPROVED_TEMPLATES,
     }
+
+
+@app.get("/api/reference/flood-zones")
+def flood_zones(center: CenterDep) -> Response:
+    """Lớp vùng ngập đang dùng làm bằng chứng (GeoJSON). Bản demo là dữ liệu TỔNG HỢP."""
+    path = center.settings.data_dir / "reference" / "flood_zones.geojson"
+    body = path.read_text(encoding="utf-8") if path.exists() else '{"type":"FeatureCollection","features":[]}'
+    return Response(body, media_type="application/geo+json")
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)

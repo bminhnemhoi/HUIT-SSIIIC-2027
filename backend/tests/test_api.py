@@ -60,3 +60,9 @@ def test_reports_and_ledger(client):
 
 def test_unknown_incident_404(client):
     assert client.get("/api/incidents/khong-co").status_code == 404
+
+
+def test_flood_zones_and_clock(client):
+    gj = client.get("/api/reference/flood-zones").json()
+    assert gj["features"][0]["properties"]["zone_id"] == "Z-TEST-1"
+    assert client.get("/health").json()["now"]
