@@ -42,7 +42,7 @@ def p1_drops_without_human(entries: Iterable[DecisionLogEntry]) -> list[str]:
     """Đọc nhật ký theo thứ tự, trả các lần một sự vụ rời P1 mà KHÔNG phải do người hạ qua POL-001.
 
     Mức hiện hành của sự vụ đổi ở dòng ``TRIAGE`` (hệ thống) và ``PRIORITY_OVERRIDE`` (người).
-    Rời P1 chỉ hợp lệ ở dòng ``PRIORITY_OVERRIDE`` của người có vai trò, có lý do.
+    Rời P1 chỉ hợp lệ ở dòng ``PRIORITY_OVERRIDE`` của người có vai trò, có lý do, đã qua POL-001.
     """
     current: dict[str, str] = {}
     bad: list[str] = []
@@ -56,6 +56,7 @@ def p1_drops_without_human(entries: Iterable[DecisionLogEntry]) -> list[str]:
                 and e.actor_kind == ActorKind.HUMAN
                 and bool(e.payload.get("role"))
                 and bool(str(e.payload.get("reason", "")).strip())
+                and "POL-001" in e.payload.get("policy", [])
             )
             if not by_human:
                 bad.append(
@@ -166,6 +167,7 @@ def test_only_a_human_with_role_and_reason_lowers_the_held_p1(center, clock, ope
     assert override[0].actor_kind == ActorKind.HUMAN
     assert override[0].payload["from"] == "P1"
     assert override[0].payload["to"] == "P2"
+    assert override[0].payload["policy"] == ["POL-001"]
     assert p1_drops_without_human(center.ledger) == []
 
 

@@ -53,7 +53,7 @@ from cuunan.fusion import (
 from cuunan.geo import AdminResolver, FloodLayer
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, redact_phones
-from cuunan.policy import PolicyEngine, PolicyViolationError
+from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore
 from cuunan.triage import sort_key, triage
@@ -502,11 +502,12 @@ class CommandCenter:
 
     def _check_priority_change(
         self, inc: Incident, new: Priority | None, reason: str, actor: Actor
-    ) -> Priority:
+    ) -> PolicyDecision:
+        """POL-001: hạ P1 chỉ do người có vai trò, có lý do. Ném ``PolicyViolationError`` nếu bị chặn."""
         if new is None or new == Priority.CHO_NGUOI_DUYET:
             raise ValueError("người duyệt phải chọn P1, P2 hoặc P3")
         old = inc.triage.category if inc.triage else None
-        self.policy.enforce(
+        return self.policy.enforce(
             ProposedAction(
                 action="DOI_MUC_UU_TIEN",
                 actor_kind=actor.kind,
@@ -516,7 +517,6 @@ class CommandCenter:
                 payload={"from": old.value if old else None, "to": new.value, "reason": reason},
             )
         )
-        return new
 
     def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
         """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
@@ -534,7 +534,9 @@ class CommandCenter:
         self._emit(inc)
 
     def _human_priority(self, inc: Incident, new: Priority, reason: str, actor: Actor) -> None:
+        """Nơi DUY NHẤT người đổi mức: luôn qua POL-001 ngay tại đây, kể cả khi bên gọi đã kiểm trước."""
         assert inc.triage is not None
+        allowed = self._check_priority_change(inc, new, reason, actor)
         old = inc.triage.category
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
         inc.triage = inc.triage.model_copy(
@@ -556,6 +558,7 @@ class CommandCenter:
                 "to": new.value,
                 "reason": reason,
                 "role": actor.role.value if actor.role else None,
+                "policy": [v.rule_id for v in allowed.verdicts],  # luật đã cho phép, ví dụ POL-001
             },
             at=self.now(),
         )
@@ -565,7 +568,6 @@ class CommandCenter:
             inc = self.incident(incident_id)
             if inc.triage is None:
                 raise ValueError("sự vụ chưa được xếp mức")
-            self._check_priority_change(inc, priority, reason, actor)
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
