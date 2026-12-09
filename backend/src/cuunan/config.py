@@ -8,6 +8,7 @@ from __future__ import annotations
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -66,6 +67,10 @@ class Settings(BaseSettings):
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
+
+    # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
+    # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
+    cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"

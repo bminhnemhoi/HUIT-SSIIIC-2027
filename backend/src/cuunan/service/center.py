@@ -113,6 +113,14 @@ def make_llm_client(s: Settings) -> LlmClient | None:
     return None
 
 
+# GĐ0 chưa có danh sách thành viên đội: chỉ kiểm vai trò. GĐ1 kiểm thêm người gọi thuộc đúng đội (F26).
+_TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
+
+
+def _actor_ref(actor: Actor | None) -> str | None:
+    return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
+
+
 class CommandCenter:
     def __init__(
         self,
@@ -140,6 +148,7 @@ class CommandCenter:
         self._requests: dict[str, ExtractedRequest] = {}
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
+        self._propose_requester: dict[str, Actor | None] = {}
         self._clock = clock or (lambda: datetime.now(UTC))
         self.load_teams()
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
@@ -589,10 +598,15 @@ class CommandCenter:
             return incident_view(inc, detail=True)
 
     # ------------------------------------------------------------------ điều động
-    def propose_dispatch(self) -> dict[str, Any]:
+    def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
+        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
         with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
-            out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
+            self._propose_requester[thread] = requested_by
+            try:
+                out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
+            finally:
+                self._propose_requester.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
 
     def step_propose(self, thread: str) -> str:
@@ -615,6 +629,7 @@ class CommandCenter:
             action="PLAN:DE_XUAT",
             payload={
                 "plan_id": plan.plan_id,
+                "requested_by": _actor_ref(self._propose_requester.get(thread)),
                 "solver": plan.solver,
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
@@ -716,6 +731,8 @@ class CommandCenter:
         actor: Actor,
         note: str = "",
     ) -> dict[str, Any]:
+        if actor.kind != ActorKind.HUMAN or actor.role not in _TEAM_UPDATE_ROLES:
+            raise PermissionError("chỉ đội trưởng hoặc người chỉ huy được cập nhật trạng thái đội")
         with self.store.lock:
             inc = self.incident(incident_id)
             if inc.assigned_team_id != team_id:

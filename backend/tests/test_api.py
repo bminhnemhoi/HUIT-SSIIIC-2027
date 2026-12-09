@@ -1,3 +1,4 @@
+import json
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -9,6 +10,7 @@ from tests.test_center_flow import MSG_A
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
 TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+DOI = {"X-Actor-Id": "doi-c", "X-Actor-Role": "doi_truong"}
 
 
 @pytest.fixture
@@ -39,12 +41,25 @@ def test_post_message_and_ticket(client):
 def test_actions_need_identity_and_role(client):
     iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
     assert client.post(f"/api/incidents/{iid}/callback", json={"result": "xac_nhan"}).status_code == 401
-    plan = client.post("/api/dispatch/propose").json()
+    assert client.post("/api/dispatch/propose").status_code == 401
+    plan = client.post("/api/dispatch/propose", headers=TRUC).json()
     r = client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=TRUC)
     assert r.status_code == 403
     r = client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
     assert r.status_code == 200
     assert r.json()["status"] == "DA_DUYET"
+    proposed = [e for e in client.get("/api/ledger").json() if e["action"] == "PLAN:DE_XUAT"]
+    assert proposed[-1]["payload"]["requested_by"] == "human:truc-b:truc_xa"  # ai bấm đề xuất
+
+
+def test_team_status_requires_team_lead_or_commander(client):
+    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    plan = client.post("/api/dispatch/propose", headers=TRUC).json()
+    client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
+    team_id = client.get(f"/api/incidents/{iid}").json()["assigned_team_id"]
+    body = {"incident_id": iid, "status": "nhan"}
+    assert client.post(f"/api/teams/{team_id}/status", json=body, headers=TRUC).status_code == 403
+    assert client.post(f"/api/teams/{team_id}/status", json=body, headers=DOI).status_code == 200
 
 
 def test_reports_and_ledger(client):
@@ -54,6 +69,7 @@ def test_reports_and_ledger(client):
     assert "BÁO CÁO NHANH" in s["text_vi"]
     root = ET.fromstring(client.get("/api/reports/cap.xml").content)
     assert root.tag == f"{{{CAP_NS}}}alert"
+    assert root.findtext(f"{{{CAP_NS}}}status") == "Exercise"  # dữ liệu tổng hợp: không phát "Actual"
     assert root.find(f"{{{CAP_NS}}}info/{{{CAP_NS}}}area/{{{CAP_NS}}}circle") is not None
     assert client.get("/api/ledger/verify").json()["valid"] is True
 
@@ -66,3 +82,18 @@ def test_flood_zones_and_clock(client):
     gj = client.get("/api/reference/flood-zones").json()
     assert gj["features"][0]["properties"]["zone_id"] == "Z-TEST-1"
     assert client.get("/health").json()["now"]
+
+
+def test_second_replay_start_is_a_conflict(client, data_dir):
+    folder = data_dir / "scenarios" / "T-RUNNING"
+    folder.mkdir(parents=True)
+    rows = [{"msg_id": f"T-{i}", "t_offset_s": i * 3600, "text": MSG_A} for i in range(3)]
+    (folder / "messages.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    (folder / "labels.jsonl").write_text("", encoding="utf-8")
+    first = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+    assert first.status_code == 200
+    try:
+        r = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+        assert r.status_code == 409  # không phải 500
+    finally:
+        client.post("/api/replay/stop")

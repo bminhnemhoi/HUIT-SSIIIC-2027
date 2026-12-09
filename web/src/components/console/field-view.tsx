@@ -35,7 +35,8 @@ export function FieldView() {
         <header>
           <h1 className="text-lg font-semibold">Hiện trường</h1>
           <p className="text-[0.8125rem] text-ink-soft">
-            Mô phỏng ứng dụng đội cứu hộ (GĐ0). Bạn đang thao tác với vai trò {roleLabel(identity.role)}.
+            Mô phỏng ứng dụng đội cứu hộ (GĐ0). Bạn đang thao tác với vai trò {roleLabel(identity.role)}; chỉ đội
+            trưởng hoặc người chỉ huy được cập nhật trạng thái (đổi vai trò demo ở thanh trên).
           </p>
         </header>
 

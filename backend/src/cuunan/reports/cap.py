@@ -29,8 +29,17 @@ def _ts(dt: datetime) -> str:
 
 
 def build_cap(
-    incidents: list[Incident], *, sender: str, identifier: str, now: datetime, area_name: str
+    incidents: list[Incident],
+    *,
+    sender: str,
+    identifier: str,
+    now: datetime,
+    area_name: str,
+    status: str = "Exercise",
 ) -> str:
+    """``status`` theo CAP 1.2: Actual | Exercise | System | Test | Draft. Demo, diễn tập: Exercise."""
+    if status not in {"Actual", "Exercise", "System", "Test", "Draft"}:
+        raise ValueError(f"CAP status không hợp lệ: {status}")
     ET.register_namespace("", CAP_NS)
     q = lambda tag: f"{{{CAP_NS}}}{tag}"  # noqa: E731
     alert = ET.Element(q("alert"))
@@ -38,7 +47,7 @@ def build_cap(
         ("identifier", identifier),
         ("sender", sender),
         ("sent", _ts(now)),
-        ("status", "Actual"),
+        ("status", status),
         ("msgType", "Update"),
         ("scope", "Restricted"),
         ("restriction", "Ban Chỉ huy Phòng thủ dân sự và lực lượng cứu nạn"),

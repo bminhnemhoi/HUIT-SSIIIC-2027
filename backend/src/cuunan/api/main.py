@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
 from sse_starlette.sse import EventSourceResponse
@@ -70,6 +70,13 @@ async def _not_found(_: Request, exc: NotFoundError) -> Response:
 async def _policy(_: Request, exc: PolicyViolationError) -> Response:
     body = {"detail": str(exc), "verdict": exc.decision.verdict.value, "rules": exc.decision.reasons_vi}
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
+
+
+@app.exception_handler(PermissionError)
+async def _forbidden(_: Request, exc: PermissionError) -> Response:
+    return Response(
+        json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=403, media_type="application/json"
+    )
 
 
 @app.exception_handler(ValueError)
@@ -196,8 +203,8 @@ def teams(center: CenterDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/dispatch/propose")
-def propose(center: CenterDep) -> dict[str, Any]:
-    return center.propose_dispatch()
+def propose(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.propose_dispatch(actor)
 
 
 @app.get("/api/dispatch/plans")
@@ -257,6 +264,7 @@ def cap(center: CenterDep) -> Response:
         identifier=f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}",
         now=now,
         area_name=", ".join(center.settings.operating_provinces),
+        status=center.settings.cap_status,
     )
     return Response(xml, media_type="application/xml")
 
@@ -270,7 +278,10 @@ def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
 @app.post("/api/replay/start")
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
     scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
-    runner.start(scenario, body.speed, body.limit)
+    try:
+        runner.start(scenario, body.speed, body.limit)
+    except RuntimeError as exc:  # đang phát lại kịch bản khác
+        raise HTTPException(409, str(exc)) from None
     return runner.status.__dict__
 
 
