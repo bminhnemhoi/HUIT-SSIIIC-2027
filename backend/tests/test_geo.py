@@ -100,3 +100,41 @@ def test_flood_layer_point_in_polygon(tmp_path):
     assert layer.zone_at(12.5, 109.5).zone_id == "Z1"
     assert layer.zone_at(14.0, 109.5) is None
     assert FloodLayer.load(tmp_path / "missing.geojson").zones == []
+
+
+# ---- tên xã TRƠN (không ghi huyện/tỉnh) — dạng hay gặp nhất trong tin thật
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("nhà ở Hòa Thịnh nước lên", "22276"),
+        ("KP3 phuong Phu Lam nuoc vo nha", "22240"),  # Phú Lâm cũ → phường Phú Yên
+        ("Khu phố 4 Hòa Hiệp Trung", "22261"),  # dài nhất thắng: không khớp "Hòa Hiệp" ở Cư Kuin
+        ("La Hai nuoc song Ky Lo len", "22081"),  # thị trấn cũ → xã Đồng Xuân
+        ("Tui ở xã An Hiệp, ghe tui bị cuốn", "22147"),
+    ],
+)
+def test_bare_old_commune_names(text, code):
+    m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve(text)
+    assert m is not None
+    assert m.ward_code == code
+
+
+def test_ambiguous_bare_name_needs_evidence_or_hint():
+    """ "Hòa Thắng" có ở Phú Hòa (Phú Yên cũ) và Buôn Ma Thuột: không gợi ý thì không đoán."""
+    no_hint = AdminResolver(["Đắk Lắk"])
+    assert no_hint.resolve("gần trường mẫu giáo xã Hòa Thắng") is None or (
+        no_hint.resolve("gần trường mẫu giáo xã Hòa Thắng").method != "gazetteer"
+    )
+    by_district = no_hint.resolve("Hòa Thắng, h.Phu Hoa")
+    assert by_district is not None
+    assert by_district.ward_code == "22319"
+    hinted = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("xã Hòa Thắng")
+    assert hinted is not None
+    assert hinted.ward_code == "22319"
+
+
+def test_district_name_is_not_taken_as_commune():
+    m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("nhà ở huyện Tây Hòa")
+    assert m is None or m.score < 1

@@ -50,11 +50,14 @@ class Settings(BaseSettings):
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
+    # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới
+    # (S1: Đông Đắk Lắk = Phú Yên cũ). Không phải bộ lọc — ứng viên ngoài gợi ý vẫn được xét.
+    area_hint_old_provinces: list[str] = Field(default_factory=lambda: ["Phú Yên"])
     scenario: str = "S1-dong-dak-lak-2025-11"
 
     # --- Gộp trùng
     dedup_radius_m: float = 800.0
-    dedup_window_min: int = 180
+    dedup_window_min: int = 1440  # tin cập nhật/đăng lại về cùng hộ có thể đến sau cả ngày
     dedup_text_threshold: float = 0.55
 
     # --- Triage
