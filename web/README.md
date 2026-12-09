@@ -38,6 +38,7 @@ Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-don
 | `pnpm lint` | ESLint (cấu hình `eslint-config-next`) |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm gen:api` | Sinh lại `src/lib/api/schema.d.ts` từ `http://127.0.0.1:8000/openapi.json` (cần backend chạy) |
+| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền |
 | `pnpm test:e2e` | Kiểm thử khói Playwright (tự bỏ qua nếu không với tới backend) |
 | `pnpm fetch-tiles` | In hướng dẫn tạo nền bản đồ ngoại tuyến; thêm `-- --run` để thực thi |
 
@@ -63,24 +64,43 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 Nền bản đồ là tệp PMTiles cắt từ bản dựng hằng ngày của Protomaps (dữ liệu © OpenStreetMap contributors),
 đặt tại `web/public/tiles/vn-dak-lak.pmtiles`. Tệp này **không commit** (đã có trong `.gitignore`).
 
+Vùng cắt là **toàn tỉnh Đắk Lắk sau sáp nhập 2025** (cả bờ biển Phú Yên cũ) cộng lề khoảng 0,3°: khung
+107,2–109,8° Đ, 11,9–14,0° B, maxzoom 15, khoảng 49 MB (bản dựng 08/12/2026, 46 457 ô). Phông và sprite cho nhãn
+khoảng 12 MB: chỉ ba phông Noto Sans (OFL) mà kiểu “light” dùng và sprite v4 (MIT, từ tangrams/icons), kèm
+`README.md` ghi giấy phép của protomaps/basemaps-assets.
+
 ```bash
 # Cần CLI pmtiles (go-pmtiles, BSD-3): https://github.com/protomaps/go-pmtiles/releases
+# Bản Windows x86_64: đối chiếu SHA-256 của tệp .zip với "sha256:…" ghi cạnh tệp trên trang phát hành,
+# giải nén pmtiles.exe ra một thư mục NGOÀI repo rồi thêm thư mục đó vào PATH.
 node scripts/fetch-tiles.mjs                  # chỉ in lệnh sẽ chạy
-node scripts/fetch-tiles.mjs --run            # khung 108.6,12.6 → 109.5,13.8 (lon,lat), maxzoom 15
-node scripts/fetch-tiles.mjs --run --assets   # thêm phông glyph + sprite để hiện nhãn địa danh tiếng Việt
-node scripts/fetch-tiles.mjs --run --date=20261208   # chọn ngày bản dựng khác nếu bản mặc định đã bị xóa
+node scripts/fetch-tiles.mjs --run --assets   # cắt nền + tải phông glyph và sprite để hiện nhãn tiếng Việt
+node scripts/fetch-tiles.mjs --run --date=20261209   # chọn ngày bản dựng khác nếu bản mặc định (hôm qua) bị 404
 ```
+
+Danh sách ngày còn tải được: `https://build-metadata.protomaps.dev/builds.json`. Lần tải đầu mất vài phút (mạng
+chậm khoảng 7 phút); làm một lần trước buổi demo, rồi chép `public/tiles/` và `public/basemaps-assets/` ra USB.
+
+**Khóa khung nhìn.** Bản đồ đặt `maxBounds` bằng `MAP_MAX_BOUNDS` (`src/lib/config.ts`, trùng khung cắt nền) và
+`minZoom` 7. Kéo, thu nhỏ hay chọn sự vụ ở đâu thì khung nhìn vẫn nằm trong khung này (MapLibre tự phóng to nếu
+cần), nên vùng biển xa như **Hoàng Sa, Trường Sa không bao giờ hiện ra** với nhãn thiếu hoặc nhãn nước ngoài, và
+không có ô nền trống. Sự vụ có tọa độ ngoài khung không vẽ được: bản đồ báo số lượng để người trực xác minh ở
+hàng đợi. `pnpm test` kiểm khung bao trọn tỉnh với lề nhỏ, không chạm hai quần đảo, chứa mọi đội, vùng ngập và
+tọa độ của kịch bản S1, và khớp với khung cắt của script.
 
 Khi bản đồ khởi động, web hỏi route cục bộ `GET /basemap-status` (kiểm tra tệp trong `public/`, không gây lỗi 404
 trên trình duyệt):
 
-- **Có tệp:** dùng kiểu Protomaps “light”. Có thêm `public/basemaps-assets/` thì hiện nhãn địa danh (`lang: vi`),
-  không có thì vẽ nền không nhãn (không cần glyph).
+- **Có tệp:** dùng kiểu Protomaps “light” (`src/components/map/basemap.ts`), góc phải dưới ghi công
+  “Protomaps · © OpenStreetMap contributors”. Có thêm `public/basemaps-assets/` thì hiện nhãn địa danh tiếng Việt
+  (`lang: vi`: ưu tiên `name:vi` của OSM, thiếu thì dùng tên có sẵn), không có thì vẽ nền không nhãn (không cần
+  glyph).
 - **Không có tệp:** nền giấy trơn có lưới kinh vĩ 0,1° và thông báo nhỏ trên bản đồ. Sự vụ, đội cứu hộ và vùng
   ngập vẫn hiển thị bình thường. Không có yêu cầu mạng nào ra ngoài.
 
 Máy chủ production (`pnpm start`, Docker) chỉ phục vụ những tệp có trong `public/` **lúc khởi động**: thêm tệp nền
-thì khởi động lại máy chủ web. Chế độ `pnpm dev` thấy tệp mới ngay.
+thì khởi động lại máy chủ web. Chế độ `pnpm dev` thấy tệp mới ngay. Kiểm nhanh: `GET /basemap-status` phải trả
+`{"tiles":true,"labels":true}`.
 
 Lớp vùng ngập lấy từ `GET /api/reference/flood-zones` và luôn ghi chú **dữ liệu tổng hợp, không phải ranh ngập
 thật**. MapLibre v6 tự dò worker qua `import.meta.url`, bộ đóng gói không lần theo được, nên `pnpm dev`/`pnpm build`

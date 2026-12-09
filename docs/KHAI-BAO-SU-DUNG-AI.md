@@ -21,6 +21,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 09–10/12/2026 | Claude Code (Opus 5.5) | `backend/`: domain, máy trạng thái, trích xuất quy tắc + LLM, giải địa chỉ, gộp trùng, xếp mức, VROOM, policy, ledger, LangGraph, FastAPI, trình phát lại | Viết chính, theo đề án và tra tài liệu hiện hành | *(điền tên)* | 227 ca pytest (gồm thanh an toàn trên S1 và 21 ca eval), pyright 0 lỗi |
 | 10/12/2026 | Claude Code (Opus 5.5, agent riêng) | `web/`: bàn trực xã, duyệt điều động, hiện trường, báo cáo, phát lại, cổng gửi yêu cầu; bản đồ ngoại tuyến | Viết chính, hướng thiết kế suy ra từ đề án | *(điền tên)* | `pnpm lint`, `pnpm typecheck`, `pnpm build`, 2 ca Playwright (thất bại nếu trang gọi ra ngoài máy) |
 | 10/12/2026 | Claude Code (Opus 5.5) | `infra/` (schema Postgres/PostGIS/pgvector, Docker, compose), `.github/` (CI, mẫu), `tools/check_licenses.py`, `eval/` | Viết chính | *(điền tên)* | `test_schema_sql.py` (cú pháp qua pglast, đồng bộ enum), `test_check_licenses.py`, `test_eval_cases.py`. Schema **chưa chạy thử** trên Postgres thật |
+| 10/12/2026 | Claude Code (Opus 5.5) | `web/`: khóa bản đồ trong tỉnh Đắk Lắk (`maxBounds`, `minZoom`), tách kiểu nền ra `basemap.ts` (nhãn tiếng Việt, ghi công OSM/Protomaps), sửa `scripts/fetch-tiles.mjs` (cắt toàn tỉnh, tải phông/sprite dạng tar.gz), kiểm thử đơn vị `node --test` | Viết chính | *(điền tên)* | `pnpm test` (11 ca), `pnpm lint`, `pnpm typecheck`; đã chạy thật script tải nền và xem bản đồ bằng Chromium không mạng ngoài |
 
 ## 3. Dữ liệu
 
@@ -57,6 +58,8 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 | pmtiles, @protomaps/basemaps | 4.5, 5.7 | BSD-3-Clause | `web/` | Nền bản đồ ngoại tuyến (dữ liệu © OpenStreetMap, ODbL, có ghi công trên bản đồ) |
 | @fontsource/be-vietnam-pro | 5.3 | OFL-1.1 | `web/` | Phông tiếng Việt đóng gói cục bộ, không tải từ mạng |
 | openapi-typescript, @playwright/test, typescript, eslint (dev) | 7.13, 1.65, 5.9, 10 | MIT / Apache-2.0 | Chỉ phát triển | Sinh kiểu từ OpenAPI, kiểm thử khói, kiểm tra mã |
+| go-pmtiles (CLI `pmtiles`) | 1.31.2 | BSD-3-Clause | Công cụ chạy tay `web/scripts/fetch-tiles.mjs`; cài ngoài repo, không đi vào sản phẩm | Cắt nền bản đồ theo khung tỉnh từ bản dựng Protomaps |
+| Dữ liệu nền Protomaps Basemap (OSM), phông Noto Sans, sprite basemaps-assets | bản dựng 08/12/2026 | ODbL (dữ liệu OSM), OFL-1.1 (phông), MIT (sprite, từ tangrams/icons) | `web/public/tiles/`, `web/public/basemaps-assets/` (tải về, không commit) | Bản đồ chạy offline; ghi công OSM hiện trên bản đồ |
 | PostgreSQL 17, PostGIS 3.5, pgvector | ảnh Docker | PostgreSQL License, GPL-2.0 (PostGIS), PostgreSQL License | `infra/db/` (profile pilot), dịch vụ riêng | PostGIS chạy như một **dịch vụ tách biệt**, mã của đội không liên kết hay phân phối mã PostGIS; cần xác nhận lại trước khi phát hành |
 
 ## 5. Công trình tham khảo (không sao chép mã)
