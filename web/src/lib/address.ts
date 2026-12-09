@@ -91,10 +91,10 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
 
 const km1 = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 
-/** "350 m", "1,2 km", "14 km". */
+/** "350 m", "1,2 km", "14 km" (khoảng trắng không ngắt dòng giữa số và đơn vị). */
 export function fmtDistanceKm(km: number): string {
-  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
-  return `${km < 10 ? km1.format(km) : Math.round(km)} km`;
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
+  return `${km < 10 ? km1.format(km) : Math.round(km)} km`;
 }
 
 /** Độ bất định: "±100 m", "±1 km", "±2,6 km". */

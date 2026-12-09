@@ -8,7 +8,7 @@ import { AddressCombobox } from "@/components/address-combobox";
 import { GeoSourceBadge } from "@/components/geo-source-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { fmtDistanceKm, fmtUncertainty, haversineKm, sameCommune } from "@/lib/address";
+import { communeKey, fmtDistanceKm, fmtUncertainty, haversineKm, sameCommune } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useGeoPlace, useHealth, useLocationAction, useLocationCandidates } from "@/lib/api/queries";
 import type { GeoCandidate, IncidentDetail } from "@/lib/api/types";
@@ -106,14 +106,10 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
           {data ? "Tìm lại" : "Tìm ứng viên từ tin báo"}
         </Button>
       </div>
-      <p className="text-xs text-ink-soft">
-        Chỉ tên thôn, xã, tỉnh trong tin được dùng để tra (không gửi nguyên văn tin). Bạn chọn ứng viên; hệ thống không tự
-        đổi vị trí.
-      </p>
 
       <div className="space-y-1">
         <Label htmlFor={`tra-cuu-${id}`} className="text-xs">
-          <SearchIcon className="size-3.5" aria-hidden /> Tra cứu thủ công theo tên thôn, xã (tên cũ cũng được)
+          <SearchIcon className="size-3.5" aria-hidden /> Tra cứu thủ công: tên thôn, xã (tên cũ cũng được)
         </Label>
         <AddressCombobox
           id={`tra-cuu-${id}`}
@@ -122,6 +118,7 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
           verbose
           value={search}
           maxLength={120}
+          describedBy={`tim-vi-tri-note-${id}`}
           placeholder="ví dụ: Mỹ Xuân Hòa Thịnh"
           onChange={(t) => {
             setSearch(t);
@@ -132,9 +129,17 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
             if (s.place_ref) place.mutate(s.place_ref);
           }}
         />
+        <p id={`tim-vi-tri-note-${id}`} className="text-xs text-ink-soft">
+          Chỉ tên thôn, xã, tỉnh được gửi đi tra, không gửi nguyên văn tin. Bạn chọn; hệ thống không tự đổi vị trí.
+        </p>
       </div>
 
       <div aria-live="polite" className="space-y-1.5">
+        {inactiveReason && (items.length > 0 || !data) && (
+          <p className="rounded-sm bg-secondary px-2 py-1 text-xs text-ink-soft">
+            <span className="font-medium text-ink">Bản đồ trực tuyến chưa dùng:</span> {inactiveReason}
+          </p>
+        )}
         {place.isPending && (
           <p className="flex items-center gap-1.5 text-xs text-ink-soft">
             <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> Đang lấy tọa độ của địa điểm đã chọn…
@@ -157,7 +162,7 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
               {data.cache_hits > 0 && <span>{data.cache_hits} lấy từ bộ đệm</span>}
             </p>
             {items.length > 0 ? (
-              <ul className="max-h-60 space-y-1.5 overflow-y-auto pr-0.5">{items.map((c) => row(c, "auto"))}</ul>
+              <ul className="space-y-1.5">{items.map((c) => row(c, "auto"))}</ul>
             ) : (
               <p className="rounded-sm border border-dashed border-rule-strong/70 px-2.5 py-2 text-xs text-ink-soft">
                 Không có ứng viên. {inactiveReason ?? data.note_vi ?? "Tin chưa nêu xã hoặc thôn dùng được."}
@@ -166,11 +171,6 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
           </div>
         )}
         {data?.note_vi && items.length > 0 && <p className="text-xs text-ink-soft">{data.note_vi}</p>}
-        {inactiveReason && (items.length > 0 || !data) && (
-          <p className="text-xs text-ink-soft">
-            <span className="font-medium text-ink">Bản đồ trực tuyến chưa dùng:</span> {inactiveReason}
-          </p>
-        )}
         <ErrorNotice error={setLoc.error} />
       </div>
     </section>
@@ -213,7 +213,13 @@ function CandidateRow({
   onConfirm: () => void;
 }) {
   const distance = c.distance_km ?? (here ? haversineKm(here.lat, here.lon, c.lat, c.lon) : null);
-  const where = [c.commune_new && `xã ${c.commune_new}`, c.province].filter(Boolean).join(", ");
+  // Dòng phụ chỉ nêu điều nhãn chưa nói: tâm xã CŨ (cục bộ) → xã mới hiện nay; ứng viên khác → địa chỉ cũ.
+  const localOld = c.provider === "local" && Boolean(c.commune_old);
+  const label = communeKey(c.label);
+  const now = [c.commune_new, c.province].filter(Boolean).join(", ");
+  const province = c.province && !label.includes(communeKey(c.province)) ? c.province : "";
+  const where = localOld ? (now ? `nay thuộc ${now}` : "") : label.includes(communeKey(c.commune_new)) ? province : now;
+  const oldText = !localOld && c.old_label ? c.old_label : null;
   return (
     <li
       className={cn(
@@ -225,10 +231,10 @@ function CandidateRow({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="leading-snug font-medium text-ink">{c.label}</p>
-          {(where || c.old_label) && (
+          {(where || oldText) && (
             <p className="text-xs leading-snug text-ink-soft">
               {where}
-              {c.old_label ? `${where ? " · " : ""}tên cũ: ${c.old_label}` : ""}
+              {oldText ? `${where ? " · " : ""}tên cũ: ${oldText}` : ""}
             </p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -262,8 +268,8 @@ function CandidateRow({
       {confirming && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2">
           <p className="min-w-0 flex-1 text-xs text-ink">
-            Đặt vị trí sự vụ tại đây ({RESOLUTION_VI[c.resolution]}, {fmtUncertainty(c.uncertainty_m)})? Thao tác ghi nhật ký
-            với danh tính của bạn.
+            Đặt vị trí sự vụ tại đây ({RES_SHORT[c.resolution]}, {fmtUncertainty(c.uncertainty_m)})? Thao tác ghi nhật ký với
+            danh tính của bạn.
             {inCommune === false && <strong className="block text-p1-ink">Ứng viên ở xã khác: chỉ chọn khi đã gọi lại xác nhận.</strong>}
           </p>
           <div className="flex gap-1.5">

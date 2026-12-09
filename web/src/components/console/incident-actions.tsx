@@ -71,7 +71,11 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
   const identity = useIdentity();
 
   return (
-    <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+    // Trần chiều cao: tab Ghim vị trí có danh sách ứng viên, không được đẩy hẳn phần chi tiết sự vụ lên trên.
+    <section
+      aria-label="Thao tác của người trực"
+      className="shrink-0 overflow-y-auto border-t-2 border-ink bg-panel px-4 pb-3 lg:max-h-[58%]"
+    >
       <Tabs
         value={current}
         onValueChange={(v) => {
@@ -79,7 +83,7 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
           setTab(v);
         }}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-panel pt-2">
           <TabsList className="h-8 bg-secondary">
             {detail.pending_review && (
               <TabsTrigger value="duyet" className="text-[0.8125rem] data-[state=active]:text-review-ink">
