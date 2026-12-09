@@ -77,13 +77,19 @@ def data_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(data_dir: Path, tmp_path: Path) -> Settings:
+    # _env_file=None + giá trị tường minh: kiểm thử không bao giờ đọc backend/.env (có thể chứa khóa thật)
     return Settings(
+        _env_file=None,
         mode=OperatingMode.OFFLINE,
         llm_provider=LlmProvider.NONE,
         data_dir=data_dir,
         state_dir=tmp_path / ".state",
         llm_cache_path=tmp_path / "cache" / "llm.json",
         operating_provinces=["Đắk Lắk"],
+        geo_provider="none",
+        goong_api_key=None,
+        geo_cache_path=None,
+        routing_provider="haversine",
     )
 
 

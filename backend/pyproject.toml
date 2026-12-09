@@ -24,6 +24,7 @@ cloud = ["anthropic>=0.60"]    # LLM đám mây cho chế độ ONLINE (tùy ch�
 [project.scripts]
 cuunan-api = "cuunan.api.main:run"
 cuunan-replay = "cuunan.replay.cli:main"
+cuunan-geo-check = "cuunan.geo.cli:main"
 
 [dependency-groups]
 dev = [

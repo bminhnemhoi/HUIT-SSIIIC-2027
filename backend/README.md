@@ -16,6 +16,22 @@ uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tạ
 
 Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
 
+## Bản đồ trực tuyến Goong (tùy chọn)
+
+Mặc định tắt: gợi ý địa danh và tâm xã lấy từ danh bạ cục bộ, không gọi mạng. Muốn dùng Goong (REST API v2) để có thêm cấp thôn/xóm, thêm vào `backend/.env` (file này bị `.gitignore` loại trừ, **không commit khóa**):
+
+```bash
+CUUNAN_MODE=ONLINE
+CUUNAN_GEO_PROVIDER=goong
+CUUNAN_GOONG_API_KEY=<khóa REST lấy ở account.goong.io>
+```
+
+Rồi kiểm tra bằng `uv run cuunan-geo-check` (gọi thật 2 lượt, thêm `--matrix` thì 3 lượt; mã thoát 0 là khóa dùng được). Lệnh chỉ in "đã đặt (N ký tự)", không in khóa.
+
+- Chỉ gọi trực tiếp khi `CUUNAN_MODE=ONLINE`, hoặc `DEGRADED` kèm `CUUNAN_GEO_LIVE_IN_DEGRADED=true`. Ở `OFFLINE`, hệ thống dùng danh bạ cục bộ và bộ đệm còn hạn (`backend/.state/geo_cache.json`, nhãn `cached`).
+- Mỗi lượt gọi phải qua trần lượt/ngày (`CUUNAN_GEO_DAILY_LIMIT`, mặc định 800, dưới hạn mức 1000/ngày của khóa), bộ ngắt mạch và luật POL-007. Chỉ gửi tên thôn, xã, tỉnh. Không gửi nguyên văn tin, tên người hay SĐT. Tọa độ chỉ được gửi khi `CUUNAN_GEO_ALLOW_COORDS_ONLINE=true`.
+- Khóa này không mở được bản đồ nền Goong. Bản đồ nền vẫn dùng PMTiles cục bộ.
+
 ## Bản đồ mã
 
 | Gói | Tầng | Vai trò |
