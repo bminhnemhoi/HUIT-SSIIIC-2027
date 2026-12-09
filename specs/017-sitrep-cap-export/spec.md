@@ -115,6 +115,23 @@ Khi có mạng, mô hình ngôn ngữ làm câu chữ mượt hơn nhưng không
 
 ---
 
+### User Story 6 — Mã băm gốc của nhật ký in trên báo cáo [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: người chỉ huy (`chi_huy`); người kiểm toán
+
+Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quyết định tại thời điểm tạo, để người nhận đối chiếu rằng nhật ký phía sau báo cáo chưa bị sửa.
+
+**Vì sao ưu tiên này**: Mục này nằm trong kế hoạch chung (đề xuất của Tiến ở #2 mục A3, Minh đã đồng ý; ghi ở F02 và F17). Là phần "hệ thống chứng minh" của nguyên tắc "AI đề xuất, người chỉ huy quyết định, hệ thống chứng minh".
+
+**Kiểm thử độc lập**: Tạo báo cáo, lấy mã băm in trên báo cáo, đối chiếu với mã băm đầu của nhật ký cùng thời điểm; sửa một bản ghi nhật ký rồi kiểm tra đối chiếu báo đỏ.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F17-16** — **Given** nhật ký quyết định hợp lệ, **When** tạo sitrep, **Then** báo cáo in mã băm gốc của nhật ký và thời điểm lấy mã, và mã này trùng mã băm đầu của nhật ký tại thời điểm đó.
+2. **AC-F17-17** — **Given** một bản ghi nhật ký đã bị sửa sau khi báo cáo được tạo, **When** đối chiếu mã băm in trên báo cáo với nhật ký, **Then** việc đối chiếu báo không khớp và cho biết bản ghi đầu tiên bị lệch.
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - Sự vụ không có tọa độ: vẫn tính trong sitrep (mục "thiếu vị trí") nhưng không có `area` trong CAP.
@@ -142,6 +159,7 @@ Khi có mạng, mô hình ngôn ngữ làm câu chữ mượt hơn nhưng không
 - **FR-011**: Nếu có văn do mô hình viết, bản đó PHẢI mang nhãn nguồn; mọi con số trong văn PHẢI trùng bảng số; khi lệch hoặc mô hình lỗi PHẢI dùng mẫu điền số. Ở OFFLINE PHẢI dùng mẫu điền số. (AC-F17-06, AC-F17-14, AC-F17-15)
 - **FR-012**: Giao diện PHẢI ghi rõ bản đang xem là "nháp nội bộ" hay "đã duyệt" và PHẢI có nhãn chế độ vận hành; mọi thông báo bằng tiếng Việt có dấu.
 - **FR-013**: Hai điểm xuất báo cáo PHẢI đòi danh tính và vai trò (F26); bản nháp nội bộ chỉ cho cán bộ trực, chỉ huy và quản trị xem.
+- **FR-015**: Báo cáo PHẢI in mã băm gốc của nhật ký quyết định và thời điểm lấy mã; việc đối chiếu với nhật ký PHẢI phát hiện được bản ghi bị sửa. [GĐ1] (AC-F17-16, AC-F17-17)
 - **FR-014**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo trên tập kiểm thử đóng băng (AG8).
 
 ### Thực thể chính (Key Entities)
@@ -149,6 +167,7 @@ Khi có mạng, mô hình ngôn ngữ làm câu chữ mượt hơn nhưng không
 - **Báo cáo tình hình (`SitRep`)**: bảng số, văn bản, thời điểm tạo, nguồn văn bản (mẫu hoặc mô hình), trạng thái nháp, đã duyệt hoặc đã xuất, dấu vết nội dung.
 - **Cảnh báo CAP (`CAPAlert`)**: nội dung CAP 1.2 sinh từ một bản đã duyệt, kèm trạng thái `Exercise` hoặc `Actual`.
 - **Bản ghi duyệt**: ai duyệt bản nào lúc nào; gắn với `DecisionLogEntry`.
+- **Mã băm gốc in trên báo cáo**: mã băm đầu của nhật ký tại thời điểm tạo báo cáo, kèm thời điểm; dùng để đối chiếu nhật ký chưa bị sửa.
 
 ## Hợp đồng dữ liệu vào/ra
 
@@ -160,6 +179,7 @@ Khi có mạng, mô hình ngôn ngữ làm câu chữ mượt hơn nhưng không
 | Ra | `CAPAlert` (mới) | nội dung CAP, trạng thái, bản đã duyệt nguồn | hợp lệ theo lược đồ CAP 1.2; không có dữ liệu cá nhân |
 | Ra | `ProposedAction` | loại `XUAT_BAO_CAO`, đối tượng nội bộ hay bên ngoài, tác nhân, vai trò | ra ngoài phải có bản đã duyệt |
 | Ra | `PolicyVerdict` | POL-006, kết luận | chưa duyệt thì không có tệp ra ngoài |
+| Vào | `DecisionLogEntry` | mã băm đầu của nhật ký | chuỗi băm còn hợp lệ khi lấy mã |
 | Ra | `DecisionLogEntry` | người duyệt, định danh bản, dấu vết nội dung | một bản ghi cho mỗi lần duyệt và mỗi lần xuất |
 
 ## Trạng thái nghiệp vụ chạm tới
@@ -225,6 +245,7 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 - F18 — Policy Guardian, luật POL-006
 - F03 — Điểm dừng chờ người cho bước duyệt
 - F26 — Danh tính và vai trò
+- F02 — Nhật ký chuỗi băm (cho mã băm gốc in trên báo cáo)
 - Cung cấp nền cho F36
 
 ## Ngoài phạm vi
@@ -236,10 +257,11 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 ## Giả định (Assumptions)
 
 - Ở GĐ0 "xuất ra ngoài" nghĩa là chỉ huy duyệt rồi tải tệp (sitrep, CAP); chưa gửi tới hệ thống nào. Gửi cho 112/113 hoặc cấp tỉnh thuộc F36.
+- Phụ thuộc bên ngoài (112, 113, cấp tỉnh) phải có bản giả lập đi kèm; giao diện ghi rõ "mô phỏng" khi dùng bản giả lập, để không ai hiểu là đã nối với 113 thật (luật chung của kế hoạch, #2 mục A5).
 - Danh tính và vai trò ở GĐ0 là tài khoản demo (F26); spec này chỉ yêu cầu hai điểm xuất đòi danh tính.
 - Lược đồ chính thức CAP 1.2 của OASIS được dùng làm chuẩn kiểm tra; cách tích hợp kiểm tra thuộc plan.
 - Số "đang chờ cứu (đã biết số)" chỉ cộng những sự vụ có ghi số người; sitrep nêu rõ giới hạn này.
-- Tiêu chí chấp nhận gốc của F17 trong `docs/FEATURES.md` được dùng nguyên (AC-F17-01 đến AC-F17-03); chỗ lệch được nêu thành câu hỏi, không tự nới.
+- Tiêu chí chấp nhận gốc của F17 trong `docs/FEATURES.md` được dùng nguyên (AC-F17-01 đến AC-F17-03); chỉ được bổ sung (AC-F17-16 và AC-F17-17 theo kế hoạch chung #13); chỗ lệch được nêu thành câu hỏi, không tự nới.
 - Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-02, CC-04, CC-05, CC-06, CC-07, CC-08, CC-09 (nếu thêm thư viện kiểm tra lược đồ), CC-11, CC-12.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
@@ -263,6 +285,8 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 | AC-F17-13 | Chưa | — | GĐ1, chờ Câu hỏi 2 |
 | AC-F17-14 | Một phần | `backend/src/cuunan/reports/sitrep.py:65` (mẫu điền số tất định) | GĐ1 (việc trong tasks.md) |
 | AC-F17-15 | Chưa | — | GĐ1 |
+| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | In lên báo cáo và đối chiếu (việc trong tasks.md) |
+| AC-F17-17 | Một phần | `backend/tests/test_ledger.py::test_tampering_is_detected` (nhật ký phát hiện bản ghi bị sửa) | Đối chiếu mã in trên báo cáo (việc trong tasks.md) |
 
 ### Đối chiếu chi tiết
 
