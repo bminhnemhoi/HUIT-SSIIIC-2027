@@ -121,7 +121,7 @@ Khi có mạng, mô hình ngôn ngữ làm câu chữ mượt hơn nhưng không
 
 Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quyết định tại thời điểm tạo, để người nhận đối chiếu rằng nhật ký phía sau báo cáo chưa bị sửa.
 
-**Vì sao ưu tiên này**: Mục này nằm trong kế hoạch chung (đề xuất của Tiến ở #2 mục A3, Minh đã đồng ý; ghi ở F02 và F17). Là phần "hệ thống chứng minh" của nguyên tắc "AI đề xuất, người chỉ huy quyết định, hệ thống chứng minh".
+**Vì sao ưu tiên này**: Mục này nằm trong kế hoạch chung (đề xuất của Tiến ở #2 mục A3, đã ghi vào #13 mục 10 cho F02 và F17). Là phần "hệ thống chứng minh" của nguyên tắc "AI đề xuất, người chỉ huy quyết định, hệ thống chứng minh".
 
 **Kiểm thử độc lập**: Tạo báo cáo, lấy mã băm in trên báo cáo, đối chiếu với mã băm đầu của nhật ký cùng thời điểm; sửa một bản ghi nhật ký rồi kiểm tra đối chiếu báo đỏ.
 
