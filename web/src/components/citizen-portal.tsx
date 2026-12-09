@@ -3,9 +3,12 @@
 import { cn } from "cn";
 import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { AddressCombobox } from "@/components/address-combobox";
+import { composeAddress } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
 import type { MessageOut, SenderKind } from "@/lib/api/types";
+import { CITIZEN_GEO_LIVE } from "@/lib/config";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -34,6 +37,7 @@ export function CitizenPortal() {
 function RequestForm() {
   const send = useSendMessage();
   const [text, setText] = useState("");
+  const [address, setAddress] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState<MessageOut | null>(null);
@@ -42,7 +46,14 @@ function RequestForm() {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, received_at: null },
+      {
+        text: text.trim(),
+        channel: "web",
+        sender_kind: who,
+        phone: phone.trim() || null,
+        received_at: null,
+        address: address.trim().slice(0, 200) || null,
+      },
       { onSuccess: (r) => setDone(r) },
     );
   };
@@ -74,6 +85,7 @@ function RequestForm() {
           onClick={() => {
             setDone(null);
             setText("");
+            setAddress("");
             setPhone("");
             send.reset();
           }}
@@ -110,6 +122,25 @@ function RequestForm() {
             onChange={(e) => setText(e.target.value)}
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
             className="w-full rounded-md border-2 border-input bg-panel px-3 py-2.5 text-[1.0625rem] leading-relaxed text-ink placeholder:text-ink-soft/80 focus-visible:border-ring"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="addr" className="block text-[1.0625rem] font-semibold">
+            Thôn/xóm, xã (tên cũ cũng được)
+          </label>
+          <p id="addr-hint" className="text-[0.9375rem] text-ink-soft">
+            Không bắt buộc. Gõ vài chữ, không dấu cũng được, rồi chọn đúng xã trong danh sách nếu có.
+          </p>
+          <AddressCombobox
+            id="addr"
+            value={address}
+            onChange={setAddress}
+            onPick={(s) => setAddress(composeAddress(address, s))}
+            live={CITIZEN_GEO_LIVE}
+            describedBy="addr-hint"
+            placeholder="Ví dụ: thôn Mỹ Xuân, xã Hòa Thịnh"
+            maxLength={200}
           />
         </div>
 
