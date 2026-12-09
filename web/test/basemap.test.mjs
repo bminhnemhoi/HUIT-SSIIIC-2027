@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import * as protomaps from "@protomaps/basemaps";
 import { BASEMAP_ATTRIBUTION, basemapStyle } from "@/components/map/basemap";
 import { inMapArea } from "@/components/map/geo";
-import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MIN_ZOOM, TILES_URL } from "@/lib/config";
+import { BASEMAP_ASSETS, DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MIN_ZOOM, TILES_URL } from "@/lib/config";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const REFERENCE = new URL("../../data/reference/", import.meta.url);
@@ -121,6 +121,21 @@ describe("kiểu nền bản đồ", () => {
     const fields = textFields(style.layers);
     assert.ok(fields.length > 0, "phải có lớp nhãn");
     assert.ok(fields.some((f) => f.includes("name:vi")), "nhãn phải ưu tiên name:vi");
+  });
+
+  test("scripts/fetch-tiles.mjs --assets tải đủ mọi phông và sprite mà kiểu có nhãn dùng tới", () => {
+    const planned = [...fetchPlan("--assets").matchAll(/→ public\/basemaps-assets\/(.+)$/gm)].map((m) => m[1].trim());
+    const style = basemapStyle({ tiles: true, labels: true }, ORIGIN, protomaps);
+    const fonts = new Set(
+      style.layers.flatMap((l) => [...JSON.stringify(l.layout?.["text-font"] ?? []).matchAll(/"(Noto [^"]+)"/g)].map((m) => m[1])),
+    );
+    assert.ok(fonts.size > 0);
+    for (const font of fonts) assert.ok(planned.includes(`fonts/${font}`), `thiếu phông ${font}`);
+    const sprite = style.sprite.slice(`${ORIGIN}${BASEMAP_ASSETS}/`.length);
+    assert.ok(
+      planned.some((p) => sprite.startsWith(`${p}/`)),
+      `thiếu sprite ${sprite}`,
+    );
   });
 
   test("ghi công OpenStreetMap (ODbL) và Protomaps trên nguồn nền", () => {

@@ -14,7 +14,7 @@
 //   node scripts/fetch-tiles.mjs --run --date=20261208 --maxzoom=14
 //   node scripts/fetch-tiles.mjs --run --assets  # thêm phông glyph + sprite vào public/basemaps-assets/
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,47 +43,63 @@ const source = String(args.source ?? `https://build.protomaps.com/${date}.pmtile
 const out = join(webDir, "public", "tiles", "vn-dak-lak.pmtiles");
 
 const extract = ["extract", source, out, `--bbox=${BBOX}`, `--maxzoom=${MAXZOOM}`];
-const ASSETS_ZIP = "https://github.com/protomaps/basemaps-assets/archive/refs/heads/main.zip";
+const ASSETS_TGZ = "https://github.com/protomaps/basemaps-assets/archive/refs/heads/main.tar.gz";
+// Chỉ lấy những gì kiểu "light" có nhãn tiếng Việt cần (src/components/map/basemap.ts): ba phông Noto Sans (OFL,
+// kèm OFL.txt), sprite v4 (MIT, từ tangrams/icons) và README ghi giấy phép. Kiểm thử test/basemap.test.mjs đối
+// chiếu danh sách này với kiểu bản đồ.
+const ASSET_PATHS = [
+  "fonts/Noto Sans Regular",
+  "fonts/Noto Sans Medium",
+  "fonts/Noto Sans Italic",
+  "fonts/OFL.txt",
+  "sprites/v4",
+  "README.md",
+];
+// Windows: dùng bsdtar có sẵn của hệ điều hành; GNU tar của Git Bash đọc "D:\…" thành máy từ xa "D".
+const TAR = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
 
 console.log("Nền bản đồ ngoại tuyến cho bàn trực");
 console.log(`  Nguồn : ${source}`);
 console.log(`  Khung : ${BBOX} (lon,lat), maxzoom ${MAXZOOM}`);
 console.log(`  Đích  : ${out}`);
 console.log(`  Lệnh  : pmtiles ${extract.join(" ")}`);
-if (args.assets) console.log(`  Tài nguyên nhãn: ${ASSETS_ZIP} → public/basemaps-assets/{fonts,sprites}`);
+if (args.assets) {
+  console.log(`  Tài nguyên nhãn: ${ASSETS_TGZ}`);
+  for (const p of ASSET_PATHS) console.log(`    → public/basemaps-assets/${p}`);
+}
 
 if (!args.run) {
   console.log("\nChưa thực thi. Thêm --run để tải (cần mạng; làm một lần trước buổi demo).");
   process.exit(0);
 }
 
-const which = spawnSync("pmtiles", ["version"], { encoding: "utf8", shell: process.platform === "win32" });
+// Gọi thẳng tệp thực thi, không qua shell: tham số không bị nối chuỗi (Node cảnh báo DEP0190 nếu dùng shell).
+const which = spawnSync("pmtiles", ["version"], { encoding: "utf8" });
 if (which.status !== 0) {
   console.error("Không tìm thấy CLI `pmtiles`. Tải ở https://github.com/protomaps/go-pmtiles/releases rồi thêm vào PATH.");
   process.exit(1);
 }
 mkdirSync(dirname(out), { recursive: true });
-const r = spawnSync("pmtiles", extract, { stdio: "inherit", shell: process.platform === "win32" });
+const r = spawnSync("pmtiles", extract, { stdio: "inherit" });
 if (r.status !== 0) process.exit(r.status ?? 1);
 
 if (args.assets) {
-  // Phông glyph (Noto Sans, OFL) và sprite (CC0) để vẽ nhãn địa danh tiếng Việt khi offline.
+  // Phông glyph (Noto Sans, OFL) và sprite (MIT) để vẽ nhãn địa danh tiếng Việt khi offline.
   const tmp = join(webDir, "tmp-tiles");
   mkdirSync(tmp, { recursive: true });
-  const zip = join(tmp, "basemaps-assets.zip");
-  const res = await fetch(ASSETS_ZIP);
+  const archive = join(tmp, "basemaps-assets.tar.gz");
+  const res = await fetch(ASSETS_TGZ);
   if (!res.ok) {
     console.error(`Tải tài nguyên thất bại: HTTP ${res.status}`);
     process.exit(1);
   }
-  writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
-  const unz = spawnSync("tar", ["-xf", zip, "-C", tmp], { stdio: "inherit" });
-  if (unz.status !== 0) process.exit(unz.status ?? 1);
+  writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
+  const members = ASSET_PATHS.map((p) => `basemaps-assets-main/${p}`);
+  const untar = spawnSync(TAR, ["-xzf", archive, "-C", tmp, ...members], { stdio: "inherit" });
+  if (untar.status !== 0) process.exit(untar.status ?? 1);
   const root = join(tmp, "basemaps-assets-main");
   const dest = join(webDir, "public", "basemaps-assets");
-  for (const sub of ["fonts", "sprites"]) {
-    if (existsSync(join(root, sub))) cpSync(join(root, sub), join(dest, sub), { recursive: true });
-  }
+  for (const p of ASSET_PATHS) cpSync(join(root, p), join(dest, p), { recursive: true });
   rmSync(tmp, { recursive: true, force: true });
   console.log(`Đã chép phông và sprite vào ${dest}`);
 }
