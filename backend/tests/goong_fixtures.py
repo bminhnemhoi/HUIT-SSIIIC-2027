@@ -1,0 +1,192 @@
+"""Phản hồi Goong REST v2 TỔNG HỢP (dựng theo dạng đã đo ngày 10/12/2026), dùng chung cho kiểm thử.
+
+Không chứa dữ liệu tải từ Goong: chỉ tên đơn vị hành chính công khai và mã địa điểm giả.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+
+FAKE_KEY = "test-goong-key-not-real-0000000000000000"
+
+GEOCODE_COMMUNE = {
+    "status": "OK",
+    "results": [
+        {
+            "formatted_address": "Hòa Thịnh, Đắk Lắk",
+            "geometry": {"location": {"lat": 12.968, "lng": 109.244}, "boundary": None},
+            "place_id": "pid-xa-hoa-thinh",
+            "plus_code": {"compound_code": "", "global_code": ""},
+            "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            "types": [],
+            "name": "Hòa Thịnh",
+            "deprecated_description": "Xã Hòa Đồng, Huyện Tây Hòa, Tỉnh Phú Yên",
+            "deprecated_compound": {"district": "Tây Hòa", "commune": "Hòa Đồng", "province": "Phú Yên"},
+        },
+        {  # cấp tỉnh: vô dụng cho vị trí, phải bị bỏ
+            "formatted_address": "Đắk Lắk",
+            "geometry": {"location": {"lat": 12.7, "lng": 108.4}},
+            "place_id": "pid-tinh",
+            "compound": {"province": "Đắk Lắk"},
+            "name": "Đắk Lắk",
+        },
+        {"formatted_address": "không có tọa độ", "place_id": "pid-hong"},
+    ],
+}
+
+AUTOCOMPLETE = {
+    "status": "OK",
+    "predictions": [
+        {
+            "description": "Xã Hòa Thịnh, Đắk Lắk",
+            "place_id": "pid-xa-hoa-thinh",
+            "structured_formatting": {"main_text": "Xã Hòa Thịnh", "secondary_text": "Đắk Lắk"},
+            "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            "types": ["locality", "political"],
+            "deprecated_description": "Xã Hòa Thịnh, Tây Hòa, Phú Yên",
+            "deprecated_compound": {"district": "Tây Hòa", "commune": "Hòa Thịnh", "province": "Phú Yên"},
+            "plus_code": {"compound_code": "+B57E Hòa Thịnh", "global_code": "314BT+B57E"},
+        },
+        {
+            "description": "Mỹ Xuân, Hòa Thịnh, Đắk Lắk",
+            "place_id": "pid-thon-my-xuan",
+            "structured_formatting": {"main_text": "Mỹ Xuân", "secondary_text": "Hòa Thịnh, Đắk Lắk"},
+            "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            "types": ["administrative_area_level_2", "political"],
+            "deprecated_description": "Mỹ Xuân, Xã Hòa Thịnh, Huyện Tây Hòa, Tỉnh Phú Yên",
+            "deprecated_compound": {"district": "Tây Hòa", "commune": "Hòa Thịnh", "province": "Phú Yên"},
+        },
+        {
+            "description": "Mỹ Xuân, Xã Khác, Gia Lai",
+            "place_id": "pid-ngoai-dia-ban",
+            "structured_formatting": {"main_text": "Mỹ Xuân", "secondary_text": "Xã Khác, Gia Lai"},
+            "compound": {"commune": "Xã Khác", "province": "Gia Lai"},
+        },
+        {"description": "thiếu place_id"},
+    ],
+}
+
+DETAILS: dict[str, dict[str, Any]] = {
+    "pid-thon-my-xuan": {
+        "status": "OK",
+        "result": {
+            "place_id": "pid-thon-my-xuan",
+            "formatted_address": "Mỹ Xuân, Hòa Thịnh, Đắk Lắk",
+            "geometry": {"location": {"lat": 12.9010, "lng": 109.2610}},
+            "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            "name": "Mỹ Xuân",
+            "types": ["administrative_area_level_2", "political"],
+            "deprecated_description": "Mỹ Xuân, Hòa Thịnh, Tây Hòa, Phú Yên",
+            "deprecated_compound": {"district": "Tây Hòa", "commune": "Hòa Thịnh", "province": "Phú Yên"},
+        },
+    },
+    "pid-xa-hoa-thinh": {
+        "status": "OK",
+        "result": {
+            "place_id": "pid-xa-hoa-thinh",
+            "formatted_address": "Xã Hòa Thịnh, Đắk Lắk",
+            "geometry": {"location": {"lat": 12.8896, "lng": 109.257}},
+            "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            "name": "Xã Hòa Thịnh",
+            "types": ["locality", "political"],
+        },
+    },
+    "pid-ngoai-dia-ban": {  # khớp tên nhưng ở tỉnh khác, ngoài khung địa bàn
+        "status": "OK",
+        "result": {
+            "place_id": "pid-ngoai-dia-ban",
+            "formatted_address": "Mỹ Xuân, Xã Khác, Gia Lai",
+            "geometry": {"location": {"lat": 14.20, "lng": 108.00}},
+            "compound": {"commune": "Xã Khác", "province": "Gia Lai"},
+            "name": "Mỹ Xuân",
+        },
+    },
+    "pid-xa-ben-canh": {  # trong địa bàn nhưng thuộc xã khác (cờ in_commune = False)
+        "status": "OK",
+        "result": {
+            "place_id": "pid-xa-ben-canh",
+            "formatted_address": "Mỹ Xuân, Phú Hòa 1, Đắk Lắk",
+            "geometry": {"location": {"lat": 13.04, "lng": 109.21}},
+            "compound": {"commune": "Phú Hòa 1", "province": "Đắk Lắk"},
+            "name": "Mỹ Xuân",
+            "deprecated_compound": {"district": "Phú Hòa", "commune": "Hòa Định Đông", "province": "Phú Yên"},
+        },
+    },
+}
+
+REVERSE = {
+    "status": "OK",
+    "results": [
+        {
+            "formatted_address": "Đường Chưa Đặt Tên, Phú Hòa 1, Đắk Lắk",
+            "geometry": {"location": {"lat": 13.04507, "lng": 109.21643}},
+            "place_id": "pid-duong",
+            "compound": {"commune": "Phú Hòa 1", "province": "Đắk Lắk"},
+            "types": [],
+            "name": "Đường Chưa Đặt Tên",
+            "deprecated_compound": {"district": "Phú Hòa", "commune": "Hòa Định Đông", "province": "Phú Yên"},
+        }
+    ],
+}
+
+MATRIX = {
+    "rows": [
+        {
+            "elements": [
+                {"distance": {"value": 13168}, "duration": {"value": 1319}, "status": "OK"},
+                {"status": "ZERO_RESULTS"},
+            ]
+        }
+    ]
+}
+
+
+def json_response(body: Any, status: int = 200, remaining: int | None = 993) -> httpx.Response:
+    headers = {"X-RateLimit-Limit": "1000"}
+    if remaining is not None:
+        headers["X-RateLimit-Remaining"] = str(remaining)
+    return httpx.Response(status, content=json.dumps(body, ensure_ascii=False).encode(), headers=headers)
+
+
+class FakeGoong:
+    """Máy chủ Goong giả cho ``httpx.MockTransport``: ghi lại mọi yêu cầu, trả phản hồi tổng hợp."""
+
+    def __init__(self, override: Callable[[httpx.Request], httpx.Response | None] | None = None) -> None:
+        self.requests: list[httpx.Request] = []
+        self.override = override
+        self.remaining = 993
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if self.override is not None and (resp := self.override(request)) is not None:
+            return resp
+        self.remaining -= 1
+        path, q = request.url.path, request.url.params
+        if q.get("api_key") != FAKE_KEY:
+            return json_response({"error": {"code": "API_KEY_INVALID", "message": "invalid"}}, 403)
+        if path == "/v2/place/autocomplete":
+            return json_response(AUTOCOMPLETE, remaining=self.remaining)
+        if path == "/v2/place/detail":
+            body = DETAILS.get(q.get("place_id", ""))
+            return json_response(body or {"status": "ZERO_RESULTS"}, remaining=self.remaining)
+        if path == "/v2/geocode":
+            return json_response(REVERSE if "latlng" in q else GEOCODE_COMMUNE, remaining=self.remaining)
+        if path == "/v2/distancematrix":
+            return json_response(MATRIX, remaining=self.remaining)
+        return json_response({"error": {"code": "NOT_FOUND"}}, 404)
+
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self)
+
+    @property
+    def sent_text(self) -> str:
+        """Toàn bộ những gì đã rời máy (URL đã giải mã), để kiểm không lọt PII."""
+        return "\n".join(str(r.url.params) + " " + r.url.path for r in self.requests)
+
+
+def forbid_network(request: httpx.Request) -> httpx.Response:
+    raise AssertionError(f"không được gọi mạng: {request.url.path}")
