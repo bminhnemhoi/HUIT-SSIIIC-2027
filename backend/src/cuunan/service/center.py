@@ -127,7 +127,9 @@ class CommandCenter:
         self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
         self.policy = PolicyEngine(self.ledger)
         self.vault = PiiVault()
-        self.resolver = AdminResolver(s.operating_provinces, ref / "admin_aliases.csv")
+        self.resolver = AdminResolver(
+            s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
+        )
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
         self.cache = JsonCache(s.llm_cache_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
@@ -159,7 +161,13 @@ class CommandCenter:
             return
         raw = json.loads(path.read_text(encoding="utf-8"))
         items = raw["teams"] if isinstance(raw, dict) else raw
+        aliases = {
+            "id": "team_id",
+            "base_lat": "lat",
+            "base_lon": "lon",
+        }  # dạng file của data/tools/build_s1.py
         for t in items:
+            t = {aliases.get(k, k): v for k, v in t.items()}
             team = Team.model_validate({k: t[k] for k in Team.model_fields if k in t})
             self.store.teams[team.team_id] = team
 
