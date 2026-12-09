@@ -43,8 +43,10 @@ def test_autocomplete_has_no_coordinates_and_keeps_old_label():
     assert [s.place_ref for s in out] == [
         "goong:pid-xa-hoa-thinh",
         "goong:pid-thon-my-xuan",
+        "goong:pid-xa-ben-canh",
         "goong:pid-ngoai-dia-ban",
-    ]
+        "goong:pid-gia-lai",
+    ]  # phần tử thiếu place_id bị bỏ
     hamlet = out[1]
     assert hamlet.label == "Mỹ Xuân"
     assert hamlet.secondary == "Hòa Thịnh, Đắk Lắk"

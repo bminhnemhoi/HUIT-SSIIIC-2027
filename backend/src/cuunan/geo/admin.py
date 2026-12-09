@@ -22,8 +22,10 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import re
 import sqlite3
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -33,7 +35,7 @@ from typing import Any, Protocol, TypeGuard
 import vietnamadminunits
 from vietnamadminunits import convert_address, parse_address
 
-from cuunan.nlp.normalize import fold
+from cuunan.nlp.normalize import fold, has_diacritics
 
 _PUNCT = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
@@ -114,6 +116,8 @@ class AdminResolver:
         }
         self._hint = frozenset(_clean(p).removeprefix("tinh ").removeprefix("thanh pho ") for p in area_hint)
         self._aliases: list[tuple[str, AdminMatch]] = []
+        self._area_km2: dict[str, float] = {}  # ward_code mới → diện tích (km²), để ước bán kính xã
+        self._bbox: tuple[float, float, float, float] | bool | None = False  # False = chưa tính
         if aliases_csv is not None and aliases_csv.exists():
             self._load_aliases(aliases_csv)
         self._places: list[_Place] = self._build_gazetteer() if gazetteer and self._provinces else []
@@ -165,11 +169,13 @@ class AdminResolver:
                         area=frozenset({old_prov}),
                     )
             for r in _vau_rows(
-                "SELECT ward, province, wardShort, wardType, wardCode, wardLat, wardLon FROM admin_units "
-                "WHERE provinceKey = ?",
+                "SELECT ward, province, wardShort, wardType, wardCode, wardLat, wardLon, wardAreaKm2 "
+                "FROM admin_units WHERE provinceKey = ?",
                 (new_key,),
             ):
                 code = str(r["wardCode"])
+                if isinstance(r.get("wardAreaKm2"), int | float) and r["wardAreaKm2"] > 0:
+                    self._area_km2[code] = float(r["wardAreaKm2"])
                 places += _place(
                     r["wardShort"],
                     r["wardType"],
@@ -262,6 +268,107 @@ class AdminResolver:
         p = _clean(province or "").removeprefix("tinh ").removeprefix("thanh pho ")
         return p in self._provinces
 
+    # ------------------------------------------------------------ tra cứu cho ô tìm địa chỉ (cục bộ)
+    def search(self, query: str, limit: int = 8) -> list[GazetteerHit]:
+        """Gợi ý xã/phường CŨ và MỚI trong địa bàn theo tên (nhận cả chữ không dấu, không cần mạng).
+
+        Xếp hạng: trùng hẳn tên > tên bắt đầu bằng truy vấn > tên nằm trọn trong truy vấn (cộng điểm
+        khi truy vấn có cả tên huyện/tỉnh cũ: "hoa thinh tay hoa") > truy vấn nằm trong tên.
+        """
+        q = _QUERY_TYPE_PREFIX.sub("", _clean(query)).strip()
+        if len(q) < 2 or not self._places:
+            return []
+        padded = f" {q} "
+        exact = " ".join(unicodedata.normalize("NFC", query).lower().split()) if has_diacritics(query) else ""
+        scored: dict[str, tuple[float, GazetteerHit]] = {}
+        for pl in self._places:
+            if pl.base == q:
+                score = 100.0
+            elif pl.base.startswith(q):
+                score = 80.0
+            elif f" {pl.base} " in padded:
+                score = 70.0
+            elif len(q) >= 3 and q in pl.base:
+                score = 50.0
+            else:
+                continue
+            score += 10.0 * bool(pl.old_district and f" {pl.old_district} " in padded)
+            score += 5.0 * bool(pl.old_province and f" {pl.old_province} " in padded)
+            score += 2.0 * bool(pl.area & self._hint)
+            score += 1.0 * (pl.match.old_text is None)  # cùng điểm thì ưu tiên tên mới
+            hit = _hit(pl, score)
+            if exact and exact in hit.label.lower():  # gõ có dấu đúng thì xếp trên tên trùng khi bỏ dấu
+                score += 3.0
+                hit = replace(hit, score=score)
+            if hit.ref not in scored or score > scored[hit.ref][0]:
+                scored[hit.ref] = (score, hit)
+        ranked = sorted(scored.values(), key=lambda t: (-t[0], t[1].label))
+        return [h for _, h in ranked[: max(limit, 0)]]
+
+    def lookup(self, ref: str) -> GazetteerHit | None:
+        """Tra ngược mã ``local:<ward_code>`` (xã mới) hoặc ``local:<ward_code>:<tên-xã-cũ>``."""
+        if not ref.startswith("local:"):
+            return None
+        for pl in self._places:
+            hit = _hit(pl, 0.0)
+            if hit.ref == ref:
+                return hit
+        return None
+
+    def commune_radius_m(self, ward_code: str | None) -> int | None:
+        """Bán kính tương đương của xã mới (từ diện tích), dùng làm độ bất định của ứng viên cấp xã."""
+        area = self._area_km2.get(ward_code or "")
+        return int(math.sqrt(area / math.pi) * 1000) if area else None
+
+    def in_scope(self, province: str | None) -> bool:
+        return bool(province) and self._in_scope(province)
+
+    def operating_bbox(self) -> tuple[float, float, float, float] | None:
+        """Khung bao (lat_min, lon_min, lat_max, lon_max) của các tỉnh CŨ hợp thành địa bàn, nới 0,05°."""
+        if self._bbox is False:
+            self._bbox = self._compute_bbox()
+        return self._bbox if isinstance(self._bbox, tuple) else None
+
+    def _compute_bbox(self) -> tuple[float, float, float, float] | None:
+        if not self._provinces:
+            return None
+        boxes: list[tuple[float, float, float, float]] = []
+        try:
+            old_by_new = json.loads((_VAU_DATA / "converter_2025.json").read_text(encoding="utf-8"))[
+                "DICT_PROVINCE"
+            ]
+            for prov in _vau_rows("SELECT DISTINCT provinceKey, provinceShort FROM admin_units"):
+                if _clean(prov["provinceShort"]) not in self._provinces:
+                    continue
+                for old_key in old_by_new.get(str(prov["provinceKey"]), [prov["provinceKey"]]):
+                    for r in _vau_rows(
+                        "SELECT DISTINCT provinceBounds FROM admin_units_legacy WHERE provinceKey = ?",
+                        (str(old_key),),
+                    ):
+                        if box := _parse_bounds(r.get("provinceBounds")):
+                            boxes.append(box)
+        except Exception:  # dữ liệu gói đổi cấu trúc → dùng tâm xã trong danh bạ
+            boxes = []
+        if not boxes:
+            pts = [(pl.match.lat, pl.match.lon) for pl in self._places]
+            if not pts:
+                return None
+            boxes = [
+                (
+                    min(p[0] for p in pts) - 0.2,
+                    min(p[1] for p in pts) - 0.2,
+                    max(p[0] for p in pts) + 0.2,
+                    max(p[1] for p in pts) + 0.2,
+                )
+            ]
+        m = 0.05
+        return (
+            min(b[0] for b in boxes) - m,
+            min(b[1] for b in boxes) - m,
+            max(b[2] for b in boxes) + m,
+            max(b[3] for b in boxes) + m,
+        )
+
     # ------------------------------------------------------------ giải
     def resolve(self, text: str) -> AdminMatch | None:
         hay = _clean(text)
@@ -331,6 +438,71 @@ class AdminResolver:
                 )
             )
         return out
+
+
+@dataclass(frozen=True, slots=True)
+class GazetteerHit:
+    """Một mục danh bạ cục bộ: xã MỚI, hoặc xã CŨ kèm đơn vị mới mà nó đã nhập vào."""
+
+    ref: str  # local:<ward_code> | local:<ward_code>:<ten-xa-cu>
+    label: str  # "Xã Hòa Thịnh" hoặc "Xã Hòa Đồng (cũ)"
+    secondary: str  # "Tỉnh Đắk Lắk" hoặc "Huyện Tây Hòa, Tỉnh Phú Yên → nay là Xã Hòa Thịnh, Tỉnh Đắk Lắk"
+    ward: str  # tên đầy đủ xã MỚI
+    province: str  # tên đầy đủ tỉnh MỚI
+    ward_code: str
+    lat: float  # tâm xã (xã cũ: tâm xã cũ, sát chỗ người dân hơn)
+    lon: float
+    old_ward: str | None
+    old_district: str | None
+    old_province: str | None
+    score: float
+
+
+_QUERY_TYPE_PREFIX = re.compile(r"^(xa|x|phuong|p|thi tran|tt|dac khu)\s+")
+
+
+def _hit(pl: _Place, score: float) -> GazetteerHit:
+    m = pl.match
+    if m.old_text is None:
+        return GazetteerHit(
+            ref=f"local:{m.ward_code}",
+            label=m.ward,
+            secondary=m.province,
+            ward=m.ward,
+            province=m.province,
+            ward_code=m.ward_code,
+            lat=m.lat,
+            lon=m.lon,
+            old_ward=None,
+            old_district=None,
+            old_province=None,
+            score=score,
+        )
+    parts = [p.strip() for p in m.old_text.split(",")]
+    old_ward, old_district, old_province = [*parts, None, None, None][:3]
+    return GazetteerHit(
+        ref=f"local:{m.ward_code}:{pl.base.replace(' ', '-')}",
+        label=f"{old_ward} (cũ)",
+        secondary=f"{', '.join(p for p in (old_district, old_province) if p)} → nay là {m.ward}, {m.province}",
+        ward=m.ward,
+        province=m.province,
+        ward_code=m.ward_code,
+        lat=m.lat,
+        lon=m.lon,
+        old_ward=old_ward,
+        old_district=old_district,
+        old_province=old_province,
+        score=score,
+    )
+
+
+def _parse_bounds(raw: object) -> tuple[float, float, float, float] | None:
+    """ "12.70,108.67 – 13.69,109.45" → (lat_min, lon_min, lat_max, lon_max)."""
+    nums = re.findall(r"-?\d+(?:\.\d+)?", str(raw or ""))
+    if len(nums) != 4:
+        return None
+    a, b, c, d = map(float, nums)
+    return min(a, c), min(b, d), max(a, c), max(b, d)
 
 
 def _place(

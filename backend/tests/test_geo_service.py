@@ -1,0 +1,395 @@
+"""GeoService: cổng chế độ, bộ đệm, hạn mức, ngắt mạch, POL-007 và chỉ gửi thẻ địa danh có cấu trúc."""
+
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from cuunan.config import OperatingMode
+from cuunan.domain.enums import LocationResolution
+from cuunan.geo import AdminResolver, locate
+from cuunan.geo.cache import GeoCache
+from cuunan.geo.service import (
+    MAX_LIVE_CALLS_PER_REQUEST,
+    GeoService,
+    GeoUnavailableError,
+    hamlet_tokens,
+    mask_contacts,
+    strip_person_names,
+)
+from cuunan.ledger import DecisionLedger
+from cuunan.policy import PolicyEngine
+from tests.goong_fixtures import FAKE_KEY, FakeGoong, forbid_network, json_response
+
+MSG_PII = (
+    "Cứu với! bà Nguyễn Thị Lan 0900000123 ở thôn Mỹ Xuân, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên "
+    "kẹt trên mái, email lan@example.com"
+)
+
+
+class WallClock:
+    def __init__(self) -> None:
+        self.t = datetime(2026, 12, 10, 3, 0, tzinfo=UTC)  # 10:00 giờ Việt Nam
+
+    def __call__(self) -> datetime:
+        return self.t
+
+
+@pytest.fixture(scope="module")
+def resolver() -> AdminResolver:
+    return AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])
+
+
+@pytest.fixture
+def wall() -> WallClock:
+    return WallClock()
+
+
+@pytest.fixture
+def make(settings, resolver, wall):
+    """Dựng GeoService với cấu hình Goong giả; mặc định ONLINE."""
+
+    def _make(handler=None, *, ledger=None, **overrides):
+        cfg = {
+            "mode": OperatingMode.ONLINE,
+            "geo_provider": "goong",
+            "goong_api_key": SecretStr(FAKE_KEY),
+            "goong_base_url": "https://goong.test",
+            **overrides,
+        }
+        s = settings.model_copy(update=cfg)
+        transport = httpx.MockTransport(handler) if handler is not None else None
+        return GeoService(s, PolicyEngine(ledger), resolver, transport=transport, clock=wall)
+
+    return _make
+
+
+# ------------------------------------------------------------------ tách thẻ địa danh
+def test_hamlet_tokens_from_free_text():
+    assert hamlet_tokens(MSG_PII) == ["Mỹ Xuân"]
+    assert hamlet_tokens("nha o thon my xuan, hoa thinh") == ["my xuan"]
+    assert hamlet_tokens("Buôn Ea Kmar xã Ea Ning") == ["Ea Kmar"]
+    assert hamlet_tokens("khu phố 3 phường Phú Lâm") == ["3"]
+    assert hamlet_tokens("áp thấp nhiệt đới làm nước lên") == []  # "ap" + chữ thường không phải ấp
+    assert hamlet_tokens("cứu với nước lên nhanh quá") == []
+    assert hamlet_tokens("xóm bà Lan ngập") == []  # danh xưng → không phải tên thôn
+
+
+def test_names_and_contacts_are_stripped_before_tokenising():
+    assert "0900000123" not in mask_contacts(MSG_PII)
+    assert "lan@example.com" not in mask_contacts(MSG_PII)
+    stripped = strip_person_names(MSG_PII)
+    assert "Nguyễn" not in stripped
+    assert "Lan" not in stripped
+    assert "Mỹ Xuân" in stripped
+
+
+# ------------------------------------------------------------------ cổng chế độ
+def test_offline_never_constructs_client(make, resolver):
+    geo = make(forbid_network, mode=OperatingMode.OFFLINE)
+    r = geo.suggest("hoa thinh tay hoa")
+    assert r.items
+    assert {s.source for s in r.items} == {"local"}
+    assert "OFFLINE" in (r.note_vi or "")
+    loc = locate(MSG_PII, resolver)
+    cands = geo.candidates_for_incident(loc, [MSG_PII])
+    assert cands.live_calls == 0
+    assert {c.source for c in cands.items} == {"local"}
+    with pytest.raises(GeoUnavailableError):
+        geo.place("goong:pid-thon-my-xuan")
+    status = geo.status()
+    assert status.active is False
+    assert "OFFLINE" in status.reason_vi
+    assert geo.client_constructed is False  # máy khách không hề được tạo
+
+
+def test_offline_serves_unexpired_cache_labelled_cached(make, settings, wall):
+    path = settings.geo_cache_file
+    cache = GeoCache(path, 24, clock=wall)
+    item = {
+        "label": "Mỹ Xuân",
+        "secondary": "Hòa Thịnh, Đắk Lắk",
+        "place_ref": "goong:pid-thon-my-xuan",
+        "lat": None,
+        "lon": None,
+        "commune_new": "Hòa Thịnh",
+        "province": "Đắk Lắk",
+        "commune_old": "Hòa Thịnh",
+        "source": "live",
+        "provider": "goong",
+    }
+    cache.put(GeoCache.key("autocomplete", "goong", "my xuan hoa thinh"), [item])
+    geo = make(forbid_network, mode=OperatingMode.OFFLINE)
+    r = geo.suggest("my xuan hoa thinh")
+    assert [s.source for s in r.items if s.provider == "goong"] == ["cached"]
+    wall.t += timedelta(hours=25)  # hết hạn → không dùng nữa
+    assert all(
+        s.provider != "goong"
+        for s in make(forbid_network, mode=OperatingMode.OFFLINE).suggest("my xuan hoa thinh").items
+    )
+
+
+def test_degraded_is_cache_only_unless_opted_in(make):
+    geo = make(forbid_network, mode=OperatingMode.DEGRADED)
+    assert "DEGRADED" in (geo.suggest("my xuan hoa thinh").note_vi or "")
+    assert geo.client_constructed is False
+    fake = FakeGoong()
+    geo = make(fake, mode=OperatingMode.DEGRADED, geo_live_in_degraded=True)
+    assert geo.suggest("my xuan hoa thinh").live_used
+    assert len(fake.requests) == 1
+
+
+def test_provider_none_is_pure_local(settings, resolver):
+    geo = GeoService(settings, PolicyEngine(), resolver, transport=httpx.MockTransport(forbid_network))
+    r = geo.suggest("Hòa Thịnh")
+    assert r.items[0].label == "Xã Hòa Thịnh"
+    assert r.items[0].place_ref == "local:22276"
+    assert geo.status().provider == "none"
+    assert geo.status().cache_entries == 0
+    assert not settings.geo_cache_file.exists()
+
+
+# ------------------------------------------------------------------ gọi trực tiếp + bộ đệm
+def test_online_suggest_live_then_cached(make):
+    fake = FakeGoong()
+    geo = make(fake)
+    first = geo.suggest("hoa thinh tay hoa", limit=8)
+    assert first.live_used
+    sources = [s.source for s in first.items]
+    assert "local" in sources
+    assert "live" in sources
+    assert all(s.province != "Gia Lai" for s in first.items)  # ngoài tỉnh địa bàn bị loại
+    second = geo.suggest("hoa thinh tay hoa", limit=8)
+    assert not second.live_used
+    assert "cached" in [s.source for s in second.items]
+    assert len(fake.requests) == 1
+    st = geo.status()
+    assert st.active
+    assert st.calls_today == 1
+    assert st.quota_remaining == 992
+    assert st.cache_entries == 1
+    assert st.metrics["cache_hits"] == 1
+
+
+def test_local_only_suggest_when_live_false(make):
+    geo = make(forbid_network)
+    r = geo.suggest("hoa thinh", live=False)
+    assert {s.source for s in r.items} == {"local"}
+
+
+def test_place_local_and_goong(make):
+    fake = FakeGoong()
+    geo = make(fake)
+    local = geo.place("local:22276:hoa-dong")
+    assert local is not None
+    assert local.source == "local"
+    assert local.commune_old == "Hòa Đồng"
+    assert local.commune_new == "Hòa Thịnh"
+    assert local.uncertainty_m > 1000  # bán kính xã từ diện tích
+    live = geo.place("goong:pid-thon-my-xuan")
+    assert live is not None
+    assert live.source == "live"
+    assert live.resolution == LocationResolution.THON_TO
+    assert geo.place("goong:pid-thon-my-xuan").source == "cached"
+    assert geo.place("goong:pid-ngoai-dia-ban") is None  # tọa độ ngoài khung địa bàn
+    assert geo.place("khac:123") is None
+
+
+def test_suggest_with_personal_data_is_blocked_by_pol_007(make):
+    ledger = DecisionLedger()
+    fake = FakeGoong()
+    geo = make(fake, ledger=ledger)
+    r = geo.suggest("bà Nguyễn Thị Lan Hòa Thịnh")
+    assert not r.live_used
+    assert "POL-007" in (r.note_vi or "")
+    assert fake.requests == []
+    assert [e.action for e in ledger] == ["POLICY:CHAN"]
+    assert "Nguyễn" not in str([e.model_dump() for e in ledger])
+
+
+# ------------------------------------------------------------------ ứng viên cho sự vụ
+def test_candidates_send_only_structured_tokens(make, resolver):
+    fake = FakeGoong()
+    geo = make(fake)
+    loc = locate(MSG_PII, resolver)
+    res = geo.candidates_for_incident(loc, [MSG_PII])
+    sent = fake.sent_text
+    for secret in ("Nguyễn", "Lan", "0900000123", "lan@example.com", "kẹt", "mái", "Cứu"):
+        assert secret not in sent
+    inputs = [r.url.params["input"] for r in fake.requests if r.url.path.endswith("autocomplete")]
+    assert inputs == ["Mỹ Xuân, Hòa Thịnh, Đắk Lắk"]
+    assert len(fake.requests) <= MAX_LIVE_CALLS_PER_REQUEST
+    assert res.live_calls == len(fake.requests)
+    top = res.items[0]
+    assert top.source == "live"
+    assert top.resolution == LocationResolution.THON_TO
+    assert top.in_commune is True
+    assert top.uncertainty_m == 1000
+    assert top.distance_km is not None
+    other = next(c for c in res.items if c.commune_new == "Phú Hòa 1")
+    assert other.in_commune is False  # tên thôn trùng nhưng ở xã khác → cờ cảnh báo
+    assert any(c.source == "local" and c.resolution == LocationResolution.XA for c in res.items)
+    assert len(res.query_sha256) >= 2
+    assert all(len(h) == 64 for h in res.query_sha256)
+
+
+def test_out_of_area_results_are_dropped(make, resolver):
+    def only_far(request):
+        if request.url.path.endswith("autocomplete"):
+            far = {
+                "status": "OK",
+                "predictions": [
+                    {
+                        "description": "Mỹ Xuân, Xã Khác, Đắk Lắk",
+                        "place_id": "pid-ngoai-dia-ban",
+                        "structured_formatting": {"main_text": "Mỹ Xuân"},
+                        "compound": {"commune": "Xã Khác", "province": "Đắk Lắk"},
+                    }
+                ],
+            }
+            return json_response(far)
+        return None
+
+    geo = make(FakeGoong(only_far))
+    res = geo.candidates_for_incident(locate(MSG_PII, resolver), [MSG_PII])
+    assert all(c.source == "local" for c in res.items)
+    assert geo.status().metrics["dropped_out_of_area"] >= 1
+
+
+def test_at_most_four_live_calls_per_request(make, resolver):
+    def elsewhere(request):  # mọi gợi ý đều ở xã khác → dịch vụ sẽ muốn thử thêm truy vấn
+        if request.url.path.endswith("autocomplete"):
+            preds = [
+                {
+                    "description": f"{request.url.params['input'].split(',')[0]}, Phú Hòa 1, Đắk Lắk",
+                    "place_id": f"pid-xa-ben-canh-{i}",
+                    "structured_formatting": {"main_text": request.url.params["input"].split(",")[0]},
+                    "compound": {"commune": "Phú Hòa 1", "province": "Đắk Lắk"},
+                }
+                for i in range(3)
+            ]
+            return json_response({"status": "OK", "predictions": preds})
+        if request.url.path.endswith("detail"):
+            return json_response(
+                {
+                    "status": "OK",
+                    "result": {
+                        "formatted_address": "x, Phú Hòa 1, Đắk Lắk",
+                        "geometry": {"location": {"lat": 13.04, "lng": 109.21}},
+                        "compound": {"commune": "Phú Hòa 1", "province": "Đắk Lắk"},
+                        "name": "x",
+                    },
+                }
+            )
+        return None
+
+    fake = FakeGoong(elsewhere)
+    text = "thôn Mỹ Xuân và xóm Phú Hữu, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên ngập sâu"
+    res = make(fake).candidates_for_incident(locate(text, resolver), [text])
+    assert len(fake.requests) == MAX_LIVE_CALLS_PER_REQUEST
+    assert res.live_calls == MAX_LIVE_CALLS_PER_REQUEST
+
+
+def test_no_hamlet_means_no_live_call(make, resolver):
+    text = "Hòa Thịnh, Tây Hòa, Phú Yên nước lên nhanh"
+    fake = FakeGoong()
+    res = make(fake).candidates_for_incident(locate(text, resolver), [text])
+    assert fake.requests == []
+    assert res.items
+    assert "thôn" in (res.note_vi or "")
+
+
+def test_reverse_geocode_needs_coordinate_opt_in(make, resolver):
+    text = "nhà em ở 13.04661, 109.21672 thôn Mỹ Xuân xã Hòa Thịnh"
+    loc = locate(text, resolver)
+    assert loc.resolution == LocationResolution.TOA_DO
+    fake = FakeGoong()
+    make(fake).candidates_for_incident(loc, [text])
+    assert all("latlng" not in r.url.params for r in fake.requests)
+    fake = FakeGoong()
+    res = make(fake, geo_allow_coords_online=True).candidates_for_incident(loc, [text])
+    rev = [r for r in fake.requests if "latlng" in r.url.params]
+    assert len(rev) == 1
+    assert rev[0].url.params["latlng"] == "13.046600,109.216700"  # làm tròn 4 chữ số
+    assert any(c.commune_new == "Phú Hòa 1" and c.in_commune is False for c in res.items)
+
+
+# ------------------------------------------------------------------ hạn mức và ngắt mạch
+def test_daily_budget_cap_and_vietnam_midnight_reset(make, wall):
+    fake = FakeGoong()
+    fake.remaining = 1001  # khóa chưa bị dùng ở nơi khác: chỉ trần của hệ thống tác dụng
+    geo = make(fake, geo_daily_limit=2)
+    assert geo.suggest("hoa thinh mot").live_used
+    assert geo.suggest("hoa thinh hai").live_used
+    third = geo.suggest("hoa thinh ba")
+    assert not third.live_used
+    assert "trần 2" in (third.note_vi or "")
+    assert len(fake.requests) == 2
+    st = geo.status()
+    assert not st.active
+    assert st.calls_today == 2
+    wall.t = datetime(2026, 12, 10, 17, 1, tzinfo=UTC)  # 00:01 ngày 11/12 giờ Việt Nam
+    assert geo.suggest("hoa thinh bon").live_used
+    assert geo.status().calls_today == 1
+
+
+def test_budget_respects_quota_header(make):
+    fake = FakeGoong()
+    fake.remaining = 201  # khóa đã bị dùng 799/1000 lượt ở nơi khác (công cụ khác, người khác)
+    geo = make(fake, geo_daily_limit=800)
+    assert geo.suggest("hoa thinh mot").live_used  # header báo còn 200 → khóa đã dùng 800 lượt
+    assert not geo.suggest("hoa thinh hai").live_used
+    assert len(fake.requests) == 1
+
+
+def test_breaker_opens_after_consecutive_failures_then_recovers(make, wall):
+    state = {"fail": True}
+
+    def flaky(request):
+        return httpx.Response(502, text="bad gateway") if state["fail"] else None
+
+    fake = FakeGoong(flaky)
+    geo = make(fake, geo_breaker_fails=3, geo_breaker_cooldown_s=300)
+    for i in range(3):
+        assert not geo.suggest(f"hoa thinh {i}").live_used
+    assert len(fake.requests) == 3
+    blocked = geo.suggest("hoa thinh 9")
+    assert "Tạm ngừng" in (blocked.note_vi or "")
+    assert len(fake.requests) == 3  # mạch đã ngắt: không gọi nữa
+    st = geo.status()
+    assert st.breaker_open_until is not None
+    assert st.last_error == "HTTP_ERROR"
+    assert not st.active
+    wall.t += timedelta(seconds=301)
+    state["fail"] = False
+    assert geo.suggest("hoa thinh 10").live_used  # thử lại sau thời gian nghỉ
+    assert geo.status().breaker_open_until is None
+
+
+def test_invalid_key_opens_breaker_at_once_and_never_leaks(make):
+    def bad_key(request):
+        return json_response({"error": {"code": "API_KEY_INVALID", "message": "invalid"}}, 403)
+
+    fake = FakeGoong(bad_key)
+    geo = make(fake)
+    r = geo.suggest("hoa thinh tay hoa")
+    assert r.note_vi == "Khóa Goong không hợp lệ"
+    st = geo.status()
+    assert st.last_error == "API_KEY_INVALID"
+    assert st.breaker_open_until is not None
+    assert st.key_status == f"đã đặt ({len(FAKE_KEY)} ký tự)"
+    assert FAKE_KEY not in str(st.to_dict())
+    geo.suggest("hoa thinh khac")
+    assert len(fake.requests) == 1
+
+
+def test_timeout_is_reported_without_url(make):
+    def slow(request):
+        raise httpx.ReadTimeout("timeout", request=request)
+
+    geo = make(FakeGoong(slow), geo_timeout_s=1.5)
+    note = geo.suggest("hoa thinh tay hoa").note_vi or ""
+    assert "1.5 giây" in note
+    assert "goong.test" not in note
+    assert FAKE_KEY not in note
