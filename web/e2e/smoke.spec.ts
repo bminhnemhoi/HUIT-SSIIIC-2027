@@ -74,3 +74,99 @@ test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn t�
   await page.screenshot({ path: "test-results/gui-yeu-cau-mobile.png", fullPage: true });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("Cổng người dân gợi ý xã từ danh bạ cục bộ và gửi yêu cầu kèm địa chỉ", async ({ page }) => {
+  const external = await blockExternal(page);
+  const suggestUrls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/geo/suggest")) suggestUrls.push(r.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/gui-yeu-cau");
+  await page
+    .getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")
+    .fill("Kiểm thử khói: nước lên tới cửa sổ, 2 người già cần sơ tán");
+
+  // Gõ không dấu: danh bạ cục bộ trả cả tên xã mới và tên xã cũ (không cần mạng, không gọi Goong).
+  const addr = page.getByRole("combobox", { name: "Thôn/xóm, xã (tên cũ cũng được)" });
+  await addr.pressSequentially("thôn 2 hoa thinh", { delay: 15 });
+  const list = page.getByRole("listbox", { name: "Gợi ý địa chỉ" });
+  await expect(list).toBeVisible();
+  const options = list.getByRole("option");
+  await expect(options.first()).toContainText("Xã Hòa Thịnh");
+  await expect(options.first()).toContainText("Tỉnh Đắk Lắk");
+  await expect(options.filter({ hasText: "Xã Hòa Thịnh (cũ)" })).toContainText("Huyện Tây Hòa");
+  await expect(page.getByText("Gợi ý địa chỉ: Goong")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/gui-yeu-cau-goi-y.png" });
+
+  // Bàn phím: ↓ chọn gợi ý đầu, Enter dùng gợi ý; tên thôn đã gõ được giữ lại.
+  await addr.press("ArrowDown");
+  await expect(addr).toHaveAttribute("aria-activedescendant", /.+/);
+  await addr.press("Enter");
+  await expect(list).toBeHidden();
+  await expect(addr).toHaveValue("thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk");
+
+  // Esc đóng danh sách mà không xóa chữ.
+  await addr.pressSequentially(" ", { delay: 15 });
+  await expect(list).toBeVisible();
+  await addr.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(addr).toHaveValue("thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk ");
+
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.url().endsWith("/api/messages") && r.method() === "POST"),
+    page.getByRole("button", { name: "Gửi yêu cầu" }).click(),
+  ]);
+  // Gửi đi đã bỏ khoảng trắng thừa.
+  expect((req.postDataJSON() as { address?: string }).address).toBe("thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk");
+  await expect(page.getByRole("heading", { name: "Đã ghi nhận yêu cầu" })).toBeVisible();
+
+  // Cổng công khai chỉ xin gợi ý cục bộ (live=false), sau ít nhất 3 ký tự.
+  expect(suggestUrls.length).toBeGreaterThan(0);
+  for (const u of suggestUrls) {
+    const q = new URL(u).searchParams;
+    expect(q.get("live")).toBe("false");
+    expect((q.get("q") ?? "").length).toBeGreaterThanOrEqual(3);
+  }
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("Ghim vị trí: tìm ứng viên vị trí ở chế độ cục bộ, người trực xác nhận mới đặt", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  const posted = await request.post(`${API}/api/messages`, {
+    data: {
+      text: "Kiểm thử khói: nhà ngập nửa mét, 2 người cần sơ tán, có cụ già",
+      address: "thôn Mỹ Xuân, xã Hòa Thịnh",
+    },
+  });
+  expect(posted.ok()).toBeTruthy();
+  const { incident_id: id } = (await posted.json()) as { incident_id: string };
+  const geo = (await (await request.get(`${API}/api/geo/status`)).json()) as { active: boolean; provider: string };
+
+  await page.goto(`/?id=${encodeURIComponent(id)}`);
+  const bar = page.getByLabel("Trạng thái hệ thống");
+  await expect(bar).toContainText(/Địa chỉ: (cục bộ|Goong)/);
+  await page.getByRole("tab", { name: "Ghim vị trí" }).click();
+  const finder = page.getByRole("region", { name: "Tìm vị trí chi tiết" });
+  await finder.getByRole("button", { name: "Tìm ứng viên từ tin báo" }).click();
+  await expect(finder.getByText(/Ứng viên từ tin báo · \d+/)).toBeVisible();
+  const first = finder.getByRole("listitem").first();
+  await expect(first).toContainText("Hòa Thịnh");
+  await expect(first.getByText(/^Nguồn: (cục bộ|bộ đệm|trực tiếp)$/)).toBeVisible();
+  await expect(first).toContainText(/±\d/);
+  if (!geo.active) {
+    // Không có bản đồ trực tuyến: hiện lý do thay vì im lặng.
+    await expect(finder.getByText("Bản đồ trực tuyến chưa dùng:")).toBeVisible();
+  }
+
+  // Không gì tự áp dụng: bấm "Dùng vị trí này" chỉ mở bước xác nhận.
+  await first.getByRole("button", { name: "Dùng vị trí này" }).click();
+  await expect(first.getByRole("button", { name: "Xác nhận vị trí" })).toBeVisible();
+  await page.screenshot({ path: "test-results/ghim-ung-vien.png" });
+  await first.getByRole("button", { name: "Xác nhận vị trí" }).click();
+  await expect(page.getByText("Đã đặt vị trí theo gợi ý").first()).toBeVisible();
+  // Nhật ký của sự vụ ghi cả lần tìm ứng viên và lần đặt vị trí theo gợi ý.
+  await expect(page.getByText("Đặt vị trí theo gợi ý địa chỉ").first()).toBeVisible();
+  await expect(page.getByText("Tìm ứng viên vị trí").first()).toBeVisible();
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
