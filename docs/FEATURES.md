@@ -840,11 +840,17 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
 |---|---|---|---|
 | F01 | | | Chưa tạo |
 | F02 | | | Chưa tạo |
-| F03 | | | Chưa tạo |
+| F03 | `specs/003-supervisor-graph/` | | Đã soạn nháp, chờ duyệt (PR #7) |
 | F18 | | | Chưa tạo |
 | F11 | | | Chưa tạo |
 | F09 | | | Chưa tạo |
 | F14 | | | Chưa tạo |
 | F13 | | | Chưa tạo |
 | F12 | | | Chưa tạo |
+| F15 | `specs/015-team-task-cards/` | | Đã soạn nháp, chờ duyệt (PR #8) |
+| F17 | `specs/017-sitrep-cap-export/` | | Đã soạn nháp, chờ duyệt (PR #9) |
+| F19 | `specs/019-operating-modes/` | | Đã soạn nháp, chờ duyệt (PR #10) |
+| F26 | `specs/026-auth-rbac/` | | Đã soạn nháp, chờ duyệt (PR #11) |
 | Các mục còn lại | | | Chưa tạo |
+
+Ghi chú: các spec soạn song song dùng tùy chọn `--number <Fxx>` của `create-new-feature.sh`, nên `NNN` trùng số `Fxx` (ví dụ F15 là `015`) và không đụng số tuần tự ở trên.
