@@ -38,7 +38,7 @@ Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-don
 | `pnpm lint` | ESLint (cấu hình `eslint-config-next`) |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm gen:api` | Sinh lại `src/lib/api/schema.d.ts` từ `http://127.0.0.1:8000/openapi.json` (cần backend chạy) |
-| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền |
+| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ |
 | `pnpm test:e2e` | Kiểm thử khói Playwright (tự bỏ qua nếu không với tới backend) |
 | `pnpm fetch-tiles` | In hướng dẫn tạo nền bản đồ ngoại tuyến; thêm `-- --run` để thực thi |
 
@@ -106,10 +106,20 @@ Lớp vùng ngập lấy từ `GET /api/reference/flood-zones` và luôn ghi ch�
 thật**. MapLibre v6 tự dò worker qua `import.meta.url`, bộ đóng gói không lần theo được, nên `pnpm dev`/`pnpm build`
 chép `maplibre-gl-worker.mjs` vào `public/vendor/` (đã gitignore) và ứng dụng gọi `setWorkerUrl`.
 
-Ký hiệu trên bản đồ: chấm tròn màu theo mức (P1 đỏ, chờ người duyệt hổ phách, P2 cam, P3 xám đá), cỡ chấm theo
-số người đã biết; vòng nét đứt quanh chấm là **độ bất định** của vị trí cấp thôn (1 km) hoặc cấp xã (3 km); viền
-xanh là sự vụ đã giao đội; hình vuông là đội cứu hộ (đội tổng hợp). Sự vụ chưa có tọa độ không vẽ được, bản đồ
-báo số lượng và hàng đợi gắn nhãn “thiếu vị trí”.
+Ký hiệu trên bản đồ: chấm tròn màu theo mức (P1 đỏ, chờ người duyệt hổ phách, P2 cam, P3 xám đá), viền trắng và
+viền mực ngoài cùng để chấm màu sáng vẫn rõ trên nền sáng, cỡ chấm theo số người đã biết. **P1 còn mở luôn có nhãn
+chữ “P1”** cạnh dấu, nên nhận ra được cả khi không phân biệt màu. Vòng nét đứt quanh chấm là **độ bất định** của vị
+trí cấp thôn (1 km) hoặc cấp xã (3 km), mỗi tâm chỉ vẽ một vòng; viền xanh là sự vụ đã giao đội; hình vuông là đội
+cứu hộ (đội tổng hợp). Sự vụ chưa có tọa độ không vẽ được, bản đồ báo số lượng và hàng đợi gắn nhãn “thiếu vị trí”.
+
+**Gom cụm.** Nhiều sự vụ chỉ có tọa độ tâm xã hoặc tâm thôn nên trùng nhau (kịch bản S1, đo ngày 10/12/2026: 49 sự
+vụ có tọa độ nằm trên 15 điểm, có điểm 9 sự vụ). Bản đồ gom chúng thành một dấu nhóm: số ở giữa là số sự vụ, vòng màu theo mức cao nhất **còn mở**
+bên trong (sự vụ đã đóng không tô màu nhóm), nhóm có P1 còn mở cũng mang nhãn “P1”. Rê chuột để xem số theo từng mức.
+Bấm vào nhóm thì bản đồ phóng tới mức nhóm tách ra; nếu các sự vụ **trùng tọa độ**, hoặc chỉ tách được khi vượt mức
+phóng to tối đa, thì mở **danh sách sự vụ tại vị trí đó** (xếp như hàng đợi: P1, chờ người duyệt, P2, P3, chưa xếp,
+đã đóng). Mỗi dòng là một nút chọn sự vụ; `Esc` hoặc nút X đóng danh sách và trả tiêu điểm về bản đồ. Vòng chọn
+(vòng mực viền trắng) vẫn hiện quanh dấu nhóm khi sự vụ đang chọn nằm trong nhóm. Dấu nhóm và nhãn P1 vẽ bằng canvas
+(`src/components/map/geo.ts`), không cần phông glyph, nên chạy cả khi chưa có `public/basemaps-assets/`.
 
 ## Danh tính và vai trò (demo GĐ0)
 
@@ -151,7 +161,7 @@ Phím tắt ở Bàn trực: `J`/`K` (hoặc `↑`/`↓` khi đang ở hàng đ�
 src/app/(console)/        các màn nội bộ, dùng chung thanh trên và luồng SSE
 src/app/(public)/         cổng người dân, không có danh tính, không mở SSE
 src/components/console/   hàng đợi, chi tiết, thao tác, điều động, hiện trường, báo cáo, diễn tập
-src/components/map/       MapLibre + PMTiles, hình học vùng bất định, biểu tượng đội
+src/components/map/       MapLibre + PMTiles, gom cụm sự vụ, hình học vùng bất định, biểu tượng đội
 src/lib/api/              schema.d.ts (sinh từ OpenAPI), types.ts (viết tay cho các phản hồi dict), client, hooks
 src/lib/events.tsx        luồng SSE: cập nhật bộ đệm truy vấn, tự nối lại với since=<seq cuối>
 scripts/                  fetch-tiles.mjs, copy-maplibre-worker.mjs
