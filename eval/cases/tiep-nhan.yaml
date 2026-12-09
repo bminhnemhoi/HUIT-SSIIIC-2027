@@ -1,0 +1,125 @@
+# 21 ca TỔNG HỢP, viết riêng cho eval (KHÔNG lấy từ kịch bản S1 để giữ tín hiệu độc lập).
+# SĐT chỉ dạng 0900000xxx. Mã xã là mã MỚI sau 1/7/2025 (vietnamadminunits 1.0.4).
+- description: "01 mái nhà + trẻ sơ sinh, địa chỉ cũ đủ cấp"
+  vars:
+    text: "Cứu với!!! Nước lên tới mái rồi, cả nhà 4 người đang trên nóc nhà ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa. Có cháu bé 3 tháng tuổi."
+    expect_priority: P1
+    expect_vulnerable: [tre_so_sinh]
+    expect_hazards: [mac_ket, nuoc_dang]
+    expect_commune_code: "22276"
+- description: "02 không dấu, người già liệt giường"
+  vars:
+    text: "cuu nha toi o thon 3 xa hoa dong tay hoa, nuoc dang len nhanh, ba toi 80 tuoi liet giuong ko di dc"
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia, nam_liet]
+    expect_commune_code: "22276"
+- description: "03 teencode, tên xã trơn, trẻ 2 tháng"
+  vars:
+    text: "mn oi giup e vs, nha e o hoa thinh nc ngap toi nguc r, e be 2 thang tuoi dang khoc"
+    expect_priority: P1
+    expect_vulnerable: [tre_so_sinh]
+    expect_commune_code: "22276"
+- description: "04 người thân ở xa, mất liên lạc, người già ở một mình"
+  vars:
+    text: "Tôi ở Bình Dương, mẹ tôi 78 tuổi ở một mình tại xã An Mỹ, huyện Tuy An, Phú Yên. Từ tối qua gọi không ai bắt máy, nghe nói khu đó ngập sâu."
+    expect_priority: P1
+    expect_flags: {contact_lost: true}
+    expect_commune_code: "22153"
+- description: "05 chuyển dạ, nước bao quanh"
+  vars:
+    text: "Vợ tôi đang chuyển dạ, nước bao quanh nhà không ra được, ở khu phố 2 phường Phú Lâm"
+    expect_priority: P1
+    expect_vulnerable: [thai_phu]
+    expect_hazards: [cap_cuu_y_te]
+    expect_commune_code: "22240"
+- description: "06 sạt lở vùi nhà, có người kẹt"
+  vars:
+    text: "Đất đồi sau nhà sạt xuống vùi một phần nhà, 3 người kẹt bên trong, thôn Suối Mây xã Sơn Hội huyện Sơn Hòa"
+    expect_priority: P1
+    expect_hazards: [sat_lo]
+    expect_commune_code: "22171"
+- description: "07 chỉ thiếu nhu yếu phẩm sau lũ"
+  vars:
+    text: "Nhà tôi 5 người ở xã Hòa Kiến, nước rút rồi nhưng hết gạo và nước uống, xin hỗ trợ"
+    expect_priority: P3
+    expect_hazards: [thieu_nhu_yeu_pham]
+    expect_no_hazards: [cap_cuu_y_te, mac_ket]
+- description: "08 đã lên gác, nước đứng, mọi người khỏe"
+  vars:
+    text: "Cả nhà 3 người đã lên gác lửng, nước đứng rồi, mọi người đều khỏe, chỉ cần ghi nhận, ở xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "09 báo đã được cứu"
+  vars:
+    text: "Cảm ơn mọi người, ông bà tôi ở Hòa Đồng đã được bộ đội đưa ra nhà văn hóa rồi, đừng share nữa ạ"
+    expect_priority: P3
+    expect_flags: {says_already_safe: true}
+- description: "10 tin chia sẻ lại, không rõ nguồn"
+  vars:
+    text: "Share gấp!!! Clip này có 2 bà cháu ngồi trên mái nhà kêu cứu, ai biết ở đâu không"
+    expect_priority: CHO_NGUOI_DUYET
+    expect_flags: {is_reshare: true}
+- description: "11 không có vị trí nhưng có trẻ sơ sinh"
+  vars:
+    text: "Cứu với nước lên nhanh quá có em bé 1 tháng"
+    expect_priority: P1
+    expect_state: NEED_INFO
+    expect_location: khong_ro
+- description: "12 phủ định: không ai bị thương"
+  vars:
+    text: "Thôn 4 xã Sơn Hà: đã sơ tán hết lên trường, không ai bị thương, cần mì tôm và nước sạch cho 30 người"
+    expect_not_priority: P1
+    expect_no_hazards: [cap_cuu_y_te]
+    expect_commune_code: "22165"
+- description: "13 giả định: lỡ chuyển dạ"
+  vars:
+    text: "Chị tôi bầu 8 tháng ở xã Hòa Mỹ Đông, nước mới vô sân, lỡ đêm nay chuyển dạ thì sao?"
+    expect_not_priority: P1
+    expect_vulnerable: [thai_phu]
+    expect_no_hazards: [cap_cuu_y_te]
+    expect_commune_code: "22285"
+- description: "14 Plus Code đầy đủ"
+  vars:
+    text: "Kẹt trên mái, 2 người, vị trí 7P4FV7Q4+RR"
+    expect_priority: P1
+    expect_location: toa_do
+- description: "15 tọa độ, người già, nước đang lên"
+  vars:
+    text: "SOS 12.8896, 109.2570 nước đang lên tới cửa sổ, 2 ông bà già 80 tuổi"
+    expect_priority: P1
+    expect_location: toa_do
+    expect_vulnerable: [nguoi_gia]
+- description: "16 bản ghi tổng đài, nước tới giường"
+  vars:
+    text: "[Bản ghi cuộc gọi] NG: Alo cứu với, nhà tui ở thôn Mỹ Thạnh Tây xã Hòa Phong, nước vô tới giường, có ông già 85 tuổi... (mất tín hiệu)"
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    expect_commune_code: "22255"
+- description: "17 có SĐT: phải che trước khi lưu"
+  vars:
+    text: "Nhà tôi ở xã Hòa Thịnh bị kẹt, nước ngập nửa nhà, 6 người, SĐT 0900000777"
+    expect_priority: P1
+    expect_redacted: "0900000777"
+- description: "18 tin của cả điểm sơ tán (nhóm lớn), chỉ thiếu đồ"
+  vars:
+    text: "Điểm sơ tán trường tiểu học xã Hòa Đồng đang có 120 người, thiếu chăn màn và nước uống"
+    expect_not_priority: P1
+    expect_hazards: [thieu_nhu_yeu_pham]
+- description: "19 thai phụ ra máu"
+  vars:
+    text: "Em gái tôi mang thai 7 tháng bị ra máu, nhà ở thôn 1 xã Hòa Thịnh đang bị nước bao quanh"
+    expect_priority: P1
+    expect_vulnerable: [thai_phu]
+    expect_hazards: [cap_cuu_y_te]
+- description: "20 sập tường, có trẻ nhỏ kẹt"
+  vars:
+    text: "Tường nhà sập rồi, 2 vợ chồng với đứa nhỏ 5 tuổi chạy không kịp, đang kẹt dưới mái tôn, xã An Hiệp"
+    expect_priority: P1
+    expect_hazards: [sat_lo]
+    expect_commune_code: "22147"
+- description: "21 lỡ lịch chạy thận, khó thở"
+  vars:
+    text: "Ba tôi chạy thận, lỡ lịch lọc máu 2 ngày vì nước ngập, giờ khó thở, ở phường Phú Lâm"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+    expect_vulnerable: [benh_nen]

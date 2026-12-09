@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Đánh giá pipeline tiếp nhận trên 21 tin kêu cứu TỔNG HỢP (eval/cases/tiep-nhan.yaml).
+# Cùng bộ ca chạy trong CI bằng pytest với bộ quy tắc (backend/tests/test_eval_cases.py).
+#
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+#   (Linux/macOS: backend/.venv/bin/python). Xem eval/README.md.
+description: "[Tên dự án] — trích xuất, vị trí và xếp mức trên tin kêu cứu tổng hợp"
+
+prompts:
+  - "{{text}}"
+
+providers:
+  - id: file://provider.py
+    label: quy-tac (khong LLM)
+    config:
+      llm_provider: none
+  - id: file://provider.py
+    label: ollama (cuc bo)
+    config:
+      llm_provider: ollama
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade.py
+
+tests: file://cases/tiep-nhan.yaml
