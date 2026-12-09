@@ -90,7 +90,9 @@ def test_status_offline_with_key_is_inactive_and_masks_key(offline):
 
 
 def test_suggest_offline_is_local_only(offline):
-    body = offline.get("/api/geo/suggest", params={"q": "hoa thinh tay hoa"}).json()
+    body = offline.get(
+        "/api/geo/suggest", params={"q": "hoa thinh tay hoa", "live": "true"}, headers=TRUC
+    ).json()
     assert body["items"]
     assert {i["source"] for i in body["items"]} == {"local"}
     assert body["items"][0]["place_ref"].startswith("local:22276")
@@ -99,7 +101,9 @@ def test_suggest_offline_is_local_only(offline):
 
 
 def test_suggest_online_merges_local_and_live(online, fake):
-    r = online.get("/api/geo/suggest", params={"q": "hoa thinh tay hoa", "limit": 8})
+    r = online.get(
+        "/api/geo/suggest", params={"q": "hoa thinh tay hoa", "limit": 8, "live": "true"}, headers=TRUC
+    )
     body = r.json()
     assert body["live_used"] is True
     assert {"local", "live"} <= {i["source"] for i in body["items"]}
@@ -107,8 +111,12 @@ def test_suggest_online_merges_local_and_live(online, fake):
     assert all(i["lat"] is None for i in live)  # gợi ý Goong không có tọa độ: gọi /api/geo/place
     assert FAKE_KEY not in r.text
     assert len(fake.requests) == 1
-    local_only = online.get("/api/geo/suggest", params={"q": "hoa thinh", "live": "false"}).json()
+    local_only = online.get(
+        "/api/geo/suggest", params={"q": "hoa thinh", "live": "false"}, headers=TRUC
+    ).json()
     assert {i["source"] for i in local_only["items"]} == {"local"}
+    default = online.get("/api/geo/suggest", params={"q": "hoa thinh dong"}).json()  # mặc định: cục bộ
+    assert default["live_used"] is False
     assert len(fake.requests) == 1
     assert online.get("/api/geo/suggest", params={"q": "x"}).status_code == 422
 
@@ -118,16 +126,19 @@ def test_place_local_and_live(online):
     assert local.status_code == 200
     assert local.json()["resolution"] == "xa"
     assert local.json()["source"] == "local"
-    live = online.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"}).json()
+    live = online.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"}, headers=TRUC).json()
     assert live["resolution"] == "thon_to"
     assert live["source"] == "live"
     assert live["uncertainty_m"] == 1000
-    assert online.get("/api/geo/place", params={"ref": "goong:pid-ngoai-dia-ban"}).status_code == 404
+    assert (
+        online.get("/api/geo/place", params={"ref": "goong:pid-ngoai-dia-ban"}, headers=TRUC).status_code
+        == 404
+    )
     assert online.get("/api/geo/place", params={"ref": "local:khong-co"}).status_code == 404
 
 
 def test_place_needing_goong_is_503_offline(offline):
-    r = offline.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"})
+    r = offline.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"}, headers=TRUC)
     assert r.status_code == 503
     assert r.json()["code"] == "GEO_UNAVAILABLE"
     assert FAKE_KEY not in r.text
@@ -143,7 +154,7 @@ def test_invalid_key_error_body_never_contains_key(settings, monkeypatch):
     with _client(monkeypatch, s) as c:
         center = c.app.state.center
         center.geo = build_geo_service(s, center.policy, center.resolver, transport=httpx.MockTransport(bad))
-        r = c.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"})
+        r = c.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"}, headers=TRUC)
         assert r.status_code == 503
         assert r.json()["detail"] == "Khóa Goong không hợp lệ"
         st = c.get("/api/geo/status")
@@ -154,7 +165,9 @@ def test_invalid_key_error_body_never_contains_key(settings, monkeypatch):
 
 def test_location_candidates_send_tokens_only_and_are_ledgered(online, fake):
     iid = online.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
-    r = online.get(f"/api/incidents/{iid}/location-candidates")
+    assert online.post(f"/api/incidents/{iid}/location-candidates").status_code == 401
+    assert fake.requests == []
+    r = online.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
     assert r.status_code == 200
     body = r.json()
     assert body["incident_id"] == iid
@@ -173,14 +186,17 @@ def test_location_candidates_send_tokens_only_and_are_ledgered(online, fake):
         if e["action"] == "GEO:CANDIDATES"
     ]
     assert len(geo_rows) == 1
+    assert (geo_rows[0]["actor_kind"], geo_rows[0]["actor_id"]) == ("human", "truc-b")  # ai đã yêu cầu
     payload = geo_rows[0]["payload"]
+    assert payload["requested_by"] == "human:truc-b:truc_xa"
+    assert payload["service"] == "dich-vu-ban-do"
     assert payload["provider"] == "goong"
     assert payload["result_count"] == len(body["items"])
     assert all(len(h) == 64 for h in payload["query_sha256"])
     assert "Mỹ Xuân" not in str(payload)  # chỉ băm, không lưu truy vấn thô
     # lần hai: lấy từ bộ đệm, không gọi thêm
     before = len(fake.requests)
-    again = online.get(f"/api/incidents/{iid}/location-candidates").json()
+    again = online.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC).json()
     assert again["live_calls"] == 0
     assert again["cache_hits"] > 0
     assert "cached" in again["sources"]
@@ -214,7 +230,7 @@ def test_network_call_happens_outside_store_lock(settings, monkeypatch):
         holder["lock"] = center.store.lock
         center.geo = build_geo_service(s, center.policy, center.resolver, transport=fake.transport())
         iid = c.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
-        c.get(f"/api/incidents/{iid}/location-candidates")
+        c.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
     assert seen
     assert all(seen)  # luồng khác lấy được khóa kho trong lúc đang "gọi mạng"
 
@@ -288,18 +304,63 @@ def test_message_address_field_is_used_as_location_hint(client):
 
 def test_key_never_in_any_geo_or_meta_response(online):
     iid = online.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
+    r = online.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
+    assert r.status_code == 200
+    assert FAKE_KEY not in r.text
     urls = [
         "/health",
         "/api/meta",
         "/api/geo/status",
-        "/api/geo/suggest?q=my%20xuan%20hoa%20thinh",
+        "/api/geo/suggest?q=my%20xuan%20hoa%20thinh&live=true",
         "/api/geo/place?ref=goong:pid-thon-my-xuan",
-        f"/api/incidents/{iid}/location-candidates",
         f"/api/incidents/{iid}",
         "/api/ledger",
         "/openapi.json",
     ]
     for url in urls:
-        r = online.get(url)
+        r = online.get(url, headers=TRUC)
         assert r.status_code == 200, url
         assert FAKE_KEY not in r.text, url
+
+
+# ------------------------------------------------------------------ hồi quy sau phản biện
+def test_live_goong_needs_an_operator_identity(online, fake):
+    """Người không có danh tính (cổng công khai) không làm tốn lượt Goong, không đẩy dữ liệu ra ngoài."""
+    r = online.get("/api/geo/suggest", params={"q": "hoa thinh tay hoa", "live": "true"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["live_used"] is False
+    assert body["items"]  # vẫn có gợi ý cục bộ
+    assert "bàn trực" in body["note_vi"]
+    place = online.get("/api/geo/place", params={"ref": "goong:pid-thon-my-xuan"})
+    assert place.status_code == 503
+    assert "bàn trực" in place.json()["detail"]
+    assert online.get("/api/geo/place", params={"ref": "local:22276"}).status_code == 200
+    assert fake.requests == []
+    bad_role = online.get(
+        "/api/geo/suggest", params={"q": "hoa thinh", "live": "true"}, headers={**TRUC, "X-Actor-Role": "x"}
+    )
+    assert bad_role.status_code == 400
+
+
+def test_coordinates_typed_into_search_never_leave(online, fake):
+    for q in ["12.8896, 109.257", "12,8896 109,257", "8X2V+QH"]:
+        body = online.get("/api/geo/suggest", params={"q": q, "live": "true"}, headers=TRUC).json()
+        assert body["live_used"] is False
+        assert "POL-007" in (body["note_vi"] or "")
+    assert fake.requests == []
+    chan = [e for e in online.app.state.center.ledger if e.action == "POLICY:CHAN"]
+    assert chan == []  # gõ phím trong ô tìm không ghi nhật ký (chỉ đếm trong metrics)
+    assert online.get("/api/geo/status").json()["metrics"]["blocked_policy"] == 3
+
+
+@pytest.mark.parametrize("ref", ["goong:a.b.c.d", "goong:x/y/zzzz", "goong:%%%%%%"])
+def test_malformed_place_refs_are_404_and_keep_goong_available(online, fake, ref):
+    for _ in range(3):
+        r = online.get("/api/geo/place", params={"ref": ref}, headers=TRUC)
+        assert r.status_code == 404
+    st = online.get("/api/geo/status").json()
+    assert st["active"] is True
+    assert st["breaker_open_until"] is None
+    assert st["calls_today"] == 0
+    assert fake.requests == []

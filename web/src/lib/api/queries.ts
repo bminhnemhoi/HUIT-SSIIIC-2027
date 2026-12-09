@@ -171,16 +171,21 @@ export const GEO_SUGGEST_MIN_CHARS = 3;
 
 /**
  * Gợi ý địa danh cho ô địa chỉ. `q` phải là giá trị ĐÃ debounce.
- * `live=false`: chỉ danh bạ cục bộ, không bao giờ gọi Goong (dùng cho cổng người dân).
+ * `live=false`: chỉ danh bạ cục bộ, không bao giờ gọi Goong (cổng người dân luôn dùng chế độ này).
+ * `live=true` (bàn trực): gửi kèm danh tính demo, vì backend chỉ gọi Goong cho người trực; thiếu danh tính thì
+ * backend trả gợi ý cục bộ kèm `note_vi` giải thích.
  * Kết quả giữ trong bộ đệm truy vấn 5 phút nên gõ lùi lại không hỏi lại backend.
  */
 export function useGeoSuggest(q: string, { live, limit = 8 }: { live: boolean; limit?: number }) {
+  const identity = useIdentity();
   const text = q.trim().slice(0, 120); // backend nhận tối đa 120 ký tự
+  const who = live ? identity : null;
   return useQuery({
-    queryKey: qk.geoSuggest(text, live, limit),
+    queryKey: [...qk.geoSuggest(text, live, limit), who?.actorId ?? null],
     queryFn: ({ signal }) =>
       api<GeoSuggest>(`/api/geo/suggest?${new URLSearchParams({ q: text, limit: String(limit), live: String(live) })}`, {
         signal,
+        identity: who,
       }),
     enabled: text.length >= GEO_SUGGEST_MIN_CHARS,
     staleTime: 5 * 60_000,
@@ -189,14 +194,19 @@ export function useGeoSuggest(q: string, { live, limit = 8 }: { live: boolean; l
   });
 }
 
-/** Tọa độ của một gợi ý (`local:…` hoặc `goong:…`). Chỉ gọi khi người trực chọn một gợi ý. */
+/**
+ * Tọa độ của một gợi ý (`local:…` hoặc `goong:…`). Chỉ gọi khi người trực chọn một gợi ý.
+ * Gửi kèm danh tính demo: backend chỉ gọi Goong (mã `goong:` chưa có trong bộ đệm) cho người trực.
+ */
 export function useGeoPlace() {
+  const identity = useIdentity();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ref: string) =>
       qc.fetchQuery({
         queryKey: qk.geoPlace(ref),
-        queryFn: ({ signal }) => api<GeoCandidate>(`/api/geo/place?ref=${encodeURIComponent(ref)}`, { signal }),
+        queryFn: ({ signal }) =>
+          api<GeoCandidate>(`/api/geo/place?ref=${encodeURIComponent(ref)}`, { signal, identity }),
         staleTime: 10 * 60_000,
       }),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.geoStatus }),
@@ -204,16 +214,21 @@ export function useGeoPlace() {
 }
 
 /**
- * Ứng viên vị trí cho một sự vụ. KHÔNG tự chạy (mỗi lần gọi ghi một dòng `GEO:CANDIDATES` vào nhật ký
- * và có thể tốn lượt Goong): người trực bấm nút thì mới gọi `refetch()`. Kết quả giữ trong bộ đệm truy
- * vấn nên đổi tab rồi quay lại không gọi lại.
+ * Ứng viên vị trí cho một sự vụ. KHÔNG tự chạy (mỗi lần gọi ghi một dòng `GEO:CANDIDATES` đứng tên người
+ * trực vào nhật ký và có thể tốn lượt Goong, nên backend nhận POST kèm danh tính demo): người trực bấm nút
+ * thì mới gọi `refetch()`. Kết quả giữ trong bộ đệm truy vấn nên đổi tab rồi quay lại không gọi lại.
  */
 export function useLocationCandidates(id: string) {
+  const identity = useIdentity();
   const qc = useQueryClient();
   return useQuery({
     queryKey: qk.locationCandidates(id),
     queryFn: async ({ signal }) => {
-      const r = await api<LocationCandidates>(`/api/incidents/${encodeURIComponent(id)}/location-candidates`, { signal });
+      const r = await api<LocationCandidates>(`/api/incidents/${encodeURIComponent(id)}/location-candidates`, {
+        method: "POST",
+        signal,
+        identity,
+      });
       void qc.invalidateQueries({ queryKey: qk.incident(id) });
       void qc.invalidateQueries({ queryKey: qk.geoStatus });
       void qc.invalidateQueries({ queryKey: qk.health });

@@ -83,9 +83,9 @@ Goong không tự sửa vị trí sự vụ. Người trực xem ứng viên (c�
 | Endpoint | Việc |
 |---|---|
 | `GET /api/geo/status` | Nhà cung cấp; `active` và lý do (`reason_vi`); lượt đã gọi hôm nay; hạn mức còn lại của khóa; số mục bộ đệm; bộ ngắt mạch; lỗi gần nhất; khóa ở dạng che |
-| `GET /api/geo/suggest?q=&limit=&live=` | Gợi ý địa danh. Danh bạ cục bộ đứng trước (tên xã cũ và mới, gõ không dấu cũng được), sau đó là gợi ý Goong. Gợi ý Goong không có tọa độ. `live=false` chỉ dùng danh bạ cục bộ; biểu mẫu người dân dùng cách này |
-| `GET /api/geo/place?ref=` | Tọa độ của một gợi ý: `local:<mã xã>` hoặc `goong:<place_id>`. Trả 503 `GEO_UNAVAILABLE` nếu cần gọi Goong mà đang không được gọi |
-| `GET /api/incidents/{id}/location-candidates` | Ứng viên vị trí: tâm xã cục bộ, cộng thôn/xóm từ Goong hoặc bộ đệm. Mỗi lần gọi ghi một dòng `GEO:CANDIDATES` vào nhật ký, chỉ gồm băm truy vấn và số đếm |
+| `GET /api/geo/suggest?q=&limit=&live=` | Gợi ý địa danh. Danh bạ cục bộ đứng trước (tên xã cũ và mới, gõ không dấu cũng được), sau đó là gợi ý Goong. Gợi ý Goong không có tọa độ. Mặc định `live=false`: chỉ danh bạ cục bộ, biểu mẫu người dân dùng cách này. `live=true` chỉ gọi Goong khi yêu cầu có `X-Actor-Id`/`X-Actor-Role`; thiếu thì trả gợi ý cục bộ kèm `note_vi`. Truy vấn bị POL-007 chặn (SĐT, tên người, tọa độ) không ghi nhật ký mà đếm ở `metrics.blocked_policy` |
+| `GET /api/geo/place?ref=` | Tọa độ của một gợi ý: `local:<mã xã>` hoặc `goong:<place_id>`. Mã sai dạng trả 404 và không tốn lượt. Trả 503 `GEO_UNAVAILABLE` nếu cần gọi Goong mà đang không được gọi, hoặc yêu cầu thiếu danh tính người trực và mã chưa có trong bộ đệm |
+| `POST /api/incidents/{id}/location-candidates` | Cần `X-Actor-Id`/`X-Actor-Role`. Ứng viên vị trí: tâm xã cục bộ, cộng thôn/xóm từ Goong hoặc bộ đệm. Mỗi lần gọi ghi một dòng `GEO:CANDIDATES` đứng tên người yêu cầu vào nhật ký, chỉ gồm băm truy vấn và số đếm |
 | `POST /api/incidents/{id}/location` | Người trực đặt vị trí. `source` là `ghim` (kéo ghim) hoặc `goi_y_dia_chi` (chọn gợi ý, kèm `provider`, `label`, `place_ref`, `resolution`). Nguồn gốc được ghi vào nhật ký |
 | `POST /api/messages` | Thêm trường tùy chọn `address` (tối đa 200 ký tự) cho địa chỉ người dân tự gõ. Trường này được che số điện thoại và dùng làm gợi ý giải vị trí cục bộ |
 | `GET /health` | Khối `geo`: `provider`, `active`, `reason`, `quota_remaining`, `calls_today`, `cache_entries`. Không có khóa |
@@ -96,7 +96,8 @@ Goong không tự sửa vị trí sự vụ. Người trực xem ứng viên (c�
 - Hệ thống tự đặt trần `CUUNAN_GEO_DAILY_LIMIT=800` lượt/ngày. Bộ đếm về 0 lúc 0 giờ giờ Việt Nam. Bộ đếm nằm trong bộ nhớ nên khởi động lại API thì đếm lại từ đầu, nhưng hệ thống vẫn dừng khi `X-RateLimit-Remaining` của Goong báo hết.
 - `cuunan-geo-check` chạy ngoài API nên không tính vào trần 800, nhưng vẫn tính vào hạn mức 1.000 của khóa.
 - Mỗi truy vấn gợi ý chưa có trong bộ đệm tốn 1 lượt. Mỗi lần lấy ứng viên vị trí tốn tối đa 4 lượt. Tập dượt nhiều lần dễ chạm trần, nên hãy theo dõi `calls_today` và `quota_remaining` ở `/api/geo/status`.
-- Bộ ngắt mạch: sau 3 lỗi liên tiếp thì ngừng gọi 300 giây; khóa sai hoặc HTTP 429 thì ngừng ngay. Trong lúc đó hệ thống dùng danh bạ cục bộ và bộ đệm.
+- Khi `X-RateLimit-*` của khóa báo đã dùng tới trần (dù bộ đếm riêng còn), hệ thống ngừng gọi nhưng cứ 15 phút cho một lượt thử lại để làm mới header, vì Goong không công bố giờ đặt lại hạn mức. Sang ngày mới (giờ Việt Nam), số hạn mức của khóa từ hôm qua bị xóa.
+- Bộ ngắt mạch: sau 3 lỗi liên tiếp phía Goong (mất mạng, quá giờ, HTTP 5xx, dữ liệu hỏng) thì ngừng gọi 300 giây; khóa sai hoặc HTTP 429 thì ngừng ngay. Lỗi của riêng một yêu cầu (mã địa điểm lạ, HTTP 400/404) không tính. Trong lúc ngừng, hệ thống dùng danh bạ cục bộ và bộ đệm.
 - Giá khi vượt gói miễn phí và các điểm điều khoản: xem ADR-0009.
 
 ### Bộ đệm

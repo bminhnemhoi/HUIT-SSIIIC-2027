@@ -48,7 +48,6 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE` | `http://127.0.0.1:8000` | Địa chỉ API mà **trình duyệt** gọi tới. Được nhúng vào mã lúc build. |
-| `NEXT_PUBLIC_CITIZEN_GEO_LIVE` | `false` | `true` cho phép ô địa chỉ ở cổng người dân xin cả gợi ý Goong (qua backend). Mặc định chỉ dùng danh bạ cục bộ, xem mục “Địa chỉ”. Nhúng vào mã lúc build. |
 
 Đặt trong `web/.env.local` (không commit) hoặc biến môi trường của shell trước khi `pnpm dev`/`pnpm build`.
 
@@ -115,7 +114,7 @@ nhiệm vụ`); 409 là trạng thái không cho phép; 401 là thiếu danh tí
 
 | Đường dẫn | Màn | Tính năng | API dùng |
 |---|---|---|---|
-| `/` | Bàn trực: hàng đợi, bản đồ, chi tiết sự vụ, tìm vị trí chi tiết | F12, F13, F08 | `GET /api/incidents`, `/api/incidents/{id}`, `…/location-candidates`, `/api/reviews`, `/api/teams`, `/api/meta`, `/api/reference/flood-zones`, `/api/geo/suggest`, `/api/geo/place`; `POST …/callback`, `…/location`, `…/priority`, `…/review` |
+| `/` | Bàn trực: hàng đợi, bản đồ, chi tiết sự vụ, tìm vị trí chi tiết | F12, F13, F08 | `GET /api/incidents`, `/api/incidents/{id}`, `/api/reviews`, `/api/teams`, `/api/meta`, `/api/reference/flood-zones`, `/api/geo/suggest`, `/api/geo/place`; `POST …/callback`, `…/location`, `…/location-candidates`, `…/priority`, `…/review` |
 | `/dieu-dong` | Đề xuất và phê duyệt phương án, danh sách lực lượng | F14 | `POST /api/dispatch/propose`, `GET /api/dispatch/plans`, `POST /api/dispatch/{plan_id}/decision` |
 | `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại) | F15 | `POST /api/teams/{team_id}/status` |
 | `/bao-cao` | Sitrep, tải CAP 1.2, hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap.xml`, `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
@@ -148,18 +147,19 @@ sau 3 ký tự, trễ 350 ms. Combobox theo mẫu WAI-ARIA: `↓`/`↑` chọn, 
 đã gõ được giữ lại (“thôn 2 hoa thinh” → “thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk”). Nội dung ô được gửi trong trường
 `address` của `POST /api/messages`.
 
-Mặc định cổng này **chỉ xin gợi ý cục bộ** (`live=false`), vì hai lý do:
+Cổng này **chỉ xin gợi ý cục bộ** (`live=false`), vì hai lý do:
 
 - Chữ người dân gõ là dữ liệu cá nhân. Chỉ backend mới được tách thẻ địa danh rồi gửi Goong (POL-007).
 - Ai cũng mở được cổng công khai, nên gợi ý trực tuyến ở đây có thể tiêu hết hạn mức gọi Goong trong ngày mà bàn trực cần.
 
-Lỗi hay không có gợi ý thì ô vẫn nhận chữ bình thường, không báo gì. Bật `NEXT_PUBLIC_CITIZEN_GEO_LIVE=true` chỉ khi đã
-cân nhắc hai điểm trên. Khi gợi ý Goong hiện ra, dưới danh sách có dòng “Gợi ý địa chỉ: Goong”.
+Backend cũng tự giữ điều này: gợi ý Goong (`live=true`) và tra mã `goong:` chưa có trong bộ đệm chỉ chạy khi yêu cầu kèm
+danh tính người trực (`X-Actor-Id`, `X-Actor-Role`). Cổng người dân không gửi danh tính. Lỗi hay không có gợi ý thì ô vẫn
+nhận chữ bình thường, không báo gì.
 
 **Bàn trực, tab “Ghim vị trí” → “Tìm vị trí chi tiết”**
 
-- “Tìm ứng viên từ tin báo” gọi `GET /api/incidents/{id}/location-candidates`. Nút này không tự chạy, vì mỗi lần gọi ghi
-  một dòng `GEO:CANDIDATES` vào nhật ký và có thể tốn lượt Goong.
+- “Tìm ứng viên từ tin báo” gọi `POST /api/incidents/{id}/location-candidates` kèm danh tính demo. Nút này không tự chạy,
+  vì mỗi lần gọi ghi một dòng `GEO:CANDIDATES` đứng tên người trực vào nhật ký và có thể tốn lượt Goong.
 - Mỗi ứng viên hiện các thông tin sau:
   - nhãn nguồn: `trực tiếp` (nền đậm), `bộ đệm` (viền liền) hoặc `cục bộ` (viền nét đứt);
   - độ phân giải và bán kính bất định;
@@ -167,8 +167,9 @@ cân nhắc hai điểm trên. Khi gợi ý Goong hiện ra, dưới danh sách 
   - “trong xã đã xác định” hoặc cảnh báo “khác xã — kiểm tra lại”.
 - Khi Goong không dùng được, lý do của backend hiện ở đầu danh sách. Nếu không có ứng viên nào, lý do thay chỗ danh sách
   trống.
-- Ô “Tra cứu thủ công” dùng `/api/geo/suggest` (cục bộ trước, Goong sau nếu được phép, mỗi gợi ý có nhãn nguồn) và
-  `/api/geo/place` để lấy tọa độ của gợi ý đã chọn.
+- Ô “Tra cứu thủ công” dùng `/api/geo/suggest?live=true` (cục bộ trước, Goong sau nếu được phép, mỗi gợi ý có nhãn nguồn)
+  và `/api/geo/place` để lấy tọa độ của gợi ý đã chọn. Cả hai gửi kèm danh tính demo, vì backend chỉ gọi Goong cho người
+  trực.
 - **Không có gì tự áp dụng.** Bấm “Dùng vị trí này” rồi “Xác nhận vị trí” thì web mới gọi `POST …/location` với
   `source: "goi_y_dia_chi"`, kèm `provider`, `label`, `place_ref` và `resolution`. Nhật ký ghi “Đặt vị trí theo gợi ý địa
   chỉ”. Ghim tay trên bản đồ vẫn gửi `source: "ghim"`.

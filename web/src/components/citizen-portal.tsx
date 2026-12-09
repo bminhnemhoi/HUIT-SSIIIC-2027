@@ -8,7 +8,6 @@ import { composeAddress } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
 import type { MessageOut, SenderKind } from "@/lib/api/types";
-import { CITIZEN_GEO_LIVE } from "@/lib/config";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -137,7 +136,7 @@ function RequestForm() {
             value={address}
             onChange={setAddress}
             onPick={(s) => setAddress(composeAddress(address, s))}
-            live={CITIZEN_GEO_LIVE}
+            live={false}
             describedBy="addr-hint"
             placeholder="Ví dụ: thôn Mỹ Xuân, xã Hòa Thịnh"
             maxLength={200}

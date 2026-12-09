@@ -673,11 +673,12 @@ class CommandCenter:
             self._retriage(inc)
             return incident_view(inc, detail=True)
 
-    def location_candidates(self, incident_id: str) -> dict[str, Any]:
-        """Ứng viên vị trí (cục bộ / bộ đệm / Goong) cho một sự vụ.
+    def location_candidates(self, incident_id: str, requested_by: Actor) -> dict[str, Any]:
+        """Ứng viên vị trí (cục bộ / bộ đệm / Goong) cho một sự vụ, do ``requested_by`` yêu cầu.
 
         Không giữ khóa kho khi gọi mạng: chụp vị trí và tin (đã che SĐT) dưới khóa, gọi ngoài khóa.
-        Nhật ký chỉ ghi băm truy vấn, nguồn và số kết quả — không ghi truy vấn thô.
+        Dòng nhật ký đứng tên người yêu cầu (ai khiến thẻ địa danh rút từ tin người dân rời hệ thống,
+        Luật 91/2025), chỉ ghi băm truy vấn, nguồn và số kết quả — không ghi truy vấn thô.
         """
         with self.store.lock:
             inc = self.incident(incident_id)
@@ -690,12 +691,14 @@ class CommandCenter:
         result = self.geo.candidates_for_incident(loc, texts)
         status = self.geo.status()
         self.ledger.append(
-            actor_kind=ActorKind.SYSTEM,
-            actor_id=GEO_ACTOR_ID,
+            actor_kind=requested_by.kind,
+            actor_id=requested_by.actor_id,
             action="GEO:CANDIDATES",
             incident_id=incident_id,
             payload={
                 "kind": "candidates",
+                "requested_by": _actor_ref(requested_by),
+                "service": GEO_ACTOR_ID,
                 "provider": self.geo.provider,
                 "sources": result.sources,
                 "query_sha256": result.query_sha256,

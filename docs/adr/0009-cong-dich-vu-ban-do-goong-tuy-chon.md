@@ -80,10 +80,14 @@ Chọn **phương án 3**. Phương án 5 là đường thay thế, cắm vào c
 
 - *Ứng viên vị trí của một sự vụ.* Truy vấn dựng từ thẻ địa danh có cấu trúc: tên thôn (bắt bằng mẫu sau
   "thôn", "xóm", "buôn", "khu phố"…), xã mới và tỉnh do danh bạ cục bộ giải, có thể thêm xã và huyện cũ.
-  Trước khi tách thẻ, số điện thoại và email bị che, cụm "danh xưng + Tên" bị gỡ. Không gửi nguyên văn tin.
-  Tin không có tên thôn thì không gọi. Tối đa 4 lượt gọi cho mỗi lần lấy ứng viên.
-- *Ô tìm địa chỉ của bàn trực* (`GET /api/geo/suggest`). Chuỗi người trực gõ, từ 3 ký tự trở lên, được gửi
-  sau khi qua POL-007. Biểu mẫu của người dân phải gọi với `live=false`, tức chỉ dùng danh bạ cục bộ.
+  Trước khi tách thẻ, số điện thoại và email bị che, cụm "danh xưng + tên" và họ tên đầy đủ bị gỡ. Tên thôn
+  dừng ở họ phổ biến, ở tên đệm Văn/Thị, ở tên xã đã biết, tối đa 2 tiếng (+ một số); thôn đánh số giữ từ chỉ
+  loại ("Thôn 2") và chỉ nhận kết quả Goong trùng nguyên từ. Không gửi nguyên văn tin. Tin không có tên thôn
+  thì không gọi. Tối đa 4 lượt gọi cho mỗi lần lấy ứng viên, do người trực bấm (`POST`, ghi tên người yêu cầu).
+- *Ô tìm địa chỉ của bàn trực* (`GET /api/geo/suggest?live=true`). Chuỗi người trực gõ, từ 3 ký tự trở lên,
+  được gửi sau khi qua POL-007; POL-007 chặn cả tọa độ hay Plus Code dán vào ô này khi chưa cho phép gửi tọa
+  độ. Gợi ý Goong chỉ chạy khi yêu cầu có danh tính người trực. Mặc định `live=false`: chỉ danh bạ cục bộ,
+  biểu mẫu của người dân luôn dùng cách này.
 - *Tọa độ*, chỉ khi `CUUNAN_GEO_ALLOW_COORDS_ONLINE=true` (mặc định tắt), làm tròn 4 chữ số thập phân (khoảng
   11 m). Có hai chỗ dùng: reverse geocode cho sự vụ đã có tọa độ, và ma trận cho đội đường bộ.
 

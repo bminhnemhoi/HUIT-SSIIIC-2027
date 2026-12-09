@@ -204,16 +204,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Location Candidates
          * @description Ứng viên vị trí: tâm xã (danh bạ cục bộ) + thôn/xóm từ Goong hoặc bộ đệm khi được phép.
          *
-         *     Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra ngoài, không gửi nguyên văn tin. Mỗi lần gọi ghi
-         *     một dòng ``GEO:CANDIDATES`` vào nhật ký (băm truy vấn, nguồn, số kết quả).
+         *     POST vì có tác dụng phụ: có thể tốn lượt Goong và luôn ghi một dòng ``GEO:CANDIDATES`` vào nhật ký
+         *     (người yêu cầu, băm truy vấn, nguồn, số kết quả). Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra
+         *     ngoài, không gửi nguyên văn tin.
          */
-        get: operations["location_candidates_api_incidents__incident_id__location_candidates_get"];
-        put?: never;
-        post?: never;
+        post: operations["location_candidates_api_incidents__incident_id__location_candidates_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -267,6 +268,9 @@ export interface paths {
         /**
          * Geo Suggest
          * @description Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép.
+         *
+         *     Mặc định chỉ danh bạ cục bộ. Gợi ý Goong chỉ dành cho bàn trực: thiếu danh tính thì trả gợi ý cục bộ
+         *     kèm ``note_vi`` giải thích, không báo lỗi (ô địa chỉ không bao giờ bị chặn).
          */
         get: operations["geo_suggest_api_geo_suggest_get"];
         put?: never;
@@ -288,7 +292,8 @@ export interface paths {
          * Geo Place
          * @description Tọa độ của một gợi ý: ``local:<mã xã>[:<tên-xã-cũ>]`` hoặc ``goong:<place_id>``.
          *
-         *     404 nếu không thấy hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép/không gọi được.
+         *     404 nếu không thấy, mã sai dạng hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép,
+         *     không gọi được, hoặc yêu cầu không có danh tính người trực (khi đó chỉ trả được từ bộ đệm).
          */
         get: operations["geo_place_api_geo_place_get"];
         put?: never;
@@ -1205,10 +1210,13 @@ export interface operations {
             };
         };
     };
-    location_candidates_api_incidents__incident_id__location_candidates_get: {
+    location_candidates_api_incidents__incident_id__location_candidates_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path: {
                 incident_id: string;
             };
@@ -1281,10 +1289,13 @@ export interface operations {
             query: {
                 q: string;
                 limit?: number;
-                /** @description false = chỉ danh bạ cục bộ (ví dụ cho biểu mẫu người dân) */
+                /** @description true = thêm gợi ý Goong (khi được phép); cần X-Actor-Id / X-Actor-Role của người trực */
                 live?: boolean;
             };
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1315,7 +1326,10 @@ export interface operations {
             query: {
                 ref: string;
             };
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

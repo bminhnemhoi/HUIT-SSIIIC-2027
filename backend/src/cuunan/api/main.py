@@ -15,7 +15,7 @@ from fastapi.responses import PlainTextResponse, Response
 from sse_starlette.sse import EventSourceResponse
 
 from cuunan import RULESET_VERSION, __version__
-from cuunan.api.deps import ActorDep, CenterDep, RunnerDep
+from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
     GeoCandidateOut,
@@ -34,7 +34,7 @@ from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.enums import LocationResolution
 from cuunan.geo.online import GoongError
-from cuunan.geo.service import GeoUnavailableError
+from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayRunner
@@ -237,14 +237,15 @@ def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: A
     )
 
 
-@app.get("/api/incidents/{incident_id}/location-candidates", response_model=LocationCandidatesOut)
-def location_candidates(incident_id: str, center: CenterDep) -> dict[str, Any]:
+@app.post("/api/incidents/{incident_id}/location-candidates", response_model=LocationCandidatesOut)
+def location_candidates(incident_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Ứng viên vị trí: tâm xã (danh bạ cục bộ) + thôn/xóm từ Goong hoặc bộ đệm khi được phép.
 
-    Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra ngoài, không gửi nguyên văn tin. Mỗi lần gọi ghi
-    một dòng ``GEO:CANDIDATES`` vào nhật ký (băm truy vấn, nguồn, số kết quả).
+    POST vì có tác dụng phụ: có thể tốn lượt Goong và luôn ghi một dòng ``GEO:CANDIDATES`` vào nhật ký
+    (người yêu cầu, băm truy vấn, nguồn, số kết quả). Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra
+    ngoài, không gửi nguyên văn tin.
     """
-    return center.location_candidates(incident_id)
+    return center.location_candidates(incident_id, actor)
 
 
 @app.get("/api/reviews")
@@ -262,22 +263,35 @@ def geo_status(center: CenterDep) -> dict[str, Any]:
 @app.get("/api/geo/suggest", response_model=GeoSuggestOut)
 def geo_suggest(
     center: CenterDep,
+    actor: OptionalActorDep,
     q: str = Query(min_length=2, max_length=120),
     limit: int = Query(8, ge=1, le=15),
-    live: bool = Query(True, description="false = chỉ danh bạ cục bộ (ví dụ cho biểu mẫu người dân)"),
+    live: bool = Query(
+        False,
+        description="true = thêm gợi ý Goong (khi được phép); cần X-Actor-Id / X-Actor-Role của người trực",
+    ),
 ) -> dict[str, Any]:
-    """Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép."""
-    r = center.geo.suggest(q, limit, live=live)
-    return {"q": q, "items": [s.to_dict() for s in r.items], "live_used": r.live_used, "note_vi": r.note_vi}
+    """Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép.
+
+    Mặc định chỉ danh bạ cục bộ. Gợi ý Goong chỉ dành cho bàn trực: thiếu danh tính thì trả gợi ý cục bộ
+    kèm ``note_vi`` giải thích, không báo lỗi (ô địa chỉ không bao giờ bị chặn).
+    """
+    operator_only = live and actor is None
+    r = center.geo.suggest(q, limit, live=live and not operator_only)
+    note = f"{OPERATOR_ONLY_VI}: chỉ gợi ý từ danh bạ cục bộ" if operator_only else r.note_vi
+    return {"q": q, "items": [s.to_dict() for s in r.items], "live_used": r.live_used, "note_vi": note}
 
 
 @app.get("/api/geo/place", response_model=GeoCandidateOut)
-def geo_place(center: CenterDep, ref: str = Query(min_length=7, max_length=600)) -> dict[str, Any]:
+def geo_place(
+    center: CenterDep, actor: OptionalActorDep, ref: str = Query(min_length=7, max_length=600)
+) -> dict[str, Any]:
     """Tọa độ của một gợi ý: ``local:<mã xã>[:<tên-xã-cũ>]`` hoặc ``goong:<place_id>``.
 
-    404 nếu không thấy hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép/không gọi được.
+    404 nếu không thấy, mã sai dạng hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép,
+    không gọi được, hoặc yêu cầu không có danh tính người trực (khi đó chỉ trả được từ bộ đệm).
     """
-    cand = center.geo.place(ref)
+    cand = center.geo.place(ref, live=actor is not None)
     if cand is None:
         raise NotFoundError(ref[:80])
     return cand.to_dict()

@@ -337,7 +337,7 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
    `NEED_INFO` và bot hỏi lại theo kịch bản cố định.
 
 **Ghi chú Goong (10/12/2026, ADR-0009).** Khi `CUUNAN_MODE=ONLINE` và đã bật Goong,
-`GET /api/incidents/{id}/location-candidates` thêm ứng viên cấp thôn/xóm từ Goong REST V2, kèm tên đơn vị
+`POST /api/incidents/{id}/location-candidates` thêm ứng viên cấp thôn/xóm từ Goong REST V2, kèm tên đơn vị
 cũ và mới, cờ `in_commune` và bán kính bất định. Mã xã vẫn do bộ giải cục bộ quyết. Goong không bao giờ
 cho `resolution = toa_do` và không tự sửa vị trí: người trực chọn một ứng viên, nhật ký ghi nguồn gốc. Chỉ
 thẻ địa danh (thôn, xã, tỉnh) được gửi đi, không gửi nguyên văn tin; tọa độ chỉ được gửi khi
