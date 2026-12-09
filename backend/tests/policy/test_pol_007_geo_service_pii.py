@@ -4,7 +4,7 @@ from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.ledger import DecisionLedger
 from cuunan.policy import POLICY_VERSION, PolicyEngine
-from cuunan.policy.pii_patterns import has_honorific_name
+from cuunan.policy.pii_patterns import has_coordinates, has_honorific_name, has_person_name
 from cuunan.policy.rules.pol_007_geo_service_pii import evaluate
 
 
@@ -30,6 +30,13 @@ def test_place_names_allowed_online():
         "gọi 0900 000 123 thôn Mỹ Xuân",
         "+84 900000123",
         "lan@example.com Hòa Thịnh",
+        # hồi quy từ phản biện: các dạng từng lọt qua ô tìm địa chỉ
+        "bà lan thôn canh tinh",  # danh xưng có dấu + tên viết thường
+        "BÀ LAN thôn Mỹ Xuân",
+        "Nguyễn Văn A thôn Canh Tịnh",  # họ tên đầy đủ, không danh xưng
+        "nguyen thi hoa xom 3",
+        "(090) 0000123 thon",
+        "+84 (0) 900000123",
     ],
 )
 def test_personal_data_blocked(query):
@@ -54,10 +61,31 @@ def test_coords_need_explicit_opt_in():
 @pytest.mark.parametrize(
     "query",
     [
+        "12.8896, 109.257",
+        "toa do 12,8896 109,257",
+        "12.88;109.25 thôn 2",
+        "12°53'22\" N 109°15'",
+        "8X2V+QH Hòa Thịnh",
+    ],
+)
+def test_coords_typed_into_free_text_need_opt_in(query):
+    """Hồi quy: ô gợi ý khai ``has_coords=False`` nhưng người trực dán tọa độ của người dân vào."""
+    assert evaluate(_a(query)).verdict == Verdict.CHAN
+    assert "Tọa độ" in evaluate(_a(query)).reason_vi
+    assert evaluate(_a(query, allow_coords=True)).verdict == Verdict.CHO_PHEP
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
         "hoa thinh tay hoa",  # viết thường, không dấu
         "thôn 3, xã Hòa Thịnh",  # số thôn không phải SĐT
         "ba thôn Mỹ Xuân, Phú Hữu, Canh Tịnh",  # "ba" + chữ thường không phải tên
         "Hòa Thịnh, Đắk Lắk 2025",
+        "Thôn 2, Hòa Thịnh, Đắk Lắk",
+        "bà con thôn Canh Tịnh",  # "bà con" không phải tên
+        "đường Nguyễn Thị Minh Khai, Tuy Hòa",  # tên đường đặt theo tên người
+        "1.5 m nước, thôn 3",
     ],
 )
 def test_edge_place_queries_not_mistaken_for_names(query):
@@ -90,3 +118,13 @@ def test_honorific_helper_respects_clause_boundaries():
     assert has_honorific_name("cứu bà Lan với")
     assert not has_honorific_name("nhà có bà, Hòa Thịnh ngập")  # dấu phẩy ngắt vế
     assert not has_honorific_name("")
+
+
+def test_name_and_coordinate_helpers():
+    assert has_person_name("Lê Văn Tám")
+    assert has_person_name("bà lan")
+    assert not has_person_name("thị trấn La Hai")
+    assert not has_person_name("ông bà ở thôn 2")
+    assert has_coordinates("12.8896, 109.257")
+    assert not has_coordinates("0900.000.123")
+    assert not has_coordinates("thôn 3, xã Hòa Thịnh")

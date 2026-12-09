@@ -20,6 +20,7 @@ __all__ = [
     "SURNAMES",
     "SURNAMES_ASCII",
     "full_name_at",
+    "has_coordinates",
     "has_full_name",
     "has_honorific_name",
     "has_person_name",
@@ -66,11 +67,23 @@ _STREET_WORDS = frozenset(
     {"đường", "phố", "đ", "hẻm", "ngõ", "kiệt", "duong", "pho", "d", "hem", "ngo", "kiet", "khu", "ql"}
 )
 
+# Vị trí của người dân viết trong văn bản tự do: tọa độ thập phân ("12.8896, 109.257", "12,8896 109,257"
+# kiểu dấu phẩy thập phân), độ-phút (12°53'), và Plus Code ("8X2V+QH", "7P2X8X2V+QH").
+_COORDS = re.compile(r"(?<![\d.,])-?\d{1,3}[.,]\d{2,}\s*[,;/\s]\s*-?\d{1,3}[.,]\d{2,}(?![\d.,]?\d)")
+_DMS = re.compile(r"\d{1,3}\s*°\s*\d{1,2}\s*['′]")
+_PLUS_CODE = re.compile(
+    r"(?<![0-9A-Za-z])[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(?![0-9A-Za-z])", re.I
+)
 _WORD_EDGE = re.compile(r"^[^\w]+|[^\w]+$")
 
 
 def has_phone_or_email(text: str) -> bool:
     return bool(PHONE.search(text) or EMAIL.search(text))
+
+
+def has_coordinates(text: str) -> bool:
+    """Có tọa độ (thập phân, độ-phút) hoặc Plus Code trong văn bản tự do không."""
+    return bool(_COORDS.search(text) or _DMS.search(text) or _PLUS_CODE.search(text))
 
 
 def _bare(word: str) -> str:
