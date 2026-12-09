@@ -302,6 +302,7 @@ class ProposedAction(Strict):
         "XUAT_BAO_CAO",
         "GOI_LLM_DAM_MAY",
         "DAT_TRANG_THAI",
+        "GOI_DICH_VU_BAN_DO",
     ]
     actor_kind: ActorKind
     actor_id: str
