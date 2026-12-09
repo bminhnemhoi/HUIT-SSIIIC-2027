@@ -14,7 +14,7 @@ uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --limit 20   # chạy pi
 uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tại /docs
 ```
 
-Biến môi trường dùng tiền tố `CUUNAN_` (xem `../.env.example`). Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
+Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
 
 ## Bản đồ mã
 
