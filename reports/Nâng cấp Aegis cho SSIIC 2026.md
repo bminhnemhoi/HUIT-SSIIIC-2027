@@ -290,40 +290,62 @@ from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
-from geo import in_operating_area   # kiểm tra điểm nằm trong đa giác địa bàn (PostGIS/shapely)
+from geo import (
+    in_operating_area,
+)  # kiểm tra điểm nằm trong đa giác địa bàn (PostGIS/shapely)
+
 
 class Channel(str, Enum):
-    ZALO = "zalo"; SMS = "sms"; WEB = "web"; HOTLINE = "hotline"; REPLAY = "replay"
+    ZALO = "zalo"
+    SMS = "sms"
+    WEB = "web"
+    HOTLINE = "hotline"
+    REPLAY = "replay"
+
 
 class Hazard(str, Enum):
-    NUOC_DANG = "nuoc_dang"; MAC_KET = "mac_ket"; SAT_LO = "sat_lo"
-    CAP_CUU_Y_TE = "cap_cuu_y_te"; THIEU_NHU_YEU_PHAM = "thieu_nhu_yeu_pham"; KHAC = "khac"
+    NUOC_DANG = "nuoc_dang"
+    MAC_KET = "mac_ket"
+    SAT_LO = "sat_lo"
+    CAP_CUU_Y_TE = "cap_cuu_y_te"
+    THIEU_NHU_YEU_PHAM = "thieu_nhu_yeu_pham"
+    KHAC = "khac"
 
-Vulnerable = Literal["tre_so_sinh", "tre_em", "nguoi_gia", "thai_phu",
-                     "khuyet_tat", "benh_nen", "nam_liet"]
+
+Vulnerable = Literal[
+    "tre_so_sinh",
+    "tre_em",
+    "nguoi_gia",
+    "thai_phu",
+    "khuyet_tat",
+    "benh_nen",
+    "nam_liet",
+]
+
 
 class Location(BaseModel):
-    raw_text: str                                   # nguyên văn người dân viết
+    raw_text: str  # nguyên văn người dân viết
     lat: float | None = None
     lon: float | None = None
     plus_code: str | None = None
-    commune_code: str | None = None                 # mã đơn vị cấp xã sau 1/7/2025
-    old_admin_text: str | None = None               # tên xã/huyện/tỉnh cũ nếu người dân dùng
+    commune_code: str | None = None  # mã đơn vị cấp xã sau 1/7/2025
+    old_admin_text: str | None = None  # tên xã/huyện/tỉnh cũ nếu người dân dùng
     resolution: Literal["toa_do", "so_nha", "thon_to", "xa", "khong_ro"]
     confidence: float = Field(ge=0, le=1)
+
 
 class ExtractedRequest(BaseModel):
     report_id: UUID
     channel: Channel
     received_at: datetime
-    reporter_is_victim: bool | None                 # người báo có phải người gặp nạn?
+    reporter_is_victim: bool | None  # người báo có phải người gặp nạn?
     people_count: int | None = Field(default=None, ge=1, le=500)
     vulnerable: list[Vulnerable] = []
     hazards: list[Hazard] = Field(min_length=1)
     water_trend: Literal["dang_len", "dung", "dang_rut", "khong_ro"] = "khong_ro"
-    contact_ref: str | None = None                  # khóa tới kho PII; KHÔNG chứa SĐT thô
+    contact_ref: str | None = None  # khóa tới kho PII; KHÔNG chứa SĐT thô
     location: Location
-    missing_fields: list[str] = []                  # trường bot phải hỏi lại
+    missing_fields: list[str] = []  # trường bot phải hỏi lại
     extraction_confidence: float = Field(ge=0, le=1)
 
     @model_validator(mode="after")
@@ -337,41 +359,50 @@ class ExtractedRequest(BaseModel):
             self.missing_fields.append("location")
         return self
 
+
 class TriageDecision(BaseModel):
     incident_id: UUID
-    urgency: float = Field(ge=0, le=100)            # điểm đa tiêu chí, công thức công khai
-    credibility: float = Field(ge=0, le=1)          # từ sổ bằng chứng
-    actionability: float = Field(ge=0, le=1)        # có vị trí dùng được + liên lạc được?
-    criteria: dict[str, float]                      # giá trị chuẩn hóa từng tiêu chí
+    urgency: float = Field(ge=0, le=100)  # điểm đa tiêu chí, công thức công khai
+    credibility: float = Field(ge=0, le=1)  # từ sổ bằng chứng
+    actionability: float = Field(ge=0, le=1)  # có vị trí dùng được + liên lạc được?
+    criteria: dict[str, float]  # giá trị chuẩn hóa từng tiêu chí
     category: Literal["P1", "P2", "P3", "CHO_NGUOI_DUYET"]
-    abstained: bool                                 # bất định vượt ngưỡng → người duyệt
-    rule_hits: list[str]                            # ví dụ ["R_TINH_MANG_NUOC_DANG_DEM"]
-    rationale_vi: str = Field(max_length=600)       # LLM viết, phải trích evidence_ids
+    abstained: bool  # bất định vượt ngưỡng → người duyệt
+    rule_hits: list[str]  # ví dụ ["R_TINH_MANG_NUOC_DANG_DEM"]
+    rationale_vi: str = Field(max_length=600)  # LLM viết, phải trích evidence_ids
     evidence_ids: list[UUID] = Field(min_length=1)
     ruleset_version: str
     model_version: str
 
     @model_validator(mode="after")
     def p1_requires_life_rule(self):
-        if self.category == "P1" and not any(r.startswith("R_TINH_MANG") for r in self.rule_hits):
-            raise ValueError("P1 phải có ít nhất một quy tắc nguy hiểm tính mạng kích hoạt")
+        if self.category == "P1" and not any(
+            r.startswith("R_TINH_MANG") for r in self.rule_hits
+        ):
+            raise ValueError(
+                "P1 phải có ít nhất một quy tắc nguy hiểm tính mạng kích hoạt"
+            )
         return self
+
 
 class Assignment(BaseModel):
     incident_id: UUID
     team_id: UUID
     mode: Literal["duong_bo", "ca_no"]
     eta_minutes: float = Field(gt=0)
-    route_ref: str                                  # GeoJSON lộ trình đã tránh cạnh ngập
+    route_ref: str  # GeoJSON lộ trình đã tránh cạnh ngập
+
 
 class DispatchPlan(BaseModel):
     plan_id: UUID
-    solver: Literal["ortools"]
+    solver: Literal[
+        "vroom", "ortools"
+    ]  # VROOM cho MVP, OR-Tools cho ràng buộc tùy biến
     objective: Literal["thoi_gian_co_trong_so_uu_tien", "cvar95_thoi_gian"]
-    closures_snapshot: str                          # phiên bản lớp đường ngập đã dùng
+    closures_snapshot: str  # phiên bản lớp đường ngập đã dùng
     assignments: list[Assignment]
-    unassigned: list[UUID]                          # sự vụ chưa có đội → cảnh báo leo thang
-    status: Literal["DE_XUAT"] = "DE_XUAT"          # chỉ người duyệt mới chuyển sang DA_DUYET
+    unassigned: list[UUID]  # sự vụ chưa có đội → cảnh báo leo thang
+    status: Literal["DE_XUAT"] = "DE_XUAT"  # chỉ người duyệt mới chuyển sang DA_DUYET
 ```
 
 Một đầu ra trích xuất mẫu từ tin nhắn ở mục 4.3 (dữ liệu tổng hợp):

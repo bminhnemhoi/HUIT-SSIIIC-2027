@@ -8,6 +8,7 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 
 | File | Nội dung |
 |---|---|
+| [`docs/DE-AN-SAN-PHAM.md`](docs/DE-AN-SAN-PHAM.md) | **Đề án sản phẩm, tầm nhìn đầy đủ (đọc đầu tiên).** Nền tảng điều hành cứu nạn đa cấp với 7 mô-đun, kiến trúc C4, 14 agent, 8 đổi mới, chỉ tiêu kỹ thuật (NFR/SLO), mô hình kinh doanh, lộ trình 6 giai đoạn (GĐ0–GĐ5) |
 | [`reports/Nâng cấp Aegis cho SSIIC 2026.md`](reports/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026.md) | **Bản mô tả dự án đầy đủ**, gồm 14 mục: bài toán, kiến trúc, Smart & Innovation, công nghệ, đánh giá, chi phí, pháp lý, kế hoạch 12/12 và 08/01, câu hỏi vấn đáp, 277 tài liệu tham khảo |
 | [`research_notes/Nâng cấp Aegis cho SSIIC 2026/`](research_notes/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026/) | 6 ghi chú nghiên cứu gốc: Aegis và dự án thi, bối cảnh Việt Nam, sản phẩm quốc tế, mã nguồn mở, paper, dữ liệu/API/chi phí |
 | [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Hướng dẫn cho AI coding agent: kiến trúc, bất biến, chính sách giấy phép, stack |
