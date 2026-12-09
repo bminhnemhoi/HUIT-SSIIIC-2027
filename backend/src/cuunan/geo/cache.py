@@ -3,6 +3,10 @@
 * Khóa = sha256("loại|nhà cung cấp|truy vấn đã chuẩn hóa"): không chứa truy vấn thô, không chứa khóa API.
 * Mỗi mục có ``fetched_at``; quá ``ttl_h`` giờ thì coi như không có (``ttl_h=0`` = tắt bộ đệm).
 * Ghi nguyên tử: ghi file tạm cùng thư mục rồi ``os.replace``; an toàn luồng bằng một khóa.
+* Ghi file NGOÀI khóa dữ liệu: ``get()`` không phải chờ tuần tự hóa (cả nghìn mục ma trận). Nhiều lượt
+  ghi dồn dập thì gộp: lượt nào cầm khóa ghi cũng ghi bản mới nhất, lượt đến sau mà bản đó đã được ghi
+  thì bỏ qua. Trên Windows, ``os.replace`` có thể vướng PermissionError khi trình quét virus/chỉ mục
+  đang mở file: thử lại vài lần với thời gian chờ tăng dần.
 * Kết quả lấy ra được gắn nhãn ``source="cached"`` (bất biến 7).
 """
 
@@ -14,6 +18,7 @@ import logging
 import os
 import tempfile
 import threading
+import time
 import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -22,6 +27,7 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 FORMAT_VERSION = 1
+REPLACE_RETRY_DELAYS_S = (0.01, 0.03, 0.1, 0.25)  # tổng < 0,4 s rồi bỏ, lượt ghi sau sẽ ghi lại
 
 
 def normalize_query(query: str) -> str:
@@ -42,8 +48,11 @@ class GeoCache:
         self._path = path
         self._ttl = timedelta(hours=max(ttl_h, 0.0))
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # giữ ``_data`` (ngắn)
+        self._write_lock = threading.Lock()  # giữ file (có thể lâu): không bao giờ lồng trong ``_lock``
         self._data: dict[str, dict[str, Any]] = self._load()
+        self._version = 0  # tăng mỗi lần ``_data`` đổi
+        self._written = 0  # phiên bản đã nằm trên đĩa
 
     @staticmethod
     def key(kind: str, provider: str, query: str) -> str:
@@ -95,25 +104,50 @@ class GeoCache:
             stamp = now.isoformat()
             for key, payload in items.items():
                 self._data[key] = {"fetched_at": stamp, "payload": payload}
-            self._write()
+            self._version += 1
+        self._flush()
 
-    def _write(self) -> None:
+    def _flush(self) -> None:
+        """Ghi bản mới nhất ra đĩa, ngoài ``_lock``. Bản đã có người ghi rồi thì thôi."""
         if self._path is None:
             return
+        with self._write_lock:
+            with self._lock:
+                if self._version <= self._written:
+                    return  # lượt ghi trước (cầm khóa ghi trước) đã ghi bản này hoặc mới hơn
+                version = self._version
+                snapshot = dict(self._data)  # các mục không bị sửa tại chỗ: sao nông là đủ
+            if self._write(snapshot):
+                self._written = version
+
+    def _write(self, entries: dict[str, dict[str, Any]]) -> bool:
+        assert self._path is not None
         path = self._path
         tmp_name: str | None = None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                json.dump({"version": FORMAT_VERSION, "entries": self._data}, fh, ensure_ascii=False)
-            os.replace(tmp_name, path)
+                json.dump({"version": FORMAT_VERSION, "entries": entries}, fh, ensure_ascii=False)
+            self._replace(tmp_name, path)
             tmp_name = None
+            return True
         except OSError as exc:
             log.warning("không ghi được bộ đệm địa danh (%s)", type(exc).__name__)
+            return False
         finally:
             if tmp_name is not None:
                 Path(tmp_name).unlink(missing_ok=True)
+
+    @staticmethod
+    def _replace(src: str, dst: Path) -> None:
+        for delay in REPLACE_RETRY_DELAYS_S:
+            try:
+                os.replace(src, dst)
+                return
+            except PermissionError:  # Windows: file đích đang bị tiến trình khác mở
+                time.sleep(delay)
+        os.replace(src, dst)
 
     def __len__(self) -> int:
         with self._lock:
