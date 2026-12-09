@@ -1,0 +1,36 @@
+# Cấu hình gitleaks cho repo (pre-commit và CI tự nạp file này ở gốc repo).
+# Giữ toàn bộ luật mặc định, thêm luật bắt khóa REST của Goong (40 ký tự chữ-số, truyền qua ?api_key=).
+title = "gitleaks: luật mặc định + khóa Goong"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "goong-api-key-url"
+description = "Khóa Goong nằm trong URL (?api_key=...)"
+regex = '''(?i)\bapi_key=([A-Za-z0-9]{40})\b'''
+secretGroup = 1
+keywords = ["api_key="]
+tags = ["goong", "key"]
+
+[[rules]]
+id = "goong-api-key-env"
+description = "Khóa Goong gán cho biến môi trường CUUNAN_GOONG_API_KEY"
+regex = '''CUUNAN_GOONG_API_KEY[ \t]*[=:][ \t]*["']?([A-Za-z0-9_\-]{16,128})'''
+secretGroup = 1
+keywords = ["cuunan_goong_api_key"]
+tags = ["goong", "key"]
+
+[[rules]]
+id = "goong-api-key-assignment"
+description = "Chuỗi 40 ký tự chữ-số gán cho một tên có chữ goong (mã, cấu hình, ghi chú)"
+regex = '''(?i)goong[\w.\-]{0,40}["']?[ \t]*(?:=|:|\(|,)[ \t]*(?:SecretStr\()?["']([A-Za-z0-9]{40})["']'''
+secretGroup = 1
+keywords = ["goong"]
+tags = ["goong", "key"]
+
+# Khóa giả dùng trong kiểm thử (có dấu gạch nên không bao giờ là khóa thật) và file mẫu không chứa giá trị.
+[[allowlists]]
+description = "Khóa giả trong kiểm thử và file mẫu cấu hình"
+paths = ['''(^|/)backend/env\.example$''']
+regexes = ['''^test-goong-key-not-real-[0-9a-z\-]*$''']
