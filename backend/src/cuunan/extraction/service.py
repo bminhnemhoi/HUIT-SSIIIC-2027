@@ -89,6 +89,9 @@ class ExtractionService:
                 "hazards": fields.hazards or [Hazard.KHAC],
                 "water_trend": fields.water_trend,
                 "says_already_safe": fields.says_already_safe,
+                # cờ an toàn: hợp với quy tắc (LLM bỏ sót "mất liên lạc" thì quy tắc vẫn giữ)
+                "contact_lost": fields.contact_lost or rules.contact_lost,
+                "is_reshare": fields.is_reshare or rules.is_reshare,
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
@@ -101,6 +104,8 @@ class ExtractionService:
                 "hazards": rules.hazards,
                 "water_trend": rules.water_trend,
                 "says_already_safe": rules.says_already_safe,
+                "contact_lost": rules.contact_lost,
+                "is_reshare": rules.is_reshare,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
         sender = rules.sender_kind
@@ -144,6 +149,8 @@ class ExtractionService:
             water_trend=rules.water_trend,
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
+            contact_lost=rules.contact_lost,
+            is_reshare=rules.is_reshare,
             contact_ref=msg.contact_ref,
             location=loc,
             extraction_confidence=_rule_confidence(rules, loc),

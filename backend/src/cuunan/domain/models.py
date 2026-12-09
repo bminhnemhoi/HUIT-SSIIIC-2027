@@ -122,6 +122,8 @@ class ExtractedRequest(Strict):
     hazards: list[Hazard] = Field(min_length=1)
     water_trend: WaterTrend = WaterTrend.KHONG_RO
     says_already_safe: bool = False  # "đã được cứu rồi", "đừng share nữa"
+    contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
+    is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
     contact_ref: str | None = None
     location: Location
     missing_fields: list[str] = Field(default_factory=list)

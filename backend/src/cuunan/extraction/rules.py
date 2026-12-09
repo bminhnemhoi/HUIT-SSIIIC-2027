@@ -21,48 +21,74 @@ def _rx(*patterns: str) -> re.Pattern[str]:
 
 HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.NUOC_DANG: _rx(
-        r"\bnuoc (len|dang|da|ngap|toi|tran|vao|cao|sau)",
+        r"\bnuoc (len|dang|ngap|toi|tran|vao|vo|cao|sau|xiet|cuon|bao quanh|menh mong)",
+        r"\bnuoc da (len|ngap|vo|vao|toi|tran)\b",
+        r"\bnuoc( \w+){1,3} (len|dang|ngap|tran|vo|vao) ",  # "nước sông Ba lên", "nước sông Kỳ Lộ lên"
+        r"\b(suoi|song)( \w+){0,2} (dang|tran|len)\b",
         r"\bngap\b",
-        r"\blu (ve|len|qua|lon|ong)\b",
+        r"\blut\b",
+        r"\blu (ve|len|qua|lon|ong|cuon)\b",
         r"\blu\b.*\bnuoc\b",
         r"\bxa lu\b",
+        r"\b(vo|vao|ngap|len|toi|den|ngang) (toi |den |ngang |qua )?(nua nha|giuong|nguc|bung|dau goi|cua so)\b",
         r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",  # leo lên mái là vì nước
+        r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay|mai|noc)\b",
     ),
     Hazard.MAC_KET: _rx(
         r"\bmac ket\b",
         r"\bket (lai|tren|trong|o)\b",
         r"\bbi ket\b",
-        r"\b(tren|len|leo len|treo len|ngoi tren) (mai|noc|gac|tran|lau|cay)",
-        r"\bkhong (ra|thoat|di|chay) (duoc|ra duoc)",
+        # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc|cay)\b",
+        r"\b(toi|den|ngap|qua|ngap toi|ngap den|len toi) (mai|noc)\b",
+        r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay)\b",
+        r"\bkhong (ra|thoat|chay) (duoc|ra duoc|kip)\b",
+        r"\bkhong (the )?(ra ngoai|thoat ra|di ra) duoc\b",
+        r"\bchay( \w+){0,4} khong kip\b",
         r"\bco lap\b",
         r"\bchia cat\b",
         r"\bkhong co (ghe|thuyen|xuong)\b",
     ),
     Hazard.SAT_LO: _rx(
-        r"\bsat lo\b", r"\blo dat\b", r"\bsut lun\b", r"\bdat da (tran|do)\b", r"\bnut (nha|tuong|dat)\b"
+        # sạt lở chỉ chặn đường là cô lập, không phải tai nạn tại chỗ
+        r"\bsat lo\b(?! (duong|chan duong|quoc lo|tuyen|ta luy))",
+        r"\blo dat\b",
+        r"\bsut lun\b",
+        r"\bdat da (tran|do)\b",
+        r"\bnut (nha|tuong|dat)\b",
+        r"\bvui lap\b",
+        r"\bsup\b",
+        r"\b(sap|do) (nha|vach|tuong|mai)\b",
+        r"\b(nha|vach|tuong)( \w+){0,2} (sap|do) (roi|xuong|mot|het|1)\b",
     ),
     Hazard.CAP_CUU_Y_TE: _rx(
         r"\bcap cuu\b",
         r"\bbi thuong\b",
-        r"\bchay mau\b",
+        r"\b(chay|ra|mat) mau\b",
+        r"\bbang huyet\b",
         r"\bkho tho\b",
+        r"\bnoi khong ra hoi\b",
         r"\b(ngat|bat tinh|co giat|lim)\b",
         r"\bsot cao\b",
         r"\bchuyen da\b",
+        r"\bdau (bung )?(de|sanh|sinh)\b",
         r"\bvo oi\b",
-        r"\b(dau tim|dot quy|tai bien)\b",
-        r"\bgay (chan|tay)\b",
+        r"\b(vua|moi|dang|nghi la|hinh nhu) (bi )?(dau tim|dot quy|tai bien|nhoi mau)\b",
+        r"\bgay (chan|tay|xuong)\b",
         r"\bhet thuoc\b",
-        r"\bchay than\b",
-        r"\bsap sinh\b",
+        r"\b(lo|bo|tre) (lich )?(loc mau|chay than)\b",
+        r"\bsap (sinh|sanh)\b",
     ),
     Hazard.THIEU_NHU_YEU_PHAM: _rx(
-        r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an)\b",
-        r"\b(thieu|can) (do an|nuoc uong|nuoc sach|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham)",
-        r"\bdoi\b",
+        r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an|mi)\b",
+        r"\b(thieu|can) (do an|nuoc uong|nuoc sach|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham|do kho)",
+        # "đói" — KHÔNG khớp "đội" (cùng dạng gấp "doi"): chỉ nhận khi có từ đi kèm rõ nghĩa
+        r"\bdoi (va |voi )?(lanh|ret|khat|bung|lam|qua|meo|la)\b",
+        r"\b(bi|dang|rat|chiu|vua) doi\b",
         r"\bnhu yeu pham\b",
         r"\bcuu tro\b",
         r"\bchua (an|co gi an)\b",
+        r"\bkhong con gi (an|de an)\b",
     ),
 }
 
@@ -71,7 +97,8 @@ VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
         r"\bso sinh\b",
         r"\b(be|em be|chau|con|tre)( nho)? (\d+([.,]\d+)?|ruoi|mot|hai|ba) (thang|tuan|ngay)( tuoi)?\b",
         r"\b(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay) tuoi\b",
-        r"\b(moi|vua) (sinh|de)\b",
+        r"\b(sinh|sanh) (duoc )?(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay)\b",
+        r"\b(moi|vua|da) (sinh|sanh|de)\b",
         r"\bdang o cu\b",
         r"\bthang ruoi\b",
     ),
@@ -94,27 +121,35 @@ VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
         r"\bmang thai\b",
         r"\bco bau\b",
         r"\bthai phu\b",
+        r"\bsan phu\b",
         r"\bbau \d+ thang\b",
-        r"\bsap sinh\b",
+        r"\bsap (sinh|sanh)\b",
         r"\bchuyen da\b",
         r"\bvo oi\b",
+        r"\b(vua|moi|da) (sinh|sanh)\b",  # sản phụ sau sinh
     ),
     Vulnerable.KHUYET_TAT: _rx(
         r"\bkhuyet tat\b",
         r"\btat nguyen\b",
         r"\bxe lan\b",
-        r"\b(mu|khiem thi|diec|cam diec)\b",
+        # "mù" — KHÔNG khớp "bà mụ" (cùng dạng gấp "mu")
+        r"\bmu (mat|loa|hai mat)\b",
+        r"\bkhiem thi\b",
+        r"\b(diec|cam diec)\b",
         r"\bthieu nang\b",
+        r"\bbai nao\b",
     ),
     Vulnerable.BENH_NEN: _rx(
         r"\bbenh nen\b",
-        r"\b(benh )?tim mach\b",
+        r"\b(benh )?tim( mach)?\b(?! (duoc|thay|kiem|cho|giup|nguoi))",
         r"\btieu duong\b",
         r"\b(cao )?huyet ap\b",
         r"\b(suy|chay) than\b",
+        r"\bloc mau\b",
         r"\bhen suyen\b",
         r"\bung thu\b",
         r"\bdong kinh\b",
+        r"\b(tai bien|dot quy)\b",
         r"\bthuoc (tim|huyet ap|tieu duong)\b",
     ),
     Vulnerable.NAM_LIET: _rx(
@@ -141,9 +176,12 @@ WATER_TREND: list[tuple[WaterTrend, re.Pattern[str]]] = [
         WaterTrend.DANG_LEN,
         _rx(
             r"\bnuoc (dang |van |tiep tuc |con )?(len|dang)( nhanh| tiep| them| qua| hoai| moi)?\b",
-            r"\blen (nhanh|tiep|them|tung|qua nhanh)\b",
+            r"\bnuoc( \w+){1,3} (len|dang) (nhanh|qua|hoai|tiep|them|lien)\b",
+            r"\b(van|con) (dang )?len\b",
+            r"\b(suoi|song)( \w+){0,2} (dang|len)( len)?( lan \d)?\b",
+            r"\blen (nhanh|tiep|them|tung|qua nhanh|lan \d)\b",
             r"\bngap (them|sau them|toi|den)\b",
-            r"\btoi (mai|noc|co|nguc|dau goi|bung|tran)\b",
+            r"\btoi (mai|noc|nguc|dau goi|bung|tran|giuong|nua nha)\b",
         ),
     ),
 ]
@@ -154,7 +192,37 @@ _SAFE = _rx(
     r"\bkhong can (cuu|ho tro) nua\b",
     r"\bcam on .* da (cuu|giup|dua)\b",
     r"\bxin go bai\b",
+    r"\b(go|xoa) (bai|giup|gium)\b",
+    r"\bda (o|len|qua|sang|vo|vao|toi|den) (nha van hoa|truong|uy ban|nha lau|nha hang xom|cho cao|cho kho|tram y te|noi an toan|diem so tan)\b",
+    r"\bda (dua|chuyen|cong|cho|boi ghe dua)( \w+){0,6} (qua|sang|len|ra|toi|den|vo|vao) (nha|truong|cho|uy ban|tram|diem)\b",
+    r"\b(on|an toan|khong sao) roi\b",
+    r"\b(moi nguoi|ca nha|ai cung|nha toi|nha em)( \w+){0,3} (deu )?(khoe|on|an toan|khong sao)\b",
+    r"\bchua can cuu\b",
+    r"\bda lien lac duoc\b",
 )
+
+_CONTACT_LOST = _rx(
+    r"\b(mat|khong|chua|chua the) lien lac( duoc)?\b",
+    r"\b(goi|dien)( ve)?( hoai| mai| nhieu lan| ca dem)? (khong|chua) (duoc|ai bat|bat may|nghe|lien lac)\b",
+    r"\bkhong (ai )?bat may\b",
+    r"\bthue bao\b",
+    r"\bluc duoc luc khong\b",
+)
+# Tin chia sẻ lại / lan truyền: người gửi không ở hiện trường, không phải người thân trực tiếp
+_RESHARE = _rx(
+    r"\bshare (manh|giup|gium|di|cho|nhieu|lien)\b",
+    r"\b(chia se|dang|share) lai\b",
+    r"\b(xem|coi) (video|clip|anh|hinh)\b",
+    r"\b(video|clip|anh|hinh) nay\b",
+    r"\bai biet o dau\b",
+    r"\bsuu tam\b",
+)
+# Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
+_NEGATED = re.compile(
+    r"\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi)? "
+    r"(thuong|chay mau|kho tho|ngat|bat tinh|sot|mac ket|ket)\b"
+)
+_HEDGED = re.compile(r"\b(lo|neu|phong khi|so|nhu)( \w+){0,3} (chuyen da|sanh|sinh|vo oi)\b")
 
 _RELATIVE = _rx(
     r"\b(nha|gia dinh|ba con|ho hang) (cua )?(ba|me|ong|bo|cha|chi|anh|em|co|di|chu|bac|cau|mo|thim|ba noi|ba ngoai|ong noi|ong ngoai|ban) (toi|em|minh|tui|chau|con)\b",
@@ -188,14 +256,17 @@ class RuleFindings:
     sender_kind: SenderKind = SenderKind.KHONG_RO
     reporter_is_victim: bool | None = None
     urgent_words: bool = False
+    contact_lost: bool = False
+    is_reshare: bool = False
     hits: list[str] = field(default_factory=list)
 
 
 def analyse(text: str) -> RuleFindings:
     t = normalize_for_match(text)
     f = RuleFindings()
+    t_hz = _HEDGED.sub(" ", _NEGATED.sub(" ", t))
     for hz, rx in HAZARD_PATTERNS.items():
-        if rx.search(t):
+        if rx.search(t_hz):
             f.hazards.append(hz)
             f.hits.append(f"hazard:{hz.value}")
     for vu, rx in VULNERABLE_PATTERNS.items():
@@ -230,6 +301,8 @@ def analyse(text: str) -> RuleFindings:
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
     f.urgent_words = bool(_LIFE_WORDS.search(t))
+    f.contact_lost = bool(_CONTACT_LOST.search(t))
+    f.is_reshare = bool(_RESHARE.search(t))
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f

@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 
 SYSTEM_PROMPT = """Bạn là bộ trích xuất thông tin cho hệ thống hỗ trợ cứu nạn cấp xã ở Việt Nam.
 Đầu vào là MỘT tin nhắn kêu cứu (có thể không dấu, viết tắt, teencode, địa danh theo địa giới CŨ trước 1/7/2025).
@@ -29,6 +29,8 @@ Chỉ trích những gì tin nhắn NÓI RA, không suy đoán thêm:
 - hazards: các nguy hiểm được nhắc tới; dùng "khac" nếu không thuộc nhóm nào.
 - water_trend: xu hướng mực nước nếu tin nói tới.
 - says_already_safe: true nếu tin nói đã được cứu/đã an toàn/đừng chia sẻ nữa.
+- contact_lost: true nếu người nhắn nói không liên lạc được với người cần cứu (gọi không được, mất liên lạc).
+- is_reshare: true nếu đây là tin chia sẻ lại/lan truyền (kêu gọi share, "video này", "ai biết ở đâu"), người gửi không trực tiếp biết sự việc.
 - address_text: chép NGUYÊN VĂN cụm địa chỉ trong tin (thôn, xã, huyện, tỉnh, mốc), không tự sửa; null nếu không có.
 - confidence: mức chắc chắn tổng thể của bạn, từ 0 đến 1.
 Số điện thoại đã được thay bằng [SĐT]; không cố khôi phục."""
@@ -45,6 +47,8 @@ class LlmFields(BaseModel):
     hazards: list[Hazard]
     water_trend: WaterTrend
     says_already_safe: bool
+    contact_lost: bool = False
+    is_reshare: bool = False
     address_text: str | None
     confidence: float = Field(ge=0, le=1)
 

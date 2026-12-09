@@ -82,3 +82,68 @@ def test_diacritics_do_not_change_findings():
     a = analyse("Cứu với, nước lên tới nóc, có bà già 85 tuổi nằm liệt")
     b = analyse("cuu voi, nuoc len toi noc, co ba gia 85 tuoi nam liet")
     assert (a.hazards, a.vulnerable, a.water_trend) == (b.hazards, b.vulnerable, b.water_trend)
+
+
+# ---- lỗi thật tìm thấy khi chạy kịch bản S1 (giữ để không tái phát)
+
+
+def test_doi_team_is_not_hunger():
+    """ "đội cứu hộ" và "đói" cùng dạng gấp "doi"."""
+    assert Hazard.THIEU_NHU_YEU_PHAM not in analyse("Xin đội cứu hộ kiểm tra giúp nhà mẹ tôi").hazards
+    assert Hazard.THIEU_NHU_YEU_PHAM in analyse("cả nhà đói và lạnh lắm rồi").hazards
+
+
+def test_midwife_is_not_blind():
+    assert Vulnerable.KHUYET_TAT not in analyse("có bà mụ hàng xóm đỡ đẻ").vulnerable
+
+
+def test_negated_injury_is_not_medical_emergency():
+    assert Hazard.CAP_CUU_Y_TE not in analyse("Đã sơ tán hết, không ai bị thương").hazards
+    assert Hazard.CAP_CUU_Y_TE not in analyse("Chưa ghi nhận người bị thương").hazards
+
+
+def test_hypothetical_labour_is_not_emergency():
+    assert Hazard.CAP_CUU_Y_TE not in analyse("Lỡ đêm nay chị chuyển dạ thì đưa đi đâu").hazards
+    assert Hazard.CAP_CUU_Y_TE in analyse("vợ tui đau bụng sanh rồi, nước lên tới giường").hazards
+
+
+def test_river_rising_with_words_between():
+    f = analyse("Nước sông Ba lên nhanh quá bà con ơi, vô tới nửa nhà rồi")
+    assert Hazard.NUOC_DANG in f.hazards
+    assert f.water_trend == WaterTrend.DANG_LEN
+
+
+def test_attic_refuge_is_not_trapped_but_roof_is():
+    assert Hazard.MAC_KET not in analyse("cả nhà đã lên gác, nước đứng rồi").hazards
+    assert Hazard.MAC_KET in analyse("nhà tui ngập tới mái rồi, có con nhỏ").hazards
+    assert Hazard.MAC_KET in analyse("anh tôi bị nước cuốn, đang bám cây gần cống").hazards
+
+
+def test_house_collapse_and_road_landslide():
+    assert Hazard.SAT_LO in analyse("vách nhà tui bắt đầu sụp 1 bên rồi").hazards
+    assert Hazard.SAT_LO not in analyse("đường ra quốc lộ bị sạt lở đường, cô lập").hazards
+
+
+def test_postpartum_bleeding_is_medical_and_newborn():
+    f = analyse("chị đã sanh ở nhà lúc gần sáng, giờ chị ra máu nhiều, mặt tái")
+    assert Hazard.CAP_CUU_Y_TE in f.hazards
+    assert Vulnerable.TRE_SO_SINH in f.vulnerable
+
+
+def test_chronic_stroke_is_condition_not_emergency():
+    f = analyse("chú bị tai biến nằm một chỗ 3 năm nay")
+    assert Hazard.CAP_CUU_Y_TE not in f.hazards
+    assert Vulnerable.BENH_NEN in f.vulnerable
+
+
+def test_contact_lost_and_reshare_flags():
+    assert analyse("Từ tối qua tới giờ không liên lạc được với mẹ").contact_lost
+    assert analyse("gọi hoài không ai bắt máy").contact_lost
+    assert analyse("Mọi người xem video này nè, share mạnh để đội cứu hộ thấy").is_reshare
+    assert not analyse("Nhà tui ở thôn 2 nước lên").is_reshare
+
+
+def test_self_reported_safe_after_evacuation():
+    assert analyse("Bốn người nhà tui đã lên nhà văn hóa thôn ở, ổn rồi").says_already_safe
+    assert analyse("nhà có 4 người, ai cũng khỏe").says_already_safe
+    assert not analyse("Tạm thời an toàn nhưng nước vẫn lên chậm").says_already_safe
