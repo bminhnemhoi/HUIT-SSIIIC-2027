@@ -22,4 +22,5 @@ repos:
         args: [--maxkb=2048]
       - id: check-json
       - id: check-yaml
+        args: [--allow-multiple-documents]  # pnpm-lock.yaml (pnpm 11+) có nhiều document
       - id: detect-private-key
