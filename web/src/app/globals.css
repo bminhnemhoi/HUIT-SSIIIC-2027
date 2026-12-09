@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Hệ thị giác "sổ trực ban": giấy sáng hơi ấm, mực xanh than đậm, một màu nhấn xanh thủy văn cho
+ * thao tác chính. Màu đỏ/cam/hổ phách/xám đá DÀNH RIÊNG cho mức ưu tiên, không dùng trang trí.
+ * Độ tương phản chữ ≥ 4.5:1 trên mọi nền để trực đêm, màn hình laptop độ sáng thấp.
+ */
+
+@theme inline {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", "Liberation Mono", monospace;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-panel: var(--panel);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-select: var(--select);
+
+  --color-p1: var(--p1);
+  --color-p1-ink: var(--p1-ink);
+  --color-p1-soft: var(--p1-soft);
+  --color-review: var(--review);
+  --color-review-ink: var(--review-ink);
+  --color-review-soft: var(--review-soft);
+  --color-p2: var(--p2);
+  --color-p2-ink: var(--p2-ink);
+  --color-p2-soft: var(--p2-soft);
+  --color-p3: var(--p3);
+  --color-p3-ink: var(--p3-ink);
+  --color-p3-soft: var(--p3-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Giấy, mực */
+  --background: oklch(0.962 0.005 95);
+  --panel: oklch(0.988 0.003 95);
+  --foreground: oklch(0.21 0.022 250);
+  --ink: oklch(0.21 0.022 250);
+  --ink-soft: oklch(0.43 0.02 250);
+  --rule: oklch(0.875 0.008 95);
+  --rule-strong: oklch(0.7 0.012 250);
+
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: oklch(0.995 0.002 95);
+  --popover-foreground: var(--ink);
+
+  /* Nhấn thủy văn: chỉ cho thao tác chính, vùng chọn, trạng thái đang hoạt động */
+  --primary: oklch(0.41 0.105 245);
+  --primary-foreground: oklch(0.985 0.003 95);
+  --select: oklch(0.93 0.03 245);
+  --ring: oklch(0.52 0.14 245);
+
+  --secondary: oklch(0.935 0.006 95);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.935 0.006 95);
+  --muted-foreground: var(--ink-soft);
+  --accent: oklch(0.93 0.012 245);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.5 0.19 27);
+  --border: var(--rule);
+  --input: oklch(0.78 0.01 250);
+
+  /* Thanh lệnh phía trên: mực đậm để nhãn chế độ luôn nổi */
+  --chrome: oklch(0.215 0.024 250);
+  --chrome-foreground: oklch(0.965 0.004 95);
+  --chrome-muted: oklch(0.78 0.012 250);
+
+  /* Mức ưu tiên: *-ink cho chữ trên nền sáng, *-soft cho nền nhẹ, gốc cho dấu trên bản đồ */
+  --p1: oklch(0.55 0.2 27);
+  --p1-ink: oklch(0.47 0.18 27);
+  --p1-soft: oklch(0.95 0.028 25);
+  --review: oklch(0.75 0.16 72);
+  --review-ink: oklch(0.47 0.11 62);
+  --review-soft: oklch(0.955 0.05 88);
+  --p2: oklch(0.66 0.18 46);
+  --p2-ink: oklch(0.5 0.15 42);
+  --p2-soft: oklch(0.955 0.032 55);
+  --p3: oklch(0.52 0.03 250);
+  --p3-ink: oklch(0.42 0.03 250);
+  --p3-soft: oklch(0.935 0.008 250);
+  --ok: oklch(0.48 0.12 152);
+  --ok-soft: oklch(0.95 0.035 152);
+
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: oklch(0.85 0.07 245);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  table,
+  time,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Thanh cuộn mảnh, theo màu giấy */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.76 0.01 250) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* MapLibre: điều khiển theo hệ màu của bàn trực */
+.maplibregl-ctrl-group {
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 1px 2px oklch(0.2 0.02 250 / 0.18) !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+  background: oklch(0.988 0.003 95 / 0.85) !important;
+  color: var(--ink-soft);
+}
+.maplibregl-ctrl-scale {
+  border-color: var(--ink-soft) !important;
+  color: var(--ink);
+  background: oklch(0.988 0.003 95 / 0.8) !important;
+}
+.map-pin-mode .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}

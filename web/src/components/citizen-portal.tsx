@@ -1,0 +1,236 @@
+"use client";
+
+import { cn } from "cn";
+import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ApiError, describeError } from "@/lib/api/client";
+import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
+import type { MessageOut, SenderKind } from "@/lib/api/types";
+import { fmtFull } from "@/lib/format";
+
+const WHO: { value: SenderKind; label: string }[] = [
+  { value: "nan_nhan", label: "Tôi đang gặp nạn" },
+  { value: "nguoi_than", label: "Tôi báo giúp người thân" },
+  { value: "tinh_nguyen", label: "Tôi là tình nguyện viên" },
+];
+
+/** Cổng người dân (F05, F16): chữ lớn, ít bước, chạy được trên điện thoại rẻ. */
+export function CitizenPortal() {
+  return (
+    <main className="mx-auto max-w-xl space-y-8 px-4 py-6">
+      <RequestForm />
+      <TicketLookup />
+      <footer className="space-y-2 border-t border-rule pt-4 text-[0.9375rem] text-ink-soft">
+        <p>
+          Đây là kênh hỗ trợ Ban Chỉ huy Phòng thủ dân sự xã, <strong className="text-ink">không thay thế 112 và 113</strong>.
+        </p>
+        <p>Tin trả lời từ hệ thống là tin tự động. Cán bộ xã có thể gọi lại để xác minh.</p>
+        <p className="text-sm">Bản thử nghiệm: dữ liệu demo là dữ liệu tổng hợp.</p>
+      </footer>
+    </main>
+  );
+}
+
+function RequestForm() {
+  const send = useSendMessage();
+  const [text, setText] = useState("");
+  const [who, setWho] = useState<SenderKind>("khong_ro");
+  const [phone, setPhone] = useState("");
+  const [done, setDone] = useState<MessageOut | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (text.trim().length < 3) return;
+    send.mutate(
+      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, received_at: null },
+      { onSuccess: (r) => setDone(r) },
+    );
+  };
+
+  if (done) {
+    return (
+      <section aria-live="polite" className="space-y-4 rounded-md border-2 border-ink bg-panel px-5 py-5">
+        <h1 className="text-xl font-semibold">Đã ghi nhận yêu cầu</h1>
+        {done.ticket_code ? (
+          <div>
+            <p className="text-[0.9375rem] text-ink-soft">Mã theo dõi của bạn</p>
+            <p className="font-mono text-4xl font-bold tracking-[0.18em]">{done.ticket_code}</p>
+            <p className="mt-1 text-[0.9375rem] text-ink-soft">Ghi lại mã này để tra cứu trạng thái ở dưới.</p>
+          </div>
+        ) : null}
+        <p className="rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] font-semibold text-review-ink">
+          Đây CHƯA phải xác nhận cứu hộ.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-[1.0625rem]">
+          <li>Giữ máy, cán bộ xã có thể gọi lại.</li>
+          <li>Lên chỗ cao, giữ pin điện thoại.</li>
+          <li>Tình huống thay đổi thì gửi thêm tin.</li>
+        </ul>
+        {done.merged && (
+          <p className="text-[0.9375rem] text-ink-soft">Yêu cầu của bạn được gộp với một yêu cầu khác cùng nơi, dùng chung mã theo dõi.</p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setDone(null);
+            setText("");
+            setPhone("");
+            send.reset();
+          }}
+          className="h-12 w-full rounded-md border-2 border-ink bg-panel text-[1.0625rem] font-semibold hover:bg-secondary"
+        >
+          Gửi yêu cầu khác
+        </button>
+      </section>
+    );
+  }
+
+  const err = send.error ? describeError(send.error) : null;
+  return (
+    <section aria-labelledby="req">
+      <h1 id="req" className="text-2xl leading-tight font-semibold">
+        Gửi yêu cầu cứu hộ
+      </h1>
+      <form onSubmit={submit} className="mt-4 space-y-5">
+        <div className="space-y-1.5">
+          <label htmlFor="msg" className="block text-[1.0625rem] font-semibold">
+            Bạn đang ở đâu, chuyện gì đang xảy ra?
+          </label>
+          <p id="msg-hint" className="text-[0.9375rem] text-ink-soft">
+            Ghi thôn, xã, huyện (tên cũ cũng được), số người, có người già, trẻ nhỏ, người bệnh không.
+          </p>
+          <textarea
+            id="msg"
+            aria-describedby="msg-hint"
+            required
+            minLength={3}
+            maxLength={2000}
+            rows={5}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
+            className="w-full rounded-md border-2 border-input bg-panel px-3 py-2.5 text-[1.0625rem] leading-relaxed text-ink placeholder:text-ink-soft/80 focus-visible:border-ring"
+          />
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="text-[1.0625rem] font-semibold">Bạn là ai? (không bắt buộc)</legend>
+          <div className="grid gap-2">
+            {WHO.map((w) => (
+              <label
+                key={w.value}
+                className={cn(
+                  "flex h-12 items-center gap-3 rounded-md border-2 px-3 text-[1.0625rem]",
+                  who === w.value ? "border-primary bg-select font-semibold" : "border-input bg-panel",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="who"
+                  value={w.value}
+                  checked={who === w.value}
+                  onChange={() => setWho(w.value)}
+                  className="size-5 accent-[var(--primary)]"
+                />
+                {w.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="space-y-1.5">
+          <label htmlFor="phone" className="block text-[1.0625rem] font-semibold">
+            Số điện thoại để cán bộ gọi lại (không bắt buộc)
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={20}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="h-12 w-full rounded-md border-2 border-input bg-panel px-3 text-[1.0625rem] text-ink focus-visible:border-ring"
+          />
+          <p className="text-[0.9375rem] text-ink-soft">Số điện thoại lưu riêng, chỉ dùng để gọi lại, không gửi cho mô hình AI.</p>
+        </div>
+
+        {err && (
+          <div role="alert" className="rounded-md border-2 border-p1 bg-p1-soft px-3 py-2 text-[1.0625rem] text-p1-ink">
+            <p className="font-semibold">Chưa gửi được.</p>
+            <p>
+              {send.error instanceof ApiError && send.error.status === 422
+                ? "Nội dung chưa hợp lệ, hãy viết rõ hơn."
+                : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
+            </p>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={send.isPending || text.trim().length < 3}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-md bg-primary text-lg font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+        >
+          {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
+          Gửi yêu cầu
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function TicketLookup() {
+  const lookup = useTicketLookup();
+  const [code, setCode] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (code.trim().length < 4) return;
+    lookup.mutate(code);
+  };
+  const notFound = lookup.error instanceof ApiError && lookup.error.status === 404;
+  return (
+    <section aria-labelledby="lookup" className="space-y-3">
+      <h2 id="lookup" className="text-xl font-semibold">
+        Tra cứu mã theo dõi
+      </h2>
+      <form onSubmit={submit} className="flex gap-2">
+        <label htmlFor="code" className="sr-only">
+          Mã theo dõi
+        </label>
+        <input
+          id="code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          maxLength={10}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="VD: AT2S7S"
+          className="h-12 min-w-0 flex-1 rounded-md border-2 border-input bg-panel px-3 font-mono text-xl tracking-[0.15em] text-ink uppercase focus-visible:border-ring"
+        />
+        <button
+          type="submit"
+          disabled={lookup.isPending}
+          className="flex h-12 items-center gap-1.5 rounded-md border-2 border-ink bg-panel px-4 text-[1.0625rem] font-semibold hover:bg-secondary"
+        >
+          {lookup.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SearchIcon className="size-5" aria-hidden />}
+          Tra cứu
+        </button>
+      </form>
+      <div aria-live="polite">
+        {lookup.data && (
+          <div className="rounded-md border-2 border-ink bg-panel px-4 py-3">
+            <p className="font-mono text-[0.9375rem] text-ink-soft">{lookup.data.ticket_code}</p>
+            <p className="text-xl font-semibold">{lookup.data.status_vi}</p>
+            <p className="text-[0.9375rem] text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
+          </div>
+        )}
+        {lookup.error && (
+          <p role="alert" className="rounded-md border-2 border-p1 bg-p1-soft px-3 py-2 text-[1.0625rem] text-p1-ink">
+            {notFound ? "Không tìm thấy mã này. Kiểm tra lại từng ký tự." : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
