@@ -48,6 +48,7 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE` | `http://127.0.0.1:8000` | Địa chỉ API mà **trình duyệt** gọi tới. Được nhúng vào mã lúc build. |
+| `NEXT_PUBLIC_CITIZEN_GEO_LIVE` | `false` | `true` cho phép ô địa chỉ ở cổng người dân xin cả gợi ý Goong (qua backend). Mặc định chỉ dùng danh bạ cục bộ, xem mục “Địa chỉ”. Nhúng vào mã lúc build. |
 
 Đặt trong `web/.env.local` (không commit) hoặc biến môi trường của shell trước khi `pnpm dev`/`pnpm build`.
 
@@ -57,6 +58,9 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 - Kiểm thử khói ghi lại mọi yêu cầu mạng của trang và **thất bại nếu có yêu cầu ra ngoài máy**.
 - Mọi kết quả trích xuất mang nhãn nguồn: `live` (mô hình chạy trực tiếp, nền đậm), `cached` (bộ đệm đã lưu,
   viền liền), `rules` (bộ quy tắc, viền nét đứt). Thanh trạng thái luôn hiện chế độ ONLINE / DEGRADED / OFFLINE.
+- Trình duyệt **không bao giờ gọi Goong trực tiếp**: mọi gợi ý địa chỉ đi qua backend. Ở OFFLINE chỉ có danh bạ xã/phường
+  cũ và mới cùng bộ đệm (backend không dựng máy khách Goong). Kiểm thử khói chặn và báo lỗi mọi yêu cầu ra ngoài máy, kể cả
+  `*.goong.io`.
 
 ### Bản đồ ngoại tuyến
 
@@ -111,16 +115,68 @@ nhiệm vụ`); 409 là trạng thái không cho phép; 401 là thiếu danh tí
 
 | Đường dẫn | Màn | Tính năng | API dùng |
 |---|---|---|---|
-| `/` | Bàn trực: hàng đợi, bản đồ, chi tiết sự vụ | F12, F13 | `GET /api/incidents`, `/api/incidents/{id}`, `/api/reviews`, `/api/teams`, `/api/meta`, `/api/reference/flood-zones`; `POST …/callback`, `…/location`, `…/priority`, `…/review` |
+| `/` | Bàn trực: hàng đợi, bản đồ, chi tiết sự vụ, tìm vị trí chi tiết | F12, F13, F08 | `GET /api/incidents`, `/api/incidents/{id}`, `…/location-candidates`, `/api/reviews`, `/api/teams`, `/api/meta`, `/api/reference/flood-zones`, `/api/geo/suggest`, `/api/geo/place`; `POST …/callback`, `…/location`, `…/priority`, `…/review` |
 | `/dieu-dong` | Đề xuất và phê duyệt phương án, danh sách lực lượng | F14 | `POST /api/dispatch/propose`, `GET /api/dispatch/plans`, `POST /api/dispatch/{plan_id}/decision` |
 | `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại) | F15 | `POST /api/teams/{team_id}/status` |
 | `/bao-cao` | Sitrep, tải CAP 1.2, hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap.xml`, `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
 | `/dien-tap` | Điều khiển trình phát lại kịch bản | F04 | `GET /api/replay`, `POST /api/replay/start`, `/api/replay/stop` |
-| `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu, tra cứu mã theo dõi | F05, F16 | `POST /api/messages`, `GET /api/tickets/{code}` |
+| `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu (kèm ô địa chỉ có gợi ý), tra cứu mã theo dõi | F05, F16 | `POST /api/messages`, `GET /api/geo/suggest?live=false`, `GET /api/tickets/{code}` |
 
-Thanh trạng thái (mọi màn nội bộ): chế độ vận hành, nhà cung cấp mô hình, tình trạng chuỗi băm, kết nối SSE
-(`GET /api/events`), đồng hồ hệ thống (giờ kịch bản khi đang phát lại; thời gian chờ tính theo đồng hồ này, không
-theo đồng hồ trình duyệt).
+Thanh trạng thái (mọi màn nội bộ): chế độ vận hành, nhà cung cấp mô hình, dịch vụ địa chỉ (`/health` và
+`GET /api/geo/status`), tình trạng chuỗi băm, kết nối SSE (`GET /api/events`), đồng hồ hệ thống (giờ kịch bản khi
+đang phát lại; thời gian chờ tính theo đồng hồ này, không theo đồng hồ trình duyệt).
+
+## Địa chỉ: danh bạ cục bộ và Goong (tùy chọn)
+
+Backend luôn có danh bạ xã/phường **cũ và mới** (nhận chữ không dấu). Goong REST V2 là lớp trực tuyến tùy chọn, chủ yếu
+để có tên **thôn/xóm**; bật và đặt khóa ở backend, xem [`backend/README.md`](../backend/README.md), mục “Cấu hình Goong
+(tùy chọn)”. Web không giữ khóa và không cần cấu hình gì thêm.
+
+**Chip “Địa chỉ” trên thanh trạng thái**
+
+| Chip | Nghĩa |
+|---|---|
+| `Địa chỉ: cục bộ` | Chưa bật Goong: chỉ danh bạ cục bộ |
+| `Địa chỉ: Goong · trực tiếp · còn N lượt` | Gọi trực tiếp được. N = trần trong ngày của backend (`CUUNAN_GEO_DAILY_LIMIT`) trừ số lượt đã gọi, không vượt số Goong báo còn |
+| `Địa chỉ: Goong · chỉ bộ đệm` | Goong đã bật nhưng lúc này không gọi được (OFFLINE, DEGRADED, thiếu khóa, ngắt mạch, hết lượt): dùng bộ đệm và danh bạ cục bộ |
+
+Rê chuột hoặc Tab vào chip để xem lý do backend đưa ra, khóa đã đặt hay chưa (chỉ số ký tự), số lượt đã gọi trong ngày
+và số mục trong bộ đệm. Chip chuyển màu hổ phách khi đang ONLINE mà Goong không dùng được.
+
+**Cổng người dân.** Ô “Thôn/xóm, xã (tên cũ cũng được)” không bắt buộc và không bao giờ chặn việc gửi. Gợi ý xuất hiện
+sau 3 ký tự, trễ 350 ms. Combobox theo mẫu WAI-ARIA: `↓`/`↑` chọn, `Enter` dùng, `Esc` đóng. Khi chọn một xã, phần thôn
+đã gõ được giữ lại (“thôn 2 hoa thinh” → “thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk”). Nội dung ô được gửi trong trường
+`address` của `POST /api/messages`.
+
+Mặc định cổng này **chỉ xin gợi ý cục bộ** (`live=false`), vì hai lý do:
+
+- Chữ người dân gõ là dữ liệu cá nhân. Chỉ backend mới được tách thẻ địa danh rồi gửi Goong (POL-007).
+- Ai cũng mở được cổng công khai, nên gợi ý trực tuyến ở đây có thể tiêu hết hạn mức gọi Goong trong ngày mà bàn trực cần.
+
+Lỗi hay không có gợi ý thì ô vẫn nhận chữ bình thường, không báo gì. Bật `NEXT_PUBLIC_CITIZEN_GEO_LIVE=true` chỉ khi đã
+cân nhắc hai điểm trên. Khi gợi ý Goong hiện ra, dưới danh sách có dòng “Gợi ý địa chỉ: Goong”.
+
+**Bàn trực, tab “Ghim vị trí” → “Tìm vị trí chi tiết”**
+
+- “Tìm ứng viên từ tin báo” gọi `GET /api/incidents/{id}/location-candidates`. Nút này không tự chạy, vì mỗi lần gọi ghi
+  một dòng `GEO:CANDIDATES` vào nhật ký và có thể tốn lượt Goong.
+- Mỗi ứng viên hiện các thông tin sau:
+  - nhãn nguồn: `trực tiếp` (nền đậm), `bộ đệm` (viền liền) hoặc `cục bộ` (viền nét đứt);
+  - độ phân giải và bán kính bất định;
+  - khoảng cách tới vị trí hiện tại;
+  - “trong xã đã xác định” hoặc cảnh báo “khác xã — kiểm tra lại”.
+- Khi Goong không dùng được, lý do của backend hiện ở đầu danh sách. Nếu không có ứng viên nào, lý do thay chỗ danh sách
+  trống.
+- Ô “Tra cứu thủ công” dùng `/api/geo/suggest` (cục bộ trước, Goong sau nếu được phép, mỗi gợi ý có nhãn nguồn) và
+  `/api/geo/place` để lấy tọa độ của gợi ý đã chọn.
+- **Không có gì tự áp dụng.** Bấm “Dùng vị trí này” rồi “Xác nhận vị trí” thì web mới gọi `POST …/location` với
+  `source: "goi_y_dia_chi"`, kèm `provider`, `label`, `place_ref` và `resolution`. Nhật ký ghi “Đặt vị trí theo gợi ý địa
+  chỉ”. Ghim tay trên bản đồ vẫn gửi `source: "ghim"`.
+
+**Điều động.** Khung cảnh báo ETA đọc `closures_snapshot` của phương án và nói nguồn thời gian di chuyển theo từng
+phương tiện: ước lượng đường chim bay ×1,4 ở tốc độ của phương tiện, hoặc đường thật theo Goong cho đội đường bộ (trực
+tiếp, bộ đệm, hay cả hai). Nếu không dùng được Goong, khung ghi kèm lý do. Chuỗi gốc nằm trong tooltip để đối chiếu nhật
+ký.
 
 Phím tắt ở Bàn trực: `J`/`K` (hoặc `↑`/`↓` khi đang ở hàng đợi) chuyển sự vụ, `/` tìm, `G` ghim vị trí cho sự vụ
 đang chọn, `Esc` hủy ghim.
@@ -133,6 +189,9 @@ src/app/(public)/         cổng người dân, không có danh tính, không m�
 src/components/console/   hàng đợi, chi tiết, thao tác, điều động, hiện trường, báo cáo, diễn tập
 src/components/map/       MapLibre + PMTiles, hình học vùng bất định, biểu tượng đội
 src/lib/api/              schema.d.ts (sinh từ OpenAPI), types.ts (viết tay cho các phản hồi dict), client, hooks
+src/lib/address.ts        bỏ dấu, ghép địa chỉ đã gõ với gợi ý, định dạng khoảng cách/độ bất định
+src/lib/travel-source.ts  đọc closures_snapshot của phương án thành nguồn thời gian di chuyển
+src/components/address-combobox.tsx   ô địa chỉ có gợi ý (WAI-ARIA combobox), dùng chung cho cổng người dân và bàn trực
 src/lib/events.tsx        luồng SSE: cập nhật bộ đệm truy vấn, tự nối lại với since=<seq cuối>
 scripts/                  fetch-tiles.mjs, copy-maplibre-worker.mjs
 e2e/                      kiểm thử khói Playwright
@@ -197,3 +256,7 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **Chưa có công tắc chế độ** ONLINE/DEGRADED/OFFLINE trên giao diện (F19 GĐ0): chỉ hiển thị.
 - **Tệp CAP chỉ tải về máy**, chưa có bước người chỉ huy duyệt trước khi xuất ra ngoài (F17 tiêu chí 3).
 - Màn hình nhỏ hơn 1024 px xếp ba vùng của Bàn trực theo chiều dọc; Bàn trực được thiết kế cho laptop 1366 px trở lên.
+- **Ứng viên vị trí chưa xem trước trên bản đồ.** Người trực đọc nhãn, khoảng cách và cảnh báo khác xã rồi xác nhận; muốn
+  chỉnh điểm thì ghim tay sau đó.
+- **Gợi ý ở cổng người dân chỉ có cấp xã** (danh bạ cục bộ). Tên thôn người dân gõ vẫn được gửi trong `address`; bàn trực
+  dùng nó để tìm ứng viên cấp thôn khi Goong được bật.
