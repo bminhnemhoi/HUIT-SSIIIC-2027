@@ -1,0 +1,121 @@
+from datetime import timedelta
+
+import pytest
+
+from cuunan.domain.enums import (
+    Channel,
+    Hazard,
+    LocationResolution,
+    Priority,
+    ResultSource,
+    Vulnerable,
+    WaterTrend,
+)
+from cuunan.domain.models import ExtractedRequest, Incident, Location
+from cuunan.triage import triage
+from cuunan.triage.scoring import LIFE_RULES, WEIGHTS
+from tests.conftest import T0
+
+LOC = Location(
+    lat=12.89,
+    lon=109.25,
+    commune_code="22276",
+    commune_name="Xã Hòa Thịnh",
+    resolution=LocationResolution.XA,
+    confidence=0.6,
+)
+
+
+def _inc(
+    hazards, vulnerable=(), trend=WaterTrend.KHONG_RO, people=None, conf=0.7, safe=False, cred=0.5
+) -> Incident:
+    req = ExtractedRequest(
+        report_id="m1",
+        channel=Channel.ZALO,
+        received_at=T0,
+        hazards=list(hazards),
+        vulnerable=list(vulnerable),
+        water_trend=trend,
+        people_count=people,
+        location=LOC,
+        extraction_confidence=conf,
+        source=ResultSource.RULES,
+        model_version="t",
+        says_already_safe=safe,
+    )
+    return Incident(
+        report_ids=["m1"],
+        requests=[req],
+        location=LOC,
+        hazards=list(hazards),
+        vulnerable=list(vulnerable),
+        water_trend=trend,
+        people_count=people,
+        first_reported_at=T0,
+        last_update_at=T0,
+        credibility=cred,
+    )
+
+
+def _run(inc, minutes=0):
+    return triage(inc, T0 + timedelta(minutes=minutes), abstain_below_confidence=0.5)
+
+
+def test_weights_sum_to_one():
+    assert sum(WEIGHTS.values()) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    ("hazards", "vulnerable", "trend", "rule"),
+    [
+        ([Hazard.MAC_KET, Hazard.NUOC_DANG], [], WaterTrend.DANG_LEN, "R_TINH_MANG_MAC_KET_NUOC_LEN"),
+        ([Hazard.NUOC_DANG], [Vulnerable.TRE_SO_SINH], WaterTrend.KHONG_RO, "R_TINH_MANG_TRE_SO_SINH_NUOC"),
+        ([Hazard.NUOC_DANG], [Vulnerable.NAM_LIET], WaterTrend.DUNG, "R_TINH_MANG_KHONG_TU_DI_CHUYEN"),
+        ([Hazard.CAP_CUU_Y_TE], [], WaterTrend.KHONG_RO, "R_TINH_MANG_CAP_CUU_Y_TE"),
+    ],
+)
+def test_life_rules_set_p1_floor(hazards, vulnerable, trend, rule):
+    d = _run(_inc(hazards, vulnerable, trend))
+    assert d.category == Priority.P1
+    assert rule in d.rule_hits
+
+
+def test_p1_floor_holds_even_with_low_confidence_and_credibility():
+    d = _run(_inc([Hazard.CAP_CUU_Y_TE], conf=0.2, cred=0.05))
+    assert d.category == Priority.P1
+    assert not d.abstained
+
+
+def test_p1_kept_when_someone_says_already_safe():
+    d = _run(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], safe=True))
+    assert d.category == Priority.P1
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+
+
+def test_abstains_when_uncertain_without_life_signal():
+    d = _run(_inc([Hazard.NUOC_DANG], conf=0.3))
+    assert d.abstained
+    assert d.category == Priority.CHO_NGUOI_DUYET
+
+
+def test_supplies_only_is_p3():
+    d = _run(_inc([Hazard.THIEU_NHU_YEU_PHAM], people=4))
+    assert d.category == Priority.P3
+    assert "R_CHI_NHU_YEU_PHAM" in d.rule_hits
+
+
+def test_waiting_time_raises_urgency():
+    inc = _inc([Hazard.NUOC_DANG], trend=WaterTrend.DUNG)
+    assert _run(inc, minutes=300).urgency > _run(inc, minutes=0).urgency
+
+
+def test_life_rules_have_unique_codes_with_prefix():
+    codes = [c for c, _, _ in LIFE_RULES]
+    assert len(codes) == len(set(codes))
+    assert all(c.startswith("R_TINH_MANG_") for c in codes)
+
+
+def test_rationale_cites_formula_and_location_level():
+    d = _run(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN))
+    assert "U=" in d.rationale_vi
+    assert "cấp xã" in d.rationale_vi
