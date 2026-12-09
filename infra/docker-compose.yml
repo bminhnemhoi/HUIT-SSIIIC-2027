@@ -1,0 +1,72 @@
+# [Tên dự án] — chạy toàn bộ bằng Docker (từ thư mục gốc repo):
+#   docker compose -f infra/docker-compose.yml up --build            # API (+ Ollama trên máy chủ)
+#   docker compose -f infra/docker-compose.yml --profile web up       # thêm bàn trực web
+#   docker compose -f infra/docker-compose.yml --profile ollama up    # Ollama trong container (CPU)
+#   docker compose -f infra/docker-compose.yml --profile pilot up db  # Postgres/PostGIS/pgvector cho GĐ1
+# Mọi cổng chỉ mở trên 127.0.0.1. Demo mặc định OFFLINE, không cần internet.
+name: cuunan
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      CUUNAN_MODE: ${CUUNAN_MODE:-OFFLINE}
+      CUUNAN_LLM_PROVIDER: ${CUUNAN_LLM_PROVIDER:-none}
+      # Ollama chạy trên máy demo (có GPU) là mặc định; đổi sang http://ollama:11434 khi dùng profile ollama
+      CUUNAN_OLLAMA_URL: ${CUUNAN_OLLAMA_URL:-http://host.docker.internal:11434}
+      CUUNAN_OLLAMA_MODEL: ${CUUNAN_OLLAMA_MODEL:-qwen3:1.7b}
+      CUUNAN_PERSIST_LEDGER: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - api-state:/state
+    restart: unless-stopped
+
+  web:
+    profiles: ["web"]
+    build:
+      context: ../web
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:8000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest  # ghim phiên bản khi chốt máy demo
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    restart: unless-stopped
+
+  db:
+    profiles: ["pilot"]
+    build:
+      context: ./db
+    environment:
+      POSTGRES_DB: cuunan
+      POSTGRES_USER: cuunan
+      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:?đặt CUUNAN_DB_PASSWORD trong infra/.env (không commit)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cuunan -d cuunan"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  api-state:
+  ollama:
+  pgdata:
