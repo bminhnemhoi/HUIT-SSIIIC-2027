@@ -156,7 +156,15 @@ function PlanCard({
   const isChief = identity.role === "chi_huy";
   const hasOrders = plan.assignments.length > 0;
   const travel = describeTravelSource(plan.closures_snapshot);
-  const anyRouted = travel.lines.some((l) => l.routed);
+  // "theo đường bộ bình thường" chỉ đúng khi MỌI phương tiện lấy thời gian từ Goong; trộn lẫn thì nói chung chung.
+  const modeLines = travel.lines.filter((l) => l.mode !== null);
+  const routedModes = modeLines.filter((l) => l.routed).length;
+  const etaBasis =
+    routedModes === 0
+      ? " theo khoảng cách"
+      : routedModes === modeLines.length
+        ? " theo đường bộ bình thường"
+        : " (nguồn theo từng phương tiện bên dưới)";
 
   const send = (approve: string[]) =>
     decide.mutate(
@@ -194,7 +202,7 @@ function PlanCard({
           <div className="min-w-0 space-y-1">
             <p>
               Thời gian tới nơi (ETA) chỉ là <strong>ước tính</strong>
-              {anyRouted ? " theo đường bộ bình thường" : " theo khoảng cách"}
+              {etaBasis}
               {travel.floodIgnored ? ", chưa tính đường ngập hay sạt lở lúc này" : ""}. Kiểm tra với đội trước khi duyệt.
             </p>
             <dl
