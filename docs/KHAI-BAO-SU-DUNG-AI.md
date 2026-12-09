@@ -19,6 +19,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | Ngày | Công cụ AI | Phần mã (đường dẫn) | Mức độ (gợi ý / viết nháp / viết chính) | Người rà soát | Kiểm thử đi kèm |
 |---|---|---|---|---|---|
 | 09–10/12/2026 | Claude Code (Opus 5.5) | `backend/`: domain, máy trạng thái, trích xuất quy tắc + LLM, giải địa chỉ, gộp trùng, xếp mức, VROOM, policy, ledger, LangGraph, FastAPI, trình phát lại | Viết chính, theo đề án và tra tài liệu hiện hành | *(điền tên)* | 227 ca pytest (gồm thanh an toàn trên S1 và 21 ca eval), pyright 0 lỗi |
+| 10/12/2026 | Claude Code (Opus 5.5, agent riêng) | `web/`: bàn trực xã, duyệt điều động, hiện trường, báo cáo, phát lại, cổng gửi yêu cầu; bản đồ ngoại tuyến | Viết chính, hướng thiết kế suy ra từ đề án | *(điền tên)* | `pnpm lint`, `pnpm typecheck`, `pnpm build`, 2 ca Playwright (thất bại nếu trang gọi ra ngoài máy) |
 | 10/12/2026 | Claude Code (Opus 5.5) | `infra/` (schema Postgres/PostGIS/pgvector, Docker, compose), `.github/` (CI, mẫu), `tools/check_licenses.py`, `eval/` | Viết chính | *(điền tên)* | `test_schema_sql.py` (cú pháp qua pglast, đồng bộ enum), `test_check_licenses.py`, `test_eval_cases.py`. Schema **chưa chạy thử** trên Postgres thật |
 
 ## 3. Dữ liệu
@@ -46,6 +47,16 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 | anthropic (tùy chọn, `--extra cloud`) | 2.18.0 | MIT | `backend/src/cuunan/extraction/llm.py` | LLM đám mây cho chế độ ONLINE; văn bản đã che SĐT (POL-003) |
 | pytest, pytest-cov, ruff, pyright, pyyaml | 9.2, 7.1, 0.17, 1.1.414, 6.0 | MIT | Chỉ phát triển (`dev`) | Kiểm thử, lint, kiểu, đọc ca eval |
 | promptfoo (qua `npx`) | mới nhất | MIT | Chỉ đánh giá (`eval/`) | Chạy cùng bộ ca với nhiều nhà cung cấp LLM |
+| next, react, react-dom | 16.5.1, 19.3.1 | MIT | `web/` | Khung giao diện, build `standalone` cho Docker |
+| tailwindcss, tw-animate-css, shadcn, radix-ui, cn | 4.3, 1.4, 4.24, 1.8, 0.5 | MIT | `web/` | Thành phần giao diện truy cập được |
+| class-variance-authority | 0.7 | Apache-2.0 | `web/` | Biến thể thành phần |
+| lucide-react | 1.89 | ISC | `web/` | Biểu tượng |
+| sonner | 2.0 | MIT | `web/` | Thông báo |
+| @tanstack/react-query | 5.108 | MIT | `web/` | Truy vấn, bộ đệm, làm mới theo SSE |
+| maplibre-gl | 6.21 | BSD-3-Clause | `web/` | Bản đồ |
+| pmtiles, @protomaps/basemaps | 4.5, 5.7 | BSD-3-Clause | `web/` | Nền bản đồ ngoại tuyến (dữ liệu © OpenStreetMap, ODbL, có ghi công trên bản đồ) |
+| @fontsource/be-vietnam-pro | 5.3 | OFL-1.1 | `web/` | Phông tiếng Việt đóng gói cục bộ, không tải từ mạng |
+| openapi-typescript, @playwright/test, typescript, eslint (dev) | 7.13, 1.65, 5.9, 10 | MIT / Apache-2.0 | Chỉ phát triển | Sinh kiểu từ OpenAPI, kiểm thử khói, kiểm tra mã |
 | PostgreSQL 17, PostGIS 3.5, pgvector | ảnh Docker | PostgreSQL License, GPL-2.0 (PostGIS), PostgreSQL License | `infra/db/` (profile pilot), dịch vụ riêng | PostGIS chạy như một **dịch vụ tách biệt**, mã của đội không liên kết hay phân phối mã PostGIS; cần xác nhận lại trước khi phát hành |
 
 ## 5. Công trình tham khảo (không sao chép mã)
