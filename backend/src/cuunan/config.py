@@ -1,6 +1,6 @@
 """Cấu hình ứng dụng, đọc từ biến môi trường (tiền tố CUUNAN_) hoặc file .env.
 
-Không bao giờ đặt khóa bí mật trực tiếp trong mã. Xem .env.example.
+Không bao giờ đặt khóa bí mật trực tiếp trong mã. Mẫu biến: backend/env.example.
 """
 
 from __future__ import annotations
@@ -30,7 +30,9 @@ class LlmProvider(StrEnum):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="CUUNAN_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="CUUNAN_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
 
     mode: OperatingMode = OperatingMode.OFFLINE
     data_dir: Path = REPO_ROOT / "data"
