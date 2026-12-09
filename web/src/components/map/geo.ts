@@ -65,7 +65,9 @@ export function incidentFeatures(incidents: IncidentView[]): {
   areas: GeoJSON.FeatureCollection<GeoJSON.Polygon>;
 } {
   const points: GeoJSON.Feature<GeoJSON.Point>[] = [];
-  const areas: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  // Một vòng cho mỗi tâm và bán kính: nhiều sự vụ chung tâm xã không chồng vòng mờ thành mảng đậm (trông như
+  // chắc chắn hơn). Vòng lấy màu của sự vụ còn mở có mức cao nhất tại đó.
+  const areas = new Map<string, { rank: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }>();
   for (const i of incidents) {
     const { lat, lon, resolution } = i.location;
     if (lat == null || lon == null) continue;
@@ -91,16 +93,20 @@ export function incidentFeatures(incidents: IncidentView[]): {
       },
     });
     if (imprecise && !closed) {
-      areas.push({
-        type: "Feature",
-        geometry: circlePolygon(lon, lat, RESOLUTION_RADIUS_KM[resolution]),
-        properties: { id: i.incident_id, color },
-      });
+      const km = RESOLUTION_RADIUS_KM[resolution];
+      const at = `${lon},${lat},${km}`;
+      const rank = MARKER_RANK[key];
+      if ((areas.get(at)?.rank ?? -1) < rank) {
+        areas.set(at, {
+          rank,
+          feature: { type: "Feature", geometry: circlePolygon(lon, lat, km), properties: { id: i.incident_id, color } },
+        });
+      }
     }
   }
   return {
     points: { type: "FeatureCollection", features: points },
-    areas: { type: "FeatureCollection", features: areas },
+    areas: { type: "FeatureCollection", features: [...areas.values()].map((a) => a.feature) },
   };
 }
 

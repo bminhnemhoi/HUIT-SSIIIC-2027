@@ -131,6 +131,20 @@ describe("gom cụm sự vụ trên bản đồ", () => {
     assert.equal(new Set(features.map((f) => f.properties.id)).size, 9);
   });
 
+  test("vòng bất định trùng nhau chỉ vẽ một lần (không đậm dần theo số sự vụ), màu theo mức cao nhất còn mở", () => {
+    const stack = [
+      incident({ priority: "P3" }),
+      incident({ priority: "P1" }),
+      incident({ priority: "P2" }),
+      incident({ priority: "CHO_NGUOI_DUYET" }),
+    ];
+    const { areas } = incidentFeatures(stack);
+    assert.equal(areas.features.length, 1);
+    assert.equal(areas.features[0].properties.color, MAP_COLORS.P1);
+    const mixed = incidentFeatures([incident(), incident({ location: { resolution: "thon_to" } })]);
+    assert.equal(mixed.areas.features.length, 2, "khác bán kính thì vẫn là hai vòng");
+  });
+
   test("ở mức phóng to tối đa, sự vụ trùng tọa độ vẫn là một nhóm (bấm ra danh sách), không chồng lên nhau", () => {
     assert.equal(INCIDENT_CLUSTER.cluster, true);
     assert.equal(INCIDENT_CLUSTER.clusterMaxZoom, MAP_MAX_ZOOM);
