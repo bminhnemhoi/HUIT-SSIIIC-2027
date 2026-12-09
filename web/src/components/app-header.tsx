@@ -228,8 +228,9 @@ export function AppHeader() {
             <time className="font-semibold text-chrome-foreground">{fmtDateTime(h?.now)}</time>
           </span>
         </StatusItem>
-        <span className="ml-auto pl-4 text-chrome-muted/90">
-          Danh tính demo — GĐ1 thay bằng đăng nhập · <span className="font-mono">{identity.actorId}</span>
+        <span className="ml-auto pl-4 text-chrome-muted/90" title="Danh tính demo — GĐ1 thay bằng đăng nhập">
+          Danh tính demo<span className="hidden 2xl:inline"> — GĐ1 thay bằng đăng nhập</span> ·{" "}
+          <span className="font-mono">{identity.actorId}</span>
         </span>
       </div>
     </header>
