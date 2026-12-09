@@ -18,19 +18,30 @@ test.beforeEach(() => {
   test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua kiểm thử khói.`);
 });
 
-/** Ghi lại mọi yêu cầu ra ngoài máy (demo phải chạy OFFLINE, F12 tiêu chí 2). */
-function recordExternal(page: Page): string[] {
+/**
+ * Chặn VÀ ghi lại mọi yêu cầu ra ngoài máy (demo phải chạy OFFLINE, F12 tiêu chí 2):
+ * yêu cầu ra Internet bị hủy ngay, nên trang không thể "chạy được nhờ mạng" mà kiểm thử vẫn qua.
+ */
+async function blockExternal(page: Page): Promise<string[]> {
   const external: string[] = [];
-  page.on("request", (req) => {
-    const url = new URL(req.url());
-    if (url.protocol === "data:" || url.protocol === "blob:") return;
-    if (!LOCAL_HOSTS.has(url.hostname)) external.push(req.url());
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === "data:" || url.protocol === "blob:" || LOCAL_HOSTS.has(url.hostname)) {
+      return route.continue();
+    }
+    external.push(url.href);
+    return route.abort("blockedbyclient");
   });
   return external;
 }
 
-test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra Internet", async ({ page }) => {
-  const external = recordExternal(page);
+test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra Internet", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  // Một tin TỔNG HỢP để hàng đợi luôn có sự vụ (không phụ thuộc dữ liệu đang có trong backend).
+  const posted = await request.post(`${API}/api/messages`, {
+    data: { text: "Kiểm thử khói: nước lên tới mái, 3 người kẹt trên nóc nhà ở thôn 2 xã Hòa Thịnh, có cháu bé 2 tháng" },
+  });
+  expect(posted.ok()).toBeTruthy();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Hàng đợi" })).toBeVisible();
   await expect(page.getByLabel("Trạng thái hệ thống")).toContainText(/ONLINE|DEGRADED|OFFLINE/);
@@ -39,19 +50,18 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   await expect(page.getByText("Chưa chọn sự vụ")).toBeVisible();
   await page.screenshot({ path: "test-results/ban-truc.png" });
 
-  // Nếu hàng đợi có sự vụ, chọn sự vụ đầu tiên bằng phím J và kiểm tra bảng chi tiết.
-  const first = page.getByRole("option").first();
-  if (await first.count()) {
-    await page.keyboard.press("j");
-    await expect(page.getByRole("heading", { name: "Vì sao mức này" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Nhật ký quyết định/ })).toBeVisible();
-    await page.screenshot({ path: "test-results/ban-truc-chi-tiet.png" });
-  }
+  // Chọn sự vụ đầu tiên trong HÀNG ĐỢI bằng phím J (không lấy nhầm <option> của ô lọc trạng thái).
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(page.getByRole("heading", { name: "Vì sao mức này" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Nhật ký quyết định/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/ban-truc-chi-tiet.png" });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
 test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn tại", async ({ page }) => {
-  const external = recordExternal(page);
+  const external = await blockExternal(page);
   await page.goto("/gui-yeu-cau");
   await expect(page.getByRole("heading", { name: "Gửi yêu cầu cứu hộ" })).toBeVisible();
   await expect(page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
