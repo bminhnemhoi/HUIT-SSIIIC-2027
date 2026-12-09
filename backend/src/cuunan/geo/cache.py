@@ -83,12 +83,18 @@ class GeoCache:
             return _mark_cached(entry["payload"])
 
     def put(self, key: str, payload: Any) -> None:
-        if self._ttl <= timedelta(0):
-            return  # bộ đệm tắt
+        self.put_many({key: payload})
+
+    def put_many(self, items: dict[str, Any]) -> None:
+        """Ghi nhiều mục với MỘT lần ghi file (ma trận có hàng trăm cặp điểm)."""
+        if self._ttl <= timedelta(0) or not items:
+            return  # bộ đệm tắt hoặc không có gì để ghi
         with self._lock:
             now = self._clock()
             self._data = {k: v for k, v in self._data.items() if self._fresh(v, now)}
-            self._data[key] = {"fetched_at": now.isoformat(), "payload": payload}
+            stamp = now.isoformat()
+            for key, payload in items.items():
+                self._data[key] = {"fetched_at": stamp, "payload": payload}
             self._write()
 
     def _write(self) -> None:

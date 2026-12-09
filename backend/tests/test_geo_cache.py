@@ -95,3 +95,24 @@ def test_concurrent_puts_keep_file_valid(tmp_path):
         t.join()
     assert len(cache) == 60
     assert len(json.loads(path.read_text(encoding="utf-8"))["entries"]) == 60
+
+
+def test_put_many_writes_the_file_once(tmp_path, monkeypatch):
+    import cuunan.geo.cache as cache_mod
+
+    calls: list[str] = []
+    real_replace = cache_mod.os.replace
+
+    def counting_replace(src, dst):
+        calls.append(str(dst))
+        real_replace(src, dst)
+
+    monkeypatch.setattr(cache_mod.os, "replace", counting_replace)
+    cache = GeoCache(tmp_path / "geo.json", ttl_h=24, clock=_Clock())
+    items = {GeoCache.key("matrix", "goong", f"car|{i}"): {"s": i * 60} for i in range(50)}
+    cache.put_many(items)
+    assert len(calls) == 1
+    assert len(cache) == 50
+    assert cache.get(next(iter(items))) == {"s": 0}
+    cache.put_many({})
+    assert len(calls) == 1  # không có gì thì không ghi
