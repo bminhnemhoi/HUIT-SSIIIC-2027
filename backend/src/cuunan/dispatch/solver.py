@@ -23,6 +23,7 @@ from cuunan.geo.matrix import (
     SPEED_KMH,
     HaversineMatrix,
     Matrix,
+    MatrixRequest,
     Point,
     RoutingMatrix,
     closures_text,
@@ -33,7 +34,16 @@ from cuunan.geo.matrix import travel_s as _travel_s
 
 log = logging.getLogger(__name__)
 
-__all__ = ["DETOUR", "MATRIX_NOTE", "SPEED_KMH", "_travel_s", "eligible", "plan_dispatch", "points_of"]
+__all__ = [
+    "DETOUR",
+    "MATRIX_NOTE",
+    "SPEED_KMH",
+    "_travel_s",
+    "eligible",
+    "matrix_request",
+    "plan_dispatch",
+    "points_of",
+]
 
 SERVICE_S = 15 * 60  # thời gian đưa người lên xuồng/xe tại mỗi điểm
 _ELIGIBLE = {Priority.P1, Priority.P2}
@@ -64,6 +74,15 @@ def free_teams(teams: list[Team]) -> list[Team]:
 def points_of(jobs: list[Incident], teams: list[Team]) -> list[Point]:
     """Điểm của bài toán theo đúng thứ tự solver dùng: căn cứ đội trước, sự vụ sau."""
     return [(t.lat, t.lon) for t in teams] + [(i.location.lat or 0.0, i.location.lon or 0.0) for i in jobs]
+
+
+def matrix_request(incidents: list[Incident], teams: list[Team]) -> MatrixRequest | None:
+    """Bài toán ma trận đúng như ``plan_dispatch`` sẽ dựng (chụp dưới khóa kho, gọi mạng ngoài khóa)."""
+    jobs = eligible(incidents)
+    free = free_teams(teams)
+    if not jobs or not free:
+        return None
+    return MatrixRequest(tuple(points_of(jobs, free)), matrix_needs([t.mode for t in free], len(jobs)))
 
 
 def build_durations(

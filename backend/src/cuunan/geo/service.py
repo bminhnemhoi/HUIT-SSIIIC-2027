@@ -22,7 +22,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta, timezone
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import httpx
 
@@ -189,14 +189,26 @@ class CandidatesResult:
         return sorted({c.source for c in self.items})
 
 
+BlockKind = Literal["mode", "budget", "breaker", "policy", "error"]
+
+
 class GeoUnavailableError(RuntimeError):
-    """Không lấy được kết quả trực tuyến (chế độ/hạn mức/ngắt mạch/lỗi) và bộ đệm không có."""
+    """Không lấy được kết quả trực tuyến (chế độ/hạn mức/ngắt mạch/lỗi) và bộ đệm không có.
+
+    ``kind``: mode (cấu hình/chế độ) | budget | breaker | policy (POL-007) | error (Goong lỗi).
+    """
+
+    def __init__(self, reason_vi: str, kind: BlockKind = "error") -> None:
+        super().__init__(reason_vi)
+        self.reason_vi = reason_vi
+        self.kind: BlockKind = kind
 
 
 class _BlockedError(Exception):
-    def __init__(self, reason_vi: str) -> None:
+    def __init__(self, reason_vi: str, kind: BlockKind = "error") -> None:
         super().__init__(reason_vi)
         self.reason_vi = reason_vi
+        self.kind: BlockKind = kind
 
 
 # ------------------------------------------------------------------ dịch vụ
@@ -238,6 +250,11 @@ class GeoService:
     @property
     def client_constructed(self) -> bool:
         return self._client is not None
+
+    @property
+    def allow_coords(self) -> bool:
+        """Cấu hình có cho gửi tọa độ người dân ra ngoài không (POL-007 vẫn kiểm lại mỗi lượt)."""
+        return self._s.geo_allow_coords_online
 
     def _today(self) -> date:
         return self._clock().astimezone(VN_TZ).date()
@@ -315,18 +332,69 @@ class GeoService:
                 self._client.close()
                 self._client = None
 
+    def calls_left(self) -> int:
+        """Số lượt gọi còn được dùng hôm nay: trần riêng của hệ thống và hạn mức còn lại của khóa."""
+        with self._lock:
+            self._roll_day()
+            limit = self._s.geo_daily_limit
+            left = limit - self._calls_today
+            if self._quota_limit is not None and self._quota_remaining is not None:
+                left = min(left, limit - (self._quota_limit - self._quota_remaining))
+            if self._quota_remaining is not None:
+                left = min(left, self._quota_remaining)
+            return max(left, 0)
+
+    # ------------------------------------------------------------ ma trận đường đi (định tuyến)
+    def distance_matrix(
+        self,
+        origins: list[tuple[float, float]],
+        destinations: list[tuple[float, float]],
+        vehicle: str = "car",
+    ) -> list[list[tuple[int, int] | None]]:
+        """Một lượt Distance Matrix qua đủ các cổng, với ``has_coords=True`` (POL-007).
+
+        Truy vấn đưa cho POL-007 chỉ mô tả kích thước ("ma trận 3×4 car"), không chứa tọa độ.
+        Ném ``GeoUnavailableError`` (kèm ``kind``) nếu không gọi được. Không dùng bộ đệm: bộ đệm từng
+        cặp điểm do ``cuunan.geo.matrix.GoongMatrix`` quản lý qua ``matrix_cache_*``.
+        """
+        if self.provider != "goong":
+            raise GeoUnavailableError("Chưa bật dịch vụ bản đồ trực tuyến", "mode")
+        query = f"ma trận {len(origins)}×{len(destinations)} {vehicle}"
+        try:
+            return self._live(
+                "matrix",
+                query,
+                lambda c: c.distance_matrix(origins, destinations, vehicle),
+                has_coords=True,
+            )
+        except _BlockedError as b:
+            raise GeoUnavailableError(b.reason_vi, b.kind) from None
+
+    def matrix_cache_get(self, query: str) -> Any | None:
+        """Một cặp điểm trong bộ đệm (khóa băm; ``query`` = phương tiện + tọa độ đã làm tròn)."""
+        if self._cache is None:
+            return None
+        hit = self._cache.get(GeoCache.key("matrix", self.provider, query))
+        if hit is not None:
+            self._bump("matrix_cache_pairs")
+        return hit
+
+    def matrix_cache_put(self, items: dict[str, Any]) -> None:
+        if self._cache is not None and items:
+            self._cache.put_many({GeoCache.key("matrix", self.provider, q): v for q, v in items.items()})
+
     # ------------------------------------------------------------ cổng gọi ra ngoài
     def _live(self, kind: str, query: str, fn: Callable[[GoongClient], T], *, has_coords: bool = False) -> T:
         """Một lượt gọi Goong sau đủ ba cổng. Ném ``_BlockedError`` (kèm lý do tiếng Việt) nếu không gọi."""
         ok, reason = self.configured()
         if not ok:
             self._bump("blocked_mode")
-            raise _BlockedError(reason)
+            raise _BlockedError(reason, "mode")
         with self._lock:
             block = self._runtime_block(self._clock())
             if block is not None:
                 self._metrics[f"blocked_{block[0]}"] += 1
-                raise _BlockedError(block[1])
+                raise _BlockedError(block[1], "breaker" if block[0] == "breaker" else "budget")
         decision = self._policy.check(
             ProposedAction(
                 action="GOI_DICH_VU_BAN_DO",
@@ -344,7 +412,7 @@ class GeoService:
         )
         if not decision.allowed:
             self._bump("blocked_policy")
-            raise _BlockedError("; ".join(decision.reasons_vi))
+            raise _BlockedError("; ".join(decision.reasons_vi), "policy")
         with self._lock:
             if self._client is None:
                 key = self._s.goong_api_key
@@ -359,7 +427,7 @@ class GeoService:
         except GoongError as err:
             with self._lock:
                 self._record_failure(err)
-            raise _BlockedError(err.message_vi) from None
+            raise _BlockedError(err.message_vi, "error") from None
         with self._lock:
             self._fails, self._open_until = 0, None
             self._quota_remaining = client.quota_remaining
@@ -503,7 +571,7 @@ class GeoService:
             try:
                 cand = self._live("detail", place_id, lambda c: c.place_detail(place_id))
             except _BlockedError as b:
-                raise GeoUnavailableError(b.reason_vi) from None
+                raise GeoUnavailableError(b.reason_vi, b.kind) from None
             self._store("detail", place_id, cand.to_dict() if cand is not None else {})
         return self._finish(cand, None, None) if cand is not None else None
 
