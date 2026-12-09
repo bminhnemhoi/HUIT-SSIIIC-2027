@@ -117,6 +117,23 @@ Người dân mắc kẹt chờ cứu hộ dễ tuyệt vọng hoặc liều lĩ
 
 ---
 
+### User Story 6 — Đội đánh dấu "đã kiểm tra" từng nhà [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: đội trưởng (`doi_truong`)
+
+Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đã kiểm tra, để bàn trực biết nhà nào đã có người tới tận nơi và không cử đội đi lặp.
+
+**Vì sao ưu tiên này**: Mục này nằm trong kế hoạch chung (idea thống nhất #13 mục 3 và 10; đề xuất của Tiến ở #2 mục A3). "Đã kiểm tra" là một trạng thái của sổ trạng thái hộ ở #13 mục 6.1, nên chỉ làm ở GĐ1, sau khi sổ hộ (F38) được chốt ở #6.
+
+**Kiểm thử độc lập**: Với một sự vụ đã giao, đội đánh dấu một nhà là đã kiểm tra, rồi kiểm tra bàn trực thấy dấu này và hộ đó không còn nằm trong hàng cần rà soát.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F15-18** — **Given** đội đang làm nhiệm vụ tại một khu có nhiều hộ, **When** đội đánh dấu một hộ là "đã kiểm tra", **Then** hệ thống ghi dấu cùng người đánh dấu và thời điểm, và bàn trực thấy hộ đó đã có người tới tận nơi.
+2. **AC-F15-19** — **Given** đội B không được giao khu đó, **When** đội B cố đánh dấu hộ trong khu của đội A, **Then** bị từ chối và nhật ký ghi lần thử.
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - Hai đội cùng bấm "Nhận" cho một sự vụ do phân công lại chồng nhau: chỉ đội đang được giao có hiệu lực; đội kia nhận thông báo "nhiệm vụ đã giao đội khác".
@@ -143,6 +160,7 @@ Người dân mắc kẹt chờ cứu hộ dễ tuyệt vọng hoặc liều lĩ
 - **FR-009**: Thông báo lỗi hiển thị cho đội PHẢI bằng tiếng Việt có dấu, câu ngắn, nêu rõ việc cần làm. (AC-F15-10)
 - **FR-010**: Tin gửi người dân khi giao đội KHÔNG ĐƯỢC nêu giờ đến; chỉ sau khi đội bấm "Nhận" mới được gửi tin "đội đang trên đường". Mọi tin dùng mẫu đã duyệt và có nhãn "tin tự động". (AC-F15-14, AC-F15-15)
 - **FR-011**: Tính năng PHẢI chạy được ở chế độ OFFLINE: thẻ lắp từ dữ liệu đã có, không gọi mô hình ngôn ngữ và không cần mạng ngoài mạng nội bộ của bàn trực.
+- **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
 - **FR-012**: Ở GĐ0 bốn thao tác PHẢI dùng được trên giao diện hiện trường; ở GĐ1 PHẢI dùng được qua kênh nhắn tin thật mà vẫn cùng một bộ quy tắc ở FR-004 và FR-005. (AC-F15-16, AC-F15-17)
 
 ### Trường của thẻ
@@ -166,6 +184,7 @@ Người dân mắc kẹt chờ cứu hộ dễ tuyệt vọng hoặc liều lĩ
 - **Thẻ nhiệm vụ**: bản tóm tắt gửi cho một đội về một sự vụ, có trạng thái hiệu lực hoặc đã thu hồi. Liên quan: `Assignment`, `DispatchPlan`, `Incident`.
 - **Thao tác đội**: một lần đội bấm một trong bốn nút; gồm tài khoản, thời điểm, ghi chú.
 - **Mốc "đã tới"**: thời điểm đội đến nơi, dùng cho báo cáo và đo thời gian xử lý (xem Câu hỏi 1).
+- **Dấu "đã kiểm tra" (mới)**: bản ghi một hộ đã có người tới tận nơi, kèm người đánh dấu và thời điểm; là một trạng thái của sổ trạng thái hộ (F38).
 
 ## Hợp đồng dữ liệu vào/ra
 
@@ -180,6 +199,7 @@ Người dân mắc kẹt chờ cứu hộ dễ tuyệt vọng hoặc liều lĩ
 | Ra | `ProposedAction` | loại hành động, tác nhân, vai trò | đội trưởng phải thuộc đúng đội |
 | Ra | `PolicyVerdict` | luật, kết luận | kết luận chặn thì không có thẻ |
 | Ra | `CitizenMessage` | mã mẫu, mã phiếu | tin lúc giao đội không có giờ đến |
+| Ra | Dấu "đã kiểm tra" (mới) | hộ, đội, người đánh dấu, thời điểm | chỉ đội đang được giao khu đó mới ghi được |
 | Ra | `DecisionLogEntry` | hành động, tác nhân, mã tham chiếu | không chứa số điện thoại thô |
 
 ## Trạng thái nghiệp vụ chạm tới
@@ -250,6 +270,7 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - F05 — Kênh nhắn tin (cho GĐ1)
 - F18 — Policy Guardian
 - F26 — Danh tính đội trưởng thật
+- F38 — Sổ trạng thái hộ (cho dấu "đã kiểm tra", GĐ1)
 - Liên quan F16 — Mẫu tin người dân
 
 ## Ngoài phạm vi
@@ -258,15 +279,18 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - Nội dung mẫu tin gửi người dân (F16); spec này chỉ quy định thời điểm gửi.
 - Ứng dụng hiện trường và hàng đợi thao tác ngoại tuyến (F29, GĐ2+).
 - Đăng nhập thật của đội trưởng (F26).
+- Sổ trạng thái hộ, hàng rà soát và chỉ số độ phủ (F38); F15 chỉ cung cấp thao tác đánh dấu từ phía đội.
 
 ## Giả định (Assumptions)
 
 - Ở GĐ0 đội trưởng đăng nhập bằng tài khoản demo gắn với một đội cố định; đăng nhập thật thuộc F26.
 - Kênh nhắn tin thuộc F05 (Tiến làm chủ); spec này chỉ yêu cầu thẻ xem được ở giao diện hiện trường cho 12/12.
+- Phụ thuộc bên ngoài (kênh nhắn tin) phải có bản giả lập đi kèm; giao diện ghi rõ "mô phỏng" khi dùng bản giả lập, để không ai hiểu là đã nối với kênh thật (luật chung của kế hoạch, #2 mục A5).
+- Dấu "đã kiểm tra" từng nhà (US 6) chờ quyết định ở #6 về sổ trạng thái hộ; nếu chưa chốt thì chỉ làm phần ghi dấu trên sự vụ, chưa nối vào sổ hộ.
 - Quy tắc chọn đội và tuyến thuộc F14; F15 chỉ nhận kết quả đã duyệt.
 - Tuyến ở GĐ0 là đường dẫn hoặc ảnh tĩnh tính sẵn; tuyến tránh vùng ngập thuộc F23.
 - Mẫu tin gửi người dân thuộc F16; F15 chỉ quy định thời điểm gửi (FR-010).
-- Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung.
+- Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung (AC-F15-04 trở đi, trong đó AC-F15-18 và AC-F15-19 theo kế hoạch chung #13).
 - Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-03, CC-05, CC-06, CC-07, CC-08, CC-11, CC-12; các cổng còn lại đánh `KHÔNG ÁP DỤNG` kèm lý do.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
@@ -292,6 +316,8 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 | AC-F15-15 | Một phần | `backend/src/cuunan/service/center.py:741-743` (gửi `DOI_DANG_DEN` khi Nhận) | Kiểm thử (việc trong tasks.md) |
 | AC-F15-16 | Chưa | — | GĐ1, phụ thuộc F05 |
 | AC-F15-17 | Chưa | — | GĐ1, phụ thuộc F05 |
+| AC-F15-18 | Chưa | — | GĐ1, phụ thuộc F38 và quyết định #6 (việc trong tasks.md) |
+| AC-F15-19 | Chưa | — | GĐ1 (việc trong tasks.md) |
 
 ### Đối chiếu chi tiết
 
