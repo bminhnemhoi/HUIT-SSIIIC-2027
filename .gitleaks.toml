@@ -29,8 +29,8 @@ secretGroup = 1
 keywords = ["goong"]
 tags = ["goong", "key"]
 
-# Khóa giả dùng trong kiểm thử (có dấu gạch nên không bao giờ là khóa thật) và file mẫu không chứa giá trị.
+# Chỉ cho qua khóa giả dùng trong kiểm thử (có dấu gạch nên không bao giờ là khóa thật). Không miễn theo
+# đường dẫn: backend/env.example là nơi dễ bị dán nhầm khóa thật nhất, nên vẫn phải được quét.
 [[allowlists]]
-description = "Khóa giả trong kiểm thử và file mẫu cấu hình"
-paths = ['''(^|/)backend/env\.example$''']
+description = "Khóa giả trong kiểm thử"
 regexes = ['''^test-goong-key-not-real-[0-9a-z\-]*$''']
