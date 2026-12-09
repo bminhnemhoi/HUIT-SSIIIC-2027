@@ -1,0 +1,23 @@
+# Bộ luật chính sách (policy-as-code)
+
+Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao nhiệm vụ, đổi mức ưu tiên, xuất báo cáo, gọi LLM đám mây, đổi trạng thái sự vụ) được đóng gói thành một `ProposedAction`. Trước khi thực hiện, hành động đi qua `PolicyEngine` (`backend/src/cuunan/policy/engine.py`). Đây là bất biến 3 trong `AGENTS.md`.
+
+- **Kết quả:** `CHO_PHEP`, `HOI_NGUOI` (cần người duyệt) hoặc `CHAN`. Khi nhiều luật cùng áp dụng: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
+- **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật.
+- **Phiên bản hiện tại:** `policy-2026.12.09`, xem `POLICY_VERSION`.
+- **Thêm luật:** dùng skill `.claude/skills/them-luat-chinh-sach/`.
+
+| Mã | Hành động | Luật | Căn cứ | Ngày thêm |
+|---|---|---|---|---|
+| POL-001 | `DOI_MUC_UU_TIEN` | Hạ từ P1 xuống mức khác: hệ thống hoặc mô hình → `CHAN`. Con người có vai trò nhưng không ghi lý do → `CHAN`. Con người có vai trò, có lý do → `CHO_PHEP`. | Luật AI 134/2025/QH15 (AI không thay thẩm quyền quyết định); bất biến 4 | 09/12/2026 |
+| POL-002 | `GUI_TIN_DAN` | Tin ngoài mẫu đã duyệt → `HOI_NGUOI`. Đúng mẫu nhưng thiếu dòng "đây là tin tự động" → `CHAN`. | Tránh tin sai gây hoảng loạn; minh bạch nội dung do AI tạo (Luật AI 134/2025/QH15) | 09/12/2026 |
+| POL-003 | `GOI_LLM_DAM_MAY` | Văn bản còn số điện thoại hoặc email chưa che → `CHAN`. | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15; Nghị định 356/2025/NĐ-CP; bất biến 6 | 09/12/2026 |
+| POL-004 | `GIAO_NHIEM_VU` | Người thực hiện không phải chỉ huy → `CHAN`. Kế hoạch chưa ở trạng thái `DA_DUYET` hoặc chưa có người duyệt → `CHAN`. | Luật AI 134/2025/QH15 (con người quyết định); bất biến I1 | 09/12/2026 |
+| POL-005 | `DAT_TRANG_THAI` → `REJECTED` | Hệ thống hoặc mô hình tự loại sự vụ → `CHAN`, nhất là khi có dấu hiệu nguy hiểm tính mạng. Chỉ con người được bác bỏ. | Bất biến I3, I6: độ tin cậy thấp không phải lý do bỏ ca nguy hiểm tính mạng | 09/12/2026 |
+| POL-006 | `XUAT_BAO_CAO` | Bản nháp nội bộ → `CHO_PHEP`. Gửi ra ngoài mà không phải chỉ huy → `HOI_NGUOI`. | Số liệu báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy | 09/12/2026 |
+
+Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) chặn thêm ở tầng dữ liệu:
+
+- phân công khi kế hoạch chưa duyệt (I1);
+- hệ thống tự xếp P1 mà không có luật tính mạng;
+- sửa hoặc xóa nhật ký kiểm toán (I7).
