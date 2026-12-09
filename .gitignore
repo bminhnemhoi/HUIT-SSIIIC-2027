@@ -14,3 +14,8 @@ docs/HUIT-SSIIC-2026/07-email-btc-ten-de-tai.md
 __pycache__/
 .venv/
 node_modules/
+
+# backend runtime state (checkpoints, ledger, local caches)
+backend/.state/
+.pytest_cache/
+.ruff_cache/
