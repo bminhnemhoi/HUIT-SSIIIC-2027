@@ -793,7 +793,12 @@ uvx --from git+https://github.com/github/spec-kit.git@v1.4.9 specify init --here
   Lệnh kiểm: tiêu đề và siêu dữ liệu khớp mục 2; nhãn `[GĐ0]`/`[GĐ1]` và "Ưu tiên story"; mã `AC-Fxx-NN` đủ
   và giữ ngưỡng của mục 3; bảng Hiện trạng có bằng chứng tồn tại trong repo; đủ 12 cổng CC; dòng việc đúng
   định dạng và ≤ 4h; lịch theo mốc; ma trận AC → kiểm thử; thuật ngữ cấm; dữ liệu có dáng thật; tên công nghệ
-  trong spec; bảng 5.5. CI chạy lệnh này ở bước "Kiểm tra cấu trúc spec".
+  trong spec; bảng 5.5. Mỗi thư mục ở một trong hai giai đoạn. **Nháp** (mới có `spec.md`, có thể kèm
+  `checklists/`): không đòi `plan.md`, `tasks.md`; chỉ luật cứng là LỖI (thuật ngữ cấm, số điện thoại hoặc email
+  có dáng thật, ưu tiên story viết "Priority: P1"), còn lại là CẢNH BÁO. **Đầy đủ** (đã có `plan.md` hoặc
+  `tasks.md`): mọi luật là LỖI. Thêm `--strict` để kiểm mọi thư mục như gói đầy đủ. Kiểm bảng 5.5 luôn chỉ là
+  CẢNH BÁO. Lệnh chỉ thoát mã 1 khi có LỖI; CI chạy lệnh mặc định (không `--strict`) ở bước "Kiểm tra cấu trúc
+  spec".
 
 ### 5.2 Nguyên tắc chia
 
@@ -877,7 +882,7 @@ Thư mục spec đặt sẵn theo quy tắc NNN = số của Fxx (mục 5.2). C�
 mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
 định tuyến; E dữ liệu, QA, trình phát lại. Trưởng nhóm có thể đổi vai và ghi người cụ thể vào cột "Người
 phụ trách"; vai chính trong spec phải khớp cột này. Trạng thái spec là một trong: Chưa tạo, Nháp, Chờ duyệt,
-Đã duyệt, Đang làm, Xong. `tools/check_specs.py` báo lỗi khi thư mục đã có mà trạng thái còn "Chưa tạo",
+Đã duyệt, Đang làm, Xong. `tools/check_specs.py` cảnh báo khi thư mục đã có mà trạng thái còn "Chưa tạo",
 hoặc ngược lại.
 
 | ID | Thư mục spec | Vai phụ trách | Người phụ trách | Trạng thái spec |
