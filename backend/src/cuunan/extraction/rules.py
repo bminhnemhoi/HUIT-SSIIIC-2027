@@ -36,7 +36,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     ),
     Hazard.MAC_KET: _rx(
         r"\bmac ket\b",
-        r"\bket (lai|tren|trong|o)\b",
+        r"\bket (lai|tren|trong|o|ben trong|duoi|ben duoi)\b",
         r"\bbi ket\b",
         # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
         r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc|cay)\b",
@@ -57,6 +57,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bdat da (tran|do)\b",
         r"\bnut (nha|tuong|dat)\b",
         r"\bvui lap\b",
+        r"\b(dat|da|doi|nui|ta luy)( \w+){0,3} (sat|lo|sut|do) (xuong|vao|lap|de)\b",
+        r"\bvui (\w+ ){0,2}(nha|nguoi)\b",
         r"\bsup\b",
         r"\b(sap|do) (nha|vach|tuong|mai)\b",
         r"\b(nha|vach|tuong)( \w+){0,2} (sap|do) (roi|xuong|mot|het|1)\b",
@@ -81,7 +83,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     ),
     Hazard.THIEU_NHU_YEU_PHAM: _rx(
         r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an|mi)\b",
-        r"\b(thieu|can) (do an|nuoc uong|nuoc sach|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham|do kho)",
+        r"\b(thieu|can|xin) (\w+ ){0,3}(do an|nuoc uong|nuoc sach|mi tom|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham|do kho|chan|mung|man|ao am|nen|den pin)\b",
         # "đói" — KHÔNG khớp "đội" (cùng dạng gấp "doi"): chỉ nhận khi có từ đi kèm rõ nghĩa
         r"\bdoi (va |voi )?(lanh|ret|khat|bung|lam|qua|meo|la)\b",
         r"\b(bi|dang|rat|chiu|vua) doi\b",
