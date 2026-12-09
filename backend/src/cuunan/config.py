@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
+    tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
 
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).

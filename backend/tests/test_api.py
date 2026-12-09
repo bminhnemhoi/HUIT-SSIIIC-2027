@@ -1,5 +1,7 @@
 import json
+import time
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -97,3 +99,24 @@ def test_second_replay_start_is_a_conflict(client, data_dir):
         assert r.status_code == 409  # không phải 500
     finally:
         client.post("/api/replay/stop")
+
+
+def test_background_tick_raises_p1_overdue_alert_without_replay(settings, monkeypatch):
+    """I4 chạy định kỳ trong API (lifespan), không chỉ khi trình phát lại gọi tick()."""
+    fast = settings.model_copy(update={"tick_interval_s": 0.05})
+    monkeypatch.setattr(api, "get_settings", lambda: fast)
+    two_hours_ago = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    with TestClient(api.app) as c:
+        posted = c.post("/api/messages", json={"text": MSG_A, "received_at": two_hours_ago})
+        iid = posted.json()["incident_id"]
+        actions: list[str] = []
+        deadline = time.monotonic() + 10
+        while "ALERT:P1_QUA_HAN" not in actions and time.monotonic() < deadline:
+            time.sleep(0.05)
+            actions = [e["action"] for e in c.get("/api/ledger", params={"incident_id": iid}).json()]
+        time.sleep(0.2)  # vài lượt nữa: không cảnh báo trùng
+        actions = [e["action"] for e in c.get("/api/ledger", params={"incident_id": iid}).json()]
+        assert actions.count("ALERT:P1_QUA_HAN") == 1
+        ticker = api.app.state.ticker
+        assert not ticker.done()
+    assert ticker.cancelled()  # tắt API thì tác vụ định kỳ được hủy gọn

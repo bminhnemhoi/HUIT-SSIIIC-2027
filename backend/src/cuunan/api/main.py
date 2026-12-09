@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from typing import Any
 
@@ -37,14 +38,40 @@ from cuunan.service.center import CommandCenter, NotFoundError, PlanDecision, Re
 from cuunan.service.views import incident_view, plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
+log = logging.getLogger(__name__)
+
+
+async def _tick_forever(center: CommandCenter, interval_s: float) -> None:
+    """I4 (P1 quá hạn chưa có đội → cảnh báo) và I5 (báo hộ lâu → STALE) chạy định kỳ.
+
+    ``tick()`` dùng đồng hồ của hệ thống (giờ kịch bản khi đang phát lại, giờ thật khi không) và gọi
+    lại cùng thời điểm thì không sinh gì thêm, nên chạy song song với trình phát lại vẫn đúng. Chạy
+    trong luồng riêng để khóa kho dữ liệu không chặn vòng lặp sự kiện (SSE).
+    """
+    while True:
+        await asyncio.sleep(interval_s)
+        try:
+            await asyncio.to_thread(center.tick)
+        except Exception:  # một lượt lỗi không được làm tắt việc giám sát thời gian
+            log.exception("tác vụ định kỳ I4/I5 lỗi; thử lại ở lượt sau")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    center = CommandCenter(get_settings())
+    settings = get_settings()
+    center = CommandCenter(settings)
     app.state.center = center
     app.state.runner = ReplayRunner(center)
-    yield
-    app.state.runner.stop()
+    app.state.ticker = ticker = asyncio.create_task(
+        _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
+    )
+    try:
+        yield
+    finally:
+        ticker.cancel()
+        with suppress(asyncio.CancelledError):
+            await ticker
+        app.state.runner.stop()
 
 
 app = FastAPI(
