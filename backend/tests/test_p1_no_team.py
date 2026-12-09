@@ -1,0 +1,142 @@
+"""P1 chưa có đội không bao giờ bị bỏ kẹt (rà soát: ESCALATED là ngõ cụt).
+
+Hệ thống không tự chuyển sự vụ sang ESCALATED: bảng chuyển trạng thái (dòng 19) giao việc này cho
+người chỉ huy, hệ thống chỉ cảnh báo. P1 không có đội phù hợp ở lại hàng chờ TRIAGED kèm cảnh báo,
+nên lần đề xuất sau vẫn xét nó. Sự vụ người chỉ huy đã đề nghị cấp trên hỗ trợ (ESCALATED) vẫn được
+đề xuất khi có đội xã rảnh, vẫn tính là P1 quá hạn chưa có đội (I4) và trong báo cáo nhanh, và người
+đóng được khi người dân đã an toàn.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from cuunan.domain.enums import CallbackResult, Channel, IncidentState, Priority, TeamStatus
+from cuunan.domain.state_machine import SYSTEM, TransitionError, transition
+from cuunan.reports import sitrep_numbers
+from cuunan.service import CommandCenter, PlanDecision
+from tests.test_center_flow import MSG_A
+
+S = IncidentState
+# Khác xã với MSG_A (thôn Phú Sen → xã Ô Loan), nên không bị gộp vào sự vụ của MSG_A.
+SECOND_P1 = (
+    "Cứu với, 2 người già mắc kẹt trên mái nhà, nước đang lên nhanh, "
+    "thôn Phú Sen xã An Hiệp huyện Tuy An Phú Yên"
+)
+
+
+def _all_teams_busy(center: CommandCenter) -> None:
+    for tid, t in list(center.store.teams.items()):
+        center.store.teams[tid] = t.model_copy(update={"status": TeamStatus.DANG_LAM_NHIEM_VU})
+
+
+def _alerts(center: CommandCenter, incident_id: str, kind: str) -> list[dict]:
+    return [
+        ev.data
+        for ev in center.store.events_since(0)
+        if ev.kind == "alert" and ev.data.get("kind") == kind and ev.data.get("incident_id") == incident_id
+    ]
+
+
+def _escalate(center: CommandCenter, incident_id: str, commander) -> None:  # type: ignore[no-untyped-def]
+    inc = center.incident(incident_id)
+    transition(
+        inc, S.ESCALATED, actor=commander, ledger=center.ledger, reason="cần ca nô của tỉnh", at=center.now()
+    )
+
+
+def test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free(
+    center, clock, commander, team_lead
+):
+    """Luồng của final_esc.py: phương án 1 đã duyệt, P1 mới tới, đề xuất lần 2 không còn đội rảnh."""
+    a = center.ingest(MSG_A, Channel.ZALO)
+    plan1 = center.propose_dispatch(commander)
+    center.decide_plan(plan1["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
+    team_a = center.incident(a.incident_id).assigned_team_id
+    assert team_a is not None
+    _all_teams_busy(center)  # các đội còn lại đang làm nhiệm vụ khác
+
+    clock.advance(minutes=5)
+    b = center.ingest(SECOND_P1, Channel.ZALO)
+    assert b.priority == Priority.P1.value
+    assert not b.merged
+
+    plan2 = center.propose_dispatch(commander)
+    assert plan2["assignments"] == []
+    assert plan2["unassigned"] == [b.incident_id]
+    assert center.incident(b.incident_id).state == S.TRIAGED  # không tự leo thang, vẫn ở hàng chờ
+    ledger_alerts = [
+        e for e in center.ledger.for_incident(b.incident_id) if e.action == "ALERT:P1_CHUA_CO_DOI"
+    ]
+    assert len(ledger_alerts) == 1
+    assert ledger_alerts[0].payload["plan_id"] == plan2["plan_id"]
+    sse = _alerts(center, b.incident_id, "P1_CHUA_CO_DOI")
+    assert len(sse) == 1
+    assert sse[0]["message_vi"]
+
+    center.team_update(team_a, a.incident_id, "nhan", team_lead)
+    center.team_update(team_a, a.incident_id, "da_an_toan", team_lead)
+    plan3 = center.propose_dispatch(commander)
+    assert [x["incident_id"] for x in plan3["assignments"]] == [b.incident_id]
+    center.decide_plan(plan3["plan_id"], PlanDecision(approve=[b.incident_id]), commander)
+    inc = center.incident(b.incident_id)
+    assert inc.state == S.ASSIGNED
+    assert inc.assigned_team_id == team_a
+    assert center.ledger.verify()
+
+
+def test_system_never_escalates_on_its_own(center, commander):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _all_teams_busy(center)
+    center.propose_dispatch(commander)
+    center.propose_dispatch(commander)
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert not [e for e in center.ledger if e.action.endswith("->ESCALATED")]
+    with pytest.raises(TransitionError):  # chặn ngay ở máy trạng thái, không chỉ ở chỗ gọi
+        transition(
+            center.incident(r.incident_id), S.ESCALATED, actor=SYSTEM, ledger=center.ledger, reason="x"
+        )
+
+
+def test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up(center, commander):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _escalate(center, r.incident_id, commander)
+    plan = center.propose_dispatch(commander)
+    assert [x["incident_id"] for x in plan["assignments"]] == [r.incident_id]
+    assert center.incident(r.incident_id).state == S.PROPOSED
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    assert center.incident(r.incident_id).state == S.ASSIGNED
+    assert center.ledger.verify()
+
+
+def test_escalated_p1_still_raises_the_overdue_alert(center, clock, commander):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _escalate(center, r.incident_id, commander)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    assert center.tick() == [r.incident_id]
+    assert center.tick() == []  # chạy lại cùng thời điểm: không cảnh báo trùng
+    assert [e.action for e in center.ledger.for_incident(r.incident_id)].count("ALERT:P1_QUA_HAN") == 1
+    assert len(_alerts(center, r.incident_id, "P1_QUA_HAN")) == 1
+
+
+def test_escalated_p1_counts_as_p1_without_team_in_sitrep(center, clock, commander):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _escalate(center, r.incident_id, commander)
+    clock.advance(minutes=12)
+    n = sitrep_numbers(list(center.store.incidents.values()), list(center.store.teams.values()), center.now())
+    assert n["p1_unassigned"] == 1
+    assert n["oldest_p1_wait_min"] == 12
+    assert n["escalated"] == 1
+
+
+def test_escalated_incident_is_closed_by_a_human_callback(center, commander, operator):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _escalate(center, r.incident_id, commander)
+    with pytest.raises(TransitionError):  # hệ thống không tự đóng sự vụ đã đề nghị cấp trên
+        transition(center.incident(r.incident_id), S.RESOLVED, actor=SYSTEM, ledger=center.ledger, reason="x")
+    view = center.record_callback(
+        r.incident_id, CallbackResult.DA_AN_TOAN, "tỉnh đã đưa ra an toàn", operator
+    )
+    assert view["state"] == S.RESOLVED.value
+    assert center.ticket_status(r.ticket_code)["status_vi"] == "Đã an toàn"
+    assert center.ledger.verify()

@@ -133,6 +133,13 @@ def _actor_ref(actor: Actor | None) -> str | None:
 # và đưa sự vụ cho người xem lại; chỉ người có vai trò, có lý do, qua POL-001 mới hạ được.
 P1_HOLD_REASON_VI = "giữ P1: tin mới làm mức tính lại thấp hơn, chỉ con người được hạ P1 (I3)"
 
+# Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
+# P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
+P1_NO_TEAM_VI = (
+    "P1 chưa có đội phù hợp trong phương án này. Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất"
+    " sau; chỉ huy cân nhắc đề nghị cấp trên hỗ trợ."
+)
+
 
 def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
     """Giữ mức P1 (và người đã quyết, nếu có); chỉ làm mới số liệu và ghi rõ hệ thống tính ra gì."""
@@ -600,6 +607,7 @@ class CommandCenter:
                     S.TRIAGED: [S.STALE, S.RESOLVED],
                     S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
                     S.STALE: [S.RESOLVED],
+                    S.ESCALATED: [S.RESOLVED],
                 }.get(inc.state)
                 if path:
                     self._review_open.discard(incident_id)
@@ -658,15 +666,11 @@ class CommandCenter:
 
     def step_propose(self, thread: str) -> str:
         now = self.now()
-        ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
+        # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
+        ready = [i for i in self.store.incidents.values() if i.state in {S.TRIAGED, S.ESCALATED}]
         plan = plan_dispatch(ready, list(self.store.teams.values()), now)
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
-        for iid in plan.unassigned:
-            inc = self.incident(iid)
-            if inc.triage and inc.triage.category == Priority.P1:
-                self._walk(inc, [S.ESCALATED], SYSTEM, "không còn đội xã phù hợp: đề nghị cấp trên hỗ trợ")
-                self._emit(inc)
         self.store.plans[plan.plan_id] = plan
         if plan.assignments:
             self._plan_threads[plan.plan_id] = thread
@@ -688,7 +692,32 @@ class CommandCenter:
         self.store.emit("plan.proposed", now, plan_view(plan))
         for a in plan.assignments:
             self._emit(self.incident(a.incident_id))
+        for iid in plan.unassigned:
+            inc = self.incident(iid)
+            if inc.triage and inc.triage.category == Priority.P1:
+                self._alert_p1_no_team(inc, plan.plan_id, now)
         return plan.plan_id
+
+    def _alert_p1_no_team(self, inc: Incident, plan_id: str, now: datetime) -> None:
+        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED."""
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="dieu-dong",
+            action="ALERT:P1_CHUA_CO_DOI",
+            incident_id=inc.incident_id,
+            payload={"plan_id": plan_id, "state": inc.state.value},
+            at=now,
+        )
+        self.store.emit(
+            "alert",
+            now,
+            {
+                "kind": "P1_CHUA_CO_DOI",
+                "incident_id": inc.incident_id,
+                "plan_id": plan_id,
+                "message_vi": P1_NO_TEAM_VI,
+            },
+        )
 
     def decide_plan(self, plan_id: str, decision: PlanDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command

@@ -113,6 +113,28 @@ def test_i4_p1_overdue():
     assert not p1_overdue(inc, T0 + timedelta(hours=5), 30)
 
 
+def test_i4_escalated_p1_is_still_without_a_team():
+    # Đề nghị cấp trên hỗ trợ chưa phải là có đội: P1 ở ESCALATED vẫn tính quá hạn.
+    inc = _inc(S.ESCALATED, triage=_p1())
+    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+
+
+def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():
+    ledger = DecisionLedger()
+    commander, operator = Actor(ActorKind.HUMAN, "u", Role.CHI_HUY), Actor(ActorKind.HUMAN, "v", Role.TRUC_XA)
+    for actor in (SYSTEM, operator):
+        with pytest.raises(TransitionError, match="I4"):
+            transition(_inc(S.TRIAGED), S.ESCALATED, actor=actor, ledger=ledger, reason="x")
+    inc = _inc(S.TRIAGED)
+    transition(inc, S.ESCALATED, actor=commander, ledger=ledger, reason="cần ca nô của tỉnh")
+    with pytest.raises(TransitionError):
+        transition(inc, S.RESOLVED, actor=SYSTEM, ledger=ledger, reason="x")
+    transition(inc, S.PROPOSED, actor=SYSTEM, ledger=ledger, reason="có đội xã rảnh")  # vẫn đề xuất được
+    closed = _inc(S.ESCALATED)
+    transition(closed, S.RESOLVED, actor=operator, ledger=ledger, reason="gọi lại: đã an toàn")
+    assert closed.state == S.RESOLVED
+
+
 def test_i5_stale_only_for_relative_reports():
     from cuunan.domain.enums import Channel, Hazard, ResultSource
     from cuunan.domain.models import ExtractedRequest

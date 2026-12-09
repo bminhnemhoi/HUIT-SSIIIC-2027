@@ -29,7 +29,9 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
     S.ASSIGNED: frozenset({S.EN_ROUTE}),
     S.EN_ROUTE: frozenset({S.RESOLVED, S.BLOCKED}),
     S.BLOCKED: frozenset({S.TRIAGED}),
-    S.ESCALATED: frozenset({S.ASSIGNED}),
+    # Đề nghị cấp trên hỗ trợ không phải ngõ cụt: có đội xã rảnh thì vẫn đề xuất, người dân đã an
+    # toàn thì người đóng sự vụ.
+    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED}),
     S.STALE: frozenset({S.TRIAGED, S.RESOLVED}),
     S.REJECTED: frozenset({S.TRIAGED}),
     S.RESOLVED: frozenset(),
@@ -69,6 +71,12 @@ def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> Non
     # I6: chỉ người mới bác bỏ sự vụ
     if to == S.REJECTED and actor.kind != ActorKind.HUMAN:
         raise TransitionError("I6: chỉ con người mới được đưa sự vụ vào REJECTED")
+    # I4 (bảng chuyển, dòng 19): đề nghị cấp trên hỗ trợ là quyết định của người chỉ huy; hệ thống
+    # chỉ cảnh báo (P1 chưa có đội, P1 quá hạn) và giữ sự vụ ở hàng chờ.
+    if to == S.ESCALATED and not actor.is_commander:
+        raise TransitionError("I4: chỉ người chỉ huy mới đề nghị cấp trên hỗ trợ; hệ thống chỉ cảnh báo")
+    if incident.state == S.ESCALATED and to == S.RESOLVED and actor.kind != ActorKind.HUMAN:
+        raise TransitionError("chỉ con người mới đóng sự vụ đã đề nghị cấp trên hỗ trợ")
 
 
 def transition(
@@ -101,10 +109,14 @@ def transition(
 
 
 def p1_overdue(incident: Incident, now: datetime, minutes: int) -> bool:
-    """I4: sự vụ P1 chưa ASSIGNED/ESCALATED sau ``minutes`` phút → phải cảnh báo lên trên."""
+    """I4: sự vụ P1 chưa có đội sau ``minutes`` phút → phải cảnh báo lên trên.
+
+    ESCALATED vẫn tính: đề nghị cấp trên hỗ trợ chưa phải là đã có đội tới, nên bàn trực vẫn phải
+    thấy cảnh báo. Chặt hơn câu chữ của I4, theo hướng an toàn.
+    """
     if incident.triage is None or incident.triage.category != Priority.P1:
         return False
-    if incident.state in {S.ASSIGNED, S.EN_ROUTE, S.ESCALATED, S.RESOLVED}:
+    if incident.state in {S.ASSIGNED, S.EN_ROUTE, S.RESOLVED}:
         return False
     return now - incident.first_reported_at > timedelta(minutes=minutes)
 
