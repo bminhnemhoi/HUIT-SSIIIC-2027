@@ -15,6 +15,7 @@ import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/l
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
+import { LocationFinder } from "./location-finder";
 import { Kbd } from "./queue";
 
 export interface PinControl {
@@ -196,13 +197,16 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
   };
   if (!pin.active && !p) {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-ink-soft">
-          Ghim điểm chính xác sau khi gọi lại xác nhận. Vị trí ghim tay có độ phân giải “tọa độ”.
-        </p>
-        <Button type="button" size="sm" variant="outline" onClick={pin.start}>
-          <CrosshairIcon aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
-        </Button>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-ink-soft">
+            Ghim điểm chính xác sau khi gọi lại xác nhận. Vị trí ghim tay có độ phân giải “tọa độ”.
+          </p>
+          <Button type="button" size="sm" variant="outline" onClick={pin.start}>
+            <CrosshairIcon aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
+          </Button>
+        </div>
+        <LocationFinder detail={detail} />
       </div>
     );
   }
