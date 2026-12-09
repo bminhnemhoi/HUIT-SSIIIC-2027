@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.solver import matrix_request
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -43,6 +44,7 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.geo.matrix import GoongMatrix, PrefetchedMatrix
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
 from cuunan.geo.service import build_geo_service
 from cuunan.ledger import DecisionLedger
@@ -155,6 +157,8 @@ class CommandCenter:
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
         # Vị trí trực tuyến (Goong) — tắt mặc định; OFFLINE thì không tạo máy khách (bất biến 7)
         self.geo = build_geo_service(s, self.policy, self.resolver, transport=geo_transport)
+        # Ma trận Goong cho đội đường bộ chỉ khi CUUNAN_ROUTING_PROVIDER=goong; còn lại đường chim bay
+        self.routing: GoongMatrix | None = GoongMatrix(self.geo) if s.routing_provider == "goong" else None
         self.cache = JsonCache(s.llm_cache_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
@@ -165,6 +169,7 @@ class CommandCenter:
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
+        self._propose_matrix: dict[str, PrefetchedMatrix] = {}
         self._clock = clock or (lambda: datetime.now(UTC))
         self.load_teams()
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
@@ -713,20 +718,37 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
-        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất).
+
+        Ma trận Goong (nếu bật) được lấy NGOÀI khóa kho; solver chạy trong khóa chỉ đọc kết quả đã lấy.
+        """
+        matrix = self._prefetch_matrix()
         with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
+            if matrix is not None:
+                self._propose_matrix[thread] = matrix
             try:
                 out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
             finally:
                 self._propose_requester.pop(thread, None)
+                self._propose_matrix.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
+
+    def _prefetch_matrix(self) -> PrefetchedMatrix | None:
+        """Chụp bài toán dưới khóa kho, gọi Goong ngoài khóa. ``None`` = solver dùng đường chim bay."""
+        if self.routing is None:
+            return None
+        with self.store.lock:
+            ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
+            req = matrix_request(ready, list(self.store.teams.values()))
+        return self.routing.prefetch(req) if req is not None else None
 
     def step_propose(self, thread: str) -> str:
         now = self.now()
         ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
-        plan = plan_dispatch(ready, list(self.store.teams.values()), now)
+        matrix = self._propose_matrix.get(thread)
+        plan = plan_dispatch(ready, list(self.store.teams.values()), now, matrix=matrix)
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
         for iid in plan.unassigned:
@@ -749,6 +771,8 @@ class CommandCenter:
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
                 "matrix": plan.closures_snapshot,
+                # chỉ số đếm của ma trận Goong (không tọa độ); không có khi dùng đường chim bay mặc định
+                **({"routing": matrix.summary()} if matrix is not None else {}),
             },
             at=now,
         )

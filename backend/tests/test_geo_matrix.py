@@ -27,58 +27,12 @@ from cuunan.geo.matrix import (
 from cuunan.geo.service import GeoService
 from cuunan.ledger import DecisionLedger
 from cuunan.policy import PolicyEngine
-from tests.goong_fixtures import FAKE_KEY, forbid_network, json_response
+from tests.goong_fixtures import FAKE_KEY, MatrixServer, fake_duration, forbid_network, parse_points
 
 # Hai căn cứ đội đường bộ + 12 điểm sự vụ tổng hợp trong vùng Tây Hòa / Phú Hòa (Đắk Lắk)
 TEAMS = [(13.0799, 109.289), (13.1366, 109.252)]
 JOBS = [(round(12.88 + 0.011 * k, 4), round(109.20 + 0.007 * k, 4)) for k in range(12)]
 POINTS = TEAMS + JOBS
-
-
-def fake_duration(a: tuple[float, float], b: tuple[float, float]) -> int:
-    """Thời gian "đường thật" giả: tất định, khác hẳn ước lượng đường chim bay."""
-    return 60 + int(abs(a[0] - b[0]) * 50_000 + abs(a[1] - b[1]) * 50_000)
-
-
-def _parse(raw: str) -> list[tuple[float, float]]:
-    return [(float(x), float(y)) for x, y in (p.split(",") for p in raw.split("|"))]
-
-
-class MatrixServer:
-    """Máy chủ Distance Matrix giả: tính ô theo ``fake_duration``, ghi lại kích thước từng yêu cầu."""
-
-    def __init__(self, *, not_found: set[tuple[tuple[float, float], tuple[float, float]]] | None = None):
-        self.requests: list[httpx.Request] = []
-        self.sizes: list[tuple[int, int]] = []
-        self.not_found = not_found or set()
-        self.fail_from: int | None = None  # từ yêu cầu thứ n (0-based) trả HTTP 500
-        self.remaining = 990
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        assert request.url.path == "/v2/distancematrix"
-        q = request.url.params
-        assert q["api_key"] == FAKE_KEY
-        assert q["vehicle"] == "car"
-        if self.fail_from is not None and len(self.requests) > self.fail_from:
-            return json_response({"error": {"code": "INTERNAL"}}, 500)
-        origins, dests = _parse(q["origins"]), _parse(q["destinations"])
-        self.sizes.append((len(origins), len(dests)))
-        self.remaining -= 1
-        rows = []
-        for a in origins:
-            elements = []
-            for b in dests:
-                if (a, b) in self.not_found:
-                    elements.append({"status": "NOT_FOUND"})
-                else:
-                    d = fake_duration(a, b)
-                    elements.append({"distance": {"value": d * 10}, "duration": {"value": d}, "status": "OK"})
-            rows.append({"elements": elements})
-        return json_response({"rows": rows}, remaining=self.remaining)
-
-    def transport(self) -> httpx.MockTransport:
-        return httpx.MockTransport(self)
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +100,7 @@ def test_sends_rounded_coordinates_only(make_geo):
     points = [(13.07991234, 109.28912345), (12.8812345, 109.2012345), (12.9056789, 109.2398765)]
     rows, cols = matrix_needs([TeamMode.DUONG_BO], 2)[TeamMode.DUONG_BO]
     GoongMatrix(geo, min_interval_s=0).compute(points, TeamMode.DUONG_BO, rows=rows, cols=cols)
-    sent = _parse(server.requests[0].url.params["origins"])
+    sent = parse_points(server.requests[0].url.params["origins"])
     for lat, lon in sent:
         assert (lat, lon) == (round(lat, 4), round(lon, 4))  # ~11 m, không gửi đủ độ chính xác
 

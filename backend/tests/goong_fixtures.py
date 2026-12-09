@@ -203,3 +203,50 @@ class FakeGoong:
 
 def forbid_network(request: httpx.Request) -> httpx.Response:
     raise AssertionError(f"không được gọi mạng: {request.url.path}")
+
+
+# ------------------------------------------------------------------ Distance Matrix giả, đúng kích thước
+def fake_duration(a: tuple[float, float], b: tuple[float, float]) -> int:
+    """Thời gian "đường thật" giả: tất định, khác hẳn ước lượng đường chim bay."""
+    return 60 + int(abs(a[0] - b[0]) * 50_000 + abs(a[1] - b[1]) * 50_000)
+
+
+def parse_points(raw: str) -> list[tuple[float, float]]:
+    return [(float(x), float(y)) for x, y in (p.split(",") for p in raw.split("|"))]
+
+
+class MatrixServer:
+    """Máy chủ Distance Matrix giả: tính ô theo ``fake_duration``, ghi lại kích thước từng yêu cầu."""
+
+    def __init__(self, *, not_found: set[tuple[tuple[float, float], tuple[float, float]]] | None = None):
+        self.requests: list[httpx.Request] = []
+        self.sizes: list[tuple[int, int]] = []
+        self.not_found = not_found or set()
+        self.fail_from: int | None = None  # từ yêu cầu thứ n (0-based) trả HTTP 500
+        self.remaining = 990
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        assert request.url.path == "/v2/distancematrix"
+        q = request.url.params
+        assert q["api_key"] == FAKE_KEY
+        assert q["vehicle"] == "car"
+        if self.fail_from is not None and len(self.requests) > self.fail_from:
+            return json_response({"error": {"code": "INTERNAL"}}, 500)
+        origins, dests = parse_points(q["origins"]), parse_points(q["destinations"])
+        self.sizes.append((len(origins), len(dests)))
+        self.remaining -= 1
+        rows = []
+        for a in origins:
+            elements = []
+            for b in dests:
+                if (a, b) in self.not_found:
+                    elements.append({"status": "NOT_FOUND"})
+                else:
+                    d = fake_duration(a, b)
+                    elements.append({"distance": {"value": d * 10}, "duration": {"value": d}, "status": "OK"})
+            rows.append({"elements": elements})
+        return json_response({"rows": rows}, remaining=self.remaining)
+
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self)
