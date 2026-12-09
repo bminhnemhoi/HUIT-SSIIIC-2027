@@ -8,6 +8,7 @@ Ví dụ:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 
@@ -19,7 +20,7 @@ from cuunan.service.center import CommandCenter
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
+    if isinstance(sys.stdout, io.TextIOWrapper):  # Windows: bảng mã mặc định không in được tiếng Việt
         sys.stdout.reconfigure(encoding="utf-8")
     s = get_settings()
     ap = argparse.ArgumentParser(prog="cuunan-replay", description="Phát lại kịch bản thảm họa và đo chỉ số")

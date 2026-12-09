@@ -28,6 +28,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, Protocol, TypeGuard
 
 import vietnamadminunits
 from vietnamadminunits import convert_address, parse_address
@@ -141,7 +142,7 @@ class AdminResolver:
                 for r in rows:
                     old_full = f"{r['ward']}, {r['district']}, {r['province']}"
                     conv = _safe(convert_address, old_full)
-                    if conv is None or not conv.ward_code or not self._in_scope(conv.province):
+                    if not _complete(conv) or not self._in_scope(conv.province):
                         continue
                     code = str(conv.ward_code)
                     old_prov = _clean(r["provinceShort"])
@@ -289,7 +290,7 @@ class AdminResolver:
         out: list[AdminMatch] = []
         old_style = bool(_OLD_MARKERS.search(hay))
         conv = _safe(convert_address, chunk)
-        if conv is not None and conv.ward_code and self._in_scope(conv.province):
+        if _complete(conv) and self._in_scope(conv.province):
             old = getattr(conv, "OldAdminUnit", None)
             score = 0.0
             if old is not None:
@@ -310,7 +311,7 @@ class AdminResolver:
                 )
             )
         parsed = _safe(parse_address, chunk)
-        if parsed is not None and parsed.ward_code and self._in_scope(parsed.province):
+        if _complete(parsed) and self._in_scope(parsed.province):
             needle = _short_ward_needle(parsed.short_ward, parsed.ward_type)
             score = 2.0 * _contains(hay, needle) + 1.0 * _contains(hay, parsed.short_province)
             # Tên xã mới trùng tên huyện cũ có trong câu ("huyện Tây Hòa") → gần như chắc là khớp nhầm
@@ -362,6 +363,24 @@ def _vau_rows(sql: str, params: tuple[str, ...] = ()) -> list[dict]:
     with sqlite3.connect(uri, uri=True) as conn:
         conn.row_factory = sqlite3.Row
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def _complete(unit: Any) -> TypeGuard[_Unit]:
+    """Kết quả của thư viện có đủ trường để dựng ``AdminMatch`` (mọi trường đều có thể là None)."""
+    return unit is not None and all(
+        getattr(unit, f, None) is not None for f in ("ward", "province", "ward_code", "latitude", "longitude")
+    )
+
+
+class _Unit(Protocol):
+    ward: str
+    province: str
+    ward_code: str
+    latitude: float
+    longitude: float
+    short_ward: str | None
+    ward_type: str | None
+    short_province: str | None
 
 
 def _safe(fn, text: str):  # type: ignore[no-untyped-def]

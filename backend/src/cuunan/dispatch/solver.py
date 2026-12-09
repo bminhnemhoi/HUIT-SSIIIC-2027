@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from importlib.metadata import version as _pkg_version
+from typing import Any
 
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
@@ -96,7 +97,7 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], now: datetime) -> Disp
                 id=j,
                 location=len(teams) + j,
                 default_service=SERVICE_S,
-                pickup=[people],
+                pickup=vroom.Amount([people]),
                 priority=_priority(inc),
                 description=inc.incident_id,
             )
@@ -105,7 +106,8 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], now: datetime) -> Disp
     routes = sol.routes
     assignments: list[Assignment] = []
     served: set[str] = set()
-    for row in routes.itertuples():
+    for row in routes.itertuples(index=False):
+        row: Any = row  # namedtuple động của pandas: type, id, vehicle_id, arrival
         if row.type != "job":
             continue
         inc = jobs[int(row.id)]

@@ -102,7 +102,7 @@ class AnthropicClient:
 
     def __init__(self, small: str, large: str, timeout_s: float = 60.0) -> None:
         try:
-            import anthropic  # phụ thuộc tùy chọn: uv sync --extra cloud
+            import anthropic  # pyright: ignore[reportMissingImports]  # tùy chọn: uv sync --extra cloud
         except ImportError as exc:  # pragma: no cover
             raise LlmError("chưa cài gói anthropic (uv sync --extra cloud)") from exc
         self._anthropic = anthropic
