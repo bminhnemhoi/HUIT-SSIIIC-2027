@@ -13,6 +13,7 @@ import { useDecidePlan, useIncidents, usePlans, useProposeDispatch, useTeams } f
 import type { DispatchPlan, IncidentView, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { describeTravelSource } from "@/lib/travel-source";
 import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
@@ -154,6 +155,8 @@ function PlanCard({
   const [note, setNote] = useState("");
   const isChief = identity.role === "chi_huy";
   const hasOrders = plan.assignments.length > 0;
+  const travel = describeTravelSource(plan.closures_snapshot);
+  const anyRouted = travel.lines.some((l) => l.routed);
 
   const send = (approve: string[]) =>
     decide.mutate(
@@ -186,13 +189,28 @@ function PlanCard({
       </header>
 
       <div className="space-y-4 px-4 py-3">
-        <p className="flex items-start gap-2 rounded-sm border border-review bg-review-soft px-3 py-2 text-[0.8125rem] text-review-ink">
+        <div className="flex items-start gap-2 rounded-sm border border-review bg-review-soft px-3 py-2 text-[0.8125rem] text-review-ink">
           <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            Thời gian tới nơi (ETA) chỉ là <strong>ước tính</strong> từ ma trận tính sẵn, chưa phản ánh đường ngập lúc này. Ma trận:{" "}
-            <span className="font-mono text-xs">{plan.closures_snapshot}</span>. Kiểm tra với đội trước khi duyệt.
-          </span>
-        </p>
+          <div className="min-w-0 space-y-1">
+            <p>
+              Thời gian tới nơi (ETA) chỉ là <strong>ước tính</strong>
+              {anyRouted ? " theo đường bộ bình thường" : " theo khoảng cách"}
+              {travel.floodIgnored ? ", chưa tính đường ngập hay sạt lở lúc này" : ""}. Kiểm tra với đội trước khi duyệt.
+            </p>
+            <dl
+              aria-label="Nguồn thời gian di chuyển theo phương tiện"
+              className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs"
+              title={travel.raw}
+            >
+              {travel.lines.map((l) => (
+                <div key={`${l.label}-${l.text}`} className="contents">
+                  <dt className="font-semibold">{l.label}</dt>
+                  <dd className="text-ink">{l.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
 
         {hasOrders ? (
           <div className="overflow-x-auto">
