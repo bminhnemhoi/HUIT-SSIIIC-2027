@@ -1,0 +1,188 @@
+{
+  "scenario_id": "S1-dong-dak-lak-2025-11",
+  "title": "Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025",
+  "synthetic": true,
+  "base_time": "2025-11-19T18:00:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "duration_s": 129600,
+  "end_time": "2025-11-21T06:00:00+07:00",
+  "message_count": 77,
+  "incident_count": 52,
+  "target_message_count": [
+    72,
+    80
+  ],
+  "seed": 20251119,
+  "jitter_km_max": 1.5,
+  "jitter_seed": 20251120,
+  "label_review_status": "CHUA_RA_SOAT",
+  "communes": [
+    {
+      "admin_old": "xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22294",
+      "admin_new": "xã Hòa Thịnh, tỉnh Đắk Lắk",
+      "ward_code": "22276",
+      "old_centroid": [
+        12.877373,
+        109.259364
+      ],
+      "new_centroid": [
+        12.8896,
+        109.257
+      ]
+    },
+    {
+      "admin_old": "xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22285",
+      "admin_new": "xã Hòa Mỹ, tỉnh Đắk Lắk",
+      "ward_code": "22285",
+      "old_centroid": [
+        12.898827,
+        109.193951
+      ],
+      "new_centroid": [
+        12.8858,
+        109.158
+      ]
+    },
+    {
+      "admin_old": "xã Sơn Thành Đông, huyện Tây Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22250",
+      "admin_new": "xã Sơn Thành, tỉnh Đắk Lắk",
+      "ward_code": "22250",
+      "old_centroid": [
+        12.950041,
+        109.098821
+      ],
+      "new_centroid": [
+        12.9447,
+        109.083
+      ]
+    },
+    {
+      "admin_old": "xã Hòa Thắng, huyện Phú Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22324",
+      "admin_new": "xã Phú Hòa 1, tỉnh Đắk Lắk",
+      "ward_code": "22319",
+      "old_centroid": [
+        13.043303,
+        109.24747
+      ],
+      "new_centroid": [
+        13.0296,
+        109.176
+      ]
+    },
+    {
+      "admin_old": "xã Hòa An, huyện Phú Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22315",
+      "admin_new": "phường Tuy Hòa, tỉnh Đắk Lắk",
+      "ward_code": "22015",
+      "old_centroid": [
+        13.055008,
+        109.274232
+      ],
+      "new_centroid": [
+        13.0799,
+        109.289
+      ]
+    },
+    {
+      "admin_old": "phường Phú Lâm, thành phố Tuy Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22240",
+      "admin_new": "phường Phú Yên, tỉnh Đắk Lắk",
+      "ward_code": "22240",
+      "old_centroid": [
+        13.048735,
+        109.310605
+      ],
+      "new_centroid": [
+        13.044,
+        109.315
+      ]
+    },
+    {
+      "admin_old": "phường Hòa Hiệp Trung, thị xã Đông Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22261",
+      "admin_new": "phường Hòa Hiệp, tỉnh Đắk Lắk",
+      "ward_code": "22261",
+      "old_centroid": [
+        12.995182,
+        109.372372
+      ],
+      "new_centroid": [
+        12.9917,
+        109.372
+      ]
+    },
+    {
+      "admin_old": "xã An Hiệp, huyện Tuy An, tỉnh Phú Yên",
+      "old_ward_code": "22150",
+      "admin_new": "xã Ô Loan, tỉnh Đắk Lắk",
+      "ward_code": "22147",
+      "old_centroid": [
+        13.2435,
+        109.223683
+      ],
+      "new_centroid": [
+        13.2533,
+        109.253
+      ]
+    },
+    {
+      "admin_old": "xã Xuân Phước, huyện Đồng Xuân, tỉnh Phú Yên",
+      "old_ward_code": "22111",
+      "admin_new": "xã Xuân Phước, tỉnh Đắk Lắk",
+      "ward_code": "22111",
+      "old_centroid": [
+        13.288596,
+        109.069098
+      ],
+      "new_centroid": [
+        13.2968,
+        109.066
+      ]
+    },
+    {
+      "admin_old": "thị trấn La Hai, huyện Đồng Xuân, tỉnh Phú Yên",
+      "old_ward_code": "22081",
+      "admin_new": "xã Đồng Xuân, tỉnh Đắk Lắk",
+      "ward_code": "22081",
+      "old_centroid": [
+        13.379252,
+        109.110711
+      ],
+      "new_centroid": [
+        13.391,
+        109.094
+      ]
+    },
+    {
+      "admin_old": "xã Sơn Hà, huyện Sơn Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22201",
+      "admin_new": "xã Sơn Hòa, tỉnh Đắk Lắk",
+      "ward_code": "22165",
+      "old_centroid": [
+        13.057838,
+        109.057209
+      ],
+      "new_centroid": [
+        13.106,
+        108.991
+      ]
+    }
+  ],
+  "files": {
+    "messages": "messages.jsonl",
+    "labels": "labels.jsonl",
+    "datasheet": "datasheet.md"
+  },
+  "reference": {
+    "teams": "../../reference/teams.json",
+    "flood_zones": "../../reference/flood_zones.geojson",
+    "admin_aliases": "../../reference/admin_aliases.csv"
+  },
+  "generator": "data/tools/build_s1.py",
+  "vietnamadminunits_version": "1.0.4",
+  "license": "CC BY 4.0"
+}

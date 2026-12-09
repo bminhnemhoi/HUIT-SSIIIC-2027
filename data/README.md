@@ -1,0 +1,55 @@
+# data/: dữ liệu tổng hợp cho demo và đánh giá
+
+> Mọi thứ trong thư mục này là **dữ liệu TỔNG HỢP**. Tin nhắn do trợ lý AI viết theo mẫu hình báo chí, không phải tin của người thật. Nhãn vàng là bản đề xuất của AI và **phải được con người rà soát** trước khi dùng để báo cáo số đo.
+
+## Cấu trúc
+
+```
+data/
+├── README.md
+├── scenarios/
+│   └── S1-dong-dak-lak-2025-11/   Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025
+│       ├── messages.jsonl         77 tin kêu cứu, sắp theo t_offset_s (giây từ mốc gốc)
+│       ├── labels.jsonl           nhãn vàng, khóa theo msg_id (định dạng skill + hazards, water_trend,
+│       │                          reporter_is_victim, ward_code, tags)
+│       ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
+│       └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
+├── reference/
+│   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
+│   ├── flood_zones.geojson        10 đa giác ngập TỔNG HỢP; thay bằng Copernicus EMSR848 khi đã tải
+│   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
+└── tools/
+    ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
+    └── check_scenario.py          kiểm tra định dạng, PII, thẻ, reference, phân bố; chỉ dùng thư viện chuẩn
+```
+
+Tên mới, mã xã và tâm đơn vị lấy từ gói `vietnamadminunits` (MIT). Trong `admin_aliases.csv`, `lat, lon` là tâm đơn vị **cũ**, `new_lat, new_lon` là tâm đơn vị mới, `pkg_parse_ok` cho biết gói có tự phân tích đúng biến thể đó không.
+
+## Quy ước PII (bắt buộc)
+
+- **Số điện thoại** chỉ có dạng `0900000xxx` (được viết `0900.000.xxx`). Mọi số khác bị `check_scenario.py` và hook `.claude/hooks/scan_pii.py` chặn.
+- **Email** chỉ dùng `@example.com`.
+- **Tên người** là cách gọi kèm chữ cái đầu: "ông T.", "anh Q.". Không có họ tên đầy đủ.
+- **Không có** đường dẫn mạng xã hội, ảnh hay video thật. Tệp đính kèm dùng đường dẫn giữ chỗ `synthetic://...`.
+- **Tọa độ hộ dân** là tâm xã cũ cộng nhiễu ngẫu nhiên tối đa 1,5 km, không phải địa chỉ thật.
+- Dữ liệu thật của người dân, nếu sau này có, **không** được đặt trong `data/`.
+
+## Lệnh
+
+```bash
+export PYTHONIOENCODING=utf-8
+# sinh lại S1 và dữ liệu tham chiếu (cần vietnamadminunits)
+uv run --no-project --with vietnamadminunits python data/tools/build_s1.py
+# kiểm tra; thêm --update-datasheet để ghi lại bảng phân bố vào datasheet.md
+uv run --no-project --with vietnamadminunits python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
+```
+
+`check_scenario.py` cũng chạy được bằng `python` thường; khi đó nó bỏ qua bước đối chiếu với `vietnamadminunits`. Mã thoát 0 nghĩa là không có lỗi và mọi phân bố nằm trong mục tiêu của skill.
+
+## Thêm kịch bản mới
+
+Làm theo `.claude/skills/tao-kich-ban-phat-lai/SKILL.md`: viết script sinh riêng trong `tools/`, chạy `check_scenario.py` cho tới khi đạt, viết `datasheet.md`, rồi thêm một dòng vào `docs/KHAI-BAO-SU-DUNG-AI.md` (công cụ AI nào sinh, ai rà soát nhãn).
+
+## Giấy phép
+
+Dữ liệu tổng hợp của đội: CC BY 4.0. Dữ liệu đơn vị hành chính: từ `vietnamadminunits` (MIT).
