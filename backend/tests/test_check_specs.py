@@ -1,4 +1,8 @@
-"""Bộ kiểm cấu trúc spec (tools/check_specs.py): spec hợp lệ thì qua, mỗi luật có một ca hỏng."""
+"""Bộ kiểm cấu trúc spec (tools/check_specs.py): spec hợp lệ thì qua, mỗi luật có một ca hỏng.
+
+Thư mục chỉ có spec.md là bản nháp: chỉ luật cứng (thuật ngữ cấm, PII, "Priority: P1") là LỖI, còn lại là
+CẢNH BÁO. Có plan.md hoặc tasks.md (hoặc --strict) là gói đầy đủ: mọi luật là LỖI. F-MAP luôn là CẢNH BÁO.
+"""
 
 import importlib.util
 import re
@@ -16,6 +20,7 @@ sys.modules[_spec.name] = check_specs  # dataclass cần tìm thấy module khi 
 _spec.loader.exec_module(check_specs)
 
 SPEC_DIR = "specs/001-domain-state-machine"
+ERROR, WARNING = check_specs.ERROR, check_specs.WARNING
 
 FEATURES = """# Danh mục tính năng (bản thu nhỏ cho kiểm thử)
 
@@ -323,6 +328,17 @@ def explain(report) -> str:
     return "\n".join(str(f) for f in report.findings)
 
 
+def severities(report, code: str) -> set[str]:
+    return {f.severity for f in report.findings if f.code == code}
+
+
+def draft_files() -> dict[str, str]:
+    """Gói nháp: chỉ spec.md (cùng FEATURES và tệp bằng chứng), chưa có plan.md, tasks.md."""
+    files = valid_files()
+    del files[FILE_KEYS["plan"]], files[FILE_KEYS["tasks"]]
+    return files
+
+
 # ------------------------------------------------------------------ ca hợp lệ
 def test_valid_spec_dir_passes(tmp_path):
     report = check_specs.run(build(tmp_path, valid_files()))
@@ -478,13 +494,168 @@ MUTATIONS = [
 def test_rule_violation_is_reported(tmp_path, target, old, new, code):
     report = check_specs.run(build(tmp_path, mutate(valid_files(), target, old, new)))
     assert code in codes(report), explain(report)
+    # Gói đầy đủ: mọi luật là LỖI, riêng bảng ánh xạ 5.5 chỉ là CẢNH BÁO.
+    assert severities(report, code) == {WARNING if code == "F-MAP" else ERROR}, explain(report)
 
 
-def test_missing_required_file(tmp_path):
+DRAFT_MUTATIONS = [m for m in MUTATIONS if m[0] in ("spec", "features")]
+
+
+@pytest.mark.parametrize(
+    ("target", "old", "new", "code"),
+    DRAFT_MUTATIONS,
+    ids=[f"{m[3]}-{i:02d}" for i, m in enumerate(DRAFT_MUTATIONS)],
+)
+def test_draft_stage_downgrades_all_but_hard_rules(tmp_path, target, old, new, code):
+    report = check_specs.run(build(tmp_path, mutate(draft_files(), target, old, new)))
+    assert report.stages == {SPEC_DIR: check_specs.STAGE_DRAFT}
+    for finding in report.findings:
+        want = ERROR if finding.code in check_specs.HARD_RULES else WARNING
+        assert finding.severity == want, explain(report)
+    if code in check_specs.HARD_RULES:
+        assert severities(report, code) == {ERROR}, explain(report)
+
+
+@pytest.mark.parametrize("missing", ["plan", "tasks"])
+def test_plan_or_tasks_alone_makes_the_package_full(tmp_path, missing):
     files = valid_files()
-    del files[FILE_KEYS["tasks"]]
+    del files[FILE_KEYS[missing]]
     report = check_specs.run(build(tmp_path, files))
-    assert "D-FILES" in codes(report), explain(report)
+    assert report.stages == {SPEC_DIR: check_specs.STAGE_FULL}
+    assert severities(report, "D-FILES") == {ERROR}, explain(report)
+    assert any(f.path == FILE_KEYS[missing] for f in report.errors), explain(report)
+
+
+# ------------------------------------------------------------------ giai đoạn nháp và --strict
+UPSTREAM_DRAFT = """# Feature Specification: F01 — Lõi miền
+
+**Feature Branch**: `spec/F01-domain-state-machine`
+
+**Status**: Draft
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Chặn chuyển trạng thái sai [GĐ0] (Ưu tiên story: Cao)
+
+1. **Given** sự vụ ở `TRIAGED`, **When** chuyển thẳng sang `ASSIGNED`, **Then** bị từ chối.
+   [NEEDS CLARIFICATION: có ghi nhật ký lần bị chặn không?]
+
+## Requirements *(mandatory)*
+
+- **FR-001**: Hệ thống PHẢI từ chối chuyển không hợp lệ và lưu lần bị chặn vào PostgreSQL.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: 100% chuyển sai bị chặn.
+"""
+
+
+def upstream_draft_files(spec: str = UPSTREAM_DRAFT) -> dict[str, str]:
+    """Bản nháp viết theo mẫu gốc của Spec Kit, như các PR spec đầu tiên của đội."""
+    return {
+        FILE_KEYS["features"]: FEATURES,
+        FILE_KEYS["spec"]: spec,
+        f"{SPEC_DIR}/checklists/requirements.md": "# Checklist\n\n- [ ] CHK001 Đủ kịch bản chấp nhận\n",
+    }
+
+
+def test_valid_spec_alone_is_a_clean_draft(tmp_path):
+    report = check_specs.run(build(tmp_path, draft_files()))
+    assert report.findings == [], explain(report)
+    assert report.stages == {SPEC_DIR: check_specs.STAGE_DRAFT}
+
+
+def test_upstream_template_draft_only_warns(tmp_path, capsys):
+    root = build(tmp_path, upstream_draft_files())
+    report = check_specs.run(root)
+    assert report.errors == [], explain(report)
+    assert {"S-TITLE", "S-SECTION", "S-META", "X-CLARIFY", "S-TECH", "S-TARGET"} <= codes(report)
+    assert not any(f.code == "D-FILES" for f in report.findings), explain(report)
+    assert check_specs.main(["--root", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert f"CẢNH BÁO {SPEC_DIR}/spec.md:1: [S-TITLE]" in out
+    assert (
+        f"check_specs: đã kiểm 1 thư mục spec (0 đầy đủ, 1 nháp), 0 lỗi, {len(report.warnings)} cảnh báo."
+        in out
+    )
+
+
+HARD_DRAFT_CASES = [
+    ("[GĐ0] (Ưu tiên story: Cao)", "[GĐ0] (Priority: P1)", "spec", "S-PRIORITY"),
+    ("Chặn chuyển trạng thái sai", "Chặn chuyển kiểu Aegis", "spec", "X-BANNED"),
+    ("**Status**: Draft", "**Status**: Draft, hỏi chị Lan 0912 345 678", "spec", "X-PII"),
+    ("**Status**: Draft", "**Status**: Draft, góp ý gửi an.nguyen@gmail.com", "spec", "X-PII"),
+    ("Đủ kịch bản chấp nhận", "Không nhắc Spotlight Protocol", "checklist", "X-BANNED"),
+    ("Đủ kịch bản chấp nhận", "Gọi thử +84 912 345 678", "checklist", "X-PII"),
+]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "where", "code"),
+    HARD_DRAFT_CASES,
+    ids=[f"{c[3]}-{c[2]}-{i}" for i, c in enumerate(HARD_DRAFT_CASES)],
+)
+def test_hard_rules_stay_errors_in_draft_stage(tmp_path, old, new, where, code):
+    files = upstream_draft_files()
+    key = FILE_KEYS["spec"] if where == "spec" else f"{SPEC_DIR}/checklists/requirements.md"
+    assert old in files[key]
+    files[key] = files[key].replace(old, new, 1)
+    root = build(tmp_path, files)
+    report = check_specs.run(root)
+    assert report.stages == {SPEC_DIR: check_specs.STAGE_DRAFT}
+    assert {f.code for f in report.errors} == {code}, explain(report)
+    assert check_specs.main(["--root", str(root)]) == 1
+
+
+def test_synthetic_contacts_are_allowed_in_drafts(tmp_path):
+    spec = UPSTREAM_DRAFT.replace(
+        "**Status**: Draft", "**Status**: Draft, liên hệ mẫu 0900000123, demo@example.com"
+    )
+    report = check_specs.run(build(tmp_path, upstream_draft_files(spec)))
+    assert report.errors == [], explain(report)
+
+
+def test_strict_flag_checks_drafts_as_full_packages(tmp_path, capsys):
+    root = build(tmp_path, upstream_draft_files())
+    report = check_specs.run(root, strict=True)
+    assert report.stages == {SPEC_DIR: check_specs.STAGE_FULL}
+    assert {f.path for f in report.errors if f.code == "D-FILES"} == {FILE_KEYS["plan"], FILE_KEYS["tasks"]}
+    assert {"S-TITLE", "S-SECTION", "X-CLARIFY", "S-TECH", "S-TARGET"} <= {f.code for f in report.errors}
+    assert report.warnings == [], explain(report)
+    assert check_specs.main(["--root", str(root), str(root / SPEC_DIR)]) == 0
+    capsys.readouterr()
+    assert check_specs.main(["--root", str(root), "--strict", str(root / SPEC_DIR)]) == 1
+    out = capsys.readouterr().out
+    assert f"LỖI {SPEC_DIR}/spec.md:1: [S-TITLE]" in out
+    assert "(1 đầy đủ, 0 nháp)" in out
+
+
+def test_strict_draft_status_table_needs_tasks(tmp_path):
+    root = build(tmp_path, draft_files())
+    assert check_specs.run(root).findings == []
+    messages = [f.message for f in check_specs.run(root, strict=True).errors if f.code == "S-STATUS"]
+    assert any("T003 không có trong tasks.md" in m for m in messages), messages
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_mapping_table_findings_are_only_warnings(tmp_path, capsys, strict):
+    files = mutate(valid_files(), "features", "| Vai B | | Nháp |", "| Vai B | | Chưa tạo |")
+    root = build(tmp_path, files)
+    report = check_specs.run(root, strict=strict)
+    assert report.errors == [], explain(report)
+    assert severities(report, "F-MAP") == {WARNING}, explain(report)
+    assert check_specs.main(["--root", str(root), *(["--strict"] if strict else [])]) == 0
+    out = capsys.readouterr().out
+    assert "CẢNH BÁO docs/FEATURES.md:" in out
+    assert "0 lỗi, 1 cảnh báo." in out
+
+
+def test_missing_features_file_is_only_a_warning(tmp_path):
+    files = valid_files()
+    del files[FILE_KEYS["features"]]
+    report = check_specs.run(build(tmp_path, files))
+    assert report.errors == [], explain(report)
+    assert severities(report, "F-MAP") == {WARNING}
 
 
 def test_directory_must_match_feature_number_and_short_name(tmp_path):
@@ -517,10 +688,16 @@ def test_cli_exit_codes_and_message_format(tmp_path, capsys):
     capsys.readouterr()
     spec = root / FILE_KEYS["spec"]
     spec.write_text(SPEC.replace("Lõi miền chặn mọi", "Lõi miền dùng Ollama để chặn mọi"), encoding="utf-8")
+    features = root / FILE_KEYS["features"]
+    features.write_text(FEATURES.replace("| Vai C | | Chưa tạo |", "| Vai C | | Xong |"), encoding="utf-8")
     assert check_specs.main(["--root", str(root)]) == 1
-    out = capsys.readouterr().out
-    assert f"{SPEC_DIR}/spec.md:13: [S-TECH]" in out
-    assert "check_specs: đã kiểm 1 thư mục spec, 1 lỗi." in out
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == (
+        f"LỖI {SPEC_DIR}/spec.md:13: [S-TECH] spec không được chứa tên công nghệ 'Ollama' (để ở plan.md)"
+    )
+    assert lines[1].startswith("CẢNH BÁO docs/FEATURES.md:"), lines  # lỗi in trước cảnh báo
+    assert "[F-MAP]" in lines[1]
+    assert lines[-1] == "check_specs: đã kiểm 1 thư mục spec (1 đầy đủ, 0 nháp), 1 lỗi, 1 cảnh báo."
 
 
 def test_cli_rejects_unknown_directory(tmp_path):

@@ -1,15 +1,25 @@
 """Kiểm cấu trúc các thư mục spec `specs/NNN-ten-ngan/` theo quy ước của dự án.
 
-Quy ước ở `docs/FEATURES.md` mục 5; mẫu ở `.specify/templates/overrides/`. Mỗi lỗi in một dòng dạng
-`specs/011-triage-scoring/spec.md:42: [MÃ-LUẬT] mô tả`, để mở thẳng được trong trình soạn thảo.
+Quy ước ở `docs/FEATURES.md` mục 5; mẫu ở `.specify/templates/overrides/`. Mỗi phát hiện in một dòng dạng
+`LỖI specs/011-triage-scoring/spec.md:42: [MÃ-LUẬT] mô tả` (hoặc `CẢNH BÁO …`), để mở thẳng được trong
+trình soạn thảo.
+
+Mỗi thư mục spec ở một trong hai giai đoạn:
+  - nháp: mới có spec.md (có thể kèm checklists/ …). Không đòi plan.md, tasks.md; luật cấu trúc của mẫu chỉ
+    là CẢNH BÁO. Riêng luật cứng của hiến pháp vẫn là LỖI: thuật ngữ bị cấm (X-BANNED), số điện thoại hay
+    email có dáng thật (X-PII), ưu tiên story viết kiểu "Priority: P1" (S-PRIORITY).
+  - đầy đủ: đã có plan.md hoặc tasks.md, hoặc chạy với --strict. Mọi luật là LỖI.
+Kiểm bảng ánh xạ ở docs/FEATURES.md mục 5.5 (F-MAP) luôn chỉ là CẢNH BÁO.
 
 Cách dùng (từ gốc repo, chỉ cần Python 3.12, không cài thêm gì):
   python tools/check_specs.py                          # mọi specs/NNN-*/ và bảng ánh xạ FEATURES mục 5.5
   python tools/check_specs.py specs/011-triage-scoring # chỉ một thư mục
+  python tools/check_specs.py --strict                 # kiểm mọi thư mục như gói đầy đủ, kể cả bản nháp
   python tools/check_specs.py --summary                # in thêm số giờ việc còn mở theo vai và giai đoạn
   python tools/check_specs.py --no-evidence            # bỏ kiểm "đường dẫn bằng chứng có tồn tại không"
 
-Mã thoát: 0 khi không có lỗi; 1 khi có lỗi; 2 khi tham số sai. Chưa có spec nào thì vẫn thoát 0.
+Mã thoát: 0 khi không có LỖI (CẢNH BÁO không làm hỏng); 1 khi có LỖI; 2 khi tham số sai. Chưa có spec nào
+thì vẫn thoát 0.
 """
 
 from __future__ import annotations
@@ -26,6 +36,16 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FEATURES_REL = "docs/FEATURES.md"
+
+# ------------------------------------------------------------------ mức độ và giai đoạn
+ERROR = "LỖI"
+WARNING = "CẢNH BÁO"
+STAGE_DRAFT = "nháp"
+STAGE_FULL = "đầy đủ"
+# Luật cứng của hiến pháp: là LỖI ở mọi giai đoạn, kể cả thư mục nháp.
+HARD_RULES = frozenset({"X-BANNED", "X-PII", "S-PRIORITY"})
+# Bảng 5.5 được sửa bằng pull request riêng: chỉ CẢNH BÁO, kể cả khi --strict.
+WARNING_ONLY_RULES = frozenset({"F-MAP"})
 
 # ------------------------------------------------------------------ từ vựng của quy ước
 CONTRACTS = frozenset(
@@ -208,9 +228,10 @@ class Finding:
     line: int
     code: str
     message: str
+    severity: str = ERROR
 
     def __str__(self) -> str:
-        return f"{self.path}:{self.line}: [{self.code}] {self.message}"
+        return f"{self.severity} {self.path}:{self.line}: [{self.code}] {self.message}"
 
 
 @dataclass
@@ -320,9 +341,20 @@ class Report:
     open_hours: defaultdict[tuple[str, str], float] = field(default_factory=lambda: defaultdict(float))
     pending_violations: list[str] = field(default_factory=list)
     checked: int = 0
+    stages: dict[str, str] = field(default_factory=dict)  # thư mục spec → giai đoạn
+    stage: str = STAGE_FULL  # giai đoạn của thư mục đang kiểm
 
     def add(self, path: str, line: int, code: str, message: str) -> None:
-        self.findings.append(Finding(path, line, code, message))
+        lenient = code in WARNING_ONLY_RULES or (self.stage == STAGE_DRAFT and code not in HARD_RULES)
+        self.findings.append(Finding(path, line, code, message, WARNING if lenient else ERROR))
+
+    @property
+    def errors(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == ERROR]
+
+    @property
+    def warnings(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == WARNING]
 
 
 # ------------------------------------------------------------------ tiện ích
@@ -940,7 +972,7 @@ def _check_status_table(
             )
         if status == "Đạt" and not (TEST_REF_RE.search(proof) or BARE_TEST_RE.search(proof)):
             report.add(doc.rel, i + 1, "S-STATUS", f"{ac} 'Đạt' phải nêu kiểm thử chứng minh (CC-11)")
-        if status != "Đạt":
+        if status != "Đạt" and report.stage == STAGE_FULL:
             refs = TASK_ID_RE.findall(todo)
             if not refs:
                 report.add(
@@ -1251,9 +1283,28 @@ def iter_text_files(directory: Path) -> Iterator[Path]:
             yield path
 
 
-def check_spec_dir(directory: Path, root: Path, cat: Catalogue, report: Report, *, evidence: bool) -> None:
-    report.checked += 1
+def spec_stage(directory: Path, *, strict: bool) -> str:
+    """Nháp: chưa có plan.md và tasks.md. Đầy đủ: đã có một trong hai, hoặc khi chạy --strict."""
+    if strict or any((directory / name).is_file() for name in ("plan.md", "tasks.md")):
+        return STAGE_FULL
+    return STAGE_DRAFT
+
+
+def check_spec_dir(
+    directory: Path, root: Path, cat: Catalogue, report: Report, *, evidence: bool, strict: bool = False
+) -> None:
     rel_dir = _rel(directory, root)
+    report.checked += 1
+    report.stage = report.stages[rel_dir] = spec_stage(directory, strict=strict)
+    try:
+        _check_spec_dir(directory, rel_dir, root, cat, report, evidence=evidence)
+    finally:
+        report.stage = STAGE_FULL
+
+
+def _check_spec_dir(
+    directory: Path, rel_dir: str, root: Path, cat: Catalogue, report: Report, *, evidence: bool
+) -> None:
     dm = DIR_RE.match(directory.name)
     if not dm:
         report.add(
@@ -1263,7 +1314,7 @@ def check_spec_dir(directory: Path, root: Path, cat: Catalogue, report: Report, 
     for name in ("spec.md", "plan.md", "tasks.md"):
         if (directory / name).is_file():
             docs[name] = Doc.load(directory / name, root)
-        else:
+        elif name == "spec.md" or report.stage == STAGE_FULL:
             report.add(f"{rel_dir}/{name}", 1, "D-FILES", f"thiếu tệp bắt buộc {name}")
     for path in iter_text_files(directory):
         top = path.parent == directory and path.name in docs
@@ -1329,12 +1380,14 @@ def discover(root: Path) -> list[Path]:
     return sorted(p for p in specs.iterdir() if p.is_dir()) if specs.is_dir() else []
 
 
-def run(root: Path, targets: Sequence[Path] | None = None, *, evidence: bool = True) -> Report:
-    """Kiểm `targets` (None = mọi thư mục trong specs/ và cả bảng 5.5)."""
+def run(
+    root: Path, targets: Sequence[Path] | None = None, *, evidence: bool = True, strict: bool = False
+) -> Report:
+    """Kiểm `targets` (None = mọi thư mục trong specs/ và cả bảng 5.5); `strict` coi mọi thư mục là đầy đủ."""
     report = Report()
     cat = load_catalogue(root, report)
     for directory in discover(root) if targets is None else targets:
-        check_spec_dir(directory, root, cat, report, evidence=evidence)
+        check_spec_dir(directory, root, cat, report, evidence=evidence, strict=strict)
     if targets is None and cat.features:
         check_mapping_table(cat, root, report)
     report.findings = sorted(set(report.findings))
@@ -1372,6 +1425,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--summary", action="store_true", help="in thêm số giờ việc còn mở theo vai và giai đoạn"
     )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="kiểm mọi thư mục như gói đầy đủ (spec + plan + tasks): luật cấu trúc là LỖI cả với bản nháp",
+    )
     args = parser.parse_args(argv)
     root = args.root.resolve()
     targets: list[Path] | None = None
@@ -1384,14 +1442,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             if path.parent != (root / "specs").resolve():
                 parser.error(f"{d} không nằm ngay trong {(root / 'specs').as_posix()}/")
             targets.append(path)
-    report = run(root, targets, evidence=not args.no_evidence)
-    for finding in report.findings:
+    report = run(root, targets, evidence=not args.no_evidence, strict=args.strict)
+    errors, warnings = report.errors, report.warnings
+    for finding in errors + warnings:
         print(finding)
     if args.summary:
         print_summary(report)
-    verdict = f"{len(report.findings)} lỗi" if report.findings else "không có lỗi"
-    print(f"check_specs: đã kiểm {report.checked} thư mục spec, {verdict}.")
-    return 1 if report.findings else 0
+    drafts = sum(stage == STAGE_DRAFT for stage in report.stages.values())
+    if drafts:
+        print(
+            f"Thư mục nháp (chưa có plan.md, tasks.md): chỉ {', '.join(sorted(HARD_RULES))} là LỖI;"
+            " thêm --strict để kiểm như gói đầy đủ."
+        )
+    print(
+        f"check_specs: đã kiểm {report.checked} thư mục spec"
+        f" ({report.checked - drafts} {STAGE_FULL}, {drafts} {STAGE_DRAFT}),"
+        f" {len(errors)} lỗi, {len(warnings)} cảnh báo."
+    )
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
