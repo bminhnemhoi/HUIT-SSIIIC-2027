@@ -8,7 +8,10 @@ from __future__ import annotations
 import re
 from itertools import pairwise
 
-PHONE = re.compile(r"(?<!\d)(?:\+?84|0)[\s.-]?[35789](?:[\s.-]?\d){8}(?!\d)")
+from cuunan.nlp.normalize import PHONE
+
+__all__ = ["EMAIL", "HONORIFICS", "PHONE", "has_honorific_name", "has_phone_or_email"]
+
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
 # Danh xưng đứng trước tên người: "bà Nguyễn Thị Lan", "anh Tuấn", "ba Lan" (không dấu).
