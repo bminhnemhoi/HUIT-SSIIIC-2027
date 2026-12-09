@@ -4,3 +4,13 @@ docs/HUIT-SSIIC-2026/05-email-hoi-btc.md
 docs/HUIT-SSIIC-2026/06-email-moi-gvhd.md
 # Email gốc của BTC (header chứa email cá nhân) — chỉ lưu local, bản đã lược thông tin nằm ở source/xac-nhan-btc-2026-12-08.md
 mailxacnhancuabantochuc.txt
+# Email nháp gửi BTC về tên đề tài / tính nguyên gốc — chỉ lưu local
+docs/HUIT-SSIIC-2026/07-email-btc-ten-de-tai.md
+# Bí mật và môi trường
+.env
+.env.*
+!.env.example
+# Python / Node
+__pycache__/
+.venv/
+node_modules/
