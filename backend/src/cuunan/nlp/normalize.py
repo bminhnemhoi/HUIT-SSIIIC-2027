@@ -11,7 +11,17 @@ import re
 import threading
 import unicodedata
 
-_PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)[\s.-]?(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)")
+# SĐT di động Việt Nam ở mọi dạng người dân hay gõ: "0900000123", "090 000 0123", "09.00.00.01.23",
+# "(090) 0000123", "0900  000123", "+84 900000123", "(+84) 900000123", "+84 (0) 900000123".
+# Dùng chung cho bước che (``redact_phones``) và luật POL-003/POL-007 (``cuunan.policy.pii_patterns``).
+PHONE = re.compile(
+    r"(?<![\d.])"
+    r"(?:\(?\+?84\)?(?:[\s.\-]{0,2}\(0\))?|\(?0)"  # +84 / (+84) / 84 / +84 (0) / 0 / (0
+    r"[\s.\-]{0,2}[35789]"
+    r"(?:[\s.\-()]{0,2}\d){8}"
+    r"(?!\d)"
+)
+_PHONE = PHONE
 _SPACE = re.compile(r"\s+")
 _NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
 
@@ -94,7 +104,9 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 def canonical_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw)
-    if digits.startswith("84"):
+    if digits.startswith("840") and len(digits) == 12:  # "+84 (0) 900000123"
+        digits = digits[2:]
+    elif digits.startswith("84"):
         digits = "0" + digits[2:]
     return digits
 

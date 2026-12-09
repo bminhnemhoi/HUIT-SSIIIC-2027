@@ -1,0 +1,154 @@
+"""Mẫu nhận diện PII dùng chung cho các luật chính sách (POL-003, POL-007) và bước che dữ liệu.
+
+Hàm thuần, không gọi mạng. Cố ý bắt rộng (thà chặn nhầm một truy vấn còn hơn để lọt SĐT/tên ra ngoài).
+"""
+
+from __future__ import annotations
+
+import re
+from itertools import pairwise
+
+from cuunan.nlp.normalize import PHONE, fold
+
+__all__ = [
+    "EMAIL",
+    "HONORIFICS",
+    "HONORIFICS_VI",
+    "MIDDLE_NAMES",
+    "MIDDLE_NAMES_ASCII",
+    "PHONE",
+    "SURNAMES",
+    "SURNAMES_ASCII",
+    "full_name_at",
+    "has_coordinates",
+    "has_full_name",
+    "has_honorific_name",
+    "has_person_name",
+    "has_phone_or_email",
+    "name_follows",
+]
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+
+# Danh xưng đứng trước tên người: "bà Nguyễn Thị Lan", "anh Tuấn", "ba Lan" (không dấu).
+HONORIFICS_VI = frozenset(
+    {"ông", "bà", "anh", "chị", "em", "cô", "chú", "bác", "cháu", "cụ", "dì", "mợ", "thím"}
+)
+HONORIFICS = HONORIFICS_VI | frozenset(
+    {"ong", "ba", "chi", "co", "chu", "bac", "chau", "cu", "di", "mo", "thim"}
+)
+# Danh xưng CÓ DẤU không nhập nhằng với từ khác ("bà" khác "ba" = số ba): khi đó cả tên viết thường
+# ("bà lan") cũng là tên người, trừ các từ dưới đây ("bà con", "ông bà", "cụ già"...).
+_DIACRITIC_HONORIFICS = HONORIFICS_VI - {"anh", "em"}
+_NOT_A_NAME = frozenset(
+    {
+        "con", "nội", "ngoại", "già", "cả", "ấy", "đó", "này", "kia", "ta", "nó", "mình", "và", "với",
+        "ở", "tại", "bị", "đã", "đang", "cần", "kẹt", "lão", "bà", "ông", "cụ", "cháu", "chủ", "hàng",
+        "xóm", "cũng", "thì", "mà", "đi", "về", "lên", "xuống", "không", "có", "được", "phải", "nhà",
+        "mẹ", "bầu", "bé", "em", "chị", "anh", "ý", "giáo", "mấy", "nào", "đâu", "gì", "trong", "ngoài",
+        "trên", "dưới", "thôn", "buôn", "ấp", "làng", "khu", "tổ", "xã", "phường", "huyện", "tỉnh",
+        "thị", "đường", "số",
+    }
+)  # fmt: skip
+_NOT_A_NAME_ASCII = frozenset(fold(w) for w in _NOT_A_NAME)
+
+# Họ phổ biến (khoảng 90% dân số) và tên đệm "Văn"/"Thị": dấu hiệu họ tên đầy đủ không kèm danh xưng.
+SURNAMES = frozenset(
+    {
+        "nguyễn", "trần", "lê", "phạm", "hoàng", "huỳnh", "phan", "vũ", "võ", "đặng", "bùi", "đỗ",
+        "hồ", "ngô", "dương", "lý",
+    }
+)  # fmt: skip
+SURNAMES_ASCII = frozenset(fold(s) for s in SURNAMES)
+MIDDLE_NAMES = frozenset({"văn", "thị"})
+MIDDLE_NAMES_ASCII = frozenset({"van", "thi"})
+# Từ đứng trước tên đường/khu đặt theo tên người ("đường Nguyễn Thị Minh Khai", "khu đô thị"...)
+_STREET_WORDS = frozenset(
+    {"đường", "phố", "đ", "hẻm", "ngõ", "kiệt", "duong", "pho", "d", "hem", "ngo", "kiet", "khu", "ql"}
+)
+
+# Vị trí của người dân viết trong văn bản tự do: tọa độ thập phân ("12.8896, 109.257", "12,8896 109,257"
+# kiểu dấu phẩy thập phân), độ-phút (12°53'), và Plus Code ("8X2V+QH", "7P2X8X2V+QH").
+_COORDS = re.compile(r"(?<![\d.,])-?\d{1,3}[.,]\d{2,}\s*[,;/\s]\s*-?\d{1,3}[.,]\d{2,}(?![\d.,]?\d)")
+_DMS = re.compile(r"\d{1,3}\s*°\s*\d{1,2}\s*['′]")
+_PLUS_CODE = re.compile(
+    r"(?<![0-9A-Za-z])[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(?![0-9A-Za-z])", re.I
+)
+_WORD_EDGE = re.compile(r"^[^\w]+|[^\w]+$")
+
+
+def has_phone_or_email(text: str) -> bool:
+    return bool(PHONE.search(text) or EMAIL.search(text))
+
+
+def has_coordinates(text: str) -> bool:
+    """Có tọa độ (thập phân, độ-phút) hoặc Plus Code trong văn bản tự do không."""
+    return bool(_COORDS.search(text) or _DMS.search(text) or _PLUS_CODE.search(text))
+
+
+def _bare(word: str) -> str:
+    return _WORD_EDGE.sub("", word)
+
+
+def name_follows(honorific: str, word: str) -> bool:
+    """``word`` đứng ngay sau danh xưng ``honorific`` có phải (một phần) tên người không.
+
+    Viết hoa chữ cái đầu thì là tên. Với danh xưng có dấu ("bà", "ông", "chị"...) thì cả tên viết thường
+    ("bà lan") cũng là tên, trừ các cụm thường gặp như "bà con", "ông bà", "bà ở thôn...".
+    Viết thường sau danh xưng không dấu ("ba nguoi", "ba thôn") không bị coi là tên.
+    """
+    bare = _bare(word)
+    if not bare[:1].isalpha():
+        return False
+    if bare[:1].isupper():
+        return True
+    if _bare(honorific).lower() not in _DIACRITIC_HONORIFICS:
+        return False
+    low = bare.lower()
+    return low not in (_NOT_A_NAME_ASCII if fold(low) == low else _NOT_A_NAME)
+
+
+def has_honorific_name(text: str) -> bool:
+    """Có cụm "danh xưng + tên" (dấu hiệu tên người) không, xem ``name_follows``.
+
+    Chỉ xét hai từ liền nhau trong cùng một vế (không cắt qua dấu phẩy/chấm).
+    """
+    words = text.split()
+    for a, b in pairwise(words):
+        if a[-1:] in ",.;:!?)" or _bare(a).lower() not in HONORIFICS:
+            continue
+        if name_follows(a, b):
+            return True
+    return False
+
+
+def full_name_at(words: list[str], i: int) -> bool:
+    """``words[i:i+3]`` có phải họ tên đầy đủ "Nguyễn Văn A" / "lê thị hoa" / "nguyen van a" không.
+
+    Dấu hiệu: họ phổ biến + tên đệm "Văn"/"Thị" + một từ nữa, trong cùng một vế. Bỏ qua khi đứng sau
+    từ chỉ đường/khu ("đường Nguyễn Thị Minh Khai", "khu đô thị") vì đó là địa danh, và "thị trấn".
+    """
+    if i + 2 >= len(words):
+        return False
+    a, b, c = words[i], words[i + 1], words[i + 2]
+    if a[-1:] in ",.;:!?)" or b[-1:] in ",.;:!?)" or not _bare(c)[:1].isalpha():
+        return False
+    sa, sb = _bare(a).lower(), _bare(b).lower()
+    surname = sa in SURNAMES or (fold(sa) == sa and sa in SURNAMES_ASCII)
+    middle = sb in MIDDLE_NAMES or (fold(sb) == sb and sb in MIDDLE_NAMES_ASCII)
+    if not (surname and middle):
+        return False
+    if fold(sb) == "thi" and fold(_bare(c)) in {"tran", "xa"}:  # "thị trấn", "thị xã"
+        return False
+    return not (i > 0 and _bare(words[i - 1]).lower() in _STREET_WORDS)
+
+
+def has_full_name(text: str) -> bool:
+    """Có họ tên đầy đủ (không cần danh xưng) ở bất kỳ vị trí nào, xem ``full_name_at``."""
+    words = text.split()
+    return any(full_name_at(words, i) for i in range(len(words)))
+
+
+def has_person_name(text: str) -> bool:
+    """Tên người theo một trong hai dấu hiệu: danh xưng + tên, hoặc họ + tên đệm + tên."""
+    return has_honorific_name(text) or has_full_name(text)

@@ -1,0 +1,1065 @@
+{
+ "about": "S1 sau phát lại bằng bộ quy tắc; đầu ra của solver TRƯỚC khi tách ma trận (geo/matrix.py). Dữ liệu tổng hợp.",
+ "now": "2025-11-21T05:20:51+07:00",
+ "incidents": [
+  {
+   "ref": "S1-0001",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 95.0,
+   "people_count": 6
+  },
+  {
+   "ref": "S1-0002",
+   "state": "TRIAGED",
+   "lat": 13.043303,
+   "lon": 109.24747,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 64.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0003",
+   "state": "TRIAGED",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 59.1,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0004",
+   "state": "TRIAGED",
+   "lat": 12.898827,
+   "lon": 109.193951,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 77.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0005",
+   "state": "TRIAGED",
+   "lat": 13.288596,
+   "lon": 109.069098,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 89.5,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0006",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 81.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0007",
+   "state": "TRIAGED",
+   "lat": 12.995182,
+   "lon": 109.372372,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 75.4,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0008",
+   "state": "TRIAGED",
+   "lat": 13.055008,
+   "lon": 109.274232,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 89.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0009",
+   "state": "TRIAGED",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "xa",
+   "category": "P2",
+   "urgency": 75.2,
+   "people_count": 6
+  },
+  {
+   "ref": "S1-0010",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 27.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0012",
+   "state": "STALE",
+   "lat": 12.950041,
+   "lon": 109.098821,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 37.3,
+   "people_count": 2
+  },
+  {
+   "ref": "S1-0014",
+   "state": "TRIAGED",
+   "lat": 13.2435,
+   "lon": 109.223683,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 74.6,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0015",
+   "state": "TRIAGED",
+   "lat": 13.043303,
+   "lon": 109.24747,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 26.5,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0017",
+   "state": "TRIAGED",
+   "lat": 12.898827,
+   "lon": 109.193951,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 27.1,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0018",
+   "state": "TRIAGED",
+   "lat": 13.379252,
+   "lon": 109.110711,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 73.6,
+   "people_count": 5
+  },
+  {
+   "ref": "S1-0019",
+   "state": "TRIAGED",
+   "lat": 12.898827,
+   "lon": 109.193951,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 54.5,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0020",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 50.0,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0021",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "xa",
+   "category": "P2",
+   "urgency": 41.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0022",
+   "state": "TRIAGED",
+   "lat": 13.379252,
+   "lon": 109.110711,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 58.5,
+   "people_count": 6
+  },
+  {
+   "ref": "S1-0023",
+   "state": "TRIAGED",
+   "lat": 12.8858,
+   "lon": 109.158,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 37.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0024",
+   "state": "TRIAGED",
+   "lat": 13.379252,
+   "lon": 109.110711,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 52.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0026",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "P1",
+   "urgency": 72.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0027",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 21.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0028",
+   "state": "TRIAGED",
+   "lat": 13.043303,
+   "lon": 109.24747,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 50.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0029",
+   "state": "TRIAGED",
+   "lat": 12.898827,
+   "lon": 109.193951,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 58.3,
+   "people_count": 2
+  },
+  {
+   "ref": "S1-0031",
+   "state": "TRIAGED",
+   "lat": 13.106,
+   "lon": 108.991,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 44.8,
+   "people_count": 7
+  },
+  {
+   "ref": "S1-0033",
+   "state": "TRIAGED",
+   "lat": 12.995182,
+   "lon": 109.372372,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 51.0,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0035",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 42.3,
+   "people_count": 7
+  },
+  {
+   "ref": "S1-0036",
+   "state": "TRIAGED",
+   "lat": 12.995182,
+   "lon": 109.372372,
+   "resolution": "thon_to",
+   "category": "P2",
+   "urgency": 42.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0037",
+   "state": "TRIAGED",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 48.6,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0041",
+   "state": "TRIAGED",
+   "lat": 13.044,
+   "lon": 109.315,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 27.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0042",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "P3",
+   "urgency": 37.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0043",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 64.0,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0045",
+   "state": "TRIAGED",
+   "lat": 13.288596,
+   "lon": 109.069098,
+   "resolution": "thon_to",
+   "category": "P2",
+   "urgency": 51.5,
+   "people_count": 60
+  },
+  {
+   "ref": "S1-0046",
+   "state": "TRIAGED",
+   "lat": 13.2435,
+   "lon": 109.223683,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 43.6,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0048",
+   "state": "TRIAGED",
+   "lat": 12.950041,
+   "lon": 109.098821,
+   "resolution": "xa",
+   "category": "P2",
+   "urgency": 47.9,
+   "people_count": 40
+  },
+  {
+   "ref": "S1-0049",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 44.4,
+   "people_count": 47
+  },
+  {
+   "ref": "S1-0050",
+   "state": "REVIEW",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "xa",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 66.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0051",
+   "state": "TRIAGED",
+   "lat": 13.055008,
+   "lon": 109.274232,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 21.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0052",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 21.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0053",
+   "state": "STALE",
+   "lat": 13.055008,
+   "lon": 109.274232,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 32.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0054",
+   "state": "TRIAGED",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 66.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0055",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 37.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0057",
+   "state": "TRIAGED",
+   "lat": 13.043303,
+   "lon": 109.24747,
+   "resolution": "xa",
+   "category": "P2",
+   "urgency": 40.6,
+   "people_count": 6
+  },
+  {
+   "ref": "S1-0058",
+   "state": "TRIAGED",
+   "lat": 12.950041,
+   "lon": 109.098821,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 28.1,
+   "people_count": 5
+  },
+  {
+   "ref": "S1-0060",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "P3",
+   "urgency": 35.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0061",
+   "state": "TRIAGED",
+   "lat": 13.106,
+   "lon": 108.991,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 51.0,
+   "people_count": 3
+  },
+  {
+   "ref": "S1-0062",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 66.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0064",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 37.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0065",
+   "state": "TRIAGED",
+   "lat": 12.877373,
+   "lon": 109.259364,
+   "resolution": "thon_to",
+   "category": "P2",
+   "urgency": 45.5,
+   "people_count": 12
+  },
+  {
+   "ref": "S1-0067",
+   "state": "TRIAGED",
+   "lat": 12.995182,
+   "lon": 109.372372,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 16.6,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0069",
+   "state": "TRIAGED",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 23.1,
+   "people_count": 5
+  },
+  {
+   "ref": "S1-0070",
+   "state": "STALE",
+   "lat": 13.379252,
+   "lon": 109.110711,
+   "resolution": "thon_to",
+   "category": "P2",
+   "urgency": 52.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0072",
+   "state": "STALE",
+   "lat": 13.048735,
+   "lon": 109.310605,
+   "resolution": "thon_to",
+   "category": "P1",
+   "urgency": 37.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0073",
+   "state": "TRIAGED",
+   "lat": 13.288596,
+   "lon": 109.069098,
+   "resolution": "xa",
+   "category": "P1",
+   "urgency": 65.1,
+   "people_count": 4
+  },
+  {
+   "ref": "S1-0074",
+   "state": "NEED_INFO",
+   "lat": null,
+   "lon": null,
+   "resolution": "khong_ro",
+   "category": "CHO_NGUOI_DUYET",
+   "urgency": 43.5,
+   "people_count": null
+  },
+  {
+   "ref": "S1-0075",
+   "state": "TRIAGED",
+   "lat": 13.391,
+   "lon": 109.094,
+   "resolution": "xa",
+   "category": "P3",
+   "urgency": 37.1,
+   "people_count": 5
+  },
+  {
+   "ref": "S1-0076",
+   "state": "TRIAGED",
+   "lat": 13.0799,
+   "lon": 109.289,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 37.8,
+   "people_count": 25
+  },
+  {
+   "ref": "S1-0077",
+   "state": "TRIAGED",
+   "lat": 13.043303,
+   "lon": 109.24747,
+   "resolution": "thon_to",
+   "category": "P3",
+   "urgency": 26.5,
+   "people_count": null
+  }
+ ],
+ "teams": [
+  {
+   "team_id": "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+   "name": "Đội ca nô tình nguyện Tuy Hòa (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 8,
+   "lat": 13.044,
+   "lon": 109.315,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "61fd44f6-b986-44cb-ab14-31249df98718",
+   "name": "Nhóm ca nô tình nguyện Tây Hòa (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "lat": 13.0019,
+   "lon": 109.244,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+   "name": "Tổ dân quân xã Hòa Thịnh (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "lat": 12.8896,
+   "lon": 109.257,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "9e558b5d-047d-4d93-bdbb-844204233b3a",
+   "name": "Tổ cơ động mô phỏng đơn vị Bộ đội Biên phòng (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 12,
+   "lat": 12.9917,
+   "lon": 109.372,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+   "name": "Tổ xe lội nước mô phỏng đơn vị quân đội (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 20,
+   "lat": 13.0799,
+   "lon": 109.289,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+   "name": "Tổ sơ cấp cứu và tiếp tế mô phỏng Hội Chữ thập đỏ (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 4,
+   "lat": 13.1366,
+   "lon": 109.252,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "e3a8212b-9556-4809-93a7-46ef9f127842",
+   "name": "Tổ dân quân xã Đồng Xuân (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "lat": 13.391,
+   "lon": 109.094,
+   "status": "san_sang"
+  },
+  {
+   "team_id": "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+   "name": "Tổ dân quân xã Sơn Hòa (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 8,
+   "lat": 13.106,
+   "lon": 108.991,
+   "status": "san_sang"
+  }
+ ],
+ "plans": {
+  "all": {
+   "solver": "vroom",
+   "solver_version": "pyvroom-1.15.2",
+   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
+   "assignments": [
+    [
+     "S1-0037",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     5.0
+    ],
+    [
+     "S1-0003",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     20.0
+    ],
+    [
+     "S1-0054",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     35.0
+    ],
+    [
+     "S1-0019",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     88.8
+    ],
+    [
+     "S1-0029",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     103.8
+    ],
+    [
+     "S1-0004",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     118.8
+    ],
+    [
+     "S1-0043",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     9.7
+    ],
+    [
+     "S1-0020",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     24.7
+    ],
+    [
+     "S1-0006",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     39.7
+    ],
+    [
+     "S1-0033",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     2.7
+    ],
+    [
+     "S1-0007",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     17.7
+    ],
+    [
+     "S1-0001",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     158.2
+    ],
+    [
+     "S1-0005",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     139.6
+    ],
+    [
+     "S1-0073",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     154.6
+    ],
+    [
+     "S1-0022",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     216.0
+    ],
+    [
+     "S1-0008",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     39.4
+    ],
+    [
+     "S1-0028",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     67.8
+    ],
+    [
+     "S1-0002",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     82.8
+    ],
+    [
+     "S1-0018",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     15.6
+    ],
+    [
+     "S1-0024",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     30.6
+    ],
+    [
+     "S1-0061",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     1.0
+    ],
+    [
+     "S1-0014",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     138.8
+    ],
+    [
+     "S1-0072",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     252.9
+    ]
+   ],
+   "unassigned": [
+    "S1-0009",
+    "S1-0021",
+    "S1-0036",
+    "S1-0045",
+    "S1-0048",
+    "S1-0057",
+    "S1-0065",
+    "S1-0070"
+   ]
+  },
+  "triaged": {
+   "solver": "vroom",
+   "solver_version": "pyvroom-1.15.2",
+   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
+   "assignments": [
+    [
+     "S1-0037",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     5.0
+    ],
+    [
+     "S1-0003",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     20.0
+    ],
+    [
+     "S1-0054",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     35.0
+    ],
+    [
+     "S1-0029",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     88.8
+    ],
+    [
+     "S1-0004",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     103.8
+    ],
+    [
+     "S1-0019",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     118.8
+    ],
+    [
+     "S1-0006",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     9.7
+    ],
+    [
+     "S1-0020",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     24.7
+    ],
+    [
+     "S1-0043",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     39.7
+    ],
+    [
+     "S1-0033",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     2.7
+    ],
+    [
+     "S1-0007",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     17.7
+    ],
+    [
+     "S1-0001",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     158.2
+    ],
+    [
+     "S1-0014",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     82.0
+    ],
+    [
+     "S1-0022",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     178.5
+    ],
+    [
+     "S1-0018",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     193.5
+    ],
+    [
+     "S1-0008",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     39.4
+    ],
+    [
+     "S1-0036",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     107.1
+    ],
+    [
+     "S1-0021",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     197.4
+    ],
+    [
+     "S1-0073",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     81.9
+    ],
+    [
+     "S1-0028",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     330.8
+    ],
+    [
+     "S1-0002",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     345.8
+    ],
+    [
+     "S1-0061",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     1.0
+    ],
+    [
+     "S1-0005",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     107.4
+    ],
+    [
+     "S1-0024",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     168.7
+    ]
+   ],
+   "unassigned": [
+    "S1-0009",
+    "S1-0045",
+    "S1-0048",
+    "S1-0057",
+    "S1-0065"
+   ]
+  },
+  "greedy_all": {
+   "solver": "greedy",
+   "solver_version": "greedy-v1",
+   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
+   "assignments": [
+    [
+     "S1-0001",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     9.7
+    ],
+    [
+     "S1-0002",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     25.5
+    ],
+    [
+     "S1-0003",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     5.0
+    ],
+    [
+     "S1-0004",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     88.8
+    ],
+    [
+     "S1-0005",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     81.9
+    ],
+    [
+     "S1-0006",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     121.1
+    ],
+    [
+     "S1-0007",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     2.7
+    ],
+    [
+     "S1-0008",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     131.0
+    ]
+   ],
+   "unassigned": [
+    "S1-0014",
+    "S1-0018",
+    "S1-0019",
+    "S1-0020",
+    "S1-0022",
+    "S1-0024",
+    "S1-0028",
+    "S1-0029",
+    "S1-0033",
+    "S1-0037",
+    "S1-0043",
+    "S1-0054",
+    "S1-0061",
+    "S1-0072",
+    "S1-0073",
+    "S1-0009",
+    "S1-0070",
+    "S1-0045",
+    "S1-0048",
+    "S1-0065",
+    "S1-0036",
+    "S1-0021",
+    "S1-0057"
+   ]
+  }
+ }
+}

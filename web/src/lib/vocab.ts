@@ -267,8 +267,33 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
         title: `Gọi lại: ${label(CALLBACK_VI, p.result as CallbackResult)}`,
         detail: asText(p.note),
       };
-    case "SET_LOCATION":
-      return { title: "Ghim vị trí", detail: `${asText(p.lat)}, ${asText(p.lon)}` };
+    case "SET_LOCATION": {
+      const coords = `${asText(p.lat)}, ${asText(p.lon)}`;
+      if (p.source === "goi_y_dia_chi") {
+        const res = RESOLUTION_VI[p.resolution as LocationResolution];
+        const who = p.provider === "goong" ? "Goong" : p.provider === "local" ? "danh bạ cục bộ" : asText(p.provider);
+        return {
+          title: "Đặt vị trí theo gợi ý địa chỉ",
+          detail: [asText(p.label), who && `nguồn ${who}`, res, coords].filter(Boolean).join(" · "),
+        };
+      }
+      return { title: "Ghim vị trí", detail: coords };
+    }
+    case "GEO:CANDIDATES": {
+      const sources = Array.isArray(p.sources) ? (p.sources as string[]) : [];
+      const named = sources.map((s) => ({ live: "trực tiếp", cached: "bộ đệm", local: "cục bộ" })[s] ?? s);
+      const live = Number(p.live_calls ?? 0);
+      return {
+        title: "Tìm ứng viên vị trí",
+        detail: [
+          `${asText(p.result_count)} ứng viên`,
+          named.length ? `nguồn ${named.join(", ")}` : "",
+          live ? `${live} lượt gọi Goong` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    }
     case "OUTBOX":
       return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };
     case "ALERT:P1_QUA_HAN":

@@ -1,13 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { CircleAlertIcon, CircleCheckIcon, ExternalLinkIcon, RadioTowerIcon, UserRoundIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon, ExternalLinkIcon, MapPinnedIcon, RadioTowerIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useHealth, useReplay } from "@/lib/api/queries";
-import type { Role } from "@/lib/api/types";
+import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
+import type { GeoStatus, Health, Role } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtDateTime } from "@/lib/format";
@@ -27,7 +27,7 @@ const LLM_VI: Record<string, string> = {
   anthropic: "mô hình đám mây (văn bản đã che PII)",
 };
 
-function StatusItem({ children, tip }: { children: React.ReactNode; tip: string }) {
+function StatusItem({ children, tip }: { children: React.ReactNode; tip: React.ReactNode }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -37,6 +37,66 @@ function StatusItem({ children, tip }: { children: React.ReactNode; tip: string 
       </TooltipTrigger>
       <TooltipContent side="bottom">{tip}</TooltipContent>
     </Tooltip>
+  );
+}
+
+const count = new Intl.NumberFormat("vi-VN");
+
+/**
+ * Dịch vụ địa chỉ: trạng thái chính đi theo `/health` (5 giây), hạn mức ngày và khóa lấy từ
+ * `/api/geo/status` (30 giây). Lượt còn lại = trần của mình trừ lượt đã gọi, không vượt số Goong báo về.
+ */
+function GeoStatusItem({ health, apiDown }: { health: Health | undefined; apiDown: boolean }) {
+  const status = useGeoStatus();
+  const g = health?.geo;
+  const s: GeoStatus | undefined = status.data;
+  if (apiDown || !health) {
+    return (
+      <StatusItem tip="Chưa đọc được trạng thái dịch vụ địa chỉ.">
+        <MapPinnedIcon className="size-3.5" aria-hidden />
+        <span>Địa chỉ: —</span>
+      </StatusItem>
+    );
+  }
+  const provider = g?.provider ?? s?.provider ?? "none";
+  const active = g?.active ?? s?.active ?? false;
+  const reason = g?.reason ?? s?.reason_vi ?? "";
+  const calls = g?.calls_today ?? s?.calls_today ?? 0;
+  const ours = s ? Math.max(0, s.daily_limit - calls) : null;
+  const goongLeft = g ? g.quota_remaining : (s?.quota_remaining ?? null);
+  const left = ours != null && goongLeft != null ? Math.min(ours, goongLeft) : (ours ?? goongLeft);
+  // Đang ONLINE mà Goong không dùng được (thiếu khóa, ngắt mạch, hết lượt): tô màu cảnh báo.
+  const degraded = provider === "goong" && !active && health.mode === "ONLINE";
+
+  let text = "Địa chỉ: cục bộ";
+  if (provider === "goong") {
+    text = active
+      ? `Địa chỉ: Goong · trực tiếp${left != null ? ` · còn ${count.format(left)} lượt` : ""}`
+      : "Địa chỉ: Goong · chỉ bộ đệm";
+  }
+  const tip = (
+    <span className="block space-y-0.5">
+      <span className="block font-semibold">{reason || "Dịch vụ địa chỉ"}</span>
+      {s && provider === "goong" && (
+        <span className="block">
+          Khóa Goong: {s.key_status} · hôm nay đã gọi {count.format(calls)}/{count.format(s.daily_limit)} lượt
+          {goongLeft != null ? ` · Goong báo còn ${count.format(goongLeft)}` : ""}
+        </span>
+      )}
+      {s && (
+        <span className="block">
+          Bộ đệm địa chỉ: {count.format(g?.cache_entries ?? s.cache_entries)} mục · gửi tọa độ ra ngoài:{" "}
+          {s.coords_online ? "cho phép" : "không"}
+        </span>
+      )}
+      <span className="block">Danh bạ xã/phường cũ và mới luôn có sẵn, không cần mạng.</span>
+    </span>
+  );
+  return (
+    <StatusItem tip={tip}>
+      <MapPinnedIcon className={cn("size-3.5", degraded && "text-review")} aria-hidden />
+      <span className={cn(degraded && "font-semibold text-review")}>{text}</span>
+    </StatusItem>
   );
 }
 
@@ -129,6 +189,7 @@ export function AppHeader() {
         <StatusItem tip={`Nhà cung cấp mô hình: ${h?.llm_provider ?? "chưa rõ"}`}>
           <span>Mô hình: {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "—"}</span>
         </StatusItem>
+        <GeoStatusItem health={h} apiDown={apiDown} />
         <StatusItem tip="Kiểm tra chuỗi băm của nhật ký quyết định ở mỗi lần đọc /health. Xem chi tiết ở Báo cáo.">
           {!h || apiDown ? (
             <span>Nhật ký: chưa kiểm tra được</span>
@@ -167,8 +228,9 @@ export function AppHeader() {
             <time className="font-semibold text-chrome-foreground">{fmtDateTime(h?.now)}</time>
           </span>
         </StatusItem>
-        <span className="ml-auto pl-4 text-chrome-muted/90">
-          Danh tính demo — GĐ1 thay bằng đăng nhập · <span className="font-mono">{identity.actorId}</span>
+        <span className="ml-auto pl-4 text-chrome-muted/90" title="Danh tính demo — GĐ1 thay bằng đăng nhập">
+          Danh tính demo<span className="hidden 2xl:inline"> — GĐ1 thay bằng đăng nhập</span> ·{" "}
+          <span className="font-mono">{identity.actorId}</span>
         </span>
       </div>
     </header>

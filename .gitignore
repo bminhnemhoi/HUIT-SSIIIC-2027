@@ -18,4 +18,8 @@ node_modules/
 # backend runtime state (checkpoints, ledger, local caches)
 backend/.state/
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 .ruff_cache/

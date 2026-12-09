@@ -336,6 +336,15 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 4. **Given** địa chỉ chỉ có tên tỉnh, **When** chuẩn hóa, **Then** `resolution = khong_ro`, sự vụ vào
    `NEED_INFO` và bot hỏi lại theo kịch bản cố định.
 
+**Ghi chú Goong (10/12/2026, ADR-0009).** Khi `CUUNAN_MODE=ONLINE` và đã bật Goong,
+`POST /api/incidents/{id}/location-candidates` thêm ứng viên cấp thôn/xóm từ Goong REST V2, kèm tên đơn vị
+cũ và mới, cờ `in_commune` và bán kính bất định. Mã xã vẫn do bộ giải cục bộ quyết. Goong không bao giờ
+cho `resolution = toa_do` và không tự sửa vị trí: người trực chọn một ứng viên, nhật ký ghi nguồn gốc. Chỉ
+thẻ địa danh (thôn, xã, tỉnh) được gửi đi, không gửi nguyên văn tin; tọa độ chỉ được gửi khi
+`CUUNAN_GEO_ALLOW_COORDS_ONLINE=true`. Ở OFFLINE hành vi không đổi. "Bộ đệm geocode tính sẵn cho kịch
+bản" ở trên **không** làm bằng Goong cho tới khi Goong đồng ý bằng văn bản. Độ phủ cấp thôn ở vùng Phú Yên
+cũ chưa được đo.
+
 ### F09. Gộp trùng và gộp cụm sự vụ
 
 | Trường | Nội dung |
@@ -460,6 +469,14 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
    đã duyệt được thực thi và nhật ký ghi cả bản đề xuất lẫn bản đã sửa.
 4. **Given** số đội không đủ cho mọi P1, **When** giải, **Then** sự vụ chưa có đội nằm trong
    `unassigned` và bàn trực nhận cảnh báo.
+
+**Ghi chú Goong (10/12/2026, ADR-0009).** Bộ giải lấy thời gian di chuyển qua cổng `RoutingMatrix`
+(`backend/src/cuunan/geo/matrix.py`). Mặc định vẫn là đường chim bay × 1,4 ÷ tốc độ, vì ma trận OSRM tính
+sẵn chưa có; với mặc định này, kế hoạch S1 giống hệt trước khi tách cổng. Khi
+`CUUNAN_ROUTING_PROVIDER=goong`, chế độ ONLINE và cho gửi tọa độ, đội đường bộ dùng Goong Distance Matrix
+(ô tô); ca nô và đi bộ vẫn dùng đường chim bay. Ma trận được lấy ngoài khóa kho. Lỗi bất kỳ thì quay về
+đường chim bay một cách tất định. `closures_snapshot` ghi nguồn của từng phương tiện. Thời gian của Goong
+không tính vùng ngập (xem F23).
 
 ### F15. Thẻ nhiệm vụ cho đội cứu hộ
 
@@ -632,6 +649,13 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
    thị đường bộ.
 4. **Given** các kịch bản đường ngập mẫu, **When** so với luật "đội gần nhất", **Then** báo cáo p95 thời
    gian tiếp cận của cả hai phương án.
+
+**Ghi chú Goong (10/12/2026, ADR-0009).** Goong không thay được tính năng này. Directions V2 không có tham
+số tránh vùng (đã đọc tài liệu). Với Distance Matrix V2, chưa thấy tham số tương tự (chưa kiểm kỹ). Goong
+cũng không công bố dữ liệu ngập hay đường cấm theo thời gian thực: đường cấm chỉ vào qua các đợt cập nhật
+dữ liệu định kỳ. Vì vậy thời gian Goong dùng ở F14 là thời gian trên đường bình thường; khi dùng Goong,
+`closures_snapshot` luôn kết thúc bằng "chưa tính vùng ngập". Tuyến tránh ngập vẫn theo kế hoạch Valhalla
+`exclude_polygons` (ADR-0004).
 
 ### F24. Bộ khung đánh giá (promptfoo, chỉ số, baseline người)
 

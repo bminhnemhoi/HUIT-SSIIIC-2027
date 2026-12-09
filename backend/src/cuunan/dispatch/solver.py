@@ -1,8 +1,10 @@
 """Điều động (tầng L2): SOLVER quyết phân công, LLM không chọn đội (bất biến 2).
 
-GĐ0 dùng VROOM (pyvroom, BSD-2) trên ma trận thời gian ƯỚC LƯỢNG từ khoảng cách đường chim bay
-× hệ số đường vòng ÷ tốc độ theo phương tiện; ghi rõ trong ``closures_snapshot``. GĐ1 thay bằng
-ma trận OSRM và Valhalla ``exclude_polygons`` để tránh đường ngập (ADR-0004).
+GĐ0 dùng VROOM (pyvroom, BSD-2) trên ma trận thời gian lấy từ một ``RoutingMatrix``
+(``cuunan.geo.matrix``). Mặc định là ước lượng đường chim bay × hệ số đường vòng ÷ tốc độ theo
+phương tiện, ``closures_snapshot`` giữ nguyên chuỗi cũ. Khi truyền ``matrix`` (ví dụ Goong cho đội
+đường bộ), ``closures_snapshot`` ghi nguồn của TỪNG phương tiện. GĐ1 thêm ma trận OSRM và Valhalla
+``exclude_polygons`` để tránh đường ngập (ADR-0004).
 Kế hoạch luôn ra ở trạng thái ``DE_XUAT``; chỉ người chỉ huy chuyển sang ``DA_DUYET`` (I1).
 """
 
@@ -15,20 +17,37 @@ from typing import Any
 
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
-from cuunan.geo.coords import haversine_m
+from cuunan.geo.matrix import (
+    DETOUR,
+    MATRIX_NOTE,
+    SPEED_KMH,
+    HaversineMatrix,
+    Matrix,
+    MatrixRequest,
+    Point,
+    RoutingMatrix,
+    closures_text,
+    fallback_note,
+    matrix_needs,
+)
+from cuunan.geo.matrix import travel_s as _travel_s
 
 log = logging.getLogger(__name__)
 
-SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
-DETOUR = 1.4
+__all__ = [
+    "DETOUR",
+    "MATRIX_NOTE",
+    "SPEED_KMH",
+    "_travel_s",
+    "eligible",
+    "matrix_request",
+    "plan_dispatch",
+    "points_of",
+]
+
 SERVICE_S = 15 * 60  # thời gian đưa người lên xuồng/xe tại mỗi điểm
-MATRIX_NOTE = "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)"
 _ELIGIBLE = {Priority.P1, Priority.P2}
-
-
-def _travel_s(a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> int:
-    km = haversine_m(a[0], a[1], b[0], b[1]) / 1000.0 * DETOUR
-    return int(km / SPEED_KMH[mode] * 3600)
+Durations = dict[TeamMode, Matrix]
 
 
 def eligible(incidents: list[Incident]) -> list[Incident]:
@@ -48,9 +67,57 @@ def _priority(i: Incident) -> int:
     return 100 if i.triage.category == Priority.P1 else int(min(i.triage.urgency, 99))
 
 
-def plan_dispatch(incidents: list[Incident], teams: list[Team], now: datetime) -> DispatchPlan:
+def free_teams(teams: list[Team]) -> list[Team]:
+    return [t for t in teams if t.status == TeamStatus.SAN_SANG]
+
+
+def points_of(jobs: list[Incident], teams: list[Team]) -> list[Point]:
+    """Điểm của bài toán theo đúng thứ tự solver dùng: căn cứ đội trước, sự vụ sau."""
+    return [(t.lat, t.lon) for t in teams] + [(i.location.lat or 0.0, i.location.lon or 0.0) for i in jobs]
+
+
+def matrix_request(incidents: list[Incident], teams: list[Team]) -> MatrixRequest | None:
+    """Bài toán ma trận đúng như ``plan_dispatch`` sẽ dựng (chụp dưới khóa kho, gọi mạng ngoài khóa)."""
     jobs = eligible(incidents)
-    free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
+    free = free_teams(teams)
+    if not jobs or not free:
+        return None
+    return MatrixRequest(tuple(points_of(jobs, free)), matrix_needs([t.mode for t in free], len(jobs)))
+
+
+def build_durations(
+    jobs: list[Incident], teams: list[Team], matrix: RoutingMatrix | None = None
+) -> tuple[Durations, str]:
+    """Ma trận thời gian theo từng phương tiện có đội rảnh, kèm chuỗi ``closures_snapshot``.
+
+    ``matrix=None``: đường chim bay, ``closures_snapshot`` = ``MATRIX_NOTE`` (y hệt trước khi có cổng
+    ma trận). Nguồn ma trận lỗi bất ngờ hoặc trả sai kích thước thì phương tiện đó rơi về đường chim
+    bay (tất định) và ghi lý do.
+    """
+    points = points_of(jobs, teams)
+    n = len(points)
+    source: RoutingMatrix = matrix if matrix is not None else HaversineMatrix()
+    durations: Durations = {}
+    notes: dict[TeamMode, str] = {}
+    for mode, (rows, cols) in matrix_needs([t.mode for t in teams], len(jobs)).items():
+        try:
+            values, note = source.durations_s(points, mode, rows=rows, cols=cols)
+            if len(values) != n or any(len(r) != n or min(r, default=0) < 0 for r in values):
+                raise ValueError("ma trận sai kích thước hoặc có giá trị âm")
+        except Exception:
+            log.exception("nguồn ma trận lỗi cho %s, dùng đường chim bay", mode.value)
+            values = HaversineMatrix().durations_s(points, mode)[0]
+            note = fallback_note(mode, "nguồn ma trận lỗi")
+        durations[mode], notes[mode] = [[int(v) for v in r] for r in values], note
+    return durations, (MATRIX_NOTE if matrix is None else closures_text(notes))
+
+
+def plan_dispatch(
+    incidents: list[Incident], teams: list[Team], now: datetime, matrix: RoutingMatrix | None = None
+) -> DispatchPlan:
+    """Đề xuất phân công. ``matrix=None`` = đường chim bay (mặc định, chạy OFFLINE, kết quả như cũ)."""
+    jobs = eligible(incidents)
+    free = free_teams(teams)
     if not jobs or not free:
         return DispatchPlan(
             solver="greedy",
@@ -60,25 +127,29 @@ def plan_dispatch(incidents: list[Incident], teams: list[Team], now: datetime) -
             created_at=now,
             closures_snapshot=MATRIX_NOTE,
         )
+    durations, closures = build_durations(jobs, free, matrix)
     try:
-        return _solve_vroom(jobs, free, now)
+        return _solve_vroom(jobs, free, now, durations, closures)
     except Exception:  # VROOM lỗi thì vẫn phải có phương án: rơi về greedy, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
-        return _solve_greedy(jobs, free, now)
+        return _solve_greedy(jobs, free, now, durations, closures)
 
 
-def _solve_vroom(jobs: list[Incident], teams: list[Team], now: datetime) -> DispatchPlan:
+def _solve_vroom(
+    jobs: list[Incident],
+    teams: list[Team],
+    now: datetime,
+    durations: Durations | None = None,
+    closures: str = MATRIX_NOTE,
+) -> DispatchPlan:
     import numpy as np
     import vroom
     from vroom import _vroom
 
-    points: list[tuple[float, float]] = [(t.lat, t.lon) for t in teams] + [
-        (i.location.lat, i.location.lon)  # type: ignore[misc]
-        for i in jobs
-    ]
+    if durations is None:
+        durations, closures = build_durations(jobs, teams)
     problem = vroom.Input()
-    for mode in {t.mode for t in teams}:
-        matrix = [[_travel_s(a, b, mode) for b in points] for a in points]
+    for mode, matrix in durations.items():
         # Truyền sẵn _vroom.Matrix với dtype C "unsigned int": trên Windows numpy "uint32" mang mã
         # kiểu 'L' và bị pybind11 từ chối ("Incompatible buffer format").
         problem.set_durations_matrix(
@@ -127,28 +198,38 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], now: datetime) -> Disp
         assignments=assignments,
         unassigned=[i.incident_id for i in jobs if i.incident_id not in served],
         created_at=now,
-        closures_snapshot=MATRIX_NOTE,
+        closures_snapshot=closures,
     )
 
 
-def _solve_greedy(jobs: list[Incident], teams: list[Team], now: datetime) -> DispatchPlan:
-    order = sorted(jobs, key=lambda i: -_priority(i))
-    free = list(teams)
+def _solve_greedy(
+    jobs: list[Incident],
+    teams: list[Team],
+    now: datetime,
+    durations: Durations | None = None,
+    closures: str = MATRIX_NOTE,
+) -> DispatchPlan:
+    if durations is None:
+        durations, closures = build_durations(jobs, teams)
+    first_job = len(teams)  # sự vụ j nằm ở điểm len(teams) + j của ma trận
+    order = sorted(range(len(jobs)), key=lambda j: -_priority(jobs[j]))
+    free = list(range(len(teams)))
     assignments: list[Assignment] = []
     unassigned: list[str] = []
-    for inc in order:
+    for j in order:
+        inc = jobs[j]
         if not free:
             unassigned.append(inc.incident_id)
             continue
-        dest = (inc.location.lat or 0.0, inc.location.lon or 0.0)
-        best = min(free, key=lambda t: _travel_s((t.lat, t.lon), dest, t.mode))
+        best = min(free, key=lambda k: durations[teams[k].mode][k][first_job + j])
         free.remove(best)
-        eta = _travel_s((best.lat, best.lon), dest, best.mode) / 60.0
+        team = teams[best]
+        eta = durations[team.mode][best][first_job + j] / 60.0
         assignments.append(
             Assignment(
                 incident_id=inc.incident_id,
-                team_id=best.team_id,
-                mode=best.mode,
+                team_id=team.team_id,
+                mode=team.mode,
                 eta_minutes=max(round(eta, 1), 1.0),
             )
         )
@@ -158,5 +239,5 @@ def _solve_greedy(jobs: list[Incident], teams: list[Team], now: datetime) -> Dis
         assignments=assignments,
         unassigned=unassigned,
         created_at=now,
-        closures_snapshot=MATRIX_NOTE,
+        closures_snapshot=closures,
     )

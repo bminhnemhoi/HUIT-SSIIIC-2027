@@ -21,6 +21,7 @@ hiến pháp trước theo quy trình quản trị của nó.
 | [0006](0006-offline-first-ollama-pmtiles-cache.md) | Offline-first với Ollama, PMTiles và bộ đệm có nhãn `cached`/`live` | Chấp nhận | 2026-12-09 | VII, VIII |
 | [0007](0007-chinh-sach-giay-phep.md) | Chính sách giấy phép: không AGPL, GPL hay NC trong sản phẩm | Chấp nhận | 2026-12-09 | IX, X |
 | [0008](0008-nhat-ky-quyet-dinh-chuoi-bam.md) | Nhật ký quyết định chỉ ghi thêm, nối chuỗi băm | Chấp nhận | 2026-12-09 | I, VI |
+| [0009](0009-cong-dich-vu-ban-do-goong-tuy-chon.md) | Cổng dịch vụ bản đồ; Goong REST V2 là nguồn trực tuyến tùy chọn | Đề xuất | 2026-12-10 | V, VI, VII, VIII, IX |
 
 ## Cách thêm một ADR
 

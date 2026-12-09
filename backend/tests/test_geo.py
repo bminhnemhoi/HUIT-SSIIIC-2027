@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -138,3 +139,30 @@ def test_ambiguous_bare_name_needs_evidence_or_hint():
 def test_district_name_is_not_taken_as_commune():
     m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("nhà ở huyện Tây Hòa")
     assert m is None or m.score < 1
+
+
+# ------------------------------------------------------------------ danh bạ cho ô tìm địa chỉ (cục bộ)
+def test_gazetteer_search_accepts_no_diacritics_and_old_names():
+    r = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])
+    hits = r.search("hoa thinh tay hoa", limit=3)
+    assert hits[0].ref == "local:22276:hoa-thinh"  # xã cũ, có thêm tên huyện cũ trong truy vấn
+    assert hits[0].old_district == "Huyện Tây Hòa"
+    assert "nay là Xã Hòa Thịnh" in hits[0].secondary
+    assert any(h.ref == "local:22276" for h in hits)
+    old = r.search("Hòa Đồng", limit=2)[0]
+    assert old.ward == "Xã Hòa Thịnh"  # xã cũ Hòa Đồng đã nhập vào Hòa Thịnh
+    assert r.lookup(old.ref) == replace(old, score=0.0)
+    assert r.lookup("local:22276").ward == "Xã Hòa Thịnh"
+    assert r.lookup("local:khong-co") is None
+    assert r.search("x") == []
+
+
+def test_operating_bbox_and_commune_radius():
+    r = AdminResolver(["Đắk Lắk"])
+    lat_min, lon_min, lat_max, lon_max = r.operating_bbox()
+    assert lat_min <= 12.8896 <= lat_max
+    assert lon_min <= 109.257 <= lon_max  # Hòa Thịnh (Phú Yên cũ) nằm trong khung
+    assert not (lat_min <= 21.03 <= lat_max)  # Hà Nội thì không
+    assert 5000 < r.commune_radius_m("22276") < 9000
+    assert r.commune_radius_m("khong-co") is None
+    assert AdminResolver([], gazetteer=False).operating_bbox() is None

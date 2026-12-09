@@ -15,6 +15,7 @@ import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/l
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
+import { LocationFinder } from "./location-finder";
 import { Kbd } from "./queue";
 
 export interface PinControl {
@@ -70,7 +71,11 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
   const identity = useIdentity();
 
   return (
-    <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+    // Trần chiều cao: tab Ghim vị trí có danh sách ứng viên, không được đẩy hẳn phần chi tiết sự vụ lên trên.
+    <section
+      aria-label="Thao tác của người trực"
+      className="shrink-0 overflow-y-auto border-t-2 border-ink bg-panel px-4 pb-3 lg:max-h-[58%]"
+    >
       <Tabs
         value={current}
         onValueChange={(v) => {
@@ -78,7 +83,7 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
           setTab(v);
         }}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-panel pt-2">
           <TabsList className="h-8 bg-secondary">
             {detail.pending_review && (
               <TabsTrigger value="duyet" className="text-[0.8125rem] data-[state=active]:text-review-ink">
@@ -184,7 +189,7 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
     e.preventDefault();
     if (!p || outside) return;
     m.mutate(
-      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim() } },
+      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim(), source: "ghim" } },
       {
         onSuccess: () => {
           toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });
@@ -196,13 +201,16 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
   };
   if (!pin.active && !p) {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-ink-soft">
-          Ghim điểm chính xác sau khi gọi lại xác nhận. Vị trí ghim tay có độ phân giải “tọa độ”.
-        </p>
-        <Button type="button" size="sm" variant="outline" onClick={pin.start}>
-          <CrosshairIcon aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
-        </Button>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-ink-soft">
+            Ghim điểm chính xác sau khi gọi lại xác nhận. Vị trí ghim tay có độ phân giải “tọa độ”.
+          </p>
+          <Button type="button" size="sm" variant="outline" onClick={pin.start}>
+            <CrosshairIcon aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
+          </Button>
+        </div>
+        <LocationFinder detail={detail} />
       </div>
     );
   }

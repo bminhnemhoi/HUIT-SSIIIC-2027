@@ -1,3 +1,5 @@
+import pytest
+
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.policy.rules.pol_003_cloud_pii import evaluate
@@ -11,6 +13,11 @@ def _a(text):
 
 def test_unmasked_phone_blocked():
     assert evaluate(_a("goi 0900 000 123 nhe")).verdict == Verdict.CHAN
+
+
+@pytest.mark.parametrize("raw", ["(090) 0000123", "0900  000123", "+84 (0) 900000123", "(+84) 900000123"])
+def test_unmasked_phone_in_less_common_formats_blocked(raw):
+    assert evaluate(_a(f"goi {raw} nhe")).verdict == Verdict.CHAN
 
 
 def test_unmasked_email_blocked():

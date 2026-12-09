@@ -13,13 +13,14 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.solver import matrix_request
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -43,6 +44,9 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.geo.matrix import GoongMatrix, PrefetchedMatrix
+from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
+from cuunan.geo.service import build_geo_service
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, redact_phones
 from cuunan.policy import PolicyEngine, PolicyViolationError
@@ -50,8 +54,19 @@ from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore
 from cuunan.triage import sort_key, triage
 
+if TYPE_CHECKING:
+    import httpx
+
 log = logging.getLogger(__name__)
 S = IncidentState
+LocationSource = Literal["ghim", "goi_y_dia_chi"]
+# Độ tin cậy khi người trực chọn một gợi ý địa chỉ (không phải ghim tay): theo độ phân giải của gợi ý
+_PICK_CONFIDENCE = {
+    LocationResolution.TOA_DO: 0.85,
+    LocationResolution.SO_NHA: 0.8,
+    LocationResolution.THON_TO: 0.6,
+    LocationResolution.XA: 0.4,
+}
 _TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
@@ -129,6 +144,7 @@ class CommandCenter:
         client: LlmClient | None = None,
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
+        geo_transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
         ref = s.data_dir / "reference"
@@ -139,6 +155,10 @@ class CommandCenter:
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
+        # Vị trí trực tuyến (Goong) — tắt mặc định; OFFLINE thì không tạo máy khách (bất biến 7)
+        self.geo = build_geo_service(s, self.policy, self.resolver, transport=geo_transport)
+        # Ma trận Goong cho đội đường bộ chỉ khi CUUNAN_ROUTING_PROVIDER=goong; còn lại đường chim bay
+        self.routing: GoongMatrix | None = GoongMatrix(self.geo) if s.routing_provider == "goong" else None
         self.cache = JsonCache(s.llm_cache_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
@@ -149,6 +169,7 @@ class CommandCenter:
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
+        self._propose_matrix: dict[str, PrefetchedMatrix] = {}
         self._clock = clock or (lambda: datetime.now(UTC))
         self.load_teams()
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
@@ -209,10 +230,18 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        address: str | None = None,
     ) -> IngestResult:
-        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor)."""
+        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor).
+
+        ``address``: ô địa chỉ người dân tự gõ (biểu mẫu web) — cũng được che SĐT, dùng làm gợi ý vị trí.
+        """
         with self.store.lock:
             redacted, refs = redact_phones(text, self.vault)
+            addr, addr_refs = (
+                redact_phones(address.strip(), self.vault) if address and address.strip() else ("", [])
+            )
+            refs = [*refs, *addr_refs]
             contact = self.vault.store(phone) if phone else (refs[0] if refs else None)
             msg = RawMessage(
                 channel=channel,
@@ -221,6 +250,7 @@ class CommandCenter:
                 sender_kind=sender_kind,
                 contact_ref=contact,
                 source_ref=source_ref,
+                address_hint=addr[:200] or None,
             )
             self.store.messages[msg.msg_id] = msg
             self.ledger.append(
@@ -232,6 +262,7 @@ class CommandCenter:
                     "channel": channel.value,
                     "source_ref": source_ref,
                     "pii_masked": len(refs),
+                    **({"has_address": True} if msg.address_hint else {}),
                 },
                 at=self.now(),
             )
@@ -568,28 +599,73 @@ class CommandCenter:
             return incident_view(inc, detail=True)
 
     def set_location(
-        self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
+        self,
+        incident_id: str,
+        lat: float,
+        lon: float,
+        actor: Actor,
+        note: str = "",
+        *,
+        source: LocationSource = "ghim",
+        provider: str | None = None,
+        label: str | None = None,
+        place_ref: str | None = None,
+        resolution: LocationResolution | None = None,
     ) -> dict[str, Any]:
+        """Người trực đặt vị trí: ``ghim`` (kéo ghim, coi như tọa độ) hoặc ``goi_y_dia_chi`` (chọn gợi ý).
+
+        Chọn gợi ý thì độ phân giải/độ tin cậy theo đúng gợi ý (thôn ≠ tọa độ), xã được giải lại từ
+        nhãn bằng danh bạ cục bộ. Nguồn gốc (nhà cung cấp, nhãn, mã) được ghi vào nhật ký.
+        """
         with self.store.lock:
             inc = self.incident(incident_id)
             old = inc.location
+            commune = (old.commune_code, old.commune_name, old.province_name, old.old_admin_text)
+            if source == "goi_y_dia_chi":
+                res = (
+                    resolution
+                    if resolution is not None and resolution in _PICK_CONFIDENCE
+                    else LocationResolution.THON_TO
+                )
+                conf = _PICK_CONFIDENCE[res]
+                admin = self.resolver.resolve(label) if label else None
+                if admin is not None and admin.score >= 2:
+                    commune = (
+                        admin.ward_code,
+                        admin.ward,
+                        admin.province,
+                        admin.old_text or old.old_admin_text,
+                    )
+                raw = label or note or "chọn từ gợi ý địa chỉ"
+            else:
+                res, conf, raw = LocationResolution.TOA_DO, 0.95, note or "ghim vị trí bởi người trực"
             inc.location = Location(
-                raw_text=note or "ghim vị trí bởi người trực",
+                raw_text=raw[:300],
                 lat=lat,
                 lon=lon,
-                commune_code=old.commune_code,
-                commune_name=old.commune_name,
-                province_name=old.province_name,
-                old_admin_text=old.old_admin_text,
-                resolution=LocationResolution.TOA_DO,
-                confidence=0.95,
+                commune_code=commune[0],
+                commune_name=commune[1],
+                province_name=commune[2],
+                old_admin_text=commune[3],
+                resolution=res,
+                confidence=conf,
+            )
+            payload: dict[str, Any] = {
+                "lat": lat,
+                "lon": lon,
+                "from": old.resolution.value,
+                "source": source,
+                "resolution": res.value,
+            }
+            payload.update(
+                {k: v for k, v in (("provider", provider), ("label", label), ("place_ref", place_ref)) if v}
             )
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
                 action="SET_LOCATION",
                 incident_id=incident_id,
-                payload={"lat": lat, "lon": lon, "from": old.resolution.value},
+                payload=payload,
                 at=self.now(),
             )
             if inc.state == S.NEED_INFO:
@@ -597,22 +673,85 @@ class CommandCenter:
             self._retriage(inc)
             return incident_view(inc, detail=True)
 
+    def location_candidates(self, incident_id: str, requested_by: Actor) -> dict[str, Any]:
+        """Ứng viên vị trí (cục bộ / bộ đệm / Goong) cho một sự vụ, do ``requested_by`` yêu cầu.
+
+        Không giữ khóa kho khi gọi mạng: chụp vị trí và tin (đã che SĐT) dưới khóa, gọi ngoài khóa.
+        Dòng nhật ký đứng tên người yêu cầu (ai khiến thẻ địa danh rút từ tin người dân rời hệ thống,
+        Luật 91/2025), chỉ ghi băm truy vấn, nguồn và số kết quả — không ghi truy vấn thô.
+        """
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            loc = inc.location.model_copy()
+            texts: list[str] = []
+            for r in inc.requests:
+                msg = self.store.messages.get(r.report_id)
+                if msg is not None:
+                    texts += [t for t in (msg.address_hint, msg.text) if t]
+        result = self.geo.candidates_for_incident(loc, texts)
+        status = self.geo.status()
+        self.ledger.append(
+            actor_kind=requested_by.kind,
+            actor_id=requested_by.actor_id,
+            action="GEO:CANDIDATES",
+            incident_id=incident_id,
+            payload={
+                "kind": "candidates",
+                "requested_by": _actor_ref(requested_by),
+                "service": GEO_ACTOR_ID,
+                "provider": self.geo.provider,
+                "sources": result.sources,
+                "query_sha256": result.query_sha256,
+                "result_count": len(result.items),
+                "live_calls": result.live_calls,
+                "cache_hits": result.cache_hits,
+            },
+            at=self.now(),
+        )
+        return {
+            "incident_id": incident_id,
+            "items": [c.to_dict() for c in result.items],
+            "live_calls": result.live_calls,
+            "cache_hits": result.cache_hits,
+            "sources": result.sources,
+            "note_vi": result.note_vi,
+            "geo_active": status.active,
+            "geo_reason_vi": status.reason_vi,
+        }
+
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
-        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất).
+
+        Ma trận Goong (nếu bật) được lấy NGOÀI khóa kho; solver chạy trong khóa chỉ đọc kết quả đã lấy.
+        """
+        matrix = self._prefetch_matrix()
         with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
+            if matrix is not None:
+                self._propose_matrix[thread] = matrix
             try:
                 out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
             finally:
                 self._propose_requester.pop(thread, None)
+                self._propose_matrix.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
+
+    def _prefetch_matrix(self) -> PrefetchedMatrix | None:
+        """Chụp bài toán dưới khóa kho, gọi Goong ngoài khóa. ``None`` = solver dùng đường chim bay."""
+        if self.routing is None:
+            return None
+        with self.store.lock:
+            ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
+            req = matrix_request(ready, list(self.store.teams.values()))
+        return self.routing.prefetch(req) if req is not None else None
 
     def step_propose(self, thread: str) -> str:
         now = self.now()
         ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
-        plan = plan_dispatch(ready, list(self.store.teams.values()), now)
+        matrix = self._propose_matrix.get(thread)
+        plan = plan_dispatch(ready, list(self.store.teams.values()), now, matrix=matrix)
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
         for iid in plan.unassigned:
@@ -635,6 +774,8 @@ class CommandCenter:
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
                 "matrix": plan.closures_snapshot,
+                # chỉ số đếm của ma trận Goong (không tọa độ); không có khi dùng đường chim bay mặc định
+                **({"routing": matrix.summary()} if matrix is not None else {}),
             },
             at=now,
         )

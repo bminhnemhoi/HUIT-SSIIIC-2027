@@ -90,7 +90,7 @@ def test_replay_and_evaluate_small_scenario(settings):
 )
 def test_s1_scenario_safety_bar():
     """Thanh an toàn trên kịch bản S1 với bộ quy tắc (không LLM): không bỏ sót P1."""
-    s = get_settings().model_copy(update={"llm_provider": "none"})
+    s = get_settings().model_copy(update={"llm_provider": "none", "geo_provider": "none"})  # không gọi mạng
     center = CommandCenter(s, use_configured_client=False)
     scenario = load_scenario(s.data_dir, "S1-dong-dak-lak-2025-11")
     status = ReplayRunner(center).run_sync(scenario)

@@ -37,6 +37,17 @@ def get_actor(
     return Actor(ActorKind.HUMAN, x_actor_id[:64], role)
 
 
+def get_optional_actor(
+    x_actor_id: Annotated[str | None, Header()] = None,
+    x_actor_role: Annotated[str | None, Header()] = None,
+) -> Actor | None:
+    """Như ``get_actor`` nhưng không bắt buộc: thiếu header thì ``None`` (vai trò sai vẫn là lỗi 400)."""
+    if not x_actor_id and not x_actor_role:
+        return None
+    return get_actor(x_actor_id, x_actor_role)
+
+
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
 ActorDep = Annotated[Actor, Depends(get_actor)]
+OptionalActorDep = Annotated[Actor | None, Depends(get_optional_actor)]

@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -32,7 +32,11 @@ class LlmProvider(StrEnum):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="CUUNAN_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        # utf-8-sig: file .env do Notepad/PowerShell ghi có BOM vẫn đọc đúng biến đầu tiên
+        env_prefix="CUUNAN_",
+        env_file=".env",
+        env_file_encoding="utf-8-sig",
+        extra="ignore",
     )
 
     mode: OperatingMode = OperatingMode.OFFLINE
@@ -74,6 +78,35 @@ class Settings(BaseSettings):
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
+
+    # --- Dịch vụ bản đồ trực tuyến (Goong REST v2). Mặc định TẮT: mọi thứ chạy bằng danh bạ cục bộ.
+    # Chỉ gọi trực tiếp khi provider=goong, có khóa, và mode=ONLINE (hoặc DEGRADED + geo_live_in_degraded).
+    # OFFLINE: không tạo máy khách, chỉ dùng kết quả cục bộ và bộ đệm còn hạn (nhãn "cached").
+    geo_provider: Literal["none", "goong"] = "none"
+    goong_api_key: SecretStr | None = None  # đặt trong backend/.env, KHÔNG commit
+    goong_base_url: str = "https://rsapi.goong.io"  # đổi được để trỏ vào máy chủ giả khi kiểm thử
+    geo_timeout_s: float = Field(default=3.0, gt=0, le=30)
+    # Trần lượt gọi/ngày của riêng hệ thống, dưới hạn mức 1000/ngày của khóa; về 0 lúc 0h giờ Việt Nam
+    geo_daily_limit: int = Field(default=800, ge=0)
+    geo_cache_ttl_h: float = Field(default=24.0, ge=0)
+    geo_cache_path: Path | None = None  # mặc định <state_dir>/geo_cache.json (không commit)
+    geo_live_in_degraded: bool = False
+    # Tọa độ người dân là dữ liệu nhạy cảm (Luật 91/2025, NĐ 356/2025): mặc định không gửi ra ngoài
+    geo_allow_coords_online: bool = False
+    geo_breaker_fails: int = Field(default=3, ge=1)
+    geo_breaker_cooldown_s: int = Field(default=300, ge=1)
+    routing_provider: Literal["haversine", "goong"] = "haversine"
+
+    @property
+    def geo_cache_file(self) -> Path:
+        """Tính lúc dùng (không điền sẵn) để ``model_copy(update={"state_dir": ...})`` vẫn đúng."""
+        return self.geo_cache_path or self.state_dir / "geo_cache.json"
+
+    @property
+    def goong_key_masked(self) -> str:
+        """Chỉ cho biết khóa đã đặt hay chưa, không bao giờ lộ giá trị."""
+        key = self.goong_api_key.get_secret_value().strip() if self.goong_api_key else ""
+        return f"đã đặt ({len(key)} ký tự)" if key else "chưa đặt"
 
 
 @lru_cache

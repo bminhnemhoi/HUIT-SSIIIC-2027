@@ -197,6 +197,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/location-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Location Candidates
+         * @description Ứng viên vị trí: tâm xã (danh bạ cục bộ) + thôn/xóm từ Goong hoặc bộ đệm khi được phép.
+         *
+         *     POST vì có tác dụng phụ: có thể tốn lượt Goong và luôn ghi một dòng ``GEO:CANDIDATES`` vào nhật ký
+         *     (người yêu cầu, băm truy vấn, nguồn, số kết quả). Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra
+         *     ngoài, không gửi nguyên văn tin.
+         */
+        post: operations["location_candidates_api_incidents__incident_id__location_candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reviews": {
         parameters: {
             query?: never;
@@ -206,6 +230,72 @@ export interface paths {
         };
         /** Reviews */
         get: operations["reviews_api_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/geo/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geo Status
+         * @description Nhà cung cấp, có đang gọi trực tiếp được không (và vì sao), hạn mức, bộ đệm. Không chứa khóa.
+         */
+        get: operations["geo_status_api_geo_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/geo/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geo Suggest
+         * @description Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép.
+         *
+         *     Mặc định chỉ danh bạ cục bộ. Gợi ý Goong chỉ dành cho bàn trực: thiếu danh tính thì trả gợi ý cục bộ
+         *     kèm ``note_vi`` giải thích, không báo lỗi (ô địa chỉ không bao giờ bị chặn).
+         */
+        get: operations["geo_suggest_api_geo_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/geo/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geo Place
+         * @description Tọa độ của một gợi ý: ``local:<mã xã>[:<tên-xã-cũ>]`` hoặc ``goong:<place_id>``.
+         *
+         *     404 nếu không thấy, mã sai dạng hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép,
+         *     không gọi được, hoặc yêu cầu không có danh tính người trực (khi đó chỉ trả được từ bộ đệm).
+         */
+        get: operations["geo_place_api_geo_place_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -475,10 +565,111 @@ export interface components {
          * @enum {string}
          */
         Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+        /** GeoCandidateOut */
+        GeoCandidateOut: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Label */
+            label: string;
+            /** Commune New */
+            commune_new: string | null;
+            /** Province */
+            province: string | null;
+            /** Commune Old */
+            commune_old: string | null;
+            /** District Old */
+            district_old: string | null;
+            resolution: components["schemas"]["LocationResolution"];
+            /** Uncertainty M */
+            uncertainty_m: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "local" | "cached" | "live";
+            /** Provider */
+            provider: string;
+            /** Place Ref */
+            place_ref?: string | null;
+            /** In Commune */
+            in_commune?: boolean | null;
+            /** Distance Km */
+            distance_km?: number | null;
+            /** Old Label */
+            old_label?: string | null;
+        };
+        /** GeoStatusOut */
+        GeoStatusOut: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "none" | "goong";
+            /** Active */
+            active: boolean;
+            /** Reason Vi */
+            reason_vi: string;
+            /** Mode */
+            mode: string;
+            /** Quota Remaining */
+            quota_remaining: number | null;
+            /** Calls Today */
+            calls_today: number;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Cache Entries */
+            cache_entries: number;
+            /** Breaker Open Until */
+            breaker_open_until: string | null;
+            /** Last Error */
+            last_error?: string | null;
+            /** Key Status */
+            key_status: string;
+            /** Coords Online */
+            coords_online: boolean;
+            /** Routing Provider */
+            routing_provider: string;
+            /** Metrics */
+            metrics?: {
+                [key: string]: number;
+            };
+        };
+        /** GeoSuggestOut */
+        GeoSuggestOut: {
+            /** Q */
+            q: string;
+            /** Items */
+            items: components["schemas"]["SuggestionOut"][];
+            /** Live Used */
+            live_used: boolean;
+            /** Note Vi */
+            note_vi?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LocationCandidatesOut */
+        LocationCandidatesOut: {
+            /** Incident Id */
+            incident_id: string;
+            /** Items */
+            items: components["schemas"]["GeoCandidateOut"][];
+            /** Live Calls */
+            live_calls: number;
+            /** Cache Hits */
+            cache_hits: number;
+            /** Sources */
+            sources: ("local" | "cached" | "live")[];
+            /** Note Vi */
+            note_vi?: string | null;
+            /** Geo Active */
+            geo_active: boolean;
+            /** Geo Reason Vi */
+            geo_reason_vi: string;
         };
         /** LocationIn */
         LocationIn: {
@@ -491,7 +682,27 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Source
+             * @default ghim
+             * @enum {string}
+             */
+            source: "ghim" | "goi_y_dia_chi";
+            /** Provider */
+            provider?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Place Ref */
+            place_ref?: string | null;
+            /** Resolution */
+            resolution?: ("toa_do" | "so_nha" | "thon_to" | "xa") | null;
         };
+        /**
+         * LocationResolution
+         * @description Độ phân giải vị trí, từ chính xác nhất đến kém nhất.
+         * @enum {string}
+         */
+        LocationResolution: "toa_do" | "so_nha" | "thon_to" | "xa" | "khong_ro";
         /** MessageIn */
         MessageIn: {
             /** Text */
@@ -507,6 +718,11 @@ export interface components {
             phone?: string | null;
             /** Received At */
             received_at?: string | null;
+            /**
+             * Address
+             * @description Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.
+             */
+            address?: string | null;
         };
         /** MessageOut */
         MessageOut: {
@@ -572,6 +788,34 @@ export interface components {
          * @enum {string}
          */
         SenderKind: "nan_nhan" | "nguoi_than" | "tinh_nguyen" | "khong_ro";
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Label */
+            label: string;
+            /** Secondary */
+            secondary: string | null;
+            /** Place Ref */
+            place_ref: string | null;
+            /** Lat */
+            lat: number | null;
+            /** Lon */
+            lon: number | null;
+            /** Commune New */
+            commune_new: string | null;
+            /** Province */
+            province: string | null;
+            /** Commune Old */
+            commune_old: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "local" | "cached" | "live";
+            /** Provider */
+            provider: string;
+            /** Old Label */
+            old_label?: string | null;
+        };
         /** TeamUpdateIn */
         TeamUpdateIn: {
             /** Incident Id */
@@ -966,6 +1210,40 @@ export interface operations {
             };
         };
     };
+    location_candidates_api_incidents__incident_id__location_candidates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reviews_api_reviews_get: {
         parameters: {
             query?: never;
@@ -982,6 +1260,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    geo_status_api_geo_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoStatusOut"];
+                };
+            };
+        };
+    };
+    geo_suggest_api_geo_suggest_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                /** @description true = thêm gợi ý Goong (khi được phép); cần X-Actor-Id / X-Actor-Role của người trực */
+                live?: boolean;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoSuggestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_place_api_geo_place_get: {
+        parameters: {
+            query: {
+                ref: string;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoCandidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1011,7 +1380,10 @@ export interface operations {
     propose_api_dispatch_propose_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1026,6 +1398,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
