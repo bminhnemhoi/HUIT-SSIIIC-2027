@@ -31,7 +31,15 @@ from cuunan.domain.enums import (
     SenderKind,
     TeamStatus,
 )
-from cuunan.domain.models import ExtractedRequest, Incident, Location, ProposedAction, RawMessage, Team
+from cuunan.domain.models import (
+    ExtractedRequest,
+    Incident,
+    Location,
+    ProposedAction,
+    RawMessage,
+    Team,
+    TriageDecision,
+)
 from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
 from cuunan.extraction import AnthropicClient, ExtractionService, JsonCache, LlmClient, LlmError, OllamaClient
 from cuunan.fusion import (
@@ -119,6 +127,33 @@ _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 
 def _actor_ref(actor: Actor | None) -> str | None:
     return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
+
+
+# Bất biến 4 / I3: hệ thống không bao giờ tự hạ P1. Tin mới làm mức tính lại thấp hơn thì giữ P1
+# và đưa sự vụ cho người xem lại; chỉ người có vai trò, có lý do, qua POL-001 mới hạ được.
+P1_HOLD_REASON_VI = "giữ P1: tin mới làm mức tính lại thấp hơn, chỉ con người được hạ P1 (I3)"
+
+
+def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
+    """Giữ mức P1 (và người đã quyết, nếu có); chỉ làm mới số liệu và ghi rõ hệ thống tính ra gì."""
+    shown = "chờ người duyệt" if computed.category == Priority.CHO_NGUOI_DUYET else computed.category.value
+    who = f", người trực đã quyết: {old.override_reason}" if old.decided_by == ActorKind.HUMAN else ""
+    note = (
+        f"P1 (giữ nguyên{who}): tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người được hạ P1."
+        " Cần người trực xem lại. Lần tính lại: "
+    )
+    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG")]  # căn cứ của P1 vẫn hiện
+    return old.model_copy(
+        update={
+            "urgency": computed.urgency,
+            "credibility": computed.credibility,
+            "actionability": computed.actionability,
+            "criteria": computed.criteria,
+            "evidence_ids": computed.evidence_ids,
+            "rule_hits": list(dict.fromkeys([*life, *computed.rule_hits])),
+            "rationale_vi": (note + computed.rationale_vi)[:800],
+        }
+    )
 
 
 class CommandCenter:
@@ -322,11 +357,13 @@ class CommandCenter:
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
         inc.credibility, parts = credibility(inc)
-        decision = triage(
+        computed = triage(
             inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
         )
-        old = inc.triage
-        if old is not None and old.decided_by == ActorKind.HUMAN:
+        decision, old = computed, inc.triage
+        if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
+            decision = _hold_p1(old, computed)  # P1 do ai đặt cũng vậy: hệ thống không tự hạ
+        elif old is not None and old.decided_by == ActorKind.HUMAN:
             if decision.category == Priority.P1 and old.category != Priority.P1:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
                 decision = decision.model_copy(update={"rationale_vi": (decision.rationale_vi + note)[:800]})
@@ -339,27 +376,35 @@ class CommandCenter:
                         "evidence_ids": decision.evidence_ids,
                     }
                 )
+        held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
+        payload: dict[str, Any] = {
+            "category": decision.category.value,
+            "urgency": decision.urgency,
+            "credibility": decision.credibility,
+            "credibility_parts": parts,
+            "rule_hits": decision.rule_hits,
+            "abstained": decision.abstained,
+            "decided_by": decision.decided_by.value,
+        }
+        if held_p1:
+            payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="triage",
             action="TRIAGE",
             incident_id=inc.incident_id,
-            payload={
-                "category": decision.category.value,
-                "urgency": decision.urgency,
-                "credibility": decision.credibility,
-                "credibility_parts": parts,
-                "rule_hits": decision.rule_hits,
-                "abstained": decision.abstained,
-                "decided_by": decision.decided_by.value,
-            },
+            payload=payload,
             model_version=decision.model_version,
             at=now,
         )
         if inc.state in {S.UNCONFIRMED, S.CONFIRMED}:
             self._walk(inc, [S.TRIAGED], SYSTEM, f"xếp mức {decision.category.value}")
-        if decision.abstained and inc.state == S.TRIAGED:
+        # Đang ở bước khác (chờ vị trí, đã vào phương án, đội đang đi...) thì giữ bước đó: người
+        # đang xử lý sự vụ thấy lý do giữ P1 trong phần diễn giải và nhật ký.
+        if held_p1 and inc.state == S.TRIAGED:
+            self._walk(inc, [S.REVIEW], SYSTEM, P1_HOLD_REASON_VI)
+        elif decision.abstained and inc.state == S.TRIAGED:
             self._walk(inc, [S.REVIEW], SYSTEM, "bất định vượt ngưỡng: cần người duyệt")
         if inc.state == S.REVIEW:
             self._open_review(inc)

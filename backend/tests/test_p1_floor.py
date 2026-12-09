@@ -1,0 +1,342 @@
+"""Bất biến 4 / I3: chỉ con người được hạ P1.
+
+Tin gộp vào sau có thể làm mức tính lại thấp hơn (ví dụ "nước đang rút" làm tắt luật mắc kẹt khi
+nước lên). Khi đó hệ thống phải GIỮ P1 và đưa sự vụ cho người xem lại; chỉ người có vai trò, có lý
+do, qua POL-001 mới hạ được P1. Nâng lên P1 thì vẫn tự động.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Callable, Iterable
+from itertools import permutations
+
+import pytest
+
+from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority
+from cuunan.domain.models import DecisionLogEntry
+from cuunan.domain.state_machine import SYSTEM, Actor
+from cuunan.policy import PolicyViolationError
+from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
+from cuunan.service import center as center_module
+from tests.conftest import Clock
+
+S = IncidentState
+PHONE = "0900000222"
+P1_MSG = (
+    "Cứu với, cả nhà 3 người đang mắc kẹt trên mái, nước đang lên nhanh, "
+    "thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên"
+)
+RECEDING = "nước đang rút rồi nhưng vẫn còn kẹt trên mái"
+RECEDING_MORE = "nước rút bớt rồi, cả nhà vẫn ngồi trên mái"
+SAFE = "cả nhà đã an toàn rồi, hàng xóm đưa đi rồi"
+STILL = "nước không lên nữa, vẫn ở trên mái"
+RISING = "nước lại lên nữa, vẫn kẹt trên mái"
+SUPPLIES = "nhà cần nước uống và mì tôm"
+BABY = "nhà có em bé 2 tháng tuổi, nước đang lên"
+NOT_P1 = "nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống"
+BECOMES_P1 = "giờ cả nhà mắc kẹt trên mái rồi, nước đang lên nhanh"
+
+
+def p1_drops_without_human(entries: Iterable[DecisionLogEntry]) -> list[str]:
+    """Đọc nhật ký theo thứ tự, trả các lần một sự vụ rời P1 mà KHÔNG phải do người hạ qua POL-001.
+
+    Mức hiện hành của sự vụ đổi ở dòng ``TRIAGE`` (hệ thống) và ``PRIORITY_OVERRIDE`` (người).
+    Rời P1 chỉ hợp lệ ở dòng ``PRIORITY_OVERRIDE`` của người có vai trò, có lý do.
+    """
+    current: dict[str, str] = {}
+    bad: list[str] = []
+    for e in entries:
+        if e.incident_id is None or e.action not in {"TRIAGE", "PRIORITY_OVERRIDE"}:
+            continue
+        new = e.payload["category"] if e.action == "TRIAGE" else e.payload["to"]
+        if current.get(e.incident_id) == "P1" and new != "P1":
+            by_human = (
+                e.action == "PRIORITY_OVERRIDE"
+                and e.actor_kind == ActorKind.HUMAN
+                and bool(e.payload.get("role"))
+                and bool(str(e.payload.get("reason", "")).strip())
+            )
+            if not by_human:
+                bad.append(
+                    f"seq {e.seq}: {e.incident_id} P1→{new} bởi {e.actor_kind}:{e.actor_id} ({e.action})"
+                )
+        current[e.incident_id] = new
+    return bad
+
+
+def _ledger_category(center: CommandCenter, incident_id: str) -> str | None:
+    last = None
+    for e in center.ledger.for_incident(incident_id):
+        if e.action == "TRIAGE":
+            last = e.payload["category"]
+        elif e.action == "PRIORITY_OVERRIDE":
+            last = e.payload["to"]
+    return last
+
+
+def _triage_entries(center: CommandCenter, incident_id: str) -> list[DecisionLogEntry]:
+    return [e for e in center.ledger.for_incident(incident_id) if e.action == "TRIAGE"]
+
+
+# ------------------------------------------------------------------ tái hiện đúng ca trong báo cáo rà soát
+
+
+def test_merged_receding_message_keeps_p1_and_asks_a_human(center, clock):
+    """Ca R1: tin 2 cùng SĐT 'nước đang rút ... vẫn còn kẹt' từng đưa sự vụ về P2, decided_by=system."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert "R_TINH_MANG_MAC_KET_NUOC_LEN" in inc.triage.rule_hits
+    clock.advance(minutes=10)
+
+    b = center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.water_trend.value == "dang_rut"  # luật mắc kẹt + nước lên không còn kích hoạt
+    assert inc.triage.category == Priority.P1
+    assert inc.triage.decided_by == ActorKind.SYSTEM
+    assert "R_TINH_MANG_MAC_KET_NUOC_LEN" in inc.triage.rule_hits  # căn cứ của P1 vẫn hiện
+    assert "chỉ con người được hạ P1" in inc.triage.rationale_vi
+    assert inc.state == S.REVIEW
+    assert a.incident_id in center.pending_reviews()
+    assert b.priority == "P1"
+
+    triaged = _triage_entries(center, a.incident_id)
+    assert [e.payload["category"] for e in triaged] == ["P1", "P1"]
+    assert triaged[-1].payload["p1_held"] == {"recomputed": "P2"}
+    to_review = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "STATE:TRIAGED->REVIEW"]
+    assert len(to_review) == 1
+    assert to_review[0].actor_kind == ActorKind.SYSTEM
+    assert "chỉ con người được hạ P1" in to_review[0].payload["reason"]
+    assert not [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert p1_drops_without_human(center.ledger) == []
+    assert center.ledger.verify()
+
+
+def test_p1_that_would_drop_to_abstain_is_held_too(center, clock):
+    """Tin 'đã an toàn' + tin 'nước đang rút' từng biến P1 thành CHO_NGUOI_DUYET (mất thứ tự P1, mất I4)."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    for text in (SAFE, RECEDING):
+        clock.advance(minutes=5)
+        center.ingest(text, Channel.ZALO, phone=PHONE)
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert not inc.triage.abstained
+    assert inc.state == S.REVIEW
+    assert _triage_entries(center, a.incident_id)[-1].payload["p1_held"] == {"recomputed": "CHO_NGUOI_DUYET"}
+    assert "chờ người duyệt" in inc.triage.rationale_vi
+
+
+def test_only_a_human_with_role_and_reason_lowers_the_held_p1(center, clock, operator):
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    clock.advance(minutes=10)
+    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+
+    with pytest.raises(PolicyViolationError):  # tác nhân hệ thống
+        center.set_priority(a.incident_id, Priority.P2, "nước đã rút", SYSTEM)
+    with pytest.raises(PolicyViolationError):  # người nhưng không có vai trò
+        center.set_priority(a.incident_id, Priority.P2, "nước đã rút", Actor(ActorKind.HUMAN, "khach"))
+    with pytest.raises(PolicyViolationError):  # người có vai trò nhưng không ghi lý do
+        center.review(
+            a.incident_id, ReviewDecision(action="doi_muc", priority=Priority.P2, reason="   "), operator
+        )
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert inc.state == S.REVIEW  # đồ thị duyệt vẫn đứng chờ ở interrupt()
+    blocked = [e for e in center.ledger if e.action == "POLICY:CHAN"]
+    assert len(blocked) == 3
+    assert all(r["rule_id"] == "POL-001" for e in blocked for r in e.payload["rules"])
+
+    center.review(
+        a.incident_id,
+        ReviewDecision(
+            action="doi_muc", priority=Priority.P2, reason="gọi lại: nước rút, cả nhà vẫn ổn trên gác"
+        ),
+        operator,
+    )
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P2
+    assert inc.triage.decided_by == ActorKind.HUMAN
+    assert inc.state == S.TRIAGED
+    override = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert len(override) == 1
+    assert override[0].actor_kind == ActorKind.HUMAN
+    assert override[0].payload["from"] == "P1"
+    assert override[0].payload["to"] == "P2"
+    assert p1_drops_without_human(center.ledger) == []
+
+
+def test_human_p1_is_also_held_and_review_can_repeat(center, clock, operator):
+    """P1 do người giữ (giu_muc) cũng không bị tin sau hạ; sự vụ quay lại hàng duyệt lần nữa."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    clock.advance(minutes=10)
+    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    center.review(
+        a.incident_id, ReviewDecision(action="giu_muc", reason="gọi lại: vẫn kẹt, giữ P1"), operator
+    )
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert inc.triage.decided_by == ActorKind.HUMAN
+    assert inc.state == S.TRIAGED
+
+    clock.advance(minutes=10)
+    center.ingest(RECEDING_MORE, Channel.ZALO, phone=PHONE)
+
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert inc.triage.decided_by == ActorKind.HUMAN
+    assert inc.triage.override_reason == "gọi lại: vẫn kẹt, giữ P1"
+    assert inc.state == S.REVIEW
+    assert a.incident_id in center.pending_reviews()
+    center.review(a.incident_id, ReviewDecision(action="giu_muc", reason="vẫn kẹt trên mái"), operator)
+    assert center.incident(a.incident_id).state == S.TRIAGED
+    assert p1_drops_without_human(center.ledger) == []
+
+
+def test_raising_to_p1_stays_automatic(center, clock):
+    a = center.ingest(NOT_P1, Channel.ZALO, phone=PHONE)
+    first = center.incident(a.incident_id).triage.category
+    assert first != Priority.P1
+    clock.advance(minutes=10)
+    b = center.ingest(BECOMES_P1, Channel.ZALO, phone=PHONE)
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert inc.triage.decided_by == ActorKind.SYSTEM
+    assert inc.state == S.TRIAGED  # nâng mức không cần chờ người
+    assert "p1_held" not in _triage_entries(center, a.incident_id)[-1].payload
+    assert not [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+
+
+def test_p1_already_in_a_plan_is_held_without_leaving_the_plan(center, clock, commander):
+    """Sự vụ đang chờ chỉ huy duyệt điều đội: giữ P1, không rút khỏi phương án; chỉ huy vẫn quyết."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    plan = center.propose_dispatch()
+    assert center.incident(a.incident_id).state == S.PROPOSED
+    clock.advance(minutes=10)
+    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    assert inc.state == S.PROPOSED
+    assert "chỉ con người được hạ P1" in inc.triage.rationale_vi
+
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
+    assert center.incident(a.incident_id).state == S.ASSIGNED
+    assert p1_drops_without_human(center.ledger) == []
+
+
+# ------------------------------------------------------------------ kiểm thử thuộc tính trên nhiều thứ tự gộp
+
+_MESSAGES = {
+    "p1": P1_MSG,
+    "rut": RECEDING,
+    "rut_them": RECEDING_MORE,
+    "an_toan": SAFE,
+    "dung": STILL,
+    "len_lai": RISING,
+    "nhu_yeu": SUPPLIES,
+    "em_be": BABY,
+}
+_ACTIONS = (
+    "goi_lai_xac_nhan",
+    "goi_lai_sai",
+    "ghim",
+    "tick",
+    "de_xuat",
+    "nguoi_ha",
+    "he_thong_ha",
+    "duyet_giu",
+)
+
+
+def _step(center: CommandCenter, step: str, operator: Actor) -> None:
+    """Một bước của chuỗi: một tin gộp vào, hoặc một thao tác không nhằm hạ mức (trừ 'nguoi_ha')."""
+    if step in _MESSAGES:
+        center.ingest(_MESSAGES[step], Channel.ZALO, phone=PHONE)
+        return
+    incs = sorted(center.store.incidents.values(), key=lambda i: i.incident_id)
+    if step == "tick":
+        center.tick()
+    elif step == "de_xuat":
+        center.propose_dispatch()
+    for inc in incs:
+        iid = inc.incident_id
+        p1 = inc.triage is not None and inc.triage.category == Priority.P1
+        if step == "goi_lai_xac_nhan":
+            center.record_callback(iid, CallbackResult.XAC_NHAN, "còn kẹt", operator)
+        elif step == "goi_lai_sai":
+            center.record_callback(iid, CallbackResult.SAI_THONG_TIN, "thông tin chưa khớp", operator)
+        elif step == "ghim":
+            center.set_location(iid, 12.889, 109.257, operator, "ghim theo lời kể")
+        elif step == "he_thong_ha" and p1:
+            with pytest.raises(PolicyViolationError):
+                center.set_priority(iid, Priority.P3, "hệ thống tự hạ", SYSTEM)
+        elif step == "nguoi_ha" and p1 and inc.triage is not None:
+            center.set_priority(iid, Priority.P2, "gọi lại: đã sơ tán lên nhà cao tầng", operator)
+        elif step == "duyet_giu" and iid in center.pending_reviews() and inc.triage is not None:
+            undecided = inc.triage.category == Priority.CHO_NGUOI_DUYET
+            decision = (
+                ReviewDecision(action="doi_muc", priority=Priority.P2, reason="gọi lại: xếp P2")
+                if undecided
+                else ReviewDecision(action="giu_muc", reason="gọi lại: giữ mức")
+            )
+            center.review(iid, decision, operator)
+
+
+def _run_and_check(
+    make_center: Callable[[], tuple[CommandCenter, Clock]], steps: list[str], operator: Actor
+) -> None:
+    center, clock = make_center()
+    before: dict[str, Priority | None] = {}
+    seen = 0
+    for step in steps:
+        _step(center, step, operator)
+        clock.advance(minutes=7)
+        new_entries = list(center.ledger)[seen:]
+        seen = len(center.ledger)
+        humans = {
+            e.incident_id
+            for e in new_entries
+            if e.action == "PRIORITY_OVERRIDE"
+            and e.actor_kind == ActorKind.HUMAN
+            and e.payload["from"] == "P1"
+        }
+        for inc in center.store.incidents.values():
+            now = inc.triage.category if inc.triage else None
+            if before.get(inc.incident_id) == Priority.P1 and now != Priority.P1:
+                assert inc.incident_id in humans, f"{steps}: P1→{now} sau bước {step!r} mà không có người hạ"
+            assert _ledger_category(center, inc.incident_id) == (now.value if now else None), steps
+            before[inc.incident_id] = now
+    assert p1_drops_without_human(center.ledger) == [], steps
+    assert center.ledger.verify()
+
+
+@pytest.fixture
+def make_center(settings, clock, monkeypatch):
+    """Mỗi chuỗi một trung tâm mới; dùng chung bộ giải địa chỉ (chỉ đọc) cho nhanh."""
+    resolver = CommandCenter(settings, use_configured_client=False, clock=clock).resolver
+    monkeypatch.setattr(center_module, "AdminResolver", lambda *_a, **_k: resolver)
+
+    def make() -> tuple[CommandCenter, Clock]:
+        fresh = Clock()
+        return CommandCenter(settings, use_configured_client=False, clock=fresh), fresh
+
+    return make
+
+
+def test_p1_never_drops_without_a_human_over_all_orders_of_core_messages(make_center, operator):
+    for order in permutations(["p1", "rut", "an_toan", "len_lai"]):
+        _run_and_check(make_center, list(order), operator)
+
+
+def test_p1_never_drops_without_a_human_over_random_merge_and_operator_sequences(make_center, operator):
+    rng = random.Random(20261212)
+    pool = [*_MESSAGES, *_ACTIONS]
+    for _ in range(40):
+        steps = ["p1", *rng.choices(pool, k=rng.randint(2, 6))]
+        rng.shuffle(steps)
+        _run_and_check(make_center, steps, operator)
