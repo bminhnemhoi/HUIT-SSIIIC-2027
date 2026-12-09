@@ -15,7 +15,7 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 | [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md) | Khai báo sử dụng AI và phụ thuộc, theo Điều 2.4 thể lệ |
 | `.claude/` | Hook (chặn file bí mật/PII, tự chạy ruff, quét PII trong dữ liệu), skill dự án, plugin khuyến nghị |
 | [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/adr/`](docs/adr/) · [`docs/kien-truc/`](docs/kien-truc/README.md) | Danh mục tính năng F01–F37 để chia spec, quyết định kiến trúc, tổng quan kiến trúc |
-| [`docs/POLICY.md`](docs/POLICY.md) | Bộ luật policy-as-code POL-001…006 |
+| [`docs/POLICY.md`](docs/POLICY.md) | Bộ luật policy-as-code POL-001…007 |
 | [`backend/`](backend/README.md) · [`web/`](web/README.md) · [`data/`](data/README.md) · [`eval/`](eval/) · [`infra/`](infra/README.md) | Mã nguồn: lõi xử lý Python, bàn trực xã Next.js, kịch bản tổng hợp, bộ ca đánh giá, Docker và schema CSDL |
 
 **Thiết lập máy cho thành viên mới:** chạy `pre-commit install`, sau đó mở repo bằng Claude Code và đồng ý cài các plugin được đề xuất.
