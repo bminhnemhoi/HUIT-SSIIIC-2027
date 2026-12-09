@@ -56,12 +56,17 @@ jobs:
         run: |
           uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/req.txt"
           uv run --project backend python tools/check_licenses.py python --only "$RUNNER_TEMP/req.txt"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Chạy TRONG web/ để corepack đọc đúng "packageManager" của web/package.json
       - name: Node — chỉ phụ thuộc sản phẩm
         if: hashFiles('web/pnpm-lock.yaml') != ''
+        working-directory: web
         run: |
           corepack enable
-          pnpm --dir web install --frozen-lockfile --ignore-scripts
-          pnpm --dir web licenses list --prod --json | python3 tools/check_licenses.py node
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
 
   web:
     name: web (lint, typecheck, build)
