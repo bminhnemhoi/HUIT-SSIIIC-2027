@@ -25,7 +25,7 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 - Họ tên đầy đủ: một họ phổ biến (Nguyễn, Trần, Lê, Phạm, Hoàng, Huỳnh, Phan, Vũ, Võ, Đặng, Bùi, Đỗ, Hồ, Ngô, Dương, Lý; có dấu hoặc không dấu) + tên đệm "Văn"/"Thị" + một từ nữa. Không tính khi đứng sau từ chỉ đường/khu ("đường Nguyễn Thị Minh Khai") và cụm "thị trấn", "thị xã".
 - Tọa độ trong chuỗi truy vấn: hai số thập phân có ít nhất 2 chữ số sau dấu chấm hoặc dấu phẩy, cách nhau bởi dấu phẩy, chấm phẩy, gạch chéo hoặc khoảng trắng ("12.8896, 109.257", "12,8896 109,257"); độ-phút (12°53'); Plus Code ("8X2V+QH"). Nhờ đó tọa độ người trực dán vào ô tìm địa chỉ cũng bị chặn dù ô này khai `has_coords=false`.
 - Truy vấn của ma trận chỉ mô tả kích thước, ví dụ "ma trận 3×4 car", không chứa tọa độ. Vì `has_coords=true`, ma trận chỉ được gọi khi `CUUNAN_GEO_ALLOW_COORDS_ONLINE=true`.
-- Dòng nhật ký `POLICY:CHAN` ghi mã luật và lý do, không ghi truy vấn.
+- Dòng nhật ký `POLICY:CHAN` ghi mã luật và lý do, không ghi truy vấn. Ngoại lệ duy nhất: ô gợi ý địa chỉ của bàn trực (`GET /api/geo/suggest`) kiểm luật với `record=False`, vì mỗi phím gõ là một lần kiểm, không gắn sự vụ, và bị chặn thì không có gì rời hệ thống. Các lần chặn này được đếm ở `metrics.blocked_policy` của `/api/geo/status`. Ứng viên vị trí của một sự vụ và ma trận điều động vẫn ghi `POLICY:CHAN` như mọi hành động khác.
 - Lệnh `uv run cuunan-geo-check` cũng kiểm POL-007, với `mode=ONLINE` kể cả khi `CUUNAN_MODE=OFFLINE`, vì người vận hành chủ động chạy lệnh để kiểm khóa. Lệnh chạy ngoài API nên kết quả không vào nhật ký quyết định.
 
 Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) chặn thêm ở tầng dữ liệu:
