@@ -2,6 +2,21 @@
 
 Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems Innovation Challenge 2026** (HUIT SSIIC 2026).
 
+## Dự án của đội: [Tên dự án]
+
+> **Trợ lý AI hỗ trợ điều phối cứu nạn thiên tai** cho Ban Chỉ huy Phòng thủ dân sự cấp xã và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn từ Zalo, SMS, web và tổng đài. **AI đề xuất, người chỉ huy quyết định.** *Tên sản phẩm chưa chốt; `[Tên dự án]` là chỗ trống để thay sau.*
+
+| File | Nội dung |
+|---|---|
+| [`docs/DE-AN-SAN-PHAM.md`](docs/DE-AN-SAN-PHAM.md) | **Đề án sản phẩm, tầm nhìn đầy đủ (đọc đầu tiên).** Nền tảng điều hành cứu nạn đa cấp với 7 mô-đun, kiến trúc C4, 14 agent, 8 đổi mới, chỉ tiêu kỹ thuật (NFR/SLO), mô hình kinh doanh, lộ trình 6 giai đoạn (GĐ0–GĐ5) |
+| [`reports/Nâng cấp Aegis cho SSIIC 2026.md`](reports/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026.md) | **Bản mô tả dự án đầy đủ**, gồm 14 mục: bài toán, kiến trúc, Smart & Innovation, công nghệ, đánh giá, chi phí, pháp lý, kế hoạch 12/12 và 08/01, câu hỏi vấn đáp, 277 tài liệu tham khảo |
+| [`research_notes/Nâng cấp Aegis cho SSIIC 2026/`](research_notes/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026/) | 6 ghi chú nghiên cứu gốc: Aegis và dự án thi, bối cảnh Việt Nam, sản phẩm quốc tế, mã nguồn mở, paper, dữ liệu/API/chi phí |
+| [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Hướng dẫn cho AI coding agent: kiến trúc, bất biến, chính sách giấy phép, stack |
+| [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md) | Khai báo sử dụng AI và phụ thuộc, theo Điều 2.4 thể lệ |
+| `.claude/` | Hook (chặn file bí mật/PII, tự chạy ruff, quét PII trong dữ liệu), skill dự án, plugin khuyến nghị |
+
+**Thiết lập máy cho thành viên mới:** chạy `pre-commit install`, sau đó mở repo bằng Claude Code và đồng ý cài các plugin được đề xuất.
+
 ## Tài liệu gốc trong thư mục
 
 | File | Ngày | Trạng thái |
