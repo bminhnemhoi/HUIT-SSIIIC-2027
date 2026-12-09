@@ -248,8 +248,10 @@ stateDiagram-v2
   EN_ROUTE --> RESOLVED: đội báo đã an toàn
   EN_ROUTE --> BLOCKED: không tiếp cận được
   BLOCKED --> TRIAGED: phân công lại
-  TRIAGED --> ESCALATED: vượt năng lực xã hoặc liên xã
+  TRIAGED --> ESCALATED: chỉ huy đề nghị cấp trên hỗ trợ
   ESCALATED --> ASSIGNED: tỉnh phê duyệt nguồn lực
+  ESCALATED --> PROPOSED: có đội xã rảnh
+  ESCALATED --> RESOLVED: người xác nhận đã an toàn
   TRIAGED --> STALE: quá hạn không cập nhật
   STALE --> TRIAGED: xác nhận còn nguy hiểm
   STALE --> RESOLVED: người dân báo an toàn
@@ -260,7 +262,7 @@ stateDiagram-v2
 
 ### Danh sách chuyển hợp lệ
 
-Hai mươi bốn chuyển giữa các trạng thái, khớp bảng `ALLOWED` trong `domain/state_machine.py`. Mọi chuyển
+Hai mươi sáu chuyển giữa các trạng thái, khớp bảng `ALLOWED` trong `domain/state_machine.py`. Mọi chuyển
 khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RESOLVED` là trạng thái kết thúc;
 `REJECTED` là trạng thái đóng nhưng mở lại được khi có tin mới mâu thuẫn (I6).
 
@@ -284,12 +286,14 @@ khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RES
 | 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người (đội) | — |
 | 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người (đội) | — |
 | 18 | `BLOCKED` | `TRIAGED` | Phân công lại | Hệ thống hoặc người | — |
-| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Người chỉ huy; hệ thống chỉ cảnh báo khi P1 quá hạn | I4 |
+| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Chỉ người chỉ huy (`check_invariants()` chặn mọi tác nhân khác). Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_CHUA_CO_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | I4 |
 | 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò chỉ huy | I1 |
 | 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống (tác vụ định kỳ) | I5 |
 | 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Người dân hoặc cán bộ | — |
 | 23 | `STALE` | `RESOLVED` | Người dân báo an toàn | Người dân qua kênh | — |
 | 24 | `REJECTED` | `TRIAGED` | Có tin mới mâu thuẫn được gộp vào | Hệ thống | I6 |
+| 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
+| 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
 
 ## 6. Bất biến và nơi thực thi
 
@@ -302,8 +306,8 @@ tắc XI).
 | I1 | Không sự vụ nào vào `ASSIGNED` nếu chưa qua `PROPOSED` hoặc `ESCALATED` có `approver_id` của người có vai trò chỉ huy | `domain/state_machine.py`: bảng `ALLOWED` chỉ cho vào `ASSIGNED` từ `PROPOSED` hoặc `ESCALATED`; `check_invariants()` đòi tác nhân là người có vai trò `chi_huy` | `domain/models.py`: validator của `DispatchPlan` (chỉ người duyệt mới chuyển `DE_XUAT` sang `DA_DUYET`); `graph/`: `interrupt()` trước điều động; `policy/`: luật giao nhiệm vụ cần `approver_id`; `api/`: kiểm vai trò ở endpoint phê duyệt (F26) | Chuyển sang `ASSIGNED` bởi hệ thống hoặc bởi `truc_xa` bị từ chối; không thẻ nào được gửi khi thiếu `approver_id` |
 | I2 | Không sự vụ nào vào `CONFIRMED` nếu không có bằng chứng loại `goi_lai` thành công | `domain/state_machine.py`: `check_invariants()` dùng `Incident.has_successful_callback` | `domain/models.py`: validator của `EvidenceItem` kiểm kết quả gọi lại nhất quán; `fusion/`: điểm C không bao giờ đặt trạng thái; `policy/`: luật `CONFIRMED` | C = 0,95 mà chưa gọi lại thì không vào được `CONFIRMED` |
 | I3 | Mức P1 chỉ được hạ bởi người, kèm lý do. Sự vụ có dấu hiệu nguy hiểm tính mạng không bao giờ bị loại tự động | `triage/`: sàn P1 từ luật `R_TINH_MANG_*`, không có nhánh tự hạ; `service/center.py`: khi xếp lại sau tin gộp, P1 cũ (ai đặt cũng vậy) mà mức tính lại thấp hơn thì giữ P1, ghi `p1_held` vào dòng `TRIAGE` và chuyển `TRIAGED → REVIEW`; mọi lần người đổi mức đi qua POL-001 trong `_human_priority`; `domain/models.py`: validator `TriageDecision` buộc P1 có luật tính mạng | `policy/`: luật hạ P1 (chỉ người, có lý do); `api/`: endpoint đổi mức bắt buộc lý do; `fusion/` và `triage/` không có đường loại yêu cầu; `REJECTED` chỉ do người (I6) | Hạ P1 không lý do bị từ chối; tác nhân hệ thống không hạ được P1; tin tính mạng có C thấp vẫn ở hàng đợi; tin "nước đang rút" gộp vào không hạ P1; mọi thứ tự gộp tin không làm P1 rời mức nếu không có dòng `PRIORITY_OVERRIDE` của người (`tests/test_p1_floor.py`) |
-| I4 | Mọi sự vụ P1 phải `ASSIGNED` hoặc `ESCALATED` trong T phút (cấu hình theo địa bàn); quá hạn thì cảnh báo lên cấp trên | `domain/state_machine.py`: `p1_overdue()` | `graph/`: tác vụ định kỳ gọi hàm, phát cảnh báo qua SSE và ghi nhật ký; `config.py`: T theo xã (mặc định 10 phút `[Mục tiêu]`); `dispatch/`: sự vụ trong `unassigned` sinh cảnh báo | P1 quá T phút ở `TRIAGED` sinh đúng một cảnh báo; P1 đã `ASSIGNED` không sinh cảnh báo |
-| I5 | Sự vụ do người thân báo hộ phải qua `STALE` nếu sau X giờ không có xác nhận mới | `domain/state_machine.py`: `should_go_stale()` cùng `Incident.reported_only_by_relatives` | `graph/`: tác vụ định kỳ chuyển `TRIAGED → STALE` qua `transition()`; `config.py`: X; `api/` (F16): hỏi người dân xác nhận | Sự vụ chỉ có tin người thân, quá X giờ, chuyển `STALE`; sự vụ có tin nạn nhân thì không |
+| I4 | Mọi sự vụ P1 phải `ASSIGNED` hoặc `ESCALATED` trong T phút (cấu hình theo địa bàn); quá hạn thì cảnh báo lên cấp trên | `domain/state_machine.py`: `p1_overdue()`. Bản GĐ0 chặt hơn câu chữ, theo hướng an toàn: P1 ở `ESCALATED` vẫn tính là chưa có đội nên vẫn được cảnh báo; báo cáo nhanh cũng đếm nó trong "P1 chưa có đội"; chỉ người chỉ huy mới đưa sự vụ vào `ESCALATED` | `api/main.py`: tác vụ nền trong lifespan gọi `center.tick()` mỗi `tick_interval_s` giây (mặc định 30), cả khi không phát lại; trình phát lại gọi thêm sau mỗi tin; `tick()` dùng đồng hồ hệ thống và không cảnh báo trùng. Cảnh báo phát qua SSE và ghi nhật ký; `config.py`: T (`p1_escalation_minutes`, hiện 30 phút; mục tiêu 10 phút theo xã `[Mục tiêu]`); `service/center.py`: P1 trong `unassigned` sinh `ALERT:P1_CHUA_CO_DOI` và ở lại hàng chờ | P1 quá T phút ở `TRIAGED` sinh đúng một cảnh báo; P1 đã `ASSIGNED` không sinh cảnh báo; P1 ở `ESCALATED` vẫn sinh cảnh báo; P1 không có đội ở lại `TRIAGED` và được giao khi đội rảnh (`tests/test_p1_no_team.py`); tác vụ nền của API sinh cảnh báo khi không phát lại (`tests/test_api.py`) |
+| I5 | Sự vụ do người thân báo hộ phải qua `STALE` nếu sau X giờ không có xác nhận mới | `domain/state_machine.py`: `should_go_stale()` cùng `Incident.reported_only_by_relatives` | `api/main.py`: tác vụ nền (cùng lượt với I4) chuyển `TRIAGED → STALE` qua `transition()`; `config.py`: X; `api/` (F16): hỏi người dân xác nhận | Sự vụ chỉ có tin người thân, quá X giờ, chuyển `STALE`; sự vụ có tin nạn nhân thì không |
 | I6 | Chỉ người mới đưa được sự vụ vào `REJECTED`; tin mới mâu thuẫn sẽ mở lại sự vụ | `domain/state_machine.py`: `check_invariants()` chỉ cho tác nhân người vào `REJECTED` | `fusion/`: khi gộp tin mới mâu thuẫn vào sự vụ `REJECTED` thì chuyển `REJECTED → TRIAGED`; `policy/` | Tác nhân hệ thống hoặc mô hình không vào được `REJECTED`; tin mới mâu thuẫn mở lại sự vụ |
 | I7 | Mọi chuyển trạng thái đều sinh đúng một bản ghi trong nhật ký quyết định; chuỗi băm không bị đứt | `domain/state_machine.py`: `transition()` kiểm bất biến trước, rồi gọi `ledger.append()` đúng một lần; chuyển bị từ chối không ghi | `ledger/`: `DecisionLedger.verify()`; `store/` và `infra/db/`: trigger chặn UPDATE, DELETE; `graph/` không gán trạng thái trực tiếp | Số bản ghi bằng số chuyển thành công; sửa một bản ghi thì `verify()` báo đúng vị trí |
 
