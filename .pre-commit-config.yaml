@@ -1,5 +1,7 @@
 # Cài một lần: pre-commit install
 # Chạy tay:    pre-commit run --all-files
+# Bỏ qua mã vendored của GitHub Spec Kit (.specify/), để ruff không sửa file của bên thứ ba.
+exclude: '^\.specify/'
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
