@@ -14,6 +14,7 @@ from cuunan.geo.service import (
     MAX_LIVE_CALLS_PER_REQUEST,
     GeoService,
     GeoUnavailableError,
+    HamletToken,
     hamlet_tokens,
     mask_contacts,
     strip_person_names,
@@ -66,14 +67,99 @@ def make(settings, resolver, wall):
 
 
 # ------------------------------------------------------------------ tách thẻ địa danh
+def _texts(text: str, **kw) -> list[str]:
+    return [h.text for h in hamlet_tokens(text, **kw)]
+
+
 def test_hamlet_tokens_from_free_text():
-    assert hamlet_tokens(MSG_PII) == ["Mỹ Xuân"]
-    assert hamlet_tokens("nha o thon my xuan, hoa thinh") == ["my xuan"]
-    assert hamlet_tokens("Buôn Ea Kmar xã Ea Ning") == ["Ea Kmar"]
-    assert hamlet_tokens("khu phố 3 phường Phú Lâm") == ["3"]
-    assert hamlet_tokens("áp thấp nhiệt đới làm nước lên") == []  # "ap" + chữ thường không phải ấp
-    assert hamlet_tokens("cứu với nước lên nhanh quá") == []
-    assert hamlet_tokens("xóm bà Lan ngập") == []  # danh xưng → không phải tên thôn
+    assert hamlet_tokens(MSG_PII) == [HamletToken("Thôn", "Mỹ Xuân")]
+    assert _texts("nha o thon my xuan, hoa thinh") == ["my xuan"]
+    assert _texts("Buôn Ea Kmar xã Ea Ning") == ["Ea Kmar"]
+    assert _texts("khu phố 3 phường Phú Lâm") == ["Khu phố 3"]
+    assert _texts("áp thấp nhiệt đới làm nước lên") == []  # "ap" + chữ thường không phải ấp
+    assert _texts("cứu với nước lên nhanh quá") == []
+    assert _texts("xóm bà Lan ngập") == []  # danh xưng → không phải tên thôn
+    assert _texts("hàng xóm đã đưa bà sang nhà lầu") == []  # "hàng xóm" không mở đầu tên xóm
+    assert _texts("xom ko kip") == []
+    assert _texts("qua nha van hoa thon tranh. Duong ra QL25") == []  # "thôn tránh (lũ)"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # họ tên đầy đủ viết liền sau tên thôn (không danh xưng): dừng ở họ / ở từ trước Văn/Thị
+        ("xóm Đồng Lê Văn Tám nước ngập", ["Đồng"]),
+        ("Thôn Mỹ Xuân Nguyễn Thị Lan bị kẹt", ["Mỹ Xuân"]),
+        ("Buôn Ea Lê Thị Hoa sdt 0900000123", []),  # còn "Ea" (2 chữ cái): quá ngắn, không gửi
+        ("Cứu với ở thôn Phú Lộc Trần Văn Hùng 70 tuổi kẹt trên mái", ["Phú Lộc"]),
+        ("o thon Phu Loc Tran Van Hung can cuu", ["Phu Loc"]),
+        ("xóm Đồng Lương Văn Tám", ["Đồng"]),  # họ hiếm: nhận ra nhờ tên đệm "Văn" theo sau
+        ("Kẹt ở xóm Đồng Lê Văn Tám, xã Hòa Thịnh, Đắk Lắk", ["Đồng"]),
+        ("thôn Mỹ Xuân Phạm Hùng", ["Mỹ Xuân"]),
+        ("Thôn Mỹ Xuân Lan bị kẹt", ["Mỹ Xuân"]),  # tên riêng viết liền: tối đa 2 tiếng
+        ("bà lan thôn canh tinh", ["canh tinh"]),
+        ("thôn 3 ông Tư cần cứu", ["Thôn 3"]),
+    ],
+)
+def test_hamlet_tokens_never_carry_person_names(text, expected):
+    assert _texts(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # tin có dấu: "Thanh" ≠ "thành", "Tịnh" ≠ "tỉnh", "Thị" chỉ dừng khi là "thị trấn"/tên đệm
+        ("thôn Thanh Bình, xã Hòa Thịnh", ["Thanh Bình"]),
+        ("thôn Phước Tịnh", ["Phước Tịnh"]),
+        ("xóm Hà Thanh", ["Hà Thanh"]),
+        ("Thôn Canh Tịnh, gọi (090) 0000123", ["Canh Tịnh"]),
+        ("thôn Mỹ Xuân thị trấn La Hai", ["Mỹ Xuân"]),
+        # tin không dấu: "tinh"/"thanh" cuối tên thôn được giữ, trước tên tỉnh/thành phố thì dừng
+        ("thon canh tinh xa hoa thinh", ["canh tinh"]),
+        ("thon thanh binh", ["thanh binh"]),
+        ("thon my xuan tinh phu yen", ["my xuan"]),
+        ("thon my xuan thi tran la hai", ["my xuan"]),
+    ],
+)
+def test_hamlet_stop_words_respect_diacritics(text, expected):
+    assert _texts(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("thôn 2, Xã Hòa Thịnh, Tỉnh Đắk Lắk", ["Thôn 2"]),  # đúng chuỗi biểu mẫu người dân dựng
+        ("thôn 2 hoa thinh", ["Thôn 2"]),  # tin SMS: tên xã không bị nuốt vào thẻ
+        ("Nhà tui ở thôn 2 xã Hòa Thịnh", ["Thôn 2"]),
+        ("khu phố 6 Phú Lâm", ["Khu phố 6"]),
+        ("kp 4 Hòa Hiệp Trung", ["Khu phố 4"]),
+        ("thôn 1 và thôn 2 xã Hòa Thịnh: 14 hộ", ["Thôn 1", "Thôn 2"]),
+        ("thôn Phú Hòa 1 xã Hòa Thịnh", ["Phú Hòa 1"]),
+    ],
+)
+def test_numbered_hamlets_keep_their_type_word(text, expected):
+    assert _texts(text) == expected
+
+
+def test_known_commune_names_end_the_hamlet_name():
+    assert _texts("thon my xuan hoa thinh") == ["my xuan"]  # tối đa 2 tiếng
+    assert _texts("o thon phu huu hoa thinh tay hoa", stop_names=["Hòa Thịnh"]) == ["phu huu"]
+    assert _texts("thon ea hoa thinh", stop_names=["Hòa Thịnh"]) == []  # "ea" quá ngắn
+
+
+def test_hamlet_match_is_whole_word():
+    two = HamletToken("Thôn", "2")
+    assert two.matches("Thôn 2")
+    assert two.matches("thon 02")
+    assert not two.matches("Thôn 12")
+    assert not two.matches("Thôn 22")
+    assert not two.matches("Khu phố 2")
+    assert not two.matches("2")
+    named = HamletToken("Thôn", "Mỹ Xuân")
+    assert named.matches("Mỹ Xuân")
+    assert named.matches("Thôn Mỹ Xuân")
+    assert not named.matches("Mỹ Xuân 1")
+    assert not named.matches("Tân Mỹ Xuân")
 
 
 def test_names_and_contacts_are_stripped_before_tokenising():
@@ -83,6 +169,10 @@ def test_names_and_contacts_are_stripped_before_tokenising():
     assert "Nguyễn" not in stripped
     assert "Lan" not in stripped
     assert "Mỹ Xuân" in stripped
+    assert strip_person_names("bà lan ở thôn Canh Tịnh") == "bà … ở thôn Canh Tịnh"
+    assert strip_person_names("bà con thôn Canh Tịnh") == "bà con thôn Canh Tịnh"
+    assert strip_person_names("Kẹt ở xóm Đồng Lê Văn Tám, xã Hòa Thịnh") == "Kẹt ở xóm Đồng …, xã Hòa Thịnh"
+    assert strip_person_names("đường Nguyễn Thị Minh Khai") == "đường Nguyễn Thị Minh Khai"
 
 
 # ------------------------------------------------------------------ cổng chế độ
@@ -232,6 +322,69 @@ def test_candidates_send_only_structured_tokens(make, resolver):
     assert any(c.source == "local" and c.resolution == LocationResolution.XA for c in res.items)
     assert len(res.query_sha256) >= 2
     assert all(len(h) == 64 for h in res.query_sha256)
+
+
+def test_full_name_after_hamlet_never_reaches_goong(make, resolver):
+    """Hồi quy: "xóm Đồng Lê Văn Tám" từng gửi "Đồng Lê Văn Tám, Hòa Thịnh, Đắk Lắk" ra ngoài."""
+    fake = FakeGoong()
+    text = "Kẹt ở xóm Đồng Lê Văn Tám, xã Hòa Thịnh, Đắk Lắk"
+    make(fake).candidates_for_incident(locate(text, resolver), [text])
+    inputs = [r.url.params["input"] for r in fake.requests if r.url.path.endswith("autocomplete")]
+    assert inputs
+    assert all(i.startswith("Đồng, ") for i in inputs)
+    for part in ("Lê", "Văn", "Tám"):
+        assert part not in fake.sent_text
+
+
+def _numbered_hamlets(request):
+    """Goong giả trả nhiều thôn đánh số cùng xã: chỉ "Thôn 2" là đúng."""
+    if request.url.path.endswith("autocomplete"):
+        preds = [
+            {
+                "description": f"{main}, Hòa Thịnh, Đắk Lắk",
+                "place_id": pid,
+                "structured_formatting": {"main_text": main, "secondary_text": "Hòa Thịnh, Đắk Lắk"},
+                "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+            }
+            for main, pid in (
+                ("Thôn 12", "pid-thon-12"),
+                ("Thôn 22", "pid-thon-22"),
+                ("Khu phố 2", "pid-kp-2"),
+                ("Thôn 2", "pid-thon-2"),
+            )
+        ]
+        return json_response({"status": "OK", "predictions": preds})
+    if request.url.path.endswith("detail"):
+        pid = request.url.params["place_id"]
+        main = {"pid-thon-12": "Thôn 12", "pid-thon-22": "Thôn 22", "pid-kp-2": "Khu phố 2"}.get(
+            pid, "Thôn 2"
+        )
+        return json_response(
+            {
+                "status": "OK",
+                "result": {
+                    "place_id": pid,
+                    "formatted_address": f"{main}, Hòa Thịnh, Đắk Lắk",
+                    "geometry": {"location": {"lat": 12.95, "lng": 109.24}},
+                    "compound": {"commune": "Hòa Thịnh", "province": "Đắk Lắk"},
+                    "name": main,
+                    "types": ["administrative_area_level_2", "political"],
+                },
+            }
+        )
+    return None
+
+
+@pytest.mark.parametrize("text", ["Nhà tui ở thôn 2 xã Hòa Thịnh", "thôn 2 hoa thinh, xã Hòa Thịnh"])
+def test_numbered_hamlet_query_keeps_type_and_picks_exact_hamlet(make, resolver, text):
+    fake = FakeGoong(_numbered_hamlets)
+    res = make(fake).candidates_for_incident(locate(text, resolver), [text])
+    inputs = [r.url.params["input"] for r in fake.requests if r.url.path.endswith("autocomplete")]
+    details = [r.url.params["place_id"] for r in fake.requests if r.url.path.endswith("detail")]
+    assert inputs[0] == "Thôn 2, Hòa Thịnh, Đắk Lắk"
+    assert details == ["pid-thon-2"]  # không phải Thôn 12 / Thôn 22 / Khu phố 2
+    live = [c for c in res.items if c.source == "live"]
+    assert [c.label for c in live] == ["Thôn 2, Hòa Thịnh, Đắk Lắk"]
 
 
 def test_out_of_area_results_are_dropped(make, resolver):

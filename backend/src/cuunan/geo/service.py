@@ -19,7 +19,7 @@ import logging
 import re
 import threading
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any, Literal, TypeVar
@@ -34,9 +34,20 @@ from cuunan.geo.cache import GeoCache
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, GoongClient, GoongError
 from cuunan.geo.ports import GeoCandidate, GeoStatus, Suggestion
-from cuunan.nlp.normalize import PiiVault, fold, redact_phones
+from cuunan.nlp.normalize import PiiVault, fold, has_diacritics, redact_phones
 from cuunan.policy import PolicyEngine
-from cuunan.policy.pii_patterns import EMAIL, HONORIFICS, has_honorific_name, has_phone_or_email
+from cuunan.policy.pii_patterns import (
+    EMAIL,
+    HONORIFICS,
+    MIDDLE_NAMES,
+    MIDDLE_NAMES_ASCII,
+    SURNAMES,
+    SURNAMES_ASCII,
+    full_name_at,
+    has_person_name,
+    has_phone_or_email,
+    name_follows,
+)
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -54,27 +65,49 @@ _RES_RANK = {
 }
 
 # ------------------------------------------------------------------ tách thẻ địa danh (không mạng)
-_HAMLET_MARKERS: tuple[tuple[str, ...], ...] = (
-    ("to", "dan", "pho"),
-    ("khu", "pho"),
-    ("thon",),
-    ("xom",),
-    ("buon",),
-    ("plei",),
-    ("kp",),
-    ("ap",),
-    ("lang",),
+# (từ chỉ loại đã gấp, tên hiển thị chuẩn). "kp" và "khu phố" là một loại.
+_HAMLET_MARKERS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("to", "dan", "pho"), "Tổ dân phố"),
+    (("khu", "pho"), "Khu phố"),
+    (("thon",), "Thôn"),
+    (("xom",), "Xóm"),
+    (("buon",), "Buôn"),
+    (("plei",), "Plei"),
+    (("kp",), "Khu phố"),
+    (("ap",), "Ấp"),
+    (("lang",), "Làng"),
 )
 _NEED_CAPITAL = frozenset({"ap", "lang"})  # "áp thấp", "làng xóm": chỉ nhận khi tên viết hoa
-_HAMLET_STOP = frozenset(
+_NOT_MARKER_AFTER = frozenset({"hang", "lang"})  # "hàng xóm", "làng xóm" không mở đầu tên xóm
+# Tên thôn có chữ hầu hết 2 tiếng ("Mỹ Xuân", "Ea Kmar"), thêm được một số ở cuối ("Phú Hòa 1").
+# Giới hạn 2 để tên riêng viết liền sau tên thôn ("thôn Mỹ Xuân Lan bị kẹt") không lọt ra ngoài.
+MAX_HAMLET_WORDS = 2
+# Từ dừng VIẾT CÓ DẤU: tin có dấu thì so nguyên dạng chữ thường, nên "Thanh" ≠ "thành", "Tịnh" ≠ "tỉnh".
+_STOP_VI = frozenset(
     {
-        "xa", "x", "phuong", "p", "thi", "tran", "tt", "huyen", "h", "quan", "q", "tinh", "tp", "thanh",
-        "o", "tai", "co", "va", "nha", "gan", "ben", "cua", "dang", "bi", "nuoc", "cuu", "sdt", "so",
-        "duong", "khu", "thon", "xom", "ap", "buon", "lang", "kp", "to", "voi", "oi", "di", "len", "ngap",
-        "ket", "can", "giup", "dt", "lh", "lien", "he", "goi", "nguoi", "em", "be", "gia", "tuoi", "mai",
-        "toi", "minh", "chung", "ho", "dan",
+        "xã", "phường", "thị", "trấn", "huyện", "quận", "tỉnh", "thành", "đặc",
+        "khu", "thôn", "xóm", "ấp", "buôn", "làng", "tổ", "đường", "số", "hẻm", "ngõ", "kiệt",
+        "ở", "tại", "có", "và", "nhà", "gần", "bên", "cạnh", "của", "đang", "bị", "nước", "cứu", "với",
+        "ơi", "đi", "lên", "ngập", "kẹt", "cần", "giúp", "liên", "hệ", "gọi", "người", "em", "bé", "già",
+        "tuổi", "mái", "tôi", "mình", "chúng", "hộ", "dân", "đã", "đưa", "không", "kịp", "nhắn", "nói",
+        "nào", "mấy", "hơn", "cho", "hỏi", "rồi", "còn", "hết", "nay", "thuộc", "cũ", "mới", "sát",
+        "phía", "trên", "dưới", "trong", "ngoài", "qua", "chỗ", "lúc", "mẹ", "cha", "con", "vợ", "chồng",
+        "đó", "này", "kia", "ấy", "tránh",
     }
 )  # fmt: skip
+_STOP_ABBREV = frozenset(
+    {"x", "p", "tt", "tp", "h", "q", "kp", "tdp", "sdt", "sđt", "dt", "đt", "lh", "ko", "k"}
+)
+# Tin KHÔNG dấu: so dạng gấp (nhập nhằng hơn; thà cắt bớt tên thôn còn hơn gửi thừa chữ ra ngoài)
+_STOP_ASCII = frozenset(fold(w) for w in _STOP_VI) | _STOP_ABBREV
+# "tinh"/"thanh" không dấu là "tỉnh"/"thành phố" chỉ khi đứng SAU tên thôn và có một tên khác theo sau
+# ("thon my xuan tinh phu yen"); cuối tên thôn thì là "Tịnh"/"Thanh" ("thon canh tinh xa hoa thinh").
+_SOFT_ASCII = frozenset({"tinh", "thanh"})
+# Tiếng đầu tên thôn hay gặp mà dạng gấp trùng từ dừng ("canh" ← "cạnh", "ben" ← "bên"): tin không
+# dấu thì ở vị trí đầu tên vẫn nhận ("thon canh tinh", "xom ben do").
+_NAME_START_ASCII = _SOFT_ASCII | frozenset(
+    {"canh", "ben", "gia", "minh", "mai", "cua", "dan", "ho", "co", "can", "moi", "sat", "qua", "con", "cho"}
+)
 _TOKEN = re.compile(r"\w+|[^\w\s]")
 _NEW_TYPE = re.compile(r"^(xã|phường|thị trấn|đặc khu)\s+", re.I)
 _OLD_TYPE = re.compile(r"^(xã|phường|thị trấn|huyện|quận|thị xã|thành phố|tỉnh)\s+", re.I)
@@ -88,17 +121,30 @@ def mask_contacts(text: str) -> str:
 
 
 def strip_person_names(text: str) -> str:
-    """Gỡ cụm "danh xưng + Tên Viết Hoa" ("bà Nguyễn Thị Lan" → "bà …"): tên người không được rời máy."""
+    """Gỡ tên người trước khi tách thẻ — tên người không được rời máy.
+
+    * danh xưng + tên: "bà Nguyễn Thị Lan" → "bà …", "bà lan" → "bà …";
+    * họ tên đầy đủ không danh xưng: "Lê Văn Tám" → "…".
+    """
     words = text.split()
     out: list[str] = []
     i = 0
     while i < len(words):
         w = words[i]
+        if full_name_at(words, i):
+            j = i + 3
+            while (
+                j < len(words) and j - i < 5 and words[j - 1][-1:] not in ",.;:!?)" and words[j][:1].isupper()
+            ):
+                j += 1
+            out.append("…" + (words[j - 1][-1:] if words[j - 1][-1:] in ",.;:!?)" else ""))
+            i = j
+            continue
         out.append(w)
         bare = w.strip(".,;:!?()[]\"'").lower()
         if bare in HONORIFICS and w[-1:] not in ",.;:!?)":
             j = i + 1
-            while j < len(words) and j - i <= 4 and words[j][:1].isupper():
+            while j < len(words) and j - i <= 4 and name_follows(w, words[j]):
                 ends = words[j][-1:] in ",.;:!?)"
                 j += 1
                 if ends:
@@ -111,36 +157,152 @@ def strip_person_names(text: str) -> str:
     return " ".join(out)
 
 
-def hamlet_tokens(text: str, max_tokens: int = 2) -> list[str]:
-    """Tên thôn/xóm/buôn/khu phố viết sau từ chỉ loại ("thôn Mỹ Xuân" → "Mỹ Xuân"), tối đa 4 từ."""
+@dataclass(frozen=True, slots=True)
+class HamletToken:
+    """Một thẻ thôn/xóm: từ chỉ loại chuẩn ("Thôn", "Khu phố") + tên ("Mỹ Xuân", "2")."""
+
+    marker: str
+    name: str
+
+    @property
+    def numbered(self) -> bool:
+        return self.name.isdigit()
+
+    @property
+    def text(self) -> str:
+        """Chuỗi đưa vào truy vấn: thôn đánh số giữ từ chỉ loại ("Thôn 2"), thôn có tên chỉ lấy tên."""
+        return f"{self.marker} {self.name}" if self.numbered else self.name
+
+    def matches(self, label: str) -> bool:
+        """Nhãn gợi ý (``main_text`` của Goong) có đúng thôn này không: so NGUYÊN TỪ sau khi gấp.
+
+        "thôn 2" không khớp "Thôn 12", "Thôn 22" hay "Khu phố 2"; "Mỹ Xuân" khớp "Mỹ Xuân" và
+        "Thôn Mỹ Xuân" nhưng không khớp "Mỹ Xuân 1".
+        """
+        words = _TOKEN.findall(fold(label))
+        marker, rest = _split_marker(words)
+        if self.numbered:
+            return (
+                marker == self.marker
+                and len(rest) == 1
+                and rest[0].isdigit()
+                and int(rest[0]) == int(self.name)
+            )
+        return rest == fold(self.name).split()
+
+
+def _split_marker(folded_words: list[str]) -> tuple[str | None, list[str]]:
+    for key, display in _HAMLET_MARKERS:
+        if tuple(folded_words[: len(key)]) == key:
+            return display, folded_words[len(key) :]
+    return None, folded_words
+
+
+def _letters(text: str) -> int:
+    return sum(ch.isalpha() for ch in text)
+
+
+def hamlet_tokens(text: str, max_tokens: int = 2, stop_names: Sequence[str] = ()) -> list[HamletToken]:
+    """Tên thôn/xóm/buôn/khu phố viết sau từ chỉ loại ("thôn Mỹ Xuân" → Thôn "Mỹ Xuân").
+
+    An toàn trước hết — tên người không được lọt vào thẻ:
+
+    * gỡ SĐT/email và tên người trước (``mask_contacts``, ``strip_person_names``);
+    * dừng ở danh xưng, ở họ phổ biến (Nguyễn, Trần, Lê...), ở tên đệm Văn/Thị và ở từ đứng ngay
+      trước Văn/Thị; tối đa ``MAX_HAMLET_WORDS`` tiếng (+ một số ở cuối);
+    * thôn đánh số dừng ngay sau số ("thôn 2 hoa thinh" → Thôn "2");
+    * dừng ở tên xã/tỉnh đã biết (``stop_names``, ví dụ "Hòa Thịnh") khi chúng đứng sau tên thôn;
+    * tin có dấu so từ dừng nguyên dạng có dấu ("Thanh Bình", "Canh Tịnh" giữ nguyên); tin không dấu
+      so dạng gấp.
+    """
     clean = strip_person_names(mask_contacts(text))
     toks = _TOKEN.findall(clean)
     folded = [fold(t) for t in toks]
-    found: list[str] = []
+    accented = has_diacritics(clean)
+    stops = [tuple(fold(n).split()) for n in stop_names if n and fold(n).strip()]
+    found: list[HamletToken] = []
+    seen: set[tuple[str, str]] = set()
     i = 0
     while i < len(toks) and len(found) < max_tokens:
-        marker = next((m for m in _HAMLET_MARKERS if tuple(folded[i : i + len(m)]) == m), None)
-        if marker is None:
+        hit = next(((k, d) for k, d in _HAMLET_MARKERS if tuple(folded[i : i + len(k)]) == k), None)
+        if hit is None or (hit[0] == ("xom",) and i > 0 and folded[i - 1] in _NOT_MARKER_AFTER):
             i += 1
             continue
-        j = i + len(marker)
-        words: list[str] = []
-        while j < len(toks) and len(words) < 4:
-            t, f = toks[j], folded[j]
-            if not t[:1].isalnum() or f in _HAMLET_STOP or f in HONORIFICS:
-                break
-            if any(ch.isdigit() for ch in t) and (len(t) > 3 or not t.isdigit()):
-                break
-            words.append(t)
-            j += 1
+        key, display = hit
+        j = i + len(key)
+        words = _name_words(toks, folded, j, accented, stops)
+        j += len(words)
         name = " ".join(words)
-        ok = bool(words) and not (
-            marker[0] in _NEED_CAPITAL and not (words[0][:1].isupper() or words[0].isdigit())
+        ok = (
+            bool(words)
+            and (words[0].isdigit() or _letters(name) >= 3)
+            and not (key[0] in _NEED_CAPITAL and not (words[0][:1].isupper() or words[0].isdigit()))
+            and not has_phone_or_email(name)
+            and not has_person_name(name)
         )
-        if ok and not has_phone_or_email(name) and not has_honorific_name(name) and name not in found:
-            found.append(name)
+        tok = HamletToken(display, name)
+        ident = (display if tok.numbered else "", fold(name))
+        if ok and ident not in seen:
+            seen.add(ident)
+            found.append(tok)
         i = max(j, i + 1)
     return found
+
+
+def _name_words(
+    toks: list[str], folded: list[str], j: int, accented: bool, stops: list[tuple[str, ...]]
+) -> list[str]:
+    """Các tiếng của tên thôn bắt đầu từ ``toks[j]`` (xem ``hamlet_tokens``)."""
+    words: list[str] = []
+    while j < len(toks):
+        t, f = toks[j], folded[j]
+        low = t.lower()
+        pos = len(words)
+        if not t[:1].isalnum():
+            break
+        if t.isdigit():
+            if len(t) <= 3:
+                words.append(t)  # số kết thúc tên thôn: "thôn 2", "Phú Hòa 1"
+            break
+        if any(ch.isdigit() for ch in t) or pos >= MAX_HAMLET_WORDS:
+            break
+        if pos > 0 and any(tuple(folded[j : j + len(s)]) == s for s in stops):
+            break  # "thon my xuan hoa thinh": tên xã đã biết, không thuộc tên thôn
+        if _is_stop(toks, folded, j, pos, accented) or low in HONORIFICS or f in HONORIFICS:
+            break
+        if low in SURNAMES or (f == low and f in SURNAMES_ASCII and (t[:1].isupper() or not accented)):
+            break
+        if pos > 0 and (low in MIDDLE_NAMES or (f == low and f in MIDDLE_NAMES_ASCII)):
+            break
+        if j + 1 < len(toks) and _is_middle_name(toks, folded, j + 1):
+            break  # từ đứng trước Văn/Thị là họ (kể cả họ hiếm): "Đồng Lương Văn Tám" → "Đồng"
+        words.append(t)
+        j += 1
+    return words
+
+
+def _is_middle_name(toks: list[str], folded: list[str], k: int) -> bool:
+    low, f = toks[k].lower(), folded[k]
+    if not (low in MIDDLE_NAMES or (f == low and f in MIDDLE_NAMES_ASCII)):
+        return False
+    after = folded[k + 1] if k + 1 < len(folded) else ""
+    return not (f == "thi" and after in {"tran", "xa"})  # "thị trấn", "thị xã"
+
+
+def _is_stop(toks: list[str], folded: list[str], j: int, pos: int, accented: bool) -> bool:
+    low, f = toks[j].lower(), folded[j]
+    if low in _STOP_ABBREV:
+        return True
+    if accented:
+        return low in _STOP_VI
+    if f not in _STOP_ASCII:
+        return False
+    if pos == 0 and f in _NAME_START_ASCII:
+        return False  # "thon thanh binh", "thon canh tinh": tên thôn, không phải "thành phố"/"cạnh"
+    if f in _SOFT_ASCII:
+        nxt = folded[j + 1] if j + 1 < len(folded) else ""
+        return bool(nxt) and nxt[:1].isalnum() and nxt not in _STOP_ASCII
+    return True
 
 
 def _short(name: str | None, pattern: re.Pattern[str]) -> str | None:
@@ -161,7 +323,7 @@ def _sha(text: str) -> str:
 # ------------------------------------------------------------------ kết quả
 @dataclass(frozen=True, slots=True)
 class IncidentTokens:
-    hamlets: tuple[str, ...]
+    hamlets: tuple[HamletToken, ...]
     commune: str | None  # tên xã MỚI rút gọn: "Hòa Thịnh"
     province: str | None  # "Đắk Lắk"
     old_commune: str | None
@@ -577,18 +739,23 @@ class GeoService:
 
     # ------------------------------------------------------------ ứng viên cho một sự vụ
     def incident_tokens(self, location: Location, texts: list[str]) -> IncidentTokens:
-        hamlets: list[str] = []
-        for t in texts:
-            for h in hamlet_tokens(t):
-                if fold(h) not in {fold(x) for x in hamlets}:
-                    hamlets.append(h)
         old = [p.strip() for p in (location.old_admin_text or "").split(",")]
+        commune = _short(location.commune_name, _NEW_TYPE)
+        province = _short(location.province_name, _PROV_TYPE)
+        old_commune = _short(old[0], _OLD_TYPE) if len(old) >= 1 and old[0] else None
+        old_district = _short(old[1], _OLD_TYPE) if len(old) >= 2 else None
+        stop_names = [n for n in (commune, province, old_commune, old_district) if n]
+        hamlets: list[HamletToken] = []
+        for t in texts:
+            for h in hamlet_tokens(t, stop_names=stop_names):
+                if all(h.text.lower() != x.text.lower() and fold(h.text) != fold(x.text) for x in hamlets):
+                    hamlets.append(h)
         return IncidentTokens(
             hamlets=tuple(hamlets[:2]),
-            commune=_short(location.commune_name, _NEW_TYPE),
-            province=_short(location.province_name, _PROV_TYPE),
-            old_commune=_short(old[0], _OLD_TYPE) if len(old) >= 1 and old[0] else None,
-            old_district=_short(old[1], _OLD_TYPE) if len(old) >= 2 else None,
+            commune=commune,
+            province=province,
+            old_commune=old_commune,
+            old_district=old_district,
             commune_code=location.commune_code,
         )
 
@@ -645,10 +812,15 @@ class GeoService:
             return value
 
         if self.provider == "goong" and tokens.commune and tokens.hamlets:
-            queries = [f"{h}, {tokens.commune}, {tokens.province or ''}".strip(", ") for h in tokens.hamlets]
+            queries = [
+                (h, f"{h.text}, {tokens.commune}, {tokens.province or ''}".strip(", "))
+                for h in tokens.hamlets
+            ]
             if tokens.old_commune and tokens.old_district:
-                queries += [f"{h}, {tokens.old_commune}, {tokens.old_district}" for h in tokens.hamlets[:1]]
-            for query in queries:
+                queries += [
+                    (h, f"{h.text}, {tokens.old_commune}, {tokens.old_district}") for h in tokens.hamlets[:1]
+                ]
+            for hamlet, query in queries:
                 preds = fetch(
                     "autocomplete",
                     query,
@@ -661,8 +833,7 @@ class GeoService:
                 preds = [p for p in preds or [] if self._resolver.in_scope(p.province) or not p.province]
                 if not preds:
                     continue
-                hamlet = fold(query.split(",")[0])
-                picks = [p for p in preds if p.place_ref and fold(p.label).endswith(hamlet)]
+                picks = [p for p in preds if p.place_ref and hamlet.matches(p.label)]
                 picks.sort(key=lambda p: not self._matches_commune(p.commune_new, p.commune_old, tokens))
                 for p in picks[:2]:
                     pid = (p.place_ref or "").removeprefix("goong:")
