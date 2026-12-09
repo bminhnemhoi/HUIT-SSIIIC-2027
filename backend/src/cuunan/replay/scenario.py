@@ -1,0 +1,85 @@
+"""Đọc kịch bản phát lại ``data/scenarios/<mã>/`` (định dạng: skill tao-kich-ban-phat-lai)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from cuunan.domain.enums import Channel, SenderKind
+
+CHANNEL_MAP = {
+    "zalo": Channel.ZALO,
+    "sms": Channel.SMS,
+    "web": Channel.WEB,
+    "hotline_transcript": Channel.HOTLINE,
+    "hotline": Channel.HOTLINE,
+    "telegram": Channel.TELEGRAM,
+}
+SENDER_MAP = {
+    "nan_nhan": SenderKind.NAN_NHAN,
+    "nguoi_than": SenderKind.NGUOI_THAN,
+    "tinh_nguyen": SenderKind.TINH_NGUYEN,
+}
+DEFAULT_BASE = "2025-11-19T18:00:00+07:00"
+
+
+@dataclass(frozen=True, slots=True)
+class ScenarioMessage:
+    msg_id: str
+    t_offset_s: int
+    channel: Channel
+    sender_kind: SenderKind
+    text: str
+
+
+@dataclass
+class Scenario:
+    scenario_id: str
+    base_time: datetime
+    messages: list[ScenarioMessage]
+    labels: dict[str, dict[str, Any]] = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=dict)
+
+    def at(self, m: ScenarioMessage) -> datetime:
+        return self.base_time + timedelta(seconds=m.t_offset_s)
+
+    @property
+    def duration_s(self) -> int:
+        return max((m.t_offset_s for m in self.messages), default=0)
+
+
+def _jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def list_scenarios(data_dir: Path) -> list[str]:
+    root = data_dir / "scenarios"
+    return sorted(p.name for p in root.iterdir() if (p / "messages.jsonl").exists()) if root.exists() else []
+
+
+def load_scenario(data_dir: Path, scenario_id: str) -> Scenario:
+    folder = data_dir / "scenarios" / scenario_id
+    if not (folder / "messages.jsonl").exists():
+        raise FileNotFoundError(f"không thấy kịch bản {scenario_id} tại {folder}")
+    meta: dict[str, Any] = {}
+    if (folder / "scenario.json").exists():
+        meta = json.loads((folder / "scenario.json").read_text(encoding="utf-8"))
+    base = datetime.fromisoformat(meta.get("base_time") or meta.get("base_timestamp") or DEFAULT_BASE)
+    msgs = [
+        ScenarioMessage(
+            msg_id=r["msg_id"],
+            t_offset_s=int(r.get("t_offset_s", 0)),
+            channel=CHANNEL_MAP.get(r.get("channel", "web"), Channel.REPLAY),
+            sender_kind=SENDER_MAP.get(r.get("sender_kind", ""), SenderKind.KHONG_RO),
+            text=r["text"],
+        )
+        for r in _jsonl(folder / "messages.jsonl")
+    ]
+    msgs.sort(key=lambda m: (m.t_offset_s, m.msg_id))
+    labels = {r["msg_id"]: r for r in _jsonl(folder / "labels.jsonl")}
+    return Scenario(scenario_id, base, msgs, labels, meta)

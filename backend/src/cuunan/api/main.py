@@ -1,0 +1,298 @@
+"""API cho bàn điều hành xã, cổng người dân và ứng dụng đội. Chạy: ``uv run cuunan-api``."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from typing import Any
+
+from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse, Response
+from sse_starlette.sse import EventSourceResponse
+
+from cuunan import RULESET_VERSION, __version__
+from cuunan.api.deps import ActorDep, CenterDep, RunnerDep
+from cuunan.api.schemas import (
+    CallbackIn,
+    LocationIn,
+    MessageIn,
+    MessageOut,
+    PriorityIn,
+    ReplayIn,
+    TeamUpdateIn,
+)
+from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.config import get_settings
+from cuunan.domain import enums
+from cuunan.ledger import LedgerIntegrityError
+from cuunan.policy import POLICY_VERSION, PolicyViolationError
+from cuunan.replay.runner import ReplayRunner
+from cuunan.replay.scenario import list_scenarios, load_scenario
+from cuunan.reports import build_cap, sitrep_numbers, sitrep_text
+from cuunan.service.center import CommandCenter, NotFoundError, PlanDecision, ReviewDecision
+from cuunan.service.views import incident_view, plan_view
+from cuunan.triage import CRITERIA_VI, WEIGHTS
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    center = CommandCenter(get_settings())
+    app.state.center = center
+    app.state.runner = ReplayRunner(center)
+    yield
+    app.state.runner.stop()
+
+
+app = FastAPI(
+    title="[Tên dự án] — API điều phối cứu nạn",
+    version=__version__,
+    description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(NotFoundError)
+async def _not_found(_: Request, exc: NotFoundError) -> Response:
+    return PlainTextResponse(f"không tìm thấy: {exc.args[0]}", status_code=404)
+
+
+@app.exception_handler(PolicyViolationError)
+async def _policy(_: Request, exc: PolicyViolationError) -> Response:
+    body = {"detail": str(exc), "verdict": exc.decision.verdict.value, "rules": exc.decision.reasons_vi}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
+
+
+@app.exception_handler(ValueError)
+async def _bad(_: Request, exc: ValueError) -> Response:
+    return Response(
+        json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=409, media_type="application/json"
+    )
+
+
+# ------------------------------------------------------------------ hệ thống
+@app.get("/health")
+def health(center: CenterDep) -> dict[str, Any]:
+    try:
+        ledger_ok = center.ledger.verify()
+    except LedgerIntegrityError:
+        ledger_ok = False
+    return {
+        "status": "ok",
+        "version": __version__,
+        "mode": center.settings.mode.value,
+        "llm_provider": center.llm_provider,
+        "llm_cache_entries": len(center.cache),
+        "incidents": len(center.store.incidents),
+        "teams": len(center.store.teams),
+        "ledger_entries": len(center.ledger),
+        "ledger_valid": ledger_ok,
+        "flood_layer": center.flood.version,
+    }
+
+
+@app.get("/api/meta")
+def meta() -> dict[str, Any]:
+    """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức (minh bạch)."""
+    return {
+        "ruleset_version": RULESET_VERSION,
+        "policy_version": POLICY_VERSION,
+        "states": [s.value for s in enums.IncidentState],
+        "priorities": [p.value for p in enums.Priority],
+        "hazards": [h.value for h in enums.Hazard],
+        "vulnerable": [v.value for v in enums.Vulnerable],
+        "roles": [r.value for r in enums.Role],
+        "callback_results": [c.value for c in enums.CallbackResult],
+        "urgency_weights": WEIGHTS,
+        "criteria_vi": CRITERIA_VI,
+        "templates": APPROVED_TEMPLATES,
+    }
+
+
+# ------------------------------------------------------------------ tiếp nhận (người dân)
+@app.post("/api/messages", response_model=MessageOut, status_code=201)
+def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
+    r = center.ingest(
+        body.text, body.channel, body.received_at, sender_kind=body.sender_kind, phone=body.phone
+    )
+    return MessageOut(**asdict(r))
+
+
+@app.get("/api/tickets/{code}")
+def ticket(code: str, center: CenterDep) -> dict[str, Any]:
+    return center.ticket_status(code)
+
+
+# ------------------------------------------------------------------ bàn trực xã
+@app.get("/api/incidents")
+def incidents(
+    center: CenterDep,
+    state: str | None = None,
+    priority: str | None = None,
+) -> list[dict[str, Any]]:
+    rows = center.queue()
+    if state:
+        rows = [r for r in rows if r["state"] == state]
+    if priority:
+        rows = [r for r in rows if r["priority"] == priority]
+    return rows
+
+
+@app.get("/api/incidents/{incident_id}")
+def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
+    view = incident_view(center.incident(incident_id), detail=True)
+    view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
+    view["pending_review"] = incident_id in center.pending_reviews()
+    return view
+
+
+@app.post("/api/incidents/{incident_id}/review")
+def review(incident_id: str, body: ReviewDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.review(incident_id, body, actor)
+
+
+@app.post("/api/incidents/{incident_id}/priority")
+def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.set_priority(incident_id, body.priority, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/callback")
+def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.record_callback(incident_id, body.result, body.note, actor)
+
+
+@app.post("/api/incidents/{incident_id}/location")
+def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
+
+
+@app.get("/api/reviews")
+def reviews(center: CenterDep) -> list[str]:
+    return center.pending_reviews()
+
+
+# ------------------------------------------------------------------ điều động
+@app.get("/api/teams")
+def teams(center: CenterDep) -> list[dict[str, Any]]:
+    return [t.model_dump(mode="json") for t in center.store.teams.values()]
+
+
+@app.post("/api/dispatch/propose")
+def propose(center: CenterDep) -> dict[str, Any]:
+    return center.propose_dispatch()
+
+
+@app.get("/api/dispatch/plans")
+def plans(center: CenterDep) -> list[dict[str, Any]]:
+    return [plan_view(p) for p in center.store.plans.values()]
+
+
+@app.post("/api/dispatch/{plan_id}/decision")
+def decide(plan_id: str, body: PlanDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.decide_plan(plan_id, body, actor)
+
+
+@app.post("/api/teams/{team_id}/status")
+def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.team_update(team_id, body.incident_id, body.status, actor, body.note)
+
+
+# ------------------------------------------------------------------ nhật ký, báo cáo, hộp thư đi
+@app.get("/api/ledger")
+def ledger(
+    center: CenterDep, incident_id: str | None = None, limit: int = Query(200, le=5000)
+) -> list[dict[str, Any]]:
+    entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    return [e.model_dump(mode="json") for e in entries[-limit:]]
+
+
+@app.get("/api/ledger/verify")
+def ledger_verify(center: CenterDep) -> dict[str, Any]:
+    try:
+        return {"valid": center.ledger.verify(), "entries": len(center.ledger), "head": center.ledger.head}
+    except LedgerIntegrityError as exc:
+        return {"valid": False, "error": str(exc)}
+
+
+@app.get("/api/outbox")
+def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
+    return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+
+
+@app.get("/api/reports/sitrep")
+def sitrep(center: CenterDep) -> dict[str, Any]:
+    nums = sitrep_numbers(
+        list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
+    )
+    return {
+        "numbers": nums,
+        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces)),
+    }
+
+
+@app.get("/api/reports/cap.xml")
+def cap(center: CenterDep) -> Response:
+    now = center.now()
+    xml = build_cap(
+        list(center.store.incidents.values()),
+        sender="cuunan@example.com",
+        identifier=f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}",
+        now=now,
+        area_name=", ".join(center.settings.operating_provinces),
+    )
+    return Response(xml, media_type="application/xml")
+
+
+# ------------------------------------------------------------------ trình phát lại
+@app.get("/api/replay")
+def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
+    return {**runner.status.__dict__, "available": list_scenarios(center.settings.data_dir)}
+
+
+@app.post("/api/replay/start")
+def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
+    scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
+    runner.start(scenario, body.speed, body.limit)
+    return runner.status.__dict__
+
+
+@app.post("/api/replay/stop")
+def replay_stop(runner: RunnerDep) -> dict[str, Any]:
+    runner.stop()
+    return runner.status.__dict__
+
+
+# ------------------------------------------------------------------ luồng sự kiện
+@app.get("/api/events")
+async def events(request: Request, center: CenterDep, since: int = 0) -> EventSourceResponse:
+    async def gen() -> AsyncIterator[dict[str, str]]:
+        seq = since
+        while not await request.is_disconnected():
+            for ev in center.store.events_since(seq):
+                seq = ev.seq
+                yield {
+                    "id": str(ev.seq),
+                    "event": ev.kind,
+                    "data": json.dumps(ev.data, ensure_ascii=False, default=str),
+                }
+            await asyncio.sleep(0.5)
+
+    return EventSourceResponse(gen(), ping=15)
+
+
+def run() -> None:
+    import uvicorn
+
+    uvicorn.run("cuunan.api.main:app", host="127.0.0.1", port=8000, reload=False)
+
+
+__all__ = ["CommandCenter", "ReplayRunner", "app", "run"]

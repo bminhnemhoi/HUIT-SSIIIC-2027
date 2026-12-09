@@ -1,0 +1,781 @@
+"""Trung tâm điều phối: nơi DUY NHẤT nối các bước, giữ khóa, và đi qua máy trạng thái.
+
+Mọi thay đổi trạng thái sự vụ đều qua ``transition`` (bất biến 5 + I7); mọi tác dụng phụ ra
+ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do đồ thị LangGraph trong
+``cuunan.graph`` quyết (supervisor tất định); các hàm ``step_*`` dưới đây là thân của các nút.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from cuunan.comms.templates import TemplateError, render
+from cuunan.config import LlmProvider, Settings, get_settings
+from cuunan.dispatch import plan_dispatch
+from cuunan.domain.enums import (
+    ActorKind,
+    CallbackResult,
+    Channel,
+    IncidentState,
+    LocationResolution,
+    Priority,
+    Role,
+    SenderKind,
+    TeamStatus,
+)
+from cuunan.domain.models import ExtractedRequest, Incident, Location, ProposedAction, RawMessage, Team
+from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
+from cuunan.extraction import AnthropicClient, ExtractionService, JsonCache, LlmClient, LlmError, OllamaClient
+from cuunan.fusion import (
+    Deduplicator,
+    callback_evidence,
+    credibility,
+    evidence_for_report,
+    merge_into,
+    new_incident,
+)
+from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.ledger import DecisionLedger
+from cuunan.nlp.normalize import PiiVault, redact_phones
+from cuunan.policy import PolicyEngine, PolicyViolationError
+from cuunan.service.views import incident_view, plan_view
+from cuunan.store import MemoryStore
+from cuunan.triage import sort_key, triage
+
+log = logging.getLogger(__name__)
+S = IncidentState
+_TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+PUBLIC_STATUS_VI: dict[IncidentState, str] = {
+    S.RECEIVED: "Đã nhận",
+    S.NORMALISED: "Đã nhận",
+    S.NEED_INFO: "Cần thêm thông tin vị trí",
+    S.CLUSTERED: "Đang xác minh",
+    S.UNCONFIRMED: "Đang xác minh",
+    S.CONFIRMED: "Đã xác minh",
+    S.TRIAGED: "Đang chờ điều đội",
+    S.REVIEW: "Cán bộ đang xem xét",
+    S.PROPOSED: "Đang chờ điều đội",
+    S.ASSIGNED: "Đã phân công đội",
+    S.EN_ROUTE: "Đội đang tới",
+    S.BLOCKED: "Đang phân công lại",
+    S.ESCALATED: "Đã đề nghị cấp trên hỗ trợ",
+    S.STALE: "Cần xác nhận còn nguy hiểm không",
+    S.REJECTED: "Đã đóng",
+    S.RESOLVED: "Đã an toàn",
+}
+
+
+# ------------------------------------------------------------------ lệnh từ con người
+
+
+class ReviewDecision(BaseModel):
+    action: Literal["giu_muc", "doi_muc", "bac_bo"]
+    priority: Priority | None = None
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class PlanDecision(BaseModel):
+    approve: list[str] = Field(default_factory=list)  # incident_id được duyệt; còn lại quay về hàng chờ
+    note: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class IngestResult:
+    msg_id: str
+    incident_id: str
+    ticket_code: str | None
+    state: str
+    priority: str | None
+    merged: bool
+
+
+class NotFoundError(KeyError):
+    pass
+
+
+def make_llm_client(s: Settings) -> LlmClient | None:
+    try:
+        if s.llm_provider == LlmProvider.OLLAMA:
+            return OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
+        if s.llm_provider == LlmProvider.ANTHROPIC:
+            return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
+    except LlmError:
+        log.exception("không tạo được máy khách LLM; dùng bộ quy tắc")
+    return None
+
+
+class CommandCenter:
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        *,
+        client: LlmClient | None = None,
+        use_configured_client: bool = True,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.settings = s = settings or get_settings()
+        ref = s.data_dir / "reference"
+        self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
+        self.policy = PolicyEngine(self.ledger)
+        self.vault = PiiVault()
+        self.resolver = AdminResolver(s.operating_provinces, ref / "admin_aliases.csv")
+        self.flood = FloodLayer.load(ref / "flood_zones.geojson")
+        self.cache = JsonCache(s.llm_cache_path)
+        llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
+        self.llm_provider = llm.provider if llm is not None else "none"
+        self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
+        self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
+        self.store = MemoryStore()
+        self._requests: dict[str, ExtractedRequest] = {}
+        self._review_open: set[str] = set()
+        self._plan_threads: dict[str, str] = {}
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self.load_teams()
+        from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+
+        self.intake_graph = build_intake_graph(self)
+        self.review_graph = build_review_graph(self)
+        self.dispatch_graph = build_dispatch_graph(self)
+
+    # ------------------------------------------------------------------ tiện ích
+    def now(self) -> datetime:
+        return self._clock()
+
+    def set_clock(self, clock: Callable[[], datetime]) -> None:
+        self._clock = clock
+
+    def load_teams(self) -> None:
+        path = self.settings.data_dir / "reference" / "teams.json"
+        if not path.exists():
+            return
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        items = raw["teams"] if isinstance(raw, dict) else raw
+        for t in items:
+            team = Team.model_validate({k: t[k] for k in Team.model_fields if k in t})
+            self.store.teams[team.team_id] = team
+
+    def incident(self, incident_id: str) -> Incident:
+        try:
+            return self.store.incidents[incident_id]
+        except KeyError:
+            raise NotFoundError(incident_id) from None
+
+    def _emit(self, inc: Incident) -> None:
+        self.store.emit("incident.upserted", self.now(), incident_view(inc))
+
+    def _new_ticket(self) -> str:
+        while True:
+            code = "".join(secrets.choice(_TICKET_ALPHABET) for _ in range(6))
+            if code not in self.store.tickets:
+                return code
+
+    def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
+        for to in path:
+            transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+
+    # ------------------------------------------------------------------ cổng tiếp nhận
+    def ingest(
+        self,
+        text: str,
+        channel: Channel,
+        received_at: datetime | None = None,
+        *,
+        sender_kind: SenderKind = SenderKind.KHONG_RO,
+        phone: str | None = None,
+        source_ref: str | None = None,
+    ) -> IngestResult:
+        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor)."""
+        with self.store.lock:
+            redacted, refs = redact_phones(text, self.vault)
+            contact = self.vault.store(phone) if phone else (refs[0] if refs else None)
+            msg = RawMessage(
+                channel=channel,
+                received_at=received_at or self.now(),
+                text=redacted,
+                sender_kind=sender_kind,
+                contact_ref=contact,
+                source_ref=source_ref,
+            )
+            self.store.messages[msg.msg_id] = msg
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="cong-tiep-nhan",
+                action="MSG:RECEIVED",
+                payload={
+                    "msg_id": msg.msg_id,
+                    "channel": channel.value,
+                    "source_ref": source_ref,
+                    "pii_masked": len(refs),
+                },
+                at=self.now(),
+            )
+            out = self.intake_graph.invoke(
+                {"msg_id": msg.msg_id}, {"configurable": {"thread_id": f"msg:{msg.msg_id}"}}
+            )
+            inc = self.incident(out["incident_id"])
+            return IngestResult(
+                msg_id=msg.msg_id,
+                incident_id=inc.incident_id,
+                ticket_code=inc.ticket_code,
+                state=inc.state.value,
+                priority=inc.triage.category.value if inc.triage else None,
+                merged=not out.get("is_new", True),
+            )
+
+    # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
+    def step_extract(self, msg_id: str) -> dict[str, Any]:
+        msg = self.store.messages[msg_id]
+        outcome = self.extraction.extract(msg)
+        req = outcome.request
+        self._requests[msg_id] = req
+        self.ledger.append(
+            actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
+            actor_id="intake",
+            action="EXTRACT",
+            payload={
+                "msg_id": msg_id,
+                "source": req.source.value,
+                "confidence": req.extraction_confidence,
+                "missing": req.missing_fields,
+                "llm_error": outcome.llm_error,
+                "escalated": outcome.escalated,
+            },
+            model_version=req.model_version,
+            at=self.now(),
+        )
+        return {"source": req.source.value}
+
+    def step_fuse(self, msg_id: str) -> dict[str, Any]:
+        msg, req, now = self.store.messages[msg_id], self._requests[msg_id], self.now()
+        candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
+        match = self.dedup.best_match(req, msg.text, candidates)
+        if match is not None:
+            inc = self.incident(match.incident_id)
+            merge_into(inc, req, now)
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="hop-nhat",
+                action="MERGE",
+                incident_id=inc.incident_id,
+                payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
+                at=now,
+            )
+            self._after_new_info(inc, req)
+            is_new = False
+        else:
+            inc = new_incident(req)
+            inc.state = S.RECEIVED
+            inc.ticket_code = self._new_ticket()
+            self.store.incidents[inc.incident_id] = inc
+            self.store.tickets[inc.ticket_code] = inc.incident_id
+            self._walk(inc, [S.NORMALISED], SYSTEM, "đã chuẩn hóa và trích xuất")
+            if req.location.resolution == LocationResolution.KHONG_RO:
+                self._walk(inc, [S.NEED_INFO], SYSTEM, "thiếu vị trí")
+            else:
+                self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
+            is_new = True
+        self.dedup.remember(inc.incident_id, msg.text)
+        self.store.msg_to_incident[msg_id] = inc.incident_id
+        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
+        return {"incident_id": inc.incident_id, "is_new": is_new}
+
+    def _after_new_info(self, inc: Incident, req: ExtractedRequest) -> None:
+        """Tin mới gắn vào sự vụ cũ có thể mở lại hoặc gỡ chặn nó."""
+        if inc.state == S.NEED_INFO and inc.location.resolution != LocationResolution.KHONG_RO:
+            self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "người dân bổ sung vị trí")
+        elif inc.state == S.REJECTED and not req.says_already_safe:
+            self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới mâu thuẫn với quyết định bác bỏ (I6)")
+        elif inc.state == S.STALE and not req.says_already_safe:
+            self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới: còn nguy hiểm")
+
+    def step_triage(self, incident_id: str) -> dict[str, Any]:
+        inc = self.incident(incident_id)
+        self._retriage(inc)
+        return {"state": inc.state.value}
+
+    def _retriage(self, inc: Incident) -> None:
+        now = self.now()
+        inc.credibility, parts = credibility(inc)
+        decision = triage(
+            inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
+        )
+        old = inc.triage
+        if old is not None and old.decided_by == ActorKind.HUMAN:
+            if decision.category == Priority.P1 and old.category != Priority.P1:
+                note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
+                decision = decision.model_copy(update={"rationale_vi": (decision.rationale_vi + note)[:800]})
+            else:  # giữ quyết định của người, chỉ làm mới số liệu
+                decision = old.model_copy(
+                    update={
+                        "urgency": decision.urgency,
+                        "credibility": decision.credibility,
+                        "criteria": decision.criteria,
+                        "evidence_ids": decision.evidence_ids,
+                    }
+                )
+        inc.triage = decision
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="triage",
+            action="TRIAGE",
+            incident_id=inc.incident_id,
+            payload={
+                "category": decision.category.value,
+                "urgency": decision.urgency,
+                "credibility": decision.credibility,
+                "credibility_parts": parts,
+                "rule_hits": decision.rule_hits,
+                "abstained": decision.abstained,
+                "decided_by": decision.decided_by.value,
+            },
+            model_version=decision.model_version,
+            at=now,
+        )
+        if inc.state in {S.UNCONFIRMED, S.CONFIRMED}:
+            self._walk(inc, [S.TRIAGED], SYSTEM, f"xếp mức {decision.category.value}")
+        if decision.abstained and inc.state == S.TRIAGED:
+            self._walk(inc, [S.REVIEW], SYSTEM, "bất định vượt ngưỡng: cần người duyệt")
+        if inc.state == S.REVIEW:
+            self._open_review(inc)
+        self._emit(inc)
+
+    def step_notify(self, incident_id: str, is_new: bool) -> dict[str, Any]:
+        inc = self.incident(incident_id)
+        if is_new:
+            self._send("TIEP_NHAN", inc)
+            if inc.state == S.NEED_INFO:
+                self._send("HOI_VI_TRI", inc)
+        return {}
+
+    # ------------------------------------------------------------------ tin cho người dân
+    def _send(self, template_id: str, inc: Incident, **slots: object) -> bool:
+        if not inc.ticket_code:
+            return False
+        contact = next((r.contact_ref for r in reversed(inc.requests) if r.contact_ref), None)
+        channel = inc.requests[0].channel if inc.requests else Channel.WEB
+        try:
+            msg = render(template_id, ticket=inc.ticket_code, channel=channel, contact_ref=contact, **slots)
+        except TemplateError:
+            log.exception("mẫu tin lỗi")
+            return False
+        decision = self.policy.check(
+            ProposedAction(
+                action="GUI_TIN_DAN",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="truyen-thong",
+                incident_id=inc.incident_id,
+                payload={"template_id": template_id, "body_vi": msg.body_vi},
+            )
+        )
+        if not decision.allowed:
+            return False
+        self.store.outbox.append(msg)
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="truyen-thong",
+            action="OUTBOX",
+            incident_id=inc.incident_id,
+            payload={"template_id": template_id, "has_contact": contact is not None},
+            at=self.now(),
+        )
+        self.store.emit("outbox", self.now(), {"incident_id": inc.incident_id, **msg.model_dump(mode="json")})
+        return True
+
+    # ------------------------------------------------------------------ duyệt của con người
+    def _open_review(self, inc: Incident) -> None:
+        if inc.incident_id in self._review_open:
+            return
+        self._review_open.add(inc.incident_id)
+        self.review_graph.invoke(
+            {"incident_id": inc.incident_id}, {"configurable": {"thread_id": f"review:{inc.incident_id}"}}
+        )
+
+    def pending_reviews(self) -> list[str]:
+        return sorted(self._review_open)
+
+    def review(self, incident_id: str, decision: ReviewDecision, actor: Actor) -> dict[str, Any]:
+        from langgraph.types import Command
+
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            if incident_id not in self._review_open or inc.state != S.REVIEW:
+                raise ValueError("sự vụ không ở hàng chờ duyệt")
+            if actor.kind != ActorKind.HUMAN:
+                raise PermissionError("chỉ con người được duyệt")
+            self._precheck_review(inc, decision, actor)
+            resume = {
+                "decision": decision.model_dump(mode="json"),
+                "actor_id": actor.actor_id,
+                "role": actor.role.value if actor.role else None,
+            }
+            self.review_graph.invoke(
+                Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
+            )
+            return incident_view(inc, detail=True)
+
+    def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
+        if d.action == "bac_bo":
+            self.policy.enforce(
+                ProposedAction(
+                    action="DAT_TRANG_THAI",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    incident_id=inc.incident_id,
+                    payload={"to": "REJECTED", "rule_hits": inc.triage.rule_hits if inc.triage else []},
+                )
+            )
+            return
+        target = d.priority or (inc.triage.category if inc.triage else None)
+        self._check_priority_change(inc, target, d.reason, actor)
+
+    def _check_priority_change(
+        self, inc: Incident, new: Priority | None, reason: str, actor: Actor
+    ) -> Priority:
+        if new is None or new == Priority.CHO_NGUOI_DUYET:
+            raise ValueError("người duyệt phải chọn P1, P2 hoặc P3")
+        old = inc.triage.category if inc.triage else None
+        self.policy.enforce(
+            ProposedAction(
+                action="DOI_MUC_UU_TIEN",
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                actor_role=actor.role,
+                incident_id=inc.incident_id,
+                payload={"from": old.value if old else None, "to": new.value, "reason": reason},
+            )
+        )
+        return new
+
+    def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
+        """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
+        inc = self.incident(incident_id)
+        d = ReviewDecision.model_validate(payload["decision"])
+        role = Role(payload["role"]) if payload.get("role") else None
+        actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
+        self._review_open.discard(incident_id)
+        if d.action == "bac_bo":
+            self._walk(inc, [S.REJECTED], actor, d.reason)
+        else:
+            current = inc.triage.category if inc.triage else Priority.P2
+            self._human_priority(inc, d.priority or current, d.reason, actor)
+            self._walk(inc, [S.TRIAGED], actor, d.reason)
+        self._emit(inc)
+
+    def _human_priority(self, inc: Incident, new: Priority, reason: str, actor: Actor) -> None:
+        assert inc.triage is not None
+        old = inc.triage.category
+        rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
+        inc.triage = inc.triage.model_copy(
+            update={
+                "category": new,
+                "abstained": False,
+                "decided_by": ActorKind.HUMAN,
+                "override_reason": reason,
+                "rationale_vi": (rationale + inc.triage.rationale_vi)[:800],
+            }
+        )
+        self.ledger.append(
+            actor_kind=ActorKind.HUMAN,
+            actor_id=actor.actor_id,
+            action="PRIORITY_OVERRIDE",
+            incident_id=inc.incident_id,
+            payload={
+                "from": old.value,
+                "to": new.value,
+                "reason": reason,
+                "role": actor.role.value if actor.role else None,
+            },
+            at=self.now(),
+        )
+
+    def set_priority(self, incident_id: str, priority: Priority, reason: str, actor: Actor) -> dict[str, Any]:
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            if inc.triage is None:
+                raise ValueError("sự vụ chưa được xếp mức")
+            self._check_priority_change(inc, priority, reason, actor)
+            self._human_priority(inc, priority, reason, actor)
+            self._emit(inc)
+            return incident_view(inc, detail=True)
+
+    # ------------------------------------------------------------------ gọi lại & ghim vị trí
+    def record_callback(
+        self, incident_id: str, result: CallbackResult, note: str, actor: Actor
+    ) -> dict[str, Any]:
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            now = self.now()
+            inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CALLBACK",
+                incident_id=incident_id,
+                payload={"result": result.value, "note": note},
+                at=now,
+            )
+            if result == CallbackResult.XAC_NHAN:
+                inc.last_confirmed_at = now
+                if inc.state == S.UNCONFIRMED:
+                    self._walk(inc, [S.CONFIRMED], actor, "gọi lại xác nhận còn nguy hiểm")
+                elif inc.state == S.STALE:
+                    self._walk(inc, [S.TRIAGED], actor, "gọi lại xác nhận còn nguy hiểm")
+            elif result == CallbackResult.DA_AN_TOAN:
+                path = {
+                    S.UNCONFIRMED: [S.TRIAGED, S.STALE, S.RESOLVED],
+                    S.TRIAGED: [S.STALE, S.RESOLVED],
+                    S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
+                    S.STALE: [S.RESOLVED],
+                }.get(inc.state)
+                if path:
+                    self._review_open.discard(incident_id)
+                    self._walk(inc, path, actor, "gọi lại: người dân đã an toàn")
+                    self._send("XAC_NHAN_AN_TOAN", inc)
+            elif result == CallbackResult.SAI_THONG_TIN and inc.state == S.TRIAGED:
+                self._walk(inc, [S.REVIEW], actor, "gọi lại: thông tin sai, cần duyệt")
+            if inc.state == S.RESOLVED:
+                inc.credibility, _ = credibility(inc)
+                self._emit(inc)
+            else:
+                self._retriage(inc)
+            return incident_view(inc, detail=True)
+
+    def set_location(
+        self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
+    ) -> dict[str, Any]:
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            old = inc.location
+            inc.location = Location(
+                raw_text=note or "ghim vị trí bởi người trực",
+                lat=lat,
+                lon=lon,
+                commune_code=old.commune_code,
+                commune_name=old.commune_name,
+                province_name=old.province_name,
+                old_admin_text=old.old_admin_text,
+                resolution=LocationResolution.TOA_DO,
+                confidence=0.95,
+            )
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="SET_LOCATION",
+                incident_id=incident_id,
+                payload={"lat": lat, "lon": lon, "from": old.resolution.value},
+                at=self.now(),
+            )
+            if inc.state == S.NEED_INFO:
+                self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
+            self._retriage(inc)
+            return incident_view(inc, detail=True)
+
+    # ------------------------------------------------------------------ điều động
+    def propose_dispatch(self) -> dict[str, Any]:
+        with self.store.lock:
+            thread = f"dispatch:{secrets.token_hex(5)}"
+            out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
+            return plan_view(self.store.plans[out["plan_id"]])
+
+    def step_propose(self, thread: str) -> str:
+        now = self.now()
+        ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
+        plan = plan_dispatch(ready, list(self.store.teams.values()), now)
+        for a in plan.assignments:
+            self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
+        for iid in plan.unassigned:
+            inc = self.incident(iid)
+            if inc.triage and inc.triage.category == Priority.P1:
+                self._walk(inc, [S.ESCALATED], SYSTEM, "không còn đội xã phù hợp: đề nghị cấp trên hỗ trợ")
+                self._emit(inc)
+        self.store.plans[plan.plan_id] = plan
+        if plan.assignments:
+            self._plan_threads[plan.plan_id] = thread
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="dieu-dong",
+            action="PLAN:DE_XUAT",
+            payload={
+                "plan_id": plan.plan_id,
+                "solver": plan.solver,
+                "solver_version": plan.solver_version,
+                "assignments": [a.model_dump(mode="json") for a in plan.assignments],
+                "unassigned": plan.unassigned,
+                "matrix": plan.closures_snapshot,
+            },
+            at=now,
+        )
+        self.store.emit("plan.proposed", now, plan_view(plan))
+        for a in plan.assignments:
+            self._emit(self.incident(a.incident_id))
+        return plan.plan_id
+
+    def decide_plan(self, plan_id: str, decision: PlanDecision, actor: Actor) -> dict[str, Any]:
+        from langgraph.types import Command
+
+        with self.store.lock:
+            plan = self.store.plans.get(plan_id)
+            if plan is None:
+                raise NotFoundError(plan_id)
+            if plan.status != "DE_XUAT" or plan_id not in self._plan_threads:
+                raise ValueError("kế hoạch không còn chờ duyệt")
+            # Kiểm quyền TRƯỚC khi tiếp tục đồ thị: sai quyền thì đồ thị vẫn đứng chờ ở interrupt().
+            self.policy.enforce(
+                ProposedAction(
+                    action="GIAO_NHIEM_VU",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id},
+                )
+            )
+            resume = {
+                **decision.model_dump(),
+                "actor_id": actor.actor_id,
+                "role": actor.role.value if actor.role else None,
+            }
+            self.dispatch_graph.invoke(
+                Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
+            )
+            return plan_view(self.store.plans[plan_id])
+
+    def apply_plan_decision(self, plan_id: str, payload: dict[str, Any]) -> None:
+        plan = self.store.plans[plan_id]
+        role = Role(payload["role"]) if payload.get("role") else None
+        actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
+        d = PlanDecision(approve=payload.get("approve", []), note=payload.get("note", ""))
+        approved: list[str] = []
+        for a in plan.assignments:
+            inc = self.incident(a.incident_id)
+            if inc.state != S.PROPOSED:
+                continue
+            if a.incident_id in d.approve:
+                self.policy.enforce(
+                    ProposedAction(
+                        action="GIAO_NHIEM_VU",
+                        actor_kind=actor.kind,
+                        actor_id=actor.actor_id,
+                        actor_role=actor.role,
+                        incident_id=inc.incident_id,
+                        payload={
+                            "plan_status": "DA_DUYET",
+                            "approver_id": actor.actor_id,
+                            "team_id": a.team_id,
+                        },
+                    )
+                )
+                self._walk(inc, [S.ASSIGNED], actor, f"chỉ huy duyệt giao đội {a.team_id}")
+                inc.assigned_team_id = a.team_id
+                team = self.store.teams.get(a.team_id)
+                if team is not None:
+                    self.store.teams[a.team_id] = team.model_copy(
+                        update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
+                    )
+                self._send("DA_GIAO_DOI", inc, eta=round(a.eta_minutes))
+                approved.append(a.incident_id)
+            else:  # không duyệt → quay lại hàng chờ, chờ phương án khác
+                self._walk(
+                    inc, [S.TRIAGED], actor, "chỉ huy không duyệt phương án: " + (d.note or "không ghi chú")
+                )
+            self._emit(inc)
+        status = "DA_DUYET" if approved else "TU_CHOI"
+        self.store.plans[plan_id] = plan.model_copy(update={"status": status, "approver_id": actor.actor_id})
+        self.ledger.append(
+            actor_kind=ActorKind.HUMAN,
+            actor_id=actor.actor_id,
+            action=f"PLAN:{status}",
+            payload={"plan_id": plan_id, "approved": approved, "note": d.note},
+            at=self.now(),
+        )
+        self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
+
+    # ------------------------------------------------------------------ đội hiện trường
+    def team_update(
+        self,
+        team_id: str,
+        incident_id: str,
+        status: Literal["nhan", "da_an_toan", "khong_tiep_can"],
+        actor: Actor,
+        note: str = "",
+    ) -> dict[str, Any]:
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            if inc.assigned_team_id != team_id:
+                raise ValueError("đội này không được giao sự vụ này")
+            team = self.store.teams.get(team_id)
+            if status == "nhan":
+                self._walk(inc, [S.EN_ROUTE], actor, "đội bấm Nhận")
+                self._send("DOI_DANG_DEN", inc)
+            elif status == "da_an_toan":
+                self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
+            else:
+                self._walk(
+                    inc, [S.BLOCKED, S.TRIAGED], actor, note or "đội không tiếp cận được: phân công lại"
+                )
+                inc.assigned_team_id = None
+            if status != "nhan" and team is not None:
+                self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
+            self._emit(inc)
+            return incident_view(inc, detail=True)
+
+    # ------------------------------------------------------------------ bất biến theo thời gian
+    def tick(self) -> list[str]:
+        """I4 (P1 quá hạn → cảnh báo lên trên) và I5 (báo hộ lâu không xác nhận → STALE)."""
+        alerts: list[str] = []
+        with self.store.lock:
+            now = self.now()
+            for inc in list(self.store.incidents.values()):
+                overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
+                if overdue and inc.incident_id not in self.store.alerts_sent:
+                    self.store.alerts_sent.add(inc.incident_id)
+                    self.ledger.append(
+                        actor_kind=ActorKind.SYSTEM,
+                        actor_id="giam-sat-thoi-gian",
+                        action="ALERT:P1_QUA_HAN",
+                        incident_id=inc.incident_id,
+                        payload={"minutes": self.settings.p1_escalation_minutes},
+                        at=now,
+                    )
+                    self.store.emit("alert", now, {"kind": "P1_QUA_HAN", "incident_id": inc.incident_id})
+                    alerts.append(inc.incident_id)
+                if should_go_stale(inc, now, self.settings.stale_after_hours):
+                    self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
+                    self._send("CON_NGUY_HIEM", inc)
+                    self._emit(inc)
+        return alerts
+
+    # ------------------------------------------------------------------ truy vấn
+    def queue(self) -> list[dict[str, Any]]:
+        return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+
+    def ticket_status(self, code: str) -> dict[str, Any]:
+        iid = self.store.tickets.get(code.upper())
+        if iid is None:
+            raise NotFoundError(code)
+        inc = self.incident(iid)
+        return {
+            "ticket_code": code.upper(),
+            "status_vi": PUBLIC_STATUS_VI[inc.state],
+            "updated_at": inc.last_update_at.isoformat(),
+        }
+
+
+__all__ = [
+    "CommandCenter",
+    "IngestResult",
+    "NotFoundError",
+    "PlanDecision",
+    "PolicyViolationError",
+    "ReviewDecision",
+    "make_llm_client",
+]

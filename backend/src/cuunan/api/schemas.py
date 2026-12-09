@@ -1,0 +1,55 @@
+"""Hợp đồng vào/ra của API (OpenAPI sinh tự động tại /docs; web/ sinh kiểu TS từ đây)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+
+
+class MessageIn(BaseModel):
+    text: str = Field(min_length=3, max_length=2000)
+    channel: Channel = Channel.WEB
+    sender_kind: SenderKind = SenderKind.KHONG_RO
+    phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
+    received_at: datetime | None = None
+
+
+class MessageOut(BaseModel):
+    msg_id: str
+    incident_id: str
+    ticket_code: str | None
+    state: str
+    priority: str | None
+    merged: bool
+
+
+class PriorityIn(BaseModel):
+    priority: Priority
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class CallbackIn(BaseModel):
+    result: CallbackResult
+    note: str = Field(default="", max_length=500)
+
+
+class LocationIn(BaseModel):
+    lat: float = Field(ge=8.0, le=23.5)
+    lon: float = Field(ge=102.0, le=110.5)
+    note: str = Field(default="", max_length=200)
+
+
+class TeamUpdateIn(BaseModel):
+    incident_id: str
+    status: Literal["nhan", "da_an_toan", "khong_tiep_can"]
+    note: str = Field(default="", max_length=300)
+
+
+class ReplayIn(BaseModel):
+    scenario: str | None = None
+    speed: float = Field(default=600.0, gt=0, le=100_000)
+    limit: int | None = Field(default=None, ge=1)

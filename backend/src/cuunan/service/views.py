@@ -1,0 +1,73 @@
+"""Biểu diễn gọn của đối tượng miền cho API/SSE. Không chứa SĐT (chỉ ``contact_ref``)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from cuunan.domain.models import DispatchPlan, Incident
+
+
+def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
+    t = i.triage
+    loc = i.location
+    view: dict[str, Any] = {
+        "incident_id": i.incident_id,
+        "ticket_code": i.ticket_code,
+        "state": i.state.value,
+        "priority": t.category.value if t else None,
+        "urgency": t.urgency if t else None,
+        "credibility": i.credibility,
+        "actionability": t.actionability if t else None,
+        "abstained": t.abstained if t else None,
+        "decided_by": t.decided_by.value if t else None,
+        "rule_hits": t.rule_hits if t else [],
+        "rationale_vi": t.rationale_vi if t else None,
+        "location": {
+            "lat": loc.lat,
+            "lon": loc.lon,
+            "resolution": loc.resolution.value,
+            "confidence": loc.confidence,
+            "commune": loc.commune_name,
+            "commune_code": loc.commune_code,
+            "province": loc.province_name,
+            "old_admin": loc.old_admin_text,
+        },
+        "people_count": i.people_count,
+        "vulnerable": [v.value for v in i.vulnerable],
+        "hazards": [h.value for h in i.hazards],
+        "water_trend": i.water_trend.value,
+        "reports": len(i.report_ids),
+        "independent_sources": i.independent_sources,
+        # Nhãn trung thực (bất biến 7): kết quả trích xuất đến từ đâu
+        "result_sources": sorted({r.source.value for r in i.requests}),
+        "assigned_team_id": i.assigned_team_id,
+        "first_reported_at": i.first_reported_at.isoformat(),
+        "last_update_at": i.last_update_at.isoformat(),
+    }
+    if detail:
+        view["criteria"] = t.criteria if t else {}
+        view["evidence"] = [e.model_dump(mode="json") for e in i.evidence]
+        view["requests"] = [
+            {
+                "report_id": r.report_id,
+                "channel": r.channel.value,
+                "received_at": r.received_at.isoformat(),
+                "sender_kind": r.sender_kind.value,
+                "people_count": r.people_count,
+                "vulnerable": [v.value for v in r.vulnerable],
+                "hazards": [h.value for h in r.hazards],
+                "says_already_safe": r.says_already_safe,
+                "missing_fields": r.missing_fields,
+                "extraction_confidence": r.extraction_confidence,
+                "source": r.source.value,
+                "model_version": r.model_version,
+                "has_contact": r.contact_ref is not None,
+            }
+            for r in i.requests
+        ]
+        view["override_reason"] = t.override_reason if t else None
+    return view
+
+
+def plan_view(p: DispatchPlan) -> dict[str, Any]:
+    return p.model_dump(mode="json")
