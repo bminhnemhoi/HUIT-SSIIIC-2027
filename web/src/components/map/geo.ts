@@ -1,4 +1,5 @@
 import type { IncidentView, Priority, Team } from "@/lib/api/types";
+import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { CLOSED_STATES, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
 
 /** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token --p1, --review, --p2, --p3. */
@@ -22,6 +23,12 @@ export function priorityColor(p: Priority | null): string {
 }
 
 type Pt = [number, number];
+
+/** Tọa độ nằm trong khung khóa bản đồ. Ngoài khung thì bản đồ không thể hiện điểm này (xem MAP_MAX_BOUNDS). */
+export function inMapArea(lon: number, lat: number): boolean {
+  const [[w, s], [e, n]] = MAP_MAX_BOUNDS;
+  return lon >= w && lon <= e && lat >= s && lat <= n;
+}
 
 /** Đa giác tròn xấp xỉ (km) quanh một điểm, dùng để vẽ vùng bất định của vị trí cấp xã/thôn. */
 export function circlePolygon(lon: number, lat: number, km: number, steps = 64): GeoJSON.Polygon {

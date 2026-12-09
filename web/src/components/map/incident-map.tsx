@@ -6,10 +6,10 @@ import type { GeoJSONSource, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
-import { DEFAULT_BOUNDS, DEFAULT_CENTER } from "@/lib/config";
+import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
 import { DEPTH_VI, PRIORITY_VI } from "@/lib/vocab";
 import { type BasemapFiles, basemapStyle } from "./basemap";
-import { MAP_COLORS, graticule, incidentFeatures, teamFeatures, teamIcon } from "./geo";
+import { MAP_COLORS, graticule, inMapArea, incidentFeatures, teamFeatures, teamIcon } from "./geo";
 
 export interface IncidentMapProps {
   incidents: IncidentView[];
@@ -94,9 +94,12 @@ export function IncidentMap(props: IncidentMapProps) {
         style,
         bounds: DEFAULT_BOUNDS,
         center: DEFAULT_CENTER,
+        // Khóa trong tỉnh Đắk Lắk: khung nhìn không bao giờ ra ngoài MAP_MAX_BOUNDS (xem config.ts).
+        maxBounds: MAP_MAX_BOUNDS,
+        renderWorldCopies: false,
         attributionControl: { compact: false },
-        maxZoom: 17,
-        minZoom: 7,
+        maxZoom: MAP_MAX_ZOOM,
+        minZoom: MAP_MIN_ZOOM,
         dragRotate: false,
         pitchWithRotate: false,
         cooperativeGestures: false,
@@ -120,7 +123,7 @@ export function IncidentMap(props: IncidentMapProps) {
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
         if (!tiles) {
-          m.addSource("graticule", { type: "geojson", data: graticule(DEFAULT_BOUNDS) });
+          m.addSource("graticule", { type: "geojson", data: graticule(MAP_MAX_BOUNDS) });
           m.addLayer({
             id: "graticule",
             type: "line",
@@ -287,6 +290,11 @@ export function IncidentMap(props: IncidentMapProps) {
 
   const features = useMemo(() => incidentFeatures(incidents), [incidents]);
   const missing = useMemo(() => incidents.filter((i) => i.location.lat == null).length, [incidents]);
+  // Bản đồ khóa trong tỉnh: điểm ngoài khung không thể hiện ra, nên phải báo thay vì lặng lẽ giấu đi.
+  const offMap = useMemo(
+    () => incidents.filter(({ location: l }) => l.lat != null && l.lon != null && !inMapArea(l.lon, l.lat)).length,
+    [incidents],
+  );
 
   useEffect(() => {
     const m = mapRef.current;
@@ -314,7 +322,7 @@ export function IncidentMap(props: IncidentMapProps) {
     m.setFilter("inc-selected", ["==", ["get", "id"], selectedId ?? ""]);
     if (!selectedId) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
-    if (inc?.location.lat != null && inc.location.lon != null) {
+    if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
       m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), 11), duration: 450 });
     }
   }, [ready, selectedId]);
@@ -372,6 +380,13 @@ export function IncidentMap(props: IncidentMapProps) {
           <p className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-review bg-review-soft px-2.5 py-1.5 text-xs text-review-ink">
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {missing} sự vụ chưa có tọa độ nên không hiện trên bản đồ. Xem ở hàng đợi, nhãn “thiếu vị trí”.
+          </p>
+        )}
+        {!pinMode && offMap > 0 && (
+          <p className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-review bg-review-soft px-2.5 py-1.5 text-xs text-review-ink">
+            <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
+            {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
+            Xem ở hàng đợi và xác minh vị trí.
           </p>
         )}
         {error && (

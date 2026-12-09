@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tạo nền bản đồ NGOẠI TUYẾN cho demo: cắt vùng Đông Đắk Lắk (Phú Yên cũ) từ bản dựng hằng ngày
-// của Protomaps bằng CLI `pmtiles extract`, rồi (tùy chọn) tải phông chữ và sprite cho nhãn bản đồ.
+// Tạo nền bản đồ NGOẠI TUYẾN cho demo: cắt tỉnh Đắk Lắk (sau sáp nhập 2025, gồm Phú Yên cũ) từ bản dựng
+// hằng ngày của Protomaps bằng CLI `pmtiles extract`, rồi (tùy chọn) tải phông chữ và sprite cho nhãn bản đồ.
 //
 // Script này KHÔNG chạy tự động. Mặc định chỉ in hướng dẫn; thêm --run để thực thi.
 // Tệp kết quả là nhị phân lớn, đã nằm trong web/.gitignore: KHÔNG commit.
@@ -27,9 +27,10 @@ const args = Object.fromEntries(
   }),
 );
 
-// Khung bao (lon/lat): khoảng 12.6,108.6 → 13.8,109.5 — Tây Hòa, Phú Hòa, Sơn Hòa, Đồng Xuân,
-// Tuy An, Tuy Hòa, Đông Hòa (Phú Yên cũ, nay thuộc Đắk Lắk) và bờ biển.
-const BBOX = "108.6,12.6,109.5,13.8";
+// Khung cắt (min_lon,min_lat,max_lon,max_lat) = khung khóa bản đồ MAP_MAX_BOUNDS trong src/lib/config.ts:
+// toàn tỉnh Đắk Lắk sau sáp nhập (cả bờ biển Phú Yên cũ) cộng lề ~0,3°, nên kéo bản đồ tới đâu cũng có nền.
+// Ở maxzoom 15 tệp khoảng 50 MB. Kiểm thử test/basemap.test.mjs giữ khung này khớp với config.ts.
+const BBOX = "107.2,11.9,109.8,14.0";
 const MAXZOOM = String(args.maxzoom ?? 15);
 
 function yesterdayUtc() {
