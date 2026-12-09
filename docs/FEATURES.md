@@ -771,8 +771,29 @@ uvx --from git+https://github.com/github/spec-kit.git@v1.4.9 specify init --here
   `/speckit-implement`, `/speckit-converge`.
 - Spec Kit 1.4.9 **không tự tạo nhánh Git** (extension `git` không được cài). Tạo nhánh thủ công trước
   khi chạy `/speckit-specify`, ví dụ `feat/001-domain-state-machine`. Thư mục spec do Spec Kit đặt là
-  `specs/NNN-ten-ngan/` (đánh số tuần tự 3 chữ số); con trỏ tính năng hiện tại nằm ở
+  `specs/NNN-ten-ngan/` (3 chữ số; dự án dùng số của Fxx, xem mục 5.2); con trỏ tính năng hiện tại nằm ở
   `.specify/feature.json`, đã được `.specify/.gitignore` loại trừ.
+- **Mẫu riêng của dự án** nằm ở `.specify/templates/overrides/` (`spec-template.md`, `plan-template.md`,
+  `tasks-template.md`, `checklist-template.md`). Bộ phân giải mẫu của Spec Kit (`resolve_template_content`
+  trong `.specify/scripts/bash/common.sh`) đọc `overrides/` trước preset, extension và mẫu lõi; mẫu lõi ở
+  `.specify/templates/` giữ nguyên để còn so băm với `.specify/integrations/*.manifest.json`. Các script
+  `create-new-feature.sh`, `setup-plan.sh`, `setup-tasks.sh`, `check-prerequisites.sh --template`,
+  `resolve-template.sh` và skill `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-checklist`,
+  `/speckit-constitution` đều đi qua bộ phân giải này. Skill do Spec Kit sinh nên không sửa tay; ba chỗ skill
+  lệch với mẫu dự án, và **mẫu dự án thắng**:
+  - `/speckit-checklist` bước 7 nhắc thẳng `.specify/templates/checklist-template.md`: dùng `TEMPLATE_CONTENT`
+    lấy ở bước 1, tức bản trong `overrides/`.
+  - `/speckit-tasks` coi kiểm thử là tùy chọn, ưu tiên story dạng P1/P2/P3 và dòng việc `[ID] [P?] [Story]`:
+    theo hiến pháp nguyên tắc XI và `overrides/tasks-template.md`, kiểm thử là bắt buộc, viết trước, và dòng
+    việc theo định dạng của dự án.
+  - `/speckit-specify` tự ghi `.specify/feature.json` và tự sinh `checklists/requirements.md` bằng tiếng Anh.
+    Khi nhiều người hoặc agent làm song song, dùng các lệnh không tương tác ở mục 5.4 thay cho skill.
+- **Kiểm cấu trúc spec:** `python tools/check_specs.py [specs/NNN-ten-ngan ...]` (chỉ thư viện chuẩn, Python
+  3.12; bỏ trống tham số là kiểm mọi thư mục và bảng 5.5; thêm `--summary` để xem giờ việc còn mở theo vai).
+  Lệnh kiểm: tiêu đề và siêu dữ liệu khớp mục 2; nhãn `[GĐ0]`/`[GĐ1]` và "Ưu tiên story"; mã `AC-Fxx-NN` đủ
+  và giữ ngưỡng của mục 3; bảng Hiện trạng có bằng chứng tồn tại trong repo; đủ 12 cổng CC; dòng việc đúng
+  định dạng và ≤ 4h; lịch theo mốc; ma trận AC → kiểm thử; thuật ngữ cấm; dữ liệu có dáng thật; tên công nghệ
+  trong spec; bảng 5.5. CI chạy lệnh này ở bước "Kiểm tra cấu trúc spec".
 
 ### 5.2 Nguyên tắc chia
 
@@ -781,8 +802,9 @@ uvx --from git+https://github.com/github/spec-kit.git@v1.4.9 specify init --here
    phần của giai đoạn đang làm.
 2. **Đặt tên.** Tiêu đề spec bắt đầu bằng ID, ví dụ `F11 — Xếp ưu tiên: quy tắc, đa tiêu chí, sàn P1 và
    từ chối`. Tên ngắn lấy ở cột "Tên ngắn spec" của bảng mục 2 (tiếng Anh, kebab-case, khớp quy ước mã).
-   Thư mục là `specs/NNN-<tên ngắn>/`, ví dụ `specs/001-domain-state-machine/`. Ghi ánh xạ
-   `Fxx → specs/NNN-...` vào bảng 5.5 khi tạo.
+   Thư mục là `specs/NNN-<tên ngắn>/` với **NNN là số của Fxx** (F01 → `001`, F18 → `018`), để nhiều người
+   tạo song song không đụng số; bảng 5.5 ghi sẵn thư mục của cả 28 tính năng. Tiêu đề spec bỏ tên công nghệ
+   nếu tên ở mục 2 có, ví dụ `F14 — Đề xuất điều động và cổng phê duyệt`.
 3. **Tránh nhầm "P1".** Mẫu spec của Spec Kit dùng "Priority: P1/P2/P3" cho user story. Trong spec của dự
    án, mức ưu tiên user story viết là "Ưu tiên story: Cao/Trung bình/Thấp"; P1, P2, P3 chỉ dùng cho mức ưu
    tiên của sự vụ.
@@ -819,10 +841,24 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
    Không dùng tên công nghệ trong spec. Mọi con số chưa đo gắn nhãn [Mục tiêu].
    ```
 
+   Khi nhiều người hoặc agent làm song song, tạo thư mục bằng script, không qua skill, để không ai ghi
+   `.specify/feature.json` (chạy ở gốc repo bằng Git Bash; thay số và tên ngắn theo bảng 5.5):
+
+   ```bash
+   export SPECIFY_FEATURE_NO_PERSIST=1      # không script nào được ghi .specify/feature.json
+   bash .specify/scripts/bash/create-new-feature.sh --json --number 11 --short-name triage-scoring "F11"
+   export SPECIFY_FEATURE_DIRECTORY=specs/011-triage-scoring
+   bash .specify/scripts/bash/setup-plan.sh --json                       # plan.md từ overrides/
+   bash .specify/scripts/bash/resolve-template.sh tasks-template > "$SPECIFY_FEATURE_DIRECTORY/tasks.md"
+   python tools/check_specs.py "$SPECIFY_FEATURE_DIRECTORY"
+   ```
+
+   Nếu `create-new-feature.sh` báo đổi số vì trùng tiền tố, dừng lại và báo trưởng nhóm, không dùng số khác.
 2. Chạy `/speckit-clarify` để xử lý tối đa ba điểm `[NEEDS CLARIFICATION]`.
 3. **Duyệt spec trước khi giao việc.** Mở pull request nháp chỉ chứa `specs/NNN-.../spec.md` và nhờ
    @bminhnemhoi duyệt theo danh sách: phạm vi khớp mục `Fxx`; tiêu chí đo được; nhãn giai đoạn đúng; không
-   dùng thuật ngữ bị cấm (hiến pháp nguyên tắc X); đã nêu các cổng CC liên quan. Chỉ sau khi được duyệt mới
+   dùng thuật ngữ bị cấm (hiến pháp nguyên tắc X); đã nêu các cổng CC liên quan; `python tools/check_specs.py`
+   không báo lỗi. Chỉ sau khi được duyệt mới
    ghi người phụ trách vào bảng 5.5.
 4. Người phụ trách chạy `/speckit-plan`. Mục *Constitution Check* phải có đủ 12 cổng CC-01 … CC-12; cổng
    `VI PHẠM` cần biện minh ở *Complexity Tracking* và được trưởng nhóm duyệt.
@@ -833,18 +869,40 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
 
 ### 5.5 Bảng ánh xạ spec
 
-Điền khi tạo spec. Số `NNN` do Spec Kit cấp theo thứ tự tạo; nếu tạo đúng thứ tự ở mục 5.3 thì F01 là
-`001`, F02 là `002`, F03 là `003`, F18 là `004`, F11 là `005`.
+Thư mục spec đặt sẵn theo quy tắc NNN = số của Fxx (mục 5.2). Cột "Vai phụ trách" là gợi ý theo báo cáo
+mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
+định tuyến; E dữ liệu, QA, trình phát lại. Trưởng nhóm có thể đổi vai và ghi người cụ thể vào cột "Người
+phụ trách"; vai chính trong spec phải khớp cột này. Trạng thái spec là một trong: Chưa tạo, Nháp, Chờ duyệt,
+Đã duyệt, Đang làm, Xong. `tools/check_specs.py` báo lỗi khi thư mục đã có mà trạng thái còn "Chưa tạo",
+hoặc ngược lại.
 
-| ID | Thư mục spec | Người phụ trách | Trạng thái spec |
-|---|---|---|---|
-| F01 | | | Chưa tạo |
-| F02 | | | Chưa tạo |
-| F03 | | | Chưa tạo |
-| F18 | | | Chưa tạo |
-| F11 | | | Chưa tạo |
-| F09 | | | Chưa tạo |
-| F14 | | | Chưa tạo |
-| F13 | | | Chưa tạo |
-| F12 | | | Chưa tạo |
-| Các mục còn lại | | | Chưa tạo |
+| ID | Thư mục spec | Vai phụ trách | Người phụ trách | Trạng thái spec |
+|---|---|---|---|---|
+| F01 | `specs/001-domain-state-machine/` | Vai B | | Chưa tạo |
+| F02 | `specs/002-decision-ledger/` | Vai B | | Chưa tạo |
+| F03 | `specs/003-supervisor-graph/` | Vai B | | Chưa tạo |
+| F04 | `specs/004-replay-simulator/` | Vai E | | Chưa tạo |
+| F05 | `specs/005-multichannel-intake/` | Vai B | | Chưa tạo |
+| F06 | `specs/006-vi-text-normalise/` | Vai C | | Chưa tạo |
+| F07 | `specs/007-typed-extraction/` | Vai C | | Chưa tạo |
+| F08 | `specs/008-admin-unit-location/` | Vai D | | Chưa tạo |
+| F09 | `specs/009-dedup-clustering/` | Vai C | | Chưa tạo |
+| F10 | `specs/010-evidence-credibility/` | Vai C | | Chưa tạo |
+| F11 | `specs/011-triage-scoring/` | Vai C | | Chưa tạo |
+| F12 | `specs/012-operator-console/` | Vai D | | Chưa tạo |
+| F13 | `specs/013-human-review-override/` | Vai D | | Chưa tạo |
+| F14 | `specs/014-dispatch-proposal/` | Vai B | | Chưa tạo |
+| F15 | `specs/015-team-task-cards/` | Vai B | | Chưa tạo |
+| F16 | `specs/016-citizen-feedback/` | Vai B | | Chưa tạo |
+| F17 | `specs/017-sitrep-cap-export/` | Vai B | | Chưa tạo |
+| F18 | `specs/018-policy-guardian/` | Vai B | | Chưa tạo |
+| F19 | `specs/019-operating-modes/` | Vai B | | Chưa tạo |
+| F20 | `specs/020-voice-intake/` | Vai C | | Chưa tạo |
+| F21 | `specs/021-image-intake/` | Vai C | | Chưa tạo |
+| F22 | `specs/022-commune-risk-layer/` | Vai E | | Chưa tạo |
+| F23 | `specs/023-flood-aware-routing/` | Vai D | | Chưa tạo |
+| F24 | `specs/024-eval-harness/` | Vai C | | Chưa tạo |
+| F25 | `specs/025-observability/` | Vai B | | Chưa tạo |
+| F26 | `specs/026-auth-rbac/` | Vai B | | Chưa tạo |
+| F27 | `specs/027-deploy-ci/` | Vai E | | Chưa tạo |
+| F28 | `specs/028-transparency-pack/` | Vai A | | Chưa tạo |

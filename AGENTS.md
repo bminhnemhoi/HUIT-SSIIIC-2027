@@ -139,6 +139,7 @@ Toàn repo (chạy ở gốc):
 ```bash
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
 python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
+python tools/check_specs.py                # kiểm cấu trúc specs/ theo quy ước (docs/FEATURES.md mục 5)
 docker compose -f infra/docker-compose.yml --profile web up --build
 pre-commit run --all-files                # gitleaks + ruff
 ```
