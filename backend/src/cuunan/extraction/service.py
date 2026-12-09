@@ -31,6 +31,11 @@ class ExtractionOutcome:
     escalated: bool = False
 
 
+def _locate_text(msg: RawMessage) -> str:
+    """Tin + ô địa chỉ (nếu có): tọa độ, Plus Code hay tên thôn gõ ở ô địa chỉ cũng được dùng."""
+    return f"{msg.text}\n{msg.address_hint}" if msg.address_hint else msg.text
+
+
 def _rule_confidence(f: RuleFindings, loc: Location) -> float:
     c = 0.4
     c += 0.15 if loc.lat is not None else 0.0
@@ -79,7 +84,7 @@ class ExtractionService:
         fields, source, model, err, escalated = self._llm_fields(msg)
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
-            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            loc = locate(_locate_text(msg), self._resolver, hint=msg.address_hint or fields.address_text)
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
                 "people_count": fields.people_count
@@ -95,7 +100,7 @@ class ExtractionService:
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
-            loc = locate(msg.text, self._resolver)
+            loc = locate(_locate_text(msg), self._resolver, hint=msg.address_hint)
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
                 "reporter_is_victim": rules.reporter_is_victim,
@@ -136,7 +141,7 @@ class ExtractionService:
         return ExtractionOutcome(req, llm_error=err, escalated=escalated)
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver)
+        loc = locate(_locate_text(msg), self._resolver, hint=msg.address_hint)
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,

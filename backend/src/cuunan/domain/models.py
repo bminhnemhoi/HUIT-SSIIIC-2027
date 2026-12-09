@@ -68,6 +68,8 @@ class RawMessage(Strict):
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+    # Ô "địa chỉ" người dân tự gõ trên biểu mẫu (đã che SĐT): gợi ý ưu tiên cho bước giải vị trí
+    address_hint: str | None = Field(default=None, max_length=200)
 
     @field_validator("received_at")
     @classmethod
