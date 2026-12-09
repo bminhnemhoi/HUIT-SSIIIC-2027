@@ -18,6 +18,10 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
+    GeoCandidateOut,
+    GeoStatusOut,
+    GeoSuggestOut,
+    LocationCandidatesOut,
     LocationIn,
     MessageIn,
     MessageOut,
@@ -28,6 +32,9 @@ from cuunan.api.schemas import (
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.domain.enums import LocationResolution
+from cuunan.geo.online import GoongError
+from cuunan.geo.service import GeoUnavailableError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayRunner
@@ -45,6 +52,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.runner = ReplayRunner(center)
     yield
     app.state.runner.stop()
+    center.geo.close()
 
 
 app = FastAPI(
@@ -72,6 +80,19 @@ async def _policy(_: Request, exc: PolicyViolationError) -> Response:
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
 
 
+@app.exception_handler(GeoUnavailableError)
+async def _geo_unavailable(_: Request, exc: GeoUnavailableError) -> Response:
+    body = {"detail": str(exc), "code": "GEO_UNAVAILABLE"}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
+@app.exception_handler(GoongError)
+async def _goong(_: Request, exc: GoongError) -> Response:
+    # GoongError không chứa URL/khóa; vẫn chỉ trả mã + câu tiếng Việt
+    body = {"detail": exc.message_vi, "code": exc.code}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
 @app.exception_handler(PermissionError)
 async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
@@ -93,6 +114,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         ledger_ok = center.ledger.verify()
     except LedgerIntegrityError:
         ledger_ok = False
+    geo = center.geo.status()
     return {
         "status": "ok",
         "version": __version__,
@@ -105,6 +127,14 @@ def health(center: CenterDep) -> dict[str, Any]:
         "ledger_valid": ledger_ok,
         "flood_layer": center.flood.version,
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
+        "geo": {  # không bao giờ chứa khóa
+            "provider": geo.provider,
+            "active": geo.active,
+            "reason": geo.reason_vi,
+            "quota_remaining": geo.quota_remaining,
+            "calls_today": geo.calls_today,
+            "cache_entries": geo.cache_entries,
+        },
     }
 
 
@@ -138,7 +168,12 @@ def flood_zones(center: CenterDep) -> Response:
 @app.post("/api/messages", response_model=MessageOut, status_code=201)
 def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
     r = center.ingest(
-        body.text, body.channel, body.received_at, sender_kind=body.sender_kind, phone=body.phone
+        body.text,
+        body.channel,
+        body.received_at,
+        sender_kind=body.sender_kind,
+        phone=body.phone,
+        address=body.address,
     )
     return MessageOut(**asdict(r))
 
@@ -188,12 +223,64 @@ def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: Actor
 
 @app.post("/api/incidents/{incident_id}/location")
 def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
-    return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
+    return center.set_location(
+        incident_id,
+        body.lat,
+        body.lon,
+        actor,
+        body.note,
+        source=body.source,
+        provider=body.provider,
+        label=body.label,
+        place_ref=body.place_ref,
+        resolution=LocationResolution(body.resolution) if body.resolution else None,
+    )
+
+
+@app.get("/api/incidents/{incident_id}/location-candidates", response_model=LocationCandidatesOut)
+def location_candidates(incident_id: str, center: CenterDep) -> dict[str, Any]:
+    """Ứng viên vị trí: tâm xã (danh bạ cục bộ) + thôn/xóm từ Goong hoặc bộ đệm khi được phép.
+
+    Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra ngoài, không gửi nguyên văn tin. Mỗi lần gọi ghi
+    một dòng ``GEO:CANDIDATES`` vào nhật ký (băm truy vấn, nguồn, số kết quả).
+    """
+    return center.location_candidates(incident_id)
 
 
 @app.get("/api/reviews")
 def reviews(center: CenterDep) -> list[str]:
     return center.pending_reviews()
+
+
+# ------------------------------------------------------------------ vị trí trực tuyến (Goong)
+@app.get("/api/geo/status", response_model=GeoStatusOut)
+def geo_status(center: CenterDep) -> dict[str, Any]:
+    """Nhà cung cấp, có đang gọi trực tiếp được không (và vì sao), hạn mức, bộ đệm. Không chứa khóa."""
+    return center.geo.status().to_dict()
+
+
+@app.get("/api/geo/suggest", response_model=GeoSuggestOut)
+def geo_suggest(
+    center: CenterDep,
+    q: str = Query(min_length=2, max_length=120),
+    limit: int = Query(8, ge=1, le=15),
+    live: bool = Query(True, description="false = chỉ danh bạ cục bộ (ví dụ cho biểu mẫu người dân)"),
+) -> dict[str, Any]:
+    """Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép."""
+    r = center.geo.suggest(q, limit, live=live)
+    return {"q": q, "items": [s.to_dict() for s in r.items], "live_used": r.live_used, "note_vi": r.note_vi}
+
+
+@app.get("/api/geo/place", response_model=GeoCandidateOut)
+def geo_place(center: CenterDep, ref: str = Query(min_length=7, max_length=600)) -> dict[str, Any]:
+    """Tọa độ của một gợi ý: ``local:<mã xã>[:<tên-xã-cũ>]`` hoặc ``goong:<place_id>``.
+
+    404 nếu không thấy hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép/không gọi được.
+    """
+    cand = center.geo.place(ref)
+    if cand is None:
+        raise NotFoundError(ref[:80])
+    return cand.to_dict()
 
 
 # ------------------------------------------------------------------ điều động
