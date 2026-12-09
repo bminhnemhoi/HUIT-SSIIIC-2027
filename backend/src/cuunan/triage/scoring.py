@@ -11,7 +11,11 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
 
   L nguy hiểm tính mạng · V nhóm dễ tổn thương · W thời gian chờ · R nguy cơ xấu đi ·
   N số người (log) · I mức cô lập.
-* **Từ chối tự quyết** — không có dấu hiệu tính mạng mà dữ liệu bất định → ``CHO_NGUOI_DUYET``.
+* **Từ chối tự quyết** — không có dấu hiệu tính mạng mà dữ liệu bất định → ``CHO_NGUOI_DUYET``;
+  tin CHIA SẺ LẠI có dấu hiệu tính mạng cũng chờ người xác minh nguồn (video giả, tin cũ đăng lại).
+* **Tin "đã an toàn"** — quy tắc tính mạng chỉ đọc các tin CHƯA báo an toàn. Sự vụ chỉ gồm tin
+  đã an toàn → P3 theo dõi; có cả hai loại tin → giữ P1 nếu có (chỉ người hạ, bất biến I3),
+  không thì chờ người duyệt.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
 """
 
@@ -22,7 +26,14 @@ from collections.abc import Callable
 from datetime import datetime
 
 from cuunan import RULESET_VERSION
-from cuunan.domain.enums import Hazard, LocationResolution, Priority, Vulnerable, WaterTrend
+from cuunan.domain.enums import (
+    EvidenceType,
+    Hazard,
+    LocationResolution,
+    Priority,
+    Vulnerable,
+    WaterTrend,
+)
 from cuunan.domain.models import Incident, TriageDecision
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
@@ -36,12 +47,31 @@ CRITERIA_VI = {
 }
 P2_MIN_U = 40.0
 WAIT_SATURATE_MIN = 360.0
-TRIAGE_MODEL_VERSION = "mcda-v1"
+TRIAGE_MODEL_VERSION = "mcda-v2"
 
 H, V = Hazard, Vulnerable
 
 # (mã, điều kiện, diễn giải). Mỗi luật là một hàm thuần trên Incident.
 LifeRule = tuple[str, Callable[[Incident], bool], str]
+
+
+def _in_flood_zone(i: Incident) -> bool:
+    return any(e.type == EvidenceType.VUNG_NGAP for e in i.evidence)
+
+
+def _exposed(i: Incident) -> bool:
+    """Đang ở trong nước: tin nói rõ, HOẶC vị trí nằm trong vùng ngập đã biết và nước chưa rút."""
+    if H.NUOC_DANG in i.hazards or H.MAC_KET in i.hazards:
+        return i.water_trend != WaterTrend.DANG_RUT or H.MAC_KET in i.hazards
+    return _in_flood_zone(i) and i.water_trend != WaterTrend.DANG_RUT
+
+
+def _contact_lost(i: Incident) -> bool:
+    return any(r.contact_lost for r in i.requests)
+
+
+_CANNOT_SELF_EVACUATE = {V.NGUOI_GIA, V.NAM_LIET, V.TRE_SO_SINH, V.THAI_PHU, V.KHUYET_TAT, V.BENH_NEN}
+
 LIFE_RULES: tuple[LifeRule, ...] = (
     (
         "R_TINH_MANG_MAC_KET_NUOC_LEN",
@@ -52,19 +82,19 @@ LIFE_RULES: tuple[LifeRule, ...] = (
     ),
     (
         "R_TINH_MANG_TRE_SO_SINH_NUOC",
-        lambda i: V.TRE_SO_SINH in i.vulnerable and (H.NUOC_DANG in i.hazards or H.MAC_KET in i.hazards),
+        lambda i: V.TRE_SO_SINH in i.vulnerable and _exposed(i),
         "có trẻ sơ sinh trong vùng nước",
     ),
     (
         "R_TINH_MANG_KHONG_TU_DI_CHUYEN",
-        lambda i: bool({V.NAM_LIET, V.KHUYET_TAT} & set(i.vulnerable)) and H.NUOC_DANG in i.hazards,
-        "người không tự di chuyển được khi nước dâng",
+        lambda i: bool({V.NAM_LIET, V.KHUYET_TAT} & set(i.vulnerable)) and _exposed(i),
+        "người không tự di chuyển được trong vùng nước",
     ),
     ("R_TINH_MANG_CAP_CUU_Y_TE", lambda i: H.CAP_CUU_Y_TE in i.hazards, "cần cấp cứu y tế"),
     (
         "R_TINH_MANG_SAT_LO",
         lambda i: H.SAT_LO in i.hazards and (H.MAC_KET in i.hazards or bool(i.people_count)),
-        "sạt lở có người ở hiện trường",
+        "sạt lở/sập nhà có người ở hiện trường",
     ),
     (
         "R_TINH_MANG_NGUOI_GIA_NUOC_LEN",
@@ -73,7 +103,28 @@ LIFE_RULES: tuple[LifeRule, ...] = (
         ),
         "người già khi nước đang lên",
     ),
+    (
+        "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP",
+        lambda i: _contact_lost(i) and _exposed(i) and bool(_CANNOT_SELF_EVACUATE & set(i.vulnerable)),
+        "mất liên lạc với người khó tự sơ tán trong vùng nước",
+    ),
 )
+
+
+def _active_view(i: Incident) -> Incident | None:
+    """Sự vụ nhìn qua các tin CHƯA báo an toàn; ``None`` nếu mọi tin đều báo đã an toàn."""
+    if not i.requests:
+        return i
+    active = [r for r in i.requests if not r.says_already_safe]
+    if not active:
+        return None
+    if len(active) == len(i.requests):
+        return i
+    hazards = list(dict.fromkeys(h for r in active for h in r.hazards))
+    if len(hazards) > 1 and H.KHAC in hazards:
+        hazards.remove(H.KHAC)
+    vulnerable = list(dict.fromkeys(v for r in active for v in r.vulnerable))
+    return i.model_copy(update={"requests": active, "hazards": hazards, "vulnerable": vulnerable})
 
 
 def _life(i: Incident) -> float:
@@ -146,12 +197,19 @@ def triage(
 ) -> TriageDecision:
     crit = criteria(i, now)
     u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
-    hits = [code for code, cond, _ in LIFE_RULES if cond(i)]
+    view = _active_view(i)
+    hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
     reasons = [why for code, _, why in LIFE_RULES if code in hits]
     extra: list[str] = []
-    contradiction = any(r.says_already_safe for r in i.requests)
-    if contradiction:
+    safe_reports = [r for r in i.requests if r.says_already_safe]
+    active_reports = [r for r in i.requests if not r.says_already_safe]
+    safe_only = bool(safe_reports) and not active_reports
+    contradiction = bool(safe_reports) and bool(active_reports)
+    reshare_only = bool(active_reports) and all(r.is_reshare for r in active_reports)
+    if safe_reports:
         extra.append("R_BAO_DA_AN_TOAN")
+    if reshare_only:
+        extra.append("R_TIN_LAN_TRUYEN")
     if i.location.resolution == LocationResolution.KHONG_RO:
         extra.append("R_THIEU_VI_TRI")
     only_supplies = set(i.hazards) == {H.THIEU_NHU_YEU_PHAM}
@@ -160,10 +218,22 @@ def triage(
     min_conf = min((r.extraction_confidence for r in i.requests), default=0.0)
 
     abstained = False
-    if hits:
+    why_abstain = ""
+    if hits and reshare_only:
+        # dấu hiệu tính mạng nhưng chỉ từ tin chia sẻ lại: người trực xác minh nguồn trước khi điều đội
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        why_abstain = "tin chia sẻ lại, chưa rõ nguồn và thời điểm (có thể là tin cũ hoặc video dựng)"
+    elif hits:
         category = Priority.P1  # sàn P1: không bao giờ hạ tự động, kể cả khi có tin "đã an toàn"
+    elif safe_only:
+        category = Priority.P3
     elif contradiction or min_conf < abstain_below_confidence or i.credibility < 0.25:
         category, abstained = Priority.CHO_NGUOI_DUYET, True
+        why_abstain = (
+            "có tin nói đã an toàn"
+            if contradiction
+            else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
+        )
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     else:
@@ -173,13 +243,10 @@ def triage(
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
     lines.append(f"U={u:.0f}/100 ({parts}). C={i.credibility:.2f}.")
     if abstained:
-        why = (
-            "có tin nói đã an toàn"
-            if contradiction
-            else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
-        )
-        lines.append(f"Hệ thống không tự quyết: {why}. Cần người trực xem.")
-    elif contradiction:
+        lines.append(f"Hệ thống không tự quyết: {why_abstain}. Cần người trực xem.")
+    elif safe_only:
+        lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
+    elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
     if i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
         lines.append(

@@ -4,6 +4,7 @@ import pytest
 
 from cuunan.domain.enums import (
     Channel,
+    EvidenceType,
     Hazard,
     LocationResolution,
     Priority,
@@ -11,7 +12,7 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import ExtractedRequest, Incident, Location
+from cuunan.domain.models import EvidenceItem, ExtractedRequest, Incident, Location
 from cuunan.triage import triage
 from cuunan.triage.scoring import LIFE_RULES, WEIGHTS
 from tests.conftest import T0
@@ -86,10 +87,59 @@ def test_p1_floor_holds_even_with_low_confidence_and_credibility():
     assert not d.abstained
 
 
+def _with_second_report(inc: Incident, **kw) -> Incident:
+    second = inc.requests[0].model_copy(update={"report_id": "m2", **kw})
+    inc.requests.append(second)
+    inc.report_ids.append("m2")
+    return inc
+
+
 def test_p1_kept_when_someone_says_already_safe():
-    d = _run(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], safe=True))
+    """Tin thứ hai nói "đã an toàn" không được tự hạ P1 (bất biến I3): giữ P1 chờ gọi lại."""
+    inc = _with_second_report(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), says_already_safe=True)
+    d = _run(inc)
     assert d.category == Priority.P1
     assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_single_already_safe_report_is_p3_not_dispatched():
+    d = _run(_inc([Hazard.NUOC_DANG], [Vulnerable.NGUOI_GIA], WaterTrend.DANG_LEN, safe=True))
+    assert d.category == Priority.P3
+    assert not any(h.startswith("R_TINH_MANG") for h in d.rule_hits)
+
+
+def test_reshare_with_life_signal_goes_to_human_not_p1():
+    inc = _inc([Hazard.MAC_KET, Hazard.NUOC_DANG])
+    inc.requests[0] = inc.requests[0].model_copy(update={"is_reshare": True})
+    d = _run(inc)
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_TIN_LAN_TRUYEN" in d.rule_hits
+    assert "R_TINH_MANG_MAC_KET_NUOC_LEN" in d.rule_hits  # người duyệt vẫn thấy dấu hiệu tính mạng
+
+
+def test_flood_zone_evidence_counts_as_exposure_for_bedridden():
+    inc = _inc([Hazard.KHAC], [Vulnerable.NAM_LIET])
+    assert _run(inc).category != Priority.P1
+    inc.evidence.append(
+        EvidenceItem(type=EvidenceType.VUNG_NGAP, detail="trong vùng ngập Z1", source="lớp ngập", at=T0)
+    )
+    assert "R_TINH_MANG_KHONG_TU_DI_CHUYEN" in _run(inc).rule_hits
+
+
+def test_lost_contact_with_elderly_in_flood_zone_is_p1():
+    inc = _inc([Hazard.KHAC], [Vulnerable.NGUOI_GIA])
+    inc.requests[0] = inc.requests[0].model_copy(update={"contact_lost": True})
+    inc.evidence.append(EvidenceItem(type=EvidenceType.VUNG_NGAP, detail="Z1", source="lớp ngập", at=T0))
+    d = _run(inc)
+    assert d.category == Priority.P1
+    assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in d.rule_hits
+
+
+def test_receding_water_is_not_exposure():
+    inc = _inc([Hazard.NUOC_DANG], [Vulnerable.NAM_LIET], WaterTrend.DANG_RUT)
+    assert "R_TINH_MANG_KHONG_TU_DI_CHUYEN" not in _run(inc).rule_hits
 
 
 def test_abstains_when_uncertain_without_life_signal():

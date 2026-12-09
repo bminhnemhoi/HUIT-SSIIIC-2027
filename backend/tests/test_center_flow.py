@@ -8,6 +8,7 @@ from cuunan.service import PlanDecision, ReviewDecision
 
 S = IncidentState
 MSG_A = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt. SĐT 0900000123"
+RESHARE = "Mọi người xem video này, ông cụ ngồi trên nóc nhà kêu cứu ở Hòa Thịnh, nước cuồn cuộn. Share mạnh!"
 MSG_B = "Nha ba ngoai em o thon My Xuan, Hoa Thinh, Tay Hoa dang ket tren mai, ba 85 tuoi liet. Em o Sai Gon ko lien lac dc"
 
 
@@ -69,17 +70,16 @@ def test_operator_pin_unblocks_need_info(center, operator):
 
 
 def test_review_flow_human_decides(center, operator):
-    """Tin "đã được cứu" không có dấu hiệu tính mạng → hệ thống không tự quyết, chờ người (interrupt)."""
-    r = center.ingest(
-        "Nhà bà H. ở thôn Phú Lộc xã Hòa Thịnh, Tây Hòa đã được cứu rồi, mọi người đừng share nữa",
-        Channel.ZALO,
-    )
+    """Tin chia sẻ lại có dấu hiệu tính mạng → hệ thống không tự quyết, chờ người xác minh (interrupt)."""
+    r = center.ingest(RESHARE, Channel.ZALO)
     inc = center.incident(r.incident_id)
     assert inc.state == S.REVIEW
     assert inc.triage.abstained
     assert r.incident_id in center.pending_reviews()
     center.review(
-        r.incident_id, ReviewDecision(action="doi_muc", priority=Priority.P3, reason="đã gọi lại"), operator
+        r.incident_id,
+        ReviewDecision(action="doi_muc", priority=Priority.P3, reason="video cũ, đã xác minh"),
+        operator,
     )
     inc = center.incident(r.incident_id)
     assert inc.state == S.TRIAGED
@@ -88,9 +88,7 @@ def test_review_flow_human_decides(center, operator):
 
 
 def test_review_reject_requires_human(center, operator):
-    r = center.ingest(
-        "Nhà bà H. ở thôn Phú Lộc xã Hòa Thịnh, Tây Hòa đã được cứu rồi, đừng share nữa", Channel.ZALO
-    )
+    r = center.ingest(RESHARE, Channel.ZALO)
     center.review(r.incident_id, ReviewDecision(action="bac_bo", reason="tin cũ, đã xác minh"), operator)
     assert center.incident(r.incident_id).state == S.REJECTED
 
