@@ -841,19 +841,23 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
    Không dùng tên công nghệ trong spec. Mọi con số chưa đo gắn nhãn [Mục tiêu].
    ```
 
-   Khi nhiều người hoặc agent làm song song, tạo thư mục bằng script, không qua skill, để không ai ghi
-   `.specify/feature.json` (chạy ở gốc repo bằng Git Bash; thay số và tên ngắn theo bảng 5.5):
+   Khi nhiều người hoặc agent làm song song, tạo thư mục bằng các lệnh dưới đây, không qua skill, để không
+   ai ghi `.specify/feature.json` (chạy ở gốc repo bằng Git Bash; thay thư mục theo bảng 5.5). Chạy lại an
+   toàn: tệp đã có thì giữ nguyên.
 
    ```bash
-   export SPECIFY_FEATURE_NO_PERSIST=1      # không script nào được ghi .specify/feature.json
-   bash .specify/scripts/bash/create-new-feature.sh --json --number 11 --short-name triage-scoring "F11"
+   export SPECIFY_FEATURE_NO_PERSIST=1                  # không script nào được ghi .specify/feature.json
    export SPECIFY_FEATURE_DIRECTORY=specs/011-triage-scoring
-   bash .specify/scripts/bash/setup-plan.sh --json                       # plan.md từ overrides/
-   bash .specify/scripts/bash/resolve-template.sh tasks-template > "$SPECIFY_FEATURE_DIRECTORY/tasks.md"
-   python tools/check_specs.py "$SPECIFY_FEATURE_DIRECTORY"
+   D="$SPECIFY_FEATURE_DIRECTORY"; mkdir -p "$D"
+   [ -f "$D/spec.md" ] || bash .specify/scripts/bash/resolve-template.sh spec-template \
+     | sed "s/\[DATE\]/$(date +%Y-%m-%d)/" > "$D/spec.md"
+   bash .specify/scripts/bash/setup-plan.sh --json      # plan.md từ overrides/, bỏ qua nếu đã có
+   [ -f "$D/tasks.md" ] || bash .specify/scripts/bash/resolve-template.sh tasks-template > "$D/tasks.md"
+   python tools/check_specs.py "$D"
    ```
 
-   Nếu `create-new-feature.sh` báo đổi số vì trùng tiền tố, dừng lại và báo trưởng nhóm, không dùng số khác.
+   Không dùng `create-new-feature.sh --number` cho việc này: khi tiền tố số đã có thư mục, script lặng lẽ
+   lấy số kế tiếp (ví dụ chạy lại cho F21 sẽ tạo `022-image-intake`, đụng số của F22).
 2. Chạy `/speckit-clarify` để xử lý tối đa ba điểm `[NEEDS CLARIFICATION]`.
 3. **Duyệt spec trước khi giao việc.** Mở pull request nháp chỉ chứa `specs/NNN-.../spec.md` và nhờ
    @bminhnemhoi duyệt theo danh sách: phạm vi khớp mục `Fxx`; tiêu chí đo được; nhãn giai đoạn đúng; không
