@@ -2,12 +2,13 @@
 
 import { cn } from "cn";
 import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
-import type { GeoJSONSource, LayerSpecification, Map as MLMap, Marker, Popup, StyleSpecification } from "maplibre-gl";
+import type { GeoJSONSource, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
-import { BASEMAP_ASSETS, DEFAULT_BOUNDS, DEFAULT_CENTER, TILES_URL } from "@/lib/config";
+import { DEFAULT_BOUNDS, DEFAULT_CENTER } from "@/lib/config";
 import { DEPTH_VI, PRIORITY_VI } from "@/lib/vocab";
+import { type BasemapFiles, basemapStyle } from "./basemap";
 import { MAP_COLORS, graticule, incidentFeatures, teamFeatures, teamIcon } from "./geo";
 
 export interface IncidentMapProps {
@@ -21,8 +22,6 @@ export interface IncidentMapProps {
   onPick: (lonLat: [number, number]) => void;
   pinTarget?: string | null;
 }
-
-type Basemap = { tiles: boolean; labels: boolean };
 
 const FLOOD_OPACITY: unknown[] = [
   "match",
@@ -39,10 +38,10 @@ const FLOOD_OPACITY: unknown[] = [
 ];
 
 /** Tệp nền nào đang có trong web/public (route cục bộ, không gây yêu cầu 404). */
-async function basemapStatus(): Promise<Basemap> {
+async function basemapStatus(): Promise<BasemapFiles> {
   try {
     const res = await fetch("/basemap-status", { cache: "no-store" });
-    const body = (await res.json()) as Partial<Basemap>;
+    const body = (await res.json()) as Partial<BasemapFiles>;
     return { tiles: Boolean(body.tiles), labels: Boolean(body.tiles && body.labels) };
   } catch {
     return { tiles: false, labels: false };
@@ -59,7 +58,7 @@ export function IncidentMap(props: IncidentMapProps) {
   const markerRef = useRef<Marker | null>(null);
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const [ready, setReady] = useState(false);
-  const [basemap, setBasemap] = useState<Basemap | null>(null);
+  const [basemap, setBasemap] = useState<BasemapFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Gọi lại mới nhất cho trình xử lý sự kiện của bản đồ (đăng ký một lần).
@@ -87,28 +86,7 @@ export function IncidentMap(props: IncidentMapProps) {
         ml.addProtocol("pmtiles", protocol.tile);
         protocolReady = true;
       }
-      const origin = window.location.origin;
-      const style: StyleSpecification = {
-        version: 8,
-        sources: {},
-        layers: [{ id: "paper", type: "background", paint: { "background-color": MAP_COLORS.paper } }],
-      };
-      if (tiles) {
-        style.sources.protomaps = {
-          type: "vector",
-          url: `pmtiles://${origin}${TILES_URL}`,
-          attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a> · Protomaps',
-        };
-        style.layers = basemaps.layers(
-          "protomaps",
-          basemaps.namedFlavor("light"),
-          labels ? { lang: "vi" } : undefined,
-        ) as LayerSpecification[];
-        if (labels) {
-          style.glyphs = `${origin}${BASEMAP_ASSETS}/fonts/{fontstack}/{range}.pbf`;
-          style.sprite = `${origin}${BASEMAP_ASSETS}/sprites/v4/light`;
-        }
-      }
+      const style = basemapStyle({ tiles, labels }, window.location.origin, basemaps);
       setBasemap({ tiles, labels });
 
       map = new ml.Map({
