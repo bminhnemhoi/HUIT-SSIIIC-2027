@@ -36,7 +36,17 @@ def _dedup():
 
 
 def test_household_keys():
-    assert {"thon my xuan", "nha ba h"} <= household_keys("Nhà bà H. ở thôn Mỹ Xuân bị ngập")
+    keys = household_keys("Nhà bà H. 85 tuổi ở thôn Mỹ Xuân, gần chợ, bị ngập")
+    assert {"thon:thon my xuan", "nguoi:ba h", "tuoi:85", "moc:cho"} <= keys
+
+
+def test_household_keys_variants_and_no_junk():
+    assert "thon:khu pho 4" in household_keys("Vo con toi o KP4 Hoa Hiep Trung")
+    assert "thon:khu pho 4" in household_keys("Khu phố 4 Hòa Hiệp Trung")
+    assert "thon:thon my xuan" in household_keys("cuu nha ba H thon my xuan voi")  # tin không dấu
+    junk = household_keys("chạy qua nhà hàng xóm ko kịp, đội nào trực, tổ quá nước")
+    assert not any(k.startswith("thon:") for k in junk)
+    assert "than:ong ba ngoai" in household_keys("Ông bà ngoại tui 2 người")
 
 
 def test_same_contact_always_merges():

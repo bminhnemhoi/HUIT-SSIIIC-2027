@@ -7,7 +7,8 @@ thấy vì sao hai tin bị gộp, và có thể tách lại (mỗi lần tách 
 Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên lệch với người viết không dấu):
   * cùng ``contact_ref`` (SĐT đã băm) → gộp chắc chắn;
   * khác xã đã giải được, hoặc cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
-  * khóa hộ (thôn/xóm + tên chủ hộ kiểu "nhà bà H."), độ giống văn bản, số người, nhóm dễ tổn thương.
+  * khóa hộ có loại (thôn/khu phố, "bà H.", mốc "gần chợ", tuổi "84 tuổi", quan hệ "ông bà ngoại"),
+    độ giống văn bản, số người, nhóm dễ tổn thương. Mỗi loại khóa có trọng số công khai (KEY_WEIGHTS).
 """
 
 from __future__ import annotations
@@ -19,18 +20,89 @@ from datetime import datetime, timedelta
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.geo.coords import haversine_m
-from cuunan.nlp.normalize import fold_words, jaccard, tokens
+from cuunan.nlp.normalize import fold, has_diacritics, jaccard, tokens
 
-_HAMLET = re.compile(r"\b(thon|xom|ap|buon|khu pho|kp|to|doi|lang)\s+((?:\d+)|(?:[a-z]+(?: [a-z]+)?))")
-_HOUSEHOLD = re.compile(r"\bnha\s+(?:cua\s+)?(ong|ba|chi|anh|co|chu|bac|di|cau|thim|mo|em)\s+([a-z]{1,8})\b")
 _PRECISE = {LocationResolution.TOA_DO, LocationResolution.SO_NHA}
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 
+_WORD = re.compile(r"\w+", re.UNICODE)
+# Đơn vị dưới xã nhận TÊN (chữ hoa ở bản gốc, hoặc chữ thường nếu cả tin không dấu) hoặc SỐ.
+_HAMLET_NAMED = {"thon", "xom", "ap", "buon", "lang", "khom"}
+_HAMLET_NUMBERED = {"doi", "to", "kp", "khu"}  # "đội 3", "tổ 5", "KP 4" — chỉ nhận khi theo sau là số
+_KP_GLUED = re.compile(r"^(?:kp|k)(\d{1,2})$")  # "KP4", "kp1"
+_TITLES = {"ong", "ba", "anh", "chi", "co", "chu", "bac", "cu", "di", "cau", "thim", "mo", "o"}
+_LANDMARK_PREP = {"gan", "canh", "sat", "ben", "truoc", "sau"}
+_LANDMARKS = {"cho", "cau", "truong", "tram", "dam", "cong", "chua", "mieu", "dinh", "muong", "kenh", "ben"}
+_NAME_STOP = {
+    "khong", "ko", "kip", "roi", "nuoc", "nha", "co", "da", "dang", "bi", "gan", "o", "voi", "va", "la",
+    "cua", "minh", "toi", "tui", "em", "anh", "chi", "xa", "phuong", "huyen", "tinh", "ngap", "len", "cuu",
+}  # fmt: skip
+_AGE = re.compile(r"\b(\d{1,3}) tuoi\b")
+_PREGNANT = re.compile(r"\bbau (\d{1,2}) thang\b")
+_KIN = re.compile(
+    r"\b(ong ba (?:noi|ngoai)|(?:ong|ba|me|ma|bo|cha) (?:noi|ngoai)|ba ma|bo me|ba me|chi dau|em gai|"
+    r"em trai|vo con|me con|ba chau|nha ngoai|nha noi)\b"
+)
+# Tin về CẢ NHÓM hộ (danh sách sơ tán, "khoảng 20 hộ") không gộp vào sự vụ của MỘT hộ và ngược lại
+_GROUP = re.compile(r"\b(\d{1,3}) ho\b|\bdanh sach\b|\bnhieu ho\b|\bca xom\b|\bcac ho\b")
+GROUP_MISMATCH_PENALTY = 0.4
+COUNT_MISMATCH_PENALTY = 0.2
+# Trọng số theo loại khóa (cộng một lần cho mỗi loại có khóa chung)
+KEY_WEIGHTS = {"thon": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15}
+
 
 def household_keys(text: str) -> set[str]:
-    t = fold_words(text)
-    keys = {f"{m.group(1)} {m.group(2)}" for m in _HAMLET.finditer(t)}
-    keys |= {f"nha {m.group(1)} {m.group(2)}" for m in _HOUSEHOLD.finditer(t)}
+    """Khóa nhận diện HỘ trong một tin, có tiền tố loại: ``thon:``, ``nguoi:``, ``moc:``, ``tuoi:``, ``than:``.
+
+    Chạy trên văn bản GỐC để còn chữ hoa ("nhà bà H.", "thôn Mỹ Xuân"); chỉ nhận tên đơn vị viết
+    thường khi cả tin không dấu — tránh khóa rác kiểu "hàng xóm ko kịp" → "xom ko kip".
+    """
+    orig = _WORD.findall(text)
+    folded = [fold(w) for w in orig]
+    lower_ok = not has_diacritics(text)
+    keys: set[str] = set()
+    n = len(orig)
+    for i, f in enumerate(folded):
+        glued = _KP_GLUED.match(f)
+        if glued:
+            keys.add(f"thon:khu pho {int(glued.group(1))}")
+            continue
+        kind = f
+        j = i + 1
+        if f == "khu" and i + 1 < n and folded[i + 1] == "pho":
+            kind, j = "kp", i + 2
+        elif f == "khu":
+            continue
+        if kind not in _HAMLET_NAMED and kind not in _HAMLET_NUMBERED:
+            continue
+        if kind == "xom" and i > 0 and folded[i - 1] == "hang":  # "hàng xóm"
+            continue
+        if j < n and orig[j].isdigit():
+            label = "khu pho" if kind == "kp" else kind
+            keys.add(f"thon:{label} {int(orig[j])}")
+            continue
+        if kind in _HAMLET_NUMBERED:
+            continue
+        name: list[str] = []
+        while j < n and len(name) < 3:
+            w, fw = orig[j], folded[j]
+            if (w[:1].isupper() or (lower_ok and fw not in _NAME_STOP and len(fw) > 1)) and not w.isdigit():
+                name.append(fw)
+                j += 1
+            else:
+                break
+        if name:
+            keys.add(f"thon:{kind} {' '.join(name)}")
+    for i, f in enumerate(folded[:-1]):
+        nxt = orig[i + 1]
+        if f in _TITLES and len(nxt) == 1 and nxt.isupper():  # "bà H.", "ông T."
+            keys.add(f"nguoi:{f} {nxt.lower()}")
+        if f in _LANDMARK_PREP and folded[i + 1] in _LANDMARKS:
+            keys.add(f"moc:{folded[i + 1]}")
+    t = " ".join(folded)
+    keys |= {f"tuoi:{m.group(1)}" for m in _AGE.finditer(t) if 1 <= int(m.group(1)) <= 120}
+    keys |= {f"tuoi:bau{m.group(1)}" for m in _PREGNANT.finditer(t)}
+    keys |= {f"than:{m.group(1)}" for m in _KIN.finditer(t)}
     return keys
 
 
@@ -41,10 +113,15 @@ class MatchResult:
     reasons: tuple[str, ...]
 
 
+def is_group_report(text: str) -> bool:
+    return bool(_GROUP.search(" ".join(fold(w) for w in _WORD.findall(text))))
+
+
 @dataclass(slots=True)
 class _Profile:
     text_tokens: set[str]
     keys: set[str]
+    group: bool = False
 
 
 class Deduplicator:
@@ -58,6 +135,7 @@ class Deduplicator:
         p = self._profiles.setdefault(incident_id, _Profile(set(), set()))
         p.text_tokens |= tokens(text)
         p.keys |= household_keys(text)
+        p.group = p.group or is_group_report(text)
 
     def best_match(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchResult | None:
         best: MatchResult | None = None
@@ -86,25 +164,34 @@ class Deduplicator:
             score += 0.25
             reasons.append(f"cách nhau {d:.0f} m")
         elif a.commune_code and a.commune_code == b.commune_code:
-            score += 0.1
+            score += 0.15
             reasons.append(f"cùng {b.commune_name}")
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
         shared_keys = household_keys(text) & prof.keys
+        for kind in sorted({k.split(":", 1)[0] for k in shared_keys}):
+            score += KEY_WEIGHTS.get(kind, 0.0)
         if shared_keys:
-            score += 0.4
-            reasons.append("cùng " + ", ".join(sorted(shared_keys)))
+            reasons.append("cùng " + ", ".join(k.split(":", 1)[1] for k in sorted(shared_keys)))
         sim = jaccard(tokens(text), prof.text_tokens)
-        if sim > 0.15:
-            score += 0.5 * sim
+        if sim > 0.12:
+            score += 0.6 * sim
             reasons.append(f"văn bản giống {sim:.2f}")
         if req.people_count and inc.people_count and req.people_count == inc.people_count:
             score += 0.1
             reasons.append(f"cùng {req.people_count} người")
+        elif req.people_count and inc.people_count:
+            lo, hi = sorted((req.people_count, inc.people_count))
+            if hi - lo >= 3 and hi >= 1.5 * lo:
+                score -= COUNT_MISMATCH_PENALTY
+                reasons.append(f"số người lệch ({req.people_count} và {inc.people_count})")
+        if is_group_report(text) != prof.group:
+            score -= GROUP_MISMATCH_PENALTY
+            reasons.append("một bên là tin cả nhóm hộ, một bên là tin một hộ")
         vul = set(req.vulnerable) & set(inc.vulnerable)
         if vul:
             score += 0.1
             reasons.append("cùng nhóm " + ", ".join(sorted(v.value for v in vul)))
-        return MatchResult(inc.incident_id, round(min(score, 1.0), 3), tuple(reasons))
+        return MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
 
 
 def _contacts(inc: Incident) -> set[str]:
