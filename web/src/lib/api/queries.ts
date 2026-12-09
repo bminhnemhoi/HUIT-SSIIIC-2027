@@ -1,17 +1,21 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
 import { api } from "./client";
 import type {
   CallbackIn,
   DispatchPlan,
   FloodZoneProps,
+  GeoCandidate,
+  GeoStatus,
+  GeoSuggest,
   Health,
   IncidentDetail,
   IncidentView,
   LedgerEntry,
   LedgerVerify,
+  LocationCandidates,
   LocationIn,
   MessageIn,
   MessageOut,
@@ -41,6 +45,10 @@ export const qk = {
   sitrep: ["sitrep"] as const,
   replay: ["replay"] as const,
   flood: ["flood-zones"] as const,
+  geoStatus: ["geo", "status"] as const,
+  geoSuggest: (q: string, live: boolean, limit: number) => ["geo", "suggest", q, live, limit] as const,
+  geoPlace: (ref: string) => ["geo", "place", ref] as const,
+  locationCandidates: (id: string) => ["location-candidates", id] as const,
 };
 
 /* ------------------------------------------------------------------ đọc */
@@ -146,6 +154,78 @@ export function useFloodZones() {
   });
 }
 
+/* ------------------------------------------------------------------ địa chỉ (danh bạ cục bộ + Goong khi được phép) */
+
+/** Chi tiết dịch vụ địa chỉ. Thanh trạng thái làm mới trạng thái chính qua `/health` (5 giây); đây là phần còn lại. */
+export function useGeoStatus() {
+  return useQuery({
+    queryKey: qk.geoStatus,
+    queryFn: ({ signal }) => api<GeoStatus>("/api/geo/status", { signal }),
+    refetchInterval: 30000,
+    retry: false,
+  });
+}
+
+/** Số ký tự tối thiểu trước khi hỏi gợi ý (backend nhận từ 2; dưới 3 ký tự kết quả quá rộng). */
+export const GEO_SUGGEST_MIN_CHARS = 3;
+
+/**
+ * Gợi ý địa danh cho ô địa chỉ. `q` phải là giá trị ĐÃ debounce.
+ * `live=false`: chỉ danh bạ cục bộ, không bao giờ gọi Goong (dùng cho cổng người dân).
+ * Kết quả giữ trong bộ đệm truy vấn 5 phút nên gõ lùi lại không hỏi lại backend.
+ */
+export function useGeoSuggest(q: string, { live, limit = 8 }: { live: boolean; limit?: number }) {
+  const text = q.trim().slice(0, 120); // backend nhận tối đa 120 ký tự
+  return useQuery({
+    queryKey: qk.geoSuggest(text, live, limit),
+    queryFn: ({ signal }) =>
+      api<GeoSuggest>(`/api/geo/suggest?${new URLSearchParams({ q: text, limit: String(limit), live: String(live) })}`, {
+        signal,
+      }),
+    enabled: text.length >= GEO_SUGGEST_MIN_CHARS,
+    staleTime: 5 * 60_000,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Tọa độ của một gợi ý (`local:…` hoặc `goong:…`). Chỉ gọi khi người trực chọn một gợi ý. */
+export function useGeoPlace() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ref: string) =>
+      qc.fetchQuery({
+        queryKey: qk.geoPlace(ref),
+        queryFn: ({ signal }) => api<GeoCandidate>(`/api/geo/place?ref=${encodeURIComponent(ref)}`, { signal }),
+        staleTime: 10 * 60_000,
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.geoStatus }),
+  });
+}
+
+/**
+ * Ứng viên vị trí cho một sự vụ. KHÔNG tự chạy (mỗi lần gọi ghi một dòng `GEO:CANDIDATES` vào nhật ký
+ * và có thể tốn lượt Goong): người trực bấm nút thì mới gọi `refetch()`. Kết quả giữ trong bộ đệm truy
+ * vấn nên đổi tab rồi quay lại không gọi lại.
+ */
+export function useLocationCandidates(id: string) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: qk.locationCandidates(id),
+    queryFn: async ({ signal }) => {
+      const r = await api<LocationCandidates>(`/api/incidents/${encodeURIComponent(id)}/location-candidates`, { signal });
+      void qc.invalidateQueries({ queryKey: qk.incident(id) });
+      void qc.invalidateQueries({ queryKey: qk.geoStatus });
+      void qc.invalidateQueries({ queryKey: qk.health });
+      return r;
+    },
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: 15 * 60_000,
+    retry: false,
+  });
+}
+
 /* ------------------------------------------------------------------ ghi (có danh tính demo) */
 
 function useInvalidate() {
@@ -158,9 +238,14 @@ const AFTER_INCIDENT_CHANGE: QueryKey[] = [qk.incidents, qk.reviews, qk.ledger, 
 export function useIncidentAction<TBody>(kind: "callback" | "location" | "priority" | "review") {
   const identity = useIdentity();
   const invalidate = useInvalidate();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: TBody }) =>
       api<IncidentDetail>(`/api/incidents/${encodeURIComponent(id)}/${kind}`, { method: "POST", body, identity }),
+    onSuccess: (_d, v) => {
+      // Khoảng cách của ứng viên vị trí tính từ điểm cũ: đặt vị trí mới thì bỏ danh sách cũ.
+      if (kind === "location") qc.removeQueries({ queryKey: qk.locationCandidates(v.id) });
+    },
     onSettled: (_d, _e, v) => invalidate(qk.incident(v.id), ...AFTER_INCIDENT_CHANGE),
   });
 }

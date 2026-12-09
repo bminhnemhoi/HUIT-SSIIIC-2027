@@ -184,7 +184,7 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
     e.preventDefault();
     if (!p || outside) return;
     m.mutate(
-      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim() } },
+      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim(), source: "ghim" } },
       {
         onSuccess: () => {
           toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });

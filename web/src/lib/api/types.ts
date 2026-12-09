@@ -20,6 +20,15 @@ export type ReplayIn = Schemas["ReplayIn"];
 export type ReviewDecision = Schemas["ReviewDecision"];
 export type PlanDecision = Schemas["PlanDecision"];
 
+/* Vị trí trực tuyến (Goong) và danh bạ địa danh cục bộ: các endpoint này có schema trong OpenAPI. */
+export type GeoCandidate = Schemas["GeoCandidateOut"];
+export type GeoSuggestion = Schemas["SuggestionOut"];
+export type GeoSuggest = Schemas["GeoSuggestOut"];
+export type GeoStatus = Schemas["GeoStatusOut"];
+export type LocationCandidates = Schemas["LocationCandidatesOut"];
+/** Nguồn của một kết quả vị trí: danh bạ cục bộ, bộ đệm đã lưu, hay gọi trực tiếp nhà cung cấp. */
+export type GeoSource = GeoCandidate["source"];
+
 export type Priority = Schemas["Priority"];
 export type Channel = Schemas["Channel"];
 export type SenderKind = Schemas["SenderKind"];
@@ -206,6 +215,18 @@ export interface Health {
   flood_layer: string;
   /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
   now?: string;
+  /** Dịch vụ địa chỉ (không bao giờ chứa khóa). Backend cũ không có khối này. */
+  geo?: HealthGeo;
+}
+
+/** Khối `geo` của `/health`: tóm tắt của `GET /api/geo/status`, làm mới cùng nhịp với `/health`. */
+export interface HealthGeo {
+  provider: GeoStatus["provider"];
+  active: boolean;
+  reason: string;
+  quota_remaining: number | null;
+  calls_today: number;
+  cache_entries: number;
 }
 
 export interface Meta {
