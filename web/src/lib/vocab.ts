@@ -1,0 +1,279 @@
+/** Từ vựng tiếng Việt cho mã nghiệp vụ của backend (domain/enums.py). */
+import type {
+  ActorKind,
+  CallbackResult,
+  Channel,
+  EvidenceType,
+  Hazard,
+  IncidentState,
+  LedgerEntry,
+  LocationResolution,
+  Priority,
+  ResultSource,
+  SenderKind,
+  TeamMode,
+  TeamStatus,
+  Vulnerable,
+  WaterTrend,
+} from "@/lib/api/types";
+
+export const PRIORITY_VI: Record<Priority, string> = {
+  P1: "P1",
+  P2: "P2",
+  P3: "P3",
+  CHO_NGUOI_DUYET: "Chờ người duyệt",
+};
+
+export const PRIORITY_LONG_VI: Record<Priority, string> = {
+  P1: "P1 · nguy hiểm tính mạng",
+  P2: "P2 · khẩn",
+  P3: "P3 · cần hỗ trợ",
+  CHO_NGUOI_DUYET: "Hệ thống không tự quyết, chờ người duyệt",
+};
+
+export const STATE_VI: Record<IncidentState, string> = {
+  RECEIVED: "Đã tiếp nhận",
+  NORMALISED: "Đã chuẩn hóa",
+  NEED_INFO: "Thiếu thông tin",
+  CLUSTERED: "Đã gộp cụm",
+  UNCONFIRMED: "Chưa xác minh",
+  CONFIRMED: "Đã xác minh",
+  TRIAGED: "Đã xếp mức",
+  REVIEW: "Chờ người duyệt",
+  PROPOSED: "Đề xuất điều động",
+  ASSIGNED: "Đã giao đội",
+  EN_ROUTE: "Đội đang tới",
+  BLOCKED: "Không tiếp cận được",
+  ESCALATED: "Đề nghị cấp trên",
+  STALE: "Quá hạn, cần xác nhận",
+  REJECTED: "Đã bác bỏ",
+  RESOLVED: "Đã an toàn",
+};
+
+/** Nhóm trạng thái cho bộ lọc hàng đợi. */
+export const STATE_GROUPS: { id: string; label: string; states: IncidentState[] | null }[] = [
+  { id: "open", label: "Đang mở", states: null },
+  { id: "waiting", label: "Chờ xử lý", states: ["NEED_INFO", "UNCONFIRMED", "CONFIRMED", "TRIAGED", "REVIEW", "STALE", "BLOCKED"] },
+  { id: "dispatch", label: "Điều động", states: ["PROPOSED", "ASSIGNED", "EN_ROUTE", "ESCALATED"] },
+  { id: "closed", label: "Đã đóng", states: ["RESOLVED", "REJECTED"] },
+  { id: "all", label: "Tất cả", states: [] },
+];
+export const CLOSED_STATES: IncidentState[] = ["RESOLVED", "REJECTED"];
+
+export const HAZARD_VI: Record<Hazard, string> = {
+  nuoc_dang: "nước dâng",
+  mac_ket: "mắc kẹt",
+  sat_lo: "sạt lở",
+  cap_cuu_y_te: "cấp cứu y tế",
+  thieu_nhu_yeu_pham: "thiếu nhu yếu phẩm",
+  khac: "khác",
+};
+
+export const VULNERABLE_VI: Record<Vulnerable, string> = {
+  tre_so_sinh: "trẻ sơ sinh",
+  tre_em: "trẻ em",
+  nguoi_gia: "người già",
+  thai_phu: "thai phụ",
+  khuyet_tat: "người khuyết tật",
+  benh_nen: "bệnh nền",
+  nam_liet: "nằm liệt",
+};
+
+export const WATER_VI: Record<WaterTrend, string> = {
+  dang_len: "nước đang lên",
+  dung: "nước đứng",
+  dang_rut: "nước đang rút",
+  khong_ro: "chưa rõ mực nước",
+};
+
+export const RESOLUTION_VI: Record<LocationResolution, string> = {
+  toa_do: "tọa độ",
+  so_nha: "số nhà",
+  thon_to: "cấp thôn/tổ (ước lượng)",
+  xa: "cấp xã (ước lượng)",
+  khong_ro: "chưa rõ vị trí",
+};
+
+/** Bán kính bất định (km) theo độ phân giải, khớp backend reports/cap.py. */
+export const RESOLUTION_RADIUS_KM: Record<LocationResolution, number> = {
+  toa_do: 0.1,
+  so_nha: 0.2,
+  thon_to: 1.0,
+  xa: 3.0,
+  khong_ro: 0,
+};
+
+export const CHANNEL_VI: Record<Channel, string> = {
+  zalo: "Zalo",
+  sms: "SMS",
+  web: "Web",
+  hotline: "Tổng đài",
+  telegram: "Telegram",
+  replay: "Phát lại",
+};
+
+export const SENDER_VI: Record<SenderKind, string> = {
+  nan_nhan: "nạn nhân",
+  nguoi_than: "người thân báo hộ",
+  tinh_nguyen: "tình nguyện viên",
+  khong_ro: "chưa rõ người báo",
+};
+
+export const EVIDENCE_VI: Record<EvidenceType, string> = {
+  bao_cao_doc_lap: "Tin báo",
+  vung_ngap: "Vùng ngập",
+  mua: "Lượng mưa",
+  goi_lai: "Gọi lại",
+  nhat_quan_noi_tai: "Nhất quán nội tại",
+  anh: "Ảnh",
+  doi_hien_truong: "Đội hiện trường",
+  mau_thuan: "Mâu thuẫn",
+};
+
+export const CALLBACK_VI: Record<CallbackResult, string> = {
+  xac_nhan: "Liên lạc được, còn nguy hiểm",
+  da_an_toan: "Người dân đã an toàn",
+  chua_lien_lac_duoc: "Chưa liên lạc được",
+  sai_thong_tin: "Thông tin sai",
+};
+
+export const ACTOR_VI: Record<ActorKind, string> = {
+  human: "Người",
+  system: "Hệ thống",
+  model: "Mô hình",
+};
+
+export const SOURCE_VI: Record<ResultSource, string> = {
+  live: "Kết quả mô hình chạy trực tiếp",
+  cached: "Kết quả mô hình lấy từ bộ đệm đã lưu",
+  rules: "Kết quả của bộ quy tắc, không dùng mô hình",
+};
+
+export const TEAM_MODE_VI: Record<TeamMode, string> = {
+  duong_bo: "Đường bộ",
+  ca_no: "Ca nô",
+  di_bo: "Đi bộ",
+};
+
+export const TEAM_STATUS_VI: Record<TeamStatus, string> = {
+  san_sang: "Sẵn sàng",
+  dang_lam_nhiem_vu: "Đang làm nhiệm vụ",
+  nghi: "Nghỉ",
+};
+
+export const SKILL_VI: Record<string, string> = {
+  cuu_nan_duong_thuy: "cứu nạn đường thủy",
+  so_cap_cuu: "sơ cấp cứu",
+  cuu_ho_ban_dem: "cứu hộ ban đêm",
+  cham_soc_tre_so_sinh: "chăm sóc trẻ sơ sinh",
+  dan_duong_dia_phuong: "dẫn đường địa phương",
+  ho_tro_tam_ly: "hỗ trợ tâm lý",
+  mo_duong: "mở đường",
+  tiep_te: "tiếp tế",
+  van_chuyen_nguoi_benh: "vận chuyển người bệnh",
+  van_chuyen_so_tan: "vận chuyển sơ tán",
+  xe_loi_nuoc: "xe lội nước",
+  xu_ly_sat_lo: "xử lý sạt lở",
+  van_chuyen: "vận chuyển",
+  y_te: "y tế",
+};
+
+export const MISSING_VI: Record<string, string> = {
+  location: "vị trí",
+  contact: "liên lạc",
+  people_count: "số người",
+};
+
+export const TEMPLATE_VI: Record<string, string> = {
+  TIEP_NHAN: "Đã tiếp nhận",
+  HOI_VI_TRI: "Hỏi vị trí",
+  DA_GIAO_DOI: "Đã giao đội",
+  DOI_DANG_DEN: "Đội đang tới",
+  XAC_NHAN_AN_TOAN: "Xác nhận an toàn",
+  CON_NGUY_HIEM: "Hỏi còn nguy hiểm",
+};
+
+export const DEPTH_VI: Record<string, string> = {
+  duoi_0_5m: "dưới 0,5 m",
+  "0_5_1m": "0,5–1 m",
+  "1_2m": "1–2 m",
+  tren_2m: "trên 2 m",
+};
+
+/** Luật xếp mức: giữ mã gốc để đối chiếu nhật ký, thêm mô tả ngắn. */
+export const RULE_VI: Record<string, string> = {
+  R_BAO_DA_AN_TOAN: "có tin báo đã an toàn",
+  R_THIEU_VI_TRI: "thiếu vị trí",
+  R_CHI_NHU_YEU_PHAM: "chỉ cần nhu yếu phẩm",
+};
+
+export function ruleLabel(code: string): string {
+  if (RULE_VI[code]) return RULE_VI[code];
+  if (code.startsWith("R_TINH_MANG_")) {
+    return "tính mạng: " + code.slice("R_TINH_MANG_".length).toLowerCase().replaceAll("_", " ");
+  }
+  return code;
+}
+
+export function label<T extends string>(map: Record<T, string>, key: T | null | undefined, fallback = "—"): string {
+  if (key == null) return fallback;
+  return map[key] ?? key;
+}
+
+function asText(v: unknown): string {
+  if (v == null) return "";
+  return typeof v === "string" ? v : JSON.stringify(v);
+}
+
+/** Một dòng nhật ký quyết định → câu tiếng Việt ngắn. Giữ mã gốc ở `code` để đối chiếu. */
+export function describeLedger(e: LedgerEntry): { title: string; detail: string } {
+  const p = e.payload ?? {};
+  const a = e.action;
+  if (a.startsWith("STATE:")) {
+    const [from, to] = a.slice(6).split("->") as [IncidentState, IncidentState];
+    return { title: `${label(STATE_VI, from)} → ${label(STATE_VI, to)}`, detail: asText(p.reason) };
+  }
+  if (a.startsWith("POLICY:")) {
+    const rules = Array.isArray(p.rules) ? (p.rules as { rule_id?: string; reason_vi?: string }[]) : [];
+    return {
+      title: `Lá chắn chính sách: ${a.slice(7) === "CHAN" ? "chặn" : "hỏi người có thẩm quyền"}`,
+      detail: rules.map((r) => `${r.rule_id}: ${r.reason_vi}`).join("; ") || asText(p.requested),
+    };
+  }
+  if (a.startsWith("PLAN:")) {
+    const kind = a.slice(5);
+    const t = kind === "DE_XUAT" ? "Đề xuất phương án điều động" : kind === "DA_DUYET" ? "Phê duyệt phương án" : "Từ chối phương án";
+    return { title: t, detail: asText(p.plan_id) + (p.note ? ` · ${asText(p.note)}` : "") };
+  }
+  switch (a) {
+    case "MSG:RECEIVED":
+      return { title: "Nhận tin", detail: `${asText(p.channel)} · ${asText(p.msg_id)}` };
+    case "EXTRACT":
+      return { title: "Trích xuất", detail: `nguồn ${asText(p.source)}, độ tin cậy ${asText(p.confidence)}` };
+    case "MERGE":
+      return { title: "Gộp tin vào sự vụ", detail: Array.isArray(p.reasons) ? (p.reasons as string[]).join(", ") : "" };
+    case "TRIAGE":
+      return {
+        title: `Xếp mức ${label(PRIORITY_VI, p.category as Priority)}`,
+        detail: `U=${asText(p.urgency)} · C=${asText(p.credibility)}${p.abstained ? " · không tự quyết" : ""}`,
+      };
+    case "PRIORITY_OVERRIDE":
+      return {
+        title: `Người đổi mức ${asText(p.from)} → ${asText(p.to)}`,
+        detail: asText(p.reason),
+      };
+    case "CALLBACK":
+      return {
+        title: `Gọi lại: ${label(CALLBACK_VI, p.result as CallbackResult)}`,
+        detail: asText(p.note),
+      };
+    case "SET_LOCATION":
+      return { title: "Ghim vị trí", detail: `${asText(p.lat)}, ${asText(p.lon)}` };
+    case "OUTBOX":
+      return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };
+    case "ALERT:P1_QUA_HAN":
+      return { title: "Cảnh báo P1 quá hạn chưa có đội", detail: `ngưỡng ${asText(p.minutes)} phút` };
+    default:
+      return { title: a, detail: Object.keys(p).length ? JSON.stringify(p) : "" };
+  }
+}
