@@ -1,0 +1,186 @@
+"""Dịch vụ trích xuất: tin thô (đã che PII) → ``ExtractedRequest`` đã kiểm.
+
+Luồng: bộ đệm → LLM (nhỏ, rồi lớn nếu bất định, chỉ khi ONLINE) → hợp nhất với lưới an toàn
+quy tắc → giải vị trí tất định → validator. Mọi lỗi LLM rơi về bộ quy tắc, KHÔNG làm mất tin.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from pydantic import ValidationError
+
+from cuunan.config import OperatingMode, Settings
+from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable
+from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage
+from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
+from cuunan.extraction.rules import RuleFindings, analyse
+from cuunan.geo.admin import AdminResolver
+from cuunan.geo.locate import locate
+from cuunan.policy import PolicyEngine
+
+log = logging.getLogger(__name__)
+RULES_VERSION = "rules-extractor-v1"
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractionOutcome:
+    request: ExtractedRequest
+    llm_error: str | None = None
+    escalated: bool = False
+
+
+def _rule_confidence(f: RuleFindings, loc: Location) -> float:
+    c = 0.4
+    c += 0.15 if loc.lat is not None else 0.0
+    c += 0.1 if f.people_count else 0.0
+    c += 0.1 if f.hazards != [Hazard.KHAC] else 0.0
+    c += 0.05 if f.reporter_is_victim is not None else 0.0
+    return round(min(c, 0.8), 2)
+
+
+def _merge_safety_net(fields: LlmFields, rules: RuleFindings) -> LlmFields:
+    """Dấu hiệu tính mạng mà quy tắc bắt được thì không để LLM bỏ sót (hợp, không giao)."""
+    vulnerable = list(dict.fromkeys([*fields.vulnerable, *rules.vulnerable]))
+    if (
+        Vulnerable.TRE_SO_SINH in vulnerable
+        and Vulnerable.TRE_EM in vulnerable
+        and Vulnerable.TRE_EM not in fields.vulnerable
+    ):
+        vulnerable.remove(Vulnerable.TRE_EM)
+    life = {Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO, Hazard.NUOC_DANG}
+    hazards = list(dict.fromkeys([*fields.hazards, *(h for h in rules.hazards if h in life)])) or [
+        Hazard.KHAC
+    ]
+    if len(hazards) > 1 and Hazard.KHAC in hazards:
+        hazards.remove(Hazard.KHAC)
+    return fields.model_copy(update={"vulnerable": vulnerable, "hazards": hazards})
+
+
+class ExtractionService:
+    def __init__(
+        self,
+        settings: Settings,
+        resolver: AdminResolver,
+        client: LlmClient | None = None,
+        cache: JsonCache | None = None,
+        policy: PolicyEngine | None = None,
+    ) -> None:
+        self._s = settings
+        self._resolver = resolver
+        self._client = client
+        self._cache = cache or JsonCache(None)
+        self._policy = policy or PolicyEngine()
+
+    def extract(self, msg: RawMessage) -> ExtractionOutcome:
+        """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này)."""
+        rules = analyse(msg.text)
+        fields, source, model, err, escalated = self._llm_fields(msg)
+        if fields is not None:
+            fields = _merge_safety_net(fields, rules)
+            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            data = {
+                "reporter_is_victim": fields.reporter_is_victim,
+                "people_count": fields.people_count
+                if fields.people_count and 1 <= fields.people_count <= 500
+                else None,
+                "vulnerable": fields.vulnerable,
+                "hazards": fields.hazards or [Hazard.KHAC],
+                "water_trend": fields.water_trend,
+                "says_already_safe": fields.says_already_safe,
+                "extraction_confidence": round(fields.confidence, 2),
+            }
+        else:
+            loc = locate(msg.text, self._resolver)
+            source, model = ResultSource.RULES, RULES_VERSION
+            data = {
+                "reporter_is_victim": rules.reporter_is_victim,
+                "people_count": rules.people_count,
+                "vulnerable": rules.vulnerable,
+                "hazards": rules.hazards,
+                "water_trend": rules.water_trend,
+                "says_already_safe": rules.says_already_safe,
+                "extraction_confidence": _rule_confidence(rules, loc),
+            }
+        sender = rules.sender_kind
+        if data["reporter_is_victim"] is True:
+            sender = SenderKind.NAN_NHAN
+        elif data["reporter_is_victim"] is False:
+            sender = SenderKind.NGUOI_THAN
+        if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
+            data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
+        try:
+            req = ExtractedRequest(
+                report_id=msg.msg_id,
+                channel=msg.channel,
+                received_at=msg.received_at,
+                sender_kind=sender,
+                contact_ref=msg.contact_ref,
+                location=loc,
+                source=source,
+                model_version=model,
+                **data,
+            )
+        except ValidationError as exc:
+            # Đầu ra LLM vượt schema hợp lệ nhưng sai nghĩa → dùng quy tắc, ghi lỗi để soát lại
+            log.warning("validator chặn đầu ra %s: %s", model, exc.errors()[:2])
+            return ExtractionOutcome(
+                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi"
+            )
+        return ExtractionOutcome(req, llm_error=err, escalated=escalated)
+
+    def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
+        loc = locate(msg.text, self._resolver)
+        return ExtractedRequest(
+            report_id=msg.msg_id,
+            channel=msg.channel,
+            received_at=msg.received_at,
+            reporter_is_victim=rules.reporter_is_victim,
+            sender_kind=rules.sender_kind,
+            people_count=rules.people_count,
+            vulnerable=rules.vulnerable,
+            hazards=rules.hazards,
+            water_trend=rules.water_trend,
+            says_already_safe=rules.says_already_safe
+            and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
+            contact_ref=msg.contact_ref,
+            location=loc,
+            extraction_confidence=_rule_confidence(rules, loc),
+            source=ResultSource.RULES,
+            model_version=RULES_VERSION,
+        )
+
+    def _llm_fields(self, msg: RawMessage) -> tuple[LlmFields | None, ResultSource, str, str | None, bool]:
+        client = self._client
+        if client is None:
+            return None, ResultSource.RULES, RULES_VERSION, None, False
+        small = client.model_for(large=False)
+        key = self._cache.key(client.provider, small, msg.text)
+        hit = self._cache.get(key)
+        if hit is not None:
+            return hit[0], ResultSource.CACHED, hit[1], None, False
+        if client.provider != "ollama":
+            if self._s.mode == OperatingMode.OFFLINE:
+                return None, ResultSource.RULES, RULES_VERSION, "offline: không gọi LLM đám mây", False
+            decision = self._policy.check(
+                ProposedAction(
+                    action="GOI_LLM_DAM_MAY",
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="intake",
+                    payload={"text": msg.text},
+                )
+            )
+            if not decision.allowed:
+                return None, ResultSource.RULES, RULES_VERSION, "; ".join(decision.reasons_vi), False
+        try:
+            fields = client.extract(msg.text)
+            model, escalated = small, False
+            if fields.confidence < self._s.escalate_below_confidence and self._s.mode == OperatingMode.ONLINE:
+                large = client.model_for(large=True)
+                if large != small:
+                    fields, model, escalated = client.extract(msg.text, large=True), large, True
+        except LlmError as exc:
+            return None, ResultSource.RULES, RULES_VERSION, str(exc), False
+        self._cache.put(key, fields, model)
+        return fields, ResultSource.LIVE, model, None, escalated

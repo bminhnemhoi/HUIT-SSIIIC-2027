@@ -1,0 +1,235 @@
+"""Bộ trích xuất bằng QUY TẮC: chạy không cần mạng, không cần mô hình, kết quả tất định.
+
+Vai trò: (1) phương án dự phòng khi LLM lỗi/không có (chế độ OFFLINE tối thiểu); (2) đường cơ
+sở để đo LLM có thật sự tốt hơn không (eval/); (3) lưới an toàn — dấu hiệu nguy hiểm tính mạng
+mà quy tắc bắt được thì luôn được hợp nhất vào kết quả LLM (không để LLM "bỏ sót" trẻ sơ sinh).
+Mọi mẫu chạy trên dạng đã gấp (không dấu, chữ thường, đã giải teencode).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
+from cuunan.nlp.normalize import normalize_for_match
+
+
+def _rx(*patterns: str) -> re.Pattern[str]:
+    return re.compile("|".join(rf"(?:{p})" for p in patterns))
+
+
+HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
+    Hazard.NUOC_DANG: _rx(
+        r"\bnuoc (len|dang|da|ngap|toi|tran|vao|cao|sau)",
+        r"\bngap\b",
+        r"\blu (ve|len|qua|lon|ong)\b",
+        r"\blu\b.*\bnuoc\b",
+        r"\bxa lu\b",
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",  # leo lên mái là vì nước
+    ),
+    Hazard.MAC_KET: _rx(
+        r"\bmac ket\b",
+        r"\bket (lai|tren|trong|o)\b",
+        r"\bbi ket\b",
+        r"\b(tren|len|leo len|treo len|ngoi tren) (mai|noc|gac|tran|lau|cay)",
+        r"\bkhong (ra|thoat|di|chay) (duoc|ra duoc)",
+        r"\bco lap\b",
+        r"\bchia cat\b",
+        r"\bkhong co (ghe|thuyen|xuong)\b",
+    ),
+    Hazard.SAT_LO: _rx(
+        r"\bsat lo\b", r"\blo dat\b", r"\bsut lun\b", r"\bdat da (tran|do)\b", r"\bnut (nha|tuong|dat)\b"
+    ),
+    Hazard.CAP_CUU_Y_TE: _rx(
+        r"\bcap cuu\b",
+        r"\bbi thuong\b",
+        r"\bchay mau\b",
+        r"\bkho tho\b",
+        r"\b(ngat|bat tinh|co giat|lim)\b",
+        r"\bsot cao\b",
+        r"\bchuyen da\b",
+        r"\bvo oi\b",
+        r"\b(dau tim|dot quy|tai bien)\b",
+        r"\bgay (chan|tay)\b",
+        r"\bhet thuoc\b",
+        r"\bchay than\b",
+        r"\bsap sinh\b",
+    ),
+    Hazard.THIEU_NHU_YEU_PHAM: _rx(
+        r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an)\b",
+        r"\b(thieu|can) (do an|nuoc uong|nuoc sach|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham)",
+        r"\bdoi\b",
+        r"\bnhu yeu pham\b",
+        r"\bcuu tro\b",
+        r"\bchua (an|co gi an)\b",
+    ),
+}
+
+VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
+    Vulnerable.TRE_SO_SINH: _rx(
+        r"\bso sinh\b",
+        r"\b(be|em be|chau|con|tre)( nho)? (\d+([.,]\d+)?|ruoi|mot|hai|ba) (thang|tuan|ngay)( tuoi)?\b",
+        r"\b(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay) tuoi\b",
+        r"\b(moi|vua) (sinh|de)\b",
+        r"\bdang o cu\b",
+        r"\bthang ruoi\b",
+    ),
+    Vulnerable.TRE_EM: _rx(
+        r"\btre (em|nho|con)\b",
+        r"\b(con|chau|em) nho\b",
+        r"\b(be|em be|dua nho|may dua)\b",
+        r"\b\d+ (chau|dua nho|be|tre)\b",
+        r"\b(be|chau|con) \d{1,2} tuoi\b",
+        r"\bhoc sinh\b",
+    ),
+    Vulnerable.NGUOI_GIA: _rx(
+        r"\bnguoi (gia|lon tuoi|cao tuoi)\b",
+        r"\b(ba|ong|cu) (gia|lon tuoi|cao tuoi)\b",
+        r"\b(ba|ong) (noi|ngoai|cu|co)\b",
+        r"\bcu (ong|ba)\b",
+        r"\b(ong ba|bo me) (gia|lon tuoi|yeu)\b",
+    ),
+    Vulnerable.THAI_PHU: _rx(
+        r"\bmang thai\b",
+        r"\bco bau\b",
+        r"\bthai phu\b",
+        r"\bbau \d+ thang\b",
+        r"\bsap sinh\b",
+        r"\bchuyen da\b",
+        r"\bvo oi\b",
+    ),
+    Vulnerable.KHUYET_TAT: _rx(
+        r"\bkhuyet tat\b",
+        r"\btat nguyen\b",
+        r"\bxe lan\b",
+        r"\b(mu|khiem thi|diec|cam diec)\b",
+        r"\bthieu nang\b",
+    ),
+    Vulnerable.BENH_NEN: _rx(
+        r"\bbenh nen\b",
+        r"\b(benh )?tim mach\b",
+        r"\btieu duong\b",
+        r"\b(cao )?huyet ap\b",
+        r"\b(suy|chay) than\b",
+        r"\bhen suyen\b",
+        r"\bung thu\b",
+        r"\bdong kinh\b",
+        r"\bthuoc (tim|huyet ap|tieu duong)\b",
+    ),
+    Vulnerable.NAM_LIET: _rx(
+        r"\bnam liet\b",
+        r"\bliet (giuong|nua nguoi|hai chan|chan)\b",
+        r"\bbai liet\b",
+        r"\bkhong (di lai|di|tu di|dung day) (duoc|noi)\b",
+        r"\bnam mot cho\b",
+        r"\bbi liet\b",
+        r"\bliet\b(?! (ke|si))",
+    ),
+}
+
+_AGE = re.compile(r"\b(\d{1,3}) tuoi\b")
+_COUNT = re.compile(r"\b(\d{1,3}) (nguoi|nhan khau|mang|nguoi lon|ng)\b")
+_COUNT_WORDS = {"hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
+_COUNT_WORD = re.compile(r"\b(hai|ba|bon|nam|sau|bay|tam|chin|muoi) (nguoi|nhan khau|mang)\b")
+_FAMILY = re.compile(r"\b(gia dinh|nha|ho) (co )?(\d{1,2}) (nguoi|nhan khau|thanh vien)\b")
+
+WATER_TREND: list[tuple[WaterTrend, re.Pattern[str]]] = [
+    (WaterTrend.DANG_RUT, _rx(r"\bnuoc (dang |da |bat dau )?(rut|xuong|giam)\b")),
+    (WaterTrend.DUNG, _rx(r"\bnuoc (dung|khong len (nua|them))\b", r"\bkhong len (nua|them)\b")),
+    (
+        WaterTrend.DANG_LEN,
+        _rx(
+            r"\bnuoc (dang |van |tiep tuc |con )?(len|dang)( nhanh| tiep| them| qua| hoai| moi)?\b",
+            r"\blen (nhanh|tiep|them|tung|qua nhanh)\b",
+            r"\bngap (them|sau them|toi|den)\b",
+            r"\btoi (mai|noc|co|nguc|dau goi|bung|tran)\b",
+        ),
+    ),
+]
+
+_SAFE = _rx(
+    r"\bda (duoc )?(cuu|so tan|dua (ra|di|ve)|ra ngoai|an toan|ve nha|lien lac duoc)\b",
+    r"\b(dung|khong can|thoi) (share|chia se|dang|dang lai)\b",
+    r"\bkhong can (cuu|ho tro) nua\b",
+    r"\bcam on .* da (cuu|giup|dua)\b",
+    r"\bxin go bai\b",
+)
+
+_RELATIVE = _rx(
+    r"\b(nha|gia dinh|ba con|ho hang) (cua )?(ba|me|ong|bo|cha|chi|anh|em|co|di|chu|bac|cau|mo|thim|ba noi|ba ngoai|ong noi|ong ngoai|ban) (toi|em|minh|tui|chau|con)\b",
+    r"\b(ba|me|bo|cha|ong|ba noi|ba ngoai|ong noi|ong ngoai) (toi|em|minh|tui) (dang )?(o|bi|mac|ket)\b",
+    r"\b(toi|em|minh|tui|con|chau) (dang )?o (sai gon|ha noi|tp hcm|hcm|sg|xa|nuoc ngoai|binh duong|dong nai|da nang)\b",
+    r"\bkhong lien lac duoc\b",
+    r"\bmat lien lac\b",
+    r"\bnguoi nha (toi|em|minh)\b",
+    r"\bnho (moi nguoi|cac anh|anh em) (cuu|giup) (gia dinh|nha|ba|me|ong)\b",
+    r"\bbao ho\b",
+)
+_VICTIM = _rx(
+    r"\b(nha|gia dinh) (toi|em|minh|tui|chung toi|chung em) (dang|bi|da|co)\b",
+    r"\b(chung toi|chung em|tui|toi|em|minh) (dang|bi) (ket|mac ket|ngap|o tren|tren)\b",
+    r"\b(het|sap het|con) pin\b",
+    r"\bpin (yeu|con \d+)\b",
+    r"\bcuu (toi|em|tui|chung toi|chung em|minh|nha toi|nha em) (voi|vs|di)?\b",
+    r"\b(dang|con) (o|ngoi|dung) tren (mai|noc|gac)\b",
+)
+
+_LIFE_WORDS = _rx(r"\bsos\b", r"\bcuu (voi|gap|nguoi|mang)\b", r"\bkhan cap\b", r"\bgap lam\b")
+
+
+@dataclass
+class RuleFindings:
+    hazards: list[Hazard] = field(default_factory=list)
+    vulnerable: list[Vulnerable] = field(default_factory=list)
+    people_count: int | None = None
+    water_trend: WaterTrend = WaterTrend.KHONG_RO
+    says_already_safe: bool = False
+    sender_kind: SenderKind = SenderKind.KHONG_RO
+    reporter_is_victim: bool | None = None
+    urgent_words: bool = False
+    hits: list[str] = field(default_factory=list)
+
+
+def analyse(text: str) -> RuleFindings:
+    t = normalize_for_match(text)
+    f = RuleFindings()
+    for hz, rx in HAZARD_PATTERNS.items():
+        if rx.search(t):
+            f.hazards.append(hz)
+            f.hits.append(f"hazard:{hz.value}")
+    for vu, rx in VULNERABLE_PATTERNS.items():
+        if rx.search(t):
+            f.vulnerable.append(vu)
+            f.hits.append(f"vulnerable:{vu.value}")
+    for m in _AGE.finditer(t):
+        age = int(m.group(1))
+        if age >= 60 and Vulnerable.NGUOI_GIA not in f.vulnerable:
+            f.vulnerable.append(Vulnerable.NGUOI_GIA)
+        elif 1 <= age < 16 and Vulnerable.TRE_EM not in f.vulnerable:
+            f.vulnerable.append(Vulnerable.TRE_EM)
+    # trẻ sơ sinh đã bao hàm trẻ em — giữ cả hai cho bộ lọc giao diện
+    if Vulnerable.TRE_SO_SINH in f.vulnerable and Vulnerable.TRE_EM in f.vulnerable:
+        f.vulnerable.remove(Vulnerable.TRE_EM)
+
+    counts = [int(m.group(1)) for m in _COUNT.finditer(t)]
+    counts += [int(m.group(3)) for m in _FAMILY.finditer(t)]
+    counts += [_COUNT_WORDS[m.group(1)] for m in _COUNT_WORD.finditer(t)]
+    counts = [c for c in counts if 1 <= c <= 500]
+    if counts:
+        f.people_count = max(counts)
+
+    for trend, rx in WATER_TREND:
+        if rx.search(t):
+            f.water_trend = trend
+            break
+    f.says_already_safe = bool(_SAFE.search(t))
+    rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
+    if rel and not vic:
+        f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
+    elif vic and not rel:
+        f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
+    f.urgent_words = bool(_LIFE_WORDS.search(t))
+    if not f.hazards:
+        f.hazards.append(Hazard.KHAC)
+    return f

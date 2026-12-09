@@ -1,0 +1,158 @@
+"""Máy khách LLM cho bước trích xuất (tầng L0): Ollama (cục bộ) và Anthropic (đám mây, tùy chọn).
+
+LLM chỉ ĐIỀN TRƯỜNG theo schema ``LlmFields``; mọi giá trị còn phải qua ``ExtractedRequest``
+(validator ngữ nghĩa) và lưới an toàn quy tắc. Không gửi ``temperature`` cho Anthropic (API
+mới trả 400); dùng ``output_format`` (structured outputs) để nhận đối tượng đã kiểm.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+from pathlib import Path
+from typing import Protocol
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+
+from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+
+PROMPT_VERSION = "extract-v1"
+
+SYSTEM_PROMPT = """Bạn là bộ trích xuất thông tin cho hệ thống hỗ trợ cứu nạn cấp xã ở Việt Nam.
+Đầu vào là MỘT tin nhắn kêu cứu (có thể không dấu, viết tắt, teencode, địa danh theo địa giới CŨ trước 1/7/2025).
+Chỉ trích những gì tin nhắn NÓI RA, không suy đoán thêm:
+- reporter_is_victim: true nếu người nhắn đang ở hiện trường; false nếu báo hộ người thân; null nếu không rõ.
+- people_count: tổng số người cần cứu nếu tin nói rõ; null nếu không rõ.
+- vulnerable: nhóm dễ tổn thương được nhắc tới (tre_so_sinh = dưới 12 tháng tuổi).
+- hazards: các nguy hiểm được nhắc tới; dùng "khac" nếu không thuộc nhóm nào.
+- water_trend: xu hướng mực nước nếu tin nói tới.
+- says_already_safe: true nếu tin nói đã được cứu/đã an toàn/đừng chia sẻ nữa.
+- address_text: chép NGUYÊN VĂN cụm địa chỉ trong tin (thôn, xã, huyện, tỉnh, mốc), không tự sửa; null nếu không có.
+- confidence: mức chắc chắn tổng thể của bạn, từ 0 đến 1.
+Số điện thoại đã được thay bằng [SĐT]; không cố khôi phục."""
+
+
+class LlmFields(BaseModel):
+    """Schema LLM được phép điền. Cố ý hẹp hơn ``ExtractedRequest``: vị trí do công cụ tất định giải."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reporter_is_victim: bool | None
+    people_count: int | None
+    vulnerable: list[Vulnerable]
+    hazards: list[Hazard]
+    water_trend: WaterTrend
+    says_already_safe: bool
+    address_text: str | None
+    confidence: float = Field(ge=0, le=1)
+
+
+class LlmError(RuntimeError):
+    pass
+
+
+class LlmClient(Protocol):
+    provider: str
+
+    def model_for(self, large: bool) -> str: ...
+
+    def extract(self, text: str, *, large: bool = False) -> LlmFields: ...
+
+
+class OllamaClient:
+    """Gọi ``/api/chat`` với ``format`` = JSON Schema (structured outputs của Ollama)."""
+
+    provider = "ollama"
+
+    def __init__(self, url: str, model: str, timeout_s: float = 60.0) -> None:
+        self._url = url.rstrip("/")
+        self._model = model
+        self._timeout = timeout_s
+
+    def model_for(self, large: bool) -> str:
+        return self._model  # máy demo chỉ có một mô hình cục bộ
+
+    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        body = {
+            "model": self._model,
+            "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}],
+            "format": LlmFields.model_json_schema(),
+            "stream": False,
+            "think": False,
+            "options": {"temperature": 0},
+        }
+        try:
+            resp = httpx.post(f"{self._url}/api/chat", json=body, timeout=self._timeout)
+            resp.raise_for_status()
+            return LlmFields.model_validate_json(resp.json()["message"]["content"])
+        except (httpx.HTTPError, KeyError, ValueError) as exc:
+            raise LlmError(f"ollama: {exc}") from exc
+
+
+class AnthropicClient:
+    """Claude qua SDK chính thức. Chỉ dùng ở chế độ ONLINE/DEGRADED, sau khi POL-003 cho phép."""
+
+    provider = "anthropic"
+
+    def __init__(self, small: str, large: str, timeout_s: float = 60.0) -> None:
+        try:
+            import anthropic  # phụ thuộc tùy chọn: uv sync --extra cloud
+        except ImportError as exc:  # pragma: no cover
+            raise LlmError("chưa cài gói anthropic (uv sync --extra cloud)") from exc
+        self._anthropic = anthropic
+        self._client = anthropic.Anthropic(timeout=timeout_s, max_retries=2)
+        self._small, self._large = small, large
+
+    def model_for(self, large: bool) -> str:
+        return self._large if large else self._small
+
+    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        a = self._anthropic
+        try:
+            resp = self._client.messages.parse(
+                model=self.model_for(large),
+                max_tokens=2048,
+                system=SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": text}],
+                output_config={"effort": "low"},
+                output_format=LlmFields,
+            )
+        except (a.APIStatusError, a.APIConnectionError) as exc:
+            raise LlmError(f"anthropic: {exc}") from exc
+        if resp.stop_reason == "refusal" or resp.parsed_output is None:
+            # Không dùng fallback mô hình phía máy chủ: phương án dự phòng của hệ thống là bộ quy tắc.
+            raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})")
+        return resp.parsed_output
+
+
+class JsonCache:
+    """Bộ đệm kết quả LLM trên đĩa. Kết quả lấy từ đây được gắn nhãn ``cached`` trên giao diện."""
+
+    def __init__(self, path: Path | None) -> None:
+        self._path = path
+        self._lock = threading.Lock()
+        self._data: dict[str, dict] = {}
+        if path is not None and path.exists():
+            self._data = json.loads(path.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def key(provider: str, model: str, text: str) -> str:
+        return hashlib.sha256(f"{provider}|{model}|{PROMPT_VERSION}|{text}".encode()).hexdigest()
+
+    def get(self, key: str) -> tuple[LlmFields, str] | None:
+        hit = self._data.get(key)
+        if hit is None:
+            return None
+        return LlmFields.model_validate(hit["fields"]), hit["model"]
+
+    def put(self, key: str, fields: LlmFields, model: str) -> None:
+        with self._lock:
+            self._data[key] = {"fields": fields.model_dump(mode="json"), "model": model}
+            if self._path is not None:
+                self._path.parent.mkdir(parents=True, exist_ok=True)
+                self._path.write_text(json.dumps(self._data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def __len__(self) -> int:
+        return len(self._data)
