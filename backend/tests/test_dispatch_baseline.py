@@ -16,8 +16,9 @@ import pytest
 
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.solver import _solve_greedy, eligible
-from cuunan.domain.enums import IncidentState, LocationResolution, Priority, TeamStatus
+from cuunan.domain.enums import IncidentState, LocationResolution, Priority, TeamMode, TeamStatus
 from cuunan.domain.models import DispatchPlan, Incident, Location, Team, TriageDecision
+from cuunan.geo.matrix import HaversineMatrix, closures_text, matrix_needs, travel_s
 
 BASELINE = json.loads((Path(__file__).parent / "fixtures" / "s1_dispatch_baseline.json").read_text("utf-8"))
 NOW = datetime.fromisoformat(BASELINE["now"])
@@ -89,3 +90,47 @@ def test_greedy_fallback_is_identical_to_pre_matrix_solver():
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
     plan = _solve_greedy(eligible(incidents), free, NOW)
     assert dump(plan, incidents) == BASELINE["plans"]["greedy_all"]
+
+
+def test_explicit_haversine_matrix_gives_same_plan_with_readable_per_mode_note():
+    incidents, teams = s1_inputs()
+    plan = plan_dispatch(incidents, teams, NOW, matrix=HaversineMatrix())
+    got, want = dump(plan, incidents), BASELINE["plans"]["all"]
+    assert got["assignments"] == want["assignments"]
+    assert got["unassigned"] == want["unassigned"]
+    assert plan.closures_snapshot == (
+        "duong_bo: ước lượng đường chim bay ×1,4 ở 20 km/h"
+        " · ca_no: ước lượng đường chim bay ×1,4 ở 12 km/h"
+        " · chưa tính vùng ngập"
+    )
+
+
+class _Broken:
+    def durations_s(self, points, mode, *, rows=None, cols=None):
+        if mode == TeamMode.DUONG_BO:
+            raise RuntimeError("nguồn hỏng")
+        return [[0] * (len(points) - 1)], "sai kích thước"
+
+
+def test_broken_matrix_source_falls_back_to_haversine_per_mode():
+    incidents, teams = s1_inputs()
+    plan = plan_dispatch(incidents, teams, NOW, matrix=_Broken())
+    got, want = dump(plan, incidents), BASELINE["plans"]["all"]
+    assert got["assignments"] == want["assignments"]  # cả hai phương tiện rơi về đường chim bay
+    assert plan.closures_snapshot.count("không dùng Goong: nguồn ma trận lỗi") == 2
+
+
+def test_matrix_needs_lists_only_cells_the_solver_reads():
+    modes = [TeamMode.CA_NO, TeamMode.DUONG_BO, TeamMode.CA_NO]
+    needs = matrix_needs(modes, 2)
+    assert needs == {
+        TeamMode.DUONG_BO: ([1, 3, 4], [3, 4]),
+        TeamMode.CA_NO: ([0, 2, 3, 4], [3, 4]),
+    }
+    assert list(needs) == [TeamMode.DUONG_BO, TeamMode.CA_NO]  # thứ tự cố định theo TeamMode
+
+
+def test_closures_text_order_and_separator():
+    text = closures_text({TeamMode.DI_BO: "b", TeamMode.DUONG_BO: "a"})
+    assert text == "duong_bo: a · di_bo: b · chưa tính vùng ngập"
+    assert travel_s((12.9, 109.2), (12.9, 109.2), TeamMode.DUONG_BO) == 0
