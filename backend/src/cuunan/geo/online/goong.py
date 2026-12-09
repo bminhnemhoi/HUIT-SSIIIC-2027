@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from typing import Any
 
 import httpx
@@ -46,6 +47,9 @@ _MESSAGES = {
 }
 _FATAL_CODES = frozenset({"API_KEY_INVALID", "API_KEY_UNAUTHORIZED", "API_KEY_MISSING", "REQUEST_DENIED"})
 _RATE_CODES = frozenset({"RATE_LIMITED", "OVER_QUERY_LIMIT"})
+# Lỗi do chính yêu cầu (mã địa điểm lạ, truy vấn sai): Goong vẫn khỏe, không tính vào ngắt mạch
+_REQUEST_CODES = frozenset({"INVALID_REQUEST", "NOT_FOUND", "ZERO_RESULTS", "INVALID_ARGUMENT"})
+_REQUEST_HTTP = frozenset({400, 404, 422})
 _CODE_CHARS = re.compile(r"[^A-Z0-9_]")
 _PLACE_ID = re.compile(r"^[A-Za-z0-9_\-]{1,512}$")
 _KEY_PARAM = re.compile(r"(api_key=)[^&\s\"'<>]+", re.I)
@@ -57,12 +61,17 @@ _STREET_NAME = re.compile(r"^(duong|pho|ngo|hem|kiet|so|so nha|quoc lo|tinh lo|q
 
 
 class GoongError(RuntimeError):
-    """Lỗi gọi Goong. ``str()`` chỉ gồm mã, mã HTTP và câu tiếng Việt — không bao giờ có URL hay khóa."""
+    """Lỗi gọi Goong. ``str()`` chỉ gồm mã, mã HTTP và câu tiếng Việt — không bao giờ có URL hay khóa.
 
-    def __init__(self, code: str, http_status: int | None, message_vi: str) -> None:
+    ``sent=False``: lỗi phát hiện ngay trên máy (ví dụ mã địa điểm sai dạng), chưa có yêu cầu nào tới
+    Goong — không tốn lượt, không tính vào ngắt mạch.
+    """
+
+    def __init__(self, code: str, http_status: int | None, message_vi: str, *, sent: bool = True) -> None:
         self.code = code
         self.http_status = http_status
         self.message_vi = message_vi
+        self.sent = sent
         http = f" (HTTP {http_status})" if http_status else ""
         super().__init__(f"goong {code}{http}: {message_vi}")
 
@@ -74,6 +83,16 @@ class GoongError(RuntimeError):
     @property
     def rate_limited(self) -> bool:
         return self.code in _RATE_CODES
+
+    @property
+    def trips_breaker(self) -> bool:
+        """Lỗi phía dịch vụ/mạng (mất kết nối, quá giờ, 5xx, dữ liệu hỏng, khóa, hạn mức) mới tính vào
+        ngắt mạch; lỗi do một yêu cầu cụ thể (mã địa điểm lạ, HTTP 400/404) thì không."""
+        if not self.sent:
+            return False
+        if self.fatal or self.rate_limited:
+            return True
+        return self.code not in _REQUEST_CODES and self.http_status not in _REQUEST_HTTP
 
 
 class _RedactKeyFilter(logging.Filter):
@@ -108,6 +127,11 @@ def _clean_code(raw: object, fallback: str) -> str:
 def _str(obj: Any, key: str) -> str | None:
     v = obj.get(key) if isinstance(obj, dict) else None
     return v.strip() if isinstance(v, str) and v.strip() else None
+
+
+def valid_place_id(place_id: str) -> bool:
+    """Mã địa điểm Goong hợp lệ về hình thức (chữ, số, ``_``, ``-``; tối đa 512 ký tự)."""
+    return bool(_PLACE_ID.match(place_id))
 
 
 def _float(v: Any) -> float | None:
@@ -212,7 +236,8 @@ def parse_prediction(obj: Any) -> Suggestion | None:
 
 
 def _matrix_cell(el: Any) -> tuple[int, int] | None:
-    if not isinstance(el, dict) or el.get("status", "OK") != "OK":
+    # Tài liệu Goong ghi cả "OK" lẫn "ok": so không phân biệt hoa thường
+    if not isinstance(el, dict) or str(el.get("status", "OK")).strip().upper() != "OK":
         return None
     dist = el.get("distance")
     dur = el.get("duration")
@@ -246,9 +271,12 @@ class GoongClient:
             follow_redirects=False,
             headers={"Accept": "application/json", "User-Agent": "cuunan-geo/0.1"},
         )
+        # Hạn mức theo header của lần gọi gần nhất (mọi luồng; cho lệnh kiểm khóa). GeoService dùng
+        # ``last_quota()``: header của lượt gọi gần nhất TRONG LUỒNG ĐÓ, rỗng nếu lượt đó không có phản hồi.
         self.quota_remaining: int | None = None
         self.quota_limit: int | None = None
         self.calls = 0
+        self._local = threading.local()
 
     def __repr__(self) -> str:
         return f"GoongClient(host={self._host!r})"
@@ -257,16 +285,28 @@ class GoongClient:
         self._http.close()
 
     # ------------------------------------------------------------------ HTTP
+    def last_quota(self) -> tuple[int | None, int | None]:
+        """(Remaining, Limit) theo header của lượt gọi gần nhất trong luồng hiện tại.
+
+        ``(None, None)`` nếu lượt đó không nhận được phản hồi (mất mạng, quá giờ) hoặc không có header:
+        khi đó đừng lấy số cũ của luồng khác hay của hôm qua.
+        """
+        return getattr(self._local, "quota", (None, None))
+
     def _read_quota(self, headers: httpx.Headers) -> None:
+        got: dict[str, int] = {}
         for attr, name in (
             ("quota_remaining", "x-ratelimit-remaining"),
             ("quota_limit", "x-ratelimit-limit"),
         ):
             raw = headers.get(name)
             if raw is not None and raw.strip().lstrip("-").isdigit():
-                setattr(self, attr, int(raw.strip()))
+                got[attr] = int(raw.strip())
+                setattr(self, attr, got[attr])
+        self._local.quota = (got.get("quota_remaining"), got.get("quota_limit"))
 
     def _get(self, path: str, params: dict[str, str]) -> dict[str, Any]:
+        self._local.quota = (None, None)
         query = {**params, "api_key": self._key.get_secret_value().strip()}
         resp: httpx.Response | None = None
         err: GoongError | None = None
@@ -319,16 +359,27 @@ class GoongClient:
             code, resp.status_code, _MESSAGES.get(code, f"Goong trả lỗi HTTP {resp.status_code}")
         )
 
+    @staticmethod
+    def _list(data: dict[str, Any], key: str) -> list[Any]:
+        """``data[key]`` phải là danh sách (thiếu thì coi như rỗng); sai kiểu thì là ``BAD_RESPONSE``."""
+        value = data.get(key)
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            log.warning("goong trả %s sai kiểu", key)
+            raise GoongError("BAD_RESPONSE", None, _MESSAGES["BAD_RESPONSE"])
+        return value
+
     # ------------------------------------------------------------------ API
     def geocode(self, address: str) -> list[GeoCandidate]:
         data = self._get("/v2/geocode", {"address": address, "has_deprecated_administrative_unit": "true"})
-        return [c for r in data.get("results") or [] if (c := parse_place(r)) is not None]
+        return [c for r in self._list(data, "results") if (c := parse_place(r)) is not None]
 
     def reverse(self, lat: float, lon: float) -> list[GeoCandidate]:
         data = self._get(
             "/v2/geocode", {"latlng": f"{lat:.6f},{lon:.6f}", "has_deprecated_administrative_unit": "true"}
         )
-        return [c for r in data.get("results") or [] if (c := parse_place(r)) is not None]
+        return [c for r in self._list(data, "results") if (c := parse_place(r)) is not None]
 
     def autocomplete(
         self,
@@ -347,11 +398,11 @@ class GoongClient:
             if radius_km is not None:
                 params["radius"] = f"{radius_km:g}"  # tài liệu Goong: đơn vị km
         data = self._get("/v2/place/autocomplete", params)
-        return [s for p in data.get("predictions") or [] if (s := parse_prediction(p)) is not None]
+        return [s for p in self._list(data, "predictions") if (s := parse_prediction(p)) is not None]
 
     def place_detail(self, place_id: str) -> GeoCandidate | None:
-        if not _PLACE_ID.match(place_id):
-            raise GoongError("INVALID_REQUEST", None, "Mã địa điểm không hợp lệ")
+        if not valid_place_id(place_id):
+            raise GoongError("INVALID_REQUEST", None, "Mã địa điểm không hợp lệ", sent=False)
         data = self._get(
             "/v2/place/detail", {"place_id": place_id, "has_deprecated_administrative_unit": "true"}
         )
@@ -376,9 +427,10 @@ class GoongClient:
             {"origins": pts(origins), "destinations": pts(destinations), "vehicle": vehicle},
         )
         out: list[list[tuple[int, int] | None]] = []
-        for row in data.get("rows") or []:
+        for row in self._list(data, "rows"):
             cells: list[tuple[int, int] | None] = []
-            for el in (row.get("elements") if isinstance(row, dict) else None) or []:
+            elements = row.get("elements") if isinstance(row, dict) else None
+            for el in elements if isinstance(elements, list) else []:
                 cells.append(_matrix_cell(el))
             out.append(cells)
         if len(out) != len(origins) or any(len(r) != len(destinations) for r in out):

@@ -155,3 +155,81 @@ def test_missing_key_and_repr():
     c = _client(FakeGoong())
     assert FAKE_KEY not in repr(c)
     assert FAKE_KEY not in str(vars(c))
+
+
+# ------------------------------------------------------------------ hồi quy sau phản biện
+@pytest.mark.parametrize(
+    ("call", "body"),
+    [
+        (lambda c: c.autocomplete("Hòa Thịnh"), {"status": "OK", "predictions": 5}),
+        (lambda c: c.autocomplete("Hòa Thịnh"), {"status": "OK", "predictions": {"x": 1}}),
+        (lambda c: c.geocode("Hòa Thịnh"), {"status": "OK", "results": "khong phai danh sach"}),
+        (lambda c: c.reverse(12.9, 109.2), {"status": "OK", "results": 1}),
+        (lambda c: c.distance_matrix([(12.9, 109.2)], [(13.0, 109.2)]), {"rows": 5}),
+        (lambda c: c.distance_matrix([(12.9, 109.2)], [(13.0, 109.2)]), {"rows": [{"elements": 7}]}),
+    ],
+)
+def test_malformed_bodies_become_bad_response(call, body):
+    """Hồi quy: {"predictions": 5} từng thoát ra thành TypeError (API trả 500)."""
+    with pytest.raises(GoongError) as ei:
+        call(_client(lambda r: json_response(body)))
+    assert ei.value.code == "BAD_RESPONSE"
+    assert ei.value.trips_breaker
+
+
+def test_matrix_status_is_case_insensitive():
+    body = {
+        "rows": [{"elements": [{"distance": {"value": 1000}, "duration": {"value": 90}, "status": "ok"}]}]
+    }
+    m = _client(lambda r: json_response(body)).distance_matrix([(12.9, 109.2)], [(13.0, 109.2)])
+    assert m == [[(1000, 90)]]
+
+
+def test_malformed_place_id_is_rejected_before_any_request():
+    fake = FakeGoong()
+    with pytest.raises(GoongError) as ei:
+        _client(fake).place_detail("a.b/c")
+    assert fake.requests == []
+    assert not ei.value.sent
+    assert not ei.value.trips_breaker
+
+
+@pytest.mark.parametrize(
+    ("handler", "trips"),
+    [
+        (lambda r: json_response({"status": "INVALID_REQUEST"}), False),  # mã địa điểm lạ
+        (lambda r: json_response({"status": "NOT_FOUND"}), False),
+        (lambda r: json_response({"error": {"code": "NOT_FOUND"}}, 404), False),
+        (lambda r: httpx.Response(400, text="bad request"), False),
+        (lambda r: httpx.Response(502, text="bad gateway"), True),
+        (lambda r: httpx.Response(429, text="slow down"), True),
+        (lambda r: json_response({"error": {"code": "API_KEY_INVALID"}}, 403), True),
+        (_raise(httpx.ReadTimeout), True),
+        (_raise(httpx.ConnectError), True),
+    ],
+)
+def test_only_service_failures_trip_the_breaker(handler, trips):
+    with pytest.raises(GoongError) as ei:
+        _client(handler).place_detail("pid-bat-ky")
+    assert ei.value.trips_breaker == trips
+
+
+def test_last_quota_is_per_call_and_cleared_when_no_response():
+    state = {"timeout": False}
+
+    def handler(request):
+        if state["timeout"]:
+            raise httpx.ReadTimeout("quá giờ", request=request)
+        return json_response(AUTOCOMPLETE_EMPTY, remaining=150)
+
+    c = _client(handler)
+    c.autocomplete("Hòa Thịnh")
+    assert c.last_quota() == (150, 1000)
+    state["timeout"] = True
+    with pytest.raises(GoongError):
+        c.autocomplete("Hòa Thịnh")
+    assert c.last_quota() == (None, None)  # lượt quá giờ không có header: không trả số cũ
+    assert c.quota_remaining == 150  # số gần nhất vẫn còn cho lệnh kiểm khóa
+
+
+AUTOCOMPLETE_EMPTY = {"status": "OK", "predictions": []}
