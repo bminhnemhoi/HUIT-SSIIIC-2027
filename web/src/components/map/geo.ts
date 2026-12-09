@@ -22,6 +22,22 @@ export function priorityColor(p: Priority | null): string {
   return p ? MAP_COLORS[p] : MAP_COLORS.none;
 }
 
+/** Nhóm mức của một dấu: sự vụ đã đóng tách riêng để không quyết định màu của cả nhóm. */
+export type MarkerKey = Priority | "none" | "closed";
+export const MARKER_KEYS: readonly MarkerKey[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3", "none", "closed"];
+/** Hạng vẽ: lớn hơn thì vẽ trên cùng và quyết định màu nhóm. Cùng thứ tự với hàng đợi; đã đóng luôn thấp nhất. */
+export const MARKER_RANK: Record<MarkerKey, number> = { P1: 5, CHO_NGUOI_DUYET: 4, P2: 3, P3: 2, none: 1, closed: 0 };
+
+export function markerKey(i: IncidentView): MarkerKey {
+  return CLOSED_STATES.includes(i.state) ? "closed" : (i.priority ?? "none");
+}
+
+/** Màu vòng của dấu nhóm theo hạng cao nhất bên trong (nhóm toàn sự vụ đã đóng: xám). */
+export function rankColor(rank: number): string {
+  const key = MARKER_KEYS.find((k) => MARKER_RANK[k] === rank);
+  return key === undefined || key === "closed" ? MAP_COLORS.none : MAP_COLORS[key];
+}
+
 type Pt = [number, number];
 
 /** Tọa độ nằm trong khung khóa bản đồ. Ngoài khung thì bản đồ không thể hiện điểm này (xem MAP_MAX_BOUNDS). */
@@ -54,7 +70,8 @@ export function incidentFeatures(incidents: IncidentView[]): {
     const { lat, lon, resolution } = i.location;
     if (lat == null || lon == null) continue;
     const color = priorityColor(i.priority);
-    const closed = CLOSED_STATES.includes(i.state);
+    const key = markerKey(i);
+    const closed = key === "closed";
     const imprecise = IMPRECISE.has(resolution);
     points.push({
       type: "Feature",
@@ -64,12 +81,13 @@ export function incidentFeatures(incidents: IncidentView[]): {
         id: i.incident_id,
         ticket: i.ticket_code ?? "",
         priority: i.priority ?? "",
+        key,
         color,
         people: i.people_count ?? 1,
         closed,
         imprecise,
         assigned: ["ASSIGNED", "EN_ROUTE"].includes(i.state),
-        rank: i.priority === "P1" ? 4 : i.priority === "CHO_NGUOI_DUYET" ? 3 : i.priority === "P2" ? 2 : 1,
+        rank: MARKER_RANK[key],
       },
     });
     if (imprecise && !closed) {
@@ -83,6 +101,19 @@ export function incidentFeatures(incidents: IncidentView[]): {
   return {
     points: { type: "FeatureCollection", features: points },
     areas: { type: "FeatureCollection", features: areas },
+  };
+}
+
+/** Điểm của sự vụ đang chọn (để vẽ vòng chọn trên cả chấm đơn lẫn dấu nhóm đang chứa nó). */
+export function selectedFeature(incidents: IncidentView[], id: string | null): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const i = id ? incidents.find((x) => x.incident_id === id) : undefined;
+  const { lat, lon } = i?.location ?? {};
+  return {
+    type: "FeatureCollection",
+    features:
+      i && lat != null && lon != null
+        ? [{ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { id: i.incident_id } }]
+        : [],
   };
 }
 
@@ -141,4 +172,74 @@ export function teamIcon(busy: boolean): { width: number; height: number; data: 
   }
   const img = ctx.getImageData(0, 0, size, size);
   return { width: size, height: size, data: img.data };
+}
+
+type IconData = { width: number; height: number; data: Uint8ClampedArray };
+/** Ảnh vẽ bằng canvas ở mật độ 2× (thêm vào bản đồ với `pixelRatio: 2`). */
+const ICON_SCALE = 2;
+const ICON_FONT = '"Be Vietnam Pro", system-ui, sans-serif';
+
+function drawIcon(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): IconData {
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(width * ICON_SCALE);
+  c.height = Math.ceil(height * ICON_SCALE);
+  const ctx = c.getContext("2d")!;
+  ctx.scale(ICON_SCALE, ICON_SCALE);
+  draw(ctx);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  return { width: c.width, height: c.height, data: img.data };
+}
+
+function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+/** Đường kính (px CSS) của dấu nhóm theo số sự vụ bên trong. */
+export function clusterDiameter(count: number): number {
+  return count < 10 ? 28 : count < 100 ? 32 : 36;
+}
+
+/**
+ * Dấu nhóm sự vụ: đĩa trắng có số sự vụ (chữ màu mực, tương phản cao trên mọi nền), vòng màu theo mức cao nhất
+ * còn mở bên trong, viền ngoài màu mực để nổi trên nền sáng. Nhóm chỉ gồm sự vụ đã đóng thì vẽ mờ.
+ */
+export function clusterIcon(count: number, rank: number): IconData {
+  const d = clusterDiameter(count);
+  const size = d + 2;
+  const c = size / 2;
+  const label = count > 999 ? "999+" : String(count);
+  return drawIcon(size, size, (ctx) => {
+    ctx.globalAlpha = rank === MARKER_RANK.closed ? 0.55 : 1;
+    disc(ctx, c, c, d / 2 + 1, MAP_COLORS.ink);
+    disc(ctx, c, c, d / 2, rankColor(rank));
+    disc(ctx, c, c, d / 2 - 4.5, "#ffffff");
+    ctx.fillStyle = MAP_COLORS.ink;
+    ctx.font = `700 ${label.length > 2 ? 10.5 : 12.5}px ${ICON_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, c, c + 0.5);
+  });
+}
+
+/** Nhãn chữ "P1" gắn cạnh dấu: P1 nhận ra được cả khi không phân biệt màu (chữ trắng trên đỏ, tương phản 5,4:1). */
+export function p1TagIcon(): IconData {
+  const w = 21;
+  const h = 14;
+  return drawIcon(w, h, (ctx) => {
+    ctx.beginPath();
+    ctx.roundRect(0.75, 0.75, w - 1.5, h - 1.5, 3);
+    ctx.fillStyle = MAP_COLORS.P1;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 9.5px ${ICON_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P1", w / 2, h / 2 + 0.5);
+  });
 }

@@ -1,0 +1,227 @@
+/**
+ * Lớp sự vụ trên bản đồ: nguồn GeoJSON gom cụm, kiểu vẽ, và việc gì xảy ra khi bấm vào một nhóm.
+ *
+ * Nhiều sự vụ chỉ có tọa độ tâm xã hoặc tâm thôn nên trùng nhau (S1: 49 sự vụ trên 15 điểm, có điểm 9 sự vụ).
+ * Nguồn gom chúng thành một dấu có số đếm, tô theo mức cao nhất còn mở bên trong. Bấm để phóng to; nếu trùng tọa
+ * độ hoặc đã ở mức tối đa thì mở danh sách để chọn từng sự vụ. Mọi nhãn trên dấu là ảnh vẽ bằng canvas (xem
+ * `geo.ts`), nên chạy được cả khi chưa có phông glyph của nền bản đồ.
+ */
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "maplibre-gl";
+import type { IncidentView } from "@/lib/api/types";
+import { MAP_MAX_ZOOM } from "@/lib/config";
+import { MAP_COLORS, MARKER_KEYS, MARKER_RANK, type MarkerKey, clusterDiameter, markerKey } from "./geo";
+
+export const INCIDENT_SOURCE = "incidents";
+export const SELECTED_SOURCE = "selected";
+export const P1_TAG_IMAGE = "p1-tag";
+const CLUSTER_IMAGE = "cluster:";
+
+/** Lớp bấm được, lớp trên cùng trước (thứ tự của `queryRenderedFeatures`). */
+export const CLICKABLE_LAYERS = ["inc-p1-tag", "inc-clusters", "inc-points"];
+
+/** Bán kính vòng chọn (px): bao trọn cả dấu nhóm lớn nhất, nên vẫn thấy khi sự vụ đang chọn nằm trong nhóm. */
+export const SELECT_RING_RADIUS = 21;
+
+const countKey = (k: MarkerKey) => `n_${k}`;
+
+/** Tùy chọn gom cụm của nguồn `incidents` (trải vào `addSource`). */
+export const INCIDENT_CLUSTER = {
+  cluster: true,
+  // Lớn hơn đường kính dấu nhóm lớn nhất để hai dấu không đè lên nhau.
+  clusterRadius: 44,
+  // Gom tới tận mức phóng to tối đa: sự vụ trùng tọa độ luôn là một dấu có số đếm, không bao giờ chồng khuất nhau.
+  clusterMaxZoom: MAP_MAX_ZOOM,
+  clusterProperties: {
+    top: ["max", ["get", "rank"]],
+    ...Object.fromEntries(MARKER_KEYS.map((k) => [countKey(k), ["+", ["case", ["==", ["get", "key"], k], 1, 0]]])),
+  } as Record<string, [string, unknown]>,
+};
+
+/** Bán kính chấm đơn theo số người đã biết: [số người, px]. */
+const DOT_STOPS: [number, number][] = [
+  [1, 5.5],
+  [4, 7],
+  [10, 9],
+  [30, 12],
+  [100, 16],
+];
+const byPeople = (out: (r: number) => unknown) =>
+  ["interpolate", ["linear"], ["get", "people"], ...DOT_STOPS.flatMap(([n, r]) => [n, out(r)])] as ExpressionSpecification;
+const DOT_RADIUS = byPeople((r) => r);
+const DOT_STROKE = ["case", ["get", "assigned"], 2.5, 1.5] as ExpressionSpecification;
+/** Viền mực ngoài cùng của chấm: chấm màu sáng (chờ duyệt, P2) vẫn có ranh rõ trên nền sáng. */
+const HALO = 1.25;
+
+/** Nhãn P1 đặt chéo lên góc phải, mép dưới trái chạm mép dấu: không che tâm dấu, lớn dần theo cỡ dấu. */
+const tagOffset = (outerRadius: number): ExpressionSpecification => {
+  const d = Math.round(outerRadius * 0.6 * 2) / 2;
+  return ["literal", [d, -d]];
+};
+const TAG_OFFSET = [
+  "case",
+  ["has", "point_count"],
+  [
+    "step",
+    ["get", "point_count"],
+    tagOffset(clusterDiameter(1) / 2 + 1),
+    10,
+    tagOffset(clusterDiameter(10) / 2 + 1),
+    100,
+    tagOffset(clusterDiameter(100) / 2 + 1),
+  ],
+  byPeople((r) => tagOffset(r + 1.5 + HALO)),
+] as ExpressionSpecification;
+
+const SINGLE: FilterSpecification = ["!", ["has", "point_count"]];
+const CLOSED_FADE = (closed: number) => ["case", ["get", "closed"], closed, 1] as ExpressionSpecification;
+
+/** Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, nhãn P1, vòng chọn. */
+export function incidentLayers(): LayerSpecification[] {
+  return [
+    {
+      id: "inc-halo",
+      type: "circle",
+      source: INCIDENT_SOURCE,
+      filter: SINGLE,
+      layout: { "circle-sort-key": ["get", "rank"] },
+      paint: {
+        "circle-color": MAP_COLORS.ink,
+        "circle-radius": ["+", DOT_RADIUS, DOT_STROKE, HALO],
+        "circle-opacity": CLOSED_FADE(0.3),
+      },
+    },
+    {
+      id: "inc-points",
+      type: "circle",
+      source: INCIDENT_SOURCE,
+      filter: SINGLE,
+      layout: { "circle-sort-key": ["get", "rank"] },
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": DOT_RADIUS,
+        "circle-opacity": CLOSED_FADE(0.3),
+        "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, "#ffffff"],
+        "circle-stroke-width": DOT_STROKE,
+        "circle-stroke-opacity": CLOSED_FADE(0.4),
+      },
+    },
+    {
+      id: "inc-clusters",
+      type: "symbol",
+      source: INCIDENT_SOURCE,
+      filter: ["has", "point_count"],
+      layout: {
+        "icon-image": ["concat", CLUSTER_IMAGE, ["get", "point_count"], ":", ["get", "top"]],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "symbol-sort-key": ["get", "top"],
+      },
+    },
+    {
+      id: "inc-p1-tag",
+      type: "symbol",
+      source: INCIDENT_SOURCE,
+      // Chấm đơn P1 còn mở, hoặc nhóm có ít nhất một P1 còn mở (hạng cao nhất là P1).
+      filter: ["==", ["coalesce", ["get", "top"], ["get", "rank"]], MARKER_RANK.P1],
+      layout: {
+        "icon-image": P1_TAG_IMAGE,
+        "icon-anchor": "bottom-left",
+        "icon-offset": TAG_OFFSET,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+    },
+    {
+      id: "inc-selected-halo",
+      type: "circle",
+      source: SELECTED_SOURCE,
+      paint: {
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-radius": SELECT_RING_RADIUS,
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 5,
+      },
+    },
+    {
+      id: "inc-selected",
+      type: "circle",
+      source: SELECTED_SOURCE,
+      paint: {
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-radius": SELECT_RING_RADIUS + 1.25,
+        "circle-stroke-color": MAP_COLORS.ink,
+        "circle-stroke-width": 2.5,
+      },
+    },
+  ];
+}
+
+/** Đọc mã ảnh do lớp `inc-clusters` sinh ra (`cluster:<số sự vụ>:<hạng cao nhất>`); mã khác trả null. */
+export function parseClusterImage(id: string): { count: number; top: number } | null {
+  const m = /^cluster:(\d+):(\d+)$/.exec(id);
+  if (!m) return null;
+  const count = Number(m[1]);
+  const top = Number(m[2]);
+  return count >= 1 && top <= MARKER_RANK.P1 ? { count, top } : null;
+}
+
+/** Lệch dưới khoảng 1 m (1e-5 độ) coi là cùng một điểm. */
+const SAME_SPOT_DEG = 1e-5;
+
+export function sameSpot(coords: readonly (readonly number[])[]): boolean {
+  const [first] = coords;
+  if (!first) return true;
+  return coords.every(
+    ([lon, lat]) => Math.abs(lon - first[0]) < SAME_SPOT_DEG && Math.abs(lat - first[1]) < SAME_SPOT_DEG,
+  );
+}
+
+export type ClusterAction = { kind: "zoom"; zoom: number } | { kind: "list"; samePlace: boolean };
+
+/**
+ * Bấm vào một nhóm: phóng tới mức nhóm tách ra. Nếu các sự vụ trùng tọa độ, hoặc chỉ tách được khi vượt mức phóng
+ * to tối đa, thì mở danh sách để người trực chọn từng sự vụ.
+ */
+export function clusterClickAction(o: {
+  leaves: readonly (readonly number[])[];
+  expansionZoom: number;
+  zoom: number;
+  maxZoom: number;
+}): ClusterAction {
+  const samePlace = sameSpot(o.leaves);
+  const target = Math.min(o.expansionZoom, o.maxZoom);
+  if (samePlace || o.expansionZoom > o.maxZoom || target <= o.zoom) return { kind: "list", samePlace };
+  return { kind: "zoom", zoom: target };
+}
+
+/** Sự vụ tại một điểm theo thứ tự hàng đợi: mức cao trước, đã đóng cuối; cùng mức thì khẩn hơn trước. */
+export function orderSpot(ids: readonly string[], incidents: IncidentView[]): IncidentView[] {
+  const byId = new Map(incidents.map((i) => [i.incident_id, i]));
+  return ids
+    .flatMap((id) => byId.get(id) ?? [])
+    .sort(
+      (a, b) =>
+        MARKER_RANK[markerKey(b)] - MARKER_RANK[markerKey(a)] ||
+        (b.urgency ?? -1) - (a.urgency ?? -1) ||
+        (a.ticket_code ?? "").localeCompare(b.ticket_code ?? ""),
+    );
+}
+
+const SUMMARY_VI: Record<MarkerKey, string> = {
+  P1: "P1",
+  CHO_NGUOI_DUYET: "chờ người duyệt",
+  P2: "P2",
+  P3: "P3",
+  none: "chưa xếp mức",
+  closed: "đã đóng",
+};
+
+/** Tóm tắt một nhóm cho chú thích khi rê chuột, ví dụ "9 sự vụ · 2 P1 · 3 P2 · 1 đã đóng". */
+export function clusterSummaryVi(props: Record<string, unknown>): string {
+  const parts = [`${Number(props.point_count)} sự vụ`];
+  for (const k of MARKER_KEYS) {
+    const n = Number(props[countKey(k)] ?? 0);
+    if (n > 0) parts.push(`${n} ${SUMMARY_VI[k]}`);
+  }
+  return parts.join(" · ");
+}

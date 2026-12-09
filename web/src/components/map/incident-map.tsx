@@ -2,14 +2,37 @@
 
 import { cn } from "cn";
 import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
-import type { GeoJSONSource, Map as MLMap, Marker, Popup } from "maplibre-gl";
+import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
 import { DEPTH_VI, PRIORITY_VI } from "@/lib/vocab";
 import { type BasemapFiles, basemapStyle } from "./basemap";
-import { MAP_COLORS, graticule, inMapArea, incidentFeatures, teamFeatures, teamIcon } from "./geo";
+import {
+  MAP_COLORS,
+  clusterIcon,
+  graticule,
+  inMapArea,
+  incidentFeatures,
+  p1TagIcon,
+  selectedFeature,
+  teamFeatures,
+  teamIcon,
+} from "./geo";
+import {
+  CLICKABLE_LAYERS,
+  INCIDENT_CLUSTER,
+  INCIDENT_SOURCE,
+  P1_TAG_IMAGE,
+  SELECTED_SOURCE,
+  clusterClickAction,
+  clusterSummaryVi,
+  incidentLayers,
+  orderSpot,
+  parseClusterImage,
+} from "./incident-layers";
+import { SpotList } from "./spot-list";
 
 export interface IncidentMapProps {
   incidents: IncidentView[];
@@ -50,6 +73,9 @@ async function basemapStatus(): Promise<BasemapFiles> {
 
 let protocolReady = false;
 
+/** Danh sách đang mở cho một điểm có nhiều sự vụ (`key` đổi mỗi lần mở để đưa tiêu điểm vào lại). */
+type Spot = { ids: string[]; samePlace: boolean; key: number };
+
 /** Bản đồ sự vụ: chạy hoàn toàn cục bộ (PMTiles trong public/ hoặc nền trống), không gọi Internet. */
 export function IncidentMap(props: IncidentMapProps) {
   const { incidents, teams, flood, selectedId, pinMode, pendingPin, pinTarget } = props;
@@ -60,6 +86,15 @@ export function IncidentMap(props: IncidentMapProps) {
   const [ready, setReady] = useState(false);
   const [basemap, setBasemap] = useState<BasemapFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const spotSeq = useRef(0);
+
+  // Đóng danh sách của một điểm khi người trực chọn sự vụ ở nơi khác (hàng đợi, J/K, chấm khác) hoặc bắt đầu ghim.
+  const [seen, setSeen] = useState({ selectedId, pinMode });
+  if (seen.selectedId !== selectedId || seen.pinMode !== pinMode) {
+    setSeen({ selectedId, pinMode });
+    if (spot && (pinMode || (selectedId && !spot.ids.includes(selectedId)))) setSpot(null);
+  }
 
   // Gọi lại mới nhất cho trình xử lý sự kiện của bản đồ (đăng ký một lần).
   const live = useRef(props);
@@ -120,6 +155,12 @@ export function IncidentMap(props: IncidentMapProps) {
         const m = map;
         m.addImage("team-ready", teamIcon(false), { pixelRatio: 2 });
         m.addImage("team-busy", teamIcon(true), { pixelRatio: 2 });
+        m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
+        // Dấu nhóm (số sự vụ + màu mức cao nhất) vẽ khi lần đầu cần tới, không cần phông glyph.
+        m.setMissingStyleImageResolver((id) => {
+          const c = parseClusterImage(id);
+          if (c && !m.hasImage(id)) m.addImage(id, clusterIcon(c.count, c.top), { pixelRatio: 2 });
+        });
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
         if (!tiles) {
@@ -175,69 +216,33 @@ export function IncidentMap(props: IncidentMapProps) {
             "icon-ignore-placement": true,
           },
         });
-        m.addSource("incidents", { type: "geojson", data: empty });
-        const radius = [
-          "interpolate",
-          ["linear"],
-          ["get", "people"],
-          1,
-          5.5,
-          4,
-          7,
-          10,
-          9,
-          30,
-          12,
-          100,
-          16,
-        ] as const;
-        m.addLayer({
-          id: "inc-points",
-          type: "circle",
-          source: "incidents",
-          layout: { "circle-sort-key": ["get", "rank"] },
-          paint: {
-            "circle-color": ["get", "color"],
-            "circle-radius": radius as never,
-            "circle-opacity": ["case", ["get", "closed"], 0.3, 1],
-            "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, "#ffffff"],
-            "circle-stroke-width": ["case", ["get", "assigned"], 2.5, 1.5],
-            "circle-stroke-opacity": ["case", ["get", "closed"], 0.4, 1],
-          },
-        });
-        m.addLayer({
-          id: "inc-selected",
-          type: "circle",
-          source: "incidents",
-          filter: ["==", ["get", "id"], ""],
-          paint: {
-            "circle-color": "rgba(0,0,0,0)",
-            "circle-radius": ["+", radius as never, 5] as never,
-            "circle-stroke-color": MAP_COLORS.ink,
-            "circle-stroke-width": 2.5,
-          },
-        });
+        m.addSource(INCIDENT_SOURCE, { type: "geojson", data: empty, ...INCIDENT_CLUSTER });
+        m.addSource(SELECTED_SOURCE, { type: "geojson", data: empty });
+        for (const layer of incidentLayers()) m.addLayer(layer);
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
-        m.on("mousemove", "inc-points", (e) => {
+        m.on("mousemove", CLICKABLE_LAYERS, (e) => {
           if (live.current.pinMode) return;
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
           if (!f) return;
-          const p = f.properties as { ticket: string; priority: string; imprecise: boolean };
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
           const strong = document.createElement("strong");
-          strong.textContent = `${PRIORITY_VI[p.priority as keyof typeof PRIORITY_VI] ?? "Chưa xếp"} · ${p.ticket}`;
-          el.appendChild(strong);
-          if (p.imprecise) {
-            const s = document.createElement("div");
-            s.textContent = "Vị trí ước lượng (vòng nét đứt)";
-            el.appendChild(s);
+          const hint = document.createElement("div");
+          if (f.properties.cluster) {
+            strong.textContent = clusterSummaryVi(f.properties);
+            hint.textContent = "Bấm để phóng to hoặc xem danh sách";
+          } else {
+            const p = f.properties as { ticket: string; priority: string; imprecise: boolean };
+            strong.textContent = `${PRIORITY_VI[p.priority as keyof typeof PRIORITY_VI] ?? "Chưa xếp"} · ${p.ticket}`;
+            if (p.imprecise) hint.textContent = "Vị trí ước lượng (vòng nét đứt)";
           }
+          el.appendChild(strong);
+          if (hint.textContent) el.appendChild(hint);
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
-        m.on("mouseleave", "inc-points", () => {
+        m.on("mouseleave", CLICKABLE_LAYERS, () => {
           m.getCanvas().style.cursor = "";
           popup.remove();
         });
@@ -253,7 +258,9 @@ export function IncidentMap(props: IncidentMapProps) {
         });
         m.on("mouseleave", "teams", () => popup.remove());
         m.on("mousemove", "flood-fill", (e) => {
-          if (live.current.pinMode || m.queryRenderedFeatures(e.point, { layers: ["inc-points", "teams"] }).length) return;
+          if (live.current.pinMode || m.queryRenderedFeatures(e.point, { layers: [...CLICKABLE_LAYERS, "teams"] }).length) {
+            return;
+          }
           const f = e.features?.[0];
           if (!f) return;
           const p = f.properties as { zone_id: string; depth_class: string };
@@ -264,13 +271,51 @@ export function IncidentMap(props: IncidentMapProps) {
         });
         m.on("mouseleave", "flood-fill", () => popup.remove());
 
+        /** Bấm một nhóm: phóng tới mức tách nhóm, hoặc mở danh sách nếu trùng tọa độ / đã ở mức tối đa. */
+        const openCluster = async (f: MapGeoJSONFeature) => {
+          const src = m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined;
+          if (!src) return;
+          const clusterId = Number(f.properties.cluster_id);
+          const center = (f.geometry as GeoJSON.Point).coordinates as [number, number];
+          try {
+            const [leaves, expansionZoom] = await Promise.all([
+              src.getClusterLeaves(clusterId, Number(f.properties.point_count), 0),
+              src.getClusterExpansionZoom(clusterId),
+            ]);
+            const action = clusterClickAction({
+              leaves: leaves.map((l) => (l.geometry as GeoJSON.Point).coordinates),
+              expansionZoom,
+              zoom: m.getZoom(),
+              maxZoom: MAP_MAX_ZOOM,
+            });
+            if (action.kind === "zoom") {
+              setSpot(null);
+              m.easeTo({ center, zoom: action.zoom, duration: 450 });
+            } else {
+              spotSeq.current += 1;
+              const ids = leaves.map((l) => String(l.properties?.id ?? "")).filter(Boolean);
+              setSpot({ ids, samePlace: action.samePlace, key: spotSeq.current });
+            }
+          } catch {
+            // Dữ liệu vừa đổi (SSE) nên nhóm không còn: bỏ qua, người trực bấm lại nhóm mới.
+          }
+        };
+
         m.on("click", (e) => {
           if (live.current.pinMode) {
             live.current.onPick([Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))]);
             return;
           }
-          const hit = m.queryRenderedFeatures(e.point, { layers: ["inc-points"] });
-          const id = hit[0]?.properties?.id as string | undefined;
+          const f = m.queryRenderedFeatures(e.point, { layers: CLICKABLE_LAYERS })[0];
+          if (!f) {
+            setSpot(null);
+            return;
+          }
+          if (f.properties.cluster) {
+            void openCluster(f);
+            return;
+          }
+          const id = f.properties.id as string | undefined;
           if (id) live.current.onSelect(id);
         });
         setReady(true);
@@ -289,6 +334,8 @@ export function IncidentMap(props: IncidentMapProps) {
   }, []);
 
   const features = useMemo(() => incidentFeatures(incidents), [incidents]);
+  const selection = useMemo(() => selectedFeature(incidents, selectedId), [incidents, selectedId]);
+  const spotItems = useMemo(() => (spot ? orderSpot(spot.ids, incidents) : []), [spot, incidents]);
   const missing = useMemo(() => incidents.filter((i) => i.location.lat == null).length, [incidents]);
   // Bản đồ khóa trong tỉnh: điểm ngoài khung không thể hiện ra, nên phải báo thay vì lặng lẽ giấu đi.
   const offMap = useMemo(
@@ -299,9 +346,16 @@ export function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
-    (m.getSource("incidents") as GeoJSONSource | undefined)?.setData(features.points);
+    (m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined)?.setData(features.points);
     (m.getSource("areas") as GeoJSONSource | undefined)?.setData(features.areas);
   }, [ready, features]);
+
+  // Vòng chọn theo tọa độ của sự vụ đang chọn: thấy được cả khi sự vụ đang nằm trong một nhóm.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    (m.getSource(SELECTED_SOURCE) as GeoJSONSource | undefined)?.setData(selection);
+  }, [ready, selection]);
 
   useEffect(() => {
     const m = mapRef.current;
@@ -315,12 +369,10 @@ export function IncidentMap(props: IncidentMapProps) {
     (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
   }, [ready, flood]);
 
-  // Đánh dấu và đưa sự vụ đang chọn vào khung nhìn (chỉ khi đổi lựa chọn).
+  // Đưa sự vụ đang chọn vào khung nhìn (chỉ khi đổi lựa chọn).
   useEffect(() => {
     const m = mapRef.current;
-    if (!ready || !m) return;
-    m.setFilter("inc-selected", ["==", ["get", "id"], selectedId ?? ""]);
-    if (!selectedId) return;
+    if (!ready || !m || !selectedId) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
     if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
       m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), 11), duration: 450 });
@@ -396,6 +448,20 @@ export function IncidentMap(props: IncidentMapProps) {
         )}
       </div>
 
+      {spot && spotItems.length > 0 && (
+        <SpotList
+          key={spot.key}
+          items={spotItems}
+          samePlace={spot.samePlace}
+          selectedId={selectedId}
+          onSelect={props.onSelect}
+          onClose={() => {
+            setSpot(null);
+            mapRef.current?.getCanvas().focus();
+          }}
+        />
+      )}
+
       <button
         type="button"
         onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
@@ -411,13 +477,30 @@ export function IncidentMap(props: IncidentMapProps) {
   );
 }
 
+/** Chấm mẫu trong chú giải: cùng viền trắng và viền mực ngoài như trên bản đồ. */
 function Dot({ color, ring }: { color: string; ring?: string }) {
+  const inner = ring ? 2.5 : 1.5;
   return (
     <span
       className="inline-block size-3 shrink-0 rounded-full"
-      style={{ background: color, boxShadow: `0 0 0 ${ring ? 2.5 : 1.5}px ${ring ?? "#fff"}` }}
+      style={{
+        background: color,
+        boxShadow: `0 0 0 ${inner}px ${ring ?? "#fff"}, 0 0 0 ${inner + 1.25}px ${MAP_COLORS.ink}`,
+      }}
       aria-hidden
     />
+  );
+}
+
+function P1Tag() {
+  return (
+    <span
+      className="inline-grid h-3.5 shrink-0 place-items-center rounded-[3px] px-1 text-[0.5625rem] leading-none font-bold text-white"
+      style={{ background: MAP_COLORS.P1 }}
+      aria-hidden
+    >
+      P1
+    </span>
   );
 }
 
@@ -427,7 +510,8 @@ function MapLegend() {
       <p className="mb-1 font-semibold">Chú giải</p>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
         <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P1} /> P1
+          <Dot color={MAP_COLORS.P1} />
+          <P1Tag /> P1 · gắn nhãn chữ
         </li>
         <li className="flex items-center gap-1.5">
           <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ người duyệt
@@ -444,6 +528,16 @@ function MapLegend() {
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-3 shrink-0 border-2 border-white bg-ink outline-1 outline-ink" aria-hidden />
           Đội cứu hộ (tổng hợp)
+        </li>
+        <li className="col-span-2 flex items-center gap-1.5">
+          <span
+            className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-white text-[0.625rem] leading-none font-bold text-ink"
+            style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
+            aria-hidden
+          >
+            9
+          </span>
+          Nhóm: số sự vụ, vòng màu theo mức cao nhất. Bấm để phóng to hoặc xem danh sách
         </li>
         <li className="col-span-2 flex items-center gap-1.5">
           <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
