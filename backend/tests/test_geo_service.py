@@ -7,7 +7,8 @@ import pytest
 from pydantic import SecretStr
 
 from cuunan.config import OperatingMode
-from cuunan.domain.enums import LocationResolution
+from cuunan.domain.enums import LocationResolution, Verdict
+from cuunan.domain.models import PolicyVerdict
 from cuunan.geo import AdminResolver, locate
 from cuunan.geo.cache import GeoCache
 from cuunan.geo.service import (
@@ -51,7 +52,7 @@ def wall() -> WallClock:
 def make(settings, resolver, wall):
     """Dựng GeoService với cấu hình Goong giả; mặc định ONLINE."""
 
-    def _make(handler=None, *, ledger=None, **overrides):
+    def _make(handler=None, *, ledger=None, rules=None, **overrides):
         cfg = {
             "mode": OperatingMode.ONLINE,
             "geo_provider": "goong",
@@ -61,7 +62,8 @@ def make(settings, resolver, wall):
         }
         s = settings.model_copy(update=cfg)
         transport = httpx.MockTransport(handler) if handler is not None else None
-        return GeoService(s, PolicyEngine(ledger), resolver, transport=transport, clock=wall)
+        policy = PolicyEngine(ledger) if rules is None else PolicyEngine(ledger, rules=rules)
+        return GeoService(s, policy, resolver, transport=transport, clock=wall)
 
     return _make
 
@@ -294,8 +296,28 @@ def test_suggest_with_personal_data_is_blocked_by_pol_007(make):
     assert not r.live_used
     assert "POL-007" in (r.note_vi or "")
     assert fake.requests == []
-    assert [e.action for e in ledger] == ["POLICY:CHAN"]
-    assert "Nguyễn" not in str([e.model_dump() for e in ledger])
+    assert geo.status().metrics["blocked_policy"] == 1
+    assert geo.status().calls_today == 0  # lượt giữ chỗ được trả lại
+
+
+def test_blocked_suggest_keystrokes_do_not_grow_the_ledger(make, resolver):
+    """Hồi quy: mỗi lần gõ một SĐT vào ô gợi ý từng thêm một dòng POLICY:CHAN vào nhật ký."""
+    ledger = DecisionLedger()
+    fake = FakeGoong()
+    geo = make(fake, ledger=ledger)
+    for i in range(20):
+        geo.suggest(f"0900000{i:03d}")
+    assert len(ledger) == 0
+    assert geo.status().metrics["blocked_policy"] == 20
+    assert fake.requests == []
+
+    # ứng viên cho một sự vụ (gắn sự vụ) vẫn ghi dòng POLICY:CHAN khi bị chặn
+    def block_all(_action):
+        return PolicyVerdict(rule_id="POL-T", verdict=Verdict.CHAN, reason_vi="chặn để kiểm thử")
+
+    text = "Kẹt ở thôn Mỹ Xuân, xã Hòa Thịnh, Đắk Lắk"
+    make(fake, ledger=ledger, rules=(block_all,)).candidates_for_incident(locate(text, resolver), [text])
+    assert [e.action for e in ledger][:1] == ["POLICY:CHAN"]
 
 
 # ------------------------------------------------------------------ ứng viên cho sự vụ
@@ -546,3 +568,171 @@ def test_timeout_is_reported_without_url(make):
     assert "1.5 giây" in note
     assert "goong.test" not in note
     assert FAKE_KEY not in note
+
+
+# ------------------------------------------------------------------ hồi quy sau phản biện
+@pytest.mark.parametrize("ref", ["goong:a.b.c.d", "goong:x/y/zzzz", "goong:%%%%%%", "goong:" + "a" * 600])
+def test_malformed_place_ref_spends_nothing_and_never_trips_the_breaker(make, ref):
+    fake = FakeGoong()
+    geo = make(fake, geo_breaker_fails=3)
+    for _ in range(5):
+        assert geo.place(ref) is None
+    st = geo.status()
+    assert fake.requests == []
+    assert st.calls_today == 0
+    assert st.breaker_open_until is None
+    assert st.active
+
+
+def test_place_ids_goong_does_not_know_do_not_trip_the_breaker(make):
+    """Goong trả lời bình thường ("không có mã này"): tốn lượt nhưng không phải lỗi dịch vụ."""
+
+    def unknown(request):
+        if request.url.path.endswith("detail"):
+            return json_response({"status": "INVALID_REQUEST"})
+        return None
+
+    fake = FakeGoong(unknown)
+    geo = make(fake, geo_breaker_fails=3)
+    for i in range(5):
+        with pytest.raises(GeoUnavailableError):
+            geo.place(f"goong:pid-khong-co-{i}")
+    st = geo.status()
+    assert st.calls_today == 5
+    assert st.breaker_open_until is None
+    assert st.last_error == "INVALID_REQUEST"
+    assert geo.suggest("hoa thinh tay hoa").live_used
+
+
+def test_place_without_operator_uses_cache_only(make):
+    fake = FakeGoong()
+    geo = make(fake)
+    with pytest.raises(GeoUnavailableError) as ei:
+        geo.place("goong:pid-thon-my-xuan", live=False)
+    assert "bàn trực" in ei.value.reason_vi
+    assert fake.requests == []
+    assert geo.place("goong:pid-thon-my-xuan") is not None  # người trực: gọi Goong, lưu bộ đệm
+    cached = geo.place("goong:pid-thon-my-xuan", live=False)
+    assert cached is not None
+    assert cached.source == "cached"
+    assert len(fake.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"status": "OK", "predictions": 5}, {"status": "OK", "predictions": {"a": 1}}, {"predictions": "x"}],
+)
+def test_malformed_goong_body_keeps_local_suggestions(make, body):
+    fake = FakeGoong(lambda r: json_response(body) if r.url.path.endswith("autocomplete") else None)
+    geo = make(fake)
+    r = geo.suggest("hoa thinh")
+    assert not r.live_used
+    assert r.items  # danh bạ cục bộ vẫn trả
+    assert r.note_vi == "Goong trả về dữ liệu không đọc được"
+    st = geo.status()
+    assert st.last_error == "BAD_RESPONSE"
+    assert st.metrics["live_errors"] == 1
+
+
+def test_unexpected_parse_error_is_contained(make, monkeypatch):
+    from cuunan.geo.online import goong
+
+    def boom(*_a, **_k):
+        raise TypeError("'int' object is not iterable")
+
+    monkeypatch.setattr(goong.GoongClient, "autocomplete", boom)
+    geo = make(FakeGoong())
+    r = geo.suggest("hoa thinh")
+    assert r.items
+    assert r.note_vi == "Goong trả về dữ liệu không đọc được"
+    assert geo.status().last_error == "BAD_RESPONSE"
+
+
+def test_yesterdays_key_quota_never_blocks_today(make, wall):
+    """Hồi quy: sau nửa đêm, một lượt quá giờ từng chép lại Remaining=150 của hôm qua và khóa cả ngày."""
+    state = {"timeout": False}
+
+    def handler(request):
+        if state["timeout"]:
+            raise httpx.ReadTimeout("quá giờ", request=request)
+        return json_response({"status": "OK", "predictions": []}, remaining=150)
+
+    wall.t = datetime(2026, 12, 10, 16, 50, tzinfo=UTC)  # 23:50 giờ Việt Nam
+    geo = make(FakeGoong(handler), geo_daily_limit=800)
+    assert geo.suggest("hoa thinh mot").live_used  # khóa đã dùng 850/1000 hôm nay
+    assert not geo.status().active
+    wall.t += timedelta(hours=1)  # 00:50 hôm sau
+    st = geo.status()
+    assert st.active
+    assert st.quota_remaining is None
+    state["timeout"] = True
+    assert not geo.suggest("hoa thinh hai").live_used
+    state["timeout"] = False
+    st = geo.status()
+    assert st.active, st.reason_vi
+    assert st.quota_remaining is None  # không lấy lại số của hôm qua
+
+
+def test_key_quota_block_is_reprobed_once_after_a_while(make, wall):
+    """Goong không công bố giờ đặt lại hạn mức: chặn chỉ theo header thì thử lại một lượt sau 15 phút."""
+    fake = FakeGoong()
+    fake.remaining = 151  # → header Remaining=150: khóa đã dùng 850/1000
+    geo = make(fake, geo_daily_limit=800)
+    assert geo.suggest("hoa thinh mot").live_used
+    blocked = geo.suggest("hoa thinh hai")
+    assert not blocked.live_used
+    assert "Khóa Goong báo đã dùng 850/1000" in (blocked.note_vi or "")
+    wall.t += timedelta(minutes=16)
+    assert geo.status().active
+    fake.remaining = 1001  # Goong đã đặt lại hạn mức
+    assert geo.suggest("hoa thinh ba").live_used  # lượt thử lại làm mới header
+    assert geo.suggest("hoa thinh bon").live_used
+    assert len(fake.requests) == 3
+
+
+def test_reprobe_lets_only_one_call_through(make, wall):
+    fake = FakeGoong()
+    fake.remaining = 151
+    geo = make(fake, geo_daily_limit=800)
+    geo.suggest("hoa thinh mot")
+    wall.t += timedelta(minutes=16)
+    results = [geo.suggest(f"hoa thinh {i}").live_used for i in range(2, 6)]
+    assert results == [True, False, False, False]  # header vẫn báo hết: chờ thêm một khoảng nữa
+    assert len(fake.requests) == 2
+
+
+def test_parallel_requests_never_exceed_the_daily_cap(make):
+    """Hồi quy: kiểm trần và giữ chỗ từng nằm ở hai khối khóa khác nhau, POL-007 chen giữa."""
+    import threading
+    import time
+
+    def slow_rule(_action) -> None:  # luật không áp dụng, chỉ làm chậm
+        time.sleep(0.005)  # nới rộng khe giữa kiểm trần và giữ chỗ (trước đây 40/40 lượt lọt)
+
+    fake = FakeGoong()
+    fake.remaining = 100_000
+    geo = make(fake, geo_daily_limit=5, rules=(slow_rule,))
+    barrier = threading.Barrier(40)
+
+    def work(i):
+        barrier.wait()
+        geo.suggest(f"hoa thinh {i:02d}")
+
+    threads = [threading.Thread(target=work, args=(i,)) for i in range(40)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(fake.requests) == 5
+    assert geo.status().calls_today == 5
+
+
+def test_breaker_message_is_relative_to_now(make, wall):
+    fake = FakeGoong(lambda r: httpx.Response(502, text="bad gateway"))
+    geo = make(fake, geo_breaker_fails=3, geo_breaker_cooldown_s=300)
+    for i in range(3):
+        geo.suggest(f"hoa thinh {i}")
+    note = geo.suggest("hoa thinh 9").note_vi or ""
+    assert "thêm khoảng 5 phút (theo đồng hồ thực)" in note
+    wall.t += timedelta(seconds=170)
+    assert "thêm khoảng 3 phút" in (geo.suggest("hoa thinh 10").note_vi or "")

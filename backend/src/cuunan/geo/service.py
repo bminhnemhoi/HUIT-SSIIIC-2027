@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import re
 import threading
 from collections import Counter
@@ -32,7 +33,7 @@ from cuunan.domain.models import Location, ProposedAction, in_vietnam
 from cuunan.geo.admin import AdminResolver, GazetteerHit
 from cuunan.geo.cache import GeoCache
 from cuunan.geo.coords import haversine_m
-from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, GoongClient, GoongError
+from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, GoongClient, GoongError, valid_place_id
 from cuunan.geo.ports import GeoCandidate, GeoStatus, Suggestion
 from cuunan.nlp.normalize import PiiVault, fold, has_diacritics, redact_phones
 from cuunan.policy import PolicyEngine
@@ -56,6 +57,10 @@ VN_TZ = timezone(timedelta(hours=7))  # Asia/Ho_Chi_Minh, không có giờ mùa 
 MAX_LIVE_CALLS_PER_REQUEST = 4
 MIN_LIVE_QUERY_CHARS = 3
 ACTOR_ID = "dich-vu-ban-do"
+# Khi chỉ header hạn mức của khóa (X-RateLimit-*) chặn — không phải trần riêng — cho MỘT lượt thử lại sau
+# khoảng này để làm mới header: Goong không công bố giờ đặt lại hạn mức, số cũ có thể đã hết hiệu lực.
+QUOTA_PROBE_AFTER = timedelta(minutes=15)
+OPERATOR_ONLY_VI = "Tra Goong trực tiếp chỉ dành cho bàn trực (cần X-Actor-Id / X-Actor-Role)"
 _RES_RANK = {
     LocationResolution.TOA_DO: 0,
     LocationResolution.SO_NHA: 1,
@@ -402,6 +407,7 @@ class GeoService:
         self._last_error: str | None = None
         self._quota_remaining: int | None = None
         self._quota_limit: int | None = None
+        self._quota_seen_at: datetime | None = None  # lúc nhận header hạn mức gần nhất
         self._metrics: Counter[str] = Counter()
 
     # ------------------------------------------------------------ trạng thái
@@ -422,9 +428,11 @@ class GeoService:
         return self._clock().astimezone(VN_TZ).date()
 
     def _roll_day(self) -> None:
+        """Sang ngày mới (giờ Việt Nam): xóa bộ đếm và mọi số hạn mức của khóa từ hôm qua."""
         today = self._today()
         if today != self._day:
-            self._day, self._calls_today, self._quota_remaining = today, 0, None
+            self._day, self._calls_today = today, 0
+            self._quota_remaining = self._quota_limit = self._quota_seen_at = None
 
     def configured(self) -> tuple[bool, str]:
         """Cổng cấu hình + chế độ (không xét ngắt mạch/hạn mức)."""
@@ -442,23 +450,47 @@ class GeoService:
             )
         return True, f"Đang dùng Goong trực tiếp (chế độ {s.mode.value})"
 
-    def _runtime_block(self, now: datetime) -> tuple[str, str] | None:
-        """(loại, lý do) nếu đang ngắt mạch hoặc hết lượt hôm nay. Gọi trong ``self._lock``."""
+    def _used_by_key(self) -> int:
+        if self._quota_limit is not None and self._quota_remaining is not None:
+            return self._quota_limit - self._quota_remaining
+        return 0
+
+    def _key_quota_blocks(self, now: datetime) -> bool:
+        """Header hạn mức của khóa đang chặn (đã dùng ≥ trần, hoặc còn 0) và chưa tới lúc thử lại."""
+        limit = self._s.geo_daily_limit
+        if not (self._used_by_key() >= limit or self._quota_remaining == 0):
+            return False
+        return self._quota_seen_at is None or now - self._quota_seen_at < QUOTA_PROBE_AFTER
+
+    def _runtime_block(self, now: datetime, *, probe: bool = False) -> tuple[str, str] | None:
+        """(loại, lý do) nếu đang ngắt mạch hoặc hết lượt hôm nay. Gọi trong ``self._lock``.
+
+        ``probe=True`` (chỉ ``_live``): khi header hạn mức đã cũ quá ``QUOTA_PROBE_AFTER``, lượt này được
+        đi để làm mới header, và giữ chỗ thử lại cho riêng nó (các luồng khác vẫn bị chặn).
+        """
         self._roll_day()
         if self._open_until is not None and now < self._open_until:
-            until = self._open_until.astimezone(VN_TZ).strftime("%H:%M")
+            minutes = max(1, math.ceil((self._open_until - now).total_seconds() / 60))
             return (
                 "breaker",
-                f"Tạm ngừng gọi Goong tới {until} sau {self._fails} lỗi liên tiếp ({self._last_error})",
+                f"Tạm ngừng gọi Goong thêm khoảng {minutes} phút (theo đồng hồ thực) sau "
+                f"{self._fails} lỗi liên tiếp ({self._last_error})",
             )
         limit = self._s.geo_daily_limit
-        used_by_key = (
-            self._quota_limit - self._quota_remaining
-            if self._quota_limit is not None and self._quota_remaining is not None
-            else 0
-        )
-        if self._calls_today >= limit or used_by_key >= limit or self._quota_remaining == 0:
+        if self._calls_today >= limit:
             return "budget", f"Đã chạm trần {limit} lượt gọi Goong hôm nay: dùng danh bạ cục bộ và bộ đệm"
+        if self._used_by_key() >= limit or self._quota_remaining == 0:
+            if self._key_quota_blocks(now):
+                used = (
+                    f"{self._used_by_key()}/{self._quota_limit}" if self._quota_limit is not None else "hết"
+                )
+                return (
+                    "budget",
+                    f"Khóa Goong báo đã dùng {used} lượt hôm nay (trần riêng {limit}): dùng danh bạ cục bộ "
+                    "và bộ đệm, thử lại sau ít phút",
+                )
+            if probe:
+                self._quota_seen_at = now  # giữ chỗ: chỉ một lượt thử lại trong mỗi khoảng chờ
         return None
 
     def _bump(self, name: str, n: int = 1) -> None:
@@ -500,10 +532,13 @@ class GeoService:
             self._roll_day()
             limit = self._s.geo_daily_limit
             left = limit - self._calls_today
-            if self._quota_limit is not None and self._quota_remaining is not None:
-                left = min(left, limit - (self._quota_limit - self._quota_remaining))
-            if self._quota_remaining is not None:
-                left = min(left, self._quota_remaining)
+            stale = (
+                self._quota_seen_at is not None and self._clock() - self._quota_seen_at >= QUOTA_PROBE_AFTER
+            )
+            if not stale:  # header cũ: lượt gọi tới sẽ làm mới, đừng chặn theo số cũ
+                left = min(left, limit - self._used_by_key())
+                if self._quota_remaining is not None:
+                    left = min(left, self._quota_remaining)
             return max(left, 0)
 
     # ------------------------------------------------------------ ma trận đường đi (định tuyến)
@@ -546,33 +581,54 @@ class GeoService:
             self._cache.put_many({GeoCache.key("matrix", self.provider, q): v for q, v in items.items()})
 
     # ------------------------------------------------------------ cổng gọi ra ngoài
-    def _live(self, kind: str, query: str, fn: Callable[[GoongClient], T], *, has_coords: bool = False) -> T:
-        """Một lượt gọi Goong sau đủ ba cổng. Ném ``_BlockedError`` (kèm lý do tiếng Việt) nếu không gọi."""
+    def _live(
+        self,
+        kind: str,
+        query: str,
+        fn: Callable[[GoongClient], T],
+        *,
+        has_coords: bool = False,
+        record: bool = True,
+    ) -> T:
+        """Một lượt gọi Goong sau đủ các cổng. Ném ``_BlockedError`` (kèm lý do tiếng Việt) nếu không gọi.
+
+        Kiểm ngắt mạch/hạn mức và giữ chỗ một lượt trong CÙNG một khóa, để các luồng song song không
+        vượt trần; POL-007 từ chối hoặc lỗi phát hiện trên máy (chưa gửi gì) thì trả lại lượt đã giữ.
+        ``record=False``: POL-007 chặn thì không ghi nhật ký (ô gợi ý theo phím gõ), chỉ đếm metrics.
+        """
         ok, reason = self.configured()
         if not ok:
             self._bump("blocked_mode")
             raise _BlockedError(reason, "mode")
         with self._lock:
-            block = self._runtime_block(self._clock())
+            block = self._runtime_block(self._clock(), probe=True)
             if block is not None:
                 self._metrics[f"blocked_{block[0]}"] += 1
                 raise _BlockedError(block[1], "breaker" if block[0] == "breaker" else "budget")
-        decision = self._policy.check(
-            ProposedAction(
-                action="GOI_DICH_VU_BAN_DO",
-                actor_kind=ActorKind.SYSTEM,
-                actor_id=ACTOR_ID,
-                payload={
-                    "kind": kind,
-                    "mode": self._s.mode.value,
-                    "query": query,
-                    "has_coords": has_coords,
-                    "allow_degraded": self._s.geo_live_in_degraded,
-                    "allow_coords": self._s.geo_allow_coords_online,
-                },
+            self._calls_today += 1
+            day = self._day
+        try:
+            decision = self._policy.check(
+                ProposedAction(
+                    action="GOI_DICH_VU_BAN_DO",
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id=ACTOR_ID,
+                    payload={
+                        "kind": kind,
+                        "mode": self._s.mode.value,
+                        "query": query,
+                        "has_coords": has_coords,
+                        "allow_degraded": self._s.geo_live_in_degraded,
+                        "allow_coords": self._s.geo_allow_coords_online,
+                    },
+                ),
+                record=record,
             )
-        )
+        except BaseException:
+            self._refund(day)
+            raise
         if not decision.allowed:
+            self._refund(day)
             self._bump("blocked_policy")
             raise _BlockedError("; ".join(decision.reasons_vi), "policy")
         with self._lock:
@@ -583,24 +639,50 @@ class GeoService:
                     key, self._s.goong_base_url, self._s.geo_timeout_s, self._transport
                 )
             client = self._client
-            self._calls_today += 1  # giữ chỗ trước khi gọi để các luồng song song không vượt trần
         try:
             result = fn(client)
         except GoongError as err:
+            if not err.sent:
+                self._refund(day)
+            else:
+                with self._lock:
+                    self._record_failure(err, client)
+            raise _BlockedError(err.message_vi, "error") from None
+        except Exception as exc:  # phản hồi lạ làm hỏng bước đọc: coi như BAD_RESPONSE, không làm sập API
+            log.warning("goong %s: không đọc được phản hồi (%s)", kind, type(exc).__name__)
+            err = GoongError("BAD_RESPONSE", None, "Goong trả về dữ liệu không đọc được")
             with self._lock:
-                self._record_failure(err)
+                self._record_failure(err, client)
             raise _BlockedError(err.message_vi, "error") from None
         with self._lock:
             self._fails, self._open_until = 0, None
-            self._quota_remaining = client.quota_remaining
-            self._quota_limit = client.quota_limit
+            self._take_quota(client)
             self._metrics["live_calls"] += 1
         return result
 
-    def _record_failure(self, err: GoongError) -> None:
+    def _refund(self, day: date) -> None:
+        """Trả lại lượt đã giữ chỗ (chưa có yêu cầu nào tới Goong). Bỏ qua nếu đã sang ngày mới."""
+        with self._lock:
+            if self._day == day and self._calls_today > 0:
+                self._calls_today -= 1
+
+    def _take_quota(self, client: GoongClient) -> None:
+        """Lấy header hạn mức của CHÍNH lượt vừa gọi (cùng luồng). Gọi trong ``self._lock``."""
+        remaining, limit = client.last_quota()
+        if remaining is None and limit is None:
+            return  # lượt này không có phản hồi (mất mạng, quá giờ): giữ nguyên, không lấy số cũ
+        if remaining is not None:
+            self._quota_remaining = remaining
+        if limit is not None:
+            self._quota_limit = limit
+        self._quota_seen_at = self._clock()
+
+    def _record_failure(self, err: GoongError, client: GoongClient) -> None:
         self._metrics["live_errors"] += 1
         self._last_error = err.code
-        self._quota_remaining = self._client.quota_remaining if self._client else self._quota_remaining
+        self._take_quota(client)
+        if not err.trips_breaker:
+            return  # lỗi của riêng yêu cầu này (mã địa điểm lạ...): Goong vẫn trả lời bình thường
         threshold = self._s.geo_breaker_fails
         self._fails = max(self._fails + 1, threshold if err.fatal or err.rate_limited else 0)
         if self._fails >= threshold:
@@ -705,7 +787,7 @@ class GeoService:
                 remote = [Suggestion.from_dict(x) for x in hit]
             else:
                 try:
-                    remote = self._live("autocomplete", q, lambda c: c.autocomplete(q, limit=5))
+                    remote = self._live("autocomplete", q, lambda c: c.autocomplete(q, limit=5), record=False)
                     live_used = True
                     self._store("autocomplete", q, [s.to_dict() for s in remote])
                 except _BlockedError as b:
@@ -718,17 +800,25 @@ class GeoService:
         return SuggestResult(items=(local + remote)[:limit], live_used=live_used, note_vi=note)
 
     # ------------------------------------------------------------ tra một địa điểm
-    def place(self, ref: str) -> GeoCandidate | None:
-        """``local:<mã>`` (danh bạ) hoặc ``goong:<place_id>`` (bộ đệm, rồi Goong nếu được phép)."""
+    def place(self, ref: str, *, live: bool = True) -> GeoCandidate | None:
+        """``local:<mã>`` (danh bạ) hoặc ``goong:<place_id>`` (bộ đệm, rồi Goong nếu được phép).
+
+        Mã Goong sai dạng → ``None`` (không tốn lượt, không tính vào ngắt mạch). ``live=False``: chỉ
+        bộ đệm; không có thì ``GeoUnavailableError`` (API dùng khi yêu cầu không có danh tính người trực).
+        """
         if ref.startswith("local:"):
             hit = self._resolver.lookup(ref)
             return self._local_candidate(hit) if hit is not None else None
         if not ref.startswith("goong:") or self.provider != "goong":
             return None
         place_id = ref.removeprefix("goong:")
+        if not valid_place_id(place_id):
+            return None
         cached = self._cached("detail", place_id)
         if cached is not None:
             cand = GeoCandidate.from_dict(cached) if cached else None
+        elif not live:
+            raise GeoUnavailableError(OPERATOR_ONLY_VI, "mode")
         else:
             try:
                 cand = self._live("detail", place_id, lambda c: c.place_detail(place_id))

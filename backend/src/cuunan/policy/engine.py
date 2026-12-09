@@ -2,7 +2,9 @@
 
 Thứ tự ưu tiên khi nhiều luật cùng áp dụng: CHAN > HOI_NGUOI > CHO_PHEP. Hành động mà
 không luật nào áp dụng thì mặc định CHO_PHEP (luật được viết theo kiểu liệt kê điều cấm).
-Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định.
+Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định, trừ khi bên gọi xin ``record=False``:
+chỉ dùng cho thao tác không gắn sự vụ, lặp theo phím gõ và bị chặn thì không có gì rời hệ thống (ô gợi ý
+địa chỉ). Bên gọi khi đó tự đếm số lần bị chặn (metrics của GeoService).
 """
 
 from __future__ import annotations
@@ -63,11 +65,11 @@ class PolicyEngine:
         self._ledger = ledger
         self._rules = rules
 
-    def check(self, action: ProposedAction) -> PolicyDecision:
+    def check(self, action: ProposedAction, *, record: bool = True) -> PolicyDecision:
         verdicts = tuple(v for rule in self._rules if (v := rule(action)) is not None)
         final = max((v.verdict for v in verdicts), key=_RANK.__getitem__, default=Verdict.CHO_PHEP)
         decision = PolicyDecision(final, verdicts)
-        if final != Verdict.CHO_PHEP and self._ledger is not None:
+        if final != Verdict.CHO_PHEP and record and self._ledger is not None:
             self._ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="policy-guardian",
