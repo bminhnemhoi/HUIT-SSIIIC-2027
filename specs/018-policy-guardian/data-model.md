@@ -85,7 +85,7 @@ Mỗi kết quả khác CHO_PHEP sinh đúng một `DecisionLogEntry`:
 phiên bản bộ luật chính sách; vì vậy phiên bản bộ luật nằm trong payload.
 
 Hành động được phép và đã thực hiện (mới, GĐ1, T037): bản ghi sẵn có của hành động (`OUTBOX`,
-`PLAN:DA_DUYET`, `PRIORITY_OVERRIDE`, `STATE`, `REPORT:CAP`) thêm khóa
+`PLAN:DA_DUYET`, `PRIORITY_OVERRIDE`, `STATE`, `REPORT:XUAT_CAP`) thêm khóa
 `payload.policy = {"version": …, "rules": ["POL-002", …]}`. Không thêm bản ghi mới (I7).
 
 ## 5. Luật mới

@@ -96,12 +96,12 @@ bằng cách giữ cả hai bộ luật và nâng phiên bản một lần.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T021 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F18-09: tin có khe giờ đến khi sự vụ chưa EN_ROUTE cho CHAN mã POL-009, ở EN_ROUTE cho CHO_PHEP; luồng đầu cuối không có tin hứa giờ đến trước EN_ROUTE — backend/tests/policy/test_pol_009_no_eta_before_en_route.py — DoD: test_eta_before_en_route_blocked và test_center_flow.py::test_no_eta_promise_before_en_route đỏ
-- [ ] T022 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F18-10 qua API: tải bản tin cảnh báo không danh tính trả 401, truc_xa trả 403 HOI_NGUOI kèm POL-006 và một bản ghi POLICY:HOI_NGUOI, chi_huy trả 200 và có bản ghi xuất — backend/tests/test_api.py — DoD: test_cap_export_requires_commander đỏ; test_reports_and_ledger được sửa để gửi danh tính chi_huy
+- [ ] T022 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F18-10 qua API: tải bản tin cảnh báo không danh tính trả 401, truc_xa trả 403 HOI_NGUOI kèm POL-006 và một bản ghi POLICY:HOI_NGUOI, chi_huy trả 200 và có bản ghi xuất — backend/tests/test_api.py — DoD: test_cap_export_is_for_the_commander_only đỏ; test_reports_and_ledger được sửa để gửi danh tính chi_huy
 
 ### Cài đặt
 
 - [ ] T023 [US2] [GĐ0] [Vai B] [~1.5h] Thêm luật POL-009 không hứa giờ đến trước EN_ROUTE; _send đưa trạng thái sự vụ và danh sách khe của mẫu vào payload; bỏ khe giờ đến khỏi mẫu DA_GIAO_DOI (câu chữ mẫu do F16 chốt) — backend/src/cuunan/policy/rules/pol_009_no_eta_before_en_route.py — DoD: T021 xanh; test_template_slots_enforced cập nhật; test_full_rescue_flow xanh; POLICY_VERSION nâng
-- [ ] T024 [US2] [GĐ0] [Vai B] [~1.5h] Nối POL-006 vào điểm xuất bản tin cảnh báo: thêm CommandCenter.export_cap(actor) gọi policy.enforce với XUAT_BAO_CAO audience ben_ngoai trước khi dựng tệp và ghi bản ghi REPORT:CAP khi cho phép; điểm cuối cap.xml đòi ActorDep; phối hợp F17 — backend/src/cuunan/api/main.py — DoD: T022 xanh; báo cáo nhanh xem trên bàn trực vẫn không cần danh tính
+- [x] T024 [US2] [GĐ0] [Vai B] [~1.5h] Nối POL-006 vào điểm xuất bản tin cảnh báo: thêm CommandCenter.export_cap(actor) gọi policy.enforce với XUAT_BAO_CAO audience cap_tren trước khi dựng tệp và ghi bản ghi REPORT:XUAT_CAP (người xuất, vai, mã luật, các sự vụ trong tệp, băm SHA-256 của tệp) khi cho phép; điểm cuối /api/reports/cap và đường cũ cap.xml đều đòi ActorDep; phối hợp F17 — backend/src/cuunan/api/main.py, backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_api.py::test_cap_export_is_for_the_commander_only (kiểm thử của T022, chạy cho cả hai đường); backend/tests/test_api.py::test_reports_and_ledger (báo cáo nhanh không cần danh tính); backend/tests/test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged; backend/tests/test_policy_gates.py::test_cap_export_by_the_commander_is_logged_with_what_was_released; commit 4c0c4b2, gộp vào feat/khung-du-an ở 756a361 (PR #46)
 - [ ] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
@@ -220,7 +220,6 @@ trạng thái giữ), rồi T013 và T018; việc bị cắt đổi nhãn sang [
 - T011 · Vai C · ~0.5h · kiểm thử lần hệ thống đề nghị hạ P1 bị cổng chặn và ghi nhật ký (đỏ)
 - T016 · Vai C · ~1h · nối POL-001 vào lần giữ sàn P1 của F01 (sau T023 của F01)
 - T022 · Vai E · ~1h · kiểm thử API xuất bản tin cảnh báo cần người chỉ huy (đỏ)
-- T024 · Vai B · ~1.5h · nối POL-006 vào điểm xuất bản tin cảnh báo
 - T025 · Vai D · ~1h · giao diện gửi danh tính khi tải bản tin cảnh báo
 - T021 · Vai E · ~0.5h · kiểm thử không hứa giờ đến trước EN_ROUTE (đỏ)
 - T023 · Vai B · ~1.5h · luật POL-009 và bỏ khe giờ đến khỏi DA_GIAO_DOI
@@ -284,7 +283,7 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
 | AC-F18-07 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_only_operator_or_commander_may_downgrade`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_only_operator_or_commander_may_reject` (sẽ viết) | T012, T017 |
 | AC-F18-08 | `backend/tests/policy/test_engine.py::test_policy_entries_use_scenario_clock` (sẽ viết) | T013, T018 |
 | AC-F18-09 | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/test_center_flow.py::test_no_eta_promise_before_en_route` (sẽ viết) | T021, T023 |
-| AC-F18-10 | `backend/tests/test_api.py::test_cap_export_requires_commander` (sẽ viết); `web/e2e/policy.spec.ts` (GĐ1) | T022, T024, T025 |
+| AC-F18-10 | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` và `backend/tests/test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged` (có trên feat/khung-du-an từ 756a361); ca mô hình bị CHAN (T014, sẽ viết); `web/e2e/policy.spec.ts` (GĐ1) | T022, T024, T025, T014 |
 | AC-F18-11 | `backend/tests/test_models.py::test_proposed_action_requires_context_keys`; `backend/tests/policy/test_engine.py::test_crashing_rule_is_a_block` (sẽ viết) | T027, T034 |
 | AC-F18-12 | `backend/tests/policy/test_pol_010_route_only_verified.py::test_unverified_incident_not_routed` (sẽ viết) | T028, T035 |
 | AC-F18-13 | `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_edge_model_cannot_reject_even_without_life_rule` | T006 |
@@ -305,6 +304,8 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
   specs/002-decision-ledger). T014 cần T008 (kiểm thử bao phủ đỏ). T015 và T023 cùng nâng `POLICY_VERSION`:
   nâng một lần trong ngày 11/12. F11 (specs/011-triage-scoring) dẫn T016 này, không làm lại.
 - **User Story 2**: T024 và T025 phải vào cùng một lần gộp, vì sau T024 nút tải cũ (không danh tính) nhận 401.
+  Thực tế 10/12: T024 đã gộp vào feat/khung-du-an (756a361, PR #46) trước T025, nên nút "Tải CAP" trên nhánh tích
+  hợp nhận 401 cho tới khi PR #47 (fix/gd0-ban-do-demo, `downloadCap(identity)`) gộp; quyết định D8 xếp #47 ngay sau #46.
   Câu chữ mẫu DA_GIAO_DOI do F16 chốt (spec của Tiến theo #2, đang làm, chưa có trên GitHub); T023 chỉ bỏ khe giờ đến.
 - **User Story 3**: không phụ thuộc story khác.
 - **User Story 4**: T038 cần nhánh feat/goong-geo đã gộp (mô-đun `pii_patterns.py`). T036 làm trước T035 nếu muốn POL-010

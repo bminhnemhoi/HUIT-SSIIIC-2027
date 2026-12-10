@@ -50,7 +50,7 @@ uv run pyright src
 | `test_system_retriage_cannot_downgrade_p1` (T011) | xanh: P1 giữ nguyên, có `POLICY:CHAN` mã POL-001, trạng thái sự vụ không đổi (AC-F18-06) |
 | `test_no_eta_promise_before_en_route` (T021) | xanh (AC-F18-09) |
 | `test_injected_instruction_creates_no_extra_action` (T026) | xanh (AC-F18-03) |
-| `test_cap_export_requires_commander` (T022) | xanh (AC-F18-10) |
+| `test_cap_export_is_for_the_commander_only` (T022) | xanh (AC-F18-10); đã xanh trên feat/khung-du-an từ 756a361 |
 | `test_s1_scenario_safety_bar` | vẫn xanh |
 | Toàn bộ, ruff, pyright | 0 lỗi |
 
@@ -82,16 +82,16 @@ curl -s http://127.0.0.1:8000/api/ledger/verify
 ## 4. Xuất bản tin cảnh báo theo vai trò (AC-F18-10)
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/reports/cap.xml
-curl -s -w "\n%{http_code}\n" -H "X-Actor-Id: truc-xa-demo" -H "X-Actor-Role: truc_xa" http://127.0.0.1:8000/api/reports/cap.xml
-curl -s -o /dev/null -w "%{http_code}\n" -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy" http://127.0.0.1:8000/api/reports/cap.xml
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/reports/cap
+curl -s -w "\n%{http_code}\n" -H "X-Actor-Id: truc-xa-demo" -H "X-Actor-Role: truc_xa" http://127.0.0.1:8000/api/reports/cap
+curl -s -o /dev/null -w "%{http_code}\n" -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy" http://127.0.0.1:8000/api/reports/cap
 ```
 
-| Người gọi | Hiện nay | Mong đợi |
+| Người gọi | Ở commit f79e2cc | Mong đợi (có trên feat/khung-du-an từ 756a361) |
 |---|---|---|
 | Không danh tính | 200 | 401 |
 | `truc_xa` | 200 | 403, `"verdict": "HOI_NGUOI"`, POL-006 |
-| `chi_huy` | 200 | 200, có bản ghi `REPORT:CAP` |
+| `chi_huy` | 200 | 200, có bản ghi `REPORT:XUAT_CAP` |
 
 Trên bàn trực (`web/`, `pnpm dev`): chọn vai trò "Cán bộ trực xã", bấm "Tải CAP 1.2 (XML)": thấy "Lá chắn chính
 sách: cần người có thẩm quyền"; chọn "Người chỉ huy": tải được tệp.

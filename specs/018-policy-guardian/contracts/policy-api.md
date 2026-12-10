@@ -25,26 +25,29 @@ Content-Type: application/json
 - Giao diện hiện "Lá chắn chính sách: cần người có thẩm quyền" (`web/src/lib/api/client.ts`, `describeError`).
 - Không có danh tính: 401 `thiếu X-Actor-Id / X-Actor-Role (bản demo)`; vai trò lạ: 400.
 
-## 2. `GET /api/reports/cap.xml` (sửa ở GĐ0, T024)
+## 2. `GET /api/reports/cap` và đường cũ `GET /api/reports/cap.xml` (xong ở GĐ0, T024)
+
+Đã gộp vào feat/khung-du-an ở 756a361 (PR #46, commit 4c0c4b2, hợp đồng C3). `cap.xml` là đường cũ, giữ cho bản web
+trước C3, đi qua cùng một cổng.
 
 | | Trước (commit f79e2cc) | Sau T024 |
 |---|---|---|
 | Danh tính | Không cần | Bắt buộc (`ActorDep`) |
-| Cổng | Không gọi | `XUAT_BAO_CAO`, `audience = ben_ngoai`, `format = CAP` |
-| Nhật ký | Không ghi | `POLICY:HOI_NGUOI` hoặc `POLICY:CHAN` khi bị chặn; `REPORT:CAP` khi xuất |
+| Cổng | Không gọi | `XUAT_BAO_CAO`, `audience = cap_tren`, `format = CAP-1.2`, `identifier` |
+| Nhật ký | Không ghi | `POLICY:HOI_NGUOI` hoặc `POLICY:CHAN` khi bị chặn; `REPORT:XUAT_CAP` khi xuất |
 
 | Người gọi | Kết quả |
 |---|---|
 | Không danh tính | 401 |
 | `truc_xa`, `doi_truong`, `quan_tri` | 403 `HOI_NGUOI` (POL-006), không trả tệp |
-| `chi_huy` | 200 `application/xml`, một bản ghi `REPORT:CAP` (payload: `identifier`, `status`, số sự vụ) |
+| `chi_huy` | 200 `application/xml`, một bản ghi `REPORT:XUAT_CAP` (payload: `audience`, `format`, `identifier`, `status`, `role`, `policy`, `incident_ids`, `sha256` của đúng tệp đã trả) |
 
 Ví dụ (quickstart bước 4):
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/reports/cap.xml
-curl -s -H "X-Actor-Id: truc-xa-demo" -H "X-Actor-Role: truc_xa" http://127.0.0.1:8000/api/reports/cap.xml
-curl -s -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy" http://127.0.0.1:8000/api/reports/cap.xml | head -3
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/reports/cap
+curl -s -H "X-Actor-Id: truc-xa-demo" -H "X-Actor-Role: truc_xa" http://127.0.0.1:8000/api/reports/cap
+curl -s -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy" http://127.0.0.1:8000/api/reports/cap | head -3
 ```
 
 `GET /api/reports/sitrep` là bản xem nội bộ trên bàn trực, không đổi và không cần danh tính.
