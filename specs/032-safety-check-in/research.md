@@ -118,4 +118,4 @@ cho hộ trong các ô đó; đếm liên hệ dùng chung bằng một bảng �
 | Q2 | Thời hạn mặc định, cửa sổ trả lời muộn | Vai A, sau khi hỏi cán bộ xã | 60 phút (30/60/120), 24 giờ |
 | Q3 | Danh sách từ khóa và câu chữ mẫu `DIEM_DANH` | Vai A (duyệt cùng bộ mẫu của F16) | Như spec mục Giả định và data-model.md mục 5 |
 | Q4 | Chủ F01, F05 có muốn trường gợi ý hộ trong tin thay cho bảng liên kết? | Minh (F01), Tiến (F05) | Không; dùng `checkin_message_link` |
-| Q5 | Cách gắn mới `diem_danh` trong `HouseholdLink` của F38 | Tiến (F38) | Có; thêm khi làm F32-T020 |
+| Q5 | Cách gắn mới `diem_danh` trong `HouseholdLink` của F38 | Tiến (F38) | Có; thêm khi làm việc T028 của F32 |
