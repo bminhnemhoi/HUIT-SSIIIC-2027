@@ -17,6 +17,8 @@ docker compose -f infra/docker-compose.yml --profile web up --build     # thêm 
 docker compose -f infra/docker-compose.yml config -q                    # chỉ kiểm cú pháp, không cần Docker daemon
 ```
 
+**Bản demo 12/12 không dùng Docker** mà chạy bằng `uv` và `pnpm` theo `docs/HUIT-SSIIC-2026/08-runbook-demo.md`.
+
 Máy mới chưa có `infra/.env` vẫn chạy được mọi lệnh trên. `backend/tests/test_infra.py` chạy `config -q` với tệp
 môi trường rỗng (bỏ qua nếu máy không có `docker compose`) và kiểm thêm ba điểm bên dưới: bộ đệm LLM, nền bản đồ
 cho web và mật khẩu CSDL thí điểm. Các kiểm thử này chỉ đọc tệp, chạy `sh` và `docker compose config`; **chưa

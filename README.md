@@ -36,6 +36,7 @@ pnpm install && pnpm dev     # bàn trực xã: http://localhost:3000
 ```
 
 Bật LLM cục bộ: `ollama pull gemma4:e4b`, rồi đặt `CUUNAN_LLM_PROVIDER=ollama` và `CUUNAN_OLLAMA_MODEL=gemma4:e4b` (xem `backend/env.example`). Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
+Bản demo Vòng Loại chạy bằng `uv` và `pnpm`, không dùng Docker: xem [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md).
 
 **Chỉ số hiện tại** (chỉ bộ quy tắc, không LLM, đo ngày 10/12/2026 trên S1). S1 là tập **đã dùng để chỉnh quy tắc**, nhãn **chưa được người rà soát**. Vì vậy đây là số đo trên tập phát triển, không phải kết quả đánh giá độc lập. Số để báo cáo phải đo trên kịch bản S2 giữ riêng.
 
@@ -64,6 +65,7 @@ Bật LLM cục bộ: `ollama pull gemma4:e4b`, rồi đặt `CUUNAN_LLM_PROVIDE
 | [`docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json`](docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json) | Dữ liệu có cấu trúc cho code/agent |
 | [`docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md`](docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md) | Checklist, khung slide, Q&A, đếm ngược |
 | [`docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md`](docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md) | So sánh phiên bản, mâu thuẫn, quy trình cập nhật |
+| [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md) | Runbook demo 12/12: việc tối trước, lệnh khởi động, đường demo 2 phút, xử lý sự cố, giới hạn cần nói, dự phòng |
 | [`docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md) | Email xác nhận của BTC (Vòng Loại 12/12, đăng ký không cần GVHD) |
 | [`docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md) | Kết quả crawl web (form đăng ký, website Khoa, cuộc thi liên quan) |
 | `docs/HUIT-SSIIC-2026/source/` | Text trích xuất + diff giữa các bản |

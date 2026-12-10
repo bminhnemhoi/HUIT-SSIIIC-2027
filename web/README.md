@@ -225,7 +225,8 @@ docker run --rm -p 127.0.0.1:3000:3000 \
 Ảnh nhiều tầng trên `node:24-slim`, pnpm qua corepack, chạy `node server.js` bằng người dùng `node` (không phải
 root). `infra/docker-compose.yml` tham chiếu dịch vụ `web` (profile `web`, context `../web`) và gắn sẵn hai thư mục
 nền bản đồ, chỉ đọc. Nền bản đồ không nằm trong ảnh (`web/.dockerignore`), nên phải tạo trước trên máy chạy (mục
-Bản đồ ngoại tuyến); thiếu thì bản đồ dùng nền giấy có lưới.
+Bản đồ ngoại tuyến); thiếu thì bản đồ dùng nền giấy có lưới. Bản demo 12/12 chạy bằng `pnpm start`, không dùng
+Docker: xem `docs/HUIT-SSIIC-2026/08-runbook-demo.md`.
 
 ## Phụ thuộc và giấy phép
 
