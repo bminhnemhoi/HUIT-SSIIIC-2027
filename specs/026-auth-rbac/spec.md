@@ -43,6 +43,11 @@ quan trong tasks.md.
   do nút chuyển tiếp nhân danh cán bộ PHẢI mang mã người dùng thật của cán bộ đó, và được kiểm theo vai cùng phạm vi xã
   của cán bộ; nhật ký ghi cả mã cán bộ và mã nút. Thiết kế và việc thuộc F34 (F34-T026, F34-T073). Căn cứ: Tiến hỏi ở
   PR #38 (F34, câu Q5); nguyên tắc "mọi thao tác ghi mang mã người dùng thật" ở phần Tóm tắt.
+- H: F26 có thêm vai `huan_luyen` cho phòng diễn tập của F35 (GĐ2+) không? → Đ: Có. Vai này chỉ hợp lệ khi chạy ở phòng
+  diễn tập (`run_mode == drill`); máy chủ vận hành thật từ chối đăng nhập và phiên mang vai này. Phòng diễn tập dùng tệp
+  tài khoản riêng qua khóa cấu hình `accounts_path` đã có, không đọc tệp tài khoản thật. Quyền của từng thao tác diễn
+  tập theo hợp đồng của F35 và ghi vào cùng bảng quyền của máy chủ. Căn cứ: Tiến hỏi ở PR #39 (F35, câu Q3); làm rõ 1
+  (tệp tài khoản cục bộ).
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 

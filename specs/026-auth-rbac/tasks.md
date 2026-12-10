@@ -132,6 +132,8 @@ nhóm (Vai A) phân sau.
 - [ ] T025 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F26 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F26 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T026 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/026-auth-rbac/quickstart.md — DoD: bước 1 và 2 đạt
 - [ ] T027 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 5 — specs/026-auth-rbac/quickstart.md — DoD: bước 3 đến 6 đạt
+- [ ] T028 [GĐ2+] [Vai B] [~0.5h] Viết kiểm thử vai `huan_luyen`: tài khoản và phiên mang vai này bị từ chối khi `run_mode` khác `drill`; ở phòng diễn tập tầng xác thực chỉ đọc tệp tài khoản theo `accounts_path` của lần chạy — backend/tests/test_auth_login.py — DoD: test_trainer_role_only_in_drill_room và test_drill_room_reads_own_account_file đỏ
+- [ ] T029 [GĐ2+] [Vai B] [~1h] Thêm vai `huan_luyen` vào danh sách vai; kiểm `run_mode` của F35 khi nạp tài khoản và khi kiểm phiên — backend/src/cuunan/auth/sessions.py — DoD: T028 xanh; test_rbac_matrix vẫn xanh; cần F35 có `run_mode`
 
 ---
 
@@ -169,6 +171,11 @@ nhóm (Vai A) phân sau.
 - T023 · Vai B · ~1.5h · xác thực lại khi duyệt
 - T024 · Vai D · ~3h · trang đăng nhập
 - T027 · Vai E · ~1h · quickstart phần GĐ1
+
+### GĐ2+ (sau Chung kết)
+
+- T028 · Vai B · ~0.5h · kiểm thử vai huan_luyen chỉ ở phòng diễn tập
+- T029 · Vai B · ~1h · vai huan_luyen và kiểm run_mode
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
