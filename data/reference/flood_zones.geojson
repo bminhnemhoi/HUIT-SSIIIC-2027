@@ -1,7 +1,7 @@
 {
  "type": "FeatureCollection",
  "name": "S1 synthetic flood zones",
- "description": "synthetic, for demo; replace with Copernicus EMSR848 when downloaded. Vùng ngập TỔNG HỢP cho demo S1, không dùng cho quyết định thật.",
+ "description": "synthetic, illustrative only (source=minh_hoa_tong_hop), for demo; replace with Copernicus EMSR848 when downloaded. Vùng ngập minh họa (dữ liệu tổng hợp) cho demo S1: không phải quan trắc, không tính vào độ tin cậy, không dùng cho quyết định thật.",
  "depth_classes": {
   "duoi_0_5m": "dưới 0,5 m",
   "0_5_1m": "0,5 đến 1 m",
@@ -15,11 +15,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-01",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "tren_2m",
     "old_unit": "xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",
     "new_unit": "xã Hòa Thịnh, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -85,11 +85,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-02",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "tren_2m",
     "old_unit": "phường Phú Lâm, thành phố Tuy Hòa, tỉnh Phú Yên",
     "new_unit": "phường Phú Yên, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -155,11 +155,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-03",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Phú Yên",
     "new_unit": "xã Hòa Mỹ, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -225,11 +225,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-04",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "xã Sơn Thành Đông, huyện Tây Hòa, tỉnh Phú Yên",
     "new_unit": "xã Sơn Thành, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -295,11 +295,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-05",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "xã Hòa Thắng, huyện Phú Hòa, tỉnh Phú Yên",
     "new_unit": "xã Phú Hòa 1, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -365,11 +365,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-06",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "xã Hòa An, huyện Phú Hòa, tỉnh Phú Yên",
     "new_unit": "phường Tuy Hòa, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -435,11 +435,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-07",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "phường Hòa Hiệp Trung, thị xã Đông Hòa, tỉnh Phú Yên",
     "new_unit": "phường Hòa Hiệp, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -505,11 +505,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-08",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "1_2m",
     "old_unit": "thị trấn La Hai, huyện Đồng Xuân, tỉnh Phú Yên",
     "new_unit": "xã Đồng Xuân, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -575,11 +575,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-09",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "0_5_1m",
     "old_unit": "xã An Hiệp, huyện Tuy An, tỉnh Phú Yên",
     "new_unit": "xã Ô Loan, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",
@@ -645,11 +645,11 @@
    "type": "Feature",
    "properties": {
     "zone_id": "S1-FZ-10",
-    "source": "synthetic",
+    "source": "minh_hoa_tong_hop",
     "depth_class": "0_5_1m",
     "old_unit": "xã Xuân Phước, huyện Đồng Xuân, tỉnh Phú Yên",
     "new_unit": "xã Xuân Phước, tỉnh Đắk Lắk",
-    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
    },
    "geometry": {
     "type": "Polygon",

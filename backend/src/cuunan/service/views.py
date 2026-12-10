@@ -31,6 +31,10 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
             "commune_code": loc.commune_code,
             "province": loc.province_name,
             "old_admin": loc.old_admin_text,
+            "plus_code": loc.plus_code,  # chỉ có khi tọa độ đến từ GPS, link bản đồ hay chính Plus Code
+            # Hợp đồng C2: bán kính trung thực (m) và tọa độ có trong địa bàn không (None: chưa kiểm được)
+            "uncertainty_m": loc.uncertainty_m,
+            "in_area": loc.in_area,
         },
         "people_count": i.people_count,
         "vulnerable": [v.value for v in i.vulnerable],

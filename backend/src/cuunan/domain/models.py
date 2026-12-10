@@ -38,6 +38,11 @@ VN_LON = (102.0, 110.5)
 
 Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
 
+# Lý do hiển thị và ghi nhật ký khi tọa độ nằm ngoài địa bàn hoạt động (hợp đồng C2 với web).
+OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
+# Nhãn của bằng chứng lấy từ lớp ngập minh họa (đa giác tổng hợp cho demo): hiện ra, nhưng không bao giờ là xác nhận.
+ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
+
 
 def new_id(prefix: str) -> str:
     """Mã ngắn dễ đọc trên giao diện, ví dụ ``inc-3f9a1c2b7d``."""
@@ -77,6 +82,9 @@ class RawMessage(Strict):
         return v
 
 
+_SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
+
+
 class Location(Strict):
     raw_text: str = ""
     lat: float | None = None
@@ -88,6 +96,12 @@ class Location(Strict):
     old_admin_text: str | None = None  # tên cũ người dân dùng (nếu có)
     resolution: LocationResolution = LocationResolution.KHONG_RO
     confidence: Score01 = 0.0
+    # Bán kính (m) của vùng người cần cứu có thể đang ở, quanh (lat, lon). Tọa độ là tâm xã thì bán kính
+    # là cỡ cả xã, kể cả khi nhãn là thôn hay số nhà. None khi chưa có tọa độ.
+    uncertainty_m: float | None = Field(default=None, ge=0)
+    # False: tọa độ nằm ngoài địa bàn hoạt động, nên không đề xuất điều đội mà chờ người xác minh.
+    # None: chưa có tọa độ, hoặc không có dữ liệu địa bàn để kiểm.
+    in_area: bool | None = None
 
     @model_validator(mode="after")
     def _semantic(self) -> Location:
@@ -97,16 +111,14 @@ class Location(Strict):
             raise ValueError("tọa độ ngoài lãnh thổ Việt Nam: hỏi lại người dân, không tự đoán")
         if self.resolution == LocationResolution.KHONG_RO and self.lat is not None:
             raise ValueError("đã có tọa độ thì độ phân giải không thể là 'khong_ro'")
+        if self.lat is None and (self.uncertainty_m is not None or self.in_area is not None):
+            raise ValueError("chưa có tọa độ thì không có bán kính bất định hay kết quả kiểm địa bàn")
         return self
 
     @property
     def usable(self) -> bool:
-        """Vị trí đủ để điều đội tới (có tọa độ, tối thiểu cấp thôn/tổ)."""
-        return self.lat is not None and self.resolution in {
-            LocationResolution.TOA_DO,
-            LocationResolution.SO_NHA,
-            LocationResolution.THON_TO,
-        }
+        """Vị trí đủ để điều đội tới (có tọa độ trong địa bàn, tối thiểu cấp thôn/tổ)."""
+        return self.lat is not None and self.in_area is not False and self.resolution in _SUB_COMMUNE
 
 
 class ExtractedRequest(Strict):
@@ -122,6 +134,10 @@ class ExtractedRequest(Strict):
     hazards: list[Hazard] = Field(min_length=1)
     water_trend: WaterTrend = WaterTrend.KHONG_RO
     says_already_safe: bool = False  # "đã được cứu rồi", "đừng share nữa"
+    # có câu "đã an toàn" mà tin vẫn báo nguy hiểm tính mạng: không bao giờ tự xếp P3, người trực thấy câu đó
+    # (R_BAO_DA_AN_TOAN) để gọi lại hỏi rõ. Nguy hiểm ở câu/vế sau ("còn bố vẫn kẹt") thì says_already_safe=False.
+    partly_safe: bool = False
+    asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
     contact_ref: str | None = None
@@ -133,8 +149,9 @@ class ExtractedRequest(Strict):
 
     @model_validator(mode="after")
     def _semantic(self) -> ExtractedRequest:
-        if self.location.resolution == LocationResolution.KHONG_RO and "location" not in self.missing_fields:
-            self.missing_fields.append("location")
+        no_place = self.location.resolution == LocationResolution.KHONG_RO or self.location.in_area is False
+        if no_place and "location" not in self.missing_fields:
+            self.missing_fields.append("location")  # ngoài địa bàn thì hỏi lại, như khi chưa có vị trí
         if self.contact_ref is None and "contact" not in self.missing_fields:
             self.missing_fields.append("contact")
         if self.says_already_safe and Hazard.MAC_KET in self.hazards and self.reporter_is_victim:
@@ -153,11 +170,16 @@ class EvidenceItem(Strict):
     at: datetime
     callback_result: CallbackResult | None = None
     weight: float = Field(default=0.0, ge=-1.0, le=1.0)  # đóng góp vào điểm tin cậy
+    # Dữ liệu minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào C, không phải nguồn độc lập
+    # hay xác nhận.
+    illustrative: bool = False
 
     @model_validator(mode="after")
     def _callback_consistency(self) -> EvidenceItem:
         if (self.type == EvidenceType.GOI_LAI) != (self.callback_result is not None):
             raise ValueError("chỉ bằng chứng loại goi_lai mới có callback_result, và bắt buộc phải có")
+        if self.illustrative and (self.type == EvidenceType.GOI_LAI or self.weight != 0.0):
+            raise ValueError("bằng chứng minh họa không phải kết quả gọi lại và không có trọng số")
         return self
 
 
@@ -266,13 +288,19 @@ class DispatchPlan(Strict):
     closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội → leo thang
-    status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI"] = "DE_XUAT"
+    # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
+    held_for_review: list[str] = Field(default_factory=list)
+    # KHONG_CO_LENH: solver không giao được lệnh nào (hợp đồng C7). Trạng thái kết thúc, không chờ ai duyệt;
+    # nhật ký vẫn ghi PLAN:DE_XUAT kèm danh sách chưa có đội như mọi lần đề xuất.
+    status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI", "KHONG_CO_LENH"] = "DE_XUAT"
     approver_id: str | None = None
     created_at: datetime
 
     @model_validator(mode="after")
     def _approval(self) -> DispatchPlan:
-        if self.status != "DE_XUAT" and not self.approver_id:
+        if self.status == "KHONG_CO_LENH" and self.assignments:
+            raise ValueError("kế hoạch KHONG_CO_LENH không được có phân công")
+        if self.status in {"DA_DUYET", "TU_CHOI"} and not self.approver_id:
             raise ValueError("kế hoạch đã duyệt/từ chối phải có approver_id (I1)")
         teams = [a.team_id for a in self.assignments]
         if len(teams) != len(set(teams)) and self.solver == "greedy":
@@ -302,6 +330,7 @@ class ProposedAction(Strict):
         "XUAT_BAO_CAO",
         "GOI_LLM_DAM_MAY",
         "DAT_TRANG_THAI",
+        "LAM_MOI_DU_LIEU_DEMO",
     ]
     actor_kind: ActorKind
     actor_id: str

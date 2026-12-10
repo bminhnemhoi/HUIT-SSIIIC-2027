@@ -1,7 +1,11 @@
 """Trình phát lại thảm họa: bơm tin của kịch bản vào hệ thống theo đúng nhịp thời gian thật.
 
 Đồng hồ của hệ thống được đặt theo giờ của kịch bản (19/11/2025 ...), nên thời gian chờ,
-cảnh báo P1 quá hạn (I4) và chuyển STALE (I5) diễn ra đúng như trong sự kiện.
+cảnh báo P1 quá hạn (I4) và chuyển STALE (I5) diễn ra đúng như trong sự kiện. Bắt đầu và dừng một buổi
+phát lại (``start``/``stop``) được ghi vào nhật ký kèm người yêu cầu; ``run_sync`` (CLI, đánh giá) thì không.
+
+Mỗi lúc chỉ có một luồng phát lại: các lệnh điều khiển đi qua một khóa, mỗi lần chạy có cờ dừng riêng, và lần
+chạy mới bị từ chối cho tới khi luồng cũ kết thúc hẳn (có thể đang xử lý nốt một tin chậm).
 """
 
 from __future__ import annotations
@@ -11,6 +15,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.replay.scenario import Scenario
 from cuunan.service.center import CommandCenter
 
@@ -26,13 +31,23 @@ class ReplayStatus:
     errors: list[str] = field(default_factory=list)
 
 
+class ReplayConflictError(RuntimeError):
+    """Lệnh điều khiển diễn tập không làm được lúc này (API trả 409); thông điệp nói cần làm gì."""
+
+
 class ReplayRunner:
-    def __init__(self, center: CommandCenter) -> None:
+    def __init__(self, center: CommandCenter, *, stop_timeout_s: float = 5.0) -> None:
         self.center = center
         self.status = ReplayStatus()
-        self._stop = threading.Event()
+        self._ctl = threading.Lock()  # bắt đầu, dừng, làm mới không chen nhau
+        self._stop = threading.Event()  # cờ dừng của lần chạy hiện tại; mỗi lần chạy một cờ mới
         self._thread: threading.Thread | None = None
         self._sim_now: datetime | None = None
+        self._stop_timeout_s = stop_timeout_s
+
+    def _busy(self) -> bool:
+        """Còn luồng phát lại: đang chạy, hoặc đã được bảo dừng nhưng còn xử lý nốt một tin."""
+        return self.status.running or (self._thread is not None and self._thread.is_alive())
 
     def _clock(self) -> datetime:
         assert self._sim_now is not None
@@ -46,21 +61,88 @@ class ReplayRunner:
         self.status.running = False
         return self.status
 
-    def start(self, scenario: Scenario, speed: float = 600.0, limit: int | None = None) -> None:
-        if self.status.running:
-            raise RuntimeError("đang phát lại một kịch bản khác")
-        self._prepare(scenario, limit, speed)
-        self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, args=(scenario,), name="replay", daemon=True)
-        self._thread.start()
+    def start(
+        self,
+        scenario: Scenario,
+        speed: float = 600.0,
+        limit: int | None = None,
+        *,
+        requested_by: Actor | None = None,
+    ) -> None:
+        with self._ctl:
+            if self._busy():
+                raise ReplayConflictError(
+                    "lần phát lại trước đang dừng, còn xử lý nốt một tin; thử lại sau vài giây"
+                    if self._stop.is_set()
+                    else "đang phát lại một kịch bản khác"
+                )
+            self._prepare(scenario, limit, speed)
+            # Ghi trước khi luồng phát chạy, nên dòng này luôn đứng trước tin đầu tiên của kịch bản trong nhật ký.
+            self._record("REPLAY:BAT_DAU", requested_by)
+            self._stop = stop = threading.Event()
+            self._thread = threading.Thread(
+                target=self._loop, args=(scenario, stop), name="replay", daemon=True
+            )
+            self._thread.start()
 
-    def stop(self) -> None:
-        self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout=5)
-        self.status.running = False
+    def stop(self, requested_by: Actor | None = None) -> None:
+        """Bảo luồng phát dừng trước tin kế tiếp và chờ tối đa ``stop_timeout_s``.
+
+        Một tin đang xử lý dở (LLM chậm) được làm xong; trong lúc đó ``status.running`` vẫn đúng và ``start`` bị từ
+        chối, nên không bao giờ có hai luồng phát. ``REPLAY:DUNG`` ghi một lần cho mỗi buổi phát lại.
+        """
+        with self._ctl:
+            first_request = self.status.running and not self._stop.is_set()
+            self._stop.set()
+            thread = self._thread
+            if thread is not None:
+                thread.join(timeout=self._stop_timeout_s)
+            if thread is None or not thread.is_alive():
+                self.status.running = False
+            if first_request:
+                self._record("REPLAY:DUNG", requested_by)
+
+    def reset_demo(self, requested_by: Actor) -> str:
+        """Làm mới dữ liệu demo (hợp đồng C4) khi không có buổi phát lại nào; trả ``boot_id`` mới.
+
+        Đi qua cùng khóa điều khiển, nên không buổi phát lại nào bắt đầu giữa chừng.
+        """
+        with self._ctl:
+            if self._busy():
+                self.center.authorize_reset(requested_by)  # không đủ quyền: 403 và có nhật ký, trước 409
+                raise ReplayConflictError(
+                    "Đang phát lại kịch bản: dừng phát lại trước khi làm mới dữ liệu demo"
+                )
+            boot_id = self.center.reset_demo(requested_by)
+            self.status = ReplayStatus()
+            self._sim_now = None
+            return boot_id
+
+    def _record(self, action: str, actor: Actor | None) -> None:
+        who = actor or SYSTEM
+        st = self.status
+        self.center.ledger.append(
+            actor_kind=who.kind,
+            actor_id=who.actor_id,
+            action=action,
+            payload={
+                "scenario_id": st.scenario_id,
+                "speed": st.speed,
+                "sent": st.sent,
+                "total": st.total,
+                "role": who.role.value if who.role else None,
+            },
+            at=self.center.now(),
+        )
 
     def _prepare(self, scenario: Scenario, limit: int | None, speed: float) -> None:
+        # Kịch bản cần bàn trực trống: tin của nó sẽ gộp vào sự vụ đang có, và đồng hồ lùi về giờ kịch bản (r6).
+        store = self.center.store
+        if store.incidents or store.messages:
+            raise ReplayConflictError(
+                f"Bàn trực đang có {len(store.incidents)} sự vụ ({len(store.messages)} tin) từ trước. "
+                "Bấm “Làm mới dữ liệu demo” rồi phát lại, để tin của kịch bản không bị gộp vào sự vụ cũ."
+            )
         self._sim_now = scenario.base_time
         self.center.set_clock(self._clock)
         total = len(scenario.messages) if limit is None else min(limit, len(scenario.messages))
@@ -69,11 +151,11 @@ class ReplayRunner:
         )
         self.center.store.emit("replay", scenario.base_time, {"event": "start", **self.status.__dict__})
 
-    def _loop(self, scenario: Scenario) -> None:
+    def _loop(self, scenario: Scenario, stop: threading.Event) -> None:
         t0 = time.monotonic()
         for m in scenario.messages[: self.status.total]:
             wait = m.t_offset_s / self.status.speed - (time.monotonic() - t0)
-            if wait > 0 and self._stop.wait(wait):
+            if stop.wait(max(wait, 0.0)):  # kiểm cờ dừng trước mỗi tin, kể cả khi tốc độ cao không phải chờ
                 break
             self._send(scenario, m)
         self.status.running = False

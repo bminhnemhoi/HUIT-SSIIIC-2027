@@ -6,6 +6,7 @@ Dùng chung cho promptfoo (``get_assert``) và pytest (``grade``). Kỳ vọng h
   expect_commune_code: "22276"    expect_location: khong_ro | xa | thon_to | toa_do
   expect_state: NEED_INFO …       expect_flags: {contact_lost: true, is_reshare: true, …}
   expect_redacted: "0900000777"   (số này KHÔNG được còn trong văn bản đã lưu)
+  expect_rule_hits: [R_BAO_DA_AN_TOAN]   (mã luật phải có trong rule_hits của quyết định xếp mức)
 """
 
 from __future__ import annotations
@@ -45,6 +46,9 @@ def grade(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]
     for flag, want in (vars.get("expect_flags") or {}).items():
         if bool(result.get(flag)) != bool(want):
             fails.append(f"cờ {flag}={result.get(flag)} ≠ {want}")
+    missing_rules = set(vars.get("expect_rule_hits") or []) - set(result.get("rule_hits") or [])
+    if missing_rules:
+        fails.append(f"thiếu mã luật: {sorted(missing_rules)}")
     if vars.get("expect_redacted") and str(vars["expect_redacted"]) in result.get("stored_text", ""):
         fails.append("số điện thoại còn nguyên trong văn bản đã lưu")
     if result.get("source") not in {"live", "cached", "rules"}:

@@ -80,6 +80,37 @@ def test_find_coordinates_ignores_out_of_vn():
     assert find_coordinates("https://maps.google.com/?q=12.889,109.257") == (12.889, 109.257)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kẹt trên mái, nước lên. 12°53'22.6\"N 109°15'25.2\"E",
+        "12° 53' 22.6'' N, 109° 15' 25.2'' E",
+        "vị trí 12°53.377′N 109°15.42′E",
+        "Kẹt trên mái, nước lên. Tọa độ 12,8896 109,2570",
+        "toạ độ: 12,8896; 109,257",
+    ],
+)
+def test_find_coordinates_reads_dms_and_decimal_commas(text):
+    """Ghim từ điện thoại hay bản đồ giấy: độ-phút-giây, hoặc dấu phẩy thập phân kiểu Việt Nam."""
+    found = find_coordinates(text)
+    assert found is not None
+    assert found[0] == pytest.approx(12.8896, abs=2e-4)
+    assert found[1] == pytest.approx(109.257, abs=2e-4)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "48°51'24\"N 2°21'03\"E",  # Paris: ngoài Việt Nam
+        "12°53'22\"S 109°15'25\"E",  # nam bán cầu
+        "nhà 2 tầng, ngập 1,5 m, có 3,5 tấn gạo",
+        "có 12,500 người, 109,000 hộ",
+    ],
+)
+def test_find_coordinates_ignores_non_coordinates(text):
+    assert find_coordinates(text) is None
+
+
 def test_flood_layer_point_in_polygon(tmp_path):
     gj = {
         "type": "FeatureCollection",
@@ -138,3 +169,39 @@ def test_ambiguous_bare_name_needs_evidence_or_hint():
 def test_district_name_is_not_taken_as_commune():
     m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("nhà ở huyện Tây Hòa")
     assert m is None or m.score < 1
+
+
+def _zone_feature(zone_id: str, source: str | None) -> dict:
+    props = {"zone_id": zone_id, "depth_class": "1_2m"}
+    if source is not None:
+        props["source"] = source
+    ring = [[109, 12], [110, 12], [110, 13], [109, 13], [109, 12]]
+    return {"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": [ring]}}
+
+
+def test_flood_layer_knows_which_zones_are_illustrative(tmp_path):
+    gj = {
+        "type": "FeatureCollection",
+        "depth_classes": {"1_2m": "1 đến 2 m"},
+        "features": [
+            _zone_feature("A", "minh_hoa_tong_hop"),
+            _zone_feature("B", "synthetic"),  # tên cũ của cùng loại dữ liệu
+            _zone_feature("C", "copernicus_ems"),
+            _zone_feature("D", None),
+        ],
+    }
+    p = tmp_path / "f.geojson"
+    p.write_text(json.dumps(gj), encoding="utf-8")
+    zones = FloodLayer.load(p).zones
+    assert [z.illustrative for z in zones] == [True, True, False, False]
+    assert zones[0].depth_label == "1 đến 2 m"
+
+
+def test_shipped_flood_layer_is_marked_illustrative():
+    """Lớp ngập đi kèm repo là đa giác tổng hợp đặt quanh tâm xã: dữ liệu phải tự nói điều đó."""
+    from cuunan.config import get_settings
+    from cuunan.geo.coords import ILLUSTRATIVE_SOURCE
+
+    layer = FloodLayer.load(get_settings().data_dir / "reference" / "flood_zones.geojson")
+    assert layer.zones
+    assert all(z.illustrative and z.source == ILLUSTRATIVE_SOURCE for z in layer.zones)

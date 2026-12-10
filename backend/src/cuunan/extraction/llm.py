@@ -1,22 +1,33 @@
-"""Máy khách LLM cho bước trích xuất (tầng L0): Ollama (cục bộ) và Anthropic (đám mây, tùy chọn).
+"""Máy khách LLM cho bước trích xuất (tầng L0): Ollama (cục bộ); Anthropic và API tương thích OpenAI (đám mây,
+tùy chọn).
 
 LLM chỉ ĐIỀN TRƯỜNG theo schema ``LlmFields``; mọi giá trị còn phải qua ``ExtractedRequest``
 (validator ngữ nghĩa) và lưới an toàn quy tắc. Không gửi ``temperature`` cho Anthropic (API
 mới trả 400); dùng ``output_format`` (structured outputs) để nhận đối tượng đã kiểm.
+
+Ollama không phải lúc nào cũng cục bộ: mô hình mang nhãn ``cloud`` chạy trên máy chủ của Ollama, và
+``ollama_url`` có thể trỏ sang máy khác. Khi đó ``cloud`` là True và bên gọi xử lý như LLM đám mây.
 """
 
 from __future__ import annotations
 
+import copy
+import functools
 import hashlib
+import ipaddress
 import json
+import logging
 import threading
+import time
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+
+log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "extract-v2"
 
@@ -53,16 +64,57 @@ class LlmFields(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
+@functools.lru_cache(maxsize=8)
+def _fingerprint(prompt: str, schema: type[BaseModel]) -> str:
+    raw = prompt + json.dumps(schema.model_json_schema(), sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def prompt_fingerprint() -> str:
+    """Dấu vân tay nội dung lời nhắc và lược đồ ``LlmFields`` (16 ký tự hex).
+
+    Đi vào khóa bộ đệm cùng ``PROMPT_VERSION``: ai sửa lời nhắc hoặc lược đồ mà quên nâng số phiên bản thì
+    kết quả cũ không còn được trả với nhãn ``cached`` (AC-F07-06). Đọc biến toàn cục lúc gọi, không lúc nạp.
+    """
+    return _fingerprint(SYSTEM_PROMPT, LlmFields)
+
+
 class LlmError(RuntimeError):
     pass
 
 
 class LlmClient(Protocol):
     provider: str
+    cloud: bool  # True: văn bản rời khỏi máy này → OFFLINE không gọi, chế độ khác phải qua POL-003
 
     def model_for(self, large: bool) -> str: ...
 
     def extract(self, text: str, *, large: bool = False) -> LlmFields: ...
+
+
+# Máy chủ Ollama được coi là "trên máy này": tên máy cục bộ, host của Docker (compose gọi Ollama của máy demo qua
+# host.docker.internal) và đúng tên dịch vụ ``ollama`` của infra/docker-compose.yml (profile ollama, container cùng
+# máy). Mọi tên khác, kể cả tên một nhãn như ``gpu-box`` trong mạng LAN, là máy khác: văn bản rời máy.
+_THIS_MACHINE = frozenset({"localhost", "host.docker.internal", "ollama"})
+
+
+def _cloud_model(model: str) -> bool:
+    """Tên ``tên[:nhãn]`` của mô hình chạy trên máy chủ Ollama: ``glm-4.6:cloud``, ``gemma4:31b-cloud``."""
+    return any(part == "cloud" or part.endswith("-cloud") for part in model.strip().lower().split(":", 1))
+
+
+def _this_machine(url: str) -> bool:
+    try:
+        host = httpx.URL(url).host.lower()
+    except httpx.InvalidURL:
+        return False  # không rõ gửi đi đâu thì coi như rời máy
+    if host in _THIS_MACHINE or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False  # tên máy khác (một nhãn hay đủ tên miền): không biết chắc là máy này
+    return ip.is_loopback or ip.is_unspecified  # IP mạng riêng vẫn là máy khác: văn bản rời máy
 
 
 class OllamaClient:
@@ -74,6 +126,7 @@ class OllamaClient:
         self._url = url.rstrip("/")
         self._model = model
         self._timeout = timeout_s
+        self.cloud = _cloud_model(model) or not _this_machine(self._url)
 
     def model_for(self, large: bool) -> str:
         return self._model  # máy demo chỉ có một mô hình cục bộ
@@ -99,6 +152,7 @@ class AnthropicClient:
     """Claude qua SDK chính thức. Chỉ dùng ở chế độ ONLINE/DEGRADED, sau khi POL-003 cho phép."""
 
     provider = "anthropic"
+    cloud = True
 
     def __init__(self, small: str, large: str, timeout_s: float = 60.0) -> None:
         try:
@@ -131,6 +185,161 @@ class AnthropicClient:
         return resp.parsed_output
 
 
+def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Lược đồ ``LlmFields`` theo yêu cầu chế độ strict của Structured Outputs: mọi trường bắt buộc, cấm trường lạ,
+    bỏ ``default`` (trường có mặc định như ``contact_lost`` vẫn phải được mô hình điền rõ)."""
+
+    def fix(node: Any) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "object" and "properties" in node:
+                node["required"] = list(node["properties"])
+                node["additionalProperties"] = False
+            node.pop("default", None)
+            for value in node.values():
+                fix(value)
+        elif isinstance(node, list):
+            for value in node:
+                fix(value)
+
+    out = copy.deepcopy(schema)
+    fix(out)
+    return out
+
+
+# Thử lại có giới hạn (AGENTS.md bất biến 1; kien-truc mục 3: tối đa hai lần thử lại). Thử lại khi lỗi có thể khác ở
+# lượt sau: lỗi tạm thời của mạng hay máy chủ (hết giờ, lỗi kết nối, HTTP 408, 409, 429, 5xx: cùng tập mã mà SDK OpenAI
+# và Anthropic tự thử lại) và đầu ra sai lược đồ hay sai hình dạng. Không thử lại khi mô hình từ chối hay HTTP 4xx khác
+# (khóa sai, không có mô hình): lượt sau cũng thế. Ba lượt, mỗi lượt tới ``llm_timeout_s``: đúng mức mà
+# ``_ORDER_WAIT_LLM_CALLS`` của CommandCenter đã tính cho một lời gọi.
+_OPENAI_ATTEMPTS = 3
+_RETRY_STATUS = frozenset({408, 409, 429})
+_RETRY_BACKOFF_S = (0.5, 1.0)
+_sleep = time.sleep  # kiểm thử thay hàm này để khỏi chờ
+
+
+class _RetryableLlmError(LlmError):
+    """Lỗi của một lượt gọi mà lượt sau có thể khác (lỗi tạm thời, đầu ra sai lược đồ)."""
+
+
+def _chat_completions_url(base_url: str) -> str:
+    """``{base_url}/chat/completions``, sau khi từ chối các URL làm lộ khóa API hay văn bản tin.
+
+    Từ chối: không phải http(s); ``http`` tới máy khác (khóa và tin đi dạng rõ qua mạng; ``http`` chỉ cho máy chủ trên
+    chính máy này, cùng quy tắc với Ollama); URL có tên đăng nhập, mật khẩu, truy vấn hay mảnh ``#`` (khóa nhét vào URL
+    sẽ hiện trong log của httpx). Thông báo lỗi không chép URL.
+    """
+    try:
+        url = httpx.URL(base_url.strip())
+    except httpx.InvalidURL as exc:
+        raise LlmError("openai: CUUNAN_OPENAI_BASE_URL không phải URL hợp lệ") from exc
+    if url.scheme not in {"http", "https"} or not url.host:
+        raise LlmError("openai: CUUNAN_OPENAI_BASE_URL phải có dạng https://<máy>/<đường dẫn>")
+    if url.userinfo or url.query or url.fragment:
+        raise LlmError(
+            "openai: CUUNAN_OPENAI_BASE_URL không được chứa tên đăng nhập, khóa, truy vấn hay mảnh '#'"
+        )
+    if url.scheme == "http" and not _this_machine(str(url)):
+        raise LlmError(
+            "openai: CUUNAN_OPENAI_BASE_URL tới máy khác phải dùng https (khóa API không đi dạng rõ)"
+        )
+    return str(url).rstrip("/") + "/chat/completions"
+
+
+class OpenAICompatibleClient:
+    """``POST {base_url}/chat/completions`` qua ``httpx`` (không thêm SDK). Dùng cho OpenAI hoặc cổng tương thích.
+
+    Là nhà cung cấp ĐÁM MÂY: ``ExtractionService`` chặn ở OFFLINE và hỏi POL-003 trước mỗi lời gọi. Đầu ra luôn qua
+    ``LlmFields.model_validate_json`` (cấm trường lạ). Lỗi tạm thời và đầu ra sai được thử lại tối đa hai lần; sau đó
+    mọi lỗi, kể cả phản hồi sai hình dạng bất kỳ, thành ``LlmError`` để dịch vụ rơi về bộ quy tắc. Thông báo lỗi không
+    chép khóa API, URL, văn bản tin hay đầu ra của mô hình vì nó được ghi vào nhật ký quyết định. Khóa giữ trong
+    ``SecretStr`` và chỉ ghép vào header lúc gửi.
+    """
+
+    provider = "openai"
+    cloud = True  # luôn coi là đám mây, kể cả khi base_url trỏ về máy này: OFFLINE không gọi, chế độ khác qua POL-003
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        small: str,
+        large: str = "",
+        timeout_s: float = 60.0,
+        response_format: Literal["json_schema", "json_object"] = "json_schema",
+    ) -> None:
+        if not api_key:
+            raise LlmError("openai: chưa có khóa API (đặt CUUNAN_OPENAI_API_KEY trong backend/.env)")
+        if not small:
+            raise LlmError("openai: chưa chọn mô hình (đặt CUUNAN_OPENAI_MODEL_SMALL)")
+        self._url = _chat_completions_url(base_url)
+        self._key = SecretStr(api_key.strip())
+        self._small, self._large = small, large or small
+        self._timeout = timeout_s
+        self._format = response_format
+
+    def model_for(self, large: bool) -> str:
+        return self._large if large else self._small
+
+    def _request(self, text: str, large: bool) -> dict[str, Any]:
+        schema = _strict_schema(LlmFields.model_json_schema())
+        system = SYSTEM_PROMPT
+        if self._format == "json_schema":
+            response_format: dict[str, Any] = {
+                "type": "json_schema",
+                "json_schema": {"name": "llm_fields", "schema": schema, "strict": True},
+            }
+        else:  # chế độ JSON cũ: lời nhắc phải có chữ "JSON" và tự mô tả lược đồ
+            response_format = {"type": "json_object"}
+            system += (
+                "\nChỉ trả về MỘT đối tượng JSON đúng lược đồ sau, không thêm chữ nào khác:\n"
+                + json.dumps(schema, ensure_ascii=False)
+            )
+        return {
+            "model": self.model_for(large),
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
+            "response_format": response_format,
+            # Không gửi temperature: một số mô hình suy luận chỉ nhận giá trị mặc định và trả HTTP 400. Tính lặp lại
+            # đến từ bộ đệm (khóa gồm nhà cung cấp, mô hình, phiên bản lời nhắc, văn bản), không từ nhiệt độ.
+        }
+
+    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        body = self._request(text, large)
+        for attempt in range(_OPENAI_ATTEMPTS - 1):
+            try:
+                return self._attempt(body)
+            except _RetryableLlmError as exc:
+                log.warning("%s (lượt %d/%d), thử lại", exc, attempt + 1, _OPENAI_ATTEMPTS)
+                _sleep(_RETRY_BACKOFF_S[attempt])
+        return self._attempt(body)  # lượt cuối: lỗi đi thẳng ra, dịch vụ rơi về bộ quy tắc
+
+    def _attempt(self, body: dict[str, Any]) -> LlmFields:
+        headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
+        try:
+            resp = httpx.post(self._url, json=body, headers=headers, timeout=self._timeout)
+            resp.raise_for_status()
+            message = resp.json()["choices"][0]["message"]
+            if not isinstance(message, dict):
+                raise _RetryableLlmError("openai: phản hồi không đúng định dạng (message)")
+            if message.get("refusal"):
+                raise LlmError("openai: mô hình từ chối trả lời")
+            content = message.get("content")
+            if not isinstance(content, str):
+                raise _RetryableLlmError("openai: phản hồi không có nội dung")
+            return LlmFields.model_validate_json(content)
+        except LlmError:
+            raise
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            error = _RetryableLlmError if status in _RETRY_STATUS or status >= 500 else LlmError
+            raise error(f"openai: HTTP {status}") from exc
+        except httpx.HTTPError as exc:
+            raise _RetryableLlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
+        except ValidationError as exc:
+            raise _RetryableLlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+            raise _RetryableLlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
+
+
 class JsonCache:
     """Bộ đệm kết quả LLM trên đĩa. Kết quả lấy từ đây được gắn nhãn ``cached`` trên giao diện."""
 
@@ -143,7 +352,9 @@ class JsonCache:
 
     @staticmethod
     def key(provider: str, model: str, text: str) -> str:
-        return hashlib.sha256(f"{provider}|{model}|{PROMPT_VERSION}|{text}".encode()).hexdigest()
+        """sha256(provider | model | PROMPT_VERSION | dấu vân tay lời nhắc và lược đồ | văn bản đã che)."""
+        raw = f"{provider}|{model}|{PROMPT_VERSION}|{prompt_fingerprint()}|{text}"
+        return hashlib.sha256(raw.encode()).hexdigest()
 
     def get(self, key: str) -> tuple[LlmFields, str] | None:
         hit = self._data.get(key)

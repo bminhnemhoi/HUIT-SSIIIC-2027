@@ -124,9 +124,7 @@ BBOX = (12.6, 13.9, 108.6, 109.6)  # lat_min, lat_max, lon_min, lon_max
 PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)[\s.-]?(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)")
 SYNTHETIC_PHONE = re.compile(r"^0900000\d{3}$")
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+\.)+[A-Za-z]{2,}")
-SOCIAL_LINK = re.compile(
-    r"(?:facebook\.com|fb\.com|fb\.me|fb\.watch|zalo\.me|tiktok\.com)", re.IGNORECASE
-)
+SOCIAL_LINK = re.compile(r"(?:facebook\.com|fb\.com|fb\.me|fb\.watch|zalo\.me|tiktok\.com)", re.IGNORECASE)
 HTTP_LINK = re.compile(r"https?://", re.IGNORECASE)
 PII_SCAN_SUFFIXES = {
     ".json",
@@ -146,9 +144,7 @@ VI_DIACRITIC = re.compile(
     "[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
     "ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]"
 )
-OLD_DISTRICTS = (
-    r"(?:dong xuan|tuy an|son hoa|phu hoa|tay hoa|dong hoa|tuy hoa|song cau|song hinh)"
-)
+OLD_DISTRICTS = r"(?:dong xuan|tuy an|son hoa|phu hoa|tay hoa|dong hoa|tuy hoa|song cau|song hinh)"
 OLD_COMMUNES = (
     r"(?:hoa thinh|hoa my dong|hoa my tay|hoa my|son thanh dong|son thanh tay|hoa thang|"
     r"hoa an|phu lam|hoa hiep trung|an hiep|xuan phuoc|la hai|son ha)"
@@ -159,9 +155,7 @@ OLD_NAME_PATTERNS = [
     re.compile(r"\b(?:huyen|h\.|tx|thi xa|tp|thanh pho)\s*" + OLD_DISTRICTS + r"\b"),
     re.compile(r"\b" + OLD_COMMUNES + r"[\s,\-]+" + OLD_DISTRICTS + r"\b"),
 ]
-TEENCODE = re.compile(
-    r"(?<!\w)(?:mn|ae|ko|k|hok|dc|đc|vs|j|e|z|r|bn|nx|ib)(?!\w)", re.IGNORECASE
-)
+TEENCODE = re.compile(r"(?<!\w)(?:mn|ae|ko|k|hok|dc|đc|vs|j|e|z|r|bn|nx|ib)(?!\w)", re.IGNORECASE)
 
 
 def strip_accents(text: str) -> str:
@@ -229,9 +223,7 @@ def read_jsonl(path: Path, errors: list[str]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- validation
-def validate_messages(
-    msgs: list[dict], errors: list[str], duration_s: int | None
-) -> None:
+def validate_messages(msgs: list[dict], errors: list[str], duration_s: int | None) -> None:
     seen = set()
     last_t = -1
     for m in msgs:
@@ -253,9 +245,7 @@ def validate_messages(
                 errors.append(f"{mid}: t_offset_s không tăng dần")
             last_t = t
             if duration_s is not None and t > duration_s:
-                errors.append(
-                    f"{mid}: t_offset_s {t} vượt thời lượng kịch bản {duration_s}"
-                )
+                errors.append(f"{mid}: t_offset_s {t} vượt thời lượng kịch bản {duration_s}")
         if m["channel"] not in CHANNELS:
             errors.append(f"{mid}: channel '{m['channel']}' không hợp lệ")
         if m["sender_kind"] not in SENDER_KINDS:
@@ -283,9 +273,7 @@ def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> No
     if lbl["urgency"] not in URGENCY:
         errors.append(f"{mid}: urgency '{lbl['urgency']}' không hợp lệ")
     pc = lbl["people_count"]
-    if pc is not None and (
-        not isinstance(pc, int) or isinstance(pc, bool) or not 1 <= pc <= 500
-    ):
+    if pc is not None and (not isinstance(pc, int) or isinstance(pc, bool) or not 1 <= pc <= 500):
         errors.append(f"{mid}: people_count phải là null hoặc số nguyên 1..500")
     for field, enum in (
         ("vulnerable", VULNERABLE),
@@ -293,11 +281,7 @@ def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> No
         ("tags", TAGS),
     ):
         val = lbl[field]
-        if (
-            not isinstance(val, list)
-            or any(v not in enum for v in val)
-            or len(set(val)) != len(val)
-        ):
+        if not isinstance(val, list) or any(v not in enum for v in val) or len(set(val)) != len(val):
             errors.append(f"{mid}: {field} có giá trị ngoài enum hoặc lặp: {val}")
     if not lbl["hazards"]:
         errors.append(f"{mid}: hazards phải có ít nhất 1 giá trị")
@@ -315,9 +299,7 @@ def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> No
         errors.append(f"{mid}: admin_new và ward_code phải cùng có hoặc cùng null")
     if lbl["admin_new"] is not None and lat is None:
         errors.append(f"{mid}: có admin_new nhưng thiếu tọa độ")
-    if lbl["ward_code"] is not None and not re.fullmatch(
-        r"\d{5}", str(lbl["ward_code"])
-    ):
+    if lbl["ward_code"] is not None and not re.fullmatch(r"\d{5}", str(lbl["ward_code"])):
         errors.append(f"{mid}: ward_code phải là 5 chữ số")
     if not isinstance(lbl["notes"], str):
         errors.append(f"{mid}: notes phải là chuỗi")
@@ -338,11 +320,7 @@ def _check_label_vs_message(lbl: dict, msg: dict, errors: list[str]) -> None:
         errors.append(f"{mid}: tag ban_ghi_tong_dai không khớp channel")
     if msg["channel"] == "hotline_transcript" and "TỔNG HỢP" not in text:
         errors.append(f"{mid}: bản ghi tổng đài phải ghi rõ là dữ liệu TỔNG HỢP")
-    pins = [
-        a
-        for a in msg["attachments"]
-        if isinstance(a, dict) and a.get("kind") == "location"
-    ]
+    pins = [a for a in msg["attachments"] if isinstance(a, dict) and a.get("kind") == "location"]
     if ("dinh_vi" in tags) != bool(pins):
         errors.append(f"{mid}: tag dinh_vi không khớp attachment location")
     for a in pins:
@@ -352,18 +330,14 @@ def _check_label_vs_message(lbl: dict, msg: dict, errors: list[str]) -> None:
     if ("khong_dau" in tags) != (not has_diacritics(text)):
         errors.append(f"{mid}: tag khong_dau không khớp văn bản")
     if ("ten_cu" in tags) != uses_old_name(text):
-        errors.append(
-            f"{mid}: tag ten_cu không khớp văn bản (phát hiện={uses_old_name(text)})"
-        )
+        errors.append(f"{mid}: tag ten_cu không khớp văn bản (phát hiện={uses_old_name(text)})")
     if ("sdt" in tags) != bool(find_phones(text)):
         errors.append(f"{mid}: tag sdt không khớp văn bản")
     if "teencode" in tags and not TEENCODE.search(text):
         errors.append(f"{mid}: gắn teencode nhưng không thấy từ viết tắt kiểu chat")
 
 
-def validate_labels(
-    msgs: list[dict], labels: list[dict], errors: list[str], warnings: list[str]
-) -> None:
+def validate_labels(msgs: list[dict], labels: list[dict], errors: list[str], warnings: list[str]) -> None:
     by_msg = {m["msg_id"]: m for m in msgs if "msg_id" in m}
     order = {m["msg_id"]: i for i, m in enumerate(msgs) if "msg_id" in m}
     seen = Counter(lbl.get("msg_id") for lbl in labels)
@@ -389,13 +363,9 @@ def validate_labels(
         if inc not in first_of_incident:
             first_of_incident[inc] = mid
             if lbl["is_duplicate_of"] is not None:
-                errors.append(
-                    f"{mid}: tin đầu của {inc} phải có is_duplicate_of = null"
-                )
+                errors.append(f"{mid}: tin đầu của {inc} phải có is_duplicate_of = null")
         elif lbl["is_duplicate_of"] != first_of_incident[inc]:
-            errors.append(
-                f"{mid}: is_duplicate_of phải trỏ tới {first_of_incident[inc]} (tin đầu của {inc})"
-            )
+            errors.append(f"{mid}: is_duplicate_of phải trỏ tới {first_of_incident[inc]} (tin đầu của {inc})")
         if mid in by_msg:
             _check_label_vs_message(lbl, by_msg[mid], errors)
 
@@ -403,9 +373,7 @@ def validate_labels(
 def check_pii_text(where: str, text: str, errors: list[str]) -> None:
     for digits in find_phones(text):
         if not SYNTHETIC_PHONE.match(digits):
-            errors.append(
-                f"{where}: số điện thoại không đúng dạng tổng hợp 0900000xxx: {digits}"
-            )
+            errors.append(f"{where}: số điện thoại không đúng dạng tổng hợp 0900000xxx: {digits}")
     for m in EMAIL.finditer(text):
         if not m.group().lower().endswith("@example.com"):
             errors.append(f"{where}: email không thuộc @example.com: {m.group()}")
@@ -417,9 +385,7 @@ def scan_messages_pii(msgs: list[dict], labels: list[dict], errors: list[str]) -
     for m in msgs:
         check_pii_text(m.get("msg_id", "?"), json.dumps(m, ensure_ascii=False), errors)
         if HTTP_LINK.search(m.get("text", "")):
-            errors.append(
-                f"{m.get('msg_id')}: tin nhắn không được chứa đường dẫn http(s)"
-            )
+            errors.append(f"{m.get('msg_id')}: tin nhắn không được chứa đường dẫn http(s)")
     for lbl in labels:
         check_pii_text(
             f"nhãn {lbl.get('msg_id', '?')}",
@@ -481,7 +447,8 @@ def _validate_zones(path: Path, errors: list[str], info: list[str]) -> list[dict
         p = f.get("properties", {})
         g = f.get("geometry", {})
         zid = p.get("zone_id")
-        if p.get("source") != "synthetic" or p.get("depth_class") not in DEPTH_CLASSES:
+        # minh_hoa_tong_hop: backend hiện bằng chứng là "Vùng ngập minh họa" và không tính vào độ tin cậy
+        if p.get("source") != "minh_hoa_tong_hop" or p.get("depth_class") not in DEPTH_CLASSES:
             errors.append(f"flood_zones.geojson: properties sai ở {zid}")
         if zid in seen:
             errors.append(f"flood_zones.geojson: zone_id trùng {zid}")
@@ -509,9 +476,7 @@ def _validate_aliases(path: Path, errors: list[str], info: list[str]) -> None:
         if not re.fullmatch(r"\d{5}", r.get("ward_code", "")):
             errors.append(f"admin_aliases.csv: ward_code sai ở '{r.get('alias_text')}'")
         if not in_bbox(float(r["lat"]), float(r["lon"])):
-            errors.append(
-                f"admin_aliases.csv: tọa độ ngoài địa bàn ở '{r.get('alias_text')}'"
-            )
+            errors.append(f"admin_aliases.csv: tọa độ ngoài địa bàn ở '{r.get('alias_text')}'")
     ok = sum(1 for r in rows if r.get("pkg_parse_ok") == "true")
     units = len({(r["old_ward"], r["old_district"]) for r in rows})
     info.append(
@@ -541,9 +506,7 @@ def cross_check_admin(labels: list[dict], errors: list[str], info: list[str]) ->
     try:
         from vietnamadminunits import convert_address  # type: ignore
     except ImportError:
-        info.append(
-            "vietnamadminunits chưa cài: bỏ qua đối chiếu admin_old -> admin_new"
-        )
+        info.append("vietnamadminunits chưa cài: bỏ qua đối chiếu admin_old -> admin_new")
         return
     cache: dict[str, tuple[str, str]] = {}
     for lbl in labels:
@@ -554,12 +517,9 @@ def cross_check_admin(labels: list[dict], errors: list[str], info: list[str]) ->
             r = convert_address(old)
             cache[old] = (f"{r.ward}, {r.province}".lower(), str(r.ward_code))
         new_expected, code = cache[old]
-        if (lbl.get("admin_new") or "").lower() != new_expected or lbl.get(
-            "ward_code"
-        ) != code:
+        if (lbl.get("admin_new") or "").lower() != new_expected or lbl.get("ward_code") != code:
             errors.append(
-                f"{lbl['msg_id']}: admin_new/ward_code không khớp vietnamadminunits "
-                f"({new_expected}, {code})"
+                f"{lbl['msg_id']}: admin_new/ward_code không khớp vietnamadminunits ({new_expected}, {code})"
             )
     info.append(f"đối chiếu vietnamadminunits: {len(cache)} địa chỉ cũ khác nhau, khớp")
 
@@ -579,18 +539,13 @@ def compute_distribution(msgs: list[dict], labels: list[dict]) -> dict:
     rows = [lab[m["msg_id"]] for m in msgs if m["msg_id"] in lab]
     counts = {
         "trung": sum(1 for r in rows if r["is_duplicate_of"] is not None),
-        "khong_dau_teencode": sum(
-            1 for r in rows if {"khong_dau", "teencode"} & set(r["tags"])
-        ),
+        "khong_dau_teencode": sum(1 for r in rows if {"khong_dau", "teencode"} & set(r["tags"])),
         "ten_cu": sum(1 for r in rows if "ten_cu" in r["tags"]),
         "thieu_vi_tri": sum(1 for r in rows if "thieu_vi_tri" in r["tags"]),
         "sai_loi_thoi": sum(1 for r in rows if r["is_false_or_stale"]),
         "p1": sum(1 for r in rows if r["urgency"] == "P1"),
     }
-    phases = [
-        (name, sum(1 for m in msgs if lo <= m["t_offset_s"] < hi))
-        for name, lo, hi in PHASES
-    ]
+    phases = [(name, sum(1 for m in msgs if lo <= m["t_offset_s"] < hi)) for name, lo, hi in PHASES]
     return {
         "n": len(msgs),
         "incidents": len({r["incident_id"] for r in rows}),
@@ -606,10 +561,7 @@ def compute_distribution(msgs: list[dict], labels: list[dict]) -> dict:
         "no_location": sum(1 for r in rows if r["lat"] is None),
         # narrower reading of "trùng": re-reports only, status updates excluded
         "dup_no_updates": sum(
-            1
-            for r in rows
-            if r["is_duplicate_of"] is not None
-            and "cap_nhat_trang_thai" not in r["tags"]
+            1 for r in rows if r["is_duplicate_of"] is not None and "cap_nhat_trang_thai" not in r["tags"]
         ),
     }
 
@@ -623,9 +575,7 @@ def _fmt_counter(counter: Counter, keys: list[str] | None = None) -> str:
     return ", ".join(f"{k} {counter.get(k, 0)}" for k in keys)
 
 
-def render_markdown(
-    dist: dict, n_range: tuple[int, int] | None = None
-) -> tuple[str, bool]:
+def render_markdown(dist: dict, n_range: tuple[int, int] | None = None) -> tuple[str, bool]:
     n = dist["n"]
     ok_all = True
     lines = [
@@ -636,8 +586,7 @@ def render_markdown(
         ok = n_range[0] <= n <= n_range[1]
         ok_all &= ok
         lines.append(
-            f"| Tổng số tin | {n} | — | {n_range[0]}–{n_range[1]} | "
-            f"{'đạt' if ok else 'KHÔNG ĐẠT'} |"
+            f"| Tổng số tin | {n} | — | {n_range[0]}–{n_range[1]} | {'đạt' if ok else 'KHÔNG ĐẠT'} |"
         )
     for key, (label, lo, hi) in TARGETS.items():
         c = dist["counts"][key]
@@ -652,8 +601,7 @@ def render_markdown(
         ok = c > 0
         ok_all &= ok
         lines.append(
-            f"| Có nhóm dễ tổn thương `{v}` | {c} | {pct(c, n)} | ≥ 1 tin | "
-            f"{'đạt' if ok else 'KHÔNG ĐẠT'} |"
+            f"| Có nhóm dễ tổn thương `{v}` | {c} | {pct(c, n)} | ≥ 1 tin | {'đạt' if ok else 'KHÔNG ĐẠT'} |"
         )
     span = f"{dist['span_s'] / 3600:.1f}".replace(".", ",")
     lines += [
@@ -693,9 +641,7 @@ def update_datasheet(path: Path, table: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("scenario_dir", type=Path)
-    ap.add_argument(
-        "--reference", type=Path, default=None, help="mặc định: <data>/reference"
-    )
+    ap.add_argument("--reference", type=Path, default=None, help="mặc định: <data>/reference")
     ap.add_argument(
         "--update-datasheet",
         action="store_true",
@@ -733,14 +679,8 @@ def main(argv: list[str] | None = None) -> int:
         for lbl in labels:
             if lbl.get("lat") is not None and lbl.get("urgency") in ("P1", "P2"):
                 firsts.setdefault(lbl["incident_id"], (lbl["lat"], lbl["lon"]))
-        inside = sum(
-            1
-            for lat, lon in firsts.values()
-            if any(point_in_ring(lat, lon, r) for r in rings)
-        )
-        info.append(
-            f"sự vụ P1/P2 có tọa độ nằm trong vùng ngập tổng hợp: {inside}/{len(firsts)}"
-        )
+        inside = sum(1 for lat, lon in firsts.values() if any(point_in_ring(lat, lon, r) for r in rings))
+        info.append(f"sự vụ P1/P2 có tọa độ nằm trong vùng ngập tổng hợp: {inside}/{len(firsts)}")
 
     if errors:
         print(f"LỖI ({len(errors)}):")
