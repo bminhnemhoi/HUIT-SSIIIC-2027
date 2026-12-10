@@ -38,8 +38,9 @@ Chưa có câu hỏi làm rõ.
 
 <!--
   - Mỗi story là một lát độc lập, kiểm thử được riêng. Tiêu đề đúng dạng:
-      ### User Story N — <tên ngắn> [GĐ0|GĐ1] (Ưu tiên story: Cao|Trung bình|Thấp)
-    N đánh số liên tục từ 1. [GĐ0] = trước Vòng Loại 12/12/2026; [GĐ1] = Chung kết 08/01/2027.
+      ### User Story N — <tên ngắn> [GĐ0|GĐ1|GĐ2+] (Ưu tiên story: Cao|Trung bình|Thấp)
+    N đánh số liên tục từ 1. [GĐ0] = trước Vòng Loại 12/12/2026; [GĐ1] = Chung kết 08/01/2027;
+    [GĐ2+] = sau Chung kết (thí điểm trở đi, docs/FEATURES.md cột GĐ2+).
   - Mỗi story có dòng "**Vai trò người dùng**:" (người dân, truc_xa, chi_huy, doi_truong, quan_tri,
     người đánh giá, người điều khiển demo…).
   - Kịch bản chấp nhận có mã ổn định AC-Fxx-NN:
