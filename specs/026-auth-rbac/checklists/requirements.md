@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,7 +33,7 @@
 
 ## Notes
 
-- Còn 3 dấu [NEEDS CLARIFICATION] trong spec; các câu hỏi nằm ở mục "Câu hỏi cần làm rõ". Cần người duyệt trả lời trước khi chạy `/speckit-plan`.
+- 10/12/2026: ba câu làm rõ đã có giả định mặc định ở mục Clarifications (phiên 2026-12-10), theo chỉ định của Tiến ở #2; không còn dấu [NEEDS CLARIFICATION]. Tiến hoặc Minh đổi được trên PR #11 (xem research.md R1).
 - Phần "Hiện trạng" lấy từ đọc mã, đọc kiểm thử phân quyền hiện có và liệt kê các điểm vào trên feat/khung-du-an (f79e2cc) ngày 10/12/2026.
 - Ma trận quyền là đề xuất chờ người duyệt chốt; ma trận thu hẹp quyền so với hiện trạng ở dòng duyệt sự vụ cần xem (loại đội trưởng và quản trị).
 - Mọi con số hiệu năng đều gắn `[Mục tiêu]`; chưa có số đo chính thức (AG8).
