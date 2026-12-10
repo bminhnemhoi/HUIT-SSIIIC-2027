@@ -78,7 +78,7 @@ quan trong tasks.md.
   nhận không? → Đ: Nhận, theo bảng "thao tác × vai" ở contracts/companion-api.md mục 3 của F42, với bốn điều kiện. (1) Hai vai
   không gắn phạm vi xã, chỉ `quan_tri` cấp bằng lệnh, và chỉ làm việc ở máy chủ: nút của xã chỉ giữ tài khoản của xã mình nên
   không có hai vai này. (2) Hai vai này không có thao tác nào ngoài các dòng `companion.template.*` và `companion.guide.publish`;
-  mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối mặc định (AC-F26-01), nên người duyệt nội dung và người duyệt y tế
+  mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối mặc định (AC-F26-04), nên người duyệt nội dung và người duyệt y tế
   không thấy dữ liệu của người dân. (3) Dòng "có (chỉ mẫu `y_te`)" ở thao tác `companion.template.approve` và
   `companion.template.revoke` của vai `y_te` là điều kiện theo loại mẫu, bảng quyền của F26 chỉ kiểm theo vai: F26 ghi dòng
   cho cả hai vai, F42 kiểm loại mẫu trong hàm của mình và từ chối kèm lý do "loại mẫu" trong `AUTH:TU_CHOI`. (4) Hai thao tác
