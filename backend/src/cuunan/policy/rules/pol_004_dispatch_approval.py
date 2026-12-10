@@ -10,8 +10,8 @@ RULE_ID = "POL-004"
 
 
 def evaluate(action: ProposedAction) -> PolicyVerdict | None:
-    if action.action != "GIAO_NHIEM_VU":
-        return None
+    if action.action != "GIAO_NHIEM_VU" or action.payload.get("stage") == "de_xuat":
+        return None  # bước đề xuất của bộ giải thuộc POL-010; POL-004 xét lệnh giao sau khi chỉ huy duyệt
     if action.actor_kind != ActorKind.HUMAN or action.actor_role != Role.CHI_HUY:
         return PolicyVerdict(
             rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Chỉ người chỉ huy mới được giao nhiệm vụ"

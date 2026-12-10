@@ -1038,15 +1038,35 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
 
+    def _routable(self, inc: Incident) -> bool:
+        """POL-010 (F18 T035): đã qua bước kiểm chứng là đã có điểm tin cậy (quyết định xếp mức) và sổ bằng chứng."""
+        return self.policy.check(
+            ProposedAction(
+                action="GIAO_NHIEM_VU",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="solver",
+                incident_id=inc.incident_id,
+                payload={"stage": "de_xuat", "verified": bool(inc.evidence) and inc.triage is not None},
+            )
+        ).allowed
+
     def step_propose(self, thread: str) -> str:
         now = self.now()
         # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
-        ready = [i for i in self.store.incidents.values() if i.state in {S.TRIAGED, S.ESCALATED}]
+        # POL-010: chỉ sự vụ đã qua bước kiểm chứng vào bộ giải; sự vụ bị chặn vẫn ở hàng đợi.
+        ready = [
+            i
+            for i in self.store.incidents.values()
+            if i.state in {S.TRIAGED, S.ESCALATED} and self._routable(i)
+        ]
         # P1 đang chờ người xem lại vẫn được xếp trước mọi P2 (A3): solver xét nó như mọi P1, đội nó nhận được giữ.
         held = {
             i.incident_id
             for i in self.store.incidents.values()
-            if i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1
+            if i.state == S.REVIEW
+            and i.triage is not None
+            and i.triage.category == Priority.P1
+            and self._routable(i)
         }
         teams = list(self.store.teams.values())
         reserved: dict[str, str] = {}
