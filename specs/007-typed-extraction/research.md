@@ -69,10 +69,10 @@ cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
 
 | Mục | Giá trị |
 |---|---|
-| Mô hình | (điền ở T010) |
-| Digest | (điền ở T010) |
-| Ngày làm nóng, máy | (điền ở T010) |
-| Số mục trong tệp | (điền ở T010) |
+| Mô hình | `qwen3:1.7b` (dự phòng cuối của quyết định này; D5), Q4_K_M, 2,0B tham số. Laptop demo chưa chạy `gemma4` |
+| Digest | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`, Ollama 0.40.21 |
+| Ngày làm nóng, máy | 11/12/2026, laptop demo (Vai E, PR #62, gộp ở `1914888`) |
+| Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
 | Thời gian một tin `live` [Đã đo: …] | (điền ở T020) |
 
 **Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
