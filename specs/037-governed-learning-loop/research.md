@@ -324,7 +324,7 @@ ngày 10/12/2026.
 
 ## R-20 Lưu trữ
 
-- **Quyết định**: mười hai bảng Postgres thêm vào `infra/db/schema.sql` (data-model.md mục 3) qua tệp di chuyển của F27; bản SQLite cho laptop
+- **Quyết định**: mười bảy bảng Postgres thêm vào `infra/db/schema.sql` (data-model.md mục 3) qua tệp di chuyển của F27; bản SQLite cho laptop
   dùng cùng định nghĩa. Thư mục: `CUUNAN_RELEASE_DIR` (bản phát hành), `CUUNAN_LEARNING_DIR` (tập đã dựng, hồ sơ huấn luyện, kết quả cổng).
   Cả hai nằm ngoài kho Git. Thời hạn lưu của nhãn theo chính sách lưu giữ của F28; tập đã dựng giữ bảng kê và mã băm sau khi xóa văn bản.
 - **Lý do**: F37 là GĐ2+, khi F27 đã bật Postgres.
