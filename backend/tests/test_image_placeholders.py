@@ -42,5 +42,7 @@ def test_s1_media_placeholders_ignored_and_reshares_stay_in_queue():
 
 
 def _source_refs(center: CommandCenter, inc) -> set[str]:
-    refs = {m.source_ref for m in center.store.messages.values() if m.msg_id in inc.report_ids and m.source_ref}
+    refs = {
+        m.source_ref for m in center.store.messages.values() if m.msg_id in inc.report_ids and m.source_ref
+    }
     return {r for r in refs if r}
