@@ -289,7 +289,7 @@ class CommandCenter:
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
 
         s = self.settings
-        self.vault = PiiVault()
+        self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
         self.dedup = Deduplicator(
             s.dedup_radius_m,
             s.dedup_window_min,
@@ -880,7 +880,13 @@ class CommandCenter:
                 actor_id=actor.actor_id,
                 action="SET_LOCATION",
                 incident_id=incident_id,
-                payload={"lat": lat, "lon": lon, "from": old.resolution.value},
+                # AC-F02-10: không tọa độ thô trong nhật ký (không xóa được); tọa độ đầy đủ chỉ ở kho sự vụ.
+                payload={
+                    "from": old.resolution.value,
+                    "to": inc.location.resolution.value,
+                    "commune_code": inc.location.commune_code,
+                    "loc_hash": self.vault.location_hash(lat, lon),
+                },
                 at=self.now(),
             )
             if inc.state == S.NEED_INFO:
