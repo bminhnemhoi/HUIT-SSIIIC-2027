@@ -72,7 +72,7 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 - [ ] T011 [US2] [GĐ1] [Vai B] [~1.5h] Thêm phụ thuộc kiểm thử `xmlschema` (MIT) và chép lược đồ CAP 1.2 của OASIS kèm thông báo bản quyền vào dữ liệu kiểm thử, kiểm hoàn toàn ngoại tuyến — backend/pyproject.toml — DoD: T007 xanh; test_check_licenses.py xanh; bảng CC-09 của plan.md có dòng này
 - [ ] T012 [US2] [GĐ1] [Vai B] [~3h] Dịch vụ báo cáo: tạo nháp (ảnh chụp bảng số, văn, neo), duyệt một bản cụ thể bằng dấu vết nội dung, xuất đúng ảnh chụp đã duyệt; ghi REPORT:NHAP, REPORT:DUYET, REPORT:SITREP, REPORT:CAP — backend/src/cuunan/reports/service.py — DoD: T008 xanh
 - [ ] T013 [US2] [GĐ1] [Vai B] [~1h] Mở rộng POL-006: xuất ra ngoài cần `approval_id` và dấu vết khớp bản đã duyệt, thiếu thì HOI_NGUOI; phối hợp chủ spec F18 vì luật thuộc F18 — backend/src/cuunan/policy/rules/pol_006_report_release.py — DoD: test_pol_006_report_release.py thêm ca thiếu duyệt và ca lệch dấu vết; POLICY_VERSION nâng; chủ spec F18 đồng ý trên PR
-- [ ] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; kiểm thử của F18-T022 vẫn xanh
+- [ ] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; test_cap_export_requires_commander của F18-T022 sửa để chỉ huy duyệt một bản trước khi tải, cùng thay đổi với T013
 - [ ] T015 [US2] [GĐ1] [Vai B] [~1.5h] Vòng đời `msgType` và `references`, khóa cấu hình `cap_sender`, `cap_identifier_prefix`, chặn `Actual` khi dữ liệu tổng hợp hoặc đang phát lại — backend/src/cuunan/reports/cap.py — DoD: T009 xanh
 - [ ] T016 [US2] [GĐ1] [Vai D] [~2h] Màn báo cáo ghi "nháp nội bộ" hoặc "đã duyệt", nhãn chế độ, nút duyệt cho chỉ huy, nút xuất bản đã duyệt, thông báo tiếng Việt khi bị chặn — web/src/components/console/reports-view.tsx — DoD: kiểm thử trình duyệt ở T029 xanh
 
@@ -153,7 +153,7 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 - [ ] T029 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt màn báo cáo: nhãn nháp hoặc đã duyệt, cán bộ trực không thấy nút duyệt, chỉ huy duyệt rồi tải được bản đã duyệt, nhãn chế độ — web/e2e/reports.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
 - [ ] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F17 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F17 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 1 và 2 đạt
-- [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 2 và 6 — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 3 đến 6 đạt
+- [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 2 và 6 — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F17 vào bảng quyền của F26 (tạo nháp: `truc_xa`, `chi_huy`, `quan_tri`; duyệt và xuất ra ngoài: `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
 
 ---
