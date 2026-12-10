@@ -389,7 +389,8 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 | Phát hành luật mới | `quan_tri` đề xuất; trưởng nhóm và một thành viên khác duyệt qua quy trình xét duyệt mã | Trước khi gộp mã | Không áp dụng (quy trình phát hành) | Phiên bản bộ luật mới trên mọi bản ghi của cổng |
 
 Mã POL-007 dành cho luật gọi dịch vụ bản đồ trực tuyến, đang làm ở nhánh tích hợp bản đồ (xem mục Hiện
-trạng); luật mới của F18 đánh số từ POL-008.
+trạng); luật mới của F18 đánh số từ POL-008. POL-011 là luật làm mới dữ liệu demo của nhánh sửa GĐ0
+(`fix/gd0-an-toan`); luật mới sau F18 lấy số kế tiếp từ POL-012 theo bảng ở `docs/POLICY.md`.
 
 ## Hành vi theo chế độ vận hành
 

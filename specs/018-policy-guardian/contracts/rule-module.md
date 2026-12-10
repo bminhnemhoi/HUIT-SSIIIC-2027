@@ -29,6 +29,7 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
 | POL-008 | Mới, GĐ0 | `pol_008_confirmed_needs_callback.py` |
 | POL-009 | Mới, GĐ0 | `pol_009_no_eta_before_en_route.py` |
 | POL-010 | Mới, GĐ1 | `pol_010_route_only_verified.py` |
+| POL-011 | Đã có — nhánh fix/gd0-an-toan | `pol_011_demo_reset.py`: chỉ `chi_huy` hoặc `quan_tri` được làm mới dữ liệu demo (trước là `pol_007_demo_reset.py`, đổi số ngày 10/12 vì trùng POL-007) |
 
 Mã đã cấp không dùng lại cho luật khác, kể cả khi luật bị gỡ.
 

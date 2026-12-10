@@ -14,11 +14,12 @@ Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc
   luật trùng trong nhật ký và bảng `docs/POLICY.md` sai.
 - **Phương án đã cân nhắc**: đánh số theo F18 (POL-018-x): loại vì phá quy ước "POL-" kèm ba chữ số đang
   dùng trong `reason_vi`, kiểm thử và giao diện.
-- **Ghi chú khi tích hợp (10/12)**: nhánh sửa GĐ0 `fix/gd0-an-toan` (cục bộ, chưa đẩy, commit `86149ae`) thêm
-  `pol_007_demo_reset.py`, tức là cũng dùng mã POL-007, trùng với luật dịch vụ bản đồ của nhánh feat/goong-geo. Khi
-  gộp nhánh thứ hai trong hai nhánh này, luật làm mới dữ liệu demo đổi sang POL-011 (số kế tiếp sau POL-008…POL-010
-  của F18), sửa cả tên tệp, kiểm thử, `docs/POLICY.md` và nâng `POLICY_VERSION` một lần. Bảng luật ở `docs/POLICY.md`
-  là nơi giữ số; ai thêm luật mới phải lấy số kế tiếp ở đó.
+- **Ghi chú khi tích hợp (10/12)**: nhánh sửa GĐ0 `fix/gd0-an-toan` từng thêm luật làm mới dữ liệu demo dưới mã
+  POL-007, trùng với luật dịch vụ bản đồ của nhánh feat/goong-geo. Ngày 10/12 luật này đã đổi sang POL-011 trên chính
+  nhánh đó, trước khi đẩy lên (tệp `pol_011_demo_reset.py`, kiểm thử `test_pol_011_demo_reset.py`), và `POLICY_VERSION`
+  nâng lên `policy-2026.12.10.2` theo FR-019. `docs/POLICY.md` có mục "Sổ đăng ký mã luật": POL-001…006 đã có,
+  POL-007 giữ chỗ cho luật bản đồ, POL-008…POL-010 dành cho F18, POL-011 làm mới demo, số kế tiếp là POL-012. Khi gộp
+  feat/goong-geo sau 12/12 phải nâng phiên bản bộ luật thêm một lần vì nhánh đó cũng dùng `policy-2026.12.10`.
 
 ## R2. Hệ thống tự hạ P1 khi xếp lại mức
 
