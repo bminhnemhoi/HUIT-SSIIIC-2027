@@ -436,7 +436,9 @@ def test_same_contact_admin_unit_name_is_not_household_evidence():
     d = Deduplicator(radius_m=800, window_min=180, threshold=0.45, admin_names=frozenset({"buon ma thuot"}))
     first = _incident("a", "Phường Tân Lập, Buôn Ma Thuột: nhà bà Lan 4 người kẹt trên mái, nước lên", d)
     req = _req("b", contact=SAME, at=T0 + timedelta(minutes=10))
-    text = "Phường Tân Lập, Buôn Ma Thuột: cụ ông 90 tuổi nằm liệt, nước vào nhà"
+    # Tin sau nêu một hộ (tổ 5) mà không có gì chung với nhà bà Lan; "Buôn Ma Thuột" ở cả hai tin không phải khóa chung.
+    # (Chỉ tuổi, "cụ ông 90 tuổi", thì là tin nói thêm về chính hộ của số này và được gộp: khóa tuổi không nêu hộ.)
+    text = "Phường Tân Lập, Buôn Ma Thuột: tổ 5, cụ ông 90 tuổi nằm liệt, nước vào nhà"
     decision = d.decide(req, text, [first])
     assert decision.kind == MatchKind.CO
     assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
@@ -520,3 +522,41 @@ def test_full_name_keys_skip_place_words_and_punctuation(text, want):
     """S1-0038 (gộp #46 với #27): "ở Sài Gòn", "o Ha Noi", "(cu). Ca nha" từng thành tên người, nên hai tin cùng hộ
     bà nội 84 tuổi ở thôn 2 Hòa Thịnh bị coi là hai người khác nhau và tách thành hai sự vụ."""
     assert {k for k in household_keys(text) if k.startswith("ten:")} == want
+
+
+# --- Rà soát sau khi gộp #27 với #46 (dò thử Q1): tin cùng số nói thêm về CHÍNH hộ mình ("bà nội", "mẹ tôi 70 tuổi",
+# "gần trường học") từng bị coi là nêu một hộ khác, thành sự vụ mới không vị trí; chi tiết tính mạng nằm ở sự vụ không
+# điều đội được. Chỉ thôn và tên người là khóa nêu hộ trong luật R3.
+MY_XUAN_ROOF = "Cứu với, nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước vẫn lên"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "à quên, bà nội vẫn còn kẹt trên gác, khó thở",
+        "mẹ tôi 70 tuổi bị khó thở",
+        "con tôi 3 tuổi sốt cao",
+        "vợ con tôi vẫn trên mái",
+        "vợ tôi đang bầu 8 tháng",
+        "nhà ở gần trường học",
+    ],
+)
+def test_same_contact_follow_up_about_the_senders_own_household_merges(text):
+    d = _dedup()
+    first = _incident("a", MY_XUAN_ROOF, d)
+    decision = d.decide(_req("b", contact=SAME, at=T0 + timedelta(minutes=10)), text, [first])
+    assert decision.kind == MatchKind.GOP
+    assert decision.target is not None
+    assert decision.target.incident_id == first.incident_id
+
+
+def test_safe_then_more_from_the_same_phone_stays_one_located_incident(center):
+    a = center.ingest(MY_XUAN_ROOF, Channel.WEB, phone="0900000201")
+    b = center.ingest("Nước rút rồi, nhà tôi đã an toàn, cảm ơn", Channel.WEB, phone="0900000201")
+    c = center.ingest("à quên, bà nội vẫn còn kẹt trên gác, khó thở", Channel.WEB, phone="0900000201")
+    assert b.merged
+    assert c.merged
+    assert c.incident_id == a.incident_id
+    assert len(center.store.incidents) == 1
+    assert c.priority == "P1"
+    assert center.incident(a.incident_id).location.commune_name == "Xã Hòa Thịnh"

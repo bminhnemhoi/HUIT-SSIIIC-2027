@@ -233,6 +233,15 @@ def _hamlets(keys: set[str]) -> set[str]:
     return {k.split(":", 1)[1] for k in keys if k.startswith("thon:")}
 
 
+# Khóa NÊU MỘT HỘ: thôn, người được nêu tên. Quan hệ ("bà nội", "vợ con tôi"), tuổi, "đang bầu 8 tháng", mốc ("gần
+# trường học") trong tin cùng số là người gửi nói thêm về chính hộ mình, không phải nêu một hộ khác (luật R3).
+_IDENTITY_KINDS = ("thon:", "nguoi:", "ten:")
+
+
+def _identity(keys: set[str]) -> set[str]:
+    return {k for k in keys if k.startswith(_IDENTITY_KINDS)}
+
+
 def _word_prefix(a: str, b: str) -> bool:
     """ "thon my xuan" và "thon my xuan hoa" là một thôn (tin không dấu viết liền tên xã sau tên thôn)."""
     wa, wb = a.split(), b.split()
@@ -370,17 +379,17 @@ class Deduplicator:
             # vị trí cho sự vụ chưa nêu hộ ("Em gửi nhầm vị trí, nhà ở thôn Mỹ Xuân"). Tách ra ở trường hợp sau làm tin
             # có dấu hiệu tính mạng mất vị trí đúng: sự vụ P1 nằm ngoài địa bàn, còn vị trí đúng thành một sự vụ P3.
             old_keys = self._profiles.get(same[0].incident_id, _Profile(set(), set())).keys
-            if not new_keys:
+            if not _identity(new_keys):
                 why = "tin cập nhật không nêu hộ nào; số này chỉ có một sự vụ đang mở"
                 return [MatchResult(same[0].incident_id, 1.0, (CONTACT_REASON, why))], []
-            if not old_keys:
+            if not _identity(old_keys):
                 why = "sự vụ của số này chưa nêu hộ nào, tin này bổ sung; số này chỉ có một sự vụ đang mở"
                 return [MatchResult(same[0].incident_id, 1.0, (CONTACT_REASON, why))], []
         flags = []
         for inc in same:
             if inc.incident_id in conflicts:
                 why = conflicts[inc.incident_id]
-            elif not new_keys:
+            elif not _identity(new_keys):
                 why = f"tin không nêu hộ nào mà số này có {len(same)} sự vụ đang mở"
             else:
                 why = "không có bằng chứng cùng hộ hay gần nhau"
