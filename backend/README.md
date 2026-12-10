@@ -26,8 +26,10 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
 - **Cảnh báo** (sự kiện SSE `alert`). Mọi cảnh báo có `kind`, `incident_id` và `message_vi` (tiếng Việt, hiện
   thẳng cho người trực được), và được ghi nhật ký `ALERT:<kind>`. `P1_QUA_HAN`: P1 quá T phút chưa có đội (I4).
   `P1_CHUA_CO_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
-  `plan_id`, `team_id`): P1 đang chờ người trực xem lại; đội solver chọn cho nó được giữ, phương án ghi sự vụ trong
-  `held_for_review`; xem lại xong thì đề xuất lại.
+  `plan_id`, `team_id`): P1 đang chờ người trực xem lại (ở `REVIEW`, ví dụ sau cuộc gọi lại báo thông tin sai); đội
+  solver chọn cho nó được giữ, phương án ghi sự vụ trong `held_for_review`; xem lại xong thì đề xuất lại. Tin mới làm
+  mức tính lại thấp hơn P1 không đưa sự vụ sang `REVIEW`: sự vụ giữ P1, giữ trạng thái và vẫn được đề xuất điều động;
+  POL-001 ghi lần chặn đề nghị hạ mức của hệ thống.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
   trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403, kể cả khi đang phát lại).
   Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
