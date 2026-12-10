@@ -18,10 +18,19 @@ Người chỉ huy có bản báo cáo nhanh tình hình cứu nạn bằng ti�
 
 ## Clarifications
 
-Chưa có phiên làm rõ. Hai câu hỏi dưới đây chờ Minh (@bminhnemhoi) trả lời; khi có câu trả lời sẽ ghi thành "### Session" theo dạng "- Q: … → A: …" và bỏ các dấu cần làm rõ tương ứng.
+### Phiên 2026-12-10
 
-1. **Vùng trong CAP: `circle` hay `polygon`?** Tiêu chí gốc F17 ghi `area/polygon`. Mã hiện dùng `circle` với bán kính theo độ chính xác vị trí, và đó cũng là kiểu hợp lệ của CAP. Chọn: **A** giữ `circle` cho điểm sự vụ (thể hiện đúng độ bất định của vị trí) và thêm `polygon` cho vùng ngập khi có; **B** chỉ `polygon`, xấp xỉ vòng tròn bằng đa giác; **C** giữ như hiện tại và sửa tiêu chí gốc thành "circle hoặc polygon". Đề xuất: A, vì giữ đúng nghĩa độ bất định. Chọn A hoặc C nghĩa là nới tiêu chí gốc, nên cần người duyệt đồng ý và ghi lý do.
-2. **Mẫu báo cáo nhanh nào?** Tiêu chí ghi "theo mẫu báo cáo nhanh" nhưng đội chưa có mẫu chính thức của Ban Chỉ huy PTDS. Đề xuất: GĐ0 dùng mẫu của đội (bản hiện có); GĐ1 đối chiếu khi xin được mẫu thật từ người thực hành (liên quan nhiệm vụ phỏng vấn ở issue #3).
+Hai câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
+thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #9; đổi thì sửa research.md mục R1 và các việc liên
+quan trong tasks.md.
+
+- H: Vùng trong CAP là `circle` hay `polygon`? → Đ: Mỗi vùng có cả hai: một `polygon` 32 đỉnh ngoại tiếp vòng bất định
+  và `circle` giữ đúng bán kính bất định. Căn cứ: CAP 1.2 cho một `area` chứa nhiều `polygon` và `circle`, vùng là hợp
+  của chúng; tiêu chí gốc `area/polygon` được giữ nguyên, không phải nới; bán kính vẫn thể hiện độ bất định của vị trí
+  theo hàm bán kính bất định của F08. Không đưa lớp vùng ngập minh họa vào bản xuất ra ngoài.
+- H: Mẫu báo cáo nhanh nào? → Đ: GĐ0 dùng mẫu của đội (mục 1 đến 8 hiện có). GĐ1 đối chiếu với mẫu thật khi xin được qua
+  phỏng vấn người thực hành (issue #3); chưa có mẫu thật trước 07/01 thì AC-F17-13 giữ "Chưa" kèm lý do. Căn cứ: đội chưa
+  có mẫu chính thức của Ban Chỉ huy Phòng thủ dân sự; không tự dựng một mẫu rồi gọi là mẫu chính thức.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -56,7 +65,7 @@ Báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy. H�
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F17-02** — (tiêu chí gốc 2 của F17) **Given** sitrep đã duyệt, **When** xuất CAP, **Then** tệp hợp lệ với lược đồ chính thức CAP 1.2, có `language = vi-VN` và `area/polygon` (kiểu vùng chờ Câu hỏi 1).
+1. **AC-F17-02** — (tiêu chí gốc 2 của F17) **Given** sitrep đã duyệt, **When** xuất CAP, **Then** tệp hợp lệ với lược đồ chính thức CAP 1.2, có `language = vi-VN` và `area/polygon` (mỗi vùng kèm `circle` giữ bán kính bất định; làm rõ 1).
 2. **AC-F17-03** — (tiêu chí gốc 3 của F17) **Given** chưa có phê duyệt, **When** yêu cầu xuất ra ngoài, **Then** Policy trả `HOI_NGUOI`.
 3. **AC-F17-07** — **Given** chưa có phê duyệt, **When** yêu cầu xuất ra ngoài, **Then** không có tệp nào được tạo ra cho bên ngoài và nhật ký ghi lần thử.
 4. **AC-F17-08** — **Given** cán bộ trực (không phải chỉ huy), **When** bấm duyệt, **Then** bị từ chối và nhật ký ghi việc bị chặn.
@@ -94,7 +103,7 @@ Báo cáo gửi cấp trên hay đối tác không được chứa họ tên, s�
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F17-13** — **Given** mẫu báo cáo nhanh thật đã được cung cấp, **When** tạo sitrep, **Then** các mục và thứ tự khớp mẫu, các mục hệ thống không có dữ liệu được ghi rõ "chưa có". [NEEDS CLARIFICATION: xem Câu hỏi 2 ở mục Clarifications về nguồn của mẫu thật]
+1. **AC-F17-13** — **Given** mẫu báo cáo nhanh thật đã được cung cấp, **When** tạo sitrep, **Then** các mục và thứ tự khớp mẫu, các mục hệ thống không có dữ liệu được ghi rõ "chưa có". Chưa có mẫu thật trước 07/01 thì giữ "Chưa" (làm rõ 2).
 
 ---
 
@@ -127,7 +136,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F17-16** — **Given** nhật ký quyết định hợp lệ, **When** tạo sitrep, **Then** báo cáo in mã băm gốc của nhật ký và thời điểm lấy mã, và mã này trùng mã băm đầu của nhật ký tại thời điểm đó.
+1. **AC-F17-16** — **Given** nhật ký quyết định hợp lệ, **When** tạo sitrep, **Then** báo cáo in neo nhật ký (số thứ tự và mã băm của bản ghi cuối, theo F02) và thời điểm lấy neo, và neo này trùng bản ghi cuối của nhật ký tại thời điểm đó.
 2. **AC-F17-17** — **Given** một bản ghi nhật ký đã bị sửa sau khi báo cáo được tạo, **When** đối chiếu mã băm in trên báo cáo với nhật ký, **Then** việc đối chiếu báo không khớp và cho biết bản ghi đầu tiên bị lệch.
 
 ---
@@ -137,6 +146,8 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - Sự vụ không có tọa độ: vẫn tính trong sitrep (mục "thiếu vị trí") nhưng không có `area` trong CAP.
 - Không có sự vụ P1 hoặc P2 nào mở: CAP vẫn hợp lệ hoặc hệ thống từ chối xuất kèm lý do rõ ràng; không xuất tệp rỗng gây hiểu nhầm là "hết nguy hiểm".
 - Dữ liệu là tổng hợp (demo): trạng thái CAP luôn là `Exercise`; chỉ đặt `Actual` khi vận hành thật với dữ liệu thật, có chỉ huy duyệt (POL-006).
+- Sự vụ P1 ở `ESCALATED`: vẫn tính là "P1 chưa có đội", đếm cùng một tập với bàn trực (F12); dòng "đã đề nghị cấp trên hỗ trợ" là một phần của số đó.
+- Báo cáo lập trong lúc phát lại kịch bản: ghi nguồn là kịch bản tổng hợp và CAP giữ `Exercise` (F04).
 - Hai người cùng bấm duyệt một bản: chỉ một bản ghi duyệt có hiệu lực, người sau nhận thông báo "đã được duyệt".
 - Chỉ huy duyệt rồi dữ liệu kho đổi trước khi xuất: bản xuất đúng với bản đã duyệt (FR-005).
 - Văn bản có ký tự tiếng Việt, dấu và ký hiệu đặc biệt: tệp CAP vẫn hợp lệ, hiển thị đúng.
@@ -152,9 +163,9 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **FR-004**: Xuất ra ngoài PHẢI cần chỉ huy ký duyệt một bản **cụ thể**; không có duyệt thì Policy PHẢI trả `HOI_NGUOI` và KHÔNG ĐƯỢC tạo tệp cho bên ngoài. (AC-F17-03, AC-F17-07, AC-F17-08)
 - **FR-005**: Bản đã duyệt PHẢI cố định: nội dung xuất ra đúng bằng nội dung đã duyệt (nhận biết bằng dấu vết nội dung); số liệu đổi thì PHẢI duyệt lại. (AC-F17-09)
 - **FR-006**: Mỗi lần duyệt và mỗi lần xuất ra ngoài PHẢI có đúng một bản ghi nhật ký, chứa người duyệt, thời điểm, định danh và dấu vết nội dung của bản. (AC-F17-10)
-- **FR-007**: Tệp CAP PHẢI hợp lệ theo lược đồ chính thức CAP 1.2 của OASIS và PHẢI được kiểm bằng kiểm thử tự động trên mọi tệp sinh ra trong kịch bản S1; tệp có `language = vi-VN` và `area` cho từng sự vụ đưa vào (kiểu vùng theo Câu hỏi 1). [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications về `circle` hay `polygon`] (AC-F17-02)
+- **FR-007**: Tệp CAP PHẢI hợp lệ theo lược đồ chính thức CAP 1.2 của OASIS và PHẢI được kiểm bằng kiểm thử tự động trên mọi tệp sinh ra trong kịch bản S1; tệp có `language = vi-VN` và `area` cho từng sự vụ đưa vào (mỗi vùng có `polygon` và `circle`, làm rõ 1). (AC-F17-02)
 - **FR-008**: Trạng thái CAP PHẢI là `Exercise` khi dữ liệu là tổng hợp; chỉ được là `Actual` khi cấu hình vận hành thật và có chỉ huy duyệt.
-- **FR-009**: `msgType` PHẢI phản ánh đúng vòng đời: bản đầu tiên là thông báo mới, các bản sau là cập nhật có tham chiếu tới bản trước. Người gửi (`sender`) và định danh PHẢI cấu hình được, KHÔNG ĐƯỢC dùng địa chỉ mẫu. (Cần đối chiếu với đặc tả OASIS khi viết plan.)
+- **FR-009**: `msgType` PHẢI phản ánh đúng vòng đời: bản đầu tiên là thông báo mới, các bản sau là cập nhật có tham chiếu tới bản trước. Người gửi (`sender`) và định danh PHẢI cấu hình được, KHÔNG ĐƯỢC dùng địa chỉ mẫu. Theo CAP 1.2: bản đầu `msgType = Alert`; bản sau `Update` có `references` dạng "sender,identifier,sent" của bản trước.
 - **FR-010**: Bản xuất ra ngoài KHÔNG ĐƯỢC chứa họ tên, số điện thoại hay nguyên văn tin gốc; phạm vi CAP PHẢI là hạn chế. (AC-F17-11, AC-F17-12)
 - **FR-011**: Nếu có văn do mô hình viết, bản đó PHẢI mang nhãn nguồn; mọi con số trong văn PHẢI trùng bảng số; khi lệch hoặc mô hình lỗi PHẢI dùng mẫu điền số. Ở OFFLINE PHẢI dùng mẫu điền số. (AC-F17-06, AC-F17-14, AC-F17-15)
 - **FR-012**: Giao diện PHẢI ghi rõ bản đang xem là "nháp nội bộ" hay "đã duyệt" và PHẢI có nhãn chế độ vận hành; mọi thông báo bằng tiếng Việt có dấu.
@@ -167,7 +178,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **Báo cáo tình hình (`SitRep`)**: bảng số, văn bản, thời điểm tạo, nguồn văn bản (mẫu hoặc mô hình), trạng thái nháp, đã duyệt hoặc đã xuất, dấu vết nội dung.
 - **Cảnh báo CAP (`CAPAlert`)**: nội dung CAP 1.2 sinh từ một bản đã duyệt, kèm trạng thái `Exercise` hoặc `Actual`.
 - **Bản ghi duyệt**: ai duyệt bản nào lúc nào; gắn với `DecisionLogEntry`.
-- **Mã băm gốc in trên báo cáo**: mã băm đầu của nhật ký tại thời điểm tạo báo cáo, kèm thời điểm; dùng để đối chiếu nhật ký chưa bị sửa.
+- **Neo nhật ký in trên báo cáo**: số thứ tự và mã băm của bản ghi cuối của nhật ký tại thời điểm tạo báo cáo (dạng neo của F02), kèm thời điểm; dùng để đối chiếu nhật ký chưa bị sửa.
 
 ## Hợp đồng dữ liệu vào/ra
 
@@ -245,7 +256,11 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 - F18 — Policy Guardian, luật POL-006
 - F03 — Điểm dừng chờ người cho bước duyệt
 - F26 — Danh tính và vai trò
-- F02 — Nhật ký chuỗi băm (cho mã băm gốc in trên báo cáo)
+- F02 — Nhật ký chuỗi băm (neo nhật ký in trên báo cáo: F02-T032, F02-T039)
+- F08 — Hàm bán kính bất định cho vùng CAP (F08-T016)
+- F04 — Nhãn kịch bản tổng hợp khi phát lại
+- F12 — Đếm "P1 chưa có đội" cùng tập với bàn trực
+- F19 — Nhãn chế độ vận hành
 - Cung cấp nền cho F36
 
 ## Ngoài phạm vi
@@ -262,38 +277,39 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 - Lược đồ chính thức CAP 1.2 của OASIS được dùng làm chuẩn kiểm tra; cách tích hợp kiểm tra thuộc plan.
 - Số "đang chờ cứu (đã biết số)" chỉ cộng những sự vụ có ghi số người; sitrep nêu rõ giới hạn này.
 - Tiêu chí chấp nhận gốc của F17 trong `docs/FEATURES.md` được dùng nguyên (AC-F17-01 đến AC-F17-03); chỉ được bổ sung (AC-F17-16 và AC-F17-17 theo kế hoạch chung #13); chỗ lệch được nêu thành câu hỏi, không tự nới.
-- Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-02, CC-04, CC-05, CC-06, CC-07, CC-08, CC-09 (nếu thêm thư viện kiểm tra lược đồ), CC-11, CC-12.
+- Ở GĐ0, việc nối luật xuất báo cáo vào điểm xuất CAP (đòi danh tính, chỉ người chỉ huy) do F18 làm (F18-T022, F18-T024, F18-T025); F17 dẫn mã việc này, không làm lại. Duyệt một bản cụ thể có dấu vết nội dung là việc GĐ1 của F17.
+- Bán kính vùng CAP lấy từ hàm bán kính bất định của F08 (F08-T016); mã ứng viên nằm trên nhánh sửa lỗi GĐ0 của Minh (README của bộ spec mục 4.2).
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
-Đối chiếu bằng cách đọc mã, chạy lại kiểm thử báo cáo và gọi thử hai điểm xuất báo cáo trên `feat/khung-du-an`. Cột "Việc còn lại" sẽ trỏ tới mã việc trong `tasks.md` khi lập tasks (sau khi spec được duyệt).
+Đối chiếu bằng cách đọc mã, chạy lại kiểm thử báo cáo và gọi thử hai điểm xuất báo cáo trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F17-01 | Một phần | `backend/src/cuunan/reports/sitrep.py:19`; `backend/tests/test_api.py::test_reports_and_ledger` (mới kiểm số P1) | Kiểm thử khớp mọi con số với truy vấn kho (việc trong tasks.md) |
-| AC-F17-02 | Một phần | `backend/src/cuunan/reports/cap.py:67,89`; `backend/tests/test_api.py::test_reports_and_ledger` | Kiểm theo lược đồ OASIS; kiểu vùng chờ Câu hỏi 1 (việc trong tasks.md) |
-| AC-F17-03 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_external_needs_commander`; `backend/src/cuunan/api/main.py:247-270` (hai điểm xuất chưa gọi POL-006) | Nối POL-006 vào hai điểm xuất (việc trong tasks.md) |
-| AC-F17-04 | Một phần | `backend/src/cuunan/reports/sitrep.py:19` | Kiểm thử kho trống (việc trong tasks.md) |
-| AC-F17-05 | Một phần | `backend/src/cuunan/reports/sitrep.py:34` (có thời điểm tạo) | Kiểm thử (việc trong tasks.md) |
-| AC-F17-06 | Chưa | — | Việc trong tasks.md |
-| AC-F17-07 | Chưa | — | Việc trong tasks.md |
-| AC-F17-08 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_edge_operator_cannot_release_externally` (luật có, chưa nối) | Việc trong tasks.md |
-| AC-F17-09 | Chưa | — | Việc trong tasks.md |
-| AC-F17-10 | Chưa | — | Việc trong tasks.md |
-| AC-F17-11 | Một phần | `backend/src/cuunan/reports/cap.py:87` (mô tả vùng chỉ có mức, xã, số người, mã phiếu) | Kiểm thử quét dữ liệu cá nhân (việc trong tasks.md) |
-| AC-F17-12 | Một phần | `backend/src/cuunan/reports/cap.py:18,52` (bán kính theo mức phân giải, phạm vi hạn chế) | Kiểm thử (việc trong tasks.md) |
-| AC-F17-13 | Chưa | — | GĐ1, chờ Câu hỏi 2 |
-| AC-F17-14 | Một phần | `backend/src/cuunan/reports/sitrep.py:65` (mẫu điền số tất định) | GĐ1 (việc trong tasks.md) |
-| AC-F17-15 | Chưa | — | GĐ1 |
-| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | In lên báo cáo và đối chiếu (việc trong tasks.md) |
-| AC-F17-17 | Một phần | `backend/tests/test_ledger.py::test_tampering_is_detected` (nhật ký phát hiện bản ghi bị sửa) | Đối chiếu mã in trên báo cáo (việc trong tasks.md) |
+| AC-F17-01 | Một phần | `backend/src/cuunan/reports/sitrep.py:19`; `backend/tests/test_api.py::test_reports_and_ledger` (mới kiểm số P1) | T001 khóa số liệu (GĐ0); T002, T005 đếm P1 ở `ESCALATED` (GĐ1) |
+| AC-F17-02 | Một phần | `backend/src/cuunan/reports/cap.py:67,89`; `backend/tests/test_api.py::test_reports_and_ledger` | T006 kiểm cấu trúc (GĐ0); T007, T011 kiểm theo lược đồ OASIS; T021 thêm `polygon` (GĐ1) |
+| AC-F17-03 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_external_needs_commander`; `backend/src/cuunan/api/main.py:247-270` (hai điểm xuất chưa gọi POL-006) | F18-T022, F18-T024 (GĐ0), T010 ghi bằng chứng; T008, T012, T013 duyệt bản cụ thể (GĐ1) |
+| AC-F17-04 | Một phần | `backend/src/cuunan/reports/sitrep.py:19` | T001 số liệu (GĐ0); T002, T005 câu chữ khi kho trống (GĐ1) |
+| AC-F17-05 | Một phần | `backend/src/cuunan/reports/sitrep.py:34` (có thời điểm tạo) | T001 |
+| AC-F17-06 | Chưa | — | T025, T026 (GĐ1) |
+| AC-F17-07 | Chưa | — | F18-T022, F18-T024 (GĐ0); T008, T012 (GĐ1) |
+| AC-F17-08 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_edge_operator_cannot_release_externally` (luật có, chưa nối) | F18-T022 (GĐ0); T008, T012 (GĐ1) |
+| AC-F17-09 | Chưa | — | T008, T012 (GĐ1) |
+| AC-F17-10 | Chưa | — | T008, T012 (GĐ1) |
+| AC-F17-11 | Một phần | `backend/src/cuunan/reports/cap.py:87` (mô tả vùng chỉ có mức, xã, số người, mã phiếu) | T017 |
+| AC-F17-12 | Một phần | `backend/src/cuunan/reports/cap.py:18,52` (bán kính theo mức phân giải, phạm vi hạn chế) | T018, T020 (GĐ0, cần F08-T016) |
+| AC-F17-13 | Chưa | — | T022, T023, T024 (GĐ1, cần mẫu thật) |
+| AC-F17-14 | Một phần | `backend/src/cuunan/reports/sitrep.py:65` (mẫu điền số tất định) | T025, T026 (GĐ1) |
+| AC-F17-15 | Chưa | — | T025, T026 (GĐ1) |
+| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | T027, T028 (GĐ1, cùng F02-T032, F02-T039) |
+| AC-F17-17 | Một phần | `backend/tests/test_ledger.py::test_tampering_is_detected` (nhật ký phát hiện bản ghi bị sửa) | T027, T028 (GĐ1) |
 
 ### Đối chiếu chi tiết
 
 | Đã có | Còn thiếu so với tiêu chí chấp nhận |
 |---|---|
 | Sitrep tiếng Việt do mẫu tất định sinh ra từ một bảng số tính trực tiếp từ kho (không do mô hình đếm). Có tổng tin, sự vụ mở, mức ưu tiên, P1 chưa có đội và thời gian chờ lâu nhất, người đang chờ, nhóm dễ tổn thương, số đội đang bận, phân theo xã | Kiểm thử hiện chỉ xác nhận một con số (số P1) và có tiêu đề; **chưa có kiểm thử tự động khớp mọi con số trong sitrep với truy vấn kho** (tiêu chí 1) |
-| Xuất CAP 1.2 với `status = Exercise`, `language = vi-VN`, `scope = Restricted`, một `area` cho mỗi sự vụ P1 và P2 đang mở có tọa độ | **Chưa kiểm hợp lệ theo lược đồ OASIS** (tiêu chí 2); vùng được mô tả bằng `circle` chứ tiêu chí gốc ghi `polygon` (Câu hỏi 1); `msgType` luôn là `Update` kể cả bản đầu; người gửi đang là địa chỉ mẫu `example.com` (`backend/src/cuunan/api/main.py:263`) |
+| Xuất CAP 1.2 với `status = Exercise`, `language = vi-VN`, `scope = Restricted`, một `area` cho mỗi sự vụ P1 và P2 đang mở có tọa độ | **Chưa kiểm hợp lệ theo lược đồ OASIS** (tiêu chí 2); vùng được mô tả bằng `circle` chứ tiêu chí gốc ghi `polygon` (làm rõ 1); `msgType` luôn là `Update` kể cả bản đầu; người gửi đang là địa chỉ mẫu `example.com` (`backend/src/cuunan/api/main.py:263`) |
 | Chính sách POL-006 đã viết và có kiểm thử riêng: gửi ra ngoài cần chỉ huy ký duyệt, bản nháp nội bộ thì được | **Hai điểm xuất báo cáo không đòi danh tính, không gọi POL-006 và không có bước ký duyệt** (tiêu chí 3). Ai cũng tải được sitrep và CAP; nút "Tải CAP 1.2" trên giao diện tải thẳng |
 | Dòng cuối sitrep ghi "bản nháp cần Chỉ huy ký duyệt trước khi gửi" | Dòng này chỉ là chữ; không có gì bắt buộc việc đó |
 | Chạy được hoàn toàn không cần mạng và không cần mô hình ngôn ngữ | Chưa có hợp đồng dữ liệu `SitRep` và `CAPAlert` (FEATURES ghi rõ sẽ thêm ở F17); báo cáo đang là từ điển không có kiểu |
