@@ -106,3 +106,76 @@ def test_rotate_never_overwrites_an_existing_archive(tmp_path):
     assert archive.read_text(encoding="utf-8") == "chuỗi cũ\n"
     assert len(ledger) == 2  # chuỗi đang dùng không đổi
     assert len(DecisionLedger(path)) == 2
+
+
+def _closing() -> dict:
+    return {
+        "actor_kind": ActorKind.HUMAN,
+        "actor_id": "chi-huy-a",
+        "action": "DEMO_RESET",
+        "payload": {"k": "x"},
+    }
+
+
+def test_rotate_closes_the_old_chain_in_the_archive_only(tmp_path):
+    """Dòng khép chuỗi (DEMO_RESET) nằm cuối chuỗi cũ trong tệp lưu trữ, không ở chuỗi đang dùng."""
+    path, archive = tmp_path / "ledger.jsonl", tmp_path / "ledger-archive" / "ledger-1.jsonl"
+    ledger = DecisionLedger(path)
+    _fill(ledger, 2)
+    old_head = ledger.head
+    first = ledger.rotate(
+        archive,
+        closing=_closing(),
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="nhat-ky",
+        action="LEDGER:CHUOI_MOI",
+    )
+    closed = list(DecisionLedger(archive))
+    assert [e.action for e in closed] == ["A0", "A1", "DEMO_RESET"]
+    assert closed[-1].prev_hash == old_head
+    assert first.payload["previous_head"] == closed[-1].hash
+    assert first.payload["previous_entries"] == 3
+    assert [e.action for e in DecisionLedger(path)] == ["LEDGER:CHUOI_MOI"]
+
+
+def test_rotate_closes_an_in_memory_chain_in_the_archive(tmp_path):
+    archive = tmp_path / "ledger-mem.jsonl"
+    ledger = DecisionLedger()
+    _fill(ledger, 1)
+    first = ledger.rotate(
+        archive,
+        closing=_closing(),
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="nhat-ky",
+        action="LEDGER:CHUOI_MOI",
+    )
+    assert [e.action for e in DecisionLedger(archive)] == ["A0", "DEMO_RESET"]
+    assert list(ledger) == [first]
+
+
+def test_a_rotation_that_cannot_move_the_file_writes_nothing(tmp_path, monkeypatch):
+    """Windows: tệp nhật ký đang bị chương trình khác mở thì không chuyển được. Chuỗi đang dùng không có dòng khép
+    chuỗi nào (không ghi một lần làm mới chưa xảy ra), không có tệp lưu trữ."""
+    import pathlib
+
+    path, archive = tmp_path / "ledger.jsonl", tmp_path / "ledger-archive" / "ledger-1.jsonl"
+    ledger = DecisionLedger(path)
+    _fill(ledger, 2)
+    before = path.read_text(encoding="utf-8")
+
+    def locked(self, target):  # type: ignore[no-untyped-def]
+        raise PermissionError(32, "The process cannot access the file", str(self))
+
+    monkeypatch.setattr(pathlib.Path, "replace", locked)
+    with pytest.raises(PermissionError):
+        ledger.rotate(
+            archive,
+            closing=_closing(),
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="nhat-ky",
+            action="LEDGER:CHUOI_MOI",
+        )
+    assert [e.action for e in ledger] == ["A0", "A1"]
+    assert path.read_text(encoding="utf-8") == before
+    assert not archive.exists()
+    assert ledger.verify()

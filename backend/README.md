@@ -27,7 +27,9 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403). Trả 409 khi đang
   phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
   Nhật ký không bị xóa: dòng `DEMO_RESET` khép chuỗi, chuỗi được cất vào `.state/ledger-archive/`, chuỗi mới mở
-  bằng `LEDGER:CHUOI_MOI` ghi băm cuối của chuỗi cũ. Trả `{"ok": true, "boot_id": "..."}`.
+  bằng `LEDGER:CHUOI_MOI` ghi băm cuối của chuỗi cũ. Trả `{"ok": true, "boot_id": "..."}`. Không cất được tệp
+  nhật ký (ví dụ tệp đang bị chương trình khác mở) thì trả 409 với lời nhắn tiếng Việt, không có gì thay đổi, và
+  nhật ký ghi `DEMO_RESET:THAT_BAI`.
 
   ```bash
   curl -X POST http://127.0.0.1:8000/api/demo/reset -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy"

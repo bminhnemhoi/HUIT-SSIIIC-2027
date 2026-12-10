@@ -137,6 +137,44 @@ def test_real_operation_data_is_never_reset(settings, clock, commander):
     assert len(center.store.incidents) == 1
 
 
+def _lock_the_ledger_file(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Như trên Windows khi một chương trình khác đang mở ledger.jsonl: không chuyển tệp đi được."""
+    import pathlib
+
+    def locked(self, target):  # type: ignore[no-untyped-def]
+        raise PermissionError(32, "The process cannot access the file", str(self))
+
+    monkeypatch.setattr(pathlib.Path, "replace", locked)
+
+
+def test_a_reset_that_cannot_archive_the_ledger_changes_nothing(
+    settings, clock, commander, data_dir, monkeypatch
+):
+    """Rà soát r3/r7: DEMO_RESET từng được ghi trước bước chuyển tệp có thể lỗi; lỗi thì nhật ký ghi một lần làm mới
+    chưa xảy ra, đồng hồ đã sang giờ thật mà sự vụ của kịch bản vẫn còn, và API trả 403 kèm lỗi hệ điều hành."""
+    from cuunan.service.center import DemoResetFailedError
+
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    center = CommandCenter(persisted, use_configured_client=False, clock=clock)
+    ReplayRunner(center).run_sync(scenario(data_dir, [0, 600]))
+    scenario_now, boot, count = center.now(), center.store.boot_id, len(center.store.incidents)
+    _lock_the_ledger_file(monkeypatch)
+
+    with pytest.raises(DemoResetFailedError) as err:
+        center.reset_demo(commander)
+
+    assert "Không làm mới được dữ liệu demo" in str(err.value)
+    assert str(persisted.state_dir) not in str(err.value)  # không lộ đường dẫn tệp
+    assert (center.store.boot_id, len(center.store.incidents), center.now()) == (boot, count, scenario_now)
+    actions = [e.action for e in center.ledger]
+    assert "DEMO_RESET" not in actions
+    assert actions[-1] == "DEMO_RESET:THAT_BAI"
+    assert list(center.ledger)[-1].payload["error"] == "PermissionError"
+    assert _archives(center) == []
+    assert center.ledger.verify()
+    assert [e.action for e in DecisionLedger(persisted.state_dir / "ledger.jsonl")] == actions
+
+
 # ------------------------------------------------------------------ qua HTTP
 @pytest.fixture
 def client(settings, monkeypatch):
@@ -180,6 +218,18 @@ def test_reset_is_refused_while_a_replay_runs(client, data_dir):
     assert client.post("/api/demo/reset", headers=CHI_HUY).status_code == 200
     replay = client.get("/api/replay").json()
     assert (replay["running"], replay["scenario_id"], replay["sent"]) == (False, None, 0)
+
+
+def test_reset_endpoint_answers_409_in_vietnamese_when_the_ledger_file_is_busy(settings, monkeypatch):
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    monkeypatch.setattr(api, "get_settings", lambda: persisted)
+    with TestClient(api.app) as c:
+        c.post("/api/messages", json={"text": MSG_A})
+        _lock_the_ledger_file(monkeypatch)
+        r = c.post("/api/demo/reset", headers=CHI_HUY)
+        assert r.status_code == 409
+        assert r.json()["detail"].startswith("Không làm mới được dữ liệu demo")
+        assert len(c.get("/api/incidents").json()) == 1
 
 
 def test_open_stream_gets_stream_reset_when_the_demo_is_reset(client):

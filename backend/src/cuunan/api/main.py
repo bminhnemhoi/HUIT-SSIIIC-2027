@@ -36,7 +36,13 @@ from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
 from cuunan.reports import sitrep_numbers, sitrep_text
-from cuunan.service.center import CommandCenter, NotFoundError, PlanDecision, ReviewDecision
+from cuunan.service.center import (
+    CommandCenter,
+    DemoResetFailedError,
+    NotFoundError,
+    PlanDecision,
+    ReviewDecision,
+)
 from cuunan.service.views import incident_view, plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
@@ -342,7 +348,7 @@ def demo_reset(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
     """
     try:
         boot_id = runner.reset_demo(actor)
-    except ReplayConflictError as exc:
+    except (ReplayConflictError, DemoResetFailedError) as exc:  # không cất được nhật ký: không có gì thay đổi
         raise HTTPException(409, str(exc)) from None
     return {"ok": True, "boot_id": boot_id}
 

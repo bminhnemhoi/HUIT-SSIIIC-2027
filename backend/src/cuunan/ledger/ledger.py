@@ -115,22 +115,47 @@ class DecisionLedger:
         action: str,
         payload: dict[str, Any] | None = None,
         at: datetime | None = None,
+        closing: dict[str, Any] | None = None,
     ) -> DecisionLogEntry:
         """Cất chuỗi hiện tại vào ``archive`` và mở chuỗi mới; không sửa hay xóa dòng nào.
 
         Tệp đang dùng được chuyển nguyên vẹn sang ``archive``; nhật ký chỉ nằm trong bộ nhớ thì được ghi ra đó. Dòng
         đầu của chuỗi mới (``action``) ghi băm cuối, số dòng và tên tệp của chuỗi cũ, nên hai chuỗi nối được với
         nhau và mỗi chuỗi tự kiểm được bằng ``verify()``. Không bao giờ ghi đè một tệp lưu trữ đã có.
+
+        ``closing`` (các tham số của ``append``, ví dụ dòng ``DEMO_RESET``) là dòng cuối của chuỗi cũ. Nó chỉ được ghi
+        sau khi tệp đã chuyển được, và ghi thẳng vào tệp lưu trữ: chuyển tệp lỗi (Windows: tệp đang bị chương trình
+        khác mở) thì ném lỗi và chuỗi đang dùng không đổi, không có dòng khép chuỗi cho một lần xoay chưa xảy ra.
         """
         with self._lock:
             if archive.exists():
                 raise FileExistsError(archive)
             archive.parent.mkdir(parents=True, exist_ok=True)
-            if self._path is not None and self._path.exists():
-                self._path.replace(archive)
+            live = self._path
+            if live is not None and live.exists():
+                live.replace(archive)  # bước có thể lỗi đi trước mọi dòng mới
+                if closing is not None:
+                    self._path = archive
+                    try:
+                        self._append_closing(closing)
+                    except BaseException:
+                        archive.replace(live)  # trả tệp về chỗ cũ; chuỗi đang dùng như trước khi gọi
+                        raise
+                    finally:
+                        self._path = live
             else:
-                with archive.open("x", encoding="utf-8") as fh:
-                    fh.writelines(e.model_dump_json() + "\n" for e in self._entries)
+                n = len(self._entries)
+                self._path = None  # dòng khép chuỗi chỉ thuộc tệp lưu trữ
+                try:
+                    if closing is not None:
+                        self._append_closing(closing)
+                    with archive.open("x", encoding="utf-8") as fh:
+                        fh.writelines(e.model_dump_json() + "\n" for e in self._entries)
+                except BaseException:
+                    del self._entries[n:]  # chưa cất được: bỏ dòng khép chuỗi, chuỗi đang dùng như trước
+                    raise
+                finally:
+                    self._path = live
             closed = {
                 "previous_head": self.head,
                 "previous_entries": len(self._entries),
@@ -138,6 +163,22 @@ class DecisionLedger:
             }
             self._entries = []
             return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
+
+    def _append_closing(self, closing: dict[str, Any]) -> None:
+        n = len(self._entries)
+        try:
+            self._append(
+                closing["actor_kind"],
+                closing["actor_id"],
+                closing["action"],
+                closing.get("incident_id"),
+                closing.get("payload"),
+                closing.get("model_version"),
+                closing.get("at"),
+            )
+        except BaseException:
+            del self._entries[n:]  # dòng đã vào bộ nhớ mà chưa ghi được ra tệp
+            raise
 
     def verify(self) -> bool:
         """Kiểm tra toàn chuỗi; ném LedgerIntegrityError ở dòng đầu tiên bị sửa."""

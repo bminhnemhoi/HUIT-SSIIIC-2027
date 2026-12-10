@@ -129,6 +129,16 @@ INTAKE_SUPERSEDED_VI = (
 )
 
 
+DEMO_RESET_FAILED_VI = (
+    "Không làm mới được dữ liệu demo: không cất được tệp nhật ký (có thể đang bị chương trình khác mở)."
+    " Dữ liệu và nhật ký vẫn như trước. Đóng chương trình đang mở tệp nhật ký rồi thử lại."
+)
+
+
+class DemoResetFailedError(RuntimeError):
+    """Không cất được nhật ký nên không làm mới dữ liệu demo; không có gì thay đổi (API: 409)."""
+
+
 class IntakeSupersededError(ValueError):
     """Dữ liệu demo được làm mới khi tin còn đang trích xuất hoặc chờ lượt ghi: tin thuộc thế hệ cũ bị bỏ (API: 409)."""
 
@@ -1093,29 +1103,44 @@ class CommandCenter:
             old_boot, boot_id = self.store.boot_id, new_boot_id()
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             archive = self.settings.state_dir / "ledger-archive" / f"ledger-{stamp}-{old_boot}.jsonl"
-            self.ledger.append(
-                actor_kind=actor.kind,
-                actor_id=actor.actor_id,
-                action="DEMO_RESET",
-                payload={
+            role = actor.role.value if actor.role else None
+            closing = {
+                "actor_kind": actor.kind,
+                "actor_id": actor.actor_id,
+                "action": "DEMO_RESET",
+                "payload": {
                     **counts,
-                    "role": actor.role.value if actor.role else None,
+                    "role": role,
                     "policy": [v.rule_id for v in allowed.verdicts],
                     "boot_id": old_boot,
                     "next_boot_id": boot_id,
                     "archive": archive.name,
                 },
-                at=self.now(),
-            )
+                "at": self.now(),
+            }
+            # Bước có thể lỗi (chuyển tệp nhật ký) đi trước mọi thay đổi: lỗi thì không có gì bị xóa, đồng hồ giữ nguyên,
+            # và nhật ký không ghi một lần làm mới chưa xảy ra. DEMO_RESET chỉ vào chuỗi cũ khi tệp đã cất được.
+            try:
+                self.ledger.rotate(
+                    archive,
+                    closing=closing,
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="nhat-ky",
+                    action="LEDGER:CHUOI_MOI",
+                    payload={"reason": "DEMO_RESET", "by": _actor_ref(actor), "boot_id": boot_id},
+                    at=self._base_clock(),
+                )
+            except OSError as exc:
+                log.warning("làm mới dữ liệu demo thất bại: không cất được nhật ký (%s)", type(exc).__name__)
+                self.ledger.append(
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    action="DEMO_RESET:THAT_BAI",
+                    payload={"role": role, "boot_id": old_boot, "error": type(exc).__name__},
+                    at=self.now(),
+                )
+                raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
             self._clock = self._base_clock
-            self.ledger.rotate(
-                archive,
-                actor_kind=ActorKind.SYSTEM,
-                actor_id="nhat-ky",
-                action="LEDGER:CHUOI_MOI",
-                payload={"reason": "DEMO_RESET", "by": _actor_ref(actor), "boot_id": boot_id},
-                at=self.now(),
-            )
             self.store.reset(boot_id)
             self._start_session()
             self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
@@ -1175,6 +1200,7 @@ class CommandCenter:
 
 __all__ = [
     "CommandCenter",
+    "DemoResetFailedError",
     "IngestResult",
     "IntakeSupersededError",
     "NotFoundError",
