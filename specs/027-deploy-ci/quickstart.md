@@ -1,0 +1,128 @@
+# Quickstart: kiểm chứng F27 — Đóng gói, triển khai và CI
+
+Lệnh lấy từ `AGENTS.md` mục 8 cộng các lệnh mới của F27 (đánh dấu "(mới)": chưa có trong kho ngày 10/12/2026, có sau khi làm
+việc tương ứng ở `tasks.md`). Trên Windows chạy trong Git Bash và đặt `PYTHONIOENCODING=utf-8`.
+
+## 1. Kiểm thử tự động (máy dev, không cần Docker, không cần mạng)
+
+```bash
+cd backend
+uv run pytest -q                                   # toàn bộ, gồm thanh an toàn S1 và bộ ca eval/
+uv run pytest -q tests/test_check_licenses.py      # AC-F27-02, AC-F27-08 (có sẵn + T020)
+uv run pytest -q tests/test_infra_config.py        # (mới, T010) AC-F27-04, AC-F27-06, bước bắt buộc
+uv run pytest -q tests/test_llm_cache.py           # (mới, T011) AC-F27-05
+uv run pytest -q tests/test_deploy_smoke.py        # (mới, T012) AC-F27-07
+uv run pytest -q tests/test_e2e_slice.py           # (mới, T030) AC-F27-03, AC-F27-12
+uv run pytest -q tests/test_reset_state.py         # (mới, T031) AC-F27-11
+uv run ruff check --fix . && uv run ruff format .
+uv run pyright src                                 # phải 0 lỗi
+uv run cuunan-replay --json                        # phát lại S1 bằng bộ quy tắc, như job CI
+```
+
+Kết quả mong đợi: mọi kiểm thử xanh, trừ `test_gd0_slice_no_p1_stuck` báo `xfail` cho tới khi lỗi "P1 kẹt sau ESCALATED" của
+F01, F13 được sửa (khi đó nó XPASS và `strict` buộc gỡ đánh dấu).
+
+Kiểm giấy phép như CI (gốc kho):
+
+```bash
+uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > "$TMP/req.txt"
+uv run --project backend python tools/check_licenses.py python --only "$TMP/req.txt"
+pnpm --dir web licenses list --prod --json | python tools/check_licenses.py node
+```
+
+Mong đợi: dòng cuối "… 0 bị cấm, … cần xem." và mã thoát 0.
+
+## 2. Tệp khởi động không đòi bí mật (máy có Docker)
+
+```bash
+mv infra/.env infra/.env.bak 2>/dev/null || true   # mô phỏng máy sạch: không có tệp biến môi trường
+docker compose -f infra/docker-compose.yml config > /dev/null && echo "OK: không đòi biến"   # AC-F27-04
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.pilot.yml --profile pilot config > /dev/null \
+  || echo "OK: CSDL thí điểm đòi CUUNAN_DB_PASSWORD"                                         # (mới, T013)
+mv infra/.env.bak infra/.env 2>/dev/null || true
+```
+
+Chạy toàn bộ như hướng dẫn gốc (máy có Internet, dựng ảnh):
+
+```bash
+docker compose -f infra/docker-compose.yml --profile web up --build
+```
+
+## 3. Dựng gói trên máy chuẩn bị (có Internet, tối 10/12) — (mới, T015, T016)
+
+```bash
+cd web && node scripts/fetch-tiles.mjs --run --assets && cd ..   # việc tải nền của F12, nếu chưa có (cần mạng)
+bash infra/offline/build-bundle.sh --out /e/cuunan-demo-20261210 --model qwen3:1.7b
+cd /e/cuunan-demo-20261210 && sha256sum -c SHA256SUMS --quiet && cat BUNDLE.txt
+```
+
+Nếu chưa làm nóng được bộ đệm: thêm `--rules-only` (bàn trực hiện nhãn `rules`; danh sách cắt giảm ở báo cáo mục 10.1).
+
+## 4. Diễn tập máy sạch, AC-F27-01 — (mới, T017)
+
+1. Máy thứ hai đã bật Docker Desktop, không có mã nguồn hay ảnh của dự án. Chép gói từ USB vào ổ đĩa; ghi thời gian chép riêng.
+2. Tắt Wi-Fi và rút cáp mạng.
+3. Bấm đồng hồ, chạy:
+
+   ```bash
+   bash /d/cuunan-demo-20261210/infra/start.sh
+   ```
+
+4. Dừng đồng hồ khi lệnh in "SẴN SÀNG sau mm:ss" và trang http://127.0.0.1:3000 hiện hàng đợi, nhãn OFFLINE và nền bản đồ.
+5. Kiểm nền phục vụ được (research R5):
+
+   ```bash
+   curl -s http://127.0.0.1:3000/basemap-status                       # {"tiles":true,"labels":true}
+   curl -s -o /dev/null -w "%{http_code}\n" -H "Range: bytes=0-15" http://127.0.0.1:3000/tiles/vn-dak-lak.pmtiles   # 206
+   ```
+
+6. Phát S1 từ màn Diễn tập (600x), rồi gửi qua biểu mẫu người dân tin thực địa (AC-F27-07):
+   `nuoc len toi mai roi, 3 nguoi ket tren noc nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa`. Bấm giờ tới khi sự vụ hiện trong
+   hàng đợi; ghi nhãn nguồn và vị trí.
+7. Nếu máy diễn tập có `web/` và Playwright đã cài, chạy kiểm thử khói chặn mạng ngoài trên bàn trực của gói. Kiểm thử dùng lại
+   máy chủ đang chạy ở cổng 3000 (`reuseExistingServer`), gửi một tin tổng hợp vào phiên (nên chỉ chạy SAU lượt phát), và tự
+   BỎ QUA khi không với tới máy chủ: kết quả phải là "1 passed", không phải "skipped". Máy sạch không có công cụ này thì việc
+   rút mạng ở bước 2 đã bảo đảm không tải gì từ Internet; kiểm thử khói chạy ở diễn tập ba lượt (mục 5) trên laptop demo.
+
+   ```bash
+   cd web && pnpm test:e2e                                           # Playwright, chặn và đếm yêu cầu ra ngoài
+   ```
+
+## 5. Diễn tập ba lượt liên tiếp, AC-F27-03 — (T033)
+
+Trên laptop demo theo đường demo đã chốt (gói hoặc chạy trực tiếp), mạng đã rút. Mỗi lượt:
+
+```bash
+bash infra/offline/reset.sh --yes            # (mới, T032) đường gói: lưu trữ phiên, giữ mô hình
+# đường chạy trực tiếp: dừng `uv run cuunan-api` rồi chạy lại (kho bộ nhớ, nhật ký không ghi tệp)
+curl -s http://127.0.0.1:8000/health          # ledger_entries = 0, ledger_valid = true, mode = OFFLINE
+curl -s -X POST http://127.0.0.1:8000/api/replay/start -H 'Content-Type: application/json' -d '{"speed": 600}'
+# chờ phát xong (GET /api/replay), rồi trên bàn trực: đề xuất điều động, chỉ huy duyệt, đội "nhận" và "đã an toàn"
+curl -s http://127.0.0.1:8000/api/reports/sitrep > /dev/null && curl -s http://127.0.0.1:8000/api/reports/cap.xml > /dev/null
+curl -s http://127.0.0.1:8000/api/ledger/verify     # {"valid": true, …}
+```
+
+Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
+
+## 6. Bảo vệ nhánh, AC-F27-09 — (T022)
+
+```bash
+gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
+# sau khi PR #5 đã gộp vào du-an/mo-ta-va-harness:
+gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/main/protection --jq '.required_status_checks.contexts'
+```
+
+Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau T054. Ngày 10/12/2026 cả `feat/khung-du-an`, `main` và
+`du-an/mo-ta-va-harness` trả 404 "Branch not protected".
+
+## 7. Biên bản
+
+| Ngày | Việc | Máy | Kết quả | Thời gian | Người (vai) |
+|---|---|---|---|---|---|
+| 10/12/2026 | Đọc mã, chưa dựng thử (Docker không chạy trên máy đối chiếu) | máy dev | AC-F27-01: Chưa | — | Vai E |
+| | Diễn tập máy sạch (T017) | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
+| | Lượt 1/3 (T033) | | | | Vai E |
+| | Lượt 2/3 (T033) | | | | Vai E |
+| | Lượt 3/3 (T033) | | | | Vai E |
+
+Khi có số đo thật, ghi vào spec ở SC tương ứng dạng `[Đã đo: biên bản quickstart F27, <ngày>]`.

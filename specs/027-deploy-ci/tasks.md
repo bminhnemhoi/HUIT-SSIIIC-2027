@@ -1,0 +1,290 @@
+---
+description: "Danh sách việc (tasks) của F27 — Đóng gói, triển khai và CI"
+---
+
+# Tasks: F27 — Đóng gói, triển khai và CI
+
+**Đầu vào (Input)**: `specs/027-deploy-ci/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
+
+**Chủ spec**: xem metadata của spec.md. Vai ghi theo báo cáo mục 13; người cụ thể do
+trưởng nhóm (Vai A) phân.
+
+## Định dạng dòng việc
+
+```text
+- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử … — backend/tests/test_deploy_smoke.py — DoD: …
+- [x] T005 [GĐ0] [Vai B] [~1.5h] Bộ kiểm giấy phép … — tools/check_licenses.py — bằng chứng: backend/tests/test_check_licenses.py::test_classify
+```
+
+- Mã việc tăng dần theo thứ tự trong tệp; không đánh lại số. Việc mới nối tiếp số lớn nhất (sau T071).
+- `[USn]` chỉ ghi trong phase của User Story n. `[GĐ0]` là việc phải xong trước 16:00 ngày 11/12/2026.
+- Mỗi việc ≤ 4h, một vai, có DoD kiểm được. Việc xong ghi ` — bằng chứng: …` và cập nhật mục Hiện trạng của spec.
+- Việc của tính năng khác chỉ nhắc bằng lời (ví dụ "việc tải nền của F12"), không nhắc mã việc của tệp khác.
+
+---
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: hạ tầng và CI đã có trước khi viết spec (đối chiếu ngày 10/12/2026). Không việc nào ở đây còn mở.
+
+- [x] T001 [GĐ0] [Vai B] [~2h] Tệp khởi động dịch vụ có máy chủ, bàn trực (profile web), mô hình cục bộ (profile ollama), CSDL thí điểm (profile pilot); mọi cổng chỉ mở trên 127.0.0.1 — infra/docker-compose.yml — bằng chứng: infra/docker-compose.yml:9-72
+- [x] T002 [GĐ0] [Vai B] [~1h] Ảnh máy chủ chạy bằng người dùng không phải root, có kiểm sức khỏe gọi /health — backend/Dockerfile — bằng chứng: backend/Dockerfile:22-31
+- [x] T003 [GĐ0] [Vai D] [~1h] Ảnh bàn trực dạng standalone chạy bằng người dùng node, nền bản đồ để ngoài ảnh — web/Dockerfile — bằng chứng: web/Dockerfile:34-45
+- [x] T004 [GĐ0] [Vai B] [~2h] CI gồm job backend (ruff, pyright, pytest, phát lại S1), licenses, web, secrets; không dùng bí mật — .github/workflows/ci.yml — bằng chứng: lượt CI 48367108507 của PR #5 qua 4/4 job (job specs ở .github/workflows/ci.yml:71-81 thuộc bộ kiểm spec, chỉ có ở nhánh docs/speckit-specs, chưa chạy trên CI)
+- [x] T005 [GĐ0] [Vai B] [~1.5h] Bộ kiểm giấy phép theo ADR-0007, thoát mã 1 khi có gói cấm — tools/check_licenses.py — bằng chứng: backend/tests/test_check_licenses.py::test_classify
+- [x] T006 [GĐ0] [Vai D] [~1h] Kiểm thử khói trình duyệt chặn và đếm mọi yêu cầu ra Internet, kiểm ba vùng và nhãn chế độ — web/e2e/smoke.spec.ts — bằng chứng: web/e2e/smoke.spec.ts:25-61 (commit f79e2cc)
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: Không có việc nền tảng mở; phần nền đã có ở Phase 1. Ba story GĐ0 dưới đây làm song song được theo vai.
+
+---
+
+## Phase 3: User Story 1 — Dựng bàn trực từ gói demo trên máy sạch, không cần Internet [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: một lệnh dựng bàn trực từ gói, không mạng, không bí mật; máy chủ trong ảnh nhận tin mới khi bật mô hình cục bộ;
+nền bản đồ phục vụ từ gói.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_infra_config.py tests/test_llm_cache.py tests/test_deploy_smoke.py` (không cần
+Docker); diễn tập máy sạch theo `quickstart.md` mục 4.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T010 [P] [US1] [GĐ0] [Vai B] [~1h] Viết kiểm thử cấu hình đóng gói đọc YAML và Dockerfile: tệp khởi động mặc định không có giá trị chứa ":?" và không có dịch vụ db; không ảnh nào thẻ latest hay thiếu thẻ; dịch vụ web gắn public/tiles và public/basemaps-assets chỉ đọc; ảnh api trỏ bộ đệm vào /state/cache và hạt vào /data/cache; mọi cổng bắt đầu bằng 127.0.0.1 — backend/tests/test_infra_config.py (mới) — DoD: test_default_start_needs_no_secret, test_images_pinned, test_web_serves_basemap_from_bundle, test_api_cache_in_writable_state đỏ trên mã hiện tại; test_ports_bound_to_loopback xanh ngay
+- [ ] T011 [P] [US1] [GĐ0] [Vai B] [~1h] Viết kiểm thử bộ đệm: nạp hạt từ bản chỉ đọc khi bộ đệm ghi được chưa có; ghi vào đường dẫn nằm dưới một tệp (mkdir ném OSError) không ném lỗi và kết quả vẫn dùng được từ bộ nhớ; gửi tin qua API với mô hình giả và bộ đệm không ghi được trả 201, nhãn live, lần sau nhãn cached — backend/tests/test_llm_cache.py (mới) — DoD: test_cache_seeds_from_readonly_copy, test_put_on_unwritable_path_keeps_result, test_post_message_survives_unwritable_cache đỏ (hiện trả 403)
+- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử tin thực địa sau lượt phát: OFFLINE, bộ quy tắc, phát S1 rồi gửi qua API tin không dấu có tên huyện cũ "nuoc len toi mai roi, 3 nguoi ket tren noc nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa"; sự vụ vào hàng đợi, vị trí thuộc Đắk Lắk, có nhãn nguồn; /health báo OFFLINE — backend/tests/test_deploy_smoke.py (mới) — DoD: test_field_message_after_replay_reaches_queue_offline chạy trong job backend; nếu đỏ vì bước vị trí hay trình phát thì ghi lý do và báo chủ F08 hoặc F04, không đánh dấu bỏ qua
+
+### Cài đặt
+
+- [ ] T013 [US1] [GĐ0] [Vai B] [~1h] Sửa tệp khởi động: chuyển db và vùng lưu pgdata sang tệp pilot riêng; ghim thẻ ảnh ollama đúng bản đã kéo; gắn nền và phông chỉ đọc vào web; tệp demo.env không bí mật (OFFLINE, nhà cung cấp, địa chỉ ollama trong vùng chứa, COMPOSE_PROFILES); cập nhật hướng dẫn hạ tầng, cấm down -v — infra/docker-compose.yml, infra/docker-compose.pilot.yml (mới), infra/offline/demo.env (mới), infra/README.md — DoD: T010 xanh; `docker compose -f infra/docker-compose.yml config` chạy được khi không có infra/.env
+- [ ] T014 [US1] [GĐ0] [Vai B] [~1h] Bộ đệm có hạt chỉ đọc và ghi an toàn: thêm Settings.llm_cache_seed_path; JsonCache nạp hạt khi chưa có tệp ghi được; put() bắt OSError, ghi cảnh báo, giữ kết quả trong bộ nhớ; ảnh api đặt CUUNAN_LLM_CACHE_PATH=/state/cache/llm_cache.json và CUUNAN_LLM_CACHE_SEED_PATH=/data/cache/llm_cache.json — backend/src/cuunan/extraction/llm.py, backend/src/cuunan/config.py, backend/Dockerfile — DoD: T011 xanh; test_extraction_service.py vẫn xanh; ruff và pyright 0 lỗi
+- [ ] T015 [US1] [GĐ0] [Vai E] [~2.5h] Viết lệnh dựng gói (dựng ảnh, kéo ảnh và mô hình ollama, làm nóng bộ đệm bằng chính ảnh api, docker save, xuất vùng lưu mô hình, chép nền và phông theo danh sách cho phép, BUNDLE.txt, SHA256SUMS) và lệnh khởi động (docker info, sha256sum -c, chỗ trống, cổng, docker load, nạp mô hình, up --no-build --pull never, chờ /health và /basemap-status, in thời gian) theo contracts/cli-offline-bundle.md — infra/offline/build-bundle.sh (mới), infra/offline/start.sh (mới), infra/offline/README.md (mới) — DoD: trên máy chuẩn bị tạo được thư mục gói; start.sh trên cùng máy khi tắt mạng in SẴN SÀNG; grep không thấy "down -v", "volume rm", "prune" trong hai tệp
+- [ ] T016 [US1] [GĐ0] [Vai E] [~1.5h] Dựng gói thật trên máy chuẩn bị (cần tệp nền từ việc tải nền của F12; bộ đệm từ làm nóng, nếu không kịp thì --rules-only), chép ra USB, ghi dung lượng và thẻ ảnh — infra/offline/README.md — DoD: sha256sum -c qua trên USB; BUNDLE.txt ghi mô hình, PROMPT_VERSION, thẻ ảnh; dung lượng ghi vào biên bản quickstart
+- [ ] T017 [US1] [GĐ0] [Vai E] [~1h] Diễn tập máy sạch: máy thứ hai có Docker Desktop, tắt mạng, chạy start.sh, bấm giờ tới khi bàn trực có hàng đợi, OFFLINE và nền; kiểm /basemap-status và Range 206; phát S1 rồi gửi tin thực địa; ghi biên bản — specs/027-deploy-ci/quickstart.md — DoD: biên bản mục 7 có thời gian (≤ 10 phút [Mục tiêu]) hoặc lý do không đạt; 0 yêu cầu ra ngoài theo kiểm thử khói; nếu nền không phục vụ được thì áp phương án dự phòng ở research.md R5
+
+**Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 4: User Story 2 — CI chặn mã hỏng, giấy phép bị cấm và bí mật trước khi gộp mã [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: bước kiểm giấy phép có kiểm thử mã thoát; các job CI là bước bắt buộc của nhánh chính; quét bí mật dùng cấu hình
+của kho sau khi nhánh tích hợp bản đồ được gộp.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_check_licenses.py tests/test_infra_config.py::test_required_checks_match_ci_jobs`;
+`gh api …/branches/feat%2Fkhung-du-an/protection` theo `quickstart.md` mục 6.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T020 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử mã thoát của bộ kiểm giấy phép (thay python_rows bằng danh sách giả, đưa JSON giả vào stdin cho node): GPL-3.0-only thoát 1 và in CẤM kèm tên gói; CC-BY-NC-4.0 ở node thoát 1; chỉ MIT, Apache-2.0, BSD-3-Clause thoát 0; MPL-2.0 thoát 0 và in CẦN XEM; thêm kiểm thử danh sách bước bắt buộc khớp tên job của ci.yml và kiểm thử mọi bước CI có đường ống lấy mã thoát lỗi của mọi lệnh — backend/tests/test_check_licenses.py, backend/tests/test_infra_config.py — DoD: test_main_exit_code_python_forbidden, test_main_exit_code_node_forbidden, test_main_ok_and_review xanh ngay (khóa hành vi đang có); test_required_checks_match_ci_jobs đỏ vì chưa có .github/required-checks.txt; test_ci_pipelines_fail_on_first_error (mọi bước run có dấu "|" phải đặt shell: bash hoặc set -o pipefail) đỏ ở bước phát lại S1
+
+### Cài đặt
+
+- [ ] T021 [US2] [GĐ0] [Vai B] [~0.5h] Sửa bước phát lại S1 trong CI để lệnh phát lại thoát 1 thì bước đỏ (đặt shell: bash cho job backend hoặc set -o pipefail trong bước), rồi đẩy một nhánh nháp làm lệnh phát lại lỗi để thấy bước đỏ, xóa nhánh — .github/workflows/ci.yml — DoD: test_ci_pipelines_fail_on_first_error xanh; lượt CI trên nhánh nháp đỏ ở bước "Chỉ số phát lại S1"; lượt CI thường vẫn xanh
+- [ ] T022 [US2] [GĐ0] [Vai A] [~0.5h] Tạo .github/required-checks.txt với tên bốn job đã chạy trên CI (backend, licenses, web, secrets); bật bảo vệ nhánh hoặc ruleset cho feat/khung-du-an (nhánh mọi PR của lát cắt GĐ0 nhắm tới): bắt buộc bốn job, một người duyệt khác tác giả, cấm đẩy thẳng, quản trị kho chỉ vượt khi khẩn cấp và ghi lý do trong PR; main chỉ bật bước bắt buộc sau khi PR #5 đã gộp vào du-an/mo-ta-va-harness (main chưa có ci.yml); ghi lệnh kiểm vào quickstart — .github/required-checks.txt (mới), specs/027-deploy-ci/quickstart.md — DoD: test_required_checks_match_ci_jobs xanh; `gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection` liệt kê đủ bốn bước; một PR thử vào feat/khung-du-an có bước đỏ hiện không gộp được
+- [ ] T023 [US2] [GĐ1] [Vai B] [~0.5h] Sau khi nhánh feat/goong-geo được gộp: viết kiểm thử khẳng định .gitleaks.toml có useDefault và luật khóa Goong, job secrets chạy ở gốc kho không ghi đè cấu hình; thử một nhánh nháp có khóa dạng thật trong backend/env.example làm CI đỏ rồi xóa nhánh — backend/tests/test_infra_config.py, .github/workflows/ci.yml — DoD: test_secret_scan_uses_repo_config xanh; lượt CI đỏ có mã luật goong-api-key-env; thêm --config .gitleaks.toml vào lệnh nếu nhật ký job cho thấy không nạp. Lý do GĐ1: phụ thuộc thời điểm gộp nhánh tích hợp bản đồ, phần đó chỉ chạy ONLINE và tắt trong demo 12/12
+
+**Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 5: User Story 3 — Lát cắt GĐ0 chạy đầu–cuối ba lần liên tiếp, lặp lại được [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: kiểm thử lát cắt ba lượt trong mỗi lượt CI; lệnh đặt lại lưu trữ phiên mà giữ mô hình; diễn tập ba lượt có biên bản.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_e2e_slice.py tests/test_reset_state.py`; diễn tập theo `quickstart.md` mục 5.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T030 [P] [US3] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử lát cắt ba lượt bằng bộ quy tắc: mỗi lượt CommandCenter mới (persist_ledger tắt), phát hết S1, propose_dispatch, decide_plan bởi chỉ huy duyệt mọi dòng, team_update nhận rồi đã an toàn cho một sự vụ, sitrep và CAP trạng thái Exercise, ledger.verify(); so số tin, sự vụ, P1 giữa ba lượt; tách kiểm "không P1 kẹt" thành kiểm thử riêng đánh dấu xfail strict trỏ lỗi P1 kẹt sau ESCALATED của F01 và F13 và lỗi hai P2 chiếm chỗ một P1 của F14 — backend/tests/test_e2e_slice.py (mới) — DoD: test_gd0_slice_three_consecutive_runs xanh trong job backend (≤ 60 giây [Mục tiêu]); test_gd0_slice_no_p1_stuck báo xfail cho tới khi F01, F13 sửa, rồi XPASS buộc gỡ đánh dấu; nếu lượt đầu đỏ vì lỗi khác thì báo chủ tính năng, không bỏ qua
+- [ ] T031 [P] [US3] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử lệnh đặt lại: không --yes thì thoát 2 và không đổi gì; có --yes thì chuyển mọi tệp phiên vào archive/<thời điểm>/ kèm SHA256SUMS và LUU-TRU.txt (số bản ghi, kết quả kiểm chuỗi, cả trường hợp chuỗi đứt); giữ cache/; CommandCenter mới trên state_dir đó có nhật ký rỗng hợp lệ và phát S1 được — backend/tests/test_reset_state.py (mới) — DoD: test_reset_requires_confirmation, test_reset_archives_session_and_keeps_cache, test_reset_records_broken_chain, test_replay_after_reset_starts_clean đỏ (chưa có mô-đun)
+
+### Cài đặt
+
+- [ ] T032 [US3] [GĐ0] [Vai B] [~1h] Mô-đun đặt lại (archive_session, main với --state-dir và --yes) và lệnh bọc dừng api, chạy mô-đun trong vùng chứa api bằng docker compose run --rm --no-deps, khởi động lại api, chờ /health — backend/src/cuunan/ops/__init__.py (mới), backend/src/cuunan/ops/reset.py (mới), infra/offline/reset.sh (mới) — DoD: T031 xanh; reset.sh không chứa "down -v", "volume rm", "prune"; ruff và pyright 0 lỗi
+- [ ] T033 [US3] [GĐ0] [Vai E] [~1h] Diễn tập ba lượt liên tiếp trên laptop demo theo đường demo đã chốt (gói hoặc chạy trực tiếp), rút mạng: đặt lại, phát S1 600x, đề xuất và duyệt điều động, đội nhận và an toàn, báo cáo nhanh và CAP, kiểm nhật ký, kiểm thử khói trình duyệt; ghi biên bản — specs/027-deploy-ci/quickstart.md — DoD: biên bản mục 7 có 3/3 lượt không lỗi theo định nghĩa ở spec; lượt lỗi thì ghi lỗi, báo chủ tính năng và chạy lại sau khi sửa
+
+**Điểm dừng**: User Story 3 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 6: User Story 4 — Gói demo kiểm được và an toàn khi mang đi [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: bảng kê đầy đủ và lệnh kiểm gói chặn mục thiếu, lệch, ảnh chưa ghim, tệp nhạy cảm, bộ đệm sai mô hình; ảnh ghim theo digest.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_offline_bundle.py` trên các thư mục gói giả, không cần Docker.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T040 [P] [US4] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử lệnh kiểm gói trên thư mục giả: gói đủ thì qua; thiếu mục nêu đúng tên; lệch mã băm nêu đường dẫn; ảnh thẻ latest bị chặn; .env, *.key, ledger.jsonl, thư mục state bị chặn; số điện thoại ngoài dải 0900000xxx bị chặn; bộ đệm có model khác llm.model bị chặn; gói rules_only thiếu mô hình vẫn qua — backend/tests/test_offline_bundle.py (mới) — DoD: test_complete_bundle_passes, test_missing_item_is_named, test_hash_mismatch_is_named, test_latest_tag_rejected, test_secret_and_state_files_rejected, test_real_looking_phone_rejected, test_cache_model_mismatch_rejected, test_rules_only_bundle_passes đỏ (chưa có công cụ)
+- [ ] T041 [P] [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử ghim ảnh theo digest và bảng giấy phép ảnh: mọi image và FROM trong tệp khởi động, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile có @sha256; bảng giấy phép hạ tầng có dòng cho từng ảnh — backend/tests/test_infra_config.py — DoD: test_images_pinned_by_digest, test_image_license_table_complete đỏ
+
+### Cài đặt
+
+- [ ] T042 [US4] [GĐ1] [Vai E] [~2h] Lệnh kiểm gói bằng thư viện chuẩn theo data-model.md mục 2 và lệnh dựng gói ghi manifest.json theo contracts/bundle-manifest.schema.json — tools/check_offline_bundle.py (mới), infra/offline/build-bundle.sh — DoD: T040 xanh; thông điệp tiếng Việt có dấu
+- [ ] T043 [US4] [GĐ1] [Vai E] [~0.5h] Lệnh khởi động gọi lệnh kiểm gói trước khi nạp (dùng sha256sum khi máy không có Python) — infra/offline/start.sh — DoD: sửa một byte trong images/cuunan-web.tar thì start.sh dừng và nêu đúng tệp
+- [ ] T044 [US4] [GĐ1] [Vai B] [~2h] Ghim mọi ảnh nền và ảnh dịch vụ theo digest; sinh bảng giấy phép ảnh nền và dịch vụ hạ tầng — infra/docker-compose.yml, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile, infra/README.md — DoD: T041 xanh; dựng lại gói hai lần cho cùng digest ảnh nền
+- [ ] T045 [US4] [GĐ1] [Vai A] [~0.5h] Duyệt bảng giấy phép ảnh và dịch vụ (PostGIS GPL chạy như dịch vụ tách rời, Ollama MIT, thành phần của hồ sơ quan sát) — infra/README.md — DoD: bảng ghi người duyệt (vai) và ngày; không thành phần nhóm cấm nhúng vào mã sản phẩm
+
+---
+
+## Phase 7: User Story 5 — CI đầy đủ cho Chung kết [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: bước đánh giá khi đổi lời nhắc; kiểm thử trình duyệt là bước bắt buộc; bộ phân loại giấy phép bớt chặn nhầm và bỏ lọt.
+
+**Kiểm thử độc lập**: PR thử đổi PROMPT_VERSION làm job đánh giá chạy; PR chỉ sửa tài liệu báo bỏ qua mà job vẫn xanh.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T050 [P] [US5] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử phân loại: "BSL-1.0" là ok; chuỗi giấy phép tự do không mã SPDX (ví dụ dòng đầu "Copyright (c) 2020 Tác giả tổng hợp") là review; "MIT AND GPL-2.0" là forbidden; trường License nhiều dòng chỉ có văn bản tự do là review — backend/tests/test_check_licenses.py — DoD: test_classify_boost_and_free_text đỏ ở hai ca đầu, ca AND xanh ngay
+
+### Cài đặt
+
+- [ ] T051 [US5] [GĐ1] [Vai C] [~1h] Cấu hình đánh giá cho CI chỉ giữ nhà cung cấp bộ quy tắc, cùng bộ ca và bộ chấm của F24; chạy tay thấy mã thoát khác 0 khi sửa sai kỳ vọng một ca P1 — eval/promptfooconfig.ci.yaml (mới) — DoD: lệnh promptfoo với cấu hình này thoát 0 trên bộ ca hiện tại và khác 0 khi ca 02 bị sửa sai
+- [ ] T052 [US5] [GĐ1] [Vai B] [~1h] Sửa bộ phân loại: bỏ BSL-1 khỏi mẫu cấm (giữ BUSL, Business Source); dòng License tự do không có mã SPDX trả về để xếp review — tools/check_licenses.py — DoD: T050 xanh; job licenses vẫn 0 bị cấm
+- [ ] T053 [US5] [GĐ1] [Vai B] [~1.5h] Job eval luôn chạy, tự bỏ bước nặng khi PR không đổi backend/src/cuunan/extraction hay eval (git diff với nhánh đích), đính kèm kết quả; không dùng lọc paths ở mức workflow — .github/workflows/ci.yml — DoD: PR thử đổi PROMPT_VERSION chạy promptfoo; PR chỉ sửa tài liệu in "bỏ qua" và job xanh; actionlint 0 lỗi
+- [ ] T054 [US5] [GĐ1] [Vai A] [~0.5h] Thêm job eval, job kiểm thử trình duyệt (do F12 thêm vào CI) và job specs (khi đã có trên nhánh được bảo vệ và lệnh kiểm spec toàn kho thoát 0) vào danh sách và cài đặt bước bắt buộc cho feat/khung-du-an và main — .github/required-checks.txt, specs/027-deploy-ci/quickstart.md — DoD: test_required_checks_match_ci_jobs xanh; gh api liệt kê bảy bước trên cả hai nhánh; job kiểm thử trình duyệt đỏ khi mọi ca bị bỏ qua
+
+---
+
+## Phase 8: User Story 6 — Dịch vụ GĐ1 trong gói: truy vết cục bộ và CSDL thí điểm [GĐ1] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: hồ sơ quan sát chạy cục bộ, giấy phép hợp lệ; lược đồ CSDL thí điểm chạy thật trong CI.
+
+**Kiểm thử độc lập**: kiểm thử cấu hình hồ sơ quan sát; kiểm thử lược đồ tự bỏ qua khi không có CSDL, chạy trong job pilot-db.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T060 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử cấu hình hồ sơ quan sát: mọi dịch vụ chỉ mở cổng 127.0.0.1, ảnh ghim, có dòng giấy phép trong bảng hạ tầng, không ảnh nào thuộc danh sách không dùng của ADR-0007 (MinIO, Redis 8) — backend/tests/test_infra_config.py — DoD: test_observability_profile_local_and_licensed đỏ (chưa có tệp)
+- [ ] T061 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử lược đồ trên CSDL thật qua psql khi có CUUNAN_TEST_DB_URL: nạp schema.sql không lỗi; UPDATE, DELETE, TRUNCATE trên audit_log bị từ chối; chuyển sự vụ sang ASSIGNED khi chưa có phân công duyệt bị trigger chặn — backend/tests/test_schema_sql.py — DoD: test_schema_applies_on_real_db, test_audit_log_rejects_update_on_real_db, test_assignment_requires_approval_on_real_db bỏ qua cục bộ, đỏ hoặc xanh trong job pilot-db
+
+### Cài đặt
+
+- [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0
+- [ ] T063 [US6] [GĐ1] [Vai B] [~2h] Job pilot-db dựng PostGIS tạm có pgvector, mật khẩu sinh ngẫu nhiên trong job, chạy kiểm thử lược đồ — .github/workflows/ci.yml — DoD: T061 chạy (không bỏ qua) và xanh trong CI; actionlint 0 lỗi
+
+---
+
+## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T070 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho bản nháp spec F27 và mã GĐ0 có AI hỗ trợ (kiểm thử cấu hình, bộ đệm, đặt lại, lệnh gói); ghi thẻ ghim ảnh ollama vào bảng phụ thuộc hạ tầng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/027-deploy-ci và các tệp mới của T010–T032
+- [ ] T071 [GĐ1] [Vai A] [~0.5h] Khai báo AI và phụ thuộc cho phần GĐ1 (lệnh kiểm gói, hồ sơ quan sát, job eval, job pilot-db) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho từng tệp mới GĐ1 và giấy phép từng thành phần hồ sơ quan sát
+
+---
+
+## Lịch theo mốc
+
+<!-- Mỗi việc CÒN MỞ phải có mặt đúng khối của giai đoạn nó. Dạng: "- T012 · Vai C · ~2h · <tóm tắt>". -->
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Thứ tự theo rủi ro cho buổi demo. Tổng ~16h: Vai E ~7.5h, Vai B ~6h, Vai C ~1.5h, Vai A ~1h. Đường cắt: nếu 10:00 ngày
+11/12 chưa xong T015, chuyển T015, T016, T017 sang GĐ1 (đổi nhãn), AC-F27-01 giữ "Chưa", đường demo là chạy trực tiếp trên
+laptop chính với bản sao kho và video dự phòng trên USB (báo cáo mục 10.1). Nếu đường demo đã chốt là chạy trực tiếp và thiếu
+giờ, T013, T014, T031, T032 được chuyển GĐ1 kế tiếp. Không cắt T030, T033, T020, T021, T022.
+
+- T010 · Vai B · ~1h · kiểm thử cấu hình đóng gói (đỏ)
+- T013 · Vai B · ~1h · tách CSDL thí điểm, ghim ollama, gắn nền, demo.env
+- T011 · Vai B · ~1h · kiểm thử bộ đệm và tin 201 (đỏ)
+- T014 · Vai B · ~1h · bộ đệm có hạt, ghi an toàn, đường dẫn trong ảnh
+- T030 · Vai E · ~1.5h · kiểm thử lát cắt ba lượt, xfail strict cho P1 kẹt
+- T031 · Vai B · ~0.5h · kiểm thử lệnh đặt lại (đỏ)
+- T032 · Vai B · ~1h · mô-đun đặt lại và reset.sh
+- T020 · Vai C · ~1h · kiểm thử mã thoát giấy phép và danh sách bước bắt buộc
+- T021 · Vai B · ~0.5h · bước phát lại S1 trong CI đỏ khi lệnh phát lại lỗi (pipefail)
+- T022 · Vai A · ~0.5h · bảo vệ nhánh feat/khung-du-an (bốn bước bắt buộc)
+- T012 · Vai C · ~0.5h · kiểm thử tin thực địa sau lượt phát
+- T015 · Vai E · ~2.5h · build-bundle.sh và start.sh
+- T016 · Vai E · ~1.5h · dựng gói thật, chép USB (tối 10/12, cần Internet và tệp nền của F12)
+- T017 · Vai E · ~1h · diễn tập máy sạch, bấm giờ
+- T033 · Vai E · ~1h · diễn tập ba lượt liên tiếp trên laptop demo
+- T070 · Vai A · ~0.5h · khai báo AI cho F27
+
+### GĐ1 (13/12 → 07/01)
+
+- T023 · Vai B · ~0.5h · quét bí mật dùng cấu hình kho sau khi gộp nhánh tích hợp bản đồ
+- T040 · Vai E · ~1.5h · kiểm thử lệnh kiểm gói
+- T041 · Vai B · ~1h · kiểm thử ghim digest và bảng giấy phép ảnh
+- T042 · Vai E · ~2h · lệnh kiểm gói và manifest.json
+- T043 · Vai E · ~0.5h · start.sh gọi lệnh kiểm gói
+- T044 · Vai B · ~2h · ghim digest, bảng giấy phép ảnh
+- T045 · Vai A · ~0.5h · duyệt bảng giấy phép ảnh và dịch vụ
+- T050 · Vai B · ~0.5h · kiểm thử BSL-1.0 và văn bản tự do
+- T051 · Vai C · ~1h · cấu hình đánh giá cho CI
+- T052 · Vai B · ~1h · sửa bộ phân loại giấy phép
+- T053 · Vai B · ~1.5h · job eval luôn chạy, tự bỏ bước nặng
+- T054 · Vai A · ~0.5h · thêm eval, kiểm thử trình duyệt và specs vào bước bắt buộc
+- T060 · Vai B · ~1h · kiểm thử hồ sơ quan sát
+- T061 · Vai B · ~1h · kiểm thử lược đồ trên CSDL thật
+- T062 · Vai B · ~3h · hồ sơ quan sát theo F25
+- T063 · Vai B · ~2h · job pilot-db
+- T071 · Vai A · ~0.5h · khai báo AI phần GĐ1
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F27-01 | `web/e2e/smoke.spec.ts` (chạy trên bàn trực của gói, chặn mạng ngoài); `backend/tests/test_infra_config.py::test_images_pinned` (sẽ viết); biên bản diễn tập ở quickstart mục 4 | T015, T016, T017 |
+| AC-F27-02 | `backend/tests/test_check_licenses.py::test_classify`; `backend/tests/test_check_licenses.py::test_main_exit_code_python_forbidden`, `backend/tests/test_infra_config.py::test_ci_pipelines_fail_on_first_error` (sẽ viết) | T020, T021, T022 |
+| AC-F27-03 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs` (sẽ viết); biên bản ba lượt ở quickstart mục 5 | T030, T033 |
+| AC-F27-04 | `backend/tests/test_infra_config.py::test_default_start_needs_no_secret`, `backend/tests/test_infra_config.py::test_ports_bound_to_loopback` (sẽ viết) | T010, T013 |
+| AC-F27-05 | `backend/tests/test_llm_cache.py::test_post_message_survives_unwritable_cache`, `backend/tests/test_llm_cache.py::test_cache_seeds_from_readonly_copy` (sẽ viết); `backend/tests/test_extraction_service.py::test_live_then_cached` | T011, T014 |
+| AC-F27-06 | `backend/tests/test_infra_config.py::test_web_serves_basemap_from_bundle` (sẽ viết); `web/e2e/smoke.spec.ts` | T010, T013, T016 |
+| AC-F27-07 | `backend/tests/test_deploy_smoke.py::test_field_message_after_replay_reaches_queue_offline` (sẽ viết) | T012, T017 |
+| AC-F27-08 | `backend/tests/test_check_licenses.py::test_main_exit_code_node_forbidden`, `backend/tests/test_check_licenses.py::test_main_ok_and_review` (sẽ viết) | T020 |
+| AC-F27-09 | `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` (sẽ viết) | T020, T022 |
+| AC-F27-10 | `backend/tests/test_infra_config.py::test_secret_scan_uses_repo_config` (sẽ viết) | T023 |
+| AC-F27-11 | `backend/tests/test_reset_state.py::test_reset_archives_session_and_keeps_cache`, `backend/tests/test_reset_state.py::test_reset_requires_confirmation` (sẽ viết) | T031, T032 |
+| AC-F27-12 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`, `backend/tests/test_e2e_slice.py::test_gd0_slice_no_p1_stuck` (sẽ viết) | T030 |
+| AC-F27-13 | `backend/tests/test_offline_bundle.py::test_missing_item_is_named`, `backend/tests/test_offline_bundle.py::test_cache_model_mismatch_rejected` (sẽ viết) | T040, T042, T043 |
+| AC-F27-14 | `backend/tests/test_offline_bundle.py::test_secret_and_state_files_rejected`, `backend/tests/test_offline_bundle.py::test_real_looking_phone_rejected` (sẽ viết) | T040, T042 |
+| AC-F27-15 | `backend/tests/test_infra_config.py::test_images_pinned_by_digest`, `backend/tests/test_infra_config.py::test_image_license_table_complete` (sẽ viết) | T041, T044, T045 |
+| AC-F27-16 | `eval/cases/tiep-nhan.yaml#02`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` | T051, T053 |
+| AC-F27-17 | `web/e2e/smoke.spec.ts` (job do F12 thêm, F27 đặt bắt buộc) | T054 |
+| AC-F27-18 | `backend/tests/test_check_licenses.py::test_classify_boost_and_free_text` (sẽ viết) | T050, T052 |
+| AC-F27-19 | `backend/tests/test_infra_config.py::test_observability_profile_local_and_licensed` (sẽ viết) | T060, T062 |
+| AC-F27-20 | `backend/tests/test_schema_sql.py::test_schema_applies_on_real_db` (sẽ viết); `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` | T061, T063 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1–2**: đã xong; không chặn gì.
+- **User Story 1**: T010 trước T013; T011 trước T014; T013 và T014 trước T015 (lệnh dựng gói dùng tệp khởi động và Dockerfile đã
+  sửa); T015 trước T016; T016 cần tệp nền từ việc tải nền của F12 (tối 10/12) và, nếu không dùng --rules-only, mô hình đã kéo; T016
+  trước T017. T012 độc lập.
+- **User Story 2**: T020 trước T021 và T022; T023 chờ nhánh `feat/goong-geo` được gộp (GĐ1).
+- **User Story 3**: T030 độc lập, nên làm sớm vì là cổng tích hợp phát hiện ba lỗi an toàn của F01, F11, F13, F14; T031 trước T032;
+  T033 sau T032 (đường gói) hoặc sau khi chốt đường chạy trực tiếp; T033 nên chạy sau khi ba lỗi an toàn đã được sửa.
+- **User Story 4–6 (GĐ1)**: T040 trước T042, T043; T041 trước T044, T045; T050 trước T052; T051 trước T053; T053 trước T054; T060
+  trước T062; T061 trước T063.
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng → cập nhật mục Hiện trạng của spec.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+Sáng 10/12, ba người cùng lúc (khác tệp):
+  Vai B: T010 rồi T013 (backend/tests/test_infra_config.py, infra/docker-compose.yml)
+  Vai E: T030 (backend/tests/test_e2e_slice.py)
+  Vai C: T020 rồi T012 (backend/tests/test_check_licenses.py, backend/tests/test_deploy_smoke.py)
+Chiều 10/12: Vai B T011 → T014 → T031 → T032 → T021; Vai E T015; Vai A T022.
+Tối 10/12: Vai E T016 (máy có Internet). Sáng 11/12: Vai E T017 rồi T033; Vai A T070.
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. Làm hết khối "Trước 16:00 11/12" theo thứ tự, mỗi việc ≤ 4h, commit nhỏ; áp đường cắt lúc 10:00 ngày 11/12.
+2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2); hồ sơ quan sát làm sau khi F25 chốt dịch vụ truy vết.
+3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Không sửa `.gitleaks.toml`, `backend/env.example` hay cổng geo: đang làm ở nhánh `feat/goong-geo`.
+- Không chạy `docker compose down -v` trên máy demo (xóa vùng lưu mô hình).
+- Chạy `python tools/check_specs.py --strict specs/027-deploy-ci` trước khi mở pull request.
