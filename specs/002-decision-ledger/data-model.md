@@ -1,6 +1,7 @@
 # Mô hình dữ liệu (Phase 1): F02 — Nhật ký quyết định chỉ ghi thêm, nối chuỗi băm
 
-**Ngày**: 2026-12-10 | **Plan**: [plan.md](./plan.md) | **Đối chiếu mã**: commit `f79e2cc`
+**Ngày**: 2026-12-10 | **Plan**: [plan.md](./plan.md) | **Đối chiếu mã**: commit `f79e2cc`; các dòng ghi "PR #46"
+ở mục 3 và mục 3.1 đối chiếu với merge commit `756a361` trên `feat/khung-du-an`
 
 Tệp này mô tả hợp đồng `DecisionLogEntry` sau khi đổi, dạng chuẩn hóa, danh mục hành động, DDL của kho SQLite
 và các cấu trúc kết quả. Cột "Hiện trạng" dùng ba nhãn: **có**, **mới** (GĐ0) và **mới, GĐ1**.
@@ -71,9 +72,49 @@ hash      = sha256(canonical).hexdigest()
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
 | `ALERT:P1_QUA_HAN` | system `giam-sat-thoi-gian` | `center.py:766-773` | `minutes` | — | — |
 | `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq` | bắt buộc | băm `{from_seq, to_seq, head}` |
+| `ALERT:P1_CHO_DUYET` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_waiting_review` | `plan_id`, `reserved_team_id` | — | — |
+| `ALERT:P1_KHONG_DU_DOI` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_no_team` | `plan_id`, `state` (trạng thái sự vụ, không đổi) | — | — |
+| `REPORT:XUAT_CAP` (có, PR #46) | human, qua POL-006 | `center.py`, hàm `export_cap` | `audience` (`cap_tren`), `format`, `identifier`, `status`, `role`, `policy` (mã luật đã xét), `incident_ids`, `sha256` của tệp đã phát hành | — (T004 quyết có đưa vào tập D5 không) | — |
+| `REPLAY:BAT_DAU`, `REPLAY:DUNG` (có, PR #46) | người bấm; thiếu danh tính thì mã `khong-ro-danh-tinh` (bắt đầu) hoặc system `supervisor` (dừng) | `replay/runner.py`, hàm `_record` | `scenario_id`, `speed`, `sent`, `total`, `role` | — | — |
+| `DEMO_RESET` (có, PR #46) | human, qua POL-011 | `center.py`, hàm `reset_demo` | `incidents`, `messages`, `plans`, `outbox` (số đếm), `role`, `policy`, `boot_id`, `next_boot_id`, `archive` (tên tệp lưu trữ) | — | — |
+| `DEMO_RESET:THAT_BAI` (có, PR #46) | human | `center.py`, hàm `reset_demo` | `role`, `boot_id`, `error` (chỉ tên lớp lỗi, không có thông điệp) | — | — |
+| `LEDGER:CHUOI_MOI` (có, PR #46) | system `nhat-ky` | `ledger.py`, hàm `rotate` | `reason` (`DEMO_RESET`), `by` (dạng `loại:mã:vai`), `boot_id`, `previous_head`, `previous_entries`, `archive` | — | — |
 
-Chuyển sang `ESCALATED` là một bản ghi `STATE:…->ESCALATED` sinh ở `center.py:614-622`, không phải hành động
-riêng.
+Chuyển sang `ESCALATED` là một bản ghi `STATE:…->ESCALATED` do `transition()` ghi, không phải hành động riêng.
+Từ PR #46 (D2), hệ thống không tự chuyển sự vụ sang `ESCALATED`: P1 không có đội rảnh sinh một bản ghi
+`ALERT:P1_KHONG_DU_DOI` và giữ nguyên trạng thái; chỉ người chỉ huy chuyển sang `ESCALATED` (I4 của F01). Ở commit
+`f79e2cc`, bản ghi này còn do hệ thống sinh ở `center.py:614-622`.
+
+Cột "Nơi ghi" của các dòng PR #46 nêu tên hàm thay cho số dòng, vì nhánh spec tách từ `f79e2cc` và chưa có các
+hàm đó.
+
+### 3.1 Xoay chuỗi khi làm mới dữ liệu demo (có, PR #46)
+
+Lệnh "Làm mới dữ liệu demo" (`POST /api/demo/reset`, luật POL-011) không sửa và không xóa bản ghi nào:
+
+1. Tệp của chuỗi đang dùng được chuyển nguyên vẹn sang `<state_dir>/ledger-archive/ledger-<giờ UTC>-<boot_id
+   cũ>.jsonl`; nhật ký chỉ nằm trong bộ nhớ thì toàn chuỗi được ghi ra tệp đó. Sau đó `DEMO_RESET` được ghi làm
+   bản ghi cuối của chuỗi cũ, chỉ vào tệp lưu trữ.
+2. Chuỗi mới mở bằng `LEDGER:CHUOI_MOI` ở `seq` 0, `prev_hash` là GENESIS. Nội dung ghi `previous_head` (băm của
+   bản ghi `DEMO_RESET`), `previous_entries` (số bản ghi của chuỗi cũ, kể cả `DEMO_RESET`) và `archive`.
+3. Tệp lưu trữ đã có thì không bao giờ bị ghi đè. Không chuyển được tệp (ví dụ tệp đang bị chương trình khác mở
+   trên Windows) thì không có gì bị xóa: chuỗi đang dùng ghi thêm `DEMO_RESET:THAT_BAI`, API trả 409 kèm thông báo
+   tiếng Việt.
+
+Kiểm hai chuỗi nối nhau: mỗi tệp tự hợp lệ theo `contracts/ledger-canonical-form.md` mục 3; `previous_head` của
+bản ghi 0 ở chuỗi mới bằng `hash` của bản ghi cuối trong tệp lưu trữ; `previous_entries` bằng số bản ghi của tệp
+đó.
+
+Thời điểm: `LEDGER:CHUOI_MOI` mang giờ máy thật, vì sau khi làm mới, đồng hồ thôi theo giờ kịch bản. FR-011 chỉ
+đòi thời điểm không lùi trong một lần chạy, nên điều này không trái FR-011.
+
+Kiểm thử trên `feat/khung-du-an` (756a361), ghi bằng tên tệp vì nhánh spec chưa có các tệp này:
+`test_ledger.py::test_rotate_moves_the_persisted_chain_intact_and_links_the_new_one`,
+`test_ledger.py::test_rotate_never_overwrites_an_existing_archive`,
+`test_ledger.py::test_a_rotation_that_cannot_move_the_file_writes_nothing`,
+`test_demo_reset.py::test_reset_archives_the_chain_and_both_chains_verify`,
+`test_demo_reset.py::test_a_reset_that_cannot_archive_the_ledger_changes_nothing`,
+`test_demo_reset.py::test_reset_timestamp_of_the_new_chain_is_the_real_clock`.
 
 ## 4. Kho SQLite một tệp (mới, T016)
 

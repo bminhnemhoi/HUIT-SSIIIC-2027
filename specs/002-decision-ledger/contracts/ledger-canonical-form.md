@@ -62,6 +62,13 @@ Với mọi bản ghi ở vị trí `i` (đếm từ 0, không tính dòng tóm 
 - Chuỗi khớp neo khi chuỗi hợp lệ, có bản ghi `seq` đó, và `hash` của bản ghi đó trùng với neo.
 - Chuỗi ngắn hơn `seq + 1` được báo là `missing`. Chuỗi có `hash` khác được báo là `mismatch`.
 
+### 4.1 Hai chuỗi nối nhau sau khi làm mới dữ liệu demo
+
+Lệnh làm mới không sửa chuỗi cũ mà cất nó vào một tệp lưu trữ và mở chuỗi mới (`data-model.md` mục 3.1). Mỗi tệp
+được kiểm riêng theo mục 3. Hai tệp nối nhau khi bản ghi `seq` 0 của chuỗi mới có `action` là `LEDGER:CHUOI_MOI`,
+`payload.previous_head` bằng `hash` của bản ghi cuối trong tệp lưu trữ (bản ghi `DEMO_RESET`) và
+`payload.previous_entries` bằng số bản ghi của tệp đó. Đây là một neo theo mục 4 với `seq = previous_entries - 1`.
+
 ## 5. Ví dụ kiểm thử
 
 Bản ghi gốc chuỗi, dữ liệu tổng hợp:

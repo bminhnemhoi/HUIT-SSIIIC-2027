@@ -98,16 +98,26 @@ Ghi trung vị và p95 vào bảng dưới, kèm cấu hình máy. Chưa đo th�
 
 ## 7. Làm mới chuỗi giữa hai buổi demo
 
-Không xóa nhật ký. Hãy lưu trữ nó rồi bắt đầu chuỗi mới:
+Không xóa nhật ký. Khi máy chủ đang chạy, dùng nút "Làm mới dữ liệu demo" trên bàn trực hoặc lệnh dưới (có từ
+PR #46, luật POL-011, `data-model.md` mục 3.1). Lệnh cất chuỗi cũ vào `.state/ledger-archive/` và mở chuỗi mới
+bằng `LEDGER:CHUOI_MOI`:
+
+```bash
+curl -s -X POST -H "X-Actor-Id: cb-chihuy-01" -H "X-Actor-Role: chi_huy" \
+  http://127.0.0.1:8000/api/demo/reset                     # vai khác nhận 403; tệp đang bị mở thì 409
+```
+
+Không chuyển tay tệp nhật ký khi máy chủ đang chạy: chuỗi trong bộ nhớ vẫn ghi tiếp vào đường dẫn cũ với số thứ
+tự cũ, nên lần khởi động sau báo chuỗi đứt.
+
+Nếu máy chủ từ chối khởi động vì chuỗi đứt (FR-005), thông báo nêu số thứ tự đứt. Khi máy chủ đã dừng, lưu trữ
+tệp bằng tay để giữ bằng chứng, rồi khởi động lại:
 
 ```bash
 mkdir -p .state/luu-tru
 mv .state/ledger.jsonl ".state/luu-tru/ledger-$(date +%Y%m%d-%H%M).jsonl"     # GĐ0 khi dùng JSONL
 mv .state/ledger.sqlite3 ".state/luu-tru/ledger-$(date +%Y%m%d-%H%M).sqlite3"  # sau T016
 ```
-
-Nếu máy chủ từ chối khởi động vì chuỗi đứt (FR-005), thông báo nêu số thứ tự đứt. Lưu trữ tệp như trên để giữ
-bằng chứng, rồi khởi động lại.
 
 ## 8. GĐ1: xuất và kiểm chứng độc lập (sau T035, T036)
 
