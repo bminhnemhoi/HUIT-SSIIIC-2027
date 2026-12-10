@@ -4,7 +4,22 @@ from __future__ import annotations
 
 from typing import Any
 
-from cuunan.domain.models import DispatchPlan, Incident
+from cuunan.domain.enums import LocationResolution
+from cuunan.domain.models import DispatchPlan, Incident, Location
+
+# F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
+# bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
+PRECISE_MAX_M = 100.0
+
+
+def is_precise(loc: Location) -> bool:
+    """``precise`` của hợp đồng ``location`` (F08 mục 2): ``True`` kéo theo ``resolution = toa_do``."""
+    return (
+        loc.lat is not None
+        and loc.resolution == LocationResolution.TOA_DO
+        and loc.uncertainty_m is not None
+        and loc.uncertainty_m <= PRECISE_MAX_M
+    )
 
 
 def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
@@ -35,6 +50,7 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
             # Hợp đồng C2: bán kính trung thực (m) và tọa độ có trong địa bàn không (None: chưa kiểm được)
             "uncertainty_m": loc.uncertainty_m,
             "in_area": loc.in_area,
+            "precise": is_precise(loc),  # F08 T017, khóa cộng thêm: điểm thật, bán kính ≤ 100 m
         },
         "people_count": i.people_count,
         "vulnerable": [v.value for v in i.vulnerable],

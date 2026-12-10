@@ -1,13 +1,19 @@
-"""POL-001 — Chỉ con người (đã đăng nhập, có vai trò) được hạ mức P1, và phải ghi lý do.
+"""POL-001 — Chỉ cán bộ trực hoặc người chỉ huy được hạ mức P1, và phải ghi lý do.
+
+Danh sách vai được phép là danh sách đóng (AC-F18-07, FR-007 của spec F18): ``truc_xa`` và ``chi_huy``. Đội trưởng,
+quản trị, người không có vai, mọi vai thêm sau này, hệ thống và mô hình ngôn ngữ đều bị chặn. Thêm một vai vào
+danh sách phải sửa spec F18 và nâng ``POLICY_VERSION``.
 
 Căn cứ: Luật AI 134/2025/QH15 (AI không thay thế thẩm quyền quyết định của người có thẩm quyền);
 bất biến 4 trong AGENTS.md; bất biến I3 trong đề án.
 """
 
-from cuunan.domain.enums import ActorKind, Verdict
+from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 
 RULE_ID = "POL-001"
+DOWNGRADE_ROLES = frozenset({Role.TRUC_XA, Role.CHI_HUY})
+NOT_ALLOWED_VI = "Chỉ cán bộ trực hoặc người chỉ huy được hạ mức P1"
 
 
 def evaluate(action: ProposedAction) -> PolicyVerdict | None:
@@ -16,12 +22,10 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     old, new = action.payload.get("from"), action.payload.get("to")
     if old != "P1" or new == "P1":
         return None
-    if action.actor_kind != ActorKind.HUMAN or action.actor_role is None:
-        return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Chỉ con người có vai trò mới được hạ mức P1"
-        )
+    if action.actor_kind != ActorKind.HUMAN or action.actor_role not in DOWNGRADE_ROLES:
+        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI)
     if not str(action.payload.get("reason", "")).strip():
         return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Hạ mức P1 phải ghi lý do")
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Người có thẩm quyền hạ P1, có lý do"
+        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Cán bộ trực hoặc người chỉ huy hạ P1, có lý do"
     )

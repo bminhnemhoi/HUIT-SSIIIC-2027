@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -65,7 +66,7 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
@@ -290,7 +291,7 @@ class CommandCenter:
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
 
         s = self.settings
-        self.vault = PiiVault()
+        self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
         self.dedup = Deduplicator(
             s.dedup_radius_m,
             s.dedup_window_min,
@@ -350,6 +351,31 @@ class CommandCenter:
     def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+
+    def _require_role(
+        self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
+    ) -> None:
+        """Ma trận quyền của máy chủ (F26, F13 FR-005): sai vai thì ghi đúng một ``AUTH:TU_CHOI`` rồi ném lỗi (API: 403).
+
+        Gọi SAU lá chắn chính sách ở những thao tác có luật riêng (hạ P1: POL-001, bác bỏ: POL-005), để lần chặn đó vẫn
+        là một dòng ``POLICY:CHAN`` với thông báo của lá chắn (AC-F13-08, AC-F18-07), và TRƯỚC mọi thay đổi.
+        """
+        if is_allowed(op, actor):
+            return
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action=DENIAL_ACTION,
+            incident_id=incident_id,
+            payload={
+                "op": op,
+                "role": actor.role.value if actor.role else None,
+                "required_roles": [r.value for r in PERMISSIONS[op].roles],
+                "reason": "vai",
+            },
+            at=self.now(),
+        )
+        raise RoleDeniedError(op, denial_message(op, action_vi))
 
     # ------------------------------------------------------------------ cổng tiếp nhận
     def ingest(
@@ -678,6 +704,7 @@ class CommandCenter:
             if actor.kind != ActorKind.HUMAN:
                 raise PermissionError("chỉ con người được duyệt")
             self._precheck_review(inc, decision, actor)
+            self._require_role("incident.review", actor, incident_id, "duyệt sự vụ")
             resume = {
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
@@ -772,6 +799,9 @@ class CommandCenter:
             inc = self.incident(incident_id)
             if inc.triage is None:
                 raise ValueError("sự vụ chưa được xếp mức")
+            # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
+            self._check_priority_change(inc, priority, reason, actor)
+            self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
@@ -782,6 +812,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
             inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
             self.ledger.append(
@@ -824,6 +855,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            self._require_role("incident.review", actor, incident_id, "ghim vị trí")
             in_area = self.resolver.area.contains(lat, lon)
             if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
                 area = ", ".join(self.settings.operating_provinces)
@@ -836,6 +868,7 @@ class CommandCenter:
                 raw_text=note or "ghim vị trí bởi người trực",
                 lat=lat,
                 lon=lon,
+                plus_code=pluscode.encode(lat, lon),  # F08 mục 3: điểm thật, đội đọc được qua điện thoại
                 commune_code=old.commune_code,
                 commune_name=old.commune_name,
                 province_name=old.province_name,
@@ -850,7 +883,13 @@ class CommandCenter:
                 actor_id=actor.actor_id,
                 action="SET_LOCATION",
                 incident_id=incident_id,
-                payload={"lat": lat, "lon": lon, "from": old.resolution.value},
+                # AC-F02-10: không tọa độ thô trong nhật ký (không xóa được); tọa độ đầy đủ chỉ ở kho sự vụ.
+                payload={
+                    "from": old.resolution.value,
+                    "to": inc.location.resolution.value,
+                    "commune_code": inc.location.commune_code,
+                    "loc_hash": self.vault.location_hash(lat, lon),
+                },
                 at=self.now(),
             )
             if inc.state == S.NEED_INFO:
@@ -862,8 +901,11 @@ class CommandCenter:
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
         """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
 
-        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất) và phải là cán bộ trực hoặc người chỉ huy (F26);
+        ``None`` là hệ thống tự chạy bộ giải, như trước."""
         with self.store.lock:
+            if requested_by is not None:
+                self._require_role("plan.propose", requested_by)
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             try:

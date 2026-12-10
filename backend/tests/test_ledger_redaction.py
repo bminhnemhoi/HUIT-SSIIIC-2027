@@ -7,6 +7,7 @@ băm: chuỗi băm vẫn hợp lệ và bản ghi luôn được ghi (không bao
 from __future__ import annotations
 
 import pytest
+from pydantic import SecretStr
 
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState
 from cuunan.domain.state_machine import SYSTEM, transition
@@ -125,13 +126,35 @@ def test_phone_in_center_flow_never_reaches_ledger(center, operator):
     assert center.ledger.verify()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="F02 T027: bản ghi SET_LOCATION còn ghi lat/lon thô (center.py, chưa làm)"
-)
 def test_set_location_entry_has_no_raw_coordinates(center, operator):
+    """F02 T027 (AC-F02-10, research D7): mức phân giải, mã xã và băm vị trí có muối; tọa độ chỉ ở kho sự vụ."""
     r = center.ingest("cuu voi nuoc len nha toi", Channel.WEB)
     center.set_location(r.incident_id, 12.8896, 109.257, operator)
     entry = [e for e in center.ledger if e.action == "SET_LOCATION"][-1]
     assert "lat" not in entry.payload
     assert "lon" not in entry.payload
     assert "12.8896" not in entry.model_dump_json()
+    assert "109.257" not in entry.model_dump_json()
+    assert set(entry.payload) == {"from", "to", "commune_code", "loc_hash"}
+    assert (entry.payload["from"], entry.payload["to"]) == ("khong_ro", "toa_do")
+    assert len(entry.payload["loc_hash"]) == 16
+    assert int(entry.payload["loc_hash"], 16) >= 0
+    loc = center.incident(r.incident_id).location
+    assert (loc.lat, loc.lon) == (12.8896, 109.257)  # tọa độ đầy đủ vẫn ở kho sự vụ
+    assert center.ledger.verify()
+
+
+def test_location_hash_compares_pins_without_revealing_them(center, operator, settings):
+    """Người giữ muối đối chiếu được hai lần ghim cùng chỗ; muối khác (nơi triển khai khác) cho băm khác."""
+    from cuunan.service import CommandCenter
+
+    r = center.ingest("cuu voi nuoc len nha toi", Channel.WEB)
+    center.set_location(r.incident_id, 12.8896, 109.257, operator)
+    center.set_location(r.incident_id, 12.8896, 109.257, operator)
+    center.set_location(r.incident_id, 12.8897, 109.257, operator)
+    first, again, moved = [e.payload["loc_hash"] for e in center.ledger if e.action == "SET_LOCATION"]
+    assert first == again
+    assert moved != first
+    assert center.vault.location_hash(12.8896, 109.257) == first
+    other = CommandCenter(settings.model_copy(update={"ledger_salt": SecretStr("muoi-khac-cua-noi-khac")}))
+    assert other.vault.location_hash(12.8896, 109.257) != first

@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
     persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
+    # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
+    # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
+    ledger_salt: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
 
