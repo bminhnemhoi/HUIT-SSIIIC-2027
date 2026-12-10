@@ -28,6 +28,7 @@ import {
   INCIDENT_SOURCE,
   P1_TAG_IMAGE,
   SELECTED_SOURCE,
+  SELECT_MIN_ZOOM,
   clusterClickAction,
   clusterSummaryVi,
   incidentLayers,
@@ -356,7 +357,7 @@ export function IncidentMap(props: IncidentMapProps) {
     (m.getSource("areas") as GeoJSONSource | undefined)?.setData(features.areas);
   }, [ready, features]);
 
-  // Vòng chọn theo tọa độ của sự vụ đang chọn: thấy được cả khi sự vụ đang nằm trong một nhóm.
+  // Vòng chọn theo tọa độ thật của sự vụ đang chọn (không theo trọng tâm của dấu nhóm chứa nó, xem SELECT_MIN_ZOOM).
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
@@ -381,7 +382,7 @@ export function IncidentMap(props: IncidentMapProps) {
     if (!ready || !m || !selectedId) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
     if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
-      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), 11), duration: 450 });
+      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), SELECT_MIN_ZOOM), duration: 450 });
     }
   }, [ready, selectedId]);
 

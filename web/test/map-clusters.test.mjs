@@ -2,7 +2,7 @@
 // Biểu thức kiểu vẽ được chạy bằng chính bộ đánh giá của MapLibre (gói style-spec đi kèm maplibre-gl),
 // nên kiểm thử thấy đúng cách bản đồ gom nhóm, tô màu và đặt nhãn, không cần trình duyệt.
 import assert from "node:assert/strict";
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,7 @@ import {
   INCIDENT_SOURCE,
   P1_TAG_IMAGE,
   SELECTED_SOURCE,
+  SELECT_MIN_ZOOM,
   SELECT_RING_RADIUS,
   clusterClickAction,
   clusterSummaryVi,
@@ -324,5 +325,41 @@ describe("danh sách sự vụ tại một điểm", () => {
     assert.equal(selectedFeature(all, null).features.length, 0);
     assert.equal(selectedFeature(all, noLoc.incident_id).features.length, 0);
     assert.equal(selectedFeature(all, "khong-co").features.length, 0);
+  });
+});
+
+describe("vòng chọn và nhóm", () => {
+  // Vòng chọn đánh dấu tọa độ thật của sự vụ, không phải vị trí dấu nhóm (dấu nhóm nằm ở trọng tâm các thành viên).
+  // Chọn một sự vụ thì bản đồ phóng tới ít nhất SELECT_MIN_ZOOM; ở mức đó bán kính gom cụm trên mặt đất phải nhỏ hơn
+  // khoảng cách giữa hai tâm xã gần nhau nhất, để sự vụ cấp xã đang chọn không bị gộp với xã bên cạnh và vòng chọn
+  // trùng với dấu của nó.
+  const metresPerPx = (zoom, lat) => (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
+  const distM = ([lat1, lon1], [lat2, lon2]) => {
+    const la = (((lat1 + lat2) / 2) * Math.PI) / 180;
+    return 6371000 * Math.hypot((((lon2 - lon1) * Math.PI) / 180) * Math.cos(la), ((lat2 - lat1) * Math.PI) / 180);
+  };
+
+  test("ở mức phóng khi chọn, hai tâm xã gần nhau nhất của dữ liệu tham chiếu không bị gom chung", () => {
+    const csv = readFileSync(new URL("../../data/reference/admin_aliases.csv", import.meta.url), "utf8").trim().split(/\r?\n/);
+    const head = csv[0].split(",");
+    const iLat = head.indexOf("new_lat");
+    const iLon = head.indexOf("new_lon");
+    assert.ok(iLat > 0 && iLon > 0, "admin_aliases.csv phải có new_lat, new_lon");
+    // Cột tọa độ nằm sau các ô có dấu phẩy trong ngoặc kép, nên đếm từ cuối dòng.
+    const fromEnd = (cells, i) => Number(cells[cells.length - (head.length - i)]);
+    const centroids = [
+      ...new Set(
+        csv.slice(1).map((line) => {
+          const cells = line.split(",");
+          return `${fromEnd(cells, iLat)},${fromEnd(cells, iLon)}`;
+        }),
+      ),
+    ].map((k) => k.split(",").map(Number));
+    assert.ok(centroids.length >= 2);
+    let nearest = Infinity;
+    for (let i = 0; i < centroids.length; i++)
+      for (let j = i + 1; j < centroids.length; j++) nearest = Math.min(nearest, distM(centroids[i], centroids[j]));
+    const clusterM = INCIDENT_CLUSTER.clusterRadius * metresPerPx(SELECT_MIN_ZOOM, 13);
+    assert.ok(clusterM < nearest, `gom ${Math.round(clusterM)} m ≥ tâm xã gần nhất ${Math.round(nearest)} m`);
   });
 });

@@ -19,8 +19,18 @@ const CLUSTER_IMAGE = "cluster:";
 /** Lớp bấm được, lớp trên cùng trước (thứ tự của `queryRenderedFeatures`). */
 export const CLICKABLE_LAYERS = ["inc-p1-tag", "inc-clusters", "inc-points"];
 
-/** Bán kính vòng chọn (px): bao trọn cả dấu nhóm lớn nhất, nên vẫn thấy khi sự vụ đang chọn nằm trong nhóm. */
+/**
+ * Bán kính vòng chọn (px): bao trọn cả dấu nhóm lớn nhất. Vòng đặt ở tọa độ thật của sự vụ, còn dấu nhóm nằm ở
+ * trọng tâm các thành viên, nên vòng chỉ trùng dấu nhóm khi các thành viên cùng tọa độ (sự vụ cùng tâm xã/thôn).
+ */
 export const SELECT_RING_RADIUS = 21;
+
+/**
+ * Chọn một sự vụ thì bản đồ phóng tới ít nhất mức này. Ở đây bán kính gom cụm khoảng 1,6 km trên mặt đất, nhỏ hơn
+ * khoảng cách giữa hai tâm xã gần nhau nhất (test/map-clusters.test.mjs), nên sự vụ đang chọn không bị gộp với xã
+ * bên cạnh. Thu nhỏ tiếp thì các xã gộp lại và vòng chọn có thể nằm lệch khỏi dấu nhóm: vòng vẫn chỉ tọa độ thật.
+ */
+export const SELECT_MIN_ZOOM = 11;
 
 const countKey = (k: MarkerKey) => `n_${k}`;
 

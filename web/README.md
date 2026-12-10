@@ -129,7 +129,9 @@ bên trong (sự vụ đã đóng không tô màu nhóm), nhóm có P1 còn mở
 Bấm vào nhóm thì bản đồ phóng tới mức nhóm tách ra; nếu các sự vụ **trùng tọa độ**, hoặc chỉ tách được khi vượt mức
 phóng to tối đa, thì mở **danh sách sự vụ tại vị trí đó** (xếp như hàng đợi: P1, chờ người duyệt, P2, P3, chưa xếp,
 đã đóng). Mỗi dòng là một nút chọn sự vụ; `Esc` hoặc nút X đóng danh sách và trả tiêu điểm về bản đồ. Vòng chọn
-(vòng mực viền trắng) vẫn hiện quanh dấu nhóm khi sự vụ đang chọn nằm trong nhóm. Dấu nhóm và nhãn P1 vẽ bằng canvas
+(vòng mực viền trắng) đặt ở **tọa độ thật** của sự vụ đang chọn. Chọn sự vụ thì bản đồ phóng tới ít nhất mức 11, nơi
+các tâm xã không còn gộp chung, nên vòng trùng dấu của sự vụ (hoặc dấu nhóm của các sự vụ cùng tâm xã/thôn). Thu nhỏ
+tiếp thì vòng có thể nằm lệch khỏi dấu nhóm, vì dấu nhóm đặt ở trọng tâm các thành viên. Dấu nhóm và nhãn P1 vẽ bằng canvas
 (`src/components/map/geo.ts`), không cần phông glyph, nên chạy cả khi chưa có `public/basemaps-assets/`.
 
 ## Danh tính và vai trò (demo GĐ0)
