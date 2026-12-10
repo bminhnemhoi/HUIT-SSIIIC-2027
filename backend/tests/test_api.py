@@ -10,7 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.domain.enums import ActorKind
 from cuunan.geo import pluscode
+from cuunan.ledger import verify_lines
 from cuunan.reports import CAP_NS
 from tests.test_center_flow import MSG_A
 
@@ -387,3 +389,96 @@ def test_ledger_verify_pinpoints_a_file_edit_without_restart(settings, monkeypat
         assert (body["valid"], body["broken_seq"], body["reason"]) == (False, 50, "hash_mismatch")
         assert "số thứ tự 50" in body["error"]
         assert c.get("/health").json()["ledger_valid"] is False
+
+
+# ------------------------------------------------------------------ F02 T030: xuất toàn bộ nhật ký (AC-F02-12, AC-F02-14)
+def _fill_ledger(n: int) -> None:
+    for k in range(n):
+        api.app.state.center.ledger.append(
+            actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action=f"TEST:{k}", payload={"k": k}
+        )
+
+
+def test_ledger_export_full_chain(client):
+    """Hơn 5.000 bản ghi: tệp xuất có đủ chuỗi từ seq 0, tóm tắt trùng đầu chuỗi đang hiện; lần xuất có bản ghi EXPORT."""
+    _fill_ledger(5100)
+    shown = client.get("/api/ledger/verify").json()
+    r = client.get("/api/ledger/export", headers=CHI_HUY)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("application/x-ndjson")
+    assert r.headers["content-disposition"] == f'attachment; filename="nhat-ky-{shown["head"][:12]}.jsonl"'
+    summary, *lines = r.text.splitlines()
+    head = json.loads(summary)
+    assert head["kind"] == "summary"
+    assert (head["entries"], head["head"], head["to_seq"]) == (
+        shown["entries"],
+        shown["head"],
+        shown["entries"] - 1,
+    )
+    assert (head["canonical_version"], head["audience"], head["approver_id"]) == ("1", "noi_bo", "chi-huy-a")
+    assert datetime.fromisoformat(head["exported_at"])
+    assert len(lines) == shown["entries"] > 5000
+    assert json.loads(lines[0])["seq"] == 0
+    assert verify_lines(lines)[-1] == shown["head"]  # đúng như lưu: kiểm lại được từng dòng
+    last = api.app.state.center.ledger.check()
+    assert last["entries"] == shown["entries"] + 1  # bản ghi EXPORT không nằm trong tệp vừa xuất
+    export = list(api.app.state.center.ledger)[-1]
+    assert (export.action, export.actor_kind, export.approver_id) == ("EXPORT", "human", "chi-huy-a")
+    assert export.payload["entries"] == shown["entries"]
+    assert (export.payload["head"], export.payload["to_seq"]) == (shown["head"], shown["entries"] - 1)
+    assert export.payload["audience"] == "noi_bo"
+
+
+@pytest.mark.parametrize(
+    ("who", "audience", "status"),
+    [
+        (TRUC, "ben_ngoai", 403),
+        (DOI, "ben_ngoai", 403),
+        (QUAN_TRI, "ben_ngoai", 403),
+        (CHI_HUY, "ben_ngoai", 200),
+        (TRUC, "noi_bo", 403),
+        (DOI, "noi_bo", 403),
+        (QUAN_TRI, "noi_bo", 200),
+    ],
+)
+def test_ledger_export_requires_role(client, who, audience, status):
+    """AC-F02-14: ra ngoài cần chi_huy (POL-006); bản nội bộ cần chi_huy hoặc quan_tri. Lần chặn đều có bản ghi."""
+    _fill_ledger(3)
+    before = len(api.app.state.center.ledger)
+    r = client.get("/api/ledger/export", params={"audience": audience}, headers=who)
+    assert r.status_code == status, r.text
+    entries = list(api.app.state.center.ledger)[before:]
+    assert len(entries) == 1
+    [entry] = entries
+    if status == 200:
+        assert (entry.action, entry.payload["audience"]) == ("EXPORT", audience)
+        return
+    body = r.json()
+    assert body["detail"]  # thông báo tiếng Việt
+    if audience == "ben_ngoai":
+        assert any(rule.startswith("POL-006") for rule in body["rules"])
+        assert entry.action.startswith("POLICY:")
+        assert entry.payload["requested"] == "XUAT_BAO_CAO"
+    else:
+        assert body["op"] == "ledger.export"
+        assert (entry.action, entry.payload["op"]) == ("AUTH:TU_CHOI", "ledger.export")
+
+
+def test_ledger_export_refuses_a_broken_chain(settings, monkeypatch, ledger_with):
+    """contracts/ledger-api.md mục 3: chuỗi đứt thì không xuất, trả 409 nêu broken_seq; không ghi bản ghi xuất."""
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    monkeypatch.setattr(api, "get_settings", lambda: persisted)
+    ledger_with(20, persisted.state_dir / "ledger.jsonl")
+    path = persisted.state_dir / "ledger.sqlite3"
+    with TestClient(api.app) as c:
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("DROP TRIGGER decision_log_no_delete")
+            db.execute("DELETE FROM decision_log WHERE seq = 7")
+        r = c.get("/api/ledger/export", headers=CHI_HUY)
+        assert r.status_code == 409
+        assert r.json()["broken_seq"] == 7
+        assert "EXPORT" not in [e.action for e in api.app.state.center.ledger]
+
+
+def test_ledger_export_needs_an_identity(client):
+    assert client.get("/api/ledger/export").status_code == 401
