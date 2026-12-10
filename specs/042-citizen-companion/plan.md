@@ -259,7 +259,7 @@ các trang `/dong-hanh/*`, nên chỉ có một mã giao diện cho người dâ
 ## Phase 1: Thiết kế (data-model.md, contracts/, quickstart.md)
 
 - **data-model.md**: hợp đồng đã có mà F42 dùng; tám nhóm hợp đồng mới có validator (khối mẫu và duyệt, cấu hình xã, câu hỏi và lựa chọn, mục
-  hàng, xác minh và đăng ký người thân, thiết bị và tín hiệu, phong bì, gói nội dung); mười thay đổi ở hợp đồng của tính năng khác; mười hai bảng
+  hàng, xác minh và đăng ký người thân, thiết bị và tín hiệu, phong bì, gói nội dung); mười bảy thay đổi ở hợp đồng của tính năng khác; mười hai bảng
   Postgres; bốn vòng đời; bảng ánh xạ trạng thái cho người thân; mười tám bản ghi nhật ký mới (đề nghị chủ F02 thêm vào danh mục); cấu hình và
   tệp dữ liệu.
 - **contracts/**: `companion-router.md`, `companion-catalog.md`, `companion-api.md`, `relative-circle.md`, `offline-page.md`,
