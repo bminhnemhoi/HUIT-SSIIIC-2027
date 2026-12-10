@@ -6,9 +6,10 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
+import { PRODUCT_NAME } from "@/lib/config";
 
 export const metadata: Metadata = {
-  title: { default: "[Tên dự án] · Bàn trực xã", template: "%s · [Tên dự án]" },
+  title: { default: `${PRODUCT_NAME} · Bàn trực xã`, template: `%s · ${PRODUCT_NAME}` },
   description: "Trợ lý điều phối cứu nạn cấp xã: AI đề xuất, người chỉ huy quyết định. Bản demo GĐ0, dữ liệu tổng hợp.",
   robots: { index: false, follow: false },
 };
