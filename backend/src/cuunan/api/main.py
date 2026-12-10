@@ -31,7 +31,7 @@ from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
-from cuunan.replay.runner import ReplayRunner
+from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
 from cuunan.reports import sitrep_numbers, sitrep_text
 from cuunan.service.center import CommandCenter, NotFoundError, PlanDecision, ReviewDecision
@@ -312,7 +312,7 @@ def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: Re
     scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
-    except RuntimeError as exc:  # đang phát lại kịch bản khác
+    except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn
         raise HTTPException(409, str(exc)) from None
     return runner.status.__dict__
 
