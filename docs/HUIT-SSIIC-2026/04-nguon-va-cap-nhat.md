@@ -7,9 +7,14 @@
 | `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký **25/11/2026** | **Thể lệ chính thức — nguồn chuẩn** (5 trang, ký bởi Trưởng BTC Vũ Văn Vinh) |
 | `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | **03/12/2026**, số 40/TB-KCNTT | Thông báo kế hoạch tổ chức; bổ sung Phó BTC; **mâu thuẫn ngày thi** |
 | `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` | Không ghi ngày ký | Bản nháp cũ — chỉ giữ để đối chiếu lịch sử, **không dùng** |
+| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | **10/12/2026** | Danh sách 42 bài dự thi, tổ chức Vòng Loại, nhóm Zalo hỗ trợ. **Chỉ lưu local** (có họ tên sinh viên mọi đội, đã thêm vào `.gitignore`) |
+| `VongLoai_PhieuCham_…2026.pdf` | Nhận 10/12/2026 | Phiếu chấm Vòng Loại (2 trang) |
+| `Bieu mau bao cao cuoc thi hoc thuat_2026.docx` | Nhận 10/12/2026 | Biểu mẫu báo cáo |
 
 Text trích xuất tương ứng nằm trong `source/`:
-`the-le-pdf-raw.txt`, `TheLeCuocThi01_Final_03.12.2026-raw.txt`, `ThongBaoSo1_CuoithiSo1_03.12.2026-raw.txt`, `diff-old-vs-final.txt`, `web-crawl-2026-12-08.md` (kết quả crawl web).
+`the-le-pdf-raw.txt`, `TheLeCuocThi01_Final_03.12.2026-raw.txt`, `ThongBaoSo1_CuoithiSo1_03.12.2026-raw.txt`, `diff-old-vs-final.txt`, `web-crawl-2026-12-08.md` (kết quả crawl web), `thong-bao-so-2-trich.md` (đã lược tên người), `phieu-cham-vong-loai-raw.md`, `bieu-mau-bao-cao-raw.md`.
+
+> Văn bản trích từ hai PDF mới bằng `pdftotext` bị lỗi phông tiếng Việt; bản trong `source/` chép lại từ nội dung PDF đọc trực tiếp.
 
 ## 2. Kênh công bố chính thức
 
@@ -23,6 +28,7 @@ Text trích xuất tương ứng nằm trong `source/`:
 | Trưởng BTC | ThS. Vũ Văn Vinh — `vinhvv@huit.edu.vn` |
 | Phó BTC | ThS. Nguyễn Văn Lễ — `lenv@huit.edu.vn`; TS. Trần Thị Thanh Dịu — `diuttt@huit.edu.vn` |
 | Văn phòng | Khoa CNTT, phòng B107, 140 Lê Trọng Tấn, P. Tây Thạnh, TP.HCM |
+| Nhóm Zalo hỗ trợ | "NhomHoTro_HUIT SSIIC 2026" — nhóm trưởng tham gia (mã QR trang 8 Thông báo số 2) |
 
 ## 3. Thay đổi giữa bản nháp và bản Final
 
@@ -62,13 +68,17 @@ Thể lệ Final (25/11) và mục 3 của Thông báo (03/12) cùng ghi 12/12 &
 Chưa được trả lời (có trong mail gốc của đội):
 - [ ] Form có áp dụng cho đội khách mời ngoài trường không (mail đáp "vẫn đăng ký được", ngầm hiểu là có).
 - [ ] Ngoài form có cần xác nhận của Trường/Khoa hoặc giấy tờ khác không.
-- [ ] Chưa có GVHD thì ô bắt buộc trên form điền gì; bổ sung sau hay nhờ Khoa phân công.
+- [x] Chưa có GVHD thì ô bắt buộc trên form điền gì → không cần hỏi nữa: Thông báo số 2 đã ghi GVHD cho mọi đội.
 - [ ] Ngày Chung kết (08/01 hay 17/01/2027).
 
 Các điểm khác cần hỏi BTC:
 - [ ] Hạn nộp hồ sơ từng vòng (Điều 5 chỉ ghi "theo thời hạn thông báo").
 - [ ] Link nộp bài (chưa có trong tài liệu).
-- [ ] Biểu điểm chi tiết 5 nhóm tiêu chí (công bố trong Phiếu chấm điểm).
+- [x] Biểu điểm chi tiết 5 nhóm tiêu chí → Phiếu chấm Vòng Loại: 5 × 20 điểm, 10 tiêu chí con × 10 điểm.
+- [x] Mẫu báo cáo → Biểu mẫu báo cáo (docx), nhận 10/12/2026.
+- [x] Kênh trao đổi với BTC → nhóm Zalo hỗ trợ (Thông báo số 2).
+- [ ] Thời lượng trình bày, vấn đáp mỗi đội ở Vòng Loại và thứ tự lên trình bày (Thông báo số 2 chưa nói).
+- [ ] Hội trường có máy chiếu, cổng HDMI, mạng cho đội demo trực tiếp không.
 - [ ] Số đội chốt vào Chung kết (12–15 là khoảng, chưa phải con số cố định).
 - [ ] Cơ cấu giải thưởng có điều chỉnh hay không.
 
