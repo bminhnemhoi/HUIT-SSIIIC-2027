@@ -67,17 +67,32 @@ class Strict(BaseModel):
 # ------------------------------------------------------------------ tiếp nhận
 
 
+class ReportedLocation(Strict):
+    """Vị trí người dân tự gửi kèm tin (ghim trên bản đồ hoặc vị trí của thiết bị; F05 data-model mục 2.3).
+
+    Không phải ``Location``: bước định vị (F08) dựng ``Location`` từ nó, đặt bán kính bất định theo ``accuracy_m`` và
+    kiểm vùng hoạt động như mọi tọa độ khác. Đặt trong lõi miền để F05 dùng lại, không định nghĩa lớp thứ hai.
+    """
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+    source: Literal["pin", "device"]
+
+
 class RawMessage(Strict):
     """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
 
     msg_id: str = Field(default_factory=lambda: new_id("msg"))
     channel: Channel
     received_at: datetime
-    text: str = Field(min_length=1, max_length=4000)
+    # F01 T053 (AC-F01-26): giữ nguyên văn tới 10.000 ký tự; phần đưa vào trích xuất do F05 cắt và ghi MSG:TRUNCATED.
+    text: str = Field(min_length=1, max_length=10_000)
     sender_kind: SenderKind = SenderKind.KHONG_RO
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+    reported_location: ReportedLocation | None = None  # tin cũ và kịch bản S1 không có: vẫn nạp được
 
     @field_validator("received_at")
     @classmethod
