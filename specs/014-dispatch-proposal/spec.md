@@ -462,7 +462,8 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - F15 — Thẻ nhiệm vụ (bản chính ở PR #8): gửi thẻ sau khi lệnh được duyệt; bốn nút của đội. F15 phát hiện
   "phương tiện không phù hợp" từ phía đội; F14 tránh lỗi đó từ phía bộ giải (AC-F14-14). Tiêu chí của F15 ghi "đội
   trở lại sẵn sàng" khi đội báo xong; F14 làm rõ thêm là chỉ khi đội không còn nhiệm vụ mở (AC-F14-09, T012). Bản sửa
-  chạm vào chỗ xử lý nút của đội, nên phải báo chủ spec F15 trước khi gộp.
+  chạm vào chỗ xử lý nút của đội, nên phải báo chủ spec F15 trước khi gộp. Bản sửa đã gộp ngày 10/12 (756a361, PR #46);
+  lời báo cho chủ spec F15 trên PR #8 còn chờ gửi.
 - F16 — Phản hồi người dân: câu chữ mẫu tin "đã giao đội".
 - F17 — Báo cáo tình hình (bản chính ở PR #9): báo cáo hiện không đếm sự vụ ở `ESCALATED` vào "P1 chưa có
   đội". GĐ0 hết lỗi này vì hệ thống thôi tự leo thang; khi GĐ1 có leo thang do người chỉ huy, PR #9 xử lý cách đếm.
@@ -524,7 +525,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | AC-F14-06 | Chưa | — | T007, T010 |
 | AC-F14-07 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` gộp một tin có dấu với một tin không dấu có "ko", "dc" và tên huyện cũ thành một sự vụ P1 rồi `PROPOSED`; chưa có ca chỉ một đội với hai P2 gần hơn (sẽ trượt vì `backend/src/cuunan/dispatch/solver.py:46-48`) | T008, T009 |
 | AC-F14-08 | Một phần | Bộ giải không đọc độ tin cậy: `backend/src/cuunan/dispatch/solver.py:34-48`; chưa có kiểm thử khóa hành vi | T006 |
-| AC-F14-09 | Chưa | — | T008, T012 |
+| AC-F14-09 | Đạt | Đối chiếu lại trên `feat/khung-du-an` commit 756a361 (PR #46): đội chỉ về sẵn sàng khi không còn sự vụ `ASSIGNED`, `EN_ROUTE`, `BLOCKED` mang mã đội (`_TEAM_BUSY_STATES`, `_team_tasks` trong `backend/src/cuunan/service/center.py`, commit 20fa3e5); `test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done` (đội xong việc thứ nhất vẫn đang làm nhiệm vụ, phương án mới không có đội đó), `test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned` (việc trả về hàng chờ); `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội một việc vẫn rảnh lại) | — |
 | AC-F14-10 | Chưa | — | T007, T011, T014 |
 | AC-F14-11 | Một phần | Gửi lại quyết định đã xử lý ném lỗi ở `backend/src/cuunan/service/center.py:653-654`, API trả 409 (`backend/src/cuunan/api/main.py:82-86`); bước thực thi bỏ qua sự vụ không còn `PROPOSED` (`backend/src/cuunan/service/center.py:683-684`); nút duyệt khóa khi đang gửi (`web/src/components/console/dispatch-view.tsx:305-310`); chưa có kiểm thử | T016 |
 | AC-F14-12 | Một phần | Ghi chú nguồn trung thực `backend/src/cuunan/dispatch/solver.py:25`, ghi vào `PLAN:DE_XUAT` (`backend/src/cuunan/service/center.py:637`); giao diện ghi sai "ma trận tính sẵn" ở `web/src/components/console/dispatch-view.tsx:192` | T016, T017, T019 |
@@ -546,9 +547,12 @@ Ghi chú đối chiếu (đọc mã và kiểm thử ở commit f79e2cc; không 
 - AC-F14-06 "Chưa": `eligible()` (`backend/src/cuunan/dispatch/solver.py:34-43`) chỉ kiểm có tọa độ và mức giải
   vị trí; `Location` chỉ kiểm khung lãnh thổ Việt Nam (`backend/src/cuunan/domain/models.py:47-48`). Chưa có
   vùng hoạt động hay giới hạn khoảng cách.
-- AC-F14-09 "Chưa": duyệt lệnh đặt đội sang "đang làm nhiệm vụ" (`backend/src/cuunan/service/center.py:700-706`),
-  nhưng đội báo xong một sự vụ là được trả về "sẵn sàng" ngay (`backend/src/cuunan/service/center.py:751-752`).
-  Trong khi đó bộ giải cho một đội tới 3 điểm dừng (`backend/src/cuunan/dispatch/solver.py:90`).
+- AC-F14-09: ở f79e2cc, duyệt lệnh đặt đội sang "đang làm nhiệm vụ" (`backend/src/cuunan/service/center.py:700-706`),
+  nhưng đội báo xong một sự vụ là được trả về "sẵn sàng" ngay (`backend/src/cuunan/service/center.py:751-752`), trong
+  khi bộ giải cho một đội tới 3 điểm dừng (`backend/src/cuunan/dispatch/solver.py:90`). Lỗi này đã sửa ở T012 (commit
+  20fa3e5, gộp vào `feat/khung-du-an` ở 756a361, PR #46). Dòng AC-F14-09 của bảng được đối chiếu lại tối 10/12/2026 trên
+  commit đó, các dòng khác vẫn theo f79e2cc. Tệp `test_team_busy.py` chưa có trên nhánh spec này (tách từ f79e2cc), nên
+  bảng ghi tên tệp trần cùng commit thay cho đường dẫn đầy đủ.
 - AC-F14-10 "Chưa": số người bị cắt im lặng còn bằng sức chứa của đội lớn nhất
   (`backend/src/cuunan/dispatch/solver.py:94`). Nhãn của S1 có sự vụ 25, 40, 47 và 60 người
   (`data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl`), còn đội lớn nhất chở 20 người
