@@ -115,11 +115,26 @@ flowchart LR
   F24 --> F28
   F18 --> F28
   F02 --> F28
+  F32["F32 Điểm danh<br/>an toàn"]
+  F38["F38 Người không<br/>lên tiếng"]
+  F40["F40 Sa bàn 3D<br/>nước dâng"]
+  F41["F41 Hệ thiết kế"]
+  F08 --> F38
+  F10 --> F38
+  F12 --> F38
+  F13 --> F38
+  F05 --> F32
+  F16 --> F32
+  F18 --> F32
+  F38 --> F32
+  F12 --> F40
+  F38 --> F40
+  F41 -.-> F12
 
   classDef gd0 fill:#e6f4ea,stroke:#2e7d32,color:#1b1b1b
   classDef gd1 fill:#fff3e0,stroke:#ef6c00,color:#1b1b1b
   class F01,F02,F03,F04,F05,F06,F07,F08,F09,F10,F11,F12,F13,F14,F15,F16,F17,F18,F19,F20,F22,F24,F26,F27 gd0
-  class F21,F23,F25,F28 gd1
+  class F21,F23,F25,F28,F32,F38,F40,F41 gd1
 ```
 
 **Đường găng GĐ0:** F01 → F02 → F03 → F05 → F06 → F07 → F08 → F09 → F10 → F11 → F12 → F14 → F15.
@@ -163,6 +178,10 @@ F17 thay bằng sitrep văn bản; LLM cục bộ chạy trực tiếp của F19
 | F26 | Xác thực và phân quyền theo vai trò | M3, M7 | Tài khoản demo có vai trò | RBAC cơ bản, phạm vi xã | Keycloak, MFA | M | Backend/điều phối | `auth-rbac` |
 | F27 | Đóng gói, triển khai và CI | M7 | docker-compose, gói ngoại tuyến, CI | Kiểm giấy phép trong CI | Nút biên xã | M | Backend/điều phối | `deploy-ci` |
 | F28 | Gói minh bạch và tuân thủ | M7 | Không | Thẻ mô hình, datasheet, nháp DPIA | Hồ sơ tự phân loại AI hoàn chỉnh | M | Trưởng nhóm | `transparency-pack` |
+| F32 | Điểm danh an toàn do người kích hoạt | M1 | Không | Kích hoạt theo vùng, trả lời Ổn/Cần giúp/Đã sơ tán, nối sổ hộ | Kênh thật (F30) | M | Backend/điều phối | `safety-check-in` |
+| F38 | Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng | M3 | Không | Sổ hộ mẫu, hàng rà soát, ô độ phủ, bản đồ im lặng hai tầng, nguồn trạng thái đủ | Đăng ký hộ thật | L | Frontend/bản đồ | `silent-households` |
+| F40 | Sa bàn 3D nước dâng | M3 | Không | Thanh mực nước, nhà bị ảnh hưởng, bản 2D dự phòng | Dữ liệu độ cao chi tiết | L | Frontend/bản đồ | `flood-sandbox-3d` |
+| F41 | Hệ thiết kế và tệp DESIGN.md | M3 | Không | Token, màu ưu tiên, nhãn nguồn và chế độ, thành phần đủ, chủ đề sáng, kiểm tương phản tự động | Bản địa hóa (F43) | M | Frontend/bản đồ | `design-system` |
 
 ## 3. Đặc tả tóm tắt từng tính năng
 
@@ -728,22 +747,124 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 3. **Given** bản nháp DPIA, **When** rà soát, **Then** liệt kê mọi trường PII, cơ sở pháp lý xử lý, thời
    hạn lưu và luồng dữ liệu ra nước ngoài (bằng 0).
 
+### F32. Điểm danh an toàn do người kích hoạt
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; `backend/src/cuunan/comms/`, `backend/src/cuunan/api/`, trang trả lời nhanh trong `web/` |
+| Vai trò | Người chỉ huy (kích hoạt); người dân (trả lời); cán bộ trực (theo dõi) |
+| Mô tả | Người chỉ huy chọn vùng (đa giác hoặc danh sách thôn) và mẫu tin đã duyệt rồi kích hoạt một đợt điểm danh. Hệ thống gửi tin tới các liên hệ đã đăng ký trong vùng qua kênh có sẵn (hoặc bản giả lập có nhãn "mô phỏng"). Người dân trả lời "Ổn", "Cần giúp" hoặc "Đã sơ tán" bằng đường dẫn hoặc phím trả lời. "Cần giúp" tạo tin gốc vào pipeline; "Ổn" và "Đã sơ tán" cập nhật sổ trạng thái hộ (F38) có hạn hiệu lực; không trả lời thì hộ ở "chưa rõ" và vào hàng rà soát. Không bao giờ tự kích hoạt. Kéo lên từ GĐ2+ theo quyết định ở issue #2 |
+| Hợp đồng dữ liệu | `CitizenMessage`, `ProposedAction`, `PolicyVerdict`, `RawMessage`; trạng thái hộ (hợp đồng mới của F38) |
+| Bất biến | AG3, AG6, AG8 |
+| Phụ thuộc | F05, F16, F18, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ1; M; Backend/điều phối |
+
+1. **Given** không có người kích hoạt, **When** có cảnh báo mưa lớn hoặc sự vụ mới, **Then** không đợt điểm
+   danh nào được gửi, và mọi đợt điểm danh đã gửi đều có `approver_id` vai trò `chi_huy` trong nhật ký.
+2. **Given** một đợt điểm danh cho 200 hộ mô phỏng, **When** gửi, **Then** mỗi hộ nhận đúng một tin theo mẫu
+   đã duyệt có nhãn tin tự động và mọi tin đều đi qua luật chặn.
+3. **Given** một hộ trả lời "Cần giúp", **When** hệ thống nhận, **Then** một tin gốc gắn với hộ đó vào hàng
+   đợi trong ≤ 5 giây `[Mục tiêu]`.
+4. **Given** một hộ không trả lời sau thời hạn đặt trước, **When** hết hạn, **Then** hộ ở trạng thái "chưa
+   rõ" và có mặt trong hàng rà soát; không hộ nào bị coi là an toàn vì im lặng.
+
+### F38. Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3; `backend/src/cuunan/fusion/` (sổ hộ), `backend/src/cuunan/api/`, `web/` (hàng rà soát, lớp bản đồ), `data/scenarios/` (sổ hộ mẫu) |
+| Vai trò | Cán bộ trực (xử lý hàng rà soát); tổ trưởng, trưởng thôn (xác nhận tình trạng hộ, GĐ1); người chỉ huy (xem độ phủ, duyệt đi kiểm tra) |
+| Mô tả | Người không gửi được tin (mất sóng, hết pin, người già sống một mình) không được coi là an toàn. **Sổ trạng thái hộ**: mỗi hộ trong vùng nguy hiểm có trạng thái `chua_ro` (mặc định), `an_toan` (có hạn hiệu lực), `can_giup`, `da_so_tan`, `da_kiem_tra`, `khong_lien_lac_duoc`, kèm nguồn (người dân trả lời, tổ trưởng xác nhận, đội đánh dấu, sự vụ đã đóng) và thời điểm. **Hàng rà soát riêng**, tách khỏi hàng sự vụ: hộ chưa rõ trong vùng ngập, xếp theo cờ người yếu thế, độ sâu ngập ước tính và thời gian im lặng; mỗi dòng gợi ý "gọi xác minh" hoặc "đi kiểm tra", người duyệt mới thành sự vụ kiểm tra. **Bản đồ im lặng hai tầng**: tầng vùng (ô lưới nhiều nhà trong vùng ngập mà ít tin) và tầng hộ. **Độ phủ** = hộ đã rõ / hộ trong vùng ngập, đứng cạnh TTO. Sổ hộ mẫu tổng hợp cho S1 (gộp F39 "thẻ nhà mẫu"); đăng ký hộ thật thuộc GĐ2+. Nguồn ý tưởng: issue #6 và bản idea thống nhất v1 (issue #13) |
+| Hợp đồng dữ liệu | `Household` (mới), `HouseholdStatus` (mới), `VerifiedIncident`, `EvidenceItem`, `ProposedAction`, `DecisionLogEntry` |
+| Bất biến | AG2, AG3, AG8; I7 |
+| Phụ thuộc | F08, F10, F12, F13 |
+| Giai đoạn, cỡ, phụ trách | GĐ1 (sổ hộ mẫu, hàng rà soát, ô độ phủ, rồi bản đồ im lặng, tổ trưởng, nối F32; chờ nhóm chốt #13 mục 11, xem F12 User Story 5); L; Frontend/bản đồ |
+
+1. **Given** sổ hộ mẫu S1 và một lớp vùng ngập, **When** mở hàng rà soát, **Then** mọi hộ trong vùng ngập
+   chưa có tin, trả lời hay dấu kiểm tra nào đều có mặt với trạng thái "chưa rõ"; không hộ nào được tính là an
+   toàn chỉ vì không lên tiếng.
+2. **Given** hàng rà soát có hộ chưa rõ, **When** hiển thị cùng hàng đợi sự vụ, **Then** hai hàng tách biệt
+   và không dòng rà soát nào chen vào giữa các sự vụ P1, P2, P3.
+3. **Given** cán bộ chọn "đi kiểm tra" cho một hộ, **When** xác nhận, **Then** hệ thống tạo một sự vụ kiểm
+   tra đi qua máy trạng thái và cổng duyệt như mọi sự vụ khác, có một bản ghi nhật ký, và không lệnh điều đội
+   nào được tạo trước khi người chỉ huy duyệt.
+4. **Given** trạng thái "an toàn" của một hộ đã quá hạn hiệu lực, **When** hết hạn, **Then** hộ trở về "chưa rõ".
+5. **Given** 100 hộ trong vùng ngập, trong đó 60 hộ đã rõ tình trạng, **When** hiển thị ô độ phủ, **Then** ô
+   ghi 60% kèm số tuyệt đối 60/100 và thời điểm tính.
+6. **Given** một ô lưới có ≥ 30 nhà trong vùng ngập và 0 tin trong 6 giờ `[Mục tiêu]`, **When** tính tầng
+   vùng, **Then** ô được tô là "vùng im lặng" kèm số nhà và thời điểm, và không hành động nào được tạo tự động.
+
+### F40. Sa bàn 3D nước dâng
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3; `web/` (sa bàn), `backend/src/cuunan/geo/` (tính vùng ngập theo mực nước), `data/reference/` (mô hình độ cao lưu sẵn) |
+| Vai trò | Người chỉ huy; cán bộ trực; giám khảo (xem) |
+| Mô tả | Sa bàn 3D địa hình xã demo dựng từ mô hình độ cao lưu sẵn, nhà từ sổ hộ (F38). Thanh trượt mực nước (cm so với hiện tại); vùng ngập ước tính, số nóc nhà, số hộ, số hộ có người yếu thế bị ảnh hưởng tính lại ngay. Mọi con số có nhãn "mô phỏng ước tính", ghi nguồn và độ phân giải mô hình độ cao. Chỉ hiển thị; người chỉ huy có thể đưa các hộ bị ảnh hưởng vào hàng rà soát, không tự kích hoạt gì. Hạ cấp xuống bản 2D trên máy yếu hoặc khi bật giảm chuyển động. Kéo lên GĐ1 theo quyết định ở issue #2 |
+| Hợp đồng dữ liệu | Kết quả mô phỏng mực nước (mới); `Household` (mới, của F38) |
+| Bất biến | AG2, AG3, AG7, AG8 |
+| Phụ thuộc | F12, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ1; L; Frontend/bản đồ |
+
+1. **Given** mô hình độ cao lưu sẵn của xã demo, **When** kéo thanh mực nước thêm 50 cm, **Then** vùng ngập
+   ước tính và số nóc nhà bị ảnh hưởng được tính lại trong ≤ 1 giây `[Mục tiêu]` và mọi con số có nhãn "mô
+   phỏng ước tính".
+2. **Given** hai mực nước h1 thấp hơn h2, **When** so kết quả, **Then** tập nhà bị ảnh hưởng ở h1 là tập con
+   của tập ở h2.
+3. **Given** máy không có mạng, **When** mở sa bàn, **Then** địa hình, mặt nước và nhà vẫn hiển thị từ dữ liệu
+   trên máy.
+4. **Given** người dùng bật giảm chuyển động hoặc máy không dựng được 3D, **When** mở sa bàn, **Then** hiển thị
+   bản 2D có cùng các con số.
+5. **Given** một kết quả mô phỏng, **When** người chỉ huy bấm "đưa các hộ này vào rà soát", **Then** các hộ
+   chưa rõ được thêm vào hàng rà soát kèm lý do "mô phỏng mực nước" và không sự vụ hay lệnh điều đội nào được
+   tạo tự động.
+6. **Given** laptop demo, **When** xoay và zoom sa bàn liên tục 30 giây, **Then** tốc độ khung hình trung vị
+   ≥ 45 khung/giây `[Mục tiêu]`.
+
+### F41. Hệ thiết kế và tệp DESIGN.md
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3 (dùng chung mọi màn hình); `DESIGN.md` ở gốc `web/`, token và thành phần dùng chung trong `web/` |
+| Vai trò | Mọi người dùng giao diện; nhóm phát triển frontend |
+| Mô tả | Một nguồn duy nhất cho hình thức: token màu, chữ, khoảng cách, bo góc, bóng, chuyển động; thang màu P1/P2/P3 tách khỏi thang cấp độ rủi ro thiên tai; nhãn nguồn `live`/`cached`/`rules`, nhãn chế độ và nhãn "mô phỏng"; thành phần dùng chung (dòng sự vụ, ghim bản đồ, thẻ bằng chứng, hộp xác nhận hành động có hậu quả). Chủ đề mặc định "sa bàn chỉ huy đêm lũ" (nền tối) và chủ đề sáng; phông chữ và biểu tượng nằm trên máy. Học cách vẽ bản đồ bằng mã và tinh thần thiết kế của dự án Folio nhưng có bản sắc riêng. Tiến chủ trì |
+| Hợp đồng dữ liệu | Không |
+| Bất biến | AG7, AG8; hiến pháp nguyên tắc XII |
+| Phụ thuộc | Không |
+| Giai đoạn, cỡ, phụ trách | GĐ1 (token đang có trong mã được ghi thành `DESIGN.md` trước, rồi đủ thành phần, chủ đề sáng, kiểm tự động); M; Frontend/bản đồ |
+
+1. **Given** mọi cặp màu chữ và nền trong token, **When** kiểm tương phản, **Then** mọi cặp đạt WCAG 2.2 AA:
+   ≥ 4,5:1 cho chữ thường, ≥ 3:1 cho chữ lớn và thành phần giao diện.
+2. **Given** bàn trực ở chủ đề tối và sáng, **When** so màu P1, P2, P3 với thang cấp độ rủi ro, **Then** không
+   màu ưu tiên nào trùng màu cấp độ rủi ro, và P1 vẫn phân biệt được khi xem ở chế độ mô phỏng mù màu đỏ–lục.
+3. **Given** máy không có mạng, **When** mở mọi màn hình, **Then** phông chữ, biểu tượng và token tải từ máy,
+   không có yêu cầu nào ra Internet.
+4. **Given** hệ điều hành bật giảm chuyển động, **When** thao tác, **Then** mọi chuyển động trang trí tắt và
+   chuyển trạng thái dùng hiệu ứng ≤ 150 ms `[Mục tiêu]`.
+5. **Given** chuỗi tiếng Việt dài nhất của giao diện ở khung rộng 390, 768 và 1440 điểm ảnh, **When** hiển
+   thị, **Then** không chữ nào bị cắt dấu, tràn khung hay vỡ từ.
+
 ## 4. Tính năng GĐ2+ chưa tách spec
 
-Các mục dưới đây có trong đề án nhưng nằm ngoài hai vòng thi. Chỉ tách spec khi đã có thư đồng ý thí
-điểm; giữ ID để truy vết.
+Các mục dưới đây có trong đề án nhưng nằm ngoài hai vòng thi. Giữ ID để truy vết. Theo quyết định ở issue #2
+(10/12/2026), mọi tính năng GĐ2+ **vẫn được viết spec** ở lượt 3 (sau Chung kết) theo luật kết nối kèm bản giả
+lập (`docs/tong-the/02-kien-truc.md` mục 8), để khi xong mọi task thì sản phẩm chạy đủ mọi luồng; việc cắm kết
+nối thật chờ các điều kiện ở `docs/tong-the/07-cau-hoi-mo.md`. Trước lượt 3, `tools/check_specs.py` cần nhận thêm
+nhãn giai đoạn GĐ2+. F32 đã chuyển lên GĐ1 (mục 3).
 
 | ID | Tính năng | Mô-đun | Ghi chú |
 |---|---|---|---|
 | F29 | Ứng dụng hiện trường ngoại tuyến (PWA hoặc Zalo Mini App): xếp hàng thao tác, đồng bộ, vệt GPS, ảnh bằng chứng | M4 | Kế thừa F15 |
 | F30 | Zalo OA chính thức, mẫu ZBS duyệt trước mùa bão, Mini App ghim vị trí, SMS hai chiều | M1 | Kế thừa F05, F16 |
 | F31 | Voicebot nhận cuộc gọi tràn với sáu quy tắc cứng | M1 | Kế thừa F20 |
-| F32 | Kiểm tra an toàn "Tôi an toàn" do người kích hoạt | M1 | Chỉ người kích hoạt |
 | F33 | Trung tâm điều hành tỉnh: bức tranh chung, leo thang, tiếp quản có nhật ký | M3 | Đa thuê bao theo cây hành chính |
 | F34 | Nút biên cấp xã: đồng bộ sự kiện, hợp nhất, xung đột đưa cho người | M2, M7 | Kế thừa F19, ADR-0005 |
 | F35 | Diễn tập trên bàn và bản sao số cấp xã | M5 | Kế thừa F04 |
 | F36 | Liên thông: OpenAPI, EDXL, CAP ký số, kết nối 112/113 | M6 | Kế thừa F17 |
 | F37 | Vòng học có quản trị: nhãn từ vận hành, cổng phát hành mô hình | M2, M5 | Kế thừa F13, F24 |
+| F39 | (Đã gộp vào F38: sổ hộ mẫu là dữ liệu của sổ trạng thái hộ) | — | Giữ ID để truy vết |
+| F42 | Trợ lý đồng hành phía người dân: hỏi đáp theo mẫu đã duyệt trong lúc chờ, không tư vấn y tế | M1 | Bản idea thống nhất v1 (issue #13); kế thừa F16 |
+| F43 | Bản địa hóa cho ASEAN: ngôn ngữ, đơn vị hành chính, kênh nhắn tin | M6 | Đề án mục 11; kế thừa F08, F41 |
 
 ## 5. Hướng dẫn chia spec
 
@@ -830,7 +951,8 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
 | 1. Nền móng, tối 9/12 – sáng 10/12 | F01, F02, F03, F18 | Mọi tính năng khác phụ thuộc vào hợp đồng, máy trạng thái, nhật ký và cổng chính sách |
 | 2. Năm thứ không bao giờ cắt, ngày 10/12 | F11, F09, F14, F13, F12 | Ưu tiên có lý do, gộp trùng, duyệt của người, bản đồ (nhật ký đã ở đợt 1) |
 | 3. Hoàn thiện lát cắt, ngày 10–11/12 | F05, F04, F06, F07, F08, F10, F15, F16, F17, F19, F24, F26, F27 | Phần nào trễ thì dùng phương án cắt giảm ở mục 2 |
-| Sau 12/12, cho GĐ1 | F20, F22, F21, F23, F25, F28 và phần `[GĐ1]` của các spec đã có | Theo kế hoạch bốn tuần ở báo cáo mục 10.2 |
+| Sau 12/12, cho GĐ1 | F20, F22, F21, F23, F25, F28, F32, F38, F40, F41 và phần `[GĐ1]` của các spec đã có | Theo kế hoạch bốn tuần ở báo cáo mục 10.2 |
+| Sau 08/01, GĐ2+ | F29–F31, F33–F37, F42, F43 | Kết nối kèm bản giả lập; xem `docs/tong-the/05-lo-trinh.md` |
 
 ### 5.4 Quy trình cho từng spec
 
@@ -915,3 +1037,7 @@ hoặc ngược lại.
 | F26 | `specs/026-auth-rbac/` | Vai B | | Chưa tạo |
 | F27 | `specs/027-deploy-ci/` | Vai E | | Chưa tạo |
 | F28 | `specs/028-transparency-pack/` | Vai A | | Chưa tạo |
+| F32 | `specs/032-safety-check-in/` | Vai B | | Chưa tạo |
+| F38 | `specs/038-silent-households/` | Vai D | | Chưa tạo |
+| F40 | `specs/040-flood-sandbox-3d/` | Vai D | | Chưa tạo |
+| F41 | `specs/041-design-system/` | Vai D | | Chưa tạo |

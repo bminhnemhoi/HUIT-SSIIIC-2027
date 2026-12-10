@@ -1,0 +1,29 @@
+# 07. Câu hỏi mở và điều kiện mở khóa
+
+Mỗi câu hỏi có người theo dõi và tính năng bị ảnh hưởng. Theo luật kết nối kèm bản giả lập, **không câu nào chặn
+việc viết mã**: tính năng vẫn chạy đủ trên bản giả lập; câu trả lời chỉ quyết định khi nào cắm kết nối thật và
+spec cần chỉnh chỗ nào. Cập nhật tệp này mỗi khi có câu trả lời.
+
+| # | Câu hỏi | Ảnh hưởng | Người theo dõi | Trạng thái (10/12/2026) |
+|---|---|---|---|---|
+| Q1 | Xã hoặc phường nào đồng ý thí điểm chế độ bóng? Họ đang trực, nhận tin và giao việc thế nào? | Vai trò, luồng duyệt, màn hình F12, F13, F33; điều kiện bắt đầu GĐ2 | Hiếu Nguyễn (phỏng vấn), Minh Ngô | Chưa có |
+| Q2 | Bot Zalo của đội là loại tài khoản gì, ai giữ, có giao diện lập trình không, dùng cho demo 12/12 được không? | F05, F16, F30 | Luân, Minh Ngô | Đã hỏi trên issue #2, chưa trả lời |
+| Q3 | Sản phẩm có thuộc nhóm "AI rủi ro cao" theo Luật Trí tuệ nhân tạo 134/2025 không? | F28; hồ sơ trước GĐ3 | Luân | Chưa có |
+| Q4 | Có được truy cập dữ liệu VNDMS, đài khí tượng thủy văn, Copernicus ở dạng trực tiếp không? | F10, F22, F40 | Luân | Chưa có; đang dùng bản lưu sẵn |
+| Q5 | Tổng đài 113 hợp nhất công bố chuẩn kết nối khi nào, theo định dạng gì? | F36 | Minh Ngô | Chưa có; dự kiến khai trương quý III/2027 |
+| Q6 | Hạ tầng của tỉnh thí điểm: đám mây trong nước hay trung tâm dữ liệu riêng, yêu cầu an toàn thông tin cấp mấy? | F27, F34, F33 | Hiếu Nguyễn | Chưa có |
+| Q7 | Kết quả đo ở Chung kết (TTO, độ phủ, chỉ số an toàn) dẫn hướng GĐ2 thế nào? | Ưu tiên GĐ2 | Luân, Tiến | Chờ 08/01/2027 |
+| Q8 | BTC có đồng ý cập nhật tên đề tài và sản phẩm không? (đội đề xuất "Aegis", hiến pháp đang cấm) | Toàn bộ tài liệu, công cụ kiểm | Hiếu Ngô (đầu mối BTC), Tiến | Chờ PR sửa hiến pháp |
+| Q9 | Hạn nộp, mẫu báo cáo ngắn, phiếu chấm có trọng số, thời lượng mỗi đội ở Vòng Loại? | Hồ sơ 12/12 | Hiếu Ngô | Chưa hỏi |
+| Q10 | Cấu hình laptop demo (card đồ họa, RAM) và tốc độ LLM cục bộ đo thật? | F07, F19, F20, F21 | Hiếu Ngô | Chưa đo |
+
+## Điều kiện mở khóa từng phần GĐ2+
+
+| Tính năng | Chạy đủ trên giả lập từ | Cắm kết nối thật khi |
+|---|---|---|
+| F30 Zalo OA | GĐ2 | Có tài khoản OA đã xác thực và mẫu tin được duyệt (Q2) |
+| F31 Voicebot | GĐ3 | Có đầu số và hợp đồng nhà mạng |
+| F33 Trung tâm tỉnh | GĐ2 | Có tỉnh đồng ý (Q1, Q6) |
+| F34 Máy trạm tại xã | GĐ2 | Có xã thí điểm và máy đặt tại xã (Q1) |
+| F36 Liên thông 112/113 | GĐ4 | Chuẩn kết nối được công bố (Q5) |
+| F43 Bản địa hóa ASEAN | GĐ5 | Có đối tác ở nước sở tại |
