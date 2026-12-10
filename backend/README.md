@@ -27,7 +27,9 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   thẳng cho người trực được), và được ghi nhật ký `ALERT:<kind>`. `P1_QUA_HAN`: P1 quá T phút chưa có đội (I4).
   `P1_KHONG_DU_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
   `plan_id`, `team_id`): P1 đang chờ người trực xem lại (ở `REVIEW`, ví dụ sau cuộc gọi lại báo thông tin sai); đội
-  solver chọn cho nó được giữ, phương án ghi sự vụ trong `held_for_review`; xem lại xong thì đề xuất lại. Tin mới làm
+  solver chọn cho nó được giữ và không nhận thêm điểm nào, phương án ghi sự vụ trong `held_for_review`; sự vụ khác được
+  xếp lại trên các đội còn lại, không còn đội thì vào `unassigned` (P1 thì có `P1_KHONG_DU_DOI`); xem lại xong thì đề
+  xuất lại. Tin mới làm
   mức tính lại thấp hơn P1 không đưa sự vụ sang `REVIEW`: sự vụ giữ P1, giữ trạng thái và vẫn được đề xuất điều động;
   POL-001 ghi lần chặn đề nghị hạ mức của hệ thống.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai

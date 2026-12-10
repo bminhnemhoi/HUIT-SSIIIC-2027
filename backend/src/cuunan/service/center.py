@@ -850,14 +850,20 @@ class CommandCenter:
             for i in self.store.incidents.values()
             if i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1
         }
-        pool = ready + [self.incident(iid) for iid in sorted(held)]
-        plan = plan_dispatch(pool, list(self.store.teams.values()), now)
-        reserved = {a.incident_id: a.team_id for a in plan.assignments if a.incident_id in held}
+        teams = list(self.store.teams.values())
+        reserved: dict[str, str] = {}
+        waiting: list[str] = []  # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội
+        if held:
+            first = plan_dispatch(ready + [self.incident(iid) for iid in sorted(held)], teams, now)
+            reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
+            waiting = [iid for iid in first.unassigned if iid in held]
+        # Đội đang giữ cho P1 chờ duyệt không nhận thêm điểm nào. Giải lại phần còn lại trên các đội khác, để không
+        # sự vụ nào từng đi chung tuyến với đội đó bị rơi khỏi phương án: nó nhận đội khác hoặc vào danh sách chưa
+        # có đội (P1 thì có cảnh báo).
+        taken = set(reserved.values())
+        plan = plan_dispatch(ready, [t for t in teams if t.team_id not in taken], now)
         plan = plan.model_copy(
-            update={
-                "assignments": [a for a in plan.assignments if a.team_id not in reserved.values()],
-                "held_for_review": list(reserved),
-            }
+            update={"unassigned": plan.unassigned + waiting, "held_for_review": list(reserved)}
         )
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")

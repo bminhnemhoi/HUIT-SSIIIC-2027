@@ -16,6 +16,7 @@ from itertools import permutations
 
 import pytest
 
+from cuunan.dispatch.solver import eligible
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, TeamStatus
 from cuunan.domain.models import DecisionLogEntry
 from cuunan.domain.state_machine import SYSTEM, Actor
@@ -491,6 +492,7 @@ def test_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander
     plan = center.propose_dispatch(commander)
 
     assert plan["assignments"] == []  # P2 không lấy đội của P1
+    assert plan["unassigned"] == [b.incident_id]  # và phương án ghi rõ P2 chưa có đội, không bỏ sót
     assert plan["held_for_review"] == [iid]
     assert center.incident(b.incident_id).state == S.TRIAGED
     assert center.incident(iid).state == S.REVIEW  # đồ thị duyệt vẫn chờ người
@@ -530,6 +532,77 @@ def test_p1_waiting_for_review_without_a_team_still_raises_p1_without_team(
     ]
 
 
+PHONE_2 = "0900000224"
+P1_OTHER_HOUSE = "Ông bà tôi 2 người kẹt trên nóc nhà, nước dâng lên nhanh lắm, ở thôn Phú Thứ xã Hòa Thịnh huyện Tây Hòa Phú Yên"
+RECEDING_OTHER_HOUSE = "nước đang rút rồi nhưng ông bà vẫn còn kẹt trên nóc"
+
+
+def _held_triaged_p1_next_to_a_p1_in_review(
+    center: CommandCenter, clock: Clock, operator: Actor
+) -> tuple[str, str]:
+    """Hai hộ gần nhau: X là P1 ở REVIEW (gọi lại báo thông tin sai), Y là P1 được giữ, vẫn ở TRIAGED."""
+    x = _p1_sent_to_review_by_a_callback(center, operator)
+    clock.advance(minutes=3)
+    y = center.ingest(P1_OTHER_HOUSE, Channel.ZALO, phone=PHONE_2)
+    assert not y.merged
+    clock.advance(minutes=3)
+    assert center.ingest(RECEDING_OTHER_HOUSE, Channel.ZALO, phone=PHONE_2).incident_id == y.incident_id
+    inc = center.incident(y.incident_id)
+    assert (inc.state, inc.triage.category) == (S.TRIAGED, Priority.P1)
+    assert HOLD_PHRASE in inc.triage.rationale_vi
+    return x, y.incident_id
+
+
+def test_held_triaged_p1_takes_another_free_team_when_a_p1_in_review_holds_one(
+    center, clock, commander, operator
+):
+    """Rà soát D1: solver từng xếp X và Y chung một đội; đội đó được giữ cho X nên Y rơi khỏi phương án, không cảnh
+    báo, trong khi đội kia rảnh. Đội giữ cho P1 chờ duyệt không nhận thêm điểm nào; Y lấy đội rảnh còn lại."""
+    x, y = _held_triaged_p1_next_to_a_p1_in_review(center, clock, operator)
+
+    plan = center.propose_dispatch(commander)
+
+    held = next(e for e in center.ledger if e.action == "PLAN:DE_XUAT").payload["held_for_review"]
+    assert list(held) == [x]
+    stops = {a["incident_id"]: a["team_id"] for a in plan["assignments"]}
+    assert set(stops) == {y}
+    assert stops[y] != held[x]  # không đi chung đội đang được giữ
+    assert plan["unassigned"] == []
+    assert plan["held_for_review"] == [x]
+    assert center.incident(y).state == S.PROPOSED
+    assert [e.action for e in center.ledger.for_incident(y) if e.action.startswith("ALERT:")] == []
+    assert [e.action for e in center.ledger.for_incident(x) if e.action.startswith("ALERT:")] == [
+        "ALERT:P1_CHO_DUYET"
+    ]
+    _assert_floor_held(center)
+
+
+def test_held_triaged_p1_without_a_team_beside_a_p1_in_review_is_unassigned_and_alerted(
+    center, clock, commander, operator
+):
+    """Chỉ một đội rảnh và đội đó được giữ cho X ở REVIEW: Y không bị bỏ sót mà nằm trong danh sách chưa có đội,
+    có cảnh báo P1_KHONG_DU_DOI, và vẫn ở TRIAGED cho lần đề xuất sau."""
+    team = _one_free_team(center)
+    x, y = _held_triaged_p1_next_to_a_p1_in_review(center, clock, operator)
+
+    plan = center.propose_dispatch(commander)
+
+    assert plan["assignments"] == []
+    assert plan["held_for_review"] == [x]
+    assert plan["unassigned"] == [y]
+    row = next(e for e in center.ledger if e.action == "PLAN:DE_XUAT")
+    assert row.payload["held_for_review"] == {x: team}
+    assert row.payload["unassigned"] == [y]
+    alerts = [e for e in center.ledger.for_incident(y) if e.action.startswith("ALERT:")]
+    assert [(e.action, e.payload["plan_id"]) for e in alerts] == [("ALERT:P1_KHONG_DU_DOI", plan["plan_id"])]
+    sse = [ev.data for ev in center.store.events_since(0) if ev.kind == "alert"]
+    assert sorted((d["kind"], d["incident_id"]) for d in sse) == sorted(
+        [("P1_CHO_DUYET", x), ("P1_KHONG_DU_DOI", y)]
+    )
+    assert center.incident(y).state == S.TRIAGED
+    _assert_floor_held(center)
+
+
 # ------------------------------------------------------------------ kiểm thử thuộc tính trên nhiều thứ tự gộp
 
 _MESSAGES = {
@@ -542,6 +615,8 @@ _MESSAGES = {
     "nhu_yeu": SUPPLIES,
     "em_be": BABY,
 }
+# Hộ thứ hai, số khác: hai sự vụ cùng chờ điều động thì phương án phải tính đủ cả hai (rà soát D1).
+_SECOND_HOUSE = {"ho_2": P1_OTHER_HOUSE, "ho_2_rut": RECEDING_OTHER_HOUSE}
 _ACTIONS = (
     "goi_lai_xac_nhan",
     "goi_lai_sai",
@@ -554,16 +629,55 @@ _ACTIONS = (
 )
 
 
-def _step(center: CommandCenter, step: str, operator: Actor) -> None:
-    """Một bước của chuỗi: một tin gộp vào, hoặc một thao tác không nhằm hạ mức (trừ 'nguoi_ha')."""
+def _dispatchable(center: CommandCenter) -> set[str]:
+    """Sự vụ bước đề xuất phải xét: TRIAGED, ESCALATED và P1 đang chờ người xem lại, đủ điều kiện điều động."""
+    pool = [
+        i
+        for i in center.store.incidents.values()
+        if i.state in {S.TRIAGED, S.ESCALATED}
+        or (i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1)
+    ]
+    return {i.incident_id for i in eligible(pool)}
+
+
+def plan_leaves_out(center: CommandCenter, want: set[str], plan: dict) -> list[str]:
+    """Phương án không bỏ sót ai: mỗi sự vụ đủ điều kiện được giao, nằm trong danh sách chưa có đội, hoặc đang được giữ
+    đội chờ duyệt. P1 không được giao thì có đúng một cảnh báo của chính phương án này."""
+    assigned = {a["incident_id"] for a in plan["assignments"]}
+    listed = assigned | set(plan["unassigned"]) | set(plan["held_for_review"])
+    bad = [f"{iid}: không có trong phương án {plan['plan_id']}" for iid in sorted(want - listed)]
+    for iid in sorted(listed - assigned):
+        triage = center.incident(iid).triage
+        if triage is None or triage.category != Priority.P1:
+            continue
+        alerts = [
+            e.action
+            for e in center.ledger.for_incident(iid)
+            if e.action.startswith("ALERT:") and e.payload.get("plan_id") == plan["plan_id"]
+        ]
+        if len(alerts) != 1:
+            bad.append(f"{iid}: P1 không được giao, cảnh báo {alerts}")
+    return bad
+
+
+def _step(center: CommandCenter, step: str, operator: Actor) -> list[str]:
+    """Một bước của chuỗi: một tin gộp vào, hoặc một thao tác không nhằm hạ mức (trừ 'nguoi_ha').
+
+    Trả các lỗi tìm thấy ngay ở bước này (bước đề xuất kiểm phương án không bỏ sót sự vụ nào).
+    """
     if step in _MESSAGES:
         center.ingest(_MESSAGES[step], Channel.ZALO, phone=PHONE)
-        return
+        return []
+    if step in _SECOND_HOUSE:
+        center.ingest(_SECOND_HOUSE[step], Channel.ZALO, phone=PHONE_2)
+        return []
     incs = sorted(center.store.incidents.values(), key=lambda i: i.incident_id)
+    problems: list[str] = []
     if step == "tick":
         center.tick()
     elif step == "de_xuat":
-        center.propose_dispatch()
+        want = _dispatchable(center)
+        problems = plan_leaves_out(center, want, center.propose_dispatch())
     for inc in incs:
         iid = inc.incident_id
         p1 = inc.triage is not None and inc.triage.category == Priority.P1
@@ -586,6 +700,7 @@ def _step(center: CommandCenter, step: str, operator: Actor) -> None:
                 else ReviewDecision(action="giu_muc", reason="gọi lại: giữ mức")
             )
             center.review(iid, decision, operator)
+    return problems
 
 
 def _run_and_check(
@@ -595,7 +710,7 @@ def _run_and_check(
     before: dict[str, Priority | None] = {}
     seen = 0
     for step in steps:
-        _step(center, step, operator)
+        assert _step(center, step, operator) == [], (steps, step)
         clock.advance(minutes=7)
         new_entries = list(center.ledger)[seen:]
         seen = len(center.ledger)
@@ -636,9 +751,15 @@ def test_p1_never_drops_without_a_human_over_all_orders_of_core_messages(make_ce
         _run_and_check(make_center, list(order), operator)
 
 
+def test_dispatch_leaves_out_no_one_over_all_orders_of_two_households(make_center, operator):
+    """Hộ một vào REVIEW vì gọi lại báo sai, hộ hai được giữ P1: mọi thứ tự, mỗi phương án tính đủ cả hai."""
+    for order in permutations(["goi_lai_sai", "ho_2", "ho_2_rut", "de_xuat"]):
+        _run_and_check(make_center, ["p1", *order, "de_xuat"], operator)
+
+
 def test_p1_never_drops_without_a_human_over_random_merge_and_operator_sequences(make_center, operator):
     rng = random.Random(20261212)
-    pool = [*_MESSAGES, *_ACTIONS]
+    pool = [*_MESSAGES, *_SECOND_HOUSE, *_ACTIONS]
     for _ in range(40):
         steps = ["p1", *rng.choices(pool, k=rng.randint(2, 6))]
         rng.shuffle(steps)
