@@ -217,18 +217,21 @@ hàng đợi tin nhắn riêng).
 ## R-15 Gói cài, kiểm mã băm, mã hóa ổ, khôi phục
 
 - **Quyết định**:
-  - Gói cài gồm: các ảnh container của F27 (profile mới `edge` trong `infra/docker-compose.yml`), tệp mô hình cục bộ, bản đồ nền PMTiles
-    của tỉnh, đồ thị đường và ma trận tính sẵn, tệp `manifest.json` ghi tên, phiên bản, SHA-256, cỡ của từng thành phần.
-  - Trình cài `infra/edge/install.py` (thư viện chuẩn) kiểm mã băm từng thành phần trước khi nạp, dừng và nêu tên thành phần khi sai,
-    kiểm ổ dữ liệu đã mã hóa (máy đích chạy Linux với ổ mã hóa toàn phần lúc cài hệ điều hành [Giả định]; Windows chưa hỗ trợ cho nút),
-    hỏi mã ghi danh, gọi ghi danh, nạp ảnh chụp.
-  - Trang sức khỏe đọc lại kết quả kiểm ổ và manifest lúc khởi động.
-  - Khôi phục: ghi danh nút mới (có đồng ý thu hồi nút cũ khi tạo mã) → ảnh chụp → kéo nguồn cấp. Không có bước nào phụ thuộc dữ liệu trên
+  - Gói cài của nút là gói ngoại tuyến của F27 (`infra/offline/build-bundle.sh`, bảng kê theo
+    `specs/027-deploy-ci/contracts/bundle-manifest.schema.json`, `SHA256SUMS`, kiểm bằng `tools/check_offline_bundle.py`) dựng với tùy
+    chọn mới `--edge`: thêm profile `edge` của `infra/docker-compose.yml`, đồ thị đường và ma trận tính sẵn của tỉnh (loại mới `routing`
+    trong bảng kê), bỏ kịch bản demo. Mỗi thành phần có tên, phiên bản ghim, SHA-256, cỡ và giấy phép như F27 đã quy định.
+  - Trình cài `infra/edge/install.sh` chạy bước kiểm gói của F27 trước (thành phần sai mã băm thì dừng và nêu tên), rồi thêm ba bước
+    riêng của nút: kiểm ổ dữ liệu đã mã hóa toàn phần (máy đích chạy Linux, mã hóa lúc cài hệ điều hành [Giả định]; Windows chưa hỗ trợ
+    cho nút), hỏi mã ghi danh và gọi ghi danh, nạp ảnh chụp của xã.
+  - Trang sức khỏe đọc lại kết quả kiểm ổ và bảng kê lúc khởi động.
+  - Khôi phục: ghi danh nút mới (có đồng ý thu hồi nút cũ khi tạo mã) → ảnh chụp → kéo nguồn cấp. Không bước nào phụ thuộc dữ liệu trên
     nút cũ.
-- **Lý do**: phần cứng ở xã hỏng là chuyện chắc chắn; khôi phục chỉ từ máy chủ thì thời gian khôi phục chỉ phụ thuộc cỡ dữ liệu của một
-  xã. Mã hóa ổ do hệ điều hành làm là cách duy nhất bảo vệ cả cơ sở dữ liệu, khóa riêng và tệp tạm.
-- **Loại**: mã hóa từng cột trong cơ sở dữ liệu (không bảo vệ khóa riêng, tệp tạm, bộ đệm mô hình); trình cài ảnh đĩa nguyên khối (mỗi
-  lần đổi mô hình hay bản đồ phải làm lại cả ảnh).
+- **Lý do**: F27 đã định nghĩa cách đóng gói, ghim và kiểm mã băm cho máy không có Internet; nút biên là đúng trường hợp đó, nên dùng lại
+  thay vì có một bảng kê thứ hai. Khôi phục chỉ từ máy chủ thì thời gian khôi phục chỉ phụ thuộc cỡ dữ liệu của một xã. Mã hóa ổ do hệ
+  điều hành làm là cách duy nhất bảo vệ cả cơ sở dữ liệu, khóa riêng và tệp tạm.
+- **Loại**: bảng kê và trình kiểm riêng cho nút (hai nơi định nghĩa "gói hợp lệ"); mã hóa từng cột trong cơ sở dữ liệu (không bảo vệ khóa
+  riêng, tệp tạm, bộ đệm mô hình); trình cài ảnh đĩa nguyên khối (mỗi lần đổi mô hình hay bản đồ phải làm lại cả ảnh).
 
 ## R-16 Bộ giả lập đường truyền và kiểm thử thuộc tính có trạng thái
 
@@ -274,8 +277,8 @@ Không thêm gì vào `web/`. Mọi phụ thuộc ghi vào `docs/KHAI-BAO-SU-DUN
 | Q2 | Phần cứng của nút: RAM, đĩa, bộ lưu điện, bộ định tuyến 4G, có mô-đun bảo mật phần cứng không | Vai A (`07-cau-hoi-mo.md` Q6) | Giả định máy RAM 32 GB chạy Linux; khóa riêng là tệp trên ổ mã hóa |
 | Q3 | F19 R7: bộ theo dõi tiếp tục dò khi OFFLINE nếu chính nó đã hạ chế độ | Chủ F19 (Hiếu Ngô) | Nút dùng bộ theo dõi riêng có hành vi này (T020); kiểm thử T014 giữ ca "dò khi OFFLINE" |
 | Q4 | F02: thêm `EDGE:*` vào danh mục hành động; xuất và kiểm nhật ký gồm chuỗi của từng nút kèm bản neo | Chủ F02 (Minh Ngô) | Chuỗi của nút xuất riêng bằng `cuunan-edge ledger-export`; T051 giữ đỏ ở ca xuất chung |
-| Q5 | F26: dòng quyền `edge:enroll`, `edge:revoke`, `edge:import`, `sync_conflict:resolve`; chủ thể loại nút | Chủ F26 (Hiếu Ngô) | Điểm của F34 kiểm vai bằng danh tính demo; T010 giữ đỏ ở các dòng mới |
-| Q6 | F01: hàm dịch vụ nhận `actor` và `at` gốc cho mọi thao tác (không chỉ `transition()`), và nơi ghi đối chiếu cho nhật ký | Chủ F01 (Minh Ngô) | F34 bọc các hàm ở tầng dịch vụ (T030); không đổi lược đồ của F01 |
+| Q5 | F26: dòng quyền `edge:enroll`, `edge:revoke`, `edge:import`, `edge:fleet_view`, `sync_conflict:resolve`; chủ thể loại nút; yêu cầu do nút chuyển tiếp nhân danh cán bộ của xã | Chủ F26 (Hiếu Ngô) | Điểm của F34 kiểm vai bằng danh tính demo; T010 giữ đỏ ở các dòng mới |
+| Q6 | F01: (a) hàm dịch vụ nhận `actor` và `at` gốc cho mọi thao tác, không chỉ `transition()`, và nhận nơi ghi đối chiếu cho nhật ký; (b) thêm chuyển `ASSIGNED → TRIAGED` "thu hồi lệnh giao" cho người `chi_huy`, có lý do | Chủ F01 (Minh Ngô) | (a) F34 bọc các hàm ở tầng dịch vụ (T030), không đổi lược đồ của F01; (b) cách xử lý "giữ lệnh của nút" chỉ mở khi sự vụ bên kia đã `EN_ROUTE` (đi qua `BLOCKED → TRIAGED` sẵn có), còn lại tắt kèm giải thích |
 | Q7 | Modem: loại modem USB, SIM của nhà mạng nào, số của ban chỉ huy xã có chuyển sang modem được không | Vai A | Chỉ bản giả lập; modem thật bật khi có báo cáo kiểm thử hợp đồng |
 | Q8 | Duyệt dùng Hypothesis (MPL-2.0) trong nhóm `dev` | Cả đội (ADR-0007: "cần duyệt riêng") | Kiểm thử thuộc tính (T017) bị bỏ qua có thông báo; các kịch bản viết tay T015, T016 vẫn chạy |
 | Q9 | Quy chế giữ máy và khóa ở xã: ai được vào phòng máy, ai giữ mật khẩu ổ, quy trình báo mất | Vai A, ban chỉ huy xã | Chỉ chạy ở chế độ mô phỏng; không đặt máy thật |
