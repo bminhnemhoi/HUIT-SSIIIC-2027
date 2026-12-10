@@ -135,6 +135,10 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
             BLOCK,
         ),
     ],
+    "POL-010": [
+        ("đã qua kiểm chứng", _a("GIAO_NHIEM_VU", SYS, stage="de_xuat", verified=True), ALLOW),
+        ("chưa có sổ bằng chứng", _a("GIAO_NHIEM_VU", SYS, stage="de_xuat", verified=False), BLOCK),
+    ],
     "POL-011": [
         (
             "chỉ huy, dữ liệu diễn tập",
