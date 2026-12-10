@@ -85,6 +85,11 @@ và không ghi bản ghi.
 | `rules_version`, `model_version` | chuỗi | |
 | `status` | `NHAN_VAN_HANH_CHUA_RA` | bộ đánh giá từ chối nạp vào tập đóng băng |
 
+[GĐ2+] F37 mở rộng `OverrideLabel` bằng các trường tùy chọn `field`, `source`, `node_id`, `origin_at`, `release_id`,
+`legal_basis`, `allowed_purposes`, `batch_id` và hai loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` (F37 research.md R-05,
+data-model.md mục 2.1, nhánh `spec/F37-governed-learning-loop`). Trạng thái đầu giữ `NHAN_VAN_HANH_CHUA_RA`. Kiểm thử
+GĐ1 của F13 không đổi.
+
 ### Trường mới của sự vụ (GĐ1)
 
 | Trường | Ý nghĩa |
