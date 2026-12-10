@@ -503,7 +503,7 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 |---|---|
 | ONLINE | Mọi chức năng; kéo tệp bản đồ từ địa chỉ của nguồn theo lịch nếu quản trị bật. |
 | DEGRADED | Hộp thư đi liên thông vẫn gửi theo thứ tự ưu tiên (thẻ chuyển giao trước báo cáo); đối tác vẫn đọc được; tạm dừng kéo tệp bản đồ theo lịch; ký số không đổi. |
-| OFFLINE | Không gửi ra được: việc gửi nằm trong hộp thư đi, thẻ hiện "chưa gửi được, hãy gọi"; ký số, kiểm chữ ký, kiểm lược đồ và xuất tệp ra ổ di động vẫn làm được; nhập bản đồ từ tệp vẫn làm được; đối tác không với tới máy chủ. |
+| OFFLINE | Bộ nối thật dừng; việc gửi tới đối tác thật nằm trong hộp thư đi, thẻ hiện "chưa gửi được, hãy gọi". Bộ nối giả lập trên `127.0.0.1` vẫn chạy (không rời máy), nên thử tay và kiểm thử không cần mạng. Ký số, kiểm chữ ký, kiểm lược đồ và xuất tệp ra ổ di động vẫn làm được; nhập bản đồ từ tệp vẫn làm được; đối tác thật không với tới máy chủ. |
 
 ## Dữ liệu cá nhân
 

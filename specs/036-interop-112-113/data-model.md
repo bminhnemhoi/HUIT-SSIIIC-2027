@@ -19,7 +19,7 @@ không cần (research.md R-20).
 | `IntakeItem`, `accept()`, `IntakeReceipt`, khóa chống trùng, che số | F05 | Dòng bản đồ tình nguyện và ca đối tác chuyển về đi vào như mọi tin |
 | Kho dữ liệu cá nhân, `contact_ref` | F05, `infra/db/schema.sql` | Lấy số liên lạc lúc gửi thẻ khi được phép; không chép số ra ngoài kho |
 | Bảng quyền, `require(op)`, `AUTH:TU_CHOI` | F26 | Thao tác `interop.*` cho người; chủ thể loại đối tác (mục 3) |
-| Chế độ vận hành | F19 | Tiến trình gửi dừng khi OFFLINE; chỉ đọc chế độ |
+| Chế độ vận hành | F19 | Bộ nối thật dừng khi OFFLINE, bộ nối giả lập trên `127.0.0.1` vẫn chạy; chỉ đọc chế độ |
 | `run_mode`, `REAL_ADAPTER_VARS` | F35 | Bộ nối thật không chạy ở phòng diễn tập; biến mới vào danh sách (mục 3) |
 | Ba đồ thị, checkpointer | F03 | Đồ thị mới `interop_handoff` có `interrupt()` (research.md R-13) |
 

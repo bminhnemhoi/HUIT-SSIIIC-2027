@@ -28,7 +28,7 @@ Sổ bộ nối chọn theo `PartnerProfile.adapter` và `CUUNAN_INTEROP_MODE`:
 ## 2. Hộp thư đi
 
 ```text
-vòng lặp (luồng nền trong cuunan-api; trong cuunan-interop serve khi đã tách; dừng khi chế độ OFFLINE):
+vòng lặp (luồng nền trong cuunan-api; trong cuunan-interop serve khi đã tách; bộ nối thật dừng khi chế độ OFFLINE, bộ nối giả lập trên 127.0.0.1 vẫn chạy):
     d = lấy một dòng state='cho' và next_attempt_at <= now, theo (priority, next_attempt_at), khóa dòng (Postgres: SKIP LOCKED; bộ nhớ, SQLite: UPDATE … WHERE state='cho' rồi kiểm số dòng bị đổi)
     nếu không delivery_preconditions(d): d.state = 'that_bai', last_error = 'HO_SO_KHONG_HIEU_LUC'; thẻ: that_bai; ghi INTEROP:DELIVERY_FAILED; tiếp
     d.state = 'dang_gui'; attempts += 1

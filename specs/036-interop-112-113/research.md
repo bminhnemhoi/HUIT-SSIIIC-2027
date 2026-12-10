@@ -250,7 +250,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Mỗi yêu cầu đẩy có `Idempotency-Key` (bản nháp IETF), `Content-Digest` (RFC 9530) và chữ ký thông điệp HTTP (RFC 9421) ký bằng khóa ký của
     đơn vị trên các thành phần `@method`, `@target-uri`, `content-digest`, `idempotency-key`, `content-type`; đối tác kiểm bằng bộ khóa công
     bố. Thư viện `http-message-signatures` 3.1.0 (Apache-2.0; phụ thuộc `http-sf` 1.5.0, MIT).
-  - OFFLINE: tiến trình gửi dừng, giữ thứ tự; có mạng thì gửi tiếp (F19).
+  - OFFLINE: bộ nối thật dừng, giữ thứ tự; bộ nối giả lập trên `127.0.0.1` vẫn chạy vì không rời máy; có mạng thì bộ nối thật gửi tiếp (F19).
 - **Lý do**: FR-016, AG7; một thẻ không được tới đối tác hai lần, và không được mất.
 - **Loại**: gửi đồng bộ trong yêu cầu duyệt (người duyệt phải chờ mạng; lỗi mạng làm mất thẻ); hàng đợi ngoài (thêm hạ tầng, Redis bị cấm).
 
