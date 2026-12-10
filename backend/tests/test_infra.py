@@ -8,7 +8,7 @@ import os
 import re
 import shutil
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 import yaml
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INFRA = ROOT / "infra"
 COMPOSE = INFRA / "docker-compose.yml"
 DB_GUARD = INFRA / "db" / "require-password.sh"
+API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
 
 # Biến ${VAR:?msg} / ${VAR?msg}: compose nội suy CẢ FILE trước khi lọc profile, nên một biến bắt buộc ở
 # dịch vụ thuộc profile tắt vẫn làm hỏng `docker compose up` của bản demo.
@@ -119,3 +120,26 @@ def test_compose_config_is_valid_on_a_fresh_machine(docker_compose, tmp_path, pr
         timeout=120,
     )
     assert out.returncode == 0, out.stderr
+
+
+def _dockerfile_steps(text: str) -> list[str]:
+    """Các lệnh Dockerfile, đã nối dòng tiếp `\\` và bỏ chú thích."""
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    return [s.strip() for s in re.sub(r"\\\n", " ", "\n".join(lines)).splitlines() if s.strip()]
+
+
+def test_api_image_app_user_can_write_llm_cache():
+    steps = _dockerfile_steps(API_DOCKERFILE.read_text(encoding="utf-8"))
+    cache = next(m.group(1) for s in steps if (m := re.search(r"CUUNAN_LLM_CACHE_PATH=(\S+)", s)))
+    cache_dir = str(PurePosixPath(cache).parent)
+    user_at = steps.index("USER app")
+    data_at = next(i for i, s in enumerate(steps) if s.startswith("COPY data "))
+    # chown -R sau khi chép data/: bộ đệm đã làm nóng (data/cache/llm_cache.json) cũng phải ghi được.
+    chown_at = [
+        i
+        for i, s in enumerate(steps)
+        if s.startswith("RUN ") and re.search(rf"chown -R app(:\S+)? (\S+ )*{re.escape(cache_dir)}(\s|$)", s)
+    ]
+    assert chown_at, f"thư mục bộ đệm {cache_dir} chưa thuộc người dùng app"
+    assert data_at < chown_at[0] < user_at
+    assert any(re.search(rf"mkdir -p (\S+ )*{re.escape(cache_dir)}(\s|$)", steps[i]) for i in chown_at)
