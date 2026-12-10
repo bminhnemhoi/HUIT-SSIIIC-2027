@@ -1,0 +1,151 @@
+# Mô hình dữ liệu (Phase 1): F11 — Xếp ưu tiên: quy tắc, đa tiêu chí, sàn P1 và từ chối
+
+**Ngày**: 2026-12-10 | **Đối chiếu mã**: commit `f79e2cc` | **Nguồn**: `backend/src/cuunan/triage/scoring.py`, `backend/src/cuunan/domain/models.py`, `backend/src/cuunan/service/center.py`
+
+Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới)** hay **(GĐ1, mới)** là thay đổi do plan này đề xuất.
+
+## 1. `TriageDecision` (đầu ra, thuộc lõi miền F01)
+
+| Trường | Kiểu | Ràng buộc | Ý nghĩa |
+|---|---|---|---|
+| `incident_id` | chuỗi | bắt buộc | Sự vụ được chấm |
+| `urgency` | số thực | 0–100 | U, làm tròn một chữ số thập phân |
+| `credibility` | số thực | 0–1 | C lấy từ sổ bằng chứng (F10) |
+| `actionability` | số thực | 0–1 | A (mục 3) |
+| `criteria` | từ điển | giá trị 0–1 | Đủ sáu khóa `L`, `V`, `W`, `R`, `N`, `I` khi hệ thống chấm (kiểm bằng kiểm thử AC-F11-01, không bằng validator) |
+| `category` | `Priority` | `P1`, `P2`, `P3`, `CHO_NGUOI_DUYET` | Mức |
+| `abstained` | bool | — | Hệ thống từ chối tự quyết |
+| `rule_hits` | danh sách chuỗi | — | Mã luật tính mạng đã kích hoạt, rồi mã phụ |
+| `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
+| `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
+| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.09`), không đổi ở GĐ0 |
+| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)** |
+| `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
+| `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
+
+Validator ngữ nghĩa đang có (`models.py:182-191`): P1 do hệ thống đặt phải có mã bắt đầu `R_TINH_MANG`; `abstained = true`
+thì mức phải là `CHO_NGUOI_DUYET`; quyết định của người phải có lý do. GĐ0 không thêm validator vào hợp đồng chung
+(xem research.md R-03).
+
+## 2. Sáu tiêu chí của U (đúng như mã)
+
+U = round(100 × (0,30·L + 0,20·V + 0,15·W + 0,15·R + 0,10·N + 0,10·I), 1)
+
+| Khóa | Tên | Cách tính |
+|---|---|---|
+| L | nguy hiểm tính mạng | 1,0 nếu có mắc kẹt, cấp cứu y tế hoặc sạt lở; nước dâng: 0,8 khi nước đang lên, 0,5 khi khác; chỉ thiếu nhu yếu phẩm: 0,2; còn lại 0,3 |
+| V | nhóm dễ tổn thương | 1,0 nếu có trẻ sơ sinh, người nằm liệt hoặc thai phụ; 0,8 nếu có người già, người khuyết tật hoặc bệnh nền; 0,7 nếu có trẻ em; còn lại 0 |
+| W | thời gian chờ | min(số phút từ tin đầu tiên / 360, 1), làm tròn ba chữ số |
+| R | nguy cơ xấu đi | theo xu hướng nước: đang lên 1,0; đứng 0,4; đang rút 0,1; không rõ 0,5 (GĐ1: thay bằng điểm nguy cơ xã của F22) |
+| N | số người | không rõ: 0,3; có số n: min(ln(1+n) / ln(51), 1) |
+| I | mức cô lập | mắc kẹt: 1,0; nước đang lên: 0,6; còn lại 0,2 |
+
+Không tiêu chí nào đọc văn bản tự do, dấu, văn phong, kênh hay loại người báo (FR-003).
+
+## 3. Tính khả thi A (tách khỏi U)
+
+A = min(a_vị_trí + 0,3 × [có ít nhất một khóa liên lạc], 1), với a_vị_trí: tọa độ 0,7; số nhà 0,6; thôn, tổ 0,45; xã 0,3;
+không rõ 0. A không vào U, không vào thứ tự hàng đợi (`sort_key`), chỉ hiển thị và kích hoạt hỏi lại (sự vụ thiếu vị trí
+vào `NEED_INFO`, gửi mẫu hỏi vị trí; vị trí cấp xã hay thôn thì lý do nhắc gọi lại để chốt nhà).
+
+## 4. Luật
+
+### 4.1 Bảy luật tính mạng (sàn P1)
+
+Mỗi luật là hàm thuần trên sự vụ nhìn qua các tin chưa báo an toàn. "Đang ở trong nước" = tin nói có nước dâng hoặc mắc
+kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ có bằng chứng vùng ngập và nước chưa rút.
+
+| Mã | Điều kiện |
+|---|---|
+| `R_TINH_MANG_MAC_KET_NUOC_LEN` | Mắc kẹt và nước dâng, xu hướng không phải đang rút |
+| `R_TINH_MANG_TRE_SO_SINH_NUOC` | Có trẻ sơ sinh và đang ở trong nước |
+| `R_TINH_MANG_KHONG_TU_DI_CHUYEN` | Có người nằm liệt hoặc khuyết tật và đang ở trong nước |
+| `R_TINH_MANG_CAP_CUU_Y_TE` | Có nguy hiểm cấp cứu y tế |
+| `R_TINH_MANG_SAT_LO` | Sạt lở và (mắc kẹt hoặc có số người) |
+| `R_TINH_MANG_NGUOI_GIA_NUOC_LEN` | Có người già, nước dâng, xu hướng đang lên |
+| `R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP` | Người báo mất liên lạc, đang ở trong nước, có người khó tự sơ tán |
+
+### 4.2 Mã phụ (chỉ để giải thích)
+
+| Mã | Khi nào |
+|---|---|
+| `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
+| `R_TIN_LAN_TRUYEN` | Mọi tin còn hiệu lực đều là tin chia sẻ lại |
+| `R_THIEU_VI_TRI` | Không rõ vị trí |
+| `R_CHI_NHU_YEU_PHAM` | Chỉ thiếu nhu yếu phẩm |
+| `R_U_VUOT_NGUONG` | **(GĐ0, mới)** U ≥ θ1 mà không có luật tính mạng |
+| `R_CONFORMAL_NHIEU_MUC` | **(GĐ1, mới)** Tập dự đoán có từ hai mức trở lên |
+
+## 5. Thứ tự nhánh quyết định
+
+```text
+hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
+1. hits và mọi tin còn hiệu lực là tin chia sẻ lại      → CHO_NGUOI_DUYET, abstained
+2. hits                                                 → P1
+3. mọi tin đều báo đã an toàn                           → P3
+4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
+   hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
+5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"
+5b. tập dự đoán ≥ 2 mức       (GĐ1, mới)                → CHO_NGUOI_DUYET, abstained, R_CONFORMAL_NHIEU_MUC
+6. chỉ nhu yếu phẩm, không nhóm dễ tổn thương          → P3
+7. U ≥ θ2                                               → P2, ngược lại P3
+```
+
+Lý do theo mẫu: dòng mức kèm các luật đã kích hoạt; dòng "U=…/100 (từng tiêu chí). C=…"; dòng từ chối nếu có; dòng tin
+"đã an toàn" nếu có; dòng cấp vị trí. **(GĐ0, mới)** P1 có C < 0,25 thêm câu "Độ tin cậy thấp: giữ P1, xác minh song song
+(gọi lại, hỏi tổ trưởng), không chờ xác minh xong mới đề xuất đội."
+
+## 6. Tham số cấu hình
+
+| Tham số | Biến môi trường | Mặc định | Ràng buộc |
+|---|---|---|---|
+| `abstain_below_extraction_confidence` | `CUUNAN_ABSTAIN_BELOW_EXTRACTION_CONFIDENCE` | 0,5 | 0–1 (đã có) |
+| `triage_theta1` **(GĐ0, mới)** | `CUUNAN_TRIAGE_THETA1` | 65 | θ2 < θ1 ≤ 100 |
+| `triage_theta2` **(GĐ0, mới)** | `CUUNAN_TRIAGE_THETA2` | 40 | 0 ≤ θ2 < θ1 |
+
+Giá trị là minh họa, hiệu chuẩn ở GĐ1 (research.md R-01, R-09, R-10).
+
+## 7. Bản ghi nhật ký `TRIAGE`
+
+`DecisionLogEntry` với `actor_kind = system`, `actor_id = "triage"`, `action = "TRIAGE"`, `model_version` = phiên bản mô
+hình chấm. Dữ liệu kèm hiện có: `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`,
+`decided_by`. **(GĐ0, mới)**: `theta1`, `theta2`. Phần của F01 thêm `kept_p1_floor` và `proposed` khi giữ sàn P1. Không có
+dữ liệu cá nhân thô trong dữ liệu kèm.
+
+## 8. Hợp đồng mới ở GĐ1
+
+### 8.1 `TriageRationale` (mới)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `incident_id` | chuỗi | khớp quyết định |
+| `text_vi` | chuỗi | 1–800 ký tự, tiếng Việt, không có dáng số điện thoại |
+| `cited_evidence_ids` | danh sách chuỗi | ≥ 1 phần tử, mọi phần tử thuộc bằng chứng của sự vụ |
+| `source` | `ResultSource` | `live`, `cached` hoặc `rules` |
+| `model_version` | chuỗi | tên mô hình hoặc `template` |
+
+Validator sai → dùng lý do theo mẫu (`source = rules`), ghi bản ghi `RATIONALE_FALLBACK` (mã lỗi, không có văn bản mô hình).
+`category`, U, `rule_hits`, `abstained` của `TriageDecision` không bao giờ đọc từ hợp đồng này.
+
+### 8.2 `ConformalThresholds` (mới)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `version` | chuỗi | đổi khi hiệu chuẩn lại |
+| `calibration_set` | chuỗi | tên tập và danh sách sự vụ (băm) |
+| `alpha` | số thực | mức sai cho phép, mặc định 0,05 [Mục tiêu] |
+| `qhat` | từ điển mức → số thực | ngưỡng điểm không phù hợp theo mức |
+| `created_at` | thời điểm | có múi giờ |
+
+Ràng buộc: tập hiệu chuẩn và tập kiểm thử không chung sự vụ.
+
+## 9. Chuyển trạng thái
+
+| Từ | Sang | Tác nhân | Điều kiện |
+|---|---|---|---|
+| `UNCONFIRMED`, `CONFIRMED` | `TRIAGED` | hệ thống | sau mỗi lần chấm |
+| `TRIAGED` | `REVIEW` | hệ thống | `abstained = true` |
+| `REVIEW` | `TRIAGED`, `REJECTED` | người (F13) | quyết định ở hàng chờ duyệt |
+
+Mọi chuyển đi qua `transition()` (`center.py:198-200`). `NEED_INFO` giữ nguyên khi chấm. Lần xếp lại không đổi trạng thái
+khi giữ sàn P1 (F01).
