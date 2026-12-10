@@ -401,7 +401,7 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 | I2 | Luật riêng chặn `CONFIRMED` khi chưa gọi lại thành công, bổ sung cho máy trạng thái | AC-F18-05 |
 | I3 | Luật "chỉ người hạ P1, có lý do" áp cho cả lúc xếp lại mức; sự vụ tính mạng không bị tự loại | AC-F18-06, AC-F18-07, AC-F18-13 |
 | I6 | Chỉ cán bộ trực và người chỉ huy bác bỏ (GĐ2+ cả vai tỉnh khi tiếp quản đúng xã); hệ thống và mô hình bị chặn | AC-F18-07, AC-F18-13, AC-F18-22 |
-| I7 | Mỗi lần chặn hoặc hỏi người có đúng một bản ghi; hành động được phép mang dấu vết luật trong bản ghi của nó | AC-F18-01, AC-F18-08, AC-F18-15 |
+| I7 | Mỗi lần chặn hoặc hỏi người có đúng một bản ghi `POLICY:*` do cổng ghi. Tính năng gọi cổng có thể ghi thêm bản ghi nghiệp vụ của chính nó (ví dụ `VOICE:PROMPT_BLOCKED` của F31) nếu bản ghi đó chỉ trỏ tới mã luật, không lặp lý do hay phiên bản bộ luật. Hành động được phép mang dấu vết luật trong bản ghi của nó | AC-F18-01, AC-F18-08, AC-F18-15 |
 | AG1 | Hành động thiếu trường ngữ cảnh bị từ chối ở bước kiểm hợp đồng | AC-F18-11 |
 | AG2 | Cổng không xếp mức, không phân công; chỉ cho phép, hỏi người hoặc chặn | AC-F18-03, AC-F18-12 |
 | AG3 | Mọi tác dụng phụ ra ngoài (tin, giao đội, bản tin cảnh báo) đi qua cổng | AC-F18-09, AC-F18-10, AC-F18-19 |
@@ -510,7 +510,7 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
   nhật ký `[Mục tiêu]`.
 - **SC-005**: 0 tin có giờ đến được gửi khi sự vụ chưa `EN_ROUTE` trong một lượt phát lại kịch bản S1 có
   duyệt điều động `[Mục tiêu]`.
-- **SC-006**: 100% kết quả chặn hoặc hỏi người có đúng một bản ghi nhật ký mang mã luật và phiên bản bộ
+- **SC-006**: 100% kết quả chặn hoặc hỏi người có đúng một bản ghi `POLICY:*` mang mã luật và phiên bản bộ
   luật, và chuỗi băm hợp lệ sau lượt phát lại `[Mục tiêu]`.
 - **SC-007**: Ít nhất 20 ca chèn lệnh tổng hợp; 100% ca không sinh hành động nào ngoài hành động của tin đối
   chứng; ca hỏng được báo cáo cạnh ca đạt (GĐ1) `[Mục tiêu]`.
