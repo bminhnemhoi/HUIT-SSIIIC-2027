@@ -149,6 +149,43 @@ def test_self_reported_safe_after_evacuation():
     assert not analyse("Tạm thời an toàn nhưng nước vẫn lên chậm").says_already_safe
 
 
+# --- F06 T003 (AC-F06-05): tuổi và tháng viết tắt cho luật tính mạng của F11 đủ dữ kiện.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha co ong 80t, nuoc dang len nhanh",
+        "nha co ong 80 t, nuoc dang len nhanh",
+        "nha co ong 80tuoi, nuoc dang len nhanh",
+    ],
+)
+def test_elderly_from_age_abbreviation(text):
+    f = analyse(text)
+    assert Vulnerable.NGUOI_GIA in f.vulnerable
+    assert f.water_trend == WaterTrend.DANG_LEN
+
+
+def test_newborn_from_month_abbreviation():
+    v = analyse("be 2th, nuoc ngap toi giuong").vulnerable
+    assert Vulnerable.TRE_SO_SINH in v
+    assert Vulnerable.TRE_EM not in v
+
+
+# --- F06 T004 (AC-F06-07): thiếu người là thiếu chỗ trên ghe.
+@pytest.mark.parametrize(
+    ("text", "n"),
+    [
+        ("nha co muoi hai nguoi ket tren mai", 12),
+        ("hai muoi nguoi o nha van hoa thon", 20),
+        ("hai muoi mot nguoi dang cho cuu", 21),
+        ("vai chuc nguoi o nha van hoa", None),
+        ("ba nguoi dang ket", 3),
+        ("ba ngoai dang ket tren mai", None),
+    ],
+)
+def test_compound_number_words_count(text, n):
+    assert analyse(text).people_count == n
+
+
 # ---- lỗi thật tìm thấy khi dò thử tin gõ trực tiếp (10/12/2026), giữ để không tái phát
 
 

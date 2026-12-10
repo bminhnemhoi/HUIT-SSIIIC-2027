@@ -57,3 +57,25 @@ def test_phone_split_by_an_ignorable_or_blank_character_is_blocked(mark):
 def test_phone_typed_as_keycap_emoji_digits_is_blocked():
     keycaps = "".join(f"{d}\ufe0f\u20e3" for d in "0900000123")  # "0️⃣9️⃣0️⃣…"
     assert evaluate(_a(f"goi {keycaps} nhe")).verdict == Verdict.CHAN
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "0900 - 000 - 125",
+        "0900  000 126",
+        "0900/000/127",
+        "0900,000,123",
+        "+84 (0) 900 000 123",
+        "0084 900 000 123",
+        "0257 3823 456",  # máy bàn
+        "(0257) 3823 456",
+    ],
+)
+def test_phone_formats_the_old_pattern_missed_are_blocked(raw):
+    """Rà soát sau khi gộp #27 với #46: các dạng này từng tới LLM đám mây nguyên văn (POL-003 cho phép)."""
+    assert evaluate(_a(f"Nhà bà Lan kẹt trên mái, gọi {raw} nhé")).verdict == Verdict.CHAN
+
+
+def test_coordinates_are_not_phones():
+    assert evaluate(_a("kẹt trên mái 12.8896, 109.2570 và 12,8896; 109,2570")).verdict == Verdict.CHO_PHEP

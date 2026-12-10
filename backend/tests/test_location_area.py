@@ -241,6 +241,20 @@ def test_in_area_follow_up_reopens_an_out_of_area_report(center):
     assert center.propose_dispatch()["assignments"][0]["incident_id"] == a.incident_id
 
 
+def test_in_area_coordinates_follow_up_reopens_an_out_of_area_report(center):
+    """Cùng số, tọa độ đúng gửi sau tọa độ nhầm (cách hàng trăm km): luật cùng số R3 không coi đó là hai nhà."""
+    a = center.ingest(HA_NOI, Channel.SMS, phone="0900000203")
+    b = center.ingest(
+        f"Em gửi nhầm, vị trí đúng {HOA_THINH[0]}, {HOA_THINH[1]}", Channel.SMS, phone="0900000203"
+    )
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.location.in_area is True
+    assert inc.triage is not None
+    assert inc.triage.category.value == "P1"
+
+
 def test_out_of_area_follow_up_never_replaces_an_in_area_location(center):
     a = center.ingest(MSG_A, Channel.SMS, phone="0900000202")
     before = center.incident(a.incident_id).location
