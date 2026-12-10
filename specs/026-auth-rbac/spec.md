@@ -340,9 +340,9 @@ Tính năng không dùng LLM.
 | AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | T002, T003 (GĐ1) |
 | AC-F26-06 | Chưa | — | T005 |
 | AC-F26-07 | Chưa | — | T005 |
-| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện do F12 làm (việc luồng sự kiện cho điểm đọc) |
+| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện ở F12-T059 |
 | AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
-| AC-F26-10 | Chưa | `backend/src/cuunan/api/main.py:278,288` (bắt đầu và dừng phát lại không đòi danh tính) | T006 khẳng định điểm vào có kiểm quyền; kiểm thử và cài đặt `quan_tri` cho điều khiển phát lại do F04 làm (GĐ1) |
+| AC-F26-10 | Chưa | `backend/src/cuunan/api/main.py:278,288` (bắt đầu và dừng phát lại không đòi danh tính) | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
 | AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
 | AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
 | AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |

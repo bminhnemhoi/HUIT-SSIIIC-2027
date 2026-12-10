@@ -206,8 +206,8 @@ nhóm (Vai A) phân sau.
 - **User Story 1**: T001 không phụ thuộc. Ô hạ P1 và bác bỏ ở GĐ0 do F18 làm (F18-T012 kiểm thử, F18-T017 luật);
   F26 không làm lại. T003 trước T004.
 - **User Story 2**: không phụ thuộc; dùng lại cách dựng S1 của `backend/tests/test_replay.py::test_s1_scenario_safety_bar`.
-- **User Story 3**: cần T003. Điều khiển phát lại đòi `quan_tri` do F04 làm (cả kiểm thử lẫn cài đặt, ở tasks.md của F04); T006
-  chỉ khẳng định điểm vào đó có trong bảng quyền. Luồng sự kiện và phía giao diện của điểm đọc do F12 làm.
+- **User Story 3**: cần T003. Điều khiển phát lại đòi `quan_tri` do F04 làm (F04-T039 kiểm thử, F04-T046 cài đặt); T006
+  chỉ khẳng định điểm vào đó có trong bảng quyền. Luồng sự kiện và phía giao diện của điểm đọc do F12-T059 làm.
 - **User Story 4**: cần T003. Quyền đổi chế độ lấy theo bảng quyền của F19 (POL-013), F26 chỉ ghi dòng vào `PERMISSIONS`.
 - **User Story 5**: cần User Story 3. T019 trước T020; T020 trước T021, T022, T023; T024 sau T020.
 - **Spec khác dùng bảng quyền**: F32, F38, F40 (và F19) thêm dòng của mình vào `PERMISSIONS` khi làm điểm vào; T006 bắt
