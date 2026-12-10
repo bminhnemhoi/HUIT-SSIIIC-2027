@@ -138,3 +138,29 @@ def test_ambiguous_bare_name_needs_evidence_or_hint():
 def test_district_name_is_not_taken_as_commune():
     m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("nhà ở huyện Tây Hòa")
     assert m is None or m.score < 1
+
+
+def _zone_feature(zone_id: str, source: str | None) -> dict:
+    props = {"zone_id": zone_id, "depth_class": "1_2m"}
+    if source is not None:
+        props["source"] = source
+    ring = [[109, 12], [110, 12], [110, 13], [109, 13], [109, 12]]
+    return {"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": [ring]}}
+
+
+def test_flood_layer_knows_which_zones_are_illustrative(tmp_path):
+    gj = {
+        "type": "FeatureCollection",
+        "depth_classes": {"1_2m": "1 đến 2 m"},
+        "features": [
+            _zone_feature("A", "minh_hoa_tong_hop"),
+            _zone_feature("B", "synthetic"),  # tên cũ của cùng loại dữ liệu
+            _zone_feature("C", "copernicus_ems"),
+            _zone_feature("D", None),
+        ],
+    }
+    p = tmp_path / "f.geojson"
+    p.write_text(json.dumps(gj), encoding="utf-8")
+    zones = FloodLayer.load(p).zones
+    assert [z.illustrative for z in zones] == [True, True, False, False]
+    assert zones[0].depth_label == "1 đến 2 m"

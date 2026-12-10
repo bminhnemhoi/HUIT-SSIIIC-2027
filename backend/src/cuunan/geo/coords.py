@@ -13,6 +13,11 @@ _COORD = re.compile(r"(?<![\d.])(-?\d{1,2}\.\d{3,8})\s*[,;\s]\s*(-?\d{2,3}\.\d{3
 
 EARTH_R_M = 6_371_000.0
 
+# Lớp ngập MINH HỌA: đa giác tổng hợp cho demo, không phải quan trắc hay dự báo. "synthetic" là tên cũ của cùng loại
+# dữ liệu. Bằng chứng từ các vùng này chỉ để giải thích, không bao giờ cộng vào độ tin cậy (fusion/evidence.py).
+ILLUSTRATIVE_SOURCE = "minh_hoa_tong_hop"
+ILLUSTRATIVE_SOURCES = frozenset({ILLUSTRATIVE_SOURCE, "synthetic"})
+
 
 def find_coordinates(text: str) -> tuple[float, float] | None:
     for m in _COORD.finditer(text):
@@ -50,13 +55,22 @@ class FloodZone:
     source: str
     depth_class: str | None
     polygons: tuple[tuple[tuple[tuple[float, float], ...], ...], ...]
+    depth_label: str | None = None  # mô tả tiếng Việt của depth_class (khóa depth_classes của tệp)
+
+    @property
+    def illustrative(self) -> bool:
+        """Vùng minh họa (dữ liệu tổng hợp): hiện ra để giải thích, không phải bằng chứng xác nhận."""
+        return self.source in ILLUSTRATIVE_SOURCES
 
     def contains(self, lat: float, lon: float) -> bool:
         return any(_in_polygon(lon, lat, [list(map(list, r)) for r in poly]) for poly in self.polygons)
 
 
 class FloodLayer:
-    """Lớp vùng ngập (GeoJSON Polygon/MultiPolygon). Dùng làm bằng chứng ``vung_ngap``."""
+    """Lớp vùng ngập (GeoJSON Polygon/MultiPolygon). Dùng làm bằng chứng ``vung_ngap``.
+
+    Thuộc tính ``source`` của từng vùng cho biết vùng có phải minh họa không (``FloodZone.illustrative``).
+    """
 
     def __init__(self, zones: list[FloodZone], version: str) -> None:
         self.zones = zones
@@ -67,6 +81,7 @@ class FloodLayer:
         if not path.exists():
             return cls([], "none")
         gj = json.loads(path.read_text(encoding="utf-8"))
+        depth_labels = gj.get("depth_classes") or {}
         zones: list[FloodZone] = []
         for i, feat in enumerate(gj.get("features", [])):
             geom, props = feat.get("geometry") or {}, feat.get("properties") or {}
@@ -85,6 +100,7 @@ class FloodLayer:
                     source=str(props.get("source", "unknown")),
                     depth_class=props.get("depth_class"),
                     polygons=frozen,
+                    depth_label=depth_labels.get(props.get("depth_class")),
                 )
             )
         return cls(zones, f"{path.name}:{len(zones)}")

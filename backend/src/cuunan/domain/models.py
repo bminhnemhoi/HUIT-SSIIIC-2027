@@ -40,6 +40,8 @@ Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
 
 # Lý do hiển thị và ghi nhật ký khi tọa độ nằm ngoài địa bàn hoạt động (hợp đồng C2 với web).
 OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
+# Nhãn của bằng chứng lấy từ lớp ngập minh họa (đa giác tổng hợp cho demo): hiện ra, nhưng không bao giờ là xác nhận.
+ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
 
 
 def new_id(prefix: str) -> str:
@@ -164,11 +166,16 @@ class EvidenceItem(Strict):
     at: datetime
     callback_result: CallbackResult | None = None
     weight: float = Field(default=0.0, ge=-1.0, le=1.0)  # đóng góp vào điểm tin cậy
+    # Dữ liệu minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào C, không phải nguồn độc lập
+    # hay xác nhận.
+    illustrative: bool = False
 
     @model_validator(mode="after")
     def _callback_consistency(self) -> EvidenceItem:
         if (self.type == EvidenceType.GOI_LAI) != (self.callback_result is not None):
             raise ValueError("chỉ bằng chứng loại goi_lai mới có callback_result, và bắt buộc phải có")
+        if self.illustrative and (self.type == EvidenceType.GOI_LAI or self.weight != 0.0):
+            raise ValueError("bằng chứng minh họa không phải kết quả gọi lại và không có trọng số")
         return self
 
 

@@ -107,6 +107,16 @@ def test_flood_zones_and_clock(client):
     assert client.get("/health").json()["now"]
 
 
+def test_incident_detail_marks_illustrative_flood_evidence(client):
+    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    d = client.get(f"/api/incidents/{iid}").json()
+    zone = [e for e in d["evidence"] if e["type"] == "vung_ngap"]
+    assert zone, "MSG_A nằm trong vùng ngập tổng hợp của conftest"
+    assert zone[0]["illustrative"] is True
+    assert zone[0]["detail"].startswith("Vùng ngập minh họa (dữ liệu tổng hợp)")
+    assert all(e["illustrative"] is False for e in d["evidence"] if e["type"] != "vung_ngap")
+
+
 def _slow_scenario(data_dir):
     """Tin đầu phát ngay, các tin sau cách một giờ: phát ở tốc độ 1 thì vẫn đang chạy suốt bài kiểm thử."""
     folder = data_dir / "scenarios" / "T-RUNNING"
