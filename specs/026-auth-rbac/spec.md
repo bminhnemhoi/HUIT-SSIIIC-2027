@@ -57,6 +57,15 @@ quan trong tasks.md.
   Nhận. Phạm vi mở rộng từ danh sách mã xã sang đơn vị hành chính, mã tỉnh mở rộng thành các xã thuộc tỉnh. Phạm vi chỉ
   lấy từ tài khoản đã đăng nhập, không tham số nào của yêu cầu đổi được. Dòng quyền theo `contracts/tenancy-scope.md` mục
   4 của F33; mã do F33-T019 làm. Căn cứ: Tiến hỏi ở PR #37 (F33, câu Q3).
+- H: Liên thông 112/113 của F36 (GĐ2+) cần một chủ thể loại đối tác và các thao tác `interop.*`; F26 có nhận không?
+  → Đ: Nhận, theo cùng khuôn với chủ thể loại nút của F34. (1) Chủ thể đối tác mang loại tác nhân riêng `partner`, không
+  dùng `system`: AC-F26-06 chỉ cho `system` ở bước máy tự làm, nên đối tác dùng `system` thì nhật ký không phân biệt được
+  máy của cơ quan khác với máy của mình. (2) Chủ thể đối tác không mang vai nào; chỉ có các phạm vi đọc, ghi liên thông
+  theo research.md R-08 của F36. Mọi thao tác nội bộ (duyệt, đổi mức, đổi trạng thái, điều động) bị từ chối mặc định.
+  (3) Vùng của đối tác lấy từ sổ đối tác đã kích hoạt, không tham số nào của yêu cầu đổi được, như phạm vi ở F33.
+  (4) Các thao tác `interop.*` của người là dòng trong cùng bảng quyền của máy chủ. Lần kích hoạt cần người thứ hai khác
+  người nhập: máy chủ kiểm, không dựa vào giao diện; nhật ký ghi mã cả hai người. Thiết kế và việc thuộc F36 (F36-T011,
+  F36-T021); ma trận quyền của F26 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #44 (F36, câu Q4); FR-001; AC-F26-06.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
