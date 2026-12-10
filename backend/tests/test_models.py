@@ -387,7 +387,12 @@ class TestNewSemanticChecks:
         """Không chặn ở hợp đồng: luật chính sách từ chối người không vai và ghi lần chặn (POL-001, POL-005, POL-011)."""
         from cuunan.domain.models import ProposedAction
 
-        ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.HUMAN, actor_id="khong-ro-danh-tinh")
+        ProposedAction(
+            action="XUAT_BAO_CAO",
+            actor_kind=ActorKind.HUMAN,
+            actor_id="khong-ro-danh-tinh",
+            payload={"audience": "noi_bo"},
+        )
 
     def test_plan_wide_assignment_check_names_the_plan(self):
         from cuunan.domain.models import ProposedAction

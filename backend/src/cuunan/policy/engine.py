@@ -8,6 +8,8 @@ khi đang phát lại) để không lẫn giờ máy giữa các dòng khác.
 
 from __future__ import annotations
 
+import logging
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -42,6 +44,22 @@ RULES: tuple[Rule, ...] = (
 )
 POLICY_VERSION = "policy-2026.12.11.4"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
+log = logging.getLogger(__name__)
+CRASH_REASON_VI = "Luật gặp lỗi khi xét hành động: chặn để an toàn, cần kiểm tra luật"
+
+
+def _rule_id(rule: Rule) -> str:
+    """Mã của luật theo mô-đun chứa nó; hàm không thuộc mô-đun luật nào mang mã ``POL-000``."""
+    return str(getattr(sys.modules.get(rule.__module__), "RULE_ID", "POL-000"))
+
+
+def _run(rule: Rule, action: ProposedAction) -> PolicyVerdict | None:
+    """Đóng khi lỗi (F18 T034, AC-F18-11): luật ném lỗi là ``CHAN`` mang mã của chính luật đó, không bao giờ là cho qua."""
+    try:
+        return rule(action)
+    except Exception:
+        log.exception("luật %s lỗi khi xét %s", _rule_id(rule), action.action)
+        return PolicyVerdict(rule_id=_rule_id(rule), verdict=Verdict.CHAN, reason_vi=CRASH_REASON_VI)
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +94,7 @@ class PolicyEngine:
         self._clock = clock  # None: nhật ký tự lấy giờ máy
 
     def check(self, action: ProposedAction) -> PolicyDecision:
-        verdicts = tuple(v for rule in self._rules if (v := rule(action)) is not None)
+        verdicts = tuple(v for rule in self._rules if (v := _run(rule, action)) is not None)
         final = max((v.verdict for v in verdicts), key=_RANK.__getitem__, default=Verdict.CHO_PHEP)
         decision = PolicyDecision(final, verdicts)
         if final != Verdict.CHO_PHEP and self._ledger is not None:

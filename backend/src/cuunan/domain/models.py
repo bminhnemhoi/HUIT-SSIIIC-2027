@@ -396,6 +396,14 @@ _RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
 # Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
 # còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
 _INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
+# Khóa ngữ cảnh bắt buộc theo loại hành động (F18 T034, AC-F18-11): thiếu khóa thì luật không có gì để xét và dễ "mở"
+# (ví dụ POL-006 coi thiếu audience là bản nháp nội bộ). Giá trị None vẫn tính là có khóa.
+_CONTEXT_KEYS: dict[str, tuple[str, ...]] = {
+    "DOI_MUC_UU_TIEN": ("from", "to"),
+    "DAT_TRANG_THAI": ("to",),
+    "GOI_LLM_DAM_MAY": ("text",),
+    "XUAT_BAO_CAO": ("audience",),
+}
 
 
 class ProposedAction(Strict):
@@ -424,6 +432,9 @@ class ProposedAction(Strict):
             raise ValueError(f"{self.action} phải có incident_id")
         if self.action == "GIAO_NHIEM_VU" and not (self.incident_id or self.payload.get("plan_id")):
             raise ValueError("GIAO_NHIEM_VU phải có incident_id, hoặc plan_id khi xét cả phương án")
+        missing = [k for k in _CONTEXT_KEYS.get(self.action, ()) if k not in self.payload]
+        if missing:
+            raise ValueError(f"{self.action} thiếu khóa ngữ cảnh trong payload: {', '.join(missing)}")
         return self
 
 

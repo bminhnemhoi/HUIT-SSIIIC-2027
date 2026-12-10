@@ -3,6 +3,7 @@
 Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao nhiệm vụ, đổi mức ưu tiên, xuất báo cáo, gọi LLM đám mây, đổi trạng thái sự vụ) được đóng gói thành một `ProposedAction`. Trước khi thực hiện, hành động đi qua `PolicyEngine` (`backend/src/cuunan/policy/engine.py`). Đây là bất biến 3 trong `AGENTS.md`.
 
 - **Kết quả:** `CHO_PHEP`, `HOI_NGUOI` (cần người duyệt) hoặc `CHAN`. Khi nhiều luật cùng áp dụng: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
+- **Đóng khi lỗi (AC-F18-11, F18 T034):** luật ném lỗi thì cổng coi là `CHAN` mang mã của chính luật đó, có bản ghi như mọi lần chặn. `ProposedAction` thiếu khóa ngữ cảnh bắt buộc bị từ chối ngay khi tạo: `DOI_MUC_UU_TIEN` cần `from` và `to`, `DAT_TRANG_THAI` cần `to`, `GOI_LLM_DAM_MAY` cần `text`, `XUAT_BAO_CAO` cần `audience`. Trước đây thiếu `audience` thì POL-006 coi là bản nháp nội bộ và cho qua.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
 - **Phiên bản hiện tại:** `policy-2026.12.11.4` (11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
   `truc_xa`, `chi_huy`; `.2` coi lý do toàn khoảng trắng hoặc ký tự vô hình là không có lý do ở POL-001, và bắt POL-005

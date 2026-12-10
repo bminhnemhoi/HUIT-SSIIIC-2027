@@ -9,7 +9,9 @@ from cuunan.policy import PolicyEngine, PolicyViolationError
 
 
 def _action():
-    return ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.SYSTEM, actor_id="s")
+    return ProposedAction(
+        action="XUAT_BAO_CAO", actor_kind=ActorKind.SYSTEM, actor_id="s", payload={"audience": "noi_bo"}
+    )
 
 
 def test_block_beats_ask_beats_allow():
