@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo } from "./commands";
+import { qk } from "./keys";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -29,20 +30,7 @@ import type {
   TicketStatus,
 } from "./types";
 
-export const qk = {
-  health: ["health"] as const,
-  meta: ["meta"] as const,
-  incidents: ["incidents"] as const,
-  incident: (id: string) => ["incident", id] as const,
-  reviews: ["reviews"] as const,
-  teams: ["teams"] as const,
-  plans: ["plans"] as const,
-  outbox: ["outbox"] as const,
-  ledger: ["ledger"] as const,
-  sitrep: ["sitrep"] as const,
-  replay: ["replay"] as const,
-  flood: ["flood-zones"] as const,
-};
+export { qk };
 
 /* ------------------------------------------------------------------ đọc */
 
