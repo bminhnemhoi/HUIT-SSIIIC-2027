@@ -395,15 +395,16 @@ class Deduplicator:
     def decide(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchDecision:
         open_ = [i for i in incidents if i.state in _OPEN]
         same = [i for i in open_ if req.contact_ref and req.contact_ref in _contacts(i)]
+        new_keys = household_keys(text, self.admin_names)  # một lần cho mọi sự vụ đang mở
         merges: list[MatchResult] = []
         flags: list[FlagCandidate] = []
         if same:
-            merges, flags = self._same_contact(req, text, same)
+            merges, flags = self._same_contact(req, text, same, new_keys)
         same_ids = {i.incident_id for i in same}
         for inc in open_:
             if inc.incident_id in same_ids:
                 continue  # cặp cùng số đã xét theo R3 ở trên, kể cả khi khác xã (đứng trước chặn cứng)
-            assessed = self._assess(req, text, inc)
+            assessed = self._assess(req, text, inc, new_keys)
             if assessed is None:
                 continue  # đã đóng, ngoài cửa sổ, hoặc chặn cứng: không gộp, không cờ
             m, soft = assessed
@@ -423,11 +424,10 @@ class Deduplicator:
         return MatchDecision(MatchKind.MOI)
 
     def _same_contact(
-        self, req: ExtractedRequest, text: str, same: list[Incident]
+        self, req: ExtractedRequest, text: str, same: list[Incident], new_keys: set[str]
     ) -> tuple[list[MatchResult], list[FlagCandidate]]:
         """Luật cùng số liên lạc (F09 research R3): bằng chứng dương thì gộp; tin cập nhật thì gộp khi số chỉ có một
         sự vụ đang mở; còn lại gắn cờ tới mọi sự vụ của số đó."""
-        new_keys = household_keys(text, self.admin_names)
         folded = _folded_words(text)
         other = _OTHER_HOUSEHOLD.search(folded)
         signals = _ContactSignals(new_keys, other.group() if other else None, bool(_GROUP.search(folded)))
@@ -466,7 +466,7 @@ class Deduplicator:
                 why = f"tin không nêu hộ nào mà số này có {len(same)} sự vụ đang mở"
             else:
                 why = "không có bằng chứng cùng hộ hay gần nhau"
-            scored = self._score(req, text, inc)
+            scored = self._score(req, text, inc, new_keys)
             flags.append(
                 FlagCandidate(
                     inc.incident_id,
@@ -514,14 +514,19 @@ class Deduplicator:
             evidence.append("cùng " + ", ".join(sorted(shared)))
         return evidence, None
 
-    def _score(self, req: ExtractedRequest, text: str, inc: Incident) -> MatchResult | None:
-        assessed = self._assess(req, text, inc)
+    def _score(
+        self, req: ExtractedRequest, text: str, inc: Incident, new_keys: set[str] | None = None
+    ) -> MatchResult | None:
+        assessed = self._assess(req, text, inc, new_keys)
         return None if assessed is None else assessed[0]
 
     def _assess(
-        self, req: ExtractedRequest, text: str, inc: Incident
+        self, req: ExtractedRequest, text: str, inc: Incident, new_keys: set[str] | None = None
     ) -> tuple[MatchResult, str | None] | None:
-        """(điểm và lý do, mâu thuẫn mềm) của tin với một sự vụ; ``None`` nếu bỏ qua hoặc chặn cứng."""
+        """(điểm và lý do, mâu thuẫn mềm) của tin với một sự vụ; ``None`` nếu bỏ qua hoặc chặn cứng.
+
+        ``new_keys``: khóa hộ của tin, ``decide`` tính một lần cho mọi sự vụ đang mở.
+        """
         if inc.state not in _OPEN:
             return None
         if req.received_at - inc.last_update_at > self.window and req.contact_ref not in _contacts(inc):
@@ -531,12 +536,22 @@ class Deduplicator:
             return None
         # Cùng số liên lạc không gộp ở đây: luật R3 (``_same_contact``) xét cặp đó; hàm này chỉ cho điểm cờ.
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
-        new_keys = household_keys(text, self.admin_names)
+        if new_keys is None:
+            new_keys = household_keys(text, self.admin_names)
         if _hamlet_conflict(new_keys, prof.keys):
             return None
         reasons: list[str] = []
         score = 0.0
-        if a.resolution in _PRECISE and b.resolution in _PRECISE and a.lat is not None and b.lat is not None:
+        if (
+            a.resolution in _PRECISE
+            and b.resolution in _PRECISE
+            and a.lat is not None
+            and b.lat is not None
+            # Tọa độ ngoài địa bàn là vị trí gửi nhầm (như luật R3): không chặn "xa hơn bán kính" và không cộng điểm
+            # gần; tin của hàng xóm có ghim đúng vẫn so được với sự vụ P1 mang ghim sai, theo xã và khóa hộ.
+            and a.in_area is not False
+            and b.in_area is not False
+        ):
             d = haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
             if d > self.radius_m:
                 return None

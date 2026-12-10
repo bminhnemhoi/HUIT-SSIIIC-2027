@@ -688,3 +688,37 @@ def test_same_hamlet_with_another_unit_word_can_merge():
     )
     assert m is not None
     assert any("my xuan" in r for r in m.reasons)
+
+
+# --- Rà soát sau khi gộp #27 với #46: luật R3 đã bỏ qua tọa độ ngoài địa bàn khi so khoảng cách, nhưng phần cho điểm
+# (tin khác số) vẫn coi nó là "xa hơn bán kính": tin của hàng xóm có ghim đúng không bao giờ gộp, cũng không gắn cờ, với
+# sự vụ P1 mang ghim gửi nhầm.
+def test_out_of_area_pin_does_not_block_a_report_from_another_number():
+    d = _dedup()
+    far = _req("a", contact="pii://contact/1", lat=21.0285, lon=105.8542)
+    far = far.model_copy(update={"location": far.location.model_copy(update={"in_area": False})})
+    first = new_incident(far)
+    text = "Nhà bà H. thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước lên"
+    d.remember(first.incident_id, text)
+    req = _req("b", contact="pii://contact/2", lat=12.8896, lon=109.257, at=T0 + timedelta(minutes=5))
+    m = d.best_match(req, text, [first])
+    assert m is not None
+    assert not any("cách nhau" in r for r in m.reasons)
+
+
+def test_neighbours_correct_pin_reopens_an_out_of_area_p1(center):
+    a = center.ingest(
+        "Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước lên, 21.0285, 105.8542",
+        Channel.WEB,
+        phone="0900000161",
+    )
+    assert center.incident(a.incident_id).location.in_area is False
+    b = center.ingest(
+        "Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh 4 người kẹt trên mái nước lên 12.8896, 109.2570",
+        Channel.WEB,
+        phone="0900000162",
+    )
+    assert b.merged
+    inc = center.incident(a.incident_id)
+    assert inc.location.in_area is True
+    assert b.priority == "P1"
