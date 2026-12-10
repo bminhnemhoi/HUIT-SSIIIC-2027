@@ -24,7 +24,7 @@
 - `prompt.json`: `{"version", "system", "output_schema"}`; `output_schema` là JSON Schema của `LlmFields`. Thành phần `prompt` có thêm trường
   `schema_sha256` để phân loại thay đổi (research.md R-13).
 - `triage.json`: `{"weights": {L,V,W,R,N,I}, "p2_min_u", "wait_saturate_min", "model_version"}`; tổng trọng số = 1 (sai số 1e-9).
-- `fusion.json`: `{"key_weights", "group_mismatch_penalty", "count_mismatch_penalty"}`.
+- `fusion.json`: `{"key_weights", "group_mismatch_penalty", "count_mismatch_penalty", "radius_m", "window_min", "text_threshold"}`.
 - Giấy phép: `LicenseRef-cuunan` cho tệp của dự án; `LicenseRef-provider-terms` cho mô hình đám mây; còn lại theo SPDX và danh sách cho phép
   của `tools/check_licenses.py`. Thành phần có `NC`, `AGPL`, `GPL`, `SSPL`, `Elastic`, hay không rõ bị từ chối khi đăng ký (AC-F37-31).
 - `llm_local` có `training_run_id` thì `training record` phải có trước, `output.gguf_sha256` khớp `sha256` (AC-F37-36).

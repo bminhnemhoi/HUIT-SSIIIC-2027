@@ -114,7 +114,7 @@ R-02) là `sha256` của bản. `ruleset_version`, `policy_version` nằm ngoài
 
 `ReleaseComponents` (chỉ trong bộ nhớ, không lưu): bộ thành phần đã nạp mà `ReleaseResolver.current()` trả: `release_id`, `llm_model`
 (tên trong Ollama), `cloud_models`, `prompt_text`, `prompt_version`, `triage_weights`, `p2_min_u`, `wait_saturate_min`, `fusion_key_weights`,
-`fusion_penalties`. Bản khởi đầu lấy đúng các hằng số hiện có (mục 6).
+`fusion_penalties`, `dedup_radius_m`, `dedup_window_min`, `dedup_text_threshold`. Bản khởi đầu lấy đúng các hằng số hiện có (mục 6).
 
 ### 2.6 `GateRun` và `GateStep`
 
@@ -258,7 +258,7 @@ DANG_CHAY, TAM_DUNG ──(người dừng)──► DUNG
 | `llm_cloud` | `claude-haiku-5-5`, `claude-opus-5-5` | `backend/src/cuunan/config.py:49-50` |
 | `prompt` | `extract-v2`, lời nhắc hệ thống, lược đồ `LlmFields` | `backend/src/cuunan/extraction/llm.py:21,39` |
 | `triage_params` | `WEIGHTS`, `P2_MIN_U = 40.0`, `WAIT_SATURATE_MIN = 360.0`, `mcda-v2` | `backend/src/cuunan/triage/scoring.py:39-50` |
-| `fusion_params` | `GROUP_MISMATCH_PENALTY = 0.4`, `COUNT_MISMATCH_PENALTY = 0.2`, `KEY_WEIGHTS` | `backend/src/cuunan/fusion/dedup.py:48-51` |
+| `fusion_params` | `GROUP_MISMATCH_PENALTY = 0.4`, `COUNT_MISMATCH_PENALTY = 0.2`, `KEY_WEIGHTS`; `dedup_radius_m = 800`, `dedup_window_min = 1440`, `dedup_text_threshold = 0.55` | `backend/src/cuunan/fusion/dedup.py:48-51`, `backend/src/cuunan/config.py:62-64` |
 
 Bản khởi đầu không có `release_id` (ghi `None`) và luôn có sẵn khi bảng `model_release_active` rỗng (AC-F37-28).
 

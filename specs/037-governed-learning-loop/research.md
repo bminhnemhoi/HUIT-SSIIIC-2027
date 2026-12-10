@@ -33,7 +33,8 @@ ngày 10/12/2026.
       bản và cờ `opaque: true`; số đo trôi dạt hằng ngày theo dõi thay đổi phía nhà cung cấp.
     - `prompt`: lời nhắc hệ thống và lược đồ đầu ra (`LlmFields` dạng JSON Schema), băm theo byte.
     - `triage_params`: trọng số và ngưỡng xếp mức của F11 (`WEIGHTS`, `P2_MIN_U`, `WAIT_SATURATE_MIN`) trong một tệp JSON.
-    - `fusion_params`: ngưỡng và trọng số gộp trùng của F09 (`KEY_WEIGHTS`, các mức phạt) trong một tệp JSON.
+    - `fusion_params`: ngưỡng và trọng số gộp trùng của F09 (`KEY_WEIGHTS`, các mức phạt, bán kính, cửa sổ thời gian, ngưỡng văn bản)
+      trong một tệp JSON.
     - `asr`, `vision`: khi F20, F21 đăng ký.
   - Bảng kê ghi thêm `ruleset_version` (hiện `RULESET_VERSION`) và phiên bản bộ luật đang chạy lúc đăng ký, để đọc lại sau; hai giá trị này
     không thuộc mã băm, vì bộ quy tắc và bộ luật thay theo quy trình riêng.
@@ -60,7 +61,7 @@ ngày 10/12/2026.
     ở T097.
   - Khi bảng rỗng (máy mới cài), bộ phân giải trả bản khởi đầu: các hằng số hiện có trong mã, nhà cung cấp `none`, và hiện "chưa có bản phát
     hành đã duyệt" (AC-F37-28).
-- **Lý do**: hằng số rải ở `triage/scoring.py:39-50`, `fusion/dedup.py:48-51`, `extraction/llm.py:21`, `config.py:48` không đổi được lúc chạy
+- **Lý do**: hằng số rải ở `triage/scoring.py:39-50`, `fusion/dedup.py:48-51`, `extraction/llm.py:21`, `config.py:48,62-64` không đổi được lúc chạy
   và không ghi được bản nào đã quyết một sự vụ. Đọc một lần mỗi tin giữ tính tất định của từng quyết định.
 - **Loại**: đổi bằng biến môi trường và khởi động lại: mất tin đang xử lý, không có bản ghi ai đổi, không quay về được khi người trực không
   có quyền vào máy.
@@ -167,7 +168,9 @@ ngày 10/12/2026.
   - Mô hình nền: Gemma 4 E4B (mô hình đích của máy thí điểm theo AGENTS.md mục 6) hoặc Qwen3 1,7B và 4B; cả ba ghi `license:apache-2.0` trên
     Hugging Face ngày 10/12/2026. Gemma 3 dùng điều khoản riêng của Google, không dùng.
   - Thư viện: `transformers` 5.27.0, `peft` 0.22.0 (LoRA), `trl` 1.20.0 (huấn luyện có giám sát), `datasets` 5.2.0, `accelerate` 1.16.0,
-    `torch` 2.15.0; đều Apache-2.0 hay BSD theo PyPI ngày 10/12/2026. Ghim phiên bản khi thêm.
+    `torch` 2.15.0; năm gói đầu Apache-2.0, `torch` dùng biểu thức SPDX ghép chỉ gồm giấy phép dễ dãi (Apache-2.0, Apache-2.0 WITH
+    LLVM-exception, BSD-2-Clause, BSD-3-Clause, BSL-1.0, ISC, MIT, Zlib), theo PyPI ngày 10/12/2026. Ghim phiên bản khi thêm; bộ kiểm
+    giấy phép phải đọc được biểu thức ghép (T123).
   - Mục tiêu học: chỉ các trường của `LlmFields` (trích xuất), định dạng hội thoại: lời nhắc hệ thống của bản đang chạy + văn bản đã che →
     JSON đúng lược đồ. Không có trường mức ưu tiên hay phân công (AC-F37-15, AC-F37-38).
   - Ollama hiện hành **không còn nạp bộ điều hợp LoRA** (`server/create.go`: "LoRA adapters are no longer supported"; lệnh `ADAPTER` trong

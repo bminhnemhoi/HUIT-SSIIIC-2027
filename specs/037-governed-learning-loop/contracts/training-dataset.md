@@ -64,9 +64,12 @@ Giữ nguyên: thôn, xã, huyện cũ, tỉnh, tuổi, số người, nhóm d�
 
 ## 5. Hồ sơ huấn luyện (`tools/training/`)
 
-- `train.py --dataset DIR --base DIR --out DIR --seed N`: kiểm mạng trước (mở kết nối TCP tới 1.1.1.1:443 và tới `huggingface.co:443`; một kết
-  nối thành công thì thoát mã 6); kiểm `data.jsonl` không có tin nào trùng chỉ mục loại trừ (chỉ mục chép kèm tập, AC-F37-37); huấn luyện LoRA;
-  gộp; lưu Safetensors; ghi `run.json` (data-model.md mục 2.4).
+- `preflight.py --dataset DIR [--probe HOST:PORT ...]`: chỉ dùng thư viện chuẩn, chạy trước khi nạp `torch`. Kiểm mạng (mặc định mở kết nối
+  TCP tới 1.1.1.1:443 và tới `huggingface.co:443`; một kết nối thành công thì thoát mã 6); kiểm `data.jsonl` không có tin nào trùng chỉ mục
+  loại trừ hay mang dấu diễn tập (chỉ mục chép kèm tập; vi phạm thì in `label_ids` và thoát mã 7, AC-F37-37). Đạt thì in JSON
+  `{network_probe, exclusion_index_sha256, checked_items}` và thoát 0.
+- `train.py --dataset DIR --base DIR --out DIR --seed N`: gọi `preflight.py` trước tiên và thoát theo mã của nó; huấn luyện LoRA; gộp; lưu
+  Safetensors; ghi `run.json` (data-model.md mục 2.4) kèm kết quả của `preflight.py`.
 - `export_gguf.py --in DIR --quant Q4_K_M --llama-cpp PATH`: gọi `convert_hf_to_gguf.py` và `llama-quantize`; ghi `gguf_sha256` và phiên bản llama.cpp
   vào `run.json`.
 - Kết quả chỉ vào hệ thống qua `cuunan-learning training record` rồi `release register` (contracts/learning-cli.md).

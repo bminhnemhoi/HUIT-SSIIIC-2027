@@ -28,7 +28,9 @@ có mã nào của F37 ở commit dace1a6, nên không có việc `[x]`.
 - Mỗi việc ≤ 4h. Mã việc không đánh lại số. Mọi tin, nhãn, người sửa, xã, sự vụ và số liên lạc trong kiểm thử là tổng hợp, trừ
   cây đơn vị hành chính; số liên lạc trong dải `0900000xxx`.
 - Kiểm thử của `backend/tests/learning/` dùng mô hình giả lập (đầu ra ghi sẵn theo mã băm thành phần), đồng hồ tiêm vào, thư mục tạm;
-  mọi socket ra ngoài bị chặn. Kiểm thử của `tools/training/` chạy với mô hình rất nhỏ trên CPU và đánh dấu `training`.
+  mọi socket ra ngoài bị chặn. `tools/training/preflight.py` chỉ dùng thư viện chuẩn và được kiểm từ `backend/tests/learning/` bằng
+  tiến trình con, như `test_check_licenses.py`, nên kiểm thử không cần `torch`; phần huấn luyện thật chạy thử trên mô hình rất nhỏ (T124,
+  T125, T127).
 - Mọi việc đều ở GĐ2+. Đợt 1 là GĐ2 (thí điểm chế độ bóng); đợt 2 là GĐ3 (tinh chỉnh, nút biên), xem "Lịch theo mốc".
 
 ## Phase 1: Chuẩn bị (Setup)
@@ -49,14 +51,14 @@ có mã nào của F37 ở commit dace1a6, nên không có việc `[x]`.
 **Mục đích**: hợp đồng, cấu hình, kho, bảng kê và bộ phân giải, tách hằng số thành thành phần, thay đổi ở F01, F02, F13, F26, khung kiểm thử.
 
 - [ ] T007 [P] [GĐ2+] [Vai B] [~2h] Viết kiểm thử hợp đồng (đỏ): `OperationalLabel` (`nut_bien` cần `node_id`; `allowed_purposes` luôn có `danh_gia`; giá trị máy bằng giá trị người bị từ chối), `LabelBatch` (`sample_size` ≤ n, `reviewer_id` thuộc `editor_ids` bị từ chối), `TrainingDataset` (`scan` khác 0 bị từ chối), `ModelRelease` (`THU_HOI_AN_TOAN` cần `revoked_reason`), `GateRun` (đúng 8 bước, đúng thứ tự), `ReleaseApproval`, `ReleaseActivation`, `FairnessCell` (`insufficient` thì không có tỷ lệ); mọi model `extra="forbid"` — backend/tests/learning/test_models.py — DoD: `test_contracts_strict_and_roundtrip` đỏ (ImportError) trên dace1a6
-- [ ] T008 [P] [GĐ2+] [Vai B] [~1.5h] Viết kiểm thử bảng kê (đỏ): đổi một byte của bất kỳ tệp thành phần nào, một ký tự lời nhắc hay một trọng số làm đổi `sha256`; đổi `ruleset_version` không đổi; bản khởi đầu khớp đúng hằng số trong `triage/scoring.py`, `fusion/dedup.py`, `extraction/llm.py`, `config.py` — backend/tests/learning/test_release.py — DoD: `test_manifest_hash_changes_on_any_byte`, `test_bootstrap_matches_code_constants` đỏ
+- [ ] T008 [P] [GĐ2+] [Vai B] [~1.5h] Viết kiểm thử bảng kê (đỏ): đổi một byte của bất kỳ tệp thành phần nào, một ký tự lời nhắc hay một trọng số làm đổi `sha256`; đổi `ruleset_version` không đổi; bản khởi đầu khớp đúng hằng số trong `triage/scoring.py`, `fusion/dedup.py`, `extraction/llm.py`, `config.py` (cả ba ngưỡng gộp trùng) — backend/tests/learning/test_release.py — DoD: `test_manifest_hash_changes_on_any_byte`, `test_bootstrap_matches_code_constants` đỏ
 - [ ] T009 [P] [GĐ2+] [Vai B] [~2h] Viết kiểm thử bộ phân giải (đỏ): một tin lấy bộ thành phần đúng một lần dù bản đổi giữa chừng; bản ghi `EXTRACT`, `TRIAGE` có `release_id`; `CUUNAN_RELEASE_OVERRIDE` bị từ chối ở `run_mode = ops` ngoài tiến trình con của cổng; tệp thành phần sai mã băm thì giữ bản cũ — backend/tests/learning/test_resolver.py — DoD: `test_resolver_reads_once_per_message`, `test_override_refused_in_ops`, `test_load_failure_keeps_previous` đỏ
 - [ ] T010 [P] [GĐ2+] [Vai B] [~1h] Viết kiểm thử quyền (đỏ): mỗi thao tác `learning.*` của contracts/learning-api.md mục 1 cho đúng vai, vai khác 403 kèm `AUTH:TU_CHOI` — backend/tests/learning/test_learning_permissions.py — DoD: `test_learning_ops_by_role` đỏ
 - [ ] T011 [GĐ2+] [Vai B] [~3h] Hợp đồng mới có validator theo data-model.md mục 2 — backend/src/cuunan/learning/models.py — DoD: T007 xanh; pyright 0 lỗi
 - [ ] T012 [GĐ2+] [Vai B] [~1h] Cấu hình theo data-model.md mục 8 — backend/src/cuunan/config.py, backend/env.example — DoD: biến mới có trong `env.example`; ngưỡng ghi "[Mục tiêu]" trong chú thích; `LEARNING_ENABLED` buộc `false` khi `run_mode = drill`
 - [ ] T013 [GĐ2+] [Vai B] [~3h] Kho của F37: các bảng của data-model.md mục 4 trên kho trong bộ nhớ và SQLite cho cấu hình phát triển (Postgres ở T129); khóa duy nhất `(ledger_seq, field)`, một dòng `model_release_active` mỗi `site`, `model_release_activation` không xóa được — backend/src/cuunan/learning/store.py — DoD: kiểm thử lưu, khởi động lại, đọc lại xanh; xóa bản ghi bật ném lỗi
 - [ ] T014 [GĐ2+] [Vai B] [~1.5h] Điểm vào `cuunan-learning` với các lệnh con của contracts/learning-cli.md mục 1 (khung; lệnh chưa cài trả mã 1 kèm "chưa có"), mã thoát mục 2, từ chối lệnh ghi ở chế độ diễn tập — backend/src/cuunan/learning/cli.py, backend/pyproject.toml — DoD: `uv run cuunan-learning --help` liệt kê đủ lệnh; kiểm thử mã thoát 4 ở chế độ diễn tập xanh
-- [ ] T015 [GĐ2+] [Vai B] [~3h] Tách trọng số và ngưỡng xếp mức, ngưỡng gộp trùng, lời nhắc và lược đồ thành `ReleaseComponents`; các hàm nhận bộ thành phần làm tham số, mặc định là bản khởi đầu; sinh `bootstrap.json` từ hằng số; sàn P1 và luật tính mạng giữ trong mã (thay đổi ở F07, F09, F11) — backend/src/cuunan/triage/scoring.py, backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/extraction/llm.py, backend/src/cuunan/learning/params/bootstrap.json — DoD: `test_bootstrap_matches_code_constants` xanh; toàn bộ kiểm thử hiện có và bộ ca eval vẫn xanh, kết quả S1 không đổi
+- [ ] T015 [GĐ2+] [Vai B] [~3h] Tách trọng số và ngưỡng xếp mức, trọng số và ngưỡng gộp trùng (gồm `dedup_radius_m`, `dedup_window_min`, `dedup_text_threshold` của `config.py`), lời nhắc và lược đồ thành `ReleaseComponents`; các hàm nhận bộ thành phần làm tham số, mặc định là bản khởi đầu; sinh `bootstrap.json` từ hằng số; khóa bộ đệm trích xuất (`extraction/llm.py:146`) thêm `sha256` của thành phần `llm_local` và `prompt` để mô hình tinh chỉnh cùng tên không đọc kết quả cũ; sàn P1 và luật tính mạng giữ trong mã (thay đổi ở F07, F09, F11) — backend/src/cuunan/triage/scoring.py, backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/extraction/llm.py, backend/src/cuunan/learning/params/bootstrap.json — DoD: `test_bootstrap_matches_code_constants` xanh; toàn bộ kiểm thử hiện có và bộ ca eval vẫn xanh, kết quả S1 không đổi
 - [ ] T016 [GĐ2+] [Vai B] [~3h] Bảng kê chuẩn hóa và mã băm theo contracts/release-manifest.md mục 1; thư mục bản ghi một lần (mục 2); kiểm giấy phép bằng `classify()` của `tools/check_licenses.py` — backend/src/cuunan/learning/release.py — DoD: `test_manifest_hash_changes_on_any_byte` xanh
 - [ ] T017 [GĐ2+] [Vai B] [~3h] `ReleaseResolver` theo contracts/release-manifest.md mục 3; `CommandCenter` lấy bộ thành phần một lần ở đầu mỗi tin và truyền xuống trích xuất, gộp trùng, xếp mức; ghi `release_id` — backend/src/cuunan/learning/resolver.py, backend/src/cuunan/service/center.py, backend/src/cuunan/extraction/service.py — DoD: T009 xanh
 - [ ] T018 [GĐ2+] [Vai B] [~1h] Thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` với payload `{release_id, site, reason}` (thay đổi ở F01, câu hỏi Q1) — backend/src/cuunan/domain/models.py — DoD: kiểm thử payload (khóa lạ bị từ chối) xanh; kiểm thử của F01 vẫn xanh
@@ -272,16 +274,16 @@ chặn mọi sự vụ P1 bị xếp thấp hơn.
 
 ### Kiểm thử
 
-- [ ] T118 [P] [US8] [GĐ2+] [Vai C] [~1.5h] Viết kiểm thử (đỏ): khi một kết nối thử thành công thì `train.py` thoát mã 6 trước bước đầu; khi bị chặn thì `run.json` có `network_probe = "chan"` — tools/training/tests/test_train.py — DoD: `test_network_probe_blocks` đỏ
-- [ ] T119 [P] [US8] [GĐ2+] [Vai C] [~1h] Viết kiểm thử (đỏ): tập có một tin trùng chỉ mục loại trừ hay dấu diễn tập → dừng trước bước đầu, in danh sách `label_ids` vi phạm — tools/training/tests/test_train.py — DoD: `test_frozen_or_drill_in_dataset_stops` đỏ
+- [ ] T118 [P] [US8] [GĐ2+] [Vai C] [~1.5h] Viết kiểm thử (đỏ): khi một kết nối thử thành công thì `preflight.py` thoát mã 6; khi bị chặn thì kết quả có `network_probe = "chan"` (đích thử tiêm qua `--probe`, kiểm thử mở một cổng cục bộ để giả lập mạng thông) — backend/tests/learning/test_training_preflight.py — DoD: `test_network_probe_blocks` đỏ
+- [ ] T119 [P] [US8] [GĐ2+] [Vai C] [~1h] Viết kiểm thử (đỏ): tập có một tin trùng chỉ mục loại trừ hay dấu diễn tập → `preflight.py` thoát mã 7, in danh sách `label_ids` vi phạm — backend/tests/learning/test_training_preflight.py — DoD: `test_frozen_or_drill_in_dataset_stops` đỏ
 - [ ] T120 [P] [US8] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử (đỏ): đăng ký `llm_local` có `training_run_id` khi chưa `training record`, hay `gguf_sha256` khác tệp → từ chối, mã thoát 5; hồ sơ thiếu trường nào của data-model.md mục 2.4 bị từ chối — backend/tests/learning/test_training_record.py — DoD: `test_training_record_required_for_register` đỏ
 - [ ] T121 [P] [US8] [GĐ2+] [Vai E] [~1h] Viết kiểm thử (đỏ): bản vừa đăng ký ở `UNG_VIEN`, bật bị chặn; tập `purpose = huan_luyen` chỉ có khóa của `LlmFields` trong `assistant` — backend/tests/learning/test_training_record.py — DoD: `test_registered_as_candidate_only_extraction_fields` đỏ
 
 ### Cài đặt
 
-- [ ] T122 [US8] [GĐ2+] [Vai C] [~2h] Dự án riêng: `pyproject.toml` ghim `torch`, `transformers`, `peft`, `trl`, `datasets`, `accelerate` theo research.md R-10, `uv.lock`, `README.md` hướng dẫn chép dữ liệu vào, ra máy huấn luyện — tools/training/pyproject.toml, tools/training/uv.lock, tools/training/README.md — DoD: `uv sync` trong `tools/training` chạy được; môi trường `backend/` không đổi
-- [ ] T123 [US8] [GĐ2+] [Vai B] [~1h] CI chạy `tools/check_licenses.py` trên `tools/training/uv.lock` (thay đổi ở F27, ADR-0007) — .github/workflows/ci.yml — DoD: CI đỏ khi thêm thử một gói AGPL vào khóa, xanh khi bỏ
-- [ ] T124 [US8] [GĐ2+] [Vai C] [~4h] `train.py` theo contracts/training-dataset.md mục 5: kiểm mạng, kiểm chỉ mục loại trừ, LoRA, gộp `merge_and_unload`, lưu Safetensors, `run.json` — tools/training/train.py — DoD: T118, T119 xanh
+- [ ] T122 [US8] [GĐ2+] [Vai C] [~3.5h] Dự án riêng: `pyproject.toml` ghim `torch`, `transformers`, `peft`, `trl`, `datasets`, `accelerate` theo research.md R-10, `uv.lock`, `README.md` hướng dẫn chép dữ liệu vào, ra máy huấn luyện; `preflight.py` chỉ dùng thư viện chuẩn: kiểm mạng và kiểm chỉ mục loại trừ theo contracts/training-dataset.md mục 5 — tools/training/pyproject.toml, tools/training/uv.lock, tools/training/README.md, tools/training/preflight.py — DoD: T118, T119 xanh; `uv sync` trong `tools/training` chạy được; môi trường `backend/` không đổi
+- [ ] T123 [US8] [GĐ2+] [Vai B] [~1h] CI chạy `tools/check_licenses.py` trên `tools/training/uv.lock` và đọc được biểu thức SPDX ghép như của `torch` (thay đổi ở F27, ADR-0007) — .github/workflows/ci.yml — DoD: CI đỏ khi thêm thử một gói AGPL vào khóa, xanh khi bỏ
+- [ ] T124 [US8] [GĐ2+] [Vai C] [~4h] `train.py` theo contracts/training-dataset.md mục 5: gọi `preflight.py` trước khi nạp `torch` và dừng theo mã thoát của nó, LoRA, gộp `merge_and_unload`, lưu Safetensors, `run.json` — tools/training/train.py — DoD: chạy trên mô hình rất nhỏ trên CPU cho `run.json` đủ trường của data-model.md mục 2.4; tập có tin đóng băng thì dừng trước khi nạp `torch`
 - [ ] T125 [US8] [GĐ2+] [Vai C] [~2.5h] `export_gguf.py`: gọi công cụ llama.cpp, lượng tử Q4_K_M, ghi `gguf_sha256` và phiên bản llama.cpp — tools/training/export_gguf.py — DoD: chạy trên mô hình nhỏ cho tệp GGUF nạp được bằng `ollama create`
 - [ ] T126 [US8] [GĐ2+] [Vai B] [~2h] Lệnh `training record` kiểm hồ sơ và mã băm, lưu `TrainingRun`, ghi `TRAINING:RECORDED`; `release register` đòi hồ sơ khi có `training_run_id` — backend/src/cuunan/learning/cli.py, backend/src/cuunan/learning/release.py — DoD: T120, T121 xanh
 - [ ] T127 [US8] [GĐ2+] [Vai C] [~3h] Lượt thử bằng CPU trên tập tổng hợp với Qwen3 1,7B, ít bước, chạy đủ đường: dựng tập, huấn luyện, GGUF, ghi hồ sơ, đăng ký, chạy cổng (câu hỏi Q6) — specs/037-governed-learning-loop/quickstart.md — DoD: quickstart ghi thời lượng từng bước và kết luận cổng; ứng viên ở `CONG_DO` hay `CHO_DUYET`, không bật
@@ -447,11 +449,11 @@ gói ký và quay về tại chỗ trên nút biên.
 - T093 · Vai E · ~2h · kiểm thử gói cho nút (đỏ)
 - T100 · Vai B · ~3h · gói ký cho nút
 - T101 · Vai B · ~3.5h · nhận gói, quay về tại chỗ trên nút (F34)
-- T118 · Vai C · ~1.5h · kiểm thử chặn mạng khi huấn luyện (đỏ)
+- T118 · Vai C · ~1.5h · kiểm thử chặn mạng trước huấn luyện (đỏ)
 - T119 · Vai C · ~1h · kiểm thử dừng khi tập có tin đóng băng (đỏ)
 - T120 · Vai E · ~1.5h · kiểm thử hồ sơ huấn luyện bắt buộc (đỏ)
 - T121 · Vai E · ~1h · kiểm thử chỉ là ứng viên (đỏ)
-- T122 · Vai C · ~2h · dự án tools/training
+- T122 · Vai C · ~3.5h · dự án tools/training, preflight.py
 - T123 · Vai B · ~1h · CI kiểm giấy phép dự án huấn luyện (F27)
 - T124 · Vai C · ~4h · train.py: LoRA, gộp, hồ sơ
 - T125 · Vai C · ~2.5h · export_gguf.py
@@ -459,7 +461,7 @@ gói ký và quay về tại chỗ trên nút biên.
 - T127 · Vai C · ~3h · chạy thử huấn luyện trên tập tổng hợp
 - T128 · Vai C · ~4h · lượt tinh chỉnh thật đầu tiên
 
-Tổng: 136 việc, ~267.5 giờ. Đợt 1: 121 việc, ~234.5 giờ. Đợt 2: 15 việc, ~33 giờ.
+Tổng: 136 việc, ~269 giờ. Đợt 1: 121 việc, ~234.5 giờ. Đợt 2: 15 việc, ~34.5 giờ.
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -501,7 +503,7 @@ Tổng: 136 việc, ~267.5 giờ. Đợt 1: 121 việc, ~234.5 giờ. Đợt 2: 
 | AC-F37-34 | `backend/tests/learning/test_drift.py::test_drift_alert_no_auto_action` | T108, T112, T113 |
 | AC-F37-35 | `backend/tests/learning/test_fairness.py::test_off_season_label` | T004, T109, T115 |
 | AC-F37-36 | `backend/tests/learning/test_training_record.py::test_training_record_required_for_register` | T118, T120, T124, T126 |
-| AC-F37-37 | `tools/training/tests/test_train.py::test_frozen_or_drill_in_dataset_stops` | T049, T119, T124 |
+| AC-F37-37 | `backend/tests/learning/test_training_preflight.py::test_frozen_or_drill_in_dataset_stops` | T049, T119, T122, T124 |
 | AC-F37-38 | `backend/tests/learning/test_training_record.py::test_registered_as_candidate_only_extraction_fields` | T121, T051, T126 |
 
 Kiểm thử ngoài ma trận (trường hợp biên, kiểm tĩnh, hạ tầng) vẫn có việc riêng: `test_contracts_strict_and_roundtrip` (T007),
@@ -540,7 +542,7 @@ Kiểm thử ngoài ma trận (trường hợp biên, kiểm tĩnh, hạ tầng)
 - **User Story 6**: T103 trước T104; T066 trước T104; T104 trước dòng 6 của T094 xanh và T105.
 - **User Story 7**: T111 trước T114; T112 trước T113; T114 trước T115, T117;
   T004 trước T115.
-- **User Story 8**: T006 trước T128; T122 trước T124, T125, T123; T124,
+- **User Story 8**: T118, T119 trước T122; T006 trước T128; T122 trước T124, T125, T123; T124,
   T125, T126 trước T127; T127, T003 trước T128.
 - **Phase 11**: T129 trước T130; mọi story của đợt 1 trước T134, T135, T136.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
