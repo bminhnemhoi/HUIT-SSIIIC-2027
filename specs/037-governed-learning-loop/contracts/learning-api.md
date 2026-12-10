@@ -5,7 +5,7 @@
 Mọi điểm dưới `/api/learning/*` đòi danh tính và thao tác theo bảng quyền của F26; từ chối thì 403 và `AUTH:TU_CHOI`. Thân lỗi theo RFC 9457
 (`application/problem+json`, trường `code` như mục 6). Không điểm nào trả văn bản tin chưa che, số liên lạc hay họ tên người dân.
 
-## 1. Thao tác và vai (đề nghị chủ F26 thêm, [[T:f26]])
+## 1. Thao tác và vai (đề nghị chủ F26 thêm, T020)
 
 | Thao tác | `hoi_dong_mo_hinh` | `ky_su_ai` | `kiem_nhan` | `chi_huy` | `quan_tri` |
 |---|---|---|---|---|---|
@@ -46,10 +46,10 @@ Một người có thể giữ nhiều vai; các ràng buộc "khác người" (
 | `POST /api/learning/releases/{id}/activate` | `learning.release.activate` | Tạo `ProposedAction` `BAT_BAN_PHAT_HANH`, qua luật (contracts/activation-and-policy.md); trả `ReleaseActivation` |
 | `POST /api/learning/rollback` | `learning.release.rollback` | Thân `{target_release_id?, reason}`; rỗng thì về bản `DA_THAY` gần nhất; qua luật; trả `ReleaseActivation` |
 | `POST /api/learning/releases/{id}/revoke` | `learning.release.revoke` | Thân `{reason}`; 409 `ACTIVE_RELEASE` khi bản đang chạy (quay về trước) |
-| `GET /api/learning/active` | đã đăng nhập | `{site, release_id \| null, sha256, activated_at, bootstrap: bool}` cho thanh trên của bàn trực |
+| `GET /api/learning/active` | đã đăng nhập | `{site, release_id \| null, sha256, activated_at, bootstrap: bool, load_error: str \| null}` cho thanh trên của bàn trực |
 
 Không có điểm nào nhận `waive`, `override`, `force` hay đổi `change_class` (AC-F37-19). Kiểm thử tĩnh liệt kê đường dẫn và tham số của
-bộ định tuyến ([[T:api_no_waive]]).
+bộ định tuyến (T061).
 
 ## 4. Giám sát
 

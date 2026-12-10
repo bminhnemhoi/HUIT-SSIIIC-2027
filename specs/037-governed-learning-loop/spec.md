@@ -524,7 +524,7 @@ chỉ số diễn tập với F35.
 - F13 — Duyệt, sửa, ghi đè: thao tác của người, `OverrideLabel`, nút dừng tự động hóa (PR #20).
 - F24 — Bộ khung đánh giá: bộ ca hồi quy, tập đóng băng và sổ đóng băng, pass^5, hàm TTO, khoảng tin cậy (PR #20).
 - F28 — Gói minh bạch: khuôn và bước kiểm thẻ mô hình, đánh giá tác động xử lý dữ liệu, thời hạn lưu, kênh phản đối (PR #20).
-- F25 — Quan sát và truy vết: mã bản phát hành trong vết, thời gian xử lý, tỷ lệ rơi về quy tắc (PR #20).
+- F25 — Quan sát và truy vết: mã bản phát hành trong vết (PR #20).
 - F18 — Lá chắn chính sách: loại hành động bật và quay về bản phát hành, luật phát hành mô hình mới, bộ ca chèn lệnh (PR #19).
 - F26 — Xác thực và phân quyền: vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan` (PR #11).
 - F01 — Lõi miền: loại hành động mới trong hợp đồng, mã bản phát hành trong quyết định (PR #17).
@@ -559,41 +559,41 @@ chỉ số diễn tập với F35.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F37-01 | Chưa | Thao tác của người chỉ ghi vào nhật ký, chưa có kho nhãn `backend/src/cuunan/service/center.py:422,518` | — |
-| AC-F37-02 | Chưa | Mô hình chọn bằng một biến cấu hình, không có cổng `backend/src/cuunan/config.py:48` | — |
-| AC-F37-03 | Chưa | — | — |
-| AC-F37-04 | Chưa | — | — |
-| AC-F37-05 | Chưa | — | — |
-| AC-F37-32 | Chưa | — | — |
-| AC-F37-07 | Chưa | Mỗi quyết định đã ghi phiên bản bộ quy tắc và phiên bản mô hình `backend/src/cuunan/ledger/ledger.py:61-82` | — |
-| AC-F37-08 | Chưa | — | — |
-| AC-F37-09 | Chưa | — | — |
-| AC-F37-10 | Chưa | — | — |
-| AC-F37-11 | Chưa | — | — |
-| AC-F37-12 | Chưa | — | — |
-| AC-F37-13 | Chưa | — | — |
-| AC-F37-14 | Chưa | — | — |
-| AC-F37-15 | Chưa | — | — |
-| AC-F37-16 | Chưa | — | — |
-| AC-F37-17 | Chưa | Khóa bộ đệm gồm nhà cung cấp, mô hình, phiên bản lời nhắc nhưng không có mã băm trọng số `backend/src/cuunan/extraction/llm.py:21,146` | — |
-| AC-F37-18 | Chưa | — | — |
-| AC-F37-19 | Chưa | — | — |
-| AC-F37-20 | Chưa | — | — |
-| AC-F37-21 | Chưa | — | — |
-| AC-F37-22 | Chưa | — | — |
-| AC-F37-23 | Chưa | — | — |
-| AC-F37-24 | Chưa | — | — |
-| AC-F37-25 | Chưa | — | — |
-| AC-F37-26 | Chưa | — | — |
-| AC-F37-27 | Chưa | — | — |
-| AC-F37-28 | Chưa | Phiên bản bộ quy tắc và mô hình xếp mức là hằng số trong mã `backend/src/cuunan/__init__.py:8`, `backend/src/cuunan/triage/scoring.py:39,50` | — |
-| AC-F37-29 | Chưa | — | — |
-| AC-F37-30 | Chưa | — | — |
-| AC-F37-31 | Chưa | — | — |
-| AC-F37-06 | Chưa | — | — |
-| AC-F37-33 | Chưa | — | — |
-| AC-F37-34 | Chưa | — | — |
-| AC-F37-35 | Chưa | — | — |
-| AC-F37-36 | Chưa | — | — |
-| AC-F37-37 | Chưa | — | — |
-| AC-F37-38 | Chưa | — | — |
+| AC-F37-01 | Chưa | Thao tác của người chỉ ghi vào nhật ký, chưa có kho nhãn `backend/src/cuunan/service/center.py:422,518` | T021, T025, T030, T031 |
+| AC-F37-02 | Chưa | Mô hình chọn bằng một biến cấu hình, không có cổng `backend/src/cuunan/config.py:48` | T055, T056, T065, T066, T067, T068 |
+| AC-F37-03 | Chưa | — | T055, T057, T069 |
+| AC-F37-04 | Chưa | — | T088, T096, T097 |
+| AC-F37-05 | Chưa | — | T024, T038, T039, T047, T048, T051 |
+| AC-F37-32 | Chưa | — | T018, T086, T087, T094, T095 |
+| AC-F37-07 | Chưa | Mỗi quyết định đã ghi phiên bản bộ quy tắc và phiên bản mô hình `backend/src/cuunan/ledger/ledger.py:61-82` | T023, T025, T030, T031 |
+| AC-F37-08 | Chưa | — | T026, T031, T032, T033 |
+| AC-F37-09 | Chưa | — | T027, T032 |
+| AC-F37-10 | Chưa | — | T028, T034 |
+| AC-F37-11 | Chưa | — | T037, T044, T045, T046, T054 |
+| AC-F37-12 | Chưa | — | T040, T049, T051, T053 |
+| AC-F37-13 | Chưa | — | T003, T041, T050 |
+| AC-F37-14 | Chưa | — | T042, T051, T052 |
+| AC-F37-15 | Chưa | — | T043, T051 |
+| AC-F37-16 | Chưa | — | T055, T057, T069 |
+| AC-F37-17 | Chưa | Khóa bộ đệm gồm nhà cung cấp, mô hình, phiên bản lời nhắc nhưng không có mã băm trọng số `backend/src/cuunan/extraction/llm.py:21,146` | T008, T016, T058, T066 |
+| AC-F37-18 | Chưa | — | T059, T060, T070, T071 |
+| AC-F37-19 | Chưa | — | T061, T064, T071, T074 |
+| AC-F37-20 | Chưa | — | T062, T066 |
+| AC-F37-21 | Chưa | — | T075, T080, T094 |
+| AC-F37-22 | Chưa | — | T076, T077, T080 |
+| AC-F37-23 | Chưa | — | T078, T081, T084 |
+| AC-F37-24 | Chưa | — | T079, T082, T085 |
+| AC-F37-25 | Chưa | — | T089, T096 |
+| AC-F37-26 | Chưa | — | T086, T090, T094, T096 |
+| AC-F37-27 | Chưa | — | T093, T100, T101 |
+| AC-F37-28 | Chưa | Phiên bản bộ quy tắc và mô hình xếp mức là hằng số trong mã `backend/src/cuunan/__init__.py:8`, `backend/src/cuunan/triage/scoring.py:39,50` | T008, T015, T017, T091, T096, T098 |
+| AC-F37-29 | Chưa | — | T102, T103, T104 |
+| AC-F37-30 | Chưa | — | T102, T104, T094 |
+| AC-F37-31 | Chưa | — | T063, T016, T072 |
+| AC-F37-06 | Chưa | — | T106, T111, T114 |
+| AC-F37-33 | Chưa | — | T107, T110, T114, T117 |
+| AC-F37-34 | Chưa | — | T108, T112, T113 |
+| AC-F37-35 | Chưa | — | T004, T109, T115 |
+| AC-F37-36 | Chưa | — | T118, T120, T124, T126 |
+| AC-F37-37 | Chưa | — | T049, T119, T124 |
+| AC-F37-38 | Chưa | — | T121, T051, T126 |

@@ -57,7 +57,7 @@ ngày 10/12/2026.
   - Mỗi quyết định ghi `release_id` cạnh `model_version` và `ruleset_version` đã có (`backend/src/cuunan/ledger/ledger.py:61-82`).
   - Thời gian quay về chủ yếu là thời gian Ollama nạp mô hình. Bản trước luôn nằm sẵn trên máy (không xóa bản đã duyệt khi bật bản mới); khi
     bật, bộ phân giải gọi Ollama nạp trước (`keep_alive`) rồi mới đổi dòng; quay về làm theo cùng cách. Mục tiêu ≤ 5 phút `[Mục tiêu]` đo
-    ở [[T:rollback_perf]].
+    ở T097.
   - Khi bảng rỗng (máy mới cài), bộ phân giải trả bản khởi đầu: các hằng số hiện có trong mã, nhà cung cấp `none`, và hiện "chưa có bản phát
     hành đã duyệt" (AC-F37-28).
 - **Lý do**: hằng số rải ở `triage/scoring.py:39-50`, `fusion/dedup.py:48-51`, `extraction/llm.py:21`, `config.py:48` không đổi được lúc chạy
@@ -72,7 +72,7 @@ ngày 10/12/2026.
     dịch. Khóa duy nhất `(ledger_seq, field)` làm cho chạy lại không trùng (AC-F37-08). Lệnh `cuunan-learning labels rebuild` xóa kho và
     chiếu lại từ đầu.
   - Bộ chiếu chạy như tác vụ nền trong tiến trình API, được đánh thức sau mỗi lần ghi nhật ký và mỗi 30 giây; lỗi của nó chỉ ghi vào nhật ký
-    vận hành và số đo của F25, không ném ngược vào thao tác của người.
+    vận hành và hiện ở `/api/learning/labels/stats` (độ trễ, số lỗi), không ném ngược vào thao tác của người.
   - Bảng ánh xạ bản ghi → loại nhãn:
 
     | Bản ghi nhật ký (mã hiện có hay của F13, F15) | Loại nhãn | Giá trị máy → giá trị người |
@@ -98,7 +98,7 @@ ngày 10/12/2026.
 - **Quyết định**: F37 thêm vào `OverrideLabel` các trường `source`, `node_id`, `origin_at`, `release_id`, `legal_basis`, `allowed_purposes`,
   `batch_id`, `field`, và các loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA`; mở rộng `status` thành vòng đời ở data-model.md mục 2.1. Trạng thái
   ban đầu vẫn là `NHAN_VAN_HANH_CHUA_RA` như F13 đặt, nên bộ đánh giá của F24 vẫn từ chối nạp nhãn chưa rà vào tập đóng băng. Chủ F13 đồng ý
-  trước khi gộp ([[T:f13]]).
+  trước khi gộp (T021).
 - **Lý do**: một mô hình nhãn cho cả F13 (xuất cho đánh giá) và F37 (huấn luyện); hai mô hình cùng tên sẽ lệch.
 
 ## R-06 Che dữ liệu cá nhân và bộ quét độc lập
@@ -163,7 +163,7 @@ ngày 10/12/2026.
 
 - **Quyết định**:
   - Dự án huấn luyện riêng `tools/training/` (tệp `pyproject.toml` và `uv.lock` riêng), không nằm trong môi trường của `backend/`. Bộ kiểm
-    giấy phép `tools/check_licenses.py` chạy thêm trên khóa của dự án này trong CI ([[T:license_ci]]).
+    giấy phép `tools/check_licenses.py` chạy thêm trên khóa của dự án này trong CI (T123).
   - Mô hình nền: Gemma 4 E4B (mô hình đích của máy thí điểm theo AGENTS.md mục 6) hoặc Qwen3 1,7B và 4B; cả ba ghi `license:apache-2.0` trên
     Hugging Face ngày 10/12/2026. Gemma 3 dùng điều khoản riêng của Google, không dùng.
   - Thư viện: `transformers` 5.27.0, `peft` 0.22.0 (LoRA), `trl` 1.20.0 (huấn luyện có giám sát), `datasets` 5.2.0, `accelerate` 1.16.0,
@@ -186,7 +186,7 @@ ngày 10/12/2026.
   - Nạp bộ điều hợp vào Ollama bằng `ADAPTER`: đã bị bỏ trong bản hiện hành.
   - Thư viện tối ưu huấn luyện của bên thứ ba: không cần cho mô hình 1,7–4B trên một GPU; thêm phụ thuộc phải rà giấy phép từng gói phụ.
   - Huấn luyện trên dịch vụ đám mây: gửi dữ liệu cứu nạn ra nước ngoài (AG6).
-- **Rủi ro**: kiến trúc mô hình nền phải được llama.cpp hỗ trợ chuyển GGUF; kiểm ở [[T:gguf_spike]] trước khi chốt mô hình nền. Tính tất định
+- **Rủi ro**: kiến trúc mô hình nền phải được llama.cpp hỗ trợ chuyển GGUF; kiểm ở T005 trước khi chốt mô hình nền. Tính tất định
   chỉ có trên cùng phần cứng và cùng phiên bản thư viện (AC-F37-36 ghi rõ điều kiện).
 
 ## R-11 Cổng phát hành
@@ -242,7 +242,8 @@ ngày 10/12/2026.
     không gọi comms hay dispatch (AC-F37-22).
   - So với thực tế: mỗi tin có mã sự vụ thật mà bản đang chạy gán; báo cáo so mức của ứng viên cho cụm tin tương ứng với mức máy và quyết định
     cuối của người trên sự vụ thật.
-  - Giữ hiệu năng: bộ chạy bóng đọc p95 thời gian xử lý của bản đang chạy từ số đo F25 theo cửa sổ 10 phút; vượt 110% của p95 chuẩn (đo trước
+  - Giữ hiệu năng: bộ chạy bóng tính p95 thời gian xử lý của bản đang chạy từ nhật ký (khoảng từ `MSG:RECEIVED` tới `EXTRACT` của từng
+    tin có `release_id` của bản đang chạy) theo cửa sổ 10 phút; vượt 110% của p95 chuẩn (đo trước
     khi bật bóng) thì tạm dừng 10 phút, ghi khoảng bỏ (AC-F37-23). Ollama phải giữ được hai mô hình (`OLLAMA_MAX_LOADED_MODELS=2`); máy không đủ
     bộ nhớ thì chạy bóng bị từ chối khi khởi động, kèm lý do.
   - Nút biên không chạy bóng (tài nguyên của F34 dành cho bản đang chạy).
@@ -255,8 +256,8 @@ ngày 10/12/2026.
 ## R-15 Loại hành động, luật phát hành, duyệt
 
 - **Quyết định**:
-  - Hai loại hành động mới trong `ProposedAction` của F01: `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` ([[T:f01]]).
-  - Luật `pol_phat_hanh_mo_hinh` (tên tạm; số do chủ F18 cấp, [[T:pol]]), áp cho cả hai loại:
+  - Hai loại hành động mới trong `ProposedAction` của F01: `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (T018).
+  - Luật `pol_phat_hanh_mo_hinh` (tên tạm; số do chủ F18 cấp, T094), áp cho cả hai loại:
 
     | # | Điều kiện | Kết quả |
     |---|---|---|
@@ -284,7 +285,7 @@ ngày 10/12/2026.
     kê và `approvals.json`, dùng `cryptography` mà F29 thêm và F34 dùng cho chữ ký nút. Khóa ký phát hành là khóa riêng, khác khóa đồng bộ.
   - Nút nhận gói qua kênh cập nhật của F34 (gói cài có kiểm mã băm từng thành phần, AC-F34-23); kiểm chữ ký và mã băm, chỉ bật khi khớp và
     máy chủ đã bật (AC-F37-27). Nút giữ 2 bản đã duyệt gần nhất `[Mục tiêu]`.
-  - Quay về tại chỗ: `cuunan-node release rollback --reason ...` trên nút, ghi `MODEL:ROLLED_BACK` với mã nút; bản ghi đi theo đồng bộ sự
+  - Quay về tại chỗ: `cuunan-edge release rollback --reason ...` trên nút, ghi `MODEL:ROLLED_BACK` với mã nút; bản ghi đi theo đồng bộ sự
     kiện của F34 (AC-F37-25).
 - **Lý do**: nút là nơi mất mạng thường xuyên nhất; nó phải tự quay về được và không được nhận một bản không ký.
 
@@ -310,7 +311,7 @@ ngày 10/12/2026.
     Khoảng tin cậy bootstrap theo sự vụ bằng `eval/stats.py` của F24 (R9 của F24). Ô < 20 sự vụ `[Mục tiêu]`: "chưa đủ mẫu".
   - Cờ "chênh lệch cần xem" khi khoảng tin cậy của hai nhóm trong cặp không chồng nhau.
   - Lịch: tuần (thứ hai 07:00) trong các tháng mùa lũ của tỉnh, cấu hình `CUUNAN_FLOOD_SEASON_MONTHS` (miền Trung mặc định 9–12 `[Mục tiêu]`,
-    Vai A xác nhận, [[T:season]]); ngoài mùa chạy theo yêu cầu, có nhãn "ngoài mùa lũ".
+    Vai A xác nhận, T004); ngoài mùa chạy theo yêu cầu, có nhãn "ngoài mùa lũ".
 - **Lý do**: dùng đúng cách tính của F24 để số trên báo cáo công bằng so được với số trên slide và thẻ mô hình.
 - **Loại**: điểm công bằng một con số (chênh lệch tối đa): che mất nhóm nào yếu và cỡ mẫu.
 
@@ -331,7 +332,7 @@ ngày 10/12/2026.
 
 ## R-21 Giao diện
 
-- **Quyết định**: năm màn trong `web/app/hoc/`: `nhan` (kho nhãn, lọc theo loại, xã, tuần, nguồn), `ra-mau` (hàng lô chờ rà, màn chấm),
+- **Quyết định**: năm màn trong `web/src/app/(console)/hoc/`: `nhan` (kho nhãn, lọc theo loại, xã, tuần, nguồn), `ra-mau` (hàng lô chờ rà, màn chấm),
   `phat-hanh` (danh sách bản, trạng thái), `phat-hanh/[ma]` (kết quả cổng theo bước, báo cáo bóng, người duyệt, nút duyệt hay từ chối, nút bật,
   nút quay về), `giam-sat` (trôi dạt hằng ngày, báo cáo công bằng tuần). Thanh trên của bàn trực hiện mã bản đang chạy và "chưa có bản phát
   hành đã duyệt" khi cần. Dùng thành phần shadcn/ui có sẵn trong `web/`.
@@ -350,14 +351,14 @@ ngày 10/12/2026.
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | F01: thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` vào `ProposedAction`; trường `release_id` trong quyết định | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 4 ([[T:f01]]); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
-| Q2 | F18: số luật phát hành mô hình; thứ tự kiểm | Chủ F18 (Minh Ngô) | Tên tạm `pol_phat_hanh_mo_hinh` ([[T:pol]]); số ghi khi gộp vào `docs/POLICY.md` |
-| Q3 | F26: vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan`; thao tác `learning.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/learning-api.md ([[T:f26]]); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
-| Q4 | F02: các bản ghi `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`; trường `release_id` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 5 ([[T:f02]]) |
-| Q5 | F13: mở rộng `OverrideLabel` (R-05), loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` | Chủ F13 (Tiến) | Mở rộng theo data-model.md mục 2.1 ([[T:f13]]) |
-| Q6 | Máy huấn luyện tách mạng có GPU: của ai, đặt ở đâu | Minh Ngô, Vai A | Chạy thử trên tập tổng hợp bằng CPU với mô hình 1,7B ([[T:train_smoke]]); lượt thật chờ máy |
-| Q7 | F28: dòng mục đích `cai_thien_mo_hinh` trong DPIA; cờ `--model-card` của bước kiểm | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt" ([[T:dpia]]); bộ dựng tập loại mọi nhãn từ dữ liệu thật |
-| Q8 | F24: chỉ mục băm theo tin của tập đóng băng; `e2e_runner.py` nhận bản ghi đè | Chủ F24 (Luân) | F37 tự dựng chỉ mục từ tệp đóng băng ([[T:frozen_index]]); bộ chạy nhận biến `CUUNAN_RELEASE_OVERRIDE` ([[T:f24]]) |
-| Q9 | Danh sách thành viên hội đồng mô hình và an toàn | Minh Ngô (đề án mục 11) | Cấu hình ba người theo đề án ([[T:council]]) |
-| Q10 | F34: gói phát hành trong kênh cập nhật của nút; lệnh quay về tại chỗ; đồng bộ bản ghi bật | Chủ F34 (Hiếu Ngô) | Theo R-16 ([[T:f34]]) |
-| Q11 | Tháng mùa lũ theo tỉnh | Vai A | Miền Trung 9–12 ([[T:season]]) |
+| Q1 | F01: thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` vào `ProposedAction`; trường `release_id` trong quyết định | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 4 (T018); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
+| Q2 | F18: số luật phát hành mô hình; thứ tự kiểm | Chủ F18 (Minh Ngô) | Tên tạm `pol_phat_hanh_mo_hinh` (T094); số ghi khi gộp vào `docs/POLICY.md` |
+| Q3 | F26: vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan`; thao tác `learning.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/learning-api.md (T020); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
+| Q4 | F02: các bản ghi `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`; trường `release_id` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 5 (T019) |
+| Q5 | F13: mở rộng `OverrideLabel` (R-05), loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` | Chủ F13 (Tiến) | Mở rộng theo data-model.md mục 2.1 (T021) |
+| Q6 | Máy huấn luyện tách mạng có GPU: của ai, đặt ở đâu | Minh Ngô, Vai A | Chạy thử trên tập tổng hợp bằng CPU với mô hình 1,7B (T127); lượt thật chờ máy |
+| Q7 | F28: dòng mục đích `cai_thien_mo_hinh` trong DPIA; cờ `--model-card` của bước kiểm | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt" (T003); bộ dựng tập loại mọi nhãn từ dữ liệu thật |
+| Q8 | F24: chỉ mục băm theo tin của tập đóng băng; `e2e_runner.py` nhận bản ghi đè | Chủ F24 (Luân) | F37 tự dựng chỉ mục từ tệp đóng băng (T049); bộ chạy nhận biến `CUUNAN_RELEASE_OVERRIDE` (T065) |
+| Q9 | Danh sách thành viên hội đồng mô hình và an toàn | Minh Ngô (đề án mục 11) | Cấu hình ba người theo đề án (T002) |
+| Q10 | F34: gói phát hành trong kênh cập nhật của nút; lệnh quay về tại chỗ; đồng bộ bản ghi bật | Chủ F34 (Hiếu Ngô) | Theo R-16 (T101) |
+| Q11 | Tháng mùa lũ theo tỉnh | Vai A | Miền Trung 9–12 (T004) |

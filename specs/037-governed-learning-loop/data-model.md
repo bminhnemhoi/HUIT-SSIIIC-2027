@@ -180,8 +180,8 @@ R-02) là `sha256` của bản. `ruleset_version`, `policy_version` nằm ngoài
 | Xếp mức | `WEIGHTS`, `P2_MIN_U`, `WAIT_SATURATE_MIN` đọc từ `ReleaseComponents`; sàn P1 và luật tính mạng giữ trong mã | F11 (Minh Ngô) |
 | Bộ chạy đánh giá | `eval/e2e_runner.py`, `eval/provider.py` nhận `CUUNAN_RELEASE_OVERRIDE` | F24 (Luân) |
 | Gói minh bạch | dòng DPIA `cai_thien_mo_hinh`; `transparency_pack.py check --model-card <tệp>` | F28 (Luân) |
-| Số đo | p95 thời gian xử lý mỗi tin theo `release_id`; số đo của bộ chiếu | F25 (Hiếu Nguyễn) |
-| Nút biên | gói phát hành trong kênh cập nhật; lệnh `cuunan-node release rollback`; đồng bộ bản ghi bật | F34 (Hiếu Ngô) |
+| Vết | thuộc tính `release_id` trên vết của mỗi tin | F25 (Hiếu Nguyễn) |
+| Nút biên | gói phát hành trong kênh cập nhật; lệnh `cuunan-edge release rollback`; đồng bộ bản ghi bật | F34 (Hiếu Ngô) |
 | Diễn tập | không chạy bộ chiếu; chỉ dùng bản `DA_DUYET`, `DANG_CHAY`, `DA_THAY` | F35 (Luân) |
 | Bàn trực | thanh trên hiện mã bản đang chạy, "chưa có bản phát hành đã duyệt" | F12 (Tiến) |
 | CSDL, CI | tệp di chuyển cho mục 4; CI chạy `tools/check_licenses.py` trên khóa của `tools/training/` | F27 (Hiếu Nguyễn) |

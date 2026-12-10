@@ -43,7 +43,7 @@ Giữ nguyên: thôn, xã, huyện cũ, tỉnh, tuổi, số người, nhóm d�
 
 | Lớp | Cách | Kết quả |
 |---|---|---|
-| Dáng | biểu thức chính quy riêng trong `scanner.py` (không nhập `masking.py`, kiểm tĩnh [[T:scanner_independent]]) | `shape_hits` theo loại |
+| Dáng | biểu thức chính quy riêng trong `scanner.py` (không nhập `masking.py`, kiểm tĩnh T039) | `shape_hits` theo loại |
 | Khớp chính xác | giá trị thật của két PII theo mã tin, so sau khi bỏ dấu, chữ thường, bỏ khoảng trắng và dấu câu | `exact_hits` theo loại |
 
 `shape_hits + exact_hits > 0` → không ghi `data.jsonl`, ghi `DATASET:REFUSED` với số đếm theo loại, mã thoát 2.

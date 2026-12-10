@@ -45,8 +45,8 @@ từng `DA_DUYET` trừ khi đã `THU_HOI_AN_TOAN` và quá hạn lưu.
 ## 3. Bộ phân giải (`ReleaseResolver`)
 
 - `current(site="server") -> ReleaseComponents`: đọc `model_release_active.version`; khác bộ nhớ đệm thì nạp thư mục bản, kiểm lại mã băm
-  từng tệp (sai thì giữ bản cũ, tăng số đo `release_load_failed` của F25, không đổi).
-- Người gọi lấy `ReleaseComponents` một lần ở đầu mỗi tin và truyền xuống trích xuất, gộp trùng, xếp mức ([[T:resolver_once]]).
+  từng tệp (sai thì giữ bản cũ, ghi nhật ký vận hành và trả `load_error` ở `GET /api/learning/active`).
+- Người gọi lấy `ReleaseComponents` một lần ở đầu mỗi tin và truyền xuống trích xuất, gộp trùng, xếp mức (T009).
 - `CUUNAN_RELEASE_OVERRIDE=<sha256>` thay bản đang chạy trong tiến trình hiện tại; chỉ chấp nhận khi `run_mode` ≠ `ops` hoặc tiến trình là tiến
   trình con của cổng (biến `CUUNAN_GATE_CHILD=1` do cổng đặt).
 - Bảng rỗng: trả bản khởi đầu, `release_id = None`, `bootstrap = True`.

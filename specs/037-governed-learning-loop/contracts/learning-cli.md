@@ -1,4 +1,4 @@
-# Hợp đồng: lệnh `cuunan-learning` và `cuunan-node release` (F37)
+# Hợp đồng: lệnh `cuunan-learning` và `cuunan-edge release` (F37)
 
 **Ngày**: 2026-12-10 | **Spec**: [../spec.md](../spec.md) | **Mã**: `backend/src/cuunan/learning/cli.py` (điểm vào `cuunan-learning` trong
 `backend/pyproject.toml`)
@@ -27,13 +27,13 @@ lệnh), in kết quả dạng bảng hay `--json`. Lệnh ghi bị từ chối 
 | `drift run --day YYYY-MM-DD` | hệ thống, `ky_su_ai` | Tính số đo trôi dạt của ngày |
 | `fairness run --from --to` | hệ thống, `ky_su_ai` | Dựng báo cáo công bằng |
 
-Trên nút biên (thêm vào lệnh của F34, [[T:f34]]):
+Trên nút biên (thêm vào lệnh của F34, T101):
 
 | Lệnh | Vai | Việc |
 |---|---|---|
-| `cuunan-node release list` | `chi_huy` của xã | Bản có trên nút, bản đang chạy |
-| `cuunan-node release install BUNDLE` | `quan_tri` của nút | Kiểm chữ ký và mã băm, chép vào nút; chỉ bật khi máy chủ đã bật bản đó (bản ghi đồng bộ) |
-| `cuunan-node release rollback [--to] --reason` | `chi_huy` của xã | Quay về tại chỗ khi mất mạng; bản ghi đi theo đồng bộ của F34 |
+| `cuunan-edge release list` | `chi_huy` của xã | Bản có trên nút, bản đang chạy |
+| `cuunan-edge release install BUNDLE` | `quan_tri` của nút | Kiểm chữ ký và mã băm, chép vào nút; chỉ bật khi máy chủ đã bật bản đó (bản ghi đồng bộ) |
+| `cuunan-edge release rollback [--to] --reason` | `chi_huy` của xã | Quay về tại chỗ khi mất mạng; bản ghi đi theo đồng bộ của F34 |
 
 ## 2. Mã thoát
 

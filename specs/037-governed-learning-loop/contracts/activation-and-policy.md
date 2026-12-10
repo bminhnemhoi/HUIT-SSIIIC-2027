@@ -24,7 +24,7 @@ không được là người đề nghị.
 - Khi không có mạng, mọi bước chạy cục bộ; khi API dừng, `cuunan-learning release rollback` ghi thẳng (cùng giao dịch, cùng luật).
 - Thu hồi: chỉ bản không `DANG_CHAY`; đổi sang `THU_HOI_AN_TOAN`; gói cho nút của bản đó bị liệt vào danh sách thu hồi gửi theo đồng bộ của
   F34; nút đang chạy bản đó hiện cảnh báo và quay về khi chỉ huy xã chạy lệnh (nút không tự quay về).
-- Đo ([[T:rollback_perf]]): từ lúc gọi tới lúc quyết định đầu tiên của tin mới mang `release_id` đích, trên laptop demo với mô hình 4B; mục
+- Đo (T097): từ lúc gọi tới lúc quyết định đầu tiên của tin mới mang `release_id` đích, trên laptop demo với mô hình 4B; mục
   tiêu ≤ 5 phút `[Mục tiêu]`.
 
 ## 3. Luật phát hành mô hình (số do chủ F18 cấp; tên tạm `pol_phat_hanh_mo_hinh`)
@@ -44,7 +44,7 @@ không được là người đề nghị.
 | 9 | Còn lại | `CHO_PHEP` | `test_allowed_when_all_conditions_met` |
 
 Luật đọc trạng thái bản, cổng, bóng, duyệt qua một giao diện chỉ đọc `ReleaseFacts` truyền vào (luật không truy vấn CSDL), giống cách các
-luật khác của F18 nhận dữ kiện. Số luật và vị trí trong `docs/POLICY.md` do chủ F18 cấp khi gộp ([[T:pol]]).
+luật khác của F18 nhận dữ kiện. Số luật và vị trí trong `docs/POLICY.md` do chủ F18 cấp khi gộp (T094).
 
 ## 4. Bản ghi
 

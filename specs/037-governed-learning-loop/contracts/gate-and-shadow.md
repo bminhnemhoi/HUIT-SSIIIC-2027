@@ -52,7 +52,7 @@ Thành phần `llm_cloud` khi `--offline` hay không có mạng: bước 2, 5, 6
 - Đầu vào: tin đã tách PII của kho sự kiện, theo con trỏ `message_id` tăng dần; bỏ `phat_lai`.
 - Mỗi tin: trích xuất → định vị → gộp trùng (kho trong bộ nhớ riêng) → xếp mức, với `ReleaseComponents` của ứng viên; ghi `ShadowResult`.
   Mô-đun `shadow.py` chỉ được nhập `extraction`, `geo`, `fusion`, `triage`, `learning.resolver`, `learning.models`; kiểm tĩnh danh sách nhập
-  cấm `graph`, `service`, `comms`, `dispatch`, `ledger`, `api` ([[T:shadow_imports]]).
+  cấm `graph`, `service`, `comms`, `dispatch`, `ledger`, `api` (T077).
 - Tạm dừng khi p95 của bản đang chạy trong 10 phút > `SHADOW_MAX_P95_RATIO` × p95 chuẩn; chạy lại sau 10 phút khi về dưới ngưỡng.
 - Kết thúc: `DU` khi đủ ngày và tin, ghi báo cáo, chuyển bản sang `CHO_DUYET`; `CHUA_DU` sau `SHADOW_MAX_DAYS`.
 
