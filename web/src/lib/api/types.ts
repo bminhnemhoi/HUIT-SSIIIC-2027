@@ -196,7 +196,10 @@ export interface DispatchPlan {
   closures_snapshot: string;
   assignments: Assignment[];
   unassigned: string[];
-  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI";
+  /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
+  held_for_review?: string[];
+  /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
+  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI" | "KHONG_CO_LENH";
   approver_id: string | null;
   created_at: string;
 }
