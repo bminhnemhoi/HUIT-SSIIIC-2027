@@ -24,11 +24,13 @@ trạng thái (AC-F41-25).
 | `PRIORITY_PIN` (hằng, không phải thành phần) | — | Định nghĩa bốn biểu tượng SDF và tên ảnh cho lớp ký hiệu của MapLibre; P1 có viền dày và hình khác tròn nhất | AC-F41-10 |
 | `HouseholdStateMark` | `state: HouseholdState` | Biểu tượng + chữ + màu token `household-*` | AC-F41-12 |
 | `RiskLevelSwatch` | `level: 0 \| 1 \| 2 \| 3 \| 4 \| 5 \| null` | Ô màu `risk-*` có số cấp; `0` và `null` không tô, `null` ghi "chưa có dữ liệu" | AC-F41-11, AC-F41-30 |
-| `MapLegend` | `layers: ("priority" \| "risk" \| "hazard" \| "water" \| "household" \| "silent")[]` | Chú giải dùng đúng các thành phần trên | AC-F41-10, AC-F41-11 |
+| `MapLegend` | `layers: ("priority" \| "risk" \| "hazard" \| "water" \| "household" \| "silent")[]` | Chú giải dùng đúng các thành phần trên. Mở rộng `MapLegend` đã có ở `web/src/components/map/map-legend.tsx` (#47), không tạo thành phần thứ hai | AC-F41-10, AC-F41-11 |
 
 ## 3. Hành động có hậu quả
 
-`ConfirmAction` dựng trên `AlertDialog` của shadcn (thêm bằng CLI shadcn vào `web/src/components/ui/alert-dialog.tsx`).
+`ConfirmAction` dựng trên `AlertDialog` của shadcn (đã có ở `web/src/components/ui/alert-dialog.tsx`, từ #47). Nó là `ConfirmDialog` đã có
+(`web/src/components/console/confirm-dialog.tsx`, #47) chuyển sang `web/src/components/design/` và giữ API cũ: `consequence` là `children` của
+`ConfirmDialog`; `cancelLabel`, `confirmClassName`, `describe` giữ nguyên; thêm `tone`. Không có thành phần xác nhận thứ hai.
 
 | Prop | Kiểu | Ràng buộc |
 |---|---|---|
@@ -39,7 +41,7 @@ trạng thái (AC-F41-25).
 | `onConfirm` | `() => Promise<void>` | Nút chính khóa trong lúc chờ; lỗi hiện ngay trong hộp, không đóng hộp |
 | `trigger` | `ReactNode` | Phần tử mở hộp |
 
-Hành vi: tiêu điểm đầu ở nút hủy; Esc và bấm ra ngoài là hủy; trả tiêu điểm về phần tử mở; tiêu đề nối với hộp bằng
+Hành vi: tiêu điểm đầu ở nút hủy; Esc là hủy, bấm ra ngoài không đóng hộp (như `ConfirmDialog` đã có); trả tiêu điểm về phần tử mở; tiêu đề nối với hộp bằng
 `aria-labelledby`, hậu quả bằng `aria-describedby` (AC-F41-23).
 
 ## 4. Trạng thái dữ liệu và gợi ý

@@ -452,6 +452,12 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - F12, F13, F14 — Bàn trực, duyệt, điều động: nơi dùng nhiều thành phần nhất; hộp xác nhận của F13, F14 (PR #20).
 - F17, F02 — Báo cáo và nhật ký: bản in (PR #9, PR #18).
 - F40 — Sa bàn: màu mặt nước theo lớp độ sâu và màu trạng thái hộ lấy từ token của F41 (PR #30).
+- #47 — Bản đồ demo GĐ0 (nhánh `fix/gd0-ban-do-demo`, đã gộp vào `feat/khung-du-an` ở d2cbf13): đã có `incident-layers.ts` (nhãn "P1"
+  ở mọi mức zoom, dấu nhóm), `confirm-dialog.tsx`, `alert-dialog.tsx`, `map-legend.tsx`, `basemap.ts`. F41 mở rộng các tệp này,
+  không viết lại, không tạo thành phần thứ hai.
+- #49 — Việc GĐ0 của Vai D (nhánh `feat/vai-d-gd0-hieu`, chưa gộp vào `feat/khung-du-an` ở d2cbf13): móc kiểm thử bản đồ
+  `E2E_MAP_KEY` ở `web/src/lib/test-hook.ts` (F41 dùng lại, không tự làm móc mới) và lời nhắc "Không ghi họ tên, số điện thoại" ở
+  ô lý do hạ P1 của F13 (kiểm bằng `web/e2e/human-review.spec.ts`; hộp xác nhận của F41 không được phá kiểm thử này).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01 — PR #17 (nhánh
   `spec/F01-domain-state-machine`); F19 — PR #10 (nhánh `spec/F19-operating-modes`).
 
@@ -485,7 +491,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 | AC-F41-07 | Chưa | Màu viết thẳng ở `web/src/app/layout.tsx:17`, `web/src/components/map/geo.ts:9-20`, `web/src/components/map/incident-layers.ts:113`, `web/src/components/app-header.tsx:150`; 26 lớp màu của bảng màu mặc định (`text-white` và tương tự) ở 9 tệp; 15 giá trị điểm ảnh tùy ý, 2 trong đó là khoảng cách (`web/src/components/ui/tabs.tsx:27`, `web/src/components/map/incident-map.tsx:476`); 111 cỡ chữ dạng `text-[…rem]` | T006, T016, T012, T019, T020, T022 |
 | AC-F41-08 | Chưa | Chưa có `DESIGN.md` | T008, T017, T014, T021 |
 | AC-F41-09 | Chưa | — | T008, T004, T021 |
-| AC-F41-10 | Chưa | Ghim là hình tròn chỉ khác màu và cỡ theo số người `web/src/components/map/incident-map.tsx:198-226` | T024, T027, T028 |
+| AC-F41-10 | Một phần | Nhãn chữ "P1" vẽ ở mọi mức zoom (lớp `inc-p1-tag` không có `minzoom`, áp cho cả chấm đơn lẫn dấu nhóm có P1) `web/src/components/map/incident-layers.ts:152-166`; ghim còn là hình tròn chỉ khác màu và cỡ `web/src/components/map/incident-layers.ts:91-117`; chưa có hình riêng theo mức, hàng đợi chưa có ký hiệu riêng | T024, T027, T028 |
 | AC-F41-11 | Chưa | — | T023, T024, T026, T030 |
 | AC-F41-12 | Chưa | Trạng thái hộ chưa có trong mã (F38) | T023, T026, T030 |
 | AC-F41-13 | Chưa | Chú thích đặt luật màu ưu tiên chỉ dùng cho mức `web/src/app/globals.css:5-7`, nhưng token `p1`, `review` đang dùng cho lỗi, cảnh báo, luật chặn và nút gọi khẩn cấp ở 28 dòng trong 12 tệp (đếm bằng tìm `bg-`, `text-`, `border-` đi với `p1`, `review` ngoài nhãn mức và bộ lọc mức), ví dụ `web/src/components/console/error-notice.tsx:16`, `web/src/components/citizen-portal.tsx:159`, `web/src/app/(public)/layout.tsx:13`, `web/src/components/app-header.tsx:120-122`; chưa có kiểm | T025, T029, T031 |
@@ -498,7 +504,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 | AC-F41-20 | Một phần | Nền sáng không trắng tuyền `web/src/app/globals.css:71`; chủ đề tối chưa có | T041, T043 |
 | AC-F41-21 | Chưa | — | T042, T047 |
 | AC-F41-22 | Một phần | Nhãn nguồn `web/src/components/console/marks.tsx:39-60`, nhãn chế độ `web/src/components/app-header.tsx:116-126`; nhãn "mô phỏng" và "mục tiêu" chưa là thành phần dùng chung | T048, T050 |
-| AC-F41-23 | Chưa | Chưa có hộp xác nhận dùng chung | T049, T048, T051, T052, T053 |
+| AC-F41-23 | Một phần | Hộp xác nhận `ConfirmDialog` (tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng) `web/src/components/console/confirm-dialog.tsx:37`, dùng cho "Làm mới dữ liệu demo" `web/src/components/console/replay-view.tsx:226` và "Đã an toàn" `web/src/components/console/field-view.tsx:165`; chưa nêu người chịu trách nhiệm, chưa có `tone`, chưa dùng cho duyệt điều động, hạ P1, bác bỏ, xuất báo cáo | T049, T048, T052, T053 |
 | AC-F41-24 | Một phần | Có thành phần khung xương `web/src/components/ui/skeleton.tsx`; chưa đủ bốn trạng thái ở thành phần dùng chung | T049, T054 |
 | AC-F41-25 | Chưa | — | T049, T055 |
 | AC-F41-26 | Chưa | `transition-all` ở `web/src/components/ui/badge.tsx:7`, `web/src/components/ui/button.tsx:7`, `web/src/components/ui/tabs.tsx:65`; động chiều rộng `web/src/components/console/replay-view.tsx:83`; chưa có token chuyển động | T060, T062, T065 |

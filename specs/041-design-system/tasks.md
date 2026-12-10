@@ -12,7 +12,7 @@ description: "Danh sách việc của F41 — Hệ thiết kế và tệp DESIGN
 khi cài đặt.
 
 **Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, "### Kiểm thử" đứng trước "### Cài đặt". Chưa
-có mã nào của F41 ở commit d2cbf13, nên không có việc `[x]`.
+có mã nào của F41 ở commit d2cbf13; việc nào đã có từ #47 hoặc #49 ghi `[x]` kèm bằng chứng.
 
 **Đối chiếu mã**: commit `d2cbf13` ngày 11/12/2026 (cùng commit với mục "Hiện trạng" của spec).
 
@@ -91,7 +91,7 @@ chưa rõ không mang màu an toàn; màu mức ưu tiên chỉ dùng cho mức.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T023 [P] [US2] [GĐ1] [Vai E] [~1h] Viết kiểm thử khác biệt màu (đỏ: chưa có token cấp độ rủi ro, trạng thái hộ): mọi cặp màu ưu tiên–cấp độ, P1 với mức khác, hai cấp kề nhau, trạng thái hộ chưa rõ với an toàn, ở mắt thường và hai mô phỏng, mọi chủ đề trong `$themes` — web/scripts/check-contrast.test.mjs — DoD: ca "priority vs risk delta E", "adjacent risk levels", "household unknown is not safe hue" đỏ
-- [ ] T024 [P] [US2] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử đầu–cuối (đỏ): bàn trực có sự vụ P1, chờ duyệt, P2, P3; lớp ký hiệu ghim dùng bốn ảnh khác nhau theo mức (đọc biểu thức `icon-image` của lớp qua móc kiểm thử của bản đồ); trong hàng đợi mỗi mức có ký hiệu riêng và chữ; ảnh chụp có bộ lọc thang xám lưu làm bằng chứng; chú giải ghi số cấp độ rủi ro — web/e2e/design-priority.spec.ts — DoD: ca "priority readable in grayscale", "legend shows numbers" đỏ
+- [ ] T024 [P] [US2] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử đầu–cuối (đỏ): bàn trực có sự vụ P1, chờ duyệt, P2, P3; lớp ký hiệu ghim dùng bốn ảnh khác nhau theo mức (đọc nguồn, lớp và biểu thức của lớp qua `window[E2E_MAP_KEY]`, móc kiểm thử của #49 ở `web/src/lib/test-hook.ts`; không tạo móc mới); trong hàng đợi mỗi mức có ký hiệu riêng và chữ; ảnh chụp có bộ lọc thang xám lưu làm bằng chứng; chú giải ghi số cấp độ rủi ro — web/e2e/design-priority.spec.ts — DoD: ca "priority readable in grayscale", "legend shows numbers" đỏ
 - [ ] T025 [P] [US2] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử "cây mã sạch" cho D-PRIO (đỏ: 28 dòng dùng `p1`, `review` cho lỗi, cảnh báo, luật chặn, nút khẩn cấp) — web/scripts/check-design.test.mjs — DoD: ca "src tree is clean (priority tokens)" đỏ
 
 ### Cài đặt
@@ -100,7 +100,7 @@ chưa rõ không mang màu an toàn; màu mức ưu tiên chỉ dùng cho mức.
 - [ ] T027 [US2] [GĐ1] [Vai D] [~3h] Thành phần `PriorityMark` (ký hiệu riêng theo mức cộng chữ, gợi ý chữ dài qua `Hint`) thay `PriorityBadge` ở mọi chỗ dùng — web/src/components/design/priority-mark.tsx — DoD: phần hàng đợi của T024 xanh
 - [ ] T028 [US2] [GĐ1] [Vai D] [~3.5h] Bốn biểu tượng SDF cho ghim; lớp ký hiệu thay lớp hình tròn, cỡ vẫn theo số người, P1 viền dày, nhãn "P1" từ mức zoom 13; giữ cách gom cụm của F12 (P1 hiện riêng) — web/src/components/design/priority-pin.ts, web/src/components/map/incident-map.tsx — DoD: phần bản đồ của T024 xanh; `web/e2e/smoke.spec.ts` vẫn xanh
 - [ ] T029 [US2] [GĐ1] [Vai D] [~2.5h] Token `danger`, `warning`, `success`, `info`, `emergency`; chuyển 28 dòng dùng sai sang token trạng thái (`destructive` thành tên khác của `danger`, `ok` đổi thành `success`); danh sách tệp được phép dùng token mức ở `design-allowlist.json` — web/src/components/, web/src/design/design-allowlist.json — DoD: T025 xanh
-- [ ] T030 [US2] [GĐ1] [Vai D] [~2h] Thành phần `HouseholdStateMark`, `RiskLevelSwatch`, `MapLegend` theo contracts/shared-components.md mục 2 — web/src/components/design/ — DoD: ca "legend shows numbers" của T024 xanh
+- [ ] T030 [US2] [GĐ1] [Vai D] [~2h] Thành phần `HouseholdStateMark`, `RiskLevelSwatch` theo contracts/shared-components.md mục 2; mở rộng `MapLegend` đã có từ #47 (thêm thang cấp độ rủi ro và trạng thái hộ), không tạo `MapLegend` thứ hai — web/src/components/design/household-state-mark.tsx, web/src/components/design/risk-level-swatch.tsx, web/src/components/map/map-legend.tsx — DoD: ca "legend shows numbers" của T024 xanh
 - [ ] T031 [US2] [GĐ1] [Vai E] [~0.25h] Bật D-PRIO trong CI — .github/workflows/ci.yml — DoD: T025 xanh trên CI
 
 ---
@@ -146,7 +146,7 @@ in nền trắng có mã băm gốc.
 - [ ] T043 [US4] [GĐ1] [Vai D] [~3h] Giá trị chủ đề tối cho mọi token theo `H-NN` của T004, thêm `dark` vào `$themes`; chạy lại bộ đo màu và chỉnh tới khi đạt — web/src/design/tokens.json — DoD: T023, T032, T041 xanh ở cả hai chủ đề
 - [ ] T044 [US4] [GĐ1] [Vai D] [~2.5h] Đoạn mã chặn trong `<head>` đọc lựa chọn trong `try/catch`, mặc định theo nhóm đường dẫn; biến thể `dark` theo lớp cho Tailwind; `suppressHydrationWarning`; `theme-color` theo chủ đề; bỏ `colorScheme: "light"` cố định — web/src/app/layout.tsx, web/src/app/globals.css — DoD: ca "dark from first frame", "public follows OS", "storage blocked falls back" của T040 xanh
 - [ ] T045 [US4] [GĐ1] [Vai D] [~1.5h] Thành phần `ThemeToggle` ở thanh trên, đổi màu nền và chữ trong `duration-theme`, chỉ chuyển động màu — web/src/components/design/theme-toggle.tsx, web/src/components/app-header.tsx — DoD: ca "choice persists" của T040 xanh
-- [ ] T046 [US4] [GĐ1] [Vai D] [~2.5h] Bản đồ theo chủ đề theo phương án của T003: nền bộ màu tối hoặc sáng, màu lớp nghiệp vụ đặt lại từ `tokens.ts`, giữ khung nhìn, ca đang chọn và nguồn dữ liệu — web/src/components/map/incident-map.tsx — DoD: ca "toggle is fast and keeps incidents" của T040 xanh
+- [ ] T046 [US4] [GĐ1] [Vai D] [~2.5h] Bản đồ theo chủ đề theo phương án của T003: nền bộ màu tối hoặc sáng, màu lớp nghiệp vụ đặt lại từ `tokens.ts`, giữ khung nhìn, ca đang chọn và nguồn dữ liệu; `basemap.ts` nhận tham số bộ màu thay cho `namedFlavor("light")` và sprite `v4/light` đang cố định — web/src/components/map/incident-map.tsx, web/src/components/map/basemap.ts — DoD: ca "toggle is fast and keeps incidents" của T040 xanh
 - [ ] T047 [US4] [GĐ1] [Vai D] [~2h] Nhánh `print` trong tệp token, ẩn thanh trên, nút và bản đồ tương tác khi in; thành phần `PrintMeta` ở màn báo cáo; thêm khối in cho màn nhật ký khi F02 dựng màn đó (phối hợp chủ F02, F17) — web/src/design/tokens.json, web/src/components/design/print-meta.tsx, web/src/components/console/reports-view.tsx — DoD: T042 xanh
 
 ---
@@ -166,8 +166,8 @@ mẫu thành phần có kiểm hồi quy hình ảnh.
 ### Cài đặt
 
 - [ ] T050 [US5] [GĐ1] [Vai D] [~2.5h] Thành phần `SourceLabel`, `ModeBadge`, `SimulatedLabel`, `TargetLabel` theo contracts/shared-components.md mục 1; chuyển `marks.tsx`, nhãn chế độ của thanh trên (trạng thái mất kết nối dùng `danger`), nhãn tự làm ở các màn — web/src/components/design/labels.tsx — DoD: ca "offline labels on every route" của T048 xanh
-- [ ] T051 [US5] [GĐ1] [Vai D] [~1h] Thêm hộp thoại cảnh báo bằng CLI shadcn của dự án, đọc diff trước khi nhận, sửa lớp vi phạm bộ kiểm nếu có — web/src/components/ui/alert-dialog.tsx — DoD: tệp do CLI sinh; `check-design` xanh trên tệp
-- [ ] T052 [US5] [GĐ1] [Vai D] [~2.5h] Thành phần `ConfirmAction` theo contracts/shared-components.md mục 3 — web/src/components/design/confirm-action.tsx — DoD: ca "confirm action" của T049 xanh
+- [x] T051 [US5] [GĐ1] [Vai D] [~1h] Hộp thoại cảnh báo của shadcn — web/src/components/ui/alert-dialog.tsx — bằng chứng: đã có từ #47, `web/src/components/ui/alert-dialog.tsx` ở d2cbf13; không thêm bằng CLI lần nữa
+- [ ] T052 [US5] [GĐ1] [Vai D] [~2.5h] Chuyển `ConfirmDialog` (`web/src/components/console/confirm-dialog.tsx`, từ #47) sang `web/src/components/design/confirm-action.tsx` thành `ConfirmAction`: giữ API cũ (`children` là phần hậu quả, `cancelLabel`, `confirmClassName`, `describe`), thêm `tone` và phần người chịu trách nhiệm theo contracts/shared-components.md mục 3; đổi hai chỗ dùng cũ; không tạo thành phần thứ hai — web/src/components/design/confirm-action.tsx, web/src/components/console/confirm-dialog.tsx, web/src/components/console/replay-view.tsx, web/src/components/console/field-view.tsx — DoD: ca "confirm action" của T049 xanh; hộp "Làm mới dữ liệu demo" và "Đã an toàn" giữ hành vi cũ (tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng)
 - [ ] T053 [US5] [GĐ1] [Vai D] [~2.5h] Nối `ConfirmAction` cho hành động có hậu quả đang có: duyệt điều động, hạ P1, bác bỏ, xuất báo cáo; phối hợp chủ F13, F14, F17 về câu chữ hậu quả — web/src/components/console/dispatch-view.tsx, web/src/components/console/incident-actions.tsx, web/src/components/console/reports-view.tsx — DoD: ca "consequential actions confirm" của T048 xanh; `web/e2e/smoke.spec.ts` vẫn xanh
 - [ ] T054 [US5] [GĐ1] [Vai D] [~2.5h] Thành phần `DataState`; dùng cho hàng đợi, danh sách đội, đề xuất điều động, báo cáo; bỏ chỉ báo xoay toàn màn trừ lần khởi động đầu — web/src/components/design/data-state.tsx — DoD: ca "data states" của T049 xanh
 - [ ] T055 [US5] [GĐ1] [Vai D] [~2.5h] Trang mẫu `/he-thiet-ke` chỉ dựng khi `CUUNAN_SHOW_DESIGN_GALLERY=1`: bảng token có ô màu, mọi thành phần ở mọi trạng thái, hai chủ đề cạnh nhau, chuỗi dài nhất — web/src/app/(console)/he-thiet-ke/page.tsx — DoD: ca "visual regression", "axe has no violations", "gallery hidden without flag" của T049 xanh; ảnh chuẩn được commit
@@ -300,7 +300,7 @@ Tuần 2 (20–26/12): một nguồn duy nhất, màu mang nghĩa, đọc đư�
 - T027 · Vai D · ~3h · PriorityMark
 - T028 · Vai D · ~3.5h · ghim bốn hình
 - T029 · Vai D · ~2.5h · token trạng thái, chuyển 28 dòng
-- T030 · Vai D · ~2h · HouseholdStateMark, RiskLevelSwatch, MapLegend
+- T030 · Vai D · ~2h · HouseholdStateMark, RiskLevelSwatch, mở rộng MapLegend
 - T031 · Vai E · ~0.25h · CI D-PRIO
 - T032 · Vai E · ~0.5h · kiểm thử AA hai chủ đề (đỏ)
 - T033 · Vai E · ~0.5h · kiểm thử D-TITLE (đỏ)
@@ -326,8 +326,7 @@ Tuần 3 (27/12–02/01): chủ đề tối, bản in, thành phần trung thự
 - T048 · Vai E · ~2h · kiểm thử nhãn trung thực (đỏ)
 - T049 · Vai D · ~2h · kiểm thử trang mẫu (đỏ)
 - T050 · Vai D · ~2.5h · bốn nhãn trung thực
-- T051 · Vai D · ~1h · hộp thoại cảnh báo bằng CLI
-- T052 · Vai D · ~2.5h · ConfirmAction
+- T052 · Vai D · ~2.5h · ConfirmAction (chuyển từ ConfirmDialog)
 - T053 · Vai D · ~2.5h · nối hộp xác nhận
 - T054 · Vai D · ~2.5h · DataState
 - T055 · Vai D · ~2.5h · trang mẫu
@@ -389,7 +388,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 | AC-F41-20 | `web/scripts/check-contrast.test.mjs` (ca "no pure black or white") | T041, T043 |
 | AC-F41-21 | `web/e2e/design-print.spec.ts` (ca "print is light with root hash") | T042, T047 |
 | AC-F41-22 | `web/e2e/design-honesty.spec.ts` (ca "offline labels on every route") | T048, T050 |
-| AC-F41-23 | `web/e2e/design-gallery.spec.ts` (ca "confirm action") | T049, T048, T051, T052, T053 |
+| AC-F41-23 | `web/e2e/design-gallery.spec.ts` (ca "confirm action") | T049, T048, T052, T053 |
 | AC-F41-24 | `web/e2e/design-gallery.spec.ts` (ca "data states") | T049, T054 |
 | AC-F41-25 | `web/e2e/design-gallery.spec.ts` (ca "visual regression") | T049, T055 |
 | AC-F41-26 | `web/scripts/check-design.test.mjs` (ca "src tree is clean (motion)") | T060, T062, T065 |
@@ -412,7 +411,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 - **User Story 2**: T027, T028 cần T026; T029 trước T031.
 - **User Story 3**: T035 trước T039; T036 cần T043 để ca chủ đề tối xanh.
 - **User Story 4**: T043 cần T004; T046 cần T003, T018.
-- **User Story 5**: T052 cần T051; T053 cần T052; T055 cần T050, T052, T054.
+- **User Story 5**: T052 dựa trên `alert-dialog.tsx` đã có từ #47 (T051 xong); T053 cần T052 và làm sau khi #49 gộp, vì chạm `incident-actions.tsx`, `dispatch-view.tsx` mà #49 vừa đổi; T055 cần T050, T052, T054.
 - **User Story 6**: T057 xanh hoàn toàn khi có T074; T063 cần T055 (trang mẫu chứa chuỗi dài).
 - **User Story 7**: T071 cần T001, T070; T074 cần T030, T071, T072.
 - **User Story 8**: sau Chung kết; T078 trước T079, T080.

@@ -74,7 +74,8 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | `web/src/app/globals.css:69-122` | Token chủ đề sáng "sổ trực ban" | Chuyển nguyên giá trị vào `tokens.json` (T009); chưa có chủ đề tối (T043) |
 | `web/src/app/globals.css:5-8` | Luật "màu đỏ, cam, hổ phách, xám đá dành riêng cho mức ưu tiên" | Bị phá ở 28 dòng; bộ kiểm D-PRIO và token trạng thái (T025, T029) |
 | `web/src/components/map/geo.ts:9-20` | Hằng màu bản đồ viết riêng, chú thích "khớp token" | Sinh từ tệp gốc (T018) |
-| `web/src/components/map/incident-map.tsx:198-226` | Ghim hình tròn chỉ khác màu và cỡ | Lớp ký hiệu bốn hình (T028) |
+| `web/src/components/map/incident-layers.ts:91-117` | Lớp ghim hình tròn chỉ khác màu và cỡ (#47) | Bốn hình theo mức (T028) |
+| `web/src/components/map/incident-layers.ts:152-166` | Lớp `inc-p1-tag`: nhãn "P1" ở mọi mức zoom (#47) | Giữ nguyên, không đặt `minzoom` (T028) |
 | `web/src/components/console/marks.tsx:13-60` | `PriorityBadge`, `SourceLabel` có `title=` | `PriorityMark`, `SourceLabel` dùng chung, bỏ `title=` (T027, T050) |
 | `web/src/components/app-header.tsx:116-150` | Nhãn chế độ, màu viết thẳng, P1 cho trạng thái mất kết nối | `ModeBadge` dùng token `mode-*`, `danger` (T050) |
 | `web/src/app/layout.tsx:16-19` | `themeColor` viết thẳng, `colorScheme: "light"` cố định | Theo chủ đề, đoạn mã chặn (T044) |
@@ -82,6 +83,11 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | `web/src/components/ui/badge.tsx:7`, `button.tsx:7`, `tabs.tsx:65` | `transition-all` của shadcn | Danh sách thuộc tính cụ thể (T062) |
 | `web/src/components/console/replay-view.tsx:83` | Động chiều rộng thanh tiến độ | Tỉ lệ ngang (T062) |
 | `web/src/components/ui/tooltip.tsx` | Gợi ý của Radix, đã dùng ở thanh trên | Nền của `Hint` (T035) |
+| `web/src/components/ui/alert-dialog.tsx` | Hộp thoại cảnh báo của shadcn (#47) | Đã có, không thêm lại (T051 xong) |
+| `web/src/components/console/confirm-dialog.tsx:37` | `ConfirmDialog`: tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng; dùng ở `replay-view.tsx:226`, `field-view.tsx:165` (#47) | Chuyển thành `design/confirm-action.tsx`, giữ API cũ (T052) |
+| `web/src/components/map/map-legend.tsx:52` | `MapLegend` (#47) | Mở rộng thêm thang cấp độ và trạng thái hộ (T030) |
+| `web/src/components/map/basemap.ts:21` | Nền bản đồ, cố định bộ màu sáng (#47) | Nhận tham số bộ màu (T046) |
+| `web/src/lib/test-hook.ts` | `E2E_MAP_KEY`, móc kiểm thử bản đồ (#49, chưa gộp vào `feat/khung-du-an`) | Dùng lại cho `design-priority.spec.ts` (T024) |
 | `web/e2e/smoke.spec.ts:21-36` | Cách chặn và ghi yêu cầu ra ngoài máy | Dùng lại cho `design-offline.spec.ts` (T057) |
 | `backend/src/cuunan/api/main.py:226-231` | Điểm đọc `reference/flood-zones` | Khuôn cho `reference/province-risk` (T072) |
 
@@ -94,8 +100,8 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | shapely | 2.2.0 | BSD-3-Clause | Gộp, làm gọn hình trong script dựng atlas (nhóm `atlas-build`) | Chưa — T082 |
 | pyproj | ghim khi thêm (T070) | MIT | Phép chiếu trong script dựng atlas (nhóm `atlas-build`) | Chưa — T082 |
 
-Không thêm phụ thuộc lúc chạy cho `web/` hay `backend/`. Hộp thoại cảnh báo thêm bằng CLI shadcn là mã sinh vào kho, dựng trên
-`radix-ui` đã có. Style Dictionary (Apache-2.0) chỉ thêm ở GĐ2+ (T078). Dữ liệu ranh giới không phải gói; giấy phép do Vai A xác
+Không thêm phụ thuộc lúc chạy cho `web/` hay `backend/`. Hộp thoại cảnh báo của shadcn đã có từ #47 (`web/src/components/ui/alert-dialog.tsx`, dựng trên
+`radix-ui` đã có), không thêm lại. Style Dictionary (Apache-2.0) chỉ thêm ở GĐ2+ (T078). Dữ liệu ranh giới không phải gói; giấy phép do Vai A xác
 nhận ở T001.
 
 ## Kiểm tra hiến pháp (Constitution Check)
@@ -156,10 +162,9 @@ web/src/app/globals.css                         # nhập tokens.css, ánh xạ t
 web/src/app/layout.tsx                          # đoạn mã chặn chủ đề, theme-color
 web/src/app/(console)/he-thiet-ke/page.tsx      # (mới) trang mẫu thành phần
 web/src/app/(console)/ca-nuoc/page.tsx          # (mới) màn atlas S21
-web/src/components/design/                      # (mới) priority-mark, priority-pin, labels, confirm-action, data-state, hint,
-                                                #       household-state-mark, risk-level-swatch, map-legend, theme-toggle, print-meta
+web/src/components/design/                      # (mới) priority-mark, priority-pin, labels, confirm-action (chuyển từ console/confirm-dialog.tsx), data-state, hint,
+                                                #       household-state-mark, risk-level-swatch, theme-toggle, print-meta; map-legend mở rộng ở map/map-legend.tsx
 web/src/components/atlas/                       # (mới) bản đồ SVG, danh sách tỉnh
-web/src/components/ui/alert-dialog.tsx          # (mới, CLI shadcn)
 web/scripts/build-tokens.mjs, check-design.mjs, check-contrast.mjs, check-design-doc.mjs   # (mới) và tệp .test.mjs
 web/e2e/design-*.spec.ts, atlas.spec.ts         # (mới) kiểm thử đầu–cuối
 data/tools/atlas/build_atlas.py, sources.toml, islands_checklist.json   # (mới)
