@@ -107,13 +107,13 @@ Dừng mọi tiến trình bằng Ctrl-C khi thử xong; xóa `backend/.state/dr
 ## 5. Thử tay: đối tác gọi giao diện lập trình (User Story 3, 6)
 
 1. Ở `http://localhost:3000/quan-tri/lien-thong`, quản trị nhập hồ sơ đối tác mô phỏng "Tổng đài 113 (mô phỏng)": loại, vùng (xã 22276),
-   phạm vi `doc_su_vu`, danh sách trường, thỏa thuận. Lưu thiếu thỏa thuận: bị từ chối (AC-F36-29). Kích hoạt bằng chính người vừa nhập: bị
+   phạm vi `incident.read`, danh sách trường, thỏa thuận. Lưu thiếu thỏa thuận: bị từ chối (AC-F36-29). Kích hoạt bằng chính người vừa nhập: bị
    từ chối; người thứ hai có vai chỉ huy kích hoạt được (AC-F36-30).
 2. Đăng ký khóa công khai của đối tác mô phỏng, rồi chạy tệp ví dụ `docs/lien-thong/vi-du-doi-tac.py` theo
    `docs/lien-thong/huong-dan-doi-tac.md` (T070): lấy mã ở `POST /interop/v1/oauth/token`, đọc `GET /interop/v1/incidents`. Trả lời chỉ có
    trường của thỏa thuận, vị trí làm tròn theo hồ sơ (AC-F36-15, AC-F36-16).
-3. Gỡ phạm vi `doc_su_vu` ở một phiên bản hồ sơ mới rồi gọi lại: 403 kèm thân `application/problem+json` có `title` tiếng Việt (AC-F36-03).
-   Tạm dừng đối tác: mã còn hạn bị từ chối trong ≤ 30 giây (AC-F36-20).
+3. Gỡ phạm vi `incident.read` ở một phiên bản hồ sơ mới rồi gọi lại: 403 kèm thân `application/problem+json` có `title` tiếng Việt (AC-F36-03).
+   Tạm dừng đối tác: mã còn hạn bị từ chối trong ≤ 60 giây `[Mục tiêu]` (AC-F36-20).
 4. Trên thẻ sổ lời gọi, lọc theo đối tác: mỗi lời gọi ở bước 2 và 3 có đúng một dòng; bấm "Kiểm chuỗi" (hoặc
    `uv run cuunan-interop calls verify`): nguyên vẹn (AC-F36-18).
 5. `uv run cuunan-interop agreement-template > /tmp/mau.md`: bảng trường khớp danh mục, có dòng "chưa duyệt pháp lý" (AC-F36-31).

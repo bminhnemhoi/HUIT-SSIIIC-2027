@@ -39,7 +39,7 @@ Ví dụ (đối tác mô phỏng, hồ sơ không cho số liên lạc):
   "sender": {"unit_id": "ban-truc.dien-tap", "unit_name": "Ban Chỉ huy PTDS xã Hòa Thịnh (mô phỏng)",
              "approved_role": "chi_huy", "approved_at": "2026-12-10T02:43:02+07:00"},
   "incident_id": "inc-0042", "commune_name": "Hòa Thịnh", "priority": "P1", "people_count": 2,
-  "hazards": ["khac"], "location": {"lat": 13.104, "lon": 109.218, "precision": "luoi_100m", "uncertainty_m": 150},
+  "hazards": ["mac_ket"], "location": {"lat": 13.104, "lon": 109.218, "precision": "luoi_100m", "uncertainty_m": 150},
   "callback": {"status_url": "http://127.0.0.1:8000/interop/v1/handoffs/hf-20261210-7c1a/status"}
 }
 ```

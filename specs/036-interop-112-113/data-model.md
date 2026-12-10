@@ -43,7 +43,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `location_precision` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mặc định `luoi_100m` |
 | `accepts` | `frozenset[Literal["handoff", "cap", "sitrep", "overview"]]` | loại nội dung đối tác nhận khi đẩy |
 | `rate_limits` | `dict[Scope, int]` | lần mỗi phút; mặc định đọc 60, ghi 30 `[Mục tiêu]` |
-| `adapter` | `Literal["sim", "real"]` | `real` cần `delivery_url` |
+| `adapter` | `Literal["sim", "real"]` | `real` cần `delivery_url`; quy đổi tên: `sim` = `adapter_kind = simulator` = `CUUNAN_INTEROP_MODE=sim`, `real` = `adapter_kind = real` = `CUUNAN_INTEROP_MODE=real` |
 | `delivery_url` | `HttpUrl \| None` | địa chỉ nhận đẩy của đối tác thật; `https` bắt buộc |
 | `agreement_id` | `str` | thỏa thuận đã ký (2.2) |
 | `created_by`, `created_at` | `str`, `datetime` | `quan_tri` |
@@ -395,7 +395,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:HANDOFF_PROPOSED` | người đề xuất | `handoff_id`, `incident_id`, `partner_id`, `card_version`, `field_names`, `includes_contact` | đề xuất gửi thẻ |
 | `INTEROP:HANDOFF_APPROVED`, `INTEROP:HANDOFF_REJECTED` | `chi_huy` | `handoff_id`, `includes_contact`, `reason` | duyệt hay từ chối |
 | `INTEROP:HANDOFF_SENT` | `system` / `interop` | `handoff_id`, `delivery_id`, `simulated` | đối tác nhận (2xx, 409) |
-| `INTEROP:HANDOFF_ACK` | `partner` | `handoff_id`, `acceptance_code`, `simulated` | ghi mã tiếp nhận |
+| `INTEROP:HANDOFF_ACK` | `system` (hộp thư đi ghi khi nhận mã tiếp nhận) | `handoff_id`, `partner_id`, `acceptance_code`, `simulated` | ghi mã tiếp nhận |
 | `INTEROP:HANDOFF_STATUS` | `partner` | `handoff_id`, `status`, `note_code`, `at` | trạng thái đối tác gửi về |
 | `INTEROP:CALL_LOG_ANCHOR` | `system` / `interop` | `seq`, `hash`, `at` | 00:00 mỗi ngày và mỗi lần xuất sổ |
 | `INTEROP:VOLUNTEER_SOURCE_SET` | `quan_tri` | `source_id`, `reliability`, `terms_sha256` | tạo, sửa nguồn |
@@ -410,7 +410,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP_MODE` | `sim` | `tat`, `sim`, `real`; `real` chỉ ở `run_mode = ops` (research.md R-15) |
 | `INTEROP_PORT` | `8010` | cổng của `cuunan-interop serve`, chỉ dùng khi đã tách tiến trình |
 | `INTEROP_PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | dùng cho `iss`, `aud` của lời khẳng định, `htu` của DPoP |
-| `INTEROP_SENDER_ID` | `ban-truc.dien-tap` | `senderID` của gói, cùng giá trị mặc định với `cap_sender` của F17 |
+| `INTEROP_SENDER_ID` | `ban-truc.dien-tap` | `senderID` của gói, cùng giá trị mặc định với `cap_sender` của F17; khi có bản `Actual` mà biến này còn mặc định thì không khởi động và in tên biến |
 | `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
 | `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |

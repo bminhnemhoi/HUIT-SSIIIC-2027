@@ -221,7 +221,7 @@ thỏa thuận, có số liên lạc khi thỏa thuận cho và không cho; so b
 Chưa đối tác nào ký thỏa thuận. Đội chạy bản giả lập 113, 112, VNDMS và trung tâm điều hành tỉnh trên cùng máy. Mọi luồng của US1–US4
 chạy đủ; thẻ gửi đi nhận mã tiếp nhận có tiền tố mô phỏng; dải trên bàn trực ghi "Liên thông 113: mô phỏng".
 
-**Vì sao ưu tiên này**: 113 chỉ công bố chuẩn khi khai trương (dự kiến quý III/2027). Theo luật kết nối kèm bản giả lập, sản phẩm phải chạy
+**Vì sao ưu tiên này**: Giả định: chuẩn kết nối được công bố quanh thời điểm khai trương, dự kiến quý III/2027 (đề án). Theo luật kết nối kèm bản giả lập, sản phẩm phải chạy
 đủ luồng trước đó, và không ai được hiểu nhầm là đã nối với tổng đài thật.
 
 **Kiểm thử độc lập (Independent Test)**: chạy bộ kiểm thử hợp đồng của từng đối tác với bản giả lập; bật từng chế độ lỗi của bản giả lập;

@@ -31,16 +31,16 @@ Phần đầu:
 | `incidentID` | `CUUNAN_INTEROP_INCIDENT_ID` |
 | `incidentLifecyclePhase` | theo danh sách cho phép; mặc định giai đoạn ứng phó |
 | `reportConfidence` | mức "đã xác minh một phần" của danh sách cho phép; ghi chú "số đếm từ kho sự vụ, gồm cả sự vụ chưa xác minh" |
-| `severity` | mức cao nhất khi `by_priority.P1` > 0, mức tiếp theo khi chỉ có P2, mức thấp khi còn lại |
+| `severity` | mức cao nhất khi `by_priority.P1` > 0, mức tiếp theo khi chỉ có P2, mức thấp khi còn lại; sự vụ `CHO_NGUOI_DUYET` tính như P2 (có thể là ca tính mạng chưa xếp được, không xếp xuống mức thấp) |
 
 Báo cáo `SituationInformation` (mỗi dòng là một số; tên phần tử con chốt theo lược đồ, giá trị lấy đúng khóa):
 
 | Khóa `SitRepNumbers` | Nội dung trong báo cáo |
 |---|---|
 | `incidents_total`, `incidents_open`, `resolved`, `rejected` | tổng số sự vụ, đang mở, đã xong, đã bác bỏ |
-| `by_priority` | số sự vụ đang mở theo P1, P2, P3, P4 |
+| `by_priority` | số sự vụ đang mở theo P1, P2, P3 và `CHO_NGUOI_DUYET` (ghi là "chờ người duyệt") |
 | `by_state` | số sự vụ theo trạng thái (mã trạng thái của F01) |
-| `by_commune` | số sự vụ đang mở theo xã, kèm mã xã mới |
+| `by_commune` | số sự vụ đang mở theo tên xã (như `sitrep.py` và F17); khóa "Chưa rõ vị trí" ánh xạ thành một dòng `Chưa rõ vị trí`, không có mã xã |
 | `people_waiting_known` | số người đang chờ hỗ trợ (chỉ sự vụ có ghi số người) |
 | `vulnerable` | số sự vụ đang mở có nhóm dễ tổn thương, theo nhóm |
 | `p1_unassigned`, `p1_escalated`, `oldest_p1_wait_min` | P1 chưa có đội, trong đó đã đề nghị cấp trên; thời gian chờ lâu nhất (phút) |
