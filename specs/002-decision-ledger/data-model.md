@@ -419,31 +419,31 @@ phần đó không vào nhật ký thô; số quy tắc là số của chín quy
 
 | Tiền tố | Tính năng chủ | GĐ | PR spec | Việc ghi bản ghi | Dữ liệu cá nhân | Cách che |
 |---|---|---|---|---|---|---|
-| `FIELD:*` | F29 | GĐ2+ | #34 | F29 T063 | Gián tiếp: người bấm (mã cán bộ ở `actor_id`); nguồn của `FIELD:SECURITY` có thể là số điện thoại | `reason` qua bộ che (quy tắc 1); nguồn ghi băm có khóa (quy tắc 3); giờ trên máy là khóa riêng (quy tắc 6) |
-| `TEAM:SILENT*` | F29 | GĐ2+ | #34 | F29 T063 | Không: mã đội, số phút | Không ghi vị trí cuối của đội (quy tắc 2) |
-| `CHANNEL:*` | F30 | GĐ2+ | #35 | F30 T074 | Có thể: nguồn của sự kiện bị từ chối là số hoặc mã người dùng của nền tảng | Băm nguồn có khóa (quy tắc 3); lỗi là mã (quy tắc 8); không khóa bí mật (quy tắc 7); `reason` qua bộ che |
-| `ZBS:*` | F30 | GĐ2+ | #35 | F30 T074 | Không: mã mẫu, phiên bản | Lý do của nhà cung cấp dưới `reason`, qua bộ che; không ghi câu chữ mẫu |
-| `PIN:USED` | F30 | GĐ2+ | #35 | F30 T074 | Không: `ticket_code` là mã nội bộ | Không tọa độ (quy tắc 2); vị trí ghim chỉ vào kho sự vụ |
-| `VOICE:*` | F31 | GĐ2+ | #36 | F31 T078 | Không trong nhật ký: chỉ mã nội bộ (`session_id`, `ticket_code`, `incident_id`) | Không số gọi đến, lời người gọi hay bản chép lời (quy tắc 2) |
-| `PROVINCE:*` | F33 | GĐ2+ | #37 | F33 T104 | Gián tiếp: mã cán bộ nhận ca; chữ tự do ở `reason`, `note` | `reason`, `note` qua bộ che; nội dung bàn giao chỉ ghi `content_hash` |
-| `ACCESS:CROSS_SCOPE_DENIED` | F33 | GĐ2+ | #37 | F33 T104 | Có thể: mã của dữ liệu bị đọc | Băm có khóa (quy tắc 3) |
-| `EDGE:*` | F34 | GĐ2+ | #38 | F34 T107 | Không: mã nút, mã xã, băm | Không ghi mã ghi danh (quy tắc 7); `reason` qua bộ che; chuỗi của nút là chuỗi riêng, neo bằng `EDGE:MERGED` |
-| `DRILL:*` | F35 | GĐ2+ | #39 | F35 T123 | Gián tiếp: học viên | Bí danh, bảng bí danh ngoài nhật ký (quy tắc 4); không nội dung tin; chỉ ở chuỗi của phòng diễn tập |
-| `INTEROP:*` | F36 | GĐ2+ | #44 | F36 T137 | Có thể: `partner_ref`; số liên lạc trong thẻ chuyển giao | Chỉ tên trường và cờ `includes_contact`, không giá trị; `partner_ref` có thể chứa số thì băm có khóa (quy tắc 3); `note_code` là mã |
-| `LABEL:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: mã nhãn, mã lô, số đếm | Nhãn từng dòng ở kho nhãn của F37, không vào nhật ký |
-| `DATASET:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: mã tập, băm, số đếm | Bộ quét chỉ báo số tin và loại, không giá trị |
-| `TRAINING:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: băm tệp | — |
-| `MODEL:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: mã bản phát hành, băm | `reason` qua bộ che; người duyệt vào `approver_id` |
-| `DRIFT:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: số đo theo mã xã | Người duyệt vào `approver_id` |
-| `FAIRNESS:*` | F37 | GĐ2+ | #51 | F37 T019 | Không: cờ theo cặp nhóm | Số đếm từng ô ở báo cáo, không vào nhật ký |
-| `COMPANION:*` | F42 | GĐ2+ | #52 | F42 T020 | Không trong nhật ký: chỉ mã câu hỏi, mã mẫu | Không câu hỏi, câu trả lời hay đầu ra của mô hình; `error` là mã (quy tắc 8); `reason` qua bộ che |
-| `RELATIVE:*` | F42 | GĐ2+ | #52 | F42 T020 | Gián tiếp: quan hệ giữa một người thân và một hộ (`subscription_id`, `household_id`) | Không số của người thân hay của hộ; không ghi chú của người thân; `reason` qua bộ che |
-| `DEVICE:*` | F42 | GĐ2+ (GĐ3 của F42) | #52 | F42 T020 | Gián tiếp: `device_id` gắn với một hộ ở kho của F42 | `device_id` là mã ngẫu nhiên do máy chủ cấp; không khóa liên lạc |
-| `RELAY:*` | F42 | GĐ2+ (GĐ4 của F42) | #52 | F42 T020 | Gián tiếp: `carrier_id` có thể là máy của người dân khác | Máy chưa đăng ký thì băm có khóa (quy tắc 3); nội dung phong bì không vào nhật ký |
-| `LOCALE:*` | F43 | GĐ2+ | #57 | F43 T017 | Có ở `LOCALE:CONTACT_LANGUAGE`: ngôn ngữ của một khóa liên lạc có thể gợi ý dân tộc | `contact_ref` là băm có khóa (quy tắc 3); `reason` qua bộ che; không câu chữ mẫu hay lời nhắc |
-| `DATA:*` | F43 | GĐ2+ | #57 | F43 T017 | Không: nhà cung cấp, vùng, mã luật | Không văn bản tin hay lời nhắc; đi cùng bản ghi `POLICY:CHAN` |
+| `FIELD:*` | F29 | GĐ2+ | #34 | F29-T063 | Gián tiếp: người bấm (mã cán bộ ở `actor_id`); nguồn của `FIELD:SECURITY` có thể là số điện thoại | `reason` qua bộ che (quy tắc 1); nguồn ghi băm có khóa (quy tắc 3); giờ trên máy là khóa riêng (quy tắc 6) |
+| `TEAM:SILENT*` | F29 | GĐ2+ | #34 | F29-T063 | Không: mã đội, số phút | Không ghi vị trí cuối của đội (quy tắc 2) |
+| `CHANNEL:*` | F30 | GĐ2+ | #35 | F30-T074 | Có thể: nguồn của sự kiện bị từ chối là số hoặc mã người dùng của nền tảng | Băm nguồn có khóa (quy tắc 3); lỗi là mã (quy tắc 8); không khóa bí mật (quy tắc 7); `reason` qua bộ che |
+| `ZBS:*` | F30 | GĐ2+ | #35 | F30-T074 | Không: mã mẫu, phiên bản | Lý do của nhà cung cấp dưới `reason`, qua bộ che; không ghi câu chữ mẫu |
+| `PIN:USED` | F30 | GĐ2+ | #35 | F30-T074 | Không: `ticket_code` là mã nội bộ | Không tọa độ (quy tắc 2); vị trí ghim chỉ vào kho sự vụ |
+| `VOICE:*` | F31 | GĐ2+ | #36 | F31-T078 | Không trong nhật ký: chỉ mã nội bộ (`session_id`, `ticket_code`, `incident_id`) | Không số gọi đến, lời người gọi hay bản chép lời (quy tắc 2) |
+| `PROVINCE:*` | F33 | GĐ2+ | #37 | F33-T104 | Gián tiếp: mã cán bộ nhận ca; chữ tự do ở `reason`, `note` | `reason`, `note` qua bộ che; nội dung bàn giao chỉ ghi `content_hash` |
+| `ACCESS:CROSS_SCOPE_DENIED` | F33 | GĐ2+ | #37 | F33-T104 | Có thể: mã của dữ liệu bị đọc | Băm có khóa (quy tắc 3) |
+| `EDGE:*` | F34 | GĐ2+ | #38 | F34-T107 | Không: mã nút, mã xã, băm | Không ghi mã ghi danh (quy tắc 7); `reason` qua bộ che; chuỗi của nút là chuỗi riêng, neo bằng `EDGE:MERGED` |
+| `DRILL:*` | F35 | GĐ2+ | #39 | F35-T123 | Gián tiếp: học viên | Bí danh, bảng bí danh ngoài nhật ký (quy tắc 4); không nội dung tin; chỉ ở chuỗi của phòng diễn tập |
+| `INTEROP:*` | F36 | GĐ2+ | #44 | F36-T137 | Có thể: `partner_ref`; số liên lạc trong thẻ chuyển giao | Chỉ tên trường và cờ `includes_contact`, không giá trị; `partner_ref` có thể chứa số thì băm có khóa (quy tắc 3); `note_code` là mã |
+| `LABEL:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: mã nhãn, mã lô, số đếm | Nhãn từng dòng ở kho nhãn của F37, không vào nhật ký |
+| `DATASET:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: mã tập, băm, số đếm | Bộ quét chỉ báo số tin và loại, không giá trị |
+| `TRAINING:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: băm tệp | — |
+| `MODEL:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: mã bản phát hành, băm | `reason` qua bộ che; người duyệt vào `approver_id` |
+| `DRIFT:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: số đo theo mã xã | Người duyệt vào `approver_id` |
+| `FAIRNESS:*` | F37 | GĐ2+ | #51 | F37-T019 | Không: cờ theo cặp nhóm | Số đếm từng ô ở báo cáo, không vào nhật ký |
+| `COMPANION:*` | F42 | GĐ2+ | #52 | F42-T020 | Không trong nhật ký: chỉ mã câu hỏi, mã mẫu | Không câu hỏi, câu trả lời hay đầu ra của mô hình; `error` là mã (quy tắc 8); `reason` qua bộ che |
+| `RELATIVE:*` | F42 | GĐ2+ | #52 | F42-T020 | Gián tiếp: quan hệ giữa một người thân và một hộ (`subscription_id`, `household_id`) | Không số của người thân hay của hộ; không ghi chú của người thân; `reason` qua bộ che |
+| `DEVICE:*` | F42 | GĐ2+ (GĐ3 của F42) | #52 | F42-T020 | Gián tiếp: `device_id` gắn với một hộ ở kho của F42 | `device_id` là mã ngẫu nhiên do máy chủ cấp; không khóa liên lạc |
+| `RELAY:*` | F42 | GĐ2+ (GĐ4 của F42) | #52 | F42-T020 | Gián tiếp: `carrier_id` có thể là máy của người dân khác | Máy chưa đăng ký thì băm có khóa (quy tắc 3); nội dung phong bì không vào nhật ký |
+| `LOCALE:*` | F43 | GĐ2+ | #57 | F43-T017 | Có ở `LOCALE:CONTACT_LANGUAGE`: ngôn ngữ của một khóa liên lạc có thể gợi ý dân tộc | `contact_ref` là băm có khóa (quy tắc 3); `reason` qua bộ che; không câu chữ mẫu hay lời nhắc |
+| `DATA:*` | F43 | GĐ2+ | #57 | F43-T017 | Không: nhà cung cấp, vùng, mã luật | Không văn bản tin hay lời nhắc; đi cùng bản ghi `POLICY:CHAN` |
 
-Bảng loại bản ghi ở `docs/tong-the/02-kien-truc.md` mục 6.1 (PR #22) chép từ danh mục này; F42 T020 và F43 T017
+Bảng loại bản ghi ở `docs/tong-the/02-kien-truc.md` mục 6.1 (PR #22) chép từ danh mục này; F42-T020 và F43-T017
 cũng ghi vào đó. Khi hai nơi lệch nhau, mục 3, 3.2 và 3.4 của tệp này là nguồn.
 
 ### 3.5 Trường mới của `DecisionLogEntry` (GĐ2+)
@@ -451,7 +451,7 @@ cũng ghi vào đó. Khi hai nơi lệch nhau, mục 3, 3.2 và 3.4 của tệp 
 | Trường | Tính năng đề nghị | Giá trị | Dữ liệu cá nhân | Quyết định của chủ F02 |
 |---|---|---|---|---|
 | `release_id` | F37 (#51, câu hỏi Q1 và Q4; việc T017, T019 của F37) | Mã `ModelRelease.release_id` mà bước xử lý tin đã dùng (`EXTRACT`, `MERGE`, `TRIAGE`, `COMPANION:ANSWERED`, `LOCALE:PROMPT_MISSING`…); `None` khi chạy bản khởi đầu và ở bản ghi không do bước đó sinh | Không | Nhận làm trường riêng như `approver_id`: kho thí điểm có cột, phép kiểm toán và việc tính p95 theo bản của F37 (T081) đọc thẳng, không phải đoán khóa trong `payload` |
-| `locale_pack` | F43 (#57, câu hỏi Q5; việc T016 của F43) | `short_id` của gói vùng đang chạy, dạng `<mã nước>@<phiên bản>#<8 ký tự hex>`, ví dụ `VN@1#3fa9c2d1` (F43 data-model mục 2.1) | Không | Nhận làm trường riêng. **Khác đề nghị**: không dùng chỗ tạm `payload["locale_pack"]`; trường vào mã trước F43 T016 (T053), để nhật ký không giữ mãi hai cách ghi cho cùng một giá trị |
+| `locale_pack` | F43 (#57, câu hỏi Q5; việc T016 của F43) | `short_id` của gói vùng đang chạy, dạng `<mã nước>@<phiên bản>#<8 ký tự hex>`, ví dụ `VN@1#3fa9c2d1` (F43 data-model mục 2.1) | Không | Nhận làm trường riêng. **Khác đề nghị**: không dùng chỗ tạm `payload["locale_pack"]`; trường vào mã trước F43-T016 (T053), để nhật ký không giữ mãi hai cách ghi cho cùng một giá trị |
 
 Quy tắc cho cả hai trường:
 
@@ -462,7 +462,7 @@ Quy tắc cho cả hai trường:
    kiểm đúng tệp mới: bản ghi không có giá trị thì không có khóa, bản ghi có giá trị thì mọi bộ kiểm chứng đều băm
    khóa đó.
 3. Giá trị khác rỗng khi có; `locale_pack` khớp dạng `short_id` ở trên. `DecisionLedger.append()` nhận hai giá trị
-   như `model_version`. Với `locale_pack`, F43 T016 có thể đưa vào `DecisionLedger` một hàm trả mã gói đang chạy, như
+   như `model_version`. Với `locale_pack`, F43-T016 có thể đưa vào `DecisionLedger` một hàm trả mã gói đang chạy, như
    đồng hồ ở D8; bản ghi trong lúc xử lý một tin dùng ảnh gói của tin đó (R-03 của F43).
 4. Kiểm thử băm cố định của T003 giữ nguyên. T052 thêm ca bản ghi có từng trường và chuỗi trộn bản ghi cũ và mới.
 

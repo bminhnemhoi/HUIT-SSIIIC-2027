@@ -6,7 +6,7 @@ description: "Danh sách việc của F02, nhật ký quyết định chuỗi b�
 
 **Đầu vào (Input)**: `specs/002-decision-ledger/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
 
-**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt. Việc đã xong được ghi lại với bằng chứng đối chiếu ở commit f79e2cc.
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt. Việc đã xong được ghi lại với bằng chứng đối chiếu ở commit f79e2cc; việc đánh từ 11/12 (T021, T026) ghi bằng chứng ở feat/khung-du-an, merge commit ece166c.
 
 **Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
 
@@ -150,6 +150,11 @@ description: "Danh sách việc của F02, nhật ký quyết định chuỗi b�
 - [ ] T048 [GĐ0] [Vai E] [~0.5h] Chạy quickstart ở chế độ OFFLINE và ghi số đo thời gian ghi trung vị — specs/002-decision-ledger/quickstart.md — DoD: mọi lệnh mục GĐ0 của quickstart xanh khi tắt mạng; số đo có nhãn [Đã đo: …]
 - [ ] T049 [GĐ1] [Vai C] [~0.5h] Rút gọn lý do gộp tin trong nhật ký, chỉ ghi loại khóa trùng chứ không ghi giá trị, sau khi Vai A quyết — backend/src/cuunan/service/center.py — DoD: test_merge_entry_has_no_household_key_values xanh; bàn trực vẫn giải thích được lý do gộp từ kho sự vụ
 - [ ] T050 [GĐ1] [Vai E] [~0.5h] Chạy lại quickstart OFFLINE với phần GĐ1 (xuất, kiểm chứng độc lập, kiểm toán) — specs/002-decision-ledger/quickstart.md — DoD: các lệnh mục GĐ1 của quickstart xanh khi tắt mạng
+- [ ] T051 [GĐ1] [Vai E] [~2h] Viết kiểm thử hợp đồng danh mục nhật ký: kiểm thử liệt kê mọi tiền tố đã giữ chỗ ở data-model.md mục 3.4 kèm tính năng chủ; hai tính năng không giữ tiền tố chồng nhau và không tiền tố nào khớp một hành động của mục 3 (dấu hai chấm là một phần của tiền tố); mọi action ghi ra trong một lần phát lại S1 và một lượt thao tác tay (đổi mức, gọi lại, ghim vị trí, duyệt kế hoạch, xuất CAP, làm mới dữ liệu demo) thuộc mục 3 hoặc khớp một tiền tố của mục 3.4 — backend/tests/test_ledger_catalogue.py (mới) — DoD: test_reserved_prefixes_match_data_model, test_reserved_prefixes_do_not_overlap, test_every_logged_action_is_catalogued xanh khi chạy OFFLINE; thêm hay bỏ một dòng ở mục 3.4 mà không sửa danh sách trong kiểm thử thì test_reserved_prefixes_match_data_model đỏ
+- [ ] T052 [GĐ2+] [Vai B] [~1h] Viết kiểm thử băm cho hai trường release_id và locale_pack (data-model.md mục 3.5): bản ghi không có hai trường giữ đúng băm cố định của T003; bản ghi có từng trường kiểm chứng đúng bằng verify() và bằng công cụ kiểm chứng độc lập; chuỗi trộn bản ghi cũ và mới kiểm chứng đúng; giá trị None không được ghi ra tệp — backend/tests/test_ledger.py — DoD: test_golden_hash_unchanged_without_release_or_locale xanh trước và sau T053; test_chain_mixing_release_and_locale_entries_verifies, test_none_release_and_locale_are_not_written_to_file đỏ trước T053
+- [ ] T053 [GĐ2+] [Vai B] [~1.5h] Thêm release_id và locale_pack vào DecisionLogEntry theo data-model.md mục 3.5: append nhận hai giá trị, bỏ khỏi dạng chuẩn hóa và khỏi tệp khi None, validator kiểm dạng short_id của locale_pack; làm trước hoặc trong cùng PR với F37-T019 và F43-T016 để hai việc đó chỉ còn phần gán giá trị — backend/src/cuunan/domain/models.py, backend/src/cuunan/ledger/ledger.py — DoD: T052 xanh; backend/tests/test_ledger.py và backend/tests/test_verify_ledger_tool.py vẫn xanh; uv run pyright src 0 lỗi; chủ F37 và chủ F43 đồng ý trên PR
+- [ ] T054 [GĐ2+] [Vai B] [~1h] Hàm băm có khóa dùng chung cho quy tắc 3 của data-model.md mục 3.2: HMAC-SHA-256 với khóa CUUNAN_LEDGER_SALT, lấy 16 ký tự hex đầu, kèm tên loại định danh để hai loại không trùng nhau; ngoài demo và kiểm thử mà thiếu khóa thì từ chối khởi động; kiểm thử viết trước — backend/src/cuunan/ledger/keyed.py (mới), backend/tests/test_ledger_keyed.py (mới) — DoD: test_keyed_ref_is_stable_and_16_hex, test_keyed_ref_differs_from_plain_sha256, test_missing_key_refuses_ops_start đỏ trước khi có hàm rồi xanh; F29, F30, F33, F36, F42, F43 dùng hàm này thay vì tự viết HMAC
+- [ ] T055 [GĐ2+] [Vai E] [~1.5h] Hàm kiểm dùng chung cho kiểm thử của các tính năng ghi bản ghi ở data-model.md mục 3.2: action khớp tiền tố của đúng tính năng gọi (mục 3.4); payload không có khóa at, approver_id, approved_by, locale_pack, và chỉ có release_id ở các bản ghi MODEL, DRIFT, FAIRNESS của F37 (bản phát hành được nói tới, mục 3.2); không chuỗi nào ngoài reason, note, resolution_note có dáng số điện thoại; khóa định danh đã băm mà tính năng khai báo là 16 ký tự hex — backend/tests/ledger_rules.py (mới), backend/tests/test_ledger_rules.py (mới) — DoD: test_rules_helper_flags_each_rule xanh, mỗi quy tắc có một bản ghi sai bị bắt; hàm dùng lại danh sách tiền tố của T051; báo cho chủ F29–F31, F33–F37, F42, F43 gọi hàm này trong kiểm thử bản ghi của gói mình
 
 ---
 
@@ -202,6 +207,14 @@ description: "Danh sách việc của F02, nhật ký quyết định chuỗi b�
 - T045 · Vai B · ~1.5h · khóa chống lặp
 - T049 · Vai C · ~0.5h · rút gọn lý do gộp tin
 - T050 · Vai E · ~0.5h · quickstart OFFLINE phần GĐ1
+- T051 · Vai E · ~2h · kiểm thử hợp đồng danh mục: mọi tiền tố đã giữ chỗ
+
+### GĐ2+ (sau Chung kết)
+
+- T052 · Vai B · ~1h · kiểm thử băm cho release_id, locale_pack
+- T053 · Vai B · ~1.5h · hai trường mới của DecisionLogEntry (trước việc gán giá trị của F37, F43)
+- T054 · Vai B · ~1h · hàm băm có khóa dùng chung (quy tắc 3)
+- T055 · Vai E · ~1.5h · hàm kiểm quy tắc chung cho bản ghi của gói khác
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -234,6 +247,7 @@ description: "Danh sách việc của F02, nhật ký quyết định chuỗi b�
 - **User Story 2**: T020 trước T024 và T025; T021 trước T026 và T027; T022 trước T029. T028 sau T027. Phối hợp F13 (ô lý do), F18 (bản ghi chặn), F05 và F06 (bộ nhận dạng số điện thoại dùng chung).
 - **User Story 3**: cần T004 (trường mới) và T015 (kết quả kiểm chứng có cấu trúc). T030 trước T035; T031 trước T036; T032 trước T039; T033 trước T038; T034 trước T037. AC-F02-16 chỉ đạt 0 vi phạm sau khi F11 sửa lỗi tự hạ P1.
 - **User Story 4**: T040 trước T042 và T043; T044 sau T040; T041 trước T045. Phụ thuộc F03 (điểm khôi phục bền ở GĐ1) và F27 (CI).
+- **Phase 7, danh mục**: T051 không chờ việc nào. T052 trước T053; T053 trước hoặc cùng PR với F37-T019 và F43-T016. T054 trước các việc ghi bản ghi có băm định danh của F29, F30, F33, F36, F42, F43. T055 dùng danh sách tiền tố của T051 và dạng băm của T054.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)
@@ -246,8 +260,9 @@ GĐ1: T030, T031, T032, T033 (Vai E) và T034 (Vai D) chạy song song; T040 và
 ## Chiến lược triển khai (Implementation Strategy)
 
 1. Làm khối "Trước 16:00 11/12" từ trên xuống, mỗi việc ≤ 4h, commit nhỏ. Nếu trễ, cắt từ dưới lên: T016 và T010 chuyển sang GĐ1 trước tiên (mốc kiểm 12:00 11/12); khi đó buổi demo dùng T015 (phép kiểm chứng đọc lại tệp) để trình diễn phát hiện sửa.
-2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2): tuần 1 xuất và kiểm chứng độc lập (T030 đến T037), tuần 2 kiểm toán và neo (T032, T033, T038, T039), tuần 3 kho thí điểm (T040 đến T045), tuần 4 T049, T050.
-3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2): tuần 1 xuất và kiểm chứng độc lập (T030 đến T037), tuần 2 kiểm toán và neo (T032, T033, T038, T039), tuần 3 kho thí điểm (T040 đến T045), tuần 4 T049, T050, T051.
+3. GĐ2+: T052 đến T055 làm trước khi gói đầu tiên trong số F29–F31, F33–F37, F42, F43 bắt đầu ghi bản ghi của mình.
+4. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
 
 ## Ghi chú (Notes)
 
