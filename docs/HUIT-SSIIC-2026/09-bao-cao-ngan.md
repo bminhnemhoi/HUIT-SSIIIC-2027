@@ -74,7 +74,7 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 | Tin sai hoặc lỗi thời được gắn cờ | 0,714 | |
 | Nhật ký quyết định | 565 dòng, hợp lệ | |
 
-**Lưu ý bắt buộc:** đây là số trong mẫu. S1 do đội tự làm, nhãn do AI đề xuất, chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này và trên 21 ca eval. Các số chỉ cho thấy đường ống chạy đầu–cuối và chỉ ra chỗ yếu, không phải độ chính xác thực địa; đánh giá thật cần kịch bản S2 giữ riêng. Giới hạn khác: tin có cụm "đã an toàn" bị xếp P3 dù còn người trên mái; ETA là đường chim bay × 1,4; chưa có đăng nhập; phương án 0 lệnh kẹt ở chờ duyệt.
+**Lưu ý bắt buộc:** đây là số trong mẫu. S1 do đội tự làm, nhãn do AI đề xuất, chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này và trên 71 ca eval. Các số chỉ cho thấy đường ống chạy đầu–cuối và chỉ ra chỗ yếu, không phải độ chính xác thực địa; đánh giá thật cần kịch bản S2 giữ riêng. Giới hạn khác: bộ quy tắc vẫn có thể xếp sai tin chưa gặp, nên mức máy đề xuất luôn có người trực xem lại; ETA là đường chim bay × 1,4; chưa có đăng nhập.
 
 **Kiểm thử:** backend 424 ca pytest đạt; web 85 ca kiểm thử đơn vị và 2 ca Playwright đầu–cuối đạt; build thành công (tại lần kiểm tích hợp 10/12; cập nhật lúc chốt mã).
 
@@ -112,5 +112,5 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 ## Tính nguyên gốc và khai báo AI (tóm tắt `docs/KHAI-BAO-SU-DUNG-AI.md`)
 
 - Ý tưởng ban đầu lấy cảm hứng từ một dự án đạt giải Nhì Gemini 3 Hackathon; đội không dùng mã, giao diện, dữ liệu hay thuật ngữ riêng của dự án đó (mã gốc không có giấy phép). thongtincuuho.org, Cứu hộ miền Trung (2020), PetaBencana/CogniCity, SOCDA và Spectee chỉ dùng để so sánh hoặc học mẫu hình.
-- Claude Code (Opus 5.5; Fable 5.2 ở phần nghiên cứu) đã nghiên cứu, tổng hợp bản mô tả dự án, soạn ADR và runbook demo; viết chính mã `backend/`, `web/`, `infra/`, `eval/`; sinh kịch bản S1 và 21 ca eval. Báo cáo này cũng do trợ lý AI soạn nháp. Cột người rà soát còn ô trống; đội điền trước khi nộp.
+- Claude Code (Opus 5.5; Fable 5.2 ở phần nghiên cứu) đã nghiên cứu, tổng hợp bản mô tả dự án, soạn ADR và runbook demo; viết chính mã `backend/`, `web/`, `infra/`, `eval/`; sinh kịch bản S1 và 71 ca eval. Báo cáo này cũng do trợ lý AI soạn nháp. Cột người rà soát còn ô trống; đội điền trước khi nộp.
 - Không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thương mại trong `backend/` và `web/` (ADR-0007, kiểm trong CI); lần kiểm 10/12/2026 với 64 gói Python: 0 gói bị cấm, 2 gói MPL-2.0 (certifi, tqdm) là phụ thuộc gián tiếp, dùng nguyên bản.

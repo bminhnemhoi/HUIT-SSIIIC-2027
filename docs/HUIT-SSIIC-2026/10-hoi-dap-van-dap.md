@@ -215,7 +215,7 @@ Giám khảo muốn thấy: kể chuyện mạch lạc, trả lời thẳng, dem
 
 ### 28. Tin giám khảo tự gõ được xử lý thế nào?
 
-Tin gõ ở Cổng người dân đi đúng đường của mọi tin khác: nhận mã theo dõi, hiện trên bàn trực với mức, lý do và luật đã khớp; nếu đủ dấu hiệu cùng hộ với một tin phát lại (câu 8) thì được gộp, và cổng báo cho người gửi. Trên sân khấu chỉ chạy bộ quy tắc, không có LLM, nên kết quả tái lập được và không dữ liệu nào ra khỏi máy. Xin thầy cô đừng nhập tên hay số điện thoại thật; cần số thì dùng dạng 0900000xxx. Bộ quy tắc có lỗi đã biết: tin hỗn hợp có cụm "đã an toàn" bị xếp P3, "nước tới cổ" chỉ được P2; gặp thì người trực đổi mức, ghi lý do, vào nhật ký.
+Tin gõ ở Cổng người dân đi đúng đường của mọi tin khác: nhận mã theo dõi, hiện trên bàn trực với mức, lý do và luật đã khớp; nếu đủ dấu hiệu cùng hộ với một tin phát lại (câu 8) thì được gộp, và cổng báo cho người gửi. Trên sân khấu chỉ chạy bộ quy tắc, không có LLM, nên kết quả tái lập được và không dữ liệu nào ra khỏi máy. Xin thầy cô đừng nhập tên hay số điện thoại thật; cần số thì dùng dạng 0900000xxx. Bộ quy tắc vẫn có thể xếp sai tin chưa gặp (hai lỗi đã biết của bản trước, tin hỗn hợp có cụm "đã an toàn" bị xếp P3 và "nước tới cổ" chỉ được P2, đã được sửa); gặp thì người trực đổi mức, ghi lý do, vào nhật ký.
 
 **Bằng chứng:** `docs/HUIT-SSIIC-2026/08-runbook-demo.md` mục 4.3 (bảng tin đã thử ngày 10/12); trường `extraction_sources`; `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`.
 
@@ -271,7 +271,7 @@ Trên sân khấu không có LLM, nên không có mô hình nào để ra lệnh
 
 ### 37. Đội dùng AI viết mã bao nhiêu? Các bạn có hiểu mã không?
 
-Có dùng, và đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md` theo Điều 2, khoản 4 của thể lệ. Claude Code (Opus 5.5; Fable 5.2 ở phần nghiên cứu) đã nghiên cứu, tổng hợp bản mô tả dự án, soạn ADR, runbook demo, báo cáo ngắn và bộ hỏi–đáp này, viết chính mã `backend/`, `web/`, `infra/`, `eval/`, sinh kịch bản S1 và 21 ca eval; nhãn do AI đề xuất, chưa có người rà. Tệp khai báo còn trống cột người rà soát và còn ghi số kiểm thử cũ (227 ca pytest); đội cập nhật trước khi nộp. Câu hỏi về từng phần do người phụ trách phần đó trả lời: [Họ tên – vai trò] cho backend, [Họ tên – vai trò] cho web và bản đồ.
+Có dùng, và đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md` theo Điều 2, khoản 4 của thể lệ. Claude Code (Opus 5.5; Fable 5.2 ở phần nghiên cứu) đã nghiên cứu, tổng hợp bản mô tả dự án, soạn ADR, runbook demo, báo cáo ngắn và bộ hỏi–đáp này, viết chính mã `backend/`, `web/`, `infra/`, `eval/`, sinh kịch bản S1 và 71 ca eval; nhãn do AI đề xuất, chưa có người rà. Tệp khai báo còn trống cột người rà soát và còn ghi số kiểm thử cũ (227 ca pytest); đội cập nhật trước khi nộp. Câu hỏi về từng phần do người phụ trách phần đó trả lời: [Họ tên – vai trò] cho backend, [Họ tên – vai trò] cho web và bản đồ.
 
 **Bằng chứng:** `docs/KHAI-BAO-SU-DUNG-AI.md` mục 1–3; lịch sử commit (`git log`).
 
