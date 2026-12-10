@@ -22,7 +22,8 @@ Sau khi người chỉ huy duyệt và Policy cho phép, đội cứu hộ nhậ
 
 Hai câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
 thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #8; đổi thì sửa research.md mục R1 và các việc liên
-quan trong tasks.md.
+quan trong tasks.md. Ngày 11/12 Tiến đã xác nhận cả hai câu với vai chủ spec, không đổi; F01 thêm trường giờ đội tới và
+thao tác "đã tới" vào bảng từ vựng GĐ1 của mình ([PR #8](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/pull/8#issuecomment-7596344611)).
 
 - H: "Đã tới" là trạng thái hay chỉ là mốc thời gian? → Đ: Phương án A, mốc thời gian. Sự vụ thêm trường giờ đội tới
   nơi, ghi một lần khi đội bấm "Đã tới" ở `EN_ROUTE`, có bản ghi nhật ký; không thêm trạng thái. Căn cứ: F01 giữ 16 trạng
