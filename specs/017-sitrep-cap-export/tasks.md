@@ -134,7 +134,7 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 ## Phase 8: User Story 6 — Mã băm gốc của nhật ký in trên báo cáo [GĐ1] (Ưu tiên story: Trung bình)
 
 **Mục tiêu**: báo cáo và bản CAP mang neo nhật ký của F02 và thời điểm lấy neo; đối chiếu phát hiện được nhật ký bị sửa.
-Hàm neo và hàm đối chiếu neo do F02 làm (ở tasks.md của F02); F17 đưa neo vào hợp đồng, dấu vết duyệt và bản CAP.
+Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa neo vào hợp đồng, dấu vết duyệt và bản CAP.
 
 **Kiểm thử độc lập**: tạo báo cáo, sửa một bản ghi nhật ký, đối chiếu.
 
@@ -238,7 +238,7 @@ Hàm neo và hàm đối chiếu neo do F02 làm (ở tasks.md của F02); F17 �
   T018, T020 sang GĐ1.
 - **User Story 4**: T024 chỉ có ý nghĩa khi T023 xin được mẫu thật.
 - **User Story 5**: cần bộ gọi mô hình của F07 và trạng thái chế độ của F19.
-- **User Story 6**: cần hàm đối chiếu neo `check_anchor` của F02.
+- **User Story 6**: cần F02-T039 (`check_anchor`).
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)
