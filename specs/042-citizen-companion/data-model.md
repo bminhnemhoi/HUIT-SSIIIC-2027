@@ -161,8 +161,8 @@ mỗi `relative_ref` mỗi ngày `[Mục tiêu]`.
 ### 2.8 `GuideBundle`
 
 `GuideBundle`: `commune_code`, `version` (tăng dần), `sha256` (của JSON chuẩn hóa), `templates` (`[{id, version, body_vi, sms}]` của mẫu
-`huong_dan` dùng được), `fallback_chain` (`[{step, label_vi, action, target}]`, `action` thuộc `sms`, `tel`, `huong_dan`), `published_at`,
-`published_by`.
+`huong_dan` dùng được), `fallback_chain` (`[{step, label_vi, action, target}]`, `action` thuộc `sms`, `tel`, `huong_dan`), `relay_pk` (khóa công khai X25519
+của máy chủ xã, chỉ khi `RELAY_ENABLED`, GĐ4), `published_at`, `published_by`.
 
 ## 3. Thay đổi ở hợp đồng của tính năng khác (mỗi dòng có việc riêng; cùng chủ spec trừ các dòng ghi chủ khác)
 
@@ -171,6 +171,7 @@ mỗi `relative_ref` mỗi ngày `[Mục tiêu]`.
 | `RawMessage` | thêm `composed_at: datetime \| None` (giờ soạn trên máy), `companion_life_sign: bool = False` | F05 (Hiếu Nguyễn) |
 | Cổng tiếp nhận | `update_id` cho kênh web; kênh `relay` (mới, GĐ4); phát `message.accepted` sau khi ghi | F05 (Hiếu Nguyễn) |
 | `MessageTemplate` | khối `companion` (mục 2.1); bộ nạp đọc thêm `data/reference/companion/templates.yaml` | F16 (Hiếu Nguyễn) |
+| Tin xác nhận | đường dẫn `/dong-hanh/<mã phiếu>?k=<khóa trang>`; khóa trang ngẫu nhiên 128 bit lưu băm theo phiếu | F16 (Hiếu Nguyễn) |
 | `ParsedReply` | thêm `dong_y(code)`, `huy_theo_doi`, `ds_theo_doi` | F16 (Hiếu Nguyễn) |
 | `LastSeen` | `source` thêm `nguoi_than`, `thiet_bi`; thêm `household_id: str \| None`, `contact_method` | F16 (Hiếu Nguyễn) |
 | `StatusSource` | thêm `thiet_bi`; sổ hộ hiện `LastSeen` nguồn `nguoi_than` như bằng chứng | F38 (Hiếu Ngô) |
