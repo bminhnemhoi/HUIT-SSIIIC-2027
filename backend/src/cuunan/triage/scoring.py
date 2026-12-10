@@ -33,6 +33,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from cuunan import RULESET_VERSION
+from cuunan.config import TRIAGE_THETA1_DEFAULT, TRIAGE_THETA2_DEFAULT
 from cuunan.domain.enums import (
     EvidenceType,
     Hazard,
@@ -53,7 +54,6 @@ CRITERIA_VI = {
     "N": "số người",
     "I": "mức cô lập",
 }
-P2_MIN_U = 40.0
 # Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
 # và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
 LOW_CREDIBILITY = 0.25
@@ -61,8 +61,12 @@ LOW_CREDIBILITY = 0.25
 # tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
 ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ thể: người trực gọi lại
+# U ≥ θ1 mà không có luật tính mạng: vùng "gần P1", người trực xem (F11, AC-F11-03). Không bắt đầu bằng R_TINH_MANG
+# nên không bao giờ là căn cứ của P1.
+HIGH_URGENCY_RULE = "R_U_VUOT_NGUONG"
 WAIT_SATURATE_MIN = 360.0
-TRIAGE_MODEL_VERSION = "mcda-v2"
+# mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
+TRIAGE_MODEL_VERSION = "mcda-v3"
 
 H, V = Hazard, Vulnerable
 
@@ -220,6 +224,8 @@ def triage(
     now: datetime,
     *,
     abstain_below_confidence: float,
+    theta1: float = TRIAGE_THETA1_DEFAULT,
+    theta2: float = TRIAGE_THETA2_DEFAULT,
 ) -> TriageDecision:
     crit = criteria(i, now)
     u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
@@ -290,10 +296,15 @@ def triage(
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(HELP_CRY_RULE)
         why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
+    elif u >= theta1:
+        # sau sàn P1, nhánh "đã an toàn" và các nhánh bất định; U đúng bằng θ1 cũng chờ người
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(HIGH_URGENCY_RULE)
+        why_abstain = f"U cao (từ θ1 = {theta1:g} trở lên) nhưng không có luật tính mạng, xem xét P1"
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     else:
-        category = Priority.P2 if u >= P2_MIN_U else Priority.P3
+        category = Priority.P2 if u >= theta2 else Priority.P3
 
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]

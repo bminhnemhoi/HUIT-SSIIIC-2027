@@ -2,8 +2,10 @@
 
 from cuunan.triage.scoring import (
     CRITERIA_VI,
+    HIGH_URGENCY_RULE,
     ILLUSTRATIVE_ZONE_RULE,
     LIFE_RULES,
+    TRIAGE_MODEL_VERSION,
     WEIGHTS,
     actionability,
     criteria,
@@ -13,8 +15,10 @@ from cuunan.triage.scoring import (
 
 __all__ = [
     "CRITERIA_VI",
+    "HIGH_URGENCY_RULE",
     "ILLUSTRATIVE_ZONE_RULE",
     "LIFE_RULES",
+    "TRIAGE_MODEL_VERSION",
     "WEIGHTS",
     "actionability",
     "criteria",

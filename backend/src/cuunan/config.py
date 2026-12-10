@@ -26,6 +26,12 @@ class OperatingMode(StrEnum):
     OFFLINE = "OFFLINE"  # chỉ mô hình cục bộ (Ollama) + bộ đệm + quy tắc
 
 
+# F11: ngưỡng xếp mức khi không có luật tính mạng. U ≥ θ1 thì chờ người (gợi ý xem xét P1), U ≥ θ2 thì P2, dưới θ2
+# thì P3. Giá trị khởi đầu minh họa, hiệu chuẩn theo địa bàn ở GĐ1. Đổi mặc định thì đổi TRIAGE_MODEL_VERSION.
+TRIAGE_THETA1_DEFAULT = 65.0
+TRIAGE_THETA2_DEFAULT = 40.0
+
+
 class LlmProvider(StrEnum):
     NONE = "none"  # chỉ dùng bộ trích xuất quy tắc (kiểm thử, demo không mô hình)
     OLLAMA = "ollama"
@@ -69,6 +75,8 @@ class Settings(BaseSettings):
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
+    triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
+    triage_theta2: float = TRIAGE_THETA2_DEFAULT
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
     tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
@@ -97,6 +105,16 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _triage_thresholds_in_order(self) -> Settings:
+        """θ1, θ2 sai thì từ chối khởi động, không âm thầm dùng giá trị mặc định (F11, AC-F11-08)."""
+        if not 0 <= self.triage_theta2 < self.triage_theta1 <= 100:
+            raise ValueError(
+                "Ngưỡng xếp mức sai: cần 0 ≤ CUUNAN_TRIAGE_THETA2 "
+                f"({self.triage_theta2}) < CUUNAN_TRIAGE_THETA1 ({self.triage_theta1}) ≤ 100"
             )
         return self
 
