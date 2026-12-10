@@ -293,7 +293,8 @@ Nói trước khi bị hỏi, ngắn gọn. Mọi con số lấy từ lần ch�
 - **Vị trí.** Nhiều tin chỉ nêu tên xã nên tọa độ là tâm xã. Vòng nét đứt thể hiện sai số cỡ xã; hệ thống không giả vờ
   chính xác tới từng nhà.
 - **ETA là ước lượng:** khoảng cách đường chim bay nhân 1,4, chia cho tốc độ giả định. Chưa có ma trận đường thật hay
-  tuyến tránh vùng ngập.
+  tuyến tránh vùng ngập. Một đội nhận nhiều điểm thì ETA điểm sau đã cộng chặng trước và 15 phút xử lý mỗi điểm (bảng
+  ghi "điểm 2/3 của đội"), nên điểm gần mà ETA lớn là đúng cách tính. Tin chỉ nêu xã thì ETA tính tới tâm xã.
 - **Không dùng mô hình ngôn ngữ trong demo.** Mọi trích xuất hôm nay do bộ quy tắc làm, giao diện ghi nhãn `rules`.
   Khi có mô hình cục bộ, kết quả mang nhãn `live` hoặc `cached`. Không nêu số đo của mô hình nếu chưa đo.
 - **Bộ quy tắc còn lỗi đã biết** (mục 4.3). Vì vậy máy chỉ đề xuất và người trực duyệt. Chỉ con người được hạ P1, mọi

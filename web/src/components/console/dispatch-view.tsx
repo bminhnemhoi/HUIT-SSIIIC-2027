@@ -13,7 +13,7 @@ import { useDecidePlan, useIncidents, usePlans, useProposeDispatch, useTeams } f
 import type { DispatchPlan, IncidentView, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi } from "@/lib/vocab";
+import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
 
@@ -155,6 +155,7 @@ function PlanCard({
   const isChief = identity.role === "chi_huy";
   const hasOrders = plan.assignments.length > 0;
   const etaBasis = etaBasisVi(plan.closures_snapshot);
+  const stops = stopOrder(plan.assignments);
 
   const send = (approve: string[]) =>
     decide.mutate(
@@ -260,7 +261,14 @@ function PlanCard({
                       </td>
                       <td className="py-1.5 pr-3">{team?.name ?? a.team_id}</td>
                       <td className="py-1.5 pr-3">{TEAM_MODE_VI[a.mode] ?? a.mode}</td>
-                      <td className="py-1.5 pr-3 text-right tabular">khoảng {Math.round(a.eta_minutes)} phút</td>
+                      <td className="py-1.5 pr-3 text-right tabular">
+                        khoảng {Math.round(a.eta_minutes)} phút
+                        {stops.has(a.incident_id) && (
+                          <span className="block text-xs text-ink-soft">
+                            điểm {stops.get(a.incident_id)!.n}/{stops.get(a.incident_id)!.of} của đội
+                          </span>
+                        )}
+                      </td>
                       <td className="py-1.5 text-right tabular">{inc?.urgency != null ? fmtNum(inc.urgency, 0) : "—"}</td>
                     </tr>
                   );

@@ -169,6 +169,9 @@ export const ETA_SPEED_KMH: Record<TeamMode, number> = {
   di_bo: 3.5,
 };
 
+/** Thời gian xử lý (đưa người lên xuồng/xe) ở mỗi điểm, phút; khớp `SERVICE_S` của solver (test/eta-basis.test.mjs). */
+export const ETA_SERVICE_MIN = 15;
+
 /**
  * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Backend hiện tính lúc chạy: khoảng cách
  * đường chim bay × hệ số đường vòng ÷ tốc độ giả định; chưa có ma trận đường thật hay tuyến tránh ngập. Mã lạ thì
@@ -182,8 +185,34 @@ export function etaBasisVi(snapshot: string): string | null {
     .join(", ");
   return (
     `Ước tính theo đường chim bay × ${fmtNum(Number(m[1]), 1)} (bù cho đường vòng) với tốc độ giả định: ${speeds}; ` +
-    "chưa tính đường ngập hay đường bị chia cắt."
+    "chưa tính đường ngập hay đường bị chia cắt. " +
+    `Đội nhận nhiều điểm thì ETA của điểm sau đã cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý ở mỗi điểm ` +
+    "trước đó (thứ tự điểm ghi cạnh ETA). Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã, không phải tới chỗ " +
+    "người cần cứu."
   );
+}
+
+/**
+ * Thứ tự điểm của từng đội trong một phương án: điểm có ETA nhỏ hơn đến trước. Chỉ đánh số đội nhận từ hai điểm
+ * trở lên, để người duyệt hiểu vì sao điểm gần mà ETA lớn (đã cộng chặng trước và thời gian xử lý).
+ */
+export function stopOrder(
+  assignments: readonly { incident_id: string; team_id: string; eta_minutes: number }[],
+): Map<string, { n: number; of: number }> {
+  const byTeam = new Map<string, { incident_id: string; eta_minutes: number }[]>();
+  for (const a of assignments) {
+    const list = byTeam.get(a.team_id) ?? [];
+    list.push(a);
+    byTeam.set(a.team_id, list);
+  }
+  const out = new Map<string, { n: number; of: number }>();
+  for (const list of byTeam.values()) {
+    if (list.length < 2) continue;
+    [...list]
+      .sort((x, y) => x.eta_minutes - y.eta_minutes)
+      .forEach((a, i) => out.set(a.incident_id, { n: i + 1, of: list.length }));
+  }
+  return out;
 }
 
 export const TEAM_STATUS_VI: Record<TeamStatus, string> = {

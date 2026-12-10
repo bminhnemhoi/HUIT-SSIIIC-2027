@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { ETA_SPEED_KMH, etaBasisVi } from "@/lib/vocab";
+import { ETA_SERVICE_MIN, ETA_SPEED_KMH, etaBasisVi, stopOrder } from "@/lib/vocab";
 
 const SOLVER = readFileSync(new URL("../../backend/src/cuunan/dispatch/solver.py", import.meta.url), "utf8");
 const MATRIX_NOTE = /^MATRIX_NOTE = "([^"]+)"$/m.exec(SOLVER)?.[1];
@@ -23,6 +23,19 @@ describe("cách tính ETA", () => {
     assert.match(text, /chưa tính đường ngập/);
   });
 
+  test("nói rõ ETA điểm sau của cùng một đội đã cộng chặng trước và thời gian xử lý mỗi điểm", () => {
+    const text = etaBasisVi(MATRIX_NOTE) ?? "";
+    assert.match(text, /chặng trước/);
+    assert.match(text, new RegExp(`${ETA_SERVICE_MIN} phút xử lý`));
+    assert.match(text, /tâm xã/);
+  });
+
+  test("thời gian xử lý mỗi điểm khớp SERVICE_S của solver", () => {
+    const m = /^SERVICE_S = (\d+) \* 60\b/m.exec(SOLVER);
+    assert.ok(m, "không đọc được SERVICE_S trong solver.py");
+    assert.equal(Number(m[1]), ETA_SERVICE_MIN);
+  });
+
   test("hệ số đường vòng đọc từ mã của phương án, khớp DETOUR của solver", () => {
     assert.equal(DETOUR, 1.4);
     assert.match(etaBasisVi("uoc-luong-duong-chim-bay-x1.6 (khac)") ?? "", /× 1,6/);
@@ -39,5 +52,20 @@ describe("cách tính ETA", () => {
   test("mã lạ (backend đổi cách tính) thì không đoán: trả null để giao diện hiện nguyên mã", () => {
     assert.equal(etaBasisVi("osrm-2026-12-01"), null);
     assert.equal(etaBasisVi(""), null);
+  });
+});
+
+describe("thứ tự điểm của mỗi đội", () => {
+  test("đội nhận nhiều điểm: đánh số theo ETA tăng dần; đội một điểm thì không đánh số", () => {
+    const order = stopOrder([
+      { incident_id: "c", team_id: "doi-1", eta_minutes: 44 },
+      { incident_id: "a", team_id: "doi-1", eta_minutes: 4.7 },
+      { incident_id: "x", team_id: "doi-2", eta_minutes: 9 },
+      { incident_id: "b", team_id: "doi-1", eta_minutes: 24.3 },
+    ]);
+    assert.deepEqual(order.get("a"), { n: 1, of: 3 });
+    assert.deepEqual(order.get("b"), { n: 2, of: 3 });
+    assert.deepEqual(order.get("c"), { n: 3, of: 3 });
+    assert.equal(order.has("x"), false);
   });
 });

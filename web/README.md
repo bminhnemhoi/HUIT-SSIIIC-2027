@@ -281,7 +281,9 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **Chưa có công tắc chế độ** ONLINE/DEGRADED/OFFLINE trên giao diện (F19 GĐ0): chỉ hiển thị.
 - **ETA chỉ là ước tính:** backend tính lúc chạy bằng khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định
   (ca nô 12, đường bộ 20, đi bộ 3,5 km/h); chưa có ma trận đường thật (OSRM) hay tuyến tránh ngập như ADR-0004. Màn
-  Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`).
+  Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`). Một đội
+  nhận tới ba điểm: ETA của điểm sau đã cộng các chặng trước và 15 phút xử lý ở mỗi điểm trước (`SERVICE_S`), nên
+  bảng lệnh ghi “điểm 2/3 của đội” cạnh ETA. Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã.
 - **Tệp CAP chỉ tải về máy.** Chỉ người chỉ huy tải được và yêu cầu mang danh tính để backend kiểm qua POL-006
   (hợp đồng C3), nhưng chưa có bước duyệt và ký bản sitrep riêng trước khi xuất (F17 tiêu chí 3).
 - Màn hình nhỏ hơn 1024 px xếp ba vùng của Bàn trực theo chiều dọc; Bàn trực được thiết kế cho laptop 1366 px trở lên.
