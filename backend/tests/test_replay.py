@@ -5,6 +5,7 @@ import pytest
 from cuunan.config import get_settings
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
+from tests.test_p1_floor import p1_drops_without_human
 
 
 def _write_scenario(data_dir):
@@ -98,51 +99,4 @@ def test_s1_scenario_safety_bar():
     report = evaluate(center, scenario)
     assert report["ledger_valid"]
     assert report["p1_recall"] >= 0.9, report["p1_missed"]
-
-
-def _system_p1_downgrades(center: CommandCenter) -> list[str]:
-    """Sự vụ mà một bản ghi TRIAGE của hệ thống đưa P1 xuống mức khác khi người chưa ghi đổi mức nào sau P1 đó."""
-    last: dict[str, str] = {}
-    human_set: set[str] = set()
-    bad: list[str] = []
-    for e in center.ledger:
-        iid = e.incident_id
-        if iid is None:
-            continue
-        if e.action == "PRIORITY_OVERRIDE" and e.actor_kind.value == "human":
-            human_set.add(iid)
-            last[iid] = e.payload["to"]
-        elif e.action == "TRIAGE":
-            cat = e.payload["category"]
-            if last.get(iid) == "P1" and cat != "P1" and iid not in human_set:
-                bad.append(f"{iid}: P1 -> {cat}")
-            last[iid] = cat
-    return bad
-
-
-@pytest.mark.skipif(
-    "S1-dong-dak-lak-2025-11" not in list_scenarios(get_settings().data_dir), reason="chưa có S1"
-)
-def test_s1_replay_has_no_system_p1_downgrade():
-    """F04 T017 (AC-F04-14): phát hết S1 bằng bộ quy tắc; hệ thống không tự đưa sự vụ nào từ P1 xuống mức khác."""
-    s = get_settings().model_copy(update={"llm_provider": "none"})
-    center = CommandCenter(s, use_configured_client=False)
-    ReplayRunner(center).run_sync(load_scenario(s.data_dir, "S1-dong-dak-lak-2025-11"))
-    assert _system_p1_downgrades(center) == []
-
-
-def test_downgrade_scan_catches_a_system_downgrade(settings):
-    """Bộ quét của AC-F04-14 phải bắt được lỗi xếp lại đã biết (kịch bản F18 T011), nếu không thì xanh vô nghĩa."""
-    from cuunan.domain.enums import Channel
-
-    center = CommandCenter(settings, use_configured_client=False)
-    center.ingest(
-        "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa",
-        Channel.ZALO,
-        phone="0900000456",
-    )
-    center.ingest("nuoc dang rut roi nhung van con ket tren mai", Channel.ZALO, phone="0900000456")
-    found = _system_p1_downgrades(center)
-    if not found:
-        pytest.skip("lỗi xếp lại đã được sửa (F01 T022, T023): kịch bản này không còn hạ P1")
-    assert len(found) == 1
+    assert p1_drops_without_human(center.ledger) == []  # phát lại không có người: P1 không bao giờ rời

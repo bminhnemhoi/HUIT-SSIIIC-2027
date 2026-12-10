@@ -22,12 +22,11 @@ def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) 
     by_commune = Counter(i.location.commune_name or "Chưa rõ vị trí" for i in open_)
     people_waiting = sum(i.people_count or 0 for i in open_ if i.state not in {S.ASSIGNED, S.EN_ROUTE})
     vul = Counter(v.value for i in open_ for v in i.vulnerable)
+    # Đã đề nghị cấp trên hỗ trợ (ESCALATED) vẫn là P1 chưa có đội, giống I4 trong p1_overdue().
     p1_unassigned = [
         i
         for i in open_
-        if i.triage
-        and i.triage.category == Priority.P1
-        and i.state not in {S.ASSIGNED, S.EN_ROUTE, S.ESCALATED}
+        if i.triage and i.triage.category == Priority.P1 and i.state not in {S.ASSIGNED, S.EN_ROUTE}
     ]
     oldest_p1 = max(((now - i.first_reported_at).total_seconds() / 60 for i in p1_unassigned), default=0.0)
     return {

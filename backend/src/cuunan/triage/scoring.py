@@ -15,8 +15,15 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
   tin CHIA SẺ LẠI có dấu hiệu tính mạng cũng chờ người xác minh nguồn (video giả, tin cũ đăng lại).
 * **Tin "đã an toàn"** — quy tắc tính mạng chỉ đọc các tin CHƯA báo an toàn. Sự vụ chỉ gồm tin
   đã an toàn → P3 theo dõi; có cả hai loại tin → giữ P1 nếu có (chỉ người hạ, bất biến I3),
-  không thì chờ người duyệt.
+  không thì chờ người duyệt. Tin vừa báo an toàn vừa báo nguy hiểm tính mạng (``partly_safe``) không bao giờ là tin
+  chỉ-an-toàn: "hàng xóm đã an toàn, còn nhà tôi kẹt" là tin chưa an toàn; "bố vẫn kẹt, mẹ đã được cứu" vẫn là tin đã
+  an toàn nhưng xét như có cả hai loại tin (chờ người gọi lại, không tự P3).
+* **Lời kêu cứu** — tin chưa an toàn có lời kêu cứu ("cứu với", "SOS", "help") mà không luật tính mạng nào kích hoạt
+  thì chờ người gọi lại (``R_KEU_CUU``), không bao giờ tự xếp P2/P3: thêm tên xã vào "cứu với" không được làm hạ mức.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
+* **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
+  dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
+  minh họa, quyết định mang thêm mã ``R_VUNG_NGAP_MINH_HOA`` và lý do nói rõ cần gọi lại xác minh.
 """
 
 from __future__ import annotations
@@ -34,7 +41,8 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import Incident, TriageDecision
+from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, OUT_OF_AREA_VI, Incident, TriageDecision
+from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -49,6 +57,10 @@ P2_MIN_U = 40.0
 # Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
 # và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
 LOW_CREDIBILITY = 0.25
+# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
+# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
+ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
+HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ thể: người trực gọi lại
 WAIT_SATURATE_MIN = 360.0
 TRIAGE_MODEL_VERSION = "mcda-v2"
 
@@ -112,6 +124,15 @@ LIFE_RULES: tuple[LifeRule, ...] = (
         "mất liên lạc với người khó tự sơ tán trong vùng nước",
     ),
 )
+
+
+def _rests_on_illustrative_zone(i: Incident, hits: list[str]) -> bool:
+    """Có luật tính mạng đã kích hoạt mà bỏ vùng ngập minh họa đi thì không còn kích hoạt."""
+    kept = [e for e in i.evidence if not (e.type == EvidenceType.VUNG_NGAP and e.illustrative)]
+    if len(kept) == len(i.evidence):
+        return False
+    observed = i.model_copy(update={"evidence": kept})
+    return any(code in hits and not cond(observed) for code, cond, _ in LIFE_RULES)
 
 
 def _active_view(i: Incident) -> Incident | None:
@@ -187,6 +208,8 @@ def actionability(i: Incident) -> float:
         LocationResolution.XA: 0.3,
         LocationResolution.KHONG_RO: 0.0,
     }[i.location.resolution]
+    if i.location.in_area is False:
+        a = 0.0  # đội xã không tới được tọa độ ngoài địa bàn; chỉ còn gọi lại để xác minh
     if any(r.contact_ref for r in i.requests):
         a += 0.3
     return round(min(a, 1.0), 2)
@@ -204,21 +227,35 @@ def triage(
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
     reasons = [why for code, _, why in LIFE_RULES if code in hits]
     extra: list[str] = []
+    illustrative_basis = view is not None and _rests_on_illustrative_zone(view, hits)
+    if illustrative_basis:
+        extra.append(ILLUSTRATIVE_ZONE_RULE)
     safe_reports = [r for r in i.requests if r.says_already_safe]
     active_reports = [r for r in i.requests if not r.says_already_safe]
-    safe_only = bool(safe_reports) and not active_reports
-    contradiction = bool(safe_reports) and bool(active_reports)
+    partly_safe = any(r.partly_safe for r in i.requests)
+    # tin "đã an toàn" mà vế trước còn báo nguy hiểm tính mạng: không biết ai còn kẹt
+    safe_but_danger = any(r.partly_safe for r in safe_reports)
+    safe_only = bool(safe_reports) and not active_reports and not partly_safe
+    contradiction = (bool(safe_reports) and bool(active_reports)) or partly_safe
     reshare_only = bool(active_reports) and all(r.is_reshare for r in active_reports)
-    if safe_reports:
+    help_cry = any(r.asks_for_help for r in active_reports)
+    if safe_reports or partly_safe:
         extra.append("R_BAO_DA_AN_TOAN")
     if reshare_only:
         extra.append("R_TIN_LAN_TRUYEN")
     if i.location.resolution == LocationResolution.KHONG_RO:
         extra.append("R_THIEU_VI_TRI")
+    elif i.location.in_area is False:
+        extra.append("R_NGOAI_DIA_BAN")
     only_supplies = set(i.hazards) == {H.THIEU_NHU_YEU_PHAM}
     if only_supplies:
         extra.append("R_CHI_NHU_YEU_PHAM")
     min_conf = min((r.extraction_confidence for r in i.requests), default=0.0)
+    # F10 T017 giữ lần xác nhận trong C khi lần gọi sau "chưa liên lạc được". Trước đó lần gọi không được đưa C về mức
+    # không có xác nhận, và ca không có luật tính mạng mà C thấp thì về người trực. Giữ đường người trực đó.
+    confirmation_unreachable = (
+        unreachable_after_confirmation(i) and i.credibility - W_CALLBACK < LOW_CREDIBILITY
+    )
 
     abstained = False
     why_abstain = ""
@@ -230,13 +267,29 @@ def triage(
         category = Priority.P1  # sàn P1: không bao giờ hạ tự động, kể cả khi có tin "đã an toàn"
     elif safe_only:
         category = Priority.P3
-    elif contradiction or min_conf < abstain_below_confidence or i.credibility < LOW_CREDIBILITY:
+    elif (
+        contradiction
+        or min_conf < abstain_below_confidence
+        or i.credibility < LOW_CREDIBILITY
+        or confirmation_unreachable
+    ):
         category, abstained = Priority.CHO_NGUOI_DUYET, True
-        why_abstain = (
-            "có tin nói đã an toàn"
-            if contradiction
-            else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
-        )
+        if contradiction:
+            why_abstain = (
+                "tin nói đã an toàn nhưng cũng báo dấu hiệu nguy hiểm tính mạng, chưa rõ còn ai gặp nguy"
+                if safe_but_danger
+                else "có tin nói đã an toàn"
+            )
+        elif min_conf < abstain_below_confidence:
+            why_abstain = "độ tin cậy trích xuất thấp"
+        elif i.credibility < LOW_CREDIBILITY:
+            why_abstain = "độ tin cậy thấp"
+        else:
+            why_abstain = "lần gọi lại gần nhất không liên lạc được, chỉ còn lần xác nhận trước đó"
+    elif help_cry:
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(HELP_CRY_RULE)
+        why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     else:
@@ -245,20 +298,28 @@ def triage(
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
     lines.append(f"U={u:.0f}/100 ({parts}). C={i.credibility:.2f}.")
+    if illustrative_basis:
+        lines.append(
+            f"{ILLUSTRATIVE_FLOOD_VI} là căn cứ duy nhất cho dấu hiệu ở trong vùng nước, chưa phải quan trắc:"
+            " vẫn tính để không bỏ sót người gặp nguy, cần gọi lại xác minh."
+        )
     if abstained:
         lines.append(f"Hệ thống không tự quyết: {why_abstain}. Cần người trực xem.")
     elif safe_only:
         lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
     elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
-    if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
-        lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
-    if i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
+    if i.location.in_area is False:
+        lines.append(f"{OUT_OF_AREA_VI}: tọa độ nằm ngoài tỉnh đang trực nên không đề xuất điều đội.")
+    elif i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
         lines.append(
             f"Vị trí mới ở cấp {'thôn' if i.location.resolution == LocationResolution.THON_TO else 'xã'}: gọi lại để chốt nhà."
         )
     elif i.location.resolution == LocationResolution.KHONG_RO:
         lines.append("Chưa xác định được vị trí: đã gửi mẫu hỏi vị trí.")
+    # Sau các dòng vị trí: lý do bị cắt ở 800 ký tự, dòng này không được đẩy dòng ngoài địa bàn ra ngoài.
+    if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
+        lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
 
     return TriageDecision(
         incident_id=i.incident_id,

@@ -143,6 +143,9 @@ class ExtractionService:
                 "contact_lost": fields.contact_lost or rules.contact_lost,
                 # cờ và trường làm giảm mức: theo chiều an toàn (says_already_safe, is_reshare, water_trend, people_count)
                 **safe_direction,
+                # "an toàn một phần" và tiếng kêu cứu chỉ do quy tắc đọc (mô hình không có trường này)
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
@@ -157,6 +160,8 @@ class ExtractionService:
                 "says_already_safe": rules.says_already_safe,
                 "contact_lost": rules.contact_lost,
                 "is_reshare": rules.is_reshare,
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
         sender = rules.sender_kind
@@ -166,6 +171,8 @@ class ExtractionService:
             sender = SenderKind.NGUOI_THAN
         if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
             data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
+        # Không cần chặn riêng cờ "đã an toàn" của LLM khi quy tắc thấy "an toàn một phần": _merge_safe_direction
+        # lấy AND với quy tắc, nên mô hình một mình không bật được cờ này ("đã an toàn nhưng…" giữ partly_safe).
         try:
             req = ExtractedRequest(
                 report_id=msg.msg_id,
@@ -200,6 +207,8 @@ class ExtractionService:
             water_trend=rules.water_trend,
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
+            partly_safe=rules.partly_safe,
+            asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,
             contact_ref=msg.contact_ref,
@@ -218,9 +227,11 @@ class ExtractionService:
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        if client.provider != "ollama":
+        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
+        if client.provider != "ollama" or client.cloud:
             if self._s.mode == OperatingMode.OFFLINE:
-                return None, ResultSource.RULES, RULES_VERSION, "offline: không gọi LLM đám mây", False
+                offline = f"offline: không gọi LLM đám mây ({small})"
+                return None, ResultSource.RULES, RULES_VERSION, offline, False
             decision = self._policy.check(
                 ProposedAction(
                     action="GOI_LLM_DAM_MAY",

@@ -1,17 +1,37 @@
+import unicodedata
+
 import pytest
 
 from cuunan.nlp.normalize import (
     PiiVault,
     fold,
     has_diacritics,
+    looks_like_phone,
     normalize_for_match,
     phone_hash,
     redact_phones,
+    strip_invisible,
 )
 
 
 def test_fold_removes_marks_and_d():
     assert fold("Đắk Lắk  Hòa Thịnh") == "dak lak hoa thinh"
+
+
+def test_fold_drops_invisible_format_characters():
+    """Dán từ Zalo/Facebook hay kèm dấu cách độ rộng 0 giữa từ ("k" + U+200B + "ẹt"): phải gấp thành "ket"."""
+    assert fold("k\u200bẹt trên m\u2060ái\ufeff, gạch\u00adnối") == "ket tren mai, gachnoi"
+
+
+def test_strip_invisible_drops_ignorable_characters_but_keeps_vietnamese_marks():
+    """Bộ chọn biến thể, dấu nối tổ hợp, ký tự lấp chỗ tiếng Hàn bị bỏ; dấu thanh tiếng Việt (kể cả dạng tổ hợp NFD do
+    bộ gõ "Unicode tổ hợp" sinh ra) phải giữ nguyên."""
+    assert strip_invisible("0900\u034f000\ufe0f123\u3164 \U000e0100nha") == "0900000123 nha"
+    for text in (
+        "Cứu với Hòa Thịnh, nước tới cổ",
+        unicodedata.normalize("NFD", "Cứu với Hòa Thịnh, nước tới cổ"),
+    ):
+        assert strip_invisible(text) == text
 
 
 def test_teencode_expansion():
@@ -40,6 +60,25 @@ def test_phone_redaction_formats(raw):
 
 def test_same_phone_same_ref_for_dedup():
     assert phone_hash("0900000123") == phone_hash("+84 900 000 123")
+    assert phone_hash("0900000123") == phone_hash("0084 900 000 123")  # tiền tố quốc tế 00
+
+
+@pytest.mark.parametrize(
+    ("raw", "ok"),
+    [
+        ("0900000123", True),
+        ("+84 900 000 123", True),
+        ("0084 900 000 123", True),
+        ("+44 20 7946 0000", True),  # số nước ngoài, dải Ofcom dành cho phim ảnh
+        ("không có", False),
+        ("0", False),
+        ("-", False),
+        ("123", False),
+    ],
+)
+def test_phone_field_shape(raw, ok):
+    """Chỉ loại ô SĐT rác; số dạng quốc tế (00, +, số nước ngoài tới 15 chữ số theo E.164) vẫn là số liên lạc."""
+    assert looks_like_phone(raw) is ok
 
 
 def test_numbers_that_are_not_phones_are_kept():
@@ -169,18 +208,13 @@ def _all_texts() -> list[str]:
     return texts
 
 
-def test_offline_normalise_each_message_under_50ms(monkeypatch):
-    """[Mục tiêu] AC-F06-03: chuẩn hóa + phân tích ≤ 50 ms cho TỪNG tin (kể cả tin chậm nhất), mạng bị chặn."""
-    import socket
+def test_offline_normalise_each_message_under_50ms(network_guard):
+    """[Mục tiêu] AC-F06-03: chuẩn hóa + phân tích ≤ 50 ms cho TỪNG tin (kể cả tin chậm nhất), mạng bị chặn
+    (bộ chặn mạng của cả phiên kiểm thử, ``tests/netguard.py``)."""
     import time
 
     from cuunan.extraction.rules import analyse
 
-    def no_net(*_a, **_k):
-        raise AssertionError("bộ chuẩn hóa không được gọi mạng")
-
-    monkeypatch.setattr(socket, "create_connection", no_net)
-    monkeypatch.setattr(socket.socket, "connect", no_net)
     texts = _all_texts()
     analyse("khoi dong")  # nạp và biên dịch biểu thức một lần
     worst = 0.0
@@ -193,3 +227,4 @@ def test_offline_normalise_each_message_under_50ms(monkeypatch):
     analyse(long_text)
     worst = max(worst, time.perf_counter() - t0)
     assert worst <= 0.050, f"tin chậm nhất {worst * 1000:.1f} ms"
+    assert network_guard.attempts == []

@@ -1,7 +1,8 @@
 """Mã Plus Code (Open Location Code) tự cài đặt theo đặc tả công khai.
 
-Người dân hay gửi mã ngắn như ``8X2V+QH Hòa Thịnh`` thay vì tọa độ. Mã đầy đủ giải trực tiếp;
-mã ngắn khôi phục bằng một điểm tham chiếu gần (tâm xã đã giải được từ cùng tin nhắn).
+Người dân hay gửi mã ngắn như ``V7G5+XQ Hòa Thịnh`` thay vì tọa độ. Mã đầy đủ giải trực tiếp;
+mã ngắn khôi phục bằng một điểm tham chiếu gần (tâm xã đã giải được từ cùng tin nhắn). Việc kiểm mã ngắn
+có thật sự thuộc xã đó không nằm ở ``geo/locate.py``.
 Đặc tả: https://github.com/google/open-location-code/blob/main/docs/specification.md
 """
 
@@ -87,6 +88,34 @@ def recover(short_code: str, ref_lat: float, ref_lon: float) -> tuple[float, flo
     return lat, lon
 
 
+def recovery_half_window_deg(short_code: str) -> float:
+    """Nửa cửa sổ khôi phục (độ): mã ngắn chỉ giải đúng khi điểm thật cách tham chiếu ít hơn số này."""
+    if is_full(short_code):
+        return float("inf")
+    padding = SEP_POS - short_code.index(SEP)
+    return 20.0 ** (2 - padding / 2) / 2
+
+
+def cell_size_deg(code: str) -> tuple[float, float]:
+    """Kích thước ô (vĩ độ, kinh độ) của mã, tính cả phần khôi phục từ tham chiếu nếu là mã ngắn."""
+    before, after = code.upper().split(SEP)
+    digits = len(before.rstrip("0")) if "0" in before else SEP_POS + len(after)
+    if digits <= 10:
+        res = PAIR_RES[max(digits, 2) // 2 - 1]
+        return res, res
+    extra = min(digits, 15) - 10
+    return PAIR_RES[-1] / GRID_ROWS**extra, PAIR_RES[-1] / GRID_COLS**extra
+
+
+def _well_formed(code: str) -> bool:
+    """Theo đặc tả: số ký tự trước dấu + là số chẵn, và sau dấu + không được đúng một ký tự."""
+    before, after = code.split(SEP)
+    return len(before) % 2 == 0 and len(after) != 1
+
+
 def find_plus_code(text: str) -> str | None:
-    m = PLUS_CODE_RE.search(text)
-    return m.group(1).upper() if m else None
+    for m in PLUS_CODE_RE.finditer(text):
+        code = m.group(1).upper()
+        if _well_formed(code):
+            return code
+    return None

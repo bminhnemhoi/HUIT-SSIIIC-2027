@@ -56,6 +56,63 @@ def test_raw_phone_never_stored_outside_vault(center):
     assert "0900000123" in center.vault._data.values()
 
 
+# Ký tự định dạng vô hình (Unicode Cf) mà Zalo, Facebook hay bộ gõ chèn vào giữa các chữ số khi dán
+INVISIBLE = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]
+# Ký tự máy bỏ qua khi hiển thị nhưng không thuộc Cf (Default_Ignorable_Code_Point): dấu nối tổ hợp, ký tự lấp chỗ
+# tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể tiếng Mông Cổ và của emoji
+IGNORABLE = [
+    "\u034f",
+    "\u115f",
+    "\u1160",
+    "\u17b4",
+    "\u180b",
+    "\u3164",
+    "\ufe00",
+    "\ufe0f",
+    "\uffa0",
+    "\U000e0100",
+]
+# Ký tự nhìn như khoảng trống hay khung số: chữ nổi trống (U+2800), khung phím số của emoji (U+20E3)
+BLANK_SEPARATORS = ["\u2800", "\u20e3"]
+
+
+def _digits(text: str) -> str:
+    return "".join(ch for ch in text if ch.isdigit())
+
+
+@pytest.mark.parametrize("mark", INVISIBLE + IGNORABLE + BLANK_SEPARATORS)
+def test_phone_split_by_an_invisible_character_is_still_masked(center, mark):
+    text = f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900{mark}000123 nha"
+    r = center.ingest(text, Channel.ZALO)
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT]" in t and mark not in t for t in stored)  # bản lưu: đã che, không còn ký tự vô hình
+    assert all("000123" not in t for t in stored)
+    assert all("000123" not in e.model_dump_json() for e in center.ledger)
+    assert "0900000123" in center.vault._data.values()
+    inc = center.incident(r.incident_id)
+    assert inc.requests[0].contact_ref == center.vault.store("0900000123")  # gộp trùng theo SĐT vẫn nhận ra
+
+
+def test_phone_typed_as_keycap_emoji_digits_is_still_masked(center):
+    """Số gõ bằng emoji phím số ("0️⃣9️⃣0️⃣…": chữ số + U+FE0F + U+20E3) vẫn là SĐT, phải vào kho PII."""
+    keycaps = "".join(f"{d}\ufe0f\u20e3" for d in "0900000123")
+    r = center.ingest(
+        f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi {keycaps} nha", Channel.ZALO
+    )
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT] nha" in t and _digits(t) == "" for t in stored)
+    assert all("000123" not in _digits(e.model_dump_json()) for e in center.ledger)
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000123")
+
+
+def test_phone_field_with_an_invisible_character_keeps_the_real_number(center):
+    r = center.ingest(
+        "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.WEB, phone="0900\u200b000124"
+    )
+    assert "0900000124" in center.vault._data.values()
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000124")
+
+
 def test_unlocated_life_case_is_need_info_but_still_p1(center):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     assert r.state == "NEED_INFO"
@@ -112,14 +169,33 @@ def test_callback_confirms_then_safe_resolves(center, operator):
     assert center.incident(r.incident_id).state == S.RESOLVED
 
 
-def test_tick_raises_p1_alert_and_stale(center, clock):
+def test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued(center, clock):
+    """I4 cảnh báo P1 quá hạn; I5 không đưa P1 sang STALE (STALE rời hàng chờ điều đội)."""
     r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P1.value
     clock.advance(minutes=45)
     assert r.incident_id in center.tick()
     clock.advance(hours=7)
     center.tick()
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert center.ticket_status(r.ticket_code)["status_vi"] == "Đang chờ điều đội"
+
+
+RELATIVE_P2 = (
+    "Nhà bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
+    " Em ở Sài Gòn không về được"
+)
+
+
+def test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen(center, clock):
+    r = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P2.value
+    sent = len(center.store.outbox)
+    clock.advance(hours=7)
+    center.tick()
     assert center.incident(r.incident_id).state == S.STALE
     assert center.ticket_status(r.ticket_code)["status_vi"].startswith("Cần xác nhận")
+    assert [m.template_id for m in center.store.outbox[sent:]] == ["CON_NGUY_HIEM"]
 
 
 def test_ledger_has_one_entry_per_transition(center):
@@ -135,15 +211,13 @@ def test_ledger_has_one_entry_per_transition(center):
 
 # --- F18 T011 (AC-F18-06, phần cổng): khi xếp lại mà hệ thống tính ra mức thấp hơn P1, đề nghị hạ mức của hệ thống
 # phải đi qua cổng chính sách và bị POL-001 chặn (có bản ghi), mức giữ P1, trạng thái không đổi để sự vụ còn trong
-# hàng chờ điều động. Phần giữ sàn P1 là F01 T022, T023 (Vai B); nối cổng là F18 T016. Cả ba đang ở nhánh cục bộ
-# fix/gd0-an-toan chưa đẩy (specs/README.md mục 4.2), nên kiểm thử để xfail strict: tự báo đỏ khi nhánh đó gộp.
+# hàng chờ điều động. Đã sửa ở PR #46 (fix/gd0-an-toan: ``_hold_p1``, ``_block_system_downgrade`` trong
+# service/center.py), nên bỏ dấu xfail. Cùng kịch bản với test_p1_floor.py::
+# test_spec_scenarios_keep_p1_and_state_with_one_pol001_block[AC-F18-06]; giữ ở đây vì đi qua luật cùng số R3.
 RETRIAGE_FIRST = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
 RETRIAGE_SECOND = "nuoc dang rut roi nhung van con ket tren mai"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F01 T022, T023 và F18 T016 (nhánh fix/gd0-an-toan): hệ thống còn tự hạ P1"
-)
 def test_system_retriage_cannot_downgrade_p1(center, clock):
     first = center.ingest(RETRIAGE_FIRST, Channel.ZALO, phone="0900000456")
     inc = center.incident(first.incident_id)
