@@ -24,8 +24,9 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     Tên thôn trùng tên đơn vị hành chính ("Buôn Ma Thuột") không là khóa hộ;
   * độ giống văn bản chỉ tính khi cả hai bên có đủ từ phân biệt hộ (MIN_TEXT_TOKENS): hai tin "cứu với"
     giống hệt nhau nhưng không nói gì về hộ;
-  * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng) → không tự
-    gộp; đủ ngưỡng cờ thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
+  * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng), hoặc cùng nêu
+    tuổi người cùng lứa mà không tuổi nào gần nhau ("bà cụ 80 tuổi" và "ông cụ 92 tuổi") → không tự gộp; đủ ngưỡng cờ
+    thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
   * ngưỡng cờ ≤ điểm < ngưỡng gộp → sự vụ mới kèm cờ ``VUNG_BIEN``.
 """
 
@@ -347,6 +348,30 @@ def _person_conflict(new: set[str], old: set[str]) -> str | None:
     return None
 
 
+# Tuổi cùng lứa: người già (từ 60) với người già, trẻ (tới 15) với trẻ. Lệch quá AGE_TOLERANCE năm là hai người.
+_AGE_STAGES = ((60, 120), (0, 15))
+AGE_TOLERANCE = 2
+
+
+def _ages(keys: set[str]) -> set[int]:
+    return {int(k[5:]) for k in keys if k.startswith("tuoi:") and k[5:].isdigit()}
+
+
+def _age_conflict(new: set[str], old: set[str]) -> str | None:
+    """Mâu thuẫn mềm (tin khác số): hai bên nêu tuổi người CÙNG LỨA mà không cặp tuổi nào gần nhau. "Bà cụ 80 tuổi" và
+    "ông cụ 92 tuổi" cùng thôn có thể là hai nhà cạnh nhau (hoặc hai ông bà một nhà: người trực quyết). Tuổi khác lứa
+    ("cháu 3 tuổi", "bà 80 tuổi") là hai người của cùng một hộ, mỗi người thân báo một chi tiết: không mâu thuẫn."""
+    an, ao = _ages(new), _ages(old)
+    for lo, hi in _AGE_STAGES:
+        sn = {a for a in an if lo <= a <= hi}
+        so = {a for a in ao if lo <= a <= hi}
+        if sn and so and all(abs(x - y) > AGE_TOLERANCE for x in sn for y in so):
+            return (
+                f"khác tuổi được nêu ({', '.join(map(str, sorted(sn)))} và {', '.join(map(str, sorted(so)))})"
+            )
+    return None
+
+
 def _household_conflict(new: set[str], old: set[str]) -> str | None:
     """Mâu thuẫn khóa hộ giữa tin mới và sự vụ (F09 data-model mục 4): khác thôn, hoặc khác người được nêu."""
     return _hamlet_conflict(new, old) or _person_conflict(new, old)
@@ -611,7 +636,7 @@ class Deduplicator:
             score += 0.1
             reasons.append("cùng nhóm " + ", ".join(sorted(v.value for v in vul)))
         result = MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
-        return result, _person_conflict(new_keys, prof.keys)
+        return result, _person_conflict(new_keys, prof.keys) or _age_conflict(new_keys, prof.keys)
 
 
 def _contacts(inc: Incident) -> set[str]:

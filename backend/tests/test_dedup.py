@@ -767,3 +767,44 @@ def test_same_contact_given_name_match_reason_has_no_name():
     assert decision.target is not None
     assert "cùng người được nêu" in decision.target.reasons
     assert not _names_in(decision.target.reasons, "ba tu", "ong nguyen van tu")
+
+
+# --- Rà soát sau khi gộp #27 với #46 (dò thử C3): hai số khác nhau báo hai nhà cạnh nhau cùng thôn, "bà cụ 80 tuổi" và
+# "ông cụ 92 tuổi", ghim cách nhau ~300 m: từng gộp với điểm 1.0, đội chỉ tới ghim đầu. Tuổi người cùng lứa lệch nhau là
+# mâu thuẫn mềm (cờ KHAC_NGUOI); tuổi khác lứa (cháu và bà) vẫn là một hộ.
+def test_same_stage_ages_far_apart_are_flagged_not_merged():
+    d = _dedup()
+    first = _seen(
+        d,
+        "a",
+        "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái",
+        contact="pii://contact/1",
+        lat=12.8896,
+        lon=109.2570,
+    )
+    req = _req("b", contact="pii://contact/2", lat=12.8920, lon=109.2585, at=T0 + timedelta(minutes=10))
+    text = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có ông cụ 92 tuổi nằm liệt, nước lên tới mái"
+    decision = d.decide(req, text, [first])
+    assert decision.kind == MatchKind.CO
+    [flag] = decision.candidates
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    assert any("khác tuổi" in r for r in flag.reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, có cháu 3 tuổi, nước lên tới mái",  # khác lứa: cùng hộ
+        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, bà cụ 81 tuổi nằm liệt, nước lên tới mái",  # lệch 1 năm: cùng người
+    ],
+)
+def test_ages_of_another_stage_or_close_ages_still_merge(text):
+    d = _dedup()
+    first = _seen(
+        d,
+        "a",
+        "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái",
+        contact="c1",
+    )
+    req = _req("b", contact="c2", at=T0 + timedelta(minutes=10))
+    assert d.decide(req, text, [first]).kind == MatchKind.GOP
