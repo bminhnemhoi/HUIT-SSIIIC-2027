@@ -104,6 +104,15 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 - [ ] T022 [US3] [GĐ0] [Vai B] [~1h] Hàm thuần keep_p1_floor trong lõi miền, bản sao quyết định được kiểm lại bằng model_validate — backend/src/cuunan/domain/state_machine.py — DoD: T020 xanh
 - [ ] T023 [US3] [GĐ0] [Vai B] [~0.5h] _retriage gọi keep_p1_floor cho quyết định của hệ thống, ghi kept_p1_floor và proposed vào bản ghi TRIAGE (phối hợp F11) — backend/src/cuunan/service/center.py — DoD: T021 xanh; test_human_cannot_be_silently_overridden_downward vẫn xanh
 
+**Trạng thái 10/12 (nhánh `fix/gd0-an-toan`, chưa gộp)**: hành vi của AC-F01-14 đã có trên nhánh (commit `beb12b2`).
+Mã giữ logic trong `center.py` (`_hold_p1` và `_block_system_downgrade`: đề nghị hạ mức của hệ thống đi qua cổng, POL-001
+trả `CHAN`, đúng một bản ghi `POLICY:CHAN`), trạng thái sự vụ không đổi, bản ghi TRIAGE mang `p1_held: {"recomputed": X}`
+thay cho `kept_p1_floor` và `proposed`. Kiểm thử nằm ở tệp `test_p1_floor.py` của nhánh: hai kịch bản đặc tả
+(`test_spec_scenarios_keep_p1_and_state_with_one_pol001_block`, mã AC-F01-14 và kịch bản tương ứng của F18), sự vụ giữ P1 vẫn được đề
+xuất ở lần sau, và hai kiểm thử thuộc tính trên mọi thứ tự tin và chuỗi thao tác ngẫu nhiên. Khi nhánh được gộp: đánh dấu
+T021 và T023 xong với bằng chứng ở tệp đó; T020 và T022 (tách hàm thuần `keep_p1_floor` vào lõi miền) thành việc tái cấu
+trúc GĐ1, không đổi hành vi.
+
 **Điểm dừng**: User Story 3 chạy và kiểm thử được độc lập.
 
 ---

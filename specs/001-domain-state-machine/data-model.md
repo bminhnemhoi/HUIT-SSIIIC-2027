@@ -126,7 +126,7 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | `old` là `None` hoặc `old.category != P1` | `(new, False)` |
 | `new.category == P1` | `(new, False)` |
 | `new.decided_by == HUMAN` | `(new, False)` (người đã quyết qua POL-001) |
-| còn lại | `(old` với `urgency`, `credibility`, `criteria`, `evidence_ids` của `new`, `rationale_vi` thêm câu "Hệ thống đề xuất hạ mức xuống {new.category}, chờ người quyết.", `True)` |
+| còn lại | `(old` với `urgency`, `credibility`, `criteria`, `evidence_ids` của `new`, `rationale_vi` chứa nguyên cụm "hệ thống đề xuất hạ mức, chờ người quyết" (câu bắt buộc của AC-F01-14), kèm mức tính lại {new.category}, `True)` |
 
 ## 3. Bản ghi nhật ký mới hoặc thay đổi
 
