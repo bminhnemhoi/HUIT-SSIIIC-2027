@@ -99,7 +99,7 @@ Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
 | `household_id`, `incident_id` | `str` | |
-| `method` | `Literal["khoang_cach", "khoa_ho", "nguoi_chon", "kiem_tra"]` | |
+| `method` | `Literal["khoang_cach", "khoa_ho", "nguoi_chon", "kiem_tra", "diem_danh"]` | `diem_danh`: sự vụ sinh từ câu "Cần giúp" của điểm danh (F32, PR #26), gắn theo mã hộ |
 | `distance_m` | `float \| None` | |
 | `actor_id` | `str` | |
 | `at` | `datetime` | |
