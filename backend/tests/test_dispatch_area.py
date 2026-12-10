@@ -193,3 +193,28 @@ def test_greedy_called_directly_keeps_its_contract():
     plan = _solve_greedy(incs, [COAST_BOAT], T0)
     assert len(plan.assignments) == 1
     assert plan.unassigned_reasons == dict.fromkeys(plan.unassigned, U.THIEU_DOI)
+
+
+def test_center_reads_the_reach_threshold_from_settings(settings, clock):
+    """Bước đề xuất dùng ngưỡng của cấu hình: ngưỡng 1 km thì P1 ở Hòa Thịnh (đội gần nhất ~8 km) không được giao đội,
+    ở lại hàng chờ với lý do "ngoài tầm với", và cảnh báo cho bàn trực nói lý do đó."""
+    from cuunan.domain.enums import Channel, IncidentState
+    from cuunan.service import CommandCenter
+    from tests.test_center_flow import MSG_A
+
+    center = CommandCenter(
+        settings.model_copy(update={"dispatch_max_km": 1.0}), use_configured_client=False, clock=clock
+    )
+    iid = center.ingest(MSG_A, Channel.ZALO).incident_id
+    plan = center.propose_dispatch()
+    assert plan["assignments"] == []
+    assert plan["unassigned_reasons"] == {iid: "NGOAI_TAM_VOI"}
+    assert center.incident(iid).state == IncidentState.TRIAGED
+    [alert] = [e for e in center.ledger.for_incident(iid) if e.action == "ALERT:P1_KHONG_DU_DOI"]
+    assert alert.payload["unassigned_reason"] == "NGOAI_TAM_VOI"
+    [sse] = [
+        ev.data
+        for ev in center.store.events_since(0)
+        if ev.kind == "alert" and ev.data.get("incident_id") == iid
+    ]
+    assert sse["message_vi"].endswith("Lý do: ngoài tầm với của đội xã.")
