@@ -30,8 +30,8 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
     S.EN_ROUTE: frozenset({S.RESOLVED, S.BLOCKED}),
     S.BLOCKED: frozenset({S.TRIAGED}),
     # Đề nghị cấp trên hỗ trợ không phải ngõ cụt: có đội xã rảnh thì vẫn đề xuất, người dân đã an
-    # toàn thì người đóng sự vụ.
-    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED}),
+    # toàn thì người đóng sự vụ, người chỉ huy rút đề nghị thì sự vụ về hàng chờ xã (F01 T036, D3).
+    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED, S.TRIAGED}),
     S.STALE: frozenset({S.TRIAGED, S.RESOLVED}),
     S.REJECTED: frozenset({S.TRIAGED}),
     S.RESOLVED: frozenset(),
@@ -75,6 +75,7 @@ ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[str | Role]]
     (S.REJECTED, S.TRIAGED): _SYS,
     (S.ESCALATED, S.PROPOSED): _SYS,
     (S.ESCALATED, S.RESOLVED): _HUM,
+    (S.ESCALATED, S.TRIAGED): _CMD,  # dòng 27 (T036): người chỉ huy trả sự vụ về hàng chờ xã
 }
 _HUMAN_ROLES = frozenset(Role)
 
