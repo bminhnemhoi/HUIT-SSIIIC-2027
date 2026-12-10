@@ -156,6 +156,8 @@ kênh nhắn tin thật.
 - [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 3 và 6 — specs/015-team-task-cards/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F15 vào bảng quyền của F26 — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
 - [ ] T034 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt trang hiện trường: đủ trường của thẻ, nút "Đã tới", nút "Xem số", danh sách hộ, nhãn "mô phỏng" — web/e2e/field-card.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
+- [ ] T035 [GĐ2+] [Vai E] [~0.5h] Viết kiểm thử: khi `run_mode == drill` thẻ lắp ra có dòng đầu "DIỄN TẬP: không phải tình hình thật", cả bản cho kênh nhắn tin; khi vận hành thật không có dòng này — backend/tests/test_task_cards.py — DoD: test_drill_banner_only_in_drill_room đỏ
+- [ ] T036 [GĐ2+] [Vai B] [~0.5h] Thêm dòng "DIỄN TẬP" ở bước lắp thẻ chung theo FR-014, đọc `run_mode` của F35 — backend/src/cuunan/cards/builder.py — DoD: T035 xanh; báo chủ F35 bỏ phần thẻ ở F35-T031
 
 ---
 
@@ -200,6 +202,11 @@ kênh nhắn tin thật.
 - T032 · Vai E · ~1h · quickstart phần GĐ1
 - T033 · Vai A · ~0.5h · bảng quyền F26
 - T034 · Vai D · ~2h · kiểm thử trình duyệt trang hiện trường
+
+### GĐ2+ (sau Chung kết)
+
+- T035 · Vai E · ~0.5h · kiểm thử dòng DIỄN TẬP trên thẻ
+- T036 · Vai B · ~0.5h · dòng DIỄN TẬP ở bước lắp thẻ
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 

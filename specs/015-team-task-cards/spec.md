@@ -32,6 +32,10 @@ quan trong tasks.md.
   qua bàn trực". Từ GĐ1, khi đã có đăng nhập của F26, đội trưởng của đúng đội được giao thấy số đầy đủ ở `ASSIGNED` và
   `EN_ROUTE`, và mỗi lần xem có một bản ghi nhật ký chỉ mang mã tham chiếu. Căn cứ: ở GĐ0 danh tính là tự khai (F26), ai
   cũng chọn được vai đội trưởng, nên hiện số lúc này là lộ số cho mọi người; F26 làm rõ 1 đưa đăng nhập sang GĐ1.
+- H: Thẻ nhiệm vụ có dòng "DIỄN TẬP" khi chạy ở phòng diễn tập của F35 (GĐ2+) không? → Đ: Có. Khi `run_mode == drill`,
+  dòng đầu tiên của thẻ (trên giao diện hiện trường và trong tin gửi qua kênh nhắn tin) là "DIỄN TẬP: không phải tình
+  hình thật"; vận hành thật không có dòng này. Dòng đặt ở bước lắp thẻ chung, nên F35 không cần tự thêm ở bước xuất
+  riêng. Căn cứ: Tiến hỏi ở PR #39 (F35, câu Q8).
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -172,6 +176,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 - **FR-011**: Tính năng PHẢI chạy được ở chế độ OFFLINE: thẻ lắp từ dữ liệu đã có, không gọi mô hình ngôn ngữ và không cần mạng ngoài mạng nội bộ của bàn trực.
 - **FR-012**: Ở GĐ0 bốn thao tác PHẢI dùng được trên giao diện hiện trường; ở GĐ1 PHẢI dùng được qua kênh nhắn tin thật mà vẫn cùng một bộ quy tắc ở FR-004 và FR-005. (AC-F15-16, AC-F15-17)
 - **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
+- **FR-014**: Khi chạy ở phòng diễn tập (F35), mọi thẻ PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" ở mọi nơi thẻ hiện ra; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
 
 ### Trường của thẻ
 
