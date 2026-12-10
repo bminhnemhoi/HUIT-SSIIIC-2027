@@ -3,7 +3,7 @@
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
 
 Mọi lệnh lấy từ `AGENTS.md` mục 8 (chỉ thu hẹp `pytest` và Playwright về các tệp của F36) và từ dòng lệnh `cuunan-interop` của T016.
-Kiểm thử chạy `cuunan-api`, `cuunan-interop` và bản giả lập trong cùng tiến trình qua khung kiểm thử (T023), khóa của đối tác và khóa ký
+Kiểm thử chạy `cuunan-api` (đã gắn ứng dụng đối tác) và bản giả lập trong cùng tiến trình qua khung kiểm thử (T023), khóa của đối tác và khóa ký
 sinh mới mỗi lần chạy, mọi socket ra ngoài bị chặn trừ `127.0.0.1`, nên không cần mạng, không cần đối tác thật (`mode=OFFLINE`,
 `llm_provider=none`). Mọi đối tác là hồ sơ mô phỏng trong `data/reference/interop/sim_partners.json`; mọi sự vụ, tin và dòng bản đồ là tổng
 hợp, số liên lạc chỉ trong dải `0900000xxx`. Trên Windows đặt `PYTHONIOENCODING=utf-8` trước khi chạy lệnh in tiếng Việt. F36 cần bản đã
@@ -39,7 +39,7 @@ Mong đợi sau khi xong các việc của từng đợt:
 - `tests/interop/contract/test_partner_contract.py::test_contract_sim_and_real_skip`: bốn đối tác "đạt" với bản giả lập, "bỏ qua" với bản
   thật; không ca nào của bản thật ra "đạt" (AC-F36-26).
 - `tests/interop/test_field_scan.py::test_no_field_outside_agreement_on_s1`: 0 khóa ngoài thỏa thuận trên S1 (SC-002).
-- Cài thiếu nhóm `interop` thì `uv run cuunan-api` vẫn chạy như cũ; `uv run cuunan-interop serve` báo "cần `uv sync --extra interop`" và
+- Cài thiếu nhóm `interop` thì `uv run cuunan-api` vẫn chạy như cũ (không gắn `/interop/v1`); `uv run cuunan-interop serve` báo "cần `uv sync --extra interop`" và
   thoát (T015).
 
 ## 2. Kiểm hiện trạng trước khi làm (trong `backend/`)
@@ -65,24 +65,22 @@ PY
 
 ## 3. Chạy để thử tay trên một máy
 
-Bốn tiến trình: `cuunan-api` ở cổng 8000, `cuunan-interop serve` ở cổng 8010, bản giả lập 113 ở cổng 8300, web ở cổng 3000. Hai cổng mới
+Ba tiến trình: `cuunan-api` ở cổng 8000 (đã gắn `/interop/v1`), bản giả lập 113 ở cổng 8300, web ở cổng 3000. Cổng 8300 mới
 không trùng cổng 8100 của bộ giả lập đường truyền F34 và cổng 8200 của phòng diễn tập F35. Lần đầu chạy ở `CUUNAN_INTEROP_MODE=sim`, khóa
 ký nhãn `thi_diem` và khóa cấp mã sinh trong `backend/.state/` (T032, T062).
 
 ```bash
 # thử từ chối khởi động bộ nối thật (AC-F36-28): in đúng điều kiện còn thiếu, không tạo bộ nối
 cd backend
-CUUNAN_INTEROP_MODE=real uv run cuunan-interop serve; echo "mã thoát $?"
+CUUNAN_INTEROP_MODE=real uv run cuunan-api; echo "mã thoát $?"
 # biến của bộ nối thật nằm trong danh sách từ chối của phòng diễn tập F35 (T101): mã thoát 3, in tên biến
 CUUNAN_INTEROP_REAL_TONG_DAI_113_URL=http://127.0.0.1:9 CUUNAN_DRILL_DATA_DIR=.state/drill-thu uv run cuunan-drill serve; echo "mã thoát $?"
 
-# cửa sổ 1: API bàn trực
-uv run cuunan-api
-# cửa sổ 2: giao diện cho đối tác
-uv run cuunan-interop serve                                   # http://127.0.0.1:8010/interop/v1/openapi.json
-# cửa sổ 3: bản giả lập 113
+# cửa sổ 1: API bàn trực và giao diện cho đối tác
+uv run cuunan-api                                             # http://127.0.0.1:8000/interop/v1/openapi.json
+# cửa sổ 2: bản giả lập 113
 uv run cuunan-interop sim --partner tong_dai_113 --port 8300
-# cửa sổ 4: web
+# cửa sổ 3: web
 cd ../web && pnpm dev                                         # http://localhost:3000
 ```
 

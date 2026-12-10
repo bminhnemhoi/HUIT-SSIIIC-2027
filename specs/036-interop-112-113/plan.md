@@ -14,14 +14,15 @@
 
 ## Tóm tắt (Summary)
 
-F36 thêm gói `backend/src/cuunan/interop/` và một tiến trình thứ hai `cuunan-interop serve` dùng chung kho với `cuunan-api`. Bàn trực
+F36 thêm gói `backend/src/cuunan/interop/`. Ở đợt 1, ứng dụng cho đối tác là ứng dụng con của `cuunan-api` (mount `/interop/v1`, có bộ giới hạn
+đồng thời riêng); chỉ tách thành tiến trình `cuunan-interop serve` khi đã có kho bền dùng chung (research.md R-10). Bàn trực
 không đổi cách làm việc: cán bộ vẫn gọi tổng đài, nút gọi luôn hiện; F36 chỉ thêm đường gửi có duyệt và đường nhận có thỏa thuận. Có năm
 phần:
 
 1. **Ký số và chuẩn trao đổi**: bản CAP đã duyệt của F17 được ký bằng chữ ký XML enveloped đúng mục 3.3.4.1 của CAP 1.2 (exc-c14n,
    SHA-256, khóa trong bộ khóa công bố); EDXL-SitRep 1.0 dựng từ đúng bảng số của bản đã duyệt; gói EDXL-DE 2.0 có trạng thái thống nhất
    và mã băm từng nội dung; mọi tệp qua kiểm lược đồ chính thức chép trong kho mã trước khi rời hệ thống; công cụ kiểm chạy không mạng.
-2. **Giao diện cho đối tác**: tiến trình riêng, gốc `/interop/v1`; xác thực bằng lời khẳng định ký bằng khóa riêng của đối tác, mã truy
+2. **Giao diện cho đối tác**: ứng dụng con của `cuunan-api` ở đợt 1 (hướng A, research.md R-10), gốc `/interop/v1`; xác thực bằng lời khẳng định ký bằng khóa riêng của đối tác, mã truy
    cập ngắn hạn gắn khóa bằng DPoP; bộ chiếu dựng trả lời chỉ từ danh sách trường của thỏa thuận; thùng thẻ theo đối tác và phạm vi; sổ
    lời gọi chỉ ghi thêm, nối chuỗi bằng hàm băm của F02, neo vào nhật ký quyết định; đặc tả công bố khớp mã.
 3. **Thẻ chuyển giao có duyệt**: hợp đồng trung lập `handoff/v1`; đồ thị `interop_handoff` dừng ở `interrupt()` chờ chỉ huy; luật gửi đối
@@ -49,9 +50,12 @@ thêm `mcp`. Dùng lại: hàm chuẩn hóa và băm của F02, `PolicyEngine` c
 bảng quyền của F26, bản đã duyệt và dấu vết của F17, bản tổng quan của F33, `REAL_ADAPTER_VARS` của F35, `SimulatedLabel` của F41. `web/`
 không thêm gói
 
-**Lưu trữ (Storage)**: kho trong bộ nhớ và SQLite trong thư mục trạng thái khi chạy trên laptop; khi F27 bật Postgres, các bảng `interop_*`
-của data-model.md mục 4 trong cùng cơ sở dữ liệu với bản vận hành; `interop_call_log` chỉ thêm bằng trình kích hoạt; hộp thư đi lấy dòng
-bằng `SKIP LOCKED`. Không bảng nào có cột số điện thoại. Khóa ký của đơn vị và khóa cấp mã nằm ở tệp ngoài kho mã (F27 đặt quyền)
+**Lưu trữ (Storage)**: đợt 1 dùng chung kho sự vụ, nhật ký quyết định và luồng sự kiện trong tiến trình của `cuunan-api` (kho trong bộ nhớ ở
+`756a361`), cộng SQLite trong thư mục trạng thái cho các bảng `interop_*` khi chạy trên laptop. Kho bền GĐ1 là Postgres (quyết định F03 của
+chủ spec ngày 11/12, chờ Minh cập nhật ADR-0005); khi có, các bảng `interop_*` của data-model.md mục 4 nằm trong cùng cơ sở dữ liệu với bản
+vận hành. `interop_call_log` chỉ thêm bằng trình kích hoạt. Hộp thư đi lấy dòng bằng `UPDATE … WHERE state='cho'` rồi kiểm số dòng bị đổi ở
+kho trong bộ nhớ và SQLite, bằng `SKIP LOCKED` ở Postgres. Chỉ tách tiến trình khi đủ bốn điều kiện của research.md R-10. Không bảng nào có
+cột số điện thoại. Khóa ký của đơn vị và khóa cấp mã nằm ở tệp ngoài kho mã (F27 đặt quyền)
 
 **Kiểm thử (Testing)**: pytest trong `backend/tests/interop/`: `test_interop_models.py`, `test_fields.py`, `test_process_split.py`,
 `test_schemas.py`, `test_interop_permissions.py`, `test_cap_signing.py`, `test_signing_keys.py`, `test_verify.py`, `test_edxl_sitrep.py`,
@@ -67,7 +71,7 @@ F26, F35 (`test_guard.py`), `web/e2e/smoke.spec.ts`. Mọi kiểm thử chặn s
 lần chạy. Không cần ca promptfoo mới: F36 không thêm lời nhắc hay đầu ra mô hình
 
 **Nền tảng đích (Target Platform)**: máy chủ của tỉnh hay của đơn vị vận hành đặt tại Việt Nam, sau cổng vào do tỉnh dựng (F27);
-`cuunan-interop serve` chạy cạnh `cuunan-api`. Bản giả lập và công cụ kiểm chạy được trên laptop không Internet. Nút biên xã (F34) không
+ứng dụng đối tác chạy trong `cuunan-api` (đợt 1). Bản giả lập và công cụ kiểm chạy được trên laptop không Internet. Nút biên xã (F34) không
 chạy `cuunan-interop`
 
 **Loại dự án (Project Type)**: dịch vụ web: gói mới `backend/src/cuunan/interop/`, dòng lệnh `cuunan-interop`, luật chính sách mới, sửa nhỏ
@@ -147,8 +151,8 @@ kiểm ở T015 và T133.
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận AC → kiểm thử trong `specs/036-interop-112-113/tasks.md` phủ 39/39 AC; mỗi phase có "Kiểm thử" trước "Cài đặt"; bộ ca chữ ký 34 bản (`backend/tests/interop/test_cap_signing.py::test_signed_cap_verifies_and_tamper_fails`, T026) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Mọi lỗi cho đối tác có `title` tiếng Việt có dấu (`backend/tests/interop/test_openapi.py::test_errors_problem_json_vietnamese`, T059); thẻ chuyển giao, màn quản trị, màn báo cáo tiếng Việt (T089, T111); tệp bản đồ tổng hợp có tin viết tắt, không dấu, địa danh cũ như S1 (T123) |
 
-**Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế cuối giữ bốn điểm: giao diện cho đối tác là tiến trình riêng, nên
-đối tác gọi dồn không làm chậm bàn trực và không đường nội bộ nào lộ ra cổng của đối tác (T009); mọi thứ rời hệ thống đi qua một luật thuần
+**Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế cuối giữ bốn điểm: giao diện cho đối tác là ứng dụng con có bộ giới hạn đồng thời riêng, nên
+đối tác gọi dồn không làm chậm bàn trực và không đường nội bộ nào lộ ra cổng của đối tác (T009, T057); mọi thứ rời hệ thống đi qua một luật thuần
 và một hộp thư đi ghi cùng giao dịch với bản duyệt, nên không có đường gửi nào bỏ qua người duyệt (T073, T077); danh mục trường là nguồn duy
 nhất cho bộ chiếu, cho luật và cho bảng trường của mẫu thỏa thuận, nên mã và thỏa thuận không lệch nhau (T056, T106); hợp đồng trung lập
 `handoff/v1` cho phép viết kiểm thử hợp đồng ngay mà không đoán định dạng của 113 (T091).
@@ -213,7 +217,7 @@ web/e2e/interop.spec.ts                                 # (mới)
 ```
 
 **Quyết định cấu trúc**: một gói `interop/` vì mọi phần của F36 dùng chung danh mục trường, luật gửi đối tác, sổ lời gọi và hộp thư đi;
-`cuunan-api` chỉ nhập `console_api.py`, còn ứng dụng cho đối tác là một tiến trình khác, nên ranh giới kiểm được bằng một kiểm thử (T009).
+`cuunan-api` nhập `console_api.py` và gắn ứng dụng cho đối tác (nhập trễ, chỉ khi có nhóm `interop`), nên ranh giới đường dẫn, mã truy cập và phiên kiểm được bằng một kiểm thử (T009).
 Không có cổng tiếp nhận, máy trạng thái hay luật thứ hai: dòng bản đồ và ca chuyển về đi qua `accept()` của F05, sự vụ qua máy trạng thái
 của F01, mọi bản gửi qua `PolicyEngine` của F18. Mỗi chỗ sửa vào mã của F01, F10, F12, F14, F17, F26, F27, F33, F35 là một việc riêng có DoD
 "kiểm thử của tính năng đó vẫn xanh" (data-model.md mục 3); bản ghi `INTEROP:*` chờ chủ F02 (số luật đã cấp: POL-019). Đường dẫn khớp danh mục
@@ -261,6 +265,6 @@ của F01, mọi bản gửi qua `PolicyEngine` của F18. Mỗi chỗ sửa và
   bản ghi nhật ký mới (đề nghị chủ F02 thêm vào danh mục); cấu hình và tệp dữ liệu.
 - **contracts/**: `cap-signing.md`, `edxl-mapping.md`, `partner-api.md`, `handoff-v1.md`, `partner-adapters.md`, `console-api.md` (như cây ở
   trên).
-- **quickstart.md**: lệnh từ `AGENTS.md` mục 8 để chạy kiểm thử F36 ở OFFLINE, thử tay trên một máy (chạy `cuunan-interop serve` và bản giả
+- **quickstart.md**: lệnh từ `AGENTS.md` mục 8 để chạy kiểm thử F36 ở OFFLINE, thử tay trên một máy (chạy `cuunan-api` và bản giả
   lập 113, ký và kiểm một bản CAP, dựng gói, đối tác mô phỏng lấy mã và đọc sự vụ, gửi thẻ có duyệt, nhập tệp bản đồ, ca chuyển về, kiểm sổ
   lời gọi), và bảng kết quả đo.

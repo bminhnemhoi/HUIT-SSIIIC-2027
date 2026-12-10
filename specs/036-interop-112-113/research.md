@@ -168,15 +168,25 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 ## R-10 Giới hạn tốc độ và cách ly khỏi bàn trực
 
 - **Quyết định**:
-  - Giao diện cho đối tác chạy ở một tiến trình riêng `cuunan-interop serve` (cổng 8010 `[Mục tiêu]`), dùng chung kho Postgres với bản vận
-    hành (GĐ2 bật Postgres theo F27). Đối tác gọi dồn chỉ làm bận tiến trình này; bàn trực ở tiến trình `cuunan-api` không bị ảnh hưởng
-    (AC-F36-17).
+  - Hướng (A), chọn cho đợt 1: ứng dụng cho đối tác là ứng dụng con của `cuunan-api` (mount `/interop/v1`), dùng chung kho, nhật ký quyết định
+    và luồng sự kiện trong tiến trình. Vì kho sự vụ ở `756a361` là kho trong bộ nhớ, nhật ký chỉ có một chuỗi băm trong tiến trình và luồng sự
+    kiện là một `deque` trong tiến trình, một tiến trình thứ hai sẽ không thấy sự vụ nào, làm rẽ nhánh chuỗi băm (bất biến I7) và không đẩy được
+    `handoff.status` tới bàn trực. T009 vẫn kiểm ranh giới về đường dẫn, mã truy cập và phiên.
+  - Cách bảo đảm AC-F36-17 khi chung tiến trình: ứng dụng đối tác chạy trên bộ giới hạn đồng thời riêng (`anyio.CapacityLimiter`) và thùng giới
+    hạn riêng, vượt thì 429 ngay không xếp hàng; lời gọi chưa xác thực bị chặn theo địa chỉ nguồn trước khi tốn việc (contracts/partner-api.md mục 4); T057 đo
+    độ trễ p95 của một điểm bàn trực khi một đối tác gọi dồn không quá 1,5 lần lúc không có tải `[Mục tiêu]`.
+  - Chỉ tách tiến trình (`cuunan-interop serve` ở cổng riêng) khi có kho bền dùng chung. Kho bền GĐ1 là Postgres (quyết định F03 của chủ spec
+    ngày 11/12, chờ Minh cập nhật ADR-0005). Bốn điều kiện tiên quyết để tách: kho sự vụ bền dùng chung; một nơi ghi duy nhất cho nhật ký quyết
+    định (tiến trình interop gửi bản ghi qua điểm nội bộ của `cuunan-api`, hay dùng kho bền của F02 T016 có khóa ghi); sự kiện liên tiến trình
+    (thăm dò bảng hay LISTEN/NOTIFY); hộp thư đi lấy dòng nguyên tử (`SKIP LOCKED` chỉ có ở Postgres; ở kho trong bộ nhớ và SQLite dùng
+    `UPDATE interop_delivery SET state='dang_gui' WHERE delivery_id=? AND state='cho'` rồi kiểm số dòng bị đổi). Trước khi tách có một kiểm thử
+    chạy hai tiến trình thật (subprocess) cho đường thẻ chuyển giao. `cuunan-interop serve` từ chối khởi động khi kho không phải kho bền.
   - Thùng thẻ theo (đối tác, phạm vi): đọc 60 lần/phút, ghi 30 lần/phút `[Mục tiêu]`, đặt riêng được trong hồ sơ. Trong một tiến trình: thùng
-    trong bộ nhớ; nhiều tiến trình: một dòng mỗi thùng trong Postgres cập nhật nguyên tử. Vượt thì 429 với `Retry-After` và tiêu đề
-    `RateLimit`, `RateLimit-Policy` theo bản nháp IETF.
+    trong bộ nhớ; nhiều tiến trình (sau khi tách): một dòng mỗi thùng trong Postgres cập nhật nguyên tử. Vượt thì 429 với `Retry-After` và
+    tiêu đề `RateLimit`, `RateLimit-Policy` theo bản nháp IETF.
 - **Lý do**: FR-008; không dùng Redis 8 (có AGPL, `AGENTS.md` mục 5).
-- **Loại**: giới hạn ở cổng vào của tỉnh (không biết phạm vi, không ghi sổ lời gọi); chạy chung tiến trình với bàn trực (đối tác gọi dồn
-  làm chậm bàn trực).
+- **Loại**: giới hạn ở cổng vào của tỉnh (không biết phạm vi, không ghi sổ lời gọi); tách tiến trình ngay từ đợt 1 (hướng B: chưa có kho bền
+  dùng chung nên tiến trình thứ hai không đọc được sự vụ và làm rẽ nhánh nhật ký; chỉ làm khi đủ bốn điều kiện ở trên).
 
 ## R-11 Sổ lời gọi nối chuỗi và neo vào nhật ký quyết định
 
@@ -232,8 +242,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 ## R-14 Hộp thư đi liên thông và chữ ký đường truyền
 
 - **Quyết định**:
-  - Bảng `interop_delivery` theo mẫu "transactional outbox": dòng được ghi cùng giao dịch với bản duyệt; tiến trình gửi trong
-    `cuunan-interop serve` lấy dòng theo ưu tiên (thẻ chuyển giao, rồi CAP, báo cáo, bản tổng quan) rồi thời điểm.
+  - Bảng `interop_delivery` theo mẫu "transactional outbox": dòng được ghi cùng giao dịch với bản duyệt; tiến trình gửi (luồng nền trong `cuunan-api`; trong
+    `cuunan-interop serve` khi đã tách) lấy dòng theo ưu tiên (thẻ chuyển giao, rồi CAP, báo cáo, bản tổng quan) rồi thời điểm.
   - Gửi lại lùi dần 2, 4, 8… tối đa 60 giây; thẻ chuyển giao thử tối đa 8 lần (khoảng 4 phút) `[Mục tiêu]`, báo cáo trong 24 giờ `[Mục tiêu]`.
     2xx có mã tiếp nhận là xong; 409 "đã nhận" là xong với mã cũ; 4xx khác là thất bại hẳn; 5xx, hết giờ, mất kết nối là thử lại. Hết lượt:
     thẻ hiện "chưa gửi được, hãy gọi", nhật ký `INTEROP:DELIVERY_FAILED`.
@@ -303,7 +313,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 ## R-18 Máy chủ công cụ chỉ đọc cho tác tử của đối tác (GĐ4)
 
 - **Quyết định**:
-  - Máy chủ công cụ theo Model Context Protocol, truyền qua HTTP có luồng, gắn ở `/interop/v1/mcp` trong `cuunan-interop serve`; xác thực theo
+  - Máy chủ công cụ theo Model Context Protocol, truyền qua HTTP có luồng, gắn ở `/interop/v1/mcp` trong ứng dụng đối tác; xác thực theo
     phần ủy quyền của đặc tả MCP hiện hành lúc làm (đề án dẫn bản 2026-07-28): máy chủ công cụ là máy chủ tài nguyên, công bố siêu dữ liệu
     tài nguyên được bảo vệ (RFC 9728), nhận đúng mã truy cập và DPoP của R-07 với phạm vi `mcp.tools`.
   - Ba công cụ: `liet_ke_su_vu`, `xem_su_vu`, `bao_cao_moi_nhat`; mỗi công cụ gọi đúng bộ chiếu, luật (chiều kéo, `content_kind = mcp_tool`)

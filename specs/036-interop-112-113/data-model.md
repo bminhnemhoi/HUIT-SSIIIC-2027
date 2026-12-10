@@ -2,8 +2,8 @@
 
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) | **Spec**: [spec.md](./spec.md)
 
-Mã mới nằm ở `backend/src/cuunan/interop/`. Giao diện cho đối tác, tiến trình gửi và máy chủ công cụ chạy ở tiến trình riêng
-`cuunan-interop serve`, dùng chung kho Postgres với `cuunan-api` (research.md R-10). Nhóm phụ thuộc `interop` là tùy chọn; bản demo GĐ0
+Mã mới nằm ở `backend/src/cuunan/interop/`. Giao diện cho đối tác, tiến trình gửi và máy chủ công cụ là ứng dụng con của
+`cuunan-api` ở đợt 1, dùng chung kho với bản vận hành; chỉ tách thành `cuunan-interop serve` khi có kho bền dùng chung (research.md R-10). Nhóm phụ thuộc `interop` là tùy chọn; bản demo GĐ0
 không cần (research.md R-20).
 
 ## 1. Hợp đồng đã có mà F36 dùng
@@ -278,14 +278,14 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) |
 | Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) |
 | Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
-| Cổng vào đối tác | đường vào `cuunan-interop serve`, tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |
+| Cổng vào đối tác | đường vào `/interop/v1` (của `cuunan-api`, hay `cuunan-interop serve` khi đã tách), tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |
 | Thẻ chuyển giao | nút gửi điện tử, hộp xem trước, chip trạng thái, mã tiếp nhận, trạng thái "theo 113", huy hiệu "mô phỏng" | F12 |
 | Màn báo cáo | nút tải CAP đã ký, tải gói EDXL, gửi cho đối tác | F17 (giao diện S09; phần F36 làm) |
 | Danh sách biến bộ nối thật | thêm các biến `CUUNAN_INTEROP_*` ở research.md R-15 | F35 |
 | Trung tâm tỉnh | nút gửi bản tổng quan cho đối tác cấp quốc gia | F33 |
 | Ca chuyển về cho xã có nút biên | máy chủ nhận, chuyển theo đường đồng bộ | F34 |
 
-## 4. Bảng Postgres (F27 bật Postgres từ GĐ2)
+## 4. Bảng Postgres (kho bền GĐ1 là Postgres theo quyết định F03 ngày 11/12; đợt 1 chạy trên kho trong bộ nhớ hay SQLite)
 
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
@@ -407,13 +407,14 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | Khóa (`CUUNAN_` …) | Mặc định | Ghi chú |
 |---|---|---|
 | `INTEROP_MODE` | `sim` | `tat`, `sim`, `real`; `real` chỉ ở `run_mode = ops` (research.md R-15) |
-| `INTEROP_PORT` | `8010` | cổng của `cuunan-interop serve` |
-| `INTEROP_PUBLIC_BASE_URL` | `http://127.0.0.1:8010` | dùng cho `iss`, `aud` của lời khẳng định, `htu` của DPoP |
+| `INTEROP_PORT` | `8010` | cổng của `cuunan-interop serve`, chỉ dùng khi đã tách tiến trình |
+| `INTEROP_PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | dùng cho `iss`, `aud` của lời khẳng định, `htu` của DPoP |
 | `INTEROP_SENDER_ID` | `ban-truc.dien-tap` | `senderID` của gói, cùng giá trị mặc định với `cap_sender` của F17 |
 | `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
 | `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
 | `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |
+| `INTEROP_MAX_CONCURRENCY` | `8` | trần số yêu cầu của đối tác xử lý cùng lúc trong `cuunan-api`; vượt thì 429 ngay `[Mục tiêu]` |
 | `INTEROP_ASSERTION_MAX_AGE_S`, `INTEROP_CLOCK_SKEW_S` | `300`, `60` | `[Mục tiêu]` |
 | `INTEROP_REGISTRY_CACHE_S` | `30` | `[Mục tiêu]` |
 | `INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | rỗng | chỉ cho bộ kiểm thử hợp đồng bản thật |

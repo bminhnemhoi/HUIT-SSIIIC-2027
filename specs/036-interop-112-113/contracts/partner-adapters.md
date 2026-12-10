@@ -28,8 +28,8 @@ Sổ bộ nối chọn theo `PartnerProfile.adapter` và `CUUNAN_INTEROP_MODE`:
 ## 2. Hộp thư đi
 
 ```text
-vòng lặp (trong cuunan-interop serve, dừng khi chế độ OFFLINE):
-    d = lấy một dòng state='cho' và next_attempt_at <= now, theo (priority, next_attempt_at), khóa dòng (SKIP LOCKED)
+vòng lặp (luồng nền trong cuunan-api; trong cuunan-interop serve khi đã tách; dừng khi chế độ OFFLINE):
+    d = lấy một dòng state='cho' và next_attempt_at <= now, theo (priority, next_attempt_at), khóa dòng (Postgres: SKIP LOCKED; bộ nhớ, SQLite: UPDATE … WHERE state='cho' rồi kiểm số dòng bị đổi)
     nếu không delivery_preconditions(d): d.state = 'that_bai', last_error = 'HO_SO_KHONG_HIEU_LUC'; thẻ: that_bai; ghi INTEROP:DELIVERY_FAILED; tiếp
     d.state = 'dang_gui'; attempts += 1
     r = adapter.deliver(d, body, headers)                 # headers theo mục 3
@@ -65,7 +65,7 @@ Bản giả lập kiểm chữ ký và mã băm bằng bộ khóa công bố, sa
 ## 4. Điều kiện chạy bộ nối thật
 
 Bộ nối thật của một đối tác chỉ được tạo khi đủ cả bốn: `CUUNAN_INTEROP_MODE = real`; `run_mode = ops` (F35); hồ sơ đối tác `hieu_luc` với
-`adapter = real` và `delivery_url` dùng `https`; khóa ký `hieu_luc` có nhãn `that`. Thiếu điều nào thì `cuunan-interop serve` in
+`adapter = real` và `delivery_url` dùng `https`; khóa ký `hieu_luc` có nhãn `that`. Thiếu điều nào thì tiến trình in
 "không khởi động bộ nối thật của <đối tác>: thiếu <điều kiện>" và dùng trạng thái `tat` cho đối tác đó (AC-F36-28).
 
 Biến thêm vào `REAL_ADAPTER_VARS` của F35 (phòng diễn tập từ chối khởi động):

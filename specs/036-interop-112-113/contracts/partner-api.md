@@ -2,7 +2,7 @@
 
 **Ngày**: 2026-12-10 | **Spec**: [../spec.md](../spec.md) | **Mã**: `backend/src/cuunan/interop/api.py`, `auth.py`, `ratelimit.py`, `calllog.py`, `mcp.py`
 
-Chạy ở `cuunan-interop serve` (cổng `CUUNAN_INTEROP_PORT`), gốc đường dẫn `/interop/v1`. Không có đường nào của `/api/*` nội bộ; mã của đối
+Chạy như ứng dụng con của `cuunan-api` ở đợt 1 (hay ở `cuunan-interop serve`, cổng `CUUNAN_INTEROP_PORT`, khi đã tách tiến trình), gốc đường dẫn `/interop/v1`. Không có đường nào của `/api/*` nội bộ; mã của đối
 tác gửi tới `cuunan-api` bị từ chối và phiên của người không được nhận ở `/interop/v1` (kiểm thử khẳng định cả hai chiều).
 
 ## 1. Lấy mã truy cập
