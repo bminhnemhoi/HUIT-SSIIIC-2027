@@ -61,6 +61,17 @@ giả lập có nhãn "mô phỏng" (luật ở `docs/tong-the/02-kien-truc.md` 
   cuối và giờ. Không đổi trạng thái sự vụ, không gỡ đội, không gửi tin cho người dân. Cán bộ trực bấm "đã gọi" kèm kết quả.
 - H: SMS trạng thái theo cú pháp nào? → Đ: `TT <mã phiếu> <số nút>`: 1 Nhận, 2 Đã tới, 3 Đã đưa ra an toàn, 4 Không tiếp cận được
   (kèm ghi chú tùy chọn). Chỉ nhận từ số đã đăng ký cho đội được giao; sai cú pháp thì trả lời hướng dẫn, không đổi gì.
+- H: Trợ lý đồng hành của F42 (GĐ4) muốn máy của đội làm máy trung chuyển phong bì tin của người dân; F29 có nhận không? → Đ: Nhận
+  một phần, và nói rõ phần chưa làm được. (1) Phía máy chủ: yêu cầu đồng bộ của máy đội có thể kèm danh sách phong bì; máy chủ
+  chuyển cho bộ nhận phong bì của F42 với mã người mang là mã `FieldDevice` đã ký yêu cầu. Phong bì không phải thao tác của F29:
+  không có số thứ tự, không vào hàng thao tác, không qua bảng phân loại xung đột; chống trùng theo mã phong bì là việc của F42.
+  (2) Phía máy: ứng dụng hiện trường là ứng dụng web cài được (R-01); trình duyệt không làm được vai quảng bá và nhận kết nối
+  không dây tầm gần mà vai trung chuyển của F42 cần, nên F29 hiện chưa nhận được phong bì từ máy khác. GĐ4 chọn một trong hai
+  hướng, F29 không làm trước: (a) thành viên đội cài thêm ứng dụng đồng hành gốc của F42 làm máy mang, hoặc (b) F29 mở lại quyết
+  định R-01 để có vỏ gốc. (3) Dù chọn hướng nào, phong bì đã niêm phong nên máy mang không đọc được; dữ liệu mang tối đa 20 MB,
+  nhường chỗ cho thao tác trạng thái khi hết dung lượng, và bị xóa cùng lúc với khóa khi máy bị thu hồi hay đăng xuất
+  (AC-F29-19, AC-F29-20). Thiết kế và việc thuộc F42 (F42-T112); kiểm thử cũ của F29 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #52
+  (F42, câu Q12); R-01, R-06, R-10.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
