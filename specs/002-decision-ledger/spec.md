@@ -364,6 +364,10 @@ Bản thân việc ghi nhật ký không cần phê duyệt: nó là bằng ch�
   trạng thái ghi đúng một bản ghi cho mỗi chuyển.
 - Tính năng dùng F02: F03 (đồ thị xử lý ghi bản ghi ở từng nút), F13 (duyệt và ghi đè), F18 (cổng chính sách
   ghi bản ghi chặn), F28 (gói minh bạch dùng nhật ký làm bằng chứng).
+- Tính năng dùng F02 ở GĐ2+: F29, F30, F31, F33, F34, F35, F36 ghi các loại bản ghi riêng đã nhận vào danh mục,
+  theo chín quy tắc chung về che dữ liệu cá nhân, người duyệt và thời điểm (`data-model.md` mục 3.2). F34, F35,
+  F36 còn giữ chuỗi riêng (chuỗi của nút biên, nhật ký phòng diễn tập, sổ lời gọi liên thông) theo cùng dạng chuẩn
+  hóa và neo vào chuỗi chính. Spec của các tính năng này do Tiến giữ: PR #34, #35, #36, #37, #38, #39, #44.
 - Liên quan: F11 (sửa lỗi tự hạ P1 khi xếp lại mức, để AC-F02-16 đạt 0 vi phạm); F05, F06 (bộ nhận dạng số
   điện thoại dùng chung, lỗi bỏ sót số máy bàn); F04 (phát lại, lệnh làm mới); F17 (báo cáo nhanh in neo);
   F19 (nhãn chế độ vận hành); F26 (vai trò cho việc xuất); F27 (kiểm thử tự động cho kho thí điểm).

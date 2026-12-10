@@ -251,6 +251,35 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
     đổi mức.
   - Truy vấn SQL trên kho thí điểm: chỉ có ở GĐ2+.
 
+## D14. Nhận bản ghi của tính năng khác vào danh mục (GĐ2+)
+
+- **Quyết định**:
+  - Nhận vào danh mục các loại bản ghi mà F29, F30, F31, F33, F34, F35, F36 đề nghị (#2, #40): `FIELD:*`,
+    `TEAM:SILENT*`, `CHANNEL:*`, `ZBS:*`, `PIN:USED`, `VOICE:*`, `PROVINCE:*`, `ACCESS:CROSS_SCOPE_DENIED`, `EDGE:*`,
+    `DRILL:*`, `INTEROP:*`. Danh sách và điều kiện từng dòng ở `data-model.md` mục 3.2.
+  - Mọi loại mới phải theo chín quy tắc chung ở mục đó: chữ tự do chỉ dưới `reason`, `note`, `resolution_note`;
+    không dữ liệu cá nhân thô; băm định danh phải có khóa; người ghi bằng mã cán bộ hoặc bí danh; người duyệt vào
+    trường `approver_id`; `at` theo đồng hồ chung; không khóa bí mật; lỗi ghi bằng mã; `actor_kind` chỉ nhận giá
+    trị của F01.
+  - Chuỗi riêng (chuỗi của nút biên F34, nhật ký phòng diễn tập F35, sổ lời gọi `interop` F36) dùng đúng
+    `contracts/ledger-canonical-form.md` phiên bản 1 và được neo vào chuỗi chính bằng cặp `(seq, hash)`.
+  - Ba chỗ sửa so với đề nghị gốc: `DRILL:INJECTED` không ghi nội dung tin; `INTEROP:HANDOFF_STATUS` đổi khóa `at`
+    thành `partner_at`; `INTEROP:CALL_LOG_ANCHOR` bỏ khóa `at`.
+- **Lý do**:
+  - Bộ che chỉ chạy trên ba khóa ở cấp đầu (D6), nên chữ tự do đặt chỗ khác sẽ đi thẳng vào nhật ký không xóa được.
+  - Số điện thoại Việt Nam có không quá một tỷ giá trị, nên SHA-256 trần của một số dò ngược được bằng cách thử
+    hết. Khóa riêng nằm ngoài nhật ký giữ được khả năng đối chiếu mà không lộ số.
+  - Đặt người duyệt ở trường riêng thì phép kiểm toán (D13) và kho thí điểm đọc được mà không phải đoán khóa trong
+    `payload` (câu trả lời làm rõ số 3 của spec).
+  - Kịch bản diễn tập đã có cam kết băm, nên nội dung tin trong nhật ký là bản sao thừa và tăng rủi ro lộ dữ liệu
+    khi phòng diễn tập dùng sổ hộ thật (câu hỏi Q2 của F35).
+- **Phương án đã cân nhắc**:
+  - Để mỗi tính năng tự đặt tên và nội dung, không qua danh mục: trùng tên, phép kiểm toán không đọc được, và
+    không ai giữ quy tắc che.
+  - Một hành động chung kèm `payload.kind`: mất khả năng lọc và kiểm theo hành động, validator D5 không áp được.
+  - Mở rộng bộ che sang mọi khóa chuỗi: che nhầm mã (`ticket_code`, `delivery_id` có thể có dáng số điện thoại),
+    làm mất khả năng đối chiếu, và vẫn không bắt được chữ tự do lồng sâu.
+
 ## Ghi chú liên tính năng
 
 - **Verdict `CHO_PHEP` không được ghi** (`backend/src/cuunan/policy/engine.py:68`). Nếu ghi mọi verdict, nhật

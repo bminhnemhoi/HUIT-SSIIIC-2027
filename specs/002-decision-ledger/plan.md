@@ -116,7 +116,7 @@ nhận với dữ liệu tổng hợp ở GĐ0 và GĐ1, và T049 rút gọn tr�
 specs/002-decision-ledger/
 ├── spec.md                         # đặc tả, 19 kịch bản chấp nhận, mục Hiện trạng
 ├── plan.md                         # tệp này
-├── research.md                     # Phase 0: D1–D13
+├── research.md                     # Phase 0: D1–D14
 ├── data-model.md                   # Phase 1: bản ghi, dạng chuẩn hóa, danh mục hành động, DDL
 ├── quickstart.md                   # Phase 1: lệnh kiểm chứng OFFLINE
 ├── contracts/
@@ -208,7 +208,7 @@ Việc của Vai A (T046, T047) và việc chạy quickstart (T048) làm song so
 
 ## Phase 0: Nghiên cứu (research.md)
 
-- Mười ba quyết định, mỗi mục ghi theo dạng Quyết định / Lý do / Phương án đã cân nhắc:
+- Mười bốn quyết định, mỗi mục ghi theo dạng Quyết định / Lý do / Phương án đã cân nhắc:
   - D1: dạng chuẩn hóa hiện tại.
   - D2: tương thích ngược khi thêm trường.
   - D3: kho SQLite và chế độ đồng bộ đĩa.
@@ -222,6 +222,7 @@ Việc của Vai A (T046, T047) và việc chạy quickstart (T048) làm song so
   - D11: sửa trigger Postgres thí điểm.
   - D12: khóa chống lặp.
   - D13: luật kiểm toán.
+  - D14: nhận bản ghi của tính năng khác vào danh mục (GĐ2+).
 - Sau phase này không còn điểm cần làm rõ trong spec và plan. Các câu hỏi cần Vai A quyết (thời hạn lưu giữ,
   khóa hộ trong lý do gộp, định danh cán bộ, ghi verdict `CHO_PHEP`) đều có mặc định để làm tiếp.
 
@@ -230,7 +231,9 @@ Việc của Vai A (T046, T047) và việc chạy quickstart (T048) làm song so
 - **data-model.md**:
   - trường hiện có và trường mới của `DecisionLogEntry`, cùng validator;
   - dạng chuẩn hóa;
-  - danh mục hành động và nội dung của từng loại, gồm `EXPORT` mới;
+  - danh mục hành động và nội dung của từng loại, gồm `EXPORT` mới, các bản ghi đã có từ PR #46 và cách xoay
+    chuỗi khi làm mới dữ liệu demo (mục 3.1);
+  - bản ghi của F29, F30, F31, F33, F34, F35, F36 đã nhận vào danh mục, kèm chín quy tắc chung (mục 3.2, GĐ2+);
   - DDL SQLite và thay đổi cột của `audit_log` thí điểm;
   - cấu trúc kết quả kiểm chứng, tóm tắt xuất, neo và vi phạm kiểm toán.
 - **contracts/**:
