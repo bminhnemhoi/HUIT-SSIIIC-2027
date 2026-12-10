@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -14,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
 from sse_starlette.sse import EventSourceResponse
+from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, RehearsalDep, RunnerDep
@@ -80,12 +82,18 @@ app = FastAPI(
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,
 )
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+
+class _ConfiguredCORS(CORSMiddleware):
+    """CORS theo ``CUUNAN_CORS_ORIGINS`` (mặc định chỉ web trên chính máy này), đọc khi ứng dụng dựng middleware."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        super().__init__(
+            app, allow_origins=get_settings().cors_origins, allow_methods=["*"], allow_headers=["*"]
+        )
+
+
+app.add_middleware(_ConfiguredCORS)
 
 
 @app.exception_handler(NotFoundError)
@@ -385,10 +393,28 @@ async def events(
     return EventSourceResponse(gen(), ping=15)
 
 
+def _loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:  # tên máy: coi như mở ra ngoài
+        return False
+
+
 def run() -> None:
+    """``cuunan-api``: lắng nghe ở ``CUUNAN_API_HOST:CUUNAN_API_PORT`` (mặc định 127.0.0.1:8000)."""
     import uvicorn
 
-    uvicorn.run("cuunan.api.main:app", host="127.0.0.1", port=8000, reload=False)
+    s = get_settings()
+    if not _loopback(s.api_host):
+        log.warning(
+            "API mở cho máy khác tại %s:%s. Danh tính demo (X-Actor-Id, X-Actor-Role) không phải xác thực: chỉ dùng "
+            "trong mạng riêng của buổi demo (điểm phát Wi-Fi của chính máy), không dùng Wi-Fi chung.",
+            s.api_host,
+            s.api_port,
+        )
+    uvicorn.run("cuunan.api.main:app", host=s.api_host, port=s.api_port, reload=False)
 
 
 __all__ = ["CommandCenter", "ReplayRunner", "app", "run"]
