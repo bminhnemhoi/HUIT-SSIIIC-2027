@@ -138,8 +138,8 @@ Mục đích (`purpose`) dùng chung danh mục của F28 (`tiep_nhan`, `dieu_ph
 | `pack_code` | `str` | |
 | `component` | `str` | `kind[.name][@language]` |
 | `sha256` | `str` | Mã băm thành phần được duyệt |
-| `approver_id` | `str` | Tài khoản vai `doi_tac_ban_dia`; khác `authored_by` của thành phần (validator) |
-| `organization` | `str` | Không rỗng |
+| `approver_id` | `str` | Mã người dùng của tài khoản vai `doi_tac_ban_dia`; khác `authored_by` của thành phần (validator) |
+| `organization` | `str` | Không rỗng; lấy từ thuộc tính `organization` của tài khoản (F26), không nhập tay |
 | `at` | `datetime` | |
 | `status` | `Literal["active", "revoked"]` | |
 | `revoked_at`, `revoked_by`, `revoke_reason` | `datetime \| None`, `str \| None`, `str \| None` | Bắt buộc cả ba khi `revoked` |
@@ -173,7 +173,7 @@ Mục đích (`purpose`) dùng chung danh mục của F28 (`tiep_nhan`, `dieu_ph
 | `blocking` | `tuple[str, ...]` | Danh sách điều kiện còn thiếu lúc đề nghị (hiện trên màn) |
 | `at`, `activated_at` | `datetime`, `datetime \| None` | |
 
-`PartnerSignature`: `approver_id` (vai `doi_tac_ban_dia`), `organization`, `at`.
+`PartnerSignature`: `approver_id` (mã người dùng, vai `doi_tac_ban_dia`), `organization` (thuộc tính của tài khoản, F26), `at`.
 
 ### 2.9 `ContactLanguage`
 
@@ -281,14 +281,14 @@ Bảng ở research.md R-02 là ánh xạ đầy đủ. Kiểm thử lớp 1 (re
 |---|---|---|
 | `LOCALE:ACTIVATED` | `quan_tri_trien_khai` (người duyệt) | `activation_id`, `pack_short_id`, `pack_sha256`, `mode`, `proposed_by`, `partner_org` (nếu có), `previous` |
 | `LOCALE:ROLLED_BACK` | `quan_tri_trien_khai` | `from`, `to`, `mode`, lý do |
-| `LOCALE:COMPONENT_APPROVED` | `doi_tac_ban_dia` | `pack_code`, `component`, `sha256`, `organization`, `source` |
-| `LOCALE:APPROVAL_REVOKED` | `doi_tac_ban_dia` | `approval_id`, `component`, `sha256`, lý do, `fallback_sha256` hay `kept_life_keywords: true` |
+| `LOCALE:COMPONENT_APPROVED` | `doi_tac_ban_dia` (mã người dùng) | `pack_code`, `component`, `sha256`, `organization`, `source` |
+| `LOCALE:APPROVAL_REVOKED` | `doi_tac_ban_dia` (mã người dùng) | `approval_id`, `component`, `sha256`, `organization`, lý do, `fallback_sha256` hay `kept_life_keywords: true` |
 | `LOCALE:CONTACT_LANGUAGE` | hệ thống hay `truc_xa` | `contact_ref`, `language`, `source` |
 | `LOCALE:TEMPLATE_FALLBACK` | hệ thống | `template_id`, `wanted`, `used` (thẻ ngôn ngữ) |
 | `LOCALE:PROMPT_MISSING` | hệ thống | `message_id`, `language`, `release_id` |
 | `DATA:TRANSFER_BLOCKED` | hệ thống | `step`, `provider`, `region`, `rule`, `fallback`, `rule_id` |
 
-Mọi bản ghi của hệ thống (mọi hành động, cũ và mới) mang `locale_pack` (mục 3). Không `payload` nào chứa văn bản tin, số liên lạc hay câu của mẫu.
+Tác nhân của bản ghi do người làm là mã người dùng (F26, AC-F26-03); tên tổ chức của `doi_tac_ban_dia` nằm ở `payload` (`organization`, `partner_org`), không thay mã người dùng. Mọi bản ghi của hệ thống (mọi hành động, cũ và mới) mang `locale_pack` (mục 3). Không `payload` nào chứa văn bản tin, số liên lạc hay câu của mẫu.
 
 ## 8. Cấu hình và tệp dữ liệu
 
