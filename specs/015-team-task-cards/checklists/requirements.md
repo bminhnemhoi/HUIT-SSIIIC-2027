@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,7 +33,7 @@
 
 ## Notes
 
-- Còn 2 dấu [NEEDS CLARIFICATION] trong spec; các câu hỏi nằm ở mục "Câu hỏi cần làm rõ". Cần người duyệt trả lời trước khi chạy `/speckit-plan`.
+- Hai câu làm rõ đã có giả định mặc định ở mục Clarifications, phiên 2026-12-10 (theo chỉ định của Tiến ở #2: làm plan ngay, sửa spec trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #8.
 - Phần "Hiện trạng" lấy từ đọc mã và chạy luồng giao đội qua API ngày 10/12/2026 trên feat/khung-du-an (f79e2cc).
 - Có một phát hiện chéo cho F16: mẫu tin DA_GIAO_DOI hứa giờ đến trước khi đội lên đường, trái hiến pháp nguyên tắc XII; F15 quy định thời điểm (FR-010), nội dung mẫu thuộc F16.
 - Mọi con số hiệu năng đều gắn `[Mục tiêu]`; chưa có số đo chính thức (AG8).
