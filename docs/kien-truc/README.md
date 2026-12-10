@@ -75,7 +75,7 @@ flowchart LR
     VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4;<br/>tránh vùng ngập từ GĐ1"]
   end
   WEB["Bàn trực xã<br/>web/: Next.js, shadcn/ui,<br/>MapLibre GL, PMTiles"]
-  EVAL["eval/: promptfoo,<br/>tập đóng băng, chỉ số"]
+  EVAL["eval/: promptfoo,<br/>tập phát triển, chỉ số"]
   LF["Langfuse<br/>từ GĐ1"]
   FORM --> API
   BOTW --> API
@@ -128,7 +128,7 @@ chưa có trong mã và sẽ được thêm khi làm F17.
 | `config.py` | Chế độ vận hành, ngưỡng θ1, θ2, thời hạn T (I4), X (I5) | — | — | F19 | 0006 |
 | `web/` | Bàn trực xã, form công dân | — | M1, M3 | F05, F12, F13 | 0006 |
 | `data/` | `scenarios/` (kịch bản tổng hợp), `reference/` (bí danh hành chính `admin_aliases.csv`, đội `teams.json`, vùng ngập tổng hợp `flood_zones.geojson`; chưa có ma trận thời gian) | — | M5 | F04, F08, F22 | 0007 |
-| `eval/` | promptfoo, tập đóng băng, script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
+| `eval/` | promptfoo, tập phát triển (tập giữ riêng: GĐ1, F24), script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
 | `infra/` | docker-compose, `db/` SQL (gồm trigger chặn sửa nhật ký) | — | M7 | F27 | 0005 |
 | `.github/` | CI: ruff, pytest, promptfoo, kiểm giấy phép, gitleaks | — | M7 | F27 | 0007 |
 
