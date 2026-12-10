@@ -492,7 +492,8 @@ def s2_problem(prs):
         bullets(
             [
                 "**Người dùng:** Ban Chỉ huy PTDS cấp xã; trưởng ban là Chủ tịch UBND xã (NĐ 200/2025/NĐ-CP)",
-                "**Hôm nay:** đọc từng bình luận, gọi từng số; người thân ở xa báo hộ nên một hộ bị báo nhiều lần",
+                "**Hôm nay:** đọc từng bình luận, gọi từng số; người thân ở xa báo hộ nên một hộ bị báo nhiều lần "
+                "(VnExpress, 21/11/2025)",
                 "**Tin thiếu, tin trùng:** bão Harvey 2017 (Zou và cs., arXiv): 1.667 tin có địa chỉ chỉ còn 824 "
                 "dùng được",
                 "**Vì sao bây giờ:** từ 01/07/2025 còn 3.321 đơn vị cấp xã; xã rộng hơn, người dân vẫn viết tên xã cũ",
@@ -508,59 +509,48 @@ def s2_problem(prs):
 def s3_gap(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     frame(s, 3, "Hiện trạng và khoảng trống", "Tiêu chí 1.2 · 2.2")
+    # Trước/sau định tính (lấy từ bản nháp PR #59): cột "Hôm nay" theo báo chí, không có số thời gian vì chưa đo.
+    before_after = [
+        ["Hôm nay", "Với {{TEN_SAN_PHAM}}"],
+        ["Đọc từng bình luận, gọi từng số", "Một hàng đợi, P1 lên đầu, mức có lý do"],
+        ["Một hộ bị báo nhiều lần", "Gộp thành một sự vụ, giữ mọi tin gốc"],
+        ["Điều đội qua điện thoại", "Phương án có ETA, chỉ huy duyệt từng lệnh"],
+        ["Không rõ ai đã nhận, ai đã quyết", "Nhật ký chuỗi băm, kiểm lại được"],
+    ]
+    table(
+        s,
+        MARGIN,
+        1.45,
+        [2.15, 2.4],
+        before_after,
+        0.6,
+        size=15,
+        header_size=16,
+        header_h=0.4,
+        cell_margin=0.07,
+    )
     text(
         s,
         MARGIN,
-        1.42,
-        4.6,
-        0.4,
-        [{"text": "Quy trình hôm nay (theo báo chí)", "size": 18, "bold": True, "color": ACCENT}],
+        4.27,
+        4.55,
+        0.3,
+        [{"text": "Cột trái theo báo chí; định tính, chưa đo thời gian", "size": 14, "color": MUTED}],
         margin=0.0,
     )
-    steps = [
-        "Gửi tin qua nhiều kênh",
-        "Chép tay vào sổ, bảng tính",
-        "Gọi lại xác minh từng số",
-        "Điều lực lượng qua điện thoại",
-        "Tổng hợp báo cáo",
-    ]
-    y = 1.86
-    for i, st in enumerate(steps, 1):
-        box(
-            s,
-            MARGIN,
-            y,
-            0.36,
-            0.36,
-            fill=ACCENT,
-            shape=MSO_SHAPE.OVAL,
-            margin=0.0,
-            paras=[{"text": str(i), "size": 16, "bold": True, "color": WHITE, "align": PP_ALIGN.CENTER}],
-        )
-        text(
-            s,
-            MARGIN + 0.5,
-            y - 0.02,
-            4.1,
-            0.4,
-            [{"text": st, "size": 18, "bold": True}],
-            anchor=MSO_ANCHOR.MIDDLE,
-            margin=0.0,
-        )
-        y += 0.43
     box(
         s,
         MARGIN,
-        4.07,
+        4.6,
         4.55,
-        1.76,
+        1.25,
         fill=PANEL,
         margin=0.12,
-        anchor=MSO_ANCHOR.TOP,
+        anchor=MSO_ANCHOR.MIDDLE,
         paras=[
-            {"text": "**Mục tiêu khi thí điểm** [Mục tiêu]", "size": 18, "color": ACCENT, "after": 4},
-            {"text": "P1 có người nhận: trung vị ≤ 10 phút, P90 ≤ 30 phút", "size": 18, "after": 4},
-            {"text": "Xếp thiếu P1 ≤ 5% · 0 vi phạm chính sách", "size": 18},
+            {"text": "**Mục tiêu khi thí điểm** [Mục tiêu]", "size": 16, "color": ACCENT, "after": 3},
+            {"text": "P1 có người nhận: trung vị ≤ 10 phút, P90 ≤ 30 phút", "size": 16, "after": 3},
+            {"text": "Xếp thiếu P1 ≤ 5% · 0 vi phạm chính sách", "size": 16},
         ],
     )
     rows = [
@@ -701,7 +691,7 @@ def s4_solution(prs):
             2.84,
             w,
             1.35,
-            [{"text": detail, "size": 18, "line": 1.0, "align": PP_ALIGN.CENTER}],
+            [{"text": detail, "size": 16, "line": 1.0, "align": PP_ALIGN.CENTER}],
             margin=0.02,
         )
         if i < n:
@@ -734,7 +724,7 @@ def s4_solution(prs):
                 },
                 {
                     "text": gate,
-                    "size": 18,
+                    "size": 16,
                     "bold": True,
                     "color": ACCENT,
                     "align": PP_ALIGN.CENTER,
@@ -750,8 +740,9 @@ def s4_solution(prs):
         1.65,
         bullets(
             [
-                "Tin bất định không tự quyết: chuyển cho người duyệt",
-                "LLM không xếp mức, không phân công: áp START, LLM chỉ đúng 63,9% (Franc và cs., JMIR 2024)",
+                "**AI không làm:** không xếp mức, không phân công. Áp START, LLM chỉ đúng 63,9% "
+                "(Franc và cs., JMIR 2024)",
+                "**Không chắc thì hỏi người:** tin bất định chuyển cho người duyệt",
                 "Đường LLM có trong mã, chưa đo nên chưa bật (đo ở GĐ1)",
             ],
             size=18,
@@ -996,17 +987,30 @@ def s6_demo(prs):
     y = 1.45
     for fn, cap in shots:
         _, (px, py, pw, ph) = picture(s, FIG / fn, 7.45, y, 5.28, 2.62, align="right")
-        box(
-            s,
-            px,
-            py + ph - 0.4,
-            pw,
-            0.4,
-            fill=INK,
-            margin=0.08,
-            anchor=MSO_ANCHOR.MIDDLE,
-            paras=[{"text": cap, "size": 14, "color": WHITE}],
-        )
+        if px - 7.45 >= 1.5:
+            # Narrow shot: caption beside it, so the matched rules at the bottom of the shot stay visible.
+            text(
+                s,
+                7.45,
+                py,
+                px - 7.45 - 0.15,
+                ph,
+                [{"text": cap, "size": 16, "color": INK, "align": PP_ALIGN.RIGHT, "line": 1.0}],
+                anchor=MSO_ANCHOR.BOTTOM,
+                margin=0.0,
+            )
+        else:
+            box(
+                s,
+                px,
+                py + ph - 0.4,
+                pw,
+                0.4,
+                fill=INK,
+                margin=0.08,
+                anchor=MSO_ANCHOR.MIDDLE,
+                paras=[{"text": cap, "size": 14, "color": WHITE}],
+            )
         y += 2.75
     return s
 
@@ -1231,7 +1235,8 @@ def s8_deploy(prs):
                 "**Mỗi xã một nút biên (thiết kế):** máy mini hoặc laptop, UPS, router 4G; chạy tiếp khi mất mạng",
                 "**Chi phí [Mục tiêu]:** khoảng 160 đ mỗi yêu cầu (cấu hình lai có LLM); 80–140 triệu đ một năm "
                 "thí điểm một tỉnh, chưa gồm nhân sự, thiết bị nút biên, kiểm thử xâm nhập",
-                "**Pháp lý:** Luật 91/2025/QH15, NĐ 356/2025: lập DPIA trước thí điểm; dữ liệu lưu trong nước",
+                "**Pháp lý:** Luật Trí tuệ nhân tạo 134/2025/QH15: AI không thay thẩm quyền quyết định. "
+                "Luật 91/2025/QH15, NĐ 356/2025: lập DPIA trước thí điểm; dữ liệu lưu trong nước",
                 "**Thí điểm [Mục tiêu]:** chạy bóng ở một phường hay ngập TP.HCM và một xã phía đông Đắk Lắk",
                 "**Chưa có** đơn vị sử dụng; phỏng vấn cán bộ xã ở GĐ1",
             ],
