@@ -7,7 +7,7 @@
 | `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký **25/11/2026** | **Thể lệ chính thức — nguồn chuẩn** (5 trang, ký bởi Trưởng BTC Vũ Văn Vinh) |
 | `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | **03/12/2026**, số 40/TB-KCNTT | Thông báo kế hoạch tổ chức; bổ sung Phó BTC; **mâu thuẫn ngày thi** |
 | `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` | Không ghi ngày ký | Bản nháp cũ — chỉ giữ để đối chiếu lịch sử, **không dùng** |
-| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | **10/12/2026** | Danh sách 42 bài dự thi, tổ chức Vòng Loại, nhóm Zalo hỗ trợ. **Chỉ lưu local** (có họ tên sinh viên mọi đội, đã thêm vào `.gitignore`) |
+| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | **10/12/2026** | Danh sách 42 bài dự thi, tổ chức Vòng Loại, nhóm Zalo hỗ trợ. Tệp gốc có họ tên sinh viên mọi đội |
 | `VongLoai_PhieuCham_…2026.pdf` | Nhận 10/12/2026 | Phiếu chấm Vòng Loại (2 trang) |
 | `Bieu mau bao cao cuoc thi hoc thuat_2026.docx` | Nhận 10/12/2026 | Biểu mẫu báo cáo |
 

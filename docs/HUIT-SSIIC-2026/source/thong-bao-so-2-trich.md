@@ -1,7 +1,7 @@
 # Thông báo số 2 (10/12/2026) — trích phần dùng chung
 
 - Tệp gốc: `ThongBaoSo2_HUIT SSIIC 2026.pdf` (8 trang, ký TM. Ban Tổ chức — Vũ Văn Vinh, ngày 10/12/2026, mẫu 01_KHTC-RL).
-- **Tệp gốc chỉ lưu trên máy, không đưa lên repo**: mục I liệt kê họ tên sinh viên và GVHD của mọi đội. Bản trích dưới đây bỏ toàn bộ tên người và tên đề tài từng đội.
+- Tệp gốc nằm ở thư mục gốc repo. Mục I liệt kê họ tên sinh viên và GVHD của mọi đội; bản trích dưới đây chỉ giữ số liệu tổng hợp.
 
 ## I. Danh sách đăng ký — số liệu tổng hợp
 

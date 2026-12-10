@@ -11,7 +11,7 @@
     "compiled_at": "2026-12-07",
     "web_crawled_at": "2026-12-08",
     "updated_at": "2026-12-10",
-    "additional_documents": ["ThongBaoSo2_HUIT SSIIC 2026.pdf (10/12/2026; chỉ lưu local, bản trích source/thong-bao-so-2-trich.md)", "VongLoai_PhieuCham_HUIT Smart Software and Information Systems Innovation Challenge 2026.pdf", "Bieu mau bao cao cuoc thi hoc thuat_2026.docx"],
+    "additional_documents": ["ThongBaoSo2_HUIT SSIIC 2026.pdf (10/12/2026; bản trích source/thong-bao-so-2-trich.md)", "VongLoai_PhieuCham_HUIT Smart Software and Information Systems Innovation Challenge 2026.pdf", "Bieu mau bao cao cuoc thi hoc thuat_2026.docx"],
     "supersedes": "Thể lệ cuộc thi HUIT SSIIC 2026.pdf (bản nháp không ghi ngày ký)"
   },
   "document_versions": [
@@ -33,7 +33,7 @@
       "status": "companion_with_internal_conflict",
       "note": "Thông báo kế hoạch; mục 1 ghi 13/12 & 17/01, mục 3 ghi 12/12 & 08/01. BTC xác nhận 08/12: Vòng Loại đúng là 12/12 (mục 1 sai)."
     },
-    { "file": "ThongBaoSo2_HUIT SSIIC 2026.pdf", "signed_date": "2026-12-10", "status": "authoritative_local_only", "note": "Danh sách 42 bài dự thi (CN01–CN04, DT01–DT38), tổ chức Vòng Loại, nhóm Zalo hỗ trợ. Có họ tên sinh viên mọi đội nên không đưa lên repo." },
+    { "file": "ThongBaoSo2_HUIT SSIIC 2026.pdf", "signed_date": "2026-12-10", "status": "authoritative", "note": "Danh sách 42 bài dự thi (CN01–CN04, DT01–DT38), tổ chức Vòng Loại, nhóm Zalo hỗ trợ." },
     { "file": "VongLoai_PhieuCham_HUIT Smart Software and Information Systems Innovation Challenge 2026.pdf", "signed_date": null, "received_date": "2026-12-10", "status": "authoritative", "note": "Phiếu chấm Vòng Loại: 5 nhóm × 20 điểm, 10 tiêu chí con × 10 điểm." },
     { "file": "Bieu mau bao cao cuoc thi hoc thuat_2026.docx", "signed_date": null, "received_date": "2026-12-10", "status": "authoritative", "note": "Biểu mẫu báo cáo: bìa, mục lục, 4 chương, kết luận, tài liệu tham khảo." }
   ],

@@ -13,7 +13,7 @@ Trong thư mục có **06 tài liệu** của BTC:
 | `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` | Không ghi ngày ký | **Bản nháp cũ — KHÔNG dùng** |
 | `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký 25/11/2026, có tên Trưởng BTC | **Bản chuẩn — dùng bản này** |
 | `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | 03/12/2026, số 40/TB-KCNTT | Thông báo kế hoạch; **mâu thuẫn nội bộ về ngày thi** |
-| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | 10/12/2026 | Danh sách đăng ký + tổ chức Vòng Loại. **Chỉ lưu local** (có tên sinh viên mọi đội); bản trích: [`source/thong-bao-so-2-trich.md`](source/thong-bao-so-2-trich.md) |
+| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | 10/12/2026 | Danh sách đăng ký + tổ chức Vòng Loại. Bản trích (đã lược tên): [`source/thong-bao-so-2-trich.md`](source/thong-bao-so-2-trich.md) |
 | `VongLoai_PhieuCham_…2026.pdf` | Nhận 10/12/2026 | **Phiếu chấm Vòng Loại**: 10 tiêu chí con, mỗi tiêu chí 10 điểm. Bản chép: [`source/phieu-cham-vong-loai-raw.md`](source/phieu-cham-vong-loai-raw.md) |
 | `Bieu mau bao cao cuoc thi hoc thuat_2026.docx` | Nhận 10/12/2026 | **Biểu mẫu báo cáo** (bìa, mục lục, 4 chương, định dạng). Bản tóm tắt: [`source/bieu-mau-bao-cao-raw.md`](source/bieu-mau-bao-cao-raw.md) |
 
@@ -167,7 +167,7 @@ Tổng **08 giải**, kèm Giấy chứng nhận/Giấy khen và hoa. Cơ cấu 
 - ThS. Nguyễn Văn Lễ – Phó Trưởng BTC – `lenv@huit.edu.vn`
 - TS. Trần Thị Thanh Dịu – Phó Trưởng BTC – `diuttt@huit.edu.vn`
 
-**Nhóm hỗ trợ (Thông báo số 2):** nhóm Zalo **"NhomHoTro_HUIT SSIIC 2026"**; **nhóm trưởng** mỗi đội tham gia để trao đổi và nhận thông tin của BTC. Mã QR ở trang 8 tệp Thông báo số 2 gốc (lưu local).
+**Nhóm hỗ trợ (Thông báo số 2):** nhóm Zalo **"NhomHoTro_HUIT SSIIC 2026"**; **nhóm trưởng** mỗi đội tham gia để trao đổi và nhận thông tin của BTC. Mã QR ở trang 8 tệp Thông báo số 2 gốc.
 
 ## 13. Điều khoản thi hành
 
@@ -178,6 +178,6 @@ Thể lệ có hiệu lực từ ngày ký. Vấn đề phát sinh ngoài phạm
 ### Ghi chú nguồn
 - Nội dung quy định trích từ `TheLeCuocThi01_Final_03.12.2026.pdf` (5 trang, ký 25/11/2026).
 - Thông tin bổ sung (Phó BTC, mốc tiến độ) từ `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` (4 trang, 03/12/2026).
-- Danh sách đăng ký, tổ chức Vòng Loại, nhóm hỗ trợ từ `ThongBaoSo2_HUIT SSIIC 2026.pdf` (8 trang, 10/12/2026; chỉ lưu local).
+- Danh sách đăng ký, tổ chức Vòng Loại, nhóm hỗ trợ từ `ThongBaoSo2_HUIT SSIIC 2026.pdf` (8 trang, 10/12/2026).
 - Thang điểm chi tiết từ Phiếu chấm Vòng Loại; cấu trúc báo cáo từ Biểu mẫu báo cáo (cùng nhận 10/12/2026).
 - Bản nháp `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` chỉ giữ để đối chiếu lịch sử.
