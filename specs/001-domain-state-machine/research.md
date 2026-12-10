@@ -234,13 +234,16 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   - F31 (PR #36, câu hỏi Q6): đồng ý `nguy_hiem_tinh_mang`. Tách thành việc riêng (T065) vì #40 ghi nó chặn việc bật tổng
     đài tự động trên đường dây thật; để chung trong T062 thì không thấy được việc nào chặn.
   - F37 (PR #51, câu hỏi Q1): đồng ý hai loại hành động với dữ liệu kèm đóng `{release_id, site, reason}` theo cách đã
-    dùng cho `GUI_DOI_TAC`, và `DecisionLogEntry.release_id` tùy chọn (T066). Phần băm của trường mới là của F02 vì F02
-    giữ hàm băm của chuỗi.
-  - F43 (PR #57, câu hỏi Q4, Q6): đồng ý `KICH_HOAT_GOI_VUNG` cùng PR với POL-022 (T067), `in_territory` giữ `in_vietnam`
-    làm bí danh (T068), `CitizenMessage.language` mặc định `vi-VN` (T069). `PolicyVerdict.reason_code` thuộc chủ F18;
+    dùng cho `GUI_DOI_TAC` (khóa bộ nạp của POL-020 được phép, khóa khác bị từ chối), `release_id` tùy chọn trên
+    `TriageDecision`, `ExtractedRequest` và ba vai quản trị mô hình (T066). `DecisionLogEntry.release_id` và `locale_pack`
+    do F02-T053 thêm cùng phần băm, vì F02 giữ hàm băm của chuỗi; F01 chỉ duyệt.
+  - F43 (PR #57, câu hỏi Q4, Q6): đồng ý `KICH_HOAT_GOI_VUNG` cùng PR với POL-022 (T067), `in_territory` đọc lãnh thổ do bộ
+    nạp gói đặt qua `use_territory`, `domain/` không import `locale/`, giữ `in_vietnam` làm bí danh (T068), `CitizenMessage.language` mặc định `vi-VN` (T069). `PolicyVerdict.reason_code` thuộc chủ F18;
     F01 chỉ viết kiểm thử hợp đồng vì lớp nằm trong lõi miền. Hai luật tên tạm của F43 phải dùng số POL-022, POL-023:
     kiểm tra ngữ nghĩa ở T044 đòi `rule_id` dạng POL và ba chữ số.
-  - F42 (PR #52, câu hỏi Q6): POL-021 áp trên `GUI_TIN_DAN`, không cần loại hành động mới; F01 không đổi gì.
+  - F42 (PR #52): POL-021 áp trên `GUI_TIN_DAN`, không cần loại hành động mới. Theo trả lời của chủ F01 trên #52,
+    `RawMessage.composed_at` (chỉ hiển thị và đối chiếu, không thay `received_at`) và `Channel.RELAY` vào hợp đồng ở
+    GĐ2+ (F42-T015 làm, F01 duyệt ở T070); `companion_life_sign` không vào `RawMessage`, `ActorKind` không thêm giá trị.
 - **Lý do**: mỗi điểm chạm có một việc F01 với kiểm thử hợp đồng viết trước, nên spec đề nghị biết khi nào phần của
   F01 xong; sổ đăng ký ở data-model.md mục 1.7 giữ một danh sách duy nhất.
 - **Phương án đã cân nhắc**: gộp mọi điểm chạm GĐ2+ vào T061, T062 (khó thấy việc chặn F31, và hai việc đó đã 1–1,5h);

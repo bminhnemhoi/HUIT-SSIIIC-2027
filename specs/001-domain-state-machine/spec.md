@@ -288,19 +288,20 @@ với tác nhân, thời điểm và nơi ghi truyền vào, đọc lại nhật
 
 ### User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác, diễn tập, phát hành mô hình và gói vùng [GĐ2+] (Ưu tiên story: Thấp)
 
-**Vai trò người dùng**: lập trình viên Vai B, Vai C của F29, F31, F33, F35, F36, F37, F43; chủ F01 duyệt thay đổi
+**Vai trò người dùng**: lập trình viên Vai B, Vai C của F29, F31, F33, F35, F36, F37, F42, F43; chủ F01 duyệt thay đổi
 
-Bảy spec GĐ2+ xin thêm giá trị vào từ vựng và hợp đồng của F01 (danh sách đủ ở data-model.md mục 1.7; trưởng nhóm
+Tám spec GĐ2+ xin thêm giá trị vào từ vựng và hợp đồng của F01 (danh sách đủ ở data-model.md mục 1.7; trưởng nhóm
 gom ở #40 mục 4). F31 (PR #36) cần mối nguy `nguy_hiem_tinh_mang` cho
 người báo xác nhận có nguy hiểm tính mạng nhưng chưa rõ loại, và loại hành động `PHAT_CAU_THOAI`; chưa có mối nguy này
 thì F31 không được bật tổng đài tự động trên đường dây thật. F29 (PR #34) cần loại
 hành động `GUI_TIN_DOI`. F33 (PR #37) cần hai loại hành động `DUYET_DIEU_DONG_NGOAI_XA`, `XUAT_TONG_QUAN_QUOC_GIA` và ba
 vai cấp tỉnh, quốc gia. F36 (PR #44) cần loại tác nhân đối tác `partner`, hai kênh `ban_do_tinh_nguyen` và `doi_tac`, loại
 bằng chứng `ban_do_tinh_nguyen`, và loại hành động `GUI_DOI_TAC` có dữ liệu kèm cố định. F35 (PR #39) cần nguồn kết quả
-`drill`. F37 (PR #51) cần hai loại hành động bật và quay về bản phát hành mô hình, dữ liệu kèm cố định, và mã bản
-phát hành trong bản ghi nhật ký. F43 (PR #57) cần loại hành động kích hoạt gói vùng, phép kiểm lãnh thổ đọc theo gói
+`drill`. F37 (PR #51) cần hai loại hành động bật và quay về bản phát hành mô hình, dữ liệu kèm cố định, mã bản phát
+hành trên quyết định xếp mức, yêu cầu đã trích và bản ghi nhật ký, và ba vai quản trị mô hình. F43 (PR #57) cần loại hành động kích hoạt gói vùng, phép kiểm lãnh thổ đọc theo gói
 vùng (gói Việt Nam cho đúng kết quả như hôm nay), ngôn ngữ của tin gửi người dân, và mã lý do trong kết luận chính
-sách để giao diện dịch được. Tác nhân đối tác chỉ gọi giao diện liên thông, không được đổi trạng thái sự vụ.
+sách để giao diện dịch được. F42 (PR #52) cần thời điểm soạn tin trên máy người dân, chỉ để hiển thị, và kênh `relay`.
+Tác nhân đối tác chỉ gọi giao diện liên thông, không được đổi trạng thái sự vụ.
 
 **Vì sao ưu tiên này**: Chỉ cần sau Chung kết; mỗi giá trị chặn một story của spec đề nghị.
 
@@ -313,8 +314,9 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 2. **AC-F01-33** — **Given** đề xuất hành động loại `GUI_TIN_DOI`, `PHAT_CAU_THOAI`, `DUYET_DIEU_DONG_NGOAI_XA` hoặc `XUAT_TONG_QUAN_QUOC_GIA`, **When** dựng `ProposedAction`, **Then** được nhận; **Given** loại không có trong danh sách, **Then** vẫn bị từ chối. Yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37).
 3. **AC-F01-34** — **Given** tác nhân loại `partner`, **When** thử bất kỳ chuyển nào của bảng, **Then** bị từ chối và không có bản ghi; **Given** tin kênh `ban_do_tinh_nguyen` hoặc `doi_tac` và bằng chứng loại `ban_do_tinh_nguyen`, **When** khởi tạo, **Then** được nhận; **Given** đề xuất `GUI_DOI_TAC` có dữ liệu kèm thiếu `partner_id` hoặc có khóa ngoài danh sách của F36, **When** dựng `ProposedAction`, **Then** bị từ chối. Yêu cầu của F36 (PR #44).
 4. **AC-F01-35** — **Given** yêu cầu đã trích có nguồn kết quả `drill`, **When** khởi tạo trong bản chạy ở chế độ diễn tập, **Then** được nhận; **When** khởi tạo trong bản chạy vận hành thật, **Then** bị từ chối. Yêu cầu của F35 (PR #39).
-5. **AC-F01-36** — **Given** đề xuất hành động loại `BAT_BAN_PHAT_HANH` có dữ liệu kèm đúng ba khóa: mã bản phát hành "rel-20270915-1a2b3c4d", nơi chạy "server", lý do "đã qua cổng đánh giá", **When** dựng `ProposedAction`, **Then** được nhận; **Given** cùng đề xuất thiếu nơi chạy hoặc có thêm một khóa ngoài ba khóa đó, **Then** bị từ chối; loại `QUAY_VE_BAN_PHAT_HANH` theo cùng quy tắc; **Given** bản ghi nhật ký không có mã bản phát hành, **When** dựng `DecisionLogEntry`, **Then** được nhận với mã rỗng; **Given** bản ghi có mã "rel-20270915-1a2b3c4d", **Then** giữ nguyên mã đó. Yêu cầu của F37 (PR #51, câu hỏi Q1).
-6. **AC-F01-37** — **Given** đề xuất hành động loại `KICH_HOAT_GOI_VUNG`, **When** dựng `ProposedAction`, **Then** được nhận; **Given** gói vùng Việt Nam và tọa độ 1.3521, 103.8198, **When** dựng `Location`, **Then** bị từ chối với thông điệp có "hỏi lại người dân" như hôm nay, còn tọa độ 12.8896, 109.2570 được nhận; phép kiểm lãnh thổ tên cũ cho cùng kết quả với phép kiểm theo gói trên hai tọa độ đó; **Given** tin gửi người dân không ghi ngôn ngữ, **When** dựng `CitizenMessage`, **Then** ngôn ngữ là `vi-VN` và nội dung tiếng Việt vẫn đọc được qua tên trường cũ; **Given** kết luận chính sách có mã lý do, **When** dựng `PolicyVerdict`, **Then** được nhận, và kết luận không có mã lý do vẫn hợp lệ. Yêu cầu của F43 (PR #57, câu hỏi Q4, Q6).
+5. **AC-F01-36** — **Given** đề xuất hành động loại `BAT_BAN_PHAT_HANH` có đủ ba khóa bên gọi: mã bản phát hành "rel-20270915-1a2b3c4d", nơi chạy "server", lý do "đã qua cổng đánh giá", **When** dựng `ProposedAction`, **Then** được nhận, và vẫn được nhận khi có thêm khóa ngữ cảnh do bộ nạp của F18 đặt (ví dụ `gate_verdict`); **Given** cùng đề xuất thiếu nơi chạy hoặc có thêm một khóa không thuộc khóa bên gọi hay khóa bộ nạp của POL-020, **Then** bị từ chối; loại `QUAY_VE_BAN_PHAT_HANH` theo cùng quy tắc; **Given** quyết định xếp mức hay yêu cầu đã trích không có mã bản phát hành, **When** khởi tạo, **Then** được nhận với mã rỗng; **Given** người có vai `ky_su_ai` chuyển sự vụ từ `TRIAGED` sang `ASSIGNED`, **Then** bị từ chối (ba vai quản trị mô hình không có dòng nào trong bảng tác nhân); **Given** bản ghi nhật ký không có mã bản phát hành hay mã gói vùng, **When** dựng `DecisionLogEntry`, **Then** được nhận với hai mã rỗng; **Given** bản ghi có mã "rel-20270915-1a2b3c4d", **Then** giữ nguyên mã đó. Yêu cầu của F37 (PR #51, câu hỏi Q1, Q3); hai trường của nhật ký do F02-T053 thêm.
+6. **AC-F01-37** — **Given** đề xuất hành động loại `KICH_HOAT_GOI_VUNG` của một người, có `operation` "activate", mã lần kích hoạt, mã băm gói 64 ký tự hex, chế độ "shadow" và lý do, **When** dựng `ProposedAction`, **Then** được nhận; **Given** cùng đề xuất thiếu mã băm gói, có khóa lạ, hoặc tác nhân là hệ thống, **Then** bị từ chối; **Given** gói vùng Việt Nam và tọa độ 1.3521, 103.8198, **When** dựng `Location`, **Then** bị từ chối với thông điệp có "hỏi lại người dân" như hôm nay, còn tọa độ 12.8896, 109.2570 được nhận; phép kiểm lãnh thổ tên cũ cho cùng kết quả với phép kiểm theo gói trên hai tọa độ đó; **Given** tin gửi người dân không ghi ngôn ngữ, **When** dựng `CitizenMessage`, **Then** ngôn ngữ là `vi-VN` và nội dung tiếng Việt vẫn đọc được qua tên trường cũ; **Given** kết luận chính sách có mã lý do, **When** dựng `PolicyVerdict`, **Then** được nhận, và kết luận không có mã lý do vẫn hợp lệ. Yêu cầu của F43 (PR #57, câu hỏi Q4, Q6).
+7. **AC-F01-38** — **Given** tin vào có thời điểm soạn trên máy người dân sớm hơn thời điểm nhận 40 phút, **When** dựng `RawMessage`, **Then** giữ cả hai thời điểm, và thời điểm nhận vẫn là mốc để sắp thứ tự và tính hạn; **Given** tin không có thời điểm soạn, **Then** vẫn được nhận; **When** đối chiếu từ vựng kênh của lõi miền với lược đồ lưu trữ và kiểu dữ liệu của giao diện, **Then** cả ba có `relay`. Yêu cầu của F42 (PR #52).
 
 ---
 
@@ -369,8 +371,9 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **FR-021**: Từ GĐ2+, bảng chuyển PHẢI có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`, chỉ cho người có vai trong tập I1, bắt buộc lý do không rỗng, ghi đúng một bản ghi; thao tác thu hồi PHẢI bỏ đội được giao khỏi sự vụ và trả đội về sẵn sàng khi đội không còn việc (AC-F01-30; F34, PR #38).
 - **FR-022**: Từ GĐ2+, mọi thao tác ở tầng dịch vụ có ghi nhật ký PHẢI nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào; không truyền thì giữ hành vi hiện tại (AC-F01-31; F34, PR #38).
 - **FR-023**: Từ GĐ2+, từ vựng PHẢI có các giá trị của User Story 10; mối nguy `nguy_hiem_tinh_mang` PHẢI có trước khi F31 bật tổng đài tự động trên đường dây thật; tác nhân loại đối tác KHÔNG ĐƯỢC thực hiện chuyển nào; dữ liệu kèm của `GUI_DOI_TAC` PHẢI đúng danh sách khóa của F36; nguồn kết quả `drill` chỉ hợp lệ ở chế độ diễn tập (AC-F01-32, AC-F01-33, AC-F01-34, AC-F01-35).
-- **FR-024**: Từ GĐ2+, hai loại hành động bật và quay về bản phát hành mô hình PHẢI có dữ liệu kèm đúng ba khóa mã bản phát hành, nơi chạy, lý do; bản ghi nhật ký CÓ THỂ mang mã bản phát hành, bản ghi không có mã vẫn hợp lệ; cách băm trường này thuộc F02 (AC-F01-36; F37, PR #51).
-- **FR-025**: Từ GĐ2+, từ vựng PHẢI có loại hành động kích hoạt gói vùng, vào mã cùng PR với luật POL-022; phép kiểm lãnh thổ PHẢI đọc theo gói vùng đang chạy và với gói Việt Nam cho cùng kết quả, cùng thông điệp như hiện nay, tên cũ giữ làm bí danh; tin gửi người dân PHẢI ghi ngôn ngữ, mặc định `vi-VN`; kết luận chính sách CÓ THỂ có mã lý do (AC-F01-37; F43, PR #57).
+- **FR-024**: Từ GĐ2+, hai loại hành động bật và quay về bản phát hành mô hình PHẢI có đủ ba khóa bên gọi mã bản phát hành, nơi chạy, lý do; khóa ngữ cảnh do bộ nạp của F18 đặt được phép, mọi khóa khác bị từ chối; quyết định xếp mức và yêu cầu đã trích CÓ THỂ mang mã bản phát hành; ba vai quản trị mô hình KHÔNG ĐƯỢC thực hiện chuyển nào; bản ghi nhật ký CÓ THỂ mang mã bản phát hành và mã gói vùng, bản ghi không có vẫn hợp lệ; hai trường này và cách băm thuộc F02 (AC-F01-36; F37, PR #51).
+- **FR-025**: Từ GĐ2+, từ vựng PHẢI có loại hành động kích hoạt gói vùng, vào mã cùng PR với luật POL-022, với dữ liệu kèm đóng và chỉ tác nhân người; phép kiểm lãnh thổ PHẢI đọc lãnh thổ do bộ nạp gói vùng đặt lúc khởi động (lõi miền không import mã gói vùng) và với gói Việt Nam cho cùng kết quả, cùng thông điệp như hiện nay, tên cũ giữ làm bí danh; tin gửi người dân PHẢI ghi ngôn ngữ, mặc định `vi-VN`; kết luận chính sách CÓ THỂ có mã lý do (AC-F01-37; F43, PR #57).
+- **FR-026**: Từ GĐ2+, tin gốc CÓ THỂ mang thời điểm soạn trên máy người dân, chỉ để hiển thị và đối chiếu, KHÔNG ĐƯỢC dùng để sắp thứ tự, tính hạn hay làm thời điểm của bản ghi nhật ký; kênh `relay` PHẢI có ở lõi miền, lược đồ lưu trữ và kiểu dữ liệu của giao diện (AC-F01-38; F42, PR #52).
 
 ### Thực thể chính (Key Entities)
 
@@ -558,7 +561,8 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
     ngôn ngữ của tin gửi người dân (F43-T054). F01 viết kiểm thử hợp đồng và duyệt (T067, T068, T069). Hai luật tên tạm
     của F43 dùng số POL-022, POL-023 do chủ F18 cấp, vì kiểm tra ngữ nghĩa của kết luận chính sách đòi mã dạng POL và
     ba chữ số (T044).
-  - F42 (PR #52, câu hỏi Q6): luật tin đồng hành POL-021 áp trên `GUI_TIN_DAN` có sẵn; F01 không đổi gì.
+  - F42 (PR #52, câu hỏi Q6): luật tin đồng hành POL-021 áp trên `GUI_TIN_DAN` có sẵn, không cần loại hành động mới;
+    F42 cần `RawMessage.composed_at` chỉ để hiển thị và kênh `relay` (F42-T015), F01 viết kiểm thử hợp đồng và duyệt (T070).
   - F36 (PR #44, câu hỏi Q2): loại tác nhân, hai kênh, loại bằng chứng và `GUI_DOI_TAC` kèm kiểm dữ liệu kèm, F36-T020 làm,
     F01 duyệt (T062); cách tính trọng số của bằng chứng mới thuộc F10.
   - F35 (PR #39): nguồn kết quả `drill` và điều kiện chế độ diễn tập, F35-T084 làm, F01 duyệt (T062).
@@ -626,8 +630,9 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-33 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có bốn loại hành động | T060, T061 |
 | AC-F01-34 | Chưa | `backend/src/cuunan/domain/enums.py:118-121` chỉ có ba loại tác nhân; `backend/src/cuunan/domain/enums.py:8-14` chưa có hai kênh | T060, T062 |
 | AC-F01-35 | Chưa | `backend/src/cuunan/domain/enums.py:131-136` chỉ có `live`, `cached`, `rules` | T060, T062 |
-| AC-F01-36 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có hai loại hành động phát hành, dữ liệu kèm là từ điển tự do; `backend/src/cuunan/domain/models.py:319-332` bản ghi nhật ký chưa có mã bản phát hành | T061, T066 |
+| AC-F01-36 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có hai loại hành động phát hành, dữ liệu kèm là từ điển tự do; `backend/src/cuunan/domain/models.py:132` và `backend/src/cuunan/domain/models.py:178` yêu cầu đã trích và quyết định xếp mức chỉ có `model_version`; `backend/src/cuunan/domain/enums.py:124-128` chưa có ba vai quản trị mô hình; `backend/src/cuunan/domain/models.py:319-332` bản ghi nhật ký chưa có mã bản phát hành và mã gói vùng | T061, T066 |
 | AC-F01-37 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có `KICH_HOAT_GOI_VUNG`; `backend/src/cuunan/domain/models.py:47-48` phép kiểm lãnh thổ là khung Việt Nam cố định; `backend/src/cuunan/domain/models.py:286-292` tin gửi người dân chưa có ngôn ngữ; `backend/src/cuunan/domain/models.py:313-316` kết luận chính sách chưa có mã lý do | T067, T068, T069 |
+| AC-F01-38 | Chưa | `backend/src/cuunan/domain/models.py:60-65` tin gốc chỉ có `received_at`; `backend/src/cuunan/domain/enums.py:8-14` chưa có kênh `relay` | T070 |
 
 Ghi chú đối chiếu (chỉ đọc mã, không chạy kiểm thử vì máy thiếu bộ nhớ; ngày 10/12/2026):
 

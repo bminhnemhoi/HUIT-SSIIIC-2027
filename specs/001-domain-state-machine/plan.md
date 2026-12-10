@@ -37,8 +37,8 @@ lõi miền (T016, T017) theo D7 với thiết kế khác: một `OperatingArea`
 nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESCALATED → RESOLVED`); T036 chốt bộ chuyển cuối ở GĐ1.
 Đối chiếu lại ở `756a361`: 8/25 kịch bản cũ đạt, 10 đạt một phần, 7 chưa có. Yêu cầu đổi hợp đồng của spec khác thành
 ba story mới: User Story 8 [GĐ1] cho F05 (PR #23), F19 (PR #10), F38 (PR #25); User Story 9 và 10 [GĐ2+] cho F29 (PR #34),
-F31 (PR #36), F33 (PR #37), F34 (PR #38), F35 (PR #39), F36 (PR #44), F37 (PR #51), F43 (PR #57); 12 kịch bản mới AC-F01-26
-đến AC-F01-37 đều chưa có (research.md R-11, R-12, R-13; sổ đăng ký ở data-model.md mục 1.7). Việc làm mã đã có ở spec đề nghị thì để ở đó, F01 viết kiểm thử trước và duyệt.
+F31 (PR #36), F33 (PR #37), F34 (PR #38), F35 (PR #39), F36 (PR #44), F37 (PR #51), F42 (PR #52), F43 (PR #57); 13 kịch bản mới
+AC-F01-26 đến AC-F01-38 đều chưa có (research.md R-11, R-12, R-13; sổ đăng ký ở data-model.md mục 1.7). Việc làm mã đã có ở spec đề nghị thì để ở đó, F01 viết kiểm thử trước và duyệt.
 
 ## Bối cảnh kỹ thuật (Technical Context)
 
@@ -109,7 +109,7 @@ F31 (PR #36), F33 (PR #37), F34 (PR #38), F35 (PR #39), F36 (PR #44), F37 (PR #5
 
 ```text
 specs/001-domain-state-machine/
-├── spec.md                        # đặc tả, 10 story, 37 kịch bản chấp nhận
+├── spec.md                        # đặc tả, 10 story, 38 kịch bản chấp nhận
 ├── plan.md                        # tệp này
 ├── research.md                    # Phase 0: quyết định R-01 … R-10
 ├── data-model.md                  # Phase 1: hợp đồng, bảng chuyển, bảng tác nhân
