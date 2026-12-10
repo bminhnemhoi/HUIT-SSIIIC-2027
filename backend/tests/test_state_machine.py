@@ -262,3 +262,50 @@ def test_hold_p1_unit():
     assert kept.decided_by == ActorKind.HUMAN
     assert "người trực đã quyết: gọi lại: còn kẹt" in kept.rationale_vi
     assert p1.urgency == 90  # quyết định cũ không bị sửa tại chỗ
+
+
+# ------------------------------------------------------------------ F01 T004, T005: chỉ hàm chuyển đổi trạng thái
+def test_triaged_to_assigned_rejected_without_ledger_entry():
+    """AC-F01-01: TRIAGED sang ASSIGNED không có trong bảng chuyển; bị từ chối và nhật ký không dài thêm."""
+    inc = _inc(S.TRIAGED)
+    ledger = DecisionLedger()
+    with pytest.raises(TransitionError, match="không được chuyển"):
+        transition(
+            inc,
+            S.ASSIGNED,
+            actor=Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY),
+            ledger=ledger,
+            reason="x",
+        )
+    assert inc.state == S.TRIAGED
+    assert len(ledger) == 0
+
+
+def _state_assignments() -> list[str]:
+    """Mọi phép gán thuộc tính ``state`` trong mã nghiệp vụ, trừ trong ``domain/state_machine.py``."""
+    import ast
+    from pathlib import Path
+
+    import cuunan
+
+    root = Path(cuunan.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(root).as_posix()
+        if rel == "domain/state_machine.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            targets = []
+            if isinstance(node, ast.Assign):
+                targets = node.targets
+            elif isinstance(node, ast.AugAssign | ast.AnnAssign):
+                targets = [node.target]
+            for t in targets:
+                if isinstance(t, ast.Attribute) and t.attr == "state":
+                    found.append(f"{rel}:{node.lineno}")
+    return found
+
+
+def test_no_direct_state_assignment_outside_state_machine():
+    """AC-F01-09: không bước nào tự đặt trạng thái; mọi thay đổi đi qua transition() và có bản ghi."""
+    assert _state_assignments() == []
