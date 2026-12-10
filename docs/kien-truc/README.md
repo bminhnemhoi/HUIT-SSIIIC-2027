@@ -319,11 +319,11 @@ tắc XI).
 |---|---|---|
 | AG1 | Không đầu ra LLM nào rời hệ thống hay ghi CSDL khi chưa qua schema và validator ngữ nghĩa | `domain/models.py` (mô hình nghiêm ngặt, validator); `extraction/` (thử lại có giới hạn, hàng "Cần người xem"); `graph/` |
 | AG2 | LLM không quyết định ưu tiên cuối cùng hay phân công | `triage/`, `dispatch/`; `extraction/` chỉ trả `ExtractedRequest` |
-| AG3 | Tác dụng phụ đặt sau `interrupt()` hoặc dùng mẫu đã duyệt, và đi qua policy-as-code | `graph/` (thứ tự nút, khóa idempotency), `policy/`, worker kênh trong `api/` |
+| AG3 | Tác dụng phụ đặt sau `interrupt()` hoặc dùng mẫu đã duyệt, và đi qua policy-as-code | `graph/` (thứ tự nút, khóa idempotency), `policy/`, worker kênh trong `api/`; xuất CAP qua POL-006 trong `CommandCenter.export_cap` |
 | AG4 | Chỉ con người được hạ P1; mọi lần ghi đè được ghi nhật ký | I3 ở trên; `ledger/` |
 | AG5 | Không bỏ qua máy trạng thái | `domain/state_machine.transition()`; `graph/` |
-| AG6 | Không gửi PII thật ra API nước ngoài | `api/` và `store/` (tách PII ở cổng tiếp nhận); `extraction/` (che PII trước khi gọi đám mây); `ledger/` (chỉ băm); hook `.claude/hooks/scan_pii.py` cho `data/`, `eval/` |
-| AG7 | Demo chạy OFFLINE; kết quả lưu sẵn có nhãn `cached` hoặc `live` | `config.py` (chế độ); `extraction/` (bộ đệm, `ResultSource`); `web/` (nhãn); `data/` (tài nguyên tính sẵn) |
+| AG6 | Không gửi PII thật ra API nước ngoài | `api/` và `store/` (tách PII ở cổng tiếp nhận); `extraction/` (che PII và POL-003 trước khi gọi đám mây; Ollama mô hình `:cloud`/`-cloud` hay máy chủ khác máy cũng tính là đám mây); `ledger/` (chỉ băm); hook `.claude/hooks/scan_pii.py` cho `data/`, `eval/` |
+| AG7 | Demo chạy OFFLINE; kết quả lưu sẵn có nhãn `cached` hoặc `live` | `config.py` (chế độ); `extraction/` (bộ đệm, `ResultSource`; OFFLINE không gọi LLM nào làm văn bản rời máy); `web/` (nhãn); `data/` (tài nguyên tính sẵn) |
 | AG8 | Không trình bày mục tiêu như kết quả | `eval/` (chỉ số đo thật); tài liệu và giao diện gắn nhãn `[Mục tiêu]` |
 
 ## 7. Chế độ vận hành và nhãn nguồn
@@ -332,7 +332,7 @@ tắc XI).
 |---|---|---|---|---|
 | ONLINE | Mô hình nhỏ đám mây; ca khó lên mô hình lớn | Trực tiếp hoặc lưu sẵn | Mọi kênh | Che PII trước khi gọi đám mây |
 | DEGRADED | Đám mây cho văn bản ngắn; phần còn lại cục bộ | Lưu sẵn | Bot nếu có, form cục bộ | Chậm hơn, không bỏ tin |
-| OFFLINE | Ollama `gemma4:e4b`; bộ đệm; bộ trích xuất quy tắc | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị |
+| OFFLINE | Ollama `gemma4:e4b` trên chính máy demo; bộ đệm; bộ trích xuất quy tắc | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị; mô hình Ollama `:cloud` không được gọi |
 
 Mỗi kết quả của mô hình mang `ResultSource` (`live`, `cached`, `rules`, định nghĩa ở `domain/enums.py`). Khi
 quá tải hay xuống cấp, thứ tự hy sinh là: tắt bước viết lý do dài; giảm tỷ lệ lên mô hình lớn; gộp lô
@@ -344,6 +344,10 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   SQLite (demo); thí điểm chuyển sang Postgres + PostGIS + pgvector (ADR-0005).
 - Tin gốc (`REPORT`) tách khỏi sự vụ (`INCIDENT`); dữ liệu cá nhân nằm ở kho riêng, các bước AI chỉ thấy
   `contact_ref`.
+- Kho bộ nhớ GĐ0 có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
+  thấy sự vụ sửa dở và không lỗi khi luồng khác thêm phần tử. Riêng `/health` không chờ khóa.
+- Lệnh của người qua API mang danh tính demo (`X-Actor-Id`, `X-Actor-Role`) và được ghi nhật ký. Bắt đầu
+  phát lại cần `chi_huy` hoặc `quan_tri`; dừng thì ai có danh tính cũng được. Xuất CAP cần `chi_huy` (POL-006).
 - Checkpointer của LangGraph dùng SQLite; `thread_id` gắn với sự vụ, nên tiếp tục được sau `interrupt()` hay
   sau khi tắt tiến trình.
 - Bảng nhật ký có trigger chặn UPDATE và DELETE (ADR-0008).
