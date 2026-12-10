@@ -105,8 +105,8 @@ lại; xoay khóa rồi kiểm tệp cũ; thu hồi khóa rồi kiểm; chạy c
    trước đó kèm thời hạn; mỗi tệp đã ký mang mã khóa; sau khi xoay khóa, tệp ký bằng khóa trước vẫn kiểm được tới khi khóa đó hết hạn.
 4. **AC-F36-09** — **Given** một khóa bị thu hồi lúc T, **When** kiểm một tệp ký bằng khóa đó, **Then** kết quả ghi "khóa đã thu hồi lúc T"
    và phân biệt tệp ký trước T với tệp ký sau T; tệp ký sau T là không hợp lệ.
-5. **AC-F36-10** — **Given** khóa ký là khóa thí điểm hay khóa diễn tập, hoặc dữ liệu là tổng hợp, **When** ký, **Then** bản tin ở trạng
-   thái diễn tập và kết quả kiểm hiện nhãn của khóa; công cụ kiểm chạy được không cần mạng với tệp bộ khóa tải trước.
+5. **AC-F36-10** — **Given** khóa ký là khóa thí điểm hay khóa diễn tập, hoặc dữ liệu là tổng hợp, **When** ký, **Then** chỉ ký được bản
+   CAP ở trạng thái diễn tập (bản `Actual` bị từ chối với lỗi rõ ràng, không bị sửa) và kết quả kiểm hiện nhãn của khóa; công cụ kiểm chạy được không cần mạng với tệp bộ khóa tải trước.
 
 ---
 

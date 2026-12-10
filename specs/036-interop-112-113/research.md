@@ -51,7 +51,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Giao diện `Signer` (`sign(xml) -> xml`, `key_id`, `label`, `certificate`). Bản cài GĐ2: khóa PKCS#8 và chứng thư PEM đọc từ đường dẫn
     `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE` (ngoài kho mã, F27 đặt quyền tệp). GĐ4: bản cài qua khóa trên thiết
     bị (USB token) nếu chứng thư số của cơ quan cấp theo cách đó (câu hỏi Q9).
-  - Nhãn khóa ∈ {`that`, `thi_diem`, `dien_tap`} lưu trong `SigningKey`. Nhãn khác `that` thì bản tin ép trạng thái `Exercise` và gói
+  - Nhãn khóa ∈ {`that`, `thi_diem`, `dien_tap`} lưu trong `SigningKey`. Khóa khác `that` chỉ ký bản CAP có `status = Exercise` (F17 dựng
+    theo R5 của F17); gặp `Actual` thì từ chối với lỗi rõ ràng, không sửa bản tin, vì hệ thống chỉ được ký đúng chuỗi byte đã duyệt. Gói
     `distributionStatus = Exercise`; kết quả kiểm hiện nhãn. Phòng diễn tập (F35) sinh khóa `dien_tap` trong thư mục của phòng lúc khởi động
     và từ chối khởi động khi `CUUNAN_INTEROP_SIGNING_KEY_FILE` có giá trị (R-15, contracts/partner-adapters.md mục 4).
   - Bộ khóa công bố tại `GET /interop/v1/keys` theo dạng JWK Set (RFC 7517): mỗi khóa có `kid`, `use = "sig"`, `x5c`, cùng trường mở rộng
@@ -354,6 +355,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     trễ và báo rõ khi thiếu nhóm.
   - Mục tiêu hiệu năng: ký một bản CAP ≤ 200 ms, kiểm lược đồ một gói ≤ 1 giây, chiếu một trang 100 sự vụ ≤ 100 ms `[Mục tiêu]`; SC-005 đo
     bằng kiểm thử với bản giả lập trên máy.
+  - Nếu cần khóa trên thiết bị qua PKCS#11 (câu hỏi Q9) thì dùng `python-pkcs11` (MIT), không dùng `PyKCS11` (GPL).
   - Lược đồ OASIS chép kèm thông báo bản quyền (R-06); ghi vào `docs/KHAI-BAO-SU-DUNG-AI.md` phần "Phụ thuộc".
 - **Lý do**: ADR-0007, `tools/check_licenses.py`; không gói nào thuộc nhóm bị cấm.
 
@@ -369,5 +371,5 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | **Đã trả lời**: gói của F36 là nguồn duy nhất khi đã có (F17 research R4, commit 0ac4e7f). F17-T011 (GĐ1) làm trước và chép `CAP-v1.2.xsd` vào `backend/tests/data/cap/`; khi F36-T019 vào nhánh, F17-T007 đọc lược đồ từ `interop/schemas/oasis/`, đổi đường dẫn và gỡ bản chép của F17 nằm trong F36-T019. `test_cap_schema_copies_identical` đổi thành kiểm băm bản trong gói so với băm ghi ở `NOTICE.md` (T010) (Tiến, chủ spec, 11/12) |
 | Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ spec F10 (Tiến); người phụ trách (Hiếu Ngô); spec F10 được sửa trên nhánh #20 | **Đã trả lời**: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10: `weight` 0, nguồn GIÁN TIẾP (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1 (T119) (Tiến, chủ spec, 11/12) |
 | Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
-| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp, dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
+| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp (ký ở máy chỉ huy bằng công cụ của tổ chức cấp chứng thư rồi tải bản đã ký lên, hay dùng HSM đặt ở máy chủ), dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
 | Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 (T123) |

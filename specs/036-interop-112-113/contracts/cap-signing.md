@@ -58,10 +58,11 @@ thuận, tối thiểu 1 năm `[Mục tiêu]`). Cùng bộ khóa dùng để ki�
 | `cau_truc_sai` | không có hoặc có nhiều `Signature`, `Reference` khác `URI=""`, có DTD hay thực thể ngoài |
 
 Luật kiểm: tắt DTD, thực thể ngoài và tải mạng khi phân tích; chỉ dùng phần đã ký mà hàm kiểm trả lại; nhãn khóa khác `that` thì in thêm
-"bản thí điểm" hay "bản diễn tập". Công cụ chạy không cần mạng (AC-F36-10). Mã thoát: 0 với `hop_le`, 1 với mọi kết luận khác.
+"bản thí điểm" hay "bản diễn tập". `verify` nhận gói EDXL-DE thì tách từng `alert` thành tài liệu riêng (giữ khai báo không gian tên) rồi mới kiểm, vì `Reference URI=""` trỏ tới gốc
+của tài liệu chứa chữ ký và một CAP nhúng trong `embeddedXMLContent` sẽ không kiểm được nếu kiểm ngay trong gói. Công cụ chạy không cần mạng (AC-F36-10). Mã thoát: 0 với `hop_le`, 1 với mọi kết luận khác.
 
 ## 5. Bộ ca kiểm (SC-001)
 
 `backend/tests/interop/data/signing_cases/`: một bản CAP ký đúng; 30 bản sửa một ký tự ở các vị trí khác nhau (trong `info`, `area`,
 `sent`, thuộc tính, trong chính `SignatureValue`, `DigestValue`); bản thêm `Signature` thứ hai; bản bọc chữ ký (chữ ký đúng nhưng nội dung
-thật nằm ở phần tử khác); bản có DTD. Kiểm thử khẳng định đúng kết luận cho từng bản.
+thật nằm ở phần tử khác); bản có DTD; một CAP đã ký lấy ra từ gói EDXL-DE (kết luận `hop_le`). Kiểm thử khẳng định đúng kết luận cho từng bản.

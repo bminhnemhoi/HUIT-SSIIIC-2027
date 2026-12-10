@@ -117,7 +117,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `key_id` | `str` | duy nhất; đưa vào `KeyName` và `kid` |
-| `label` | `Literal["that", "thi_diem", "dien_tap"]` | `that` chỉ khi chứng thư không tự cấp (validator kiểm người cấp khác chủ thể) |
+| `label` | `Literal["that", "thi_diem", "dien_tap"]` | `that` chỉ khi chuỗi chứng thư kiểm được tới một mỏ neo tin cậy cấu hình sẵn (`CUUNAN_INTEROP_TRUST_ANCHORS`), còn hạn và chưa bị thu hồi; mỏ neo thật chờ Q9. Chuỗi tự dựng hai tầng (người cấp khác chủ thể nhưng không về mỏ neo) không được nhãn `that` |
 | `alg` | `Literal["rsa-sha256", "ecdsa-sha256"]` | |
 | `certificate_pem` | `str` | chứng thư X.509 |
 | `subject`, `issuer` | `str` | đọc từ chứng thư |
@@ -414,6 +414,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
 | `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
+| `INTEROP_TRUST_ANCHORS` | rỗng | tệp mỏ neo tin cậy cho nhãn khóa `that`; rỗng thì không khóa nào được nhãn `that` |
 | `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |
 | `INTEROP_UNAUTH_RATE_PER_MIN` | `30` | thùng giới hạn lời gọi chưa xác thực, theo địa chỉ nguồn `[Mục tiêu]` |
 | `INTEROP_MAX_CONCURRENCY` | `8` | trần số yêu cầu của đối tác xử lý cùng lúc trong `cuunan-api`; vượt thì 429 ngay `[Mục tiêu]` |
