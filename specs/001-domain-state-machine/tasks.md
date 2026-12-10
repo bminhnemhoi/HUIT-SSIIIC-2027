@@ -159,7 +159,7 @@ trúc GĐ1, không đổi hành vi.
 
 ## Phase 8: User Story 6 — Siết máy trạng thái: lối ra khỏi leo thang, bảng tác nhân, khóa gán, ghi nguyên tử [GĐ1] (Ưu tiên story: Trung bình)
 
-**Mục tiêu**: 26 chuyển, bảng tác nhân, khóa gán lúc chạy, ghi nhật ký nguyên tử; người chỉ huy có thao tác leo thang và trả về hàng chờ.
+**Mục tiêu**: bộ chuyển cuối khỏi ESCALATED (D3), bảng tác nhân, khóa gán lúc chạy, ghi nhật ký nguyên tử; người chỉ huy có thao tác leo thang và trả về hàng chờ.
 
 **Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py`.
 
@@ -172,13 +172,13 @@ trúc GĐ1, không đổi hành vi.
 
 ### Cài đặt
 
-- [ ] T036 [US6] [GĐ1] [Vai B] [~1h] Thêm hai chuyển ESCALATED sang TRIAGED và ESCALATED sang RESOLVED vào ALLOWED sau khi Vai A duyệt — backend/src/cuunan/domain/state_machine.py — DoD: phần hàm chuyển của T032 xanh; test_every_state_has_rules_and_all_reachable_from_received xanh
+- [ ] T036 [US6] [GĐ1] [Vai B] [~1h] Chốt bộ chuyển khỏi ESCALATED theo D3: ESCALATED sang PROPOSED và ESCALATED sang RESOLVED đã có từ PR #46; thêm ESCALATED sang TRIAGED vào ALLOWED nếu Vai A duyệt — backend/src/cuunan/domain/state_machine.py — DoD: phần hàm chuyển của T032 xanh; test_every_state_has_rules_and_all_reachable_from_received xanh
 - [ ] T037 [US6] [GĐ1] [Vai B] [~1.5h] Thao tác escalate, return_to_queue, resolve_escalated của bộ điều phối, mỗi thao tác gọi transition một lần — backend/src/cuunan/service/center.py — DoD: T032 xanh; bản ghi mang mã và vai trò người làm
 - [ ] T038 [US6] [GĐ1] [Vai B] [~1h] Ba endpoint leo thang, trả về hàng chờ, đóng theo contracts/http-state-surface.md mục 3 — backend/src/cuunan/api/main.py — DoD: kiểm thử API trả 403 cho truc_xa ở endpoint leo thang; pnpm gen:api sinh lại kiểu
-- [ ] T039 [US6] [GĐ1] [Vai B] [~3h] Bảng ALLOWED_ACTORS cho 26 chuyển và kiểm trong check_invariants — backend/src/cuunan/domain/state_machine.py — DoD: T033 xanh; toàn bộ test_center_flow.py xanh; kiểm thử cũ dùng SYSTEM cho chuyển chỉ dành cho người (ví dụ test_i2_confirmed_requires_successful_callback) được sửa sang tác nhân người
+- [ ] T039 [US6] [GĐ1] [Vai B] [~3h] Bảng ALLOWED_ACTORS cho mọi chuyển của ALLOWED và kiểm trong check_invariants — backend/src/cuunan/domain/state_machine.py — DoD: T033 xanh; toàn bộ test_center_flow.py xanh; kiểm thử cũ dùng SYSTEM cho chuyển chỉ dành cho người (ví dụ test_i2_confirmed_requires_successful_callback) được sửa sang tác nhân người
 - [ ] T040 [US6] [GĐ1] [Vai B] [~2h] Khóa gán state của Incident lúc chạy, chỉ mở trong transition — backend/src/cuunan/domain/models.py — DoD: T034 xanh; nạp lại sự vụ từ kho vẫn chạy
 - [ ] T041 [US6] [GĐ1] [Vai B] [~0.5h] Ghi nhật ký nguyên tử: khôi phục state và last_update_at khi ledger.append lỗi rồi ném lại — backend/src/cuunan/domain/state_machine.py — DoD: T035 xanh
-- [ ] T042 [US6] [GĐ1] [Vai B] [~0.5h] Cập nhật bảng chuyển 26 dòng và cột tác nhân trong tài liệu kiến trúc; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển trong tài liệu khớp ALLOWED
+- [ ] T042 [US6] [GĐ1] [Vai B] [~0.5h] Cập nhật bảng chuyển theo bộ chuyển cuối của T036 (nhánh tích hợp đang ghi 26 dòng) và cột tác nhân trong tài liệu kiến trúc; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển trong tài liệu khớp ALLOWED
 
 **Điểm dừng**: User Story 6 chạy và kiểm thử được độc lập.
 
@@ -256,13 +256,13 @@ F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt the
 - T033 · Vai E · ~1h · kiểm thử bảng tác nhân
 - T034 · Vai E · ~0.5h · kiểm thử khóa gán lúc chạy
 - T035 · Vai E · ~0.5h · kiểm thử ghi nhật ký nguyên tử
-- T036 · Vai B · ~1h · hai chuyển mới khỏi ESCALATED
+- T036 · Vai B · ~1h · chốt bộ chuyển khỏi ESCALATED (D3)
 - T037 · Vai B · ~1.5h · thao tác của bộ điều phối
 - T038 · Vai B · ~1h · ba endpoint
 - T039 · Vai B · ~3h · bảng ALLOWED_ACTORS
 - T040 · Vai B · ~2h · khóa gán state lúc chạy
 - T041 · Vai B · ~0.5h · ghi nhật ký nguyên tử
-- T042 · Vai B · ~0.5h · tài liệu kiến trúc 26 chuyển
+- T042 · Vai B · ~0.5h · tài liệu kiến trúc theo bộ chuyển cuối
 - T043 · Vai E · ~1h · kiểm thử kiểm kê 15 hợp đồng
 - T044 · Vai B · ~2h · kiểm tra ngữ nghĩa cho bốn hợp đồng
 - T045 · Vai B · ~1h · kiểm tra ngữ nghĩa cho hai hợp đồng
@@ -309,7 +309,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 - **User Story 3**: T023 cần T022. Không phụ thuộc US1, US2; nên làm đầu tiên vì rủi ro demo cao nhất. Phối hợp F11 (chủ: Tiến): spec F11 tham chiếu T023, không sửa `_retriage` lần thứ hai.
 - **User Story 4**: T025 độc lập; T027 chờ quyết định của Vai A.
 - **User Story 5**: cần US1 xong (điều kiện `ESCALATED`) để bộ kiểm độc lập không báo nhầm; T031 cần T028, T029.
-- **User Story 6**: T036 cần Vai A duyệt 26 chuyển; T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ 26 dòng; T040 độc lập; T041 độc lập.
+- **User Story 6**: T036 cần Vai A duyệt bộ chuyển cuối (D3); T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ dòng; T040 độc lập; T041 độc lập.
 - **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 

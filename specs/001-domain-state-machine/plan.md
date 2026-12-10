@@ -30,6 +30,9 @@ chặn gán thẳng. GĐ1 thêm kiểm thử thuộc tính (thư viện chuẩn 
 `ALLOWED_ACTORS`, hai chuyển ra khỏi `ESCALATED`, khóa gán trạng thái lúc chạy, ghi nhật ký nguyên tử và đủ
 kiểm tra ngữ nghĩa cho 15 hợp đồng.
 
+**Cập nhật tối 10/12 (sau khi PR #46 gộp, merge `756a361`)**: việc (2) đã xong (T009, T010). Theo D3, bảng chuyển trên
+nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESCALATED → RESOLVED`); T036 chốt bộ chuyển cuối ở GĐ1.
+
 ## Bối cảnh kỹ thuật (Technical Context)
 
 **Ngôn ngữ/Phiên bản (Language/Version)**: Python 3.12 (`backend/`). Giao diện chỉ đổi một chỗ nhỏ ở `web/src/lib/events.tsx` (TypeScript) để hiện cảnh báo thiếu đội
@@ -48,7 +51,7 @@ kiểm tra ngữ nghĩa cho 15 hợp đồng.
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7); không gửi dữ liệu cá nhân ra ngoài (AG6); không thêm phụ thuộc (hypothesis là MPL-2.0, cần duyệt riêng theo ADR-0007); không đổi bảng chuyển trước giờ đóng băng 16:00 11/12; không sửa phần đang làm — nhánh feat/goong-geo (gợi ý địa chỉ trực tuyến, luật POL-007, `geo/` phía trực tuyến, khung bao địa bàn `AdminResolver.operating_bbox()`); nhánh này cũng sửa `service/center.py`, nên các việc GĐ0 chạm tệp này rebase lên nhánh nếu nhánh gộp trước
 
-**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 24 chuyển (GĐ0) và 26 chuyển (GĐ1), 4 vai trò, 3 loại tác nhân, 15 hợp đồng; kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
+**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 26 chuyển từ GĐ0 (D3; trước PR #46 là 24), bộ chuyển cuối chốt ở GĐ1, 4 vai trò, 3 loại tác nhân, 15 hợp đồng; kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
 
 ### Mã hiện có liên quan
 
@@ -115,7 +118,7 @@ specs/001-domain-state-machine/
 ### Mã nguồn (gốc repo)
 
 ```text
-backend/src/cuunan/domain/state_machine.py     # GĐ0: điều kiện ESCALATED, keep_p1_floor(); GĐ1: 26 chuyển, ALLOWED_ACTORS, ghi nguyên tử
+backend/src/cuunan/domain/state_machine.py     # GĐ0: điều kiện ESCALATED, keep_p1_floor(); GĐ1: bộ chuyển cuối, ALLOWED_ACTORS, ghi nguyên tử
 backend/src/cuunan/domain/models.py            # GĐ0: OperatingArea (mới), kiểm vùng ở Location, ExtractedRequest; Incident bắt đầu ở RECEIVED
                                                # GĐ1: khóa gán state, validator cho 6 hợp đồng còn thiếu
 backend/src/cuunan/config.py                   # GĐ0: operating_bbox, operating_buffer_km
@@ -129,7 +132,7 @@ backend/tests/test_state_machine.py            # GĐ0, GĐ1: ca mới
 backend/tests/test_models.py                   # GĐ0, GĐ1: ca mới
 backend/tests/test_center_flow.py              # GĐ0: ca mới
 backend/tests/test_state_machine_property.py   # GĐ1 (mới)
-docs/kien-truc/README.md                       # GĐ1: bảng chuyển 26 dòng, sau khi Vai A duyệt
+docs/kien-truc/README.md                       # GĐ1: bảng chuyển theo bộ chuyển cuối của T036, sau khi Vai A duyệt
 ```
 
 **Quyết định cấu trúc**: Mọi quy tắc của F01 nằm ở `domain/` vì đây là tầng gốc không phụ thuộc tầng nào khác
@@ -158,7 +161,7 @@ plan làm việc này ở GĐ1 (US5) đúng như danh mục tính năng. Vai A x
 - R-06 Sự vụ mới bắt đầu ở `RECEIVED`; không ghi bản ghi đổi trạng thái lúc tạo.
 - R-07 Giá trị mặc định của T (I4): giữ 30 phút ở GĐ0, chờ trưởng nhóm chốt cho GĐ1.
 - R-08 Chặn gán thẳng trạng thái: kiểm thử tĩnh bằng `ast` ở GĐ0, khóa lúc chạy ở GĐ1.
-- R-09 Bảng tác nhân được phép cho 26 chuyển (GĐ1).
+- R-09 Bảng tác nhân được phép cho mọi chuyển của `ALLOWED` (GĐ1).
 - R-10 Đường đóng sự vụ khi gọi lại báo đã an toàn: giữ nguyên ở GĐ0, ghi câu hỏi mở.
 - Sau phase này không còn điểm cần làm rõ trong spec và plan; hai câu hỏi cho trưởng nhóm (R-07, R-10) đã có giả định mặc định.
 

@@ -62,8 +62,10 @@ rồi `model_validate(...)` lại để không lách validator (Pydantic không 
 
 ### 2.1 Bảng chuyển và tác nhân được phép
 
-GĐ0 có 24 dòng đầu (`state_machine.py:19-36`). GĐ1 thêm dòng 25 và 26. Cột "GĐ0 kiểm" là điều kiện
-`check_invariants()` kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
+Trước PR #46 bảng có 24 dòng đầu (`state_machine.py:19-36` ở `f79e2cc`). PR #46 (D3, merge `756a361`) thêm dòng 25
+`ESCALATED → PROPOSED` và dòng 26 `ESCALATED → RESOLVED` ngay ở GĐ0, khớp số thứ tự của tài liệu kiến trúc trên nhánh
+tích hợp. `ESCALATED → TRIAGED` là đề xuất GĐ1 ở bảng 2.1b, T036 quyết. Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
+kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
 "Người (mọi vai trò)" nghĩa là `ActorKind.HUMAN` với vai trò bất kỳ trong `truc_xa`, `chi_huy`, `doi_truong`,
 `quan_tri`. `MODEL` không có ở dòng nào.
 
@@ -87,14 +89,23 @@ GĐ0 có 24 dòng đầu (`state_machine.py:19-36`). GĐ1 thêm dòng 25 và 26.
 | 16 | `EN_ROUTE` | `RESOLVED` | bảng | người (`doi_truong`, `chi_huy`) | đội báo an toàn |
 | 17 | `EN_ROUTE` | `BLOCKED` | bảng | người (`doi_truong`, `chi_huy`) | đội báo không tới được |
 | 18 | `BLOCKED` | `TRIAGED` | bảng | hệ thống; người (mọi vai trò) | đội báo không tới được, phân công lại (`center.py:747-749`) |
-| 19 | `TRIAGED` | `ESCALATED` | người `chi_huy` (mới, GĐ0) | người `chi_huy` | GĐ0: không còn nơi gọi; GĐ1: endpoint leo thang |
+| 19 | `TRIAGED` | `ESCALATED` | người `chi_huy`, mã I4 (PR #46) | người `chi_huy` | GĐ0: không còn nơi gọi; GĐ1: endpoint leo thang |
 | 20 | `ESCALATED` | `ASSIGNED` | I1 | người `chi_huy` | duyệt nguồn lực cấp trên |
 | 21 | `TRIAGED` | `STALE` | bảng | hệ thống (I5); người (mọi vai trò) | `tick()`; gọi lại báo an toàn |
 | 22 | `STALE` | `TRIAGED` | bảng | hệ thống (tin mới); người (mọi vai trò) | `center.py:315`; gọi lại xác nhận (`center.py:549`) |
 | 23 | `STALE` | `RESOLVED` | bảng | người (mọi vai trò) | gọi lại báo an toàn |
 | 24 | `REJECTED` | `TRIAGED` | bảng | hệ thống | tin mới mâu thuẫn (I6, `center.py:313`) |
-| 25 | `ESCALATED` | `TRIAGED` | (mới, GĐ1) | người `chi_huy` | endpoint trả về hàng chờ |
-| 26 | `ESCALATED` | `RESOLVED` | (mới, GĐ1) | người (mọi vai trò) | endpoint đóng; gọi lại báo an toàn |
+| 25 | `ESCALATED` | `PROPOSED` | bảng (PR #46) | hệ thống | `step_propose()` khi có đội xã rảnh |
+| 26 | `ESCALATED` | `RESOLVED` | chỉ người (PR #46) | người (mọi vai trò) | gọi lại báo an toàn; GĐ1: endpoint đóng |
+
+#### 2.1b Dòng đề xuất, chưa có trong `ALLOWED`
+
+Khi gộp, mỗi dòng nhận số thứ tự nối tiếp dòng cuối của bảng hiện hành; tài liệu kiến trúc sửa số chuyển trong cùng
+thay đổi.
+
+| Từ | Sang | Giai đoạn | Tác nhân được phép | Nơi gọi dự kiến |
+|---|---|---|---|---|
+| `ESCALATED` | `TRIAGED` | GĐ1, T036 quyết có thêm hay không (D3) | người `chi_huy` | endpoint trả về hàng chờ |
 
 Vai trò cụ thể ở các dòng 11, 15, 16, 17 là đề xuất cho GĐ1, cần đối chiếu với kiểm vai trò ở API
 (F26) và `_TEAM_UPDATE_ROLES` của `center.py` trước khi khóa.

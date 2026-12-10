@@ -88,6 +88,9 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   phần hiển thị đầy đủ trong bảng điều động thuộc F14.
   GĐ1 thêm `ESCALATED → TRIAGED` (người chỉ huy trả về hàng chờ) và `ESCALATED → RESOLVED` (người xác
   nhận an toàn), cùng thao tác và endpoint cho người chỉ huy (contracts/http-state-surface.md).
+- **Cập nhật (D3, PR #46, merge `756a361`)**: phần GĐ0 đã làm đúng như trên, thông điệp lỗi mang mã I4. Nhánh sửa lỗi
+  thêm luôn `ESCALATED → PROPOSED` (hệ thống) và `ESCALATED → RESOLVED` (chỉ người) ở GĐ0; Vai A giữ hai lối ra này cho
+  12/12. `ESCALATED → TRIAGED` chưa có; T036 quyết ở GĐ1.
 - **Lý do**: Tài liệu kiến trúc mục 5, chuyển số 19 ghi "người chỉ huy; hệ thống chỉ cảnh báo khi P1 quá
   hạn", và mục 6 dòng I4 ghi "sự vụ trong `unassigned` sinh cảnh báo". Mã hiện tại làm ngược lại, và vì
   `ESCALATED` chỉ có lối ra `ASSIGNED` nên sự vụ kẹt; `p1_overdue()` lại coi `ESCALATED` là đã xử lý

@@ -55,6 +55,16 @@ nhật ký nguyên tử và đủ kiểm tra ngữ nghĩa cho cả 15 hợp đ�
   ngoài địa bàn không bị bỏ: tọa độ bị gạt và sự vụ chờ hỏi lại vị trí. GĐ1 thay khung bao bằng đường ranh
   giới hành chính.
 
+### Phiên 2026-12-10 (tối, sau khi PR #46 gộp vào nhánh tích hợp, merge `756a361`)
+
+- H: Bảng chuyển hiện có bao nhiêu chuyển, và câu trả lời về lối ra khỏi `ESCALATED` ở phiên trên còn đúng không? → Đ: 26
+  chuyển. Theo D3, Vai A giữ lối ra của nhánh sửa lỗi cho 12/12: ngoài 24 chuyển cũ có `ESCALATED → PROPOSED` (hệ thống:
+  có đội xã rảnh thì bộ giải đề xuất như sự vụ ở hàng chờ) và `ESCALATED → RESOLVED` (chỉ người, khi người dân đã an
+  toàn). Chỉ người chỉ huy đưa sự vụ vào `ESCALATED`, thông điệp lỗi mang mã I4, nên không còn sự vụ kẹt. Câu trả lời ở
+  phiên trên được thay ở hai điểm: không còn "GĐ0 giữ nguyên 24 chuyển", và `ESCALATED → TRIAGED` chưa có. Tuần 13–19/12,
+  T036 chốt bộ chuyển cuối khỏi `ESCALATED` (có thêm `ESCALATED → TRIAGED` hay không) và T042 sửa số chuyển trong tài
+  liệu kiến trúc (tài liệu trên nhánh tích hợp đã ghi 26 chuyển).
+
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
 ### User Story 1 — Chặn chuyển trạng thái sai và ghi đúng một bản ghi nhật ký [GĐ0] (Ưu tiên story: Cao)
@@ -240,7 +250,7 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 
 ### Yêu cầu chức năng (Functional Requirements)
 
-- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 24 chuyển ở GĐ0, 26 chuyển ở GĐ1 theo mục Clarifications (AC-F01-01, AC-F01-21).
+- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 26 chuyển từ GĐ0 (D3, mục Clarifications phiên tối 10/12); bộ chuyển cuối khỏi `ESCALATED` chốt ở GĐ1 (AC-F01-01, AC-F01-21).
 - **FR-002**: Mọi thay đổi trạng thái sự vụ PHẢI đi qua hàm chuyển trung tâm; hàm này kiểm chuyển hợp lệ và bất biến trước, rồi ghi đúng một bản ghi nhật ký có tác nhân, vai trò, lý do và thời điểm (AC-F01-08, AC-F01-09).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC đổi trạng thái hay ghi nhật ký khi chuyển bị từ chối, và KHÔNG ĐƯỢC để một chuyển thành công mà thiếu bản ghi (AC-F01-01, AC-F01-24).
 - **FR-004**: Chỉ người có vai trò `chi_huy` được đưa sự vụ vào `ASSIGNED` (I1) và vào `ESCALATED` (AC-F01-05, AC-F01-10).
@@ -286,8 +296,8 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 ## Trạng thái nghiệp vụ chạm tới
 
 F01 sở hữu toàn bộ bảng chuyển. Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
-chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện người chỉ huy cho `ESCALATED`; I2 là điều kiện về bằng
-chứng. Tác nhân loại mô hình không được phép ở dòng nào.
+chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện người chỉ huy cho `ESCALATED` (mã I4) và điều kiện chỉ người
+đóng sự vụ từ `ESCALATED`; I2 là điều kiện về bằng chứng. Tác nhân loại mô hình không được phép ở dòng nào.
 
 | Từ | Sang | Tác nhân được phép | Ghi chú |
 |---|---|---|---|
@@ -309,14 +319,15 @@ chứng. Tác nhân loại mô hình không được phép ở dòng nào.
 | `EN_ROUTE` | `RESOLVED` | người (đội trưởng hoặc chỉ huy) | đội báo đã an toàn |
 | `EN_ROUTE` | `BLOCKED` | người (đội trưởng hoặc chỉ huy) | không tiếp cận được |
 | `BLOCKED` | `TRIAGED` | hệ thống hoặc người | phân công lại |
-| `TRIAGED` | `ESCALATED` | người chỉ huy | GĐ0: hệ thống chỉ cảnh báo, không tự chuyển |
+| `TRIAGED` | `ESCALATED` | người chỉ huy | I4; GĐ0: hệ thống chỉ cảnh báo `ALERT:P1_KHONG_DU_DOI`, không tự chuyển |
 | `ESCALATED` | `ASSIGNED` | người chỉ huy | I1, cấp trên phê duyệt nguồn lực |
 | `TRIAGED` | `STALE` | hệ thống (I5); người (gọi lại báo an toàn) | xem research.md về đường đóng khi gọi lại |
 | `STALE` | `TRIAGED` | hệ thống (tin mới) hoặc người | xác nhận còn nguy hiểm |
 | `STALE` | `RESOLVED` | người | người dân báo an toàn |
 | `REJECTED` | `TRIAGED` | hệ thống | tin mới mâu thuẫn được gộp vào (I6) |
-| `ESCALATED` | `TRIAGED` | người chỉ huy | GĐ1, mới |
-| `ESCALATED` | `RESOLVED` | người | GĐ1, mới |
+| `ESCALATED` | `PROPOSED` | hệ thống | GĐ0 (D3, PR #46): có đội xã rảnh thì bộ giải đề xuất như sự vụ ở hàng chờ |
+| `ESCALATED` | `RESOLVED` | người | GĐ0 (D3, PR #46): người dân đã an toàn; tác nhân không phải người bị từ chối |
+| `ESCALATED` | `TRIAGED` | người chỉ huy | GĐ1, đề xuất; T036 quyết có thêm hay không |
 
 ## Bất biến liên quan
 
@@ -383,7 +394,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - **SC-004**: 0 tin bị mất vì tọa độ ngoài địa bàn; 0 lần tọa độ ngoài địa bàn được dùng để đề xuất giao đội; 100% tin như vậy mà không còn thông tin vị trí khác thành sự vụ chờ hỏi lại vị trí [Mục tiêu].
 - **SC-005**: GĐ1: 1.000 chuỗi chuyển ngẫu nhiên không có vi phạm I1, I2, I6 nào, số bản ghi nhật ký bằng số chuyển thành công, chạy xong trong ≤ 10 giây trên máy CI [Mục tiêu].
 - **SC-006**: GĐ1: 15/15 hợp đồng có trong lõi miền và có kiểm thử đầu vào sai nghĩa [Mục tiêu]; hiện có 13/15 [Đã đo: kiểm kê lớp ngày 10/12/2026].
-- **SC-007**: Bảng chuyển có 16 trạng thái và 24 chuyển ở GĐ0 [Đã đo: kiểm thử bảng chuyển và đếm lại ngày 10/12/2026], 26 chuyển ở GĐ1 [Mục tiêu].
+- **SC-007**: Bảng chuyển có 16 trạng thái và 26 chuyển từ GĐ0 [Đã đo: đếm bảng chuyển ở merge `756a361` ngày 10/12/2026; trước PR #46 là 24 chuyển]; bộ chuyển cuối khỏi `ESCALATED` chốt ở GĐ1 [Mục tiêu].
 
 ## Phụ thuộc
 
@@ -452,7 +463,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-18 | Chưa | — | T029 |
 | AC-F01-19 | Chưa | — | T030 |
 | AC-F01-20 | Chưa | — | T029, T031 |
-| AC-F01-21 | Chưa | — | T032, T036, T037, T038 |
+| AC-F01-21 | Một phần | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/domain/state_machine.py` dòng 34 có `ESCALATED → PROPOSED` và `ESCALATED → RESOLVED`, dòng 78-79 chỉ cho người đóng sự vụ từ `ESCALATED`; kiểm thử trên nhánh tích hợp, ghi tên tệp trần: `test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation` (hệ thống bị từ chối khi đóng, người đóng được), `test_p1_no_team.py::test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up`. Chưa có lối trả về hàng chờ của người chỉ huy và thao tác, endpoint của GĐ1 | T032, T036, T037, T038 |
 | AC-F01-22 | Một phần | `backend/src/cuunan/domain/state_machine.py:59-71` mới kiểm tác nhân cho I1 và I6 | T033, T039 |
 | AC-F01-23 | Chưa | — | T034, T040 |
 | AC-F01-24 | Chưa | — | T035, T041 |

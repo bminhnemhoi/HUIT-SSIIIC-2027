@@ -20,7 +20,7 @@ SYSTEM: Actor  # Actor(ActorKind.SYSTEM, "supervisor")
 
 class TransitionError(ValueError): ...
 
-ALLOWED: dict[IncidentState, frozenset[IncidentState]]          # 24 chuyển (GĐ0), 26 chuyển (GĐ1)
+ALLOWED: dict[IncidentState, frozenset[IncidentState]]          # 26 chuyển từ PR #46 (D3); bộ cuối chốt ở GĐ1 (T036)
 ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[ActorRule]]  # (mới, GĐ1)
 
 def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> None: ...
@@ -34,12 +34,13 @@ def transition(incident: Incident, to: IncidentState, *, actor: Actor, ledger: D
 | Đích `ASSIGNED` cần `actor.is_commander` (I1) | có sẵn | `backend/tests/test_state_machine.py::test_i1_only_commander_assigns` |
 | Đích `CONFIRMED` cần `incident.has_successful_callback` (I2) | có sẵn | `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` |
 | Đích `REJECTED` cần `actor.kind == HUMAN` (I6) | có sẵn | `backend/tests/test_state_machine.py::test_i6_only_humans_reject` |
-| Đích `ESCALATED` cần `actor.is_commander` | GĐ0 (mới) | `backend/tests/test_state_machine.py::test_only_commander_escalates` (mới) |
+| Đích `ESCALATED` cần `actor.is_commander`, thông điệp mang mã `I4:` | GĐ0, có từ PR #46 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation` |
+| Từ `ESCALATED` sang `RESOLVED` cần `actor.kind == HUMAN` | GĐ0, có từ PR #46 (D3) | như trên |
 | Thành công: đúng một `ledger.append` với `action = "STATE:{from}->{to}"`, `payload = {"reason", "role"}` (I7) | có sẵn | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition` |
 | Tác nhân phải có trong `ALLOWED_ACTORS[(from, to)]` | GĐ1 (mới) | `backend/tests/test_state_machine.py::test_actor_matrix` (mới) |
 | `ledger.append` lỗi: sự vụ trở lại như trước, lỗi được ném lại | GĐ1 (mới) | `backend/tests/test_state_machine.py::test_failed_ledger_append_keeps_state` (mới) |
 
-Thông điệp lỗi là tiếng Việt có dấu và bắt đầu bằng mã bất biến khi có (`I1:`, `I2:`, `I6:`, `AG5:`).
+Thông điệp lỗi là tiếng Việt có dấu và bắt đầu bằng mã bất biến khi có (`I1:`, `I2:`, `I4:`, `I6:`, `AG5:`).
 `TransitionError` là `ValueError`, nên lớp API trả HTTP 409 mà không cần xử lý riêng.
 
 ## 2. Giữ sàn P1
