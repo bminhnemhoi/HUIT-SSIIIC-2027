@@ -285,7 +285,10 @@ function PlanCard({
             <h3 className="text-[0.8125rem] font-semibold text-p1-ink">
               Chưa có đội phù hợp: {plan.unassigned.length} sự vụ
             </h3>
-            <p className="text-xs text-ink-soft">Sự vụ P1 trong danh sách này đã được chuyển “Đề nghị cấp trên hỗ trợ”.</p>
+            <p className="text-xs text-ink-soft">
+              Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau. Với P1, người chỉ huy quyết định có đề nghị cấp
+              trên hỗ trợ hay không; trạng thái hiện tại ghi cạnh từng mã.
+            </p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {plan.unassigned.map((id) => {
                 const inc = incById.get(id);
