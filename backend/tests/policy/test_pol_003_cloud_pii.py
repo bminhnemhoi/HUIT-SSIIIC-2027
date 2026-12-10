@@ -23,3 +23,9 @@ def test_masked_text_allowed():
 
 def test_edge_ages_and_counts_are_not_phones():
     assert evaluate(_a("ba 85 tuoi, nuoc cao 1.5m, 2025")).verdict == Verdict.CHO_PHEP
+
+
+def test_phone_split_by_an_invisible_character_is_blocked():
+    # Dán từ Zalo hay Facebook: dấu cách độ rộng 0 (U+200B) hay WORD JOINER (U+2060) chen giữa các chữ số
+    for mark in ("\u200b", "\u2060", "\ufeff"):
+        assert evaluate(_a(f"goi 0900{mark}000123 nhe")).verdict == Verdict.CHAN

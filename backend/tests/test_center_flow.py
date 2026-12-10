@@ -56,6 +56,31 @@ def test_raw_phone_never_stored_outside_vault(center):
     assert "0900000123" in center.vault._data.values()
 
 
+# Ký tự định dạng vô hình (Unicode Cf) mà Zalo, Facebook hay bộ gõ chèn vào giữa các chữ số khi dán
+INVISIBLE = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]
+
+
+@pytest.mark.parametrize("mark", INVISIBLE)
+def test_phone_split_by_an_invisible_character_is_still_masked(center, mark):
+    text = f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900{mark}000123 nha"
+    r = center.ingest(text, Channel.ZALO)
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT]" in t and mark not in t for t in stored)  # bản lưu: đã che, không còn ký tự vô hình
+    assert all("000123" not in t for t in stored)
+    assert all("000123" not in e.model_dump_json() for e in center.ledger)
+    assert "0900000123" in center.vault._data.values()
+    inc = center.incident(r.incident_id)
+    assert inc.requests[0].contact_ref == center.vault.store("0900000123")  # gộp trùng theo SĐT vẫn nhận ra
+
+
+def test_phone_field_with_an_invisible_character_keeps_the_real_number(center):
+    r = center.ingest(
+        "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.WEB, phone="0900\u200b000124"
+    )
+    assert "0900000124" in center.vault._data.values()
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000124")
+
+
 def test_unlocated_life_case_is_need_info_but_still_p1(center):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     assert r.state == "NEED_INFO"

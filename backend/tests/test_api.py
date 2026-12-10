@@ -42,6 +42,23 @@ def test_post_message_and_ticket(client):
     assert "0900000123" not in client.get(f"/api/incidents/{body['incident_id']}").text
 
 
+def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
+    """Cổng người dân: SĐT dán kèm ký tự vô hình (nội dung và ô SĐT) không còn trong tin lưu, API hay nhật ký."""
+    text = "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900\u200b000123"
+    r = client.post("/api/messages", json={"text": text, "channel": "web", "phone": "0900\u2060000124"})
+    assert r.status_code == 201
+    center = api.app.state.center
+    stored = [m.text for m in center.store.messages.values()]  # bản lưu là thứ đi tiếp tới LLM
+    assert stored
+    assert all("[SĐT]" in t and "000123" not in t and "\u200b" not in t for t in stored)
+    assert {"0900000123", "0900000124"} <= set(center.vault._data.values())
+    detail = client.get(f"/api/incidents/{r.json()['incident_id']}").text
+    ledger = client.get("/api/ledger").text
+    for body in (detail, ledger):
+        assert "000123" not in body
+        assert "000124" not in body
+
+
 def test_actions_need_identity_and_role(client):
     iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
     assert client.post(f"/api/incidents/{iid}/callback", json={"result": "xac_nhan"}).status_code == 401

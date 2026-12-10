@@ -64,7 +64,7 @@ from cuunan.fusion import (
 )
 from cuunan.geo import AdminResolver, FloodLayer
 from cuunan.ledger import DecisionLedger
-from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones
+from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
@@ -356,7 +356,9 @@ class CommandCenter:
         Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
         """
         with self.store.lock:
-            redacted, refs = redact_phones(text, self.vault)
+            # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
+            # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
+            redacted, refs = redact_phones(strip_invisible(text), self.vault)
             # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
             # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
             contact = (
