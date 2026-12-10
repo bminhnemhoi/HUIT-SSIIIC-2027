@@ -124,7 +124,7 @@ Docker compose vẫn chỉ mở cổng trên `127.0.0.1` (`infra/docker-compose.
 | `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama, Anthropic, tương thích OpenAI) có bộ đệm, nhãn `cached`/`live` |
 | `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–khóa hộ. Cùng SĐT băm chỉ gộp khi có bằng chứng cùng hộ hoặc là tin cập nhật cho sự vụ duy nhất của số đó (luật R3), còn lại gắn cờ; khác xã, khác thôn thì không gộp; cờ `CUNG_SO_KHAC_HO`, `KHAC_NGUOI`, `VUNG_BIEN` (ngưỡng `CUUNAN_DEDUP_FLAG_THRESHOLD`) chưa lưu. Sổ bằng chứng (tin chia sẻ lại không là nguồn độc lập); điểm tin cậy C |
 | `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định hoặc khi có lời kêu cứu mà chưa rõ nguy hiểm (`R_KEU_CUU`) |
-| `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch ra ở `DE_XUAT`, hoặc `KHONG_CO_LENH` khi không có lệnh nào (C7) |
+| `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch ra ở `DE_XUAT`, hoặc `KHONG_CO_LENH` khi không có lệnh nào (C7). ETA ước lượng: đường chim bay × 1,4 chia tốc độ giả định của phương tiện; chưa có ma trận đường thật và chưa tránh vùng ngập (tuyến tránh ngập là F23, GĐ1) |
 | `policy/` | L3 | Policy-as-code: mọi `ProposedAction` sắp ra ngoài đều phải qua đây |
 | `ledger/` | L5 | Nhật ký quyết định chuỗi băm chỉ ghi thêm |
 | `reports/` | — | Sitrep tiếng Việt + CAP 1.2 XML |

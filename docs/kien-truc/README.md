@@ -23,7 +23,7 @@ flowchart TB
   DOI["Đội cứu hộ"]
   DEMO["Người điều khiển demo,<br/>người đánh giá"]
   SYS["[Tên dự án]<br/>trợ lý điều phối cứu nạn cấp xã"]
-  BOT["Telegram, Zalo Bot<br/>long polling"]
+  BOT["Telegram, Zalo Bot<br/>long polling<br/>(chưa nối ở bản 12/12)"]
   LLMC["LLM đám mây<br/>chỉ nhận văn bản đã che PII"]
   ENV["Dữ liệu môi trường lưu sẵn<br/>Copernicus EMS, Open-Meteo"]
   GEO["Dữ liệu địa lý mở<br/>OSM, PMTiles, đơn vị hành chính"]
@@ -50,7 +50,7 @@ liệu mạng xã hội; không tự kích hoạt cảnh báo đại chúng (ch�
 flowchart LR
   subgraph KENH["Kênh vào"]
     FORM["Form web công dân<br/>web/"]
-    BOTW["Worker bot long polling<br/>api/"]
+    BOTW["Worker bot long polling<br/>api/ (chưa có)"]
     RP["Trình phát lại<br/>replay/"]
   end
   subgraph BE["Backend Python, gói cuunan"]
@@ -65,17 +65,17 @@ flowchart LR
     STORE["Repository<br/>store/"]
   end
   subgraph LUU["Lưu trữ cục bộ"]
-    DB[("SQLite: tin gốc, sự vụ,<br/>nhật ký, checkpoint")]
+    DB[("GĐ0: kho trong bộ nhớ,<br/>nhật ký JSONL tùy chọn;<br/>SQLite, Postgres từ GĐ1")]
     PII[("Kho PII tách riêng")]
-    REF[("data/: kịch bản, ánh xạ hành chính,<br/>đa giác ngập, ma trận, bộ đệm")]
+    REF[("data/: kịch bản, ánh xạ hành chính,<br/>vùng ngập tổng hợp, bộ đệm LLM")]
   end
   subgraph MH["Mô hình và công cụ"]
-    OLL["Ollama gemma4:e4b<br/>OFFLINE"]
+    OLL["Ollama cục bộ, OFFLINE<br/>máy dev: qwen3:1.7b;<br/>đích: gemma4:e4b"]
     CLOUD["LLM đám mây<br/>ONLINE"]
-    VR["VROOM trên ma trận tính sẵn<br/>Valhalla từ GĐ1"]
+    VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4;<br/>tránh vùng ngập từ GĐ1"]
   end
   WEB["Bàn trực xã<br/>web/: Next.js, shadcn/ui,<br/>MapLibre GL, PMTiles"]
-  EVAL["eval/: promptfoo,<br/>tập đóng băng, chỉ số"]
+  EVAL["eval/: promptfoo,<br/>tập phát triển, chỉ số"]
   LF["Langfuse<br/>từ GĐ1"]
   FORM --> API
   BOTW --> API
@@ -120,15 +120,15 @@ chưa có trong mã và sẽ được thêm khi làm F17.
 | `ledger/` | Nhật ký chỉ ghi thêm, chuỗi băm, `verify()` | → `DecisionLogEntry` | M7 | F02 | 0008 |
 | `reports/` | Sitrep tiếng Việt, CAP 1.2 XML | kho → `SitRep`, `CAPAlert` | M6 | F17 | 0003 |
 | `graph/` | `StateGraph`, cạnh điều kiện tất định, checkpointer, `interrupt()`, tác vụ định kỳ I4 và I5 | điều phối mọi bước | M2 | F03, F25 | 0001, 0002 |
-| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; bản bộ nhớ và SQLite | — | M2, M7 | F03, F05 | 0005 |
+| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; GĐ0 chỉ có bản bộ nhớ (`memory.py`), SQLite và Postgres từ GĐ1 | — | M2, M7 | F03, F05 | 0005 |
 | `replay/` | Trình phát lại kịch bản JSONL, đồng hồ 1x–600x | tệp kịch bản → `RawMessage` | M5 | F04 | — |
-| `api/` | FastAPI REST + SSE, form công dân, worker bot, phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
+| `api/` | FastAPI REST + SSE, form công dân, worker bot (chưa có ở GĐ0), phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
 | `service/` | Lớp dịch vụ ứng dụng `CommandCenter`: tiếp nhận, duyệt, quyết định phương án; mặt tiền mà `api/` gọi vào supervisor | lệnh từ `api/` → `graph/` | M2, M3 | F03, F13, F14 | 0001 |
 | `comms/` | Mẫu tin đã duyệt cho người dân và đội, chân tin tự động | → `CitizenMessage` | M1 | F16, F18 | — |
 | `config.py` | Chế độ vận hành, ngưỡng θ1, θ2, thời hạn T (I4), X (I5) | — | — | F19 | 0006 |
 | `web/` | Bàn trực xã, form công dân | — | M1, M3 | F05, F12, F13 | 0006 |
-| `data/` | `scenarios/` (kịch bản tổng hợp), `reference/` (ánh xạ hành chính, mẫu tin, đa giác ngập, ma trận) | — | M5 | F04, F08, F22 | 0007 |
-| `eval/` | promptfoo, tập đóng băng, script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
+| `data/` | `scenarios/` (kịch bản tổng hợp), `reference/` (bí danh hành chính `admin_aliases.csv`, đội `teams.json`, vùng ngập tổng hợp `flood_zones.geojson`; chưa có ma trận thời gian) | — | M5 | F04, F08, F22 | 0007 |
+| `eval/` | promptfoo, tập phát triển (tập giữ riêng: GĐ1, F24), script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
 | `infra/` | docker-compose, `db/` SQL (gồm trigger chặn sửa nhật ký) | — | M7 | F27 | 0005 |
 | `.github/` | CI: ruff, pytest, promptfoo, kiểm giấy phép, gitleaks | — | M7 | F27 | 0007 |
 
@@ -345,7 +345,7 @@ tắc XI).
 |---|---|---|---|---|
 | ONLINE | Mô hình nhỏ đám mây; ca khó lên mô hình lớn | Trực tiếp hoặc lưu sẵn | Mọi kênh | Che PII trước khi gọi đám mây |
 | DEGRADED | Đám mây cho văn bản ngắn; phần còn lại cục bộ | Lưu sẵn | Bot nếu có, form cục bộ | Chậm hơn, không bỏ tin |
-| OFFLINE | Ollama `gemma4:e4b` trên chính máy demo; bộ đệm; bộ trích xuất quy tắc | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị; mô hình Ollama `:cloud` không được gọi |
+| OFFLINE | Bộ trích xuất quy tắc (bản demo Vòng Loại chỉ dùng phần này); Ollama trên chính máy demo khi bật (`qwen3:1.7b` trên máy dev, đích `gemma4:e4b` chưa kéo về); bộ đệm | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị; mô hình Ollama `:cloud` không được gọi |
 
 Mỗi kết quả của mô hình mang `ResultSource` (`live`, `cached`, `rules`, định nghĩa ở `domain/enums.py`). Khi
 quá tải hay xuống cấp, thứ tự hy sinh là: tắt bước viết lý do dài; giảm tỷ lệ lên mô hình lớn; gộp lô
@@ -353,8 +353,9 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
 
 ## 8. Lưu trữ và checkpoint
 
-- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. GĐ0 có bản bộ nhớ (kiểm thử, phát lại) và bản
-  SQLite (demo); thí điểm chuyển sang Postgres + PostGIS + pgvector (ADR-0005).
+- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. GĐ0 chỉ có bản bộ nhớ, dùng cho kiểm thử, phát lại và
+  demo: tắt tiến trình là mất dữ liệu. Bản SQLite là việc GĐ1; thí điểm chuyển sang Postgres + PostGIS + pgvector
+  (ADR-0005).
 - Tin gốc (`REPORT`) tách khỏi sự vụ (`INCIDENT`); dữ liệu cá nhân nằm ở kho riêng, các bước AI chỉ thấy
   `contact_ref`.
 - Kho bộ nhớ GĐ0 có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
@@ -376,9 +377,11 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   xong. Lỗi thì không có gì bị xóa, đồng hồ giữ nguyên, chuỗi đang dùng ghi `DEMO_RESET:THAT_BAI` và API trả 409.
 - Luồng SSE đọc bộ đệm sự kiện bằng khóa riêng, không chờ khóa kho. Mỗi lần nối có `stream.hello`; client có vị
   trí không thuộc thế hệ dữ liệu hiện tại nhận `stream.reset` rồi được phát lại từ 0 (hợp đồng C1).
-- Checkpointer của LangGraph dùng SQLite; `thread_id` gắn với sự vụ, nên tiếp tục được sau `interrupt()` hay
-  sau khi tắt tiến trình.
-- Bảng nhật ký có trigger chặn UPDATE và DELETE (ADR-0008).
+- Checkpointer của LangGraph ở GĐ0 nằm trong bộ nhớ (`InMemorySaver`): tiếp tục được sau `interrupt()` trong cùng
+  tiến trình, nhưng không qua được lần tắt tiến trình. Checkpointer SQLite, `thread_id` gắn với sự vụ, là việc của F03
+  ở GĐ1.
+- Nhật ký quyết định ở GĐ0 nằm trong bộ nhớ, ghi thêm ra tệp JSONL khi bật `CUUNAN_PERSIST_LEDGER`. Bảng nhật ký có
+  trigger chặn UPDATE và DELETE mới có trong lược đồ Postgres (`infra/db/schema.sql`, ADR-0008), chưa được mã dùng.
 
 ## 9. Quy ước khi mở rộng
 

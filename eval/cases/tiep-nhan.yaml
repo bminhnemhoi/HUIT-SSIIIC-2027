@@ -1,4 +1,4 @@
-# Ca TỔNG HỢP, viết riêng cho eval (KHÔNG lấy từ kịch bản S1 để giữ tín hiệu độc lập).
+# Ca TỔNG HỢP. Vai trò: tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng (eval/cases/manifest.yaml).
 # Ca 22 trở đi: tin dò thử gõ trực tiếp ngày 10/12/2026 (mỗi ca từng ra kết quả sai trước khi sửa, trừ ca chốt chặn).
 # SĐT chỉ dạng 0900000xxx. Mã xã là mã MỚI sau 1/7/2025 (vietnamadminunits 1.0.4).
 - description: "01 mái nhà + trẻ sơ sinh, địa chỉ cũ đủ cấp"

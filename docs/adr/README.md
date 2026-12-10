@@ -20,7 +20,7 @@ hiến pháp trước theo quy trình quản trị của nó.
 | [0005](0005-luu-tru-repository-sqlite-postgres.md) | Lưu trữ: giao diện repository; bộ nhớ và SQLite cho demo; Postgres, PostGIS, pgvector cho thí điểm | Chấp nhận | 2026-12-09 | VI, VII, IX |
 | [0006](0006-offline-first-ollama-pmtiles-cache.md) | Offline-first với Ollama, PMTiles và bộ đệm có nhãn `cached`/`live` | Chấp nhận | 2026-12-09 | VII, VIII |
 | [0007](0007-chinh-sach-giay-phep.md) | Chính sách giấy phép: không AGPL, GPL hay NC trong sản phẩm | Chấp nhận | 2026-12-09 | IX, X |
-| [0008](0008-nhat-ky-quyet-dinh-chuoi-bam.md) | Nhật ký quyết định chỉ ghi thêm, nối chuỗi băm | Chấp nhận | 2026-12-09 | I, VI |
+| [0008](0008-nhat-ky-quyet-dinh-chuoi-bam.md) | Nhật ký quyết định chỉ ghi thêm, nối chuỗi băm | Chấp nhận | 2026-12-09 (cập nhật 2026-12-11) | I, VI |
 
 ## Cách thêm một ADR
 
@@ -28,8 +28,11 @@ hiến pháp trước theo quy trình quản trị của nó.
    kebab-case, ví dụ `0009-ten-quyet-dinh.md`.
 2. Trạng thái bắt đầu là `Đề xuất`. Sau khi trưởng nhóm và ít nhất một thành viên khác duyệt trong pull
    request, đổi thành `Chấp nhận`.
-3. Không sửa nội dung của ADR đã chấp nhận. Muốn đổi quyết định, viết ADR mới và đổi trạng thái ADR cũ
-   thành `Bị thay thế bởi ADR-xxxx`.
+3. Không sửa quyết định của ADR đã chấp nhận. Muốn đổi quyết định, viết ADR mới và đổi trạng thái ADR cũ
+   thành `Bị thay thế bởi ADR-xxxx`. Từ 11/12/2026 được sửa phần mô tả cho khớp mã hiện có (phần nào đã có, phần
+   nào là việc còn mở, tên kiểm thử) khi phương án đã chọn không đổi: thêm dòng `Cập nhật` ghi ngày và lý do ở đầu
+   ADR, ghi ngày cập nhật vào bảng danh mục, và trưởng nhóm cùng ít nhất một thành viên khác duyệt trong pull
+   request. Bản trước xem trong lịch sử Git.
 4. Thêm một dòng vào bảng danh mục ở trên. Nếu ADR kéo theo phụ thuộc mới, ghi phụ thuộc vào
    `docs/KHAI-BAO-SU-DUNG-AI.md`.
 

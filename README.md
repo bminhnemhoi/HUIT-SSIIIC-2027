@@ -4,7 +4,7 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 
 ## Dự án của đội: [Tên dự án]
 
-> **Trợ lý AI hỗ trợ điều phối cứu nạn thiên tai** cho Ban Chỉ huy Phòng thủ dân sự cấp xã và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn từ Zalo, SMS, web và tổng đài. **AI đề xuất, người chỉ huy quyết định.** *Tên sản phẩm chưa chốt; `[Tên dự án]` là chỗ trống để thay sau.*
+> **Trợ lý AI hỗ trợ điều phối cứu nạn thiên tai** cho Ban Chỉ huy Phòng thủ dân sự cấp xã và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn từ Zalo, SMS, web và tổng đài. Bản Vòng Loại (12/12/2026) có form web và trình phát lại kịch bản; Zalo, SMS và tổng đài mới ở mức thiết kế, chưa nối. **AI đề xuất, người chỉ huy quyết định.** *Tên sản phẩm chưa chốt; `[Tên dự án]` là chỗ trống để thay sau.*
 
 | File | Nội dung |
 |---|---|
@@ -27,7 +27,7 @@ Cần [uv](https://docs.astral.sh/uv/) và Node 24 với `corepack enable`. Khô
 ```bash
 cd backend
 uv sync                      # Python 3.12 + phụ thuộc
-uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 21 ca eval
+uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 71 ca eval (tập phát triển)
 uv run cuunan-replay --json  # phát lại 77 tin của kịch bản S1, in chỉ số
 uv run cuunan-api            # API: http://127.0.0.1:8000/docs
 
@@ -35,7 +35,7 @@ cd ../web                    # cửa sổ thứ hai
 pnpm install && pnpm dev     # bàn trực xã: http://localhost:3000
 ```
 
-Bật LLM cục bộ: `ollama pull gemma4:e4b`, rồi đặt `CUUNAN_LLM_PROVIDER=ollama` và `CUUNAN_OLLAMA_MODEL=gemma4:e4b` (xem `backend/env.example`). Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
+Bật LLM cục bộ: `ollama pull qwen3:1.7b` (giá trị mặc định của `CUUNAN_OLLAMA_MODEL`, mô hình đang dùng trên máy dev), rồi đặt `CUUNAN_LLM_PROVIDER=ollama` (xem `backend/env.example`). `gemma4:e4b` là mô hình đích của ADR-0006, chưa có trên máy dev đã kiểm (11/12); muốn thử thì kéo về rồi đặt `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Bản demo Vòng Loại không bật LLM. Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
 Bản demo Vòng Loại chạy bằng `uv` và `pnpm`, không dùng Docker: xem [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md).
 
 **Chỉ số hiện tại** (chỉ bộ quy tắc, không LLM, đo ngày 10/12/2026 trên S1). S1 là tập **đã dùng để chỉnh quy tắc**, nhãn **chưa được người rà soát**. Vì vậy đây là số đo trên tập phát triển, không phải kết quả đánh giá độc lập. Số để báo cáo phải đo trên kịch bản S2 giữ riêng.
