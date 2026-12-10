@@ -76,6 +76,21 @@ def test_llm_failure_falls_back_to_rules(settings):
     assert out.llm_error
 
 
+def test_unexpected_client_error_still_falls_back_to_rules(settings):
+    """Lỗi máy khách không tự đổi thành LlmError (AttributeError của phản hồi lạ) không được làm mất tin."""
+
+    class Broken(FakeLlm):
+        def extract(self, text, *, large=False):
+            self.calls += 1
+            raise AttributeError("'str' object has no attribute 'get'")
+
+    llm = Broken(FIELDS)
+    out = ExtractionService(settings, RESOLVER, llm, JsonCache(None)).extract(_msg())
+    assert llm.calls == 1
+    assert out.request.source == ResultSource.RULES
+    assert out.llm_error == "ollama: AttributeError"  # chỉ loại lỗi, không chép thông điệp
+
+
 def test_cloud_llm_not_called_offline(settings):
     llm = FakeLlm(FIELDS)
     llm.provider = "anthropic"

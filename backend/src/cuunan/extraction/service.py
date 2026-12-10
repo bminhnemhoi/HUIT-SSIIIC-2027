@@ -1,7 +1,8 @@
 """Dịch vụ trích xuất: tin thô (đã che PII) → ``ExtractedRequest`` đã kiểm.
 
 Luồng: bộ đệm → LLM (nhỏ, rồi lớn nếu bất định, chỉ khi ONLINE) → hợp nhất với lưới an toàn
-quy tắc → giải vị trí tất định → validator. Mọi lỗi LLM rơi về bộ quy tắc, KHÔNG làm mất tin.
+quy tắc → giải vị trí tất định → validator. Mọi lỗi LLM, kể cả lỗi máy khách không lường trước, rơi về bộ
+quy tắc, KHÔNG làm mất tin.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
 from pydantic import ValidationError
 
 from cuunan.config import OperatingMode, Settings
@@ -115,11 +117,14 @@ def _llm_error_summary(exc: LlmError) -> str:
 
     Thông điệp của pydantic (JSON cụt, sai kiểu) trích nguyên một đoạn đầu ra của mô hình, tức có thể có tên hay địa chỉ
     chép từ tin, mà nhật ký quyết định thì không xóa được (ADR-0008). Lỗi không có nguyên nhân là thông điệp tự viết.
+    Lỗi HTTP giữ mã trạng thái (401 khóa sai, 429 hết hạn mức, 503 máy chủ bận): mã không chứa gì của tin.
     """
     cause = exc.__cause__
     if cause is None:
         return str(exc)
     source = str(exc).split(":", 1)[0]
+    if isinstance(cause, httpx.HTTPStatusError):
+        return f"{source}: HTTP {cause.response.status_code}"
     count = f" ({cause.error_count()} lỗi)" if isinstance(cause, ValidationError) else ""
     return f"{source}: {type(cause).__name__}{count}"
 
@@ -270,5 +275,10 @@ class ExtractionService:
         except LlmError as exc:
             log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
             return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False
+        except Exception as exc:
+            # Máy khách gặp lỗi nó không tự đổi thành LlmError (phản hồi có hình dạng lạ, lỗi thư viện): vẫn rơi về bộ
+            # quy tắc, không để tin bị mất giữa đường. Bản ghi EXTRACT chỉ có loại lỗi; vết lỗi đầy đủ ở log tiến trình.
+            log.exception("máy khách LLM %s lỗi ngoài dự kiến, dùng bộ quy tắc", client.provider)
+            return None, ResultSource.RULES, RULES_VERSION, f"{client.provider}: {type(exc).__name__}", False
         self._cache.put(key, fields, model)
         return fields, ResultSource.LIVE, model, None, escalated

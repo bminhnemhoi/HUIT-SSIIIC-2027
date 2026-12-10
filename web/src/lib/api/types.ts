@@ -81,6 +81,14 @@ export interface IncidentLocation {
   commune_code: string | null;
   province: string | null;
   old_admin: string | null;
+  /**
+   * Hợp đồng C2: bán kính (mét) của vùng người dân có thể đang ở, tính trung thực theo nguồn tọa độ (tọa độ là tâm
+   * xã thì cỡ xã, dù nhãn là thôn hay số nhà; GPS/link khoảng 50; Plus Code đầy đủ khoảng 15; ghim khoảng 30).
+   * Backend cũ không gửi. Luôn đọc qua `uncertaintyMetres()` (lib/api/guards.ts).
+   */
+  uncertainty_m?: number | null;
+  /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
+  in_area?: boolean | null;
 }
 
 /** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
@@ -188,7 +196,10 @@ export interface DispatchPlan {
   closures_snapshot: string;
   assignments: Assignment[];
   unassigned: string[];
-  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI";
+  /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
+  held_for_review?: string[];
+  /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
+  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI" | "KHONG_CO_LENH";
   approver_id: string | null;
   created_at: string;
 }
@@ -206,6 +217,8 @@ export interface Health {
   flood_layer: string;
   /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
   now?: string;
+  /** Phiên backend (hợp đồng C1): đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
+  boot_id?: string;
 }
 
 export interface Meta {

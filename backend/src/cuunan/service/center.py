@@ -53,6 +53,7 @@ from cuunan.extraction import (
     LlmClient,
     LlmError,
     OllamaClient,
+    OpenAICompatibleClient,
 )
 from cuunan.fusion import (
     Deduplicator,
@@ -156,6 +157,15 @@ def make_llm_client(s: Settings) -> LlmClient | None:
             return ollama
         if s.llm_provider == LlmProvider.ANTHROPIC:
             return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
+        if s.llm_provider == LlmProvider.OPENAI:
+            return OpenAICompatibleClient(
+                s.openai_base_url,
+                s.openai_api_key.get_secret_value(),
+                s.openai_model_small,
+                s.openai_model_large,
+                s.llm_timeout_s,
+                s.openai_response_format,
+            )
     except LlmError:
         log.exception("không tạo được máy khách LLM; dùng bộ quy tắc")
     return None

@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
-import { api } from "./client";
+import { api, type Identity } from "./client";
+import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
+import { qk } from "./keys";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -28,20 +30,7 @@ import type {
   TicketStatus,
 } from "./types";
 
-export const qk = {
-  health: ["health"] as const,
-  meta: ["meta"] as const,
-  incidents: ["incidents"] as const,
-  incident: (id: string) => ["incident", id] as const,
-  reviews: ["reviews"] as const,
-  teams: ["teams"] as const,
-  plans: ["plans"] as const,
-  outbox: ["outbox"] as const,
-  ledger: ["ledger"] as const,
-  sitrep: ["sitrep"] as const,
-  replay: ["replay"] as const,
-  flood: ["flood-zones"] as const,
-};
+export { qk };
 
 /* ------------------------------------------------------------------ đọc */
 
@@ -204,18 +193,34 @@ export function useVerifyLedger() {
 }
 
 export function useReplayStart() {
+  const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (body: ReplayIn) => api<ReplayStatus>("/api/replay/start", { method: "POST", body }),
+    mutationFn: (body: ReplayIn) => startReplay(identity, body),
     onSettled: () => invalidate(qk.replay, qk.health),
   });
 }
 
 export function useReplayStop() {
+  const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: () => api<ReplayStatus>("/api/replay/stop", { method: "POST" }),
+    mutationFn: () => stopReplay(identity),
     onSettled: () => invalidate(qk.replay, qk.health),
+  });
+}
+
+/**
+ * Làm mới dữ liệu demo (hợp đồng C4). Luồng SSE đang mở nhận `stream.reset` và tự xóa trạng thái cục bộ; ở đây
+ * vẫn đọc lại mọi truy vấn, phòng khi luồng đang đứt đúng lúc đó.
+ */
+export function useDemoReset() {
+  const identity = useIdentity();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => resetDemo(identity),
+    // Không chờ đọc lại xong: hộp thoại xác nhận đóng ngay khi backend đã làm mới.
+    onSuccess: () => void qc.invalidateQueries(),
   });
 }
 
@@ -233,9 +238,9 @@ export function useTicketLookup() {
   });
 }
 
-/** Tải CAP 1.2 XML về máy (không gửi ra ngoài). */
-export async function downloadCap(): Promise<void> {
-  const xml = await api<string>("/api/reports/cap.xml");
+/** Tải CAP 1.2 XML về máy (không gửi ra ngoài). Gửi kèm danh tính; backend chỉ cho người chỉ huy (hợp đồng C3). */
+export async function downloadCap(identity: Identity): Promise<void> {
+  const xml = await fetchCapXml(identity);
   const blob = new Blob([xml], { type: "application/xml" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

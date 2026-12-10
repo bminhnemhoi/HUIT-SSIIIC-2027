@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -36,6 +36,9 @@ class LlmProvider(StrEnum):
     NONE = "none"  # chỉ dùng bộ trích xuất quy tắc (kiểm thử, demo không mô hình)
     OLLAMA = "ollama"
     ANTHROPIC = "anthropic"
+    # API tương thích OpenAI (``POST {base_url}/chat/completions``): OpenAI hoặc cổng tương thích. Luôn coi là đám mây
+    # nước ngoài: bị chặn ở OFFLINE và phải qua POL-003 (AG6), kể cả khi base_url trỏ về máy cục bộ.
+    OPENAI = "openai"
 
 
 class Settings(BaseSettings):
@@ -56,6 +59,15 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"
     anthropic_model_large: str = "claude-opus-5-5"
+    # Chỉ khi llm_provider=openai. Không đặt sẵn tên mô hình: phải chọn rõ theo nhà cung cấp; để trống thì dùng quy tắc.
+    # Khóa chỉ đọc từ CUUNAN_OPENAI_API_KEY (không đọc OPENAI_API_KEY chung, để khóa OpenAI cá nhân trên máy dev không
+    # bị gửi tới một base_url khác). SecretStr: khóa không hiện khi in cấu hình hay ghi log.
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_api_key: SecretStr = SecretStr("")
+    openai_model_small: str = ""
+    openai_model_large: str = ""  # trống: dùng mô hình nhỏ cho cả ca khó
+    # json_schema (Structured Outputs, strict) hoặc json_object (chế độ JSON cũ, cho cổng chưa hỗ trợ json_schema)
+    openai_response_format: Literal["json_schema", "json_object"] = "json_schema"
     escalate_below_confidence: float = Field(default=0.6, ge=0, le=1)
     llm_timeout_s: float = 60.0
 
