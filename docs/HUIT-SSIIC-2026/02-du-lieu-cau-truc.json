@@ -10,6 +10,8 @@
     "companion_notice": "ThongBaoSo1_CuoithiSo1_03.12.2026.pdf (Số 40/TB-KCNTT, 03/12/2026)",
     "compiled_at": "2026-12-07",
     "web_crawled_at": "2026-12-08",
+    "updated_at": "2026-12-10",
+    "additional_documents": ["ThongBaoSo2_HUIT SSIIC 2026.pdf (10/12/2026; chỉ lưu local, bản trích source/thong-bao-so-2-trich.md)", "VongLoai_PhieuCham_HUIT Smart Software and Information Systems Innovation Challenge 2026.pdf", "Bieu mau bao cao cuoc thi hoc thuat_2026.docx"],
     "supersedes": "Thể lệ cuộc thi HUIT SSIIC 2026.pdf (bản nháp không ghi ngày ký)"
   },
   "document_versions": [
@@ -30,7 +32,10 @@
       "signed_date": "2026-12-03",
       "status": "companion_with_internal_conflict",
       "note": "Thông báo kế hoạch; mục 1 ghi 13/12 & 17/01, mục 3 ghi 12/12 & 08/01. BTC xác nhận 08/12: Vòng Loại đúng là 12/12 (mục 1 sai)."
-    }
+    },
+    { "file": "ThongBaoSo2_HUIT SSIIC 2026.pdf", "signed_date": "2026-12-10", "status": "authoritative_local_only", "note": "Danh sách 42 bài dự thi (CN01–CN04, DT01–DT38), tổ chức Vòng Loại, nhóm Zalo hỗ trợ. Có họ tên sinh viên mọi đội nên không đưa lên repo." },
+    { "file": "VongLoai_PhieuCham_HUIT Smart Software and Information Systems Innovation Challenge 2026.pdf", "signed_date": null, "received_date": "2026-12-10", "status": "authoritative", "note": "Phiếu chấm Vòng Loại: 5 nhóm × 20 điểm, 10 tiêu chí con × 10 điểm." },
+    { "file": "Bieu mau bao cao cuoc thi hoc thuat_2026.docx", "signed_date": null, "received_date": "2026-12-10", "status": "authoritative", "note": "Biểu mẫu báo cáo: bìa, mục lục, 4 chương, kết luận, tài liệu tham khảo." }
   ],
   "btc_confirmations": [
     {
@@ -155,7 +160,12 @@
         "Chuẩn bị slide thuyết trình",
         "Trình bày ý tưởng và demo/prototype trước Hội đồng BGK"
       ],
-      "advancement": "Chọn tối đa 12-15 đội xuất sắc vào Chung kết"
+      "advancement": "Chọn tối đa 12-15 đội xuất sắc vào Chung kết",
+      "program": ["Giới thiệu và khai mạc cuộc thi", "Các cá nhân, đội trình bày và được đánh giá"],
+      "registered_entries": { "individual": 4, "team": 38, "total": 42, "source": "Thông báo số 2, 10/12/2026" },
+      "registered_by_school": { "ĐH Công Thương TP.HCM": 23, "ĐH Bách khoa": 8, "ĐH Tôn Đức Thắng": 5, "ĐH Thủ Dầu Một": 2, "ĐH Lạc Hồng": 2, "ĐH Sư phạm Kỹ thuật": 1, "ĐH Hùng Vương TP.HCM": 1 },
+      "implementation_requirement": "Biểu mẫu báo cáo: Vòng 1 chưa yêu cầu cài đặt hệ thống, khuyến khích cài đặt một số chức năng chính; Vòng 2 yêu cầu cài đặt đầy đủ.",
+      "unknown": ["Thời lượng mỗi đội", "Thứ tự trình bày", "Hạn và nơi nộp báo cáo, slide"]
     },
     {
       "name": "Vòng Chung kết và Trao giải",
@@ -207,7 +217,18 @@
   "submission": {
     "registration_fields":["họ tên", "MSSV", "lớp", "khoa", "trường", "email", "số điện thoại", "tên đề tài", "thông tin GVHD"],
     "per_round_documents": ["Báo cáo ngắn mô tả đề tài", "Slide thuyết trình", "Link mã nguồn/video demo dự phòng (nếu có)"],
-    "submission_channel": "Theo thông báo của Ban Tổ chức trước mỗi vòng"
+    "submission_channel": "Theo thông báo của Ban Tổ chức trước mỗi vòng",
+    "team_code": "Thông báo số 2 cấp mã đội (CNxx cá nhân, DTxx nhóm); phiếu chấm có ô Mã đề tài",
+    "report_template": {
+      "file": "Bieu mau bao cao cuoc thi hoc thuat_2026.docx",
+      "page": "A4",
+      "margins_cm": { "top": 2.5, "bottom": 2.5, "right": 2.5, "left": 3.5 },
+      "font": "Times New Roman 13",
+      "line_spacing": 1.3,
+      "cover_fields": ["Tên đề tài", "Giảng viên hướng dẫn", "Sinh viên thực hiện: Mã sinh viên – Họ tên – Lớp"],
+      "sections": ["Bìa chính", "Bìa phụ", "Lời cảm ơn", "Mục lục", "Danh mục các ký hiệu và chữ viết tắt", "Danh mục hình", "Danh mục bảng", "Mở đầu (Giới thiệu; Mục tiêu đề tài; Đối tượng và phạm vi đề tài)", "Chương 1: Khảo sát hệ thống", "Chương 2: Phân tích hệ thống", "Chương 3: Thiết kế hệ thống", "Chương 4: Cài đặt hệ thống", "Kết luận (kết quả; đánh giá; hạn chế; hướng phát triển)", "Tài liệu tham khảo"],
+      "chapter_titles_adjustable": true
+    }
   },
   "judging": {
     "scale": 100,
@@ -218,8 +239,25 @@
       "Tính khả thi, giá trị ứng dụng & Định hướng phát triển",
       "Báo cáo, thuyết trình, demo & Vấn đáp"
     ],
-    "weights_published": false,
-    "detail_publication": "Phiếu chấm điểm công bố trước ngày chấm thi",
+    "weights_published": true,
+    "detail_publication": "Phiếu chấm Vòng Loại, nhận 10/12/2026: 5 nhóm × 20 điểm, mỗi nhóm 2 tiêu chí con × 10 điểm",
+    "scoresheet_qualifier": [
+      { "id": "1", "group": "Phân tích bài toán và tính cấp thiết", "max": 20 },
+      { "id": "1.1", "text": "Xác định rõ bài toán, nhu cầu của người sử dụng và tính cấp thiết của đề tài.", "max": 10 },
+      { "id": "1.2", "text": "Phân tích hiện trạng, xác định mục tiêu và phạm vi giải quyết bài toán phù hợp.", "max": 10 },
+      { "id": "2", "group": "Tính thông minh (Smart) và đổi mới sáng tạo (Innovation)", "max": 20 },
+      { "id": "2.1", "text": "Tính thông minh của sản phẩm thông qua khả năng tự động hóa, phân tích, dự đoán, đề xuất, tối ưu hóa hoặc hỗ trợ ra quyết định.", "max": 10 },
+      { "id": "2.2", "text": "Tính mới, sự khác biệt và sáng tạo của ý tưởng, giải pháp hoặc cách thức vận dụng công nghệ so với các giải pháp hiện có.", "max": 10 },
+      { "id": "3", "group": "Chất lượng kỹ thuật và mức độ hoàn thiện sản phẩm", "max": 20 },
+      { "id": "3.1", "text": "Chất lượng phân tích, thiết kế hệ thống; tính phù hợp của kiến trúc, công nghệ và giải pháp kỹ thuật.", "max": 10 },
+      { "id": "3.2", "text": "Mức độ hoàn thiện chức năng, chất lượng giao diện, khả năng đáp ứng yêu cầu nghiệp vụ, độ ổn định và tính bảo mật của sản phẩm.", "max": 10 },
+      { "id": "4", "group": "Tính khả thi, giá trị ứng dụng và định hướng phát triển", "max": 20 },
+      { "id": "4.1", "text": "Khả năng triển khai thực tế và giá trị ứng dụng của sản phẩm đối với người dùng, tổ chức hoặc xã hội.", "max": 10 },
+      { "id": "4.2", "text": "Khả năng hoàn thiện, mở rộng và định hướng phát triển sản phẩm trong tương lai.", "max": 10 },
+      { "id": "5", "group": "Báo cáo, thuyết trình, demo và vấn đáp", "max": 20 },
+      { "id": "5.1", "text": "Chất lượng báo cáo, kỹ năng thuyết trình và khả năng demo sản phẩm.", "max": 10 },
+      { "id": "5.2", "text": "Trả lời vấn đáp, bảo vệ giải pháp và mức độ am hiểu, làm chủ sản phẩm của đội thi.", "max": 10 }
+    ],
     "judges_per_round": 5,
     "judge_composition": {
       "internal": 3,
@@ -267,7 +305,8 @@
     ],
     "office": "Văn phòng Khoa CNTT, Phòng B107, 140 Lê Trọng Tấn, P. Tây Thạnh, TP.HCM",
     "website": "https://fit.huit.edu.vn",
-    "channels": ["Website Khoa CNTT", "Fanpage Khoa Công nghệ Thông tin – HUIT", "Hệ thống Cố vấn học tập các lớp"]
+    "channels": ["Website Khoa CNTT", "Fanpage Khoa Công nghệ Thông tin – HUIT", "Hệ thống Cố vấn học tập các lớp"],
+    "support_group": { "name": "NhomHoTro_HUIT SSIIC 2026", "platform": "Zalo", "who_joins": "Nhóm trưởng mỗi đội", "how": "Quét mã QR ở trang 8 Thông báo số 2", "source": "Thông báo số 2, 10/12/2026" }
   },
   "final_provisions": "Thể lệ có hiệu lực từ ngày ký; vấn đề phát sinh ngoài phạm vi quy định do BTC quyết định và là quyết định cuối cùng."
 }
