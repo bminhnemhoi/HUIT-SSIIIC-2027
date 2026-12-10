@@ -314,7 +314,7 @@ kiểm trên bản giả lập ở GĐ2, bật cho đối tác ở GĐ4.
 
 ## Phase 12: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T134 [GĐ2+] [Vai B] [~2.5h] Mười bốn bảng `interop_*` theo data-model.md mục 4, trình kích hoạt chặn sửa, xóa `interop_call_log`, chỉ mục một phần cho hộp thư đi và hồ sơ hiệu lực — infra/db/schema.sql — DoD: test_schema_sql.py xanh với bảng mới
+- [ ] T134 [GĐ2+] [Vai B] [~2.5h] Các bảng `interop_*` của data-model.md mục 4 (gồm bảng con `interop_package_content`), trình kích hoạt chặn sửa, xóa `interop_call_log`, chỉ mục một phần cho hộp thư đi và hồ sơ hiệu lực — infra/db/schema.sql — DoD: test_schema_sql.py xanh với bảng mới
 - [ ] T135 [P] [GĐ2+] [Vai B] [~1.5h] Kiểm thử trên Postgres (đánh dấu `postgres`): sửa hay xóa dòng sổ lời gọi bị từ chối; hai tiến trình gửi cùng lúc không gửi trùng một dòng; thùng giới hạn tốc độ đúng khi hai tiến trình cùng trừ — backend/tests/interop/test_interop_postgres.py — DoD: xanh khi có Postgres, bỏ qua khi không
 - [ ] T136 [GĐ2+] [Vai B] [~1.5h] Profile `interop` của gói triển khai: `cuunan-interop serve` và một bản giả lập, tệp khóa gắn từ ngoài kho mã với quyền chỉ đọc (thay đổi ở F27) — infra/docker-compose.yml — DoD: `docker compose -f infra/docker-compose.yml --profile interop config` hợp lệ
 - [ ] T137 [GĐ2+] [Vai B] [~0.5h] Thêm các loại bản ghi `INTEROP:*` của data-model.md mục 7 vào bảng loại bản ghi của tài liệu tổng thể, tới khi chủ F02 đưa vào danh mục (câu hỏi Q5) — docs/tong-the/02-kien-truc.md — DoD: bảng mục 6.1 có đủ các dòng `INTEROP:*`
