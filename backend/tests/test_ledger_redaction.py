@@ -94,5 +94,6 @@ def test_set_location_entry_has_no_raw_coordinates(center, operator):
     r = center.ingest("cuu voi nuoc len nha toi", Channel.WEB)
     center.set_location(r.incident_id, 12.8896, 109.257, operator)
     entry = [e for e in center.ledger if e.action == "SET_LOCATION"][-1]
-    assert "lat" not in entry.payload and "lon" not in entry.payload
+    assert "lat" not in entry.payload
+    assert "lon" not in entry.payload
     assert "12.8896" not in entry.model_dump_json()
