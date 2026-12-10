@@ -88,8 +88,8 @@ Docker compose vẫn chỉ mở cổng trên `127.0.0.1` (`infra/docker-compose.
 | `nlp/` | L0 | Chuẩn hóa tiếng Việt: bỏ dấu để so khớp, teencode, tách SĐT sang kho PII |
 | `geo/` | L0 | Địa chỉ cũ → mới (63 → 34 tỉnh) bằng `vietnamadminunits`, khoảng cách, đa giác ngập |
 | `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama/Anthropic) có bộ đệm, nhãn `cached`/`live` |
-| `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–SĐT băm; sổ bằng chứng; điểm tin cậy C |
-| `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định |
+| `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–SĐT băm (khác xã thì không gộp, kể cả cùng số); sổ bằng chứng; điểm tin cậy C |
+| `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định hoặc khi có lời kêu cứu mà chưa rõ nguy hiểm (`R_KEU_CUU`) |
 | `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch ra ở `DE_XUAT`, hoặc `KHONG_CO_LENH` khi không có lệnh nào (C7) |
 | `policy/` | L3 | Policy-as-code: mọi `ProposedAction` sắp ra ngoài đều phải qua đây |
 | `ledger/` | L5 | Nhật ký quyết định chuỗi băm chỉ ghi thêm |

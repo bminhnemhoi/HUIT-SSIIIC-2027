@@ -19,6 +19,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | Ngày | Công cụ AI | Phần mã (đường dẫn) | Mức độ (gợi ý / viết nháp / viết chính) | Người rà soát | Kiểm thử đi kèm |
 |---|---|---|---|---|---|
 | 09–10/12/2026 | Claude Code (Opus 5.5) | `backend/`: domain, máy trạng thái, trích xuất quy tắc + LLM, giải địa chỉ, gộp trùng, xếp mức, VROOM, policy, ledger, LangGraph, FastAPI, trình phát lại | Viết chính, theo đề án và tra tài liệu hiện hành | *(điền tên)* | 227 ca pytest (gồm thanh an toàn trên S1 và 21 ca eval), pyright 0 lỗi |
+| 10/12/2026 | Claude Code (Opus 5.5) | `backend/`: sửa các lỗi tìm được khi dò thử 139 tin gõ trực tiếp. Từ vựng quy tắc (đuối nước, người bị nước cuốn, nhà sập, nước tới ngực/cổ, bà bầu đau bụng, "85t", tiếng Anh), vế sau "nhưng" (`partly_safe`), lời kêu cứu tới người duyệt (`asks_for_help`, `R_KEU_CUU`), bỏ ký tự vô hình, tọa độ độ-phút-giây và dấu phẩy thập phân, gộp trùng (ô SĐT rác, khác xã, tin "cứu với", khác tên chủ hộ, tên đơn vị hành chính), lỗi 422 tiếng Việt; phương án không có lệnh `KHONG_CO_LENH` (hợp đồng C7) | Viết chính; mỗi lỗi có kiểm thử viết trước và đã thấy thất bại | *(điền tên)* | 528 ca pytest, pyright 0 lỗi; phát lại S1 OFFLINE: `p1_recall` 1,0, sổ nhật ký hợp lệ. Lời kêu cứu không rõ nguy hiểm đưa 2 tin S1 (S1-0041, S1-0075) sang người duyệt: `abstained_rate` 0,104 → 0,13, `urgency_accuracy` 0,532 → 0,519 (S1-0075 nhãn P3), nhật ký 565 → 567 dòng |
 | 10/12/2026 | Claude Code (Opus 5.5, agent riêng) | `web/`: bàn trực xã, duyệt điều động, hiện trường, báo cáo, phát lại, cổng gửi yêu cầu; bản đồ ngoại tuyến | Viết chính, hướng thiết kế suy ra từ đề án | *(điền tên)* | `pnpm lint`, `pnpm typecheck`, `pnpm build`, 2 ca Playwright (thất bại nếu trang gọi ra ngoài máy) |
 | 10/12/2026 | Claude Code (Opus 5.5) | `infra/` (schema Postgres/PostGIS/pgvector, Docker, compose), `.github/` (CI, mẫu), `tools/check_licenses.py`, `eval/` | Viết chính | *(điền tên)* | `test_schema_sql.py` (cú pháp qua pglast, đồng bộ enum), `test_check_licenses.py`, `test_eval_cases.py`. Schema **chưa chạy thử** trên Postgres thật |
 
@@ -28,6 +29,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 |---|---|---|---|---|---|
 | 09/12/2026 | Claude Code (Opus 5.5) | `data/scenarios/S1-dong-dak-lak-2025-11/`: 77 tin, 52 sự vụ; `data/reference/` (8 đội, 10 vùng ngập, 77 bí danh địa danh) | Có. Mẫu hình từ báo chí, nguồn ghi ở `datasheet.md`; SĐT dạng 0900000xxx | Nhãn do AI đề xuất, **chưa rà soát** (`CHUA_RA_SOAT`). Cần hai người rà độc lập | S1 đã dùng để chỉnh quy tắc nên không dùng để báo cáo số đo cuối; cần kịch bản S2 giữ riêng |
 | 10/12/2026 | Claude Code (Opus 5.5) | `eval/cases/tiep-nhan.yaml`: 21 ca tiếp nhận | Có, viết riêng, không lấy từ S1 | Kỳ vọng do AI đề xuất; *(điền tên người rà)* | Mã xã kỳ vọng lấy từ `vietnamadminunits` 1.0.4 |
+| 10/12/2026 | Claude Code (Opus 5.5) | `eval/cases/tiep-nhan.yaml`: thêm ca 22–43, lấy từ tin dò thử gõ trực tiếp | Có, viết riêng; SĐT dạng 0900000xxx | Kỳ vọng do AI đề xuất; *(điền tên người rà)* | Ca 41–43 là chốt chặn: tin đã an toàn thật, và "không gấp lắm" không phải lời kêu cứu |
 
 ## 4. Phụ thuộc và giấy phép
 
