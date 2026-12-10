@@ -1,4 +1,4 @@
-"""POL-007 — Làm mới dữ liệu demo: chỉ người chỉ huy hoặc quản trị, và không bao giờ khi vận hành thật.
+"""POL-011 — Làm mới dữ liệu demo: chỉ người chỉ huy hoặc quản trị, và không bao giờ khi vận hành thật.
 
 Làm mới xóa cả bức tranh tình huống trên bàn trực: sự vụ, tin, kế hoạch, hộp thư đi. Với dữ liệu tổng hợp của
 buổi diễn tập, đó là dọn dẹp; khi vận hành thật, đó là mất dấu người đang chờ cứu. Vì vậy ``data_status`` phải là
@@ -9,7 +9,7 @@ Nhật ký quyết định không bị xóa: chuỗi cũ được cất nguyên 
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 
-RULE_ID = "POL-007"
+RULE_ID = "POL-011"
 EXERCISE_STATUSES = frozenset({"Exercise", "Test"})
 RESET_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
 

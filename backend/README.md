@@ -31,7 +31,7 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   mức tính lại thấp hơn P1 không đưa sự vụ sang `REVIEW`: sự vụ giữ P1, giữ trạng thái và vẫn được đề xuất điều động;
   POL-001 ghi lần chặn đề nghị hạ mức của hệ thống.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
-  trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403, kể cả khi đang phát lại).
+  trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-011; người khác nhận 403, kể cả khi đang phát lại).
   Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
   Nhật ký không bị xóa: dòng `DEMO_RESET` khép chuỗi, chuỗi được cất vào `.state/ledger-archive/`, chuỗi mới mở
   bằng `LEDGER:CHUOI_MOI` ghi băm cuối của chuỗi cũ. Trả `{"ok": true, "boot_id": "..."}`. Không cất được tệp

@@ -136,7 +136,7 @@ def test_second_replay_start_is_a_conflict(client, data_dir):
         assert r.status_code == 409  # không phải 500
         r = client.post(
             "/api/replay/start", json=body
-        )  # bản web chưa gửi danh tính: vẫn là 409, không dính POL-007
+        )  # bản web chưa gửi danh tính: vẫn là 409, không dính POL-011
         assert r.status_code == 409
         assert not [e for e in client.get("/api/ledger").json() if e["action"].startswith("POLICY:")]
     finally:

@@ -358,7 +358,7 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   phát lại) vẫn được và nhật ký ghi `khong-ro-danh-tinh`. Dừng phát lại không bao giờ bị từ chối vì danh tính
   (hướng an toàn). Xuất CAP cần `chi_huy` (POL-006).
 - Mỗi lúc chỉ một buổi phát lại (một khóa điều khiển, cờ dừng riêng cho mỗi lần chạy), và phát lại cần bàn trực
-  trống. Làm mới dữ liệu demo (`POST /api/demo/reset`, POL-007, hợp đồng C4) xóa dữ liệu vận hành trong bộ nhớ,
+  trống. Làm mới dữ liệu demo (`POST /api/demo/reset`, POL-011, hợp đồng C4) xóa dữ liệu vận hành trong bộ nhớ,
   nạp lại đội và mở thế hệ dữ liệu mới (`boot_id`). Nó không xóa nhật ký: dòng `DEMO_RESET` khép chuỗi, chuỗi được
   cất vào `ledger-archive/`, chuỗi mới ghi băm cuối của chuỗi cũ. Bước có thể lỗi (chuyển tệp nhật ký, ví dụ
   Windows khi tệp đang bị mở) đi trước mọi thay đổi, và `DEMO_RESET` chỉ được ghi vào tệp lưu trữ sau khi chuyển

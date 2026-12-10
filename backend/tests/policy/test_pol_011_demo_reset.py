@@ -3,7 +3,7 @@ import pytest
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.policy import PolicyEngine
-from cuunan.policy.rules.pol_007_demo_reset import evaluate
+from cuunan.policy.rules.pol_011_demo_reset import evaluate
 
 
 def _a(kind=ActorKind.HUMAN, role=Role.CHI_HUY, data_status="Exercise"):
@@ -51,4 +51,4 @@ def test_other_actions_are_not_concerned():
 def test_engine_registers_the_rule():
     decision = PolicyEngine().check(_a(role=Role.TRUC_XA))
     assert decision.verdict == Verdict.HOI_NGUOI
-    assert decision.reasons_vi == ["POL-007: Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị"]
+    assert decision.reasons_vi == ["POL-011: Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị"]

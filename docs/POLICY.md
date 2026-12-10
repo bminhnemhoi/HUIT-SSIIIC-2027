@@ -5,7 +5,8 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 - **Kết quả:** `CHO_PHEP`, `HOI_NGUOI` (cần người duyệt) hoặc `CHAN`. Khi nhiều luật cùng áp dụng: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
 - **Phiên bản hiện tại:** `policy-2026.12.10`, xem `POLICY_VERSION`.
-- **Thêm luật:** dùng skill `.claude/skills/them-luat-chinh-sach/`.
+- **Thêm luật:** dùng skill `.claude/skills/them-luat-chinh-sach/`. Mã luật mới lấy số trống tiếp theo trong
+  [sổ đăng ký mã luật](#sổ-đăng-ký-mã-luật) ở cuối tệp này.
 
 | Mã | Hành động | Luật | Căn cứ | Ngày thêm |
 |---|---|---|---|---|
@@ -15,10 +16,30 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 | POL-004 | `GIAO_NHIEM_VU` | Người thực hiện không phải chỉ huy → `CHAN`. Kế hoạch chưa ở trạng thái `DA_DUYET` hoặc chưa có người duyệt → `CHAN`. | Luật AI 134/2025/QH15 (con người quyết định); bất biến I1 | 09/12/2026 |
 | POL-005 | `DAT_TRANG_THAI` → `REJECTED` | Hệ thống hoặc mô hình tự loại sự vụ → `CHAN`, nhất là khi có dấu hiệu nguy hiểm tính mạng. Chỉ con người được bác bỏ. | Bất biến I3, I6: độ tin cậy thấp không phải lý do bỏ ca nguy hiểm tính mạng | 09/12/2026 |
 | POL-006 | `XUAT_BAO_CAO` | Bản nháp nội bộ → `CHO_PHEP`. Gửi ra ngoài mà không phải chỉ huy → `HOI_NGUOI`. Xuất CAP 1.2 (`GET /api/reports/cap`) là gửi ra ngoài: người khác chỉ huy nhận 403; bản được xuất ghi `REPORT:XUAT_CAP` kèm danh sách sự vụ và băm SHA-256 của tệp. | Số liệu báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy | 09/12/2026 |
-| POL-007 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
+| POL-011 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
 
 Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) chặn thêm ở tầng dữ liệu:
 
 - phân công khi kế hoạch chưa duyệt (I1);
 - hệ thống tự xếp P1 mà không có luật tính mạng;
 - sửa hoặc xóa nhật ký kiểm toán (I7).
+
+## Sổ đăng ký mã luật
+
+Tệp này là nơi đăng ký mã luật (quyết định D4, 10/12/2026). Mỗi mã chỉ thuộc một luật; mã đã giữ chỗ hay đã bỏ
+không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-012**, và ghi vào bảng này cùng lúc với bảng
+luật ở trên.
+
+| Mã | Luật | Trạng thái |
+|---|---|---|
+| POL-001 | Chỉ con người có vai trò được hạ P1, phải ghi lý do | Đang dùng: `pol_001_p1_downgrade.py` |
+| POL-002 | Tin gửi người dân dùng mẫu đã duyệt | Đang dùng: `pol_002_citizen_template.py` |
+| POL-003 | Không gửi số điện thoại, email chưa che tới LLM đám mây | Đang dùng: `pol_003_cloud_pii.py` |
+| POL-004 | Giao nhiệm vụ chỉ khi người chỉ huy đã duyệt kế hoạch | Đang dùng: `pol_004_dispatch_approval.py` |
+| POL-005 | Không tự loại sự vụ; chỉ con người bác bỏ | Đang dùng: `pol_005_no_auto_reject_life.py` |
+| POL-006 | Báo cáo gửi ra ngoài cần chỉ huy ký duyệt | Đang dùng: `pol_006_report_release.py` |
+| POL-007 | Dữ liệu cá nhân trong truy vấn gửi dịch vụ bản đồ trực tuyến | Giữ chỗ: nhánh `feat/goong-geo` (`pol_007_geo_service_pii.py`), chưa gộp |
+| POL-008 | Xác nhận chỉ khi gọi lại thành công | Giữ chỗ: spec F18 (`specs/018-policy-guardian/contracts/rule-module.md`), GĐ0 |
+| POL-009 | Không hứa giờ đến trước khi đội lên đường | Giữ chỗ: spec F18, GĐ0 |
+| POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Giữ chỗ: spec F18, GĐ1 |
+| POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` (trước ngày 10/12/2026 mang mã POL-007 trên nhánh `fix/gd0-an-toan`) |

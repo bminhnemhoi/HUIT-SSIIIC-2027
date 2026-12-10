@@ -1,7 +1,7 @@
 """Làm mới dữ liệu demo (hợp đồng C4).
 
 Trước đây không có cách nào dọn bàn trực giữa hai lần diễn tập ngoài tắt backend, và phát lại lần hai trộn tin
-của kịch bản vào sự vụ cũ (audit r6). Làm mới qua POL-007, không sửa hay xóa dòng nhật ký nào: dòng
+của kịch bản vào sự vụ cũ (audit r6). Làm mới qua POL-011, không sửa hay xóa dòng nhật ký nào: dòng
 ``DEMO_RESET`` khép chuỗi, chuỗi được cất vào ``ledger-archive/``, chuỗi mới ghi băm cuối của chuỗi cũ.
 """
 
@@ -78,7 +78,7 @@ def test_reset_archives_the_chain_and_both_chains_verify(center, commander):
     assert last.action == "DEMO_RESET"
     assert (last.actor_id, last.payload["role"]) == ("chi-huy-a", "chi_huy")
     assert (last.payload["incidents"], last.payload["messages"], last.payload["plans"]) == (1, 1, 1)
-    assert last.payload["policy"] == ["POL-007"]
+    assert last.payload["policy"] == ["POL-011"]
     assert last.payload["archive"] == archive.name
     [first] = list(center.ledger)
     assert (first.seq, first.prev_hash, first.action) == (0, GENESIS, "LEDGER:CHUOI_MOI")
@@ -118,7 +118,7 @@ def test_reset_leaves_the_scenario_clock(center, commander, data_dir):
 def test_other_roles_are_refused_and_nothing_is_cleared(center, commander, who):
     used = _busy_desk(center, commander)
     boot = center.store.boot_id
-    with pytest.raises(PolicyViolationError, match="POL-007"):
+    with pytest.raises(PolicyViolationError, match="POL-011"):
         center.reset_demo(Actor(ActorKind.HUMAN, "nguoi-khac", who))
     assert used["incident_id"] in center.store.incidents
     assert center.store.boot_id == boot
@@ -190,7 +190,7 @@ def test_reset_endpoint_contract(client):
     for who in (TRUC, DOI):
         r = client.post("/api/demo/reset", headers=who)
         assert r.status_code == 403
-        assert r.json()["detail"] == "POL-007: Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị"
+        assert r.json()["detail"] == "POL-011: Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị"
     assert client.get(f"/api/tickets/{posted['ticket_code']}").status_code == 200
     r = client.post("/api/demo/reset", headers=CHI_HUY)
     assert r.status_code == 200
@@ -213,10 +213,10 @@ def test_reset_is_refused_while_a_replay_runs(client, data_dir):
         r = client.post("/api/demo/reset", headers=CHI_HUY)
         assert r.status_code == 409
         assert r.json()["detail"] == "Đang phát lại kịch bản: dừng phát lại trước khi làm mới dữ liệu demo"
-        # Người không đủ quyền nhận 403 (không phải 409) và lần thử được POL-007 ghi nhật ký, kể cả khi đang phát lại.
+        # Người không đủ quyền nhận 403 (không phải 409) và lần thử được POL-011 ghi nhật ký, kể cả khi đang phát lại.
         r = client.post("/api/demo/reset", headers=TRUC)
         assert r.status_code == 403
-        assert "POL-007" in r.json()["detail"]
+        assert "POL-011" in r.json()["detail"]
         refused = [e for e in client.get("/api/ledger").json() if e["action"].startswith("POLICY:")]
         assert refused[-1]["payload"]["requested"] == "LAM_MOI_DU_LIEU_DEMO"
     finally:
