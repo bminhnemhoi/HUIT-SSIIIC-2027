@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.solver import UNASSIGNED_REASON_VI
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -33,6 +34,7 @@ from cuunan.domain.enums import (
     Role,
     SenderKind,
     TeamStatus,
+    UnassignedReason,
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
@@ -882,19 +884,29 @@ class CommandCenter:
         }
         teams = list(self.store.teams.values())
         reserved: dict[str, str] = {}
-        waiting: list[str] = []  # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội
+        # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội, kèm lý do của lần giải thứ nhất
+        waiting: dict[str, UnassignedReason] = {}
+        max_km = self.settings.dispatch_max_km  # F14 T010: ngưỡng tầm với từ cấu hình
         if held:
-            first = plan_dispatch(ready + [self.incident(iid) for iid in sorted(held)], teams, now)
+            first = plan_dispatch(
+                ready + [self.incident(iid) for iid in sorted(held)], teams, now, max_km=max_km
+            )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
-            waiting = [iid for iid in first.unassigned if iid in held]
+            waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
         # Đội đang giữ cho P1 chờ duyệt không nhận thêm điểm nào. Giải lại phần còn lại trên các đội khác, để không
         # sự vụ nào từng đi chung tuyến với đội đó bị rơi khỏi phương án: nó nhận đội khác hoặc vào danh sách chưa
         # có đội (P1 thì có cảnh báo).
+        # Đội đang giữ được tính là bận (không phải bị gạt khỏi danh sách), để sự vụ chỉ có đội đó trong tầm với mang lý
+        # do "thiếu đội", không phải "ngoài tầm với".
         taken = set(reserved.values())
-        plan = plan_dispatch(ready, [t for t in teams if t.team_id not in taken], now)
+        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
+        plan = plan_dispatch(
+            ready, [t.model_copy(update=busy) if t.team_id in taken else t for t in teams], now, max_km=max_km
+        )
         plan = plan.model_copy(
             update={
-                "unassigned": plan.unassigned + waiting,
+                "unassigned": plan.unassigned + list(waiting),
+                "unassigned_reasons": {**plan.unassigned_reasons, **waiting},
                 "held_for_review": list(reserved),
                 # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
                 "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
@@ -916,6 +928,7 @@ class CommandCenter:
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
+                "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
             },
@@ -929,7 +942,7 @@ class CommandCenter:
         for iid in plan.unassigned:
             inc = self.incident(iid)
             if inc.triage and inc.triage.category == Priority.P1:
-                self._alert_p1_no_team(inc, plan.plan_id, now)
+                self._alert_p1_no_team(inc, plan.plan_id, plan.unassigned_reasons[iid], now)
         return plan.plan_id
 
     def _alert_p1_waiting_review(self, inc: Incident, plan_id: str, team_id: str, now: datetime) -> None:
@@ -954,14 +967,16 @@ class CommandCenter:
             },
         )
 
-    def _alert_p1_no_team(self, inc: Incident, plan_id: str, now: datetime) -> None:
-        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED."""
+    def _alert_p1_no_team(self, inc: Incident, plan_id: str, reason: UnassignedReason, now: datetime) -> None:
+        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED.
+
+        Cảnh báo mang lý do chưa có đội (F14, AC-F14-06: bàn trực thấy "ngoài địa bàn, cần kiểm lại vị trí")."""
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="dieu-dong",
             action="ALERT:P1_KHONG_DU_DOI",
             incident_id=inc.incident_id,
-            payload={"plan_id": plan_id, "state": inc.state.value},
+            payload={"plan_id": plan_id, "state": inc.state.value, "unassigned_reason": reason.value},
             at=now,
         )
         self.store.emit(
@@ -971,7 +986,8 @@ class CommandCenter:
                 "kind": "P1_KHONG_DU_DOI",
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
-                "message_vi": P1_NO_TEAM_VI,
+                "unassigned_reason": reason.value,
+                "message_vi": f"{P1_NO_TEAM_VI} Lý do: {UNASSIGNED_REASON_VI[reason]}.",
             },
         )
 
