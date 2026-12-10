@@ -447,7 +447,8 @@ def _validate_zones(path: Path, errors: list[str], info: list[str]) -> list[dict
         p = f.get("properties", {})
         g = f.get("geometry", {})
         zid = p.get("zone_id")
-        if p.get("source") != "synthetic" or p.get("depth_class") not in DEPTH_CLASSES:
+        # minh_hoa_tong_hop: backend hiện bằng chứng là "Vùng ngập minh họa" và không tính vào độ tin cậy
+        if p.get("source") != "minh_hoa_tong_hop" or p.get("depth_class") not in DEPTH_CLASSES:
             errors.append(f"flood_zones.geojson: properties sai ở {zid}")
         if zid in seen:
             errors.append(f"flood_zones.geojson: zone_id trùng {zid}")

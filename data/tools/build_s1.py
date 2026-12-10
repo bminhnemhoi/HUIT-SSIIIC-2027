@@ -1180,11 +1180,12 @@ def build_flood_zones(communes: dict[str, dict]) -> dict:
                 "type": "Feature",
                 "properties": {
                     "zone_id": f"S1-FZ-{i:02d}",
-                    "source": "synthetic",
+                    # minh họa: hệ thống hiện bằng chứng nhưng không tính vào độ tin cậy C
+                    "source": "minh_hoa_tong_hop",
                     "depth_class": depth,
                     "old_unit": c["admin_old"],
                     "new_unit": c["admin_new"],
-                    "note": "Đa giác TỔNG HỢP quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật.",
+                    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật.",
                 },
                 "geometry": {"type": "Polygon", "coordinates": [ring]},
             }
@@ -1192,8 +1193,9 @@ def build_flood_zones(communes: dict[str, dict]) -> dict:
     return {
         "type": "FeatureCollection",
         "name": "S1 synthetic flood zones",
-        "description": "synthetic, for demo; replace with Copernicus EMSR848 when downloaded. "
-        "Vùng ngập TỔNG HỢP cho demo S1, không dùng cho quyết định thật.",
+        "description": "synthetic, illustrative only (source=minh_hoa_tong_hop), for demo; replace with "
+        "Copernicus EMSR848 when downloaded. Vùng ngập minh họa (dữ liệu tổng hợp) cho demo S1: không phải "
+        "quan trắc, không tính vào độ tin cậy, không dùng cho quyết định thật.",
         "depth_classes": {
             "duoi_0_5m": "dưới 0,5 m",
             "0_5_1m": "0,5 đến 1 m",
@@ -1550,8 +1552,10 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
         "hoặc gọi lại xác minh."
     )
     add(
-        "- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp; phải thay bằng sản phẩm Copernicus EMS "
-        "(EMSR848) khi đã tải về và kiểm tra giấy phép."
+        "- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp (`source = minh_hoa_tong_hop`) đặt "
+        'quanh chính các tâm xã mà sự vụ bám vào. Hệ thống hiện bằng chứng từ lớp này là "Vùng ngập minh họa (dữ liệu '
+        'tổng hợp)" và không tính vào độ tin cậy. Phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và '
+        "kiểm tra giấy phép."
     )
     add("- Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.")
     add("")

@@ -164,3 +164,13 @@ def test_flood_layer_knows_which_zones_are_illustrative(tmp_path):
     zones = FloodLayer.load(p).zones
     assert [z.illustrative for z in zones] == [True, True, False, False]
     assert zones[0].depth_label == "1 đến 2 m"
+
+
+def test_shipped_flood_layer_is_marked_illustrative():
+    """Lớp ngập đi kèm repo là đa giác tổng hợp đặt quanh tâm xã: dữ liệu phải tự nói điều đó."""
+    from cuunan.config import get_settings
+    from cuunan.geo.coords import ILLUSTRATIVE_SOURCE
+
+    layer = FloodLayer.load(get_settings().data_dir / "reference" / "flood_zones.geojson")
+    assert layer.zones
+    assert all(z.illustrative and z.source == ILLUSTRATIVE_SOURCE for z in layer.zones)
