@@ -193,7 +193,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 
 - **Quyết định**:
   - Bảng `interop_call_log` chỉ ghi thêm (trigger chặn sửa, xóa), mỗi lời gọi một dòng gồm các trường ở data-model.md mục 2.5; băm theo hàm
-    chuẩn hóa của F02 (`backend/src/cuunan/ledger/ledger.py:30`) với chuỗi riêng `interop`. Không có nội dung trả lời, chỉ băm SHA-256 của
+    chuẩn hóa của F02 (hợp đồng công khai `specs/002-decision-ledger/contracts/ledger-canonical-form.md`, không gọi hàm riêng `_digest`) với chuỗi riêng `interop`. Không có nội dung trả lời, chỉ băm SHA-256 của
     danh sách tên trường đã trả (sắp thứ tự).
   - 00:00 mỗi ngày và mỗi lần xuất sổ: bản ghi `INTEROP:CALL_LOG_ANCHOR` trong nhật ký quyết định với `seq` và băm đầu chuỗi. Lệnh
     `cuunan-interop calls verify` kiểm chuỗi và đối chiếu mọi neo.
