@@ -107,6 +107,12 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
               <p className="mt-0.5 text-[0.8125rem] text-ink">
                 {loc.commune ?? "Chưa rõ xã"}
                 {loc.province ? `, ${loc.province}` : ""}
+                {loc.plus_code && (
+                  <span className="text-ink-soft">
+                    {" · Plus Code "}
+                    <span className="font-mono tracking-wide text-ink">{loc.plus_code}</span>
+                  </span>
+                )}
               </p>
               {loc.old_admin && <p className="text-xs text-ink-soft">Tên cũ người dân dùng: {loc.old_admin}</p>}
             </div>

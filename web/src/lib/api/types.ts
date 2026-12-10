@@ -89,6 +89,10 @@ export interface IncidentLocation {
   uncertainty_m?: number | null;
   /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
   in_area?: boolean | null;
+  /** F08 T018: Plus Code của tọa độ, chỉ có khi tọa độ đến từ GPS, link bản đồ hay chính Plus Code. Backend cũ không gửi. */
+  plus_code?: string | null;
+  /** F08 T018: tọa độ đủ chính xác để chỉ đường (không phải tâm xã). Backend cũ không gửi. */
+  precise?: boolean | null;
 }
 
 /** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
