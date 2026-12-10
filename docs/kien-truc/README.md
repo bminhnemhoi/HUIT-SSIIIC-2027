@@ -288,7 +288,7 @@ khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RES
 | 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người (đội) | — |
 | 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người (đội) | — |
 | 18 | `BLOCKED` | `TRIAGED` | Phân công lại | Hệ thống hoặc người | — |
-| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Chỉ người chỉ huy (`check_invariants()` chặn mọi tác nhân khác). Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_CHUA_CO_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | I4 |
+| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Chỉ người chỉ huy (`check_invariants()` chặn mọi tác nhân khác). GĐ0 chưa có lệnh API cho bước này: chỉ huy đề nghị cấp trên qua kênh chỉ huy, ngoài hệ thống, và lời nhắc của `ALERT:P1_CHUA_CO_DOI` nói rõ điều đó; các dòng 25, 26 và số `escalated` của báo cáo nhanh dành cho GĐ1. Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_CHUA_CO_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | I4 |
 | 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò chỉ huy | I1 |
 | 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống (tác vụ định kỳ) | I5 |
 | 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Người dân hoặc cán bộ | — |

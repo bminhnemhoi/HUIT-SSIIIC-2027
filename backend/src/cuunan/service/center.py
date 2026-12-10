@@ -192,9 +192,11 @@ P1_HOLD_REASON_VI = "giữ P1: tin mới làm mức tính lại thấp hơn, ch�
 
 # Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
 # P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
+# GĐ0 chưa có lệnh API đưa sự vụ vào ESCALATED, nên lời nhắc nói rõ việc đề nghị cấp trên làm ngoài hệ thống.
 P1_NO_TEAM_VI = (
     "P1 chưa có đội phù hợp trong phương án này. Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất"
-    " sau; chỉ huy cân nhắc đề nghị cấp trên hỗ trợ."
+    " sau. Chỉ huy cân nhắc đề nghị cấp trên hỗ trợ qua kênh chỉ huy (điện thoại, văn bản), ngoài hệ thống:"
+    " bản này chưa ghi bước đó."
 )
 
 

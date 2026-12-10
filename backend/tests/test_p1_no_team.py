@@ -72,7 +72,8 @@ def test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free(
     assert ledger_alerts[0].payload["plan_id"] == plan2["plan_id"]
     sse = _alerts(center, b.incident_id, "P1_CHUA_CO_DOI")
     assert len(sse) == 1
-    assert sse[0]["message_vi"]
+    # Bàn trực GĐ0 chưa có lệnh ghi "đề nghị cấp trên hỗ trợ": lời nhắc không được hứa một thao tác không có.
+    assert "ngoài hệ thống" in sse[0]["message_vi"]
 
     center.team_update(team_a, a.incident_id, "nhan", team_lead)
     center.team_update(team_a, a.incident_id, "da_an_toan", team_lead)
