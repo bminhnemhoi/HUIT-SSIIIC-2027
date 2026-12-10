@@ -1,0 +1,31 @@
+# [Tên dự án] — CSDL thí điểm (GĐ1): PostgreSQL 17 + PostGIS 3.5 + pgvector. Bản demo 12/12 KHÔNG dùng tệp này
+# (kho bộ nhớ trong, ADR-0005). Tách khỏi docker-compose.yml để lệnh demo mặc định không bao giờ đòi mật khẩu CSDL
+# (F27 AC-F27-04): compose nội suy cả tệp trước khi lọc profile, nên biến bắt buộc chỉ được nằm ở tệp người vận hành
+# chủ động thêm vào. Chạy từ thư mục gốc repo, sau khi đặt CUUNAN_DB_PASSWORD trong infra/.env (không commit):
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.pilot.yml --profile pilot up -d db
+# KHÔNG chạy `down -v` hay `volume rm`: xóa vùng lưu pgdata là mất dữ liệu thí điểm (xem infra/README.md).
+name: cuunan
+
+services:
+  db:
+    profiles: ["pilot"]
+    build:
+      context: ./db
+    environment:
+      POSTGRES_DB: cuunan
+      POSTGRES_USER: cuunan
+      # Thiếu biến thì lệnh dừng ngay khi đọc tệp, với lời nhắc nêu đúng biến cần đặt. db/require-password.sh vẫn kiểm
+      # lần nữa lúc container khởi động (lớp thứ hai, cho trường hợp chạy ảnh trực tiếp).
+      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:?Chưa đặt CUUNAN_DB_PASSWORD cho CSDL thí điểm - đặt trong infra/.env (không commit)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cuunan -d cuunan"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  pgdata:
