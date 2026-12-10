@@ -21,6 +21,14 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 | POL-006 | `XUAT_BAO_CAO` | Bản nháp nội bộ → `CHO_PHEP`. Gửi ra ngoài mà không phải chỉ huy → `HOI_NGUOI`. Xuất CAP 1.2 (`GET /api/reports/cap`) là gửi ra ngoài: người khác chỉ huy nhận 403; bản được xuất ghi `REPORT:XUAT_CAP` kèm danh sách sự vụ và băm SHA-256 của tệp. | Số liệu báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy | 09/12/2026 |
 | POL-011 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
 
+Cạnh lớp luật này có bảng quyền "vai trò × thao tác" của máy chủ (`backend/src/cuunan/auth/permissions.py`, ma trận
+của spec F26 và F13). Bảng xét vai của người gọi, không xét nội dung hành động, và không thay luật nào ở trên. Từ
+11/12/2026, duyệt sự vụ, đổi mức, gọi lại, ghim vị trí và đề xuất điều động chỉ dành cho `truc_xa`, `chi_huy`; vai khác,
+người không có vai, hệ thống và mô hình nhận 403 "Cần vai Cán bộ trực xã hoặc Người chỉ huy để …" kèm mã thao tác
+(`op`), và nhật ký có đúng một dòng `AUTH:TU_CHOI` (`op`, `role`, `required_roles`, `reason`). Hạ P1 và bác bỏ vẫn đi qua
+POL-001, POL-005 trước, nên lần chặn đó là một dòng `POLICY:CHAN` với thông báo của lá chắn. Danh tính GĐ0 là header tự
+khai, nên bảng này chưa phải xác thực; GĐ1 lấy vai từ đăng nhập (F26).
+
 Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) chặn thêm ở tầng dữ liệu:
 
 - phân công khi kế hoạch chưa duyệt (I1);
