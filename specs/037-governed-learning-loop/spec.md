@@ -47,14 +47,14 @@ không đổi luật xếp mức hay sàn P1, và không cho mô hình học đ�
 ### Phiên 2026-12-10
 
 - H: "Phiên bản mô hình" trong F37 gồm những gì? → Đ: Một bản phát hành gồm mọi thành phần quyết định hành vi học được hay hiệu chỉnh được,
-  ngoài mã quy tắc: mô hình ngôn ngữ cục bộ dùng để trích xuất (tên và mã băm trọng số), bộ điều hợp tinh chỉnh nếu có, lời nhắc và lược đồ
+  ngoài mã quy tắc: mô hình ngôn ngữ cục bộ dùng để trích xuất (tên và mã băm trọng số), mô hình đã tinh chỉnh nếu có, lời nhắc và lược đồ
   đầu ra, mô hình phân loại tinh chỉnh nếu có, mô hình đám mây cho ca khó (mã phiên bản cố định của nhà cung cấp), trọng số và ngưỡng xếp mức
   của F11, ngưỡng gộp trùng của F09, và mô hình giọng nói, mô hình ảnh khi F20, F21 đăng ký. Mã quy tắc và luật chính sách thay qua quy trình
   mã (duyệt mã, kiểm thử tự động của F27) và quy trình phát hành luật của F18; bản phát hành ghi phiên bản bộ quy tắc và bộ luật đang chạy
   nhưng không thay chúng. Mỗi quyết định trong nhật ký mang mã bản phát hành. Căn cứ: đề án mục 9.3 (hội đồng duyệt "mọi thay đổi mô hình,
   prompt, bộ luật và trọng số"); hiến pháp nguyên tắc IV.
-- H: Thế nào là "thay đổi lớn" phải chạy bóng tối thiểu một tuần? → Đ: Thay đổi lớn là đổi mô hình nền hay mã băm trọng số, thêm hay đổi bộ
-  điều hợp, đổi lược đồ đầu ra, đổi trọng số hay ngưỡng xếp mức, đổi ngưỡng gộp trùng, đổi mô hình đám mây, đổi mô hình giọng nói hay ảnh.
+- H: Thế nào là "thay đổi lớn" phải chạy bóng tối thiểu một tuần? → Đ: Thay đổi lớn là đổi mô hình nền hay mã băm trọng số, thay bằng hay đổi
+  mô hình đã tinh chỉnh, đổi lược đồ đầu ra, đổi trọng số hay ngưỡng xếp mức, đổi ngưỡng gộp trùng, đổi mô hình đám mây, đổi mô hình giọng nói hay ảnh.
   Thay đổi nhỏ chỉ là đổi lời văn của lời nhắc với cùng lược đồ, và trên tập đóng băng không ca nào đổi mức hay đổi một trường an toàn (số
   người, nhóm dễ tổn thương, loại nguy hiểm tính mạng, "đã an toàn") so với bản đang chạy; nếu có ca đổi, hệ thống tự xếp thành thay đổi lớn.
   Người đề nghị không tự chọn loại.
@@ -277,7 +277,7 @@ phát triển; thử bật bản có thẻ không qua kiểm.
    ca hỏng đã biết, giới hạn; bước kiểm thẻ của F28 qua.
 2. **AC-F37-30** — **Given** thẻ có một số đo dẫn nguồn là tập phát triển hay không dẫn nguồn, **When** đề nghị bật, **Then** bị chặn cho tới
    khi thẻ qua kiểm.
-3. **AC-F37-31** — **Given** một thành phần có giấy phép phi thương mại, AGPL hay không rõ (trọng số, bộ điều hợp, mô hình nền), **When** đăng
+3. **AC-F37-31** — **Given** một thành phần có giấy phép phi thương mại, AGPL hay không rõ (trọng số, mô hình đã tinh chỉnh, mô hình nền), **When** đăng
    ký ứng viên, **Then** bị từ chối ngay, không chạy cổng.
 
 ---
@@ -315,8 +315,8 @@ trường đổi; kiểm không có hành động tự động nào sau cảnh b
 **Vai trò người dùng**: kỹ sư AI
 
 Kho có 1.240 nhãn đã rà và đã có cơ sở pháp lý cho mục đích huấn luyện. Kỹ sư AI dựng tập, chép sang máy huấn luyện không nối mạng, chạy
-tinh chỉnh từ một mô hình nền giấy phép mở. Kết quả là một bộ điều hợp kèm hồ sơ: mã băm tập, mã băm mô hình nền và giấy phép, phiên bản mã,
-tham số, hạt giống, thời lượng. Bộ điều hợp được đăng ký thành ứng viên; nó chưa làm gì trên máy vận hành.
+tinh chỉnh từ một mô hình nền giấy phép mở. Kết quả là một mô hình đã tinh chỉnh kèm hồ sơ: mã băm tập, mã băm mô hình nền và giấy phép, phiên bản mã,
+tham số, hạt giống, thời lượng. Mô hình đó được đăng ký thành ứng viên; nó chưa làm gì trên máy vận hành.
 
 **Vì sao ưu tiên này**: đề án dựa trên kết quả đã công bố là mô hình tinh chỉnh vượt mô hình lớn không tinh chỉnh ở phân loại tin cứu nạn.
 Nhưng huấn luyện không ghi hồ sơ thì không ai lặp lại hay kiểm được, và huấn luyện có mạng là một đường rò dữ liệu.
@@ -331,7 +331,7 @@ sơ.
    và giấy phép mô hình nền, phiên bản mã, tham số, hạt giống, phần cứng, thời lượng; kết quả chỉ đăng ký được thành ứng viên khi có hồ sơ khớp.
 2. **AC-F37-37** — **Given** tập huấn luyện chứa một tin thuộc tập đóng băng hay một nhãn từ phòng diễn tập, **When** bắt đầu huấn luyện, **Then**
    lượt bị dừng trước bước đầu tiên, kèm danh sách tin vi phạm.
-3. **AC-F37-38** — **Given** một bộ điều hợp vừa huấn luyện, **When** đăng ký, **Then** nó ở trạng thái "ứng viên", không được bật cho tới khi
+3. **AC-F37-38** — **Given** một mô hình vừa tinh chỉnh, **When** đăng ký, **Then** nó ở trạng thái "ứng viên", không được bật cho tới khi
    qua toàn bộ User Story 3, 4, 6; trường mà mô hình được học chỉ là trường trích xuất, không có mức ưu tiên hay phân công.
 
 ---
@@ -497,7 +497,7 @@ gộp trùng dùng cho tin tiếp theo; sự vụ đã có giữ nguyên mức v
 | Văn bản tin đã che dùng khi rà và khi dựng tập | Có thể (thôn, tuổi, tình trạng sức khỏe) | Tập huấn luyện nội bộ; không lưu thêm ở kho nhãn | `ky_su_ai`, `kiem_nhan` | Không |
 | Mã người sửa, người rà, người duyệt | Có (mã nhân sự) | Kho nhãn, nhật ký | `hoi_dong_mo_hinh`, `quan_tri` | Không |
 | Tập huấn luyện, hồ sơ huấn luyện | Đã che; không chứa số liên lạc, họ tên, địa chỉ chi tiết | Kho tập nội bộ, máy huấn luyện | `ky_su_ai`, `hoi_dong_mo_hinh` | Không |
-| Trọng số, bộ điều hợp đã huấn luyện | Không (học từ tập đã che) | Sổ phát hành | Nội bộ | Không |
+| Trọng số của mô hình đã tinh chỉnh | Không (học từ tập đã che) | Sổ phát hành | Nội bộ | Không |
 | Kết quả chạy bóng | Không (đầu ra có cấu trúc, mã tin) | Kho kết quả bóng, xóa theo hạn | `ky_su_ai`, `hoi_dong_mo_hinh` | Không |
 | Báo cáo trôi dạt và công bằng | Không (số đếm theo nhóm, ô nhỏ "chưa đủ mẫu") | Kho báo cáo | `hoi_dong_mo_hinh`, `quan_tri` | Không |
 
@@ -534,8 +534,8 @@ chỉ số diễn tập với F35.
 - F15 — Thẻ nhiệm vụ: kết quả thực địa của đội (PR #8).
 - F34 — Nút biên: phân phối bản phát hành, nhãn từ nút, quay về tại chỗ (PR #38).
 - F35 — Diễn tập: phòng diễn tập không sinh nhãn và không chạy ứng viên (PR #39).
-- Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01, F02, F18 — PR #17, #18, #19 (Minh Ngô); F15, F26 — PR #8, #11
-  (Hiếu Ngô).
+- Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01, F02, F18 — PR #17, #18, #19 (Minh Ngô); F15 — PR #8 (Hiếu
+  Nguyễn); F26 — PR #11 (Hiếu Ngô).
 
 ## Ngoài phạm vi
 
