@@ -27,10 +27,14 @@
 ## 1. Phân vai
 
 - **Người thao tác:** chỉ bấm và gõ, không nói dài. Gõ đúng từng chữ tin giám khảo đọc. Thuộc đường demo ở mục 4.
-  Khi sự cố quá 30 giây thì mở video dự phòng và tua tới 00:06 (mục 8).
+  Khi có sự cố thì thử phục hồi tối đa 30 giây theo mục 6; quá 30 giây thì mở video dự phòng và tua tới 00:06
+  (mục 8). Cách chia này theo lời thoại slide 6.
 - **Người trình bày:** nói theo cột "câu gợi ý", mời giám khảo đọc một tin, trả lời câu hỏi về giới hạn (mục 7).
-- **Người trực máy:** nhìn hai cửa sổ terminal và đồng hồ. Giữ USB và video dự phòng. Khi có sự cố thì làm theo
-  mục 6, đếm 30 giây và báo hiệu chuyển sang video.
+- **Người trực máy:** nhìn hai cửa sổ terminal và đồng hồ. Giữ USB và video dự phòng. Khi có sự cố thì đếm 30 giây
+  và báo hiệu chuyển sang video.
+- **Chưa thống nhất:** `trinh-bay/phan-vai.md` (nhánh `docs/ho-so-vong-loai`) giao việc mở video cho người giữ giờ,
+  trên laptop dự phòng đã dừng sẵn ở 00:06. Đội chốt một cách ở buổi diễn tập rồi sửa runbook, lời thoại và phiếu
+  phân vai trong cùng một lần.
 
 ## 2. Tối trước (11/12, sau khi chốt mã)
 
