@@ -440,7 +440,7 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 Chủ F18 cấp số cho mọi luật của cổng, kể cả luật do tính năng khác viết. Bảng dưới đối chiếu sổ đăng ký ở
 `docs/POLICY.md` của nhánh tích hợp (commit 756a361, PR #46) và các PR spec đang mở. Mỗi mã chỉ thuộc một
 luật; mã đã giữ chỗ hay đã bỏ không được dùng lại, kể cả khi PR xin số bị đóng. Giữ chỗ không nâng phiên bản
-bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp: **POL-020**.
+bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp: **POL-021**.
 
 | Mã | Luật (ý định) | Hành động | Tính năng chủ | Giai đoạn | Trạng thái |
 |---|---|---|---|---|---|
@@ -463,10 +463,12 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 | POL-017 | Phương án dùng đội ngoài xã chỉ do chỉ huy tỉnh của đúng tỉnh duyệt; đội của xã khác chỉ khi đang tiếp quản | `DUYET_DIEU_DONG_NGOAI_XA` (mới) | F33 (PR #37, T052) | GĐ2+ | Cấp ngày 10/12 |
 | POL-018 | Bản tổng quan quốc gia chỉ chứa số đếm theo xã và tỉnh; chặn trường cấm và dữ liệu cá nhân | `XUAT_TONG_QUAN_QUOC_GIA` (mới) | F33 (PR #37, T099) | GĐ2+ | Cấp ngày 10/12 |
 | POL-019 | Gửi đối tác theo chín điều kiện có thứ tự của F36; chiều đẩy cần người chỉ huy duyệt | `GUI_DOI_TAC` (mới) | F36 (PR #44, T081) | GĐ2+ | Cấp ngày 10/12 |
+| POL-020 | Chỉ bật hay quay về bản phát hành mô hình đã qua cổng đánh giá, do người đúng vai (hội đồng mô hình; quay về: cả người chỉ huy đang trực) | `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (mới) | F37 (PR #51, T094) | GĐ2+ | Cấp ngày 10/12 |
 
 - Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
-  luật thêm giá trị đó cùng lúc với luật, và theo FR-012 mỗi loại hành động mới phải có ít nhất một luật áp
-  dụng.
+  luật thêm giá trị đó trong cùng PR với luật, chủ F01 duyệt (spec F01, data-model.md mục 1.7, việc T061 và T062
+  của F01). Không thêm giá trị trước luật: theo FR-012 mỗi loại hành động phải có ít nhất một luật, và kiểm thử
+  bao phủ (T008) đỏ nếu thiếu.
 - POL-012 và POL-015 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin đó. POL-019
   không thay POL-006: nội dung là báo cáo hay bản tin cảnh báo vẫn qua `XUAT_BAO_CAO` và POL-006 trước khi ký
   và đóng gói, rồi bản gửi mới qua `GUI_DOI_TAC` và POL-019. Trong một hành động, cổng gộp kết quả theo thứ

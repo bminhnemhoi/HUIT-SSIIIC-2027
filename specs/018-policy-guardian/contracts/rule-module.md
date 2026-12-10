@@ -38,8 +38,9 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
 | POL-017 | Cấp 10/12 — F33, PR #37 T052, GĐ2+ | tên tạm `pol_dispatch_scope.py` đổi thành `pol_017_dispatch_scope.py` (hành động mới `DUYET_DIEU_DONG_NGOAI_XA`) |
 | POL-018 | Cấp 10/12 — F33, PR #37 T099, GĐ2+ | tên tạm `pol_national_export.py` đổi thành `pol_018_national_export.py` (hành động mới `XUAT_TONG_QUAN_QUOC_GIA`) |
 | POL-019 | Cấp 10/12 — F36, PR #44 T081, GĐ2+ | tên tạm `pol_gui_doi_tac.py` đổi thành `pol_019_gui_doi_tac.py` (hành động mới `GUI_DOI_TAC`, chín dòng ở contracts/partner-adapters.md mục 6 của F36) |
+| POL-020 | Cấp 10/12 — F37, PR #51 T094, GĐ2+ | tên tạm `pol_phat_hanh_mo_hinh.py` đổi thành `pol_020_model_release.py` (hành động mới `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`; thứ tự kiểm ở contracts/activation-and-policy.md mục 3 của F37) |
 
-Số trống kế tiếp: POL-020. Ý định từng luật, tính năng chủ và giai đoạn ở `spec.md` mục "Sổ mã luật". Mã đã cấp
+Số trống kế tiếp: POL-021. Ý định từng luật, tính năng chủ và giai đoạn ở `spec.md` mục "Sổ mã luật". Mã đã cấp
 không dùng lại cho luật khác, kể cả khi luật bị gỡ hay PR xin số bị đóng. Tên tệp theo mục 1
 (`pol_NNN_<ten_ngan>.py`), nên tệp tên tạm của các PR trên đổi khi viết luật.
 
