@@ -36,10 +36,11 @@ Sự kiện cho bàn trực qua luồng sự kiện hiện có: `handoff.state`,
 |---|---|---|
 | `POST /api/interop/agreements` | `interop.partner.manage` | Lưu `DataSharingAgreement`; thiếu mục bắt buộc thì 422 kèm tên mục |
 | `POST /api/interop/partners` | `interop.partner.manage` | Hồ sơ phiên bản 1 ở `cho_kich_hoat` |
-| `POST /api/interop/partners/{id}/versions` | `interop.partner.manage` | Phiên bản mới; thu hẹp thì có hiệu lực ngay |
+| `POST /api/interop/partners/{id}/versions` | `interop.partner.manage` | Phiên bản mới; chỉ thu hẹp (data-model.md mục 2.1) thì có hiệu lực ngay, còn lại (đổi `delivery_url`, `adapter`, bật `allow_contact`, đổi `location_precision` chính xác hơn, thêm phạm vi, trường, vùng) ở `cho_kich_hoat` |
 | `POST /api/interop/partners/{id}/activate` | `interop.partner.activate` | 403 khi người kích hoạt là người nhập phiên bản |
 | `POST /api/interop/partners/{id}/suspend`, `/resume`, `/revoke` | `interop.partner.revoke` | Có hiệu lực với mã đang dùng trong `REGISTRY_CACHE_S` |
-| `POST /api/interop/partners/{id}/keys`, `DELETE …/keys/{kid}` | `interop.partner.manage`, `interop.partner.revoke` | Thêm, thu hồi khóa đối tác |
+| `POST /api/interop/partners/{id}/keys`, `DELETE …/keys/{kid}` | `interop.partner.manage`, `interop.partner.revoke` | Thêm khóa (ở `cho_kich_hoat`, chưa dùng được), thu hồi khóa đối tác |
+| `POST /api/interop/partners/{id}/keys/{kid}/activate` | `interop.partner.activate` | Kích hoạt khóa; 403 khi người kích hoạt là người thêm khóa; ghi `INTEROP:PARTNER_KEY_ACTIVATED` |
 | `POST /api/interop/signing-keys`, `/{key_id}/activate`, `/{key_id}/revoke` | `interop.key.manage`, `interop.key.activate` | Khóa ký của đơn vị |
 | `GET /api/interop/calls?partner_id=&kid=&problem_code=&from=&to=` | `interop.calls.read` | Dòng sổ lời gọi |
 | `POST /api/interop/calls/verify` | `interop.calls.read` | Kiểm chuỗi và đối chiếu neo |

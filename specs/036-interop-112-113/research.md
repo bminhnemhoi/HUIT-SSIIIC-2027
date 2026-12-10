@@ -142,7 +142,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `interop.*` dưới đây, không có thao tác nội bộ nào (câu hỏi Q4).
   - Phạm vi: `incident.read`, `sitrep.read`, `cap.read`, `referral.write`, `handoff.status.write`, `calls.read_own`, `mcp.tools` (GĐ4).
   - Vùng: danh sách mã xã mới hoặc mã tỉnh; sự vụ, báo cáo, ca chuyển về ngoài vùng thì từ chối với `OUT_OF_AREA`.
-  - Thao tác cho người trong bảng quyền: `interop.partner.manage` (`quan_tri`), `interop.partner.activate` (`chi_huy`, khác người nhập),
+  - Thao tác cho người trong bảng quyền: `interop.partner.manage` (`quan_tri`), `interop.partner.activate` (`chi_huy`, khác người nhập hồ sơ hay người thêm khóa đối tác),
     `interop.partner.revoke` (`quan_tri`, `chi_huy`), `interop.key.manage` (`quan_tri`), `interop.key.activate` (`chi_huy`),
     `interop.send.propose` (`truc_xa`, `chi_huy`, `chi_huy_tinh`), `interop.send.approve` (`chi_huy`, `chi_huy_tinh`),
     `interop.volunteer.import` (`truc_xa`, `quan_tri`), `interop.volunteer.source` (`quan_tri`), `interop.calls.read` (`quan_tri`, `chi_huy`).

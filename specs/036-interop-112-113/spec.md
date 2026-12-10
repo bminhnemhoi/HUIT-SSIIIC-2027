@@ -174,7 +174,9 @@ với đặc tả đã công bố.
 6. **AC-F36-19** — **Given** giao diện lập trình cho đối tác, **When** tải đặc tả, **Then** có đặc tả công khai theo phiên bản; đặc tả sinh
    từ mã khớp đặc tả đã công bố; mọi lỗi trả về theo một khuôn có mã lỗi máy đọc được và câu tiếng Việt.
 7. **AC-F36-20** — **Given** một đối tác bị tạm dừng, bị thu hồi, hay thỏa thuận đã hết hạn, **When** đối tác gọi bằng mã còn hạn, **Then**
-   mọi lời gọi bị từ chối trong vòng 60 giây `[Mục tiêu]` kể từ lúc thu hồi, với mã lỗi nói rõ lý do.
+   mọi lời gọi bị từ chối trong vòng 60 giây `[Mục tiêu]` kể từ lúc thu hồi, với mã lỗi nói rõ lý do; riêng thỏa thuận hết hạn vẫn nhận
+   `POST /interop/v1/handoffs/{id}/status` cho thẻ đã gửi trước giờ hết hạn và chưa đóng. Việc gửi đã nằm trong hộp thư đi cũng được kiểm lại
+   hồ sơ ngay trước mỗi lần gửi; không còn hiệu lực thì không gói nào tới đối tác.
 
 ---
 
@@ -261,7 +263,8 @@ một kỹ sư tự đặt. Luật bảo vệ dữ liệu cá nhân đòi mục 
    hồ sơ mới ở trạng thái chờ kích hoạt và chưa gọi được gì.
 2. **AC-F36-30** — **Given** hồ sơ chờ kích hoạt, **When** kích hoạt, **Then** chỉ người thứ hai có vai chỉ huy, khác người đã nhập, kích hoạt
    được; mọi lần đổi phạm vi, trường, vùng hay hiệu lực tạo phiên bản mới cần kích hoạt lại; thu hẹp phạm vi hay trường có hiệu lực ngay,
-   mở rộng chỉ có hiệu lực sau kích hoạt.
+   mở rộng chỉ có hiệu lực sau kích hoạt. Thêm khóa đối tác, đổi `delivery_url` hay `adapter`, bật `allow_contact` và đổi `location_precision`
+   sang mức chính xác hơn đều là mở rộng: cần người thứ hai có vai chỉ huy kích hoạt lại, và khóa mới chưa dùng được trước đó.
 3. **AC-F36-31** — **Given** mẫu thỏa thuận chia sẻ dữ liệu, **When** sinh tài liệu, **Then** mẫu có các mục bắt buộc của hồ sơ, và danh sách
    trường trong mẫu sinh từ cùng danh mục trường mà mã dùng để lọc, nên mẫu và mã không lệch nhau.
 
@@ -354,7 +357,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 - **Khóa của đối tác bị lộ**: quản trị hay chỉ huy thu hồi khóa; mọi mã đã cấp theo khóa đó hết hiệu lực trong 60 giây `[Mục tiêu]`; sổ lời gọi
   lọc được mọi lời gọi bằng khóa đó.
 - **Đồng hồ máy đối tác lệch**: lời khẳng định được chấp nhận trong biên lệch 60 giây `[Mục tiêu]`; lệch hơn thì bị từ chối với mã lỗi riêng.
-- **Thỏa thuận hết hạn giữa đợt lũ**: không gửi mới, không cho đọc; trạng thái gửi về cho thẻ đã gửi trước đó vẫn nhận tới khi thẻ đóng.
+- **Thỏa thuận hết hạn giữa đợt lũ**: không gửi mới, không cho đọc; việc gửi đang chờ trong hộp thư đi chuyển `that_bai` với `HO_SO_KHONG_HIEU_LUC`; trạng thái gửi về cho thẻ đã gửi trước giờ hết hạn vẫn nhận tới khi thẻ đóng (ngoại lệ duy nhất của AC-F36-20).
 - **Khóa ký bị thu hồi**: không ký được bản mới tới khi có khóa mới đã kích hoạt; bàn trực vẫn xuất CAP chưa ký của F17 cho nội bộ.
 - **Tệp bản đồ rất lớn (10.000 dòng)**: nhập theo đợt có tiến độ; tin trực tiếp của người dân không phải chờ sau cả tệp.
 - **Dòng bản đồ trùng một tin trực tiếp**: gộp như mọi tin; bảng bằng chứng hiện cả hai nguồn.
@@ -404,7 +407,8 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
   chạy với cả hai bản; dữ liệu từ bản giả lập PHẢI mang nhãn "mô phỏng" và mã có tiền tố riêng (AC-F36-06, AC-F36-26, AC-F36-27).
 - **FR-018** [GĐ2+]: Bộ nối thật CHỈ ĐƯỢC chạy khi có thỏa thuận hiệu lực, ở bản vận hành và có khóa ký thật (AC-F36-28).
 - **FR-019** [GĐ2+]: Hồ sơ đối tác PHẢI có đủ các mục của thỏa thuận, chỉ có hiệu lực khi người thứ hai có vai chỉ huy kích hoạt, và mọi thay
-  đổi tạo phiên bản mới; thu hẹp có hiệu lực ngay (AC-F36-29, AC-F36-30).
+  đổi tạo phiên bản mới; thu hẹp có hiệu lực ngay; khóa đối tác mới và mọi thay đổi mở rộng (đổi `delivery_url`, `adapter`, `allow_contact`,
+  `location_precision` chính xác hơn) cần người thứ hai kích hoạt (AC-F36-29, AC-F36-30).
 - **FR-020** [GĐ2+]: Mẫu thỏa thuận chia sẻ dữ liệu PHẢI có danh sách trường sinh từ cùng danh mục trường mà mã dùng để lọc (AC-F36-31).
 - **FR-021** [GĐ2+]: Mỗi dòng của tệp bản đồ tình nguyện PHẢI thành một tin gốc nguồn "bản đồ tình nguyện" qua cổng tiếp nhận, có chống trùng
   khi nhập lại, từ chối dòng thiếu cả nội dung lẫn vị trí, và chỉ nhập từ nguồn đã ghi điều khoản sử dụng (AC-F36-05, AC-F36-32, AC-F36-33).

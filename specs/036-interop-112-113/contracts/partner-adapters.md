@@ -30,6 +30,7 @@ Sổ bộ nối chọn theo `PartnerProfile.adapter` và `CUUNAN_INTEROP_MODE`:
 ```text
 vòng lặp (trong cuunan-interop serve, dừng khi chế độ OFFLINE):
     d = lấy một dòng state='cho' và next_attempt_at <= now, theo (priority, next_attempt_at), khóa dòng (SKIP LOCKED)
+    nếu không delivery_preconditions(d): d.state = 'that_bai', last_error = 'HO_SO_KHONG_HIEU_LUC'; thẻ: that_bai; ghi INTEROP:DELIVERY_FAILED; tiếp
     d.state = 'dang_gui'; attempts += 1
     r = adapter.deliver(d, body, headers)                 # headers theo mục 3
     ghi INTEROP:DELIVERY_ATTEMPT
@@ -37,6 +38,13 @@ vòng lặp (trong cuunan-interop serve, dừng khi chế độ OFFLINE):
     retry → còn lượt: d.state = 'cho', next_attempt_at = now + min(2^attempts, 60) giây; hết lượt: như fail
     fail  → d.state = 'that_bai'; thẻ: that_bai; ghi INTEROP:DELIVERY_FAILED; phát sự kiện cho bàn trực
 ```
+
+`delivery_preconditions(d)` chạy trước MỖI lần `deliver()`: hồ sơ ở `profile_version` (hoặc bản thu hẹp mới hơn) vẫn `hieu_luc` và vẫn nhận
+`content_kind` cùng mọi trường của bản gửi; thỏa thuận còn hạn; các điều kiện ở mục 4 vẫn đủ. Một việc gửi có thể nằm trong hộp thư đi nhiều giờ
+(OFFLINE, hoặc báo cáo thử lại trong 24 giờ), nên đối tác bị tạm dừng, bị thu hồi hay thỏa thuận hết hạn trong lúc đó thì gói không đi. Thiếu
+một điều thì chuyển `that_bai` với `last_error = HO_SO_KHONG_HIEU_LUC`, ghi `INTEROP:DELIVERY_FAILED`, thẻ hiện "chưa gửi được, hãy gọi". Đây là
+bước kiểm điều kiện thực thi cho một việc người đã duyệt, nên là hàm thuần riêng, không đi qua POL-019 với tác nhân `system` (dòng 2 của
+POL-019 chặn tác nhân không phải người ở chiều đẩy).
 
 Khóa chống trùng `(partner_id, idempotency_key)` duy nhất, nên hai lần đề xuất trùng không tạo hai dòng (AC-F36-25).
 

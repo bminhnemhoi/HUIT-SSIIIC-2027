@@ -48,7 +48,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `agreement_id` | `str` | thỏa thuận đã ký (2.2) |
 | `created_by`, `created_at` | `str`, `datetime` | `quan_tri` |
 | `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | `chi_huy` khác `created_by` |
-| `narrowing` | `bool` | phiên bản này chỉ thu hẹp so với bản trước (phạm vi, trường, vùng, hạn); tính tự động |
+| `narrowing` | `bool` | phiên bản này chỉ thu hẹp so với bản trước; tính tự động. Thu hẹp: bớt phạm vi, trường, vùng, loại nội dung nhận (`accepts`), rút ngắn hạn thỏa thuận, tắt `allow_contact`, hạ `location_precision` về mức thô hơn. Mọi thay đổi khác là mở rộng và cần kích hoạt lại: thêm khóa (2.3), đổi `delivery_url` hay `adapter`, bật `allow_contact`, đổi `location_precision` sang mức chính xác hơn, thêm phạm vi, trường, vùng hay loại nhận |
 
 ### 2.2 `DataSharingAgreement`
 
@@ -76,7 +76,9 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `public_jwk` | `dict` | khóa công khai dạng JWK; không có thành phần riêng tư (validator) |
 | `jkt` | `str` | dấu SHA-256 của JWK theo RFC 7638; so với `cnf.jkt` của mã |
 | `not_before`, `not_after` | `datetime` | tối đa 2 năm `[Mục tiêu]` |
-| `status` | `Literal["hieu_luc", "thu_hoi"]` | |
+| `status` | `Literal["cho_kich_hoat", "hieu_luc", "thu_hoi"]` | khóa mới ở `cho_kich_hoat`, chưa dùng được (mục 5.5) |
+| `created_by`, `created_at` | `str`, `datetime` | `quan_tri` thêm khóa |
+| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | `chi_huy` khác `created_by`; ghi `INTEROP:PARTNER_KEY_ACTIVATED` |
 | `revoked_at`, `revoked_by` | `datetime \| None`, `str \| None` | |
 
 ### 2.4 `AccessGrant` (nội dung mã truy cập, RFC 9068)
@@ -210,7 +212,7 @@ chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự 
 | `state` | `Literal["cho", "dang_gui", "xong", "that_bai"]` | |
 | `attempts`, `max_attempts` | `int`, `int` | thẻ 8, còn lại theo hạn 24 giờ `[Mục tiêu]` |
 | `next_attempt_at` | `datetime \| None` | |
-| `last_error` | `str \| None` | mã lỗi ngắn, không nội dung |
+| `last_error` | `str \| None` | mã lỗi ngắn, không nội dung; có `HO_SO_KHONG_HIEU_LUC` khi hồ sơ hay thỏa thuận không còn đủ điều kiện lúc gửi |
 | `acceptance_code` | `str \| None` | |
 | `simulated` | `bool` | |
 | `approval_id` | `str` | bản duyệt đã cho phép việc gửi; dòng được ghi cùng giao dịch với bản duyệt |
@@ -317,6 +319,9 @@ Ngoại lệ thu hẹp (narrowing = true): bản mới thay ngay, mã đang dùn
 Thỏa thuận quá effective_to: mọi phiên bản dùng thỏa thuận đó coi như tam_dung (AGREEMENT_EXPIRED).
 ```
 
+Khóa mở rộng quyền đọc, nên đi qua cùng cổng hai người như hồ sơ: thêm khóa, đổi `delivery_url` hay `adapter`, bật `allow_contact` hay đổi
+`location_precision` sang mức chính xác hơn đều là mở rộng, tạo phiên bản mới ở `cho_kich_hoat` và chỉ có hiệu lực sau khi người thứ hai kích hoạt.
+
 ### 5.2 Thẻ chuyển giao gửi đối tác
 
 ```text
@@ -336,6 +341,11 @@ Thỏa thuận quá effective_to: mọi phiên bản dùng thỏa thuận đó c
 ### 5.4 Khóa ký của đơn vị
 
 `cho_kich_hoat → hieu_luc → het_han` theo `not_after`; `hieu_luc → thu_hoi` bất cứ lúc nào.
+
+### 5.5 Khóa của đối tác
+
+`cho_kich_hoat ──(chi_huy khác người thêm khóa kích hoạt)──► hieu_luc ──► thu_hoi`. Lời khẳng định ký bằng khóa `cho_kich_hoat` bị từ chối
+(`KEY_UNKNOWN`). Một quản trị không tự đăng ký khóa cho đối tác đang hiệu lực rồi đọc dữ liệu.
 
 ## 6. Danh mục trường (`backend/src/cuunan/interop/fields.py`)
 
@@ -373,6 +383,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:PARTNER_VERSIONED` | `quan_tri` | `partner_id`, `from_version`, `to_version`, `narrowing` | tạo phiên bản mới |
 | `INTEROP:PARTNER_SUSPENDED`, `INTEROP:PARTNER_RESUMED`, `INTEROP:PARTNER_REVOKED` | `quan_tri`, `chi_huy` | `partner_id`, `reason` | tạm dừng, chạy lại, thu hồi |
 | `INTEROP:PARTNER_KEY_ADDED`, `INTEROP:PARTNER_KEY_REVOKED` | `quan_tri`, `chi_huy` | `partner_id`, `kid`, `jkt` | thêm, thu hồi khóa đối tác |
+| `INTEROP:PARTNER_KEY_ACTIVATED` | `chi_huy` | `partner_id`, `kid`, `jkt`, `created_by` | kích hoạt khóa đối tác |
 | `INTEROP:SIGNING_KEY_ADDED`, `INTEROP:SIGNING_KEY_ACTIVATED`, `INTEROP:SIGNING_KEY_REVOKED` | `quan_tri`, `chi_huy` | `key_id`, `label`, `not_after` | khóa ký của đơn vị |
 | `INTEROP:CAP_SIGNED` | `chi_huy` | `report_id`, `doc_id`, `key_id`, `sha256`, `doc_status` | ký bản CAP |
 | `INTEROP:PACKAGE_BUILT` | `system` / `interop` | `distribution_id`, `kind`, `status`, `[content_kind, sha256]` (băm của bản không có số liên lạc) | dựng gói |
