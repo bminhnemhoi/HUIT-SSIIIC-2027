@@ -1,7 +1,9 @@
 import json
+import sqlite3
 import threading
 import time
 import xml.etree.ElementTree as ET
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -360,20 +362,27 @@ def test_incident_view_has_precision_and_plus_code(client):
 
 
 def test_ledger_verify_pinpoints_a_file_edit_without_restart(settings, monkeypatch, ledger_with):
-    """F02 T015: sửa tệp nhật ký ở số thứ tự 50 khi máy chủ đang chạy; API báo đúng 50, cờ ở /health chuyển sang lỗi."""
+    """F02 T015: sửa nhật ký đã lưu ở số thứ tự 50 khi máy chủ đang chạy; API báo đúng 50, cờ ở /health thành lỗi.
+
+    Chuỗi cũ ở dạng JSONL được nhập vào kho lúc khởi động (D3); người có toàn quyền gỡ trigger rồi sửa bản ghi 50.
+    """
     persisted = settings.model_copy(update={"persist_ledger": True})
     monkeypatch.setattr(api, "get_settings", lambda: persisted)
-    path = persisted.state_dir / "ledger.jsonl"
-    ledger_with(100, path)
+    ledger_with(100, persisted.state_dir / "ledger.jsonl")
+    path = persisted.state_dir / "ledger.sqlite3"
     with TestClient(api.app) as c:
         assert c.get("/api/ledger/verify").json() == {
             "valid": True,
             "entries": 100,
             "head": api.app.state.center.ledger.head,
         }
-        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        lines[50] = lines[50].replace('"k":50', '"k":5000')
-        path.write_text("".join(lines), encoding="utf-8")
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("DROP TRIGGER decision_log_no_update")
+            row = db.execute("SELECT entry_json FROM decision_log WHERE seq = 50").fetchone()
+            db.execute(
+                "UPDATE decision_log SET entry_json = ? WHERE seq = 50",
+                (row[0].replace('"k":50', '"k":5000'),),
+            )
         body = c.get("/api/ledger/verify").json()
         assert (body["valid"], body["broken_seq"], body["reason"]) == (False, 50, "hash_mismatch")
         assert "số thứ tự 50" in body["error"]

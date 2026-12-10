@@ -82,6 +82,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with suppress(asyncio.CancelledError):
             await ticker
         app.state.runner.stop()
+        center.ledger.close()  # gộp WAL vào tệp kho nhật ký
 
 
 app = FastAPI(

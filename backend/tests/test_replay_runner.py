@@ -103,6 +103,7 @@ def test_start_refused_on_used_store_or_backward_clock(settings, data_dir):
         with pytest.raises(ReplayConflictError, match=USED_STORE):
             attempt(ReplayRunner(first))
     assert _snapshot(first) == before
+    first.ledger.close()  # tiến trình cũ đã tắt: nhả tệp kho nhật ký (Windows không chuyển được tệp đang mở)
 
     # Máy chủ khởi động lại với nhật ký ghi ra tệp: kho trống nhưng nhật ký còn bản ghi lúc 08:00 12/12/2026, muộn hơn
     # giờ gốc 19/11/2025 của kịch bản. Phát lại sẽ làm thời điểm trong nhật ký lùi: từ chối, không đổi gì.

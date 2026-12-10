@@ -270,7 +270,13 @@ class CommandCenter:
         ref = s.data_dir / "reference"
         self._base_clock = clock or (lambda: datetime.now(UTC))
         self._clock = self._base_clock
-        self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
+        self.ledger = (
+            DecisionLedger(
+                s.state_dir / "ledger.sqlite3", legacy=s.state_dir / "ledger.jsonl", sync=s.ledger_sync
+            )
+            if s.persist_ledger
+            else DecisionLedger()
+        )
         self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces

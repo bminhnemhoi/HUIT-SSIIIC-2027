@@ -19,6 +19,7 @@ from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
+from cuunan.ledger.store import SqliteLedgerStore, SyncMode, is_store_path
 
 GENESIS = "0" * 64
 
@@ -83,18 +84,74 @@ def verify_lines(lines: list[str]) -> list[str]:
 
 
 class DecisionLedger:
-    """Nhật ký trong bộ nhớ, tùy chọn ghi kèm ra file JSONL để giữ qua các lần chạy."""
+    """Nhật ký trong bộ nhớ, tùy chọn lưu bền để giữ qua các lần chạy.
 
-    def __init__(self, path: Path | None = None) -> None:
+    ``path`` đuôi ``.sqlite3`` dùng kho chỉ ghi thêm có trigger (F02 T016); đuôi khác là tệp JSONL ghi thêm (GĐ0 cũ, và
+    là định dạng của tệp lưu trữ khi xoay chuỗi). ``legacy`` là tệp JSONL cũ, nhập một lần vào kho còn rỗng. Mở kho là
+    kiểm cả chuỗi trước khi nhận ghi mới (AC-F02-06): chuỗi đứt thì từ chối, báo số thứ tự đứt.
+    """
+
+    def __init__(
+        self, path: Path | None = None, *, legacy: Path | None = None, sync: SyncMode = "NORMAL"
+    ) -> None:
         self._entries: list[DecisionLogEntry] = []
         self._lock = threading.Lock()
-        self._path = path
-        if path is not None and path.exists():
-            lines = self._read_lines(path)
-            verify_lines(lines)  # kiểm cả chuỗi trước khi nhận ghi mới (AC-F02-06)
+        self._path: Path | None = None
+        self._store: SqliteLedgerStore | None = None
+        self._sync: SyncMode = sync
+        if path is not None and is_store_path(path):
+            self._store = SqliteLedgerStore(path, sync=sync)
+            try:
+                self._import_legacy(legacy)
+                lines = self._store.lines()
+                self._store_hashes()
+            except BaseException:
+                self._store.close()  # nhả tệp kho: không giữ khóa trên một chuỗi bị từ chối
+                raise
             self._entries = [
                 DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
             ]
+            return
+        self._path = path
+        if path is not None and path.exists():
+            lines = self._read_lines(path)
+            verify_lines(lines)
+            self._entries = [
+                DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
+            ]
+
+    def _import_legacy(self, legacy: Path | None) -> None:
+        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ."""
+        store = self._store
+        if store is None or legacy is None or not legacy.exists() or not store.is_empty():
+            return
+        lines = self._read_lines(legacy)
+        verify_lines(lines)  # chuỗi cũ đứt thì không nhập; tệp giữ nguyên làm bằng chứng
+        for line in lines:
+            store.insert(DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY))
+        legacy.replace(legacy.with_name(legacy.name + ".da-nhap"))
+
+    def _store_hashes(self) -> list[str]:
+        """Kiểm chuỗi trong kho; báo lỗi ở số thứ tự nhỏ nhất giữa lỗi băm và cột lệch ``entry_json``."""
+        assert self._store is not None
+        chain_error: LedgerIntegrityError | None = None
+        hashes: list[str] = []
+        try:
+            hashes = verify_lines(self._store.lines())
+        except LedgerIntegrityError as exc:
+            chain_error = exc
+        column = self._store.first_column_mismatch()
+        if column is not None and (chain_error is None or column < chain_error.seq):
+            raise LedgerIntegrityError(column, "column_mismatch", "cột tách riêng khác nội dung bản ghi")
+        if chain_error is not None:
+            raise chain_error
+        return hashes
+
+    def close(self) -> None:
+        """Đóng kho (nếu có). Nhật ký trong bộ nhớ vẫn đọc được; ghi tiếp sau khi đóng là lỗi."""
+        with self._lock:
+            if self._store is not None:
+                self._store.close()
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -145,6 +202,25 @@ class DecisionLedger:
         inputs_hash: str | None = None,
     ) -> DecisionLogEntry:
         """Ghi một dòng; bên gọi đang giữ ``_lock``. Trình kiểm tra ngữ nghĩa của bản ghi chạy ở đây (F02 D4, D5)."""
+        entry = self._draft(
+            actor_kind, actor_id, action, incident_id, payload, model_version, at, approver_id, inputs_hash
+        )
+        self._commit(entry)
+        return entry
+
+    def _draft(
+        self,
+        actor_kind: ActorKind,
+        actor_id: str,
+        action: str,
+        incident_id: str | None,
+        payload: dict[str, Any] | None,
+        model_version: str | None,
+        at: datetime | None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
+    ) -> DecisionLogEntry:
+        """Dựng bản ghi kế tiếp (số thứ tự, băm trước, băm) mà chưa ghi ở đâu."""
         draft = DecisionLogEntry(
             seq=len(self._entries),
             at=at or datetime.now(UTC),
@@ -163,13 +239,17 @@ class DecisionLedger:
             hash="",
         )
         # Băm đúng dạng JSON sẽ được lưu, để verify() tính lại ra cùng kết quả.
-        entry = draft.model_copy(update={"hash": entry_hash(draft)})
-        self._entries.append(entry)
-        if self._path is not None:
+        return draft.model_copy(update={"hash": entry_hash(draft)})
+
+    def _commit(self, entry: DecisionLogEntry) -> None:
+        """Ghi vào kho lưu trước, rồi mới thêm vào bộ nhớ: ghi lỗi thì bản trong bộ nhớ không đi trước kho."""
+        if self._store is not None:
+            self._store.insert(entry)
+        elif self._path is not None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             with self._path.open("a", encoding="utf-8") as fh:
                 fh.write(entry.model_dump_json() + "\n")
-        return entry
+        self._entries.append(entry)
 
     def rotate(
         self,
@@ -197,7 +277,9 @@ class DecisionLedger:
                 raise FileExistsError(archive)
             archive.parent.mkdir(parents=True, exist_ok=True)
             live = self._path
-            if live is not None and live.exists():
+            if self._store is not None:
+                self._rotate_store(archive, closing)
+            elif live is not None and live.exists():
                 live.replace(archive)  # bước có thể lỗi đi trước mọi dòng mới
                 if closing is not None:
                     self._path = archive
@@ -228,6 +310,56 @@ class DecisionLedger:
             }
             self._entries = []
             return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
+
+    def _rotate_store(self, archive: Path, closing: dict[str, Any] | None) -> None:
+        """Xoay chuỗi khi dùng kho: niêm tệp kho cũ cạnh ``archive`` và mở kho mới; bên gọi giữ ``_lock``.
+
+        Thứ tự giữ đúng bảo đảm của bản JSONL: bước có thể lỗi (chuyển tệp kho) đi trước mọi dòng mới; dòng khép chuỗi
+        chỉ vào kho đã niêm và tệp ``archive``; lỗi ở bất kỳ bước nào thì trả mọi thứ về như trước khi gọi.
+        """
+        assert self._store is not None
+        live = self._store.path
+        sealed = archive.with_suffix(".sqlite3")
+        if sealed.exists():
+            raise FileExistsError(sealed)
+        tail = [self._closing_entry(closing)] if closing is not None else []
+        self._store.close()
+        try:
+            live.replace(sealed)
+        except BaseException:
+            self._store = SqliteLedgerStore(
+                live, sync=self._sync
+            )  # tệp không đổi chỗ: chuỗi đang dùng như cũ
+            raise
+        try:
+            with archive.open("x", encoding="utf-8") as fh:
+                fh.writelines(e.model_dump_json() + "\n" for e in [*self._entries, *tail])
+            old = SqliteLedgerStore(sealed, sync=self._sync)
+            try:
+                for entry in tail:
+                    old.insert(entry)
+            finally:
+                old.close()
+        except BaseException:
+            archive.unlink(missing_ok=True)
+            sealed.replace(live)  # dòng khép chuỗi chưa vào kho: kho trở về như cũ
+            self._store = SqliteLedgerStore(live, sync=self._sync)
+            raise
+        self._entries.extend(tail)
+        self._store = SqliteLedgerStore(live, sync=self._sync)  # kho mới, rỗng, cho chuỗi mới
+
+    def _closing_entry(self, closing: dict[str, Any]) -> DecisionLogEntry:
+        return self._draft(
+            closing["actor_kind"],
+            closing["actor_id"],
+            closing["action"],
+            closing.get("incident_id"),
+            closing.get("payload"),
+            closing.get("model_version"),
+            closing.get("at"),
+            closing.get("approver_id"),
+            closing.get("inputs_hash"),
+        )
 
     def _append_closing(self, closing: dict[str, Any]) -> None:
         n = len(self._entries)
@@ -261,9 +393,12 @@ class DecisionLedger:
         """
         with self._lock:
             memory = self._verify_memory()
-            if self._path is None or not self._path.exists():
+            if self._store is not None:
+                stored = self._store_hashes()
+            elif self._path is not None and self._path.exists():
+                stored = verify_lines(self._read_lines(self._path))
+            else:
                 return True
-            stored = verify_lines(self._read_lines(self._path))
         for i, (kept, found) in enumerate(zip(memory, stored, strict=False)):
             if kept != found:
                 raise LedgerIntegrityError(i, "hash_mismatch", "tệp lưu khác bản đã ghi")
