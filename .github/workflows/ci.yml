@@ -68,6 +68,18 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
 
+  specs:
+    name: cấu trúc spec (Spec Kit, FEATURES.md mục 5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Chỉ thư viện chuẩn: không cần cài phụ thuộc. Không có spec nào thì vẫn qua.
+      - name: Kiểm tra cấu trúc spec
+        run: python tools/check_specs.py
+
   web:
     name: web (lint, typecheck, build)
     runs-on: ubuntu-latest
