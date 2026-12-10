@@ -22,6 +22,8 @@ import {
   VULNERABLE_VI,
   WATER_VI,
   describeLedger,
+  evidenceDetailVi,
+  evidenceSourceVi,
   label,
   ruleLabel,
 } from "@/lib/vocab";
@@ -230,9 +232,9 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                       {e.callback_result && <Chip tone={e.callback_result === "xac_nhan" ? "ok" : "warn"}>{CALLBACK_VI[e.callback_result]}</Chip>}
                       <time className="ml-auto text-xs text-ink-soft">{fmtDateTime(e.at)}</time>
                     </div>
-                    <p className="text-ink">{e.detail}</p>
+                    <p className="text-ink">{evidenceDetailVi(e)}</p>
                     <p className="text-xs text-ink-soft">
-                      Nguồn: {e.source}
+                      Nguồn: {evidenceSourceVi(e.source)}
                       {e.weight !== 0 && <span className="tabular"> · trọng số {e.weight > 0 ? "+" : ""}{fmtNum(e.weight)}</span>}
                     </p>
                   </li>

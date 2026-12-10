@@ -3,6 +3,7 @@ import type {
   ActorKind,
   CallbackResult,
   Channel,
+  EvidenceItem,
   EvidenceType,
   Hazard,
   IncidentState,
@@ -143,6 +144,30 @@ export const CALLBACK_VI: Record<CallbackResult, string> = {
   chua_lien_lac_duoc: "Chưa liên lạc được",
   sai_thong_tin: "Thông tin sai",
 };
+
+function known<T extends string>(map: Record<T, string>, code: string): code is T {
+  return Object.hasOwn(map, code);
+}
+
+/**
+ * Câu bằng chứng để hiện cho người trực. Backend ghi mã vào câu (fusion/evidence.py): tin báo là
+ * "Tin {report_id} qua {kênh} ({loại người báo})", gọi lại không có ghi chú thì chỉ có mã kết quả. Đổi các mã đó sang
+ * nhãn ở trên (ví dụ "qua web (khong_ro)" thành "qua kênh Web (chưa rõ người báo)"); câu khác dạng hay mã lạ giữ nguyên.
+ */
+export function evidenceDetailVi(e: Pick<EvidenceItem, "type" | "detail" | "callback_result">): string {
+  const m = /^Tin (\S+) qua ([a-z_]+) \(([a-z_]+)\)$/.exec(e.detail);
+  if (m && known(CHANNEL_VI, m[2]) && known(SENDER_VI, m[3])) {
+    return `Tin ${m[1]} qua kênh ${CHANNEL_VI[m[2]]} (${SENDER_VI[m[3]]})`;
+  }
+  if (e.type === "goi_lai" && known(CALLBACK_VI, e.detail)) return CALLBACK_VI[e.detail];
+  return e.detail;
+}
+
+/** Nguồn của bằng chứng: "kênh web" thành "kênh Web"; nguồn khác giữ nguyên. */
+export function evidenceSourceVi(source: string): string {
+  const m = /^kênh ([a-z_]+)$/.exec(source);
+  return m && known(CHANNEL_VI, m[1]) ? `kênh ${CHANNEL_VI[m[1]]}` : source;
+}
 
 export const ACTOR_VI: Record<ActorKind, string> = {
   human: "Người",
