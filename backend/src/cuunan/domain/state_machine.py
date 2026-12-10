@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
-from cuunan.domain.models import Incident
+from cuunan.domain.models import Incident, state_unlocked
 from cuunan.ledger import DecisionLedger
 
 S = IncidentState
@@ -94,10 +94,32 @@ def transition(
     ``idempotency_key``: khóa chống lặp của nút có thể chạy lại (F02 D12), do bên gọi đặt trên bước cuối của nút.
     """
     check_invariants(incident, to, actor)
-    prev = incident.state
-    incident.state = to
-    if at is not None:
-        incident.last_update_at = at
+    prev, prev_updated = incident.state, incident.last_update_at
+    with state_unlocked():
+        incident.state = to
+        if at is not None:
+            incident.last_update_at = at
+    try:
+        _record(incident, prev, to, actor, ledger, reason, at, idempotency_key)
+    except BaseException:
+        # AC-F01-24: không có chuyển nào thành công mà thiếu bản ghi. Trả sự vụ về như trước rồi báo lỗi lên bên gọi.
+        with state_unlocked():
+            incident.state = prev
+            incident.last_update_at = prev_updated
+        raise
+    return incident
+
+
+def _record(
+    incident: Incident,
+    prev: IncidentState,
+    to: IncidentState,
+    actor: Actor,
+    ledger: DecisionLedger,
+    reason: str,
+    at: datetime | None,
+    idempotency_key: str | None,
+) -> None:
     ledger.append(
         actor_kind=actor.kind,
         actor_id=actor.actor_id,
@@ -109,7 +131,6 @@ def transition(
         approver_id=actor.actor_id if actor.kind == ActorKind.HUMAN else None,
         idempotency_key=idempotency_key,
     )
-    return incident
 
 
 # ------------------------------------------------------------------ bất biến theo thời gian

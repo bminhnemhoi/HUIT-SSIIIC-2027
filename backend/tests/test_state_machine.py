@@ -109,8 +109,10 @@ def test_i4_p1_overdue():
     inc = _inc(S.TRIAGED, triage=_p1())
     assert not p1_overdue(inc, T0 + timedelta(minutes=29), 30)
     assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
-    inc.state = S.ASSIGNED
-    assert not p1_overdue(inc, T0 + timedelta(hours=5), 30)
+    assigned = inc.model_copy(
+        update={"state": S.ASSIGNED}
+    )  # dựng dữ liệu, không phải chuyển trạng thái (AG5)
+    assert not p1_overdue(assigned, T0 + timedelta(hours=5), 30)
 
 
 def test_i4_escalated_p1_is_still_without_a_team():
@@ -124,8 +126,8 @@ def test_i4_a_p1_a_human_rejected_is_not_overdue():
     mở lại sự vụ về TRIAGED (I6) thì nó lại tính quá hạn."""
     inc = _inc(S.REJECTED, triage=_p1())
     assert not p1_overdue(inc, T0 + timedelta(minutes=31), 30)
-    inc.state = S.TRIAGED
-    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    reopened = inc.model_copy(update={"state": S.TRIAGED})
+    assert p1_overdue(reopened, T0 + timedelta(minutes=31), 30)
 
 
 def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():

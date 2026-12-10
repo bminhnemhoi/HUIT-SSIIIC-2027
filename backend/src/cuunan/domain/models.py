@@ -8,6 +8,9 @@ Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
@@ -215,10 +218,31 @@ class TriageDecision(Strict):
         return self
 
 
+# AG5 lúc chạy (F01 T040): chỉ ``transition()`` mở cờ này khi đổi trạng thái. ContextVar nên luồng khác không mượn được.
+_STATE_UNLOCKED: ContextVar[bool] = ContextVar("cuunan_state_unlocked", default=False)
+AG5_MESSAGE = "AG5: chỉ hàm chuyển trung tâm được đổi trạng thái (domain/state_machine.transition)"
+
+
+@contextmanager
+def state_unlocked() -> Iterator[None]:
+    """Chỉ dùng trong ``domain/state_machine.py``: cho phép gán ``Incident.state`` trong khối ``with``."""
+    token = _STATE_UNLOCKED.set(True)
+    try:
+        yield
+    finally:
+        _STATE_UNLOCKED.reset(token)
+
+
 class Incident(BaseModel):
     """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """AG5 (AC-F01-23): ngoài ``transition()`` không ai gán được ``state``; tạo mới và nạp lại từ kho vẫn được."""
+        if name == "state" and not _STATE_UNLOCKED.get():
+            raise AttributeError(AG5_MESSAGE)
+        super().__setattr__(name, value)
 
     incident_id: str = Field(default_factory=lambda: new_id("inc"))
     state: IncidentState = (
