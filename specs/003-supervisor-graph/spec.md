@@ -31,8 +31,8 @@ quan trong tasks.md.
   Clarifications, F07-T041); không bỏ sót ca nguy hiểm mà vẫn có người kiểm.
 - H: Phạm vi lưu trữ bền cho 12/12? → Đ: 12/12 theo phương án C: không đổi mã trước giờ đóng băng; kiểm tiếp tục sau điểm
   dừng trong cùng tiến trình. GĐ1 theo phương án A: điểm lưu trạng thái của cả ba luồng và kho tin, sự vụ, phương án lưu
-  vào thư mục trạng thái cục bộ bằng SQLite. Căn cứ: ADR-0005 chọn SQLite cho demo và GĐ1, kèm điểm lưu SQLite của
-  LangGraph (gói đã có trong phụ thuộc); README của bộ spec mục 4.1 không có việc F03 trước giờ đóng băng.
+  vào thư mục trạng thái cục bộ, theo ADR-0005. Căn cứ: ADR-0005 đã chọn cách lưu cho demo và GĐ1, gồm cả điểm lưu
+  trạng thái của đồ thị (gói đã có trong phụ thuộc); README của bộ spec mục 4.1 không có việc F03 trước giờ đóng băng.
 - H: Hàng "Cần người xem" ở 12/12? → Đ: 12/12 dùng hàng duyệt đã có (sự vụ ở `REVIEW`, F13). Danh sách tin kèm lý do và
   số lần thử là GĐ1, đi cùng phần thử lại ở câu 1; lọc và chạy lại thuộc User Story 4.
 
@@ -188,7 +188,7 @@ Trong buổi demo, 80 tin của kịch bản S1 phải chạy hết đủ nhanh 
 | `TRIAGED` | `REVIEW` | hệ thống | cần người xem; từ GĐ1 cả khi bước trích xuất báo "cần người xem" và sự vụ chưa là P1 (làm rõ 1) |
 | `TRIAGED` | `PROPOSED` | hệ thống | có phương án điều động |
 | `PROPOSED` | `ASSIGNED` | người chỉ huy, qua điểm dừng chờ duyệt | I1, POL-004 |
-| `TRIAGED` | `ESCALATED` | chỉ người chỉ huy | F01 AC-F01-10: bước đề xuất không tự leo thang P1 thiếu đội mà ghi cảnh báo; thao tác leo thang thuộc F01, F14 |
+| `TRIAGED` | `ESCALATED` | chỉ người chỉ huy | theo F01 (kịch bản P1 thiếu đội): bước đề xuất không tự leo thang P1 thiếu đội mà ghi cảnh báo; thao tác leo thang thuộc F01, F14 |
 
 Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá hạn) và I5 (`STALE`) thuộc F01; F03 chỉ chạy tác vụ định kỳ gọi hai phép kiểm khi không phát lại (FR-013).
 
