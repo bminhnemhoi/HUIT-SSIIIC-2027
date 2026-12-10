@@ -20,6 +20,10 @@ Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc
   nâng lên `policy-2026.12.10.2` theo FR-019. `docs/POLICY.md` có mục "Sổ đăng ký mã luật": POL-001…006 đã có,
   POL-007 giữ chỗ cho luật bản đồ, POL-008…POL-010 dành cho F18, POL-011 làm mới demo, số kế tiếp là POL-012. Khi gộp
   feat/goong-geo sau 12/12 phải nâng phiên bản bộ luật thêm một lần vì nhánh đó cũng dùng `policy-2026.12.10`.
+- **Cấp số tối 10/12 (#40, #2)**: POL-012 (F32) và POL-013 (F19) đã được các spec đó giữ chỗ nhưng chưa có trong sổ
+  `docs/POLICY.md`; nay xác nhận. Luật mới của F29, F30, F31, F33 (hai luật) và F36 nhận POL-014 đến POL-019 theo thứ
+  tự PR xin số (#34, #35, #36, #37, #44). Số trống kế tiếp là POL-020. Bảng đầy đủ ở spec.md mục "Sổ mã luật".
+  "POL-018-x" ở mục này là cách đánh số đã loại, không phải chỗ giữ số.
 
 ## R2. Hệ thống tự hạ P1 khi xếp lại mức
 

@@ -29,9 +29,19 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
 | POL-008 | Mới, GĐ0 | `pol_008_confirmed_needs_callback.py` |
 | POL-009 | Mới, GĐ0 | `pol_009_no_eta_before_en_route.py` |
 | POL-010 | Mới, GĐ1 | `pol_010_route_only_verified.py` |
-| POL-011 | Đã có — nhánh fix/gd0-an-toan | `pol_011_demo_reset.py`: chỉ `chi_huy` hoặc `quan_tri` được làm mới dữ liệu demo (trước là `pol_007_demo_reset.py`, đổi số ngày 10/12 vì trùng POL-007) |
+| POL-011 | Đã có — gộp vào feat/khung-du-an ở 756a361 (PR #46) | `pol_011_demo_reset.py`: chỉ `chi_huy` hoặc `quan_tri` được làm mới dữ liệu demo (trước là `pol_007_demo_reset.py`, đổi số ngày 10/12 vì trùng POL-007) |
+| POL-012 | Giữ chỗ — F32, PR #26, GĐ1 | `pol_012_checkin_approval.py` (tên tạm của F32) |
+| POL-013 | Giữ chỗ — F19, PR #10, GĐ1 | `pol_013_mode_change.py` (hành động mới `DOI_CHE_DO`) |
+| POL-014 | Cấp 10/12 — F29, PR #34 T068, GĐ2+ | tên tạm `pol_team_sms_reply.py` đổi thành `pol_014_team_sms_reply.py` (hành động mới `GUI_TIN_DOI`) |
+| POL-015 | Cấp 10/12 — F30, PR #35 T029, GĐ2+ | tên tạm `pol_zbs_route.py` đổi thành `pol_015_zbs_route.py` (`GUI_TIN_DAN` có `route`, `zbs_template_id`, `f16_version`) |
+| POL-016 | Cấp 10/12 — F31, PR #36 T053, GĐ2+ | tên tạm `pol_voice_prompt.py` đổi thành `pol_016_voice_prompt.py` (hành động mới `PHAT_CAU_THOAI`) |
+| POL-017 | Cấp 10/12 — F33, PR #37 T052, GĐ2+ | tên tạm `pol_dispatch_scope.py` đổi thành `pol_017_dispatch_scope.py` (hành động mới `DUYET_DIEU_DONG_NGOAI_XA`) |
+| POL-018 | Cấp 10/12 — F33, PR #37 T099, GĐ2+ | tên tạm `pol_national_export.py` đổi thành `pol_018_national_export.py` (hành động mới `XUAT_TONG_QUAN_QUOC_GIA`) |
+| POL-019 | Cấp 10/12 — F36, PR #44 T081, GĐ2+ | tên tạm `pol_gui_doi_tac.py` đổi thành `pol_019_gui_doi_tac.py` (hành động mới `GUI_DOI_TAC`, chín dòng ở contracts/partner-adapters.md mục 6 của F36) |
 
-Mã đã cấp không dùng lại cho luật khác, kể cả khi luật bị gỡ.
+Số trống kế tiếp: POL-020. Ý định từng luật, tính năng chủ và giai đoạn ở `spec.md` mục "Sổ mã luật". Mã đã cấp
+không dùng lại cho luật khác, kể cả khi luật bị gỡ hay PR xin số bị đóng. Tên tệp theo mục 1
+(`pol_NNN_<ten_ngan>.py`), nên tệp tên tạm của các PR trên đổi khi viết luật.
 
 ## 3. Luật mới
 

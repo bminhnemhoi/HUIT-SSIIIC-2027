@@ -395,9 +395,46 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 | Đề nghị điều động sự vụ | Hệ thống đề nghị, `chi_huy` duyệt | Duyệt phương án điều động | POL-010 (mới, GĐ1) | Lần chặn |
 | Phát hành luật mới | `quan_tri` đề xuất; trưởng nhóm và một thành viên khác duyệt qua quy trình xét duyệt mã | Trước khi gộp mã | Không áp dụng (quy trình phát hành) | Phiên bản bộ luật mới trên mọi bản ghi của cổng |
 
-Mã POL-007 dành cho luật gọi dịch vụ bản đồ trực tuyến, đang làm ở nhánh tích hợp bản đồ (xem mục Hiện
-trạng); luật mới của F18 đánh số từ POL-008. POL-011 là luật làm mới dữ liệu demo của nhánh sửa GĐ0
-(`fix/gd0-an-toan`); luật mới sau F18 lấy số kế tiếp từ POL-012 theo bảng ở `docs/POLICY.md`.
+### Sổ mã luật (cấp ngày 10/12/2026)
+
+Chủ F18 cấp số cho mọi luật của cổng, kể cả luật do tính năng khác viết. Bảng dưới đối chiếu sổ đăng ký ở
+`docs/POLICY.md` của nhánh tích hợp (commit 756a361, PR #46) và các PR spec đang mở. Mỗi mã chỉ thuộc một
+luật; mã đã giữ chỗ hay đã bỏ không được dùng lại, kể cả khi PR xin số bị đóng. Giữ chỗ không nâng phiên bản
+bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp: **POL-020**.
+
+| Mã | Luật (ý định) | Hành động | Tính năng chủ | Giai đoạn | Trạng thái |
+|---|---|---|---|---|---|
+| POL-001 | Chỉ người có thẩm quyền hạ mức P1, phải ghi lý do; vai được phép theo AC-F18-07 | `DOI_MUC_UU_TIEN` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017 |
+| POL-002 | Tin gửi người dân dùng mẫu đã duyệt và có dòng tin tự động | `GUI_TIN_DAN` | F18 | GĐ0 | Đang dùng |
+| POL-003 | Không gửi số điện thoại, email chưa che tới mô hình ngôn ngữ bên ngoài | `GOI_LLM_DAM_MAY` | F18 | GĐ0 | Đang dùng |
+| POL-004 | Chỉ giao nhiệm vụ khi người chỉ huy đã duyệt kế hoạch | `GIAO_NHIEM_VU` | F18 | GĐ0 | Đang dùng |
+| POL-005 | Hệ thống và mô hình không tự loại sự vụ; chỉ người có thẩm quyền bác bỏ (AC-F18-07) | `DAT_TRANG_THAI` sang `REJECTED` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017 |
+| POL-006 | Báo cáo, bản tin cảnh báo gửi ra ngoài cần người chỉ huy | `XUAT_BAO_CAO` | F18 (điểm xuất của F17) | GĐ0 | Đang dùng; nối vào điểm xuất ở T024 |
+| POL-007 | Không để dữ liệu cá nhân trong truy vấn gửi dịch vụ bản đồ trực tuyến | `GOI_DICH_VU_BAN_DO` (mới) | F08, nhánh tích hợp bản đồ (PR #16; tên nhánh ở mục Hiện trạng) | GĐ1 (gộp sau 12/12) | Giữ chỗ: có mã trên nhánh, chưa gộp |
+| POL-008 | Chỉ đặt đã xác minh khi gọi lại xác nhận thành công | `DAT_TRANG_THAI` sang `CONFIRMED` | F18 (T015) | GĐ0 | Giữ chỗ: spec F18 |
+| POL-009 | Không hứa giờ đến trước khi đội lên đường; F15, F16 dựa vào luật này | `GUI_TIN_DAN` | F18 (T023) | GĐ0 | Giữ chỗ: spec F18 |
+| POL-010 | Chỉ đưa vào phương án điều động sự vụ đã qua bước kiểm chứng | `GIAO_NHIEM_VU` ở bước đề xuất | F18 (T035) | GĐ1 | Giữ chỗ: spec F18 |
+| POL-011 | Làm mới dữ liệu demo chỉ khi dữ liệu là diễn tập, do người chỉ huy hoặc quản trị | `LAM_MOI_DU_LIEU_DEMO` | Nhánh sửa GĐ0 (PR #46), hợp đồng C4; F27 T031, T032 bọc cùng hàm (quyết định D6) | GĐ0 | Đang dùng |
+| POL-012 | Tin điểm danh an toàn chỉ gửi khi người chỉ huy đã duyệt đợt điểm danh | `GUI_TIN_DAN` loại điểm danh | F32 (PR #26) | GĐ1 | Giữ chỗ: spec F32 |
+| POL-013 | Quyền đổi chế độ vận hành theo hướng hạ hay nâng chế độ | `DOI_CHE_DO` (mới) | F19 (PR #10) | GĐ1 | Giữ chỗ: spec F19; số tạm nay được xác nhận |
+| POL-014 | Tin SMS trả lời đội chỉ dùng ba mẫu cố định và chỉ tới số đã đăng ký của đội | `GUI_TIN_DOI` (mới) | F29 (PR #34, T068) | GĐ2+ | Cấp ngày 10/12 |
+| POL-015 | Gửi người dân qua tuyến tin mẫu ZBS chỉ khi mẫu đã duyệt khớp phiên bản mẫu của F16, đủ tham số, trong khung giờ | `GUI_TIN_DAN` tuyến `zbs` | F30 (PR #35, T029) | GĐ2+ | Cấp ngày 10/12 |
+| POL-016 | Voicebot chỉ phát câu có trong kịch bản đã duyệt, chỗ điền nằm trong danh sách cho phép | `PHAT_CAU_THOAI` (mới) | F31 (PR #36, T053) | GĐ2+ | Cấp ngày 10/12 |
+| POL-017 | Phương án dùng đội ngoài xã chỉ do chỉ huy tỉnh của đúng tỉnh duyệt; đội của xã khác chỉ khi đang tiếp quản | `DUYET_DIEU_DONG_NGOAI_XA` (mới) | F33 (PR #37, T052) | GĐ2+ | Cấp ngày 10/12 |
+| POL-018 | Bản tổng quan quốc gia chỉ chứa số đếm theo xã và tỉnh; chặn trường cấm và dữ liệu cá nhân | `XUAT_TONG_QUAN_QUOC_GIA` (mới) | F33 (PR #37, T099) | GĐ2+ | Cấp ngày 10/12 |
+| POL-019 | Gửi đối tác theo chín điều kiện có thứ tự của F36; chiều đẩy cần người chỉ huy duyệt | `GUI_DOI_TAC` (mới) | F36 (PR #44, T081) | GĐ2+ | Cấp ngày 10/12 |
+
+- Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
+  luật thêm giá trị đó cùng lúc với luật, và theo FR-012 mỗi loại hành động mới phải có ít nhất một luật áp
+  dụng.
+- POL-012 và POL-015 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin đó. POL-019
+  không thay POL-006: nội dung là báo cáo hay bản tin cảnh báo vẫn qua `XUAT_BAO_CAO` và POL-006 trước khi ký
+  và đóng gói, rồi bản gửi mới qua `GUI_DOI_TAC` và POL-019. Trong một hành động, cổng gộp kết quả theo thứ
+  hạng `CHAN`, `HOI_NGUOI`, `CHO_PHEP`, nên thứ tự giữa các luật không làm đổi kết quả.
+- Khi nhánh tích hợp bản đồ gộp, POL-007 vào bộ luật cùng một phiên bản mới; không dùng lại phiên bản
+  `policy-2026.12.10` của nhánh đó, vì phiên bản này đã gắn với bộ luật trước lần đổi số POL-011 (nhánh tích
+  hợp hiện ở `policy-2026.12.10.2`).
+- Sổ ở `docs/POLICY.md` hiện ghi số trống kế tiếp là POL-012; T051 chép bảng này vào đó.
 
 ## Hành vi theo chế độ vận hành
 
