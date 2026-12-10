@@ -60,6 +60,18 @@ class TestLocation:
         assert not Location(lat=13.0, lon=109.0, resolution=LocationResolution.XA).usable
         assert Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO).usable
 
+    def test_radius_and_area_verdict_need_coordinates(self):
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(uncertainty_m=50)
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(in_area=False)
+        with pytest.raises(ValidationError):
+            Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO, uncertainty_m=-1)
+
+    def test_out_of_area_coordinates_are_not_usable(self):
+        far = Location(lat=21.03, lon=105.85, resolution=LocationResolution.TOA_DO, in_area=False)
+        assert not far.usable
+
 
 class TestExtractedRequest:
     def _req(self, **kw):

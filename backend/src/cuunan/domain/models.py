@@ -38,6 +38,9 @@ VN_LON = (102.0, 110.5)
 
 Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
 
+# Lý do hiển thị và ghi nhật ký khi tọa độ nằm ngoài địa bàn hoạt động (hợp đồng C2 với web).
+OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
+
 
 def new_id(prefix: str) -> str:
     """Mã ngắn dễ đọc trên giao diện, ví dụ ``inc-3f9a1c2b7d``."""
@@ -77,6 +80,9 @@ class RawMessage(Strict):
         return v
 
 
+_SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
+
+
 class Location(Strict):
     raw_text: str = ""
     lat: float | None = None
@@ -88,6 +94,12 @@ class Location(Strict):
     old_admin_text: str | None = None  # tên cũ người dân dùng (nếu có)
     resolution: LocationResolution = LocationResolution.KHONG_RO
     confidence: Score01 = 0.0
+    # Bán kính (m) của vùng người cần cứu có thể đang ở, quanh (lat, lon). Tọa độ là tâm xã thì bán kính
+    # là cỡ cả xã, kể cả khi nhãn là thôn hay số nhà. None khi chưa có tọa độ.
+    uncertainty_m: float | None = Field(default=None, ge=0)
+    # False: tọa độ nằm ngoài địa bàn hoạt động, nên không đề xuất điều đội mà chờ người xác minh.
+    # None: chưa có tọa độ, hoặc không có dữ liệu địa bàn để kiểm.
+    in_area: bool | None = None
 
     @model_validator(mode="after")
     def _semantic(self) -> Location:
@@ -97,16 +109,14 @@ class Location(Strict):
             raise ValueError("tọa độ ngoài lãnh thổ Việt Nam: hỏi lại người dân, không tự đoán")
         if self.resolution == LocationResolution.KHONG_RO and self.lat is not None:
             raise ValueError("đã có tọa độ thì độ phân giải không thể là 'khong_ro'")
+        if self.lat is None and (self.uncertainty_m is not None or self.in_area is not None):
+            raise ValueError("chưa có tọa độ thì không có bán kính bất định hay kết quả kiểm địa bàn")
         return self
 
     @property
     def usable(self) -> bool:
-        """Vị trí đủ để điều đội tới (có tọa độ, tối thiểu cấp thôn/tổ)."""
-        return self.lat is not None and self.resolution in {
-            LocationResolution.TOA_DO,
-            LocationResolution.SO_NHA,
-            LocationResolution.THON_TO,
-        }
+        """Vị trí đủ để điều đội tới (có tọa độ trong địa bàn, tối thiểu cấp thôn/tổ)."""
+        return self.lat is not None and self.in_area is not False and self.resolution in _SUB_COMMUNE
 
 
 class ExtractedRequest(Strict):

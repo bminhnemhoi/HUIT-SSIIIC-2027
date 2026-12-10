@@ -117,6 +117,9 @@ class AdminResolver:
         if aliases_csv is not None and aliases_csv.exists():
             self._load_aliases(aliases_csv)
         self._places: list[_Place] = self._build_gazetteer() if gazetteer and self._provinces else []
+        from cuunan.geo.area import operating_area  # area.py đọc dữ liệu gói qua các hàm của module này
+
+        self.area = operating_area(self._provinces)  # khung địa bàn và cỡ xã, cho vị trí trung thực
 
     # ------------------------------------------------------------ danh bạ địa danh trong địa bàn
     def _build_gazetteer(self) -> list[_Place]:
