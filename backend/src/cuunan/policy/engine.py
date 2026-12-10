@@ -22,6 +22,7 @@ from cuunan.policy.rules import (
     pol_004_dispatch_approval,
     pol_005_no_auto_reject_life,
     pol_006_report_release,
+    pol_007_demo_reset,
 )
 
 Rule = Callable[[ProposedAction], PolicyVerdict | None]
@@ -33,8 +34,9 @@ RULES: tuple[Rule, ...] = (
     pol_004_dispatch_approval.evaluate,
     pol_005_no_auto_reject_life.evaluate,
     pol_006_report_release.evaluate,
+    pol_007_demo_reset.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.09"
+POLICY_VERSION = "policy-2026.12.10"
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
 
