@@ -39,7 +39,7 @@ const FLUSH_MS = 400;
 
 /** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi` (khi lập phương án điều động). */
 const ALERT_TITLE_VI: Record<string, string> = {
-  P1_CHUA_CO_DOI: "P1 chưa có đội phù hợp",
+  P1_KHONG_DU_DOI: "P1 chưa có đội phù hợp",
   P1_CHO_DUYET: "P1 chờ người trực xem lại",
 };
 

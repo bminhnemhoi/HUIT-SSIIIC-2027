@@ -111,7 +111,7 @@ describe("lần nối đầu", () => {
     h.src.open();
     h.src.emit("stream.hello", hello("b1", 1));
     h.src.emit("incident.upserted", p1("a"), 1);
-    const noTeam = { kind: "P1_CHUA_CO_DOI", incident_id: "a", plan_id: "pa-1", message_vi: "P1 chưa có đội phù hợp." };
+    const noTeam = { kind: "P1_KHONG_DU_DOI", incident_id: "a", plan_id: "pa-1", message_vi: "P1 chưa có đội phù hợp." };
     h.src.emit("alert", noTeam, 2);
     h.src.emit("alert", { kind: "P1_CHO_DUYET", incident_id: "a", message_vi: "P1 đang chờ người trực xem lại." }, 3);
     h.src.emit("alert", { kind: "LA", incident_id: "a" }, 4);
@@ -128,7 +128,7 @@ describe("lần nối đầu", () => {
     const h = harness();
     h.src.open();
     h.src.emit("stream.hello", hello("b1", 5));
-    h.src.emit("alert", { kind: "P1_CHUA_CO_DOI", incident_id: "a", message_vi: "x" }, 5);
+    h.src.emit("alert", { kind: "P1_KHONG_DU_DOI", incident_id: "a", message_vi: "x" }, 5);
     assert.equal(h.warnings.length, 0);
     h.stop();
   });
