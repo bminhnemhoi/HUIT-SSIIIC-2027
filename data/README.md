@@ -16,7 +16,8 @@ data/
 │       └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
 ├── reference/
 │   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
-│   ├── flood_zones.geojson        10 đa giác ngập TỔNG HỢP; thay bằng Copernicus EMSR848 khi đã tải
+│   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
+│   │                              nhưng không tính vào độ tin cậy; thay bằng Copernicus EMSR848 khi đã tải
 │   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)

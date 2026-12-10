@@ -29,6 +29,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM base AS build
 ARG NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000
 ENV NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE}
+# Tên sản phẩm trên giao diện; để trống thì hiện chỗ giữ tên (src/lib/product-name.ts).
+ARG NEXT_PUBLIC_TEN_SAN_PHAM=
+ENV NEXT_PUBLIC_TEN_SAN_PHAM=${NEXT_PUBLIC_TEN_SAN_PHAM}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # `pnpm build` chép worker MapLibre vào public/vendor rồi chạy `next build` (output: standalone).

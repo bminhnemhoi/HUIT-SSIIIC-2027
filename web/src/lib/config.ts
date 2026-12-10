@@ -1,3 +1,8 @@
+import { resolveProductName } from "./product-name";
+
+/** Tên sản phẩm hiển thị; đặt bằng NEXT_PUBLIC_TEN_SAN_PHAM lúc build (xem README.md). Mặc định là chỗ giữ tên. */
+export const PRODUCT_NAME = resolveProductName(process.env.NEXT_PUBLIC_TEN_SAN_PHAM);
+
 /** Địa chỉ API FastAPI. Mặc định là máy cục bộ để demo chạy không cần Internet. */
 export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 

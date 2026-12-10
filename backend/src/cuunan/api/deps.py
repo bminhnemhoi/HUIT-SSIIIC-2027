@@ -37,6 +37,37 @@ def get_actor(
     return Actor(ActorKind.HUMAN, x_actor_id[:64], role)
 
 
+ActorDep = Annotated[Actor, Depends(get_actor)]
+
+# Người bấm nút mà không gửi X-Actor-*: nhật ký ghi rõ là không rõ danh tính, không ghi nhầm là hệ thống.
+UNKNOWN_ACTOR = Actor(ActorKind.HUMAN, "khong-ro-danh-tinh")
+
+
+def get_optional_actor(
+    x_actor_id: Annotated[str | None, Header()] = None,
+    x_actor_role: Annotated[str | None, Header()] = None,
+) -> Actor:
+    """Như ``get_actor`` khi có header; thiếu header thì là ``UNKNOWN_ACTOR`` thay vì 401."""
+    if not x_actor_id and not x_actor_role:
+        return UNKNOWN_ACTOR
+    return get_actor(x_actor_id, x_actor_role)
+
+
+OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
+
+# Diễn tập bơm tin tổng hợp vào bàn trực đang chạy và đổi đồng hồ của hệ thống. Người xưng vai trò thì phải là chỉ
+# huy hoặc quản trị. Bản web GĐ0 chưa gửi danh tính trên nút phát lại, nên thiếu header vẫn được và nhật ký ghi
+# ``khong-ro-danh-tinh`` (header GĐ0 là tự khai, không phải xác thực; GĐ1 bắt buộc đăng nhập). Dừng phát lại là hướng
+# an toàn: không bao giờ bị từ chối vì danh tính.
+REHEARSAL_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
+
+
+def get_rehearsal_operator(actor: OptionalActorDep) -> Actor:
+    if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
+        raise HTTPException(403, "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
+    return actor
+
+
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
-ActorDep = Annotated[Actor, Depends(get_actor)]
+RehearsalDep = Annotated[Actor, Depends(get_rehearsal_operator)]
