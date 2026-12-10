@@ -269,10 +269,24 @@ export const DEPTH_VI: Record<string, string> = {
   tren_2m: "trên 2 m",
 };
 
-/** Luật xếp mức: giữ mã gốc để đối chiếu nhật ký, thêm mô tả ngắn. */
+/**
+ * Luật xếp mức: giữ mã gốc để đối chiếu nhật ký, thêm mô tả ngắn (cùng ý với backend `triage/scoring.py`; kiểm thử
+ * `test/rule-vocab.test.mjs` đòi mọi mã ở đó có mô tả).
+ */
 export const RULE_VI: Record<string, string> = {
+  R_TINH_MANG_MAC_KET_NUOC_LEN: "tính mạng: mắc kẹt khi nước chưa rút",
+  R_TINH_MANG_TRE_SO_SINH_NUOC: "tính mạng: có trẻ sơ sinh trong vùng nước",
+  R_TINH_MANG_KHONG_TU_DI_CHUYEN: "tính mạng: người không tự di chuyển được trong vùng nước",
+  R_TINH_MANG_CAP_CUU_Y_TE: "tính mạng: cần cấp cứu y tế",
+  R_TINH_MANG_SAT_LO: "tính mạng: sạt lở, sập nhà có người ở hiện trường",
+  R_TINH_MANG_NGUOI_GIA_NUOC_LEN: "tính mạng: người già khi nước đang lên",
+  R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP: "tính mạng: mất liên lạc với người khó tự sơ tán trong vùng nước",
+  R_KEU_CUU: "kêu cứu nhưng chưa rõ nguy hiểm cụ thể: người trực gọi lại",
   R_BAO_DA_AN_TOAN: "có tin báo đã an toàn",
+  R_TIN_LAN_TRUYEN: "chỉ có tin chia sẻ lại, chưa có tin báo trực tiếp",
   R_THIEU_VI_TRI: "thiếu vị trí",
+  R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",
+  R_VUNG_NGAP_MINH_HOA: "dựa trên vùng ngập minh họa: gọi lại xác minh",
   R_CHI_NHU_YEU_PHAM: "chỉ cần nhu yếu phẩm",
 };
 
