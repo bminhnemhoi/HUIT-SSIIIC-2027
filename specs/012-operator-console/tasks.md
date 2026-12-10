@@ -1,0 +1,368 @@
+---
+description: "Danh sách việc của F12 — Bàn trực xã: hàng đợi, bản đồ và bảng bằng chứng"
+---
+
+# Tasks: F12 — Bàn trực xã: hàng đợi, bản đồ và bảng bằng chứng
+
+**Đầu vào (Input)**: `specs/012-operator-console/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa. Vai và giờ là đề xuất; Vai A phân người.
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC.
+
+- Kiểm thử ghi "(đỏ)" phải đỏ trên mã hiện tại trước khi cài đặt.
+- Kiểm thử ghi "(khóa hành vi)" dành cho hành vi đã đúng trong mã: xanh ngay, và giữ hành vi đó khỏi bị phá.
+- Kiểm thử trình duyệt với máy chủ thật tự bỏ qua có thông báo khi máy chủ không chạy (như `web/e2e/smoke.spec.ts`);
+  khi đó việc kiểm tay theo quickstart.md thay thế cho tới lúc có kiểm thử với máy chủ giả lập ở GĐ1.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, "### Kiểm thử (viết trước)" đứng trước
+"### Cài đặt". Việc đã có trong mã ở commit f79e2cc nằm ở Phase 2.
+
+**Đối chiếu mã**: commit `f79e2cc` ngày 10/12/2026 (cùng commit với mục "Hiện trạng" của spec).
+
+## Định dạng dòng việc
+
+```text
+- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
+- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
+```
+
+- `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
+- Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
+  D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại.
+- Mỗi việc ≤ 4h. Mã việc không đánh lại số.
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: có tệp nền bản đồ trên máy demo và móc để kiểm thử trình duyệt đọc được bản đồ. Kiểm thử máy chủ mới của
+F12 gom vào `backend/tests/test_operator_console.py` để không đụng tệp kiểm thử của F01, F03, F13 đang sửa song song;
+dùng lại fixture `center`, `clock`, `commander`, `operator` ở `backend/tests/conftest.py` và tin tổng hợp `MSG_A`,
+`MSG_B` ở `backend/tests/test_center_flow.py`. Không làm lại phần gợi ý địa chỉ và vị trí ứng viên (đang làm — nhánh
+feat/goong-geo).
+
+- [ ] T001 [GĐ0] [Vai E] [~1h] Tải nền bản đồ ngoại tuyến khung Đông Đắk Lắk kèm phông chữ và biểu tượng bằng lệnh tải nền có sẵn, chép sang USB của buổi demo, ghi kích thước và ngày tải vào README của thư mục nền — web/scripts/fetch-tiles.mjs, web/public/tiles/README.md — DoD: web/public/tiles/vn-dak-lak.pmtiles có trên laptop demo và trên USB; trang /basemap-status báo có nền; git status không thấy tệp nền (web/.gitignore dòng 32); nếu tối 10/12 không có Internet hoặc công cụ cắt nền thì báo Vai A ngay
+- [ ] T002 [P] [GĐ0] [Vai D] [~0,5h] Móc kiểm thử bản đồ: khi NEXT_PUBLIC_E2E=1 thì gắn đối tượng bản đồ vào window.__cuunanMap để kiểm thử trình duyệt đọc nguồn, lớp và khung nhìn — web/src/components/map/incident-map.tsx — DoD: không có móc khi biến tắt; pnpm lint và pnpm typecheck sạch; T028 đọc được móc
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: phần đã có ở commit f79e2cc; mọi story dựa vào đây.
+
+- [x] T003 [GĐ0] [Vai D] [~4h] Bàn trực ba vùng hàng đợi, bản đồ, chi tiết kèm phím tắt J và K — web/src/components/console/desk-view.tsx — bằng chứng: web/src/components/console/desk-view.tsx:96-143, web/e2e/smoke.spec.ts (ca "Bàn trực tải đủ ba vùng")
+- [x] T004 [GĐ0] [Vai B] [~2h] Luồng sự kiện đẩy từ kho; giao diện nhận sự kiện, làm mới truy vấn và nối lại sau 3 giây — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — bằng chứng: backend/src/cuunan/api/main.py:295-309, web/src/lib/events.tsx:73-136
+- [x] T005 [GĐ0] [Vai B] [~1h] Khóa xếp hàng đợi P1, chờ người duyệt, P2, P3 rồi U giảm dần ở máy chủ — backend/src/cuunan/triage/scoring.py — bằng chứng: backend/src/cuunan/triage/scoring.py:274-279, backend/src/cuunan/service/center.py:783-784 (chưa có kiểm thử; T011 bổ sung)
+- [x] T006 [GĐ0] [Vai D] [~4h] Bản đồ có lớp vùng ngập, vòng vị trí, đội, sự vụ, ô thông tin, chú giải và nền lưới khi thiếu tệp nền — web/src/components/map/incident-map.tsx — bằng chứng: web/src/components/map/incident-map.tsx:144-226, web/src/components/map/incident-map.tsx:431-471
+- [x] T007 [GĐ0] [Vai D] [~1h] Nhãn nguồn live, cached, rules và nhãn chế độ vận hành trên thanh trạng thái — web/src/components/console/marks.tsx, web/src/components/app-header.tsx — bằng chứng: web/src/components/console/marks.tsx:39-70, web/src/components/app-header.tsx:112-128, web/e2e/smoke.spec.ts:47
+- [x] T008 [GĐ0] [Vai B] [~1h] Chi tiết sự vụ chỉ trả cờ có liên lạc, không trả số điện thoại — backend/src/cuunan/service/views.py — bằng chứng: backend/tests/test_api.py::test_post_message_and_ticket, backend/src/cuunan/service/views.py:64
+- [x] T009 [GĐ0] [Vai E] [~1h] Kiểm thử khói ba vùng có chặn mọi yêu cầu ra ngoài máy — web/e2e/smoke.spec.ts — bằng chứng: web/e2e/smoke.spec.ts:25-61 (commit f79e2cc)
+- [x] T010 [GĐ0] [Vai D] [~1h] Lệnh tải nền bản đồ theo khung và điểm báo tình trạng nền — web/scripts/fetch-tiles.mjs, web/src/app/basemap-status/route.ts — bằng chứng: web/scripts/fetch-tiles.mjs:32, web/src/app/basemap-status/route.ts:16-22
+
+**Điểm dừng**: nền tảng sẵn sàng; các story dưới đây làm song song được theo vai.
+
+---
+
+## Phase 3: User Story 1 — Hàng đợi sự vụ cập nhật trực tiếp [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: thứ tự hàng đợi được khóa bằng kiểm thử; bàn trực tự nối lại sau khi máy chủ khởi động lại; có bộ đếm
+tin vào và sự vụ; nhãn "P1 quá hạn" đúng sự thật; có số đo trễ trên trình duyệt.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_operator_console.py -k "queue or credibility or events or health"`;
+`cd web && pnpm test:e2e operator-console.spec.ts`
+
+### Kiểm thử (viết trước)
+
+- [ ] T011 [P] [US1] [GĐ0] [Vai B] [~1h] Kiểm thứ tự của center.queue() với sự vụ dựng trực tiếp trong kho: P1, CHO_NGUOI_DUYET, P2, P3, chưa xếp; cùng mức thì U giảm dần; P1 tin cậy 0,2 đứng trước P2 tin cậy 0,9 có U cao hơn (khóa hành vi) — backend/tests/test_operator_console.py (mới) — DoD: test_queue_order_priority_then_urgency, test_low_credibility_p1_stays_above_p2 xanh
+- [ ] T012 [US1] [GĐ0] [Vai B] [~0,5h] Kiểm kho mới (giả máy chủ vừa khởi động lại) nhận since 300 lớn hơn số cuối thì vẫn trả mọi sự kiện từ đầu (đỏ) — backend/tests/test_operator_console.py — DoD: test_events_since_beyond_last_seq_restarts đỏ trên mã hiện tại, xanh sau T017
+- [ ] T013 [US1] [GĐ0] [Vai B] [~0,5h] Kiểm /health có số tin vào: MSG_A và MSG_B gộp một sự vụ, tin em bé 2 tháng thành sự vụ thứ hai, cho 3 tin vào và 2 sự vụ (đỏ) — backend/tests/test_operator_console.py — DoD: test_health_counts_messages_and_incidents đỏ, xanh sau T018; test_health_and_meta vẫn xanh
+- [ ] T014 [P] [US1] [GĐ0] [Vai E] [~1,5h] Kiểm thử trình duyệt với máy chủ thật: ca "tre cap nhat" gửi 10 tin tổng hợp và đo tới lúc mã phiếu hiện; ca "bo dem tin vao" (đỏ); ca "go nhan qua han" phát lại S1 tốc độ cao, duyệt phương án bằng danh tính chi_huy rồi kiểm nhãn P1 quá hạn biến mất (đỏ) — web/e2e/operator-console.spec.ts (mới) — DoD: chặn mạng ngoài như smoke.spec.ts; bỏ qua có thông báo khi máy chủ không chạy; số đo trễ ghi vào quickstart.md; ít nhất 9 trên 10 lần ≤ 2 giây [Mục tiêu]
+- [ ] T015 [US1] [GĐ1] [Vai B] [~0,5h] Kiểm sự kiện chào phiên: mỗi kết nối nhận trước tiên sự kiện mang mã phiên máy chủ và số thứ tự cuối; kết nối đầu không phát lại cả lịch sử (đỏ) — backend/tests/test_operator_console.py — DoD: test_event_stream_hello_has_boot_id đỏ, xanh sau T022
+- [ ] T016 [P] [US1] [GĐ1] [Vai E] [~2h] Khung máy chủ giả lập cho kiểm thử trình duyệt (trả /health, /api/meta, /api/incidents, /api/teams, /api/reference/flood-zones từ dữ liệu tổng hợp; thay luồng sự kiện bằng luồng giả do kiểm thử điều khiển) và ba ca "noi lai sau khoi dong lai", "go nhan qua han tat dinh", "thu tu ngay khi co su kien" (đỏ) — web/e2e/fixtures/console.ts (mới), web/e2e/operator-console-mock.spec.ts (mới) — DoD: chạy không cần máy chủ thật; 0 yêu cầu ra ngoài; ba ca đỏ trên mã hiện tại, xanh sau T019, T021, T023
+
+### Cài đặt
+
+- [ ] T017 [US1] [GĐ0] [Vai B] [~0,5h] events_since trả từ đầu khi since lớn hơn số cuối của kho — backend/src/cuunan/store/memory.py — DoD: T012 xanh; uv run pytest -q và uv run pyright src sạch
+- [ ] T018 [US1] [GĐ0] [Vai B] [~0,5h] /health thêm trường messages là số tin trong kho — backend/src/cuunan/api/main.py — DoD: T013 xanh; chạy pnpm gen:api để cập nhật kiểu ở web
+- [ ] T019 [US1] [GĐ0] [Vai B] [~0,5h] Giao diện nối lại: lần mở lại luồng thì làm mới mọi truy vấn; số thứ tự theo số máy chủ gửi kể cả khi nhỏ hơn số đã thấy; "Cập nhật trực tiếp" chỉ hiện khi luồng đang mở — web/src/lib/events.tsx — DoD: quickstart.md bước 5 đạt khi kiểm tay (tắt rồi bật máy chủ, gửi tin, sự vụ hiện ≤ 10 giây không tải lại trang); pnpm lint và pnpm typecheck sạch
+- [ ] T020 [US1] [GĐ0] [Vai B] [~0,5h] Bộ đếm "N tin vào · M sự vụ (K đang mở)" ở đầu hàng đợi, đọc từ /health và danh sách sự vụ — web/src/components/console/queue.tsx — DoD: ca "bo dem tin vao" của T014 xanh
+- [ ] T021 [US1] [GĐ0] [Vai D] [~1h] Nhãn và dải "P1 quá hạn" chỉ cho P1 chưa có đội: gỡ khỏi danh sách quá hạn khi sự vụ sang ASSIGNED, EN_ROUTE hoặc đóng; dải đếm bỏ sự vụ đã có đội — web/src/lib/events.tsx, web/src/components/console/queue.tsx, web/src/components/console/incident-detail.tsx — DoD: ca "go nhan qua han" của T014 xanh
+- [ ] T022 [US1] [GĐ1] [Vai B] [~1,5h] Mã phiên máy chủ và sự kiện chào phiên; kết nối đầu bắt đầu từ số cuối thay vì phát lại tới 5000 sự kiện; giao diện so mã phiên để đồng bộ lại — backend/src/cuunan/api/main.py, backend/src/cuunan/store/memory.py, web/src/lib/events.tsx — DoD: T015 xanh; ca "noi lai sau khoi dong lai" của T016 xanh
+- [ ] T023 [US1] [GĐ1] [Vai D] [~0,5h] Giao diện sắp lại hàng đợi ngay khi nhận sự kiện, cùng khóa với máy chủ, không chờ lần tải lại — web/src/lib/events.tsx — DoD: ca "thu tu ngay khi co su kien" của T016 xanh
+
+**Điểm dừng**: User Story 1 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 4: User Story 2 — Bảng bằng chứng của sự vụ đang chọn [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: bảng bằng chứng có nguyên văn tin đã che số, dấu bằng chứng được trích, phiên bản bộ luật và mô hình của
+chính quyết định.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_operator_console.py -k detail`
+
+### Kiểm thử (viết trước)
+
+- [ ] T024 [US2] [GĐ0] [Vai B] [~1h] Kiểm chi tiết sự vụ của tin không dấu có "SDT 0900000123" và tên cũ Hòa Thịnh, Tây Hòa, Phú Yên: mỗi tin có văn bản chứa "[SĐT]" và không chứa "0900000123"; quyết định có evidence_ids, ruleset_version, model_version (đỏ) — backend/tests/test_operator_console.py — DoD: test_detail_has_masked_original_text, test_detail_marks_cited_evidence đỏ, xanh sau T026
+- [ ] T025 [P] [US2] [GĐ0] [Vai E] [~1h] Kiểm thử trình duyệt ca "bang bang chung": mở sự vụ của tin ở T024, thấy nguyên văn có "[SĐT]", dòng "Tên cũ người dân dùng", dấu "được trích trong lý do", phiên bản bộ luật, nhãn nguồn, nhãn chế độ; trang không có "0900000123" (đỏ) — web/e2e/operator-console.spec.ts — DoD: đỏ trên mã hiện tại, xanh sau T026 và T027
+
+### Cài đặt
+
+- [ ] T026 [US2] [GĐ0] [Vai B] [~1h] Chi tiết sự vụ trả thêm văn bản đã che của từng tin (lấy từ kho tin), evidence_ids, ruleset_version, model_version của quyết định — backend/src/cuunan/service/views.py, backend/src/cuunan/api/main.py — DoD: T024 xanh; test_post_message_and_ticket vẫn xanh; danh sách và luồng sự kiện không có văn bản tin; chạy pnpm gen:api
+- [ ] T027 [US2] [GĐ0] [Vai D] [~1,5h] Bảng bằng chứng hiện nguyên văn tin đã gộp, dấu "được trích trong lý do", phiên bản bộ luật và mô hình của quyết định; mã được trích không khớp bằng chứng nào (như "ev-none") thì bỏ qua — web/src/components/console/incident-detail.tsx — DoD: T025 xanh; pnpm lint và pnpm typecheck sạch
+
+**Điểm dừng**: User Story 2 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 5: User Story 3 — Bản đồ ngoại tuyến, khóa trong địa bàn, trung thực về vị trí [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: có nền bản đồ khi rút mạng; khung nhìn khóa trong địa bàn, không lớp ranh giới nào hiện; sự vụ chồng nhau
+gom thành cụm; vòng bất định đúng cỡ với tọa độ tâm xã.
+
+**Kiểm thử độc lập**: `cd web && NEXT_PUBLIC_E2E=1 pnpm test:e2e offline-map.spec.ts` trên máy đã có tệp nền và máy chủ chạy
+
+### Kiểm thử (viết trước)
+
+- [ ] T028 [P] [US3] [GĐ0] [Vai E] [~2h] Kiểm thử trình duyệt bản đồ với máy chủ thật và mạng ngoài bị chặn, đọc qua móc của T002: ca "nen va lop" (nguồn nền, vùng ngập, sự vụ, đội đều có đối tượng); ca "khoa khung" (kéo ra biển, thu nhỏ hết mức, khung nhìn vẫn trong khung địa bàn cộng lề, không lớp ranh giới, nhãn tên biển hay địa danh đảo nào hiện); ca "gom cum" (phát lại S1, tổng số đếm của cụm, chấm lẻ và "chưa có tọa độ" bằng tổng sự vụ); ca "vong bat dinh"; ca "nhan tong hop" (đỏ khi thiếu tệp nền) — web/e2e/offline-map.spec.ts (mới) — DoD: 0 yêu cầu ra ngoài; đỏ trên mã hiện tại; xanh trên laptop demo sau T001, T032, T033, T034
+- [ ] T029 [P] [US3] [GĐ1] [Vai B] [~0,5h] Kiểm chi tiết sự vụ ở bàn trực mang uncertainty_m do hàm của F08 tính (F08 T016, T017): tọa độ tâm xã 3000 m, tọa độ người dân gửi hoặc người trực ghim 100 m, không rõ vị trí thì rỗng; F12 không tính lại — backend/tests/test_operator_console.py — DoD: test_console_location_uses_f08_uncertainty xanh sau khi F08 T017 gộp
+- [ ] T030 [US3] [GĐ1] [Vai B] [~0,5h] Kiểm bảng bằng chứng của bàn trực hiện nguồn vùng ngập "dữ liệu tổng hợp" và trọng số 0 do F10 ghi (F10 T006); F12 không sửa tệp sổ bằng chứng — backend/tests/test_operator_console.py — DoD: test_synthetic_flood_evidence_says_synthetic xanh sau khi F10 T006 gộp
+- [ ] T031 [US3] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "ngoai dia ban": sự vụ có tọa độ 21.0285, 105.8542 không được vẽ, bản đồ không bay tới, số "chưa có vị trí dùng được" tăng một (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ trên mã hiện tại, xanh sau T038
+
+### Cài đặt
+
+- [ ] T032 [US3] [GĐ0] [Vai D] [~1h] Khóa khung nhìn: giới hạn khung bằng khung địa bàn cộng lề 0,3 độ, mức thu nhỏ tối thiểu tính từ khung; tắt các lớp ranh giới, nhãn tên biển và địa danh đảo của nền — web/src/components/map/incident-map.tsx, web/src/lib/config.ts — DoD: ca "khoa khung" của T028 xanh; kiểm tay theo quickstart.md bước 4
+- [ ] T033 [US3] [GĐ0] [Vai D] [~2h] Gom cụm sự vụ: số đếm trên cụm, màu theo mức cao nhất trong cụm; bấm cụm thì phóng tới mức tách được, hoặc mở danh sách mã phiếu khi các sự vụ trùng một điểm — web/src/components/map/incident-map.tsx, web/src/components/map/geo.ts — DoD: ca "gom cum" của T028 xanh; ô thông tin của chấm lẻ giữ nguyên
+- [ ] T034 [US3] [GĐ0] [Vai D] [~0,5h] Vòng bất định cỡ cấp xã (3 km) cho mọi tọa độ tâm xã (số nhà, thôn, xã) kèm chú thích "vị trí ước lượng theo tâm xã"; tọa độ người dân gửi hoặc người trực ghim giữ 0,1 km; sửa chú thích "khớp backend" ở bảng bán kính và báo F17 (PR #9) vì bản tin cảnh báo dùng cùng bảng — web/src/lib/vocab.ts, web/src/components/map/geo.ts — DoD: ca "vong bat dinh" của T028 xanh
+- [ ] T036 [US3] [GĐ1] [Vai D] [~0,5h] Bản đồ vẽ vòng theo uncertainty_m của máy chủ, bỏ bảng bán kính ở giao diện — web/src/components/map/geo.ts, web/src/lib/vocab.ts — DoD: ca "vong bat dinh" của T028 vẫn xanh
+- [ ] T038 [US3] [GĐ1] [Vai D] [~0,5h] Bỏ qua tọa độ ngoài khung địa bàn khi vẽ và khi bay tới; đếm vào "chưa có vị trí dùng được"; dòng hàng đợi gắn "thiếu vị trí" — web/src/components/map/geo.ts, web/src/components/map/incident-map.tsx, web/src/components/console/queue.tsx — DoD: T031 xanh
+
+**Điểm dừng**: User Story 3 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 6: User Story 4 — Lọc nhiều xã [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: chọn nhiều xã, kể cả gõ tên cũ không dấu; hàng đợi, bản đồ và bộ đếm lọc cùng nhau.
+
+**Kiểm thử độc lập**: `cd web && pnpm test:e2e operator-console-mock.spec.ts -g "loc nhieu xa"`
+
+### Kiểm thử (viết trước)
+
+- [ ] T039 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "loc nhieu xa": ba xã và một sự vụ chưa gán xã, chọn hai, gõ "hoa thinh", sự vụ chưa gán xã vẫn hiện trong nhóm "Chưa rõ xã", tải lại trang vẫn giữ lựa chọn (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ, xanh sau T042
+- [ ] T040 [P] [US4] [GĐ1] [Vai B] [~0,5h] Kiểm danh mục xã cho ô lọc: mỗi xã mới kèm các tên cũ đã gộp; tìm "hoa thinh" ra xã mới tương ứng (đỏ) — backend/tests/test_operator_console.py — DoD: test_communes_list_maps_old_names đỏ, xanh sau T041
+
+### Cài đặt
+
+- [ ] T041 [US4] [GĐ1] [Vai B] [~1h] Điểm đọc danh mục xã có tên cũ, lấy từ dữ liệu đơn vị hành chính của F08 — backend/src/cuunan/api/main.py — DoD: T040 xanh; chạy pnpm gen:api
+- [ ] T042 [US4] [GĐ1] [Vai D] [~3h] Ô chọn nhiều xã có gợi ý tên cũ không dấu; lọc hàng đợi, bản đồ và bộ đếm; nhớ lựa chọn trong trình duyệt — web/src/components/console/commune-filter.tsx (mới), web/src/components/console/desk-view.tsx — DoD: T039 xanh
+
+**Điểm dừng**: User Story 4 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 7: User Story 5 — Hàng rà soát hộ chưa rõ tình trạng và ô độ phủ [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: hàng rà soát hộ tách khỏi hàng đợi sự vụ, ô độ phủ đúng phép đếm. Story đang chờ quyết (#13 mục 11): nếu
+nhóm chọn chỉ trình bày trên slide thì phase này giữ ở GĐ1; nếu nhóm bỏ hẳn thì xóa phase và ghi lý do ở spec.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_household_review.py`
+
+### Kiểm thử (viết trước)
+
+- [ ] T043 [P] [US5] [GĐ1] [Vai B] [~1h] Kiểm hàng rà soát hộ: thứ tự A, B, C, D theo spec; không hộ nào sinh sự vụ; "Ở lại, an toàn" quá 6 giờ thành "Mất liên lạc"; độ phủ bằng số hộ đã rõ chia số hộ trong vùng ngập (đỏ) — backend/tests/test_household_review.py (mới) — DoD: test_review_queue_order_vulnerable_first, test_household_never_creates_incident, test_safe_status_expires_to_lost_contact, test_coverage_counts_known_over_flood_zone đỏ, xanh sau T046 và T047
+- [ ] T044 [P] [US5] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập: thẻ "Rà soát hộ" và ô độ phủ (đỏ) — web/e2e/household-review.spec.ts (mới) — DoD: đỏ, xanh sau T048
+
+### Cài đặt
+
+- [ ] T045 [US5] [GĐ1] [Vai E] [~1,5h] Sổ hộ tổng hợp cho S1 có đặc điểm xếp hàng và trạng thái ban đầu — data/scenarios/S1-dong-dak-lak-2025-11/households.json (mới) — DoD: chỉ dữ liệu tổng hợp, không họ tên thật, số điện thoại dạng 0900000xxx; python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11 xanh
+- [ ] T046 [US5] [GĐ1] [Vai B] [~3h] Hợp đồng HouseholdStatus, hàng rà soát, hết hạn theo đồng hồ hệ thống và độ phủ — backend/src/cuunan/service/households.py (mới), backend/src/cuunan/domain/models.py — DoD: T043 xanh; không có đường nào từ hộ sang tạo sự vụ
+- [ ] T047 [US5] [GĐ1] [Vai B] [~1h] Điểm đọc hàng rà soát và độ phủ; lệnh "Đề nghị cử người kiểm tra" chỉ tạo đề nghị chờ chi_huy theo luồng của F14 — backend/src/cuunan/api/main.py — DoD: T043 xanh; đề nghị đi qua POL-004
+- [ ] T048 [US5] [GĐ1] [Vai D] [~3h] Thẻ "Rà soát hộ" tách khỏi hàng đợi sự vụ và ô độ phủ cạnh bộ đếm — web/src/components/console/household-review.tsx (mới), web/src/components/console/queue.tsx — DoD: T044 xanh
+
+**Điểm dừng**: User Story 5 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 8: User Story 6 — Thẻ chuyển giao đến đúng nơi [GĐ1] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: gợi ý nơi nhận theo loại nguy hiểm bằng bảng luật cố định; người ghi nhận, hệ thống không tự gửi.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_handoff.py`
+
+### Kiểm thử (viết trước)
+
+- [ ] T049 [P] [US6] [GĐ1] [Vai B] [~1h] Kiểm chuyển giao: gợi ý nơi nhận theo nguy hiểm; ghi nhận chỉ nhận tác nhân là người, đúng một bản ghi HANDOFF:GHI_NHAN kể cả khi bấm hai lần cùng nơi nhận, mức không đổi, hộp thư đi không thêm gì (đỏ) — backend/tests/test_handoff.py (mới) — DoD: test_handoff_suggests_agency_by_hazard, test_handoff_record_is_human_only_and_logged_once đỏ, xanh sau T051
+- [ ] T050 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "the chuyen giao" (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ, xanh sau T052
+
+### Cài đặt
+
+- [ ] T051 [US6] [GĐ1] [Vai B] [~2h] Bảng luật nơi nhận và lệnh ghi nhận chuyển giao — backend/src/cuunan/service/handoff.py (mới), backend/src/cuunan/api/main.py — DoD: T049 xanh
+- [ ] T052 [US6] [GĐ1] [Vai D] [~2h] Thẻ chuyển giao trong bảng chi tiết với nút gọi và nút "Đã chuyển" — web/src/components/console/handoff-card.tsx (mới), web/src/components/console/incident-detail.tsx — DoD: T050 xanh
+
+**Điểm dừng**: User Story 6 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T053 [GĐ0] [Vai A] [~0,5h] Khai báo AI cho bản nháp spec F12 và phần mã GĐ0 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/012-operator-console và các tệp mã GĐ0 của F12
+- [ ] T054 [GĐ0] [Vai E] [~1h] Diễn tập rút mạng theo quickstart.md trên laptop demo; ghi số đo SC-001, SC-002, SC-006; cập nhật bảng Hiện trạng của spec — specs/012-operator-console/quickstart.md — DoD: kết quả ghi vào quickstart.md và mục Hiện trạng của spec.md trước 16:00 11/12
+- [ ] T055 [GĐ1] [Vai E] [~2h] Chạy kiểm thử trình duyệt trong CI (phối hợp F27), dùng máy chủ giả lập để không cần máy chủ thật — .github/workflows/ci.yml — DoD: job e2e chạy operator-console-mock.spec.ts trên mỗi PR
+- [ ] T056 [GĐ1] [Vai D] [~2h] Khả năng tiếp cận: hàng đợi không lồng nút trong listbox, tương phản chữ đạt mức AA, mức trên bản đồ có chữ chứ không chỉ có màu — web/src/components/console/queue.tsx, web/src/components/map/incident-map.tsx — DoD: công cụ kiểm khả năng tiếp cận của trình duyệt không còn lỗi nghiêm trọng
+- [ ] T057 [GĐ1] [Vai D] [~1,5h] Nhãn vị trí "ngoài địa bàn, hỏi lại" và "vị trí ứng viên" trên bảng chi tiết, làm sau khi F08 và nhánh feat/goong-geo vào — web/src/components/console/incident-detail.tsx — DoD: hiện đúng nhãn với dữ liệu giả lập; trình duyệt không gọi dịch vụ ngoài
+- [ ] T058 [GĐ1] [Vai D] [~1h] Nhãn nguồn lớp ngập theo thuộc tính source của từng vùng (dữ liệu tổng hợp hoặc EMSR848) khi F10 thêm lớp thật — web/src/components/map/incident-map.tsx — DoD: chú giải và ô thông tin ghi đúng nguồn với cả hai loại vùng
+- [ ] T059 [GĐ1] [Vai B] [~1,5h] Danh tính trên luồng sự kiện và các điểm đọc nếu F26 chọn đòi danh tính — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — DoD: luồng không có danh tính bị từ chối; bàn trực vẫn nối được
+- [ ] T060 [GĐ1] [Vai A] [~0,5h] Khai báo AI cho phần mã GĐ1 của F12 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho các tệp mã GĐ1
+
+---
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Thứ tự theo rủi ro cho buổi demo. Lỗi lộ ngay trên sân khấu và rủi ro uy tín đi trước: không có nền bản đồ, bản đồ lộ
+vùng biển đảo, luồng không nối lại sau khi khởi động lại máy chủ, 49 chấm chồng lên 15 điểm, nhãn "P1 quá hạn" sai.
+Tiêu chí nguyên văn của danh mục đi sau, kiểm thử khóa hành vi đi cuối. Mỗi kiểm thử đứng trước việc sửa nó.
+
+Tổng 19,5h: Vai B 6h, Vai D 6,5h, Vai E 6,5h, Vai A 0,5h. Vai B và Vai D còn việc GĐ0 của F01, F03, F08, F13, nên Vai A
+cần xác nhận số giờ này tối 10/12.
+
+Nếu thiếu người, cắt theo thứ tự sau:
+
+1. Bộ đếm: T013, T018, T020 (1,5h).
+2. T011: hành vi đã đúng trong mã, chỉ mất lớp khóa.
+3. T034.
+4. T025: khi đó kiểm tay theo quickstart.md bước 6.
+
+Không cắt T001, T032, T033, T012, T017, T019, T021, T054. Việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối.
+
+Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm vi GĐ0, chờ Vai A duyệt:
+
+- **Đếm và ẩn tọa độ ngoài địa bàn** (AC-F12-15): khóa khung của T032 đã chặn bản đồ bay ra ngoài địa bàn; việc đưa
+  sự vụ đó về `NEED_INFO` thuộc F08.
+- **Cỡ vòng do máy chủ tính** (phần máy chủ của AC-F12-14): T034 đã sửa phần nhìn thấy ở giao diện.
+- **Kiểm thử trình duyệt với máy chủ giả lập**: cần dựng khung giả lập khoảng 2h. Ở GĐ0, phần nối lại sau khởi động lại
+  được kiểm tay theo quickstart.md bước 5.
+
+- T001 · Vai E · ~1h · tải nền bản đồ, chép USB (tối 10/12, cần Internet)
+- T012 · Vai B · ~0,5h · kiểm kho mới nhận since cũ (đỏ)
+- T017 · Vai B · ~0,5h · events_since trả từ đầu khi since vượt số cuối
+- T019 · Vai B · ~0,5h · giao diện nối lại, làm mới mọi truy vấn
+- T002 · Vai D · ~0,5h · móc kiểm thử bản đồ
+- T028 · Vai E · ~2h · kiểm thử trình duyệt bản đồ ngoại tuyến (đỏ)
+- T032 · Vai D · ~1h · khóa khung nhìn, tắt lớp ranh giới, nhãn tên biển và địa danh đảo
+- T033 · Vai D · ~2h · gom cụm sự vụ
+- T034 · Vai D · ~0,5h · vòng cỡ cấp xã cho tọa độ tâm xã
+- T014 · Vai E · ~1,5h · kiểm thử trình duyệt trễ, bộ đếm, nhãn quá hạn (đỏ)
+- T021 · Vai D · ~1h · gỡ nhãn P1 quá hạn khi đã có đội
+- T024 · Vai B · ~1h · kiểm chi tiết có tin gốc đã che, bằng chứng được trích (đỏ)
+- T025 · Vai E · ~1h · kiểm thử trình duyệt bảng bằng chứng (đỏ)
+- T026 · Vai B · ~1h · chi tiết trả văn bản đã che, evidence_ids, phiên bản
+- T027 · Vai D · ~1,5h · bảng bằng chứng hiện tin gốc và dấu trích
+- T011 · Vai B · ~1h · kiểm thứ tự hàng đợi (khóa hành vi)
+- T013 · Vai B · ~0,5h · kiểm /health có số tin vào (đỏ)
+- T018 · Vai B · ~0,5h · /health thêm messages
+- T020 · Vai B · ~0,5h · bộ đếm tin vào, sự vụ
+- T053 · Vai A · ~0,5h · khai báo AI
+- T054 · Vai E · ~1h · diễn tập rút mạng, cập nhật Hiện trạng
+
+### GĐ1 (13/12 → 07/01)
+
+Tổng 39h: Vai A 0,5h, Vai B 15h, Vai D 14h, Vai E 9,5h. Thứ tự: khung giả lập và các phần lùi từ GĐ0
+trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát hộ sau khi nhóm chốt #13 mục 11, thẻ chuyển giao cuối.
+
+- T016 · Vai E · ~2h · khung máy chủ giả lập và ba ca nối lại, quá hạn, thứ tự (đỏ)
+- T015 · Vai B · ~0,5h · kiểm sự kiện chào phiên (đỏ)
+- T022 · Vai B · ~1,5h · mã phiên, sự kiện chào phiên, kết nối đầu từ số cuối
+- T023 · Vai D · ~0,5h · sắp lại hàng đợi ngay khi nhận sự kiện
+- T031 · Vai E · ~1h · kiểm thử tọa độ ngoài địa bàn (đỏ)
+- T038 · Vai D · ~0,5h · bỏ qua và đếm tọa độ ngoài địa bàn
+- T029 · Vai B · ~0,5h · kiểm vòng bất định lấy từ hàm của F08
+- T036 · Vai D · ~0,5h · bản đồ vẽ vòng theo uncertainty_m
+- T030 · Vai B · ~0,5h · kiểm nguồn bằng chứng vùng ngập tổng hợp do F10 ghi
+- T055 · Vai E · ~2h · kiểm thử trình duyệt trong CI
+- T039 · Vai E · ~1h · kiểm thử lọc nhiều xã (đỏ)
+- T040 · Vai B · ~0,5h · kiểm danh mục xã có tên cũ (đỏ)
+- T041 · Vai B · ~1h · điểm đọc danh mục xã
+- T042 · Vai D · ~3h · ô chọn nhiều xã
+- T043 · Vai B · ~1h · kiểm hàng rà soát hộ (đỏ)
+- T044 · Vai E · ~1h · kiểm thử thẻ Rà soát hộ (đỏ)
+- T045 · Vai E · ~1,5h · sổ hộ tổng hợp cho S1
+- T046 · Vai B · ~3h · hàng rà soát, hết hạn, độ phủ
+- T047 · Vai B · ~1h · điểm đọc hàng rà soát và đề nghị cử người
+- T048 · Vai D · ~3h · thẻ Rà soát hộ và ô độ phủ
+- T049 · Vai B · ~1h · kiểm chuyển giao (đỏ)
+- T050 · Vai E · ~1h · kiểm thử thẻ chuyển giao (đỏ)
+- T051 · Vai B · ~2h · bảng luật nơi nhận, lệnh ghi nhận
+- T052 · Vai D · ~2h · thẻ chuyển giao
+- T056 · Vai D · ~2h · khả năng tiếp cận
+- T057 · Vai D · ~1,5h · nhãn ngoài địa bàn và vị trí ứng viên (sau F08 và nhánh feat/goong-geo)
+- T058 · Vai D · ~1h · nhãn nguồn lớp ngập theo từng vùng (sau F10)
+- T059 · Vai B · ~1,5h · danh tính trên luồng sự kiện (nếu F26 đòi)
+- T060 · Vai A · ~0,5h · khai báo AI GĐ1
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F12-01 | `web/e2e/operator-console.spec.ts` (ca "tre cap nhat", sẽ viết) | T014 |
+| AC-F12-02 | `web/e2e/offline-map.spec.ts` (ca "nen va lop", sẽ viết); `web/e2e/smoke.spec.ts` (đã có, chặn mạng ngoài) | T001, T002, T009, T028 |
+| AC-F12-03 | `backend/tests/test_operator_console.py::test_queue_order_priority_then_urgency` (sẽ viết); `web/e2e/operator-console-mock.spec.ts` (ca "thu tu ngay khi co su kien", GĐ1) | T011, T016, T023 |
+| AC-F12-04 | `backend/tests/test_operator_console.py::test_detail_has_masked_original_text`, `backend/tests/test_operator_console.py::test_detail_marks_cited_evidence` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung"); `web/e2e/smoke.spec.ts` (nhãn chế độ, đã có) | T024, T025, T026, T027 |
+| AC-F12-05 | `backend/tests/test_operator_console.py::test_events_since_beyond_last_seq_restarts` (GĐ0), `backend/tests/test_operator_console.py::test_event_stream_hello_has_boot_id` (GĐ1); `web/e2e/operator-console-mock.spec.ts` (ca "noi lai sau khoi dong lai", GĐ1) | T012, T015, T016, T017, T019, T022 |
+| AC-F12-06 | `backend/tests/test_operator_console.py::test_health_counts_messages_and_incidents` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bo dem tin vao") | T013, T014, T018, T020 |
+| AC-F12-07 | `web/e2e/operator-console.spec.ts` (ca "go nhan qua han", GĐ0); `web/e2e/operator-console-mock.spec.ts` (ca "go nhan qua han tat dinh", GĐ1) | T014, T016, T021 |
+| AC-F12-08 | `backend/tests/test_operator_console.py::test_low_credibility_p1_stays_above_p2` (sẽ viết) | T011 |
+| AC-F12-09 | `backend/tests/test_operator_console.py::test_detail_has_masked_original_text` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung") | T024, T025, T026, T027 |
+| AC-F12-10 | `backend/tests/test_operator_console.py::test_detail_marks_cited_evidence` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung") | T024, T025, T026, T027 |
+| AC-F12-11 | `backend/tests/test_api.py::test_post_message_and_ticket` (đã có); `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (đã có, kho tin) | T008 |
+| AC-F12-12 | `web/e2e/offline-map.spec.ts` (ca "khoa khung", sẽ viết) | T028, T032 |
+| AC-F12-13 | `web/e2e/offline-map.spec.ts` (ca "gom cum", sẽ viết) | T028, T033 |
+| AC-F12-14 | `web/e2e/offline-map.spec.ts` (ca "vong bat dinh", GĐ0); `backend/tests/test_operator_console.py::test_console_location_uses_f08_uncertainty` (GĐ1) | T028, T029, T034, T036 |
+| AC-F12-15 | `web/e2e/operator-console-mock.spec.ts` (ca "ngoai dia ban", GĐ1) | T031, T038 |
+| AC-F12-16 | `web/e2e/offline-map.spec.ts` (ca "nhan tong hop", GĐ0); `backend/tests/test_operator_console.py::test_synthetic_flood_evidence_says_synthetic` (GĐ1) | T028, T030 |
+| AC-F12-17 | `web/e2e/operator-console-mock.spec.ts` (ca "loc nhieu xa"); `backend/tests/test_operator_console.py::test_communes_list_maps_old_names` | T039, T040, T041, T042 |
+| AC-F12-18 | `backend/tests/test_household_review.py::test_review_queue_order_vulnerable_first`, `backend/tests/test_household_review.py::test_household_never_creates_incident`; `web/e2e/household-review.spec.ts` | T043, T044, T045, T046, T047, T048 |
+| AC-F12-19 | `backend/tests/test_household_review.py::test_safe_status_expires_to_lost_contact`, `backend/tests/test_household_review.py::test_coverage_counts_known_over_flood_zone`; `web/e2e/household-review.spec.ts` | T043, T044, T045, T046, T047, T048 |
+| AC-F12-20 | `backend/tests/test_handoff.py::test_handoff_suggests_agency_by_hazard`, `backend/tests/test_handoff.py::test_handoff_record_is_human_only_and_logged_once`; `web/e2e/operator-console-mock.spec.ts` (ca "the chuyen giao") | T049, T050, T051, T052 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- Phase 1 không phụ thuộc gì; T001 cần Internet và phải xong tối 10/12. T028 cần T001 (nền) và T002 (móc).
+- Phase 2 đã xong.
+- User Story 1, 2, 3 làm song song theo vai: Vai B làm máy chủ và phần nối lại (T011–T013, T017–T020, T024, T026);
+  Vai D làm bản đồ và bảng bằng chứng (T002, T021, T027, T032–T034); Vai E làm kiểm thử trình duyệt và nền (T001, T014,
+  T025, T028, T054).
+- Trong mỗi story: kiểm thử đỏ trước, cài đặt sau. T020 cần T018; T027 cần T026 (kiểu sinh lại bằng pnpm gen:api).
+- Phối hợp ngoài F12:
+  - T029 và T030 chỉ đọc kết quả của F08 (T016, T017) và F10 (T006); F12 không sửa tệp của hai tính năng đó (bỏ hai
+    việc trùng khi tích hợp ngày 10/12);
+  - T057 chờ F08 và nhánh feat/goong-geo;
+  - T059 chờ câu trả lời của F26 về danh tính khi đọc;
+  - T055 làm cùng người giữ F27.
+- GĐ1: T016 (khung giả lập) đứng trước T031, T039, T050; User Story 5 chờ nhóm chốt #13 mục 11.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+Sáng 11/12, ba vai cùng lúc:
+  Vai B: T012 → T017 → T019, rồi T024 → T026
+  Vai D: T002 → T032 → T033 → T034, rồi T021 → T027
+  Vai E: T028 (sau T001, T002), rồi T014 → T025, cuối ngày T054
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+- Bản tối thiểu cho 12/12 gồm: nền bản đồ trên máy demo, khung nhìn khóa, gom cụm, luồng nối lại sau khi khởi động lại
+  máy chủ, nhãn quá hạn đúng sự thật. Đó là năm điều giám khảo nhìn thấy ngay. Bảng bằng chứng có tin gốc và dấu trích
+  là phần thêm điểm tiếp theo, bộ đếm sau cùng.
+- Mỗi lần gộp vào nhánh chính: `uv run pytest -q`, `pnpm lint && pnpm typecheck && pnpm build` phải xanh. Kiểm thử trình
+  duyệt chạy trên laptop demo vì CI chưa chạy chúng (T055 ở GĐ1).
+- 16:00 11/12: đóng băng mã. T054 chạy trên bản đã đóng băng, ghi kết quả vào quickstart.md và mục Hiện trạng.
+
+## Ghi chú (Notes)
+
+- Không sửa `docs/FEATURES.md`, `.specify/`, `tools/`, `AGENTS.md`. Nhãn ETA "ma trận tính sẵn" ở màn điều động thuộc
+  F14, không thuộc F12.
+- Tệp nền bản đồ không commit; mỗi máy demo tải hoặc chép từ USB.
+- Dữ liệu trong kiểm thử là dữ liệu tổng hợp; số điện thoại chỉ dạng 0900000xxx.
