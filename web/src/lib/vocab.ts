@@ -153,13 +153,17 @@ function known<T extends string>(map: Record<T, string>, code: string): code is 
  * Câu bằng chứng để hiện cho người trực. Backend ghi mã vào câu (fusion/evidence.py): tin báo là
  * "Tin {report_id} qua {kênh} ({loại người báo})", gọi lại không có ghi chú thì chỉ có mã kết quả. Đổi các mã đó sang
  * nhãn ở trên (ví dụ "qua web (khong_ro)" thành "qua kênh Web (chưa rõ người báo)"); câu khác dạng hay mã lạ giữ nguyên.
+ * Gọi lại không có ghi chú thì kết quả đã hiện ở thẻ cạnh tiêu đề (incident-detail.tsx), nên dòng này ghi
+ * "Không có ghi chú" thay vì lặp lại nhãn.
  */
 export function evidenceDetailVi(e: Pick<EvidenceItem, "type" | "detail" | "callback_result">): string {
   const m = /^Tin (\S+) qua ([a-z_]+) \(([a-z_]+)\)$/.exec(e.detail);
   if (m && known(CHANNEL_VI, m[2]) && known(SENDER_VI, m[3])) {
     return `Tin ${m[1]} qua kênh ${CHANNEL_VI[m[2]]} (${SENDER_VI[m[3]]})`;
   }
-  if (e.type === "goi_lai" && known(CALLBACK_VI, e.detail)) return CALLBACK_VI[e.detail];
+  if (e.type === "goi_lai" && known(CALLBACK_VI, e.detail)) {
+    return e.detail === e.callback_result ? "Không có ghi chú" : CALLBACK_VI[e.detail];
+  }
   return e.detail;
 }
 
@@ -333,6 +337,16 @@ function asText(v: unknown): string {
   return typeof v === "string" ? v : JSON.stringify(v);
 }
 
+/**
+ * Lý do gộp tin do backend ghi (fusion/dedup.py). "cùng nhóm nguoi_gia, benh_nen" mang mã nhóm dễ tổn thương: đổi
+ * sang nhãn của VULNERABLE_VI; mã lạ và lý do khác giữ nguyên.
+ */
+function mergeReasonVi(reason: string): string {
+  const m = /^cùng nhóm (.+)$/.exec(reason);
+  if (!m) return reason;
+  return "cùng nhóm " + m[1].split(", ").map((c) => (known(VULNERABLE_VI, c) ? VULNERABLE_VI[c] : c)).join(", ");
+}
+
 /** Một dòng nhật ký quyết định → câu tiếng Việt ngắn. Giữ mã gốc ở `code` để đối chiếu. */
 export function describeLedger(e: LedgerEntry): { title: string; detail: string } {
   const p = e.payload ?? {};
@@ -354,12 +368,15 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
     return { title: t, detail: asText(p.plan_id) + (p.note ? ` · ${asText(p.note)}` : "") };
   }
   switch (a) {
-    case "MSG:RECEIVED":
-      return { title: "Nhận tin", detail: `${asText(p.channel)} · ${asText(p.msg_id)}` };
+    case "MSG:RECEIVED": {
+      const channel = asText(p.channel);
+      return { title: "Nhận tin", detail: `kênh ${known(CHANNEL_VI, channel) ? CHANNEL_VI[channel] : channel} · ${asText(p.msg_id)}` };
+    }
     case "EXTRACT":
       return { title: "Trích xuất", detail: `nguồn ${asText(p.source)}, độ tin cậy ${asText(p.confidence)}` };
     case "MERGE":
-      return { title: "Gộp tin vào sự vụ", detail: Array.isArray(p.reasons) ? (p.reasons as string[]).join(", ") : "" };
+      // Lý do ngăn bằng "; " vì lý do "cùng nhóm …" tự chứa dấu phẩy
+      return { title: "Gộp tin vào sự vụ", detail: Array.isArray(p.reasons) ? p.reasons.map((r) => mergeReasonVi(asText(r))).join("; ") : "" };
     case "TRIAGE":
       return {
         title: `Xếp mức ${label(PRIORITY_VI, p.category as Priority)}`,
