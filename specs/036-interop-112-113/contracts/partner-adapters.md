@@ -1,0 +1,109 @@
+# Hợp đồng: bộ nối đối tác, bản giả lập, hộp thư đi, chữ ký đường truyền, luật gửi đối tác (F36)
+
+**Ngày**: 2026-12-10 | **Spec**: [../spec.md](../spec.md) | **Mã**: `backend/src/cuunan/interop/adapters/`, `outbox.py`, `httpsig.py`, `sim/`; luật ở `backend/src/cuunan/policy/rules/pol_gui_doi_tac.py`
+
+## 1. Giao diện bộ nối
+
+```text
+class PartnerAdapter(Protocol):
+    partner_kind: Literal["tong_dai_113", "tong_dai_112", "vndms", "ioc_tinh"]
+    simulated: bool                                   # True với bản giả lập; giao diện hiện "mô phỏng"
+
+    def deliver(self, delivery: InteropDelivery, body: bytes, headers: Mapping[str, str]) -> DeliveryReceipt
+        # Gửi một lần; không tự thử lại (hộp thư đi lo việc thử lại).
+    def health(self) -> AdapterHealth                 # {reachable, last_ok_at, simulated}
+```
+
+`DeliveryReceipt`: `outcome` ∈ {`ok`, `retry`, `fail`}, `http_status`, `acceptance_code`, `error_code`. Bộ nối thật của 113 có thêm bước chuyển
+đổi `handoff/v1` → chuẩn của 113 khi có (research.md R-01); trước đó bộ nối thật gửi đúng `handoff/v1`.
+
+Sổ bộ nối chọn theo `PartnerProfile.adapter` và `CUUNAN_INTEROP_MODE`:
+
+| `INTEROP_MODE` | `adapter = sim` | `adapter = real` |
+|---|---|---|
+| `tat` | không gửi; việc gửi ở `cho` | không gửi |
+| `sim` | bản giả lập | bản giả lập (giao diện ghi "mô phỏng"), kèm cảnh báo cấu hình |
+| `real` | bản giả lập | bộ nối thật nếu đủ điều kiện mục 4; không thì không khởi động |
+
+## 2. Hộp thư đi
+
+```text
+vòng lặp (trong cuunan-interop serve, dừng khi chế độ OFFLINE):
+    d = lấy một dòng state='cho' và next_attempt_at <= now, theo (priority, next_attempt_at), khóa dòng (SKIP LOCKED)
+    d.state = 'dang_gui'; attempts += 1
+    r = adapter.deliver(d, body, headers)                 # headers theo mục 3
+    ghi INTEROP:DELIVERY_ATTEMPT
+    ok    → d.state = 'xong', lưu acceptance_code; thẻ: da_gui + INTEROP:HANDOFF_SENT, INTEROP:HANDOFF_ACK
+    retry → còn lượt: d.state = 'cho', next_attempt_at = now + min(2^attempts, 60) giây; hết lượt: như fail
+    fail  → d.state = 'that_bai'; thẻ: that_bai; ghi INTEROP:DELIVERY_FAILED; phát sự kiện cho bàn trực
+```
+
+Khóa chống trùng `(partner_id, idempotency_key)` duy nhất, nên hai lần đề xuất trùng không tạo hai dòng (AC-F36-25).
+
+## 3. Chữ ký đường truyền (RFC 9421) và mã băm thân (RFC 9530)
+
+Mọi yêu cầu đẩy tới đối tác có:
+
+| Tiêu đề | Giá trị |
+|---|---|
+| `Content-Type` | `application/xml` (gói EDXL-DE) |
+| `Content-Digest` | `sha-256=:<base64>:` |
+| `Idempotency-Key` | `InteropDelivery.idempotency_key` |
+| `Signature-Input` | `sig1=("@method" "@target-uri" "content-digest" "content-type" "idempotency-key");created=…;keyid="<key_id>";alg="rsa-v1_5-sha256"` (hoặc `ecdsa-p256-sha256`) |
+| `Signature` | `sig1=:<base64>:` ký bằng khóa ký của đơn vị |
+
+Bản giả lập kiểm chữ ký và mã băm bằng bộ khóa công bố, sai thì trả 401; bộ kiểm thử hợp đồng có ca sửa một byte của thân.
+
+## 4. Điều kiện chạy bộ nối thật
+
+Bộ nối thật của một đối tác chỉ được tạo khi đủ cả bốn: `CUUNAN_INTEROP_MODE = real`; `run_mode = ops` (F35); hồ sơ đối tác `hieu_luc` với
+`adapter = real` và `delivery_url` dùng `https`; khóa ký `hieu_luc` có nhãn `that`. Thiếu điều nào thì `cuunan-interop serve` in
+"không khởi động bộ nối thật của <đối tác>: thiếu <điều kiện>" và dùng trạng thái `tat` cho đối tác đó (AC-F36-28).
+
+Biến thêm vào `REAL_ADAPTER_VARS` của F35 (phòng diễn tập từ chối khởi động):
+
+| Biến | Vi phạm khi |
+|---|---|
+| `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE` | có giá trị |
+| `CUUNAN_INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | có giá trị |
+| `CUUNAN_INTEROP_MODE` | bằng `real` (`sim`, `tat` được phép) |
+
+## 5. Bản giả lập (`cuunan-interop sim`)
+
+```text
+cuunan-interop sim --partner tong_dai_113|tong_dai_112|vndms|ioc_tinh [--port 8300] [--fault delay=5|reject|duplicate|down|malformed]
+```
+
+- Nhận `POST /deliver`: kiểm chữ ký đường truyền, `Content-Digest`, lược đồ gói; trả mã tiếp nhận `MP-<113|112|VNDMS|IOC>-<6 số>`; nhận lại
+  cùng `Idempotency-Key` thì 409 với mã cũ.
+- Với thẻ: sau 30, 120, 300 giây `[Mục tiêu]` (chia theo tốc độ khi chạy cùng trình phát lại) gửi `da_nhan`, `da_dieu_luc_luong`, `da_dong`
+  về `callback.status_url`, ký mã truy cập bằng khóa riêng của bản giả lập (hồ sơ mô phỏng trong `data/reference/interop/sim_partners.json`).
+- Điểm điều khiển cục bộ `POST /_sim/fault` (chỉ nghe `127.0.0.1`) đổi chế độ lỗi lúc chạy; `GET /_sim/received` trả các gói đã nhận cho
+  kiểm thử.
+- Mọi trả lời có tiêu đề `X-Cuunan-Simulated: true`.
+
+## 6. Luật gửi đối tác (số do chủ F18 cấp; tên tạm `pol_gui_doi_tac`)
+
+Áp cho `ProposedAction.action == "GUI_DOI_TAC"`. Kiểm theo thứ tự, gặp kết luận đầu tiên thì dừng:
+
+| # | Điều kiện | Kết luận |
+|---|---|---|
+| 1 | `actor_kind` ∈ {`model`, `system`} | `CHAN` |
+| 2 | `direction == "keo"` và `actor_kind != "partner"` | `CHAN` |
+| 3 | `field_names` có tên ngoài `field_names` của hồ sơ phiên bản `profile_version` | `CHAN` |
+| 4 | `includes_contact` và hồ sơ không `allow_contact` | `CHAN` |
+| 5 | `content_kind == "mcp_tool"` và `field_names` có trường văn bản tự do | `CHAN` |
+| 6 | `doc_status == "Actual"` và (`adapter_kind == "simulator"` hoặc `run_mode == "drill"` hoặc `key_label != "that"`) | `CHAN` |
+| 7 | hồ sơ không ở `hieu_luc` hoặc thỏa thuận hết hạn | `CHAN` |
+| 8 | `direction == "day"` và (`approval_id` rỗng hoặc `approver_role` ∉ {`chi_huy`, `chi_huy_tinh`}) | `HOI_NGUOI` |
+| 9 | còn lại | `CHO_PHEP` |
+
+Kiểm thử `backend/tests/policy/test_pol_gui_doi_tac.py` có một ca cho mỗi dòng và ca biên cho thứ tự (ví dụ thiếu duyệt và có trường lạ thì
+`CHAN`, không phải `HOI_NGUOI`).
+
+## 7. Bộ kiểm thử hợp đồng (`backend/tests/interop/contract/`)
+
+Tham số `adapter` ∈ {`sim`, `real`}; `real` cần `CUUNAN_INTEROP_REAL_<LOẠI>_URL` và khóa thật, thiếu thì `pytest.skip("chưa có kết nối thật")`.
+Ca cho mỗi đối tác: gửi gói hợp lệ nhận mã; gửi lại cùng khóa nhận cùng mã; thân bị sửa bị từ chối; gói hết hạn bị từ chối; chế độ `delay`
+(bộ nối hết giờ rồi thử lại), `reject` (thất bại hẳn), `duplicate`, `down` (thử lại tới hết lượt), `malformed` (trả lời sai khuôn là `retry`
+một lần rồi `fail`). Kết quả bản thật khi chưa có kết nối là "bỏ qua", không bao giờ là "đạt" (AC-F36-26).

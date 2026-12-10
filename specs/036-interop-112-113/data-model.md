@@ -1,0 +1,420 @@
+# Mô hình dữ liệu (Phase 1): F36 — Liên thông: OpenAPI, EDXL, CAP ký số, kết nối 112/113
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) | **Spec**: [spec.md](./spec.md)
+
+Mã mới nằm ở `backend/src/cuunan/interop/`. Giao diện cho đối tác, tiến trình gửi và máy chủ công cụ chạy ở tiến trình riêng
+`cuunan-interop serve`, dùng chung kho Postgres với `cuunan-api` (research.md R-10). Nhóm phụ thuộc `interop` là tùy chọn; bản demo GĐ0
+không cần (research.md R-20).
+
+## 1. Hợp đồng đã có mà F36 dùng
+
+| Hợp đồng | Của | F36 dùng thế nào |
+|---|---|---|
+| `Incident`, `Location`, `TriageDecision`, `EvidenceItem` | F01, F08, F10, F11 | Nguồn của bộ chiếu (mục 6) và của thẻ `handoff/v1` |
+| `ProposedAction`, `PolicyVerdict`, `check()` | F01, F18 | Mọi bản gửi và mọi lời đọc của đối tác; hành động mới `GUI_DOI_TAC` (mục 3) |
+| `DecisionLogEntry`, hàm chuẩn hóa và băm, `verify` | F02 | Bản ghi `INTEROP:*` (mục 7); chuỗi riêng của sổ lời gọi dùng cùng hàm băm |
+| `SitRep`, `SitRepNumbers`, `CAPAlert`, bản duyệt, `fingerprint` | F17 | Chỉ bản `da_duyet` có dấu vết khớp được ký, ánh xạ sang EDXL-SitRep, đóng gói |
+| `NationalOverview` | F33 | Nội dung không phải XML trong gói gửi đối tác cấp quốc gia |
+| Thẻ chuyển giao `HandoffCard`, `HANDOFF:GHI_NHAN` | F12 | Nguồn của `handoff/v1`; ghi nhận "đã gọi" giữ nguyên |
+| `IntakeItem`, `accept()`, `IntakeReceipt`, khóa chống trùng, che số | F05 | Dòng bản đồ tình nguyện và ca đối tác chuyển về đi vào như mọi tin |
+| Kho dữ liệu cá nhân, `contact_ref` | F05, `infra/db/schema.sql` | Lấy số liên lạc lúc gửi thẻ khi được phép; không chép số ra ngoài kho |
+| Bảng quyền, `require(op)`, `AUTH:TU_CHOI` | F26 | Thao tác `interop.*` cho người; chủ thể loại đối tác (mục 3) |
+| Chế độ vận hành | F19 | Tiến trình gửi dừng khi OFFLINE; chỉ đọc chế độ |
+| `run_mode`, `REAL_ADAPTER_VARS` | F35 | Bộ nối thật không chạy ở phòng diễn tập; biến mới vào danh sách (mục 3) |
+| Ba đồ thị, checkpointer | F03 | Đồ thị mới `interop_handoff` có `interrupt()` (research.md R-13) |
+
+## 2. Hợp đồng mới (`backend/src/cuunan/interop/models.py`)
+
+Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có múi giờ.
+
+### 2.1 `PartnerProfile` (một phiên bản)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `partner_id` | `str` | chữ thường, số, gạch nối, 3–64 ký tự; duy nhất; ví dụ `tong-dai-113-dak-lak` |
+| `kind` | `Literal["tong_dai_113", "tong_dai_112", "vndms", "ioc_tinh"]` | |
+| `display_name` | `str` | tên cơ quan, hiện trên giao diện và nhãn nguồn |
+| `version` | `int` | ≥ 1, tăng mỗi lần đổi |
+| `status` | `Literal["cho_kich_hoat", "hieu_luc", "tam_dung", "thu_hoi"]` | vòng đời ở mục 5.1 |
+| `area` | `AreaScope` | `{province_code}` hoặc `{commune_codes: list[str]}` (mã xã mới); không rỗng |
+| `scopes` | `frozenset[Scope]` | `Scope` ∈ {`incident.read`, `sitrep.read`, `cap.read`, `referral.write`, `handoff.status.write`, `calls.read_own`, `mcp.tools`} |
+| `field_names` | `frozenset[str]` | mỗi tên có trong danh mục trường (mục 6) |
+| `allow_contact` | `bool` | đúng chỉ khi `contact_phone` có trong `field_names` và thỏa thuận có cơ sở `khan_cap_tinh_mang_suc_khoe` |
+| `location_precision` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mặc định `luoi_100m` |
+| `accepts` | `frozenset[Literal["handoff", "cap", "sitrep", "overview"]]` | loại nội dung đối tác nhận khi đẩy |
+| `rate_limits` | `dict[Scope, int]` | lần mỗi phút; mặc định đọc 60, ghi 30 `[Mục tiêu]` |
+| `adapter` | `Literal["sim", "real"]` | `real` cần `delivery_url` |
+| `delivery_url` | `HttpUrl \| None` | địa chỉ nhận đẩy của đối tác thật; `https` bắt buộc |
+| `agreement_id` | `str` | thỏa thuận đã ký (2.2) |
+| `created_by`, `created_at` | `str`, `datetime` | `quan_tri` |
+| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | `chi_huy` khác `created_by` |
+| `narrowing` | `bool` | phiên bản này chỉ thu hẹp so với bản trước (phạm vi, trường, vùng, hạn); tính tự động |
+
+### 2.2 `DataSharingAgreement`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `agreement_id` | `str` | duy nhất |
+| `parties` | `list[str]` | tên hai cơ quan |
+| `purpose` | `str` | 20–2.000 ký tự |
+| `legal_basis` | `list[Literal["khan_cap_tinh_mang_suc_khoe", "nhiem_vu_co_quan_nha_nuoc", "khong_co_du_lieu_ca_nhan"]]` | ít nhất một; câu chữ chờ duyệt pháp lý (research.md Q8) |
+| `field_names` | `frozenset[str]` | trùng hoặc rộng hơn `PartnerProfile.field_names` của mọi phiên bản dùng thỏa thuận này |
+| `retention_days` | `int` | 1–3.650 |
+| `security_measures`, `responsibilities` | `str` | không rỗng |
+| `effective_from`, `effective_to` | `date` | `effective_to` > `effective_from` |
+| `contacts` | `list[ContactPoint]` | vai, họ tên, thư điện tử, số máy của đầu mối hai bên (dữ liệu cá nhân của cán bộ; chỉ `quan_tri`, `chi_huy` xem) |
+| `signed_sha256` | `str` | SHA-256 của bản thỏa thuận đã ký (tệp không lưu trong hệ thống) |
+| `template_version` | `str` | phiên bản mẫu thỏa thuận đã dùng |
+
+### 2.3 `PartnerKey`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `kid` | `str` | duy nhất trong đối tác |
+| `partner_id` | `str` | |
+| `alg` | `Literal["EdDSA", "ES256"]` | |
+| `public_jwk` | `dict` | khóa công khai dạng JWK; không có thành phần riêng tư (validator) |
+| `jkt` | `str` | dấu SHA-256 của JWK theo RFC 7638; so với `cnf.jkt` của mã |
+| `not_before`, `not_after` | `datetime` | tối đa 2 năm `[Mục tiêu]` |
+| `status` | `Literal["hieu_luc", "thu_hoi"]` | |
+| `revoked_at`, `revoked_by` | `datetime \| None`, `str \| None` | |
+
+### 2.4 `AccessGrant` (nội dung mã truy cập, RFC 9068)
+
+| Trường | Ràng buộc |
+|---|---|
+| `iss` | địa chỉ công khai của `cuunan-interop` |
+| `sub`, `client_id` | `partner_id` |
+| `aud` | `interop-v1` |
+| `iat`, `exp` | `exp - iat` = 600 giây `[Mục tiêu]` |
+| `jti` | ngẫu nhiên 128 bit |
+| `scope` | các phạm vi cách nhau bằng khoảng trắng; tập con của `PartnerProfile.scopes` lúc cấp |
+| `profile_version` | phiên bản hồ sơ lúc cấp |
+| `partner_kid` | khóa đã ký lời khẳng định |
+| `cnf.jkt` | bằng `PartnerKey.jkt`; mỗi yêu cầu phải có bằng chứng DPoP ký bằng đúng khóa đó |
+
+### 2.5 `PartnerCallRecord` (một dòng sổ lời gọi)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `seq` | `int` | tăng liên tục trong chuỗi `interop` |
+| `at` | `datetime` | giờ máy chủ |
+| `partner_id`, `kid` | `str \| None` | rỗng khi chưa xác định được bên gọi (lời khẳng định hỏng) |
+| `request_id` | `str` | trả lại cho đối tác trong tiêu đề và trong lỗi |
+| `method`, `route` | `str` | `route` là khuôn đường dẫn (ví dụ `/interop/v1/incidents/{id}`) |
+| `resource_id` | `str \| None` | mã sự vụ, mã thẻ, mã ca chuyển về |
+| `scope` | `Scope \| None` | phạm vi điểm gọi đòi |
+| `status_code` | `int` | |
+| `problem_code` | `str \| None` | mã lỗi (mục 2.15) |
+| `fields_hash` | `str \| None` | SHA-256 của danh sách tên trường đã trả, sắp thứ tự; rỗng khi lỗi |
+| `response_bytes`, `latency_ms` | `int` | |
+| `prev_hash`, `hash` | `str` | hàm băm của F02 trên dạng chuẩn hóa của mọi trường trên trừ `hash` |
+
+### 2.6 `SigningKey`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `key_id` | `str` | duy nhất; đưa vào `KeyName` và `kid` |
+| `label` | `Literal["that", "thi_diem", "dien_tap"]` | `that` chỉ khi chứng thư không tự cấp (validator kiểm người cấp khác chủ thể) |
+| `alg` | `Literal["rsa-sha256", "ecdsa-sha256"]` | |
+| `certificate_pem` | `str` | chứng thư X.509 |
+| `subject`, `issuer` | `str` | đọc từ chứng thư |
+| `not_before`, `not_after` | `datetime` | đọc từ chứng thư |
+| `status` | `Literal["cho_kich_hoat", "hieu_luc", "het_han", "thu_hoi"]` | đúng một khóa `hieu_luc` mỗi đơn vị tại một lúc |
+| `revoked_at` | `datetime \| None` | |
+| `added_by`, `activated_by` | `str`, `str \| None` | `quan_tri`, rồi `chi_huy` |
+
+Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_KEY_FILE` hay trên thiết bị (research.md R-03).
+
+### 2.7 `SignedDocument`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `doc_id` | `str` | duy nhất |
+| `kind` | `Literal["cap", "package"]` | |
+| `report_id` | `str \| None` | bản đã duyệt nguồn (F17); bắt buộc khi `kind = cap` |
+| `key_id` | `str` | khóa `hieu_luc` lúc ký |
+| `doc_status` | `Literal["Actual", "Exercise", "Test"]` | `Actual` chỉ khi khóa `that` và điều kiện của F17 đủ |
+| `sha256` | `str` | băm tệp đã ký |
+| `signed_at` | `datetime` | |
+| `content` | `bytes` | tệp đã ký |
+
+### 2.8 `DistributionPackage` và `PackageContent`
+
+`DistributionPackage`:
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `distribution_id` | `str` | `<sender_id>:<yyyymmddThhmmss>:<4 hex>` |
+| `sender_id` | `str` | `CUUNAN_INTEROP_SENDER_ID` |
+| `sent_at`, `expires_at` | `datetime` | `expires_at` theo loại (research.md R-05) |
+| `status` | `Literal["Actual", "Exercise", "Test"]` | bằng `doc_status` của mọi nội dung (validator) |
+| `kind` | `Literal["Report", "Update", "Request"]` | |
+| `recipients` | `list[str]` | mã đối tác, ít nhất một |
+| `contents` | `list[PackageContent]` | ít nhất một |
+| `xml` | `bytes` | gói đã dựng, đã qua kiểm lược đồ |
+| `sha256` | `str` | |
+
+`PackageContent`:
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `content_id` | `str` | |
+| `kind` | `Literal["sitrep", "cap", "handoff", "overview"]` | |
+| `mime_type` | `str` | `application/xml` cho `sitrep`, `cap`; `application/vnd.cuunan.handoff+json`, `application/vnd.cuunan.overview+json` cho hai loại còn lại |
+| `sha256`, `size` | `str`, `int` | tính trên chuỗi byte gốc |
+| `ref_id` | `str` | `report_id`, `handoff_id` hay mã bản tổng quan |
+| `doc_status` | `Literal["Actual", "Exercise", "Test"]` | |
+
+### 2.9 `HandoffV1`
+
+Thân thẻ trung lập gửi đối tác; định nghĩa đầy đủ, lược đồ và ví dụ ở contracts/handoff-v1.md. Chỉ chứa các khóa có trong
+`PartnerProfile.field_names` cùng các khóa bắt buộc của hợp đồng (`handoff_id`, `card_version`, `sent_at`, `doc_status`, `sender`).
+
+### 2.10 `PartnerHandoff` và `PartnerHandoffStatus`
+
+`PartnerHandoff`:
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `handoff_id` | `str` | duy nhất |
+| `incident_id` | `str` | |
+| `partner_id`, `profile_version` | `str`, `int` | hồ sơ `hieu_luc` lúc đề xuất và lúc duyệt |
+| `card_version` | `int` | tăng khi dữ liệu thẻ đổi |
+| `idempotency_key` | `str` | SHA-256 của (`incident_id`, `partner_id`, `card_version`) |
+| `field_names` | `frozenset[str]` | các khóa thực sự có trong bản gửi |
+| `includes_contact` | `bool` | đúng chỉ khi `allow_contact` của hồ sơ đúng và người duyệt đánh dấu |
+| `contact_ref` | `str \| None` | khóa vào kho dữ liệu cá nhân; không bao giờ chứa số |
+| `state` | `Literal["cho_duyet", "tu_choi_duyet", "da_duyet", "dang_gui", "da_gui", "that_bai"]` | vòng đời ở mục 5.2 |
+| `proposed_by`, `proposed_at` | `str`, `datetime` | `truc_xa`, `chi_huy` |
+| `approved_by`, `approved_role`, `approved_at` | `str \| None`, `Role \| None`, `datetime \| None` | `chi_huy` |
+| `rejected_by`, `rejected_reason` | `str \| None`, `str \| None` | |
+| `acceptance_code` | `str \| None` | mã của đối tác; mã của bản giả lập có tiền tố `MP-` |
+| `simulated` | `bool` | theo bộ nối |
+| `statuses` | `list[PartnerHandoffStatus]` | theo thứ tự nhận |
+| `data_drift` | `bool` | dữ liệu sự vụ hiện tại khác bản đã gửi (tính lúc đọc) |
+
+`PartnerHandoffStatus`: `status` ∈ {`da_nhan`, `da_dieu_luc_luong`, `da_dong`, `tu_choi`}, `at` (giờ của đối tác), `received_at` (giờ máy
+chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự do).
+
+### 2.11 `InteropDelivery` (một dòng hộp thư đi liên thông)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `delivery_id` | `str` | |
+| `partner_id` | `str` | |
+| `content_kind` | `Literal["handoff", "cap", "sitrep", "package", "overview"]` | |
+| `ref_id` | `str` | `handoff_id`, `doc_id` hay `distribution_id` |
+| `idempotency_key` | `str` | duy nhất theo (`partner_id`, `idempotency_key`) |
+| `priority` | `int` | 0 thẻ chuyển giao, 1 CAP, 2 báo cáo và gói, 3 bản tổng quan |
+| `state` | `Literal["cho", "dang_gui", "xong", "that_bai"]` | |
+| `attempts`, `max_attempts` | `int`, `int` | thẻ 8, còn lại theo hạn 24 giờ `[Mục tiêu]` |
+| `next_attempt_at` | `datetime \| None` | |
+| `last_error` | `str \| None` | mã lỗi ngắn, không nội dung |
+| `acceptance_code` | `str \| None` | |
+| `simulated` | `bool` | |
+| `approval_id` | `str` | bản duyệt đã cho phép việc gửi; dòng được ghi cùng giao dịch với bản duyệt |
+
+### 2.12 `VolunteerMapSource` và `ColumnMap`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `source_id` | `str` | duy nhất |
+| `name` | `str` | hiện trong nhãn nguồn và bảng bằng chứng |
+| `terms` | `str` | điều khoản sử dụng đã đọc; bắt buộc, không rỗng |
+| `terms_url` | `HttpUrl \| None` | |
+| `columns` | `ColumnMap` | `text: list[str]` (ghép bằng " · "), `lat`, `lon`, `address`, `time`, `row_id`, `phone` (đều tùy chọn trừ `text` hoặc cặp `lat`, `lon`) |
+| `reliability` | `Literal["chua_danh_gia", "thap", "vua"]` | mặc định `chua_danh_gia`; không có mức "cao" |
+| `reliability_set_by` | `str \| None` | `quan_tri` |
+| `pull_url` | `HttpUrl \| None` | GĐ3 |
+| `pull_enabled` | `bool` | chỉ có tác dụng ở ONLINE |
+| `etag` | `str \| None` | |
+
+### 2.13 `VolunteerImport`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `import_id` | `str` | |
+| `source_id` | `str` | nguồn có `terms` |
+| `file_sha256` | `str` | tệp gốc không lưu |
+| `file_kind` | `Literal["csv", "geojson"]` | |
+| `rows_total`, `accepted`, `duplicate`, `updated` | `int` | `updated`: dòng cùng mã dòng nhưng nội dung khác |
+| `rejected` | `list[RowRejection]` | `{row: int, reason: Literal["thieu_noi_dung_va_vi_tri", "toa_do_sai", "dong_hong", "qua_dai"]}` |
+| `imported_by`, `started_at`, `finished_at` | `str`, `datetime`, `datetime \| None` | |
+
+### 2.14 `ReferralIn` (thân yêu cầu của đối tác chuyển ca về)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `partner_ref` | `str` | khóa chống trùng của đối tác, 1–128 ký tự |
+| `commune_code` | `str` | thuộc `area` của hồ sơ |
+| `text` | `str` | 1–2.000 ký tự |
+| `location` | `{lat: float, lon: float} \| {address: str} \| None` | |
+| `caller_phone` | `str \| None` | vào kho dữ liệu cá nhân qua cổng của F05 |
+| `received_at` | `datetime` | giờ đối tác nhận cuộc gọi |
+
+Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối, trả `FIELD_FORBIDDEN`.
+
+### 2.15 `Problem` (thân lỗi, RFC 9457, `application/problem+json`)
+
+`type` = `urn:cuunan:problem:<code>`, `code`, `title` (tiếng Việt), `status`, `detail`, `request_id`. Danh sách `code` đóng:
+`ASSERTION_INVALID`, `ASSERTION_REPLAYED`, `CLOCK_SKEW`, `KEY_UNKNOWN`, `KEY_REVOKED`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `DPOP_INVALID`,
+`PARTNER_SUSPENDED`, `PARTNER_REVOKED`, `AGREEMENT_EXPIRED`, `PROFILE_OUTDATED`, `SCOPE_MISSING`, `OUT_OF_AREA`, `FIELD_NOT_ALLOWED`,
+`FIELD_FORBIDDEN`, `RATE_LIMITED`, `NOT_FOUND`, `CONFLICT`, `INVALID_BODY`. Câu tiếng Việt của từng mã ở contracts/partner-api.md mục 3.
+
+## 3. Thay đổi ở hợp đồng của tính năng khác (mỗi dòng có việc riêng; cùng chủ spec trừ F01, F02, F10, F14, F17, F18, F26, F27)
+
+| Chỗ | Thay đổi | Chủ |
+|---|---|---|
+| `ActorKind` | thêm `partner` | F01 (Minh Ngô) |
+| `Channel` | thêm `ban_do_tinh_nguyen`, `doi_tac` | F01 (Minh Ngô) |
+| `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) |
+| `EvidenceType` | thêm `ban_do_tinh_nguyen` (trọng số 0, tính là nguồn gián tiếp) | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
+| Luật chính sách | luật gửi đối tác mới (số do chủ F18 cấp), contracts/partner-adapters.md mục 6 | F18 (Minh Ngô) |
+| Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
+| Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
+| Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17 | F17 (Hiếu Ngô) |
+| Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
+| Cổng vào đối tác | đường vào `cuunan-interop serve`, tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |
+| Thẻ chuyển giao | nút gửi điện tử, hộp xem trước, chip trạng thái, mã tiếp nhận, trạng thái "theo 113", huy hiệu "mô phỏng" | F12 |
+| Màn báo cáo | nút tải CAP đã ký, tải gói EDXL, gửi cho đối tác | F17 (giao diện S09; phần F36 làm) |
+| Danh sách biến bộ nối thật | thêm các biến `CUUNAN_INTEROP_*` ở research.md R-15 | F35 |
+| Trung tâm tỉnh | nút gửi bản tổng quan cho đối tác cấp quốc gia | F33 |
+| Ca chuyển về cho xã có nút biên | máy chủ nhận, chuyển theo đường đồng bộ | F34 |
+
+## 4. Bảng Postgres (F27 bật Postgres từ GĐ2)
+
+| Bảng | Cột chính | Ghi chú |
+|---|---|---|
+| `interop_agreement` | các trường của 2.2 (đầu mối ở cột `contacts_enc`, mã hóa như `pii.contact`) | |
+| `interop_partner_version` | các trường của 2.1, khóa `(partner_id, version)` | Chỉ một phiên bản `hieu_luc` mỗi đối tác (chỉ mục duy nhất một phần) |
+| `interop_partner_key` | các trường của 2.3 | Duy nhất `(partner_id, kid)` |
+| `interop_jti` | `partner_id`, `jti`, `exp` | Khóa chính `(partner_id, jti)`; dọn dòng hết hạn mỗi giờ |
+| `interop_rate_bucket` | `partner_id`, `scope`, `tokens`, `updated_at` | Cập nhật nguyên tử khi chạy nhiều tiến trình |
+| `interop_call_log` | các trường của 2.5 | Trigger chặn `UPDATE`, `DELETE`; chỉ mục `(partner_id, at)` |
+| `interop_signing_key` | các trường của 2.6 | Chỉ một khóa `hieu_luc` |
+| `interop_signed_document` | các trường của 2.7 | |
+| `interop_package` | các trường của 2.8, nội dung ở bảng con `interop_package_content` | |
+| `interop_handoff` | các trường của 2.10 trừ `statuses` | Duy nhất `(partner_id, idempotency_key)` |
+| `interop_handoff_status` | `handoff_id`, các trường của `PartnerHandoffStatus` | |
+| `interop_delivery` | các trường của 2.11 | Chỉ mục một phần `(priority, next_attempt_at) WHERE state IN ('cho')`; duy nhất `(partner_id, idempotency_key)` |
+| `interop_volunteer_source` | các trường của 2.12 | |
+| `interop_volunteer_import` | các trường của 2.13 | |
+
+Không bảng nào có cột số điện thoại; số của dòng bản đồ và ca chuyển về nằm ở `pii.contact` qua cổng của F05.
+
+## 5. Vòng đời
+
+### 5.1 Hồ sơ đối tác
+
+```text
+(nhập) → cho_kich_hoat ──(chi_huy khác người nhập kích hoạt)──► hieu_luc ⇄ tam_dung
+                                                                   │
+                                                                   └──► thu_hoi (kết thúc)
+Phiên bản mới: tạo ở cho_kich_hoat; bản cũ vẫn hieu_luc tới khi bản mới được kích hoạt.
+Ngoại lệ thu hẹp (narrowing = true): bản mới thay ngay, mã đang dùng bị từ chối với PROFILE_OUTDATED và đối tác lấy mã mới.
+Thỏa thuận quá effective_to: mọi phiên bản dùng thỏa thuận đó coi như tam_dung (AGREEMENT_EXPIRED).
+```
+
+### 5.2 Thẻ chuyển giao gửi đối tác
+
+```text
+(đề xuất) → cho_duyet ──(chi_huy từ chối)──► tu_choi_duyet
+               │
+               └──(chi_huy duyệt; luật CHO_PHEP)──► da_duyet → dang_gui ──(2xx, 409)──► da_gui ──(trạng thái đối tác)──► da_gui
+                                                                  │
+                                                                  └──(hết lượt thử, 4xx khác)──► that_bai
+```
+
+Đề xuất lại sau `that_bai` hay khi `data_drift` tạo thẻ mới với `card_version` tăng.
+
+### 5.3 Việc gửi liên thông
+
+`cho → dang_gui → xong`, hoặc `dang_gui → cho` (lỗi tạm thời, `next_attempt_at` lùi dần), hoặc `→ that_bai` (hết lượt hay lỗi hẳn).
+
+### 5.4 Khóa ký của đơn vị
+
+`cho_kich_hoat → hieu_luc → het_han` theo `not_after`; `hieu_luc → thu_hoi` bất cứ lúc nào.
+
+## 6. Danh mục trường (`backend/src/cuunan/interop/fields.py`)
+
+| Tên trường | Nguồn | Dữ liệu cá nhân | Văn bản tự do | Dùng cho |
+|---|---|---|---|---|
+| `incident_id` | `Incident.incident_id` | Không | Không | đọc, thẻ, công cụ |
+| `ticket_code` | mã phiếu chính (F05) | Không | Không | đọc, thẻ |
+| `commune_code`, `commune_name` | `Location` (F08) | Không | Không | đọc, thẻ, công cụ |
+| `priority` | `TriageDecision.category` | Không | Không | đọc, thẻ, công cụ |
+| `priority_rule_codes` | mã luật trúng (F11), không lời | Không | Không | đọc, thẻ, công cụ |
+| `state` | `Incident.state` | Không | Không | đọc, thẻ, công cụ |
+| `people_count` | `Incident.people_count` | Không | Không | đọc, thẻ, công cụ |
+| `hazards` | `ExtractedRequest.hazards` | Không | Không | đọc, thẻ, công cụ |
+| `vulnerable` | cờ nhóm dễ tổn thương | Nhạy cảm khi kèm vị trí chính xác | Không | đọc, thẻ, công cụ |
+| `water_trend` | `ExtractedRequest.water_trend` | Không | Không | đọc, thẻ |
+| `location` | tọa độ làm tròn theo `location_precision` | Có khi `chinh_xac` | Không | đọc, thẻ, công cụ |
+| `location_uncertainty_m`, `location_resolution` | F08 | Không | Không | đọc, thẻ, công cụ |
+| `verification_status`, `credibility` | F10 | Không | Không | đọc, thẻ, công cụ |
+| `has_team` | có lệnh giao đã duyệt | Không | Không | đọc, công cụ |
+| `first_report_at`, `updated_at` | thời điểm | Không | Không | đọc, thẻ, công cụ |
+| `reporter_is_victim` | `ExtractedRequest` | Không | Không | thẻ |
+| `callback_latest` | kết quả gọi lại gần nhất (F10) | Không | Không | thẻ |
+| `message_text_redacted` | văn bản tin đã che số (F05) | Có thể | Có | thẻ (mặc định tắt) |
+| `contact_phone` | kho dữ liệu cá nhân, lấy lúc gửi | Có | Không | thẻ (chỉ khi `allow_contact`) |
+
+Trường "văn bản tự do" không bao giờ dùng được cho công cụ của tác tử (research.md R-18). Danh mục là nguồn duy nhất cho bộ chiếu, cho
+luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuận.
+
+## 7. Bản ghi nhật ký mới (đề nghị chủ F02 thêm vào danh mục)
+
+| Hành động | Tác nhân | Payload (không nội dung bản tin, không số) | Khi nào |
+|---|---|---|---|
+| `INTEROP:PARTNER_REGISTERED` | `quan_tri` | `partner_id`, `version`, `agreement_id`, `signed_sha256` | nhập hồ sơ |
+| `INTEROP:PARTNER_ACTIVATED` | `chi_huy` | `partner_id`, `version` | kích hoạt |
+| `INTEROP:PARTNER_VERSIONED` | `quan_tri` | `partner_id`, `from_version`, `to_version`, `narrowing` | tạo phiên bản mới |
+| `INTEROP:PARTNER_SUSPENDED`, `INTEROP:PARTNER_RESUMED`, `INTEROP:PARTNER_REVOKED` | `quan_tri`, `chi_huy` | `partner_id`, `reason` | tạm dừng, chạy lại, thu hồi |
+| `INTEROP:PARTNER_KEY_ADDED`, `INTEROP:PARTNER_KEY_REVOKED` | `quan_tri`, `chi_huy` | `partner_id`, `kid`, `jkt` | thêm, thu hồi khóa đối tác |
+| `INTEROP:SIGNING_KEY_ADDED`, `INTEROP:SIGNING_KEY_ACTIVATED`, `INTEROP:SIGNING_KEY_REVOKED` | `quan_tri`, `chi_huy` | `key_id`, `label`, `not_after` | khóa ký của đơn vị |
+| `INTEROP:CAP_SIGNED` | `chi_huy` | `report_id`, `doc_id`, `key_id`, `sha256`, `doc_status` | ký bản CAP |
+| `INTEROP:PACKAGE_BUILT` | `system` / `interop` | `distribution_id`, `kind`, `status`, `[content_kind, sha256]` | dựng gói |
+| `INTEROP:PACKAGE_REJECTED` | `system` / `interop` | `ref_id`, `schema`, `path`, `reason` | kiểm lược đồ hay trạng thái thất bại |
+| `INTEROP:SENT` | người duyệt | `delivery_id`, `partner_id`, `content_kind`, `ref_id`, `approval_id` | duyệt gửi CAP, báo cáo, gói, bản tổng quan |
+| `INTEROP:DELIVERY_ATTEMPT` | `system` / `interop` | `delivery_id`, `attempt`, `outcome` (`ok`, `retry`, `fail`), `http_status` | mỗi lần gửi |
+| `INTEROP:DELIVERY_FAILED` | `system` / `interop` | `delivery_id`, `attempts`, `last_error` | hết lượt hay lỗi hẳn |
+| `INTEROP:HANDOFF_PROPOSED` | người đề xuất | `handoff_id`, `incident_id`, `partner_id`, `card_version`, `field_names`, `includes_contact` | đề xuất gửi thẻ |
+| `INTEROP:HANDOFF_APPROVED`, `INTEROP:HANDOFF_REJECTED` | `chi_huy` | `handoff_id`, `includes_contact`, `reason` | duyệt hay từ chối |
+| `INTEROP:HANDOFF_SENT` | `system` / `interop` | `handoff_id`, `delivery_id`, `simulated` | đối tác nhận (2xx, 409) |
+| `INTEROP:HANDOFF_ACK` | `partner` | `handoff_id`, `acceptance_code`, `simulated` | ghi mã tiếp nhận |
+| `INTEROP:HANDOFF_STATUS` | `partner` | `handoff_id`, `status`, `note_code`, `at` | trạng thái đối tác gửi về |
+| `INTEROP:CALL_LOG_ANCHOR` | `system` / `interop` | `seq`, `hash`, `at` | 00:00 mỗi ngày và mỗi lần xuất sổ |
+| `INTEROP:VOLUNTEER_SOURCE_SET` | `quan_tri` | `source_id`, `reliability`, `terms_sha256` | tạo, sửa nguồn |
+| `INTEROP:VOLUNTEER_IMPORTED` | người nhập | `import_id`, `source_id`, `file_sha256`, các số đếm | xong một lần nhập |
+| `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | nhận ca chuyển về |
+| `AUTH:TU_CHOI` (của F26) | `partner` | `op`, `required_scope`, `reason` (`pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so`) | đối tác bị từ chối |
+
+## 8. Cấu hình và tệp dữ liệu
+
+| Khóa (`CUUNAN_` …) | Mặc định | Ghi chú |
+|---|---|---|
+| `INTEROP_MODE` | `sim` | `tat`, `sim`, `real`; `real` chỉ ở `run_mode = ops` (research.md R-15) |
+| `INTEROP_PORT` | `8010` | cổng của `cuunan-interop serve` |
+| `INTEROP_PUBLIC_BASE_URL` | `http://127.0.0.1:8010` | dùng cho `iss`, `aud` của lời khẳng định, `htu` của DPoP |
+| `INTEROP_SENDER_ID` | `ban-truc.dien-tap` | `senderID` của gói, cùng giá trị mặc định với `cap_sender` của F17 |
+| `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
+| `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
+| `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
+| `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |
+| `INTEROP_ASSERTION_MAX_AGE_S`, `INTEROP_CLOCK_SKEW_S` | `300`, `60` | `[Mục tiêu]` |
+| `INTEROP_REGISTRY_CACHE_S` | `30` | `[Mục tiêu]` |
+| `INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | rỗng | chỉ cho bộ kiểm thử hợp đồng bản thật |
+| `INTEROP_SIM_PORT` | `8300` | bản giả lập |
+| `INTEROP_VOLUNTEER_BATCH`, `INTEROP_VOLUNTEER_BATCH_S` | `50`, `30` | `[Mục tiêu]` |
+
+| Tệp | Nội dung |
+|---|---|
+| `backend/src/cuunan/interop/schemas/oasis/` | lược đồ CAP 1.2, EDXL-DE 2.0 và các lược đồ nó nhập, EDXL-SitRep 1.0; `NOTICE.md` |
+| `docs/lien-thong/openapi-interop-v1.json` | đặc tả công bố; kiểm thử so với bản sinh từ mã |
+| `docs/lien-thong/handoff-v1.schema.json` | lược đồ JSON của thẻ trung lập |
+| `docs/lien-thong/mau-thoa-thuan.md` | mẫu thỏa thuận; bảng trường sinh từ danh mục |
+| `docs/lien-thong/huong-dan-doi-tac.md` | hướng dẫn cho kỹ sư của đối tác: sinh khóa, lấy mã, DPoP, kiểm chữ ký |
+| `data/reference/interop/sim_partners.json` | bốn hồ sơ đối tác mô phỏng cho cấu hình phát triển |
+| `data/reference/volunteer_sources/s1-ban-do-mau.json` | hồ sơ nguồn bản đồ tổng hợp |
+| `data/scenarios/S1-dong-dak-lak-2025-11/volunteer_map.csv`, `volunteer_map.geojson` | tệp bản đồ tổng hợp, số trong dải 0900000xxx |
