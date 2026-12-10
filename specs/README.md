@@ -2,7 +2,7 @@
 
 **Cập nhật**: 10/12/2026, 09:30. **Nhánh**: `docs/speckit-specs` (tách từ `feat/khung-du-an`, PR #5).
 **Đối chiếu mã**: commit `f79e2cc`, đọc mã và kiểm thử, không chạy bộ kiểm thử (máy thiếu bộ nhớ). Hai nhánh sửa lỗi
-cục bộ chưa đẩy được đối chiếu riêng ở mục 4.2.
+GĐ0 được đối chiếu riêng ở mục 4.2 (`fix/gd0-an-toan` đã gộp ở `756a361`, PR #46; `fix/gd0-ban-do-demo` là PR #47).
 **Mốc**: đóng băng mã 16:00 ngày 11/12/2026; Vòng Loại 12/12/2026 (demo OFFLINE); GĐ1 từ 13/12/2026 tới 07/01/2027;
 Chung kết 08/01/2027.
 
@@ -176,7 +176,7 @@ Giờ việc còn mở theo vai (lệnh `--summary`, 21 thư mục ở nhánh n�
 
 **Giả định về sức người** `[Mục tiêu]`: từ 09:30 ngày 10/12 tới 16:00 ngày 11/12, mỗi vai có khoảng 16 giờ làm việc,
 tức khoảng 80 giờ cho năm vai. Việc GĐ0 còn mở là 238,5 giờ, gấp ba lần. Khoảng 29 giờ trong số đó đã có mã ứng viên
-trên hai nhánh cục bộ chưa đẩy (mục 4.2). Vì vậy bảng dưới chia việc của mỗi vai thành ba phần: **Bắt buộc** (khoảng
+trên hai nhánh sửa GĐ0 (mục 4.2). Vì vậy bảng dưới chia việc của mỗi vai thành ba phần: **Bắt buộc** (khoảng
 58 giờ cho cả năm vai, chừa chỗ cho trục trặc), **Nếu còn giờ**, và **Dời sang tuần 13–19/12** theo đường cắt đã ghi
 trong `tasks.md` của từng spec. Ba lỗi an toàn luôn đi trước mọi việc khác.
 
@@ -209,25 +209,25 @@ trong `tasks.md` của từng spec. Ba lỗi an toàn luôn đi trước mọi v
     F20 T010, F22 T027, F24 T045, F02 T048, F10 T047, F11 T037, F13 T052). Ghi số đo vào mục "Hiện trạng".
 11. **16:00 ngày 11/12.** Đóng băng mã. Sau mốc này chỉ sửa tài liệu, mục "Hiện trạng" và khai báo AI.
 
-### 4.2 Việc đã có mã ứng viên trên hai nhánh cục bộ chưa đẩy
+### 4.2 Việc đã có mã trên hai nhánh sửa GĐ0
 
-Hai nhánh tách từ `f79e2cc`, chưa có trên GitHub. Cột giữa là việc có thể đóng **sau khi chủ việc đối chiếu DoD**
+Hai nhánh tách từ `f79e2cc`. `fix/gd0-an-toan` đã gộp vào `feat/khung-du-an` ở merge commit `756a361` (PR #46, 10/12); `fix/gd0-ban-do-demo` đã đẩy, là PR #47, chưa gộp. Cột cuối ghi trạng thái quyết định theo mục 8.1. Cột giữa là việc có thể đóng **sau khi chủ việc đối chiếu DoD**
 (chạy đúng kiểm thử ghi trong dòng việc), không đóng tự động.
 
 | Nhánh và commit | Việc trong spec | Lệch spec, cần quyết |
 |---|---|---|
-| `fix/gd0-an-toan` 372766a, 5dc1e4a, 4fec7ce | F01 T022, T023; F18 T016, T017 (một phần) | D1: giữ P1 bằng cách đưa sang `REVIEW` |
-| `fix/gd0-an-toan` 3689313, 5db4f4d, 5a81287 | F01 T009, T010, T025 (nhịp kiểm I4, I5 chạy nền); F14 T013 | D2: tên cảnh báo; D3: lối ra của `ESCALATED` |
+| `fix/gd0-an-toan` 372766a, 5dc1e4a, 4fec7ce | F01 T022, T023; F18 T016, T017 (một phần) | D1: Xong (giữ ở `TRIAGED`, cổng chặn bằng POL-001; không đưa sang `REVIEW`) |
+| `fix/gd0-an-toan` 3689313, 5db4f4d, 5a81287 | F01 T009, T010, T025 (nhịp kiểm I4, I5 chạy nền); F14 T013 | D2: Xong; D3: lối ra GĐ0 đã kiểm, bộ chuyển cuối chốt ở F01 T036 (GĐ1) |
 | `fix/gd0-an-toan` ab3e2da, 20fa3e5, c6227a3 | F14 T009, T012 | Không |
-| `fix/gd0-an-toan` 761e9ac, b195421, 0022d70, 0df41fe, 7fba18e, 7b5b490, f328b50 | F01 T016, T017, T018; F08 T008, T016, T017; F14 T010 (một phần); vòng CAP trung thực của F17 (PR #9) | D7: ba định nghĩa vùng hoạt động |
-| `fix/gd0-an-toan` eaf2d2c, 501fc90, 4c0c4b2, afb6bad, b32829d, a168c19 | F02 T029, F18 T018 (đồng hồ chung); F18 T024 (CAP qua POL-006); F07 T023 (một phần); danh tính khi phát lại (AC-F04-23, một phần) | Không |
-| `fix/gd0-an-toan` 427fbb4, 9617c44, 86149ae, bc4daaa, f53717d, 5250fb1, f2d8ee1, 18edf76 | F12 T017; F04 T014; F27 T031, T032 dưới dạng điểm cuối API | D4: POL-007 trùng mã; D6: cách đặt lại demo |
+| `fix/gd0-an-toan` 761e9ac, b195421, 0022d70, 0df41fe, 7fba18e, 7b5b490, f328b50 | F01 T016, T017, T018; F08 T008, T016, T017; F14 T010 (một phần); vòng CAP trung thực của F17 (PR #9) | D7: một `OperatingArea`; phần điều chỉnh so với phương án mặc định chờ Minh xác nhận (mục 8.1) |
+| `fix/gd0-an-toan` eaf2d2c, 501fc90, 4c0c4b2, afb6bad, b32829d, a168c19 | F02 T029, F18 T018 (đồng hồ chung; chưa đạt DoD; Vai A chọn (a) hoặc (b), xem mục Hiện trạng của spec F02 (nhánh `spec/F02-decision-ledger`) và ghi chú dưới T018 trong `tasks.md` của F18); F18 T024 (CAP qua POL-006, đã đánh `[x]` trên nhánh `spec/F18-policy-guardian`); F07 T023 (một phần); danh tính khi phát lại (AC-F04-23, một phần) | Không |
+| `fix/gd0-an-toan` 427fbb4, 9617c44, 86149ae, bc4daaa, f53717d, 5250fb1, f2d8ee1, 18edf76 | F12 T017; F04 T014; F27 T031, T032 dưới dạng điểm cuối API | D4: Xong; D6: Xong |
 | `fix/gd0-an-toan` 320d0a4, 7c22ea0 | Trích xuất chạy ngoài khóa kho (ghi vào "Hiện trạng" của F07, F12) | Không |
 | `fix/gd0-an-toan` 406298f, 27284e5, beafbd5, 0efa1e7, 1b98c48 | F10 T006; lý do của F11 khi luật tính mạng chỉ dựa vào vùng ngập minh họa | Không |
 | `fix/gd0-ban-do-demo` c2b7acc, ecbe670, 6b53e80, af46703 | F12 T032; lệnh tải nền cho F12 T001 (vẫn phải chạy) | Không (cổng CC-11 của F12 chờ Vai A duyệt) |
 | `fix/gd0-ban-do-demo` 7ecfe4c, 2504bdc, ba16145, 86b141c, bd265a8 | F12 T033 | Không |
 | `fix/gd0-ban-do-demo` 47fa535, 2e1c470, 818a0e0 | F12 T034; F08 T018; F14 T017 | Không |
-| `fix/gd0-ban-do-demo` a96c5f4, 461ea68, 51421b9, 610b4d5, bc3a8ac, fc8d80e, 2dbda12, 6c8266d, e1658dd | F12 T019, T021; F18 T025; F04 T015 (một phần); xác nhận phiếu trước "Đã an toàn" của F15 (PR #8) | D6 |
+| `fix/gd0-ban-do-demo` a96c5f4, 461ea68, 51421b9, 610b4d5, bc3a8ac, fc8d80e, 2dbda12, 6c8266d, e1658dd | F12 T019, T021; F18 T025; F04 T015 (một phần); xác nhận phiếu trước "Đã an toàn" của F15 (PR #8) | D6: Xong (nút ở PR #47) |
 | `fix/gd0-ban-do-demo` 4d9b144, 2dc678a, 569a5fb, a093343 | F27 T013, T014 (một phần) | Không |
 | `fix/gd0-ban-do-demo` 8c2dfce | Sổ tay demo 12/12, dùng cho buổi diễn tập ở bước 10 | Không |
 
@@ -256,9 +256,11 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
 
 - Bắt buộc:
   - Sửa `_retriage` theo D1: F01 T022, T023 (1,5h). Đổi tên cảnh báo (D2, 0,25h). Đổi POL-007 sang POL-011 (D4, 0,5h).
-  - Đẩy, mở PR, gộp `fix/gd0-an-toan` (1,5h).
+    Xong 10/12 trong PR #46 (`756a361`); F01 T022, T023 còn chờ đối chiếu DoD.
+  - Đẩy, mở PR, gộp `fix/gd0-an-toan` (1,5h). Xong 10/12: PR #46, merge commit `756a361`.
   - Đối chiếu DoD rồi đánh `[x]` kèm bằng chứng cho việc đã có trên nhánh: F01 T009, T010, T016, T017; F02 T029;
-    F04 T014; F08 T017; F12 T017; F14 T009, T010, T012; F18 T018, T024; F27 T013, T014 (2h).
+    F04 T014; F08 T017; F12 T017; F14 T009, T010, T012; F18 T018, T024; F27 T013, T014 (2h). F02 T029 và F18 T018:
+    chưa đạt DoD; Vai A chọn (a) hoặc (b), xem mục Hiện trạng của spec F02 (nhánh `spec/F02-decision-ledger`) và ghi chú dưới T018 trong `tasks.md` của F18.
   - F14 T011, T013 (1h). F27 T021 (0,5h). F07 T008, bộ đệm chịu được tệp hỏng (1h). F18 T017, vai trò của POL-001 và
     POL-005 (1h).
 - Nếu còn giờ: F02 T003, T004, T024, T025 (người duyệt trong nhật ký, 3h); F12 T018, T026 (1,5h); F10 T010 (0,5h);
@@ -403,10 +405,10 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 | D1 | Bản sửa giữ P1 khi xếp lại: giữ sự vụ ở `TRIAGED` (AC-F01-14, AC-F18-06) hay đưa sang `REVIEW` như `fix/gd0-an-toan`? | **Đã áp dụng 10/12** (`fix/gd0-an-toan`, commit `beb12b2`, `b28f013`): giữ nguyên trạng thái, cổng chặn đề nghị hạ mức của hệ thống bằng POL-001 (một bản ghi `POLICY:CHAN`), lý do ghi "hệ thống đề xuất hạ mức, chờ người quyết"; P1 giữ ở `TRIAGED` vẫn vào phương án sau | Xong |
 | D2 | Tên cảnh báo P1 thiếu đội: `P1_KHONG_DU_DOI` (9 tệp spec, PR #7) hay `P1_CHUA_CO_DOI` (nhánh)? | **Đã áp dụng 10/12**: `P1_KHONG_DU_DOI` trên cả hai nhánh (`01fba90` backend, `daddcaa` web) | Xong |
 | D3 | Lối ra của `ESCALATED`: nhánh thêm sang `ASSIGNED`, `PROPOSED`, `RESOLVED` ở GĐ0; F01 dự kiến sang `TRIAGED`, `RESOLVED` ở GĐ1 (T036) sau khi Vai A duyệt; tài liệu kiến trúc ghi 24 chuyển | Giữ lối ra của nhánh cho 12/12 (chỉ người chỉ huy đưa sự vụ vào `ESCALATED`, nên không còn sự vụ kẹt); tuần 13–19/12, F01 T036 chốt bộ chuyển cuối và sửa số chuyển trong tài liệu kiến trúc | Đã kiểm 10/12: tài liệu kiến trúc ghi đúng 26 chuyển, chỉ người chỉ huy vào `ESCALATED`, lối ra `ASSIGNED`, `PROPOSED`, `RESOLVED` |
-| D4 | Hai luật cùng mã POL-007 (đặt lại demo trên nhánh; dữ liệu cá nhân gửi dịch vụ bản đồ ở `feat/goong-geo`) | **Đã áp dụng 10/12**: luật làm mới demo thành POL-011 (`a1b220d`), `POLICY_VERSION` lên `policy-2026.12.10.2` (`e9d9928`); `docs/POLICY.md` có "Sổ đăng ký mã luật", số kế tiếp POL-012 | Xong |
+| D4 | Hai luật cùng mã POL-007 (đặt lại demo trên nhánh; dữ liệu cá nhân gửi dịch vụ bản đồ ở `feat/goong-geo`) | **Đã áp dụng 10/12**: luật làm mới demo thành POL-011 (`a1b220d`), `POLICY_VERSION` lên `policy-2026.12.10.2` (`e9d9928`); `docs/POLICY.md` có "Sổ đăng ký mã luật", số kế tiếp POL-012. Spec F18 (PR #19, mục "Sổ mã luật") đã cấp POL-012 đến POL-020 cho các PR spec đang mở; số trống kế tiếp POL-021; F18 T051 chép sổ vào `docs/POLICY.md` | Xong |
 | D5 | Mô hình ghim để làm nóng bộ đệm S1 | **Chốt theo phương án mặc định, 10/12 (Minh)**: `qwen3:1.7b` (câu hỏi 1 của F27; đã là mặc định trong `backend/src/cuunan/config.py` trên `feat/khung-du-an`); `gemma4:e4b` chỉ khi laptop demo có ít nhất 16 GB RAM và kịp làm nóng lại; Vai A duyệt tệp bộ đệm trước khi đưa vào kho. Chỉ làm nóng sau khi F07 T007 (dấu vân tay lời nhắc trong khóa bộ đệm) và commit `994ceeb` của PR #27 (bộ đệm rỗng vẫn được ghi ra tệp) đã gộp | Xong |
 | D6 | Đặt lại demo: lệnh dòng lệnh lưu trữ tệp (F27 T031, T032) hay điểm cuối API có xoay chuỗi nhật ký (nhánh) | **Chốt theo phương án mặc định, 10/12 (Minh)**: dùng điểm cuối API và nút "Làm mới dữ liệu demo" cho 12/12. Phần máy chủ đã có trên `feat/khung-du-an` (`756a361`, PR #46): `POST /api/demo/reset` qua POL-011 (chỉ người chỉ huy hoặc quản trị); bản ghi `DEMO_RESET` đóng chuỗi cũ và cất vào `ledger-archive/`, `LEDGER:CHUOI_MOI` mở chuỗi mới mang băm cuối của chuỗi cũ. Nút ở màn Diễn tập nằm trên PR #47, chờ gộp. GĐ1 viết lại F27 T031, T032 thành lệnh bọc cùng hàm đó, không có đường đặt lại thứ hai | Xong |
-| D7 | Một định nghĩa vùng hoạt động | **Chốt theo phương án mặc định, 10/12 (Minh)**, ghi lại cho khớp mã: nguồn duy nhất là `OperatingArea` (`backend/src/cuunan/geo/area.py` trên `feat/khung-du-an`), dựng bằng `operating_area()` từ `Settings.operating_provinces` (mặc định Đắk Lắk). Mã không có tham số `operating_bbox`, `operating_buffer_km`, nên F01 T016 bỏ hai tham số này khỏi mô tả việc. Khi gộp `feat/goong-geo` (F08 T001), `AdminResolver.operating_bbox()` lấy khung từ `OperatingArea`, không giữ khung riêng | Xong |
+| D7 | Một định nghĩa vùng hoạt động | **Chốt, điều chỉnh so với phương án mặc định; Minh xác nhận trước khi đẩy.** Phương án mặc định giữ tham số cấu hình của F01 T016 (`operating_bbox`, `operating_buffer_km`); bản chốt bỏ hai tham số đó cho khớp mã: nguồn duy nhất là `OperatingArea` (`backend/src/cuunan/geo/area.py` trên `feat/khung-du-an`), dựng bằng `operating_area()` từ `Settings.operating_provinces` (mặc định Đắk Lắk). Mã không có tham số `operating_bbox`, `operating_buffer_km`, nên F01 T016 bỏ hai tham số này khỏi mô tả việc. Khi gộp `feat/goong-geo` (F08 T001), `AdminResolver.operating_bbox()` lấy khung từ `OperatingArea`, không giữ khung riêng | Chờ Minh xác nhận trước khi đẩy |
 | D8 | Thứ tự gộp và đường demo | **Mặc định đề xuất, Vai A xác nhận lúc 10:00 11/12**: `fix/gd0-an-toan` (đã gộp, `756a361`, PR #46) → `fix/gd0-ban-do-demo` (PR #47, CI xanh, chờ Hiếu Yuto đối chiếu phần Vai D ở #41) → `feat/goong-geo` sau 12/12 (demo chạy OFFLINE nên không cần nhánh đó). Laptop chính chạy trực tiếp; gói chỉ cho máy dự phòng nếu F27 T015 xong trước 10:00 11/12. Tối 10/12, F27 T015 chưa bắt đầu, nên đề xuất chạy trực tiếp, không dùng gói | 10:00 11/12 |
 | D9 | Nhật ký có lưu bền trên máy demo không (AC-F02-06 so với quy trình demo của F04) | **Mặc định đề xuất, Vai A xác nhận lúc 10:00 11/12 cùng D8** (cách lưu theo máy và đường demo D8 chọn): giữ cách lưu của tệp khởi động hiện tại, tức `CUUNAN_PERSIST_LEDGER=true` trên vùng lưu `api-state` (`infra/docker-compose.yml`); chạy cục bộ thì mặc định không lưu bền (`persist_ledger=False`). Khởi động lại API vẫn giữ chuỗi cũ nhưng kho sự vụ rỗng, nên bấm làm mới dữ liệu demo (D6) trước mỗi lượt. Kho lưu bền một tệp (F02 T016) dời sang tuần 13–19/12 | 10:00 11/12 |
 | D10 | Cỡ việc của F21, F23, F25, F28 vượt cỡ ở danh mục | F21 giữ cờ "cần người xem" và mô tả ảnh, cắt phần còn lại (mục 5); F23 cắt theo danh sách của nó; F25 giữ lõi 28h; F28 làm trước ba tiêu chí | 13/12 |
