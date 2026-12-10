@@ -436,3 +436,17 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
 - Che chữ tự do (AC-F02-09, T021, T026): đã cài ở PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52`), chưa
   gộp vì đang xung đột với `feat/khung-du-an`. Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào
   (`research.md` D6, `data-model.md` mục 3.2). Dòng AC-F02-09 giữ "Chưa" cho tới khi PR #27 gộp.
+- Sau PR #46 (merge commit `756a361` vào `feat/khung-du-an`, 10/12/2026). Bảng trên vẫn đối chiếu ở `f79e2cc` và
+  chỉ đổi khi nhánh spec nhận mã của `feat/khung-du-an`:
+  - Đồng hồ (AC-F02-11, T022, T029): commit `eaf2d2c` cho `PolicyEngine` đồng hồ riêng (`clock=self.now` của
+    `CommandCenter`), nên bản ghi `POLICY:*` mang giờ kịch bản
+    (`test_engine.py::test_logged_verdicts_use_the_engine_clock`); mọi chỗ ghi khác trong mã đều truyền `at`.
+    `DecisionLedger` vẫn chưa nhận đồng hồ, `append()` không có `at` vẫn lấy giờ máy, và
+    `test_ledger_clock.py::test_policy_entries_use_scenario_clock` chưa có. Vì vậy T029 viết theo D8 chưa đạt và
+    chưa đánh `[x]`. Vai A chọn một trong hai: (a) làm T029 như đã viết, khoảng 0,5h; (b) sửa chữ T029 và F18 T018
+    theo thiết kế đã làm, kèm một kiểm thử mọi bản ghi của một lần phát lại S1 nằm trong khung giờ kịch bản.
+  - Hệ thống không còn tự chuyển P1 không có đội sang `ESCALATED`; thay bằng bản ghi `ALERT:P1_KHONG_DU_DOI` (D2).
+    Lỗi tự hạ P1 khi xếp lại mức (ghi chú thứ tư ở trên) đã sửa theo D1: đề nghị hạ mức của hệ thống bị POL-001
+    chặn, sinh đúng một bản ghi `POLICY:CHAN`.
+  - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
+  - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 chưa làm ở nhánh nào.
