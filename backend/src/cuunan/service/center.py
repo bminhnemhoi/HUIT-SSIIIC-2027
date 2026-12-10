@@ -78,7 +78,7 @@ from cuunan.fusion import (
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
-from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
+from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
@@ -709,7 +709,7 @@ class CommandCenter:
             actor_id="truyen-thong",
             action="OUTBOX",
             incident_id=inc.incident_id,
-            payload={"template_id": template_id, "has_contact": contact is not None},
+            payload={"template_id": template_id, "has_contact": contact is not None, **decision.trace},
             at=self.now(),
         )
         self.store.emit("outbox", self.now(), {"incident_id": inc.incident_id, **msg.model_dump(mode="json")})
@@ -838,7 +838,7 @@ class CommandCenter:
                 "to": new.value,
                 "reason": reason,
                 "role": actor.role.value if actor.role else None,
-                "policy": [v.rule_id for v in allowed.verdicts],  # luật đã cho phép, ví dụ POL-001
+                **allowed.trace,  # luật đã cho phép (ví dụ POL-001) và phiên bản bộ luật
             },
             at=self.now(),
             approver_id=actor.actor_id,
@@ -1202,24 +1202,27 @@ class CommandCenter:
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
         d = PlanDecision(approve=payload.get("approve", []), note=payload.get("note", ""))
         approved: list[str] = []
+        applied: set[str] = set()  # mã luật đã cho phép các lệnh giao đội của kế hoạch (AC-F18-15)
         for a in plan.assignments:
             inc = self.incident(a.incident_id)
             if inc.state != S.PROPOSED:
                 continue
             if a.incident_id in d.approve:
-                self.policy.enforce(
-                    ProposedAction(
-                        action="GIAO_NHIEM_VU",
-                        actor_kind=actor.kind,
-                        actor_id=actor.actor_id,
-                        actor_role=actor.role,
-                        incident_id=inc.incident_id,
-                        payload={
-                            "plan_status": "DA_DUYET",
-                            "approver_id": actor.actor_id,
-                            "team_id": a.team_id,
-                        },
-                    )
+                applied.update(
+                    self.policy.enforce(
+                        ProposedAction(
+                            action="GIAO_NHIEM_VU",
+                            actor_kind=actor.kind,
+                            actor_id=actor.actor_id,
+                            actor_role=actor.role,
+                            incident_id=inc.incident_id,
+                            payload={
+                                "plan_status": "DA_DUYET",
+                                "approver_id": actor.actor_id,
+                                "team_id": a.team_id,
+                            },
+                        )
+                    ).rule_ids
                 )
                 self._walk(inc, [S.ASSIGNED], actor, f"chỉ huy duyệt giao đội {a.team_id}")
                 inc.assigned_team_id = a.team_id
@@ -1241,7 +1244,13 @@ class CommandCenter:
             actor_kind=ActorKind.HUMAN,
             actor_id=actor.actor_id,
             action=f"PLAN:{status}",
-            payload={"plan_id": plan_id, "approved": approved, "note": d.note},
+            payload={
+                "plan_id": plan_id,
+                "approved": approved,
+                "note": d.note,
+                "policy": sorted(applied),
+                "policy_version": POLICY_VERSION,
+            },
             at=self.now(),
             approver_id=actor.actor_id,
             inputs_hash=plan_inputs_hash(plan),  # trùng bản ghi PLAN:DE_XUAT của cùng kế hoạch (AC-F02-03)
@@ -1327,7 +1336,7 @@ class CommandCenter:
                     **request,
                     "status": self.settings.cap_status,
                     "role": actor.role.value if actor.role else None,
-                    "policy": [v.rule_id for v in allowed.verdicts],
+                    **allowed.trace,
                     "incident_ids": [i.incident_id for i in cap_incidents(incidents)],
                     "sha256": hashlib.sha256(xml.encode()).hexdigest(),
                 },
@@ -1382,7 +1391,7 @@ class CommandCenter:
                     "to_seq": to_seq,
                     "canonical_version": CANONICAL_VERSION,
                     "role": actor.role.value if actor.role else None,
-                    "policy": [v.rule_id for v in allowed.verdicts],
+                    **allowed.trace,
                 },
                 at=now,
                 approver_id=actor.actor_id,
@@ -1436,7 +1445,7 @@ class CommandCenter:
                 "payload": {
                     **counts,
                     "role": role,
-                    "policy": [v.rule_id for v in allowed.verdicts],
+                    **allowed.trace,
                     "boot_id": old_boot,
                     "next_boot_id": boot_id,
                     "archive": archive.name,

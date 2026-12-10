@@ -96,6 +96,19 @@ class PolicyDecision:
         return self.verdict == Verdict.CHO_PHEP
 
     @property
+    def trace(self) -> dict[str, object]:
+        """Dấu vết ghi lên chính bản ghi của hành động được phép (AC-F18-15): mã luật đã áp dụng và phiên bản bộ luật.
+
+        Kết quả ``CHO_PHEP`` không có bản ghi ``POLICY:*`` riêng; dấu vết này thay cho nó.
+        """
+        return {"policy": self.rule_ids, "policy_version": POLICY_VERSION}
+
+    @property
+    def rule_ids(self) -> list[str]:
+        """Mã các luật đã áp dụng cho hành động, theo thứ tự đăng ký."""
+        return [v.rule_id for v in self.verdicts]
+
+    @property
     def reasons_vi(self) -> list[str]:
         return [f"{v.rule_id}: {v.reason_vi}" for v in self.verdicts if v.verdict == self.verdict]
 
