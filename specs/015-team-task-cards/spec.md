@@ -287,6 +287,7 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - F26 — Danh tính đội trưởng thật
 - F38 — Sổ trạng thái hộ (cho dấu "đã kiểm tra", GĐ1)
 - Liên quan F16 — Mẫu tin người dân
+- Liên quan F29 — Ứng dụng hiện trường ngoại tuyến (GĐ2+): dùng chung thẻ, bốn thao tác và mốc "Đã tới" của spec này; F29-T018 tách phần hiển thị thẻ thành thành phần dùng chung, không đổi trường của thẻ
 
 ## Ngoài phạm vi
 
