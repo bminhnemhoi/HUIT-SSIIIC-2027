@@ -61,9 +61,11 @@ Chọn **phương án 3**, với ba chế độ ONLINE, DEGRADED, OFFLINE (đề
 ## Xác nhận tuân thủ
 
 - Kiểm thử OFFLINE chạy với mạng bị chặn: `backend/tests/conftest.py` cài bộ chặn (`backend/tests/netguard.py`)
-  cho cả phiên pytest, kiểm thử nào thử kết nối ra ngoài máy thì báo lỗi; `backend/tests/test_offline_network.py`
-  kiểm giải địa chỉ, phát lại S1 OFFLINE và cổng người dân qua API. Playwright chặn mọi yêu cầu ra Internet khi
-  mở bàn trực.
+  cho cả tiến trình pytest: thay các hàm socket, thêm móc kiểm toán PEP 578 cho phân giải tên và gửi gói (`connect`,
+  `sendto`, `sendmsg`), và trên Windows chặn ở vòng lặp asyncio Proactor. Kiểm thử nào thử kết nối ra ngoài máy thì
+  báo lỗi; lần thử ngoài khoảng chạy của một kiểm thử (luồng nền của thư viện) cũng báo.
+  `backend/tests/test_offline_network.py` kiểm giải địa chỉ, phát lại S1 OFFLINE và cổng người dân qua API.
+  Playwright chặn mọi yêu cầu ra Internet khi mở bàn trực.
 - Phụ thuộc có đường ra mạng riêng bị tắt trong mã: geocoder ArcGIS của `vietnamadminunits`
   (`geo/admin.py`, mọi chế độ) và vết chạy LangSmith của LangGraph (`graph/pipelines.py`, khi OFFLINE). Lần
   tích hợp 10/12/2026 phát hiện bản OFFLINE gọi `geocode.arcgis.com` khi máy có mạng; đây là lý do có bộ chặn.

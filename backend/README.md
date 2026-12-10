@@ -26,14 +26,19 @@ Với `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`, backend không mở 
 | Geocoder ArcGIS (geopy → `geocode.arcgis.com`) mà `vietnamadminunits` gọi khi xã cũ bị chia cho nhiều đơn vị mới và địa chỉ có phần đứng trước tên xã | `geo/admin.py`, `disable_online_geocoder()` | Không bao giờ, ở mọi chế độ. Móc geocode của thư viện bị thay bằng hàm trả `None` khi nạp module, nên thư viện dùng đơn vị mới mặc định |
 | Ollama (`httpx.post` tới `/api/chat`) | `extraction/llm.py`, `OllamaClient.extract` | Chỉ khi `CUUNAN_LLM_PROVIDER=ollama`. OFFLINE chỉ gọi máy chủ trên chính máy này (`localhost`, IP loopback, `host.docker.internal`, dịch vụ `ollama` của compose) với mô hình không mang nhãn `cloud` |
 | Anthropic (SDK, gói tùy chọn `--extra cloud`) | `extraction/llm.py`, `AnthropicClient` | Chỉ khi `CUUNAN_LLM_PROVIDER=anthropic` và không ở OFFLINE; phải qua POL-003 |
-| Vết chạy LangSmith của LangGraph (bật bằng biến môi trường `LANGSMITH_TRACING=true`) | `graph/pipelines.py`, `disable_remote_tracing()` | `CommandCenter` tắt ở OFFLINE, bất kể biến môi trường. Dự án không dùng LangSmith |
+| Vết chạy LangSmith của LangGraph (bật bằng biến môi trường `LANGSMITH_TRACING=true`) | `graph/pipelines.py`, `disable_remote_tracing()` | `CommandCenter` tắt ở OFFLINE, bất kể biến môi trường, và xóa hai biến của vết chạy v1 đã bỏ (`LANGCHAIN_TRACING`, `LANGCHAIN_HANDLER`): còn chúng thì langchain-core báo lỗi ở mọi lần chạy đồ thị. Dự án không dùng LangSmith |
 
 `cuunan-api` chỉ **lắng nghe** (mặc định `127.0.0.1:8000`), không gọi ra ngoài.
 
-Cách kiểm: `tests/conftest.py` cài bộ chặn `tests/netguard.py` cho cả tiến trình pytest. Mọi lần thử kết nối ra ngoài
-máy (`socket.getaddrinfo`, `socket.create_connection`, `socket.socket.connect`) bị ghi lại và ném lỗi trước khi có gói
-tin nào rời máy. Kiểm thử nào có một lần thử như vậy thì báo lỗi, kể cả khi thư viện nuốt lỗi mạng. Kết nối loopback
-vẫn đi. `tests/test_offline_network.py` kiểm riêng bốn đường: giải địa chỉ xã cũ bị chia, phát lại toàn bộ S1 OFFLINE
+Cách kiểm: `tests/conftest.py` cài bộ chặn `tests/netguard.py` cho cả tiến trình pytest. Bộ chặn có ba lớp: thay hàm
+`socket.getaddrinfo`, `socket.create_connection`, `socket.socket.connect` và `connect_ex`; móc kiểm toán của Python
+(PEP 578) cho các sự kiện `socket.getaddrinfo`, `gethostbyname`, `gethostbyaddr`, `getnameinfo`, `connect`, `sendto`,
+`sendmsg`, bắt cả lời gọi thẳng vào module C `_socket`; và trên Windows, `IocpProactor.connect` và `sendto` của
+asyncio (vòng lặp Proactor nối bằng `ConnectEx`, không qua hai lớp kia). Lần thử tới địa chỉ ngoài máy bị ghi lại và
+ném lỗi trước khi gói tin rời máy; loopback vẫn đi. Kiểm thử nào có một lần thử như vậy thì báo lỗi, kể cả khi thư viện
+nuốt lỗi mạng. Lần thử của luồng nền giữa hai kiểm thử làm kiểm thử kế tiếp báo lỗi, sau kiểm thử cuối thì cả phiên
+thất bại; lúc tiến trình thoát thì vẫn bị chặn và được in ra stderr. Bộ chặn không thấy mã C của thư viện tự mở
+socket mà không qua module `socket` của Python; đường OFFLINE không có phụ thuộc nào như vậy. `tests/test_offline_network.py` kiểm riêng bốn đường: giải địa chỉ xã cũ bị chia, phát lại toàn bộ S1 OFFLINE
 trong tiến trình, gửi tin qua cổng người dân bằng `TestClient`, và tắt vết LangSmith. Vì vậy `uv run pytest` vừa
 không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có mạng.
 
