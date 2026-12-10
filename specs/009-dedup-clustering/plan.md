@@ -104,14 +104,15 @@ nhật ký và lưu bền cờ, hồ sơ so khớp.
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Tác dụng phụ duy nhất ra ngoài là tin báo mã phiếu mới, qua POL-002 ở `_send`; lệnh tách lặp lại cùng một tin bị từ chối (409) nên không gửi tin thứ hai; kiểm ở `backend/tests/test_split.py` (T019). Lệnh tách là lệnh của người nên không cần điểm dừng `interrupt()` riêng |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Bản ghi `MERGE` đã có (`backend/src/cuunan/service/center.py:281-288`); thêm `DEDUP_FLAG`, `SPLIT`, `MANUAL_MERGE`, mỗi quyết định một bản ghi; `backend/tests/test_ledger.py::test_chain_links_and_verifies`; kiểm số bản ghi ở `backend/tests/test_center_flow.py` (T014) và `backend/tests/test_split.py` (T019) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | GĐ0 chỉ quy tắc; GĐ1 vector nhúng tính cục bộ và có bộ đệm, phân xử chỉ ở ONLINE, DEGRADED; quickstart.md chạy OFFLINE; số đo S1 ghi `[Đã đo: …]`, ngưỡng khác `[Mục tiêu]`; kiểm `backend/tests/test_center_flow.py` (T014, chế độ OFFLINE) |
-| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | VI PHẠM | Bộ gộp chỉ thấy `contact_ref` đã băm (`backend/tests/test_normalize.py::test_same_phone_same_ref_for_dedup`), không gọi API ngoài ở GĐ0. Nhưng lý do gộp ghi khóa hộ dạng đọc được (chữ cái đầu tên, tuổi, tên thôn) vào nhật ký chỉ ghi thêm (`backend/src/cuunan/service/center.py:286`), không xóa hay ẩn danh được, trái nguyên tắc VIII. GĐ0 giữ nguyên vì dữ liệu là tổng hợp; T048 đổi sang loại khóa và mã băm ở GĐ1. Xem Theo dõi độ phức tạp |
+| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | VI PHẠM | Bộ gộp chỉ thấy `contact_ref` đã băm (`backend/tests/test_normalize.py::test_same_phone_same_ref_for_dedup`), không gọi API ngoài ở GĐ0. Nhưng lý do gộp ghi khóa hộ dạng đọc được (chữ cái đầu tên, tuổi, tên thôn) vào nhật ký chỉ ghi thêm (`backend/src/cuunan/service/center.py:286`), không xóa hay ẩn danh được, trái nguyên tắc VIII. GĐ0 giữ nguyên vì dữ liệu là tổng hợp; T048 đổi sang loại khóa và mã băm ở GĐ1. Vai A đã duyệt ngoại lệ cho GĐ0 ngày 10/12, kèm điều kiện; xem Theo dõi độ phức tạp |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | GĐ0 không thêm phụ thuộc; GĐ1 chỉ thêm trọng số bge-m3 (MIT) chạy qua runtime đã có; `tools/check_licenses.py`, `backend/tests/test_check_licenses.py` |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Thuật ngữ do đội đặt ("có thể trùng", "tách cụm", khóa hộ); khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T046, T051) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận AC → kiểm thử ở `specs/009-dedup-clustering/tasks.md`; mỗi story có "### Kiểm thử" đứng trước "### Cài đặt"; GĐ1 có ca promptfoo `eval/cases/gop-trung.yaml` (T041) vì dùng mô hình ngôn ngữ |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | AC-F09-05 dùng tin không dấu với tên huyện cũ (`backend/tests/test_center_flow.py::test_full_rescue_flow` đã có; T004 thêm kiểm lý do gộp nêu thôn vì khóa thôn của tin không dấu đang lệch); AC-F09-20 kiểm công bằng có dấu, không dấu, teencode; nhãn giao diện ở `web/src/lib/vocab.ts` |
 
 **Kiểm lại sau Phase 1**: 10/12/2026, giữ nguyên kết luận. Thiết kế Phase 1 không thêm tác dụng phụ ra ngoài và
-không thêm chuyển trạng thái ngoài bảng ALLOWED. Vi phạm CC-08 vẫn chờ Vai A duyệt.
+không thêm chuyển trạng thái ngoài bảng ALLOWED. Vi phạm CC-08 được Vai A duyệt ngày 10/12/2026, chỉ cho GĐ0, kèm
+điều kiện ghi dưới bảng Theo dõi độ phức tạp.
 
 ## Cấu trúc dự án (Project Structure)
 
@@ -168,7 +169,17 @@ không tự chuyển trạng thái.
 
 | Cổng | Vi phạm | Vì sao cần | Phương án đơn giản hơn bị loại vì | Người duyệt |
 |---|---|---|---|---|
-| CC-08 | Ở GĐ0, lý do gộp và lý do cờ trong nhật ký chỉ ghi thêm vẫn chứa khóa hộ đọc được (chữ cái đầu tên, tuổi, tên thôn) | Bàn trực đang đọc lý do gộp từ payload nhật ký (`web/src/lib/vocab.ts:253-254`); đổi trước 16:00 11/12 phải sửa cả lõi lẫn web | Băm ngay ở GĐ0 làm mất lý do đọc được trên bàn trực trong buổi demo, thêm khoảng 2 giờ cho Vai C và Vai D; dữ liệu demo là tổng hợp nên rủi ro thật bằng không tới khi thí điểm. T048 sửa ở GĐ1, trước khi có dữ liệu thật | Vai A — chờ duyệt |
+| CC-08 | Ở GĐ0, lý do gộp và lý do cờ trong nhật ký chỉ ghi thêm vẫn chứa khóa hộ đọc được (chữ cái đầu tên, tuổi, tên thôn) | Bàn trực đang đọc lý do gộp từ payload nhật ký (`web/src/lib/vocab.ts:253-254`); đổi trước 16:00 11/12 phải sửa cả lõi lẫn web | Băm ngay ở GĐ0 làm mất lý do đọc được trên bàn trực trong buổi demo, thêm khoảng 2 giờ cho Vai C và Vai D; dữ liệu demo là tổng hợp nên rủi ro thật bằng không tới khi thí điểm. T048 sửa ở GĐ1, trước khi có dữ liệu thật | Vai A — đã duyệt 10/12 |
+
+**Điều kiện duyệt CC-08 (Vai A, 10/12/2026)**:
+
+- Ngoại lệ chỉ áp dụng cho GĐ0 (demo 12/12) trên dữ liệu tổng hợp. Không nạp dữ liệu thật nào trước khi T048 xong ở GĐ1.
+- T048 của F09 là việc sửa (bản ghi `MERGE`, `DEDUP_FLAG` chỉ giữ loại khóa và mã băm; bàn trực đọc lý do từ chi tiết
+  sự vụ). T049 của F02 chỉ kiểm lại bằng kiểm thử của nó, không sửa riêng một lần nữa.
+- Đối chiếu ngày 10/12 trên `feat/khung-du-an` ở merge commit 756a361 (PR #46): vi phạm vẫn còn. Lý do gộp do bộ gộp
+  trong `fusion/dedup.py` dựng, rồi `center.py` ghi nguyên vào trường `reasons` của bản ghi `MERGE`. Phần che dữ liệu cá
+  nhân trong nhật ký ở PR #27 chỉ che các trường lời tự do (`reason`, `note`, `resolution_note`), không che `reasons`,
+  nên không đóng được vi phạm này.
 
 ## Phase 0: Nghiên cứu (research.md)
 

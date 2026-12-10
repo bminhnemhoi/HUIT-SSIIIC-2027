@@ -104,12 +104,13 @@ tính, lọc nhiều xã, hàng rà soát hộ và ô độ phủ (chờ quyết
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Bàn trực không gọi ra ngoài (chặn ở `web/e2e/smoke.spec.ts`). Văn bản tin trả ở chi tiết là bản đã che số (`backend/src/cuunan/nlp/normalize.py:131-139`); `backend/tests/test_api.py::test_post_message_and_ticket` và `backend/tests/test_operator_console.py::test_detail_has_masked_original_text` (T024) khóa lại. Giới hạn đã biết: họ tên và số máy bàn trong văn bản chưa được che (F06 GĐ1, F18); S1 không có số máy bàn |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm gói (bảng trên); dữ liệu nền ODbL có dòng ghi nguồn; `tools/check_licenses.py`, `backend/tests/test_check_licenses.py` |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Tên vùng, nhãn và chú thích do đội đặt bằng tiếng Việt; khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T053, T060) |
-| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | VI PHẠM | Ma trận AC → kiểm thử ở `specs/012-operator-console/tasks.md`. Một việc GĐ0 sửa mã khi chưa có kiểm thử tự động viết trước: T019 (giao diện nối lại sau khi máy chủ khởi động lại), chỉ kiểm tay theo quickstart.md bước 5; kiểm thử tự động `web/e2e/operator-console-mock.spec.ts` (T016) ở GĐ1. Ghi ở Theo dõi độ phức tạp |
+| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | VI PHẠM | Ma trận AC → kiểm thử ở `specs/012-operator-console/tasks.md`. Một việc GĐ0 sửa mã khi chưa có kiểm thử tự động viết trước: T019 (giao diện nối lại sau khi máy chủ khởi động lại), chỉ kiểm tay theo quickstart.md bước 5; kiểm thử tự động `web/e2e/operator-console-mock.spec.ts` (T016) ở GĐ1. Vai A đã duyệt ngoại lệ ngày 10/12, kèm điều kiện; xem Theo dõi độ phức tạp |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Nhãn, chú giải, thông báo trong `web/src/components/console/` và `web/src/components/map/` là tiếng Việt có dấu; ô tìm bỏ dấu (`web/src/components/console/queue.tsx:40-57`). AC-F12-06 dùng tin không dấu viết tắt, AC-F12-09 dùng tin không dấu có tên đơn vị hành chính cũ, AC-F12-17 dùng tên cũ không dấu |
 
 **Kiểm lại sau Phase 1**: 10/12/2026, giữ nguyên kết luận. Thiết kế Phase 1 không thêm gói, không thêm chuyển trạng
 thái, không đưa LLM vào bàn trực. Trường mới ở điểm đọc không chứa số điện thoại thô. Hai hợp đồng GĐ1 đều đóng (cấm
-trường lạ) và có validator. CC-11 vẫn VI PHẠM cho một việc GĐ0, chờ Vai A duyệt.
+trường lạ) và có validator. CC-11 vẫn VI PHẠM cho một việc GĐ0; Vai A đã duyệt ngày 10/12/2026, kèm điều kiện ghi dưới
+bảng Theo dõi độ phức tạp.
 
 ## Cấu trúc dự án (Project Structure)
 
@@ -174,7 +175,20 @@ demo (nhanh viết, đúng điều kiện demo); GĐ1 thêm máy chủ giả l�
 
 | Cổng | Vi phạm | Vì sao cần | Phương án đơn giản hơn bị loại vì | Người duyệt |
 |---|---|---|---|---|
-| CC-11 | T019 sửa phần nối lại ở giao diện trong GĐ0 khi chưa có kiểm thử tự động viết trước; chỉ kiểm tay theo quickstart.md bước 5 | Màn Diễn tập hướng dẫn khởi động lại máy chủ trước khi phát lại S1; không sửa thì bàn trực đứng yên trước giám khảo ngày 12/12 | Kiểm thử trình duyệt không khởi động lại được máy chủ thật trên laptop demo; dựng máy chủ giả lập (T016, khoảng 2h) trước đóng băng mã sẽ đẩy lùi nền bản đồ và gom cụm. Phần máy chủ của bản sửa có kiểm thử đỏ trước (T012) | Vai A (chờ duyệt tối 10/12) |
+| CC-11 | T019 sửa phần nối lại ở giao diện trong GĐ0 khi chưa có kiểm thử tự động viết trước; chỉ kiểm tay theo quickstart.md bước 5 | Màn Diễn tập hướng dẫn khởi động lại máy chủ trước khi phát lại S1; không sửa thì bàn trực đứng yên trước giám khảo ngày 12/12 | Kiểm thử trình duyệt không khởi động lại được máy chủ thật trên laptop demo; dựng máy chủ giả lập (T016, khoảng 2h) trước đóng băng mã sẽ đẩy lùi nền bản đồ và gom cụm. Phần máy chủ của bản sửa có kiểm thử tự động vào cùng commit với mã (`test_event_stream.py`, commit 427fbb4, gộp vào `feat/khung-du-an` ở 756a361) | Vai A — đã duyệt 10/12 |
+
+**Điều kiện duyệt CC-11 (Vai A, 10/12/2026)**:
+
+- Ngoại lệ chỉ áp dụng cho T019 ở GĐ0. Ở GĐ0, phần nối lại ở giao diện vẫn phải đạt khi kiểm tay theo quickstart.md
+  bước 5 trong buổi diễn tập rút mạng chiều 11/12.
+- PR #47 (`fix/gd0-ban-do-demo`, chưa gộp) có kiểm thử script cho phần nối lại, chạy bằng `node --test` với EventSource
+  và đồng hồ giả: `web/test/stream.test.mjs` (mã phiên đổi thì đòi đọc lại từ 0) vào cùng commit với mã (461ea68),
+  `web/test/live-stream.test.mjs` (since cũ lớn hơn kho mới thì nối lại từ 0 và đọc lại mọi truy vấn) viết sau mã
+  (6c8266d). Khi #47 gộp, hai tệp này là kiểm thử khóa hồi quy của T019. Vì không viết trước mã nên cổng vẫn ghi
+  VI PHẠM, không đổi sang ĐẠT.
+- Bộ kiểm cấu trúc hiện chỉ nhận kiểm thử script ở `web/scripts/` và `web/src/` (`*.test.mjs`). Muốn đưa hai tệp trên
+  vào ma trận AC thì sau khi #47 gộp phải chuyển tệp hoặc mở rộng mẫu của bộ kiểm.
+- Kiểm thử trình duyệt với máy chủ giả lập (T016) vẫn ở GĐ1.
 
 ## Phase 0: Nghiên cứu (research.md)
 

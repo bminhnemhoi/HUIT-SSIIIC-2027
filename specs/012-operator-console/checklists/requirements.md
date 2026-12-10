@@ -69,5 +69,6 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
 - [ ] CHK018 Các câu hỏi chờ trưởng nhóm đều có giả định mặc định để không chặn GĐ0?
   - Tự rà: đạt; hàng rà soát hộ (mặc định chỉ trình bày trên slide), nguồn nền bản đồ, danh tính khi đọc, người tải
     nền, tải việc của Vai D.
-- [ ] CHK019 Cổng CC-11 VI PHẠM có dòng ở "Theo dõi độ phức tạp" và người duyệt?
-  - Tự rà: đạt; một việc GĐ0 (T019) chỉ kiểm tay, kiểm thử tự động ở GĐ1 (T016); chờ Vai A duyệt.
+- [x] CHK019 Cổng CC-11 VI PHẠM có dòng ở "Theo dõi độ phức tạp" và người duyệt?
+  - Tự rà: đạt; một việc GĐ0 (T019) chỉ kiểm tay, kiểm thử tự động ở GĐ1 (T016). Vai A đã duyệt ngày 10/12, kèm
+    điều kiện ghi ở plan.md.
