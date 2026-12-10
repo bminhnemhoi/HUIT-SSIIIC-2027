@@ -121,7 +121,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T024 [P] [US5] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử đo thời gian xử lý trọn S1 qua `ingest`, chỉ chạy khi có biến môi trường bật và bộ đệm đã làm nóng, in số giây và đánh dấu thất bại khi quá 60 giây — backend/tests/test_s1_timing.py — DoD: test_s1_cached_timing báo "bỏ qua" trong CI và in số giây trên laptop demo
+- [x] T024 [P] [US5] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử đo thời gian xử lý trọn S1 qua `ingest`, chỉ chạy khi có biến môi trường bật và bộ đệm đã làm nóng, in số giây và đánh dấu thất bại khi quá 60 giây — backend/tests/test_s1_timing.py — DoD: test_s1_cached_timing báo "bỏ qua" trong CI và in số giây trên laptop demo — bằng chứng: backend/tests/test_s1_timing.py::test_s1_cached_timing bỏ qua khi không đặt CUUNAN_S1_TIMING=1; đo thử có biến: 77 tin, toàn bộ cached, 1,9 giây (PR #64, aada0b0). Số đo chính thức vẫn ghi ở T025
 
 ### Cài đặt
 
