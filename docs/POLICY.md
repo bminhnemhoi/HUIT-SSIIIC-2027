@@ -63,7 +63,7 @@ luật ở trên.
 | POL-016 | Voicebot chỉ phát câu trong kịch bản đã duyệt | Giữ chỗ: spec F31 (PR #36), GĐ2+ |
 | POL-017 | Phạm vi điều động đội ngoài xã | Giữ chỗ: spec F33 (PR #37), GĐ2+ |
 | POL-018 | Xuất tổng quan quốc gia chỉ số đếm, không dữ liệu cá nhân | Giữ chỗ: spec F33 (PR #37), GĐ2+ |
-| POL-019 | Gửi đối tác theo hồ sơ và thỏa thuận | Giữ chỗ: spec F36 (PR #44), GĐ2+ |
+| POL-019 | Gửi đối tác theo chín điều kiện của F36; chiều đẩy cần người chỉ huy duyệt | Giữ chỗ: spec F36 (PR #44), GĐ2+ |
 | POL-020 | Bật hay quay về bản phát hành mô hình chỉ khi qua cổng đánh giá, đúng vai | Giữ chỗ: spec F37 (PR #51), GĐ2+ |
 
 POL-012 đến POL-020 được cấp ngày 10/12/2026 theo mục "Sổ mã luật" của spec F18 (`specs/018-policy-guardian/spec.md`,
