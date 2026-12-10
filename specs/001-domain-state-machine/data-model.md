@@ -84,12 +84,12 @@ Một bảng cho mọi giá trị enum, loại hành động, trường và quy 
 | `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | GĐ1 | F38 (PR #25, câu hỏi Q3) | F38-T022 | T052, T054; `test_channel_has_household_review` |
 | `EvidenceType`: loại "hồ sơ hộ" | `enums.py`, enum `evidence_type` | GĐ1 | F38 (PR #25) | Tên giá trị và trọng số do F10 quyết; giá trị vào từ vựng của lõi miền theo quy tắc dưới | T054; `test_schema_sql.py::test_sql_enum_matches_domain` |
 | `GOI_DICH_VU_BAN_DO` | `ProposedAction.action` | GĐ1 | F08, nhánh tích hợp bản đồ (PR #16), luật POL-007 | Vào mã cùng thay đổi với POL-007 khi nhánh đó gộp | T054 |
-| `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"` | `enums.py`, enum `hazard` | GĐ2+ | F31 (PR #36, câu hỏi Q6) | F31-T033. Luật sàn P1 dùng giá trị này thuộc F31, F11 | T060, T062; `test_gd2_vocabulary` |
+| `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"`. **Chặn** F31: chưa có thì không bật tổng đài tự động trên đường dây thật (#40 mục 4) | `enums.py`, enum `hazard` | GĐ2+ | F31 (PR #36, câu hỏi Q6) | F31-T033. Luật sàn P1 dùng giá trị này thuộc F31, F11 | T060, T065; `test_unspecified_life_threat_hazard_is_accepted` |
 | `PHAT_CAU_THOAI` | `ProposedAction.action` | GĐ2+ | F31 (PR #36) | F31-T053, cùng PR với luật POL-016 | T060, T061; `test_gd2_vocabulary` |
 | `GUI_TIN_DOI` | `ProposedAction.action` | GĐ2+ | F29 (PR #34) | F29-T068, cùng PR với luật POL-014 | T060, T061; `test_gd2_vocabulary` |
 | `DUYET_DIEU_DONG_NGOAI_XA` | `ProposedAction.action` | GĐ2+ | F33 (PR #37) | F33-T052, cùng PR với luật POL-017 | T060, T061; `test_gd2_vocabulary` |
 | `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | GĐ2+ | F33 (PR #37) | F33-T099, cùng PR với luật POL-018 | T060, T061; `test_gd2_vocabulary` |
-| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (dữ liệu kèm `release_id`, `site`, `reason`) | `ProposedAction.action` | GĐ2+ | F37 (PR #51, câu hỏi Q1) | F37-T018, cùng PR với luật POL-020 (F37-T094) | T061 |
+| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (dữ liệu kèm đóng `release_id`, `site`, `reason`, mục 1.8) | `ProposedAction.action` | GĐ2+ | F37 (PR #51, câu hỏi Q1) | F37-T018, cùng PR với luật POL-020 (F37-T094) | T061, T066; `test_release_actions_have_closed_payload` |
 | `Role.TRUC_TINH`, `Role.CHI_HUY_TINH`, `Role.TONG_HOP_QUOC_GIA` | `enums.py`, enum `app_role` | GĐ2+ | F33 (PR #37) | F33-T019 sau khi chủ F26 đồng ý | T055, T062; `test_provincial_commander_assigns_but_cannot_escalate` |
 | `Role.HUAN_LUYEN = "huan_luyen"` | `enums.py`, enum `app_role` | GĐ2+ | F35 (PR #39) | Chủ F26 quyết; chỉ hợp lệ khi bản chạy ở chế độ diễn tập. Không có ở dòng nào của bảng tác nhân | T062 |
 | `ActorKind.PARTNER = "partner"` | `enums.py`, enum `actor_kind` | GĐ2+ | F36 (PR #44, câu hỏi Q2) | F36-T020. Không có ở dòng nào của `ALLOWED_ACTORS` | T060, T062; `test_state_machine.py::test_partner_actor_cannot_transition` |
@@ -97,6 +97,14 @@ Một bảng cho mọi giá trị enum, loại hành động, trường và quy 
 | `EvidenceType.BAN_DO_TINH_NGUYEN` | `enums.py`, enum `evidence_type` | GĐ2+ | F36 (PR #44) | F36-T020; trọng số 0 do F10 quyết | T060, T062; `test_gd2_vocabulary` |
 | `GUI_DOI_TAC` (dữ liệu kèm đóng, mục 1.8) | `ProposedAction.action` | GĐ2+ | F36 (PR #44, research.md R-12 của F36) | F36-T020, cùng PR với luật POL-019 (F36-T081) | T060, T062; `test_partner_payload_is_closed` |
 | `ResultSource.DRILL = "drill"` | `enums.py`, enum `result_source` | GĐ2+ | F35 (PR #39) | F35-T084 | T060, T062; `test_drill_source_only_in_drill_mode` |
+| Tập vai I1 gồm `chi_huy`, `chi_huy_tinh`, dùng chung cho `Actor.may_assign` và POL-004 (mục 2.5) | `state_machine.py`; `policy/rules/pol_004_dispatch_approval.py:15` | GĐ2+ | F33 (PR #37, câu hỏi Q4) | F33-T051; F18-T059 duyệt phần POL-004 | T057, T064; `test_provincial_commander_assigns_but_cannot_escalate`, `test_i1_and_pol004_share_one_role_set` |
+| Chuyển `ASSIGNED → TRIAGED` "thu hồi lệnh giao", lý do bắt buộc (mục 2.1b) | `ALLOWED` của `state_machine.py`; hàm dịch vụ `revoke_assignment()` | GĐ2+ | F34 (PR #38, câu hỏi Q6 b) | F34-T062 (dòng bảng chuyển); F01 làm hàm dịch vụ | T055, T058; `test_commander_revokes_assignment_with_reason` |
+| Thao tác ở tầng dịch vụ nhận `actor`, `at` gốc và nơi ghi (mục 2.6) | `service/center.py` | GĐ2+ | F34 (PR #38, câu hỏi Q6 a) | F01 làm; F34-T037 bọc | T056, T059; `test_service_calls_keep_original_actor_and_time` |
+| `DecisionLogEntry.release_id: str \| None = None` | `domain/models.py` | GĐ2+ | F37 (PR #51, câu hỏi Q1) | F37-T019; phần băm thuộc F02 | T066; `test_log_entry_release_id_is_optional` |
+| `KICH_HOAT_GOI_VUNG` | `ProposedAction.action` | GĐ2+ | F43 (PR #57, câu hỏi Q4) | F43-T081, cùng PR với luật POL-022 (F43-T082) | T067; `test_region_pack_activation_is_an_action` |
+| `PolicyVerdict.reason_code: str \| None = None` | `domain/models.py` | GĐ2+ | F43 (PR #57, câu hỏi Q6); chủ F18 | F43-T060 | T067; `test_policy_verdict_reason_code_is_optional` |
+| `in_vietnam` thành `in_territory` đọc gói vùng; `in_vietnam` giữ làm bí danh | `domain/models.py:47` (validator của `Location`, `Team`) | GĐ2+ | F43 (PR #57, câu hỏi Q4) | F43-T030 | T068; `test_in_vietnam_is_an_alias_of_in_territory` |
+| `CitizenMessage.language: str = "vi-VN"`; `body_vi` giữ | `domain/models.py:286` | GĐ2+ | F43 (PR #57, câu hỏi Q4) | F43-T054 | T069; `test_citizen_message_records_its_language` |
 
 Quy tắc chung cho mọi giá trị từ vựng mới (GĐ1 và GĐ2+): cùng một thay đổi thêm giá trị vào enum của miền, enum của
 `infra/db/schema.sql` và nhãn tiếng Việt ở `web/src/lib/vocab.ts`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain`
@@ -107,6 +115,11 @@ trước: F18 FR-012 đòi mỗi loại hành động có ít nhất một luậ
 `test_every_action_type_has_a_rule`) đỏ nếu loại có trước luật. Người viết luật thêm giá trị; F01 duyệt. Hai việc
 có thể là hai commit liên tiếp trong cùng PR, như F19-T012 rồi F19-T013 (POL-013).
 
+Luật mới không cần loại hành động mới thì không vào sổ này: POL-012 (F32), POL-015 (F30, thêm khóa vào dữ liệu kèm) và
+POL-021 (tin đồng hành của F42, PR #52 câu hỏi Q6) áp trên `GUI_TIN_DAN`; POL-023 (chuyển dữ liệu ra nước ngoài của
+F43) áp trên `GOI_LLM_DAM_MAY` với khóa `provider`, `region` trong dữ liệu kèm. Dữ liệu kèm của hai loại này vẫn là từ
+điển tự do nên F01 không đổi gì; luật tự kiểm khóa của mình.
+
 ### 1.8 Ràng buộc kèm theo các dòng của mục 1.7
 
 `GUI_DOI_TAC` có dữ liệu kèm đóng: validator của `ProposedAction` khi `action == "GUI_DOI_TAC"` đòi đủ và chỉ các khóa
@@ -116,6 +129,17 @@ từ chối. Loại hành động khác giữ `payload: dict[str, Any]` như hi�
 
 Nguồn `drill` chỉ hợp lệ khi bản chạy ở chế độ diễn tập (`CUUNAN_RUN_MODE` của F35). Cách validator biết chế độ do
 F35-T084 chọn; F01 chỉ đòi bản vận hành thật từ chối giá trị này (AC-F01-35).
+
+`BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` có dữ liệu kèm đóng theo cùng cách với `GUI_DOI_TAC`: đủ và chỉ ba khóa
+`release_id`, `site` (`server` hay mã nút), `reason`. Kiểu của từng khóa (gồm việc `release_id` rỗng khi quay về bản
+khởi đầu) do F37-T018 chốt. `DecisionLogEntry.release_id` mặc định rỗng để bản ghi cũ vẫn dựng được; F02 quyết trường
+này vào phần được băm thế nào để chuỗi cũ vẫn kiểm đúng (AC-F01-36).
+
+`in_territory` với gói Việt Nam dùng đúng khung đang có (8,0–23,5 độ vĩ, 102,0–110,5 độ kinh; F43 research.md R-15) và
+giữ thông điệp từ chối có "hỏi lại người dân". `in_vietnam` còn là bí danh cho tới khi mọi bên gọi đổi tên.
+`CitizenMessage.language` là thẻ BCP 47; kiểm tra ngữ nghĩa của T045 (mã mẫu đã duyệt, không số điện thoại thô) áp cho
+mọi ngôn ngữ. `PolicyVerdict.reason_code` không thay `reason_vi`; `rule_id` vẫn phải dạng POL và ba chữ số (mục 4),
+nên luật của F43 dùng POL-022, POL-023 thay cho tên tạm `POL-LOCALE-ACT`, `POL-DATA-XFER` (AC-F01-37).
 
 ## 2. Máy trạng thái
 
@@ -223,9 +247,11 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | Vị từ | Đúng khi | Dùng ở |
 |---|---|---|
 | `Actor.is_commander` (có sẵn) | người, vai `chi_huy` | I4: `TRIAGED → ESCALATED`; không đổi ở GĐ2+ |
-| `Actor.may_assign` (mới, T057) | người, vai `chi_huy` hoặc `chi_huy_tinh` | I1: vào `ASSIGNED`; chuyển thu hồi `ASSIGNED → TRIAGED`; bảng tác nhân dòng 14 (không duyệt phương án) |
+| `Actor.may_assign` (mới, T057) | người, vai `chi_huy` hoặc `chi_huy_tinh` | I1: vào `ASSIGNED`; chuyển thu hồi `ASSIGNED → TRIAGED`; bảng tác nhân dòng 14 (không duyệt phương án). POL-004 đọc cùng tập vai (T064) |
 
 F33-T051 định nới `is_commander` (`state_machine.py:49`); làm vậy sẽ cho `chi_huy_tinh` quyền leo thang, trái AC-F01-29.
+POL-004 hiện so vai riêng (`pol_004_dispatch_approval.py:15`: người và vai `chi_huy`). T064 đặt tập vai I1 thành một
+hằng ở lõi miền (tên đề xuất `ASSIGN_ROLES`) để `may_assign` và POL-004 cùng đọc, tránh hai danh sách lệch nhau khi F33 gộp.
 Tên vị từ là đề xuất; Vai B chốt khi làm T057. Phạm vi tỉnh (chỉ huy tỉnh nào được duyệt đội nào) là luật điều động của
 F33, không nằm ở hàm chuyển.
 

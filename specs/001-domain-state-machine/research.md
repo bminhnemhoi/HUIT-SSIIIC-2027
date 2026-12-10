@@ -209,7 +209,7 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
     `EN_ROUTE` không thu hồi được; đường đó là `BLOCKED → TRIAGED` sẵn có. Xếp GĐ2+ theo F34; nếu Vai A duyệt sớm thì có
     thể vào cùng thay đổi với T036.
   - F31 (PR #36, câu hỏi Q6), F36 (PR #44, câu hỏi Q2), F35 (PR #39): đồng ý các giá trị từ vựng; việc làm mã ở F31-T033,
-    F36-T020, F35-T084, F01 duyệt (T062). Tác nhân `partner` không có ở dòng nào của bảng tác nhân (T039 là danh sách cho
+    F36-T020, F35-T084, F01 duyệt (T062; mối nguy của F31 tách sang T065 ngày 11/12, xem R-13). Tác nhân `partner` không có ở dòng nào của bảng tác nhân (T039 là danh sách cho
     phép), nên bị từ chối ở mọi chuyển mà không cần nhánh `if` riêng. Dữ liệu kèm của `GUI_DOI_TAC` đóng theo danh sách
     khóa của F36 research.md R-12.
   - Bốn loại hành động `GUI_TIN_DOI` (F29, PR #34), `PHAT_CAU_THOAI` (F31), `DUYET_DIEU_DONG_NGOAI_XA`,
@@ -223,3 +223,26 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   của F18 đỏ và để một loại hành động không có luật nào trong bộ luật; nới `is_commander` như F33-T051 ghi (mở cả I4); cho `chi_huy_tinh` một vị từ riêng ở cả I1 và
   I4 (F33 không xin, và cấp tỉnh không có cấp trên trong hệ thống); để F34 tự thêm tham số `at` vào từng hàm khi bọc (hai
   người sửa cùng chữ ký).
+
+## R-13. Điểm chạm của #40 mục 4 (11/12/2026): POL-004, F31, F37, F43
+
+- **Quyết định**:
+  - F33 (PR #37, câu hỏi Q4) xin `chi_huy_tinh` ở cả I1 và POL-004. POL-004 hiện so vai riêng
+    (`pol_004_dispatch_approval.py:15`), nên nếu chỉ sửa `may_assign` thì hàm chuyển và cổng chính sách sẽ lệch: chỉ huy
+    tỉnh vào được `ASSIGNED` nhưng bị POL-004 chặn, hoặc ngược lại. Chọn một hằng tập vai ở lõi miền mà cả hai cùng đọc
+    (T064), làm cùng F18-T059. Phạm vi tỉnh vẫn là POL-017.
+  - F31 (PR #36, câu hỏi Q6): đồng ý `nguy_hiem_tinh_mang`. Tách thành việc riêng (T065) vì #40 ghi nó chặn việc bật tổng
+    đài tự động trên đường dây thật; để chung trong T062 thì không thấy được việc nào chặn.
+  - F37 (PR #51, câu hỏi Q1): đồng ý hai loại hành động với dữ liệu kèm đóng `{release_id, site, reason}` theo cách đã
+    dùng cho `GUI_DOI_TAC`, và `DecisionLogEntry.release_id` tùy chọn (T066). Phần băm của trường mới là của F02 vì F02
+    giữ hàm băm của chuỗi.
+  - F43 (PR #57, câu hỏi Q4, Q6): đồng ý `KICH_HOAT_GOI_VUNG` cùng PR với POL-022 (T067), `in_territory` giữ `in_vietnam`
+    làm bí danh (T068), `CitizenMessage.language` mặc định `vi-VN` (T069). `PolicyVerdict.reason_code` thuộc chủ F18;
+    F01 chỉ viết kiểm thử hợp đồng vì lớp nằm trong lõi miền. Hai luật tên tạm của F43 phải dùng số POL-022, POL-023:
+    kiểm tra ngữ nghĩa ở T044 đòi `rule_id` dạng POL và ba chữ số.
+  - F42 (PR #52, câu hỏi Q6): POL-021 áp trên `GUI_TIN_DAN`, không cần loại hành động mới; F01 không đổi gì.
+- **Lý do**: mỗi điểm chạm có một việc F01 với kiểm thử hợp đồng viết trước, nên spec đề nghị biết khi nào phần của
+  F01 xong; sổ đăng ký ở data-model.md mục 1.7 giữ một danh sách duy nhất.
+- **Phương án đã cân nhắc**: gộp mọi điểm chạm GĐ2+ vào T061, T062 (khó thấy việc chặn F31, và hai việc đó đã 1–1,5h);
+  để F43 giữ tên tạm của luật tới khi gộp (T044 sẽ từ chối); để POL-004 giữ danh sách vai riêng (hai nơi phải sửa cùng
+  lúc mỗi khi thêm vai).

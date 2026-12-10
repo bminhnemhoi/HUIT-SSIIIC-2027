@@ -148,6 +148,8 @@ class Actor:
     @property
     def may_assign(self) -> bool: ...    # I1 và thu hồi: người chi_huy hoặc chi_huy_tinh (mới, T057)
 
+ASSIGN_ROLES: frozenset[Role]           # tên đề xuất (T064): tập vai I1, may_assign và POL-004 cùng đọc
+
 ALLOWED[S.ASSIGNED] == frozenset({S.EN_ROUTE, S.TRIAGED})   # GĐ2+ (F34-T062): thu hồi lệnh giao
 
 # backend/src/cuunan/service/center.py
@@ -156,6 +158,15 @@ def revoke_assignment(self, incident_id: str, reason: str, actor: Actor,
 def record_callback(self, incident_id: str, result: CallbackResult, note: str, actor: Actor,
                     *, at: datetime | None = None, ledger: DecisionLedger | None = None) -> dict[str, Any]: ...
 # cùng hai tham số chỉ-từ-khóa cho mọi thao tác có ghi nhật ký (data-model.md mục 2.6)
+
+# backend/src/cuunan/domain/models.py (GĐ2+, F37, F43)
+def in_territory(lat: float, lon: float) -> bool: ...    # theo gói vùng (F43-T030); in_vietnam là bí danh (T068)
+class CitizenMessage(Strict):
+    language: str = "vi-VN"                                # mới (T069); body_vi giữ nguyên
+class PolicyVerdict(Strict):
+    reason_code: str | None = None                         # mới (T067; chủ F18)
+class DecisionLogEntry(Strict):
+    release_id: str | None = None                          # mới (T066); phần băm thuộc F02
 ```
 
 Từ vựng thêm theo sổ đăng ký ở data-model.md mục 1.7, ràng buộc kèm theo ở mục 1.8. Thông điệp từ chối của chuyển thu hồi bắt đầu bằng `I1:`.
@@ -167,4 +178,10 @@ Từ vựng thêm theo sổ đăng ký ở data-model.md mục 1.7, ràng buộc
 | Thao tác dịch vụ giữ tác nhân, thời điểm gốc và nơi ghi truyền vào | `backend/tests/test_center_flow.py::test_service_calls_keep_original_actor_and_time` (mới) |
 | Tác nhân `partner` bị từ chối ở mọi chuyển | `backend/tests/test_state_machine.py::test_partner_actor_cannot_transition` (mới) |
 | Giá trị từ vựng GĐ2+ được nhận và khớp lược đồ; `GUI_DOI_TAC` có dữ liệu kèm đóng; `drill` chỉ ở chế độ diễn tập | `backend/tests/test_models.py::test_gd2_vocabulary`, `::test_partner_payload_is_closed`, `::test_drill_source_only_in_drill_mode` (mới) |
+| Hàm chuyển và POL-004 đọc cùng một tập vai I1 | `backend/tests/test_state_machine.py::test_i1_and_pol004_share_one_role_set` (mới, T064) |
+| Mối nguy `nguy_hiem_tinh_mang` được nhận và khớp lược đồ (chặn F31 bật tổng đài tự động trên đường dây thật) | `backend/tests/test_models.py::test_unspecified_life_threat_hazard_is_accepted` (mới, T065) |
+| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` đòi đúng ba khóa `release_id`, `site`, `reason`; `release_id` của bản ghi nhật ký tùy chọn | `backend/tests/test_models.py::test_release_actions_have_closed_payload`, `::test_log_entry_release_id_is_optional` (mới, T066) |
+| `KICH_HOAT_GOI_VUNG` được nhận; `reason_code` của kết luận chính sách tùy chọn | `backend/tests/test_models.py::test_region_pack_activation_is_an_action`, `::test_policy_verdict_reason_code_is_optional` (mới, T067) |
+| `in_vietnam` và `in_territory` của gói Việt Nam cho cùng kết quả; thông điệp từ chối giữ "hỏi lại người dân" | `backend/tests/test_models.py::test_in_vietnam_is_an_alias_of_in_territory` (mới, T068), `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected` |
+| Tin gửi người dân ghi ngôn ngữ, mặc định `vi-VN` | `backend/tests/test_models.py::test_citizen_message_records_its_language` (mới, T069) |
 

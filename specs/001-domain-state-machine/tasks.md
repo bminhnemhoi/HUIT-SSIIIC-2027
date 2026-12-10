@@ -214,7 +214,7 @@ chuyển sang GĐ1, là việc tái cấu trúc không đổi hành vi.
 ### Cài đặt
 
 - [ ] T053 [US8] [GĐ1] [Vai B] [~1h] Giới hạn RawMessage.text lên 10.000 ký tự; lớp ReportedLocation (lat, lon, accuracy_m lớn hơn 0, source pin hoặc device) đặt trong lõi miền và trường reported_location tùy chọn; cột reported_location của bảng report trong infra/db/schema.sql; trả lời F05 câu hỏi Q3, Q4 trên PR #23, đề nghị F05-T029 dùng lớp này thay vì định nghĩa lớp thứ hai — backend/src/cuunan/domain/models.py — DoD: T051 xanh; test_models.py và test_schema_sql.py xanh
-- [ ] T054 [US8] [GĐ1] [Vai B] [~0.5h] Duyệt phần từ vựng của F19-T012 (DOI_CHE_DO) và F38-T022 (kênh ra_soat), trả lời F38 câu hỏi Q3 trên PR #25; giá trị mới phải có trong infra/db/schema.sql và web/src/lib/vocab.ts trong cùng thay đổi — backend/src/cuunan/domain/enums.py — DoD: T052 xanh sau khi F19-T012 và F38-T022 gộp; test_schema_sql.py xanh
+- [ ] T054 [US8] [GĐ1] [Vai B] [~0.5h] Duyệt phần từ vựng của F19-T012 (DOI_CHE_DO, cùng PR với POL-013), F38-T022 (kênh ra_soat) và loại hành động GOI_DICH_VU_BAN_DO của nhánh tích hợp bản đồ (PR #16, cùng thay đổi với POL-007), trả lời F38 câu hỏi Q3 trên PR #25; giá trị mới phải có trong infra/db/schema.sql và web/src/lib/vocab.ts trong cùng thay đổi — backend/src/cuunan/domain/enums.py — DoD: T052 xanh sau khi F19-T012 và F38-T022 gộp; test_schema_sql.py xanh; khi nhánh bản đồ gộp, test_every_action_type_has_a_rule của F18 xanh với GOI_DICH_VU_BAN_DO
 
 **Điểm dừng**: User Story 8 chạy và kiểm thử được độc lập.
 
@@ -237,13 +237,14 @@ chuyển sang GĐ1, là việc tái cấu trúc không đổi hành vi.
 - [ ] T058 [US9] [GĐ2+] [Vai B] [~1.5h] Duyệt F34-T062 theo data-model.md mục 2.1b (dòng ALLOWED, điều kiện I1 có lý do không rỗng, thông điệp mã I1); thêm hàm dịch vụ revoke_assignment() bỏ đội được giao và trả đội về sẵn sàng khi hết việc, phần F34-T062 không ghi; trả lời F34 câu hỏi Q6 (b) trên PR #38 — backend/src/cuunan/service/center.py — DoD: phần thu hồi của T055 xanh; số chuyển trong docs/kien-truc/README.md khớp ALLOWED
 - [ ] T059 [US9] [GĐ2+] [Vai B] [~3h] Thao tác ở tầng dịch vụ có ghi nhật ký nhận actor, at và nơi ghi nhật ký tùy chọn, truyền xuống transition() và mọi ledger.append(); trả lời F34 câu hỏi Q6 (a) trên PR #38 để F34-T037 bọc các hàm này — backend/src/cuunan/service/center.py — DoD: T056 xanh; toàn bộ kiểm thử cũ xanh
 
+- [ ] T064 [US9] [GĐ2+] [Vai B] [~1h] Một tập vai I1 dùng chung cho hàm chuyển và POL-004 (#40 mục 4, F33 PR #37 câu hỏi Q4): hằng tập vai ở lõi miền (tên đề xuất ASSIGN_ROLES, gồm chi_huy và chi_huy_tinh) mà Actor.may_assign của T057 và điều kiện vai của POL-004 cùng đọc, thay cho phép so thẳng với chi_huy ở backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py:15; viết trước kiểm thử hợp đồng; phối hợp chủ F18 (F18-T057 viết kiểm thử POL-004, F18-T059 duyệt phần POL-004 của F33-T051) để POL-004 không giữ danh sách vai thứ hai — backend/src/cuunan/domain/state_machine.py — DoD: backend/tests/test_state_machine.py::test_i1_and_pol004_share_one_role_set xanh (chi_huy_tinh vào được ASSIGNED và được POL-004 CHO_PHEP với phương án đã duyệt; truc_tinh bị cả hai từ chối) sau T057 và F33-T019; backend/tests/policy/test_pol_004_dispatch_approval.py vẫn xanh
 **Điểm dừng**: User Story 9 chạy và kiểm thử được độc lập.
 
 ---
 
-## Phase 12: User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác và diễn tập [GĐ2+] (Ưu tiên story: Thấp)
+## Phase 12: User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác, diễn tập, phát hành mô hình và gói vùng [GĐ2+] (Ưu tiên story: Thấp)
 
-**Mục tiêu**: thêm giá trị từ vựng theo yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37), F35 (PR #39), F36 (PR #44); F01 viết kiểm thử trước và duyệt. Loại hành động mới vào mã cùng PR với luật của nó (data-model.md mục 1.7).
+**Mục tiêu**: thêm giá trị từ vựng và trường hợp đồng theo yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37), F35 (PR #39), F36 (PR #44), F37 (PR #51), F43 (PR #57); F01 viết kiểm thử trước và duyệt. Sổ đăng ký các thay đổi ở data-model.md mục 1.7. Loại hành động mới vào mã cùng PR với luật của nó (data-model.md mục 1.7).
 
 **Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py tests/test_state_machine.py tests/test_schema_sql.py`.
 
@@ -254,9 +255,14 @@ chuyển sang GĐ1, là việc tái cấu trúc không đổi hành vi.
 ### Cài đặt
 
 - [ ] T061 [US10] [GĐ2+] [Vai B] [~1h] Duyệt các loại hành động GUI_TIN_DOI, PHAT_CAU_THOAI, DUYET_DIEU_DONG_NGOAI_XA, XUAT_TONG_QUAN_QUOC_GIA, BAT_BAN_PHAT_HANH, QUAY_VE_BAN_PHAT_HANH: mỗi giá trị vào ProposedAction.action trong cùng PR với luật đầu tiên của nó (F29-T068 POL-014, F31-T053 POL-016, F33-T052 POL-017, F33-T099 POL-018, F37-T094 POL-020), không thêm trước; nhắn cách làm này trên PR #34, #36, #37, #51 — backend/src/cuunan/domain/models.py — DoD: phần loại hành động của T060 xanh sau khi các luật đó gộp; backend/tests/policy/test_rule_coverage.py của F18 (T008) vẫn xanh
-- [ ] T062 [US10] [GĐ2+] [Vai B] [~1.5h] Duyệt phần từ vựng của F31-T033 (mối nguy), F33-T019 (vai), F36-T020 (tác nhân partner, hai kênh, loại bằng chứng, GUI_DOI_TAC kèm kiểm dữ liệu kèm), F35-T084 (nguồn drill); bảng tác nhân của T039 không có dòng nào cho partner; trả lời F31 câu hỏi Q6 trên PR #36, F36 câu hỏi Q2 trên PR #44 — backend/src/cuunan/domain/enums.py — DoD: T060 xanh sau khi các việc đó gộp; test_schema_sql.py xanh
+- [ ] T062 [US10] [GĐ2+] [Vai B] [~1.5h] Duyệt phần từ vựng của F33-T019 (vai), F36-T020 (tác nhân partner, hai kênh, loại bằng chứng, GUI_DOI_TAC kèm kiểm dữ liệu kèm), F35-T084 (nguồn drill); bảng tác nhân của T039 không có dòng nào cho partner; trả lời F36 câu hỏi Q2 trên PR #44 (mối nguy của F31 tách sang T065) — backend/src/cuunan/domain/enums.py — DoD: T060 xanh sau khi các việc đó gộp; test_schema_sql.py xanh
 - [ ] T063 [US10] [GĐ2+] [Vai B] [~0.5h] Cập nhật tài liệu kiến trúc cho GĐ2+: tập vai I1, chuyển thu hồi, loại tác nhân đối tác; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển và tập vai trong tài liệu khớp mã
 
+- [ ] T065 [US10] [GĐ2+] [Vai B] [~0.5h] Mối nguy nguy_hiem_tinh_mang (người báo xác nhận có nguy hiểm tính mạng, chưa rõ loại) vào Hazard, enum hazard của infra/db/schema.sql và nhãn ở web/src/lib/vocab.ts trong cùng thay đổi; viết trước kiểm thử hợp đồng; trả lời F31 câu hỏi Q6 trên PR #36 và duyệt F31-T033. Việc này CHẶN F31: chưa có giá trị này thì không bật tổng đài tự động trên đường dây thật (#40 mục 4) — backend/src/cuunan/domain/enums.py — DoD: backend/tests/test_models.py::test_unspecified_life_threat_hazard_is_accepted xanh; backend/tests/test_schema_sql.py::test_sql_enum_matches_domain xanh
+- [ ] T066 [US10] [GĐ2+] [Vai B] [~1h] Hợp đồng cho hai loại hành động phát hành mô hình của F37 (#51 câu hỏi Q1): khi action là BAT_BAN_PHAT_HANH hoặc QUAY_VE_BAN_PHAT_HANH, validator của ProposedAction đòi đủ và chỉ ba khóa release_id, site, reason (F37-T018); DecisionLogEntry thêm release_id tùy chọn, mặc định rỗng, bản ghi cũ không có trường vẫn hợp lệ (F37-T019; đưa trường vào phần được băm là việc của F02); hai loại hành động vào mã cùng PR với POL-020 (F37-T094) theo T061; viết trước kiểm thử hợp đồng; trả lời F37 câu hỏi Q1 trên PR #51 — backend/src/cuunan/domain/models.py — DoD: backend/tests/test_models.py::test_release_actions_have_closed_payload và backend/tests/test_models.py::test_log_entry_release_id_is_optional xanh sau khi F37-T018, F37-T019 gộp; test_ledger.py vẫn xanh
+- [ ] T067 [US10] [GĐ2+] [Vai B] [~1h] Loại hành động KICH_HOAT_GOI_VUNG của F43 (#57 câu hỏi Q4) vào ProposedAction.action cùng PR với luật kích hoạt gói vùng POL-022 (F43-T081, F43-T082); PolicyVerdict thêm reason_code tùy chọn (F43-T060, chủ F18; luật chuyển dữ liệu POL-023 dùng nó và áp trên GOI_LLM_DAM_MAY có sẵn, không thêm loại hành động). Đề nghị F43 dùng POL-022, POL-023 thay cho tên tạm POL-LOCALE-ACT, POL-DATA-XFER, vì kiểm tra ngữ nghĩa của PolicyVerdict (T044, data-model.md mục 4) đòi rule_id dạng POL và ba chữ số; viết trước kiểm thử hợp đồng; trả lời F43 câu hỏi Q4, Q6 trên PR #57 — backend/src/cuunan/domain/models.py — DoD: backend/tests/test_models.py::test_region_pack_activation_is_an_action và backend/tests/test_models.py::test_policy_verdict_reason_code_is_optional xanh sau khi F43-T060, F43-T081 gộp; test_every_action_type_has_a_rule của F18 vẫn xanh
+- [ ] T068 [US10] [GĐ2+] [Vai B] [~1h] Kiểm lãnh thổ theo gói vùng (#57 câu hỏi Q4): validator của Location và Team kiểm tọa độ qua in_territory của gói (F43-T030); in_vietnam giữ làm bí danh tới khi các gói khác đổi; với gói VN (khung 8,0–23,5 độ vĩ, 102,0–110,5 độ kinh, F43 research.md R-15) kết quả và thông điệp có "hỏi lại người dân" giữ như hiện nay; viết trước kiểm thử hợp đồng; trả lời F43 câu hỏi Q4 trên PR #57 — backend/src/cuunan/domain/models.py — DoD: backend/tests/test_models.py::test_in_vietnam_is_an_alias_of_in_territory xanh (cùng kết quả với tọa độ 12.8896, 109.2570 và 1.3521, 103.8198); backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected vẫn xanh
+- [ ] T069 [US10] [GĐ2+] [Vai B] [~0.5h] CitizenMessage thêm language (thẻ ngôn ngữ, mặc định vi-VN); body_vi giữ làm bí danh khi language là vi-VN (F43-T054, #57 câu hỏi Q4); kiểm tra ngữ nghĩa của CitizenMessage ở T045 áp cho mọi ngôn ngữ; viết trước kiểm thử hợp đồng; trả lời F43 câu hỏi Q4 trên PR #57 — backend/src/cuunan/domain/models.py — DoD: backend/tests/test_models.py::test_citizen_message_records_its_language xanh (không ghi ngôn ngữ thì là vi-VN; tin chỉ có body_vi vẫn dựng được)
 **Điểm dừng**: User Story 10 chạy và kiểm thử được độc lập.
 
 ---
@@ -343,9 +349,16 @@ và T027; US8 (T051 → T054) theo lịch gộp của F05, F19, F38, trước kh
 - T061 · Vai B · ~1h · duyệt loại hành động mới, mỗi loại vào cùng PR với luật của nó
 - T062 · Vai B · ~1.5h · duyệt từ vựng của F31, F33, F35, F36
 - T063 · Vai B · ~0.5h · tài liệu kiến trúc cho GĐ2+
+- T064 · Vai B · ~1h · một tập vai I1 cho hàm chuyển và POL-004 (F33, F18)
+- T065 · Vai B · ~0.5h · mối nguy nguy_hiem_tinh_mang, chặn bật tổng đài tự động trên đường dây thật (F31)
+- T066 · Vai B · ~1h · dữ liệu kèm đóng của hai hành động phát hành, release_id trong nhật ký (F37)
+- T067 · Vai B · ~1h · KICH_HOAT_GOI_VUNG cùng POL-022, reason_code của PolicyVerdict (F43)
+- T068 · Vai B · ~1h · in_territory, giữ in_vietnam làm bí danh (F43)
+- T069 · Vai B · ~0.5h · ngôn ngữ của CitizenMessage (F43)
 
-Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo lịch của spec đề nghị: viết kiểm thử trước khi spec
-đó bắt đầu việc tương ứng (F33-T051, F34-T037 và T062, F36-T020, F31-T033, F35-T084).
+Tải theo vai: Vai B 13,5h, Vai E 3,5h; tổng 17h cho 15 việc. Thứ tự theo lịch của spec đề nghị: viết kiểm thử trước khi spec
+đó bắt đầu việc tương ứng (F33-T051, F34-T037 và T062, F36-T020, F31-T033, F35-T084, F37-T018, F43-T030, F43-T054,
+F43-T081). T065 làm trước tiên trong khối này: nó chặn F31 bật tổng đài tự động trên đường dây thật.
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -379,13 +392,15 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 | AC-F01-26 | `backend/tests/test_models.py::test_raw_message_keeps_long_text_and_reported_location` | T051, T053 |
 | AC-F01-27 | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` | T052, T054 |
 | AC-F01-28 | `backend/tests/test_models.py::test_channel_has_household_review`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T052, T054 |
-| AC-F01-29 | `backend/tests/test_state_machine.py::test_provincial_commander_assigns_but_cannot_escalate` | T055, T057 |
+| AC-F01-29 | `backend/tests/test_state_machine.py::test_provincial_commander_assigns_but_cannot_escalate`; `backend/tests/test_state_machine.py::test_i1_and_pol004_share_one_role_set` | T055, T057, T064 |
 | AC-F01-30 | `backend/tests/test_state_machine.py::test_commander_revokes_assignment_with_reason` | T055, T058 |
 | AC-F01-31 | `backend/tests/test_center_flow.py::test_service_calls_keep_original_actor_and_time` | T056, T059 |
-| AC-F01-32 | `backend/tests/test_models.py::test_gd2_vocabulary`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T060, T062 |
+| AC-F01-32 | `backend/tests/test_models.py::test_unspecified_life_threat_hazard_is_accepted`; `backend/tests/test_models.py::test_gd2_vocabulary`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T060, T065 |
 | AC-F01-33 | `backend/tests/test_models.py::test_gd2_vocabulary` | T060, T061 |
 | AC-F01-34 | `backend/tests/test_state_machine.py::test_partner_actor_cannot_transition`; `backend/tests/test_models.py::test_partner_payload_is_closed` | T060, T062 |
 | AC-F01-35 | `backend/tests/test_models.py::test_drill_source_only_in_drill_mode` | T060, T062 |
+| AC-F01-36 | `backend/tests/test_models.py::test_release_actions_have_closed_payload`; `backend/tests/test_models.py::test_log_entry_release_id_is_optional` | T061, T066 |
+| AC-F01-37 | `backend/tests/test_models.py::test_region_pack_activation_is_an_action`; `backend/tests/test_models.py::test_policy_verdict_reason_code_is_optional`; `backend/tests/test_models.py::test_in_vietnam_is_an_alias_of_in_territory`; `backend/tests/test_models.py::test_citizen_message_records_its_language` | T067, T068, T069 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -398,8 +413,8 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 - **User Story 6**: T036 cần Vai A duyệt bộ chuyển cuối (D3); T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ dòng; T040 độc lập; T041 độc lập.
 - **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
 - **User Story 8**: T053 cần T051 và nên xong trước F05-T029, F05-T037; T054 cần T052 và việc F19-T012, F38-T022 của spec đề nghị. Không phụ thuộc US5–US7.
-- **User Story 9**: T057 cần T055 và F33-T019 (vai mới); T058 cần T055, F34-T062 và nên sau T036, T039 để bảng chuyển và bảng tác nhân đã chốt; T059 cần T056 và phải xong trước F34-T037.
-- **User Story 10**: T061 cần T060 và các việc viết luật F29-T068, F31-T053, F33-T052, F33-T099, F37-T094; T062 cần T060 và các việc F31-T033, F33-T019, F35-T084, F36-T020; T062 cần T039 (bảng tác nhân dạng danh sách cho phép) để tác nhân partner bị từ chối ở mọi chuyển; T063 sau T058 và T062.
+- **User Story 9**: T057 cần T055 và F33-T019 (vai mới); T064 cần T057 và đi cùng F18-T059 (cùng một thay đổi ở POL-004); T058 cần T055, F34-T062 và nên sau T036, T039 để bảng chuyển và bảng tác nhân đã chốt; T059 cần T056 và phải xong trước F34-T037.
+- **User Story 10**: T061 cần T060 và các việc viết luật F29-T068, F31-T053, F33-T052, F33-T099, F37-T094; T062 cần T060 và các việc F33-T019, F35-T084, F36-T020; T065 đi cùng F31-T033 và phải gộp trước khi F31 bật tổng đài tự động trên đường dây thật; T066 đi cùng F37-T018, F37-T019 và T061; T067 đi cùng F43-T060, F43-T081, F43-T082; T068 đi cùng F43-T030; T069 đi cùng F43-T054 và sau T045; T062 cần T039 (bảng tác nhân dạng danh sách cho phép) để tác nhân partner bị từ chối ở mọi chuyển; T063 sau T058 và T062.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)
