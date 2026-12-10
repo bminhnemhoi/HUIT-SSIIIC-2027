@@ -14,7 +14,7 @@ Kiểm thử khóa hành vi đã có thì ghi rõ "xanh trên mã hiện tại".
 ## Định dạng dòng việc
 
 Theo mẫu của dự án (`.specify/templates/overrides/tasks-template.md`):
-`- [ ] Txxx [P?] [USn?] [GĐ0|GĐ1|GĐ2+] [Vai X] [~Nh] mô tả — đường dẫn — DoD: …`. Mỗi việc thuộc đúng một vai;
+mã việc chữ T và ba chữ số, rồi `[P?] [USn?] [GĐ0|GĐ1|GĐ2+] [Vai X] [~Nh] mô tả — đường dẫn — DoD: …`. Mỗi việc thuộc đúng một vai;
 người cụ thể do trưởng nhóm (Vai A) phân sau.
 
 ## Phase 1: Chuẩn bị (Setup)

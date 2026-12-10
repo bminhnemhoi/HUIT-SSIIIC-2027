@@ -279,7 +279,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 - Hợp đồng `ProposedAction` hiện chưa có loại hành động cho việc đổi chế độ; thêm loại mới là thay đổi hợp đồng dữ liệu và PHẢI cập nhật kiểm thử hợp đồng và mọi bên tiêu thụ trong cùng thay đổi (nguyên tắc II). Việc này làm ở plan, phối hợp F01 và F18.
 - Dữ liệu môi trường (lớp ngập, mưa) ở GĐ0 đều là dữ liệu lưu sẵn, nên khác biệt giữa "trực tiếp" và "lưu sẵn" của nguồn môi trường chưa có tác động thực tế ở 12/12.
 - Kênh nhắn tin thuộc F05 (Tiến làm chủ); spec này chỉ yêu cầu hệ thống biết kênh nào còn dùng theo chế độ.
-- Theo #13 mục 6.3, phần dịch vụ bên thứ ba (US 6) nằm ở nhánh `feat/goong-geo` (PR #16), gộp sau 12/12 theo D8; chỉ chạy ở ONLINE, mặc định tắt và demo 12/12 vẫn tắt. Mã trên nhánh khung dự án chưa có phần này (đã đối chiếu ngày 10/12/2026).
+- Theo #13 mục 6.3, phần dịch vụ bên thứ ba (US 6) nằm ở nhánh tích hợp bản đồ (PR #16), gộp sau 12/12 theo D8; chỉ chạy ở ONLINE, mặc định tắt và demo 12/12 vẫn tắt. Mã trên nhánh khung dự án chưa có phần này (đã đối chiếu ngày 10/12/2026).
 - Phụ thuộc bên ngoài phải có bản giả lập đi kèm; giao diện ghi rõ "mô phỏng" khi dùng bản giả lập (luật chung của kế hoạch, #2 mục A5).
 - Việc dựng bộ đệm cho demo (FR-012) chạy một lần trên máy có mô hình cục bộ; cách chạy thuộc plan và tasks.
 - Tiêu chí chấp nhận gốc của F19 trong `docs/FEATURES.md` được dùng nguyên (AC-F19-01 đến AC-F19-03); chỉ được bổ sung (AC-F19-17 và AC-F19-18 theo kế hoạch chung #13).
