@@ -190,6 +190,8 @@ F17 thay bằng sitrep văn bản; LLM cục bộ chạy trực tiếp của F19
 | F38 | Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng | M3 | Không | Sổ hộ mẫu, hàng rà soát, ô độ phủ, bản đồ im lặng hai tầng, nguồn trạng thái đủ | Đăng ký hộ thật | L | Frontend/bản đồ | `silent-households` |
 | F40 | Sa bàn 3D nước dâng | M3 | Không | Thanh mực nước, nhà bị ảnh hưởng, bản 2D dự phòng | Dữ liệu độ cao chi tiết | L | Frontend/bản đồ | `flood-sandbox-3d` |
 | F41 | Hệ thiết kế và tệp DESIGN.md | M3 | Không | Token, màu ưu tiên, nhãn nguồn và chế độ, thành phần đủ, chủ đề sáng, kiểm tương phản tự động | Bản địa hóa (F43) | M | Frontend/bản đồ | `design-system` |
+| F42 | Trợ lý đồng hành phía người dân | M1 | Không | Không | Hỏi đáp theo mẫu đã duyệt, không tư vấn y tế, vòng người thân, ứng dụng tùy chọn, chuỗi dự phòng khi mất sóng | L | AI/dữ liệu | `citizen-companion` |
+| F43 | Bản địa hóa cho ASEAN | M6 | Không | Không | Gói vùng: ngôn ngữ, từ khóa tính mạng, đơn vị hành chính, số khẩn cấp, kênh, luật dữ liệu | L | Trưởng nhóm | `asean-localisation` |
 
 ## 3. Đặc tả tóm tắt từng tính năng
 
@@ -1056,20 +1058,73 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 5. **Given** chuỗi tiếng Việt dài nhất của giao diện ở khung rộng 390, 768 và 1440 điểm ảnh, **When** hiển
    thị, **Then** không chữ nào bị cắt dấu, tràn khung hay vỡ từ.
 
+### F42. Trợ lý đồng hành phía người dân
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; `backend/src/cuunan/companion/` (chọn mẫu trả lời, vòng người thân, tín hiệu thiết bị), danh mục mẫu trong `data/reference/companion/`, trang đồng hành và ứng dụng cài được (PWA) trong `web/` |
+| Vai trò | Người dân đang chờ cứu; người thân ở xa; cán bộ trực (nhận câu hỏi trợ lý không trả lời được); người chỉ huy (kích hoạt đợt hỏi han) |
+| Mô tả | Trong lúc chờ, người dân có phiếu đang mở hỏi được những câu thường gặp (nước lên thì làm gì, có nên tự bơi ra không, giữ pin thế nào) và nhận đúng nguyên văn một mẫu đã duyệt có nhãn tin tự động. Quy tắc và mô hình ngôn ngữ chỉ chọn mã mẫu trong danh mục, không viết lời. Không tư vấn y tế: câu về thuốc, vết thương, triệu chứng nhận mẫu hướng dẫn gọi 115 hoặc trạm y tế, và câu có dấu hiệu nguy hiểm tính mạng thành tin cập nhật của sự vụ, qua sàn P1. Câu không khớp mẫu nào thì vào hàng của cán bộ. Mọi lời hỏi han chủ động (trước và trong lũ) do xã kích hoạt qua đợt của F32. Vòng người thân: người thân ở xa đăng ký theo dõi một hộ khi hộ đồng ý, nhận tin trạng thái theo mẫu và gửi "lần cuối thấy" vào sổ hộ (F38). Ứng dụng tùy chọn chạy ngoại tuyến: hướng dẫn tải sẵn, hàng đợi tin gửi khi có sóng, báo pin; cảm biến vận động chỉ khiến hệ thống hỏi lại, không bao giờ điều đội. Chuỗi dự phòng khi mất sóng: SMS và gọi tự động (F30, F31), chuyển tin qua máy gần, máy của đội mang tin (F29), tín hiệu vật lý theo hướng dẫn. Làm cùng Zalo SOS, không làm nút "Tôi an toàn" thứ hai; không đọc mạng xã hội cá nhân của người dân |
+| Hợp đồng dữ liệu | `RawMessage`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict`, trạng thái hộ của F38; danh mục mẫu đồng hành, đăng ký người thân, tín hiệu thiết bị (mới) |
+| Bất biến | AG1, AG2, AG3, AG6, AG7, AG8 |
+| Phụ thuộc | F05, F16, F18, F32, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: hỏi đáp theo mẫu và vòng người thân trên web và bản giả lập kênh; GĐ3: ứng dụng tùy chọn và cảm biến; GĐ4: chuyển tin qua máy gần); L; AI/dữ liệu |
+
+1. **Given** người dân có phiếu đang mở hỏi "nước lên tới đâu thì phải lên mái", **When** trợ lý trả lời,
+   **Then** câu trả lời là nguyên văn một mẫu đã duyệt kèm mã mẫu, phiên bản và nhãn tin tự động; mô hình ngôn
+   ngữ chỉ chọn mã mẫu trong danh mục, không viết lời.
+2. **Given** câu hỏi về thuốc, vết thương hay triệu chứng, **When** xử lý, **Then** trợ lý không chẩn đoán, không
+   chỉ thuốc mà trả mẫu hướng dẫn gọi 115 hoặc trạm y tế; câu có dấu hiệu nguy hiểm tính mạng (bất tỉnh, khó
+   thở, chảy máu không cầm) thành tin cập nhật của sự vụ và qua sàn P1 trong ≤ 5 giây `[Mục tiêu]`.
+3. **Given** câu hỏi không khớp mẫu nào với độ tin cậy đủ, **When** xử lý, **Then** trợ lý trả mẫu "Cán bộ sẽ
+   xem câu hỏi của bạn" và câu hỏi vào hàng của cán bộ trực; không có câu trả lời nào nằm ngoài danh mục mẫu.
+4. **Given** người thân ở xa đăng ký theo dõi một hộ, **When** hộ chưa đồng ý, **Then** người thân không nhận
+   thông tin nào về hộ; khi hộ đã đồng ý, người thân chỉ nhận tin trạng thái theo mẫu của đúng hộ đó và gửi
+   được "lần cuối thấy" vào sổ hộ.
+5. **Given** ứng dụng tùy chọn thấy điện thoại không vận động quá lâu trong một đợt lũ đã kích hoạt, **When**
+   người dùng không trả lời câu hỏi lại, **Then** hộ chỉ được đưa vào hàng rà soát với trạng thái "mất liên lạc"
+   cho cán bộ xem; không lệnh điều động nào được tạo.
+6. **Given** điện thoại mất dữ liệu di động, **When** người dân mở trang đồng hành đã tải trước, **Then** hướng
+   dẫn an toàn và chuỗi dự phòng vẫn hiện, và tin soạn trong lúc mất sóng được giữ rồi gửi đúng một lần khi có
+   sóng lại.
+
+### F43. Bản địa hóa cho ASEAN
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M6, M1, M2, M3; `backend/src/cuunan/locale/` (nạp và kích hoạt gói vùng), gói vùng trong `data/reference/locales/<mã vùng>/`, chuỗi giao diện trong `web/` |
+| Vai trò | Quản trị triển khai ở nước sở tại; đối tác bản địa (duyệt mẫu tin và bảng từ khóa); người dân và cán bộ dùng ngôn ngữ khác tiếng Việt |
+| Mô tả | Gói vùng có phiên bản gom mọi thứ phụ thuộc nước: chuỗi giao diện và mẫu tin theo ngôn ngữ, chuẩn hóa văn bản và bảng từ khóa tính mạng theo ngôn ngữ, cây đơn vị hành chính và bộ giải địa chỉ theo chuẩn nước sở tại, số khẩn cấp, kênh nhắn tin phổ biến, múi giờ, định dạng số và ngày, luật dữ liệu (cơ sở pháp lý, nơi lưu, chặn chuyển ra nước ngoài). Việt Nam là gói đầu tiên, tách từ mã hiện có mà không đổi hành vi. Gói chỉ kích hoạt được khi đối tác bản địa đã duyệt mẫu tin và bảng từ khóa tính mạng, và bộ ca đánh giá của ngôn ngữ đó qua cổng của F24. Lược đồ `ExtractedRequest`, máy trạng thái và luật ưu tiên không đổi theo nước. Thí điểm ngoài Việt Nam chờ đối tác bản địa; trước đó chạy với một gói vùng mô phỏng có nhãn |
+| Hợp đồng dữ liệu | `RawMessage`, `ExtractedRequest` (không đổi), `CitizenMessage`, `CAPAlert` (ngôn ngữ theo gói); gói vùng (mới) |
+| Bất biến | AG1, AG2, AG3, AG6, AG7, AG8 |
+| Phụ thuộc | F06, F07, F08, F16, F17, F24, F41 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (tách gói Việt Nam và một gói mô phỏng trước; GĐ5: thí điểm ngoài Việt Nam có đối tác bản địa); L; Trưởng nhóm |
+
+1. **Given** gói vùng Việt Nam tách từ mã hiện có, **When** phát lại S1, **Then** chỉ số và mọi quyết định giống
+   hệt trước khi tách.
+2. **Given** một gói vùng thứ hai đã kích hoạt, **When** người dùng chọn ngôn ngữ của gói, **Then** mọi chuỗi giao
+   diện và mẫu tin hiện bằng ngôn ngữ đó, và kiểm tự động không thấy chuỗi nào nằm ngoài tệp chuỗi của gói.
+3. **Given** tin kêu cứu bằng ngôn ngữ của gói có cụm từ nguy hiểm tính mạng trong bảng từ khóa của gói, **When**
+   xử lý, **Then** sự vụ nhận sàn P1 như với tiếng Việt và `ExtractedRequest` không đổi lược đồ.
+4. **Given** gói vùng thiếu bảng từ khóa tính mạng hay có mẫu tin chưa được đối tác bản địa duyệt, **When** quản
+   trị kích hoạt, **Then** kích hoạt bị chặn và màn hình nêu thành phần còn thiếu.
+5. **Given** luật dữ liệu của gói cấm chuyển dữ liệu ra ngoài nước, **When** một bước cần gọi mô hình đám mây đặt
+   ở nước khác, **Then** lời gọi bị chặn trước khi gửi, bước đó chạy bằng mô hình cục bộ hoặc quy tắc, và nhật ký
+   ghi lý do.
+6. **Given** số khẩn cấp và kênh nhắn tin của nước sở tại, **When** hệ thống hiện nút gọi hoặc trả lời người dân,
+   **Then** dùng đúng số và kênh của gói đang chạy; kênh chưa có bộ nối thật chạy bản giả lập có nhãn "mô phỏng".
+
 ## 4. Tính năng ngoài danh mục chi tiết
 
-Tám tính năng GĐ2+ của đề án (F29–F31, F33–F37) đã có mục đặc tả ở mục 3 và dòng ở bảng mục 2, theo quyết
-định ở issue #2 (10/12/2026): mọi tính năng GĐ2+ được viết spec theo luật kết nối kèm bản giả lập
+Mười tính năng GĐ2+ (F29–F31, F33–F37, F42, F43) đã có mục đặc tả ở mục 3 và dòng ở bảng mục 2, theo quyết
+định ở issue #2 (10/12/2026; F42, F43 do nhóm chốt cùng ngày): mọi tính năng GĐ2+ được viết spec theo luật kết nối kèm bản giả lập
 (`docs/tong-the/02-kien-truc.md` mục 8), để khi xong mọi task thì sản phẩm chạy đủ mọi luồng; việc cắm kết nối
 thật chờ các điều kiện ở `docs/tong-the/07-cau-hoi-mo.md`. Story và việc của các spec này mang nhãn `[GĐ2+]`
-(cần `tools/check_specs.py` có PR #29). F32 đã chuyển lên GĐ1 (mục 3). Bảng dưới chỉ còn các ID giữ để truy vết
-và hai tính năng chờ nhóm chốt.
+(cần `tools/check_specs.py` có PR #29). F32 đã chuyển lên GĐ1 (mục 3). Bảng dưới chỉ còn ID giữ để truy vết.
 
 | ID | Tính năng | Mô-đun | Ghi chú |
 |---|---|---|---|
 | F39 | (Đã gộp vào F38: sổ hộ mẫu là dữ liệu của sổ trạng thái hộ) | — | Giữ ID để truy vết |
-| F42 | Trợ lý đồng hành phía người dân: hỏi đáp theo mẫu đã duyệt trong lúc chờ, không tư vấn y tế | M1 | Bản idea thống nhất v1 (issue #13); kế thừa F16 |
-| F43 | Bản địa hóa cho ASEAN: ngôn ngữ, đơn vị hành chính, kênh nhắn tin | M6 | Đề án mục 11; kế thừa F08, F41 |
 
 ## 5. Hướng dẫn chia spec
 
@@ -1254,3 +1309,5 @@ hoặc ngược lại.
 | F38 | `specs/038-silent-households/` | Vai D | | Chưa tạo |
 | F40 | `specs/040-flood-sandbox-3d/` | Vai D | | Chưa tạo |
 | F41 | `specs/041-design-system/` | Vai D | | Chưa tạo |
+| F42 | `specs/042-citizen-companion/` | Vai C | | Chưa tạo |
+| F43 | `specs/043-asean-localisation/` | Vai A | | Chưa tạo |
