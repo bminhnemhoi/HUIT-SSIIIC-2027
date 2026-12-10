@@ -1,7 +1,8 @@
 """Dịch vụ trích xuất: tin thô (đã che PII) → ``ExtractedRequest`` đã kiểm.
 
 Luồng: bộ đệm → LLM (nhỏ, rồi lớn nếu bất định, chỉ khi ONLINE) → hợp nhất với lưới an toàn
-quy tắc → giải vị trí tất định → validator. Mọi lỗi LLM rơi về bộ quy tắc, KHÔNG làm mất tin.
+quy tắc → giải vị trí tất định → validator. Mọi lỗi LLM, kể cả lỗi máy khách không lường trước, rơi về bộ
+quy tắc, KHÔNG làm mất tin.
 """
 
 from __future__ import annotations
@@ -270,5 +271,10 @@ class ExtractionService:
         except LlmError as exc:
             log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
             return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False
+        except Exception as exc:
+            # Máy khách gặp lỗi nó không tự đổi thành LlmError (phản hồi có hình dạng lạ, lỗi thư viện): vẫn rơi về bộ
+            # quy tắc, không để tin bị mất giữa đường. Bản ghi EXTRACT chỉ có loại lỗi; vết lỗi đầy đủ ở log tiến trình.
+            log.exception("máy khách LLM %s lỗi ngoài dự kiến, dùng bộ quy tắc", client.provider)
+            return None, ResultSource.RULES, RULES_VERSION, f"{client.provider}: {type(exc).__name__}", False
         self._cache.put(key, fields, model)
         return fields, ResultSource.LIVE, model, None, escalated
