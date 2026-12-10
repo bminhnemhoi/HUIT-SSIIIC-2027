@@ -326,6 +326,29 @@ def test_llm_safe_flag_is_kept_but_marked_when_danger_comes_before_it(settings):
     assert req.partly_safe
 
 
+TRAPPED_WRITER = "Tôi bị kẹt trên mái nhà, nước lên tới cổ, giờ đã an toàn rồi, xã Hòa Thịnh, Phú Yên"
+
+
+@pytest.mark.parametrize("victim", [None, False], ids=["mo-hinh-khong-ro", "mo-hinh-nguoi-than"])
+def test_model_cannot_keep_a_trapped_writers_safe_flag_by_changing_who_writes(settings, victim):
+    """Quy tắc đọc người viết là nạn nhân đang kẹt ("Tôi bị kẹt…"): chỉ quy tắc thì bỏ cờ "đã an toàn" và giữ P1. Mô hình
+    trả reporter_is_victim là null hay false từng giữ lại cờ đó (CHO_NGUOI_DUYET), mà với null thì không ghi bất đồng."""
+    rules_only = ExtractionService(settings, RESOLVER).extract(_msg(TRAPPED_WRITER)).request
+    assert not rules_only.says_already_safe
+    fields = FAITHFUL.model_copy(update={"reporter_is_victim": victim, "says_already_safe": True})
+    out = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(
+        _msg(TRAPPED_WRITER)
+    )
+    assert out.request.source == ResultSource.LIVE
+    assert not out.request.says_already_safe
+    assert out.request.partly_safe  # "đã an toàn" vẫn được đánh dấu cho người trực đọc
+    assert "reporter_is_victim" in out.disagreements
+    decision = triage(
+        new_incident(out.request), T0, abstain_below_confidence=settings.abstain_below_extraction_confidence
+    )
+    assert decision.category == Priority.P1, decision.rationale_vi
+
+
 def test_extract_ledger_entry_lists_disagreements_without_message_text(settings):
     """F07 T018: bản ghi EXTRACT nêu tên trường mô hình và quy tắc bất đồng, để người duyệt thấy; không chép văn bản."""
     llm = FakeLlm(FAITHFUL.model_copy(update={"says_already_safe": True, "water_trend": WaterTrend.DANG_RUT}))

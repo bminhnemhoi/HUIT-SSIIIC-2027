@@ -93,12 +93,10 @@ def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[
     if q_count is not None and m_count != q_count:
         disagree.append("people_count")
 
-    if (
-        fields.reporter_is_victim is not None
-        and rules.reporter_is_victim is not None
-        and fields.reporter_is_victim != rules.reporter_is_victim
-    ):
-        disagree.append("reporter_is_victim")  # giữ giá trị mô hình: trường này không trực tiếp làm giảm mức
+    if rules.reporter_is_victim is not None and fields.reporter_is_victim != rules.reporter_is_victim:
+        # Giữ giá trị mô hình (người gửi), nhưng ghi lại, kể cả khi mô hình bỏ trống: chốt "nạn nhân còn kẹt" bên dưới
+        # đọc cả quy tắc, nên mô hình nói "không rõ ai viết" không còn lặng lẽ giữ cờ "đã an toàn".
+        disagree.append("reporter_is_victim")
 
     merged = {
         "says_already_safe": both("says_already_safe", fields.says_already_safe, rules.says_already_safe),
@@ -169,8 +167,11 @@ class ExtractionService:
             sender = SenderKind.NAN_NHAN
         elif data["reporter_is_victim"] is False:
             sender = SenderKind.NGUOI_THAN
-        if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
-            data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
+        # Nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn". Một bên (mô hình HOẶC quy tắc) đọc người viết là
+        # nạn nhân là đủ: mô hình trả "không rõ" hay "người thân viết" không được một mình đưa ca tính mạng ra khỏi P1.
+        victim = data["reporter_is_victim"] or rules.reporter_is_victim
+        if data["says_already_safe"] and victim and Hazard.MAC_KET in data["hazards"]:
+            data["says_already_safe"] = False
         # Không cần chặn riêng cờ "đã an toàn" của LLM khi quy tắc thấy "an toàn một phần": _merge_safe_direction
         # lấy AND với quy tắc, nên mô hình một mình không bật được cờ này ("đã an toàn nhưng…" giữ partly_safe).
         try:
