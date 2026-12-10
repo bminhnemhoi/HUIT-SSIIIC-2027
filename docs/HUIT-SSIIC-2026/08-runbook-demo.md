@@ -40,7 +40,8 @@
       Kết quả phải có `p1_recall` 1.0, `incident_p1_recall` 1.0 và `ledger_valid` true. Chép các số sẽ nói ở mục 7
       từ **lần chạy này**, không lấy từ trí nhớ hay từ slide cũ.
 - [ ] Web: `cd web`, chạy `pnpm --version` (để corepack tải sẵn pnpm khi còn mạng), `pnpm install --frozen-lockfile`,
-      rồi `pnpm build`.
+      `pnpm exec next telemetry disable` (một lần trên máy demo, để cả lúc build Next.js cũng không gửi số liệu
+      sử dụng ra ngoài), rồi `pnpm build`.
 - [ ] Nếu sẽ chạy kiểm thử khói khi ngắt mạng (mục 2.4): `pnpm exec playwright install chromium`.
 
 ### 2.2. Nền bản đồ ngoại tuyến
@@ -338,11 +339,11 @@ Không nói: "AI quyết định", "chính xác 100%", "đã triển khai thực
 
 ## 8. Dự phòng: video và ảnh chụp
 
-Video dự phòng mang tên **`demo-du-phong-12-12.webm`**. Đã có một bản quay tự động ngày 10/12 bằng Playwright
-(khoảng 2 phút 10 giây, 1366×768, có dòng chú thích từng bước, máy chạy OFFLINE, chỉ bộ quy tắc), lưu ở
-`demo-assets/video/` cạnh thư mục repo, không có trong Git. Bản này quay **trước** các sửa cuối ngày 10/12 (thứ tự
-phương án điều động, lời báo "Đã phê duyệt N lệnh"), nên vẫn quay lại theo các bước dưới. Bản quay tối 11/12 lưu đè
-đúng tên này, để người trực máy chỉ phải tìm một tên.
+Video dự phòng mang tên **`demo-du-phong-12-12.webm`**. Đã có một bản quay tự động tối 10/12 bằng Playwright trên
+bản gộp cuối của hai nhánh (2 phút 07 giây, 1366×768, có dòng chú thích từng bước, máy chạy OFFLINE, chỉ bộ quy tắc,
+0 yêu cầu ra ngoài), lưu ở `demo-assets/video/` cạnh thư mục repo, không có trong Git; `README.txt` cạnh video ghi
+mốc thời gian từng bước, kích thước và SHA-256. Nếu mã còn đổi sau đó thì quay lại theo các bước dưới; bản quay
+tối 11/12 lưu đè đúng tên này, để người trực máy chỉ phải tìm một tên.
 
 - [ ] Tối 11/12, sau lần diễn tập thứ ba (máy đang ngắt mạng), quay màn hình **đúng đường demo ở mục 4**, dài 2–3 phút.
       Dùng công cụ có sẵn của Windows: `Win+Alt+R` (Xbox Game Bar) hoặc chế độ quay video của Snipping Tool. Không quay
