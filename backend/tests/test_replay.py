@@ -1,8 +1,12 @@
 import json
+from datetime import timedelta
 
 import pytest
 
 from cuunan.config import get_settings
+from cuunan.domain.enums import Priority
+from cuunan.domain.state_machine import SYSTEM
+from cuunan.policy import PolicyViolationError
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
 from tests.test_p1_floor import p1_drops_without_human
@@ -100,3 +104,79 @@ def test_s1_scenario_safety_bar():
     assert report["ledger_valid"]
     assert report["p1_recall"] >= 0.9, report["p1_missed"]
     assert p1_drops_without_human(center.ledger) == []  # phát lại không có người: P1 không bao giờ rời
+
+
+# --- F09 T010 (AC-F09-10): chặn tụt precision gộp trên S1 (tập phát triển, nhãn chưa rà) và bốn tin "giống nhưng
+# không được gộp". Một lượt phát lại dùng chung cho các kiểm thử dưới.
+S1 = "S1-dong-dak-lak-2025-11"
+LOOK_ALIKES = ("S1-0053", "S1-0064", "S1-0072", "S1-0074")
+_s1_cache: dict[str, tuple[CommandCenter, dict]] = {}
+
+
+def _s1_rules_replay() -> tuple[CommandCenter, dict]:
+    if S1 not in _s1_cache:
+        s = get_settings().model_copy(update={"llm_provider": "none"})
+        center = CommandCenter(s, use_configured_client=False)
+        scenario = load_scenario(s.data_dir, S1)
+        ReplayRunner(center).run_sync(scenario)
+        _s1_cache[S1] = (center, {"report": evaluate(center, scenario), "labels": scenario.labels})
+    return _s1_cache[S1]
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_dedup_precision_guard():
+    center, out = _s1_rules_replay()
+    assert out["report"]["dedup_pairwise"]["precision"] >= 0.958
+    gold = {sid: lbl["incident_id"] for sid, lbl in out["labels"].items()}
+    src_of = {m.msg_id: m.source_ref for m in center.store.messages.values() if m.source_ref}
+    members: dict[str, set[str]] = {}
+    for mid, iid in center.store.msg_to_incident.items():
+        if mid in src_of:
+            members.setdefault(iid, set()).add(src_of[mid])
+    msg_of = {v: k for k, v in src_of.items()}
+    for sid in LOOK_ALIKES:
+        iid = center.store.msg_to_incident[msg_of[sid]]
+        others = {gold[o] for o in members[iid] if o in gold}
+        assert others == {gold[sid]}, f"{sid} bị gộp vào sự vụ của hộ khác: {sorted(members[iid])}"
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+@pytest.mark.xfail(
+    strict=True, reason="chờ F09 T003, T017 (Vai B): cờ 'có thể trùng' chưa được lưu và ghi DEDUP_FLAG"
+)
+def test_s1_flag_rate_within_target():
+    center, _ = _s1_rules_replay()
+    flagged = {e.incident_id for e in center.ledger if e.action == "DEDUP_FLAG"}
+    assert flagged, "phát lại S1 phải có ít nhất một cờ (đo bằng decide(): 6/59 sự vụ)"
+    assert len(flagged) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_ledger_times_stay_inside_the_scenario_window():
+    """F02 T029 / F18 T018, phương án (b): bằng chứng cho thiết kế đồng hồ hiện có, không đổi thiết kế.
+
+    Mỗi lời ghi nhật ký truyền đồng hồ của hệ thống (``at=self.now()``) và cổng chính sách có ``clock=self.now``, nên khi
+    phát lại S1, MỌI bản ghi (cả ``POLICY:*`` của cổng) mang giờ kịch bản năm 2025, nằm trong khung
+    [giờ bắt đầu, giờ tin cuối], không đi lùi, và chuỗi băm hợp lệ (AC-F02-11, AC-F18-08). Một bản ghi lấy giờ máy
+    (năm 2026) sẽ rơi ra ngoài khung và làm kiểm thử đỏ.
+    """
+    # Lượt riêng, nhật ký chỉ trong bộ nhớ: không ghi thêm vào lượt dùng chung, không đọc nhật ký cũ của máy dev.
+    s = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
+    center = CommandCenter(s, use_configured_client=False)
+    scenario = load_scenario(s.data_dir, S1)
+    assert not ReplayRunner(center).run_sync(scenario).errors
+    start, end = scenario.base_time, scenario.base_time + timedelta(seconds=scenario.duration_s)
+    # S1 chỉ với quy tắc không sinh lần chặn nào; thêm một đề nghị hạ P1 của hệ thống (bị POL-001 chặn, không đổi gì)
+    # để có bản ghi của cổng, ghi theo đồng hồ hệ thống lúc tin cuối.
+    p1 = next(i for i in center.store.incidents.values() if i.triage and i.triage.category == Priority.P1)
+    with pytest.raises(PolicyViolationError):
+        center.set_priority(p1.incident_id, Priority.P3, "hệ thống tự hạ", SYSTEM)
+    assert center.incident(p1.incident_id).triage.category == Priority.P1
+    entries = list(center.ledger)
+    assert entries
+    outside = [(e.seq, e.action, e.at.isoformat()) for e in entries if not start <= e.at <= end]
+    assert outside == [], outside[:5]
+    times = [e.at for e in entries]
+    assert times == sorted(times), "thời điểm trong nhật ký đi lùi"
+    assert entries[-1].action == "POLICY:CHAN"
+    assert center.ledger.verify()

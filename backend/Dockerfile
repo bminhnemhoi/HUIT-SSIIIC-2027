@@ -16,15 +16,21 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 COPY backend/src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
-# Dữ liệu demo TỔNG HỢP (kịch bản phát lại, lớp tham chiếu, bộ đệm LLM nếu đã làm nóng)
+# Dữ liệu demo TỔNG HỢP (kịch bản phát lại, lớp tham chiếu, bộ đệm LLM nếu đã làm nóng). Thuộc root, chỉ đọc.
 COPY data /data
 
-RUN useradd --system --uid 10001 --home /app app && mkdir -p /state && chown app /state
+# Người dùng app chỉ ghi vào /state (checkpoint, nhật ký, bộ đệm LLM); compose gắn vùng lưu api-state vào đây nên kết
+# quả mô hình còn sau khi tạo lại container. Bộ đệm làm nóng trong /data/cache là HẠT chỉ đọc (F27 AC-F27-05): nạp
+# trước, kết quả mới ghi vào /state/cache. Không ghi được bộ đệm thì tin vẫn được nhận, chỉ có một cảnh báo.
+RUN useradd --system --uid 10001 --home /app app \
+ && mkdir -p /state/cache \
+ && chown -R app /state
 USER app
 ENV PATH="/app/.venv/bin:$PATH" \
     CUUNAN_DATA_DIR=/data \
     CUUNAN_STATE_DIR=/state \
-    CUUNAN_LLM_CACHE_PATH=/data/cache/llm_cache.json
+    CUUNAN_LLM_CACHE_PATH=/state/cache/llm_cache.json \
+    CUUNAN_LLM_CACHE_SEED_PATH=/data/cache/llm_cache.json
 
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \

@@ -32,9 +32,10 @@ Chọn **phương án 3**, với ba chế độ ONLINE, DEGRADED, OFFLINE (đề
 - **Mô hình.** ONLINE: mô hình nhỏ đám mây, ca khó lên mô hình lớn, ghim phiên bản. OFFLINE: Ollama
   `gemma4:e4b` (dự phòng `gemma4:e2b` khi thiếu RAM). Giọng nói ngoại tuyến đi qua faster-whisper hoặc
   PhoWhisper (GĐ1).
-- **Bộ đệm.** Khóa = băm(phiên bản prompt, đầu vào đã che PII, mã mô hình). Mỗi kết quả mang
-  `ResultSource`: `live`, `cached` hoặc `rules` (bộ trích xuất quy tắc không dùng LLM). Đổi prompt hoặc mô
-  hình làm khóa đổi, nên không dùng nhầm kết quả cũ.
+- **Bộ đệm.** Khóa = băm(nhà cung cấp, mã mô hình, phiên bản prompt, dấu vân tay của prompt và lược đồ đầu
+  ra, đầu vào đã che PII). Mỗi kết quả mang `ResultSource`: `live`, `cached` hoặc `rules` (bộ trích xuất quy
+  tắc không dùng LLM). Đổi prompt, lược đồ hoặc mô hình làm khóa đổi, nên không dùng nhầm kết quả cũ; bộ đệm
+  demo phải làm nóng lại sau mỗi lần đổi như vậy.
 - **Bản đồ.** Nền PMTiles cắt theo khung tỉnh, phục vụ từ máy cục bộ cùng nguồn với ứng dụng; lớp ngập
   Copernicus EMS và dữ liệu mưa Open-Meteo lưu sẵn trong `data/`.
 - **Tính sẵn.** Geocode cho mọi địa chỉ kịch bản, ma trận thời gian, tuyến tránh ngập (ADR-0004).

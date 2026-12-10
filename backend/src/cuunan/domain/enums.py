@@ -115,6 +115,16 @@ class TeamStatus(StrEnum):
     NGHI = "nghi"
 
 
+class UnassignedReason(StrEnum):
+    """Lý do một sự vụ trong hàng chờ điều động chưa có đội (F14, FR-004): mỗi sự vụ chưa có đội có đúng một lý do.
+
+    Nhãn tiếng Việt cho giao diện ở ``cuunan.dispatch.solver.UNASSIGNED_REASON_VI``. GĐ1 thêm ``THIEU_KY_NANG``."""
+
+    THIEU_DOI = "THIEU_DOI"  # có đội trong tầm với nhưng không còn đội rảnh (hoặc đội đã nhận P1 khác)
+    NGOAI_DIA_BAN = "NGOAI_DIA_BAN"  # tọa độ ngoài vùng hoạt động (Location.in_area is False)
+    NGOAI_TAM_VOI = "NGOAI_TAM_VOI"  # mọi căn cứ đội cách sự vụ quá ngưỡng tầm với (dispatch_max_km)
+
+
 class ActorKind(StrEnum):
     HUMAN = "human"
     SYSTEM = "system"  # mã tất định (supervisor, quy tắc, solver)

@@ -77,6 +77,13 @@ export function fmtNum(n: number | null | undefined, digits = 2): string {
   return digits === 2 ? num.format(n) : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(n);
 }
 
+const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+/** Khoảng cách: "50 m", "1 km", "4,5 km" (dưới 1 km làm tròn tới mét, từ 1 km lấy một chữ số thập phân). */
+export function fmtMetres(m: number): string {
+  const whole = Math.round(m);
+  return whole < 1000 ? `${whole} m` : `${km.format(m / 1000)} km`;
+}
+
 export function shortHash(h: string | null | undefined, n = 10): string {
   return h ? h.slice(0, n) : "—";
 }

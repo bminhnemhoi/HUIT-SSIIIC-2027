@@ -224,7 +224,10 @@ def test_solver_never_takes_an_out_of_area_incident():
     far = _inc("P1", 21.0285, 105.8542)
     far.location = Location(lat=21.0285, lon=105.8542, resolution=R.TOA_DO, confidence=0.9, in_area=False)
     plan = plan_dispatch([far], [TEAM], T0)
-    assert (plan.assignments, plan.unassigned) == ([], [])
+    assert plan.assignments == []
+    # F14 T010 (AC-F14-06): không bỏ tin; sự vụ nằm trong danh sách chưa có đội với lý do "ngoài địa bàn".
+    assert plan.unassigned == [far.incident_id]
+    assert plan.unassigned_reasons == {far.incident_id: "NGOAI_DIA_BAN"}
 
 
 def test_in_area_follow_up_reopens_an_out_of_area_report(center):
@@ -239,6 +242,20 @@ def test_in_area_follow_up_reopens_an_out_of_area_report(center):
     assert inc.location.commune_name == "Xã Hòa Thịnh"
     assert inc.state == S.TRIAGED
     assert center.propose_dispatch()["assignments"][0]["incident_id"] == a.incident_id
+
+
+def test_in_area_coordinates_follow_up_reopens_an_out_of_area_report(center):
+    """Cùng số, tọa độ đúng gửi sau tọa độ nhầm (cách hàng trăm km): luật cùng số R3 không coi đó là hai nhà."""
+    a = center.ingest(HA_NOI, Channel.SMS, phone="0900000203")
+    b = center.ingest(
+        f"Em gửi nhầm, vị trí đúng {HOA_THINH[0]}, {HOA_THINH[1]}", Channel.SMS, phone="0900000203"
+    )
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.location.in_area is True
+    assert inc.triage is not None
+    assert inc.triage.category.value == "P1"
 
 
 def test_out_of_area_follow_up_never_replaces_an_in_area_location(center):

@@ -198,6 +198,25 @@ def test_split_old_ward_with_a_street_part_resolves_offline(network_guard: Netwo
     assert network_guard.attempts == []
 
 
+def test_split_old_ward_never_reaches_the_arcgis_geocoder(network_guard: NetworkGuard, monkeypatch):
+    """Chuyển từ ``test_geo_offline.py`` (PR #27): kể cả một đối tượng ``ArcGIS`` mới tạo ở chỗ khác trong thư viện
+    cũng không được hỏi. Bắt ở lớp ``geopy``, trước cả bộ chặn mạng."""
+    import geopy.geocoders
+
+    calls: list[str] = []
+
+    def spy(self, query, *args, **kwargs):
+        calls.append(str(query))
+        raise AssertionError("gọi dịch vụ định vị trực tuyến")
+
+    monkeypatch.setattr(geopy.geocoders.ArcGIS, "geocode", spy)
+    resolver = get_resolver(("Đắk Lắk",), None, ("Phú Yên",))
+    assert locate(S1_0063, resolver).commune_code == "22015"
+    assert convert_address(SPLIT_WARD_WITH_STREET).ward_code == "22015"
+    assert calls == []
+    assert network_guard.attempts == []
+
+
 # ------------------------------------------------------------------ (b) phát lại S1 OFFLINE trong tiến trình
 
 

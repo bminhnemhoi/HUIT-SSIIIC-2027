@@ -17,5 +17,9 @@ node_modules/
 
 # backend runtime state (checkpoints, ledger, local caches)
 backend/.state/
+# tệp tạm khi ghi bộ đệm LLM (JsonCache ghi qua tệp tạm rồi đổi tên; tắt máy giữa chừng có thể để lại)
+data/cache/.*.tmp
+data/cache/*.corrupt
+data/cache/*.corrupt.*
 .pytest_cache/
 .ruff_cache/

@@ -14,7 +14,7 @@ uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --limit 20   # chạy pi
 uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tại /docs
 ```
 
-Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
+Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Muốn dùng API tương thích OpenAI (đám mây, chỉ ở `CUUNAN_MODE=ONLINE`): `CUUNAN_LLM_PROVIDER=openai`, đặt `CUUNAN_OPENAI_API_KEY` và `CUUNAN_OPENAI_MODEL_SMALL` trong `backend/.env`.
 
 ## OFFLINE: không kết nối nào ra ngoài máy
 
@@ -26,6 +26,7 @@ Với `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`, backend không mở 
 | Geocoder ArcGIS (geopy → `geocode.arcgis.com`) mà `vietnamadminunits` gọi khi xã cũ bị chia cho nhiều đơn vị mới và địa chỉ có phần đứng trước tên xã | `geo/admin.py`, `disable_online_geocoder()` | Không bao giờ, ở mọi chế độ. Móc geocode của thư viện bị thay bằng hàm trả `None` khi nạp module, nên thư viện dùng đơn vị mới mặc định |
 | Ollama (`httpx.post` tới `/api/chat`) | `extraction/llm.py`, `OllamaClient.extract` | Chỉ khi `CUUNAN_LLM_PROVIDER=ollama`. OFFLINE chỉ gọi máy chủ trên chính máy này (`localhost`, IP loopback, `host.docker.internal`, dịch vụ `ollama` của compose) với mô hình không mang nhãn `cloud` |
 | Anthropic (SDK, gói tùy chọn `--extra cloud`) | `extraction/llm.py`, `AnthropicClient` | Chỉ khi `CUUNAN_LLM_PROVIDER=anthropic` và không ở OFFLINE; phải qua POL-003 |
+| API tương thích OpenAI (`httpx.post` tới `{CUUNAN_OPENAI_BASE_URL}/chat/completions`) | `extraction/llm.py`, `OpenAICompatibleClient` | Chỉ khi `CUUNAN_LLM_PROVIDER=openai` và không ở OFFLINE; phải qua POL-003. Luôn coi là đám mây, kể cả khi `base_url` trỏ về máy này. Máy khác phải dùng `https`; URL có khóa, tên đăng nhập hay truy vấn bị từ chối. Tối đa ba lượt cho một lời gọi |
 | Vết chạy LangSmith của LangGraph (bật bằng biến môi trường `LANGSMITH_TRACING=true`) | `graph/pipelines.py`, `disable_remote_tracing()` | `CommandCenter` tắt ở OFFLINE, bất kể biến môi trường, và xóa hai biến của vết chạy v1 đã bỏ (`LANGCHAIN_TRACING`, `LANGCHAIN_HANDLER`): còn chúng thì langchain-core báo lỗi ở mọi lần chạy đồ thị. Dự án không dùng LangSmith |
 
 `cuunan-api` chỉ **lắng nghe** (mặc định `127.0.0.1:8000`), không gọi ra ngoài.
@@ -51,7 +52,8 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   sự kiện, hoặc tham số tùy chọn `boot_id` khác thế hệ hiện tại. Luồng đang mở cũng nhận `stream.reset` khi làm mới.
 - **Cảnh báo** (sự kiện SSE `alert`). Mọi cảnh báo có `kind`, `incident_id` và `message_vi` (tiếng Việt, hiện
   thẳng cho người trực được), và được ghi nhật ký `ALERT:<kind>`. `P1_QUA_HAN`: P1 quá T phút chưa có đội (I4).
-  `P1_KHONG_DU_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
+  `P1_KHONG_DU_DOI` (thêm `plan_id`, `unassigned_reason`; `message_vi` kết thúc bằng nhãn lý do): phương án không có đội
+  cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
   `plan_id`, `team_id`): P1 đang chờ người trực xem lại (ở `REVIEW`, ví dụ sau cuộc gọi lại báo thông tin sai); đội
   solver chọn cho nó được giữ và không nhận thêm điểm nào, phương án ghi sự vụ trong `held_for_review`; sự vụ khác được
   xếp lại trên các đội còn lại, không còn đội thì vào `unassigned` (P1 thì có `P1_KHONG_DU_DOI`); xem lại xong thì đề
@@ -64,6 +66,12 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   phù hợp, hoặc không có sự vụ nào để điều); là trạng thái kết thúc, không có người duyệt, duyệt nó thì nhận 409.
   Nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` như mọi lần đề xuất, P1 chưa có đội vẫn có `P1_KHONG_DU_DOI`, và
   sự vụ ở lại hàng chờ cho lần đề xuất sau.
+- **Sự vụ chưa có đội và số người** (F14, trường thêm vào, không đổi trường cũ). `DispatchPlan.unassigned_reasons` cho
+  mỗi sự vụ trong `unassigned` đúng một lý do: `THIEU_DOI` ("thiếu đội"), `NGOAI_DIA_BAN` ("ngoài địa bàn, cần kiểm lại
+  vị trí"), `NGOAI_TAM_VOI` ("ngoài tầm với của đội xã": không đội nào có căn cứ trong `CUUNAN_DISPATCH_MAX_KM`, mặc
+  định 80 km [Mục tiêu], đường chim bay). Bộ giải không bao giờ giao đội ngoài tầm với. Mỗi lệnh (`Assignment`) ghi
+  `people_total` (số người thật, `null` khi chưa biết) và `capacity_warning` khi số đó vượt sức chứa của đội, ví dụ
+  "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20". `PLAN:DE_XUAT` ghi cả `unassigned_reasons`.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
   trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-011; người khác nhận 403, kể cả khi đang phát lại).
   Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
@@ -113,8 +121,8 @@ Docker compose vẫn chỉ mở cổng trên `127.0.0.1` (`infra/docker-compose.
 | `domain/` | — | Từ vựng (`enums`), hợp đồng dữ liệu (`models`), máy trạng thái 16 trạng thái + bất biến I1–I7 (`state_machine`) |
 | `nlp/` | L0 | Chuẩn hóa tiếng Việt: bỏ dấu để so khớp, teencode, tách SĐT sang kho PII |
 | `geo/` | L0 | Địa chỉ cũ → mới (63 → 34 tỉnh) bằng `vietnamadminunits`, khoảng cách, đa giác ngập |
-| `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama/Anthropic) có bộ đệm, nhãn `cached`/`live` |
-| `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–SĐT băm (khác xã thì không gộp, kể cả cùng số); sổ bằng chứng; điểm tin cậy C |
+| `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama, Anthropic, tương thích OpenAI) có bộ đệm, nhãn `cached`/`live` |
+| `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–khóa hộ. Cùng SĐT băm chỉ gộp khi có bằng chứng cùng hộ hoặc là tin cập nhật cho sự vụ duy nhất của số đó (luật R3), còn lại gắn cờ; khác xã, khác thôn thì không gộp; cờ `CUNG_SO_KHAC_HO`, `KHAC_NGUOI`, `VUNG_BIEN` (ngưỡng `CUUNAN_DEDUP_FLAG_THRESHOLD`) chưa lưu. Sổ bằng chứng (tin chia sẻ lại không là nguồn độc lập); điểm tin cậy C |
 | `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định hoặc khi có lời kêu cứu mà chưa rõ nguy hiểm (`R_KEU_CUU`) |
 | `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch ra ở `DE_XUAT`, hoặc `KHONG_CO_LENH` khi không có lệnh nào (C7) |
 | `policy/` | L3 | Policy-as-code: mọi `ProposedAction` sắp ra ngoài đều phải qua đây |

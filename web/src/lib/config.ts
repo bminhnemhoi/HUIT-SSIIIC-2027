@@ -1,3 +1,8 @@
+import { resolveProductName } from "./product-name";
+
+/** Tên sản phẩm hiển thị; đặt bằng NEXT_PUBLIC_TEN_SAN_PHAM lúc build (xem README.md). Mặc định là chỗ giữ tên. */
+export const PRODUCT_NAME = resolveProductName(process.env.NEXT_PUBLIC_TEN_SAN_PHAM);
+
 /** Địa chỉ API FastAPI. Mặc định là máy cục bộ để demo chạy không cần Internet. */
 export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
@@ -12,3 +17,17 @@ export const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
   [108.6, 12.6],
   [109.5, 13.8],
 ];
+
+/**
+ * Khung khóa bản đồ (lon, lat): tỉnh Đắk Lắk sau sáp nhập 2025, gồm cả bờ biển Phú Yên cũ, cộng lề khoảng 0,3°.
+ * MapLibre `maxBounds` giữ cả khung nhìn bên trong khung này ở mọi mức zoom, nên vùng biển xa như Hoàng Sa,
+ * Trường Sa không bao giờ hiện ra với nhãn thiếu hoặc nhãn nước ngoài. Nền ngoại tuyến được cắt đúng khung này
+ * (`scripts/fetch-tiles.mjs`); kiểm thử `test/basemap.test.mjs` giữ hai nơi khớp nhau.
+ */
+export const MAP_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [107.2, 11.9],
+  [109.8, 14.0],
+];
+/** Không lùi ra tầm nhìn khu vực; trên khung bản đồ lớn, `maxBounds` tự chặn sớm hơn. */
+export const MAP_MIN_ZOOM = 7;
+export const MAP_MAX_ZOOM = 17;
