@@ -3,6 +3,7 @@ from datetime import timedelta
 from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import Deduplicator, household_keys, merge_into, new_incident
+from cuunan.fusion.dedup import FlagKind, MatchKind
 from tests.conftest import T0
 
 
@@ -49,13 +50,101 @@ def test_household_keys_variants_and_no_junk():
     assert "than:ong ba ngoai" in household_keys("Ông bà ngoại tui 2 người")
 
 
-def test_same_contact_always_merges():
+# --- F09 T012 (R3, issue #13 mục 6.2): cùng số liên lạc tự nó không phải lý do gộp. Tình nguyện viên và người thân dùng
+# một số báo cho nhiều nhà; chỉ gộp khi có bằng chứng dương là cùng hộ hoặc gần nhau, hoặc khi là tin cập nhật và số
+# đó chỉ có đúng một sự vụ đang mở. Còn lại: sự vụ mới kèm cờ CUNG_SO_KHAC_HO để người trực xem.
+SAME = "pii://contact/x"
+
+
+def _incident(rid, text, d, **kw):
+    inc = new_incident(_req(rid, contact=SAME, **kw))
+    d.remember(inc.incident_id, text)
+    return inc
+
+
+def test_same_contact_different_commune_flagged_not_merged():
     d = _dedup()
-    inc = new_incident(_req("a", contact="pii://contact/x"))
-    d.remember(inc.incident_id, "nuoc len")
-    m = d.best_match(_req("b", contact="pii://contact/x", commune="99999"), "hoan toan khac", [inc])
+    inc = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
+    req, text = _req("b", contact=SAME, commune="22015"), "nha ba H thon My Xuan nuoc len"
+    decision = d.decide(req, text, [inc])
+    assert decision.kind == MatchKind.CO
+    assert [(c.incident_id, c.kind) for c in decision.candidates] == [
+        (inc.incident_id, FlagKind.CUNG_SO_KHAC_HO)
+    ]
+    assert d.best_match(req, text, [inc]) is None
+
+
+def test_same_contact_different_household_flagged():
+    d = _dedup()
+    inc = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
+    req, text = _req("b", contact=SAME), "nha ong T. o thon Phuoc My cung bi ngap, cuu voi"
+    decision = d.decide(req, text, [inc])
+    assert decision.kind == MatchKind.CO
+    assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
+    assert any("cùng số liên lạc" in r for r in decision.candidates[0].reasons)
+    assert d.best_match(req, text, [inc]) is None
+
+
+def test_same_contact_no_shared_key_flagged():
+    """Cùng số, cùng xã, tin trước chỉ nêu bà H., tin sau chỉ nêu thôn Phước Mỹ: không chung khóa nào thì không gộp."""
+    d = _dedup()
+    inc = _incident("a", "Nhà bà H. bị ngập, cứu với", d)
+    req, text = _req("b", contact=SAME), "thon Phuoc My nuoc len nhanh, co nguoi gia"
+    decision = d.decide(req, text, [inc])
+    assert decision.kind == MatchKind.CO
+    assert d.best_match(req, text, [inc]) is None
+
+
+def test_same_contact_same_household_merges():
+    d = _dedup()
+    inc = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên tới mái", d)
+    req, text = _req("b", contact=SAME), "nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan"
+    m = d.best_match(req, text, [inc])
     assert m is not None
-    assert m.score == 1.0
+    assert m.incident_id == inc.incident_id
+    assert any("cùng số liên lạc" in r for r in m.reasons)
+    assert any("thon my xuan" in r for r in m.reasons)
+
+
+def test_same_contact_close_precise_points_merge():
+    d = _dedup()
+    inc = _incident("a", "o day nuoc len", d, lat=12.8900, lon=109.2500)
+    req = _req("b", contact=SAME, lat=12.8910, lon=109.2505)
+    m = d.best_match(req, "van chua ai toi", [inc])
+    assert m is not None
+    assert any("cách nhau" in r for r in m.reasons)
+
+
+def test_same_contact_update_merges_single_open():
+    d = _dedup()
+    inc = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
+    req, text = _req("b", contact=SAME, at=T0 + timedelta(minutes=30)), "nuoc len toi mai roi, cuu voi"
+    m = d.best_match(req, text, [inc])
+    assert m is not None
+    assert m.incident_id == inc.incident_id
+
+
+def test_same_contact_two_open_incidents_flags_all():
+    """Tình nguyện viên đã báo hai hộ bằng một số; tin cập nhật không nêu hộ nào thì gắn cờ cả hai, không đoán."""
+    d = _dedup()
+    a = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
+    b = _incident("b", "Nhà ông T. ở thôn Phước Mỹ có người già", d)
+    req, text = _req("c", contact=SAME), "nuoc len toi mai roi, cuu voi"
+    decision = d.decide(req, text, [a, b])
+    assert decision.kind == MatchKind.CO
+    assert {c.incident_id for c in decision.candidates} == {a.incident_id, b.incident_id}
+    assert all(c.kind == FlagKind.CUNG_SO_KHAC_HO for c in decision.candidates)
+    assert d.best_match(req, text, [a, b]) is None
+
+
+def test_same_contact_ignores_closed_incident():
+    from cuunan.domain.enums import IncidentState
+
+    d = _dedup()
+    closed = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
+    closed.state = IncidentState.RESOLVED
+    decision = d.decide(_req("b", contact=SAME), "nuoc len toi mai roi", [closed])
+    assert decision.kind == MatchKind.MOI
 
 
 def test_different_commune_never_merges():
