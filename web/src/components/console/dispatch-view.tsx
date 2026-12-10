@@ -295,7 +295,7 @@ function PlanCard({
                       <td className="py-1.5 pr-3">
                         {team?.name ?? a.team_id}
                         {capacityWarningVi(a) && (
-                          <span className="flex items-start gap-1 text-xs font-medium text-p1-ink">
+                          <span className="flex items-start gap-1 text-xs font-medium text-ink">
                             <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
                             Vượt sức chứa: {capacityWarningVi(a)}
                           </span>
@@ -458,7 +458,7 @@ function IncidentChips({
               <PriorityBadge priority={inc?.priority ?? null} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
-              {reasonOf?.(id) && <span className="text-p1-ink">· {reasonOf(id)}</span>}
+              {reasonOf?.(id) && <span className="text-ink-soft">· {reasonOf(id)}</span>}
             </Link>
           </li>
         );
