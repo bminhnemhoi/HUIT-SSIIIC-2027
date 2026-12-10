@@ -3,6 +3,7 @@ import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
 import { stillOverdue } from "@/lib/overdue";
 import { StreamCursor, parseStreamHello } from "@/lib/stream";
+import { ALERT_TITLE_VI } from "@/lib/vocab";
 
 export type StreamStatus = "connecting" | "open" | "closed";
 
@@ -32,16 +33,13 @@ export interface StreamDeps {
   warn(title: string, description: string): void;
 }
 
+/** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi`; loại chưa biết dùng tiêu đề chung. */
+const ALERT_TITLES: Record<string, string> = ALERT_TITLE_VI;
+
 /** Backend cũ không gửi `stream.hello`: coi khoảng đầu sau lần nối đầu là lịch sử phát lại, không báo động lại. */
 const HISTORY_WINDOW_MS = 1500;
 const RETRY_MS = 3000;
 const FLUSH_MS = 400;
-
-/** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi` (khi lập phương án điều động). */
-const ALERT_TITLE_VI: Record<string, string> = {
-  P1_KHONG_DU_DOI: "P1 chưa có đội phù hợp",
-  P1_CHO_DUYET: "P1 chờ người trực xem lại",
-};
 
 /**
  * Luồng SSE `GET /api/events`. Mỗi sự kiện làm mới đúng các truy vấn liên quan (gộp trong 400 ms để không dồn
@@ -176,7 +174,7 @@ export function startEventStream(deps: StreamDeps): () => void {
         // Cảnh báo khác của backend (ví dụ khi lập phương án) đã kèm lời tiếng Việt: báo nguyên văn.
         const inc = data.incident_id ? deps.findIncident(data.incident_id) : undefined;
         const who = data.incident_id ? `Sự vụ ${inc?.ticket_code ?? data.incident_id}: ` : "";
-        deps.warn(ALERT_TITLE_VI[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`);
+        deps.warn(ALERT_TITLES[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`);
       }
       schedule(qk.ledger);
     });
