@@ -450,3 +450,5 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
     chặn, sinh đúng một bản ghi `POLICY:CHAN`.
   - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
   - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 chưa làm ở nhánh nào.
+- Danh mục bản ghi: mục 3.2 của `data-model.md` nhận bản ghi GĐ2+ của F29–F31, F33–F36; mục 3.3 liệt kê bản ghi
+  mà các PR GĐ0, GĐ1 (#9, #10, #23, #24, #25, #26, #30) và F37 (#51) đề nghị nhưng chủ F02 chưa rà.

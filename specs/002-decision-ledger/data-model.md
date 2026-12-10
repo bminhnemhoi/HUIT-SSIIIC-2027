@@ -289,6 +289,24 @@ Chuỗi `interop` của sổ lời gọi (câu hỏi Q5 của F36): là chuỗi 
 chuỗi được neo vào nhật ký quyết định bằng `INTEROP:CALL_LOG_ANCHOR` lúc 00:00 mỗi ngày và mỗi lần xuất sổ; đối
 chiếu neo theo mục 4 của hợp đồng đó.
 
+### 3.3 Bản ghi đề nghị chưa nhận vào danh mục (chờ chủ F02 rà)
+
+Các PR spec dưới đây đã ghi tên bản ghi sẽ dùng nhưng chủ F02 chưa rà từng dòng. Chúng **chưa** thuộc danh mục, nên
+danh mục ở mục 3 và 3.2 chưa đủ cho GĐ0 và GĐ1. Khi rà, mỗi loại theo chín quy tắc của mục 3.2 và được ghi thành bảng
+như mục 3.2; tính năng đề nghị tự ghi và tự kiểm thử bản ghi của mình. Danh sách lấy từ nhánh spec của từng PR ngày
+10/12/2026.
+
+| Tính năng | PR | Giai đoạn | Loại bản ghi đề nghị | Điều chủ F02 cần xem khi rà |
+|---|---|---|---|---|
+| F05 Tiếp nhận đa kênh | #23 | GĐ0 (`MSG:DUPLICATE`, F05-T012), GĐ1 | `MSG:DUPLICATE`, `MSG:TRUNCATED`, `MSG:FLAGGED_FLOOD` | Khóa chống trùng và khóa liên lạc ghi băm có khóa (quy tắc 3); không ghi văn bản bị cắt |
+| F17 Báo cáo tình hình, CAP | #9 | GĐ0, GĐ1 | `REPORT:SITREP`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:DA_DUYET`, `REPORT:DAU_VET_LECH`, `REPORT:CAP` | Mã đã gộp ghi `REPORT:XUAT_CAP` (mục 3), nên `REPORT:CAP` đổi theo; `audience` theo cách của F18 (`noi_bo` là nội bộ, giá trị khác là ra ngoài) |
+| F19 Chế độ vận hành | #10 | GĐ1 | `MODE:DOI`, `MODE:XUNG_DOT`, `MODE:KHOI_DONG` | Lý do đổi chế độ dưới khóa `reason` (quy tắc 1); tác nhân `mode-monitor` là system |
+| F16 Phản hồi người dân | #24 | GĐ1 | `CITIZEN:REPLY`, `OUTBOX:FAILED` | Không ghi nội dung tin hay số nhận (quy tắc 2, 3); lỗi gửi là mã lỗi (quy tắc 8) |
+| F38 Hộ chưa lên tiếng | #25 | GĐ1 | `HOUSEHOLD:LINK`, `HOUSEHOLD:UNLINK`, `HOUSEHOLD:STATUS`, `HOUSEHOLD:CHECK_REQUESTED`, `HOUSEHOLD:EPISODE_CLOSED` | Hộ chỉ nhắc bằng mã nội bộ; không địa chỉ, không họ tên chủ hộ |
+| F32 Điểm danh an toàn | #26 | GĐ1 | `CHECKIN:DRAFT`, `CHECKIN:APPROVED`, `CHECKIN:SENT`, `CHECKIN:REPLY`, `CHECKIN:CANCELLED`, `CHECKIN:CLOSED`, `CHECKIN:SIMULATOR` | Người duyệt đợt vào `approver_id` (quy tắc 5); câu trả lời của dân không vào nhật ký |
+| F40 Sa bàn ngập 3D | #30 | GĐ1 | `SANDBOX:WATCH_CREATED`, `SANDBOX:WATCH_REPLACED`, `SANDBOX:WATCH_CLEARED`, `SANDBOX:WATCH_EXPIRED` | Vùng theo dõi ghi bằng mã ô hay mã xã, không tọa độ thô (quy tắc 2) |
+| F37 Vòng học có quản trị | #51 | GĐ2+ | `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*` (data-model.md mục 7 của F37); trường mới `release_id` của `DecisionLogEntry` (F37-T019) | `release_id` nằm trong phần được băm: phải theo D2 của research.md (bỏ khóa khi `None`) để chuỗi cũ vẫn kiểm đúng; kiểm thử băm cố định (T003) phải ghim cả bản ghi có và không có trường này |
+
 ## 4. Kho SQLite một tệp (mới, T016)
 
 Tệp `<CUUNAN_STATE_DIR>/ledger.sqlite3`; `PRAGMA journal_mode=WAL`; `PRAGMA synchronous=NORMAL` (hoặc `FULL`
