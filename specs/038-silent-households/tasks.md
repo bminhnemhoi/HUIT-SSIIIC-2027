@@ -1,0 +1,370 @@
+---
+description: "Danh sách việc của F38 — Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng"
+---
+
+# Tasks: F38 — Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng
+
+**Đầu vào (Input)**: `specs/038-silent-households/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Chủ spec**: Tiến (theo #2). Vai và giờ là đề xuất; Vai A phân người.
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC và phải đỏ trên mã hiện tại trước
+khi cài đặt.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, "### Kiểm thử" đứng trước "### Cài đặt". Chưa
+có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
+
+**Đối chiếu mã**: commit `c100e01` ngày 10/12/2026 (cùng commit với mục "Hiện trạng" của spec).
+
+## Định dạng dòng việc
+
+```text
+- [ ] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
+```
+
+- `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
+- Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
+  D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại.
+- Mỗi việc ≤ 4h. Mã việc không đánh lại số. Mọi hộ trong kiểm thử là tổng hợp; số liên lạc chỉ dạng 0900000xxx.
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: dữ liệu mẫu và các ngưỡng phải có trước mọi kiểm thử.
+
+- [ ] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo
+- [ ] T002 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (phương án A hay B), Q2 (hạn, bán kính, ngưỡng) và Q4 (loại lưới) ở research.md, ghi người chốt và ngày — specs/038-silent-households/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định"
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: hợp đồng và kho sổ hộ dùng chung cho mọi story.
+
+- [ ] T003 [P] [GĐ1] [Vai E] [~1h] Viết kiểm thử hợp đồng: `Household` từ chối tọa độ ngoài Việt Nam, độ phân giải `nha` thiếu tọa độ, chuỗi trông như số điện thoại; `HouseholdStatus` bắt buộc hạn với `o_lai_an_toan`, cấm hạn với trạng thái khác, bắt buộc sự vụ với `can_ho_tro` (đỏ) — backend/tests/test_households_models.py — DoD: test_household_contracts_validate đỏ
+- [ ] T004 [GĐ1] [Vai B] [~2h] Hợp đồng `Household`, `HouseholdState`, `StatusSource`, `HouseholdStatus`, `ReviewRow`, `Coverage`, `SilenceCell`, `HouseholdLink` — backend/src/cuunan/households/models.py — DoD: T003 xanh; pyright 0 lỗi
+- [ ] T005 [P] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử nạp sổ hộ S1: đủ số hộ, đợt mở, mọi hộ đọc ra `chua_ro` (đỏ) — backend/tests/test_households_registry.py — DoD: test_registry_loads_s1 đỏ
+- [ ] T006 [GĐ1] [Vai B] [~2h] Kho sổ hộ bản bộ nhớ: nạp tệp, đợt, chỉ mục lưới theo ô 200 m, nạp cùng kịch bản khi phát lại — backend/src/cuunan/households/registry.py — DoD: T005 xanh; `CommandCenter` có thuộc tính `households`
+
+---
+
+## Phase 3: User Story 1 — Sổ trạng thái hộ, im lặng không phải an toàn [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: trạng thái mặc định "chưa rõ"; sự kiện trạng thái chỉ ghi thêm, có nguồn và nhật ký; không lộ danh tính.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_status.py tests/test_households_api.py -k "unknown or append or identity"`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T007 [P] [US1] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-01 (đỏ): sổ hộ S1 với lớp ngập S1 và không tin nào, mọi hộ trong vùng ngập ở `chua_ro`, hàng rà soát chứa đủ các hộ đó, tập "đã rõ" rỗng — backend/tests/test_households_status.py — DoD: test_silent_household_is_unknown_not_safe đỏ
+- [ ] T008 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-07 (đỏ): ghi ba sự kiện cho một hộ, lịch sử giữ đủ ba theo thứ tự, mỗi sự kiện có nguồn, người ghi, thời điểm; nhật ký có ba bản ghi `HOUSEHOLD:STATUS` và chuỗi băm không đứt — backend/tests/test_households_status.py — DoD: test_status_event_append_only_and_logged đỏ
+- [ ] T009 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-08 (đỏ): trả lời của điểm hàng rà soát và điểm bản đồ hộ không có khóa nào ngoài danh sách cho phép, không có chuỗi trông như số điện thoại — backend/tests/test_households_api.py — DoD: test_household_views_hide_identity đỏ
+
+### Cài đặt
+
+- [ ] T010 [US1] [GĐ1] [Vai B] [~2h] Sổ trạng thái: `record_status`, `current_state` áp hạn khi đọc, tập "đã rõ" — backend/src/cuunan/households/status.py — DoD: T007, phần sổ của T008 xanh
+- [ ] T011 [US1] [GĐ1] [Vai B] [~1h] Ghi `HOUSEHOLD:STATUS` vào nhật ký cho mọi sự kiện, qua `CommandCenter` để dùng chung khóa và đồng hồ — backend/src/cuunan/service/center.py — DoD: T008 xanh; test_ledger_has_one_entry_per_transition vẫn xanh
+
+**Điểm dừng**: User Story 1 kiểm được độc lập.
+
+---
+
+## Phase 4: User Story 2 — Hàng rà soát riêng, đúng thứ tự [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: hàng rà soát theo thứ tự #13 mục 6.1, tách khỏi hàng sự vụ, chỉ gợi ý.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_review.py tests/test_households_api.py -k review`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T012 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-02 (đỏ): sau khi nạp sổ hộ, điểm hàng đợi sự vụ không có dòng nào của hộ, điểm hàng rà soát không có sự vụ nào — backend/tests/test_households_api.py — DoD: test_review_queue_separate_from_incidents đỏ
+- [ ] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-09 (đỏ): bốn hộ A, B, C, D như kịch bản ra đúng thứ tự A, B, C, D; hai hộ bằng nhau xếp theo mã; mười lần tính cho cùng kết quả — backend/tests/test_households_review.py — DoD: test_review_order_matches_issue_13 đỏ
+- [ ] T014 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-10 (đỏ): mỗi dòng có lý do tiếng Việt, gợi ý `goi_xac_minh` khi có khóa liên lạc và `di_kiem_tra` khi không; tính hàng rà soát không thêm gì vào hộp thư đi hay danh sách đề xuất điều động — backend/tests/test_households_review.py — DoD: test_review_row_has_reason_and_suggestion_only đỏ
+
+### Cài đặt
+
+- [ ] T015 [US2] [GĐ1] [Vai B] [~2h] Hàng rà soát: lọc hộ trong vùng ngập ở `chua_ro` hoặc `mat_lien_lac`, khóa xếp research.md R-02, lý do, gợi ý, phân trang — backend/src/cuunan/households/review.py — DoD: T013, T014 xanh
+- [ ] T016 [US2] [GĐ1] [Vai B] [~1.5h] Điểm `GET /api/households/review` và `GET /api/households/map` có kiểm vai, chỉ trả trường cho phép — backend/src/cuunan/api/households.py — DoD: T009, T012 xanh; `pnpm gen:api` sinh lại kiểu
+
+**Điểm dừng**: User Story 2 kiểm được độc lập; F12 dựng được thẻ "Rà soát hộ" trên điểm này.
+
+---
+
+## Phase 5: User Story 3 — Đi kiểm tra một hộ qua cổng duyệt [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: sự vụ kiểm tra đi qua máy trạng thái, xếp bằng quy tắc của F11, điều đội cần người chỉ huy duyệt.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_check.py`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T017 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-03 (đỏ): cán bộ trực bấm kiểm tra một hộ; có đúng một sự vụ mới đi qua các bản ghi chuyển trạng thái, một bản ghi `HOUSEHOLD:CHECK_REQUESTED`; không có kế hoạch điều động nào ở trạng thái đã duyệt cho tới khi người chỉ huy duyệt; điểm HTTP trả `created: true` — backend/tests/test_households_check.py — DoD: test_check_incident_goes_through_gates đỏ
+- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-11 (đỏ): hộ có người nằm liệt, `mat_lien_lac`, trong vùng ngập; sự vụ kiểm tra có mức P1 với mã luật mất liên lạc trong lý do; sự vụ mang nhãn "kiểm tra hộ" và trỏ về hộ — backend/tests/test_households_check.py — DoD: test_check_incident_priority_from_rules đỏ
+- [ ] T019 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-12 (đỏ): bấm kiểm tra lần hai khi sự vụ còn mở trả cùng mã sự vụ, `created: false` — backend/tests/test_households_check.py — DoD: test_second_check_reuses_open_incident đỏ
+- [ ] T020 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-13 (đỏ): đội báo đã đưa ra an toàn thì hộ sang `da_kiem_tra` nguồn `doi_danh_dau`; đội báo không tiếp cận được thì hộ giữ `can_ho_tro` và sự vụ về hàng đợi — backend/tests/test_households_check.py — DoD: test_check_resolution_updates_household đỏ
+
+### Cài đặt
+
+- [ ] T021 [US3] [GĐ1] [Vai B] [~3h] `create_check_incident` theo contracts/check-incident.md: tách nhánh tạo sự vụ mới của `step_fuse` thành hàm dùng chung, dựng yêu cầu từ hộ rồi gọi hàm đó (không qua gộp trùng), gắn bằng chứng hồ sơ hộ, liên kết `kiem_tra`, không gửi tin cho người dân; điểm `POST /api/households/{id}/check` — backend/src/cuunan/households/checks.py — DoD: T017, T018, T019 xanh; toàn bộ pytest xanh
+- [ ] T022 [US3] [GĐ1] [Vai B] [~1h] Sau khi chủ F01 và chủ F10 đồng ý (research.md Q3): thêm kênh `ra_soat` và loại bằng chứng hồ sơ hộ, bỏ cách nhận diện tạm qua bảng liên kết — backend/src/cuunan/domain/enums.py — DoD: kiểm thử của F01, F10 vẫn xanh; T018 xanh với kênh mới
+- [ ] T023 [US3] [GĐ1] [Vai B] [~1.5h] Bộ nghe sau mỗi lần đổi trạng thái sự vụ: cập nhật hộ gắn kèm khi sự vụ đóng hoặc bị chặn — backend/src/cuunan/households/sync.py — DoD: T020 xanh
+
+**Điểm dừng**: User Story 3 kiểm được độc lập.
+
+---
+
+## Phase 6: User Story 4 — Hạn hiệu lực và trạng thái theo sự vụ [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: an toàn hết hạn thành mất liên lạc; trạng thái hộ đi theo sự vụ gắn kèm; đã sơ tán giữ đến hết đợt.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_status.py tests/test_households_sync.py`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T024 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-04 (đỏ): hộ `o_lai_an_toan` lúc 18:00 hạn 6 giờ; tua đồng hồ tới 00:01 và chạy `tick`: có sự kiện `het_han`, hộ ở `mat_lien_lac` và vào hàng rà soát; đọc trước khi `tick` chạy cũng ra `mat_lien_lac` — backend/tests/test_households_status.py — DoD: test_safe_expires_to_lost_contact đỏ
+- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro` — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident đỏ
+- [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-15 (đỏ): hộ `da_so_tan` không hết hạn sau 24 giờ; người chỉ huy đóng đợt thì đợt mới mọi hộ về `chua_ro`, lịch sử đợt cũ còn — backend/tests/test_households_status.py — DoD: test_evacuated_does_not_expire_in_episode đỏ
+
+### Cài đặt
+
+- [ ] T027 [US4] [GĐ1] [Vai B] [~1h] Hết hạn trong `tick`: ghi sự kiện `het_han` cho hộ quá hạn — backend/src/cuunan/service/center.py — DoD: T024 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh
+- [ ] T028 [US4] [GĐ1] [Vai B] [~1.5h] Ánh xạ cách đóng sự vụ sang trạng thái hộ; đóng đợt và điểm `POST /api/households/episode:close` chỉ cho `chi_huy` — backend/src/cuunan/households/sync.py — DoD: T025, T026 xanh
+
+**Điểm dừng**: User Story 4 kiểm được độc lập.
+
+---
+
+## Phase 7: User Story 5 — Độ phủ đứng cạnh thước đo chính [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: độ phủ đúng phép đếm, theo phiên bản lớp ngập, không bao giờ giả 0% hay 100%.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_coverage.py`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T029 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-05 (đỏ): 100 hộ trong vùng ngập, 60 hộ ở các trạng thái đã rõ; kết quả 60, 100, 0,6 và thời điểm tính — backend/tests/test_households_coverage.py — DoD: test_coverage_counts_known_over_in_flood đỏ
+- [ ] T030 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-16 (đỏ): mở rộng lớp ngập thì mẫu số tăng, hộ mới vào vùng ở `chua_ro`, tỉ lệ ≤ 1, phiên bản lớp ngập đổi — backend/tests/test_households_coverage.py — DoD: test_coverage_recomputes_on_flood_change đỏ
+- [ ] T031 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-17 (đỏ): không nạp sổ hộ thì `has_registry` sai và `ratio` rỗng — backend/tests/test_households_coverage.py — DoD: test_coverage_without_registry đỏ
+
+### Cài đặt
+
+- [ ] T032 [US5] [GĐ1] [Vai B] [~1.5h] Tính độ phủ theo research.md R-06 và điểm `GET /api/households/coverage` — backend/src/cuunan/households/coverage.py — DoD: T029, T030, T031 xanh
+
+**Điểm dừng**: User Story 5 kiểm được độc lập; F12 dựng ô độ phủ trên điểm này.
+
+---
+
+## Phase 8: User Story 6 — Bản đồ im lặng hai tầng [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: tầng vùng không cần sổ hộ; tầng hộ tô theo trạng thái; khảo sát vùng đi đúng đường sự vụ kiểm tra.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_silence.py tests/test_households_check.py -k survey` và
+`cd web && pnpm test:e2e e2e/silence-map.spec.ts` (khi API đang chạy)
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-06 (đỏ): một ô 35 nhà trong vùng ngập không có tin có vị trí trong 6 giờ được đánh dấu im lặng kèm số nhà và thời điểm; ô có một tin thì không; tính tầng vùng không tạo sự vụ hay tin nào — backend/tests/test_households_silence.py — DoD: test_silent_cell_flagged_no_action đỏ
+- [ ] T034 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F38-18 (đỏ): chặn mạng ngoài; bật tầng hộ thì điểm có màu theo trạng thái; thu nhỏ cả xã thì có cụm nhưng hộ mất liên lạc có người không tự di chuyển được vẫn là điểm riêng; bật tầng vùng thì ô im lặng có nhãn "tổng hợp" — web/e2e/silence-map.spec.ts — DoD: kiểm thử đỏ khi API chạy
+- [ ] T035 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-19 (đỏ): khảo sát một ô im lặng tạo sự vụ kiểm tra ở tâm ô với độ phân giải vùng, đi qua cùng các cổng như T017 — backend/tests/test_households_check.py — DoD: test_survey_cell_creates_area_check đỏ
+
+### Cài đặt
+
+- [ ] T036 [US6] [GĐ1] [Vai B] [~2h] Tầng vùng: lưới vuông 200 m, đếm tin có vị trí trong khung giờ, ngưỡng cấu hình; điểm `GET /api/silence-cells` và `POST /api/silence-cells/{cell_id}/check` — backend/src/cuunan/households/silence.py — DoD: T033, T035 xanh
+- [ ] T037 [US6] [GĐ1] [Vai D] [~3h] Lớp "vùng im lặng" (ô tô gạch chéo theo hệ thiết kế F41) và "tầng hộ" (điểm theo trạng thái), nút bật tắt, chú giải, nhãn nguồn — web/src/components/map/silence-layers.tsx — DoD: phần hiển thị của T034 xanh
+- [ ] T038 [US6] [GĐ1] [Vai D] [~1.5h] Gom cụm có ngoại lệ cho hộ mất liên lạc không tự di chuyển được; cửa sổ ô có nút "đề nghị khảo sát vùng" — web/src/components/map/silence-layers.tsx — DoD: T034 xanh; `pnpm lint && pnpm typecheck` sạch
+
+**Điểm dừng**: User Story 6 kiểm được độc lập.
+
+---
+
+## Phase 9: User Story 7 — Gắn sự vụ với hộ, không tự ghép khi không chắc [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: gắn tự động chỉ khi khớp đúng một hộ; còn lại người chọn; gỡ được và khôi phục.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_link.py`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T039 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-20 (đỏ): sự vụ cách một hộ 40 m, hộ khác 300 m; sự vụ được gắn với hộ gần, hộ sang `can_ho_tro`, có `HOUSEHOLD:LINK` — backend/tests/test_households_link.py — DoD: test_link_single_household_within_radius đỏ
+- [ ] T040 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-21 (đỏ): sự vụ cách hai hộ 50 m và 70 m thì không gắn; điểm ứng viên trả hai hộ theo khoảng cách, tối đa 5; cán bộ chọn một hộ thì có `HOUSEHOLD:LINK` với cách gắn `nguoi_chon` — backend/tests/test_households_link.py — DoD: test_ambiguous_link_left_to_human đỏ
+- [ ] T041 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-22 (đỏ): gỡ gắn thì hộ về trạng thái trước lần gắn, có `HOUSEHOLD:UNLINK` kèm lý do — backend/tests/test_households_link.py — DoD: test_unlink_restores_previous_state đỏ
+
+### Cài đặt
+
+- [ ] T042 [US7] [GĐ1] [Vai B] [~2h] Gắn hộ theo research.md R-04 dùng chỉ mục lưới; gọi khi sự vụ mới có vị trí và khi cán bộ ghim lại vị trí — backend/src/cuunan/households/linking.py — DoD: T039 xanh; phần tự động của T040 xanh
+- [ ] T043 [US7] [GĐ1] [Vai B] [~1h] Điểm ứng viên, gắn tay, gỡ gắn — backend/src/cuunan/api/households.py — DoD: T040, T041 xanh
+- [ ] T044 [US7] [GĐ1] [Vai D] [~1.5h] Hộp chọn hộ trong chi tiết sự vụ khi gắn không chắc, kèm khoảng cách (phối hợp chủ F12, F13) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện chọn được hộ và thấy nhãn đã gắn; `pnpm lint && pnpm typecheck` sạch
+
+**Điểm dừng**: User Story 7 kiểm được độc lập.
+
+---
+
+## Phase 10: User Story 8 — Ghi tình trạng hộ từ tổ trưởng và điểm sơ tán [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: cán bộ ghi nhanh kết quả gọi điện của tổ trưởng và điểm danh ở điểm sơ tán; kiểm vai.
+
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_api.py -k "team_leader or bulk or requires_role"`
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T045 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-23 (đỏ): cán bộ trực ghi "tổ trưởng gọi được, ở lại an toàn"; hộ ở `o_lai_an_toan` nguồn `to_truong`, người ghi là cán bộ, hạn 6 giờ — backend/tests/test_households_api.py — DoD: test_record_status_from_team_leader đỏ
+- [ ] T046 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-24 (đỏ): danh sách 5 mã hộ, một mã không có; 4 hộ sang `da_so_tan` nguồn `diem_so_tan`, mã sai được trả trong `unknown_ids` — backend/tests/test_households_api.py — DoD: test_bulk_evacuation_reports_unknown_ids đỏ
+- [ ] T047 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-25 (đỏ): vai `doi_truong` hoặc không đăng nhập ghi trạng thái hộ bị từ chối với thông báo tiếng Việt, sổ hộ không đổi — backend/tests/test_households_api.py — DoD: test_status_write_requires_role đỏ
+
+### Cài đặt
+
+- [ ] T048 [US8] [GĐ1] [Vai B] [~1.5h] Điểm ghi trạng thái một hộ và theo danh sách; trả 409 khi ghi "ở lại, an toàn" cho hộ đang có sự vụ mở — backend/src/cuunan/api/households.py — DoD: T045, T046, T047 xanh
+- [ ] T049 [US8] [GĐ1] [Vai D] [~2h] Biểu mẫu ghi tình trạng hộ (một hộ, dán danh sách mã) trong thẻ rà soát của bàn trực (phối hợp chủ F12) — web/src/components/console/household-status-form.tsx — DoD: kiểm thử giao diện ghi được và thấy dòng rời hàng rà soát; `pnpm lint && pnpm typecheck` sạch
+
+**Điểm dừng**: User Story 8 kiểm được độc lập.
+
+---
+
+## Phase 11: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T050 [GĐ1] [Vai E] [~1h] Đo SC-005 trên 2.000 hộ và 500 ô tổng hợp: hàng rà soát, độ phủ, tầng vùng ≤ 1 giây trên laptop demo — backend/tests/test_households_perf.py — DoD: test_review_coverage_silence_under_1s xanh hoặc số đo thật ghi vào research.md kèm commit
+- [ ] T051 [GĐ1] [Vai E] [~1h] Kịch bản demo S1 có sổ hộ: phát lại, ghi thứ tự hàng rà soát và độ phủ theo mốc giờ, kiểm SC-006 — specs/038-silent-households/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ
+- [ ] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa
+- [ ] T053 [GĐ1] [Vai B] [~0.5h] Khai báo AI cho F38 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F38; không thêm phụ thuộc mới
+
+---
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Không có việc GĐ0: theo phương án A (mặc định của F12 và #13 mục 11), ngày 12/12 chỉ trình bày F38 trên slide. Nếu nhóm chọn
+phương án B, Vai A thêm story [GĐ0] theo mục Giả định của spec.
+
+### GĐ1 (13/12 → 07/01)
+
+Tuần 1 (13–19/12): dữ liệu mẫu, hợp đồng, sổ trạng thái.
+
+- T001 · Vai E · ~2h · sổ hộ mẫu S1
+- T002 · Vai A · ~0.5h · chốt Q1, Q2, Q4
+- T003 · Vai E · ~1h · kiểm thử hợp đồng (đỏ)
+- T004 · Vai B · ~2h · hợp đồng
+- T005 · Vai E · ~0.5h · kiểm thử nạp sổ (đỏ)
+- T006 · Vai B · ~2h · kho sổ hộ
+- T007 · Vai E · ~1h · kiểm thử im lặng không phải an toàn (đỏ)
+- T008 · Vai E · ~0.5h · kiểm thử lịch sử và nhật ký (đỏ)
+- T009 · Vai E · ~0.5h · kiểm thử không lộ danh tính (đỏ)
+- T010 · Vai B · ~2h · sổ trạng thái
+- T011 · Vai B · ~1h · nhật ký trạng thái hộ
+
+Tuần 2 (20–26/12): hàng rà soát, sự vụ kiểm tra, hạn hiệu lực.
+
+- T012 · Vai E · ~0.5h · kiểm thử tách hàng (đỏ)
+- T013 · Vai E · ~1h · kiểm thử thứ tự (đỏ)
+- T014 · Vai E · ~0.5h · kiểm thử chỉ gợi ý (đỏ)
+- T015 · Vai B · ~2h · hàng rà soát
+- T016 · Vai B · ~1.5h · điểm hàng rà soát, bản đồ hộ
+- T017 · Vai E · ~1h · kiểm thử sự vụ kiểm tra qua cổng (đỏ)
+- T018 · Vai E · ~0.5h · kiểm thử mức do quy tắc (đỏ)
+- T019 · Vai E · ~0.5h · kiểm thử không tạo trùng (đỏ)
+- T020 · Vai E · ~0.5h · kiểm thử đóng sự vụ kiểm tra (đỏ)
+- T021 · Vai B · ~3h · sự vụ kiểm tra
+- T023 · Vai B · ~1.5h · bộ nghe đổi trạng thái
+- T024 · Vai E · ~0.5h · kiểm thử hết hạn (đỏ)
+- T025 · Vai E · ~1h · kiểm thử theo sự vụ (đỏ)
+- T026 · Vai E · ~0.5h · kiểm thử đã sơ tán, đóng đợt (đỏ)
+- T027 · Vai B · ~1h · hết hạn trong tick
+- T028 · Vai B · ~1.5h · ánh xạ cách đóng, đóng đợt
+
+Tuần 3 (27/12–02/01): độ phủ, bản đồ im lặng, gắn hộ.
+
+- T022 · Vai B · ~1h · kênh rà soát, loại bằng chứng (sau khi chủ F01, F10 đồng ý)
+- T029 · Vai E · ~0.5h · kiểm thử độ phủ (đỏ)
+- T030 · Vai E · ~0.5h · kiểm thử vùng ngập đổi (đỏ)
+- T031 · Vai E · ~0.5h · kiểm thử chưa có sổ (đỏ)
+- T032 · Vai B · ~1.5h · độ phủ
+- T033 · Vai E · ~1h · kiểm thử tầng vùng (đỏ)
+- T034 · Vai D · ~1h · kiểm thử trình duyệt bản đồ im lặng (đỏ)
+- T035 · Vai E · ~0.5h · kiểm thử khảo sát vùng (đỏ)
+- T036 · Vai B · ~2h · tầng vùng
+- T037 · Vai D · ~3h · hai lớp bản đồ
+- T038 · Vai D · ~1.5h · gom cụm, khảo sát vùng
+- T039 · Vai E · ~0.5h · kiểm thử gắn một hộ (đỏ)
+- T040 · Vai E · ~1h · kiểm thử gắn không chắc (đỏ)
+- T041 · Vai E · ~0.5h · kiểm thử gỡ gắn (đỏ)
+- T042 · Vai B · ~2h · gắn hộ
+- T043 · Vai B · ~1h · điểm gắn, gỡ
+
+Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, đo.
+
+- T044 · Vai D · ~1.5h · hộp chọn hộ
+- T045 · Vai E · ~0.5h · kiểm thử ghi từ tổ trưởng (đỏ)
+- T046 · Vai E · ~0.5h · kiểm thử điểm danh sơ tán (đỏ)
+- T047 · Vai E · ~0.5h · kiểm thử kiểm vai (đỏ)
+- T048 · Vai B · ~1.5h · điểm ghi trạng thái
+- T049 · Vai D · ~2h · biểu mẫu ghi tình trạng hộ
+- T050 · Vai E · ~1h · đo hiệu năng
+- T051 · Vai E · ~1h · kịch bản demo S1
+- T052 · Vai A · ~1h · căn cứ xử lý dữ liệu nhạy cảm
+- T053 · Vai B · ~0.5h · khai báo AI
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F38-01 | `backend/tests/test_households_status.py::test_silent_household_is_unknown_not_safe` | T007, T010 |
+| AC-F38-02 | `backend/tests/test_households_api.py::test_review_queue_separate_from_incidents` | T012, T016 |
+| AC-F38-03 | `backend/tests/test_households_check.py::test_check_incident_goes_through_gates` | T017, T021 |
+| AC-F38-04 | `backend/tests/test_households_status.py::test_safe_expires_to_lost_contact` | T024, T027 |
+| AC-F38-05 | `backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood` | T029, T032 |
+| AC-F38-06 | `backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action` | T033, T036 |
+| AC-F38-07 | `backend/tests/test_households_status.py::test_status_event_append_only_and_logged` | T008, T010, T011 |
+| AC-F38-08 | `backend/tests/test_households_api.py::test_household_views_hide_identity` | T009, T016 |
+| AC-F38-09 | `backend/tests/test_households_review.py::test_review_order_matches_issue_13` | T013, T015 |
+| AC-F38-10 | `backend/tests/test_households_review.py::test_review_row_has_reason_and_suggestion_only` | T014, T015 |
+| AC-F38-11 | `backend/tests/test_households_check.py::test_check_incident_priority_from_rules` | T018, T021, T022 |
+| AC-F38-12 | `backend/tests/test_households_check.py::test_second_check_reuses_open_incident` | T019, T021 |
+| AC-F38-13 | `backend/tests/test_households_check.py::test_check_resolution_updates_household` | T020, T023 |
+| AC-F38-14 | `backend/tests/test_households_sync.py::test_household_follows_linked_incident` | T025, T028 |
+| AC-F38-15 | `backend/tests/test_households_status.py::test_evacuated_does_not_expire_in_episode` | T026, T028 |
+| AC-F38-16 | `backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change` | T030, T032 |
+| AC-F38-17 | `backend/tests/test_households_coverage.py::test_coverage_without_registry` | T031, T032 |
+| AC-F38-18 | `web/e2e/silence-map.spec.ts` | T034, T037, T038 |
+| AC-F38-19 | `backend/tests/test_households_check.py::test_survey_cell_creates_area_check` | T035, T036, T038 |
+| AC-F38-20 | `backend/tests/test_households_link.py::test_link_single_household_within_radius` | T039, T042 |
+| AC-F38-21 | `backend/tests/test_households_link.py::test_ambiguous_link_left_to_human` | T040, T042, T043, T044 |
+| AC-F38-22 | `backend/tests/test_households_link.py::test_unlink_restores_previous_state` | T041, T043 |
+| AC-F38-23 | `backend/tests/test_households_api.py::test_record_status_from_team_leader` | T045, T048, T049 |
+| AC-F38-24 | `backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids` | T046, T048, T049 |
+| AC-F38-25 | `backend/tests/test_households_api.py::test_status_write_requires_role` | T047, T048 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1–2**: T001 trước mọi kiểm thử dùng sổ hộ S1; T003 trước T004; T005 trước T006.
+- **User Story 1**: cần T004, T006. T011 qua `CommandCenter` để dùng chung khóa và đồng hồ.
+- **User Story 2**: cần User Story 1. T016 cần phân quyền theo vai của F26; F12 dựng thẻ "Rà soát hộ" trên điểm này.
+- **User Story 3**: cần User Story 2; T021 phối hợp chủ F11 (bộ quy tắc nhận yêu cầu dựng từ hộ) và chủ F14 (điều động);
+  T022 chờ câu trả lời Q3 của chủ F01 và chủ F10; T023 cần lời gọi sau mỗi lần đổi trạng thái (cùng chỗ với bộ thông báo
+  của F16).
+- **User Story 4**: cần T010, T023.
+- **User Story 5**: cần T010; dùng lớp vùng ngập của F22 khi có, trước đó lớp tổng hợp S1.
+- **User Story 6**: T036 cần T006 (chỉ mục lưới); T037 cần lớp bản đồ của F12 và token của F41.
+- **User Story 7**: cần T006, T010; T044 phối hợp chủ F12, F13.
+- **User Story 8**: cần T010; T049 phối hợp chủ F12.
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+Tuần 1: T001 và T003, T005, T007–T009 của Vai E viết cùng lúc; T004 rồi T006, T010, T011 của Vai B.
+Tuần 2: T012–T014, T017–T020, T024–T026 của Vai E song song với T015, T016, T021, T023 của Vai B.
+Tuần 3: T034 của Vai D song song với T033, T035 của Vai E; T037, T038 của Vai D song song với T036, T042 của Vai B.
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. User Story 1 và 2 trước: có sổ hộ và hàng rà soát là có câu chuyện "im lặng không phải an toàn" cho Chung kết.
+2. Tiếp User Story 3, 4, 5: hàng rà soát dẫn được tới hành động, có hạn hiệu lực và độ phủ.
+3. Sau đó User Story 6, 7, 8.
+4. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Không sửa `docs/FEATURES.md` (người tích hợp đổi bảng 5.5).
+- Chạy `python tools/check_specs.py --strict specs/038-silent-households` trước khi mở pull request.
