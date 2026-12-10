@@ -433,3 +433,6 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
 - Verdict `CHO_PHEP` không được ghi nhật ký (`backend/src/cuunan/policy/engine.py:68`); hướng xử lý thuộc
   F18, xem `research.md`.
 - Tích hợp dịch vụ bản đồ Goong và luật POL-007: đang làm — nhánh feat/goong-geo; F02 không làm lại phần đó.
+- Che chữ tự do (AC-F02-09, T021, T026): đã cài ở PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52`), chưa
+  gộp vì đang xung đột với `feat/khung-du-an`. Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào
+  (`research.md` D6, `data-model.md` mục 3.2). Dòng AC-F02-09 giữ "Chưa" cho tới khi PR #27 gộp.
