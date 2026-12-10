@@ -144,7 +144,7 @@ này không chạy bộ kiểm thử, nhiều AC đã có mã vẫn ghi "Một p
 | F11 | `011-triage-scoring/` | GĐ0 + GĐ1 | 2 / 6 / 7 | 14 (9h) | 19 (28h) | Rà độc lập: cần trưởng nhóm xem (θ1, tin chia sẻ lại) |
 | F12 | `012-operator-console/` | GĐ0 + GĐ1 | 1 / 15 / 7 | 20 (19h) | 35 (48,5h) | Rà độc lập: đạt sau khi sửa; cổng CC-11 `VI PHẠM` chờ Vai A duyệt (có điều kiện đề xuất); Tiến thêm User Story 7 (phím tắt, khả năng tiếp cận, chịu tải) |
 | F13 | `013-human-review-override/` | GĐ0 + GĐ1 | 4 / 8 / 16 | 13 (8,5h) | 36 (50h) | Đã rà, xem checklist; chờ Vai A |
-| F14 | `014-dispatch-proposal/` | GĐ0 + GĐ1 | 1 / 9 / 10 | 12 (10,5h) | 26 (40,5h) | Đã rà, xem checklist; chờ Vai A |
+| F14 | `014-dispatch-proposal/` | GĐ0 + GĐ1 | 1 / 9 / 10 | 13 (10,75h) | 26 (40,5h) | Đã rà, xem checklist; chờ Vai A |
 | F15 | PR #8 | GĐ0 + GĐ1 | 2 / 6 / 11 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |
 | F16 | Chưa có trên GitHub | GĐ0 + GĐ1 | — | — | — | Tiến đang làm |
 | F17 | PR #9 | GĐ0 + GĐ1 | 0 / 11 / 6 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |

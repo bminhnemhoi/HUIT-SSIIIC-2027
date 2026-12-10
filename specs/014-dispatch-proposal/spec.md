@@ -290,7 +290,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   `ESCALATED` (AC-F14-04, AC-F14-06).
 - **FR-005**: Hệ thống KHÔNG ĐƯỢC đề xuất đội cho sự vụ ngoài vùng hoạt động, hay cho sự vụ cách căn cứ đội quá
   khoảng cách tối đa cấu hình (AC-F14-06).
-- **FR-006**: Đội còn sự vụ ở `ASSIGNED` hoặc `EN_ROUTE` KHÔNG ĐƯỢC tính là sẵn sàng (AC-F14-09).
+- **FR-006**: Đội còn sự vụ ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` KHÔNG ĐƯỢC tính là sẵn sàng (AC-F14-09).
 - **FR-007**: Hệ thống KHÔNG ĐƯỢC cắt bớt số người của sự vụ cho vừa sức chứa. Khi số người vượt sức chứa của
   đội nhận lệnh, phương án PHẢI ghi cảnh báo (GĐ0) hoặc tách thành nhiều lệnh (GĐ1) (AC-F14-10, AC-F14-15).
 - **FR-008**: Phương án PHẢI ghi nguồn thời gian di chuyển (ước lượng hay bảng theo đường, kèm phiên bản). Giao
@@ -463,7 +463,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   "phương tiện không phù hợp" từ phía đội; F14 tránh lỗi đó từ phía bộ giải (AC-F14-14). Tiêu chí của F15 ghi "đội
   trở lại sẵn sàng" khi đội báo xong; F14 làm rõ thêm là chỉ khi đội không còn nhiệm vụ mở (AC-F14-09, T012). Bản sửa
   chạm vào chỗ xử lý nút của đội, nên phải báo chủ spec F15 trước khi gộp. Bản sửa đã gộp ngày 10/12 (756a361, PR #46);
-  lời báo cho chủ spec F15 trên PR #8 còn chờ gửi.
+  lời báo cho chủ spec F15 trên PR #8 còn chờ gửi (T046).
 - F16 — Phản hồi người dân: câu chữ mẫu tin "đã giao đội".
 - F17 — Báo cáo tình hình (bản chính ở PR #9): báo cáo hiện không đếm sự vụ ở `ESCALATED` vào "P1 chưa có
   đội". GĐ0 hết lỗi này vì hệ thống thôi tự leo thang; khi GĐ1 có leo thang do người chỉ huy, PR #9 xử lý cách đếm.

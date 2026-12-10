@@ -32,8 +32,8 @@ f79e2cc) đứng đầu, rồi "### Kiểm thử" đứng trước "### Cài đ�
 feat/goong-geo) có thể chạm `backend/src/cuunan/config.py` và thêm nguồn ma trận thời gian trực tuyến cho đội đường
 bộ. F14 không làm lại phần đó. Ai gộp sau thì giữ cả hai cấu hình. Bản sửa bước đề xuất (thôi tự leo thang) do F01 làm
 (việc T009 và T010 của F01, một commit); F03 kiểm phần đề xuất lại; F14 chỉ xác nhận và gắn lý do (T013), không viết lại.
-Bản sửa "đội chỉ rảnh khi hết nhiệm vụ" (T012) chạm chỗ xử lý nút của đội mà F15 (PR #8) mô tả; báo chủ spec F15
-trước khi gộp.
+Bản sửa "đội chỉ rảnh khi hết nhiệm vụ" (T012) chạm chỗ xử lý nút của đội mà F15 (PR #8) mô tả. Bản sửa đã gộp
+ngày 10/12 (756a361, PR #46) trước khi báo chủ spec F15; lời báo là việc T046, còn mở.
 
 ---
 
@@ -66,16 +66,17 @@ hết nhiệm vụ; số người không bị cắt im lặng; mỗi sự vụ c
 
 - [ ] T006 [P] [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử AC-F14-05 (hai đến năm P2 gần hơn, một đội sức chứa 8), AC-F14-08 (P1 độ tin cậy thấp vẫn đi trước) và ca bấm giờ 10 sự vụ, 4 đội của AC-F14-01 — backend/tests/test_dispatch.py — DoD: test_many_p2_never_outweigh_one_p1 và test_ten_incidents_four_teams_p1_first_within_budget đỏ trên mã hiện tại; test_low_credibility_p1_still_first là kiểm thử khóa hành vi
 - [ ] T007 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F14-06 (Hà Nội 21.0285, 105.8542; ngoài 80 km), AC-F14-04 (mỗi sự vụ chưa có đội có đúng một lý do) và AC-F14-10 (60 người, đội chở 20) — backend/tests/test_dispatch_area.py (mới) — DoD: test_out_of_area_incident_never_assigned, test_beyond_reach_incident_never_assigned, test_p1_without_team_listed_with_reason, test_over_capacity_flagged_not_truncated đỏ trên mã hiện tại
-- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử qua trung tâm điều phối cho AC-F14-07 (tin không dấu, tên huyện cũ, một đội chỉ đủ chỗ cho P1, hai P2 gần hơn) và AC-F14-09 (đội còn nhiệm vụ không vào phương án mới) — backend/tests/test_center_flow.py — DoD: test_field_input_p1_gets_the_only_team (khẳng định cả lý do THIEU_DOI của hai P2 trong bản ghi PLAN:DE_XUAT) và test_team_with_open_task_not_reproposed đỏ trên mã hiện tại; chỉ dùng số 0900000xxx; vế AC-F14-09 đã có kiểm thử ở test_team_busy.py (756a361, PR #46) nên không viết lại
+- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử qua trung tâm điều phối cho AC-F14-07 (tin không dấu, tên huyện cũ, một đội chỉ đủ chỗ cho P1, hai P2 gần hơn) — backend/tests/test_center_flow.py — DoD: test_field_input_p1_gets_the_only_team (khẳng định cả lý do THIEU_DOI của hai P2 trong bản ghi PLAN:DE_XUAT) đỏ trên mã hiện tại; chỉ dùng số 0900000xxx; vế AC-F14-09 đã có kiểm thử ở test_team_busy.py (756a361, PR #46) nên không viết lại
 
 ### Cài đặt
 
 - [ ] T009 [US1] [GĐ0] [Vai B] [~1.5h] Ưu tiên theo bậc trong bộ giải (P1 = 100, mọi P2 chia chung ngân sách ≤ 99 theo U), kiểm lại số P1 được giao so với lần giải chỉ P1, dự phòng tham lam xếp P1 trước — backend/src/cuunan/dispatch/solver.py — DoD: T006 xanh; test_scarce_team_goes_to_p1_first và test_greedy_never_double_books_a_team vẫn xanh; đã tra tài liệu hiện hành của bộ giải bằng context7
 - [ ] T010 [US1] [GĐ0] [Vai B] [~1h] Chặn sự vụ ngoài vùng hoạt động và ngoài tầm với trước khi giải; ghi lý do cho mỗi sự vụ chưa có đội vào trường unassigned_reasons — backend/src/cuunan/dispatch/solver.py — DoD: test_out_of_area_incident_never_assigned, test_beyond_reach_incident_never_assigned, test_p1_without_team_listed_with_reason xanh; ngưỡng đọc từ cấu hình, dùng vùng hoạt động của F01 khi đã có
 - [ ] T011 [US1] [GĐ0] [Vai B] [~0.5h] Ghi số người thật và cảnh báo vượt sức chứa vào lệnh thay cho cắt bớt số người — backend/src/cuunan/dispatch/solver.py — DoD: test_over_capacity_flagged_not_truncated xanh
-- [x] T012 [US1] [GĐ0] [Vai B] [~0.5h] Đội chỉ được trả về sẵn sàng khi không còn sự vụ ASSIGNED, EN_ROUTE hay BLOCKED giao cho đội; báo chủ spec F15 (PR #8) vì sửa chỗ xử lý nút của đội — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done, backend/tests/test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned (thay cho test_team_with_open_task_not_reproposed mà DoD cũ ghi); backend/tests/test_center_flow.py::test_full_rescue_flow vẫn xanh; commit 20fa3e5, gộp vào feat/khung-du-an ở 756a361 (PR #46, CI xanh); lời báo cho chủ spec F15 trên PR #8 còn chờ gửi
+- [x] T012 [US1] [GĐ0] [Vai B] [~0.5h] Đội chỉ được trả về sẵn sàng khi không còn sự vụ ASSIGNED, EN_ROUTE hay BLOCKED giao cho đội (phần mã và kiểm thử; lời báo cho chủ spec F15 trên PR #8 tách sang T046) — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done, backend/tests/test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned (thay cho test_team_with_open_task_not_reproposed mà DoD cũ ghi); backend/tests/test_center_flow.py::test_full_rescue_flow vẫn xanh; commit 20fa3e5, gộp vào feat/khung-du-an ở 756a361 (PR #46, CI xanh)
 - [ ] T013 [US1] [GĐ0] [Vai B] [~0.5h] Xác nhận bản sửa bước đề xuất của F01 (P1 chưa có đội ở lại TRIAGED, có cảnh báo thiếu đội) và ghi lý do chưa có đội vào bản ghi PLAN:DE_XUAT — backend/src/cuunan/service/center.py — DoD: test_p1_without_team_stays_triaged_with_one_alert của F01 (backend/tests/test_center_flow.py) xanh nếu F01 đã gộp; test_field_input_p1_gets_the_only_team xanh, kể cả vế lý do trong bản ghi PLAN:DE_XUAT
 - [ ] T014 [US1] [GĐ0] [Vai D] [~1h] Màn điều động hiện đầy đủ cảnh báo thiếu đội (lý do chưa có đội, mã phiếu) và cảnh báo vượt sức chứa; bỏ câu nói sự vụ P1 đã được chuyển cấp trên — web/src/components/console/dispatch-view.tsx — DoD: kiểu ở web/src/lib/api/types.ts đã sinh lại bằng pnpm gen:api; pnpm typecheck sạch; bước 4 của quickstart thấy lý do "ngoài địa bàn, cần kiểm lại vị trí"; không còn câu "đã được chuyển" trong tệp
+- [ ] T046 [US1] [GĐ0] [Vai B] [~0.25h] Báo chủ spec F15 trên PR #8: bản sửa của T012 đổi chỗ xử lý nút của đội, đội chỉ về sẵn sàng khi không còn sự vụ ASSIGNED, EN_ROUTE hay BLOCKED giao cho đội; tiêu chí "đội trở lại sẵn sàng" của F15 cần ghi rõ điều kiện này — specs/014-dispatch-proposal/tasks.md — DoD: bình luận đã gửi trên PR #8, nêu commit 20fa3e5 (gộp ở 756a361, PR #46) và hai kiểm thử của test_team_busy.py; dòng việc này ghi liên kết bình luận
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
 
@@ -207,17 +208,19 @@ không tự gọi.
 
 ### Trước 16:00 11/12 (GĐ0, đóng băng mã)
 
-Tổng 12 việc còn mở, 10,5 giờ: Vai B 3,5h, Vai E 5h, Vai D 1,5h, Vai A 0,5h (T012 đã xong ngày 10/12). Lỗi an toàn
+Tổng 13 việc còn mở, 10,75 giờ: Vai B 3,75h, Vai E 5h, Vai D 1,5h, Vai A 0,5h (T012 đã xong ngày 10/12; lời báo
+trên PR #8 tách thành T046). Lỗi an toàn
 làm trước: kiểm thử đỏ rồi sửa ưu tiên theo bậc, chặn ngoài địa bàn, cắt số người; sau đó mới đến kiểm thử khóa hành vi
 và nhãn.
 
 - T006 · Vai E · ~1.5h · kiểm thử nhiều P2 không thắng một P1, P1 tin cậy thấp, 10 sự vụ 4 đội
 - T007 · Vai E · ~1h · kiểm thử ngoài địa bàn, ngoài tầm với, lý do chưa có đội, vượt sức chứa
-- T008 · Vai E · ~1h · kiểm thử tin không dấu qua trung tâm, đội còn nhiệm vụ
+- T008 · Vai E · ~1h · kiểm thử tin không dấu qua trung tâm, một đội cho P1 và hai P2
 - T009 · Vai B · ~1.5h · ưu tiên theo bậc trong bộ giải (lỗi an toàn)
 - T010 · Vai B · ~1h · chặn ngoài địa bàn và ngoài tầm với, lý do chưa có đội
 - T011 · Vai B · ~0.5h · cảnh báo vượt sức chứa thay cho cắt im lặng
 - T013 · Vai B · ~0.5h · xác nhận bản sửa thôi tự leo thang, ghi lý do vào nhật ký
+- T046 · Vai B · ~0.25h · báo chủ spec F15 trên PR #8 về bản sửa đội rảnh của T012
 - T016 · Vai E · ~1h · kiểm thử khóa hành vi chặn duyệt, gửi lặp, nguồn thời gian
 - T014 · Vai D · ~1h · màn điều động hiện đầy đủ cảnh báo thiếu đội, lý do, vượt sức chứa
 - T017 · Vai D · ~0.5h · sửa nhãn "ma trận tính sẵn"
@@ -275,7 +278,7 @@ Việc chuyển từ GĐ0 sang GĐ1 và lý do:
 | AC-F14-06 | `backend/tests/test_dispatch_area.py::test_out_of_area_incident_never_assigned`; `backend/tests/test_dispatch_area.py::test_beyond_reach_incident_never_assigned` | T007, T010 |
 | AC-F14-07 | `backend/tests/test_center_flow.py::test_field_input_p1_gets_the_only_team` | T008, T009 |
 | AC-F14-08 | `backend/tests/test_dispatch.py::test_low_credibility_p1_still_first` | T006 |
-| AC-F14-09 | `test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done`, `test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned` (trên `feat/khung-du-an` từ 756a361); `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội một việc vẫn rảnh lại) | T008, T012 |
+| AC-F14-09 | `test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done`, `test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned` (trên `feat/khung-du-an` từ 756a361); `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội một việc vẫn rảnh lại) | T012 |
 | AC-F14-10 | `backend/tests/test_dispatch_area.py::test_over_capacity_flagged_not_truncated` | T007, T011, T014 |
 | AC-F14-11 | `backend/tests/test_dispatch_approval.py::test_plan_decided_twice_assigns_once` | T016 |
 | AC-F14-12 | `backend/tests/test_dispatch_approval.py::test_plan_records_estimated_travel_time_source`; `web/e2e/dispatch.spec.ts` | T016, T017, T019 |
@@ -291,7 +294,8 @@ Việc chuyển từ GĐ0 sang GĐ1 và lý do:
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
 - **Phase 1–2**: đã xong ở commit f79e2cc.
-- **User Story 1**: T009 cần T006 đỏ; T010, T011 cần T007 đỏ; T012, T013 cần T008 đỏ. T013 chờ bản sửa bước đề xuất
+- **User Story 1**: T009 cần T006 đỏ; T010, T011 cần T007 đỏ; T013 cần T008 đỏ. T012 đã xong
+  (bằng chứng ở dòng việc); T046 sau T012. T013 chờ bản sửa bước đề xuất
   của F01 gộp trước hoặc cùng lúc; nếu chưa gộp thì T013 chỉ ghi lý do vào nhật ký. T010 dùng vùng hoạt
   động của F01 khi đã có, không thì chỉ dùng ngưỡng tầm với. T014 cần T010 và T011 (trường mới trong phương án).
 - **User Story 2**: T016 không chờ ai; T017 độc lập với User Story 1 nhưng cùng tệp với T014, làm nối tiếp.
