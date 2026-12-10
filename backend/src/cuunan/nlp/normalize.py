@@ -102,14 +102,19 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 def canonical_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):  # tiền tố quốc tế "00": "0084 900 000 123" là "+84 900 000 123"
+        digits = digits[2:]
     if digits.startswith("84"):
         digits = "0" + digits[2:]
     return digits
 
 
 def looks_like_phone(raw: str) -> bool:
-    """Ô SĐT có dáng số điện thoại Việt Nam: 9–11 chữ số sau khi chuẩn hóa. "không có", "0", "-" thì không."""
-    return 9 <= len(canonical_phone(raw)) <= 11
+    """Ô SĐT có dáng số điện thoại: 9–15 chữ số sau khi chuẩn hóa (số nước ngoài tới 15 chữ số theo E.164).
+
+    Chỉ để loại ô rác "không có", "0", "-": số thật quá dài cũng phải giữ, nếu không đội không gọi lại được.
+    """
+    return 9 <= len(canonical_phone(raw)) <= 15
 
 
 def phone_hash(phone: str) -> str:

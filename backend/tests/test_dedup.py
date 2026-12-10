@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import Deduplicator, household_keys, merge_into, new_incident
@@ -172,6 +174,14 @@ def test_junk_phone_field_is_not_a_shared_contact(center):
     )
     assert center.store.messages[b.msg_id].contact_ref is None
     assert len(center.vault) == 0
+
+
+@pytest.mark.parametrize("phone", ["0084 900 000 123", "+84 900 000 124", "+44 20 7946 0000"])
+def test_phone_field_in_international_form_is_kept(center, phone):
+    """Số gõ dạng 0084 hoặc số nước ngoài từng bị bỏ im lặng: P1 mà đội không gọi lại được."""
+    r = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone=phone)
+    assert center.store.messages[r.msg_id].contact_ref is not None
+    assert len(center.vault) == 1
 
 
 def test_valid_phone_reporting_two_communes_makes_two_incidents(center):

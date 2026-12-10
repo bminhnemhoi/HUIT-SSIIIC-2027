@@ -4,6 +4,7 @@ from cuunan.nlp.normalize import (
     PiiVault,
     fold,
     has_diacritics,
+    looks_like_phone,
     normalize_for_match,
     phone_hash,
     redact_phones,
@@ -45,6 +46,25 @@ def test_phone_redaction_formats(raw):
 
 def test_same_phone_same_ref_for_dedup():
     assert phone_hash("0900000123") == phone_hash("+84 900 000 123")
+    assert phone_hash("0900000123") == phone_hash("0084 900 000 123")  # tiền tố quốc tế 00
+
+
+@pytest.mark.parametrize(
+    ("raw", "ok"),
+    [
+        ("0900000123", True),
+        ("+84 900 000 123", True),
+        ("0084 900 000 123", True),
+        ("+44 20 7946 0000", True),  # số nước ngoài, dải Ofcom dành cho phim ảnh
+        ("không có", False),
+        ("0", False),
+        ("-", False),
+        ("123", False),
+    ],
+)
+def test_phone_field_shape(raw, ok):
+    """Chỉ loại ô SĐT rác; số dạng quốc tế (00, +, số nước ngoài tới 15 chữ số theo E.164) vẫn là số liên lạc."""
+    assert looks_like_phone(raw) is ok
 
 
 def test_numbers_that_are_not_phones_are_kept():
