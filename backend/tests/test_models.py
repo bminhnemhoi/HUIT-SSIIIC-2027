@@ -473,3 +473,30 @@ def test_raw_message_keeps_long_text_and_reported_location():
     schema = (Path(__file__).resolve().parents[2] / "infra" / "db" / "schema.sql").read_text(encoding="utf-8")
     report = schema.split("CREATE TABLE report (", 1)[1].split(");", 1)[0]
     assert re.search(r"^\s*reported_location\s+jsonb\b", report, re.MULTILINE)
+
+
+# ------------------------------------------------------------------ F18 T027 (AC-F18-11): thiếu ngữ cảnh thì đóng
+@pytest.mark.parametrize(
+    ("action", "payload", "missing"),
+    [
+        ("DOI_MUC_UU_TIEN", {"to": "P2"}, "from"),
+        ("DOI_MUC_UU_TIEN", {"from": "P1"}, "to"),
+        ("DAT_TRANG_THAI", {"reason": "x"}, "to"),
+        ("GOI_LLM_DAM_MAY", {}, "text"),
+        ("XUAT_BAO_CAO", {"format": "CAP-1.2"}, "audience"),
+    ],
+)
+def test_proposed_action_requires_context_keys(action, payload, missing):
+    from cuunan.domain.models import ProposedAction
+
+    with pytest.raises(ValidationError, match=f"thiếu khóa ngữ cảnh.*{missing}"):
+        ProposedAction(
+            action=action, actor_kind=ActorKind.SYSTEM, actor_id="s", incident_id="inc-1", payload=payload
+        )
+    ProposedAction(  # đủ khóa thì được; giá trị None vẫn là có khóa (chưa xếp mức thì from là None)
+        action=action,
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="s",
+        incident_id="inc-1",
+        payload={**payload, missing: None},
+    )
