@@ -830,7 +830,9 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
-        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
+
+        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
         with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
@@ -863,7 +865,12 @@ class CommandCenter:
         taken = set(reserved.values())
         plan = plan_dispatch(ready, [t for t in teams if t.team_id not in taken], now)
         plan = plan.model_copy(
-            update={"unassigned": plan.unassigned + waiting, "held_for_review": list(reserved)}
+            update={
+                "unassigned": plan.unassigned + waiting,
+                "held_for_review": list(reserved),
+                # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
+                "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
+            }
         )
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")

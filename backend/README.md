@@ -32,6 +32,12 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   xuất lại. Tin mới làm
   mức tính lại thấp hơn P1 không đưa sự vụ sang `REVIEW`: sự vụ giữ P1, giữ trạng thái và vẫn được đề xuất điều động;
   POL-001 ghi lần chặn đề nghị hạ mức của hệ thống.
+- **Trạng thái phương án điều động** (`DispatchPlan.status`, hợp đồng C7). `DE_XUAT`: có ít nhất một lệnh, chờ
+  người chỉ huy duyệt (`POST /api/dispatch/{plan_id}/decision`). `DA_DUYET`: chỉ huy duyệt ít nhất một lệnh.
+  `TU_CHOI`: chỉ huy không duyệt lệnh nào. `KHONG_CO_LENH`: solver không giao được lệnh nào (không còn đội sẵn sàng
+  phù hợp, hoặc không có sự vụ nào để điều); là trạng thái kết thúc, không có người duyệt, duyệt nó thì nhận 409.
+  Nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` như mọi lần đề xuất, P1 chưa có đội vẫn có `P1_KHONG_DU_DOI`, và
+  sự vụ ở lại hàng chờ cho lần đề xuất sau.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
   trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-011; người khác nhận 403, kể cả khi đang phát lại).
   Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
@@ -84,7 +90,7 @@ Docker compose vẫn chỉ mở cổng trên `127.0.0.1` (`infra/docker-compose.
 | `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama/Anthropic) có bộ đệm, nhãn `cached`/`live` |
 | `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–SĐT băm; sổ bằng chứng; điểm tin cậy C |
 | `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định |
-| `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch luôn ở trạng thái `DE_XUAT` |
+| `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch ra ở `DE_XUAT`, hoặc `KHONG_CO_LENH` khi không có lệnh nào (C7) |
 | `policy/` | L3 | Policy-as-code: mọi `ProposedAction` sắp ra ngoài đều phải qua đây |
 | `ledger/` | L5 | Nhật ký quyết định chuỗi băm chỉ ghi thêm |
 | `reports/` | — | Sitrep tiếng Việt + CAP 1.2 XML |

@@ -3,7 +3,8 @@
 GĐ0 dùng VROOM (pyvroom, BSD-2) trên ma trận thời gian ƯỚC LƯỢNG từ khoảng cách đường chim bay
 × hệ số đường vòng ÷ tốc độ theo phương tiện; ghi rõ trong ``closures_snapshot``. GĐ1 thay bằng
 ma trận OSRM và Valhalla ``exclude_polygons`` để tránh đường ngập (ADR-0004).
-Kế hoạch luôn ra ở trạng thái ``DE_XUAT``; chỉ người chỉ huy chuyển sang ``DA_DUYET`` (I1).
+Kế hoạch luôn ra ở trạng thái ``DE_XUAT``; chỉ người chỉ huy chuyển sang ``DA_DUYET`` (I1). Kế hoạch không có
+phân công nào được ``CommandCenter.step_propose`` lưu thẳng ở ``KHONG_CO_LENH`` (hợp đồng C7).
 
 Mức ưu tiên là thứ tự TỪ ĐIỂN, không cộng dồn. VROOM tối đa hóa TỔNG ``priority`` của các việc được giao,
 nên nếu giải chung một lần thì hai P2 (U=60) thắng một P1 (100). Vì vậy solver giải theo TẦNG: tầng P1

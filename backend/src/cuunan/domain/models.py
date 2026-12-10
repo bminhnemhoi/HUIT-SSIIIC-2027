@@ -286,13 +286,17 @@ class DispatchPlan(Strict):
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội → leo thang
     # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
     held_for_review: list[str] = Field(default_factory=list)
-    status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI"] = "DE_XUAT"
+    # KHONG_CO_LENH: solver không giao được lệnh nào (hợp đồng C7). Trạng thái kết thúc, không chờ ai duyệt;
+    # nhật ký vẫn ghi PLAN:DE_XUAT kèm danh sách chưa có đội như mọi lần đề xuất.
+    status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI", "KHONG_CO_LENH"] = "DE_XUAT"
     approver_id: str | None = None
     created_at: datetime
 
     @model_validator(mode="after")
     def _approval(self) -> DispatchPlan:
-        if self.status != "DE_XUAT" and not self.approver_id:
+        if self.status == "KHONG_CO_LENH" and self.assignments:
+            raise ValueError("kế hoạch KHONG_CO_LENH không được có phân công")
+        if self.status in {"DA_DUYET", "TU_CHOI"} and not self.approver_id:
             raise ValueError("kế hoạch đã duyệt/từ chối phải có approver_id (I1)")
         teams = [a.team_id for a in self.assignments]
         if len(teams) != len(set(teams)) and self.solver == "greedy":

@@ -172,7 +172,7 @@ sequenceDiagram
   G-->>W: SSE đưa sự vụ P1 lên đầu hàng đợi
   W->>G: Yêu cầu đề xuất điều động
   G->>D: Sự vụ đã duyệt và danh sách Team
-  D-->>G: DispatchPlan ở DE_XUAT
+  D-->>G: DispatchPlan ở DE_XUAT (không có lệnh nào: KHONG_CO_LENH, dừng ở đây)
   G->>L: TRIAGED → PROPOSED
   G-->>W: interrupt chờ phê duyệt
   CH->>W: Duyệt, có thể sửa từng lệnh
@@ -283,7 +283,7 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 | 9 | `TRIAGED` | `REVIEW` | Từ chối tự động hoặc `CHO_NGUOI_DUYET`; hoặc gọi lại cho kết quả "thông tin sai". Tin mới làm mức tính lại thấp hơn P1 không đi dòng này: sự vụ giữ P1 và ở lại `TRIAGED` (I3) | Hệ thống; người ghi kết quả gọi lại | I3 |
 | 10 | `REVIEW` | `TRIAGED` | Người duyệt quyết mức | Người | I3 |
 | 11 | `REVIEW` | `REJECTED` | Người bác bỏ, có lý do | Người | I6 |
-| 12 | `TRIAGED` | `PROPOSED` | Solver trả `DispatchPlan` ở `DE_XUAT` | Hệ thống | — |
+| 12 | `TRIAGED` | `PROPOSED` | Solver trả `DispatchPlan` ở `DE_XUAT` có lệnh cho sự vụ này. Phương án không có lệnh nào được lưu thẳng ở `KHONG_CO_LENH` (trạng thái kết thúc, không có người duyệt, hợp đồng C7): không sự vụ nào rời `TRIAGED`, nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` | Hệ thống | — |
 | 13 | `PROPOSED` | `ASSIGNED` | Phê duyệt có `approver_id` | Người, vai trò `chi_huy` | I1 |
 | 14 | `PROPOSED` | `TRIAGED` | Chỉ huy từ chối phương án | Người, vai trò `chi_huy` | — |
 | 15 | `ASSIGNED` | `EN_ROUTE` | Đội bấm "Nhận" | Người (đội) | — |
@@ -298,6 +298,17 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 | 24 | `REJECTED` | `TRIAGED` | Có tin mới mâu thuẫn được gộp vào | Hệ thống | I6 |
 | 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
 | 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
+
+### Trạng thái phương án điều động
+
+`DispatchPlan.status` (`domain/models.py`, enum `plan_status` trong `infra/db/schema.sql`):
+
+| Trạng thái | Nghĩa | Ai đặt | Có người duyệt |
+|---|---|---|---|
+| `DE_XUAT` | Có ít nhất một lệnh; đồ thị điều động dừng ở `interrupt()` chờ chỉ huy | Hệ thống (`step_propose`) | Chưa |
+| `DA_DUYET` | Chỉ huy duyệt ít nhất một lệnh | Người, vai trò `chi_huy` | Có (`approver_id`) |
+| `TU_CHOI` | Chỉ huy không duyệt lệnh nào; sự vụ về `TRIAGED` | Người, vai trò `chi_huy` | Có (`approver_id`) |
+| `KHONG_CO_LENH` | Solver không giao được lệnh nào: không còn đội sẵn sàng phù hợp, hoặc không có sự vụ để điều (hợp đồng C7). Trạng thái kết thúc: không đăng ký chờ quyết định, duyệt thì nhận 409. Nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned`, P1 chưa có đội vẫn có `ALERT:P1_KHONG_DU_DOI` | Hệ thống (`step_propose`) | Không |
 
 ## 6. Bất biến và nơi thực thi
 
