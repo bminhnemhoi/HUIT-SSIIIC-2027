@@ -70,7 +70,9 @@ class ExtractionService:
         self._s = settings
         self._resolver = resolver
         self._client = client
-        self._cache = cache or JsonCache(None)
+        # ``is not None``, không dùng ``or``: JsonCache có __len__ nên bộ đệm rỗng là falsy và sẽ bị thay
+        # bằng bộ đệm trong bộ nhớ, khiến lần làm nóng đầu tiên không bao giờ ghi ra tệp.
+        self._cache = cache if cache is not None else JsonCache(None)
         self._policy = policy or PolicyEngine()
 
     def extract(self, msg: RawMessage) -> ExtractionOutcome:

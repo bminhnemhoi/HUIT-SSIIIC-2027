@@ -7,6 +7,7 @@ mới trả 400); dùng ``output_format`` (structured outputs) để nhận đ�
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import threading
@@ -51,6 +52,21 @@ class LlmFields(BaseModel):
     is_reshare: bool = False
     address_text: str | None
     confidence: float = Field(ge=0, le=1)
+
+
+@functools.lru_cache(maxsize=8)
+def _fingerprint(prompt: str, schema: type[BaseModel]) -> str:
+    raw = prompt + json.dumps(schema.model_json_schema(), sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def prompt_fingerprint() -> str:
+    """Dấu vân tay nội dung lời nhắc và lược đồ ``LlmFields`` (16 ký tự hex).
+
+    Đi vào khóa bộ đệm cùng ``PROMPT_VERSION``: ai sửa lời nhắc hoặc lược đồ mà quên nâng số phiên bản thì
+    kết quả cũ không còn được trả với nhãn ``cached`` (AC-F07-06). Đọc biến toàn cục lúc gọi, không lúc nạp.
+    """
+    return _fingerprint(SYSTEM_PROMPT, LlmFields)
 
 
 class LlmError(RuntimeError):
@@ -143,7 +159,9 @@ class JsonCache:
 
     @staticmethod
     def key(provider: str, model: str, text: str) -> str:
-        return hashlib.sha256(f"{provider}|{model}|{PROMPT_VERSION}|{text}".encode()).hexdigest()
+        """sha256(provider | model | PROMPT_VERSION | dấu vân tay lời nhắc và lược đồ | văn bản đã che)."""
+        raw = f"{provider}|{model}|{PROMPT_VERSION}|{prompt_fingerprint()}|{text}"
+        return hashlib.sha256(raw.encode()).hexdigest()
 
     def get(self, key: str) -> tuple[LlmFields, str] | None:
         hit = self._data.get(key)

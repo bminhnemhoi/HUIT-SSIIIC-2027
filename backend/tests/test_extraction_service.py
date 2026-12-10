@@ -2,6 +2,7 @@ from cuunan.config import LlmProvider, OperatingMode
 from cuunan.domain.enums import Channel, Hazard, ResultSource, Vulnerable, WaterTrend
 from cuunan.domain.models import RawMessage
 from cuunan.extraction import ExtractionService, JsonCache, LlmError, LlmFields
+from cuunan.extraction import llm as llm_mod
 from cuunan.geo import AdminResolver
 from tests.conftest import T0
 
@@ -84,3 +85,56 @@ def test_cloud_llm_used_online_after_policy(settings):
     )
     assert llm.calls == 1
     assert out.request.source == ResultSource.LIVE
+
+
+# --- F07 T003 (AC-F07-06): khóa bộ đệm đổi theo nội dung lời nhắc và lược đồ, không chỉ theo số phiên bản.
+# Ai sửa SYSTEM_PROMPT hoặc LlmFields thì phải nâng PROMPT_VERSION và ghim dấu vân tay mới vào bảng dưới,
+# nếu không kiểm thử ghim đỏ. Nhờ vậy bộ đệm S1 cũ không bị trả với nhãn ``cached`` cho lời nhắc mới.
+PINNED_PROMPT_FINGERPRINTS = {"extract-v2": "b9bafe20ddc3e478"}
+
+
+def test_cache_key_changes_with_prompt_or_schema(monkeypatch):
+    base = JsonCache.key("ollama", "m", "nuoc len")
+    assert JsonCache.key("ollama", "m", "nuoc len") == base  # ổn định giữa các lần gọi
+
+    monkeypatch.setattr(llm_mod, "SYSTEM_PROMPT", llm_mod.SYSTEM_PROMPT + "\n- thêm một dòng.")
+    assert JsonCache.key("ollama", "m", "nuoc len") != base  # sửa lời nhắc, quên nâng số: khóa vẫn đổi
+    monkeypatch.undo()
+
+    class WiderFields(LlmFields):
+        rescue_eta_min: int | None = None
+
+    monkeypatch.setattr(llm_mod, "LlmFields", WiderFields)
+    assert JsonCache.key("ollama", "m", "nuoc len") != base  # sửa lược đồ: khóa đổi
+    monkeypatch.undo()
+    assert JsonCache.key("ollama", "m", "nuoc len") == base
+
+
+def test_prompt_fingerprint_pinned():
+    assert llm_mod.PROMPT_VERSION in PINNED_PROMPT_FINGERPRINTS, (
+        "PROMPT_VERSION mới: ghim dấu vân tay mới vào PINNED_PROMPT_FINGERPRINTS rồi làm nóng lại bộ đệm S1"
+    )
+    assert llm_mod.prompt_fingerprint() == PINNED_PROMPT_FINGERPRINTS[llm_mod.PROMPT_VERSION], (
+        "SYSTEM_PROMPT hoặc LlmFields đã đổi: nâng PROMPT_VERSION, ghim dấu vân tay mới, làm nóng lại bộ đệm S1"
+    )
+
+
+def test_old_cache_entry_not_served_after_prompt_change(settings, tmp_path, monkeypatch):
+    """Bộ đệm làm nóng với lời nhắc cũ không được trả nhãn ``cached`` cho lời nhắc mới (AC-F07-06)."""
+    path = tmp_path / "c.json"
+    ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), JsonCache(path)).extract(_msg())
+    monkeypatch.setattr(llm_mod, "SYSTEM_PROMPT", llm_mod.SYSTEM_PROMPT + " ")
+    llm = FakeLlm(FIELDS)
+    out = ExtractionService(settings, RESOLVER, llm, JsonCache(path)).extract(_msg())
+    assert out.request.source == ResultSource.LIVE
+    assert llm.calls == 1
+
+
+def test_empty_cache_with_path_is_kept_and_persisted(settings, tmp_path):
+    """Bộ đệm rỗng (len 0) vẫn là bộ đệm của dịch vụ: làm nóng S1 từ đầu phải ghi ra tệp (F07 T010)."""
+    path = tmp_path / "cache" / "llm_cache.json"
+    cache = JsonCache(path)
+    assert len(cache) == 0
+    ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), cache).extract(_msg())
+    assert len(cache) == 1
+    assert path.exists()
