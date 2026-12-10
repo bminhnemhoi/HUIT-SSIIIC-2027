@@ -59,7 +59,9 @@ Sự kiện cho bàn trực qua luồng sự kiện hiện có: `handoff.state`,
 - GeoJSON: `FeatureCollection` theo RFC 7946; mỗi `Feature` có `geometry.type = "Point"`; tọa độ `[kinh độ, vĩ độ]`; thuộc tính lấy theo
   `ColumnMap` (tên thuộc tính thay cho tên cột). Hình khác điểm thì dòng bị từ chối `dong_hong`.
 - Mỗi dòng nhận thành `IntakeItem(channel=ban_do_tinh_nguyen, sender_kind=tinh_nguyen, text=<các cột text ghép>, reported_location=<tọa độ
-  hoặc địa chỉ>, phone=<cột phone nếu có>, received_at=<cột time nếu có, không thì giờ nhập>, source_ref=<tin cũ khi là bản sửa>,
+  hoặc địa chỉ>, phone=<cột phone nếu có>, source_time=<cột time nếu có>, source_ref=<tin cũ khi là bản sửa>,
   idempotency_key=<source_id>:<row_id hoặc SHA-256 của dòng đã chuẩn hóa>)`, gửi vào `accept()` của F05 theo đợt `INTEROP_VOLUNTEER_BATCH`
-  dòng mỗi `INTEROP_VOLUNTEER_BATCH_S` giây.
+  dòng mỗi `INTEROP_VOLUNTEER_BATCH_S` giây. `received_at` luôn là giờ máy chủ lúc nhận, không lấy từ tệp; giờ của nguồn vào `source_time` và hiện trên
+  thẻ bằng chứng. Dòng nhập hàng loạt có `process_rank = 2` (việc nhờ F05) nên tin trực tiếp luôn được xử lý trước. Dòng nằm ngoài
+  `OperatingArea` bị từ chối `ngoai_dia_ban` trước khi vào `accept()`, để một bản đồ cấp vùng không làm ngập hàng "Cần người xem".
 - Nhãn nguồn của tin: "Bản đồ tình nguyện: {tên nguồn} (độ tin cậy nguồn: {mức})".

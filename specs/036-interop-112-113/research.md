@@ -285,8 +285,13 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     mới có `source_ref` trỏ tin cũ (F05, "Sửa tin đã gửi").
   - Dòng thiếu cả nội dung lẫn vị trí: từ chối với lý do. Báo cáo nhập: số dòng nhận, trùng, từ chối và lý do; nhật ký
     `INTEROP:VOLUNTEER_IMPORTED` với băm tệp. Tệp gốc không lưu.
-  - Đưa vào hàng theo đợt 50 dòng mỗi 10 giây `[Mục tiêu]` (1.000 dòng trong khoảng 3,3 phút, trong hạn SC-006), để tại mọi lúc chỉ
-    có một đợt nhỏ đứng trước tin trực tiếp của người dân (AC-F36-35).
+  - `received_at` của tin luôn là giờ máy chủ lúc nhận (theo F05, hàng chờ lấy việc theo `(process_rank, received_at)`); giờ trong tệp vào
+    `source_time`. Dòng nhập hàng loạt có `process_rank = 2` (việc nhờ F05) nên tin trực tiếp luôn được xử lý trước dòng nhập; dòng bản đồ có
+    thể chỉ dùng bộ trích xuất quy tắc, không gọi mô hình. Lọc trước theo `OperatingArea`: dòng ngoài địa bàn bị từ chối `ngoai_dia_ban`
+    và tính vào báo cáo nhập, không vào hàng "Cần người xem".
+  - Đưa vào hàng theo đợt 50 dòng mỗi 10 giây `[Mục tiêu]` (1.000 dòng trong khoảng 3,3 phút theo nhịp đưa vào, chưa tính thời gian trích xuất;
+    SC-006 cho 5 phút), để tại mọi lúc chỉ có một đợt nhỏ đứng trước tin trực tiếp của người dân. Cơ chế bảo đảm AC-F36-35 là
+    `process_rank = 2` cùng trích xuất bằng quy tắc, không phải nhịp đưa vào.
   - Điểm tin cậy: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10 (thêm một dòng vào bảng mục 2 của F10 data-model): sinh khi
     một dòng bản đồ khớp sự vụ; `weight` 0; tính một nguồn gián tiếp (`SourceTally.indirect`, thành phần nguồn độc lập tối đa 0,6 khi chỉ
     có nguồn gián tiếp, đúng quy tắc GĐ1 của F10 data-model mục 3); khóa người quan sát là mã nguồn bản đồ; `detail` ghi tên nguồn và mức.
@@ -302,7 +307,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 
 - **Quyết định**:
   - `POST /interop/v1/referrals` (phạm vi `referral.write`): `partner_ref` (khóa chống trùng), `commune_code`, `text`, `location` (tọa độ hoặc
-    địa chỉ, tùy chọn), `caller_phone` (tùy chọn), `received_at`. Trường `priority`, `state`, `team_id` hay khóa lạ thì 422 `FIELD_FORBIDDEN`
+    địa chỉ, tùy chọn), `caller_phone` (tùy chọn), `partner_received_at`. Trường `priority`, `state`, `team_id` hay khóa lạ thì 422 `FIELD_FORBIDDEN`
     (mô hình cấm trường lạ).
   - Đi vào `accept()` của F05 với kênh `doi_tac` (F01 thêm giá trị), nhãn nguồn là tên đối tác; số được che như mọi kênh; trả `ticket_code`
     của biên nhận F05 để đối tác tra trạng thái. Ngoài vùng: 403 `OUT_OF_AREA`. Ghi `INTEROP:REFERRAL_RECEIVED`.

@@ -241,7 +241,7 @@ chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự 
 | `file_sha256` | `str` | tệp gốc không lưu |
 | `file_kind` | `Literal["csv", "geojson"]` | |
 | `rows_total`, `accepted`, `duplicate`, `updated` | `int` | `updated`: dòng cùng mã dòng nhưng nội dung khác |
-| `rejected` | `list[RowRejection]` | `{row: int, reason: Literal["thieu_noi_dung_va_vi_tri", "toa_do_sai", "dong_hong", "qua_dai"]}` |
+| `rejected` | `list[RowRejection]` | `{row: int, reason: Literal["thieu_noi_dung_va_vi_tri", "toa_do_sai", "dong_hong", "qua_dai", "ngoai_dia_ban"]}`; `ngoai_dia_ban`: dòng ngoài `OperatingArea`, tính riêng trong báo cáo nhập |
 | `imported_by`, `started_at`, `finished_at` | `str`, `datetime`, `datetime \| None` | |
 
 ### 2.14 `ReferralIn` (thân yêu cầu của đối tác chuyển ca về)
@@ -253,7 +253,7 @@ chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự 
 | `text` | `str` | 1–2.000 ký tự |
 | `location` | `{lat: float, lon: float} \| {address: str} \| None` | |
 | `caller_phone` | `str \| None` | vào kho dữ liệu cá nhân qua cổng của F05 |
-| `received_at` | `datetime` | giờ đối tác nhận cuộc gọi |
+| `partner_received_at` | `datetime` | giờ đối tác nhận cuộc gọi; vào `source_time` của tin, còn `received_at` của tin là giờ máy chủ lúc F36 nhận |
 
 Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối, trả `FIELD_FORBIDDEN`.
 
@@ -276,6 +276,7 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
 | Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) |
+| Cổng tiếp nhận (việc nhờ F05) | `received_at` luôn là giờ máy chủ; thêm `source_time` cho giờ của nguồn; thêm `process_rank = 2` cho nhập hàng loạt để hàng chờ `(process_rank, received_at)` luôn xử lý tin trực tiếp trước dòng nhập; có thể cho dòng bản đồ chỉ dùng bộ trích xuất quy tắc, không gọi mô hình; khai báo hai kênh mới và F36 trong mục Phụ thuộc | F05 (chủ spec Tiến, Hiếu Nguyễn làm) |
 | Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) |
 | Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
 | Cổng vào đối tác | đường vào `/interop/v1` (của `cuunan-api`, hay `cuunan-interop serve` khi đã tách), tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |

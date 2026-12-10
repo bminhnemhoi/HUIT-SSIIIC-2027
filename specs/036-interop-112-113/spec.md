@@ -296,7 +296,9 @@ lại cùng tệp; nhập bản đã sửa vài dòng; đọc điểm tin cậy 
 4. **AC-F36-34** — **Given** sự vụ có tin từ bản đồ tình nguyện, **When** tính điểm tin cậy, **Then** dòng bản đồ tính là nguồn gián tiếp
    (không phải người quan sát gốc), bảng bằng chứng ghi tên nguồn và mức tin cậy của nguồn, và mức nguồn không hạ mức hay loại một ca P1.
 5. **AC-F36-35** — **Given** dòng có số điện thoại hay họ tên, **When** nhập, **Then** cổng tiếp nhận che số như mọi kênh; tệp gốc không được
-   lưu, chỉ mã băm của tệp; các dòng vào hàng xử lý theo từng đợt để tin trực tiếp của người dân không phải chờ sau cả tệp.
+   lưu, chỉ mã băm của tệp; các dòng vào hàng xử lý theo từng đợt với `received_at` là giờ máy chủ và mức xử lý thấp hơn tin trực tiếp; dòng ngoài địa bàn bị từ chối
+   kèm lý do; tin trực tiếp đến giữa lúc nhập 1.000 dòng có thời gian từ lúc nhận tới lúc xếp mức tăng không quá 10 giây so với khi không
+   nhập `[Mục tiêu]`.
 
 ---
 
@@ -359,7 +361,8 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 - **Đồng hồ máy đối tác lệch**: lời khẳng định được chấp nhận trong biên lệch 60 giây `[Mục tiêu]`; lệch hơn thì bị từ chối với mã lỗi riêng.
 - **Thỏa thuận hết hạn giữa đợt lũ**: không gửi mới, không cho đọc; việc gửi đang chờ trong hộp thư đi chuyển `that_bai` với `HO_SO_KHONG_HIEU_LUC`; trạng thái gửi về cho thẻ đã gửi trước giờ hết hạn vẫn nhận tới khi thẻ đóng (ngoại lệ duy nhất của AC-F36-20).
 - **Khóa ký bị thu hồi**: không ký được bản mới tới khi có khóa mới đã kích hoạt; bàn trực vẫn xuất CAP chưa ký của F17 cho nội bộ.
-- **Tệp bản đồ rất lớn (10.000 dòng)**: nhập theo đợt có tiến độ; tin trực tiếp của người dân không phải chờ sau cả tệp.
+- **Tệp bản đồ rất lớn (10.000 dòng)**: nhập theo đợt có tiến độ; dòng nhập có mức xử lý thấp hơn nên tin trực tiếp của người dân không phải chờ sau cả tệp (AC-F36-35).
+- **Bản đồ cấp vùng có nhiều điểm ngoài xã**: dòng ngoài `OperatingArea` bị từ chối `ngoai_dia_ban` và đếm trong báo cáo nhập, không làm ngập hàng "Cần người xem".
 - **Dòng bản đồ trùng một tin trực tiếp**: gộp như mọi tin; bảng bằng chứng hiện cả hai nguồn.
 - **Đối tác gửi ca về cho một xã có nút biên (F34)**: máy chủ nhận và chuyển theo đường đồng bộ của F34; nút không nói chuyện thẳng với đối tác.
 - **Phòng diễn tập (F35)**: chỉ có bản giả lập đối tác và khóa diễn tập; phòng từ chối khởi động khi thấy biến cấu hình của đối tác thật.
