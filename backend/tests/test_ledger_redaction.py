@@ -59,7 +59,7 @@ def test_transition_reason_is_redacted():
         state=IncidentState.RECEIVED,
     )
     transition(
-        inc, IncidentState.NORMALISED, actor=SYSTEM, ledger=ledger, reason="chi Mai bao qua 0912345678"
+        inc, IncidentState.NORMALISED, actor=SYSTEM, ledger=ledger, reason="chi Mai bao qua 0900000777"
     )
     assert ledger.for_incident(inc.incident_id)[-1].payload["reason"] == "chi [TÊN] bao qua [SĐT]"
 
