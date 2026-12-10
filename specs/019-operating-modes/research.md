@@ -108,7 +108,8 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
 
 - **Hiện trạng**: POL-007 dành cho luật bản đồ của nhánh `feat/goong-geo`; F18 giữ POL-008 đến POL-010 và ghi POL-011
   cho luật đặt lại demo (D4); F32 giữ POL-012. `docs/POLICY.md` là sổ đăng ký mã (D4).
-- **Quyết định**: F19 dùng POL-013, ghi là số tạm cho tới khi T014 ghi vào sổ. Story công tắc tay (User Story 3) để GĐ1.
+- **Quyết định**: F19 dùng POL-013. Số này đã được F18 xác nhận trong bảng mã luật của spec F18 (PR #19), nên không
+  còn là số tạm; T014 chỉ ghi dòng vào sổ. Story công tắc tay (User Story 3) để GĐ1.
 - **Lý do**: số kế tiếp chưa ai giữ. Công tắc cần loại hành động mới, luật mới, API và giao diện (khoảng 13 giờ), trong
   khi đường găng trước giờ đóng băng đã kín và demo chạy cố định ở OFFLINE (README mục 4.1, D8).
 - **Đã loại**: dùng chung POL-003 cho việc đổi chế độ: POL-003 là luật về dữ liệu cá nhân gửi đám mây, khác mục đích.

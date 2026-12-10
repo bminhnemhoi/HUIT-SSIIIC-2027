@@ -50,7 +50,7 @@ Hợp đồng strict, `extra=forbid`, như các hợp đồng khác trong `backe
 `actor_kind`, `actor_id`, `actor_role` dùng các trường sẵn có của `ProposedAction`. Thêm giá trị vào `Literal` là đổi hợp
 đồng: kiểm thử hợp đồng và bảng loại hành động của F18 sửa cùng thay đổi (T012).
 
-## 4. Luật POL-013 — quyền đổi chế độ theo hướng (số tạm, `pol_013_mode_change.py`)
+## 4. Luật POL-013 — quyền đổi chế độ theo hướng (số đã được F18 xác nhận, `pol_013_mode_change.py`)
 
 Áp dụng khi `action == "DOI_CHE_DO"`; hành động khác trả `None`.
 

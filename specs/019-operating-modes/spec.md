@@ -22,7 +22,8 @@ Hệ thống có một trạng thái chế độ vận hành toàn cục: ONLINE
 
 Ba câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
 thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #10; đổi thì sửa research.md mục R1 và các việc liên
-quan trong tasks.md.
+quan trong tasks.md. Ngày 11/12 Tiến đã xác nhận cả ba câu với vai chủ spec, không đổi; câu 3 chốt sau khi T005 có
+số đo ([PR #10](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/pull/10#issuecomment-7596345321)).
 
 - H: Ai được đổi chế độ, theo hướng nào? → Đ: Phương án B. Hạ chế độ (ONLINE → DEGRADED → OFFLINE) là hướng an toàn vì
   bớt đường dữ liệu đi ra ngoài: `truc_xa`, `chi_huy`, `quan_tri` được hạ. Nâng chế độ mở đường gửi văn bản đã che lên

@@ -68,7 +68,7 @@ khi mô hình đám mây hỏng giữa chừng.
 
 ## Phase 5: User Story 3 — Người có thẩm quyền đổi chế độ bằng công tắc tay [GĐ1] (Ưu tiên story: Cao)
 
-**Mục tiêu**: đổi chế độ lúc đang chạy, không khởi động lại; quyền theo hướng đổi (POL-013, số tạm); đúng một bản ghi
+**Mục tiêu**: đổi chế độ lúc đang chạy, không khởi động lại; quyền theo hướng đổi (POL-013, số đã được F18 xác nhận); đúng một bản ghi
 nhật ký mỗi lần đổi; nhãn trên mọi màn hình cập nhật ngay.
 
 **Kiểm thử độc lập**: gọi `POST /api/mode` bằng các vai khác nhau rồi đọc `/api/ledger` và luồng sự kiện.
@@ -86,7 +86,7 @@ nhật ký mỗi lần đổi; nhãn trên mọi màn hình cập nhật ngay.
 - [ ] T011 [US3] [GĐ1] [Vai B] [~2h] Tạo `ModeState` có khóa và nối vào CommandCenter; dịch vụ trích xuất đọc `ModeState` thay `Settings.mode` ở mỗi tin — backend/src/cuunan/modes/state.py — DoD: T006, T009 xanh; test_cloud_llm_not_called_offline và test_live_then_cached vẫn xanh
 - [ ] T012 [US3] [GĐ1] [Vai B] [~1h] Thêm loại hành động DOI_CHE_DO vào `ProposedAction.action` và cập nhật kiểm thử hợp đồng cùng mọi bên tiêu thụ trong cùng thay đổi (nguyên tắc II) — backend/src/cuunan/domain/models.py — DoD: kiểm thử hợp đồng xanh; bảng loại hành động của F18 có dòng DOI_CHE_DO
 - [ ] T013 [US3] [GĐ1] [Vai C] [~1.5h] Viết luật POL-013 và đăng ký vào `RULES`, tăng `POLICY_VERSION` — backend/src/cuunan/policy/rules/pol_013_mode_change.py — DoD: T007 xanh; các kiểm thử luật khác vẫn xanh
-- [ ] T014 [US3] [GĐ1] [Vai C] [~0.5h] Ghi dòng POL-013 vào sổ luật, xác nhận số luật không trùng với F18, F32 và nhánh bản đồ — docs/POLICY.md — DoD: sổ có dòng POL-013 với căn cứ AG3 và AG6; số luật đổi thì sửa cả spec, plan, tasks của F19
+- [ ] T014 [US3] [GĐ1] [Vai C] [~0.5h] Ghi dòng POL-013 vào sổ luật; số đã được F18 xác nhận trong bảng mã luật của spec F18 (PR #19), không trùng F32 và nhánh bản đồ — docs/POLICY.md — DoD: sổ có dòng POL-013 với căn cứ AG3 và AG6; số luật đổi thì sửa cả spec, plan, tasks của F19
 - [ ] T015 [US3] [GĐ1] [Vai B] [~2h] Thêm `GET /api/mode` và `POST /api/mode` theo contracts/mode-api.md, ghi MODE:DOI hoặc MODE:XUNG_DOT, phát sự kiện mode.changed — backend/src/cuunan/api/main.py — DoD: T008 xanh trừ phần khởi động
 - [ ] T016 [US3] [GĐ1] [Vai B] [~1h] Ghi MODE:KHOI_DONG khi khởi động, thêm khóa `mode` vào payload EXTRACT, thêm `mode_note` vào /health; sửa các kiểm thử đang đếm số bản ghi — backend/src/cuunan/service/center.py — DoD: T008 xanh hết; toàn bộ kiểm thử backend xanh
 - [ ] T017 [US3] [GĐ1] [Vai D] [~2h] Công tắc chế độ có hộp xác nhận và ô lý do, chỉ hiện với vai được đổi, nghe sự kiện mode.changed — web/src/components/mode-switch.tsx — DoD: T010 xanh; chuỗi giao diện tiếng Việt có dấu
