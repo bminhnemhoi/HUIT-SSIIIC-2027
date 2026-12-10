@@ -192,3 +192,21 @@ def test_normal_credibility_p1_has_no_parallel_verification_note():
     )
     assert d.category == Priority.P1
     assert "xác minh song song" not in d.rationale_vi
+
+
+# --- F11 T004 (khóa hành vi, toàn luồng OFFLINE): trẻ sơ sinh, cả nhà trên nóc khi trời tối.
+NEWBORN_ROOF_NIGHT = (
+    "Nước lên tới mái rồi, trời tối không thấy đường, cả nhà 4 người trên nóc nhà ở thôn Phú Thứ, xã Hòa Đồng, "
+    "có cháu bé 3 tháng tuổi"
+)
+
+
+def test_newborn_roof_night_is_p1_with_six_criteria(center):
+    assert center.settings.mode.value == "OFFLINE"
+    r = center.ingest(NEWBORN_ROOF_NIGHT, Channel.ZALO, phone="0900000401")
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert any(h.startswith("R_TINH_MANG_") for h in inc.triage.rule_hits)
+    assert set(inc.triage.criteria) == {"L", "V", "W", "R", "N", "I"}
+    assert all(0.0 <= v <= 1.0 for v in inc.triage.criteria.values())
