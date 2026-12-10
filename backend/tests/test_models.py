@@ -144,3 +144,34 @@ def test_citizen_message_ticket_format_and_automated_label():
         ticket_code="ABC234", contact_ref=None, channel=Channel.SMS, template_id="T", body_vi="x"
     )
     assert m.automated is True
+
+
+# --- F01 T013 (AC-F01-03, AC-F01-11): vùng hoạt động Đắk Lắk truyền qua ngữ cảnh kiểm tra của Pydantic.
+@pytest.mark.xfail(
+    strict=True,
+    reason="chờ F01 T016 (Vai B, nhánh fix/gd0-an-toan): chưa có OperatingArea và kiểm vùng hoạt động",
+)
+def test_out_of_area_coordinates_rejected_with_ask_back():
+    from cuunan.domain.models import OperatingArea  # type: ignore[attr-defined]
+
+    ctx = {
+        "operating_area": OperatingArea(
+            boxes=((12.15, 13.75, 107.45, 109.50),), buffer_km=10.0, label="Đắk Lắk"
+        )
+    }
+    base = {
+        "report_id": "m1",
+        "channel": Channel.ZALO,
+        "received_at": T0,
+        "hazards": [Hazard.NUOC_DANG],
+        "extraction_confidence": 0.7,
+        "source": ResultSource.RULES,
+        "model_version": "t",
+    }
+    text = "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen"
+    ha_noi = {"raw_text": text, "lat": 21.0285, "lon": 105.8542, "resolution": LocationResolution.TOA_DO}
+    with pytest.raises(ValidationError, match="hỏi lại người dân"):
+        ExtractedRequest.model_validate({**base, "location": ha_noi}, context=ctx)
+    hoa_thinh = {"raw_text": text, "lat": 12.8896, "lon": 109.2570, "resolution": LocationResolution.TOA_DO}
+    ok = ExtractedRequest.model_validate({**base, "location": hoa_thinh}, context=ctx)
+    assert ok.location.lat == 12.8896

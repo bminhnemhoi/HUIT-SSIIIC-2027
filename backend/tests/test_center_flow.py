@@ -379,3 +379,115 @@ def test_merge_with_falling_water_keeps_p1(center, clock):
     inc, _ = _p1_then_falling_water(center, clock)
     assert inc.triage is not None
     assert inc.triage.category == Priority.P1
+
+
+# --- F01 T021 (AC-F01-14): cùng số, cùng thôn; tin sau báo nước rút nhưng cả nhà vẫn kẹt. P1 của hệ thống phải giữ.
+FLOOR_FIRST = "Cứu với nước lên tới mái rồi, cả nhà kẹt trên mái ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
+FLOOR_SECOND = "nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan"
+
+
+@pytest.mark.xfail(
+    strict=True, reason="chờ F01 T022, T023 (Vai B, nhánh fix/gd0-an-toan): _retriage chưa gọi keep_p1_floor"
+)
+def test_retriage_never_lowers_system_p1(center, clock):
+    first = center.ingest(FLOOR_FIRST, Channel.ZALO, phone="0900000456")
+    inc = center.incident(first.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert any(r.startswith("R_TINH_MANG_") for r in inc.triage.rule_hits)
+    state_before = inc.state
+    clock.advance(minutes=15)
+    second = center.ingest(FLOOR_SECOND, Channel.ZALO, phone="0900000456")
+    assert second.incident_id == first.incident_id
+
+    inc = center.incident(first.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert inc.state == state_before
+    assert "hệ thống đề xuất hạ mức, chờ người quyết" in inc.triage.rationale_vi.lower()
+    triages = [e for e in center.ledger.for_incident(first.incident_id) if e.action == "TRIAGE"]
+    assert triages[-1].payload.get("kept_p1_floor") is True
+    assert all(e.payload["category"] == "P1" for e in triages)
+    assert not [
+        e
+        for e in center.ledger.for_incident(first.incident_id)
+        if e.action == "PRIORITY_OVERRIDE" and e.actor_kind.value != "human"
+    ]
+
+
+# --- F01 T007 (AC-F01-10, phần luồng): một đội, hai P1. Sự vụ thiếu đội ở lại TRIAGED kèm đúng một cảnh báo.
+TWO_P1 = [
+    (
+        "Cứu với nước lên tới mái rồi, cả nhà 6 người kẹt trên mái ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa",
+        "0900000201",
+    ),
+    (
+        "Cứu với nước lên tới mái rồi, cả nhà 6 người kẹt trên mái ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa",
+        "0900000202",
+    ),
+]
+
+
+@pytest.fixture
+def one_team_center(settings, clock, data_dir):
+    import json
+
+    from tests.conftest import TEAMS
+
+    (data_dir / "reference" / "teams.json").write_text(
+        json.dumps(TEAMS[:1], ensure_ascii=False), encoding="utf-8"
+    )
+    from cuunan.service import CommandCenter
+
+    return CommandCenter(settings, use_configured_client=False, clock=clock)
+
+
+def _two_p1_then_propose(center):
+    ids = [center.ingest(text, Channel.ZALO, phone=phone).incident_id for text, phone in TWO_P1]
+    assert len(set(ids)) == 2
+    for iid in ids:
+        inc = center.incident(iid)
+        assert inc.triage is not None
+        assert inc.triage.category == Priority.P1
+        assert inc.state == S.TRIAGED
+    plan = center.propose_dispatch()
+    assigned = {a["incident_id"] for a in plan["assignments"]}
+    assert len(assigned) == 1  # một đội ca nô sức chứa 8 chỉ chở được một nhà 6 người
+    [left] = [i for i in ids if i not in assigned]
+    return plan, left
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="chờ F01 T009, T010 (Vai B, nhánh fix/gd0-an-toan): step_propose còn tự chuyển P1 thiếu đội sang ESCALATED",
+)
+def test_p1_without_team_stays_triaged_with_one_alert(one_team_center):
+    center = one_team_center
+    _, left = _two_p1_then_propose(center)
+    assert center.incident(left).state == S.TRIAGED
+    alerts = [e for e in center.ledger.for_incident(left) if e.action == "ALERT:P1_KHONG_DU_DOI"]
+    assert len(alerts) == 1
+    events = [ev for ev in center.store.events_since(0) if ev.kind == "alert"]
+    assert [ev.data.get("kind") for ev in events if ev.data.get("incident_id") == left] == ["P1_KHONG_DU_DOI"]
+    assert not [
+        e for e in center.ledger if e.action == "STATE:TRIAGED->ESCALATED" and e.actor_kind.value != "human"
+    ]
+
+
+# --- F01 T014 (AC-F01-12): ghim ngoài địa bàn, không có tên xã: lưu, có mã phiếu, gạt tọa độ, hỏi lại vị trí.
+OUT_OF_AREA_PIN = "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="chờ F01 T016, T017 (Vai B, nhánh fix/gd0-an-toan): chưa kiểm vùng hoạt động khi tiếp nhận",
+)
+def test_out_of_area_pin_becomes_need_info(center):
+    r = center.ingest(OUT_OF_AREA_PIN, Channel.ZALO, phone="0900000203")
+    inc = center.incident(r.incident_id)
+    assert inc.ticket_code
+    assert inc.state == S.NEED_INFO
+    assert inc.location.lat is None
+    assert "HOI_VI_TRI" in [m.template_id for m in center.store.outbox]
+    plan = center.propose_dispatch()
+    assert r.incident_id not in {a["incident_id"] for a in plan["assignments"]}
