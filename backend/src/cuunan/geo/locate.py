@@ -28,7 +28,7 @@ import math
 import re
 
 from cuunan.domain.enums import LocationResolution as R
-from cuunan.domain.models import Location
+from cuunan.domain.models import Location, in_vietnam
 from cuunan.geo import pluscode
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
@@ -130,7 +130,8 @@ def _plus_code_point(
     """(điểm, mâu thuẫn). Điểm là None khi không dùng được mã; mâu thuẫn khi mã chỉ ra chỗ ngoài xã."""
     try:
         if pluscode.is_full(code):
-            return pluscode.decode(code), False
+            point = pluscode.decode(code)
+            return (point if in_vietnam(*point) else None), False  # như tọa độ ngoài lãnh thổ: bỏ qua
         if admin is None:
             return None, False  # mã ngắn mà không biết xã → không đoán
         reach = SHORT_CODE_RADIUS_FACTOR * area.radius_of(admin.ward_code)

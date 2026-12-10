@@ -171,6 +171,14 @@ def test_full_plus_code_outside_the_province_is_flagged(resolver):
     assert (loc.resolution, loc.in_area, loc.uncertainty_m) == (R.TOA_DO, False, 15)
 
 
+def test_full_plus_code_outside_vietnam_is_ignored_not_fatal(resolver):
+    """Như tọa độ ngoài lãnh thổ: bỏ qua mã, không làm hỏng việc tiếp nhận tin."""
+    loc = locate(f"o day {pluscode.encode(48.8566, 2.3522)} xa Hoa Thinh huyen Tay Hoa", resolver)
+    assert loc.resolution != R.TOA_DO
+    assert loc.plus_code is None
+    assert loc.commune_name == "Xã Hòa Thịnh"
+
+
 @pytest.mark.parametrize("text", ["mã C2V+QH", "mã V7G5+X nhé", "mã 7P4FV7Q+RR"])
 def test_malformed_plus_codes_are_ignored(text):
     assert pluscode.find_plus_code(text) is None
