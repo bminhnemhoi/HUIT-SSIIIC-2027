@@ -2,7 +2,9 @@
 
 Dùng để trao đổi tình hình với cấp trên/hệ thống khác theo chuẩn mở thay vì định dạng riêng.
 Phạm vi ``Restricted`` (chỉ cơ quan chỉ huy), không phải cảnh báo công cộng. Một ``<area>``
-cho mỗi sự vụ P1/P2 đang mở có tọa độ (vòng tròn bán kính theo độ phân giải vị trí).
+cho mỗi sự vụ P1/P2 đang mở có tọa độ trong địa bàn. Bán kính vòng tròn là bán kính bất định trung
+thực của vị trí (``Location.uncertainty_m``); vị trí cũ chưa có số này thì tra theo độ phân giải. Tọa
+độ ngoài địa bàn chưa được xác minh nên không đưa vào cảnh báo của địa bàn.
 Đặc tả: https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2-os.html
 """
 
@@ -22,6 +24,12 @@ _RADIUS_KM = {
     LocationResolution.XA: 3.0,
 }
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED, IncidentState.REJECTED}
+
+
+def _radius_km(i: Incident) -> float:
+    if i.location.uncertainty_m is not None:
+        return round(i.location.uncertainty_m / 1000, 3)
+    return _RADIUS_KM.get(i.location.resolution, 3.0)
 
 
 def _ts(dt: datetime) -> str:
@@ -60,6 +68,7 @@ def build_cap(
         and i.triage
         and i.triage.category in {Priority.P1, Priority.P2}
         and i.location.lat is not None
+        and i.location.in_area is not False
     ]
     has_p1 = any(i.triage and i.triage.category == Priority.P1 for i in open_)
     info = ET.SubElement(alert, q("info"))
@@ -85,7 +94,6 @@ def build_cap(
         area = ET.SubElement(info, q("area"))
         desc = f"{i.triage.category.value} · {i.location.commune_name or 'chưa rõ xã'} · {i.people_count or '?'} người · mã {i.ticket_code}"
         ET.SubElement(area, q("areaDesc")).text = desc
-        r = _RADIUS_KM.get(i.location.resolution, 3.0)
-        ET.SubElement(area, q("circle")).text = f"{i.location.lat:.5f},{i.location.lon:.5f} {r}"
+        ET.SubElement(area, q("circle")).text = f"{i.location.lat:.5f},{i.location.lon:.5f} {_radius_km(i)}"
     ET.indent(alert)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(alert, encoding="unicode")

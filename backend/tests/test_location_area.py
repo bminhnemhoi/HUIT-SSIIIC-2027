@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ from cuunan.dispatch import plan_dispatch
 from cuunan.domain.enums import Channel, IncidentState, LocationResolution, Priority
 from cuunan.domain.models import OUT_OF_AREA_VI, Location
 from cuunan.geo import AdminResolver, haversine_m, locate, pluscode
+from cuunan.reports import CAP_NS, build_cap
 from tests.conftest import T0
 from tests.test_center_flow import MSG_A
 from tests.test_dispatch import TEAM, _inc
@@ -273,3 +275,20 @@ def test_incident_views_carry_radius_and_area_verdict(client):
     r = client.post(f"/api/incidents/{far['incident_id']}/location", json=pin, headers=headers)
     assert r.status_code == 409
     assert "ngoài địa bàn" in r.json()["detail"]
+
+
+def test_cap_uses_the_honest_radius_and_leaves_out_of_area_points_out(center):
+    a = center.ingest(MSG_A, Channel.ZALO)
+    b = center.ingest(HA_NOI, Channel.ZALO)
+    assert center.incident(b.incident_id).triage.category == Priority.P1
+    xml = build_cap(
+        list(center.store.incidents.values()),
+        sender="cuunan@example.com",
+        identifier="t",
+        now=T0,
+        area_name="Đắk Lắk",
+    )
+    circles = [c.text or "" for c in ET.fromstring(xml).iter(f"{{{CAP_NS}}}circle")]
+    assert len(circles) == 1
+    radius_km = float(circles[0].split()[1])
+    assert radius_km == pytest.approx(center.incident(a.incident_id).location.uncertainty_m / 1000, abs=0.001)
