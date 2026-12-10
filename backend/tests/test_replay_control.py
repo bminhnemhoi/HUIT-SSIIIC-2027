@@ -12,7 +12,7 @@ import threading
 
 import pytest
 
-from cuunan.domain.enums import ActorKind, Role
+from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import load_scenario
@@ -102,3 +102,46 @@ def test_concurrent_starts_let_exactly_one_replay_run(center, data_dir):
     finally:
         runner.stop(CHI_HUY)
     assert replay_threads() == 0
+
+
+# ------------------------------------------------------------------ phát lại trên kho đã dùng (audit r6)
+USED_STORE = "Bấm “Làm mới dữ liệu demo” rồi phát lại"
+
+
+def test_replay_into_a_used_store_is_refused_before_touching_anything(center, data_dir):
+    sc = scenario(data_dir, [0, 60])
+    runner = ReplayRunner(center)
+    runner.run_sync(sc)
+    incidents, entries, last_seq, now = (
+        dict(center.store.incidents),
+        len(center.ledger),
+        center.store.last_seq,
+        center.now(),
+    )
+    for again in (lambda: runner.run_sync(sc), lambda: runner.start(sc, speed=1, requested_by=CHI_HUY)):
+        with pytest.raises(ReplayConflictError, match=USED_STORE) as exc:
+            again()
+        assert "1 sự vụ (2 tin)" in str(exc.value)
+    assert center.store.incidents == incidents  # trước đây: tin lần hai gộp vào sự vụ cũ
+    assert (len(center.ledger), center.store.last_seq, center.now()) == (entries, last_seq, now)
+    assert replay_threads() == 0
+    assert not runner.status.running
+
+
+def test_replay_after_a_demo_reset_starts_clean(center, data_dir, commander):
+    sc = scenario(data_dir, [0, 60])
+    runner = ReplayRunner(center)
+    runner.run_sync(sc)
+    first = set(center.store.incidents)
+    runner.reset_demo(commander)
+    status = runner.run_sync(sc)
+    assert (status.sent, status.errors) == (2, [])
+    assert len(center.store.incidents) == 1
+    assert not first & set(center.store.incidents)  # sự vụ mới, không phải sự vụ cũ được gộp thêm
+    assert center.ledger.verify()
+
+
+def test_a_live_message_before_the_replay_also_needs_a_reset(center, data_dir):
+    center.ingest(MSG_A, Channel.WEB)
+    with pytest.raises(ReplayConflictError, match=USED_STORE):
+        ReplayRunner(center).start(scenario(data_dir, [0]), speed=1, requested_by=CHI_HUY)

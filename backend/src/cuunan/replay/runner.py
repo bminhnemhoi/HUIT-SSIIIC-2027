@@ -135,6 +135,13 @@ class ReplayRunner:
         )
 
     def _prepare(self, scenario: Scenario, limit: int | None, speed: float) -> None:
+        # Kịch bản cần bàn trực trống: tin của nó sẽ gộp vào sự vụ đang có, và đồng hồ lùi về giờ kịch bản (r6).
+        store = self.center.store
+        if store.incidents or store.messages:
+            raise ReplayConflictError(
+                f"Bàn trực đang có {len(store.incidents)} sự vụ ({len(store.messages)} tin) từ trước. "
+                "Bấm “Làm mới dữ liệu demo” rồi phát lại, để tin của kịch bản không bị gộp vào sự vụ cũ."
+            )
         self._sim_now = scenario.base_time
         self.center.set_clock(self._clock)
         total = len(scenario.messages) if limit is None else min(limit, len(scenario.messages))

@@ -8,6 +8,7 @@ của kịch bản vào sự vụ cũ (audit r6). Làm mới qua POL-007, không
 from __future__ import annotations
 
 import threading
+import time
 from datetime import UTC, datetime
 
 import pytest
@@ -204,3 +205,16 @@ def test_reset_timestamp_of_the_new_chain_is_the_real_clock(client):
     [first] = client.get("/api/ledger").json()
     at = datetime.fromisoformat(first["at"])
     assert abs((datetime.now(UTC) - at).total_seconds()) < 60
+
+
+def test_second_replay_through_the_api_asks_for_a_reset_first(client, data_dir):
+    body = {**_slow_scenario(data_dir), "speed": 100_000, "limit": 1}
+    assert client.post("/api/replay/start", json=body, headers=CHI_HUY).status_code == 200
+    deadline = time.monotonic() + 10
+    while client.get("/api/replay").json()["running"] and time.monotonic() < deadline:
+        time.sleep(0.02)
+    again = client.post("/api/replay/start", json=body, headers=CHI_HUY)
+    assert again.status_code == 409
+    assert "Bấm “Làm mới dữ liệu demo” rồi phát lại" in again.json()["detail"]
+    assert client.post("/api/demo/reset", headers=CHI_HUY).status_code == 200
+    assert client.post("/api/replay/start", json=body, headers=CHI_HUY).status_code == 200
