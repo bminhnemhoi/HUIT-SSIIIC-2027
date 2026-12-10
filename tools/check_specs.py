@@ -169,7 +169,8 @@ AC_LOOSE_RE = re.compile(r"\bAC-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 AC_DEF_RE = re.compile(r"^(?:\d+\.|[-*])\s+\*\*(?P<id>AC-F\d{2}-\d{2})\*\*")
 LIST_ITEM_RE = re.compile(r"^\s*(?:\d+\.|[-*+])\s+")
 STORY_PRIORITY_RE = re.compile(r"Priority\s*:\s*P\d|Ưu tiên story\s*:\s*P\d", re.IGNORECASE)
-TASK_ID_RE = re.compile(r"\bT\d{3}\b")
+# Bỏ qua `F02-T015`: đó là việc của tính năng khác, không phải T015 của spec đang kiểm.
+TASK_ID_RE = re.compile(r"(?<!F\d{2}-)\bT\d{3}\b")
 CHECKBOX_RE = re.compile(r"^\s*[-*+]\s+\[[ xX]\]")
 TASK_RE = re.compile(
     r"^- \[(?P<mark>[ xX])\] (?P<id>T\d{3})"
