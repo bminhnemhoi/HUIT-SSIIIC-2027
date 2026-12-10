@@ -72,7 +72,9 @@ Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc
 
 - **Quyết định**: thêm `CommandCenter.export_cap(actor)` gọi `policy.enforce` với
   `ProposedAction(action="XUAT_BAO_CAO", payload={"audience": "ben_ngoai", "format": "CAP"})`, dựng XML bằng
-  `build_cap` và ghi bản ghi `REPORT:CAP` khi được phép. Điểm cuối `/api/reports/cap.xml` thêm `ActorDep`
+  `build_cap` và ghi bản ghi `REPORT:CAP` khi được phép. Mã đã gộp (756a361, PR #46) dùng `audience = cap_tren`,
+  `format = CAP-1.2` và bản ghi `REPORT:XUAT_CAP` (contracts/policy-api.md mục 2); `audience` là giá trị mở,
+  `noi_bo` là nội bộ, mọi giá trị khác là ra ngoài (data-model.md mục 1.1). Điểm cuối `/api/reports/cap.xml` thêm `ActorDep`
   (401 khi thiếu danh tính) và gọi hàm này. POL-006 thêm nhánh CHAN cho `actor_kind == MODEL`.
 - **Lý do**: điểm cuối hiện tại (`api/main.py:258-269`) trả tệp cho bất kỳ ai; tệp này chỉ dùng để phát ra
   ngoài (Clarifications, câu 3). Đặt lời gọi cổng trong `CommandCenter` để kiểm thử được không cần HTTP và để

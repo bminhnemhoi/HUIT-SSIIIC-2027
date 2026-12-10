@@ -30,7 +30,7 @@ của F18.
 | `DOI_MUC_UU_TIEN` | `from`, `to`, `reason` | `from`, `to` | `from` | POL-001 |
 | `DAT_TRANG_THAI` | `to`, `rule_hits` | `to` | `rule_hits` | POL-005 |
 | `DAT_TRANG_THAI` | `has_successful_callback` (mới, GĐ0) | khi `to == CONFIRMED` | có | POL-008 |
-| `XUAT_BAO_CAO` | `audience` (`noi_bo` hoặc `ben_ngoai`), `format` | `audience` | — | POL-006 |
+| `XUAT_BAO_CAO` | `audience` (giá trị mở: `noi_bo` là bản nội bộ, mọi giá trị khác là ra ngoài, ví dụ `cap_tren` của điểm xuất CAP, `ben_ngoai` của điểm xuất nhật ký F02), `format` | `audience` | — | POL-006 |
 | `GOI_LLM_DAM_MAY` | `text` | có | — | POL-003 |
 | `GIAO_NHIEM_VU` với `stage == "de_xuat"` (mới, GĐ1) | `verified` | có | có | POL-010 |
 | `DOI_MUC_UU_TIEN`, `DAT_TRANG_THAI` sang `REJECTED` (GĐ2+) | `takeover_id` | — | có: tiếp quản còn hiệu lực của xã của sự vụ; khóa do bên gọi gửi bị ghi đè | POL-001, POL-005 |
@@ -103,7 +103,7 @@ Luật sửa ở GĐ0:
 |---|---|
 | POL-001 | CHO_PHEP chỉ khi `actor_kind == human`, `actor_role` thuộc {`truc_xa`, `chi_huy`} và có `reason`; vai trò khác → CHAN |
 | POL-005 | CHO_PHEP bác bỏ chỉ khi `actor_role` thuộc {`truc_xa`, `chi_huy`}; vai trò khác → CHAN |
-| POL-006 | thêm CHAN khi `actor_kind == model` và `audience == ben_ngoai` |
+| POL-006 | thêm CHAN khi `actor_kind == model` và `audience != noi_bo`, khớp cách `pol_006_report_release.py` đang xếp mọi giá trị khác `noi_bo` vào loại ra ngoài; điểm xuất CAP gửi `cap_tren` (756a361) nên so bằng `ben_ngoai` sẽ để lọt |
 
 Luật sửa ở GĐ2+ (User Story 7, nâng phiên bản bộ luật một lần):
 
