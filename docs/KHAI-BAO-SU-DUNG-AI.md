@@ -55,15 +55,17 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 ### 2.1. Đối chiếu theo tính năng GĐ0
 
 Bảng này gom các dòng ở mục 1 và 2 theo từng spec, để kiểm nhanh phần nào của một tính năng có AI hỗ trợ. Đối chiếu
-ngày 11/12/2026 trên `feat/khung-du-an` (`c4fa129`, sau PR #54, #61, #60). Spec của mọi dòng soạn ngày 10/12 bằng
-Claude Code (Opus 5.5); cột "Ngày, công cụ" ghi cho phần mã. PR #49, #53, #56 chưa gộp, chỉ ghi để biết việc đang ở
+ngày 11/12/2026 trên `feat/khung-du-an` (`1914888`, sau PR #54, #61, #60, #62). Spec ở PR #17–#20 soạn ngày 10/12 bằng
+Claude Code (Opus 5.5); spec ở PR riêng ghi công cụ ngay ở cột Spec. Cột "Ngày, công cụ" ghi cho phần mã. PR #49, #53, #56, #64 chưa gộp, chỉ ghi để biết việc đang ở
 đâu. Không tính năng nào dưới đây thêm phụ thuộc ở GĐ0.
 
 | Tính năng | Spec | Mã và kiểm thử GĐ0 có AI hỗ trợ | Ngày, công cụ (mã) | Người rà (vai) |
 |---|---|---|---|---|
 | F01 Lõi miền, máy trạng thái | PR #17 | Máy trạng thái 16 trạng thái (`98fba06`); giữ P1 và chỉ chỉ huy leo thang (PR #46); kiểm thử F01 của Vai E (PR #31); F01 T006 (PR #61) | 09–11/12, Claude Code (Opus 5.5) | Vai A; Vai E cho kiểm thử |
 | F02 Nhật ký quyết định | PR #18 | Dòng riêng ở mục 1 và 2; F02 T027, T028, T029 (PR #61) | 09–11/12, Claude Code (Opus 5.5) | Vai A; Vai C cho phần che dữ liệu |
+| F03 Đồ thị điều phối | PR #7 (Vai D, 09–11/12; Claude Code: Opus 5.5) | `backend/src/cuunan/graph/` (`033e047`, 09/12); nút có kiểu cho pyright (`4395410`); tắt truy vết LangSmith ở OFFLINE (`31a511b`, `7a4d9c7`); trích xuất ngoài khóa kho (`320d0a4`). Kiểm thử F03 GĐ0 ở PR #64, chưa gộp | 09–10/12, Claude Code (Opus 5.5) | Vai A |
 | F04 Trình phát lại | PR #20 | `backend/src/cuunan/replay/` (09/12); F04 T017 (PR #27), T018 (PR #31); T013, T014 dừng phát lại và từ chối khi đồng hồ lùi (PR #61); phần web T015 ở PR #49 | 09–11/12, Claude Code (Opus 5.5) | Vai C, E; Vai A |
+| F05 Cổng tiếp nhận đa kênh | PR #23 (chủ spec soạn ngày 10/12; công cụ AI do chủ spec xác nhận *(chờ điền)*) | Nhận tin qua API và trình phát lại trong `backend/src/cuunan/api/main.py` (`033e047`, 09/12); việc GĐ0 còn mở ghi ở `specs/005-multichannel-intake/tasks.md` | 09/12, Claude Code (Opus 5.5) | Vai A |
 | F06 Chuẩn hóa tiếng Việt | PR #20 | Bước số và đơn vị ("80 t" là tuổi, "1,5 m" là mét), số ghép bằng chữ từ 11 đến 99: F06 T002–T004, T008–T010 (PR #27) | 10/12, Claude Code (Opus 5.5) | Vai C |
 | F07 Trích xuất có kiểu | PR #20 | F07 T003, T005, T007, T014, T015, T017 (PR #27); T016 (PR #31); nhà cung cấp tương thích OpenAI (PR #28); T018 bất đồng mô hình–quy tắc (tích hợp 10/12); T004, T008 bộ đệm chịu tệp hỏng (PR #61). Mô hình và digest: mục 4.1. Bộ đệm S1 chưa làm nóng (T010) | 10–11/12, Claude Code (Opus 5.5) | Vai C; Vai A |
 | F08 Vị trí theo đơn vị hành chính | PR #20 | `backend/src/cuunan/geo/` (09/12); F08 T015, T019 (PR #27); chặn geocoder ArcGIS khi OFFLINE (PR #46); T017 cờ vị trí chính xác (PR #61); phần web T018 ở PR #49 | 09–11/12, Claude Code (Opus 5.5) | Vai C; Vai A |
@@ -73,13 +75,18 @@ Claude Code (Opus 5.5); cột "Ngày, công cụ" ghi cho phần mã. PR #49, #5
 | F12 Bàn trực | PR #20 (User Story 7 do chủ spec viết) | Các dòng `web/` ở mục 2 (bàn trực, bản đồ, luồng sự kiện C1, vị trí C2); phía máy chủ: `service/views.py`, `store/memory.py`, `api/main.py`; tên sản phẩm đặt lúc build (PR #60); phần web T002, T027 ở PR #49 | 09–11/12, Claude Code (Opus 5.5) | Vai A |
 | F13 Người duyệt, ghi đè | PR #20 | F13 T023 (PR #31); T008, T009 (PR #50); bảng quyền vai × thao tác ở máy chủ, `AUTH:TU_CHOI` (PR #61); phần web T011, T013 ở PR #49 | 10–11/12, Claude Code (Opus 5.5); PR #50 chưa khai công cụ | Vai E; Vai D; Vai A |
 | F14 Đề xuất điều động | PR #20 | Giải theo tầng, P1 trước P2 (PR #46); màn điều động (các dòng `web/` C7); F14 T006 (PR #31); T007–T011, T013 (PR #61); thêm T008 ở PR #53, phần web T014 ở PR #49 | 10–11/12, Claude Code (Opus 5.5) | Vai A; Vai E |
+| F15 Thẻ nhiệm vụ cho đội | PR #8 (Vai D, 09–11/12; Claude Code: Opus 5.5, một commit Sonnet 5.5) | Màn hiện trường `web/src/components/console/field-view.tsx` (`9a8368d`, 10/12) | 10/12, Claude Code (Opus 5.5) | Vai A |
+| F16 Phản hồi người dân | PR #24 (chủ spec soạn ngày 10/12; công cụ AI do chủ spec xác nhận *(chờ điền)*) | Mẫu tin đã duyệt cho người dân `backend/src/cuunan/comms/` (`4b82abc`, 09/12) | 09/12, Claude Code (Opus 5.5) | Vai A |
+| F17 Báo cáo tình hình, CAP | PR #9 (Vai D, 09–11/12; Claude Code: Opus 5.5, hai commit Sonnet 5.5) | `backend/src/cuunan/reports/` (`033e047`, 09/12); vòng tròn CAP đúng bán kính (`0df41fe`); xuất CAP cần chỉ huy, qua POL-006, có nhật ký (`4c0c4b2`, PR #46) | 09–10/12, Claude Code (Opus 5.5) | Vai A |
 | F18 Lá chắn chính sách | PR #19 | POL-011 làm mới dữ liệu demo (PR #46); F18 T011 (PR #27); T012, T017 danh sách vai đóng và lý do không rỗng ở POL-001, POL-005, T018 kiểm thử khung giờ (PR #61) | 10–11/12, Claude Code (Opus 5.5) | Vai A; Vai C |
+| F19 Chế độ vận hành | PR #10 (Vai D, 09–11/12; Claude Code: Opus 5.5, một commit Sonnet 5.5) | `OperatingMode` và mặc định OFFLINE trong `backend/src/cuunan/config.py` (09/12); chặn mạng ở OFFLINE (PR #61) | 09–11/12, Claude Code (Opus 5.5) | Vai A |
 | F20 Tiếp nhận giọng nói | PR #20 | Có trước spec: 8 bản ghi tổng đài tổng hợp trong S1, kênh `hotline_transcript`, ca eval người già (T001–T003). Hàm bỏ chú thích cuộc gọi (T008) và kiểm thử T004–T007 **chưa viết** | 09–10/12, Claude Code (Opus 5.5) | Vai A |
 | F21 Tiếp nhận ảnh | PR #20 | Không có mã ở GĐ0 | Không áp dụng | Vai A |
 | F22 Lớp nguy cơ cấp xã | PR #20 | Lớp minh họa GĐ0 (T002–T009) **chưa có mã** | Không áp dụng | Vai A |
 | F23 Tuyến tránh ngập | PR #20 | Không có mã ở GĐ0. ETA hiện là đường chim bay × 1,4 chia tốc độ giả định, có từ 09/12 | 09/12, Claude Code (Opus 5.5) | Vai A |
 | F24 Bộ khung đánh giá | PR #20 | Bộ ca `eval/`: mục 3 | 10–11/12, Claude Code (Opus 5.5) | Vai A |
 | F25 Quan sát, truy vết | PR #20 | Không có mã ở GĐ0. Vết chạy LangSmith bị tắt khi OFFLINE (PR #46) | 10/12, Claude Code (Opus 5.5) | Vai A |
+| F26 Xác thực, phân quyền | PR #11 (Vai D, 09–11/12; Claude Code: Opus 5.5, ba commit Sonnet 5.5) | Ma trận vai ở máy chủ `backend/src/cuunan/auth/permissions.py` (`b08987e`, 10/12); cập nhật trạng thái đội theo ma trận, ghi `AUTH:TU_CHOI` (`d6a1eb6`, PR #61). Kiểm thử khóa ma trận ở PR #64, chưa gộp | 10–11/12, Claude Code (Opus 5.5) | Vai A |
 | F27 Triển khai, CI | PR #20 | Compose, Dockerfile, CI, `tools/check_licenses.py` (dòng `infra/` 10/12); F27 T030 (PR #31); T021 (PR #54); T010, T011, T013, T014, T022 một phần (PR #61) | 10–11/12, Claude Code (Opus 5.5); T021: Codex, *(chờ rà soát)* | Vai A; Vai E |
 | F28 Gói minh bạch | PR #20 | Bộ kiểm giấy phép (F28 T007), phiên bản bộ luật trên mọi bản ghi (T008), datasheet S1 (T009); T002, T003 trên nhánh `docs/gd0-vai-a`. Kiểm thử đối chiếu khai báo với mã (T001) **chưa viết** | 09–11/12, Claude Code (Opus 5.5) | Vai A |
 
