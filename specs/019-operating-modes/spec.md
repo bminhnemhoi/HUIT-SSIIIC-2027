@@ -45,6 +45,11 @@ quan trong tasks.md.
   phòng diễn tập (`run_mode == drill`): được hạ và giữ chế độ, không được nâng. Nâng chế độ luôn do người, và đó chính là
   việc học viên cần tập; kịch bản muốn có lại mạng thì tiêm qua hàm dò giả (T022) để bàn trực đề nghị nâng. Ngoài phòng
   diễn tập, tác nhân này bị chặn ở mọi hướng. Căn cứ: Tiến hỏi ở PR #39 (F35, T003, T044); AC-F19-14.
+- H: Ở OFFLINE, các kênh GĐ2+ chạy hoàn toàn trong mạng của xã có được dùng không? → Đ: Được. SMS qua modem cục bộ của
+  nút biên xã (F30, F34) và tổng đài nội bộ cùng mạng với hệ thống (F31) là thiết bị trong mạng của xã, không phải kết
+  nối Internet, nên không trái FR-005. Kênh đi qua Internet (tài khoản nhắn tin chính thức, nhà cung cấp SMS, tổng đài ở
+  xa) dừng nhận và gửi; tin ra ở trạng thái "chờ gửi". Ở DEGRADED, hàng gửi ưu tiên tin của sự vụ P1 (F30) và bot thoại
+  giảm số phiên theo năng lực máy (F31). Căn cứ: Tiến hỏi ở PR #35 (F30) và #36 (F31).
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -239,8 +244,8 @@ Tính năng quản lý một trạng thái toàn cục (chế độ vận hành)
 | Chế độ | Hành vi | Nhãn hiển thị |
 |---|---|---|
 | ONLINE | Mô hình đám mây nhỏ sau khi che dữ liệu cá nhân; ca khó lên mô hình lớn; có mô hình cục bộ làm dự phòng. Dữ liệu môi trường trực tiếp hoặc lưu sẵn. Mọi kênh. Dịch vụ bên thứ ba chỉ khi được bật (GĐ1) | ONLINE; `live` / `cached` / `rules` |
-| DEGRADED | Theo làm rõ 2 (GĐ0: như ONLINE nhưng không leo lên mô hình lớn; GĐ1: đám mây cho tin ngắn, phần còn lại cục bộ). Dữ liệu môi trường lưu sẵn. Kênh nhắn tin nếu có, biểu mẫu cục bộ | DEGRADED; `live` / `cached` / `rules` |
-| OFFLINE | Mô hình cục bộ, bộ đệm, bộ quy tắc; không gọi đám mây. Dữ liệu môi trường lưu sẵn. Biểu mẫu cục bộ, trình phát lại | OFFLINE luôn hiển thị; `live` / `cached` / `rules` |
+| DEGRADED | Theo làm rõ 2 (GĐ0: như ONLINE nhưng không leo lên mô hình lớn; GĐ1: đám mây cho tin ngắn, phần còn lại cục bộ). Dữ liệu môi trường lưu sẵn. Kênh nhắn tin nếu có, biểu mẫu cục bộ. Từ GĐ2+: hàng gửi ưu tiên tin của sự vụ P1 (F30); bot thoại giảm số phiên (F31) | DEGRADED; `live` / `cached` / `rules` |
+| OFFLINE | Mô hình cục bộ, bộ đệm, bộ quy tắc; không gọi đám mây. Dữ liệu môi trường lưu sẵn. Biểu mẫu cục bộ, trình phát lại. Từ GĐ2+: SMS qua modem cục bộ của nút biên (F30, F34), bot thoại khi tổng đài cùng mạng của xã (F31); kênh qua Internet dừng, tin ra chờ gửi | OFFLINE luôn hiển thị; `live` / `cached` / `rules` |
 
 Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt bước viết lý do dài; giảm tỷ lệ lên mô hình lớn; gộp lô trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biến không bao giờ bị tắt.
 
