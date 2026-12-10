@@ -1,14 +1,17 @@
 "use client";
 
 import { cn } from "cn";
-import { Loader2Icon, PlayIcon, SquareIcon } from "lucide-react";
+import { Loader2Icon, LockIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useReplay, useReplayStart, useReplayStop } from "@/lib/api/queries";
+import { DEMO_RESET_ROLES, describeResetError } from "@/lib/api/commands";
+import { useDemoReset, useHealth, useReplay, useReplayStart, useReplayStop } from "@/lib/api/queries";
 import { fmtFull } from "@/lib/format";
+import { roleLabel, useIdentity } from "@/lib/identity";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
 import { Chip } from "./marks";
 
@@ -164,12 +167,83 @@ export function ReplayView() {
               <SquareIcon aria-hidden /> Dừng
             </Button>
             <p className="ml-auto max-w-[44ch] text-xs text-ink-soft">
-              Phát lại lần nữa sẽ thêm tin vào kho hiện tại. Muốn bắt đầu sạch, khởi động lại backend.
+              Phát lại lần nữa sẽ thêm tin vào kho hiện tại. Muốn bắt đầu sạch, dùng “Làm mới dữ liệu demo” bên dưới.
             </p>
           </div>
           <ErrorNotice error={start.error ?? stop.error} />
         </form>
+
+        <DemoReset running={Boolean(s?.running)} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Làm mới dữ liệu demo (hợp đồng C4) để bắt đầu một lượt diễn tập sạch mà không phải khởi động lại backend.
+ * Chỉ người chỉ huy; backend trả 409 nếu đang phát lại. Luồng SSE nhận `stream.reset` nên mọi màn hình tự tải lại.
+ */
+function DemoReset({ running }: { running: boolean }) {
+  const identity = useIdentity();
+  const health = useHealth();
+  const reset = useDemoReset();
+  const allowed = DEMO_RESET_ROLES.includes(identity.role);
+  const h = health.data;
+  const reasons = [
+    !allowed && `Chỉ người chỉ huy được làm mới dữ liệu demo. Bạn đang là ${roleLabel(identity.role)}; đổi vai trò demo ở thanh trên.`,
+    running && "Đang phát lại: bấm “Dừng” trước khi làm mới.",
+  ].filter((r): r is string => Boolean(r));
+
+  return (
+    <section aria-labelledby="demo-reset" className="space-y-3 rounded-md border border-rule bg-panel px-4 py-4">
+      <div>
+        <h2 id="demo-reset" className="text-[0.9375rem] font-semibold">
+          Làm mới dữ liệu demo
+        </h2>
+        <p className="mt-0.5 max-w-[70ch] text-[0.8125rem] text-ink-soft">
+          Xóa khỏi bộ nhớ mọi sự vụ, tin đã nhận, phương án điều động và hộp thư đi, trả các đội về sẵn sàng. Nhật ký
+          quyết định không bị sửa hay xóa: backend ghi thêm một bản ghi làm mới vào cuối chuỗi, cất tệp nhật ký đó lại
+          rồi mở chuỗi băm mới.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <ConfirmDialog
+          title="Làm mới toàn bộ dữ liệu demo?"
+          confirmLabel="Làm mới dữ liệu"
+          confirmClassName="bg-destructive text-white hover:bg-destructive/90"
+          describe={describeResetError}
+          onConfirm={() =>
+            reset
+              .mutateAsync()
+              .then(() => toast.success("Đã làm mới dữ liệu demo", { description: "Có thể bắt đầu phát lại từ đầu." }))
+          }
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={reasons.length > 0}
+              aria-describedby={reasons.length > 0 ? "demo-reset-why" : undefined}
+            >
+              <RotateCcwIcon aria-hidden /> Làm mới dữ liệu demo
+            </Button>
+          }
+        >
+          <p>
+            Sẽ xóa {h ? <strong>{h.incidents} sự vụ</strong> : "mọi sự vụ"} cùng tin, phương án và hộp thư đi đang có;{" "}
+            {h ? `${h.teams} đội` : "các đội"} trở về sẵn sàng. Không hoàn tác được.
+          </p>
+          <p>
+            Nhật ký hiện có {h ? `${h.ledger_entries} bản ghi` : "các bản ghi"} được cất nguyên vẹn để đối chiếu; chuỗi
+            mới bắt đầu từ đầu. Mọi màn hình đang mở sẽ tự tải lại.
+          </p>
+        </ConfirmDialog>
+        {reasons.length > 0 && (
+          <p id="demo-reset-why" className="flex max-w-[60ch] items-start gap-1.5 text-xs text-ink-soft">
+            <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+            <span>{reasons.join(" ")}</span>
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

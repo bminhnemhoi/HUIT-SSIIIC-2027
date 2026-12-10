@@ -229,7 +229,8 @@ export function useDemoReset() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => resetDemo(identity),
-    onSuccess: () => qc.invalidateQueries(),
+    // Không chờ đọc lại xong: hộp thoại xác nhận đóng ngay khi backend đã làm mới.
+    onSuccess: () => void qc.invalidateQueries(),
   });
 }
 
