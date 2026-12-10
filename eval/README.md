@@ -1,10 +1,11 @@
 # eval/: bộ ca đánh giá pipeline tiếp nhận
 
-Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng gồm mức ưu tiên, nhóm dễ tổn thương, loại nguy hiểm, mã xã mới, độ phân giải vị trí, cờ "mất liên lạc", "tin chia sẻ lại", "đã an toàn", và việc che số điện thoại. Các ca được viết riêng, **không lấy từ kịch bản S1**, để giữ một tín hiệu độc lập với tập đã dùng để chỉnh quy tắc.
+Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng gồm mức ưu tiên, nhóm dễ tổn thương, loại nguy hiểm, mã xã mới, độ phân giải vị trí, cờ "mất liên lạc", "tin chia sẻ lại", "đã an toàn", và việc che số điện thoại. Vai trò của bộ ca: **tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng.** Lần chạy đầu của 21 ca đầu tiên có 2 ca hỏng, và quy tắc được sửa (`e4bde1f`) trước khi bộ ca vào repo. Ca 22–71 là tin dò thử: mỗi ca từng ra kết quả sai rồi quy tắc được sửa theo, trừ các ca chốt chặn. Vì vậy kết quả trên bộ ca này chỉ cho biết lỗi đã sửa không tái phát, không phải số đo hiệu năng. Tập giữ riêng, do người không chỉnh quy tắc viết, là việc của F24 ở GĐ1. Vai trò từng tệp ca ghi ở `cases/manifest.yaml`.
 
 | File | Vai trò |
 |---|---|
-| `cases/tiep-nhan.yaml` | 43 ca, mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã |
+| `cases/tiep-nhan.yaml` | 71 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu" |
+| `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
 | `promptfooconfig.yaml` | So hai nhà cung cấp trên cùng bộ ca: chỉ quy tắc và Ollama cục bộ |

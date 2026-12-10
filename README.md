@@ -27,7 +27,7 @@ Cần [uv](https://docs.astral.sh/uv/) và Node 24 với `corepack enable`. Khô
 ```bash
 cd backend
 uv sync                      # Python 3.12 + phụ thuộc
-uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 21 ca eval
+uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 71 ca eval (tập phát triển)
 uv run cuunan-replay --json  # phát lại 77 tin của kịch bản S1, in chỉ số
 uv run cuunan-api            # API: http://127.0.0.1:8000/docs
 
