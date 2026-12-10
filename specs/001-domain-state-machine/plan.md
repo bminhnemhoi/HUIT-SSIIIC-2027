@@ -127,7 +127,7 @@ backend/src/cuunan/geo/area.py                 # GĐ0: OperatingArea dựng từ
 backend/src/cuunan/service/center.py           # GĐ0: bỏ gán thẳng (293), _retriage() gọi keep_p1_floor(), set_location() truyền vùng; step_propose() thôi tự leo thang (T010)
                                                # GĐ1: escalate(), return_to_queue(), resolve_escalated()
 backend/src/cuunan/fusion/dedup.py             # GĐ0: new_incident() tạo ở RECEIVED
-backend/src/cuunan/geo/locate.py               # GĐ0: gạt tọa độ ngoài vùng hoạt động (phối hợp nhánh feat/goong-geo)
+backend/src/cuunan/geo/locate.py               # GĐ0: ghim ngoài vùng mang in_area sai (PR #46); T018: giải tiếp bằng tên xã (phối hợp nhánh feat/goong-geo)
 backend/src/cuunan/api/main.py                 # GĐ1: ba endpoint leo thang, trả về hàng chờ, đóng
 web/src/lib/events.tsx                         # GĐ0: thông báo nổi tối thiểu P1_KHONG_DU_DOI (hiển thị đầy đủ thuộc F14)
 backend/tests/test_state_machine.py            # GĐ0, GĐ1: ca mới
@@ -156,7 +156,7 @@ plan làm việc này ở GĐ1 (US5) đúng như danh mục tính năng. Vai A x
 ## Phase 0: Nghiên cứu (research.md)
 
 - R-01 Bảng chuyển tĩnh và một hàm chuyển trung tâm (giữ ADR-0001).
-- R-02 Kiểm tra vùng hoạt động qua ngữ cảnh kiểm tra của Pydantic; khung bao Đắk Lắk cộng biên 10 km.
+- R-02 Một `OperatingArea` dựng từ tỉnh hoạt động (hợp khung bao huyện cũ, không biên đệm); `Location` mang `in_area` thay vì ném lỗi (D7, PR #46; bản 10/12 sáng dùng ngữ cảnh kiểm tra và biên 10 km, đã thay).
 - R-03 Kiểm thử thuộc tính bằng `random` của thư viện chuẩn, hạt giống cố định, không dùng hypothesis.
 - R-04 Chỉ người chỉ huy vào `ESCALATED`; hệ thống phát cảnh báo `P1_KHONG_DU_DOI`; F01 sửa cả `step_propose()`.
 - R-05 Giữ sàn P1 khi xếp lại bằng `keep_p1_floor()`; không đổi trạng thái.

@@ -27,7 +27,7 @@
 
 - [ ] CHK008 Bốn tiêu chí ở docs/FEATURES.md mục 3 có mặt nguyên văn với mã AC-F01-01 … AC-F01-04, giữ ngưỡng "1.000"?
   - Tự rà: có; thứ tự trong story được sắp để số thứ tự mục khớp tiêu chí gốc.
-- [ ] CHK009 Mọi con số chưa đo có nhãn [Mục tiêu] (biên đệm 10 km, ≤ 10 giây, T = 30 phút, X = 6 giờ), số đã đo có [Đã đo: …] (941,8 km, 13/15 hợp đồng, 24 chuyển)? (AG8)
+- [ ] CHK009 Mọi con số chưa đo có nhãn [Mục tiêu] (≤ 10 giây, T = 30 phút, X = 6 giờ; biên đệm 10 km đã bỏ theo D7), số đã đo có [Đã đo: …] (941,8 km, 13/15 hợp đồng, 26 chuyển ở merge `756a361`)? (AG8)
 - [ ] CHK010 Mỗi AC có đủ Given, When, Then và kiểm được không cần đọc mã?
 - [ ] CHK011 Đầu vào thực địa (không dấu, tên huyện và tỉnh cũ, ghim sai, số 0900000xxx) có xuất hiện trong ít nhất hai AC? (CC-12)
   - Tự rà: AC-F01-11, AC-F01-12, AC-F01-14.

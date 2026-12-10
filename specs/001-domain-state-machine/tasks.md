@@ -316,7 +316,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 ```text
 Sáng 11/12, ba người cùng lúc:
   Vai E: T020, T021 (test_state_machine.py, test_center_flow.py) rồi T006, T007, T013, T014, T050
-  Vai B: T022 → T023 → T009 + T010 (một commit) → T016 → T017 → T008
+  Vai B: T022 → T023 → T008 (T009, T010, T016, T017 đã xong ở PR #46)
   Vai D: T018 (geo/locate.py), OperatingArea đã có từ PR #46; T011 (web/src/lib/events.tsx) sau T010
 GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và T041 chạm hai tệp khác nhau.
 ```
