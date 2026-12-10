@@ -382,6 +382,7 @@ ACTOR_TABLE: dict[tuple[IncidentState, IncidentState], set] = {
     (S.REJECTED, S.TRIAGED): {_SYS},
     (S.ESCALATED, S.PROPOSED): {_SYS},
     (S.ESCALATED, S.RESOLVED): {_ANY},
+    (S.ESCALATED, S.TRIAGED): _CMD,  # T036 (D3, bảng 2.1b): người chỉ huy trả sự vụ về hàng chờ xã
 }
 ACTOR_FORMS = {
     "he-thong": SYSTEM,
@@ -432,3 +433,34 @@ def _callback_ok() -> EvidenceItem:
     return EvidenceItem(
         type=EvidenceType.GOI_LAI, detail="x", source="y", at=T0, callback_result=CallbackResult.XAC_NHAN
     )
+
+
+# ------------------------------------------------------------------ F01 T032: lối ra của ESCALATED (AC-F01-21)
+def test_escalated_has_human_exits():
+    """Người chỉ huy trả sự vụ về hàng chờ xã (TRIAGED); người xác nhận an toàn thì đóng (RESOLVED); hệ thống thì không."""
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    back, ledger = _inc(S.ESCALATED), DecisionLedger()
+    with pytest.raises(TransitionError):
+        transition(back, S.TRIAGED, actor=SYSTEM, ledger=ledger, reason="tự trả về")
+    with pytest.raises(TransitionError):
+        transition(
+            back, S.TRIAGED, actor=Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA), ledger=ledger, reason="x"
+        )
+    transition(back, S.TRIAGED, actor=commander, ledger=ledger, reason="xã đã có đội rảnh")
+    assert back.state == S.TRIAGED
+    assert p1_overdue(
+        back.model_copy(update={"triage": _p1()}), T0 + timedelta(minutes=31), 30
+    )  # lại vào hàng chờ
+
+    closed = _inc(S.ESCALATED)
+    with pytest.raises(TransitionError):
+        transition(closed, S.RESOLVED, actor=SYSTEM, ledger=ledger, reason="tự đóng")
+    transition(
+        closed,
+        S.RESOLVED,
+        actor=Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA),
+        ledger=ledger,
+        reason="an toàn",
+    )
+    assert closed.state == S.RESOLVED
+    assert [e.action for e in ledger] == ["STATE:ESCALATED->TRIAGED", "STATE:ESCALATED->RESOLVED"]
