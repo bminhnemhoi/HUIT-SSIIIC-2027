@@ -7,9 +7,15 @@ câu. Mọi so khớp quy tắc làm trên dạng "gấp" (folded): chữ thư�
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import threading
 import unicodedata
+
+log = logging.getLogger(__name__)
+
+# Đổi khi dạng so khớp đổi (luật trích xuất chạy trên dạng này). F06 T008, T009: bước số và đơn vị, số ghép bằng chữ.
+NORMALISER_VERSION = "vi-norm-2026.12.11"
 
 _PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)[\s.-]?(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)")
 _SPACE = re.compile(r"\s+")
@@ -58,9 +64,75 @@ def fold(text: str) -> str:
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 
+# Bỏ dấu câu nhưng giữ dấu chấm, phẩy nằm giữa hai chữ số: "1,5" và "1.5" là MỘT số (AC-F06-06).
+_PUNCT = re.compile(r"(?<!\d)[.,]|[.,](?!\d)|[^\w\s.,]", re.UNICODE)
+
+
 def expand_teencode(folded: str) -> str:
-    words = _NON_WORD.sub(" ", folded).split()
+    words = _PUNCT.sub(" ", folded).split()
     return " ".join(TEENCODE.get(w, w) for w in words)
+
+
+# ------------------------------------------------------------------ số và đơn vị (F06 T008, research R-04)
+# Chạy trên dạng gấp, TRƯỚC khi giải teencode: chữ đơn ngay sau số là đơn vị ("80 t" là 80 tuổi, "1,5 m" là 1,5 mét),
+# không phải "tôi" hay "mình". "2t" luôn là 2 tuổi, không đoán là tháng. "1m6", "1m2" (mét rưỡi kiểu nói) giữ nguyên
+# vì sau "m" còn chữ số, không có ranh giới từ.
+_NUM_UNITS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?<![\d.,])(\d{1,3}) ?(?:t|tuoi)\b"), r"\1 tuoi"),
+    (re.compile(r"(?<![\d.,])(\d{1,2}) ?(?:th|thg|thang)\b"), r"\1 thang"),
+    (re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?) ?m\b"), r"\1 met"),
+    (re.compile(r"(?<![\d.,])(\d+)(tuan|ngay|nguoi)\b"), r"\1 \2"),
+)
+
+
+def _numbers_and_units(folded: str) -> str:
+    for rx, repl in _NUM_UNITS:
+        folded = rx.sub(repl, folded)
+    return folded
+
+
+# ------------------------------------------------------------------ số ghép bằng chữ (F06 T009, research R-05)
+# Ngữ pháp đóng, chỉ áp dụng khi cả cụm chữ số đứng NGAY trước danh từ đếm, để không đổi nhầm "ba ngoai", "nam liet".
+# Cụm phải đọc được trọn vẹn; cụm thừa chữ ("hai mot nguoi": "hai mốt" hay "hai, một"?, "ong ba hai nguoi") giữ nguyên,
+# không đoán. "vai", "may", "chuc" (ước lượng) không thuộc ngữ pháp nên không bao giờ thành số.
+_DIGIT = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9}
+_ALONE = {k: v for k, v in _DIGIT.items() if k != "mot"} | {"muoi": 10}  # như _COUNT_WORDS của luật cũ
+_AFTER_TENS = _DIGIT | {"tu": 4, "lam": 5}  # "hai mươi mốt", "hai mươi tư", "mười lăm"
+_NUMBER_WORDS = frozenset(_DIGIT) | {"muoi", "tu", "lam"}
+_COUNT_NOUNS = frozenset(
+    {"nguoi", "mang", "chau", "dua", "be", "tre", "thang", "tuoi", "ngay", "tuan", "ho", "nhan"}
+)
+
+
+def _parse_number_words(run: list[str]) -> int | None:
+    if len(run) == 1:
+        return _ALONE.get(run[0])
+    if len(run) == 2:
+        if run[0] == "muoi" and run[1] in _AFTER_TENS:
+            return 10 + _AFTER_TENS[run[1]]
+        if run[1] == "muoi" and run[0] in _DIGIT and run[0] != "mot":
+            return 10 * _DIGIT[run[0]]
+        return None
+    if len(run) == 3 and run[1] == "muoi" and run[0] in _DIGIT and run[0] != "mot" and run[2] in _AFTER_TENS:
+        return 10 * _DIGIT[run[0]] + _AFTER_TENS[run[2]]
+    return None
+
+
+def _number_words(text: str) -> str:
+    words = text.split()
+    out: list[str] = []
+    for i, w in enumerate(words):
+        is_noun = w in _COUNT_NOUNS and (w != "nhan" or (i + 1 < len(words) and words[i + 1] == "khau"))
+        if is_noun:
+            j = len(out)
+            while j > 0 and out[j - 1] in _NUMBER_WORDS:
+                j -= 1
+            value = _parse_number_words(out[j:]) if j < len(out) else None
+            if value is not None:
+                del out[j:]
+                out.append(str(value))
+        out.append(w)
+    return " ".join(out)
 
 
 def fold_words(text: str) -> str:
@@ -69,8 +141,19 @@ def fold_words(text: str) -> str:
 
 
 def normalize_for_match(text: str) -> str:
-    """Dạng chuẩn để chạy quy tắc: gấp + giải teencode + bỏ dấu câu."""
-    return expand_teencode(fold(text))
+    """Dạng so khớp cho bộ quy tắc: gấp → số và đơn vị → bỏ dấu câu (giữ số thập phân) → giải teencode → số bằng chữ.
+
+    Bước số chạy trước teencode. Lỗi bất ngờ ở các bước mới rơi về đường cũ (gấp + giải teencode) và chỉ ghi cảnh báo
+    loại lỗi, không ghi văn bản tin (FR-005).
+    """
+    folded = fold(text)
+    try:
+        return _number_words(expand_teencode(_numbers_and_units(folded)))
+    except Exception as exc:
+        log.warning(
+            "bộ chuẩn hóa %s lỗi (%s), dùng dạng gấp + teencode", NORMALISER_VERSION, type(exc).__name__
+        )
+        return expand_teencode(folded)
 
 
 def has_diacritics(text: str) -> bool:
