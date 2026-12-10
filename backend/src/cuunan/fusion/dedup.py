@@ -11,6 +11,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
   * khóa hộ có loại (thôn/khu phố, "bà H.", mốc "gần chợ", tuổi "84 tuổi", quan hệ "ông bà ngoại"),
     độ giống văn bản, số người, nhóm dễ tổn thương. Mỗi loại khóa có trọng số công khai (KEY_WEIGHTS).
+  * độ giống văn bản chỉ tính khi cả hai bên có đủ từ phân biệt hộ (MIN_TEXT_TOKENS): hai tin "cứu với"
+    giống hệt nhau nhưng không nói gì về hộ;
 """
 
 from __future__ import annotations
@@ -51,6 +53,11 @@ GROUP_MISMATCH_PENALTY = 0.4
 COUNT_MISMATCH_PENALTY = 0.2
 # Trọng số theo loại khóa (cộng một lần cho mỗi loại có khóa chung)
 KEY_WEIGHTS = {"thon": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15}
+# Từ không phân biệt hộ: chỗ SĐT đã che ("[SĐT]") và lời kêu cứu
+_NOT_HOUSEHOLD_WORDS = frozenset(
+    {"sdt", "so", "dien", "thoai", "cuu", "sos", "help", "giup", "dum", "khan", "cap", "gap"}
+)
+MIN_TEXT_TOKENS = 4  # dưới mức này, độ giống văn bản không là bằng chứng cùng hộ
 
 
 def household_keys(text: str) -> set[str]:
@@ -174,10 +181,15 @@ class Deduplicator:
             score += KEY_WEIGHTS.get(kind, 0.0)
         if shared_keys:
             reasons.append("cùng " + ", ".join(k.split(":", 1)[1] for k in sorted(shared_keys)))
-        sim = jaccard(tokens(text), prof.text_tokens)
-        if sim > 0.12:
-            score += 0.6 * sim
-            reasons.append(f"văn bản giống {sim:.2f}")
+        words = tokens(text)
+        if (
+            min(len(words - _NOT_HOUSEHOLD_WORDS), len(prof.text_tokens - _NOT_HOUSEHOLD_WORDS))
+            >= MIN_TEXT_TOKENS
+        ):
+            sim = jaccard(words, prof.text_tokens)
+            if sim > 0.12:
+                score += 0.6 * sim
+                reasons.append(f"văn bản giống {sim:.2f}")
         if req.people_count and inc.people_count and req.people_count == inc.people_count:
             score += 0.1
             reasons.append(f"cùng {req.people_count} người")

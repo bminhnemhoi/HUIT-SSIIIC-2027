@@ -73,6 +73,15 @@ def test_same_contact_reporting_another_commune_is_a_separate_incident():
     )
 
 
+def test_short_identical_texts_from_different_senders_do_not_merge():
+    """Dò thử Q13: hai người cùng nhắn "cứu với", không vị trí: chỉ giống chữ, không có dấu hiệu cùng hộ."""
+    d = _dedup()
+    for text in ("cứu với", "[SĐT]", "SOS help"):
+        inc = new_incident(_req("a", commune=None, contact="pii://contact/1"))
+        d.remember(inc.incident_id, text)
+        assert d.best_match(_req("b", commune=None, contact="pii://contact/2"), text, [inc]) is None
+
+
 def test_different_commune_never_merges():
     d = _dedup()
     inc = new_incident(_req("a"))
@@ -149,3 +158,11 @@ def test_valid_phone_reporting_two_communes_makes_two_incidents(center):
     c = center.ingest("thôn Mỹ Xuân, xã Hòa Thịnh, vẫn còn kẹt", Channel.WEB, phone="0900000220")
     assert c.merged  # cùng số, cùng xã: vẫn là một sự vụ
     assert c.incident_id == a.incident_id
+
+
+def test_two_people_typing_cuu_voi_get_two_incidents(center):
+    a = center.ingest("cứu với", Channel.WEB, phone="0900000221")
+    b = center.ingest("cứu với", Channel.WEB, phone="0900000222")
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert b.ticket_code != a.ticket_code
