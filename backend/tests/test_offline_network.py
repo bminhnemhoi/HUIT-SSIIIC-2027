@@ -8,6 +8,7 @@ lần thử kết nối ra ngoài máy; thư viện nuốt lỗi mạng nên cá
 
 from __future__ import annotations
 
+import asyncio
 import socket
 
 import pytest
@@ -49,6 +50,108 @@ def test_guard_blocks_outbound_and_lets_loopback_through(network_guard: NetworkG
         a.sendall(b"ok")
         assert b.recv(2) == b"ok"
     assert network_guard.attempts == []
+
+
+# Tên miền .invalid không bao giờ có thật (RFC 6761); 192.0.2.1 thuộc TEST-NET-1 (RFC 5737), không định tuyến được
+NO_SUCH_HOST = "khong-co-may-nay.invalid"
+TEST_NET = "192.0.2.1"
+
+
+def test_guard_blocks_name_lookups_and_datagrams_that_skip_the_patched_functions(network_guard: NetworkGuard):
+    """``gethostbyname``, ``gethostbyaddr``, ``getnameinfo`` và gói UDP ``sendto`` không đi qua ``getaddrinfo`` hay
+    ``connect`` đã thay: bộ chặn bắt chúng bằng móc kiểm toán của Python (``sys.addaudithook``)."""
+    calls = [
+        lambda: socket.gethostbyname(NO_SUCH_HOST),
+        lambda: socket.gethostbyname_ex(NO_SUCH_HOST),
+        lambda: socket.gethostbyaddr(TEST_NET),
+        lambda: socket.getnameinfo((TEST_NET, 80), 0),
+    ]
+    for call in calls:
+        with pytest.raises(OSError, match="ngoài máy"):
+            call()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp, pytest.raises(OSError, match="ngoài máy"):
+        udp.sendto(b"x", (TEST_NET, 53))
+    assert len(network_guard.attempts) == 5
+    network_guard.attempts.clear()  # chủ ý thử ở trên, không phải lỗi rò mạng
+
+    with (
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as rx,
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as tx,
+    ):
+        rx.bind(("127.0.0.1", 0))
+        tx.sendto(b"ok", rx.getsockname())
+        assert rx.recv(2) == b"ok"
+    assert socket.gethostbyname("localhost") in ("127.0.0.1", "::1")
+    assert network_guard.attempts == []
+
+
+def test_guard_blocks_asyncio_connections_to_an_ip_literal(network_guard: NetworkGuard):
+    """asyncio không hỏi DNS khi địa chỉ là IP. Trên Windows, vòng lặp Proactor nối bằng ``ConnectEx``, không qua
+    ``socket.socket.connect``; trên máy khác vòng lặp selector gọi ``sock.connect``. Cả hai phải bị chặn."""
+
+    async def outbound() -> None:
+        await asyncio.wait_for(asyncio.open_connection(TEST_NET, 80), timeout=2)
+
+    async def outbound_datagram() -> None:
+        loop = asyncio.get_running_loop()
+        transport, _ = await loop.create_datagram_endpoint(
+            asyncio.DatagramProtocol, local_addr=("0.0.0.0", 0)
+        )
+        try:
+            transport.sendto(b"x", (TEST_NET, 53))
+            await asyncio.sleep(0.05)
+        finally:
+            transport.close()
+
+    with pytest.raises(OSError, match="ngoài máy"):
+        asyncio.run(outbound())
+    asyncio.run(outbound_datagram())  # lỗi gửi UDP của asyncio chỉ được ghi log, không ném ra
+    assert len(network_guard.attempts) == 2
+    network_guard.attempts.clear()  # chủ ý thử ở trên, không phải lỗi rò mạng
+
+    async def loopback() -> bytes:
+        async def echo(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            writer.write(await reader.read(2))
+            await writer.drain()
+            writer.close()
+
+        server = await asyncio.start_server(echo, "127.0.0.1", 0)
+        async with server:
+            port = server.sockets[0].getsockname()[1]
+            reader, writer = await asyncio.open_connection("127.0.0.1", port)
+            writer.write(b"ok")
+            await writer.drain()
+            data = await reader.read(2)
+            writer.close()
+            await writer.wait_closed()
+            return data
+
+    assert asyncio.run(loopback()) == b"ok"
+    assert network_guard.attempts == []
+
+
+def test_guard_reports_attempts_made_outside_a_test():
+    """Lần thử lúc thu thập kiểm thử hay giữa hai kiểm thử (luồng nền của thư viện) không được xóa im lặng: kiểm
+    thử kế tiếp báo lỗi ngay ở bước chuẩn bị; lần thử sau kiểm thử cuối thì phiên kiểm thử báo lỗi khi kết thúc."""
+    guard = NetworkGuard()
+    guard.check_before_test()  # chưa có gì: không báo
+    guard.attempts.append(f"connect {TEST_NET!r}:80")
+    with pytest.raises(pytest.fail.Exception, match="ngoài khoảng chạy của một kiểm thử"):
+        guard.check_before_test()
+    assert guard.attempts == []
+
+    guard.attempts.append(f"connect {TEST_NET!r}:80")
+    with pytest.raises(pytest.fail.Exception, match="kiểm thử đã thử kết nối ra ngoài máy"):
+        guard.check_after_test()
+    assert guard.attempts == []
+
+    assert guard.session_report() is None
+    guard.attempts.append(f"sendto {TEST_NET!r}:53")
+    report = guard.session_report()
+    assert report is not None
+    assert "sau kiểm thử cuối" in report
+    assert TEST_NET in report
+    assert guard.attempts == []
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 import json
+import sys
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -62,6 +64,22 @@ _NETWORK_GUARD = NetworkGuard()
 _NETWORK_GUARD.install(pytest.MonkeyPatch())
 
 
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """Lần thử sau kiểm thử cuối (luồng nền của thư viện) làm cả phiên kiểm thử thất bại."""
+    report = _NETWORK_GUARD.session_report()
+    if report:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+        print(f"\n{report}", file=sys.stderr)
+
+
+@atexit.register
+def _report_attempts_at_exit() -> None:
+    """Lần thử lúc tiến trình thoát, sau khi phiên kiểm thử đã kết thúc: vẫn bị chặn, và in ra để người chạy thấy."""
+    report = _NETWORK_GUARD.session_report("lúc tiến trình thoát")
+    if report:
+        print(report, file=sys.stderr)
+
+
 @pytest.fixture(scope="session")
 def network_guard() -> NetworkGuard:
     """Cả phiên kiểm thử: mọi kết nối ra ngoài máy bị chặn và ghi lại; loopback vẫn đi."""
@@ -70,12 +88,13 @@ def network_guard() -> NetworkGuard:
 
 @pytest.fixture(autouse=True)
 def _no_outbound_network(network_guard: NetworkGuard) -> Iterator[None]:
-    """Lưới an toàn bất biến 7: kiểm thử nào có một lần thử kết nối ra ngoài máy thì báo lỗi, dù lỗi mạng bị nuốt."""
-    network_guard.attempts.clear()
+    """Lưới an toàn bất biến 7: kiểm thử nào có một lần thử kết nối ra ngoài máy thì báo lỗi, dù lỗi mạng bị nuốt.
+
+    Lần thử ghi được trước khi kiểm thử bắt đầu (lúc thu thập, giữa hai kiểm thử) cũng báo lỗi, không bị xóa im lặng.
+    """
+    network_guard.check_before_test()
     yield
-    attempts, network_guard.attempts[:] = list(network_guard.attempts), []
-    if attempts:
-        pytest.fail(f"kiểm thử đã thử kết nối ra ngoài máy (bất biến 7): {attempts}")
+    network_guard.check_after_test()
 
 
 class Clock:
