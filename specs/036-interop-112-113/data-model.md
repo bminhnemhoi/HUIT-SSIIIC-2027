@@ -273,6 +273,7 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | Luật chính sách | POL-019 `GUI_DOI_TAC` (dòng mới ở bảng 1.1 của F18 data-model, khóa ngữ cảnh do bộ nạp đặt), contracts/partner-adapters.md mục 6; nâng `POLICY_VERSION`; thêm dòng vào `docs/POLICY.md` | F18 (Minh Ngô) |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
+| Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) |
 | Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) |
 | Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
 | Cổng vào đối tác | đường vào `cuunan-interop serve`, tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |

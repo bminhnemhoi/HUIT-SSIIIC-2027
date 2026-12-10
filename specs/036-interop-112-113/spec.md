@@ -509,7 +509,8 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 | Sổ lời gọi | Không (mã đối tác, điểm gọi, mã kết quả, mã băm; không nội dung) | Sổ lời gọi | `quan_tri`, `chi_huy`; đối tác xem dòng của mình | Không |
 | Dòng bản đồ tình nguyện (có thể có họ tên, số) | Có | Tin gốc đã che số; số trong kho dữ liệu cá nhân; tệp gốc không lưu | Bàn trực | Không |
 | Ca đối tác chuyển về (có thể có số người gọi) | Có | Như tin gốc của mọi kênh | Bàn trực | Không |
-| Bản CAP, EDXL-SitRep, gói phân phối, bản tổng quan quốc gia | Không (F17, F33 bảo đảm) | Kho bản tin đã ký | Đối tác có thỏa thuận | Không |
+| Bản CAP | Có: tọa độ từng sự vụ (cỡ 1 m), số người và mã phiếu | Kho bản tin đã ký | Chỉ gửi cho đối tác có `cap` trong `accepts`, có `location_precision = chinh_xac`, và có vùng chứa mọi `area` của bản tin | Không |
+| EDXL-SitRep, gói phân phối không có CAP, bản tổng quan quốc gia | Không (F17, F33 bảo đảm) | Kho bản tin đã ký | Đối tác có thỏa thuận | Không |
 
 ## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
 

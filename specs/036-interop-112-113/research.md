@@ -155,6 +155,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     nhân, loại nội dung dùng được (đọc sự vụ, thẻ chuyển giao, công cụ). Thỏa thuận chỉ liệt kê tên trường trong danh mục.
   - Bộ chiếu dựng trả lời chỉ từ danh sách cho phép (không lấy hết rồi bỏ bớt), rồi kiểm bằng mô hình nghiêm ngặt cấm trường lạ. Yêu cầu
     `fields=` có trường ngoài danh sách thì 403 `FIELD_NOT_ALLOWED`.
+  - Bản CAP mang tọa độ từng sự vụ cỡ 1 m và không chiếu lại được sau khi ký: chỉ gửi cho hồ sơ `chinh_xac` có vùng chứa mọi `area` của bản tin
+    (POL-019 dòng 6, 7); `cap/latest` chỉ trả bản có mọi `area` trong vùng của đối tác.
   - Vị trí làm tròn theo hồ sơ: `chinh_xac`, `luoi_100m` (lưới 0,001°), `tam_xa` (tâm xã của F08). Mặc định `luoi_100m` `[Mục tiêu]`.
   - Bộ quét SC-002: chạy S1, gọi mọi điểm với từng hồ sơ mẫu, khẳng định không khóa nào ngoài danh sách và không giá trị nào dáng số điện
     thoại, thư điện tử, họ tên theo bộ nhận dạng của `backend/src/cuunan/nlp/` (cùng bộ F33 dùng cho bản tổng quan).

@@ -41,7 +41,7 @@ kiểm phạm vi → giới hạn tốc độ → luật gửi đối tác chi�
 | `GET /interop/v1/incidents?state=&priority=&commune_code=&updated_since=&fields=&cursor=` | `incident.read` | Trang tối đa 100 sự vụ trong vùng; mỗi sự vụ chỉ có trường của hồ sơ; `next_cursor` | 403 `FIELD_NOT_ALLOWED` khi `fields` có tên ngoài hồ sơ; 403 `OUT_OF_AREA` khi `commune_code` ngoài vùng |
 | `GET /interop/v1/incidents/{id}?fields=` | `incident.read` | Một sự vụ, cùng bộ chiếu | 404 `NOT_FOUND` cả khi sự vụ có nhưng ngoài vùng (không lộ sự tồn tại) |
 | `GET /interop/v1/sitreps/latest?format=edxl-sitrep\|edxl-de` | `sitrep.read` | EDXL-SitRep hay gói EDXL-DE của bản đã duyệt mới nhất trong vùng | 404 khi chưa có bản duyệt |
-| `GET /interop/v1/cap/latest` | `cap.read` | Bản CAP đã ký mới nhất | 404 khi chưa có bản ký |
+| `GET /interop/v1/cap/latest` | `cap.read` | Bản CAP đã ký mới nhất mà mọi `area` nằm trong vùng của đối tác | 404 khi chưa có bản ký, hoặc khi bản mới nhất có `area` ngoài vùng của đối tác; 403 `FIELD_NOT_ALLOWED` khi hồ sơ không ở `location_precision = chinh_xac` (POL-019 dòng 6) |
 | `POST /interop/v1/referrals` | `referral.write` | 201 `{"ticket_code", "msg_id", "duplicate": false}`; gửi lại cùng `partner_ref` thì 200 với `duplicate: true` và mã cũ | 422 `FIELD_FORBIDDEN`, `INVALID_BODY`; 403 `OUT_OF_AREA` |
 | `POST /interop/v1/handoffs/{handoff_id}/status` | `handoff.status.write` | 204; thân `{"status", "at", "note_code"}` (data-model.md mục 2.10) | 404 khi thẻ không gửi cho đối tác này; 409 `CONFLICT` khi trạng thái lùi (ví dụ `da_nhan` sau `da_dong`) |
 | `GET /interop/v1/calls?since_seq=&limit=` | `calls.read_own` | Các dòng sổ lời gọi của chính đối tác, kèm `prev_hash`, `hash` | — |
