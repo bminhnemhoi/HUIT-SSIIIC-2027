@@ -21,6 +21,7 @@ from cuunan.extraction.llm import OpenAICompatibleClient
 from cuunan.geo import AdminResolver
 from cuunan.ledger import DecisionLedger
 from cuunan.policy import PolicyEngine
+from cuunan.service import CommandCenter
 from cuunan.service.center import make_llm_client
 from tests.conftest import T0
 
@@ -176,6 +177,10 @@ def test_api_key_is_secret_in_settings():
         FakeHttp(content=FIELDS.model_dump_json()[:-1] + ', "priority": "P1"}'),
         FakeHttp(body={"choices": []}),
         FakeHttp(body={"choices": [{"message": {"content": None, "refusal": "không trả lời"}}]}),
+        FakeHttp(body={"choices": [{"message": "chuỗi thay cho đối tượng"}]}),
+        FakeHttp(body={"choices": ["chuỗi"]}),
+        FakeHttp(body=["danh sách"]),
+        FakeHttp(status=307),  # httpx không đi theo chuyển hướng: khóa không đi tới máy khác
     ],
     ids=[
         "http-500",
@@ -187,6 +192,10 @@ def test_api_key_is_secret_in_settings():
         "extra-field",
         "no-choice",
         "refusal",
+        "message-not-object",
+        "choice-not-object",
+        "body-list",
+        "redirect",
     ],
 )
 def test_failures_fall_back_to_rules(settings, monkeypatch, fake):
@@ -215,3 +224,76 @@ def test_pol_003_blocks_raw_phone_before_openai(settings, http):
     blocked = [e for e in ledger if e.action == "POLICY:CHAN"]
     assert len(blocked) == 1
     assert blocked[0].payload["rules"][0]["rule_id"] == "POL-003"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://llm.example.com/v1",  # khóa và tin đi dạng rõ tới máy khác
+        "http://192.168.1.20:8000/v1",  # IP mạng riêng vẫn là máy khác
+        "https://user:pass@llm.example.com/v1",  # thông tin đăng nhập trong URL
+        "https://llm.example.com/v1?api-key=abc",  # khóa trong truy vấn sẽ hiện trong log của httpx
+        "https://llm.example.com/v1#frag",
+        "llm.example.com/v1",  # thiếu scheme
+        "ftp://llm.example.com/v1",
+        "https://llm.example.com:abc/v1",  # cổng sai
+    ],
+)
+def test_unsafe_base_url_refuses_to_build(url):
+    with pytest.raises(LlmError, match="CUUNAN_OPENAI_BASE_URL") as info:
+        _client(base_url=url)
+    assert "example.com" not in str(info.value)  # lỗi không chép URL (có thể chứa khóa)
+    assert "abc" not in str(info.value)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://127.0.0.1:1234/v1", "http://localhost:8080/v1/", "http://host.docker.internal:11434/v1"],
+)
+def test_plain_http_allowed_only_on_this_machine(url, http):
+    _client(base_url=url).extract(TEXT)
+    assert http.calls[0]["url"] == url.rstrip("/") + "/chat/completions"
+
+
+def test_make_llm_client_with_unsafe_base_url_falls_back_to_rules(settings):
+    s = settings.model_copy(
+        update={
+            "llm_provider": LlmProvider.OPENAI,
+            "openai_model_small": "m",
+            "openai_api_key": SecretStr(KEY),
+            "openai_base_url": "http://llm.example.com/v1",
+        }
+    )
+    assert make_llm_client(s) is None
+
+
+def test_api_key_not_kept_in_plain_attributes():
+    client = _client()
+    assert KEY not in repr(vars(client))
+    assert KEY not in repr(client)
+
+
+@pytest.mark.parametrize("base_url", [BASE, "http://127.0.0.1:1234/v1"])
+def test_offline_center_never_calls_openai_even_on_this_machine(
+    settings, monkeypatch, network_guard, base_url
+):
+    """OFFLINE (bất biến 7): nhà cung cấp openai luôn là đám mây, kể cả khi base_url trỏ về máy này."""
+    fake = FakeHttp()
+    monkeypatch.setattr(llm_mod.httpx, "post", fake)
+    s = settings.model_copy(
+        update={
+            "llm_provider": LlmProvider.OPENAI,
+            "openai_api_key": SecretStr(KEY),
+            "openai_model_small": "mo-hinh-nho",
+            "openai_base_url": base_url,
+        }
+    )
+    assert s.mode == OperatingMode.OFFLINE
+    center = CommandCenter(s)
+    assert center.llm_provider == "openai"
+    center.ingest(TEXT, Channel.ZALO)
+    assert fake.calls == []
+    assert network_guard.attempts == []
+    extract = next(e for e in center.ledger if e.action == "EXTRACT")
+    assert extract.payload["llm_error"].startswith("offline:")
+    assert KEY not in json.dumps([e.payload for e in center.ledger], ensure_ascii=False)

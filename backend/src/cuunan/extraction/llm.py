@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Literal, Protocol
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
 
@@ -202,12 +202,37 @@ def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _chat_completions_url(base_url: str) -> str:
+    """``{base_url}/chat/completions``, sau khi từ chối các URL làm lộ khóa API hay văn bản tin.
+
+    Từ chối: không phải http(s); ``http`` tới máy khác (khóa và tin đi dạng rõ qua mạng; ``http`` chỉ cho máy chủ trên
+    chính máy này, cùng quy tắc với Ollama); URL có tên đăng nhập, mật khẩu, truy vấn hay mảnh ``#`` (khóa nhét vào URL
+    sẽ hiện trong log của httpx). Thông báo lỗi không chép URL.
+    """
+    try:
+        url = httpx.URL(base_url.strip())
+    except httpx.InvalidURL as exc:
+        raise LlmError("openai: CUUNAN_OPENAI_BASE_URL không phải URL hợp lệ") from exc
+    if url.scheme not in {"http", "https"} or not url.host:
+        raise LlmError("openai: CUUNAN_OPENAI_BASE_URL phải có dạng https://<máy>/<đường dẫn>")
+    if url.userinfo or url.query or url.fragment:
+        raise LlmError(
+            "openai: CUUNAN_OPENAI_BASE_URL không được chứa tên đăng nhập, khóa, truy vấn hay mảnh '#'"
+        )
+    if url.scheme == "http" and not _this_machine(str(url)):
+        raise LlmError(
+            "openai: CUUNAN_OPENAI_BASE_URL tới máy khác phải dùng https (khóa API không đi dạng rõ)"
+        )
+    return str(url).rstrip("/") + "/chat/completions"
+
+
 class OpenAICompatibleClient:
     """``POST {base_url}/chat/completions`` qua ``httpx`` (không thêm SDK). Dùng cho OpenAI hoặc cổng tương thích.
 
     Là nhà cung cấp ĐÁM MÂY: ``ExtractionService`` chặn ở OFFLINE và hỏi POL-003 trước mỗi lời gọi. Đầu ra luôn qua
-    ``LlmFields.model_validate_json`` (cấm trường lạ). Mọi lỗi thành ``LlmError`` để dịch vụ rơi về bộ quy tắc; thông
-    báo lỗi không chép khóa API, văn bản tin hay đầu ra của mô hình vì nó được ghi vào nhật ký quyết định.
+    ``LlmFields.model_validate_json`` (cấm trường lạ). Mọi lỗi, kể cả phản hồi sai hình dạng bất kỳ, thành ``LlmError``
+    để dịch vụ rơi về bộ quy tắc; thông báo lỗi không chép khóa API, URL, văn bản tin hay đầu ra của mô hình vì nó được
+    ghi vào nhật ký quyết định. Khóa giữ trong ``SecretStr`` và chỉ ghép vào header lúc gửi.
     """
 
     provider = "openai"
@@ -226,8 +251,8 @@ class OpenAICompatibleClient:
             raise LlmError("openai: chưa có khóa API (đặt CUUNAN_OPENAI_API_KEY trong backend/.env)")
         if not small:
             raise LlmError("openai: chưa chọn mô hình (đặt CUUNAN_OPENAI_MODEL_SMALL)")
-        self._url = base_url.rstrip("/") + "/chat/completions"
-        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._url = _chat_completions_url(base_url)
+        self._key = SecretStr(api_key.strip())
         self._small, self._large = small, large or small
         self._timeout = timeout_s
         self._format = response_format
@@ -258,12 +283,15 @@ class OpenAICompatibleClient:
         }
 
     def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
         try:
             resp = httpx.post(
-                self._url, json=self._request(text, large), headers=self._headers, timeout=self._timeout
+                self._url, json=self._request(text, large), headers=headers, timeout=self._timeout
             )
             resp.raise_for_status()
             message = resp.json()["choices"][0]["message"]
+            if not isinstance(message, dict):
+                raise LlmError("openai: phản hồi không đúng định dạng (message)")
             if message.get("refusal"):
                 raise LlmError("openai: mô hình từ chối trả lời")
             content = message.get("content")
@@ -278,7 +306,7 @@ class OpenAICompatibleClient:
             raise LlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
         except ValidationError as exc:
             raise LlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
             raise LlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
 
 
