@@ -37,6 +37,10 @@ quan trong tasks.md.
   (mô hình nhỏ; mô hình lớn hơn chỉ khi laptop có từ 16 GB RAM). Nếu tin chưa có trong bộ đệm vẫn quá 60 giây thì áp
   phương án B: giữ mô hình, nói rõ tốc độ khi trình diễn và chỉ chạy 1 đến 2 tin trực tiếp, các tin còn lại lấy từ bộ
   đệm có nhãn `cached`. Căn cứ: ADR-0006; README mục 8.1 D5.
+- H: Khi hệ thống đã tự hạ về OFFLINE thì nhịp kiểm tra kết nối có chạy tiếp không? → Đ: Có, nếu chính nhịp kiểm tra
+  đã hạ chế độ; nếu người chọn OFFLINE thì không. Nhịp này chỉ tới địa chỉ kiểm tra đã cấu hình, không mang dữ liệu nào,
+  và là kết nối ra ngoài duy nhất được phép ở OFFLINE. Căn cứ: Tiến hỏi ở PR #38 (F34, câu Q3); không dò tiếp thì hệ
+  thống không bao giờ biết đã có lại mạng, và đề nghị nâng lại của AC-F19-14 không xảy ra được.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -53,7 +57,7 @@ Trong buổi demo, mạng hội trường có thể chập chờn. Người đi�
 **Kịch bản chấp nhận**:
 
 1. **AC-F19-01** — **Given** bật OFFLINE và rút mạng, **When** phát S1 đầu–cuối, **Then** lát cắt chạy hết không lỗi và mọi kết quả mô hình mang nhãn `cached`, `live` hoặc `rules`.
-2. **AC-F19-04** — **Given** OFFLINE, **When** hệ thống chạy, **Then** không có kết nối nào tới dịch vụ ngoài mạng nội bộ được thiết lập (kiểm bằng cách chặn mạng và đếm lời gọi).
+2. **AC-F19-04** — **Given** OFFLINE, **When** hệ thống chạy, **Then** không có kết nối nào tới dịch vụ ngoài mạng nội bộ được thiết lập (kiểm bằng cách chặn mạng và đếm lời gọi), trừ nhịp kiểm tra kết nối khi chính nhịp này đã hạ chế độ (FR-005).
 3. **AC-F19-05** — **Given** mạng bị rút giữa chừng khi đang chạy ONLINE, **When** một lời gọi mô hình đám mây thất bại, **Then** tin không bị mất, hệ thống rơi về mô hình cục bộ hoặc bộ quy tắc, nhãn nguồn phản ánh đúng đường đã dùng và việc rơi được ghi nhật ký.
 
 ---
@@ -165,7 +169,7 @@ Gợi ý địa chỉ và tính thời gian di chuyển bằng dịch vụ của
 - **FR-002**: Mỗi chế độ PHẢI quy định rõ mô hình trích xuất được dùng, nguồn dữ liệu môi trường (trực tiếp hay lưu sẵn) và các kênh còn dùng, theo bảng "Hành vi theo chế độ vận hành"; thứ tự xuống cấp PHẢI định sẵn và theo kiến trúc. (AC-F19-05, AC-F19-16)
 - **FR-003**: Ở GĐ1, một người có thẩm quyền PHẢI đổi được chế độ bằng công tắc tay trên giao diện và qua giao diện lập trình, không cần khởi động lại. (AC-F19-06)
 - **FR-004**: Mỗi lần đổi chế độ (tay hay tự động) PHẢI sinh đúng một bản ghi nhật ký chứa chế độ cũ, chế độ mới, người hoặc tác nhân đổi và lý do; đổi chế độ được coi là hành động có hậu quả và PHẢI đi qua cổng chính sách. Quyền theo hướng đổi ở làm rõ 1. (AC-F19-06, AC-F19-07, AC-F19-09)
-- **FR-005**: Ở OFFLINE hệ thống KHÔNG ĐƯỢC thiết lập kết nối nào ra ngoài mạng nội bộ; PHẢI chạy trọn lát cắt S1 bằng mô hình cục bộ, bộ đệm và bộ quy tắc. (AC-F19-01, AC-F19-04)
+- **FR-005**: Ở OFFLINE hệ thống KHÔNG ĐƯỢC thiết lập kết nối nào ra ngoài mạng nội bộ, trừ nhịp kiểm tra kết nối không mang dữ liệu khi chính nhịp này đã hạ chế độ (người chọn OFFLINE thì không có cả nhịp này); PHẢI chạy trọn lát cắt S1 bằng mô hình cục bộ, bộ đệm và bộ quy tắc. (AC-F19-01, AC-F19-04)
 - **FR-006**: Mọi kết quả của mô hình PHẢI mang nhãn nguồn `live`, `cached` hoặc `rules` và mọi màn hình PHẢI hiện nhãn chế độ toàn cục; nhãn PHẢI bằng chữ, nhìn thấy được. (AC-F19-02, AC-F19-12)
 - **FR-007**: Chế độ KHÔNG ĐƯỢC làm tắt bất biến an toàn: phê duyệt của người, cổng chính sách, nhật ký chuỗi băm và việc không gửi dữ liệu cá nhân thô ra bên ngoài PHẢI đúng ở cả ba chế độ.
 - **FR-008**: Khi lời gọi mô hình đám mây thất bại, hệ thống KHÔNG ĐƯỢC bỏ tin; PHẢI rơi về đường còn dùng được theo thứ tự định sẵn và ghi nhật ký lý do. (AC-F19-05, AC-F19-11)

@@ -104,12 +104,12 @@ nhật ký mỗi lần đổi; nhãn trên mọi màn hình cập nhật ngay.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T018 [P] [US4] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử bộ theo dõi kết nối với hàm dò giả và đồng hồ giả: ba lần lỗi liên tiếp thì hạ về OFFLINE kèm MODE:DOI của tác nhân hệ thống; lúc được lúc mất thì không đổi liên tục; không bao giờ tự nâng; đề nghị nâng chỉ sau khoảng ổn định — backend/tests/test_mode_monitor.py — DoD: test_three_failures_downgrade_to_offline và test_flapping_no_oscillation_no_auto_upgrade đỏ vì chưa có bộ theo dõi
+- [ ] T018 [P] [US4] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử bộ theo dõi kết nối với hàm dò giả và đồng hồ giả: ba lần lỗi liên tiếp thì hạ về OFFLINE kèm MODE:DOI của tác nhân hệ thống; lúc được lúc mất thì không đổi liên tục; không bao giờ tự nâng; đề nghị nâng chỉ sau khoảng ổn định; sau khi tự hạ vẫn dò tiếp, người chọn OFFLINE thì không dò — backend/tests/test_mode_monitor.py — DoD: test_three_failures_downgrade_to_offline, test_flapping_no_oscillation_no_auto_upgrade và test_probe_continues_only_after_auto_offline đỏ vì chưa có bộ theo dõi
 - [ ] T019 [P] [US4] [GĐ1] [Vai D] [~1h] Viết kiểm thử trình duyệt AC-F19-15: sau khi tự hạ, thanh trạng thái hiện chế độ, lý do và giờ đổi — web/e2e/mode-auto.spec.ts — DoD: đỏ vì thanh trạng thái chưa hiện lý do
 
 ### Cài đặt
 
-- [ ] T020 [US4] [GĐ1] [Vai B] [~3h] Viết bộ theo dõi kết nối: dò định kỳ bằng thư viện HTTP đã có, chỉ chạy khi chế độ khác OFFLINE, hạ chế độ qua cùng đường POL-013 với tác nhân mode-monitor, tham số trong cấu hình — backend/src/cuunan/modes/monitor.py — DoD: T018 xanh; không có lời dò nào khi đang OFFLINE
+- [ ] T020 [US4] [GĐ1] [Vai B] [~3h] Viết bộ theo dõi kết nối: dò định kỳ bằng thư viện HTTP đã có khi chế độ khác OFFLINE hoặc khi chính bộ theo dõi đã hạ về OFFLINE (research R7), hạ chế độ qua cùng đường POL-013 với tác nhân mode-monitor, tham số trong cấu hình — backend/src/cuunan/modes/monitor.py — DoD: T018 xanh; không có lời dò nào khi người chọn OFFLINE
 - [ ] T021 [US4] [GĐ1] [Vai D] [~1.5h] Thanh trạng thái hiện lý do và giờ đổi chế độ, hiện nút nâng lại chế độ khi có đề nghị — web/src/components/app-header.tsx — DoD: T019 xanh
 - [ ] T022 [US4] [GĐ1] [Vai E] [~1h] Thêm bản mô phỏng mất mạng cho diễn tập: hàm dò giả bật tắt từ màn Diễn tập, giao diện ghi "mô phỏng" (luật A5) — backend/src/cuunan/api/main.py — DoD: diễn tập rút mạng chạy được không cần rút cáp; nhãn "mô phỏng" hiện khi bật
 
@@ -212,7 +212,7 @@ hiệu lực với dịch vụ này.
 | AC-F19-11 | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` | T003 |
 | AC-F19-12 | `backend/tests/test_extraction_service.py::test_live_then_cached` | T004 |
 | AC-F19-13 | `backend/tests/test_mode_unaccented.py::test_unaccented_old_commune_offline_not_dropped` | T003 |
-| AC-F19-14 | `backend/tests/test_mode_monitor.py::test_flapping_no_oscillation_no_auto_upgrade` | T018, T020 |
+| AC-F19-14 | `backend/tests/test_mode_monitor.py::test_flapping_no_oscillation_no_auto_upgrade`; `backend/tests/test_mode_monitor.py::test_probe_continues_only_after_auto_offline` | T018, T020 |
 | AC-F19-15 | `web/e2e/mode-auto.spec.ts` | T019, T021 |
 | AC-F19-16 | `backend/tests/test_mode_degraded.py::test_degraded_routes_by_length` | T023, T024 |
 | AC-F19-17 | `backend/tests/test_mode_geo_gate.py::test_no_geo_call_outside_online` | T026, T027 |

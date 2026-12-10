@@ -56,5 +56,5 @@ Gửi hai lệnh cùng `from_mode` gần như đồng thời. Mong đợi: một
 ### Bước 7 — Mô phỏng mất mạng
 
 Bật "mô phỏng mất mạng" ở màn Diễn tập khi đang ONLINE. Mong đợi: sau ba nhịp dò, chế độ về OFFLINE; thanh trạng thái
-hiện lý do "tự phát hiện mất kết nối" và giờ đổi; giao diện ghi "mô phỏng". Tắt mô phỏng: chế độ không tự nâng; sau khoảng
-ổn định mới hiện đề nghị nâng lại. Cuối cùng `/api/ledger/verify` vẫn hợp lệ.
+hiện lý do "tự phát hiện mất kết nối" và giờ đổi; giao diện ghi "mô phỏng". Tắt mô phỏng: bộ theo dõi vẫn dò
+vì chính nó đã hạ chế độ; chế độ không tự nâng; sau khoảng ổn định mới hiện đề nghị nâng lại. Cuối cùng `/api/ledger/verify` vẫn hợp lệ.

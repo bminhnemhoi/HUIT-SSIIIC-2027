@@ -83,8 +83,10 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
 
 ## R7. Tự hạ chế độ và nâng lại
 
-- **Quyết định**: bộ theo dõi dò một địa chỉ cấu hình mỗi `mode_probe_interval_s` (15 giây [Mục tiêu]), chỉ khi chế độ
-  khác OFFLINE. Ba lần dò lỗi liên tiếp thì hạ thẳng về OFFLINE qua POL-013 với tác nhân hệ thống `mode-monitor`. Không bao
+- **Quyết định**: bộ theo dõi dò một địa chỉ cấu hình mỗi `mode_probe_interval_s` (15 giây [Mục tiêu]) khi chế độ
+  khác OFFLINE, và cả khi OFFLINE nếu chính bộ theo dõi đã hạ chế độ (`changed_by` là `system:mode-monitor`); người chọn
+  OFFLINE thì không dò. Lời dò không mang dữ liệu và là kết nối ra ngoài duy nhất ở OFFLINE (FR-005). Sửa theo câu Q3
+  của F34 (PR #38): trước đây ghi "chỉ khi chế độ khác OFFLINE", nên sau khi tự hạ thì không bao giờ có đề nghị nâng lại. Ba lần dò lỗi liên tiếp thì hạ thẳng về OFFLINE qua POL-013 với tác nhân hệ thống `mode-monitor`. Không bao
   giờ tự nâng. Sau `mode_upgrade_stable_min` phút (10 phút [Mục tiêu]) dò thành công liên tục, giao diện hiện đề nghị nâng
   lại; `chi_huy` hoặc `quan_tri` bấm mới nâng.
 - **Lý do**: mất hẳn mạng thì đường 4G của DEGRADED cũng hỏng, nên hạ thẳng về OFFLINE là an toàn và đơn giản; DEGRADED
