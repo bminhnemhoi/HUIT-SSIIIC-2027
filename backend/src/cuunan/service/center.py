@@ -275,7 +275,12 @@ class CommandCenter:
 
         s = self.settings
         self.vault = PiiVault()
-        self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
+        self.dedup = Deduplicator(
+            s.dedup_radius_m,
+            s.dedup_window_min,
+            s.dedup_text_threshold,
+            admin_names=self.resolver.admin_names,
+        )
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong

@@ -121,6 +121,17 @@ class AdminResolver:
 
         self.area = operating_area(self._provinces)  # khung địa bàn và cỡ xã, cho vị trí trung thực
 
+    @property
+    def admin_names(self) -> frozenset[str]:
+        """Tên (gấp) của xã/phường, huyện cũ và tỉnh cũ trong địa bàn: "buon ma thuot", "tay hoa".
+
+        Bộ gộp trùng dùng để không lấy "Buôn Ma Thuột" làm tên một buôn chung cho hai hộ.
+        """
+        names = set(self._provinces)
+        for pl in self._places:
+            names.update(n for n in (pl.base, pl.old_district, pl.old_province) if n)
+        return frozenset(names)
+
     # ------------------------------------------------------------ danh bạ địa danh trong địa bàn
     def _build_gazetteer(self) -> list[_Place]:
         try:

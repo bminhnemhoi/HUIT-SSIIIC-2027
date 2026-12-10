@@ -82,6 +82,36 @@ def test_short_identical_texts_from_different_senders_do_not_merge():
         assert d.best_match(_req("b", commune=None, contact="pii://contact/2"), text, [inc]) is None
 
 
+def test_named_heads_of_different_households_do_not_merge():
+    """Dò thử Q9: cùng thôn Mỹ Xuân, cùng xã, nhưng nhà ông Tư và nhà bà Năm là hai hộ."""
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/1"))
+    d.remember(inc.incident_id, "Nhà ông Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên")
+    other = "Nhà bà Năm thôn Mỹ Xuân xã Hòa Thịnh, có em bé 1 tháng tuổi, nước vào nhà"
+    assert d.best_match(_req("b", contact="pii://contact/2"), other, [inc]) is None
+
+
+def test_matching_or_initialled_names_still_merge():
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/1"))
+    d.remember(
+        inc.incident_id, "Nhà ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên"
+    )
+    for text in (
+        "Nhà bà Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái",  # vợ ông Tư: cùng hộ
+        "Cứu nhà ông T. thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái",
+    ):
+        assert d.best_match(_req("b", contact="pii://contact/2"), text, [inc]) is not None
+
+
+def test_city_name_is_not_a_hamlet_key():
+    """Dò thử Q10: "Buôn Ma Thuột" là tên thành phố cũ, không phải tên buôn."""
+    text = "Phường Tân Lập, Buôn Ma Thuột: nhà tôi 4 người kẹt trên mái, nước lên"
+    assert "thon:buon ma thuot" in household_keys(text)
+    assert not any(k.startswith("thon:") for k in household_keys(text, frozenset({"buon ma thuot"})))
+    assert "thon:buon dong" in household_keys("ở Buôn Đông, xã Ea Tul", frozenset({"buon ma thuot"}))
+
+
 def test_different_commune_never_merges():
     d = _dedup()
     inc = new_incident(_req("a"))
@@ -166,3 +196,17 @@ def test_two_people_typing_cuu_voi_get_two_incidents(center):
     assert not b.merged
     assert b.incident_id != a.incident_id
     assert b.ticket_code != a.ticket_code
+
+
+def test_two_households_in_buon_ma_thuot_stay_apart(center):
+    center.ingest(
+        "Phường Tân Lập, Buôn Ma Thuột: nhà tôi 4 người kẹt trên mái, nước lên",
+        Channel.WEB,
+        phone="0900000213",
+    )
+    b = center.ingest(
+        "Phường Tân Lập, Buôn Ma Thuột: cụ ông 90 tuổi nằm liệt, nước vào nhà",
+        Channel.WEB,
+        phone="0900000214",
+    )
+    assert not b.merged
