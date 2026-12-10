@@ -200,6 +200,9 @@ P1_NO_TEAM_VI = (
 )
 
 
+# I4: mọi sự kiện ``alert`` có ``kind``, ``incident_id`` và ``message_vi`` để bản web hiện được cả loại nó chưa biết.
+P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động ngay hoặc đề nghị cấp trên hỗ trợ."
+
 # P1 bị giữ chờ người xem lại (REVIEW) không rơi khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ
 # khác trong phương án này.
 P1_WAITING_REVIEW_VI = (
@@ -1182,7 +1185,15 @@ class CommandCenter:
                         payload={"minutes": self.settings.p1_escalation_minutes},
                         at=now,
                     )
-                    self.store.emit("alert", now, {"kind": "P1_QUA_HAN", "incident_id": inc.incident_id})
+                    self.store.emit(
+                        "alert",
+                        now,
+                        {
+                            "kind": "P1_QUA_HAN",
+                            "incident_id": inc.incident_id,
+                            "message_vi": P1_OVERDUE_VI.format(minutes=self.settings.p1_escalation_minutes),
+                        },
+                    )
                     alerts.append(inc.incident_id)
                 if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")

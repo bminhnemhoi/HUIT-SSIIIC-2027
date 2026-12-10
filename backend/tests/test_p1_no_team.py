@@ -141,3 +141,19 @@ def test_escalated_incident_is_closed_by_a_human_callback(center, commander, ope
     assert view["state"] == S.RESOLVED.value
     assert center.ticket_status(r.ticket_code)["status_vi"] == "Đã an toàn"
     assert center.ledger.verify()
+
+
+def test_every_alert_event_has_kind_incident_and_a_vietnamese_message(center, clock, commander):
+    """Hợp đồng sự kiện ``alert`` cho bản web: mọi loại cảnh báo có ``kind``, ``incident_id`` và ``message_vi``,
+    nên bản web hiện được cả loại nó chưa biết (P1_CHUA_CO_DOI, P1_CHO_DUYET) mà không cần đổi mã."""
+    r = center.ingest(MSG_A, Channel.ZALO)
+    _all_teams_busy(center)
+    center.propose_dispatch(commander)  # P1_CHUA_CO_DOI
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    center.tick()  # P1_QUA_HAN
+    alerts = [ev.data for ev in center.store.events_since(0) if ev.kind == "alert"]
+    assert {a["kind"] for a in alerts} == {"P1_CHUA_CO_DOI", "P1_QUA_HAN"}
+    for a in alerts:
+        assert a["incident_id"] == r.incident_id
+        assert isinstance(a["message_vi"], str)
+        assert "P1" in a["message_vi"]
