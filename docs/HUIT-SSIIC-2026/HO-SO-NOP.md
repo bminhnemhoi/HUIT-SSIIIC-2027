@@ -1,6 +1,6 @@
 # Hồ sơ nộp Vòng Loại HUIT SSIIC 2026, đề tài DT38
 
-Tài liệu nội bộ: danh mục hồ sơ, nơi để từng tệp, trạng thái và việc còn phải làm trước khi nộp. Cập nhật 10/12/2026. Tệp này không chứa họ tên, MSSV hay số điện thoại; bản đã điền tên chỉ lưu ngoài Git.
+Tài liệu nội bộ: danh mục hồ sơ, nơi để từng tệp, trạng thái và việc còn phải làm trước khi nộp. Cập nhật 10/12/2026; dòng slide, liên kết mã nguồn và mục 3.2 cập nhật 11/12/2026. Tệp này không chứa họ tên, MSSV hay số điện thoại; bản đã điền tên chỉ lưu ngoài Git.
 
 Đường dẫn ghi từ gốc repo, trừ khi ghi "cạnh repo": khi đó là thư mục nằm cạnh thư mục repo trên máy của đội, không có trong Git.
 
@@ -31,8 +31,8 @@ Các tệp nguồn ở trên nằm trên nhánh `origin/docs/cap-nhat-context-tb
 |---|---|---|---|---|---|
 | 1 | Báo cáo Word theo biểu mẫu | `docs/HUIT-SSIIC-2026/bao-cao/BaoCao_VongLoai_DT38.docx` (bản mặc định, token còn nguyên). Bản nộp: `bao-cao/BaoCao_VongLoai_DT38_nop.docx`, `.gitignore` đã loại | Có | Đã dựng từ `bao-cao/src/` (8 tệp) và `bao-cao/hinh/` (10 sơ đồ, 8 ảnh màn hình); là bản nháp; thư mục `bao-cao/` chưa commit | Đội rà nội dung; điền bìa, dựng bản `_nop` (mục 3.1) |
 | 2 | Báo cáo PDF | `bao-cao/BaoCao_VongLoai_DT38_nop.pdf`, `.gitignore` đã loại | Có, nếu BTC nhận PDF | Chưa xuất | Tùy chọn `--pdf` (mục 3.1) |
-| 3 | Slide | `docs/HUIT-SSIIC-2026/trinh-bay/SlideVongLoai_DT38.pptx`. Bản đã điền tên và PDF lưu ngoài Git (mục 3.2) | Có | Đã có: 10 slide 16:9, dựng bằng `trinh-bay/build_slides.py`; lời nói từng slide trong `trinh-bay/kich-ban-noi.md` (9:20, gồm 2:00 demo) và trong ghi chú slide | Đội rà nội dung; điền token, xuất PDF (mục 3.2) |
-| 4 | Liên kết mã nguồn | `{{LINK_REPO}}` | Có | Chưa điền. Mã backend ở nhánh `fix/gd0-an-toan`, web và runbook ở `fix/gd0-ban-do-demo`, hồ sơ ở `docs/ho-so-vong-loai` | Liên kết tới commit chốt 16:00 ngày 11/12, có đủ backend, web, tài liệu; kiểm BTC mở được (mục 3.4) |
+| 3 | Slide | `docs/HUIT-SSIIC-2026/trinh-bay/SlideVongLoai_DT38.pptx`. Bản đã điền tên, PDF và kịch bản nói đã điền lưu ngoài Git (mục 3.2) | Có | Đã có: 10 slide 16:9, dựng bằng `trinh-bay/build_slides.py`; lời nói từng slide trong `trinh-bay/kich-ban-noi.md` (9:15, gồm 2:00 demo; nhóm trưởng nói slide 1–3, 8–10, người trình bày thứ hai nói slide 4–7) và trong ghi chú slide. Số kiểm thử và số S1 đo bằng CI trên `feat/khung-du-an` `c4fa129` ngày 11/12 | Đội rà nội dung; sau khi chốt mã sửa bảng `DO` đầu `build_slides.py` theo commit chốt; dựng bản điền tên và PDF (mục 3.2) |
+| 4 | Liên kết mã nguồn | `{{LINK_REPO}}` | Có | Bản điền dùng gốc repo. Mã backend, web và runbook đã gộp vào nhánh tích hợp `feat/khung-du-an` (đầu nhánh 11/12: `c4fa129`); nhánh này chưa gộp vào `main` (PR #5 → #1 → `main`), nên trang gốc repo chưa hiện mã. Hồ sơ ở `docs/ho-so-vong-loai` | Liên kết tới commit chốt 16:00 ngày 11/12, có đủ backend, web, tài liệu; kiểm BTC mở được (mục 3.4) |
 | 5 | Video demo dự phòng | `demo-assets/video/demo-du-phong-12-12.webm` (cạnh repo) và `demo-assets/video/README.txt` | Có, nếu BTC nhận (dạng tệp hay liên kết: hỏi BTC) | Đã có. 2 phút 07 giây, 1366×768, WebM, không tiếng, 33.926.252 byte. SHA-256 `b79fe9f1a94b35d3f41aadad04fc0b1f681e41985a60006e123800995f412434` (tính lại ngày 10/12, khớp `README.txt`). Quay tự động ngày 10/12 trên bản gộp `fix/gd0-an-toan` 7756e52 + `fix/gd0-ban-do-demo` 9f1b288, OFFLINE, chỉ bộ quy tắc, dữ liệu tổng hợp | Mã đổi sau bản quay thì quay lại tối 11/12 (runbook mục 8), sửa độ dài và SHA-256 ở `README.txt` và ở bảng này |
 | 6 | Ảnh màn hình dự phòng | `demo-assets/shots/` (cạnh repo), 24 PNG | Không; dùng khi máy demo hỏng | Đã có, chụp 10/12 cùng bản gộp | Chép USB |
 | 7 | Demo offline | Laptop demo, theo `docs/HUIT-SSIIC-2026/08-runbook-demo.md` | Trình diễn tại chỗ | Lần chạy thử cuối, máy vẫn nối mạng có chủ ý: móc kiểm toán socket ghi 0 lần backend kết nối hay tra tên miền ra ngoài qua 698 yêu cầu HTTP; trình duyệt 0/522 (chạy thử) và 0/533 (quay video) yêu cầu ra ngoài. **Chưa thử rút mạng thật** | Runbook mục 2.4 tối 11/12 |
@@ -79,10 +79,16 @@ Chạy trong `docs/HUIT-SSIIC-2026/bao-cao/` (chi tiết ở `bao-cao/README.md`
 
 ### 3.2. Slide
 
-1. Mở `trinh-bay/SlideVongLoai_DT38.pptx` bằng PowerPoint. Home → Replace (`Ctrl+H`), thay lần lượt `{{TEN_SAN_PHAM}}`, `{{TEN_DE_TAI}}`, `{{GVHD}}`, `{{SV1}}` … `{{SV5}}` (token nào không có trên slide thì bỏ qua). Xem lại phần ghi chú người nói (View → Notes Page).
-2. Slide có dùng Hình 2.1, 2.2 của báo cáo thì chèn lại bản vừa dựng ở mục 3.1.
-3. Lưu bằng File → Save As thành `SlideVongLoai_DT38_nop.pptx`, rồi File → Export → PDF thành `SlideVongLoai_DT38_nop.pdf`. Lưu cả hai **ngoài repo**, ví dụ thư mục `ho-so-nop/` cạnh repo: `trinh-bay/` chưa có luật `.gitignore` cho `*_nop.*`.
-4. Đóng PowerPoint ngay sau khi xong: máy ít RAM, chạy một lệnh nặng một lúc.
+1. Sau khi chốt mã: sửa bảng `DO` ở đầu `trinh-bay/build_slides.py` theo commit chốt (số pytest, `pnpm test`, `replay-s1.json` của CI commit đó), chạy `python build_slides.py` để dựng lại bản token và commit.
+2. Dựng bản nộp **ngoài repo** bằng cùng tệp `bia.local.json` của báo cáo (`SV1` là nhóm trưởng, `SV4` là người trình bày thứ hai; khóa riêng của báo cáo như `MA_COMMIT` được bỏ qua). `--pdf` cần PowerPoint và `pywin32`; script đóng PowerPoint sau khi xuất nếu không còn tệp nào khác đang mở:
+
+   ```bash
+   cd trinh-bay
+   python build_slides.py --config <đường dẫn>/bia.local.json --out <ho-so-nop>/SlideVongLoai_DT38_nop.pptx      --script-out <ho-so-nop>/KichBanNoi_DT38.md --pdf <ho-so-nop>/SlideVongLoai_DT38_nop.pdf
+   ```
+
+3. Mở PDF xem từng trang: không chữ tràn, không còn `{{`. Hai ảnh ở slide 6 là vùng cắt, không có đầu trang web.
+4. `trinh-bay/` chưa có luật `.gitignore` cho `*_nop.*`: không ghi bản nộp vào trong repo. Máy ít RAM: chạy một lệnh nặng một lúc.
 
 ### 3.3. Kiểm không còn token
 
@@ -107,7 +113,7 @@ Sau đó chạy `git status` ở gốc repo: không được có `bia.local.json
 
 ### 3.4. Liên kết mã nguồn
 
-- Liên kết trỏ tới commit chốt 16:00 ngày 11/12 (mã commit ghi ở runbook mục 4.4), trên nhánh hoặc tag có đủ `backend/`, `web/`, `docs/`. Mã hiện nằm ở hai nhánh `fix/gd0-an-toan` và `fix/gd0-ban-do-demo`; đội gộp trước khi lấy liên kết.
+- Liên kết trỏ tới commit chốt 16:00 ngày 11/12 (mã commit ghi ở runbook mục 4.4), trên nhánh hoặc tag có đủ `backend/`, `web/`, `docs/`. Mã đã gộp ở `feat/khung-du-an`, nhưng `main` (nhánh mặc định) chưa có mã: nếu `LINK_REPO` là gốc repo thì BTC mở ra sẽ không thấy `backend/`, `web/`. Hoặc gộp lên `main`, hoặc dùng liên kết dạng `…/tree/<commit chốt>`.
 - Kiểm BTC mở được: repo công khai thì mở thử ở cửa sổ ẩn danh; repo riêng tư thì hỏi BTC tài khoản cần mời.
 - Kiểm repo không chứa họ tên, MSSV, số điện thoại thật, email gốc của BTC (các tệp này đã nằm trong `.gitignore`).
 - `docs/KHAI-BAO-SU-DUNG-AI.md` đã điền cột người rà soát.
