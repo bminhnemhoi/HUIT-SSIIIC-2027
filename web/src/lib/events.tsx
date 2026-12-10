@@ -16,11 +16,10 @@ export interface OverdueAlert {
 
 interface EventState {
   status: StreamStatus;
-  lastEventAt: number | null;
   overdue: OverdueAlert[];
 }
 
-const Ctx = createContext<EventState>({ status: "connecting", lastEventAt: null, overdue: [] });
+const Ctx = createContext<EventState>({ status: "connecting", overdue: [] });
 
 /** Khoảng đầu tiên sau lần nối đầu: backend phát lại toàn bộ sự kiện cũ (since=0), không báo động lại. */
 const HISTORY_WINDOW_MS = 1500;
@@ -33,7 +32,6 @@ const HISTORY_WINDOW_MS = 1500;
 export function EventStreamProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState<StreamStatus>("connecting");
-  const [lastEventAt, setLastEventAt] = useState<number | null>(null);
   const [overdue, setOverdue] = useState<OverdueAlert[]>([]);
 
   useEffect(() => {
@@ -58,7 +56,6 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     const track = (e: MessageEvent) => {
       const seq = Number(e.lastEventId);
       if (Number.isFinite(seq) && seq > lastSeq) lastSeq = seq;
-      setLastEventAt(Date.now());
     };
     const isHistory = () => firstConnection && Date.now() - openedAt < HISTORY_WINDOW_MS;
     const parse = <T,>(e: MessageEvent): T | null => {
@@ -145,7 +142,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     };
   }, [qc]);
 
-  const value = useMemo(() => ({ status, lastEventAt, overdue }), [status, lastEventAt, overdue]);
+  const value = useMemo(() => ({ status, overdue }), [status, overdue]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
