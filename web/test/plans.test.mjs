@@ -133,11 +133,17 @@ describe("danh sách chờ duyệt và lịch sử", () => {
 });
 
 describe("cảnh báo P1 của một phương án", () => {
-  const priorities = { a: "P1", b: "P2", c: "P1", h: "P1" };
-  const priorityOf = (id) => priorities[id];
+  // Mức và trạng thái HIỆN TẠI của sự vụ (phương án chỉ lưu mã sự vụ)
+  const incidents = {
+    a: { priority: "P1", state: "ESCALATED" },
+    b: { priority: "P2", state: "TRIAGED" },
+    c: { priority: "P1", state: "TRIAGED" },
+    h: { priority: "P1", state: "REVIEW" },
+  };
+  const incidentOf = (id) => incidents[id];
 
   test("P1 chưa có đội: một khối, nêu đủ mã, nói việc đề nghị cấp trên làm ngoài hệ thống", () => {
-    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["a", "b", "c"] }), priorityOf);
+    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["a", "b", "c"] }), incidentOf);
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0].kind, "P1_KHONG_DU_DOI");
     assert.equal(alerts[0].title, "P1 chưa có đội phù hợp");
@@ -147,7 +153,7 @@ describe("cảnh báo P1 của một phương án", () => {
   });
 
   test("P1 chờ người trực xem lại (đội được giữ) có khối riêng", () => {
-    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: [], held_for_review: ["h"] }), priorityOf);
+    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: [], held_for_review: ["h"] }), incidentOf);
     assert.deepEqual(
       alerts.map((a) => [a.kind, a.title, a.incidentIds]),
       [["P1_CHO_DUYET", "P1 chờ người trực xem lại", ["h"]]],
@@ -156,16 +162,45 @@ describe("cảnh báo P1 của một phương án", () => {
   });
 
   test("không có P1 nào thì không có cảnh báo; backend cũ thiếu held_for_review vẫn chạy", () => {
-    assert.deepEqual(planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["b"] }), priorityOf), []);
-    assert.deepEqual(planP1Alerts(plan("x", NO_ORDERS), priorityOf), []);
+    assert.deepEqual(planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["b"] }), incidentOf), []);
+    assert.deepEqual(planP1Alerts(plan("x", NO_ORDERS), incidentOf), []);
   });
 
   test("sự vụ không còn trong hàng đợi (không rõ mức) thì không bị gán là P1", () => {
-    assert.deepEqual(planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["mat"] }), priorityOf), []);
+    assert.deepEqual(planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["mat"] }), incidentOf), []);
+  });
+
+  test("P1 đã có đội hoặc đã đóng sau lần đề xuất thì không còn cảnh báo thiếu đội", () => {
+    const later = {
+      d: { priority: "P1", state: "PROPOSED" },
+      e: { priority: "P1", state: "ASSIGNED" },
+      f: { priority: "P1", state: "EN_ROUTE" },
+      g: { priority: "P1", state: "RESOLVED" },
+      k: { priority: "P1", state: "REJECTED" },
+      m: { priority: "P1", state: "BLOCKED" }, // đội không tới được: vẫn chưa có đội
+    };
+    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["d", "e", "f", "g", "k", "m"] }), (id) => later[id]);
+    assert.deepEqual(
+      alerts.map((a) => [a.kind, a.incidentIds]),
+      [["P1_KHONG_DU_DOI", ["m"]]],
+    );
+  });
+
+  test("P1 đã được xem lại (rời hàng chờ duyệt) thì không còn khối chờ xem lại", () => {
+    const later = { h1: { priority: "P1", state: "TRIAGED" }, h2: { priority: "P1", state: "ASSIGNED" } };
+    assert.deepEqual(planP1Alerts(plan("x", { ...NO_ORDERS, held_for_review: ["h1", "h2"] }), (id) => later[id]), []);
+  });
+
+  test("P1 chờ xem lại chưa rõ trạng thái (danh sách sự vụ chưa tải) thì vẫn nêu theo phương án", () => {
+    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, held_for_review: ["chua-tai"] }), () => undefined);
+    assert.deepEqual(
+      alerts.map((a) => [a.kind, a.incidentIds]),
+      [["P1_CHO_DUYET", ["chua-tai"]]],
+    );
   });
 
   test("lời cảnh báo là tiếng Việt, không lộ mã", () => {
-    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["a"], held_for_review: ["h"] }), priorityOf);
+    const alerts = planP1Alerts(plan("x", { ...NO_ORDERS, unassigned: ["a"], held_for_review: ["h"] }), incidentOf);
     assert.equal(alerts.length, 2);
     for (const a of alerts) {
       assert.doesNotMatch(a.title + a.text, /[A-Z]{2,}_[A-Z]/, a.kind);

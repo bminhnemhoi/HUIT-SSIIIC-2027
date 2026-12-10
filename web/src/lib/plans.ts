@@ -1,4 +1,4 @@
-import type { DispatchPlan, Priority } from "@/lib/api/types";
+import type { DispatchPlan, IncidentView, Priority } from "@/lib/api/types";
 import { ALERT_TITLE_VI } from "@/lib/vocab";
 
 /**
@@ -74,22 +74,39 @@ const P1_WAITING_REVIEW_TEXT =
   "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội phù hợp được giữ cho sự vụ này, không giao cho sự vụ " +
   "khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại.";
 
+/** Sự vụ ở các trạng thái này đã có đội (hoặc đang được đề xuất đội) hay đã đóng: cảnh báo thiếu đội cũ hết đúng. */
+const PAST_NO_TEAM: ReadonlySet<IncidentView["state"]> = new Set([
+  "PROPOSED",
+  "ASSIGNED",
+  "EN_ROUTE",
+  "RESOLVED",
+  "REJECTED",
+]);
+
 /**
- * Cảnh báo P1 của một phương án, gom theo loại. P1 chưa có đội lấy từ `unassigned` theo mức hiện tại của sự vụ (không
- * rõ mức thì không coi là P1); P1 chờ người trực xem lại lấy từ `held_for_review` (backend cũ không có trường này).
+ * Cảnh báo P1 của một phương án, gom theo loại, theo mức và trạng thái HIỆN TẠI của sự vụ (phương án chỉ lưu mã):
+ * - P1 chưa có đội: từ `unassigned`, bỏ sự vụ không rõ mức, không còn là P1, hoặc từ đó đã có đội hay đã đóng;
+ * - P1 chờ người trực xem lại: từ `held_for_review` (backend cũ không có trường này), bỏ sự vụ đã rời hàng chờ duyệt.
+ *   Chưa rõ trạng thái (danh sách sự vụ chưa tải) thì vẫn nêu theo phương án.
  */
 export function planP1Alerts(
   plan: Pick<DispatchPlan, "unassigned" | "held_for_review">,
-  priorityOf: (incidentId: string) => Priority | null | undefined,
+  incidentOf: (incidentId: string) => Pick<IncidentView, "priority" | "state"> | undefined,
 ): PlanAlert[] {
   const out: PlanAlert[] = [];
-  const noTeam = plan.unassigned.filter((id) => priorityOf(id) === "P1");
+  const noTeam = plan.unassigned.filter((id) => {
+    const inc = incidentOf(id);
+    return inc?.priority === "P1" && !PAST_NO_TEAM.has(inc.state);
+  });
   if (noTeam.length) {
     out.push({ kind: "P1_KHONG_DU_DOI", title: ALERT_TITLE_VI.P1_KHONG_DU_DOI, text: P1_NO_TEAM_TEXT, incidentIds: noTeam });
   }
-  const held = plan.held_for_review ?? [];
+  const held = (plan.held_for_review ?? []).filter((id) => {
+    const state = incidentOf(id)?.state;
+    return state === undefined || state === "REVIEW";
+  });
   if (held.length) {
-    out.push({ kind: "P1_CHO_DUYET", title: ALERT_TITLE_VI.P1_CHO_DUYET, text: P1_WAITING_REVIEW_TEXT, incidentIds: [...held] });
+    out.push({ kind: "P1_CHO_DUYET", title: ALERT_TITLE_VI.P1_CHO_DUYET, text: P1_WAITING_REVIEW_TEXT, incidentIds: held });
   }
   return out;
 }

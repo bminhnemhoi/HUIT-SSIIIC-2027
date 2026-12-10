@@ -306,8 +306,9 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
   khói), backend trả 409 và giao diện hiện nguyên lời của backend; bấm “Làm mới dữ liệu demo” trước (cần backend có
   hợp đồng C4).
 - **Cảnh báo P1 trên màn Điều động dựng lại từ phương án:** phương án chỉ lưu mã các sự vụ chưa có đội, nên khối
-  “P1 chưa có đội phù hợp” theo mức **hiện tại** của sự vụ. Người đã đổi mức sau lần đề xuất thì khối đi theo mức mới;
-  cảnh báo gốc vẫn nằm trong nhật ký (`ALERT:P1_KHONG_DU_DOI`, `ALERT:P1_CHO_DUYET`).
+  “P1 chưa có đội phù hợp” theo mức và trạng thái **hiện tại** của sự vụ. Người đã đổi mức sau lần đề xuất thì khối đi
+  theo mức mới; sự vụ từ đó đã có đội (đề xuất, giao, đang tới) hay đã đóng thì rời khối, và P1 đã được xem lại thì rời
+  khối “P1 chờ người trực xem lại”. Cảnh báo gốc vẫn nằm trong nhật ký (`ALERT:P1_KHONG_DU_DOI`, `ALERT:P1_CHO_DUYET`).
 - **Chưa sửa từng lệnh điều động:** người chỉ huy chỉ chọn duyệt hay không từng lệnh; đổi đội cho một lệnh (F14 tiêu
   chí 3) cần backend hỗ trợ.
 - **Chưa hiện tin gốc** (văn bản đã che PII) trong bảng bằng chứng (F12 tiêu chí 4): API chi tiết chưa trả trường này.

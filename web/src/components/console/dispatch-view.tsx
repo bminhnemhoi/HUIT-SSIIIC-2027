@@ -306,7 +306,7 @@ function PlanCard({
           </div>
         )}
 
-        <UnassignedBlock plan={plan} incById={incById} priorityOf={(id) => incById.get(id)?.priority} />
+        <UnassignedBlock plan={plan} incById={incById} />
 
         {canDecide(plan) && (
           <div className="space-y-2 border-t border-rule pt-3">
@@ -374,7 +374,7 @@ function NoOrderDetail({
   return (
     <details open={open} className="text-xs">
       <summary className="cursor-pointer text-ink-soft select-none hover:text-ink">{summary}</summary>
-      <UnassignedBlock plan={plan} incById={incById} priorityOf={priorityOf} className="mt-1.5" />
+      <UnassignedBlock plan={plan} incById={incById} className="mt-1.5" />
     </details>
   );
 }
@@ -383,15 +383,13 @@ function NoOrderDetail({
 function UnassignedBlock({
   plan,
   incById,
-  priorityOf,
   className,
 }: {
   plan: DispatchPlan;
   incById: Map<string, IncidentView>;
-  priorityOf: (id: string) => Priority | null | undefined;
   className?: string;
 }) {
-  const alerts = planP1Alerts(plan, priorityOf);
+  const alerts = planP1Alerts(plan, (id) => incById.get(id));
   if (plan.unassigned.length === 0 && alerts.length === 0) return null;
   return (
     <div className={cn("space-y-2", className)}>
