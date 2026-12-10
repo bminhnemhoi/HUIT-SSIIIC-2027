@@ -28,10 +28,11 @@ Sự kiện SSE mới trên kênh `GET /api/events`:
 
 ```text
 event: alert
-data: {"kind": "P1_KHONG_DU_DOI", "incident_id": "inc_…", "plan_id": "plan_…"}
+data: {"kind": "P1_KHONG_DU_DOI", "incident_id": "inc_…", "plan_id": "plan_…", "message_vi": "…"}
 ```
 
-Loại `P1_QUA_HAN` (có sẵn) giữ nguyên. `web/src/lib/events.tsx` (112-128) thêm nhánh cho loại mới: thông báo
+Đã có từ PR #46 (merge `756a361`): `message_vi` nói rõ GĐ0 chưa có lệnh đề nghị cấp trên trong hệ thống, người chỉ huy
+đề nghị qua kênh chỉ huy. Loại `P1_QUA_HAN` (có sẵn) giữ nguyên. `web/src/lib/events.tsx` (112-128) thêm nhánh cho loại mới: thông báo
 nổi tối thiểu "P1 chưa có đội xã phù hợp" kèm mã phiếu (T011); phần hiển thị đầy đủ trong bảng điều động thuộc F14.
 
 ## 3. Endpoint mới ở GĐ1 (đề xuất, F14 làm giao diện)

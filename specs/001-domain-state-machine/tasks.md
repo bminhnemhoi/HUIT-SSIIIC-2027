@@ -49,14 +49,14 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 - [x] T003 [US1] [GĐ0] [Vai E] [~2h] Kiểm thử I1, I2, I6, I7 trên hàm chuyển và trên luồng bàn trực — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i1_only_commander_assigns, ::test_i2_confirmed_requires_successful_callback, ::test_i6_only_humans_reject, ::test_i7_one_ledger_entry_per_transition; backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition
 - [ ] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-01: TRIAGED sang ASSIGNED bị từ chối và độ dài nhật ký không đổi — backend/tests/test_state_machine.py — DoD: test_triaged_to_assigned_rejected_without_ledger_entry có trong tệp và xanh (khóa hồi quy, hành vi đã đúng ở state_machine.py:61-62)
 - [ ] T005 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử tĩnh AC-F01-09 duyệt cây cú pháp mã nghiệp vụ, báo mọi phép gán thuộc tính state ngoài hàm chuyển — backend/tests/test_state_machine.py — DoD: test_no_direct_state_assignment_outside_state_machine đỏ và chỉ ra service/center.py:293
-- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-10 phần hàm chuyển: hệ thống, mô hình, truc_xa vào ESCALATED bị từ chối; chi_huy được — backend/tests/test_state_machine.py — DoD: test_only_commander_escalates đỏ trên mã hiện tại
+- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-10 phần hàm chuyển: hệ thống, mô hình, truc_xa vào ESCALATED bị từ chối; chi_huy được — backend/tests/test_state_machine.py — DoD: test_only_a_commander_escalates_and_only_a_human_closes_an_escalation (đã có trên feat/khung-du-an từ PR #46, thử hệ thống và truc_xa) có thêm ca tác nhân MODEL bị từ chối với mã I4 và xanh
 - [ ] T007 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử luồng AC-F01-10: một đội, hai sự vụ P1 ở TRIAGED, đề xuất điều động; sự vụ thiếu đội ở lại TRIAGED, có đúng một bản ghi ALERT:P1_KHONG_DU_DOI, có một sự kiện alert loại P1_KHONG_DU_DOI, nhật ký không có STATE:TRIAGED->ESCALATED mang tác nhân hệ thống (phần đề xuất lại sau khi giải phóng đội thuộc F03, PR #7; không viết lại ở đây) — backend/tests/test_center_flow.py — DoD: test_p1_without_team_stays_triaged_with_one_alert khẳng định đủ bốn ý trên và đỏ trên mã hiện tại
 
 ### Cài đặt
 
 - [ ] T008 [US1] [GĐ0] [Vai B] [~0.5h] Sự vụ mới bắt đầu ở RECEIVED: đổi mặc định ở models.py:200, bỏ state=CLUSTERED ở fusion/dedup.py:236, xóa phép gán ở center.py:293 — backend/src/cuunan/service/center.py — DoD: T005 xanh; test_full_rescue_flow và test_ledger_has_one_entry_per_transition vẫn xanh
-- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thêm điều kiện chỉ người chỉ huy vào ESCALATED trong check_invariants, thông điệp tiếng Việt có dấu — backend/src/cuunan/domain/state_machine.py — DoD: T006 xanh; mọi ca cũ của test_state_machine.py xanh
-- [ ] T010 [US1] [GĐ0] [Vai B] [~1h] Sửa step_propose: bỏ lời gọi chuyển P1 thiếu đội sang ESCALATED (center.py:618-622), thay bằng một bản ghi ALERT:P1_KHONG_DU_DOI (dữ liệu kèm plan_id, priority) và một sự kiện alert cùng loại cho mỗi sự vụ trong mỗi phương án; vào cùng commit với T009, vì gộp T009 riêng thì step_propose ném TransitionError cho mọi P1 thiếu đội; F03 (PR #7) không làm việc này — backend/src/cuunan/service/center.py — DoD: T006 và T007 xanh trong cùng commit; phát lại S1 có 0 sự vụ ESCALATED và 0 lỗi TransitionError
+- [x] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thêm điều kiện chỉ người chỉ huy vào ESCALATED trong check_invariants, thông điệp tiếng Việt có dấu bắt đầu bằng mã I4 — backend/src/cuunan/domain/state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation (tác nhân hệ thống và truc_xa bị từ chối với mã I4, chi_huy được; đây là kiểm thử T006 dưới tên thật); backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own; mã ở state_machine.py:74-77, điều kiện người chỉ huy ở Actor.is_commander (state_machine.py:49-51), số dòng theo merge 756a361; commit 3689313, gộp vào feat/khung-du-an qua PR #46 (merge 756a361), CI xanh nên các ca cũ của test_state_machine.py xanh. Tác nhân MODEL bị chặn vì is_commander đòi tác nhân là người, nhưng chưa có ca kiểm thử riêng (còn ở T006)
+- [x] T010 [US1] [GĐ0] [Vai B] [~1h] Sửa step_propose: bỏ lời gọi chuyển P1 thiếu đội sang ESCALATED, thay bằng một bản ghi ALERT:P1_KHONG_DU_DOI (tác nhân hệ thống dieu-dong, dữ liệu kèm plan_id và state) và một sự kiện alert cùng loại (kind, incident_id, plan_id, message_vi) cho mỗi P1 trong unassigned của mỗi phương án; cùng commit với T009 — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free (sự vụ ở lại TRIAGED, đúng một bản ghi ALERT:P1_KHONG_DU_DOI mang plan_id của phương án, đúng một sự kiện alert, được giao khi có đội rảnh; đây là kiểm thử T007 dưới tên thật), backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own (không có bản ghi nào vào ESCALATED); backend/tests/test_replay.py::test_s1_scenario_safety_bar (phát lại S1 không lỗi; mô tả PR #46 ghi replay_errors rỗng); mã ở center.py:916-919 và :944-963 (merge 756a361); T009 và T010 cùng commit 3689313, tên cảnh báo đổi theo D2 ở commit 01fba90, gộp qua PR #46 (merge 756a361). Lệch bản đặc tả cũ: dữ liệu kèm là plan_id và state thay cho plan_id và priority, vì cảnh báo chỉ phát cho P1
 - [ ] T011 [US1] [GĐ0] [Vai D] [~0.5h] Bàn trực hiện thông báo nổi tối thiểu cho sự kiện alert loại P1_KHONG_DU_DOI kèm mã phiếu; phần hiển thị đầy đủ trong bảng điều động thuộc F14 — web/src/lib/events.tsx — DoD: pnpm lint và pnpm typecheck sạch; thông báo hiện khi phát lại S1
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
@@ -226,8 +226,6 @@ Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị c�
 - T023 · Vai B · ~0.5h · _retriage gọi keep_p1_floor
 - T006 · Vai E · ~0.5h · kiểm thử chỉ chỉ huy vào ESCALATED
 - T007 · Vai E · ~1h · kiểm thử luồng P1 thiếu đội ở lại hàng chờ, một cảnh báo
-- T009 · Vai B · ~0.5h · điều kiện ESCALATED trong check_invariants
-- T010 · Vai B · ~1h · sửa step_propose bỏ tự leo thang, ghi cảnh báo thiếu đội
 - T011 · Vai D · ~0.5h · thông báo nổi P1_KHONG_DU_DOI
 - T013 · Vai E · ~0.5h · kiểm thử tọa độ ngoài vùng
 - T014 · Vai E · ~0.5h · kiểm thử ghim ngoài vùng thành NEED_INFO
@@ -243,8 +241,8 @@ Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị c�
 - T047 · Vai E · ~0.5h · quickstart OFFLINE
 - T048 · Vai B · ~0.5h · cập nhật Hiện trạng
 
-Tải theo vai: Vai B 6h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 14h cho 22 việc. Phần không được cắt (ba lỗi an
-toàn: T020–T023, T006, T007, T009, T010) là 6h, trong đó Vai B 3h. Vai B còn việc GĐ0 ở F02, F03,
+Tải theo vai: Vai B 4,5h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 12,5h cho 20 việc. Phần không được cắt (ba lỗi an
+toàn: T020–T023, T006, T007) là 4,5h, trong đó Vai B 1,5h; T009 và T010 đã xong (PR #46, merge 756a361). Vai B còn việc GĐ0 ở F02, F03,
 F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt theo thứ tự ưu tiên ở trên.
 
 ### GĐ1 (13/12 → 07/01)
@@ -286,7 +284,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 | AC-F01-07 | `backend/tests/test_state_machine.py::test_i6_only_humans_reject` | T003 |
 | AC-F01-08 | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | T003 |
 | AC-F01-09 | `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine` | T005 |
-| AC-F01-10 | `backend/tests/test_state_machine.py::test_only_commander_escalates`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` | T006, T007, T010 |
+| AC-F01-10 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` | T006, T007, T009, T010, T011 |
 | AC-F01-11 | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back` | T013 |
 | AC-F01-12 | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` | T014 |
 | AC-F01-13 | `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | T012 |
