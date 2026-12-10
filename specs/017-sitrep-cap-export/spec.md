@@ -31,6 +31,10 @@ quan trong tasks.md.
 - H: Mẫu báo cáo nhanh nào? → Đ: GĐ0 dùng mẫu của đội (mục 1 đến 8 hiện có). GĐ1 đối chiếu với mẫu thật khi xin được qua
   phỏng vấn người thực hành (issue #3); chưa có mẫu thật trước 07/01 thì AC-F17-13 giữ "Chưa" kèm lý do. Căn cứ: đội chưa
   có mẫu chính thức của Ban Chỉ huy Phòng thủ dân sự; không tự dựng một mẫu rồi gọi là mẫu chính thức.
+- H: Báo cáo nhanh có dòng "DIỄN TẬP" khi chạy ở phòng diễn tập của F35 (GĐ2+) không? → Đ: Có. Khi `run_mode == drill`,
+  dòng đầu tiên của báo cáo nhanh (trên màn hình, bản in và tệp xuất) là "DIỄN TẬP: không phải tình hình thật", và bản
+  tin CAP luôn là `Exercise` (FR-008 đã có). Dòng đặt ở bước lập báo cáo chung, nên F35 không cần tự thêm ở bước xuất
+  riêng. Căn cứ: Tiến hỏi ở PR #39 (F35, câu Q8).
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -148,6 +152,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - Dữ liệu là tổng hợp (demo): trạng thái CAP luôn là `Exercise`; chỉ đặt `Actual` khi vận hành thật với dữ liệu thật, có chỉ huy duyệt (POL-006).
 - Sự vụ P1 ở `ESCALATED`: vẫn tính là "P1 chưa có đội", đếm cùng một tập với bàn trực (F12); dòng "đã đề nghị cấp trên hỗ trợ" là một phần của số đó.
 - Báo cáo lập trong lúc phát lại kịch bản: ghi nguồn là kịch bản tổng hợp và CAP giữ `Exercise` (F04).
+- Báo cáo lập ở phòng diễn tập của F35 (GĐ2+): dòng đầu "DIỄN TẬP: không phải tình hình thật" và CAP giữ `Exercise` (FR-016).
 - Hai người cùng bấm duyệt một bản: chỉ một bản ghi duyệt có hiệu lực, người sau nhận thông báo "đã được duyệt".
 - Chỉ huy duyệt rồi dữ liệu kho đổi trước khi xuất: bản xuất đúng với bản đã duyệt (FR-005).
 - Văn bản có ký tự tiếng Việt, dấu và ký hiệu đặc biệt: tệp CAP vẫn hợp lệ, hiển thị đúng.
@@ -172,6 +177,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **FR-013**: Hai điểm xuất báo cáo PHẢI đòi danh tính và vai trò (F26); bản nháp nội bộ chỉ cho cán bộ trực, chỉ huy và quản trị xem.
 - **FR-015**: Báo cáo PHẢI in mã băm gốc của nhật ký quyết định và thời điểm lấy mã; việc đối chiếu với nhật ký PHẢI phát hiện được bản ghi bị sửa. [GĐ1] (AC-F17-16, AC-F17-17)
 - **FR-014**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo trên tập kiểm thử đóng băng (AG8).
+- **FR-016**: Khi chạy ở phòng diễn tập (F35), báo cáo nhanh PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" trên màn hình, bản in và tệp xuất, và CAP PHẢI là `Exercise`; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
 
 ### Thực thể chính (Key Entities)
 

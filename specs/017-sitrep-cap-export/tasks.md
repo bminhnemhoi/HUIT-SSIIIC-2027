@@ -155,6 +155,8 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 1 và 2 đạt
 - [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 2 và 6 — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F17 vào bảng quyền của F26 (tạo nháp: `truc_xa`, `chi_huy`, `quan_tri`; duyệt và xuất ra ngoài: `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
+- [ ] T034 [GĐ2+] [Vai E] [~0.5h] Viết kiểm thử: khi `run_mode == drill` báo cáo nhanh có dòng đầu "DIỄN TẬP: không phải tình hình thật" ở bản hiển thị và bản xuất, CAP là `Exercise`; khi vận hành thật không có dòng này — backend/tests/test_sitrep_numbers.py — DoD: test_drill_banner_only_in_drill_room đỏ
+- [ ] T035 [GĐ2+] [Vai B] [~0.5h] Thêm dòng "DIỄN TẬP" ở bước lập báo cáo chung theo FR-016, đọc `run_mode` của F35 — backend/src/cuunan/reports/sitrep.py — DoD: T034 xanh; báo chủ F35 bỏ phần báo cáo ở F35-T031
 
 ---
 
@@ -198,6 +200,11 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 - T029 · Vai D · ~2h · kiểm thử trình duyệt
 - T032 · Vai E · ~1h · quickstart phần GĐ1
 - T033 · Vai A · ~0.5h · bảng quyền F26
+
+### GĐ2+ (sau Chung kết)
+
+- T034 · Vai E · ~0.5h · kiểm thử dòng DIỄN TẬP trên báo cáo
+- T035 · Vai B · ~0.5h · dòng DIỄN TẬP ở bước lập báo cáo
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
