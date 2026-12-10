@@ -2,13 +2,15 @@
 
 Thứ tự ưu tiên khi nhiều luật cùng áp dụng: CHAN > HOI_NGUOI > CHO_PHEP. Hành động mà
 không luật nào áp dụng thì mặc định CHO_PHEP (luật được viết theo kiểu liệt kê điều cấm).
-Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định.
+Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định, theo đồng hồ của hệ thống (giờ kịch bản
+khi đang phát lại) để không lẫn giờ máy giữa các dòng khác.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
@@ -57,9 +59,15 @@ class PolicyViolationError(PermissionError):
 
 
 class PolicyEngine:
-    def __init__(self, ledger: DecisionLedger | None = None, rules: tuple[Rule, ...] = RULES) -> None:
+    def __init__(
+        self,
+        ledger: DecisionLedger | None = None,
+        rules: tuple[Rule, ...] = RULES,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         self._ledger = ledger
         self._rules = rules
+        self._clock = clock  # None: nhật ký tự lấy giờ máy
 
     def check(self, action: ProposedAction) -> PolicyDecision:
         verdicts = tuple(v for rule in self._rules if (v := rule(action)) is not None)
@@ -77,6 +85,7 @@ class PolicyEngine:
                     "by": f"{action.actor_kind}:{action.actor_id}",
                     "rules": [v.model_dump(mode="json") for v in verdicts if v.verdict != Verdict.CHO_PHEP],
                 },
+                at=self._clock() if self._clock is not None else None,
             )
         return decision
 

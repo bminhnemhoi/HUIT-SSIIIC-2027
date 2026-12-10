@@ -187,8 +187,9 @@ class CommandCenter:
     ) -> None:
         self.settings = s = settings or get_settings()
         ref = s.data_dir / "reference"
+        self._clock = clock or (lambda: datetime.now(UTC))
         self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
-        self.policy = PolicyEngine(self.ledger)
+        self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
         self.vault = PiiVault()
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
@@ -204,7 +205,6 @@ class CommandCenter:
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
-        self._clock = clock or (lambda: datetime.now(UTC))
         self.load_teams()
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
 

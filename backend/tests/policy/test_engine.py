@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from cuunan.domain.enums import ActorKind, Verdict
@@ -34,6 +36,19 @@ def test_non_allow_verdicts_are_logged_and_enforce_raises():
         engine.enforce(_action())
     assert [e.action for e in ledger] == ["POLICY:CHAN"]
     assert ledger.verify()
+
+
+def test_logged_verdicts_use_the_engine_clock():
+    """Nhật ký dùng giờ của hệ thống (giờ kịch bản khi phát lại), không lẫn giờ máy giữa các dòng khác."""
+    ledger = DecisionLedger()
+    scenario_time = datetime(2025, 11, 19, 14, 0, tzinfo=UTC)
+    engine = PolicyEngine(
+        ledger,
+        rules=(lambda a: PolicyVerdict(rule_id="X", verdict=Verdict.HOI_NGUOI, reason_vi="hỏi"),),
+        clock=lambda: scenario_time,
+    )
+    engine.check(_action())
+    assert [e.at for e in ledger] == [scenario_time]
 
 
 def test_hard_rules_still_hold_with_full_registry():
