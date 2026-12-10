@@ -13,7 +13,7 @@ from cuunan.domain.enums import (
     Vulnerable,
 )
 from cuunan.domain.models import RawMessage
-from cuunan.fusion.evidence import VerificationStatus, verification_status
+from cuunan.fusion.evidence import W_CALLBACK, VerificationStatus, verification_status
 from cuunan.nlp.normalize import fold
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision, ReviewDecision
@@ -742,6 +742,8 @@ def test_flag_visible_and_changes_nothing(settings, center, clock):
 def test_callback_before_triage_confirms(center, operator):
     """Gọi lại đến trước bước xếp mức (dựng bằng hai bước đầu của luồng tiếp nhận): sự vụ đi UNCONFIRMED → CONFIRMED,
     có bản ghi CALLBACK và bản ghi chuyển trạng thái đều mang mã người gọi."""
+    # Ngoại lệ có chủ ý so với AGENTS.md mục 4 (đi qua supervisor): luồng thật xếp mức ngay sau khi gộp nên không có
+    # đường công khai nào dừng giữa gộp và xếp mức; ca UNCONFIRMED → CONFIRMED chỉ dựng được bằng hai bước đầu.
     msg = RawMessage(channel=Channel.ZALO, received_at=center.now(), text=MSG_B)
     center.store.messages[msg.msg_id] = msg
     center.step_extract(msg.msg_id)
@@ -772,7 +774,7 @@ def test_callback_on_triaged_marks_verified_without_transition(center, operator)
     after = center.incident(r.incident_id)
     entries = list(center.ledger)[mark:]
 
-    assert after.credibility == min(1.0, round(c_before + 0.30, 3))
+    assert after.credibility == min(1.0, round(c_before + W_CALLBACK, 3))
     assert after.triage is not None
     assert after.triage.category == priority_before == Priority.P1
     assert after.state == S.TRIAGED

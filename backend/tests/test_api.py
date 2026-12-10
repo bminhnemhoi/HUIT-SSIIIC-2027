@@ -387,9 +387,10 @@ def test_verification_mark_after_confirmed_callback(client):
     after = client.get(f"/api/incidents/{iid}").json()
     assert after["state"] == "ASSIGNED"
     assert after["verification"] == "da_xac_minh"  # nhãn giữ qua các bước xử lý sau
-    client.post(
+    wrong_call = client.post(
         f"/api/incidents/{iid}/callback", json={"result": "sai_thong_tin", "note": "báo nhầm"}, headers=TRUC
     )
+    assert wrong_call.status_code == 200
     wrong = client.get(f"/api/incidents/{iid}").json()
     assert wrong["verification"] == "goi_lai_bao_sai"
     assert wrong["verification_vi"] == "gọi lại báo sai thông tin"
