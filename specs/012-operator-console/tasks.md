@@ -81,7 +81,7 @@ tin vào và sự vụ; nhãn "P1 quá hạn" đúng sự thật; có số đo t
 
 ### Cài đặt
 
-- [ ] T017 [US1] [GĐ0] [Vai B] [~0,5h] events_since trả từ đầu khi since lớn hơn số cuối của kho — backend/src/cuunan/store/memory.py — DoD: T012 xanh; uv run pytest -q và uv run pyright src sạch
+- [x] T017 [US1] [GĐ0] [Vai B] [~0,5h] Luồng sự kiện báo làm lại và trả mọi sự kiện từ đầu khi since lớn hơn số cuối của kho hoặc client mang mã phiên của lần khởi động khác — backend/src/cuunan/store/memory.py — bằng chứng: backend/tests/test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted, backend/tests/test_event_stream.py::test_client_ahead_of_a_restarted_backend_gets_reset_then_everything (thay cho test_events_since_beyond_last_seq_restarts mà DoD cũ ghi); bản sửa nằm ở MemoryStore.stream, events_since giữ nguyên; commit 427fbb4, gộp vào feat/khung-du-an ở 756a361 (PR #46, CI xanh)
 - [ ] T018 [US1] [GĐ0] [Vai B] [~0,5h] /health thêm trường messages là số tin trong kho — backend/src/cuunan/api/main.py — DoD: T013 xanh; chạy pnpm gen:api để cập nhật kiểu ở web
 - [ ] T019 [US1] [GĐ0] [Vai B] [~0,5h] Giao diện nối lại: lần mở lại luồng thì làm mới mọi truy vấn; số thứ tự theo số máy chủ gửi kể cả khi nhỏ hơn số đã thấy; "Cập nhật trực tiếp" chỉ hiện khi luồng đang mở — web/src/lib/events.tsx — DoD: quickstart.md bước 5 đạt khi kiểm tay (tắt rồi bật máy chủ, gửi tin, sự vụ hiện ≤ 10 giây không tải lại trang); pnpm lint và pnpm typecheck sạch
 - [ ] T020 [US1] [GĐ0] [Vai B] [~0,5h] Bộ đếm "N tin vào · M sự vụ (K đang mở)" ở đầu hàng đợi, đọc từ /health và danh sách sự vụ — web/src/components/console/queue.tsx — DoD: ca "bo dem tin vao" của T014 xanh
@@ -269,7 +269,6 @@ Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm v
 
 - T001 · Vai E · ~1h · tải nền bản đồ, chép USB (tối 10/12, cần Internet)
 - T012 · Vai B · ~0,5h · kiểm kho mới nhận since cũ (đỏ)
-- T017 · Vai B · ~0,5h · events_since trả từ đầu khi since vượt số cuối
 - T019 · Vai B · ~0,5h · giao diện nối lại, làm mới mọi truy vấn
 - T002 · Vai D · ~0,5h · móc kiểm thử bản đồ
 - T028 · Vai E · ~2h · kiểm thử trình duyệt bản đồ ngoại tuyến (đỏ)

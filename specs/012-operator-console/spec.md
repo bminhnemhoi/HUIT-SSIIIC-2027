@@ -556,7 +556,7 @@ Công tắc đổi chế độ và việc tự hạ chế độ thuộc F19 (PR 
 | AC-F12-02 | Một phần | Kiểm thử khói chặn yêu cầu ra ngoài nhưng chỉ kiểm khung bản đồ và tự bỏ qua khi máy chủ tắt `web/e2e/smoke.spec.ts:17-19`, `web/e2e/smoke.spec.ts:25-61`; chưa có tệp nền, thư mục chỉ có `web/public/tiles/README.md`; bản đồ lui về lưới trơn `web/src/components/map/incident-map.tsx:144-155` | T001, T002, T028 |
 | AC-F12-03 | Một phần | Khóa xếp ở máy chủ `backend/src/cuunan/triage/scoring.py:274-279`, `backend/src/cuunan/service/center.py:783-784`; giao diện nối sự vụ mới vào cuối rồi tải lại sau 0,4 giây `web/src/lib/events.tsx:84-94`; chưa có kiểm thử | T011, T016, T023 |
 | AC-F12-04 | Một phần | Địa chỉ mới, tên cũ, nhãn nguồn `web/src/components/console/incident-detail.tsx:98-104`; lý do và luật `web/src/components/console/incident-detail.tsx:129-150`; bằng chứng kèm nguồn `web/src/components/console/incident-detail.tsx:197-219`; nhãn chế độ `web/src/components/app-header.tsx:112-128`; chi tiết không trả văn bản tin và mã bằng chứng được trích `backend/src/cuunan/service/views.py:47-68` | T024, T025, T026, T027 |
-| AC-F12-05 | Một phần | Nối lại sau 3 giây với số thứ tự cũ `web/src/lib/events.tsx:41`, `web/src/lib/events.tsx:129-136`; máy chủ mới đếm lại từ 0 và chỉ gửi sự kiện có số lớn hơn số cũ `backend/src/cuunan/store/memory.py:34-47` | T012, T017, T019, T015, T016, T022 |
+| AC-F12-05 | Một phần | Giao diện (f79e2cc) nối lại sau 3 giây với số thứ tự cũ `web/src/lib/events.tsx:41`, `web/src/lib/events.tsx:129-136`; bản sửa giao diện (T019) nằm ở PR #47, chưa gộp. Phía máy chủ đã sửa (T017, đối chiếu lại trên `feat/khung-du-an` commit 756a361): luồng sự kiện báo làm lại và gửi lại từ đầu khi since lớn hơn số cuối hoặc khác mã phiên (`MemoryStore.stream`, commit 427fbb4); kiểm bằng `test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted`, `test_event_stream.py::test_client_ahead_of_a_restarted_backend_gets_reset_then_everything` | T012, T019, T015, T016, T022 |
 | AC-F12-06 | Chưa | — | T013, T014, T018, T020 |
 | AC-F12-07 | Một phần | Danh sách quá hạn chỉ thêm, không bớt `web/src/lib/events.tsx:112-119`; đếm cả sự vụ đã có đội `web/src/components/console/queue.tsx:105-110`, `web/src/components/console/queue.tsx:246`; chi tiết chỉ xét chưa đóng `web/src/components/console/incident-detail.tsx:117` | T014, T021, T016 |
 | AC-F12-08 | Một phần | Khóa xếp chỉ dùng mức và U, không dùng độ tin cậy `backend/src/cuunan/triage/scoring.py:274-279`; chưa có kiểm thử | T011 |
@@ -589,3 +589,7 @@ Ghi chú đối chiếu:
 - Nhãn "ma trận tính sẵn" sai ở màn điều động (`web/src/components/console/dispatch-view.tsx:192`) thuộc F14.
 - User Story 7 (AC-F12-21 đến AC-F12-23, FR-020 đến FR-022, SC-009, SC-010, T061 đến T066) do Tiến bổ sung ngày
   10/12/2026 khi đối chiếu với bản spec F12 của mình; đối chiếu mã cùng commit f79e2cc.
+- Tối 10/12/2026, dòng AC-F12-05 được đối chiếu lại trên `feat/khung-du-an` ở merge commit 756a361 (PR #46 đã gộp),
+  các dòng khác vẫn theo f79e2cc. Tệp `test_event_stream.py` có trên nhánh đó nhưng chưa có trên nhánh spec này (tách
+  từ f79e2cc), nên bảng ghi tên tệp trần cùng commit thay cho đường dẫn đầy đủ. Kiểm thử và mã của phía máy chủ vào
+  cùng một commit (427fbb4).
