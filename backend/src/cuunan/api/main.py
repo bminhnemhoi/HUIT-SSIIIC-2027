@@ -30,6 +30,7 @@ from cuunan.api.schemas import (
     ReplayIn,
     TeamUpdateIn,
 )
+from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
@@ -112,6 +113,13 @@ async def _not_found(_: Request, exc: NotFoundError) -> Response:
 @app.exception_handler(PolicyViolationError)
 async def _policy(_: Request, exc: PolicyViolationError) -> Response:
     body = {"detail": str(exc), "verdict": exc.decision.verdict.value, "rules": exc.decision.reasons_vi}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
+
+
+@app.exception_handler(RoleDeniedError)
+async def _role_denied(_: Request, exc: RoleDeniedError) -> Response:
+    """Sai vai theo ma trận quyền (F26 ``contracts/auth-api.md``): thông báo nêu vai cần có, kèm mã thao tác."""
+    body = {"detail": str(exc), "op": exc.op}
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
 
 

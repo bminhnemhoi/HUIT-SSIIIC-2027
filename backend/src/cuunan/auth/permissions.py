@@ -1,0 +1,72 @@
+"""Bảng quyền "vai trò × thao tác" ở máy chủ (F26, ``specs/026-auth-rbac/data-model.md`` mục 1).
+
+Đây là lớp kiểm VAI, đặt cạnh lá chắn chính sách chứ không thay nó: cổng chính sách xét nội dung hành động (hạ P1,
+bác bỏ, giao đội...), bảng này xét người gọi có vai được làm thao tác đó không. GĐ0 chỉ có các dòng của bàn trực mà
+F13 và ma trận của F26 cho ``truc_xa`` và ``chi_huy``, và dòng ``team.update`` (``chi_huy``, ``doi_truong``) của nút
+cập nhật trạng thái đội; GĐ1 (F26 T003) đưa cả ma trận vào đây cùng phụ thuộc ``require(op)`` và phạm vi xã (với
+``doi_truong`` là đội của mình).
+
+Danh tính GĐ0 là header tự khai (``api/deps.py``), nên bảng này không chặn được người cố ý khai vai khác. Nó giữ máy
+chủ đúng ma trận để giao diện ẩn nút không phải là lớp duy nhất (PR #49), và để GĐ1 chỉ phải đổi nguồn danh tính.
+
+Lần từ chối ghi một dòng ``AUTH:TU_CHOI`` (F26 data-model mục 6) do ``CommandCenter`` ghi, rồi API trả 403 kèm
+thông báo "Cần vai … để …" và mã thao tác (``contracts/auth-api.md``).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from cuunan.domain.enums import ActorKind, Role
+from cuunan.domain.state_machine import Actor
+
+DENIAL_ACTION = "AUTH:TU_CHOI"
+
+# Tên vai trên giao diện (web/src/lib/identity.ts), dùng trong thông báo từ chối.
+ROLE_VI: dict[Role, str] = {
+    Role.TRUC_XA: "Cán bộ trực xã",
+    Role.CHI_HUY: "Người chỉ huy",
+    Role.DOI_TRUONG: "Đội trưởng",
+    Role.QUAN_TRI: "Quản trị",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Permission:
+    op: str
+    roles: tuple[Role, ...]  # thứ tự cố định để thông báo và nhật ký ổn định
+    label_vi: str
+    spec: str
+
+
+_DESK = (Role.TRUC_XA, Role.CHI_HUY)
+
+PERMISSIONS: dict[str, Permission] = {
+    p.op: p
+    for p in (
+        # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
+        Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
+        Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
+        # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
+        Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+    )
+}
+
+
+class RoleDeniedError(PermissionError):
+    """Người gọi không có vai được phép; API trả 403 với ``{"detail", "op"}``."""
+
+    def __init__(self, op: str, message: str) -> None:
+        super().__init__(message)
+        self.op = op
+
+
+def is_allowed(op: str, actor: Actor) -> bool:
+    """Chỉ con người có vai trong dòng của thao tác; hệ thống, mô hình và người không có vai đều không."""
+    return actor.kind == ActorKind.HUMAN and actor.role in PERMISSIONS[op].roles
+
+
+def denial_message(op: str, action_vi: str | None = None) -> str:
+    perm = PERMISSIONS[op]
+    roles = " hoặc ".join(ROLE_VI[r] for r in perm.roles)
+    return f"Cần vai {roles} để {action_vi or perm.label_vi}"

@@ -393,8 +393,15 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
         title: `Gọi lại: ${label(CALLBACK_VI, p.result as CallbackResult)}`,
         detail: asText(p.note),
       };
-    case "SET_LOCATION":
-      return { title: "Ghim vị trí", detail: `${asText(p.lat)}, ${asText(p.lon)}` };
+    case "SET_LOCATION": {
+      // AC-F02-10: bản ghi chỉ mang mức phân giải, mã xã và băm vị trí; dòng này không bao giờ hiện tọa độ.
+      const res = (code: string) => (known(RESOLUTION_VI, code) ? RESOLUTION_VI[code] : code);
+      const from = asText(p.from);
+      const to = asText(p.to);
+      const change = from && to ? `${res(from)} → ${res(to)}` : res(to || from);
+      const commune = p.commune_code ? `mã xã ${asText(p.commune_code)}` : "";
+      return { title: "Ghim vị trí", detail: [change, commune].filter(Boolean).join(" · ") };
+    }
     case "OUTBOX":
       return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };
     case "ALERT:P1_QUA_HAN":
