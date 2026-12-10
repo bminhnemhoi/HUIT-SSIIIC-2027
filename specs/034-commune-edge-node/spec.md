@@ -66,6 +66,20 @@ trạng thái sự vụ, không viết lại máy trạng thái hay bộ giải:
 - H: Chưa có xã thí điểm và máy thật thì kiểm và demo thế nào? → Đ: Hai tiến trình trên một máy (máy chủ và một nút của xã Hòa Thịnh)
   nối qua bộ giả lập đường truyền bật tắt được, làm rớt, lặp, đảo lô và làm chậm; modem SMS dùng bản giả lập; mọi màn hình liên quan
   ghi "mô phỏng".
+- H: Vòng học có quản trị của F37 (GĐ2+) cần đưa bản phát hành mô hình xuống nút đang chạy, cho nút quay về tại chỗ và đồng bộ bản
+  ghi bật, quay về; F34 có nhận không? → Đ: Nhận, và đây là việc mới của F34: AC-F34-23 chỉ kiểm gói cài lúc cài, chưa có đường
+  cập nhật cho nút đang chạy. (1) Máy chủ ghi mục nguồn cấp mới của xã (R-08): `release.available` (mã bản, băm bảng kê, cỡ),
+  `release.activated`, `release.revoked`; tệp của bản đi qua một điểm tải riêng, tải được từng phần, chỉ chạy khi ONLINE, địa
+  chỉ theo băm nội dung (cùng cách R-12, theo chiều xuống). Nút kiểm chữ ký phát hành và băm, chỉ bật khi nhận
+  `release.activated`; nút mất mạng ở lại bản đang chạy. Khóa công khai kiểm chữ ký phát hành nằm trong gói cài như một thành
+  phần có băm (AC-F34-23); đổi khóa phát hành là cài lại gói ở GĐ2+. (2) Lệnh quay về tại chỗ chỉ chạy với tài khoản `chi_huy`
+  của xã, vì nút chỉ giữ tài khoản của xã mình (AC-F34-20) và vai `hoi_dong_mo_hinh` không gắn xã; hội đồng quay về từ máy chủ
+  bằng `release.revoked`, nút tự áp dụng khi bản trước còn trong hai bản đang giữ, và không bao giờ tới bản chưa ký. (3) Danh
+  sách loại sự kiện là danh sách đóng (R-02), nên thêm `release.rolled_back` (mã nút, mã bản, mã người, lý do); máy chủ chỉ ghi
+  nhớ nút nào đang chạy bản nào, hiện ở màn "Máy trạm tại xã" (AC-F34-28, thêm một cột), không đổi bản đang bật của máy chủ và
+  không kéo nút khác quay theo; thao tác này không tạo xung đột khi hợp nhất (R-05). Việc cài đặt, tiêu chí chấp nhận và bảng
+  R-05 sẽ thêm khi lập tasks cho phần này; hợp đồng bên F37 là F37-T101. Căn cứ: Tiến hỏi ở PR #51 (F37, câu Q10); R-02, R-04,
+  R-08, R-12, R-15.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
