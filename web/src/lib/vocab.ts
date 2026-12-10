@@ -333,6 +333,13 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
       return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };
     case "ALERT:P1_QUA_HAN":
       return { title: "Cảnh báo P1 quá hạn chưa có đội", detail: `ngưỡng ${asText(p.minutes)} phút` };
+    case "ALERT:P1_KHONG_DU_DOI":
+      return { title: "Cảnh báo P1 chưa có đội phù hợp", detail: `phương án ${asText(p.plan_id)}` };
+    case "ALERT:P1_CHO_DUYET":
+      return {
+        title: "Cảnh báo P1 chờ người trực xem lại",
+        detail: `giữ đội ${asText(p.reserved_team_id)} · phương án ${asText(p.plan_id)}`,
+      };
     default:
       return { title: a, detail: Object.keys(p).length ? JSON.stringify(p) : "" };
   }
