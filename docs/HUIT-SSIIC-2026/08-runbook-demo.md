@@ -20,7 +20,7 @@
 | Cổng người dân | http://127.0.0.1:3000/gui-yeu-cau, mở ở cửa sổ hẹp như điện thoại |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại lệnh. Trang tự nối lại sau khoảng 3 giây |
 | Dữ liệu rối | Diễn tập → Dừng → **Làm mới dữ liệu demo** |
-| Quá 30 giây chưa phục hồi | Chiếu video dự phòng |
+| Quá 30 giây chưa phục hồi | Chiếu video dự phòng `demo-du-phong-12-12.webm` |
 
 ## 1. Phân vai
 
@@ -82,7 +82,26 @@ Hai thư mục sau **không có trong Git** (`.gitignore`), phải có sẵn tr�
   - phát lại S1 chạy hết;
   - gửi được một tin ở cổng người dân;
   - thanh trạng thái ghi OFFLINE.
-- [ ] Mở DevTools (F12), tab Network: không có yêu cầu nào đi ra ngoài `127.0.0.1`.
+- [ ] Mở DevTools (F12), tab Network: không có yêu cầu nào đi ra ngoài `127.0.0.1`. Tab này chỉ thấy trình duyệt.
+- [ ] Kiểm phía backend. Trong lúc S1 đang phát, và ngay sau khi gửi tin ở cổng người dân, mở thêm một cửa sổ
+      PowerShell và chạy:
+
+  ```powershell
+  $apiPid = (Get-NetTCPConnection -LocalPort 8000 -State Listen).OwningProcess | Select-Object -First 1
+  Get-NetTCPConnection -OwningProcess $apiPid | Where-Object RemoteAddress -notin '127.0.0.1','::1','0.0.0.0','::'
+  ```
+
+  Lệnh thứ hai **không được in dòng nào**: tiến trình API chỉ có kết nối trong máy. Chạy vài lần trong lúc phát lại.
+  Có dòng nào thì ghi lại `RemoteAddress`, không demo bằng bản này và báo người phụ trách backend. Đừng đặt tên biến
+  là `$pid`: đó là biến sẵn có của PowerShell, giữ mã tiến trình của chính cửa sổ PowerShell.
+
+  Vì sao phải kiểm: thư viện đổi địa chỉ `vietnamadminunits` có một đường gọi ArcGIS (`geocode.arcgis.com`) khi xã
+  cũ bị chia cho nhiều đơn vị mới, tức là gửi địa chỉ người dân ra ngoài máy. Backend nay **chặn đường này theo thiết
+  kế**: không bao giờ geocode qua mạng, kể cả khi máy có mạng; thư viện dùng đơn vị mới mặc định
+  (`backend/src/cuunan/geo/admin.py`, giữ bằng `backend/tests/test_offline_network.py`). Ngắt mạng thật chứng minh
+  demo không cần mạng. Lệnh trên kiểm thêm rằng backend không mở kết nối nào ra ngoài. Khi mạng đã ngắt, một lần thử
+  kết nối ra ngoài thất bại ngay nên có thể không kịp hiện; vì vậy chạy thêm lệnh này một lần ở mục 2.3, lúc máy còn
+  mạng.
 - [ ] Tùy chọn: khi backend và web đang chạy, chạy `pnpm test:e2e` trong `web/`. Kiểm thử khói dùng lại máy chủ ở
       cổng 3000 và **thất bại nếu trang gọi ra ngoài máy**. Kiểm thử này gửi một tin tổng hợp vào `/api/messages`.
 - [ ] Xong các bước trên thì **Làm mới dữ liệu demo**. Bàn trực còn tin (từ kiểm thử khói, tin gửi thử ở cổng người
@@ -190,21 +209,21 @@ Trong Git Bash, lệnh tương đương là:
 - Nếu cổng báo tin "được gộp với một yêu cầu khác cùng nơi", hãy mở sự vụ đó. Đây là tính năng gộp trùng: tin của
   giám khảo nằm cạnh tin phát lại cùng nơi.
 
-Kết quả đã thử ngày 10/12/2026: chỉ bộ quy tắc, trên cả nhánh bản đồ (`fix/gd0-ban-do-demo`) và nhánh an toàn
-(`fix/gd0-an-toan`), hai nhánh cho cùng kết quả. **Thử lại trên bản đã gộp** tối 11/12. Hàng nào đã được sửa thì xóa
-khỏi bảng.
+Kết quả thử lại ngày 10/12/2026 trên backend của nhánh an toàn (`fix/gd0-an-toan`, commit `ba994d9`): chỉ bộ quy tắc,
+OFFLINE, mỗi tin thử hai lần, trên dữ liệu trống và ngay sau khi phát hết S1. Hai lần cho cùng kết quả, không tin nào
+bị gộp vào tin phát lại. **Thử lại trên bản đã gộp** tối 11/12; hàng nào lệch thì sửa bảng trước khi demo.
 
 | Kiểu tin | Hệ thống làm gì | Người trình bày nói / làm gì |
 |---|---|---|
-| Nguy hiểm tính mạng rõ: trên mái, người già nằm liệt, trẻ sơ sinh, nước đang lên | P1, nêu các luật tính mạng đã khớp | Mở chi tiết, chỉ vào luật đã khớp |
-| Không ghi nơi ở ("cứu với nước lên nhanh quá có ông già 90 tuổi") | Vẫn P1, nhưng ở trạng thái **cần thêm thông tin** (thiếu vị trí) | "Hệ thống không đoán bừa vị trí. Người trực gọi lại hỏi rồi ghim vị trí." |
-| Địa chỉ ngoài tỉnh ("phường Hoàn Kiếm, Hà Nội…") | Không giải được vị trí, chuyển **chờ người duyệt** | "Ngoài địa bàn thì không tự đề xuất điều động; người trực xác minh." |
-| Chỉ xin nhu yếu phẩm, nhà không ngập | P3 | — |
-| **Tin hỗn hợp**: "Hàng xóm đã an toàn rồi, nhưng nhà tôi … còn 3 người trên mái nhà, nước vẫn lên" | **P3: sai.** Cụm "đã an toàn" làm cả tin bỏ qua luật tính mạng | Nói thẳng đây là lỗi đã biết của bộ quy tắc, nên mức máy đề xuất luôn có người xem lại. Bấm **Đổi mức**, chọn P1, ghi lý do. Thao tác này vào nhật ký |
-| "nước tới cổ, 2 ông bà già không leo lên được" | **P2: thấp hơn đúng.** Chưa có luật "nước tới cổ/ngực" | Như trên: người trực nâng mức, có lý do |
+| Nguy hiểm tính mạng rõ: trên mái, nước tới cổ, người già nằm liệt, trẻ sơ sinh, nước đang lên (hai tin trên thẻ gợi ý; "nước tới cổ, 2 ông bà già không leo lên được, xã Hòa Thịnh") | P1, nêu các luật tính mạng đã khớp. Tin không dấu ghi xã cũ Hòa Mỹ Đông được đổi sang xã Hòa Mỹ | Mở chi tiết, chỉ vào luật đã khớp |
+| Không ghi nơi ở ("cứu với nước lên nhanh quá có ông già 90 tuổi") | Vẫn P1, nhưng ở trạng thái **Thiếu thông tin** (luật thiếu vị trí) | "Hệ thống không đoán bừa vị trí. Người trực gọi lại hỏi rồi ghim vị trí." |
+| Địa chỉ ngoài tỉnh ("Nhà tôi ở phường Hoàn Kiếm, thành phố Hà Nội bị ngập sâu, cần hỗ trợ nước uống và thuốc") | Không giải được vị trí: mức **Chờ người duyệt** (hệ thống không tự quyết), trạng thái Thiếu thông tin. Tin ngoài tỉnh có nguy hiểm tính mạng ("… nhà tôi 3 người kẹt trên mái") thì vẫn P1, trạng thái Thiếu thông tin | "Hệ thống chỉ giải địa chỉ trong tỉnh. Không giải được thì không tự đề xuất điều động; người trực gọi lại xác minh." |
+| Chỉ xin nhu yếu phẩm, nhà không ngập ("Nhà tôi không bị ngập, chỉ cần ít gạo, xã Hòa Mỹ") | P3 | — |
+| Tin hỗn hợp: "Hàng xóm đã an toàn rồi, nhưng nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh còn 3 người trên mái nhà, nước vẫn lên" | P1. Khớp cả luật tính mạng lẫn luật "có tin báo đã an toàn"; lý do ghi giữ P1 cho tới khi người trực gọi lại xác nhận | "Câu 'đã an toàn' không xóa được nguy hiểm của người còn kẹt. Máy giữ P1, người trực gọi lại để chốt." |
 
-Hai hàng cuối là **khoảng trống đã biết**. Đừng tự gõ những tin này để "khoe", nhưng nếu giám khảo gõ ra thì xử lý như
-bảng: con người sửa, hệ thống ghi lại.
+Hai lỗi đã biết của bản trước (tin hỗn hợp bị xếp P3, tin "nước tới cổ" chỉ được P2) đã được sửa ở nhánh an toàn và
+thử lại như trên. Bộ quy tắc vẫn có thể xếp sai một tin chưa gặp. Nếu giám khảo gõ ra một tin như vậy, nói thẳng đây
+là lý do mức máy đề xuất luôn có người xem lại. Bấm **Đổi mức**, chọn mức đúng, ghi lý do; thao tác này vào nhật ký.
 
 ### 4.4. Bảng bấm giờ diễn tập
 
@@ -279,7 +298,7 @@ Rủi ro và cách lui:
 | Thanh trên ghi "Mất luồng, đang nối lại…" quá 5 giây, hoặc cửa sổ backend báo lỗi hay đứng | Ở cửa sổ 1: `Ctrl+C`, chạy lại lệnh backend ở mục 3. Trang **tự nối lại sau khoảng 3 giây** và không cần tải lại. Web nhận `boot_id` mới trong `stream.hello`, xóa cờ quá hạn rồi đọc lại toàn bộ dữ liệu. Dữ liệu cũ nằm trong bộ nhớ nên đã mất: phát lại S1 (65 giây) hoặc đi tiếp với tin mới. Thanh trên không về "Cập nhật trực tiếp" thì bấm `Ctrl+F5`. |
 | Phát lại báo 409 / bàn trực đã có dữ liệu, hoặc thao tác nhầm làm dữ liệu rối | Vào Diễn tập, bấm **Dừng** nếu đang phát, rồi **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Mọi tab tự tải lại nhờ `stream.reset`. Nhật ký cũ được ghi thêm một bản ghi làm mới rồi cất nguyên vẹn; chuỗi băm mới bắt đầu từ đầu. Hộp thoại báo 404/405 thì khởi động lại backend. |
 | Nút "Bắt đầu phát" bị khóa, hoặc báo "Không có quyền" / "Thiếu danh tính demo" | Chỉ Người chỉ huy được bắt đầu phát lại (lý do ghi ngay cạnh nút). Đổi vai trò ở góc phải thanh trên rồi bấm lại. Nút **Dừng** thì vai trò nào cũng bấm được. |
-| Bấm **Đề xuất phương án** thì báo "Phương án không có lệnh nào", không có nút phê duyệt | Không phải lỗi. Không còn đội sẵn sàng phù hợp (ví dụ các đội phù hợp đã nhận lệnh ở phương án vừa duyệt), hoặc không có sự vụ P1, P2 nào có vị trí dùng được đang chờ đội. Phương án này nằm ở **Lịch sử phương án** với nhãn "Không có lệnh" kèm lý do ("không còn đội sẵn sàng phù hợp" hoặc "không có sự vụ nào đang chờ đội"), kèm danh sách sự vụ chưa có đội và cảnh báo P1; không cần ai duyệt, và nhật ký vẫn ghi lần đề xuất. **Trước giám khảo:** nói "máy không bịa ra đội; P1 chưa có đội thì người chỉ huy đề nghị cấp trên hỗ trợ qua kênh chỉ huy". **Lúc khác:** muốn lại đường demo có lệnh để duyệt thì **Làm mới dữ liệu demo** và phát lại S1. |
+| Bấm **Đề xuất phương án** thì báo "Phương án không có lệnh nào", không có nút phê duyệt | Không phải lỗi. Không còn đội sẵn sàng phù hợp (ví dụ các đội phù hợp đã nhận lệnh ở phương án vừa duyệt), hoặc không có sự vụ P1, P2 nào có vị trí dùng được đang chờ đội. Phương án này đứng đầu **Lịch sử phương án**, với nhãn "Không có lệnh" kèm lý do ("không còn đội sẵn sàng phù hợp" hoặc "không có sự vụ nào đang chờ đội"), kèm danh sách sự vụ chưa có đội và cảnh báo P1; không cần ai duyệt, và nhật ký vẫn ghi lần đề xuất. **Trước giám khảo:** nói "máy không bịa ra đội; P1 chưa có đội thì người chỉ huy đề nghị cấp trên hỗ trợ qua kênh chỉ huy". **Lúc khác:** muốn lại đường demo có lệnh để duyệt thì **Làm mới dữ liệu demo** và phát lại S1. |
 | Nút "Làm mới dữ liệu demo" bị khóa | Lý do ghi ngay cạnh nút: vai trò chưa phải Người chỉ huy (đổi ở góc phải thanh trên), hoặc đang phát lại (bấm Dừng). |
 | Trang trắng, lỗi web, hoặc cửa sổ 2 đã dừng | `Ctrl+C`, chạy lại `pnpm start -H 127.0.0.1`, rồi `Ctrl+F5`. |
 | Bản đồ là nền giấy có lưới, ghi "Chưa có nền bản đồ ngoại tuyến" | **Trước giám khảo:** không sửa. Sự vụ, đội và vùng ngập vẫn hiện; nói rõ nền bản đồ chưa nạp. **Lúc khác:** mở `/basemap-status`, chép hai thư mục từ USB vào `web/public/` (mục 2.5), rồi khởi động lại web. |
@@ -293,10 +312,10 @@ Nói trước khi bị hỏi, ngắn gọn. Mọi con số lấy từ lần ch�
 
 - **Dữ liệu tổng hợp.** Mọi tin, đội cứu hộ và số điện thoại (`0900000xxx`) đều do đội viết, có AI hỗ trợ, theo mẫu
   hình báo chí về đợt lũ 19–21/11/2025. Không có dữ liệu của người thật.
-- **Số đo là số trong mẫu.** S1 là tập đội đã dùng để chỉnh quy tắc, và nhãn chưa được người rà độc lập. Bộ 21 ca
-  eval cũng đã được dùng để sửa quy tắc. Vì vậy "recall P1 bằng 1,0" chỉ có nghĩa là trên S1 hệ thống không bỏ sót
-  sự vụ P1 nào; đó không phải kết quả đánh giá độc lập. Đánh giá thật cần kịch bản S2 giữ riêng, đó là việc tiếp theo.
-  Precision P1 thấp hơn vì hệ thống được chỉnh để thà báo dư còn hơn bỏ sót.
+- **Số đo là số trong mẫu.** S1 là tập đội đã dùng để chỉnh quy tắc, và nhãn chưa được người rà độc lập. Bộ 71 ca
+  eval (`eval/cases/tiep-nhan.yaml`) cũng đã được dùng để sửa quy tắc. Vì vậy "recall P1 bằng 1,0" chỉ có nghĩa là
+  trên S1 hệ thống không bỏ sót sự vụ P1 nào; đó không phải kết quả đánh giá độc lập. Đánh giá thật cần kịch bản S2
+  giữ riêng, đó là việc tiếp theo. Precision P1 thấp hơn vì hệ thống được chỉnh để thà báo dư còn hơn bỏ sót.
 - **Vùng ngập chỉ để minh họa.** Đó là 10 đa giác tổng hợp quanh tâm các xã cũ, không phải ranh ngập thật. Sẽ thay bằng
   sản phẩm bản đồ ngập Copernicus EMS khi kiểm xong giấy phép.
 - **Vị trí.** Nhiều tin chỉ nêu tên xã nên tọa độ là tâm xã. Vòng nét đứt thể hiện sai số cỡ xã; hệ thống không giả vờ
@@ -306,8 +325,8 @@ Nói trước khi bị hỏi, ngắn gọn. Mọi con số lấy từ lần ch�
   ghi "điểm 2/3 của đội"), nên điểm gần mà ETA lớn là đúng cách tính. Tin chỉ nêu xã thì ETA tính tới tâm xã.
 - **Không dùng mô hình ngôn ngữ trong demo.** Mọi trích xuất hôm nay do bộ quy tắc làm, giao diện ghi nhãn `rules`.
   Khi có mô hình cục bộ, kết quả mang nhãn `live` hoặc `cached`. Không nêu số đo của mô hình nếu chưa đo.
-- **Bộ quy tắc còn lỗi đã biết** (mục 4.3). Vì vậy máy chỉ đề xuất và người trực duyệt. Chỉ con người được hạ P1, mọi
-  lần sửa đều vào nhật ký.
+- **Bộ quy tắc vẫn có thể sai** với tin chưa gặp; hai lỗi đã biết của bản trước đã được sửa (mục 4.3). Vì vậy máy
+  chỉ đề xuất và người trực duyệt. Chỉ con người được hạ P1, mọi lần sửa đều vào nhật ký.
 - **Danh tính chỉ là danh tính demo.** Vai trò chọn ở thanh trên được gửi qua header, chưa có đăng nhập. Đăng nhập và
   phân quyền theo xã thuộc giai đoạn thí điểm.
 - **Bản CAP 1.2** mang trạng thái `Exercise` vì dữ liệu là tổng hợp.
@@ -318,6 +337,12 @@ Không nói: "AI quyết định", "chính xác 100%", "đã triển khai thực
 đài, không thay thế.
 
 ## 8. Dự phòng: video và ảnh chụp
+
+Video dự phòng mang tên **`demo-du-phong-12-12.webm`**. Đã có một bản quay tự động ngày 10/12 bằng Playwright
+(khoảng 2 phút 10 giây, 1366×768, có dòng chú thích từng bước, máy chạy OFFLINE, chỉ bộ quy tắc), lưu ở
+`demo-assets/video/` cạnh thư mục repo, không có trong Git. Bản này quay **trước** các sửa cuối ngày 10/12 (thứ tự
+phương án điều động, lời báo "Đã phê duyệt N lệnh"), nên vẫn quay lại theo các bước dưới. Bản quay tối 11/12 lưu đè
+đúng tên này, để người trực máy chỉ phải tìm một tên.
 
 - [ ] Tối 11/12, sau lần diễn tập thứ ba (máy đang ngắt mạng), quay màn hình **đúng đường demo ở mục 4**, dài 2–3 phút.
       Dùng công cụ có sẵn của Windows: `Win+Alt+R` (Xbox Game Bar) hoặc chế độ quay video của Snipping Tool. Không quay
