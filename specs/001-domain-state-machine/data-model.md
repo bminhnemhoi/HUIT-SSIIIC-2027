@@ -114,8 +114,9 @@ Trước PR #46 bảng có 24 dòng đầu (`state_machine.py:19-36` ở `f79e2c
 tích hợp. `ESCALATED → TRIAGED` là đề xuất GĐ1 ở bảng 2.1b, T036 quyết. Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
 kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
 "Người (mọi vai trò)" nghĩa là `ActorKind.HUMAN` với vai trò bất kỳ trong `truc_xa`, `chi_huy`, `doi_truong`,
-`quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.8). GĐ2+ "người `chi_huy`" ở dòng 13 và 20
-đọc là "người có vai trong tập I1" (`chi_huy`, `chi_huy_tinh`, mục 2.5); dòng 19 giữ `chi_huy`.
+`quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.8). GĐ2+ "người `chi_huy`" ở dòng 13, 14 và 20
+đọc là "người có vai trong tập I1" (`chi_huy`, `chi_huy_tinh`, mục 2.5): người được duyệt một phương án thì cũng
+được không duyệt nó (dòng 14, `decide_plan` với `approved=False`). Dòng 19 giữ `chi_huy`.
 
 | # | Từ | Sang | GĐ0 kiểm | GĐ1: tác nhân được phép | Nơi gọi hiện tại |
 |---|---|---|---|---|---|
@@ -203,11 +204,22 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | Vị từ | Đúng khi | Dùng ở |
 |---|---|---|
 | `Actor.is_commander` (có sẵn) | người, vai `chi_huy` | I4: `TRIAGED → ESCALATED`; không đổi ở GĐ2+ |
-| `Actor.may_assign` (mới, T057) | người, vai `chi_huy` hoặc `chi_huy_tinh` | I1: vào `ASSIGNED`; chuyển thu hồi `ASSIGNED → TRIAGED` |
+| `Actor.may_assign` (mới, T057) | người, vai `chi_huy` hoặc `chi_huy_tinh` | I1: vào `ASSIGNED`; chuyển thu hồi `ASSIGNED → TRIAGED`; bảng tác nhân dòng 14 (không duyệt phương án) |
 
 F33-T051 định nới `is_commander` (`state_machine.py:49`); làm vậy sẽ cho `chi_huy_tinh` quyền leo thang, trái AC-F01-29.
 Tên vị từ là đề xuất; Vai B chốt khi làm T057. Phạm vi tỉnh (chỉ huy tỉnh nào được duyệt đội nào) là luật điều động của
 F33, không nằm ở hàm chuyển.
+
+Tiếp quản xã mất kết nối (F33, PR #37, F33-T070) không đổi vị từ nào:
+
+- `may_assign` đã gồm `chi_huy_tinh`; chỉ huy tỉnh giao đội của xã bị tiếp quản là việc của luật điều động (POL-017)
+  và tầng dịch vụ của F33.
+- `is_commander` vẫn chỉ `chi_huy`, kể cả trong tiếp quản: cấp tỉnh là nơi nhận đề nghị hỗ trợ và không có cấp trên
+  trong hệ thống. F33-T070 không được đổi vai `chi_huy_tinh` thành `chi_huy` khi gọi `transition()`; tác nhân giữ vai
+  thật để bản ghi `STATE:*` ghi đúng người tỉnh đã làm.
+- Khi F33 gộp, "người (mọi vai trò)" ở bảng tác nhân GĐ1 gồm thêm `truc_tinh`, `chi_huy_tinh`, và dòng 11 (bác bỏ)
+  nhận thêm hai vai này. Điều kiện "đang tiếp quản đúng xã của sự vụ" do tầng dịch vụ F33 và cổng chính sách kiểm
+  (POL-001, POL-005 theo AC-F18-22 của spec F18); hàm chuyển không biết tiếp quản.
 
 ### 2.6 Tác nhân, thời điểm và nơi ghi ở tầng dịch vụ (GĐ2+)
 

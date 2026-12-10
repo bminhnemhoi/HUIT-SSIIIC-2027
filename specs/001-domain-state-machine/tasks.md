@@ -231,7 +231,7 @@ trúc GĐ1, không đổi hành vi.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T055 [P] [US9] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F01-29, AC-F01-30: chi_huy_tinh giao đội được, truc_tinh bị từ chối mã I1, chi_huy_tinh leo thang bị từ chối mã I4; chi_huy thu hồi có lý do thì về TRIAGED với một bản ghi, sự vụ hết đội, đội về sẵn sàng; hệ thống, truc_xa hay lý do rỗng bị từ chối mã I1, không bản ghi — backend/tests/test_state_machine.py — DoD: test_provincial_commander_assigns_but_cannot_escalate và test_commander_revokes_assignment_with_reason đỏ trên mã hiện tại
+- [ ] T055 [P] [US9] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F01-29, AC-F01-30: chi_huy_tinh giao đội được, chi_huy_tinh không duyệt phương án thì sự vụ về TRIAGED với một bản ghi mang vai chi_huy_tinh, truc_tinh bị từ chối mã I1, chi_huy_tinh leo thang bị từ chối mã I4; chi_huy thu hồi có lý do thì về TRIAGED với một bản ghi, sự vụ hết đội, đội về sẵn sàng; hệ thống, truc_xa hay lý do rỗng bị từ chối mã I1, không bản ghi — backend/tests/test_state_machine.py — DoD: test_provincial_commander_assigns_but_cannot_escalate và test_commander_revokes_assignment_with_reason đỏ trên mã hiện tại
 - [ ] T056 [P] [US9] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F01-31: ghi kết quả gọi lại, đổi mức, ghim vị trí, duyệt phương án gọi với tác nhân tx-01, thời điểm 08:15 ngày 20/3/2027 và một nơi ghi đối chiếu riêng; mọi bản ghi mang đúng ba thứ đó và nằm ở nơi ghi riêng; gọi không truyền thì giữ hành vi cũ — backend/tests/test_center_flow.py — DoD: test_service_calls_keep_original_actor_and_time đỏ trên mã hiện tại
 
 ### Cài đặt

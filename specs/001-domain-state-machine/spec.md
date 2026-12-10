@@ -266,7 +266,8 @@ trữ; không cần chạy bộ điều phối.
 **Vai trò người dùng**: người chỉ huy tỉnh (`chi_huy_tinh`), người chỉ huy xã (`chi_huy`); lập trình viên Vai B của F33, F34
 
 F33 (PR #37) cho người chỉ huy tỉnh duyệt điều động đội ngoài xã qua cùng đường duyệt của xã, nên tập vai được đưa sự vụ
-vào `ASSIGNED` (I1) phải có `chi_huy_tinh`. Quyền đề nghị cấp trên hỗ trợ (mã I4) vẫn chỉ của `chi_huy`: F33 không xin
+vào `ASSIGNED` (I1), và được không duyệt cùng phương án đó, phải có `chi_huy_tinh`. Tiếp quản xã mất kết nối của F33
+không đổi tập vai nào (data-model.md mục 2.5). Quyền đề nghị cấp trên hỗ trợ (mã I4) vẫn chỉ của `chi_huy`: F33 không xin
 mở quyền này, và cấp tỉnh chính là nơi nhận đề nghị. F34 (PR #38) cho nút xã chạy ngoại tuyến rồi hợp nhất về máy chủ,
 và xin hai điều. (a) Mọi thao tác ở tầng dịch vụ nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào,
 để bản ghi sau hợp nhất mang đúng người và giờ đã làm ở nút. (b) Có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`
@@ -279,7 +280,7 @@ với tác nhân, thời điểm và nơi ghi truyền vào, đọc lại nhật
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F01-29** — **Given** sự vụ ở `PROPOSED`, **When** người vai `chi_huy_tinh` duyệt giao đội, **Then** sự vụ sang `ASSIGNED` và bản ghi mang vai `chi_huy_tinh`; **When** người vai `truc_tinh` thử cùng chuyển, **Then** bị từ chối với mã I1; **Given** sự vụ ở `TRIAGED`, **When** người `chi_huy_tinh` đề nghị cấp trên hỗ trợ, **Then** bị từ chối với mã I4. Yêu cầu của F33 (PR #37).
+1. **AC-F01-29** — **Given** sự vụ ở `PROPOSED`, **When** người vai `chi_huy_tinh` duyệt giao đội, **Then** sự vụ sang `ASSIGNED` và bản ghi mang vai `chi_huy_tinh`; **When** người `chi_huy_tinh` không duyệt phương án, **Then** sự vụ về `TRIAGED` với một bản ghi mang vai `chi_huy_tinh`; **When** người vai `truc_tinh` thử vào `ASSIGNED`, **Then** bị từ chối với mã I1; **Given** sự vụ ở `TRIAGED`, **When** người `chi_huy_tinh` đề nghị cấp trên hỗ trợ, **Then** bị từ chối với mã I4. Yêu cầu của F33 (PR #37).
 2. **AC-F01-30** — **Given** sự vụ ở `ASSIGNED` và đội chưa bấm "Nhận", **When** người `chi_huy` thu hồi lệnh giao với lý do "đội báo hỏng xuồng", **Then** sự vụ về `TRIAGED`, có đúng một bản ghi `STATE:ASSIGNED->TRIAGED` mang lý do và vai trò, sự vụ không còn đội được giao, và đội về sẵn sàng nếu không còn việc nào khác; **When** tác nhân hệ thống, người `truc_xa`, hoặc người chỉ huy để trống lý do thử thu hồi, **Then** bị từ chối với mã I1, trạng thái không đổi và không có bản ghi. Yêu cầu của F34 (PR #38, mục b).
 3. **AC-F01-31** — **Given** người `truc_xa` mã `tx-01` ghi kết quả gọi lại "xác nhận" ở nút xã lúc 08:15 ngày 20/3/2027, **When** máy chủ áp thao tác đó qua tầng dịch vụ với tác nhân, thời điểm gốc và nơi ghi đối chiếu truyền vào, **Then** mọi bản ghi do thao tác sinh ra (kết quả gọi lại và các chuyển trạng thái kéo theo) mang mã `tx-01`, vai `truc_xa`, thời điểm 08:15 và nằm ở nơi ghi đã truyền; **When** không truyền ba thứ đó, **Then** thao tác dùng tác nhân của phiên và đồng hồ máy chủ như trước. Yêu cầu của F34 (PR #38, mục a).
 
@@ -357,7 +358,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **FR-017**: Thông điệp lỗi khi chuyển bị từ chối PHẢI viết bằng tiếng Việt có dấu; lỗi do chuyển ngoài bảng nêu trạng thái nguồn và đích, lỗi do vi phạm bất biến nêu mã bất biến (AC-F01-01, AC-F01-05, AC-F01-06, AC-F01-07).
 - **FR-018**: Từ GĐ1, tin gốc PHẢI giữ được văn bản tới 10.000 ký tự và CÓ THỂ mang vị trí người dân tự gửi (vĩ độ, kinh độ, độ chính xác dương, nguồn là ghim hoặc thiết bị); vị trí này chỉ là đầu vào cho bước định vị và vẫn qua kiểm tra vùng hoạt động như mọi tọa độ khác (AC-F01-26; F05, PR #23).
 - **FR-019**: Từ GĐ1, từ vựng PHẢI có loại hành động `DOI_CHE_DO` (F19, PR #10) và kênh `ra_soat` (F38, PR #25); mỗi giá trị mới của từ vựng PHẢI vào lược đồ lưu trữ và kiểu dữ liệu của giao diện trong cùng thay đổi (AC-F01-27, AC-F01-28).
-- **FR-020**: Từ GĐ2+, tập vai được đưa sự vụ vào `ASSIGNED` (I1) PHẢI gồm `chi_huy` và `chi_huy_tinh`; quyền đề nghị cấp trên hỗ trợ (mã I4) KHÔNG ĐƯỢC mở rộng theo (AC-F01-29; F33, PR #37).
+- **FR-020**: Từ GĐ2+, tập vai được đưa sự vụ vào `ASSIGNED` (I1) và được không duyệt phương án (`PROPOSED → TRIAGED`) PHẢI gồm `chi_huy` và `chi_huy_tinh`; tiếp quản xã của F33 KHÔNG ĐƯỢC đổi vai của tác nhân truyền vào hàm chuyển; quyền đề nghị cấp trên hỗ trợ (mã I4) KHÔNG ĐƯỢC mở rộng theo (AC-F01-29; F33, PR #37).
 - **FR-021**: Từ GĐ2+, bảng chuyển PHẢI có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`, chỉ cho người có vai trong tập I1, bắt buộc lý do không rỗng, ghi đúng một bản ghi; thao tác thu hồi PHẢI bỏ đội được giao khỏi sự vụ và trả đội về sẵn sàng khi đội không còn việc (AC-F01-30; F34, PR #38).
 - **FR-022**: Từ GĐ2+, mọi thao tác ở tầng dịch vụ có ghi nhật ký PHẢI nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào; không truyền thì giữ hành vi hiện tại (AC-F01-31; F34, PR #38).
 - **FR-023**: Từ GĐ2+, từ vựng PHẢI có các giá trị của User Story 10; tác nhân loại đối tác KHÔNG ĐƯỢC thực hiện chuyển nào; dữ liệu kèm của `GUI_DOI_TAC` PHẢI đúng danh sách khóa của F36; nguồn kết quả `drill` chỉ hợp lệ ở chế độ diễn tập (AC-F01-32, AC-F01-33, AC-F01-34, AC-F01-35).
@@ -414,7 +415,7 @@ loại đối tác cũng vậy (F36, PR #44).
 | `REVIEW` | `REJECTED` | người | I6, kèm lý do |
 | `TRIAGED` | `PROPOSED` | hệ thống | bộ giải trả đề xuất |
 | `PROPOSED` | `ASSIGNED` | người chỉ huy | I1 |
-| `PROPOSED` | `TRIAGED` | người chỉ huy | không duyệt phương án |
+| `PROPOSED` | `TRIAGED` | người chỉ huy; GĐ2+ người có vai trong tập I1 | không duyệt phương án |
 | `ASSIGNED` | `EN_ROUTE` | người (đội trưởng hoặc chỉ huy) | đội bấm "Nhận" |
 | `EN_ROUTE` | `RESOLVED` | người (đội trưởng hoặc chỉ huy) | đội báo đã an toàn |
 | `EN_ROUTE` | `BLOCKED` | người (đội trưởng hoặc chỉ huy) | không tiếp cận được |
