@@ -7,14 +7,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
-import { DEPTH_VI, PRIORITY_VI } from "@/lib/vocab";
+import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
 import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
+  type LocationHintProps,
   MAP_COLORS,
   clusterIcon,
   graticule,
   inMapArea,
   incidentFeatures,
+  locationHintVi,
   p1TagIcon,
   selectedFeature,
   teamFeatures,
@@ -229,17 +231,21 @@ export function IncidentMap(props: IncidentMapProps) {
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
           const strong = document.createElement("strong");
-          const hint = document.createElement("div");
+          let hints: string[];
           if (f.properties.cluster) {
             strong.textContent = clusterSummaryVi(f.properties);
-            hint.textContent = "Bấm để phóng to hoặc xem danh sách";
+            hints = ["Bấm để phóng to hoặc xem danh sách"];
           } else {
-            const p = f.properties as { ticket: string; priority: string; imprecise: boolean };
+            const p = f.properties as LocationHintProps & { ticket: string; priority: string };
             strong.textContent = `${PRIORITY_VI[p.priority as keyof typeof PRIORITY_VI] ?? "Chưa xếp"} · ${p.ticket}`;
-            if (p.imprecise) hint.textContent = "Vị trí ước lượng (vòng nét đứt)";
+            hints = locationHintVi(p);
           }
           el.appendChild(strong);
-          if (hint.textContent) el.appendChild(hint);
+          for (const text of hints) {
+            const hint = document.createElement("div");
+            hint.textContent = text;
+            el.appendChild(hint);
+          }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseleave", CLICKABLE_LAYERS, () => {
@@ -438,7 +444,7 @@ export function IncidentMap(props: IncidentMapProps) {
           <p className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-review bg-review-soft px-2.5 py-1.5 text-xs text-review-ink">
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
-            Xem ở hàng đợi và xác minh vị trí.
+            Xem ở hàng đợi, nhãn “{OUT_OF_AREA_VI}”.
           </p>
         )}
         {error && (

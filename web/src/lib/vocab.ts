@@ -94,7 +94,13 @@ export const RESOLUTION_VI: Record<LocationResolution, string> = {
   khong_ro: "chưa rõ vị trí",
 };
 
-/** Bán kính bất định (km) theo độ phân giải, khớp backend reports/cap.py. */
+/** Nhãn sự vụ có tọa độ ngoài tỉnh Đắk Lắk (hợp đồng C2); backend dùng câu "Vị trí ngoài địa bàn — cần xác minh". */
+export const OUT_OF_AREA_VI = "Ngoài địa bàn — cần xác minh";
+
+/**
+ * Bán kính bất định (km) theo độ phân giải, khớp backend reports/cap.py. Chỉ dùng khi backend chưa gửi
+ * `location.uncertainty_m` (hợp đồng C2): nhãn thôn hay số nhà không có nghĩa là tọa độ chính xác tới thôn.
+ */
 export const RESOLUTION_RADIUS_KM: Record<LocationResolution, number> = {
   toa_do: 0.1,
   so_nha: 0.2,

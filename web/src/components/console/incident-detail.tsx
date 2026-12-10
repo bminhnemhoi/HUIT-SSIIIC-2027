@@ -1,10 +1,12 @@
 "use client";
 
 import { cn } from "cn";
-import { BotIcon, CogIcon, MapPinOffIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
+import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
+import { isOutOfArea } from "@/components/map/geo";
+import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
-import { fmtDateTime, fmtDuration, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
+import { fmtDateTime, fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
 import {
   ACTOR_VI,
   CALLBACK_VI,
@@ -12,6 +14,7 @@ import {
   EVIDENCE_VI,
   HAZARD_VI,
   MISSING_VI,
+  OUT_OF_AREA_VI,
   PRIORITY_LONG_VI,
   RESOLUTION_VI,
   SENDER_VI,
@@ -80,6 +83,8 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
   const wait = minutesBetween(d.first_reported_at, now);
   const loc = d.location;
   const noLoc = loc.lat == null || loc.resolution === "khong_ro";
+  const outOfArea = isOutOfArea(loc);
+  const uncertainty = uncertaintyMetres(loc);
 
   return (
     <aside className="flex h-full min-h-0 flex-col border-l border-rule bg-panel" aria-label={`Chi tiết sự vụ ${d.ticket_code ?? d.incident_id}`}>
@@ -114,6 +119,11 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
               <span className="font-mono">{d.incident_id}</span>
             </Chip>
             {d.pending_review && <Chip tone="warn">chờ người duyệt</Chip>}
+            {outOfArea && (
+              <Chip tone="warn">
+                <MapPinXIcon className="size-3" aria-hidden /> {OUT_OF_AREA_VI}
+              </Chip>
+            )}
             {overdue && !closed && <Chip tone="danger">P1 quá hạn chưa có đội</Chip>}
             {d.decided_by === "human" ? (
               <Chip tone="info" title={d.override_reason ?? undefined}>
@@ -153,6 +163,13 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
 
           <section>
             <SectionTitle>Vị trí</SectionTitle>
+            {outOfArea && (
+              <p className="mb-2 flex items-start gap-1.5 rounded-sm border border-review bg-review-soft px-2.5 py-2 text-[0.8125rem] text-review-ink">
+                <MapPinXIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Vị trí nằm ngoài tỉnh Đắk Lắk. Gọi lại người báo để xác minh trước khi điều động; nếu vị trí sai, dùng “Ghim
+                vị trí” để đặt lại.
+              </p>
+            )}
             {noLoc ? (
               <p className="flex items-start gap-1.5 rounded-sm border border-review bg-review-soft px-2.5 py-2 text-[0.8125rem] text-review-ink">
                 <MapPinOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -168,6 +185,12 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                 <dd className="font-mono text-xs leading-5">
                   {loc.lat?.toFixed(5)}, {loc.lon?.toFixed(5)}
                 </dd>
+                {uncertainty != null && uncertainty > 0 && (
+                  <>
+                    <dt className="text-ink-soft">Sai số</dt>
+                    <dd>khoảng {fmtMetres(uncertainty)} quanh tọa độ</dd>
+                  </>
+                )}
                 {loc.commune_code && (
                   <>
                     <dt className="text-ink-soft">Mã xã mới</dt>

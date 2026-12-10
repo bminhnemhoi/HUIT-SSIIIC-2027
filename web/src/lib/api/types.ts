@@ -81,6 +81,14 @@ export interface IncidentLocation {
   commune_code: string | null;
   province: string | null;
   old_admin: string | null;
+  /**
+   * Hợp đồng C2: bán kính (mét) của vùng người dân có thể đang ở, tính trung thực theo nguồn tọa độ (tọa độ là tâm
+   * xã thì cỡ xã, dù nhãn là thôn hay số nhà; GPS/link khoảng 50; Plus Code đầy đủ khoảng 15; ghim khoảng 30).
+   * Backend cũ không gửi. Luôn đọc qua `uncertaintyMetres()` (lib/api/guards.ts).
+   */
+  uncertainty_m?: number | null;
+  /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
+  in_area?: boolean | null;
 }
 
 /** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */

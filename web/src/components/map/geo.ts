@@ -1,6 +1,8 @@
-import type { IncidentView, Priority, Team } from "@/lib/api/types";
+import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
+import type { IncidentLocation, IncidentView, Priority, Team } from "@/lib/api/types";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
-import { CLOSED_STATES, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
+import { fmtMetres } from "@/lib/format";
+import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
 
 /** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token --p1, --review, --p2, --p3. */
 export const MAP_COLORS = {
@@ -46,7 +48,7 @@ export function inMapArea(lon: number, lat: number): boolean {
   return lon >= w && lon <= e && lat >= s && lat <= n;
 }
 
-/** Đa giác tròn xấp xỉ (km) quanh một điểm, dùng để vẽ vùng bất định của vị trí cấp xã/thôn. */
+/** Đa giác tròn xấp xỉ (km) quanh một điểm, dùng để vẽ vòng sai số của vị trí. */
 export function circlePolygon(lon: number, lat: number, km: number, steps = 64): GeoJSON.Polygon {
   const dLat = km / 110.574;
   const dLon = km / (111.32 * Math.cos((lat * Math.PI) / 180));
@@ -58,7 +60,57 @@ export function circlePolygon(lon: number, lat: number, km: number, steps = 64):
   return { type: "Polygon", coordinates: [ring] };
 }
 
+/**
+ * Ngoài địa bàn: theo `location.in_area` của backend khi có (hợp đồng C2). Backend cũ chưa gửi thì chỉ kết luận khi
+ * tọa độ nằm ngoài khung bản đồ, vì khung này chứa trọn tỉnh cộng lề (test/basemap.test.mjs); trong khung thì
+ * chưa đủ căn cứ để báo.
+ */
+export function isOutOfArea(loc: IncidentLocation): boolean {
+  const flag = inAreaFlag(loc);
+  if (flag !== null) return !flag;
+  return loc.lat != null && loc.lon != null && !inMapArea(loc.lon, loc.lat);
+}
+
+/** Bán kính vòng lớn nhất (m): đủ phủ cả tỉnh, và giữ đa giác hợp lệ khi backend gửi số quá lớn. */
+const RING_MAX_M = 100_000;
+/** Cách cũ (backend chưa gửi `uncertainty_m`): chỉ vị trí cấp thôn và cấp xã có vòng. */
 const IMPRECISE = new Set(["thon_to", "xa"]);
+
+/**
+ * Vòng sai số của một vị trí, `null` nếu không vẽ. Có `uncertainty_m` (hợp đồng C2) thì dùng đúng bán kính đó, kể cả
+ * khi nhãn là thôn hay số nhà mà tọa độ vẫn là tâm xã. Chưa có thì giữ cách cũ theo độ phân giải.
+ */
+export function locationRing(loc: IncidentLocation): { radiusM: number; fromBackend: boolean } | null {
+  const m = uncertaintyMetres(loc);
+  if (m !== null) return m > 0 ? { radiusM: Math.min(m, RING_MAX_M), fromBackend: true } : null;
+  return IMPRECISE.has(loc.resolution) ? { radiusM: RESOLUTION_RADIUS_KM[loc.resolution] * 1000, fromBackend: false } : null;
+}
+
+/** Thuộc tính vị trí của mỗi điểm sự vụ trên bản đồ (xem `incidentFeatures`). */
+export interface LocationHintProps {
+  /** Bán kính vòng sai số đang vẽ (m); 0 là không vẽ vòng. */
+  radius_m: number;
+  /** Bán kính do backend gửi (`uncertainty_m`), không phải suy theo độ phân giải. */
+  radius_known: boolean;
+  out_of_area: boolean;
+}
+
+/** Từ bán kính này trở lên, vị trí là suy ra từ địa danh (thôn, xã), không phải tọa độ đo hay ghim tay. */
+const ESTIMATED_FROM_M = 250;
+
+/**
+ * Chú thích khi rê chuột lên một sự vụ. Chỉ nêu con số khi backend gửi bán kính; với backend cũ, bán kính theo
+ * độ phân giải không đủ căn cứ để nói "sai số khoảng ...".
+ */
+export function locationHintVi(p: LocationHintProps): string[] {
+  const lines: string[] = [];
+  if (p.out_of_area) lines.push(OUT_OF_AREA_VI);
+  if (p.radius_m <= 0) return lines;
+  if (!p.radius_known) lines.push("Vị trí ước lượng (vòng nét đứt)");
+  else if (p.radius_m >= ESTIMATED_FROM_M) lines.push(`Vị trí ước lượng, sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
+  else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
+  return lines;
+}
 
 export function incidentFeatures(incidents: IncidentView[]): {
   points: GeoJSON.FeatureCollection<GeoJSON.Point>;
@@ -69,12 +121,13 @@ export function incidentFeatures(incidents: IncidentView[]): {
   // chắc chắn hơn). Vòng lấy màu của sự vụ còn mở có mức cao nhất tại đó.
   const areas = new Map<string, { rank: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }>();
   for (const i of incidents) {
-    const { lat, lon, resolution } = i.location;
+    const { lat, lon } = i.location;
     if (lat == null || lon == null) continue;
     const color = priorityColor(i.priority);
     const key = markerKey(i);
     const closed = key === "closed";
-    const imprecise = IMPRECISE.has(resolution);
+    // Sự vụ đã đóng không vẽ vòng (và chú thích không nhắc tới vòng).
+    const ring = closed ? null : locationRing(i.location);
     points.push({
       type: "Feature",
       id: i.incident_id,
@@ -87,13 +140,15 @@ export function incidentFeatures(incidents: IncidentView[]): {
         color,
         people: i.people_count ?? 1,
         closed,
-        imprecise,
+        radius_m: ring?.radiusM ?? 0,
+        radius_known: ring?.fromBackend ?? false,
+        out_of_area: isOutOfArea(i.location),
         assigned: ["ASSIGNED", "EN_ROUTE"].includes(i.state),
         rank: MARKER_RANK[key],
       },
     });
-    if (imprecise && !closed) {
-      const km = RESOLUTION_RADIUS_KM[resolution];
+    if (ring) {
+      const km = ring.radiusM / 1000;
       const at = `${lon},${lat},${km}`;
       const rank = MARKER_RANK[key];
       if ((areas.get(at)?.rank ?? -1) < rank) {
