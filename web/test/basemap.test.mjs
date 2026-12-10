@@ -138,6 +138,17 @@ describe("kiểu nền bản đồ", () => {
     );
   });
 
+  test("tài nguyên tải về mang theo giấy phép: OFL cho phông, văn bản MIT của tangrams/icons cho sprite", () => {
+    const planned = [...fetchPlan("--assets").matchAll(/→ public\/basemaps-assets\/(.+)$/gm)].map((m) => m[1].trim());
+    assert.ok(planned.includes("fonts/OFL.txt"), "thiếu OFL.txt của phông");
+    assert.ok(planned.includes("sprites/LICENSE.md"), "thiếu giấy phép MIT của sprite");
+    // MIT đòi kèm dòng bản quyền và lời cho phép theo mọi bản sao (sprite được phục vụ cho trình duyệt và chép ra USB).
+    const mit = readFileSync(new URL("../scripts/licenses/tangrams-icons-LICENSE.md", import.meta.url), "utf8");
+    assert.match(mit, /^The MIT License \(MIT\)/);
+    assert.match(mit, /Copyright \(c\) 2017 Mapzen/);
+    assert.match(mit, /The above copyright notice and this permission notice shall be included in all\s+copies/);
+  });
+
   test("ghi công OpenStreetMap (ODbL) và Protomaps trên nguồn nền", () => {
     const style = basemapStyle({ tiles: true, labels: false }, ORIGIN, protomaps);
     assert.equal(style.sources.protomaps.attribution, BASEMAP_ATTRIBUTION);

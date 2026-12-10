@@ -53,6 +53,9 @@ Hai thư mục sau **không có trong Git** (`.gitignore`), phải có sẵn tr�
 | `web/public/basemaps-assets/` | `Test-Path "web/public/basemaps-assets/fonts/Noto Sans Regular/0-255.pbf"` | khoảng 11 MB |
 
 - [ ] Cả hai lệnh `Test-Path` trả `True`.
+- [ ] Có giấy phép MIT của sprite: `Test-Path web/public/basemaps-assets/sprites/LICENSE.md`. Bộ tải về trước ngày
+      10/12 chưa có tệp này thì chép từ `web/scripts/licenses/tangrams-icons-LICENSE.md` sang đúng tên đó (cả bản trên
+      USB), rồi lập lại `SHA256SUMS.txt` ở mục 2.5.
 - [ ] Thiếu thì làm một trong hai cách:
   - chép từ USB của đội (mục 2.5);
   - tạo lại khi còn mạng bằng `node scripts/fetch-tiles.mjs --run --assets` trong `web/`. Cách này cần CLI

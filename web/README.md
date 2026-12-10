@@ -67,7 +67,8 @@ Nền bản đồ là tệp PMTiles cắt từ bản dựng hằng ngày của P
 Vùng cắt là **toàn tỉnh Đắk Lắk sau sáp nhập 2025** (cả bờ biển Phú Yên cũ) cộng lề khoảng 0,3°: khung
 107,2–109,8° Đ, 11,9–14,0° B, maxzoom 15, khoảng 49 MB (bản dựng 08/12/2026, 46 457 ô). Phông và sprite cho nhãn
 khoảng 12 MB: chỉ ba phông Noto Sans (OFL) mà kiểu “light” dùng và sprite v4 (MIT, từ tangrams/icons), kèm
-`README.md` ghi giấy phép của protomaps/basemaps-assets.
+`README.md` ghi giấy phép của protomaps/basemaps-assets. Gói gốc chỉ dẫn link tới giấy phép MIT của sprite, nên script
+chép thêm văn bản MIT (dòng bản quyền và lời cho phép) từ `scripts/licenses/` vào `sprites/LICENSE.md`.
 
 ```bash
 # Cần CLI pmtiles (go-pmtiles, BSD-3): https://github.com/protomaps/go-pmtiles/releases

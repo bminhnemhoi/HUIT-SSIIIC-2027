@@ -47,6 +47,8 @@ const ASSETS_TGZ = "https://github.com/protomaps/basemaps-assets/archive/refs/he
 // Chỉ lấy những gì kiểu "light" có nhãn tiếng Việt cần (src/components/map/basemap.ts): ba phông Noto Sans (OFL,
 // kèm OFL.txt), sprite v4 (MIT, từ tangrams/icons) và README ghi giấy phép. Kiểm thử test/basemap.test.mjs đối
 // chiếu danh sách này với kiểu bản đồ.
+// Gói basemaps-assets chỉ dẫn link tới giấy phép MIT của sprite; MIT đòi kèm văn bản giấy phép theo mọi bản sao, nên
+// script chép thêm bản lưu trong repo (scripts/licenses/, từ github.com/tangrams/icons/blob/master/LICENSE.md).
 const ASSET_PATHS = [
   "fonts/Noto Sans Regular",
   "fonts/Noto Sans Medium",
@@ -55,6 +57,7 @@ const ASSET_PATHS = [
   "sprites/v4",
   "README.md",
 ];
+const SPRITE_LICENSE = { from: join(here, "licenses", "tangrams-icons-LICENSE.md"), to: "sprites/LICENSE.md" };
 // Windows: dùng bsdtar có sẵn của hệ điều hành; GNU tar của Git Bash đọc "D:\…" thành máy từ xa "D".
 const TAR = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
 
@@ -66,6 +69,7 @@ console.log(`  Lệnh  : pmtiles ${extract.join(" ")}`);
 if (args.assets) {
   console.log(`  Tài nguyên nhãn: ${ASSETS_TGZ}`);
   for (const p of ASSET_PATHS) console.log(`    → public/basemaps-assets/${p}`);
+  console.log(`    → public/basemaps-assets/${SPRITE_LICENSE.to}`);
 }
 
 if (!args.run) {
@@ -100,6 +104,7 @@ if (args.assets) {
   const root = join(tmp, "basemaps-assets-main");
   const dest = join(webDir, "public", "basemaps-assets");
   for (const p of ASSET_PATHS) cpSync(join(root, p), join(dest, p), { recursive: true });
+  cpSync(SPRITE_LICENSE.from, join(dest, SPRITE_LICENSE.to));
   rmSync(tmp, { recursive: true, force: true });
   console.log(`Đã chép phông và sprite vào ${dest}`);
 }

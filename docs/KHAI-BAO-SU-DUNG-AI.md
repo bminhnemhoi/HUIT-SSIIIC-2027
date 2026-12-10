@@ -64,7 +64,7 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 | @fontsource/be-vietnam-pro | 5.3 | OFL-1.1 | `web/` | Phông tiếng Việt đóng gói cục bộ, không tải từ mạng |
 | openapi-typescript, @playwright/test, typescript, eslint (dev) | 7.13, 1.65, 5.9, 10 | MIT / Apache-2.0 | Chỉ phát triển | Sinh kiểu từ OpenAPI, kiểm thử khói, kiểm tra mã |
 | go-pmtiles (CLI `pmtiles`) | 1.31.2 | BSD-3-Clause | Công cụ chạy tay `web/scripts/fetch-tiles.mjs`; cài ngoài repo, không đi vào sản phẩm | Cắt nền bản đồ theo khung tỉnh từ bản dựng Protomaps |
-| Dữ liệu nền Protomaps Basemap (OSM), phông Noto Sans, sprite basemaps-assets | bản dựng 08/12/2026 | ODbL (dữ liệu OSM), OFL-1.1 (phông), MIT (sprite, từ tangrams/icons) | `web/public/tiles/`, `web/public/basemaps-assets/` (tải về, không commit) | Bản đồ chạy offline; ghi công OSM hiện trên bản đồ |
+| Dữ liệu nền Protomaps Basemap (OSM), phông Noto Sans, sprite basemaps-assets | bản dựng 08/12/2026 | ODbL (dữ liệu OSM), OFL-1.1 (phông, kèm `fonts/OFL.txt`), MIT (sprite, từ tangrams/icons; văn bản giấy phép trong `web/scripts/licenses/`, được chép vào `basemaps-assets/sprites/LICENSE.md`) | `web/public/tiles/`, `web/public/basemaps-assets/` (tải về, không commit) | Bản đồ chạy offline; ghi công OSM hiện trên bản đồ |
 | PostgreSQL 17, PostGIS 3.5, pgvector | ảnh Docker | PostgreSQL License, GPL-2.0 (PostGIS), PostgreSQL License | `infra/db/` (profile pilot), dịch vụ riêng | PostGIS chạy như một **dịch vụ tách biệt**, mã của đội không liên kết hay phân phối mã PostGIS; cần xác nhận lại trước khi phát hành |
 
 ## 5. Công trình tham khảo (không sao chép mã)
