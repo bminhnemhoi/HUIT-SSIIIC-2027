@@ -2,12 +2,18 @@
 
 import { cn } from "cn";
 import { Loader2Icon, LockIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEMO_RESET_ROLES, REHEARSAL_ROLES, describeResetError } from "@/lib/api/commands";
+import {
+  DEMO_RESET_ROLES,
+  REHEARSAL_ROLES,
+  describeReplayStartError,
+  describeResetError,
+  replayPhase,
+} from "@/lib/api/commands";
 import { useDemoReset, useHealth, useReplay, useReplayStart, useReplayStop } from "@/lib/api/queries";
 import { fmtFull } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
@@ -31,12 +37,21 @@ export function ReplayView() {
   const chosen = scenario || available[0] || "";
   const pct = s && s.total > 0 ? Math.round((s.sent / s.total) * 100) : 0;
   const mayStart = REHEARSAL_ROLES.includes(identity.role);
+  // Đã bấm "Dừng" thành công nhưng backend còn báo đang chạy: luồng phát đang xử lý nốt một tin.
+  const phase = replayPhase(s?.running, stop.isSuccess);
+  const stoppedNow = s?.running === false;
+  const resetStop = stop.reset;
+  // Dừng hẳn rồi thì quên lần bấm "Dừng", để buổi phát sau (kể cả do tab khác bắt đầu) không hiện nhầm "chưa dừng xong".
+  useEffect(() => {
+    if (stoppedNow) resetStop();
+  }, [stoppedNow, resetStop]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const sp = Number(speed);
     const lim = limit.trim() ? Number(limit) : null;
     if (!mayStart || !chosen || !(sp > 0)) return;
+    stop.reset();
     start.mutate(
       { scenario: chosen, speed: sp, limit: lim },
       { onSuccess: (r) => toast.success(`Bắt đầu phát ${r.scenario_id}`, { description: `${r.total} tin, tốc độ ${r.speed}×` }) },
@@ -59,7 +74,9 @@ export function ReplayView() {
             <h2 id="status" className="text-[0.9375rem] font-semibold">
               Trạng thái
             </h2>
-            {s?.running ? <Chip tone="info">Đang phát</Chip> : <Chip tone="quiet">Đang dừng</Chip>}
+            {phase === "dang_phat" && <Chip tone="info">Đang phát</Chip>}
+            {phase === "chua_dung_xong" && <Chip tone="info">Chưa dừng xong: đang xử lý nốt một tin</Chip>}
+            {phase === "da_dung" && <Chip tone="quiet">Đang dừng</Chip>}
             {s?.scenario_id && <span className="font-mono text-xs text-ink-soft">{s.scenario_id}</span>}
           </div>
           {q.isPending && <div className="mt-3 h-16 animate-pulse rounded-sm bg-secondary" />}
@@ -169,7 +186,12 @@ export function ReplayView() {
               {start.isPending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlayIcon aria-hidden />}
               Bắt đầu phát
             </Button>
-            <Button type="button" variant="outline" disabled={!s?.running || stop.isPending} onClick={() => stop.mutate()}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={phase !== "dang_phat" || stop.isPending}
+              onClick={() => stop.mutate()}
+            >
               <SquareIcon aria-hidden /> Dừng
             </Button>
             {!mayStart && (
@@ -186,7 +208,11 @@ export function ReplayView() {
               dữ liệu demo” bên dưới trước.
             </p>
           </div>
-          <ErrorNotice error={start.error ?? stop.error} />
+          {start.error ? (
+            <ErrorNotice error={start.error} describe={describeReplayStartError} />
+          ) : (
+            <ErrorNotice error={stop.error} />
+          )}
         </form>
 
         <DemoReset running={Boolean(s?.running)} />
