@@ -7,7 +7,7 @@
 
 **Mã tính năng**: F01
 **Mô-đun**: M2 (dùng chung cho mọi mô-đun)
-**Giai đoạn**: GĐ0 + GĐ1
+**Giai đoạn**: GĐ0 + GĐ1 + GĐ2+
 **Cỡ**: M
 **Vai phụ trách**: Vai B (backend và điều phối); phối hợp Vai E (viết kiểm thử), Vai D (định vị và bàn trực), Vai C (điểm gọi xếp mức của F11)
 **Nhánh spec**: `docs/speckit-specs`
@@ -30,7 +30,8 @@ GĐ0 (Vòng Loại 12/12/2026) chốt hợp đồng và máy trạng thái, đ�
 ở đó, và tọa độ ngoài địa bàn vẫn được nhận rồi được giao đội. Hai lỗi đầu nằm trong ba lỗi an toàn phải sửa
 trước 16:00 ngày 11/12 của bản ý tưởng chung (#13, mục 5 và mục 9); lỗi thứ ba là việc GĐ0 số 3 ở mục 9. GĐ1 (Chung kết 08/01/2027) thêm kiểm thử
 thuộc tính trên 1.000 chuỗi chuyển ngẫu nhiên, bảng tác nhân cho từng chuyển, lối ra khỏi `ESCALATED`, ghi
-nhật ký nguyên tử và đủ kiểm tra ngữ nghĩa cho cả 15 hợp đồng.
+nhật ký nguyên tử và đủ kiểm tra ngữ nghĩa cho cả 15 hợp đồng. GĐ1 cũng nhận yêu cầu đổi hợp đồng của F05, F19, F38
+(User Story 8); GĐ2+ (sau Chung kết) nhận yêu cầu của F29, F31, F33, F34, F35, F36 (User Story 9, 10).
 
 ## Clarifications
 
@@ -259,6 +260,55 @@ trữ; không cần chạy bộ điều phối.
 
 ---
 
+### User Story 9 — Máy trạng thái cho chỉ huy tỉnh và nút xã: tập vai I1, thu hồi lệnh giao, tác nhân và thời điểm gốc [GĐ2+] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: người chỉ huy tỉnh (`chi_huy_tinh`), người chỉ huy xã (`chi_huy`); lập trình viên Vai B của F33, F34
+
+F33 (PR #37) cho người chỉ huy tỉnh duyệt điều động đội ngoài xã qua cùng đường duyệt của xã, nên tập vai được đưa sự vụ
+vào `ASSIGNED` (I1) phải có `chi_huy_tinh`. Quyền đề nghị cấp trên hỗ trợ (mã I4) vẫn chỉ của `chi_huy`: F33 không xin
+mở quyền này, và cấp tỉnh chính là nơi nhận đề nghị. F34 (PR #38) cho nút xã chạy ngoại tuyến rồi hợp nhất về máy chủ,
+và xin hai điều. (a) Mọi thao tác ở tầng dịch vụ nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào,
+để bản ghi sau hợp nhất mang đúng người và giờ đã làm ở nút. (b) Có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`
+trước khi đội bấm "Nhận", bắt buộc lý do.
+
+**Vì sao ưu tiên này**: Chỉ cần sau Chung kết; không spec GĐ0, GĐ1 nào dựa vào các thay đổi này.
+
+**Kiểm thử độc lập**: Kiểm thử hàm chuyển với vai `chi_huy_tinh` và chuyển thu hồi; kiểm thử bộ điều phối gọi thao tác
+với tác nhân, thời điểm và nơi ghi truyền vào, đọc lại nhật ký.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-29** — **Given** sự vụ ở `PROPOSED`, **When** người vai `chi_huy_tinh` duyệt giao đội, **Then** sự vụ sang `ASSIGNED` và bản ghi mang vai `chi_huy_tinh`; **When** người vai `truc_tinh` thử cùng chuyển, **Then** bị từ chối với mã I1; **Given** sự vụ ở `TRIAGED`, **When** người `chi_huy_tinh` đề nghị cấp trên hỗ trợ, **Then** bị từ chối với mã I4. Yêu cầu của F33 (PR #37).
+2. **AC-F01-30** — **Given** sự vụ ở `ASSIGNED` và đội chưa bấm "Nhận", **When** người `chi_huy` thu hồi lệnh giao với lý do "đội báo hỏng xuồng", **Then** sự vụ về `TRIAGED`, có đúng một bản ghi `STATE:ASSIGNED->TRIAGED` mang lý do và vai trò, sự vụ không còn đội được giao, và đội về sẵn sàng nếu không còn việc nào khác; **When** tác nhân hệ thống, người `truc_xa`, hoặc người chỉ huy để trống lý do thử thu hồi, **Then** bị từ chối với mã I1, trạng thái không đổi và không có bản ghi. Yêu cầu của F34 (PR #38, mục b).
+3. **AC-F01-31** — **Given** người `truc_xa` mã `tx-01` ghi kết quả gọi lại "xác nhận" ở nút xã lúc 08:15 ngày 20/3/2027, **When** máy chủ áp thao tác đó qua tầng dịch vụ với tác nhân, thời điểm gốc và nơi ghi đối chiếu truyền vào, **Then** mọi bản ghi do thao tác sinh ra (kết quả gọi lại và các chuyển trạng thái kéo theo) mang mã `tx-01`, vai `truc_xa`, thời điểm 08:15 và nằm ở nơi ghi đã truyền; **When** không truyền ba thứ đó, **Then** thao tác dùng tác nhân của phiên và đồng hồ máy chủ như trước. Yêu cầu của F34 (PR #38, mục a).
+
+---
+
+### User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác và diễn tập [GĐ2+] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: lập trình viên Vai B, Vai C của F29, F31, F33, F35, F36; chủ F01 duyệt thay đổi
+
+Năm spec GĐ2+ xin thêm giá trị vào từ vựng và hợp đồng của F01. F31 (PR #36) cần mối nguy `nguy_hiem_tinh_mang` cho
+người báo xác nhận có nguy hiểm tính mạng nhưng chưa rõ loại, và loại hành động `PHAT_CAU_THOAI`. F29 (PR #34) cần loại
+hành động `GUI_TIN_DOI`. F33 (PR #37) cần hai loại hành động `DUYET_DIEU_DONG_NGOAI_XA`, `XUAT_TONG_QUAN_QUOC_GIA` và ba
+vai cấp tỉnh, quốc gia. F36 (PR #44) cần loại tác nhân đối tác `partner`, hai kênh `ban_do_tinh_nguyen` và `doi_tac`, loại
+bằng chứng `ban_do_tinh_nguyen`, và loại hành động `GUI_DOI_TAC` có dữ liệu kèm cố định. F35 (PR #39) cần nguồn kết quả
+`drill`. Tác nhân đối tác chỉ gọi giao diện liên thông, không được đổi trạng thái sự vụ.
+
+**Vì sao ưu tiên này**: Chỉ cần sau Chung kết; mỗi giá trị chặn một story của spec đề nghị.
+
+**Kiểm thử độc lập**: Kiểm thử hợp đồng trên yêu cầu đã trích, tin gốc và đề xuất hành động; kiểm thử hàm chuyển với tác
+nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-32** — **Given** yêu cầu đã trích có mối nguy `nguy_hiem_tinh_mang`, **When** khởi tạo, **Then** được nhận và giá trị có trong lược đồ lưu trữ; luật sàn P1 dùng giá trị này do F31 và F11 đặc tả. Yêu cầu của F31 (PR #36).
+2. **AC-F01-33** — **Given** đề xuất hành động loại `GUI_TIN_DOI`, `PHAT_CAU_THOAI`, `DUYET_DIEU_DONG_NGOAI_XA` hoặc `XUAT_TONG_QUAN_QUOC_GIA`, **When** dựng `ProposedAction`, **Then** được nhận; **Given** loại không có trong danh sách, **Then** vẫn bị từ chối. Yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37).
+3. **AC-F01-34** — **Given** tác nhân loại `partner`, **When** thử bất kỳ chuyển nào của bảng, **Then** bị từ chối và không có bản ghi; **Given** tin kênh `ban_do_tinh_nguyen` hoặc `doi_tac` và bằng chứng loại `ban_do_tinh_nguyen`, **When** khởi tạo, **Then** được nhận; **Given** đề xuất `GUI_DOI_TAC` có dữ liệu kèm thiếu `partner_id` hoặc có khóa ngoài danh sách của F36, **When** dựng `ProposedAction`, **Then** bị từ chối. Yêu cầu của F36 (PR #44).
+4. **AC-F01-35** — **Given** yêu cầu đã trích có nguồn kết quả `drill`, **When** khởi tạo trong bản chạy ở chế độ diễn tập, **Then** được nhận; **When** khởi tạo trong bản chạy vận hành thật, **Then** bị từ chối. Yêu cầu của F35 (PR #39).
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - **Tin không dấu, teencode, tên cũ**: lõi miền không chuẩn hóa văn bản (F06 làm), nhưng kiểm tra ngữ nghĩa
@@ -270,6 +320,8 @@ trữ; không cần chạy bộ điều phối.
 - **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ không được dùng; sự vụ đi tiếp ở cấp xã như mọi
   vị trí cấp xã (bàn trực gọi lại để chốt nhà). Mã sau PR #46 chưa làm điều này: ghim được xét trước tên xã nên sự vụ
   vào `NEED_INFO` chờ người (an toàn, nhưng chậm hơn); phần giải tiếp bằng tên xã còn ở T018.
+- **Thu hồi lệnh giao khi đội đã bấm "Nhận"** (GĐ2+, AC-F01-30): sự vụ đã ở `EN_ROUTE`; chuyển thu hồi chỉ đi từ
+  `ASSIGNED` nên bị từ chối; đội báo không tiếp cận được thì sự vụ đi đường `EN_ROUTE → BLOCKED → TRIAGED` sẵn có.
 - **Hai thao tác cùng lúc trên một sự vụ** (người chỉ huy duyệt trong khi tin mới làm xếp lại): các chuyển chạy
   tuần tự dưới một khóa của kho; chuyển sau được kiểm trên trạng thái đã đổi, không còn hợp lệ thì bị từ chối
   và không ghi nhật ký.
@@ -304,6 +356,10 @@ trữ; không cần chạy bộ điều phối.
 - **FR-017**: Thông điệp lỗi khi chuyển bị từ chối PHẢI viết bằng tiếng Việt có dấu; lỗi do chuyển ngoài bảng nêu trạng thái nguồn và đích, lỗi do vi phạm bất biến nêu mã bất biến (AC-F01-01, AC-F01-05, AC-F01-06, AC-F01-07).
 - **FR-018**: Từ GĐ1, tin gốc PHẢI giữ được văn bản tới 10.000 ký tự và CÓ THỂ mang vị trí người dân tự gửi (vĩ độ, kinh độ, độ chính xác dương, nguồn là ghim hoặc thiết bị); vị trí này chỉ là đầu vào cho bước định vị và vẫn qua kiểm tra vùng hoạt động như mọi tọa độ khác (AC-F01-26; F05, PR #23).
 - **FR-019**: Từ GĐ1, từ vựng PHẢI có loại hành động `DOI_CHE_DO` (F19, PR #10) và kênh `ra_soat` (F38, PR #25); mỗi giá trị mới của từ vựng PHẢI vào lược đồ lưu trữ và kiểu dữ liệu của giao diện trong cùng thay đổi (AC-F01-27, AC-F01-28).
+- **FR-020**: Từ GĐ2+, tập vai được đưa sự vụ vào `ASSIGNED` (I1) PHẢI gồm `chi_huy` và `chi_huy_tinh`; quyền đề nghị cấp trên hỗ trợ (mã I4) KHÔNG ĐƯỢC mở rộng theo (AC-F01-29; F33, PR #37).
+- **FR-021**: Từ GĐ2+, bảng chuyển PHẢI có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`, chỉ cho người có vai trong tập I1, bắt buộc lý do không rỗng, ghi đúng một bản ghi; thao tác thu hồi PHẢI bỏ đội được giao khỏi sự vụ và trả đội về sẵn sàng khi đội không còn việc (AC-F01-30; F34, PR #38).
+- **FR-022**: Từ GĐ2+, mọi thao tác ở tầng dịch vụ có ghi nhật ký PHẢI nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào; không truyền thì giữ hành vi hiện tại (AC-F01-31; F34, PR #38).
+- **FR-023**: Từ GĐ2+, từ vựng PHẢI có các giá trị của User Story 10; tác nhân loại đối tác KHÔNG ĐƯỢC thực hiện chuyển nào; dữ liệu kèm của `GUI_DOI_TAC` PHẢI đúng danh sách khóa của F36; nguồn kết quả `drill` chỉ hợp lệ ở chế độ diễn tập (AC-F01-32, AC-F01-33, AC-F01-34, AC-F01-35).
 
 ### Thực thể chính (Key Entities)
 
@@ -312,7 +368,7 @@ trữ; không cần chạy bộ điều phối.
 - **Yêu cầu đã trích (`ExtractedRequest`) và vị trí (`Location`)**: trường có kiểu lấy từ một tin, độ phân giải vị trí, trường còn thiếu, nhãn nguồn kết quả.
 - **Bằng chứng (`EvidenceItem`)**: loại bằng chứng, kết quả gọi lại (chỉ có ở loại gọi lại).
 - **Bản ghi nhật ký (`DecisionLogEntry`)**: số thứ tự, tác nhân, hành động (ví dụ đổi trạng thái từ A sang B), dữ liệu kèm, băm trước và băm của chính nó.
-- **Tác nhân**: loại (người, hệ thống, mô hình), mã, vai trò (`truc_xa`, `chi_huy`, `doi_truong`, `quan_tri`).
+- **Tác nhân**: loại (người, hệ thống, mô hình), mã, vai trò (`truc_xa`, `chi_huy`, `doi_truong`, `quan_tri`). GĐ2+ thêm loại đối tác (F36, PR #44) và các vai `truc_tinh`, `chi_huy_tinh`, `tong_hop_quoc_gia` (F33, PR #37).
 - **Vùng hoạt động (mới)**: hợp các khung bao huyện cũ hợp thành những tỉnh mà bản triển khai phục vụ (D7); không có biên đệm riêng.
 - **Vị trí người dân tự gửi (mới, GĐ1)**: tọa độ người dân gửi kèm tin qua ghim của ứng dụng nhắn tin hoặc nút gửi vị trí của thiết bị, kèm độ chính xác; tọa độ đọc được từ nội dung tin không đi qua trường này (F05, PR #23).
 
@@ -326,19 +382,21 @@ trữ; không cần chạy bộ điều phối.
 | Vào | `Location` | lat, lon, resolution, confidence, in_area, uncertainty_m | Có sẵn: vĩ độ và kinh độ đi cặp; có tọa độ thì độ phân giải không thể là không rõ; ngoài lãnh thổ thì từ chối. GĐ0 (có từ PR #46): chưa có tọa độ thì không có kết quả kiểm vùng hay bán kính bất định; ngoài vùng hoạt động thì không dùng được để điều đội |
 | Vào | `EvidenceItem` | type, callback_result | Có sẵn: chỉ bằng chứng gọi lại mới có kết quả gọi lại, và bắt buộc phải có |
 | Ra | `DecisionLogEntry` | seq, actor_kind, actor_id, action, payload (lý do, vai trò), prev_hash, hash | GĐ1: băm trước và băm là chuỗi 64 ký tự thập lục phân; số thứ tự không âm |
-| Vào | `IncidentState`, `Priority`, `ActorKind`, `Role`, `CallbackResult` | từ vựng nghiệp vụ | Giá trị khớp lược đồ lưu trữ và kiểu dữ liệu của giao diện |
+| Vào | `IncidentState`, `Priority`, `ActorKind`, `Role`, `CallbackResult` | từ vựng nghiệp vụ | Giá trị khớp lược đồ lưu trữ và kiểu dữ liệu của giao diện. GĐ2+: `ActorKind` thêm `partner`, không được ở dòng nào của bảng tác nhân (F36, PR #44); `Role` thêm `truc_tinh`, `chi_huy_tinh`, `tong_hop_quoc_gia` (F33, PR #37) |
+| Vào | `Hazard`, `Channel`, `EvidenceType`, `ResultSource` | từ vựng nghiệp vụ | GĐ2+: `Hazard` thêm `nguy_hiem_tinh_mang` (F31, PR #36); `Channel` thêm `ban_do_tinh_nguyen`, `doi_tac` và `EvidenceType` thêm `ban_do_tinh_nguyen` (F36, PR #44); `ResultSource` thêm `drill`, chỉ hợp lệ ở chế độ diễn tập (F35, PR #39) |
 | Vào | `OperatingArea` (mới) | khung bao các huyện cũ của tỉnh hoạt động, bán kính cỡ xã | Có từ PR #46. Không có dữ liệu vùng thì không kết luận ngoài vùng; mọi tâm xã, vị trí đội và tọa độ trong kịch bản của tỉnh đều nằm trong vùng |
 | Vào | `RawMessage` | text, channel, reported_location | GĐ1 (F05, PR #23): văn bản tới 10.000 ký tự; vị trí tự gửi là hợp đồng con, độ chính xác dương, nguồn ghim hoặc thiết bị. GĐ1 (F38, PR #25): kênh `ra_soat` |
 | Vào | `ReportedLocation` (mới) | lat, lon, accuracy_m, source | GĐ1 (F05, PR #23): vĩ độ, kinh độ trong miền giá trị; độ chính xác lớn hơn 0 khi có; nguồn chỉ là ghim hoặc thiết bị; cấm trường lạ |
-| Vào | `ProposedAction` | action | GĐ1 (F19, PR #10): thêm loại `DOI_CHE_DO`; loại không có trong danh sách vẫn bị từ chối |
+| Vào | `ProposedAction` | action, payload | GĐ1 (F19, PR #10): thêm loại `DOI_CHE_DO`; loại không có trong danh sách vẫn bị từ chối. GĐ2+: thêm `GUI_TIN_DOI` (F29, PR #34), `PHAT_CAU_THOAI` (F31, PR #36), `DUYET_DIEU_DONG_NGOAI_XA`, `XUAT_TONG_QUAN_QUOC_GIA` (F33, PR #37), `GUI_DOI_TAC` có dữ liệu kèm đóng theo danh sách khóa của F36 (PR #44) |
 | Kiểm kê | `RawMessage`, `Team`, `DispatchPlan`, `Assignment`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict` | toàn bộ | GĐ1: mỗi hợp đồng có ít nhất một kiểm tra ngữ nghĩa và một kiểm thử sai nghĩa (AC-F01-25) |
 | Kiểm kê | `SitRep`, `CAPAlert` (mới, F17 thêm) | do F17 định nghĩa | F01 chỉ kiểm kê sự có mặt và việc cấm trường lạ |
 
 ## Trạng thái nghiệp vụ chạm tới
 
-F01 sở hữu toàn bộ bảng chuyển. Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
+F01 sở hữu toàn bộ bảng chuyển. Dòng cuối của bảng là chuyển GĐ2+ chưa có trong mã (AC-F01-30). Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
 chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện người chỉ huy cho `ESCALATED` (mã I4) và điều kiện chỉ người
-đóng sự vụ từ `ESCALATED`; I2 là điều kiện về bằng chứng. Tác nhân loại mô hình không được phép ở dòng nào.
+đóng sự vụ từ `ESCALATED`; I2 là điều kiện về bằng chứng. Tác nhân loại mô hình không được phép ở dòng nào; GĐ2+ tác nhân
+loại đối tác cũng vậy (F36, PR #44).
 
 | Từ | Sang | Tác nhân được phép | Ghi chú |
 |---|---|---|---|
@@ -369,18 +427,19 @@ chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện ngư
 | `ESCALATED` | `PROPOSED` | hệ thống | GĐ0 (D3, PR #46): có đội xã rảnh thì bộ giải đề xuất như sự vụ ở hàng chờ |
 | `ESCALATED` | `RESOLVED` | người | GĐ0 (D3, PR #46): người dân đã an toàn; tác nhân không phải người bị từ chối |
 | `ESCALATED` | `TRIAGED` | người chỉ huy | GĐ1, đề xuất; T036 quyết có thêm hay không |
+| `ASSIGNED` | `TRIAGED` | người có vai trong tập I1 | GĐ2+ (F34, PR #38): thu hồi lệnh giao trước khi đội bấm "Nhận", bắt buộc lý do; bị từ chối thì mang mã I1 |
 
 ## Bất biến liên quan
 
 | Mã | Tính năng giữ bất biến thế nào | Kịch bản chứng minh |
 |---|---|---|
-| I1 | Hàm chuyển chỉ cho người có vai trò chỉ huy đưa sự vụ vào `ASSIGNED`, và chỉ từ `PROPOSED` hoặc `ESCALATED` | AC-F01-01, AC-F01-05, AC-F01-04 |
+| I1 | Hàm chuyển chỉ cho người có vai trò chỉ huy đưa sự vụ vào `ASSIGNED`, và chỉ từ `PROPOSED` hoặc `ESCALATED`. GĐ2+: tập vai này gồm thêm `chi_huy_tinh`, phạm vi tỉnh do luật điều động của F33 quyết (F33, PR #37); chuyển thu hồi `ASSIGNED → TRIAGED` cũng chỉ cho người trong tập này, kèm lý do (F34, PR #38) | AC-F01-01, AC-F01-05, AC-F01-04, AC-F01-29, AC-F01-30 |
 | I2 | Hàm chuyển chỉ cho vào `CONFIRMED` khi sự vụ có bằng chứng gọi lại xác nhận | AC-F01-06, AC-F01-04 |
 | I3 | Lần xếp lại không hạ được P1; kiểm tra của quyết định xếp mức buộc P1 của hệ thống có luật tính mạng; hạ P1 chỉ qua người có vai trò, có lý do | AC-F01-02, AC-F01-14, AC-F01-15 |
-| I4 | Phép kiểm P1 quá hạn chạy định kỳ, mỗi sự vụ một cảnh báo; P1 thiếu đội được cảnh báo thay vì bị hệ thống đẩy sang trạng thái khác | AC-F01-10, AC-F01-16 |
+| I4 | Phép kiểm P1 quá hạn chạy định kỳ, mỗi sự vụ một cảnh báo; P1 thiếu đội được cảnh báo thay vì bị hệ thống đẩy sang trạng thái khác; chỉ `chi_huy` đề nghị cấp trên hỗ trợ (mã I4), GĐ2+ không mở cho `chi_huy_tinh` | AC-F01-10, AC-F01-16, AC-F01-29 |
 | I5 | Phép kiểm tin báo hộ cũ đưa sự vụ vào `STALE` qua hàm chuyển | AC-F01-17 |
 | I6 | Chỉ người vào được `REJECTED`; tin mới mâu thuẫn mở lại sự vụ (chuyển `REJECTED → TRIAGED`) | AC-F01-07, AC-F01-04 |
-| I7 | Mỗi chuyển thành công sinh đúng một bản ghi; chuyển bị từ chối không sinh bản ghi; ghi lỗi thì không đổi trạng thái | AC-F01-01, AC-F01-08, AC-F01-24 |
+| I7 | Mỗi chuyển thành công sinh đúng một bản ghi; chuyển bị từ chối không sinh bản ghi; ghi lỗi thì không đổi trạng thái. GĐ2+: bản ghi mang tác nhân và thời điểm gốc mà thao tác ở tầng dịch vụ nhận vào, và nằm ở nơi ghi được truyền (F34, PR #38) | AC-F01-01, AC-F01-08, AC-F01-24, AC-F01-30, AC-F01-31 |
 | AG1 | Đầu ra mô hình chỉ vào kho qua hợp đồng có kiểm tra ngữ nghĩa | AC-F01-02, AC-F01-03, AC-F01-25 |
 | AG4 | Chỉ con người hạ được P1, mọi lần ghi đè có bản ghi | AC-F01-14, AC-F01-15 |
 | AG5 | Không chỗ nào gán thẳng trạng thái; GĐ1 chặn cả lúc chạy | AC-F01-09, AC-F01-23 |
@@ -402,6 +461,11 @@ chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện ngư
 | Hạ mức P1 | người có vai trò, bắt buộc có lý do | thao tác đổi mức (F13) | POL-001 | `PRIORITY_OVERRIDE` ghi mức cũ, mức mới, lý do, vai trò |
 | Đề nghị cấp trên hỗ trợ (`TRIAGED` sang `ESCALATED`) | `chi_huy` | thao tác leo thang (GĐ1, F14) | chặn ở hàm chuyển; luật chính sách riêng nếu F18 bổ sung | `STATE:TRIAGED->ESCALATED` |
 | Xác nhận sự vụ (`UNCONFIRMED` sang `CONFIRMED`) | người ghi kết quả gọi lại | sau cuộc gọi lại (F10, F13) | chặn ở hàm chuyển (I2) | `CALLBACK` rồi `STATE:UNCONFIRMED->CONFIRMED` |
+| Thu hồi lệnh giao (`ASSIGNED` sang `TRIAGED`, GĐ2+, F34 PR #38) | `chi_huy`; GĐ2+ cả `chi_huy_tinh` | thao tác thu hồi trên bảng điều động, trước khi đội bấm "Nhận" | chặn ở hàm chuyển (I1); luật chính sách riêng nếu F18 bổ sung | `STATE:ASSIGNED->TRIAGED` kèm lý do và vai trò |
+
+Các loại hành động mới của User Story 8 và 10 (`DOI_CHE_DO`, `GUI_TIN_DOI`, `PHAT_CAU_THOAI`, `DUYET_DIEU_DONG_NGOAI_XA`,
+`XUAT_TONG_QUAN_QUOC_GIA`, `GUI_DOI_TAC`) đều là hành động có hậu quả; người phê duyệt, điểm dừng và luật chính sách của
+từng loại do spec đề nghị đặc tả (số luật do chủ F18 cấp). F01 chỉ thêm tên loại vào hợp đồng.
 
 Hệ thống chỉ tự làm các chuyển không có hậu quả ra ngoài (chuẩn hóa, gộp, xếp mức, đề xuất, đánh dấu cũ) và
 phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ thống gửi tin hay giao việc ra ngoài.
@@ -457,6 +521,20 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
     lộ ra trong demo; F01 không sửa báo cáo.
 - Phối hợp ở GĐ1: F14 làm thao tác leo thang và trả về hàng chờ trên giao diện; F17 thêm hai hợp đồng `SitRep`, `CAPAlert`; F26 cung cấp danh tính và vai trò thật cho tác nhân.
 - Yêu cầu đổi hợp đồng của spec GĐ1 (User Story 8): F05 (PR #23, câu hỏi Q3, Q4) giới hạn văn bản và vị trí tự gửi, F01 làm (T053) và đề nghị F05-T029 dùng lớp `ReportedLocation` của lõi miền thay vì định nghĩa lớp thứ hai; F19 (PR #10) loại hành động `DOI_CHE_DO`, F19-T012 làm, F01 duyệt (T054); F38 (PR #25, câu hỏi Q3) kênh `ra_soat`, F38-T022 làm, F01 duyệt (T054). Loại bằng chứng "hồ sơ hộ" của F38 do chủ F10 quyết (PR #20); khi thêm, giá trị vào từ vựng của lõi miền theo cùng quy tắc đối chiếu lược đồ.
+- Yêu cầu đổi hợp đồng của spec GĐ2+ (User Story 9, 10). Spec đề nghị đã có việc làm mã thì làm ở đó, F01 viết kiểm thử
+  trước và duyệt; phần chưa spec nào nhận thì F01 làm:
+  - F33 (PR #37, câu hỏi Q4): `chi_huy_tinh` vào tập vai I1. F33-T051 làm, nhưng qua một vị từ riêng cho I1; vị từ chỉ huy
+    của I4 giữ nguyên (T057). Các vai mới do F33-T019 thêm, sau khi chủ F26 đồng ý. Hai loại hành động mới của F33 do F01 thêm
+    (T061).
+  - F34 (PR #38, câu hỏi Q6): (a) tác nhân, thời điểm gốc và nơi ghi nhật ký ở tầng dịch vụ, F01 làm (T059); (b) chuyển thu hồi
+    lệnh giao, F34-T062 làm dòng bảng chuyển, F01 làm hàm dịch vụ trả đội và duyệt (T058). Nếu Vai A duyệt sớm, (b) có thể
+    vào cùng thay đổi với T036 ở GĐ1.
+  - F31 (PR #36, câu hỏi Q6): mối nguy `nguy_hiem_tinh_mang`, F31-T033 làm, F01 duyệt (T062); loại hành động `PHAT_CAU_THOAI`
+    do F01 thêm (T061).
+  - F29 (PR #34): loại hành động `GUI_TIN_DOI` do F01 thêm (T061); luật chính sách là F29-T068.
+  - F36 (PR #44, câu hỏi Q2): loại tác nhân, hai kênh, loại bằng chứng và `GUI_DOI_TAC` kèm kiểm dữ liệu kèm, F36-T020 làm,
+    F01 duyệt (T062); cách tính trọng số của bằng chứng mới thuộc F10.
+  - F35 (PR #39): nguồn kết quả `drill` và điều kiện chế độ diễn tập, F35-T084 làm, F01 duyệt (T062).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F03 — PR #7 (nhánh `spec/F03-supervisor-graph`); F17 — PR #9 (nhánh `spec/F17-sitrep-cap-export`); F19 — PR #10 (nhánh `spec/F19-operating-modes`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`); F05 — spec do Tiến làm, chưa có trên GitHub.
 
 ## Ngoài phạm vi
@@ -468,7 +546,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - Che họ tên và số máy bàn trong tin gốc (F05).
 - Ranh giới hành chính dạng đa giác cho vùng hoạt động (F08, F22 ở GĐ1).
 - Gợi ý địa chỉ và tra địa điểm trực tuyến: đang làm — nhánh tích hợp bản đồ (thuộc F08, tên nhánh ở plan.md); F01 không làm lại.
-- Nhiều tỉnh, nhiều đơn vị dùng chung một bản triển khai (F33, GĐ2+).
+- Nhiều tỉnh, nhiều đơn vị dùng chung một bản triển khai (F33, GĐ2+); F01 chỉ mở tập vai I1 cho `chi_huy_tinh` (User Story 9).
 - Sổ trạng thái hộ và hàng rà soát người không lên tiếng (#13 mục 6.1, đang **Chờ quyết**): nếu nhóm chốt thì
   trạng thái của hộ là một vòng đời riêng, không thêm vào 16 trạng thái của sự vụ; việc gắn sự vụ với hộ do
   người chọn khi không chắc.
@@ -514,6 +592,13 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-26 | Chưa | `backend/src/cuunan/domain/models.py:66` giới hạn văn bản 4.000 ký tự; `RawMessage` chưa có vị trí tự gửi | T051, T053 |
 | AC-F01-27 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có loại `DOI_CHE_DO` | T052, T054 |
 | AC-F01-28 | Chưa | `backend/src/cuunan/domain/enums.py:8-14` chưa có kênh `ra_soat` | T052, T054 |
+| AC-F01-29 | Chưa | `backend/src/cuunan/domain/state_machine.py:48-50` vị từ chỉ huy chỉ nhận `chi_huy`; `backend/src/cuunan/domain/enums.py:124-128` chưa có vai cấp tỉnh | T055, T057 |
+| AC-F01-30 | Chưa | `backend/src/cuunan/domain/state_machine.py:29` từ `ASSIGNED` chỉ đi được `EN_ROUTE` | T055, T058 |
+| AC-F01-31 | Chưa | `backend/src/cuunan/service/center.py:529-534` thao tác lấy giờ từ đồng hồ máy chủ và ghi vào nhật ký của bộ điều phối | T056, T059 |
+| AC-F01-32 | Chưa | `backend/src/cuunan/domain/enums.py:24-30` chưa có `nguy_hiem_tinh_mang` | T060, T062 |
+| AC-F01-33 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có bốn loại hành động | T060, T061 |
+| AC-F01-34 | Chưa | `backend/src/cuunan/domain/enums.py:118-121` chỉ có ba loại tác nhân; `backend/src/cuunan/domain/enums.py:8-14` chưa có hai kênh | T060, T062 |
+| AC-F01-35 | Chưa | `backend/src/cuunan/domain/enums.py:131-136` chỉ có `live`, `cached`, `rules` | T060, T062 |
 
 Ghi chú đối chiếu (chỉ đọc mã, không chạy kiểm thử vì máy thiếu bộ nhớ; ngày 10/12/2026):
 

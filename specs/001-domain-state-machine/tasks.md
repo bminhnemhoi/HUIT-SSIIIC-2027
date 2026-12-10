@@ -20,7 +20,7 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 -->
 
 - Mã việc `T` và ba chữ số, tăng dần theo thứ tự làm; `[P]` chạy song song được; `[USn]` chỉ trong phase của story.
-- `[GĐ0]` hoặc `[GĐ1]`; `[Vai X]` theo báo cáo mục 13 (A trưởng nhóm; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại); `[~Nh]` với N ≤ 4.
+- `[GĐ0]`, `[GĐ1]` hoặc `[GĐ2+]`; `[Vai X]` theo báo cáo mục 13 (A trưởng nhóm; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại); `[~Nh]` với N ≤ 4.
 - Sau mô tả là ` — <đường dẫn tệp>` rồi ` — DoD: …`; việc xong ghi ` — bằng chứng: …`.
 
 ## Phase 1: Chuẩn bị (Setup)
@@ -223,7 +223,48 @@ trúc GĐ1, không đổi hành vi.
 
 ---
 
-## Phase 11: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+## Phase 11: User Story 9 — Máy trạng thái cho chỉ huy tỉnh và nút xã: tập vai I1, thu hồi lệnh giao, tác nhân và thời điểm gốc [GĐ2+] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: theo yêu cầu của F33 (PR #37) và F34 (PR #38): `chi_huy_tinh` trong tập vai I1 nhưng không có quyền I4; chuyển thu hồi `ASSIGNED → TRIAGED` có lý do; thao tác ở tầng dịch vụ nhận tác nhân, thời điểm gốc và nơi ghi nhật ký.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T055 [P] [US9] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F01-29, AC-F01-30: chi_huy_tinh giao đội được, truc_tinh bị từ chối mã I1, chi_huy_tinh leo thang bị từ chối mã I4; chi_huy thu hồi có lý do thì về TRIAGED với một bản ghi, sự vụ hết đội, đội về sẵn sàng; hệ thống, truc_xa hay lý do rỗng bị từ chối mã I1, không bản ghi — backend/tests/test_state_machine.py — DoD: test_provincial_commander_assigns_but_cannot_escalate và test_commander_revokes_assignment_with_reason đỏ trên mã hiện tại
+- [ ] T056 [P] [US9] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F01-31: ghi kết quả gọi lại, đổi mức, ghim vị trí, duyệt phương án gọi với tác nhân tx-01, thời điểm 08:15 ngày 20/3/2027 và một nơi ghi đối chiếu riêng; mọi bản ghi mang đúng ba thứ đó và nằm ở nơi ghi riêng; gọi không truyền thì giữ hành vi cũ — backend/tests/test_center_flow.py — DoD: test_service_calls_keep_original_actor_and_time đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T057 [US9] [GĐ2+] [Vai B] [~1h] Vị từ riêng cho tập vai I1 (người chi_huy hoặc chi_huy_tinh), dùng ở I1 và ở chuyển thu hồi; giữ vị từ is_commander cho I4; trả lời F33 câu hỏi Q4 trên PR #37, đề nghị F33-T051 dùng vị từ mới thay vì nới is_commander — backend/src/cuunan/domain/state_machine.py — DoD: phần chi_huy_tinh của T055 xanh sau khi F33-T019 thêm vai; test_only_a_commander_escalates_and_only_a_human_closes_an_escalation vẫn xanh
+- [ ] T058 [US9] [GĐ2+] [Vai B] [~1.5h] Duyệt F34-T062 theo data-model.md mục 2.1b (dòng ALLOWED, điều kiện I1 có lý do không rỗng, thông điệp mã I1); thêm hàm dịch vụ revoke_assignment() bỏ đội được giao và trả đội về sẵn sàng khi hết việc, phần F34-T062 không ghi; trả lời F34 câu hỏi Q6 (b) trên PR #38 — backend/src/cuunan/service/center.py — DoD: phần thu hồi của T055 xanh; số chuyển trong docs/kien-truc/README.md khớp ALLOWED
+- [ ] T059 [US9] [GĐ2+] [Vai B] [~3h] Thao tác ở tầng dịch vụ có ghi nhật ký nhận actor, at và nơi ghi nhật ký tùy chọn, truyền xuống transition() và mọi ledger.append(); trả lời F34 câu hỏi Q6 (a) trên PR #38 để F34-T037 bọc các hàm này — backend/src/cuunan/service/center.py — DoD: T056 xanh; toàn bộ kiểm thử cũ xanh
+
+**Điểm dừng**: User Story 9 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 12: User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác và diễn tập [GĐ2+] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: thêm giá trị từ vựng theo yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37), F35 (PR #39), F36 (PR #44); F01 làm phần chưa spec nào nhận, còn lại duyệt.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py tests/test_state_machine.py tests/test_schema_sql.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T060 [P] [US10] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử AC-F01-32 đến AC-F01-35: mối nguy, hai kênh, loại bằng chứng mới được nhận và khớp lược đồ; năm loại hành động mới được nhận, loại lạ bị từ chối; GUI_DOI_TAC thiếu partner_id hay có khóa lạ bị từ chối; tác nhân partner bị từ chối ở mọi chuyển; nguồn drill bị từ chối ngoài chế độ diễn tập — backend/tests/test_models.py — DoD: test_gd2_vocabulary, test_partner_payload_is_closed, test_drill_source_only_in_drill_mode và test_state_machine.py::test_partner_actor_cannot_transition đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T061 [US10] [GĐ2+] [Vai B] [~1h] Thêm bốn loại hành động GUI_TIN_DOI, PHAT_CAU_THOAI, DUYET_DIEU_DONG_NGOAI_XA, XUAT_TONG_QUAN_QUOC_GIA vào ProposedAction.action (chưa spec nào có việc này); bên gọi chỉ dùng khi luật chính sách tương ứng đã có (số luật do chủ F18 cấp) — backend/src/cuunan/domain/models.py — DoD: phần loại hành động của T060 xanh
+- [ ] T062 [US10] [GĐ2+] [Vai B] [~1.5h] Duyệt phần từ vựng của F31-T033 (mối nguy), F33-T019 (vai), F36-T020 (tác nhân partner, hai kênh, loại bằng chứng, GUI_DOI_TAC kèm kiểm dữ liệu kèm), F35-T084 (nguồn drill); bảng tác nhân của T039 không có dòng nào cho partner; trả lời F31 câu hỏi Q6 trên PR #36, F36 câu hỏi Q2 trên PR #44 — backend/src/cuunan/domain/enums.py — DoD: T060 xanh sau khi các việc đó gộp; test_schema_sql.py xanh
+- [ ] T063 [US10] [GĐ2+] [Vai B] [~0.5h] Cập nhật tài liệu kiến trúc cho GĐ2+: tập vai I1, chuyển thu hồi, loại tác nhân đối tác; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển và tập vai trong tài liệu khớp mã
+
+**Điểm dừng**: User Story 10 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 13: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T046 [GĐ0] [Vai A] [~0.5h] Ghi khai báo dùng AI cho phần spec và mã GĐ0 của F01; ghi không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F01 ngày 10/12 và 11/12
 - [ ] T047 [GĐ0] [Vai E] [~0.5h] Chạy kiểm chứng quickstart các bước 1 đến 4 ở chế độ OFFLINE — specs/001-domain-state-machine/quickstart.md — DoD: mọi lệnh cho kết quả như mong đợi; chỉ số phát lại S1 ghi vào mục Hiện trạng
@@ -293,6 +334,21 @@ F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt the
 Tải theo vai: Vai B 16,5h, Vai E 9,5h, Vai A 0,5h; tổng 26,5h cho 24 việc. Thứ tự: tuần 1 US5 (T028 → T031), tuần 2
 US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7 và T027; US8 (T051 → T054) theo lịch gộp của F05, F19, F38, trước khi các spec đó gộp mã.
 
+### GĐ2+ (sau Chung kết)
+
+- T055 · Vai E · ~1h · kiểm thử chi_huy_tinh và thu hồi lệnh giao (F33, F34)
+- T056 · Vai E · ~1h · kiểm thử tác nhân và thời điểm gốc (F34)
+- T057 · Vai B · ~1h · vị từ riêng cho tập vai I1
+- T058 · Vai B · ~1.5h · duyệt F34-T062, hàm revoke_assignment()
+- T059 · Vai B · ~3h · tầng dịch vụ nhận actor, at, nơi ghi
+- T060 · Vai E · ~1.5h · kiểm thử từ vựng GĐ2+
+- T061 · Vai B · ~1h · bốn loại hành động chưa ai nhận
+- T062 · Vai B · ~1.5h · duyệt từ vựng của F31, F33, F35, F36
+- T063 · Vai B · ~0.5h · tài liệu kiến trúc cho GĐ2+
+
+Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo lịch của spec đề nghị: viết kiểm thử trước khi spec
+đó bắt đầu việc tương ứng (F33-T051, F34-T037 và T062, F36-T020, F31-T033, F35-T084).
+
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
 | AC-ID | Kiểm thử | Task |
@@ -325,6 +381,13 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 | AC-F01-26 | `backend/tests/test_models.py::test_raw_message_keeps_long_text_and_reported_location` | T051, T053 |
 | AC-F01-27 | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` | T052, T054 |
 | AC-F01-28 | `backend/tests/test_models.py::test_channel_has_household_review`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T052, T054 |
+| AC-F01-29 | `backend/tests/test_state_machine.py::test_provincial_commander_assigns_but_cannot_escalate` | T055, T057 |
+| AC-F01-30 | `backend/tests/test_state_machine.py::test_commander_revokes_assignment_with_reason` | T055, T058 |
+| AC-F01-31 | `backend/tests/test_center_flow.py::test_service_calls_keep_original_actor_and_time` | T056, T059 |
+| AC-F01-32 | `backend/tests/test_models.py::test_gd2_vocabulary`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T060, T062 |
+| AC-F01-33 | `backend/tests/test_models.py::test_gd2_vocabulary` | T060, T061 |
+| AC-F01-34 | `backend/tests/test_state_machine.py::test_partner_actor_cannot_transition`; `backend/tests/test_models.py::test_partner_payload_is_closed` | T060, T062 |
+| AC-F01-35 | `backend/tests/test_models.py::test_drill_source_only_in_drill_mode` | T060, T062 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -337,6 +400,8 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 - **User Story 6**: T036 cần Vai A duyệt bộ chuyển cuối (D3); T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ dòng; T040 độc lập; T041 độc lập.
 - **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
 - **User Story 8**: T053 cần T051 và nên xong trước F05-T029, F05-T037; T054 cần T052 và việc F19-T012, F38-T022 của spec đề nghị. Không phụ thuộc US5–US7.
+- **User Story 9**: T057 cần T055 và F33-T019 (vai mới); T058 cần T055, F34-T062 và nên sau T036, T039 để bảng chuyển và bảng tác nhân đã chốt; T059 cần T056 và phải xong trước F34-T037.
+- **User Story 10**: T061 cần T060; T062 cần T060 và các việc F31-T033, F33-T019, F35-T084, F36-T020; T062 cần T039 (bảng tác nhân dạng danh sách cho phép) để tác nhân partner bị từ chối ở mọi chuyển; T063 sau T058 và T062.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)
@@ -347,6 +412,8 @@ Sáng 11/12, ba người cùng lúc:
   Vai B: T022 → T023 → T008 (T009, T010, T016, T017 đã xong ở PR #46)
   Vai D: T018 (geo/locate.py), OperatingArea đã có từ PR #46; T011 (web/src/lib/events.tsx) sau T010
 GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và T041 chạm hai tệp khác nhau.
+GĐ1, US8: T051 và T052 cùng tệp nhưng khác hàm, viết song song.
+GĐ2+: T055, T056, T060 ở ba tệp kiểm thử khác nhau, viết song song.
 ```
 
 ## Chiến lược triển khai (Implementation Strategy)
@@ -354,6 +421,7 @@ GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và
 1. Làm khối "Trước 16:00 11/12" theo thứ tự ở mục Lịch, mỗi việc ≤ 4h, commit nhỏ; cắt theo thứ tự ưu tiên đã ghi nếu thiếu giờ.
 2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2), bắt đầu bằng kiểm thử thuộc tính vì nó soi lỗi cho các việc còn lại.
 3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+4. Yêu cầu của spec khác (US8 ở GĐ1, US9 và US10 ở GĐ2+): viết kiểm thử của F01 trước khi spec đề nghị bắt đầu việc làm mã tương ứng; duyệt trên PR của spec đó, không làm lại việc của họ.
 
 ## Ghi chú (Notes)
 

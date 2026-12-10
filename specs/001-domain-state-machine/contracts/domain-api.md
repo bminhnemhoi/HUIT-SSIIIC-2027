@@ -128,3 +128,33 @@ class ProposedAction(Strict):
 | `DOI_CHE_DO` được nhận, loại lạ bị từ chối | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` (mới) |
 | Kênh `ra_soat` được nhận và khớp lược đồ lưu trữ | `backend/tests/test_models.py::test_channel_has_household_review` (mới), `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` |
 
+## 6. Thay đổi GĐ2+ (User Story 9, 10)
+
+```python
+# backend/src/cuunan/domain/state_machine.py
+class Actor:
+    @property
+    def is_commander(self) -> bool: ...  # I4: người chi_huy; không đổi
+    @property
+    def may_assign(self) -> bool: ...    # I1 và thu hồi: người chi_huy hoặc chi_huy_tinh (mới, T057)
+
+ALLOWED[S.ASSIGNED] == frozenset({S.EN_ROUTE, S.TRIAGED})   # GĐ2+ (F34-T062): thu hồi lệnh giao
+
+# backend/src/cuunan/service/center.py
+def revoke_assignment(self, incident_id: str, reason: str, actor: Actor,
+                      *, at: datetime | None = None, ledger: DecisionLedger | None = None) -> dict[str, Any]: ...
+def record_callback(self, incident_id: str, result: CallbackResult, note: str, actor: Actor,
+                    *, at: datetime | None = None, ledger: DecisionLedger | None = None) -> dict[str, Any]: ...
+# cùng hai tham số chỉ-từ-khóa cho mọi thao tác có ghi nhật ký (data-model.md mục 2.6)
+```
+
+Từ vựng thêm theo data-model.md mục 1.8. Thông điệp từ chối của chuyển thu hồi bắt đầu bằng `I1:`.
+
+| Bảo đảm | Kiểm thử |
+|---|---|
+| `chi_huy_tinh` giao đội được, không leo thang được (mã I4); `truc_tinh` không giao đội được (mã I1) | `backend/tests/test_state_machine.py::test_provincial_commander_assigns_but_cannot_escalate` (mới) |
+| Thu hồi có lý do của người trong tập I1 về `TRIAGED` với một bản ghi, trả đội; tác nhân khác hay lý do rỗng bị từ chối mã I1 | `backend/tests/test_state_machine.py::test_commander_revokes_assignment_with_reason` (mới) |
+| Thao tác dịch vụ giữ tác nhân, thời điểm gốc và nơi ghi truyền vào | `backend/tests/test_center_flow.py::test_service_calls_keep_original_actor_and_time` (mới) |
+| Tác nhân `partner` bị từ chối ở mọi chuyển | `backend/tests/test_state_machine.py::test_partner_actor_cannot_transition` (mới) |
+| Giá trị từ vựng GĐ2+ được nhận và khớp lược đồ; `GUI_DOI_TAC` có dữ liệu kèm đóng; `drill` chỉ ở chế độ diễn tập | `backend/tests/test_models.py::test_gd2_vocabulary`, `::test_partner_payload_is_closed`, `::test_drill_source_only_in_drill_mode` (mới) |
+

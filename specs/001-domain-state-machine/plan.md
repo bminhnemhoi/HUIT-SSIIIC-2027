@@ -34,6 +34,10 @@ kiểm tra ngữ nghĩa cho 15 hợp đồng.
 lõi miền (T016, T017) theo D7 với thiết kế khác: một `OperatingArea` ở `geo/area.py` dựng từ `operating_provinces`,
 `Location` mang `in_area` thay vì ném lỗi, không dùng ngữ cảnh kiểm tra (research.md R-02, data-model.md mục 1.1–1.3). Theo D3, bảng chuyển trên
 nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESCALATED → RESOLVED`); T036 chốt bộ chuyển cuối ở GĐ1.
+Đối chiếu lại ở `756a361`: 8/25 kịch bản cũ đạt, 10 đạt một phần, 7 chưa có. Yêu cầu đổi hợp đồng của spec khác thành
+ba story mới: User Story 8 [GĐ1] cho F05 (PR #23), F19 (PR #10), F38 (PR #25); User Story 9 và 10 [GĐ2+] cho F29 (PR #34),
+F31 (PR #36), F33 (PR #37), F34 (PR #38), F35 (PR #39), F36 (PR #44); 10 kịch bản mới AC-F01-26 đến AC-F01-35 đều chưa có
+(research.md R-11, R-12). Việc làm mã đã có ở spec đề nghị thì để ở đó, F01 viết kiểm thử trước và duyệt.
 
 ## Bối cảnh kỹ thuật (Technical Context)
 
@@ -53,7 +57,7 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7); không gửi dữ liệu cá nhân ra ngoài (AG6); không thêm phụ thuộc (hypothesis là MPL-2.0, cần duyệt riêng theo ADR-0007); không đổi bảng chuyển trước giờ đóng băng 16:00 11/12; không sửa phần đang làm — nhánh feat/goong-geo (gợi ý địa chỉ trực tuyến, luật POL-007, `geo/` phía trực tuyến, khung bao địa bàn `AdminResolver.operating_bbox()`); nhánh này cũng sửa `service/center.py`, nên các việc GĐ0 chạm tệp này rebase lên nhánh nếu nhánh gộp trước
 
-**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 26 chuyển từ GĐ0 (D3; trước PR #46 là 24), bộ chuyển cuối chốt ở GĐ1, 4 vai trò, 3 loại tác nhân, 15 hợp đồng; kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
+**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 26 chuyển từ GĐ0 (D3; trước PR #46 là 24), bộ chuyển cuối chốt ở GĐ1 và GĐ2+ thêm chuyển thu hồi `ASSIGNED → TRIAGED`, 4 vai trò (GĐ2+ thêm 3 vai của F33), 3 loại tác nhân (GĐ2+ thêm loại đối tác của F36), 15 hợp đồng (GĐ1 thêm hợp đồng con `ReportedLocation`); kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
 
 ### Mã hiện có liên quan
 
@@ -93,7 +97,7 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Không thêm trường cá nhân; theo D7 tọa độ ngoài vùng được giữ trong `Location` của sự vụ như mọi tọa độ khác (đã có trước F01), chỉ thêm cờ `in_area` và bán kính; ghim ngoài vùng của người trực bị từ chối trước khi ghi nhật ký; bản ghi `SET_LOCATION` còn chép tọa độ thô là việc của F02 (F02-T027); kiểm thử hiện có `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` vẫn phải xanh |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` không đổi kết quả; hypothesis (MPL-2.0) không dùng |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Thuật ngữ và mã của đội; dữ liệu kiểm thử tổng hợp (số 0900000xxx); T046 ghi khai báo vào `docs/KHAI-BAO-SU-DUNG-AI.md` |
-| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | 28/28 AC có dòng trong ma trận của `specs/001-domain-state-machine/tasks.md`; mỗi story có mục kiểm thử đứng trước cài đặt; kiểm thử thuộc tính (mức NÊN của nguyên tắc XI) làm ở GĐ1 như danh mục tính năng (`backend/tests/test_state_machine_property.py`, mới) |
+| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | 35/35 AC có dòng trong ma trận của `specs/001-domain-state-machine/tasks.md`; mỗi story có mục kiểm thử đứng trước cài đặt; kiểm thử thuộc tính (mức NÊN của nguyên tắc XI) làm ở GĐ1 như danh mục tính năng (`backend/tests/test_state_machine_property.py`, mới) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Thông điệp lỗi tiếng Việt có dấu nêu mã bất biến (`backend/src/cuunan/domain/state_machine.py:61-71`); AC-F01-11, AC-F01-12, AC-F01-14 dùng tin không dấu, tên huyện và tỉnh cũ, ghim sai (`backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info`) |
 
 **Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế ở data-model.md và contracts/ không thêm tác dụng phụ, không thêm phụ thuộc, không thêm trường dữ liệu cá nhân; ba lỗi của mã hiện tại (CC-01, CC-03) có việc sửa trong khối GĐ0 của tasks.md.
@@ -104,7 +108,7 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 
 ```text
 specs/001-domain-state-machine/
-├── spec.md                        # đặc tả, 8 story, 28 kịch bản chấp nhận
+├── spec.md                        # đặc tả, 10 story, 35 kịch bản chấp nhận
 ├── plan.md                        # tệp này
 ├── research.md                    # Phase 0: quyết định R-01 … R-10
 ├── data-model.md                  # Phase 1: hợp đồng, bảng chuyển, bảng tác nhân

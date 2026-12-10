@@ -82,6 +82,29 @@ Quy tắc chung cho mọi giá trị từ vựng mới (GĐ1 và GĐ2+): cùng m
 `infra/db/schema.sql` và nhãn tiếng Việt ở `web/src/lib/vocab.ts`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain`
 bắt lệch giữa miền và lược đồ.
 
+### 1.8 Từ vựng và hợp đồng (thay đổi, GĐ2+)
+
+| Giá trị | Nơi | Spec đề nghị | Việc làm mã |
+|---|---|---|---|
+| `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"` | `enums.py`, enum `hazard` | F31 (PR #36, câu hỏi Q6) | F31-T033; F01 duyệt (T062). Luật sàn P1 dùng giá trị này thuộc F31, F11 |
+| `PHAT_CAU_THOAI` | `ProposedAction.action` | F31 (PR #36) | F01 (T061) |
+| `GUI_TIN_DOI` | `ProposedAction.action` | F29 (PR #34) | F01 (T061); luật chính sách F29-T068 |
+| `DUYET_DIEU_DONG_NGOAI_XA`, `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | F33 (PR #37) | F01 (T061) |
+| `Role.TRUC_TINH`, `Role.CHI_HUY_TINH`, `Role.TONG_HOP_QUOC_GIA` | `enums.py`, enum `app_role` | F33 (PR #37) | F33-T019 sau khi chủ F26 đồng ý; F01 duyệt (T062) |
+| `ActorKind.PARTNER = "partner"` | `enums.py`, enum `actor_kind` | F36 (PR #44, câu hỏi Q2) | F36-T020; F01 duyệt (T062). Không có ở dòng nào của `ALLOWED_ACTORS` |
+| `Channel.BAN_DO_TINH_NGUYEN`, `Channel.DOI_TAC` | `enums.py`, enum `channel` | F36 (PR #44) | F36-T020; F01 duyệt (T062) |
+| `EvidenceType.BAN_DO_TINH_NGUYEN` | `enums.py`, enum `evidence_type` | F36 (PR #44) | F36-T020; trọng số 0 do F10 quyết |
+| `GUI_DOI_TAC` | `ProposedAction.action` | F36 (PR #44, research.md R-12 của F36) | F36-T020; F01 duyệt (T062) |
+| `ResultSource.DRILL = "drill"` | `enums.py`, enum `result_source` | F35 (PR #39) | F35-T084; F01 duyệt (T062) |
+
+`GUI_DOI_TAC` có dữ liệu kèm đóng: validator của `ProposedAction` khi `action == "GUI_DOI_TAC"` đòi đủ và chỉ các khóa
+`partner_id`, `profile_version`, `direction`, `content_kind`, `field_names`, `includes_contact`, `approval_id`,
+`approver_role`, `doc_status`, `adapter_kind`, `run_mode`, `key_label` (F36 research.md R-12); khóa lạ hay thiếu khóa thì
+từ chối. Loại hành động khác giữ `payload: dict[str, Any]` như hiện nay.
+
+Nguồn `drill` chỉ hợp lệ khi bản chạy ở chế độ diễn tập (`CUUNAN_RUN_MODE` của F35). Cách validator biết chế độ do
+F35-T084 chọn; F01 chỉ đòi bản vận hành thật từ chối giá trị này (AC-F01-35).
+
 ## 2. Máy trạng thái
 
 ### 2.1 Bảng chuyển và tác nhân được phép
@@ -91,7 +114,8 @@ Trước PR #46 bảng có 24 dòng đầu (`state_machine.py:19-36` ở `f79e2c
 tích hợp. `ESCALATED → TRIAGED` là đề xuất GĐ1 ở bảng 2.1b, T036 quyết. Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
 kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
 "Người (mọi vai trò)" nghĩa là `ActorKind.HUMAN` với vai trò bất kỳ trong `truc_xa`, `chi_huy`, `doi_truong`,
-`quan_tri`. `MODEL` không có ở dòng nào.
+`quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.8). GĐ2+ "người `chi_huy`" ở dòng 13 và 20
+đọc là "người có vai trong tập I1" (`chi_huy`, `chi_huy_tinh`, mục 2.5); dòng 19 giữ `chi_huy`.
 
 | # | Từ | Sang | GĐ0 kiểm | GĐ1: tác nhân được phép | Nơi gọi hiện tại |
 |---|---|---|---|---|---|
@@ -130,6 +154,7 @@ thay đổi.
 | Từ | Sang | Giai đoạn | Tác nhân được phép | Nơi gọi dự kiến |
 |---|---|---|---|---|
 | `ESCALATED` | `TRIAGED` | GĐ1, T036 quyết có thêm hay không (D3) | người `chi_huy` | endpoint trả về hàng chờ |
+| `ASSIGNED` | `TRIAGED` | GĐ2+ (F34, PR #38, câu hỏi Q6 b; F34-T062 làm dòng, T058 duyệt). Nếu Vai A duyệt sớm, có thể vào cùng thay đổi với T036 | người có vai trong tập I1, lý do không rỗng; bị từ chối thì thông điệp mang mã I1; bản ghi `STATE:ASSIGNED->TRIAGED` với `reason`, `role` | `revoke_assignment()`: thu hồi trên bảng điều động trước khi đội bấm "Nhận"; bỏ `assigned_team_id`, trả đội về `san_sang` khi đội hết việc |
 
 Vai trò cụ thể ở các dòng 11, 15, 16, 17 là đề xuất cho GĐ1, cần đối chiếu với kiểm vai trò ở API
 (F26) và `_TEAM_UPDATE_ROLES` của `center.py` trước khi khóa.
@@ -163,6 +188,25 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | `new.decided_by == HUMAN` | `(new, False)` (người đã quyết qua POL-001) |
 | còn lại | `(old` với `urgency`, `credibility`, `criteria`, `evidence_ids` của `new`, `rationale_vi` chứa nguyên cụm "hệ thống đề xuất hạ mức, chờ người quyết" (câu bắt buộc của AC-F01-14), kèm mức tính lại {new.category}, `True)` |
 
+### 2.5 Vị từ vai trò của tác nhân (GĐ2+)
+
+| Vị từ | Đúng khi | Dùng ở |
+|---|---|---|
+| `Actor.is_commander` (có sẵn) | người, vai `chi_huy` | I4: `TRIAGED → ESCALATED`; không đổi ở GĐ2+ |
+| `Actor.may_assign` (mới, T057) | người, vai `chi_huy` hoặc `chi_huy_tinh` | I1: vào `ASSIGNED`; chuyển thu hồi `ASSIGNED → TRIAGED` |
+
+F33-T051 định nới `is_commander` (`state_machine.py:49`); làm vậy sẽ cho `chi_huy_tinh` quyền leo thang, trái AC-F01-29.
+Tên vị từ là đề xuất; Vai B chốt khi làm T057. Phạm vi tỉnh (chỉ huy tỉnh nào được duyệt đội nào) là luật điều động của
+F33, không nằm ở hàm chuyển.
+
+### 2.6 Tác nhân, thời điểm và nơi ghi ở tầng dịch vụ (GĐ2+)
+
+Mọi phương thức của `CommandCenter` có ghi nhật ký (gọi lại, đổi mức, ghim vị trí, duyệt phương án, trạng thái đội,
+thu hồi, gộp và tách) nhận thêm `at: datetime | None = None` và `ledger: DecisionLedger | None = None`; `actor` đã có ở
+các phương thức do người gọi. Không truyền thì dùng `self.now()` và `self.ledger` như hiện nay. Có truyền thì mọi
+`transition()` và `ledger.append()` bên trong dùng đúng giá trị đó. F34-T037 bọc các phương thức này để sinh `SyncEvent`;
+F01 không đổi lược đồ nhật ký (T059).
+
 ## 3. Bản ghi nhật ký mới hoặc thay đổi
 
 | Hành động | Tác nhân | Dữ liệu kèm | Giai đoạn |
@@ -172,6 +216,8 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | `EXTRACT` (sẵn có) | hệ thống hoặc mô hình | không thêm trường: theo D7 kết quả kiểm vùng nằm ở `location.in_area` của yêu cầu đã trích (bỏ cờ `out_of_area`, `out_of_area_km` của bản 10/12 sáng) | GĐ0 |
 | `STATE:TRIAGED->ESCALATED` | người `chi_huy` | `reason`, `role` (như mọi chuyển) | GĐ1 (endpoint) |
 | `STATE:ESCALATED->TRIAGED`, `STATE:ESCALATED->RESOLVED` | người | `reason`, `role` | GĐ1 |
+| `STATE:ASSIGNED->TRIAGED` (mới) | người có vai trong tập I1 | `reason` (không rỗng), `role` | GĐ2+ (F34, PR #38) |
+| Mọi bản ghi do thao tác ở tầng dịch vụ sinh ra | tác nhân gốc truyền vào | như hiện nay; `at` là thời điểm gốc | GĐ2+ (F34, PR #38): ghi vào nơi ghi được truyền |
 
 ## 4. Kiểm kê 15 hợp đồng (AC-F01-25)
 

@@ -185,3 +185,29 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   spec đã lên việc tránh hai người sửa cùng dòng.
 - **Phương án đã cân nhắc**: F01 tự làm mọi thay đổi (trùng việc với F19-T012, F38-T022); để F05 định nghĩa
   `ReportedLocation` ở `intake/channels/base.py` (lõi miền phụ thuộc tầng tiếp nhận, ngược chiều phụ thuộc).
+
+## R-12. Yêu cầu đổi hợp đồng của spec GĐ2+ (F29, F31, F33, F34, F35, F36)
+
+- **Quyết định**:
+  - F33 (PR #37, câu hỏi Q4): đồng ý đưa `chi_huy_tinh` vào tập vai I1, qua vị từ riêng `Actor.may_assign`. Không nới
+    `Actor.is_commander`, vì vị từ đó cũng giữ quyền đề nghị cấp trên hỗ trợ (mã I4) mà F33 không xin; nới nó sẽ cho chỉ huy
+    tỉnh tự leo thang lên chính mình. Đề nghị F33-T051 sửa mô tả theo hướng này.
+  - F34 (PR #38, câu hỏi Q6 a): đồng ý. Thao tác ở tầng dịch vụ nhận `at` và `ledger` chỉ-từ-khóa, mặc định giữ hành vi cũ.
+    F01 làm (T059) vì F34 ghi việc này cho F01 (data-model.md của F34, dòng "Tầng dịch vụ").
+  - F34 (PR #38, câu hỏi Q6 b): đồng ý thêm `ASSIGNED → TRIAGED` với điều kiện I1 (người trong tập vai I1) và lý do không
+    rỗng; thông điệp mang mã I1; một bản ghi `STATE:ASSIGNED->TRIAGED` có `reason`, `role`. Hàm dịch vụ `revoke_assignment()`
+    bỏ đội khỏi sự vụ và trả đội về sẵn sàng khi hết việc, như nhánh đội báo không tiếp cận được đang làm. Sự vụ đã
+    `EN_ROUTE` không thu hồi được; đường đó là `BLOCKED → TRIAGED` sẵn có. Xếp GĐ2+ theo F34; nếu Vai A duyệt sớm thì có
+    thể vào cùng thay đổi với T036.
+  - F31 (PR #36, câu hỏi Q6), F36 (PR #44, câu hỏi Q2), F35 (PR #39): đồng ý các giá trị từ vựng; việc làm mã ở F31-T033,
+    F36-T020, F35-T084, F01 duyệt (T062). Tác nhân `partner` không có ở dòng nào của bảng tác nhân (T039 là danh sách cho
+    phép), nên bị từ chối ở mọi chuyển mà không cần nhánh `if` riêng. Dữ liệu kèm của `GUI_DOI_TAC` đóng theo danh sách
+    khóa của F36 research.md R-12.
+  - Bốn loại hành động `GUI_TIN_DOI` (F29, PR #34), `PHAT_CAU_THOAI` (F31), `DUYET_DIEU_DONG_NGOAI_XA`,
+    `XUAT_TONG_QUAN_QUOC_GIA` (F33) chưa spec nào có việc thêm vào `ProposedAction`; F01 làm (T061). Luật chính sách của
+    từng loại thuộc spec đề nghị và F18.
+- **Lý do**: giữ hàm chuyển là chốt chặn cuối (hiến pháp nguyên tắc III) và một chỗ sở hữu từ vựng, nhưng không làm lại
+  việc đã giao cho spec khác.
+- **Phương án đã cân nhắc**: nới `is_commander` như F33-T051 ghi (mở cả I4); cho `chi_huy_tinh` một vị từ riêng ở cả I1 và
+  I4 (F33 không xin, và cấp tỉnh không có cấp trên trong hệ thống); để F34 tự thêm tham số `at` vào từng hàm khi bọc (hai
+  người sửa cùng chữ ký).
