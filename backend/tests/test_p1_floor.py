@@ -1,8 +1,11 @@
-"""Bất biến 4 / I3: chỉ con người được hạ P1.
+"""Bất biến 4 / I3: chỉ con người được hạ P1 (AC-F01-14, AC-F18-06).
 
 Tin gộp vào sau có thể làm mức tính lại thấp hơn (ví dụ "nước đang rút" làm tắt luật mắc kẹt khi
-nước lên). Khi đó hệ thống phải GIỮ P1 và đưa sự vụ cho người xem lại; chỉ người có vai trò, có lý
-do, qua POL-001 mới hạ được P1. Nâng lên P1 thì vẫn tự động.
+nước lên). Khi đó hệ thống GIỮ P1 và giữ nguyên trạng thái sự vụ: sự vụ ở TRIAGED vẫn nằm trong hàng chờ
+điều động (không sang REVIEW, nơi bước đề xuất không giao đội). Đề nghị hạ mức của hệ thống đi qua cổng chính
+sách và bị POL-001 chặn, đúng một dòng ``POLICY:CHAN`` cho mỗi lần giữ; lý do của lần xếp mức ghi "hệ thống đề
+xuất hạ mức, chờ người quyết". Chỉ người có vai trò, có lý do, qua POL-001 mới hạ được P1. Nâng lên P1 thì vẫn
+tự động.
 """
 
 from __future__ import annotations
@@ -36,6 +39,10 @@ SUPPLIES = "nhà cần nước uống và mì tôm"
 BABY = "nhà có em bé 2 tháng tuổi, nước đang lên"
 NOT_P1 = "nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống"
 BECOMES_P1 = "giờ cả nhà mắc kẹt trên mái rồi, nước đang lên nhanh"
+# AC-F01-14, AC-F18-06: câu bắt buộc trong lý do của lần xếp mức khi hệ thống giữ P1.
+HOLD_PHRASE = "hệ thống đề xuất hạ mức, chờ người quyết"
+# Dòng nhật ký của lần cổng chặn đề nghị hạ P1 của hệ thống: (hành động, hành động bị chặn, [(mã luật, kết quả)]).
+SYSTEM_DOWNGRADE_BLOCK = ("POLICY:CHAN", "DOI_MUC_UU_TIEN", [("POL-001", "CHAN")])
 
 
 def p1_drops_without_human(entries: Iterable[DecisionLogEntry]) -> list[str]:
@@ -66,6 +73,51 @@ def p1_drops_without_human(entries: Iterable[DecisionLogEntry]) -> list[str]:
     return bad
 
 
+def holds_without_one_block(entries: Iterable[DecisionLogEntry]) -> list[str]:
+    """Mỗi lần giữ P1 (dòng ``TRIAGE`` có ``p1_held``) có đúng một ``POLICY:CHAN`` của POL-001 ngay trước nó.
+
+    Dòng chặn là đề nghị ``DOI_MUC_UU_TIEN`` của bước xếp mức (``system:triage``). Lần xếp mức không giữ P1 thì
+    không có dòng chặn nào của bước này.
+    """
+    blocks: dict[str, list[DecisionLogEntry]] = {}
+    bad: list[str] = []
+    for e in entries:
+        if e.incident_id is None:
+            continue
+        if e.action.startswith("POLICY:") and e.payload.get("by") == "system:triage":
+            rules = [(r["rule_id"], r["verdict"]) for r in e.payload["rules"]]
+            if (e.action, e.payload["requested"], rules) != SYSTEM_DOWNGRADE_BLOCK:
+                bad.append(f"seq {e.seq}: dòng chặn lạ {e.action} {e.payload}")
+            blocks.setdefault(e.incident_id, []).append(e)
+        elif e.action == "TRIAGE":
+            got = len(blocks.pop(e.incident_id, []))
+            want = 1 if "p1_held" in e.payload else 0
+            if got != want:
+                bad.append(f"seq {e.seq}: {e.incident_id} giữ P1={bool(want)} nhưng có {got} dòng chặn")
+    bad.extend(f"{iid}: {len(b)} dòng chặn không kèm lần giữ P1" for iid, b in blocks.items() if b)
+    return bad
+
+
+def system_moved_p1_to_review(entries: Iterable[DecisionLogEntry]) -> list[str]:
+    """Giữ P1 không đổi trạng thái: không có chuyển ``→ REVIEW`` nào của máy khi sự vụ đang P1."""
+    current: dict[str, str] = {}
+    bad: list[str] = []
+    for e in entries:
+        if e.incident_id is None:
+            continue
+        if e.action == "TRIAGE":
+            current[e.incident_id] = e.payload["category"]
+        elif e.action == "PRIORITY_OVERRIDE":
+            current[e.incident_id] = e.payload["to"]
+        elif (
+            e.action.endswith("->REVIEW")
+            and e.actor_kind != ActorKind.HUMAN
+            and current.get(e.incident_id) == "P1"
+        ):
+            bad.append(f"seq {e.seq}: {e.incident_id} {e.action} bởi {e.actor_kind}:{e.actor_id}")
+    return bad
+
+
 def _ledger_category(center: CommandCenter, incident_id: str) -> str | None:
     last = None
     for e in center.ledger.for_incident(incident_id):
@@ -80,16 +132,36 @@ def _triage_entries(center: CommandCenter, incident_id: str) -> list[DecisionLog
     return [e for e in center.ledger.for_incident(incident_id) if e.action == "TRIAGE"]
 
 
+def _blocks(center: CommandCenter, incident_id: str) -> list[DecisionLogEntry]:
+    return [e for e in center.ledger.for_incident(incident_id) if e.action == "POLICY:CHAN"]
+
+
+def _assert_floor_held(center: CommandCenter) -> None:
+    assert p1_drops_without_human(center.ledger) == []
+    assert holds_without_one_block(center.ledger) == []
+    assert system_moved_p1_to_review(center.ledger) == []
+    assert not [
+        e for e in center.ledger if e.action == "PRIORITY_OVERRIDE" and e.actor_kind != ActorKind.HUMAN
+    ]
+    assert center.ledger.verify()
+
+
 # ------------------------------------------------------------------ tái hiện đúng ca trong báo cáo rà soát
 
 
-def test_merged_receding_message_keeps_p1_and_asks_a_human(center, clock):
-    """Ca R1: tin 2 cùng SĐT 'nước đang rút ... vẫn còn kẹt' từng đưa sự vụ về P2, decided_by=system."""
+def test_merged_receding_message_keeps_p1_and_its_place_in_the_dispatch_queue(center, clock):
+    """Ca R1: tin 2 cùng SĐT 'nước đang rút ... vẫn còn kẹt' từng đưa sự vụ về P2, decided_by=system.
+
+    AC-F01-14, AC-F18-06: mức vẫn P1, trạng thái không đổi (TRIAGED, vẫn trong hàng chờ điều động), đề nghị hạ mức
+    của hệ thống bị POL-001 chặn với đúng một dòng nhật ký, lý do ghi "hệ thống đề xuất hạ mức, chờ người quyết".
+    """
     a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P1
+    assert inc.state == S.TRIAGED
     assert "R_TINH_MANG_MAC_KET_NUOC_LEN" in inc.triage.rule_hits
     clock.advance(minutes=10)
+    seen = len(center.ledger)
 
     b = center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
 
@@ -100,21 +172,68 @@ def test_merged_receding_message_keeps_p1_and_asks_a_human(center, clock):
     assert inc.triage.category == Priority.P1
     assert inc.triage.decided_by == ActorKind.SYSTEM
     assert "R_TINH_MANG_MAC_KET_NUOC_LEN" in inc.triage.rule_hits  # căn cứ của P1 vẫn hiện
+    assert HOLD_PHRASE in inc.triage.rationale_vi
     assert "chỉ con người được hạ P1" in inc.triage.rationale_vi
-    assert inc.state == S.REVIEW
-    assert a.incident_id in center.pending_reviews()
-    assert b.priority == "P1"
+    assert inc.state == S.TRIAGED  # trạng thái không đổi: vẫn trong hàng chờ điều động
+    assert a.incident_id not in center.pending_reviews()
+    assert (b.state, b.priority) == ("TRIAGED", "P1")
 
+    new = list(center.ledger)[seen:]
+    assert not [e.action for e in new if e.action.startswith("STATE:")]
     triaged = _triage_entries(center, a.incident_id)
     assert [e.payload["category"] for e in triaged] == ["P1", "P1"]
     assert triaged[-1].payload["p1_held"] == {"recomputed": "P2"}
-    to_review = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "STATE:TRIAGED->REVIEW"]
-    assert len(to_review) == 1
-    assert to_review[0].actor_kind == ActorKind.SYSTEM
-    assert "chỉ con người được hạ P1" in to_review[0].payload["reason"]
+    blocks = [e for e in new if e.action.startswith("POLICY:")]
+    assert len(blocks) == 1
+    block = blocks[0]
+    assert block.action == "POLICY:CHAN"
+    assert block.incident_id == a.incident_id
+    assert block.payload["requested"] == "DOI_MUC_UU_TIEN"
+    assert block.payload["by"] == "system:triage"
+    assert [(r["rule_id"], r["verdict"]) for r in block.payload["rules"]] == [("POL-001", "CHAN")]
+    assert block.seq < triaged[-1].seq  # đề nghị bị chặn trước, rồi lần xếp mức ghi P1 được giữ
     assert not [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
-    assert p1_drops_without_human(center.ledger) == []
-    assert center.ledger.verify()
+    _assert_floor_held(center)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "phone"),
+    [
+        pytest.param(
+            P1_MSG,
+            "nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan",
+            "0900000456",
+            id="AC-F01-14",
+        ),
+        pytest.param(
+            "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa",
+            "nuoc dang rut roi nhung van con ket tren mai",
+            "0900000457",
+            id="AC-F18-06",
+        ),
+    ],
+)
+def test_spec_scenarios_keep_p1_and_state_with_one_pol001_block(center, clock, first, second, phone):
+    """Hai kịch bản của spec, tin sau không dấu: mức vẫn P1, trạng thái không đổi, một dòng chặn POL-001."""
+    a = center.ingest(first, Channel.ZALO, phone=phone)
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P1
+    before = inc.state
+    clock.advance(minutes=10)
+    seen = len(center.ledger)
+
+    b = center.ingest(second, Channel.ZALO, phone=phone)
+
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    new = list(center.ledger)[seen:]
+    assert _triage_entries(center, a.incident_id)[-1].payload["p1_held"]["recomputed"] != "P1"
+    assert inc.triage.category == Priority.P1
+    assert inc.state == before == S.TRIAGED
+    assert HOLD_PHRASE in inc.triage.rationale_vi
+    assert not [e.action for e in new if e.action.startswith("STATE:")]
+    assert [e.action for e in new if e.action.startswith("POLICY:")] == ["POLICY:CHAN"]
+    _assert_floor_held(center)
 
 
 def test_p1_that_would_drop_to_abstain_is_held_too(center, clock):
@@ -126,38 +245,49 @@ def test_p1_that_would_drop_to_abstain_is_held_too(center, clock):
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P1
     assert not inc.triage.abstained
-    assert inc.state == S.REVIEW
+    assert inc.state == S.TRIAGED  # không sang REVIEW: lần đề xuất sau vẫn xét nó
+    assert a.incident_id not in center.pending_reviews()
     assert _triage_entries(center, a.incident_id)[-1].payload["p1_held"] == {"recomputed": "CHO_NGUOI_DUYET"}
     assert "chờ người duyệt" in inc.triage.rationale_vi
+    assert HOLD_PHRASE in inc.triage.rationale_vi
+    _assert_floor_held(center)
+
+
+def test_each_hold_writes_exactly_one_pol001_block_and_says_so(center, clock):
+    """Hai lần giữ liên tiếp: hai dòng chặn POL-001, mỗi dòng ngay trước dòng TRIAGE giữ P1 của nó."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    for n, text in enumerate((RECEDING, RECEDING_MORE), start=1):
+        clock.advance(minutes=10)
+        center.ingest(text, Channel.ZALO, phone=PHONE)
+        inc = center.incident(a.incident_id)
+        assert inc.triage.category == Priority.P1
+        assert inc.state == S.TRIAGED
+        assert HOLD_PHRASE in inc.triage.rationale_vi
+        assert len(_blocks(center, a.incident_id)) == n
+        assert sum("p1_held" in e.payload for e in _triage_entries(center, a.incident_id)) == n
+    _assert_floor_held(center)
 
 
 def test_only_a_human_with_role_and_reason_lowers_the_held_p1(center, clock, operator):
     a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
     clock.advance(minutes=10)
     center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    assert len(_blocks(center, a.incident_id)) == 1  # đề nghị hạ của hệ thống
 
     with pytest.raises(PolicyViolationError):  # tác nhân hệ thống
         center.set_priority(a.incident_id, Priority.P2, "nước đã rút", SYSTEM)
     with pytest.raises(PolicyViolationError):  # người nhưng không có vai trò
         center.set_priority(a.incident_id, Priority.P2, "nước đã rút", Actor(ActorKind.HUMAN, "khach"))
     with pytest.raises(PolicyViolationError):  # người có vai trò nhưng không ghi lý do
-        center.review(
-            a.incident_id, ReviewDecision(action="doi_muc", priority=Priority.P2, reason="   "), operator
-        )
+        center.set_priority(a.incident_id, Priority.P2, "   ", operator)
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P1
-    assert inc.state == S.REVIEW  # đồ thị duyệt vẫn đứng chờ ở interrupt()
+    assert inc.state == S.TRIAGED
     blocked = [e for e in center.ledger if e.action == "POLICY:CHAN"]
-    assert len(blocked) == 3
+    assert len(blocked) == 4
     assert all(r["rule_id"] == "POL-001" for e in blocked for r in e.payload["rules"])
 
-    center.review(
-        a.incident_id,
-        ReviewDecision(
-            action="doi_muc", priority=Priority.P2, reason="gọi lại: nước rút, cả nhà vẫn ổn trên gác"
-        ),
-        operator,
-    )
+    center.set_priority(a.incident_id, Priority.P2, "gọi lại: nước rút, cả nhà vẫn ổn trên gác", operator)
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P2
     assert inc.triage.decided_by == ActorKind.HUMAN
@@ -165,20 +295,61 @@ def test_only_a_human_with_role_and_reason_lowers_the_held_p1(center, clock, ope
     override = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
     assert len(override) == 1
     assert override[0].actor_kind == ActorKind.HUMAN
+    assert override[0].actor_id == operator.actor_id
     assert override[0].payload["from"] == "P1"
     assert override[0].payload["to"] == "P2"
+    assert override[0].payload["role"] == "truc_xa"
+    assert override[0].payload["reason"] == "gọi lại: nước rút, cả nhà vẫn ổn trên gác"
     assert override[0].payload["policy"] == ["POL-001"]
-    assert p1_drops_without_human(center.ledger) == []
+    _assert_floor_held(center)
 
 
-def test_human_p1_is_also_held_and_review_can_repeat(center, clock, operator):
-    """P1 do người giữ (giu_muc) cũng không bị tin sau hạ; sự vụ quay lại hàng duyệt lần nữa."""
+def _p1_sent_to_review_by_a_callback(center: CommandCenter, operator: Actor) -> str:
+    """P1 ở REVIEW vì lý do khác lần giữ P1: người trực gọi lại và ghi 'thông tin sai'."""
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    center.record_callback(a.incident_id, CallbackResult.SAI_THONG_TIN, "thông tin chưa khớp", operator)
+    inc = center.incident(a.incident_id)
+    assert inc.state == S.REVIEW
+    assert inc.triage.category == Priority.P1
+    return a.incident_id
+
+
+def test_p1_in_review_for_another_reason_stays_there_and_a_reviewer_may_lower_it(center, clock, operator):
+    """Giữ P1 không đổi trạng thái theo cả chiều ngược lại: P1 đang ở REVIEW thì ở lại REVIEW chờ người duyệt."""
+    iid = _p1_sent_to_review_by_a_callback(center, operator)
+    clock.advance(minutes=10)
+    seen = len(center.ledger)
+    assert center.ingest(RECEDING, Channel.ZALO, phone=PHONE).incident_id == iid
+    inc = center.incident(iid)
+    assert inc.triage.category == Priority.P1
+    assert inc.state == S.REVIEW
+    assert iid in center.pending_reviews()
+    new = list(center.ledger)[seen:]
+    assert not [e.action for e in new if e.action.startswith("STATE:")]
+    assert [e.action for e in new if e.action.startswith("POLICY:")] == ["POLICY:CHAN"]
+
+    center.review(
+        iid,
+        ReviewDecision(action="doi_muc", priority=Priority.P2, reason="gọi lại lần hai: nước rút, cả nhà ổn"),
+        operator,
+    )
+    inc = center.incident(iid)
+    assert inc.triage.category == Priority.P2
+    assert inc.triage.decided_by == ActorKind.HUMAN
+    assert inc.state == S.TRIAGED
+    override = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert [(e.payload["from"], e.payload["to"], e.payload["policy"]) for e in override] == [
+        ("P1", "P2", ["POL-001"])
+    ]
+    _assert_floor_held(center)
+
+
+def test_human_p1_is_also_held_and_stays_queued(center, clock, operator):
+    """P1 người đã chốt (đặt P1 có lý do) cũng không bị tin sau hạ; sự vụ vẫn ở hàng chờ điều động."""
     a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
     clock.advance(minutes=10)
     center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
-    center.review(
-        a.incident_id, ReviewDecision(action="giu_muc", reason="gọi lại: vẫn kẹt, giữ P1"), operator
-    )
+    center.set_priority(a.incident_id, Priority.P1, "gọi lại: vẫn kẹt, giữ P1", operator)
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P1
     assert inc.triage.decided_by == ActorKind.HUMAN
@@ -191,11 +362,12 @@ def test_human_p1_is_also_held_and_review_can_repeat(center, clock, operator):
     assert inc.triage.category == Priority.P1
     assert inc.triage.decided_by == ActorKind.HUMAN
     assert inc.triage.override_reason == "gọi lại: vẫn kẹt, giữ P1"
-    assert inc.state == S.REVIEW
-    assert a.incident_id in center.pending_reviews()
-    center.review(a.incident_id, ReviewDecision(action="giu_muc", reason="vẫn kẹt trên mái"), operator)
-    assert center.incident(a.incident_id).state == S.TRIAGED
-    assert p1_drops_without_human(center.ledger) == []
+    assert inc.state == S.TRIAGED
+    assert a.incident_id not in center.pending_reviews()
+    assert HOLD_PHRASE in inc.triage.rationale_vi
+    assert "người trực đã quyết: gọi lại: vẫn kẹt, giữ P1" in inc.triage.rationale_vi
+    assert len(_blocks(center, a.incident_id)) == 2
+    _assert_floor_held(center)
 
 
 LOST_CONTACT_ELDERLY = (
@@ -221,6 +393,8 @@ def test_held_p1_keeps_saying_it_rests_on_the_illustrative_zone(center, clock):
     assert t.category == Priority.P1  # chỉ người hạ P1
     assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in t.rule_hits
     assert ILLUSTRATIVE_ZONE_RULE in t.rule_hits
+    assert HOLD_PHRASE in t.rationale_vi
+    _assert_floor_held(center)
 
 
 def test_raising_to_p1_stays_automatic(center, clock):
@@ -236,7 +410,9 @@ def test_raising_to_p1_stays_automatic(center, clock):
     assert inc.triage.decided_by == ActorKind.SYSTEM
     assert inc.state == S.TRIAGED  # nâng mức không cần chờ người
     assert "p1_held" not in _triage_entries(center, a.incident_id)[-1].payload
+    assert HOLD_PHRASE not in inc.triage.rationale_vi
     assert not [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert not [e for e in center.ledger if e.action.startswith("POLICY:")]  # nâng mức không qua lần chặn nào
 
 
 def test_p1_already_in_a_plan_is_held_without_leaving_the_plan(center, clock, commander):
@@ -249,11 +425,12 @@ def test_p1_already_in_a_plan_is_held_without_leaving_the_plan(center, clock, co
     inc = center.incident(a.incident_id)
     assert inc.triage.category == Priority.P1
     assert inc.state == S.PROPOSED
-    assert "chỉ con người được hạ P1" in inc.triage.rationale_vi
+    assert HOLD_PHRASE in inc.triage.rationale_vi
+    assert len(_blocks(center, a.incident_id)) == 1
 
     center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
     assert center.incident(a.incident_id).state == S.ASSIGNED
-    assert p1_drops_without_human(center.ledger) == []
+    _assert_floor_held(center)
 
 
 OTHER_P2 = "nhà tôi ở thôn Phú Thứ xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà 0.5m, có cụ già 80 tuổi, cần hỗ trợ"
@@ -268,12 +445,8 @@ def _one_free_team(center: CommandCenter) -> str:
     return keep
 
 
-def test_held_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander, operator):
-    """Rà soát r1: P1 bị giữ (REVIEW) từng rơi khỏi đề xuất, P2 lấy mất đội rảnh duy nhất, không có cảnh báo.
-
-    A3: mọi P1 được phục vụ trước P2. Đội solver chọn cho P1 đang chờ duyệt được giữ lại (không đề xuất cho
-    sự vụ khác), phương án ghi rõ P1 đang chờ duyệt, và người chỉ huy nhận cảnh báo. Duyệt xong thì đề xuất lại.
-    """
+def test_held_triaged_p1_is_in_the_next_dispatch_proposal(center, clock, commander):
+    """AC-F18-06: sự vụ giữ P1 ở TRIAGED vẫn trong hàng chờ; lần đề xuất sau giao đội rảnh duy nhất cho nó trước P2."""
     team = _one_free_team(center)
     a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
     clock.advance(minutes=5)
@@ -282,15 +455,46 @@ def test_held_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, comm
     assert b.priority == Priority.P2.value
     clock.advance(minutes=5)
     center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
-    assert center.incident(a.incident_id).state == S.REVIEW
+    assert center.incident(a.incident_id).state == S.TRIAGED
+    assert center.incident(a.incident_id).triage.category == Priority.P1
+
+    plan = center.propose_dispatch(commander)
+
+    stops = [(x["incident_id"], x["team_id"]) for x in plan["assignments"]]
+    assert stops[0] == (a.incident_id, team)  # P1 là điểm đầu của đội; P2 có thể là điểm sau
+    assert a.incident_id not in plan["unassigned"]
+    assert plan["held_for_review"] == []
+    assert center.incident(a.incident_id).state == S.PROPOSED
+    assert not [e for e in center.ledger.for_incident(a.incident_id) if e.action.startswith("ALERT:")]
+
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
+    inc = center.incident(a.incident_id)
+    assert inc.state == S.ASSIGNED
+    assert inc.assigned_team_id == team
+    _assert_floor_held(center)
+
+
+def test_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander, operator):
+    """Rà soát r1: P1 ở REVIEW từng rơi khỏi đề xuất, P2 lấy mất đội rảnh duy nhất, không có cảnh báo.
+
+    Giữ P1 nay không đưa sự vụ sang REVIEW, nhưng P1 vẫn có thể ở REVIEW vì lý do khác (ở đây: gọi lại báo thông
+    tin sai). A3: mọi P1 được phục vụ trước P2. Đội solver chọn cho P1 đang chờ duyệt được giữ lại (không đề xuất
+    cho sự vụ khác), phương án ghi rõ P1 đang chờ duyệt, và người chỉ huy nhận cảnh báo. Duyệt xong thì đề xuất lại.
+    """
+    team = _one_free_team(center)
+    iid = _p1_sent_to_review_by_a_callback(center, operator)
+    clock.advance(minutes=5)
+    b = center.ingest(OTHER_P2, Channel.ZALO, phone="0900000223")
+    assert not b.merged
+    assert b.priority == Priority.P2.value
 
     plan = center.propose_dispatch(commander)
 
     assert plan["assignments"] == []  # P2 không lấy đội của P1
-    assert plan["held_for_review"] == [a.incident_id]
+    assert plan["held_for_review"] == [iid]
     assert center.incident(b.incident_id).state == S.TRIAGED
-    assert center.incident(a.incident_id).state == S.REVIEW  # đồ thị duyệt vẫn chờ người
-    held = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "ALERT:P1_CHO_DUYET"]
+    assert center.incident(iid).state == S.REVIEW  # đồ thị duyệt vẫn chờ người
+    held = [e for e in center.ledger.for_incident(iid) if e.action == "ALERT:P1_CHO_DUYET"]
     assert len(held) == 1
     assert held[0].payload == {"plan_id": plan["plan_id"], "reserved_team_id": team}
     sse = [
@@ -298,32 +502,30 @@ def test_held_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, comm
         for ev in center.store.events_since(0)
         if ev.kind == "alert" and ev.data.get("kind") == "P1_CHO_DUYET"
     ]
-    assert [x["incident_id"] for x in sse] == [a.incident_id]
+    assert [x["incident_id"] for x in sse] == [iid]
     assert "xem lại" in sse[0]["message_vi"]
     plan_row = next(e for e in center.ledger if e.action == "PLAN:DE_XUAT")
-    assert plan_row.payload["held_for_review"] == {a.incident_id: team}
+    assert plan_row.payload["held_for_review"] == {iid: team}
 
-    center.review(
-        a.incident_id, ReviewDecision(action="giu_muc", reason="gọi lại: vẫn kẹt trên mái"), operator
-    )
+    center.review(iid, ReviewDecision(action="giu_muc", reason="gọi lại: vẫn kẹt trên mái"), operator)
     again = center.propose_dispatch(commander)
     stops = [(x["incident_id"], x["team_id"]) for x in again["assignments"]]
-    assert stops[0] == (a.incident_id, team)  # P1 là điểm đầu của đội; P2 có thể là điểm sau
+    assert stops[0] == (iid, team)  # P1 là điểm đầu của đội; P2 có thể là điểm sau
     assert again["held_for_review"] == []
-    assert p1_drops_without_human(center.ledger) == []
+    _assert_floor_held(center)
 
 
-def test_held_p1_without_a_team_still_raises_p1_without_team(center, clock, commander):
+def test_p1_waiting_for_review_without_a_team_still_raises_p1_without_team(
+    center, clock, commander, operator
+):
     """Không còn đội rảnh: P1 đang chờ duyệt vẫn nằm trong danh sách chưa có đội và có cảnh báo P1_CHUA_CO_DOI."""
     for tid, t in list(center.store.teams.items()):
         center.store.teams[tid] = t.model_copy(update={"status": TeamStatus.DANG_LAM_NHIEM_VU})
-    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
-    clock.advance(minutes=10)
-    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    iid = _p1_sent_to_review_by_a_callback(center, operator)
     plan = center.propose_dispatch(commander)
-    assert plan["unassigned"] == [a.incident_id]
+    assert plan["unassigned"] == [iid]
     assert plan["held_for_review"] == []
-    assert [e.action for e in center.ledger.for_incident(a.incident_id) if e.action.startswith("ALERT:")] == [
+    assert [e.action for e in center.ledger.for_incident(iid) if e.action.startswith("ALERT:")] == [
         "ALERT:P1_CHUA_CO_DOI"
     ]
 
@@ -411,6 +613,8 @@ def _run_and_check(
             assert _ledger_category(center, inc.incident_id) == (now.value if now else None), steps
             before[inc.incident_id] = now
     assert p1_drops_without_human(center.ledger) == [], steps
+    assert holds_without_one_block(center.ledger) == [], steps  # mỗi lần giữ P1: đúng một dòng chặn POL-001
+    assert system_moved_p1_to_review(center.ledger) == [], steps  # giữ P1 không đổi trạng thái
     assert center.ledger.verify()
 
 

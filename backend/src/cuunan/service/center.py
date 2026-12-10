@@ -186,9 +186,11 @@ def _actor_ref(actor: Actor | None) -> str | None:
     return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
 
 
-# Bất biến 4 / I3: hệ thống không bao giờ tự hạ P1. Tin mới làm mức tính lại thấp hơn thì giữ P1
-# và đưa sự vụ cho người xem lại; chỉ người có vai trò, có lý do, qua POL-001 mới hạ được.
-P1_HOLD_REASON_VI = "giữ P1: tin mới làm mức tính lại thấp hơn, chỉ con người được hạ P1 (I3)"
+# Bất biến 4 / I3 (AC-F01-14, AC-F18-06): hệ thống không bao giờ tự hạ P1. Tin mới làm mức tính lại thấp hơn thì
+# đề nghị hạ mức của hệ thống đi qua cổng chính sách và bị POL-001 chặn (một dòng POLICY:CHAN); sự vụ giữ P1 và giữ
+# nguyên trạng thái, nên sự vụ ở TRIAGED vẫn nằm trong hàng chờ điều động. Chỉ người có vai trò, có lý do, qua POL-001
+# mới hạ được P1.
+P1_HOLD_VI = "hệ thống đề xuất hạ mức, chờ người quyết"
 
 # Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
 # P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
@@ -203,8 +205,8 @@ P1_NO_TEAM_VI = (
 # I4: mọi sự kiện ``alert`` có ``kind``, ``incident_id`` và ``message_vi`` để bản web hiện được cả loại nó chưa biết.
 P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động ngay hoặc đề nghị cấp trên hỗ trợ."
 
-# P1 bị giữ chờ người xem lại (REVIEW) không rơi khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ
-# khác trong phương án này.
+# P1 đang chờ người xem lại (REVIEW, ví dụ gọi lại báo thông tin sai; lần giữ P1 không đưa sự vụ vào đây) không rơi
+# khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ khác trong phương án này.
 P1_WAITING_REVIEW_VI = (
     "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
     " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
@@ -216,8 +218,8 @@ def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
     shown = "chờ người duyệt" if computed.category == Priority.CHO_NGUOI_DUYET else computed.category.value
     who = f", người trực đã quyết: {old.override_reason}" if old.decided_by == ActorKind.HUMAN else ""
     note = (
-        f"P1 (giữ nguyên{who}): tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người được hạ P1."
-        " Cần người trực xem lại. Lần tính lại: "
+        f"P1 (giữ nguyên{who}): {P1_HOLD_VI}. Tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người"
+        " được hạ P1 (POL-001). Lần tính lại: "
     )
     # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
     life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
@@ -516,7 +518,9 @@ class CommandCenter:
         )
         decision, old = computed, inc.triage
         if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
-            decision = _hold_p1(old, computed)  # P1 do ai đặt cũng vậy: hệ thống không tự hạ
+            # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
+            self._block_system_downgrade(inc, computed)
+            decision = _hold_p1(old, computed)
         elif old is not None and old.decided_by == ActorKind.HUMAN:
             if decision.category == Priority.P1 and old.category != Priority.P1:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
@@ -554,15 +558,30 @@ class CommandCenter:
         )
         if inc.state in {S.UNCONFIRMED, S.CONFIRMED}:
             self._walk(inc, [S.TRIAGED], SYSTEM, f"xếp mức {decision.category.value}")
-        # Đang ở bước khác (chờ vị trí, đã vào phương án, đội đang đi...) thì giữ bước đó: người
-        # đang xử lý sự vụ thấy lý do giữ P1 trong phần diễn giải và nhật ký.
-        if held_p1 and inc.state == S.TRIAGED:
-            self._walk(inc, [S.REVIEW], SYSTEM, P1_HOLD_REASON_VI)
-        elif decision.abstained and inc.state == S.TRIAGED:
+        # Giữ P1 không đổi trạng thái (AC-F01-14, AC-F18-06): sự vụ ở TRIAGED ở lại hàng chờ điều động (REVIEW rời hàng
+        # chờ đó), sự vụ ở bước khác (chờ vị trí, chờ duyệt, đã vào phương án, đội đang đi...) giữ bước đó. Người xử
+        # lý thấy lý do giữ P1 trong phần diễn giải, dòng TRIAGE (``p1_held``) và dòng POLICY:CHAN của POL-001.
+        if decision.abstained and inc.state == S.TRIAGED:
             self._walk(inc, [S.REVIEW], SYSTEM, "bất định vượt ngưỡng: cần người duyệt")
         if inc.state == S.REVIEW:
             self._open_review(inc)
         self._emit(inc)
+
+    def _block_system_downgrade(self, inc: Incident, computed: TriageDecision) -> None:
+        """AC-F18-06: đề nghị hạ P1 của bước xếp mức đi qua cổng như mọi lần đổi mức; POL-001 chặn và ghi một dòng.
+
+        Kết quả của cổng không đổi gì ở đây: sàn P1 nằm ở ``_retriage`` (giữ P1 dù cổng nói gì), cổng là lớp chặn thứ
+        hai và là nơi ghi lần chặn vào nhật ký, cùng dạng với mọi lần chặn khác.
+        """
+        self.policy.check(
+            ProposedAction(
+                action="DOI_MUC_UU_TIEN",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="triage",
+                incident_id=inc.incident_id,
+                payload={"from": Priority.P1.value, "to": computed.category.value},
+            )
+        )
 
     def step_notify(self, incident_id: str, is_new: bool) -> dict[str, Any]:
         inc = self.incident(incident_id)
