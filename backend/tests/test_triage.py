@@ -169,3 +169,26 @@ def test_rationale_cites_formula_and_location_level():
     d = _run(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN))
     assert "U=" in d.rationale_vi
     assert "cấp xã" in d.rationale_vi
+
+
+def test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification():
+    """F11 T006 (AC-F11 sàn P1, #13 mục 6.2): C rất thấp không hạ P1; lý do nói rõ việc xác minh chạy song song."""
+    d = triage(
+        _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], [Vulnerable.NGUOI_GIA], WaterTrend.DANG_LEN, cred=0.05),
+        T0,
+        abstain_below_confidence=0.5,
+    )
+    assert d.category == Priority.P1
+    assert d.abstained is False
+    assert "xác minh song song" in d.rationale_vi
+    assert len(d.rationale_vi) <= 800
+
+
+def test_normal_credibility_p1_has_no_parallel_verification_note():
+    d = triage(
+        _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.6),
+        T0,
+        abstain_below_confidence=0.5,
+    )
+    assert d.category == Priority.P1
+    assert "xác minh song song" not in d.rationale_vi

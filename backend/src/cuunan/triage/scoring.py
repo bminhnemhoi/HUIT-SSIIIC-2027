@@ -46,6 +46,9 @@ CRITERIA_VI = {
     "I": "mức cô lập",
 }
 P2_MIN_U = 40.0
+# Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
+# và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
+LOW_CREDIBILITY = 0.25
 WAIT_SATURATE_MIN = 360.0
 TRIAGE_MODEL_VERSION = "mcda-v2"
 
@@ -227,7 +230,7 @@ def triage(
         category = Priority.P1  # sàn P1: không bao giờ hạ tự động, kể cả khi có tin "đã an toàn"
     elif safe_only:
         category = Priority.P3
-    elif contradiction or min_conf < abstain_below_confidence or i.credibility < 0.25:
+    elif contradiction or min_conf < abstain_below_confidence or i.credibility < LOW_CREDIBILITY:
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         why_abstain = (
             "có tin nói đã an toàn"
@@ -248,6 +251,8 @@ def triage(
         lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
     elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
+    if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
+        lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
     if i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
         lines.append(
             f"Vị trí mới ở cấp {'thôn' if i.location.resolution == LocationResolution.THON_TO else 'xã'}: gọi lại để chốt nhà."
