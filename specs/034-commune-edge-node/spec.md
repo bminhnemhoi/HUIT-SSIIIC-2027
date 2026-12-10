@@ -50,7 +50,8 @@ trạng thái sự vụ, không viết lại máy trạng thái hay bộ giải:
   biến được áp dụng; vi phạm vào hàng xung đột. Không có luật "bên nào sau thì thắng".
 - H: "Vi phạm" gồm những gì? → Đ: Ba loại: một đội có hai nhiệm vụ trùng giờ; một sự vụ bị hai bên chuyển từ cùng một trạng thái sang
   hai trạng thái khác nhau; một sự vụ tạo ở máy chủ trong lúc xã mất kết nối nghi trùng với sự vụ của nút. Thêm loại thứ tư cho kỹ
-  thuật: chuỗi băm của nút không kiểm được; khi đó cả lô bị cách ly, không sự kiện nào được áp dụng.
+  thuật: chuỗi băm của nút không kiểm được, hoặc máy chủ áp dụng lại một quyết định mà ra bản ghi khác bản ghi của nút; khi đó cả lô bị
+  cách ly, không sự kiện nào được áp dụng.
 - H: Trong lúc một mục xung đột còn mở, sự vụ hiện thế nào? → Đ: Sự vụ được coi là còn mở (vẫn trong hàng, sàn P1 giữ nguyên, cảnh
   báo P1 chưa có người nhận vẫn chạy), bàn trực hiện cả hai phiên bản kèm nguồn. Đây không phải chọn bên thắng: chỉ giữ sự vụ trong
   tầm mắt cho tới khi người xử lý.
@@ -93,7 +94,7 @@ trên nút, đếm kết nối ra ngoài, nối lại, nâng chế độ và đ�
    của xã.
 2. **AC-F34-07** — **Given** nút ở OFFLINE, **When** có tin mới, **Then** trích xuất chạy bằng mô hình cục bộ hoặc quy tắc, mỗi kết quả
    mang nhãn nguồn, bản đồ, tìm đường và bộ giải chạy trên nút, cảnh báo P1 chưa có người nhận chạy như ONLINE, và không có kết nối nào
-   ra ngoài mạng của xã.
+   ra ngoài mạng của xã ngoài nhịp kiểm tra tới máy chủ.
 3. **AC-F34-08** — **Given** nút ở OFFLINE và nhịp kiểm tra thành công trở lại, **When** mạng ổn định, **Then** nút không tự nâng chế
    độ; bàn trực gợi ý và chỉ chỉ huy xã hoặc quản trị nâng được; nút chỉ trả nơi ghi về máy chủ sau khi đã đẩy hết sự kiện và nhận bản
    hợp nhất, trong lúc đó bàn trực ghi "đang đồng bộ".
@@ -282,6 +283,8 @@ gửi lô với phiên bản giao thức cũ.
 - **Mất điện đột ngột**: sự kiện đã ghi là bền; sự kiện đang ghi dở không có trong chuỗi; khởi động lại thì nút tiếp tục từ số thứ tự
   cuối đã ghi.
 - **Một mục xung đột chưa ai xử lý quá lâu**: sau 30 phút `[Mục tiêu]`, bàn trực xã và màn tỉnh nhắc; mục không tự đóng.
+- **Mã sự vụ và mã phiếu tạo trên nút**: mang đoạn mã của nút nên không trùng với mã do máy chủ hay nút khác tạo; mã phiếu đã gửi cho người
+  dân không bao giờ bị đổi khi hợp nhất.
 - **Phát lại và diễn tập**: sự kiện của trình phát lại mang nhãn, nút mô phỏng và modem giả lập ghi "mô phỏng"; dữ liệu diễn tập không
   trộn với dữ liệu thật.
 - **Ứng dụng hiện trường (F29) khi xã OFFLINE**: ứng dụng đồng bộ với nút như với máy chủ; thao tác của đội trở thành sự kiện của nút
@@ -292,8 +295,8 @@ gửi lô với phiên bản giao thức cũ.
 ### Yêu cầu chức năng (Functional Requirements)
 
 - **FR-001** [GĐ2+]: Nút PHẢI chạy đủ chức năng cốt lõi của bàn trực xã khi không có đường lên (nhận tin, trích xuất cục bộ hoặc quy
-  tắc, gộp, xếp ưu tiên, duyệt, đề xuất và giao đội, cảnh báo) và PHẢI không mở kết nối ra ngoài mạng của xã khi OFFLINE (AC-F34-01,
-  AC-F34-07).
+  tắc, gộp, xếp ưu tiên, duyệt, đề xuất và giao đội, cảnh báo) và PHẢI không mở kết nối nào ra ngoài mạng của xã khi OFFLINE ngoài nhịp
+  kiểm tra tới máy chủ (AC-F34-01, AC-F34-07).
 - **FR-002** [GĐ2+]: Nút PHẢI dùng nhịp kiểm tra của F19 để tự hạ chế độ sau ba lần thất bại liên tiếp và KHÔNG ĐƯỢC tự nâng chế độ;
   nâng chế độ PHẢI do người có quyền theo F19 (AC-F34-01, AC-F34-08).
 - **FR-003** [GĐ2+]: Nơi ghi dữ liệu của mỗi xã có nút PHẢI theo chế độ của nút (ONLINE: máy chủ; DEGRADED, OFFLINE: nút); máy chủ PHẢI
@@ -305,7 +308,8 @@ gửi lô với phiên bản giao thức cũ.
   chủ PHẢI áp dụng sự kiện của mỗi nút đúng một lần theo đúng thứ tự, kể cả khi lô bị rớt, lặp, đảo hay đứt giữa chừng (AC-F34-02,
   AC-F34-11).
 - **FR-006** [GĐ2+]: Nút PHẢI có chuỗi băm nhật ký riêng; máy chủ PHẢI kiểm chuỗi trước khi áp dụng một lô, cách ly lô khi chuỗi không
-  hợp lệ, và neo mỗi lần hợp nhất thành công vào nhật ký của máy chủ (AC-F34-02, AC-F34-12, AC-F34-13).
+  hợp lệ hoặc khi áp dụng lại ra bản ghi khác bản ghi của nút, và neo mỗi lần hợp nhất thành công vào nhật ký của máy chủ (AC-F34-02,
+  AC-F34-12, AC-F34-13).
 - **FR-007** [GĐ2+]: Khi DEGRADED, sự kiện nhỏ PHẢI đi lên trước theo thứ tự; tệp đính kèm PHẢI xếp hàng riêng và KHÔNG ĐƯỢC chặn sự
   kiện sự vụ (AC-F34-14).
 - **FR-008** [GĐ2+]: Máy chủ PHẢI là nơi hợp nhất duy nhất: áp dụng thay đổi không vi phạm bất biến, đưa mọi vi phạm (đội trùng giờ,
@@ -465,7 +469,8 @@ trạng thái sự vụ từ cùng điểm xuất phát thì không bị bỏ: n
 - Phần cứng của nút: máy mini hoặc laptop RAM 32 GB [Giả định], bộ lưu điện, bộ định tuyến 4G; đánh giá phần cứng trước khi mua (câu
   hỏi Q6 của `docs/tong-the/07-cau-hoi-mo.md`).
 - Nút chỉ được đặt khi có xã thí điểm đồng ý (câu hỏi Q1); trước đó mọi kiểm thử và diễn tập chạy trên bản mô phỏng.
-- Chu kỳ nhịp là chu kỳ nhịp kiểm tra của F19 (15 giây [Mục tiêu]); máy chủ đặt chu kỳ nhịp mong đợi của F33 bằng giá trị đó.
+- Chu kỳ nhịp là chu kỳ nhịp kiểm tra của F19 (15 giây [Mục tiêu]); triển khai có nút thật đặt chu kỳ nhịp mong đợi của F33 (mặc định 30
+  giây cho bản mô phỏng) bằng giá trị đó, để màn tỉnh và bàn trực xã cùng đếm ba nhịp.
 - Máy chủ và nút chạy cùng phiên bản phần mềm; phiên bản giao thức đồng bộ tương thích trong cùng một mùa.
 - Dữ liệu tham chiếu (bản đồ của tỉnh, đồ thị đường, mô hình) nằm sẵn trong gói cài; đồng bộ chỉ đổi phiên bản khi có bản mới.
 - Tên sản phẩm đổi theo PR sửa hiến pháp; F34 không tự đổi.
