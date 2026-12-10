@@ -56,6 +56,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("incident.escalate", (Role.CHI_HUY,), "đề nghị cấp trên hỗ trợ", "F01"),
         Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
         Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
+        # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
+        Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
     )
 }
 

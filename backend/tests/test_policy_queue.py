@@ -1,0 +1,159 @@
+"""F18 T041 (AC-F18-19, contracts/policy-api.md mục 3–4): hàng chờ hành động HOI_NGUOI.
+
+Hành động cổng trả ``HOI_NGUOI`` không bị bỏ: nó vào hàng "Chờ người có thẩm quyền". Nó chỉ được thực hiện, đúng một lần,
+sau khi người chỉ huy duyệt, và bị hủy nếu người chỉ huy từ chối. Cả yêu cầu lẫn quyết định đều có bản ghi nhật ký, và
+luồng sự kiện có ``policy.pending``, ``policy.decided``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
+from cuunan.auth.permissions import RoleDeniedError
+from cuunan.domain.enums import Channel, SenderKind
+from cuunan.policy import PolicyViolationError
+from tests.test_center_flow import MSG_A
+
+CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
+TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+
+
+def _actions(center) -> list[str]:
+    return [e.action for e in center.ledger]
+
+
+def test_ask_human_action_runs_only_after_commander(center, commander, operator):
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    seq0 = center.store.events_since(0)[-1].seq
+
+    # 1. Cán bộ trực xin xuất bản tin CAP: cổng hỏi người, yêu cầu vào hàng chờ, chưa có tệp nào được xuất.
+    with pytest.raises(PolicyViolationError) as info:
+        center.export_cap(operator)
+    action_id = info.value.pending_action_id
+    assert action_id
+    (item,) = center.pending_actions()
+    assert item.action_id == action_id
+    assert item.status == "CHO"
+    assert item.action.action == "XUAT_BAO_CAO"
+    assert [r.rule_id for r in item.rules] == ["POL-006"]
+    assert "REPORT:XUAT_CAP" not in _actions(center)
+    assert _actions(center)[-2:] == ["POLICY:HOI_NGUOI", "POLICY_QUEUE:CHO"]
+
+    # 2. Xin lại đúng việc đó: không thêm mục mới (khóa chống lặp).
+    with pytest.raises(PolicyViolationError) as again:
+        center.export_cap(operator)
+    assert again.value.pending_action_id == action_id
+    assert len(center.pending_actions()) == 1
+    assert _actions(center).count("POLICY_QUEUE:CHO") == 1
+
+    # 3. Cán bộ trực không tự duyệt được.
+    with pytest.raises(RoleDeniedError):
+        center.decide_pending(action_id, True, "tự duyệt", operator)
+    assert _actions(center)[-1] == "AUTH:TU_CHOI"
+    assert "REPORT:XUAT_CAP" not in _actions(center)
+
+    # 4. Người chỉ huy duyệt: hành động chạy đúng một lần, dưới danh nghĩa người duyệt.
+    done = center.decide_pending(action_id, True, "đã đối chiếu số liệu", commander)
+    assert done.status == "DA_DUYET"
+    assert done.decided_by == commander.actor_id
+    reports = [e for e in center.ledger if e.action == "REPORT:XUAT_CAP"]
+    assert len(reports) == 1
+    assert reports[0].actor_id == commander.actor_id
+    assert reports[0].payload["requested_by"] == f"human:{operator.actor_id}"
+    assert reports[0].payload["pending_action_id"] == action_id
+    assert done.result is not None
+    assert done.result["sha256"] == reports[0].payload["sha256"]
+    decided = [e for e in center.ledger if e.action == "POLICY_QUEUE:DA_DUYET"]
+    assert len(decided) == 1
+    assert decided[0].approver_id == commander.actor_id
+    assert decided[0].payload["action_id"] == action_id
+
+    # 5. Quyết định lần hai cho cùng mục: từ chối, không chạy lại.
+    with pytest.raises(ValueError, match="không còn chờ"):
+        center.decide_pending(action_id, True, "bấm lại", commander)
+    assert _actions(center).count("REPORT:XUAT_CAP") == 1
+
+    # 6. Yêu cầu mới, người chỉ huy từ chối: hủy, không xuất.
+    with pytest.raises(PolicyViolationError) as third:
+        center.export_cap(operator)
+    second_id = third.value.pending_action_id
+    assert second_id != action_id
+    rejected = center.decide_pending(second_id, False, "chưa đủ số liệu", commander)
+    assert rejected.status == "TU_CHOI"
+    assert _actions(center).count("REPORT:XUAT_CAP") == 1
+    assert _actions(center)[-1] == "POLICY_QUEUE:TU_CHOI"
+
+    # T046: luồng sự kiện có cả hai loại sự kiện.
+    kinds = [e.kind for e in center.store.events_since(seq0)]
+    assert kinds.count("policy.pending") == 2
+    assert kinds.count("policy.decided") == 2
+    assert center.ledger.verify()
+
+
+def test_message_outside_templates_waits_for_commander(center, commander, monkeypatch):
+    """T044: tin ngoài mẫu (POL-002 hỏi người) vào hàng chờ thay vì bị bỏ; duyệt thì vào hộp thư đi đúng một lần."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    monkeypatch.setattr(pol_002_citizen_template, "APPROVED_TEMPLATES", {})  # coi mọi mẫu là ngoài danh mục
+    a = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    assert not center.store.outbox
+    pending = center.pending_actions()
+    assert pending
+    assert {p.action.action for p in pending} == {"GUI_TIN_DAN"}
+    assert all(p.action.incident_id == a.incident_id for p in pending)
+    first = pending[0]
+    center.decide_pending(first.action_id, True, "đã đọc nội dung", commander)
+    assert [m.template_id for m in center.store.outbox] == [first.action.payload["template_id"]]
+    outbox = [e for e in center.ledger if e.action == "OUTBOX"]
+    assert len(outbox) == 1
+    assert outbox[0].payload["pending_action_id"] == first.action_id
+
+
+# ------------------------------------------------------------------ API (contracts/policy-api.md mục 3)
+@pytest.fixture
+def client(settings, monkeypatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def test_pending_api(client):
+    client.post("/api/messages", json={"text": MSG_A})
+    assert client.get("/api/policy/pending").status_code == 401
+    r = client.get("/api/reports/cap", headers=TRUC)
+    assert r.status_code == 403
+    action_id = r.json()["action_id"]
+
+    listed = client.get("/api/policy/pending", headers=TRUC)
+    assert listed.status_code == 200
+    (item,) = listed.json()
+    assert item["action_id"] == action_id
+    assert item["action"] == "XUAT_BAO_CAO"
+    assert item["incident_id"] is None
+    assert item["requested_by"] == "human:truc-b"
+    assert item["status"] == "CHO"
+    assert item["rules"][0]["rule_id"] == "POL-006"
+    assert item["rules"][0]["verdict"] == "HOI_NGUOI"
+
+    url = f"/api/policy/pending/{action_id}/decision"
+    assert client.post(url, json={"approve": True, "note": "x"}, headers=TRUC).status_code == 403
+    assert (
+        client.post(
+            "/api/policy/pending/pa-khong-co/decision", json={"approve": True}, headers=CHI_HUY
+        ).status_code
+        == 404
+    )
+    ok = client.post(url, json={"approve": True, "note": "đã đối chiếu số liệu"}, headers=CHI_HUY)
+    assert ok.status_code == 200
+    assert ok.json()["status"] == "DA_DUYET"
+    assert client.post(url, json={"approve": True}, headers=CHI_HUY).status_code == 409
+
+    # Người yêu cầu tải đúng bản đã được duyệt.
+    doc = client.get(f"/api/policy/pending/{action_id}/result", headers=TRUC)
+    assert doc.status_code == 200
+    assert doc.headers["content-type"].startswith("application/xml")
+    assert client.get("/api/policy/pending", headers=TRUC).json()[0]["status"] == "DA_DUYET"

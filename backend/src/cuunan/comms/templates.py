@@ -16,7 +16,8 @@ FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự 
 APPROVED_TEMPLATES: dict[str, str] = {
     "TIEP_NHAN": "Đã nhận yêu cầu cứu hộ của bạn. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
     "HOI_VI_TRI": "Mã {ticket}: chưa xác định được vị trí. Vui lòng nhắn thôn/xóm, tên xã và một mốc gần nhà, hoặc gửi ghim vị trí.",
-    "DA_GIAO_DOI": "Mã {ticket}: đội cứu hộ đã được phân công, dự kiến tới trong khoảng {eta} phút. Ở nơi cao, giữ pin điện thoại.",
+    # Không hứa giờ đến lúc mới giao đội (F16 Clarifications, F18 POL-009): giờ đến chỉ có sau khi đội lên đường.
+    "DA_GIAO_DOI": "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại.",
     "DOI_DANG_DEN": "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay.",
     "XAC_NHAN_AN_TOAN": "Mã {ticket}: đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
     "CON_NGUY_HIEM": "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại.",
