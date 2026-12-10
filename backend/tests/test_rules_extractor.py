@@ -302,6 +302,41 @@ def test_under_water_or_drowned_livestock_is_not_a_drowning(text):
 @pytest.mark.parametrize(
     ("text", "hazards"),
     [
+        # người rơi xuống nước: nguy cơ đuối nước
+        ("Có đứa nhỏ té xuống sông, xã Hòa Thịnh", {Hazard.CAP_CUU_Y_TE}),
+        ("Con tôi rơi xuống dòng nước lũ, chưa thấy đâu, xã Hòa Thịnh", {Hazard.CAP_CUU_Y_TE}),
+        ("ong toi bi te xuong muong", {Hazard.CAP_CUU_Y_TE}),
+        # người bị cuốn trôi là đang ở trong dòng nước
+        ("Ông tôi bị cuốn trôi theo dòng lũ, xã Hòa Thịnh", {Hazard.MAC_KET, Hazard.NUOC_DANG}),
+        ("lũ cuốn trôi ông tôi rồi", {Hazard.MAC_KET, Hazard.NUOC_DANG}),
+        # người bị đè: kẹt dưới vật sập đổ
+        ("Cây đổ đè lên ông tôi, không ra được, xã Hòa Thịnh", {Hazard.MAC_KET, Hazard.SAT_LO}),
+        ("bà tôi bị đè dưới đống gạch", {Hazard.MAC_KET, Hazard.SAT_LO}),
+    ],
+)
+def test_paraphrased_falls_sweeps_and_crushes(text, hazards):
+    assert hazards <= set(analyse(text).hazards)
+
+
+@pytest.mark.parametrize(
+    ("text", "hazard"),
+    [
+        ("Cái xe máy rớt xuống mương rồi", Hazard.CAP_CUU_Y_TE),
+        ("Con bò té xuống mương", Hazard.CAP_CUU_Y_TE),
+        ("xe của em rớt xuống mương", Hazard.CAP_CUU_Y_TE),
+        ("lũ cuốn trôi nhà cửa, xã Hòa Thịnh", Hazard.MAC_KET),
+        ("Hoa màu bị cuốn trôi hết", Hazard.MAC_KET),
+        ("Cây đổ đè lên chiếc xe máy", Hazard.MAC_KET),
+        ("bà mụ đỡ đẻ chị tôi", Hazard.SAT_LO),
+    ],
+)
+def test_things_falling_or_swept_are_not_people(text, hazard):
+    assert hazard not in analyse(text).hazards
+
+
+@pytest.mark.parametrize(
+    ("text", "hazards"),
+    [
         ("Nhà tôi bị sập, 2 người bị kẹt bên trong", {Hazard.SAT_LO, Hazard.MAC_KET}),
         ("Nhà sập rồi, ông bà tôi bị đè", {Hazard.SAT_LO, Hazard.MAC_KET}),
         ("tường nhà đã đổ, cả nhà chạy ra rồi", {Hazard.SAT_LO}),
@@ -398,7 +433,18 @@ def test_age_abbreviation_with_t(text):
 
 @pytest.mark.parametrize(
     "text",
-    ["cứu với Hòa Thịnh", "cuuu vs", "SOS", "khẩn cấp, nước vào nhà", "help", "ai cứu nhà tôi với"],
+    [
+        "cứu với Hòa Thịnh",
+        "cuuu vs",
+        "SOS",
+        "khẩn cấp, nước vào nhà",
+        "help",
+        "ai cứu nhà tôi với",
+        "Giúp tôi với, xã Hòa Thịnh",
+        "giup e voi",
+        "Làm ơn gọi đội cứu hộ tới giúp, xã Hòa Thịnh",
+        "goi cuu ho giup toi",
+    ],
 )
 def test_cry_for_help(text):
     assert analyse(text).asks_for_help
@@ -413,6 +459,9 @@ def test_cry_for_help(text):
         "không cần cứu nữa, cảm ơn",
         "đội cứu hộ đã tới thôn 3",
         "alo",
+        "Mọi người share giúp với",
+        "Đừng gọi tổng đài cứu hộ, liên hệ ban chỉ huy xã",
+        "không cần gọi cứu hộ nữa",
     ],
 )
 def test_not_a_cry_for_help(text):

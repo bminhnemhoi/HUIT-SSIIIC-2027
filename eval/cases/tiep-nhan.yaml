@@ -334,3 +334,34 @@
     text: "Nhà tôi sắp hết gạo rồi, 4 người, xã Hòa Thịnh"
     expect_not_priority: P1
     expect_no_hazards: [sat_lo]
+- description: "64 trẻ té xuống sông"
+  vars:
+    text: "Có đứa nhỏ té xuống sông, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "65 con rơi xuống dòng nước lũ, chưa thấy đâu"
+  vars:
+    text: "Con tôi rơi xuống dòng nước lũ, chưa thấy đâu, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "66 người bị cuốn trôi theo dòng lũ"
+  vars:
+    text: "Ông tôi bị cuốn trôi theo dòng lũ, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket]
+- description: "67 thằng bé nhà tôi bị nước cuốn"
+  vars:
+    text: "Thằng bé nhà tôi bị nước cuốn đi rồi, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket]
+- description: "68 cây đổ đè lên người"
+  vars:
+    text: "Cây đổ đè lên ông tôi, không ra được, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "69 giúp tôi với: chờ người gọi lại"
+  vars:
+    text: "Giúp tôi với, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "70 nhờ gọi đội cứu hộ: chờ người gọi lại"
+  vars:
+    text: "Làm ơn gọi đội cứu hộ tới giúp, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]

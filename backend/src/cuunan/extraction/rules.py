@@ -338,8 +338,24 @@ _DROWNING = re.compile(
     r"|\bchet duoi\b(?! (?:day|gam|dat|bun|cau|chan|goc|tang|mai|lop|nuoc|song|ao|ho)\b)"
 )
 _DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nuoc|chet\s+duoi|sac\s+nuoc)"
-# Người bị đè: dạng gấp "bi de" cũng là "bị để (lại)". Có dấu thì đọc "bị đè"; gõ không dấu thì loại "bi de lai/o/vao".
+# Người bị đè (dưới nhà sập, cây đổ): kẹt và có vật sập đổ. Dạng gấp "bi de" cũng là "bị để (lại)": có dấu thì đọc
+# "bị đè", gõ không dấu thì loại "bi de lai/o/vao". "cây đổ đè lên ông tôi" cần người sau "đè lên" ("đỡ đẻ" cùng dạng gấp).
 _PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra)\b)")
+_FELL_ON_PERSON = re.compile(rf"\b(do|sap|nga) de (len|trung|vao) (\w+ )?{_PERSON}\b")
+# Người rơi xuống nước: nguy cơ đuối nước. Dạng gấp "roi" cũng là "rồi" ("rồi xuống sông tắm"), nên đọc động từ trên bản
+# có dấu, hoặc từ gõ không dấu không mơ hồ; vế phải có người làm chủ ngữ ("xe máy rớt xuống mương" thì không).
+_INTO_WATER = r"(?:sông|suối|nước|dòng|hố|mương|kênh|ao|hồ|lũ|vực|cống)"
+_FELL_IN = re.compile(rf"\b(?:té|rơi|ngã|trượt|rớt|lọt)\s+(?:\w+\s+)?xuống\s+{_INTO_WATER}\b")
+_FELL_IN_PLAIN = re.compile(
+    r"\b(te|nga|truot|rot|lot)( \w+)? xuong (song|suoi|nuoc|dong|ho|muong|kenh|ao|lu|vuc|cong)\b"
+)
+_HAS_PERSON = re.compile(rf"{_NOT_SUBJECT}\b{_PERSON}\b")
+# Người bị cuốn trôi mà không nói "nước"/"lũ" ("ông tôi bị cuốn trôi theo dòng lũ", "lũ cuốn trôi ông tôi"): người đó
+# đang ở trong dòng nước, như "bị nước cuốn"
+_SWEPT_PERSON = _rx(
+    rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi |da bi |vua bi )?cuon (troi|di|mat)\b",
+    rf"\b(nuoc|lu|dong nuoc|dong lu)( \w+)? cuon (troi |di |mat )?{_PERSON}\b",
+)
 # Phủ định cho các mẫu chạy trên bản có dấu: "không ai bị đuối nước", "may không ai bị đè"
 _NOT_HURT = re.compile(
     r"\b(?:không|chưa|chẳng|khong|chua|chang)(?:\s+(?:có|co))?(?:\s+(?:ai|người\s+nào|người|nguoi\s+nao|nguoi))?"
@@ -412,8 +428,17 @@ _HELP = _rx(
     r"\bkhan cap\b",
     r"\bgap lam\b",
     r"\b(help|rescue|emergency|mayday)\b",
+    # "giúp tôi với"; "share giúp với", "báo giúp với" là nhờ việc khác
+    r"(?<!share )(?<!se )(?<!bao )\bgiup( (toi|em|tui|chung toi|chung em|minh|con|chau|me con|nha toi|nha em))? (voi|vs)\b",
+)
+# "gọi đội cứu hộ tới giúp": đọc trước khi bỏ "đội cứu hộ" (_NOT_HELP); "đừng gọi", "không cần gọi" thì không
+_CALL_RESCUE = re.compile(
+    r"(?<!dung )(?<!khong )(?<!can )(?<!chua )\bgoi( giup| gium| dum| ngay)?( (doi|luc luong|nguoi|ben|tong dai))? "
+    r"cuu (ho|nan)\b"
 )
 _NOT_HELP = _rx(
+    r"\b(dung|khong|chua) (can )?goi( \w+){0,3} cuu (ho|nan)\b",
+    r"\btong dai cuu (ho|nan)\b",
     r"\bcuu tro\b",
     r"\b(da|duoc|vua|moi) (duoc )?cuu\b",
     r"\b(khong|chua) (can )?(cuu|ho tro|giup)( nua)?\b",
@@ -441,10 +466,13 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     if _COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.SAT_LO)
     o_hz = _NOT_HURT.sub(" ", orig)
-    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)):
+    fell_in = _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(_plain_words(orig))
+    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
-    if _PINNED.search(o_hz):
-        _add(hazards, Hazard.MAC_KET)
+    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz):
+        _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
+    if _SWEPT_PERSON.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
     ages = [int(m.group(1)) for m in _AGE.finditer(t)]
     ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]
@@ -534,7 +562,7 @@ def analyse(text: str) -> RuleFindings:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
-    f.asks_for_help = bool(_HELP.search(_NOT_HELP.sub(" ", t)))
+    f.asks_for_help = bool(_CALL_RESCUE.search(t) or _HELP.search(_NOT_HELP.sub(" ", t)))
     f.contact_lost = bool(_CONTACT_LOST.search(t))
     f.is_reshare = bool(_RESHARE.search(t))
     if not f.hazards:
