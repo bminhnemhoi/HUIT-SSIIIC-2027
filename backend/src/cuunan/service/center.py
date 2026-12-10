@@ -692,7 +692,13 @@ class CommandCenter:
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="truyen-thong",
                 incident_id=inc.incident_id,
-                payload={"template_id": template_id, "body_vi": msg.body_vi},
+                # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
+                payload={
+                    "template_id": template_id,
+                    "body_vi": msg.body_vi,
+                    "slots": sorted({"ticket", *slots}),
+                    "incident_state": inc.state.value,
+                },
             )
         )
         if not decision.allowed:
@@ -1222,7 +1228,7 @@ class CommandCenter:
                     self.store.teams[a.team_id] = team.model_copy(
                         update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
                     )
-                self._send("DA_GIAO_DOI", inc, eta=round(a.eta_minutes))
+                self._send("DA_GIAO_DOI", inc)
                 approved.append(a.incident_id)
             else:  # không duyệt → quay lại hàng chờ, chờ phương án khác
                 self._walk(

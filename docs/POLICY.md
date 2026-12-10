@@ -4,9 +4,10 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 
 - **Kết quả:** `CHO_PHEP`, `HOI_NGUOI` (cần người duyệt) hoặc `CHAN`. Khi nhiều luật cùng áp dụng: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
-- **Phiên bản hiện tại:** `policy-2026.12.11.3` (11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
+- **Phiên bản hiện tại:** `policy-2026.12.11.4` (11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
   `truc_xa`, `chi_huy`; `.2` coi lý do toàn khoảng trắng hoặc ký tự vô hình là không có lý do ở POL-001, và bắt POL-005
-  đòi lý do không rỗng khi bác bỏ; `.3` thêm POL-008 và nhánh `CHAN` của POL-006 cho mô hình), xem `POLICY_VERSION`. Mỗi lần thêm, sửa hay đổi mã một luật phải
+  đòi lý do không rỗng khi bác bỏ; `.3` thêm POL-008 và nhánh `CHAN` của POL-006 cho mô hình; `.4` thêm POL-009), xem
+  `POLICY_VERSION`. Mỗi lần thêm, sửa hay đổi mã một luật phải
   nâng phiên bản (FR-019, AC-F18-18 của spec F18). `policy-2026.12.10` đã gắn với bộ luật trước lần đổi số D4 và
   với bộ luật của nhánh `feat/goong-geo`, nên không dùng lại; khi gộp nhánh đó phải đặt một phiên bản mới.
 - **Thêm luật:** dùng skill `.claude/skills/them-luat-chinh-sach/`. Mã luật mới lấy số trống tiếp theo trong
@@ -21,6 +22,7 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 | POL-005 | `DAT_TRANG_THAI` → `REJECTED` | Hệ thống hoặc mô hình tự loại sự vụ → `CHAN`, nhất là khi có dấu hiệu nguy hiểm tính mạng. Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ, ở mọi mức; người khác (đội trưởng, quản trị, người không có vai, vai thêm sau) → `CHAN` với lý do "Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ sự vụ" (AC-F18-07, từ `policy-2026.12.11.1`). Hai vai này bác bỏ mà lý do rỗng, toàn khoảng trắng hoặc toàn ký tự vô hình → `CHAN` "Bác bỏ sự vụ phải ghi lý do" (AC-F18-07 "có lý do không rỗng", từ `policy-2026.12.11.2`); bên gọi đặt lý do vào `payload["reason"]`. | Bất biến I3, I6: độ tin cậy thấp không phải lý do bỏ ca nguy hiểm tính mạng | 09/12/2026 |
 | POL-006 | `XUAT_BAO_CAO` | Bản nháp nội bộ → `CHO_PHEP`. Mô hình ngôn ngữ đề nghị gửi ra ngoài → `CHAN`, kể cả khi tự xưng vai chỉ huy (AC-F18-10, từ `policy-2026.12.11.3`). Người khác chỉ huy xin gửi ra ngoài → `HOI_NGUOI`. Xuất CAP 1.2 (`GET /api/reports/cap`) là gửi ra ngoài: người khác chỉ huy nhận 403; bản được xuất ghi `REPORT:XUAT_CAP` kèm danh sách sự vụ và băm SHA-256 của tệp. Xuất toàn bộ nhật ký quyết định (`GET /api/ledger/export`, F02 T035) cũng qua luật này: `audience=ben_ngoai` cần chỉ huy; bản `noi_bo` qua luật nhưng còn phải qua dòng `ledger.export` của ma trận vai (chỉ huy, quản trị); lần xuất ghi `EXPORT` kèm `approver_id`, số bản ghi và đầu chuỗi. | Số liệu báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy | 09/12/2026 |
 | POL-008 | `DAT_TRANG_THAI` → `CONFIRMED` | Chưa có bằng chứng gọi lại xác nhận thành công → `CHAN` "Chỉ gọi lại xác nhận thành công mới được đặt đã xác minh", kể cả khi điểm tin cậy đã cao; chỉ giá trị `True` thật của `has_successful_callback` mới tính. Có bằng chứng → `CHO_PHEP`. Gọi ở `record_callback` trước khi chuyển `UNCONFIRMED → CONFIRMED`; máy trạng thái vẫn kiểm I2 lần nữa. | Bất biến I2: "đã xác minh" là lời khẳng định của người sau khi gọi lại, không phải điểm do máy tính | 11/12/2026 |
+| POL-009 | `GUI_TIN_DAN` có khe `eta` | Sự vụ chưa ở `EN_ROUTE` (kể cả trạng thái không rõ) → `CHAN` "Không hứa giờ đến khi đội chưa lên đường": tin không vào hộp thư đi. Ở `EN_ROUTE` → `CHO_PHEP` (giờ đến là ước lượng). Tin không có khe giờ đến thì luật không áp dụng. `_send` đưa tên các khe và trạng thái sự vụ vào `payload`. Mẫu `DA_GIAO_DOI` không còn khe giờ đến, câu chữ theo F16: "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại." | Hứa giờ đến khi đội chưa nhận nhiệm vụ làm người dân bỏ chỗ trú hoặc mất niềm tin (F16 FR-002) | 11/12/2026 |
 | POL-011 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
 
 Cạnh lớp luật này có bảng quyền "vai trò × thao tác" của máy chủ (`backend/src/cuunan/auth/permissions.py`, ma trận
@@ -54,6 +56,6 @@ luật ở trên.
 | POL-006 | Báo cáo gửi ra ngoài cần chỉ huy ký duyệt | Đang dùng: `pol_006_report_release.py` |
 | POL-007 | Dữ liệu cá nhân trong truy vấn gửi dịch vụ bản đồ trực tuyến | Giữ chỗ: nhánh `feat/goong-geo` (`pol_007_geo_service_pii.py`), chưa gộp |
 | POL-008 | Xác nhận chỉ khi gọi lại thành công | Đang dùng: `pol_008_confirmed_needs_callback.py` |
-| POL-009 | Không hứa giờ đến trước khi đội lên đường | Giữ chỗ: spec F18, GĐ0 |
+| POL-009 | Không hứa giờ đến trước khi đội lên đường | Đang dùng: `pol_009_no_eta_before_en_route.py` |
 | POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Giữ chỗ: spec F18, GĐ1 |
 | POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` |

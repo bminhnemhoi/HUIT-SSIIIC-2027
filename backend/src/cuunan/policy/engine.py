@@ -23,6 +23,7 @@ from cuunan.policy.rules import (
     pol_005_no_auto_reject_life,
     pol_006_report_release,
     pol_008_confirmed_needs_callback,
+    pol_009_no_eta_before_en_route,
     pol_011_demo_reset,
 )
 
@@ -36,9 +37,10 @@ RULES: tuple[Rule, ...] = (
     pol_005_no_auto_reject_life.evaluate,
     pol_006_report_release.evaluate,
     pol_008_confirmed_needs_callback.evaluate,
+    pol_009_no_eta_before_en_route.evaluate,
     pol_011_demo_reset.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.11.3"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.11.4"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
 
