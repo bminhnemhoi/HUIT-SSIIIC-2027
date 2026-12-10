@@ -6,8 +6,10 @@ cả chuỗi bằng ``[ĐÃ CHE]``, vì từ chối ghi một quyết định c�
 
 * Ký tự vô hình (``strip_invisible``) bị bỏ trước, rồi số di động (mẫu ``PHONE`` của ``cuunan.nlp.normalize``) và
   số máy bàn (``LANDLINE``) → ``[SĐT]``.
-* Tên người: các từ viết hoa chữ đầu đứng liền sau một danh xưng (có dấu hoặc không dấu) → ``[TÊN]``; giữ danh xưng.
-  "ba Lan" → "ba [TÊN]"; "ba nguoi" (số ba) giữ nguyên vì chữ sau viết thường.
+* Tên người: các từ viết hoa chữ đầu đứng liền sau một danh xưng → ``[TÊN]``; giữ danh xưng. "ba Lan" → "ba [TÊN]";
+  "ba nguoi" (số ba) giữ nguyên vì chữ sau viết thường. Danh xưng so theo dấu (``is_title``): từ có dấu phải đúng dạng
+  có dấu, nên "đi Bệnh viện", "cầu Đà Rằng", "có Lũ", "cũ Tân", "Chủ Tịch" không bị che như tên; từ không dấu ("ba",
+  "di", "cau") vẫn tính là danh xưng, vì che thừa trong lý do không dấu an toàn hơn để lọt tên.
 
 Danh sách danh xưng của ``cuunan.policy.pii_patterns`` (nhánh ``feat/goong-geo``) nên thay danh sách dưới khi nhánh
 đó đã gộp, để cả hệ thống dùng một định nghĩa.
@@ -17,8 +19,9 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 
-from cuunan.nlp.normalize import LANDLINE, PHONE, fold, strip_invisible
+from cuunan.nlp.normalize import LANDLINE, PHONE, fold, is_title, strip_invisible
 
 log = logging.getLogger(__name__)
 
@@ -28,9 +31,10 @@ NAME_MASK = "[TÊN]"
 FAILED_MASK = "[ĐÃ CHE]"
 
 _HONORIFICS = frozenset(
-    fold(w)
+    unicodedata.normalize("NFC", w)
     for w in ("ông", "bà", "anh", "chị", "cô", "chú", "bác", "em", "cháu", "cụ", "dì", "mợ", "thím", "cậu")
 )
+_HONORIFICS_PLAIN = frozenset(fold(w) for w in _HONORIFICS)
 _WORD = re.compile(r"\w+", re.UNICODE)
 _MAX_NAME_WORDS = 4  # họ, tên đệm, tên: "bà Nguyễn Thị Lan"
 
@@ -40,7 +44,7 @@ def _redact_names(s: str) -> str:
     spans: list[tuple[int, int]] = []
     i = 0
     while i < len(words):
-        if fold(words[i].group()) not in _HONORIFICS:
+        if not is_title(words[i].group(), _HONORIFICS, _HONORIFICS_PLAIN):
             i += 1
             continue
         j = i + 1

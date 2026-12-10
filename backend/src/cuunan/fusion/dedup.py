@@ -27,7 +27,6 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -37,7 +36,7 @@ from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources
 from cuunan.geo.coords import haversine_m
-from cuunan.nlp.normalize import fold, has_diacritics, jaccard, tokens
+from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, tokens
 
 # Chỉ so khoảng cách khi CẢ HAI tọa độ là điểm thật. Ở GĐ0 độ phân giải so_nha vẫn mang tọa độ tâm xã (F08 data-model
 # mục 3), nên hai số nhà cùng xã từng được tính "cách nhau 0 m" (AC-F08-19). Tương đương is_precise(loc, 800 m) của F08
@@ -87,8 +86,7 @@ _NAME_TITLES_PLAIN = _TITLES - {"o", "di", "cau"}
 
 
 def _name_title(word: str) -> bool:
-    w = unicodedata.normalize("NFC", word.lower())
-    return w in _NAME_TITLES_ACCENTED if has_diacritics(w) else w in _NAME_TITLES_PLAIN
+    return is_title(word, _NAME_TITLES_ACCENTED, _NAME_TITLES_PLAIN)
 
 
 def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[str]:

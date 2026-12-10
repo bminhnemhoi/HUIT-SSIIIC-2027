@@ -60,10 +60,29 @@ def test_invisible_characters_do_not_hide_a_phone_from_the_ledger(note):
         ("ba nguoi bi ket, nuoc len", "ba nguoi bi ket, nuoc len"),  # "ba" là số ba, chữ sau viết thường
         ("xếp mức P1 vì mắc kẹt", "xếp mức P1 vì mắc kẹt"),  # lý do hệ thống giữ nguyên
         ("anh [SĐT] goi lai", "anh [SĐT] goi lai"),
+        (
+            "Đã gọi ba Lan, bà Năm và chị Hoa",
+            "Đã gọi ba [TÊN], bà [TÊN] và chị [TÊN]",
+        ),  # "ba" không dấu vẫn là danh xưng
+        ("goi lai 0084 900 000 123 gap ba Lan", "goi lai [SĐT] gap ba [TÊN]"),
     ],
 )
 def test_redact_free_text_cases(raw, expected):
     assert redact_free_text(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Đội đi qua cầu Đà Rằng, có Lũ lên, chú ý cũ Tân",  # "đi", "cầu", "có", "cũ" không phải "dì", "cậu", "cô", "cụ"
+        "Đã gọi lại, chuyển đi Bệnh viện Đa khoa",
+        "Theo lệnh Chủ Tịch UBND xã",
+        "Chỉ Huy trưởng đã duyệt",
+    ],
+)
+def test_accented_place_words_are_not_taken_for_honorifics(reason):
+    """F02 D8: danh xưng so sau khi bỏ dấu từng che mất nơi đội đã đi trong lý do hạ P1 hay ghi chú gọi lại."""
+    assert redact_free_text(reason) == reason
 
 
 def test_transition_reason_is_redacted():

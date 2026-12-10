@@ -186,6 +186,17 @@ def has_diacritics(text: str) -> bool:
     return fold(text) != _SPACE.sub(" ", text.lower()).strip()
 
 
+def is_title(word: str, accented: frozenset[str], plain: frozenset[str]) -> bool:
+    """Từ là danh xưng đứng trước tên người ("bà Lan", "ong Tu"), so theo dấu.
+
+    Từ có dấu phải đúng dạng có dấu trong ``accented`` (NFC, chữ thường): "đi", "cầu", "có", "cũ", "chủ" không phải
+    "dì", "cậu", "cô", "cụ", "chú". Từ không dấu so với ``plain`` (dạng gấp). Dùng chung cho bộ che tên của nhật ký và
+    khóa tên người của bộ gộp; mỗi nơi tự chọn danh sách của mình.
+    """
+    w = unicodedata.normalize("NFC", strip_invisible(word).lower())
+    return w in accented if has_diacritics(w) else w in plain
+
+
 def tokens(text: str) -> set[str]:
     """Tập từ (đã chuẩn hóa) để tính độ giống nhau giữa hai tin."""
     stop = {"o", "la", "va", "cua", "co", "thi", "nha", "oi", "a", "di", "len", "voi", "cho", "minh", "toi"}
