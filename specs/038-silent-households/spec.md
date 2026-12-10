@@ -55,6 +55,16 @@ Ngày 12/12 chỉ trình bày trên slide (phương án A của #13 mục 11, m�
   chọn; không tự ghép.
 - H: Ô lưới tầng vùng dùng số nhà lấy từ đâu ở GĐ1? → Đ: Từ lớp số nhà theo ô, sinh tổng hợp cho S1 cùng sổ hộ mẫu, gắn
   nhãn "tổng hợp". Lớp dữ liệu nhà thật chỉ dùng khi đã kiểm giấy phép (plan.md, research.md R-05).
+- H: Trợ lý đồng hành của F42 (GĐ2+) muốn thêm nguồn trạng thái `thiet_bi`, gắn đăng ký người thân với hộ và hiện "lần cuối thấy"
+  của người thân; F38 có nhận không? → Đ: Nhận, với ba điều kiện giữ đúng FR-002 và AC-F38-08. (1) Nguồn `thiet_bi` chỉ ghi
+  `mat_lien_lac`, và chỉ khi trạng thái hiện tại của hộ là `chua_ro` hoặc `o_lai_an_toan`; không bao giờ đổi `da_so_tan`,
+  `da_kiem_tra` hay `can_ho_tro` (AC-F38-15, và hộ đang có sự vụ mở giữ "cần hỗ trợ"). Thiết bị không trả lời là dấu hiệu mất liên
+  lạc, không phải bằng chứng an toàn hay nguy hiểm. (2) Đăng ký người thân chỉ gắn với một hộ khi khóa liên lạc của đăng ký trùng
+  đúng một hộ trong sổ, như FR-011: không chắc thì không gắn; gắn không đổi trạng thái hộ và hàng rà soát không hiện hộ có người
+  theo dõi hay không. (3) "Lần cuối thấy" do người thân báo là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên
+  lạc, ghi rõ "người thân báo", không hiện ghi chú; nó không đổi trạng thái, không vào tập "đã rõ" của độ phủ và không đặt lại số
+  phút im lặng, để tin kể lại không làm hộ im lặng tụt xuống hàng rà soát. Thiết kế và việc thuộc F42 (F42-T018); kiểm thử cũ của
+  F38 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #52 (F42, câu Q7); FR-002, FR-011, AC-F38-08, AC-F38-15.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
