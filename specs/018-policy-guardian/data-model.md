@@ -34,6 +34,16 @@ của F18.
 | `GOI_LLM_DAM_MAY` | `text` | có | — | POL-003 |
 | `GIAO_NHIEM_VU` với `stage == "de_xuat"` (mới, GĐ1) | `verified` | có | có | POL-010 |
 | `DOI_MUC_UU_TIEN`, `DAT_TRANG_THAI` sang `REJECTED` (GĐ2+) | `takeover_id` | — | có: tiếp quản còn hiệu lực của xã của sự vụ; khóa do bên gọi gửi bị ghi đè | POL-001, POL-005 |
+| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (mới, GĐ2+) | bên gọi: `release_id`, `site`, `reason`; bộ nạp: `gate_verdict`, `gate_baseline_is_active`, `change_class`, `shadow_status`, `approvals_excluding_proposer`, `model_card_ok` (khi bật), `target_ever_approved`, `target_revoked` (khi quay về), `run_mode` (cả hai) | ba khóa bên gọi | mọi khóa bộ nạp, đọc kho F37 qua hàm chỉ đọc của F37-T094 | POL-020 |
+| `GUI_TIN_DAN` có `template_id` thuộc danh mục đồng hành của F42 (GĐ2+) | bên gọi, khi có: `in_reply_to`, `subscription_id`, `relative_request_id`, `version`; bộ nạp: `companion_kind`, `template_usable`, `reply_basis` | khóa của POL-002, POL-009 như mọi `GUI_TIN_DAN` | `companion_kind`, `template_usable`, `reply_basis` (bộ nạp đọc đồng hồ chung để xét cửa sổ trả lời; luật không đọc) | POL-021 |
+| `KICH_HOAT_GOI_VUNG` (mới, GĐ2+) | bên gọi: `operation` (`activate`, `rollback`), `activation_id`, `pack_sha256`, `mode`, `reason`; bộ nạp: `proposed_by`, `life_net_narrower`, `life_gate_current`, `rollback_target_valid`, `blocking_codes` | khóa bên gọi | mọi khóa bộ nạp, qua hàm chỉ đọc của F43-T082; màn duyệt của F43 dùng cùng hàm để hiện danh sách mã chặn | POL-022 |
+| `GOI_LLM_DAM_MAY` khi có gói vùng (GĐ2+) | bộ nạp: `processor_id`, `region`, `cross_border`, `pack_country` | `text` như trên | mọi khóa bộ nạp, từ gói đang chạy và cấu hình thật của máy khách (nhà cung cấp, máy chủ đích, nhãn `cloud` của mô hình); không từ biến vùng do bên gọi khai | POL-023 |
+
+Khóa bộ nạp của các dòng GĐ2+ luôn ghi đè giá trị bên gọi gửi (FR-016); bộ nạp không đặt được một khóa thì để
+trống, và luật không bao giờ trả `CHO_PHEP` khi thiếu khóa (FR-014). Với hành động có dữ liệu kèm đóng (F01 data-model.md
+mục 1.8: `GUI_DOI_TAC`, `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`, `KICH_HOAT_GOI_VUNG`), validator của F01 đòi đủ khóa
+bên gọi, cho phép khóa bộ nạp có tên ở bảng này và từ chối mọi khóa khác. Nếu Vai A chốt câu 6 trong nhận xét PR #51
+(quay về trên máy chủ dùng chung), POL-020 thêm khóa bộ nạp `server_commune_count`.
 
 Đề nghị điều động (POL-010) dùng `action == "GIAO_NHIEM_VU"` với `payload["stage"] == "de_xuat"` để không thêm
 giá trị Literal; POL-004 bỏ qua hành động có `stage == "de_xuat"` (người chỉ huy chưa duyệt ở bước này). Chi
@@ -54,16 +64,18 @@ thái thật trong kho (hoặc "KHONG_CO"), và POL-004 trả CHAN (AC-F18-14).
 | `rule_id` | str | dạng "POL-" kèm ba chữ số; khớp hằng `RULE_ID` của mô-đun luật |
 | `verdict` | `Verdict` | `CHO_PHEP`, `HOI_NGUOI`, `CHAN` |
 | `reason_vi` | str | không rỗng, tiếng Việt có dấu, câu cố định của luật, không chứa dữ liệu người dân |
-| `reason_code` (mới, GĐ2+) | str hoặc `None` | chữ hoa, chữ số và gạch dưới, ví dụ `DATA_CROSS_BORDER_DENIED`; cố định theo nhánh kết luận của luật; mỗi mã chỉ thuộc một luật; không chứa dữ liệu người dân |
+| `reason_code` (mới, GĐ2+) | str hoặc `None` | khớp `^[A-Z][A-Z0-9_]{2,63}$`, ví dụ `DATA_CROSS_BORDER_DENIED`; cố định theo nhánh kết luận của luật; mỗi mã chỉ thuộc một luật; không chứa dữ liệu người dân |
 
 `reason_code` là thay đổi hợp đồng GĐ2+ do F43 xin (PR #57, research R-13, câu hỏi Q6; data-model.md mục 3 của F43):
 giao diện dịch lý do theo ngôn ngữ bằng mã này, còn `reason_vi` giữ nguyên và vẫn là câu ghi vào nhật ký cho cơ quan
-Việt Nam. Mặc định `None` để luật cũ không phải sửa cùng lúc; F43-T060 thêm mã cho mọi luật, và POL-023 trả
-`DATA_IN_COUNTRY`, `DATA_CROSS_BORDER_DENIED` (contracts/data-transfer.md mục 2 của F43). Trường không mang danh sách:
-danh sách mã chặn của POL-022 nằm ở dữ liệu của F43 (spec.md mục "Sổ mã luật"). `payload.rules` của bản ghi `POLICY:*`
-(mục 4) mang thêm khóa này ở bản ghi mới; bản ghi cũ giữ nguyên nội dung đã băm nên chuỗi cũ vẫn kiểm được. Thêm
-trường không đổi kết quả của luật nào nhưng sửa mã các luật, nên nâng `POLICY_VERSION` một lần (FR-019). Trong lúc
-chờ, giao diện hiện `reason_vi` kèm mã luật. Việc của F18: T060.
+Việt Nam. F18 làm trọn phần hợp đồng ở T060, trước F43-T082: thêm trường (mặc định `None` để bản ghi cũ vẫn đọc được) và
+gán mã cho mọi luật đang có trong `RULES` (POL-001 đến POL-006, POL-011, cộng luật nào đã gộp lúc làm). Từ đó luật mới
+trả mã ngay khi viết: POL-020 (F37-T094), POL-021 (F42-T025), POL-022 (F43-T082), POL-023 (F43-T102). F43-T060 chỉ còn
+phần giao diện, hiện lý do theo khóa `policy.<reason_code>`. Trường không mang danh sách: danh sách mã chặn của POL-022
+nằm ở dữ liệu của F43 (spec.md mục "Sổ mã luật"). `payload.rules` của bản ghi `POLICY:*` (mục 4) mang thêm khóa này ở
+bản ghi mới; bản ghi cũ giữ nguyên nội dung đã băm nên chuỗi cũ vẫn kiểm được. Thêm trường không đổi kết quả của luật
+nào nhưng sửa mã các luật, nên nâng `POLICY_VERSION` một lần (FR-019). Trong lúc chờ, giao diện hiện `reason_vi` kèm
+mã luật. Việc của F18: T060.
 
 ## 3. `PolicyDecision` (kết quả của cổng)
 
