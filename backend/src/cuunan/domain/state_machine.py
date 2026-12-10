@@ -123,8 +123,14 @@ def p1_overdue(incident: Incident, now: datetime, minutes: int) -> bool:
 
 
 def should_go_stale(incident: Incident, now: datetime, hours: float) -> bool:
-    """I5: sự vụ chỉ do người thân báo hộ, quá ``hours`` giờ không có xác nhận mới → STALE."""
+    """I5: sự vụ chỉ do người thân báo hộ, quá ``hours`` giờ không có xác nhận mới → STALE.
+
+    Trừ P1: STALE rời hàng chờ điều đội, nên P1 không tự sang STALE. Nó ở lại hàng chờ, I4 vẫn cảnh báo; chỉ con người
+    hạ mức, bác bỏ hay đóng nó (I3, I6).
+    """
     if incident.state != S.TRIAGED or not incident.reported_only_by_relatives:
+        return False
+    if incident.triage is not None and incident.triage.category == Priority.P1:
         return False
     last = incident.last_confirmed_at or incident.last_update_at
     return now - last > timedelta(hours=hours)

@@ -112,14 +112,33 @@ def test_callback_confirms_then_safe_resolves(center, operator):
     assert center.incident(r.incident_id).state == S.RESOLVED
 
 
-def test_tick_raises_p1_alert_and_stale(center, clock):
+def test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued(center, clock):
+    """I4 cảnh báo P1 quá hạn; I5 không đưa P1 sang STALE (STALE rời hàng chờ điều đội)."""
     r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P1.value
     clock.advance(minutes=45)
     assert r.incident_id in center.tick()
     clock.advance(hours=7)
     center.tick()
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert center.ticket_status(r.ticket_code)["status_vi"] == "Đang chờ điều đội"
+
+
+RELATIVE_P2 = (
+    "Nhà bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
+    " Em ở Sài Gòn không về được"
+)
+
+
+def test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen(center, clock):
+    r = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P2.value
+    sent = len(center.store.outbox)
+    clock.advance(hours=7)
+    center.tick()
     assert center.incident(r.incident_id).state == S.STALE
     assert center.ticket_status(r.ticket_code)["status_vi"].startswith("Cần xác nhận")
+    assert [m.template_id for m in center.store.outbox[sent:]] == ["CON_NGUY_HIEM"]
 
 
 def test_ledger_has_one_entry_per_transition(center):

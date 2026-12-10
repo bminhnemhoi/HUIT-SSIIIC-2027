@@ -163,3 +163,25 @@ def test_i5_stale_only_for_relative_reports():
     assert should_go_stale(inc, T0 + timedelta(hours=7), 6.0)
     inc.requests = [req.model_copy(update={"reporter_is_victim": True})]
     assert not should_go_stale(inc, T0 + timedelta(hours=7), 6.0)
+
+
+def test_i5_never_takes_a_p1_out_of_the_queue():
+    """Rà soát r4: P1 chỉ do người thân báo, quá X giờ, từng bị tick chuyển STALE và rơi khỏi đề xuất điều đội.
+    P1 không tự sang STALE: nó ở lại hàng chờ, I4 vẫn cảnh báo; chỉ người mới đóng hay hạ nó."""
+    from cuunan.domain.enums import Channel, Hazard, ResultSource
+    from cuunan.domain.models import ExtractedRequest
+
+    req = ExtractedRequest(
+        report_id="m1",
+        channel=Channel.ZALO,
+        received_at=T0,
+        hazards=[Hazard.MAC_KET],
+        location=Location(),
+        extraction_confidence=0.6,
+        source=ResultSource.RULES,
+        model_version="t",
+        reporter_is_victim=False,
+    )
+    inc = _inc(S.TRIAGED, requests=[req], triage=_p1())
+    assert not should_go_stale(inc, T0 + timedelta(hours=7), 6.0)
+    assert p1_overdue(inc, T0 + timedelta(hours=7), 30)
