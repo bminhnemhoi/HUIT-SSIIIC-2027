@@ -132,4 +132,4 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   nhãn mức khẩn (F04 T031, T032), người gán thứ hai không chỉnh luật; F09 chỉ gửi định dạng (T032). Hạn: trước 27/12/2026.
 - **Q6** Giữ lệnh tách trong GĐ0 khi Vai B và Vai D đã nhiều việc. Mặc định: giữ; là phần cắt đầu tiên nếu trễ.
 - **Q7** Khóa hộ đọc được trong nhật ký ở GĐ0 (vi phạm CC-08). Mặc định: chấp nhận vì dữ liệu tổng hợp, băm ở GĐ1;
-  Vai A đã duyệt ngày 10/12, chỉ cho GĐ0, kèm điều kiện ghi ở plan.md (Theo dõi độ phức tạp).
+  Chờ Vai A duyệt; đề xuất duyệt chỉ cho GĐ0, kèm điều kiện ghi ở plan.md (Theo dõi độ phức tạp).
