@@ -1,0 +1,147 @@
+# Nghiên cứu (Phase 0): F10 — Sổ bằng chứng và điểm tin cậy
+
+**Ngày**: 2026-12-10 | **Đối chiếu mã**: commit `f79e2cc` | **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+Mọi kết luận ở đây dựa trên việc đọc mã, kiểm thử và tài liệu trong repo. Máy soạn bản nháp thiếu bộ nhớ nên không chạy
+bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
+
+## R-01. Luồng thật không vào được `CONFIRMED`: thêm chuyển mới hay dùng nhãn xác minh
+
+- **Hiện trạng**:
+  - Đồ thị tiếp nhận chạy gộp rồi xếp mức ngay (`backend/src/cuunan/graph/pipelines.py:57-65`).
+  - `_retriage` chuyển `UNCONFIRMED` sang `TRIAGED` (`backend/src/cuunan/service/center.py:360-361`).
+  - `record_callback` chỉ chuyển sang `CONFIRMED` khi sự vụ còn ở `UNCONFIRMED`
+    (`backend/src/cuunan/service/center.py:546-547`).
+  - Vì vậy trong luồng thật, gọi lại thành công chỉ làm C tăng (0,55 lên 0,85 trong phiên đối chiếu), trạng thái giữ
+    `TRIAGED`.
+  - Bàn trực chỉ hiện "Chưa xác minh" cho trạng thái `UNCONFIRMED` (`web/src/lib/vocab.ts:39`).
+- **Phương án**:
+  1. Thêm `TRIAGED → CONFIRMED` vào bảng chuyển. Bị loại ở GĐ0, vì ba lý do. Bảng chuyển thuộc F01. Kiến trúc mục 5
+     có 24 chuyển đã chốt. Sau `CONFIRMED` hệ thống phải quay lại `TRIAGED`, nên mỗi lần gọi lại sinh hai bản ghi
+     chuyển và làm rối trạng thái của sự vụ đang điều động.
+  2. Chạy gọi lại trước bước xếp mức. Bị loại, vì vi phạm "xác minh song song, không chờ" của issue #13 mục 6.2.
+  3. **Chọn**: thêm nhãn xác minh là trục riêng, tính từ sổ, hiện ở mọi trạng thái. Báo cáo mục 5 đã tả đúng cách này:
+     "trạng thái xác minh" đặt cạnh điểm tin cậy. Issue #13 mục 6.2 cũng tách hai trục. Lần chuyển
+     `UNCONFIRMED → CONFIRMED` vẫn giữ và được kiểm (AC-F10-03, T013).
+- **Đặt mã ở đâu**: hàm thuần `verification_status(inc)` trong `backend/src/cuunan/fusion/evidence.py`, kiểu
+  `VerificationStatus` cùng tệp. Không sửa `domain/` trước giờ đóng băng.
+
+## R-02. Thành phần gọi lại của C và lần "chưa liên lạc được"
+
+- **Hiện trạng**: `credibility()` lấy lần gọi lại cuối cùng (`backend/src/cuunan/fusion/evidence.py:87-91`). Lần
+  "chưa liên lạc được" cho 0, nên xóa phần 0,30 của lần xác nhận trước.
+- **Chọn**: dùng "lần gọi lại có thông tin gần nhất", tức là bỏ qua "chưa liên lạc được". Bảng giá trị: xác nhận cho
+  +1, sai thông tin cho −1, đã an toàn cho 0, không có lần nào cho 0. Căn cứ: issue #13 mục 6.2 ("không nghe máy không
+  có nghĩa là tin giả"); spec F13 để câu hỏi này cho F10.
+- **Hệ quả**: `test_callback_confirms_then_safe_resolves` không đổi, vì "đã an toàn" vẫn là lần có thông tin. GĐ1 hiện
+  số lần gọi không được ở bàn trực (T041).
+
+## R-03. Lớp tổng hợp: bỏ, giữ nguyên, hay giữ mà không tính
+
+- **Hiện trạng**:
+  - `data/reference/flood_zones.geojson` có 10 đa giác S1-FZ-01…10, mỗi đa giác 13 đỉnh, đặt quanh tâm xã cũ, thuộc
+    tính `source` là `synthetic`.
+  - Phiên đối chiếu thấy 44/59 sự vụ của S1 có bằng chứng vùng ngập từ lớp này. Mỗi sự vụ được cộng 0,20 vào C
+    (`backend/src/cuunan/fusion/evidence.py:85`).
+  - Bằng chứng này còn được luật tính mạng dùng làm "đang ở trong vùng nước" (`backend/src/cuunan/triage/scoring.py:58-66`)
+    và được kiểm bằng `backend/tests/test_triage.py::test_flood_zone_evidence_counts_as_exposure_for_bedridden`.
+- **Phương án**:
+  1. Bỏ lớp: mất luật tính mạng "trong vùng nước" ở demo. Có thể làm sót P1 trước giờ đóng băng. Bị loại.
+  2. Giữ nguyên: vi phạm AG8. Bị loại.
+  3. **Chọn**: giữ bằng chứng, nguồn tiếng Việt "lớp ngập tổng hợp, minh họa — không phải ranh ngập thật", trọng số 0,
+     không vào khớp hiểm họa. Luật tính mạng không đổi (F11). Người thuyết trình nói rõ lớp là tổng hợp.
+- **Rủi ro**: bỏ 0,20 có thể đẩy sự vụ có bằng chứng mâu thuẫn ("đã an toàn") xuống dưới 0,25. Nếu sự vụ đó không có luật
+  tính mạng, nó chuyển sang chờ người duyệt (`backend/src/cuunan/triage/scoring.py:230`). Đây là hướng an toàn. T005 liệt
+  kê các ca này vào R-07. Sự vụ có vị trí nhưng không mâu thuẫn vẫn có C ≥ 0,35 (nền 0,20 + nhất quán 0,15).
+
+## R-04. Phân loại vùng ngập
+
+- **Chọn**: thuộc tính `source_type` của từng vùng trong tệp lớp. Giá trị `quan_trac` thì được tính; mọi giá trị khác,
+  hoặc thiếu thuộc tính, coi là tổng hợp. Mặc định an toàn: một tệp mới mà quên ghi loại thì không được cộng điểm.
+- **Trọng số**: lớp quan trắc 0,20 (bằng W_HAZARD), lớp tổng hợp 0. Khớp hiểm họa bằng 1 khi có ít nhất một bằng chứng
+  vùng ngập (hoặc mưa, GĐ1) có trọng số dương.
+- **Chỗ sửa**: `FloodZone` và `FloodLayer.load` ở `backend/src/cuunan/geo/coords.py:58-93` đọc thêm `source_type`.
+
+## R-05. Sản phẩm EMSR848 (GĐ1)
+
+- Theo siêu dữ liệu đọc ngày 10/12/2026, kích hoạt EMSR848 của dịch vụ bản đồ khẩn cấp châu Âu có vùng quan sát Tuy Hòa,
+  phủ Hòa Thịnh, Tuy Hòa, Hòa Hiệp. Sản phẩm phân định ngập lấy từ ảnh radar vệ tinh mở ngày 20/11/2025. Các sản phẩm
+  khác của cùng kích hoạt lấy từ ảnh thương mại. Phiên phản biện ngày 10/12/2026 đọc lại bảng kích hoạt công khai của
+  dịch vụ và thấy: vùng quan sát AOI17 "Tuy Hoa"; sản phẩm 2098 (phân định ngập, Sentinel-1, ảnh 20/11/2025 22:36 theo
+  giờ ghi trên trang); hai sản phẩm theo dõi sau đó dùng ảnh ICEYE (22/11) và TerraSAR-X (26/11), là ảnh thương mại.
+  Trang không ghi giấy phép; Vai A kiểm ở T029. Mặc định chỉ dùng sản phẩm từ ảnh mở; sản phẩm từ ảnh thương mại cần
+  Vai A kiểm giấy phép riêng.
+- **Cách chuyển** (T030, `data/tools/build_flood_layer.py` (mới)): đọc lớp ngập quan sát của sản phẩm, cắt theo khung
+  S1, đơn giản hóa để mỗi đa giác dưới vài trăm đỉnh, ghi `source_type` = `quan_trac`, nguồn cấp, thời điểm ảnh, câu ghi
+  công, và một đa giác vùng phủ là ranh vùng quan sát. Chỉ chạy một lần khi có mạng. Hệ thống chỉ đọc tệp kết quả.
+- **Thư viện**: ưu tiên thư viện chuẩn. Nếu cần thư viện hình học ngoài, gói đó phải có giấy phép MIT, Apache-2.0 hoặc
+  BSD và chỉ dùng trong `data/tools/`.
+- **Giấy phép, ghi công**: Vai A kiểm trước khi đưa tệp vào repo (T029); câu ghi công hiện ở sổ bằng chứng và ở chú
+  giải bản đồ (F12).
+
+## R-06. Dữ liệu mưa lưu sẵn (GĐ1)
+
+- **Nguồn**: dữ liệu mưa lịch sử theo giờ từ một dịch vụ thời tiết mở có giấy phép ghi công (ứng viên: Open-Meteo,
+  CC BY 4.0, cần Vai A xác nhận). Lấy theo tâm xã mới của vùng S1, cho cửa sổ 19–21/11/2025.
+- **Dạng lưu** (T032, `data/reference/rainfall_s1.json` (mới)): theo mã xã, mỗi khoảng 6 giờ một giá trị mm, kèm nguồn
+  cấp, thời điểm lưu, giấy phép.
+- **Ngưỡng**: tham số cấu hình, mặc định 50 mm trong 6 giờ [Mục tiêu]. Đây là ngưỡng đặt tay, công khai, chưa hiệu chỉnh.
+- **Đóng góp vào C**: góp vào thành phần khớp hiểm họa, không cộng dồn với vùng ngập. Công thức giữ năm thành phần.
+
+## R-07. Giao thức đo trước và sau trên S1
+
+- **Lệnh**: `uv run cuunan-replay --json` (quickstart.md bước 2), chỉ dùng bộ quy tắc.
+- **Ghi**: số sự vụ có bằng chứng vùng ngập; số sự vụ có khớp hiểm họa > 0; phân bố C; mức của từng sự vụ theo mã;
+  p1_recall; danh sách sự vụ đổi mức.
+- S1 là tập phát triển, nhãn chưa rà. Số đo dùng để kiểm hồi quy, không trình bày như kết quả.
+
+| Lần đo | Commit | Sự vụ có bằng chứng vùng ngập | Sự vụ có khớp hiểm họa > 0 | p1_recall | Sự vụ đổi mức |
+|---|---|---|---|---|---|
+| Phiên đối chiếu độc lập | f79e2cc | 44/59 [Đã đo: phiên đối chiếu độc lập ngày 10/12/2026] | 44/59 | chưa ghi | — |
+| Trước (T001) | chờ đo | chờ đo | chờ đo | chờ đo | — |
+| Sau (T047) | chờ đo | chờ đo | 0 [Mục tiêu] | không giảm [Mục tiêu] | chờ đo |
+| Lớp thật (T035) | chờ đo | chờ đo | chờ đo | chờ đo | chờ đo |
+
+## R-08. Đếm nguồn theo người quan sát gốc (GĐ1)
+
+- **GĐ0** (T020): `count_independent_sources(requests)` đếm số khóa khác nhau, khóa là `contact_ref`, thiếu thì dùng
+  `report_id`. Hàm bỏ tin `is_reshare`. Kết quả có thể là 0 khi sự vụ chỉ có tin chia sẻ lại; khi đó thành phần nguồn
+  bằng 0, giống trường hợp một nguồn.
+- **GĐ1** (T023):
+  - Khóa người quan sát gốc là `contact_ref`, nhưng các tin có cùng dấu vân tay văn bản (F06) được gộp thành một khóa.
+  - Loại nguồn lấy từ `sender_kind` và `reporter_is_victim`. Nạn nhân, người tại chỗ, đội là nguồn trực tiếp; người
+    thân là nguồn gián tiếp.
+  - Khi chỉ có nguồn gián tiếp, thành phần nguồn tối đa 0,6, tức mức của hai nguồn.
+- **Đồng loạt** (T024): từ 3 số chưa từng gửi tin trong đợt, cùng dấu vân tay, trong 10 phút [Mục tiêu]. Đây là ngưỡng
+  đặt tay. Tin mang nhãn không cộng nguồn, nhưng vẫn ở hàng đợi.
+
+## R-09. Cờ "số từng báo sai" và dữ liệu cá nhân (GĐ1)
+
+- Cờ gắn theo `contact_ref` khi số đó từng có kết quả gọi lại "sai thông tin" trong đợt. Cờ chỉ hiện cho `truc_xa`,
+  `chi_huy`.
+- Không chặn số, không bỏ tin, không hạ mức, không tự bác bỏ (I6, POL-005).
+- Đây là hồ sơ hành vi của một số liên lạc. Cờ chỉ lưu trong đợt và xóa cùng dữ liệu đợt. Vai A rà căn cứ xử lý theo
+  Luật Bảo vệ dữ liệu cá nhân (Luật 91/2025/QH15) và Nghị định 356/2025/NĐ-CP trước khi bật.
+
+## R-10. Thứ tự danh sách cần gọi lại (GĐ1)
+
+- Gồm sự vụ mở có nhãn chưa xác minh.
+- Khóa sắp: mức (P1, chờ người duyệt, P2, P3), rồi C tăng dần, rồi thời gian chờ giảm dần.
+- Hàng đợi chính giữ `sort_key` của F11 (`backend/src/cuunan/triage/scoring.py:274-279`). Danh sách cần gọi lại là điểm
+  cuối riêng `GET /api/callback-queue` (mới).
+
+## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
+
+1. Có thêm đường chuyển `TRIAGED → CONFIRMED` (F01) hay dùng nhãn xác minh tách riêng? Mặc định: nhãn tách riêng, không
+   thêm chuyển.
+2. Khi chỉ có người thân báo, thành phần nguồn có bị giới hạn ở mức hai nguồn không? Mặc định: có.
+3. Ngưỡng "đồng loạt" là bao nhiêu? Mặc định: từ 3 số mới, cùng dấu vân tay, trong 10 phút.
+4. Ở demo GĐ0, có giữ bằng chứng vùng ngập tổng hợp trong luật tính mạng không? Mặc định: giữ, và người thuyết trình nói
+   rõ lớp là tổng hợp.
+5. Cờ "số từng báo sai" được lưu bao lâu, ai xem? Mặc định: chỉ trong đợt, chỉ người duyệt; Vai A rà căn cứ theo Luật
+   91/2025.
+6. Dùng sản phẩm EMSR848 nào? Mặc định: chỉ sản phẩm phân định ngập từ ảnh radar mở ngày 20/11/2025, có ghi công; sản
+   phẩm từ ảnh thương mại cần kiểm giấy phép riêng.
+7. Issue #13 mục 6.2 tính dữ liệu khách quan (vùng ngập, trạm đo) là một nguồn độc lập. Có cộng thêm vào số nguồn ngoài
+   thành phần khớp hiểm họa không? Mặc định: không cộng hai lần; dữ liệu khách quan chỉ góp qua thành phần khớp hiểm họa
+   (0,20), số nguồn hiển thị chỉ đếm người báo.
