@@ -72,14 +72,31 @@ của quyết định cũ; mọi bản sao đi qua `model_copy(update=...)` rồ
 Vị trí tự gửi không phải `Location`: bước định vị (F08) dựng `Location` từ nó, đặt `uncertainty_m` theo `accuracy_m`
 và kiểm vùng hoạt động như mọi tọa độ khác (mục 1.3).
 
-### 1.7 Từ vựng (thay đổi, GĐ1)
+### 1.7 Sổ đăng ký thay đổi từ vựng và hợp đồng do spec khác đề nghị (GĐ1, GĐ2+)
 
-| Giá trị | Nơi | Spec đề nghị | Việc làm mã |
-|---|---|---|---|
-| `DOI_CHE_DO` | `ProposedAction.action` | F19 (PR #10), luật POL-013 của F19 | F19-T012; F01 duyệt (T054) |
-| `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | F38 (PR #25, câu hỏi Q3) | F38-T022; F01 duyệt (T054) |
-| `EvidenceType`: loại "hồ sơ hộ" | `enums.py`, enum `evidence_type` | F38 (PR #25) | Tên giá trị và trọng số do F10 quyết; giá trị vào từ vựng của lõi miền theo quy tắc dưới; F01 duyệt (T054) |
-| `GOI_DICH_VU_BAN_DO` | `ProposedAction.action` | F08, nhánh tích hợp bản đồ (PR #16), luật POL-007 | Vào mã cùng thay đổi với POL-007 khi nhánh đó gộp; F01 duyệt (T054) |
+Một bảng cho mọi giá trị enum, loại hành động, trường và quy tắc của lõi miền mà spec khác cần F01 thêm hay đổi. Cột
+"Việc làm mã" là việc của spec đề nghị; cột "Việc F01" là việc F01 viết kiểm thử hợp đồng trước và duyệt. Ràng buộc
+đi kèm một số dòng ở mục 1.8.
+
+| Giá trị hoặc thay đổi | Nơi | GĐ | Spec đề nghị | Việc làm mã | Việc F01, kiểm thử hợp đồng |
+|---|---|---|---|---|---|
+| `DOI_CHE_DO` | `ProposedAction.action` | GĐ1 | F19 (PR #10), luật POL-013 | F19-T012 | T052, T054; `test_proposed_action_accepts_mode_change` |
+| `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | GĐ1 | F38 (PR #25, câu hỏi Q3) | F38-T022 | T052, T054; `test_channel_has_household_review` |
+| `EvidenceType`: loại "hồ sơ hộ" | `enums.py`, enum `evidence_type` | GĐ1 | F38 (PR #25) | Tên giá trị và trọng số do F10 quyết; giá trị vào từ vựng của lõi miền theo quy tắc dưới | T054; `test_schema_sql.py::test_sql_enum_matches_domain` |
+| `GOI_DICH_VU_BAN_DO` | `ProposedAction.action` | GĐ1 | F08, nhánh tích hợp bản đồ (PR #16), luật POL-007 | Vào mã cùng thay đổi với POL-007 khi nhánh đó gộp | T054 |
+| `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"` | `enums.py`, enum `hazard` | GĐ2+ | F31 (PR #36, câu hỏi Q6) | F31-T033. Luật sàn P1 dùng giá trị này thuộc F31, F11 | T060, T062; `test_gd2_vocabulary` |
+| `PHAT_CAU_THOAI` | `ProposedAction.action` | GĐ2+ | F31 (PR #36) | F31-T053, cùng PR với luật POL-016 | T060, T061; `test_gd2_vocabulary` |
+| `GUI_TIN_DOI` | `ProposedAction.action` | GĐ2+ | F29 (PR #34) | F29-T068, cùng PR với luật POL-014 | T060, T061; `test_gd2_vocabulary` |
+| `DUYET_DIEU_DONG_NGOAI_XA` | `ProposedAction.action` | GĐ2+ | F33 (PR #37) | F33-T052, cùng PR với luật POL-017 | T060, T061; `test_gd2_vocabulary` |
+| `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | GĐ2+ | F33 (PR #37) | F33-T099, cùng PR với luật POL-018 | T060, T061; `test_gd2_vocabulary` |
+| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (dữ liệu kèm `release_id`, `site`, `reason`) | `ProposedAction.action` | GĐ2+ | F37 (PR #51, câu hỏi Q1) | F37-T018, cùng PR với luật POL-020 (F37-T094) | T061 |
+| `Role.TRUC_TINH`, `Role.CHI_HUY_TINH`, `Role.TONG_HOP_QUOC_GIA` | `enums.py`, enum `app_role` | GĐ2+ | F33 (PR #37) | F33-T019 sau khi chủ F26 đồng ý | T055, T062; `test_provincial_commander_assigns_but_cannot_escalate` |
+| `Role.HUAN_LUYEN = "huan_luyen"` | `enums.py`, enum `app_role` | GĐ2+ | F35 (PR #39) | Chủ F26 quyết; chỉ hợp lệ khi bản chạy ở chế độ diễn tập. Không có ở dòng nào của bảng tác nhân | T062 |
+| `ActorKind.PARTNER = "partner"` | `enums.py`, enum `actor_kind` | GĐ2+ | F36 (PR #44, câu hỏi Q2) | F36-T020. Không có ở dòng nào của `ALLOWED_ACTORS` | T060, T062; `test_state_machine.py::test_partner_actor_cannot_transition` |
+| `Channel.BAN_DO_TINH_NGUYEN`, `Channel.DOI_TAC` | `enums.py`, enum `channel` | GĐ2+ | F36 (PR #44) | F36-T020 | T060, T062; `test_gd2_vocabulary` |
+| `EvidenceType.BAN_DO_TINH_NGUYEN` | `enums.py`, enum `evidence_type` | GĐ2+ | F36 (PR #44) | F36-T020; trọng số 0 do F10 quyết | T060, T062; `test_gd2_vocabulary` |
+| `GUI_DOI_TAC` (dữ liệu kèm đóng, mục 1.8) | `ProposedAction.action` | GĐ2+ | F36 (PR #44, research.md R-12 của F36) | F36-T020, cùng PR với luật POL-019 (F36-T081) | T060, T062; `test_partner_payload_is_closed` |
+| `ResultSource.DRILL = "drill"` | `enums.py`, enum `result_source` | GĐ2+ | F35 (PR #39) | F35-T084 | T060, T062; `test_drill_source_only_in_drill_mode` |
 
 Quy tắc chung cho mọi giá trị từ vựng mới (GĐ1 và GĐ2+): cùng một thay đổi thêm giá trị vào enum của miền, enum của
 `infra/db/schema.sql` và nhãn tiếng Việt ở `web/src/lib/vocab.ts`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain`
@@ -90,23 +107,7 @@ trước: F18 FR-012 đòi mỗi loại hành động có ít nhất một luậ
 `test_every_action_type_has_a_rule`) đỏ nếu loại có trước luật. Người viết luật thêm giá trị; F01 duyệt. Hai việc
 có thể là hai commit liên tiếp trong cùng PR, như F19-T012 rồi F19-T013 (POL-013).
 
-### 1.8 Từ vựng và hợp đồng (thay đổi, GĐ2+)
-
-| Giá trị | Nơi | Spec đề nghị | Việc làm mã |
-|---|---|---|---|
-| `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"` | `enums.py`, enum `hazard` | F31 (PR #36, câu hỏi Q6) | F31-T033; F01 duyệt (T062). Luật sàn P1 dùng giá trị này thuộc F31, F11 |
-| `PHAT_CAU_THOAI` | `ProposedAction.action` | F31 (PR #36) | F31-T053, cùng PR với luật POL-016; F01 duyệt (T061) |
-| `GUI_TIN_DOI` | `ProposedAction.action` | F29 (PR #34) | F29-T068, cùng PR với luật POL-014; F01 duyệt (T061) |
-| `DUYET_DIEU_DONG_NGOAI_XA` | `ProposedAction.action` | F33 (PR #37) | F33-T052, cùng PR với luật POL-017; F01 duyệt (T061) |
-| `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | F33 (PR #37) | F33-T099, cùng PR với luật POL-018; F01 duyệt (T061) |
-| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (dữ liệu kèm `release_id`, `site`, `reason`) | `ProposedAction.action` | F37 (PR #51, câu hỏi Q1) | F37-T018, cùng PR với luật POL-020 (F37-T094); F01 duyệt (T061) |
-| `Role.TRUC_TINH`, `Role.CHI_HUY_TINH`, `Role.TONG_HOP_QUOC_GIA` | `enums.py`, enum `app_role` | F33 (PR #37) | F33-T019 sau khi chủ F26 đồng ý; F01 duyệt (T062) |
-| `Role.HUAN_LUYEN = "huan_luyen"` | `enums.py`, enum `app_role` | F35 (PR #39) | Chủ F26 quyết; chỉ hợp lệ khi bản chạy ở chế độ diễn tập; F01 duyệt (T062). Không có ở dòng nào của bảng tác nhân |
-| `ActorKind.PARTNER = "partner"` | `enums.py`, enum `actor_kind` | F36 (PR #44, câu hỏi Q2) | F36-T020; F01 duyệt (T062). Không có ở dòng nào của `ALLOWED_ACTORS` |
-| `Channel.BAN_DO_TINH_NGUYEN`, `Channel.DOI_TAC` | `enums.py`, enum `channel` | F36 (PR #44) | F36-T020; F01 duyệt (T062) |
-| `EvidenceType.BAN_DO_TINH_NGUYEN` | `enums.py`, enum `evidence_type` | F36 (PR #44) | F36-T020; trọng số 0 do F10 quyết |
-| `GUI_DOI_TAC` | `ProposedAction.action` | F36 (PR #44, research.md R-12 của F36) | F36-T020, cùng PR với luật POL-019 (F36-T081); F01 duyệt (T062) |
-| `ResultSource.DRILL = "drill"` | `enums.py`, enum `result_source` | F35 (PR #39) | F35-T084; F01 duyệt (T062) |
+### 1.8 Ràng buộc kèm theo các dòng của mục 1.7
 
 `GUI_DOI_TAC` có dữ liệu kèm đóng: validator của `ProposedAction` khi `action == "GUI_DOI_TAC"` đòi đủ và chỉ các khóa
 `partner_id`, `profile_version`, `direction`, `content_kind`, `field_names`, `includes_contact`, `approval_id`,
@@ -125,7 +126,7 @@ Trước PR #46 bảng có 24 dòng đầu (`state_machine.py:19-36` ở `f79e2c
 tích hợp. `ESCALATED → TRIAGED` là đề xuất GĐ1 ở bảng 2.1b, T036 quyết. Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
 kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
 "Người (mọi vai trò)" nghĩa là `ActorKind.HUMAN` với vai trò bất kỳ trong `truc_xa`, `chi_huy`, `doi_truong`,
-`quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.8). GĐ2+ "người `chi_huy`" ở dòng 13, 14 và 20
+`quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.7). GĐ2+ "người `chi_huy`" ở dòng 13, 14 và 20
 đọc là "người có vai trong tập I1" (`chi_huy`, `chi_huy_tinh`, mục 2.5): người được duyệt một phương án thì cũng
 được không duyệt nó (dòng 14, `decide_plan` với `approved=False`). Dòng 19 giữ `chi_huy`.
 

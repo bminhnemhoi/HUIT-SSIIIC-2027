@@ -158,7 +158,7 @@ def record_callback(self, incident_id: str, result: CallbackResult, note: str, a
 # cùng hai tham số chỉ-từ-khóa cho mọi thao tác có ghi nhật ký (data-model.md mục 2.6)
 ```
 
-Từ vựng thêm theo data-model.md mục 1.8. Thông điệp từ chối của chuyển thu hồi bắt đầu bằng `I1:`.
+Từ vựng thêm theo sổ đăng ký ở data-model.md mục 1.7, ràng buộc kèm theo ở mục 1.8. Thông điệp từ chối của chuyển thu hồi bắt đầu bằng `I1:`.
 
 | Bảo đảm | Kiểm thử |
 |---|---|
