@@ -371,11 +371,9 @@ function NoOrderDetail({
     return <p className="text-xs text-ink-soft">{summary}.</p>;
   }
   return (
-    <details open={open} className="group text-xs">
+    <details open={open} className="text-xs">
       <summary className="cursor-pointer text-ink-soft select-none hover:text-ink">{summary}</summary>
-      <div className="mt-1.5 space-y-2">
-        <UnassignedBlock plan={plan} incById={incById} priorityOf={priorityOf} />
-      </div>
+      <UnassignedBlock plan={plan} incById={incById} priorityOf={priorityOf} className="mt-1.5" />
     </details>
   );
 }
@@ -385,15 +383,17 @@ function UnassignedBlock({
   plan,
   incById,
   priorityOf,
+  className,
 }: {
   plan: DispatchPlan;
   incById: Map<string, IncidentView>;
   priorityOf: (id: string) => Priority | null | undefined;
+  className?: string;
 }) {
   const alerts = planP1Alerts(plan, priorityOf);
   if (plan.unassigned.length === 0 && alerts.length === 0) return null;
   return (
-    <>
+    <div className={cn("space-y-2", className)}>
       {plan.unassigned.length > 0 && (
         <section className="rounded-sm border border-p1/30 bg-p1-soft/60 px-3 py-2">
           <h3 className="text-[0.8125rem] font-semibold text-p1-ink">
@@ -419,7 +419,7 @@ function UnassignedBlock({
           {a.kind === "P1_CHO_DUYET" && <IncidentChips ids={a.incidentIds} incById={incById} />}
         </section>
       ))}
-    </>
+    </div>
   );
 }
 
