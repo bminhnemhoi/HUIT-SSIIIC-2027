@@ -352,7 +352,9 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   lượt. Nếu một tin trước trích xuất quá 6 lần `llm_timeout_s`, tin sau thôi chờ nó và hệ thống ghi cảnh báo. Nếu
   dữ liệu demo được làm mới giữa chừng, tin bị bỏ và API trả 409.
 - Lệnh của người qua API mang danh tính demo (`X-Actor-Id`, `X-Actor-Role`) và được ghi nhật ký. Bắt đầu
-  phát lại cần `chi_huy` hoặc `quan_tri`; dừng thì ai có danh tính cũng được. Xuất CAP cần `chi_huy` (POL-006).
+  phát lại: người xưng vai trò phải là `chi_huy` hoặc `quan_tri`; thiếu header (bản web GĐ0 chưa gửi trên nút
+  phát lại) vẫn được và nhật ký ghi `khong-ro-danh-tinh`. Dừng phát lại không bao giờ bị từ chối vì danh tính
+  (hướng an toàn). Xuất CAP cần `chi_huy` (POL-006).
 - Mỗi lúc chỉ một buổi phát lại (một khóa điều khiển, cờ dừng riêng cho mỗi lần chạy), và phát lại cần bàn trực
   trống. Làm mới dữ liệu demo (`POST /api/demo/reset`, POL-007, hợp đồng C4) xóa dữ liệu vận hành trong bộ nhớ,
   nạp lại đội và mở thế hệ dữ liệu mới (`boot_id`). Nó không xóa nhật ký: dòng `DEMO_RESET` khép chuỗi, chuỗi được

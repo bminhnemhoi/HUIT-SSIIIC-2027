@@ -18,7 +18,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
-from cuunan.api.deps import ActorDep, CenterDep, RehearsalDep, RunnerDep
+from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -316,7 +316,8 @@ def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
 
 @app.post("/api/replay/start")
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
-    """Chỉ người chỉ huy hoặc quản trị (403 với vai trò khác); ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
+    """Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
+    ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
     scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
@@ -326,8 +327,8 @@ def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: Re
 
 
 @app.post("/api/replay/stop")
-def replay_stop(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
-    """Ai có danh tính cũng dừng được (hướng an toàn); đang chạy thì ghi ``REPLAY:DUNG`` vào nhật ký."""
+def replay_stop(runner: RunnerDep, actor: OptionalActorDep) -> dict[str, Any]:
+    """Ai cũng dừng được, kể cả khi thiếu header (hướng an toàn); đang chạy thì ghi ``REPLAY:DUNG`` vào nhật ký."""
     runner.stop(requested_by=actor)
     return runner.status.__dict__
 
