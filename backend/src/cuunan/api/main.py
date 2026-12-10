@@ -27,6 +27,7 @@ from cuunan.api.schemas import (
     MessageIn,
     MessageOut,
     PriorityIn,
+    ReasonIn,
     ReplayIn,
     TeamUpdateIn,
 )
@@ -295,6 +296,25 @@ def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: Actor
 @app.post("/api/incidents/{incident_id}/location")
 def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
+
+
+# Leo thang (F01 T038, contracts/http-state-surface.md mục 3): endpoint chỉ gọi bộ điều phối, không tự đổi trạng thái.
+@app.post("/api/incidents/{incident_id}/escalate")
+def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED). Vai khác: 403; sai trạng thái: 409."""
+    return center.escalate(incident_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/return-to-queue")
+def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
+    return center.return_to_queue(incident_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/resolve")
+def resolve_escalated(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người xác nhận người dân đã an toàn, đóng sự vụ đã leo thang (ESCALATED → RESOLVED)."""
+    return center.resolve_escalated(incident_id, body.reason, actor)
 
 
 @app.get("/api/reviews")

@@ -49,7 +49,14 @@ from cuunan.domain.models import (
     Team,
     TriageDecision,
 )
-from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
+from cuunan.domain.state_machine import (
+    SYSTEM,
+    Actor,
+    TransitionError,
+    p1_overdue,
+    should_go_stale,
+    transition,
+)
 from cuunan.extraction import (
     AnthropicClient,
     ExtractionOutcome,
@@ -933,6 +940,65 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)
+            return incident_view(inc, detail=True)
+
+    # ------------------------------------------------------------------ leo thang (F01 US6, AC-F01-10, AC-F01-21)
+    def escalate(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người chỉ huy đề nghị cấp trên hỗ trợ: ``TRIAGED → ESCALATED`` (I4)."""
+        return self._human_move(
+            incident_id, S.ESCALATED, reason, actor, "incident.escalate", "đề nghị cấp trên hỗ trợ"
+        )
+
+    def return_to_queue(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người chỉ huy rút đề nghị: ``ESCALATED → TRIAGED``, sự vụ về hàng chờ xã và được xét ở lần đề xuất kế tiếp."""
+        return self._human_move(
+            incident_id,
+            S.TRIAGED,
+            reason,
+            actor,
+            "incident.return_to_queue",
+            "trả sự vụ về hàng chờ xã",
+            S.ESCALATED,
+        )
+
+    def resolve_escalated(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người xác nhận người dân đã an toàn: ``ESCALATED → RESOLVED``."""
+        return self._human_move(
+            incident_id,
+            S.RESOLVED,
+            reason,
+            actor,
+            "incident.resolve",
+            "đóng sự vụ đã đề nghị cấp trên hỗ trợ",
+            S.ESCALATED,
+        )
+
+    def _human_move(
+        self,
+        incident_id: str,
+        to: IncidentState,
+        reason: str,
+        actor: Actor,
+        op: str,
+        action_vi: str,
+        only_from: IncidentState | None = None,
+    ) -> dict[str, Any]:
+        """Một quyết định của người, một lần ``transition()``: kiểm vai (F26) → lý do → chuyển. Sai bước nào thì sự vụ
+        không đổi; sai vai còn có đúng một bản ghi ``AUTH:TU_CHOI``."""
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            self._require_role(op, actor, incident_id, action_vi)
+            if not reason.strip():
+                raise ValueError(f"cần ghi lý do để {action_vi}")
+            if only_from is not None and inc.state != only_from:
+                # Cùng đích có thể tới từ trạng thái khác (TRIAGED từ PROPOSED, RESOLVED từ STALE); thao tác này chỉ
+                # dành cho sự vụ đang ở ``only_from``, nên từ chối bằng chính lỗi của bảng chuyển.
+                raise TransitionError(f"{action_vi}: sự vụ đang ở {inc.state}, không phải {only_from}")
+            self._walk(inc, [to], actor, reason.strip())
+            if to == S.RESOLVED:
+                self._review_open.discard(incident_id)
+                inc.credibility, _ = credibility(inc)
+            self._emit(inc)
             return incident_view(inc, detail=True)
 
     # ------------------------------------------------------------------ điều động
