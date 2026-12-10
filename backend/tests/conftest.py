@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.service import CommandCenter
+from tests.netguard import NetworkGuard
 
 TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 21, 0, tzinfo=TZ)
@@ -52,6 +54,28 @@ FLOOD = {
         }
     ],
 }
+
+
+# Bộ chặn mạng (``tests/netguard.py``) cài ngay khi nạp conftest, trước khi thu thập kiểm thử, và KHÔNG gỡ: luồng nền
+# của thư viện còn chạy sau kiểm thử cuối, lúc tiến trình thoát (ví dụ bộ gửi vết chạy của LangSmith), cũng bị chặn.
+_NETWORK_GUARD = NetworkGuard()
+_NETWORK_GUARD.install(pytest.MonkeyPatch())
+
+
+@pytest.fixture(scope="session")
+def network_guard() -> NetworkGuard:
+    """Cả phiên kiểm thử: mọi kết nối ra ngoài máy bị chặn và ghi lại; loopback vẫn đi."""
+    return _NETWORK_GUARD
+
+
+@pytest.fixture(autouse=True)
+def _no_outbound_network(network_guard: NetworkGuard) -> Iterator[None]:
+    """Lưới an toàn bất biến 7: kiểm thử nào có một lần thử kết nối ra ngoài máy thì báo lỗi, dù lỗi mạng bị nuốt."""
+    network_guard.attempts.clear()
+    yield
+    attempts, network_guard.attempts[:] = list(network_guard.attempts), []
+    if attempts:
+        pytest.fail(f"kiểm thử đã thử kết nối ra ngoài máy (bất biến 7): {attempts}")
 
 
 class Clock:

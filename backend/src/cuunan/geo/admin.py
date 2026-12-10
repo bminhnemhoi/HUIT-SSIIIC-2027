@@ -32,8 +32,45 @@ from typing import Any, Protocol, TypeGuard
 
 import vietnamadminunits
 from vietnamadminunits import convert_address, parse_address
+from vietnamadminunits.converter import converter_2025 as _vau_converter
+from vietnamadminunits.parser import utils as _vau_utils
 
 from cuunan.nlp.normalize import fold
+
+
+def _no_online_geocode(address: object) -> None:
+    """Đứng thay geocoder trực tuyến của ``vietnamadminunits``: không gọi mạng, luôn trả None (không thấy)."""
+
+
+class _OfflineGeolocator:
+    """Đứng thay đối tượng ``geopy`` ``ArcGIS()`` mà thư viện tạo sẵn: ``geocode`` không gọi mạng."""
+
+    def geocode(self, *args: object, **kwargs: object) -> None:
+        """Không gọi mạng, luôn trả None."""
+
+
+def disable_online_geocoder() -> None:
+    """Bất biến 6 và 7: không địa chỉ nào rời máy để geocode; kết quả giải địa chỉ không phụ thuộc mạng.
+
+    ``vietnamadminunits`` 1.0.4 có đúng một đường ra mạng. Khi xã cũ bị chia cho nhiều đơn vị mới và địa chỉ
+    có phần đứng trước tên xã (thư viện coi là tên đường), ``converter_2025.convert_address_2025`` gọi
+    ``get_geo_location``, tức ``geopy`` ``ArcGIS().geocode`` (requests → ``geocode.arcgis.com``), để chọn
+    đơn vị mới gần nhất. Ví dụ tin S1 "KHẨN: 2 ông bà ... ở xã Hòa An, huyện Phú Hòa": máy có mạng thì địa
+    chỉ người dân gửi bị gửi sang ArcGIS.
+
+    Hàm này thay móc đó bằng hàm luôn trả None. Khi ấy thư viện dùng đơn vị mới mặc định
+    (``isDefaultNewWard``), đúng như khi ArcGIS không tìm được tọa độ. Thay cả ở ``parser.utils``, nơi định
+    nghĩa hàm và đối tượng ``geolocator``, phòng khi bản sau gọi từ chỗ khác. Chạy một lần khi nạp module
+    này (mọi chỗ dùng thư viện trong ``cuunan`` đều qua đây); gọi lại không sao.
+    ``tests/test_offline_network.py`` chặn và đếm mọi kết nối ra ngoài máy để giữ điều này.
+    """
+    _vau_converter.get_geo_location = _no_online_geocode
+    _vau_utils.get_geo_location = _no_online_geocode
+    _vau_utils.geolocator = _OfflineGeolocator()
+
+
+disable_online_geocoder()
+
 
 _PUNCT = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
