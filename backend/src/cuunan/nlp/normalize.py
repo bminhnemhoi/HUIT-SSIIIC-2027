@@ -137,3 +137,8 @@ def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
         return "[SĐT]"
 
     return _PHONE.sub(_sub, text), refs
+
+
+# Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, 024.3825.1234, +84 24 3825 1234). Đặt một lần ở đây,
+# cùng chỗ với mẫu di động ``_PHONE``, để nhật ký (F02), cổng tiếp nhận (F05) và chuẩn hóa (F06) dùng chung.
+LANDLINE = re.compile(r"(?<![\d.])(?:\+?84[\s.-]?|0)2\d(?:[\s.-]?\d){7,8}(?!\d)")
