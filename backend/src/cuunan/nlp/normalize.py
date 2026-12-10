@@ -11,7 +11,16 @@ import re
 import threading
 import unicodedata
 
-_PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)[\s.-]?(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)")
+# Dấu ngăn giữa các chữ số của SĐT: khoảng trắng, ".", "-", chữ nổi trống U+2800 (nhìn như dấu cách) và khung phím số
+# U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
+PHONE_SEP = r"[\s.\-\u2800\u20e3]"
+_PHONE = re.compile(rf"(?<![\d.])(?:\+?84|0){PHONE_SEP}?(?:3|5|7|8|9)(?:{PHONE_SEP}?\d){{8}}\u20e3?(?!\d)")
+# Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
+# tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
+# cùng dải. Không có dấu thanh tiếng Việt nào ở đây: U+0300, U+0301, U+0303, U+0309, U+0323 vẫn giữ.
+_IGNORABLE = re.compile(
+    r"[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufff8\U000e0000-\U000e0fff]"
+)
 _SPACE = re.compile(r"\s+")
 _NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
 
@@ -50,9 +59,19 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def strip_invisible(text: str) -> str:
+    """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
+    khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
+
+    Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
+    ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
+    """
+    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+
+
 def fold(text: str) -> str:
-    """Chữ thường, bỏ dấu, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
-    text = text.replace("Đ", "D").replace("đ", "d")
+    """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
+    text = strip_invisible(text).replace("Đ", "D").replace("đ", "d")
     decomposed = unicodedata.normalize("NFD", text)
     no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return _SPACE.sub(" ", no_marks.lower()).strip()
@@ -94,9 +113,19 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 def canonical_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):  # tiền tố quốc tế "00": "0084 900 000 123" là "+84 900 000 123"
+        digits = digits[2:]
     if digits.startswith("84"):
         digits = "0" + digits[2:]
     return digits
+
+
+def looks_like_phone(raw: str) -> bool:
+    """Ô SĐT có dáng số điện thoại: 9–15 chữ số sau khi chuẩn hóa (số nước ngoài tới 15 chữ số theo E.164).
+
+    Chỉ để loại ô rác "không có", "0", "-": số thật quá dài cũng phải giữ, nếu không đội không gọi lại được.
+    """
+    return 9 <= len(canonical_phone(raw)) <= 15
 
 
 def phone_hash(phone: str) -> str:

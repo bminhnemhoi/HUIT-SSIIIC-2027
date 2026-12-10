@@ -200,7 +200,7 @@ Bảng do `data/tools/check_scenario.py` tính và ghi vào. Tỷ lệ tính tr�
 - Nhãn do một AI đề xuất, chưa có người gán độc lập, chưa có hệ số đồng thuận Cohen's kappa. Ranh giới P1 và P2 ở vài tin có thể còn tranh luận (ghi trong `notes`).
 - Thôn, khu phố và mốc nhỏ là mô phỏng; tọa độ chỉ là tâm xã cũ cộng nhiễu, không phải địa chỉ thật.
 - Hai tin lỗi thời dựa vào 'nhật ký đội' không có trong luồng tin; hệ thống chỉ phát hiện được nhờ tuổi của tin hoặc gọi lại xác minh.
-- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp; phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và kiểm tra giấy phép.
+- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp (`source = minh_hoa_tong_hop`) đặt quanh chính các tâm xã mà sự vụ bám vào. Hệ thống hiện bằng chứng từ lớp này là "Vùng ngập minh họa (dữ liệu tổng hợp)" và không tính vào độ tin cậy. Phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và kiểm tra giấy phép.
 - Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.
 
 ## 9. Rà soát nhãn (việc của con người)

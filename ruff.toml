@@ -9,3 +9,5 @@ ignore = ["RUF001", "RUF002", "RUF003", "E501"]
 [lint.per-file-ignores]
 # provider.py tự thêm backend/src vào sys.path trước khi import cuunan (chạy ngoài venv backend)
 "eval/provider.py" = ["E402"]
+# build_s1.py thêm thư mục của nó vào sys.path rồi mới import check_scenario (script chạy độc lập, không phải gói)
+"data/tools/build_s1.py" = ["E402"]

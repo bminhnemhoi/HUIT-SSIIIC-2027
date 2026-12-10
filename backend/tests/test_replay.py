@@ -5,6 +5,7 @@ import pytest
 from cuunan.config import get_settings
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
+from tests.test_p1_floor import p1_drops_without_human
 
 
 def _write_scenario(data_dir):
@@ -98,3 +99,4 @@ def test_s1_scenario_safety_bar():
     report = evaluate(center, scenario)
     assert report["ledger_valid"]
     assert report["p1_recall"] >= 0.9, report["p1_missed"]
+    assert p1_drops_without_human(center.ledger) == []  # phát lại không có người: P1 không bao giờ rời

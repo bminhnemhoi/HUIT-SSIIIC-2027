@@ -60,6 +60,18 @@ class TestLocation:
         assert not Location(lat=13.0, lon=109.0, resolution=LocationResolution.XA).usable
         assert Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO).usable
 
+    def test_radius_and_area_verdict_need_coordinates(self):
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(uncertainty_m=50)
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(in_area=False)
+        with pytest.raises(ValidationError):
+            Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO, uncertainty_m=-1)
+
+    def test_out_of_area_coordinates_are_not_usable(self):
+        far = Location(lat=21.03, lon=105.85, resolution=LocationResolution.TOA_DO, in_area=False)
+        assert not far.usable
+
 
 class TestExtractedRequest:
     def _req(self, **kw):
@@ -79,6 +91,15 @@ class TestExtractedRequest:
         r = self._req()
         assert "location" in r.missing_fields
         assert "contact" in r.missing_fields
+
+    def test_out_of_area_location_counts_as_missing(self):
+        """F01 tiêu chí 3: tọa độ ngoài địa bàn thì hỏi lại người dân, như khi chưa có vị trí."""
+        far = Location(
+            lat=21.0285, lon=105.8542, resolution=LocationResolution.TOA_DO, confidence=0.9, in_area=False
+        )
+        assert "location" in self._req(location=far).missing_fields
+        near = far.model_copy(update={"lat": 12.89, "lon": 109.26, "in_area": True})
+        assert "location" not in self._req(location=near).missing_fields
 
     def test_hazards_required(self):
         with pytest.raises(ValidationError):
