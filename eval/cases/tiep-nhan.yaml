@@ -1,4 +1,5 @@
-# 21 ca TỔNG HỢP, viết riêng cho eval (KHÔNG lấy từ kịch bản S1 để giữ tín hiệu độc lập).
+# Ca TỔNG HỢP, viết riêng cho eval (KHÔNG lấy từ kịch bản S1 để giữ tín hiệu độc lập).
+# Ca 22 trở đi: tin dò thử gõ trực tiếp ngày 10/12/2026 (mỗi ca từng ra kết quả sai trước khi sửa, trừ ca chốt chặn).
 # SĐT chỉ dạng 0900000xxx. Mã xã là mã MỚI sau 1/7/2025 (vietnamadminunits 1.0.4).
 - description: "01 mái nhà + trẻ sơ sinh, địa chỉ cũ đủ cấp"
   vars:
@@ -123,3 +124,61 @@
     expect_priority: P1
     expect_hazards: [cap_cuu_y_te]
     expect_vulnerable: [benh_nen]
+- description: "25 trẻ đuối nước"
+  vars:
+    text: "Cứu! có đứa nhỏ bị đuối nước ở xóm Bàu, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "26 người bị lũ cuốn trôi, chưa tìm thấy"
+  vars:
+    text: "Ông tôi bị lũ cuốn trôi từ chiều, chưa tìm thấy, xã Hòa Mỹ, huyện Tây Hòa"
+    expect_priority: P1
+    expect_hazards: [mac_ket]
+- description: "27 nghe nói có người chết đuối"
+  vars:
+    text: "Nghe nói bên xã Hòa Mỹ có người chết đuối"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "28 nhà bị sập, người kẹt bên trong"
+  vars:
+    text: "Nhà tôi bị sập, 2 người bị kẹt bên trong, thôn 1 xã Sơn Thành"
+    expect_priority: P1
+    expect_hazards: [sat_lo, mac_ket]
+- description: "29 nhà sập, ông bà bị đè"
+  vars:
+    text: "Nhà sập rồi, ông bà tôi bị đè, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [sat_lo, mac_ket]
+- description: "30 nước tới cổ"
+  vars:
+    text: "Nước lên tới cổ rồi, nhà tôi 2 người, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "31 nước tới ngực, có trẻ nhỏ"
+  vars:
+    text: "Nước ngập tới ngực rồi, nhà có 3 đứa nhỏ 2, 4 và 6 tuổi, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_vulnerable: [tre_em]
+- description: "34 tiếng Anh: kẹt trên mái, nước lên"
+  vars:
+    text: "help we are trapped on the roof, water rising fast, 3 people, Hoa Thinh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "35 tiếng Anh: bị thương, chảy máu"
+  vars:
+    text: "My father is badly injured and bleeding, Hoa My, Tay Hoa"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "36 bà bầu đau bụng, nước vào nhà"
+  vars:
+    text: "Nhà có bà bầu, nước vào nhà, bà bầu đau bụng quá, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+    expect_vulnerable: [thai_phu]
+- description: "37 tuổi viết tắt 85t, nước đang lên"
+  vars:
+    text: "nc dang len nhanh, nha co ong 85t, thon 1 hoa thinh"
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+- description: "40 ký tự độ rộng 0 dán từ mạng xã hội"
+  vars:
+    text: "k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket]

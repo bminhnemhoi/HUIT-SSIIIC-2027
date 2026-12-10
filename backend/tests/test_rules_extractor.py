@@ -147,3 +147,117 @@ def test_self_reported_safe_after_evacuation():
     assert analyse("Bốn người nhà tui đã lên nhà văn hóa thôn ở, ổn rồi").says_already_safe
     assert analyse("nhà có 4 người, ai cũng khỏe").says_already_safe
     assert not analyse("Tạm thời an toàn nhưng nước vẫn lên chậm").says_already_safe
+
+
+# ---- lỗi thật tìm thấy khi dò thử tin gõ trực tiếp (10/12/2026), giữ để không tái phát
+
+
+@pytest.mark.parametrize(
+    ("text", "hazard"),
+    [
+        ("Cứu! có đứa nhỏ bị đuối nước ở xóm Bàu", Hazard.CAP_CUU_Y_TE),
+        ("Nghe nói bên xã Hòa Mỹ có người chết đuối", Hazard.CAP_CUU_Y_TE),
+        ("Ông tôi bị lũ cuốn trôi từ chiều, chưa tìm thấy", Hazard.MAC_KET),
+        ("có người bị nước cuốn trôi ở cầu", Hazard.MAC_KET),
+        ("thằng em tôi đi bắt cá, giờ mất tích", Hazard.MAC_KET),
+    ],
+)
+def test_drowning_and_people_swept_away(text, hazard):
+    assert hazard in analyse(text).hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ghe tui bị nước cuốn mất rồi, nhà ngập",  # S1-0046: chiếc ghe, không phải người
+        "con bò bị nước cuốn trôi rồi",
+        "xe của em bị nước cuốn mất",
+        "nước cuồn cuộn quanh nhà",
+    ],
+)
+def test_things_swept_away_are_not_people_trapped(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+def test_no_one_drowned_is_not_an_emergency():
+    assert Hazard.CAP_CUU_Y_TE not in analyse("May quá không ai bị đuối nước, chỉ ướt hết đồ").hazards
+
+
+@pytest.mark.parametrize(
+    ("text", "hazards"),
+    [
+        ("Nhà tôi bị sập, 2 người bị kẹt bên trong", {Hazard.SAT_LO, Hazard.MAC_KET}),
+        ("Nhà sập rồi, ông bà tôi bị đè", {Hazard.SAT_LO, Hazard.MAC_KET}),
+        ("tường nhà đã đổ, cả nhà chạy ra rồi", {Hazard.SAT_LO}),
+        ("bé bị vùi dưới đất đá", {Hazard.MAC_KET}),
+    ],
+)
+def test_collapsed_house_and_people_pinned(text, hazards):
+    assert hazards <= set(analyse(text).hazards)
+
+
+@pytest.mark.parametrize("text", ["nhà sắp ngập tới nơi rồi", "nha da sap ngap roi", "nhà tôi đã đỡ hơn rồi"])
+def test_about_to_flood_is_not_a_collapse(text):
+    """ "sắp" và "sập" cùng dạng gấp "sap"; "đỡ" và "đổ" cùng "do"."""
+    assert Hazard.SAT_LO not in analyse(text).hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước lên tới cổ rồi, nhà tôi 2 người",
+        "Nước ngập tới ngực rồi, nhà có 3 đứa nhỏ",
+        "nc ngap toi nguc r",
+        "nước ngập quá đầu người",
+    ],
+)
+def test_chest_neck_or_head_deep_water_means_people_cannot_walk_out(text):
+    f = analyse(text)
+    assert Hazard.MAC_KET in f.hazards
+    assert Hazard.NUOC_DANG in f.hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nuoc len toi co 2 nguoi",  # không dấu: "tới cổ" hay "tôi có" thì không phân định được
+        "nước ngang bụng, cả nhà đã lên gác",
+        "chạy đến đầu thôn thì nước ngập",
+    ],
+)
+def test_ambiguous_or_shallow_depth_is_not_trapped(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+@pytest.mark.parametrize("text", ["Nhà có bà bầu, nước vào nhà", "chị tôi đang có thai", "vợ đang bầu bí"])
+def test_colloquial_pregnancy(text):
+    assert Vulnerable.THAI_PHU in analyse(text).vulnerable
+
+
+def test_pregnant_with_stomach_pain_is_a_medical_emergency():
+    assert Hazard.CAP_CUU_Y_TE in analyse("Nhà có bà bầu, nước vào nhà, bà bầu đau bụng quá").hazards
+    assert Hazard.CAP_CUU_Y_TE not in analyse("Nhà có bà bầu, không đau bụng gì, nước vào nhà").hazards
+    assert Hazard.CAP_CUU_Y_TE not in analyse("thằng nhỏ đau bụng vì ăn đồ lạnh").hazards
+
+
+@pytest.mark.parametrize("text", ["nc dang len nhanh, nha co ong 85t", "bà ngoại 90t ở một mình"])
+def test_age_abbreviation_with_t(text):
+    assert Vulnerable.NGUOI_GIA in analyse(text).vulnerable
+
+
+def test_english_emergency_vocabulary():
+    f = analyse("help we are trapped on the roof, water rising fast, 3 people, Hoa Thinh")
+    assert {Hazard.MAC_KET, Hazard.NUOC_DANG} <= set(f.hazards)
+    assert f.water_trend == WaterTrend.DANG_LEN
+    assert f.people_count == 3
+    assert Hazard.CAP_CUU_Y_TE in analyse("My father is badly injured and bleeding").hazards
+    assert Hazard.CAP_CUU_Y_TE in analyse("my son is not breathing").hazards
+    assert Vulnerable.TRE_SO_SINH in analyse("we have a newborn").vulnerable
+    assert Vulnerable.NGUOI_GIA in analyse("my grandmother is stuck").vulnerable
+    assert Vulnerable.THAI_PHU in analyse("my wife is pregnant").vulnerable
+    assert Vulnerable.KHUYET_TAT in analyse("my brother uses a wheelchair").vulnerable
+
+
+def test_zero_width_characters_do_not_hide_hazards():
+    f = analyse("k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh")
+    assert {Hazard.MAC_KET, Hazard.NUOC_DANG} <= set(f.hazards)
