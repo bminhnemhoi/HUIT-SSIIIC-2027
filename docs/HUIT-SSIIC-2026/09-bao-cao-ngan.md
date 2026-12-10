@@ -49,7 +49,7 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 
 ![Hình 1: Sự vụ P1 sau khi phát lại S1: bốn luật tính mạng đã khớp, nhãn rules](hinh/06-su-vu-p1-luat-tinh-mang-nhan-rules.png)
 
-**4.2. Giám khảo tự gõ tin.** Tin gõ ở Cổng người dân nhận mã theo dõi, hiện trên bàn trực. Lần chạy thử cuối: tin không dấu dùng tên xã cũ ("xa Hoa My Dong") ra P1 ở xã mới Hòa Mỹ; tin ghi địa chỉ ở Hà Nội không giải được vị trí nên chờ người duyệt, không vào phương án (Hình 2); tọa độ ngoài tỉnh mang nhãn "Ngoài địa bàn — cần xác minh".
+**4.2. Giám khảo tự gõ tin.** Tin gõ ở Cổng người dân nhận mã theo dõi, hiện trên bàn trực. Lần chạy thử cuối: tin không dấu dùng tên xã cũ ("xa Hoa My Dong") ra P1 ở xã mới Hòa Mỹ; tin ghi địa chỉ ở Hà Nội không giải được vị trí nên chờ người duyệt, không vào phương án (Hình 2). Theo kiểm thử (lần chạy này không thử), tọa độ ngoài tỉnh mang nhãn "Ngoài địa bàn — cần xác minh"; phép kiểm dùng khung bao các huyện cũ nên dải sát biên (vài km, có chỗ khoảng 20 km) vẫn tính là trong tỉnh.
 
 ![Hình 2: Tin ghi địa chỉ ở Hà Nội: chờ người duyệt, chưa có vị trí dùng được](hinh/13-ban-truc-tin-ngoai-dia-ban-cho-nguoi-duyet.png)
 
@@ -57,9 +57,9 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 
 **4.3. Máy đề xuất, người chỉ huy duyệt.** Mỗi lệnh ghi ETA và cách ước lượng (Hình 3); Cán bộ trực xã bấm duyệt bị POL-004 chặn. Lần chạy thử cuối trên S1: phương án 1 có 23 lệnh, đều cho P1; 8 sự vụ chưa có đội phù hợp (7 P2, 1 P1), P1 đó ở lại hàng chờ kèm cảnh báo `P1_KHONG_DU_DOI`. Đề xuất lại khi hết đội thì phương án 0 lệnh được lưu là `KHONG_CO_LENH`, không cần duyệt.
 
-**4.4. Bản đồ khóa trong tỉnh.** Khung 107,2–109,8° Đ, 11,9–14,0° B, thu nhỏ tối thiểu mức 7, nền PMTiles cục bộ. Chạy thử: thu nhỏ hết cỡ, kéo và nhảy về phía Hoàng Sa, Trường Sa, khung nhìn đọc bằng mã vẫn trong 108,15–109,8° Đ, 11,9–14,0° B; không hiện hai quần đảo với nhãn thiếu hay nhãn nước ngoài.
+**4.4. Bản đồ khóa trong khung quanh tỉnh.** Khung 107,2–109,8° Đ, 11,9–14,0° B, thu nhỏ tối thiểu mức 7, nền PMTiles cục bộ. Chạy thử: thu nhỏ hết cỡ, kéo và nhảy về phía Hoàng Sa, Trường Sa, khung nhìn đọc bằng mã vẫn trong 108,15–109,8° Đ, 11,9–14,0° B; không hiện hai quần đảo với nhãn thiếu hay nhãn nước ngoài.
 
-![Hình 4: Thu nhỏ tối đa: khung nhìn dừng trong tỉnh](hinh/05-ban-do-thu-nho-toi-da-khong-toi-hoang-sa-truong-sa.png)
+![Hình 4: Thu nhỏ tối đa: khung nhìn dừng trong khung quanh tỉnh, không tới Hoàng Sa, Trường Sa](hinh/05-ban-do-thu-nho-toi-da-khong-toi-hoang-sa-truong-sa.png)
 
 ## 5. Kết quả
 
@@ -80,11 +80,11 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 
 **Lưu ý bắt buộc:** đây là số trong mẫu: S1 do đội tự làm, nhãn do AI đề xuất, chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập này và trên 71 ca eval; số chỉ cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa. Tỷ lệ chuyển người tăng từ 0,104 lên 0,143 (8 → 11 trên 77 tin) là có chủ ý: lời kêu cứu không nêu nguy hiểm nhận ra được, và tin "đã an toàn" nêu nguy hiểm trước câu an toàn, nay tới người duyệt chứ không tự xếp P2, P3.
 
-**Giới hạn:** bộ quy tắc vẫn có thể xếp sai tin chưa gặp, nên mức máy đề xuất luôn có người xem lại; ETA là đường chim bay × 1,4; chưa có đăng nhập. Đã sửa: phương án 0 lệnh lưu là `KHONG_CO_LENH`, không kẹt ở chờ duyệt; "hàng xóm đã an toàn nhưng nhà tôi còn người kẹt" ra P1; bộ quy tắc nhận ra đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, lời kêu cứu tiếng Anh. Phần lớn các lỗi này tìm được khi đội tự gõ thử 139 lượt tin kiểu giám khảo (tin tổng hợp, không phải dữ liệu thực địa): lần đầu 17/81 tin lẻ bị xếp mức khác kỳ vọng đội viết trước, trên mã cuối còn 0/81.
+**Giới hạn:** bộ quy tắc vẫn có thể xếp sai tin chưa gặp, nên mức máy đề xuất luôn có người xem lại; ETA là đường chim bay × 1,4; chưa có đăng nhập. Đã sửa: phương án 0 lệnh không kẹt ở chờ duyệt; "hàng xóm đã an toàn nhưng nhà tôi còn người kẹt" ra P1; bộ quy tắc nhận ra đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, lời kêu cứu tiếng Anh. Phần lớn các lỗi này tìm được khi dò thử 139 lượt tin tổng hợp kiểu giám khảo tự gõ (trợ lý AI viết tin và kỳ vọng trước khi chạy, gửi tự động qua API; không phải dữ liệu thực địa): lần đầu 17/79 tin lẻ có kỳ vọng mức bị xếp khác, trên mã cuối không còn tin nào; luật đã sửa theo chính các tin này nên đây là kiểm hồi quy, không phải số đo độ chính xác.
 
 **Kiểm thử** (lần kiểm tích hợp cuối 10/12, cùng bản gộp): backend 721 ca pytest đạt, tất cả chạy dưới bộ chặn mạng, ruff và pyright 0 lỗi; web 142 ca kiểm thử đơn vị, 2 ca Playwright đầu–cuối đạt, build được.
 
-**Không gửi gì ra ngoài máy.** Đường gọi geocoder ArcGIS của thư viện đổi địa chỉ (trước khi sửa, một lần phát lại S1 gọi `geocode.arcgis.com` 3 lần) bị chặn theo thiết kế ở mọi chế độ, giữ bằng bộ chặn mạng của pytest. Lần chạy thử cuối, máy vẫn nối mạng có chủ ý: móc kiểm toán socket ghi 0 lần backend kết nối hay tra tên miền ra ngoài máy qua 698 yêu cầu HTTP; 106 lần quét kết nối TCP của API và máy chủ web: 0 kết nối ra ngoài; trình duyệt ghi 0/522 (chạy thử) và 0/533 (quay video) yêu cầu ra ngoài. Chưa thử rút mạng thật (tối 11/12, runbook mục 2.4).
+**Lúc chạy demo không gửi gì ra ngoài máy.** Đường gọi geocoder ArcGIS của thư viện đổi địa chỉ (trước khi sửa, một lần phát lại S1 gọi `geocode.arcgis.com` 3 lần) bị chặn theo thiết kế ở mọi chế độ, giữ bằng bộ chặn mạng của pytest. Lần chạy thử cuối, máy vẫn nối mạng có chủ ý: móc kiểm toán socket ghi 0 lần backend kết nối hay tra tên miền ra ngoài máy qua 698 yêu cầu HTTP; 106 lần quét kết nối TCP của API và máy chủ web: 0 kết nối ra ngoài; trình duyệt ghi 0/522 (chạy thử) và 0/533 (quay video) yêu cầu ra ngoài. Chưa thử rút mạng thật (tối 11/12, runbook mục 2.4).
 
 **Dự phòng:** máy demo hỏng quá 30 giây thì chiếu video `demo-du-phong-12-12.webm` (2 phút 07 giây, quay tự động cùng đường demo trên bản mã cuối, OFFLINE).
 
@@ -100,7 +100,7 @@ Web Next.js 16 + MapLibre + PMTiles cục bộ ← SSE từ FastAPI (Python 3.12
 
 - **GĐ0 – Vòng Loại** (9–12/12/2026): S1 chạy đầu–cuối OFFLINE, 0 yêu cầu ra ngoài.
 - **GĐ1 – Chung kết** (13/12/2026–08/01/2027): S2 giữ riêng 300+ tin, hai người gán nhãn; baseline người; nháp DPIA [Mục tiêu]; tập kiểm thử đóng băng trước khi chạy.
-- **GĐ2 – Chế độ bóng** (quý I–II/2027): thư hợp tác; diễn tập, chạy bóng hai nơi; hồ sơ tuân thủ trước 1/3/2027 [S]. Đạt: 0 vi phạm chính sách, thiếu P1 dưới ngưỡng, không tăng tải, có DPIA.
+- **GĐ2 – Chế độ bóng** (quý I–II/2027): thư hợp tác; diễn tập, chạy bóng hai nơi; hồ sơ tuân thủ trước 1/3/2027 [S]. Đạt: 0 vi phạm chính sách, thiếu P1 dưới ngưỡng, người dùng không báo tăng việc, có DPIA.
 - **GĐ3 – Có người duyệt** (mùa lũ 2027): xã đầu cầu một tỉnh; dừng nếu có sự cố nghiêm trọng.
 
 ## 7. Đội ngũ và phân công
