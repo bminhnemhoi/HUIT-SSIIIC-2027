@@ -154,6 +154,12 @@ export interface LedgerEntry {
   payload: Record<string, unknown>;
   ruleset_version: string;
   model_version: string | null;
+  /** Người chịu trách nhiệm quyết định của người (F02 D5); `null` ở bản ghi của hệ thống. */
+  approver_id?: string | null;
+  /** SHA-256 dạng chuẩn hóa của đầu vào quyết định: kế hoạch được duyệt, mức bị ghi đè (F02 D4). */
+  inputs_hash?: string | null;
+  /** Khóa chống lặp của nút áp dụng có thể chạy lại (F02 D12). */
+  idempotency_key?: string | null;
   prev_hash: string;
   hash: string;
 }
@@ -287,6 +293,9 @@ export interface LedgerVerify {
   entries?: number;
   head?: string;
   error?: string;
+  /** Số thứ tự đứt đầu tiên khi `valid` là `false` (F02 T015, contracts/ledger-api.md mục 2). */
+  broken_seq?: number;
+  reason?: "seq_gap" | "prev_mismatch" | "hash_mismatch" | "column_mismatch" | "parse_error";
 }
 
 export interface TicketStatus {

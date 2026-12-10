@@ -14,13 +14,13 @@ def _action():
 
 def test_block_beats_ask_beats_allow():
     rules = (
-        lambda a: PolicyVerdict(rule_id="A", verdict=Verdict.CHO_PHEP, reason_vi="ok"),
-        lambda a: PolicyVerdict(rule_id="B", verdict=Verdict.HOI_NGUOI, reason_vi="hỏi"),
-        lambda a: PolicyVerdict(rule_id="C", verdict=Verdict.CHAN, reason_vi="chặn"),
+        lambda a: PolicyVerdict(rule_id="POL-901", verdict=Verdict.CHO_PHEP, reason_vi="ok"),
+        lambda a: PolicyVerdict(rule_id="POL-902", verdict=Verdict.HOI_NGUOI, reason_vi="hỏi"),
+        lambda a: PolicyVerdict(rule_id="POL-903", verdict=Verdict.CHAN, reason_vi="chặn"),
     )
     d = PolicyEngine(rules=rules).check(_action())
     assert d.verdict == Verdict.CHAN
-    assert d.reasons_vi == ["C: chặn"]
+    assert d.reasons_vi == ["POL-903: chặn"]
 
 
 def test_no_applicable_rule_means_allow():
@@ -30,7 +30,7 @@ def test_no_applicable_rule_means_allow():
 def test_non_allow_verdicts_are_logged_and_enforce_raises():
     ledger = DecisionLedger()
     engine = PolicyEngine(
-        ledger, rules=(lambda a: PolicyVerdict(rule_id="X", verdict=Verdict.CHAN, reason_vi="n"),)
+        ledger, rules=(lambda a: PolicyVerdict(rule_id="POL-909", verdict=Verdict.CHAN, reason_vi="n"),)
     )
     with pytest.raises(PolicyViolationError):
         engine.enforce(_action())
@@ -44,7 +44,7 @@ def test_logged_verdicts_use_the_engine_clock():
     scenario_time = datetime(2025, 11, 19, 14, 0, tzinfo=UTC)
     engine = PolicyEngine(
         ledger,
-        rules=(lambda a: PolicyVerdict(rule_id="X", verdict=Verdict.HOI_NGUOI, reason_vi="hỏi"),),
+        rules=(lambda a: PolicyVerdict(rule_id="POL-909", verdict=Verdict.HOI_NGUOI, reason_vi="hỏi"),),
         clock=lambda: scenario_time,
     )
     engine.check(_action())
@@ -58,6 +58,7 @@ def test_hard_rules_still_hold_with_full_registry():
         action="DOI_MUC_UU_TIEN",
         actor_kind=ActorKind.MODEL,
         actor_id="m",
+        incident_id="inc-1",
         payload={"from": "P1", "to": "P3", "reason": "x"},
     )
     pii = ProposedAction(

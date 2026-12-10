@@ -62,14 +62,16 @@ def test_i1_only_commander_assigns():
 
 def test_i2_confirmed_requires_successful_callback():
     inc, ledger = _inc(), DecisionLedger()
+    # người ghi kết quả gọi lại (bảng tác nhân, dòng 6)
+    caller = Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA)
     with pytest.raises(TransitionError, match="I2"):
-        transition(inc, S.CONFIRMED, actor=SYSTEM, ledger=ledger, reason="x")
+        transition(inc, S.CONFIRMED, actor=caller, ledger=ledger, reason="x")
     inc.evidence = [
         EvidenceItem(
             type=EvidenceType.GOI_LAI, detail="x", source="y", at=T0, callback_result=CallbackResult.XAC_NHAN
         )
     ]
-    transition(inc, S.CONFIRMED, actor=SYSTEM, ledger=ledger, reason="gọi lại")
+    transition(inc, S.CONFIRMED, actor=caller, ledger=ledger, reason="gọi lại")
     assert inc.state == S.CONFIRMED
 
 
@@ -109,8 +111,10 @@ def test_i4_p1_overdue():
     inc = _inc(S.TRIAGED, triage=_p1())
     assert not p1_overdue(inc, T0 + timedelta(minutes=29), 30)
     assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
-    inc.state = S.ASSIGNED
-    assert not p1_overdue(inc, T0 + timedelta(hours=5), 30)
+    assigned = inc.model_copy(
+        update={"state": S.ASSIGNED}
+    )  # dựng dữ liệu, không phải chuyển trạng thái (AG5)
+    assert not p1_overdue(assigned, T0 + timedelta(hours=5), 30)
 
 
 def test_i4_escalated_p1_is_still_without_a_team():
@@ -124,8 +128,8 @@ def test_i4_a_p1_a_human_rejected_is_not_overdue():
     mở lại sự vụ về TRIAGED (I6) thì nó lại tính quá hạn."""
     inc = _inc(S.REJECTED, triage=_p1())
     assert not p1_overdue(inc, T0 + timedelta(minutes=31), 30)
-    inc.state = S.TRIAGED
-    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    reopened = inc.model_copy(update={"state": S.TRIAGED})
+    assert p1_overdue(reopened, T0 + timedelta(minutes=31), 30)
 
 
 def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():
@@ -262,3 +266,201 @@ def test_hold_p1_unit():
     assert kept.decided_by == ActorKind.HUMAN
     assert "người trực đã quyết: gọi lại: còn kẹt" in kept.rationale_vi
     assert p1.urgency == 90  # quyết định cũ không bị sửa tại chỗ
+
+
+# ------------------------------------------------------------------ F01 T004, T005: chỉ hàm chuyển đổi trạng thái
+def test_triaged_to_assigned_rejected_without_ledger_entry():
+    """AC-F01-01: TRIAGED sang ASSIGNED không có trong bảng chuyển; bị từ chối và nhật ký không dài thêm."""
+    inc = _inc(S.TRIAGED)
+    ledger = DecisionLedger()
+    with pytest.raises(TransitionError, match="không được chuyển"):
+        transition(
+            inc,
+            S.ASSIGNED,
+            actor=Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY),
+            ledger=ledger,
+            reason="x",
+        )
+    assert inc.state == S.TRIAGED
+    assert len(ledger) == 0
+
+
+def _state_assignments() -> list[str]:
+    """Mọi phép gán thuộc tính ``state`` trong mã nghiệp vụ, trừ trong ``domain/state_machine.py``."""
+    import ast
+    from pathlib import Path
+
+    import cuunan
+
+    root = Path(cuunan.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(root).as_posix()
+        if rel == "domain/state_machine.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            targets = []
+            if isinstance(node, ast.Assign):
+                targets = node.targets
+            elif isinstance(node, ast.AugAssign | ast.AnnAssign):
+                targets = [node.target]
+            for t in targets:
+                if isinstance(t, ast.Attribute) and t.attr == "state":
+                    found.append(f"{rel}:{node.lineno}")
+    return found
+
+
+def test_no_direct_state_assignment_outside_state_machine():
+    """AC-F01-09: không bước nào tự đặt trạng thái; mọi thay đổi đi qua transition() và có bản ghi."""
+    assert _state_assignments() == []
+
+
+# ------------------------------------------------------------------ F01 T034, T035: AG5 lúc chạy, ghi nhật ký nguyên tử
+def test_direct_state_assignment_raises():
+    """AC-F01-23: gán thẳng trạng thái ngoài hàm chuyển bị từ chối lúc chạy; trạng thái không đổi."""
+    inc = _inc(S.TRIAGED)
+    with pytest.raises(AttributeError, match=r"^AG5: chỉ hàm chuyển trung tâm được đổi trạng thái"):
+        inc.state = S.ASSIGNED
+    assert inc.state == S.TRIAGED
+    reloaded = Incident.model_validate(inc.model_dump(mode="json"))  # nạp lại từ kho vẫn được
+    assert reloaded.state == S.TRIAGED
+    transition(reloaded, S.PROPOSED, actor=SYSTEM, ledger=DecisionLedger(), reason="đề xuất")
+    assert reloaded.state == S.PROPOSED
+
+
+class _BrokenLedger(DecisionLedger):
+    def append(self, **kwargs):  # type: ignore[override]
+        raise OSError("đĩa đầy")
+
+
+def test_failed_ledger_append_keeps_state():
+    """AC-F01-24: kho nhật ký báo lỗi khi ghi thì trạng thái và thời điểm cập nhật giữ nguyên, lỗi lên bên gọi."""
+    inc = _inc(S.TRIAGED)
+    before = (inc.state, inc.last_update_at)
+    with pytest.raises(OSError, match="đĩa đầy"):
+        transition(
+            inc,
+            S.PROPOSED,
+            actor=SYSTEM,
+            ledger=_BrokenLedger(),
+            reason="đề xuất",
+            at=T0 + timedelta(hours=1),
+        )
+    assert (inc.state, inc.last_update_at) == before
+
+
+# ------------------------------------------------------------------ F01 T033: bảng tác nhân được phép (AC-F01-22)
+# Bản sao độc lập của data-model.md mục 2.1, cột "GĐ1: tác nhân được phép". "sys": hệ thống; "any": người mọi vai trò;
+# còn lại là tập vai của người. Mô hình không có ở dòng nào.
+_ANY, _SYS = "any", "sys"
+_DESK, _FIELD = {Role.TRUC_XA, Role.CHI_HUY}, {Role.DOI_TRUONG, Role.CHI_HUY}
+_CMD = {Role.CHI_HUY}
+ACTOR_TABLE: dict[tuple[IncidentState, IncidentState], set] = {
+    (S.RECEIVED, S.NORMALISED): {_SYS},
+    (S.NORMALISED, S.NEED_INFO): {_SYS},
+    (S.NEED_INFO, S.NORMALISED): {_SYS, _ANY},
+    (S.NORMALISED, S.CLUSTERED): {_SYS, _ANY},
+    (S.CLUSTERED, S.UNCONFIRMED): {_SYS, _ANY},
+    (S.UNCONFIRMED, S.CONFIRMED): {_ANY},
+    (S.UNCONFIRMED, S.TRIAGED): {_SYS, _ANY},
+    (S.CONFIRMED, S.TRIAGED): {_SYS},
+    (S.TRIAGED, S.REVIEW): {_SYS, _ANY},
+    (S.REVIEW, S.TRIAGED): {_ANY},
+    (S.REVIEW, S.REJECTED): _DESK,
+    (S.TRIAGED, S.PROPOSED): {_SYS},
+    (S.PROPOSED, S.ASSIGNED): _CMD,
+    (S.PROPOSED, S.TRIAGED): _CMD,
+    (S.ASSIGNED, S.EN_ROUTE): _FIELD,
+    (S.EN_ROUTE, S.RESOLVED): _FIELD,
+    (S.EN_ROUTE, S.BLOCKED): _FIELD,
+    (S.BLOCKED, S.TRIAGED): {_SYS, _ANY},
+    (S.TRIAGED, S.ESCALATED): _CMD,
+    (S.ESCALATED, S.ASSIGNED): _CMD,
+    (S.TRIAGED, S.STALE): {_SYS, _ANY},
+    (S.STALE, S.TRIAGED): {_SYS, _ANY},
+    (S.STALE, S.RESOLVED): {_ANY},
+    (S.REJECTED, S.TRIAGED): {_SYS},
+    (S.ESCALATED, S.PROPOSED): {_SYS},
+    (S.ESCALATED, S.RESOLVED): {_ANY},
+    (S.ESCALATED, S.TRIAGED): _CMD,  # T036 (D3, bảng 2.1b): người chỉ huy trả sự vụ về hàng chờ xã
+}
+ACTOR_FORMS = {
+    "he-thong": SYSTEM,
+    "mo-hinh": Actor(ActorKind.MODEL, "llm"),
+    "mo-hinh-xung-chi-huy": Actor(ActorKind.MODEL, "llm", Role.CHI_HUY),
+    "truc_xa": Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA),
+    "chi_huy": Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY),
+    "doi_truong": Actor(ActorKind.HUMAN, "doi-c", Role.DOI_TRUONG),
+    "quan_tri": Actor(ActorKind.HUMAN, "quan-tri-d", Role.QUAN_TRI),
+}
+
+
+def _allowed_by_table(pair, actor: Actor) -> bool:
+    rows = ACTOR_TABLE[pair]
+    if actor.kind == ActorKind.SYSTEM:
+        return _SYS in rows
+    if actor.kind != ActorKind.HUMAN:
+        return False
+    return _ANY in rows or actor.role in rows
+
+
+def test_actor_table_covers_every_transition():
+    assert set(ACTOR_TABLE) == {(a, b) for a, nexts in ALLOWED.items() for b in nexts}
+
+
+@pytest.mark.parametrize("form", sorted(ACTOR_FORMS))
+@pytest.mark.parametrize(
+    "pair", sorted(ACTOR_TABLE, key=lambda p: (p[0].value, p[1].value)), ids=lambda p: f"{p[0]}->{p[1]}"
+)
+def test_actor_matrix(pair, form):
+    """AC-F01-22: mọi cặp (chuyển, tác nhân): chỉ cặp có trong bảng thành công, và thành công thì có đúng một bản ghi."""
+    src, dst = pair
+    actor = ACTOR_FORMS[form]
+    inc = _inc(
+        src, evidence=[_callback_ok()]
+    )  # có bằng chứng gọi lại để I2 không che kết quả của bảng tác nhân
+    ledger = DecisionLedger()
+    if _allowed_by_table(pair, actor):
+        transition(inc, dst, actor=actor, ledger=ledger, reason="kiểm bảng tác nhân")
+        assert (inc.state, len(ledger)) == (dst, 1)
+    else:
+        with pytest.raises(TransitionError):
+            transition(inc, dst, actor=actor, ledger=ledger, reason="kiểm bảng tác nhân")
+        assert (inc.state, len(ledger)) == (src, 0)
+
+
+def _callback_ok() -> EvidenceItem:
+    return EvidenceItem(
+        type=EvidenceType.GOI_LAI, detail="x", source="y", at=T0, callback_result=CallbackResult.XAC_NHAN
+    )
+
+
+# ------------------------------------------------------------------ F01 T032: lối ra của ESCALATED (AC-F01-21)
+def test_escalated_has_human_exits():
+    """Người chỉ huy trả sự vụ về hàng chờ xã (TRIAGED); người xác nhận an toàn thì đóng (RESOLVED); hệ thống thì không."""
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    back, ledger = _inc(S.ESCALATED), DecisionLedger()
+    with pytest.raises(TransitionError):
+        transition(back, S.TRIAGED, actor=SYSTEM, ledger=ledger, reason="tự trả về")
+    with pytest.raises(TransitionError):
+        transition(
+            back, S.TRIAGED, actor=Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA), ledger=ledger, reason="x"
+        )
+    transition(back, S.TRIAGED, actor=commander, ledger=ledger, reason="xã đã có đội rảnh")
+    assert back.state == S.TRIAGED
+    assert p1_overdue(
+        back.model_copy(update={"triage": _p1()}), T0 + timedelta(minutes=31), 30
+    )  # lại vào hàng chờ
+
+    closed = _inc(S.ESCALATED)
+    with pytest.raises(TransitionError):
+        transition(closed, S.RESOLVED, actor=SYSTEM, ledger=ledger, reason="tự đóng")
+    transition(
+        closed,
+        S.RESOLVED,
+        actor=Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA),
+        ledger=ledger,
+        reason="an toàn",
+    )
+    assert closed.state == S.RESOLVED
+    assert [e.action for e in ledger] == ["STATE:ESCALATED->TRIAGED", "STATE:ESCALATED->RESOLVED"]

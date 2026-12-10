@@ -11,6 +11,7 @@ def _a(kind=ActorKind.HUMAN, role=Role.TRUC_XA, frm="P1", to="P2", reason="đã 
         actor_kind=kind,
         actor_id="u",
         actor_role=role,
+        incident_id="inc-1",
         payload={"from": frm, "to": to, "reason": reason},
     )
 

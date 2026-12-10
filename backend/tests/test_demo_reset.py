@@ -93,7 +93,7 @@ def test_persisted_ledger_file_is_moved_and_restarts_as_the_new_chain(settings, 
     persisted = settings.model_copy(update={"persist_ledger": True})
     center = CommandCenter(persisted, use_configured_client=False, clock=clock)
     _busy_desk(center, commander)
-    live = persisted.state_dir / "ledger.jsonl"
+    live = persisted.state_dir / "ledger.sqlite3"  # kho chỉ ghi thêm (F02 T016)
     old_head = center.ledger.head
     center.reset_demo(commander)
     [archive] = _archives(center)
@@ -138,7 +138,7 @@ def test_real_operation_data_is_never_reset(settings, clock, commander):
 
 
 def _lock_the_ledger_file(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """Như trên Windows khi một chương trình khác đang mở ledger.jsonl: không chuyển tệp đi được."""
+    """Như trên Windows khi một chương trình khác đang mở tệp kho nhật ký: không chuyển tệp đi được."""
     import pathlib
 
     def locked(self, target):  # type: ignore[no-untyped-def]
@@ -172,7 +172,7 @@ def test_a_reset_that_cannot_archive_the_ledger_changes_nothing(
     assert list(center.ledger)[-1].payload["error"] == "PermissionError"
     assert _archives(center) == []
     assert center.ledger.verify()
-    assert [e.action for e in DecisionLedger(persisted.state_dir / "ledger.jsonl")] == actions
+    assert [e.action for e in DecisionLedger(persisted.state_dir / "ledger.sqlite3")] == actions
 
 
 # ------------------------------------------------------------------ qua HTTP

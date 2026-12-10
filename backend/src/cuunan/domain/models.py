@@ -7,11 +7,15 @@ Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from cuunan.domain.enums import (
     ActorKind,
@@ -63,17 +67,32 @@ class Strict(BaseModel):
 # ------------------------------------------------------------------ tiếp nhận
 
 
+class ReportedLocation(Strict):
+    """Vị trí người dân tự gửi kèm tin (ghim trên bản đồ hoặc vị trí của thiết bị; F05 data-model mục 2.3).
+
+    Không phải ``Location``: bước định vị (F08) dựng ``Location`` từ nó, đặt bán kính bất định theo ``accuracy_m`` và
+    kiểm vùng hoạt động như mọi tọa độ khác. Đặt trong lõi miền để F05 dùng lại, không định nghĩa lớp thứ hai.
+    """
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+    source: Literal["pin", "device"]
+
+
 class RawMessage(Strict):
     """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
 
     msg_id: str = Field(default_factory=lambda: new_id("msg"))
     channel: Channel
     received_at: datetime
-    text: str = Field(min_length=1, max_length=4000)
+    # F01 T053 (AC-F01-26): giữ nguyên văn tới 10.000 ký tự; phần đưa vào trích xuất do F05 cắt và ghi MSG:TRUNCATED.
+    text: str = Field(min_length=1, max_length=10_000)
     sender_kind: SenderKind = SenderKind.KHONG_RO
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+    reported_location: ReportedLocation | None = None  # tin cũ và kịch bản S1 không có: vẫn nạp được
 
     @field_validator("received_at")
     @classmethod
@@ -214,13 +233,36 @@ class TriageDecision(Strict):
         return self
 
 
+# AG5 lúc chạy (F01 T040): chỉ ``transition()`` mở cờ này khi đổi trạng thái. ContextVar nên luồng khác không mượn được.
+_STATE_UNLOCKED: ContextVar[bool] = ContextVar("cuunan_state_unlocked", default=False)
+AG5_MESSAGE = "AG5: chỉ hàm chuyển trung tâm được đổi trạng thái (domain/state_machine.transition)"
+
+
+@contextmanager
+def state_unlocked() -> Iterator[None]:
+    """Chỉ dùng trong ``domain/state_machine.py``: cho phép gán ``Incident.state`` trong khối ``with``."""
+    token = _STATE_UNLOCKED.set(True)
+    try:
+        yield
+    finally:
+        _STATE_UNLOCKED.reset(token)
+
+
 class Incident(BaseModel):
     """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        """AG5 (AC-F01-23): ngoài ``transition()`` không ai gán được ``state``; tạo mới và nạp lại từ kho vẫn được."""
+        if name == "state" and not _STATE_UNLOCKED.get():
+            raise AttributeError(AG5_MESSAGE)
+        super().__setattr__(name, value)
+
     incident_id: str = Field(default_factory=lambda: new_id("inc"))
-    state: IncidentState = IncidentState.CLUSTERED
+    state: IncidentState = (
+        IncidentState.RECEIVED
+    )  # F01 T008: sự vụ mới bắt đầu ở RECEIVED, mọi bước sau qua transition()
     report_ids: list[str] = Field(min_length=1)
     requests: list[ExtractedRequest] = Field(default_factory=list, exclude=True)
     location: Location
@@ -249,6 +291,13 @@ class Incident(BaseModel):
     def reported_only_by_relatives(self) -> bool:
         return bool(self.requests) and all(r.reporter_is_victim is False for r in self.requests)
 
+    @model_validator(mode="after")
+    def _timeline(self) -> Incident:
+        # F01 T044 (AC-F01-25): lần cập nhật cuối không thể trước lần báo đầu tiên.
+        if self.last_update_at < self.first_reported_at:
+            raise ValueError("last_update_at không được trước first_reported_at")
+        return self
+
 
 # ------------------------------------------------------------------ nguồn lực & điều động
 
@@ -272,8 +321,8 @@ class Team(Strict):
 
 
 class Assignment(Strict):
-    incident_id: str
-    team_id: str
+    incident_id: str = Field(min_length=1)  # F01 T045: lệnh phải chỉ rõ sự vụ và đội
+    team_id: str = Field(min_length=1)
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
     route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
@@ -328,9 +377,25 @@ class CitizenMessage(Strict):
     ticket_code: str = Field(pattern=r"^[A-Z0-9]{6,10}$")
     contact_ref: str | None
     channel: Channel
-    template_id: str
+    template_id: str = Field(
+        pattern=r"^[A-Z][A-Z0-9_]*$"
+    )  # mã mẫu tin đã duyệt (POL-002), không phải chữ tự do
     body_vi: str = Field(max_length=500)
     automated: Literal[True] = True  # Luật AI: tin do máy soạn phải ghi rõ là tự động
+
+    @field_validator("body_vi")
+    @classmethod
+    def _no_raw_phone(cls, v: str) -> str:
+        # F01 T045 (bất biến 6): tin gửi dân chỉ mang mã theo dõi, không bao giờ mang số điện thoại thô.
+        if _RAW_PHONE.search(v):
+            raise ValueError("tin gửi người dân không được chứa số điện thoại")
+        return v
+
+
+_RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
+# Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
+# còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
+_INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
 
 
 class ProposedAction(Strict):
@@ -351,15 +416,47 @@ class ProposedAction(Strict):
     incident_id: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _semantic(self) -> ProposedAction:
+        # F01 T044 (AC-F01-25)
+        # Người không có vai vẫn qua được hợp đồng: luật chính sách mới là nơi từ chối họ, để lần chặn có bản ghi.
+        if self.action in _INCIDENT_ACTIONS and not self.incident_id:
+            raise ValueError(f"{self.action} phải có incident_id")
+        if self.action == "GIAO_NHIEM_VU" and not (self.incident_id or self.payload.get("plan_id")):
+            raise ValueError("GIAO_NHIEM_VU phải có incident_id, hoặc plan_id khi xét cả phương án")
+        return self
+
 
 class PolicyVerdict(Strict):
-    rule_id: str
+    rule_id: str = Field(pattern=r"^POL-\d{3}$")  # F01 T044: mã luật như ở docs/POLICY.md
     verdict: Verdict
-    reason_vi: str
+    reason_vi: str = Field(min_length=1)
+
+
+# F02 D5: quyết định của người ở các điểm I1, I3, I6, AG3, AG4 phải mang approver_id bằng actor_id.
+APPROVER_ACTIONS = frozenset({"PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE", "EXPORT"})
+_APPROVER_TRANSITION = re.compile(r"^STATE:[A-Z_]+->(ASSIGNED|REJECTED)$")
+# F02 D4: bản ghi kế hoạch và đổi mức mang băm đầu vào, để chứng minh thứ được duyệt chính là thứ đã đề xuất.
+INPUTS_HASH_ACTIONS = frozenset({"PLAN:DE_XUAT", "PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE"})
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# Khóa tùy chọn bị bỏ khỏi dạng chuẩn hóa khi giá trị là null (contracts/ledger-canonical-form.md mục 2 bước 3), nên
+# bản ghi không dùng chúng có cùng băm với bản ghi ghi trước khi có trường (D2).
+OPTIONAL_HASH_KEYS = ("approver_id", "inputs_hash", "idempotency_key", "release_id", "locale_pack")
+# Ngữ cảnh khi đọc lại bản ghi đã lưu: chỉ kiểm kiểu, không kiểm ngữ nghĩa. Bản ghi cũ (ghi trước khi có luật D4, D5)
+# vẫn nạp được; chuỗi băm mới là thứ chứng minh bản ghi không bị sửa.
+STORED_ENTRY = {"stored": True}
+
+
+def requires_approver(action: str) -> bool:
+    return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
 
 
 class DecisionLogEntry(Strict):
-    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7)."""
+    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7).
+
+    Hợp đồng ở specs/002-decision-ledger/data-model.md mục 1. Trình kiểm tra ngữ nghĩa chạy khi ghi: vi phạm là lỗi
+    lập trình của mã tất định gọi ``append()``, phải lộ ra trong kiểm thử, không phải lỗi dữ liệu của người dùng.
+    """
 
     seq: int = Field(ge=0)
     at: datetime
@@ -370,5 +467,24 @@ class DecisionLogEntry(Strict):
     payload: dict[str, Any] = Field(default_factory=dict)
     ruleset_version: str
     model_version: str | None = None
-    prev_hash: str
-    hash: str
+    approver_id: str | None = None  # người chịu trách nhiệm quyết định (D5); không phải họ tên
+    inputs_hash: str | None = None  # SHA-256 dạng chuẩn hóa của đầu vào quyết định (D4)
+    # Khóa chống lặp của nút có thể chạy lại (D12, GĐ1): duy nhất trong chuỗi; ghi lại cùng khóa trả bản ghi cũ
+    idempotency_key: str | None = None
+    prev_hash: str = Field(pattern=r"^[0-9a-f]{64}$")  # F01 T044: SHA-256 dạng hex thường
+    hash: str = Field(pattern=r"^(?:[0-9a-f]{64})?$")  # rỗng chỉ ở bản nháp trước khi băm (ledger._draft)
+
+    @model_validator(mode="after")
+    def _decision_evidence(self, info: ValidationInfo) -> DecisionLogEntry:
+        if isinstance(info.context, dict) and info.context.get("stored"):
+            return self
+        human_decision = self.actor_kind == ActorKind.HUMAN and requires_approver(self.action)
+        if human_decision and (not self.approver_id or self.approver_id != self.actor_id):
+            raise ValueError(
+                f"{self.action}: quyết định của người phải có approver_id bằng actor_id (F02 D5)"
+            )
+        if self.action in INPUTS_HASH_ACTIONS and not (self.inputs_hash and _HEX64.match(self.inputs_hash)):
+            raise ValueError(f"{self.action}: thiếu inputs_hash 64 ký tự hex của đầu vào quyết định (F02 D4)")
+        if self.actor_kind == ActorKind.MODEL and not self.model_version:
+            raise ValueError("bản ghi của mô hình phải có model_version (FR-019)")
+        return self

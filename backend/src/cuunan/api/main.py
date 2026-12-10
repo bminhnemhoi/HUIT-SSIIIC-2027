@@ -6,15 +6,15 @@ import asyncio
 import ipaddress
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from pydantic import ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
@@ -27,6 +27,7 @@ from cuunan.api.schemas import (
     MessageIn,
     MessageOut,
     PriorityIn,
+    ReasonIn,
     ReplayIn,
     TeamUpdateIn,
 )
@@ -38,7 +39,7 @@ from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
-from cuunan.reports import sitrep_numbers, sitrep_text
+from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -83,6 +84,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with suppress(asyncio.CancelledError):
             await ticker
         app.state.runner.stop()
+        center.ledger.close()  # gộp WAL vào tệp kho nhật ký
 
 
 app = FastAPI(
@@ -193,10 +195,9 @@ async def _bad(_: Request, exc: ValueError) -> Response:
 # ------------------------------------------------------------------ hệ thống
 @app.get("/health")
 def health(center: CenterDep) -> dict[str, Any]:
-    try:
-        ledger_ok = center.ledger.verify()
-    except LedgerIntegrityError:
-        ledger_ok = False
+    ledger_ok = center.ledger.check()[
+        "valid"
+    ]  # cùng phép kiểm với /api/ledger/verify: đọc lại kho lưu (F02 T015)
     return {
         "status": "ok",
         "version": __version__,
@@ -297,6 +298,25 @@ def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: A
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
 
 
+# Leo thang (F01 T038, contracts/http-state-surface.md mục 3): endpoint chỉ gọi bộ điều phối, không tự đổi trạng thái.
+@app.post("/api/incidents/{incident_id}/escalate")
+def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED). Vai khác: 403; sai trạng thái: 409."""
+    return center.escalate(incident_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/return-to-queue")
+def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
+    return center.return_to_queue(incident_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/resolve")
+def resolve_escalated(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người xác nhận người dân đã an toàn, đóng sự vụ đã leo thang (ESCALATED → RESOLVED)."""
+    return center.resolve_escalated(incident_id, body.reason, actor)
+
+
 @app.get("/api/reviews")
 def reviews(center: CenterDep) -> list[str]:
     return center.pending_reviews()
@@ -341,10 +361,49 @@ def ledger(
 
 @app.get("/api/ledger/verify")
 def ledger_verify(center: CenterDep) -> dict[str, Any]:
+    """Hợp lệ: ``{valid, entries, head}``; đứt: thêm ``broken_seq``, ``reason``, ``error`` (contracts/ledger-api.md mục 2)."""
+    return center.ledger.check()
+
+
+@app.get("/api/ledger/export")
+def ledger_export(
+    center: CenterDep, actor: ActorDep, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
+) -> Response:
+    """Xuất toàn bộ nhật ký, mỗi dòng một bản ghi, dòng đầu là tóm tắt (contracts/ledger-api.md mục 3, F02 T035).
+
+    Không có trần số bản ghi; trả theo luồng. Ra ngoài (``ben_ngoai``) cần chỉ huy (POL-006); bản nội bộ cần chỉ huy
+    hoặc quản trị. Bị chặn: 403 và nhật ký có bản ghi chặn. Chuỗi đứt: 409 nêu ``broken_seq``, không xuất. Lần xuất ghi
+    bản ghi ``EXPORT``. Kiểm lại tệp bằng ``python tools/verify_ledger.py <tệp>``.
+    """
     try:
-        return {"valid": center.ledger.verify(), "entries": len(center.ledger), "head": center.ledger.head}
+        summary, entries = center.export_ledger(actor, audience)
     except LedgerIntegrityError as exc:
-        return {"valid": False, "error": str(exc)}
+        body = {"detail": f"Không xuất được: {exc}", "broken_seq": exc.seq, "reason": exc.reason}
+        return Response(json.dumps(body, ensure_ascii=False), status_code=409, media_type="application/json")
+
+    def lines() -> Iterator[str]:
+        yield json.dumps(summary, ensure_ascii=False) + "\n"
+        for entry in entries:
+            yield entry.model_dump_json() + "\n"  # đúng như lưu trong kho
+
+    filename = f"nhat-ky-{summary['head'][:12]}.jsonl"
+    return StreamingResponse(
+        lines(),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/ledger/anchor")
+def ledger_anchor_check(
+    center: CenterDep,
+    seq: int = Query(..., ge=0),
+    hash: str = Query(..., pattern=r"^[0-9a-fA-F]{64}$"),
+) -> dict[str, Any]:
+    """Đối chiếu một neo đã in trên báo cáo nhanh với nhật ký hiện tại (AC-F02-15): ``ok``, ``missing``, ``mismatch``."""
+    anchor: Anchor = {"seq": seq, "hash": hash.lower()}
+    status = check_anchor(center.ledger, anchor)
+    return {**anchor, "status": status, "message_vi": anchor_message_vi(anchor, status)}
 
 
 @app.get("/api/outbox")
@@ -359,9 +418,11 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
         nums = sitrep_numbers(
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
+    anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     return {
         "numbers": nums,
-        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces)),
+        "anchor": anchor,
+        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces), anchor=anchor),
     }
 
 

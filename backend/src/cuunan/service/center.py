@@ -39,6 +39,8 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    DecisionLogEntry,
+    DispatchPlan,
     ExtractedRequest,
     Incident,
     Location,
@@ -47,7 +49,14 @@ from cuunan.domain.models import (
     Team,
     TriageDecision,
 )
-from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
+from cuunan.domain.state_machine import (
+    SYSTEM,
+    Actor,
+    TransitionError,
+    p1_overdue,
+    should_go_stale,
+    transition,
+)
 from cuunan.extraction import (
     AnthropicClient,
     ExtractionOutcome,
@@ -67,7 +76,7 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
-from cuunan.ledger import DecisionLedger
+from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
@@ -193,6 +202,11 @@ def _needs_place(loc: Location) -> str | None:
     return None
 
 
+def plan_inputs_hash(plan: DispatchPlan) -> str:
+    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
+    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+
+
 def _actor_ref(actor: Actor | None) -> str | None:
     return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
 
@@ -264,7 +278,13 @@ class CommandCenter:
         ref = s.data_dir / "reference"
         self._base_clock = clock or (lambda: datetime.now(UTC))
         self._clock = self._base_clock
-        self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
+        self.ledger = (
+            DecisionLedger(
+                s.state_dir / "ledger.sqlite3", legacy=s.state_dir / "ledger.jsonl", sync=s.ledger_sync
+            )
+            if s.persist_ledger
+            else DecisionLedger()
+        )
         self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
@@ -346,9 +366,20 @@ class CommandCenter:
             if code not in self.store.tickets:
                 return code
 
-    def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
-        for to in path:
-            transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+    def _walk(
+        self,
+        inc: Incident,
+        path: list[IncidentState],
+        actor: Actor,
+        reason: str,
+        idempotency_key: str | None = None,
+    ) -> None:
+        """Đi qua các bước; ``idempotency_key`` (F02 D12) gắn vào bản ghi của bước cuối."""
+        for i, to in enumerate(path):
+            key = idempotency_key if i == len(path) - 1 else None
+            transition(
+                inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now(), idempotency_key=key
+            )
 
     def _require_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -534,8 +565,7 @@ class CommandCenter:
             self._after_new_info(inc, req)
             is_new = False
         else:
-            inc = new_incident(req)
-            inc.state = S.RECEIVED
+            inc = new_incident(req)  # ở RECEIVED; các bước sau đều qua transition() và có bản ghi (I7)
             inc.ticket_code = self._new_ticket()
             self.store.incidents[inc.incident_id] = inc
             self.store.tickets[inc.ticket_code] = inc.incident_id
@@ -707,6 +737,8 @@ class CommandCenter:
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
+                # Phân biệt các lần duyệt của cùng một sự vụ (cùng luồng review:<id>) trong khóa chống lặp (D12)
+                "round": len(self.ledger),
             }
             self.review_graph.invoke(
                 Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
@@ -751,19 +783,27 @@ class CommandCenter:
             )
         )
 
-    def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
-        """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
+    def apply_review(
+        self, incident_id: str, payload: dict[str, Any], idempotency_key: str | None = None
+    ) -> None:
+        """Thân nút sau ``interrupt()`` của đồ thị duyệt.
+
+        ``idempotency_key`` (F02 D12, AC-F02-19) nằm trên bản ghi cuối của nút. Nút chạy lại sau sự cố mà khóa đã có
+        trong nhật ký thì quyết định đã được áp dụng: không làm gì, không ghi trùng.
+        """
+        if idempotency_key is not None and self.ledger.find(idempotency_key) is not None:
+            return
         inc = self.incident(incident_id)
         d = ReviewDecision.model_validate(payload["decision"])
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
         self._review_open.discard(incident_id)
         if d.action == "bac_bo":
-            self._walk(inc, [S.REJECTED], actor, d.reason)
+            self._walk(inc, [S.REJECTED], actor, d.reason, idempotency_key)
         else:
             current = inc.triage.category if inc.triage else Priority.P2
             self._human_priority(inc, d.priority or current, d.reason, actor)
-            self._walk(inc, [S.TRIAGED], actor, d.reason)
+            self._walk(inc, [S.TRIAGED], actor, d.reason, idempotency_key)
         self._emit(inc)
 
     def _human_priority(self, inc: Incident, new: Priority, reason: str, actor: Actor) -> None:
@@ -771,6 +811,7 @@ class CommandCenter:
         assert inc.triage is not None
         allowed = self._check_priority_change(inc, new, reason, actor)
         old = inc.triage.category
+        overridden = inputs_hash(inc.triage.model_dump(mode="json"))  # F02 D4: quyết định mức bị ghi đè
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
         inc.triage = inc.triage.model_copy(
             update={
@@ -794,6 +835,8 @@ class CommandCenter:
                 "policy": [v.rule_id for v in allowed.verdicts],  # luật đã cho phép, ví dụ POL-001
             },
             at=self.now(),
+            approver_id=actor.actor_id,
+            inputs_hash=overridden,
         )
 
     def set_priority(self, incident_id: str, priority: Priority, reason: str, actor: Actor) -> dict[str, Any]:
@@ -899,6 +942,65 @@ class CommandCenter:
             self._retriage(inc)
             return incident_view(inc, detail=True)
 
+    # ------------------------------------------------------------------ leo thang (F01 US6, AC-F01-10, AC-F01-21)
+    def escalate(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người chỉ huy đề nghị cấp trên hỗ trợ: ``TRIAGED → ESCALATED`` (I4)."""
+        return self._human_move(
+            incident_id, S.ESCALATED, reason, actor, "incident.escalate", "đề nghị cấp trên hỗ trợ"
+        )
+
+    def return_to_queue(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người chỉ huy rút đề nghị: ``ESCALATED → TRIAGED``, sự vụ về hàng chờ xã và được xét ở lần đề xuất kế tiếp."""
+        return self._human_move(
+            incident_id,
+            S.TRIAGED,
+            reason,
+            actor,
+            "incident.return_to_queue",
+            "trả sự vụ về hàng chờ xã",
+            S.ESCALATED,
+        )
+
+    def resolve_escalated(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người xác nhận người dân đã an toàn: ``ESCALATED → RESOLVED``."""
+        return self._human_move(
+            incident_id,
+            S.RESOLVED,
+            reason,
+            actor,
+            "incident.resolve",
+            "đóng sự vụ đã đề nghị cấp trên hỗ trợ",
+            S.ESCALATED,
+        )
+
+    def _human_move(
+        self,
+        incident_id: str,
+        to: IncidentState,
+        reason: str,
+        actor: Actor,
+        op: str,
+        action_vi: str,
+        only_from: IncidentState | None = None,
+    ) -> dict[str, Any]:
+        """Một quyết định của người, một lần ``transition()``: kiểm vai (F26) → lý do → chuyển. Sai bước nào thì sự vụ
+        không đổi; sai vai còn có đúng một bản ghi ``AUTH:TU_CHOI``."""
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            self._require_role(op, actor, incident_id, action_vi)
+            if not reason.strip():
+                raise ValueError(f"cần ghi lý do để {action_vi}")
+            if only_from is not None and inc.state != only_from:
+                # Cùng đích có thể tới từ trạng thái khác (TRIAGED từ PROPOSED, RESOLVED từ STALE); thao tác này chỉ
+                # dành cho sự vụ đang ở ``only_from``, nên từ chối bằng chính lỗi của bảng chuyển.
+                raise TransitionError(f"{action_vi}: sự vụ đang ở {inc.state}, không phải {only_from}")
+            self._walk(inc, [to], actor, reason.strip())
+            if to == S.RESOLVED:
+                self._review_open.discard(incident_id)
+                inc.credibility, _ = credibility(inc)
+            self._emit(inc)
+            return incident_view(inc, detail=True)
+
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
         """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
@@ -977,6 +1079,7 @@ class CommandCenter:
                 "matrix": plan.closures_snapshot,
             },
             at=now,
+            inputs_hash=plan_inputs_hash(plan),
         )
         self.store.emit("plan.proposed", now, plan_view(plan))
         for a in plan.assignments:
@@ -1051,7 +1154,7 @@ class CommandCenter:
                     actor_kind=actor.kind,
                     actor_id=actor.actor_id,
                     actor_role=actor.role,
-                    payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id},
+                    payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id, "plan_id": plan_id},
                 )
             )
             resume = {
@@ -1064,7 +1167,16 @@ class CommandCenter:
             )
             return plan_view(self.store.plans[plan_id])
 
-    def apply_plan_decision(self, plan_id: str, payload: dict[str, Any]) -> None:
+    def apply_plan_decision(
+        self, plan_id: str, payload: dict[str, Any], idempotency_key: str | None = None
+    ) -> None:
+        """Thân nút sau ``interrupt()`` của đồ thị điều động.
+
+        ``idempotency_key`` (F02 D12, AC-F02-19) nằm trên bản ghi ``PLAN:*`` cuối nút. Nút chạy lại sau sự cố mà khóa
+        đã có thì kế hoạch đã được quyết: không làm gì, nên kế hoạch đã duyệt không bị ghi đè thành từ chối.
+        """
+        if idempotency_key is not None and self.ledger.find(idempotency_key) is not None:
+            return
         plan = self.store.plans[plan_id]
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
@@ -1111,6 +1223,9 @@ class CommandCenter:
             action=f"PLAN:{status}",
             payload={"plan_id": plan_id, "approved": approved, "note": d.note},
             at=self.now(),
+            approver_id=actor.actor_id,
+            inputs_hash=plan_inputs_hash(plan),  # trùng bản ghi PLAN:DE_XUAT của cùng kế hoạch (AC-F02-03)
+            idempotency_key=idempotency_key,
         )
         self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
 
@@ -1199,6 +1314,60 @@ class CommandCenter:
                 at=now,
             )
             return xml
+
+    def export_ledger(
+        self, actor: Actor, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
+    ) -> tuple[dict[str, Any], list[DecisionLogEntry]]:
+        """Xuất toàn bộ nhật ký (F02 T035, contracts/ledger-api.md mục 3): dòng tóm tắt và mọi bản ghi từ seq 0.
+
+        Thứ tự: POL-006 qua ``XUAT_BAO_CAO`` (ra ngoài cần chỉ huy; bị chặn thì nhật ký có dòng ``POLICY:…``), rồi ma
+        trận vai ``ledger.export`` (chỉ huy, quản trị; sai vai thì ``AUTH:TU_CHOI``), rồi kiểm chứng và chốt chuỗi
+        trong một lần giữ khóa (đứt thì ``LedgerIntegrityError``, API trả 409, không xuất). Cuối cùng ghi một bản ghi
+        ``EXPORT``; bản ghi này nằm sau phần đã chốt nên không có trong tệp vừa xuất.
+        """
+        with self.store.lock:
+            request = {"audience": audience, "format": "jsonl", "report": "nhat_ky_quyet_dinh"}
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="XUAT_BAO_CAO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload=request,
+                )
+            )
+            self._require_role("ledger.export", actor)
+            entries = self.ledger.verified_snapshot()
+            now = self.now()
+            head = entries[-1].hash if entries else self.ledger.head
+            to_seq = entries[-1].seq if entries else None
+            summary = {
+                "kind": "summary",
+                "entries": len(entries),
+                "head": head,
+                "to_seq": to_seq,
+                "exported_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+                "canonical_version": CANONICAL_VERSION,
+                "audience": audience,
+                "approver_id": actor.actor_id,
+            }
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="EXPORT",
+                payload={
+                    "audience": audience,
+                    "entries": len(entries),
+                    "head": head,
+                    "to_seq": to_seq,
+                    "canonical_version": CANONICAL_VERSION,
+                    "role": actor.role.value if actor.role else None,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                },
+                at=now,
+                approver_id=actor.actor_id,
+            )
+            return summary, entries
 
     # ------------------------------------------------------------------ diễn tập
     def authorize_reset(self, actor: Actor) -> tuple[dict[str, int], PolicyDecision]:

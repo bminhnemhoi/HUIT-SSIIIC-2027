@@ -210,3 +210,266 @@ def test_out_of_area_coordinates_flagged_with_ask_back():
     assert hoa_thinh.location.usable
     with pytest.raises(ValidationError, match="hỏi lại người dân"):
         located(1.3521, 103.8198)  # ngoài lãnh thổ Việt Nam
+
+
+# ------------------------------------------------------------------ F01 T043: kiểm kê 15 hợp đồng (AC-F01-25)
+# Mỗi hợp đồng của hiến pháp: lớp trong mã, một mẫu hợp lệ, và một thay đổi giữ đúng cấu trúc nhưng sai nghĩa.
+# ``VerifiedIncident`` do ``Incident`` đảm nhận; ``SitRep`` và ``CAPAlert`` chờ F17 (data-model.md mục 4).
+def _contracts() -> dict[str, tuple[type | None, dict, dict]]:
+    from datetime import timedelta
+
+    from cuunan.domain import models as m
+    from cuunan.domain.enums import Role, TeamMode, Verdict
+
+    loc = {
+        "raw_text": "thôn Mỹ Xuân",
+        "lat": 12.8896,
+        "lon": 109.257,
+        "resolution": LocationResolution.TOA_DO,
+    }
+    ev = {
+        "type": EvidenceType.GOI_LAI,
+        "detail": "x",
+        "source": "y",
+        "at": T0,
+        "callback_result": CallbackResult.XAC_NHAN,
+    }
+    assignment = {"incident_id": "inc-1", "team_id": "doi-1", "mode": TeamMode.DUONG_BO, "eta_minutes": 12.0}
+    return {
+        "RawMessage": (
+            m.RawMessage,
+            {"channel": Channel.ZALO, "received_at": T0, "text": "cứu"},
+            {"received_at": datetime(2025, 11, 19, 21)},
+        ),
+        "ExtractedRequest": (
+            m.ExtractedRequest,
+            {
+                "report_id": "m1",
+                "channel": Channel.ZALO,
+                "received_at": T0,
+                "hazards": [Hazard.NUOC_DANG],
+                "location": Location(),
+                "extraction_confidence": 0.7,
+                "source": ResultSource.RULES,
+                "model_version": "t",
+            },
+            {"says_already_safe": True, "hazards": [Hazard.MAC_KET], "reporter_is_victim": True},
+        ),
+        "Location": (m.Location, loc, {"lon": None}),
+        "EvidenceItem": (m.EvidenceItem, ev, {"callback_result": None}),
+        "VerifiedIncident": (
+            m.Incident,
+            {"report_ids": ["m1"], "location": Location(), "first_reported_at": T0, "last_update_at": T0},
+            {"last_update_at": T0 - timedelta(hours=1)},
+        ),
+        "TriageDecision": (
+            m.TriageDecision,
+            {
+                "incident_id": "inc-1",
+                "urgency": 50,
+                "credibility": 0.5,
+                "actionability": 0.5,
+                "criteria": {},
+                "category": Priority.P2,
+                "abstained": False,
+                "rationale_vi": "x",
+                "evidence_ids": ["ev-1"],
+                "ruleset_version": "r",
+                "model_version": "m",
+            },
+            {"category": Priority.P1},
+        ),
+        "Team": (
+            m.Team,
+            {
+                "team_id": "doi-1",
+                "name": "Đội 1",
+                "mode": TeamMode.CA_NO,
+                "capacity": 6,
+                "lat": 12.9,
+                "lon": 109.2,
+            },
+            {"lat": 1.0, "lon": 1.0},
+        ),
+        "Assignment": (m.Assignment, assignment, {"team_id": "  "}),
+        "DispatchPlan": (
+            m.DispatchPlan,
+            {
+                "solver": "greedy",
+                "solver_version": "1",
+                "assignments": [m.Assignment(**assignment)],
+                "created_at": T0,
+            },
+            {"status": "DA_DUYET"},
+        ),
+        "CitizenMessage": (
+            m.CitizenMessage,
+            {
+                "ticket_code": "AB12CD",
+                "contact_ref": None,
+                "channel": Channel.SMS,
+                "template_id": "TIEP_NHAN",
+                "body_vi": "Đã nhận.",
+            },
+            {"body_vi": "Gọi lại cho bà ở số 0900000123"},
+        ),
+        "ProposedAction": (
+            m.ProposedAction,
+            {
+                "action": "GIAO_NHIEM_VU",
+                "actor_kind": ActorKind.HUMAN,
+                "actor_id": "chi-huy-a",
+                "actor_role": Role.CHI_HUY,
+                "incident_id": "inc-1",
+            },
+            {"incident_id": None},
+        ),
+        "PolicyVerdict": (
+            m.PolicyVerdict,
+            {"rule_id": "POL-001", "verdict": Verdict.CHO_PHEP, "reason_vi": "được"},
+            {"rule_id": "R_TINH_MANG"},
+        ),
+        "DecisionLogEntry": (
+            m.DecisionLogEntry,
+            {
+                "seq": 0,
+                "at": T0,
+                "actor_kind": ActorKind.SYSTEM,
+                "actor_id": "he-thong",
+                "action": "INGEST",
+                "ruleset_version": "r",
+                "prev_hash": "0" * 64,
+                "hash": "a" * 64,
+            },
+            {"prev_hash": "khong-phai-bam"},
+        ),
+        "SitRep": (getattr(m, "SitRep", None), {}, {}),
+        "CAPAlert": (getattr(m, "CAPAlert", None), {}, {}),
+    }
+
+
+CONTRACT_NAMES = list(_contracts())
+PENDING_F17 = {"SitRep", "CAPAlert"}
+
+
+def _contract(name: str):
+    cls, valid, wrong = _contracts()[name]
+    if cls is None:
+        pytest.xfail(f"{name} chờ F17 (data-model.md mục 4)")
+    return cls, valid, wrong
+
+
+def test_contract_inventory():
+    assert len(CONTRACT_NAMES) == 15
+    assert {n for n, (cls, *_) in _contracts().items() if cls is None} <= PENDING_F17
+
+
+@pytest.mark.parametrize("name", CONTRACT_NAMES)
+def test_contract_forbids_unknown_fields(name):
+    cls, valid, _ = _contract(name)
+    assert cls.model_config.get("extra") == "forbid"
+    cls(**valid)
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        cls(**valid, truong_la="x")
+
+
+@pytest.mark.parametrize("name", CONTRACT_NAMES)
+def test_contract_rejects_well_formed_but_wrong_meaning(name):
+    cls, valid, wrong = _contract(name)
+    with pytest.raises(ValidationError):
+        cls(**{**valid, **wrong})
+
+
+class TestNewSemanticChecks:
+    """T044, T045: các ràng buộc ngữ nghĩa mới, mỗi ràng buộc một ca ngoài ca chung ở trên."""
+
+    def test_a_person_without_a_role_still_reaches_the_policy_gate(self):
+        """Không chặn ở hợp đồng: luật chính sách từ chối người không vai và ghi lần chặn (POL-001, POL-005, POL-011)."""
+        from cuunan.domain.models import ProposedAction
+
+        ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.HUMAN, actor_id="khong-ro-danh-tinh")
+
+    def test_plan_wide_assignment_check_names_the_plan(self):
+        from cuunan.domain.models import ProposedAction
+
+        ProposedAction(
+            action="GIAO_NHIEM_VU", actor_kind=ActorKind.HUMAN, actor_id="u", payload={"plan_id": "plan-1"}
+        )
+
+    @pytest.mark.parametrize("action", ["GIAO_NHIEM_VU", "DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"])
+    def test_incident_actions_name_the_incident(self, action):
+        from cuunan.domain.models import ProposedAction
+
+        with pytest.raises(ValidationError, match="incident_id"):
+            ProposedAction(action=action, actor_kind=ActorKind.SYSTEM, actor_id="he-thong")
+
+    def test_policy_verdict_has_a_reason(self):
+        from cuunan.domain.enums import Verdict
+        from cuunan.domain.models import PolicyVerdict
+
+        with pytest.raises(ValidationError):
+            PolicyVerdict(rule_id="POL-001", verdict=Verdict.CHAN, reason_vi="   ")
+
+    def test_ledger_hash_is_hex_or_an_unhashed_draft(self):
+        from cuunan.domain.models import DecisionLogEntry
+
+        base = {
+            "seq": 0,
+            "at": T0,
+            "actor_kind": ActorKind.SYSTEM,
+            "actor_id": "he-thong",
+            "action": "INGEST",
+            "ruleset_version": "r",
+            "prev_hash": "0" * 64,
+        }
+        DecisionLogEntry(**base, hash="")  # bản nháp trước khi băm (ledger._draft)
+        with pytest.raises(ValidationError, match="hash"):
+            DecisionLogEntry(**base, hash="ABC")
+
+    def test_citizen_message_uses_a_template_code(self):
+        with pytest.raises(ValidationError):
+            CitizenMessage(
+                ticket_code="AB12CD", contact_ref=None, channel=Channel.SMS, template_id="", body_vi="x"
+            )
+
+    def test_assignment_names_incident_and_team(self):
+        from cuunan.domain.enums import TeamMode
+        from cuunan.domain.models import Assignment
+
+        with pytest.raises(ValidationError):
+            Assignment(incident_id="", team_id="doi-1", mode=TeamMode.DI_BO, eta_minutes=5)
+
+
+# ------------------------------------------------------------------ F01 T051: tin gốc dài và vị trí tự gửi (AC-F01-26)
+def test_raw_message_keeps_long_text_and_reported_location():
+    import re
+    from pathlib import Path
+
+    from cuunan.domain import models as m
+
+    base = {"channel": Channel.ZALO, "received_at": T0}
+    long_text = ("Cứu " * 2_500)[:-1] + "!"  # không có khoảng trắng ở hai đầu: được nhận nguyên văn
+    assert len(long_text) == 10_000
+    assert m.RawMessage(**base, text=long_text).text == long_text
+    with pytest.raises(ValidationError):
+        m.RawMessage(**base, text="x" * 10_001)
+
+    pin = m.ReportedLocation(lat=12.8896, lon=109.2570, accuracy_m=25, source="pin")
+    msg = m.RawMessage(**base, text="cứu", reported_location=pin)
+    assert msg.reported_location == pin
+    assert m.RawMessage.model_validate(msg.model_dump(mode="json")).reported_location == pin
+    m.ReportedLocation(lat=12.8896, lon=109.2570, source="device")  # độ chính xác không bắt buộc
+    for bad in (
+        {"accuracy_m": 0, "source": "pin"},
+        {"accuracy_m": 25, "source": "gps"},
+        {"lat": 91, "source": "pin"},
+    ):
+        with pytest.raises(ValidationError):
+            m.ReportedLocation(**{"lat": 12.8896, "lon": 109.2570, **bad})
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        m.ReportedLocation(lat=12.8896, lon=109.2570, source="pin", plus_code="7Q9X+")
+    assert m.RawMessage(**base, text="cứu").reported_location is None  # tin cũ, S1: như trước
+
+    schema = (Path(__file__).resolve().parents[2] / "infra" / "db" / "schema.sql").read_text(encoding="utf-8")
+    report = schema.split("CREATE TABLE report (", 1)[1].split(");", 1)[0]
+    assert re.search(r"^\s*reported_location\s+jsonb\b", report, re.MULTILINE)

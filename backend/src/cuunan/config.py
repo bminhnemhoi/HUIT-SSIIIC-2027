@@ -43,7 +43,11 @@ class Settings(BaseSettings):
     mode: OperatingMode = OperatingMode.OFFLINE
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
-    persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
+    # Lưu nhật ký quyết định vào kho chỉ ghi thêm .state/ledger.sqlite3 (F02 T016); tệp .state/ledger.jsonl cũ được
+    # nhập một lần khi kho còn rỗng. Tắt: nhật ký chỉ trong bộ nhớ (vẫn cất vào ledger-archive/ khi làm mới demo).
+    persist_ledger: bool = False
+    # NORMAL: không mất giao dịch đã xác nhận khi tiến trình chết (AC-F02-06). FULL: bền cả khi mất điện, ghi chậm hơn.
+    ledger_sync: Literal["NORMAL", "FULL"] = "NORMAL"
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
     # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
     ledger_salt: SecretStr = SecretStr("")

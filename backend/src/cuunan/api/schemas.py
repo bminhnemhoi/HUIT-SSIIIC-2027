@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
 from cuunan.nlp.normalize import strip_invisible
@@ -40,6 +40,14 @@ class MessageOut(BaseModel):
     state: str
     priority: str | None
     merged: bool
+
+
+class ReasonIn(BaseModel):
+    """Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class PriorityIn(BaseModel):

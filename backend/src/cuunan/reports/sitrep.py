@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 from cuunan.domain.enums import IncidentState, Priority, Vulnerable
 from cuunan.domain.models import Incident, Team
+from cuunan.ledger import DecisionLedger, LedgerIntegrityError
 
 S = IncidentState
 _OPEN = set(IncidentState) - {S.RESOLVED, S.REJECTED}
@@ -61,7 +62,51 @@ _VUL_VI = {
 }
 
 
-def sitrep_text(n: dict[str, Any], area: str = "[địa bàn]") -> str:
+class Anchor(TypedDict):
+    """Neo đầu chuỗi (F02 T039, data-model.md mục 6): số thứ tự và băm của bản ghi cuối lúc lập báo cáo."""
+
+    seq: int
+    hash: str
+
+
+AnchorStatus = Literal["ok", "missing", "mismatch"]
+
+_ANCHOR_VI: dict[str, str] = {"missing": "thiếu bản ghi #{seq}", "mismatch": "băm khác"}
+
+
+def ledger_anchor(ledger: DecisionLedger) -> Anchor | None:
+    """Neo của nhật ký hiện tại; nhật ký rỗng thì không có neo."""
+    last = ledger.last()
+    return None if last is None else {"seq": last.seq, "hash": last.hash}
+
+
+def check_anchor(ledger: DecisionLedger, anchor: Anchor) -> AnchorStatus:
+    """Đối chiếu một neo đã công bố với nhật ký hiện tại (contracts/ledger-canonical-form.md mục 4).
+
+    ``missing``: chuỗi ngắn hơn ``seq + 1`` (bị cắt đuôi). ``mismatch``: bản ghi ở ``seq`` có băm khác (bị viết lại,
+    hoặc cắt rồi ghi tiếp), hoặc chuỗi không còn hợp lệ. Chỉ ``ok`` mới là khớp.
+    """
+    try:
+        ledger.verify()
+    except LedgerIntegrityError:
+        return "mismatch"
+    entry = ledger.at(anchor["seq"])
+    if entry is None:
+        return "missing"
+    return "ok" if entry.hash == anchor["hash"].lower() else "mismatch"
+
+
+def anchor_message_vi(anchor: Anchor, status: AnchorStatus) -> str:
+    if status == "ok":
+        return "nhật ký khớp neo"
+    return f"nhật ký không khớp neo #{anchor['seq']} ({_ANCHOR_VI[status].format(seq=anchor['seq'])})"
+
+
+def anchor_line_vi(anchor: Anchor) -> str:
+    return f"Neo nhật ký: #{anchor['seq']} · {anchor['hash'][:12]}…"
+
+
+def sitrep_text(n: dict[str, Any], area: str = "[địa bàn]", anchor: Anchor | None = None) -> str:
     p = n["by_priority"]
     lines = [
         f"BÁO CÁO NHANH TÌNH HÌNH CỨU NẠN — {area}",
@@ -89,4 +134,6 @@ def sitrep_text(n: dict[str, Any], area: str = "[địa bàn]") -> str:
         "",
         "Số liệu tính trực tiếp từ hệ thống; bản nháp cần Chỉ huy ký duyệt trước khi gửi (POL-006).",
     ]
+    if anchor is not None:  # AC-F02-15: neo rời hệ thống cùng bản in; cắt hay viết lại nhật ký sau đó đều lộ
+        lines.append(anchor_line_vi(anchor))
     return "\n".join(lines)

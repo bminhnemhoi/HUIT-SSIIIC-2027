@@ -103,6 +103,7 @@ def test_start_refused_on_used_store_or_backward_clock(settings, data_dir):
         with pytest.raises(ReplayConflictError, match=USED_STORE):
             attempt(ReplayRunner(first))
     assert _snapshot(first) == before
+    first.ledger.close()  # tiến trình cũ đã tắt: nhả tệp kho nhật ký (Windows không chuyển được tệp đang mở)
 
     # Máy chủ khởi động lại với nhật ký ghi ra tệp: kho trống nhưng nhật ký còn bản ghi lúc 08:00 12/12/2026, muộn hơn
     # giờ gốc 19/11/2025 của kịch bản. Phát lại sẽ làm thời điểm trong nhật ký lùi: từ chối, không đổi gì.
@@ -143,8 +144,14 @@ def test_bookkeeping_lines_do_not_count_as_a_backward_clock(center, data_dir):
 def test_any_other_late_entry_refuses_the_replay(center, data_dir, action):
     """Bản ghi của người (ghi đè, lời từ chối của cổng chính sách) và của hệ thống đều mang thời điểm thật."""
     sc = scenario(data_dir, [0])
+    # bản ghi đổi mức của người phải mang người duyệt và băm đầu vào (F02 D4, D5)
+    evidence = {"approver_id": "t", "inputs_hash": "0" * 64} if action == "PRIORITY_OVERRIDE" else {}
     center.ledger.append(
-        actor_kind=ActorKind.HUMAN, actor_id="t", action=action, at=sc.base_time + timedelta(seconds=1)
+        actor_kind=ActorKind.HUMAN,
+        actor_id="t",
+        action=action,
+        at=sc.base_time + timedelta(seconds=1),
+        **evidence,
     )
     with pytest.raises(ReplayConflictError, match=BACKWARD):
         ReplayRunner(center).run_sync(sc)

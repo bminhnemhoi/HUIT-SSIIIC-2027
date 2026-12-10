@@ -13,41 +13,159 @@ import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
-from cuunan.domain.models import DecisionLogEntry
+from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
+from cuunan.ledger.store import SqliteLedgerStore, SyncMode, is_store_path
 
+# Phiên bản dạng chuẩn hóa (contracts/ledger-canonical-form.md); đổi băm của bản ghi đã có thì phải tăng, kèm ADR.
+CANONICAL_VERSION = "1"
 GENESIS = "0" * 64
 
+# Loại lỗi toàn vẹn (specs/002-decision-ledger/data-model.md mục 6); ``column_mismatch`` chỉ có ở kho SQLite.
+BreakReason = Literal["seq_gap", "prev_mismatch", "hash_mismatch", "column_mismatch", "parse_error"]
 
-def _canonical(data: dict[str, Any]) -> bytes:
+
+def _canonical(data: Any) -> bytes:
     return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str).encode()
 
 
-def _digest(entry_without_hash: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical(entry_without_hash)).hexdigest()
+def _digest(body: dict[str, Any]) -> str:
+    """Băm dạng chuẩn hóa phiên bản 1 (contracts/ledger-canonical-form.md mục 2) của một bản ghi đã bỏ ``hash``."""
+    kept = {k: v for k, v in body.items() if not (k in OPTIONAL_HASH_KEYS and v is None)}
+    return hashlib.sha256(_canonical(kept)).hexdigest()
+
+
+def entry_hash(entry: DecisionLogEntry) -> str:
+    """Băm của một bản ghi, tính lại từ chính nội dung của nó."""
+    return _digest(entry.model_dump(mode="json", exclude={"hash"}))
+
+
+def inputs_hash(obj: Any) -> str:
+    """F02 D4: SHA-256 dạng chuẩn hóa của đầu vào quyết định (đối tượng đã ở dạng JSON, ví dụ ``model_dump(mode="json")``)."""
+    return hashlib.sha256(_canonical(obj)).hexdigest()
 
 
 class LedgerIntegrityError(RuntimeError):
-    pass
+    """Chuỗi băm đứt. ``seq`` là số thứ tự đứt đầu tiên (đếm từ 0), ``reason`` là loại lỗi của mục 6."""
+
+    def __init__(self, seq: int, reason: BreakReason, detail: str = "") -> None:
+        self.seq = seq
+        self.reason: BreakReason = reason
+        super().__init__(f"chuỗi băm đứt tại số thứ tự {seq} ({detail or reason})")
+
+
+def verify_lines(lines: list[str]) -> list[str]:
+    """Kiểm một chuỗi đọc từ kho lưu (mỗi dòng một bản ghi JSON) như một bên kiểm chứng độc lập; trả băm từng bản ghi.
+
+    Chỉ dùng thư viện chuẩn và đúng các bước của contracts/ledger-canonical-form.md mục 2, 3: không dựng
+    ``DecisionLogEntry``, nên bản ghi bị sửa thành sai kiểu vẫn được báo đúng số thứ tự.
+    """
+    hashes: list[str] = []
+    prev = GENESIS
+    for i, line in enumerate(lines):
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError:
+            raise LedgerIntegrityError(i, "parse_error", "dòng không đọc được") from None
+        if not isinstance(raw, dict) or not {"seq", "prev_hash", "hash"} <= raw.keys():
+            raise LedgerIntegrityError(i, "parse_error", "thiếu seq, prev_hash hoặc hash")
+        action = raw.get("action", "?")
+        if raw["seq"] != i:
+            raise LedgerIntegrityError(i, "seq_gap", f"{action}: số thứ tự ghi là {raw['seq']}")
+        if raw["prev_hash"] != prev:
+            raise LedgerIntegrityError(i, "prev_mismatch", f"{action}: không nối với bản ghi trước")
+        if _digest({k: v for k, v in raw.items() if k != "hash"}) != raw["hash"]:
+            raise LedgerIntegrityError(i, "hash_mismatch", f"{action}: nội dung khác băm")
+        prev = raw["hash"]
+        hashes.append(prev)
+    return hashes
 
 
 class DecisionLedger:
-    """Nhật ký trong bộ nhớ, tùy chọn ghi kèm ra file JSONL để giữ qua các lần chạy."""
+    """Nhật ký trong bộ nhớ, tùy chọn lưu bền để giữ qua các lần chạy.
 
-    def __init__(self, path: Path | None = None) -> None:
+    ``path`` đuôi ``.sqlite3`` dùng kho chỉ ghi thêm có trigger (F02 T016); đuôi khác là tệp JSONL ghi thêm (GĐ0 cũ, và
+    là định dạng của tệp lưu trữ khi xoay chuỗi). ``legacy`` là tệp JSONL cũ, nhập một lần vào kho còn rỗng. Mở kho là
+    kiểm cả chuỗi trước khi nhận ghi mới (AC-F02-06): chuỗi đứt thì từ chối, báo số thứ tự đứt.
+    """
+
+    def __init__(
+        self, path: Path | None = None, *, legacy: Path | None = None, sync: SyncMode = "NORMAL"
+    ) -> None:
         self._entries: list[DecisionLogEntry] = []
+        self._keys: dict[str, int] = {}  # idempotency_key → seq của chuỗi hiện tại (D12)
         self._lock = threading.Lock()
+        self._path: Path | None = None
+        self._store: SqliteLedgerStore | None = None
+        self._sync: SyncMode = sync
+        if path is not None and is_store_path(path):
+            self._store = SqliteLedgerStore(path, sync=sync)
+            try:
+                self._import_legacy(legacy)
+                lines = self._store.lines()
+                self._store_hashes()
+            except BaseException:
+                self._store.close()  # nhả tệp kho: không giữ khóa trên một chuỗi bị từ chối
+                raise
+            self._entries = [
+                DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
+            ]
+            self._index_keys()
+            return
         self._path = path
         if path is not None and path.exists():
-            with path.open(encoding="utf-8") as fh:
-                for line in fh:
-                    if line.strip():
-                        self._entries.append(DecisionLogEntry.model_validate_json(line))
-            self.verify()
+            lines = self._read_lines(path)
+            verify_lines(lines)
+            self._entries = [
+                DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
+            ]
+            self._index_keys()
+
+    def _index_keys(self) -> None:
+        self._keys = {e.idempotency_key: e.seq for e in self._entries if e.idempotency_key is not None}
+
+    def find(self, idempotency_key: str) -> DecisionLogEntry | None:
+        """Bản ghi mang khóa chống lặp này trong chuỗi hiện tại, hoặc ``None``."""
+        with self._lock:
+            seq = self._keys.get(idempotency_key)
+            return None if seq is None else self._entries[seq]
+
+    def _import_legacy(self, legacy: Path | None) -> None:
+        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ."""
+        store = self._store
+        if store is None or legacy is None or not legacy.exists() or not store.is_empty():
+            return
+        lines = self._read_lines(legacy)
+        verify_lines(lines)  # chuỗi cũ đứt thì không nhập; tệp giữ nguyên làm bằng chứng
+        for line in lines:
+            store.insert(DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY))
+        legacy.replace(legacy.with_name(legacy.name + ".da-nhap"))
+
+    def _store_hashes(self) -> list[str]:
+        """Kiểm chuỗi trong kho; báo lỗi ở số thứ tự nhỏ nhất giữa lỗi băm và cột lệch ``entry_json``."""
+        assert self._store is not None
+        chain_error: LedgerIntegrityError | None = None
+        hashes: list[str] = []
+        try:
+            hashes = verify_lines(self._store.lines())
+        except LedgerIntegrityError as exc:
+            chain_error = exc
+        column = self._store.first_column_mismatch()
+        if column is not None and (chain_error is None or column < chain_error.seq):
+            raise LedgerIntegrityError(column, "column_mismatch", "cột tách riêng khác nội dung bản ghi")
+        if chain_error is not None:
+            raise chain_error
+        return hashes
+
+    def close(self) -> None:
+        """Đóng kho (nếu có). Nhật ký trong bộ nhớ vẫn đọc được; ghi tiếp sau khi đóng là lỗi."""
+        with self._lock:
+            if self._store is not None:
+                self._store.close()
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -69,9 +187,26 @@ class DecisionLedger:
         payload: dict[str, Any] | None = None,
         model_version: str | None = None,
         at: datetime | None = None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
+        """Ghi một bản ghi. Có ``idempotency_key`` mà khóa đã có trong chuỗi thì trả bản ghi cũ, không ghi mới (D12)."""
         with self._lock:
-            return self._append(actor_kind, actor_id, action, incident_id, payload, model_version, at)
+            if idempotency_key is not None and (seq := self._keys.get(idempotency_key)) is not None:
+                return self._entries[seq]
+            return self._append(
+                actor_kind,
+                actor_id,
+                action,
+                incident_id,
+                payload,
+                model_version,
+                at,
+                approver_id,
+                inputs_hash,
+                idempotency_key,
+            )
 
     def _append(
         self,
@@ -82,8 +217,40 @@ class DecisionLedger:
         payload: dict[str, Any] | None,
         model_version: str | None,
         at: datetime | None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
-        """Ghi một dòng; bên gọi đang giữ ``_lock``."""
+        """Ghi một dòng; bên gọi đang giữ ``_lock``. Trình kiểm tra ngữ nghĩa của bản ghi chạy ở đây (F02 D4, D5)."""
+        entry = self._draft(
+            actor_kind,
+            actor_id,
+            action,
+            incident_id,
+            payload,
+            model_version,
+            at,
+            approver_id,
+            inputs_hash,
+            idempotency_key,
+        )
+        self._commit(entry)
+        return entry
+
+    def _draft(
+        self,
+        actor_kind: ActorKind,
+        actor_id: str,
+        action: str,
+        incident_id: str | None,
+        payload: dict[str, Any] | None,
+        model_version: str | None,
+        at: datetime | None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> DecisionLogEntry:
+        """Dựng bản ghi kế tiếp (số thứ tự, băm trước, băm) mà chưa ghi ở đâu."""
         draft = DecisionLogEntry(
             seq=len(self._entries),
             at=at or datetime.now(UTC),
@@ -96,18 +263,26 @@ class DecisionLedger:
             payload=redact_payload(payload or {}),
             ruleset_version=RULESET_VERSION,
             model_version=model_version,
+            approver_id=approver_id,
+            inputs_hash=inputs_hash,
+            idempotency_key=idempotency_key,
             prev_hash=self.head,
             hash="",
         )
         # Băm đúng dạng JSON sẽ được lưu, để verify() tính lại ra cùng kết quả.
-        digest = _digest(draft.model_dump(mode="json", exclude={"hash"}))
-        entry = draft.model_copy(update={"hash": digest})
-        self._entries.append(entry)
-        if self._path is not None:
+        return draft.model_copy(update={"hash": entry_hash(draft)})
+
+    def _commit(self, entry: DecisionLogEntry) -> None:
+        """Ghi vào kho lưu trước, rồi mới thêm vào bộ nhớ: ghi lỗi thì bản trong bộ nhớ không đi trước kho."""
+        if self._store is not None:
+            self._store.insert(entry)
+        elif self._path is not None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             with self._path.open("a", encoding="utf-8") as fh:
                 fh.write(entry.model_dump_json() + "\n")
-        return entry
+        self._entries.append(entry)
+        if entry.idempotency_key is not None:
+            self._keys[entry.idempotency_key] = entry.seq
 
     def rotate(
         self,
@@ -135,7 +310,9 @@ class DecisionLedger:
                 raise FileExistsError(archive)
             archive.parent.mkdir(parents=True, exist_ok=True)
             live = self._path
-            if live is not None and live.exists():
+            if self._store is not None:
+                self._rotate_store(archive, closing)
+            elif live is not None and live.exists():
                 live.replace(archive)  # bước có thể lỗi đi trước mọi dòng mới
                 if closing is not None:
                     self._path = archive
@@ -165,7 +342,58 @@ class DecisionLedger:
                 "archive": archive.name,
             }
             self._entries = []
+            self._keys = {}  # khóa chống lặp thuộc từng chuỗi
             return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
+
+    def _rotate_store(self, archive: Path, closing: dict[str, Any] | None) -> None:
+        """Xoay chuỗi khi dùng kho: niêm tệp kho cũ cạnh ``archive`` và mở kho mới; bên gọi giữ ``_lock``.
+
+        Thứ tự giữ đúng bảo đảm của bản JSONL: bước có thể lỗi (chuyển tệp kho) đi trước mọi dòng mới; dòng khép chuỗi
+        chỉ vào kho đã niêm và tệp ``archive``; lỗi ở bất kỳ bước nào thì trả mọi thứ về như trước khi gọi.
+        """
+        assert self._store is not None
+        live = self._store.path
+        sealed = archive.with_suffix(".sqlite3")
+        if sealed.exists():
+            raise FileExistsError(sealed)
+        tail = [self._closing_entry(closing)] if closing is not None else []
+        self._store.close()
+        try:
+            live.replace(sealed)
+        except BaseException:
+            self._store = SqliteLedgerStore(
+                live, sync=self._sync
+            )  # tệp không đổi chỗ: chuỗi đang dùng như cũ
+            raise
+        try:
+            with archive.open("x", encoding="utf-8") as fh:
+                fh.writelines(e.model_dump_json() + "\n" for e in [*self._entries, *tail])
+            old = SqliteLedgerStore(sealed, sync=self._sync)
+            try:
+                for entry in tail:
+                    old.insert(entry)
+            finally:
+                old.close()
+        except BaseException:
+            archive.unlink(missing_ok=True)
+            sealed.replace(live)  # dòng khép chuỗi chưa vào kho: kho trở về như cũ
+            self._store = SqliteLedgerStore(live, sync=self._sync)
+            raise
+        self._entries.extend(tail)
+        self._store = SqliteLedgerStore(live, sync=self._sync)  # kho mới, rỗng, cho chuỗi mới
+
+    def _closing_entry(self, closing: dict[str, Any]) -> DecisionLogEntry:
+        return self._draft(
+            closing["actor_kind"],
+            closing["actor_id"],
+            closing["action"],
+            closing.get("incident_id"),
+            closing.get("payload"),
+            closing.get("model_version"),
+            closing.get("at"),
+            closing.get("approver_id"),
+            closing.get("inputs_hash"),
+        )
 
     def _append_closing(self, closing: dict[str, Any]) -> None:
         n = len(self._entries)
@@ -178,20 +406,83 @@ class DecisionLedger:
                 closing.get("payload"),
                 closing.get("model_version"),
                 closing.get("at"),
+                closing.get("approver_id"),
+                closing.get("inputs_hash"),
             )
         except BaseException:
             del self._entries[n:]  # dòng đã vào bộ nhớ mà chưa ghi được ra tệp
             raise
 
+    @staticmethod
+    def _read_lines(path: Path) -> list[str]:
+        with path.open(encoding="utf-8") as fh:
+            return [line for line in fh if line.strip()]
+
     def verify(self) -> bool:
-        """Kiểm tra toàn chuỗi; ném LedgerIntegrityError ở dòng đầu tiên bị sửa."""
+        """Kiểm toàn chuỗi; ném ``LedgerIntegrityError`` mang số thứ tự đứt đầu tiên và loại lỗi (F02 T015).
+
+        Có tệp lưu thì đọc lại tệp, nên can thiệp vào kho bị bắt mà không cần khởi động lại (AC-F02-01, AC-F02-05).
+        Bản trong bộ nhớ là neo: tệp tự khớp nhưng khác bản đã ghi (sửa rồi tính lại mọi băm phía sau, cắt đuôi, thêm
+        bản ghi lạ) vẫn bị báo ở số thứ tự khác nhau đầu tiên.
+        """
+        with self._lock:
+            return self._verify_locked()
+
+    def verified_snapshot(self) -> list[DecisionLogEntry]:
+        """Kiểm chứng rồi chốt danh sách bản ghi trong cùng một lần giữ khóa (xuất nhật ký, F02 T035).
+
+        Bản ghi ghi sau lúc chốt không vào danh sách; chuỗi đứt thì ném ``LedgerIntegrityError`` như ``verify()``.
+        """
+        with self._lock:
+            self._verify_locked()
+            return list(self._entries)
+
+    def last(self) -> DecisionLogEntry | None:
+        with self._lock:
+            return self._entries[-1] if self._entries else None
+
+    def at(self, seq: int) -> DecisionLogEntry | None:
+        """Bản ghi có số thứ tự ``seq`` trong chuỗi hiện tại, hoặc ``None`` nếu chuỗi ngắn hơn."""
+        with self._lock:
+            return self._entries[seq] if 0 <= seq < len(self._entries) else None
+
+    def _verify_locked(self) -> bool:
+        memory = self._verify_memory()
+        if self._store is not None:
+            stored = self._store_hashes()
+        elif self._path is not None and self._path.exists():
+            stored = verify_lines(self._read_lines(self._path))
+        else:
+            return True
+        for i, (kept, found) in enumerate(zip(memory, stored, strict=False)):
+            if kept != found:
+                raise LedgerIntegrityError(i, "hash_mismatch", "tệp lưu khác bản đã ghi")
+        if len(stored) < len(memory):
+            raise LedgerIntegrityError(len(stored), "seq_gap", "tệp lưu thiếu bản ghi")
+        if len(stored) > len(memory):
+            raise LedgerIntegrityError(len(memory), "seq_gap", "tệp lưu có bản ghi không do hệ thống ghi")
+        return True
+
+    def _verify_memory(self) -> list[str]:
         prev = GENESIS
         for i, e in enumerate(self._entries):
-            body = e.model_dump(mode="json", exclude={"hash"})
-            if e.seq != i or e.prev_hash != prev or _digest(body) != e.hash:
-                raise LedgerIntegrityError(f"chuỗi băm đứt tại dòng {i} ({e.action})")
+            if e.seq != i:
+                raise LedgerIntegrityError(i, "seq_gap", e.action)
+            if e.prev_hash != prev:
+                raise LedgerIntegrityError(i, "prev_mismatch", e.action)
+            if entry_hash(e) != e.hash:
+                raise LedgerIntegrityError(i, "hash_mismatch", e.action)
             prev = e.hash
-        return True
+        return [e.hash for e in self._entries]
+
+    def check(self) -> dict[str, Any]:
+        """Kết quả kiểm chứng có cấu trúc cho API và ``/health`` (data-model.md mục 6, contracts/ledger-api.md mục 2)."""
+        result: dict[str, Any] = {"valid": True, "entries": len(self), "head": self.head}
+        try:
+            self.verify()
+        except LedgerIntegrityError as exc:
+            result.update(valid=False, broken_seq=exc.seq, reason=exc.reason, error=str(exc))
+        return result
 
     def for_incident(self, incident_id: str) -> list[DecisionLogEntry]:
         return [e for e in self._entries if e.incident_id == incident_id]
