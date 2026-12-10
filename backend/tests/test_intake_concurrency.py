@@ -245,3 +245,55 @@ def test_over_http_the_desk_answers_while_a_message_is_extracting(settings, monk
         assert "làm mới" in r.json()["detail"]
         assert client.get("/api/incidents").json() == []
         assert client.get("/health").json()["ledger_valid"] is True
+
+
+RELATIVE_P2 = (
+    "Nhà bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
+    " Em ở Sài Gòn không về được"
+)
+VICTIM_P2 = (
+    "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống và thuốc cho bà"
+)
+
+
+def test_a_tick_during_extraction_does_not_mark_stale_or_message_the_citizen(settings, clock):
+    """Rà soát r4: tác vụ nền I4/I5 chạy khi một tin đã nhận còn đang trích xuất (ngoài khóa) thấy sự vụ thiếu tin đó.
+
+    Người thân báo hộ lúc T0; lúc T0+6h01 chính người dân nhắn. Nếu I5 chạy giữa lúc tin của người dân đang trích xuất,
+    sự vụ từng bị đưa sang STALE và người dân nhận tin "còn nguy hiểm không" dù vừa nhắn. Kết quả phải giống như xử lý
+    lần lượt (tiếp nhận rồi mới tick): sự vụ ở TRIAGED, không có tin gửi đi.
+    """
+    from cuunan.domain.enums import SenderKind
+
+    center = CommandCenter(settings, use_configured_client=False, clock=clock)
+    first = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert first.priority == "P2"
+    clock.advance(
+        hours=6, minutes=1
+    )  # trình phát lại đặt đồng hồ tới giờ của tin kế tiếp trước khi tiếp nhận
+
+    entered, release = threading.Event(), threading.Event()
+    real = center.extraction.extract
+
+    def slow(msg):  # type: ignore[no-untyped-def]
+        entered.set()
+        assert release.wait(10)
+        return real(msg)
+
+    center.extraction.extract = slow  # type: ignore[method-assign]
+    sent_before = len(center.store.outbox)
+    results: list[IngestResult] = []
+    worker = threading.Thread(
+        target=lambda: results.append(center.ingest(VICTIM_P2, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN))
+    )
+    worker.start()
+    assert entered.wait(10)
+    center.tick()  # một lượt của tác vụ nền, đúng lúc tin đang trích xuất
+    release.set()
+    worker.join(10)
+    center.tick()  # lượt tick của trình phát lại sau khi tiếp nhận
+
+    assert results[0].incident_id == first.incident_id
+    assert center.incident(first.incident_id).state.value == "TRIAGED"
+    assert "STATE:TRIAGED->STALE" not in [e.action for e in center.ledger.for_incident(first.incident_id)]
+    assert [m.template_id for m in center.store.outbox[sent_before:]] == []
