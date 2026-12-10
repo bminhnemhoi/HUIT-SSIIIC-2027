@@ -1,0 +1,71 @@
+// Hình 3.1 — Kiến trúc tổng thể (docs/kien-truc/README.md mục 1–2; backend/src/cuunan; web/src).
+// 
+// Đối chiếu mã: cổng người dân là trang web/src/app/(public)/gui-yeu-cau, bàn trực là nhóm (console) dùng MapLibre với
+// nền /tiles/vn-dak-lak.pmtiles; API FastAPI + SSE ở api/; máy trạng thái domain/state_machine.py, ba đồ thị ở graph/,
+// điều phối ở service/center.py; các bước nlp, extraction, geo, fusion, triage, dispatch; cổng policy/ (7 luật);
+// nhật ký ledger/ ghi tệp JSONL; kho trong bộ nhớ store/memory.py; kho PII riêng (PiiVault ở nlp/normalize.py);
+// Postgres + PostGIS + pgvector theo infra/db/schema.sql cho thí điểm; LLM qua Ollama cục bộ hoặc đám mây (POL-003
+// chặn nội dung còn SĐT, email); reports/ sinh báo cáo nhanh và CAP 1.2, gửi ra ngoài cần chỉ huy duyệt (POL-006).
+// Nét đứt xám: chưa cài đặt ở GĐ0 hoặc tùy chọn. Nét chấm: đọc tệp cục bộ.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,422", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F4F4F4 P 4 0.0 422.0 166.0 422.0 166.0 358.0 0.0 358.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F4F4F4 P 4 174.0 422.0 456.0 422.0 456.0 358.0 174.0 358.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#2F5D8A C 7 -#EEF4FB P 4 0.0 338.0 456.0 338.0 456.0 172.0 0.0 172.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F4F4F4 P 4 0.0 134.0 128.0 134.0 128.0 20.0 0.0 20.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F4F4F4 P 4 136.0 134.0 372.0 134.0 372.0 20.0 136.0 20.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F4F4F4 P 4 380.0 134.0 456.0 134.0 456.0 20.0 380.0 20.0 S 6 -dashed S 17 -setlinewidth(0.9) c 7 -#7F7F7F L 2 4.0 8.0 28.0 8.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  t_in [pos="83.0,412.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="154" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Kênh vào</B></TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  replay [pos="44.0,382.0!", label=<Trình phát lại<BR/>kịch bản <FONT POINT-SIZE="9.5">(replay/)</FONT>>];
+  chan [pos="125.0,382.0!", label=<Zalo, SMS,<BR/>tổng đài (GĐ1)>, style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#555555"];
+  t_ui [pos="315.0,412.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="270" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Trình duyệt</B></TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  portal [pos="217.0,382.0!", label=<Cổng người dân<BR/><FONT POINT-SIZE="9.5">/gui-yeu-cau</FONT>>];
+  desk [pos="314.0,382.0!", label=<Bàn trực xã<BR/><FONT POINT-SIZE="9.5">Next.js + MapLibre</FONT>>];
+  tiles [pos="410.0,382.0!", label=<Nền bản đồ<BR/>PMTiles cục bộ>, shape="folder", style="filled", fillcolor="white", fontsize="10"];
+  t_be [pos="228.0,328.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="444" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Backend cuunan</B> (Python 3.12)</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  admin [pos="64.0,294.0!", label=<Bảng đơn vị<BR/>hành chính>, shape="folder", style="filled", fillcolor="white", fontsize="10"];
+  api [pos="228.0,300.0!", label=<API FastAPI + SSE<BR/><FONT POINT-SIZE="9.5">(api/)</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  steps [pos="64.0,240.0!", label=<Các bước xử lý<BR/><FONT POINT-SIZE="9.5">nlp, extraction, geo,<BR/>fusion, triage, dispatch</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  sm [pos="228.0,240.0!", label=<Máy trạng thái +<BR/>đồ thị LangGraph<BR/><FONT POINT-SIZE="9.5">(service/, domain/, graph/)</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  policy [pos="410.0,240.0!", label=<Cổng chính sách<BR/><FONT POINT-SIZE="9.5">(policy/, 7 luật)</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  ledger [pos="322.0,190.0!", label=<Nhật ký chuỗi băm <FONT POINT-SIZE="9.5">(ledger/)</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  t_model [pos="64.0,30.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="116" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Mô hình</B></TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  ollama [pos="64.0,108.0!", label=<Ollama cục bộ<BR/>(tùy chọn)>, style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#555555"];
+  cloud [pos="64.0,64.0!", label=<LLM đám mây: chỉ khi<BR/>ONLINE, sau khi che PII>, fontsize="10", style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#555555"];
+  t_store [pos="254.0,30.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="224" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Lưu trữ</B></TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  pii [pos="176.0,104.0!", label=<Kho PII<BR/>riêng>, shape="cylinder", style="filled", fillcolor="white", fontsize="10"];
+  mem [pos="250.0,104.0!", label=<Kho trong<BR/>bộ nhớ (GĐ0)>, shape="cylinder", style="filled", fillcolor="white", fontsize="10"];
+  jsonl [pos="330.0,104.0!", label=<Tệp nhật ký<BR/>JSONL>, shape="cylinder", style="filled", fillcolor="white", fontsize="10"];
+  pg [pos="290.0,50.0!", label=<Postgres + PostGIS<BR/>+ pgvector (thí điểm)>, shape="cylinder", fontsize="9.5", style="dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#555555"];
+  t_out [pos="418.0,30.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="64" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Tệp ra</B></TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  sitrep [pos="418.0,108.0!", label="Báo cáo nhanh", shape="note", style="filled", fillcolor="white", fontsize="10"];
+  cap [pos="418.0,68.0!", label="CAP 1.2 XML", shape="note", style="filled", fillcolor="white", fontsize="10"];
+  replay -> api;
+  chan -> api [style="dashed", color="#7F7F7F"];
+  portal -> api;
+  desk -> api [dir="both"];
+  l_http [pos="236.0,348.0!", label="HTTP", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_sse [pos="318.0,348.0!", label="HTTP, SSE", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  tiles -> desk [style="dotted", arrowhead="none", color="#555555"];
+  admin -> steps [style="dotted", arrowhead="none", color="#555555"];
+  api -> sm;
+  sm -> steps;
+  sm -> policy;
+  sm -> ledger;
+  policy -> ledger;
+  l_led [pos="322.0,214.0!", label="ghi từng bước", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  sm -> mem;
+  steps -> pii [tailport="se", headport="n"];
+  ledger -> jsonl;
+  mem -> pg [style="dashed", color="#7F7F7F"];
+  l_gd1 [pos="234.0,74.0!", label="GĐ1", fontsize="9.5", fontcolor="#555555", shape="plaintext", style="", margin="0", width="0", height="0"];
+  w_model [pos="64.0,134.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  steps -> w_model [style="dashed", color="#7F7F7F"];
+  l_model [pos="31.0,153.0!", label=<tùy chọn;<BR/>đám mây qua<BR/>POL-003>, fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  w_out [pos="410.0,134.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  policy -> w_out [tailport="s"];
+  l_out [pos="370.0,153.0!", label=<gửi ra ngoài:<BR/>chỉ huy duyệt<BR/>(POL-006)>, fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lg1 [pos="107.0,8.0!", label="chưa cài đặt ở GĐ0 hoặc tùy chọn\l", fontsize="9.5", fixedsize="true", width="2.083", height="0.2", shape="plaintext", style="", margin="0"];
+  lg_a [pos="196.0,8.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  lg_b [pos="220.0,8.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  lg_a -> lg_b [style="dotted", arrowhead="none", color="#555555"];
+  lg2 [pos="299.0,8.0!", label="đọc tệp dữ liệu cục bộ\l", fontsize="9.5", fixedsize="true", width="2.083", height="0.2", shape="plaintext", style="", margin="0"];
+}

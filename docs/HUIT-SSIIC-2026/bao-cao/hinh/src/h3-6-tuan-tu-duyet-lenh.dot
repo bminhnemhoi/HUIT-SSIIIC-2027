@@ -1,0 +1,71 @@
+// Hình 3.4 — Sơ đồ tuần tự: người chỉ huy duyệt lệnh điều động (có nhánh bị chặn 403).
+// 
+// Bám mã: api/routes (POST /api/dispatch/{plan_id}/decision); service/center.py decide_plan() kiểm POL-004
+// (GIAO_NHIEM_VU) TRƯỚC khi tiếp tục đồ thị, nên sai quyền thì đồ thị vẫn đứng ở interrupt(); apply_plan_decision()
+// kiểm lại POL-004 cho từng lệnh, chuyển PROPOSED → ASSIGNED qua transition() (bất biến I1), mỗi chuyển ghi một mục
+// nhật ký, cuối cùng ghi PLAN:DA_DUYET và phát sự kiện plan.decided; policy/engine.py ghi POLICY:CHAN khi chặn.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,484,416", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.9) c 7 -#C0392B C 7 -#FDF1EF P 4 8.0 318.0 476.0 318.0 476.0 248.0 8.0 248.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#2F5D8A C 7 -#F4F8FC P 4 8.0 240.0 476.0 240.0 476.0 30.0 8.0 30.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 44.0 369.0 44.0 16.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 123.0 369.0 123.0 16.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 202.0 369.0 202.0 16.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 281.0 369.0 281.0 16.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 360.0 369.0 360.0 16.0 S 6 -dashed S 17 -setlinewidth(0.8) c 7 -#7F7F7F L 2 439.0 369.0 439.0 16.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  h_web [pos="44.0,386.0!", label=<Người chỉ huy<BR/>(trình duyệt)>, fillcolor="#FDE7C8", color="#B86E00", fontsize="10", width="0.95"];
+  h_api [pos="123.0,386.0!", label=<API<BR/>(FastAPI)>, fillcolor="#DCEBFA", color="#2F5D8A", fontsize="10", width="0.95"];
+  h_pol [pos="202.0,386.0!", label=<Cổng luật<BR/>chính sách>, fillcolor="#DCEBFA", color="#2F5D8A", fontsize="10", width="0.95"];
+  h_sm [pos="281.0,386.0!", label=<Đồ thị điều động,<BR/>máy trạng thái>, fillcolor="#DCEBFA", color="#2F5D8A", fontsize="10", width="0.95"];
+  h_led [pos="360.0,386.0!", label=<Nhật ký<BR/>chuỗi băm>, fillcolor="#DCEBFA", color="#2F5D8A", fontsize="10", width="0.95"];
+  h_sse [pos="439.0,386.0!", label=<Luồng sự kiện<BR/>(SSE)>, fillcolor="#DCEBFA", color="#2F5D8A", fontsize="10", width="0.95"];
+  m1a [pos="44.0,354.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m1b [pos="123.0,354.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m1a -> m1b [color="#222222"];
+  t1 [pos="83.5,362.0!", label=<POST …/decision>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m2a [pos="123.0,332.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m2b [pos="202.0,332.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m2a -> m2b [color="#222222"];
+  t2 [pos="162.5,340.0!", label=<kiểm GIAO_NHIEM_VU (POL-004)>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  alt1 [pos="62.0,309.0!", label=<<FONT COLOR="#C0392B"><B>[vai khác chỉ huy]</B></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m3a [pos="202.0,292.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m3b [pos="360.0,292.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m3a -> m3b [color="#C0392B"];
+  t3 [pos="281.0,300.0!", label=<ghi POLICY:CHAN (luật, lý do)>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m4a [pos="202.0,272.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m4b [pos="123.0,272.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m4a -> m4b [color="#C0392B", style="dashed"];
+  t4 [pos="162.5,280.0!", label=<CHAN>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m5a [pos="123.0,256.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m5b [pos="44.0,256.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m5a -> m5b [color="#C0392B", style="dashed"];
+  t5 [pos="83.5,264.0!", label=<403 + mã luật, lý do>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  alt1b [pos="285.0,266.0!", label=<<I>đồ thị vẫn đứng ở interrupt()</I>>, fontsize="9", fontcolor="#C0392B", shape="plaintext", style="", margin="0", width="0", height="0"];
+  alt2 [pos="50.0,231.0!", label=<<FONT COLOR="#2F5D8A"><B>[người chỉ huy]</B></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m6a [pos="202.0,214.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m6b [pos="123.0,214.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m6a -> m6b [color="#222222", style="dashed"];
+  t6 [pos="162.5,222.0!", label=<CHO_PHEP>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m7a [pos="123.0,194.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m7b [pos="281.0,194.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m7a -> m7b [color="#222222"];
+  t7 [pos="202.0,202.0!", label=<tiếp tục từ interrupt() với quyết định>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  n8 [pos="281.0,166.0!", label=<mỗi lệnh được duyệt: kiểm lại<BR/>POL-004; PROPOSED → ASSIGNED<BR/>qua transition() (I1)>, fontsize="9", fillcolor="white", color="#7F7F7F", width="1.7777777777777777", style="filled"];
+  m9a [pos="281.0,126.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m9b [pos="360.0,126.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m9a -> m9b [color="#222222"];
+  t9 [pos="320.5,134.0!", label=<một mục cho mỗi chuyển>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m10a [pos="281.0,104.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m10b [pos="360.0,104.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m10a -> m10b [color="#222222"];
+  t10 [pos="320.5,112.0!", label=<PLAN:DA_DUYET>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m11a [pos="281.0,82.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m11b [pos="439.0,82.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m11a -> m11b [color="#222222"];
+  t11 [pos="360.0,90.0!", label=<incident.updated, plan.decided>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m12a [pos="439.0,60.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m12b [pos="44.0,60.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m12a -> m12b [color="#222222", style="dashed"];
+  t12 [pos="241.5,68.0!", label=<cập nhật màn hình>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m13a [pos="123.0,42.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m13b [pos="44.0,42.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  m13a -> m13b [color="#222222", style="dashed"];
+  t13 [pos="83.5,50.0!", label=<200 + phương án DA_DUYET>, fontsize="9.5", fontcolor="#222222", shape="plaintext", style="", margin="0", width="0", height="0"];
+}
