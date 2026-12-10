@@ -71,6 +71,7 @@ class ReplayRunner:
     ) -> None:
         with self._ctl:
             if self._busy():
+                self.center.authorize_reset(requested_by)  # không đủ quyền: 403 và có nhật ký, trước 409
                 raise ReplayConflictError(
                     "lần phát lại trước đang dừng, còn xử lý nốt một tin; thử lại sau vài giây"
                     if self._stop.is_set()
@@ -109,6 +110,7 @@ class ReplayRunner:
         """
         with self._ctl:
             if self._busy():
+                self.center.authorize_reset(requested_by)  # không đủ quyền: 403 và có nhật ký, trước 409
                 raise ReplayConflictError(
                     "Đang phát lại kịch bản: dừng phát lại trước khi làm mới dữ liệu demo"
                 )

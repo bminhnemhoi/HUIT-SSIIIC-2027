@@ -24,8 +24,8 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   khởi động lại (`N` lớn hơn seq mới nhất), dữ liệu demo vừa được làm mới, sự kiện sau `N` đã rơi khỏi bộ đệm 5000
   sự kiện, hoặc tham số tùy chọn `boot_id` khác thế hệ hiện tại. Luồng đang mở cũng nhận `stream.reset` khi làm mới.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
-  trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403). Trả 409 khi đang
-  phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
+  trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403, kể cả khi đang phát lại).
+  Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
   Nhật ký không bị xóa: dòng `DEMO_RESET` khép chuỗi, chuỗi được cất vào `.state/ledger-archive/`, chuỗi mới mở
   bằng `LEDGER:CHUOI_MOI` ghi băm cuối của chuỗi cũ. Trả `{"ok": true, "boot_id": "..."}`. Không cất được tệp
   nhật ký (ví dụ tệp đang bị chương trình khác mở) thì trả 409 với lời nhắn tiếng Việt, không có gì thay đổi, và

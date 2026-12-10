@@ -213,6 +213,12 @@ def test_reset_is_refused_while_a_replay_runs(client, data_dir):
         r = client.post("/api/demo/reset", headers=CHI_HUY)
         assert r.status_code == 409
         assert r.json()["detail"] == "Đang phát lại kịch bản: dừng phát lại trước khi làm mới dữ liệu demo"
+        # Người không đủ quyền nhận 403 (không phải 409) và lần thử được POL-007 ghi nhật ký, kể cả khi đang phát lại.
+        r = client.post("/api/demo/reset", headers=TRUC)
+        assert r.status_code == 403
+        assert "POL-007" in r.json()["detail"]
+        refused = [e for e in client.get("/api/ledger").json() if e["action"].startswith("POLICY:")]
+        assert refused[-1]["payload"]["requested"] == "LAM_MOI_DU_LIEU_DEMO"
     finally:
         client.post("/api/replay/stop", headers=CHI_HUY)
     assert client.post("/api/demo/reset", headers=CHI_HUY).status_code == 200

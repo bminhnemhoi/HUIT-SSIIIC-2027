@@ -1075,14 +1075,11 @@ class CommandCenter:
             return xml
 
     # ------------------------------------------------------------------ diễn tập
-    def reset_demo(self, actor: Actor) -> str:
-        """Làm mới dữ liệu demo (hợp đồng C4); trả ``boot_id`` của thế hệ dữ liệu mới.
+    def authorize_reset(self, actor: Actor) -> tuple[dict[str, int], PolicyDecision]:
+        """POL-007 cho lệnh làm mới dữ liệu demo; bị chặn thì ghi nhật ký và ném ``PolicyViolationError`` (API: 403).
 
-        Qua POL-007: người không đủ quyền, hoặc dữ liệu không phải diễn tập, nhận ``PolicyViolationError`` (API trả
-        403) và không có gì bị xóa. Nhật ký không bị sửa hay xóa: dòng ``DEMO_RESET`` khép chuỗi hiện tại, chuỗi được
-        cất vào ``<state_dir>/ledger-archive/``, rồi chuỗi mới mở bằng ``LEDGER:CHUOI_MOI`` ghi băm cuối của chuỗi
-        cũ. Sự vụ, tin, kế hoạch, hộp thư đi và trạng thái phiên được xóa; đội nạp lại; đồng hồ thôi theo giờ kịch
-        bản; luồng SSE đang mở nhận ``stream.reset``. Bên gọi bảo đảm không có buổi phát lại nào đang chạy.
+        Trình phát lại gọi riêng hàm này trước khi trả 409 "đang phát lại", để người không đủ quyền luôn nhận 403 và
+        lần thử của họ luôn vào nhật ký.
         """
         with self.store.lock:
             counts = {
@@ -1100,6 +1097,19 @@ class CommandCenter:
                     payload={"data_status": self.settings.cap_status, **counts},
                 )
             )
+            return counts, allowed
+
+    def reset_demo(self, actor: Actor) -> str:
+        """Làm mới dữ liệu demo (hợp đồng C4); trả ``boot_id`` của thế hệ dữ liệu mới.
+
+        Qua POL-007: người không đủ quyền, hoặc dữ liệu không phải diễn tập, nhận ``PolicyViolationError`` (API trả
+        403) và không có gì bị xóa. Nhật ký không bị sửa hay xóa: dòng ``DEMO_RESET`` khép chuỗi hiện tại, chuỗi được
+        cất vào ``<state_dir>/ledger-archive/``, rồi chuỗi mới mở bằng ``LEDGER:CHUOI_MOI`` ghi băm cuối của chuỗi
+        cũ. Sự vụ, tin, kế hoạch, hộp thư đi và trạng thái phiên được xóa; đội nạp lại; đồng hồ thôi theo giờ kịch
+        bản; luồng SSE đang mở nhận ``stream.reset``. Bên gọi bảo đảm không có buổi phát lại nào đang chạy.
+        """
+        with self.store.lock:
+            counts, allowed = self.authorize_reset(actor)
             old_boot, boot_id = self.store.boot_id, new_boot_id()
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             archive = self.settings.state_dir / "ledger-archive" / f"ledger-{stamp}-{old_boot}.jsonl"
