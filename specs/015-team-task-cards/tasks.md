@@ -153,7 +153,7 @@ kênh nhắn tin thật.
 
 - [ ] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F15 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F15 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/015-team-task-cards/quickstart.md — DoD: bước 1 và 2 đạt
-- [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 3 và 6 — specs/015-team-task-cards/quickstart.md — DoD: bước 3 đến 6 đạt
+- [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 3 và 6 — specs/015-team-task-cards/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F15 vào bảng quyền của F26 — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
 - [ ] T034 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt trang hiện trường: đủ trường của thẻ, nút "Đã tới", nút "Xem số", danh sách hộ, nhãn "mô phỏng" — web/e2e/field-card.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
 
@@ -166,7 +166,7 @@ kênh nhắn tin thật.
 - T009 · Vai E · ~1h · khóa ba nút đã có
 - T015 · Vai E · ~0.5h · khóa việc không ai thấy số
 - T021 · Vai E · ~0.5h · khóa tin "đội đang trên đường"
-- T022 · Vai E · ~0.5h · bằng chứng AC-F15-14 sau F18-T023
+- T022 · Vai E · ~0.5h · bằng chứng AC-F15-14 sau luật POL-009 của F18
 - T030 · Vai A · ~0.5h · khai báo AI
 - T031 · Vai E · ~0.5h · quickstart OFFLINE phần GĐ0
 
