@@ -119,6 +119,15 @@ def test_i4_escalated_p1_is_still_without_a_team():
     assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
 
 
+def test_i4_a_p1_a_human_rejected_is_not_overdue():
+    """Rà soát r6: người trực đã bác bỏ P1 thì không cảnh báo quá hạn (báo cáo nhanh cũng đếm 0); tin mới mâu thuẫn
+    mở lại sự vụ về TRIAGED (I6) thì nó lại tính quá hạn."""
+    inc = _inc(S.REJECTED, triage=_p1())
+    assert not p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    inc.state = S.TRIAGED
+    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+
+
 def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():
     ledger = DecisionLedger()
     commander, operator = Actor(ActorKind.HUMAN, "u", Role.CHI_HUY), Actor(ActorKind.HUMAN, "v", Role.TRUC_XA)

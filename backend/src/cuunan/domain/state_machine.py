@@ -112,11 +112,12 @@ def p1_overdue(incident: Incident, now: datetime, minutes: int) -> bool:
     """I4: sự vụ P1 chưa có đội sau ``minutes`` phút → phải cảnh báo lên trên.
 
     ESCALATED vẫn tính: đề nghị cấp trên hỗ trợ chưa phải là đã có đội tới, nên bàn trực vẫn phải
-    thấy cảnh báo. Chặt hơn câu chữ của I4, theo hướng an toàn.
+    thấy cảnh báo. Chặt hơn câu chữ của I4, theo hướng an toàn. REJECTED không tính: con người đã bác bỏ
+    (I6), báo cáo nhanh cũng không đếm; tin mới mâu thuẫn mở lại sự vụ về TRIAGED thì nó lại tính quá hạn.
     """
     if incident.triage is None or incident.triage.category != Priority.P1:
         return False
-    if incident.state in {S.ASSIGNED, S.EN_ROUTE, S.RESOLVED}:
+    if incident.state in {S.ASSIGNED, S.EN_ROUTE, S.RESOLVED, S.REJECTED}:
         return False
     return now - incident.first_reported_at > timedelta(minutes=minutes)
 
