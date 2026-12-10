@@ -25,7 +25,7 @@ phần:
    cập ngắn hạn gắn khóa bằng DPoP; bộ chiếu dựng trả lời chỉ từ danh sách trường của thỏa thuận; thùng thẻ theo đối tác và phạm vi; sổ
    lời gọi chỉ ghi thêm, nối chuỗi bằng hàm băm của F02, neo vào nhật ký quyết định; đặc tả công bố khớp mã.
 3. **Thẻ chuyển giao có duyệt**: hợp đồng trung lập `handoff/v1`; đồ thị `interop_handoff` dừng ở `interrupt()` chờ chỉ huy; luật gửi đối
-   tác mới (số do chủ F18 cấp); hộp thư đi ghi cùng giao dịch với bản duyệt, khóa chống trùng, lùi dần, chữ ký đường truyền; số liên lạc
+   tác mới (POL-019); hộp thư đi ghi cùng giao dịch với bản duyệt, khóa chống trùng, lùi dần, chữ ký đường truyền; số liên lạc
    chỉ lấy lúc gửi và không nằm trong bản lưu, checkpoint hay nhật ký.
 4. **Bộ nối kèm bản giả lập**: bốn bản giả lập (113, 112, VNDMS, trung tâm điều hành tỉnh) cài phía đối tác của hợp đồng, có chế độ lỗi;
    một bộ kiểm thử hợp đồng chạy với cả bản giả lập và bản thật ("bỏ qua" khi chưa có kết nối); nhãn "mô phỏng" và tiền tố `MP-`; bộ nối
@@ -61,7 +61,7 @@ bằng `SKIP LOCKED`. Không bảng nào có cột số điện thoại. Khóa k
 `test_sim113_flow.py`, `test_partner_registry.py`, `test_agreement_template.py`, `test_volunteer_import.py`, `test_volunteer_credibility.py`,
 `test_volunteer_perf.py` (đánh dấu `slow`), `test_referrals.py`, `test_mcp.py`, `test_interop_postgres.py` (đánh dấu `postgres`),
 `test_interop_perf.py`, `contract/test_partner_contract.py` (đều mới), cùng `conftest.py`, `partner_client.py`, `signing_cases.py`,
-`edxl_cases.py`; `backend/tests/policy/test_pol_gui_doi_tac.py` (mới); Playwright `web/e2e/interop.spec.ts` (mới); hồi quy `test_api.py`,
+`edxl_cases.py`; `backend/tests/policy/test_pol_019_gui_doi_tac.py` (mới); Playwright `web/e2e/interop.spec.ts` (mới); hồi quy `test_api.py`,
 `test_ledger.py`, `policy/test_*.py`, `test_center_flow.py`, `test_schema_sql.py`, `test_check_licenses.py`, kiểm thử của F05, F10, F17,
 F26, F35 (`test_guard.py`), `web/e2e/smoke.spec.ts`. Mọi kiểm thử chặn socket ra ngoài, trừ bản giả lập trên `127.0.0.1`; khóa sinh mới mỗi
 lần chạy. Không cần ca promptfoo mới: F36 không thêm lời nhắc hay đầu ra mô hình
@@ -138,7 +138,7 @@ kiểm ở T015 và T133.
 | CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | Hợp đồng mới `extra="forbid"` (`backend/tests/interop/test_interop_models.py::test_models_validate_agreement_fields`, T007); thân `handoff/v1` có lược đồ `additionalProperties: false` (T082); mọi tệp XML qua lược đồ chính thức trước khi rời hệ thống (`backend/tests/interop/test_packages.py::test_invalid_content_blocks_package`, T044); ca chuyển về có khóa lạ trả `FIELD_FORBIDDEN` (`backend/tests/interop/test_referrals.py::test_referral_rejections_and_p1_floor`, T127) |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | F36 không thêm trạng thái sự vụ; tin ngoài vào qua `accept()` rồi máy trạng thái (T121, T129); trạng thái đối tác gửi về không gọi hàm chuyển của F01 (`backend/tests/interop/test_handoff_status.py::test_partner_status_shown_not_applied`, T076); vòng đời thẻ, hồ sơ, khóa có bảng chuyển riêng ở data-model.md mục 5 |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | Đối tác không đặt được mức, trạng thái hay đội; sàn P1 chạy như mọi tin (T127); mức nguồn bản đồ không hạ ca P1 (`backend/tests/interop/test_volunteer_credibility.py::test_volunteer_row_indirect_source_not_lowering_p1`, T115); F36 không dùng mô hình ngôn ngữ (FR-026) |
-| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Luật gửi đối tác chín dòng theo thứ tự (`backend/tests/policy/test_pol_gui_doi_tac.py::test_rule_rows_in_order`, T073); đồ thị `interop_handoff` dừng ở `interrupt()` (T083); hộp thư đi ghi cùng giao dịch với bản duyệt, khóa chống trùng (`backend/tests/interop/test_outbox.py::test_retry_same_idempotency_key_then_call_hint`, T077); bộ nối thật chỉ chạy khi đủ điều kiện (`backend/tests/interop/test_real_adapter_guard.py::test_real_adapter_start_conditions`, T094) |
+| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | POL-019 viết kiểu danh sách cho phép, các dòng theo thứ tự (`backend/tests/policy/test_pol_019_gui_doi_tac.py::test_rule_rows_in_order`, T073); đồ thị `interop_handoff` dừng ở `interrupt()` (T083); hộp thư đi ghi cùng giao dịch với bản duyệt, khóa chống trùng (`backend/tests/interop/test_outbox.py::test_retry_same_idempotency_key_then_call_hint`, T077); bộ nối thật chỉ chạy khi đủ điều kiện (`backend/tests/interop/test_real_adapter_guard.py::test_real_adapter_start_conditions`, T094) |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Bản ghi `INTEROP:*` ở data-model.md mục 7 (T137); sổ lời gọi riêng nối chuỗi bằng hàm băm của F02, neo vào nhật ký quyết định (`backend/tests/interop/test_calllog.py::test_call_log_one_row_chain_anchor`, T058); lời gọi bị từ chối có `AUTH:TU_CHOI` (`backend/tests/interop/test_partner_api.py::test_no_scope_denied_with_log`, T053) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Ký, kiểm, kiểm lược đồ chạy không mạng (`backend/tests/interop/test_verify.py::test_pilot_key_forces_exercise_offline_verify`, T030; `backend/tests/interop/test_schemas.py::test_schema_loader_offline`, T010); hộp thư đi giữ khi OFFLINE (`backend/tests/interop/test_outbox.py::test_outbox_holds_offline_and_orders_degraded`, T078); nhãn "mô phỏng" (`backend/tests/interop/test_simulated_labels.py::test_simulated_labels_and_prefix`, T093; `web/e2e/interop.spec.ts` ca "simulated band", T096); mọi ngưỡng gắn [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ trường của thỏa thuận (`backend/tests/interop/test_field_scan.py::test_no_field_outside_agreement_on_s1`, T056); số liên lạc không có trong bản lưu, checkpoint, nhật ký (`backend/tests/interop/test_handoff_contact.py::test_contact_only_with_agreement_and_flag`, T075); dòng bản đồ che số, tệp gốc không lưu (`backend/tests/interop/test_volunteer_import.py::test_volunteer_pii_masked_file_not_stored_batched`, T116); mọi đối tác là cơ quan trong nước, không gọi API nước ngoài |
@@ -191,7 +191,7 @@ backend/src/cuunan/interop/handoff.py, graph_handoff.py, outbox.py, httpsig.py  
 backend/src/cuunan/interop/adapters/base.py, registry.py, tong_dai_113.py   # (mới) bộ nối; bộ chuyển đổi 113 ở GĐ4
 backend/src/cuunan/interop/sim/app.py, partners.py      # (mới) bốn bản giả lập
 backend/src/cuunan/interop/volunteer.py, referrals.py, mcp.py, events.py, console_api.py   # (mới)
-backend/src/cuunan/policy/rules/pol_gui_doi_tac.py      # (mới) luật gửi đối tác, số do chủ F18 cấp
+backend/src/cuunan/policy/rules/pol_019_gui_doi_tac.py  # (mới) luật gửi đối tác POL-019 (F18)
 backend/src/cuunan/domain/enums.py, models.py           # ActorKind.partner, kênh mới, GUI_DOI_TAC, loại bằng chứng (F01)
 backend/src/cuunan/fusion/evidence.py                   # nguồn gián tiếp ban_do_tinh_nguyen (F10)
 backend/src/cuunan/auth/permissions.py                  # chủ thể đối tác, thao tác interop.* (F26)
@@ -199,7 +199,7 @@ backend/src/cuunan/drills/guard.py                      # biến CUUNAN_INTEROP_
 backend/src/cuunan/api/main.py                          # gắn console_api vào cuunan-api
 backend/src/cuunan/config.py                            # CUUNAN_INTEROP_*
 backend/pyproject.toml                                  # nhóm interop, điểm vào cuunan-interop
-backend/tests/interop/, backend/tests/policy/test_pol_gui_doi_tac.py   # (mới)
+backend/tests/interop/, backend/tests/policy/test_pol_019_gui_doi_tac.py   # (mới)
 infra/db/schema.sql                                     # bảng interop_*
 infra/docker-compose.yml                                # profile interop
 data/reference/interop/sim_partners.json, data/reference/volunteer_sources/s1-ban-do-mau.json   # (mới)
@@ -216,7 +216,7 @@ web/e2e/interop.spec.ts                                 # (mới)
 `cuunan-api` chỉ nhập `console_api.py`, còn ứng dụng cho đối tác là một tiến trình khác, nên ranh giới kiểm được bằng một kiểm thử (T009).
 Không có cổng tiếp nhận, máy trạng thái hay luật thứ hai: dòng bản đồ và ca chuyển về đi qua `accept()` của F05, sự vụ qua máy trạng thái
 của F01, mọi bản gửi qua `PolicyEngine` của F18. Mỗi chỗ sửa vào mã của F01, F10, F12, F14, F17, F26, F27, F33, F35 là một việc riêng có DoD
-"kiểm thử của tính năng đó vẫn xanh" (data-model.md mục 3); số luật chờ chủ F18, bản ghi `INTEROP:*` chờ chủ F02. Đường dẫn khớp danh mục
+"kiểm thử của tính năng đó vẫn xanh" (data-model.md mục 3); bản ghi `INTEROP:*` chờ chủ F02 (số luật đã cấp: POL-019). Đường dẫn khớp danh mục
 (`docs/FEATURES.md` mục 3).
 
 ## Theo dõi độ phức tạp (Complexity Tracking)
@@ -240,7 +240,7 @@ của F01, mọi bản gửi qua `PolicyEngine` của F18. Mỗi chỗ sửa và
 - R-09 Danh mục trường là nguồn duy nhất cho bộ chiếu, luật và mẫu thỏa thuận; vị trí làm tròn theo hồ sơ.
 - R-10 Tiến trình riêng và thùng thẻ theo đối tác, phạm vi; không Redis.
 - R-11 Sổ lời gọi chỉ ghi thêm, chuỗi riêng, neo vào nhật ký quyết định.
-- R-12 Hành động `GUI_DOI_TAC` và luật gửi đối tác chín dòng.
+- R-12 Hành động `GUI_DOI_TAC` và luật POL-019 kiểu danh sách cho phép.
 - R-13 Đồ thị thẻ chuyển giao có điểm dừng chờ duyệt; số liên lạc chỉ lấy lúc gửi.
 - R-14 Hộp thư đi ghi cùng giao dịch với bản duyệt; chữ ký đường truyền RFC 9421.
 - R-15 Bốn bản giả lập, chế độ lỗi, bộ kiểm thử hợp đồng hai bản; điều kiện bộ nối thật; biến cho F35.

@@ -1,6 +1,6 @@
 # Hợp đồng: bộ nối đối tác, bản giả lập, hộp thư đi, chữ ký đường truyền, luật gửi đối tác (F36)
 
-**Ngày**: 2026-12-10 | **Spec**: [../spec.md](../spec.md) | **Mã**: `backend/src/cuunan/interop/adapters/`, `outbox.py`, `httpsig.py`, `sim/`; luật ở `backend/src/cuunan/policy/rules/pol_gui_doi_tac.py`
+**Ngày**: 2026-12-10 | **Spec**: [../spec.md](../spec.md) | **Mã**: `backend/src/cuunan/interop/adapters/`, `outbox.py`, `httpsig.py`, `sim/`; luật ở `backend/src/cuunan/policy/rules/pol_019_gui_doi_tac.py`
 
 ## 1. Giao diện bộ nối
 
@@ -82,24 +82,51 @@ cuunan-interop sim --partner tong_dai_113|tong_dai_112|vndms|ioc_tinh [--port 83
   kiểm thử.
 - Mọi trả lời có tiêu đề `X-Cuunan-Simulated: true`.
 
-## 6. Luật gửi đối tác (số do chủ F18 cấp; tên tạm `pol_gui_doi_tac`)
+## 6. Luật gửi đối tác POL-019 (`GUI_DOI_TAC`)
+
+Số POL-019 do sổ cấp mã ngày 10/12 của F18 cấp cho `GUI_DOI_TAC` (F36, T081). Luật là hàm thuần theo khuôn của F18: không đọc đồng hồ,
+không gọi kho; mọi giá trị luật dựa vào do bộ nạp ngữ cảnh đặt từ kho rồi ghi đè lên khóa bên gọi gửi (F18 FR-016, data-model mục 1.2).
+Luật viết kiểu danh sách cho phép: chỉ loại tác nhân và chiều đã liệt kê mới đi tiếp; loại tác nhân mới (kể cả chủ thể nút của F34) rơi vào
+`CHAN` cho tới khi có người thêm vào luật.
+
+Khóa của `payload`:
+
+| Khóa | Ai đặt | Ý nghĩa |
+|---|---|---|
+| `partner_id`, `profile_version`, `direction` (`day` hay `keo`), `content_kind`, `field_names`, `includes_contact`, `approval_id`, `doc_status` | bên gọi | Điều bên gọi đề nghị; luật chỉ coi là đề nghị, không là bằng chứng |
+| `profile_status` | bộ nạp | Trạng thái hồ sơ ở `profile_version` (hoặc bản thu hẹp mới hơn) trong kho |
+| `agreement_valid` | bộ nạp | `bool`: thỏa thuận còn hạn; bộ nạp so với đồng hồ chung, luật chỉ đọc giá trị |
+| `allowed_field_names`, `free_text_field_names` | bộ nạp | Tên trường hồ sơ cho phép; trong đó, trường văn bản tự do (theo danh mục trường) |
+| `allow_contact` | bộ nạp | Hồ sơ có cho gửi số liên lạc |
+| `accepts` | bộ nạp | Các `content_kind` hồ sơ nhận |
+| `incident_in_area` | bộ nạp | `bool`: sự vụ (hay báo cáo) nằm trong `area` của hồ sơ |
+| `approver_role` | bộ nạp | Vai của người duyệt, lấy từ bản duyệt `approval_id` trong kho; người duyệt là `Actor` đã xác thực của F26. Không có bản duyệt thì rỗng |
+| `adapter_kind` (`real`, `simulator`), `run_mode`, `key_label` | bộ nạp | Từ hồ sơ, cấu hình chạy (F35) và khóa ký đã chọn |
 
 Áp cho `ProposedAction.action == "GUI_DOI_TAC"`. Kiểm theo thứ tự, gặp kết luận đầu tiên thì dừng:
 
 | # | Điều kiện | Kết luận |
 |---|---|---|
-| 1 | `actor_kind` ∈ {`model`, `system`} | `CHAN` |
-| 2 | `direction == "keo"` và `actor_kind != "partner"` | `CHAN` |
-| 3 | `field_names` có tên ngoài `field_names` của hồ sơ phiên bản `profile_version` | `CHAN` |
-| 4 | `includes_contact` và hồ sơ không `allow_contact` | `CHAN` |
-| 5 | `content_kind == "mcp_tool"` và `field_names` có trường văn bản tự do | `CHAN` |
-| 6 | `doc_status == "Actual"` và (`adapter_kind == "simulator"` hoặc `run_mode == "drill"` hoặc `key_label != "that"`) | `CHAN` |
-| 7 | hồ sơ không ở `hieu_luc` hoặc thỏa thuận hết hạn | `CHAN` |
-| 8 | `direction == "day"` và (`approval_id` rỗng hoặc `approver_role` ∉ {`chi_huy`, `chi_huy_tinh`}) | `HOI_NGUOI` |
-| 9 | còn lại | `CHO_PHEP` |
+| 1 | `direction` ∉ {`day`, `keo`} | `CHAN` |
+| 2 | `direction == "day"` và `actor_kind != human` | `CHAN` |
+| 3 | `direction == "keo"` và `actor_kind != partner` | `CHAN` |
+| 4 | `profile_status != hieu_luc` hoặc không `agreement_valid` | `CHAN` |
+| 5 | `content_kind` ∉ `accepts` | `CHAN` |
+| 6 | không `incident_in_area` | `CHAN` |
+| 7 | `field_names` có tên ngoài `allowed_field_names` | `CHAN` |
+| 8 | `includes_contact` và không `allow_contact` | `CHAN` |
+| 9 | `content_kind == "mcp_tool"` và `field_names` có tên thuộc `free_text_field_names` | `CHAN` |
+| 10 | `doc_status == "Actual"` và (`adapter_kind == "simulator"` hoặc `run_mode == "drill"` hoặc `key_label != "that"`) | `CHAN` |
+| 11 | `direction == "day"` và `approver_role` ∉ {`chi_huy`, `chi_huy_tinh`} (kể cả không có bản duyệt) | `HOI_NGUOI` |
+| 12 | còn lại | `CHO_PHEP` |
 
-Kiểm thử `backend/tests/policy/test_pol_gui_doi_tac.py` có một ca cho mỗi dòng và ca biên cho thứ tự (ví dụ thiếu duyệt và có trường lạ thì
-`CHAN`, không phải `HOI_NGUOI`).
+Kiểm thử `backend/tests/policy/test_pol_019_gui_doi_tac.py` có một ca cho mỗi dòng và ca biên cho thứ tự (ví dụ thiếu duyệt và có trường
+lạ thì `CHAN`, không phải `HOI_NGUOI`). Thêm hai ca:
+
+- `actor_kind = partner`, `direction = day` ra `CHAN` (dòng 2); một loại tác nhân chưa biết cũng ra `CHAN`.
+- Payload tự khai `approver_role = chi_huy` mà kho không có bản duyệt cho `approval_id`: bộ nạp ghi đè thành rỗng, kết luận `HOI_NGUOI`.
+
+POL-019 không thay POL-006: nội dung báo cáo vẫn qua `XUAT_BAO_CAO` và POL-006 trước khi ký và đóng gói (research.md Q3).
 
 ## 7. Bộ kiểm thử hợp đồng (`backend/tests/interop/contract/`)
 

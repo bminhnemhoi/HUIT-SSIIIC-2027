@@ -445,7 +445,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 | Vào | `SitRep`, `CAPAlert` và bản duyệt (của F17) | bảng số, bản CAP, dấu vết, bản duyệt | Chỉ bản đã duyệt có dấu vết khớp mới được ký, đóng gói hay gửi |
 | Vào | Bản tổng quan quốc gia (của F33) | các số đếm đã duyệt | Đóng gói nguyên; luật xuất tổng quan của F33 chạy trước |
 | Ra | `ProposedAction` | loại hành động gửi đối tác (mới), đối tác, loại nội dung, tên các trường, cờ số liên lạc, bản duyệt | Mọi lần gửi và mọi lần đối tác đọc đều qua luật |
-| Ra | `PolicyVerdict` | luật gửi đối tác (mới, số do chủ F18 cấp), POL-006 | Cho phép mới có bản gửi; hỏi người khi thiếu duyệt; chặn khi tác nhân không phải người hay có trường ngoài thỏa thuận |
+| Ra | `PolicyVerdict` | POL-019 luật gửi đối tác (mới), POL-006 | Cho phép mới có bản gửi; hỏi người khi thiếu duyệt; chặn khi tác nhân không phải người hay có trường ngoài thỏa thuận |
 | Ra | `RawMessage` (của F01, F05) | kênh bản đồ tình nguyện và kênh đối tác (mới), loại người gửi, khóa chống trùng, nguồn | Qua cổng tiếp nhận của F05; che số; không đặt mức hay trạng thái |
 | Ra | `DecisionLogEntry` | `INTEROP:*` (mới), `AUTH:TU_CHOI` (của F26) | Không bản ghi nào chứa nội dung bản tin, số liên lạc hay văn bản tin |
 | Ra | `PartnerProfile`, `DataSharingAgreement`, `PartnerKey`, `AccessGrant`, `PartnerCallRecord`, `SigningKey`, `SignedDocument`, `DistributionPackage`, `PartnerHandoff`, `InteropDelivery`, `VolunteerMapSource`, `VolunteerImport` (mới) | như mục Thực thể chính | Mọi bản gửi qua kiểm lược đồ và bộ lọc trường |
@@ -484,7 +484,7 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 | Tạm dừng, thu hồi đối tác hay khóa của đối tác | `quan_tri` hoặc `chi_huy` | Chính người thu hồi (không chờ) | — | `INTEROP:PARTNER_SUSPENDED`, `INTEROP:PARTNER_REVOKED`, `INTEROP:PARTNER_KEY_REVOKED` |
 | Tạo, xoay, thu hồi khóa ký của đơn vị | `quan_tri` | `chi_huy` | — | `INTEROP:SIGNING_KEY_ADDED`, `INTEROP:SIGNING_KEY_REVOKED` |
 | Ký bản CAP | `chi_huy` | Bản đã duyệt của F17 | POL-006 | `INTEROP:CAP_SIGNED` |
-| Gửi CAP, báo cáo, gói phân phối cho đối tác | `truc_xa`, `chi_huy`, `chi_huy_tinh` | `chi_huy` (cấp tỉnh: `chi_huy_tinh`) | Luật gửi đối tác (mới), POL-006 | `INTEROP:SENT`, `INTEROP:DELIVERY_*` |
+| Gửi CAP, báo cáo, gói phân phối cho đối tác | `truc_xa`, `chi_huy`, `chi_huy_tinh` | `chi_huy` (cấp tỉnh: `chi_huy_tinh`) | POL-019 (mới), POL-006 | `INTEROP:SENT`, `INTEROP:DELIVERY_*` |
 | Gửi thẻ chuyển giao | `truc_xa`, `chi_huy` | `chi_huy` | Luật gửi đối tác (mới) | `INTEROP:HANDOFF_PROPOSED`, `INTEROP:HANDOFF_SENT`, `INTEROP:HANDOFF_ACK` |
 | Đối tác đọc dữ liệu | đối tác | Thỏa thuận đã kích hoạt | Luật gửi đối tác (chiều kéo) | Sổ lời gọi; từ chối: `AUTH:TU_CHOI` |
 | Nhập bản đồ tình nguyện, đặt mức tin cậy nguồn | `truc_xa`, `quan_tri` (mức nguồn: `quan_tri`) | — (tin vào, không có tác dụng ra ngoài) | — | `INTEROP:VOLUNTEER_IMPORTED`, `INTEROP:VOLUNTEER_SOURCE_SET` |
@@ -530,7 +530,7 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 
 - F02 — Nhật ký quyết định: hàm nối chuỗi băm dùng cho sổ lời gọi, bản ghi neo, các loại bản ghi `INTEROP:*` (PR #18).
 - F17 — Báo cáo tình hình và CAP: bản đã duyệt, dấu vết, điều kiện trạng thái thật hay diễn tập, lược đồ CAP 1.2 trong kho mã (PR #9).
-- F18 — Lá chắn chính sách: loại hành động gửi đối tác và luật gửi đối tác mới, POL-006 (PR #19).
+- F18 — Lá chắn chính sách: loại hành động gửi đối tác và luật POL-019 mới, POL-006 (PR #19).
 - F26 — Xác thực và phân quyền: chủ thể loại đối tác, dòng quyền mới, bản ghi từ chối (PR #11).
 - F01 — Lõi miền: loại tác nhân đối tác, kênh mới, loại hành động mới trong hợp đồng (PR #17).
 - F05 — Cổng tiếp nhận và bộ nối kênh: tin ngoài vào qua cổng, khóa chống trùng, che số; khuôn bộ nối kèm bản giả lập (PR #23).

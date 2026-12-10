@@ -196,11 +196,16 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 - **Quyết định**:
   - `ProposedAction.action` thêm `GUI_DOI_TAC` (F01, câu hỏi Q2). Payload: `partner_id`, `profile_version`, `direction` (`day` hoặc `keo`),
     `content_kind` (`handoff`, `cap`, `sitrep`, `package`, `overview`, `incident_view`, `mcp_tool`), `field_names`, `includes_contact`,
-    `approval_id`, `approver_role`, `doc_status` (`Actual`, `Exercise`), `adapter_kind` (`real`, `simulator`), `run_mode`, `key_label`.
-  - Luật mới (số do chủ F18 cấp, F36 không tự đánh số; câu hỏi Q3), thứ tự kiểm ở contracts/partner-adapters.md mục 6: `CHAN` khi tác nhân là mô hình
-    hay hệ thống; `CHAN` khi có trường ngoài danh sách hay có số liên lạc mà thỏa thuận không cho; `CHAN` khi `doc_status = Actual` mà bộ
-    nối là giả lập, chạy ở phòng diễn tập hay khóa không phải `that`; `HOI_NGUOI` khi chiều đẩy chưa có duyệt của `chi_huy` hay
-    `chi_huy_tinh`; `CHO_PHEP` còn lại. Chiều kéo: tác nhân `partner` có hồ sơ hiệu lực và phạm vi thì `CHO_PHEP`.
+    `approval_id`, `doc_status` (`Actual`, `Exercise`) do bên gọi đặt. Các khóa `profile_status`, `agreement_valid`, `allowed_field_names`,
+    `free_text_field_names`, `allow_contact`, `accepts`, `incident_in_area`, `approver_role`, `adapter_kind` (`real`, `simulator`),
+    `run_mode`, `key_label` do bộ nạp ngữ cảnh đặt từ kho và ghi đè giá trị bên gọi tự khai (F18 FR-016); `approver_role` lấy từ bản duyệt
+    `approval_id`, người duyệt là `Actor` đã xác thực của F26.
+  - Luật POL-019 (sổ cấp mã ngày 10/12 của F18; câu hỏi Q3), viết kiểu danh sách cho phép, thứ tự kiểm ở contracts/partner-adapters.md mục 6:
+    `CHAN` khi `direction == "day"` và `actor_kind != human`, hay `direction == "keo"` và `actor_kind != partner`; `CHAN` khi hồ sơ
+    không hiệu lực, thỏa thuận hết hạn, `content_kind` ngoài `accepts`, sự vụ ngoài vùng; `CHAN` khi có trường ngoài danh sách hay có số
+    liên lạc mà thỏa thuận không cho; `CHAN` khi `doc_status = Actual` mà bộ nối là giả lập, chạy ở phòng diễn tập hay khóa không phải
+    `that`; `HOI_NGUOI` khi chiều đẩy chưa có bản duyệt của `chi_huy` hay `chi_huy_tinh` trong kho; `CHO_PHEP` còn lại. Chiều kéo: tác
+    nhân `partner` có hồ sơ hiệu lực và phạm vi thì `CHO_PHEP`. Nâng `POLICY_VERSION` khi thêm luật (F18 FR-019).
   - POL-006 vẫn áp cho nội dung báo cáo (`XUAT_BAO_CAO`, `audience = ben_ngoai`) trước khi đóng gói.
 - **Lý do**: AG3; mọi bản gửi và mọi lời đọc đều qua một luật thuần, chạy dưới 1 mili giây.
 - **Loại**: dùng `XUAT_BAO_CAO` cho mọi thứ (thẻ chuyển giao không phải báo cáo; luật không thấy được trường và số liên lạc).
@@ -341,7 +346,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 |---|---|---|---|
 | Q1 | Tổng đài 113 hợp nhất công bố chuẩn kết nối khi nào, theo định dạng gì (`docs/tong-the/07-cau-hoi-mo.md` Q5) | Minh Ngô (theo dõi) | Hợp đồng trung lập `handoff/v1` và bản giả lập 113 (T098); bộ nối thật ghi "bỏ qua" |
 | Q2 | F01: thêm `ActorKind.partner`, kênh `ban_do_tinh_nguyen` và `doi_tac`, hành động `GUI_DOI_TAC`, loại bằng chứng `ban_do_tinh_nguyen` | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 3 (T020); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
-| Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | Luật đặt tên tạm `pol_gui_doi_tac` (T081); số ghi khi gộp vào sổ `docs/POLICY.md` |
+| Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | **Đã trả lời**: số POL-019 (sổ cấp mã ngày 10/12 của F18); POL-019 không thay POL-006, nội dung báo cáo vẫn qua `XUAT_BAO_CAO` và POL-006 trước khi ký và đóng gói (T081; `docs/POLICY.md`) (Tiến, chủ spec, 11/12) |
 | Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | **Đã trả lời**: chủ thể đối tác là `ActorKind.partner` theo F26 (commit fd0313d, nhánh `spec/F26-auth-rbac`); không dùng `system`, vì AC-F26-06 chỉ cho `system` ở bước máy tự làm. Đối tác không mang vai nào, chỉ có các phạm vi ở R-08; vùng lấy từ sổ đối tác đã kích hoạt. Dòng quyền thêm theo R-08 (T021); `test_rbac_matrix.py` của F26 vẫn xanh (Tiến, chủ spec, 11/12) |
 | Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T137) |
 | Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | **Đã trả lời**: gói của F36 là nguồn duy nhất khi đã có (F17 research R4, commit 0ac4e7f). F17-T011 (GĐ1) làm trước và chép `CAP-v1.2.xsd` vào `backend/tests/data/cap/`; khi F36-T019 vào nhánh, F17-T007 đọc lược đồ từ `interop/schemas/oasis/`, đổi đường dẫn và gỡ bản chép của F17 nằm trong F36-T019. `test_cap_schema_copies_identical` đổi thành kiểm băm bản trong gói so với băm ghi ở `NOTICE.md` (T010) (Tiến, chủ spec, 11/12) |

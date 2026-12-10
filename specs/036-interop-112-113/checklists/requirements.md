@@ -60,18 +60,18 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
 - [ ] CHK011 Không có đường thứ hai để đổi trạng thái hay nhận tin: dòng bản đồ và ca chuyển về đi qua `accept()` của F05, sự vụ qua máy
   trạng thái của F01, mọi bản gửi qua luật chính sách của F18, trạng thái đối tác gửi về chỉ để hiện?
   - Tự rà: đạt; mục "Trạng thái nghiệp vụ chạm tới"; research.md R-12, R-16, R-17; contracts/handoff-v1.md; T076, T121, T129.
-- [ ] CHK012 Các điểm chạm chờ chủ tính năng khác có câu hỏi và giả định mặc định: chủ thể và hành động mới chờ chủ F01; số luật gửi đối
-  tác chờ chủ F18; chủ thể đối tác và thao tác `interop.*` chờ chủ F26; bản ghi `INTEROP:*` chờ chủ F02; lược đồ CAP dùng chung chờ chủ
+- [ ] CHK012 Các điểm chạm chờ chủ tính năng khác có câu hỏi và giả định mặc định: chủ thể và hành động mới chờ chủ F01; luật gửi đối
+  tác POL-019 chờ chủ F18 ghi vào sổ; chủ thể đối tác và thao tác `interop.*` chờ chủ F26; bản ghi `INTEROP:*` chờ chủ F02; lược đồ CAP dùng chung chờ chủ
   F17; nguồn gián tiếp chờ chủ F10?
   - Tự rà: đạt; data-model.md mục 3 và mục 7; research.md Q2 (T020), Q3 (T081), Q4 (T021), Q5 (T137), Q6 (T019), Q7 (T119); mỗi câu ghi
-    giả định khi chưa có đồng ý: tên luật tạm `pol_gui_doi_tac`, bảng loại bản ghi ở tài liệu tổng thể, dòng bản đồ gắn như tin chia sẻ
+    giả định khi chưa có đồng ý: luật POL-019 theo khuôn của F18, bảng loại bản ghi ở tài liệu tổng thể, dòng bản đồ gắn như tin chia sẻ
     lại.
 - [ ] CHK013 F36 dùng lại, không viết lại: bản đã duyệt và dấu vết của F17, thẻ chuyển giao của F12, bản tổng quan của F33, hàm băm của
   F02, checkpointer của F03, kho dữ liệu cá nhân của F05, danh sách biến bị từ chối của F35, nhãn "mô phỏng" của F41?
   - Tự rà: đạt; plan.md "Phụ thuộc chính" và bảng "Mã hiện có liên quan"; mỗi chỗ sửa vào mã của tính năng khác là một việc riêng có DoD
     "kiểm thử của tính năng đó vẫn xanh".
 - [ ] CHK014 Luật gửi đối tác mới đứng cùng POL-006 mà không làm yếu nó: bản CAP và gói vẫn qua POL-006 trước khi ký và đóng gói?
-  - Tự rà: đạt; bảng "Hành động có hậu quả" (10 dòng); contracts/partner-adapters.md mục 6 (chín dòng theo thứ tự); T033, T050, T073.
+  - Tự rà: đạt; bảng "Hành động có hậu quả" (10 dòng); contracts/partner-adapters.md mục 6 (POL-019, các dòng theo thứ tự); T033, T050, T073.
 - [ ] CHK015 Mọi kết nối ngoài có bản giả lập và bộ kiểm thử hợp đồng chạy với cả hai bản; giao diện ghi "mô phỏng"; phòng diễn tập
   (F35) chỉ có bản giả lập và khóa diễn tập?
   - Tự rà: đạt; User Story 5; AC-F36-06, AC-F36-26, AC-F36-27, AC-F36-28; trường hợp biên "phòng diễn tập"; T101 thêm biến

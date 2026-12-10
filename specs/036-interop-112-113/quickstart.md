@@ -15,7 +15,7 @@ F35.
 ```bash
 cd backend
 uv sync --extra interop
-uv run pytest -q tests/interop/ tests/policy/test_pol_gui_doi_tac.py -m "not postgres and not slow"
+uv run pytest -q tests/interop/ tests/policy/test_pol_019_gui_doi_tac.py -m "not postgres and not slow"
 uv run pytest -q -m slow tests/interop/test_volunteer_perf.py          # nhập 1.000 dòng ≤ 5 phút (T117)
 uv run pytest -q tests/interop/test_interop_perf.py                     # ký, kiểm lược đồ, chiếu, SC-005 (T139)
 uv run pytest -q -m postgres tests/interop/test_interop_postgres.py     # cần Postgres của infra/docker-compose.yml (T134)
