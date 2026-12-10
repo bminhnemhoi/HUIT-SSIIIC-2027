@@ -348,6 +348,12 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   thấy sự vụ sửa dở và không lỗi khi luồng khác thêm phần tử. Riêng `/health` không chờ khóa.
 - Lệnh của người qua API mang danh tính demo (`X-Actor-Id`, `X-Actor-Role`) và được ghi nhật ký. Bắt đầu
   phát lại cần `chi_huy` hoặc `quan_tri`; dừng thì ai có danh tính cũng được. Xuất CAP cần `chi_huy` (POL-006).
+- Mỗi lúc chỉ một buổi phát lại (một khóa điều khiển, cờ dừng riêng cho mỗi lần chạy), và phát lại cần bàn trực
+  trống. Làm mới dữ liệu demo (`POST /api/demo/reset`, POL-007, hợp đồng C4) xóa dữ liệu vận hành trong bộ nhớ,
+  nạp lại đội và mở thế hệ dữ liệu mới (`boot_id`). Nó không xóa nhật ký: dòng `DEMO_RESET` khép chuỗi, chuỗi được
+  cất vào `ledger-archive/`, chuỗi mới ghi băm cuối của chuỗi cũ.
+- Luồng SSE đọc bộ đệm sự kiện bằng khóa riêng, không chờ khóa kho. Mỗi lần nối có `stream.hello`; client có vị
+  trí không thuộc thế hệ dữ liệu hiện tại nhận `stream.reset` rồi được phát lại từ 0 (hợp đồng C1).
 - Checkpointer của LangGraph dùng SQLite; `thread_id` gắn với sự vụ, nên tiếp tục được sau `interrupt()` hay
   sau khi tắt tiến trình.
 - Bảng nhật ký có trigger chặn UPDATE và DELETE (ADR-0008).

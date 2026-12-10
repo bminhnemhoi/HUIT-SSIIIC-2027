@@ -16,6 +16,53 @@ uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tạ
 
 Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
 
+## Diễn tập và demo
+
+- **Luồng sự kiện SSE** (`GET /api/events?since=N`, hợp đồng C1). Mỗi lần nối, sự kiện đầu là `stream.hello`
+  (không có id) với `{"boot_id", "last_seq"}`; `GET /health` cũng trả `boot_id`. Nếu `N` không thuộc thế hệ dữ liệu
+  hiện tại thì backend gửi `stream.reset` (cùng dữ liệu, không có id) rồi phát lại từ 0. Các trường hợp: backend đã
+  khởi động lại (`N` lớn hơn seq mới nhất), dữ liệu demo vừa được làm mới, sự kiện sau `N` đã rơi khỏi bộ đệm 5000
+  sự kiện, hoặc tham số tùy chọn `boot_id` khác thế hệ hiện tại. Luồng đang mở cũng nhận `stream.reset` khi làm mới.
+- **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
+  trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-007; người khác nhận 403). Trả 409 khi đang
+  phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
+  Nhật ký không bị xóa: dòng `DEMO_RESET` khép chuỗi, chuỗi được cất vào `.state/ledger-archive/`, chuỗi mới mở
+  bằng `LEDGER:CHUOI_MOI` ghi băm cuối của chuỗi cũ. Trả `{"ok": true, "boot_id": "..."}`.
+
+  ```bash
+  curl -X POST http://127.0.0.1:8000/api/demo/reset -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy"
+  ```
+
+- **Phát lại** (`POST /api/replay/start`). Mỗi lúc chỉ một buổi phát lại. Bàn trực phải trống: còn sự vụ hay tin cũ
+  (của lần phát trước hoặc gửi tay) thì API trả 409 và nhắc làm mới dữ liệu demo trước, để tin của kịch bản không
+  bị gộp vào sự vụ cũ. Sau khi dừng, nếu một tin còn đang xử lý (LLM chậm) thì `running` vẫn là `true` tới khi xử lý
+  xong, và lệnh bắt đầu mới nhận 409.
+
+### Demo trong mạng LAN (điện thoại gửi tin qua cổng người dân)
+
+Mặc định API chỉ nghe ở `127.0.0.1:8000` và chỉ nhận web ở `localhost:3000`. Danh tính demo không phải xác thực, nên
+chỉ mở ra mạng trong một mạng riêng của buổi demo:
+
+1. Bật điểm phát Wi-Fi trên máy demo (Windows: *Mobile hotspot*, máy thường có IP `192.168.137.1`; kiểm bằng
+   `ipconfig`). Điện thoại nối vào điểm phát này, không dùng Wi-Fi của hội trường.
+2. Chạy backend mở cho mạng đó (thay IP cho đúng):
+
+   ```bash
+   CUUNAN_API_HOST=0.0.0.0 \
+   CUUNAN_CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://192.168.137.1:3000 \
+   uv run cuunan-api
+   ```
+
+   Lần đầu Windows Firewall hỏi quyền cho Python: chỉ cho phép *Private networks*. Log in cảnh báo khi API mở ra
+   ngoài máy.
+3. Web phải được build với `NEXT_PUBLIC_API_BASE=http://192.168.137.1:8000` (giá trị nhúng lúc build) và nghe trên
+   mạng (`next start -H 0.0.0.0`). Phần này thuộc `web/`.
+4. Từ điện thoại, mở `http://192.168.137.1:8000/health` (phải thấy JSON), rồi mở cổng người dân ở
+   `http://192.168.137.1:3000`.
+5. Xong buổi demo, bỏ hai biến trên để API trở về chỉ nghe trên chính máy.
+
+Docker compose vẫn chỉ mở cổng trên `127.0.0.1` (`infra/docker-compose.yml`).
+
 ## Bản đồ mã
 
 | Gói | Tầng | Vai trò |
