@@ -61,7 +61,8 @@ ca xanh.
   phần). Script tính trên **giá trị dự phòng sRGB** (giá trị trình duyệt cũ thấy) và trên OKLCH đã chuyển sang sRGB, lấy tỉ lệ
   thấp hơn.
 - **Khác biệt màu**: mọi cặp (màu ưu tiên, màu cấp độ rủi ro), mọi cặp (P1, mức khác), mọi cặp hai cấp độ kề nhau; tính
-  CIEDE2000 ở mắt thường và sau hai bộ lọc mù màu (mức độ 1,0); ngưỡng 15 `[Mục tiêu]`.
+  CIEDE2000 ở mắt thường và sau hai bộ lọc mù màu (mức độ 1,0); ngưỡng 15 `[Mục tiêu]`, riêng cặp P1–P2 là 10 `[Mục tiêu]` và phải
+  kèm hình dạng và chữ riêng (AC-F41-10). Cặp nào trượt ngưỡng thì ghi một mục `H-NN` (người chốt, ngày), không tự đổi màu.
 - In bảng kết quả dạng Markdown để chép vào `DESIGN.md` (cột tỉ lệ tương phản), và một kiểm thử so bảng trong `DESIGN.md` với
   kết quả sinh ra (AC-F41-08).
 
@@ -203,4 +204,4 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 |---|---|---|
 | Hướng hình thức: màu nhấn, họ phông thứ hai, hình bốn ghim, họa tiết, cách vẽ mặt nước | Tiến, sau vòng khám phá (T004) | Giá trị token; không đổi cấu trúc |
 | Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
-| Ngưỡng khác biệt màu 15 có giữ không | Tiến | Độ chặt của SC-003 |
+| Ngưỡng khác biệt màu 15 có giữ không | Tiến | Độ chặt của SC-003. **Đã trả lời**: giữ 15, riêng cặp P1–P2 là 10 kèm hình dạng và chữ; T013 đo lại bằng culori, cặp trượt ghi mục `H-NN` (Tiến, chủ spec, 11/12) |

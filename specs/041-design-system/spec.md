@@ -68,6 +68,13 @@ ràng buộc đo được.
 - H: Atlas có thay bản đồ tác chiến không? → Đ: Không. Atlas là màn tổng quan cả nước và bìa thuyết trình; bàn trực vẫn dùng bản
   đồ tác chiến zoom tới thôn xóm. Hai bản đồ dùng chung token màu.
 
+### Phiên 2026-12-11
+
+- H: Ngưỡng khác biệt màu 15 giữ thế nào cho cặp P1–P2, khi bộ màu sáng đang có chỉ cách nhau khoảng 13 ở mô phỏng thiếu sắc tố lục?
+  → Đ: Cặp P1–P2 dùng ≥ 10 `[Mục tiêu]` và phân biệt thêm bằng hình dạng và chữ (AC-F41-10); mọi cặp ưu tiên–cấp độ rủi ro khác, và
+  P1 với "Chờ người duyệt", P3, giữ ≥ 15 `[Mục tiêu]`. Bộ màu sáng giữ nguyên; T013 đo lại bằng culori, cặp nào trượt thì ghi một mục
+  `H-NN` trong `DESIGN.md` thay vì tự đổi màu. (Tiến, chủ spec, 11/12)
+
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
 Story 1–7 ở GĐ1 (Chung kết 08/01/2027). Story 8 ở GĐ2+. Ngày 12/12 không có phần nào của F41 (bàn trực GĐ0 dùng bộ màu sáng
@@ -122,7 +129,8 @@ chụp bản đồ và hàng đợi ở thang xám; đối chiếu bảng màu t
    rủi ro, **Then** không màu ưu tiên nào trùng màu cấp độ rủi ro, và P1 vẫn phân biệt được khi xem ở chế độ mô phỏng mù màu
    đỏ–lục.
 2. **AC-F41-10** — **Given** bản đồ tác chiến, hàng đợi và chú giải hiển thị ở thang xám, **When** so ca P1 với P2, "Chờ người
-   duyệt" và P3, **Then** mỗi mức phân biệt được nhờ hình dạng ghim hoặc ký hiệu và chữ riêng, không chỉ nhờ màu.
+   duyệt" và P3, **Then** mỗi mức phân biệt được nhờ hình dạng ghim hoặc ký hiệu và chữ riêng, không chỉ nhờ màu; cặp P1–P2, có ngưỡng
+   khác biệt màu thấp hơn các cặp khác (SC-003), dựa vào hình dạng và chữ.
 3. **AC-F41-11** — **Given** thang cấp độ rủi ro, **When** hiển thị, **Then** có 5 cấp theo tên màu của Quyết định 18/2021 Điều 4
    (xanh dương nhạt, vàng nhạt, da cam, đỏ, tím), số cấp luôn ghi kèm màu, cấp 0 không tô, và hai cấp kề nhau cách nhau ít nhất
    15 đơn vị khác biệt màu ở mắt thường và ở mô phỏng mù màu đỏ–lục, ở cả hai chủ đề `[Mục tiêu]`.
@@ -438,8 +446,9 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - **SC-001**: 100% cặp chữ–nền trong token đạt WCAG 2.2 AA ở cả hai chủ đề trong bộ kiểm tự động [Mục tiêu].
 - **SC-002**: 0 màu viết thẳng, 0 khoảng cách và cỡ chữ ngoài thang, 0 hộp gợi ý mặc định của trình duyệt trong mã giao diện,
   kiểm trong CI [Mục tiêu].
-- **SC-003**: Mọi cặp màu mức ưu tiên–cấp độ rủi ro, và P1 với mọi mức ưu tiên khác, cách nhau ít nhất 15 đơn vị khác biệt màu ở
-  mắt thường và ở hai mô phỏng mù màu đỏ–lục, ở cả hai chủ đề [Mục tiêu].
+- **SC-003**: Mọi cặp màu mức ưu tiên–cấp độ rủi ro, và P1 với "Chờ người duyệt" và P3, cách nhau ít nhất 15 đơn vị khác biệt màu ở
+  mắt thường và ở hai mô phỏng mù màu đỏ–lục, ở cả hai chủ đề [Mục tiêu]; cặp P1–P2 cách nhau ít nhất 10 [Mục tiêu] và phân biệt
+  thêm bằng hình dạng và chữ (AC-F41-10).
 - **SC-004**: 0 yêu cầu ra ngoài máy cục bộ khi mở lần lượt mọi màn nội bộ, trang công khai và atlas ở chế độ chặn mạng [Mục tiêu].
 - **SC-005**: 0 chuỗi bị cắt dấu hay tràn khung trong ảnh chụp trang mẫu thành phần và các màn S01, S05, S07, S09, S12, S13 ở ba
   khung rộng [Mục tiêu].
@@ -475,7 +484,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 ## Giả định (Assumptions)
 
 - Chủ đề sáng là bộ màu "sổ trực ban" đang có trong mã; chủ đề tối được thiết kế mới, có giá trị riêng.
-- Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 theo cách đã dùng ở dự án Folio `[Mục tiêu]`; Tiến có thể nâng ngưỡng khi chốt.
+- Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 theo cách đã dùng ở dự án Folio `[Mục tiêu]`, riêng cặp P1–P2 là 10 `[Mục tiêu]` (Tiến, chủ spec, 11/12); Tiến có thể nâng ngưỡng khi chốt.
 - Mô phỏng mù màu dùng hai dạng đỏ–lục phổ biến nhất (thiếu sắc tố lục và thiếu sắc tố đỏ).
 - Dữ liệu ranh giới 34 tỉnh dựng từ nguồn công khai có giấy phép cho phép dùng lại kèm ghi nguồn; giấy phép được Vai A xác nhận
   trước khi gộp (research.md).

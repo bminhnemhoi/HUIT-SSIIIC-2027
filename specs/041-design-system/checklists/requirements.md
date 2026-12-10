@@ -31,7 +31,7 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
 - [ ] CHK006 Mỗi yêu cầu chức năng FR-001…021 kiểm được và dẫn tới ít nhất một AC?
   - Tự rà: đạt; mỗi FR ghi AC trong ngoặc; 33 AC đều được ít nhất một FR dẫn tới.
 - [ ] CHK007 Tiêu chí thành công đo được, không nêu công nghệ, con số chưa đo có `[Mục tiêu]`?
-  - Tự rà: đạt; SC-001…007 gắn `[Mục tiêu]`; ngưỡng khác biệt màu 15 ghi rõ là theo cách đã dùng ở Folio và Tiến có thể nâng.
+  - Tự rà: đạt; SC-001…007 gắn `[Mục tiêu]`; ngưỡng khác biệt màu 15 ghi rõ là theo cách đã dùng ở Folio và Tiến có thể nâng; cặp P1–P2 là 10 kèm hình dạng và chữ (11/12).
 - [ ] CHK008 Trường hợp biên có phóng to 200%, tương phản cưỡng bức, địa danh dài, màn rất hẹp, bộ nhớ trình duyệt bị chặn, đổi
   chủ đề khi bản đồ mở, in từ chủ đề tối, trình duyệt cũ, màu chưa có token, thiếu dữ liệu cấp độ, mâu thuẫn với thư viện?
   - Tự rà: đạt; 11 trường hợp biên.

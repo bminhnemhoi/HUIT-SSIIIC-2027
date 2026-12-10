@@ -31,7 +31,7 @@ do hoặc trỏ tới tệp không còn.
 | Phép đo | Cách tính | Ngưỡng | AC |
 |---|---|---|---|
 | Tương phản cặp khai báo | Tỉ lệ WCAG 2.x trên giá trị dự phòng sRGB và trên OKLCH đã chuyển sang sRGB, lấy tỉ lệ thấp hơn | `text` 4,5; `large`, `ui` 3 | AC-F41-01, AC-F41-15 |
-| Khác biệt màu | CIEDE2000 ở mắt thường và sau hai bộ lọc thiếu sắc tố lục, thiếu sắc tố đỏ (mức 1,0) | 15 `[Mục tiêu]` | AC-F41-02, AC-F41-11, AC-F41-12 |
+| Khác biệt màu | CIEDE2000 ở mắt thường và sau hai bộ lọc thiếu sắc tố lục, thiếu sắc tố đỏ (mức 1,0) | 15 `[Mục tiêu]`; riêng cặp `p1`–`p2` là 10 `[Mục tiêu]` | AC-F41-02, AC-F41-10, AC-F41-11, AC-F41-12 |
 | Nền lớn không tuyền | `background`, `panel`, `chrome` không là `#000000`/`#ffffff` ở mọi chủ đề | — | AC-F41-20 |
 | Nhấn tối giảm bão hòa | Độ bão hòa OKLCH (C) của `primary` ở tối < ở sáng | — | AC-F41-20 |
 | Chủ đề ngoài trời (GĐ2+) | Như cặp khai báo | `text` 7; `ui` 4,5 | AC-F41-33 |

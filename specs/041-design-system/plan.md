@@ -203,7 +203,7 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 - R-10 Tối đa hai họ phông đóng gói, chữ số đều.
 - R-11 Atlas từ ranh giới OCHA gộp 34 đơn vị bằng shapely; đầu ra SVG nhúng.
 - R-12 Gói token Style Dictionary và chủ đề ngoài trời ở GĐ2+.
-- Ba câu hỏi chờ trả lời (hướng hình thức, giấy phép và độ đủ của dữ liệu ranh giới, ngưỡng khác biệt màu), mỗi câu có việc trả lời.
+- Ba câu hỏi chờ trả lời (hướng hình thức, giấy phép và độ đủ của dữ liệu ranh giới, ngưỡng khác biệt màu, đã trả lời 11/12: 15, riêng cặp P1–P2 là 10), mỗi câu có việc trả lời.
 - Sau phase này không còn điểm cần làm rõ trong spec và plan.
 
 ## Phase 1: Thiết kế (data-model.md, contracts/, quickstart.md)

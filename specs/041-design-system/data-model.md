@@ -132,7 +132,8 @@ liệt kê **tệp được phép** dùng token mức ưu tiên (thành phần n
 | Tập cặp | Chủ đề | Mô phỏng | Ngưỡng |
 |---|---|---|---|
 | Mọi cặp (`p1`, `review`, `p2`, `p3`) × (`risk-1` … `risk-5`) | sáng, tối | không, thiếu sắc tố lục, thiếu sắc tố đỏ | CIEDE2000 ≥ 15 `[Mục tiêu]` |
-| `p1` với `review`, `p2`, `p3` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` |
+| `p1` với `review`, `p3` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` |
+| `p1` với `p2` | sáng, tối | như trên | ≥ 10 `[Mục tiêu]`, cộng hình dạng và chữ riêng (AC-F41-10) |
 | `risk-n` với `risk-(n+1)` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` |
 | `household-chua-ro`, `household-mat-lien-lac` với `household-o-lai-an-toan`, `household-da-so-tan` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` và khác họ sắc (chênh sắc độ OKLCH ≥ 60°) |
 | `water-*` với nền `map-paper` | sáng, tối | không | tương phản ≥ 3:1 với ranh vùng (`water-line`) |
