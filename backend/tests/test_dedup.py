@@ -111,7 +111,7 @@ def test_same_contact_same_household_merges():
 def test_same_contact_close_precise_points_merge():
     d = _dedup()
     inc = _incident("a", "o day nuoc len", d, lat=12.8900, lon=109.2500)
-    req = _req("b", contact=SAME, lat=12.8910, lon=109.2505)
+    req = _req("b", contact=SAME, lat=12.8904, lon=109.2502)  # ~50 m: trong cỡ một hộ (HOUSEHOLD_RADIUS_M)
     m = d.best_match(req, "van chua ai toi", [inc])
     assert m is not None
     assert any("cách nhau" in r for r in m.reasons)
@@ -601,3 +601,58 @@ def test_pinned_keyless_p1_and_another_household_from_the_same_phone_stay_apart(
     assert not b.merged
     assert b.incident_id != a.incident_id
     assert b.priority == "P1"
+
+
+# --- Rà soát sau khi gộp #27 với #46: một số tình nguyện viên báo nhiều hộ trong cùng thôn. Ghim cách nhau vài trăm mét
+# (trong bán kính gộp 800 m), "nhà hàng xóm", hay danh sách cả thôn từng được gộp vào hộ đầu tiên của số đó: đội chỉ tới
+# ghim đầu. Luật R3 nay coi đó là mâu thuẫn và gắn cờ.
+@pytest.mark.parametrize(
+    ("second_lat", "second_lon", "kind"),
+    [(12.8930, 109.2590, MatchKind.CO), (12.8899, 109.2572, MatchKind.GOP)],
+    ids=["nha-thu-hai-436m", "cung-nha-40m"],
+)
+def test_same_contact_pins_farther_than_a_household_are_two_places(second_lat, second_lon, kind):
+    d = _dedup()
+    first = _incident("a", "Xã Hòa Thịnh: 4 người kẹt trên mái, nước lên nhanh", d, lat=12.8896, lon=109.2570)
+    req = _req("b", contact=SAME, lat=second_lat, lon=second_lon, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "2 cháu nhỏ và bà cụ nằm liệt, nước lên tới cổ", [first])
+    assert decision.kind == kind
+    if kind == MatchKind.CO:
+        assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
+        assert any("cách nhau" in r for r in decision.candidates[0].reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà hàng xóm bên cạnh cũng ở thôn Mỹ Xuân, có 2 cháu nhỏ kẹt, nước lên tới cổ",
+        "Nhà thứ hai có 2 cháu nhỏ và bà cụ nằm liệt",
+        "Danh sách 15 hộ thôn Mỹ Xuân xã Hòa Thịnh bị cô lập, nhiều người già, cần cứu gấp",
+    ],
+    ids=["hang-xom", "nha-thu-hai", "danh-sach-ca-thon"],
+)
+def test_same_contact_other_household_or_group_report_is_flagged(text):
+    d = _dedup()
+    first = _incident("a", "Nhà bà Hoa thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", d)
+    decision = d.decide(_req("b", contact=SAME, at=T0 + timedelta(minutes=5)), text, [first])
+    assert decision.kind == MatchKind.CO
+    assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
+
+
+def test_same_contact_neighbours_help_is_still_an_update():
+    """ "hàng xóm" đứng một mình (hàng xóm sang giúp) không phải nêu một hộ khác."""
+    d = _dedup()
+    first = _incident("a", "Nhà bà Hoa thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    assert d.decide(req, "hàng xóm đã sang giúp nhưng vẫn còn kẹt", [first]).kind == MatchKind.GOP
+
+
+def test_one_phone_pinning_three_households_makes_three_incidents(center):
+    msgs = [
+        "Xã Hòa Thịnh: nhà này 4 người kẹt trên mái, nước lên nhanh 12.8896, 109.2570",
+        "Xã Hòa Thịnh: nhà thứ hai có 2 cháu nhỏ và bà cụ nằm liệt, nước lên tới cổ 12.8930, 109.2590",
+        "Xã Hòa Thịnh: có người bị thương chảy máu nhiều 12.8860, 109.2610",
+    ]
+    results = [center.ingest(m, Channel.WEB, phone="0900000151") for m in msgs]
+    assert [r.merged for r in results] == [False, False, False]
+    assert len({r.incident_id for r in results}) == 3

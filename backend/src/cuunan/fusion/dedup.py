@@ -13,6 +13,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     nhà ở thôn …"). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
   * khác xã đã giải được → không gộp, kể cả cùng số liên lạc (một người báo hộ mình rồi báo nhà người
     thân ở xã khác là hai sự vụ; cùng số thì gắn cờ để người trực xem);
+  * cùng số mà tin mới nêu rõ một hộ khác ("nhà hàng xóm", "nhà thứ hai"), một bên là tin cả nhóm hộ còn bên kia là
+    tin một hộ, hoặc hai ghim chính xác cách nhau quá cỡ một hộ (HOUSEHOLD_RADIUS_M) → không tự gộp, gắn cờ;
   * cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
   * hai bên đều nêu thôn mà khác thôn (so tiền tố theo từ) → không gộp, không cờ (chặn cứng, R2);
   * khóa hộ có loại (thôn/khu phố, "bà H.", mốc "gần chợ", tuổi "84 tuổi", quan hệ "ông bà ngoại"),
@@ -63,6 +65,15 @@ _KIN = re.compile(
     r"\b(ong ba (?:noi|ngoai)|(?:ong|ba|me|ma|bo|cha) (?:noi|ngoai)|ba ma|bo me|ba me|chi dau|em gai|"
     r"em trai|vo con|me con|ba chau|nha ngoai|nha noi)\b"
 )
+# Tin cùng số nêu rõ một hộ KHÁC hộ đã báo ("nhà hàng xóm", "nhà bên cạnh", "nhà thứ hai", "hộ khác"): mâu thuẫn R3.
+# "hàng xóm" đứng một mình không tính: "hàng xóm đã sang giúp" vẫn là tin về chính hộ đó.
+_OTHER_HOUSEHOLD = re.compile(
+    r"\b(?:nha|ho) (?:hang xom|ben canh|ke ben|sat vach|khac|thu (?:hai|ba|tu|nam|\d{1,2}))\b"
+)
+# Bán kính cỡ một hộ cho luật R3 (cùng số): sai số GPS điện thoại ở hai phía. Hai ghim chính xác của cùng một số cách
+# nhau xa hơn là hai nơi (tình nguyện viên ghim từng nhà trong thôn), không phải tin cập nhật. Bán kính gộp
+# (``radius_m``, 800 m) là cỡ "cùng điểm nguy hiểm" cho tin khác số, quá rộng để làm bằng chứng cùng hộ.
+HOUSEHOLD_RADIUS_M = 100.0
 # Tin về CẢ NHÓM hộ (danh sách sơ tán, "khoảng 20 hộ") không gộp vào sự vụ của MỘT hộ và ngược lại
 _GROUP = re.compile(r"\b(\d{1,3}) ho\b|\bdanh sach\b|\bnhieu ho\b|\bca xom\b|\bcac ho\b")
 GROUP_MISMATCH_PENALTY = 0.4
@@ -306,6 +317,15 @@ def is_group_report(text: str) -> bool:
     return bool(_GROUP.search(_folded_words(text)))
 
 
+@dataclass(frozen=True, slots=True)
+class _ContactSignals:
+    """Tín hiệu của tin mới cho luật R3: khóa hộ, cụm nêu một hộ khác (nếu có), tin cả nhóm hộ hay không."""
+
+    keys: set[str]
+    other_household: str | None
+    group: bool
+
+
 @dataclass(slots=True)
 class _Profile:
     text_tokens: set[str]
@@ -379,10 +399,13 @@ class Deduplicator:
         """Luật cùng số liên lạc (F09 research R3): bằng chứng dương thì gộp; tin cập nhật thì gộp khi số chỉ có một
         sự vụ đang mở; còn lại gắn cờ tới mọi sự vụ của số đó."""
         new_keys = household_keys(text, self.admin_names)
+        folded = _folded_words(text)
+        other = _OTHER_HOUSEHOLD.search(folded)
+        signals = _ContactSignals(new_keys, other.group() if other else None, bool(_GROUP.search(folded)))
         positive: list[tuple[int, Incident, list[str]]] = []
         conflicts: dict[str, str] = {}
         for inc in same:
-            evidence, conflict = self._contact_evidence(req, new_keys, inc)
+            evidence, conflict = self._contact_evidence(req, signals, inc)
             if conflict:
                 conflicts[inc.incident_id] = conflict
             elif evidence:
@@ -426,12 +449,18 @@ class Deduplicator:
         return [], flags
 
     def _contact_evidence(
-        self, req: ExtractedRequest, new_keys: set[str], inc: Incident
+        self, req: ExtractedRequest, signals: _ContactSignals, inc: Incident
     ) -> tuple[list[str], str | None]:
         """(bằng chứng dương là cùng hộ hoặc gần nhau, mâu thuẫn) giữa tin mới và một sự vụ cùng số."""
         a, b = req.location, inc.location
         if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
             return [], f"khác xã ({a.commune_name or a.commune_code} và {b.commune_name or b.commune_code})"
+        if signals.other_household:
+            return [], f"tin nêu một hộ khác ({signals.other_household})"
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        if signals.group != prof.group:
+            return [], "một bên là tin cả nhóm hộ, một bên là tin một hộ"
+        new_keys = signals.keys
         evidence: list[str] = []
         if (
             a.resolution in _PRECISE
@@ -444,10 +473,10 @@ class Deduplicator:
             and b.in_area is not False
         ):
             d = haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
-            if d > self.radius_m:
+            if d > min(HOUSEHOLD_RADIUS_M, self.radius_m):
                 return [], f"hai vị trí chính xác cách nhau {d:.0f} m"
             evidence.append(f"cách nhau {d:.0f} m")
-        old_keys = self._profiles.get(inc.incident_id, _Profile(set(), set())).keys
+        old_keys = prof.keys
         conflict = _household_conflict(new_keys, old_keys)
         if conflict:
             return [], conflict
