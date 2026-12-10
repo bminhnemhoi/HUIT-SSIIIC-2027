@@ -270,8 +270,11 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `INTEROP:VOLUNTEER_IMPORTED` với băm tệp. Tệp gốc không lưu.
   - Đưa vào hàng theo đợt 50 dòng mỗi 10 giây `[Mục tiêu]` (1.000 dòng trong khoảng 3,3 phút, trong hạn SC-006), để tại mọi lúc chỉ
     có một đợt nhỏ đứng trước tin trực tiếp của người dân (AC-F36-35).
-  - Điểm tin cậy: F10 thêm loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp (thành phần nguồn độc lập tối đa 0,6 khi
-    chỉ có nguồn gián tiếp, đúng quy tắc GĐ1 của F10 data-model mục 3); `detail` ghi tên nguồn và mức. Công thức C không đổi (câu hỏi Q7).
+  - Điểm tin cậy: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10 (thêm một dòng vào bảng mục 2 của F10 data-model): sinh khi
+    một dòng bản đồ khớp sự vụ; `weight` 0; tính một nguồn gián tiếp (`SourceTally.indirect`, thành phần nguồn độc lập tối đa 0,6 khi chỉ
+    có nguồn gián tiếp, đúng quy tắc GĐ1 của F10 data-model mục 3); khóa người quan sát là mã nguồn bản đồ; `detail` ghi tên nguồn và mức.
+    Không gắn `is_reshare` (cờ này đưa dòng vào `SourceTally.excluded`, tức không tính là nguồn nào). Điểm C thấp hơn không hạ P1 (sàn của
+    F01). Công thức C không đổi (câu hỏi Q7).
   - Kéo theo lịch từ địa chỉ của nguồn: chỉ ONLINE, `quan_tri` bật, mỗi 10 phút `[Mục tiêu]`, dùng `ETag`; GĐ3.
   - Kịch bản thử: `data/scenarios/S1-dong-dak-lak-2025-11/volunteer_map.csv` tổng hợp, số trong dải 0900000xxx.
 - **Lý do**: tiêu chí 5; đề án (bản đồ tình nguyện 10/2025: trùng, lỗi thời, chưa xác minh, không nối ban chỉ huy).
@@ -342,7 +345,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | **Đã trả lời**: chủ thể đối tác là `ActorKind.partner` theo F26 (commit fd0313d, nhánh `spec/F26-auth-rbac`); không dùng `system`, vì AC-F26-06 chỉ cho `system` ở bước máy tự làm. Đối tác không mang vai nào, chỉ có các phạm vi ở R-08; vùng lấy từ sổ đối tác đã kích hoạt. Dòng quyền thêm theo R-08 (T021); `test_rbac_matrix.py` của F26 vẫn xanh (Tiến, chủ spec, 11/12) |
 | Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T137) |
 | Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | **Đã trả lời**: gói của F36 là nguồn duy nhất khi đã có (F17 research R4, commit 0ac4e7f). F17-T011 (GĐ1) làm trước và chép `CAP-v1.2.xsd` vào `backend/tests/data/cap/`; khi F36-T019 vào nhánh, F17-T007 đọc lược đồ từ `interop/schemas/oasis/`, đổi đường dẫn và gỡ bản chép của F17 nằm trong F36-T019. `test_cap_schema_copies_identical` đổi thành kiểm băm bản trong gói so với băm ghi ở `NOTICE.md` (T010) (Tiến, chủ spec, 11/12) |
-| Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ F10 (Hiếu Ngô) | Dòng bản đồ gắn `is_reshare` như tin chia sẻ lại để không tính là nguồn độc lập (T119) |
+| Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ spec F10 (Tiến); người phụ trách (Hiếu Ngô); spec F10 được sửa trên nhánh #20 | **Đã trả lời**: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10: `weight` 0, nguồn GIÁN TIẾP (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1 (T119) (Tiến, chủ spec, 11/12) |
 | Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
 | Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp, dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
 | Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 (T123) |

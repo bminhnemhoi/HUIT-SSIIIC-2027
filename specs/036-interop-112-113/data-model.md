@@ -269,7 +269,7 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | `ActorKind` | thêm `partner` | F01 (Minh Ngô) |
 | `Channel` | thêm `ban_do_tinh_nguyen`, `doi_tac` | F01 (Minh Ngô) |
 | `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) |
-| `EvidenceType` | thêm `ban_do_tinh_nguyen` (trọng số 0, tính là nguồn gián tiếp) | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
+| `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
 | Luật chính sách | luật gửi đối tác mới (số do chủ F18 cấp), contracts/partner-adapters.md mục 6 | F18 (Minh Ngô) |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |

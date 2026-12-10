@@ -264,7 +264,7 @@ che số và đi theo đợt.
 
 ### Cài đặt
 
-- [ ] T119 [US7] [GĐ2+] [Vai C] [~1.5h] Loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp; `detail` ghi tên nguồn và mức (thay đổi ở F10, câu hỏi Q7) — backend/src/cuunan/fusion/evidence.py — DoD: T115 xanh; kiểm thử của F10 vẫn xanh
+- [ ] T119 [US7] [GĐ2+] [Vai C] [~1.5h] Loại bằng chứng `ban_do_tinh_nguyen` của F10: `weight` 0, tính một nguồn gián tiếp (`SourceTally.indirect`) với khóa là mã nguồn bản đồ, không gắn `is_reshare`; `detail` ghi tên nguồn và mức; điểm C thấp hơn không hạ P1 (thay đổi ở F10, câu hỏi Q7) — backend/src/cuunan/fusion/evidence.py — DoD: T115 xanh; dòng bản đồ không vào `SourceTally.excluded`; kiểm thử của F10 vẫn xanh
 - [ ] T120 [US7] [GĐ2+] [Vai B] [~2.5h] Bộ đọc CSV (có hoặc không BOM, đoán dấu phân cách) và GeoJSON điểm, ánh xạ cột, chuẩn hóa dòng, khóa chống trùng, lý do từ chối — backend/src/cuunan/interop/volunteer.py — DoD: T113 xanh
 - [ ] T121 [US7] [GĐ2+] [Vai B] [~2h] Chạy nhập: gửi `IntakeItem` vào `accept()` của F05 theo đợt, báo cáo nhập, `INTEROP:VOLUNTEER_IMPORTED`, chỉ giữ mã băm tệp — backend/src/cuunan/interop/volunteer.py — DoD: T112, T114, T116 xanh
 - [ ] T122 [US7] [GĐ2+] [Vai B] [~1h] Điểm `/api/interop/volunteer-sources`, `/volunteer-imports` theo contracts/console-api.md mục 4; chỉ `quan_tri` đặt mức; `INTEROP:VOLUNTEER_SOURCE_SET` — backend/src/cuunan/interop/console_api.py — DoD: phần điểm vào của T113 xanh
