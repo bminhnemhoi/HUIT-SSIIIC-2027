@@ -29,7 +29,7 @@ Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) ch�
 ## Sổ đăng ký mã luật
 
 Tệp này là nơi đăng ký mã luật (quyết định D4, 10/12/2026). Mỗi mã chỉ thuộc một luật; mã đã giữ chỗ hay đã bỏ
-không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-012**, và ghi vào bảng này cùng lúc với bảng
+không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-021**, và ghi vào bảng này cùng lúc với bảng
 luật ở trên.
 
 | Mã | Luật | Trạng thái |
@@ -45,3 +45,24 @@ luật ở trên.
 | POL-009 | Không hứa giờ đến trước khi đội lên đường | Giữ chỗ: spec F18, GĐ0 |
 | POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Giữ chỗ: spec F18, GĐ1 |
 | POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` |
+| POL-012 | Tin điểm danh an toàn chỉ gửi khi người chỉ huy đã duyệt đợt | Giữ chỗ: spec F32 (PR #26), GĐ1 |
+| POL-013 | Quyền đổi chế độ vận hành theo hướng hạ hay nâng | Giữ chỗ: spec F19 (PR #10), GĐ1 |
+| POL-014 | Tin SMS trả lời đội chỉ theo ba mẫu cố định, tới số đã đăng ký | Giữ chỗ: spec F29 (PR #34), GĐ2+ |
+| POL-015 | Tuyến tin mẫu ZBS chỉ với mẫu đã duyệt khớp phiên bản F16 | Giữ chỗ: spec F30 (PR #35), GĐ2+ |
+| POL-016 | Voicebot chỉ phát câu trong kịch bản đã duyệt | Giữ chỗ: spec F31 (PR #36), GĐ2+ |
+| POL-017 | Phạm vi điều động đội ngoài xã | Giữ chỗ: spec F33 (PR #37), GĐ2+ |
+| POL-018 | Xuất tổng quan quốc gia chỉ số đếm, không dữ liệu cá nhân | Giữ chỗ: spec F33 (PR #37), GĐ2+ |
+| POL-019 | Gửi đối tác theo hồ sơ và thỏa thuận | Giữ chỗ: spec F36 (PR #44), GĐ2+ |
+| POL-020 | Bật hay quay về bản phát hành mô hình chỉ khi qua cổng đánh giá, đúng vai | Giữ chỗ: spec F37 (PR #51), GĐ2+ |
+
+POL-012 đến POL-020 được cấp ngày 10/12/2026 theo mục "Sổ mã luật" của spec F18 (`specs/018-policy-guardian/spec.md`,
+PR #19). Ghi chú cho các PR dùng các mã này:
+
+- Giữ chỗ không nâng `POLICY_VERSION`; chỉ nâng khi luật vào mã. Tên tệp theo dạng `pol_NNN_<ten_ngan>.py`.
+- Hành động mới mà các luật này cần (`DOI_CHE_DO`, `GUI_TIN_DOI`, `PHAT_CAU_THOAI`, `DUYET_DIEU_DONG_NGOAI_XA`,
+  `XUAT_TONG_QUAN_QUOC_GIA`, `GUI_DOI_TAC`, `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`, và `GOI_DICH_VU_BAN_DO`
+  của POL-007) chưa có trong `ProposedAction.action` (`domain/models.py`). PR viết luật thêm giá trị đó trong cùng
+  PR, kèm kiểm thử hợp đồng của F01; mỗi loại hành động mới phải có ít nhất một luật áp dụng (FR-012 của F18).
+- POL-012 và POL-015 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin đó.
+- POL-019 không thay POL-006: báo cáo hay bản CAP vẫn qua `XUAT_BAO_CAO` và POL-006 trước, rồi bản gửi mới qua
+  `GUI_DOI_TAC` và POL-019.
