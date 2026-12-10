@@ -8,8 +8,9 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * cùng ``contact_ref`` (SĐT đã băm) KHÔNG tự nó là lý do gộp (F09 research R3, issue #13 mục 6.2): tình nguyện
     viên, người thân dùng một số báo cho nhiều nhà. Chỉ gộp khi có bằng chứng dương là cùng hộ (khóa hộ chung, kể cả
     cùng tên người được nêu: "bà Tư" và "ông Nguyễn Văn Tư") hoặc gần nhau, hoặc khi số đó chỉ có một sự vụ đang mở
-    và một bên không nêu hộ nào (tin cập nhật, hoặc tin bổ sung hộ và vị trí cho sự vụ chưa nêu hộ); còn lại gắn cờ
-    ``CUNG_SO_KHAC_HO``;
+    và: tin mới không nêu thôn hay tên người (tin cập nhật; "bà nội", "mẹ tôi 70 tuổi" là nói thêm về chính hộ mình),
+    hoặc sự vụ chưa nêu hộ nào mà chưa có vị trí điều đội được hay tin mới nói rõ là sửa vị trí ("Em gửi nhầm vị trí,
+    nhà ở thôn …"). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
   * khác xã đã giải được → không gộp, kể cả cùng số liên lạc (một người báo hộ mình rồi báo nhà người
     thân ở xã khác là hai sự vụ; cùng số thì gắn cờ để người trực xem);
   * cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
@@ -242,6 +243,21 @@ def _identity(keys: set[str]) -> set[str]:
     return {k for k in keys if k.startswith(_IDENTITY_KINDS)}
 
 
+# Tin nói rõ là sửa vị trí đã gửi ("Em gửi nhầm vị trí", "sửa lại địa chỉ", "vị trí đúng là …")
+_CORRECTION = re.compile(
+    r"\b(?:gui nham|ghi nham|nhan nham|nham vi tri|nham dia chi|sua lai|dinh chinh|vi tri dung|dia chi dung)\b"
+)
+
+
+def _folded_words(text: str) -> str:
+    return " ".join(fold(w) for w in _WORD.findall(text))
+
+
+def _undispatchable(loc: Location) -> bool:
+    """Vị trí chưa điều đội được: chưa rõ, hoặc tọa độ ngoài địa bàn (sự vụ chờ ở NEED_INFO)."""
+    return loc.resolution == LocationResolution.KHONG_RO or loc.in_area is False
+
+
 def _word_prefix(a: str, b: str) -> bool:
     """ "thon my xuan" và "thon my xuan hoa" là một thôn (tin không dấu viết liền tên xã sau tên thôn)."""
     wa, wb = a.split(), b.split()
@@ -287,7 +303,7 @@ def _household_conflict(new: set[str], old: set[str]) -> str | None:
 
 
 def is_group_report(text: str) -> bool:
-    return bool(_GROUP.search(" ".join(fold(w) for w in _WORD.findall(text))))
+    return bool(_GROUP.search(_folded_words(text)))
 
 
 @dataclass(slots=True)
@@ -375,16 +391,21 @@ class Deduplicator:
             _, inc, evidence = max(positive, key=lambda t: (t[0], t[1].last_update_at))
             return [MatchResult(inc.incident_id, 1.0, (CONTACT_REASON, *evidence))], []
         if len(same) == 1 and same[0].incident_id not in conflicts:
-            # Một bên không nêu hộ nào thì không có gì để mâu thuẫn: tin cập nhật ("vẫn còn kẹt"), hoặc tin bổ sung hộ và
-            # vị trí cho sự vụ chưa nêu hộ ("Em gửi nhầm vị trí, nhà ở thôn Mỹ Xuân"). Tách ra ở trường hợp sau làm tin
-            # có dấu hiệu tính mạng mất vị trí đúng: sự vụ P1 nằm ngoài địa bàn, còn vị trí đúng thành một sự vụ P3.
-            old_keys = self._profiles.get(same[0].incident_id, _Profile(set(), set())).keys
+            # Tin cập nhật không nêu hộ nào ("vẫn còn kẹt", "bà nội khó thở") thì không có gì để mâu thuẫn. Tin nêu hộ cho
+            # sự vụ chưa nêu hộ chỉ gộp khi sự vụ đó chưa điều đội được, hoặc tin nói rõ là sửa vị trí ("Em gửi nhầm vị
+            # trí, nhà ở thôn Mỹ Xuân"): tách ra thì tin có dấu hiệu tính mạng mất vị trí đúng (P1 ngoài địa bàn, vị trí
+            # đúng thành sự vụ P3). Sự vụ đã có vị trí thì tin nêu một hộ có thể là tình nguyện viên báo nhà khác: gắn cờ.
+            old = same[0]
+            old_keys = self._profiles.get(old.incident_id, _Profile(set(), set())).keys
             if not _identity(new_keys):
                 why = "tin cập nhật không nêu hộ nào; số này chỉ có một sự vụ đang mở"
-                return [MatchResult(same[0].incident_id, 1.0, (CONTACT_REASON, why))], []
-            if not _identity(old_keys):
-                why = "sự vụ của số này chưa nêu hộ nào, tin này bổ sung; số này chỉ có một sự vụ đang mở"
-                return [MatchResult(same[0].incident_id, 1.0, (CONTACT_REASON, why))], []
+                return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
+            if not _identity(old_keys) and _undispatchable(old.location):
+                why = "sự vụ của số này chưa nêu hộ nào và chưa có vị trí điều đội được, tin này bổ sung"
+                return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
+            if not _identity(old_keys) and _CORRECTION.search(_folded_words(text)):
+                why = "tin này sửa vị trí của sự vụ chưa nêu hộ nào; số này chỉ có một sự vụ đang mở"
+                return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
         flags = []
         for inc in same:
             if inc.incident_id in conflicts:

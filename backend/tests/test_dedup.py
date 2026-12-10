@@ -560,3 +560,44 @@ def test_safe_then_more_from_the_same_phone_stays_one_located_incident(center):
     assert len(center.store.incidents) == 1
     assert c.priority == "P1"
     assert center.incident(a.incident_id).location.commune_name == "Xã Hòa Thịnh"
+
+
+# --- Rà soát sau khi gộp #27 với #46: luật "sự vụ chưa nêu hộ, tin sau nêu hộ thì gộp" từng áp cho MỌI sự vụ chưa nêu
+# hộ. Tình nguyện viên báo "nước lên tới mái, xã Hòa Thịnh" rồi báo "thôn Mỹ Xuân có nhà bà Năm 80 tuổi" bằng cùng số thì
+# hộ bà Năm bị gộp vào sự vụ đầu và mất vị trí riêng. Nay chỉ gộp khi sự vụ đầu chưa điều đội được, hoặc tin sau nói rõ
+# là sửa vị trí; còn lại gắn cờ như #27.
+def test_same_contact_household_report_after_a_located_keyless_incident_is_flagged():
+    d = _dedup()
+    first = _incident("a", "Cứu với, nước lên tới mái, nhà em ở xã Hòa Thịnh", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "Báo giúp: thôn Mỹ Xuân có nhà bà Năm 80 tuổi, 5 người kẹt trên gác", [first])
+    assert decision.kind == MatchKind.CO
+    assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
+
+
+def test_same_contact_household_report_fills_in_an_unlocated_keyless_incident():
+    """Sự vụ đầu chưa có vị trí (NEED_INFO, hệ thống đã hỏi vị trí): tin sau nêu thôn là câu trả lời, gộp."""
+    d = _dedup()
+    nowhere = _req("a", contact=SAME)
+    nowhere = nowhere.model_copy(update={"location": Location()})
+    first = new_incident(nowhere)
+    d.remember(first.incident_id, "Cứu với, 3 người mắc kẹt trên mái nhà, nước lên nhanh lắm")
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "nhà ở thôn Mỹ Xuân xã Hòa Thịnh", [first])
+    assert decision.kind == MatchKind.GOP
+
+
+def test_pinned_keyless_p1_and_another_household_from_the_same_phone_stay_apart(center):
+    a = center.ingest(
+        "Cứu với, nước lên tới mái, kẹt trên mái 3 người, xã Hòa Thịnh huyện Tây Hòa 12.8896, 109.2570",
+        Channel.WEB,
+        phone="0900000105",
+    )
+    b = center.ingest(
+        "Nhà ông Năm thôn Phú Thứ, xã Hòa Thịnh, có bà cụ 90 tuổi nằm liệt, nước đang lên, kẹt trong nhà",
+        Channel.WEB,
+        phone="0900000105",
+    )
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert b.priority == "P1"
