@@ -35,7 +35,7 @@ Bảng 4.2: Phân vai và phạm vi chịu trách nhiệm
 
 ## 4.3 Các chức năng đã cài đặt
 
-Mục này đi theo đường của một tin cầu cứu, từ cổng người dân tới nhật ký. Ảnh chụp từ bản chạy ngày 10/12/2026; Hình 4.3–4.8 được cắt lấy vùng được bàn tới để chữ đọc được. Tên sản phẩm chưa chốt nên giao diện trong ảnh còn hiển thị chỗ giữ tên "[Tên dự án]". Dữ liệu trong ảnh là dữ liệu tổng hợp.
+Mục này đi theo đường của một tin cầu cứu, từ cổng người dân tới nhật ký. Ảnh chụp từ bản chạy ngày 10/12/2026; Hình 4.3–4.8 được cắt lấy vùng được bàn tới để chữ đọc được. Ảnh được chụp trước khi bản dựng gắn tên sản phẩm (biến `NEXT_PUBLIC_TEN_SAN_PHAM`), nên thanh tiêu đề trong ảnh còn hiển thị chỗ giữ tên "[Tên dự án]". Dữ liệu trong ảnh là dữ liệu tổng hợp.
 
 ### 4.3.1 Cổng người dân và tiếp nhận
 
