@@ -438,3 +438,38 @@ class TestNewSemanticChecks:
 
         with pytest.raises(ValidationError):
             Assignment(incident_id="", team_id="doi-1", mode=TeamMode.DI_BO, eta_minutes=5)
+
+
+# ------------------------------------------------------------------ F01 T051: tin gốc dài và vị trí tự gửi (AC-F01-26)
+def test_raw_message_keeps_long_text_and_reported_location():
+    import re
+    from pathlib import Path
+
+    from cuunan.domain import models as m
+
+    base = {"channel": Channel.ZALO, "received_at": T0}
+    long_text = ("Cứu " * 2_500)[:-1] + "!"  # không có khoảng trắng ở hai đầu: được nhận nguyên văn
+    assert len(long_text) == 10_000
+    assert m.RawMessage(**base, text=long_text).text == long_text
+    with pytest.raises(ValidationError):
+        m.RawMessage(**base, text="x" * 10_001)
+
+    pin = m.ReportedLocation(lat=12.8896, lon=109.2570, accuracy_m=25, source="pin")
+    msg = m.RawMessage(**base, text="cứu", reported_location=pin)
+    assert msg.reported_location == pin
+    assert m.RawMessage.model_validate(msg.model_dump(mode="json")).reported_location == pin
+    m.ReportedLocation(lat=12.8896, lon=109.2570, source="device")  # độ chính xác không bắt buộc
+    for bad in (
+        {"accuracy_m": 0, "source": "pin"},
+        {"accuracy_m": 25, "source": "gps"},
+        {"lat": 91, "source": "pin"},
+    ):
+        with pytest.raises(ValidationError):
+            m.ReportedLocation(**{"lat": 12.8896, "lon": 109.2570, **bad})
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        m.ReportedLocation(lat=12.8896, lon=109.2570, source="pin", plus_code="7Q9X+")
+    assert m.RawMessage(**base, text="cứu").reported_location is None  # tin cũ, S1: như trước
+
+    schema = (Path(__file__).resolve().parents[2] / "infra" / "db" / "schema.sql").read_text(encoding="utf-8")
+    report = schema.split("CREATE TABLE report (", 1)[1].split(");", 1)[0]
+    assert re.search(r"^\s*reported_location\s+jsonb\b", report, re.MULTILINE)
