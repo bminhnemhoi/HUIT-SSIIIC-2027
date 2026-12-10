@@ -97,6 +97,7 @@ class DecisionLedger:
         self, path: Path | None = None, *, legacy: Path | None = None, sync: SyncMode = "NORMAL"
     ) -> None:
         self._entries: list[DecisionLogEntry] = []
+        self._keys: dict[str, int] = {}  # idempotency_key → seq của chuỗi hiện tại (D12)
         self._lock = threading.Lock()
         self._path: Path | None = None
         self._store: SqliteLedgerStore | None = None
@@ -113,6 +114,7 @@ class DecisionLedger:
             self._entries = [
                 DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
             ]
+            self._index_keys()
             return
         self._path = path
         if path is not None and path.exists():
@@ -121,6 +123,16 @@ class DecisionLedger:
             self._entries = [
                 DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
             ]
+            self._index_keys()
+
+    def _index_keys(self) -> None:
+        self._keys = {e.idempotency_key: e.seq for e in self._entries if e.idempotency_key is not None}
+
+    def find(self, idempotency_key: str) -> DecisionLogEntry | None:
+        """Bản ghi mang khóa chống lặp này trong chuỗi hiện tại, hoặc ``None``."""
+        with self._lock:
+            seq = self._keys.get(idempotency_key)
+            return None if seq is None else self._entries[seq]
 
     def _import_legacy(self, legacy: Path | None) -> None:
         """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ."""
@@ -177,8 +189,12 @@ class DecisionLedger:
         at: datetime | None = None,
         approver_id: str | None = None,
         inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
+        """Ghi một bản ghi. Có ``idempotency_key`` mà khóa đã có trong chuỗi thì trả bản ghi cũ, không ghi mới (D12)."""
         with self._lock:
+            if idempotency_key is not None and (seq := self._keys.get(idempotency_key)) is not None:
+                return self._entries[seq]
             return self._append(
                 actor_kind,
                 actor_id,
@@ -189,6 +205,7 @@ class DecisionLedger:
                 at,
                 approver_id,
                 inputs_hash,
+                idempotency_key,
             )
 
     def _append(
@@ -202,10 +219,20 @@ class DecisionLedger:
         at: datetime | None,
         approver_id: str | None = None,
         inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
         """Ghi một dòng; bên gọi đang giữ ``_lock``. Trình kiểm tra ngữ nghĩa của bản ghi chạy ở đây (F02 D4, D5)."""
         entry = self._draft(
-            actor_kind, actor_id, action, incident_id, payload, model_version, at, approver_id, inputs_hash
+            actor_kind,
+            actor_id,
+            action,
+            incident_id,
+            payload,
+            model_version,
+            at,
+            approver_id,
+            inputs_hash,
+            idempotency_key,
         )
         self._commit(entry)
         return entry
@@ -221,6 +248,7 @@ class DecisionLedger:
         at: datetime | None,
         approver_id: str | None = None,
         inputs_hash: str | None = None,
+        idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
         """Dựng bản ghi kế tiếp (số thứ tự, băm trước, băm) mà chưa ghi ở đâu."""
         draft = DecisionLogEntry(
@@ -237,6 +265,7 @@ class DecisionLedger:
             model_version=model_version,
             approver_id=approver_id,
             inputs_hash=inputs_hash,
+            idempotency_key=idempotency_key,
             prev_hash=self.head,
             hash="",
         )
@@ -252,6 +281,8 @@ class DecisionLedger:
             with self._path.open("a", encoding="utf-8") as fh:
                 fh.write(entry.model_dump_json() + "\n")
         self._entries.append(entry)
+        if entry.idempotency_key is not None:
+            self._keys[entry.idempotency_key] = entry.seq
 
     def rotate(
         self,
@@ -311,6 +342,7 @@ class DecisionLedger:
                 "archive": archive.name,
             }
             self._entries = []
+            self._keys = {}  # khóa chống lặp thuộc từng chuỗi
             return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
 
     def _rotate_store(self, archive: Path, closing: dict[str, Any] | None) -> None:

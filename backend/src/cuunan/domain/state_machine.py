@@ -87,8 +87,12 @@ def transition(
     ledger: DecisionLedger,
     reason: str,
     at: datetime | None = None,
+    idempotency_key: str | None = None,
 ) -> Incident:
-    """Chuyển trạng thái + ghi đúng một dòng nhật ký (I7). Trả về chính sự vụ đã cập nhật."""
+    """Chuyển trạng thái + ghi đúng một dòng nhật ký (I7). Trả về chính sự vụ đã cập nhật.
+
+    ``idempotency_key``: khóa chống lặp của nút có thể chạy lại (F02 D12), do bên gọi đặt trên bước cuối của nút.
+    """
     check_invariants(incident, to, actor)
     prev = incident.state
     incident.state = to
@@ -103,6 +107,7 @@ def transition(
         at=at,
         # F02 T025 (D5): bước do người quyết mang người chịu trách nhiệm; bắt buộc với ->ASSIGNED và ->REJECTED
         approver_id=actor.actor_id if actor.kind == ActorKind.HUMAN else None,
+        idempotency_key=idempotency_key,
     )
     return incident
 

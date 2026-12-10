@@ -359,9 +359,20 @@ class CommandCenter:
             if code not in self.store.tickets:
                 return code
 
-    def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
-        for to in path:
-            transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+    def _walk(
+        self,
+        inc: Incident,
+        path: list[IncidentState],
+        actor: Actor,
+        reason: str,
+        idempotency_key: str | None = None,
+    ) -> None:
+        """Đi qua các bước; ``idempotency_key`` (F02 D12) gắn vào bản ghi của bước cuối."""
+        for i, to in enumerate(path):
+            key = idempotency_key if i == len(path) - 1 else None
+            transition(
+                inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now(), idempotency_key=key
+            )
 
     def _require_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -720,6 +731,8 @@ class CommandCenter:
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
+                # Phân biệt các lần duyệt của cùng một sự vụ (cùng luồng review:<id>) trong khóa chống lặp (D12)
+                "round": len(self.ledger),
             }
             self.review_graph.invoke(
                 Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
@@ -764,19 +777,27 @@ class CommandCenter:
             )
         )
 
-    def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
-        """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
+    def apply_review(
+        self, incident_id: str, payload: dict[str, Any], idempotency_key: str | None = None
+    ) -> None:
+        """Thân nút sau ``interrupt()`` của đồ thị duyệt.
+
+        ``idempotency_key`` (F02 D12, AC-F02-19) nằm trên bản ghi cuối của nút. Nút chạy lại sau sự cố mà khóa đã có
+        trong nhật ký thì quyết định đã được áp dụng: không làm gì, không ghi trùng.
+        """
+        if idempotency_key is not None and self.ledger.find(idempotency_key) is not None:
+            return
         inc = self.incident(incident_id)
         d = ReviewDecision.model_validate(payload["decision"])
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
         self._review_open.discard(incident_id)
         if d.action == "bac_bo":
-            self._walk(inc, [S.REJECTED], actor, d.reason)
+            self._walk(inc, [S.REJECTED], actor, d.reason, idempotency_key)
         else:
             current = inc.triage.category if inc.triage else Priority.P2
             self._human_priority(inc, d.priority or current, d.reason, actor)
-            self._walk(inc, [S.TRIAGED], actor, d.reason)
+            self._walk(inc, [S.TRIAGED], actor, d.reason, idempotency_key)
         self._emit(inc)
 
     def _human_priority(self, inc: Incident, new: Priority, reason: str, actor: Actor) -> None:
@@ -1081,7 +1102,16 @@ class CommandCenter:
             )
             return plan_view(self.store.plans[plan_id])
 
-    def apply_plan_decision(self, plan_id: str, payload: dict[str, Any]) -> None:
+    def apply_plan_decision(
+        self, plan_id: str, payload: dict[str, Any], idempotency_key: str | None = None
+    ) -> None:
+        """Thân nút sau ``interrupt()`` của đồ thị điều động.
+
+        ``idempotency_key`` (F02 D12, AC-F02-19) nằm trên bản ghi ``PLAN:*`` cuối nút. Nút chạy lại sau sự cố mà khóa
+        đã có thì kế hoạch đã được quyết: không làm gì, nên kế hoạch đã duyệt không bị ghi đè thành từ chối.
+        """
+        if idempotency_key is not None and self.ledger.find(idempotency_key) is not None:
+            return
         plan = self.store.plans[plan_id]
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
@@ -1130,6 +1160,7 @@ class CommandCenter:
             at=self.now(),
             approver_id=actor.actor_id,
             inputs_hash=plan_inputs_hash(plan),  # trùng bản ghi PLAN:DE_XUAT của cùng kế hoạch (AC-F02-03)
+            idempotency_key=idempotency_key,
         )
         self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
 

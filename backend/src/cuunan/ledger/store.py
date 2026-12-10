@@ -52,10 +52,8 @@ BEGIN SELECT RAISE(ABORT, 'decision_log: bản ghi không nối đúng đầu ch
 """
 
 # Cột tách riêng và khóa tương ứng trong entry_json
-COLUMNS = ("seq", "at", "incident_id", "action", "prev_hash", "hash")
-_SELECT_ROWS = (
-    "SELECT seq, at, incident_id, action, prev_hash, hash, entry_json FROM decision_log ORDER BY seq"
-)
+COLUMNS = ("seq", "at", "incident_id", "action", "idempotency_key", "prev_hash", "hash")
+_SELECT_ROWS = "SELECT seq, at, incident_id, action, idempotency_key, prev_hash, hash, entry_json FROM decision_log ORDER BY seq"
 
 
 def is_store_path(path: Path) -> bool:
@@ -94,8 +92,8 @@ class SqliteLedgerStore:
 
     def insert(self, entry: DecisionLogEntry) -> None:
         self.db.execute(
-            "INSERT INTO decision_log (seq, at, incident_id, action, prev_hash, hash, entry_json)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO decision_log (seq, at, incident_id, action, idempotency_key, prev_hash, hash, entry_json)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (*_columns(json.loads(entry_json := entry.model_dump_json())), entry_json),
         )
 

@@ -395,6 +395,8 @@ class DecisionLogEntry(Strict):
     model_version: str | None = None
     approver_id: str | None = None  # người chịu trách nhiệm quyết định (D5); không phải họ tên
     inputs_hash: str | None = None  # SHA-256 dạng chuẩn hóa của đầu vào quyết định (D4)
+    # Khóa chống lặp của nút có thể chạy lại (D12, GĐ1): duy nhất trong chuỗi; ghi lại cùng khóa trả bản ghi cũ
+    idempotency_key: str | None = None
     prev_hash: str
     hash: str
 
