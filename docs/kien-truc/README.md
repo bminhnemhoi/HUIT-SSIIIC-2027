@@ -112,7 +112,7 @@ chưa có trong mã và sẽ được thêm khi làm F17.
 | `domain/` | Enum, 15 hợp đồng có validator ngữ nghĩa, `Incident`, máy trạng thái, I1–I7 | Không (thư viện dùng chung) | M2, M7 | F01 | 0001 |
 | `nlp/` | Chuẩn hóa tiếng Việt: NFC, teencode, không dấu, số | `RawMessage` → văn bản chuẩn hóa | M2 | F06 | — |
 | `extraction/` | Trích xuất có kiểu, cổng mô hình, che PII, bộ đệm, nhãn nguồn; ASR và ảnh từ GĐ1 | `RawMessage` → `ExtractedRequest` | M1, M2 | F07, F19, F20, F21 | 0003, 0006 |
-| `geo/` | Đơn vị hành chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập | văn bản địa chỉ → `Location` | M2 | F08, F23 | 0004 |
+| `geo/` | Đơn vị hành chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập. Mỗi tọa độ mang `uncertainty_m` (bán kính trung thực: GPS hay link 50 m, Plus Code 15 m, ghim của người trực 30 m, tâm xã thì cỡ cả xã dù nhãn là thôn hay số nhà) và `in_area` (có trong địa bàn không, theo hợp các khung bao huyện cũ của tỉnh, `geo/area.py`). Mã Plus Code ngắn giải ra xa xã người dân nêu thì không dùng (`tests/test_location_area.py`) | văn bản địa chỉ → `Location` | M2 | F08, F23 | 0004 |
 | `fusion/` | Gộp trùng, gộp cụm, sổ bằng chứng, điểm tin cậy C | `ExtractedRequest[]` → `VerifiedIncident`, `EvidenceItem` | M2 | F09, F10, F21 | 0003 |
 | `triage/` | Luật `R_TINH_MANG_*`, điểm U, A, sàn P1, từ chối, lý do | `VerifiedIncident` → `TriageDecision` | M2 | F11, F22 | 0003 |
 | `dispatch/` | Bài toán VROOM giải theo tầng mức: P1 trước với mọi đội rảnh, P2 sau và chỉ dùng phần đội còn lại (sức chứa, số việc, ETA tính tiếp sau P1), nên P2 không bao giờ chiếm chỗ hay làm chậm P1 (`tests/test_dispatch.py`); phương án cắt giảm; thẻ nhiệm vụ. Một đội nhận tới 3 việc và chỉ rảnh lại khi không còn việc ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` (`tests/test_team_busy.py`) | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
@@ -192,7 +192,9 @@ sequenceDiagram
 ```
 
 Các nhánh phụ không vẽ ở trên: thiếu vị trí hay liên lạc thì `NORMALISED → NEED_INFO` và bot hỏi lại theo
-kịch bản cố định; bất định vượt ngưỡng thì `TRIAGED → REVIEW`; đầu ra LLM không hợp lệ sau tối đa hai lần
+kịch bản cố định; tọa độ nằm ngoài địa bàn cũng vào `NEED_INFO` với lý do "Vị trí ngoài địa bàn — cần xác
+minh", không bao giờ được đề xuất điều đội, và chỉ đi tiếp khi có vị trí trong địa bàn (tin mới hoặc người
+trực ghim; ghim ngoài địa bàn bị từ chối); bất định vượt ngưỡng thì `TRIAGED → REVIEW`; đầu ra LLM không hợp lệ sau tối đa hai lần
 thử lại thì vào hàng "Cần người xem"; Policy trả `CHAN` hoặc `HOI_NGUOI` thì tác dụng phụ không xảy ra và
 bàn trực được báo.
 
@@ -269,7 +271,7 @@ khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RES
 | # | Từ | Sang | Điều kiện | Tác nhân được phép | Bất biến kiểm |
 |---|---|---|---|---|---|
 | 1 | `RECEIVED` | `NORMALISED` | Trích xuất trả đối tượng hợp lệ | Hệ thống | AG1 |
-| 2 | `NORMALISED` | `NEED_INFO` | Thiếu vị trí dùng được hoặc liên lạc | Hệ thống | — |
+| 2 | `NORMALISED` | `NEED_INFO` | Thiếu vị trí dùng được (không có vị trí, hoặc tọa độ ngoài địa bàn) hoặc liên lạc | Hệ thống | — |
 | 3 | `NEED_INFO` | `NORMALISED` | Người dân bổ sung thông tin | Hệ thống, khi có tin mới | — |
 | 4 | `NORMALISED` | `CLUSTERED` | Đã gộp vào cụm mới hoặc cụm có sẵn | Hệ thống | — |
 | 5 | `CLUSTERED` | `UNCONFIRMED` | Đã dựng sổ bằng chứng | Hệ thống | — |
