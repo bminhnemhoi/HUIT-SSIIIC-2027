@@ -62,6 +62,12 @@ thư viện chuẩn (thứ tự phần tử, giá trị cho phép), không cần
 **Lý do**: thư viện chuẩn Python không kiểm được XSD; `xmlschema` không cần thư viện C nên chạy được trên laptop demo
 Windows và CI. T011 đọc điều kiện sao chép trong thông báo bản quyền của tệp lược đồ trước khi chép.
 
+**Khi F36 có gói lược đồ (GĐ2+)**: F36-T019 chép bộ lược đồ OASIS vào gói chạy `backend/src/cuunan/interop/schemas/oasis/`
+để kiểm lúc chạy. Từ lúc đó gói này là nguồn duy nhất: kiểm thử của F17 (T007) đọc `CAP-v1.2.xsd` từ gói, không đọc bản ở
+`backend/tests/data/cap/`. Trước khi F36-T019 vào nhánh, F17 giữ bản chép của mình. Trong lúc hai bản cùng có,
+F36-T010 (`test_cap_schema_copies_identical`) so băm để hai bản không lệch nhau. Đổi đường dẫn và bỏ bản chép của F17
+thuộc F36-T019, không thêm việc cho F17. Căn cứ: Tiến hỏi ở PR #44 (F36, câu Q6).
+
 **Phương án đã cân nhắc**: `lxml` (BSD-3), loại vì cần bản dựng sẵn theo nền tảng và không cần cho phần còn lại; tải lược
 đồ khi chạy kiểm thử, loại vì vi phạm chạy ngoại tuyến.
 
