@@ -22,7 +22,8 @@ Hệ thống chỉ cho đúng vai trò làm đúng việc có hậu quả, và m
 
 Ba câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
 thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #11; đổi thì sửa research.md mục R1 và các việc liên
-quan trong tasks.md.
+quan trong tasks.md. Ngày 11/12 Tiến đã xác nhận cả ba câu với vai chủ spec, không đổi
+([PR #11](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/pull/11#issuecomment-7596346026)).
 
 - H: GĐ0 có bắt các điểm vào chỉ đọc phải có danh tính demo không? → Đ: Không ở GĐ0, có ở GĐ1. GĐ0 giữ đọc tự do vì dữ
   liệu là tổng hợp và giao diện đã ghi "Danh tính demo". Từ GĐ1, mọi điểm đọc đòi danh tính, trừ danh sách công khai
