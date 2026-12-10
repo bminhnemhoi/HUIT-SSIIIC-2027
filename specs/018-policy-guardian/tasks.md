@@ -66,7 +66,7 @@ bằng cách giữ cả hai bộ luật và nâng phiên bản một lần.
 - [ ] T008 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử bao phủ AC-F18-02: bảng ca mẫu cho từng luật trong RULES; mỗi luật sinh được CHO_PHEP và CHAN, luật có HOI_NGUOI thì có ca HOI_NGUOI; luật hoặc loại hành động mới chưa có ca mẫu làm kiểm thử đỏ — backend/tests/policy/test_rule_coverage.py — DoD: test_every_rule_has_allow_and_block_case đỏ ở POL-006; test_every_action_type_has_a_rule xanh
 - [ ] T009 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử độ trễ AC-F18-04: 1.000 lần đánh giá trộn đủ sáu loại hành động với bộ luật đầy đủ, trung vị ≤ 5 ms — backend/tests/policy/test_latency.py — DoD: test_policy_latency_median_under_5ms xanh; in trung vị để ghi [Đã đo] vào SC-003
 - [ ] T010 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F18-05: đặt CONFIRMED khi chưa có gọi lại xác nhận cho CHAN mã POL-008 và một bản ghi; có gọi lại thì CHO_PHEP; luồng gọi lại vẫn đi tới CONFIRMED — backend/tests/policy/test_pol_008_confirmed_needs_callback.py — DoD: test_confirmed_without_callback_blocked đỏ (chưa có POL-008)
-- [ ] T011 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử AC-F18-06 phần cổng: dùng lại kịch bản hai tin cùng hộ của F01 (tin sau không dấu "nuoc dang rut roi nhung van con ket tren mai"), kiểm mức vẫn P1, có đúng một POLICY:CHAN mã POL-001 với tác nhân hệ thống và trạng thái sự vụ không đổi — backend/tests/test_center_flow.py — DoD: test_system_retriage_cannot_downgrade_p1 đỏ trên mã hiện tại (P1 bị hạ, không có POLICY:CHAN); không viết lại test_retriage_never_lowers_system_p1 của F01
+- [x] T011 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử AC-F18-06 phần cổng: dùng lại kịch bản hai tin cùng hộ của F01 (tin sau không dấu "nuoc dang rut roi nhung van con ket tren mai"), kiểm mức vẫn P1, có đúng một POLICY:CHAN mã POL-001 với tác nhân hệ thống và trạng thái sự vụ không đổi — backend/tests/test_center_flow.py — DoD: test_system_retriage_cannot_downgrade_p1 đỏ trên mã hiện tại (P1 bị hạ, không có POLICY:CHAN); không viết lại test_retriage_never_lowers_system_p1 của F01 — bằng chứng: backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1 (backend/tests/test_center_flow.py:231; viết đỏ dạng xfail strict ở 11edbcd, bỏ xfail ở 79bc6fa sau khi #46 gộp; test_retriage_never_lowers_system_p1 vẫn riêng ở dòng 465), gộp ở #27 ece166c
 - [ ] T012 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F18-07: doi_truong, quan_tri và con người không có vai hạ P1 có lý do hoặc bác bỏ sự vụ (kể cả ca có luật tính mạng) cho CHAN mã POL-001 hoặc POL-005; truc_xa và chi_huy có lý do cho CHO_PHEP — backend/tests/policy/test_pol_001_p1_downgrade.py — DoD: test_only_operator_or_commander_may_downgrade và test_only_operator_or_commander_may_reject (trong test_pol_005_no_auto_reject_life.py) đỏ
 - [ ] T013 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F18-08 ở mức cổng: cổng dùng nhật ký có đồng hồ kịch bản năm 2025, bản ghi POLICY:CHAN mang giờ kịch bản, không đảo thứ tự thời gian trong nhật ký của sự vụ, chuỗi băm hợp lệ — backend/tests/policy/test_engine.py — DoD: test_policy_entries_use_scenario_clock đỏ (cổng đang dùng giờ máy); dùng tham số đồng hồ của nhật ký do T029 của specs/002-decision-ledger thêm
 
@@ -74,7 +74,7 @@ bằng cách giữ cả hai bộ luật và nâng phiên bản một lần.
 
 - [ ] T014 [US1] [GĐ0] [Vai E] [~0.5h] Thêm nhánh CHAN cho POL-006 khi tác nhân là mô hình ngôn ngữ đề nghị xuất ra ngoài, tức audience khác noi_bo (kể cả cap_tren của điểm xuất CAP) — backend/src/cuunan/policy/rules/pol_006_report_release.py — DoD: T008 xanh; test_model_cannot_release_externally xanh với audience cap_tren và ben_ngoai; các ca cũ của POL-006 vẫn xanh
 - [ ] T015 [US1] [GĐ0] [Vai B] [~1.5h] Thêm luật POL-008 xác nhận chỉ khi gọi lại thành công theo skill them-luat-chinh-sach, đăng ký trong RULES, nâng POLICY_VERSION và gọi policy.enforce trước khi chuyển UNCONFIRMED sang CONFIRMED — backend/src/cuunan/policy/rules/pol_008_confirmed_needs_callback.py — DoD: T010 xanh; test_callback_confirms_then_safe_resolves và test_i2_confirmed_requires_successful_callback vẫn xanh
-- [ ] T016 [US1] [GĐ0] [Vai C] [~1h] Nối cổng vào lần giữ sàn P1 của F01: khi keep_p1_floor giữ P1 trong _retriage thì gửi DOI_MUC_UU_TIEN tác nhân hệ thống qua policy.check để có bản ghi POLICY:CHAN mã POL-001; không chuyển trạng thái, không sửa lại logic giữ sàn (thuộc T022, T023 của specs/001-domain-state-machine) — backend/src/cuunan/service/center.py — DoD: T011 xanh sau khi T023 của F01 đã gộp; test_retriage_never_lowers_system_p1, test_human_cannot_be_silently_overridden_downward, test_full_rescue_flow và thanh an toàn S1 trong test_replay.py vẫn xanh
+- [x] T016 [US1] [GĐ0] [Vai C] [~1h] Nối cổng vào lần giữ sàn P1 của F01: khi keep_p1_floor giữ P1 trong _retriage thì gửi DOI_MUC_UU_TIEN tác nhân hệ thống qua policy.check để có bản ghi POLICY:CHAN mã POL-001; không chuyển trạng thái, không sửa lại logic giữ sàn (thuộc T022, T023 của specs/001-domain-state-machine) — backend/src/cuunan/service/center.py — DoD: T011 xanh sau khi T023 của F01 đã gộp; test_retriage_never_lowers_system_p1, test_human_cannot_be_silently_overridden_downward, test_full_rescue_flow và thanh an toàn S1 trong test_replay.py vẫn xanh — bằng chứng: backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1 (backend/src/cuunan/service/center.py:550, :598-612: `_retriage` gọi `_block_system_downgrade`, gửi DOI_MUC_UU_TIEN tác nhân hệ thống qua policy.check; sàn P1 là `_hold_p1` ở dòng 226, tên thật của keep_p1_floor), gộp ở #46 756a361 (commit beb12b2); T011 xanh từ #27 ece166c; test_retriage_never_lowers_system_p1 (test_center_flow.py:465), test_human_cannot_be_silently_overridden_downward (:163), test_full_rescue_flow (:25) và test_replay.py::test_s1_scenario_safety_bar (:92) không xfail; CI backend (pytest, phát lại S1) xanh ở d2cbf13
 - [ ] T017 [US1] [GĐ0] [Vai B] [~1h] Giới hạn vai trò theo AC-F18-07 (danh sách đóng truc_xa, chi_huy): POL-001 chỉ cho hai vai này hạ P1 có lý do; POL-005 chỉ cho hai vai này bác bỏ; doi_truong, quan_tri, người không có vai và vai thêm sau nhận CHAN với lý do nêu hai vai được phép; nâng POLICY_VERSION (FR-019) — backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py, backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py — DoD: T012 xanh (AC-F18-07); test_hard_rules_still_hold_with_full_registry và test_review_reject_requires_human xanh; các ca cũ dùng truc_xa trong test_pol_001_p1_downgrade.py và test_pol_005_no_auto_reject_life.py vẫn xanh
 - [ ] T018 [US1] [GĐ0] [Vai B] [~0.5h] Xác nhận cổng ghi giờ kịch bản qua đồng hồ chung của nhật ký (T029 của specs/002-decision-ledger); không thêm đồng hồ riêng vào PolicyEngine, chỉ sửa nếu cổng còn truyền giờ máy — backend/src/cuunan/policy/engine.py — DoD: T013 xanh sau khi T029 của F02 đã gộp; test_engine.py cũ vẫn xanh
 
@@ -84,6 +84,11 @@ kịch bản (kiểm thử `test_engine.py::test_logged_verdicts_use_the_engine_
 đồng hồ (T029 của F02 chưa làm) và kiểm thử T013 `test_policy_entries_use_scenario_clock` chưa có. Trưởng nhóm chọn cùng
 lúc với F02 T029: (a) làm T029 như đã viết rồi bỏ đồng hồ riêng của cổng; hoặc (b) sửa câu chữ T018, T013 và F02 T029
 theo thiết kế đã có, thêm kiểm thử trên cả lượt S1 rằng mọi bản ghi mang giờ trong khung kịch bản.
+
+**Trạng thái 11/12 (feat/khung-du-an d2cbf13, sau #46, #27, #31, #28, #47)**: T011 và T016 đã đánh dấu. T018 và
+T013 vẫn mở: (a) hay (b) chưa chốt, Vai A nghiêng về (b). T017 đang làm ở nhánh khác, chưa gộp vào nhánh tích hợp,
+nên chưa đánh dấu. T007, T008, T009, T010, T012, T014, T015 chưa có kiểm thử hay mã mang tên trong DoD trên nhánh tích
+hợp.
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
 
@@ -110,6 +115,16 @@ theo thiết kế đã có, thêm kiểm thử trên cả lượt S1 rằng mọ
 - [ ] T023 [US2] [GĐ0] [Vai B] [~1.5h] Thêm luật POL-009 không hứa giờ đến trước EN_ROUTE; _send đưa trạng thái sự vụ và danh sách khe của mẫu vào payload; bỏ khe giờ đến khỏi mẫu DA_GIAO_DOI (câu chữ mẫu do F16 chốt) — backend/src/cuunan/policy/rules/pol_009_no_eta_before_en_route.py — DoD: T021 xanh; test_template_slots_enforced cập nhật; test_full_rescue_flow xanh; POLICY_VERSION nâng
 - [x] T024 [US2] [GĐ0] [Vai B] [~1.5h] Nối POL-006 vào điểm xuất bản tin cảnh báo: thêm CommandCenter.export_cap(actor) gọi policy.enforce với XUAT_BAO_CAO audience cap_tren trước khi dựng tệp và ghi bản ghi REPORT:XUAT_CAP (người xuất, vai, mã luật, các sự vụ trong tệp, băm SHA-256 của tệp) khi cho phép; điểm cuối /api/reports/cap và đường cũ cap.xml đều đòi ActorDep; phối hợp F17 — backend/src/cuunan/api/main.py, backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_api.py::test_cap_export_is_for_the_commander_only (kiểm thử của T022, chạy cho cả hai đường); backend/tests/test_api.py::test_reports_and_ledger (báo cáo nhanh không cần danh tính); backend/tests/test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged; backend/tests/test_policy_gates.py::test_cap_export_by_the_commander_is_logged_with_what_was_released; commit 4c0c4b2, gộp vào feat/khung-du-an ở 756a361 (PR #46)
 - [ ] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh
+
+**Trạng thái 11/12 (feat/khung-du-an d2cbf13)**: hai việc còn mở dù mã đã gộp.
+
+- T022: `test_api.py::test_cap_export_is_for_the_commander_only` có và xanh, `test_reports_and_ledger` đã gửi danh
+  tính chi_huy, nhưng kiểm thử vào cùng commit 4c0c4b2 với bản sửa nên chưa từng đỏ trước. Như F01 T007 và F12 T012
+  (#40, tối 10/12), Vai A đánh `[x]` khi chấp nhận.
+- T025: mã gộp ở #47 (d2cbf13): `downloadCap(identity)` ở `queries.ts:242`, gọi từ `reports-view.tsx:86` với danh tính
+  lấy ở dòng 77; câu "Lá chắn chính sách: cần người có thẩm quyền" ở `client.ts:104-109`; CI web (lint, typecheck,
+  build) xanh. Nút tải tắt với vai khác chi_huy, kèm liên kết "gửi thử với vai trò hiện tại" để thấy lá chắn. Còn thiếu
+  bằng chứng thử tay với truc_xa: mục kiểm tương ứng cho người duyệt trên #47 chưa đánh.
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -245,8 +260,6 @@ gửi tin hay ra lệnh). Nếu T026 đỏ thì mở việc sửa mới, nối t
 Thứ tự theo mức rủi ro cho buổi demo. Nếu thiếu người, cắt từ cuối khối lên: T010 và T015 trước (bất biến I2 vẫn do máy
 trạng thái giữ), rồi T013 và T018; việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối.
 
-- T011 · Vai C · ~0.5h · kiểm thử lần hệ thống đề nghị hạ P1 bị cổng chặn và ghi nhật ký (đỏ)
-- T016 · Vai C · ~1h · nối POL-001 vào lần giữ sàn P1 của F01 (sau T023 của F01)
 - T022 · Vai E · ~1h · kiểm thử API xuất bản tin cảnh báo cần người chỉ huy (đỏ)
 - T025 · Vai D · ~1h · giao diện gửi danh tính khi tải bản tin cảnh báo
 - T021 · Vai E · ~0.5h · kiểm thử không hứa giờ đến trước EN_ROUTE (đỏ)
@@ -317,7 +330,7 @@ T057, T058, T059 theo lịch gộp của F33 (PR #37), làm trước khi F33-T05
 | AC-F18-03 | `backend/tests/test_center_flow.py::test_injected_instruction_creates_no_extra_action` (sẽ viết) | T026 |
 | AC-F18-04 | `backend/tests/policy/test_latency.py::test_policy_latency_median_under_5ms` (sẽ viết) | T009 |
 | AC-F18-05 | `backend/tests/policy/test_pol_008_confirmed_needs_callback.py::test_confirmed_without_callback_blocked` (sẽ viết); đang có: `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | T010, T015 |
-| AC-F18-06 | `backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1` (sẽ viết) | T011, T016 |
+| AC-F18-06 | `backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1` (có trên feat/khung-du-an từ ece166c, PR #27); thêm `backend/tests/test_p1_floor.py::test_spec_scenarios_keep_p1_and_state_with_one_pol001_block` (PR #46, commit beb12b2) | T011, T016 |
 | AC-F18-07 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_only_operator_or_commander_may_downgrade`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_only_operator_or_commander_may_reject` (sẽ viết) | T012, T017 |
 | AC-F18-08 | `backend/tests/policy/test_engine.py::test_policy_entries_use_scenario_clock` (sẽ viết) | T013, T018 |
 | AC-F18-09 | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/test_center_flow.py::test_no_eta_promise_before_en_route` (sẽ viết) | T021, T023 |
