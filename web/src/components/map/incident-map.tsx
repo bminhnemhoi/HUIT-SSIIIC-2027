@@ -480,7 +480,7 @@ export function IncidentMap(props: IncidentMapProps) {
         <ExpandIcon className="size-4" aria-hidden />
       </button>
 
-      <MapLegend />
+      <MapLegend mapBox={container} ready={ready} />
     </div>
   );
 }

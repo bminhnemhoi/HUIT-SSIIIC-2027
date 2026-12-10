@@ -1,4 +1,19 @@
+import { cn } from "cn";
+import { ChevronUpIcon } from "lucide-react";
+import { type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { MAP_COLORS } from "./geo";
+import { type ChoiceStorage, createLegendChoiceStore, legendBottomPx, legendOpen } from "./legend-state";
+
+function sessionStore(): ChoiceStorage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Lựa chọn mở/thu gọn của người trực, dùng chung cho cả phiên (xem legend-state.ts). */
+const legendChoice = createLegendChoiceStore(sessionStore);
 
 /** Chấm mẫu trong chú giải: cùng viền trắng và viền mực ngoài như trên bản đồ. */
 function Dot({ color, ring }: { color: string; ring?: string }) {
@@ -27,55 +42,101 @@ function P1Tag() {
   );
 }
 
-export function MapLegend() {
+/**
+ * Chú giải thu gọn được. Nút "Chú giải" (aria-expanded) mở/thu phần nội dung; mặc định thu gọn khi khung bản đồ thấp
+ * hơn khoảng 640 px, đo bằng ResizeObserver chứ không theo chiều cao cửa sổ. Chú giải luôn đặt trên dòng ghi công
+ * của MapLibre (ODbL/Protomaps/OpenStreetMap, ghi chú vùng ngập tổng hợp), nên dòng đó luôn hiện, mở hay thu cũng vậy.
+ *
+ * `mapBox` là khung chứa bản đồ (có dòng ghi công bên trong); `ready` báo bản đồ đã dựng để tìm dòng ghi công.
+ */
+export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement | null>; ready: boolean }) {
+  const panelId = useId();
+  const choice = useSyncExternalStore(legendChoice.subscribe, legendChoice.get, () => null);
+  const [box, setBox] = useState<{ mapHeight: number | null; attribution: number | null }>({
+    mapHeight: null,
+    attribution: null,
+  });
+
+  useEffect(() => {
+    const el = mapBox.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const attribution = el.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
+    const measure = () => setBox({ mapHeight: el.clientHeight, attribution: attribution?.offsetHeight ?? null });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (attribution) observer.observe(attribution);
+    return () => observer.disconnect();
+  }, [mapBox, ready]);
+
+  const open = legendOpen(choice, box.mapHeight);
+
   return (
-    <div className="absolute bottom-8 left-3 rounded-md border border-rule bg-panel/95 px-2.5 py-2 text-xs text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]">
-      <p className="mb-1 font-semibold">Chú giải</p>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P1} />
-          <P1Tag /> P1 · gắn nhãn chữ
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ người duyệt
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P2} /> P2
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P3} /> P3
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3 shrink-0 border-2 border-white bg-ink outline-1 outline-ink" aria-hidden />
-          Đội cứu hộ (tổng hợp)
-        </li>
-        <li className="col-span-2 flex items-center gap-1.5">
-          <span
-            className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-white text-[0.625rem] leading-none font-bold text-ink"
-            style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
-            aria-hidden
-          >
-            9
-          </span>
-          Nhóm: số sự vụ, vòng màu theo mức cao nhất. Bấm để phóng to hoặc xem danh sách
-        </li>
-        <li className="col-span-2 flex items-center gap-1.5">
-          <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
-          Vòng nét đứt = vùng người cần cứu có thể đang ở (sai số vị trí; to cỡ xã khi tin chỉ nêu xã)
-        </li>
-        <li className="col-span-2 flex items-center gap-1.5">
-          <span
-            className="inline-block h-3 w-4 shrink-0 border"
-            style={{ background: "rgb(59 124 184 / 0.25)", borderColor: MAP_COLORS.floodLine }}
-            aria-hidden
-          />
-          Vùng ngập · dữ liệu tổng hợp, không phải ranh ngập thật
-        </li>
-        <li className="col-span-2 text-ink-soft">Cỡ chấm theo số người đã biết</li>
-      </ul>
+    <div
+      className="pointer-events-none absolute left-3 flex max-h-[calc(100%-6rem)] max-w-[min(24rem,calc(100%-1.5rem))] flex-col-reverse items-start gap-1 text-xs text-ink"
+      style={{ bottom: legendBottomPx(box.attribution) }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => legendChoice.set(!open)}
+        title={open ? "Thu gọn chú giải" : "Mở chú giải"}
+        className="pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-rule bg-panel/95 px-2 font-semibold shadow-[0_1px_3px_rgb(0_0_0/0.12)] hover:bg-secondary"
+      >
+        Chú giải
+        <ChevronUpIcon className={cn("size-3.5 text-ink-soft", open && "rotate-180")} aria-hidden />
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="pointer-events-auto min-h-0 overflow-y-auto rounded-md border border-rule bg-panel/95 px-2 py-1.5 shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+      >
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 leading-4">
+          <li className="flex items-center gap-1.5">
+            <Dot color={MAP_COLORS.P1} />
+            <P1Tag /> P1 · gắn nhãn chữ
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ người duyệt
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Dot color={MAP_COLORS.P2} /> P2
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Dot color={MAP_COLORS.P3} /> P3
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block size-3 shrink-0 border-2 border-white bg-ink outline-1 outline-ink" aria-hidden />
+            Đội cứu hộ (tổng hợp)
+          </li>
+          <li className="col-span-2 flex items-center gap-1.5">
+            <span
+              className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-white text-[0.625rem] leading-none font-bold text-ink"
+              style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
+              aria-hidden
+            >
+              9
+            </span>
+            Nhóm: số sự vụ, vòng màu theo mức cao nhất. Bấm để phóng to hoặc xem danh sách
+          </li>
+          <li className="col-span-2 flex items-center gap-1.5">
+            <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
+            Vòng nét đứt = vùng người cần cứu có thể đang ở (sai số vị trí; to cỡ xã khi tin chỉ nêu xã)
+          </li>
+          <li className="col-span-2 flex items-center gap-1.5">
+            <span
+              className="inline-block h-3 w-4 shrink-0 border"
+              style={{ background: "rgb(59 124 184 / 0.25)", borderColor: MAP_COLORS.floodLine }}
+              aria-hidden
+            />
+            Vùng ngập · dữ liệu tổng hợp, không phải ranh ngập thật
+          </li>
+          <li className="col-span-2 text-ink-soft">Cỡ chấm theo số người đã biết</li>
+        </ul>
+      </div>
     </div>
   );
 }
