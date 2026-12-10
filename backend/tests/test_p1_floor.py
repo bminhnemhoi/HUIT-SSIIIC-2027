@@ -518,7 +518,7 @@ def test_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander
 def test_p1_waiting_for_review_without_a_team_still_raises_p1_without_team(
     center, clock, commander, operator
 ):
-    """Không còn đội rảnh: P1 đang chờ duyệt vẫn nằm trong danh sách chưa có đội và có cảnh báo P1_CHUA_CO_DOI."""
+    """Không còn đội rảnh: P1 đang chờ duyệt vẫn nằm trong danh sách chưa có đội và có cảnh báo P1_KHONG_DU_DOI."""
     for tid, t in list(center.store.teams.items()):
         center.store.teams[tid] = t.model_copy(update={"status": TeamStatus.DANG_LAM_NHIEM_VU})
     iid = _p1_sent_to_review_by_a_callback(center, operator)
@@ -526,7 +526,7 @@ def test_p1_waiting_for_review_without_a_team_still_raises_p1_without_team(
     assert plan["unassigned"] == [iid]
     assert plan["held_for_review"] == []
     assert [e.action for e in center.ledger.for_incident(iid) if e.action.startswith("ALERT:")] == [
-        "ALERT:P1_CHUA_CO_DOI"
+        "ALERT:P1_KHONG_DU_DOI"
     ]
 
 

@@ -66,11 +66,11 @@ def test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free(
     assert plan2["unassigned"] == [b.incident_id]
     assert center.incident(b.incident_id).state == S.TRIAGED  # không tự leo thang, vẫn ở hàng chờ
     ledger_alerts = [
-        e for e in center.ledger.for_incident(b.incident_id) if e.action == "ALERT:P1_CHUA_CO_DOI"
+        e for e in center.ledger.for_incident(b.incident_id) if e.action == "ALERT:P1_KHONG_DU_DOI"
     ]
     assert len(ledger_alerts) == 1
     assert ledger_alerts[0].payload["plan_id"] == plan2["plan_id"]
-    sse = _alerts(center, b.incident_id, "P1_CHUA_CO_DOI")
+    sse = _alerts(center, b.incident_id, "P1_KHONG_DU_DOI")
     assert len(sse) == 1
     # Bàn trực GĐ0 chưa có lệnh ghi "đề nghị cấp trên hỗ trợ": lời nhắc không được hứa một thao tác không có.
     assert "ngoài hệ thống" in sse[0]["message_vi"]
@@ -145,14 +145,14 @@ def test_escalated_incident_is_closed_by_a_human_callback(center, commander, ope
 
 def test_every_alert_event_has_kind_incident_and_a_vietnamese_message(center, clock, commander):
     """Hợp đồng sự kiện ``alert`` cho bản web: mọi loại cảnh báo có ``kind``, ``incident_id`` và ``message_vi``,
-    nên bản web hiện được cả loại nó chưa biết (P1_CHUA_CO_DOI, P1_CHO_DUYET) mà không cần đổi mã."""
+    nên bản web hiện được cả loại nó chưa biết (P1_KHONG_DU_DOI, P1_CHO_DUYET) mà không cần đổi mã."""
     r = center.ingest(MSG_A, Channel.ZALO)
     _all_teams_busy(center)
-    center.propose_dispatch(commander)  # P1_CHUA_CO_DOI
+    center.propose_dispatch(commander)  # P1_KHONG_DU_DOI
     clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
     center.tick()  # P1_QUA_HAN
     alerts = [ev.data for ev in center.store.events_since(0) if ev.kind == "alert"]
-    assert {a["kind"] for a in alerts} == {"P1_CHUA_CO_DOI", "P1_QUA_HAN"}
+    assert {a["kind"] for a in alerts} == {"P1_KHONG_DU_DOI", "P1_QUA_HAN"}
     for a in alerts:
         assert a["incident_id"] == r.incident_id
         assert isinstance(a["message_vi"], str)

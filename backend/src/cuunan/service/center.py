@@ -918,7 +918,7 @@ class CommandCenter:
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="dieu-dong",
-            action="ALERT:P1_CHUA_CO_DOI",
+            action="ALERT:P1_KHONG_DU_DOI",
             incident_id=inc.incident_id,
             payload={"plan_id": plan_id, "state": inc.state.value},
             at=now,
@@ -927,7 +927,7 @@ class CommandCenter:
             "alert",
             now,
             {
-                "kind": "P1_CHUA_CO_DOI",
+                "kind": "P1_KHONG_DU_DOI",
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
                 "message_vi": P1_NO_TEAM_VI,

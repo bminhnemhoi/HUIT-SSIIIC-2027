@@ -25,7 +25,7 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
   sự kiện, hoặc tham số tùy chọn `boot_id` khác thế hệ hiện tại. Luồng đang mở cũng nhận `stream.reset` khi làm mới.
 - **Cảnh báo** (sự kiện SSE `alert`). Mọi cảnh báo có `kind`, `incident_id` và `message_vi` (tiếng Việt, hiện
   thẳng cho người trực được), và được ghi nhật ký `ALERT:<kind>`. `P1_QUA_HAN`: P1 quá T phút chưa có đội (I4).
-  `P1_CHUA_CO_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
+  `P1_KHONG_DU_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
   `plan_id`, `team_id`): P1 đang chờ người trực xem lại (ở `REVIEW`, ví dụ sau cuộc gọi lại báo thông tin sai); đội
   solver chọn cho nó được giữ, phương án ghi sự vụ trong `held_for_review`; xem lại xong thì đề xuất lại. Tin mới làm
   mức tính lại thấp hơn P1 không đưa sự vụ sang `REVIEW`: sự vụ giữ P1, giữ trạng thái và vẫn được đề xuất điều động;
