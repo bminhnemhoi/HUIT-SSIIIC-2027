@@ -99,7 +99,7 @@ trong bộ nhớ có khóa chống lặp, phù hợp CC-05.
 
 ```text
 specs/018-policy-guardian/
-├── spec.md                    # đặc tả, 20 kịch bản chấp nhận
+├── spec.md                    # đặc tả, 22 kịch bản chấp nhận (2 ở GĐ2+)
 ├── plan.md                    # tệp này
 ├── research.md                # Phase 0: 9 quyết định
 ├── data-model.md              # Phase 1: hợp đồng, khóa ngữ cảnh, luật mới

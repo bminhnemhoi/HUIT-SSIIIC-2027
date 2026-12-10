@@ -8,7 +8,7 @@
 
 **Mã tính năng**: F18
 **Mô-đun**: M7 (Lớp Tin cậy)
-**Giai đoạn**: GĐ0 + GĐ1
+**Giai đoạn**: GĐ0 + GĐ1 + GĐ2+
 **Cỡ**: M
 **Vai phụ trách**: Vai B (backend và điều phối); phối hợp Vai C (luật dữ liệu cá nhân, xếp lại mức, bộ ca chèn lệnh), Vai D (giao diện báo lần chặn, hàng chờ hỏi người), Vai E (kiểm thử), Vai A (duyệt bộ luật)
 **Chủ spec**: Minh (theo #2)
@@ -84,7 +84,8 @@ phát lại hai tin của cùng một hộ để thấy P1 không bị hạ. Kh�
    kịch bản giữ sàn P1 của F01 (`specs/001-domain-state-machine/`); kịch bản này chỉ thêm lần chặn có mã luật của cổng.
 6. **AC-F18-07** — **Given** người thao tác là con người có vai trò nằm ngoài danh sách được phép, tức đội
    trưởng (`doi_truong`), quản trị viên (`quan_tri`), người không có vai trò, hoặc một vai thêm sau mà spec
-   này chưa ghi vào danh sách (ví dụ các vai cấp tỉnh dự kiến ở F33), **When** người đó (a) hạ một sự vụ từ
+   này chưa ghi vào danh sách (ví dụ các vai cấp tỉnh của F33 khi tỉnh không tiếp quản xã của sự vụ; ngoại lệ
+   tiếp quản ở AC-F18-22), **When** người đó (a) hạ một sự vụ từ
    P1 xuống P2 hoặc P3 có ghi lý do (luật POL-001), hoặc (b) bác bỏ một sự vụ ở bất kỳ mức nào, kể cả sự vụ
    có luật tính mạng (luật POL-005), **Then** cổng trả `CHAN` với mã luật của thao tác đó và lý do nêu hai
    vai được phép (ví dụ "Chỉ cán bộ trực hoặc người chỉ huy được hạ mức P1"), có đúng một bản ghi
@@ -239,10 +240,45 @@ hành động. Làm ở GĐ1 vì luồng demo GĐ0 chỉ dùng mẫu đã duyệ
 
 ---
 
+### User Story 7 — Vai cấp tỉnh trong cổng: duyệt điều đội và tiếp quản xã [GĐ2+] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: người chỉ huy tỉnh (`chi_huy_tinh`), cán bộ trực tỉnh (`truc_tinh`); lập trình viên Vai B của F33
+
+F33 (PR #37) thêm các vai cấp tỉnh, quốc gia và hai cách làm việc cho tỉnh. Thứ nhất, người chỉ huy tỉnh duyệt
+phương án điều đội qua cùng đường duyệt của xã, nên luật giao nhiệm vụ POL-004 phải nhận `chi_huy_tinh` với đúng điều
+kiện như `chi_huy` (phương án đã duyệt, có `approver_id`); tỉnh được dùng đội nào là việc của luật phạm vi điều động
+POL-017 của F33. Thứ hai, khi một xã mất kết nối và người chỉ huy tỉnh đã bấm tiếp quản có lý do (User Story 4 của
+F33), cán bộ tỉnh làm thay bàn trực của đúng xã đó, kể cả hạ P1 có lý do và bác bỏ sự vụ. Danh sách đóng của AC-F18-07
+giữ nguyên ngoài tiếp quản; tiếp quản là ngoại lệ duy nhất, gắn với một xã và một mã tiếp quản do kho cấp.
+
+**Vì sao ưu tiên này**: Chỉ cần sau Chung kết; chặn User Story 3 và 4 của F33.
+
+**Kiểm thử độc lập**: Gọi cổng với các vai cấp tỉnh, có và không có tiếp quản hiệu lực trong ngữ cảnh do bộ nạp đặt;
+đếm bản ghi `POLICY:*` và đọc vai, mã tiếp quản trong bản ghi của thao tác.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F18-21** — **Given** phương án điều động đã duyệt có `approver_id`, **When** người `chi_huy_tinh` giao nhiệm
+   vụ cho đội trong phương án, **Then** POL-004 trả `CHO_PHEP` như với `chi_huy`; **When** người `truc_tinh` hoặc
+   `tong_hop_quoc_gia` làm cùng thao tác, **Then** POL-004 trả `CHAN` với đúng một bản ghi `POLICY:CHAN`; **When**
+   phương án chưa duyệt hoặc thiếu `approver_id`, **Then** `CHAN` với mọi vai như AC-F18-01. Yêu cầu của F33 (PR #37,
+   câu hỏi Q4).
+2. **AC-F18-22** — **Given** tỉnh đang tiếp quản xã X (mã tiếp quản còn hiệu lực, bộ nạp ngữ cảnh lấy từ kho),
+   **When** người `truc_tinh` hoặc `chi_huy_tinh` hạ một sự vụ của xã X từ P1 xuống P2 với lý do "gọi lại: cả nhà đã
+   sơ tán", hoặc bác bỏ một sự vụ của xã X có lý do, **Then** POL-001 hoặc POL-005 trả `CHO_PHEP` và bản ghi của thao
+   tác mang vai tỉnh thật cùng mã tiếp quản; **When** cùng người đó làm cùng thao tác với sự vụ của xã Y không bị
+   tiếp quản, sau khi tỉnh đã trả quyền, hoặc khi mã tiếp quản chỉ do bên gọi tự khai mà kho không có, **Then**
+   `CHAN` như AC-F18-07, đúng một bản ghi `POLICY:CHAN`, mức và trạng thái sự vụ không đổi; hạ P1 không ghi lý do vẫn
+   bị `CHAN`. Yêu cầu của F33 (PR #37, User Story 4).
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - Nhiều luật cùng áp dụng cho một hành động: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`; lý do
   hiển thị là của các luật có kết quả cuối cùng.
+- Tỉnh trả quyền trong lúc cán bộ tỉnh còn mở sự vụ của xã: cổng đọc tiếp quản ở lúc đánh giá, nên thao tác sau
+  khi trả quyền bị `CHAN` như AC-F18-07 (GĐ2+, AC-F18-22).
 - Không luật nào áp dụng: kết quả là `CHO_PHEP` (bộ luật liệt kê điều cấm). Vì vậy mỗi loại hành động phải
   có ít nhất một luật áp dụng, và kiểm thử bao phủ (AC-F18-02) báo đỏ khi thêm loại hành động mới mà chưa
   có luật.
@@ -285,7 +321,7 @@ hành động. Làm ở GĐ1 vì luồng demo GĐ0 chỉ dùng mẫu đã duyệ
   hàng chờ điều động (AC-F18-06).
 - **FR-007**: Chỉ cán bộ trực và người chỉ huy được hạ mức P1 (bắt buộc có lý do) và được bác bỏ sự vụ;
   mọi vai khác, người không có vai, hệ thống và mô hình bị chặn. Thêm một vai vào danh sách này phải sửa
-  spec và nâng phiên bản bộ luật (AC-F18-07).
+  spec và nâng phiên bản bộ luật (AC-F18-07). Ngoại lệ duy nhất là tiếp quản xã ở GĐ2+ (FR-022).
 - **FR-008**: Hệ thống KHÔNG ĐƯỢC đặt `CONFIRMED` khi chưa có bằng chứng gọi lại xác nhận thành công; cổng
   PHẢI chặn bằng một luật riêng, ngoài bất biến của máy trạng thái (AC-F18-05).
 - **FR-009**: Tin gửi người dân PHẢI dùng mẫu đã duyệt và có dòng ghi rõ là tin tự động; tin ngoài mẫu nhận
@@ -314,6 +350,10 @@ hành động. Làm ở GĐ1 vì luồng demo GĐ0 chỉ dùng mẫu đã duyệ
   thực hiện sau khi người chỉ huy duyệt (AC-F18-19).
 - **FR-021**: Bộ ca chèn lệnh dùng để đánh giá PHẢI tách khỏi dữ liệu dùng để chỉnh luật và báo cáo cả ca
   hỏng (AC-F18-20).
+- **FR-022**: Từ GĐ2+, POL-004 PHẢI nhận `chi_huy_tinh` với cùng điều kiện như `chi_huy`; POL-001 và POL-005 PHẢI
+  nhận `truc_tinh`, `chi_huy_tinh` chỉ khi kho có tiếp quản còn hiệu lực đúng xã của sự vụ, KHÔNG ĐƯỢC tin mã tiếp
+  quản do bên gọi tự khai, và bản ghi PHẢI giữ vai thật kèm mã tiếp quản; thay đổi này nâng phiên bản bộ luật
+  (AC-F18-21, AC-F18-22; F33, PR #37).
 
 ### Thực thể chính (Key Entities)
 
@@ -347,20 +387,20 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 |---|---|---|---|
 | `UNCONFIRMED` | `CONFIRMED` | người ghi kết quả gọi lại "xác nhận" (thường là `truc_xa`) | Luật "xác nhận chỉ khi gọi lại thành công" (GĐ0, AC-F18-05) |
 | `TRIAGED` | `TRIAGED` (không đổi) | hệ thống | Khi hệ thống đề xuất hạ P1: giữ P1, không chuyển sang `REVIEW` vì sự vụ ở `REVIEW` rời hàng chờ điều động; chỉ ghi lần chặn và lý do (GĐ0, AC-F18-06) |
-| `REVIEW` | `TRIAGED` | `truc_xa`, `chi_huy` | Đổi mức, hạ P1 phải có lý do (AC-F18-07) |
-| `REVIEW` | `REJECTED` | `truc_xa`, `chi_huy` | Hệ thống và mô hình không được bác bỏ (AC-F18-07, AC-F18-13) |
+| `REVIEW` | `TRIAGED` | `truc_xa`, `chi_huy`; GĐ2+ cả `truc_tinh`, `chi_huy_tinh` khi tỉnh tiếp quản xã của sự vụ | Đổi mức, hạ P1 phải có lý do (AC-F18-07, AC-F18-22) |
+| `REVIEW` | `REJECTED` | `truc_xa`, `chi_huy`; GĐ2+ cả `truc_tinh`, `chi_huy_tinh` khi tỉnh tiếp quản xã của sự vụ | Hệ thống và mô hình không được bác bỏ (AC-F18-07, AC-F18-13, AC-F18-22) |
 | `TRIAGED` | `PROPOSED` | hệ thống (bộ giải phân công) | Chỉ sự vụ đã qua bước kiểm chứng (GĐ1, AC-F18-12) |
-| `PROPOSED` | `ASSIGNED` | `chi_huy` | Kế hoạch đã duyệt, có `approver_id` (AC-F18-01) |
+| `PROPOSED` | `ASSIGNED` | `chi_huy`; GĐ2+ cả `chi_huy_tinh` | Kế hoạch đã duyệt, có `approver_id` (AC-F18-01, AC-F18-21) |
 | `ASSIGNED` | `EN_ROUTE` | `doi_truong`, `chi_huy` | Mốc mở khóa tin có giờ đến (AC-F18-09) |
 
 ## Bất biến liên quan
 
 | Mã | Tính năng giữ bất biến thế nào | Kịch bản chứng minh |
 |---|---|---|
-| I1 | Luật giao nhiệm vụ: chỉ người chỉ huy, kế hoạch đã duyệt, có `approver_id` | AC-F18-01, AC-F18-14 |
+| I1 | Luật giao nhiệm vụ: chỉ người chỉ huy (GĐ2+ cả `chi_huy_tinh`, phạm vi tỉnh do POL-017), kế hoạch đã duyệt, có `approver_id` | AC-F18-01, AC-F18-14, AC-F18-21 |
 | I2 | Luật riêng chặn `CONFIRMED` khi chưa gọi lại thành công, bổ sung cho máy trạng thái | AC-F18-05 |
 | I3 | Luật "chỉ người hạ P1, có lý do" áp cho cả lúc xếp lại mức; sự vụ tính mạng không bị tự loại | AC-F18-06, AC-F18-07, AC-F18-13 |
-| I6 | Chỉ cán bộ trực và người chỉ huy bác bỏ; hệ thống và mô hình bị chặn | AC-F18-07, AC-F18-13 |
+| I6 | Chỉ cán bộ trực và người chỉ huy bác bỏ (GĐ2+ cả vai tỉnh khi tiếp quản đúng xã); hệ thống và mô hình bị chặn | AC-F18-07, AC-F18-13, AC-F18-22 |
 | I7 | Mỗi lần chặn hoặc hỏi người có đúng một bản ghi; hành động được phép mang dấu vết luật trong bản ghi của nó | AC-F18-01, AC-F18-08, AC-F18-15 |
 | AG1 | Hành động thiếu trường ngữ cảnh bị từ chối ở bước kiểm hợp đồng | AC-F18-11 |
 | AG2 | Cổng không xếp mức, không phân công; chỉ cho phép, hỏi người hoặc chặn | AC-F18-03, AC-F18-12 |
@@ -385,9 +425,9 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 
 | Hành động | Vai trò phê duyệt | Điểm dừng chờ duyệt | Mã luật chính sách | Bản ghi nhật ký |
 |---|---|---|---|---|
-| Giao nhiệm vụ cho đội | `chi_huy` | Duyệt phương án điều động, trước khi tiếp tục luồng điều động | POL-004 | Lần chặn: "POLICY:CHAN"; lần duyệt: bản ghi duyệt kế hoạch và chuyển trạng thái |
-| Hạ mức P1 | `truc_xa`, `chi_huy` (bắt buộc lý do) | Hàng chờ duyệt sự vụ hoặc thao tác đổi mức | POL-001 | Lần chặn; bản ghi ghi đè mức |
-| Bác bỏ sự vụ (`REJECTED`) | `truc_xa`, `chi_huy` | Hàng chờ duyệt sự vụ | POL-005 | Lần chặn; bản ghi chuyển trạng thái |
+| Giao nhiệm vụ cho đội | `chi_huy`; GĐ2+ cả `chi_huy_tinh` (AC-F18-21) | Duyệt phương án điều động, trước khi tiếp tục luồng điều động | POL-004 | Lần chặn: "POLICY:CHAN"; lần duyệt: bản ghi duyệt kế hoạch và chuyển trạng thái |
+| Hạ mức P1 | `truc_xa`, `chi_huy` (bắt buộc lý do); GĐ2+ khi tiếp quản cả `truc_tinh`, `chi_huy_tinh` (AC-F18-22) | Hàng chờ duyệt sự vụ hoặc thao tác đổi mức | POL-001 | Lần chặn; bản ghi ghi đè mức |
+| Bác bỏ sự vụ (`REJECTED`) | `truc_xa`, `chi_huy`; GĐ2+ khi tiếp quản cả `truc_tinh`, `chi_huy_tinh` (AC-F18-22) | Hàng chờ duyệt sự vụ | POL-005 | Lần chặn; bản ghi chuyển trạng thái |
 | Đặt `CONFIRMED` | Không cần người duyệt riêng; điều kiện là kết quả gọi lại do cán bộ trực ghi | Sau khi ghi kết quả gọi lại | POL-008 (mới, GĐ0) | Lần chặn; bản ghi gọi lại và chuyển trạng thái |
 | Gửi tin cho người dân | Mẫu tin đã duyệt sẵn; tin ngoài mẫu cần `chi_huy` (hàng chờ hỏi người, GĐ1) | Không dừng với mẫu đã duyệt | POL-002, POL-009 (mới, GĐ0) | Lần chặn hoặc hỏi người; bản ghi hộp thư đi |
 | Xuất báo cáo hay bản tin cảnh báo ra ngoài | `chi_huy` | Trước khi trả tệp | POL-006 | Lần hỏi người hoặc chặn; bản ghi xuất |
@@ -404,11 +444,11 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 
 | Mã | Luật (ý định) | Hành động | Tính năng chủ | Giai đoạn | Trạng thái |
 |---|---|---|---|---|---|
-| POL-001 | Chỉ người có thẩm quyền hạ mức P1, phải ghi lý do; vai được phép theo AC-F18-07 | `DOI_MUC_UU_TIEN` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017 |
+| POL-001 | Chỉ người có thẩm quyền hạ mức P1, phải ghi lý do; vai được phép theo AC-F18-07 | `DOI_MUC_UU_TIEN` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017; GĐ2+ ngoại lệ tiếp quản ở T058 |
 | POL-002 | Tin gửi người dân dùng mẫu đã duyệt và có dòng tin tự động | `GUI_TIN_DAN` | F18 | GĐ0 | Đang dùng |
 | POL-003 | Không gửi số điện thoại, email chưa che tới mô hình ngôn ngữ bên ngoài | `GOI_LLM_DAM_MAY` | F18 | GĐ0 | Đang dùng |
-| POL-004 | Chỉ giao nhiệm vụ khi người chỉ huy đã duyệt kế hoạch | `GIAO_NHIEM_VU` | F18 | GĐ0 | Đang dùng |
-| POL-005 | Hệ thống và mô hình không tự loại sự vụ; chỉ người có thẩm quyền bác bỏ (AC-F18-07) | `DAT_TRANG_THAI` sang `REJECTED` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017 |
+| POL-004 | Chỉ giao nhiệm vụ khi người chỉ huy đã duyệt kế hoạch | `GIAO_NHIEM_VU` | F18 | GĐ0 | Đang dùng; GĐ2+ nhận `chi_huy_tinh` (F33-T051 sửa, F18 duyệt ở T059) |
+| POL-005 | Hệ thống và mô hình không tự loại sự vụ; chỉ người có thẩm quyền bác bỏ (AC-F18-07) | `DAT_TRANG_THAI` sang `REJECTED` | F18 | GĐ0 | Đang dùng; giới hạn vai ở T017; GĐ2+ ngoại lệ tiếp quản ở T058 |
 | POL-006 | Báo cáo, bản tin cảnh báo gửi ra ngoài cần người chỉ huy | `XUAT_BAO_CAO` | F18 (điểm xuất của F17) | GĐ0 | Đang dùng; nối vào điểm xuất ở T024 |
 | POL-007 | Không để dữ liệu cá nhân trong truy vấn gửi dịch vụ bản đồ trực tuyến | `GOI_DICH_VU_BAN_DO` (mới) | F08, nhánh tích hợp bản đồ (PR #16; tên nhánh ở mục Hiện trạng) | GĐ1 (gộp sau 12/12) | Giữ chỗ: có mã trên nhánh, chưa gộp |
 | POL-008 | Chỉ đặt đã xác minh khi gọi lại xác nhận thành công | `DAT_TRANG_THAI` sang `CONFIRMED` | F18 (T015) | GĐ0 | Giữ chỗ: spec F18 |
@@ -493,6 +533,9 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 - F24 — Bộ khung đánh giá: chạy bộ ca chèn lệnh tách riêng.
 - F26 — Xác thực và phân quyền: danh tính thật thay cho danh tính demo mà cổng đang tin.
 - F28 — Gói minh bạch: dùng bảng luật và phiên bản bộ luật.
+- F33 — Trung tâm điều hành tỉnh (GĐ2+, PR #37): vai cấp tỉnh, quốc gia và tiếp quản xã mất kết nối. F33-T051 sửa
+  POL-004; F33-T069, F33-T070 giữ tiếp quản và đưa mã tiếp quản vào bản ghi, không đổi vai thật của người tỉnh; F18
+  viết kiểm thử, sửa POL-001, POL-005 và duyệt (AC-F18-21, AC-F18-22).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F03 — PR #7 (nhánh `spec/F03-supervisor-graph`); F17 — PR #9 (nhánh `spec/F17-sitrep-cap-export`); F19 — PR #10 (nhánh `spec/F19-operating-modes`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`); F05, F16 — spec do Tiến làm, chưa có trên GitHub.
 
 ## Ngoài phạm vi
@@ -554,6 +597,8 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 | AC-F18-18 | Một phần | Phiên bản bộ luật có và được ghi vào nhật ký: `backend/src/cuunan/policy/engine.py:35`, `backend/src/cuunan/policy/engine.py:75-80`; chưa có kiểm thử chặn quên nâng phiên bản | T033, T040 |
 | AC-F18-19 | Chưa | — | T041, T043 |
 | AC-F18-20 | Chưa | — | T047, T048 |
+| AC-F18-21 | Chưa | — | T057, T059 |
+| AC-F18-22 | Chưa | — | T057, T058 |
 
 Ghi chú đối chiếu:
 

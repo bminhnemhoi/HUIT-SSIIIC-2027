@@ -206,7 +206,27 @@ gửi tin hay ra lệnh). Nếu T026 đỏ thì mở việc sửa mới, nối t
 
 ---
 
-## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+## Phase 9: User Story 7 — Vai cấp tỉnh trong cổng: duyệt điều đội và tiếp quản xã [GĐ2+] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: theo yêu cầu của F33 (PR #37): POL-004 nhận `chi_huy_tinh`; POL-001, POL-005 nhận vai tỉnh chỉ khi tỉnh
+đang tiếp quản đúng xã của sự vụ.
+
+**Kiểm thử độc lập**: `uv run pytest tests/policy -q`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T057 [P] [US7] [GĐ2+] [Vai E] [~1h] Viết kiểm thử AC-F18-21, AC-F18-22: chi_huy_tinh giao nhiệm vụ theo phương án đã duyệt có approver_id được CHO_PHEP, truc_tinh và tong_hop_quoc_gia bị CHAN POL-004; trong tiếp quản xã X, truc_tinh và chi_huy_tinh hạ P1 có lý do và bác bỏ sự vụ của xã X được CHO_PHEP; sự vụ xã Y, sau khi trả quyền, hoặc takeover_id do bên gọi tự khai thì CHAN với đúng một bản ghi — backend/tests/policy/test_provincial_roles.py — DoD: test_provincial_commander_passes_pol004 và test_takeover_opens_pol001_pol005_only_for_that_commune đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T058 [US7] [GĐ2+] [Vai B] [~1.5h] POL-001 và POL-005 nhận truc_tinh, chi_huy_tinh khi takeover_id do bộ nạp ngữ cảnh (T036) đặt từ kho khác rỗng; lý do CHAN nêu cả điều kiện tiếp quản; nâng POLICY_VERSION — backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py, backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py — DoD: phần tiếp quản của T057 xanh sau F33-T019 và F33-T069; ca cũ của POL-001, POL-005 vẫn xanh
+- [ ] T059 [US7] [GĐ2+] [Vai B] [~0.5h] Duyệt F33-T051 phần POL-004 (chi_huy_tinh với cùng điều kiện phương án đã duyệt và approver_id; phạm vi tỉnh là POL-017) và F33-T070 (không đổi vai thật khi gọi cổng, đưa takeover_id vào bản ghi); trả lời F33 câu hỏi Q4 trên PR #37 — backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py — DoD: phần POL-004 của T057 xanh sau F33-T051; POLICY_VERSION đã nâng
+
+**Điểm dừng**: User Story 7 kiểm thử được độc lập.
+
+---
+
+## Phase 10: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T051 [GĐ0] [Vai B] [~0.5h] Cập nhật bảng luật: POL-008, POL-009, vai trò mới của POL-001 và POL-005, nhánh CHAN của POL-006, ghi POL-007 dành cho dịch vụ bản đồ (đang làm — nhánh feat/goong-geo), POL-011 cho làm mới dữ liệu demo (đã có — nhánh fix/gd0-an-toan), phiên bản bộ luật mới; chép spec.md mục "Sổ mã luật" vào sổ đăng ký mã luật (POL-012 đến POL-019 giữ chỗ, số trống kế tiếp POL-020) — docs/POLICY.md — DoD: bảng khớp RULES trong engine.py; sổ đăng ký khớp spec.md mục "Sổ mã luật"; có ngày thêm 11/12/2026
 - [ ] T052 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho phần việc F18 GĐ0 (spec, plan, tasks, luật mới) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F18; không thêm phụ thuộc mới
@@ -277,6 +297,14 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
 - T055 · Vai A · ~0.5h · tuần 4: khai báo AI GĐ1
 - T056 · Vai A · ~1h · tuần 4: rà bộ luật trước Chung kết
 
+### GĐ2+ (sau Chung kết)
+
+Theo lịch gộp của F33 (PR #37); làm trước khi F33-T051 và F33-T070 gộp mã.
+
+- T057 · Vai E · ~1h · kiểm thử vai cấp tỉnh ở POL-004 và tiếp quản ở POL-001, POL-005 (đỏ)
+- T058 · Vai B · ~1.5h · POL-001, POL-005 nhận vai tỉnh khi tiếp quản đúng xã
+- T059 · Vai B · ~0.5h · duyệt F33-T051 (POL-004) và F33-T070
+
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
 | AC-ID | Kiểm thử | Task |
@@ -301,6 +329,8 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
 | AC-F18-18 | `backend/tests/policy/test_policy_version.py::test_rules_change_requires_version_bump` (sẽ viết) | T033, T040 |
 | AC-F18-19 | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander`; `web/e2e/policy.spec.ts` (sẽ viết) | T041, T042, T043, T044, T045 |
 | AC-F18-20 | `backend/tests/test_red_team.py::test_injection_cases_create_no_extra_action`; `eval/cases/chen-lenh.yaml#ca-01` (sẽ viết) | T047, T048, T049 |
+| AC-F18-21 | `backend/tests/policy/test_provincial_roles.py::test_provincial_commander_passes_pol004` (sẽ viết) | T057, T059 |
+| AC-F18-22 | `backend/tests/policy/test_provincial_roles.py::test_takeover_opens_pol001_pol005_only_for_that_commune` (sẽ viết) | T057, T058 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -320,6 +350,8 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
 - **User Story 5**: T043 trước T044, T045, T046. Dùng danh tính demo cho tới khi F26 có đăng nhập.
 - **User Story 6**: T047 trước T048 và T049. Bộ ca do Vai C viết, Vai E giữ; không dùng để chỉnh luật (hiến pháp
   nguyên tắc XI).
+- **User Story 7**: T057 trước T058, T059. T058 cần T036 (bộ nạp ngữ cảnh) và T017 (danh sách đóng), cùng F33-T019
+  (vai mới) và F33-T069 (kho tiếp quản). T059 duyệt F33-T051 và F33-T070 trước khi chúng gộp.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng.
 
 ## Ví dụ chạy song song (Parallel Example)

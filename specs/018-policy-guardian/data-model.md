@@ -33,6 +33,7 @@ của F18.
 | `XUAT_BAO_CAO` | `audience` (`noi_bo` hoặc `ben_ngoai`), `format` | `audience` | — | POL-006 |
 | `GOI_LLM_DAM_MAY` | `text` | có | — | POL-003 |
 | `GIAO_NHIEM_VU` với `stage == "de_xuat"` (mới, GĐ1) | `verified` | có | có | POL-010 |
+| `DOI_MUC_UU_TIEN`, `DAT_TRANG_THAI` sang `REJECTED` (GĐ2+) | `takeover_id` | — | có: tiếp quản còn hiệu lực của xã của sự vụ; khóa do bên gọi gửi bị ghi đè | POL-001, POL-005 |
 
 Đề nghị điều động (POL-010) dùng `action == "GIAO_NHIEM_VU"` với `payload["stage"] == "de_xuat"` để không thêm
 giá trị Literal; POL-004 bỏ qua hành động có `stage == "de_xuat"` (người chỉ huy chưa duyệt ở bước này). Chi
@@ -103,6 +104,13 @@ Luật sửa ở GĐ0:
 | POL-001 | CHO_PHEP chỉ khi `actor_kind == human`, `actor_role` thuộc {`truc_xa`, `chi_huy`} và có `reason`; vai trò khác → CHAN |
 | POL-005 | CHO_PHEP bác bỏ chỉ khi `actor_role` thuộc {`truc_xa`, `chi_huy`}; vai trò khác → CHAN |
 | POL-006 | thêm CHAN khi `actor_kind == model` và `audience == ben_ngoai` |
+
+Luật sửa ở GĐ2+ (User Story 7, nâng phiên bản bộ luật một lần):
+
+| Mã | Thay đổi |
+|---|---|
+| POL-004 | `chi_huy_tinh` được như `chi_huy` (cùng điều kiện `plan_status` và `approver_id`); vai khác vẫn CHAN; F33-T051 sửa, F18 duyệt (T059) |
+| POL-001, POL-005 | Thêm CHO_PHEP cho `truc_tinh`, `chi_huy_tinh` khi `takeover_id` (do bộ nạp đặt từ kho) khác rỗng; lý do CHAN nêu cả điều kiện tiếp quản; F18 sửa (T058) |
 
 ## 6. Hàng chờ hỏi người (mới, GĐ1)
 
