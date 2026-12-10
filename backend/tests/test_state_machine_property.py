@@ -137,7 +137,9 @@ def run_walks(seed: int, walks: int = WALKS, max_steps: int = MAX_STEPS) -> Walk
                 transition(inc, to, actor=actor, ledger=ledger, reason="kiểm thử thuộc tính")
                 ok = True
                 successes += 1
-            except TransitionError:
+            except (
+                ValueError
+            ):  # TransitionError, hoặc kho nhật ký từ chối bản ghi: sự vụ phải giữ nguyên (AC-F01-24)
                 ok = False
             steps.append(f"  {prev} → {to} bởi {form}: {'được' if ok else 'từ chối'}")
             report.trace.append((walk, prev.value, to.value, form, ok))
