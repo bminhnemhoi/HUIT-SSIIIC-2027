@@ -18,7 +18,7 @@ Policy-as-code là lớp cho phép "quyết định type-safe" được kiểm c
    - Hành động mới? Thêm giá trị vào `ProposedAction.action` (kiểu `Literal`) trong `backend/src/cuunan/domain/models.py`.
 3. **Đăng ký** trong `backend/src/cuunan/policy/engine.py`:
    - import module và thêm `pol_0XX_….evaluate` vào tuple `RULES`;
-   - nâng `POLICY_VERSION` (dạng `policy-YYYY.MM.DD`); phiên bản này được ghi vào nhật ký cùng mọi verdict.
+   - nâng `POLICY_VERSION` (dạng `policy-YYYY.MM.DD`; nâng thêm lần nữa trong cùng ngày thì thêm `.2`, `.3`, …), cả khi chỉ đổi mã luật; phiên bản này được ghi vào nhật ký cùng mọi verdict.
    - Thứ tự ưu tiên do engine quyết: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
 4. **Kiểm thử** ở `backend/tests/policy/test_pol_0XX_<ten_ngan>.py`, tối thiểu:
    - một ca bị chặn (hoặc phải hỏi người);
