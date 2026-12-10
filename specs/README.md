@@ -202,8 +202,8 @@ trong `tasks.md` của từng spec. Ba lỗi an toàn luôn đi trước mọi v
 8. **Bộ đệm và nền bản đồ.** Vai C đưa dấu vân tay lời nhắc vào khóa bộ đệm (F07 T007) **trước**; sau khi mọi thay
    đổi lời nhắc đã gộp, Vai E làm nóng bộ đệm 77 tin S1 trên laptop demo bằng mô hình Vai A chốt ở D5 (F07 T010, 2h) và
    tải nền bản đồ ngoại tuyến (F12 T001, 1h). Làm nóng trước khi khóa đổi thì bộ đệm vô dụng ở OFFLINE.
-9. **10:00 ngày 11/12, Vai A.** Quyết đường cắt: demo chạy trực tiếp hay bằng gói (D8). **12:00**: cổng phạm vi F22
-   (F22 T001).
+9. **10:00 ngày 11/12, Vai A.** Quyết đường cắt: demo chạy trực tiếp hay bằng gói (D8, cùng D9). **12:00**: cổng
+   phạm vi F22 (F22 T001). Mặc định đề xuất ghi ở mục 8: chạy trực tiếp trên laptop chính; cắt lớp F22 sang GĐ1.
 10. **13:00–16:00 ngày 11/12, Vai E (3h).** Một buổi diễn tập rút mạng duy nhất trên laptop demo, gộp bước kiểm
     chứng của nhiều spec (F04 T051, F27 T033, F12 T054, F01 T047, F07 T049, F08 T031, F09 T047, F14 T042, F18 T053,
     F20 T010, F22 T027, F24 T045, F02 T048, F10 T047, F11 T037, F13 T052). Ghi số đo vào mục "Hiện trạng".
@@ -403,11 +403,11 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 | D2 | Tên cảnh báo P1 thiếu đội: `P1_KHONG_DU_DOI` (9 tệp spec, PR #7) hay `P1_CHUA_CO_DOI` (nhánh)? | **Đã áp dụng 10/12**: `P1_KHONG_DU_DOI` trên cả hai nhánh (`01fba90` backend, `daddcaa` web) | Xong |
 | D3 | Lối ra của `ESCALATED`: nhánh thêm sang `ASSIGNED`, `PROPOSED`, `RESOLVED` ở GĐ0; F01 dự kiến sang `TRIAGED`, `RESOLVED` ở GĐ1 (T036) sau khi Vai A duyệt; tài liệu kiến trúc ghi 24 chuyển | Giữ lối ra của nhánh cho 12/12 (chỉ người chỉ huy đưa sự vụ vào `ESCALATED`, nên không còn sự vụ kẹt); tuần 13–19/12, F01 T036 chốt bộ chuyển cuối và sửa số chuyển trong tài liệu kiến trúc | Đã kiểm 10/12: tài liệu kiến trúc ghi đúng 26 chuyển, chỉ người chỉ huy vào `ESCALATED`, lối ra `ASSIGNED`, `PROPOSED`, `RESOLVED` |
 | D4 | Hai luật cùng mã POL-007 (đặt lại demo trên nhánh; dữ liệu cá nhân gửi dịch vụ bản đồ ở `feat/goong-geo`) | **Đã áp dụng 10/12**: luật làm mới demo thành POL-011 (`a1b220d`), `POLICY_VERSION` lên `policy-2026.12.10.2` (`e9d9928`); `docs/POLICY.md` có "Sổ đăng ký mã luật", số kế tiếp POL-012 | Xong |
-| D5 | Mô hình ghim để làm nóng bộ đệm S1 | `qwen3:1.7b` (câu hỏi 1 của F27); `gemma4:e4b` chỉ khi laptop demo có ít nhất 16 GB RAM và kịp làm nóng lại; Vai A duyệt tệp bộ đệm trước khi đưa vào kho | 18:00 10/12 |
-| D6 | Đặt lại demo: lệnh dòng lệnh lưu trữ tệp (F27 T031, T032) hay điểm cuối API có xoay chuỗi nhật ký (nhánh) | Dùng điểm cuối API và nút "Làm mới dữ liệu demo" cho 12/12; GĐ1 viết lại F27 T031, T032 thành lệnh bọc cùng hàm đó, không có đường đặt lại thứ hai | 18:00 10/12 |
-| D7 | Một định nghĩa vùng hoạt động | GĐ0 dùng `OperatingArea` trên nhánh cùng tham số cấu hình của F01 T016; `feat/goong-geo` theo định nghĩa này khi gộp (F08 T001) | 18:00 10/12 |
-| D8 | Thứ tự gộp và đường demo | `fix/gd0-an-toan` → `fix/gd0-ban-do-demo` → `feat/goong-geo` sau 12/12 (demo chạy OFFLINE nên không cần nhánh đó). Laptop chính chạy trực tiếp; gói chỉ cho máy dự phòng nếu F27 T015 xong trước 10:00 11/12 | 10:00 11/12 |
-| D9 | Nhật ký có lưu bền trên máy demo không (AC-F02-06 so với quy trình demo của F04) | Giữ cách lưu của tệp khởi động hiện tại, đặt lại giữa các lượt theo D6; kho lưu bền một tệp (F02 T016) dời sang tuần 13–19/12 | 10:00 11/12 |
+| D5 | Mô hình ghim để làm nóng bộ đệm S1 | **Chốt theo phương án mặc định, 10/12 (Minh)**: `qwen3:1.7b` (câu hỏi 1 của F27; đã là mặc định trong `backend/src/cuunan/config.py` trên `feat/khung-du-an`); `gemma4:e4b` chỉ khi laptop demo có ít nhất 16 GB RAM và kịp làm nóng lại; Vai A duyệt tệp bộ đệm trước khi đưa vào kho. Chỉ làm nóng sau khi F07 T007 (dấu vân tay lời nhắc trong khóa bộ đệm) và commit `994ceeb` của PR #27 (bộ đệm rỗng vẫn được ghi ra tệp) đã gộp | Xong |
+| D6 | Đặt lại demo: lệnh dòng lệnh lưu trữ tệp (F27 T031, T032) hay điểm cuối API có xoay chuỗi nhật ký (nhánh) | **Chốt theo phương án mặc định, 10/12 (Minh)**: dùng điểm cuối API và nút "Làm mới dữ liệu demo" cho 12/12. Phần máy chủ đã có trên `feat/khung-du-an` (`756a361`, PR #46): `POST /api/demo/reset` qua POL-011 (chỉ người chỉ huy hoặc quản trị); bản ghi `DEMO_RESET` đóng chuỗi cũ và cất vào `ledger-archive/`, `LEDGER:CHUOI_MOI` mở chuỗi mới mang băm cuối của chuỗi cũ. Nút ở màn Diễn tập nằm trên PR #47, chờ gộp. GĐ1 viết lại F27 T031, T032 thành lệnh bọc cùng hàm đó, không có đường đặt lại thứ hai | Xong |
+| D7 | Một định nghĩa vùng hoạt động | **Chốt theo phương án mặc định, 10/12 (Minh)**, ghi lại cho khớp mã: nguồn duy nhất là `OperatingArea` (`backend/src/cuunan/geo/area.py` trên `feat/khung-du-an`), dựng bằng `operating_area()` từ `Settings.operating_provinces` (mặc định Đắk Lắk). Mã không có tham số `operating_bbox`, `operating_buffer_km`, nên F01 T016 bỏ hai tham số này khỏi mô tả việc. Khi gộp `feat/goong-geo` (F08 T001), `AdminResolver.operating_bbox()` lấy khung từ `OperatingArea`, không giữ khung riêng | Xong |
+| D8 | Thứ tự gộp và đường demo | **Mặc định đề xuất, Vai A xác nhận lúc 10:00 11/12**: `fix/gd0-an-toan` (đã gộp, `756a361`, PR #46) → `fix/gd0-ban-do-demo` (PR #47, CI xanh, chờ Hiếu Yuto đối chiếu phần Vai D ở #41) → `feat/goong-geo` sau 12/12 (demo chạy OFFLINE nên không cần nhánh đó). Laptop chính chạy trực tiếp; gói chỉ cho máy dự phòng nếu F27 T015 xong trước 10:00 11/12. Tối 10/12, F27 T015 chưa bắt đầu, nên đề xuất chạy trực tiếp, không dùng gói | 10:00 11/12 |
+| D9 | Nhật ký có lưu bền trên máy demo không (AC-F02-06 so với quy trình demo của F04) | **Mặc định đề xuất, Vai A xác nhận lúc 10:00 11/12 cùng D8** (cách lưu theo máy và đường demo D8 chọn): giữ cách lưu của tệp khởi động hiện tại, tức `CUUNAN_PERSIST_LEDGER=true` trên vùng lưu `api-state` (`infra/docker-compose.yml`); chạy cục bộ thì mặc định không lưu bền (`persist_ledger=False`). Khởi động lại API vẫn giữ chuỗi cũ nhưng kho sự vụ rỗng, nên bấm làm mới dữ liệu demo (D6) trước mỗi lượt. Kho lưu bền một tệp (F02 T016) dời sang tuần 13–19/12 | 10:00 11/12 |
 | D10 | Cỡ việc của F21, F23, F25, F28 vượt cỡ ở danh mục | F21 giữ cờ "cần người xem" và mô tả ảnh, cắt phần còn lại (mục 5); F23 cắt theo danh sách của nó; F25 giữ lõi 28h; F28 làm trước ba tiêu chí | 13/12 |
 
 ### 8.2 Theo từng spec
@@ -515,7 +515,11 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 - Đối chiếu thời tiết: để GĐ2+.
 
 **F22**
-- Lớp minh họa có vào demo 12/12 không: chỉ khi khối bản đồ GĐ0 của F12 xong lúc 12:00 ngày 11/12 (Vai A quyết ở T001).
+- Lớp minh họa có vào demo 12/12 không (cổng phạm vi, F22 T001): **mặc định đề xuất là cắt, Vai A xác nhận lúc 12:00
+  ngày 11/12.** Chỉ giữ khi khối bản đồ GĐ0 của F12 đã xong: T032, T033, T034 (cả ba nằm trên PR #47, chưa gộp) và
+  F12 T001 (nền ngoại tuyến trên laptop demo). Kể cả khi xong, User Story 1 của F22 (T004–T009) cần khoảng 7h trong lúc
+  Vai E chạy buổi diễn tập 13:00–16:00. Khi cắt: User Story 1, T004–T009 và T027 đổi nhãn sang GĐ1; T002, T003 chuyển
+  sang tuần đầu GĐ1.
 - Nguồn p ở GĐ1: bảng mưa lưu sẵn của F10; không đăng ký nguồn dự báo lũ có danh sách chờ trừ khi Vai A quyết.
 - Ba bậc hiển thị: dưới 0,33; từ 0,33 tới dưới 0,66; từ 0,66 `[Mục tiêu]`, Vai A duyệt.
 
