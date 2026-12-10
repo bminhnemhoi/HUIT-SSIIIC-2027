@@ -188,6 +188,14 @@ P1_NO_TEAM_VI = (
 )
 
 
+# P1 bị giữ chờ người xem lại (REVIEW) không rơi khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ
+# khác trong phương án này.
+P1_WAITING_REVIEW_VI = (
+    "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
+    " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
+)
+
+
 def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
     """Giữ mức P1 (và người đã quyết, nếu có); chỉ làm mới số liệu và ghi rõ hệ thống tính ra gì."""
     shown = "chờ người duyệt" if computed.category == Priority.CHO_NGUOI_DUYET else computed.category.value
@@ -802,7 +810,21 @@ class CommandCenter:
         now = self.now()
         # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
         ready = [i for i in self.store.incidents.values() if i.state in {S.TRIAGED, S.ESCALATED}]
-        plan = plan_dispatch(ready, list(self.store.teams.values()), now)
+        # P1 đang chờ người xem lại vẫn được xếp trước mọi P2 (A3): solver xét nó như mọi P1, đội nó nhận được giữ.
+        held = {
+            i.incident_id
+            for i in self.store.incidents.values()
+            if i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1
+        }
+        pool = ready + [self.incident(iid) for iid in sorted(held)]
+        plan = plan_dispatch(pool, list(self.store.teams.values()), now)
+        reserved = {a.incident_id: a.team_id for a in plan.assignments if a.incident_id in held}
+        plan = plan.model_copy(
+            update={
+                "assignments": [a for a in plan.assignments if a.team_id not in reserved.values()],
+                "held_for_review": list(reserved),
+            }
+        )
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
         self.store.plans[plan.plan_id] = plan
@@ -819,6 +841,7 @@ class CommandCenter:
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
+                "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
             },
             at=now,
@@ -826,11 +849,35 @@ class CommandCenter:
         self.store.emit("plan.proposed", now, plan_view(plan))
         for a in plan.assignments:
             self._emit(self.incident(a.incident_id))
+        for iid, team_id in reserved.items():
+            self._alert_p1_waiting_review(self.incident(iid), plan.plan_id, team_id, now)
         for iid in plan.unassigned:
             inc = self.incident(iid)
             if inc.triage and inc.triage.category == Priority.P1:
                 self._alert_p1_no_team(inc, plan.plan_id, now)
         return plan.plan_id
+
+    def _alert_p1_waiting_review(self, inc: Incident, plan_id: str, team_id: str, now: datetime) -> None:
+        """P1 đang chờ người xem lại đã có đội phù hợp: đội được giữ, người chỉ huy được báo để duyệt rồi đề xuất lại."""
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="dieu-dong",
+            action="ALERT:P1_CHO_DUYET",
+            incident_id=inc.incident_id,
+            payload={"plan_id": plan_id, "reserved_team_id": team_id},
+            at=now,
+        )
+        self.store.emit(
+            "alert",
+            now,
+            {
+                "kind": "P1_CHO_DUYET",
+                "incident_id": inc.incident_id,
+                "plan_id": plan_id,
+                "team_id": team_id,
+                "message_vi": P1_WAITING_REVIEW_VI.format(team=team_id),
+            },
+        )
 
     def _alert_p1_no_team(self, inc: Incident, plan_id: str, now: datetime) -> None:
         """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED."""

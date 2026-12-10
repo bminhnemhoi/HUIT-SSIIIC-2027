@@ -13,7 +13,7 @@ from itertools import permutations
 
 import pytest
 
-from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority
+from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, TeamStatus
 from cuunan.domain.models import DecisionLogEntry
 from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.policy import PolicyViolationError
@@ -254,6 +254,78 @@ def test_p1_already_in_a_plan_is_held_without_leaving_the_plan(center, clock, co
     center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
     assert center.incident(a.incident_id).state == S.ASSIGNED
     assert p1_drops_without_human(center.ledger) == []
+
+
+OTHER_P2 = "nhà tôi ở thôn Phú Thứ xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà 0.5m, có cụ già 80 tuổi, cần hỗ trợ"
+
+
+def _one_free_team(center: CommandCenter) -> str:
+    keep, *rest = sorted(center.store.teams)
+    for tid in rest:
+        center.store.teams[tid] = center.store.teams[tid].model_copy(
+            update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
+        )
+    return keep
+
+
+def test_held_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander, operator):
+    """Rà soát r1: P1 bị giữ (REVIEW) từng rơi khỏi đề xuất, P2 lấy mất đội rảnh duy nhất, không có cảnh báo.
+
+    A3: mọi P1 được phục vụ trước P2. Đội solver chọn cho P1 đang chờ duyệt được giữ lại (không đề xuất cho
+    sự vụ khác), phương án ghi rõ P1 đang chờ duyệt, và người chỉ huy nhận cảnh báo. Duyệt xong thì đề xuất lại.
+    """
+    team = _one_free_team(center)
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    clock.advance(minutes=5)
+    b = center.ingest(OTHER_P2, Channel.ZALO, phone="0900000223")
+    assert not b.merged
+    assert b.priority == Priority.P2.value
+    clock.advance(minutes=5)
+    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    assert center.incident(a.incident_id).state == S.REVIEW
+
+    plan = center.propose_dispatch(commander)
+
+    assert plan["assignments"] == []  # P2 không lấy đội của P1
+    assert plan["held_for_review"] == [a.incident_id]
+    assert center.incident(b.incident_id).state == S.TRIAGED
+    assert center.incident(a.incident_id).state == S.REVIEW  # đồ thị duyệt vẫn chờ người
+    held = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "ALERT:P1_CHO_DUYET"]
+    assert len(held) == 1
+    assert held[0].payload == {"plan_id": plan["plan_id"], "reserved_team_id": team}
+    sse = [
+        ev.data
+        for ev in center.store.events_since(0)
+        if ev.kind == "alert" and ev.data.get("kind") == "P1_CHO_DUYET"
+    ]
+    assert [x["incident_id"] for x in sse] == [a.incident_id]
+    assert "xem lại" in sse[0]["message_vi"]
+    plan_row = next(e for e in center.ledger if e.action == "PLAN:DE_XUAT")
+    assert plan_row.payload["held_for_review"] == {a.incident_id: team}
+
+    center.review(
+        a.incident_id, ReviewDecision(action="giu_muc", reason="gọi lại: vẫn kẹt trên mái"), operator
+    )
+    again = center.propose_dispatch(commander)
+    stops = [(x["incident_id"], x["team_id"]) for x in again["assignments"]]
+    assert stops[0] == (a.incident_id, team)  # P1 là điểm đầu của đội; P2 có thể là điểm sau
+    assert again["held_for_review"] == []
+    assert p1_drops_without_human(center.ledger) == []
+
+
+def test_held_p1_without_a_team_still_raises_p1_without_team(center, clock, commander):
+    """Không còn đội rảnh: P1 đang chờ duyệt vẫn nằm trong danh sách chưa có đội và có cảnh báo P1_CHUA_CO_DOI."""
+    for tid, t in list(center.store.teams.items()):
+        center.store.teams[tid] = t.model_copy(update={"status": TeamStatus.DANG_LAM_NHIEM_VU})
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=PHONE)
+    clock.advance(minutes=10)
+    center.ingest(RECEDING, Channel.ZALO, phone=PHONE)
+    plan = center.propose_dispatch(commander)
+    assert plan["unassigned"] == [a.incident_id]
+    assert plan["held_for_review"] == []
+    assert [e.action for e in center.ledger.for_incident(a.incident_id) if e.action.startswith("ALERT:")] == [
+        "ALERT:P1_CHUA_CO_DOI"
+    ]
 
 
 # ------------------------------------------------------------------ kiểm thử thuộc tính trên nhiều thứ tự gộp

@@ -284,6 +284,8 @@ class DispatchPlan(Strict):
     closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội → leo thang
+    # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
+    held_for_review: list[str] = Field(default_factory=list)
     status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI"] = "DE_XUAT"
     approver_id: str | None = None
     created_at: datetime
