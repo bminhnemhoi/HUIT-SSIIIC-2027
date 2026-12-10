@@ -213,6 +213,8 @@ nhóm (Vai A) phân sau.
 - **Spec khác dùng bảng quyền**: F32, F38, F40 (và F19) thêm dòng của mình vào `PERMISSIONS` khi làm điểm vào; T006 bắt
   điểm vào nào quên thêm.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
+- **Việc do spec khác làm trên bảng quyền** (không đếm lại ở đây): vai và thao tác `learning.*` ở F37-T020, `companion.*` ở F42-T021,
+  `locale.*` cùng thuộc tính `organization`, `pack_codes` và cờ `--org`, `--pack` ở F43-T018; chủ thể loại đối tác ở F36-T021.
 
 ## Ví dụ chạy song song (Parallel Example)
 
