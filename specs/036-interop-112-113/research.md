@@ -74,7 +74,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Phần đầu: `messageID` = mã gói con, `preparedBy` và `authorizedBy` là tên đơn vị cùng vai và mã người (không họ tên), `reportPurpose`,
     `reportNumber` tăng theo đơn vị, `reportVersion`, `forTimePeriod` từ giờ tạo nháp, `incidentID` là mã đợt (cấu hình), `reportConfidence`,
     `severity`. Bảng ánh xạ từng khóa của `SitRepNumbers` sang phần tử nằm ở contracts/edxl-mapping.md; danh sách phần tử bắt buộc, lực
-    lượng và danh sách giá trị cho phép được chốt lại theo tệp lược đồ chính thức ở [[T:xsd]] (bản tóm tắt đặc tả đọc được có chỗ không thống
+    lượng và danh sách giá trị cho phép được chốt lại theo tệp lược đồ chính thức ở T006 (bản tóm tắt đặc tả đọc được có chỗ không thống
     nhất về lực lượng của phần tử `report`).
   - Trạng thái: theo đúng bốn điều kiện của F17 (research.md R5 của F17) và nhãn khóa (R-03).
 - **Lý do**: tiêu chí 2 của danh mục; FR-001 của F17 (mọi con số từ kho, qua bảng số).
@@ -86,7 +86,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 - **Quyết định**:
   - Phần tử bắt buộc: `distributionID`, `senderID`, `dateTimeSent`, `dateTimeExpires`, `distributionStatus`, `distributionKind`; đích nhận ở
     `explicitAddress` (lược đồ địa chỉ `cuunan:doi-tac`, giá trị là mã đối tác). Danh sách giá trị cho phép của trạng thái và loại chốt theo
-    lược đồ ở [[T:xsd]].
+    lược đồ ở T006.
   - `distributionStatus` bằng trạng thái của mọi nội dung; nội dung lệch trạng thái thì từ chối dựng gói (AC-F36-12). `distributionKind`:
     `Report` cho báo cáo và bản tổng quan, `Update` cho bản CAP cập nhật, `Request` cho thẻ chuyển giao.
   - Nội dung XML (EDXL-SitRep, CAP đã ký) đặt trong `contentObject/contentXML/embeddedXMLContent`; nội dung không phải XML (thẻ `handoff/v1`,
@@ -94,7 +94,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     base64. Mỗi nội dung có mã băm kiểm lại khi nhận.
   - Hạn dùng: báo cáo 6 giờ `[Mục tiêu]`, thẻ chuyển giao 1 giờ `[Mục tiêu]`, bản tổng quan 24 giờ `[Mục tiêu]`.
   - Chữ ký cho cả gói: nếu lược đồ DE 2.0 có điểm mở cho phần tử thuộc không gian tên khác ở cuối gốc, đặt một chữ ký XML enveloped ở đó
-    ([[T:xsd]] đọc lược đồ để quyết); nếu không, gói dựa vào chữ ký của bản CAP bên trong, mã băm từng nội dung, và chữ ký đường truyền (R-14).
+    (T006 đọc lược đồ để quyết); nếu không, gói dựa vào chữ ký của bản CAP bên trong, mã băm từng nội dung, và chữ ký đường truyền (R-14).
 - **Lý do**: tiêu chí 2; đề án dùng EDXL-DE để đóng gói nhiều bản tin giữa các cơ quan. DE 2.0 và SitRep 1.0 là bản Committee
   Specification 02, không phải chuẩn OASIS; tài liệu và giao diện ghi đúng.
 - **Loại**: gửi từng tệp rời (không có hạn dùng, đích nhận, trạng thái chung); dùng DE 1.0 (chuẩn OASIS cũ, không hợp với lược đồ GSF mà
@@ -269,8 +269,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     mới có `source_ref` trỏ tin cũ (F05, "Sửa tin đã gửi").
   - Dòng thiếu cả nội dung lẫn vị trí: từ chối với lý do. Báo cáo nhập: số dòng nhận, trùng, từ chối và lý do; nhật ký
     `INTEROP:VOLUNTEER_IMPORTED` với băm tệp. Tệp gốc không lưu.
-  - Đưa vào hàng theo đợt 50 dòng mỗi 30 giây `[Mục tiêu]`, để tại mọi lúc chỉ có một đợt nhỏ đứng trước tin trực tiếp của người dân
-    (AC-F36-35).
+  - Đưa vào hàng theo đợt 50 dòng mỗi 10 giây `[Mục tiêu]` (1.000 dòng trong khoảng 3,3 phút, trong hạn SC-006), để tại mọi lúc chỉ
+    có một đợt nhỏ đứng trước tin trực tiếp của người dân (AC-F36-35).
   - Điểm tin cậy: F10 thêm loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp (thành phần nguồn độc lập tối đa 0,6 khi
     chỉ có nguồn gián tiếp, đúng quy tắc GĐ1 của F10 data-model mục 3); `detail` ghi tên nguồn và mức. Công thức C không đổi (câu hỏi Q7).
   - Kéo theo lịch từ địa chỉ của nguồn: chỉ ONLINE, `quan_tri` bật, mỗi 10 phút `[Mục tiêu]`, dùng `ETag`; GĐ3.
@@ -337,13 +337,13 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 
 | # | Câu hỏi | Ai trả lời | Cho tới khi có câu trả lời |
 |---|---|---|---|
-| Q1 | Tổng đài 113 hợp nhất công bố chuẩn kết nối khi nào, theo định dạng gì (`docs/tong-the/07-cau-hoi-mo.md` Q5) | Minh Ngô (theo dõi) | Hợp đồng trung lập `handoff/v1` và bản giả lập 113 ([[T:sim113]]); bộ nối thật ghi "bỏ qua" |
-| Q2 | F01: thêm `ActorKind.partner`, kênh `ban_do_tinh_nguyen` và `doi_tac`, hành động `GUI_DOI_TAC`, loại bằng chứng `ban_do_tinh_nguyen` | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 3 ([[T:f01]]); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
-| Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | Luật đặt tên tạm `pol_gui_doi_tac` ([[T:pol]]); số ghi khi gộp vào sổ `docs/POLICY.md` |
-| Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền thêm theo research.md R-08 ([[T:f26]]); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
-| Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 ([[T:f02]]) |
-| Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | F36 chép bộ lược đồ của mình ([[T:schemas]]); hai bản CAP-v1.2.xsd phải trùng băm, kiểm thử so |
-| Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ F10 (Hiếu Ngô) | Dòng bản đồ gắn `is_reshare` như tin chia sẻ lại để không tính là nguồn độc lập ([[T:f10]]) |
-| Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" ([[T:template]]); hồ sơ mô phỏng không cho số liên lạc |
-| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp, dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập ([[T:signer]]) |
-| Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 ([[T:volsrc]]) |
+| Q1 | Tổng đài 113 hợp nhất công bố chuẩn kết nối khi nào, theo định dạng gì (`docs/tong-the/07-cau-hoi-mo.md` Q5) | Minh Ngô (theo dõi) | Hợp đồng trung lập `handoff/v1` và bản giả lập 113 (T098); bộ nối thật ghi "bỏ qua" |
+| Q2 | F01: thêm `ActorKind.partner`, kênh `ban_do_tinh_nguyen` và `doi_tac`, hành động `GUI_DOI_TAC`, loại bằng chứng `ban_do_tinh_nguyen` | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 3 (T020); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
+| Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | Luật đặt tên tạm `pol_gui_doi_tac` (T081); số ghi khi gộp vào sổ `docs/POLICY.md` |
+| Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền thêm theo research.md R-08 (T021); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
+| Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T137) |
+| Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | F36 chép bộ lược đồ của mình (T019); hai bản CAP-v1.2.xsd phải trùng băm, kiểm thử so |
+| Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ F10 (Hiếu Ngô) | Dòng bản đồ gắn `is_reshare` như tin chia sẻ lại để không tính là nguồn độc lập (T119) |
+| Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
+| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp, dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
+| Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 (T123) |

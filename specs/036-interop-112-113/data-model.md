@@ -406,7 +406,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP_REGISTRY_CACHE_S` | `30` | `[Mục tiêu]` |
 | `INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | rỗng | chỉ cho bộ kiểm thử hợp đồng bản thật |
 | `INTEROP_SIM_PORT` | `8300` | bản giả lập |
-| `INTEROP_VOLUNTEER_BATCH`, `INTEROP_VOLUNTEER_BATCH_S` | `50`, `30` | `[Mục tiêu]` |
+| `INTEROP_VOLUNTEER_BATCH`, `INTEROP_VOLUNTEER_BATCH_S` | `50`, `10` | `[Mục tiêu]` |
 
 | Tệp | Nội dung |
 |---|---|

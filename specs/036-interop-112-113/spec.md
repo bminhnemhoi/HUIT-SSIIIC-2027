@@ -567,42 +567,42 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F36-01 | Chưa | Bản CAP dựng bằng thư viện chuẩn, không có chữ ký `backend/src/cuunan/reports/cap.py:31-91` | — |
-| AC-F36-02 | Chưa | Báo cáo tình hình chỉ là văn bản tiếng Việt, chưa có EDXL `backend/src/cuunan/api/main.py:247-255` | — |
-| AC-F36-03 | Chưa | Danh tính chỉ là tiêu đề của bản demo, không có chủ thể đối tác `backend/src/cuunan/api/deps.py:1,32` | — |
-| AC-F36-04 | Chưa | Loại hành động chưa có gửi đối tác `backend/src/cuunan/domain/models.py:295-305` | — |
-| AC-F36-05 | Chưa | Kênh chưa có bản đồ tình nguyện `backend/src/cuunan/domain/enums.py:8-14` | — |
-| AC-F36-06 | Chưa | — | — |
-| AC-F36-07 | Chưa | Điểm xuất CAP không đòi bản đã duyệt `backend/src/cuunan/api/main.py:258-269` | — |
-| AC-F36-08 | Chưa | — | — |
-| AC-F36-09 | Chưa | — | — |
-| AC-F36-10 | Một phần | Bản CAP mặc định trạng thái diễn tập `backend/src/cuunan/reports/cap.py:38-42`; chưa có khóa ký | — |
-| AC-F36-11 | Chưa | Bảng số của báo cáo tình hình `backend/src/cuunan/reports/sitrep.py:19-51` | — |
-| AC-F36-12 | Chưa | — | — |
-| AC-F36-13 | Chưa | — | — |
-| AC-F36-14 | Chưa | — | — |
-| AC-F36-15 | Chưa | — | — |
-| AC-F36-16 | Chưa | Danh sách sự vụ trả mọi trường cho bàn trực `backend/src/cuunan/api/main.py:152-172` | — |
-| AC-F36-17 | Chưa | — | — |
-| AC-F36-18 | Chưa | Nhật ký quyết định chuỗi băm có sẵn `backend/src/cuunan/ledger/ledger.py:30,61,96` | — |
-| AC-F36-19 | Một phần | Đặc tả tự sinh cho toàn bộ giao diện nội bộ `backend/src/cuunan/api/main.py:50-55`; chưa có đặc tả riêng cho đối tác | — |
-| AC-F36-20 | Chưa | — | — |
-| AC-F36-21 | Chưa | — | — |
-| AC-F36-22 | Chưa | — | — |
-| AC-F36-23 | Chưa | Số liên lạc nằm trong lược đồ riêng có mã hóa `infra/db/schema.sql:113-119` | — |
-| AC-F36-24 | Chưa | — | — |
-| AC-F36-25 | Chưa | — | — |
-| AC-F36-26 | Chưa | — | — |
-| AC-F36-27 | Chưa | — | — |
-| AC-F36-28 | Chưa | — | — |
-| AC-F36-29 | Chưa | — | — |
-| AC-F36-30 | Chưa | — | — |
-| AC-F36-31 | Chưa | — | — |
-| AC-F36-32 | Chưa | — | — |
-| AC-F36-33 | Chưa | — | — |
-| AC-F36-34 | Chưa | Điểm tin cậy đếm nguồn độc lập theo số tin `backend/src/cuunan/fusion/evidence.py:81-108` | — |
-| AC-F36-35 | Chưa | Cổng tiếp nhận nhận văn bản và kênh `backend/src/cuunan/service/center.py:203-240` | — |
-| AC-F36-36 | Chưa | — | — |
-| AC-F36-37 | Chưa | — | — |
-| AC-F36-38 | Chưa | — | — |
-| AC-F36-39 | Chưa | — | — |
+| AC-F36-01 | Chưa | Bản CAP dựng bằng thư viện chuẩn, không có chữ ký `backend/src/cuunan/reports/cap.py:31-91` | T025, T026, T032, T033, T034 |
+| AC-F36-02 | Chưa | Báo cáo tình hình chỉ là văn bản tiếng Việt, chưa có EDXL `backend/src/cuunan/api/main.py:247-255` | T006, T019, T039, T040, T047, T048 |
+| AC-F36-03 | Chưa | Danh tính chỉ là tiêu đề của bản demo, không có chủ thể đối tác `backend/src/cuunan/api/deps.py:1,32` | T053, T063, T068 |
+| AC-F36-04 | Chưa | Loại hành động chưa có gửi đối tác `backend/src/cuunan/domain/models.py:295-305` | T020, T072, T073, T081, T083 |
+| AC-F36-05 | Chưa | Kênh chưa có bản đồ tình nguyện `backend/src/cuunan/domain/enums.py:8-14` | T112, T121, T123 |
+| AC-F36-06 | Chưa | — | T095, T096, T098, T103 |
+| AC-F36-07 | Chưa | Điểm xuất CAP không đòi bản đã duyệt `backend/src/cuunan/api/main.py:258-269` | T027, T026, T033, T036 |
+| AC-F36-08 | Chưa | — | T028, T031, T035, T038 |
+| AC-F36-09 | Chưa | — | T029, T034 |
+| AC-F36-10 | Một phần | Bản CAP mặc định trạng thái diễn tập `backend/src/cuunan/reports/cap.py:38-42`; chưa có khóa ký | T030, T031, T032, T034, T037 |
+| AC-F36-11 | Chưa | Bảng số của báo cáo tình hình `backend/src/cuunan/reports/sitrep.py:19-51` | T041, T047 |
+| AC-F36-12 | Chưa | — | T042, T045, T046, T048, T050, T051 |
+| AC-F36-13 | Chưa | — | T043, T046, T048, T049, T052 |
+| AC-F36-14 | Chưa | — | T010, T019, T044, T049 |
+| AC-F36-15 | Chưa | — | T023, T054, T062 |
+| AC-F36-16 | Chưa | Danh sách sự vụ trả mọi trường cho bàn trực `backend/src/cuunan/api/main.py:152-172` | T008, T013, T055, T056, T064, T065 |
+| AC-F36-17 | Chưa | — | T009, T017, T057, T066 |
+| AC-F36-18 | Chưa | Nhật ký quyết định chuỗi băm có sẵn `backend/src/cuunan/ledger/ledger.py:30,61,96` | T058, T061, T067, T071 |
+| AC-F36-19 | Một phần | Đặc tả tự sinh cho toàn bộ giao diện nội bộ `backend/src/cuunan/api/main.py:50-55`; chưa có đặc tả riêng cho đối tác | T059, T068, T069, T070 |
+| AC-F36-20 | Chưa | — | T060, T063 |
+| AC-F36-21 | Chưa | — | T074, T080, T082, T088, T089 |
+| AC-F36-22 | Chưa | — | T080, T089, T090 |
+| AC-F36-23 | Chưa | Số liên lạc nằm trong lược đồ riêng có mã hóa `infra/db/schema.sql:113-119` | T075, T083, T086 |
+| AC-F36-24 | Chưa | — | T076, T087 |
+| AC-F36-25 | Chưa | — | T022, T077, T078, T079, T084, T088 |
+| AC-F36-26 | Chưa | — | T091, T092, T085, T097, T099, T100, T142 |
+| AC-F36-27 | Chưa | — | T093, T101, T102 |
+| AC-F36-28 | Chưa | — | T094, T101 |
+| AC-F36-29 | Chưa | — | T007, T012, T104, T108, T109 |
+| AC-F36-30 | Chưa | — | T011, T021, T105, T107, T108, T111 |
+| AC-F36-31 | Chưa | — | T106, T110 |
+| AC-F36-32 | Chưa | — | T113, T120, T122 |
+| AC-F36-33 | Chưa | — | T114, T117, T121 |
+| AC-F36-34 | Chưa | Điểm tin cậy đếm nguồn độc lập theo số tin `backend/src/cuunan/fusion/evidence.py:81-108` | T115, T118, T119, T125 |
+| AC-F36-35 | Chưa | Cổng tiếp nhận nhận văn bản và kênh `backend/src/cuunan/service/center.py:203-240` | T116, T121 |
+| AC-F36-36 | Chưa | — | T126, T128, T129, T130 |
+| AC-F36-37 | Chưa | — | T127, T129 |
+| AC-F36-38 | Chưa | — | T011, T021, T131, T133 |
+| AC-F36-39 | Chưa | — | T132, T133 |

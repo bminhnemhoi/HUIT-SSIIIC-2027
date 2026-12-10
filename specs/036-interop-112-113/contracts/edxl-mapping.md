@@ -71,7 +71,7 @@ Kiểm thử `test_sitrep_numbers_roundtrip` đọc lại tệp và so từng s�
 Thứ tự nội dung trong gói báo cáo: EDXL-SitRep, rồi bản CAP đã ký của cùng bản duyệt nếu có. Gói bản tổng quan: chỉ bản tổng quan
 (`NationalOverview` của F33, nguyên văn đã duyệt, sau luật xuất tổng quan của F33).
 
-Chữ ký cả gói: [[T:xsd]] đọc lược đồ gốc; nếu gốc cho phép phần tử thuộc không gian tên khác ở cuối, `edxl_de.py` thêm chữ ký enveloped theo
+Chữ ký cả gói: T006 đọc lược đồ gốc; nếu gốc cho phép phần tử thuộc không gian tên khác ở cuối, `edxl_de.py` thêm chữ ký enveloped theo
 hồ sơ của contracts/cap-signing.md mục 1; nếu không, gói không có chữ ký riêng và đường truyền ký theo contracts/partner-adapters.md mục 3.
 
 ## 4. Kiểm lược đồ
