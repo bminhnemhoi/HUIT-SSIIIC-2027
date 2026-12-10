@@ -9,7 +9,7 @@ Trường nào đã có trong mã thì ghi đúng tên trong mã. Trường hay 
 | Trường | Kiểu | Ràng buộc | F10 dùng thế nào |
 |---|---|---|---|
 | `evidence_id` | chuỗi | tự sinh | trích trong lý do xếp mức (F11) |
-| `type` | `EvidenceType` | một trong 8 giá trị (GĐ1: 9) | xem bảng 2 |
+| `type` | `EvidenceType` | một trong 8 giá trị (GĐ1: 9; GĐ2+: 10) | xem bảng 2 |
 | `detail` | chuỗi tiếng Việt | — | mô tả cho người đọc; GĐ1 ghi "đã thay bởi vị trí ghim" khi bị thay |
 | `source` | chuỗi tiếng Việt | — | nguồn; GĐ0 đổi "lớp ngập synthetic" và tên thư viện sang lời nghiệp vụ |
 | `at` | thời điểm | — | thời điểm sinh, hoặc thời điểm nhận tin |
@@ -29,6 +29,14 @@ Trường nào đã có trong mã thì ghi đúng tên trong mã. Trường hay 
 | `anh` | ảnh (F21) | 0; không có máy dò nội dung do AI tạo | — |
 | `doi_hien_truong` (GĐ1 mới sinh) | đội báo về từ hiện trường (F15) | 0; tính là một nguồn trực tiếp | nguồn độc lập |
 | `nguoi_tai_cho` (mới, GĐ1) | tổ trưởng, trưởng thôn xác nhận | 0; tính là một nguồn trực tiếp | nguồn độc lập |
+| `ban_do_tinh_nguyen` (mới, GĐ2+) | một dòng bản đồ tình nguyện (F36) khớp sự vụ | 0; tính là một nguồn GIÁN TIẾP (`SourceTally.indirect`) | nguồn độc lập (trần 0,6 khi chỉ có nguồn gián tiếp) |
+
+Ghi chú về `ban_do_tinh_nguyen` (Q7 trên PR #44):
+
+- Khóa người quan sát là mã nguồn bản đồ, không kèm mã dòng, để nhiều dòng của cùng một bản đồ không thành nhiều nguồn.
+- `detail` ghi tên nguồn và mức.
+- KHÔNG gắn `is_reshare`: dòng bản đồ được tính là nguồn gián tiếp, không vào `SourceTally.excluded`.
+- C thấp hơn không hạ P1; sàn P1 thuộc F01.
 
 `weight` chỉ để giải trình trên bàn trực. C luôn tính theo công thức ở mục 3, không cộng `weight`.
 
