@@ -17,7 +17,10 @@ chối thì 403 và `AUTH:TU_CHOI`.
 
 Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ `[Mục tiêu]`; vượt thì 429 `RATE_LIMITED`.
 
-## 2. Thao tác và vai (đề nghị chủ F26 thêm, T018)
+Việc nhờ F26 (Q8, đã trả lời; F43 không sửa spec F26): bốn điểm trên PHẢI vào danh sách điểm vào công khai của FR-006 và qua kiểm thử AC-F26-09
+(gọi không kèm danh tính vẫn dùng được, không trả dữ liệu cá nhân). Việc phía F43 ở T018.
+
+## 2. Thao tác và vai (F26 đã nhận, T018)
 
 | Thao tác | `truc_xa` | `chi_huy` | `quan_tri` | `quan_tri_trien_khai` (mới) | `doi_tac_ban_dia` (mới) |
 |---|---|---|---|---|---|
@@ -27,12 +30,25 @@ Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ `[Mục tiêu]`; vư�
 | `locale.component.revoke` | — | — | — | — | có |
 | `locale.gate.run` | — | — | — | có | — |
 | `locale.activation.propose` | — | — | — | có | — |
-| `locale.activation.approve` | — | — | — | có (khác người đề nghị) | — |
+| `locale.activation.approve` (dùng chung cho `.../approve` và `.../reject`) | — | — | — | có (khác người đề nghị) | — |
 | `locale.activation.sign` (thí điểm) | — | — | — | — | có |
 | `locale.activation.rollback` | — | — | — | có | — |
-| `locale.contact_language.set` | có | có | — | — | — |
+| `locale.contact_language.set` (lọc theo xã của sự vụ, như mọi thao tác theo xã) | có | có | — | — | — |
 
-`doi_tac_ban_dia` có thêm thuộc tính `organization` và danh sách `pack_codes` được giao (F26).
+Điều kiện F26 đã nhận cho hai vai mới (Hiếu Yuto, chủ F26, PR #57):
+
+1. `quan_tri_trien_khai` và `doi_tac_ban_dia` không gắn phạm vi xã; chỉ `quan_tri` cấp bằng `cuunan-accounts add`; chỉ làm việc ở máy chủ.
+   `doi_tac_ban_dia` bắt buộc có `organization` không rỗng; `pack_codes` chỉ hợp lệ ở vai này; thiếu một trong hai thì lệnh từ chối cấp
+   (cờ `--org`, `--pack`).
+2. Hai vai không có thao tác nào ngoài các dòng `locale.*` ở bảng trên; mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối mặc định
+   (AC-F26-04). `quan_tri` chỉ có `locale.read`, nên không nạp, duyệt hay kích hoạt gói được.
+3. `doi_tac_ban_dia` là người thật có tài khoản: tác nhân trong nhật ký là mã người dùng (AC-F26-03), kèm tên tổ chức ở bản ghi của F43. Không nhầm
+   với tác nhân loại `partner` của F36 (Q4), dành cho hệ thống đối tác gọi vào.
+4. Bảng quyền của F26 chỉ kiểm theo vai. F43 tự kiểm trong hàm của mình, theo mã người dùng thật, và từ chối kèm lý do trong `AUTH:TU_CHOI`:
+   gói nằm trong `pack_codes` của người duyệt (`PACK_NOT_ASSIGNED`); thành phần có cờ đối tác (`NOT_PARTNER_COMPONENT`); người duyệt khác người
+   soạn (`SELF_APPROVAL`); người duyệt kích hoạt khác người đề nghị (`SAME_PERSON`).
+5. `POST /api/admin/locale/activations/{id}/reject` dùng chung thao tác `locale.activation.approve`: từ chối cũng là quyết định của người duyệt,
+   và người đề nghị không tự từ chối để xóa dấu vết (mục 3).
 
 ## 3. Quản trị
 
@@ -48,7 +64,7 @@ Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ `[Mục tiêu]`; vư�
 | `POST /api/admin/locale/activations` | Thân `{pack_sha256, mode}`; tạo `ProposedAction` `KICH_HOAT_GOI_VUNG`; luật chặn trả `blocking` khác rỗng thì 422 `ACTIVATION_BLOCKED` kèm danh sách (contracts/activation-and-approval.md mục 2); không thì 201 `{activation_id, status: "proposed"}` |
 | `POST /api/admin/locale/activations/{id}/approve` | Người duyệt khác người đề nghị (403 `SAME_PERSON`); thiếu chữ ký đối tác khi cần (409 `PARTNER_SIGNATURE_REQUIRED`); chạy hai pha; trả `{status}` |
 | `POST /api/admin/locale/activations/{id}/sign` | Vai `doi_tac_ban_dia` của `pack_code`; ghi `PartnerSignature` |
-| `POST /api/admin/locale/activations/{id}/reject` | Thân `{reason}` |
+| `POST /api/admin/locale/activations/{id}/reject` | Thân `{reason}`; thao tác `locale.activation.approve`; người gọi là người đề nghị thì 403 `SAME_PERSON` |
 | `POST /api/admin/locale/rollback` | Thân `{mode}`; về kích hoạt trước của `mode`; không có thì 409 `NO_PREVIOUS` |
 | `PUT /api/incidents/{id}/contact-language` | Thân `{language}`; cán bộ trực ghi ngôn ngữ của người báo; `ContactLanguage` nguồn `staff` |
 
@@ -69,6 +85,7 @@ Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ `[Mục tiêu]`; vư�
 | `PACK_EXISTS` | 409 | Đã có `(code, version)` |
 | `STALE` | 409 | Mã băm người duyệt đã xem khác bản hiện tại |
 | `SELF_APPROVAL` | 403 | Người duyệt là người soạn |
+| `PACK_NOT_ASSIGNED` | 403 | `pack_code` không nằm trong `pack_codes` của người duyệt |
 | `NOT_PARTNER_COMPONENT` | 422 | Thành phần không có cờ đối tác |
 | `ACTIVATION_BLOCKED` | 422 | Còn điều kiện thiếu; kèm `blocking` |
 | `SAME_PERSON` | 403 | Người duyệt kích hoạt là người đề nghị |
