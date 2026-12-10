@@ -76,6 +76,33 @@ export function splitPlans<T extends Pick<DispatchPlan, "status" | "assignments"
   };
 }
 
+/** Lời báo sau khi chỉ huy quyết một phương án; `approved` là số lệnh đã chọn duyệt. */
+export function decisionToastVi(
+  plan: Pick<DispatchPlan, "status">,
+  approved: number,
+): { title: string; description: string } {
+  return plan.status === "DA_DUYET"
+    ? {
+        title: `Đã phê duyệt ${approved} lệnh`,
+        description: "Sự vụ chuyển sang Đã giao đội; tin tự động cho người báo đã vào hộp thư đi.",
+      }
+    : { title: "Đã từ chối phương án", description: "Các sự vụ quay về hàng chờ điều động." };
+}
+
+/**
+ * Gửi quyết định rồi báo kết quả theo lời hứa của chính lần gửi (`mutateAsync`), không theo `onSuccess` truyền vào
+ * `mutate`. Sự kiện `plan.decided` có thể tới trước phản hồi HTTP: phương án sang lịch sử và thẻ phương án bị gỡ, mà
+ * TanStack Query bỏ qua callback riêng của lần gọi khi thành phần đã gỡ, nên lời báo mất. Lỗi không báo ở đây: phương
+ * án chưa được quyết nên thẻ vẫn hiện và nêu lỗi qua `error` của mutation.
+ */
+export function sendDecision<V, R>(
+  mutateAsync: (vars: V) => Promise<R>,
+  vars: V,
+  onDone: (result: R) => void,
+): Promise<void> {
+  return mutateAsync(vars).then(onDone, () => undefined);
+}
+
 export interface PlanAlert {
   kind: keyof typeof ALERT_TITLE_VI;
   title: string;

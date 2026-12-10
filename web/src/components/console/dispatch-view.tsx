@@ -13,7 +13,16 @@ import { useDecidePlan, useIncidents, usePlans, useProposeDispatch, useTeams } f
 import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { canDecide, noOrderSummaryVi, planP1Alerts, planStatus, planStatusVi, splitPlans } from "@/lib/plans";
+import {
+  canDecide,
+  decisionToastVi,
+  noOrderSummaryVi,
+  planP1Alerts,
+  planStatus,
+  planStatusVi,
+  sendDecision,
+  splitPlans,
+} from "@/lib/plans";
 import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
@@ -185,18 +194,12 @@ function PlanCard({
   const etaBasis = etaBasisVi(plan.closures_snapshot);
   const stops = stopOrder(plan.assignments);
 
+  // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
   const send = (approve: string[]) =>
-    decide.mutate(
-      { planId: plan.plan_id, body: { approve, note: note.trim() } },
-      {
-        onSuccess: (p) =>
-          p.status === "DA_DUYET"
-            ? toast.success(`Đã phê duyệt ${approve.length} lệnh`, {
-                description: "Sự vụ chuyển sang Đã giao đội; tin tự động cho người báo đã vào hộp thư đi.",
-              })
-            : toast.success("Đã từ chối phương án", { description: "Các sự vụ quay về hàng chờ điều động." }),
-      },
-    );
+    void sendDecision(decide.mutateAsync, { planId: plan.plan_id, body: { approve, note: note.trim() } }, (p) => {
+      const { title, description } = decisionToastVi(p, approve.length);
+      toast.success(title, { description });
+    });
 
   const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
 

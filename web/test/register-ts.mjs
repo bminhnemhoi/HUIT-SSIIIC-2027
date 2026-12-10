@@ -23,7 +23,11 @@ function withTsExtension(url) {
 function rewrite(specifier, parentURL) {
   if (specifier.startsWith("@/")) return withTsExtension(new URL(specifier.slice(2), SRC).href);
   if ((specifier.startsWith("./") || specifier.startsWith("../")) && parentURL?.startsWith("file:")) {
-    return withTsExtension(new URL(specifier, parentURL).href);
+    // Chỉ đổi khi phải thêm đuôi .ts. Đường dẫn đã trỏ đúng tệp thì để nguyên: require() của gói CommonJS trong
+    // node_modules không nhận URL file:.
+    const url = new URL(specifier, parentURL).href;
+    const ts = withTsExtension(url);
+    return ts === url ? specifier : ts;
   }
   return specifier;
 }
