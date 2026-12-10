@@ -656,3 +656,35 @@ def test_one_phone_pinning_three_households_makes_three_incidents(center):
     results = [center.ingest(m, Channel.WEB, phone="0900000151") for m in msgs]
     assert [r.merged for r in results] == [False, False, False]
     assert len({r.incident_id for r in results}) == 3
+
+
+# --- Rà soát sau khi gộp #27 với #46: chặn cứng khác thôn từng so cả chữ chỉ loại đơn vị, nên "làng Mỹ Xuân" và "thôn
+# Mỹ Xuân", "buôn Ea Bar" và "thôn Ea Bar", "tổ 5" và "thôn Mỹ Xuân" là "khác thôn": không gộp, không cờ.
+@pytest.mark.parametrize(
+    ("a", "b", "conflict"),
+    [
+        ("làng Mỹ Xuân", "thôn Mỹ Xuân", False),
+        ("buon Ea Bar", "thon Ea Bar", False),
+        ("xóm Mỹ Xuân Hòa Thịnh", "thôn Mỹ Xuân", False),
+        ("tổ 5 xã Hòa Thịnh", "thôn Mỹ Xuân xã Hòa Thịnh", False),
+        ("thôn 3", "thôn Mỹ Xuân", False),
+        ("thôn Mỹ Xuân", "thôn Phú Thứ", True),
+        ("làng Mỹ Xuân", "thôn Phú Thứ", True),
+        ("tổ 5", "tổ 7", True),
+        ("thôn 3", "thôn 5", True),
+    ],
+)
+def test_hamlet_conflict_compares_names_not_unit_words(a, b, conflict):
+    from cuunan.fusion.dedup import _hamlet_conflict
+
+    assert (_hamlet_conflict(household_keys(a), household_keys(b)) is not None) is conflict
+
+
+def test_same_hamlet_with_another_unit_word_can_merge():
+    d = _dedup()
+    first = _seen(d, "a", "Nhà tôi ở làng Mỹ Xuân xã Hòa Thịnh nước lên tới nóc rồi, có 4 người", people=4)
+    m = d.best_match(
+        _req("b", people=4), "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới nóc rồi, có 4 người", [first]
+    )
+    assert m is not None
+    assert any("my xuan" in r for r in m.reasons)

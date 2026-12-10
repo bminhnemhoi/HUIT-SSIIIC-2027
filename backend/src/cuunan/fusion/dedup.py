@@ -16,7 +16,9 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * cùng số mà tin mới nêu rõ một hộ khác ("nhà hàng xóm", "nhà thứ hai"), một bên là tin cả nhóm hộ còn bên kia là
     tin một hộ, hoặc hai ghim chính xác cách nhau quá cỡ một hộ (HOUSEHOLD_RADIUS_M) → không tự gộp, gắn cờ;
   * cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
-  * hai bên đều nêu thôn mà khác thôn (so tiền tố theo từ) → không gộp, không cờ (chặn cứng, R2);
+  * hai bên đều nêu thôn mà khác thôn → không gộp, không cờ (chặn cứng, R2). So TÊN theo tiền tố từ, bỏ chữ chỉ loại
+    đơn vị ("làng Mỹ Xuân", "buôn Ea Bar" là "thôn Mỹ Xuân", "thôn Ea Bar"); đơn vị số chỉ so với đơn vị số cùng loại
+    ("thôn 3" và "thôn 5"); tổ, đội số và thôn có tên không so được ("tổ 5" nằm trong một thôn);
   * khóa hộ có loại (thôn/khu phố, "bà H.", mốc "gần chợ", tuổi "84 tuổi", quan hệ "ông bà ngoại"),
     độ giống văn bản, số người, nhóm dễ tổn thương. Mỗi loại khóa có trọng số công khai (KEY_WEIGHTS).
     Tên thôn trùng tên đơn vị hành chính ("Buôn Ma Thuột") không là khóa hộ;
@@ -276,16 +278,43 @@ def _word_prefix(a: str, b: str) -> bool:
     return wa[:n] == wb[:n]
 
 
+def _hamlet_parts(hamlet: str) -> tuple[str, list[str]]:
+    """Loại đơn vị và tên hoặc số: "thon my xuan" → ("thon", ["my", "xuan"]), "khu pho 4" → ("khu pho", ["4"])."""
+    words = hamlet.split()
+    if words[:2] == ["khu", "pho"]:
+        return "khu pho", words[2:]
+    return words[0], words[1:]
+
+
+def _hamlet_match(x: str, y: str) -> bool | None:
+    """Hai khóa thôn là một nơi (True), hai nơi (False), hay không so được (None).
+
+    Đơn vị có tên so theo TÊN, bỏ chữ chỉ loại đơn vị: "làng Mỹ Xuân", "xóm Mỹ Xuân" và "thôn Mỹ Xuân" là một nơi (người
+    dân gọi lẫn; ở Đắk Lắk "buôn" và "thôn" cũng vậy). Đơn vị số chỉ so với đơn vị số cùng loại. Tổ, đội số với thôn có
+    tên không so được: tổ nằm trong thôn, và thôn đổi tên thành số sau sáp nhập.
+    """
+    kx, nx = _hamlet_parts(x)
+    ky, ny = _hamlet_parts(y)
+    if not nx or not ny:
+        return None
+    if nx[0].isdigit() and ny[0].isdigit():
+        return nx == ny if kx == ky else None
+    if nx[0].isdigit() or ny[0].isdigit():
+        return None
+    return _word_prefix(" ".join(nx), " ".join(ny))
+
+
 def _shared_household_keys(new: set[str], old: set[str]) -> set[str]:
     shared = {k.split(":", 1)[1] for k in new & old}
-    shared |= {min(x, y, key=len) for x in _hamlets(new) for y in _hamlets(old) if _word_prefix(x, y)}
+    shared |= {min(x, y, key=len) for x in _hamlets(new) for y in _hamlets(old) if _hamlet_match(x, y)}
     return shared
 
 
 def _hamlet_conflict(new: set[str], old: set[str]) -> str | None:
-    """Chặn cứng (R2): hai bên đều nêu thôn mà không cặp nào trùng tiền tố theo từ. Thôn số khác số cũng vậy."""
+    """Chặn cứng (R2): hai bên đều nêu thôn, có cặp so được mà không cặp so được nào là một nơi."""
     hn, ho = _hamlets(new), _hamlets(old)
-    if hn and ho and not any(_word_prefix(x, y) for x in hn for y in ho):
+    related = [m for x in hn for y in ho if (m := _hamlet_match(x, y)) is not None]
+    if related and not any(related):
         return f"khác thôn ({', '.join(sorted(hn))} và {', '.join(sorted(ho))})"
     return None
 
