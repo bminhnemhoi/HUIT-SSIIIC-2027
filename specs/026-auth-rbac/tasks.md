@@ -38,7 +38,7 @@ nhóm (Vai A) phân sau.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T001 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa các ô đang đúng của ma trận: duyệt hoặc từ chối phương án điều động với đủ bốn vai, cập nhật đội với `truc_xa` và `quan_tri` — backend/tests/test_rbac_matrix_gd0.py — DoD: test_enforced_cells_gd0 xanh trên mã hiện tại; ô hạ P1 và bác bỏ do F18-T012 kiểm
+- [x] T001 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa các ô đang đúng của ma trận: duyệt hoặc từ chối phương án điều động với đủ bốn vai, cập nhật đội với `truc_xa` và `quan_tri` — backend/tests/test_rbac_matrix_gd0.py — DoD: test_enforced_cells_gd0 xanh trên mã hiện tại; ô hạ P1 và bác bỏ do F18-T012 kiểm — bằng chứng: backend/tests/test_rbac_matrix_gd0.py::test_enforced_cells_gd0 và ::test_team_update_cells_gd0 xanh (PR #64, e2b36ee)
 - [ ] T002 [P] [US1] [GĐ1] [Vai E] [~2h] Viết kiểm thử mọi ô của ma trận quyền trong spec: hàm `is_allowed` đúng từng ô; mỗi dòng gọi một điểm vào đại diện; ô từ chối trả 403 với thông báo tiếng Việt nêu vai cần có và có một bản ghi AUTH:TU_CHOI — backend/tests/test_rbac_matrix.py — DoD: test_every_cell và test_denial_message_names_roles đỏ vì chưa có bảng quyền
 
 ### Cài đặt
@@ -58,7 +58,7 @@ nhóm (Vai A) phân sau.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T005 [P] [US2] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử quét nhật ký: phát S1, rồi làm mỗi thao tác của người một lần (duyệt sự vụ, đổi mức, gọi lại, ghim vị trí, đề xuất, duyệt phương án, cập nhật đội); bản ghi của thao tác người có `actor_kind` human và mã người; bước tự động mang system hoặc model — backend/tests/test_ledger_actors.py — DoD: test_human_actions_never_logged_as_system, test_automatic_steps_not_human, test_s1_scan_no_human_action_as_system xanh trên mã hiện tại, hoặc liệt kê bản ghi sai thành việc mới
+- [x] T005 [P] [US2] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử quét nhật ký: phát S1, rồi làm mỗi thao tác của người một lần (duyệt sự vụ, đổi mức, gọi lại, ghim vị trí, đề xuất, duyệt phương án, cập nhật đội); bản ghi của thao tác người có `actor_kind` human và mã người; bước tự động mang system hoặc model — backend/tests/test_ledger_actors.py — DoD: test_human_actions_never_logged_as_system, test_automatic_steps_not_human, test_s1_scan_no_human_action_as_system xanh trên mã hiện tại, hoặc liệt kê bản ghi sai thành việc mới — bằng chứng: backend/tests/test_ledger_actors.py: ba kiểm thử tên trong DoD xanh trên mã hiện tại (PR #64, e2b36ee)
 
 **Điểm dừng**: User Story 1 phần GĐ0 và User Story 2 là đủ phần F26 cho buổi demo 12/12.
 
