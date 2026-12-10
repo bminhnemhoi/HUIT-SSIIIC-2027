@@ -1,0 +1,142 @@
+# Nghiên cứu (Phase 0): F16 — Phản hồi người dân
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) | **Spec**: [spec.md](./spec.md)
+
+Mỗi mục ghi: câu hỏi, quyết định, lý do, phương án đã loại. Đối chiếu mã ở commit `c100e01`.
+
+## R-01 Gửi tin theo từng chỗ hay theo bảng trạng thái
+
+**Câu hỏi**: hiện mỗi chỗ đổi trạng thái tự gọi `_send` (`backend/src/cuunan/service/center.py:707`, `:743`, `:560`,
+`:778`). Có nên giữ như vậy?
+
+**Quyết định**: GĐ0 giữ nguyên chỗ gọi, chỉ sửa câu chữ và thêm kiểm thử, để không đụng tệp nhiều người đang sửa trước
+giờ đóng băng. GĐ1 gom về một bảng `STATUS_TEMPLATES` (trạng thái đích → mẫu tin) trong `comms/notifier.py`, gọi một lần
+sau mỗi lần `_walk` xong, ngoài khóa của kho.
+
+**Lý do**: một bảng duy nhất thì kiểm được "mỗi trạng thái công khai sinh tối đa một tin" (AC-F16-17) và không quên
+`BLOCKED` như hiện nay (AC-F16-16). Gọi sau `_walk` chứ không trong `transition()` của F01, vì `transition()` là hàm thuần
+của lõi miền, không được có tác dụng phụ ra ngoài (hiến pháp nguyên tắc III và V).
+
+**Đã loại**: gọi trong `transition()` (trộn lõi miền với kênh); nghe sự kiện SSE `incident.upserted` (sự kiện này phát cả
+khi chỉ đổi điểm, sẽ sinh tin thừa).
+
+## R-02 Không hứa giờ đến trước khi đội lên đường
+
+**Câu hỏi**: mẫu `DA_GIAO_DOI` có khe `{eta}` và được gửi lúc chỉ huy duyệt (`ASSIGNED`). Sửa ở đâu?
+
+**Quyết định**: hai lớp. (1) Câu chữ: bỏ khe giờ đến khỏi `DA_GIAO_DOI`, câu mới chốt ở spec mục Clarifications. (2) Chặn:
+luật POL-009 của F18 trả `CHAN` cho mọi tin có khe giờ đến khi sự vụ chưa `EN_ROUTE`. Cả hai làm một lần ở F18-T023 theo
+thỏa thuận ghi trong spec F18 (PR #19); F16 chỉ viết kiểm thử câu chữ (T007). GĐ1 thêm mẫu `DOI_DANG_DEN_ETA` có khe
+`{eta}` và chữ "ước lượng", chỉ được gửi ở `EN_ROUTE`.
+
+**Lý do**: lúc `ASSIGNED`, đội chưa bấm "Nhận"; giờ đến lấy từ ma trận tính sẵn, không tính đường ngập (F23 là GĐ1). Một
+con số sai có thể khiến người dân rời chỗ trú. Chặn bằng luật để mẫu mới thêm sau này cũng không vô tình hứa giờ.
+
+**Đã loại**: giữ khe nhưng ghi "ước lượng" (vẫn hứa khi đội chưa nhận lệnh); bỏ hẳn giờ đến (người dân cần biết còn bao
+lâu khi đội đã đi).
+
+## R-03 Người dân trả lời "đã an toàn" ở GĐ0
+
+**Câu hỏi**: tiêu chí 4 cần người báo đóng được phiếu. GĐ0 chưa có bot hay SMS hai chiều.
+
+**Quyết định**: thêm điểm `POST /api/tickets/{code}/reply` với `kind` là `an_toan` hoặc `con_nguy_hiem`, gọi
+`CommandCenter.citizen_reply`. Trang tra cứu có hai nút. Tác nhân là `Actor(HUMAN, "dan:<mã phiếu>", role=None)`: người,
+không có vai nội bộ nên không vượt được I1, I6 hay kiểm vai của F13.
+
+**Lý do**: mã phiếu là thứ duy nhất người báo giữ; không cần đăng nhập. Gắn với mã nên không phải đoán sự vụ như khi nhắn
+một tin mới (một tin "da an toan roi" không có vị trí có thể không gộp được vào đúng sự vụ theo F09). Bảng chuyển của F01
+đã cho `STALE → RESOLVED` với tác nhân là người.
+
+**Rủi ro và cách giảm**: ai đoán được mã thì đóng được một sự vụ đang `STALE`. Mã có 6 ký tự trên bảng 32 ký tự, khoảng
+1,07 tỉ khả năng, cấp ngẫu nhiên bằng `secrets`; chỉ sự vụ `STALE` bị ảnh hưởng, và mọi lần đóng đều có bản ghi nhật ký với
+tác nhân "dân". GĐ1 áp giới hạn số lần thử theo thiết bị cho cả tra cứu và trả lời (AC-F16-24).
+
+**Đã loại**: dùng lại `record_callback` (đó là thao tác của cán bộ có vai `truc_xa`, có bằng chứng gọi lại; người dân tự
+báo không phải gọi lại thành công, không được đặt `CONFIRMED` theo I2).
+
+## R-04 Định tuyến câu trả lời ngắn (GĐ1)
+
+**Câu hỏi**: "CON", "AN TOAN", "15%" qua bot hay SMS đi đâu?
+
+**Quyết định**: `ReplyRouter` trong `comms/replies.py` chạy trong hàm `accept` của cổng F05, trước khi đưa tin vào hàng đợi
+xử lý. Nhận dạng bằng quy tắc (bỏ dấu, viết thường, so với danh sách từ khóa đã duyệt ở spec mục Giả định); chỉ nhận khi
+khóa liên lạc có sự vụ đang mở mà hệ thống vừa hỏi (tin `CON_NGUY_HIEM` hoặc `HOI_PIN` trong 24 giờ). Có một sự vụ thì ghi
+câu trả lời vào sự vụ đó; có nhiều thì gửi mẫu `CHON_MA` liệt kê mã; không có thì để tin đi tiếp như tin mới.
+
+**Lý do**: tin ngắn không có vị trí; nếu để bước gộp trùng xử lý, nó thành sự vụ mới ở `NEED_INFO` hoặc gộp nhầm. Không
+dùng LLM: tập câu trả lời nhỏ, quy tắc kiểm được và chạy OFFLINE.
+
+**Đã loại**: để LLM hiểu câu trả lời (không cần, và đóng phiếu là việc có hậu quả); bắt người dân gõ mã phiếu trong mọi
+câu trả lời (người đang kẹt không nhớ mã).
+
+## R-05 Hàng đợi tin ra (GĐ1)
+
+**Câu hỏi**: hộp thư đi hiện là danh sách trong bộ nhớ (`backend/src/cuunan/service/center.py:398`).
+
+**Quyết định**: bảng `citizen_outbox` trong Postgres, cùng thư viện và cùng cách khóa hàng `SKIP LOCKED` với hộp thư vào của
+F05 (F05 research R-03). Khóa chống gửi trùng là băm của (khóa liên lạc, mã sự vụ, mã mẫu, số thứ tự trạng thái), ràng buộc
+duy nhất. Thử lại có lùi theo cấp số nhân (5 giây, 30 giây, 2 phút, 10 phút), tối đa 5 lần; hết lượt thì thử kênh SMS nếu
+có số, không thì đánh dấu "chưa gửi được" cho bàn trực. Bộ nối kênh dùng chung giao diện `ChannelAdapter.send` của F05.
+
+**Lý do**: một xã không cần hàng đợi riêng (đã chốt ở #2: thêm NATS chỉ khi đo thấy cần). Ghi tin vào hàng đợi trong cùng
+giao dịch đổi trạng thái thì không thể có trạng thái mới mà không có tin.
+
+**Đã loại**: gửi ngay trong lời gọi đổi trạng thái (lỗi kênh làm hỏng thao tác của chỉ huy); hàng đợi riêng (thêm một dịch
+vụ phải vận hành cho một xã).
+
+## R-06 Bản tin SMS không dấu
+
+**Câu hỏi**: tin có dấu dài hơn 70 ký tự sẽ bị chia nhiều tin và tốn tiền; nhiều máy cũ hiển thị lỗi.
+
+**Quyết định**: mỗi mẫu có thêm trường `sms` viết sẵn, không dấu, đã duyệt, gồm mã phiếu và "112", dài tối đa 160 ký tự
+sau khi điền khe dài nhất. Không sinh tự động bằng cách cắt: kiểm thử khẳng định mọi mẫu đều vừa (SC-006).
+
+**Lý do**: cắt tự động có thể cắt mất "112" hoặc đổi nghĩa câu. Câu chữ gửi người dân phải do người duyệt.
+
+## R-07 Bảng số đo trước và sau GĐ0
+
+| Lần đo | Commit | Tin có số phút trước `EN_ROUTE` | Có tin `DOI_DANG_DEN` khi đội nhận | Người báo đóng được phiếu `STALE` |
+|---|---|---|---|---|
+| Trước sửa GĐ0 (đo khi viết spec, 10/12/2026) | `c100e01` | 1 (mẫu `DA_GIAO_DOI` lúc `ASSIGNED`) | Có | Không (chưa có đường trả lời) |
+| Trước sửa GĐ0 (T001, trên commit tích hợp) | | | | |
+| Sau sửa GĐ0 | (T024) | | | |
+
+Cách đo ở quickstart.md bước 2.
+
+## R-08 "Lần cuối thấy" (GĐ1)
+
+**Câu hỏi**: lưu phần trăm pin và vị trí cuối ở đâu? F38 cần đọc để dựng sổ trạng thái hộ.
+
+**Quyết định**: bảng riêng `incident_last_seen` (một dòng mỗi sự vụ, ghi đè khi có thông tin mới) và trường chỉ đọc
+`last_seen` trong `incident_view`; không thêm trường vào `Incident` của F01. Cờ "pin yếu" tính khi dựng giao diện, không lưu.
+
+**Lý do**: không đổi hợp đồng của F01 khi chưa cần; F38 đọc qua cùng hàm truy vấn. Không ảnh hưởng mức ưu tiên (F11 không
+đọc bảng này), đúng AC-F16-21.
+
+## R-09 Bộ mẫu tin có phiên bản (GĐ1)
+
+**Quyết định**: chuyển `APPROVED_TEMPLATES` từ hằng trong mã sang tệp `data/reference/mau-tin-nguoi-dan.toml`, đọc bằng
+`tomllib` (thư viện chuẩn), kiểm bằng mô hình Pydantic `MessageTemplate`. Mỗi mẫu có `id`, `version`, `body_vi`, `sms`,
+`slots`, `allowed_states`, `approved_by`, `approved_on`. Mẫu thiếu `approved_by` vẫn nạp được nhưng POL-002 trả `HOI_NGUOI`.
+Nhật ký `OUTBOX` ghi `template_id` và `template_version`.
+
+**Lý do**: đổi câu chữ không cần sửa mã; người duyệt và phiên bản nằm trong lịch sử Git của tệp dữ liệu. `tomllib` có sẵn
+từ Python 3.11 nên không thêm phụ thuộc.
+
+## R-10 Chặn dò mã phiếu (GĐ1)
+
+**Quyết định**: giới hạn theo cửa sổ trượt trong bộ nhớ, khóa là băm của địa chỉ IP người gọi: tối đa 10 mã khác nhau mỗi
+phút cho tra cứu và trả lời cộng lại; vượt thì khóa 5 phút, trả 429 với câu tiếng Việt có "112". Bản công khai sau proxy đọc
+địa chỉ từ header proxy tin cậy (cấu hình F27).
+
+**Lý do**: một tiến trình API cho một xã là đủ; không thêm dịch vụ. Địa chỉ IP băm nên không lưu dữ liệu cá nhân thô.
+
+## Câu hỏi chờ người khác trả lời
+
+| Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |
+|---|---|---|---|
+| Q1 | Tên sản phẩm trong dòng tin tự động là gì sau PR đổi tên? | Vai A, Minh | Giữ chỗ giữ tên hiện tại |
+| Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút |
+| Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
+| Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |
+| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định |
