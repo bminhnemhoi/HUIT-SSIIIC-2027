@@ -64,7 +64,7 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
@@ -866,6 +866,7 @@ class CommandCenter:
                 raw_text=note or "ghim vị trí bởi người trực",
                 lat=lat,
                 lon=lon,
+                plus_code=pluscode.encode(lat, lon),  # F08 mục 3: điểm thật, đội đọc được qua điện thoại
                 commune_code=old.commune_code,
                 commune_name=old.commune_name,
                 province_name=old.province_name,

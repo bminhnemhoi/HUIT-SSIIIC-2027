@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.geo import pluscode
 from cuunan.reports import CAP_NS
 from tests.test_center_flow import MSG_A
 
@@ -317,3 +318,42 @@ def test_internal_validation_error_does_not_echo_the_message(client, monkeypatch
     assert r.status_code == 422
     assert "0900000123" not in r.text
     assert "dữ liệu" in r.json()["detail"]
+
+
+def test_incident_view_has_precision_and_plus_code(client):
+    """F08 T014, T017 (AC-F08-08, AC-F08-17, AC-F08-18) theo hợp đồng C2 đã chốt ở #46.
+
+    Khác bản nháp ``contracts/location-api.md`` mục 2 ở hai điểm, theo C2: bán kính lấy đúng nguồn tọa độ (link bản
+    đồ 50 m, ghim 30 m; tâm xã là cỡ cả xã, ≥ 3 km), và tâm xã không có Plus Code (mã 10 ký tự sẽ giả vờ chính xác tới
+    15 m). Khóa mới ``precise`` (cộng thêm): đúng khi tọa độ là một điểm thật (``toa_do``) có bán kính ≤ 100 m.
+    """
+    link = client.post(
+        "/api/messages", json={"text": "cuu voi https://maps.google.com/?q=12.889,109.257"}
+    ).json()
+    loc = client.get(f"/api/incidents/{link['incident_id']}").json()["location"]
+    assert loc["resolution"] == "toa_do"
+    assert loc["precise"] is True
+    assert 0 < loc["uncertainty_m"] <= 100
+    assert loc["plus_code"] == pluscode.encode(12.889, 109.257)
+
+    house = client.post(
+        "/api/messages", json={"text": "nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai"}
+    ).json()
+    row = next(r for r in client.get("/api/incidents").json() if r["incident_id"] == house["incident_id"])
+    loc = row["location"]
+    assert loc["resolution"] == "so_nha"
+    assert loc["precise"] is False  # tọa độ là tâm xã dù tin có số nhà
+    assert loc["uncertainty_m"] >= 3000
+    assert loc["plus_code"] is None
+    assert {"in_area", "commune_code", "lat", "lon"} <= set(loc)  # khóa cũ giữ nguyên
+
+    pin = {"lat": 12.8896, "lon": 109.257}
+    pinned = client.post(f"/api/incidents/{house['incident_id']}/location", json=pin, headers=TRUC).json()
+    loc = pinned["location"]
+    assert (loc["resolution"], loc["precise"]) == ("toa_do", True)
+    assert loc["uncertainty_m"] <= 100
+    assert loc["plus_code"] == pluscode.encode(12.8896, 109.257)
+
+    unknown = client.post("/api/messages", json={"text": "cuu voi nuoc len nhanh qua"}).json()
+    loc = client.get(f"/api/incidents/{unknown['incident_id']}").json()["location"]
+    assert (loc["lat"], loc["uncertainty_m"], loc["precise"], loc["plus_code"]) == (None, None, False, None)
