@@ -123,6 +123,8 @@ def make_llm_client(s: Settings) -> LlmClient | None:
 
 # GĐ0 chưa có danh sách thành viên đội: chỉ kiểm vai trò. GĐ1 kiểm thêm người gọi thuộc đúng đội (F26).
 _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
+# Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
+_TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 
 
 def _actor_ref(actor: Actor | None) -> str | None:
@@ -824,10 +826,18 @@ class CommandCenter:
                     inc, [S.BLOCKED, S.TRIAGED], actor, note or "đội không tiếp cận được: phân công lại"
                 )
                 inc.assigned_team_id = None
-            if status != "nhan" and team is not None:
+            if status != "nhan" and team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
             self._emit(inc)
             return incident_view(inc, detail=True)
+
+    def _team_tasks(self, team_id: str) -> list[str]:
+        """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""
+        return [
+            i.incident_id
+            for i in self.store.incidents.values()
+            if i.assigned_team_id == team_id and i.state in _TEAM_BUSY_STATES
+        ]
 
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:
