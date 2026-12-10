@@ -2,8 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
-import { api } from "./client";
-import { resetDemo } from "./commands";
+import { api, type Identity } from "./client";
+import { fetchCapXml, resetDemo } from "./commands";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -247,9 +247,9 @@ export function useTicketLookup() {
   });
 }
 
-/** Tải CAP 1.2 XML về máy (không gửi ra ngoài). */
-export async function downloadCap(): Promise<void> {
-  const xml = await api<string>("/api/reports/cap.xml");
+/** Tải CAP 1.2 XML về máy (không gửi ra ngoài). Gửi kèm danh tính; backend chỉ cho người chỉ huy (hợp đồng C3). */
+export async function downloadCap(identity: Identity): Promise<void> {
+  const xml = await fetchCapXml(identity);
   const blob = new Blob([xml], { type: "application/xml" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
