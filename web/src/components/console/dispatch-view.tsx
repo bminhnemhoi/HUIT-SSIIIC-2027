@@ -15,6 +15,7 @@ import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import {
   canDecide,
+  capacityWarningVi,
   decisionToastVi,
   noOrderSummaryVi,
   planP1Alerts,
@@ -22,6 +23,7 @@ import {
   planStatusVi,
   sendDecision,
   splitPlans,
+  unassignedReasonVi,
 } from "@/lib/plans";
 import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
@@ -290,7 +292,15 @@ function PlanCard({
                           <span className="text-xs text-review-ink">Trạng thái hiện tại: {STATE_VI[inc.state]}</span>
                         )}
                       </td>
-                      <td className="py-1.5 pr-3">{team?.name ?? a.team_id}</td>
+                      <td className="py-1.5 pr-3">
+                        {team?.name ?? a.team_id}
+                        {capacityWarningVi(a) && (
+                          <span className="flex items-start gap-1 text-xs font-medium text-p1-ink">
+                            <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                            Vượt sức chứa: {capacityWarningVi(a)}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-1.5 pr-3">{TEAM_MODE_VI[a.mode] ?? a.mode}</td>
                       <td className="py-1.5 pr-3 text-right tabular">
                         khoảng {Math.round(a.eta_minutes)} phút
@@ -404,7 +414,7 @@ function UnassignedBlock({
           <p className="text-xs text-ink-soft">
             Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau; trạng thái hiện tại ghi cạnh từng mã.
           </p>
-          <IncidentChips ids={plan.unassigned} incById={incById} />
+          <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id, incById.get(id))} />
         </section>
       )}
       {alerts.map((a) => (
@@ -425,7 +435,16 @@ function UnassignedBlock({
   );
 }
 
-function IncidentChips({ ids, incById }: { ids: readonly string[]; incById: Map<string, IncidentView> }) {
+function IncidentChips({
+  ids,
+  incById,
+  reasonOf,
+}: {
+  ids: readonly string[];
+  incById: Map<string, IncidentView>;
+  /** Lý do chưa có đội (F14 T014); không có thì không hiện. */
+  reasonOf?: (incidentId: string) => string | null;
+}) {
   return (
     <ul className="mt-1.5 flex flex-wrap gap-1.5">
       {ids.map((id) => {
@@ -439,6 +458,7 @@ function IncidentChips({ ids, incById }: { ids: readonly string[]; incById: Map<
               <PriorityBadge priority={inc?.priority ?? null} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
+              {reasonOf?.(id) && <span className="text-p1-ink">· {reasonOf(id)}</span>}
             </Link>
           </li>
         );

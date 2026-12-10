@@ -186,7 +186,14 @@ export interface Assignment {
   mode: TeamMode;
   eta_minutes: number;
   route_ref: string | null;
+  /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
+  people_total?: number | null;
+  /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
+  capacity_warning?: string | null;
 }
+
+/** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
+export type UnassignedReason = "THIEU_DOI" | "NGOAI_DIA_BAN" | "NGOAI_TAM_VOI" | "THIEU_KY_NANG";
 
 export interface DispatchPlan {
   plan_id: string;
@@ -196,6 +203,8 @@ export interface DispatchPlan {
   closures_snapshot: string;
   assignments: Assignment[];
   unassigned: string[];
+  /** Lý do cho từng sự vụ trong `unassigned`, cùng tập khóa (F14 T013, GĐ0). Backend cũ không gửi. */
+  unassigned_reasons?: Record<string, UnassignedReason>;
   /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
   held_for_review?: string[];
   /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
