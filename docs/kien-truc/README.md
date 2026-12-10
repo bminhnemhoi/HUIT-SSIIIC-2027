@@ -346,6 +346,11 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   `contact_ref`.
 - Kho bộ nhớ GĐ0 có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
   thấy sự vụ sửa dở và không lỗi khi luồng khác thêm phần tử. Riêng `/health` không chờ khóa.
+- Tiếp nhận tin không giữ khóa trong lúc trích xuất. Đồ thị `intake` dừng sau nút `extract` (quy tắc, rồi LLM tới
+  `llm_timeout_s`); nút này chạy ngoài khóa và không ghi gì vào kho. Phần `fuse → triage → notify` (cùng dòng
+  `EXTRACT` trong nhật ký) chạy tiếp dưới khóa, theo thứ tự nhận tin, nên gộp trùng cho kết quả như khi xử lý lần
+  lượt. Nếu một tin trước trích xuất quá 6 lần `llm_timeout_s`, tin sau thôi chờ nó và hệ thống ghi cảnh báo. Nếu
+  dữ liệu demo được làm mới giữa chừng, tin bị bỏ và API trả 409.
 - Lệnh của người qua API mang danh tính demo (`X-Actor-Id`, `X-Actor-Role`) và được ghi nhật ký. Bắt đầu
   phát lại cần `chi_huy` hoặc `quan_tri`; dừng thì ai có danh tính cũng được. Xuất CAP cần `chi_huy` (POL-006).
 - Mỗi lúc chỉ một buổi phát lại (một khóa điều khiển, cờ dừng riêng cho mỗi lần chạy), và phát lại cần bàn trực
