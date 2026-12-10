@@ -142,6 +142,8 @@ export interface IncidentRequest {
   source: ResultSource;
   model_version: string;
   has_contact: boolean;
+  /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
+  text?: string | null;
 }
 
 export interface LedgerEntry {
@@ -166,6 +168,11 @@ export interface IncidentDetail extends IncidentView {
   override_reason: string | null;
   ledger: LedgerEntry[];
   pending_review: boolean;
+  /** Bằng chứng mà quyết định xếp mức trích trong lý do (F12 T026). Backend cũ không gửi; đọc qua lib/provenance.ts. */
+  evidence_ids?: string[];
+  /** Phiên bản bộ luật và mô hình của quyết định (F12 T026). Backend cũ không gửi. */
+  ruleset_version?: string | null;
+  model_version?: string | null;
 }
 
 export interface Team {

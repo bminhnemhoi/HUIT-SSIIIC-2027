@@ -7,6 +7,7 @@ import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
 import { fmtDateTime, fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
+import { decisionProvenance, requestTextVi } from "@/lib/provenance";
 import {
   ACTOR_VI,
   CALLBACK_VI,
@@ -87,6 +88,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
   const noLoc = loc.lat == null || loc.resolution === "khong_ro";
   const outOfArea = isOutOfArea(loc);
   const uncertainty = uncertaintyMetres(loc);
+  const provenance = decisionProvenance(d);
 
   return (
     <aside className="flex h-full min-h-0 flex-col border-l border-rule bg-panel" aria-label={`Chi tiết sự vụ ${d.ticket_code ?? d.incident_id}`}>
@@ -221,6 +223,18 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
 
           <section>
             <SectionTitle count={d.evidence.length}>Bằng chứng</SectionTitle>
+            {(provenance.rulesetVersion || provenance.modelVersion) && (
+              <p className="mb-1.5 text-xs text-ink-soft">
+                Quyết định xếp mức theo bộ luật{" "}
+                <span className="font-mono">{provenance.rulesetVersion ?? "chưa rõ"}</span>
+                {provenance.modelVersion && (
+                  <>
+                    {" "}
+                    · mô hình <span className="font-mono">{provenance.modelVersion}</span>
+                  </>
+                )}
+              </p>
+            )}
             {d.evidence.length === 0 ? (
               <p className="text-[0.8125rem] text-ink-soft">Chưa có bằng chứng.</p>
             ) : (
@@ -230,6 +244,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                     <div className="flex items-baseline gap-2">
                       <span className={cn("font-semibold", e.type === "mau_thuan" && "text-p1-ink")}>{EVIDENCE_VI[e.type] ?? e.type}</span>
                       {e.callback_result && <Chip tone={e.callback_result === "xac_nhan" ? "ok" : "warn"}>{CALLBACK_VI[e.callback_result]}</Chip>}
+                      {provenance.cited.has(e.evidence_id) && <Chip tone="info">được trích trong lý do</Chip>}
                       <time className="ml-auto text-xs text-ink-soft">{fmtDateTime(e.at)}</time>
                     </div>
                     <p className="text-ink">{evidenceDetailVi(e)}</p>
@@ -254,6 +269,11 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                     <SourceLabel source={r.source} />
                     <time className="ml-auto text-xs text-ink-soft">{fmtDateTime(r.received_at)}</time>
                   </div>
+                  {requestTextVi(r) && (
+                    <blockquote className="mt-1 border-l-2 border-rule-strong pl-2 text-ink" lang="vi">
+                      {requestTextVi(r)}
+                    </blockquote>
+                  )}
                   <p className="mt-0.5 text-ink">
                     {[
                       r.hazards.map((h) => HAZARD_VI[h] ?? h).join(", "),
