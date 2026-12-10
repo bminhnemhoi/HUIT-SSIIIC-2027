@@ -66,3 +66,26 @@ def test_hard_rules_still_hold_with_full_registry():
     )
     assert engine.check(downgrade).verdict == Verdict.CHAN
     assert engine.check(pii).verdict == Verdict.CHAN
+
+
+def test_dispatch_without_approver_blocked_and_logged_once():
+    """F18 T007 (AC-F18-01) với bộ luật thật: giao nhiệm vụ thiếu approver_id → CHAN mã POL-004, đúng một bản ghi."""
+    from cuunan.domain.enums import Role
+    from cuunan.ledger import DecisionLedger
+    from cuunan.policy.engine import POLICY_VERSION
+
+    ledger = DecisionLedger()
+    action = ProposedAction(
+        action="GIAO_NHIEM_VU",
+        actor_kind=ActorKind.HUMAN,
+        actor_id="chi-huy-a",
+        actor_role=Role.CHI_HUY,
+        incident_id="inc-1",
+        payload={"plan_status": "DA_DUYET"},
+    )
+    decision = PolicyEngine(ledger).check(action)
+    assert decision.verdict == Verdict.CHAN
+    assert [v.rule_id for v in decision.verdicts if v.verdict == Verdict.CHAN] == ["POL-004"]
+    assert [e.action for e in ledger] == ["POLICY:CHAN"]
+    assert ledger.last().payload["policy_version"] == POLICY_VERSION  # type: ignore[union-attr]
+    assert ledger.verify()
