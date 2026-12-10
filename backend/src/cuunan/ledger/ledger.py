@@ -21,6 +21,8 @@ from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEn
 from cuunan.ledger.redact import redact_payload
 from cuunan.ledger.store import SqliteLedgerStore, SyncMode, is_store_path
 
+# Phiên bản dạng chuẩn hóa (contracts/ledger-canonical-form.md); đổi băm của bản ghi đã có thì phải tăng, kèm ADR.
+CANONICAL_VERSION = "1"
 GENESIS = "0" * 64
 
 # Loại lỗi toàn vẹn (specs/002-decision-ledger/data-model.md mục 6); ``column_mismatch`` chỉ có ở kho SQLite.
@@ -392,13 +394,34 @@ class DecisionLedger:
         bản ghi lạ) vẫn bị báo ở số thứ tự khác nhau đầu tiên.
         """
         with self._lock:
-            memory = self._verify_memory()
-            if self._store is not None:
-                stored = self._store_hashes()
-            elif self._path is not None and self._path.exists():
-                stored = verify_lines(self._read_lines(self._path))
-            else:
-                return True
+            return self._verify_locked()
+
+    def verified_snapshot(self) -> list[DecisionLogEntry]:
+        """Kiểm chứng rồi chốt danh sách bản ghi trong cùng một lần giữ khóa (xuất nhật ký, F02 T035).
+
+        Bản ghi ghi sau lúc chốt không vào danh sách; chuỗi đứt thì ném ``LedgerIntegrityError`` như ``verify()``.
+        """
+        with self._lock:
+            self._verify_locked()
+            return list(self._entries)
+
+    def last(self) -> DecisionLogEntry | None:
+        with self._lock:
+            return self._entries[-1] if self._entries else None
+
+    def at(self, seq: int) -> DecisionLogEntry | None:
+        """Bản ghi có số thứ tự ``seq`` trong chuỗi hiện tại, hoặc ``None`` nếu chuỗi ngắn hơn."""
+        with self._lock:
+            return self._entries[seq] if 0 <= seq < len(self._entries) else None
+
+    def _verify_locked(self) -> bool:
+        memory = self._verify_memory()
+        if self._store is not None:
+            stored = self._store_hashes()
+        elif self._path is not None and self._path.exists():
+            stored = verify_lines(self._read_lines(self._path))
+        else:
+            return True
         for i, (kept, found) in enumerate(zip(memory, stored, strict=False)):
             if kept != found:
                 raise LedgerIntegrityError(i, "hash_mismatch", "tệp lưu khác bản đã ghi")

@@ -15,6 +15,7 @@ from itertools import combinations
 from typing import Any
 
 from cuunan.domain.models import Incident
+from cuunan.ledger.audit import audit
 from cuunan.nlp.normalize import fold
 from cuunan.replay.scenario import Scenario
 from cuunan.service.center import CommandCenter
@@ -135,6 +136,7 @@ def evaluate(center: CommandCenter, scenario: Scenario) -> dict[str, Any]:
         "extraction_sources": dict(by_source),
         "ledger_entries": len(center.ledger),
         "ledger_valid": center.ledger.check()["valid"],
+        "ledger_violations": len(audit(center.ledger)),  # AG4, I1, I6 (F02 T038); mục tiêu 0 là [Mục tiêu]
     }
 
 

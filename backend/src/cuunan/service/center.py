@@ -39,6 +39,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    DecisionLogEntry,
     DispatchPlan,
     ExtractedRequest,
     Incident,
@@ -68,7 +69,7 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
-from cuunan.ledger import DecisionLedger, inputs_hash
+from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
@@ -1217,6 +1218,60 @@ class CommandCenter:
                 at=now,
             )
             return xml
+
+    def export_ledger(
+        self, actor: Actor, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
+    ) -> tuple[dict[str, Any], list[DecisionLogEntry]]:
+        """Xuất toàn bộ nhật ký (F02 T035, contracts/ledger-api.md mục 3): dòng tóm tắt và mọi bản ghi từ seq 0.
+
+        Thứ tự: POL-006 qua ``XUAT_BAO_CAO`` (ra ngoài cần chỉ huy; bị chặn thì nhật ký có dòng ``POLICY:…``), rồi ma
+        trận vai ``ledger.export`` (chỉ huy, quản trị; sai vai thì ``AUTH:TU_CHOI``), rồi kiểm chứng và chốt chuỗi
+        trong một lần giữ khóa (đứt thì ``LedgerIntegrityError``, API trả 409, không xuất). Cuối cùng ghi một bản ghi
+        ``EXPORT``; bản ghi này nằm sau phần đã chốt nên không có trong tệp vừa xuất.
+        """
+        with self.store.lock:
+            request = {"audience": audience, "format": "jsonl", "report": "nhat_ky_quyet_dinh"}
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="XUAT_BAO_CAO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload=request,
+                )
+            )
+            self._require_role("ledger.export", actor)
+            entries = self.ledger.verified_snapshot()
+            now = self.now()
+            head = entries[-1].hash if entries else self.ledger.head
+            to_seq = entries[-1].seq if entries else None
+            summary = {
+                "kind": "summary",
+                "entries": len(entries),
+                "head": head,
+                "to_seq": to_seq,
+                "exported_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+                "canonical_version": CANONICAL_VERSION,
+                "audience": audience,
+                "approver_id": actor.actor_id,
+            }
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="EXPORT",
+                payload={
+                    "audience": audience,
+                    "entries": len(entries),
+                    "head": head,
+                    "to_seq": to_seq,
+                    "canonical_version": CANONICAL_VERSION,
+                    "role": actor.role.value if actor.role else None,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                },
+                at=now,
+                approver_id=actor.actor_id,
+            )
+            return summary, entries
 
     # ------------------------------------------------------------------ diễn tập
     def authorize_reset(self, actor: Actor) -> tuple[dict[str, int], PolicyDecision]:

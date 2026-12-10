@@ -6,15 +6,15 @@ import asyncio
 import ipaddress
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from pydantic import ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
@@ -34,10 +34,11 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
-from cuunan.reports import sitrep_numbers, sitrep_text
+from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -344,6 +345,47 @@ def ledger_verify(center: CenterDep) -> dict[str, Any]:
     return center.ledger.check()
 
 
+@app.get("/api/ledger/export")
+def ledger_export(
+    center: CenterDep, actor: ActorDep, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
+) -> Response:
+    """Xuất toàn bộ nhật ký, mỗi dòng một bản ghi, dòng đầu là tóm tắt (contracts/ledger-api.md mục 3, F02 T035).
+
+    Không có trần số bản ghi; trả theo luồng. Ra ngoài (``ben_ngoai``) cần chỉ huy (POL-006); bản nội bộ cần chỉ huy
+    hoặc quản trị. Bị chặn: 403 và nhật ký có bản ghi chặn. Chuỗi đứt: 409 nêu ``broken_seq``, không xuất. Lần xuất ghi
+    bản ghi ``EXPORT``. Kiểm lại tệp bằng ``python tools/verify_ledger.py <tệp>``.
+    """
+    try:
+        summary, entries = center.export_ledger(actor, audience)
+    except LedgerIntegrityError as exc:
+        body = {"detail": f"Không xuất được: {exc}", "broken_seq": exc.seq, "reason": exc.reason}
+        return Response(json.dumps(body, ensure_ascii=False), status_code=409, media_type="application/json")
+
+    def lines() -> Iterator[str]:
+        yield json.dumps(summary, ensure_ascii=False) + "\n"
+        for entry in entries:
+            yield entry.model_dump_json() + "\n"  # đúng như lưu trong kho
+
+    filename = f"nhat-ky-{summary['head'][:12]}.jsonl"
+    return StreamingResponse(
+        lines(),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/ledger/anchor")
+def ledger_anchor_check(
+    center: CenterDep,
+    seq: int = Query(..., ge=0),
+    hash: str = Query(..., pattern=r"^[0-9a-fA-F]{64}$"),
+) -> dict[str, Any]:
+    """Đối chiếu một neo đã in trên báo cáo nhanh với nhật ký hiện tại (AC-F02-15): ``ok``, ``missing``, ``mismatch``."""
+    anchor: Anchor = {"seq": seq, "hash": hash.lower()}
+    status = check_anchor(center.ledger, anchor)
+    return {**anchor, "status": status, "message_vi": anchor_message_vi(anchor, status)}
+
+
 @app.get("/api/outbox")
 def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
     with center.store.lock:
@@ -356,9 +398,11 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
         nums = sitrep_numbers(
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
+    anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     return {
         "numbers": nums,
-        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces)),
+        "anchor": anchor,
+        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces), anchor=anchor),
     }
 
 
