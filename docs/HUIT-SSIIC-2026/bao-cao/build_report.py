@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import io
 import json
 import re
 import shutil
@@ -87,6 +88,30 @@ EXTRA_ABBR = [
     ("PEP", "Python Enhancement Proposal", "Đề xuất cải tiến Python"),
     ("SSPL", "Server Side Public License", "Giấy phép công cộng phía máy chủ"),
 ]
+
+
+def compact_png(path: Path) -> str | io.BytesIO:
+    """Bản nhúng của một hình: PNG bảng 256 màu, không hòa sắc, giữ nguyên số điểm ảnh và dpi.
+
+    Sơ đồ và ảnh chụp giao diện có ít màu nên nhìn không khác bản gốc, nhưng tệp Word nhỏ đi khoảng ba lần
+    (dưới ngưỡng 2 MB của móc pre-commit). Tệp trong hinh/ giữ nguyên. Thiếu Pillow thì nhúng bản gốc.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return str(path)
+    with Image.open(path) as im:
+        dpi = im.info.get("dpi")
+        pal = im.convert("RGB").quantize(
+            colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+        )
+    buf = io.BytesIO()
+    pal.save(buf, format="PNG", optimize=True, **({"dpi": dpi} if dpi else {}))
+    if buf.tell() >= path.stat().st_size:
+        return str(path)
+    buf.seek(0)
+    return buf
+
 
 # ----- Kích thước (twip: 1 cm = 567 twip; nửa điểm: 13 pt = 26) ---------------------------------------------
 TEXT_WIDTH = 11907 - 1985 - 1418  # A4 trừ lề trái 3,5 cm và lề phải 2,5 cm = 8504 twip (15 cm)
@@ -1014,7 +1039,7 @@ class Builder:
         max_h = MAX_FIG_H_CM if is_diagram else MAX_SHOT_H_CM
         if w_cm * img.px_height / img.px_width > max_h:
             w_cm = max_h * img.px_width / img.px_height
-        inline = self.doc.part.new_pic_inline(str(path), Cm(w_cm), None)
+        inline = self.doc.part.new_pic_inline(compact_png(path), Cm(w_cm), None)
         inline.docPr.set("descr", f"Hình {PART_PREFIX.get(chap, chap)}.{k}: {strip_md(caption)}")
         inline.docPr.set("name", path.name)
         run = el("r", children=[el("drawing", children=[inline])])

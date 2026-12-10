@@ -28,6 +28,7 @@ Lệnh trên tạo `BaoCao_VongLoai_DT38.docx`. Bộ dựng làm các việc sau
 - mỗi chương sang trang mới; nội dung giãn dòng 1,3, canh đều, thụt đầu dòng 1 cm; chữ trong bảng cỡ 12, dòng tiêu đề bảng in đậm và lặp lại khi bảng sang trang;
 - chú thích hình đặt dưới hình, chú thích bảng đặt trên bảng, đều có trường `SEQ Hình` hoặc `SEQ Bảng` để Word tự lập danh mục hình, danh mục bảng;
 - bật `updateFields` để Word đề nghị cập nhật mục lục và các danh mục khi mở tệp.
+- nhúng hình dưới dạng PNG bảng 256 màu, giữ số điểm ảnh và dpi (cần Pillow; thiếu thì nhúng bản gốc), để tệp Word khoảng 1 MB, dưới ngưỡng 2 MB của móc pre-commit; tệp trong `hinh/` giữ nguyên.
 
 Tùy chọn khác:
 
