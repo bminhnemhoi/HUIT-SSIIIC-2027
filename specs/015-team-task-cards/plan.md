@@ -50,14 +50,14 @@ dùng LLM nên không có ca promptfoo
 
 **Loại dự án (Project Type)**: ứng dụng web gồm backend `backend/src/cuunan/` và bàn trực `web/`
 
-**Mục tiêu hiệu năng (Performance Goals)**: từ lúc đội bấm nút tới lúc bàn trực thấy trạng thái mới không quá 2 giây
-(SC-005) [Mục tiêu]; dựng một thẻ dưới 50 ms [Mục tiêu]; cửa sổ bỏ qua chạm đúp 3 giây [Mục tiêu]
+**Mục tiêu hiệu năng (Performance Goals)**: đội bấm nút tới lúc bàn trực thấy không quá 2 giây [Mục tiêu] (SC-005);
+dựng một thẻ dưới 50 ms [Mục tiêu]; cửa sổ bỏ qua chạm đúp 3 giây [Mục tiêu]
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (FR-011), thẻ không gọi mô hình ngôn ngữ; số điện thoại và địa chỉ thô không vào
 nhật ký, sự kiện hay thẻ gửi qua kênh ngoài (CC-08); không thêm phụ thuộc; GĐ0 chỉ thêm kiểm thử (đóng băng mã 16:00
 11/12); không đổi bảng chuyển của F01
 
-**Quy mô/Phạm vi (Scale/Scope)**: 5 đội trong `data/reference/teams.json`; mỗi lần diễn tập dưới 50 sự vụ; một đội có tối
+**Quy mô/Phạm vi (Scale/Scope)**: 8 đội trong `data/reference/teams.json`; mỗi lần diễn tập dưới 50 sự vụ; một đội có tối
 đa vài thẻ hiệu lực cùng lúc
 
 ### Mã hiện có liên quan
@@ -77,7 +77,7 @@ nhật ký, sự kiện hay thẻ gửi qua kênh ngoài (CC-08); không thêm p
 | `backend/src/cuunan/geo/pluscode.py:27` | `encode(lat, lon, length=10)` | Chưa được dùng để đưa Plus Code lên giao diện |
 | `backend/src/cuunan/nlp/normalize.py:107-127` | `PiiVault` với `store`, `reveal` | `reveal` chưa có nơi gọi; ghi chú ở dòng 111 đã dự kiến "đội được giao … có ghi nhật ký" |
 | `backend/src/cuunan/comms/templates.py:19-20` | Mẫu `DA_GIAO_DOI`, `DOI_DANG_DEN` | Nội dung thuộc F16, luật POL-009 thuộc F18 |
-| `backend/src/cuunan/api/main.py:221-222` | `POST /api/teams/{team_id}/status` | Lỗi chuyển trạng thái trả thông điệp kỹ thuật |
+| `backend/src/cuunan/api/main.py:220-222` | `POST /api/teams/{team_id}/status` | Lỗi chuyển trạng thái trả thông điệp kỹ thuật |
 | `backend/src/cuunan/api/schemas.py:46-49` | `TeamUpdateIn` chỉ có `nhan`, `da_an_toan`, `khong_tiep_can` | T012 thêm `da_toi` |
 | `web/src/components/console/field-view.tsx:25-30, 99-170` | Trang hiện trường: chọn đội, lọc nhiệm vụ, ba nút | Đội tự chọn ở ô chọn; chưa có thẻ, "Đã tới", "Xem số" |
 | `backend/tests/test_center_flow.py:15` | `test_full_rescue_flow` | Đã khóa Nhận, Đã đưa ra an toàn, chặn cán bộ trực tự duyệt |
