@@ -13,7 +13,14 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedRequest, Incident, Location
+from cuunan.domain.models import (
+    ILLUSTRATIVE_FLOOD_VI,
+    OUT_OF_AREA_VI,
+    EvidenceItem,
+    ExtractedRequest,
+    Incident,
+    Location,
+)
 from cuunan.fusion import callback_evidence
 from cuunan.triage import triage
 from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE, LIFE_RULES, WEIGHTS
@@ -238,6 +245,23 @@ def test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification():
     assert d.abstained is False
     assert "xác minh song song" in d.rationale_vi
     assert len(d.rationale_vi) <= 800
+
+
+def test_out_of_area_line_comes_before_the_parallel_verification_line():
+    """Gộp #46 với #27: lý do bị cắt ở 800 ký tự, nên dòng ngoài địa bàn (C2 của #46) đứng trước dòng "xác minh song
+    song" (#27) và cả hai còn nguyên trong lý do."""
+    inc = _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], [Vulnerable.NGUOI_GIA], WaterTrend.DANG_LEN, cred=0.05)
+    inc.location = Location(
+        lat=21.0285, lon=105.8542, resolution=LocationResolution.TOA_DO, confidence=0.9, in_area=False
+    )
+    d = triage(inc, T0, abstain_below_confidence=0.5)
+    assert d.category == Priority.P1
+    assert "R_NGOAI_DIA_BAN" in d.rule_hits
+    text = d.rationale_vi
+    assert OUT_OF_AREA_VI in text
+    assert "xác minh song song" in text
+    assert text.index(OUT_OF_AREA_VI) < text.index("xác minh song song")
+    assert len(text) <= 800
 
 
 def test_normal_credibility_p1_has_no_parallel_verification_note():
