@@ -106,6 +106,33 @@ describe("lần nối đầu", () => {
     h.stop();
   });
 
+  test("cảnh báo khác kèm message_vi (P1 chưa có đội, P1 chờ xem lại) được báo nguyên lời backend, không gắn cờ quá hạn", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 1));
+    h.src.emit("incident.upserted", p1("a"), 1);
+    const noTeam = { kind: "P1_CHUA_CO_DOI", incident_id: "a", plan_id: "pa-1", message_vi: "P1 chưa có đội phù hợp." };
+    h.src.emit("alert", noTeam, 2);
+    h.src.emit("alert", { kind: "P1_CHO_DUYET", incident_id: "a", message_vi: "P1 đang chờ người trực xem lại." }, 3);
+    h.src.emit("alert", { kind: "LA", incident_id: "a" }, 4);
+    assert.equal(h.overdue.length, 0);
+    assert.deepEqual(
+      h.warnings.map((w) => w.title),
+      ["P1 chưa có đội phù hợp", "P1 chờ người trực xem lại"],
+    );
+    assert.equal(h.warnings[0].description, "Sự vụ A: P1 chưa có đội phù hợp.");
+    h.stop();
+  });
+
+  test("cảnh báo kèm message_vi trong lịch sử thì không báo lại", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 5));
+    h.src.emit("alert", { kind: "P1_CHUA_CO_DOI", incident_id: "a", message_vi: "x" }, 5);
+    assert.equal(h.warnings.length, 0);
+    h.stop();
+  });
+
   test("gộp các lần làm mới trong 400 ms, mỗi khóa một lần", () => {
     const h = harness();
     h.src.open();
