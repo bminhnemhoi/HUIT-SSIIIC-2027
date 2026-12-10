@@ -139,7 +139,9 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 1. **Chữ tự do** chỉ đặt ở cấp đầu của `payload`, dưới khóa `reason`, `note` hoặc `resolution_note`. Bộ che của
    nhật ký chỉ chạy trên ba khóa này (D6). Mức che GĐ0 là bản của PR #27, đã gộp vào `feat/khung-du-an` ở
    `ece166c`: bỏ ký tự vô hình trước, số di động và số máy bàn thành `[SĐT]`, từ viết hoa đứng sau danh xưng thành
-   `[TÊN]`, lỗi bất ngờ thì thay cả chuỗi bằng `[ĐÃ CHE]`, không bao giờ từ chối ghi. Bộ che không bắt được tên
+   `[TÊN]`, lỗi bất ngờ thì thay cả chuỗi bằng `[ĐÃ CHE]`, không bao giờ từ chối ghi. PR #61 (`f77f49d`, commit `f839944`)
+   thêm che tọa độ gõ vào chữ tự do: cặp vĩ độ, kinh độ thập phân có ít nhất ba chữ số sau dấu (cả dấu phẩy kiểu Việt và
+   liên kết bản đồ) và dạng độ-phút-giây thành `[TỌA ĐỘ]`, chạy trước bước che số điện thoại. Bộ che không bắt được tên
    viết thường hay tên không đứng sau danh xưng (như lý do gộp tin trước commit `e958275`), nên mã không được tự
    ghép một tên đã biết vào chữ tự do rồi trông vào bộ che. "Lý do" trong đề nghị là `reason`, "ghi chú" là `note`. Khóa khác chỉ
    chứa mã liệt kê, mã đối tượng, số đếm, cờ, thời điểm hoặc băm.

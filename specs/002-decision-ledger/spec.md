@@ -411,7 +411,7 @@ Bản thân việc ghi nhật ký không cần phê duyệt: nó là bằng ch�
 | AC-F02-07 | Đạt | `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` (chuỗi hợp lệ sau S1); `backend/src/cuunan/domain/state_machine.py:74-97` | — |
 | AC-F02-08 | Một phần | `backend/src/cuunan/service/center.py:504-516` (bản ghi đổi mức của người, chưa có `approver_id`, `inputs_hash`); `backend/src/cuunan/policy/engine.py:68-80` (ghi bản ghi chặn); `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward`; `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` | T020, T024 |
 | AC-F02-09 | Chưa | — | T021, T026 |
-| AC-F02-10 | Chưa | — | T021, T027, T028 |
+| AC-F02-10 | Một phần | Ở `f79e2cc`: `backend/src/cuunan/service/center.py:587-594` ghi vĩ độ, kinh độ thô vào bản ghi ghim vị trí. Cập nhật 11/12 ở `1914888`: bản ghi `SET_LOCATION` chỉ còn `from`, `to`, `commune_code`, `loc_hash` (commit `33c97af`), bàn trực hiện mức phân giải và mã xã (commit `66b2eb2`), cả hai gộp ở PR #61 `f77f49d`; kiểm thử `test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` xanh, không xfail; CI xanh ở `f77f49d` và `1914888`. Ghi tên tệp trần vì nhánh spec chưa có mã này. Còn "Một phần" vì T021 chờ Vai A chấp nhận vế che chữ | T021 |
 | AC-F02-11 | Chưa | — | T022, T029 |
 | AC-F02-12 | Một phần | `backend/src/cuunan/api/main.py:226-231` (trả JSON, tối đa 5.000 bản ghi); `web/src/components/console/reports-view.tsx:174-247` (200 bản ghi gần nhất, chưa có nút xuất) | T030, T035, T037 |
 | AC-F02-13 | Chưa | — | T031, T036 |
@@ -436,11 +436,12 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
   F18, xem `research.md`.
 - Tích hợp dịch vụ bản đồ Goong và luật POL-007: đang làm — nhánh feat/goong-geo; F02 không làm lại phần đó.
 - Che chữ tự do (AC-F02-09, T021, T026): PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52` và các sửa sau đó)
-  đã gộp vào `feat/khung-du-an` ở merge commit `ece166c` (10/12/2026); CI backend xanh ở `d2cbf13`. T021 và T026
-  đã đánh `[x]` kèm bằng chứng. Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào (`research.md` D6,
+  đã gộp vào `feat/khung-du-an` ở merge commit `ece166c` (10/12/2026); CI backend xanh ở `d2cbf13`. T026
+  đã đánh `[x]` kèm bằng chứng; T021 chờ Vai A (xem dưới). Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào (`research.md` D6,
   `data-model.md` mục 3.2). Dòng AC-F02-09 trong bảng vẫn ghi "Chưa" vì bảng đối chiếu ở `f79e2cc`; đổi thành "Đạt"
   khi nhánh spec nhận mã của `feat/khung-du-an`. Ca tọa độ thô của AC-F02-10
-  (`test_set_location_entry_has_no_raw_coordinates`) đang `xfail(strict=True)` chờ T027.
+  (`test_set_location_entry_has_no_raw_coordinates`) xanh từ PR #61 (`f77f49d`, 11/12), không còn xfail; T027, T028 đã
+  đánh `[x]`. T021 bỏ `[x]` chờ Vai A, vì kiểm thử che chữ vào cùng commit với mã.
 - Lý do gộp tin: commit `e958275` (gộp cùng #27) bỏ tên người khỏi lý do của bản ghi `MERGE` và cờ khác người
   (`test_dedup.py::test_merge_reasons_in_the_ledger_carry_no_person_names`). Thôn, mốc, tuổi vẫn ghi giá trị, nên
   T049 (chỉ ghi loại khóa) còn mở.
@@ -458,7 +459,9 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
     Lỗi tự hạ P1 khi xếp lại mức (ghi chú thứ tư ở trên) đã sửa theo D1 ở `specs/README.md` mục 8.1: đề nghị hạ mức của hệ thống bị POL-001
     chặn, sinh đúng một bản ghi `POLICY:CHAN`.
   - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
-  - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 đang làm ở một nhánh mã khác, chưa gộp (11/12).
+  - Bản ghi ghim vị trí ghi vĩ độ, kinh độ thô ở `f79e2cc`. Đã sửa ở PR #61 (`f77f49d`, 11/12): payload chỉ còn mức
+    phân giải, mã xã và `loc_hash` (T027, T028). `loc_hash` là `sha256(muối ‖ tọa độ)` chứ chưa phải HMAC, và muối
+    ngẫu nhiên theo phiên khi `CUUNAN_LEDGER_SALT` trống (lệch D7, sửa ở T054).
 - Danh mục bản ghi: mục 3.2 của `data-model.md` nhận bản ghi GĐ2+ của F29–F31, F33–F37, F42, F43; mục 3.4 là sổ
   tiền tố đã giữ chỗ, kèm tính năng chủ, giai đoạn, PR và cách che dữ liệu cá nhân; mục 3.5 nhận hai trường
   `release_id`, `locale_pack`. Mục 3.3 liệt kê bản ghi mà các PR GĐ0, GĐ1 (#9, #10, #23, #24, #25, #26, #30) đề

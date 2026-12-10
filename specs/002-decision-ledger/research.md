@@ -169,6 +169,12 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
 - **Phương án đã cân nhắc**:
   - Làm tròn tọa độ (ví dụ 0,01°): vẫn là dữ liệu vị trí, và ở vùng thưa dân vẫn trỏ tới một hộ.
   - Bỏ hẳn vị trí: mất khả năng đối chiếu.
+- **Lệch khi cài đặt (11/12, PR #61 `f77f49d`, commit `33c97af`)**:
+  - Mã dùng `PiiVault.location_hash` (`nlp/normalize.py`): `sha256(muối ‖ "{lat:.5f},{lon:.5f}")[:16]`, đúng công thức
+    trên nhưng chưa phải HMAC như quy tắc 3 của data-model.md mục 3.2.
+  - `CUUNAN_LEDGER_SALT` để trống trong `backend/env.example`; khi trống, mỗi phiên tự sinh muối ngẫu nhiên. Hai lần
+    ghim trong cùng phiên đối chiếu được, qua lần khởi động lại thì không. Demo vẫn chạy OFFLINE.
+  - T054 đổi `location_hash` sang hàm băm có khóa dùng chung và từ chối khởi động khi thiếu khóa ngoài demo, kiểm thử.
 
 ## D8. Đồng hồ chung
 
