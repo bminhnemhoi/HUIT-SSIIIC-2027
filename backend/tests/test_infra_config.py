@@ -4,6 +4,7 @@
 - AC-F27-01: không ảnh nào thẻ ``latest`` hay thiếu thẻ (gói ngoại tuyến phải tái lập được).
 - AC-F27-05: ảnh API ghi bộ đệm LLM vào vùng ghi được ``/state/cache``, hạt chỉ đọc ở ``/data/cache``.
 - AC-F27-06: bàn trực phục vụ nền bản đồ và phông từ thư mục của gói, gắn chỉ đọc.
+- AC-F27-09: danh sách bước CI bắt buộc nằm trong kho và khớp tên job của ``ci.yml``.
 
 Các ca cần ``docker compose`` (chỉ chạy ``config``, không cần Docker daemon) tự bỏ qua khi máy không có.
 """
@@ -30,6 +31,9 @@ DEMO_ENV = INFRA / "offline" / "demo.env"
 API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
 WEB_DOCKERFILE = ROOT / "web" / "Dockerfile"
 DOCKERFILES = [API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"]
+CI = ROOT / ".github" / "workflows" / "ci.yml"
+REQUIRED_CHECKS = ROOT / ".github" / "required-checks.txt"
+GD0_REQUIRED_JOBS = ("backend", "licenses", "web", "secrets")  # contracts/ci-required-checks.md của F27
 
 
 def _yaml(path: Path) -> dict:
@@ -206,3 +210,17 @@ def test_web_serves_basemap_from_bundle():
     for sub in ("tiles", "basemaps-assets"):
         src = (ROOT / "web" / "public" / sub).resolve()
         assert (src, str(PurePosixPath(workdir) / "public" / sub), "ro") in volumes
+
+
+# ------------------------------------------------------------------ AC-F27-09: bước CI bắt buộc
+def test_required_checks_match_ci_jobs():
+    jobs = _yaml(CI)["jobs"]
+    names = [job.get("name", job_id) for job_id, job in jobs.items()]
+    lines = [
+        line.strip()
+        for line in REQUIRED_CHECKS.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert len(lines) == len(set(lines)), "tên lặp lại"
+    assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
+    assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)

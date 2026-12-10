@@ -41,6 +41,16 @@ build hay chạy ảnh nào** trên máy dựng khung vì Docker daemon không b
 - **Nền bản đồ cho web:** ảnh web không chứa nền bản đồ (`web/.dockerignore`). Dịch vụ `web` gắn `web/public/tiles` và `web/public/basemaps-assets` của máy chủ vào `/app/public/`, chỉ đọc. Tạo hai thư mục này trước bằng `node scripts/fetch-tiles.mjs --run --assets` (xem `web/README.md`); thiếu thì bản đồ dùng nền giấy có lưới. Thêm tệp khi dịch vụ đang chạy thì phải khởi động lại `web`. Kiểm: `GET http://127.0.0.1:3000/basemap-status` trả `{"tiles":true,"labels":true}`.
 - **CSDL thí điểm:** nằm ở `docker-compose.pilot.yml`, cần đặt `CUUNAN_DB_PASSWORD` trong `infra/.env`. File này đã bị `.gitignore` chặn, không commit. Tệp thí điểm dùng `${CUUNAN_DB_PASSWORD:?…}`: chỉ lệnh có thêm tệp này mới đòi mật khẩu, và dừng với lời nhắc tiếng Việt nêu đúng tên biến. `docker-compose.yml` không được có biến bắt buộc nào, vì compose nội suy cả file trước khi lọc profile. `db/require-password.sh` kiểm lần nữa khi container khởi động. Bản demo 12/12 **không** cần CSDL vì chạy bộ nhớ trong (ADR-0005).
 
+## CI và bước bắt buộc
+
+`.github/required-checks.txt` liệt kê tên hiển thị của bốn job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
+`feat/khung-du-an` (F27 AC-F27-09); `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` kiểm danh sách
+khớp tên job. Tệp này không tự bật gì: bảo vệ nhánh do quản trị kho cài. Kiểm bảo vệ đang bật:
+
+```bash
+gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
+```
+
 ## Lược đồ CSDL
 
 - Mỗi enum trong `schema.sql` được `backend/tests/test_schema_sql.py` đối chiếu với `domain/enums.py`. Đổi một bên mà quên bên kia thì kiểm thử báo lỗi.
