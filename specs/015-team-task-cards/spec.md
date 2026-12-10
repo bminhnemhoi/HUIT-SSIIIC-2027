@@ -14,24 +14,34 @@
 
 ## Tóm tắt
 
-Sau khi người chỉ huy duyệt và Policy cho phép, đội cứu hộ nhận đúng một thẻ nhiệm vụ: tọa độ, Plus Code, địa chỉ mới và cũ, số người, nhóm dễ tổn thương, nguy hiểm đã biết, phương tiện, tuyến, và số liên lạc chỉ cho đội được giao. Đội báo tiến độ bằng bốn nút Nhận, Đã tới, Đã đưa ra an toàn, Không tiếp cận được. Ở 12/12 (GĐ0) thẻ và bốn nút mô phỏng trên giao diện hiện trường; ở Chung kết (GĐ1) qua kênh nhắn tin thật. Giá trị đo được: bàn trực chốt được "đã có người nhận trách nhiệm" mà không cần gọi điện.
+Sau khi người chỉ huy duyệt và Policy cho phép, đội cứu hộ nhận đúng một thẻ nhiệm vụ: tọa độ, Plus Code, địa chỉ mới và cũ, số người, nhóm dễ tổn thương, nguy hiểm đã biết, phương tiện, tuyến, và số liên lạc chỉ cho đội được giao. Đội báo tiến độ bằng bốn nút Nhận, Đã tới, Đã đưa ra an toàn, Không tiếp cận được. Ở 12/12 (GĐ0) trang hiện trường đã có ba nút Nhận, Đã đưa ra an toàn, Không tiếp cận được, và hành vi này được khóa bằng kiểm thử; thẻ như một đối tượng riêng, nút Đã tới, số liên lạc cho đội được giao, dấu "đã kiểm tra" từng nhà và kênh nhắn tin thật làm ở GĐ1. Giá trị đo được: bàn trực chốt được "đã có người nhận trách nhiệm" mà không cần gọi điện.
 
 ## Clarifications
 
-Chưa có phiên làm rõ. Hai câu hỏi dưới đây chờ Minh (@bminhnemhoi) trả lời; khi có câu trả lời sẽ ghi thành "### Session" theo dạng "- Q: … → A: …" và bỏ các dấu cần làm rõ tương ứng.
+### Phiên 2026-12-10
 
-1. **"Đã tới" là trạng thái hay chỉ là mốc thời gian?** Máy trạng thái hiện có 16 trạng thái và không có "đã tới". Chọn: **A** ghi thành mốc thời gian trên sự vụ và trong nhật ký, không đổi trạng thái; **B** thêm trạng thái mới giữa `EN_ROUTE` và `RESOLVED`, phải sửa F01 và mọi chỗ dùng bảng chuyển. Đề xuất: A, vì không đụng hợp đồng đã có kiểm thử và vẫn đủ để đo thời gian tiếp cận.
-2. **Đội được giao thấy số liên lạc đầy đủ hay chỉ có nút gọi?** Chọn: **A** hiện số đầy đủ cho đội được giao khi sự vụ ở `ASSIGNED` hoặc `EN_ROUTE`; **B** chỉ hiện nút gọi qua bàn trực, không lộ số. Đề xuất: A cho 12/12 và bổ sung ghi nhận mỗi lần xem số ở GĐ1 (F26), vì đội ngoài hiện trường nhiều khi mất kết nối với bàn trực.
+Hai câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
+thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #8; đổi thì sửa research.md mục R1 và các việc liên
+quan trong tasks.md.
+
+- H: "Đã tới" là trạng thái hay chỉ là mốc thời gian? → Đ: Phương án A, mốc thời gian. Sự vụ thêm trường giờ đội tới
+  nơi, ghi một lần khi đội bấm "Đã tới" ở `EN_ROUTE`, có bản ghi nhật ký; không thêm trạng thái. Căn cứ: F01 giữ 16 trạng
+  thái và bảng chuyển đã có kiểm thử; F18 dùng `EN_ROUTE` làm mốc cho luật không hứa giờ đến (POL-009); không gói nào
+  đang mở cần trạng thái "đã tới".
+- H: Đội được giao thấy số liên lạc đầy đủ hay chỉ có nút gọi? → Đ: Ở GĐ0 không ai ngoài bàn trực thấy số, thẻ ghi "Gọi
+  qua bàn trực". Từ GĐ1, khi đã có đăng nhập của F26, đội trưởng của đúng đội được giao thấy số đầy đủ ở `ASSIGNED` và
+  `EN_ROUTE`, và mỗi lần xem có một bản ghi nhật ký chỉ mang mã tham chiếu. Căn cứ: ở GĐ0 danh tính là tự khai (F26), ai
+  cũng chọn được vai đội trưởng, nên hiện số lúc này là lộ số cho mọi người; F26 làm rõ 1 đưa đăng nhập sang GĐ1.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
-### User Story 1 — Đội nhận đủ thông tin cần thiết trên một thẻ [GĐ0] (Ưu tiên story: Cao)
+### User Story 1 — Đội nhận đủ thông tin cần thiết trên một thẻ [GĐ1] (Ưu tiên story: Cao)
 
 **Vai trò người dùng**: đội trưởng (`doi_truong`)
 
 Đội trưởng cần mở một thẻ và biết ngay đi đâu, gặp ai, mang gì, cẩn thận điều gì, mà không phải hỏi lại bàn trực.
 
-**Vì sao ưu tiên này**: Đây là đoạn cuối của lát cắt dọc: duyệt xong mà đội không nhận được thông tin thì cả chuỗi không có giá trị thực địa.
+**Vì sao ưu tiên này**: Đây là đoạn cuối của lát cắt dọc: duyệt xong mà đội không nhận được thông tin thì cả chuỗi không có giá trị thực địa. Story để GĐ1: ở 12/12 trang hiện trường đọc thẳng dữ liệu sự vụ, và các việc trước giờ đóng băng mã đã kín (README của bộ spec mục 4.1).
 
 **Kiểm thử độc lập**: Duyệt một phương án có hai đội, mở danh sách nhiệm vụ của từng đội, kiểm tra từng thẻ có đủ trường bắt buộc.
 
@@ -57,7 +67,7 @@ Chưa có phiên làm rõ. Hai câu hỏi dưới đây chờ Minh (@bminhnemhoi
 **Kịch bản chấp nhận**:
 
 1. **AC-F15-02** — (tiêu chí gốc 2 của F15) **Given** đội bấm "Nhận", **When** hệ thống nhận, **Then** sự vụ chuyển `ASSIGNED → EN_ROUTE`; "Không tiếp cận được" chuyển sang `BLOCKED`; "Đã đưa ra an toàn" chuyển sang `RESOLVED`.
-2. **AC-F15-07** — **Given** đội bấm "Đã tới", **When** hệ thống nhận, **Then** hệ thống ghi thời điểm đội tới nơi vào sự vụ và nhật ký, và bàn trực nhìn thấy mốc này. [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications về việc "Đã tới" có phải là trạng thái mới]
+2. **AC-F15-07** — **Given** đội bấm "Đã tới", **When** hệ thống nhận, **Then** hệ thống ghi thời điểm đội tới nơi vào sự vụ và nhật ký, và bàn trực nhìn thấy mốc này. Không đổi trạng thái (làm rõ 1). [GĐ1]
 3. **AC-F15-08** — **Given** đội bấm "Đã đưa ra an toàn", **When** hệ thống nhận, **Then** sự vụ chuyển sang `RESOLVED` và đội trở lại trạng thái sẵn sàng.
 4. **AC-F15-09** — **Given** đội bấm "Không tiếp cận được" kèm ghi chú, **When** hệ thống nhận, **Then** sự vụ chuyển `BLOCKED` rồi quay về hàng chờ để phân công lại, đội trở lại sẵn sàng, và bàn trực thấy lý do.
 5. **AC-F15-10** — **Given** đội bấm nút khi sự vụ không ở trạng thái cho phép nút đó (ví dụ bấm "Đã tới" khi chưa "Nhận"), **When** hệ thống nhận, **Then** thao tác bị từ chối kèm thông báo tiếng Việt dễ hiểu và dữ liệu không đổi.
@@ -154,14 +164,14 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 - **FR-003**: Thẻ PHẢI chứa đủ các trường ở bảng "Trường của thẻ"; trường nào chưa có dữ liệu PHẢI hiện rõ là "chưa có", không để trống. (AC-F15-01)
 - **FR-004**: Đội PHẢI có bốn thao tác: Nhận, Đã tới, Đã đưa ra an toàn, Không tiếp cận được. Mỗi thao tác PHẢI đi qua hàm chuyển trạng thái trung tâm khi có đổi trạng thái, và PHẢI ghi đúng một bản ghi nhật ký. (AC-F15-02, AC-F15-07)
 - **FR-005**: Thao tác chỉ hợp lệ khi người bấm là **đội trưởng của đúng đội đang được giao sự vụ** hoặc là người chỉ huy; thao tác của đội trưởng đội khác PHẢI bị từ chối và được ghi nhật ký. (AC-F15-11)
-- **FR-006**: Số liên lạc của người dân PHẢI chỉ hiện cho bàn trực và đội đang được giao sự vụ; KHÔNG ĐƯỢC xuất hiện cho đội khác, trong nhật ký hay trong dữ liệu gửi ra dịch vụ ngoài. [NEEDS CLARIFICATION: xem Câu hỏi 2 ở mục Clarifications về việc hiện số đầy đủ hay chỉ nút gọi] (AC-F15-03, AC-F15-13)
+- **FR-006**: Số liên lạc của người dân PHẢI chỉ hiện cho bàn trực và đội đang được giao sự vụ; KHÔNG ĐƯỢC xuất hiện cho đội khác, trong nhật ký hay trong dữ liệu gửi ra dịch vụ ngoài. Ở GĐ0 chỉ bàn trực thấy số; từ GĐ1 đội trưởng của đúng đội được giao thấy số và mỗi lần xem có bản ghi nhật ký (làm rõ 2). (AC-F15-03, AC-F15-12, AC-F15-13)
 - **FR-007**: Khi sự vụ chuyển sang đội khác, đội cũ PHẢI mất quyền xem liên lạc và thao tác với sự vụ đó. (AC-F15-12)
 - **FR-008**: Thẻ PHẢI được cập nhật khi dữ liệu sự vụ thay đổi quan trọng (vị trí, số người, nhóm dễ tổn thương) và đội PHẢI thấy được phần thay đổi. (AC-F15-06)
 - **FR-009**: Thông báo lỗi hiển thị cho đội PHẢI bằng tiếng Việt có dấu, câu ngắn, nêu rõ việc cần làm. (AC-F15-10)
 - **FR-010**: Tin gửi người dân khi giao đội KHÔNG ĐƯỢC nêu giờ đến; chỉ sau khi đội bấm "Nhận" mới được gửi tin "đội đang trên đường". Mọi tin dùng mẫu đã duyệt và có nhãn "tin tự động". (AC-F15-14, AC-F15-15)
 - **FR-011**: Tính năng PHẢI chạy được ở chế độ OFFLINE: thẻ lắp từ dữ liệu đã có, không gọi mô hình ngôn ngữ và không cần mạng ngoài mạng nội bộ của bàn trực.
-- **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
 - **FR-012**: Ở GĐ0 bốn thao tác PHẢI dùng được trên giao diện hiện trường; ở GĐ1 PHẢI dùng được qua kênh nhắn tin thật mà vẫn cùng một bộ quy tắc ở FR-004 và FR-005. (AC-F15-16, AC-F15-17)
+- **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
 
 ### Trường của thẻ
 
@@ -183,7 +193,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 
 - **Thẻ nhiệm vụ**: bản tóm tắt gửi cho một đội về một sự vụ, có trạng thái hiệu lực hoặc đã thu hồi. Liên quan: `Assignment`, `DispatchPlan`, `Incident`.
 - **Thao tác đội**: một lần đội bấm một trong bốn nút; gồm tài khoản, thời điểm, ghi chú.
-- **Mốc "đã tới"**: thời điểm đội đến nơi, dùng cho báo cáo và đo thời gian xử lý (xem Câu hỏi 1).
+- **Mốc "đã tới"**: thời điểm đội đến nơi, dùng cho báo cáo và đo thời gian xử lý; là một trường của sự vụ, không phải trạng thái (làm rõ 1).
 - **Dấu "đã kiểm tra" (mới)**: bản ghi một hộ đã có người tới tận nơi, kèm người đánh dấu và thời điểm; là một trạng thái của sổ trạng thái hộ (F38).
 
 ## Hợp đồng dữ liệu vào/ra
@@ -211,7 +221,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 | `EN_ROUTE` | `BLOCKED` | đội trưởng của đúng đội, hoặc chỉ huy | nút "Không tiếp cận được" |
 | `BLOCKED` | `TRIAGED` | hệ thống | quay về hàng chờ để phân công lại |
 
-Chuyển `PROPOSED → ASSIGNED` thuộc F14. Nếu Câu hỏi 1 chọn phương án B, thêm một trạng thái "đã tới" và phải sửa F01.
+Chuyển `PROPOSED → ASSIGNED` thuộc F14. "Đã tới" không phải trạng thái (làm rõ 1), nên F15 không thêm chuyển nào.
 
 ## Bất biến liên quan
 
@@ -286,38 +296,37 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - Ở GĐ0 đội trưởng đăng nhập bằng tài khoản demo gắn với một đội cố định; đăng nhập thật thuộc F26.
 - Kênh nhắn tin thuộc F05 (Tiến làm chủ); spec này chỉ yêu cầu thẻ xem được ở giao diện hiện trường cho 12/12.
 - Phụ thuộc bên ngoài (kênh nhắn tin) phải có bản giả lập đi kèm; giao diện ghi rõ "mô phỏng" khi dùng bản giả lập, để không ai hiểu là đã nối với kênh thật (luật chung của kế hoạch, #2 mục A5).
-- Dấu "đã kiểm tra" từng nhà (US 6) chờ quyết định ở #6 về sổ trạng thái hộ; nếu chưa chốt thì chỉ làm phần ghi dấu trên sự vụ, chưa nối vào sổ hộ.
+- Dấu "đã kiểm tra" từng nhà (US 6) ghi vào sổ trạng thái hộ của F38 (PR #25), vốn đã có trạng thái `da_kiem_tra` và nguồn `doi_danh_dau` dành cho dấu của đội; F15 không giữ bản sao trạng thái hộ.
 - Quy tắc chọn đội và tuyến thuộc F14; F15 chỉ nhận kết quả đã duyệt.
 - Tuyến ở GĐ0 là đường dẫn hoặc ảnh tĩnh tính sẵn; tuyến tránh vùng ngập thuộc F23.
 - Mẫu tin gửi người dân thuộc F16; F15 chỉ quy định thời điểm gửi (FR-010).
 - Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung (AC-F15-04 trở đi, trong đó AC-F15-18 và AC-F15-19 theo kế hoạch chung #13).
-- Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-03, CC-05, CC-06, CC-07, CC-08, CC-11, CC-12; các cổng còn lại đánh `KHÔNG ÁP DỤNG` kèm lý do.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
-Đối chiếu bằng cách đọc mã và chạy luồng giao đội qua giao diện lập trình trên `feat/khung-du-an`: đề xuất phương án, từ chối khi cán bộ trực tự duyệt, chỉ huy duyệt. Cột "Việc còn lại" sẽ trỏ tới mã việc trong `tasks.md` khi lập tasks (sau khi spec được duyệt).
+Đối chiếu bằng cách đọc mã và chạy luồng giao đội qua giao diện lập trình trên `feat/khung-du-an`: đề xuất phương án, từ chối khi cán bộ trực tự duyệt, chỉ huy duyệt. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F15-01 | Chưa | `backend/src/cuunan/service/center.py:675` (duyệt chỉ tạo phân công, chưa có thẻ) | Đối tượng thẻ, khóa idempotency (việc trong tasks.md) |
-| AC-F15-02 | Một phần | `backend/src/cuunan/service/center.py:741-750`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (Nhận, Đã đưa ra an toàn) | Kiểm thử nhánh "Không tiếp cận được" (việc trong tasks.md) |
-| AC-F15-03 | Một phần | `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | Hiện đúng vì không ai thấy số; khi đội được giao thấy số (FR-006) cần kiểm thử đội khác (việc trong tasks.md) |
-| AC-F15-04 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, không giao đội) | Gắn với việc tạo thẻ (việc trong tasks.md) |
-| AC-F15-05 | Chưa | — | Việc trong tasks.md |
-| AC-F15-06 | Chưa | — | Việc trong tasks.md |
-| AC-F15-07 | Chưa | `backend/src/cuunan/api/schemas.py` (chỉ có ba trạng thái nhan, da_an_toan, khong_tiep_can) | Chờ Câu hỏi 1 (việc trong tasks.md) |
+| AC-F15-01 | Chưa | `backend/src/cuunan/service/center.py:675` (duyệt chỉ tạo phân công, chưa có thẻ) | T001, T004, T005 (GĐ1) |
+| AC-F15-02 | Một phần | `backend/src/cuunan/service/center.py:741-750`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (Nhận, Đã đưa ra an toàn) | T009: khóa cả ba nút, gồm nhánh "Không tiếp cận được" |
+| AC-F15-03 | Một phần | `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T015 khóa ở GĐ0; T016 khi đội được giao thấy số (GĐ1) |
+| AC-F15-04 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, không giao đội) | T001 (GĐ1) |
+| AC-F15-05 | Chưa | — | T002, T005 (GĐ1) |
+| AC-F15-06 | Chưa | — | T003, T006 (GĐ1) |
+| AC-F15-07 | Chưa | `backend/src/cuunan/api/schemas.py` (chỉ có ba trạng thái nhan, da_an_toan, khong_tiep_can) | T010, T012 (GĐ1) |
 | AC-F15-08 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội về "sẵn sàng"); `backend/src/cuunan/service/center.py:751-752` | — |
-| AC-F15-09 | Một phần | `backend/src/cuunan/service/center.py:746-750` | Kiểm thử và hiển thị lý do cho bàn trực (việc trong tasks.md) |
-| AC-F15-10 | Một phần | `backend/src/cuunan/domain/state_machine.py:61` (chuyển sai bị từ chối) | Thông báo tiếng Việt cho đội (việc trong tasks.md) |
-| AC-F15-11 | Chưa | `backend/src/cuunan/service/center.py:734-739` (chỉ kiểm vai trò và đội của sự vụ, chưa kiểm người bấm thuộc đội) | Việc trong tasks.md |
-| AC-F15-12 | Chưa | — | Việc trong tasks.md |
+| AC-F15-09 | Một phần | `backend/src/cuunan/service/center.py:746-750` | T009 khóa luồng và lý do |
+| AC-F15-10 | Một phần | `backend/src/cuunan/domain/state_machine.py:61` (chuyển sai bị từ chối) | T011, T013 (GĐ1) |
+| AC-F15-11 | Chưa | `backend/src/cuunan/service/center.py:734-739` (chỉ kiểm vai trò và đội của sự vụ, chưa kiểm người bấm thuộc đội) | T017, T019 (GĐ1, cần F26) |
+| AC-F15-12 | Chưa | — | T016, T018 (GĐ1) |
 | AC-F15-13 | Đạt | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (nhật ký không chứa số điện thoại) | — |
-| AC-F15-14 | Chưa | `backend/src/cuunan/service/center.py:707`; `backend/src/cuunan/comms/templates.py:19` (mẫu `DA_GIAO_DOI` nêu giờ đến) | Đổi thời điểm gửi; nội dung mẫu thuộc F16 (việc trong tasks.md) |
-| AC-F15-15 | Một phần | `backend/src/cuunan/service/center.py:741-743` (gửi `DOI_DANG_DEN` khi Nhận) | Kiểm thử (việc trong tasks.md) |
-| AC-F15-16 | Chưa | — | GĐ1, phụ thuộc F05 |
-| AC-F15-17 | Chưa | — | GĐ1, phụ thuộc F05 |
-| AC-F15-18 | Chưa | — | GĐ1, phụ thuộc F38 và quyết định #6 (việc trong tasks.md) |
-| AC-F15-19 | Chưa | — | GĐ1 (việc trong tasks.md) |
+| AC-F15-14 | Chưa | `backend/src/cuunan/service/center.py:707`; `backend/src/cuunan/comms/templates.py:19` (mẫu `DA_GIAO_DOI` nêu giờ đến) | F18-T021, F18-T023 (GĐ0); T022 ghi bằng chứng |
+| AC-F15-15 | Một phần | `backend/src/cuunan/service/center.py:741-743` (gửi `DOI_DANG_DEN` khi Nhận) | T021 |
+| AC-F15-16 | Chưa | — | T023, T024, T025 (GĐ1) |
+| AC-F15-17 | Chưa | — | T023, T024, T026 (GĐ1) |
+| AC-F15-18 | Chưa | — | T027, T028 (GĐ1, cần F38) |
+| AC-F15-19 | Chưa | — | T027, T028 (GĐ1) |
 
 ### Đối chiếu chi tiết
 
