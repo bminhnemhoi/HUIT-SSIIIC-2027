@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEMO_RESET_ROLES, describeResetError } from "@/lib/api/commands";
+import { DEMO_RESET_ROLES, REHEARSAL_ROLES, describeResetError } from "@/lib/api/commands";
 import { useDemoReset, useHealth, useReplay, useReplayStart, useReplayStop } from "@/lib/api/queries";
 import { fmtFull } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
@@ -19,6 +19,7 @@ const SPEEDS = [60, 600, 2000];
 
 /** Diễn tập (F04): phát lại kịch bản tổng hợp như một kênh thật, đồng hồ hệ thống theo giờ kịch bản. */
 export function ReplayView() {
+  const identity = useIdentity();
   const q = useReplay();
   const start = useReplayStart();
   const stop = useReplayStop();
@@ -29,12 +30,13 @@ export function ReplayView() {
   const [limit, setLimit] = useState("");
   const chosen = scenario || available[0] || "";
   const pct = s && s.total > 0 ? Math.round((s.sent / s.total) * 100) : 0;
+  const mayStart = REHEARSAL_ROLES.includes(identity.role);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const sp = Number(speed);
     const lim = limit.trim() ? Number(limit) : null;
-    if (!chosen || !(sp > 0)) return;
+    if (!mayStart || !chosen || !(sp > 0)) return;
     start.mutate(
       { scenario: chosen, speed: sp, limit: lim },
       { onSuccess: (r) => toast.success(`Bắt đầu phát ${r.scenario_id}`, { description: `${r.total} tin, tốc độ ${r.speed}×` }) },
@@ -159,13 +161,26 @@ export function ReplayView() {
             </p>
           </fieldset>
           <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
-            <Button type="submit" disabled={!chosen || s?.running || start.isPending}>
+            <Button
+              type="submit"
+              disabled={!mayStart || !chosen || s?.running || start.isPending}
+              aria-describedby={mayStart ? undefined : "replay-start-why"}
+            >
               {start.isPending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlayIcon aria-hidden />}
               Bắt đầu phát
             </Button>
             <Button type="button" variant="outline" disabled={!s?.running || stop.isPending} onClick={() => stop.mutate()}>
               <SquareIcon aria-hidden /> Dừng
             </Button>
+            {!mayStart && (
+              <p id="replay-start-why" className="flex max-w-[44ch] items-start gap-1.5 text-xs text-ink-soft">
+                <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span>
+                  Chỉ người chỉ huy hoặc quản trị được bắt đầu phát. Bạn đang là {roleLabel(identity.role)}; đổi vai trò
+                  demo ở thanh trên. Vai trò nào cũng dừng được.
+                </span>
+              </p>
+            )}
             <p className="ml-auto max-w-[44ch] text-xs text-ink-soft">
               Phát lại lần nữa sẽ thêm tin vào kho hiện tại. Muốn bắt đầu sạch, dùng “Làm mới dữ liệu demo” bên dưới.
             </p>

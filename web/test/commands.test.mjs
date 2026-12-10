@@ -1,9 +1,19 @@
-// Lệnh có hậu quả gửi kèm danh tính demo: tải CAP (hợp đồng C3) và làm mới dữ liệu demo (hợp đồng C4).
+// Lệnh có hậu quả gửi kèm danh tính demo: tải CAP (hợp đồng C3), làm mới dữ liệu demo (hợp đồng C4) và bắt đầu/dừng
+// phát lại (backend chặn 401 khi thiếu danh tính, 403 khi bắt đầu mà không phải người chỉ huy hoặc quản trị).
 // Thay fetch bằng bản giả để kiểm đường dẫn, header và cách nói lỗi, không cần backend. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { ApiError } from "@/lib/api/client";
-import { CAP_PATH, LEGACY_CAP_PATH, describeResetError, fetchCapXml, resetDemo } from "@/lib/api/commands";
+import {
+  CAP_PATH,
+  LEGACY_CAP_PATH,
+  REHEARSAL_ROLES,
+  describeResetError,
+  fetchCapXml,
+  resetDemo,
+  startReplay,
+  stopReplay,
+} from "@/lib/api/commands";
 import { API_BASE } from "@/lib/config";
 
 const CHI_HUY = { actorId: "chi-huy-demo", role: "chi_huy" };
@@ -101,5 +111,30 @@ describe("làm mới dữ liệu demo (C4)", () => {
     const d = describeResetError(new ApiError(403, "x", { verdict: "CHAN", rules: ["Chỉ người chỉ huy được làm mới dữ liệu demo"] }));
     assert.match(d.title, /Lá chắn chính sách/);
     assert.deepEqual(d.lines, ["Chỉ người chỉ huy được làm mới dữ liệu demo"]);
+  });
+});
+
+describe("điều khiển diễn tập", () => {
+  test("bắt đầu phát: POST kèm danh tính và nội dung", async () => {
+    replies.push(() => json(200, { running: true, scenario_id: "S1", total: 3, sent: 0, speed: 600 }));
+    const r = await startReplay(CHI_HUY, { scenario: "S1", speed: 600, limit: null });
+    assert.equal(r.scenario_id, "S1");
+    assert.equal(calls[0].url, `${API_BASE}/api/replay/start`);
+    assert.equal(calls[0].method, "POST");
+    assert.equal(calls[0].headers["X-Actor-Id"], "chi-huy-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "chi_huy");
+  });
+
+  test("dừng phát: POST kèm danh tính (vai trò nào cũng dừng được)", async () => {
+    replies.push(() => json(200, { running: false }));
+    await stopReplay({ actorId: "truc-xa-demo", role: "truc_xa" });
+    assert.equal(calls[0].url, `${API_BASE}/api/replay/stop`);
+    assert.equal(calls[0].method, "POST");
+    assert.equal(calls[0].headers["X-Actor-Id"], "truc-xa-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "truc_xa");
+  });
+
+  test("chỉ người chỉ huy hoặc quản trị được bắt đầu phát, khớp REHEARSAL_ROLES của backend", () => {
+    assert.deepEqual([...REHEARSAL_ROLES].sort(), ["chi_huy", "quan_tri"]);
   });
 });

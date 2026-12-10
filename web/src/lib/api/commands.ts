@@ -1,4 +1,4 @@
-import type { Role } from "./types";
+import type { ReplayIn, ReplayStatus, Role } from "./types";
 import { ApiError, api, describeError, type Identity } from "./client";
 
 /**
@@ -44,4 +44,20 @@ export function describeResetError(err: unknown): { title: string; lines: string
     };
   }
   return describeError(err);
+}
+
+/**
+ * Điều khiển diễn tập. Bơm tin tổng hợp và đổi đồng hồ hệ thống là việc có hậu quả, nên backend đòi danh tính:
+ * bắt đầu chỉ cho người chỉ huy hoặc quản trị (403 với vai trò khác, 401 khi thiếu danh tính), dừng là hướng an
+ * toàn nên ai có danh tính cũng dừng được. Cả hai đều được ghi nhật ký. Khớp `REHEARSAL_ROLES` trong
+ * backend/src/cuunan/api/deps.py.
+ */
+export const REHEARSAL_ROLES: readonly Role[] = ["chi_huy", "quan_tri"];
+
+export function startReplay(identity: Identity, body: ReplayIn): Promise<ReplayStatus> {
+  return api<ReplayStatus>("/api/replay/start", { method: "POST", body, identity });
+}
+
+export function stopReplay(identity: Identity): Promise<ReplayStatus> {
+  return api<ReplayStatus>("/api/replay/stop", { method: "POST", identity });
 }

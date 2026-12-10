@@ -139,13 +139,16 @@ Không có đăng nhập. Bộ chọn ở góc phải thanh trên lưu danh tín
 | Vai trò | Mã | Làm được |
 |---|---|---|
 | Cán bộ trực xã | `truc_xa` | Gọi lại, ghim vị trí, đổi mức có lý do, duyệt ca bất định, yêu cầu đề xuất điều động |
-| Người chỉ huy | `chi_huy` | Như trên, và **phê duyệt hoặc từ chối phương án điều động**, tải CAP 1.2, làm mới dữ liệu demo |
+| Người chỉ huy | `chi_huy` | Như trên, và **phê duyệt hoặc từ chối phương án điều động**, tải CAP 1.2, bắt đầu phát lại diễn tập, làm mới dữ liệu demo |
 | Đội trưởng | `doi_truong` | Báo trạng thái nhiệm vụ ở màn Hiện trường |
 
 Backend là nơi quyết quyền. Nút “Phê duyệt” bị khóa (có chú thích) khi vai trò không phải `chi_huy`, nhưng màn
 Điều động vẫn có liên kết “gửi thử với vai trò hiện tại” để thấy lá chắn chính sách trả 403. Mọi lỗi 403 của
 chính sách hiện nguyên văn mã luật và lý do tiếng Việt từ backend (ví dụ `POL-004: Chỉ người chỉ huy mới được giao
 nhiệm vụ`); 409 là trạng thái không cho phép; 401 là thiếu danh tính.
+
+Diễn tập cũng gửi danh tính: “Bắt đầu phát” chỉ mở cho `chi_huy` (backend nhận thêm `quan_tri`) và bị khóa, có ghi
+lý do, với vai trò khác; “Dừng” mở cho mọi vai trò vì dừng là hướng an toàn. Cả hai lệnh được backend ghi nhật ký.
 
 ## Bản đồ màn hình
 

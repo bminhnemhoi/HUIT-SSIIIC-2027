@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
-import { fetchCapXml, resetDemo } from "./commands";
+import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
 import { qk } from "./keys";
 import type {
   CallbackIn,
@@ -193,17 +193,19 @@ export function useVerifyLedger() {
 }
 
 export function useReplayStart() {
+  const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (body: ReplayIn) => api<ReplayStatus>("/api/replay/start", { method: "POST", body }),
+    mutationFn: (body: ReplayIn) => startReplay(identity, body),
     onSettled: () => invalidate(qk.replay, qk.health),
   });
 }
 
 export function useReplayStop() {
+  const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: () => api<ReplayStatus>("/api/replay/stop", { method: "POST" }),
+    mutationFn: () => stopReplay(identity),
     onSettled: () => invalidate(qk.replay, qk.health),
   });
 }
