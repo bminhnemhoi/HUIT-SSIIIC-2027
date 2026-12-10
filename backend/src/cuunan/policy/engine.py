@@ -20,6 +20,7 @@ from types import ModuleType
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 from cuunan.ledger import DecisionLedger
+from cuunan.policy import context as policy_context
 from cuunan.policy.rules import (
     pol_001_p1_downgrade,
     pol_002_citizen_template,
@@ -47,12 +48,13 @@ RULES: tuple[Rule, ...] = (
     pol_010_route_only_verified.evaluate,
     pol_011_demo_reset.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.11.5"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.11.6"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 # Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
 # tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
 POLICY_FINGERPRINTS: dict[str, str] = {
     "policy-2026.12.11.4": "df7915c44c01d866c0717586e0a7c032b5a1d5d8f241f76030e9c11019d2a4eb",
     "policy-2026.12.11.5": "8969cd8618fdf904dcd79a333ddebf75f9e16f75cbe96355339f2d3d4073c452",
+    "policy-2026.12.11.6": "753b4e63cf37f514349bf154d9dcc729b9255442aad95e78aae3c5b639500215",
 }
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
@@ -63,16 +65,22 @@ def _rule_source(module: ModuleType) -> str:
 
 
 def ruleset_fingerprint(rules: tuple[Rule, ...] = RULES) -> str:
-    """SHA-256 của mã luật và mã nguồn từng mô-đun luật, theo thứ tự đăng ký (đổi thứ tự cũng là đổi bộ luật)."""
+    """SHA-256 của mã luật và mã nguồn từng mô-đun luật, theo thứ tự đăng ký (đổi thứ tự cũng là đổi bộ luật).
+
+    Gồm cả mã nguồn bộ nạp ngữ cảnh (``cuunan.policy.context``): bộ nạp quyết định luật đọc giá trị nào, nên sửa nó cũng
+    là đổi bộ luật và phải nâng phiên bản.
+    """
     digest = hashlib.sha256()
     for rule in rules:
         module = sys.modules[rule.__module__]
         digest.update(f"{module.RULE_ID}\n{_rule_source(module)}\n".encode())
+    digest.update(f"context\n{_rule_source(policy_context)}\n".encode())
     return digest.hexdigest()
 
 
 log = logging.getLogger(__name__)
 CRASH_REASON_VI = "Luật gặp lỗi khi xét hành động: chặn để an toàn, cần kiểm tra luật"
+CONTEXT_REASON_VI = "Không nạp được ngữ cảnh từ kho: chặn để an toàn"
 
 
 def _rule_id(rule: Rule) -> str:
@@ -128,13 +136,37 @@ class PolicyEngine:
         ledger: DecisionLedger | None = None,
         rules: tuple[Rule, ...] = RULES,
         clock: Callable[[], datetime] | None = None,
+        context: Callable[[ProposedAction], ProposedAction] | None = None,
     ) -> None:
         self._ledger = ledger
         self._rules = rules
         self._clock = clock  # None: nhật ký tự lấy giờ máy
+        # Bộ nạp ngữ cảnh (F18 T036): đặt lại khóa lấy từ kho trước khi chạy luật. None: tin payload (kiểm thử luật).
+        self._context = context
+
+    def _with_context(self, action: ProposedAction) -> tuple[ProposedAction, list[str], PolicyVerdict | None]:
+        """Hành động sau khi nạp ngữ cảnh, các khóa bên gọi khai khác kho, và lần chặn nếu bộ nạp lỗi (đóng khi lỗi)."""
+        if self._context is None:
+            return action, [], None
+        try:
+            loaded = self._context(action)
+        except Exception:
+            log.exception("bộ nạp ngữ cảnh lỗi khi xét %s", action.action)
+            return (
+                action,
+                [],
+                PolicyVerdict(rule_id="POL-000", verdict=Verdict.CHAN, reason_vi=CONTEXT_REASON_VI),
+            )
+        overridden = sorted(
+            k for k, v in loaded.payload.items() if k in action.payload and action.payload[k] != v
+        )
+        return loaded, overridden, None
 
     def check(self, action: ProposedAction) -> PolicyDecision:
+        action, overridden, failed = self._with_context(action)
         verdicts = tuple(v for rule in self._rules if (v := _run(rule, action)) is not None)
+        if failed is not None:
+            verdicts = (*verdicts, failed)
         final = max((v.verdict for v in verdicts), key=_RANK.__getitem__, default=Verdict.CHO_PHEP)
         decision = PolicyDecision(final, verdicts)
         if final != Verdict.CHO_PHEP and self._ledger is not None:
@@ -148,6 +180,9 @@ class PolicyEngine:
                     "requested": action.action,
                     "by": f"{action.actor_kind}:{action.actor_id}",
                     "rules": [v.model_dump(mode="json") for v in verdicts if v.verdict != Verdict.CHO_PHEP],
+                    # khóa bên gọi đã gửi mà giá trị khác kho, tức lời tự khai bộ nạp đã thay (khóa bộ nạp chỉ thêm vào
+                    # thì không tính)
+                    "overridden": overridden,
                 },
                 at=self._clock() if self._clock is not None else None,
             )

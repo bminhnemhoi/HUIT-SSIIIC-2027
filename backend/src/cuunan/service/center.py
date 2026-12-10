@@ -79,6 +79,7 @@ from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
+from cuunan.policy.context import StoreContext
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
@@ -285,7 +286,9 @@ class CommandCenter:
             if s.persist_ledger
             else DecisionLedger()
         )
-        self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
+        # self.now theo cả set_clock (phát lại). StoreContext đọc kho hiện tại qua hàm, vì kho được tạo sau dòng này:
+        # khóa ngữ cảnh lấy từ kho, không tin bên gọi (F18 T036).
+        self.policy = PolicyEngine(self.ledger, clock=self.now, context=StoreContext(lambda: self.store))
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
@@ -1239,6 +1242,7 @@ class CommandCenter:
                             payload={
                                 "plan_status": "DA_DUYET",
                                 "approver_id": actor.actor_id,
+                                "plan_id": plan_id,  # bộ nạp đối chiếu với phương án đang chờ trong kho (F18 T036)
                                 "team_id": a.team_id,
                             },
                         )

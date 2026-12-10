@@ -32,9 +32,27 @@ def test_rules_change_requires_version_bump(monkeypatch):
 
     def edited(module):
         src = original(module)
-        return src + "\n# sửa luật mà không nâng phiên bản\n" if module.RULE_ID == "POL-001" else src
+        return (
+            src + "\n# sửa luật mà không nâng phiên bản\n"
+            if getattr(module, "RULE_ID", None) == "POL-001"
+            else src
+        )
 
     monkeypatch.setattr(engine, "_rule_source", edited)
     assert engine.ruleset_fingerprint() != engine.POLICY_FINGERPRINTS[engine.POLICY_VERSION]
     with pytest.raises(AssertionError, match="nâng phiên bản"):
         test_current_rules_match_the_recorded_fingerprint()
+
+
+def test_context_loader_is_part_of_the_fingerprint(monkeypatch):
+    """Bộ nạp ngữ cảnh quyết định luật đọc giá trị nào: sửa nó cũng phải nâng phiên bản."""
+    from cuunan.policy import context
+
+    original = engine._rule_source
+
+    def edited(module):
+        src = original(module)
+        return src + "\n# sửa bộ nạp\n" if module is context else src
+
+    monkeypatch.setattr(engine, "_rule_source", edited)
+    assert engine.ruleset_fingerprint() != engine.POLICY_FINGERPRINTS[engine.POLICY_VERSION]

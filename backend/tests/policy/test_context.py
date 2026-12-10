@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from cuunan.comms.templates import FOOTER
 from cuunan.domain.enums import ActorKind, Channel, Role, SenderKind, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.service import PlanDecision
@@ -66,7 +67,7 @@ def test_store_context_beats_caller_claim(center, triaged, commander, operator):
 
     # 3. Tự khai đội đã lên đường để được hứa giờ đến.
     claim = _act("GUI_TIN_DAN", iid, (ActorKind.SYSTEM, "truyen-thong", None), template_id="DOI_DANG_DEN",
-                 body_vi="x", slots=["ticket", "eta"], incident_state="EN_ROUTE")  # fmt: skip
+                 body_vi=f"x {FOOTER}", slots=["ticket", "eta"], incident_state="EN_ROUTE")  # fmt: skip
     assert _blocked_by(center, claim) == (["POL-009"], ["incident_state"])
 
     # 4. Hệ thống tự khai mức cũ là P2 để hạ một sự vụ P1 mà không cần người.
@@ -88,3 +89,19 @@ def test_assignment_claim_checked_against_the_pending_plan(center, triaged, comm
     assert center.policy.check(_act("GIAO_NHIEM_VU", triaged.incident_id, cmd, **payload)).allowed
     center.decide_plan(plan["plan_id"], PlanDecision(approve=[triaged.incident_id]), commander)
     assert center.incident(triaged.incident_id).assigned_team_id
+
+
+def test_context_loader_failure_blocks():
+    """Bộ nạp lỗi thì cổng chặn (FR-014, đóng khi lỗi), kể cả khi mọi luật khác cho qua."""
+    from cuunan.ledger import DecisionLedger
+    from cuunan.policy import PolicyEngine
+
+    def broken(action: ProposedAction) -> ProposedAction:
+        raise RuntimeError("kho không đọc được")
+
+    ledger = DecisionLedger()
+    action = _act("GOI_LLM_DAM_MAY", None, (ActorKind.SYSTEM, "trich-xuat", None), text="Nhà ngập tới mái")
+    decision = PolicyEngine(ledger, context=broken).check(action)
+    assert decision.verdict == Verdict.CHAN
+    assert [v.rule_id for v in decision.verdicts if v.verdict == Verdict.CHAN] == ["POL-000"]
+    assert [e.action for e in ledger] == ["POLICY:CHAN"]
