@@ -309,3 +309,37 @@ def _state_assignments() -> list[str]:
 def test_no_direct_state_assignment_outside_state_machine():
     """AC-F01-09: không bước nào tự đặt trạng thái; mọi thay đổi đi qua transition() và có bản ghi."""
     assert _state_assignments() == []
+
+
+# ------------------------------------------------------------------ F01 T034, T035: AG5 lúc chạy, ghi nhật ký nguyên tử
+def test_direct_state_assignment_raises():
+    """AC-F01-23: gán thẳng trạng thái ngoài hàm chuyển bị từ chối lúc chạy; trạng thái không đổi."""
+    inc = _inc(S.TRIAGED)
+    with pytest.raises(AttributeError, match=r"^AG5: chỉ hàm chuyển trung tâm được đổi trạng thái"):
+        inc.state = S.ASSIGNED
+    assert inc.state == S.TRIAGED
+    reloaded = Incident.model_validate(inc.model_dump(mode="json"))  # nạp lại từ kho vẫn được
+    assert reloaded.state == S.TRIAGED
+    transition(reloaded, S.PROPOSED, actor=SYSTEM, ledger=DecisionLedger(), reason="đề xuất")
+    assert reloaded.state == S.PROPOSED
+
+
+class _BrokenLedger(DecisionLedger):
+    def append(self, **kwargs):  # type: ignore[override]
+        raise OSError("đĩa đầy")
+
+
+def test_failed_ledger_append_keeps_state():
+    """AC-F01-24: kho nhật ký báo lỗi khi ghi thì trạng thái và thời điểm cập nhật giữ nguyên, lỗi lên bên gọi."""
+    inc = _inc(S.TRIAGED)
+    before = (inc.state, inc.last_update_at)
+    with pytest.raises(OSError, match="đĩa đầy"):
+        transition(
+            inc,
+            S.PROPOSED,
+            actor=SYSTEM,
+            ledger=_BrokenLedger(),
+            reason="đề xuất",
+            at=T0 + timedelta(hours=1),
+        )
+    assert (inc.state, inc.last_update_at) == before
