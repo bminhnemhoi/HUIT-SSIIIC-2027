@@ -558,8 +558,7 @@ class CommandCenter:
             self._after_new_info(inc, req)
             is_new = False
         else:
-            inc = new_incident(req)
-            inc.state = S.RECEIVED
+            inc = new_incident(req)  # ở RECEIVED; các bước sau đều qua transition() và có bản ghi (I7)
             inc.ticket_code = self._new_ticket()
             self.store.incidents[inc.incident_id] = inc
             self.store.tickets[inc.ticket_code] = inc.incident_id

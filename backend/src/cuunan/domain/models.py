@@ -221,7 +221,9 @@ class Incident(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     incident_id: str = Field(default_factory=lambda: new_id("inc"))
-    state: IncidentState = IncidentState.CLUSTERED
+    state: IncidentState = (
+        IncidentState.RECEIVED
+    )  # F01 T008: sự vụ mới bắt đầu ở RECEIVED, mọi bước sau qua transition()
     report_ids: list[str] = Field(min_length=1)
     requests: list[ExtractedRequest] = Field(default_factory=list, exclude=True)
     location: Location
