@@ -204,10 +204,13 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
     phép), nên bị từ chối ở mọi chuyển mà không cần nhánh `if` riêng. Dữ liệu kèm của `GUI_DOI_TAC` đóng theo danh sách
     khóa của F36 research.md R-12.
   - Bốn loại hành động `GUI_TIN_DOI` (F29, PR #34), `PHAT_CAU_THOAI` (F31), `DUYET_DIEU_DONG_NGOAI_XA`,
-    `XUAT_TONG_QUAN_QUOC_GIA` (F33) chưa spec nào có việc thêm vào `ProposedAction`; F01 làm (T061). Luật chính sách của
-    từng loại thuộc spec đề nghị và F18.
+    `XUAT_TONG_QUAN_QUOC_GIA` (F33), cùng `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (F37, PR #51): mỗi giá trị vào
+    `ProposedAction` trong cùng PR với luật đầu tiên của nó (F29-T068 POL-014, F31-T053 POL-016, F33-T052 POL-017,
+    F33-T099 POL-018, F37-T094 POL-020). Người viết luật thêm giá trị, F01 duyệt (T061). Sổ mã luật của F18 ghi cùng
+    cách.
 - **Lý do**: giữ hàm chuyển là chốt chặn cuối (hiến pháp nguyên tắc III) và một chỗ sở hữu từ vựng, nhưng không làm lại
   việc đã giao cho spec khác.
-- **Phương án đã cân nhắc**: nới `is_commander` như F33-T051 ghi (mở cả I4); cho `chi_huy_tinh` một vị từ riêng ở cả I1 và
+- **Phương án đã cân nhắc**: F01 thêm trước bốn loại hành động chưa có luật (bản đầu của T061): làm kiểm thử bao phủ
+  của F18 đỏ và để một loại hành động không có luật nào trong bộ luật; nới `is_commander` như F33-T051 ghi (mở cả I4); cho `chi_huy_tinh` một vị từ riêng ở cả I1 và
   I4 (F33 không xin, và cấp tỉnh không có cấp trên trong hệ thống); để F34 tự thêm tham số `at` vào từng hàm khi bọc (hai
   người sửa cùng chữ ký).

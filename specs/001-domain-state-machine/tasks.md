@@ -246,7 +246,7 @@ trúc GĐ1, không đổi hành vi.
 
 ## Phase 12: User Story 10 — Từ vựng cho tổng đài tự động, chỉ huy tỉnh, liên thông đối tác và diễn tập [GĐ2+] (Ưu tiên story: Thấp)
 
-**Mục tiêu**: thêm giá trị từ vựng theo yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37), F35 (PR #39), F36 (PR #44); F01 làm phần chưa spec nào nhận, còn lại duyệt.
+**Mục tiêu**: thêm giá trị từ vựng theo yêu cầu của F29 (PR #34), F31 (PR #36), F33 (PR #37), F35 (PR #39), F36 (PR #44); F01 viết kiểm thử trước và duyệt. Loại hành động mới vào mã cùng PR với luật của nó (data-model.md mục 1.7).
 
 **Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py tests/test_state_machine.py tests/test_schema_sql.py`.
 
@@ -256,7 +256,7 @@ trúc GĐ1, không đổi hành vi.
 
 ### Cài đặt
 
-- [ ] T061 [US10] [GĐ2+] [Vai B] [~1h] Thêm bốn loại hành động GUI_TIN_DOI, PHAT_CAU_THOAI, DUYET_DIEU_DONG_NGOAI_XA, XUAT_TONG_QUAN_QUOC_GIA vào ProposedAction.action (chưa spec nào có việc này); bên gọi chỉ dùng khi luật chính sách tương ứng đã có (số luật do chủ F18 cấp) — backend/src/cuunan/domain/models.py — DoD: phần loại hành động của T060 xanh
+- [ ] T061 [US10] [GĐ2+] [Vai B] [~1h] Duyệt các loại hành động GUI_TIN_DOI, PHAT_CAU_THOAI, DUYET_DIEU_DONG_NGOAI_XA, XUAT_TONG_QUAN_QUOC_GIA, BAT_BAN_PHAT_HANH, QUAY_VE_BAN_PHAT_HANH: mỗi giá trị vào ProposedAction.action trong cùng PR với luật đầu tiên của nó (F29-T068 POL-014, F31-T053 POL-016, F33-T052 POL-017, F33-T099 POL-018, F37-T094 POL-020), không thêm trước; nhắn cách làm này trên PR #34, #36, #37, #51 — backend/src/cuunan/domain/models.py — DoD: phần loại hành động của T060 xanh sau khi các luật đó gộp; backend/tests/policy/test_rule_coverage.py của F18 (T008) vẫn xanh
 - [ ] T062 [US10] [GĐ2+] [Vai B] [~1.5h] Duyệt phần từ vựng của F31-T033 (mối nguy), F33-T019 (vai), F36-T020 (tác nhân partner, hai kênh, loại bằng chứng, GUI_DOI_TAC kèm kiểm dữ liệu kèm), F35-T084 (nguồn drill); bảng tác nhân của T039 không có dòng nào cho partner; trả lời F31 câu hỏi Q6 trên PR #36, F36 câu hỏi Q2 trên PR #44 — backend/src/cuunan/domain/enums.py — DoD: T060 xanh sau khi các việc đó gộp; test_schema_sql.py xanh
 - [ ] T063 [US10] [GĐ2+] [Vai B] [~0.5h] Cập nhật tài liệu kiến trúc cho GĐ2+: tập vai I1, chuyển thu hồi, loại tác nhân đối tác; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển và tập vai trong tài liệu khớp mã
 
@@ -342,7 +342,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 - T058 · Vai B · ~1.5h · duyệt F34-T062, hàm revoke_assignment()
 - T059 · Vai B · ~3h · tầng dịch vụ nhận actor, at, nơi ghi
 - T060 · Vai E · ~1.5h · kiểm thử từ vựng GĐ2+
-- T061 · Vai B · ~1h · bốn loại hành động chưa ai nhận
+- T061 · Vai B · ~1h · duyệt loại hành động mới, mỗi loại vào cùng PR với luật của nó
 - T062 · Vai B · ~1.5h · duyệt từ vựng của F31, F33, F35, F36
 - T063 · Vai B · ~0.5h · tài liệu kiến trúc cho GĐ2+
 
@@ -401,7 +401,7 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 - **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
 - **User Story 8**: T053 cần T051 và nên xong trước F05-T029, F05-T037; T054 cần T052 và việc F19-T012, F38-T022 của spec đề nghị. Không phụ thuộc US5–US7.
 - **User Story 9**: T057 cần T055 và F33-T019 (vai mới); T058 cần T055, F34-T062 và nên sau T036, T039 để bảng chuyển và bảng tác nhân đã chốt; T059 cần T056 và phải xong trước F34-T037.
-- **User Story 10**: T061 cần T060; T062 cần T060 và các việc F31-T033, F33-T019, F35-T084, F36-T020; T062 cần T039 (bảng tác nhân dạng danh sách cho phép) để tác nhân partner bị từ chối ở mọi chuyển; T063 sau T058 và T062.
+- **User Story 10**: T061 cần T060 và các việc viết luật F29-T068, F31-T053, F33-T052, F33-T099, F37-T094; T062 cần T060 và các việc F31-T033, F33-T019, F35-T084, F36-T020; T062 cần T039 (bảng tác nhân dạng danh sách cho phép) để tác nhân partner bị từ chối ở mọi chuyển; T063 sau T058 và T062.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)

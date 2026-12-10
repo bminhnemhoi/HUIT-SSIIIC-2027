@@ -526,14 +526,16 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - Yêu cầu đổi hợp đồng của spec GĐ2+ (User Story 9, 10). Spec đề nghị đã có việc làm mã thì làm ở đó, F01 viết kiểm thử
   trước và duyệt; phần chưa spec nào nhận thì F01 làm:
   - F33 (PR #37, câu hỏi Q4): `chi_huy_tinh` vào tập vai I1. F33-T051 làm, nhưng qua một vị từ riêng cho I1; vị từ chỉ huy
-    của I4 giữ nguyên (T057). Các vai mới do F33-T019 thêm, sau khi chủ F26 đồng ý. Hai loại hành động mới của F33 do F01 thêm
-    (T061).
+    của I4 giữ nguyên (T057). Các vai mới do F33-T019 thêm, sau khi chủ F26 đồng ý. Hai loại hành động mới của F33 vào mã cùng PR
+    với luật của chúng (F33-T052, F33-T099), F01 duyệt (T061).
   - F34 (PR #38, câu hỏi Q6): (a) tác nhân, thời điểm gốc và nơi ghi nhật ký ở tầng dịch vụ, F01 làm (T059); (b) chuyển thu hồi
     lệnh giao, F34-T062 làm dòng bảng chuyển, F01 làm hàm dịch vụ trả đội và duyệt (T058). Nếu Vai A duyệt sớm, (b) có thể
     vào cùng thay đổi với T036 ở GĐ1.
   - F31 (PR #36, câu hỏi Q6): mối nguy `nguy_hiem_tinh_mang`, F31-T033 làm, F01 duyệt (T062); loại hành động `PHAT_CAU_THOAI`
-    do F01 thêm (T061).
-  - F29 (PR #34): loại hành động `GUI_TIN_DOI` do F01 thêm (T061); luật chính sách là F29-T068.
+    vào mã cùng PR với luật POL-016 (F31-T053), F01 duyệt (T061).
+  - F29 (PR #34): loại hành động `GUI_TIN_DOI` vào mã cùng PR với luật POL-014 (F29-T068), F01 duyệt (T061).
+  - F37 (PR #51, câu hỏi Q1): loại hành động `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` vào mã cùng PR với luật
+    POL-020 (F37-T018, F37-T094), F01 duyệt (T061).
   - F36 (PR #44, câu hỏi Q2): loại tác nhân, hai kênh, loại bằng chứng và `GUI_DOI_TAC` kèm kiểm dữ liệu kèm, F36-T020 làm,
     F01 duyệt (T062); cách tính trọng số của bằng chứng mới thuộc F10.
   - F35 (PR #39): nguồn kết quả `drill` và điều kiện chế độ diễn tập, F35-T084 làm, F01 duyệt (T062).

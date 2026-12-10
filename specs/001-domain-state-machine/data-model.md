@@ -77,24 +77,34 @@ và kiểm vùng hoạt động như mọi tọa độ khác (mục 1.3).
 |---|---|---|---|
 | `DOI_CHE_DO` | `ProposedAction.action` | F19 (PR #10), luật POL-013 của F19 | F19-T012; F01 duyệt (T054) |
 | `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | F38 (PR #25, câu hỏi Q3) | F38-T022; F01 duyệt (T054) |
+| `EvidenceType`: loại "hồ sơ hộ" | `enums.py`, enum `evidence_type` | F38 (PR #25) | Tên giá trị và trọng số do F10 quyết; giá trị vào từ vựng của lõi miền theo quy tắc dưới; F01 duyệt (T054) |
+| `GOI_DICH_VU_BAN_DO` | `ProposedAction.action` | F08, nhánh tích hợp bản đồ (PR #16), luật POL-007 | Vào mã cùng thay đổi với POL-007 khi nhánh đó gộp; F01 duyệt (T054) |
 
 Quy tắc chung cho mọi giá trị từ vựng mới (GĐ1 và GĐ2+): cùng một thay đổi thêm giá trị vào enum của miền, enum của
 `infra/db/schema.sql` và nhãn tiếng Việt ở `web/src/lib/vocab.ts`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain`
 bắt lệch giữa miền và lược đồ.
+
+Loại hành động mới của `ProposedAction.action` vào mã trong cùng PR với luật chính sách đầu tiên áp cho nó, không
+trước: F18 FR-012 đòi mỗi loại hành động có ít nhất một luật, và kiểm thử bao phủ của F18 (T008,
+`test_every_action_type_has_a_rule`) đỏ nếu loại có trước luật. Người viết luật thêm giá trị; F01 duyệt. Hai việc
+có thể là hai commit liên tiếp trong cùng PR, như F19-T012 rồi F19-T013 (POL-013).
 
 ### 1.8 Từ vựng và hợp đồng (thay đổi, GĐ2+)
 
 | Giá trị | Nơi | Spec đề nghị | Việc làm mã |
 |---|---|---|---|
 | `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"` | `enums.py`, enum `hazard` | F31 (PR #36, câu hỏi Q6) | F31-T033; F01 duyệt (T062). Luật sàn P1 dùng giá trị này thuộc F31, F11 |
-| `PHAT_CAU_THOAI` | `ProposedAction.action` | F31 (PR #36) | F01 (T061) |
-| `GUI_TIN_DOI` | `ProposedAction.action` | F29 (PR #34) | F01 (T061); luật chính sách F29-T068 |
-| `DUYET_DIEU_DONG_NGOAI_XA`, `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | F33 (PR #37) | F01 (T061) |
+| `PHAT_CAU_THOAI` | `ProposedAction.action` | F31 (PR #36) | F31-T053, cùng PR với luật POL-016; F01 duyệt (T061) |
+| `GUI_TIN_DOI` | `ProposedAction.action` | F29 (PR #34) | F29-T068, cùng PR với luật POL-014; F01 duyệt (T061) |
+| `DUYET_DIEU_DONG_NGOAI_XA` | `ProposedAction.action` | F33 (PR #37) | F33-T052, cùng PR với luật POL-017; F01 duyệt (T061) |
+| `XUAT_TONG_QUAN_QUOC_GIA` | `ProposedAction.action` | F33 (PR #37) | F33-T099, cùng PR với luật POL-018; F01 duyệt (T061) |
+| `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (dữ liệu kèm `release_id`, `site`, `reason`) | `ProposedAction.action` | F37 (PR #51, câu hỏi Q1) | F37-T018, cùng PR với luật POL-020 (F37-T094); F01 duyệt (T061) |
 | `Role.TRUC_TINH`, `Role.CHI_HUY_TINH`, `Role.TONG_HOP_QUOC_GIA` | `enums.py`, enum `app_role` | F33 (PR #37) | F33-T019 sau khi chủ F26 đồng ý; F01 duyệt (T062) |
+| `Role.HUAN_LUYEN = "huan_luyen"` | `enums.py`, enum `app_role` | F35 (PR #39) | Chủ F26 quyết; chỉ hợp lệ khi bản chạy ở chế độ diễn tập; F01 duyệt (T062). Không có ở dòng nào của bảng tác nhân |
 | `ActorKind.PARTNER = "partner"` | `enums.py`, enum `actor_kind` | F36 (PR #44, câu hỏi Q2) | F36-T020; F01 duyệt (T062). Không có ở dòng nào của `ALLOWED_ACTORS` |
 | `Channel.BAN_DO_TINH_NGUYEN`, `Channel.DOI_TAC` | `enums.py`, enum `channel` | F36 (PR #44) | F36-T020; F01 duyệt (T062) |
 | `EvidenceType.BAN_DO_TINH_NGUYEN` | `enums.py`, enum `evidence_type` | F36 (PR #44) | F36-T020; trọng số 0 do F10 quyết |
-| `GUI_DOI_TAC` | `ProposedAction.action` | F36 (PR #44, research.md R-12 của F36) | F36-T020; F01 duyệt (T062) |
+| `GUI_DOI_TAC` | `ProposedAction.action` | F36 (PR #44, research.md R-12 của F36) | F36-T020, cùng PR với luật POL-019 (F36-T081); F01 duyệt (T062) |
 | `ResultSource.DRILL = "drill"` | `enums.py`, enum `result_source` | F35 (PR #39) | F35-T084; F01 duyệt (T062) |
 
 `GUI_DOI_TAC` có dữ liệu kèm đóng: validator của `ProposedAction` khi `action == "GUI_DOI_TAC"` đòi đủ và chỉ các khóa
