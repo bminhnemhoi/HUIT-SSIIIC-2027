@@ -766,6 +766,29 @@ def later_stage_files() -> dict[str, str]:
     return files
 
 
+def test_web_script_test_counts_in_matrix(tmp_path):
+    """Kiểm thử script của web chạy bằng node --test (web/scripts/x.test.mjs) là một cột Kiểm thử hợp lệ."""
+    files = mutate(
+        valid_files(),
+        "tasks",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |",
+        '| AC-F01-03 | `web/scripts/check-design.test.mjs` (ca "src tree is clean") | T004 |',
+    )
+    report = check_specs.run(build(tmp_path, files))
+    assert "T-MATRIX" not in codes(report), explain(report)
+
+
+def test_web_script_without_test_suffix_is_not_a_test(tmp_path):
+    files = mutate(
+        valid_files(),
+        "tasks",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |",
+        "| AC-F01-03 | `web/scripts/check-design.mjs` | T004 |",
+    )
+    report = check_specs.run(build(tmp_path, files))
+    assert "T-MATRIX" in codes(report), explain(report)
+
+
 def test_later_stage_story_and_tasks_pass(tmp_path):
     report = check_specs.run(build(tmp_path, later_stage_files()))
     assert report.findings == [], explain(report)

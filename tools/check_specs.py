@@ -218,6 +218,7 @@ REPO_PATH_RE = re.compile(
 )
 TEST_REF_RE = re.compile(
     r"(?:backend/tests/|web/e2e/|eval/)[\w./\-]*[\w\-](?:::[\w.\-\[\]:]+|#[\w\-]+)?"
+    r"|web/(?:scripts|src)/[\w./\-]*\.test\.(?:mjs|js|ts|tsx)\b"
     r"|(?<![\w/])test_\w+\.py(?:::[\w.\-\[\]:]+)?"
     r"|(?<![\w/])[\w\-]+\.spec\.tsx?"
 )
@@ -1175,7 +1176,7 @@ def _parse_matrix(doc: Doc, info: TasksInfo, report: Report) -> None:
                 doc.rel,
                 i + 1,
                 "T-MATRIX",
-                f"{ac}: cần cột Kiểm thử (backend/tests/test_x.py::test_y, web/e2e/x.spec.ts hoặc"
+                f"{ac}: cần cột Kiểm thử (backend/tests/test_x.py::test_y, web/e2e/x.spec.ts, web/scripts/x.test.mjs hoặc"
                 " eval/cases/x.yaml#ca) và cột Task",
             )
 

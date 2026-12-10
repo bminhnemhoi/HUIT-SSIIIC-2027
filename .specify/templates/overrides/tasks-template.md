@@ -112,8 +112,8 @@ description: "Mẫu danh sách việc (tasks) của dự án [Tên dự án]"
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
 <!-- Mỗi AC-ID của spec có đúng một dòng. Cột Kiểm thử ghi ít nhất một kiểm thử dạng
-     backend/tests/test_x.py::test_y, web/e2e/x.spec.ts hoặc eval/cases/x.yaml#ca (có thể là kiểm thử
-     sẽ viết). AC "Đạt" ở mục Hiện trạng của spec phải có ít nhất một kiểm thử đang tồn tại trong repo. -->
+     backend/tests/test_x.py::test_y, web/e2e/x.spec.ts, web/scripts/x.test.mjs (kiểm thử script chạy
+     bằng node --test) hoặc eval/cases/x.yaml#ca (có thể là kiểm thử sẽ viết). AC "Đạt" ở mục Hiện trạng của spec phải có ít nhất một kiểm thử đang tồn tại trong repo. -->
 
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
