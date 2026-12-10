@@ -344,6 +344,8 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
   thật qua bộ nối.
 - **User Story 7**: T056 cần T014, T052; T058 cần kết quả T002; T060 cần T017.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
+- **Việc do spec khác làm trên F29** (không đếm lại ở đây): phần máy chủ của phong bì chuyển tiếp (yêu cầu đồng bộ kèm danh sách phong bì,
+  mã người mang là mã `FieldDevice`) nằm ở F42-T112 (làm rõ Q12 của F42, GĐ4); phần máy của đội chưa làm được, chờ chọn hướng ở GĐ4.
 
 ## Ví dụ chạy song song (Parallel Example)
 
