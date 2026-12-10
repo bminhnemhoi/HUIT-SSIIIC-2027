@@ -331,7 +331,7 @@ ngày 10/12/2026.
 
 ## R-20 Lưu trữ
 
-- **Quyết định**: mười bảy bảng Postgres thêm vào `infra/db/schema.sql` (data-model.md mục 3) qua tệp di chuyển của F27; bản SQLite cho laptop
+- **Quyết định**: mười bảy bảng Postgres thêm vào `infra/db/schema.sql` (data-model.md mục 4) qua tệp di chuyển của F27; bản SQLite cho laptop
   dùng cùng định nghĩa. Thư mục: `CUUNAN_RELEASE_DIR` (bản phát hành), `CUUNAN_LEARNING_DIR` (tập đã dựng, hồ sơ huấn luyện, kết quả cổng).
   Cả hai nằm ngoài kho Git. Thời hạn lưu của nhãn theo chính sách lưu giữ của F28; tập đã dựng giữ bảng kê và mã băm sau khi xóa văn bản.
 - **Lý do**: F37 là GĐ2+, khi F27 đã bật Postgres.
@@ -357,10 +357,10 @@ ngày 10/12/2026.
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | F01: thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` vào `ProposedAction`; trường `release_id` trong quyết định | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 4 (T018); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
+| Q1 | F01: thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` vào `ProposedAction`; trường `release_id` trong quyết định | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 3 (T018); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
 | Q2 | F18: số luật phát hành mô hình; thứ tự kiểm | Chủ F18 (Minh Ngô) | Tên tạm `pol_phat_hanh_mo_hinh` (T094); số ghi khi gộp vào `docs/POLICY.md` |
 | Q3 | F26: vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan`; thao tác `learning.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/learning-api.md (T020); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
-| Q4 | F02: các bản ghi `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`; trường `release_id` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 5 (T019) |
+| Q4 | F02: các bản ghi `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`; trường `release_id` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T019) |
 | Q5 | F13: mở rộng `OverrideLabel` (R-05), loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` | Chủ F13 (Tiến) | Mở rộng theo data-model.md mục 2.1 (T021) |
 | Q6 | Máy huấn luyện tách mạng có GPU: của ai, đặt ở đâu | Minh Ngô, Vai A | Chạy thử trên tập tổng hợp bằng CPU với mô hình 1,7B (T127); lượt thật chờ máy |
 | Q7 | F28: dòng mục đích `cai_thien_mo_hinh` trong DPIA; cờ `--model-card` của bước kiểm | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt" (T003); bộ dựng tập loại mọi nhãn từ dữ liệu thật |

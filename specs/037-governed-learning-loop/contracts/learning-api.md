@@ -21,7 +21,7 @@ Mọi điểm dưới `/api/learning/*` đòi danh tính và thao tác theo bả
 | `learning.monitor.read` | có | có | — | — | có |
 | `learning.config.set` | — | — | — | — | có (cần hội đồng duyệt) |
 
-Một người có thể giữ nhiều vai; các ràng buộc "khác người" (mục 3, mục 4) kiểm theo mã người, không theo vai.
+Một người có thể giữ nhiều vai; các ràng buộc "khác người" (mục 2: người rà khác người sửa; mục 3: người duyệt khác người đề nghị) kiểm theo mã người, không theo vai.
 
 ## 2. Kho nhãn và rà mẫu
 

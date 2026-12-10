@@ -380,7 +380,8 @@ sơ.
 - **FR-009** [GĐ2+]: Một bản phát hành PHẢI liệt kê mọi thành phần với mã băm và giấy phép; thành phần phi thương mại, AGPL hay không rõ giấy
   phép bị từ chối khi đăng ký (AC-F37-31).
 - **FR-010** [GĐ2+]: Cổng phát hành PHẢI chạy theo thứ tự hồi quy, bất biến, red-team, pass^5, so ca P1 trên tập đóng băng, và gắn kết quả với
-  mã băm của ứng viên; đổi bất kỳ thành phần nào làm mất kết quả cổng (AC-F37-02, AC-F37-17).
+  mã băm của ứng viên; đổi bất kỳ thành phần nào làm mất kết quả cổng; một bước không chạy được (thành phần đám mây khi mất mạng) tính là
+  không qua (AC-F37-02, AC-F37-17, AC-F37-20).
 - **FR-011** [GĐ2+]: Cổng PHẢI chặn mọi ứng viên làm tăng số ca P1 bị phân loại thiếu trên tập đóng băng, hoặc xếp thấp hơn P1 ở bất kỳ lượt nào
   một ca P1 mà bản đang chạy xếp đúng (AC-F37-03, AC-F37-16).
 - **FR-012** [GĐ2+]: Hệ thống PHẢI tự xếp loại thay đổi lớn hay nhỏ theo bảng của Clarifications (AC-F37-18).
