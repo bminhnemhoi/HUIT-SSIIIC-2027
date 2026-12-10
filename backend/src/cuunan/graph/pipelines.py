@@ -12,6 +12,7 @@ Mọi tác dụng phụ ra ngoài (giao đội, bác bỏ, hạ mức) chỉ ch�
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Any, Required, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -42,6 +43,10 @@ class DispatchState(TypedDict, total=False):
     decision: dict[str, Any]
 
 
+# Biến môi trường của vết chạy v1 (LangChainTracerV1) mà langchain-core đã bỏ nhưng vẫn đọc
+_LEGACY_TRACING_ENV = ("LANGCHAIN_TRACING", "LANGCHAIN_HANDLER")
+
+
 def disable_remote_tracing() -> None:
     """Tắt vết chạy gửi sang LangSmith; ``CommandCenter`` gọi ở chế độ OFFLINE (bất biến 6 và 7).
 
@@ -49,7 +54,13 @@ def disable_remote_tracing() -> None:
     có ``LANGSMITH_TRACING=true`` hay ``LANGCHAIN_TRACING_V2=true``, không qua cấu hình nào của ``cuunan``.
     Dự án không dùng LangSmith. Hàm này tắt hẳn cho cả tiến trình, bất kể biến môi trường. Gói ``langsmith``
     là phụ thuộc gián tiếp của langgraph; không có gói thì không có gì để tắt.
+
+    Hàm cũng xóa hai biến của vết chạy v1 đã bỏ (``LANGCHAIN_TRACING``, ``LANGCHAIN_HANDLER``) khỏi môi trường của
+    tiến trình: khi vết v2 tắt mà một biến v1 còn bật, langchain-core ném ``RuntimeError`` ở mọi lần chạy đồ thị và
+    OFFLINE không nhận được tin nào.
     """
+    for legacy in _LEGACY_TRACING_ENV:
+        os.environ.pop(legacy, None)
     try:
         from langsmith import run_trees
     except ImportError:

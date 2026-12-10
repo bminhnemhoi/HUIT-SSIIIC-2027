@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.config import LlmProvider, OperatingMode, get_settings
+from cuunan.domain.enums import Channel
 from cuunan.geo import get_resolver, locate
 from cuunan.geo.admin import convert_address
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
@@ -153,3 +154,28 @@ def test_offline_center_turns_off_langsmith_tracing_set_in_the_environment(setti
         assert tracing_is_enabled() is False
     finally:
         get_env_var.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("legacy", "value"), [("LANGCHAIN_TRACING", "true"), ("LANGCHAIN_HANDLER", "langchain")]
+)
+def test_offline_ingest_still_runs_when_legacy_langchain_tracing_is_also_set(
+    settings, monkeypatch, network_guard: NetworkGuard, legacy, value
+):
+    """Máy có cả biến cũ của vết chạy v1 (``LANGCHAIN_TRACING`` hay ``LANGCHAIN_HANDLER``) lẫn ``LANGSMITH_TRACING``.
+    Tắt vết v2 mà còn biến v1 thì langchain-core ném ``RuntimeError`` ("LangChainTracerV1 is no longer supported") ở
+    mọi lần chạy đồ thị, và demo OFFLINE dừng ngay tin đầu. OFFLINE phải nhận tin bình thường và không gửi vết nào."""
+    langsmith = pytest.importorskip("langsmith")
+    from langsmith.utils import get_env_var
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv(legacy, value)
+    langsmith.configure(enabled=None)
+    get_env_var.cache_clear()
+    try:
+        center = CommandCenter(settings, use_configured_client=False)
+        r = center.ingest("Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.ZALO)
+        assert r.priority == "P1"
+    finally:
+        get_env_var.cache_clear()
+    assert network_guard.attempts == []
