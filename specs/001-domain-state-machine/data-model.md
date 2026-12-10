@@ -8,42 +8,43 @@ Tệp chính: `backend/src/cuunan/domain/enums.py`, `backend/src/cuunan/domain/m
 
 ## 1. Giá trị và thực thể mới hoặc thay đổi
 
-### 1.1 `OperatingArea` (mới, GĐ0)
+### 1.1 `OperatingArea` (mới, GĐ0; có từ PR #46, `backend/src/cuunan/geo/area.py`)
 
-Giá trị bất biến (`@dataclass(frozen=True, slots=True)` hoặc `Strict` với `frozen=True`) trong `domain/models.py`.
+Theo D7, chỉ có một định nghĩa vùng: giá trị bất biến `@dataclass(frozen=True, slots=True)` ở `geo/area.py`, dựng từ dữ
+liệu có sẵn của gói `vietnamadminunits` (MIT), không thêm phụ thuộc. Thiết kế cũ của mục này (khung tọa độ cấu hình
+`operating_bbox`, biên đệm `operating_buffer_km` 10 km, kiểm qua ngữ cảnh kiểm tra của Pydantic) bị thay.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `boxes` | `tuple[tuple[float, float, float, float], ...]` | mỗi khung `(lat_min, lat_max, lon_min, lon_max)`; `lat_min < lat_max`, `lon_min < lon_max`; cả khung nằm trong `VN_LAT`, `VN_LON` (`models.py:36-37`); ít nhất một khung |
-| `buffer_km` | `float` | `0 ≤ buffer_km ≤ 50` |
-| `label` | `str` | tên hiển thị, ví dụ "Đắk Lắk"; dùng trong thông điệp lỗi |
+| `boxes` | `tuple[Box, ...]`, `Box = (lat_min, lon_min, lat_max, lon_max)` | khung bao của từng huyện cũ hợp thành tỉnh mới đã cấu hình (Đắk Lắk mới = Đắk Lắk cũ + Phú Yên cũ); rỗng khi chưa cấu hình tỉnh |
+| `commune_radius_m` | `Mapping[str, float]` | theo mã xã mới: bán kính hình tròn cùng diện tích với xã |
+| `fallback_radius_m` | `float` | dùng khi không biết xã; 7.000 m, xấp xỉ trung vị của Đắk Lắk mới |
 
-Phương thức: `contains(lat, lon) -> bool` (đúng nếu điểm nằm trong ít nhất một khung đã nới biên);
-`distance_km(lat, lon) -> float` (khoảng cách xấp xỉ tới khung gần nhất, 0 nếu ở trong; chỉ dùng để ghi nhật
-ký, làm tròn tới km).
+Phương thức: `contains(lat, lon) -> bool | None` (`None` khi không có dữ liệu vùng: không kết luận "ngoài vùng");
+`radius_of(ward_code) -> float`. Hàm `operating_area(provinces)` dựng giá trị và giữ trong bộ đệm; `AdminResolver.area`
+mang giá trị cho bước định vị và bộ điều phối. Không có biên đệm: hợp các khung bao huyện đã rộng hơn ranh giới thật, nên
+phép thử chỉ sai về phía "trong địa bàn" (có đoạn biên tới khoảng 20 km).
 
 ### 1.2 `Settings` (thay đổi, GĐ0)
 
 | Trường | Mặc định | Ghi chú |
 |---|---|---|
-| `operating_bbox` (mới) | `[(12.15, 13.75, 107.45, 109.50)]` [Mục tiêu] | khung tỉnh Đắk Lắk sau sắp xếp; biến môi trường `CUUNAN_OPERATING_BBOX` dạng JSON; danh sách rỗng nghĩa là chưa cấu hình vùng (chỉ kiểm khung lãnh thổ) |
-| `operating_buffer_km` (mới) | `10.0` [Mục tiêu] | biên đệm |
+| `operating_provinces` (có sẵn) | `["Đắk Lắk"]` | tên tỉnh mới; nguồn duy nhất để dựng `OperatingArea` (D7) |
 | `p1_escalation_minutes` | `30` | T của I4; giữ ở GĐ0 (research.md R-07) |
 | `stale_after_hours` | `6.0` | X của I5 |
 
-`Settings.operating_area() -> OperatingArea | None` (mới; `None` khi `operating_bbox` rỗng, bên gọi khi đó không truyền ngữ cảnh). `operating_provinces` (`config.py:55`) giữ nguyên, dùng
-cho lọc kết quả giải địa chỉ theo tên.
+Không thêm `operating_bbox`, `operating_buffer_km` (bỏ theo D7).
 
-### 1.3 `Location` và `ExtractedRequest` (thay đổi, GĐ0)
+### 1.3 `Location` và `ExtractedRequest` (thay đổi, GĐ0; có từ PR #46)
 
-Thêm vào validator sau sẵn có (`models.py:92-100` và `:134-142`):
-
-- Đọc `info.context` (kiểu `ValidationInfo`); nếu có khóa `operating_area` và có `lat`, `lon` thì
-  `area.contains(lat, lon)` phải đúng, sai thì `ValueError("tọa độ ngoài địa bàn hoạt động ({label}): hỏi lại người dân, không tự đoán")`.
-- `ExtractedRequest` kiểm cùng điều kiện cho `location` lồng bên trong (ngữ cảnh được Pydantic truyền xuống
-  mô hình con; kiểm lại ở mô hình cha để thông điệp có tên trường `location`).
-- Không có ngữ cảnh: giữ kiểm tra khung lãnh thổ hiện có. Mọi kiểm thử cũ không đổi kết quả (tọa độ dùng trong
-  `backend/tests/` đều nằm trong khung Đắk Lắk; đã rà ngày 10/12/2026).
+- `Location` thêm `uncertainty_m: float | None` (≥ 0, bán kính bất định) và `in_area: bool | None` (kết quả kiểm vùng).
+  Validator: chưa có tọa độ thì cả hai phải trống. `in_area = False` vẫn là hợp đồng hợp lệ: tọa độ được giữ để người
+  trực xác minh (hợp đồng C2 với bàn trực), nhưng `usable` sai nên vị trí không dùng được để điều đội.
+- Tọa độ ngoài lãnh thổ Việt Nam vẫn bị từ chối như trước, thông điệp "hỏi lại người dân, không tự đoán".
+- `ExtractedRequest`: vị trí `khong_ro` hoặc `in_area = False` thì thêm `location` vào `missing_fields`, nên sự vụ vào
+  `NEED_INFO` và người dân nhận mẫu `HOI_VI_TRI`.
+- Nơi đặt `in_area`: bước định vị (`geo/locate.py`, từ `AdminResolver.area`) và thao tác ghim của người trực
+  (`CommandCenter.set_location()` từ chối ghim ngoài vùng trước khi đổi gì).
 
 ### 1.4 `Incident` (thay đổi)
 
@@ -154,8 +155,8 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 | # | Hợp đồng của hiến pháp | Lớp trong mã | Cấm trường lạ | Kiểm tra ngữ nghĩa hiện có | Việc còn lại (GĐ1) |
 |---|---|---|---|---|---|
 | 1 | `RawMessage` | `RawMessage` (`models.py:60`) | có | thời điểm phải có múi giờ (72-77) | thêm kiểm thử sai nghĩa |
-| 2 | `ExtractedRequest` | `ExtractedRequest` (112) | có | thiếu vị trí, mâu thuẫn an toàn (134-142) | GĐ0: vùng hoạt động |
-| 3 | `Location` (thành phần) | `Location` (80) | có | cặp tọa độ, khung lãnh thổ, độ phân giải (92-100) | GĐ0: vùng hoạt động |
+| 2 | `ExtractedRequest` | `ExtractedRequest` (112) | có | thiếu vị trí, mâu thuẫn an toàn (134-142) | GĐ0: vùng hoạt động (có từ PR #46) |
+| 3 | `Location` (thành phần) | `Location` (80) | có | cặp tọa độ, khung lãnh thổ, độ phân giải (92-100) | GĐ0: vùng hoạt động (có từ PR #46) |
 | 4 | `EvidenceItem` | `EvidenceItem` (148) | có | kết quả gọi lại (157-161) | — |
 | 5 | `VerifiedIncident` | `Incident` (194) | có | chưa | `last_update_at ≥ first_reported_at` |
 | 6 | `TriageDecision` | `TriageDecision` (164) | có | luật tính mạng, lý do của người, từ chối tự quyết (182-191) | — |

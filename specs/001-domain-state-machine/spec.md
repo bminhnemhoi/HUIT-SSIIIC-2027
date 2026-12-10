@@ -64,6 +64,15 @@ nhật ký nguyên tử và đủ kiểm tra ngữ nghĩa cho cả 15 hợp đ�
   phiên trên được thay ở hai điểm: không còn "GĐ0 giữ nguyên 24 chuyển", và `ESCALATED → TRIAGED` chưa có. Tuần 13–19/12,
   T036 chốt bộ chuyển cuối khỏi `ESCALATED` (có thêm `ESCALATED → TRIAGED` hay không) và T042 sửa số chuyển trong tài
   liệu kiến trúc (tài liệu trên nhánh tích hợp đã ghi 26 chuyển).
+- H: Vùng hoạt động lấy từ đâu, và hợp đồng làm gì với tọa độ ngoài địa bàn? → Đ: Theo D7, chỉ có một định nghĩa vùng,
+  đúng như mã đã gộp ở PR #46: hợp các khung bao huyện cũ hợp thành tỉnh mới đã cấu hình (GĐ0: Đắk Lắk mới gồm Đắk Lắk
+  cũ và Phú Yên cũ), dựng từ danh sách tỉnh hoạt động trong cấu hình. Không có khung tọa độ cấu hình riêng và không có
+  biên đệm 10 km. Phép thử chỉ sai về phía "trong địa bàn": một dải sát biên ngoài tỉnh có thể bị tính là trong. Hợp đồng
+  vị trí không ném lỗi với tọa độ ngoài địa bàn; nó giữ tọa độ kèm kết quả kiểm địa bàn (hợp đồng C2 với bàn trực) để
+  người trực xác minh. Vị trí như vậy không dùng được để điều đội, yêu cầu đã trích ghi thiếu `location`, nên sự vụ vào
+  `NEED_INFO` và người dân được hỏi lại vị trí. Tọa độ ngoài lãnh thổ Việt Nam vẫn bị từ chối như cũ. Chưa cấu hình tỉnh
+  nào thì không kết luận "ngoài địa bàn". Nhánh tích hợp bản đồ dùng lại định nghĩa này khi gộp (F08-T001). Câu trả lời
+  về khung bao và biên đệm ở phiên trên được thay bằng câu này.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -101,7 +110,7 @@ ghi nhật ký và kiểm chuỗi băm. Không cần giao diện, mạng hay mô
 Mọi bàn giao giữa các bước là một hợp đồng dữ liệu cấm trường lạ và có kiểm tra ngữ nghĩa, không chỉ kiểm
 cấu trúc. Hai kiểm tra tối thiểu của hiến pháp nằm ở đây: P1 do hệ thống đặt phải có luật tính mạng; tọa độ
 ngoài địa bàn thì hỏi lại người dân chứ không tự đoán. Tin thật thường viết không dấu, dùng tên huyện, tỉnh
-cũ và có khi dán nhầm ghim vị trí. Hệ thống phải giữ tin, gạt tọa độ sai và hỏi lại.
+cũ và có khi dán nhầm ghim vị trí. Hệ thống phải giữ tin, không dùng tọa độ sai và hỏi lại.
 
 **Vì sao ưu tiên này**: Trong lần kiểm tra ngày 10/12/2026, một tin thử mang tọa độ Hà Nội vẫn được nhận và
 được giao cho đội cách 941,8 km [Đã đo: kiểm tra độc lập lớp bản đồ ngày 10/12/2026]. Lỗi kiểu này làm hội
@@ -115,9 +124,10 @@ nhưng sai nghĩa; phát một tin thử qua bước tiếp nhận ở chế đ�
 1. **AC-F01-13** — **Given** một `TriageDecision` mức P1 do người đặt (`decided_by = human`) mà không có luật tính mạng, **When** khởi tạo mà không có lý do ghi đè, **Then** bị từ chối; **When** có lý do ghi đè, **Then** hợp lệ.
 2. **AC-F01-02** — **Given** một `TriageDecision` có `category = P1` mà `rule_hits` không chứa luật `R_TINH_MANG_*`, **When** khởi tạo đối tượng, **Then** validator từ chối.
    Phạm vi: áp cho P1 do hệ thống đặt; P1 do người đặt đi theo AC-F01-13 (lý do ở mục Clarifications, không đổi ngưỡng nào).
-3. **AC-F01-03** — **Given** một `ExtractedRequest` có tọa độ ngoài địa bàn, **When** khởi tạo, **Then** bị từ chối kèm thông báo "hỏi lại người dân"; **Given** `location.resolution = khong_ro`, **Then** `missing_fields` chứa `location`.
-4. **AC-F01-11** — **Given** tin không dấu dùng tên đơn vị hành chính cũ "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ghim 21.0285, 105.8542" và vùng hoạt động là tỉnh Đắk Lắk (mới), **When** khởi tạo `ExtractedRequest` mang tọa độ của ghim đó, **Then** bị từ chối với thông báo có cụm "hỏi lại người dân"; **When** ghim là 12.8896, 109.2570 (trong địa bàn), **Then** khởi tạo thành công.
-5. **AC-F01-12** — **Given** tin "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009" (tọa độ ngoài địa bàn, không có tên xã), **When** tin đi qua bước tiếp nhận ở chế độ OFFLINE, **Then** tin được lưu và có mã phiếu, tọa độ bị gạt, sự vụ vào `NEED_INFO`, người dân nhận mẫu tin hỏi lại vị trí và không đội nào được đề xuất cho sự vụ này.
+3. **AC-F01-03** — **Given** một `ExtractedRequest` có tọa độ ngoài địa bàn, **When** khởi tạo, **Then** vị trí bị từ chối cho việc điều đội (không dùng được) và `missing_fields` chứa `location` để hỏi lại người dân; **Given** `location.resolution = khong_ro`, **Then** `missing_fields` chứa `location`.
+   Phạm vi: hợp đồng giữ tọa độ gốc kèm kết quả kiểm địa bàn để người trực xác minh, không ném lỗi (D7, lý do ở mục Clarifications phiên tối 10/12); tọa độ ngoài lãnh thổ Việt Nam vẫn bị từ chối khi khởi tạo, kèm thông báo "hỏi lại người dân".
+4. **AC-F01-11** — **Given** tin không dấu dùng tên đơn vị hành chính cũ "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ghim 21.0285, 105.8542" và vùng hoạt động là tỉnh Đắk Lắk (mới), **When** dựng vị trí và `ExtractedRequest` từ ghim đó, **Then** vị trí được đánh dấu ngoài địa bàn, không dùng được để điều đội, `missing_fields` chứa `location` và người dân được hỏi lại vị trí; **When** ghim là 12.8896, 109.2570 (trong địa bàn), **Then** vị trí được đánh dấu trong địa bàn và dùng được.
+5. **AC-F01-12** — **Given** tin "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009" (tọa độ ngoài địa bàn, không có tên xã), **When** tin đi qua bước tiếp nhận ở chế độ OFFLINE, **Then** tin được lưu và có mã phiếu, tọa độ được đánh dấu ngoài địa bàn và không được dùng, sự vụ vào `NEED_INFO`, người dân nhận mẫu tin hỏi lại vị trí và không đội nào được đề xuất cho sự vụ này.
 
 ---
 
@@ -231,10 +241,11 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
   phải cho cùng kết quả với dữ liệu trích từ tin có dấu hay không dấu. AC-F01-11 và AC-F01-14 dùng tin không
   dấu với tên huyện, tỉnh trước 1/7/2025.
 - **Ghim bị đảo vĩ độ và kinh độ** (ví dụ "109.257, 12.889"): bộ trích tọa độ không nhận; nếu vẫn lọt vào hợp
-  đồng thì kiểm tra vùng hoạt động từ chối và hỏi lại.
+  đồng thì vị trí bị đánh dấu ngoài địa bàn và hệ thống hỏi lại.
 - **Ghim trong địa bàn nhưng mâu thuẫn với tên xã trong tin**: lõi miền chỉ kiểm vùng; đối chiếu xã thuộc F08.
-- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ bị gạt; sự vụ đi tiếp ở cấp xã như mọi
-  vị trí cấp xã (bàn trực gọi lại để chốt nhà), không dùng tọa độ đã gạt.
+- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ không được dùng; sự vụ đi tiếp ở cấp xã như mọi
+  vị trí cấp xã (bàn trực gọi lại để chốt nhà). Mã sau PR #46 chưa làm điều này: ghim được xét trước tên xã nên sự vụ
+  vào `NEED_INFO` chờ người (an toàn, nhưng chậm hơn); phần giải tiếp bằng tên xã còn ở T018.
 - **Hai thao tác cùng lúc trên một sự vụ** (người chỉ huy duyệt trong khi tin mới làm xếp lại): các chuyển chạy
   tuần tự dưới một khóa của kho; chuyển sau được kiểm trên trạng thái đã đổi, không còn hợp lệ thì bị từ chối
   và không ghi nhật ký.
@@ -258,8 +269,8 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 - **FR-006**: Chỉ con người được đưa sự vụ vào `REJECTED` (I6) (AC-F01-07).
 - **FR-007**: Hệ thống KHÔNG ĐƯỢC tự hạ mức của sự vụ đang P1; lần xếp lại chỉ được giữ hoặc nâng mức, kể cả khi độ tin cậy giảm vì tin bị nghi sai hoặc tin chia sẻ lại (độ tin cậy không bao giờ làm rơi một ca nguy hiểm tính mạng, theo #13 mục 6.2 và mục 8), và mọi lần hạ P1 phải do người có vai trò làm, kèm lý do, được ghi nhật ký (I3, AG4) (AC-F01-14, AC-F01-15).
 - **FR-008**: Mọi hợp đồng PHẢI cấm trường lạ và có kiểm tra ngữ nghĩa; P1 do hệ thống đặt phải có luật tính mạng; P1 do người đặt phải có lý do ghi đè (AC-F01-02, AC-F01-13, AC-F01-25).
-- **FR-009**: Hợp đồng mang tọa độ PHẢI từ chối tọa độ ngoài vùng hoạt động đã cấu hình với thông báo có cụm "hỏi lại người dân"; chưa cấu hình vùng thì so với khung lãnh thổ Việt Nam (AC-F01-03, AC-F01-11).
-- **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng cho việc gì; nếu tin không còn thông tin vị trí nào khác thì sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí; nếu tin còn tên xã hoặc thôn trong địa bàn thì sự vụ đi tiếp ở độ phân giải đó (AC-F01-12).
+- **FR-009**: Hợp đồng vị trí PHẢI mang kết quả kiểm vùng hoạt động đã cấu hình; vị trí ngoài vùng KHÔNG ĐƯỢC dùng để điều đội và yêu cầu đã trích PHẢI ghi thiếu `location` để hỏi lại người dân; chưa cấu hình vùng thì không kết luận "ngoài vùng"; tọa độ ngoài lãnh thổ Việt Nam bị từ chối với thông báo có cụm "hỏi lại người dân" (AC-F01-03, AC-F01-11).
+- **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng để điều đội hay đưa vào báo cáo ra ngoài; nếu tin không còn thông tin vị trí nào khác thì sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí; nếu tin còn tên xã hoặc thôn trong địa bàn thì sự vụ đi tiếp ở độ phân giải đó (AC-F01-12).
 - **FR-011**: Khi vị trí không rõ, danh sách trường còn thiếu của yêu cầu PHẢI chứa `location` (AC-F01-03).
 - **FR-012**: Lõi miền PHẢI cung cấp phép kiểm I4 (P1 quá T phút chưa `ASSIGNED` hoặc `ESCALATED`) và I5 (tin báo hộ quá X giờ chưa xác nhận thì `STALE`); T và X là tham số cấu hình theo địa bàn; mỗi sự vụ quá hạn chỉ sinh một cảnh báo (AC-F01-16, AC-F01-17).
 - **FR-013**: Sự vụ mới PHẢI bắt đầu ở `RECEIVED` (AC-F01-09).
@@ -276,7 +287,7 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 - **Bằng chứng (`EvidenceItem`)**: loại bằng chứng, kết quả gọi lại (chỉ có ở loại gọi lại).
 - **Bản ghi nhật ký (`DecisionLogEntry`)**: số thứ tự, tác nhân, hành động (ví dụ đổi trạng thái từ A sang B), dữ liệu kèm, băm trước và băm của chính nó.
 - **Tác nhân**: loại (người, hệ thống, mô hình), mã, vai trò (`truc_xa`, `chi_huy`, `doi_truong`, `quan_tri`).
-- **Vùng hoạt động (mới)**: tập khung bao của các tỉnh mà bản triển khai phục vụ, cộng biên đệm.
+- **Vùng hoạt động (mới)**: hợp các khung bao huyện cũ hợp thành những tỉnh mà bản triển khai phục vụ (D7); không có biên đệm riêng.
 
 ## Hợp đồng dữ liệu vào/ra
 
@@ -284,12 +295,12 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 |---|---|---|---|
 | Vào, ra | `Incident` (vai trò `VerifiedIncident`) | state, triage, evidence, requests, first_reported_at, last_update_at, last_confirmed_at, assigned_team_id | Có sẵn: cấm trường lạ, kiểm khi gán. GĐ1: thời điểm cập nhật cuối không trước thời điểm báo đầu tiên; trạng thái chỉ đổi qua hàm chuyển |
 | Vào, ra | `TriageDecision` | category, rule_hits, decided_by, override_reason, abstained, evidence_ids | Có sẵn: P1 do hệ thống phải có luật tính mạng; người đặt phải có lý do; tự từ chối thì mức là chờ người duyệt; phải trích ít nhất một bằng chứng |
-| Vào | `ExtractedRequest` | location, missing_fields, contact_ref, source, reporter_is_victim, says_already_safe | Có sẵn: vị trí không rõ thì thiếu `location`; nạn nhân không thể vừa mắc kẹt vừa an toàn. GĐ0: tọa độ ngoài vùng hoạt động thì từ chối, hỏi lại |
-| Vào | `Location` | lat, lon, resolution, confidence | Có sẵn: vĩ độ và kinh độ đi cặp; có tọa độ thì độ phân giải không thể là không rõ; ngoài lãnh thổ thì từ chối. GĐ0: ngoài vùng hoạt động thì từ chối |
+| Vào | `ExtractedRequest` | location, missing_fields, contact_ref, source, reporter_is_victim, says_already_safe | Có sẵn: vị trí không rõ thì thiếu `location`; nạn nhân không thể vừa mắc kẹt vừa an toàn. GĐ0 (có từ PR #46): vị trí ngoài vùng hoạt động cũng tính là thiếu `location`, để hỏi lại |
+| Vào | `Location` | lat, lon, resolution, confidence, in_area, uncertainty_m | Có sẵn: vĩ độ và kinh độ đi cặp; có tọa độ thì độ phân giải không thể là không rõ; ngoài lãnh thổ thì từ chối. GĐ0 (có từ PR #46): chưa có tọa độ thì không có kết quả kiểm vùng hay bán kính bất định; ngoài vùng hoạt động thì không dùng được để điều đội |
 | Vào | `EvidenceItem` | type, callback_result | Có sẵn: chỉ bằng chứng gọi lại mới có kết quả gọi lại, và bắt buộc phải có |
 | Ra | `DecisionLogEntry` | seq, actor_kind, actor_id, action, payload (lý do, vai trò), prev_hash, hash | GĐ1: băm trước và băm là chuỗi 64 ký tự thập lục phân; số thứ tự không âm |
 | Vào | `IncidentState`, `Priority`, `ActorKind`, `Role`, `CallbackResult` | từ vựng nghiệp vụ | Giá trị khớp lược đồ lưu trữ và kiểu dữ liệu của giao diện |
-| Vào | `OperatingArea` (mới) | các khung bao tỉnh hoạt động, biên đệm | Khung hợp lệ (cận dưới nhỏ hơn cận trên) và nằm trong lãnh thổ Việt Nam |
+| Vào | `OperatingArea` (mới) | khung bao các huyện cũ của tỉnh hoạt động, bán kính cỡ xã | Có từ PR #46. Không có dữ liệu vùng thì không kết luận ngoài vùng; mọi tâm xã, vị trí đội và tọa độ trong kịch bản của tỉnh đều nằm trong vùng |
 | Kiểm kê | `RawMessage`, `Team`, `DispatchPlan`, `Assignment`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict` | toàn bộ | GĐ1: mỗi hợp đồng có ít nhất một kiểm tra ngữ nghĩa và một kiểm thử sai nghĩa (AC-F01-25) |
 | Kiểm kê | `SitRep`, `CAPAlert` (mới, F17 thêm) | do F17 định nghĩa | F01 chỉ kiểm kê sự có mặt và việc cấm trường lạ |
 
@@ -408,7 +419,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
     F11 tham chiếu việc này, không làm lại. Nếu trưởng nhóm giao điểm gọi cho F11 thì F01 chỉ giữ hàm thuần.
   - F08 (chủ: Tiến) sở hữu bước định vị; F01 chỉ thêm bản vá tối thiểu để kiểm tra vùng hoạt động không làm
     mất tin. Khung bao địa bàn dùng chung một nguồn với phần đang làm — nhánh tích hợp bản đồ (tên nhánh ở
-    plan.md), không định nghĩa khung thứ hai.
+    plan.md), không định nghĩa khung thứ hai: theo D7, nhánh đó dùng định nghĩa vùng đã gộp ở PR #46 khi gộp (F08-T001).
   - F14 (chủ: Tiến) hiển thị đầy đủ cảnh báo thiếu đội trong bảng điều động; F01 chỉ thêm thông báo nổi tối
     thiểu. F12 hiển thị lỗi chuyển bằng tiếng Việt.
   - F17 (PR #9): khi không còn sự vụ nào ở `ESCALATED`, lỗi "báo cáo tình hình bỏ sót P1 ở `ESCALATED`" không
@@ -432,7 +443,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 
 ## Giả định (Assumptions)
 
-- Mỗi bản triển khai GĐ0 phục vụ một tỉnh (Đắk Lắk sau sắp xếp), nên vùng hoạt động là một khung bao cộng biên đệm.
+- Mỗi bản triển khai GĐ0 phục vụ một tỉnh (Đắk Lắk sau sắp xếp), nên vùng hoạt động là hợp các khung bao huyện cũ của tỉnh đó (D7).
 - T của I4 giữ giá trị cấu hình hiện tại là 30 phút cho GĐ0 [Mục tiêu], vì kịch bản demo đã tập với giá trị này; đề án ghi mặc định 10 phút. Trưởng nhóm quyết giá trị cho GĐ1 (xem research.md).
 - X của I5 là 6 giờ [Mục tiêu].
 - Danh tính và vai trò tác nhân do lớp xác thực cung cấp (F26); GĐ0 dùng tài khoản demo có vai trò.
@@ -445,7 +456,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 |---|---|---|---|
 | AC-F01-01 | Một phần | `backend/src/cuunan/domain/state_machine.py:59-62` kiểm bảng chuyển trước khi đổi trạng thái và ghi ở dòng 84-96; `backend/tests/test_state_machine.py::test_illegal_transition_rejected` chỉ thử `RECEIVED → ASSIGNED` và không đếm bản ghi | T004 |
 | AC-F01-02 | Đạt | `backend/src/cuunan/domain/models.py:182-191`; `backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule` | — |
-| AC-F01-03 | Một phần | `backend/src/cuunan/domain/models.py:92-100` chỉ so khung lãnh thổ Việt Nam; `backend/src/cuunan/domain/models.py:134-142`; `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected`; `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged` | T013, T016, T017 |
+| AC-F01-03 | Đạt | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/domain/models.py` dòng 104-121 (trường `in_area`; `usable` sai khi ngoài vùng) và dòng 150-159 (ngoài vùng tính là thiếu `location`); `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged`; `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected`; kiểm thử mới nằm trên nhánh tích hợp, chưa có trên nhánh spec này nên ghi tên tệp trần: `test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing`, `test_models.py::TestLocation::test_out_of_area_coordinates_are_not_usable`, `test_location_area.py::test_operator_pin_outside_the_area_is_refused` | — |
 | AC-F01-04 | Chưa | — | T028, T031 |
 | AC-F01-05 | Đạt | `backend/src/cuunan/domain/state_machine.py:63-65`; `backend/tests/test_state_machine.py::test_i1_only_commander_assigns` | — |
 | AC-F01-06 | Đạt | `backend/src/cuunan/domain/state_machine.py:66-68`; `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | — |
@@ -453,8 +464,8 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-08 | Đạt | `backend/src/cuunan/domain/state_machine.py:84-96`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | — |
 | AC-F01-09 | Một phần | `backend/src/cuunan/service/center.py:198-200` mọi bước đi qua hàm chuyển, trừ phép gán thẳng ở `backend/src/cuunan/service/center.py:293`; sự vụ mới được tạo ở `CLUSTERED` tại `backend/src/cuunan/fusion/dedup.py:236` và `backend/src/cuunan/domain/models.py:200` | T005, T008 |
 | AC-F01-10 | Một phần | Đối chiếu lại ở merge `756a361` (PR #46, nhánh `feat/khung-du-an`): `backend/src/cuunan/domain/state_machine.py` dòng 74-77 chặn mọi tác nhân không phải người chỉ huy vào `ESCALATED` với mã I4; `backend/src/cuunan/service/center.py` dòng 916-919 và 944-963 giữ P1 thiếu đội ở `TRIAGED`, ghi một bản ghi `ALERT:P1_KHONG_DU_DOI` và phát một sự kiện `alert`. Kiểm thử nằm trên `feat/khung-du-an`, chưa có trên nhánh spec này nên ghi tên tệp trần: `test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`, `test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`, `test_p1_no_team.py::test_system_never_escalates_on_its_own`. Còn thiếu: ca tác nhân mô hình; thông báo nổi trên bàn trực (đang ở PR #47) | T006, T007, T011 |
-| AC-F01-11 | Chưa | — | T013, T016 |
-| AC-F01-12 | Chưa | — | T014, T018 |
+| AC-F01-11 | Một phần | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/geo/locate.py` dòng 70-81 đặt kết quả kiểm vùng cho ghim; kiểm thử trên nhánh tích hợp, ghi tên tệp trần: `test_location_area.py::test_gps_inside_and_outside_the_area` (ghim 21.0285, 105.8542 ngoài vùng), `test_location_area.py::test_points_in_the_merged_province_are_in_area` (điểm 12.8896, 109.257 trong vùng), `test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing`. Chưa có kiểm thử trên đúng tin không dấu của tiêu chí | T013 |
+| AC-F01-12 | Một phần | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/service/center.py` đưa tin có ghim ngoài vùng vào `NEED_INFO` với lý do "Vị trí ngoài địa bàn — cần xác minh", gửi mẫu `HOI_VI_TRI` và không đưa sự vụ vào phương án nào; kiểm thử trên nhánh tích hợp, ghi tên tệp trần: `test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed` (dùng ghim ở Hà Nội, chưa phải tin và ghim của tiêu chí). Tin có cả ghim ngoài vùng và tên xã trong địa bàn chưa đi tiếp ở cấp xã | T014, T018 |
 | AC-F01-13 | Đạt | `backend/src/cuunan/domain/models.py:189-190`; `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | — |
 | AC-F01-14 | Chưa | — | T020, T021, T022, T023 |
 | AC-F01-15 | Một phần | Cổng chính sách đạt: `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:13-27`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1` (hệ thống và mô hình bị chặn); `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; nhật ký: mã ghi `PRIORITY_OVERRIDE` có mã người, vai trò, mức cũ, mức mới, lý do ở `backend/src/cuunan/service/center.py:504-515`, nhưng `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward` chỉ khẳng định `from == "P1"`, chưa khẳng định tác nhân, mức mới và lý do | T050 |

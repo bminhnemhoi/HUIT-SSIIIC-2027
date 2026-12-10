@@ -30,7 +30,9 @@ chặn gán thẳng. GĐ1 thêm kiểm thử thuộc tính (thư viện chuẩn 
 `ALLOWED_ACTORS`, hai chuyển ra khỏi `ESCALATED`, khóa gán trạng thái lúc chạy, ghi nhật ký nguyên tử và đủ
 kiểm tra ngữ nghĩa cho 15 hợp đồng.
 
-**Cập nhật tối 10/12 (sau khi PR #46 gộp, merge `756a361`)**: việc (2) đã xong (T009, T010). Theo D3, bảng chuyển trên
+**Cập nhật tối 10/12 (sau khi PR #46 gộp, merge `756a361`)**: việc (2) đã xong (T009, T010). Việc (3) đã xong ở phần
+lõi miền (T016, T017) theo D7 với thiết kế khác: một `OperatingArea` ở `geo/area.py` dựng từ `operating_provinces`,
+`Location` mang `in_area` thay vì ném lỗi, không dùng ngữ cảnh kiểm tra (research.md R-02, data-model.md mục 1.1–1.3). Theo D3, bảng chuyển trên
 nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESCALATED → RESOLVED`); T036 chốt bộ chuyển cuối ở GĐ1.
 
 ## Bối cảnh kỹ thuật (Technical Context)
@@ -82,13 +84,13 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
 | CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Giao đội chỉ qua người chỉ huy (`backend/src/cuunan/domain/state_machine.py:63-65`, `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`); vào `ESCALATED` chỉ người chỉ huy (T009, xong ở PR #46: `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`); hạ P1 chỉ người (T022, T023, `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1`). Mã hiện tại vi phạm ở `center.py:618-622` và `center.py:322-342`; T009, T010 đã sửa vị trí thứ nhất (PR #46, merge `756a361`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`), T022, T023 sửa vị trí thứ hai trong GĐ0 |
-| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | Validator hiện có ở `backend/src/cuunan/domain/models.py:92-100`, `:134-142`, `:182-191`; thêm kiểm tra vùng hoạt động (T016, `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back`); GĐ1 đủ 15 hợp đồng (T043, T044, T045, `backend/tests/test_models.py::test_contract_inventory`) |
+| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | Validator hiện có ở `backend/src/cuunan/domain/models.py:92-100`, `:134-142`, `:182-191`; thêm kiểm tra vùng hoạt động (T016, xong ở PR #46: `backend/tests/test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing`); GĐ1 đủ 15 hợp đồng (T043, T044, T045, `backend/tests/test_models.py::test_contract_inventory`) |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | Mọi bước đi qua `_walk()` (`backend/src/cuunan/service/center.py:198-200`) trừ phép gán ở `center.py:293`; T008 bỏ phép gán, T005 thêm `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine`; GĐ1 khóa lúc chạy (T040, `backend/tests/test_state_machine.py::test_direct_state_assignment_raises`) |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F01 không gọi LLM; `keep_p1_floor()` là hàm tất định; tác nhân `MODEL` không vào được `ASSIGNED`, `REJECTED`, `ESCALATED` (GĐ0) và không chuyển được gì (GĐ1, `backend/tests/test_state_machine.py::test_actor_matrix`) |
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | KHÔNG ÁP DỤNG | F01 không thêm tác dụng phụ ra ngoài. Cảnh báo thiếu đội là sự kiện nội bộ cho bàn trực. Tin hỏi lại vị trí ở AC-F01-12 dùng lại mẫu đã duyệt `HOI_VI_TRI` qua đường gửi hiện có `CommandCenter._send()` (`center.py:377`), đã đi qua cổng chính sách; đường này thuộc F05, F16, F18 |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | `transition()` ghi đúng một bản ghi (`backend/src/cuunan/domain/state_machine.py:84-96`, `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`); giữ sàn P1 ghi trong bản ghi `TRIAGE` sẵn có, không thêm bản ghi; cảnh báo thiếu đội ghi một bản ghi `ALERT:P1_KHONG_DU_DOI` (T010); GĐ1 ghi nguyên tử (T041, `backend/tests/test_state_machine.py::test_failed_ledger_append_keeps_state`) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Lõi miền không cần mạng; vùng hoạt động đọc từ `backend/src/cuunan/config.py`; mọi kiểm thử chạy ở `CUUNAN_MODE=OFFLINE` (`specs/001-domain-state-machine/quickstart.md`); số chưa đo trong spec đều có [Mục tiêu] |
-| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Không thêm trường cá nhân; bản ghi gạt tọa độ chỉ ghi cờ `out_of_area` và khoảng cách làm tròn tới km, không chép lại tọa độ (T018); kiểm thử hiện có `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` vẫn phải xanh |
+| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Không thêm trường cá nhân; theo D7 tọa độ ngoài vùng được giữ trong `Location` của sự vụ như mọi tọa độ khác (đã có trước F01), chỉ thêm cờ `in_area` và bán kính; ghim ngoài vùng của người trực bị từ chối trước khi ghi nhật ký; bản ghi `SET_LOCATION` còn chép tọa độ thô là việc của F02 (F02-T027); kiểm thử hiện có `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` vẫn phải xanh |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` không đổi kết quả; hypothesis (MPL-2.0) không dùng |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Thuật ngữ và mã của đội; dữ liệu kiểm thử tổng hợp (số 0900000xxx); T046 ghi khai báo vào `docs/KHAI-BAO-SU-DUNG-AI.md` |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | 25/25 AC có dòng trong ma trận của `specs/001-domain-state-machine/tasks.md`; mỗi story có mục kiểm thử đứng trước cài đặt; kiểm thử thuộc tính (mức NÊN của nguyên tắc XI) làm ở GĐ1 như danh mục tính năng (`backend/tests/test_state_machine_property.py`, mới) |
@@ -119,9 +121,9 @@ specs/001-domain-state-machine/
 
 ```text
 backend/src/cuunan/domain/state_machine.py     # GĐ0: điều kiện ESCALATED, keep_p1_floor(); GĐ1: bộ chuyển cuối, ALLOWED_ACTORS, ghi nguyên tử
-backend/src/cuunan/domain/models.py            # GĐ0: OperatingArea (mới), kiểm vùng ở Location, ExtractedRequest; Incident bắt đầu ở RECEIVED
+backend/src/cuunan/domain/models.py            # GĐ0: Location.in_area, ExtractedRequest thiếu location khi ngoài vùng (PR #46); Incident bắt đầu ở RECEIVED
                                                # GĐ1: khóa gán state, validator cho 6 hợp đồng còn thiếu
-backend/src/cuunan/config.py                   # GĐ0: operating_bbox, operating_buffer_km
+backend/src/cuunan/geo/area.py                 # GĐ0: OperatingArea dựng từ operating_provinces của config.py (D7, PR #46)
 backend/src/cuunan/service/center.py           # GĐ0: bỏ gán thẳng (293), _retriage() gọi keep_p1_floor(), set_location() truyền vùng; step_propose() thôi tự leo thang (T010)
                                                # GĐ1: escalate(), return_to_queue(), resolve_escalated()
 backend/src/cuunan/fusion/dedup.py             # GĐ0: new_incident() tạo ở RECEIVED

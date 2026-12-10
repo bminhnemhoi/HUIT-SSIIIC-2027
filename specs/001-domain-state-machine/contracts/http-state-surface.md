@@ -19,8 +19,8 @@ F12, F13, F14 và kiểm thử đầu–cuối (Playwright) không bị bất ng
 
 | Điểm | Trước | Sau |
 |---|---|---|
-| `POST /api/incidents/{incident_id}/location` với tọa độ ngoài vùng hoạt động | 200, sự vụ nhận tọa độ | 409, `detail` có "hỏi lại người dân"; sự vụ không đổi |
-| `POST /api/messages` có ghim ngoài vùng | sự vụ có tọa độ sai, có thể được đề xuất điều đội | 201, có mã phiếu; sự vụ ở `NEED_INFO` nếu tin không có tên xã; người dân nhận mẫu `HOI_VI_TRI` |
+| `POST /api/incidents/{incident_id}/location` với tọa độ ngoài vùng hoạt động | 200, sự vụ nhận tọa độ | 409, `detail` có "ngoài địa bàn"; sự vụ không đổi (có từ PR #46) |
+| `POST /api/messages` có ghim ngoài vùng | sự vụ có tọa độ sai, có thể được đề xuất điều đội | 201, có mã phiếu; sự vụ ở `NEED_INFO`; `location.in_area` là `false`, tọa độ giữ để người trực xác minh nhưng không vào phương án nào; người dân nhận mẫu `HOI_VI_TRI` (có từ PR #46; tin còn tên xã trong địa bàn đi tiếp ở cấp xã là việc T018) |
 | `POST /api/dispatch/propose` khi P1 không có đội | sự vụ chuyển `ESCALATED` (tác nhân hệ thống) | sự vụ ở lại `TRIAGED`, nằm trong `unassigned` của phương án; phát SSE `alert` |
 | Tin mới làm xếp lại sự vụ P1 do hệ thống xếp | mức có thể tụt xuống P2, P3 | mức giữ P1; `rationale_vi` ghi đề xuất hạ mức |
 

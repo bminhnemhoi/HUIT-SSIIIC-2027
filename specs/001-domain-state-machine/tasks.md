@@ -72,15 +72,15 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T012 [US2] [GĐ0] [Vai E] [~1h] Kiểm thử hợp đồng TriageDecision, Location, ExtractedRequest, EvidenceItem — backend/tests/test_models.py — bằng chứng: backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule, ::TestTriageDecision::test_human_p1_without_rule_needs_reason, ::TestLocation::test_outside_vietnam_rejected, ::TestExtractedRequest::test_missing_location_and_contact_are_flagged
-- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-03 và AC-F01-11 với vùng Đắk Lắk: ghim 21.0285, 105.8542 bị từ chối có cụm hỏi lại người dân, ghim 12.8896, 109.2570 được nhận — backend/tests/test_models.py — DoD: test_out_of_area_coordinates_rejected_with_ask_back đỏ trên mã hiện tại
-- [ ] T014 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-12: tin cuu voi nuoc len toi noc có ghim 10.7769, 106.7009 thành sự vụ NEED_INFO có mã phiếu, có HOI_VI_TRI, không có trong phương án điều động — backend/tests/test_center_flow.py — DoD: test_out_of_area_pin_becomes_need_info đỏ trên mã hiện tại
+- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-11 trên đúng tin không dấu của tiêu chí với vùng Đắk Lắk: ghim 21.0285, 105.8542 cho vị trí ngoài vùng, không dùng được và ExtractedRequest thiếu location; ghim 12.8896, 109.2570 cho vị trí trong vùng, dùng được (phần AC-F01-03 đã có ở test_models.py trên feat/khung-du-an, xem T016) — backend/tests/test_location_area.py — DoD: test_old_names_with_out_of_area_pin_asks_again có trong tệp và xanh (khóa hồi quy, hành vi đã có từ PR #46)
+- [ ] T014 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-12: tin cuu voi nuoc len toi noc có ghim 10.7769, 106.7009 thành sự vụ NEED_INFO có mã phiếu, có HOI_VI_TRI, không có trong phương án điều động — backend/tests/test_center_flow.py — DoD: test_out_of_area_pin_becomes_need_info có trong tệp và xanh (hành vi đã có từ PR #46 với ghim Hà Nội ở test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed)
 
 ### Cài đặt
 
 - [x] T015 [US2] [GĐ0] [Vai B] [~2h] Validator ngữ nghĩa của TriageDecision, Location, ExtractedRequest, EvidenceItem — backend/src/cuunan/domain/models.py — bằng chứng: backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule
-- [ ] T016 [US2] [GĐ0] [Vai B] [~1.5h] Giá trị OperatingArea, tham số operating_bbox và operating_buffer_km trong config.py, kiểm vùng trong validator của Location và ExtractedRequest qua ngữ cảnh kiểm tra; nếu nhánh feat/goong-geo đã gộp trước thì lấy khung từ AdminResolver.operating_bbox() của nhánh đó thay cho khung cấu hình, không giữ hai định nghĩa địa bàn — backend/src/cuunan/domain/models.py — DoD: T013 xanh; mọi ca cũ của test_models.py xanh; chỉ còn một nguồn khung bao địa bàn trong mã
-- [ ] T017 [US2] [GĐ0] [Vai B] [~0.5h] Ghim của người trực dựng Location với ngữ cảnh vùng hoạt động; tọa độ ngoài vùng trả 409 và sự vụ không đổi — backend/src/cuunan/service/center.py — DoD: test_operator_pin_unblocks_need_info vẫn xanh; thêm một ca ghim ngoài vùng trong test_center_flow.py
-- [ ] T018 [US2] [GĐ0] [Vai D] [~1h] Bản vá tối thiểu ở bước định vị (F08 sở hữu bước này): gạt tọa độ ngoài vùng, giải tiếp bằng tên xã hoặc để khong_ro, ghi cờ out_of_area không chép tọa độ; đối chiếu nhánh feat/goong-geo trước khi gộp (nhánh đó không sửa locate.py nhưng sửa service/center.py) — backend/src/cuunan/geo/locate.py — DoD: T014 xanh; test_geo.py xanh; không lời gọi nào dựng Location trong locate.py ném lỗi ra ngoài
+- [x] T016 [US2] [GĐ0] [Vai B] [~1.5h] Một định nghĩa vùng hoạt động theo D7: giá trị OperatingArea dựng từ Settings.operating_provinces bằng hợp các khung bao huyện cũ của tỉnh mới (không có tham số operating_bbox, operating_buffer_km, không kiểm qua ngữ cảnh kiểm tra); Location mang in_area và uncertainty_m, Location.usable sai khi in_area là False; ExtractedRequest ghi thiếu location khi vị trí ngoài vùng — backend/src/cuunan/geo/area.py — bằng chứng: backend/tests/test_models.py::TestLocation::test_out_of_area_coordinates_are_not_usable, backend/tests/test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing (thay cho kiểm thử của T013 ở phần AC-F01-03); backend/tests/test_location_area.py::test_points_in_the_merged_province_are_in_area, ::test_points_in_other_provinces_are_out_of_area, ::test_no_place_we_ship_is_ever_called_out_of_area, ::test_area_is_unknown_when_no_operating_province; mã ở geo/area.py:47-61, domain/models.py:104-121 và :150-159, config.py:57 (merge 756a361); commit 761e9ac, 0022d70, gộp qua PR #46 (merge 756a361), CI xanh nên các ca cũ của test_models.py xanh. Trên feat/khung-du-an chỉ có một nguồn vùng; AdminResolver.operating_bbox() của feat/goong-geo phải gọi OperatingArea khi nhánh đó gộp (F08-T001)
+- [x] T017 [US2] [GĐ0] [Vai B] [~0.5h] Ghim của người trực kiểm OperatingArea trước khi đổi gì; tọa độ ngoài vùng ném ValueError có cụm ngoài địa bàn, API trả 409 và sự vụ không đổi — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_location_area.py::test_operator_pin_outside_the_area_is_refused (sự vụ vẫn NEED_INFO, không nhận tọa độ), backend/tests/test_location_area.py::test_incident_views_carry_radius_and_area_verdict (API trả 409); backend/tests/test_center_flow.py::test_operator_pin_unblocks_need_info vẫn có và xanh; mã ở center.py:807-818, api/main.py:178-181 (merge 756a361); commit 0022d70, gộp qua PR #46 (merge 756a361). Lệch DoD cũ: ca ghim ngoài vùng nằm ở test_location_area.py thay vì test_center_flow.py
+- [ ] T018 [US2] [GĐ0] [Vai D] [~1h] Bản vá tối thiểu ở bước định vị (F08 sở hữu bước này): tin có ghim ngoài vùng mà còn tên xã trong địa bàn thì giải tiếp bằng tên xã (FR-010); từ PR #46 ghim được xét trước và giữ trong Location với in_area sai (D7), sự vụ vào NEED_INFO; đối chiếu nhánh feat/goong-geo trước khi gộp (nhánh đó không sửa locate.py nhưng sửa service/center.py) — backend/src/cuunan/geo/locate.py — DoD: T014 xanh; test_geo.py xanh; không lời gọi nào dựng Location trong locate.py ném lỗi ra ngoài
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -229,9 +229,7 @@ Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị c�
 - T011 · Vai D · ~0.5h · thông báo nổi P1_KHONG_DU_DOI
 - T013 · Vai E · ~0.5h · kiểm thử tọa độ ngoài vùng
 - T014 · Vai E · ~0.5h · kiểm thử ghim ngoài vùng thành NEED_INFO
-- T016 · Vai B · ~1.5h · OperatingArea và kiểm vùng trong hợp đồng
-- T017 · Vai B · ~0.5h · ghim của người trực có ngữ cảnh vùng
-- T018 · Vai D · ~1h · bước định vị gạt tọa độ ngoài vùng
+- T018 · Vai D · ~1h · bước định vị giải tiếp bằng tên xã khi ghim ngoài vùng
 - T005 · Vai E · ~0.5h · kiểm thử tĩnh gán thẳng trạng thái
 - T008 · Vai B · ~0.5h · sự vụ mới bắt đầu ở RECEIVED
 - T004 · Vai E · ~0.5h · kiểm thử TRIAGED sang ASSIGNED
@@ -241,8 +239,8 @@ Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị c�
 - T047 · Vai E · ~0.5h · quickstart OFFLINE
 - T048 · Vai B · ~0.5h · cập nhật Hiện trạng
 
-Tải theo vai: Vai B 4,5h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 12,5h cho 20 việc. Phần không được cắt (ba lỗi an
-toàn: T020–T023, T006, T007) là 4,5h, trong đó Vai B 1,5h; T009 và T010 đã xong (PR #46, merge 756a361). Vai B còn việc GĐ0 ở F02, F03,
+Tải theo vai: Vai B 2,5h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 10,5h cho 18 việc. Phần không được cắt (ba lỗi an
+toàn: T020–T023, T006, T007) là 4,5h, trong đó Vai B 1,5h; T009, T010, T016, T017 đã xong (PR #46, merge 756a361). Vai B còn việc GĐ0 ở F02, F03,
 F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt theo thứ tự ưu tiên ở trên.
 
 ### GĐ1 (13/12 → 07/01)
@@ -277,7 +275,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 |---|---|---|
 | AC-F01-01 | `backend/tests/test_state_machine.py::test_triaged_to_assigned_rejected_without_ledger_entry`; `backend/tests/test_state_machine.py::test_illegal_transition_rejected` | T004 |
 | AC-F01-02 | `backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule` | T012 |
-| AC-F01-03 | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back`; `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged` | T013 |
+| AC-F01-03 | `backend/tests/test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing`; `backend/tests/test_models.py::TestLocation::test_out_of_area_coordinates_are_not_usable`; `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged`; `backend/tests/test_location_area.py::test_operator_pin_outside_the_area_is_refused` | T016, T017 |
 | AC-F01-04 | `backend/tests/test_state_machine_property.py::test_random_walks_keep_invariants` | T028 |
 | AC-F01-05 | `backend/tests/test_state_machine.py::test_i1_only_commander_assigns` | T003 |
 | AC-F01-06 | `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | T003 |
@@ -285,7 +283,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 | AC-F01-08 | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | T003 |
 | AC-F01-09 | `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine` | T005 |
 | AC-F01-10 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` | T006, T007, T009, T010, T011 |
-| AC-F01-11 | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back` | T013 |
+| AC-F01-11 | `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again`; `backend/tests/test_location_area.py::test_gps_inside_and_outside_the_area` | T013, T016 |
 | AC-F01-12 | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` | T014 |
 | AC-F01-13 | `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | T012 |
 | AC-F01-14 | `backend/tests/test_state_machine.py::test_keep_p1_floor_unit`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1` | T020, T021 |
@@ -305,7 +303,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 
 - **Phase 1–2**: không có việc mở; T001, T002 đã xong.
 - **User Story 1**: không phụ thuộc story khác của F01. T009 và T010 vào cùng một commit. Tên loại cảnh báo `P1_KHONG_DU_DOI` được đề nghị cho F03 trong góp ý duyệt PR #7 (F03 dùng lại bản sửa này cho kiểm thử đề xuất lại). T011 cần T010. F14 làm phần hiển thị đầy đủ.
-- **User Story 2**: T017 và T018 cần T016. T018 chạm `geo/locate.py` (F08); Vai D đối chiếu với nhánh feat/goong-geo trước khi gộp để tránh xung đột. Nhánh đó sửa `service/center.py` khá nhiều (đang làm), nên T008, T010, T017, T023 rebase lên nhánh đó nếu nhánh gộp trước.
+- **User Story 2**: T017 và T018 cần T016 (T016, T017 xong ở PR #46). T018 chạm `geo/locate.py` (F08); Vai D đối chiếu với nhánh feat/goong-geo trước khi gộp để tránh xung đột. Nhánh đó sửa `service/center.py` khá nhiều (đang làm), nên T008, T010, T017, T023 rebase lên nhánh đó nếu nhánh gộp trước.
 - **User Story 3**: T023 cần T022. Không phụ thuộc US1, US2; nên làm đầu tiên vì rủi ro demo cao nhất. Phối hợp F11 (chủ: Tiến): spec F11 tham chiếu T023, không sửa `_retriage` lần thứ hai.
 - **User Story 4**: T025 độc lập; T027 chờ quyết định của Vai A.
 - **User Story 5**: cần US1 xong (điều kiện `ESCALATED`) để bộ kiểm độc lập không báo nhầm; T031 cần T028, T029.
@@ -319,7 +317,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 Sáng 11/12, ba người cùng lúc:
   Vai E: T020, T021 (test_state_machine.py, test_center_flow.py) rồi T006, T007, T013, T014, T050
   Vai B: T022 → T023 → T009 + T010 (một commit) → T016 → T017 → T008
-  Vai D: T018 (geo/locate.py) sau khi T016 có giá trị OperatingArea; T011 (web/src/lib/events.tsx) sau T010
+  Vai D: T018 (geo/locate.py), OperatingArea đã có từ PR #46; T011 (web/src/lib/events.tsx) sau T010
 GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và T041 chạm hai tệp khác nhau.
 ```
 

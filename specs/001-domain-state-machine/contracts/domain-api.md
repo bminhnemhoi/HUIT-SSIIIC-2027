@@ -54,39 +54,41 @@ Hàm thuần, không đọc đồng hồ, không ghi nhật ký. Bảng quyết 
 (`CommandCenter._retriage()`) ghi cờ trả về vào dữ liệu kèm của bản ghi `TRIAGE`. Kiểm thử:
 `backend/tests/test_state_machine.py::test_keep_p1_floor_unit` (mới).
 
-## 3. Vùng hoạt động
+## 3. Vùng hoạt động (theo D7, có từ PR #46)
 
 ```python
-# backend/src/cuunan/domain/models.py (mới, GĐ0)
-class OperatingArea:  # giá trị bất biến
-    boxes: tuple[tuple[float, float, float, float], ...]
-    buffer_km: float
-    label: str
-    def contains(self, lat: float, lon: float) -> bool: ...
-    def distance_km(self, lat: float, lon: float) -> float: ...
+# backend/src/cuunan/geo/area.py
+Box = tuple[float, float, float, float]  # lat_min, lon_min, lat_max, lon_max
 
-OPERATING_AREA_KEY = "operating_area"  # khóa trong ngữ cảnh kiểm tra của Pydantic
+@dataclass(frozen=True, slots=True)
+class OperatingArea:
+    boxes: tuple[Box, ...] = ()
+    commune_radius_m: Mapping[str, float]
+    fallback_radius_m: float
+    def contains(self, lat: float, lon: float) -> bool | None: ...  # None: không có dữ liệu vùng
+    def radius_of(self, ward_code: str | None) -> float: ...
 
-# backend/src/cuunan/config.py (mới, GĐ0)
-class Settings:
-    operating_bbox: list[tuple[float, float, float, float]]
-    operating_buffer_km: float
-    def operating_area(self) -> OperatingArea | None: ...  # None khi operating_bbox rỗng
+def operating_area(provinces: Iterable[str]) -> OperatingArea: ...  # gọi với Settings.operating_provinces
+
+# backend/src/cuunan/domain/models.py
+class Location:
+    uncertainty_m: float | None
+    in_area: bool | None
+    @property
+    def usable(self) -> bool: ...  # có tọa độ, in_area không phải False, độ phân giải dưới cấp xã
 ```
 
-Cách dùng ở nơi dựng hợp đồng:
-
-```python
-area = settings.operating_area()
-ctx = {OPERATING_AREA_KEY: area} if area is not None else {}
-loc = Location.model_validate({"lat": lat, "lon": lon, "resolution": "toa_do", "confidence": 0.9}, context=ctx)
-```
+Bước định vị và bộ điều phối lấy vùng qua `AdminResolver.area`. Nhánh `feat/goong-geo` có `AdminResolver.operating_bbox()`
+riêng; khi gộp, hàm đó dùng `OperatingArea` (F08-T001), không giữ định nghĩa thứ hai.
 
 | Bảo đảm | Kiểm thử |
 |---|---|
-| Tọa độ ngoài vùng (đã nới biên) → `ValidationError` có cụm "hỏi lại người dân" | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back` (mới) |
-| Tọa độ trong vùng → hợp lệ | như trên |
-| Không truyền ngữ cảnh → chỉ kiểm khung lãnh thổ như cũ | `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected` |
+| Điểm trong tỉnh mới, kể cả phần tỉnh cũ đã nhập, thì `contains` đúng; điểm ở tỉnh khác thì sai | `backend/tests/test_location_area.py::test_points_in_the_merged_province_are_in_area`, `::test_points_in_other_provinces_are_out_of_area` |
+| Không điểm nào của tỉnh (tâm xã, vị trí đội, tọa độ kịch bản S1) bị coi là ngoài vùng | `backend/tests/test_location_area.py::test_no_place_we_ship_is_ever_called_out_of_area` |
+| Chưa cấu hình tỉnh thì `contains` trả `None` | `backend/tests/test_location_area.py::test_area_is_unknown_when_no_operating_province` |
+| `in_area = False` thì `usable` sai và `ExtractedRequest` ghi thiếu `location` | `backend/tests/test_models.py::TestLocation::test_out_of_area_coordinates_are_not_usable`, `backend/tests/test_models.py::TestExtractedRequest::test_out_of_area_location_counts_as_missing` |
+| Tọa độ ngoài lãnh thổ thì `ValidationError` có cụm "hỏi lại người dân" | `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected` |
+| Ghim của người trực ngoài vùng thì `ValueError` có cụm "ngoài địa bàn", sự vụ không đổi | `backend/tests/test_location_area.py::test_operator_pin_outside_the_area_is_refused` |
 
 ## 4. Hàm theo thời gian
 

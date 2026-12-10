@@ -19,7 +19,12 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
 
 ## R-02. Kiểm tra vùng hoạt động
 
-- **Quyết định**:
+- **Cập nhật (D7, PR #46, merge `756a361`)**: quyết định dưới đây bị thay. Mã đã gộp dựng một `OperatingArea` duy nhất ở
+  `backend/src/cuunan/geo/area.py` từ `Settings.operating_provinces` (hợp các khung bao huyện cũ, không biên đệm),
+  `Location` mang `in_area` thay vì ném lỗi, và `ExtractedRequest` tính vị trí ngoài vùng là thiếu `location`. Lý do
+  chọn đánh dấu thay vì từ chối: giữ tọa độ gốc để người trực xác minh và không mất tin; không cần truyền ngữ cảnh ở
+  từng nơi dựng `Location` (rủi ro đã biết của thiết kế cũ). Chi tiết ở data-model.md mục 1.1–1.3.
+- **Quyết định (bản 10/12 sáng, đã thay)**:
   - Thêm giá trị bất biến `OperatingArea` trong `backend/src/cuunan/domain/models.py`: danh sách khung bao
     `(lat_min, lat_max, lon_min, lon_max)` của từng tỉnh hoạt động và biên đệm `buffer_km`. Phương thức
     `contains(lat, lon)` cộng biên đệm đổi ra độ (vĩ độ: km / 111,32; kinh độ: km / (111,32 · cos vĩ độ)).
