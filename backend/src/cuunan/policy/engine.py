@@ -8,11 +8,14 @@ khi đang phát lại) để không lẫn giờ máy giữa các dòng khác.
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import logging
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from types import ModuleType
 
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
@@ -43,7 +46,28 @@ RULES: tuple[Rule, ...] = (
     pol_011_demo_reset.evaluate,
 )
 POLICY_VERSION = "policy-2026.12.11.4"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+# Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
+# tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
+POLICY_FINGERPRINTS: dict[str, str] = {
+    "policy-2026.12.11.4": "df7915c44c01d866c0717586e0a7c032b5a1d5d8f241f76030e9c11019d2a4eb",
+}
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
+
+
+def _rule_source(module: ModuleType) -> str:
+    """Mã nguồn của mô-đun luật, xuống dòng chuẩn hóa về LF (bản checkout trên Windows có thể là CRLF)."""
+    return inspect.getsource(module).replace("\r\n", "\n")
+
+
+def ruleset_fingerprint(rules: tuple[Rule, ...] = RULES) -> str:
+    """SHA-256 của mã luật và mã nguồn từng mô-đun luật, theo thứ tự đăng ký (đổi thứ tự cũng là đổi bộ luật)."""
+    digest = hashlib.sha256()
+    for rule in rules:
+        module = sys.modules[rule.__module__]
+        digest.update(f"{module.RULE_ID}\n{_rule_source(module)}\n".encode())
+    return digest.hexdigest()
+
+
 log = logging.getLogger(__name__)
 CRASH_REASON_VI = "Luật gặp lỗi khi xét hành động: chặn để an toàn, cần kiểm tra luật"
 

@@ -9,7 +9,8 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
   `truc_xa`, `chi_huy`; `.2` coi lý do toàn khoảng trắng hoặc ký tự vô hình là không có lý do ở POL-001, và bắt POL-005
   đòi lý do không rỗng khi bác bỏ; `.3` thêm POL-008 và nhánh `CHAN` của POL-006 cho mô hình; `.4` thêm POL-009), xem
   `POLICY_VERSION`. Mỗi lần thêm, sửa hay đổi mã một luật phải
-  nâng phiên bản (FR-019, AC-F18-18 của spec F18). `policy-2026.12.10` đã gắn với bộ luật trước lần đổi số D4 và
+  nâng phiên bản (FR-019, AC-F18-18 của spec F18). `POLICY_FINGERPRINTS` ghi dấu vân tay mã nguồn bộ luật của từng
+  phiên bản; `tests/policy/test_policy_version.py` đỏ khi mã luật đổi mà phiên bản không đổi, và in dấu mới cần ghi. `policy-2026.12.10` đã gắn với bộ luật trước lần đổi số D4 và
   với bộ luật của nhánh `feat/goong-geo`, nên không dùng lại; khi gộp nhánh đó phải đặt một phiên bản mới.
 - **Thêm luật:** dùng skill `.claude/skills/them-luat-chinh-sach/`. Mã luật mới lấy số trống tiếp theo trong
   [sổ đăng ký mã luật](#sổ-đăng-ký-mã-luật) ở cuối tệp này.

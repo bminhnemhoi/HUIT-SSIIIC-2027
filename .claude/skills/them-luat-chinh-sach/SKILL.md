@@ -19,6 +19,7 @@ Policy-as-code là lớp cho phép "quyết định type-safe" được kiểm c
 3. **Đăng ký** trong `backend/src/cuunan/policy/engine.py`:
    - import module và thêm `pol_0XX_….evaluate` vào tuple `RULES`;
    - nâng `POLICY_VERSION` (dạng `policy-YYYY.MM.DD`; nâng thêm lần nữa trong cùng ngày thì thêm `.2`, `.3`, …), cả khi chỉ đổi mã luật; phiên bản này được ghi vào nhật ký cùng mọi verdict.
+   - ghi dấu vân tay của bộ luật mới vào `POLICY_FINGERPRINTS` dưới phiên bản mới (thêm dòng, không sửa dòng cũ). Chạy `uv run pytest tests/policy/test_policy_version.py -q`: kiểm thử đỏ in sẵn dấu cần ghi. Sửa luật mà quên nâng phiên bản thì kiểm thử này đỏ (F18 AC-F18-18).
    - Thứ tự ưu tiên do engine quyết: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
 4. **Kiểm thử** ở `backend/tests/policy/test_pol_0XX_<ten_ngan>.py`, tối thiểu:
    - một ca bị chặn (hoặc phải hỏi người);
