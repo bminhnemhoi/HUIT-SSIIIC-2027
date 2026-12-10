@@ -109,17 +109,21 @@ cưỡng bức?
 
 **Quyết định**:
 
-- **Ghim**: lớp ký hiệu với biểu tượng SDF (tô màu được bằng `icon-color`) thay cho lớp hình tròn; bốn hình khác nhau cho P1,
-  "Chờ người duyệt", P2, P3; P1 là hình khác hình tròn nhất và có viền dày. Hình cụ thể do Tiến chốt (mục "Chưa chốt" của
-  `DESIGN.md`); spec chỉ buộc bốn hình khác nhau. Cỡ ghim vẫn theo số người như hiện tại. Từ mức zoom 13 trở lên, ghim P1 có thêm
-  nhãn chữ "P1".
+- **Ghim**: giữ cách vẽ ảnh bằng canvas của #47 (`web/src/components/map/geo.ts`, `web/src/components/map/incident-layers.ts`),
+  không đổi sang biểu tượng SDF. Bốn hình khác nhau cho P1, "Chờ người duyệt", P2, P3, cho chấm đơn lẫn dấu nhóm; dấu nhóm lấy hình
+  của mức cao nhất trong nhóm (F12 AC-F12-13). P1 là hình khác hình tròn nhất và có viền dày; không mức nào dùng hình vuông, vì hình
+  vuông là hình của đội (`geo.ts`, `teamIcon`). Hình cụ thể do Tiến chốt (mục "Chưa chốt" của `DESIGN.md`); spec chỉ buộc bốn hình
+  khác nhau. Cỡ ghim vẫn theo số người như hiện tại. Nhãn chữ "P1" giữ như #47: lớp `inc-p1-tag` vẽ ở mọi mức zoom, không có
+  `minzoom`, áp cho cả chấm đơn lẫn dấu nhóm có P1; gom cụm giữ tới mức zoom tối đa. Ca P1 không bao giờ bị giấu (F12 AC-F12-13,
+  AC-F12-22; `docs/tong-the/03-giao-dien.md` mục 1.5).
 - **Nhãn mức trong hàng đợi**: luôn có chữ (đã có), thêm ký hiệu đầu dòng khác nhau theo mức.
 - **Tương phản cưỡng bức**: `@media (forced-colors: active)` cho nhãn mức dùng màu hệ thống `Mark`/`CanvasText` và viền dày cho
   P1; bản đồ canvas không chịu tương phản cưỡng bức nên hình dạng ghim là cách phân biệt chính.
 
-**Lý do**: hình dạng và chữ không phụ thuộc thị giác màu; biểu tượng SDF cho phép một hình dùng cho mọi màu và mọi chủ đề.
+**Lý do**: hình dạng và chữ không phụ thuộc thị giác màu; cách vẽ canvas của #47 đã chạy và đã có kiểm thử (`web/test/map-clusters.test.mjs`,
+`web/e2e/smoke.spec.ts`), và nhãn "P1" ở mọi mức zoom giữ ca P1 thấy được ở mức nhìn cả địa bàn, mức người trực dùng nhiều nhất.
 
-**Đã loại**: chỉ tăng độ bão hòa của đỏ P1 (không giúp người mù màu đỏ–lục); đặt chữ trên mọi ghim (rối khi có hàng trăm ghim).
+**Đã loại**: chỉ tăng độ bão hòa của đỏ P1 (không giúp người mù màu đỏ–lục); đặt chữ trên mọi ghim (rối khi có hàng trăm ghim); nhãn "P1" chỉ từ mức zoom 13 (ở mức nhìn cả địa bàn ca P1 chỉ còn màu và hình).
 
 ## R-07 Bản in
 

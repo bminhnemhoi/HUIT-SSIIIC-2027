@@ -196,7 +196,7 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 - R-03 Bộ đo màu dùng culori: tương phản trên dự phòng, CIEDE2000, hai mô phỏng mù màu.
 - R-04 Chủ đề bằng lớp `dark`, đoạn mã chặn trong `<head>`, mặc định theo nhóm đường dẫn; loại next-themes.
 - R-05 Bản đồ đổi nền tối/sáng không tải lại sự vụ; phép thử T003.
-- R-06 Bốn hình ghim biểu tượng SDF, ký hiệu và chữ trong hàng đợi, kiểu cho tương phản cưỡng bức.
+- R-06 Bốn hình ghim vẽ bằng canvas như #47, nhãn "P1" ở mọi mức zoom, ký hiệu và chữ trong hàng đợi, kiểu cho tương phản cưỡng bức.
 - R-07 Bản in đặt lại biến màu, hiện neo nhật ký do F17 cấp lúc tạo báo cáo và thời điểm in ở dòng riêng.
 - R-08 Thành phần dùng chung trên shadcn và Radix đã có.
 - R-09 Trang mẫu có cờ bật, ảnh chuẩn ba khung, axe-core trong kiểm thử.
