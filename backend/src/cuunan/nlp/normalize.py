@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import secrets
 import threading
 import unicodedata
 from collections.abc import Set as AbstractSet
@@ -244,9 +245,19 @@ class PiiVault:
     được giao mới tra ra số thật qua ``reveal()`` (có ghi nhật ký ở tầng API).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, salt: bytes | None = None) -> None:
         self._data: dict[str, str] = {}
         self._lock = threading.Lock()
+        # Muối của băm vị trí (F02 D7): của nơi triển khai (CUUNAN_LEDGER_SALT) hoặc ngẫu nhiên cho phiên này.
+        self._salt = salt or secrets.token_bytes(16)
+
+    def location_hash(self, lat: float, lon: float) -> str:
+        """Băm có muối của một tọa độ, cho nhật ký thay tọa độ thô (AC-F02-10).
+
+        Không dò ngược được từ lưới tọa độ khi không có muối; người giữ muối đối chiếu được hai lần ghim cùng chỗ.
+        """
+        point = f"{lat:.5f},{lon:.5f}".encode()
+        return hashlib.sha256(self._salt + point).hexdigest()[:16]
 
     def store(self, phone: str) -> str:
         ref = f"pii://contact/{phone_hash(phone)}"

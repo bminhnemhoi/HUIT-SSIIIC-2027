@@ -20,9 +20,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.solver import UNASSIGNED_REASON_VI
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -33,6 +35,7 @@ from cuunan.domain.enums import (
     Role,
     SenderKind,
     TeamStatus,
+    UnassignedReason,
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
@@ -63,7 +66,7 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.geo import AdminResolver, FloodLayer
+from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
@@ -171,8 +174,6 @@ def make_llm_client(s: Settings) -> LlmClient | None:
     return None
 
 
-# GĐ0 chưa có danh sách thành viên đội: chỉ kiểm vai trò. GĐ1 kiểm thêm người gọi thuộc đúng đội (F26).
-_TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 # Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
@@ -269,7 +270,7 @@ class CommandCenter:
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
-        self.cache = JsonCache(s.llm_cache_path)
+        self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
@@ -288,7 +289,7 @@ class CommandCenter:
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
 
         s = self.settings
-        self.vault = PiiVault()
+        self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
         self.dedup = Deduplicator(
             s.dedup_radius_m,
             s.dedup_window_min,
@@ -348,6 +349,31 @@ class CommandCenter:
     def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+
+    def _require_role(
+        self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
+    ) -> None:
+        """Ma trận quyền của máy chủ (F26, F13 FR-005): sai vai thì ghi đúng một ``AUTH:TU_CHOI`` rồi ném lỗi (API: 403).
+
+        Gọi SAU lá chắn chính sách ở những thao tác có luật riêng (hạ P1: POL-001, bác bỏ: POL-005), để lần chặn đó vẫn
+        là một dòng ``POLICY:CHAN`` với thông báo của lá chắn (AC-F13-08, AC-F18-07), và TRƯỚC mọi thay đổi.
+        """
+        if is_allowed(op, actor):
+            return
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action=DENIAL_ACTION,
+            incident_id=incident_id,
+            payload={
+                "op": op,
+                "role": actor.role.value if actor.role else None,
+                "required_roles": [r.value for r in PERMISSIONS[op].roles],
+                "reason": "vai",
+            },
+            at=self.now(),
+        )
+        raise RoleDeniedError(op, denial_message(op, action_vi))
 
     # ------------------------------------------------------------------ cổng tiếp nhận
     def ingest(
@@ -676,6 +702,7 @@ class CommandCenter:
             if actor.kind != ActorKind.HUMAN:
                 raise PermissionError("chỉ con người được duyệt")
             self._precheck_review(inc, decision, actor)
+            self._require_role("incident.review", actor, incident_id, "duyệt sự vụ")
             resume = {
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
@@ -695,7 +722,11 @@ class CommandCenter:
                     actor_id=actor.actor_id,
                     actor_role=actor.role,
                     incident_id=inc.incident_id,
-                    payload={"to": "REJECTED", "rule_hits": inc.triage.rule_hits if inc.triage else []},
+                    payload={
+                        "to": "REJECTED",
+                        "rule_hits": inc.triage.rule_hits if inc.triage else [],
+                        "reason": d.reason,  # POL-005: bác bỏ phải có lý do không rỗng (AC-F18-07)
+                    },
                 )
             )
             return
@@ -770,6 +801,9 @@ class CommandCenter:
             inc = self.incident(incident_id)
             if inc.triage is None:
                 raise ValueError("sự vụ chưa được xếp mức")
+            # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
+            self._check_priority_change(inc, priority, reason, actor)
+            self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
@@ -780,6 +814,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
             inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
             self.ledger.append(
@@ -822,6 +857,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            self._require_role("incident.review", actor, incident_id, "ghim vị trí")
             in_area = self.resolver.area.contains(lat, lon)
             if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
                 area = ", ".join(self.settings.operating_provinces)
@@ -834,6 +870,7 @@ class CommandCenter:
                 raw_text=note or "ghim vị trí bởi người trực",
                 lat=lat,
                 lon=lon,
+                plus_code=pluscode.encode(lat, lon),  # F08 mục 3: điểm thật, đội đọc được qua điện thoại
                 commune_code=old.commune_code,
                 commune_name=old.commune_name,
                 province_name=old.province_name,
@@ -848,7 +885,13 @@ class CommandCenter:
                 actor_id=actor.actor_id,
                 action="SET_LOCATION",
                 incident_id=incident_id,
-                payload={"lat": lat, "lon": lon, "from": old.resolution.value},
+                # AC-F02-10: không tọa độ thô trong nhật ký (không xóa được); tọa độ đầy đủ chỉ ở kho sự vụ.
+                payload={
+                    "from": old.resolution.value,
+                    "to": inc.location.resolution.value,
+                    "commune_code": inc.location.commune_code,
+                    "loc_hash": self.vault.location_hash(lat, lon),
+                },
                 at=self.now(),
             )
             if inc.state == S.NEED_INFO:
@@ -860,8 +903,11 @@ class CommandCenter:
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
         """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
 
-        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất) và phải là cán bộ trực hoặc người chỉ huy (F26);
+        ``None`` là hệ thống tự chạy bộ giải, như trước."""
         with self.store.lock:
+            if requested_by is not None:
+                self._require_role("plan.propose", requested_by)
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             try:
@@ -882,19 +928,29 @@ class CommandCenter:
         }
         teams = list(self.store.teams.values())
         reserved: dict[str, str] = {}
-        waiting: list[str] = []  # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội
+        # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội, kèm lý do của lần giải thứ nhất
+        waiting: dict[str, UnassignedReason] = {}
+        max_km = self.settings.dispatch_max_km  # F14 T010: ngưỡng tầm với từ cấu hình
         if held:
-            first = plan_dispatch(ready + [self.incident(iid) for iid in sorted(held)], teams, now)
+            first = plan_dispatch(
+                ready + [self.incident(iid) for iid in sorted(held)], teams, now, max_km=max_km
+            )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
-            waiting = [iid for iid in first.unassigned if iid in held]
+            waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
         # Đội đang giữ cho P1 chờ duyệt không nhận thêm điểm nào. Giải lại phần còn lại trên các đội khác, để không
         # sự vụ nào từng đi chung tuyến với đội đó bị rơi khỏi phương án: nó nhận đội khác hoặc vào danh sách chưa
         # có đội (P1 thì có cảnh báo).
+        # Đội đang giữ được tính là bận (không phải bị gạt khỏi danh sách), để sự vụ chỉ có đội đó trong tầm với mang lý
+        # do "thiếu đội", không phải "ngoài tầm với".
         taken = set(reserved.values())
-        plan = plan_dispatch(ready, [t for t in teams if t.team_id not in taken], now)
+        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
+        plan = plan_dispatch(
+            ready, [t.model_copy(update=busy) if t.team_id in taken else t for t in teams], now, max_km=max_km
+        )
         plan = plan.model_copy(
             update={
-                "unassigned": plan.unassigned + waiting,
+                "unassigned": plan.unassigned + list(waiting),
+                "unassigned_reasons": {**plan.unassigned_reasons, **waiting},
                 "held_for_review": list(reserved),
                 # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
                 "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
@@ -916,6 +972,7 @@ class CommandCenter:
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
+                "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
             },
@@ -929,7 +986,7 @@ class CommandCenter:
         for iid in plan.unassigned:
             inc = self.incident(iid)
             if inc.triage and inc.triage.category == Priority.P1:
-                self._alert_p1_no_team(inc, plan.plan_id, now)
+                self._alert_p1_no_team(inc, plan.plan_id, plan.unassigned_reasons[iid], now)
         return plan.plan_id
 
     def _alert_p1_waiting_review(self, inc: Incident, plan_id: str, team_id: str, now: datetime) -> None:
@@ -954,14 +1011,16 @@ class CommandCenter:
             },
         )
 
-    def _alert_p1_no_team(self, inc: Incident, plan_id: str, now: datetime) -> None:
-        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED."""
+    def _alert_p1_no_team(self, inc: Incident, plan_id: str, reason: UnassignedReason, now: datetime) -> None:
+        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED.
+
+        Cảnh báo mang lý do chưa có đội (F14, AC-F14-06: bàn trực thấy "ngoài địa bàn, cần kiểm lại vị trí")."""
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="dieu-dong",
             action="ALERT:P1_KHONG_DU_DOI",
             incident_id=inc.incident_id,
-            payload={"plan_id": plan_id, "state": inc.state.value},
+            payload={"plan_id": plan_id, "state": inc.state.value, "unassigned_reason": reason.value},
             at=now,
         )
         self.store.emit(
@@ -971,7 +1030,8 @@ class CommandCenter:
                 "kind": "P1_KHONG_DU_DOI",
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
-                "message_vi": P1_NO_TEAM_VI,
+                "unassigned_reason": reason.value,
+                "message_vi": f"{P1_NO_TEAM_VI} Lý do: {UNASSIGNED_REASON_VI[reason]}.",
             },
         )
 
@@ -1063,10 +1123,11 @@ class CommandCenter:
         actor: Actor,
         note: str = "",
     ) -> dict[str, Any]:
-        if actor.kind != ActorKind.HUMAN or actor.role not in _TEAM_UPDATE_ROLES:
-            raise PermissionError("chỉ đội trưởng hoặc người chỉ huy được cập nhật trạng thái đội")
         with self.store.lock:
             inc = self.incident(incident_id)
+            # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
+            # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
+            self._require_role("team.update", actor, incident_id)
             if inc.assigned_team_id != team_id:
                 raise ValueError("đội này không được giao sự vụ này")
             team = self.store.teams.get(team_id)

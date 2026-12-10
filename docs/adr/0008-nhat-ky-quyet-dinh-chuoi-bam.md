@@ -43,9 +43,11 @@ Chọn **phương án 3**, hiện thực trong `cuunan.ledger`:
 - Kho chặn UPDATE và DELETE bằng trigger (SQLite ở GĐ0, Postgres ở thí điểm). Một tiến trình ghi duy nhất cho
   mỗi chuỗi.
 - Không ghi dữ liệu cá nhân thô: chỉ băm đầu vào và `contact_ref`. Chữ tự do (`reason`, `note`,
-  `resolution_note`) được che SĐT (di động, máy bàn) và tên người sau danh xưng TRƯỚC khi băm
-  (`ledger/redact.py`), nên chuỗi băm vẫn hợp lệ. Lý do gộp (`MERGE`) không ghi tên người; lỗi LLM chỉ ghi
-  loại lỗi. Còn một ngoại lệ đã biết: `SET_LOCATION` vẫn ghi tọa độ ghim (F02 T027).
+  `resolution_note`) được che SĐT (di động, máy bàn), tọa độ thô (cặp vĩ độ, kinh độ thập phân, kể cả trong
+  đường dẫn bản đồ, và độ-phút-giây → `[TỌA ĐỘ]`) và tên người sau danh xưng TRƯỚC khi băm (`ledger/redact.py`), nên
+  chuỗi băm vẫn hợp lệ. Lý do gộp (`MERGE`) không ghi tên người; lỗi LLM chỉ ghi
+  loại lỗi. `SET_LOCATION` không ghi tọa độ ghim: chỉ mức phân giải cũ và mới, mã xã và `loc_hash` (băm có muối
+  `CUUNAN_LEDGER_SALT`, trống thì muối ngẫu nhiên của phiên; F02 T027, research D7).
 - **GĐ2+:** định kỳ ký số đầu chuỗi và ghi bản sao chỉ-ghi-một-lần; mỗi nút biên giữ chuỗi riêng, khi đồng bộ
   thì ghi bản ghi hợp nhất tham chiếu đầu chuỗi của nút.
 

@@ -2,8 +2,9 @@
 #   docker compose -f infra/docker-compose.yml up --build            # API (+ Ollama trên máy chủ)
 #   docker compose -f infra/docker-compose.yml --profile web up       # thêm bàn trực web
 #   docker compose -f infra/docker-compose.yml --profile ollama up    # Ollama trong container (CPU)
-#   docker compose -f infra/docker-compose.yml --profile pilot up db  # Postgres/PostGIS/pgvector cho GĐ1
-# Mọi cổng chỉ mở trên 127.0.0.1. Demo mặc định OFFLINE, không cần internet.
+#   docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d   # gói demo: web + ollama
+# CSDL thí điểm GĐ1 nằm ở tệp riêng docker-compose.pilot.yml (đòi CUUNAN_DB_PASSWORD), để lệnh mặc định không đòi bí
+# mật nào. Mọi cổng chỉ mở trên 127.0.0.1. Demo mặc định OFFLINE, không cần internet. KHÔNG dùng `down -v`.
 name: cuunan
 
 services:
@@ -48,34 +49,16 @@ services:
 
   ollama:
     profiles: ["ollama"]
-    image: ollama/ollama:latest  # ghim phiên bản khi chốt máy demo
+    # Ghim theo bản Ollama đang cài trên máy dev (`ollama --version` = 0.40.21, ngày 11/12/2026). Ảnh này CHƯA được kéo
+    # thử (Docker daemon không chạy trên máy dựng): người dựng gói kéo ảnh xong thì đối chiếu thẻ, đổi bản thì kéo lại
+    # mô hình và làm nóng lại bộ đệm trước khi sửa dòng dưới. Không dùng :latest (gói ngoại tuyến phải tái lập được).
+    image: ollama/ollama:0.40.21
     volumes:
       - ollama:/root/.ollama
     ports:
       - "127.0.0.1:11434:11434"
     restart: unless-stopped
 
-  db:
-    profiles: ["pilot"]
-    build:
-      context: ./db
-    environment:
-      POSTGRES_DB: cuunan
-      POSTGRES_USER: cuunan
-      # Bắt buộc, nhưng chỉ kiểm khi db thật sự khởi động (db/require-password.sh). Không dùng ${…:?}:
-      # compose nội suy cả file trước khi lọc profile, nên thiếu biến sẽ làm hỏng cả lệnh demo.
-      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:-}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
-    ports:
-      - "127.0.0.1:5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cuunan -d cuunan"]
-      interval: 10s
-      retries: 5
-
 volumes:
   api-state:
   ollama:
-  pgdata:

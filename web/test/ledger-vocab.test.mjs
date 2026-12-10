@@ -60,3 +60,26 @@ describe("nhận tin và gộp tin trong nhật ký không lộ mã", () => {
     assert.equal(odd.detail, "cùng nhóm người già, la_lung; cùng số liên lạc (đã băm)");
   });
 });
+
+// F02 T028 / AC-F02-10: backend ghi SET_LOCATION bằng {from, to, commune_code, loc_hash}, không còn lat/lon.
+describe("ghim vị trí trong nhật ký không hiện tọa độ", () => {
+  test("nêu mức phân giải trước và sau cùng mã xã, không lộ băm vị trí", () => {
+    const d = describeLedger(
+      entry("SET_LOCATION", { from: "xa", to: "toa_do", commune_code: "24538", loc_hash: "9f2c0a1b3d4e5f60" }),
+    );
+    assert.equal(d.title, "Ghim vị trí");
+    assert.equal(d.detail, "cấp xã (ước lượng) → tọa độ · mã xã 24538");
+    assert.doesNotMatch(d.detail, /9f2c0a1b3d4e5f60/);
+  });
+
+  test("bản ghi cũ còn lat/lon cũng không hiện tọa độ", () => {
+    const d = describeLedger(entry("SET_LOCATION", { lat: 12.71234, lon: 108.23456, from: "khong_ro" }));
+    assert.equal(d.detail, "chưa rõ vị trí");
+    assert.doesNotMatch(d.detail, /\d+\.\d+/);
+  });
+
+  test("thiếu mã xã thì chỉ nêu mức phân giải, không có dấu phân cách thừa", () => {
+    const d = describeLedger(entry("SET_LOCATION", { from: "thon_to", to: "toa_do", commune_code: null }));
+    assert.equal(d.detail, "cấp thôn/tổ (ước lượng) → tọa độ");
+  });
+});
