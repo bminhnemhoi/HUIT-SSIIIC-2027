@@ -426,9 +426,9 @@ F16 (PR #24), F17 (PR #9), F26 (PR #11), F35 (PR #39), F36 (PR #44), F37 (PR #51
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | Chọn Indonesia cho gói mô phỏng có hợp với hướng đi thị trường của đề án mục 10.7 không | Vai A (Minh Ngô, Tiến) | Soạn gói `ID` mô phỏng; mọi phần dùng chung không phụ thuộc nước được chọn (T126) |
-| Q2 | Dữ liệu đơn vị hành chính của Indonesia (Kepmendagri) dùng trong sản phẩm có giấy phép rõ không | Vai A, tư vấn pháp lý của nhóm | Dùng cây tổng hợp cho gói mô phỏng; chỉ thay bằng dữ liệu thật sau khi có trả lời (T129) |
-| Q3 | Ai giữ vai `doi_tac_ban_dia` cho gói `VN`; duyệt mẫu hiện có của F16 có được chép thành duyệt của gói phiên bản 1 không | Vai A, chủ F16 (Hiếu Nguyễn) | Chép duyệt của F16 với ghi chú nguồn; phiên bản sau duyệt qua màn mới (T089) |
+| Q1 | Chọn Indonesia cho gói mô phỏng có hợp với hướng đi thị trường của đề án mục 10.7 không | Vai A (Minh Ngô, Tiến) | Đề xuất của chủ spec (11/12), chờ Vai A xác nhận: gói mô phỏng chọn Indonesia; phần dùng chung không phụ thuộc nước được chọn (T126). Trong lúc chờ: soạn gói `ID` mô phỏng; mọi phần dùng chung không phụ thuộc nước được chọn |
+| Q2 | Dữ liệu đơn vị hành chính của Indonesia (Kepmendagri) dùng trong sản phẩm có giấy phép rõ không | Vai A, tư vấn pháp lý của nhóm | Đề xuất của chủ spec (11/12), chờ Vai A xác nhận: dùng cây hành chính tổng hợp cho gói mô phỏng tới khi giấy phép Kepmendagri rõ (T129). Trong lúc chờ: dùng cây tổng hợp; chỉ thay bằng dữ liệu thật sau khi có trả lời |
+| Q3 | Ai giữ vai `doi_tac_ban_dia` cho gói `VN`; duyệt mẫu hiện có của F16 có được chép thành duyệt của gói phiên bản 1 không | Vai A, chủ F16 (Hiếu Nguyễn) | Đề xuất của chủ spec (11/12), chờ Vai A xác nhận: chép bản duyệt mẫu của F16 thành bản duyệt phiên bản 1 kèm ghi chú nguồn; người giữ vai `doi_tac_ban_dia` cho gói `VN` chọn trong đội, xác nhận với Hiếu Nguyễn (chủ F16) (T089). Trong lúc chờ: chép duyệt của F16 với ghi chú nguồn; phiên bản sau duyệt qua màn mới |
 | Q4 | F01: thêm `KICH_HOAT_GOI_VUNG` vào `ProposedAction`; `in_vietnam` thành `in_territory` | Chủ F01 (Minh Ngô) | Hàm bọc trong `locale/`, giữ tên cũ làm bí danh (T030, T081) |
 | Q5 | F02: trường `locale_pack` trong phần băm nối chuỗi | Chủ F02 (Minh Ngô) | Ghi vào `payload["locale_pack"]` tới khi có trường (T016) |
 | Q6 | F18: số cho luật "kích hoạt gói vùng" và luật "chuyển dữ liệu"; trường `reason_code` | Chủ F18 (Minh Ngô) | Tên tạm `POL-LOCALE-ACT`, `POL-DATA-XFER` trong mã (T082, T102) |
