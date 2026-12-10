@@ -179,6 +179,27 @@ def test_over_capacity_flagged_not_truncated(monkeypatch, fallback):
     assert fits.capacity_warning is None
 
 
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_far_big_team_does_not_block_near_small_team(monkeypatch, fallback):
+    """Số người đưa vào bộ giải được kẹp theo đội TRONG TẦM VỚI của sự vụ, không theo đội lớn nhất cả danh sách. Đội xe
+    20 chỗ đóng ở Buôn Ma Thuột (~135 km, quá tầm với) không được làm P1 20 người thành bài toán vô nghiệm với ca nô 8
+    chỗ ven biển: ca nô vẫn nhận lệnh kèm cảnh báo, như khi không có đội xa."""
+    p1 = _at("P1", 12.89, 109.25, in_area=True, people=20)
+    far_big = INLAND_TEAM.model_copy(update={"capacity": 20})
+    if fallback:
+        _vroom_fails(monkeypatch)
+    plan = plan_dispatch([p1], [COAST_BOAT, far_big], T0)
+    alone = plan_dispatch([p1], [COAST_BOAT], T0)
+    assert plan.solver == alone.solver == ("greedy" if fallback else "vroom")
+    [order] = plan.assignments
+    assert order.team_id == COAST_BOAT.team_id
+    assert order.people_total == 20
+    assert order.capacity_warning == "cần nhiều chuyến hoặc nhiều đội: 20 người, đội chở 8"
+    assert plan.unassigned == []
+    assert plan.unassigned_reasons == {}
+    assert [a.model_dump() for a in plan.assignments] == [a.model_dump() for a in alone.assignments]
+
+
 def test_unknown_head_count_is_not_invented():
     unknown = _at("P1", 12.89, 109.25, in_area=True)
     unknown.people_count = None

@@ -207,8 +207,12 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], reach: dict[str, set[s
         for mode in sorted({t.mode for t in teams})
     }
     # Sự vụ đông hơn mọi đội vẫn được xét: coi như lấp đầy một đội (đội quay lại chở tiếp). Lệnh vẫn ghi số người thật
-    # và cảnh báo vượt sức chứa (``_order``).
-    max_people = max(t.capacity for t in teams)
+    # và cảnh báo vượt sức chứa (``_order``). Mức kẹp là đội lớn nhất TRONG TẦM VỚI của chính sự vụ đó: kẹp theo đội
+    # lớn nhất cả danh sách thì một đội lớn quá tầm với làm sự vụ vô nghiệm với mọi đội gần, và nó rơi oan vào "thiếu
+    # đội" trong khi đội gần đang rảnh.
+    cap = {
+        inc.incident_id: max(t.capacity for t in teams if t.team_id in reach[inc.incident_id]) for inc in jobs
+    }
     legs = [_Leg(team=t, at=k) for k, t in enumerate(teams)]
     assignments: list[Assignment] = []
     for tier in range(len(TIERS)):
@@ -221,7 +225,7 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], reach: dict[str, set[s
             if _tier(inc) == tier and reach[inc.incident_id] & open_ids
         ]
         if tier_jobs and open_legs:
-            assignments += _solve_tier(tier_jobs, open_legs, matrices, max_people, reach)
+            assignments += _solve_tier(tier_jobs, open_legs, matrices, cap, reach)
     return assignments
 
 
@@ -229,7 +233,7 @@ def _solve_tier(
     tier_jobs: list[tuple[int, Incident]],
     legs: list[_Leg],
     matrices: dict[TeamMode, Any],
-    max_people: int,
+    cap: dict[str, int],
     reach: dict[str, set[str]],
 ) -> list[Assignment]:
     """Một bài toán VROOM cho một tầng; cập nhật ``legs`` để tầng sau chỉ dùng phần còn lại.
@@ -259,7 +263,7 @@ def _solve_tier(
         )
     people: list[int] = []
     for j, (point, inc) in enumerate(tier_jobs):
-        people.append(min(inc.people_count or 1, max_people))
+        people.append(min(inc.people_count or 1, cap[inc.incident_id]))
         problem.add_job(
             vroom.Job(
                 id=j,
