@@ -1,3 +1,5 @@
+import pytest
+
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.policy.rules.pol_001_p1_downgrade import evaluate
@@ -61,3 +63,19 @@ def test_only_operator_or_commander_may_downgrade():
         assert (
             evaluate(_a(kind=kind, role=Role.CHI_HUY)).verdict == Verdict.CHAN
         )  # vai tự khai không cứu được
+
+
+# AC-F18-07: "hạ P1 không ghi lý do vẫn bị POL-001 trả CHAN với mọi vai". Lý do chỉ gồm ký tự vô hình (dấu cách độ rộng
+# 0, nối từ, BOM, ký tự lấp chỗ) không phải khoảng trắng với ``str.strip`` nhưng bị hàm che của nhật ký bỏ đi, nên bản
+# ghi đổi mức sẽ có lý do rỗng. Lý do như vậy là không có lý do.
+@pytest.mark.parametrize(
+    "reason",
+    ["​​​", "⁠﻿‌", " ​ ‍ ", "ㅤㅤㅤ", "͏️­"],
+    ids=["zwsp", "word-joiner-bom-zwnj", "mixed-spaces", "hangul-filler", "cgj-vs16-shy"],
+)
+def test_invisible_reason_is_no_reason(reason):
+    for role in ALLOWED:
+        v = evaluate(_a(role=role, to="P3", reason=reason))
+        assert v.verdict == Verdict.CHAN, role
+        assert v.reason_vi == "Hạ mức P1 phải ghi lý do"
+    assert evaluate(_a(reason="​đã gọi lại, cả nhà an toàn​")).verdict == Verdict.CHO_PHEP

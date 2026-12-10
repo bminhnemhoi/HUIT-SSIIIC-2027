@@ -154,6 +154,36 @@ def test_p1_downgrade_or_reject_by_other_roles_is_refused_by_the_policy_shield(c
     assert client.get(f"/api/incidents/{rid}").json()["state"] == "REVIEW"
 
 
+@pytest.mark.parametrize("who", [TRUC, CHI_HUY], ids=["truc_xa", "chi_huy"])
+def test_blank_or_invisible_reason_is_refused_by_the_policy_shield(client, who):
+    """AC-F18-07 qua API: vai được phép vẫn phải có lý do không rỗng. Lý do toàn ký tự vô hình (qua được min_length=3 của
+    lược đồ và ``str.strip``, nhưng bị hàm che của nhật ký bỏ đi) hay toàn khoảng trắng bị chặn, mức và trạng thái giữ."""
+    iid = _post(MSG_A, client)
+    seen = len(_ledger(client))
+    body = {"priority": "P3", "reason": "​​​"}
+    r = client.post(f"/api/incidents/{iid}/priority", json=body, headers=who)
+    assert r.status_code == 403, r.text
+    assert r.json()["rules"] == ["POL-001: Hạ mức P1 phải ghi lý do"]
+    assert [e["action"] for e in _ledger(client)[seen:]] == ["POLICY:CHAN"]
+    assert client.get(f"/api/incidents/{iid}").json()["priority"] == "P1"
+
+    rid = _post(RESHARE, client)
+    seen = len(_ledger(client))
+    for reason in ("   ", "⁠﻿‌"):
+        r = client.post(
+            f"/api/incidents/{rid}/review", json={"action": "bac_bo", "reason": reason}, headers=who
+        )
+        assert r.status_code == 403, r.text
+        assert r.json()["rules"] == ["POL-005: Bác bỏ sự vụ phải ghi lý do"]
+    assert [e["action"] for e in _ledger(client)[seen:]] == ["POLICY:CHAN", "POLICY:CHAN"]
+    assert client.get(f"/api/incidents/{rid}").json()["state"] == "REVIEW"
+    r = client.post(
+        f"/api/incidents/{rid}/review", json={"action": "bac_bo", "reason": "tin cũ"}, headers=who
+    )
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/incidents/{rid}").json()["state"] == "REJECTED"
+
+
 def test_denial_message_names_roles(center, team_lead):
     """Thông báo tiếng Việt có dấu, nêu vai cần có, không lộ dữ liệu sự vụ (AC-F26-05)."""
     r = center.ingest(MSG_A, Channel.ZALO)

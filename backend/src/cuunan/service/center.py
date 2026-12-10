@@ -724,7 +724,11 @@ class CommandCenter:
                     actor_id=actor.actor_id,
                     actor_role=actor.role,
                     incident_id=inc.incident_id,
-                    payload={"to": "REJECTED", "rule_hits": inc.triage.rule_hits if inc.triage else []},
+                    payload={
+                        "to": "REJECTED",
+                        "rule_hits": inc.triage.rule_hits if inc.triage else [],
+                        "reason": d.reason,  # POL-005: bác bỏ phải có lý do không rỗng (AC-F18-07)
+                    },
                 )
             )
             return

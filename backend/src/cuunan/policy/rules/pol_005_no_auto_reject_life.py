@@ -4,10 +4,14 @@
 danh sách đóng ``truc_xa``, ``chi_huy`` (AC-F18-07, FR-007 của spec F18). Đội trưởng, quản trị, người không có vai và
 mọi vai thêm sau này bị chặn ở mọi mức, kể cả sự vụ có luật tính mạng. Thêm một vai vào danh sách phải sửa spec F18 và
 nâng ``POLICY_VERSION``.
+
+Hai vai này cũng chỉ được bác bỏ khi "có lý do không rỗng" (AC-F18-07): lý do rỗng, toàn khoảng trắng hoặc toàn ký tự
+vô hình (``strip_invisible``, như hàm che của nhật ký) → ``CHAN``. Bên gọi đặt lý do vào ``payload["reason"]``.
 """
 
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
+from cuunan.nlp.normalize import strip_invisible
 
 RULE_ID = "POL-005"
 REJECT_ROLES = frozenset({Role.TRUC_XA, Role.CHI_HUY})
@@ -23,6 +27,8 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason)
     if action.actor_role not in REJECT_ROLES:
         return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI)
+    if not strip_invisible(str(action.payload.get("reason") or "")).strip():
+        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Bác bỏ sự vụ phải ghi lý do")
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
