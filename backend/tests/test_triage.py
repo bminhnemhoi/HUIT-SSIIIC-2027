@@ -248,6 +248,16 @@ def test_partly_safe_message_without_a_life_rule_goes_to_a_human():
     assert "R_BAO_DA_AN_TOAN" in d.rule_hits
 
 
+def test_safe_report_that_also_names_a_life_danger_goes_to_a_human_not_p3():
+    """ "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi": không biết ai còn kẹt, người trực gọi lại; không tự P3."""
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], safe=True), partly_safe=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert not [code for code in d.rule_hits if code.startswith("R_TINH_MANG")]
+    assert "nguy hiểm tính mạng" in d.rationale_vi
+
+
 @pytest.mark.parametrize(
     ("hazards", "trend"),
     [([Hazard.KHAC], WaterTrend.KHONG_RO), ([Hazard.NUOC_DANG], WaterTrend.DANG_LEN)],

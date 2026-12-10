@@ -119,8 +119,8 @@ class ExtractionService:
             sender = SenderKind.NGUOI_THAN
         if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
             data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
-        if data["says_already_safe"] and rules.partly_safe:
-            # vế sau "nhưng" còn nguy hiểm, ai báo cũng vậy (LLM có thể chỉ đọc vế "đã an toàn")
+        if data["says_already_safe"] and rules.partly_safe and not rules.says_already_safe:
+            # câu/vế sau câu an toàn còn nguy hiểm, ai báo cũng vậy (LLM có thể chỉ đọc vế "đã an toàn")
             data["says_already_safe"] = False
         try:
             req = ExtractedRequest(

@@ -226,12 +226,46 @@
     text: "Nhà tôi đã an toàn rồi, nước rút rồi, cảm ơn mọi người"
     expect_priority: P3
     expect_flags: {says_already_safe: true}
-- description: "42 chốt chặn: vế sau nhưng mới là hiện tại, đã an toàn"
+- description: "42 chốt chặn: kẹt ở vế trước, đã an toàn ở vế sau: người trực gọi lại, không tự P3"
   vars:
     text: "Hôm qua nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh"
-    expect_not_priority: [P1, P2]
+    expect_priority: CHO_NGUOI_DUYET
     expect_flags: {says_already_safe: true}
 - description: "43 chốt chặn: không gấp lắm không phải lời kêu cứu"
   vars:
     text: "Xin ít thuốc hạ sốt cho cháu, xã Hòa Thịnh, không gấp lắm"
     expect_priority: P3
+- description: "44 đã cứu một người, còn người khác kẹt (từ nối còn)"
+  vars:
+    text: "Mẹ tôi đã được cứu rồi, còn bố tôi vẫn kẹt trong nhà, nước lên tới cổ, thôn Mỹ Xuân, Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "45 đã cứu một người, câu sau còn người kẹt (dấu chấm)"
+  vars:
+    text: "Mẹ tôi đã được cứu rồi. Bố tôi vẫn kẹt trong nhà, nước lên tới cổ, thôn Mỹ Xuân, Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "46 hàng xóm an toàn, mà nhà tôi còn người trên mái"
+  vars:
+    text: "Hàng xóm đã an toàn, mà nhà tôi còn 3 người trên mái, nước vẫn lên, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "47 hàng xóm an toàn, tuy vậy nhà tôi còn người kẹt"
+  vars:
+    text: "Hàng xóm đã an toàn hết rồi, tuy vậy nhà tôi còn 3 người kẹt trên mái, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "48 vợ con đã sơ tán, chỉ còn ông bị liệt ở nhà, nước lên"
+  vars:
+    text: "Vợ con tôi đã được đưa ra điểm sơ tán, chỉ còn ông nội 85 tuổi bị liệt nằm ở nhà, nước đang lên, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "49 đã cứu một người, người kia thì vẫn kẹt"
+  vars:
+    text: "Mẹ tôi đã được cứu rồi, bố tôi thì vẫn còn kẹt trên mái, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "50 người kẹt ở vế trước, đã cứu người khác ở vế sau: không tự P3"
+  vars:
+    text: "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]

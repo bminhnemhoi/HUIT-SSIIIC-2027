@@ -171,15 +171,59 @@ def test_danger_after_a_contrast_marker_is_not_a_safe_report(text):
 @pytest.mark.parametrize(
     "text",
     [
-        "Nhà tôi đã an toàn rồi, nước rút rồi, cảm ơn mọi người",
-        "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",  # vế sau mới là tình hình hiện tại
-        "Nước vẫn lên nhưng cả nhà đã lên nhà văn hóa, ổn rồi",
+        "Mẹ tôi đã được cứu rồi, còn bố tôi vẫn kẹt trong nhà, nước lên tới cổ, thôn Mỹ Xuân, Hòa Thịnh",
+        "Mẹ tôi đã được cứu rồi. Bố tôi vẫn kẹt trong nhà, nước lên tới cổ, thôn Mỹ Xuân, Hòa Thịnh",
+        "Hàng xóm đã an toàn, mà nhà tôi còn 3 người trên mái, nước vẫn lên, xã Hòa Thịnh",
+        "Hàng xóm đã an toàn hết rồi, tuy vậy nhà tôi còn 3 người kẹt trên mái, xã Hòa Thịnh",
+        "Vợ con tôi đã được đưa ra điểm sơ tán, chỉ còn ông nội 85 tuổi bị liệt nằm ở nhà, nước đang lên",
+        "Mẹ tôi đã được cứu rồi, bố tôi thì vẫn còn kẹt trên mái, xã Hòa Thịnh",
+        "Vợ con tôi đã lên nhà văn hóa. Ông nội bị liệt nằm ở nhà, nước ngập nửa nhà",
     ],
 )
-def test_safe_report_without_danger_after_a_contrast_stays_safe(text):
+def test_danger_stated_after_the_safe_clause_is_not_a_safe_report(text):
+    """Câu sau hoặc vế sau từ nối ("còn", "mà", "thì", "tuy vậy", "chỉ còn") vẫn báo nguy hiểm: người đó chưa an toàn."""
+    f = analyse(text)
+    assert not f.says_already_safe
+    assert f.partly_safe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",
+        "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh",
+        "Nhà tôi đã an toàn rồi, những người kẹt trên mái hôm qua cũng đã được cứu hết, xã Hòa Thịnh",
+    ],
+)
+def test_life_danger_before_the_safe_clause_is_still_marked(text):
+    """Thứ tự câu không đủ để biết ai còn kẹt: giữ cờ "đã an toàn" nhưng đánh dấu để người trực gọi lại, không tự P3."""
+    f = analyse(text)
+    assert f.says_already_safe
+    assert f.partly_safe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tôi đã an toàn rồi, nước rút rồi, cảm ơn mọi người",
+        "Nước vẫn lên nhưng cả nhà đã lên nhà văn hóa, ổn rồi",
+        # S1-0015: "nếu nước lên tiếp" là giả định, không phải nước đang lên
+        "Xã Hòa Thắng: nhà tôi 3 người, nước vào nhà khoảng 1m2, đã kê đồ lên cao, mọi người đều khỏe. Hiện nước "
+        "đứng, chưa cần cứu, nhờ ghi nhận để nếu nước lên tiếp thì có người hỗ trợ.",
+        # S1-0046: câu hỏi của tổng đài viên không phải lời báo bị thương
+        "NG: Tui ở xã An Hiệp, ghe tui bị nước cuốn mất rồi, nhà ngập. Bốn người nhà tui đã lên nhà văn hóa thôn ở, "
+        "ổn rồi.\nTĐV: Có ai bị thương hay cần cấp cứu không?\nNG: Không, chỉ xin báo xã ghi tên để nhận gạo.",
+    ],
+)
+def test_safe_report_without_a_life_danger_stays_safe(text):
     f = analyse(text)
     assert f.says_already_safe
     assert not f.partly_safe
+
+
+def test_yes_no_question_about_injuries_is_not_an_injury():
+    assert Hazard.CAP_CUU_Y_TE not in analyse("TĐV: Có ai bị thương hay cần cấp cứu không?").hazards
+    assert Hazard.CAP_CUU_Y_TE in analyse("Có ai bị thương nặng, cần cấp cứu gấp").hazards
 
 
 @pytest.mark.parametrize(

@@ -15,8 +15,9 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
   tin CHIA SẺ LẠI có dấu hiệu tính mạng cũng chờ người xác minh nguồn (video giả, tin cũ đăng lại).
 * **Tin "đã an toàn"** — quy tắc tính mạng chỉ đọc các tin CHƯA báo an toàn. Sự vụ chỉ gồm tin
   đã an toàn → P3 theo dõi; có cả hai loại tin → giữ P1 nếu có (chỉ người hạ, bất biến I3),
-  không thì chờ người duyệt. Tin "hàng xóm đã an toàn nhưng nhà tôi còn kẹt" (``partly_safe``) là tin chưa an
-  toàn, xét như có cả hai loại tin.
+  không thì chờ người duyệt. Tin vừa báo an toàn vừa báo nguy hiểm tính mạng (``partly_safe``) không bao giờ là tin
+  chỉ-an-toàn: "hàng xóm đã an toàn, còn nhà tôi kẹt" là tin chưa an toàn; "bố vẫn kẹt, mẹ đã được cứu" vẫn là tin đã
+  an toàn nhưng xét như có cả hai loại tin (chờ người gọi lại, không tự P3).
 * **Lời kêu cứu** — tin chưa an toàn có lời kêu cứu ("cứu với", "SOS", "help") mà không luật tính mạng nào kích hoạt
   thì chờ người gọi lại (``R_KEU_CUU``), không bao giờ tự xếp P2/P3: thêm tên xã vào "cứu với" không được làm hạ mức.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
@@ -227,8 +228,10 @@ def triage(
         extra.append(ILLUSTRATIVE_ZONE_RULE)
     safe_reports = [r for r in i.requests if r.says_already_safe]
     active_reports = [r for r in i.requests if not r.says_already_safe]
-    partly_safe = any(r.partly_safe for r in active_reports)
-    safe_only = bool(safe_reports) and not active_reports
+    partly_safe = any(r.partly_safe for r in i.requests)
+    # tin "đã an toàn" mà vế trước còn báo nguy hiểm tính mạng: không biết ai còn kẹt
+    safe_but_danger = any(r.partly_safe for r in safe_reports)
+    safe_only = bool(safe_reports) and not active_reports and not partly_safe
     contradiction = (bool(safe_reports) and bool(active_reports)) or partly_safe
     reshare_only = bool(active_reports) and all(r.is_reshare for r in active_reports)
     help_cry = any(r.asks_for_help for r in active_reports)
@@ -258,7 +261,11 @@ def triage(
     elif contradiction or min_conf < abstain_below_confidence or i.credibility < 0.25:
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         why_abstain = (
-            "có tin nói đã an toàn"
+            (
+                "tin nói đã an toàn nhưng cũng báo dấu hiệu nguy hiểm tính mạng, chưa rõ còn ai gặp nguy"
+                if safe_but_danger
+                else "có tin nói đã an toàn"
+            )
             if contradiction
             else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
         )

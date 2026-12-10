@@ -301,11 +301,32 @@ _DIACRITIC_DEEP = re.compile(
 # "nhà đã sập/đổ": dạng gấp "da sap" cũng là "đã sắp (ngập)", "da do" cũng là "đã đỡ (hơn)"
 _DIACRITIC_COLLAPSE = re.compile(r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+đã\s+(?:sập|đổ)\b")
 
-# Vế sau từ nối đối lập: "hàng xóm đã an toàn NHƯNG nhà tôi còn 3 người trên mái". "nhung" cũng là "những"; đọc
-# nhầm chỉ làm xét thêm một vế, không bao giờ làm hạ mức.
-_CONTRAST = re.compile(r"\b(?:nhung|tuy nhien|rieng|ma con|but|however)\b")
+# Câu hỏi có/không về thương tích ("có ai bị thương hay cần cấp cứu không" của tổng đài viên) không báo nguy hiểm
+_HURT = r"(thuong|cap cuu|mac ket|ket|kho tho|ngat|bat tinh)"
+_ASKED = re.compile(rf"\bco ai( (bi|can|dang))? {_HURT}( (hay|hoac|va)( (bi|can|dang))? {_HURT})* khong\b")
+
+# Tin vừa báo "đã an toàn" vừa báo nguy hiểm: chia tin thành vế theo thứ tự. Ranh giới câu đọc trên bản gốc còn dấu câu
+# (dấu chấm, chấm phẩy, chấm than, chấm hỏi đứng trước khoảng trắng hay cuối tin, không cắt "1.2m"; xuống dòng), rồi cắt
+# ở từ nối mở vế mới: "hàng xóm đã an toàn NHƯNG/MÀ nhà tôi còn 3 người trên mái", "mẹ đã được cứu, CÒN bố vẫn kẹt",
+# "bố tôi THÌ vẫn kẹt", "CHỈ CÒN ông nội ở nhà". Nhận cả dạng không dấu; cắt thừa ("con" là con cái, "nhung" gõ không
+# dấu cũng là "những") chỉ làm xét thêm một vế, không bao giờ làm hạ mức.
+_SENTENCE_END = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
+_CONTRAST = re.compile(
+    r"\b(?:nh[ưu]ng|tuy\s+(?:nhi[êe]n|v[ậa]y)|ri[êe]ng|c[òo]n|m[àa]|th[ìi]|song|c[óo]\s+đi[ềe]u|co\s+dieu|but|however)\b"
+)
 _LIFE_HAZARDS = (Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO)
+# cùng nhóm với triage/scoring.py: người khó tự sơ tán, ở trong nước là nguy hiểm tính mạng
+_CANNOT_SELF_EVACUATE = {
+    Vulnerable.NGUOI_GIA,
+    Vulnerable.NAM_LIET,
+    Vulnerable.TRE_SO_SINH,
+    Vulnerable.THAI_PHU,
+    Vulnerable.KHUYET_TAT,
+    Vulnerable.BENH_NEN,
+}
 _RISING = WATER_TREND[-1][1]
+# "nếu nước lên tiếp thì...", "phòng khi nước dâng": giả định, không phải nước đang lên
+_IF_RISING = re.compile(r"\b(neu|lo|phong khi|de phong|so)( \w+){0,2} (len|dang)\b")
 
 # Lời kêu cứu. "cứu" trong "cứu trợ", "đã được cứu", "đội cứu hộ", "không cần cứu" không phải lời kêu cứu;
 # "không gấp lắm" ngược nghĩa với "gấp lắm".
@@ -332,11 +353,53 @@ def _nfc_lower(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text)).lower()
 
 
-def _danger_after_contrast(t: str) -> bool:
-    """Có vế nào sau từ nối đối lập còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
-    for clause in _CONTRAST.split(t)[1:]:
-        c = _HEDGED.sub(" ", _NEGATED.sub(" ", clause))
-        if any(HAZARD_PATTERNS[h].search(c) for h in _LIFE_HAZARDS) or _RISING.search(clause):
+def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
+    """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
+
+    ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
+    """
+    t_hz = _HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t)))
+    hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
+    if _DIACRITIC_DEEP.search(orig):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _DIACRITIC_COLLAPSE.search(orig):
+        _add(hazards, Hazard.SAT_LO)
+    vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
+    ages = [int(m.group(1)) for m in _AGE.finditer(t)]
+    ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]
+    for age in ages:
+        if age >= 60:
+            _add(vulnerable, Vulnerable.NGUOI_GIA)
+        elif 1 <= age < 16:
+            _add(vulnerable, Vulnerable.TRE_EM)
+    # thai phụ đau bụng giữa vùng nước: có thể chuyển dạ sớm hoặc biến chứng, cần cấp cứu
+    if Vulnerable.THAI_PHU in vulnerable and _PREGNANT_PAIN.search(t_hz):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    # trẻ sơ sinh đã bao hàm trẻ em — giữ cả hai cho bộ lọc giao diện
+    if Vulnerable.TRE_SO_SINH in vulnerable and Vulnerable.TRE_EM in vulnerable:
+        vulnerable.remove(Vulnerable.TRE_EM)
+    return hazards, vulnerable
+
+
+def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
+    """Dấu hiệu mà luật tính mạng đọc: kẹt, cấp cứu, sập/sạt lở, hoặc người khó tự sơ tán ở trong nước."""
+    if any(h in hazards for h in _LIFE_HAZARDS):
+        return True
+    return Hazard.NUOC_DANG in hazards and bool(_CANNOT_SELF_EVACUATE & set(vulnerable))
+
+
+def _clauses(orig: str) -> list[str]:
+    """Các vế của tin theo thứ tự (bản NFC chữ thường): cắt ở ranh giới câu rồi ở từ nối."""
+    return [c for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) if c.strip()]
+
+
+def _danger_after_safe(orig: str) -> bool:
+    """Có vế nào SAU vế báo "đã an toàn" đầu tiên còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
+    clauses = _clauses(orig)
+    folded = [normalize_for_match(c) for c in clauses]
+    first = next((k for k in range(len(folded)) if _SAFE.search(" ".join(folded[: k + 1]))), 0)
+    for c, t in zip(clauses[first + 1 :], folded[first + 1 :], strict=True):
+        if _life_danger(*_scan(t, c)) or _RISING.search(_IF_RISING.sub(" ", t)):
             return True
     return False
 
@@ -350,7 +413,9 @@ class RuleFindings:
     says_already_safe: bool = False
     sender_kind: SenderKind = SenderKind.KHONG_RO
     reporter_is_victim: bool | None = None
-    # tin có câu "đã an toàn" nhưng vế sau từ nối đối lập vẫn báo nguy hiểm: không tính là tin đã an toàn
+    # tin vừa báo "đã an toàn" vừa báo nguy hiểm tính mạng, không bao giờ là tin chỉ-an-toàn. Nguy hiểm ở câu/vế SAU câu
+    # an toàn ("mẹ đã được cứu, còn bố vẫn kẹt"): says_already_safe=False, luật tính mạng đọc tin. Nguy hiểm ở TRƯỚC
+    # ("hôm qua kẹt trên mái, giờ đã an toàn"): vẫn là tin đã an toàn nhưng không tự xếp P3, người trực gọi lại
     partly_safe: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
     contact_lost: bool = False
@@ -361,34 +426,9 @@ class RuleFindings:
 def analyse(text: str) -> RuleFindings:
     t = normalize_for_match(text)
     orig = _nfc_lower(text)
-    f = RuleFindings()
-    t_hz = _HEDGED.sub(" ", _NEGATED.sub(" ", t))
-    for hz, rx in HAZARD_PATTERNS.items():
-        if rx.search(t_hz):
-            f.hazards.append(hz)
-            f.hits.append(f"hazard:{hz.value}")
-    if _DIACRITIC_DEEP.search(orig):
-        _add_hazard(f, Hazard.NUOC_DANG)
-        _add_hazard(f, Hazard.MAC_KET)
-    if _DIACRITIC_COLLAPSE.search(orig):
-        _add_hazard(f, Hazard.SAT_LO)
-    for vu, rx in VULNERABLE_PATTERNS.items():
-        if rx.search(t):
-            f.vulnerable.append(vu)
-            f.hits.append(f"vulnerable:{vu.value}")
-    ages = [int(m.group(1)) for m in _AGE.finditer(t)]
-    ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]
-    for age in ages:
-        if age >= 60 and Vulnerable.NGUOI_GIA not in f.vulnerable:
-            f.vulnerable.append(Vulnerable.NGUOI_GIA)
-        elif 1 <= age < 16 and Vulnerable.TRE_EM not in f.vulnerable:
-            f.vulnerable.append(Vulnerable.TRE_EM)
-    # thai phụ đau bụng giữa vùng nước: có thể chuyển dạ sớm hoặc biến chứng, cần cấp cứu
-    if Vulnerable.THAI_PHU in f.vulnerable and _PREGNANT_PAIN.search(t_hz):
-        _add_hazard(f, Hazard.CAP_CUU_Y_TE)
-    # trẻ sơ sinh đã bao hàm trẻ em — giữ cả hai cho bộ lọc giao diện
-    if Vulnerable.TRE_SO_SINH in f.vulnerable and Vulnerable.TRE_EM in f.vulnerable:
-        f.vulnerable.remove(Vulnerable.TRE_EM)
+    hazards, vulnerable = _scan(t, orig)
+    f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
+    f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
 
     counts = [int(m.group(1)) for m in _COUNT.finditer(t)]
     counts += [int(m.group(3)) for m in _FAMILY.finditer(t)]
@@ -402,9 +442,12 @@ def analyse(text: str) -> RuleFindings:
             f.water_trend = trend
             break
     f.says_already_safe = bool(_SAFE.search(t))
-    if f.says_already_safe and _danger_after_contrast(t):
-        # "mẹ đã được cứu, nhưng bố vẫn còn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
+    if f.says_already_safe and _danger_after_safe(orig):
+        # "mẹ đã được cứu, còn bố vẫn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
         f.says_already_safe, f.partly_safe = False, True
+    elif f.says_already_safe and _life_danger(f.hazards, f.vulnerable):
+        # "bố vẫn kẹt trên mái, mẹ đã được cứu" hay "hôm qua kẹt, giờ đã an toàn": thứ tự câu không cho biết ai còn kẹt
+        f.partly_safe = True
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
     if rel and not vic:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
@@ -418,7 +461,7 @@ def analyse(text: str) -> RuleFindings:
     return f
 
 
-def _add_hazard(f: RuleFindings, hz: Hazard) -> None:
-    if hz not in f.hazards:
-        f.hazards.append(hz)
-        f.hits.append(f"hazard:{hz.value}")
+def _add[T](items: list[T], *new: T) -> None:
+    for x in new:
+        if x not in items:
+            items.append(x)

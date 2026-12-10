@@ -183,3 +183,24 @@ def test_configured_ollama_cloud_model_is_never_called_offline(settings, monkeyp
     extract = next(e for e in center.ledger if e.action == "EXTRACT")
     assert posts == ([model] if called else [])
     assert extract.payload["source"] == ("live" if called else "rules")
+
+
+def _safe_llm(text):
+    fields = FIELDS.model_copy(
+        update={"says_already_safe": True, "hazards": [Hazard.MAC_KET, Hazard.NUOC_DANG]}
+    )
+    return fields, _msg(text)
+
+
+def test_llm_safe_flag_is_dropped_when_danger_follows_the_safe_clause(settings):
+    fields, msg = _safe_llm("Mẹ tôi đã được cứu rồi. Bố tôi vẫn kẹt trên mái, xã Hòa Thịnh")
+    req = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(msg).request
+    assert not req.says_already_safe
+    assert req.partly_safe
+
+
+def test_llm_safe_flag_is_kept_but_marked_when_danger_comes_before_it(settings):
+    fields, msg = _safe_llm("Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh")
+    req = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(msg).request
+    assert req.says_already_safe
+    assert req.partly_safe
