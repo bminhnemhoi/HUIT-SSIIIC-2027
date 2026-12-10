@@ -49,8 +49,8 @@ vụ, không dùng mô hình ngôn ngữ để dịch, và không tự kích ho�
 ### Phiên 2026-12-10
 
 - H: Gói vùng gồm gì và không gồm gì? → Đ: Gồm mọi thứ đổi theo nước hay theo ngôn ngữ: chuỗi giao diện; mẫu tin cho người dân (của F16 và
-  mẫu đồng hành của F42); cách chuẩn hóa văn bản (bỏ dấu, bảng viết tắt); bảng từ khóa tính mạng và bảng từ khóa trích xuất; mẫu nhận diện
-  địa chỉ; cây đơn vị hành chính và bảng tên cũ; lãnh thổ hợp lệ của tọa độ; quy tắc số điện thoại; số khẩn cấp; kênh nhắn tin; múi giờ;
+  mẫu đồng hành của F42); cách chuẩn hóa văn bản (bỏ dấu, bảng viết tắt, từ dừng); bảng từ khóa tính mạng và bảng từ khóa trích xuất; bảng từ của
+  gộp trùng (danh xưng, mốc, tên thôn, quan hệ thân thuộc); mẫu nhận diện địa chỉ; cây đơn vị hành chính và bảng tên cũ; lãnh thổ hợp lệ của tọa độ; quy tắc số điện thoại; số khẩn cấp; kênh nhắn tin; múi giờ;
   định dạng ngày giờ và số; luật dữ liệu; ngôn ngữ của cảnh báo CAP và báo cáo. Không gồm: lược đồ trích xuất, máy trạng thái, công thức xếp
   mức và sàn P1, luật chính sách, mô hình ngôn ngữ và lời nhắc (thuộc bản phát hành của F37). Căn cứ: danh mục F43; hiến pháp nguyên tắc II,
   IV.
@@ -367,7 +367,7 @@ có người quyết định cho vận hành có giám sát.
 - **Gói vùng (`LocalePack`) (mới)**: mã gói (mã nước), phiên bản, loại (vận hành, mô phỏng, thử), tên, ngôn ngữ (mặc định và các ngôn ngữ khác),
   danh sách thành phần kèm mã băm, mã băm của gói, nguồn và giấy phép của từng tệp dữ liệu, thời điểm dựng.
 - **Thành phần của gói (`LocaleComponent`) (mới)**: loại (chuỗi giao diện, mẫu tin, mẫu đồng hành, cách chuẩn hóa, bảng viết tắt, bảng từ khóa
-  trích xuất, bảng từ khóa tính mạng, mẫu địa chỉ, cây đơn vị hành chính, bảng tên cũ, lãnh thổ, quy tắc số điện thoại, số khẩn cấp, kênh, múi
+  trích xuất, bảng từ khóa tính mạng, bảng từ gộp trùng, mẫu địa chỉ, cây đơn vị hành chính, bảng tên cũ, lãnh thổ, quy tắc số điện thoại, số khẩn cấp, kênh, múi
   giờ, định dạng, luật dữ liệu, chuỗi báo cáo), ngôn ngữ (nếu có), đường tệp, mã băm, có cần đối tác duyệt không.
 - **Luật dữ liệu của gói (`DataRules`) (mới)**: quy tắc chuyển ra ngoài nước (cấm, cho phép sau khi che, cho phép), lưu trong nước bắt buộc hay không,
   cơ sở pháp lý theo mục đích, người duyệt nội dung pháp lý.
@@ -465,6 +465,7 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 
 - F06 — Chuẩn hóa tiếng Việt: cách bỏ dấu và bảng teencode thành thành phần của gói Việt Nam (PR #20).
 - F07 — Trích xuất có kiểu: bảng từ khóa trích xuất và tính mạng thành thành phần theo ngôn ngữ; lưới an toàn chạy mọi bảng (PR #20).
+- F09 — Gộp trùng minh bạch: bảng từ của khóa hộ (danh xưng, mốc, tên thôn) thành thành phần theo ngôn ngữ (PR #20).
 - F08 — Vị trí cũ sang mới: cây đơn vị hành chính, bảng tên cũ, mẫu địa chỉ thành thành phần (PR #20).
 - F16 — Phản hồi người dân: bộ mẫu tin có phiên bản thành mẫu theo ngôn ngữ; quy tắc số khẩn cấp ở dòng cuối (PR #24).
 - F17 — Báo cáo và CAP: khối thông tin theo ngôn ngữ, chuỗi báo cáo (PR #9).
@@ -501,7 +502,7 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F43-01 | Chưa | Mọi giá trị phụ thuộc nước viết cứng trong mã: bảng từ khóa `backend/src/cuunan/extraction/rules.py:22,97,168-174`, bảng teencode `backend/src/cuunan/nlp/normalize.py:19-50`; đã có phát lại S1 có chỉ số `backend/tests/test_replay.py::test_s1_scenario_safety_bar` | — |
+| AC-F43-01 | Chưa | Mọi giá trị phụ thuộc nước viết cứng trong mã: bảng từ khóa `backend/src/cuunan/extraction/rules.py:22,97,168-174`, bảng teencode `backend/src/cuunan/nlp/normalize.py:19-50`, bảng từ của gộp trùng `backend/src/cuunan/fusion/dedup.py:30-47`; đã có phát lại S1 có chỉ số `backend/tests/test_replay.py::test_s1_scenario_safety_bar` | — |
 | AC-F43-02 | Chưa | Chuỗi giao diện viết thẳng trong thành phần và trong `web/src/lib/vocab.ts`; trang đặt cứng ngôn ngữ `web/src/app/layout.tsx:23` | — |
 | AC-F43-03 | Một phần | Sàn P1 chạy trên mã nguy hiểm, không phụ thuộc ngôn ngữ `backend/src/cuunan/triage/scoring.py:75,192-202`; bảng từ khóa chỉ có tiếng Việt `backend/src/cuunan/extraction/rules.py:22,97,248` | — |
 | AC-F43-04 | Chưa | — | — |
@@ -517,7 +518,7 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 | AC-F43-14 | Chưa | — | — |
 | AC-F43-15 | Chưa | Lời nhắc trích xuất một ngôn ngữ `backend/src/cuunan/extraction/llm.py:21-23` | — |
 | AC-F43-16 | Một phần | Bộ giải địa chỉ Việt Nam với bảng tên cũ `backend/src/cuunan/geo/admin.py:103-116,357`; mẫu thôn xóm `backend/src/cuunan/geo/locate.py:18-19`; tỉnh hoạt động trong cấu hình `backend/src/cuunan/config.py:55-58` | — |
-| AC-F43-17 | Chưa | Quy tắc che chỉ bắt số Việt Nam `backend/src/cuunan/nlp/normalize.py:14,131` | — |
+| AC-F43-17 | Chưa | Quy tắc che chỉ bắt số Việt Nam `backend/src/cuunan/nlp/normalize.py:14,131`; luật POL-003 có mẫu số Việt Nam riêng `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12` | — |
 | AC-F43-18 | Chưa | Bộ ca đánh giá một ngôn ngữ `eval/cases/tiep-nhan.yaml` | — |
 | AC-F43-19 | Chưa | — | — |
 | AC-F43-20 | Chưa | — | — |
