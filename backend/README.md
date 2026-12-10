@@ -9,12 +9,33 @@ Python 3.12 · FastAPI · LangGraph 1.3 · Pydantic v2 · VROOM · vietnamadminu
 ```bash
 cd backend
 uv sync                      # tạo .venv và cài phụ thuộc (gồm nhóm dev)
-uv run pytest                # toàn bộ kiểm thử, không cần mạng hay LLM
+uv run pytest                # toàn bộ kiểm thử, không cần mạng hay LLM; báo lỗi nếu có kết nối ra ngoài máy
 uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --limit 20   # chạy pipeline trên kịch bản
 uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tại /docs
 ```
 
 Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
+
+## OFFLINE: không kết nối nào ra ngoài máy
+
+Với `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`, backend không mở kết nối nào ra ngoài máy, kể cả khi máy
+đang có mạng (bất biến 6 và 7). Mọi đường có thể ra mạng trong `src/cuunan` và trong phụ thuộc đã được rà:
+
+| Đường ra mạng | Ở đâu | Khi nào được đi |
+|---|---|---|
+| Geocoder ArcGIS (geopy → `geocode.arcgis.com`) mà `vietnamadminunits` gọi khi xã cũ bị chia cho nhiều đơn vị mới và địa chỉ có phần đứng trước tên xã | `geo/admin.py`, `disable_online_geocoder()` | Không bao giờ, ở mọi chế độ. Móc geocode của thư viện bị thay bằng hàm trả `None` khi nạp module, nên thư viện dùng đơn vị mới mặc định |
+| Ollama (`httpx.post` tới `/api/chat`) | `extraction/llm.py`, `OllamaClient.extract` | Chỉ khi `CUUNAN_LLM_PROVIDER=ollama`. OFFLINE chỉ gọi máy chủ trên chính máy này (`localhost`, IP loopback, `host.docker.internal`, dịch vụ `ollama` của compose) với mô hình không mang nhãn `cloud` |
+| Anthropic (SDK, gói tùy chọn `--extra cloud`) | `extraction/llm.py`, `AnthropicClient` | Chỉ khi `CUUNAN_LLM_PROVIDER=anthropic` và không ở OFFLINE; phải qua POL-003 |
+| Vết chạy LangSmith của LangGraph (bật bằng biến môi trường `LANGSMITH_TRACING=true`) | `graph/pipelines.py`, `disable_remote_tracing()` | `CommandCenter` tắt ở OFFLINE, bất kể biến môi trường. Dự án không dùng LangSmith |
+
+`cuunan-api` chỉ **lắng nghe** (mặc định `127.0.0.1:8000`), không gọi ra ngoài.
+
+Cách kiểm: `tests/conftest.py` cài bộ chặn `tests/netguard.py` cho cả tiến trình pytest. Mọi lần thử kết nối ra ngoài
+máy (`socket.getaddrinfo`, `socket.create_connection`, `socket.socket.connect`) bị ghi lại và ném lỗi trước khi có gói
+tin nào rời máy. Kiểm thử nào có một lần thử như vậy thì báo lỗi, kể cả khi thư viện nuốt lỗi mạng. Kết nối loopback
+vẫn đi. `tests/test_offline_network.py` kiểm riêng bốn đường: giải địa chỉ xã cũ bị chia, phát lại toàn bộ S1 OFFLINE
+trong tiến trình, gửi tin qua cổng người dân bằng `TestClient`, và tắt vết LangSmith. Vì vậy `uv run pytest` vừa
+không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có mạng.
 
 ## Diễn tập và demo
 

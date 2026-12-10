@@ -335,8 +335,8 @@ tắc XI).
 | AG3 | Tác dụng phụ đặt sau `interrupt()` hoặc dùng mẫu đã duyệt, và đi qua policy-as-code | `graph/` (thứ tự nút, khóa idempotency), `policy/`, worker kênh trong `api/`; xuất CAP qua POL-006 trong `CommandCenter.export_cap` |
 | AG4 | Chỉ con người được hạ P1; mọi lần ghi đè được ghi nhật ký | I3 ở trên; `ledger/` |
 | AG5 | Không bỏ qua máy trạng thái | `domain/state_machine.transition()`; `graph/` |
-| AG6 | Không gửi PII thật ra API nước ngoài | `api/` và `store/` (tách PII ở cổng tiếp nhận); `extraction/` (che PII và POL-003 trước khi gọi đám mây; Ollama mô hình `:cloud`/`-cloud` hay máy chủ khác máy cũng tính là đám mây); `ledger/` (chỉ băm); hook `.claude/hooks/scan_pii.py` cho `data/`, `eval/` |
-| AG7 | Demo chạy OFFLINE; kết quả lưu sẵn có nhãn `cached` hoặc `live` | `config.py` (chế độ); `extraction/` (bộ đệm, `ResultSource`; OFFLINE không gọi LLM nào làm văn bản rời máy); `web/` (nhãn); `data/` (tài nguyên tính sẵn) |
+| AG6 | Không gửi PII thật ra API nước ngoài | `api/` và `store/` (tách PII ở cổng tiếp nhận, bỏ ký tự vô hình trước khi che SĐT); không địa chỉ nào gửi đi geocode (AG7); `extraction/` (che PII và POL-003 trước khi gọi đám mây; Ollama mô hình `:cloud`/`-cloud` hay máy chủ khác máy cũng tính là đám mây); `ledger/` (chỉ băm); hook `.claude/hooks/scan_pii.py` cho `data/`, `eval/` |
+| AG7 | Demo chạy OFFLINE; kết quả lưu sẵn có nhãn `cached` hoặc `live` | `config.py` (chế độ); `extraction/` (bộ đệm, `ResultSource`; OFFLINE không gọi LLM nào làm văn bản rời máy); `geo/admin.py` (`disable_online_geocoder`: tắt geocoder ArcGIS của `vietnamadminunits` ở mọi chế độ); `graph/` (`disable_remote_tracing`: tắt vết chạy LangSmith khi OFFLINE); `web/` (nhãn); `data/` (tài nguyên tính sẵn). Kiểm bằng bộ chặn kết nối ra ngoài máy cho cả phiên pytest (`backend/tests/netguard.py`, `backend/tests/test_offline_network.py`) |
 | AG8 | Không trình bày mục tiêu như kết quả | `eval/` (chỉ số đo thật); tài liệu và giao diện gắn nhãn `[Mục tiêu]` |
 
 ## 7. Chế độ vận hành và nhãn nguồn
