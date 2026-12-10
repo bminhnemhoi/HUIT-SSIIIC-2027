@@ -350,7 +350,6 @@ class CommandCenter:
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
 
-    # ------------------------------------------------------------------ cổng tiếp nhận
     def _require_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
     ) -> None:
@@ -376,6 +375,7 @@ class CommandCenter:
         )
         raise RoleDeniedError(op, denial_message(op, action_vi))
 
+    # ------------------------------------------------------------------ cổng tiếp nhận
     def ingest(
         self,
         text: str,
