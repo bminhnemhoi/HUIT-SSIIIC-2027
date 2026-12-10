@@ -284,3 +284,18 @@
     text: "Nước đã lên tới đầu ngõ, xã Hòa Thịnh, nhà tôi chưa bị gì"
     expect_not_priority: P1
     expect_no_hazards: [mac_ket]
+- description: "54 trẻ bị đuối nước, gõ không dấu"
+  vars:
+    text: "co dua nho bi duoi nuoc o xom Bau, xa Hoa Thinh"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "55 chốt chặn: lúa ngâm dưới nước không phải đuối nước"
+  vars:
+    text: "Lúa nhà tôi ngâm dưới nước 3 ngày rồi, xin hỗ trợ giống, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [cap_cuu_y_te]
+- description: "56 chốt chặn: gà vịt chết đuối không phải người"
+  vars:
+    text: "Gà vịt nhà tôi chết đuối hết rồi, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [cap_cuu_y_te]

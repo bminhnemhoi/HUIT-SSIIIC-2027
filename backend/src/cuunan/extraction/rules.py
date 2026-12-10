@@ -107,7 +107,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bhet thuoc\b",
         r"\b(lo|bo|tre) (lich )?(loc mau|chay than)\b",
         r"\bsap (sinh|sanh)\b",
-        r"\b(duoi nuoc|chet duoi|sac nuoc)\b",  # "ngạt nước" đã nằm trong "ngat"
+        # đuối nước cần dấu ("dưới nước" cùng dạng gấp): xem _DROWNING; "ngạt nước" đã nằm trong "ngat"
         # tiếng Anh
         r"\b(injured|injury|bleeding|unconscious|fainted|drown(ing|ed|s)?|heart attack|seizure)\b",
         r"\b(not breathing|(cannot|can not|cant|can toi) breathe|broken (leg|arm|bone))\b",
@@ -304,6 +304,27 @@ _DIACRITIC_DEEP = re.compile(
     r"\b(?:nước|ngập)(?:\s+(?:đã|đang|lên|dâng|ngập|vô|vào|rồi|cao|sâu))*\s+(?:tới|đến|ngang|quá|qua|lên)\s+"
     rf"(?:{_NECK}|{_HEAD})\b|\bngập\s+(?:{_NECK}|{_HEAD})\b"
 )
+# Đuối nước: dạng gấp "duoi nuoc" cũng là "dưới nước" (lúa ngâm dưới nước), "chet duoi" cũng là "chết dưới (đáy)".
+# Có dấu thì đọc "đuối nước", "chết đuối", "sặc nước"; gõ không dấu thì chỉ nhận cụm không mơ hồ ("bi duoi nuoc").
+_DROWNING = re.compile(
+    r"\b(?:đuối\s+nước|chết\s+đuối|sặc\s+nước)\b|\b(?:bi|suyt) duoi nuoc\b|\bsac nuoc\b"
+    r"|\bchet duoi\b(?! (?:day|gam|dat|bun|cau|chan|goc|tang|mai|lop|nuoc|song|ao|ho)\b)"
+)
+_DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nuoc|chet\s+duoi|sac\s+nuoc)"
+_NOT_DROWNED = re.compile(
+    r"\b(?:không|chưa|chẳng|khong|chua|chang)(?:\s+(?:có|co))?(?:\s+(?:ai|người\s+nào|người|nguoi\s+nao|nguoi))?"
+    rf"(?:\s+(?:bị|bi))?\s+{_DROWN_WORDS}"
+)
+# Vật nuôi làm chủ ngữ đầu vế ("Gà vịt nhà tôi chết đuối hết"): không phải người. Gõ không dấu chỉ nhận tên con vật
+# không trùng từ khác ("bo" cũng là "bố", "ca" cũng là "cả") hoặc có "con" đứng trước.
+_ANIMAL = (
+    r"(?:gà|vịt|ngan|ngỗng|heo|lợn|bò|trâu|dê|chó|mèo|cá|chim|gia\s+súc|gia\s+cầm|vật\s+nuôi"
+    r"|ga|vit|ngong|trau|meo|gia\s+suc|gia\s+cam|vat\s+nuoi|con\s+(?:bo|cho|ca|de|lon))"
+)
+_ANIMAL_DROWNED = re.compile(
+    rf"(?:^|[^\w\s])\s*(?:\w+\s+){{0,2}}{_ANIMAL}\b(?:\s+\w+){{0,4}}?\s+(?:bị\s+|bi\s+)?{_DROWN_WORDS}"
+)
+
 # "nhà đã sập/đổ": dạng gấp "da sap" cũng là "đã sắp (ngập)", "da do" cũng là "đã đỡ (hơn)"
 _DIACRITIC_COLLAPSE = re.compile(r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+đã\s+(?:sập|đổ)\b")
 
@@ -370,6 +391,8 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _DIACRITIC_COLLAPSE.search(orig):
         _add(hazards, Hazard.SAT_LO)
+    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", _NOT_DROWNED.sub(" ", orig))):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
     ages = [int(m.group(1)) for m in _AGE.finditer(t)]
     ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]

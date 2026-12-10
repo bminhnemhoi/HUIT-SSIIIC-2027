@@ -231,6 +231,10 @@ def test_yes_no_question_about_injuries_is_not_an_injury():
     [
         ("Cứu! có đứa nhỏ bị đuối nước ở xóm Bàu", Hazard.CAP_CUU_Y_TE),
         ("Nghe nói bên xã Hòa Mỹ có người chết đuối", Hazard.CAP_CUU_Y_TE),
+        ("co dua nho bi duoi nuoc o xom Bau, xa Hoa Thinh", Hazard.CAP_CUU_Y_TE),
+        ("co nguoi chet duoi o cau Hoa Thinh", Hazard.CAP_CUU_Y_TE),
+        ("Ông tôi đi lùa bò bị chết đuối ở khúc sông", Hazard.CAP_CUU_Y_TE),
+        ("thằng bé bị sặc nước, tím tái", Hazard.CAP_CUU_Y_TE),
         ("Ông tôi bị lũ cuốn trôi từ chiều, chưa tìm thấy", Hazard.MAC_KET),
         ("có người bị nước cuốn trôi ở cầu", Hazard.MAC_KET),
         ("thằng em tôi đi bắt cá, giờ mất tích", Hazard.MAC_KET),
@@ -255,6 +259,25 @@ def test_things_swept_away_are_not_people_trapped(text):
 
 def test_no_one_drowned_is_not_an_emergency():
     assert Hazard.CAP_CUU_Y_TE not in analyse("May quá không ai bị đuối nước, chỉ ướt hết đồ").hazards
+    assert Hazard.CAP_CUU_Y_TE not in analyse("may qua khong ai bi duoi nuoc").hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # "dưới nước" và "đuối nước" cùng dạng gấp "duoi nuoc"; "chết dưới" và "chết đuối" cùng "chet duoi"
+        "Lúa nhà tôi ngâm dưới nước 3 ngày rồi, xin hỗ trợ giống, xã Hòa Thịnh",
+        "Nhà tôi ở dưới nước sông Ba khoảng 200m, nước chưa vào nhà, xã Hòa Thịnh",
+        "Cá trong ao chết dưới đáy hết, nước ngập, xã Hòa Thịnh",
+        "lua ngam duoi nuoc 3 ngay roi",
+        # vật nuôi chết đuối không phải người cần cấp cứu
+        "Gà vịt nhà tôi chết đuối hết rồi, xã Hòa Thịnh",
+        "Mấy con heo chết đuối hết, chuồng ngập",
+        "con heo nha toi chet duoi het roi",
+    ],
+)
+def test_under_water_or_drowned_livestock_is_not_a_drowning(text):
+    assert Hazard.CAP_CUU_Y_TE not in analyse(text).hazards
 
 
 @pytest.mark.parametrize(
