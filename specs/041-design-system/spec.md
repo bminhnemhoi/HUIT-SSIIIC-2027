@@ -1,0 +1,519 @@
+# F41 — Hệ thiết kế và tệp DESIGN.md
+
+<!--
+  Spec của F41 theo mẫu dự án (.specify/templates/overrides/spec-template.md).
+  Quy ước: docs/FEATURES.md mục 5. Tự kiểm: python tools/check_specs.py --strict specs/041-design-system
+  Spec không chứa tên công nghệ; công nghệ và đường dẫn mã nằm ở plan.md (trừ mục "Hiện trạng").
+-->
+
+**Mã tính năng**: F41
+**Mô-đun**: M3 (Bàn điều hành đa cấp; dùng chung cho mọi màn hình)
+**Giai đoạn**: GĐ1 (User Story 8 ở GĐ2+)
+**Cỡ**: M
+**Vai phụ trách**: Vai D (token, chủ đề, thành phần dùng chung, atlas); phối hợp Vai E (kiểm tự động: tương phản, mù màu, ảnh chụp ba khung, chặn mạng; script dựng atlas), Vai A (duyệt câu chữ trên thành phần dùng chung)
+**Nhánh spec**: `spec/F41-design-system`
+**Thư mục**: `specs/041-design-system/`
+**Ngày tạo**: 2026-12-10
+**Trạng thái**: Nháp
+**Chủ spec**: Tiến (theo #2); Tiến chủ trì hướng hình thức
+**Đầu vào**: `docs/FEATURES.md` mục 3 (F41); hiến pháp `.specify/memory/constitution.md` (nguyên tắc VII, XII); `docs/tong-the/03-giao-dien.md` (nguyên tắc chung, danh sách màn S01–S21, mục 5 bản đồ, mục 6 thuật ngữ); luật thiết kế của Tiến (`lamng-design-rule`); Quyết định 18/2021/QĐ-TTg Điều 4 (màu cấp độ rủi ro thiên tai); spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho sa bàn; spec F12, F13, F14 (PR #20) cho bàn trực
+
+## Tóm tắt
+
+Bàn trực đang có một bộ màu sáng "sổ trực ban" viết trong mã, nhưng chưa có một nơi duy nhất nói **hình thức của sản phẩm là
+gì**: màu bản đồ viết riêng một chỗ, nhãn trung thực mỗi màn tự làm, chưa có chủ đề tối, và ca P1 trên bản đồ chỉ khác ca P2
+bằng sắc đỏ với sắc cam. F41 lập **hệ thiết kế** của sản phẩm:
+
+- **Một nguồn duy nhất**: tệp `DESIGN.md` mô tả mọi token (màu, chữ, khoảng cách, bo góc, bóng, chuyển động) và lý do; một tệp
+  token gốc sinh ra màu cho giao diện lẫn bản đồ. Bộ kiểm tự động bắt màu viết thẳng, khoảng cách ngoài thang, và lệch giữa tài
+  liệu với mã.
+- **Màu mang nghĩa, không chỉ là màu**: thang mức ưu tiên P1, P2, P3, "Chờ người duyệt" tách khỏi thang cấp độ rủi ro thiên tai
+  theo Quyết định 18/2021; mỗi mức có hình dạng và chữ riêng, nên người mù màu đỏ–lục hay màn in đen trắng vẫn nhận ra ca P1.
+- **Hai chủ đề và bản in**: chủ đề tối **"phòng trực đêm"** là mặc định của bàn trực (ca trực đêm, giảm chói); chủ đề sáng giữ
+  bộ "sổ trực ban" đang có; trang công khai theo thiết lập của máy người dân; bản in luôn nền trắng chữ mực.
+- **Thành phần dùng chung cho sự trung thực**: nhãn nguồn `live`/`cached`/`rules`, nhãn chế độ, nhãn "mô phỏng", nhãn "mục
+  tiêu", hộp xác nhận hành động có hậu quả, bốn trạng thái của danh sách, ghim bản đồ, thẻ bằng chứng.
+- **Màn atlas cả nước** (S21): bản đồ 34 tỉnh vẽ bằng nét mực, có Hoàng Sa và Trường Sa, dùng làm màn tổng quan và bìa thuyết
+  trình.
+
+F41 học **cách làm** của dự án Folio do chính Tiến thiết kế (DESIGN.md là nguồn duy nhất, mục "Chưa chốt" do Tiến quyết, thang
+màu cấp độ rủi ro đã kiểm mù màu, luật chuyển động, atlas vẽ bằng dữ liệu) nhưng có **bản sắc riêng** và không chép mã từ kho
+Folio. Hướng hình thức cụ thể (màu nhấn, phông tiêu đề, cách vẽ mặt nước) do Tiến chốt sau vòng khám phá; spec này chỉ chốt các
+ràng buộc đo được.
+
+## Clarifications
+
+### Phiên 2026-12-10
+
+- H: Ai chốt hướng hình thức cụ thể (màu nhấn, phông tiêu đề, họa tiết, cách vẽ nước), và khi nào? → Đ: Tiến chốt, sau một vòng
+  khám phá 2–3 hướng dựng trên màn thật của bàn trực (không phải ảnh minh họa rời). Kết quả ghi vào mục "Hướng đã chốt" của
+  `DESIGN.md` kèm ngày. Mọi lựa chọn chưa chốt nằm ở mục "Chưa chốt"; người khác và trợ lý AI không tự chọn thay. Spec này chỉ
+  đặt ràng buộc đo được (tương phản, phân biệt màu, ngoại tuyến, chuyển động, chữ tiếng Việt).
+- H: Chủ đề mặc định là gì? → Đ: Bàn trực và mọi màn nội bộ mặc định **tối** khi người dùng chưa tự chọn, không theo hệ điều
+  hành: ca trực đêm trong phòng tối, màn hình sáng gây chói và mỏi mắt. Trang công khai cho người dân (S01–S03) **theo thiết lập
+  sáng/tối của máy**, mặc định sáng nếu máy không nói gì, vì người dân thường dùng điện thoại ngoài trời. Bản in luôn sáng.
+- H: Bộ màu sáng "sổ trực ban" đang có trong mã thì sao? → Đ: Giữ làm chủ đề sáng; F41 ghi nó vào `DESIGN.md`, kiểm lại tương
+  phản, rồi thêm chủ đề tối có giá trị riêng (không đảo màu).
+- H: Thang cấp độ rủi ro theo Quyết định 18/2021 có cấp 4 màu đỏ, trùng họ với P1. Tách thế nào? → Đ: Tách bằng **hai cách cùng
+  lúc**: (1) hình thức khác nhau: mức ưu tiên chỉ xuất hiện trên ghim, nhãn và dòng sự vụ, luôn kèm hình dạng và chữ; cấp độ rủi
+  ro chỉ là màu tô vùng, luôn kèm số cấp; (2) khoảng cách màu: mọi cặp màu ưu tiên–màu cấp độ cách nhau ít nhất 15 đơn vị theo
+  thước đo khác biệt màu CIEDE2000, ở cả mắt thường lẫn mô phỏng mù màu đỏ–lục `[Mục tiêu]`.
+- H: Học Folio tới đâu? → Đ: Học cách làm và tinh thần "mỗi màn một vật thật làm chủ đề trang trí"; không chép mã, tệp token
+  hay tài sản trang trí từ kho Folio; màu của thang cấp độ rủi ro chọn theo tên màu của Quyết định 18/2021 và kiểm lại trên nền
+  của sản phẩm này. Bản sắc riêng: Folio là "sổ ghi chép thực địa" cho người ủng hộ; sản phẩm này là công cụ làm việc của phòng
+  trực, ưu tiên mật độ thông tin và tốc độ đọc.
+- H: Vì sao cấm hộp gợi ý mặc định của trình duyệt? → Đ: Theo luật thiết kế của Tiến (`lamng-design-rule` mục 6): hộp đó không
+  theo chủ đề, không mở được bằng bàn phím, không hiện trên màn cảm ứng và hiện chậm. Gợi ý dùng thành phần gợi ý riêng; mô tả
+  cho trình đọc màn hình dùng nhãn trợ năng.
+- H: Atlas có thay bản đồ tác chiến không? → Đ: Không. Atlas là màn tổng quan cả nước và bìa thuyết trình; bàn trực vẫn dùng bản
+  đồ tác chiến zoom tới thôn xóm. Hai bản đồ dùng chung token màu.
+
+## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
+
+Story 1–7 ở GĐ1 (Chung kết 08/01/2027). Story 8 ở GĐ2+. Ngày 12/12 không có phần nào của F41 (bàn trực GĐ0 dùng bộ màu sáng
+đang có).
+
+### User Story 1 — Một nguồn duy nhất cho hình thức, có kiểm tự động [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: nhóm phát triển frontend; Tiến (chủ trì thiết kế)
+
+Hiếu Nguyễn cần thêm màu cho trạng thái "đội đang tới" trên thẻ nhiệm vụ. Thay vì gõ một mã màu mới, Hiếu mở `DESIGN.md`, thấy
+token trạng thái đã có, dùng nó. Hôm sau Tiến chỉnh màu nhấn trong tệp token gốc: nút chính trên bàn trực và đường viền ca đã
+giao trên bản đồ cùng đổi sau một lần dựng. Một PR khác lỡ viết thẳng mã màu vào thành phần: CI báo đỏ, chỉ đúng dòng.
+
+**Vì sao ưu tiên này**: năm người cùng viết giao diện; không có nguồn duy nhất thì sau hai tuần mỗi màn một kiểu, và màu P1 trên
+bản đồ lệch màu P1 trong hàng đợi.
+
+**Kiểm thử độc lập (Independent Test)**: đổi một giá trị trong tệp token gốc, dựng lại, so màu của nút chính và đường viền trên
+bản đồ; thêm một mã màu viết thẳng vào một thành phần và chạy bộ kiểm.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-06** — **Given** tệp token gốc, **When** dựng giao diện, **Then** biến màu của cả hai chủ đề cho giao diện và hằng
+   màu cho bản đồ đều sinh từ tệp đó, và đổi một giá trị trong tệp gốc làm giao diện lẫn bản đồ đổi theo sau một lần dựng.
+2. **AC-F41-07** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** có 0 giá trị màu viết thẳng ngoài tệp token
+   (trừ danh sách ngoại lệ có lý do ghi trong `DESIGN.md`), 0 khoảng cách viết dạng giá trị tùy ý ngoài thang 4, 8, 12, 16,
+   24, 32 điểm ảnh, và 0 cỡ chữ, bo góc hay độ dày viền viết dạng giá trị tùy ý ngoài thang; mỗi vi phạm được báo kèm tệp và
+   dòng.
+3. **AC-F41-08** — **Given** `DESIGN.md` và tệp token, **When** chạy bộ kiểm đồng bộ, **Then** mọi token trong tệp có mục trong
+   `DESIGN.md` (giá trị ở từng chủ đề, tỉ lệ tương phản với nền, chỗ dùng) và mọi token trong `DESIGN.md` có trong tệp; lệch thì
+   CI đỏ.
+4. **AC-F41-09** — **Given** `DESIGN.md`, **When** đọc mục "Hướng đã chốt", **Then** mỗi lựa chọn hình thức ghi người chốt và
+   ngày; lựa chọn chưa chốt chỉ nằm ở mục "Chưa chốt" kèm người quyết, và không token nào trỏ tới một mục chưa chốt.
+
+---
+
+### User Story 2 — Màu mang nghĩa: mức ưu tiên, cấp độ rủi ro, trạng thái hộ [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: cán bộ trực, người chỉ huy (kể cả người mù màu đỏ–lục)
+
+Anh Toàn trực đêm bị mù màu đỏ–lục. Trên bản đồ tác chiến, vùng cấp độ rủi ro 4 tô đỏ, và giữa vùng đó có ba ghim: một P1, hai
+P2. Anh vẫn nhận ra ngay ca P1 vì ghim P1 có hình dạng riêng và chữ "P1", còn vùng rủi ro mang số cấp "4". Ở hàng rà soát, hộ
+"chưa rõ" không bao giờ mang màu xanh của "an toàn".
+
+**Vì sao ưu tiên này**: khoảng 8% nam giới mù màu đỏ–lục; một ca P1 bị đọc nhầm là P2 có thể là một người không được cứu.
+
+**Kiểm thử độc lập (Independent Test)**: kiểm khác biệt màu của mọi cặp màu ưu tiên–cấp độ ở mắt thường và hai mô phỏng mù màu;
+chụp bản đồ và hàng đợi ở thang xám; đối chiếu bảng màu trạng thái hộ.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-02** (tiêu chí 2 của danh mục) — **Given** bàn trực ở chủ đề tối và sáng, **When** so màu P1, P2, P3 với thang cấp độ
+   rủi ro, **Then** không màu ưu tiên nào trùng màu cấp độ rủi ro, và P1 vẫn phân biệt được khi xem ở chế độ mô phỏng mù màu
+   đỏ–lục.
+2. **AC-F41-10** — **Given** bản đồ tác chiến, hàng đợi và chú giải hiển thị ở thang xám, **When** so ca P1 với P2, "Chờ người
+   duyệt" và P3, **Then** mỗi mức phân biệt được nhờ hình dạng ghim hoặc ký hiệu và chữ riêng, không chỉ nhờ màu.
+3. **AC-F41-11** — **Given** thang cấp độ rủi ro, **When** hiển thị, **Then** có 5 cấp theo tên màu của Quyết định 18/2021 Điều 4
+   (xanh dương nhạt, vàng nhạt, da cam, đỏ, tím), số cấp luôn ghi kèm màu, cấp 0 không tô, và hai cấp kề nhau cách nhau ít nhất
+   15 đơn vị khác biệt màu ở mắt thường và ở mô phỏng mù màu đỏ–lục, ở cả hai chủ đề `[Mục tiêu]`.
+4. **AC-F41-12** — **Given** sáu trạng thái hộ của F38 ("chưa rõ", "mất liên lạc", "ở lại an toàn", "đã sơ tán", "cần hỗ trợ",
+   "đã kiểm tra"), **When** hiển thị ở hàng rà soát, bản đồ hộ và sa bàn, **Then** mỗi trạng thái có một token màu, một biểu tượng
+   và chữ, và "chưa rõ", "mất liên lạc" không dùng họ màu của "ở lại an toàn" hay "đã sơ tán".
+5. **AC-F41-13** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** token màu của mức ưu tiên chỉ được dùng trong
+   thành phần hiển thị mức ưu tiên (nhãn mức, ghim, dòng sự vụ, chú giải), không dùng cho trang trí, nút thường hay liên kết.
+
+---
+
+### User Story 3 — Đọc được với mọi người, ở cả hai chủ đề [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: mọi người dùng giao diện
+
+Chị Mai trực ca 2h sáng, giảm độ sáng màn hình laptop xuống thấp nhất. Mọi chữ trên bàn trực vẫn đọc rõ. Chị đi giữa các nút
+bằng phím Tab và luôn thấy vòng tiêu điểm. Rê chuột lên nhãn mức ưu tiên thì hiện gợi ý theo chủ đề, mở được bằng bàn phím,
+không có hộp đen của trình duyệt.
+
+**Vì sao ưu tiên này**: bàn trực dùng lâu, lúc mệt, ánh sáng xấu; chữ khó đọc là thông tin bị bỏ sót.
+
+**Kiểm thử độc lập (Independent Test)**: kiểm tương phản tự động mọi cặp chữ–nền trong tệp token ở hai chủ đề; quét mã tìm hộp
+gợi ý mặc định; đi bàn phím qua các màn chính; đo vùng bấm.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-01** (tiêu chí 1 của danh mục) — **Given** mọi cặp màu chữ và nền trong token, **When** kiểm tương phản, **Then** mọi
+   cặp đạt WCAG 2.2 AA: ≥ 4,5:1 cho chữ thường, ≥ 3:1 cho chữ lớn và thành phần giao diện.
+2. **AC-F41-14** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** có 0 phần tử tạo hộp gợi ý mặc định của
+   trình duyệt; gợi ý dùng thành phần gợi ý riêng có độ trễ, mở được bằng bàn phím, và phần tử chỉ có biểu tượng có nhãn trợ năng.
+3. **AC-F41-15** — **Given** bàn trực ở hai chủ đề, **When** đi qua mọi phần tử bấm được bằng phím Tab, **Then** mỗi phần tử có
+   vòng tiêu điểm nhìn thấy được, tương phản ≥ 3:1 với màu kề bên.
+4. **AC-F41-16** — **Given** các thành phần bấm được dùng chung, **When** đo ở khung rộng 768 và 1440 điểm ảnh, **Then** vùng bấm
+   ≥ 24 × 24 điểm ảnh; ở khung rộng 390 điểm ảnh, nút chính và mục điều hướng có vùng bấm ≥ 44 × 44 điểm ảnh.
+5. **AC-F41-17** — **Given** hệ điều hành bật chế độ tương phản cưỡng bức, **When** mở bàn trực, **Then** ca P1 vẫn phân biệt
+   được nhờ hình dạng và chữ, nhãn nguồn và nhãn chế độ vẫn đọc được.
+
+---
+
+### User Story 4 — Chủ đề tối "phòng trực đêm", chủ đề sáng và bản in [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: cán bộ trực, người chỉ huy, người dân
+
+Máy trực ở xã mở bàn trực lần đầu: màn hiện nền tối ngay từ khung hình đầu, không chớp trắng. Ban ngày chị Mai chuyển sang chủ
+đề sáng; lần sau mở máy vẫn là sáng. Bản đồ đổi màu lớp theo chủ đề mà không tải lại sự vụ. Cuối ca người chỉ huy in báo cáo
+tình hình: bản in nền trắng, chữ mực, có mã băm gốc. Người dân mở trang gửi yêu cầu trên điện thoại ngoài trời: trang sáng theo
+thiết lập của máy.
+
+**Vì sao ưu tiên này**: nền trắng trong phòng tối gây chói và mỏi mắt suốt ca trực; một lần chớp trắng lúc mở màn cũng làm mất
+thích nghi bóng tối của mắt.
+
+**Kiểm thử độc lập (Independent Test)**: mở bàn trực ở hồ sơ trình duyệt mới; đổi chủ đề, tải lại; chặn bộ nhớ trình duyệt; đo
+thời gian đổi chủ đề; in thử màn báo cáo; mở trang công khai với hai thiết lập của hệ điều hành.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-18** — **Given** máy chưa từng chọn chủ đề, **When** mở bàn trực, **Then** chủ đề tối hiện ngay từ khung hình đầu
+   (không có khung nền sáng nào trước đó); **When** mở trang công khai, **Then** chủ đề theo thiết lập sáng/tối của hệ điều hành,
+   mặc định sáng.
+2. **AC-F41-19** — **Given** người dùng đổi chủ đề, **When** tải lại, **Then** lựa chọn được giữ trên máy; khi không đọc được bộ
+   nhớ trình duyệt thì dùng mặc định; việc đổi xong trong ≤ 200 ms `[Mục tiêu]` và bản đồ đổi màu lớp mà không tải lại dữ liệu
+   sự vụ.
+3. **AC-F41-20** — **Given** hai chủ đề, **When** kiểm token nền, **Then** không nền lớn nào dùng đen tuyền hay trắng tuyền, và
+   màu nhấn ở chủ đề tối có độ bão hòa thấp hơn ở chủ đề sáng.
+4. **AC-F41-21** — **Given** màn báo cáo tình hình hoặc nhật ký quyết định, **When** in, **Then** bản in nền trắng chữ mực ở cả
+   hai chủ đề, không có nền tối, có mã băm gốc và thời điểm in, và nhãn nguồn, nhãn mức ưu tiên vẫn đọc được khi in đen trắng.
+
+---
+
+### User Story 5 — Thành phần dùng chung cho sự trung thực và hành động có hậu quả [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: mọi người dùng nội bộ; giám khảo xem demo
+
+Giám khảo hỏi: "Con số này máy tính thật hay lưu sẵn?". Mọi trường do máy sinh trong bảng bằng chứng đều có nhãn `live`,
+`cached` hoặc `rules` giống hệt nhau ở mọi màn; thanh trên ghi OFFLINE khi rút mạng; đội tổng hợp mang nhãn "mô phỏng"; con số
+chưa đo mang nhãn "mục tiêu". Khi người chỉ huy bấm duyệt điều động, hộp xác nhận nói rõ "Giao 3 nhiệm vụ cho 2 đội" và hậu quả,
+tiêu điểm nằm sẵn ở nút hủy.
+
+**Vì sao ưu tiên này**: nhãn trung thực là bất biến AG7, AG8 và là điểm giám khảo kiểm; nếu mỗi màn tự làm một kiểu thì sẽ có màn
+thiếu nhãn. Hộp xác nhận thống nhất là chỗ người chịu trách nhiệm hiểu đúng mình đang quyết gì (AG3).
+
+**Kiểm thử độc lập (Independent Test)**: mở mọi màn nội bộ ở OFFLINE; đếm trường máy sinh có nhãn nguồn; mở hộp xác nhận của F13,
+F14, F17; xem trang mẫu thành phần ở ba khung rộng.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-22** — **Given** mọi màn nội bộ ở chế độ OFFLINE, **When** hiển thị, **Then** nhãn chế độ ở thanh trên ghi OFFLINE ở
+   mọi đường dẫn; mỗi trường do máy sinh trong bảng bằng chứng có nhãn nguồn; dữ liệu tổng hợp và kết nối giả lập có nhãn "mô
+   phỏng"; con số chưa đo có nhãn "mục tiêu"; và mọi nhãn đó đến từ cùng một bộ thành phần dùng chung.
+2. **AC-F41-23** — **Given** một hành động có hậu quả (duyệt điều động, hạ P1, bác bỏ, xuất báo cáo, gửi điểm danh, chốt danh
+   sách theo dõi), **When** người dùng bấm, **Then** hộp xác nhận có tiêu đề và nút chính dạng động từ cộng kết quả, phần thân nêu
+   hậu quả và người chịu trách nhiệm, tiêu điểm mặc định ở nút hủy, phím Esc hủy, và hành động phá hủy dùng nút đỏ có chữ.
+3. **AC-F41-24** — **Given** một danh sách, bảng hoặc biểu mẫu dùng chung, **When** dữ liệu đang tải, trống, lỗi hoặc có dữ liệu,
+   **Then** có đủ bốn trạng thái: khung xương đúng kích thước hiện sau 150–200 ms và giữ ít nhất 300 ms, trạng thái trống có câu
+   hướng dẫn, trạng thái lỗi có nút thử lại, vùng đang tải có thuộc tính bận; không có chỉ báo xoay toàn màn trừ lần khởi động
+   đầu.
+4. **AC-F41-25** — **Given** trang mẫu thành phần (chỉ có ở bản phát triển và bản demo), **When** mở, **Then** mọi thành phần dùng
+   chung hiện ở mọi trạng thái và ở cả hai chủ đề, và ảnh chụp ở khung rộng 390, 768, 1440 điểm ảnh là đầu vào của kiểm hồi quy
+   hình ảnh.
+
+---
+
+### User Story 6 — Ngoại tuyến, chuyển động có chừng mực, chữ tiếng Việt không vỡ [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: mọi người dùng giao diện
+
+Hội trường mất mạng giữa buổi demo: phông chữ, biểu tượng vẫn đúng. Một giám khảo bật giảm chuyển động trên máy của mình: không
+còn thứ gì trượt hay nhấp nháy, chỉ đổi trạng thái nhanh và gọn. Tên xã dài nhất "Phường Bình Kiến (thành phố Tuy Hòa cũ)" hiện
+đủ dấu ở mọi khung rộng.
+
+**Vì sao ưu tiên này**: AG7 yêu cầu chạy không cần mạng; chuyển động thừa làm mệt và gây khó chịu cho người nhạy cảm với chuyển
+động; chữ tiếng Việt bị cắt dấu là lỗi nghiêm trọng với người đọc Việt.
+
+**Kiểm thử độc lập (Independent Test)**: chặn mọi yêu cầu ra Internet rồi mở từng màn; bật giảm chuyển động; chụp các màn chính
+với chuỗi dài nhất ở ba khung rộng.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-03** (tiêu chí 3 của danh mục) — **Given** máy không có mạng, **When** mở mọi màn hình, **Then** phông chữ, biểu tượng
+   và token tải từ máy, không có yêu cầu nào ra Internet.
+2. **AC-F41-04** (tiêu chí 4 của danh mục) — **Given** hệ điều hành bật giảm chuyển động, **When** thao tác, **Then** mọi chuyển
+   động trang trí tắt và chuyển trạng thái dùng hiệu ứng ≤ 150 ms `[Mục tiêu]`.
+3. **AC-F41-05** (tiêu chí 5 của danh mục) — **Given** chuỗi tiếng Việt dài nhất của giao diện ở khung rộng 390, 768 và 1440 điểm
+   ảnh, **When** hiển thị, **Then** không chữ nào bị cắt dấu, tràn khung hay vỡ từ.
+4. **AC-F41-26** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** chuyển động chỉ đổi vị trí và tỉ lệ, độ mờ,
+   vùng cắt hoặc màu; không có chuyển động áp cho mọi thuộc tính, không động chiều rộng, chiều cao hay lề; mọi thời lượng và đường
+   cong lấy từ token chuyển động.
+5. **AC-F41-27** — **Given** phông chữ đã nạp, **When** kiểm, **Then** có tối đa hai họ phông, cả hai đủ dấu tiếng Việt, và mọi
+   số liệu xếp cột hoặc thay đổi theo thời gian dùng chữ số đều.
+
+---
+
+### User Story 7 — Atlas cả nước nét mực [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: giám khảo, cấp trên; người trình bày
+
+Mở đầu phần thuyết trình, màn atlas hiện Việt Nam 34 tỉnh bằng nét mực, có Hoàng Sa, Trường Sa và Biển Đông. Các tỉnh trong kịch
+bản tô theo cấp độ rủi ro kèm số cấp và nhãn "mô phỏng". Người trình bày bấm Đắk Lắk để vào bàn trực của xã demo.
+
+**Vì sao ưu tiên này**: giám khảo cần thấy tầm nhìn đa cấp trước khi xem một xã; một bản đồ Việt Nam thiếu hai quần đảo là lỗi
+không chấp nhận được.
+
+**Kiểm thử độc lập (Independent Test)**: đếm hình tỉnh và quần đảo; đối chiếu danh sách đảo ven bờ; dựng hai lần so mã kiểm; đi
+bàn phím qua danh sách tỉnh; chặn mạng.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-28** — **Given** màn atlas, **When** hiển thị, **Then** có đủ 34 đơn vị cấp tỉnh sau sáp nhập, quần đảo Hoàng Sa (thuộc
+   thành phố Đà Nẵng) và quần đảo Trường Sa (thuộc tỉnh Khánh Hòa) có nhãn, nhãn Biển Đông, và mọi đảo ven bờ trong danh sách kiểm
+   vẫn còn sau bước làm gọn nét.
+2. **AC-F41-29** — **Given** script dựng atlas, **When** chạy hai lần trên cùng đầu vào, **Then** kết quả có cùng mã kiểm, nguồn
+   và giấy phép của từng lớp dữ liệu ghi trong tệp nguồn, và màn atlas không dùng nền bản đồ của bên thứ ba, chạy được khi không
+   có mạng.
+3. **AC-F41-30** — **Given** dữ liệu cấp độ rủi ro của kịch bản, **When** hiển thị atlas, **Then** mỗi tỉnh có cấp được tô theo
+   thang của AC-F41-11 kèm số cấp và nhãn "mô phỏng"; có danh sách tỉnh dạng văn bản đọc được bằng trình đọc màn hình, đi được
+   bằng bàn phím, và bấm một tỉnh có xã demo thì mở bàn trực của xã đó.
+4. **AC-F41-31** — **Given** hệ điều hành bật giảm chuyển động, **When** mở atlas, **Then** bản đồ hiện ngay, không có hiệu ứng nét
+   tự vẽ hay phóng to dần.
+
+---
+
+### User Story 8 — Token dùng chung cho ứng dụng khác và chủ đề ngoài trời [GĐ2+] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: đội cứu hộ (ứng dụng hiện trường F29); cán bộ tỉnh (trung tâm điều hành F33)
+
+Ứng dụng hiện trường và trung tâm tỉnh dùng cùng một gói token có phiên bản với bàn trực xã, nên P1 ở ba nơi là một. Đội trưởng
+đứng trên ca nô giữa trưa bật chủ đề "ngoài trời" có tương phản rất cao.
+
+**Vì sao ưu tiên này**: khi có nhiều ứng dụng, một màu P1 lệch giữa xã và tỉnh là nguồn nhầm lẫn; ánh nắng trực tiếp làm chủ đề
+thường khó đọc.
+
+**Kiểm thử độc lập (Independent Test)**: hai ứng dụng mẫu cùng nạp gói token; đổi một token và nâng phiên bản; kiểm tương phản
+chủ đề ngoài trời.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F41-32** — **Given** gói token có phiên bản, **When** bàn trực, ứng dụng hiện trường và trung tâm tỉnh cùng dùng, **Then**
+   không ứng dụng nào chép giá trị token, và đổi một token trong gói làm cả ba đổi sau khi nâng phiên bản.
+2. **AC-F41-33** — **Given** chủ đề "ngoài trời", **When** kiểm tương phản, **Then** mọi cặp chữ–nền ≥ 7:1 và thành phần giao diện
+   ≥ 4,5:1.
+
+---
+
+### Trường hợp biên (Edge Cases)
+
+- **Trình duyệt phóng to 200%**: không mất nội dung hay chức năng; bảng bằng chứng xuống dòng, không cuộn ngang trừ bảng dữ liệu.
+- **Chế độ tương phản cưỡng bức**: màu do hệ điều hành thay; mức ưu tiên vẫn phân biệt bằng hình dạng và chữ (AC-F41-17).
+- **Tên địa danh rất dài, tên có cả tên cũ và tên mới**: xuống dòng theo từ, không cắt dấu; nếu phải rút gọn thì có cách xem đủ.
+- **Màn rất hẹp (dưới 390 điểm ảnh)**: bàn trực không cam kết dùng được; trang công khai vẫn dùng được ở 320 điểm ảnh.
+- **Bộ nhớ trình duyệt bị chặn hoặc đầy**: chủ đề về mặc định, không báo lỗi.
+- **Đổi chủ đề khi bản đồ đang mở**: chỉ đổi màu lớp, giữ khung nhìn, ca đang chọn và dữ liệu.
+- **In từ chủ đề tối**: bản in vẫn nền trắng chữ mực (AC-F41-21).
+- **Máy không hỗ trợ cách biểu diễn màu mới**: token có giá trị dự phòng tương đương; tương phản kiểm trên giá trị dự phòng.
+- **Một thành phần cần màu chưa có token**: thêm token vào tệp gốc và `DESIGN.md` trong cùng PR; không viết thẳng.
+- **Dữ liệu cấp độ rủi ro thiếu cho một tỉnh**: tỉnh để trống (như cấp 0), không đoán.
+- **Hai lựa chọn hình thức mâu thuẫn giữa luật thiết kế của Tiến và một thư viện thành phần**: luật của Tiến thắng, chỗ mâu
+  thuẫn ghi vào `DESIGN.md`.
+
+## Yêu cầu (Requirements) *(bắt buộc)*
+
+### Yêu cầu chức năng (Functional Requirements)
+
+- **FR-001** [GĐ1]: Hệ thống PHẢI có tệp `DESIGN.md` mô tả mọi token, lý do và chỗ dùng, cùng mục "Hướng đã chốt" và "Chưa chốt"
+  (AC-F41-08, AC-F41-09).
+- **FR-002** [GĐ1]: Màu của giao diện và của mọi bản đồ PHẢI sinh từ một tệp token gốc (AC-F41-06).
+- **FR-003** [GĐ1]: Bộ kiểm hình thức chạy trong CI PHẢI bắt màu viết thẳng, khoảng cách và cỡ chữ ngoài thang, hộp gợi ý mặc
+  định, chuyển động sai thuộc tính và token mức ưu tiên dùng sai chỗ, kèm tệp và dòng (AC-F41-07, AC-F41-13, AC-F41-14,
+  AC-F41-26).
+- **FR-004** [GĐ1]: Thang mức ưu tiên PHẢI tách khỏi thang cấp độ rủi ro về màu và về hình thức; mỗi mức ưu tiên PHẢI có hình
+  dạng hoặc ký hiệu và chữ riêng (AC-F41-02, AC-F41-10, AC-F41-17).
+- **FR-005** [GĐ1]: Thang cấp độ rủi ro PHẢI theo tên màu của Quyết định 18/2021 Điều 4, luôn ghi số cấp, cấp 0 không tô
+  (AC-F41-11).
+- **FR-006** [GĐ1]: Mỗi trạng thái hộ của F38 PHẢI có token màu, biểu tượng và chữ; trạng thái chưa rõ PHẢI không dùng họ màu an
+  toàn (AC-F41-12).
+- **FR-007** [GĐ1]: Mọi cặp chữ–nền trong token PHẢI đạt WCAG 2.2 AA ở cả hai chủ đề, kiểm tự động (AC-F41-01).
+- **FR-008** [GĐ1]: Mọi phần tử bấm được PHẢI có vòng tiêu điểm nhìn thấy được và vùng bấm theo AC-F41-16 (AC-F41-15, AC-F41-16).
+- **FR-009** [GĐ1]: Hệ thống PHẢI có chủ đề tối (mặc định cho màn nội bộ), chủ đề sáng, và theo thiết lập máy cho trang công
+  khai; không chớp nền sáng lúc mở; lựa chọn được nhớ trên máy (AC-F41-18, AC-F41-19).
+- **FR-010** [GĐ1]: Nền lớn KHÔNG ĐƯỢC dùng đen tuyền hay trắng tuyền; màu nhấn ở chủ đề tối PHẢI giảm bão hòa (AC-F41-20).
+- **FR-011** [GĐ1]: Màn báo cáo và nhật ký PHẢI có bản in nền trắng chữ mực, có mã băm gốc và thời điểm in (AC-F41-21).
+- **FR-012** [GĐ1]: Nhãn nguồn, nhãn chế độ, nhãn "mô phỏng" và nhãn "mục tiêu" PHẢI là thành phần dùng chung và có mặt ở mọi chỗ
+  theo AC-F41-22 (AC-F41-22).
+- **FR-013** [GĐ1]: Mọi hành động có hậu quả PHẢI dùng hộp xác nhận dùng chung theo AC-F41-23 (AC-F41-23).
+- **FR-014** [GĐ1]: Mọi danh sách, bảng, biểu mẫu dùng chung PHẢI có đủ bốn trạng thái theo AC-F41-24 (AC-F41-24).
+- **FR-015** [GĐ1]: Hệ thống PHẢI có trang mẫu thành phần ở bản phát triển và bản demo, không có ở bản công khai cho người dân
+  (AC-F41-25).
+- **FR-016** [GĐ1]: Phông chữ, biểu tượng và token PHẢI tải từ máy (AC-F41-03).
+- **FR-017** [GĐ1]: Chuyển động PHẢI theo token chuyển động và tôn trọng giảm chuyển động (AC-F41-04, AC-F41-26, AC-F41-31).
+- **FR-018** [GĐ1]: Chữ tiếng Việt PHẢI không bị cắt dấu hay tràn khung ở ba khung rộng; tối đa hai họ phông đủ dấu tiếng Việt
+  (AC-F41-05, AC-F41-27).
+- **FR-019** [GĐ1]: Màn atlas PHẢI có 34 đơn vị cấp tỉnh, Hoàng Sa, Trường Sa, Biển Đông và các đảo ven bờ trong danh sách kiểm;
+  dựng tái lập từ dữ liệu có giấy phép ghi rõ; không dùng nền bản đồ của bên thứ ba (AC-F41-28, AC-F41-29).
+- **FR-020** [GĐ1]: Atlas PHẢI tô cấp độ rủi ro kèm số cấp và nhãn "mô phỏng", có danh sách tỉnh dạng văn bản đi được bằng bàn
+  phím (AC-F41-30, AC-F41-31).
+- **FR-021** [GĐ2+]: Token PHẢI có thể đóng thành gói có phiên bản dùng chung cho ứng dụng khác; PHẢI có chủ đề ngoài trời tương
+  phản cao (AC-F41-32, AC-F41-33).
+
+### Thực thể chính (Key Entities)
+
+- **Token thiết kế (mới)**: tên, nhóm (màu, chữ, khoảng cách, bo góc, bóng, chuyển động), giá trị ở chủ đề sáng, tối và (GĐ2+)
+  ngoài trời, giá trị dự phòng, chỗ dùng, người chốt, ngày chốt.
+- **Cặp tương phản (mới)**: token chữ, token nền, chủ đề, tỉ lệ đo được, ngưỡng áp dụng (chữ thường, chữ lớn, thành phần).
+- **Mục "Chưa chốt" (mới)**: câu hỏi, các phương án, người quyết (Tiến), hạn.
+- **Lớp dữ liệu atlas (mới)**: tên lớp, nguồn, giấy phép, câu ghi nguồn, mã kiểm.
+- **Bản cấp độ rủi ro theo tỉnh (mới)**: kịch bản, thời điểm, nguồn, nhãn "mô phỏng", danh sách (mã tỉnh, cấp 0–5). Khác với điểm
+  nguy cơ 0–1 theo xã của F22.
+
+## Hợp đồng dữ liệu vào/ra
+
+F41 không có hợp đồng dữ liệu nghiệp vụ (theo danh mục). Nó đọc các giá trị liệt kê của tính năng khác để gán hình thức:
+
+| Hướng | Hợp đồng | Trường dùng | Kiểm tra ngữ nghĩa |
+|---|---|---|---|
+| Vào | Mức ưu tiên của F01 | P1, P2, P3, `CHO_NGUOI_DUYET` | Mỗi giá trị có token màu, hình dạng, chữ; thiếu thì bộ kiểm báo |
+| Vào | Nguồn kết quả của F01 | `live`, `cached`, `rules` | Mỗi giá trị có kiểu nhãn riêng, phân biệt được ở thang xám |
+| Vào | Chế độ vận hành của F19 | ONLINE, DEGRADED, OFFLINE | Mỗi giá trị có kiểu nhãn riêng ở thanh trên |
+| Vào | Trạng thái hộ của F38 | sáu trạng thái | Mỗi giá trị có token màu, biểu tượng, chữ |
+| Vào | Cấp độ rủi ro theo tỉnh của kịch bản (mới, tệp dữ liệu mô phỏng do F41 định nghĩa) | mã tỉnh, cấp 0–5, thời điểm, nguồn | Cấp 0 không tô; 1–5 theo thang của AC-F41-11; tỉnh thiếu dữ liệu để trống |
+| Vào | Điểm nguy cơ theo xã của F22 | điểm 0–1 | Thang một sắc độ riêng, không xanh lá, không trùng thang cấp độ rủi ro hay mức ưu tiên (theo spec F22) |
+| Vào | Lớp độ sâu của vùng ngập và sa bàn (F22, F40) | bốn lớp độ sâu | Mỗi lớp có token màu; đọc được trên nền địa hình sáng và tối |
+| Ra | Tệp token và `DESIGN.md` | mọi token | Đồng bộ hai chiều (AC-F41-08) |
+
+## Trạng thái nghiệp vụ chạm tới
+
+F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy định cách hiển thị các trạng thái do F01, F19, F38 định nghĩa.
+
+## Bất biến liên quan
+
+| Mã | Cách F41 giữ | Kịch bản kiểm |
+|---|---|---|
+| AG3 | Hộp xác nhận dùng chung buộc nêu hậu quả và người chịu trách nhiệm trước mọi hành động có hậu quả | AC-F41-23 |
+| AG7 | Phông chữ, biểu tượng, token và atlas tải từ máy; nhãn chế độ và nhãn nguồn là thành phần dùng chung có mặt ở mọi màn | AC-F41-03, AC-F41-22 |
+| AG8 | Nhãn "mô phỏng" và nhãn "mục tiêu" là thành phần dùng chung; atlas dùng dữ liệu kịch bản mang nhãn "mô phỏng" | AC-F41-22, AC-F41-30 |
+
+## Vai trò của LLM
+
+- **LLM làm gì**: không gì trong F41 lúc chạy. Trợ lý AI có thể giúp viết mã và soạn phương án khám phá, nhưng không tự chốt lựa
+  chọn hình thức (mục "Chưa chốt").
+- **LLM KHÔNG làm gì**: không chọn màu, không đổi token, không quyết hướng hình thức.
+- **Khi LLM lỗi hoặc chậm**: F41 không bị ảnh hưởng.
+
+## Hành động có hậu quả và người phê duyệt
+
+| Hành động | Ai đề xuất | Ai phê duyệt | Luật chính sách | Ghi nhật ký |
+|---|---|---|---|---|
+| Chốt hoặc đổi một lựa chọn hình thức trong `DESIGN.md` | Người viết PR | Tiến duyệt PR | Bộ kiểm hình thức và kiểm đồng bộ trong CI | Lịch sử git và mục "Hướng đã chốt" |
+| Đổi chủ đề trên một máy | Người dùng | Không cần (chỉ ảnh hưởng máy đó) | — | Không ghi |
+| In báo cáo hoặc nhật ký | `chi_huy` | Theo F17, F02 | Theo F17, F02 | Theo F17, F02 |
+
+## Hành vi theo chế độ vận hành
+
+| Chế độ | Hành vi |
+|---|---|
+| ONLINE | Đầy đủ. Không tải phông, biểu tượng hay token từ Internet. |
+| DEGRADED | Như ONLINE. |
+| OFFLINE | Như ONLINE, vì mọi tài nguyên hình thức nằm trên máy. |
+
+## Dữ liệu cá nhân
+
+| Trường | Có phải dữ liệu cá nhân? | Lưu ở đâu | Ai được xem | Gửi ra nước ngoài? |
+|---|---|---|---|---|
+| Lựa chọn chủ đề | Không | Bộ nhớ trình duyệt của máy | Người dùng máy đó | Không |
+| Token, `DESIGN.md`, atlas | Không | Kho mã | Mọi người | Không áp dụng |
+
+## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
+
+### Kết quả đo được (Measurable Outcomes)
+
+- **SC-001**: 100% cặp chữ–nền trong token đạt WCAG 2.2 AA ở cả hai chủ đề trong bộ kiểm tự động [Mục tiêu].
+- **SC-002**: 0 màu viết thẳng, 0 khoảng cách và cỡ chữ ngoài thang, 0 hộp gợi ý mặc định của trình duyệt trong mã giao diện,
+  kiểm trong CI [Mục tiêu].
+- **SC-003**: Mọi cặp màu mức ưu tiên–cấp độ rủi ro, và P1 với mọi mức ưu tiên khác, cách nhau ít nhất 15 đơn vị khác biệt màu ở
+  mắt thường và ở hai mô phỏng mù màu đỏ–lục, ở cả hai chủ đề [Mục tiêu].
+- **SC-004**: 0 yêu cầu ra ngoài máy cục bộ khi mở lần lượt mọi màn nội bộ, trang công khai và atlas ở chế độ chặn mạng [Mục tiêu].
+- **SC-005**: 0 chuỗi bị cắt dấu hay tràn khung trong ảnh chụp trang mẫu thành phần và các màn S01, S05, S07, S09, S12, S13 ở ba
+  khung rộng [Mục tiêu].
+- **SC-006**: Đổi chủ đề xong trong ≤ 200 ms trên laptop demo; 0 khung nền sáng trước khung tối đầu tiên khi mở bàn trực
+  [Mục tiêu].
+- **SC-007**: Atlas có 34 đơn vị cấp tỉnh và 2 quần đảo; tệp atlas ≤ 400 KB sau nén; dựng hai lần cho cùng mã kiểm [Mục tiêu].
+
+## Phụ thuộc
+
+- F01 — Lõi miền: mức ưu tiên, nguồn kết quả (PR #17, nhánh `spec/F01-domain-state-machine`).
+- F19 — Chế độ vận hành: ba chế độ (PR #10, nhánh `spec/F19-operating-modes`).
+- F38 — Người không lên tiếng: sáu trạng thái hộ (PR #25).
+- F22 — Lớp nguy cơ theo xã: điểm nguy cơ 0–1 dùng thang một sắc độ của F41, lớp độ sâu của vùng ngập (PR #20).
+- F12, F13, F14 — Bàn trực, duyệt, điều động: nơi dùng nhiều thành phần nhất; hộp xác nhận của F13, F14 (PR #20).
+- F17, F02 — Báo cáo và nhật ký: bản in (PR #9, PR #18).
+- F40 — Sa bàn: màu mặt nước theo lớp độ sâu và màu trạng thái hộ lấy từ token của F41 (PR #30).
+- Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01 — PR #17 (nhánh
+  `spec/F01-domain-state-machine`); F19 — PR #10 (nhánh `spec/F19-operating-modes`).
+
+## Ngoài phạm vi
+
+- Bản địa hóa nhiều ngôn ngữ (F43, GĐ5): F41 chỉ giữ chữ tiếng Việt; chuỗi không viết cứng trong token.
+- Logo và nhận diện thương hiệu ngoài sản phẩm (slide, áo đội): tên sản phẩm còn chờ PR sửa hiến pháp.
+- Thiết kế từng màn hình: nội dung và hành vi của màn thuộc spec của tính năng đó; F41 chỉ cung cấp token và thành phần dùng chung.
+- Ảnh phong cảnh 34 tỉnh như Folio: không làm, vì sản phẩm là công cụ làm việc của phòng trực.
+
+## Giả định (Assumptions)
+
+- Chủ đề sáng là bộ màu "sổ trực ban" đang có trong mã; chủ đề tối được thiết kế mới, có giá trị riêng.
+- Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 theo cách đã dùng ở dự án Folio `[Mục tiêu]`; Tiến có thể nâng ngưỡng khi chốt.
+- Mô phỏng mù màu dùng hai dạng đỏ–lục phổ biến nhất (thiếu sắc tố lục và thiếu sắc tố đỏ).
+- Dữ liệu ranh giới 34 tỉnh dựng từ nguồn công khai có giấy phép cho phép dùng lại kèm ghi nguồn; giấy phép được Vai A xác nhận
+  trước khi gộp (research.md).
+- Trang mẫu thành phần không chứa dữ liệu thật.
+- Tên sản phẩm đổi theo PR sửa hiến pháp; F41 không tự đổi.
+
+## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit 3b461f6)
+
+| AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
+|---|---|---|---|
+| AC-F41-01 | Một phần | Chủ đề sáng có token, chú thích ghi mục tiêu ≥ 4,5:1 `web/src/app/globals.css:5-8`, `web/src/app/globals.css:69-122`; chưa có kiểm tự động, chưa có chủ đề tối | T032, T013, T043 |
+| AC-F41-02 | Chưa | Màu bản đồ P1 `#c4342c`, P2 `#e2661f` `web/src/components/map/geo.ts:5-18`; chưa có thang cấp độ rủi ro | T023, T026, T043 |
+| AC-F41-03 | Một phần | Phông đóng gói trên máy `web/src/app/layout.tsx:2-6`; biểu tượng đóng gói cùng mã; chưa có kiểm thử chặn mạng cho mọi màn | T057, T064, T075 |
+| AC-F41-04 | Một phần | Giảm chuyển động tắt mọi chuyển động `web/src/app/globals.css:167-173`; chưa có token chuyển động | T058, T061 |
+| AC-F41-05 | Chưa | — | T059, T063 |
+| AC-F41-06 | Chưa | Màu bản đồ viết riêng `web/src/components/map/geo.ts:5-18`, trùng với token `web/src/app/globals.css:69-122` | T005, T015, T009, T010, T018 |
+| AC-F41-07 | Chưa | Màu viết thẳng ở `web/src/app/layout.tsx:17`, `web/src/components/map/geo.ts:5-18`, `web/src/components/map/incident-map.tsx:222`, `web/src/components/app-header.tsx:150`; 21 lớp màu của bảng màu mặc định (`text-white` và tương tự) ở 6 tệp; 13 giá trị điểm ảnh tùy ý, 2 trong đó là khoảng cách (`web/src/components/ui/tabs.tsx:27`, `web/src/components/map/incident-map.tsx:409`); 103 cỡ chữ dạng `text-[…rem]` | T006, T016, T012, T019, T020, T022 |
+| AC-F41-08 | Chưa | Chưa có `DESIGN.md` | T008, T017, T014, T021 |
+| AC-F41-09 | Chưa | — | T008, T004, T021 |
+| AC-F41-10 | Chưa | Ghim là hình tròn chỉ khác màu và cỡ theo số người `web/src/components/map/incident-map.tsx:198-226` | T024, T027, T028 |
+| AC-F41-11 | Chưa | — | T023, T024, T026, T030 |
+| AC-F41-12 | Chưa | Trạng thái hộ chưa có trong mã (F38) | T023, T026, T030 |
+| AC-F41-13 | Chưa | Chú thích đặt luật màu ưu tiên chỉ dùng cho mức `web/src/app/globals.css:5-7`, nhưng token `p1`, `review` đang dùng cho lỗi, cảnh báo, luật chặn và nút gọi khẩn cấp ở 28 dòng trong 12 tệp (đếm bằng tìm `bg-`, `text-`, `border-` đi với `p1`, `review` ngoài nhãn mức và bộ lọc mức), ví dụ `web/src/components/console/error-notice.tsx:13`, `web/src/components/citizen-portal.tsx:159`, `web/src/app/(public)/layout.tsx:13`, `web/src/components/app-header.tsx:120-122`; chưa có kiểm | T025, T029, T031 |
+| AC-F41-14 | Chưa | 12 thuộc tính `title=` ở 6 tệp, ví dụ `web/src/components/console/marks.tsx:26`, `web/src/components/console/marks.tsx:49`; đã có thành phần gợi ý riêng dùng ở `web/src/components/app-header.tsx:30-40` | T033, T034, T035, T039 |
+| AC-F41-15 | Một phần | Viền tiêu điểm 2 px `web/src/app/globals.css:146`; chưa kiểm tỉ lệ, chưa có chủ đề tối | T034, T036 |
+| AC-F41-16 | Chưa | — | T034, T037 |
+| AC-F41-17 | Chưa | — | T034, T038 |
+| AC-F41-18 | Chưa | Chưa có chủ đề tối | T040, T044 |
+| AC-F41-19 | Chưa | — | T040, T045, T046 |
+| AC-F41-20 | Một phần | Nền sáng không trắng tuyền `web/src/app/globals.css:71`; chủ đề tối chưa có | T041, T043 |
+| AC-F41-21 | Chưa | — | T042, T047 |
+| AC-F41-22 | Một phần | Nhãn nguồn `web/src/components/console/marks.tsx:39-60`, nhãn chế độ `web/src/components/app-header.tsx:116-126`; nhãn "mô phỏng" và "mục tiêu" chưa là thành phần dùng chung | T048, T050 |
+| AC-F41-23 | Chưa | Chưa có hộp xác nhận dùng chung | T049, T048, T051, T052, T053 |
+| AC-F41-24 | Một phần | Có thành phần khung xương `web/src/components/ui/skeleton.tsx`; chưa đủ bốn trạng thái ở thành phần dùng chung | T049, T054 |
+| AC-F41-25 | Chưa | — | T049, T055 |
+| AC-F41-26 | Chưa | `transition-all` ở `web/src/components/ui/badge.tsx:7`, `web/src/components/ui/button.tsx:7`, `web/src/components/ui/tabs.tsx:65`; động chiều rộng `web/src/components/console/replay-view.tsx:78`; chưa có token chuyển động | T060, T062, T065 |
+| AC-F41-27 | Một phần | Một họ phông `web/src/app/layout.tsx:3-6` cộng phông đơn cách của hệ thống `web/src/app/globals.css:12-13`; chữ số đều cho bảng `web/src/app/globals.css:159-160` | T057, T064 |
+| AC-F41-28 | Chưa | — | T067, T069, T071, T074 |
+| AC-F41-29 | Chưa | — | T066, T001, T070, T071 |
+| AC-F41-30 | Chưa | — | T069, T068, T072, T073, T074 |
+| AC-F41-31 | Chưa | — | T069, T075 |
+| AC-F41-32 | Chưa | — | T076, T078, T079 |
+| AC-F41-33 | Chưa | — | T077, T080 |
+
+Ghi chú đối chiếu:
+
+- Đọc mã ở `web/` của commit 3b461f6 (nền của nhánh `docs/tong-the`). Chưa có `DESIGN.md`, chưa có chủ đề tối, chưa có thang cấp
+  độ rủi ro, chưa có màn atlas.
+- 12 thuộc tính `title=` nằm ở `marks.tsx` (3), `incident-detail.tsx` (4), `incident-map.tsx` (2), `incident-actions.tsx`,
+  `queue.tsx`, `reports-view.tsx` (mỗi tệp 1), đều trong `web/src/components/`.
+- Cột "Việc còn lại" được sinh lại từ ma trận AC → kiểm thử của tasks.md.

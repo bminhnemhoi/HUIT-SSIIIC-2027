@@ -1,0 +1,65 @@
+# Hợp đồng thành phần dùng chung
+
+**Tính năng**: F41 · **Giai đoạn**: GĐ1 · **Thư mục**: `web/src/components/design/`
+
+Mọi thành phần lấy màu, khoảng cách, cỡ chữ và chuyển động từ token; không nhận `className` để đổi màu (chỉ để đặt vị trí).
+Chữ hiển thị lấy từ `web/src/lib/vocab.ts`; Vai A duyệt câu chữ mới. Mỗi thành phần có mặt trên trang mẫu thành phần ở mọi
+trạng thái (AC-F41-25).
+
+## 1. Nhãn trung thực
+
+| Thành phần | Props | Hiển thị | Thay cho | AC |
+|---|---|---|---|---|
+| `SourceLabel` | `source: "live" \| "cached" \| "rules"` | Chữ nguồn + kiểu viền riêng (đặc, liền, gạch); `aria-label` "Nguồn kết quả: …"; gợi ý qua `Hint` | `SourceLabel` ở `web/src/components/console/marks.tsx:46-60` (bỏ `title=`) | AC-F41-22 |
+| `ModeBadge` | `mode: "ONLINE" \| "DEGRADED" \| "OFFLINE" \| "API_DOWN"` | Chữ chế độ trên nền token `mode-*`; `API_DOWN` dùng token `danger` (không dùng `p1`) | đoạn nhãn chế độ ở `web/src/components/app-header.tsx:116-126` | AC-F41-22 |
+| `SimulatedLabel` | `children?: ReactNode` (mặc định "mô phỏng") | Nhãn viền gạch, chữ nhỏ; luôn đứng cạnh dữ liệu tổng hợp hay kết nối giả lập | nhãn tự làm ở từng màn | AC-F41-22 |
+| `TargetLabel` | không có | Chữ "mục tiêu" đứng sau một con số chưa đo | nhãn `[Mục tiêu]` tự làm | AC-F41-22 |
+| `PrintMeta` | `rootHash: string`, `printedAt?: Date` | Chỉ hiện khi in: mã băm gốc và thời điểm in | mới | AC-F41-21 |
+
+## 2. Mức ưu tiên, trạng thái hộ, cấp độ rủi ro
+
+| Thành phần | Props | Hiển thị | AC |
+|---|---|---|---|
+| `PriorityMark` | `priority: Priority \| null`, `size?: "sm" \| "lg"` | Ký hiệu riêng theo mức + chữ mức; gợi ý chữ dài qua `Hint` | AC-F41-10, AC-F41-17 |
+| `PRIORITY_PIN` (hằng, không phải thành phần) | — | Định nghĩa bốn biểu tượng SDF và tên ảnh cho lớp ký hiệu của MapLibre; P1 có viền dày và hình khác tròn nhất | AC-F41-10 |
+| `HouseholdStateMark` | `state: HouseholdState` | Biểu tượng + chữ + màu token `household-*` | AC-F41-12 |
+| `RiskLevelSwatch` | `level: 0 \| 1 \| 2 \| 3 \| 4 \| 5 \| null` | Ô màu `risk-*` có số cấp; `0` và `null` không tô, `null` ghi "chưa có dữ liệu" | AC-F41-11, AC-F41-30 |
+| `MapLegend` | `layers: ("priority" \| "risk" \| "hazard" \| "water" \| "household" \| "silent")[]` | Chú giải dùng đúng các thành phần trên | AC-F41-10, AC-F41-11 |
+
+## 3. Hành động có hậu quả
+
+`ConfirmAction` dựng trên `AlertDialog` của shadcn (thêm bằng CLI shadcn vào `web/src/components/ui/alert-dialog.tsx`).
+
+| Prop | Kiểu | Ràng buộc |
+|---|---|---|
+| `title` | `string` | Động từ + kết quả, ví dụ "Giao 3 nhiệm vụ cho 2 đội" |
+| `consequence` | `ReactNode` | Hậu quả và người chịu trách nhiệm, ví dụ "Hai đội nhận thẻ nhiệm vụ ngay. Người duyệt: …" |
+| `confirmLabel` | `string` | Động từ + kết quả, không dùng "OK", "Có" |
+| `tone` | `"default" \| "destructive"` | `destructive` cho hạ P1, bác bỏ: nút nền `danger` có chữ |
+| `onConfirm` | `() => Promise<void>` | Nút chính khóa trong lúc chờ; lỗi hiện ngay trong hộp, không đóng hộp |
+| `trigger` | `ReactNode` | Phần tử mở hộp |
+
+Hành vi: tiêu điểm đầu ở nút hủy; Esc và bấm ra ngoài là hủy; trả tiêu điểm về phần tử mở; tiêu đề nối với hộp bằng
+`aria-labelledby`, hậu quả bằng `aria-describedby` (AC-F41-23).
+
+## 4. Trạng thái dữ liệu và gợi ý
+
+| Thành phần | Props | Hành vi | AC |
+|---|---|---|---|
+| `DataState` | `status: "loading" \| "empty" \| "error" \| "ready"`, `skeleton: ReactNode`, `empty: { text, action? }`, `onRetry?: () => void`, `children` | Khung xương hiện sau 150–200 ms và giữ ≥ 300 ms khi đã hiện; vùng có `aria-busy` khi tải; trống có câu hướng dẫn; lỗi có nút "Thử lại" và `role="alert"`; không có chỉ báo xoay toàn màn | AC-F41-24 |
+| `Hint` | `content: ReactNode`, `children: ReactElement` | Dựng trên `Tooltip` đã có; trễ 300 ms; mở khi phần tử nhận tiêu điểm bàn phím; đóng bằng Esc; theo chủ đề | AC-F41-14 |
+| `ThemeToggle` | không có | Nút đổi chủ đề ở thanh trên; ghi `localStorage["theme"]`; nhãn trợ năng "Chủ đề: tối" hoặc "Chủ đề: sáng" | AC-F41-19 |
+
+## 5. Trang mẫu thành phần
+
+Đường dẫn `/he-thiet-ke` (`web/src/app/(console)/he-thiet-ke/page.tsx`). Chỉ dựng khi `CUUNAN_SHOW_DESIGN_GALLERY=1`; khi không
+bật trả 404 (AC-F41-25, FR-015). Nội dung: bảng token có ô màu, mọi thành phần ở mọi trạng thái, hai chủ đề cạnh nhau (một khối
+có lớp `dark`), chuỗi dài nhất của `web/src/design/fixtures/long-strings.ts`. Không chứa dữ liệu thật.
+
+## Kiểm thử
+
+| Kiểm thử | AC |
+|---|---|
+| `web/e2e/design-gallery.spec.ts` (ca "confirm action", "data states", "visual regression", "axe has no violations") | AC-F41-23, AC-F41-24, AC-F41-25 |
+| `web/e2e/design-honesty.spec.ts` (ca "offline labels on every route") | AC-F41-22 |
+| `web/e2e/design-priority.spec.ts` (ca "priority readable in grayscale", "legend shows numbers") | AC-F41-10, AC-F41-11 |

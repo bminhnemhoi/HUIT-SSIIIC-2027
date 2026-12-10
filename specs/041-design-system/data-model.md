@@ -1,0 +1,204 @@
+# Mô hình dữ liệu (Data Model): F41 — Hệ thiết kế và tệp DESIGN.md
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
+
+F41 không có thực thể nghiệp vụ, không thêm trạng thái sự vụ và không ghi nhật ký quyết định. Dữ liệu của F41 là các tệp cấu
+hình hình thức (token, cặp tương phản, danh sách ngoại lệ), một hợp đồng dữ liệu nhỏ cho cấp độ rủi ro theo tỉnh của kịch bản,
+và tệp atlas đã dựng. Mọi giá trị màu dưới đây là **tên token**; giá trị cụ thể do Tiến chốt trong `DESIGN.md` (spec mục
+Clarifications), trừ chủ đề sáng đã có trong mã.
+
+## 1. Giá trị liệt kê đã có mà F41 gán hình thức
+
+| Hợp đồng | Giá trị | Nơi định nghĩa |
+|---|---|---|
+| Mức ưu tiên | `P1`, `CHO_NGUOI_DUYET`, `P2`, `P3` | F01 (`backend/src/cuunan/domain/`) |
+| Nguồn kết quả | `live`, `cached`, `rules` | F01 |
+| Chế độ vận hành | `ONLINE`, `DEGRADED`, `OFFLINE` | F19 |
+| Trạng thái hộ | `chua_ro`, `mat_lien_lac`, `o_lai_an_toan`, `da_so_tan`, `can_ho_tro`, `da_kiem_tra` | F38 (data-model mục 2.2) |
+| Lớp độ sâu | `duoi_0_5m`, `0_5_1m`, `1_2m`, `tren_2m` | F22 (`data/reference/flood_zones.geojson`), F40 dùng lại |
+| Điểm nguy cơ theo xã | số trong [0, 1] | F22 (`CommuneRiskEntry`) |
+| Cấp độ rủi ro theo tỉnh | số nguyên 0–5 | mục 5 của tệp này (mới) |
+
+Bộ kiểm đồng bộ (T014) đọc danh sách giá trị từ `web/src/lib/vocab.ts` và báo nếu một giá trị thiếu token.
+
+## 2. Tệp token gốc `web/src/design/tokens.json`
+
+### 2.1 Cấu trúc
+
+Mỗi token là một đối tượng có `$type`, `$description` và giá trị theo chủ đề. Màu có thêm giá trị dự phòng sRGB. Khóa gốc
+`$themes` liệt kê các chủ đề đang bật (`["light"]` lúc đầu, thêm `"dark"` khi Tiến chốt chủ đề tối ở T043); lệnh dựng chỉ đòi
+giá trị cho các chủ đề trong danh sách này.
+
+```json
+{
+  "color": {
+    "priority": {
+      "p1": {
+        "$type": "color",
+        "$description": "Ghim, nhãn và dòng sự vụ mức P1. Chỉ dùng cho mức ưu tiên.",
+        "light": { "value": "oklch(0.55 0.2 27)", "fallback": "#c4342c" },
+        "dark":  { "value": "oklch(...)",          "fallback": "#......" },
+        "usage": ["PriorityMark", "PriorityPin", "queue row", "legend"],
+        "decision": "light: có sẵn trong mã (sổ trực ban); dark: Hướng đã chốt H-02"
+      }
+    }
+  }
+}
+```
+
+| Trường | Bắt buộc | Ràng buộc |
+|---|---|---|
+| `$type` | Có | `color`, `dimension`, `duration`, `cubicBezier`, `fontFamily`, `fontWeight`, `number`, `shadow` |
+| `$description` | Có | Tiếng Việt, nói nghĩa và giới hạn dùng |
+| `light`, `dark` | Có với màu, bóng, theo `$themes` | Cùng một bộ tên token ở mọi chủ đề đang bật; `print` tùy chọn (mặc định lấy `light`); `outdoor` ở GĐ2+ |
+| `value` | Có | Màu: OKLCH; kích thước: `px` hoặc `rem`; thời lượng: `ms` |
+| `fallback` | Có với màu OKLCH | `#rrggbb`; kiểm tương phản tính trên cả hai và lấy tỉ lệ thấp hơn |
+| `usage` | Có | Danh sách chỗ dùng; bộ kiểm đồng bộ so với `DESIGN.md` |
+| `decision` | Có | Mã mục trong "Hướng đã chốt" (`H-NN`); không được trỏ tới mục "Chưa chốt" (AC-F41-09) |
+
+Token không theo chủ đề (khoảng cách, cỡ chữ, thời lượng) dùng `value` ở cấp token thay cho `light`/`dark`.
+
+### 2.2 Danh mục token
+
+Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …). Cột "Hiện có" cho biết token đã có trong
+`web/src/app/globals.css` ở commit 3b461f6.
+
+| Nhóm | Token | Hiện có | Ghi chú |
+|---|---|---|---|
+| Nền, mặt | `background`, `panel`, `popover`, `chrome`, `chrome-foreground`, `chrome-muted`, `select`, `rule`, `rule-strong`, `input` | Có | Không nền lớn nào là `#000` hay `#fff` (AC-F41-20) |
+| Chữ | `ink`, `ink-soft`, `foreground`, `primary-foreground` | Có | `foreground` là tên khác của `ink` cho thành phần shadcn |
+| Nhấn | `primary`, `ring`, `accent`, `accent-foreground`, `secondary`, `muted`, `muted-foreground` | Có | Màu nhấn tối có độ bão hòa thấp hơn sáng (AC-F41-20) |
+| Mức ưu tiên | `p1`, `p1-ink`, `p1-soft`, `review`, `review-ink`, `review-soft`, `p2`, `p2-ink`, `p2-soft`, `p3`, `p3-ink`, `p3-soft` | Có | Chỉ dùng trong thành phần hiển thị mức (AC-F41-13) |
+| Trạng thái chung | `danger`, `danger-ink`, `danger-soft`, `warning`, `warning-ink`, `warning-soft`, `success`, `success-ink`, `success-soft`, `info`, `info-ink`, `info-soft` | Một phần (`destructive`, `ok`, `ok-soft`) | Mới: tách lỗi, cảnh báo, luật chặn khỏi màu mức ưu tiên; `destructive` giữ làm tên khác của `danger` cho shadcn; `ok` đổi thành `success` |
+| Khẩn cấp | `emergency`, `emergency-foreground` | Không | Nút "Gọi 112" của trang công khai; không dùng màu P1 |
+| Nguồn kết quả | `source-live`, `source-cached`, `source-rules` | Không | Đi với kiểu viền riêng (đặc, liền, gạch) để đọc được ở thang xám |
+| Chế độ | `mode-online`, `mode-degraded`, `mode-offline` và `-foreground` | Không | Thanh trên |
+| Cấp độ rủi ro | `risk-1` … `risk-5` và `risk-<n>-ink` | Không | Theo tên màu QĐ 18/2021 Điều 4: xanh dương nhạt, vàng nhạt, da cam, đỏ, tím; cấp 0 không tô |
+| Điểm nguy cơ xã | `hazard-1` … `hazard-5` | Không | Một sắc độ, không xanh lá (spec F22 FR-002) |
+| Trạng thái hộ | `household-chua-ro`, `household-mat-lien-lac`, `household-o-lai-an-toan`, `household-da-so-tan`, `household-can-ho-tro`, `household-da-kiem-tra` | Không | Hai trạng thái chưa rõ không cùng họ màu với hai trạng thái an toàn (AC-F41-12) |
+| Độ sâu nước | `water-duoi-0-5m`, `water-0-5-1m`, `water-1-2m`, `water-tren-2m`, `water-line` | Một phần (`MAP_COLORS.flood`, `floodLine`) | Dùng cho lớp vùng ngập (F22) và mặt nước sa bàn (F40) |
+| Bản đồ | `map-paper`, `map-grid`, `map-grid-major`, `map-incident-none`, `map-team`, `map-route`, `map-label`, `map-halo` | Một phần (`MAP_COLORS`) | Chỉ xuất ra `tokens.ts` cho bản đồ |
+| Họa tiết | `pattern-silent-stroke`, `pattern-silent-gap`, `pattern-silent-angle` | Không | Ô "vùng im lặng" của F38 tô gạch chéo |
+| Tiêu điểm | `focus-ring`, `focus-ring-width`, `focus-ring-offset` | Một phần (`ring`, 2 px) | Tương phản ≥ 3:1 với nền kề (AC-F41-15) |
+| Chữ | `font-sans`, `font-second`, `font-mono`; `text-xs` 12 px, `text-sm` 13 px, `text-base` 14 px, `text-md` 15 px, `text-lg` 17 px, `text-xl` 20 px, `text-2xl` 24 px, `text-3xl` 30 px; `leading-tight` 1,25, `leading-base` 1,45, `leading-vi-display` 1,3 | Một phần (phông, cỡ gốc 14 px) | 103 cỡ chữ tùy ý trong mã quy về thang này (T020); `font-second` chờ Tiến chốt |
+| Khoảng cách | `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32 (px) | Theo thang mặc định của Tailwind | Bộ kiểm chỉ cho các bậc này |
+| Bo góc | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | Có (`--radius` 0,375 rem) | 13 giá trị điểm ảnh tùy ý quy về thang này (T020) |
+| Bóng | `shadow-raised`, `shadow-overlay` | Không | Chủ đề tối dùng mặt sáng hơn và viền thay cho bóng |
+| Chuyển động | `duration-fast` 120 ms, `duration-base` 160 ms, `duration-slow` 240 ms, `duration-theme` 200 ms; `ease-out` `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` | Không | Giá trị là đề xuất ban đầu, Tiến chốt; giảm chuyển động: mọi thời lượng ≤ 150 ms (AC-F41-04) |
+
+### 2.3 Đầu ra sinh từ tệp gốc
+
+| Tệp | Nội dung | Ai dùng |
+|---|---|---|
+| `web/src/app/tokens.css` | `:root { … }` (sáng), `.dark { … }`, `@media print { :root, .dark { … } }`, `@media (forced-colors: active) { … }`; mỗi màu ghi `--x: <fallback>; --x: <oklch>;` để trình duyệt cũ dùng dự phòng | `globals.css` |
+| `web/src/design/tokens.ts` | `export const TOKENS = { light: {...}, dark: {...} } as const` chỉ gồm màu bản đồ, màu mức, độ sâu, trạng thái hộ, cấp độ rủi ro, điểm nguy cơ, họa tiết; giá trị là chuỗi `#rrggbb` | `components/map/`, `components/sandbox/`, atlas |
+
+Hai tệp sinh có dòng đầu "Tệp sinh tự động từ tokens.json, không sửa tay" và được commit. CI dựng lại rồi so: khác nhau là đỏ.
+
+## 3. Tệp kiểm
+
+### 3.1 `web/src/design/contrast-pairs.json`
+
+```json
+[
+  { "fg": "ink", "bg": "background", "kind": "text", "themes": ["light", "dark", "print"] },
+  { "fg": "p1-ink", "bg": "p1-soft", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "focus-ring", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] }
+]
+```
+
+| Trường | Ràng buộc |
+|---|---|
+| `fg`, `bg` | Tên token có trong `tokens.json` |
+| `kind` | `text` (≥ 4,5:1), `large` (≥ 3:1), `ui` (≥ 3:1); GĐ2+ chủ đề `outdoor`: `text` ≥ 7:1, `ui` ≥ 4,5:1 (AC-F41-33) |
+| `themes` | Tập con của chủ đề có trong tệp token |
+
+Bộ kiểm còn tự sinh các phép đo khác biệt màu (mục 3.3), không cần khai báo.
+
+### 3.2 `web/src/design/design-allowlist.json`
+
+```json
+{
+  "D-COLOR": [{ "path": "web/src/app/layout.tsx", "line_contains": "themeColor", "reason": "…", "design_md": "N-03" }],
+  "D-PRIO":  [{ "path": "web/src/components/console/queue.tsx", "reason": "Bộ lọc theo mức ưu tiên" }]
+}
+```
+
+Mỗi dòng phải có `reason` và (trừ `D-PRIO`) mã mục ngoại lệ `N-NN` trong `DESIGN.md`; dòng thiếu lý do làm bộ kiểm đỏ. `D-PRIO`
+liệt kê **tệp được phép** dùng token mức ưu tiên (thành phần nhãn mức, ghim, dòng sự vụ, chú giải, bộ lọc mức).
+
+### 3.3 Phép đo khác biệt màu (SC-003)
+
+| Tập cặp | Chủ đề | Mô phỏng | Ngưỡng |
+|---|---|---|---|
+| Mọi cặp (`p1`, `review`, `p2`, `p3`) × (`risk-1` … `risk-5`) | sáng, tối | không, thiếu sắc tố lục, thiếu sắc tố đỏ | CIEDE2000 ≥ 15 `[Mục tiêu]` |
+| `p1` với `review`, `p2`, `p3` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` |
+| `risk-n` với `risk-(n+1)` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` |
+| `household-chua-ro`, `household-mat-lien-lac` với `household-o-lai-an-toan`, `household-da-so-tan` | sáng, tối | như trên | ≥ 15 `[Mục tiêu]` và khác họ sắc (chênh sắc độ OKLCH ≥ 60°) |
+| `water-*` với nền `map-paper` | sáng, tối | không | tương phản ≥ 3:1 với ranh vùng (`water-line`) |
+
+## 4. Lựa chọn chủ đề trên máy
+
+| Khóa | Giá trị | Nơi lưu | Mặc định khi không có hoặc không đọc được |
+|---|---|---|---|
+| `theme` | `dark`, `light` (GĐ2+: thêm `outdoor`) | `localStorage` của trình duyệt | Màn nội bộ: `dark`; trang công khai: theo `prefers-color-scheme`, không có thì `light` |
+
+Không phải dữ liệu cá nhân, không gửi về máy chủ (spec mục Dữ liệu cá nhân).
+
+## 5. Hợp đồng mới `ProvinceRiskSnapshot`
+
+Cấp độ rủi ro thiên tai theo tỉnh của một kịch bản, cho màn atlas (AC-F41-30). Đây là **dữ liệu mô phỏng** đi kèm kịch bản, không
+phải bản tin cảnh báo thật; khác với điểm nguy cơ 0–1 theo xã của F22.
+
+Tệp: `data/scenarios/<kịch bản>/province_risk.json`. Mô hình Pydantic: `backend/src/cuunan/geo/province_risk.py`.
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `scenario_id` | `str` | Trùng mã kịch bản trong `scenario.json` |
+| `version` | `str` | Khác rỗng |
+| `kind` | `Literal["mo_phong"]` | GĐ1 chỉ có dữ liệu mô phỏng; GĐ2+ thêm `ban_tin` khi có bộ nối bản tin thật |
+| `source` | `str` | Ví dụ "tổng hợp của đội theo diễn biến công khai" |
+| `attribution` | `str` | Câu hiện trên giao diện |
+| `data_time` | `datetime` | Có múi giờ |
+| `entries` | `list[ProvinceRiskEntry]` | Mã tỉnh không trùng |
+
+`ProvinceRiskEntry`: `province_code: str` (mã tỉnh sau sáp nhập, thuộc danh sách 34 mã của `vn34.json`), `level: int` (0–5).
+Validator: mã ngoài danh sách hoặc cấp ngoài 0–5 làm từ chối cả tệp (cùng cách của F22). Tỉnh không có dòng nghĩa là "chưa có
+dữ liệu", hiển thị như cấp 0 kèm chữ "chưa có dữ liệu".
+
+Điểm đọc `GET /api/reference/province-risk`: xem `contracts/province-risk-api.md`.
+
+## 6. Tệp atlas
+
+### 6.1 Nguồn dựng `data/tools/atlas/sources.toml`
+
+| Khóa | Ý nghĩa |
+|---|---|
+| `[[layer]] name, url, sha256, license, attribution` | Mỗi lớp nguồn (ranh giới tỉnh cũ, hai quần đảo nếu tách nguồn) |
+| `allowed_licenses` | Danh sách giấy phép cho phép đóng gói; lớp ngoài danh sách làm script dừng (AC-F41-29) |
+| `merge_table` | Đường dẫn bảng gộp 63 → 34 đơn vị (từ cơ sở dữ liệu tỉnh thành MIT đã dùng trong dự án) |
+
+### 6.2 `data/tools/atlas/islands_checklist.json`
+
+Danh sách đảo ven bờ phải còn sau bước làm gọn nét: `[{ "name": "...", "province_code": "...", "lon": 0.0, "lat": 0.0 }]`.
+Vai E lập danh sách tối thiểu 10 đảo, có các đảo có người ở và các huyện đảo; kiểm thử T067 đối chiếu từng điểm với hình đã
+dựng.
+
+### 6.3 Đầu ra `web/src/design/atlas/vn34.json`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `version` | `str` | Mã kiểm sha256 của nội dung, không có dấu thời gian |
+| `projection` | `str` | Phép chiếu và khung, ví dụ "Mercator, khung 102°–118° Đ, 6°–24° B" |
+| `viewBox` | `[number, number, number, number]` | |
+| `provinces` | `list` | Đúng 34 phần tử: `code`, `name`, `path` (chuỗi đường SVG), `label` `[x, y]` |
+| `archipelagos` | `list` | Đúng 2 phần tử: Hoàng Sa (`province_code` của Đà Nẵng), Trường Sa (`province_code` của Khánh Hòa); `path`, `label` |
+| `sea_labels` | `list` | Có "Biển Đông" |
+| `sources` | `list` | Tên lớp, giấy phép, câu ghi nguồn, sha256 của tệp nguồn |
+
+`web/src/design/atlas/SOURCES.md` chép bảng `sources` dưới dạng văn bản đọc được. Tệp ≤ 400 KB sau nén `[Mục tiêu]` (SC-007).
+
+## 7. Nhật ký quyết định
+
+F41 không sinh bản ghi nhật ký. Lựa chọn hình thức được ghi bằng lịch sử git và mục "Hướng đã chốt" của `DESIGN.md` (spec mục
+Hành động có hậu quả).
