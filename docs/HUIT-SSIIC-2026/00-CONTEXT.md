@@ -2,17 +2,20 @@
 
 > Bản tóm tắt ngữ cảnh cuộc thi, tối ưu để nạp nhanh cho người/agent làm dự án.
 > **Nguồn chuẩn hiện hành:** `TheLeCuocThi01_Final_03.12.2026.pdf` (thể lệ ký ngày 25/11/2026).
-> **Cập nhật:** 08/12/2026 — thay thế toàn bộ số liệu từ bản thể lệ nháp trước đó; bổ sung kết quả crawl web ([`source/web-crawl-2026-12-08.md`](source/web-crawl-2026-12-08.md)).
+> **Cập nhật:** 10/12/2026 — thêm Thông báo số 2, Phiếu chấm Vòng Loại và Biểu mẫu báo cáo (mục 0, 4, 5, 6, 7, 12). Lần trước: 08/12/2026 (thể lệ Final, crawl web).
 
 ## 0. Cảnh báo phiên bản tài liệu
 
-Trong thư mục có **03 tài liệu** với nội dung khác nhau:
+Trong thư mục có **06 tài liệu** của BTC:
 
 | Tài liệu | Ngày | Trạng thái |
 |---|---|---|
 | `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` | Không ghi ngày ký | **Bản nháp cũ — KHÔNG dùng** |
 | `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký 25/11/2026, có tên Trưởng BTC | **Bản chuẩn — dùng bản này** |
 | `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | 03/12/2026, số 40/TB-KCNTT | Thông báo kế hoạch; **mâu thuẫn nội bộ về ngày thi** |
+| `ThongBaoSo2_HUIT SSIIC 2026.pdf` | 10/12/2026 | Danh sách đăng ký + tổ chức Vòng Loại. Bản trích (đã lược tên): [`source/thong-bao-so-2-trich.md`](source/thong-bao-so-2-trich.md) |
+| `VongLoai_PhieuCham_…2026.pdf` | Nhận 10/12/2026 | **Phiếu chấm Vòng Loại**: 10 tiêu chí con, mỗi tiêu chí 10 điểm. Bản chép: [`source/phieu-cham-vong-loai-raw.md`](source/phieu-cham-vong-loai-raw.md) |
+| `Bieu mau bao cao cuoc thi hoc thuat_2026.docx` | Nhận 10/12/2026 | **Biểu mẫu báo cáo** (bìa, mục lục, 4 chương, định dạng). Bản tóm tắt: [`source/bieu-mau-bao-cao-raw.md`](source/bieu-mau-bao-cao-raw.md) |
 
 **Mâu thuẫn timeline và trạng thái xác minh:**
 
@@ -61,7 +64,7 @@ Thể lệ Final + mục "Tiến độ thực hiện" của Thông báo 03/12 đ
 |---|---|---|
 | Công bố kế hoạch & thể lệ | Từ 21/11/2026 | |
 | **Đăng ký** | **01/12/2026 → hết 08/12/2026** | https://forms.gle/9jc5hbxnWng8gx969 |
-| **Vòng Loại** | **Thứ Bảy 12/12/2026, 07:30–11:30** | ✅ BTC xác nhận 08/12. Hội trường C, 140 Lê Trọng Tấn, P. Tây Thạnh |
+| **Vòng Loại** | **Thứ Bảy 12/12/2026, 07:30–11:30** | ✅ BTC xác nhận bằng email 08/12, Thông báo số 2 (10/12) ghi lại: **07h30 thứ 7**, Hội trường C, 140 Lê Trọng Tấn, P. Tây Thạnh |
 | Công bố đội vào Chung kết | Sau Vòng Loại | Chọn tối đa **12–15 đội** |
 | **Chung kết & Trao giải** | **Thứ Sáu 08/01/2027, 07:30–11:30** | Hội trường C |
 | Số đội trao giải | Tại Chung kết | **06 đội** điểm cao nhất |
@@ -80,6 +83,9 @@ Thể lệ Final + mục "Tiến độ thực hiện" của Thông báo 03/12 đ
 - Nộp: báo cáo ngắn + slide + demo/prototype.
 - Trình bày ý tưởng và demo trước Hội đồng BGK.
 - Chọn tối đa **12–15 đội** vào Chung kết.
+- Theo Thông báo số 2: buổi sáng gồm giới thiệu, khai mạc, rồi lần lượt các cá nhân, đội trình bày và được đánh giá. Có **42 bài dự thi** (4 cá nhân CN01–CN04, 38 nhóm DT01–DT38) từ 7 trường; chọn 12–15 đội nghĩa là khoảng 1/3 đi tiếp.
+- Thông báo số 2 **chưa** nói thời lượng mỗi đội, thứ tự trình bày, hạn và nơi nộp báo cáo, slide.
+- Biểu mẫu báo cáo ghi: *"Vòng 1 chưa yêu cầu cài đặt hệ thống. Tuy nhiên, khuyến khích các nhóm cài đặt một số chức năng chính của hệ thống. Vòng 2 yêu cầu cài đặt đầy đủ chức năng của hệ thống."*
 
 **Vòng Chung kết**
 - 07:30–08:00 đón tiếp/điểm danh; 08:00–08:15 khai mạc; 08:15–10:45 thuyết trình – demo – vấn đáp; 10:45–11:30 tổng kết, công bố, trao giải.
@@ -92,16 +98,32 @@ Thể lệ Final + mục "Tiến độ thực hiện" của Thông báo 03/12 đ
 - Đăng ký trực tuyến 01/12–08/12/2026 theo biểu mẫu BTC.
 - 01 Trưởng nhóm đăng ký đầy đủ: họ tên, MSSV, lớp, khoa, trường, email, SĐT; tên đề tài; thông tin GVHD; là đầu mối nhận thông báo.
 - Hồ sơ mỗi vòng: **báo cáo ngắn**, **slide**, **link mã nguồn/video demo dự phòng** (nếu có).
+- **Báo cáo theo biểu mẫu BTC** (`Bieu mau bao cao cuoc thi hoc thuat_2026.docx`): A4, Times New Roman 13, giãn dòng 1,3, lề trái 3,5 cm và ba lề còn lại 2,5 cm. Thứ tự: bìa chính, bìa phụ → Lời cảm ơn → Mục lục → Danh mục ký hiệu, chữ viết tắt → Danh mục hình → Danh mục bảng → Mở đầu (Giới thiệu; Mục tiêu; Đối tượng và phạm vi) → Ch.1 Khảo sát hệ thống → Ch.2 Phân tích hệ thống → Ch.3 Thiết kế hệ thống → Ch.4 Cài đặt hệ thống → Kết luận (kết quả, đánh giá, hạn chế, hướng phát triển) → Tài liệu tham khảo. Tên chương đổi được theo tính chất đề tài.
+- Thông báo số 2 cấp **mã đội** cho từng bài dự thi; Phiếu chấm có ô "Mã đề tài", nên ghi mã đội trên bìa slide và báo cáo.
 
-## 7. Tiêu chí đánh giá (Điều 8) — thang 100
+## 7. Tiêu chí đánh giá (Điều 8 + Phiếu chấm Vòng Loại) — thang 100
 
-1. Phân tích bài toán & Tính cấp thiết
-2. Tính thông minh (Smart) & Đổi mới sáng tạo (Innovation)
-3. Chất lượng kỹ thuật & Mức độ hoàn thiện sản phẩm
-4. Tính khả thi, giá trị ứng dụng & Định hướng phát triển
-5. Báo cáo, thuyết trình, demo & Vấn đáp
+Phiếu chấm Vòng Loại (nhận 10/12/2026) chia đều: **5 nhóm × 20 điểm**, mỗi nhóm 2 tiêu chí con × 10 điểm.
 
-> Trọng số chi tiết sẽ công bố trong **Phiếu chấm điểm** trước ngày chấm.
+| TT | Tiêu chí con | Điểm |
+|---|---|---|
+| **1** | **Phân tích bài toán và tính cấp thiết** | **20** |
+| 1.1 | Xác định rõ bài toán, nhu cầu người sử dụng, tính cấp thiết của đề tài | 10 |
+| 1.2 | Phân tích hiện trạng, xác định mục tiêu và phạm vi giải quyết phù hợp | 10 |
+| **2** | **Tính thông minh (Smart) và đổi mới sáng tạo (Innovation)** | **20** |
+| 2.1 | Tính thông minh qua tự động hóa, phân tích, dự đoán, đề xuất, tối ưu hóa hoặc hỗ trợ ra quyết định | 10 |
+| 2.2 | Tính mới, khác biệt, sáng tạo của ý tưởng, giải pháp, cách vận dụng công nghệ so với giải pháp hiện có | 10 |
+| **3** | **Chất lượng kỹ thuật và mức độ hoàn thiện sản phẩm** | **20** |
+| 3.1 | Chất lượng phân tích, thiết kế hệ thống; tính phù hợp của kiến trúc, công nghệ, giải pháp kỹ thuật | 10 |
+| 3.2 | Mức độ hoàn thiện chức năng, chất lượng giao diện, đáp ứng nghiệp vụ, độ ổn định, **tính bảo mật** | 10 |
+| **4** | **Tính khả thi, giá trị ứng dụng và định hướng phát triển** | **20** |
+| 4.1 | Khả năng triển khai thực tế, giá trị ứng dụng với người dùng, tổ chức hoặc xã hội | 10 |
+| 4.2 | Khả năng hoàn thiện, mở rộng, định hướng phát triển | 10 |
+| **5** | **Báo cáo, thuyết trình, demo và vấn đáp** | **20** |
+| 5.1 | Chất lượng báo cáo, kỹ năng thuyết trình, khả năng demo | 10 |
+| 5.2 | Trả lời vấn đáp, bảo vệ giải pháp, mức độ am hiểu và làm chủ sản phẩm của đội | 10 |
+
+Phiếu có ô Tên đề tài, **Mã đề tài**, Trường, tối đa 5 dòng sinh viên (Họ tên, MSSV, Lớp) và GVHD. Chưa rõ phiếu Chung kết có dùng cùng thang không.
 
 ## 8. Hội đồng giám khảo (Điều 7)
 
@@ -145,6 +167,8 @@ Tổng **08 giải**, kèm Giấy chứng nhận/Giấy khen và hoa. Cơ cấu 
 - ThS. Nguyễn Văn Lễ – Phó Trưởng BTC – `lenv@huit.edu.vn`
 - TS. Trần Thị Thanh Dịu – Phó Trưởng BTC – `diuttt@huit.edu.vn`
 
+**Nhóm hỗ trợ (Thông báo số 2):** nhóm Zalo **"NhomHoTro_HUIT SSIIC 2026"**; **nhóm trưởng** mỗi đội tham gia để trao đổi và nhận thông tin của BTC. Mã QR ở trang 8 tệp Thông báo số 2 gốc.
+
 ## 13. Điều khoản thi hành
 
 Thể lệ có hiệu lực từ ngày ký. Vấn đề phát sinh ngoài phạm vi quy định → **quyết định của BTC là cuối cùng**.
@@ -154,4 +178,6 @@ Thể lệ có hiệu lực từ ngày ký. Vấn đề phát sinh ngoài phạm
 ### Ghi chú nguồn
 - Nội dung quy định trích từ `TheLeCuocThi01_Final_03.12.2026.pdf` (5 trang, ký 25/11/2026).
 - Thông tin bổ sung (Phó BTC, mốc tiến độ) từ `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` (4 trang, 03/12/2026).
+- Danh sách đăng ký, tổ chức Vòng Loại, nhóm hỗ trợ từ `ThongBaoSo2_HUIT SSIIC 2026.pdf` (8 trang, 10/12/2026).
+- Thang điểm chi tiết từ Phiếu chấm Vòng Loại; cấu trúc báo cáo từ Biểu mẫu báo cáo (cùng nhận 10/12/2026).
 - Bản nháp `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` chỉ giữ để đối chiếu lịch sử.
