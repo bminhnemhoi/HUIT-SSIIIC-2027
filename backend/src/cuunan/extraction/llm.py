@@ -4,6 +4,9 @@ tùy chọn).
 LLM chỉ ĐIỀN TRƯỜNG theo schema ``LlmFields``; mọi giá trị còn phải qua ``ExtractedRequest``
 (validator ngữ nghĩa) và lưới an toàn quy tắc. Không gửi ``temperature`` cho Anthropic (API
 mới trả 400); dùng ``output_format`` (structured outputs) để nhận đối tượng đã kiểm.
+
+Ollama không phải lúc nào cũng cục bộ: mô hình mang nhãn ``cloud`` chạy trên máy chủ của Ollama, và
+``ollama_url`` có thể trỏ sang máy khác. Khi đó ``cloud`` là True và bên gọi xử lý như LLM đám mây.
 """
 
 from __future__ import annotations
@@ -11,6 +14,7 @@ from __future__ import annotations
 import copy
 import functools
 import hashlib
+import ipaddress
 import json
 import threading
 from pathlib import Path
@@ -77,10 +81,36 @@ class LlmError(RuntimeError):
 
 class LlmClient(Protocol):
     provider: str
+    cloud: bool  # True: văn bản rời khỏi máy này → OFFLINE không gọi, chế độ khác phải qua POL-003
 
     def model_for(self, large: bool) -> str: ...
 
     def extract(self, text: str, *, large: bool = False) -> LlmFields: ...
+
+
+# Máy chủ Ollama được coi là "trên máy này": tên máy cục bộ, host của Docker (compose gọi Ollama của máy demo qua
+# host.docker.internal) và đúng tên dịch vụ ``ollama`` của infra/docker-compose.yml (profile ollama, container cùng
+# máy). Mọi tên khác, kể cả tên một nhãn như ``gpu-box`` trong mạng LAN, là máy khác: văn bản rời máy.
+_THIS_MACHINE = frozenset({"localhost", "host.docker.internal", "ollama"})
+
+
+def _cloud_model(model: str) -> bool:
+    """Tên ``tên[:nhãn]`` của mô hình chạy trên máy chủ Ollama: ``glm-4.6:cloud``, ``gemma4:31b-cloud``."""
+    return any(part == "cloud" or part.endswith("-cloud") for part in model.strip().lower().split(":", 1))
+
+
+def _this_machine(url: str) -> bool:
+    try:
+        host = httpx.URL(url).host.lower()
+    except httpx.InvalidURL:
+        return False  # không rõ gửi đi đâu thì coi như rời máy
+    if host in _THIS_MACHINE or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False  # tên máy khác (một nhãn hay đủ tên miền): không biết chắc là máy này
+    return ip.is_loopback or ip.is_unspecified  # IP mạng riêng vẫn là máy khác: văn bản rời máy
 
 
 class OllamaClient:
@@ -92,6 +122,7 @@ class OllamaClient:
         self._url = url.rstrip("/")
         self._model = model
         self._timeout = timeout_s
+        self.cloud = _cloud_model(model) or not _this_machine(self._url)
 
     def model_for(self, large: bool) -> str:
         return self._model  # máy demo chỉ có một mô hình cục bộ
@@ -117,6 +148,7 @@ class AnthropicClient:
     """Claude qua SDK chính thức. Chỉ dùng ở chế độ ONLINE/DEGRADED, sau khi POL-003 cho phép."""
 
     provider = "anthropic"
+    cloud = True
 
     def __init__(self, small: str, large: str, timeout_s: float = 60.0) -> None:
         try:
@@ -179,6 +211,7 @@ class OpenAICompatibleClient:
     """
 
     provider = "openai"
+    cloud = True  # luôn coi là đám mây, kể cả khi base_url trỏ về máy này: OFFLINE không gọi, chế độ khác qua POL-003
 
     def __init__(
         self,

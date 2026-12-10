@@ -31,6 +31,25 @@ def test_free_text_is_redacted_before_ledger():
 
 
 @pytest.mark.parametrize(
+    "note",
+    [
+        "goi lai 0900\u200b000\u200b125 nhe",  # dấu cách độ rộng 0 giữa các chữ số
+        "goi lai 0900\u034f000125 nhe",  # dấu nối tổ hợp U+034F (không thuộc Cf)
+        "goi lai " + "".join(f"{d}\ufe0f\u20e3" for d in "0900000125") + " nhe",  # emoji phím số
+        "goi lai 0900\u2800000\u2800125 nhe",  # chữ nổi trống trông như dấu cách
+        "may ban 0257\u200b3823\u200b456 nhe",
+    ],
+)
+def test_invisible_characters_do_not_hide_a_phone_from_the_ledger(note):
+    """Gộp #46 với #27: che SĐT trong nhật ký theo cùng thứ tự với cổng tiếp nhận (bỏ ký tự vô hình rồi mới che)."""
+    entry = DecisionLedger().append(
+        actor_kind=ActorKind.HUMAN, actor_id="truc-xa-b", action="CALLBACK", payload={"note": note}
+    )
+    assert "[SĐT]" in entry.payload["note"]
+    assert not any(ch.isdigit() for ch in entry.payload["note"])
+
+
+@pytest.mark.parametrize(
     ("raw", "expected"),
     [
         ("goi so may ban 0257 3823 456 nhe", "goi so may ban [SĐT] nhe"),
@@ -41,10 +60,29 @@ def test_free_text_is_redacted_before_ledger():
         ("ba nguoi bi ket, nuoc len", "ba nguoi bi ket, nuoc len"),  # "ba" là số ba, chữ sau viết thường
         ("xếp mức P1 vì mắc kẹt", "xếp mức P1 vì mắc kẹt"),  # lý do hệ thống giữ nguyên
         ("anh [SĐT] goi lai", "anh [SĐT] goi lai"),
+        (
+            "Đã gọi ba Lan, bà Năm và chị Hoa",
+            "Đã gọi ba [TÊN], bà [TÊN] và chị [TÊN]",
+        ),  # "ba" không dấu vẫn là danh xưng
+        ("goi lai 0084 900 000 123 gap ba Lan", "goi lai [SĐT] gap ba [TÊN]"),
     ],
 )
 def test_redact_free_text_cases(raw, expected):
     assert redact_free_text(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Đội đi qua cầu Đà Rằng, có Lũ lên, chú ý cũ Tân",  # "đi", "cầu", "có", "cũ" không phải "dì", "cậu", "cô", "cụ"
+        "Đã gọi lại, chuyển đi Bệnh viện Đa khoa",
+        "Theo lệnh Chủ Tịch UBND xã",
+        "Chỉ Huy trưởng đã duyệt",
+    ],
+)
+def test_accented_place_words_are_not_taken_for_honorifics(reason):
+    """F02 D8: danh xưng so sau khi bỏ dấu từng che mất nơi đội đã đi trong lý do hạ P1 hay ghi chú gọi lại."""
+    assert redact_free_text(reason) == reason
 
 
 def test_transition_reason_is_redacted():

@@ -1,4 +1,7 @@
+import re
 from datetime import timedelta
+
+import pytest
 
 from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Location
@@ -34,6 +37,11 @@ def _req(rid, commune="22276", contact=None, people=None, vulnerable=(), at=T0, 
 
 def _dedup():
     return Deduplicator(radius_m=800, window_min=180, threshold=0.45)
+
+
+def _names_in(reasons, *names):
+    """Tên người (dạng gấp, như khóa ``ten:``/``nguoi:``) đứng thành cụm từ trong một lý do."""
+    return [n for n in names for r in reasons if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", r)]
 
 
 def test_household_keys():
@@ -109,7 +117,7 @@ def test_same_contact_same_household_merges():
 def test_same_contact_close_precise_points_merge():
     d = _dedup()
     inc = _incident("a", "o day nuoc len", d, lat=12.8900, lon=109.2500)
-    req = _req("b", contact=SAME, lat=12.8910, lon=109.2505)
+    req = _req("b", contact=SAME, lat=12.8904, lon=109.2502)  # ~50 m: trong cỡ một hộ (HOUSEHOLD_RADIUS_M)
     m = d.best_match(req, "van chua ai toi", [inc])
     assert m is not None
     assert any("cách nhau" in r for r in m.reasons)
@@ -145,6 +153,71 @@ def test_same_contact_ignores_closed_incident():
     closed.state = IncidentState.RESOLVED
     decision = d.decide(_req("b", contact=SAME), "nuoc len toi mai roi", [closed])
     assert decision.kind == MatchKind.MOI
+
+
+def test_same_contact_merges_when_the_commune_agrees_or_is_unknown():
+    """Tin sau không nêu hộ nào và số này chỉ có một sự vụ đang mở: gộp theo luật R3 (tin cập nhật), không phải vì
+    cùng số tự nó là lý do gộp."""
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/x"))
+    d.remember(inc.incident_id, "nuoc len")
+    for commune in (
+        "22276",
+        None,
+    ):  # tin sau cùng xã, hoặc chưa nêu xã ("thôn Mỹ Xuân" gửi sau, tọa độ ngoài tỉnh)
+        m = d.best_match(_req("b", contact="pii://contact/x", commune=commune), "hoan toan khac", [inc])
+        assert m is not None
+        assert m.score == 1.0
+
+
+def test_same_contact_reporting_another_commune_is_a_separate_incident():
+    """Dò thử Q15: một SĐT báo hộ mình ở Hòa Thịnh rồi báo nhà bác ở Sơn Thành bị sạt lở: hai sự vụ."""
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/x"))
+    d.remember(inc.incident_id, "nuoc len")
+    assert (
+        d.best_match(_req("b", contact="pii://contact/x", commune="22180"), "sat lo vui 2 nguoi", [inc])
+        is None
+    )
+
+
+def test_short_identical_texts_from_different_senders_do_not_merge():
+    """Dò thử Q13: hai người cùng nhắn "cứu với", không vị trí: chỉ giống chữ, không có dấu hiệu cùng hộ."""
+    d = _dedup()
+    for text in ("cứu với", "[SĐT]", "SOS help"):
+        inc = new_incident(_req("a", commune=None, contact="pii://contact/1"))
+        d.remember(inc.incident_id, text)
+        assert d.best_match(_req("b", commune=None, contact="pii://contact/2"), text, [inc]) is None
+
+
+def test_named_heads_of_different_households_do_not_merge():
+    """Dò thử Q9: cùng thôn Mỹ Xuân, cùng xã, nhưng nhà ông Tư và nhà bà Năm là hai hộ."""
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/1"))
+    d.remember(inc.incident_id, "Nhà ông Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên")
+    other = "Nhà bà Năm thôn Mỹ Xuân xã Hòa Thịnh, có em bé 1 tháng tuổi, nước vào nhà"
+    assert d.best_match(_req("b", contact="pii://contact/2"), other, [inc]) is None
+
+
+def test_matching_or_initialled_names_still_merge():
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/1"))
+    d.remember(
+        inc.incident_id, "Nhà ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên"
+    )
+    for text in (
+        "Nhà bà Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái",  # vợ ông Tư: cùng hộ
+        "Cứu nhà ông T. thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái",
+    ):
+        assert d.best_match(_req("b", contact="pii://contact/2"), text, [inc]) is not None
+
+
+def test_city_name_is_not_a_hamlet_key():
+    """Dò thử Q10: "Buôn Ma Thuột" là tên thành phố cũ, không phải tên buôn."""
+    text = "Phường Tân Lập, Buôn Ma Thuột: nhà tôi 4 người kẹt trên mái, nước lên"
+    assert "thon:buon ma thuot" in household_keys(text)
+    assert not any(k.startswith("thon:") for k in household_keys(text, frozenset({"buon ma thuot"})))
+    assert "thon:buon dong" in household_keys("ở Buôn Đông, xã Ea Tul", frozenset({"buon ma thuot"}))
 
 
 def test_different_commune_never_merges():
@@ -215,7 +288,8 @@ def test_two_named_people_same_hamlet_flagged_not_merged():
     [flag] = decision.candidates
     assert flag.incident_id == first.incident_id
     assert flag.kind == FlagKind.KHAC_NGUOI
-    assert any("ong t" in r and "anh k" in r for r in flag.reasons)
+    assert any("khác người được nêu" in r for r in flag.reasons)
+    assert not _names_in(flag.reasons, "ong t", "anh k")  # lý do vào nhật ký: không ghi tên
 
 
 def test_different_hamlets_same_commune_never_merge():
@@ -262,8 +336,6 @@ def test_low_score_is_new_without_flag():
 
 
 def test_flag_threshold_must_be_below_merge_threshold():
-    import pytest
-
     with pytest.raises(ValueError, match="ngưỡng"):
         Deduplicator(radius_m=800, window_min=180, threshold=0.4, flag_threshold=0.5)
 
@@ -296,3 +368,455 @@ def test_same_contact_centroid_house_numbers_are_not_proximity_evidence():
     decision = d.decide(_house("b", SAME), "so nha 40 thon Phuoc My nuoc len", [first])
     assert decision.kind == MatchKind.CO
     assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
+
+
+# ------------------------------------------------------------------ qua cả đường tiếp nhận (dò thử 10/12/2026)
+
+ROOF_HOA_THINH = "Nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên"
+
+
+def test_junk_phone_field_is_not_a_shared_contact(center):
+    """Dò thử Q14: ô SĐT ghi "không có" ở cả hai tin từng gộp vụ sạt lở Sơn Thành vào sự vụ Hòa Thịnh."""
+    a = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone="không có")
+    b = center.ingest(
+        "Sạt lở đất vùi lấp nhà ở thôn 1 xã Sơn Thành, có 2 người bên trong", Channel.WEB, phone="không có"
+    )
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert (
+        center.incident(b.incident_id).location.commune_name
+        != center.incident(a.incident_id).location.commune_name
+    )
+    assert center.store.messages[b.msg_id].contact_ref is None
+    assert len(center.vault) == 0
+
+
+@pytest.mark.parametrize("phone", ["0084 900 000 123", "+84 900 000 124", "+44 20 7946 0000"])
+def test_phone_field_in_international_form_is_kept(center, phone):
+    """Số gõ dạng 0084 hoặc số nước ngoài từng bị bỏ im lặng: P1 mà đội không gọi lại được."""
+    r = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone=phone)
+    assert center.store.messages[r.msg_id].contact_ref is not None
+    assert len(center.vault) == 1
+
+
+def test_valid_phone_reporting_two_communes_makes_two_incidents(center):
+    a = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone="0900000220")
+    b = center.ingest(
+        "Báo giúp nhà bác tôi ở thôn 1 xã Sơn Thành bị sạt lở vùi 2 người", Channel.WEB, phone="0900000220"
+    )
+    assert not b.merged
+    assert b.priority == "P1"
+    assert (
+        center.incident(b.incident_id).location.commune_name
+        != center.incident(a.incident_id).location.commune_name
+    )
+    c = center.ingest("thôn Mỹ Xuân, xã Hòa Thịnh, vẫn còn kẹt", Channel.WEB, phone="0900000220")
+    assert c.merged  # cùng số, cùng xã: vẫn là một sự vụ
+    assert c.incident_id == a.incident_id
+
+
+def test_two_people_typing_cuu_voi_get_two_incidents(center):
+    a = center.ingest("cứu với", Channel.WEB, phone="0900000221")
+    b = center.ingest("cứu với", Channel.WEB, phone="0900000222")
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert b.ticket_code != a.ticket_code
+
+
+def test_two_households_in_buon_ma_thuot_stay_apart(center):
+    center.ingest(
+        "Phường Tân Lập, Buôn Ma Thuột: nhà tôi 4 người kẹt trên mái, nước lên",
+        Channel.WEB,
+        phone="0900000213",
+    )
+    b = center.ingest(
+        "Phường Tân Lập, Buôn Ma Thuột: cụ ông 90 tuổi nằm liệt, nước vào nhà",
+        Channel.WEB,
+        phone="0900000214",
+    )
+    assert not b.merged
+
+
+# --- Gộp #46 với #27: luật R3 (cùng số) dùng cùng bộ khóa hộ với phần còn lại của bộ gộp.
+def test_same_contact_admin_unit_name_is_not_household_evidence():
+    """ "Buôn Ma Thuột" là tên thành phố, không phải tên buôn: một số tình nguyện viên báo hai hộ ở đó thì không tự gộp."""
+    d = Deduplicator(radius_m=800, window_min=180, threshold=0.45, admin_names=frozenset({"buon ma thuot"}))
+    first = _incident("a", "Phường Tân Lập, Buôn Ma Thuột: nhà bà Lan 4 người kẹt trên mái, nước lên", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=10))
+    # Tin sau nêu một hộ (tổ 5) mà không có gì chung với nhà bà Lan; "Buôn Ma Thuột" ở cả hai tin không phải khóa chung.
+    # (Chỉ tuổi, "cụ ông 90 tuổi", thì là tin nói thêm về chính hộ của số này và được gộp: khóa tuổi không nêu hộ.)
+    text = "Phường Tân Lập, Buôn Ma Thuột: tổ 5, cụ ông 90 tuổi nằm liệt, nước vào nhà"
+    decision = d.decide(req, text, [first])
+    assert decision.kind == MatchKind.CO
+    assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
+    assert d.best_match(req, text, [first]) is None
+    # Tin cập nhật chỉ nêu tên thành phố là tin không nêu hộ nào: số có một sự vụ đang mở thì gộp (R3).
+    update = d.decide(_req("c", contact=SAME), "Buôn Ma Thuột: nhà vẫn còn kẹt trên mái", [first])
+    assert update.kind == MatchKind.GOP
+
+
+def test_named_heads_of_different_households_are_flagged_khac_nguoi():
+    """ "ông Tư" và "bà Năm" cùng thôn: không tự gộp, nhưng đủ điểm thì người trực thấy cờ KHAC_NGUOI."""
+    d = _dedup()
+    first = _seen(
+        d,
+        "a",
+        "Nhà ông Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên",
+        contact="pii://contact/1",
+    )
+    req = _req("b", contact="pii://contact/2", at=T0 + timedelta(minutes=10))
+    decision = d.decide(req, "Nhà bà Năm thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên", [first])
+    assert decision.kind == MatchKind.CO
+    [flag] = decision.candidates
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    assert any("khác người được nêu" in r for r in flag.reasons)
+    assert not _names_in(flag.reasons, "ong tu", "ba nam")
+
+
+def test_same_contact_same_person_by_given_name_merges():
+    """Cùng số, "ông Nguyễn Văn Tư" rồi "bà Tư" (vợ ông Tư): cùng tên gọi là bằng chứng cùng hộ theo R3."""
+    d = _dedup()
+    first = _incident("a", "Nhà ông Nguyễn Văn Tư bị ngập, 3 người kẹt trên mái", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=10))
+    decision = d.decide(req, "bà Tư báo thêm: nước lên nhanh, cần xuồng", [first])
+    assert decision.kind == MatchKind.GOP
+    assert decision.target is not None
+    assert decision.target.incident_id == first.incident_id
+    assert any("cùng số liên lạc" in r for r in decision.target.reasons)
+
+
+def test_same_contact_follow_up_names_the_household_of_a_keyless_incident():
+    """Tin đầu không nêu hộ nào ("cứu với, 3 người kẹt trên mái"), tin sau cùng số nêu thôn: không có gì mâu thuẫn, số
+    chỉ có một sự vụ đang mở, nên là tin bổ sung cho cùng sự vụ (tách ra thì dấu hiệu tính mạng mất vị trí đúng)."""
+    d = _dedup()
+    first = _incident("a", "Cứu với, 3 người mắc kẹt trên mái nhà, nước lên nhanh lắm", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "Em gửi nhầm vị trí, nhà ở thôn Mỹ Xuân xã Hòa Thịnh", [first])
+    assert decision.kind == MatchKind.GOP
+    second = _incident("c", "Nhà ông T. ở thôn Phước Mỹ có người già", d)
+    two_open = d.decide(req, "Em gửi nhầm vị trí, nhà ở thôn Mỹ Xuân xã Hòa Thịnh", [first, second])
+    assert two_open.kind == MatchKind.CO  # số có hai sự vụ đang mở: không đoán
+
+
+def test_same_contact_out_of_area_pin_is_not_distance_evidence():
+    """Tọa độ gửi nhầm ra ngoài địa bàn rồi tọa độ đúng: cách nhau hàng trăm km nhưng không phải hai nhà."""
+    d = _dedup()
+    far = _req("a", contact=SAME, commune=None, lat=21.0285, lon=105.8542)
+    far = far.model_copy(update={"location": far.location.model_copy(update={"in_area": False})})
+    first = new_incident(far)
+    d.remember(first.incident_id, "Nhà bà H. kẹt trên mái, nước lên nhanh")
+    req = _req("b", contact=SAME, lat=12.8896, lon=109.257, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "nha ba H day, gui lai vi tri dung", [first])
+    assert decision.kind == MatchKind.GOP
+    assert decision.target is not None
+    assert not any("cách nhau" in r for r in decision.target.reasons)
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("Nhà ông Nguyễn Văn Tư thôn Mỹ Xuân", {"ten:ong nguyen van tu"}),
+        ("dì Lan bị kẹt trên mái", {"ten:di lan"}),
+        ("cu Tu 90 tuoi o mot minh", {"ten:cu tu"}),
+        ("ông Tư, Hòa Thịnh", {"ten:ong tu"}),  # tên dừng ở dấu phẩy
+        ("Mọi người ơi em ở Sài Gòn, gọi về nhà không ai bắt máy", set()),  # "ở", không phải "ô"/"o"
+        ("Em o Ha Noi khong ve duoc", set()),
+        ("thôn 2 xã Hòa Thịnh, Phú Yên (cũ). Từ đêm qua gọi không được", set()),  # "cũ" + dấu câu
+        ("chay len cao het di!!! Chuyen tiep cho moi nguoi", set()),
+        ("nhà gần cầu Đà Rằng bị ngập", set()),
+    ],
+)
+def test_full_name_keys_skip_place_words_and_punctuation(text, want):
+    """S1-0038 (gộp #46 với #27): "ở Sài Gòn", "o Ha Noi", "(cu). Ca nha" từng thành tên người, nên hai tin cùng hộ
+    bà nội 84 tuổi ở thôn 2 Hòa Thịnh bị coi là hai người khác nhau và tách thành hai sự vụ."""
+    assert {k for k in household_keys(text) if k.startswith("ten:")} == want
+
+
+# --- Rà soát sau khi gộp #27 với #46 (dò thử Q1): tin cùng số nói thêm về CHÍNH hộ mình ("bà nội", "mẹ tôi 70 tuổi",
+# "gần trường học") từng bị coi là nêu một hộ khác, thành sự vụ mới không vị trí; chi tiết tính mạng nằm ở sự vụ không
+# điều đội được. Chỉ thôn và tên người là khóa nêu hộ trong luật R3.
+MY_XUAN_ROOF = "Cứu với, nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước vẫn lên"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "à quên, bà nội vẫn còn kẹt trên gác, khó thở",
+        "mẹ tôi 70 tuổi bị khó thở",
+        "con tôi 3 tuổi sốt cao",
+        "vợ con tôi vẫn trên mái",
+        "vợ tôi đang bầu 8 tháng",
+        "nhà ở gần trường học",
+    ],
+)
+def test_same_contact_follow_up_about_the_senders_own_household_merges(text):
+    d = _dedup()
+    first = _incident("a", MY_XUAN_ROOF, d)
+    decision = d.decide(_req("b", contact=SAME, at=T0 + timedelta(minutes=10)), text, [first])
+    assert decision.kind == MatchKind.GOP
+    assert decision.target is not None
+    assert decision.target.incident_id == first.incident_id
+
+
+def test_safe_then_more_from_the_same_phone_stays_one_located_incident(center):
+    a = center.ingest(MY_XUAN_ROOF, Channel.WEB, phone="0900000201")
+    b = center.ingest("Nước rút rồi, nhà tôi đã an toàn, cảm ơn", Channel.WEB, phone="0900000201")
+    c = center.ingest("à quên, bà nội vẫn còn kẹt trên gác, khó thở", Channel.WEB, phone="0900000201")
+    assert b.merged
+    assert c.merged
+    assert c.incident_id == a.incident_id
+    assert len(center.store.incidents) == 1
+    assert c.priority == "P1"
+    assert center.incident(a.incident_id).location.commune_name == "Xã Hòa Thịnh"
+
+
+# --- Rà soát sau khi gộp #27 với #46: luật "sự vụ chưa nêu hộ, tin sau nêu hộ thì gộp" từng áp cho MỌI sự vụ chưa nêu
+# hộ. Tình nguyện viên báo "nước lên tới mái, xã Hòa Thịnh" rồi báo "thôn Mỹ Xuân có nhà bà Năm 80 tuổi" bằng cùng số thì
+# hộ bà Năm bị gộp vào sự vụ đầu và mất vị trí riêng. Nay chỉ gộp khi sự vụ đầu chưa điều đội được, hoặc tin sau nói rõ
+# là sửa vị trí; còn lại gắn cờ như #27.
+def test_same_contact_household_report_after_a_located_keyless_incident_is_flagged():
+    d = _dedup()
+    first = _incident("a", "Cứu với, nước lên tới mái, nhà em ở xã Hòa Thịnh", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "Báo giúp: thôn Mỹ Xuân có nhà bà Năm 80 tuổi, 5 người kẹt trên gác", [first])
+    assert decision.kind == MatchKind.CO
+    assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
+
+
+def test_same_contact_household_report_fills_in_an_unlocated_keyless_incident():
+    """Sự vụ đầu chưa có vị trí (NEED_INFO, hệ thống đã hỏi vị trí): tin sau nêu thôn là câu trả lời, gộp."""
+    d = _dedup()
+    nowhere = _req("a", contact=SAME)
+    nowhere = nowhere.model_copy(update={"location": Location()})
+    first = new_incident(nowhere)
+    d.remember(first.incident_id, "Cứu với, 3 người mắc kẹt trên mái nhà, nước lên nhanh lắm")
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "nhà ở thôn Mỹ Xuân xã Hòa Thịnh", [first])
+    assert decision.kind == MatchKind.GOP
+
+
+def test_pinned_keyless_p1_and_another_household_from_the_same_phone_stay_apart(center):
+    a = center.ingest(
+        "Cứu với, nước lên tới mái, kẹt trên mái 3 người, xã Hòa Thịnh huyện Tây Hòa 12.8896, 109.2570",
+        Channel.WEB,
+        phone="0900000105",
+    )
+    b = center.ingest(
+        "Nhà ông Năm thôn Phú Thứ, xã Hòa Thịnh, có bà cụ 90 tuổi nằm liệt, nước đang lên, kẹt trong nhà",
+        Channel.WEB,
+        phone="0900000105",
+    )
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert b.priority == "P1"
+
+
+# --- Rà soát sau khi gộp #27 với #46: một số tình nguyện viên báo nhiều hộ trong cùng thôn. Ghim cách nhau vài trăm mét
+# (trong bán kính gộp 800 m), "nhà hàng xóm", hay danh sách cả thôn từng được gộp vào hộ đầu tiên của số đó: đội chỉ tới
+# ghim đầu. Luật R3 nay coi đó là mâu thuẫn và gắn cờ.
+@pytest.mark.parametrize(
+    ("second_lat", "second_lon", "kind"),
+    [(12.8930, 109.2590, MatchKind.CO), (12.8899, 109.2572, MatchKind.GOP)],
+    ids=["nha-thu-hai-436m", "cung-nha-40m"],
+)
+def test_same_contact_pins_farther_than_a_household_are_two_places(second_lat, second_lon, kind):
+    d = _dedup()
+    first = _incident("a", "Xã Hòa Thịnh: 4 người kẹt trên mái, nước lên nhanh", d, lat=12.8896, lon=109.2570)
+    req = _req("b", contact=SAME, lat=second_lat, lon=second_lon, at=T0 + timedelta(minutes=5))
+    decision = d.decide(req, "2 cháu nhỏ và bà cụ nằm liệt, nước lên tới cổ", [first])
+    assert decision.kind == kind
+    if kind == MatchKind.CO:
+        assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
+        assert any("cách nhau" in r for r in decision.candidates[0].reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà hàng xóm bên cạnh cũng ở thôn Mỹ Xuân, có 2 cháu nhỏ kẹt, nước lên tới cổ",
+        "Nhà thứ hai có 2 cháu nhỏ và bà cụ nằm liệt",
+        "Danh sách 15 hộ thôn Mỹ Xuân xã Hòa Thịnh bị cô lập, nhiều người già, cần cứu gấp",
+    ],
+    ids=["hang-xom", "nha-thu-hai", "danh-sach-ca-thon"],
+)
+def test_same_contact_other_household_or_group_report_is_flagged(text):
+    d = _dedup()
+    first = _incident("a", "Nhà bà Hoa thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", d)
+    decision = d.decide(_req("b", contact=SAME, at=T0 + timedelta(minutes=5)), text, [first])
+    assert decision.kind == MatchKind.CO
+    assert [c.kind for c in decision.candidates] == [FlagKind.CUNG_SO_KHAC_HO]
+
+
+def test_same_contact_neighbours_help_is_still_an_update():
+    """ "hàng xóm" đứng một mình (hàng xóm sang giúp) không phải nêu một hộ khác."""
+    d = _dedup()
+    first = _incident("a", "Nhà bà Hoa thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", d)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5))
+    assert d.decide(req, "hàng xóm đã sang giúp nhưng vẫn còn kẹt", [first]).kind == MatchKind.GOP
+
+
+def test_one_phone_pinning_three_households_makes_three_incidents(center):
+    msgs = [
+        "Xã Hòa Thịnh: nhà này 4 người kẹt trên mái, nước lên nhanh 12.8896, 109.2570",
+        "Xã Hòa Thịnh: nhà thứ hai có 2 cháu nhỏ và bà cụ nằm liệt, nước lên tới cổ 12.8930, 109.2590",
+        "Xã Hòa Thịnh: có người bị thương chảy máu nhiều 12.8860, 109.2610",
+    ]
+    results = [center.ingest(m, Channel.WEB, phone="0900000151") for m in msgs]
+    assert [r.merged for r in results] == [False, False, False]
+    assert len({r.incident_id for r in results}) == 3
+
+
+# --- Rà soát sau khi gộp #27 với #46: chặn cứng khác thôn từng so cả chữ chỉ loại đơn vị, nên "làng Mỹ Xuân" và "thôn
+# Mỹ Xuân", "buôn Ea Bar" và "thôn Ea Bar", "tổ 5" và "thôn Mỹ Xuân" là "khác thôn": không gộp, không cờ.
+@pytest.mark.parametrize(
+    ("a", "b", "conflict"),
+    [
+        ("làng Mỹ Xuân", "thôn Mỹ Xuân", False),
+        ("buon Ea Bar", "thon Ea Bar", False),
+        ("xóm Mỹ Xuân Hòa Thịnh", "thôn Mỹ Xuân", False),
+        ("tổ 5 xã Hòa Thịnh", "thôn Mỹ Xuân xã Hòa Thịnh", False),
+        ("thôn 3", "thôn Mỹ Xuân", False),
+        ("thôn Mỹ Xuân", "thôn Phú Thứ", True),
+        ("làng Mỹ Xuân", "thôn Phú Thứ", True),
+        ("tổ 5", "tổ 7", True),
+        ("thôn 3", "thôn 5", True),
+    ],
+)
+def test_hamlet_conflict_compares_names_not_unit_words(a, b, conflict):
+    from cuunan.fusion.dedup import _hamlet_conflict
+
+    assert (_hamlet_conflict(household_keys(a), household_keys(b)) is not None) is conflict
+
+
+def test_same_hamlet_with_another_unit_word_can_merge():
+    d = _dedup()
+    first = _seen(d, "a", "Nhà tôi ở làng Mỹ Xuân xã Hòa Thịnh nước lên tới nóc rồi, có 4 người", people=4)
+    m = d.best_match(
+        _req("b", people=4), "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới nóc rồi, có 4 người", [first]
+    )
+    assert m is not None
+    assert any("my xuan" in r for r in m.reasons)
+
+
+# --- Rà soát sau khi gộp #27 với #46: luật R3 đã bỏ qua tọa độ ngoài địa bàn khi so khoảng cách, nhưng phần cho điểm
+# (tin khác số) vẫn coi nó là "xa hơn bán kính": tin của hàng xóm có ghim đúng không bao giờ gộp, cũng không gắn cờ, với
+# sự vụ P1 mang ghim gửi nhầm.
+def test_out_of_area_pin_does_not_block_a_report_from_another_number():
+    d = _dedup()
+    far = _req("a", contact="pii://contact/1", lat=21.0285, lon=105.8542)
+    far = far.model_copy(update={"location": far.location.model_copy(update={"in_area": False})})
+    first = new_incident(far)
+    text = "Nhà bà H. thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước lên"
+    d.remember(first.incident_id, text)
+    req = _req("b", contact="pii://contact/2", lat=12.8896, lon=109.257, at=T0 + timedelta(minutes=5))
+    m = d.best_match(req, text, [first])
+    assert m is not None
+    assert not any("cách nhau" in r for r in m.reasons)
+
+
+def test_neighbours_correct_pin_reopens_an_out_of_area_p1(center):
+    a = center.ingest(
+        "Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh, 4 người kẹt trên mái, nước lên, 21.0285, 105.8542",
+        Channel.WEB,
+        phone="0900000161",
+    )
+    assert center.incident(a.incident_id).location.in_area is False
+    b = center.ingest(
+        "Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh 4 người kẹt trên mái nước lên 12.8896, 109.2570",
+        Channel.WEB,
+        phone="0900000162",
+    )
+    assert b.merged
+    inc = center.incident(a.incident_id)
+    assert inc.location.in_area is True
+    assert b.priority == "P1"
+
+
+# --- Rà soát sau khi gộp #27 với #46: lý do gộp ghi vào nhật ký quyết định (không xóa được) từng chép tên người ở dạng
+# gấp ("cùng ong nguyen van tu, thon my xuan"); bộ che tên của nhật ký không bắt được chữ thường. Nay chỉ ghi "người được
+# nêu"; thôn, mốc, tuổi, quan hệ vẫn ghi.
+@pytest.mark.parametrize(
+    "phones", [("0900000109", "0900000109"), ("0900000134", "0900000135")], ids=["R3", "diem"]
+)
+def test_merge_reasons_in_the_ledger_carry_no_person_names(center, phones):
+    a = center.ingest(
+        "Nhà ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên",
+        Channel.WEB,
+        phone=phones[0],
+    )
+    b = center.ingest(
+        "Ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, chưa ai tới",
+        Channel.WEB,
+        phone=phones[1],
+    )
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    [merge] = [e for e in center.ledger if e.action == "MERGE"]
+    reasons = merge.payload["reasons"]
+    assert any("người được nêu" in r for r in reasons)
+    assert any("thon my xuan" in r for r in reasons)
+    assert not _names_in(reasons, "ong nguyen van tu", "nguyen van tu", "ong tu")
+
+
+def test_same_contact_given_name_match_reason_has_no_name():
+    d = _dedup()
+    first = _incident("a", "Nhà ông Nguyễn Văn Tư bị ngập, 3 người kẹt trên mái", d)
+    decision = d.decide(
+        _req("b", contact=SAME, at=T0 + timedelta(minutes=10)), "bà Tư báo thêm: nước lên nhanh", [first]
+    )
+    assert decision.target is not None
+    assert "cùng người được nêu" in decision.target.reasons
+    assert not _names_in(decision.target.reasons, "ba tu", "ong nguyen van tu")
+
+
+# --- Rà soát sau khi gộp #27 với #46 (dò thử C3): hai số khác nhau báo hai nhà cạnh nhau cùng thôn, "bà cụ 80 tuổi" và
+# "ông cụ 92 tuổi", ghim cách nhau ~300 m: từng gộp với điểm 1.0, đội chỉ tới ghim đầu. Tuổi người cùng lứa lệch nhau là
+# mâu thuẫn mềm (cờ KHAC_NGUOI); tuổi khác lứa (cháu và bà) vẫn là một hộ.
+def test_same_stage_ages_far_apart_are_flagged_not_merged():
+    d = _dedup()
+    first = _seen(
+        d,
+        "a",
+        "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái",
+        contact="pii://contact/1",
+        lat=12.8896,
+        lon=109.2570,
+    )
+    req = _req("b", contact="pii://contact/2", lat=12.8920, lon=109.2585, at=T0 + timedelta(minutes=10))
+    text = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có ông cụ 92 tuổi nằm liệt, nước lên tới mái"
+    decision = d.decide(req, text, [first])
+    assert decision.kind == MatchKind.CO
+    [flag] = decision.candidates
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    assert any("khác tuổi" in r for r in flag.reasons)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, có cháu 3 tuổi, nước lên tới mái",  # khác lứa: cùng hộ
+        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, bà cụ 81 tuổi nằm liệt, nước lên tới mái",  # lệch 1 năm: cùng người
+    ],
+)
+def test_ages_of_another_stage_or_close_ages_still_merge(text):
+    d = _dedup()
+    first = _seen(
+        d,
+        "a",
+        "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái",
+        contact="c1",
+    )
+    req = _req("b", contact="c2", at=T0 + timedelta(minutes=10))
+    assert d.decide(req, text, [first]).kind == MatchKind.GOP
+
+
+def test_settings_refuse_a_flag_threshold_above_the_merge_threshold(monkeypatch):
+    """Sai cấu hình báo lỗi rõ lúc đọc Settings, không phải ValueError của bộ gộp lúc khởi động hay làm mới demo."""
+    from pydantic import ValidationError
+
+    from cuunan.config import Settings
+
+    monkeypatch.setenv("CUUNAN_DEDUP_FLAG_THRESHOLD", "0.7")
+    monkeypatch.setenv("CUUNAN_DEDUP_TEXT_THRESHOLD", "0.55")
+    with pytest.raises(ValidationError, match="CUUNAN_DEDUP_FLAG_THRESHOLD"):
+        Settings(_env_file=None)  # type: ignore[call-arg]

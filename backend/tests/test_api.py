@@ -1,5 +1,8 @@
 import json
+import threading
+import time
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +14,7 @@ from tests.test_center_flow import MSG_A
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
 TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
 DOI = {"X-Actor-Id": "doi-c", "X-Actor-Role": "doi_truong"}
+QUAN_TRI = {"X-Actor-Id": "quan-tri-d", "X-Actor-Role": "quan_tri"}
 
 
 @pytest.fixture
@@ -36,6 +40,23 @@ def test_post_message_and_ticket(client):
     t = client.get(f"/api/tickets/{body['ticket_code']}").json()
     assert t["status_vi"]
     assert "0900000123" not in client.get(f"/api/incidents/{body['incident_id']}").text
+
+
+def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
+    """Cổng người dân: SĐT dán kèm ký tự vô hình (nội dung và ô SĐT) không còn trong tin lưu, API hay nhật ký."""
+    text = "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900\u200b000123"
+    r = client.post("/api/messages", json={"text": text, "channel": "web", "phone": "0900\u2060000124"})
+    assert r.status_code == 201
+    center = api.app.state.center
+    stored = [m.text for m in center.store.messages.values()]  # bản lưu là thứ đi tiếp tới LLM
+    assert stored
+    assert all("[SĐT]" in t and "000123" not in t and "\u200b" not in t for t in stored)
+    assert {"0900000123", "0900000124"} <= set(center.vault._data.values())
+    detail = client.get(f"/api/incidents/{r.json()['incident_id']}").text
+    ledger = client.get("/api/ledger").text
+    for body in (detail, ledger):
+        assert "000123" not in body
+        assert "000124" not in body
 
 
 def test_actions_need_identity_and_role(client):
@@ -67,11 +88,30 @@ def test_reports_and_ledger(client):
     s = client.get("/api/reports/sitrep").json()
     assert s["numbers"]["by_priority"]["P1"] == 1
     assert "BÁO CÁO NHANH" in s["text_vi"]
-    root = ET.fromstring(client.get("/api/reports/cap.xml").content)
+    root = ET.fromstring(client.get("/api/reports/cap", headers=CHI_HUY).content)
     assert root.tag == f"{{{CAP_NS}}}alert"
     assert root.findtext(f"{{{CAP_NS}}}status") == "Exercise"  # dữ liệu tổng hợp: không phát "Actual"
     assert root.find(f"{{{CAP_NS}}}info/{{{CAP_NS}}}area/{{{CAP_NS}}}circle") is not None
     assert client.get("/api/ledger/verify").json()["valid"] is True
+
+
+@pytest.mark.parametrize("path", ["/api/reports/cap", "/api/reports/cap.xml"])
+def test_cap_export_is_for_the_commander_only(client, path):
+    """Hợp đồng C3: có danh tính, chỉ người chỉ huy, qua POL-006, ghi nhật ký. Đường cũ .xml chặn y hệt."""
+    client.post("/api/messages", json={"text": MSG_A})
+    assert client.get(path).status_code == 401
+    for who in (TRUC, DOI):
+        r = client.get(path, headers=who)
+        assert r.status_code == 403
+        assert r.json()["detail"] == "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"
+        assert r.json()["verdict"] == "HOI_NGUOI"
+    ok = client.get(path, headers=CHI_HUY)
+    assert ok.status_code == 200
+    assert ok.headers["content-type"].startswith("application/xml")
+    assert ET.fromstring(ok.content).tag == f"{{{CAP_NS}}}alert"
+    actions = [e["action"] for e in client.get("/api/ledger").json()]
+    assert actions.count("POLICY:HOI_NGUOI") == 2
+    assert actions[-1] == "REPORT:XUAT_CAP"
 
 
 def test_unknown_incident_404(client):
@@ -84,16 +124,196 @@ def test_flood_zones_and_clock(client):
     assert client.get("/health").json()["now"]
 
 
-def test_second_replay_start_is_a_conflict(client, data_dir):
+def test_incident_detail_marks_illustrative_flood_evidence(client):
+    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    d = client.get(f"/api/incidents/{iid}").json()
+    zone = [e for e in d["evidence"] if e["type"] == "vung_ngap"]
+    assert zone, "MSG_A nằm trong vùng ngập tổng hợp của conftest"
+    assert zone[0]["illustrative"] is True
+    assert zone[0]["detail"].startswith("Vùng ngập minh họa (dữ liệu tổng hợp)")
+    assert all(e["illustrative"] is False for e in d["evidence"] if e["type"] != "vung_ngap")
+
+
+def _slow_scenario(data_dir):
+    """Tin đầu phát ngay, các tin sau cách một giờ: phát ở tốc độ 1 thì vẫn đang chạy suốt bài kiểm thử."""
     folder = data_dir / "scenarios" / "T-RUNNING"
     folder.mkdir(parents=True)
     rows = [{"msg_id": f"T-{i}", "t_offset_s": i * 3600, "text": MSG_A} for i in range(3)]
     (folder / "messages.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     (folder / "labels.jsonl").write_text("", encoding="utf-8")
-    first = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+    return {"scenario": "T-RUNNING", "speed": 1}
+
+
+def test_second_replay_start_is_a_conflict(client, data_dir):
+    body = _slow_scenario(data_dir)
+    first = client.post("/api/replay/start", json=body, headers=CHI_HUY)
     assert first.status_code == 200
     try:
-        r = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+        r = client.post("/api/replay/start", json=body, headers=CHI_HUY)
         assert r.status_code == 409  # không phải 500
+        r = client.post(
+            "/api/replay/start", json=body
+        )  # bản web chưa gửi danh tính: vẫn là 409, không dính POL-011
+        assert r.status_code == 409
+        assert not [e for e in client.get("/api/ledger").json() if e["action"].startswith("POLICY:")]
     finally:
-        client.post("/api/replay/stop")
+        client.post("/api/replay/stop", headers=CHI_HUY)
+
+
+def test_replay_controls_check_a_given_identity_and_are_logged(client, data_dir):
+    """Diễn tập bơm tin tổng hợp vào bàn trực và đổi đồng hồ: người xưng vai trò thì phải là chỉ huy hoặc quản trị
+    mới được bắt đầu. Dừng là hướng an toàn nên ai cũng dừng được. Cả hai đều ghi nhật ký."""
+    body = _slow_scenario(data_dir)
+    for who in (TRUC, DOI):
+        r = client.post("/api/replay/start", json=body, headers=who)
+        assert r.status_code == 403
+        assert r.json()["detail"] == "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập"
+    assert client.get("/api/replay").json()["running"] is False
+    assert client.post("/api/replay/start", json=body, headers=QUAN_TRI).status_code == 200
+    deadline = time.monotonic() + 10
+    while client.get("/api/replay").json()["sent"] < 1 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    stopped = client.post("/api/replay/stop", headers=TRUC)
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+    ledger = client.get("/api/ledger").json()
+    actions = [e["action"] for e in ledger]
+    start, stop = ledger[actions.index("REPLAY:BAT_DAU")], ledger[actions.index("REPLAY:DUNG")]
+    assert actions.index("REPLAY:BAT_DAU") < actions.index("MSG:RECEIVED") < actions.index("REPLAY:DUNG")
+    assert (start["actor_id"], start["payload"]["role"], start["payload"]["scenario_id"]) == (
+        "quan-tri-d",
+        "quan_tri",
+        "T-RUNNING",
+    )
+    assert (stop["actor_id"], stop["payload"]["sent"]) == ("truc-b", 1)
+    assert start["at"] == ledger[actions.index("MSG:RECEIVED")]["at"]  # giờ kịch bản, như các dòng khác
+    assert client.post("/api/replay/stop", headers=TRUC).status_code == 200  # không chạy: không ghi thêm
+    assert [e["action"] for e in client.get("/api/ledger").json()].count("REPLAY:DUNG") == 1
+
+
+def test_replay_controls_without_identity_still_work_and_are_logged_as_unknown(client, data_dir):
+    """Bản web chưa gửi X-Actor-* khi bấm phát lại/dừng: không được trả 401 (nút dừng là hướng an toàn).
+    Nhật ký ghi rõ là không rõ người bấm, không ghi nhầm là hệ thống."""
+    body = _slow_scenario(data_dir)
+    assert client.post("/api/replay/start", json=body).status_code == 200
+    stopped = client.post("/api/replay/stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+    ledger = client.get("/api/ledger").json()
+    rows = {e["action"]: e for e in ledger if e["action"] in {"REPLAY:BAT_DAU", "REPLAY:DUNG"}}
+    for row in rows.values():
+        assert (row["actor_kind"], row["actor_id"], row["payload"]["role"]) == (
+            "human",
+            "khong-ro-danh-tinh",
+            None,
+        )
+    assert set(rows) == {"REPLAY:BAT_DAU", "REPLAY:DUNG"}
+
+
+def test_background_tick_raises_p1_overdue_alert_without_replay(settings, monkeypatch):
+    """I4 chạy định kỳ trong API (lifespan), không chỉ khi trình phát lại gọi tick()."""
+    fast = settings.model_copy(update={"tick_interval_s": 0.05})
+    monkeypatch.setattr(api, "get_settings", lambda: fast)
+    two_hours_ago = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    with TestClient(api.app) as c:
+        posted = c.post("/api/messages", json={"text": MSG_A, "received_at": two_hours_ago})
+        iid = posted.json()["incident_id"]
+        actions: list[str] = []
+        deadline = time.monotonic() + 10
+        while "ALERT:P1_QUA_HAN" not in actions and time.monotonic() < deadline:
+            time.sleep(0.05)
+            actions = [e["action"] for e in c.get("/api/ledger", params={"incident_id": iid}).json()]
+        time.sleep(0.2)  # vài lượt nữa: không cảnh báo trùng
+        actions = [e["action"] for e in c.get("/api/ledger", params={"incident_id": iid}).json()]
+        assert actions.count("ALERT:P1_QUA_HAN") == 1
+        ticker = api.app.state.ticker
+        assert not ticker.done()
+    assert ticker.cancelled()  # tắt API thì tác vụ định kỳ được hủy gọn
+
+
+# Mọi GET đọc kho (dict sự vụ, kế hoạch, đội, hộp thư đi...) phải đọc dưới khóa kho. Không khóa thì một luồng
+# khác (phát lại, I4/I5, lệnh của người) thêm phần tử giữa lúc duyệt: "dictionary changed size during
+# iteration" thành HTTP 500, hoặc trả về sự vụ đang sửa dở (audit, r13_dict_iter_race.py).
+STORE_READS = [
+    "/api/incidents",
+    "/api/incidents/{iid}",
+    "/api/reviews",
+    "/api/teams",
+    "/api/dispatch/plans",
+    "/api/outbox",
+    "/api/reports/sitrep",
+    "/api/tickets/{code}",
+]
+
+
+def test_store_reads_wait_for_a_writer_holding_the_lock(client):
+    posted = client.post("/api/messages", json={"text": MSG_A}).json()
+    client.post("/api/dispatch/propose", headers=TRUC)
+    paths = [p.format(iid=posted["incident_id"], code=posted["ticket_code"]) for p in STORE_READS]
+    lock = api.app.state.center.store.lock
+    held, release = threading.Event(), threading.Event()
+
+    def writer():
+        with lock:
+            held.set()
+            release.wait(10)
+
+    status: dict[str, int] = {}
+
+    def read(path):
+        status[path] = client.get(path).status_code
+
+    w = threading.Thread(target=writer)
+    w.start()
+    assert held.wait(5)
+    readers = [threading.Thread(target=read, args=(p,)) for p in paths]
+    try:
+        for r in readers:
+            r.start()
+        assert client.get("/health").status_code == 200  # kiểm tra sống không chờ khóa
+        time.sleep(0.3)
+        answered_while_locked = dict(status)
+    finally:
+        release.set()
+        w.join(5)
+        for r in readers:
+            r.join(10)
+    assert answered_while_locked == {}
+    assert status == dict.fromkeys(paths, 200)
+
+
+# ------------------------------------------------------------------ dò thử tin gõ trực tiếp (10/12/2026)
+
+
+@pytest.mark.parametrize("text", ["   ", "\n\t \n", "  a  "])
+def test_blank_message_is_rejected_with_a_vietnamese_reason(client, text):
+    """Chỉ có khoảng trắng từng được nhận thành một sự vụ rỗng trên bàn trực."""
+    r = client.post("/api/messages", json={"text": text, "phone": "0900000230"})
+    assert r.status_code == 422
+    assert "nội dung" in json.dumps(r.json(), ensure_ascii=False)
+    assert not client.get("/api/incidents").json()
+
+
+def test_received_at_without_timezone_is_a_422_not_a_crash(client):
+    r = client.post("/api/messages", json={"text": MSG_A, "received_at": "2025-11-19T21:00:00"})
+    assert r.status_code == 422
+    body = json.dumps(r.json(), ensure_ascii=False)
+    assert "múi giờ" in body
+    assert "0900000123" not in body  # không lặp lại nội dung tin (có SĐT) trong lỗi
+
+
+def test_internal_validation_error_does_not_echo_the_message(client, monkeypatch):
+    """Lỗi kiểm tra dữ liệu bên trong (pydantic) là 422 kèm lý do tiếng Việt, không phải 409 lặp lại dữ liệu vào."""
+    from pydantic import BaseModel
+
+    class _Strict(BaseModel):
+        n: int
+
+    def boom(*_a, **_k):
+        _Strict.model_validate({"n": "SĐT 0900000123"})
+
+    monkeypatch.setattr(type(client.app.state.center), "ingest", boom)
+    r = client.post("/api/messages", json={"text": MSG_A})
+    assert r.status_code == 422
+    assert "0900000123" not in r.text
+    assert "dữ liệu" in r.json()["detail"]

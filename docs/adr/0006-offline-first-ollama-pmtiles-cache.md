@@ -32,9 +32,10 @@ Chọn **phương án 3**, với ba chế độ ONLINE, DEGRADED, OFFLINE (đề
 - **Mô hình.** ONLINE: mô hình nhỏ đám mây, ca khó lên mô hình lớn, ghim phiên bản. OFFLINE: Ollama
   `gemma4:e4b` (dự phòng `gemma4:e2b` khi thiếu RAM). Giọng nói ngoại tuyến đi qua faster-whisper hoặc
   PhoWhisper (GĐ1).
-- **Bộ đệm.** Khóa = băm(phiên bản prompt, đầu vào đã che PII, mã mô hình). Mỗi kết quả mang
-  `ResultSource`: `live`, `cached` hoặc `rules` (bộ trích xuất quy tắc không dùng LLM). Đổi prompt hoặc mô
-  hình làm khóa đổi, nên không dùng nhầm kết quả cũ.
+- **Bộ đệm.** Khóa = băm(nhà cung cấp, mã mô hình, phiên bản prompt, dấu vân tay của prompt và lược đồ đầu
+  ra, đầu vào đã che PII). Mỗi kết quả mang `ResultSource`: `live`, `cached` hoặc `rules` (bộ trích xuất quy
+  tắc không dùng LLM). Đổi prompt, lược đồ hoặc mô hình làm khóa đổi, nên không dùng nhầm kết quả cũ; bộ đệm
+  demo phải làm nóng lại sau mỗi lần đổi như vậy.
 - **Bản đồ.** Nền PMTiles cắt theo khung tỉnh, phục vụ từ máy cục bộ cùng nguồn với ứng dụng; lớp ngập
   Copernicus EMS và dữ liệu mưa Open-Meteo lưu sẵn trong `data/`.
 - **Tính sẵn.** Geocode cho mọi địa chỉ kịch bản, ma trận thời gian, tuyến tránh ngập (ADR-0004).
@@ -60,7 +61,15 @@ Chọn **phương án 3**, với ba chế độ ONLINE, DEGRADED, OFFLINE (đề
 
 ## Xác nhận tuân thủ
 
-- Kiểm thử OFFLINE chạy với mạng bị chặn; Playwright chặn mọi yêu cầu ra Internet khi mở bàn trực.
+- Kiểm thử OFFLINE chạy với mạng bị chặn: `backend/tests/conftest.py` cài bộ chặn (`backend/tests/netguard.py`)
+  cho cả tiến trình pytest: thay các hàm socket, thêm móc kiểm toán PEP 578 cho phân giải tên và gửi gói (`connect`,
+  `sendto`, `sendmsg`), và trên Windows chặn ở vòng lặp asyncio Proactor. Kiểm thử nào thử kết nối ra ngoài máy thì
+  báo lỗi; lần thử ngoài khoảng chạy của một kiểm thử (luồng nền của thư viện) cũng báo.
+  `backend/tests/test_offline_network.py` kiểm giải địa chỉ, phát lại S1 OFFLINE và cổng người dân qua API.
+  Playwright chặn mọi yêu cầu ra Internet khi mở bàn trực.
+- Phụ thuộc có đường ra mạng riêng bị tắt trong mã: geocoder ArcGIS của `vietnamadminunits`
+  (`geo/admin.py`, mọi chế độ) và vết chạy LangSmith của LangGraph (`graph/pipelines.py`, khi OFFLINE). Lần
+  tích hợp 10/12/2026 phát hiện bản OFFLINE gọi `geocode.arcgis.com` khi máy có mạng; đây là lý do có bộ chặn.
 - Kiểm thử: mọi `ExtractedRequest` hiển thị có `ResultSource`.
 - Diễn tập rút mạng trước mỗi buổi demo; điều kiện hoàn thành GĐ0 gồm "OFFLINE chạy khi rút mạng".
 

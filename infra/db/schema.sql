@@ -43,7 +43,7 @@ CREATE TYPE actor_kind AS ENUM ('human', 'system', 'model');
 CREATE TYPE app_role AS ENUM ('truc_xa', 'chi_huy', 'doi_truong', 'quan_tri');
 CREATE TYPE result_source AS ENUM ('live', 'cached', 'rules');
 CREATE TYPE verdict AS ENUM ('CHO_PHEP', 'HOI_NGUOI', 'CHAN');
-CREATE TYPE plan_status AS ENUM ('DE_XUAT', 'DA_DUYET', 'TU_CHOI');
+CREATE TYPE plan_status AS ENUM ('DE_XUAT', 'DA_DUYET', 'TU_CHOI', 'KHONG_CO_LENH');
 
 -- -----------------------------------------------------------------------------
 -- 2. Địa giới và lớp nguy cơ
@@ -134,7 +134,8 @@ CREATE TABLE incident (
   vulnerable          vulnerable[] NOT NULL DEFAULT '{}',
   hazards             hazard[] NOT NULL DEFAULT '{}',
   water_trend         water_trend NOT NULL DEFAULT 'khong_ro',
-  independent_sources int NOT NULL DEFAULT 1 CHECK (independent_sources >= 1),
+  -- tin chia sẻ lại không tính là nguồn độc lập (AC-F10-11): sự vụ chỉ có tin chia sẻ lại có 0 nguồn
+  independent_sources int NOT NULL DEFAULT 1 CHECK (independent_sources >= 0),
   credibility         real NOT NULL DEFAULT 0 CHECK (credibility BETWEEN 0 AND 1),
   current_priority    priority,                    -- bản sao quyết định triage mới nhất, để lọc hàng đợi
   assigned_team_id    text REFERENCES team,
@@ -173,6 +174,8 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
   model_version         text,
   says_already_safe     boolean NOT NULL DEFAULT false,
+  partly_safe           boolean NOT NULL DEFAULT false,  -- "đã an toàn" nhưng vế sau "nhưng" còn nguy hiểm
+  asks_for_help         boolean NOT NULL DEFAULT false,  -- lời kêu cứu: không bao giờ tự xếp P2/P3
   contact_lost          boolean NOT NULL DEFAULT false,
   is_reshare            boolean NOT NULL DEFAULT false,
   embedding             vector(1024),              -- bge-m3 (GĐ1) cho gộp trùng ngữ nghĩa
@@ -255,7 +258,10 @@ CREATE TABLE dispatch_plan (
   unassigned         text[] NOT NULL DEFAULT '{}',
   created_at         timestamptz NOT NULL,
   decided_at         timestamptz,
-  CONSTRAINT plan_decided_has_approver CHECK (status = 'DE_XUAT' OR (approver_id IS NOT NULL AND decided_at IS NOT NULL))
+  -- KHONG_CO_LENH (hợp đồng C7): không có lệnh nào nên không có người duyệt; là trạng thái kết thúc
+  CONSTRAINT plan_decided_has_approver CHECK (
+    status IN ('DE_XUAT', 'KHONG_CO_LENH') OR (approver_id IS NOT NULL AND decided_at IS NOT NULL)
+  )
 );
 
 CREATE TABLE assignment (
