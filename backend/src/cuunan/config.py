@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -88,6 +88,17 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
+
+    @model_validator(mode="after")
+    def _flag_threshold_below_merge_threshold(self) -> Settings:
+        """Ngưỡng cờ "có thể trùng" phải ≤ ngưỡng gộp: sai thì báo lỗi cấu hình ngay lúc đọc, thay vì ValueError của bộ
+        gộp lúc khởi động hay lúc làm mới dữ liệu demo."""
+        if self.dedup_flag_threshold > self.dedup_text_threshold:
+            raise ValueError(
+                f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
+                f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod

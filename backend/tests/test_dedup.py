@@ -808,3 +808,15 @@ def test_ages_of_another_stage_or_close_ages_still_merge(text):
     )
     req = _req("b", contact="c2", at=T0 + timedelta(minutes=10))
     assert d.decide(req, text, [first]).kind == MatchKind.GOP
+
+
+def test_settings_refuse_a_flag_threshold_above_the_merge_threshold(monkeypatch):
+    """Sai cấu hình báo lỗi rõ lúc đọc Settings, không phải ValueError của bộ gộp lúc khởi động hay làm mới demo."""
+    from pydantic import ValidationError
+
+    from cuunan.config import Settings
+
+    monkeypatch.setenv("CUUNAN_DEDUP_FLAG_THRESHOLD", "0.7")
+    monkeypatch.setenv("CUUNAN_DEDUP_TEXT_THRESHOLD", "0.55")
+    with pytest.raises(ValidationError, match="CUUNAN_DEDUP_FLAG_THRESHOLD"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
