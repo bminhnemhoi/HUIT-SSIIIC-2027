@@ -6,6 +6,7 @@ from typing import Any
 
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.fusion.evidence import VERIFICATION_LABEL_VI, verification_status
 
 # F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
 # bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
@@ -25,6 +26,7 @@ def is_precise(loc: Location) -> bool:
 def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
     t = i.triage
     loc = i.location
+    verification = verification_status(i)  # F10: nhãn tính từ sổ bằng chứng, không ai đặt tay
     view: dict[str, Any] = {
         "incident_id": i.incident_id,
         "ticket_code": i.ticket_code,
@@ -32,6 +34,8 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
         "priority": t.category.value if t else None,
         "urgency": t.urgency if t else None,
         "credibility": i.credibility,
+        "verification": verification.value,
+        "verification_vi": VERIFICATION_LABEL_VI[verification],
         "actionability": t.actionability if t else None,
         "abstained": t.abstained if t else None,
         "decided_by": t.decided_by.value if t else None,
