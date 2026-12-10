@@ -452,8 +452,8 @@ cấu hình (chỉ quy tắc, quy tắc và mô hình, mô hình bị thay bằn
 |---|---|---|---|
 | Vào | `RawMessage` (của F05) | văn bản đã che, kênh, khóa liên lạc, mã cập nhật chống trùng, giờ nhận, giờ soạn gốc (mới) | Trợ lý chỉ đọc; tin vẫn đi tiếp như cũ |
 | Vào | `Incident` (của F01) | mã phiếu, trạng thái, mức | Chỉ sự vụ chưa kết thúc mới mở hỏi đáp |
-| Vào | `HouseholdStatus` (mới, của F38) | trạng thái, nguồn, thời điểm | Nguồn của tin người thân; F42 ghi thêm nguồn "thiết bị" |
-| Vào | `CheckInRound` (mới, của F32) | vùng, thời hạn, trạng thái | Xác định "đợt lũ đã kích hoạt" cho cảm biến; nút trả lời đợt trên trang |
+| Vào | `HouseholdStatus` của F38 (mới) | trạng thái, nguồn, thời điểm | Nguồn của tin người thân; F42 ghi thêm nguồn "thiết bị" |
+| Vào | `CheckInRound` của F32 (mới) | vùng, thời hạn, trạng thái | Xác định "đợt lũ đã kích hoạt" cho cảm biến; nút trả lời đợt trên trang |
 | Ra | `CitizenMessage` (của F16) | mã mẫu, phiên bản, kênh, khóa liên lạc, nội dung có nhãn tin tự động | Chỉ mẫu đồng hành dùng được; bản không dấu cho SMS |
 | Ra | `ProposedAction` | loại hành động gửi tin cho người dân, kèm mã tin đến hoặc mã đăng ký người thân | Mọi tin của F42 qua POL-002 và luật tin đồng hành (mới) |
 | Ra | `PolicyVerdict` | POL-002, luật tin đồng hành (mới, số do chủ F18 cấp) | Chặn tin không trả lời tin đến nào và không có đồng ý còn hiệu lực |
