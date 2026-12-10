@@ -22,6 +22,7 @@ from enum import StrEnum
 
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident
+from cuunan.fusion.evidence import count_independent_sources
 from cuunan.geo.coords import haversine_m
 from cuunan.nlp.normalize import fold, has_diacritics, jaccard, tokens
 
@@ -404,7 +405,7 @@ def merge_into(inc: Incident, req: ExtractedRequest, now: datetime) -> Incident:
     inc.hazards = list(dict.fromkeys([*inc.hazards, *req.hazards]))
     if req.water_trend.value != "khong_ro":
         inc.water_trend = req.water_trend
-    inc.independent_sources = len({r.contact_ref or r.report_id for r in inc.requests})
+    inc.independent_sources = count_independent_sources(inc.requests)
     inc.last_update_at = max(inc.last_update_at, now)
     if req.reporter_is_victim:
         inc.last_confirmed_at = now
@@ -415,6 +416,7 @@ def new_incident(req: ExtractedRequest) -> Incident:
     return Incident(
         report_ids=[req.report_id],
         requests=[req],
+        independent_sources=count_independent_sources([req]),
         location=req.location,
         people_count=req.people_count,
         vulnerable=list(req.vulnerable),
