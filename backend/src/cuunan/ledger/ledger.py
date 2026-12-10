@@ -13,26 +13,73 @@ import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
-from cuunan.domain.models import DecisionLogEntry
+from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
 
 GENESIS = "0" * 64
 
+# Loại lỗi toàn vẹn (specs/002-decision-ledger/data-model.md mục 6); ``column_mismatch`` chỉ có ở kho SQLite.
+BreakReason = Literal["seq_gap", "prev_mismatch", "hash_mismatch", "column_mismatch", "parse_error"]
 
-def _canonical(data: dict[str, Any]) -> bytes:
+
+def _canonical(data: Any) -> bytes:
     return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str).encode()
 
 
-def _digest(entry_without_hash: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical(entry_without_hash)).hexdigest()
+def _digest(body: dict[str, Any]) -> str:
+    """Băm dạng chuẩn hóa phiên bản 1 (contracts/ledger-canonical-form.md mục 2) của một bản ghi đã bỏ ``hash``."""
+    kept = {k: v for k, v in body.items() if not (k in OPTIONAL_HASH_KEYS and v is None)}
+    return hashlib.sha256(_canonical(kept)).hexdigest()
+
+
+def entry_hash(entry: DecisionLogEntry) -> str:
+    """Băm của một bản ghi, tính lại từ chính nội dung của nó."""
+    return _digest(entry.model_dump(mode="json", exclude={"hash"}))
+
+
+def inputs_hash(obj: Any) -> str:
+    """F02 D4: SHA-256 dạng chuẩn hóa của đầu vào quyết định (đối tượng đã ở dạng JSON, ví dụ ``model_dump(mode="json")``)."""
+    return hashlib.sha256(_canonical(obj)).hexdigest()
 
 
 class LedgerIntegrityError(RuntimeError):
-    pass
+    """Chuỗi băm đứt. ``seq`` là số thứ tự đứt đầu tiên (đếm từ 0), ``reason`` là loại lỗi của mục 6."""
+
+    def __init__(self, seq: int, reason: BreakReason, detail: str = "") -> None:
+        self.seq = seq
+        self.reason: BreakReason = reason
+        super().__init__(f"chuỗi băm đứt tại số thứ tự {seq} ({detail or reason})")
+
+
+def verify_lines(lines: list[str]) -> list[str]:
+    """Kiểm một chuỗi đọc từ kho lưu (mỗi dòng một bản ghi JSON) như một bên kiểm chứng độc lập; trả băm từng bản ghi.
+
+    Chỉ dùng thư viện chuẩn và đúng các bước của contracts/ledger-canonical-form.md mục 2, 3: không dựng
+    ``DecisionLogEntry``, nên bản ghi bị sửa thành sai kiểu vẫn được báo đúng số thứ tự.
+    """
+    hashes: list[str] = []
+    prev = GENESIS
+    for i, line in enumerate(lines):
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError:
+            raise LedgerIntegrityError(i, "parse_error", "dòng không đọc được") from None
+        if not isinstance(raw, dict) or not {"seq", "prev_hash", "hash"} <= raw.keys():
+            raise LedgerIntegrityError(i, "parse_error", "thiếu seq, prev_hash hoặc hash")
+        action = raw.get("action", "?")
+        if raw["seq"] != i:
+            raise LedgerIntegrityError(i, "seq_gap", f"{action}: số thứ tự ghi là {raw['seq']}")
+        if raw["prev_hash"] != prev:
+            raise LedgerIntegrityError(i, "prev_mismatch", f"{action}: không nối với bản ghi trước")
+        if _digest({k: v for k, v in raw.items() if k != "hash"}) != raw["hash"]:
+            raise LedgerIntegrityError(i, "hash_mismatch", f"{action}: nội dung khác băm")
+        prev = raw["hash"]
+        hashes.append(prev)
+    return hashes
 
 
 class DecisionLedger:
@@ -43,11 +90,11 @@ class DecisionLedger:
         self._lock = threading.Lock()
         self._path = path
         if path is not None and path.exists():
-            with path.open(encoding="utf-8") as fh:
-                for line in fh:
-                    if line.strip():
-                        self._entries.append(DecisionLogEntry.model_validate_json(line))
-            self.verify()
+            lines = self._read_lines(path)
+            verify_lines(lines)  # kiểm cả chuỗi trước khi nhận ghi mới (AC-F02-06)
+            self._entries = [
+                DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY) for line in lines
+            ]
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -69,9 +116,21 @@ class DecisionLedger:
         payload: dict[str, Any] | None = None,
         model_version: str | None = None,
         at: datetime | None = None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
     ) -> DecisionLogEntry:
         with self._lock:
-            return self._append(actor_kind, actor_id, action, incident_id, payload, model_version, at)
+            return self._append(
+                actor_kind,
+                actor_id,
+                action,
+                incident_id,
+                payload,
+                model_version,
+                at,
+                approver_id,
+                inputs_hash,
+            )
 
     def _append(
         self,
@@ -82,8 +141,10 @@ class DecisionLedger:
         payload: dict[str, Any] | None,
         model_version: str | None,
         at: datetime | None,
+        approver_id: str | None = None,
+        inputs_hash: str | None = None,
     ) -> DecisionLogEntry:
-        """Ghi một dòng; bên gọi đang giữ ``_lock``."""
+        """Ghi một dòng; bên gọi đang giữ ``_lock``. Trình kiểm tra ngữ nghĩa của bản ghi chạy ở đây (F02 D4, D5)."""
         draft = DecisionLogEntry(
             seq=len(self._entries),
             at=at or datetime.now(UTC),
@@ -96,12 +157,13 @@ class DecisionLedger:
             payload=redact_payload(payload or {}),
             ruleset_version=RULESET_VERSION,
             model_version=model_version,
+            approver_id=approver_id,
+            inputs_hash=inputs_hash,
             prev_hash=self.head,
             hash="",
         )
         # Băm đúng dạng JSON sẽ được lưu, để verify() tính lại ra cùng kết quả.
-        digest = _digest(draft.model_dump(mode="json", exclude={"hash"}))
-        entry = draft.model_copy(update={"hash": digest})
+        entry = draft.model_copy(update={"hash": entry_hash(draft)})
         self._entries.append(entry)
         if self._path is not None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -178,20 +240,59 @@ class DecisionLedger:
                 closing.get("payload"),
                 closing.get("model_version"),
                 closing.get("at"),
+                closing.get("approver_id"),
+                closing.get("inputs_hash"),
             )
         except BaseException:
             del self._entries[n:]  # dòng đã vào bộ nhớ mà chưa ghi được ra tệp
             raise
 
+    @staticmethod
+    def _read_lines(path: Path) -> list[str]:
+        with path.open(encoding="utf-8") as fh:
+            return [line for line in fh if line.strip()]
+
     def verify(self) -> bool:
-        """Kiểm tra toàn chuỗi; ném LedgerIntegrityError ở dòng đầu tiên bị sửa."""
+        """Kiểm toàn chuỗi; ném ``LedgerIntegrityError`` mang số thứ tự đứt đầu tiên và loại lỗi (F02 T015).
+
+        Có tệp lưu thì đọc lại tệp, nên can thiệp vào kho bị bắt mà không cần khởi động lại (AC-F02-01, AC-F02-05).
+        Bản trong bộ nhớ là neo: tệp tự khớp nhưng khác bản đã ghi (sửa rồi tính lại mọi băm phía sau, cắt đuôi, thêm
+        bản ghi lạ) vẫn bị báo ở số thứ tự khác nhau đầu tiên.
+        """
+        with self._lock:
+            memory = self._verify_memory()
+            if self._path is None or not self._path.exists():
+                return True
+            stored = verify_lines(self._read_lines(self._path))
+        for i, (kept, found) in enumerate(zip(memory, stored, strict=False)):
+            if kept != found:
+                raise LedgerIntegrityError(i, "hash_mismatch", "tệp lưu khác bản đã ghi")
+        if len(stored) < len(memory):
+            raise LedgerIntegrityError(len(stored), "seq_gap", "tệp lưu thiếu bản ghi")
+        if len(stored) > len(memory):
+            raise LedgerIntegrityError(len(memory), "seq_gap", "tệp lưu có bản ghi không do hệ thống ghi")
+        return True
+
+    def _verify_memory(self) -> list[str]:
         prev = GENESIS
         for i, e in enumerate(self._entries):
-            body = e.model_dump(mode="json", exclude={"hash"})
-            if e.seq != i or e.prev_hash != prev or _digest(body) != e.hash:
-                raise LedgerIntegrityError(f"chuỗi băm đứt tại dòng {i} ({e.action})")
+            if e.seq != i:
+                raise LedgerIntegrityError(i, "seq_gap", e.action)
+            if e.prev_hash != prev:
+                raise LedgerIntegrityError(i, "prev_mismatch", e.action)
+            if entry_hash(e) != e.hash:
+                raise LedgerIntegrityError(i, "hash_mismatch", e.action)
             prev = e.hash
-        return True
+        return [e.hash for e in self._entries]
+
+    def check(self) -> dict[str, Any]:
+        """Kết quả kiểm chứng có cấu trúc cho API và ``/health`` (data-model.md mục 6, contracts/ledger-api.md mục 2)."""
+        result: dict[str, Any] = {"valid": True, "entries": len(self), "head": self.head}
+        try:
+            self.verify()
+        except LedgerIntegrityError as exc:
+            result.update(valid=False, broken_seq=exc.seq, reason=exc.reason, error=str(exc))
+        return result
 
     def for_incident(self, incident_id: str) -> list[DecisionLogEntry]:
         return [e for e in self._entries if e.incident_id == incident_id]

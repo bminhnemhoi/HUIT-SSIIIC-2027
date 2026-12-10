@@ -39,6 +39,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    DispatchPlan,
     ExtractedRequest,
     Incident,
     Location,
@@ -67,7 +68,7 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
-from cuunan.ledger import DecisionLedger
+from cuunan.ledger import DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
@@ -191,6 +192,11 @@ def _needs_place(loc: Location) -> str | None:
     if loc.in_area is False:
         return OUT_OF_AREA_VI
     return None
+
+
+def plan_inputs_hash(plan: DispatchPlan) -> str:
+    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
+    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
 
 
 def _actor_ref(actor: Actor | None) -> str | None:
@@ -771,6 +777,7 @@ class CommandCenter:
         assert inc.triage is not None
         allowed = self._check_priority_change(inc, new, reason, actor)
         old = inc.triage.category
+        overridden = inputs_hash(inc.triage.model_dump(mode="json"))  # F02 D4: quyết định mức bị ghi đè
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
         inc.triage = inc.triage.model_copy(
             update={
@@ -794,6 +801,8 @@ class CommandCenter:
                 "policy": [v.rule_id for v in allowed.verdicts],  # luật đã cho phép, ví dụ POL-001
             },
             at=self.now(),
+            approver_id=actor.actor_id,
+            inputs_hash=overridden,
         )
 
     def set_priority(self, incident_id: str, priority: Priority, reason: str, actor: Actor) -> dict[str, Any]:
@@ -977,6 +986,7 @@ class CommandCenter:
                 "matrix": plan.closures_snapshot,
             },
             at=now,
+            inputs_hash=plan_inputs_hash(plan),
         )
         self.store.emit("plan.proposed", now, plan_view(plan))
         for a in plan.assignments:
@@ -1111,6 +1121,8 @@ class CommandCenter:
             action=f"PLAN:{status}",
             payload={"plan_id": plan_id, "approved": approved, "note": d.note},
             at=self.now(),
+            approver_id=actor.actor_id,
+            inputs_hash=plan_inputs_hash(plan),  # trùng bản ghi PLAN:DE_XUAT của cùng kế hoạch (AC-F02-03)
         )
         self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
 

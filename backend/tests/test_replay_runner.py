@@ -143,8 +143,14 @@ def test_bookkeeping_lines_do_not_count_as_a_backward_clock(center, data_dir):
 def test_any_other_late_entry_refuses_the_replay(center, data_dir, action):
     """Bản ghi của người (ghi đè, lời từ chối của cổng chính sách) và của hệ thống đều mang thời điểm thật."""
     sc = scenario(data_dir, [0])
+    # bản ghi đổi mức của người phải mang người duyệt và băm đầu vào (F02 D4, D5)
+    evidence = {"approver_id": "t", "inputs_hash": "0" * 64} if action == "PRIORITY_OVERRIDE" else {}
     center.ledger.append(
-        actor_kind=ActorKind.HUMAN, actor_id="t", action=action, at=sc.base_time + timedelta(seconds=1)
+        actor_kind=ActorKind.HUMAN,
+        actor_id="t",
+        action=action,
+        at=sc.base_time + timedelta(seconds=1),
+        **evidence,
     )
     with pytest.raises(ReplayConflictError, match=BACKWARD):
         ReplayRunner(center).run_sync(sc)

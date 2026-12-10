@@ -7,11 +7,12 @@ Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from cuunan.domain.enums import (
     ActorKind,
@@ -358,8 +359,30 @@ class PolicyVerdict(Strict):
     reason_vi: str
 
 
+# F02 D5: quyết định của người ở các điểm I1, I3, I6, AG3, AG4 phải mang approver_id bằng actor_id.
+APPROVER_ACTIONS = frozenset({"PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE", "EXPORT"})
+_APPROVER_TRANSITION = re.compile(r"^STATE:[A-Z_]+->(ASSIGNED|REJECTED)$")
+# F02 D4: bản ghi kế hoạch và đổi mức mang băm đầu vào, để chứng minh thứ được duyệt chính là thứ đã đề xuất.
+INPUTS_HASH_ACTIONS = frozenset({"PLAN:DE_XUAT", "PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE"})
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# Khóa tùy chọn bị bỏ khỏi dạng chuẩn hóa khi giá trị là null (contracts/ledger-canonical-form.md mục 2 bước 3), nên
+# bản ghi không dùng chúng có cùng băm với bản ghi ghi trước khi có trường (D2).
+OPTIONAL_HASH_KEYS = ("approver_id", "inputs_hash", "idempotency_key", "release_id", "locale_pack")
+# Ngữ cảnh khi đọc lại bản ghi đã lưu: chỉ kiểm kiểu, không kiểm ngữ nghĩa. Bản ghi cũ (ghi trước khi có luật D4, D5)
+# vẫn nạp được; chuỗi băm mới là thứ chứng minh bản ghi không bị sửa.
+STORED_ENTRY = {"stored": True}
+
+
+def requires_approver(action: str) -> bool:
+    return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
+
+
 class DecisionLogEntry(Strict):
-    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7)."""
+    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7).
+
+    Hợp đồng ở specs/002-decision-ledger/data-model.md mục 1. Trình kiểm tra ngữ nghĩa chạy khi ghi: vi phạm là lỗi
+    lập trình của mã tất định gọi ``append()``, phải lộ ra trong kiểm thử, không phải lỗi dữ liệu của người dùng.
+    """
 
     seq: int = Field(ge=0)
     at: datetime
@@ -370,5 +393,22 @@ class DecisionLogEntry(Strict):
     payload: dict[str, Any] = Field(default_factory=dict)
     ruleset_version: str
     model_version: str | None = None
+    approver_id: str | None = None  # người chịu trách nhiệm quyết định (D5); không phải họ tên
+    inputs_hash: str | None = None  # SHA-256 dạng chuẩn hóa của đầu vào quyết định (D4)
     prev_hash: str
     hash: str
+
+    @model_validator(mode="after")
+    def _decision_evidence(self, info: ValidationInfo) -> DecisionLogEntry:
+        if isinstance(info.context, dict) and info.context.get("stored"):
+            return self
+        human_decision = self.actor_kind == ActorKind.HUMAN and requires_approver(self.action)
+        if human_decision and (not self.approver_id or self.approver_id != self.actor_id):
+            raise ValueError(
+                f"{self.action}: quyết định của người phải có approver_id bằng actor_id (F02 D5)"
+            )
+        if self.action in INPUTS_HASH_ACTIONS and not (self.inputs_hash and _HEX64.match(self.inputs_hash)):
+            raise ValueError(f"{self.action}: thiếu inputs_hash 64 ký tự hex của đầu vào quyết định (F02 D4)")
+        if self.actor_kind == ActorKind.MODEL and not self.model_version:
+            raise ValueError("bản ghi của mô hình phải có model_version (FR-019)")
+        return self

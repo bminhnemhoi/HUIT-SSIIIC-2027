@@ -34,7 +34,6 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
-from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
@@ -193,10 +192,9 @@ async def _bad(_: Request, exc: ValueError) -> Response:
 # ------------------------------------------------------------------ hệ thống
 @app.get("/health")
 def health(center: CenterDep) -> dict[str, Any]:
-    try:
-        ledger_ok = center.ledger.verify()
-    except LedgerIntegrityError:
-        ledger_ok = False
+    ledger_ok = center.ledger.check()[
+        "valid"
+    ]  # cùng phép kiểm với /api/ledger/verify: đọc lại kho lưu (F02 T015)
     return {
         "status": "ok",
         "version": __version__,
@@ -341,10 +339,8 @@ def ledger(
 
 @app.get("/api/ledger/verify")
 def ledger_verify(center: CenterDep) -> dict[str, Any]:
-    try:
-        return {"valid": center.ledger.verify(), "entries": len(center.ledger), "head": center.ledger.head}
-    except LedgerIntegrityError as exc:
-        return {"valid": False, "error": str(exc)}
+    """Hợp lệ: ``{valid, entries, head}``; đứt: thêm ``broken_seq``, ``reason``, ``error`` (contracts/ledger-api.md mục 2)."""
+    return center.ledger.check()
 
 
 @app.get("/api/outbox")

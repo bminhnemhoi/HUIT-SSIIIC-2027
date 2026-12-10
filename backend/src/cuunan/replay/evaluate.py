@@ -134,7 +134,7 @@ def evaluate(center: CommandCenter, scenario: Scenario) -> dict[str, Any]:
         "stale_flag_recall": round(stale_flag / len(stale), 3) if stale else None,
         "extraction_sources": dict(by_source),
         "ledger_entries": len(center.ledger),
-        "ledger_valid": center.ledger.verify(),
+        "ledger_valid": center.ledger.check()["valid"],
     }
 
 

@@ -357,3 +357,24 @@ def test_incident_view_has_precision_and_plus_code(client):
     unknown = client.post("/api/messages", json={"text": "cuu voi nuoc len nhanh qua"}).json()
     loc = client.get(f"/api/incidents/{unknown['incident_id']}").json()["location"]
     assert (loc["lat"], loc["uncertainty_m"], loc["precise"], loc["plus_code"]) == (None, None, False, None)
+
+
+def test_ledger_verify_pinpoints_a_file_edit_without_restart(settings, monkeypatch, ledger_with):
+    """F02 T015: sửa tệp nhật ký ở số thứ tự 50 khi máy chủ đang chạy; API báo đúng 50, cờ ở /health chuyển sang lỗi."""
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    monkeypatch.setattr(api, "get_settings", lambda: persisted)
+    path = persisted.state_dir / "ledger.jsonl"
+    ledger_with(100, path)
+    with TestClient(api.app) as c:
+        assert c.get("/api/ledger/verify").json() == {
+            "valid": True,
+            "entries": 100,
+            "head": api.app.state.center.ledger.head,
+        }
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        lines[50] = lines[50].replace('"k":50', '"k":5000')
+        path.write_text("".join(lines), encoding="utf-8")
+        body = c.get("/api/ledger/verify").json()
+        assert (body["valid"], body["broken_seq"], body["reason"]) == (False, 50, "hash_mismatch")
+        assert "số thứ tự 50" in body["error"]
+        assert c.get("/health").json()["ledger_valid"] is False

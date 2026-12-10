@@ -101,6 +101,8 @@ def transition(
         incident_id=incident.incident_id,
         payload={"reason": reason, "role": actor.role.value if actor.role else None},
         at=at,
+        # F02 T025 (D5): bước do người quyết mang người chịu trách nhiệm; bắt buộc với ->ASSIGNED và ->REJECTED
+        approver_id=actor.actor_id if actor.kind == ActorKind.HUMAN else None,
     )
     return incident
 
