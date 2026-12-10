@@ -82,10 +82,16 @@ phát lại hai tin của cùng một hộ để thấy P1 không bị hạ. Kh�
    và có một bản ghi nhật ký, trạng thái sự vụ không đổi (sự vụ ở `TRIAGED` vẫn nằm trong hàng chờ điều
    động) và lý do của lần xếp mức ghi "hệ thống đề xuất hạ mức, chờ người quyết". Phần giữ sàn P1 là
    kịch bản giữ sàn P1 của F01 (`specs/001-domain-state-machine/`); kịch bản này chỉ thêm lần chặn có mã luật của cổng.
-6. **AC-F18-07** — **Given** người dùng có vai trò đội trưởng (`doi_truong`) hoặc quản trị viên
-   (`quan_tri`), **When** người đó hạ một sự vụ từ P1 xuống P3 có ghi lý do, hoặc bác bỏ một sự vụ (kể cả
-   sự vụ có luật tính mạng), **Then** cổng trả `CHAN` và có một bản ghi nhật ký; cùng thao tác đó của cán
-   bộ trực (`truc_xa`) hoặc người chỉ huy (`chi_huy`) có lý do thì được `CHO_PHEP`.
+6. **AC-F18-07** — **Given** người thao tác là con người có vai trò nằm ngoài danh sách được phép, tức đội
+   trưởng (`doi_truong`), quản trị viên (`quan_tri`), người không có vai trò, hoặc một vai thêm sau mà spec
+   này chưa ghi vào danh sách (ví dụ các vai cấp tỉnh dự kiến ở F33), **When** người đó (a) hạ một sự vụ từ
+   P1 xuống P2 hoặc P3 có ghi lý do (luật POL-001), hoặc (b) bác bỏ một sự vụ ở bất kỳ mức nào, kể cả sự vụ
+   có luật tính mạng (luật POL-005), **Then** cổng trả `CHAN` với mã luật của thao tác đó và lý do nêu hai
+   vai được phép (ví dụ "Chỉ cán bộ trực hoặc người chỉ huy được hạ mức P1"), có đúng một bản ghi
+   `POLICY:CHAN`, mức và trạng thái của sự vụ không đổi. Danh sách được phép là danh sách đóng, chỉ gồm cán
+   bộ trực (`truc_xa`) và người chỉ huy (`chi_huy`): cùng thao tác đó của hai vai này, có lý do không rỗng,
+   được `CHO_PHEP`; hạ P1 không ghi lý do vẫn bị POL-001 trả `CHAN` với mọi vai. Hệ thống và mô hình ngôn
+   ngữ bị chặn ở cả hai thao tác (AC-F18-06, AC-F18-13).
 7. **AC-F18-08** — **Given** hệ thống đang phát lại kịch bản theo đồng hồ của kịch bản (giờ của sự kiện
    năm 2025), **When** cổng ghi một kết quả `CHAN` vào nhật ký, **Then** thời điểm của bản ghi là giờ kịch
    bản chứ không phải giờ máy, thứ tự thời gian trong nhật ký của sự vụ không bị đảo, và chuỗi băm vẫn hợp
@@ -277,8 +283,9 @@ hành động. Làm ở GĐ1 vì luồng demo GĐ0 chỉ dùng mẫu đã duyệ
 - **FR-006**: Hệ thống KHÔNG ĐƯỢC để tác nhân không phải con người hạ mức P1, kể cả khi xếp lại mức sau khi
   gộp tin mới; đề nghị hạ của hệ thống PHẢI đi qua cổng và bị chặn; sự vụ giữ P1 và giữ trạng thái để không rời
   hàng chờ điều động (AC-F18-06).
-- **FR-007**: Chỉ cán bộ trực và người chỉ huy được hạ mức P1 (bắt buộc có lý do) và được bác bỏ sự vụ
-  (AC-F18-07).
+- **FR-007**: Chỉ cán bộ trực và người chỉ huy được hạ mức P1 (bắt buộc có lý do) và được bác bỏ sự vụ;
+  mọi vai khác, người không có vai, hệ thống và mô hình bị chặn. Thêm một vai vào danh sách này phải sửa
+  spec và nâng phiên bản bộ luật (AC-F18-07).
 - **FR-008**: Hệ thống KHÔNG ĐƯỢC đặt `CONFIRMED` khi chưa có bằng chứng gọi lại xác nhận thành công; cổng
   PHẢI chặn bằng một luật riêng, ngoài bất biến của máy trạng thái (AC-F18-05).
 - **FR-009**: Tin gửi người dân PHẢI dùng mẫu đã duyệt và có dòng ghi rõ là tin tự động; tin ngoài mẫu nhận
