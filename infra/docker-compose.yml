@@ -55,7 +55,9 @@ services:
     environment:
       POSTGRES_DB: cuunan
       POSTGRES_USER: cuunan
-      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:?đặt CUUNAN_DB_PASSWORD trong infra/.env (không commit)}
+      # Bắt buộc, nhưng chỉ kiểm khi db thật sự khởi động (db/require-password.sh). Không dùng ${…:?}:
+      # compose nội suy cả file trước khi lọc profile, nên thiếu biến sẽ làm hỏng cả lệnh demo.
+      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
