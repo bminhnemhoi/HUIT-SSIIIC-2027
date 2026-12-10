@@ -433,9 +433,15 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
 - Verdict `CHO_PHEP` không được ghi nhật ký (`backend/src/cuunan/policy/engine.py:68`); hướng xử lý thuộc
   F18, xem `research.md`.
 - Tích hợp dịch vụ bản đồ Goong và luật POL-007: đang làm — nhánh feat/goong-geo; F02 không làm lại phần đó.
-- Che chữ tự do (AC-F02-09, T021, T026): đã cài ở PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52`), chưa
-  gộp vì đang xung đột với `feat/khung-du-an`. Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào
-  (`research.md` D6, `data-model.md` mục 3.2). Dòng AC-F02-09 giữ "Chưa" cho tới khi PR #27 gộp.
+- Che chữ tự do (AC-F02-09, T021, T026): PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52` và các sửa sau đó)
+  đã gộp vào `feat/khung-du-an` ở merge commit `ece166c` (10/12/2026); CI backend xanh ở `d2cbf13`. T021 và T026
+  đã đánh `[x]` kèm bằng chứng. Đây là mức che GĐ0 cơ sở mà mọi loại bản ghi mới dựa vào (`research.md` D6,
+  `data-model.md` mục 3.2). Dòng AC-F02-09 trong bảng vẫn ghi "Chưa" vì bảng đối chiếu ở `f79e2cc`; đổi thành "Đạt"
+  khi nhánh spec nhận mã của `feat/khung-du-an`. Ca tọa độ thô của AC-F02-10
+  (`test_set_location_entry_has_no_raw_coordinates`) đang `xfail(strict=True)` chờ T027.
+- Lý do gộp tin: commit `e958275` (gộp cùng #27) bỏ tên người khỏi lý do của bản ghi `MERGE` và cờ khác người
+  (`test_dedup.py::test_merge_reasons_in_the_ledger_carry_no_person_names`). Thôn, mốc, tuổi vẫn ghi giá trị, nên
+  T049 (chỉ ghi loại khóa) còn mở.
 - Sau PR #46 (merge commit `756a361` vào `feat/khung-du-an`, 10/12/2026). Bảng trên vẫn đối chiếu ở `f79e2cc` và
   chỉ đổi khi nhánh spec nhận mã của `feat/khung-du-an`:
   - Đồng hồ (AC-F02-11, T022, T029): commit `eaf2d2c` cho `PolicyEngine` đồng hồ riêng (`clock=self.now` của
@@ -444,11 +450,12 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
     `DecisionLedger` vẫn chưa nhận đồng hồ, `append()` không có `at` vẫn lấy giờ máy, và
     `test_ledger_clock.py::test_policy_entries_use_scenario_clock` chưa có. Vì vậy T029, viết theo D8 của `research.md`, chưa đạt và
     chưa đánh `[x]`. Vai A chọn một trong hai: (a) làm T029 như đã viết, khoảng 0,5h; (b) sửa chữ T029 và F18 T018
-    theo thiết kế đã làm, kèm một kiểm thử mọi bản ghi của một lần phát lại S1 nằm trong khung giờ kịch bản.
+    theo thiết kế đã làm, kèm một kiểm thử mọi bản ghi của một lần phát lại S1 nằm trong khung giờ kịch bản. Ngày
+    11/12 Vai A nghiêng về (b), chưa chốt; T029 vẫn mở.
   - Hệ thống không còn tự chuyển P1 không có đội sang `ESCALATED`; thay bằng bản ghi `ALERT:P1_KHONG_DU_DOI` (D2 ở `specs/README.md` mục 8.1, khác D2 của `research.md`).
     Lỗi tự hạ P1 khi xếp lại mức (ghi chú thứ tư ở trên) đã sửa theo D1 ở `specs/README.md` mục 8.1: đề nghị hạ mức của hệ thống bị POL-001
     chặn, sinh đúng một bản ghi `POLICY:CHAN`.
   - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
-  - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 chưa làm ở nhánh nào.
+  - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 đang làm ở một nhánh mã khác, chưa gộp (11/12).
 - Danh mục bản ghi: mục 3.2 của `data-model.md` nhận bản ghi GĐ2+ của F29–F31, F33–F36; mục 3.3 liệt kê bản ghi
   mà các PR GĐ0, GĐ1 (#9, #10, #23, #24, #25, #26, #30) và F37 (#51) đề nghị nhưng chủ F02 chưa rà.

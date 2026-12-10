@@ -135,18 +135,24 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
   - Từ chối ghi khi có dữ liệu cá nhân: mất bằng chứng của một quyết định thật.
   - Nhận dạng thực thể bằng mô hình: chậm, không tất định, cần mô hình chạy cục bộ.
   - Che ở từng nơi gọi: dễ sót, như ba chỗ đang sót ở `center.py`.
-- **Hiện thực GĐ0 (mức che cơ sở)**: PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52`, ngày 10/12/2026 chưa
-  gộp vì xung đột với `feat/khung-du-an`) làm đúng quyết định này: `backend/src/cuunan/ledger/redact.py` có
-  `redact_payload` gọi trong `append()` trước khi băm, cho `reason`, `note`, `resolution_note` ở cấp đầu của
-  `payload`. Ba điểm khác chữ của quyết định trên, giữ theo bản cài đặt:
-  - mẫu số máy bàn tên là `LANDLINE` (không có gạch dưới đầu), đặt trong `backend/src/cuunan/nlp/normalize.py`;
-  - danh xưng thêm "dì", "mợ", "thím", "cậu"; so sánh sau khi bỏ dấu nên dạng không dấu tự khớp;
+- **Hiện thực GĐ0 (mức che cơ sở)**: PR #27 (nhánh `fix/luan-gd0-vai-c`, commit `f8cee52`) làm đúng quyết định
+  này và đã gộp vào `feat/khung-du-an` ở merge commit `ece166c` (10/12/2026): `backend/src/cuunan/ledger/redact.py`
+  có `redact_payload` gọi trong `append()` trước khi băm, cho `reason`, `note`, `resolution_note` ở cấp đầu của
+  `payload`. Những điểm khác chữ của quyết định trên, giữ theo bản đã gộp:
+  - mẫu số máy bàn tên là `LANDLINE` (không có gạch dưới đầu), đặt một lần trong `backend/src/cuunan/nlp/normalize.py`
+    và dùng chung với cổng tiếp nhận (`redact_phones`) và POL-003 (commit `a69de34`); số viết tách nhóm, có dấu
+    chấm hay mở đầu bằng `0084` cũng bị che;
+  - ký tự vô hình (dấu cách độ rộng 0, U+034F, U+2800, số gõ bằng emoji phím số) bị bỏ trước khi che, cùng thứ tự
+    với cổng tiếp nhận (commit `e43415a`);
+  - danh xưng thêm "dì", "mợ", "thím", "cậu". Từ có dấu phải đúng dạng có dấu, nên "đi", "cầu", "có", "cũ" không
+    bị coi là danh xưng; từ không dấu ("ba", "di", "cau") vẫn tính là danh xưng (commit `ae1e2b9`);
   - tên được che tới bốn từ viết hoa liền nhau sau danh xưng ("bà Nguyễn Thị Lan"), không chỉ một hoặc hai từ.
 
-  Kiểm thử trên nhánh đó: `test_ledger_redaction.py::test_free_text_is_redacted_before_ledger`,
-  `::test_redaction_error_never_blocks_the_write`, `::test_phone_in_center_flow_never_reaches_ledger`. Ca
-  `::test_set_location_entry_has_no_raw_coordinates` để `xfail(strict=True)` vì T027 chưa làm. T021 và T026 chỉ
-  đánh `[x]` sau khi PR #27 gộp vào `feat/khung-du-an`. Mọi loại bản ghi mới (D14) dựa vào mức che này.
+  Kiểm thử: `test_ledger_redaction.py::test_free_text_is_redacted_before_ledger`, `::test_redact_free_text_cases`,
+  `::test_invisible_characters_do_not_hide_a_phone_from_the_ledger`,
+  `::test_accented_place_words_are_not_taken_for_honorifics`, `::test_redaction_error_never_blocks_the_write`,
+  `::test_phone_in_center_flow_never_reaches_ledger`. Ca `::test_set_location_entry_has_no_raw_coordinates` để
+  `xfail(strict=True)` vì T027 chưa làm. T021 và T026 đã đánh `[x]`. Mọi loại bản ghi mới (D14) dựa vào mức che này.
 
 ## D7. Bản ghi ghim vị trí: băm vị trí có muối
 

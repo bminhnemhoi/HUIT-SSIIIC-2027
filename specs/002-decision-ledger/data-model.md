@@ -132,9 +132,11 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 **Quy tắc chung** (áp cho mọi dòng ở mục này và mọi loại thêm sau):
 
 1. **Chữ tự do** chỉ đặt ở cấp đầu của `payload`, dưới khóa `reason`, `note` hoặc `resolution_note`. Bộ che của
-   nhật ký chỉ chạy trên ba khóa này (D6). Mức che GĐ0 là bản ở PR #27 (commit `f8cee52`, chưa gộp): số di động
-   và số máy bàn thành `[SĐT]`, từ viết hoa đứng sau danh xưng thành `[TÊN]`, lỗi bất ngờ thì thay cả chuỗi bằng
-   `[ĐÃ CHE]`, không bao giờ từ chối ghi. "Lý do" trong đề nghị là `reason`, "ghi chú" là `note`. Khóa khác chỉ
+   nhật ký chỉ chạy trên ba khóa này (D6). Mức che GĐ0 là bản của PR #27, đã gộp vào `feat/khung-du-an` ở
+   `ece166c`: bỏ ký tự vô hình trước, số di động và số máy bàn thành `[SĐT]`, từ viết hoa đứng sau danh xưng thành
+   `[TÊN]`, lỗi bất ngờ thì thay cả chuỗi bằng `[ĐÃ CHE]`, không bao giờ từ chối ghi. Bộ che không bắt được tên
+   viết thường hay tên không đứng sau danh xưng (như lý do gộp tin trước commit `e958275`), nên mã không được tự
+   ghép một tên đã biết vào chữ tự do rồi trông vào bộ che. "Lý do" trong đề nghị là `reason`, "ghi chú" là `note`. Khóa khác chỉ
    chứa mã liệt kê, mã đối tượng, số đếm, cờ, thời điểm hoặc băm.
 2. **Không dữ liệu cá nhân thô**: không số điện thoại, họ tên, địa chỉ, tọa độ (của người dân và của thành viên
    đội), mã người dùng của nền tảng nhắn tin, nội dung tin, lời người gọi hay bản chép lời. Người dân chỉ được
