@@ -306,15 +306,41 @@ def test_under_water_or_drowned_livestock_is_not_a_drowning(text):
         ("Nhà sập rồi, ông bà tôi bị đè", {Hazard.SAT_LO, Hazard.MAC_KET}),
         ("tường nhà đã đổ, cả nhà chạy ra rồi", {Hazard.SAT_LO}),
         ("bé bị vùi dưới đất đá", {Hazard.MAC_KET}),
+        (
+            "Nhà tôi sập hoàn toàn, 2 người bị kẹt bên trong, thôn 1 xã Sơn Thành",
+            {Hazard.SAT_LO, Hazard.MAC_KET},
+        ),
+        ("tường nhà bị đổ, ông tôi bị thương", {Hazard.SAT_LO}),
+        ("nha toi bi sap, 2 nguoi bi ket ben trong", {Hazard.SAT_LO, Hazard.MAC_KET}),
+        ("nha da sap, 2 nguoi bi ket ben trong", {Hazard.SAT_LO, Hazard.MAC_KET}),
+        ("nha sap r, co nguoi ben trong", {Hazard.SAT_LO}),
+        # S1-0070: tường nứt, sợ sập (như "nứt tường" đảo thứ tự)
+        (
+            "Khu phố 4 La Hai: nước rút nhưng tường nhà bị nứt toác, sợ sập. Nhà có tui 75 tuổi",
+            {Hazard.SAT_LO},
+        ),
     ],
 )
 def test_collapsed_house_and_people_pinned(text, hazards):
     assert hazards <= set(analyse(text).hazards)
 
 
-@pytest.mark.parametrize("text", ["nhà sắp ngập tới nơi rồi", "nha da sap ngap roi", "nhà tôi đã đỡ hơn rồi"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nhà sắp ngập tới nơi rồi",
+        "nha da sap ngap roi",
+        "nhà tôi đã đỡ hơn rồi",
+        # "sắp hết", "đồ nhà", "bị dơ", "đổ bê tông" không phải nhà sập
+        "Nhà tôi sắp hết gạo rồi, 4 người, xã Hòa Thịnh",
+        "Đồ nhà tôi ướt hết, nhà 4 người, xã Hòa Thịnh",
+        "Nhà tôi 4 người, tường nhà bị dơ hết vì bùn, xã Hòa Thịnh",
+        "Mái nhà tôi đã đổ bê tông, 5 người trú trên tầng 2, xã Hòa Thịnh",
+        "nha da sap het gao roi",
+    ],
+)
 def test_about_to_flood_is_not_a_collapse(text):
-    """ "sắp" và "sập" cùng dạng gấp "sap"; "đỡ" và "đổ" cùng "do"."""
+    """ "sắp" và "sập" cùng dạng gấp "sap"; "đỡ", "đồ", "dơ" và "đổ" cùng "do"."""
     assert Hazard.SAT_LO not in analyse(text).hazards
 
 

@@ -4,7 +4,9 @@ Vai trò: (1) phương án dự phòng khi LLM lỗi/không có (chế độ OFF
 sở để đo LLM có thật sự tốt hơn không (eval/); (3) lưới an toàn — dấu hiệu nguy hiểm tính mạng
 mà quy tắc bắt được thì luôn được hợp nhất vào kết quả LLM (không để LLM "bỏ sót" trẻ sơ sinh).
 Mọi mẫu chạy trên dạng đã gấp (không dấu, chữ thường, đã giải teencode), trừ vài mẫu cần dấu để khỏi nhầm
-("tới cổ" và "tôi có" cùng dạng gấp "toi co"): các mẫu đó chạy trên bản gốc NFC chữ thường (``_DIACRITIC_*``).
+("tới cổ"/"tôi có", "đuối nước"/"dưới nước", "sập"/"sắp", "bị đè"/"bị để" cùng dạng gấp): các mẫu đó chạy trên bản
+gốc NFC chữ thường (``_DIACRITIC_DEEP``, ``_DROWNING``, ``_PINNED``, ``_COLLAPSE``), còn từ gõ không dấu chỉ khớp
+cụm không mơ hồ.
 Có thêm một bộ từ tiếng Anh tối thiểu (trapped, injured, newborn...) cho tin của người nước ngoài hoặc người
 gõ tiếng Anh; bộ từ này chỉ THÊM dấu hiệu nguy hiểm, không có từ "đã an toàn" tiếng Anh (không làm hạ mức).
 """
@@ -106,14 +108,12 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bsut lun\b",
         r"\bdat da (tran|do)\b",
         r"\bnut (nha|tuong|dat)\b",
+        r"\b(nha|vach|tuong)( \w+){0,2} (bi )?nut\b",  # "tường nhà bị nứt"
         r"\bvui lap\b",
         r"\b(dat|da|doi|nui|ta luy)( \w+){0,3} (sat|lo|sut|do) (xuong|vao|lap|de)\b",
         r"\bvui (\w+ ){0,2}(nha|nguoi)\b",
         r"\bsup\b",
-        r"\b(sap|do) (nha|vach|tuong|mai)\b",
-        r"\b(nha|vach|tuong)( \w+){0,2} (sap|do) (roi|xuong|mot|het|1)\b",
-        # "nhà (tôi) bị sập/đổ"; "đã sập" cần dấu ("đã sắp ngập" cùng dạng gấp): xem _DIACRITIC_COLLAPSE
-        r"\b(nha|vach|tuong|mai|tran)( \w+){0,2} bi (sap|do)\b",
+        # nhà sập/đổ cần dấu ("sắp hết", "đồ nhà", "bị dơ" cùng dạng gấp): xem _COLLAPSE
         r"\b(house|roof|wall)( \w+){0,2} (collapsed|fell)\b",
         r"\blandslide\b",
     ),
@@ -355,8 +355,27 @@ _ANIMAL_DROWNED = re.compile(
     rf"(?:^|[^\w\s])\s*(?:\w+\s+){{0,2}}{_ANIMAL}\b(?:\s+\w+){{0,4}}?\s+(?:bị\s+|bi\s+)?{_DROWN_WORDS}"
 )
 
-# "nhà đã sập/đổ": dạng gấp "da sap" cũng là "đã sắp (ngập)", "da do" cũng là "đã đỡ (hơn)"
-_DIACRITIC_COLLAPSE = re.compile(r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+đã\s+(?:sập|đổ)\b")
+# Nhà sập/đổ: dạng gấp "sap" cũng là "sắp" ("nhà tôi sắp hết gạo"), "do" cũng là "đồ" ("đồ nhà"), "dơ" ("tường bị dơ"),
+# "đỡ" ("đã đỡ hơn"). Có dấu thì đọc "sập", "sụp", "đổ", trừ "đổ bê tông", "đổ rác"...; từ gõ không dấu đọc bằng
+# _COLLAPSE_PLAIN trên dạng gấp chỉ còn các từ đó (_plain_words), loại "đã sắp ngập", "đã sắp hết".
+_POURED = r"(?!\s*(?:bê\s*tông|betong|móng|nước|rác|đất|cát|xăng|dầu|sơn|đầy|mưa|bùn))"
+_COLLAPSE = re.compile(
+    r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
+    rf"{_POURED}|\b(?:sập|sụp)\s+(?:nhà|vách|tường|mái)\b"
+)
+_COLLAPSE_PLAIN = _rx(
+    r"\bsap (nha|vach|tuong|mai)\b",
+    r"\b(nha|vach|tuong)( \w+){0,2} (sap (roi|xuong|mot|1)|do (xuong|mot|1))\b",
+    r"\b(nha|vach|tuong|mai|tran)( \w+){0,2} (bi|da) (sap|do)\b"
+    r"(?! (be tong|mong|nuoc|rac|dat|ngap|toi|den|het|xong|vo|vao|len|hon|nhieu|bot)\b)",
+)
+_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+
+
+def _plain_words(orig: str) -> str:
+    """Dạng gấp chỉ giữ các từ gõ không dấu (từ có dấu thay bằng "qqq"), cho mẫu mà dạng gấp của từ có dấu mơ hồ."""
+    return normalize_for_match(_ACCENTED_WORD.sub(" qqq ", orig))
+
 
 # Câu hỏi có/không về thương tích ("có ai bị thương hay cần cấp cứu không" của tổng đài viên) không báo nguy hiểm
 _HURT = r"(thuong|cap cuu|mac ket|ket|kho tho|ngat|bat tinh)"
@@ -419,7 +438,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if _DIACRITIC_DEEP.search(orig):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    if _DIACRITIC_COLLAPSE.search(orig):
+    if _COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.SAT_LO)
     o_hz = _NOT_HURT.sub(" ", orig)
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)):
