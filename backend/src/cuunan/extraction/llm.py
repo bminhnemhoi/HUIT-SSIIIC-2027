@@ -1,4 +1,5 @@
-"""Máy khách LLM cho bước trích xuất (tầng L0): Ollama (cục bộ) và Anthropic (đám mây, tùy chọn).
+"""Máy khách LLM cho bước trích xuất (tầng L0): Ollama (cục bộ); Anthropic và API tương thích OpenAI (đám mây,
+tùy chọn).
 
 LLM chỉ ĐIỀN TRƯỜNG theo schema ``LlmFields``; mọi giá trị còn phải qua ``ExtractedRequest``
 (validator ngữ nghĩa) và lưới an toàn quy tắc. Không gửi ``temperature`` cho Anthropic (API
@@ -7,15 +8,16 @@ mới trả 400); dùng ``output_format`` (structured outputs) để nhận đ�
 
 from __future__ import annotations
 
+import copy
 import functools
 import hashlib
 import json
 import threading
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
 
@@ -145,6 +147,106 @@ class AnthropicClient:
             # Không dùng fallback mô hình phía máy chủ: phương án dự phòng của hệ thống là bộ quy tắc.
             raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})")
         return resp.parsed_output
+
+
+def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Lược đồ ``LlmFields`` theo yêu cầu chế độ strict của Structured Outputs: mọi trường bắt buộc, cấm trường lạ,
+    bỏ ``default`` (trường có mặc định như ``contact_lost`` vẫn phải được mô hình điền rõ)."""
+
+    def fix(node: Any) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "object" and "properties" in node:
+                node["required"] = list(node["properties"])
+                node["additionalProperties"] = False
+            node.pop("default", None)
+            for value in node.values():
+                fix(value)
+        elif isinstance(node, list):
+            for value in node:
+                fix(value)
+
+    out = copy.deepcopy(schema)
+    fix(out)
+    return out
+
+
+class OpenAICompatibleClient:
+    """``POST {base_url}/chat/completions`` qua ``httpx`` (không thêm SDK). Dùng cho OpenAI hoặc cổng tương thích.
+
+    Là nhà cung cấp ĐÁM MÂY: ``ExtractionService`` chặn ở OFFLINE và hỏi POL-003 trước mỗi lời gọi. Đầu ra luôn qua
+    ``LlmFields.model_validate_json`` (cấm trường lạ). Mọi lỗi thành ``LlmError`` để dịch vụ rơi về bộ quy tắc; thông
+    báo lỗi không chép khóa API, văn bản tin hay đầu ra của mô hình vì nó được ghi vào nhật ký quyết định.
+    """
+
+    provider = "openai"
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        small: str,
+        large: str = "",
+        timeout_s: float = 60.0,
+        response_format: Literal["json_schema", "json_object"] = "json_schema",
+    ) -> None:
+        if not api_key:
+            raise LlmError("openai: chưa có khóa API (đặt CUUNAN_OPENAI_API_KEY trong backend/.env)")
+        if not small:
+            raise LlmError("openai: chưa chọn mô hình (đặt CUUNAN_OPENAI_MODEL_SMALL)")
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._small, self._large = small, large or small
+        self._timeout = timeout_s
+        self._format = response_format
+
+    def model_for(self, large: bool) -> str:
+        return self._large if large else self._small
+
+    def _request(self, text: str, large: bool) -> dict[str, Any]:
+        schema = _strict_schema(LlmFields.model_json_schema())
+        system = SYSTEM_PROMPT
+        if self._format == "json_schema":
+            response_format: dict[str, Any] = {
+                "type": "json_schema",
+                "json_schema": {"name": "llm_fields", "schema": schema, "strict": True},
+            }
+        else:  # chế độ JSON cũ: lời nhắc phải có chữ "JSON" và tự mô tả lược đồ
+            response_format = {"type": "json_object"}
+            system += (
+                "\nChỉ trả về MỘT đối tượng JSON đúng lược đồ sau, không thêm chữ nào khác:\n"
+                + json.dumps(schema, ensure_ascii=False)
+            )
+        return {
+            "model": self.model_for(large),
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
+            "response_format": response_format,
+            # Không gửi temperature: một số mô hình suy luận chỉ nhận giá trị mặc định và trả HTTP 400. Tính lặp lại
+            # đến từ bộ đệm (khóa gồm nhà cung cấp, mô hình, phiên bản lời nhắc, văn bản), không từ nhiệt độ.
+        }
+
+    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        try:
+            resp = httpx.post(
+                self._url, json=self._request(text, large), headers=self._headers, timeout=self._timeout
+            )
+            resp.raise_for_status()
+            message = resp.json()["choices"][0]["message"]
+            if message.get("refusal"):
+                raise LlmError("openai: mô hình từ chối trả lời")
+            content = message.get("content")
+            if not isinstance(content, str):
+                raise LlmError("openai: phản hồi không có nội dung")
+            return LlmFields.model_validate_json(content)
+        except LlmError:
+            raise
+        except httpx.HTTPStatusError as exc:
+            raise LlmError(f"openai: HTTP {exc.response.status_code}") from exc
+        except httpx.HTTPError as exc:
+            raise LlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
+        except ValidationError as exc:
+            raise LlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise LlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
 
 
 class JsonCache:

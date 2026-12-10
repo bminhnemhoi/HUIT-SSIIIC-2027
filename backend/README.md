@@ -14,7 +14,7 @@ uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --limit 20   # chạy pi
 uv run cuunan-api            # API tại http://127.0.0.1:8000, tài liệu tại /docs
 ```
 
-Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`.
+Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú thích nằm ở `env.example`: sao chép thành `backend/.env` rồi sửa. Mặc định `CUUNAN_MODE=OFFLINE` và `CUUNAN_LLM_PROVIDER=none`: hệ thống chạy hoàn toàn bằng quy tắc, không gọi mạng. Muốn dùng LLM cục bộ: `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Muốn dùng API tương thích OpenAI (đám mây, chỉ ở `CUUNAN_MODE=ONLINE`): `CUUNAN_LLM_PROVIDER=openai`, đặt `CUUNAN_OPENAI_API_KEY` và `CUUNAN_OPENAI_MODEL_SMALL` trong `backend/.env`.
 
 ## Bản đồ mã
 
@@ -23,7 +23,7 @@ Biến môi trường dùng tiền tố `CUUNAN_`. Mẫu đầy đủ có chú t
 | `domain/` | — | Từ vựng (`enums`), hợp đồng dữ liệu (`models`), máy trạng thái 16 trạng thái + bất biến I1–I7 (`state_machine`) |
 | `nlp/` | L0 | Chuẩn hóa tiếng Việt: bỏ dấu để so khớp, teencode, tách SĐT sang kho PII |
 | `geo/` | L0 | Địa chỉ cũ → mới (63 → 34 tỉnh) bằng `vietnamadminunits`, khoảng cách, đa giác ngập |
-| `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama/Anthropic) có bộ đệm, nhãn `cached`/`live` |
+| `extraction/` | L0 | Trích xuất có kiểu: bộ quy tắc (offline) và LLM (Ollama, Anthropic, tương thích OpenAI) có bộ đệm, nhãn `cached`/`live` |
 | `fusion/` | L1 | Gộp trùng theo không gian–thời gian–văn bản–SĐT băm; sổ bằng chứng; điểm tin cậy C |
 | `triage/` | L1 | Điểm khẩn cấp U, sàn P1 `R_TINH_MANG_*`, từ chối tự quyết khi bất định |
 | `dispatch/` | L2 | VROOM (pyvroom), dự phòng greedy; kế hoạch luôn ở trạng thái `DE_XUAT` |

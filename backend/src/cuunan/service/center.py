@@ -33,7 +33,15 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import ExtractedRequest, Incident, Location, ProposedAction, RawMessage, Team
 from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
-from cuunan.extraction import AnthropicClient, ExtractionService, JsonCache, LlmClient, LlmError, OllamaClient
+from cuunan.extraction import (
+    AnthropicClient,
+    ExtractionService,
+    JsonCache,
+    LlmClient,
+    LlmError,
+    OllamaClient,
+    OpenAICompatibleClient,
+)
 from cuunan.fusion import (
     Deduplicator,
     callback_evidence,
@@ -108,6 +116,15 @@ def make_llm_client(s: Settings) -> LlmClient | None:
             return OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
         if s.llm_provider == LlmProvider.ANTHROPIC:
             return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
+        if s.llm_provider == LlmProvider.OPENAI:
+            return OpenAICompatibleClient(
+                s.openai_base_url,
+                s.openai_api_key.get_secret_value(),
+                s.openai_model_small,
+                s.openai_model_large,
+                s.llm_timeout_s,
+                s.openai_response_format,
+            )
     except LlmError:
         log.exception("không tạo được máy khách LLM; dùng bộ quy tắc")
     return None
