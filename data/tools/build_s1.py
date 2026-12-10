@@ -109,9 +109,7 @@ def resolve_communes() -> dict[str, dict]:
             "ward_code": str(r.ward_code),
             "new_lat": float(r.latitude),
             "new_lon": float(r.longitude),
-            "admin_old": ", ".join(
-                lower_first(x) for x in (o.ward, o.district, o.province)
-            ),
+            "admin_old": ", ".join(lower_first(x) for x in (o.ward, o.district, o.province)),
             "admin_new": f"{lower_first(r.ward)}, {lower_first(r.province)}",
         }
     return out
@@ -1244,11 +1242,8 @@ def build_aliases(communes: dict[str, dict]) -> list[dict]:
         for alias in alias_variants(c):
             try:
                 r = convert_address(alias)
-                ok = (
-                    r.OldAdminUnit is not None
-                    and str(r.OldAdminUnit.ward_code) == c["old_ward_code"]
-                )
-            except Exception:  # noqa: BLE001 - the package raises various errors on bad input
+                ok = r.OldAdminUnit is not None and str(r.OldAdminUnit.ward_code) == c["old_ward_code"]
+            except Exception:
                 ok = False
             rows.append(
                 {
@@ -1292,18 +1287,12 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
     add("| Mục | Giá trị |")
     add("|---|---|")
     add(f"| Mã kịch bản | `{SCN_ID}` |")
-    add(
-        f"| Mốc thời gian gốc (`t_offset_s = 0`) | `{BASE_TIME.isoformat()}` (giờ Việt Nam) |"
-    )
+    add(f"| Mốc thời gian gốc (`t_offset_s = 0`) | `{BASE_TIME.isoformat()}` (giờ Việt Nam) |")
     end = BASE_TIME + timedelta(seconds=DURATION_S)
     add(f"| Thời lượng | {DURATION_S // 3600} giờ, đến `{end.isoformat()}` |")
     add(f"| Số tin / số sự vụ | {n_msg} / {n_inc} |")
-    add(
-        f"| Địa bàn | {len(communes)} xã, phường, thị trấn cũ của tỉnh Phú Yên, nay thuộc tỉnh Đắk Lắk |"
-    )
-    add(
-        f"| Sinh bởi | `data/tools/build_s1.py`, seed `{SEED}`, `vietnamadminunits` {PKG_VERSION} |"
-    )
+    add(f"| Địa bàn | {len(communes)} xã, phường, thị trấn cũ của tỉnh Phú Yên, nay thuộc tỉnh Đắk Lắk |")
+    add(f"| Sinh bởi | `data/tools/build_s1.py`, seed `{SEED}`, `vietnamadminunits` {PKG_VERSION} |")
     add("| Giấy phép | CC BY 4.0 |")
     add("")
     add("## 1. Mục đích")
@@ -1356,9 +1345,7 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
         f"`vietnamadminunits` {PKG_VERSION} (MIT) bằng `convert_address(...)`."
     )
     add("")
-    add(
-        "| Đơn vị cũ (admin_old) | Đơn vị mới (admin_new) | Mã xã mới | Tâm đơn vị cũ (lat, lon) | Số tin |"
-    )
+    add("| Đơn vị cũ (admin_old) | Đơn vị mới (admin_new) | Mã xã mới | Tâm đơn vị cũ (lat, lon) | Số tin |")
     add("|---|---|---|---|---:|")
     for c in communes.values():
         add(
@@ -1417,9 +1404,7 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
     add(
         "- Tệp đính kèm ảnh, video là đường dẫn giữ chỗ `synthetic://...`, không có nội dung. Định vị Zalo là tọa độ tổng hợp."
     )
-    add(
-        "- Số điện thoại chỉ có dạng `0900000xxx`; không có email; tên người chỉ dạng 'ông T.', 'anh Q.'."
-    )
+    add("- Số điện thoại chỉ có dạng `0900000xxx`; không có email; tên người chỉ dạng 'ông T.', 'anh Q.'.")
     add("")
     add("## 6. Định dạng và quy ước nhãn")
     add("")
@@ -1435,9 +1420,7 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
     add(
         "| `hazards` | Danh sách con của `nuoc_dang, mac_ket, sat_lo, cap_cuu_y_te, thieu_nhu_yeu_pham, khac` (enum Hazard, mục 5.4). Luôn có ít nhất 1 giá trị. |"
     )
-    add(
-        "| `water_trend` | `dang_len`, `dung`, `dang_rut` hoặc `khong_ro`, theo nội dung tin. |"
-    )
+    add("| `water_trend` | `dang_len`, `dung`, `dang_rut` hoặc `khong_ro`, theo nội dung tin. |")
     add(
         "| `reporter_is_victim` | `true` khi người gửi ở trong hộ gặp nạn (`sender_kind = nan_nhan`). Hàng xóm đã an toàn tính là `tinh_nguyen`. |"
     )
@@ -1549,16 +1532,12 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
     add("")
     add("## 8. Giới hạn")
     add("")
-    add(
-        f"- Nhỏ: {n_msg} tin, {n_inc} sự vụ. Đủ cho demo và kiểm thử nhanh, không đủ để kết luận thống kê."
-    )
+    add(f"- Nhỏ: {n_msg} tin, {n_inc} sự vụ. Đủ cho demo và kiểm thử nhanh, không đủ để kết luận thống kê.")
     add(
         "- Tin do AI viết nên có thể gọn và 'sạch' hơn tin thật: ít lỗi chính tả ngẫu nhiên, ít tin rất dài, chưa có tin "
         "thoại hay ảnh thật. Giọng địa phương Phú Yên chỉ được mô phỏng gần đúng (tui, ổng, sanh, giùm, ghe)."
     )
-    add(
-        "- Các tỷ lệ phân bố là **mục tiêu thiết kế** của skill, không phải đo từ dữ liệu thật của đợt lũ."
-    )
+    add("- Các tỷ lệ phân bố là **mục tiêu thiết kế** của skill, không phải đo từ dữ liệu thật của đợt lũ.")
     add(
         "- Nhãn do một AI đề xuất, chưa có người gán độc lập, chưa có hệ số đồng thuận Cohen's kappa. "
         "Ranh giới P1 và P2 ở vài tin có thể còn tranh luận (ghi trong `notes`)."
@@ -1574,9 +1553,7 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
         "- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp; phải thay bằng sản phẩm Copernicus EMS "
         "(EMSR848) khi đã tải về và kiểm tra giấy phép."
     )
-    add(
-        "- Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ."
-    )
+    add("- Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.")
     add("")
     add("## 9. Rà soát nhãn (việc của con người)")
     add("")
@@ -1670,9 +1647,7 @@ def main() -> int:
         json.dumps(scenario, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    dist_table, _ = render_markdown(
-        compute_distribution(messages, labels), TARGET_MSG_COUNT
-    )
+    dist_table, _ = render_markdown(compute_distribution(messages, labels), TARGET_MSG_COUNT)
     (OUT / "datasheet.md").write_text(
         render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table),
         encoding="utf-8",
@@ -1692,9 +1667,7 @@ def main() -> int:
         w.writerows(rows)
 
     print(f"S1: {len(messages)} tin, {len(inc_id)} sự vụ -> {OUT}")
-    print(
-        f"reference: teams {len(TEAMS)}, flood zones {len(FLOOD_ZONES)}, aliases {len(rows)} -> {REF}"
-    )
+    print(f"reference: teams {len(TEAMS)}, flood zones {len(FLOOD_ZONES)}, aliases {len(rows)} -> {REF}")
     return 0
 
 
