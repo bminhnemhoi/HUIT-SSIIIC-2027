@@ -74,6 +74,14 @@ def _msg(text: str = TEXT) -> RawMessage:
     return RawMessage(channel=Channel.ZALO, received_at=T0, text=text)
 
 
+@pytest.fixture(autouse=True)
+def sleeps(monkeypatch) -> list[float]:
+    """Thời gian chờ giữa các lượt thử lại được ghi lại thay vì chờ thật."""
+    waited: list[float] = []
+    monkeypatch.setattr(llm_mod, "_sleep", waited.append)
+    return waited
+
+
 @pytest.fixture
 def http(monkeypatch) -> FakeHttp:
     fake = FakeHttp()
@@ -297,3 +305,67 @@ def test_offline_center_never_calls_openai_even_on_this_machine(
     extract = next(e for e in center.ledger if e.action == "EXTRACT")
     assert extract.payload["llm_error"].startswith("offline:")
     assert KEY not in json.dumps([e.payload for e in center.ledger], ensure_ascii=False)
+
+
+class SeqHttp(FakeHttp):
+    """Mỗi lượt gọi lấy kịch bản kế tiếp: mã HTTP, ngoại lệ hoặc nội dung trả lời; hết kịch bản thì trả FIELDS."""
+
+    def __init__(self, *steps):
+        super().__init__()
+        self.steps = list(steps)
+
+    def __call__(self, url, *, json=None, headers=None, timeout=None):
+        self.calls.append({"url": url, "json": json, "headers": headers, "timeout": timeout})
+        step = self.steps.pop(0) if self.steps else None
+        if isinstance(step, Exception):
+            raise step
+        status = step if isinstance(step, int) else 200
+        content = step if isinstance(step, str) else FIELDS.model_dump_json()
+        body = {"choices": [{"message": {"content": content}}]}
+        return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+
+
+@pytest.mark.parametrize(
+    "first",
+    [503, 429, 408, httpx.ReadTimeout("hết giờ"), httpx.ConnectError("mất mạng"), '{"priority": "P1"}', "{"],
+    ids=["http-503", "http-429", "http-408", "timeout", "connect", "extra-field", "cut-json"],
+)
+def test_transient_or_invalid_first_reply_is_retried(settings, monkeypatch, sleeps, first):
+    fake = SeqHttp(first)
+    monkeypatch.setattr(llm_mod.httpx, "post", fake)
+    out = ExtractionService(_online(settings), RESOLVER, _client(), JsonCache(None)).extract(_msg())
+    assert out.request.source == ResultSource.LIVE
+    assert out.llm_error is None
+    assert len(fake.calls) == 2
+    assert fake.calls[0]["json"] == fake.calls[1]["json"]  # cùng yêu cầu, đã qua POL-003 một lần
+    assert sleeps == [0.5]
+
+
+def test_retries_are_bounded_then_rules(settings, monkeypatch, sleeps):
+    fake = SeqHttp(503, 503, 503, 503)
+    monkeypatch.setattr(llm_mod.httpx, "post", fake)
+    out = ExtractionService(_online(settings), RESOLVER, _client(), JsonCache(None)).extract(_msg())
+    assert out.request.source == ResultSource.RULES
+    assert out.llm_error is not None
+    assert out.llm_error.startswith("openai:")
+    assert len(fake.calls) == 3  # một lượt đầu, hai lần thử lại
+    assert sleeps == [0.5, 1.0]
+
+
+@pytest.mark.parametrize(
+    "fake",
+    [
+        FakeHttp(status=400),
+        FakeHttp(status=401),
+        FakeHttp(status=404),
+        FakeHttp(status=307),
+        FakeHttp(body={"choices": [{"message": {"content": None, "refusal": "không trả lời"}}]}),
+    ],
+    ids=["http-400", "http-401", "http-404", "redirect", "refusal"],
+)
+def test_permanent_errors_are_not_retried(settings, monkeypatch, sleeps, fake):
+    monkeypatch.setattr(llm_mod.httpx, "post", fake)
+    out = ExtractionService(_online(settings), RESOLVER, _client(), JsonCache(None)).extract(_msg())
+    assert out.request.source == ResultSource.RULES
+    assert len(fake.calls) == 1
+    assert sleeps == []

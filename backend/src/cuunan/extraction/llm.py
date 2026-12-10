@@ -16,7 +16,9 @@ import functools
 import hashlib
 import ipaddress
 import json
+import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -24,6 +26,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+
+log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "extract-v2"
 
@@ -202,6 +206,21 @@ def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# Thử lại có giới hạn (AGENTS.md bất biến 1; kien-truc mục 3: tối đa hai lần thử lại). Thử lại khi lỗi có thể khác ở
+# lượt sau: lỗi tạm thời của mạng hay máy chủ (hết giờ, lỗi kết nối, HTTP 408, 409, 429, 5xx: cùng tập mã mà SDK OpenAI
+# và Anthropic tự thử lại) và đầu ra sai lược đồ hay sai hình dạng. Không thử lại khi mô hình từ chối hay HTTP 4xx khác
+# (khóa sai, không có mô hình): lượt sau cũng thế. Ba lượt, mỗi lượt tới ``llm_timeout_s``: đúng mức mà
+# ``_ORDER_WAIT_LLM_CALLS`` của CommandCenter đã tính cho một lời gọi.
+_OPENAI_ATTEMPTS = 3
+_RETRY_STATUS = frozenset({408, 409, 429})
+_RETRY_BACKOFF_S = (0.5, 1.0)
+_sleep = time.sleep  # kiểm thử thay hàm này để khỏi chờ
+
+
+class _RetryableLlmError(LlmError):
+    """Lỗi của một lượt gọi mà lượt sau có thể khác (lỗi tạm thời, đầu ra sai lược đồ)."""
+
+
 def _chat_completions_url(base_url: str) -> str:
     """``{base_url}/chat/completions``, sau khi từ chối các URL làm lộ khóa API hay văn bản tin.
 
@@ -230,9 +249,10 @@ class OpenAICompatibleClient:
     """``POST {base_url}/chat/completions`` qua ``httpx`` (không thêm SDK). Dùng cho OpenAI hoặc cổng tương thích.
 
     Là nhà cung cấp ĐÁM MÂY: ``ExtractionService`` chặn ở OFFLINE và hỏi POL-003 trước mỗi lời gọi. Đầu ra luôn qua
-    ``LlmFields.model_validate_json`` (cấm trường lạ). Mọi lỗi, kể cả phản hồi sai hình dạng bất kỳ, thành ``LlmError``
-    để dịch vụ rơi về bộ quy tắc; thông báo lỗi không chép khóa API, URL, văn bản tin hay đầu ra của mô hình vì nó được
-    ghi vào nhật ký quyết định. Khóa giữ trong ``SecretStr`` và chỉ ghép vào header lúc gửi.
+    ``LlmFields.model_validate_json`` (cấm trường lạ). Lỗi tạm thời và đầu ra sai được thử lại tối đa hai lần; sau đó
+    mọi lỗi, kể cả phản hồi sai hình dạng bất kỳ, thành ``LlmError`` để dịch vụ rơi về bộ quy tắc. Thông báo lỗi không
+    chép khóa API, URL, văn bản tin hay đầu ra của mô hình vì nó được ghi vào nhật ký quyết định. Khóa giữ trong
+    ``SecretStr`` và chỉ ghép vào header lúc gửi.
     """
 
     provider = "openai"
@@ -283,31 +303,41 @@ class OpenAICompatibleClient:
         }
 
     def extract(self, text: str, *, large: bool = False) -> LlmFields:
+        body = self._request(text, large)
+        for attempt in range(_OPENAI_ATTEMPTS - 1):
+            try:
+                return self._attempt(body)
+            except _RetryableLlmError as exc:
+                log.warning("%s (lượt %d/%d), thử lại", exc, attempt + 1, _OPENAI_ATTEMPTS)
+                _sleep(_RETRY_BACKOFF_S[attempt])
+        return self._attempt(body)  # lượt cuối: lỗi đi thẳng ra, dịch vụ rơi về bộ quy tắc
+
+    def _attempt(self, body: dict[str, Any]) -> LlmFields:
         headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
         try:
-            resp = httpx.post(
-                self._url, json=self._request(text, large), headers=headers, timeout=self._timeout
-            )
+            resp = httpx.post(self._url, json=body, headers=headers, timeout=self._timeout)
             resp.raise_for_status()
             message = resp.json()["choices"][0]["message"]
             if not isinstance(message, dict):
-                raise LlmError("openai: phản hồi không đúng định dạng (message)")
+                raise _RetryableLlmError("openai: phản hồi không đúng định dạng (message)")
             if message.get("refusal"):
                 raise LlmError("openai: mô hình từ chối trả lời")
             content = message.get("content")
             if not isinstance(content, str):
-                raise LlmError("openai: phản hồi không có nội dung")
+                raise _RetryableLlmError("openai: phản hồi không có nội dung")
             return LlmFields.model_validate_json(content)
         except LlmError:
             raise
         except httpx.HTTPStatusError as exc:
-            raise LlmError(f"openai: HTTP {exc.response.status_code}") from exc
+            status = exc.response.status_code
+            error = _RetryableLlmError if status in _RETRY_STATUS or status >= 500 else LlmError
+            raise error(f"openai: HTTP {status}") from exc
         except httpx.HTTPError as exc:
-            raise LlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
+            raise _RetryableLlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
         except ValidationError as exc:
-            raise LlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
+            raise _RetryableLlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
         except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
-            raise LlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
+            raise _RetryableLlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
 
 
 class JsonCache:
