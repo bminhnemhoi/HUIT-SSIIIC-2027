@@ -28,6 +28,10 @@ giữ nhiều vai, nhưng một phiên chỉ dùng một vai hiệu lực; thao 
 trực của F33 và không có dòng quyền riêng cho "đang trực". "Cần hội đồng duyệt" của `learning.config.set` là bước nghiệp vụ của F37, không
 phải một vai trong bảng quyền.
 
+Bảng trên áp dụng ở máy chủ. Trên nút biên, `cuunan-edge release rollback` chỉ chạy với tài khoản `chi_huy` của xã đó, dùng mã người thật,
+vì nút chỉ giữ tài khoản của xã mình và `hoi_dong_mo_hinh` không gắn xã (contracts/learning-cli.md). `hoi_dong_mo_hinh` quay về từ máy
+chủ bằng `learning.release.revoke`; nút tự áp dụng nếu bản trước còn trong hai bản đang giữ.
+
 ## 2. Kho nhãn và rà mẫu
 
 | Điểm | Thao tác | Kết quả |

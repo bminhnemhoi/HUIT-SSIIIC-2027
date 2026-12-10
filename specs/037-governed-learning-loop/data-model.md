@@ -181,7 +181,7 @@ R-02) là `sha256` của bản. `ruleset_version`, `policy_version` nằm ngoài
 | Bộ chạy đánh giá | `eval/e2e_runner.py`, `eval/provider.py` nhận `CUUNAN_RELEASE_OVERRIDE` | F24 (Luân) |
 | Gói minh bạch | dòng DPIA `cai_thien_mo_hinh`; `transparency_pack.py check --model-card <tệp>` | F28 (Luân) |
 | Vết | thuộc tính `release_id` trên vết của mỗi tin | F25 (Hiếu Nguyễn) |
-| Nút biên | gói phát hành trong kênh cập nhật; lệnh `cuunan-edge release rollback`; đồng bộ bản ghi bật | F34 (Hiếu Ngô) |
+| Nút biên | kênh tải xuống bản phát hành (mới, AC-F34-30); lệnh `cuunan-edge release rollback` chỉ `chi_huy` của xã; sự kiện `release.rolled_back`; bản ghi `MODEL:NODE_APPLIED` | F34 (Hiếu Ngô) |
 | Diễn tập | không chạy bộ chiếu; chỉ dùng bản `DA_DUYET`, `DANG_CHAY`, `DA_THAY` | F35 (Luân) |
 | Bàn trực | thanh trên hiện mã bản đang chạy, "chưa có bản phát hành đã duyệt" | F12 (Tiến) |
 | CSDL, CI | tệp di chuyển cho mục 4; CI chạy `tools/check_licenses.py` trên khóa của `tools/training/` | F27 (Hiếu Nguyễn) |
@@ -281,6 +281,7 @@ không có `release_id` (ghi `None`) và luôn có sẵn khi bảng `model_relea
 | `MODEL:RELEASE_APPROVED`, `MODEL:RELEASE_REJECTED` | `hoi_dong_mo_hinh` | `release_id`, `approver_id`, `reason` | duyệt |
 | `MODEL:ACTIVATED` | `hoi_dong_mo_hinh` | `release_id`, `sha256`, `site`, `from_release_id`, `phase` | bật |
 | `MODEL:ROLLED_BACK` | `hoi_dong_mo_hinh`, `chi_huy` | `release_id`, `sha256`, `site`, `from_release_id`, `reason`, `phase` | quay về |
+| `MODEL:NODE_APPLIED` | `system` (nút) | `node_id`, `release_id`, `sha256` | nút áp dụng một bản (bật theo `release.activated`, hoặc áp dụng `release.revoked`); đi lên bằng cùng đường với `MODEL:ROLLED_BACK` |
 | `MODEL:REVOKED` | `hoi_dong_mo_hinh` | `release_id`, `reason` | thu hồi vì an toàn |
 | `DRIFT:ALERT` | `system` / `learning` | `day`, `commune_code`, `metric`, `value`, `baseline` | vượt ngưỡng |
 | `DRIFT:CONFIG_SET` | `quan_tri` | `key`, `from`, `to`, `approved_by` | đổi ngưỡng, lịch mùa lũ |

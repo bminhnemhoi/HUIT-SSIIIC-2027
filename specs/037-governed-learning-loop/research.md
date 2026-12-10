@@ -289,10 +289,19 @@ ngày 10/12/2026.
 - **Quyết định**:
   - Gói phát hành cho nút: thư mục bản (R-02) + tệp `approvals.json` (người duyệt, thời điểm, mã băm) + chữ ký Ed25519 của máy chủ trên bảng
     kê và `approvals.json`, dùng `cryptography` mà F29 thêm và F34 dùng cho chữ ký nút. Khóa ký phát hành là khóa riêng, khác khóa đồng bộ.
-  - Nút nhận gói qua kênh cập nhật của F34 (gói cài có kiểm mã băm từng thành phần, AC-F34-23); kiểm chữ ký và mã băm, chỉ bật khi khớp và
-    máy chủ đã bật (AC-F37-27). Nút giữ 2 bản đã duyệt gần nhất `[Mục tiêu]`.
-  - Quay về tại chỗ: `cuunan-edge release rollback --reason ...` trên nút, ghi `MODEL:ROLLED_BACK` với mã nút; bản ghi đi theo đồng bộ sự
-    kiện của F34 (AC-F37-25).
+  - Nút nhận gói qua kênh tải xuống mới của F34. Đây là việc mới của F34, không phải kênh có sẵn: AC-F34-23 chỉ kiểm gói cài lúc cài. Máy
+    chủ ghi `release.available`, `release.activated`, `release.revoked` vào nguồn cấp theo xã; tệp của bản tải từng phần qua điểm tải riêng,
+    chỉ khi ONLINE, địa chỉ theo băm nội dung (AC-F34-30 đến AC-F34-32, việc T115 đến T122, nhánh `origin/spec/F34-commune-edge-node`, gói
+    `specs/034-commune-edge-node/`). Nút kiểm chữ ký và mã băm, chỉ bật khi nhận `release.activated` và khớp (AC-F37-27); nút mất mạng ở lại
+    bản đang chạy. Nút giữ 2 bản đã duyệt gần nhất `[Mục tiêu]`.
+  - Khóa công khai kiểm chữ ký phát hành nằm sẵn trong gói cài như một thành phần có băm (AC-F34-23, việc T122 của F34). Giả định cho thí điểm: đổi khóa
+    phát hành = cài lại gói; không làm đổi khóa từ xa ở GĐ2+ (Tiến, chủ spec, 11/12).
+  - Quay về tại chỗ: `cuunan-edge release rollback --reason ...` trên nút chỉ chạy với tài khoản `chi_huy` của xã, dùng mã người thật (nút
+    chỉ giữ tài khoản xã mình, AC-F34-20; `hoi_dong_mo_hinh` không gắn xã, xem Q3). Lệnh ghi `MODEL:ROLLED_BACK` với mã nút và đi lên bằng
+    sự kiện `release.rolled_back` của F34 (AC-F37-25, AC-F34-31, AC-F34-32). `hoi_dong_mo_hinh` quay về từ máy chủ bằng `release.revoked`;
+    nút tự áp dụng nếu bản trước còn trong 2 bản đang giữ. Nút chỉ quay về một bản đã duyệt đang giữ sẵn, không bao giờ tới bản chưa ký.
+  - Máy chủ chỉ ghi nhớ "nút N đang chạy bản X" và hiện ở màn nút của F34; máy chủ không đổi bản đang bật của mình và không kéo nút khác
+    quay theo. Khi nút áp dụng một bản, nút ghi `MODEL:NODE_APPLIED` (data-model.md mục 7) để màn nút thấy bản nào đã tới nút nào.
 - **Lý do**: nút là nơi mất mạng thường xuyên nhất; nó phải tự quay về được và không được nhận một bản không ký.
 
 ## R-17 Giám sát trôi dạt
@@ -366,5 +375,5 @@ ngày 10/12/2026.
 | Q7 | F28: dòng mục đích `cai_thien_mo_hinh` trong DPIA; cờ `--model-card` của bước kiểm | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt" (T003); bộ dựng tập loại mọi nhãn từ dữ liệu thật |
 | Q8 | F24: chỉ mục băm theo tin của tập đóng băng; `e2e_runner.py` nhận bản ghi đè | Chủ F24 (Luân) | F37 tự dựng chỉ mục từ tệp đóng băng (T049); bộ chạy nhận biến `CUUNAN_RELEASE_OVERRIDE` (T065) |
 | Q9 | Danh sách thành viên hội đồng mô hình và an toàn | Minh Ngô (đề án mục 11) | Cấu hình ba người theo đề án (T002) |
-| Q10 | F34: gói phát hành trong kênh cập nhật của nút; lệnh quay về tại chỗ; đồng bộ bản ghi bật | Chủ F34 (Hiếu Ngô) | Theo R-16 (T101) |
+| Q10 | F34: gói phát hành trong kênh cập nhật của nút; lệnh quay về tại chỗ; đồng bộ bản ghi bật | Chủ F34 (Hiếu Ngô) | **Đã trả lời**: F34 nhận cả ba phần. (1) Đường tải xuống bản phát hành là việc mới của F34, không phải kênh có sẵn (AC-F34-30, việc T115 đến T122 của F34); khóa công khai phát hành nằm sẵn trong gói cài, đổi khóa phát hành = cài lại gói (giả định đã xác nhận). (2) Lệnh quay về tại chỗ chỉ chạy với `chi_huy` của xã; hội đồng quay về từ máy chủ bằng `release.revoked`. (3) Thêm sự kiện `release.rolled_back` (AC-F34-32) và bản ghi `MODEL:NODE_APPLIED`. Ghi ở R-16, data-model.md mục 7, contracts/learning-api.md mục 1 và T101 (Tiến, chủ spec, 11/12) |
 | Q11 | Tháng mùa lũ theo tỉnh | Vai A | Miền Trung 9–12 (T004) |
