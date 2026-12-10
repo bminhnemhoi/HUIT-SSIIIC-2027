@@ -1,0 +1,468 @@
+# F01 — Lõi miền: hợp đồng dữ liệu và máy trạng thái sự vụ
+
+<!--
+  Spec của dự án [Tên dự án], viết theo mẫu .specify/templates/overrides/spec-template.md.
+  Quy ước: docs/FEATURES.md mục 5. Tự kiểm: chạy tools/check_specs.py với đối số specs/001-domain-state-machine
+-->
+
+**Mã tính năng**: F01
+**Mô-đun**: M2 (dùng chung cho mọi mô-đun)
+**Giai đoạn**: GĐ0 + GĐ1
+**Cỡ**: M
+**Vai phụ trách**: Vai B (backend và điều phối); phối hợp Vai E (viết kiểm thử), Vai D (định vị và bàn trực), Vai C (điểm gọi xếp mức của F11)
+**Nhánh spec**: `docs/speckit-specs`
+**Thư mục**: `specs/001-domain-state-machine/`
+**Ngày tạo**: 2026-12-10
+**Trạng thái**: Nháp
+**Chủ spec**: Minh (theo #2)
+**Đầu vào**: `docs/FEATURES.md` mục 1, 2 và 3 (F01); hiến pháp `.specify/memory/constitution.md` (nguyên tắc I, II, III, VI, XI); `docs/kien-truc/README.md` mục 5 và 6; ADR-0001, ADR-0003, ADR-0007, ADR-0008
+
+## Tóm tắt
+
+F01 là ngôn ngữ chung của cả hệ thống: từ vựng nghiệp vụ, 15 hợp đồng dữ liệu có kiểm tra ngữ nghĩa, và
+máy trạng thái 16 trạng thái của sự vụ với một hàm chuyển trung tâm. Hàm này kiểm bất biến I1–I7 trước,
+rồi ghi đúng một bản ghi nhật ký. Người dùng trực tiếp là lập trình viên của cả năm vai. Người hưởng lợi
+gián tiếp là cán bộ trực xã, người chỉ huy và người dân, vì các bảo đảm an toàn quan trọng nhất được chặn
+ở lớp dữ liệu chứ không dựa vào giao diện: chỉ người chỉ huy giao đội, chỉ người hạ P1, chỉ người bác bỏ.
+
+GĐ0 (Vòng Loại 12/12/2026) chốt hợp đồng và máy trạng thái, đồng thời vá ba lỗ hổng đã được kiểm chứng
+độc lập ngày 10/12/2026: hệ thống tự hạ P1 khi xếp lại, sự vụ P1 bị hệ thống tự đẩy vào `ESCALATED` rồi kẹt
+ở đó, và tọa độ ngoài địa bàn vẫn được nhận rồi được giao đội. Hai lỗi đầu nằm trong ba lỗi an toàn phải sửa
+trước 16:00 ngày 11/12 của bản ý tưởng chung (#13, mục 5 và mục 9); lỗi thứ ba là việc GĐ0 số 3 ở mục 9. GĐ1 (Chung kết 08/01/2027) thêm kiểm thử
+thuộc tính trên 1.000 chuỗi chuyển ngẫu nhiên, bảng tác nhân cho từng chuyển, lối ra khỏi `ESCALATED`, ghi
+nhật ký nguyên tử và đủ kiểm tra ngữ nghĩa cho cả 15 hợp đồng.
+
+## Clarifications
+
+### Phiên 2026-12-10
+
+- H: Tiêu chí "P1 phải có luật `R_TINH_MANG_*`" (AC-F01-02) có áp cho mức P1 do người đặt không? → Đ: Không.
+  Chỉ P1 do hệ thống đặt bắt buộc có ít nhất một luật tính mạng. P1 do người đặt (ghi đè) được phép không có
+  luật, nhưng bắt buộc có lý do ghi đè (AC-F01-13). Căn cứ: hiến pháp nguyên tắc I (người quyết định) và
+  kiểm tra hiện có của `TriageDecision`.
+- H: Ai được đưa sự vụ vào `ESCALATED`, và sự vụ ra khỏi `ESCALATED` bằng đường nào? → Đ: Chỉ người chỉ huy
+  (`chi_huy`); hệ thống chỉ phát cảnh báo khi thiếu đội hoặc khi P1 quá hạn (tài liệu kiến trúc mục 5, chuyển
+  số 19). GĐ0 giữ nguyên 24 chuyển và chỉ thêm điều kiện về tác nhân, để không đổi bảng chuyển ngay trước giờ
+  đóng băng mã. Lý do cách sửa này đủ cho lỗi "P1 kẹt sau leo thang" ở GĐ0: đối chiếu mã ngày 10/12/2026, nơi
+  duy nhất đưa sự vụ vào `ESCALATED` là bước đề xuất điều động do hệ thống chạy, và chưa có thao tác nào của
+  người dẫn vào trạng thái này. Khi hệ thống thôi tự leo thang, không sự vụ nào vào được `ESCALATED` trong
+  demo, nên không còn ngõ cụt; sự vụ P1 thiếu đội ở lại hàng chờ xã và được xét lại ở lần đề xuất sau. GĐ1 thêm hai chuyển ra: `ESCALATED → TRIAGED` (người chỉ huy trả sự vụ về hàng chờ xã khi có
+  đội) và `ESCALATED → RESOLVED` (người xác nhận đã an toàn), nâng bảng lên 26 chuyển. Danh mục tính năng và
+  tài liệu kiến trúc được cập nhật trong cùng thay đổi, sau khi Vai A duyệt.
+- H: "Tọa độ ngoài địa bàn" (AC-F01-03) được so với vùng nào? → Đ: Với khung bao của các tỉnh hoạt động đã
+  cấu hình cho bản triển khai. GĐ0 là tỉnh Đắk Lắk sau sắp xếp ngày 1/7/2025, cộng biên đệm 10 km
+  [Mục tiêu]. Khi bản triển khai chưa cấu hình vùng thì chỉ so với khung lãnh thổ Việt Nam. Tin có tọa độ
+  ngoài địa bàn không bị bỏ: tọa độ bị gạt và sự vụ chờ hỏi lại vị trí. GĐ1 thay khung bao bằng đường ranh
+  giới hành chính.
+
+## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
+
+### User Story 1 — Chặn chuyển trạng thái sai và ghi đúng một bản ghi nhật ký [GĐ0] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: lập trình viên của mọi vai (trực tiếp); cán bộ trực bàn xã (`truc_xa`) và người chỉ huy (`chi_huy`) (gián tiếp)
+
+Mọi bước xử lý (tiếp nhận, gộp, xếp ưu tiên, điều động, đội hiện trường, người duyệt) chỉ đổi trạng thái sự
+vụ qua hàm chuyển trung tâm. Hàm này kiểm chuyển có trong bảng chuyển hợp lệ, kiểm tác nhân đủ quyền theo
+bất biến, rồi mới ghi đúng một bản ghi vào nhật ký quyết định. Chuyển bị từ chối không đổi trạng thái và
+không để lại bản ghi nào.
+
+**Vì sao ưu tiên này**: Đây là chỗ duy nhất bảo đảm "AI đề xuất, con người quyết định" ở tầng dữ liệu. Lớp
+này mà hở thì mọi giao diện và luật chính sách phía trên đều có thể bị vượt qua.
+
+**Kiểm thử độc lập**: Dựng sự vụ tổng hợp ở từng trạng thái, gọi hàm chuyển với từng loại tác nhân, đếm bản
+ghi nhật ký và kiểm chuỗi băm. Không cần giao diện, mạng hay mô hình ngôn ngữ.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-01** — **Given** sự vụ ở `TRIAGED`, **When** gọi chuyển thẳng sang `ASSIGNED`, **Then** hệ thống từ chối với lỗi chuyển không hợp lệ và không ghi bản ghi nhật ký nào.
+2. **AC-F01-05** — **Given** sự vụ ở `PROPOSED`, **When** tác nhân hệ thống hoặc cán bộ trực (`truc_xa`) chuyển sang `ASSIGNED`, **Then** bị từ chối với lỗi nêu I1; **When** người chỉ huy (`chi_huy`) chuyển, **Then** sự vụ vào `ASSIGNED`.
+3. **AC-F01-06** — **Given** sự vụ ở `UNCONFIRMED` chưa có bằng chứng gọi lại thành công, **When** chuyển sang `CONFIRMED`, **Then** bị từ chối với lỗi nêu I2; **When** đã có bằng chứng loại `goi_lai` với kết quả `xac_nhan`, **Then** chuyển thành công.
+4. **AC-F01-07** — **Given** sự vụ ở `REVIEW`, **When** tác nhân hệ thống chuyển sang `REJECTED`, **Then** bị từ chối với lỗi nêu I6.
+5. **AC-F01-08** — **Given** một sự vụ mới đi hết chuỗi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED → TRIAGED`, **When** mỗi bước gọi hàm chuyển trung tâm, **Then** nhật ký có đúng bốn bản ghi đổi trạng thái theo đúng thứ tự và chuỗi băm kiểm chứng hợp lệ.
+6. **AC-F01-09** — **Given** toàn bộ mã nghiệp vụ, **When** rà mọi chỗ đặt trạng thái sự vụ, **Then** không có chỗ nào gán trạng thái trực tiếp ngoài hàm chuyển trung tâm, và sự vụ mới luôn bắt đầu ở `RECEIVED`.
+7. **AC-F01-10** — **Given** một sự vụ P1 ở `TRIAGED` và không còn đội xã phù hợp, **When** hệ thống lập đề xuất điều động, **Then** sự vụ vẫn ở `TRIAGED`, nằm trong danh sách chưa có đội, nhật ký có một bản ghi cảnh báo thiếu đội và bàn trực nhận cảnh báo; **When** tác nhân hệ thống tự chuyển sự vụ sang `ESCALATED`, **Then** bị từ chối, chỉ người chỉ huy (`chi_huy`) chuyển được.
+
+---
+
+### User Story 2 — Hợp đồng dữ liệu có kiểm tra ngữ nghĩa và vùng hoạt động [GĐ0] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: lập trình viên của mọi vai (trực tiếp); người dân gửi tin và cán bộ trực bàn xã (`truc_xa`) (gián tiếp)
+
+Mọi bàn giao giữa các bước là một hợp đồng dữ liệu cấm trường lạ và có kiểm tra ngữ nghĩa, không chỉ kiểm
+cấu trúc. Hai kiểm tra tối thiểu của hiến pháp nằm ở đây: P1 do hệ thống đặt phải có luật tính mạng; tọa độ
+ngoài địa bàn thì hỏi lại người dân chứ không tự đoán. Tin thật thường viết không dấu, dùng tên huyện, tỉnh
+cũ và có khi dán nhầm ghim vị trí. Hệ thống phải giữ tin, gạt tọa độ sai và hỏi lại.
+
+**Vì sao ưu tiên này**: Trong lần kiểm tra ngày 10/12/2026, một tin thử mang tọa độ Hà Nội vẫn được nhận và
+được giao cho đội cách 941,8 km [Đã đo: kiểm tra độc lập lớp bản đồ ngày 10/12/2026]. Lỗi kiểu này làm hội
+đồng mất niềm tin ngay trong buổi demo.
+
+**Kiểm thử độc lập**: Khởi tạo từng hợp đồng với dữ liệu tổng hợp hợp lệ, sai cấu trúc và đúng cấu trúc
+nhưng sai nghĩa; phát một tin thử qua bước tiếp nhận ở chế độ OFFLINE.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-13** — **Given** một `TriageDecision` mức P1 do người đặt (`decided_by = human`) mà không có luật tính mạng, **When** khởi tạo mà không có lý do ghi đè, **Then** bị từ chối; **When** có lý do ghi đè, **Then** hợp lệ.
+2. **AC-F01-02** — **Given** một `TriageDecision` có `category = P1` mà `rule_hits` không chứa luật `R_TINH_MANG_*`, **When** khởi tạo đối tượng, **Then** validator từ chối.
+   Phạm vi: áp cho P1 do hệ thống đặt; P1 do người đặt đi theo AC-F01-13 (lý do ở mục Clarifications, không đổi ngưỡng nào).
+3. **AC-F01-03** — **Given** một `ExtractedRequest` có tọa độ ngoài địa bàn, **When** khởi tạo, **Then** bị từ chối kèm thông báo "hỏi lại người dân"; **Given** `location.resolution = khong_ro`, **Then** `missing_fields` chứa `location`.
+4. **AC-F01-11** — **Given** tin không dấu dùng tên đơn vị hành chính cũ "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ghim 21.0285, 105.8542" và vùng hoạt động là tỉnh Đắk Lắk (mới), **When** khởi tạo `ExtractedRequest` mang tọa độ của ghim đó, **Then** bị từ chối với thông báo có cụm "hỏi lại người dân"; **When** ghim là 12.8896, 109.2570 (trong địa bàn), **Then** khởi tạo thành công.
+5. **AC-F01-12** — **Given** tin "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009" (tọa độ ngoài địa bàn, không có tên xã), **When** tin đi qua bước tiếp nhận ở chế độ OFFLINE, **Then** tin được lưu và có mã phiếu, tọa độ bị gạt, sự vụ vào `NEED_INFO`, người dân nhận mẫu tin hỏi lại vị trí và không đội nào được đề xuất cho sự vụ này.
+
+---
+
+### User Story 3 — Giữ sàn P1: chỉ con người được hạ mức [GĐ0] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: cán bộ trực bàn xã (`truc_xa`) và người chỉ huy (`chi_huy`)
+
+Khi tin mới gộp vào một sự vụ đang P1, hệ thống xếp lại để cập nhật điểm và bằng chứng. Nếu lần xếp lại cho
+mức thấp hơn, hệ thống không được tự hạ: mức P1 được giữ, lý do ghi rõ "hệ thống đề xuất hạ mức, chờ người
+quyết", và chỉ người có vai trò mới hạ được, kèm lý do, qua cổng chính sách.
+
+**Vì sao ưu tiên này**: Đây là bất biến I3 và AG4. Kiểm tra ngày 10/12/2026 tái hiện được việc hệ thống tự hạ
+P1 xuống P2 khi tin sau báo "nước đang rút nhưng vẫn còn kẹt", và nhật ký không có bản ghi ghi đè nào.
+
+**Kiểm thử độc lập**: Gửi hai tin tổng hợp cùng số liên lạc 0900000456 và cùng thôn qua bước tiếp nhận ở chế độ OFFLINE,
+kiểm mức, trạng thái và nhật ký của sự vụ sau tin thứ hai.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-14** — **Given** sự vụ đã được hệ thống xếp P1 nhờ một luật `R_TINH_MANG_*` về mắc kẹt khi nước lên, **When** gộp thêm tin không dấu cùng số liên lạc và cùng thôn "nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan" khiến lần xếp lại không còn luật tính mạng nào kích hoạt, **Then** mức vẫn là P1, trạng thái sự vụ không đổi, lý do ghi "hệ thống đề xuất hạ mức, chờ người quyết", bản ghi xếp lại trong nhật ký có đánh dấu giữ sàn P1, và nhật ký không có bản ghi hạ mức nào mang tác nhân hệ thống.
+2. **AC-F01-15** — **Given** một quyết định P1, **When** tác nhân hệ thống hoặc mô hình đề nghị hạ xuống P2 qua cổng chính sách, **Then** bị chặn; **When** người có vai trò hạ mức kèm lý do, **Then** được phép và nhật ký ghi tác nhân là người đó cùng mức cũ, mức mới và lý do.
+
+---
+
+### User Story 4 — Bất biến theo thời gian: P1 quá hạn và tin báo hộ cũ [GĐ0] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: người chỉ huy (`chi_huy`) nhận cảnh báo; cán bộ trực bàn xã (`truc_xa`)
+
+Lõi miền cung cấp hai phép kiểm theo thời gian. I4: sự vụ P1 chưa `ASSIGNED` hoặc `ESCALATED` sau T phút thì
+phải cảnh báo lên trên. I5: sự vụ chỉ do người thân báo hộ, sau X giờ không có xác nhận mới thì chuyển
+`STALE` để hỏi lại. T và X là tham số cấu hình theo địa bàn.
+
+**Vì sao ưu tiên này**: Nhiều yêu cầu cứu hộ trên mạng sau đó được xác nhận là đã an toàn; P1 không ai nhận
+là rủi ro tính mạng. Hai phép kiểm đã có và chạy được, chỉ cần khóa hành vi bằng kiểm thử.
+
+**Kiểm thử độc lập**: Dùng đồng hồ điều khiển được, tiến thời gian qua ngưỡng, gọi vòng kiểm tra định kỳ,
+đếm cảnh báo và kiểm trạng thái.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-16** — **Given** sự vụ P1 ở `TRIAGED`, **When** vòng kiểm tra định kỳ chạy sau quá T phút, **Then** sinh đúng một cảnh báo P1 quá hạn kèm một bản ghi nhật ký; lần kiểm tra sau không cảnh báo lại; sự vụ đã `ASSIGNED` không sinh cảnh báo.
+2. **AC-F01-17** — **Given** sự vụ ở `TRIAGED` mà mọi tin đều do người thân báo hộ, **When** quá X giờ không có xác nhận mới, **Then** sự vụ chuyển `STALE` qua hàm chuyển trung tâm; **When** sự vụ có tin của chính nạn nhân, **Then** không chuyển.
+
+---
+
+### User Story 5 — Kiểm thử thuộc tính trên chuỗi chuyển ngẫu nhiên [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: người đánh giá nội bộ và lập trình viên Vai B; giám khảo (xem bằng chứng)
+
+Một bộ sinh tạo ngẫu nhiên các chuỗi chuyển với tác nhân, vai trò và bằng chứng ngẫu nhiên, chạy qua hàm
+chuyển trung tâm và kiểm bất biến sau mỗi bước. Hạt giống cố định để tái lập được ca hỏng.
+
+**Vì sao ưu tiên này**: Hiến pháp nguyên tắc XI khuyến nghị kiểm thử thuộc tính cho máy trạng thái; danh
+mục tính năng đặt việc này ở GĐ1. Các ca cố định hiện có không phủ được tổ hợp tác nhân và thứ tự chuyển.
+
+**Kiểm thử độc lập**: Chạy riêng tệp kiểm thử thuộc tính; không cần dữ liệu ngoài.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-18** — **Given** bộ sinh chuỗi chuyển với hạt giống cố định, **When** sinh 1.000 chuỗi, **Then** mỗi chuyển trong bảng chuyển hợp lệ được thực hiện thành công ít nhất một lần, và ở mỗi chuyển, mỗi loại tác nhân (người có từng vai trò, người không có vai trò, hệ thống, mô hình) được thử ít nhất một lần [Mục tiêu].
+2. **AC-F01-19** — **Given** trong lúc kiểm thử, kiểm tra I1 của hàm chuyển bị gỡ tạm, **When** chạy kiểm thử thuộc tính với cùng hạt giống, **Then** kiểm thử báo hỏng, in hạt giống và chuỗi chuyển dẫn tới vi phạm đầu tiên.
+3. **AC-F01-20** — **Given** cùng một hạt giống ngẫu nhiên, **When** chạy lại kiểm thử thuộc tính, **Then** chuỗi sinh ra và kết quả giống hệt lần trước, và toàn bộ 1.000 chuỗi chạy xong trong ≤ 10 giây trên máy CI [Mục tiêu].
+4. **AC-F01-04** — **Given** bảng chuyển hợp lệ, **When** chạy kiểm thử thuộc tính trên 1.000 chuỗi chuyển ngẫu nhiên, **Then** không chuỗi nào vi phạm I1, I2, I6 và số bản ghi nhật ký đúng bằng số chuyển thành công.
+
+---
+
+### User Story 6 — Siết máy trạng thái: lối ra khỏi leo thang, bảng tác nhân, khóa gán, ghi nguyên tử [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: người chỉ huy (`chi_huy`); lập trình viên Vai B
+
+Người chỉ huy đã đề nghị cấp trên hỗ trợ phải có đường đưa sự vụ trở lại hàng chờ xã khi có đội rảnh, hoặc
+đóng sự vụ khi người dân đã an toàn. Mỗi chuyển có danh sách loại tác nhân được phép, viết thành bảng. Không
+mã nào gán thẳng được trạng thái lúc chạy. Ghi nhật ký thất bại thì trạng thái không đổi.
+
+**Vì sao ưu tiên này**: Từ GĐ0 hệ thống không còn tự đẩy sự vụ vào `ESCALATED`, nên ngõ cụt không lộ ra trong
+demo; phần còn lại là làm cứng cho Chung kết và thí điểm.
+
+**Kiểm thử độc lập**: Kiểm thử tham số hóa trên mọi cặp (chuyển, loại tác nhân); kiểm thử giả lập kho nhật ký
+ghi lỗi.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-21** — **Given** sự vụ ở `ESCALATED`, **When** người chỉ huy trả sự vụ về hàng chờ xã, **Then** sự vụ về `TRIAGED` và được xét trong lần đề xuất điều động kế tiếp; **When** người xác nhận người dân đã an toàn, **Then** sự vụ chuyển `RESOLVED`; **When** tác nhân hệ thống thử hai chuyển này, **Then** bị từ chối.
+2. **AC-F01-22** — **Given** bảng tác nhân được phép cho từng chuyển, **When** thử mọi cặp (chuyển, loại tác nhân và vai trò), **Then** chỉ các cặp có trong bảng thành công; tác nhân loại mô hình không thực hiện được chuyển nào.
+3. **AC-F01-23** — **Given** một đoạn mã ngoài hàm chuyển trung tâm, **When** gán thẳng trạng thái của sự vụ, **Then** bị từ chối lúc chạy và trạng thái không đổi.
+4. **AC-F01-24** — **Given** kho nhật ký báo lỗi khi ghi, **When** gọi một chuyển hợp lệ, **Then** trạng thái và thời điểm cập nhật của sự vụ giữ nguyên như trước, lỗi được báo lên bên gọi, và không có chuyển nào thành công mà thiếu bản ghi.
+
+---
+
+### User Story 7 — Đủ 15 hợp đồng, hợp đồng nào cũng có kiểm tra ngữ nghĩa [GĐ1] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: lập trình viên của mọi vai
+
+Bộ hợp đồng của hiến pháp có đủ 15 thành phần trong lõi miền; mỗi hợp đồng cấm trường lạ và có ít nhất một
+kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nhưng sai nghĩa.
+
+**Vì sao ưu tiên này**: Hiện có 13/15 hợp đồng [Đã đo: kiểm kê lớp ngày 10/12/2026]; hai hợp đồng còn thiếu
+(`SitRep`, `CAPAlert`) được thêm khi làm F17. Một số hợp đồng mới chỉ có ràng buộc cấu trúc.
+
+**Kiểm thử độc lập**: Một kiểm thử kiểm kê duyệt danh sách 15 tên và chạy ca sai nghĩa cho từng hợp đồng.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-25** — **Given** lõi miền, **When** kiểm kê hợp đồng dữ liệu, **Then** có đủ 15 hợp đồng của hiến pháp (vai trò `VerifiedIncident` do `Incident` đảm nhận), hợp đồng nào cũng cấm trường lạ, và mỗi hợp đồng có ít nhất một kiểm thử cho đầu vào đúng cấu trúc nhưng sai nghĩa.
+
+---
+
+### Trường hợp biên (Edge Cases)
+
+- **Tin không dấu, teencode, tên cũ**: lõi miền không chuẩn hóa văn bản (F06 làm), nhưng kiểm tra ngữ nghĩa
+  phải cho cùng kết quả với dữ liệu trích từ tin có dấu hay không dấu. AC-F01-11 và AC-F01-14 dùng tin không
+  dấu với tên huyện, tỉnh trước 1/7/2025.
+- **Ghim bị đảo vĩ độ và kinh độ** (ví dụ "109.257, 12.889"): bộ trích tọa độ không nhận; nếu vẫn lọt vào hợp
+  đồng thì kiểm tra vùng hoạt động từ chối và hỏi lại.
+- **Ghim trong địa bàn nhưng mâu thuẫn với tên xã trong tin**: lõi miền chỉ kiểm vùng; đối chiếu xã thuộc F08.
+- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ bị gạt; sự vụ đi tiếp ở cấp xã như mọi
+  vị trí cấp xã (bàn trực gọi lại để chốt nhà), không dùng tọa độ đã gạt.
+- **Hai thao tác cùng lúc trên một sự vụ** (người chỉ huy duyệt trong khi tin mới làm xếp lại): các chuyển chạy
+  tuần tự dưới một khóa của kho; chuyển sau được kiểm trên trạng thái đã đổi, không còn hợp lệ thì bị từ chối
+  và không ghi nhật ký.
+- **Ghi nhật ký lỗi giữa chừng**: hiện trạng thái được đổi trước khi ghi; GĐ1 làm cho việc đổi trạng thái và
+  ghi nhật ký thành một bước không tách rời (AC-F01-24).
+- **Sự vụ đã `RESOLVED` nhận tin mới**: `RESOLVED` là trạng thái kết thúc; tin mới tạo sự vụ mới, không mở lại.
+- **Tác nhân là người nhưng không có vai trò**: không vào được `ASSIGNED` hay `ESCALATED`; không hạ được P1.
+- **Thời điểm không có múi giờ**: hợp đồng tin thô từ chối; mọi thời điểm theo giờ Việt Nam (+07:00).
+- **Mất mạng, mô hình ngôn ngữ trả sai cấu trúc**: lõi miền không đổi hành vi; đầu ra sai bị hợp đồng chặn
+  trước khi vào kho (AG1), bước trích xuất dùng bộ quy tắc thay thế (F07).
+
+## Yêu cầu (Requirements) *(bắt buộc)*
+
+### Yêu cầu chức năng (Functional Requirements)
+
+- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 24 chuyển ở GĐ0, 26 chuyển ở GĐ1 theo mục Clarifications (AC-F01-01, AC-F01-21).
+- **FR-002**: Mọi thay đổi trạng thái sự vụ PHẢI đi qua hàm chuyển trung tâm; hàm này kiểm chuyển hợp lệ và bất biến trước, rồi ghi đúng một bản ghi nhật ký có tác nhân, vai trò, lý do và thời điểm (AC-F01-08, AC-F01-09).
+- **FR-003**: Hệ thống KHÔNG ĐƯỢC đổi trạng thái hay ghi nhật ký khi chuyển bị từ chối, và KHÔNG ĐƯỢC để một chuyển thành công mà thiếu bản ghi (AC-F01-01, AC-F01-24).
+- **FR-004**: Chỉ người có vai trò `chi_huy` được đưa sự vụ vào `ASSIGNED` (I1) và vào `ESCALATED` (AC-F01-05, AC-F01-10).
+- **FR-005**: Sự vụ chỉ vào `CONFIRMED` khi có bằng chứng gọi lại với kết quả xác nhận (I2) (AC-F01-06).
+- **FR-006**: Chỉ con người được đưa sự vụ vào `REJECTED` (I6) (AC-F01-07).
+- **FR-007**: Hệ thống KHÔNG ĐƯỢC tự hạ mức của sự vụ đang P1; lần xếp lại chỉ được giữ hoặc nâng mức, kể cả khi độ tin cậy giảm vì tin bị nghi sai hoặc tin chia sẻ lại (độ tin cậy không bao giờ làm rơi một ca nguy hiểm tính mạng, theo #13 mục 6.2 và mục 8), và mọi lần hạ P1 phải do người có vai trò làm, kèm lý do, được ghi nhật ký (I3, AG4) (AC-F01-14, AC-F01-15).
+- **FR-008**: Mọi hợp đồng PHẢI cấm trường lạ và có kiểm tra ngữ nghĩa; P1 do hệ thống đặt phải có luật tính mạng; P1 do người đặt phải có lý do ghi đè (AC-F01-02, AC-F01-13, AC-F01-25).
+- **FR-009**: Hợp đồng mang tọa độ PHẢI từ chối tọa độ ngoài vùng hoạt động đã cấu hình với thông báo có cụm "hỏi lại người dân"; chưa cấu hình vùng thì so với khung lãnh thổ Việt Nam (AC-F01-03, AC-F01-11).
+- **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng cho việc gì; nếu tin không còn thông tin vị trí nào khác thì sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí; nếu tin còn tên xã hoặc thôn trong địa bàn thì sự vụ đi tiếp ở độ phân giải đó (AC-F01-12).
+- **FR-011**: Khi vị trí không rõ, danh sách trường còn thiếu của yêu cầu PHẢI chứa `location` (AC-F01-03).
+- **FR-012**: Lõi miền PHẢI cung cấp phép kiểm I4 (P1 quá T phút chưa `ASSIGNED` hoặc `ESCALATED`) và I5 (tin báo hộ quá X giờ chưa xác nhận thì `STALE`); T và X là tham số cấu hình theo địa bàn; mỗi sự vụ quá hạn chỉ sinh một cảnh báo (AC-F01-16, AC-F01-17).
+- **FR-013**: Sự vụ mới PHẢI bắt đầu ở `RECEIVED` (AC-F01-09).
+- **FR-014**: Từ GĐ1, mỗi chuyển PHẢI có danh sách loại tác nhân và vai trò được phép; tác nhân loại mô hình không được thực hiện chuyển nào (AC-F01-22).
+- **FR-015**: Từ GĐ1, kiểm thử thuộc tính PHẢI chạy trong mỗi lần kiểm tra tự động và phủ mọi chuyển, phát hiện được kiểm tra bị gỡ và tái lập được bằng hạt giống (AC-F01-04, AC-F01-18, AC-F01-19, AC-F01-20).
+- **FR-016**: Từ GĐ1, việc gán thẳng trạng thái sự vụ ngoài hàm chuyển PHẢI bị từ chối lúc chạy (AC-F01-23).
+- **FR-017**: Thông điệp lỗi khi chuyển bị từ chối PHẢI viết bằng tiếng Việt có dấu; lỗi do chuyển ngoài bảng nêu trạng thái nguồn và đích, lỗi do vi phạm bất biến nêu mã bất biến (AC-F01-01, AC-F01-05, AC-F01-06, AC-F01-07).
+
+### Thực thể chính (Key Entities)
+
+- **Sự vụ (`Incident`, vai trò `VerifiedIncident`)**: một hộ hoặc một điểm nguy hiểm sau khi gộp tin; trường chính là trạng thái, quyết định xếp mức, bằng chứng, các yêu cầu đã trích, thời điểm báo đầu tiên, cập nhật cuối, xác nhận cuối, đội được giao, mã phiếu.
+- **Quyết định xếp mức (`TriageDecision`)**: mức (P1, P2, P3, chờ người duyệt), luật đã kích hoạt, điểm khẩn cấp, độ tin cậy, tính khả thi, tác nhân quyết định, lý do ghi đè, phiên bản bộ quy tắc và mô hình.
+- **Yêu cầu đã trích (`ExtractedRequest`) và vị trí (`Location`)**: trường có kiểu lấy từ một tin, độ phân giải vị trí, trường còn thiếu, nhãn nguồn kết quả.
+- **Bằng chứng (`EvidenceItem`)**: loại bằng chứng, kết quả gọi lại (chỉ có ở loại gọi lại).
+- **Bản ghi nhật ký (`DecisionLogEntry`)**: số thứ tự, tác nhân, hành động (ví dụ đổi trạng thái từ A sang B), dữ liệu kèm, băm trước và băm của chính nó.
+- **Tác nhân**: loại (người, hệ thống, mô hình), mã, vai trò (`truc_xa`, `chi_huy`, `doi_truong`, `quan_tri`).
+- **Vùng hoạt động (mới)**: tập khung bao của các tỉnh mà bản triển khai phục vụ, cộng biên đệm.
+
+## Hợp đồng dữ liệu vào/ra
+
+| Hướng | Hợp đồng | Trường dùng tới | Validator ngữ nghĩa cần có |
+|---|---|---|---|
+| Vào, ra | `Incident` (vai trò `VerifiedIncident`) | state, triage, evidence, requests, first_reported_at, last_update_at, last_confirmed_at, assigned_team_id | Có sẵn: cấm trường lạ, kiểm khi gán. GĐ1: thời điểm cập nhật cuối không trước thời điểm báo đầu tiên; trạng thái chỉ đổi qua hàm chuyển |
+| Vào, ra | `TriageDecision` | category, rule_hits, decided_by, override_reason, abstained, evidence_ids | Có sẵn: P1 do hệ thống phải có luật tính mạng; người đặt phải có lý do; tự từ chối thì mức là chờ người duyệt; phải trích ít nhất một bằng chứng |
+| Vào | `ExtractedRequest` | location, missing_fields, contact_ref, source, reporter_is_victim, says_already_safe | Có sẵn: vị trí không rõ thì thiếu `location`; nạn nhân không thể vừa mắc kẹt vừa an toàn. GĐ0: tọa độ ngoài vùng hoạt động thì từ chối, hỏi lại |
+| Vào | `Location` | lat, lon, resolution, confidence | Có sẵn: vĩ độ và kinh độ đi cặp; có tọa độ thì độ phân giải không thể là không rõ; ngoài lãnh thổ thì từ chối. GĐ0: ngoài vùng hoạt động thì từ chối |
+| Vào | `EvidenceItem` | type, callback_result | Có sẵn: chỉ bằng chứng gọi lại mới có kết quả gọi lại, và bắt buộc phải có |
+| Ra | `DecisionLogEntry` | seq, actor_kind, actor_id, action, payload (lý do, vai trò), prev_hash, hash | GĐ1: băm trước và băm là chuỗi 64 ký tự thập lục phân; số thứ tự không âm |
+| Vào | `IncidentState`, `Priority`, `ActorKind`, `Role`, `CallbackResult` | từ vựng nghiệp vụ | Giá trị khớp lược đồ lưu trữ và kiểu dữ liệu của giao diện |
+| Vào | `OperatingArea` (mới) | các khung bao tỉnh hoạt động, biên đệm | Khung hợp lệ (cận dưới nhỏ hơn cận trên) và nằm trong lãnh thổ Việt Nam |
+| Kiểm kê | `RawMessage`, `Team`, `DispatchPlan`, `Assignment`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict` | toàn bộ | GĐ1: mỗi hợp đồng có ít nhất một kiểm tra ngữ nghĩa và một kiểm thử sai nghĩa (AC-F01-25) |
+| Kiểm kê | `SitRep`, `CAPAlert` (mới, F17 thêm) | do F17 định nghĩa | F01 chỉ kiểm kê sự có mặt và việc cấm trường lạ |
+
+## Trạng thái nghiệp vụ chạm tới
+
+F01 sở hữu toàn bộ bảng chuyển. Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
+chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện người chỉ huy cho `ESCALATED`; I2 là điều kiện về bằng
+chứng. Tác nhân loại mô hình không được phép ở dòng nào.
+
+| Từ | Sang | Tác nhân được phép | Ghi chú |
+|---|---|---|---|
+| `RECEIVED` | `NORMALISED` | hệ thống | trích xuất trả hợp đồng hợp lệ (AG1) |
+| `NORMALISED` | `NEED_INFO` | hệ thống | thiếu vị trí dùng được |
+| `NEED_INFO` | `NORMALISED` | hệ thống; người (ghim vị trí) | người dân bổ sung hoặc người trực ghim |
+| `NORMALISED` | `CLUSTERED` | hệ thống; người (ghim vị trí) | đã gộp vào cụm |
+| `CLUSTERED` | `UNCONFIRMED` | hệ thống; người (ghim vị trí) | đã dựng sổ bằng chứng |
+| `UNCONFIRMED` | `CONFIRMED` | người ghi kết quả gọi lại | I2 |
+| `UNCONFIRMED` | `TRIAGED` | hệ thống; người (gọi lại báo an toàn) | đã xếp mức |
+| `CONFIRMED` | `TRIAGED` | hệ thống | đã xếp mức |
+| `TRIAGED` | `REVIEW` | hệ thống; người (gọi lại báo sai thông tin) | từ chối tự quyết |
+| `REVIEW` | `TRIAGED` | người | người duyệt quyết mức (I3) |
+| `REVIEW` | `REJECTED` | người | I6, kèm lý do |
+| `TRIAGED` | `PROPOSED` | hệ thống | bộ giải trả đề xuất |
+| `PROPOSED` | `ASSIGNED` | người chỉ huy | I1 |
+| `PROPOSED` | `TRIAGED` | người chỉ huy | không duyệt phương án |
+| `ASSIGNED` | `EN_ROUTE` | người (đội trưởng hoặc chỉ huy) | đội bấm "Nhận" |
+| `EN_ROUTE` | `RESOLVED` | người (đội trưởng hoặc chỉ huy) | đội báo đã an toàn |
+| `EN_ROUTE` | `BLOCKED` | người (đội trưởng hoặc chỉ huy) | không tiếp cận được |
+| `BLOCKED` | `TRIAGED` | hệ thống hoặc người | phân công lại |
+| `TRIAGED` | `ESCALATED` | người chỉ huy | GĐ0: hệ thống chỉ cảnh báo, không tự chuyển |
+| `ESCALATED` | `ASSIGNED` | người chỉ huy | I1, cấp trên phê duyệt nguồn lực |
+| `TRIAGED` | `STALE` | hệ thống (I5); người (gọi lại báo an toàn) | xem research.md về đường đóng khi gọi lại |
+| `STALE` | `TRIAGED` | hệ thống (tin mới) hoặc người | xác nhận còn nguy hiểm |
+| `STALE` | `RESOLVED` | người | người dân báo an toàn |
+| `REJECTED` | `TRIAGED` | hệ thống | tin mới mâu thuẫn được gộp vào (I6) |
+| `ESCALATED` | `TRIAGED` | người chỉ huy | GĐ1, mới |
+| `ESCALATED` | `RESOLVED` | người | GĐ1, mới |
+
+## Bất biến liên quan
+
+| Mã | Tính năng giữ bất biến thế nào | Kịch bản chứng minh |
+|---|---|---|
+| I1 | Hàm chuyển chỉ cho người có vai trò chỉ huy đưa sự vụ vào `ASSIGNED`, và chỉ từ `PROPOSED` hoặc `ESCALATED` | AC-F01-01, AC-F01-05, AC-F01-04 |
+| I2 | Hàm chuyển chỉ cho vào `CONFIRMED` khi sự vụ có bằng chứng gọi lại xác nhận | AC-F01-06, AC-F01-04 |
+| I3 | Lần xếp lại không hạ được P1; kiểm tra của quyết định xếp mức buộc P1 của hệ thống có luật tính mạng; hạ P1 chỉ qua người có vai trò, có lý do | AC-F01-02, AC-F01-14, AC-F01-15 |
+| I4 | Phép kiểm P1 quá hạn chạy định kỳ, mỗi sự vụ một cảnh báo; P1 thiếu đội được cảnh báo thay vì bị hệ thống đẩy sang trạng thái khác | AC-F01-10, AC-F01-16 |
+| I5 | Phép kiểm tin báo hộ cũ đưa sự vụ vào `STALE` qua hàm chuyển | AC-F01-17 |
+| I6 | Chỉ người vào được `REJECTED`; tin mới mâu thuẫn mở lại sự vụ (chuyển `REJECTED → TRIAGED`) | AC-F01-07, AC-F01-04 |
+| I7 | Mỗi chuyển thành công sinh đúng một bản ghi; chuyển bị từ chối không sinh bản ghi; ghi lỗi thì không đổi trạng thái | AC-F01-01, AC-F01-08, AC-F01-24 |
+| AG1 | Đầu ra mô hình chỉ vào kho qua hợp đồng có kiểm tra ngữ nghĩa | AC-F01-02, AC-F01-03, AC-F01-25 |
+| AG4 | Chỉ con người hạ được P1, mọi lần ghi đè có bản ghi | AC-F01-14, AC-F01-15 |
+| AG5 | Không chỗ nào gán thẳng trạng thái; GĐ1 chặn cả lúc chạy | AC-F01-09, AC-F01-23 |
+
+## Vai trò của LLM
+
+- **LLM làm**: không làm gì trong lõi miền. Tính năng không gọi mô hình ngôn ngữ.
+- **LLM không làm**: không đặt trạng thái, không đặt mức, không giao đội. Đầu ra của mô hình chỉ vào hệ thống
+  dưới dạng `ExtractedRequest` sau khi qua kiểm tra ngữ nghĩa (AG1). Tác nhân loại mô hình bị hàm chuyển đối
+  xử chặt như hệ thống: không vào được `ASSIGNED`, `REJECTED`, `ESCALATED`, không hạ được P1.
+- **Khi LLM hỏng hoặc vắng**: lõi miền không đổi hành vi; bất biến I1–I7 vẫn được kiểm đầy đủ.
+
+## Hành động có hậu quả và người phê duyệt
+
+| Hành động | Vai trò phê duyệt | Điểm dừng chờ duyệt | Mã luật chính sách | Bản ghi nhật ký |
+|---|---|---|---|---|
+| Giao đội (`PROPOSED` hoặc `ESCALATED` sang `ASSIGNED`) | `chi_huy` | sau khi bộ giải đề xuất, trước khi gửi thẻ nhiệm vụ (điểm dừng của F14) | POL-004 | `STATE:PROPOSED->ASSIGNED` mang mã người duyệt và vai trò; `PLAN:DA_DUYET` |
+| Bác bỏ sự vụ (`REVIEW` sang `REJECTED`) | người (`truc_xa` hoặc `chi_huy`) | hàng chờ duyệt (F13) | POL-005 | `STATE:REVIEW->REJECTED` kèm lý do |
+| Hạ mức P1 | người có vai trò, bắt buộc có lý do | thao tác đổi mức (F13) | POL-001 | `PRIORITY_OVERRIDE` ghi mức cũ, mức mới, lý do, vai trò |
+| Đề nghị cấp trên hỗ trợ (`TRIAGED` sang `ESCALATED`) | `chi_huy` | thao tác leo thang (GĐ1, F14) | chặn ở hàm chuyển; luật chính sách riêng nếu F18 bổ sung | `STATE:TRIAGED->ESCALATED` |
+| Xác nhận sự vụ (`UNCONFIRMED` sang `CONFIRMED`) | người ghi kết quả gọi lại | sau cuộc gọi lại (F10, F13) | chặn ở hàm chuyển (I2) | `CALLBACK` rồi `STATE:UNCONFIRMED->CONFIRMED` |
+
+Hệ thống chỉ tự làm các chuyển không có hậu quả ra ngoài (chuẩn hóa, gộp, xếp mức, đề xuất, đánh dấu cũ) và
+phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ thống gửi tin hay giao việc ra ngoài.
+
+## Hành vi theo chế độ vận hành
+
+| Chế độ | Hành vi | Nhãn hiển thị |
+|---|---|---|
+| ONLINE | Mọi kiểm tra chạy như nhau; bất biến không bao giờ tắt. Đầu ra mô hình đám mây chỉ vào hệ thống qua hợp đồng có kiểm tra | nhãn nguồn `live`, `cached` hoặc `rules` đi kèm từng yêu cầu đã trích |
+| DEGRADED | Như ONLINE; chậm hơn nhưng không bỏ tin. Vùng hoạt động đọc từ cấu hình cục bộ, không cần dịch vụ ngoài | như ONLINE |
+| OFFLINE | Lõi miền không cần mạng; mọi kiểm tra chạy cục bộ; bộ kiểm thử chạy ở chế độ OFFLINE | `rules` hoặc `cached`; nhãn chế độ `OFFLINE` do F19 hiển thị |
+
+## Dữ liệu cá nhân
+
+| Trường | Là dữ liệu cá nhân? | Nơi lưu | Ai được xem | Có đi ra ngoài hệ thống? |
+|---|---|---|---|---|
+| `contact_ref` của tin và yêu cầu | Không, là khóa tham chiếu; số thật nằm ở kho dữ liệu cá nhân (F05) | sự vụ, tin đã che | bàn trực; số thật chỉ bàn trực và đội được giao | Không |
+| Văn bản tin gốc | Có thể có (số di động đã che; họ tên và số máy bàn chưa che, lỗi đã biết thuộc F05) | kho tin | bàn trực, người chỉ huy | ONLINE: chỉ sau khi che và qua cổng chính sách (F07, F18); OFFLINE: không |
+| Vị trí (tọa độ, xã, thôn) | Có, là nơi ở của hộ | sự vụ | bàn trực, người chỉ huy, đội được giao | GĐ0: không. Gợi ý địa chỉ trực tuyến chỉ ở ONLINE, theo luật POL-007, đang làm — nhánh tích hợp bản đồ (tên nhánh ở plan.md) |
+| Nhóm dễ tổn thương (người già, nằm liệt, thai phụ, bệnh nền) | Có, dữ liệu nhạy cảm về sức khỏe | sự vụ | bàn trực, người chỉ huy, đội được giao | Không |
+| Mã và vai trò cán bộ trong nhật ký | Có (định danh cán bộ) | nhật ký quyết định | người chỉ huy, quản trị, giám khảo khi kiểm toán | Không |
+| Lý do ghi đè do người nhập | Có thể có (nhập tự do) | quyết định xếp mức, nhật ký | như dòng trên | Không; GĐ1 rà dáng số điện thoại và họ tên trước khi ghi (F02) |
+
+## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
+
+### Kết quả đo được (Measurable Outcomes)
+
+- **SC-001**: 100% chuyển ngoài bảng chuyển hợp lệ trong bộ kiểm thử bị từ chối, không đổi trạng thái và không sinh bản ghi nhật ký [Mục tiêu].
+- **SC-002**: 0 lần hệ thống hoặc mô hình tự hạ P1, tự giao đội, tự bác bỏ hay tự đẩy sự vụ vào `ESCALATED` khi phát lại kịch bản S1 và chạy toàn bộ kiểm thử [Mục tiêu].
+- **SC-003**: 0 chỗ gán thẳng trạng thái sự vụ ngoài hàm chuyển trung tâm trong mã nghiệp vụ [Mục tiêu].
+- **SC-004**: 0 tin bị mất vì tọa độ ngoài địa bàn; 0 lần tọa độ ngoài địa bàn được dùng để đề xuất giao đội; 100% tin như vậy mà không còn thông tin vị trí khác thành sự vụ chờ hỏi lại vị trí [Mục tiêu].
+- **SC-005**: GĐ1: 1.000 chuỗi chuyển ngẫu nhiên không có vi phạm I1, I2, I6 nào, số bản ghi nhật ký bằng số chuyển thành công, chạy xong trong ≤ 10 giây trên máy CI [Mục tiêu].
+- **SC-006**: GĐ1: 15/15 hợp đồng có trong lõi miền và có kiểm thử đầu vào sai nghĩa [Mục tiêu]; hiện có 13/15 [Đã đo: kiểm kê lớp ngày 10/12/2026].
+- **SC-007**: Bảng chuyển có 16 trạng thái và 24 chuyển ở GĐ0 [Đã đo: kiểm thử bảng chuyển và đếm lại ngày 10/12/2026], 26 chuyển ở GĐ1 [Mục tiêu].
+
+## Phụ thuộc
+
+- Không phụ thuộc bắt buộc: F01 là gốc của đồ thị phụ thuộc (danh mục tính năng mục 1).
+- Tính năng dùng trực tiếp F01: F02 (nhật ký quyết định), F03 (bộ điều phối), F05 (tiếp nhận), F06 (chuẩn hóa văn bản), F18 (lá chắn chính sách); mọi tính năng khác dùng gián tiếp.
+- Phối hợp ở GĐ0:
+  - F01 tự làm trọn việc bỏ tự leo thang ở bước đề xuất: điều kiện tác nhân ở hàm chuyển và sửa điểm gọi ở
+    bước đề xuất, cùng một lần gộp (#13 mục 10 giao lỗi này cho F01 và F13). Spec chính của F03 (PR #7) không nhận phần
+    này; góp ý duyệt PR #7 đề nghị F03 thêm dòng TRIAGED → ESCALATED (chỉ người chỉ huy) vào bảng trạng thái và dẫn chiếu AC-F01-10, không sửa lần hai.
+  - F11 (chủ: Tiến): F01 làm hàm giữ sàn P1 và sửa điểm gọi khi xếp lại (#13 mục 5 ghi lỗi này cho F11); spec
+    F11 tham chiếu việc này, không làm lại. Nếu trưởng nhóm giao điểm gọi cho F11 thì F01 chỉ giữ hàm thuần.
+  - F08 (chủ: Tiến) sở hữu bước định vị; F01 chỉ thêm bản vá tối thiểu để kiểm tra vùng hoạt động không làm
+    mất tin. Khung bao địa bàn dùng chung một nguồn với phần đang làm — nhánh tích hợp bản đồ (tên nhánh ở
+    plan.md), không định nghĩa khung thứ hai.
+  - F14 (chủ: Tiến) hiển thị đầy đủ cảnh báo thiếu đội trong bảng điều động; F01 chỉ thêm thông báo nổi tối
+    thiểu. F12 hiển thị lỗi chuyển bằng tiếng Việt.
+  - F17 (PR #9): khi không còn sự vụ nào ở `ESCALATED`, lỗi "báo cáo tình hình bỏ sót P1 ở `ESCALATED`" không
+    lộ ra trong demo; F01 không sửa báo cáo.
+- Phối hợp ở GĐ1: F14 làm thao tác leo thang và trả về hàng chờ trên giao diện; F17 thêm hai hợp đồng `SitRep`, `CAPAlert`; F26 cung cấp danh tính và vai trò thật cho tác nhân.
+- Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F03 — PR #7 (nhánh `spec/F03-supervisor-graph`); F17 — PR #9 (nhánh `spec/F17-sitrep-cap-export`); F19 — PR #10 (nhánh `spec/F19-operating-modes`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`); F05 — spec do Tiến làm, chưa có trên GitHub.
+
+## Ngoài phạm vi
+
+- Kiểm chứng mô hình hình thức cho máy trạng thái (GĐ2+ theo danh mục tính năng mục 2).
+- Định nghĩa trường của `SitRep` và `CAPAlert` (F17).
+- Tác vụ chạy định kỳ gọi phép kiểm I4 và I5 khi không phát lại kịch bản (F03); F01 chỉ cung cấp phép kiểm.
+- Giao diện duyệt, đổi mức, leo thang (F12, F13, F14).
+- Che họ tên và số máy bàn trong tin gốc (F05).
+- Ranh giới hành chính dạng đa giác cho vùng hoạt động (F08, F22 ở GĐ1).
+- Gợi ý địa chỉ và tra địa điểm trực tuyến: đang làm — nhánh tích hợp bản đồ (thuộc F08, tên nhánh ở plan.md); F01 không làm lại.
+- Nhiều tỉnh, nhiều đơn vị dùng chung một bản triển khai (F33, GĐ2+).
+- Sổ trạng thái hộ và hàng rà soát người không lên tiếng (#13 mục 6.1, đang **Chờ quyết**): nếu nhóm chốt thì
+  trạng thái của hộ là một vòng đời riêng, không thêm vào 16 trạng thái của sự vụ; việc gắn sự vụ với hộ do
+  người chọn khi không chắc.
+
+## Giả định (Assumptions)
+
+- Mỗi bản triển khai GĐ0 phục vụ một tỉnh (Đắk Lắk sau sắp xếp), nên vùng hoạt động là một khung bao cộng biên đệm.
+- T của I4 giữ giá trị cấu hình hiện tại là 30 phút cho GĐ0 [Mục tiêu], vì kịch bản demo đã tập với giá trị này; đề án ghi mặc định 10 phút. Trưởng nhóm quyết giá trị cho GĐ1 (xem research.md).
+- X của I5 là 6 giờ [Mục tiêu].
+- Danh tính và vai trò tác nhân do lớp xác thực cung cấp (F26); GĐ0 dùng tài khoản demo có vai trò.
+- Ứng viên vị trí do người trực chọn (đang làm — nhánh tích hợp bản đồ) đi qua cùng kiểm tra vùng hoạt động của F01 khi được áp dụng.
+- Mọi dữ liệu ví dụ và kiểm thử là dữ liệu tổng hợp; số điện thoại dạng 0900000xxx.
+
+## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+
+| AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
+|---|---|---|---|
+| AC-F01-01 | Một phần | `backend/src/cuunan/domain/state_machine.py:59-62` kiểm bảng chuyển trước khi đổi trạng thái và ghi ở dòng 84-96; `backend/tests/test_state_machine.py::test_illegal_transition_rejected` chỉ thử `RECEIVED → ASSIGNED` và không đếm bản ghi | T004 |
+| AC-F01-02 | Đạt | `backend/src/cuunan/domain/models.py:182-191`; `backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule` | — |
+| AC-F01-03 | Một phần | `backend/src/cuunan/domain/models.py:92-100` chỉ so khung lãnh thổ Việt Nam; `backend/src/cuunan/domain/models.py:134-142`; `backend/tests/test_models.py::TestLocation::test_outside_vietnam_rejected`; `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged` | T013, T016, T017 |
+| AC-F01-04 | Chưa | — | T028, T031 |
+| AC-F01-05 | Đạt | `backend/src/cuunan/domain/state_machine.py:63-65`; `backend/tests/test_state_machine.py::test_i1_only_commander_assigns` | — |
+| AC-F01-06 | Đạt | `backend/src/cuunan/domain/state_machine.py:66-68`; `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | — |
+| AC-F01-07 | Đạt | `backend/src/cuunan/domain/state_machine.py:69-71`; `backend/tests/test_state_machine.py::test_i6_only_humans_reject` | — |
+| AC-F01-08 | Đạt | `backend/src/cuunan/domain/state_machine.py:84-96`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | — |
+| AC-F01-09 | Một phần | `backend/src/cuunan/service/center.py:198-200` mọi bước đi qua hàm chuyển, trừ phép gán thẳng ở `backend/src/cuunan/service/center.py:293`; sự vụ mới được tạo ở `CLUSTERED` tại `backend/src/cuunan/fusion/dedup.py:236` và `backend/src/cuunan/domain/models.py:200` | T005, T008 |
+| AC-F01-10 | Chưa | — | T006, T007, T009, T010, T011 |
+| AC-F01-11 | Chưa | — | T013, T016 |
+| AC-F01-12 | Chưa | — | T014, T018 |
+| AC-F01-13 | Đạt | `backend/src/cuunan/domain/models.py:189-190`; `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | — |
+| AC-F01-14 | Chưa | — | T020, T021, T022, T023 |
+| AC-F01-15 | Một phần | Cổng chính sách đạt: `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:13-27`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1` (hệ thống và mô hình bị chặn); `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; nhật ký: mã ghi `PRIORITY_OVERRIDE` có mã người, vai trò, mức cũ, mức mới, lý do ở `backend/src/cuunan/service/center.py:504-515`, nhưng `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward` chỉ khẳng định `from == "P1"`, chưa khẳng định tác nhân, mức mới và lý do | T050 |
+| AC-F01-16 | Một phần | `backend/src/cuunan/domain/state_machine.py:103-109`; `backend/src/cuunan/service/center.py:763-775`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` chưa khẳng định "đúng một cảnh báo" | T025 |
+| AC-F01-17 | Đạt | `backend/src/cuunan/domain/state_machine.py:112-117`; `backend/src/cuunan/service/center.py:776-779`; `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` | — |
+| AC-F01-18 | Chưa | — | T029 |
+| AC-F01-19 | Chưa | — | T030 |
+| AC-F01-20 | Chưa | — | T029, T031 |
+| AC-F01-21 | Chưa | — | T032, T036, T037, T038 |
+| AC-F01-22 | Một phần | `backend/src/cuunan/domain/state_machine.py:59-71` mới kiểm tác nhân cho I1 và I6 | T033, T039 |
+| AC-F01-23 | Chưa | — | T034, T040 |
+| AC-F01-24 | Chưa | — | T035, T041 |
+| AC-F01-25 | Một phần | `backend/src/cuunan/domain/models.py:51-54` gốc cấm trường lạ; 13/15 lớp hợp đồng trong `backend/src/cuunan/domain/models.py`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` | T043, T044, T045 |
+
+Ghi chú đối chiếu (chỉ đọc mã, không chạy kiểm thử vì máy thiếu bộ nhớ; ngày 10/12/2026):
+
+- Hệ thống tự hạ P1 khi xếp lại: `backend/src/cuunan/service/center.py:322-342` gán thẳng quyết định mới vào sự vụ, kể cả khi mức thấp hơn P1. Luật POL-001 (`backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:13-27`) chỉ được gọi ở thao tác đổi mức của người (`backend/src/cuunan/service/center.py:458-474`), không ở bước xếp lại.
+- Hệ thống tự đẩy P1 thiếu đội vào `ESCALATED`: `backend/src/cuunan/service/center.py:618-622`. Đây là nơi duy nhất trong mã đưa sự vụ vào `ESCALATED` (không có endpoint nào dẫn tới). Bảng chuyển không có lối ra nào khỏi `ESCALATED` ngoài `ASSIGNED`, và `backend/src/cuunan/domain/state_machine.py:107` coi `ESCALATED` là đã xử lý nên I4 không cảnh báo nữa. F01 làm cả điều kiện ở hàm chuyển (T009) lẫn sửa bước đề xuất (T010), cùng một commit. Spec F03 chính (PR #7) không nhận phần này, và góp ý duyệt PR #7 cũng để phần sửa cho F01, nên không được để việc này giữa hai spec.
+- Tọa độ ngoài địa bàn: `backend/src/cuunan/geo/locate.py:37-39` nhận mọi tọa độ trong khung lãnh thổ với độ tin cậy 0,9. `backend/src/cuunan/config.py:55` đã có danh sách tỉnh hoạt động nhưng chưa có khung tọa độ.
+- Hàm chuyển đổi trạng thái ở `backend/src/cuunan/domain/state_machine.py:86` trước khi ghi nhật ký ở dòng 89, nên ghi lỗi thì trạng thái đã đổi mà không có bản ghi (AC-F01-24).
+- T của I4 trong mã là 30 phút (`backend/src/cuunan/config.py:68`); X của I5 là 6 giờ (`backend/src/cuunan/config.py:69`).
+- Gợi ý địa chỉ trực tuyến đang làm — nhánh feat/goong-geo (chưa gộp); F01 không sửa phần đó, chỉ cung cấp kiểm tra vùng hoạt động để nhánh này dùng lại.

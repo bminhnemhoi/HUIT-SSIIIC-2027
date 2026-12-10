@@ -1,0 +1,330 @@
+---
+description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ liệu và máy trạng thái sự vụ"
+---
+
+# Tasks: F01 — Lõi miền: hợp đồng dữ liệu và máy trạng thái sự vụ
+
+**Đầu vào (Input)**: `specs/001-domain-state-machine/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt. Ngoại lệ ghi rõ ở DoD: ca khóa hồi quy cho hành vi đã đúng (T004, T024) xanh ngay khi viết.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
+
+**Đối chiếu mã**: commit `f79e2cc` ngày 10/12/2026. Việc `[x]` là phần đã có trong mã, bằng chứng đã đọc trực tiếp.
+
+## Định dạng dòng việc
+
+<!--
+  MẪU TASKS CỦA DỰ ÁN (ghi đè mẫu lõi Spec Kit). Định dạng này thay cho "[ID] [P?] [Story]" của mẫu lõi.
+  Tự kiểm: python tools/check_specs.py specs/001-domain-state-machine
+-->
+
+- Mã việc `T` và ba chữ số, tăng dần theo thứ tự làm; `[P]` chạy song song được; `[USn]` chỉ trong phase của story.
+- `[GĐ0]` hoặc `[GĐ1]`; `[Vai X]` theo báo cáo mục 13 (A trưởng nhóm; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại); `[~Nh]` với N ≤ 4.
+- Sau mô tả là ` — <đường dẫn tệp>` rồi ` — DoD: …`; việc xong ghi ` — bằng chứng: …`.
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: Không có việc chuẩn bị. Môi trường `backend/` (uv, pytest) đã có; F01 không thêm phụ thuộc.
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: từ vựng và bảng chuyển mà mọi story dùng. Đã có trong mã.
+
+- [x] T001 [GĐ0] [Vai B] [~2h] Từ vựng nghiệp vụ: 16 trạng thái, mức ưu tiên, loại tác nhân, vai trò, loại bằng chứng — backend/src/cuunan/domain/enums.py — bằng chứng: backend/tests/test_schema_sql.py::test_sql_enum_matches_domain
+- [x] T002 [GĐ0] [Vai B] [~3h] Bảng 24 chuyển ALLOWED và hàm chuyển trung tâm kiểm I1, I2, I6 rồi ghi một bản ghi — backend/src/cuunan/domain/state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_every_state_has_rules_and_all_reachable_from_received
+
+---
+
+## Phase 3: User Story 1 — Chặn chuyển trạng thái sai và ghi đúng một bản ghi nhật ký [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: mọi đổi trạng thái đi qua hàm chuyển; chỉ người chỉ huy giao đội và đề nghị cấp trên; hệ thống chỉ cảnh báo khi P1 thiếu đội.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py` ở chế độ OFFLINE.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T003 [US1] [GĐ0] [Vai E] [~2h] Kiểm thử I1, I2, I6, I7 trên hàm chuyển và trên luồng bàn trực — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i1_only_commander_assigns, ::test_i2_confirmed_requires_successful_callback, ::test_i6_only_humans_reject, ::test_i7_one_ledger_entry_per_transition; backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition
+- [ ] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-01: TRIAGED sang ASSIGNED bị từ chối và độ dài nhật ký không đổi — backend/tests/test_state_machine.py — DoD: test_triaged_to_assigned_rejected_without_ledger_entry có trong tệp và xanh (khóa hồi quy, hành vi đã đúng ở state_machine.py:61-62)
+- [ ] T005 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử tĩnh AC-F01-09 duyệt cây cú pháp mã nghiệp vụ, báo mọi phép gán thuộc tính state ngoài hàm chuyển — backend/tests/test_state_machine.py — DoD: test_no_direct_state_assignment_outside_state_machine đỏ và chỉ ra service/center.py:293
+- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-10 phần hàm chuyển: hệ thống, mô hình, truc_xa vào ESCALATED bị từ chối; chi_huy được — backend/tests/test_state_machine.py — DoD: test_only_commander_escalates đỏ trên mã hiện tại
+- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử luồng AC-F01-10: một đội, hai sự vụ P1 ở TRIAGED, đề xuất điều động; sự vụ thiếu đội ở lại TRIAGED, có đúng một bản ghi ALERT:P1_KHONG_DU_DOI, có một sự kiện alert loại P1_KHONG_DU_DOI, nhật ký không có STATE:TRIAGED->ESCALATED mang tác nhân hệ thống (phần đề xuất lại sau khi giải phóng đội thuộc F03, PR #7; không viết lại ở đây) — backend/tests/test_center_flow.py — DoD: test_p1_without_team_stays_triaged_with_one_alert khẳng định đủ bốn ý trên và đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T008 [US1] [GĐ0] [Vai B] [~0.5h] Sự vụ mới bắt đầu ở RECEIVED: đổi mặc định ở models.py:200, bỏ state=CLUSTERED ở fusion/dedup.py:236, xóa phép gán ở center.py:293 — backend/src/cuunan/service/center.py — DoD: T005 xanh; test_full_rescue_flow và test_ledger_has_one_entry_per_transition vẫn xanh
+- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thêm điều kiện chỉ người chỉ huy vào ESCALATED trong check_invariants, thông điệp tiếng Việt có dấu — backend/src/cuunan/domain/state_machine.py — DoD: T006 xanh; mọi ca cũ của test_state_machine.py xanh
+- [ ] T010 [US1] [GĐ0] [Vai B] [~1h] Sửa step_propose: bỏ lời gọi chuyển P1 thiếu đội sang ESCALATED (center.py:618-622), thay bằng một bản ghi ALERT:P1_KHONG_DU_DOI (dữ liệu kèm plan_id, priority) và một sự kiện alert cùng loại cho mỗi sự vụ trong mỗi phương án; vào cùng commit với T009, vì gộp T009 riêng thì step_propose ném TransitionError cho mọi P1 thiếu đội; F03 (PR #7) không làm việc này — backend/src/cuunan/service/center.py — DoD: T006 và T007 xanh trong cùng commit; phát lại S1 có 0 sự vụ ESCALATED và 0 lỗi TransitionError
+- [ ] T011 [US1] [GĐ0] [Vai D] [~0.5h] Bàn trực hiện thông báo nổi tối thiểu cho sự kiện alert loại P1_KHONG_DU_DOI kèm mã phiếu; phần hiển thị đầy đủ trong bảng điều động thuộc F14 — web/src/lib/events.tsx — DoD: pnpm lint và pnpm typecheck sạch; thông báo hiện khi phát lại S1
+
+**Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 4: User Story 2 — Hợp đồng dữ liệu có kiểm tra ngữ nghĩa và vùng hoạt động [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: tọa độ ngoài địa bàn bị từ chối với lời hỏi lại; tin không bị mất mà thành sự vụ chờ hỏi lại vị trí.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py tests/test_center_flow.py` ở chế độ OFFLINE.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T012 [US2] [GĐ0] [Vai E] [~1h] Kiểm thử hợp đồng TriageDecision, Location, ExtractedRequest, EvidenceItem — backend/tests/test_models.py — bằng chứng: backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule, ::TestTriageDecision::test_human_p1_without_rule_needs_reason, ::TestLocation::test_outside_vietnam_rejected, ::TestExtractedRequest::test_missing_location_and_contact_are_flagged
+- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-03 và AC-F01-11 với vùng Đắk Lắk: ghim 21.0285, 105.8542 bị từ chối có cụm hỏi lại người dân, ghim 12.8896, 109.2570 được nhận — backend/tests/test_models.py — DoD: test_out_of_area_coordinates_rejected_with_ask_back đỏ trên mã hiện tại
+- [ ] T014 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-12: tin cuu voi nuoc len toi noc có ghim 10.7769, 106.7009 thành sự vụ NEED_INFO có mã phiếu, có HOI_VI_TRI, không có trong phương án điều động — backend/tests/test_center_flow.py — DoD: test_out_of_area_pin_becomes_need_info đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [x] T015 [US2] [GĐ0] [Vai B] [~2h] Validator ngữ nghĩa của TriageDecision, Location, ExtractedRequest, EvidenceItem — backend/src/cuunan/domain/models.py — bằng chứng: backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule
+- [ ] T016 [US2] [GĐ0] [Vai B] [~1.5h] Giá trị OperatingArea, tham số operating_bbox và operating_buffer_km trong config.py, kiểm vùng trong validator của Location và ExtractedRequest qua ngữ cảnh kiểm tra; nếu nhánh feat/goong-geo đã gộp trước thì lấy khung từ AdminResolver.operating_bbox() của nhánh đó thay cho khung cấu hình, không giữ hai định nghĩa địa bàn — backend/src/cuunan/domain/models.py — DoD: T013 xanh; mọi ca cũ của test_models.py xanh; chỉ còn một nguồn khung bao địa bàn trong mã
+- [ ] T017 [US2] [GĐ0] [Vai B] [~0.5h] Ghim của người trực dựng Location với ngữ cảnh vùng hoạt động; tọa độ ngoài vùng trả 409 và sự vụ không đổi — backend/src/cuunan/service/center.py — DoD: test_operator_pin_unblocks_need_info vẫn xanh; thêm một ca ghim ngoài vùng trong test_center_flow.py
+- [ ] T018 [US2] [GĐ0] [Vai D] [~1h] Bản vá tối thiểu ở bước định vị (F08 sở hữu bước này): gạt tọa độ ngoài vùng, giải tiếp bằng tên xã hoặc để khong_ro, ghi cờ out_of_area không chép tọa độ; đối chiếu nhánh feat/goong-geo trước khi gộp (nhánh đó không sửa locate.py nhưng sửa service/center.py) — backend/src/cuunan/geo/locate.py — DoD: T014 xanh; test_geo.py xanh; không lời gọi nào dựng Location trong locate.py ném lỗi ra ngoài
+
+**Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 5: User Story 3 — Giữ sàn P1: chỉ con người được hạ mức [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: lần xếp lại không bao giờ hạ P1 do hệ thống đặt; đề xuất hạ mức được ghi lại để người quyết.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py tests/policy/test_pol_001_p1_downgrade.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T019 [US3] [GĐ0] [Vai E] [~1h] Kiểm thử luật POL-001 chặn hệ thống và mô hình hạ P1, cho người có lý do — backend/tests/policy/test_pol_001_p1_downgrade.py — bằng chứng: backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1, ::test_human_with_reason_may_downgrade; backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward
+- [ ] T050 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa hồi quy AC-F01-15 phần nhật ký: người truc_xa hạ P1 xuống P2 kèm lý do, bản ghi PRIORITY_OVERRIDE có actor_kind là người, actor_id của người đó, from P1, to P2, reason và role khớp — backend/tests/test_center_flow.py — DoD: test_priority_override_ledger_records_actor_levels_reason có trong tệp và xanh (khóa hồi quy, hành vi đã đúng ở center.py:504-515)
+- [ ] T020 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử đơn vị AC-F01-14 cho keep_p1_floor theo bảng quyết định ở data-model.md mục 2.4 — backend/tests/test_state_machine.py — DoD: test_keep_p1_floor_unit đỏ (hàm chưa có)
+- [ ] T021 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử luồng AC-F01-14: hai tin cùng số 0900000456 và cùng thôn My Xuan (để vẫn gộp khi F09 chỉ tự gộp tin cùng số và cùng hộ), tin sau nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan — backend/tests/test_center_flow.py — DoD: test_retriage_never_lowers_system_p1 đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T022 [US3] [GĐ0] [Vai B] [~1h] Hàm thuần keep_p1_floor trong lõi miền, bản sao quyết định được kiểm lại bằng model_validate — backend/src/cuunan/domain/state_machine.py — DoD: T020 xanh
+- [ ] T023 [US3] [GĐ0] [Vai B] [~0.5h] _retriage gọi keep_p1_floor cho quyết định của hệ thống, ghi kept_p1_floor và proposed vào bản ghi TRIAGE (phối hợp F11) — backend/src/cuunan/service/center.py — DoD: T021 xanh; test_human_cannot_be_silently_overridden_downward vẫn xanh
+
+**Điểm dừng**: User Story 3 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 6: User Story 4 — Bất biến theo thời gian: P1 quá hạn và tin báo hộ cũ [GĐ0] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: khóa hành vi I4 (đúng một cảnh báo) và I5 bằng kiểm thử; tham số T theo quyết định của trưởng nhóm.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T024 [US4] [GĐ0] [Vai E] [~1h] Kiểm thử p1_overdue, should_go_stale và vòng kiểm tra định kỳ — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i4_p1_overdue, ::test_i5_stale_only_for_relative_reports; backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale
+- [ ] T025 [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-16: gọi tick hai lần sau quá T phút chỉ có một bản ghi ALERT:P1_QUA_HAN; sự vụ ASSIGNED không có cảnh báo; T đọc từ Settings — backend/tests/test_center_flow.py — DoD: test_p1_overdue_alert_fires_once có trong tệp và xanh (khóa hồi quy cho center.py:764-765)
+
+### Cài đặt
+
+- [x] T026 [US4] [GĐ0] [Vai B] [~1h] Vòng kiểm tra định kỳ gọi p1_overdue và should_go_stale, chống cảnh báo lặp bằng alerts_sent — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale
+- [ ] T027 [US4] [GĐ1] [Vai B] [~0.5h] Đặt giá trị mặc định của T theo quyết định của Vai A (research.md R-07) — backend/src/cuunan/config.py — DoD: giá trị và ngày duyệt ghi ở research.md; kiểm thử không chứa số phút cứng
+
+**Điểm dừng**: User Story 4 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 7: User Story 5 — Kiểm thử thuộc tính trên chuỗi chuyển ngẫu nhiên [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: 1.000 chuỗi chuyển ngẫu nhiên, hạt giống cố định, kiểm I1, I2, I6 và số bản ghi; không thêm phụ thuộc (research.md R-03).
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine_property.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T028 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh chuỗi chuyển bằng random.Random với hạt giống từ CUUNAN_PROPERTY_SEED và kiểm thử AC-F01-04 với bộ kiểm bất biến độc lập — backend/tests/test_state_machine_property.py — DoD: test_random_walks_keep_invariants chạy 1.000 chuỗi; khi hỏng in hạt giống và chuỗi bước
+- [ ] T029 [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F01-18 (phủ mọi chuyển và mọi dạng tác nhân) và AC-F01-20 (cùng hạt giống cho cùng kết quả, đo thời gian) — backend/tests/test_state_machine_property.py — DoD: test_random_walks_cover_all_transitions và test_random_walks_are_reproducible có trong tệp
+- [ ] T030 [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F01-19: gỡ tạm kiểm tra I1 bằng monkeypatch thì bộ kiểm báo vi phạm — backend/tests/test_state_machine_property.py — DoD: test_property_check_detects_removed_guard xanh, chứng minh bộ kiểm không gọi lại check_invariants
+
+### Cài đặt
+
+- [ ] T031 [US5] [GĐ1] [Vai B] [~2h] Sửa các vi phạm mà kiểm thử thuộc tính tìm ra (nếu có) và giữ thời gian chạy trong ngưỡng — backend/src/cuunan/domain/state_machine.py — DoD: T028, T029 xanh trên CI; thời gian ≤ 10 giây [Mục tiêu] ghi vào mục Hiện trạng
+
+**Điểm dừng**: User Story 5 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 8: User Story 6 — Siết máy trạng thái: lối ra khỏi leo thang, bảng tác nhân, khóa gán, ghi nguyên tử [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: 26 chuyển, bảng tác nhân, khóa gán lúc chạy, ghi nhật ký nguyên tử; người chỉ huy có thao tác leo thang và trả về hàng chờ.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_state_machine.py tests/test_center_flow.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T032 [P] [US6] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F01-21: người chỉ huy trả ESCALATED về TRIAGED, người đóng ESCALATED sang RESOLVED, hệ thống bị từ chối — backend/tests/test_state_machine.py — DoD: test_escalated_has_human_exits đỏ trên mã hiện tại
+- [ ] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Viết kiểm thử tham số hóa AC-F01-22 trên mọi cặp chuyển và bảy dạng tác nhân theo data-model.md mục 2.1 — backend/tests/test_state_machine.py — DoD: test_actor_matrix đỏ trên mã hiện tại
+- [ ] T034 [P] [US6] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F01-23: gán thẳng incident.state ngoài hàm chuyển ném lỗi AG5 và trạng thái không đổi — backend/tests/test_state_machine.py — DoD: test_direct_state_assignment_raises đỏ trên mã hiện tại
+- [ ] T035 [P] [US6] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F01-24 với kho nhật ký giả ném lỗi khi ghi — backend/tests/test_state_machine.py — DoD: test_failed_ledger_append_keeps_state đỏ trên mã hiện tại (state_machine.py:86 đổi trước dòng 89)
+
+### Cài đặt
+
+- [ ] T036 [US6] [GĐ1] [Vai B] [~1h] Thêm hai chuyển ESCALATED sang TRIAGED và ESCALATED sang RESOLVED vào ALLOWED sau khi Vai A duyệt — backend/src/cuunan/domain/state_machine.py — DoD: phần hàm chuyển của T032 xanh; test_every_state_has_rules_and_all_reachable_from_received xanh
+- [ ] T037 [US6] [GĐ1] [Vai B] [~1.5h] Thao tác escalate, return_to_queue, resolve_escalated của bộ điều phối, mỗi thao tác gọi transition một lần — backend/src/cuunan/service/center.py — DoD: T032 xanh; bản ghi mang mã và vai trò người làm
+- [ ] T038 [US6] [GĐ1] [Vai B] [~1h] Ba endpoint leo thang, trả về hàng chờ, đóng theo contracts/http-state-surface.md mục 3 — backend/src/cuunan/api/main.py — DoD: kiểm thử API trả 403 cho truc_xa ở endpoint leo thang; pnpm gen:api sinh lại kiểu
+- [ ] T039 [US6] [GĐ1] [Vai B] [~3h] Bảng ALLOWED_ACTORS cho 26 chuyển và kiểm trong check_invariants — backend/src/cuunan/domain/state_machine.py — DoD: T033 xanh; toàn bộ test_center_flow.py xanh; kiểm thử cũ dùng SYSTEM cho chuyển chỉ dành cho người (ví dụ test_i2_confirmed_requires_successful_callback) được sửa sang tác nhân người
+- [ ] T040 [US6] [GĐ1] [Vai B] [~2h] Khóa gán state của Incident lúc chạy, chỉ mở trong transition — backend/src/cuunan/domain/models.py — DoD: T034 xanh; nạp lại sự vụ từ kho vẫn chạy
+- [ ] T041 [US6] [GĐ1] [Vai B] [~0.5h] Ghi nhật ký nguyên tử: khôi phục state và last_update_at khi ledger.append lỗi rồi ném lại — backend/src/cuunan/domain/state_machine.py — DoD: T035 xanh
+- [ ] T042 [US6] [GĐ1] [Vai B] [~0.5h] Cập nhật bảng chuyển 26 dòng và cột tác nhân trong tài liệu kiến trúc; đề nghị Vai A sửa danh mục tính năng — docs/kien-truc/README.md — DoD: số chuyển trong tài liệu khớp ALLOWED
+
+**Điểm dừng**: User Story 6 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 9: User Story 7 — Đủ 15 hợp đồng, hợp đồng nào cũng có kiểm tra ngữ nghĩa [GĐ1] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: kiểm kê 15 hợp đồng; mỗi hợp đồng có kiểm tra ngữ nghĩa và ca sai nghĩa.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T043 [US7] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F01-25 kiểm kê 15 tên hợp đồng, cấm trường lạ và một ca sai nghĩa cho mỗi hợp đồng — backend/tests/test_models.py — DoD: test_contract_inventory đỏ ở các hợp đồng chưa có kiểm tra; SitRep và CAPAlert đánh dấu chờ F17
+
+### Cài đặt
+
+- [ ] T044 [US7] [GĐ1] [Vai B] [~2h] Kiểm tra ngữ nghĩa cho Incident, ProposedAction, PolicyVerdict, DecisionLogEntry theo data-model.md mục 4 — backend/src/cuunan/domain/models.py — DoD: phần tương ứng của T043 xanh; toàn bộ kiểm thử xanh
+- [ ] T045 [US7] [GĐ1] [Vai B] [~1h] Kiểm tra ngữ nghĩa cho Assignment, CitizenMessage — backend/src/cuunan/domain/models.py — DoD: T043 xanh trừ hai hợp đồng chờ F17
+
+**Điểm dừng**: User Story 7 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 10: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T046 [GĐ0] [Vai A] [~0.5h] Ghi khai báo dùng AI cho phần spec và mã GĐ0 của F01; ghi không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F01 ngày 10/12 và 11/12
+- [ ] T047 [GĐ0] [Vai E] [~0.5h] Chạy kiểm chứng quickstart các bước 1 đến 4 ở chế độ OFFLINE — specs/001-domain-state-machine/quickstart.md — DoD: mọi lệnh cho kết quả như mong đợi; chỉ số phát lại S1 ghi vào mục Hiện trạng
+- [ ] T048 [GĐ0] [Vai B] [~0.5h] Cập nhật mục Hiện trạng của spec và đánh dấu việc xong kèm bằng chứng trước giờ đóng băng — specs/001-domain-state-machine/spec.md — DoD: python tools/check_specs.py specs/001-domain-state-machine không có lỗi
+- [ ] T049 [GĐ1] [Vai A] [~0.5h] Ghi khai báo dùng AI cho phần GĐ1 của F01 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F01 giai đoạn GĐ1
+
+---
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối): giữ sàn P1
+(US3) → P1 thiếu đội (US1, T006, T007, T009, T010, T011) → vùng hoạt động (US2) → gán thẳng trạng thái (T005, T008)
+→ ca khóa hồi quy (T004, T025, T050).
+
+- T020 · Vai E · ~0.5h · kiểm thử đơn vị keep_p1_floor
+- T021 · Vai E · ~0.5h · kiểm thử luồng xếp lại không hạ P1
+- T022 · Vai B · ~1h · hàm keep_p1_floor
+- T023 · Vai B · ~0.5h · _retriage gọi keep_p1_floor
+- T006 · Vai E · ~0.5h · kiểm thử chỉ chỉ huy vào ESCALATED
+- T007 · Vai E · ~1h · kiểm thử luồng P1 thiếu đội ở lại hàng chờ, một cảnh báo
+- T009 · Vai B · ~0.5h · điều kiện ESCALATED trong check_invariants
+- T010 · Vai B · ~1h · sửa step_propose bỏ tự leo thang, ghi cảnh báo thiếu đội
+- T011 · Vai D · ~0.5h · thông báo nổi P1_KHONG_DU_DOI
+- T013 · Vai E · ~0.5h · kiểm thử tọa độ ngoài vùng
+- T014 · Vai E · ~0.5h · kiểm thử ghim ngoài vùng thành NEED_INFO
+- T016 · Vai B · ~1.5h · OperatingArea và kiểm vùng trong hợp đồng
+- T017 · Vai B · ~0.5h · ghim của người trực có ngữ cảnh vùng
+- T018 · Vai D · ~1h · bước định vị gạt tọa độ ngoài vùng
+- T005 · Vai E · ~0.5h · kiểm thử tĩnh gán thẳng trạng thái
+- T008 · Vai B · ~0.5h · sự vụ mới bắt đầu ở RECEIVED
+- T004 · Vai E · ~0.5h · kiểm thử TRIAGED sang ASSIGNED
+- T025 · Vai E · ~0.5h · kiểm thử đúng một cảnh báo P1 quá hạn
+- T050 · Vai E · ~0.5h · kiểm thử nội dung bản ghi hạ P1 của người
+- T046 · Vai A · ~0.5h · khai báo AI
+- T047 · Vai E · ~0.5h · quickstart OFFLINE
+- T048 · Vai B · ~0.5h · cập nhật Hiện trạng
+
+Tải theo vai: Vai B 6h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 14h cho 22 việc. Phần không được cắt (ba lỗi an
+toàn: T020–T023, T006, T007, T009, T010) là 6h, trong đó Vai B 3h. Vai B còn việc GĐ0 ở F02, F03,
+F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt theo thứ tự ưu tiên ở trên.
+
+### GĐ1 (13/12 → 07/01)
+
+- T027 · Vai B · ~0.5h · chốt giá trị T theo quyết định Vai A
+- T028 · Vai E · ~2h · bộ sinh và kiểm thử thuộc tính
+- T029 · Vai E · ~1h · kiểm thử phủ chuyển và tái lập
+- T030 · Vai E · ~1h · kiểm thử bộ kiểm phát hiện kiểm tra bị gỡ
+- T031 · Vai B · ~2h · sửa vi phạm tìm ra, giữ thời gian chạy
+- T032 · Vai E · ~1h · kiểm thử lối ra khỏi ESCALATED
+- T033 · Vai E · ~1h · kiểm thử bảng tác nhân
+- T034 · Vai E · ~0.5h · kiểm thử khóa gán lúc chạy
+- T035 · Vai E · ~0.5h · kiểm thử ghi nhật ký nguyên tử
+- T036 · Vai B · ~1h · hai chuyển mới khỏi ESCALATED
+- T037 · Vai B · ~1.5h · thao tác của bộ điều phối
+- T038 · Vai B · ~1h · ba endpoint
+- T039 · Vai B · ~3h · bảng ALLOWED_ACTORS
+- T040 · Vai B · ~2h · khóa gán state lúc chạy
+- T041 · Vai B · ~0.5h · ghi nhật ký nguyên tử
+- T042 · Vai B · ~0.5h · tài liệu kiến trúc 26 chuyển
+- T043 · Vai E · ~1h · kiểm thử kiểm kê 15 hợp đồng
+- T044 · Vai B · ~2h · kiểm tra ngữ nghĩa cho bốn hợp đồng
+- T045 · Vai B · ~1h · kiểm tra ngữ nghĩa cho hai hợp đồng
+- T049 · Vai A · ~0.5h · khai báo AI GĐ1
+
+Tải theo vai: Vai B 15h, Vai E 8h, Vai A 0,5h; tổng 23,5h cho 20 việc. Thứ tự: tuần 1 US5 (T028 → T031), tuần 2
+US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7 và T027.
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F01-01 | `backend/tests/test_state_machine.py::test_triaged_to_assigned_rejected_without_ledger_entry`; `backend/tests/test_state_machine.py::test_illegal_transition_rejected` | T004 |
+| AC-F01-02 | `backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule` | T012 |
+| AC-F01-03 | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back`; `backend/tests/test_models.py::TestExtractedRequest::test_missing_location_and_contact_are_flagged` | T013 |
+| AC-F01-04 | `backend/tests/test_state_machine_property.py::test_random_walks_keep_invariants` | T028 |
+| AC-F01-05 | `backend/tests/test_state_machine.py::test_i1_only_commander_assigns` | T003 |
+| AC-F01-06 | `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | T003 |
+| AC-F01-07 | `backend/tests/test_state_machine.py::test_i6_only_humans_reject` | T003 |
+| AC-F01-08 | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | T003 |
+| AC-F01-09 | `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine` | T005 |
+| AC-F01-10 | `backend/tests/test_state_machine.py::test_only_commander_escalates`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` | T006, T007, T010 |
+| AC-F01-11 | `backend/tests/test_models.py::test_out_of_area_coordinates_rejected_with_ask_back` | T013 |
+| AC-F01-12 | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` | T014 |
+| AC-F01-13 | `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | T012 |
+| AC-F01-14 | `backend/tests/test_state_machine.py::test_keep_p1_floor_unit`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1` | T020, T021 |
+| AC-F01-15 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; `backend/tests/test_center_flow.py::test_priority_override_ledger_records_actor_levels_reason` | T019, T050 |
+| AC-F01-16 | `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once`; `backend/tests/test_state_machine.py::test_i4_p1_overdue` | T025 |
+| AC-F01-17 | `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` | T024 |
+| AC-F01-18 | `backend/tests/test_state_machine_property.py::test_random_walks_cover_all_transitions` | T029 |
+| AC-F01-19 | `backend/tests/test_state_machine_property.py::test_property_check_detects_removed_guard` | T030 |
+| AC-F01-20 | `backend/tests/test_state_machine_property.py::test_random_walks_are_reproducible` | T029 |
+| AC-F01-21 | `backend/tests/test_state_machine.py::test_escalated_has_human_exits` | T032 |
+| AC-F01-22 | `backend/tests/test_state_machine.py::test_actor_matrix` | T033 |
+| AC-F01-23 | `backend/tests/test_state_machine.py::test_direct_state_assignment_raises` | T034 |
+| AC-F01-24 | `backend/tests/test_state_machine.py::test_failed_ledger_append_keeps_state` | T035 |
+| AC-F01-25 | `backend/tests/test_models.py::test_contract_inventory`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` | T043 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1–2**: không có việc mở; T001, T002 đã xong.
+- **User Story 1**: không phụ thuộc story khác của F01. T009 và T010 vào cùng một commit. Tên loại cảnh báo `P1_KHONG_DU_DOI` được đề nghị cho F03 trong góp ý duyệt PR #7 (F03 dùng lại bản sửa này cho kiểm thử đề xuất lại). T011 cần T010. F14 làm phần hiển thị đầy đủ.
+- **User Story 2**: T017 và T018 cần T016. T018 chạm `geo/locate.py` (F08); Vai D đối chiếu với nhánh feat/goong-geo trước khi gộp để tránh xung đột. Nhánh đó sửa `service/center.py` khá nhiều (đang làm), nên T008, T010, T017, T023 rebase lên nhánh đó nếu nhánh gộp trước.
+- **User Story 3**: T023 cần T022. Không phụ thuộc US1, US2; nên làm đầu tiên vì rủi ro demo cao nhất. Phối hợp F11 (chủ: Tiến): spec F11 tham chiếu T023, không sửa `_retriage` lần thứ hai.
+- **User Story 4**: T025 độc lập; T027 chờ quyết định của Vai A.
+- **User Story 5**: cần US1 xong (điều kiện `ESCALATED`) để bộ kiểm độc lập không báo nhầm; T031 cần T028, T029.
+- **User Story 6**: T036 cần Vai A duyệt 26 chuyển; T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ 26 dòng; T040 độc lập; T041 độc lập.
+- **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+Sáng 11/12, ba người cùng lúc:
+  Vai E: T020, T021 (test_state_machine.py, test_center_flow.py) rồi T006, T007, T013, T014, T050
+  Vai B: T022 → T023 → T009 + T010 (một commit) → T016 → T017 → T008
+  Vai D: T018 (geo/locate.py) sau khi T016 có giá trị OperatingArea; T011 (web/src/lib/events.tsx) sau T010
+GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và T041 chạm hai tệp khác nhau.
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. Làm khối "Trước 16:00 11/12" theo thứ tự ở mục Lịch, mỗi việc ≤ 4h, commit nhỏ; cắt theo thứ tự ưu tiên đã ghi nếu thiếu giờ.
+2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2), bắt đầu bằng kiểm thử thuộc tính vì nó soi lỗi cho các việc còn lại.
+3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Chạy `python tools/check_specs.py specs/001-domain-state-machine` trước khi mở pull request.
+- Không sửa phần gợi ý địa chỉ trực tuyến: đang làm — nhánh feat/goong-geo.
