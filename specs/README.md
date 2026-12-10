@@ -2,7 +2,8 @@
 
 **Cập nhật**: 10/12/2026, 09:30. **Nhánh**: `docs/speckit-specs` (tách từ `feat/khung-du-an`, PR #5).
 **Đối chiếu mã**: commit `f79e2cc`, đọc mã và kiểm thử, không chạy bộ kiểm thử (máy thiếu bộ nhớ). Hai nhánh sửa lỗi
-GĐ0 được đối chiếu riêng ở mục 4.2 (`fix/gd0-an-toan` đã gộp ở `756a361`, PR #46; `fix/gd0-ban-do-demo` là PR #47).
+GĐ0 được đối chiếu riêng ở mục 4.2 (`fix/gd0-an-toan` đã gộp ở `756a361`, PR #46; `fix/gd0-ban-do-demo` đã gộp ở
+`d2cbf13`, PR #47).
 **Mốc**: đóng băng mã 16:00 ngày 11/12/2026; Vòng Loại 12/12/2026 (demo OFFLINE); GĐ1 từ 13/12/2026 tới 07/01/2027;
 Chung kết 08/01/2027.
 
@@ -211,8 +212,16 @@ trong `tasks.md` của từng spec. Ba lỗi an toàn luôn đi trước mọi v
 
 ### 4.2 Việc đã có mã trên hai nhánh sửa GĐ0
 
-Hai nhánh tách từ `f79e2cc`. `fix/gd0-an-toan` đã gộp vào `feat/khung-du-an` ở merge commit `756a361` (PR #46, 10/12); `fix/gd0-ban-do-demo` đã đẩy, là PR #47, chưa gộp. Cột cuối ghi trạng thái quyết định theo mục 8.1. Cột giữa là việc có thể đóng **sau khi chủ việc đối chiếu DoD**
-(chạy đúng kiểm thử ghi trong dòng việc), không đóng tự động.
+Hai nhánh tách từ `f79e2cc`, cả hai đã gộp vào `feat/khung-du-an` tối 10/12: `fix/gd0-an-toan` ở merge commit `756a361`
+(PR #46), `fix/gd0-ban-do-demo` ở merge commit `d2cbf13` (PR #47). Cùng tối gộp thêm:
+
+- PR #27 (`ece166c`): việc Vai C của Luân;
+- PR #31 (`6d3957b`): kiểm thử Vai E, mang theo PR #50 (`bf15af0`) của Hiếu Yuto cho F13 T008, T009;
+- PR #28 (`b7f7eb8`): nhà cung cấp LLM tương thích OpenAI cho F07.
+
+`feat/khung-du-an` đang ở `d2cbf13`; CI xanh cả bốn job (gồm `pytest` và `pnpm test`). PR #49 (Vai D trước đóng băng
+mã) chưa gộp. Cột cuối ghi trạng thái quyết định theo mục 8.1. Cột giữa là việc có thể đóng **sau khi chủ việc đối
+chiếu DoD** (chạy đúng kiểm thử ghi trong dòng việc), không đóng tự động. Kết quả đối chiếu ngày 11/12 ghi dưới bảng.
 
 | Nhánh và commit | Việc trong spec | Lệch spec, cần quyết |
 |---|---|---|
@@ -230,6 +239,37 @@ Hai nhánh tách từ `f79e2cc`. `fix/gd0-an-toan` đã gộp vào `feat/khung-d
 | `fix/gd0-ban-do-demo` a96c5f4, 461ea68, 51421b9, 610b4d5, bc3a8ac, fc8d80e, 2dbda12, 6c8266d, e1658dd | F12 T019, T021; F18 T025; F04 T015 (một phần); xác nhận phiếu trước "Đã an toàn" của F15 (PR #8) | D6: Xong (nút ở PR #47) |
 | `fix/gd0-ban-do-demo` 4d9b144, 2dc678a, 569a5fb, a093343 | F27 T013, T014 (một phần) | Không |
 | `fix/gd0-ban-do-demo` 8c2dfce | Sổ tay demo 12/12, dùng cho buổi diễn tập ở bước 10 | Không |
+
+**Kết quả đối chiếu DoD trên `d2cbf13` (11/12, đọc mã và kiểm thử, đối chiếu CI; không chạy lại bộ kiểm thử).** Chỉ
+gồm các gói trên nhánh này; việc của F01, F02, F18 (như F01 T018, F18 T025) ghi trên nhánh spec của gói đó.
+
+- Đã đánh `[x]`:
+  - F12 T017, F14 T012 (từ 10/12).
+  - F12 T021, T033. Bằng chứng là kiểm thử script `web/test/overdue.test.mjs`, `web/test/map-clusters.test.mjs`, chạy
+    trong CI bằng `pnpm test`. Hai tệp này thay cho ca trình duyệt của T014, T028; hai việc kiểm thử trình duyệt đó
+    vẫn mở.
+  - F13 T008, T009 (PR #50). T009 chạy thường, không còn xfail.
+- Chưa đạt DoD, giữ mở:
+  - F12 T019: còn kiểm tay quickstart.md bước 5 trong buổi diễn tập. Đây là điều kiện của cổng CC-11.
+    `web/test/live-stream.test.mjs` khóa hồi quy.
+  - F12 T032: đã khóa khung và mức thu nhỏ; nền cắt đúng khung (`web/test/basemap.test.mjs`). Chưa tắt lớp ranh giới,
+    nhãn tên biển và địa danh đảo của nền.
+  - F12 T034: PR #47 vẽ vòng theo `uncertainty_m` máy chủ gửi, là bán kính riêng của từng xã chứ không cố định 3 km.
+    Chú thích khác chữ của việc, chú thích "khớp backend" ở `web/src/lib/vocab.ts` còn nguyên, và chưa thấy lời báo
+    cho F17 trên PR #9. Cách làm này gần với T036 (GĐ1); chủ F12 quyết viết lại T034 theo hợp đồng C2 hay giữ mở.
+  - F14 T017: grep "ma trận tính sẵn" trong `web/src` không còn kết quả, typecheck xanh. Còn kiểm tay quickstart.md
+    bước 5, làm trong buổi diễn tập.
+  - F14 T009: kiểm thử của T006 đã có trên `feat` (PR #31) và xanh. Còn thiếu ghi chép tra tài liệu bộ giải; chữ của
+    việc còn tả trọng số, trong khi mã giải theo tầng.
+  - F14 T010: chưa có ngưỡng tầm với 80 km, trường `unassigned_reasons` và ba kiểm thử có tên trong DoD.
+  - F04 T014: lệnh dừng chưa trả `stopping`; chưa từ chối khi giờ gốc của kịch bản sớm hơn bản ghi mới nhất. Hai
+    kiểm thử của T013 chưa có.
+  - F08 T017: khối vị trí của chi tiết sự vụ chưa có `precise`.
+  - F27 T013, T014: chưa có tệp khởi động pilot riêng, `infra/offline/demo.env` và `llm_cache_seed_path`.
+  - F08 T018, F04 T015: phần còn lại nằm ở PR #49.
+- Có mã hoặc kiểm thử trên `feat` nhưng không thuộc danh sách đối chiếu lần này: phần Vai C của PR #27; F13 T023,
+  F14 T006 của PR #31. Chủ việc đối chiếu DoD rồi đánh `[x]`. F14 T006 vướng cùng điều kiện "đỏ trên mã hiện tại" như
+  F01 T007, nên Vai A quyết.
 
 Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/goong-geo`; spec không đặc tả lại phần đó. Mặc định gộp sau
 12/12 (D8).
@@ -261,6 +301,8 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
   - Đối chiếu DoD rồi đánh `[x]` kèm bằng chứng cho việc đã có trên nhánh: F01 T009, T010, T016, T017; F02 T029;
     F04 T014; F08 T017; F12 T017; F14 T009, T010, T012; F18 T018, T024; F27 T013, T014 (2h). F02 T029 và F18 T018:
     chưa đạt DoD; Vai A chọn (a) hoặc (b), xem mục Hiện trạng của spec F02 (nhánh `spec/F02-decision-ledger`) và ghi chú dưới T018 trong `tasks.md` của F18.
+    Đã đối chiếu 10/12 (bình luận trên #40) và 11/12 trên `d2cbf13` (dưới bảng mục 4.2): đã đánh F01 T009, T010, T016,
+    T017, F12 T017, F14 T012, F18 T024; các việc còn lại trong danh sách chưa đạt DoD.
   - F14 T011, T013 (1h). F27 T021 (0,5h). F07 T008, bộ đệm chịu được tệp hỏng (1h). F18 T017, vai trò của POL-001 và
     POL-005 (1h).
 - Nếu còn giờ: F02 T003, T004, T024, T025 (người duyệt trong nhật ký, 3h); F12 T018, T026 (1,5h); F10 T010 (0,5h);
@@ -272,6 +314,10 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
 **Vai C: AI, xử lý ngôn ngữ** (việc mở 48h; bắt buộc khoảng 13,5h)
 
 - Bắt buộc:
+  - PR #27 (`ece166c`) đã gộp tối 10/12 với phần mã của nhóm việc dưới; việc nào đã làm, việc nào chưa ghi ở mô tả
+    PR #27. Commit `994ceeb` (F07 T003, T007) đã có trên `feat/khung-du-an`, nên vế "F07 T007 và `994ceeb` đã gộp" trong
+    điều kiện làm nóng bộ đệm của D5 đã đạt. Chủ từng việc đối chiếu DoD rồi đánh `[x]`; trên nhánh này chưa việc nào
+    trong nhóm được đánh.
   - F07 T014, T017: mô hình một mình không làm mất P1 (2,5h).
   - F18 T011, T016 (1,5h); F11 T009 (0,5h); F04 T017 (1h): khóa lỗi an toàn 1 ở ba tầng.
   - F07 T003, T005, T007: khóa bộ đệm theo lời nhắc và lược đồ, phát lại S1 khi chặn mạng (3h). T007 phải gộp trước
@@ -288,11 +334,15 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
 
 - Bắt buộc:
   - Đẩy, gộp `fix/gd0-ban-do-demo` và đối chiếu: F12 T019, T021, T032, T033, T034; F14 T017; F18 T025; F08 T018;
-    F04 T015 (một phần); F01 T018 (2,5h).
-  - Cảnh báo P1 thiếu đội trên bàn trực: F01 T011, F14 T014 (1,5h).
-  - Ẩn "Đổi mức", "Duyệt" với vai ngoài `truc_xa`, `chi_huy` (giám khảo sẽ thử): F13 T011, T013 (2h).
-  - Kiểm phía người của sàn P1: F13 T008, T009 (1h). Móc kiểm thử bản đồ: F12 T002 (0,5h). Bảng bằng chứng: F12 T027
-    (1,5h).
+    F04 T015 (một phần); F01 T018 (2,5h). Gộp xong tối 10/12: PR #47, `d2cbf13`. Đối chiếu 11/12: đã đánh F12 T021,
+    T033; F12 T019, T032, T034 và F14 T017 chưa đạt DoD (lý do dưới bảng mục 4.2); F08 T018, F04 T015 còn phần ở
+    PR #49; F18 T025, F01 T018 đối chiếu trên nhánh spec của F18, F01.
+  - Cảnh báo P1 thiếu đội trên bàn trực: F01 T011, F14 T014 (1,5h). Đang ở PR #49, chưa gộp.
+  - Ẩn "Đổi mức", "Duyệt" với vai ngoài `truc_xa`, `chi_huy` (giám khảo sẽ thử): F13 T011, T013 (2h). Đang ở PR #49,
+    chưa gộp.
+  - Kiểm phía người của sàn P1: F13 T008, T009 (1h). Xong: PR #50 (`bf15af0`), vào `feat/khung-du-an` qua PR #31;
+    đã đánh `[x]` ngày 11/12. Móc kiểm thử bản đồ: F12 T002 (0,5h). Bảng bằng chứng: F12 T027 (1,5h). Hai việc này
+    đang ở PR #49, chưa gộp.
 - Nếu còn giờ: F10 T011, T018 (2h); F09 T015, T018 (1,5h); F08 T012, T034 (1,5h; F08 T008, T016 có mã ứng viên trên
   nhánh an toàn); F02 T005, T028 (1h); F13 T017, T020 (1h).
 - Dời sang tuần 13–19/12: F22 T008, T009 (3h, theo cổng F22 T001); F09 T021, T025 (1,5h, đi cùng tách khỏi sự vụ).
@@ -300,7 +350,9 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
 **Vai E: dữ liệu, kiểm thử** (việc mở 89h; bắt buộc khoảng 16,5h; quá tải nặng nhất)
 
 - Bắt buộc:
-  - Kiểm thử ba lỗi an toàn: F01 T006, T007, T020, T021; F13 T023; F14 T006, T008 (5,5h).
+  - Kiểm thử ba lỗi an toàn: F01 T006, T007, T020, T021; F13 T023; F14 T006, T008 (5,5h). PR #31 (`6d3957b`) đã gộp
+    tối 10/12 với kiểm thử cho F01 T006, T007, T013, T014, T020, T021, F13 T023, F14 T006 và F27 T030; chủ việc đối
+    chiếu DoD rồi đánh `[x]`. F14 T008 chưa có trên `feat/khung-du-an` (chưa có `test_field_input_p1_gets_the_only_team`).
   - Tọa độ ngoài địa bàn: F01 T013, T014 (1h). Tải bản tin cảnh báo khi không có danh tính hoặc sai vai: F18 T022 (1h).
   - Làm nóng bộ đệm S1: F07 T010 (2h). Tải nền ngoại tuyến: F12 T001 (1h).
   - Kiểm thử lát cắt ba lượt: F27 T030 (1,5h). Chạy bộ ca và hai tin gõ trực tiếp: F07 T019, T020 (1,5h).
@@ -521,7 +573,8 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 
 **F22**
 - Lớp minh họa có vào demo 12/12 không (cổng phạm vi, F22 T001): **mặc định đề xuất là cắt, Vai A xác nhận lúc 12:00
-  ngày 11/12.** Chỉ giữ khi khối bản đồ GĐ0 của F12 đã xong: T032, T033, T034 (cả ba nằm trên PR #47, chưa gộp) và
+  ngày 11/12.** Chỉ giữ khi khối bản đồ GĐ0 của F12 đã xong: T032, T033, T034 (cả ba đã gộp ở PR #47, `d2cbf13`; đối
+  chiếu DoD 11/12 mới đạt T033, xem dưới bảng mục 4.2) và
   F12 T001 (nền ngoại tuyến trên laptop demo). Kể cả khi xong, User Story 1 của F22 (T004–T009) cần khoảng 7h trong lúc
   Vai E chạy buổi diễn tập 13:00–16:00. Khi cắt: User Story 1, T004–T009 và T027 đổi nhãn sang GĐ1; T002, T003 chuyển
   sang tuần đầu GĐ1.
