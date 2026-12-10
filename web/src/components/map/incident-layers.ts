@@ -75,7 +75,7 @@ const TAG_OFFSET = [
 const SINGLE: FilterSpecification = ["!", ["has", "point_count"]];
 const CLOSED_FADE = (closed: number) => ["case", ["get", "closed"], closed, 1] as ExpressionSpecification;
 
-/** Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, nhãn P1, vòng chọn. */
+/** Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, vòng chọn, nhãn P1. */
 export function incidentLayers(): LayerSpecification[] {
   return [
     {
@@ -118,20 +118,6 @@ export function incidentLayers(): LayerSpecification[] {
       },
     },
     {
-      id: "inc-p1-tag",
-      type: "symbol",
-      source: INCIDENT_SOURCE,
-      // Chấm đơn P1 còn mở, hoặc nhóm có ít nhất một P1 còn mở (hạng cao nhất là P1).
-      filter: ["==", ["coalesce", ["get", "top"], ["get", "rank"]], MARKER_RANK.P1],
-      layout: {
-        "icon-image": P1_TAG_IMAGE,
-        "icon-anchor": "bottom-left",
-        "icon-offset": TAG_OFFSET,
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-      },
-    },
-    {
       id: "inc-selected-halo",
       type: "circle",
       source: SELECTED_SOURCE,
@@ -151,6 +137,21 @@ export function incidentLayers(): LayerSpecification[] {
         "circle-radius": SELECT_RING_RADIUS + 1.25,
         "circle-stroke-color": MAP_COLORS.ink,
         "circle-stroke-width": 2.5,
+      },
+    },
+    {
+      id: "inc-p1-tag",
+      type: "symbol",
+      source: INCIDENT_SOURCE,
+      // Chấm đơn P1 còn mở, hoặc nhóm có ít nhất một P1 còn mở (hạng cao nhất là P1). Vẽ trên cùng, trên cả vòng
+      // chọn, để chữ "P1" không bao giờ bị che.
+      filter: ["==", ["coalesce", ["get", "top"], ["get", "rank"]], MARKER_RANK.P1],
+      layout: {
+        "icon-image": P1_TAG_IMAGE,
+        "icon-anchor": "bottom-left",
+        "icon-offset": TAG_OFFSET,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
       },
     },
   ];

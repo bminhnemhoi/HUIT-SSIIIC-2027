@@ -213,6 +213,8 @@ describe("gom cụm sự vụ trên bản đồ", () => {
     const [sx] = layout(TAG_LAYER, "icon-offset", cluster([p1, p2]));
     const [lx] = layout(TAG_LAYER, "icon-offset", cluster(Array.from({ length: 120 }, () => p1)));
     assert.ok(lx > sx);
+    // Nhãn nằm ngay góc dấu nhóm, nơi vòng chọn đi qua: phải vẽ trên cùng để vòng chọn không cắt mất chữ "P1".
+    assert.equal(incidentLayers().at(-1).id, TAG_LAYER);
   });
 
   test("chấm đơn và nhóm tách lớp; bấm được cả chấm, nhóm và nhãn P1", () => {
