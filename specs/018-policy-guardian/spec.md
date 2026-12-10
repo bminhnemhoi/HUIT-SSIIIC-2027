@@ -466,9 +466,9 @@ trống kế tiếp: **POL-024**.
 | POL-018 | Bản tổng quan quốc gia chỉ chứa số đếm theo xã và tỉnh; chặn trường cấm và dữ liệu cá nhân | `XUAT_TONG_QUAN_QUOC_GIA` (mới) | F33 (PR #37, T099) | GĐ2+ | Cấp ngày 10/12 |
 | POL-019 | Gửi đối tác theo chín điều kiện có thứ tự của F36; chiều đẩy cần người chỉ huy duyệt | `GUI_DOI_TAC` (mới) | F36 (PR #44, T081) | GĐ2+ | Cấp ngày 10/12 |
 | POL-020 | Chỉ bật hay quay về bản phát hành mô hình đã qua cổng đánh giá, do người đúng vai (hội đồng mô hình; quay về: cả người chỉ huy đang trực) | `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (mới) | F37 (PR #51, T094) | GĐ2+ | Cấp ngày 10/12 |
-| POL-021 | Tin đồng hành chỉ gửi khi là câu trả lời cho tin đến của cùng người trong cửa sổ trả lời (24 giờ `[Mục tiêu]`), tin trạng thái tới người thân có đăng ký đang theo dõi, hoặc tin vòng người thân cho yêu cầu đã xác minh; không gửi chủ động | `GUI_TIN_DAN` có `companion` | F42 (PR #52, T025; kiểm thử T010) | GĐ2+ | Cấp ngày 11/12; tệp `pol_021_tin_dong_hanh.py` |
-| POL-022 | Kích hoạt gói vùng luôn cần người duyệt; chặn khi gói thiếu điều kiện: từ khóa tính mạng của một ngôn ngữ, duyệt của đối tác, lời nhắc, cổng đánh giá theo ngôn ngữ, loại gói, giấy phép tệp dữ liệu, đổi nước khi còn sự vụ mở, lưu trong nước | `KICH_HOAT_GOI_VUNG` (mới) | F43 (PR #57, T082; hành động ở T081) | GĐ2+ | Cấp ngày 11/12; tệp `pol_022_locale_activation.py` |
-| POL-023 | Gọi mô hình đám mây theo luật dữ liệu của gói vùng: gói cấm chuyển ra ngoài thì chỉ cho máy chủ đặt ở nước của gói, thiếu vùng coi như nước ngoài; gói chỉ cho văn bản đã che hoặc cho phép thì để POL-003 quyết | `GOI_LLM_DAM_MAY` thêm `provider`, `region`, `step` | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py`; trả `reason_code` (data-model.md mục 2, T060) |
+| POL-021 | Tin dùng mẫu đồng hành chỉ gửi khi mẫu dùng được (bản đã duyệt đúng phiên bản, có duyệt y tế nếu là mẫu y tế, chưa quá hạn rà, xã của người nhận chưa tắt mẫu) và có căn cứ: trả lời tin đến của chính người nhận trong cửa sổ trả lời (24 giờ `[Mục tiêu]`), tin trạng thái tới người thân có đăng ký đang theo dõi, hoặc tin vòng người thân cho yêu cầu đã xác minh; không gửi chủ động. Chỉ trả `CHAN` hoặc `CHO_PHEP` | `GUI_TIN_DAN` có `template_id` thuộc danh mục đồng hành (bộ nạp đặt `companion_kind`; luật không dựa vào cờ `companion` do bên gọi gửi) | F42 (PR #52, T025; kiểm thử T010) | GĐ2+ | Cấp ngày 11/12; tệp `pol_021_companion_reply_only.py` |
+| POL-022 | Chỉ kích hoạt hay quay về gói vùng khi tác nhân là con người; khi kích hoạt, người duyệt khác người đề nghị; lưới tính mạng của gói đích không hẹp hơn gói đang chạy, hoặc hẹp hơn nhưng gói đích đã qua cổng trên bộ ca tính mạng hiện hành cho đúng mã băm và có lý do; đích quay về đã từng chạy và không chứa thành phần đã bị thu hồi; không còn mã chặn nào (thiếu từ khóa tính mạng của một ngôn ngữ, duyệt của đối tác, lời nhắc trong bản phát hành, cổng theo ngôn ngữ, loại gói, giấy phép tệp dữ liệu, đổi nước khi còn sự vụ mở, lưu trữ trong nước khi gói đòi). Chỉ trả `CHAN` hoặc `CHO_PHEP` | `KICH_HOAT_GOI_VUNG` (mới) với `operation` ∈ {`activate`, `rollback`}, dựng lúc người duyệt bấm duyệt | F43 (PR #57, T082; giá trị hành động của T081 vào cùng PR) | GĐ2+ | Cấp ngày 11/12; tệp `pol_022_locale_activation.py`; trả `reason_code` |
+| POL-023 | Gọi mô hình đám mây chỉ khi bên nhận có trong danh sách bên nhận đã duyệt của gói vùng đang chạy (`data_rules.processors`, mỗi mục có căn cứ chuyển dữ liệu); gói cấm chuyển ra nước ngoài thì chỉ cho bên nhận đặt ở nước của gói. Không đọc văn bản tin: việc che dữ liệu cá nhân vẫn là của POL-003 | `GOI_LLM_DAM_MAY` (có sẵn); ngữ cảnh do bộ nạp đặt từ gói đang chạy và cấu hình thật của máy khách, không từ biến vùng do bên gọi khai | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py`; trả `reason_code` (data-model.md mục 2, T060) |
 
 - Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
   luật thêm giá trị đó trong cùng PR với luật, chủ F01 duyệt (spec F01, data-model.md mục 1.7, việc T061 và T062
@@ -481,19 +481,20 @@ trống kế tiếp: **POL-024**.
 - Khi nhánh tích hợp bản đồ gộp, POL-007 vào bộ luật cùng một phiên bản mới; không dùng lại phiên bản
   `policy-2026.12.10` của nhánh đó, vì phiên bản này đã gắn với bộ luật trước lần đổi số POL-011 (nhánh tích
   hợp hiện ở `policy-2026.12.10.2`).
-- POL-021 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin. Luật đăng ký trong `RULES`
-  theo thứ tự mã nên POL-021 chạy sau POL-002 như F42 xin (câu hỏi Q6); dù vậy cổng gộp theo thứ hạng, nên thứ tự
-  không đổi kết quả. POL-023 chạy cạnh POL-003 trên cùng `GOI_LLM_DAM_MAY` và không thay POL-003. Giá trị
-  `KICH_HOAT_GOI_VUNG` vào danh sách hành động trong cùng PR với POL-022 (F43 T081, T082).
-- POL-021 đến POL-023 theo contracts/rule-module.md mục 1: luật là hàm thuần, không đọc kho, cấu hình, gói vùng
-  hay đồng hồ, và `reason_vi` là câu cố định. Trạng thái các luật này cần (tin đến và giờ nhận, đăng ký người thân,
-  yêu cầu đã xác minh cho POL-021; kết quả cổng theo ngôn ngữ, giấy phép tệp, sự vụ mở cho POL-022; `cross_border`
-  và mã nước của gói đang chạy cho POL-023) do bên gọi đặt vào `payload`, bộ nạp ngữ cảnh (T036) ghi đè từ kho.
-  Không tiêm giao diện `CompanionLookup` vào luật như F42 contracts/companion-router.md mục 6 đang viết.
-- `PolicyVerdict` không có chỗ cho danh sách mã chặn `blocking` của POL-022 (F43 contracts/activation-and-approval.md
-  mục 2). Danh sách nằm ở `LocaleActivation` và bản ghi `LOCALE:*` của F43; luật trả một kết luận. Kết quả
-  `HOI_NGUOI` của POL-022 đi theo luồng duyệt của F43 (một `quan_tri_trien_khai` khác người đề nghị), không vào hàng
-  chờ của người chỉ huy (T043).
+- POL-021 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin; tin đồng hành mang đủ khóa của
+  `GUI_TIN_DAN` ở data-model.md mục 1.1. Cổng gộp theo thứ hạng nên thứ tự giữa POL-002 và POL-021 không đổi kết
+  quả; F42 bỏ yêu cầu "chạy sau POL-002". POL-023 chạy cạnh POL-003 trên cùng `GOI_LLM_DAM_MAY` và không thay
+  POL-003. Giá trị `KICH_HOAT_GOI_VUNG` vào danh sách hành động trong cùng PR với POL-022 (F43 T081 gộp vào T082).
+- POL-020 đến POL-023 theo contracts/rule-module.md mục 1: luật là hàm thuần, chỉ đọc `ProposedAction`, không đọc kho,
+  cấu hình, gói vùng hay đồng hồ, và `reason_vi` là câu cố định. Ngữ cảnh do bộ nạp (T036) đặt vào `payload`, ghi đè
+  giá trị bên gọi gửi (FR-016); tên khóa ở data-model.md mục 1.1. Bộ nạp đọc kho của tính năng chủ qua một hàm chỉ đọc
+  do tính năng đó viết (F37-T094, F42-T025, F43-T082, F43-T102), như cách nạp `plan_status`. Không tiêm giao diện vào
+  luật (`ReleaseFacts` của F37, `CompanionLookup` của F42). Thiếu khóa ngữ cảnh thì không bao giờ `CHO_PHEP` (FR-014).
+- POL-022 không trả `HOI_NGUOI`. `ProposedAction` `KICH_HOAT_GOI_VUNG` được dựng lúc một `quan_tri_trien_khai` khác
+  người đề nghị bấm duyệt, nên bước duyệt của F43 đã xong khi luật chạy; hàng chờ của người chỉ huy (FR-020, T043)
+  không dính tới gói vùng. Danh sách mã chặn cho màn hình (`blocking`) do F43 tính bằng chính hàm chỉ đọc mà bộ nạp
+  dùng để đặt khóa `blocking_codes`; `PolicyVerdict` không mang danh sách. Thu hồi duyệt của đối tác không phải
+  `ProposedAction`: người duyệt rút chữ ký của chính mình, không luật nào chặn việc đó.
 - Sổ ở `docs/POLICY.md` hiện ghi số trống kế tiếp là POL-012; T051 chép bảng này vào đó.
 
 ## Hành vi theo chế độ vận hành

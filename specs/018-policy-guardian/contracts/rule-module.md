@@ -39,14 +39,14 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
 | POL-018 | Cấp 10/12 — F33, PR #37 T099, GĐ2+ | tên tạm `pol_national_export.py` đổi thành `pol_018_national_export.py` (hành động mới `XUAT_TONG_QUAN_QUOC_GIA`) |
 | POL-019 | Cấp 10/12 — F36, PR #44 T081, GĐ2+ | tên tạm `pol_gui_doi_tac.py` đổi thành `pol_019_gui_doi_tac.py` (hành động mới `GUI_DOI_TAC`, chín dòng ở contracts/partner-adapters.md mục 6 của F36) |
 | POL-020 | Cấp 10/12 — F37, PR #51 T094, GĐ2+ | tên tạm `pol_phat_hanh_mo_hinh.py` đổi thành `pol_020_model_release.py` (hành động mới `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`; thứ tự kiểm ở contracts/activation-and-policy.md mục 3 của F37) |
-| POL-021 | Cấp 11/12 — F42, PR #52 T025, GĐ2+ | tên tạm `pol_tin_dong_hanh.py` đổi thành `pol_021_tin_dong_hanh.py` (`GUI_TIN_DAN` có `companion`; bảng ở contracts/companion-router.md mục 6 của F42) |
-| POL-022 | Cấp 11/12 — F43, PR #57 T082, GĐ2+ | tên tạm `pol_locale_activation.py`, mã tạm `POL-LOCALE-ACT`, đổi thành `pol_022_locale_activation.py` (hành động mới `KICH_HOAT_GOI_VUNG`, F43 T081; điều kiện ở contracts/activation-and-approval.md mục 2 của F43) |
-| POL-023 | Cấp 11/12 — F43, PR #57 T102, GĐ2+ | tên tạm `pol_data_transfer.py`, mã tạm `POL-DATA-XFER`, đổi thành `pol_023_data_transfer.py` (`GOI_LLM_DAM_MAY` thêm `provider`, `region`, `step`; bảng ở contracts/data-transfer.md mục 2 của F43) |
+| POL-021 | Cấp 11/12 — F42, PR #52 T025, GĐ2+ | tên tạm `pol_tin_dong_hanh.py` đổi thành `pol_021_companion_reply_only.py` (`GUI_TIN_DAN` có `template_id` thuộc danh mục đồng hành; ba khóa do bộ nạp đặt ở data-model.md mục 1.1; bảng cặp cho phép ở contracts/companion-router.md mục 6 của F42) |
+| POL-022 | Cấp 11/12 — F43, PR #57 T082, GĐ2+ | tên tạm `pol_locale_activation.py`, mã tạm `POL-LOCALE-ACT`, đổi thành `pol_022_locale_activation.py` (hành động mới `KICH_HOAT_GOI_VUNG` có `operation`, F43 T081 gộp vào T082; khóa do bộ nạp đặt ở data-model.md mục 1.1; chỉ `CHAN` hoặc `CHO_PHEP`) |
+| POL-023 | Cấp 11/12 — F43, PR #57 T102, GĐ2+ | tên tạm `pol_data_transfer.py`, mã tạm `POL-DATA-XFER`, đổi thành `pol_023_data_transfer.py` (`GOI_LLM_DAM_MAY` có sẵn; `processor_id`, `region`, `cross_border`, `pack_country` do bộ nạp đặt, data-model.md mục 1.1; không đọc `text`) |
 
 Số trống kế tiếp: POL-024. Ý định từng luật, tính năng chủ và giai đoạn ở `spec.md` mục "Sổ mã luật". Mã đã cấp
 không dùng lại cho luật khác, kể cả khi luật bị gỡ hay PR xin số bị đóng. Tên tệp theo mục 1
 (`pol_NNN_<ten_ngan>.py`), nên tệp tên tạm của các PR trên đổi khi viết luật; tệp kiểm thử theo mục 4 cũng mang số
-(ví dụ `test_pol_021_tin_dong_hanh.py`). Mã tạm như `POL-LOCALE-ACT` không dùng được làm `RULE_ID`, vì `rule_id`
+(ví dụ `test_pol_021_companion_reply_only.py`). Mã tạm như `POL-LOCALE-ACT` không dùng được làm `RULE_ID`, vì `rule_id`
 phải là "POL-" kèm ba chữ số (data-model.md mục 2).
 
 ## 3. Luật mới

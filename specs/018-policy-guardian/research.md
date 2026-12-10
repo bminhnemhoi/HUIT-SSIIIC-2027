@@ -27,6 +27,10 @@ Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc
 - **Cấp số ngày 11/12 (#40 mục 4)**: F42 (#52, câu hỏi Q6) nhận POL-021 cho luật tin đồng hành. F43 (#57, câu hỏi Q6)
   nhận POL-022 cho luật kích hoạt gói vùng và POL-023 cho luật chuyển dữ liệu ra nước ngoài; mã tạm `POL-LOCALE-ACT`,
   `POL-DATA-XFER` của F43 bỏ. Số trống kế tiếp là POL-024.
+  Ý định và ngữ cảnh của ba luật chốt theo nhận xét của chủ F18 trên #52 và #57: luật chỉ đọc khóa do bộ nạp đặt
+  (data-model.md mục 1.1), không đọc kho hay đồng hồ; POL-021 áp theo `template_id` thuộc danh mục đồng hành, không theo
+  cờ bên gọi gửi; POL-022 chỉ trả `CHAN` hoặc `CHO_PHEP` vì hành động được dựng lúc người duyệt bấm; POL-023 đọc bên nhận
+  đã duyệt của gói (`data_rules.processors`) thay cho vùng do biến môi trường tự khai.
 
 ## R2. Hệ thống tự hạ P1 khi xếp lại mức
 
