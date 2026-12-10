@@ -349,8 +349,9 @@ F16 (PR #24), F17 (PR #9), F26 (PR #11), F35 (PR #39), F36 (PR #44), F37 (PR #51
   - Gói `XA` (mã nước dành cho người dùng tự đặt theo ISO 3166) chỉ ở `backend/tests/locale/fixtures/XA/`, loại `test`. Mọi giá trị khác `VN`: ngôn
     ngữ `vi-XA` (giả); số khẩn cấp `0000`; múi giờ `Pacific/Chatham` (UTC+12:45, lệch 45 phút để lộ chỗ tính giờ tròn); định dạng ngày năm-tháng-ngày;
     lãnh thổ khung quanh quần đảo Chatham; kênh chỉ `telegram`; luật dữ liệu `deny`.
-  - Ngôn ngữ thử `vi-XA`: chuỗi của `vi-VN` bọc trong `⟦ ⟧`, kéo dài 40% bằng ký tự `·`. Bảng từ khóa của `vi-XA` là bảng `vi-VN` có tiền tố `xa` mỗi
-    từ, để lưới an toàn chỉ bắt được tin của kịch bản thử viết bằng từ có tiền tố.
+  - Gói có hai ngôn ngữ: `vi-XA` (mặc định) và `en-XA`. Chuỗi của `vi-XA` là chuỗi `vi-VN` bọc trong `⟦ ⟧`, kéo dài 40% bằng ký tự `·`. Bảng từ khóa
+    của `vi-XA` là bảng `vi-VN` có tiền tố `xa` mỗi từ; `en-XA` có bảng nhỏ (khoảng 20 mẫu tiếng Anh có tiền tố `xb`) và thiếu bản của hai mẫu tin.
+    Nhờ vậy gói thử được lưới an toàn nhiều ngôn ngữ, tin trộn hai ngôn ngữ, CAP nhiều khối và mẫu thiếu bản ngay ở đợt 1, trước khi có gói `ID`.
   - Kiểm thử chống viết cứng: chạy kịch bản thử 10 tin với gói `XA`, tìm trong mọi đầu ra (tin gửi, CAP, báo cáo, nhật ký, phản hồi API) các chuỗi
     `112`, `+84`, `Asia/Ho_Chi_Minh`, `vi-VN`, và danh sách 30 từ tiếng Việt thường gặp trên giao diện; thấy là đỏ.
 - **Lý do**: một gói khác Việt Nam ở mọi giá trị là cách rẻ nhất để tìm mọi chỗ còn viết cứng, trước khi có đối tác.
@@ -420,16 +421,16 @@ F16 (PR #24), F17 (PR #9), F26 (PR #11), F35 (PR #39), F36 (PR #44), F37 (PR #51
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | Chọn Indonesia cho gói mô phỏng có hợp với hướng đi thị trường của đề án mục 10.7 không | Vai A (Minh Ngô, Tiến) | Soạn gói `ID` mô phỏng; mọi phần dùng chung không phụ thuộc nước được chọn ([[T:id-pack-manifest]]) |
-| Q2 | Dữ liệu đơn vị hành chính của Indonesia (Kepmendagri) dùng trong sản phẩm có giấy phép rõ không | Vai A, tư vấn pháp lý của nhóm | Dùng cây tổng hợp cho gói mô phỏng; chỉ thay bằng dữ liệu thật sau khi có trả lời ([[T:id-admin-tree]]) |
-| Q3 | Ai giữ vai `doi_tac_ban_dia` cho gói `VN`; duyệt mẫu hiện có của F16 có được chép thành duyệt của gói phiên bản 1 không | Vai A, chủ F16 (Hiếu Nguyễn) | Chép duyệt của F16 với ghi chú nguồn; phiên bản sau duyệt qua màn mới ([[T:vn-approvals-import]]) |
-| Q4 | F01: thêm `KICH_HOAT_GOI_VUNG` vào `ProposedAction`; `in_vietnam` thành `in_territory` | Chủ F01 (Minh Ngô) | Hàm bọc trong `locale/`, giữ tên cũ làm bí danh ([[T:territory-check]], [[T:activation-action]]) |
-| Q5 | F02: trường `locale_pack` trong phần băm nối chuỗi | Chủ F02 (Minh Ngô) | Ghi vào `payload["locale_pack"]` tới khi có trường ([[T:ledger-locale-field]]) |
-| Q6 | F18: số cho luật "kích hoạt gói vùng" và luật "chuyển dữ liệu"; trường `reason_code` | Chủ F18 (Minh Ngô) | Tên tạm `POL-LOCALE-ACT`, `POL-DATA-XFER` trong mã ([[T:policy-activation]], [[T:policy-transfer]]) |
-| Q7 | F16: `MessageTemplate.bodies` theo ngôn ngữ thay `body_vi`, `sms`; dòng cuối có khe `{emergency}` | Chủ F16 (Hiếu Nguyễn) | `comms/templates.py` đọc thành phần `templates` của gói, giữ `body_vi` làm bí danh của `bodies["vi-VN"]` ([[T:templates-runtime]]) |
-| Q8 | F26: vai `quan_tri_trien_khai`, `doi_tac_ban_dia` và quyền | Chủ F26 (Hiếu Ngô) | Hằng vai trong `locale/roles.py`, nối vào F26 khi gộp ([[T:roles]]) |
-| Q9 | F37: tên lời nhắc theo ngôn ngữ (`extract.<thẻ>`); chạy bóng nhận cặp (bản phát hành, gói) | Chủ F37 (Minh Ngô) | Bộ chọn lời nhắc trong `locale/`, đọc thành phần `prompt` có tên theo ngôn ngữ ([[T:prompt-by-language]], [[T:shadow-pack]]) |
-| Q10 | F28: đọc `data_rules` cho đánh giá tác động và hồ sơ minh bạch | Chủ F28 (Luân) | Hàm `data_rules_summary()` trả đúng các mục F28 đang ghi ([[T:dpia-summary]]) |
-| Q11 | F35: dải "Mô phỏng" và nút gọi không bấm được dùng chung cờ `run_mode == drill` | Chủ F35 (Luân) | Đọc cờ của F35 nếu có, không thì cờ loại gói ([[T:drill-label]]) |
-| Q12 | F30: bot hỏi ngôn ngữ ở tin đầu khi gói có nhiều ngôn ngữ | Chủ F30 (Hiếu Nguyễn) | Mẫu hỏi ngôn ngữ trong gói, chỉ chạy ở bản giả lập kênh ([[T:bot-language-prompt]]) |
-| Q13 | F09: bảng từ của gộp trùng thành thành phần `dedup_words` | Chủ F09 (Luân) | Đọc bảng từ gói, giữ hằng số tới khi ba lớp đối chiếu xanh ([[T:dedup-words-runtime]]) |
+| Q1 | Chọn Indonesia cho gói mô phỏng có hợp với hướng đi thị trường của đề án mục 10.7 không | Vai A (Minh Ngô, Tiến) | Soạn gói `ID` mô phỏng; mọi phần dùng chung không phụ thuộc nước được chọn (T126) |
+| Q2 | Dữ liệu đơn vị hành chính của Indonesia (Kepmendagri) dùng trong sản phẩm có giấy phép rõ không | Vai A, tư vấn pháp lý của nhóm | Dùng cây tổng hợp cho gói mô phỏng; chỉ thay bằng dữ liệu thật sau khi có trả lời (T129) |
+| Q3 | Ai giữ vai `doi_tac_ban_dia` cho gói `VN`; duyệt mẫu hiện có của F16 có được chép thành duyệt của gói phiên bản 1 không | Vai A, chủ F16 (Hiếu Nguyễn) | Chép duyệt của F16 với ghi chú nguồn; phiên bản sau duyệt qua màn mới (T089) |
+| Q4 | F01: thêm `KICH_HOAT_GOI_VUNG` vào `ProposedAction`; `in_vietnam` thành `in_territory` | Chủ F01 (Minh Ngô) | Hàm bọc trong `locale/`, giữ tên cũ làm bí danh (T030, T081) |
+| Q5 | F02: trường `locale_pack` trong phần băm nối chuỗi | Chủ F02 (Minh Ngô) | Ghi vào `payload["locale_pack"]` tới khi có trường (T016) |
+| Q6 | F18: số cho luật "kích hoạt gói vùng" và luật "chuyển dữ liệu"; trường `reason_code` | Chủ F18 (Minh Ngô) | Tên tạm `POL-LOCALE-ACT`, `POL-DATA-XFER` trong mã (T082, T102) |
+| Q7 | F16: `MessageTemplate.bodies` theo ngôn ngữ thay `body_vi`, `sms`; dòng cuối có khe `{emergency}` | Chủ F16 (Hiếu Nguyễn) | `comms/templates.py` đọc thành phần `templates` của gói, giữ `body_vi` làm bí danh của `bodies["vi-VN"]` (T053) |
+| Q8 | F26: vai `quan_tri_trien_khai`, `doi_tac_ban_dia` và quyền | Chủ F26 (Hiếu Ngô) | Hằng vai trong `locale/roles.py`, nối vào F26 khi gộp (T018) |
+| Q9 | F37: tên lời nhắc theo ngôn ngữ (`extract.<thẻ>`); chạy bóng nhận cặp (bản phát hành, gói) | Chủ F37 (Minh Ngô) | Bộ chọn lời nhắc trong `locale/`, đọc thành phần `prompt` có tên theo ngôn ngữ (T069, T095) |
+| Q10 | F28: đọc `data_rules` cho đánh giá tác động và hồ sơ minh bạch | Chủ F28 (Luân) | Hàm `data_rules_summary()` trả đúng các mục F28 đang ghi (T107) |
+| Q11 | F35: dải "Mô phỏng" và nút gọi không bấm được dùng chung cờ `run_mode == drill` | Chủ F35 (Luân) | Đọc cờ của F35 nếu có, không thì cờ loại gói (T096) |
+| Q12 | F30: bot hỏi ngôn ngữ ở tin đầu khi gói có nhiều ngôn ngữ | Chủ F30 (Hiếu Nguyễn) | Mẫu hỏi ngôn ngữ trong gói, chỉ chạy ở bản giả lập kênh (T115) |
+| Q13 | F09: bảng từ của gộp trùng thành thành phần `dedup_words` | Chủ F09 (Luân) | Đọc bảng từ gói, giữ hằng số tới khi ba lớp đối chiếu xanh (T028) |

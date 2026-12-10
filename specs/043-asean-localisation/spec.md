@@ -502,32 +502,32 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F43-01 | Chưa | Mọi giá trị phụ thuộc nước viết cứng trong mã: bảng từ khóa `backend/src/cuunan/extraction/rules.py:22,97,168-174`, bảng teencode `backend/src/cuunan/nlp/normalize.py:19-50`, bảng từ của gộp trùng `backend/src/cuunan/fusion/dedup.py:30-47`; đã có phát lại S1 có chỉ số `backend/tests/test_replay.py::test_s1_scenario_safety_bar` | — |
-| AC-F43-02 | Chưa | Chuỗi giao diện viết thẳng trong thành phần và trong `web/src/lib/vocab.ts`; trang đặt cứng ngôn ngữ `web/src/app/layout.tsx:23` | — |
-| AC-F43-03 | Một phần | Sàn P1 chạy trên mã nguy hiểm, không phụ thuộc ngôn ngữ `backend/src/cuunan/triage/scoring.py:75,192-202`; bảng từ khóa chỉ có tiếng Việt `backend/src/cuunan/extraction/rules.py:22,97,248` | — |
-| AC-F43-04 | Chưa | — | — |
-| AC-F43-05 | Chưa | Đã có che số trước khi gọi mô hình `backend/src/cuunan/nlp/normalize.py:131`; chưa có kiểm luật dữ liệu theo nước; nhà cung cấp đám mây cấu hình ở `backend/src/cuunan/config.py:46-50` | — |
-| AC-F43-06 | Chưa | Số 112 viết cứng `backend/src/cuunan/comms/templates.py:14`, `web/src/app/(public)/layout.tsx:12-15`; danh sách kênh cố định `backend/src/cuunan/domain/enums.py:8-14` | — |
-| AC-F43-07 | Chưa | Quy tắc số điện thoại Việt Nam `backend/src/cuunan/nlp/normalize.py:14`; mẫu tin `backend/src/cuunan/comms/templates.py:16-23` | — |
-| AC-F43-08 | Chưa | Bản ghi nhật ký có phiên bản bộ quy tắc và mô hình, chưa có mã gói `backend/src/cuunan/ledger/ledger.py:61-82` | — |
-| AC-F43-09 | Một phần | Khung tọa độ Việt Nam cố định `backend/src/cuunan/domain/models.py:36-48`, dùng cho vị trí tin và đội `backend/src/cuunan/domain/models.py:96,246` | — |
-| AC-F43-10 | Chưa | Múi giờ và định dạng Việt Nam cố định `web/src/lib/format.ts:2-13,74` | — |
-| AC-F43-11 | Chưa | Tin cho người dân chỉ có một trường tiếng Việt `backend/src/cuunan/domain/models.py:291` | — |
-| AC-F43-12 | Chưa | Cảnh báo CAP có một khối ngôn ngữ tiếng Việt `backend/src/cuunan/reports/cap.py:67`; chuỗi báo cáo tiếng Việt `backend/src/cuunan/reports/sitrep.py:54-65` | — |
-| AC-F43-13 | Chưa | — | — |
-| AC-F43-14 | Chưa | — | — |
-| AC-F43-15 | Chưa | Lời nhắc trích xuất một ngôn ngữ `backend/src/cuunan/extraction/llm.py:21-23` | — |
-| AC-F43-16 | Một phần | Bộ giải địa chỉ Việt Nam với bảng tên cũ `backend/src/cuunan/geo/admin.py:103-116,357`; mẫu thôn xóm `backend/src/cuunan/geo/locate.py:18-19`; tỉnh hoạt động trong cấu hình `backend/src/cuunan/config.py:55-58` | — |
-| AC-F43-17 | Chưa | Quy tắc che chỉ bắt số Việt Nam `backend/src/cuunan/nlp/normalize.py:14,131`; luật POL-003 có mẫu số Việt Nam riêng `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12` | — |
-| AC-F43-18 | Chưa | Bộ ca đánh giá một ngôn ngữ `eval/cases/tiep-nhan.yaml` | — |
-| AC-F43-19 | Chưa | — | — |
-| AC-F43-20 | Chưa | — | — |
-| AC-F43-21 | Chưa | — | — |
-| AC-F43-22 | Chưa | — | — |
-| AC-F43-23 | Chưa | — | — |
-| AC-F43-24 | Một phần | Văn bản đã che là thứ duy nhất gửi mô hình đám mây (bất biến AG6) `backend/src/cuunan/nlp/normalize.py:131`; chưa có kiểm thử đối chiếu sau khi tách | — |
-| AC-F43-25 | Chưa | — | — |
-| AC-F43-26 | Chưa | Nút gọi 112 luôn bấm được `web/src/app/(public)/layout.tsx:12` | — |
-| AC-F43-27 | Chưa | Mọi mẫu có dòng tin tự động và số 112 cố định `backend/src/cuunan/comms/templates.py:14,40` | — |
-| AC-F43-28 | Chưa | Bộ kiểm giấy phép chỉ quét phụ thuộc phần mềm `tools/check_licenses.py` | — |
-| AC-F43-29 | Chưa | — | — |
+| AC-F43-01 | Chưa | Mọi giá trị phụ thuộc nước viết cứng trong mã: bảng từ khóa `backend/src/cuunan/extraction/rules.py:22,97,168-174`, bảng teencode `backend/src/cuunan/nlp/normalize.py:19-50`, bảng từ của gộp trùng `backend/src/cuunan/fusion/dedup.py:30-47`; đã có phát lại S1 có chỉ số `backend/tests/test_replay.py::test_s1_scenario_safety_bar` | T021, T024, T026, T027, T031, T035 |
+| AC-F43-02 | Chưa | Chuỗi giao diện viết thẳng trong thành phần và trong `web/src/lib/vocab.ts`; trang đặt cứng ngôn ngữ `web/src/app/layout.tsx:23` | T036, T043, T044, T045, T046, T047, T048, T049 |
+| AC-F43-03 | Một phần | Sàn P1 chạy trên mã nguy hiểm, không phụ thuộc ngôn ngữ `backend/src/cuunan/triage/scoring.py:75,192-202`; bảng từ khóa chỉ có tiếng Việt `backend/src/cuunan/extraction/rules.py:22,97,248` | T015, T062, T067, T068 |
+| AC-F43-04 | Chưa | — | T072, T081, T082, T090 |
+| AC-F43-05 | Chưa | Đã có che số trước khi gọi mô hình `backend/src/cuunan/nlp/normalize.py:131`; chưa có kiểm luật dữ liệu theo nước; nhà cung cấp đám mây cấu hình ở `backend/src/cuunan/config.py:46-50` | T097, T101, T102, T103 |
+| AC-F43-06 | Chưa | Số 112 viết cứng `backend/src/cuunan/comms/templates.py:14`, `web/src/app/(public)/layout.tsx:12-15`; danh sách kênh cố định `backend/src/cuunan/domain/enums.py:8-14` | T108, T112, T113 |
+| AC-F43-07 | Chưa | Quy tắc số điện thoại Việt Nam `backend/src/cuunan/nlp/normalize.py:14`; mẫu tin `backend/src/cuunan/comms/templates.py:16-23` | T020, T024, T025 |
+| AC-F43-08 | Chưa | Bản ghi nhật ký có phiên bản bộ quy tắc và mô hình, chưa có mã gói `backend/src/cuunan/ledger/ledger.py:61-82` | T010, T016, T022, T032 |
+| AC-F43-09 | Một phần | Khung tọa độ Việt Nam cố định `backend/src/cuunan/domain/models.py:36-48`, dùng cho vị trí tin và đội `backend/src/cuunan/domain/models.py:96,246` | T023, T030 |
+| AC-F43-10 | Chưa | Múi giờ và định dạng Việt Nam cố định `web/src/lib/format.ts:2-13,74` | T037, T050 |
+| AC-F43-11 | Chưa | Tin cho người dân chỉ có một trường tiếng Việt `backend/src/cuunan/domain/models.py:291` | T038, T052, T053, T054, T056 |
+| AC-F43-12 | Chưa | Cảnh báo CAP có một khối ngôn ngữ tiếng Việt `backend/src/cuunan/reports/cap.py:67`; chuỗi báo cáo tiếng Việt `backend/src/cuunan/reports/sitrep.py:54-65` | T039, T058, T059 |
+| AC-F43-13 | Chưa | — | T040, T055 |
+| AC-F43-14 | Chưa | — | T063, T068 |
+| AC-F43-15 | Chưa | Lời nhắc trích xuất một ngôn ngữ `backend/src/cuunan/extraction/llm.py:21-23` | T064, T069 |
+| AC-F43-16 | Một phần | Bộ giải địa chỉ Việt Nam với bảng tên cũ `backend/src/cuunan/geo/admin.py:103-116,357`; mẫu thôn xóm `backend/src/cuunan/geo/locate.py:18-19`; tỉnh hoạt động trong cấu hình `backend/src/cuunan/config.py:55-58` | T029, T065, T070 |
+| AC-F43-17 | Chưa | Quy tắc che chỉ bắt số Việt Nam `backend/src/cuunan/nlp/normalize.py:14,131`; luật POL-003 có mẫu số Việt Nam riêng `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12` | T066, T071 |
+| AC-F43-18 | Chưa | Bộ ca đánh giá một ngôn ngữ `eval/cases/tiep-nhan.yaml` | T073, T085, T086, T087 |
+| AC-F43-19 | Chưa | — | T074, T080 |
+| AC-F43-20 | Chưa | — | T075, T082, T083 |
+| AC-F43-21 | Chưa | — | T013, T076, T083, T096 |
+| AC-F43-22 | Chưa | — | T077, T084 |
+| AC-F43-23 | Chưa | — | T098, T104 |
+| AC-F43-24 | Một phần | Văn bản đã che là thứ duy nhất gửi mô hình đám mây (bất biến AG6) `backend/src/cuunan/nlp/normalize.py:131`; chưa có kiểm thử đối chiếu sau khi tách | T099, T102, T103 |
+| AC-F43-25 | Chưa | — | T100, T105, T106, T107 |
+| AC-F43-26 | Chưa | Nút gọi 112 luôn bấm được `web/src/app/(public)/layout.tsx:12` | T096, T109, T114 |
+| AC-F43-27 | Chưa | Mọi mẫu có dòng tin tự động và số 112 cố định `backend/src/cuunan/comms/templates.py:14,40` | T053, T110, T112 |
+| AC-F43-28 | Chưa | Bộ kiểm giấy phép chỉ quét phụ thuộc phần mềm `tools/check_licenses.py` | T117, T119 |
+| AC-F43-29 | Chưa | — | T118, T120, T124, T125 |

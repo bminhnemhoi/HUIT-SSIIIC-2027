@@ -305,7 +305,7 @@ Mọi bản ghi của hệ thống (mọi hành động, cũ và mới) mang `lo
 | `data/locales/VN/1/` | Gói `VN` phiên bản 1, sinh bằng `cuunan-locale build-vn` |
 | `data/locales/ID/sim-1/` | Gói Indonesia mô phỏng |
 | `data/scenarios/S-ID-sim-01/` | Kịch bản phát lại tiếng Indonesia tổng hợp |
-| `backend/tests/locale/fixtures/XA/` | Gói thử `XA`, ngôn ngữ `vi-XA` |
+| `backend/tests/locale/fixtures/XA/` | Gói thử `XA`, ngôn ngữ `vi-XA` (mặc định) và `en-XA` |
 | `backend/tests/locale/fixtures/adversarial.txt` | Chuỗi đối kháng cho kiểm an toàn mẫu |
 | `eval/cases/locale/<thẻ>/*.yaml` | Bộ ca theo ngôn ngữ |
 | `web/messages/` | Chuỗi giao diện chép từ gói lúc dựng (`pnpm gen:locale`), kèm `pack.sha256` |

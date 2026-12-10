@@ -17,7 +17,7 @@ chối thì 403 và `AUTH:TU_CHOI`.
 
 Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ `[Mục tiêu]`; vượt thì 429 `RATE_LIMITED`.
 
-## 2. Thao tác và vai (đề nghị chủ F26 thêm, [[T:roles]])
+## 2. Thao tác và vai (đề nghị chủ F26 thêm, T018)
 
 | Thao tác | `truc_xa` | `chi_huy` | `quan_tri` | `quan_tri_trien_khai` (mới) | `doi_tac_ban_dia` (mới) |
 |---|---|---|---|---|---|
