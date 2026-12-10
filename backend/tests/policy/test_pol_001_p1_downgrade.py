@@ -29,3 +29,35 @@ def test_edge_human_without_reason_blocked():
 def test_not_applicable_to_upgrades_or_other_levels():
     assert evaluate(_a(frm="P2", to="P1", kind=ActorKind.SYSTEM, role=None)) is None
     assert evaluate(_a(frm="P1", to="P1")) is None
+
+
+# F18 T012 (AC-F18-07): danh sách đóng chỉ gồm cán bộ trực và người chỉ huy. Vai khác, kể cả vai thêm sau vào Role,
+# người không có vai, hệ thống và mô hình đều bị chặn với lý do nêu hai vai được phép.
+ALLOWED = {Role.TRUC_XA, Role.CHI_HUY}
+
+
+def test_only_operator_or_commander_may_downgrade():
+    from cuunan.ledger import DecisionLedger
+    from cuunan.policy import PolicyEngine
+
+    for role in ALLOWED:
+        assert evaluate(_a(role=role)).verdict == Verdict.CHO_PHEP
+        assert evaluate(_a(role=role, reason=" ")).verdict == Verdict.CHAN  # không lý do: chặn với mọi vai
+    outside = [r for r in Role if r not in ALLOWED]
+    assert {Role.DOI_TRUONG, Role.QUAN_TRI} <= set(outside)
+    for role in [*outside, None]:
+        for to in ("P2", "P3"):
+            v = evaluate(_a(role=role, to=to))
+            assert v.verdict == Verdict.CHAN, role
+            assert v.rule_id == "POL-001"
+            assert "cán bộ trực" in v.reason_vi
+            assert "người chỉ huy" in v.reason_vi
+        ledger = DecisionLedger()
+        decision = PolicyEngine(ledger).check(_a(role=role, to="P3"))
+        assert decision.verdict == Verdict.CHAN
+        assert [e.action for e in ledger] == ["POLICY:CHAN"]  # đúng một bản ghi
+        assert [r["rule_id"] for r in next(iter(ledger)).payload["rules"]] == ["POL-001"]
+    for kind in (ActorKind.SYSTEM, ActorKind.MODEL):
+        assert (
+            evaluate(_a(kind=kind, role=Role.CHI_HUY)).verdict == Verdict.CHAN
+        )  # vai tự khai không cứu được
