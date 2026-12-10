@@ -2,16 +2,26 @@
 
 Usage (system Python with python-pptx 1.0.2 and Pillow):
 
-    python build_slides.py
+    python build_slides.py                      # tracked deck, name tokens {{...}} left visible
+    python build_slides.py --config ../bao-cao/bia.local.json --out <outside git>/SlideVongLoai_DT38_nop.pptx \
+        --script-out <outside git>/KichBanNoi_DT38.md --pdf <outside git>/SlideVongLoai_DT38_nop.pdf
 
-Writes SlideVongLoai_DT38.pptx next to this script. Figures come from ../bao-cao/hinh/.
+Writes SlideVongLoai_DT38.pptx next to this script by default. Figures come from ../bao-cao/hinh/.
 Speaker notes are read from kich-ban-noi.md (sections "## Slide N"), so the spoken script
 has a single source: edit the markdown, then rerun this script.
+
+Measured numbers that may change after the code freeze live in DO below: edit them there only.
+They are filled into the slides, the notes and the filled script. --config fills the name tokens
+(same JSON keys as bao-cao/build_report.py); never commit the filled outputs. --pdf exports through
+PowerPoint (pywin32) and closes PowerPoint afterwards unless it had other presentations open.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -43,6 +53,57 @@ SLIDE_W, SLIDE_H = 13.333, 7.5
 MARGIN = 0.6
 TOTAL = 10
 
+# ----------------------------------------------------------------------------- measured numbers
+# Số đo có thể đổi sau khi chốt mã 16:00 ngày 11/12/2026. Chỉ sửa ở đây rồi chạy lại script: slide 7, 9, ghi chú
+# slide và bản kịch bản đã điền cùng đổi. Trong kich-ban-noi.md các số này viết dạng {{KHOA}}.
+# Nguồn hiện tại: CI run 48609917766 trên feat/khung-du-an c4fa129 (sau khi gộp #61, #60), chạy lúc 00:55 ngày
+# 11/12/2026 giờ Việt Nam. Job backend: pytest -q thu 1.129 ca = 1.125 đạt + 3 xfail + 1 bỏ qua (đếm từ dòng tiến
+# độ), artifact replay-s1.json (cuunan-replay --provider none --json). Job web: pnpm test 148/148.
+# Không ghi số Playwright đầu–cuối: CI không chạy, chỉ có lần chạy tay ngày 10/12 trên bản gộp cũ.
+DO = {
+    "COMMIT": "c4fa129",
+    "NHANH": "feat/khung-du-an",
+    "NGAY_DO": "11/12/2026",
+    "KT_BACKEND_DAT": "1.125",
+    "KT_BACKEND_XFAIL": "3",
+    "KT_WEB_DAT": "148",
+    # Ba nhóm số dưới đổi nếu gộp PR #56 (θ1): lấy lại từ replay-s1.json của commit chốt.
+    "DUNG_MUC": "0,519",  # urgency_accuracy
+    "DUNG_MUC_DEM": "40/77",
+    "CHUYEN_NGUOI": "14,3%",  # abstained_rate
+    "CHUYEN_NGUOI_DEM": "11/77",
+    "NHAT_KY_DONG": "568",  # ledger_entries
+}
+
+# Token tên, cùng khóa với bao-cao/build_report.py. Mặc định để nguyên token; --config ghi đè.
+TOKENS = ["TEN_SAN_PHAM", "TEN_DE_TAI", "GVHD", "SV1", "SV2", "SV3", "SV4", "SV5", "LINK_REPO"]
+REPORT_ONLY = {"MA_COMMIT", "MA_DE_TAI", "NOI_THOI_GIAN", "GIU_DAU_DAGGER"}  # khóa của báo cáo, slide bỏ qua
+
+
+def tok(key: str) -> str:
+    return "{{" + key + "}}"
+
+
+CFG: dict[str, str] = {k: tok(k) for k in TOKENS}
+
+
+def given_name(full: str) -> str:
+    """'Họ Tên Đệm Tên (Nhóm trưởng)' -> 'Tên'."""
+    words = re.sub(r"\(.*?\)", "", full).split()
+    return words[-1] if words else full
+
+
+def fill(s: str) -> str:
+    for k, v in DO.items():
+        s = s.replace(tok(k), v)
+    for k in TOKENS:
+        s = s.replace(tok(k), CFG[k])
+    for n in range(1, 6):
+        sv = CFG[f"SV{n}"]
+        if sv != tok(f"SV{n}") and sv:
+            s = s.replace(tok(f"SV{n}_GOI"), given_name(sv))
+    return s
+
 
 # ----------------------------------------------------------------------------- helpers
 def _runs(para, text, size, color, bold):
@@ -51,7 +112,7 @@ def _runs(para, text, size, color, bold):
         if not part:
             continue
         run = para.add_run()
-        run.text = part
+        run.text = fill(part)
         f = run.font
         f.name = FONT
         f.size = Pt(size)
@@ -297,7 +358,7 @@ def load_notes(md_path: Path) -> dict[int, str]:
                 buf.append(ln.strip())
         body = "\n".join(out)
         body = body.replace("**", "").replace("`", "")
-        notes[n] = body.strip()
+        notes[n] = fill(body.strip())
     return notes
 
 
@@ -376,7 +437,8 @@ def s1_title(prs):
         1.0,
         [
             {
-                "text": "Thành viên: {{SV1}} · {{SV2}} · {{SV3}} · {{SV4}} · {{SV5}}",
+                # Một dòng SV để chuỗi rỗng trong --config thì bỏ khỏi danh sách, như bìa báo cáo.
+                "text": "Thành viên: " + " · ".join(tok(f"SV{n}") for n in range(1, 6) if CFG[f"SV{n}"]),
                 "size": 18,
                 "color": INK,
                 "after": 4,
@@ -868,7 +930,7 @@ def s5_arch(prs):
                 "**POL‑001:** chỉ người hạ được P1, có lý do; **POL‑004:** chỉ chỉ huy giao nhiệm vụ",
                 "**Nhật ký chuỗi băm SHA‑256**, chỉ ghi thêm: sửa một dòng giữa chuỗi là chuỗi báo gãy",
                 "**Che số điện thoại** ngay khi nhận; POL‑003 chặn gửi số chưa che lên LLM đám mây",
-                "**OFFLINE:** 0 kết nối ra ngoài qua 698 yêu cầu API",
+                "**OFFLINE:** 0 kết nối ra ngoài qua 698 yêu cầu API (chạy thử 10/12)",
                 "**4 vai trò**, kiểm quyền ở backend; chưa có đăng nhập (GĐ1)",
             ],
             size=18,
@@ -974,12 +1036,12 @@ def s7_results(prs):
         ["Sự vụ tạo / vàng", "59 / 52", "", "gộp còn thiếu"],
         ["Recall P1: tin / sự vụ", "1,0 / 1,0", "22/22 · 14/14", "S1: không sót P1"],
         ["Precision P1: tin / sự vụ", "0,55 / 0,667", "", "báo dư P1"],
-        ["Đúng mức", "0,519", "40/77 tin", "ca chờ người tính sai"],
-        ["Chuyển người duyệt", "14,3%", "11/77 tin", "không tự quyết"],
+        ["Đúng mức", "{{DUNG_MUC}}", "{{DUNG_MUC_DEM}} tin", "ca chờ người tính sai"],
+        ["Chuyển người duyệt", "{{CHUYEN_NGUOI}}", "{{CHUYEN_NGUOI_DEM}} tin", "không tự quyết"],
         ["Gộp trùng P / R / F1", "0,958 / 0,59 / 0,73", "23/24 · 23/39 cặp", "ít gộp nhầm, sót cặp"],
         ["Xã đúng / giải được", "0,955 / 0,87", "", ""],
         ["Nhóm dễ tổn thương F1", "0,868", "", ""],
-        ["Nhật ký chuỗi băm", "hợp lệ", "", ""],
+        ["Nhật ký chuỗi băm", "hợp lệ", "{{NHAT_KY_DONG}} dòng", ""],
     ]
     c = PP_ALIGN.CENTER
     table(
@@ -998,28 +1060,39 @@ def s7_results(prs):
     text(
         s,
         MARGIN,
-        6.16,
+        6.14,
         8.65,
-        0.72,
+        0.8,
         [
             {
-                "text": "**Chưa so với làm tay:** đường chuẩn người làm tay đo ở GĐ1 "
-                "(chỉ số: thời gian tới người chịu trách nhiệm)",
+                "text": "**Chưa so với làm tay:** đường chuẩn người làm tay đo ở GĐ1",
                 "size": 16,
                 "color": MUTED,
                 "line": 1.0,
-            }
+                "after": 3,
+            },
+            {
+                "text": "Đo bằng CI trên commit {{COMMIT}} ({{NHANH}}), {{NGAY_DO}}: pytest, pnpm test, "
+                "cuunan-replay --provider none",
+                "size": 12,
+                "color": MUTED,
+                "line": 1.0,
+            },
         ],
         margin=0.0,
     )
     stats = [
-        ("721 · 142 · 2", "kiểm thử đạt (10/12): backend, web, đầu–cuối", 1.3),
-        ("0", "kết nối ra ngoài qua 698 yêu cầu API; trình duyệt: 0", 1.3),
+        (
+            "{{KT_BACKEND_DAT}} · {{KT_WEB_DAT}}",
+            "kiểm thử đạt: backend (thêm {{KT_BACKEND_XFAIL}} ca xfail chờ việc), web",
+            1.15,
+        ),
+        ("0", "kết nối ra ngoài qua 698 yêu cầu API; trình duyệt: 0 (chạy thử 10/12)", 1.45),
         (
             "9",
             "lỗi an toàn tìm ra khi dò 139 tin tổng hợp (AI viết, gửi qua API), đã sửa cả 9. "
             "Kiểm hồi quy, không phải độ chính xác",
-            1.92,
+            1.85,
         ),
     ]
     y = 2.27
@@ -1180,7 +1253,7 @@ def s9_roadmap(prs):
             [
                 "S1 chạy đầu–cuối OFFLINE",
                 "7 luật chính sách, nhật ký chuỗi băm",
-                "721 + 142 kiểm thử đạt",
+                "{{KT_BACKEND_DAT}} + {{KT_WEB_DAT}} kiểm thử đạt",
             ],
         ),
         (
@@ -1246,14 +1319,14 @@ def s9_roadmap(prs):
                 {"text": when, "size": 16, "color": WHITE if done else INK},
             ],
         )
-        text(s, x, 2.82, w, 2.95, bullets(items, size=18, after=5), margin=0.05)
+        text(s, x, 2.82, w, 2.4, bullets(items, size=16, after=5), margin=0.05)
         x += w + gap
     box(
         s,
         MARGIN,
-        5.82,
+        5.35,
         SLIDE_W - 2 * MARGIN,
-        1.08,
+        1.55,
         fill=PANEL,
         margin=0.15,
         paras=[
@@ -1263,12 +1336,16 @@ def s9_roadmap(prs):
                 "after": 3,
             },
             {
-                "text": "Việc GĐ1 ước lượng 961,5 giờ, sức đội 520–780 giờ [Mục tiêu]: đã xếp sẵn thứ tự cắt.",
+                "text": "Việc GĐ1 của 21 gói đã rà ước lượng 961,5 giờ, sức đội 520–780 giờ [Mục tiêu]: "
+                "đã xếp sẵn thứ tự cắt.",
                 "size": 18,
                 "after": 3,
             },
             {
-                "text": "Đặc tả Spec Kit: 21/28 tính năng đã có đặc tả, kế hoạch và danh sách việc.",
+                # Đếm 11/12 trên các nhánh spec/*: 42 thư mục specs/NNN-* có đủ spec.md, plan.md, tasks.md
+                # (F01–F28 và 14 tính năng mở rộng); chưa gộp vào nhánh tích hợp.
+                "text": "Spec Kit: 28/28 tính năng lõi và 14 tính năng mở rộng đã có đặc tả, kế hoạch và "
+                "danh sách việc (PR nháp, chờ gộp).",
                 "size": 18,
             },
         ],
@@ -1335,7 +1412,50 @@ def s10_end(prs):
     return s
 
 
-def main():
+def export_pdf(pptx_path: Path, pdf_path: Path) -> None:
+    """Export through PowerPoint; quit it afterwards unless the user had other presentations open."""
+    import win32com.client  # pywin32, only needed for --pdf
+
+    app = win32com.client.Dispatch("PowerPoint.Application")
+    try:
+        pres = app.Presentations.Open(str(pptx_path.resolve()), True, False, False)  # read-only, no window
+        try:
+            pres.SaveAs(str(pdf_path.resolve()), 32)  # ppSaveAsPDF
+        finally:
+            pres.Close()
+    finally:
+        if app.Presentations.Count == 0:
+            app.Quit()
+
+
+def write_script(path: Path) -> None:
+    """Filled copy of the speaking script (outside git when names are filled)."""
+    body = fill(SCRIPT_MD.read_text(encoding="utf-8"))
+    head = (
+        f"<!-- Bản đã điền từ trinh-bay/kich-ban-noi.md bằng build_slides.py; số đo từ commit {DO['COMMIT']}, "
+        f"{DO['NGAY_DO']}. Không commit tệp này. -->\n\n"
+    )
+    path.write_text(head + body, encoding="utf-8")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Dựng slide Vòng Loại DT38.")
+    ap.add_argument("--config", type=Path, help="tệp JSON điền token tên (cùng khóa với build_report.py)")
+    ap.add_argument("--out", type=Path, default=OUT, help="tệp .pptx đầu ra")
+    ap.add_argument("--script-out", type=Path, help="ghi thêm bản kịch bản nói đã điền (.md)")
+    ap.add_argument("--pdf", type=Path, help="xuất thêm PDF qua PowerPoint (cần pywin32)")
+    args = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if args.config:
+        user = json.loads(args.config.read_text(encoding="utf-8"))
+        unknown = set(user) - set(TOKENS) - REPORT_ONLY
+        if unknown:
+            raise SystemExit(f"Khóa không biết trong {args.config}: {sorted(unknown)}")
+        CFG.update({k: v for k, v in user.items() if k in TOKENS})
+    if args.config is None and args.out.resolve() != OUT.resolve():
+        print("  Nhắc: không có --config nên token tên còn nguyên.")
+
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
@@ -1357,8 +1477,17 @@ def main():
         slide.notes_slide.notes_text_frame.text = notes.get(i, "")
     prs.core_properties.title = "DT38 · HUIT SSIIC 2026 – Vòng Loại"
     prs.core_properties.author = "DT38"
-    prs.save(OUT)
-    print(f"Saved {OUT} ({len(prs.slides)} slides)")
+    prs.save(args.out)
+    print(f"Saved {args.out} ({len(prs.slides)} slides; số đo: commit {DO['COMMIT']}, {DO['NGAY_DO']})")
+    left = [tok(k) for k in TOKENS if CFG[k] == tok(k)]
+    if left:
+        print("  Token còn để nguyên: " + ", ".join(left))
+    if args.script_out:
+        write_script(args.script_out)
+        print(f"  Kịch bản đã điền: {args.script_out}")
+    if args.pdf:
+        export_pdf(args.out, args.pdf)
+        print(f"  PDF: {args.pdf}")
 
 
 if __name__ == "__main__":
