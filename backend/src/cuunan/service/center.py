@@ -492,7 +492,8 @@ class CommandCenter:
         )
 
     def pending_reviews(self) -> list[str]:
-        return sorted(self._review_open)
+        with self.store.lock:
+            return sorted(self._review_open)
 
     def review(self, incident_id: str, decision: ReviewDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command
@@ -942,19 +943,23 @@ class CommandCenter:
         return alerts
 
     # ------------------------------------------------------------------ truy vấn
+    # Đọc kho luôn dưới khóa: luồng khác (phát lại, I4/I5, lệnh của người) đang thêm phần tử thì duyệt dict sẽ
+    # ném RuntimeError (HTTP 500), hoặc trả về sự vụ đang sửa dở. Bên đọc nhận bản dựng xong, không giữ tham chiếu.
     def queue(self) -> list[dict[str, Any]]:
-        return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+        with self.store.lock:
+            return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
 
     def ticket_status(self, code: str) -> dict[str, Any]:
-        iid = self.store.tickets.get(code.upper())
-        if iid is None:
-            raise NotFoundError(code)
-        inc = self.incident(iid)
-        return {
-            "ticket_code": code.upper(),
-            "status_vi": PUBLIC_STATUS_VI[inc.state],
-            "updated_at": inc.last_update_at.isoformat(),
-        }
+        with self.store.lock:
+            iid = self.store.tickets.get(code.upper())
+            if iid is None:
+                raise NotFoundError(code)
+            inc = self.incident(iid)
+            return {
+                "ticket_code": code.upper(),
+                "status_vi": PUBLIC_STATUS_VI[inc.state],
+                "updated_at": inc.last_update_at.isoformat(),
+            }
 
 
 __all__ = [

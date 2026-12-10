@@ -1,4 +1,5 @@
 import json
+import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime, timedelta
@@ -179,3 +180,54 @@ def test_background_tick_raises_p1_overdue_alert_without_replay(settings, monkey
         ticker = api.app.state.ticker
         assert not ticker.done()
     assert ticker.cancelled()  # tắt API thì tác vụ định kỳ được hủy gọn
+
+
+# Mọi GET đọc kho (dict sự vụ, kế hoạch, đội, hộp thư đi...) phải đọc dưới khóa kho. Không khóa thì một luồng
+# khác (phát lại, I4/I5, lệnh của người) thêm phần tử giữa lúc duyệt: "dictionary changed size during
+# iteration" thành HTTP 500, hoặc trả về sự vụ đang sửa dở (audit, r13_dict_iter_race.py).
+STORE_READS = [
+    "/api/incidents",
+    "/api/incidents/{iid}",
+    "/api/reviews",
+    "/api/teams",
+    "/api/dispatch/plans",
+    "/api/outbox",
+    "/api/reports/sitrep",
+    "/api/tickets/{code}",
+]
+
+
+def test_store_reads_wait_for_a_writer_holding_the_lock(client):
+    posted = client.post("/api/messages", json={"text": MSG_A}).json()
+    client.post("/api/dispatch/propose", headers=TRUC)
+    paths = [p.format(iid=posted["incident_id"], code=posted["ticket_code"]) for p in STORE_READS]
+    lock = api.app.state.center.store.lock
+    held, release = threading.Event(), threading.Event()
+
+    def writer():
+        with lock:
+            held.set()
+            release.wait(10)
+
+    status: dict[str, int] = {}
+
+    def read(path):
+        status[path] = client.get(path).status_code
+
+    w = threading.Thread(target=writer)
+    w.start()
+    assert held.wait(5)
+    readers = [threading.Thread(target=read, args=(p,)) for p in paths]
+    try:
+        for r in readers:
+            r.start()
+        assert client.get("/health").status_code == 200  # kiểm tra sống không chờ khóa
+        time.sleep(0.3)
+        answered_while_locked = dict(status)
+    finally:
+        release.set()
+        w.join(5)
+        for r in readers:
+            r.join(10)
+    assert answered_while_locked == {}
+    assert status == dict.fromkeys(paths, 200)

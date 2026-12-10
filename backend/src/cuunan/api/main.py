@@ -192,10 +192,11 @@ def incidents(
 
 @app.get("/api/incidents/{incident_id}")
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
-    view = incident_view(center.incident(incident_id), detail=True)
-    view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
-    view["pending_review"] = incident_id in center.pending_reviews()
-    return view
+    with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
+        view = incident_view(center.incident(incident_id), detail=True)
+        view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
+        view["pending_review"] = incident_id in center.pending_reviews()
+        return view
 
 
 @app.post("/api/incidents/{incident_id}/review")
@@ -226,7 +227,8 @@ def reviews(center: CenterDep) -> list[str]:
 # ------------------------------------------------------------------ điều động
 @app.get("/api/teams")
 def teams(center: CenterDep) -> list[dict[str, Any]]:
-    return [t.model_dump(mode="json") for t in center.store.teams.values()]
+    with center.store.lock:
+        return [t.model_dump(mode="json") for t in center.store.teams.values()]
 
 
 @app.post("/api/dispatch/propose")
@@ -236,7 +238,8 @@ def propose(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
 
 @app.get("/api/dispatch/plans")
 def plans(center: CenterDep) -> list[dict[str, Any]]:
-    return [plan_view(p) for p in center.store.plans.values()]
+    with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
+        return [plan_view(p) for p in center.store.plans.values()]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
@@ -268,14 +271,16 @@ def ledger_verify(center: CenterDep) -> dict[str, Any]:
 
 @app.get("/api/outbox")
 def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
-    return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+    with center.store.lock:
+        return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
 
 
 @app.get("/api/reports/sitrep")
 def sitrep(center: CenterDep) -> dict[str, Any]:
-    nums = sitrep_numbers(
-        list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
-    )
+    with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
+        nums = sitrep_numbers(
+            list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
+        )
     return {
         "numbers": nums,
         "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces)),
