@@ -107,6 +107,20 @@ def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[
     return merged, tuple(sorted(disagree))
 
 
+def _llm_error_summary(exc: LlmError) -> str:
+    """Lỗi LLM để ghi vào bản ghi EXTRACT: nguồn và loại lỗi, không chép thông điệp của thư viện.
+
+    Thông điệp của pydantic (JSON cụt, sai kiểu) trích nguyên một đoạn đầu ra của mô hình, tức có thể có tên hay địa chỉ
+    chép từ tin, mà nhật ký quyết định thì không xóa được (ADR-0008). Lỗi không có nguyên nhân là thông điệp tự viết.
+    """
+    cause = exc.__cause__
+    if cause is None:
+        return str(exc)
+    source = str(exc).split(":", 1)[0]
+    count = f" ({cause.error_count()} lỗi)" if isinstance(cause, ValidationError) else ""
+    return f"{source}: {type(cause).__name__}{count}"
+
+
 class ExtractionService:
     def __init__(
         self,
@@ -251,6 +265,7 @@ class ExtractionService:
                 if large != small:
                     fields, model, escalated = client.extract(msg.text, large=True), large, True
         except LlmError as exc:
-            return None, ResultSource.RULES, RULES_VERSION, str(exc), False
+            log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
+            return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False
         self._cache.put(key, fields, model)
         return fields, ResultSource.LIVE, model, None, escalated

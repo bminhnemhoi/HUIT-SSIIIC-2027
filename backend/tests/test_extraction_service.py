@@ -363,3 +363,25 @@ def test_extract_ledger_entry_lists_disagreements_without_message_text(settings)
     plain = CommandCenter(settings, use_configured_client=False)
     plain.ingest(LIFE_TEXT, Channel.ZALO)
     assert next(e for e in plain.ledger if e.action == "EXTRACT").payload["disagreements"] == []
+
+
+class _TruncatedReply:
+    """Ollama trả JSON cụt: thông điệp lỗi của pydantic chép lại một đoạn đầu ra, có tên người trong tin."""
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return {"message": {"content": '{"reporter_is_victim": true, "ghi_chu": "ba Nguyen Thi Lan 85 tuoi'}}
+
+
+def test_llm_error_in_the_ledger_names_the_error_kind_not_the_model_output(settings, monkeypatch):
+    monkeypatch.setattr(httpx, "post", lambda url, **kwargs: _TruncatedReply())
+    s = settings.model_copy(update={"llm_provider": LlmProvider.OLLAMA, "ollama_model": "qwen3:1.7b"})
+    center = CommandCenter(s)
+    center.ingest("Nha ba em o xa Hoa Thinh huyen Tay Hoa Phu Yen nuoc len, co em be 2 thang", Channel.WEB)
+    extract = next(e for e in center.ledger if e.action == "EXTRACT")
+    assert extract.payload["source"] == "rules"
+    assert extract.payload["llm_error"] == "ollama: ValidationError (1 lỗi)"
+    assert "Nguyen" not in str(extract.payload)
+    assert center.ledger.verify()
