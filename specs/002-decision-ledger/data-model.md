@@ -400,7 +400,7 @@ Các loại trong bảng này chưa giữ tiền tố ở mục 3.4.
 
 ### 3.4 Sổ tiền tố đã giữ chỗ
 
-Sổ này làm cho tên hành động giống sổ mã luật của F18: chủ F02 ghi tiền tố vào đây trước khi tính năng dùng; mỗi
+Sổ này giữ tên hành động theo cùng cách với sổ mã luật của F18: chủ F02 ghi tiền tố vào đây trước khi tính năng dùng; mỗi
 tiền tố thuộc đúng một tính năng; tiền tố đã giữ không cấp lại cho tính năng khác, kể cả khi PR đề nghị bị đóng.
 Hành động ở mục 3 (GĐ0, GĐ1) là tên đầy đủ của F02 và không nằm trong sổ này. Kiểm thử hợp đồng của sổ là T051.
 
@@ -450,7 +450,7 @@ cũng ghi vào đó. Khi hai nơi lệch nhau, mục 3, 3.2 và 3.4 của tệp 
 
 | Trường | Tính năng đề nghị | Giá trị | Dữ liệu cá nhân | Quyết định của chủ F02 |
 |---|---|---|---|---|
-| `release_id` | F37 (#51, câu hỏi Q1 và Q4; việc T017, T019 của F37) | Mã `ModelRelease.release_id` mà bước xử lý tin đã dùng (`EXTRACT`, `MERGE`, `TRIAGE`, `COMPANION:ANSWERED`, `LOCALE:PROMPT_MISSING`…); `None` khi chạy bản khởi đầu và ở bản ghi không do bước đó sinh | Không | Nhận làm trường riêng như `approver_id`: kho thí điểm có cột, phép kiểm toán và việc tính p95 theo bản của F37 (T081) đọc thẳng, không phải đoán khóa trong `payload` |
+| `release_id` | F37 (#51, câu hỏi Q1 và Q4; việc T017, T019 của F37) | Mã `ModelRelease.release_id` mà bước xử lý tin đã dùng (`EXTRACT`, `MERGE`, `TRIAGE`, `COMPANION:ANSWERED`, `LOCALE:PROMPT_MISSING`…); `None` khi chạy bản khởi đầu và ở bản ghi không do bước đó sinh | Không | Nhận làm trường riêng như `approver_id`: kho thí điểm có cột, phép kiểm toán và việc tính p95 theo bản của F37 (F37-T081) đọc thẳng, không phải đoán khóa trong `payload` |
 | `locale_pack` | F43 (#57, câu hỏi Q5; việc T016 của F43) | `short_id` của gói vùng đang chạy, dạng `<mã nước>@<phiên bản>#<8 ký tự hex>`, ví dụ `VN@1#3fa9c2d1` (F43 data-model mục 2.1) | Không | Nhận làm trường riêng. **Khác đề nghị**: không dùng chỗ tạm `payload["locale_pack"]`; trường vào mã trước F43-T016 (T053), để nhật ký không giữ mãi hai cách ghi cho cùng một giá trị |
 
 Quy tắc cho cả hai trường:
