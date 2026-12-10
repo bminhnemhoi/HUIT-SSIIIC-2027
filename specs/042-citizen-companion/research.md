@@ -314,16 +314,16 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | Tài liệu kỹ năng ứng phó nào được dùng làm nguồn mẫu; ai giữ vai `duyet_noi_dung` | Vai A (Minh Ngô, Tiến), chủ F42 (Hiếu Nguyễn) | Soạn 40 mẫu nháp từ tài liệu công khai, mỗi mẫu ghi nguồn ([[T:content_draft]]); trạng thái nháp, không gửi được |
-| Q2 | Có thêm mẫu sơ cứu không; nếu có, ai viết và duyệt | Vai A, nhân viên y tế | Không có mẫu sơ cứu; validator cấm chữ sơ cứu trong mẫu y tế ([[T:catalog_validator]]) |
-| Q3 | Người có chuyên môn y tế nào nhận duyệt mẫu y tế | Vai A | Mẫu y tế ở trạng thái nháp; đường y tế dùng `DONG_HANH_Y_TE_KHONG_SO` sau khi có duyệt ([[T:approval_flow]]) |
-| Q4 | F05: trường `composed_at`, `update_id` cho kênh web, kênh `relay`, sự kiện `message.accepted` | Chủ F05 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 ([[T:f05_touch]]) |
-| Q5 | F16: trường `companion` của `MessageTemplate`; ba dạng câu trả lời mới; nguồn `nguoi_than`, `thiet_bi` của `LastSeen` | Chủ F16 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 ([[T:f16_touch]]) |
-| Q6 | F18: số của luật tin đồng hành; thứ tự sau POL-002 | Chủ F18 (Minh Ngô) | Tên tạm `pol_tin_dong_hanh` ([[T:pol_companion]]) |
-| Q7 | F38: nguồn `thiet_bi`; gắn đăng ký người thân với hộ; hiện "lần cuối thấy" nguồn người thân | Chủ F38 (Hiếu Ngô) | Thêm giá trị theo data-model.md mục 3 ([[T:f38_touch]]) |
-| Q8 | F26: vai `duyet_noi_dung`, `y_te`; thao tác `companion.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/companion-api.md ([[T:f26_touch]]); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
-| Q9 | F02: các bản ghi `COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 ([[T:f02_touch]]) |
-| Q10 | F28: hai dòng mục đích trong đánh giá tác động (R-21) | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt"; vòng người thân và ứng dụng chỉ chạy với dữ liệu tổng hợp tới khi duyệt ([[T:dpia]]) |
-| Q11 | F11: hàm `life_rules_hit` dùng chung bảng `LIFE_RULES` | Chủ F11 (Minh Ngô) | Thêm hàm bọc trong `triage/scoring.py`, không đổi luật ([[T:f11_touch]]) |
-| Q12 | F29: ứng dụng của đội nhận và mang phong bì chuyển tiếp (GĐ4) | Chủ F29 (Hiếu Ngô) | Hợp đồng phong bì ở contracts/device-and-relay.md ([[T:f29_relay]]) |
-| Q13 | Tính năng SOS của Zalo làm gì, hướng dẫn người dân thế nào cho đúng | Chủ F30 (Hiếu Nguyễn) | Mẫu `DONG_HANH_ZALO_SOS` ở nháp tới khi kiểm trên ứng dụng thật ([[T:zalo_sos_guide]]) |
+| Q1 | Tài liệu kỹ năng ứng phó nào được dùng làm nguồn mẫu; ai giữ vai `duyet_noi_dung` | Vai A (Minh Ngô, Tiến), chủ F42 (Hiếu Nguyễn) | Soạn 40 mẫu nháp từ tài liệu công khai, mỗi mẫu ghi nguồn (T003); trạng thái nháp, không gửi được |
+| Q2 | Có thêm mẫu sơ cứu không; nếu có, ai viết và duyệt | Vai A, nhân viên y tế | Không có mẫu sơ cứu; validator cấm chữ sơ cứu trong mẫu y tế (T023) |
+| Q3 | Người có chuyên môn y tế nào nhận duyệt mẫu y tế | Vai A | Mẫu y tế ở trạng thái nháp; đường y tế dùng `DONG_HANH_Y_TE_KHONG_SO` sau khi có duyệt (T118) |
+| Q4 | F05: trường `composed_at`, `update_id` cho kênh web, kênh `relay`, sự kiện `message.accepted` | Chủ F05 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 (T015) |
+| Q5 | F16: trường `companion` của `MessageTemplate`; ba dạng câu trả lời mới; nguồn `nguoi_than`, `thiet_bi` của `LastSeen` | Chủ F16 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 (T016) |
+| Q6 | F18: số của luật tin đồng hành; thứ tự sau POL-002 | Chủ F18 (Minh Ngô) | Tên tạm `pol_tin_dong_hanh` (T025) |
+| Q7 | F38: nguồn `thiet_bi`; gắn đăng ký người thân với hộ; hiện "lần cuối thấy" nguồn người thân | Chủ F38 (Hiếu Ngô) | Thêm giá trị theo data-model.md mục 3 (T018) |
+| Q8 | F26: vai `duyet_noi_dung`, `y_te`; thao tác `companion.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/companion-api.md (T021); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
+| Q9 | F02: các bản ghi `COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T020) |
+| Q10 | F28: hai dòng mục đích trong đánh giá tác động (R-21) | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt"; vòng người thân và ứng dụng chỉ chạy với dữ liệu tổng hợp tới khi duyệt (T005) |
+| Q11 | F11: hàm `life_rules_hit` dùng chung bảng `LIFE_RULES` | Chủ F11 (Minh Ngô) | Thêm hàm bọc trong `triage/scoring.py`, không đổi luật (T019) |
+| Q12 | F29: ứng dụng của đội nhận và mang phong bì chuyển tiếp (GĐ4) | Chủ F29 (Hiếu Ngô) | Hợp đồng phong bì ở contracts/device-and-relay.md (T112) |
+| Q13 | Tính năng SOS của Zalo làm gì, hướng dẫn người dân thế nào cho đúng | Chủ F30 (Hiếu Nguyễn) | Mẫu `DONG_HANH_ZALO_SOS` ở nháp tới khi kiểm trên ứng dụng thật (T006) |

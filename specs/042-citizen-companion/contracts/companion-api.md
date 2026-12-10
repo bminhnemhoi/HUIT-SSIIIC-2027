@@ -28,7 +28,7 @@ Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ, 10 tin mỗi phút m
 | `DELETE /api/companion/relatives/subscriptions/{id}` | Người thân tự hủy |
 | `POST /api/companion/relatives/subscriptions/{id}/last-seen` | Thân `{at, contact_method, battery_pct?, note?}`: chỉ khi `dang_theo_doi`; khác thì 404 (không lộ trạng thái); lưu `LastSeen` nguồn `nguoi_than` |
 
-## 3. Thao tác và vai (đề nghị chủ F26 thêm, [[T:f26_touch]])
+## 3. Thao tác và vai (đề nghị chủ F26 thêm, T021)
 
 | Thao tác | `truc_xa` | `chi_huy` | `duyet_noi_dung` (mới) | `y_te` (mới) | `quan_tri` |
 |---|---|---|---|---|---|
@@ -71,5 +71,5 @@ Giới hạn: 30 yêu cầu mỗi phút mỗi địa chỉ, 10 tin mỗi phút m
 
 ## 7. Kiểm thử
 
-- `backend/tests/companion/test_api_public.py` ([[T:api_public_test]]): khóa trang sai trả 404 như mã không có; giới hạn tần suất; `update_id` trùng.
-- `backend/tests/companion/test_api_console.py` ([[T:queue_test]]): quyền theo mục 3, thứ tự hàng, trả lời bằng mẫu, gọi lại.
+- `backend/tests/companion/test_api_public.py` (T072): khóa trang sai trả 404 như mã không có; giới hạn tần suất; `update_id` trùng.
+- `backend/tests/companion/test_api_console.py` (T048): quyền theo mục 3, thứ tự hàng, trả lời bằng mẫu, gọi lại.

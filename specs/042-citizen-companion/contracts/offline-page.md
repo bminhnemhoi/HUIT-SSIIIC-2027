@@ -66,8 +66,8 @@ Lấy từ gói nội dung (`fallback_chain`), hiện kể cả khi không có m
 
 ## 6. Kiểm thử
 
-- `web/e2e/companion-offline.spec.ts` ([[T:offline_e2e]]): mở khi có mạng, cắt mạng (`context.setOffline(true)`), tải lại, hướng dẫn và chuỗi dự
+- `web/e2e/companion-offline.spec.ts` (T077): mở khi có mạng, cắt mạng (`context.setOffline(true)`), tải lại, hướng dẫn và chuỗi dự
   phòng vẫn hiện.
-- `web/e2e/companion-outbox.spec.ts` ([[T:outbox_e2e]]): soạn khi mất mạng, ba lần thử, tải lại, đóng và mở lại ngữ cảnh, có mạng; máy chủ giả đếm
+- `web/e2e/companion-outbox.spec.ts` (T078): soạn khi mất mạng, ba lần thử, tải lại, đóng và mở lại ngữ cảnh, có mạng; máy chủ giả đếm
   đúng một lần cho `update_id`; đồng hồ giả (`page.clock`) kiểm lùi thời gian thử và cách xử lý 4xx, 429, 5xx.
-- `web/e2e/companion-fallback.spec.ts` ([[T:fallback_e2e]]): thứ tự, đường dẫn `sms:` theo hệ điều hành giả lập, ẩn khi không có số.
+- `web/e2e/companion-fallback.spec.ts` (T079): thứ tự, đường dẫn `sms:` theo hệ điều hành giả lập, ẩn khi không có số.

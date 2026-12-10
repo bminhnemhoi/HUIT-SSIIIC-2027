@@ -58,7 +58,7 @@ có đợt: mọi loại).
 - Lượt `goc` dùng thứ tự theo mã; lượt `dao` dùng thứ tự đảo. Hai lượt gọi tuần tự, mỗi lượt hết `COMPANION_LLM_TIMEOUT_S` thì `timeout`.
 - Đầu ra qua `CompanionSelection` (data-model.md mục 2.3): JSON hỏng → `schema`; mã ngoài tập → `ngoai_tap` và `COMPANION:LLM_REJECTED`.
 - Mô hình là mô hình cục bộ của bản phát hành đang chạy (F37) hay `CUUNAN_OLLAMA_MODEL`; không có đường gọi mô hình đám mây trong gói `companion`
-  (kiểm thử kiến trúc [[T:arch_test]]).
+  (kiểm thử kiến trúc T011).
 
 ## 4. Gửi câu trả lời
 
@@ -87,13 +87,13 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
 | Còn lại | `CHAN`, `reason_vi` nêu điều kiện thiếu |
 
 Luật đọc trạng thái qua giao diện chỉ đọc `CompanionLookup` (tiêm vào bộ luật), không ghi gì. Kiểm thử: `backend/tests/policy/test_pol_tin_dong_hanh.py`
-([[T:pol_companion_test]]).
+(T010).
 
 ## 7. Kiểm thử
 
-- `backend/tests/companion/test_router.py` ([[T:router_test]]): thứ tự bước, phiếu đang mở, nhiều phiếu, tin vẫn vào sự vụ, gọi lại cùng tin.
-- `backend/tests/companion/test_signs.py` ([[T:signs_test]]): mô hình bị thay bằng bản luôn trả mẫu thường hay luôn lỗi, câu nguy hiểm vẫn đi
+- `backend/tests/companion/test_router.py` (T027): thứ tự bước, phiếu đang mở, nhiều phiếu, tin vẫn vào sự vụ, gọi lại cùng tin.
+- `backend/tests/companion/test_signs.py` (T038): mô hình bị thay bằng bản luôn trả mẫu thường hay luôn lỗi, câu nguy hiểm vẫn đi
   đường nguy hiểm; mô hình không được gọi.
-- `backend/tests/companion/test_select_rules.py` ([[T:rule_selector_test]]), `backend/tests/companion/test_select_llm.py`
-  ([[T:llm_selector_test]]): mô hình giả trả mã trùng, mã khác nhau, mã ngoài tập, JSON hỏng, hết giờ.
-- `backend/tests/companion/test_arch.py` ([[T:arch_test]]): gói `companion` không nhập `cuunan.dispatch`, không nhập bộ gọi mô hình đám mây.
+- `backend/tests/companion/test_select_rules.py` (T028), `backend/tests/companion/test_select_llm.py`
+  (T029): mô hình giả trả mã trùng, mã khác nhau, mã ngoài tập, JSON hỏng, hết giờ.
+- `backend/tests/companion/test_arch.py` (T011): gói `companion` không nhập `cuunan.dispatch`, không nhập bộ gọi mô hình đám mây.

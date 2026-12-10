@@ -25,7 +25,7 @@ Một khối YAML mỗi mẫu. Bộ nạp của F16 đọc tệp này cùng bộ
     review_until: 2027-12-31
 ```
 
-Câu chữ ở ví dụ chỉ minh họa dạng tệp; câu thật do người soạn viết từ nguồn và được duyệt ([[T:content_draft]]).
+Câu chữ ở ví dụ chỉ minh họa dạng tệp; câu thật do người soạn viết từ nguồn và được duyệt (T003).
 
 ## 2. Validator (chạy khi nạp và trong CI)
 
@@ -42,7 +42,7 @@ Câu chữ ở ví dụ chỉ minh họa dạng tệp; câu thật do người s
 | validator của F16 | khe, độ dài SMS, "112", `allowed_states` |
 
 Lệnh `uv run cuunan-companion catalog check` in lỗi theo dòng và trả mã thoát khác 0 khi có lỗi. Kiểm thử:
-`backend/tests/companion/test_catalog.py` ([[T:catalog_test]]).
+`backend/tests/companion/test_catalog.py` (T009).
 
 ## 3. Duyệt và thu hồi
 
@@ -71,6 +71,6 @@ Lệnh `uv run cuunan-companion catalog check` in lỗi theo dòng và trả mã
 
 ## 6. Kiểm thử
 
-- `backend/tests/companion/test_catalog.py` ([[T:catalog_test]]): mọi mã lỗi ở mục 2.
-- `backend/tests/companion/test_approval.py` ([[T:approval_test]]): chưa duyệt, thiếu duyệt y tế, tự duyệt, đổi version, quá hạn, xã tắt.
-- `backend/tests/companion/test_guide.py` ([[T:guide_test]]): gói đổi khi thu hồi, `ETag`, 304.
+- `backend/tests/companion/test_catalog.py` (T009): mọi mã lỗi ở mục 2.
+- `backend/tests/companion/test_approval.py` (T114): chưa duyệt, thiếu duyệt y tế, tự duyệt, đổi version, quá hạn, xã tắt.
+- `backend/tests/companion/test_guide.py` (T080): gói đổi khi thu hồi, `ETag`, 304.

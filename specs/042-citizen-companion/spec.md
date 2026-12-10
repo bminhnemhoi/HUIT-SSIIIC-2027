@@ -581,38 +581,38 @@ và máy trạng thái như mọi tin; F42 không gọi hàm chuyển trạng th
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F42-01 | Chưa | Có kho mẫu đã duyệt cố định trong mã và hàm dựng tin từ chối khe lạ `backend/src/cuunan/comms/templates.py:16-23,30-43`; chưa có mẫu đồng hành | — |
-| AC-F42-02 | Chưa | Bộ quy tắc dấu hiệu cấp cứu y tế đã có cho tin kêu cứu `backend/src/cuunan/extraction/rules.py:66-80`; chưa dùng cho câu hỏi | — |
-| AC-F42-03 | Chưa | Luật POL-002 hỏi người với tin ngoài mẫu `backend/src/cuunan/policy/rules/pol_002_citizen_template.py:13-28`; chưa có hàng câu hỏi | — |
-| AC-F42-04 | Chưa | Có loại người báo "người thân" `backend/src/cuunan/domain/enums.py:17-19`; chưa có đăng ký theo dõi | — |
-| AC-F42-05 | Chưa | — | — |
-| AC-F42-06 | Chưa | Trang gửi yêu cầu và tra cứu mã chỉ chạy khi có mạng `web/src/components/citizen-portal.tsx:183-217`; `web/public/` chưa có tệp cho ứng dụng cài được | — |
-| AC-F42-07 | Chưa | — | — |
-| AC-F42-08 | Chưa | Mọi tin vào qua một đường `backend/src/cuunan/api/main.py:138` | — |
-| AC-F42-09 | Chưa | Tra cứu phiếu theo mã `backend/src/cuunan/api/main.py:146`; chưa có định tuyến theo khóa liên lạc | — |
-| AC-F42-10 | Chưa | Mọi tin có dòng tin tự động và số 112 `backend/src/cuunan/comms/templates.py:14` | — |
-| AC-F42-11 | Chưa | — | — |
-| AC-F42-12 | Chưa | — | — |
-| AC-F42-13 | Chưa | — | — |
-| AC-F42-14 | Chưa | — | — |
-| AC-F42-15 | Chưa | — | — |
-| AC-F42-16 | Chưa | — | — |
-| AC-F42-17 | Chưa | — | — |
-| AC-F42-18 | Chưa | — | — |
-| AC-F42-19 | Chưa | — | — |
-| AC-F42-20 | Chưa | — | — |
-| AC-F42-21 | Chưa | — | — |
-| AC-F42-22 | Chưa | — | — |
-| AC-F42-23 | Chưa | — | — |
-| AC-F42-24 | Chưa | — | — |
-| AC-F42-25 | Chưa | — | — |
-| AC-F42-26 | Chưa | — | — |
-| AC-F42-27 | Chưa | — | — |
-| AC-F42-28 | Chưa | — | — |
-| AC-F42-29 | Chưa | — | — |
-| AC-F42-30 | Chưa | — | — |
-| AC-F42-31 | Chưa | — | — |
-| AC-F42-32 | Chưa | — | — |
-| AC-F42-33 | Chưa | — | — |
-| AC-F42-34 | Chưa | — | — |
-| AC-F42-35 | Chưa | Mỗi bản ghi nhật ký có phiên bản bộ quy tắc và mô hình `backend/src/cuunan/ledger/ledger.py:61-82` | — |
+| AC-F42-01 | Chưa | Có kho mẫu đã duyệt cố định trong mã và hàm dựng tin từ chối khe lạ `backend/src/cuunan/comms/templates.py:16-23,30-43`; chưa có mẫu đồng hành | T022, T026, T035, T036 |
+| AC-F42-02 | Chưa | Bộ quy tắc dấu hiệu cấp cứu y tế đã có cho tin kêu cứu `backend/src/cuunan/extraction/rules.py:66-80`; chưa dùng cho câu hỏi | T019, T038, T039, T043, T046 |
+| AC-F42-03 | Chưa | Luật POL-002 hỏi người với tin ngoài mẫu `backend/src/cuunan/policy/rules/pol_002_citizen_template.py:13-28`; chưa có hàng câu hỏi | T030, T032, T036 |
+| AC-F42-04 | Chưa | Có loại người báo "người thân" `backend/src/cuunan/domain/enums.py:17-19`; chưa có đăng ký theo dõi | T055, T062, T063, T065 |
+| AC-F42-05 | Chưa | — | T018, T089, T095 |
+| AC-F42-06 | Chưa | Trang gửi yêu cầu và tra cứu mã chỉ chạy khi có mạng `web/src/components/citizen-portal.tsx:183-217`; `web/public/` chưa có tệp cho ứng dụng cài được | T077, T081, T083, T085 |
+| AC-F42-07 | Chưa | — | T029, T034, T035 |
+| AC-F42-08 | Chưa | Mọi tin vào qua một đường `backend/src/cuunan/api/main.py:138` | T015, T027, T032 |
+| AC-F42-09 | Chưa | Tra cứu phiếu theo mã `backend/src/cuunan/api/main.py:146`; chưa có định tuyến theo khóa liên lạc | T017, T027, T032 |
+| AC-F42-10 | Chưa | Mọi tin có dòng tin tự động và số 112 `backend/src/cuunan/comms/templates.py:14` | T031, T037 |
+| AC-F42-11 | Chưa | — | T019, T038, T043 |
+| AC-F42-12 | Chưa | — | T040, T044 |
+| AC-F42-13 | Chưa | — | T041, T045 |
+| AC-F42-14 | Chưa | — | T048, T051, T053 |
+| AC-F42-15 | Chưa | — | T048, T050 |
+| AC-F42-16 | Chưa | — | T035, T048, T050 |
+| AC-F42-17 | Chưa | — | T055, T061, T062 |
+| AC-F42-18 | Chưa | — | T017, T056, T063 |
+| AC-F42-19 | Chưa | — | T018, T057, T066 |
+| AC-F42-20 | Chưa | — | T058, T065 |
+| AC-F42-21 | Chưa | — | T059, T064, T067 |
+| AC-F42-22 | Chưa | — | T010, T025, T071, T076 |
+| AC-F42-23 | Chưa | — | T006, T073, T075 |
+| AC-F42-24 | Chưa | — | T074, T078, T083, T088 |
+| AC-F42-25 | Chưa | — | T079, T086 |
+| AC-F42-26 | Chưa | — | T080, T084, T085 |
+| AC-F42-27 | Chưa | — | T092, T097, T098, T104 |
+| AC-F42-28 | Chưa | — | T090, T095, T101 |
+| AC-F42-29 | Chưa | — | T089, T095 |
+| AC-F42-30 | Chưa | — | T105, T107, T108, T113 |
+| AC-F42-31 | Chưa | — | T105, T107, T109 |
+| AC-F42-32 | Chưa | — | T106, T109, T112 |
+| AC-F42-33 | Chưa | — | T022, T114, T118 |
+| AC-F42-34 | Chưa | — | T115, T122, T123 |
+| AC-F42-35 | Chưa | Mỗi bản ghi nhật ký có phiên bản bộ quy tắc và mô hình `backend/src/cuunan/ledger/ledger.py:61-82` | T020, T116, T124 |

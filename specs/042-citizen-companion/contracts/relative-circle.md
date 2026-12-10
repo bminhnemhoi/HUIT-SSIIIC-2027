@@ -57,7 +57,7 @@ lần). Trạng thái cuối xóa sau 30 ngày.
 
 ## 7. Kiểm thử
 
-- `backend/tests/companion/test_relatives_consent.py` ([[T:relative_consent_test]]): chưa đồng ý thì không tin nào; đồng ý từ số khác; mã sai;
+- `backend/tests/companion/test_relatives_consent.py` (T055): chưa đồng ý thì không tin nào; đồng ý từ số khác; mã sai;
   câu trả lời giống nhau với số có và không có trong sổ; giới hạn.
-- `backend/tests/companion/test_relatives_revoke.py` ([[T:relative_revoke_test]]), `test_relatives_status.py` ([[T:relative_status_test]]),
-  `test_relatives_last_seen.py` ([[T:relative_lastseen_test]]), `test_relatives_expiry.py` ([[T:relative_expiry_test]]).
+- `backend/tests/companion/test_relatives_revoke.py` (T056), `test_relatives_status.py` (T058),
+  `test_relatives_last_seen.py` (T057), `test_relatives_expiry.py` (T059).

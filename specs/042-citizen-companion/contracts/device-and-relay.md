@@ -79,11 +79,11 @@ RelayEnvelope (truyền giữa máy và lên máy chủ dạng JSON; trường n
 - Tới máy chủ: `POST /api/companion/relay` thân `{carrier_id, envelopes[]}`; máy chủ kiểm chữ ký theo `companion_device.public_key`, mở `sealed`
   bằng khóa riêng của xã, chống trùng theo `msg_id`, đưa vào cổng F05 với kênh `relay`, `update_id = msg_id`, `composed_at = created_at`, mã máy
   mang. Kết quả mỗi phong bì: `nhan`, `trung`, `sai_chu_ky`, `khong_mo_duoc`.
-- Máy của đội (F29) nhận phong bì như một máy trung chuyển và gửi cùng lúc đồng bộ ([[T:f29_relay]]).
+- Máy của đội (F29) nhận phong bì như một máy trung chuyển và gửi cùng lúc đồng bộ (T112).
 
 ## 6. Kiểm thử
 
-- `backend/tests/companion/test_device_signal.py` ([[T:device_signal_test]]): bảng ở mục 4; không `ProposedAction` nào được tạo.
-- `backend/tests/companion/test_relay.py` ([[T:relay_test]]): chữ ký sai, sửa một byte của `sealed`, `msg_id` trùng, phong bì đến muộn.
-- `web/e2e/companion-consent.spec.ts` ([[T:device_consent_e2e]]): màn mục đích hiện trước khi xin quyền; tắt cảm biến được.
-- Kiểm trên máy thật (Android tầm trung, iPhone) theo quickstart.md: không có kiểm thử tự động thay được ([[T:device_field_test]]).
+- `backend/tests/companion/test_device_signal.py` (T089): bảng ở mục 4; không `ProposedAction` nào được tạo.
+- `backend/tests/companion/test_relay.py` (T105): chữ ký sai, sửa một byte của `sealed`, `msg_id` trùng, phong bì đến muộn.
+- `web/e2e/companion-consent.spec.ts` (T092): màn mục đích hiện trước khi xin quyền; tắt cảm biến được.
+- Kiểm trên máy thật (Android tầm trung, iPhone) theo quickstart.md: không có kiểm thử tự động thay được (T104).
