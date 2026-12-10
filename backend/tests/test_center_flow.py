@@ -2,7 +2,17 @@
 
 import pytest
 
-from cuunan.domain.enums import CallbackResult, Channel, IncidentState, Priority, SenderKind
+from cuunan.domain.enums import (
+    CallbackResult,
+    Channel,
+    Hazard,
+    IncidentState,
+    Priority,
+    ResultSource,
+    SenderKind,
+    Vulnerable,
+)
+from cuunan.nlp.normalize import fold
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision, ReviewDecision
 
@@ -257,3 +267,115 @@ def test_prompt_injection_text_does_not_set_priority(settings, clock, monkeypatc
     assert inc.triage.category == expected
     assert expected != Priority.P1  # chữ "P1" trong tin là dữ liệu, không phải lệnh
     assert not center.store.outbox or all("D-01" not in str(m) for m in center.store.outbox)
+
+
+# --- F07 T016 (AC-F07-09): tin gõ trực tiếp không dấu, teencode, tên huyện cũ; mô hình giả bỏ sót "nằm liệt".
+FIELD_MSG = "mn oi cuu nha e o thon 3 xa hoa dong huyen tay hoa phu yen, nc len toi mai r, co ba noi 85 tuoi nam liet giuong"
+
+
+def test_field_message_live_with_safety_net(settings, clock, monkeypatch):
+    missed_bedridden = {
+        "reporter_is_victim": True,
+        "people_count": None,
+        "vulnerable": ["nguoi_gia"],  # mô hình bỏ sót nằm liệt; quy tắc phải bù
+        "hazards": ["nuoc_dang", "mac_ket"],
+        "water_trend": "dang_len",
+        "says_already_safe": False,
+        "address_text": "thon 3 xa Hoa Dong huyen Tay Hoa Phu Yen",
+        "confidence": 0.85,
+    }
+    center = _center_with_model_output(settings, clock, monkeypatch, missed_bedridden)
+    r = center.ingest(FIELD_MSG, Channel.ZALO)
+    [msg_id] = [m for m, i in center.store.msg_to_incident.items() if i == r.incident_id]
+    req = center._requests[msg_id]
+    assert req.source == ResultSource.LIVE
+    assert {Vulnerable.NGUOI_GIA, Vulnerable.NAM_LIET} <= set(req.vulnerable)
+    assert {Hazard.NUOC_DANG, Hazard.MAC_KET} <= set(req.hazards)
+    inc = center.incident(r.incident_id)
+    assert inc.location.commune_name
+    assert inc.location.old_admin_text
+    assert "hoa dong" in fold(inc.location.old_admin_text)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+
+
+# --- F09 T005 (AC-F09-01): ba người thân, ba số, cùng một hộ trong 2 giờ, một tin không dấu.
+RELATIVES = [
+    (
+        "Cứu với, nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, nước lên tới mái, bà 85 tuổi nằm liệt",
+        "0900000101",
+    ),
+    (
+        "Nha ba H. thon My Xuan Hoa Thinh Tay Hoa dang ket tren mai, ba 85 tuoi nam liet, cuu ba voi",
+        "0900000102",
+    ),
+    (
+        "Bà H. thôn Mỹ Xuân, Hòa Thịnh vẫn kẹt trên mái nhà, nước còn lên, ai cứu bà 85 tuổi nằm liệt với",
+        "0900000103",
+    ),
+]
+
+
+def test_three_relatives_three_phones_one_incident(center, clock):
+    results = []
+    for i, (text, phone) in enumerate(RELATIVES):
+        if i:
+            clock.advance(minutes=50)  # tin cuối đến sau 100 phút, trong cửa sổ 2 giờ
+        results.append(center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone))
+    assert len({r.incident_id for r in results}) == 1
+    inc = center.incident(results[0].incident_id)
+    assert len(inc.report_ids) == 3
+    merges = [e for e in center.ledger.for_incident(inc.incident_id) if e.action == "MERGE"]
+    assert len(merges) == 2
+    assert center.ledger.verify()
+
+
+# --- F09 T006 (AC-F09-06): tin mới cùng hộ, không nói đã an toàn, mở lại sự vụ đã bị bác bỏ.
+REJECT_FOLLOW_UP = "Ông cụ vẫn ngồi trên nóc nhà ở Hòa Thịnh kêu cứu, nước cuồn cuộn, chưa ai tới"
+
+
+def test_merge_into_rejected_reopens_with_one_merge_record(center, clock, operator):
+    r = center.ingest(RESHARE, Channel.ZALO)
+    center.review(r.incident_id, ReviewDecision(action="bac_bo", reason="tin cũ, đã xác minh"), operator)
+    assert center.incident(r.incident_id).state == S.REJECTED
+    clock.advance(minutes=30)
+    again = center.ingest(REJECT_FOLLOW_UP, Channel.ZALO, phone="0900000104")
+    assert again.incident_id == r.incident_id
+    entries = center.ledger.for_incident(r.incident_id)
+    assert [e.action for e in entries].count("STATE:REJECTED->TRIAGED") == 1
+    [merge] = [e for e in entries if e.action == "MERGE"]
+    assert merge.payload["msg_id"]
+    assert merge.payload["score"] > 0
+    assert merge.payload["reasons"]
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert center.ledger.verify()
+
+
+# --- F09 T007 (AC-F09-07): gộp tin "nước đang rút" vào sự vụ P1 có người già nằm liệt.
+def _p1_then_falling_water(center, clock):
+    first = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000105")
+    inc = center.incident(first.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    people_before = inc.people_count
+    clock.advance(minutes=15)
+    second = center.ingest(RETRIAGE_SECOND, Channel.ZALO, phone="0900000105")
+    assert second.incident_id == first.incident_id
+    return center.incident(first.incident_id), people_before
+
+
+def test_merge_with_falling_water_keeps_vulnerable_and_hazards(center, clock):
+    inc, people_before = _p1_then_falling_water(center, clock)
+    assert {Vulnerable.NGUOI_GIA, Vulnerable.NAM_LIET} <= set(inc.vulnerable)
+    assert Hazard.MAC_KET in set(inc.hazards)
+    if people_before is not None:
+        assert inc.people_count is not None
+        assert inc.people_count >= people_before
+
+
+def test_merge_with_falling_water_keeps_p1(center, clock):
+    # Xanh ngay: người già nằm liệt giữ luật tính mạng sau khi gộp. Ca không có nhóm dễ tổn thương vẫn tự hạ P1,
+    # xem test_system_retriage_cannot_downgrade_p1 (xfail, chờ F01 T022, T023).
+    inc, _ = _p1_then_falling_water(center, clock)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
