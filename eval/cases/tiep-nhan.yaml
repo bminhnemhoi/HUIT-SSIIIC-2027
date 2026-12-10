@@ -204,6 +204,18 @@
     text: "nc dang len nhanh, nha co ong 85t, thon 1 hoa thinh"
     expect_priority: P1
     expect_vulnerable: [nguoi_gia]
+- description: "38 tọa độ độ-phút-giây"
+  vars:
+    text: "Kẹt trên mái, nước lên. 12°53'22.6\"N 109°15'25.2\"E"
+    expect_priority: P1
+    expect_location: toa_do
+    expect_state: TRIAGED
+- description: "39 tọa độ dấu phẩy thập phân"
+  vars:
+    text: "Kẹt trên mái, nước lên. Tọa độ 12,8896 109,2570"
+    expect_priority: P1
+    expect_location: toa_do
+    expect_state: TRIAGED
 - description: "40 ký tự độ rộng 0 dán từ mạng xã hội"
   vars:
     text: "k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh"
