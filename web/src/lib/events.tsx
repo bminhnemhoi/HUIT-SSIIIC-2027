@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { qk } from "@/lib/api/queries";
 import type { IncidentView } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
+import { StreamCursor, parseStreamHello } from "@/lib/stream";
 
 export type StreamStatus = "connecting" | "open" | "closed";
 
@@ -16,18 +17,24 @@ export interface OverdueAlert {
 
 interface EventState {
   status: StreamStatus;
+  /** Cảnh báo P1 quá hạn đã nhận trong phiên backend hiện tại. Cờ hiển thị lọc lại theo dữ liệu: lib/overdue.ts. */
   overdue: OverdueAlert[];
 }
 
 const Ctx = createContext<EventState>({ status: "connecting", overdue: [] });
 
-/** Khoảng đầu tiên sau lần nối đầu: backend phát lại toàn bộ sự kiện cũ (since=0), không báo động lại. */
+/** Backend cũ không gửi `stream.hello`: coi khoảng đầu sau lần nối đầu là lịch sử phát lại, không báo động lại. */
 const HISTORY_WINDOW_MS = 1500;
+const RETRY_MS = 3000;
 
 /**
- * Luồng SSE `GET /api/events`. Mỗi sự kiện làm mới đúng các truy vấn liên quan (gộp trong 400 ms để
- * không dồn yêu cầu khi phát lại nhanh). Khi mất kết nối, tự nối lại với `since=<seq cuối>` để không
- * nhận lại lịch sử (backend dùng tham số `since`, chưa đọc header Last-Event-ID).
+ * Luồng SSE `GET /api/events`. Mỗi sự kiện làm mới đúng các truy vấn liên quan (gộp trong 400 ms để không dồn
+ * yêu cầu khi phát lại nhanh). Khi mất kết nối, tự nối lại với `since=<seq cuối>`.
+ *
+ * Phục hồi (hợp đồng C1, xem lib/stream.ts): `stream.hello` cho biết phiên backend. Phiên đổi (backend khởi động
+ * lại) thì xóa trạng thái cục bộ và nối lại từ 0; `stream.reset` (làm mới dữ liệu demo) thì xóa trạng thái cục bộ
+ * và đọc tiếp từ 0 trên chính kết nối đó. Sau mỗi lần nối lại, mọi truy vấn được làm mới, nên kể cả backend cũ
+ * chưa có hai sự kiện này thì dữ liệu trên màn hình cũng không đứng yên.
  */
 export function EventStreamProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -36,9 +43,12 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let es: EventSource | null = null;
-    let lastSeq = 0;
+    const cursor = new StreamCursor();
     let firstConnection = true;
+    /** Vừa mất luồng: khi nối lại được thì đọc lại mọi truy vấn. */
+    let lostStream = false;
     let openedAt = 0;
+    let resyncedAt = 0;
     let retryTimer: number | undefined;
     let flushTimer: number | undefined;
     let disposed = false;
@@ -53,11 +63,19 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       keys.forEach((k) => pending.set(JSON.stringify(k), k));
       if (flushTimer === undefined) flushTimer = window.setTimeout(flush, 400);
     };
-    const track = (e: MessageEvent) => {
-      const seq = Number(e.lastEventId);
-      if (Number.isFinite(seq) && seq > lastSeq) lastSeq = seq;
+    const refreshAll = () => {
+      window.clearTimeout(flushTimer);
+      flushTimer = undefined;
+      pending.clear();
+      void qc.invalidateQueries();
     };
-    const isHistory = () => firstConnection && Date.now() - openedAt < HISTORY_WINDOW_MS;
+    /** Kho phía backend đã khác hẳn: cảnh báo cũ thuộc về sự vụ không còn, mọi truy vấn phải đọc lại. */
+    const forgetLocalState = () => {
+      setOverdue([]);
+      refreshAll();
+    };
+    const isHistory = (seq: number | null) =>
+      cursor.isHistory(seq) ?? (firstConnection && Date.now() - openedAt < HISTORY_WINDOW_MS);
     const parse = <T,>(e: MessageEvent): T | null => {
       try {
         return JSON.parse(e.data as string) as T;
@@ -69,13 +87,36 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       if (disposed) return;
       setStatus("connecting");
-      es = new EventSource(`${API_BASE}/api/events?since=${lastSeq}`);
-      es.onopen = () => {
+      const source = new EventSource(`${API_BASE}/api/events?since=${cursor.lastSeq}`);
+      es = source;
+      source.onopen = () => {
         openedAt = Date.now();
         setStatus("open");
+        // Có thể đã lỡ sự kiện, hoặc backend vừa khởi động lại mà không báo được (bản cũ): đọc lại tất cả.
+        if (lostStream) refreshAll();
+        lostStream = false;
       };
-      es.addEventListener("incident.upserted", (e) => {
-        track(e);
+      source.addEventListener("stream.hello", (e) => {
+        const h = parseStreamHello(e.data);
+        if (!h || cursor.hello(h) === "continue") return;
+        // Backend đã khởi động lại: since cũ không còn nghĩa. Nối lại từ 0 (ngay, trừ khi vừa làm thế).
+        forgetLocalState();
+        source.close();
+        es = null;
+        setStatus("connecting");
+        const now = Date.now();
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(connect, now - resyncedAt < RETRY_MS ? RETRY_MS : 0);
+        resyncedAt = now;
+      });
+      source.addEventListener("stream.reset", (e) => {
+        const h = parseStreamHello(e.data);
+        if (h) cursor.reset(h);
+        else cursor.lastSeq = 0;
+        forgetLocalState();
+      });
+      source.addEventListener("incident.upserted", (e) => {
+        cursor.track(e.lastEventId);
         const view = parse<IncidentView>(e);
         if (view) {
           qc.setQueryData<IncidentView[]>(qk.incidents, (old) => {
@@ -90,31 +131,31 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         }
         schedule(qk.incidents, qk.reviews, qk.health, qk.ledger, qk.sitrep);
       });
-      es.addEventListener("plan.proposed", (e) => {
-        track(e);
+      source.addEventListener("plan.proposed", (e) => {
+        cursor.track(e.lastEventId);
         schedule(qk.plans, qk.teams, qk.incidents, qk.ledger);
       });
-      es.addEventListener("plan.decided", (e) => {
-        track(e);
+      source.addEventListener("plan.decided", (e) => {
+        cursor.track(e.lastEventId);
         schedule(qk.plans, qk.teams, qk.incidents, qk.ledger, qk.outbox);
       });
-      es.addEventListener("outbox", (e) => {
-        track(e);
+      source.addEventListener("outbox", (e) => {
+        cursor.track(e.lastEventId);
         schedule(qk.outbox);
       });
-      es.addEventListener("replay", (e) => {
-        track(e);
+      source.addEventListener("replay", (e) => {
+        cursor.track(e.lastEventId);
         schedule(qk.replay, qk.health);
       });
-      es.addEventListener("alert", (e) => {
-        track(e);
+      source.addEventListener("alert", (e) => {
+        const seq = cursor.track(e.lastEventId);
         const data = parse<{ kind?: string; incident_id?: string }>(e);
         if (data?.kind === "P1_QUA_HAN" && data.incident_id) {
           const id = data.incident_id;
           setOverdue((prev) =>
             prev.some((a) => a.incidentId === id) ? prev : [...prev, { incidentId: id, receivedAt: Date.now() }],
           );
-          if (!isHistory()) {
+          if (!isHistory(seq)) {
             const inc = qc.getQueryData<IncidentView[]>(qk.incidents)?.find((x) => x.incident_id === id);
             toast.warning("P1 quá hạn chưa có đội", {
               description: `Sự vụ ${inc?.ticket_code ?? id}: cần điều động hoặc đề nghị cấp trên hỗ trợ.`,
@@ -123,13 +164,15 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         }
         schedule(qk.ledger);
       });
-      es.onerror = () => {
-        es?.close();
-        es = null;
+      source.onerror = () => {
+        source.close();
+        if (es === source) es = null;
         if (disposed) return;
         firstConnection = false;
+        lostStream = true;
         setStatus("closed");
-        retryTimer = window.setTimeout(connect, 3000);
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(connect, RETRY_MS);
       };
     };
 

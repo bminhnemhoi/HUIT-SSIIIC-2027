@@ -214,6 +214,8 @@ export interface Health {
   flood_layer: string;
   /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
   now?: string;
+  /** Phiên backend (hợp đồng C1): đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
+  boot_id?: string;
 }
 
 export interface Meta {
