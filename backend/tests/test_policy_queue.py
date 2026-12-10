@@ -91,7 +91,7 @@ def test_ask_human_action_runs_only_after_commander(center, commander, operator)
     kinds = [e.kind for e in center.store.events_since(seq0)]
     assert kinds.count("policy.pending") == 2
     assert kinds.count("policy.decided") == 2
-    assert center.ledger.verify().valid
+    assert center.ledger.verify()
 
 
 def test_message_outside_templates_waits_for_commander(center, commander, monkeypatch):

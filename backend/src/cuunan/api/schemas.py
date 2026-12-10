@@ -42,6 +42,15 @@ class MessageOut(BaseModel):
     merged: bool
 
 
+class PendingDecisionIn(BaseModel):
+    """Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    approve: bool
+    note: str = Field(default="", max_length=500)
+
+
 class ReasonIn(BaseModel):
     """Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc."""
 

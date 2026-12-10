@@ -125,9 +125,11 @@ class PolicyDecision:
 
 
 class PolicyViolationError(PermissionError):
-    def __init__(self, decision: PolicyDecision) -> None:
+    def __init__(self, decision: PolicyDecision, pending_action_id: str | None = None) -> None:
         super().__init__("; ".join(decision.reasons_vi))
         self.decision = decision
+        # Mục của hàng "Chờ người có thẩm quyền" khi cổng hỏi người và hành động đã vào hàng chờ (F18 T044).
+        self.pending_action_id = pending_action_id
 
 
 class PolicyEngine:

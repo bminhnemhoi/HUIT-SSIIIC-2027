@@ -462,6 +462,31 @@ def requires_approver(action: str) -> bool:
     return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
 
 
+PendingStatus = Literal["CHO", "DA_DUYET", "TU_CHOI"]
+
+
+class PendingPolicyAction(Strict):
+    """Mục của hàng "Chờ người có thẩm quyền" (F18 data-model mục 6, T043): một hành động cổng trả ``HOI_NGUOI``.
+
+    Vòng đời ``CHO → DA_DUYET`` (hành động chạy ngay, đúng một lần) hoặc ``CHO → TU_CHOI`` (hủy); không có chuyển ngược.
+    ``action_id`` là khóa chống lặp, băm từ loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu.
+    """
+
+    action_id: str = Field(pattern=r"^pa-[0-9a-f]{16}(?:-\d+)?$")
+    action: ProposedAction
+    rules: list[PolicyVerdict] = Field(min_length=1)  # các kết luận HOI_NGUOI
+    requested_at: datetime
+    status: PendingStatus = "CHO"
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    note: str = Field(default="", max_length=500)
+    result: dict[str, Any] | None = None  # mô tả kết quả khi đã chạy (ví dụ mã và băm của bản tin đã xuất)
+
+    @property
+    def requested_by(self) -> str:
+        return f"{self.action.actor_kind}:{self.action.actor_id}"
+
+
 class DecisionLogEntry(Strict):
     """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7).
 

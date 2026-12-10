@@ -36,14 +36,17 @@ from cuunan.domain.enums import (
     SenderKind,
     TeamStatus,
     UnassignedReason,
+    Verdict,
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    CitizenMessage,
     DecisionLogEntry,
     DispatchPlan,
     ExtractedRequest,
     Incident,
     Location,
+    PendingPolicyAction,
     ProposedAction,
     RawMessage,
     Team,
@@ -131,6 +134,11 @@ class IngestResult:
     state: str
     priority: str | None
     merged: bool
+
+
+# Việc chạy khi người chỉ huy duyệt một mục của hàng chờ HOI_NGUOI: nhận người duyệt và action_id, trả mô tả kết quả
+# (ghi vào mục và nhật ký) và tài liệu đã phát hành nếu có, dạng (media type, nội dung).
+PendingRun = Callable[[Actor, str], tuple[dict[str, Any], tuple[str, str] | None]]
 
 
 class NotFoundError(KeyError):
@@ -326,6 +334,9 @@ class CommandCenter:
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
+        # Hàng chờ HOI_NGUOI (F18 T043): việc sẽ chạy khi người chỉ huy duyệt, và tài liệu đã phát hành theo mục.
+        self._pending_run: dict[str, PendingRun] = {}
+        self._pending_docs: dict[str, tuple[str, str]] = {}
         self.load_teams()
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
@@ -689,34 +700,173 @@ class CommandCenter:
         except TemplateError:
             log.exception("mẫu tin lỗi")
             return False
-        decision = self.policy.check(
-            ProposedAction(
-                action="GUI_TIN_DAN",
-                actor_kind=ActorKind.SYSTEM,
-                actor_id="truyen-thong",
-                incident_id=inc.incident_id,
-                # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
-                payload={
-                    "template_id": template_id,
-                    "body_vi": msg.body_vi,
-                    "slots": sorted({"ticket", *slots}),
-                    "incident_state": inc.state.value,
-                },
-            )
+        action = ProposedAction(
+            action="GUI_TIN_DAN",
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="truyen-thong",
+            incident_id=inc.incident_id,
+            # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
+            payload={
+                "template_id": template_id,
+                "body_vi": msg.body_vi,
+                "slots": sorted({"ticket", *slots}),
+                "incident_state": inc.state.value,
+            },
         )
+        decision = self.policy.check(action)
+        incident_id, has_contact = inc.incident_id, contact is not None
+        if decision.verdict == Verdict.HOI_NGUOI:
+            # T044: tin cần người duyệt không bị bỏ; vào hàng chờ, gửi đúng một lần khi người chỉ huy duyệt.
+            def deliver(approver: Actor, action_id: str) -> tuple[dict[str, Any], None]:
+                extra = {"pending_action_id": action_id, "approved_by": approver.actor_id}
+                self._deliver(msg, incident_id, has_contact, decision, extra)
+                return {"template_id": template_id}, None
+
+            self._ask_human(action, decision, deliver)
+            return False
         if not decision.allowed:
             return False
+        self._deliver(msg, incident_id, has_contact, decision)
+        return True
+
+    def _deliver(
+        self,
+        msg: CitizenMessage,
+        incident_id: str,
+        has_contact: bool,
+        decision: PolicyDecision,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        """Đưa tin vào hộp thư đi và ghi ``OUTBOX`` kèm dấu vết của cổng (AC-F18-15)."""
         self.store.outbox.append(msg)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="truyen-thong",
             action="OUTBOX",
-            incident_id=inc.incident_id,
-            payload={"template_id": template_id, "has_contact": contact is not None, **decision.trace},
+            incident_id=incident_id,
+            payload={
+                "template_id": msg.template_id,
+                "has_contact": has_contact,
+                **decision.trace,
+                **(extra or {}),
+            },
             at=self.now(),
         )
-        self.store.emit("outbox", self.now(), {"incident_id": inc.incident_id, **msg.model_dump(mode="json")})
-        return True
+        self.store.emit("outbox", self.now(), {"incident_id": incident_id, **msg.model_dump(mode="json")})
+
+    # ------------------------------------------------------------------ hàng chờ hỏi người (F18 US5)
+    def _ask_human(self, action: ProposedAction, decision: PolicyDecision, run: PendingRun) -> str:
+        """Đưa hành động ``HOI_NGUOI`` vào hàng "Chờ người có thẩm quyền"; trả ``action_id`` (F18 T043, T044).
+
+        Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu thì trả lại mục đang chờ,
+        không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục mới.
+        """
+        target = action.payload.get("template_id") or action.payload.get("format")
+        key = json.dumps(
+            [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
+        )
+        base = "pa-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+        same = [
+            p
+            for p in self.store.pending.values()
+            if p.action_id == base or p.action_id.startswith(base + "-")
+        ]
+        waiting = next((p for p in same if p.status == "CHO"), None)
+        if waiting is not None:
+            return waiting.action_id
+        action_id = f"{base}-{len(same) + 1}" if same else base
+        now = self.now()
+        item = PendingPolicyAction(
+            action_id=action_id,
+            action=action,
+            rules=[v for v in decision.verdicts if v.verdict == Verdict.HOI_NGUOI],
+            requested_at=now,
+        )
+        self.store.pending[action_id] = item
+        self._pending_run[action_id] = run
+        rules = [v.model_dump(mode="json") for v in item.rules]
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="policy-guardian",
+            action="POLICY_QUEUE:CHO",
+            incident_id=action.incident_id,
+            payload={
+                "action_id": action_id,
+                "requested": action.action,
+                "by": item.requested_by,
+                "rules": rules,
+                "policy_version": POLICY_VERSION,
+            },
+            at=now,
+        )
+        self.store.emit(
+            "policy.pending", now, {"action_id": action_id, "action": action.action, "rules": rules}
+        )
+        return action_id
+
+    def pending_actions(self) -> list[PendingPolicyAction]:
+        """Hàng "Chờ người có thẩm quyền", cũ trước mới sau (mọi vai xem được; chỉ ``chi_huy`` quyết)."""
+        with self.store.lock:
+            return sorted(self.store.pending.values(), key=lambda p: (p.requested_at, p.action_id))
+
+    def decide_pending(self, action_id: str, approve: bool, note: str, actor: Actor) -> PendingPolicyAction:
+        """Người chỉ huy duyệt hoặc từ chối một mục đang chờ (contracts/policy-api.md mục 3).
+
+        Duyệt thì hành động chạy ngay, đúng một lần, dưới danh nghĩa người duyệt (cổng xét lại với danh tính đó). Từ chối
+        thì hủy. Mục không còn chờ: ``ValueError`` (API 409). Ghi ``POLICY_QUEUE:DA_DUYET`` hoặc ``POLICY_QUEUE:TU_CHOI``.
+        """
+        with self.store.lock:
+            item = self.store.pending.get(action_id)
+            if item is None:
+                raise NotFoundError(action_id)
+            self._require_role(
+                "policy.decide", actor, item.action.incident_id, "duyệt hành động chờ người có thẩm quyền"
+            )
+            if item.status != "CHO":
+                raise ValueError(f"mục {action_id} không còn chờ quyết định ({item.status})")
+            result: dict[str, Any] | None = None
+            if approve:
+                result, document = self._pending_run[action_id](actor, action_id)
+                if document is not None:
+                    self._pending_docs[action_id] = document
+            self._pending_run.pop(action_id, None)
+            now = self.now()
+            status: Literal["DA_DUYET", "TU_CHOI"] = "DA_DUYET" if approve else "TU_CHOI"
+            item = item.model_copy(
+                update={
+                    "status": status,
+                    "decided_by": actor.actor_id,
+                    "decided_at": now,
+                    "note": note,
+                    "result": result,
+                }
+            )
+            self.store.pending[action_id] = item
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action=f"POLICY_QUEUE:{status}",
+                incident_id=item.action.incident_id,
+                payload={
+                    "action_id": action_id,
+                    "requested": item.action.action,
+                    "by": item.requested_by,
+                    "role": actor.role.value if actor.role else None,
+                    "note": note,
+                    "result": result,
+                },
+                at=now,
+                approver_id=actor.actor_id,
+            )
+            self.store.emit("policy.decided", now, {"action_id": action_id, "status": status})
+            return item
+
+    def pending_result(self, action_id: str) -> tuple[str, str]:
+        """Tài liệu do một mục đã duyệt phát hành, dạng (media type, nội dung); không có thì ``NotFoundError``."""
+        with self.store.lock:
+            if action_id not in self._pending_docs:
+                raise NotFoundError(action_id)
+            return self._pending_docs[action_id]
 
     # ------------------------------------------------------------------ duyệt của con người
     def _open_review(self, inc: Incident) -> None:
@@ -1334,6 +1484,37 @@ class CommandCenter:
             now = self.now()
             identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
             request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
+            action = ProposedAction(
+                action="XUAT_BAO_CAO",
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                actor_role=actor.role,
+                payload=request,
+            )
+            decision = self.policy.check(action)
+            if decision.verdict == Verdict.HOI_NGUOI:
+                # T044: yêu cầu xuất của người không phải chỉ huy vào hàng chờ; vẫn trả 403 kèm action_id.
+                by = f"{actor.kind}:{actor.actor_id}"
+
+                def release(approver: Actor, action_id: str) -> tuple[dict[str, Any], tuple[str, str]]:
+                    xml, meta = self._release_cap(
+                        approver, {"requested_by": by, "pending_action_id": action_id}
+                    )
+                    return meta, ("application/xml", xml)
+
+                raise PolicyViolationError(
+                    decision, pending_action_id=self._ask_human(action, decision, release)
+                )
+            if not decision.allowed:
+                raise PolicyViolationError(decision)
+            return self._release_cap(actor)[0]
+
+    def _release_cap(self, actor: Actor, extra: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
+        """Xuất CAP dưới danh nghĩa ``actor`` (cổng xét lại), ghi ``REPORT:XUAT_CAP``; trả tệp và mã, băm của nó."""
+        with self.store.lock:
+            now = self.now()
+            identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
+            request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
             allowed = self.policy.enforce(
                 ProposedAction(
                     action="XUAT_BAO_CAO",
@@ -1352,6 +1533,7 @@ class CommandCenter:
                 area_name=", ".join(self.settings.operating_provinces),
                 status=self.settings.cap_status,
             )
+            digest = hashlib.sha256(xml.encode()).hexdigest()
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -1362,11 +1544,12 @@ class CommandCenter:
                     "role": actor.role.value if actor.role else None,
                     **allowed.trace,
                     "incident_ids": [i.incident_id for i in cap_incidents(incidents)],
-                    "sha256": hashlib.sha256(xml.encode()).hexdigest(),
+                    "sha256": digest,
+                    **(extra or {}),
                 },
                 at=now,
             )
-            return xml
+            return xml, {"identifier": identifier, "sha256": digest}
 
     def export_ledger(
         self, actor: Actor, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
