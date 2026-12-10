@@ -130,7 +130,7 @@ export function ReplayView() {
             </div>
           </div>
           <fieldset className="space-y-1">
-            <legend className="text-sm font-medium">Tốc độ (lần thời gian thực)</legend>
+            <legend className="text-sm font-medium">Tốc độ phát (so với nhịp gốc của kịch bản)</legend>
             <div className="flex flex-wrap items-center gap-2">
               {SPEEDS.map((v) => (
                 <button
