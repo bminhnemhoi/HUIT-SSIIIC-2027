@@ -158,6 +158,14 @@ def test_a_number_with_a_plus_sign_is_not_a_location(resolver):
     assert loc.plus_code is None
 
 
+def test_gps_and_map_links_get_a_plus_code(resolver):
+    """F08 tiêu chí 3: link Google Maps có tọa độ → toa_do và có Plus Code."""
+    loc = locate("https://maps.google.com/?q=12.889,109.257 cứu với", resolver)
+    assert loc.resolution == R.TOA_DO
+    assert loc.plus_code == pluscode.encode(12.889, 109.257)
+    assert haversine_m(*pluscode.decode(loc.plus_code), 12.889, 109.257) < 15
+
+
 def test_full_plus_code_outside_the_province_is_flagged(resolver):
     loc = locate(f"o day {pluscode.encode(21.0285, 105.8542)} cuu voi", resolver)
     assert (loc.resolution, loc.in_area, loc.uncertainty_m) == (R.TOA_DO, False, 15)
@@ -266,10 +274,12 @@ def test_incident_views_carry_radius_and_area_verdict(client):
     loc = client.get(f"/api/incidents/{iid}").json()["location"]
     assert loc["in_area"] is True
     assert loc["uncertainty_m"] > 3_000  # tâm xã: cỡ cả xã dù nhãn là thôn
+    assert loc["plus_code"] is None  # tâm xã không có Plus Code: mã sẽ giả vờ chính xác tới 15 m
     far = client.post("/api/messages", json={"text": HA_NOI}).json()
     assert far["state"] == "NEED_INFO"
     row = next(r for r in client.get("/api/incidents").json() if r["incident_id"] == far["incident_id"])
     assert (row["location"]["in_area"], row["location"]["uncertainty_m"]) == (False, 50)
+    assert row["location"]["plus_code"] == pluscode.encode(21.0285, 105.8542)
     pin = {"lat": 21.0285, "lon": 105.8542}
     headers = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
     r = client.post(f"/api/incidents/{far['incident_id']}/location", json=pin, headers=headers)

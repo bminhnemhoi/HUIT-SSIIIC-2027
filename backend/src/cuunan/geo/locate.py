@@ -73,6 +73,7 @@ def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Locat
             **base,
             lat=lat,
             lon=lon,
+            plus_code=pluscode.encode(lat, lon),  # F08: đội đọc được qua điện thoại, không cần tọa độ dài
             resolution=R.TOA_DO,
             confidence=0.9,
             uncertainty_m=GPS_UNCERTAINTY_M,
