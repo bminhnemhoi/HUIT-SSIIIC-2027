@@ -16,6 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 INFRA = ROOT / "infra"
 COMPOSE = INFRA / "docker-compose.yml"
+PILOT = INFRA / "docker-compose.pilot.yml"
 DB_GUARD = INFRA / "db" / "require-password.sh"
 API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
 WEB_DOCKERFILE = ROOT / "web" / "Dockerfile"
@@ -46,9 +47,10 @@ def test_compose_requires_no_variable_at_parse_time():
 
 
 def test_pilot_db_password_is_still_checked_when_db_starts():
-    db = _compose()["services"]["db"]
+    # CSDL thí điểm ở tệp riêng (F27 T013): đòi mật khẩu khi đọc tệp đó, và kiểm lần nữa khi container khởi động.
+    db = yaml.safe_load(PILOT.read_text(encoding="utf-8"))["services"]["db"]
     assert db["profiles"] == ["pilot"]
-    assert db["environment"]["POSTGRES_PASSWORD"] == "${CUUNAN_DB_PASSWORD:-}"
+    assert db["environment"]["POSTGRES_PASSWORD"].startswith("${CUUNAN_DB_PASSWORD:?")
     dockerfile = (INFRA / "db" / "Dockerfile").read_text(encoding="utf-8")
     assert "require-password.sh" in dockerfile
     assert re.search(r'^CMD \["postgres"\]$', dockerfile, re.M), "ENTRYPOINT mới xóa CMD của ảnh gốc"
@@ -134,29 +136,21 @@ def test_api_image_app_user_can_write_llm_cache():
     cache = next(m.group(1) for s in steps if (m := re.search(r"CUUNAN_LLM_CACHE_PATH=(\S+)", s)))
     cache_dir = str(PurePosixPath(cache).parent)
     user_at = steps.index("USER app")
-    data_at = next(i for i, s in enumerate(steps) if s.startswith("COPY data "))
-    # chown -R sau khi chép data/: bộ đệm đã làm nóng (data/cache/llm_cache.json) cũng phải ghi được.
+    # Thư mục bộ đệm, hoặc một thư mục cha của nó, được chown -R cho app trước USER app (F27: bộ đệm ở /state/cache,
+    # bộ đệm làm nóng trong /data/cache chỉ là hạt chỉ đọc nên /data vẫn thuộc root).
+    owned = [str(cache_dir), *(str(a) for a in PurePosixPath(cache_dir).parents if str(a) != "/")]
+    targets = "|".join(re.escape(d) for d in owned)
     chown_at = [
         i
         for i, s in enumerate(steps)
-        if s.startswith("RUN ") and re.search(rf"chown -R app(:\S+)? (\S+ )*{re.escape(cache_dir)}(\s|$)", s)
+        if s.startswith("RUN ") and re.search(rf"chown -R app(:\S+)? (\S+ )*({targets})(\s|$)", s)
     ]
     assert chown_at, f"thư mục bộ đệm {cache_dir} chưa thuộc người dùng app"
-    assert data_at < chown_at[0] < user_at
+    assert chown_at[0] < user_at
     assert any(re.search(rf"mkdir -p (\S+ )*{re.escape(cache_dir)}(\s|$)", steps[i]) for i in chown_at)
 
 
-def _volume(spec: str) -> tuple[Path, str, str]:
-    src, dst, *mode = spec.split(":")
-    return (INFRA / src).resolve(), dst, mode[0] if mode else "rw"
-
-
-def test_web_service_mounts_offline_basemap_read_only():
-    volumes = [_volume(v) for v in _compose()["services"]["web"].get("volumes", [])]
-    workdir = re.findall(r"^WORKDIR (\S+)$", WEB_DOCKERFILE.read_text(encoding="utf-8"), re.M)[-1]
-    for sub in ("tiles", "basemaps-assets"):
-        src = (ROOT / "web" / "public" / sub).resolve()
-        assert (src, str(PurePosixPath(workdir) / "public" / sub), "ro") in volumes
+# Gắn nền bản đồ chỉ đọc cho web: test_infra_config.py::test_web_serves_basemap_from_bundle (F27 AC-F27-06).
 
 
 def test_web_image_still_leaves_basemap_out():

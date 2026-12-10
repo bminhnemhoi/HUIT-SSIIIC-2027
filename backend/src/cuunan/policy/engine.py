@@ -36,7 +36,7 @@ RULES: tuple[Rule, ...] = (
     pol_006_report_release.evaluate,
     pol_011_demo_reset.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.10.2"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.11.2"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
 

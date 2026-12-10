@@ -99,6 +99,11 @@ def test_many_p2_never_outweigh_one_p1(n_p2):
 
 
 def test_ten_incidents_four_teams_p1_first_within_budget():
+    """AC-F14-01: 10 sự vụ P1–P3, 4 đội. Phương án ra ở DE_XUAT trong ≤ 10 giây [Mục tiêu]; thiếu đội thì P1 trước.
+
+    Bốn P1 tám người lấp đầy bốn ca nô sức chứa 8, nên bốn P2 ở sát căn cứ (U 57–60) không còn chỗ, và P3 không bao giờ
+    vào phương án (không có lệnh, cũng không nằm trong danh sách chưa có đội). Thời gian đo trên một lần gọi bộ giải
+    thật (VROOM, không phải phương án dự phòng)."""
     import time
 
     teams = [TEAM.model_copy(update={"team_id": f"t{k}", "lat": 12.95 - 0.02 * k}) for k in range(4)]
@@ -108,20 +113,43 @@ def test_ten_incidents_four_teams_p1_first_within_budget():
     t0 = time.perf_counter()
     plan = plan_dispatch([*p2s, *p3s, *p1s], teams, T0)
     elapsed = time.perf_counter() - t0
+    assert plan.solver == "vroom"
     assert plan.status == "DE_XUAT"
     assert elapsed <= 10.0  # [Mục tiêu] của AC-F14-01
     served = {a.incident_id for a in plan.assignments}
-    assert {i.incident_id for i in p1s} <= served
-    assert not served & {i.incident_id for i in p3s}
+    assert served == {i.incident_id for i in p1s}
+    assert set(plan.unassigned) == {i.incident_id for i in p2s}
+    assert not {i.incident_id for i in p3s} & (served | set(plan.unassigned))
 
 
 def test_low_credibility_p1_still_first():
-    """AC-F14-08 (khóa hành vi): độ tin cậy thấp không đẩy P1 xuống sau một P2 đã xác nhận ở gần hơn."""
+    """AC-F14-08 (khóa hành vi): độ tin cậy thấp không đẩy P1 xuống sau một P2 đã xác nhận ở gần hơn.
+
+    P1 chỉ có một người báo, gọi lại chưa liên lạc được; P2 có ba nguồn độc lập, đã gọi lại xác nhận, nằm sát căn cứ.
+    Một đội, chỉ đủ chỗ cho một trong hai. Bộ giải không đọc độ tin cậy (cả ở sự vụ lẫn ở quyết định xếp mức)."""
+    from cuunan.domain.enums import CallbackResult, EvidenceType
+    from cuunan.domain.models import EvidenceItem
+
+    def callback(result: CallbackResult) -> EvidenceItem:
+        return EvidenceItem(
+            type=EvidenceType.GOI_LAI, detail="gọi lại", source="truc_xa", at=T0, callback_result=result
+        )
+
     p1 = _with(_inc("P1", 12.80, 109.20, people=6), credibility=0.05)
+    p1.credibility, p1.independent_sources = 0.05, 1
+    p1.evidence = [callback(CallbackResult.CHUA_LIEN_LAC_DUOC)]
     p2 = _with(_inc("P2", 12.949, 109.27, people=6), credibility=0.95, urgency=60)
-    plan = plan_dispatch([p2, p1], [TEAM.model_copy(update={"capacity": 8})], T0)
+    p2.credibility, p2.independent_sources = 0.95, 3
+    p2.evidence = [callback(CallbackResult.XAC_NHAN)]
+    team = TEAM.model_copy(update={"capacity": 8})
+    plan = plan_dispatch([p2, p1], [team], T0)
+    assert plan.solver == "vroom"
     assert [a.incident_id for a in plan.assignments] == [p1.incident_id]
     assert plan.unassigned == [p2.incident_id]
+    greedy = _solve_greedy([p2, p1], [team], T0)  # phương án dự phòng cũng vậy
+    assert [a.incident_id for a in greedy.assignments] == [p1.incident_id]
+    assert p1.triage is not None
+    assert p1.triage.category == Priority.P1  # điều động không đổi mức (AG4)
 
 
 def _served(plan: DispatchPlan) -> dict[str, tuple[str, float]]:

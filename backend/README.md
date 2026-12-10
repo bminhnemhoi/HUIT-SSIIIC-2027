@@ -52,7 +52,8 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   sự kiện, hoặc tham số tùy chọn `boot_id` khác thế hệ hiện tại. Luồng đang mở cũng nhận `stream.reset` khi làm mới.
 - **Cảnh báo** (sự kiện SSE `alert`). Mọi cảnh báo có `kind`, `incident_id` và `message_vi` (tiếng Việt, hiện
   thẳng cho người trực được), và được ghi nhật ký `ALERT:<kind>`. `P1_QUA_HAN`: P1 quá T phút chưa có đội (I4).
-  `P1_KHONG_DU_DOI` (thêm `plan_id`): phương án không có đội cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
+  `P1_KHONG_DU_DOI` (thêm `plan_id`, `unassigned_reason`; `message_vi` kết thúc bằng nhãn lý do): phương án không có đội
+  cho một P1; sự vụ ở lại hàng chờ. `P1_CHO_DUYET` (thêm
   `plan_id`, `team_id`): P1 đang chờ người trực xem lại (ở `REVIEW`, ví dụ sau cuộc gọi lại báo thông tin sai); đội
   solver chọn cho nó được giữ và không nhận thêm điểm nào, phương án ghi sự vụ trong `held_for_review`; sự vụ khác được
   xếp lại trên các đội còn lại, không còn đội thì vào `unassigned` (P1 thì có `P1_KHONG_DU_DOI`); xem lại xong thì đề
@@ -65,6 +66,12 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   phù hợp, hoặc không có sự vụ nào để điều); là trạng thái kết thúc, không có người duyệt, duyệt nó thì nhận 409.
   Nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` như mọi lần đề xuất, P1 chưa có đội vẫn có `P1_KHONG_DU_DOI`, và
   sự vụ ở lại hàng chờ cho lần đề xuất sau.
+- **Sự vụ chưa có đội và số người** (F14, trường thêm vào, không đổi trường cũ). `DispatchPlan.unassigned_reasons` cho
+  mỗi sự vụ trong `unassigned` đúng một lý do: `THIEU_DOI` ("thiếu đội"), `NGOAI_DIA_BAN` ("ngoài địa bàn, cần kiểm lại
+  vị trí"), `NGOAI_TAM_VOI` ("ngoài tầm với của đội xã": không đội nào có căn cứ trong `CUUNAN_DISPATCH_MAX_KM`, mặc
+  định 80 km [Mục tiêu], đường chim bay). Bộ giải không bao giờ giao đội ngoài tầm với. Mỗi lệnh (`Assignment`) ghi
+  `people_total` (số người thật, `null` khi chưa biết) và `capacity_warning` khi số đó vượt sức chứa của đội, ví dụ
+  "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20". `PLAN:DE_XUAT` ghi cả `unassigned_reasons`.
 - **Làm mới dữ liệu demo** (`POST /api/demo/reset`, hợp đồng C4). Cần header `X-Actor-Id` và `X-Actor-Role`, vai
   trò `chi_huy` hoặc `quan_tri`, và dữ liệu ở trạng thái diễn tập (POL-011; người khác nhận 403, kể cả khi đang phát lại).
   Trả 409 khi đang phát lại. Lệnh này xóa sự vụ, tin, kế hoạch, hộp thư đi và kho PII, nạp lại đội và trả đồng hồ về giờ thật.
