@@ -109,6 +109,8 @@ def test_cloud_llm_used_online_after_policy(settings):
         ("http://gpu.example.com:11434", "qwen3:1.7b"),
         ("http://203.0.113.7:11434", "qwen3:1.7b"),
         ("http://192.168.1.20:11434", "qwen3:1.7b"),  # máy khác trong mạng hội trường vẫn là rời máy
+        ("http://gpu-box:11434", "qwen3:1.7b"),  # cùng máy đó nhưng gọi bằng tên một nhãn: vẫn rời máy
+        ("http://ollama-gpu:11434", "qwen3:1.7b"),
         ("127.0.0.1:11434", "qwen3:1.7b"),  # thiếu http://: không rõ máy nào, coi như rời máy
         ("http://h:abc", "qwen3:1.7b"),  # URL hỏng không làm hỏng lúc khởi động
     ],

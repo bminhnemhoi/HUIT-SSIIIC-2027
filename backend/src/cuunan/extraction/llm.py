@@ -70,9 +70,10 @@ class LlmClient(Protocol):
     def extract(self, text: str, *, large: bool = False) -> LlmFields: ...
 
 
-# Máy chủ Ollama được coi là "trên máy này": tên máy cục bộ và host của Docker (compose gọi Ollama của máy
-# demo qua host.docker.internal). Tên không có dấu chấm là dịch vụ trong mạng compose (profile ollama).
-_THIS_MACHINE = frozenset({"localhost", "host.docker.internal"})
+# Máy chủ Ollama được coi là "trên máy này": tên máy cục bộ, host của Docker (compose gọi Ollama của máy demo qua
+# host.docker.internal) và đúng tên dịch vụ ``ollama`` của infra/docker-compose.yml (profile ollama, container cùng
+# máy). Mọi tên khác, kể cả tên một nhãn như ``gpu-box`` trong mạng LAN, là máy khác: văn bản rời máy.
+_THIS_MACHINE = frozenset({"localhost", "host.docker.internal", "ollama"})
 
 
 def _cloud_model(model: str) -> bool:
@@ -90,7 +91,7 @@ def _this_machine(url: str) -> bool:
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
-        return bool(host) and "." not in host
+        return False  # tên máy khác (một nhãn hay đủ tên miền): không biết chắc là máy này
     return ip.is_loopback or ip.is_unspecified  # IP mạng riêng vẫn là máy khác: văn bản rời máy
 
 
