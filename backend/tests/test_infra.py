@@ -18,6 +18,7 @@ INFRA = ROOT / "infra"
 COMPOSE = INFRA / "docker-compose.yml"
 DB_GUARD = INFRA / "db" / "require-password.sh"
 API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
+WEB_DOCKERFILE = ROOT / "web" / "Dockerfile"
 
 # Biến ${VAR:?msg} / ${VAR?msg}: compose nội suy CẢ FILE trước khi lọc profile, nên một biến bắt buộc ở
 # dịch vụ thuộc profile tắt vẫn làm hỏng `docker compose up` của bản demo.
@@ -143,3 +144,22 @@ def test_api_image_app_user_can_write_llm_cache():
     assert chown_at, f"thư mục bộ đệm {cache_dir} chưa thuộc người dùng app"
     assert data_at < chown_at[0] < user_at
     assert any(re.search(rf"mkdir -p (\S+ )*{re.escape(cache_dir)}(\s|$)", steps[i]) for i in chown_at)
+
+
+def _volume(spec: str) -> tuple[Path, str, str]:
+    src, dst, *mode = spec.split(":")
+    return (INFRA / src).resolve(), dst, mode[0] if mode else "rw"
+
+
+def test_web_service_mounts_offline_basemap_read_only():
+    volumes = [_volume(v) for v in _compose()["services"]["web"].get("volumes", [])]
+    workdir = re.findall(r"^WORKDIR (\S+)$", WEB_DOCKERFILE.read_text(encoding="utf-8"), re.M)[-1]
+    for sub in ("tiles", "basemaps-assets"):
+        src = (ROOT / "web" / "public" / sub).resolve()
+        assert (src, str(PurePosixPath(workdir) / "public" / sub), "ro") in volumes
+
+
+def test_web_image_still_leaves_basemap_out():
+    ignored = (ROOT / "web" / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "public/tiles/*.pmtiles" in ignored
+    assert "public/basemaps-assets" in ignored

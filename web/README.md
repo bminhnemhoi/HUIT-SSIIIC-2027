@@ -217,11 +217,15 @@ Phản hồi của nhiều endpoint là `dict[str, Any]` nên OpenAPI không mô
 
 ```bash
 docker build -t ban-truc-web --build-arg NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 web
-docker run --rm -p 3000:3000 -v "$PWD/web/public/tiles:/app/public/tiles:ro" ban-truc-web
+docker run --rm -p 127.0.0.1:3000:3000 \
+  -v "$PWD/web/public/tiles:/app/public/tiles:ro" \
+  -v "$PWD/web/public/basemaps-assets:/app/public/basemaps-assets:ro" ban-truc-web
 ```
 
 Ảnh nhiều tầng trên `node:24-slim`, pnpm qua corepack, chạy `node server.js` bằng người dùng `node` (không phải
-root). `infra/docker-compose.yml` tham chiếu dịch vụ `web` (profile `web`, context `../web`).
+root). `infra/docker-compose.yml` tham chiếu dịch vụ `web` (profile `web`, context `../web`) và gắn sẵn hai thư mục
+nền bản đồ, chỉ đọc. Nền bản đồ không nằm trong ảnh (`web/.dockerignore`), nên phải tạo trước trên máy chạy (mục
+Bản đồ ngoại tuyến); thiếu thì bản đồ dùng nền giấy có lưới.
 
 ## Phụ thuộc và giấy phép
 
