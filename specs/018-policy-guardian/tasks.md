@@ -78,6 +78,13 @@ bằng cách giữ cả hai bộ luật và nâng phiên bản một lần.
 - [ ] T017 [US1] [GĐ0] [Vai B] [~1h] Giới hạn vai trò theo AC-F18-07 (danh sách đóng truc_xa, chi_huy): POL-001 chỉ cho hai vai này hạ P1 có lý do; POL-005 chỉ cho hai vai này bác bỏ; doi_truong, quan_tri, người không có vai và vai thêm sau nhận CHAN với lý do nêu hai vai được phép; nâng POLICY_VERSION (FR-019) — backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py, backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py — DoD: T012 xanh (AC-F18-07); test_hard_rules_still_hold_with_full_registry và test_review_reject_requires_human xanh; các ca cũ dùng truc_xa trong test_pol_001_p1_downgrade.py và test_pol_005_no_auto_reject_life.py vẫn xanh
 - [ ] T018 [US1] [GĐ0] [Vai B] [~0.5h] Xác nhận cổng ghi giờ kịch bản qua đồng hồ chung của nhật ký (T029 của specs/002-decision-ledger); không thêm đồng hồ riêng vào PolicyEngine, chỉ sửa nếu cổng còn truyền giờ máy — backend/src/cuunan/policy/engine.py — DoD: T013 xanh sau khi T029 của F02 đã gộp; test_engine.py cũ vẫn xanh
 
+**Trạng thái 10/12 (feat/khung-du-an 756a361)**: T018 chưa đánh dấu vì mã đi đường khác với dòng việc. Commit `eaf2d2c`
+thêm tham số đồng hồ cho `PolicyEngine` và `CommandCenter` truyền đồng hồ của mình, nên bản ghi `POLICY:*` đã mang giờ
+kịch bản (kiểm thử `test_engine.py::test_logged_verdicts_use_the_engine_clock` của nhánh đó); nhật ký vẫn chưa nhận
+đồng hồ (T029 của F02 chưa làm) và kiểm thử T013 `test_policy_entries_use_scenario_clock` chưa có. Trưởng nhóm chọn cùng
+lúc với F02 T029: (a) làm T029 như đã viết rồi bỏ đồng hồ riêng của cổng; hoặc (b) sửa câu chữ T018, T013 và F02 T029
+theo thiết kế đã có, thêm kiểm thử trên cả lượt S1 rằng mọi bản ghi mang giờ trong khung kịch bản.
+
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
 
 ---
