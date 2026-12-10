@@ -78,14 +78,13 @@ def test_gd0_slice_three_consecutive_runs(three_runs):
     assert counts[2] == counts[0]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "chờ bản sửa trên nhánh fix/gd0-an-toan: P1 thiếu đội bị hệ thống đưa sang ESCALATED và kẹt ở đó "
-        "(F01 T009, T010; F13 T023); hai P2 có thể chiếm chỗ một P1 trong VROOM (F14 T009, T012)"
-    ),
-)
 def test_gd0_slice_no_p1_stuck(three_runs):
+    """Khóa hồi quy cho hai lỗi an toàn đã sửa ở #46: hệ thống tự đưa P1 thiếu đội sang ESCALATED (F01 T009, T010;
+    F13 T023) và hai P2 chiếm chỗ một P1 trong VROOM (F14 T009, T012).
+
+    Trên nhánh chưa có #46, kết quả tùy bộ giải: VROOM (CI) giao một đội nhiều sự vụ nên qua, còn greedy (máy dev bị
+    chặn DLL ``_vroom``) giao mỗi đội một sự vụ nên còn P1 bị đưa sang ESCALATED. Vì vậy không đánh xfail.
+    """
     _, center, plan = three_runs[0]
     escalated_by_system = [
         e.incident_id
