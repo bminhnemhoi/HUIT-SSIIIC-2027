@@ -346,6 +346,8 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 - **User Story 7**: cần T006, T010; T044 phối hợp chủ F12, F13.
 - **User Story 8**: cần T010; T049 phối hợp chủ F12.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
+- **Việc do spec khác làm trên F38** (không đếm lại ở đây): nguồn `thiet_bi`, gắn đăng ký người thân với hộ và "lần cuối thấy" nằm ở
+  F42-T018 (làm rõ Q7 của F42); kiểm thử cũ của F38 phải vẫn xanh.
 
 ## Ví dụ chạy song song (Parallel Example)
 
