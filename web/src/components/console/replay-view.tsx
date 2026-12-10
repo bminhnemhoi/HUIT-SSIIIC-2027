@@ -182,7 +182,8 @@ export function ReplayView() {
               </p>
             )}
             <p className="ml-auto max-w-[44ch] text-xs text-ink-soft">
-              Phát lại lần nữa sẽ thêm tin vào kho hiện tại. Muốn bắt đầu sạch, dùng “Làm mới dữ liệu demo” bên dưới.
+              Bàn trực phải trống mới phát lại được; nếu đã có tin (kể cả tin gửi thử ở cổng người dân), bấm “Làm mới
+              dữ liệu demo” bên dưới trước.
             </p>
           </div>
           <ErrorNotice error={start.error ?? stop.error} />

@@ -78,7 +78,9 @@ Hai thư mục sau **không có trong Git** (`.gitignore`), phải có sẵn tr�
   - thanh trạng thái ghi OFFLINE.
 - [ ] Mở DevTools (F12), tab Network: không có yêu cầu nào đi ra ngoài `127.0.0.1`.
 - [ ] Tùy chọn: khi backend và web đang chạy, chạy `pnpm test:e2e` trong `web/`. Kiểm thử khói dùng lại máy chủ ở
-      cổng 3000 và **thất bại nếu trang gọi ra ngoài máy**.
+      cổng 3000 và **thất bại nếu trang gọi ra ngoài máy**. Kiểm thử này gửi một tin tổng hợp vào `/api/messages`.
+- [ ] Xong các bước trên thì **Làm mới dữ liệu demo**. Bàn trực còn tin (từ kiểm thử khói, tin gửi thử ở cổng người
+      dân hay lượt phát trước) thì **Bắt đầu phát** báo 409 cho tới khi làm mới.
 
 ### 2.5. Bản sao trên USB
 
@@ -149,7 +151,7 @@ Trong Git Bash, lệnh tương đương là:
 
 1. Ở góc phải thanh trên, chọn vai trò **Người chỉ huy**.
 2. Vào **Diễn tập**. Nếu đang phát thì bấm **Dừng**. Bấm **Làm mới dữ liệu demo**, rồi **Làm mới dữ liệu**. Bàn trực
-   phải trống.
+   phải trống: còn bất kỳ tin nào (kể cả tin thử ở cổng người dân hay kiểm thử khói) thì **Bắt đầu phát** báo 409.
    - Hộp thoại báo backend chưa có lệnh này (404/405) thì khởi động lại backend thay cho bước này.
 3. Vẫn ở Diễn tập: chọn kịch bản `S1-dong-dak-lak-2025-11` và tốc độ **2000×**. Chưa bấm phát.
 4. Cửa sổ trình duyệt chính mở bốn tab theo thứ tự: Bàn trực, Diễn tập, Điều động, Báo cáo. Cửa sổ thứ hai hẹp
@@ -267,7 +269,7 @@ Rủi ro và cách lui:
 | Dấu hiệu | Làm gì |
 |---|---|
 | Thanh trên ghi "Mất luồng, đang nối lại…" quá 5 giây, hoặc cửa sổ backend báo lỗi hay đứng | Ở cửa sổ 1: `Ctrl+C`, chạy lại lệnh backend ở mục 3. Trang **tự nối lại sau khoảng 3 giây** và không cần tải lại. Web nhận `boot_id` mới trong `stream.hello`, xóa cờ quá hạn rồi đọc lại toàn bộ dữ liệu. Dữ liệu cũ nằm trong bộ nhớ nên đã mất: phát lại S1 (65 giây) hoặc đi tiếp với tin mới. Thanh trên không về "Cập nhật trực tiếp" thì bấm `Ctrl+F5`. |
-| Dữ liệu rối: lỡ phát hai lần (tin bị cộng dồn) hoặc thao tác nhầm | Vào Diễn tập, bấm **Dừng** nếu đang phát, rồi **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Mọi tab tự tải lại nhờ `stream.reset`. Nhật ký cũ được ghi thêm một bản ghi làm mới rồi cất nguyên vẹn; chuỗi băm mới bắt đầu từ đầu. Hộp thoại báo 404/405 thì khởi động lại backend. |
+| Phát lại báo 409 / bàn trực đã có dữ liệu, hoặc thao tác nhầm làm dữ liệu rối | Vào Diễn tập, bấm **Dừng** nếu đang phát, rồi **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Mọi tab tự tải lại nhờ `stream.reset`. Nhật ký cũ được ghi thêm một bản ghi làm mới rồi cất nguyên vẹn; chuỗi băm mới bắt đầu từ đầu. Hộp thoại báo 404/405 thì khởi động lại backend. |
 | Nút "Bắt đầu phát" bị khóa, hoặc báo "Không có quyền" / "Thiếu danh tính demo" | Chỉ Người chỉ huy được bắt đầu phát lại (lý do ghi ngay cạnh nút). Đổi vai trò ở góc phải thanh trên rồi bấm lại. Nút **Dừng** thì vai trò nào cũng bấm được. |
 | Nút "Làm mới dữ liệu demo" bị khóa | Lý do ghi ngay cạnh nút: vai trò chưa phải Người chỉ huy (đổi ở góc phải thanh trên), hoặc đang phát lại (bấm Dừng). |
 | Trang trắng, lỗi web, hoặc cửa sổ 2 đã dừng | `Ctrl+C`, chạy lại `pnpm start -H 127.0.0.1`, rồi `Ctrl+F5`. |

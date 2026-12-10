@@ -268,7 +268,8 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
   liệu và không báo động lại các cảnh báo cũ: tới `last_seq` của `stream.hello`, hoặc trong 1,5 giây đầu với backend
   chưa có hợp đồng C1.
 - **Đồng hồ hệ thống giữ ở giờ kịch bản sau khi phát lại xong**, nên thời gian chờ đứng yên cho tới khi khởi động lại
-  backend. Phát lại lần nữa cộng dồn tin vào kho; muốn bắt đầu sạch thì dùng “Làm mới dữ liệu demo” (cần backend có
+  backend. Bàn trực phải trống mới phát lại được: nếu đã có tin (kể cả tin gửi thử ở cổng người dân hay kiểm thử
+  khói), backend trả 409 và giao diện hiện nguyên lời của backend; bấm “Làm mới dữ liệu demo” trước (cần backend có
   hợp đồng C4).
 - **Chưa sửa từng lệnh điều động:** người chỉ huy chỉ chọn duyệt hay không từng lệnh; đổi đội cho một lệnh (F14 tiêu
   chí 3) cần backend hỗ trợ.
