@@ -203,7 +203,27 @@ trúc GĐ1, không đổi hành vi.
 
 ---
 
-## Phase 10: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+## Phase 10: User Story 8 — Mở rộng hợp đồng cho tiếp nhận đa kênh, chế độ vận hành và rà soát hộ [GĐ1] (Ưu tiên story: Thấp)
+
+**Mục tiêu**: đổi hợp đồng theo yêu cầu của F05 (PR #23), F19 (PR #10), F38 (PR #25); phần đã có việc ở spec đề nghị thì F01 chỉ viết kiểm thử và duyệt.
+
+**Kiểm thử độc lập**: `uv run pytest -q tests/test_models.py tests/test_schema_sql.py`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T051 [P] [US8] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F01-26: RawMessage nhận văn bản 10.000 ký tự, từ chối 10.001; reported_location 12.8896, 109.2570, 25 m, nguồn pin được nhận; độ chính xác 0 m hay nguồn lạ bị từ chối; tin không có reported_location vẫn hợp lệ — backend/tests/test_models.py — DoD: test_raw_message_keeps_long_text_and_reported_location đỏ trên mã hiện tại
+- [ ] T052 [P] [US8] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F01-27, AC-F01-28: ProposedAction loại DOI_CHE_DO được nhận, loại lạ vẫn bị từ chối; RawMessage kênh ra_soat được nhận — backend/tests/test_models.py — DoD: test_proposed_action_accepts_mode_change và test_channel_has_household_review đỏ trên mã hiện tại; test_schema_sql.py vẫn đối chiếu kênh với lược đồ
+
+### Cài đặt
+
+- [ ] T053 [US8] [GĐ1] [Vai B] [~1h] Giới hạn RawMessage.text lên 10.000 ký tự; lớp ReportedLocation (lat, lon, accuracy_m lớn hơn 0, source pin hoặc device) đặt trong lõi miền và trường reported_location tùy chọn; cột reported_location của bảng report trong infra/db/schema.sql; trả lời F05 câu hỏi Q3, Q4 trên PR #23, đề nghị F05-T029 dùng lớp này thay vì định nghĩa lớp thứ hai — backend/src/cuunan/domain/models.py — DoD: T051 xanh; test_models.py và test_schema_sql.py xanh
+- [ ] T054 [US8] [GĐ1] [Vai B] [~0.5h] Duyệt phần từ vựng của F19-T012 (DOI_CHE_DO) và F38-T022 (kênh ra_soat), trả lời F38 câu hỏi Q3 trên PR #25; giá trị mới phải có trong infra/db/schema.sql và web/src/lib/vocab.ts trong cùng thay đổi — backend/src/cuunan/domain/enums.py — DoD: T052 xanh sau khi F19-T012 và F38-T022 gộp; test_schema_sql.py xanh
+
+**Điểm dừng**: User Story 8 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 11: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T046 [GĐ0] [Vai A] [~0.5h] Ghi khai báo dùng AI cho phần spec và mã GĐ0 của F01; ghi không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F01 ngày 10/12 và 11/12
 - [ ] T047 [GĐ0] [Vai E] [~0.5h] Chạy kiểm chứng quickstart các bước 1 đến 4 ở chế độ OFFLINE — specs/001-domain-state-machine/quickstart.md — DoD: mọi lệnh cho kết quả như mong đợi; chỉ số phát lại S1 ghi vào mục Hiện trạng
@@ -264,10 +284,14 @@ F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt the
 - T043 · Vai E · ~1h · kiểm thử kiểm kê 15 hợp đồng
 - T044 · Vai B · ~2h · kiểm tra ngữ nghĩa cho bốn hợp đồng
 - T045 · Vai B · ~1h · kiểm tra ngữ nghĩa cho hai hợp đồng
+- T051 · Vai E · ~1h · kiểm thử tin dài và vị trí tự gửi (F05)
+- T052 · Vai E · ~0.5h · kiểm thử DOI_CHE_DO và kênh ra_soat (F19, F38)
+- T053 · Vai B · ~1h · giới hạn văn bản và ReportedLocation
+- T054 · Vai B · ~0.5h · duyệt từ vựng của F19-T012, F38-T022
 - T049 · Vai A · ~0.5h · khai báo AI GĐ1
 
-Tải theo vai: Vai B 15h, Vai E 8h, Vai A 0,5h; tổng 23,5h cho 20 việc. Thứ tự: tuần 1 US5 (T028 → T031), tuần 2
-US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7 và T027.
+Tải theo vai: Vai B 16,5h, Vai E 9,5h, Vai A 0,5h; tổng 26,5h cho 24 việc. Thứ tự: tuần 1 US5 (T028 → T031), tuần 2
+US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7 và T027; US8 (T051 → T054) theo lịch gộp của F05, F19, F38, trước khi các spec đó gộp mã.
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -298,6 +322,9 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 | AC-F01-23 | `backend/tests/test_state_machine.py::test_direct_state_assignment_raises` | T034 |
 | AC-F01-24 | `backend/tests/test_state_machine.py::test_failed_ledger_append_keeps_state` | T035 |
 | AC-F01-25 | `backend/tests/test_models.py::test_contract_inventory`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` | T043 |
+| AC-F01-26 | `backend/tests/test_models.py::test_raw_message_keeps_long_text_and_reported_location` | T051, T053 |
+| AC-F01-27 | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` | T052, T054 |
+| AC-F01-28 | `backend/tests/test_models.py::test_channel_has_household_review`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | T052, T054 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -309,6 +336,7 @@ US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T
 - **User Story 5**: cần US1 xong (điều kiện `ESCALATED`) để bộ kiểm độc lập không báo nhầm; T031 cần T028, T029.
 - **User Story 6**: T036 cần Vai A duyệt bộ chuyển cuối (D3); T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ dòng; T040 độc lập; T041 độc lập.
 - **User Story 7**: T044, T045 cần T043; hai hợp đồng `SitRep`, `CAPAlert` chờ F17.
+- **User Story 8**: T053 cần T051 và nên xong trước F05-T029, F05-T037; T054 cần T052 và việc F19-T012, F38-T022 của spec đề nghị. Không phụ thuộc US5–US7.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
 
 ## Ví dụ chạy song song (Parallel Example)

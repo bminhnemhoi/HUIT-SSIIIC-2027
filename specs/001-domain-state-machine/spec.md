@@ -235,6 +235,30 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 
 ---
 
+### User Story 8 — Mở rộng hợp đồng cho tiếp nhận đa kênh, chế độ vận hành và rà soát hộ [GĐ1] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: lập trình viên Vai B của F05, F19, F38; chủ F01 duyệt thay đổi
+
+Ba spec GĐ1 xin đổi hợp đồng do F01 giữ. F05 (PR #23) cần giữ nguyên văn tin dài tới 10.000 ký tự và chuyển vị trí
+người dân tự gửi (ghim trên ứng dụng nhắn tin hoặc nút gửi vị trí của thiết bị) cho bước định vị. F19 (PR #10) cần loại
+hành động đổi chế độ vận hành để thao tác này đi qua cổng chính sách. F38 (PR #25) cần kênh `ra_soat` cho yêu cầu kiểm
+tra hộ chưa lên tiếng. F01 đặc tả hợp đồng và viết kiểm thử trước. Phần sửa mã đã có việc ở spec đề nghị (F19-T012,
+F38-T022) thì làm ở đó, F01 duyệt; phần chưa spec nào nhận (giới hạn văn bản và lớp vị trí tự gửi trong lõi miền) do F01 làm.
+
+**Vì sao ưu tiên này**: Không thay đổi nào chạm demo Vòng Loại; mỗi thay đổi chặn một story GĐ1 của spec đề nghị, nên
+phải xong trước khi các spec đó gộp mã.
+
+**Kiểm thử độc lập**: Kiểm thử hợp đồng trên tin gốc và đề xuất hành động, cộng phép đối chiếu từ vựng với lược đồ lưu
+trữ; không cần chạy bộ điều phối.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-26** — **Given** văn bản tin gốc dài đúng 10.000 ký tự, **When** dựng `RawMessage`, **Then** được nhận nguyên văn; **Given** 10.001 ký tự, **Then** bị từ chối; **Given** vị trí người dân tự gửi có vĩ độ 12.8896, kinh độ 109.2570, độ chính xác 25 m, nguồn ghim, **When** dựng `RawMessage` mang vị trí đó, **Then** được nhận; **Given** độ chính xác 0 m hoặc nguồn không phải ghim hay thiết bị, **Then** bị từ chối; tin không có vị trí tự gửi vẫn hợp lệ như trước. Yêu cầu của F05 (PR #23).
+2. **AC-F01-27** — **Given** đề xuất hành động loại `DOI_CHE_DO` của người `chi_huy`, **When** dựng `ProposedAction`, **Then** được nhận; **Given** một loại hành động không có trong danh sách, **Then** vẫn bị từ chối. Yêu cầu của F19 (PR #10).
+3. **AC-F01-28** — **Given** tin kênh `ra_soat`, **When** dựng `RawMessage`, **Then** được nhận; **When** đối chiếu từ vựng kênh của lõi miền với lược đồ lưu trữ và kiểu dữ liệu của giao diện, **Then** cả ba có `ra_soat`. Yêu cầu của F38 (PR #25).
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - **Tin không dấu, teencode, tên cũ**: lõi miền không chuẩn hóa văn bản (F06 làm), nhưng kiểm tra ngữ nghĩa
@@ -278,6 +302,8 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 - **FR-015**: Từ GĐ1, kiểm thử thuộc tính PHẢI chạy trong mỗi lần kiểm tra tự động và phủ mọi chuyển, phát hiện được kiểm tra bị gỡ và tái lập được bằng hạt giống (AC-F01-04, AC-F01-18, AC-F01-19, AC-F01-20).
 - **FR-016**: Từ GĐ1, việc gán thẳng trạng thái sự vụ ngoài hàm chuyển PHẢI bị từ chối lúc chạy (AC-F01-23).
 - **FR-017**: Thông điệp lỗi khi chuyển bị từ chối PHẢI viết bằng tiếng Việt có dấu; lỗi do chuyển ngoài bảng nêu trạng thái nguồn và đích, lỗi do vi phạm bất biến nêu mã bất biến (AC-F01-01, AC-F01-05, AC-F01-06, AC-F01-07).
+- **FR-018**: Từ GĐ1, tin gốc PHẢI giữ được văn bản tới 10.000 ký tự và CÓ THỂ mang vị trí người dân tự gửi (vĩ độ, kinh độ, độ chính xác dương, nguồn là ghim hoặc thiết bị); vị trí này chỉ là đầu vào cho bước định vị và vẫn qua kiểm tra vùng hoạt động như mọi tọa độ khác (AC-F01-26; F05, PR #23).
+- **FR-019**: Từ GĐ1, từ vựng PHẢI có loại hành động `DOI_CHE_DO` (F19, PR #10) và kênh `ra_soat` (F38, PR #25); mỗi giá trị mới của từ vựng PHẢI vào lược đồ lưu trữ và kiểu dữ liệu của giao diện trong cùng thay đổi (AC-F01-27, AC-F01-28).
 
 ### Thực thể chính (Key Entities)
 
@@ -288,6 +314,7 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 - **Bản ghi nhật ký (`DecisionLogEntry`)**: số thứ tự, tác nhân, hành động (ví dụ đổi trạng thái từ A sang B), dữ liệu kèm, băm trước và băm của chính nó.
 - **Tác nhân**: loại (người, hệ thống, mô hình), mã, vai trò (`truc_xa`, `chi_huy`, `doi_truong`, `quan_tri`).
 - **Vùng hoạt động (mới)**: hợp các khung bao huyện cũ hợp thành những tỉnh mà bản triển khai phục vụ (D7); không có biên đệm riêng.
+- **Vị trí người dân tự gửi (mới, GĐ1)**: tọa độ người dân gửi kèm tin qua ghim của ứng dụng nhắn tin hoặc nút gửi vị trí của thiết bị, kèm độ chính xác; tọa độ đọc được từ nội dung tin không đi qua trường này (F05, PR #23).
 
 ## Hợp đồng dữ liệu vào/ra
 
@@ -301,6 +328,9 @@ kiểm tra ngữ nghĩa kèm kiểm thử cho đầu vào đúng cấu trúc nh�
 | Ra | `DecisionLogEntry` | seq, actor_kind, actor_id, action, payload (lý do, vai trò), prev_hash, hash | GĐ1: băm trước và băm là chuỗi 64 ký tự thập lục phân; số thứ tự không âm |
 | Vào | `IncidentState`, `Priority`, `ActorKind`, `Role`, `CallbackResult` | từ vựng nghiệp vụ | Giá trị khớp lược đồ lưu trữ và kiểu dữ liệu của giao diện |
 | Vào | `OperatingArea` (mới) | khung bao các huyện cũ của tỉnh hoạt động, bán kính cỡ xã | Có từ PR #46. Không có dữ liệu vùng thì không kết luận ngoài vùng; mọi tâm xã, vị trí đội và tọa độ trong kịch bản của tỉnh đều nằm trong vùng |
+| Vào | `RawMessage` | text, channel, reported_location | GĐ1 (F05, PR #23): văn bản tới 10.000 ký tự; vị trí tự gửi là hợp đồng con, độ chính xác dương, nguồn ghim hoặc thiết bị. GĐ1 (F38, PR #25): kênh `ra_soat` |
+| Vào | `ReportedLocation` (mới) | lat, lon, accuracy_m, source | GĐ1 (F05, PR #23): vĩ độ, kinh độ trong miền giá trị; độ chính xác lớn hơn 0 khi có; nguồn chỉ là ghim hoặc thiết bị; cấm trường lạ |
+| Vào | `ProposedAction` | action | GĐ1 (F19, PR #10): thêm loại `DOI_CHE_DO`; loại không có trong danh sách vẫn bị từ chối |
 | Kiểm kê | `RawMessage`, `Team`, `DispatchPlan`, `Assignment`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict` | toàn bộ | GĐ1: mỗi hợp đồng có ít nhất một kiểm tra ngữ nghĩa và một kiểm thử sai nghĩa (AC-F01-25) |
 | Kiểm kê | `SitRep`, `CAPAlert` (mới, F17 thêm) | do F17 định nghĩa | F01 chỉ kiểm kê sự có mặt và việc cấm trường lạ |
 
@@ -394,6 +424,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | Nhóm dễ tổn thương (người già, nằm liệt, thai phụ, bệnh nền) | Có, dữ liệu nhạy cảm về sức khỏe | sự vụ | bàn trực, người chỉ huy, đội được giao | Không |
 | Mã và vai trò cán bộ trong nhật ký | Có (định danh cán bộ) | nhật ký quyết định | người chỉ huy, quản trị, giám khảo khi kiểm toán | Không |
 | Lý do ghi đè do người nhập | Có thể có (nhập tự do) | quyết định xếp mức, nhật ký | như dòng trên | Không; GĐ1 rà dáng số điện thoại và họ tên trước khi ghi (F02) |
+| Vị trí người dân tự gửi (GĐ1, F05) | Có, là nơi người dân đang ở | tin gốc, rồi vị trí của sự vụ | bàn trực, người chỉ huy, đội được giao | Như dòng vị trí ở trên |
 
 ## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
 
@@ -425,6 +456,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
   - F17 (PR #9): khi không còn sự vụ nào ở `ESCALATED`, lỗi "báo cáo tình hình bỏ sót P1 ở `ESCALATED`" không
     lộ ra trong demo; F01 không sửa báo cáo.
 - Phối hợp ở GĐ1: F14 làm thao tác leo thang và trả về hàng chờ trên giao diện; F17 thêm hai hợp đồng `SitRep`, `CAPAlert`; F26 cung cấp danh tính và vai trò thật cho tác nhân.
+- Yêu cầu đổi hợp đồng của spec GĐ1 (User Story 8): F05 (PR #23, câu hỏi Q3, Q4) giới hạn văn bản và vị trí tự gửi, F01 làm (T053) và đề nghị F05-T029 dùng lớp `ReportedLocation` của lõi miền thay vì định nghĩa lớp thứ hai; F19 (PR #10) loại hành động `DOI_CHE_DO`, F19-T012 làm, F01 duyệt (T054); F38 (PR #25, câu hỏi Q3) kênh `ra_soat`, F38-T022 làm, F01 duyệt (T054). Loại bằng chứng "hồ sơ hộ" của F38 do chủ F10 quyết (PR #20); khi thêm, giá trị vào từ vựng của lõi miền theo cùng quy tắc đối chiếu lược đồ.
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F03 — PR #7 (nhánh `spec/F03-supervisor-graph`); F17 — PR #9 (nhánh `spec/F17-sitrep-cap-export`); F19 — PR #10 (nhánh `spec/F19-operating-modes`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`); F05 — spec do Tiến làm, chưa có trên GitHub.
 
 ## Ngoài phạm vi
@@ -479,6 +511,9 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-23 | Chưa | — | T034, T040 |
 | AC-F01-24 | Chưa | — | T035, T041 |
 | AC-F01-25 | Một phần | `backend/src/cuunan/domain/models.py:51-54` gốc cấm trường lạ; 13/15 lớp hợp đồng trong `backend/src/cuunan/domain/models.py`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` | T043, T044, T045 |
+| AC-F01-26 | Chưa | `backend/src/cuunan/domain/models.py:66` giới hạn văn bản 4.000 ký tự; `RawMessage` chưa có vị trí tự gửi | T051, T053 |
+| AC-F01-27 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có loại `DOI_CHE_DO` | T052, T054 |
+| AC-F01-28 | Chưa | `backend/src/cuunan/domain/enums.py:8-14` chưa có kênh `ra_soat` | T052, T054 |
 
 Ghi chú đối chiếu (chỉ đọc mã, không chạy kiểm thử vì máy thiếu bộ nhớ; ngày 10/12/2026):
 

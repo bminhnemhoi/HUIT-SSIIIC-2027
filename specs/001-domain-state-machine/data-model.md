@@ -59,6 +59,29 @@ Không thêm `operating_bbox`, `operating_buffer_km` (bỏ theo D7).
 `keep_p1_floor()` (mới, GĐ0) trả bản sao hợp lệ của quyết định cũ; mọi bản sao đi qua `model_copy(update=...)`
 rồi `model_validate(...)` lại để không lách validator (Pydantic không kiểm khi `model_copy`).
 
+### 1.6 `RawMessage` và `ReportedLocation` (thay đổi, GĐ1; F05, PR #23)
+
+| Thay đổi | Chi tiết |
+|---|---|
+| `text` | `Field(min_length=1, max_length=10_000)` (trước là 4.000, `models.py:66`). Phần đưa vào trích xuất vẫn do F05 cắt (F05-T022, bản ghi `MSG:TRUNCATED`) |
+| `reported_location: ReportedLocation \| None = None` | tin cũ và kịch bản S1 không có trường này vẫn nạp được |
+| `ReportedLocation` (mới, `Strict`) | `lat: float` trong [-90, 90]; `lon: float` trong [-180, 180]; `accuracy_m: float \| None`, lớn hơn 0 khi có; `source: Literal["pin", "device"]`. Định nghĩa theo F05 data-model.md mục 2.3; đặt trong `domain/models.py` để lõi miền không phụ thuộc gói tiếp nhận; F05-T029 dùng lại lớp này |
+| Lược đồ lưu trữ | bảng `report` của `infra/db/schema.sql` thêm cột `reported_location jsonb` |
+
+Vị trí tự gửi không phải `Location`: bước định vị (F08) dựng `Location` từ nó, đặt `uncertainty_m` theo `accuracy_m`
+và kiểm vùng hoạt động như mọi tọa độ khác (mục 1.3).
+
+### 1.7 Từ vựng (thay đổi, GĐ1)
+
+| Giá trị | Nơi | Spec đề nghị | Việc làm mã |
+|---|---|---|---|
+| `DOI_CHE_DO` | `ProposedAction.action` | F19 (PR #10), luật POL-013 của F19 | F19-T012; F01 duyệt (T054) |
+| `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | F38 (PR #25, câu hỏi Q3) | F38-T022; F01 duyệt (T054) |
+
+Quy tắc chung cho mọi giá trị từ vựng mới (GĐ1 và GĐ2+): cùng một thay đổi thêm giá trị vào enum của miền, enum của
+`infra/db/schema.sql` và nhãn tiếng Việt ở `web/src/lib/vocab.ts`; `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain`
+bắt lệch giữa miền và lược đồ.
+
 ## 2. Máy trạng thái
 
 ### 2.1 Bảng chuyển và tác nhân được phép
@@ -154,7 +177,7 @@ Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept:
 
 | # | Hợp đồng của hiến pháp | Lớp trong mã | Cấm trường lạ | Kiểm tra ngữ nghĩa hiện có | Việc còn lại (GĐ1) |
 |---|---|---|---|---|---|
-| 1 | `RawMessage` | `RawMessage` (`models.py:60`) | có | thời điểm phải có múi giờ (72-77) | thêm kiểm thử sai nghĩa |
+| 1 | `RawMessage` | `RawMessage` (`models.py:60`) | có | thời điểm phải có múi giờ (72-77) | thêm kiểm thử sai nghĩa; văn bản tới 10.000 ký tự và vị trí tự gửi (mục 1.6) |
 | 2 | `ExtractedRequest` | `ExtractedRequest` (112) | có | thiếu vị trí, mâu thuẫn an toàn (134-142) | GĐ0: vùng hoạt động (có từ PR #46) |
 | 3 | `Location` (thành phần) | `Location` (80) | có | cặp tọa độ, khung lãnh thổ, độ phân giải (92-100) | GĐ0: vùng hoạt động (có từ PR #46) |
 | 4 | `EvidenceItem` | `EvidenceItem` (148) | có | kết quả gọi lại (157-161) | — |

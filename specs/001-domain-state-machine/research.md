@@ -171,3 +171,17 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   băng không cần thiết vì kết quả cuối và nhật ký vẫn đúng (hai bản ghi, đều mang tác nhân là người).
 - **Phương án đã cân nhắc**: thêm `TRIAGED → RESOLVED` (thêm một chuyển nữa ngoài hai chuyển của R-04, cần
   sửa tài liệu kiến trúc); để GĐ1 quyết cùng R-04.
+
+## R-11. Yêu cầu đổi hợp đồng của spec GĐ1 (F05, F19, F38)
+
+- **Quyết định**:
+  - F05 (PR #23, câu hỏi Q3, Q4): đồng ý nâng `RawMessage.text` lên 10.000 ký tự và thêm `reported_location`. Lớp
+    `ReportedLocation` đặt trong `domain/models.py`, không ở gói tiếp nhận, vì `RawMessage` là hợp đồng của lõi miền và
+    lõi miền không được nhập từ tầng ngoài. F01 làm phần này (T053) vì chưa việc nào của F05 nhận đổi `RawMessage`.
+  - F19 (PR #10): đồng ý thêm `DOI_CHE_DO` vào `ProposedAction.action`; F19-T012 làm, F01 duyệt (T054).
+  - F38 (PR #25, câu hỏi Q3): đồng ý thêm `Channel.RA_SOAT`; F38-T022 làm, F01 duyệt (T054). Loại bằng chứng "hồ sơ hộ"
+    là câu hỏi cho chủ F10, F01 không trả lời thay.
+- **Lý do**: mỗi thay đổi chỉ thêm giá trị hay trường tùy chọn; dữ liệu cũ và kịch bản S1 vẫn hợp lệ. Giữ việc sửa mã ở
+  spec đã lên việc tránh hai người sửa cùng dòng.
+- **Phương án đã cân nhắc**: F01 tự làm mọi thay đổi (trùng việc với F19-T012, F38-T022); để F05 định nghĩa
+  `ReportedLocation` ở `intake/channels/base.py` (lõi miền phụ thuộc tầng tiếp nhận, ngược chiều phụ thuộc).

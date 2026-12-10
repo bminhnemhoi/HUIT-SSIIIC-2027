@@ -93,7 +93,7 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Không thêm trường cá nhân; theo D7 tọa độ ngoài vùng được giữ trong `Location` của sự vụ như mọi tọa độ khác (đã có trước F01), chỉ thêm cờ `in_area` và bán kính; ghim ngoài vùng của người trực bị từ chối trước khi ghi nhật ký; bản ghi `SET_LOCATION` còn chép tọa độ thô là việc của F02 (F02-T027); kiểm thử hiện có `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` vẫn phải xanh |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` không đổi kết quả; hypothesis (MPL-2.0) không dùng |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Thuật ngữ và mã của đội; dữ liệu kiểm thử tổng hợp (số 0900000xxx); T046 ghi khai báo vào `docs/KHAI-BAO-SU-DUNG-AI.md` |
-| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | 25/25 AC có dòng trong ma trận của `specs/001-domain-state-machine/tasks.md`; mỗi story có mục kiểm thử đứng trước cài đặt; kiểm thử thuộc tính (mức NÊN của nguyên tắc XI) làm ở GĐ1 như danh mục tính năng (`backend/tests/test_state_machine_property.py`, mới) |
+| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | 28/28 AC có dòng trong ma trận của `specs/001-domain-state-machine/tasks.md`; mỗi story có mục kiểm thử đứng trước cài đặt; kiểm thử thuộc tính (mức NÊN của nguyên tắc XI) làm ở GĐ1 như danh mục tính năng (`backend/tests/test_state_machine_property.py`, mới) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Thông điệp lỗi tiếng Việt có dấu nêu mã bất biến (`backend/src/cuunan/domain/state_machine.py:61-71`); AC-F01-11, AC-F01-12, AC-F01-14 dùng tin không dấu, tên huyện và tỉnh cũ, ghim sai (`backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info`) |
 
 **Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế ở data-model.md và contracts/ không thêm tác dụng phụ, không thêm phụ thuộc, không thêm trường dữ liệu cá nhân; ba lỗi của mã hiện tại (CC-01, CC-03) có việc sửa trong khối GĐ0 của tasks.md.
@@ -104,7 +104,7 @@ nhánh tích hợp có 26 chuyển ngay ở GĐ0 (`ESCALATED → PROPOSED`, `ESC
 
 ```text
 specs/001-domain-state-machine/
-├── spec.md                        # đặc tả, 7 story, 25 kịch bản chấp nhận
+├── spec.md                        # đặc tả, 8 story, 28 kịch bản chấp nhận
 ├── plan.md                        # tệp này
 ├── research.md                    # Phase 0: quyết định R-01 … R-10
 ├── data-model.md                  # Phase 1: hợp đồng, bảng chuyển, bảng tác nhân

@@ -100,3 +100,31 @@ def should_go_stale(incident: Incident, now: datetime, hours: float) -> bool: ..
 Không đổi chữ ký. Bên gọi chịu trách nhiệm chống cảnh báo lặp và gọi `transition()` khi `should_go_stale()`
 đúng. Kiểm thử: `backend/tests/test_state_machine.py::test_i4_p1_overdue`,
 `::test_i5_stale_only_for_relative_reports`, `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once` (mới).
+
+## 5. Hợp đồng đổi theo yêu cầu của spec GĐ1 (User Story 8)
+
+```python
+# backend/src/cuunan/domain/models.py
+class ReportedLocation(Strict):          # mới, GĐ1 (F05, PR #23)
+    lat: float                           # [-90, 90]
+    lon: float                           # [-180, 180]
+    accuracy_m: float | None = None      # > 0 khi có
+    source: Literal["pin", "device"]
+
+class RawMessage(Strict):
+    text: str = Field(min_length=1, max_length=10_000)   # GĐ1, trước là 4.000
+    reported_location: ReportedLocation | None = None    # GĐ1
+    ...
+
+class ProposedAction(Strict):
+    action: Literal[..., "DOI_CHE_DO"]   # GĐ1 (F19, PR #10)
+```
+
+`Channel` thêm `RA_SOAT = "ra_soat"` (GĐ1, F38, PR #25).
+
+| Bảo đảm | Kiểm thử |
+|---|---|
+| Văn bản 10.000 ký tự được nhận, 10.001 bị từ chối; vị trí tự gửi sai nghĩa bị từ chối | `backend/tests/test_models.py::test_raw_message_keeps_long_text_and_reported_location` (mới) |
+| `DOI_CHE_DO` được nhận, loại lạ bị từ chối | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` (mới) |
+| Kênh `ra_soat` được nhận và khớp lược đồ lưu trữ | `backend/tests/test_models.py::test_channel_has_household_review` (mới), `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` |
+
