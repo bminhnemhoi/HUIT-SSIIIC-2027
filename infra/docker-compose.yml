@@ -33,6 +33,7 @@ services:
       context: ../web
       args:
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:8000}
+        NEXT_PUBLIC_TEN_SAN_PHAM: ${NEXT_PUBLIC_TEN_SAN_PHAM:-}
     ports:
       - "127.0.0.1:3000:3000"
     # Nền bản đồ ngoại tuyến không nằm trong ảnh (web/.dockerignore): gắn từ máy chủ, chỉ đọc. Tạo trước bằng
