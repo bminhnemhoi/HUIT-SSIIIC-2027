@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 from pydantic import ValidationError
 
 from cuunan.config import OperatingMode, Settings
-from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable
+from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable, WaterTrend
 from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage
 from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
@@ -29,6 +30,9 @@ class ExtractionOutcome:
     request: ExtractedRequest
     llm_error: str | None = None
     escalated: bool = False
+    # Tên trường mà mô hình và quy tắc bất đồng (giá trị mô hình bị thay, hoặc hai bên khác nhau ở trường giữ
+    # giá trị mô hình). Ghi vào bản ghi EXTRACT để người duyệt thấy; không chứa văn bản tin.
+    disagreements: tuple[str, ...] = ()
 
 
 def _rule_confidence(f: RuleFindings, loc: Location) -> float:
@@ -58,6 +62,53 @@ def _merge_safety_net(fields: LlmFields, rules: RuleFindings) -> LlmFields:
     return fields.model_copy(update={"vulnerable": vulnerable, "hazards": hazards})
 
 
+# Từ nguy hiểm nhất tới ít nguy hiểm nhất. "Không rõ" đứng trên "đứng yên": không rõ không phải bằng chứng an toàn.
+_TREND_DANGER = (WaterTrend.DANG_LEN, WaterTrend.KHONG_RO, WaterTrend.DUNG, WaterTrend.DANG_RUT)
+
+
+def _valid_count(n: int | None) -> int | None:
+    return n if n is not None and 1 <= n <= 500 else None
+
+
+def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """Hợp nhất các trường có thể làm GIẢM mức theo chiều an toàn (F07 research R-01, AC-F07-11).
+
+    Mô hình một mình không được bật cờ "đã an toàn"/"chia sẻ lại", không được làm nước "rút" hay "không rõ" khi quy
+    tắc thấy nước đang lên, không được bỏ trống số người quy tắc đã đếm được. Chỉ quy tắc hoặc người mới hạ mức (AG4).
+    Mô hình vẫn được THÊM nguy hiểm mà quy tắc bỏ sót.
+    """
+    disagree: list[str] = []
+
+    def both(name: str, m: bool, q: bool) -> bool:
+        if m != q:
+            disagree.append(name)
+        return m and q
+
+    trend = min(fields.water_trend, rules.water_trend, key=_TREND_DANGER.index)
+    if fields.water_trend != rules.water_trend and trend != fields.water_trend:
+        disagree.append("water_trend")
+
+    m_count, q_count = _valid_count(fields.people_count), _valid_count(rules.people_count)
+    count = max(m_count or 0, q_count or 0) or None
+    if q_count is not None and m_count != q_count:
+        disagree.append("people_count")
+
+    if (
+        fields.reporter_is_victim is not None
+        and rules.reporter_is_victim is not None
+        and fields.reporter_is_victim != rules.reporter_is_victim
+    ):
+        disagree.append("reporter_is_victim")  # giữ giá trị mô hình: trường này không trực tiếp làm giảm mức
+
+    merged = {
+        "says_already_safe": both("says_already_safe", fields.says_already_safe, rules.says_already_safe),
+        "is_reshare": both("is_reshare", fields.is_reshare, rules.is_reshare),
+        "water_trend": trend,
+        "people_count": count,
+    }
+    return merged, tuple(sorted(disagree))
+
+
 class ExtractionService:
     def __init__(
         self,
@@ -79,21 +130,19 @@ class ExtractionService:
         """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này)."""
         rules = analyse(msg.text)
         fields, source, model, err, escalated = self._llm_fields(msg)
+        disagreements: tuple[str, ...] = ()
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
+            safe_direction, disagreements = _merge_safe_direction(fields, rules)
             loc = locate(msg.text, self._resolver, hint=fields.address_text)
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
-                "people_count": fields.people_count
-                if fields.people_count and 1 <= fields.people_count <= 500
-                else None,
                 "vulnerable": fields.vulnerable,
                 "hazards": fields.hazards or [Hazard.KHAC],
-                "water_trend": fields.water_trend,
-                "says_already_safe": fields.says_already_safe,
-                # cờ an toàn: hợp với quy tắc (LLM bỏ sót "mất liên lạc" thì quy tắc vẫn giữ)
+                # cờ làm tăng mức: hợp với quy tắc (LLM bỏ sót "mất liên lạc" thì quy tắc vẫn giữ)
                 "contact_lost": fields.contact_lost or rules.contact_lost,
-                "is_reshare": fields.is_reshare or rules.is_reshare,
+                # cờ và trường làm giảm mức: theo chiều an toàn (says_already_safe, is_reshare, water_trend, people_count)
+                **safe_direction,
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
@@ -135,7 +184,7 @@ class ExtractionService:
             return ExtractionOutcome(
                 self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi"
             )
-        return ExtractionOutcome(req, llm_error=err, escalated=escalated)
+        return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
         loc = locate(msg.text, self._resolver)

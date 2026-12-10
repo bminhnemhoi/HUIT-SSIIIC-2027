@@ -1,9 +1,13 @@
+import pytest
+
 from cuunan.config import LlmProvider, OperatingMode
-from cuunan.domain.enums import Channel, Hazard, ResultSource, Vulnerable, WaterTrend
+from cuunan.domain.enums import Channel, Hazard, Priority, ResultSource, Vulnerable, WaterTrend
 from cuunan.domain.models import RawMessage
 from cuunan.extraction import ExtractionService, JsonCache, LlmError, LlmFields
 from cuunan.extraction import llm as llm_mod
+from cuunan.fusion import new_incident
 from cuunan.geo import AdminResolver
+from cuunan.triage import triage
 from tests.conftest import T0
 
 RESOLVER = AdminResolver(["Đắk Lắk"])
@@ -138,3 +142,67 @@ def test_empty_cache_with_path_is_kept_and_persisted(settings, tmp_path):
     ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), cache).extract(_msg())
     assert len(cache) == 1
     assert path.exists()
+
+
+# --- F07 T014 (AC-F07-11): mô hình một mình không làm mất P1 (AG2, AG4). Cờ hay xu hướng làm GIẢM mức chỉ có hiệu
+# lực khi bộ quy tắc cũng thấy; số người trống thì lấy số của quy tắc. Bất đồng được trả về để ghi nhật ký.
+LIFE_TEXT = "ba noi toi o thon Phu Thu xa Hoa Dong bi ket tren mai, nuoc dang len"
+LIFE_TEXT_4 = LIFE_TEXT + ", ca nha 4 nguoi"
+FAITHFUL = LlmFields(
+    reporter_is_victim=False,
+    people_count=None,
+    vulnerable=[Vulnerable.NGUOI_GIA],
+    hazards=[Hazard.MAC_KET, Hazard.NUOC_DANG],
+    water_trend=WaterTrend.DANG_LEN,
+    says_already_safe=False,
+    address_text="thon Phu Thu xa Hoa Dong",
+    confidence=0.9,
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "override", "field", "expected"),
+    [
+        (LIFE_TEXT, {"says_already_safe": True}, "says_already_safe", False),
+        (LIFE_TEXT, {"is_reshare": True}, "is_reshare", False),
+        (LIFE_TEXT, {"water_trend": WaterTrend.DANG_RUT}, "water_trend", WaterTrend.DANG_LEN),
+        (LIFE_TEXT, {"water_trend": WaterTrend.KHONG_RO}, "water_trend", WaterTrend.DANG_LEN),
+        (LIFE_TEXT_4, {"people_count": None}, "people_count", 4),
+    ],
+    ids=["da-an-toan", "chia-se-lai", "nuoc-rut", "nuoc-khong-ro", "so-nguoi-trong"],
+)
+def test_llm_cannot_downgrade_life_case(settings, text, override, field, expected):
+    llm = FakeLlm(FAITHFUL.model_copy(update=override))
+    out = ExtractionService(settings, RESOLVER, llm, JsonCache(None)).extract(_msg(text))
+    req = out.request
+    assert req.source == ResultSource.LIVE
+    assert getattr(req, field) == expected
+    assert field in out.disagreements
+    decision = triage(
+        new_incident(req), T0, abstain_below_confidence=settings.abstain_below_extraction_confidence
+    )
+    assert decision.category == Priority.P1, decision.rationale_vi
+    assert any(h.startswith("R_TINH_MANG_") for h in decision.rule_hits)
+
+
+def test_llm_may_still_raise_danger_rules_missed(settings):
+    """Hợp nhất theo chiều an toàn không cấm mô hình THÊM nguy hiểm: nước đang lên mà quy tắc không thấy vẫn giữ."""
+    fields = FAITHFUL.model_copy(update={"people_count": 6, "water_trend": WaterTrend.DANG_LEN})
+    out = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(
+        _msg("ba noi toi o thon Phu Thu xa Hoa Dong bi ket tren mai")
+    )
+    assert out.request.water_trend == WaterTrend.DANG_LEN
+    assert out.request.people_count == 6
+    assert "water_trend" not in out.disagreements
+
+
+def test_people_count_disagreement_takes_the_larger(settings):
+    fields = FAITHFUL.model_copy(update={"people_count": 2})
+    out = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(_msg(LIFE_TEXT_4))
+    assert out.request.people_count == 4
+    assert "people_count" in out.disagreements
+
+
+def test_faithful_model_has_no_disagreement(settings):
+    out = ExtractionService(settings, RESOLVER, FakeLlm(FAITHFUL), JsonCache(None)).extract(_msg(LIFE_TEXT))
+    assert out.disagreements == ()
