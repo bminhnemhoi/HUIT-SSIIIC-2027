@@ -54,6 +54,16 @@ thái thật trong kho (hoặc "KHONG_CO"), và POL-004 trả CHAN (AC-F18-14).
 | `rule_id` | str | dạng "POL-" kèm ba chữ số; khớp hằng `RULE_ID` của mô-đun luật |
 | `verdict` | `Verdict` | `CHO_PHEP`, `HOI_NGUOI`, `CHAN` |
 | `reason_vi` | str | không rỗng, tiếng Việt có dấu, câu cố định của luật, không chứa dữ liệu người dân |
+| `reason_code` (mới, GĐ2+) | str hoặc `None` | chữ hoa, chữ số và gạch dưới, ví dụ `DATA_CROSS_BORDER_DENIED`; cố định theo nhánh kết luận của luật; mỗi mã chỉ thuộc một luật; không chứa dữ liệu người dân |
+
+`reason_code` là thay đổi hợp đồng GĐ2+ do F43 xin (PR #57, research R-13, câu hỏi Q6; data-model.md mục 3 của F43):
+giao diện dịch lý do theo ngôn ngữ bằng mã này, còn `reason_vi` giữ nguyên và vẫn là câu ghi vào nhật ký cho cơ quan
+Việt Nam. Mặc định `None` để luật cũ không phải sửa cùng lúc; F43-T060 thêm mã cho mọi luật, và POL-023 trả
+`DATA_IN_COUNTRY`, `DATA_CROSS_BORDER_DENIED` (contracts/data-transfer.md mục 2 của F43). Trường không mang danh sách:
+danh sách mã chặn của POL-022 nằm ở dữ liệu của F43 (spec.md mục "Sổ mã luật"). `payload.rules` của bản ghi `POLICY:*`
+(mục 4) mang thêm khóa này ở bản ghi mới; bản ghi cũ giữ nguyên nội dung đã băm nên chuỗi cũ vẫn kiểm được. Thêm
+trường không đổi kết quả của luật nào nhưng sửa mã các luật, nên nâng `POLICY_VERSION` một lần (FR-019). Trong lúc
+chờ, giao diện hiện `reason_vi` kèm mã luật. Việc của F18: T060.
 
 ## 3. `PolicyDecision` (kết quả của cổng)
 

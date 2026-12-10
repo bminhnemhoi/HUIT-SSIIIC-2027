@@ -359,7 +359,8 @@ giữ nguyên ngoài tiếp quản; tiếp quản là ngoại lệ duy nhất, g
 
 - **Hành động đề xuất (`ProposedAction`)**: loại hành động, tác nhân (người, hệ thống, mô hình), mã và vai
   trò tác nhân, sự vụ liên quan, các trường ngữ cảnh theo loại hành động.
-- **Kết luận của một luật (`PolicyVerdict`)**: mã luật dạng "POL-" kèm ba chữ số, kết quả, lý do tiếng Việt.
+- **Kết luận của một luật (`PolicyVerdict`)**: mã luật dạng "POL-" kèm ba chữ số, kết quả, lý do tiếng Việt; GĐ2+
+  thêm mã lý do `reason_code` để giao diện dịch theo ngôn ngữ (data-model.md mục 2, T060).
 - **Quyết định của cổng**: kết quả cuối cùng và danh sách kết luận của các luật áp dụng.
 - **Bộ luật**: danh sách luật có phiên bản; bảng luật công khai ở `docs/POLICY.md`.
 - **Bản ghi nhật ký (`DecisionLogEntry`)**: một dòng chuỗi băm cho mỗi lần chặn hoặc hỏi người.
@@ -374,7 +375,7 @@ giữ nguyên ngoài tiếp quản; tiếp quản là ngoại lệ duy nhất, g
 | Vào | `DispatchPlan` | status, approver_id | Đã duyệt hoặc từ chối thì phải có approver_id (đã có) |
 | Vào | `CitizenMessage` | template_id, body_vi, automated | Chỉ mẫu đã duyệt; luôn có nhãn tin tự động (đã có) |
 | Vào | `CAPAlert` (mới) | trạng thái phát hành (diễn tập hay thật), đối tượng nhận | Hợp đồng do F17 thêm; cổng chỉ cần đối tượng nhận và người yêu cầu |
-| Ra | `PolicyVerdict` | rule_id, verdict, reason_vi | Mã luật đúng dạng "POL-" kèm ba chữ số; lý do không rỗng, tiếng Việt có dấu |
+| Ra | `PolicyVerdict` | rule_id, verdict, reason_vi; GĐ2+ thêm reason_code | Mã luật đúng dạng "POL-" kèm ba chữ số; lý do không rỗng, tiếng Việt có dấu; reason_code (GĐ2+) chữ hoa, chữ số và gạch dưới, mỗi mã thuộc một luật |
 | Ra | `Verdict` | ba giá trị CHO_PHEP, HOI_NGUOI, CHAN | Thứ hạng cố định: chặn trên hỏi người trên cho phép |
 | Ra | `DecisionLogEntry` | action dạng "POLICY:" kèm kết quả; payload gồm phiên bản bộ luật, hành động được yêu cầu, tác nhân, các kết luận | Không chứa văn bản người dân hay dữ liệu cá nhân thô; thời điểm theo đồng hồ hệ thống |
 
@@ -467,7 +468,7 @@ trống kế tiếp: **POL-024**.
 | POL-020 | Chỉ bật hay quay về bản phát hành mô hình đã qua cổng đánh giá, do người đúng vai (hội đồng mô hình; quay về: cả người chỉ huy đang trực) | `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (mới) | F37 (PR #51, T094) | GĐ2+ | Cấp ngày 10/12 |
 | POL-021 | Tin đồng hành chỉ gửi khi là câu trả lời cho tin đến của cùng người trong cửa sổ trả lời (24 giờ `[Mục tiêu]`), tin trạng thái tới người thân có đăng ký đang theo dõi, hoặc tin vòng người thân cho yêu cầu đã xác minh; không gửi chủ động | `GUI_TIN_DAN` có `companion` | F42 (PR #52, T025; kiểm thử T010) | GĐ2+ | Cấp ngày 11/12; tệp `pol_021_tin_dong_hanh.py` |
 | POL-022 | Kích hoạt gói vùng luôn cần người duyệt; chặn khi gói thiếu điều kiện: từ khóa tính mạng của một ngôn ngữ, duyệt của đối tác, lời nhắc, cổng đánh giá theo ngôn ngữ, loại gói, giấy phép tệp dữ liệu, đổi nước khi còn sự vụ mở, lưu trong nước | `KICH_HOAT_GOI_VUNG` (mới) | F43 (PR #57, T082; hành động ở T081) | GĐ2+ | Cấp ngày 11/12; tệp `pol_022_locale_activation.py` |
-| POL-023 | Gọi mô hình đám mây theo luật dữ liệu của gói vùng: gói cấm chuyển ra ngoài thì chỉ cho máy chủ đặt ở nước của gói, thiếu vùng coi như nước ngoài; gói chỉ cho văn bản đã che hoặc cho phép thì để POL-003 quyết | `GOI_LLM_DAM_MAY` thêm `provider`, `region`, `step` | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py` |
+| POL-023 | Gọi mô hình đám mây theo luật dữ liệu của gói vùng: gói cấm chuyển ra ngoài thì chỉ cho máy chủ đặt ở nước của gói, thiếu vùng coi như nước ngoài; gói chỉ cho văn bản đã che hoặc cho phép thì để POL-003 quyết | `GOI_LLM_DAM_MAY` thêm `provider`, `region`, `step` | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py`; trả `reason_code` (data-model.md mục 2, T060) |
 
 - Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
   luật thêm giá trị đó trong cùng PR với luật, chủ F01 duyệt (spec F01, data-model.md mục 1.7, việc T061 và T062

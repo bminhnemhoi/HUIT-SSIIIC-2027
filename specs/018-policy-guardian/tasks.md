@@ -234,6 +234,7 @@ gửi tin hay ra lệnh). Nếu T026 đỏ thì mở việc sửa mới, nối t
 - [ ] T054 [GĐ1] [Vai B] [~0.5h] Cập nhật bảng luật GĐ1: POL-010, bộ nạp ngữ cảnh, dấu vết cho kết quả cho phép, quy trình nâng phiên bản — docs/POLICY.md — DoD: bảng khớp RULES; có ngày thêm
 - [ ] T055 [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho phần việc F18 GĐ1 và bộ ca chèn lệnh — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F18 GĐ1
 - [ ] T056 [GĐ1] [Vai A] [~1h] Rà bộ luật trước Chung kết theo Luật AI 134/2025/QH15 và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, chốt danh sách vai trò và thời hạn hàng chờ hỏi người — docs/POLICY.md — DoD: ghi kết luận rà soát và người duyệt trong pull request
+- [ ] T060 [GĐ2+] [Vai B] [~1h] Thêm trường `reason_code` (mặc định None) vào `PolicyVerdict` theo data-model.md mục 2, do F43 xin (PR #57, câu hỏi Q6): viết trước ca trong bảng ca mẫu của T008 kiểm mọi kết luận của mọi luật trong RULES có `reason_code` đúng dạng và không mã nào thuộc hai luật; duyệt F43-T060 (gán mã cho từng luật) — backend/src/cuunan/domain/models.py, backend/tests/policy/test_rule_coverage.py — DoD: test_every_verdict_has_a_reason_code đỏ trước F43-T060 và xanh sau; `reason_vi` của mọi luật không đổi; bản ghi `POLICY:*` mới có `reason_code` trong `payload.rules`, `ledger.verify()` đúng; POLICY_VERSION nâng một lần
 
 ---
 
@@ -299,11 +300,13 @@ Tuần theo báo cáo mục 10.2; đóng băng mã Chung kết 05/01/2027.
 
 ### GĐ2+ (sau Chung kết)
 
-Theo lịch gộp của F33 (PR #37); làm trước khi F33-T051 và F33-T070 gộp mã.
+T057, T058, T059 theo lịch gộp của F33 (PR #37), làm trước khi F33-T051 và F33-T070 gộp mã. T060 theo lịch của F43
+(PR #57), làm trước F43-T060.
 
 - T057 · Vai E · ~1h · kiểm thử vai cấp tỉnh ở POL-004 và tiếp quản ở POL-001, POL-005 (đỏ)
 - T058 · Vai B · ~1.5h · POL-001, POL-005 nhận vai tỉnh khi tiếp quản đúng xã
 - T059 · Vai B · ~0.5h · duyệt F33-T051 (POL-004) và F33-T070
+- T060 · Vai B · ~1h · trường `reason_code` của `PolicyVerdict`, trước F43-T060
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -352,6 +355,8 @@ Theo lịch gộp của F33 (PR #37); làm trước khi F33-T051 và F33-T070 g�
   nguyên tắc XI).
 - **User Story 7**: T057 trước T058, T059. T058 cần T036 (bộ nạp ngữ cảnh) và T017 (danh sách đóng), cùng F33-T019
   (vai mới) và F33-T069 (kho tiếp quản). T059 duyệt F33-T051 và F33-T070 trước khi chúng gộp.
+- **Phase 10, GĐ2+**: T060 cần T008 (bảng ca mẫu `test_rule_coverage.py`) và làm trước F43-T060; F43-T082 và F43-T102
+  (POL-022, POL-023) trả `reason_code` ngay khi viết.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng.
 
 ## Ví dụ chạy song song (Parallel Example)
