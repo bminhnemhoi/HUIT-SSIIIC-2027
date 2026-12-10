@@ -547,7 +547,7 @@ function MapLegend() {
         </li>
         <li className="col-span-2 flex items-center gap-1.5">
           <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
-          Vị trí ước lượng cấp xã/thôn (vòng = độ bất định)
+          Vòng nét đứt = vùng người cần cứu có thể đang ở (sai số vị trí; to cỡ xã khi tin chỉ nêu xã)
         </li>
         <li className="col-span-2 flex items-center gap-1.5">
           <span
