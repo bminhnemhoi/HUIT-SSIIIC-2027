@@ -186,3 +186,83 @@ def test_merge_keeps_best_location_and_union_of_groups():
     assert inc.people_count == 5
     assert set(inc.vulnerable) == {Vulnerable.NGUOI_GIA, Vulnerable.TRE_SO_SINH}
     assert inc.independent_sources == 2
+
+
+# --- F09 T009 (AC-F09-02, AC-F09-08, AC-F09-09, research R2): không gộp nhầm hai hộ khác nhau.
+ONG_T = "Nhà ông T. ở thôn Mỹ Xuân, Hòa Thịnh nước lên tới nóc rồi, có 4 người"
+ANH_K = "Nhà anh K. thôn Mỹ Xuân Hòa Thịnh nước lên tới nóc rồi, 4 người"
+
+
+def _seen(d, rid, text, **kw):
+    inc = new_incident(_req(rid, **kw))
+    d.remember(inc.incident_id, text)
+    return inc
+
+
+def test_two_households_same_hamlet_not_merged():
+    d = _dedup()
+    first = _seen(d, "a", ONG_T, contact="pii://contact/t", people=4)
+    req = _req("b", contact="pii://contact/k", people=4, at=T0 + timedelta(minutes=30))
+    assert d.best_match(req, ANH_K, [first]) is None
+
+
+def test_two_named_people_same_hamlet_flagged_not_merged():
+    d = _dedup()
+    first = _seen(d, "a", ONG_T, contact="pii://contact/t", people=4)
+    req = _req("b", contact="pii://contact/k", people=4, at=T0 + timedelta(minutes=30))
+    decision = d.decide(req, ANH_K, [first])
+    assert decision.kind == MatchKind.CO
+    [flag] = decision.candidates
+    assert flag.incident_id == first.incident_id
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    assert any("ong t" in r and "anh k" in r for r in flag.reasons)
+
+
+def test_different_hamlets_same_commune_never_merge():
+    d = _dedup()
+    a = "Nhà tôi ở thôn Phú Thứ xã Hòa Thịnh nước lên tới nóc rồi, có 4 người"
+    b = "Nhà tôi ở thôn Phước Mỹ xã Hòa Thịnh nước lên tới nóc rồi, có 4 người"
+    first = _seen(d, "a", a, people=4)
+    decision = d.decide(_req("b", people=4), b, [first])
+    assert decision.kind == MatchKind.MOI  # hai thôn khác tên là hai nơi: không gộp, không cờ
+    numbered = _seen(d, "c", "thon 3 nuoc len toi noc roi co 4 nguoi", people=4)
+    assert (
+        d.decide(_req("d", people=4), "thon 5 nuoc len toi noc roi co 4 nguoi", [numbered]).kind
+        == MatchKind.MOI
+    )
+
+
+def test_hamlet_prefix_variants_still_match():
+    d = _dedup()
+    first = _seen(
+        d, "a", "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
+    )
+    req = _req("b", at=T0 + timedelta(minutes=20))
+    m = d.best_match(
+        req, "Nha ba ngoai em o thon My Xuan, Hoa Thinh dang ket tren mai, ba 85 tuoi liet", [first]
+    )
+    assert m is not None
+    assert any("thon my xuan" in r for r in m.reasons)
+
+
+# --- F09 T016 (data-model mục 2): ba loại quyết định, ngưỡng cờ dưới ngưỡng gộp.
+def test_borderline_score_is_flagged_not_merged():
+    d = Deduplicator(radius_m=800, window_min=180, threshold=0.9, flag_threshold=0.35)
+    first = _seen(d, "a", ONG_T, people=4)
+    decision = d.decide(_req("b"), "thon My Xuan bi ngap, cho xin ca no", [first])
+    assert decision.kind == MatchKind.CO
+    assert decision.candidates[0].kind == FlagKind.VUNG_BIEN
+    assert 0.35 <= decision.candidates[0].score < 0.9
+
+
+def test_low_score_is_new_without_flag():
+    d = _dedup()
+    first = _seen(d, "a", "sat lo dat sau nha", commune="22276")
+    assert d.decide(_req("b"), "het do an hai ngay roi", [first]).kind == MatchKind.MOI
+
+
+def test_flag_threshold_must_be_below_merge_threshold():
+    import pytest
+
+    with pytest.raises(ValueError, match="ngưỡng"):
+        Deduplicator(radius_m=800, window_min=180, threshold=0.4, flag_threshold=0.5)

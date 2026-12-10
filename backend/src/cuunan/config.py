@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     dedup_radius_m: float = 800.0
     dedup_window_min: int = 1440  # tin cập nhật/đăng lại về cùng hộ có thể đến sau cả ngày
     dedup_text_threshold: float = 0.55
+    # F09: ngưỡng cờ "có thể trùng" ≤ điểm < ngưỡng gộp thì để riêng và gắn cờ cho người trực, không tự gộp.
+    dedup_flag_threshold: float = Field(default=0.35, ge=0, le=1)
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)

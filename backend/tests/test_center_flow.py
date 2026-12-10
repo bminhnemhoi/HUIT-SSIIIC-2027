@@ -166,3 +166,13 @@ def test_system_retriage_cannot_downgrade_p1(center, clock):
     assert len(blocks) == 1
     assert blocks[0].payload["by"].startswith("system:")
     assert "hệ thống đề xuất hạ mức, chờ người quyết" in inc.triage.rationale_vi
+
+
+# --- F09 T004 (AC-F09-05): tin không dấu dùng tên huyện cũ vào cùng sự vụ, và lý do gộp nêu khóa thôn chung.
+def test_unaccented_old_district_merge_names_hamlet(center, clock):
+    a = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    clock.advance(minutes=20)
+    b = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert b.incident_id == a.incident_id
+    [merge] = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "MERGE"]
+    assert any("thon my xuan" in r for r in merge.payload["reasons"])

@@ -126,7 +126,8 @@ class MatchKind(StrEnum):
 
 class FlagKind(StrEnum):
     CUNG_SO_KHAC_HO = "CUNG_SO_KHAC_HO"  # cùng số liên lạc nhưng không có bằng chứng cùng hộ
-    # VUNG_BIEN (điểm giữa ngưỡng cờ và ngưỡng gộp) và KHAC_NGUOI thuộc F09 T011, T016.
+    KHAC_NGUOI = "KHAC_NGUOI"  # đủ điểm gộp nhưng hai tin nêu hai người khác nhau (mâu thuẫn mềm, R2)
+    VUNG_BIEN = "VUNG_BIEN"  # ngưỡng cờ ≤ điểm < ngưỡng gộp
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,16 +168,26 @@ def _shared_household_keys(new: set[str], old: set[str]) -> set[str]:
     return shared
 
 
-def _household_conflict(new: set[str], old: set[str]) -> str | None:
-    """Mâu thuẫn khóa hộ giữa tin mới và sự vụ (F09 data-model mục 4): khác thôn, hoặc khác người được nêu."""
+def _hamlet_conflict(new: set[str], old: set[str]) -> str | None:
+    """Chặn cứng (R2): hai bên đều nêu thôn mà không cặp nào trùng tiền tố theo từ. Thôn số khác số cũng vậy."""
     hn, ho = _hamlets(new), _hamlets(old)
     if hn and ho and not any(_word_prefix(x, y) for x in hn for y in ho):
         return f"khác thôn ({', '.join(sorted(hn))} và {', '.join(sorted(ho))})"
+    return None
+
+
+def _person_conflict(new: set[str], old: set[str]) -> str | None:
+    """Mâu thuẫn mềm (R2): hai bên đều nêu người mà không chung người nào. Có thể vẫn cùng hộ (vợ và chồng)."""
     pn = {k.split(":", 1)[1] for k in new if k.startswith("nguoi:")}
     po = {k.split(":", 1)[1] for k in old if k.startswith("nguoi:")}
     if pn and po and not pn & po:
         return f"khác người được nêu ({', '.join(sorted(pn))} và {', '.join(sorted(po))})"
     return None
+
+
+def _household_conflict(new: set[str], old: set[str]) -> str | None:
+    """Mâu thuẫn khóa hộ giữa tin mới và sự vụ (F09 data-model mục 4): khác thôn, hoặc khác người được nêu."""
+    return _hamlet_conflict(new, old) or _person_conflict(new, old)
 
 
 def is_group_report(text: str) -> bool:
@@ -191,10 +202,15 @@ class _Profile:
 
 
 class Deduplicator:
-    def __init__(self, radius_m: float, window_min: int, threshold: float) -> None:
+    def __init__(
+        self, radius_m: float, window_min: int, threshold: float, flag_threshold: float = 0.35
+    ) -> None:
+        if not 0 <= flag_threshold <= threshold <= 1:
+            raise ValueError(f"cần 0 ≤ ngưỡng cờ ({flag_threshold}) ≤ ngưỡng gộp ({threshold}) ≤ 1")
         self.radius_m = radius_m
         self.window = timedelta(minutes=window_min)
         self.threshold = threshold
+        self.flag_threshold = flag_threshold
         self._profiles: dict[str, _Profile] = {}  # incident_id → hồ sơ văn bản gộp
 
     def remember(self, incident_id: str, text: str) -> None:
@@ -219,9 +235,17 @@ class Deduplicator:
         for inc in open_:
             if inc.incident_id in same_ids:
                 continue  # cặp cùng số đã xét theo R3 ở trên, kể cả khi khác xã (đứng trước chặn cứng)
-            m = self._score(req, text, inc)
-            if m is not None and m.score >= self.threshold:
+            assessed = self._assess(req, text, inc)
+            if assessed is None:
+                continue  # đã đóng, ngoài cửa sổ, hoặc chặn cứng: không gộp, không cờ
+            m, soft = assessed
+            if m.score >= self.threshold and soft is None:
                 merges.append(m)
+            elif m.score >= self.flag_threshold:
+                kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
+                flags.append(
+                    FlagCandidate(m.incident_id, m.score, (*m.reasons, soft) if soft else m.reasons, kind)
+                )
         if merges:
             best = max(merges, key=lambda m: m.score)
             others = tuple(f for f in flags if f.incident_id != best.incident_id)
@@ -292,12 +316,23 @@ class Deduplicator:
         return evidence, None
 
     def _score(self, req: ExtractedRequest, text: str, inc: Incident) -> MatchResult | None:
+        assessed = self._assess(req, text, inc)
+        return None if assessed is None else assessed[0]
+
+    def _assess(
+        self, req: ExtractedRequest, text: str, inc: Incident
+    ) -> tuple[MatchResult, str | None] | None:
+        """(điểm và lý do, mâu thuẫn mềm) của tin với một sự vụ; ``None`` nếu bỏ qua hoặc chặn cứng."""
         if inc.state not in _OPEN:
             return None
         if req.received_at - inc.last_update_at > self.window and req.contact_ref not in _contacts(inc):
             return None
         a, b = req.location, inc.location
         if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
+            return None
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        new_keys = household_keys(text)
+        if _hamlet_conflict(new_keys, prof.keys):
             return None
         reasons: list[str] = []
         score = 0.0
@@ -310,12 +345,19 @@ class Deduplicator:
         elif a.commune_code and a.commune_code == b.commune_code:
             score += 0.15
             reasons.append(f"cùng {b.commune_name}")
-        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
-        shared_keys = household_keys(text) & prof.keys
-        for kind in sorted({k.split(":", 1)[0] for k in shared_keys}):
+        shared_keys = new_keys & prof.keys
+        kinds = {k.split(":", 1)[0] for k in shared_keys}
+        names = {k.split(":", 1)[1] for k in shared_keys}
+        prefix_hamlets = (
+            _shared_household_keys(new_keys, prof.keys) - names
+        )  # "thon my xuan" ~ "thon my xuan hoa"
+        if prefix_hamlets:
+            kinds.add("thon")
+            names |= prefix_hamlets
+        for kind in sorted(kinds):
             score += KEY_WEIGHTS.get(kind, 0.0)
-        if shared_keys:
-            reasons.append("cùng " + ", ".join(k.split(":", 1)[1] for k in sorted(shared_keys)))
+        if names:
+            reasons.append("cùng " + ", ".join(sorted(names)))
         sim = jaccard(tokens(text), prof.text_tokens)
         if sim > 0.12:
             score += 0.6 * sim
@@ -335,7 +377,8 @@ class Deduplicator:
         if vul:
             score += 0.1
             reasons.append("cùng nhóm " + ", ".join(sorted(v.value for v in vul)))
-        return MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
+        result = MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
+        return result, _person_conflict(new_keys, prof.keys)
 
 
 def _contacts(inc: Incident) -> set[str]:

@@ -143,7 +143,9 @@ class CommandCenter:
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
-        self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
+        self.dedup = Deduplicator(
+            s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold, s.dedup_flag_threshold
+        )
         self.store = MemoryStore()
         self._requests: dict[str, ExtractedRequest] = {}
         self._review_open: set[str] = set()
