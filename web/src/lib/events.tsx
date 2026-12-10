@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { qk } from "@/lib/api/queries";
 import type { IncidentView } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
+import { stillOverdue } from "@/lib/overdue";
 import { StreamCursor, parseStreamHello } from "@/lib/stream";
 
 export type StreamStatus = "connecting" | "open" | "closed";
@@ -155,8 +156,9 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           setOverdue((prev) =>
             prev.some((a) => a.incidentId === id) ? prev : [...prev, { incidentId: id, receivedAt: Date.now() }],
           );
-          if (!isHistory(seq)) {
-            const inc = qc.getQueryData<IncidentView[]>(qk.incidents)?.find((x) => x.incident_id === id);
+          const inc = qc.getQueryData<IncidentView[]>(qk.incidents)?.find((x) => x.incident_id === id);
+          // Không báo nếu sự vụ đã kịp có đội hoặc đã đóng khi cảnh báo tới.
+          if (!isHistory(seq) && (!inc || stillOverdue(inc))) {
             toast.warning("P1 quá hạn chưa có đội", {
               description: `Sự vụ ${inc?.ticket_code ?? id}: cần điều động hoặc đề nghị cấp trên hỗ trợ.`,
             });

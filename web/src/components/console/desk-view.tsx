@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IncidentMap } from "@/components/map/incident-map";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useEventStream } from "@/lib/events";
+import { activeOverdueIds } from "@/lib/overdue";
 import { IncidentDetailPanel } from "./incident-detail";
 import { DEFAULT_FILTERS, Queue, applyFilters, type QueueFilters } from "./queue";
 
@@ -27,7 +28,8 @@ export function DeskView() {
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
   const rows = useMemo(() => applyFilters(all, filters), [all, filters]);
   const pendingSet = useMemo(() => new Set(reviews.data ?? []), [reviews.data]);
-  const overdueSet = useMemo(() => new Set(overdue.map((a) => a.incidentId)), [overdue]);
+  // Cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại nếu đội báo không tiếp cận được (lib/overdue.ts).
+  const overdueSet = useMemo(() => activeOverdueIds(overdue, all), [overdue, all]);
   const now = health.data?.now;
   const selected = all.find((i) => i.incident_id === selectedId) ?? null;
 
