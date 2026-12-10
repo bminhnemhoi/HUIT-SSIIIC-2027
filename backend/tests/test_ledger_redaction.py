@@ -86,6 +86,57 @@ def test_accented_place_words_are_not_taken_for_honorifics(reason):
     assert redact_free_text(reason) == reason
 
 
+# FR-010, SC-002 của F02: nhật ký không chứa tọa độ thô, "kể cả khi người trực gõ những thứ đó vào ô lý do". Bản ghi
+# ghim vị trí đã sạch (T027); đây là đường chữ tự do: lý do đổi mức, ghi chú gọi lại, ghi chú phương án.
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("goi lai, nha o 12.88912,109.25734 da on", "goi lai, nha o [TỌA ĐỘ] da on"),
+        ("dang o 12.88912 109.25734", "dang o [TỌA ĐỘ]"),
+        ("toa do (12.889, 109.257) theo loi ke", "toa do ([TỌA ĐỘ]) theo loi ke"),
+        ("toa do 12,88912; 109,25734", "toa do [TỌA ĐỘ]"),  # dấu phẩy thập phân kiểu Việt
+        ("https://maps.google.com/?q=12.88912,109.25734", "https://maps.google.com/?q=[TỌA ĐỘ]"),
+        ("ghim @12.8891234,109.2573456,17z", "ghim @[TỌA ĐỘ],17z"),
+        ("12.88912° N, 109.25734° E", "[TỌA ĐỘ]"),
+        ("diem 12°53'20.8\"N 109°15'26.4\"E", "diem [TỌA ĐỘ] [TỌA ĐỘ]"),  # độ phút giây của Google Maps
+        ("goi 0900 000 123 o 12.88912, 109.25734", "goi [SĐT] o [TỌA ĐỘ]"),
+    ],
+)
+def test_free_text_coordinates_are_redacted(raw, expected):
+    assert redact_free_text(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "nuoc sau 2.5 m, 3 nguoi",  # một số thập phân lẻ không phải tọa độ
+        "nuoc 1,5m; 2 nguoi gia",
+        "luc 18.30 ngay 19.11.2025, muc nuoc 1.25 m",
+        "ho tro 1.500.000 dong, 2.000.000 dong",  # nhóm nghìn kiểu Việt
+        "nhiet do 30°C, gio cap 8",
+        "xếp mức P1 vì mắc kẹt",
+    ],
+)
+def test_numbers_that_are_not_coordinates_are_kept(reason):
+    assert redact_free_text(reason) == reason
+
+
+def test_coordinates_typed_at_the_desk_never_reach_ledger(center, operator):
+    """Toàn luồng (FR-010): tọa độ gõ vào lý do đổi mức hay ghi chú gọi lại không vào nhật ký; ghim vị trí vẫn chỉ ghi
+    băm."""
+    from cuunan.domain.enums import Priority
+
+    r = center.ingest(MSG_A, Channel.ZALO)
+    center.set_location(r.incident_id, 12.88912, 109.25734, operator, note="toa do 12.88912, 109.25734")
+    center.set_priority(r.incident_id, Priority.P2, "goi lai, nha o 12.88912,109.25734 da on", operator)
+    center.record_callback(r.incident_id, CallbackResult.XAC_NHAN, "dang o 12.88912 109.25734", operator)
+    dump = "".join(e.model_dump_json() for e in center.ledger)
+    assert "12.88912" not in dump
+    assert "109.25734" not in dump
+    assert "[TỌA ĐỘ]" in dump
+    assert center.ledger.verify()
+
+
 def test_transition_reason_is_redacted():
     from cuunan.domain.models import Incident, Location
 
