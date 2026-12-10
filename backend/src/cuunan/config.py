@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     stale_after_hours: float = 6.0  # bất biến I5
     tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
 
+    # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
+    # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
+    # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".
+    dispatch_max_km: float = Field(default=80.0, gt=0)
+
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"

@@ -550,6 +550,103 @@ def test_p1_without_team_stays_triaged_with_one_alert(one_team_center):
     assert not [
         e for e in center.ledger if e.action == "STATE:TRIAGED->ESCALATED" and e.actor_kind.value != "human"
     ]
+    # F14 T013: lý do chưa có đội nằm trong bản ghi PLAN:DE_XUAT và đi kèm cảnh báo cho bàn trực.
+    [proposed] = [e for e in center.ledger if e.action == "PLAN:DE_XUAT"]
+    assert proposed.payload["unassigned_reasons"] == {left: "THIEU_DOI"}
+    assert alerts[0].payload["unassigned_reason"] == "THIEU_DOI"
+    [sse] = [ev.data for ev in events if ev.data.get("incident_id") == left]
+    assert sse["unassigned_reason"] == "THIEU_DOI"
+    assert "thiếu đội" in sse["message_vi"]
+
+
+# --- F14 T008 (AC-F14-07): tin hiện trường không dấu, tên huyện và tỉnh cũ, thành P1 ở xã Hòa Thịnh (Đắk Lắk). Chỉ
+# còn một đội, sức chứa vừa đúng số người của P1; hai P2 nằm gần căn cứ hơn và cộng lại cũng vừa sức chứa đó. Phương án
+# giao đội cho P1, hai P2 vào danh sách chưa có đội với lý do "thiếu đội", ghi trong bản ghi PLAN:DE_XUAT.
+# Tin thứ hai (cùng người báo) bổ sung số người; U của hai P2 do luật xếp mức tính (khoảng 40), không đặt tay bằng 60
+# như chữ AC: thứ tự bậc với U = 60 đã có ca ở test_dispatch.py::test_many_p2_never_outweigh_one_p1.
+FIELD_P1 = (
+    "nha ba ngoai em o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, nuoc len toi mai, ba 85 tuoi liet,"
+    " ko lien lac dc"
+)
+FIELD_P1_COUNT = "nha ba ngoai em o thon My Xuan xa Hoa Thinh, nha co 4 nguoi ket tren mai"
+NEAR_P2 = [
+    (
+        "Nhà bà ngoại em ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, nước vào nhà, 2 người cần nước uống"
+        " và thuốc. Em ở Sài Gòn không về được",
+        "0900000402",
+    ),
+    (
+        "Nhà chú em ở thôn Vinh Ba xã Hòa Phong huyện Tây Hòa Phú Yên, nước vào nhà đang lên, có trẻ nhỏ, 2 người"
+        " cần sơ tán. Em đi làm xa không về được",
+        "0900000403",
+    ),
+]
+ONLY_TEAM = {
+    "team_id": "doi-ca-no-duy-nhat",
+    "name": "Ca nô duy nhất (tổng hợp)",
+    "mode": "ca_no",
+    "capacity": 4,
+    "skills": ["cuu_nan_duong_thuy"],
+    "lat": 12.985,  # giữa hai P2, cách nhà P1 khoảng 12 km
+    "lon": 109.225,
+}
+
+
+@pytest.fixture
+def only_team_center(settings, clock, data_dir):
+    import json
+
+    (data_dir / "reference" / "teams.json").write_text(
+        json.dumps([ONLY_TEAM], ensure_ascii=False), encoding="utf-8"
+    )
+    from cuunan.service import CommandCenter
+
+    return CommandCenter(settings, use_configured_client=False, clock=clock)
+
+
+def test_field_input_p1_gets_the_only_team(only_team_center, clock, operator):
+    from cuunan.geo import haversine_m
+
+    center = only_team_center
+    p1 = center.ingest(FIELD_P1, Channel.ZALO, phone="0900000401").incident_id
+    clock.advance(minutes=3)
+    assert center.ingest(FIELD_P1_COUNT, Channel.ZALO, phone="0900000401").incident_id == p1
+    p2s = []
+    for text, phone in NEAR_P2:
+        clock.advance(minutes=2)
+        p2s.append(center.ingest(text, Channel.ZALO, phone=phone).incident_id)
+    assert len({p1, *p2s}) == 3
+
+    inc = center.incident(p1)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert inc.location.commune_name == "Xã Hòa Thịnh"
+    assert inc.location.in_area is True
+    assert inc.people_count == ONLY_TEAM["capacity"]
+
+    def km(i):
+        return haversine_m(ONLY_TEAM["lat"], ONLY_TEAM["lon"], i.location.lat, i.location.lon) / 1000
+
+    for iid in p2s:
+        p2 = center.incident(iid)
+        assert p2.triage is not None
+        assert p2.triage.category == Priority.P2
+        assert p2.state == S.TRIAGED
+        assert km(p2) < km(inc)  # gần căn cứ hơn P1
+    assert sum(center.incident(i).people_count or 0 for i in p2s) == ONLY_TEAM["capacity"]
+
+    plan = center.propose_dispatch(operator)
+    assert [(a["incident_id"], a["team_id"]) for a in plan["assignments"]] == [(p1, ONLY_TEAM["team_id"])]
+    assert set(plan["unassigned"]) == set(p2s)
+    assert plan["unassigned_reasons"] == dict.fromkeys(p2s, "THIEU_DOI")
+    [proposed] = [e for e in center.ledger if e.action == "PLAN:DE_XUAT"]
+    assert proposed.payload["plan_id"] == plan["plan_id"]
+    assert proposed.payload["unassigned_reasons"] == dict.fromkeys(p2s, "THIEU_DOI")
+    assert center.incident(p1).state == S.PROPOSED
+    assert all(center.incident(i).state == S.TRIAGED for i in p2s)  # P2 ở lại hàng chờ, không tự leo thang
+    assert not [
+        e for e in center.ledger if e.action == "ALERT:P1_KHONG_DU_DOI"
+    ]  # cảnh báo thiếu đội chỉ cho P1
 
 
 # --- F01 T014 (AC-F01-12): ghim ngoài địa bàn, không có tên xã: lưu, có mã phiếu, hỏi lại vị trí, không điều đội.
