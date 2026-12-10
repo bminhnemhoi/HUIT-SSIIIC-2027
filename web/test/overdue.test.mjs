@@ -9,7 +9,8 @@ function inc(id, over = {}) {
 }
 
 describe("sự vụ còn là P1 quá hạn chưa có đội", () => {
-  test("P1 chưa có đội ở các trạng thái còn chờ thì vẫn quá hạn", () => {
+  // ESCALATED nằm trong danh sách có chủ đích: khớp p1_overdue và sitrep của backend (bản sửa 3689313).
+  test("P1 chưa có đội ở các trạng thái còn chờ thì vẫn quá hạn, kể cả khi đã đề nghị cấp trên (ESCALATED)", () => {
     for (const state of ["TRIAGED", "CONFIRMED", "REVIEW", "PROPOSED", "BLOCKED", "ESCALATED", "NEED_INFO"]) {
       assert.equal(stillOverdue(inc("a", { state })), true, state);
     }

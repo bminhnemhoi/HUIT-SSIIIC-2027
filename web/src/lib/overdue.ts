@@ -3,8 +3,11 @@ import type { IncidentState, IncidentView } from "@/lib/api/types";
 /**
  * Cờ "P1 quá hạn chưa có đội". Backend gửi cảnh báo `P1_QUA_HAN` đúng một lần cho mỗi sự vụ (I4), nên web giữ
  * danh sách cảnh báo đã nhận rồi lọc theo dữ liệu hiện tại: cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại
- * nếu đội báo không tiếp cận được (sự vụ về TRIAGED, bỏ đội). Khớp `p1_overdue` trong
- * backend/src/cuunan/domain/state_machine.py; REJECTED cũng loại vì sự vụ đã đóng.
+ * nếu đội báo không tiếp cận được (sự vụ về TRIAGED, bỏ đội). REJECTED cũng loại vì sự vụ đã đóng.
+ *
+ * ESCALATED cố ý vẫn mang cờ: đề nghị cấp trên hỗ trợ chưa phải là đã có đội tới. Khớp `p1_overdue` trong
+ * backend/src/cuunan/domain/state_machine.py và số "P1 chưa có đội" của báo cáo tình hình (reports/sitrep.py) từ
+ * bản sửa ở nhánh fix/gd0-an-toan (3689313). Backend gốc f79e2cc còn loại ESCALATED ở cả hai chỗ.
  */
 const TEAM_OR_CLOSED: readonly IncidentState[] = ["ASSIGNED", "EN_ROUTE", "RESOLVED", "REJECTED"];
 

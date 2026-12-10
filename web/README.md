@@ -179,8 +179,10 @@ lại với `since` cuối và đọc lại mọi truy vấn, nên cả với ba
 
 **Cờ “P1 quá hạn chưa có đội”.** Backend gửi cảnh báo `P1_QUA_HAN` một lần cho mỗi sự vụ. Web giữ các cảnh báo đã
 nhận, nhưng chỉ gắn cờ khi sự vụ vẫn là P1, chưa có đội và không ở ASSIGNED, EN_ROUTE, RESOLVED hay REJECTED
-(`src/lib/overdue.ts`, khớp `p1_overdue` của backend). Đội báo “Không tiếp cận được” thì sự vụ về TRIAGED, bỏ đội, và
-cờ hiện lại.
+(`src/lib/overdue.ts`). ESCALATED cố ý vẫn mang cờ, vì đề nghị cấp trên hỗ trợ chưa phải là đã có đội tới; đây cũng
+là cách `p1_overdue` và số “P1 chưa có đội” của báo cáo tình hình tính sau bản sửa backend 3689313 (nhánh
+`fix/gd0-an-toan`), nên bàn trực và báo cáo nói cùng một con số. Đội báo “Không tiếp cận được” thì sự vụ về TRIAGED,
+bỏ đội, và cờ hiện lại.
 
 **Thao tác cần xác nhận.** “Đã an toàn” ở Hiện trường đưa sự vụ vào RESOLVED, không đảo được, nên mở hộp thoại nhắc
 mã phiếu, xã, số người, nhóm dễ tổn thương và ghi chú sẽ gửi. “Làm mới dữ liệu demo” ở Diễn tập cũng hỏi lại, kèm số sự
