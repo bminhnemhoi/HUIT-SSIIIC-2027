@@ -79,6 +79,11 @@ approve: người duyệt là chi_huy; đặt includes_contact theo ô đánh d�
 enqueue: ghi InteropDelivery cùng giao dịch với bản duyệt
 ```
 
+`interrupt()` nằm trong một nút riêng `await_approval`, giống `await_approval` của đồ thị điều động (`backend/src/cuunan/graph/pipelines.py`).
+Các nút `approve` và `enqueue` chạy lại được sau khi tiến trình chết trước khi lưu điểm khôi phục: bản ghi nhật ký dùng khóa chống trùng
+(`handoff_id:approved`), hộp thư đi dùng `INSERT … ON CONFLICT DO NOTHING` theo `(partner_id, idempotency_key)`. Chạy lại nút sau `interrupt()`
+không gửi hai lần (hiến pháp nguyên tắc V).
+
 Trạng thái đồ thị và checkpoint chỉ giữ `contact_ref` và `includes_contact`, không giữ số (kiểm thử đọc checkpoint tìm dáng số điện thoại).
 Bộ nối gọi kho dữ liệu cá nhân trong `deliver()` để điền `contact_phone` vào bản gửi, rồi bỏ số khỏi bộ nhớ.
 

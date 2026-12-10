@@ -32,7 +32,9 @@ Trả 200 `{"access_token", "token_type": "DPoP", "expires_in": 600, "scope"}`. 
 
 Mọi điểm (trừ `/keys`, `/openapi.json`) cần `Authorization: DPoP <mã>` và tiêu đề `DPoP` (bằng chứng có `ath` = băm của mã). Mỗi yêu cầu:
 kiểm mã và bằng chứng → kiểm sổ đối tác trong bộ nhớ đệm (`PROFILE_OUTDATED` khi mã mang phiên bản cũ hơn bản thu hẹp đang hiệu lực) →
-kiểm phạm vi → giới hạn tốc độ → luật gửi đối tác chiều kéo (contracts/partner-adapters.md mục 6) → xử lý → ghi sổ lời gọi. Thỏa thuận hết hạn thì
+kiểm phạm vi và vùng → giới hạn tốc độ → luật gửi đối tác chiều kéo (contracts/partner-adapters.md mục 6) → xử lý → ghi sổ lời gọi.
+Một lần từ chối chỉ sinh một bản ghi nhật ký quyết định: kiểm xác thực, phạm vi và vùng trước; trượt thì chỉ ghi `AUTH:TU_CHOI`, không gọi cổng
+chính sách; qua bước đó mới gọi POL-019, bị chặn thì chỉ ghi `POLICY:CHAN` (cổng tự ghi, không ghi thêm `AUTH:TU_CHOI`). Thỏa thuận hết hạn thì
 mọi điểm trả 403 `AGREEMENT_EXPIRED`, trừ `POST /interop/v1/handoffs/{id}/status` cho thẻ đã gửi trước giờ hết hạn và chưa đóng.
 
 | Điểm | Phạm vi | Trả | Lỗi riêng |
@@ -74,11 +76,14 @@ Mọi lỗi là `application/problem+json` (data-model.md mục 2.15), kèm tiê
 | `RATE_LIMITED` | 429 | Quá giới hạn {n} lần mỗi phút của phạm vi "{tên}" |
 | `NOT_FOUND`, `CONFLICT`, `INVALID_BODY` | 404, 409, 422 | Không tìm thấy; Xung đột trạng thái; Thân yêu cầu không hợp lệ |
 
-Lỗi 401 và 403 (trừ `RATE_LIMITED`) ghi `AUTH:TU_CHOI` với `reason` theo data-model.md mục 7 (AC-F36-03).
+Lỗi 401 và 403 ghi `AUTH:TU_CHOI` với `reason` theo data-model.md mục 7 (AC-F36-03), gộp theo (đối tác, lý do, phút) kèm `count` để một đợt
+gọi dồn không làm nhật ký phình; lỗi 429 (`RATE_LIMITED`) chỉ ghi sổ lời gọi.
 
 ## 4. Giới hạn tốc độ, sổ lời gọi, đặc tả
 
-- 429 có `Retry-After` (giây) và `RateLimit-Policy`, `RateLimit`; thùng thẻ theo (đối tác, phạm vi); lần vượt chỉ ghi sổ lời gọi.
+- 429 có `Retry-After` (giây) và `RateLimit-Policy`, `RateLimit`; thùng thẻ theo (đối tác, phạm vi); lần vượt chỉ ghi sổ lời gọi. Lời gọi chưa
+  xác thực (bước 1 của mục 1) có thùng riêng theo địa chỉ nguồn, mặc định 30 lần mỗi phút `[Mục tiêu]`, để một máy lạ gọi dồn không làm sổ
+  phình và giữ khóa chuỗi liên tục.
 - Mỗi yêu cầu, kể cả bị từ chối ở bước 1 của mục 1, ghi đúng một dòng `PartnerCallRecord` sau khi dựng xong trả lời và TRƯỚC khi gửi mã
   trạng thái cùng thân: đã gửi mã 200 thì không đổi lại thành 503 được. Ghi lỗi thì trả 503 và không trả dữ liệu (không có trả lời nào
   không có dòng sổ). Ca hồi quy `test_call_log_write_failure_returns_503` giả lập kho ghi sổ thất bại và kiểm từ phía máy khách rằng phản

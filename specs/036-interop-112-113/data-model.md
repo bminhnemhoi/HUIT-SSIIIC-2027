@@ -414,6 +414,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
 | `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |
+| `INTEROP_UNAUTH_RATE_PER_MIN` | `30` | thùng giới hạn lời gọi chưa xác thực, theo địa chỉ nguồn `[Mục tiêu]` |
 | `INTEROP_MAX_CONCURRENCY` | `8` | trần số yêu cầu của đối tác xử lý cùng lúc trong `cuunan-api`; vượt thì 429 ngay `[Mục tiêu]` |
 | `INTEROP_ASSERTION_MAX_AGE_S`, `INTEROP_CLOCK_SKEW_S` | `300`, `60` | `[Mục tiêu]` |
 | `INTEROP_REGISTRY_CACHE_S` | `30` | `[Mục tiêu]` |
