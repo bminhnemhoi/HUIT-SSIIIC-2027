@@ -18,8 +18,10 @@ không cần mã của [Tên dự án] và không cần mạng (FR-014, AC-F02-1
 
 1. Đọc dòng thành đối tượng JSON `e`.
 2. Tạo `body` là bản sao của `e` bỏ khóa `hash`.
-3. Bỏ khỏi `body` các khóa `approver_id`, `inputs_hash`, `idempotency_key` nếu giá trị là `null`. KHÔNG bỏ khóa
-   nào khác, kể cả khi giá trị là `null`.
+3. Bỏ khỏi `body` các khóa `approver_id`, `inputs_hash`, `idempotency_key`, `release_id`, `locale_pack` nếu giá trị
+   là `null`. KHÔNG bỏ khóa nào khác, kể cả khi giá trị là `null`. Hai khóa cuối có từ GĐ2+ (`data-model.md` mục
+   3.5); bên ghi không ghi hai khóa này ra tệp khi giá trị là `null`, nên bộ kiểm chứng chỉ biết ba khóa đầu vẫn
+   kiểm đúng tệp mới.
 4. Tuần tự hóa `body`:
    - khóa sắp theo thứ tự điểm mã Unicode, áp dụng ở mọi mức lồng;
    - không có khoảng trắng: dấu phân cách là `,` và `:`;
