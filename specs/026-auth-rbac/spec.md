@@ -66,6 +66,14 @@ quan trong tasks.md.
   (4) Các thao tác `interop.*` của người là dòng trong cùng bảng quyền của máy chủ. Lần kích hoạt cần người thứ hai khác
   người nhập: máy chủ kiểm, không dựa vào giao diện; nhật ký ghi mã cả hai người. Thiết kế và việc thuộc F36 (F36-T011,
   F36-T021); ma trận quyền của F26 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #44 (F36, câu Q4); FR-001; AC-F26-06.
+- H: Vòng học có quản trị của F37 (GĐ2+) cần ba vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan` và các thao tác `learning.*`;
+  F26 có nhận không? → Đ: Nhận, theo bảng "thao tác × vai" ở contracts/learning-api.md mục 1 của F37, với ba điều kiện.
+  (1) Ba vai không gắn phạm vi xã; chỉ cấp cho tài khoản do `quan_tri` tạo bằng lệnh, như mọi vai khác. (2) Tài khoản có
+  thể giữ nhiều vai nhưng phiên chỉ dùng một vai hiệu lực, nên người kiêm hai vai không làm được cả hai việc trong một
+  yêu cầu; các ràng buộc "khác người" của F37 kiểm theo mã người dùng thật. (3) F26 chỉ có vai hiệu lực của phiên, không
+  có lịch trực: ô "chỉ huy đang trực" của `learning.release.rollback` được hiểu là phiên đang dùng vai `chi_huy`. Hội
+  đồng duyệt của `learning.config.set` là bước nghiệp vụ của F37, không phải một vai trong bảng quyền của F26. Thiết kế
+  và việc thuộc F37 (F37-T020); ma trận quyền của F26 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #51 (F37, câu Q3); FR-001.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
