@@ -1,0 +1,74 @@
+// Hình 2.3 — Máy trạng thái sự vụ: 16 trạng thái, 26 chuyển hợp lệ.
+// 
+// Cạnh sinh tự động từ bảng ALLOWED trong backend/src/cuunan/domain/state_machine.py (đọc bằng ast, không chép
+// tay); script dừng nếu bảng không còn đúng 16 trạng thái và 26 chuyển. Đường dẫn tới cây mã HUIT-fix lấy từ biến môi
+// trường HUIT_FIX, mặc định D:/Huit_cuocthi02_duanmoi/HUIT-fix.
+// Cạnh chỉ con người được làm (nét xanh đậm) theo check_invariants() cùng tệp: I1 vào ASSIGNED, I2 vào CONFIRMED,
+// I6 vào REJECTED, I4 vào ESCALATED, đóng sự vụ đã đề nghị cấp trên; thêm REVIEW → TRIAGED (người quyết mức, I3 chỉ
+// người hạ P1) theo dòng 10 bảng chuyển ở docs/kien-truc/README.md. TRIAGED → ESCALATED nét đứt: GĐ0 chưa có lệnh API.
+// Bố cục: lưới 4 cột × 5 hàng đặt tay (neato -n2), vùng nhóm vẽ nền, đường nối do neato định tuyến tránh nút.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,454,438", pad=0.06,
+         splines=true, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 18 -setlinewidth(0.7) c 7 -#B5B5B5 C 7 -#F2F2F2 P 4 7.0 431.0 337.0 431.0 337.0 363.0 7.0 363.0 S 5 -solid S 18 -setlinewidth(0.7) c 7 -#B5B5B5 C 7 -#E8EEF4 P 4 115.0 357.0 447.0 357.0 447.0 289.0 115.0 289.0 S 5 -solid S 18 -setlinewidth(0.7) c 7 -#B5B5B5 C 7 -#E8EEF4 P 4 7.0 283.0 109.0 283.0 109.0 117.0 7.0 117.0 S 5 -solid S 18 -setlinewidth(0.7) c 7 -#B5B5B5 C 7 -#F2F2F2 P 6 115.0 283.0 447.0 283.0 447.0 203.0 219.0 203.0 219.0 117.0 115.0 117.0 S 5 -solid S 18 -setlinewidth(0.7) c 7 -#B5B5B5 C 7 -#E8EEF4 P 6 225.0 197.0 447.0 197.0 447.0 43.0 115.0 43.0 115.0 111.0 225.0 111.0 S 5 -solid S 15 -setlinewidth(2) c 7 -#1F4E79 L 2 8.0 28.0 34.0 28.0 S 6 -dashed S 15 -setlinewidth(2) c 7 -#1F4E79 L 2 8.0 14.0 34.0 14.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  g1 [pos="52.0,422.0!", label="Tiếp nhận\l", fontsize="10", fontcolor="#555555", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  g2 [pos="160.0,348.0!", label="Kiểm chứng\l", fontsize="10", fontcolor="#555555", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  g3 [pos="52.0,274.0!", label="Hiện trường\l", fontsize="10", fontcolor="#555555", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  g4 [pos="160.0,274.0!", label="Quyết định\l", fontsize="10", fontcolor="#555555", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  g5 [pos="281.0,52.0!", label="Kết thúc và ngoại lệ\l", fontsize="10", fontcolor="#555555", fixedsize="true", width="1.528", height="0.2", shape="plaintext", style="", margin="0"];
+  RECEIVED [pos="58.0,391.0!", label=<<B>RECEIVED</B><BR/><FONT POINT-SIZE="9.5">đã tiếp nhận</FONT>>, fontsize="10.5"];
+  NORMALISED [pos="167.0,391.0!", label=<<B>NORMALISED</B><BR/><FONT POINT-SIZE="9.5">đã chuẩn hóa</FONT>>, fontsize="10.5"];
+  NEED_INFO [pos="281.0,391.0!", label=<<B>NEED_INFO</B><BR/><FONT POINT-SIZE="9.5">thiếu thông tin</FONT>>, fontsize="10.5"];
+  CLUSTERED [pos="167.0,317.0!", label=<<B>CLUSTERED</B><BR/><FONT POINT-SIZE="9.5">đã gộp cụm</FONT>>, fontsize="10.5"];
+  UNCONFIRMED [pos="281.0,317.0!", label=<<B>UNCONFIRMED</B><BR/><FONT POINT-SIZE="9.5">chưa xác minh</FONT>>, fontsize="10.5"];
+  CONFIRMED [pos="395.0,317.0!", label=<<B>CONFIRMED</B><BR/><FONT POINT-SIZE="9.5">đã xác minh</FONT>>, fontsize="10.5"];
+  BLOCKED [pos="58.0,237.0!", label=<<B>BLOCKED</B><BR/><FONT POINT-SIZE="9.5">không tiếp cận được</FONT>>, fontsize="10.5"];
+  PROPOSED [pos="167.0,237.0!", label=<<B>PROPOSED</B><BR/><FONT POINT-SIZE="9.5">đã đề xuất đội</FONT>>, fontsize="10.5"];
+  TRIAGED [pos="281.0,237.0!", label=<<B>TRIAGED</B><BR/><FONT POINT-SIZE="9.5">đã xếp mức</FONT>>, fontsize="10.5"];
+  REVIEW [pos="395.0,237.0!", label=<<B>REVIEW</B><BR/><FONT POINT-SIZE="9.5">chờ người duyệt</FONT>>, fontsize="10.5"];
+  EN_ROUTE [pos="58.0,151.0!", label=<<B>EN_ROUTE</B><BR/><FONT POINT-SIZE="9.5">đội đang tới</FONT>>, fontsize="10.5"];
+  ASSIGNED [pos="167.0,151.0!", label=<<B>ASSIGNED</B><BR/><FONT POINT-SIZE="9.5">đã giao đội</FONT>>, fontsize="10.5"];
+  ESCALATED [pos="281.0,151.0!", label=<<B>ESCALATED</B><BR/><FONT POINT-SIZE="9.5">đề nghị cấp trên</FONT>>, fontsize="10.5"];
+  REJECTED [pos="395.0,151.0!", label=<<B>REJECTED</B><BR/><FONT POINT-SIZE="9.5">người đã bác bỏ</FONT>>, fontsize="10.5"];
+  RESOLVED [pos="167.0,71.0!", label=<<B>RESOLVED</B><BR/><FONT POINT-SIZE="9.5">đã an toàn, đóng</FONT>>, fontsize="10.5", peripheries="2"];
+  STALE [pos="395.0,71.0!", label=<<B>STALE</B><BR/><FONT POINT-SIZE="9.5">quá hạn, chờ xác nhận</FONT>>, fontsize="10.5"];
+  start [pos="106.0,420.0!", label="", shape="circle", style="filled", fillcolor="#222222", width="0.12", height="0.12", fixedsize="true"];
+  start -> RECEIVED;
+  RECEIVED -> NORMALISED;
+  NORMALISED -> CLUSTERED;
+  NORMALISED -> NEED_INFO [tailport="ne", headport="nw"];
+  NEED_INFO -> NORMALISED [tailport="sw", headport="se"];
+  CLUSTERED -> UNCONFIRMED;
+  UNCONFIRMED -> CONFIRMED [color="#1F4E79", penwidth="2"];
+  UNCONFIRMED -> TRIAGED;
+  CONFIRMED -> TRIAGED;
+  TRIAGED -> ESCALATED [tailport="s", headport="n", color="#1F4E79", penwidth="2", style="dashed"];
+  TRIAGED -> PROPOSED [tailport="w", headport="e"];
+  TRIAGED -> REVIEW [tailport="e", headport="w"];
+  TRIAGED -> STALE [tailport="se", headport="n"];
+  REVIEW -> REJECTED [color="#1F4E79", penwidth="2"];
+  REVIEW -> TRIAGED [tailport="nw", headport="ne", color="#1F4E79", penwidth="2"];
+  PROPOSED -> ASSIGNED [color="#1F4E79", penwidth="2"];
+  PROPOSED -> TRIAGED [tailport="se", headport="sw"];
+  ASSIGNED -> EN_ROUTE;
+  EN_ROUTE -> BLOCKED;
+  EN_ROUTE -> RESOLVED;
+  BLOCKED -> TRIAGED [tailport="n", headport="nw"];
+  ESCALATED -> ASSIGNED [color="#1F4E79", penwidth="2"];
+  ESCALATED -> PROPOSED;
+  ESCALATED -> RESOLVED [color="#1F4E79", penwidth="2"];
+  STALE -> RESOLVED;
+  STALE -> TRIAGED [tailport="nw"];
+  REJECTED -> TRIAGED [tailport="w"];
+  t_i2 [pos="338.0,326.0!", label=<<B>I2</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i1a [pos="178.0,194.0!", label=<<B>I1</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i1b [pos="219.0,160.0!", label=<<B>I1</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i4 [pos="270.0,194.0!", label=<<B>I4</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i3 [pos="333.0,258.0!", label=<<B>duyệt</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i6 [pos="406.0,194.0!", label=<<B>I6</B>>, fontsize="9.5", fontcolor="#1F4E79", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_i5 [pos="404.0,101.0!", label=<<B>I5</B>>, fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lg1 [pos="205.0,28.0!", label="chỉ con người, hoặc cần bằng chứng do người ghi (kiểm trong transition() hay ở bước duyệt)\l", fontsize="9", fixedsize="true", width="4.583", height="0.2", shape="plaintext", style="", margin="0"];
+  lg2 [pos="95.0,14.0!", label="chưa có lệnh API ở GĐ0\l", fontsize="9", fixedsize="true", width="1.528", height="0.2", shape="plaintext", style="", margin="0"];
+}

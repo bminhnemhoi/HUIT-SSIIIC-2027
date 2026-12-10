@@ -1,0 +1,73 @@
+// Hình 2.1 — Sơ đồ ca sử dụng UC01–UC14 (dàn ý mục 2.2).
+// 
+// Tác nhân trái: Người dân, Cán bộ trực xã, Người chỉ huy (tổng quát hóa tới Cán bộ trực xã, nên kế thừa UC03–UC07,
+// UC10). Tác nhân phải: Đội trưởng đội cứu hộ, Người điều khiển diễn tập, Cấp trên (hệ thống ngoài).
+// «include» "Kiểm tra chính sách" từ UC05, UC08, UC11, UC13: các thao tác này đi qua cổng policy/ (POL-001, POL-005,
+// POL-004, POL-006, POL-011). UC14 nét đứt xám: thiết kế cho GĐ1, chưa cài đặt.
+// 20 cạnh: 15 liên kết tác nhân, 1 tổng quát hóa, 4 «include».
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,478,561", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(1.1) c 7 -#2F5D8A C 7 -#F4F8FC P 4 76.0 547.0 410.0 547.0 410.0 30.0 76.0 30.0 S 6 -dashed S 17 -setlinewidth(0.6) c 7 -#B5B5B5 C 7 -#FFFFFF P 4 80.0 511.0 236.0 511.0 236.0 384.0 80.0 384.0 S 6 -dashed S 17 -setlinewidth(0.6) c 7 -#B5B5B5 C 7 -#FFFFFF P 4 80.0 376.0 236.0 376.0 236.0 138.0 80.0 138.0 S 6 -dashed S 17 -setlinewidth(0.6) c 7 -#B5B5B5 C 7 -#FFFFFF P 4 80.0 130.0 236.0 130.0 236.0 40.0 80.0 40.0 S 6 -dashed S 17 -setlinewidth(0.6) c 7 -#B5B5B5 C 7 -#FFFFFF P 4 252.0 511.0 408.0 511.0 408.0 458.0 252.0 458.0 S 6 -dashed S 17 -setlinewidth(0.6) c 7 -#B5B5B5 C 7 -#FFFFFF P 4 252.0 446.0 408.0 446.0 408.0 356.0 252.0 356.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 36.0 452.0 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 36.0 447.5 36.0 435.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 28.0 443.0 44.0 443.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 29.0 426.0 36.0 435.0 43.0 426.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 36.0 261.5 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 36.0 257.0 36.0 244.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 28.0 252.5 44.0 252.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 29.0 235.5 36.0 244.5 43.0 235.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 36.0 87.5 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 36.0 83.0 36.0 70.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 28.0 78.5 44.0 78.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 29.0 61.5 36.0 70.5 43.0 61.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 440.0 489.0 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 440.0 484.5 440.0 472.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 432.0 480.0 448.0 480.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 433.0 463.0 440.0 472.0 447.0 463.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 440.0 405.5 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 440.0 401.0 440.0 388.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 432.0 396.5 448.0 396.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 433.0 379.5 440.0 388.5 447.0 379.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 C 7 -#FFFFFF E 440.0 65.0 4.5 4.5 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 440.0 60.5 440.0 48.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 2 432.0 56.0 448.0 56.0 S 5 -solid S 17 -setlinewidth(1.1) c 7 -#222222 L 3 433.0 39.0 440.0 48.0 447.0 39.0 S 6 -dashed S 17 -setlinewidth(0.9) c 7 -#7F7F7F L 2 80.0 15.0 106.0 15.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  sys [pos="243.0,532.0!", label=<<B>{{TEN_SAN_PHAM}}</B>>, fontsize="11", shape="plaintext", style="", margin="0", width="0", height="0"];
+  fr_0 [pos="124.0,502.0!", label="Người dân\l", fontsize="9.5", fontcolor="#666666", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  fr_1 [pos="124.0,367.0!", label="Bàn trực\l", fontsize="9.5", fontcolor="#666666", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  fr_2 [pos="124.0,121.0!", label="Chỉ huy\l", fontsize="9.5", fontcolor="#666666", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  fr_3 [pos="296.0,502.0!", label="Hiện trường\l", fontsize="9.5", fontcolor="#666666", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  fr_4 [pos="296.0,437.0!", label="Diễn tập\l", fontsize="9.5", fontcolor="#666666", fixedsize="true", width="1.111", height="0.2", shape="plaintext", style="", margin="0"];
+  UC01 [pos="158.0,478.0!", label=<<B>UC01</B> Gửi tin cầu cứu>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC02 [pos="158.0,441.0!", label=<<B>UC02</B> Tra cứu trạng thái<BR/>bằng mã>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC03 [pos="158.0,343.0!", label=<<B>UC03</B> Theo dõi hàng đợi<BR/>và bản đồ>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC04 [pos="158.0,306.0!", label=<<B>UC04</B> Xem bằng chứng và<BR/>lý do xếp mức>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC05 [pos="158.0,269.0!", label=<<B>UC05</B> Duyệt, sửa vị trí,<BR/>đổi mức, bác bỏ>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC06 [pos="158.0,232.0!", label=<<B>UC06</B> Ghi kết quả gọi lại>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC07 [pos="158.0,195.0!", label=<<B>UC07</B> Yêu cầu đề xuất<BR/>điều động>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC08 [pos="158.0,97.0!", label=<<B>UC08</B> Duyệt từng lệnh<BR/>điều động>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC09 [pos="330.0,478.0!", label=<<B>UC09</B> Cập nhật trạng thái<BR/>nhiệm vụ>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC10 [pos="158.0,158.0!", label=<<B>UC10</B> Xem và kiểm tra<BR/>nhật ký>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC11 [pos="158.0,60.0!", label=<<B>UC11</B> Lập báo cáo nhanh,<BR/>xuất CAP 1.2>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC12 [pos="330.0,413.0!", label=<<B>UC12</B> Phát lại kịch bản<BR/>diễn tập>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC13 [pos="330.0,376.0!", label=<<B>UC13</B> Đặt lại dữ liệu<BR/>diễn tập>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="filled", fillcolor="white"];
+  UC14 [pos="158.0,404.0!", label=<<B>UC14</B> Gửi tin qua Zalo,<BR/>SMS, tổng đài>, shape="ellipse", fixedsize="true", width="1.86", height="0.47", fontsize="10", style="dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#555555"];
+  KT [pos="330.0,269.0!", label=<Kiểm tra<BR/>chính sách>, shape="ellipse", fixedsize="true", width="1.3", height="0.47", fontsize="10", style="filled", fillcolor="white", color="#2F5D8A", penwidth="1.3"];
+  a_dan_lab [pos="36.0,412.0!", label=<Người dân>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_dan [pos="47.0,443.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_truc_lab [pos="36.0,221.5!", label=<Cán bộ<BR/>trực xã>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_truc [pos="47.0,252.5!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_chihuy_lab [pos="36.0,47.5!", label=<Người<BR/>chỉ huy>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_chihuy [pos="47.0,78.5!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_doi_lab [pos="440.0,449.0!", label=<Đội trưởng<BR/>đội cứu hộ>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_doi [pos="429.0,480.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_dientap_lab [pos="440.0,365.5!", label=<Người điều khiển<BR/>diễn tập<BR/><FONT POINT-SIZE="9">(chỉ huy hoặc quản trị)</FONT>>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_dientap [pos="429.0,396.5!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_captren_lab [pos="440.0,25.0!", label=<Cấp trên<BR/>(hệ thống ngoài)>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_captren [pos="429.0,56.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  a_dan -> UC01 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_dan -> UC02 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_dan -> UC14 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9", style="dashed", color="#7F7F7F"];
+  a_truc -> UC03 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_truc -> UC04 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_truc -> UC05 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_truc -> UC06 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_truc -> UC07 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_truc -> UC10 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_chihuy -> UC08 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  a_chihuy -> UC11 [headport="w", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  UC09 -> a_doi [tailport="e", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  UC12 -> a_dientap [tailport="e", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  UC13 -> a_dientap [tailport="e", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  UC11 -> a_captren [tailport="e", fontsize="9.5", arrowhead="none", penwidth="0.9"];
+  g_from [pos="36.0,94.5!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  g_to [pos="36.0,206.5!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  g_from -> g_to [arrowhead="empty", arrowsize="1.0"];
+  UC05 -> KT [tailport="e", headport="w", style="dashed", arrowhead="vee", arrowsize="0.7", color="#2F5D8A"];
+  UC08 -> KT [tailport="e", headport="sw", style="dashed", arrowhead="vee", arrowsize="0.7", color="#2F5D8A"];
+  UC11 -> KT [tailport="e", headport="s", style="dashed", arrowhead="vee", arrowsize="0.7", color="#2F5D8A"];
+  UC13 -> KT [tailport="s", headport="n", style="dashed", arrowhead="vee", arrowsize="0.7", color="#2F5D8A"];
+  i1 [pos="254.0,277.0!", label="«include»", fontsize="9.5", fontcolor="#2F5D8A", shape="plaintext", style="", margin="0", width="0", height="0"];
+  i2 [pos="357.0,322.5!", label="«include»", fontsize="9.5", fontcolor="#2F5D8A", shape="plaintext", style="", margin="0", width="0", height="0"];
+  i3 [pos="316.0,152.5!", label="«include»", fontsize="9.5", fontcolor="#2F5D8A", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lg [pos="187.0,15.0!", label="thiết kế cho GĐ1, chưa cài đặt\l", fontsize="9.5", fixedsize="true", width="2.083", height="0.2", shape="plaintext", style="", margin="0"];
+}

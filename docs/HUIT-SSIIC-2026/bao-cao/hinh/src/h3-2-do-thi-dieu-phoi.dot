@@ -1,0 +1,64 @@
+// Hình 3.2 — Ba đồ thị điều phối LangGraph (backend/src/cuunan/graph/pipelines.py, service/center.py).
+// 
+// (a) intake: START → extract → [interrupt_after] → fuse → triage → notify → END. extract (quy tắc + LLM) chạy
+//     ngoài khóa kho, không ghi gì; phần sau chạy dưới khóa theo thứ tự nhận tin (CommandCenter.ingest).
+// (b) review: START → ask (gọi interrupt()) → apply → END; apply_review bác bỏ hoặc chốt mức.
+// (c) dispatch: START → propose → route: có lệnh → await_approval (interrupt()) → apply → END; không có lệnh → END.
+// Cả ba compile với checkpointer InMemorySaver (GĐ0); SQLite hoặc Postgres ở GĐ1 (ADR-0005).
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,326", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F7F7F7 P 4 0.0 326.0 366.0 326.0 366.0 222.0 0.0 222.0 S 5 -solid S 17 -setlinewidth(2.2) c 7 -#B86E00 L 2 121.5 286.0 121.5 266.0 S 5 -solid S 17 -setlinewidth(2.2) c 7 -#B86E00 L 2 126.5 286.0 126.5 266.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F7F7F7 P 4 0.0 212.0 366.0 212.0 366.0 148.0 0.0 148.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#B5B5B5 C 7 -#F7F7F7 P 4 0.0 138.0 366.0 138.0 366.0 26.0 0.0 26.0 S 5 -solid S 17 -setlinewidth(1.2) c 7 -#B86E00 C 7 -#FDE7C8 P 4 4.0 15.0 22.0 15.0 22.0 3.0 4.0 3.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  t_a [pos="183.0,316.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="354" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>(a)</B> <FONT FACE="Courier New"><B>intake</B></FONT>: một luồng cho mỗi tin nhận được</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_s [pos="20.0,276.0!", label="START", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  a_ex [pos="80.0,276.0!", label=<<FONT FACE="Courier New"><B>extract</B></FONT><BR/><FONT POINT-SIZE="9.5">trích xuất</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  a_fu [pos="164.0,276.0!", label=<<FONT FACE="Courier New"><B>fuse</B></FONT><BR/><FONT POINT-SIZE="9.5">gộp trùng</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  a_tr [pos="226.0,276.0!", label=<<FONT FACE="Courier New"><B>triage</B></FONT><BR/><FONT POINT-SIZE="9.5">xếp mức</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  a_no [pos="294.0,276.0!", label=<<FONT FACE="Courier New"><B>notify</B></FONT><BR/><FONT POINT-SIZE="9.5">báo tiếp nhận</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  a_e [pos="350.0,276.0!", label="END", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  a_s -> a_ex;
+  a_ex -> a_fu;
+  a_fu -> a_tr;
+  a_tr -> a_no;
+  a_no -> a_e;
+  a_mk [pos="124.0,296.0!", label=<<FONT COLOR="#B86E00"><FONT FACE="Courier New"><B>interrupt_after</B></FONT></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  a_n1 [pos="183.0,247.0!", label="extract chạy ngoài khóa kho và không ghi gì; đồ thị dừng sau nó, phần còn lại chạy\l", fontsize="9.5", fontcolor="#333333", fixedsize="true", width="4.861", height="0.2", shape="plaintext", style="", margin="0"];
+  a_n2 [pos="183.0,234.0!", label="tiếp dưới khóa kho theo đúng thứ tự nhận tin.\l", fontsize="9.5", fontcolor="#333333", fixedsize="true", width="4.861", height="0.2", shape="plaintext", style="", margin="0"];
+  t_b [pos="183.0,202.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="354" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>(b)</B> <FONT FACE="Courier New"><B>review</B></FONT>: một luồng cho mỗi sự vụ cần người duyệt</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  b_s [pos="20.0,172.0!", label="START", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  b_ask [pos="118.0,172.0!", label=<<FONT FACE="Courier New"><B>ask</B></FONT><BR/><FONT POINT-SIZE="9.5"><B>interrupt()</B>: chờ cán bộ trực duyệt</FONT>>, fillcolor="#FDE7C8", color="#B86E00", penwidth="1.3"];
+  b_ap [pos="260.0,172.0!", label=<<FONT FACE="Courier New"><B>apply</B></FONT><BR/><FONT POINT-SIZE="9.5">bác bỏ, hoặc chốt mức ưu tiên</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  b_e [pos="350.0,172.0!", label="END", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  b_s -> b_ask;
+  b_ask -> b_ap;
+  b_ap -> b_e;
+  t_c [pos="183.0,128.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="354" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>(c)</B> <FONT FACE="Courier New"><B>dispatch</B></FONT>: một luồng cho mỗi lần đề xuất điều động</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  c_s [pos="20.0,98.0!", label="START", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  c_pr [pos="100.0,98.0!", label=<<FONT FACE="Courier New"><B>propose</B></FONT><BR/><FONT POINT-SIZE="9.5">VROOM lập phương án</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  c_q [pos="192.0,98.0!", label="có lệnh?", shape="diamond", fixedsize="true", width="0.78", height="0.5", fontsize="9.5", style="filled", fillcolor="white"];
+  c_aw [pos="298.0,98.0!", label=<<FONT FACE="Courier New"><B>await_approval</B></FONT><BR/><FONT POINT-SIZE="9.5"><B>interrupt()</B>: chờ chỉ huy duyệt</FONT>>, fillcolor="#FDE7C8", color="#B86E00", penwidth="1.3"];
+  c_ap [pos="298.0,50.0!", label=<<FONT FACE="Courier New"><B>apply</B></FONT><BR/><FONT POINT-SIZE="9.5">giao đội cho lệnh được duyệt</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  c_e [pos="192.0,50.0!", label="END", shape="ellipse", fontsize="9.5", style="filled", fillcolor="#F2F2F2", width="0.47", height="0.27", fixedsize="true", margin="0.02,0.01"];
+  c_s -> c_pr;
+  c_pr -> c_q;
+  c_q -> c_aw;
+  c_aw -> c_ap;
+  c_ap -> c_e;
+  c_q -> c_e;
+  c_yes [pos="228.0,105.0!", label="có", fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  c_no [pos="212.0,71.0!", label="không", fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  c_note [pos="112.0,50.0!", label=<không lệnh nào: lưu<BR/>phương án <FONT FACE="Courier New"><B>KHONG_CO_LENH</B></FONT>>, fontsize="9.5", fontcolor="#555555", shape="plaintext", style="", margin="0", width="0", height="0"];
+  ckpt [pos="418.0,176.0!", label=<<B>Điểm khôi phục</B><BR/><FONT POINT-SIZE="9">(checkpointer)</FONT><BR/><BR/><FONT POINT-SIZE="9"><FONT FACE="Courier New"><B>InMemorySaver</B></FONT></FONT><BR/>GĐ0<BR/>↓<BR/>SQLite hoặc<BR/>Postgres<BR/>GĐ1>, shape="box", style="filled", fillcolor="#F2F2F2", color="#555555", width="1.05", height="1.75", fixedsize="true", fontsize="10"];
+  wp_52 [pos="366.0,274.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wq_52 [pos="380.0,226.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wp_52 -> wq_52 [style="dotted", arrowhead="none", color="#555555", penwidth="1.1"];
+  wp_146 [pos="366.0,180.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wq_146 [pos="380.0,176.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wp_146 -> wq_146 [style="dotted", arrowhead="none", color="#555555", penwidth="1.1"];
+  wp_244 [pos="366.0,82.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wq_244 [pos="380.0,126.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wp_244 -> wq_244 [style="dotted", arrowhead="none", color="#555555", penwidth="1.1"];
+  lg1 [pos="238.0,9.0!", label="nút gọi interrupt(): đồ thị dừng, lưu điểm khôi phục, chờ người bấm duyệt rồi chạy tiếp\l", fontsize="9.5", fixedsize="true", width="5.833", height="0.2", shape="plaintext", style="", margin="0"];
+}

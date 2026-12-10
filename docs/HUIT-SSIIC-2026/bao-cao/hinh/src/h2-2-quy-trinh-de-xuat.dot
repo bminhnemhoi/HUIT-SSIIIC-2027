@@ -1,0 +1,91 @@
+// Hình 2.2 — Quy trình nghiệp vụ đề xuất (làn bơi dọc, luồng từ trên xuống).
+// 
+// Bám mã: ngưỡng P2 là U >= 40 (triage/scoring.py, P2_MIN_U); phương án không có lệnh được lưu ở KHONG_CO_LENH
+// (service/center.py, hợp đồng C7); báo cáo gửi ra ngoài cần chỉ huy duyệt (POL-006); tin gửi người dân dùng mẫu
+// đã duyệt (POL-002). Hai điểm dừng interrupt(): duyệt ca hệ thống từ chối tự quyết (chỉ ca "chờ người duyệt") và duyệt từng lệnh
+// (graph/pipelines.py). Ca đã có mức (P1, P2, P3) vào hàng đợi, không dừng chờ ai; cán bộ trực sửa được bất cứ lúc nào.
+// Tin chưa có vị trí dùng được sang NEED_INFO: vẫn được xếp mức nhưng chưa vào phương án điều động.
+// Biểu tượng cuốn sổ: bước ghi vào nhật ký (MERGE, TRIAGE, CALLBACK, PRIORITY_OVERRIDE, PLAN:*, STATE:*, OUTBOX,
+// XUAT_BAO_CAO trong service/center.py).
+// Đường nối là đoạn thẳng; chỗ gấp khúc đặt bằng điểm trung gian (waypoint) để mọi đoạn nằm ngang hoặc dọc.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,524,620", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F5F5F5 P 4 0.0 620.0 58.0 620.0 58.0 34.0 0.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 620.0 58.0 620.0 58.0 586.0 0.0 586.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F4F8FC P 4 58.0 620.0 256.0 620.0 256.0 34.0 58.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 58.0 620.0 256.0 620.0 256.0 586.0 58.0 586.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F5F5F5 P 4 256.0 620.0 352.0 620.0 352.0 34.0 256.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 256.0 620.0 352.0 620.0 352.0 586.0 256.0 586.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#FFFFFF P 4 352.0 620.0 414.0 620.0 414.0 34.0 352.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 352.0 620.0 414.0 620.0 414.0 586.0 352.0 586.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F5F5F5 P 4 414.0 620.0 472.0 620.0 472.0 34.0 414.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 414.0 620.0 472.0 620.0 472.0 586.0 414.0 586.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#FFFFFF P 4 472.0 620.0 524.0 620.0 524.0 34.0 472.0 34.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 472.0 620.0 524.0 620.0 524.0 586.0 472.0 586.0 S 5 -solid S 17 -setlinewidth(1.2) c 7 -#B86E00 C 7 -#FDE7C8 P 4 6.0 24.0 26.0 24.0 26.0 10.0 6.0 10.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#222222 C 7 -#FFFFFF P 4 186.0 24.0 206.0 24.0 206.0 10.0 186.0 10.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#2F5D8A C 7 -#DCEBFA P 4 290.0 24.0 310.0 24.0 310.0 10.0 290.0 10.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 388.0 23.0 397.0 23.0 397.0 12.0 388.0 12.0 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 388.0 23.0 390.0 23.0 390.0 12.0 388.0 12.0 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 391.6 19.8 395.6 19.8 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 391.6 17.4 395.6 17.4 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 391.6 15.0 395.6 15.0 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 169.1 472.8 178.1 472.8 178.1 461.8 169.1 461.8 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 169.1 472.8 171.1 472.8 171.1 461.8 169.1 461.8 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 172.7 469.6 176.7 469.6 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 172.7 467.2 176.7 467.2 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 172.7 464.8 176.7 464.8 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 231.0 426.8 240.0 426.8 240.0 415.8 231.0 415.8 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 231.0 426.8 233.0 426.8 233.0 415.8 231.0 415.8 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 234.6 423.6 238.6 423.6 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 234.6 421.2 238.6 421.2 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 234.6 418.8 238.6 418.8 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 239.8 376.9 248.8 376.9 248.8 365.9 239.8 365.9 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 239.8 376.9 241.8 376.9 241.8 365.9 239.8 365.9 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 243.4 373.7 247.4 373.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 243.4 371.3 247.4 371.3 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 243.4 368.9 247.4 368.9 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 175.8 322.7 184.8 322.7 184.8 311.7 175.8 311.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 175.8 322.7 177.8 322.7 177.8 311.7 175.8 311.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 179.4 319.5 183.4 319.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 179.4 317.1 183.4 317.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 179.4 314.7 183.4 314.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 330.8 374.7 339.8 374.7 339.8 363.7 330.8 363.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 330.8 374.7 332.8 374.7 332.8 363.7 330.8 363.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 334.4 371.5 338.4 371.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 334.4 369.1 338.4 369.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 334.4 366.7 338.4 366.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 155.7 273.7 164.7 273.7 164.7 262.7 155.7 262.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 155.7 273.7 157.7 273.7 157.7 262.7 155.7 262.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 159.3 270.5 163.3 270.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 159.3 268.1 163.3 268.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 159.3 265.7 163.3 265.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 153.8 167.4 162.8 167.4 162.8 156.4 153.8 156.4 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 153.8 167.4 155.8 167.4 155.8 156.4 153.8 156.4 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 157.4 164.2 161.4 164.2 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 157.4 161.8 161.4 161.8 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 157.4 159.4 161.4 159.4 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 409.8 216.7 418.8 216.7 418.8 205.7 409.8 205.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 409.8 216.7 411.8 216.7 411.8 205.7 409.8 205.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 413.4 213.5 417.4 213.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 413.4 211.1 417.4 211.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 413.4 208.7 417.4 208.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 466.1 125.7 475.1 125.7 475.1 114.7 466.1 114.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 466.1 125.7 468.1 125.7 468.1 114.7 466.1 114.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 469.7 122.5 473.7 122.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 469.7 120.1 473.7 120.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 469.7 117.7 473.7 117.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 213.8 125.7 222.8 125.7 222.8 114.7 213.8 114.7 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 213.8 125.7 215.8 125.7 215.8 114.7 213.8 114.7 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 217.4 122.5 221.4 122.5 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 217.4 120.1 221.4 120.1 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 217.4 117.7 221.4 117.7 S 5 -solid S 17 -setlinewidth(0.8) c 7 -#444444 C 7 -#FFFFFF P 4 210.4 76.8 219.4 76.8 219.4 65.8 210.4 65.8 S 5 -solid S 17 -setlinewidth(0.5) c 7 -#444444 C 7 -#444444 P 4 210.4 76.8 212.4 76.8 212.4 65.8 210.4 65.8 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 214.0 73.6 218.0 73.6 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 214.0 71.2 218.0 71.2 S 5 -solid S 17 -setlinewidth(0.6) c 7 -#444444 L 2 214.0 68.8 218.0 68.8"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  hd0 [pos="29.0,603.0!", label=<<B>Người<BR/>dân</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hd1 [pos="157.0,603.0!", label=<<B>Hệ thống<BR/>{{TEN_SAN_PHAM}}</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hd2 [pos="304.0,603.0!", label=<<B>Cán bộ<BR/>trực xã</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hd3 [pos="383.0,603.0!", label=<<B>Người<BR/>chỉ huy</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hd4 [pos="443.0,603.0!", label=<<B>Đội<BR/>cứu hộ</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hd5 [pos="498.0,603.0!", label=<<B>Cấp<BR/>trên</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  nd_send [pos="29.0,568.0!", label=<Gửi tin,<BR/>nhận mã<BR/>theo dõi>, fillcolor="white"];
+  recv [pos="128.0,568.0!", label=<Nhận tin, tách số điện<BR/>thoại, cấp mã theo dõi>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  norm [pos="128.0,526.0!", label="Chuẩn hóa, trích xuất", fillcolor="#DCEBFA", color="#2F5D8A"];
+  geo [pos="128.0,490.0!", label=<Giải địa danh<BR/><FONT POINT-SIZE="10">tên xã cũ → xã mới</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  dedup [pos="128.0,454.0!", label="Gộp trùng theo hộ", fillcolor="#DCEBFA", color="#2F5D8A"];
+  d_life [pos="128.0,408.0!", label=<Luật tính<BR/>mạng?>, width="1.0", height="0.58", shape="diamond", style="filled", fillcolor="white", color="#2F5D8A", margin="0.01,0.01", fontsize="10.5", fixedsize="true"];
+  p1 [pos="216.0,408.0!", label=<<B>P1</B>>, width="0.5", fillcolor="#DCEBFA", color="#2F5D8A"];
+  d_unc [pos="128.0,354.0!", label="Bất định?", width="0.98", height="0.5", shape="diamond", style="filled", fillcolor="white", color="#2F5D8A", margin="0.01,0.01", fontsize="10.5", fixedsize="true"];
+  wait [pos="216.0,354.0!", label=<Chờ người<BR/>duyệt>, fontsize="10.5", fillcolor="#DCEBFA", color="#2F5D8A"];
+  score [pos="128.0,302.0!", label=<Tính điểm U<BR/><FONT POINT-SIZE="10">U ≥ 40: P2; U &lt; 40: P3</FONT>>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  review [pos="304.0,354.0!", label=<<B>Duyệt, sửa,</B><BR/><B>gọi lại</B>>, fillcolor="#FDE7C8", color="#B86E00", penwidth="1.3", fontsize="10.5"];
+  queue [pos="304.0,302.0!", label=<Hàng đợi sự vụ<BR/><FONT POINT-SIZE="8.5">sửa bất cứ lúc nào</FONT>>, fontsize="10", fillcolor="white"];
+  needinfo [pos="304.0,490.0!", label=<Gọi lại, ghim<BR/>vị trí <FONT POINT-SIZE="8.5">(NEED_INFO)</FONT>>, fontsize="10", fillcolor="white"];
+  propose [pos="112.0,250.0!", label=<Đề xuất phương án<BR/>(VROOM)>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  d_any [pos="112.0,196.0!", label="Có lệnh?", width="0.82", height="0.46", shape="diamond", style="filled", fillcolor="white", color="#2F5D8A", margin="0.01,0.01", fontsize="10.5", fixedsize="true"];
+  none [pos="112.0,146.0!", label=<Lưu<BR/>KHONG_CO_LENH>, fontsize="9.5", fillcolor="#DCEBFA", color="#2F5D8A"];
+  approve [pos="383.0,196.0!", label=<<B>Duyệt từng</B><BR/><B>lệnh</B>>, fillcolor="#FDE7C8", color="#B86E00", penwidth="1.3", fontsize="10.5"];
+  card [pos="443.0,146.0!", label=<Nhận thẻ<BR/>nhiệm vụ>, fillcolor="white"];
+  status [pos="443.0,102.0!", label=<Báo trạng<BR/>thái>, fillcolor="white"];
+  reply [pos="154.0,102.0!", label=<Cập nhật sự vụ, soạn phản<BR/>hồi theo mẫu đã duyệt>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  nd_reply [pos="29.0,102.0!", label=<Nhận phản<BR/>hồi>, fillcolor="white"];
+  report [pos="154.0,58.0!", label="Báo cáo nhanh, CAP 1.2", fillcolor="#DCEBFA", color="#2F5D8A"];
+  up [pos="498.0,58.0!", label=<Nhận báo<BR/>cáo>, fillcolor="white"];
+  w_p1 [pos="348.0,408.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  w_p1b [pos="348.0,302.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  w_req [pos="304.0,250.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  w_card [pos="443.0,196.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  nd_send -> recv [dir="both"];
+  recv -> norm;
+  norm -> geo;
+  geo -> dedup;
+  dedup -> d_life;
+  d_life -> p1;
+  d_life -> d_unc;
+  d_unc -> wait;
+  d_unc -> score;
+  score -> queue;
+  wait -> review;
+  review -> queue;
+  w_p1b -> queue;
+  geo -> needinfo;
+  w_req -> propose;
+  propose -> d_any;
+  d_any -> none;
+  d_any -> approve;
+  w_card -> card;
+  card -> status;
+  status -> reply;
+  reply -> nd_reply;
+  reply -> report;
+  report -> up;
+  p1 -> w_p1 [arrowhead="none"];
+  w_p1 -> w_p1b [arrowhead="none"];
+  queue -> w_req [arrowhead="none"];
+  approve -> w_card [arrowhead="none"];
+  l_yes1 [pos="181.0,416.0!", label="có", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_no1 [pos="145.0,379.0!", label="không", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_yes2 [pos="176.5,362.0!", label="có", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_no2 [pos="145.0,329.0!", label="không", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_none [pos="130.0,170.0!", label="không", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_any [pos="158.0,204.0!", label="có", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_req [pos="208.0,258.0!", label="yêu cầu đề xuất", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_need [pos="220.0,499.0!", label="thiếu vị trí", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_pol [pos="347.0,67.0!", label="chỉ huy duyệt xuất (POL-006)", style="filled", fillcolor="white", fontsize="9.5", fontcolor="#333333", shape="plaintext", margin="0", width="0", height="0"];
+  lg1 [pos="107.0,17.0!", label="Điểm dừng chờ người (interrupt())\l", fontsize="10", fixedsize="true", width="2.083", height="0.2", shape="plaintext", style="", margin="0"];
+  lg4 [pos="247.0,17.0!", label="Việc của người\l", fontsize="10", fixedsize="true", width="0.972", height="0.2", shape="plaintext", style="", margin="0"];
+  lg2 [pos="348.0,17.0!", label="Bước tự động\l", fontsize="10", fixedsize="true", width="0.889", height="0.2", shape="plaintext", style="", margin="0"];
+  lg3 [pos="461.0,17.0!", label="Ghi vào nhật ký chuỗi băm\l", fontsize="10", fixedsize="true", width="1.639", height="0.2", shape="plaintext", style="", margin="0"];
+}

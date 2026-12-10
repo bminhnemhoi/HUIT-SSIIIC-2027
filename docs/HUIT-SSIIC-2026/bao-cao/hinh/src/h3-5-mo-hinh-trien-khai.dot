@@ -1,0 +1,49 @@
+// Hình 3.6 — Mô hình triển khai thí điểm (docs/DE-AN-SAN-PHAM.md mục 4.4; backend/src/cuunan/config.py).
+// 
+// Ba tầng: kết nối ngoài (112/113, Ban Chỉ huy PTDS tỉnh, kênh Zalo và SMS; nét đứt vì chưa nối ở GĐ0), máy chủ
+// trong nước phục vụ theo tỉnh (cụm ứng dụng tách dữ liệu theo tỉnh, Postgres + PostGIS, dịch vụ đồng bộ), nút biên
+// cấp xã (máy mini hoặc laptop, UPS, router 4G, vệ tinh tùy chọn; chạy bàn trực, mô hình cục bộ, bản đồ PMTiles).
+// Ba chế độ vận hành theo OperatingMode trong config.py và bảng chế độ của đề án. Bản demo 12/12 chạy trên một máy.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,340", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 6 -dashed S 17 -setlinewidth(0.9) c 7 -#7F7F7F C 7 -#FAFAFA P 4 0.0 340.0 326.0 340.0 326.0 278.0 0.0 278.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#2F5D8A C 7 -#EEF4FB P 4 0.0 248.0 326.0 248.0 326.0 168.0 0.0 168.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 C 7 -#F4F4F4 P 4 0.0 128.0 158.0 128.0 158.0 22.0 0.0 22.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 C 7 -#F4F4F4 P 4 168.0 128.0 326.0 128.0 326.0 22.0 168.0 22.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#222222 L 2 79.0 148.0 268.0 148.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  t_ext [pos="163.0,330.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="314" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Kết nối ngoài</B> (thiết kế; chưa nối ở GĐ0)</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  e112 [pos="52.0,300.0!", label=<Tổng đài<BR/>112, 113>, style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#444444"];
+  ebch [pos="160.0,300.0!", label=<Ban Chỉ huy<BR/>PTDS tỉnh>, style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#444444"];
+  ech [pos="266.0,300.0!", label=<Kênh Zalo OA,<BR/>cổng SMS>, style="rounded,dashed,filled", fillcolor="white", color="#7F7F7F", fontcolor="#444444"];
+  t_srv [pos="163.0,238.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="314" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Máy chủ trong nước</B>, phục vụ theo tỉnh</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  app [pos="62.0,202.0!", label=<Cụm ứng dụng<BR/>tách dữ liệu<BR/>theo tỉnh>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  db [pos="166.0,202.0!", label=<Postgres + PostGIS<BR/>chính và bản sao>, shape="cylinder", style="filled", fillcolor="white", fontsize="10"];
+  sync [pos="268.0,202.0!", label=<Dịch vụ đồng bộ<BR/>nút biên>, fillcolor="#DCEBFA", color="#2F5D8A"];
+  app -> db [arrowhead="none"];
+  db -> sync [arrowhead="none"];
+  x_top [pos="160.0,278.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  x_bot [pos="160.0,248.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  x_bot -> x_top [dir="both", style="dashed", color="#7F7F7F"];
+  l_x [pos="212.0,263.0!", label="liên thông: API, CAP 1.2", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  t_na [pos="79.0,118.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="146" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Nút biên cấp xã A</B> (ví dụ)</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hwa [pos="79.0,90.0!", label=<Máy mini hoặc laptop,<BR/>UPS, router 4G,<BR/>vệ tinh (tùy chọn)>, fontsize="10"];
+  swa [pos="79.0,44.0!", label=<Bàn trực, mô hình cục bộ,<BR/>bản đồ PMTiles, dữ liệu xã>, fontsize="10", fillcolor="#DCEBFA", color="#2F5D8A"];
+  hwa -> swa [arrowhead="none"];
+  t_nb [pos="247.0,118.0!", label=<<TABLE BORDER="0" CELLPADDING="0" CELLSPACING="0"><TR><TD WIDTH="146" HEIGHT="15" FIXEDSIZE="TRUE" ALIGN="LEFT"><B>Nút biên cấp xã B</B> (ví dụ)</TD></TR></TABLE>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hwb [pos="247.0,90.0!", label=<Máy mini hoặc laptop,<BR/>UPS, router 4G,<BR/>vệ tinh (tùy chọn)>, fontsize="10"];
+  swb [pos="247.0,44.0!", label=<Bàn trực, mô hình cục bộ,<BR/>bản đồ PMTiles, dữ liệu xã>, fontsize="10", fillcolor="#DCEBFA", color="#2F5D8A"];
+  hwb -> swb [arrowhead="none"];
+  s_down [pos="268.0,148.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  s_down -> sync;
+  n_a_top [pos="79.0,128.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  n_a_bus [pos="79.0,148.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  n_a_bus -> n_a_top [dir="both"];
+  n_b_top [pos="247.0,128.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  n_b_bus [pos="247.0,148.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  n_b_bus -> n_b_top [dir="both"];
+  l_sync [pos="150.0,156.0!", label="đồng bộ khi có mạng (cáp, 4G, vệ tinh)", fontsize="9.5", fontcolor="#333333", shape="plaintext", style="", margin="0", width="0", height="0"];
+  mt [pos="397.0,330.0!", label=<<B>Ba chế độ vận hành</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  m0 [pos="397.0,270.0!", label=<<TABLE BORDER="0" CELLPADDING="1" CELLSPACING="0"><TR><TD ALIGN="LEFT"><B>ONLINE</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9.5">Mạng ổn định: chạy trên<BR/>máy chủ, nút biên đồng<BR/>bộ nền; LLM đám mây<BR/>sau khi che PII.</FONT></TD></TR></TABLE>>, shape="box", style="filled", fillcolor="white", color="#555555", width="1.6111111111111112", height="1.05", fixedsize="true", fontsize="10.5"];
+  m1 [pos="397.0,178.0!", label=<<TABLE BORDER="0" CELLPADDING="1" CELLSPACING="0"><TR><TD ALIGN="LEFT"><B>DEGRADED</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9.5">Mạng yếu: bàn trực chạy<BR/>trên nút biên, chỉ gửi<BR/>sự kiện nhỏ lên máy chủ.</FONT></TD></TR></TABLE>>, shape="box", style="filled", fillcolor="white", color="#555555", width="1.6111111111111112", height="1.05", fixedsize="true", fontsize="10.5"];
+  m2 [pos="397.0,86.0!", label=<<TABLE BORDER="0" CELLPADDING="1" CELLSPACING="0"><TR><TD ALIGN="LEFT"><B>OFFLINE</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9.5">Mất đường lên: chỉ nút<BR/>biên, mô hình cục bộ,<BR/>bộ đệm và quy tắc; nhãn<BR/>chế độ luôn hiện.</FONT></TD></TR></TABLE>>, shape="box", style="filled", fillcolor="white", color="#555555", width="1.6111111111111112", height="1.05", fixedsize="true", fontsize="10.5"];
+  foot [pos="229.0,10.0!", label="Thiết kế cho giai đoạn thí điểm; bản demo 12/12 chạy trên một máy ở chế độ OFFLINE.\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
+}
