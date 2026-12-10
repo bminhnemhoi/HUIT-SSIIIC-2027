@@ -39,8 +39,8 @@ khi mô hình đám mây hỏng giữa chừng.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T001 [P] [US1] [GĐ0] [Vai E] [~1.5h] Viết fixture chặn kết nối ra ngoài bằng thư viện chuẩn (thay `socket.socket.connect`, chỉ cho địa chỉ loopback) và kiểm thử phát S1 đầu cuối ở OFFLINE dưới fixture đó, đếm lần thử kết nối và nhãn nguồn của mọi bản ghi EXTRACT — backend/tests/test_mode_offline_s1.py — DoD: test_s1_offline_no_network và test_offline_opens_no_external_connection xanh trên mã hiện tại; 0 lần thử kết nối ngoài loopback; 100% bản ghi EXTRACT có `source` thuộc live, cached, rules
-- [ ] T002 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F19-05: ở ONLINE, máy khách đám mây giả ném LlmError từ tin thứ ba trở đi; mọi tin vẫn thành sự vụ, nhãn rules, bản ghi EXTRACT có `llm_error` — backend/tests/test_mode_cloud_failure.py — DoD: test_cloud_failure_mid_run_keeps_message xanh trên mã hiện tại; số sự vụ cộng số tin đã gộp bằng số tin gửi
+- [x] T001 [P] [US1] [GĐ0] [Vai E] [~1.5h] Viết fixture chặn kết nối ra ngoài bằng thư viện chuẩn (thay `socket.socket.connect`, chỉ cho địa chỉ loopback) và kiểm thử phát S1 đầu cuối ở OFFLINE dưới fixture đó, đếm lần thử kết nối và nhãn nguồn của mọi bản ghi EXTRACT — backend/tests/test_mode_offline_s1.py — DoD: test_s1_offline_no_network và test_offline_opens_no_external_connection xanh trên mã hiện tại; 0 lần thử kết nối ngoài loopback; 100% bản ghi EXTRACT có `source` thuộc live, cached, rules — bằng chứng: backend/tests/test_mode_offline_s1.py::test_s1_offline_no_network và ::test_offline_opens_no_external_connection xanh (PR #64, 83b8781)
+- [x] T002 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F19-05: ở ONLINE, máy khách đám mây giả ném LlmError từ tin thứ ba trở đi; mọi tin vẫn thành sự vụ, nhãn rules, bản ghi EXTRACT có `llm_error` — backend/tests/test_mode_cloud_failure.py — DoD: test_cloud_failure_mid_run_keeps_message xanh trên mã hiện tại; số sự vụ cộng số tin đã gộp bằng số tin gửi — bằng chứng: backend/tests/test_mode_cloud_failure.py::test_cloud_failure_mid_run_keeps_message xanh (PR #64, 83b8781)
 
 **Điểm dừng**: User Story 1 kiểm được độc lập; nếu T001 hoặc T002 đỏ thì lỗi được ghi thành việc mới trước khi đóng băng.
 
@@ -55,7 +55,7 @@ khi mô hình đám mây hỏng giữa chừng.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T003 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F19-13: tin không dấu "cuu voi nuoc len toi mai nha" và một tin dùng tên xã cũ trước 1/7/2025, OFFLINE, bộ đệm rỗng, máy khách cục bộ giả ném LlmError; tin vào hàng đợi với nhãn rules — backend/tests/test_mode_unaccented.py — DoD: test_unaccented_old_commune_offline_not_dropped xanh trên mã hiện tại hoặc chỉ ra chỗ làm mất tin
+- [x] T003 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F19-13: tin không dấu "cuu voi nuoc len toi mai nha" và một tin dùng tên xã cũ trước 1/7/2025, OFFLINE, bộ đệm rỗng, máy khách cục bộ giả ném LlmError; tin vào hàng đợi với nhãn rules — backend/tests/test_mode_unaccented.py — DoD: test_unaccented_old_commune_offline_not_dropped xanh trên mã hiện tại hoặc chỉ ra chỗ làm mất tin — bằng chứng: backend/tests/test_mode_unaccented.py::test_unaccented_old_commune_offline_not_dropped xanh (PR #64, 83b8781)
 - [ ] T004 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F19-02 tự bỏ qua khi không gọi được trình chạy mô hình cục bộ: OFFLINE, nhà cung cấp cục bộ, một tin chưa có trong bộ đệm; kết quả nhãn live, ghi thời gian trích xuất — backend/tests/test_mode_local_model.py — DoD: test_uncached_offline_uses_local_model bị bỏ qua trong CI, chạy được trên laptop demo và in số giây
 
 ### Cài đặt
