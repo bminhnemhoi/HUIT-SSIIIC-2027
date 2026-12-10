@@ -566,6 +566,9 @@ class CommandCenter:
             "rule_hits": decision.rule_hits,
             "abstained": decision.abstained,
             "decided_by": decision.decided_by.value,
+            # ngưỡng đang chạy, cùng ruleset/model_version, để đọc lại được vì sao ra mức này (F11 FR-006)
+            "theta1": self.settings.triage_theta1,
+            "theta2": self.settings.triage_theta2,
         }
         if held_p1:
             payload["p1_held"] = {"recomputed": computed.category.value}
