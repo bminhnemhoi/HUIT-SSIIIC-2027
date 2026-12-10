@@ -369,3 +369,10 @@ def test_permanent_errors_are_not_retried(settings, monkeypatch, sleeps, fake):
     assert out.request.source == ResultSource.RULES
     assert len(fake.calls) == 1
     assert sleeps == []
+
+
+@pytest.mark.parametrize("status", [401, 429, 503])
+def test_ledger_error_keeps_the_http_status(settings, monkeypatch, status):
+    monkeypatch.setattr(llm_mod.httpx, "post", FakeHttp(status=status))
+    out = ExtractionService(_online(settings), RESOLVER, _client(), JsonCache(None)).extract(_msg())
+    assert out.llm_error == f"openai: HTTP {status}"

@@ -11,6 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
 from pydantic import ValidationError
 
 from cuunan.config import OperatingMode, Settings
@@ -116,11 +117,14 @@ def _llm_error_summary(exc: LlmError) -> str:
 
     Thông điệp của pydantic (JSON cụt, sai kiểu) trích nguyên một đoạn đầu ra của mô hình, tức có thể có tên hay địa chỉ
     chép từ tin, mà nhật ký quyết định thì không xóa được (ADR-0008). Lỗi không có nguyên nhân là thông điệp tự viết.
+    Lỗi HTTP giữ mã trạng thái (401 khóa sai, 429 hết hạn mức, 503 máy chủ bận): mã không chứa gì của tin.
     """
     cause = exc.__cause__
     if cause is None:
         return str(exc)
     source = str(exc).split(":", 1)[0]
+    if isinstance(cause, httpx.HTTPStatusError):
+        return f"{source}: HTTP {cause.response.status_code}"
     count = f" ({cause.error_count()} lỗi)" if isinstance(cause, ValidationError) else ""
     return f"{source}: {type(cause).__name__}{count}"
 
