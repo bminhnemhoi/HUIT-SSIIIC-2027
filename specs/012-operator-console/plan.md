@@ -181,13 +181,14 @@ demo (nhanh viết, đúng điều kiện demo); GĐ1 thêm máy chủ giả l�
 
 - Ngoại lệ chỉ áp dụng cho T019 ở GĐ0. Ở GĐ0, phần nối lại ở giao diện vẫn phải đạt khi kiểm tay theo quickstart.md
   bước 5 trong buổi diễn tập rút mạng chiều 11/12.
-- PR #47 (`fix/gd0-ban-do-demo`, chưa gộp) có kiểm thử script cho phần nối lại, chạy bằng `node --test` với EventSource
-  và đồng hồ giả: `web/test/stream.test.mjs` (mã phiên đổi thì đòi đọc lại từ 0) vào cùng commit với mã (461ea68),
-  `web/test/live-stream.test.mjs` (since cũ lớn hơn kho mới thì nối lại từ 0 và đọc lại mọi truy vấn) viết sau mã
-  (6c8266d). Khi #47 gộp, hai tệp này là kiểm thử khóa hồi quy của T019. Vì không viết trước mã nên cổng vẫn ghi
-  VI PHẠM, không đổi sang ĐẠT.
-- Bộ kiểm cấu trúc hiện chỉ nhận kiểm thử script ở `web/scripts/` và `web/src/` (`*.test.mjs`). Muốn đưa hai tệp trên
-  vào ma trận AC thì sau khi #47 gộp phải chuyển tệp hoặc mở rộng mẫu của bộ kiểm.
+- PR #47 (`fix/gd0-ban-do-demo`, gộp vào `feat/khung-du-an` ở `d2cbf13` tối 10/12) có kiểm thử script cho phần nối
+  lại, chạy bằng `node --test` với EventSource và đồng hồ giả: `web/test/stream.test.mjs` (mã phiên đổi thì đòi đọc lại
+  từ 0) vào cùng commit với mã (461ea68), `web/test/live-stream.test.mjs` (since cũ lớn hơn kho mới thì nối lại từ 0 và
+  đọc lại mọi truy vấn) viết sau mã (6c8266d). Từ `d2cbf13`, hai tệp này là kiểm thử khóa hồi quy của T019 và chạy
+  trong CI (`pnpm test` ở job web). Vì không viết trước mã nên cổng vẫn ghi VI PHẠM, không đổi sang ĐẠT.
+- Bộ kiểm cấu trúc hiện chỉ nhận kiểm thử script ở `web/scripts/` và `web/src/` (`*.test.mjs`). #47 đã gộp, nên muốn
+  đưa hai tệp trên (và các tệp khác ở `web/test/`) vào ma trận AC thì phải chuyển tệp hoặc mở rộng mẫu của bộ kiểm;
+  việc này chưa làm.
 - Kiểm thử trình duyệt với máy chủ giả lập (T016) vẫn ở GĐ1.
 
 ## Phase 0: Nghiên cứu (research.md)
