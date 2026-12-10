@@ -2,9 +2,9 @@
 
 **Tính năng**: F41 · **Giai đoạn**: GĐ1 · **Tệp mã**: `backend/src/cuunan/api/main.py`, `backend/src/cuunan/geo/province_risk.py`
 
-Theo khuôn của `GET /api/reference/flood-zones` (`backend/src/cuunan/api/main.py:129-134`) và điểm đọc lớp nguy cơ của F22:
+Theo khuôn của `GET /api/reference/flood-zones` (`backend/src/cuunan/api/main.py:226-231`) và điểm đọc lớp nguy cơ của F22:
 đọc tệp lưu sẵn, không gọi mạng. Tệp là `data/scenarios/<settings.scenario>/province_risk.json`
-(`backend/src/cuunan/config.py:59`), đi qua mô hình `ProvinceRiskSnapshot` (data-model.md mục 5) trước khi trả. Phân quyền đọc
+(`backend/src/cuunan/config.py:73`), đi qua mô hình `ProvinceRiskSnapshot` (data-model.md mục 5) trước khi trả. Phân quyền đọc
 thuộc F26 (tham chiếu, không đặc tả lại); ở GĐ1 điểm này đọc được như các điểm `reference` khác.
 
 ## Yêu cầu

@@ -71,7 +71,7 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
 ## Sẵn sàng cho plan
 
 - [ ] CHK019 Mục "Hiện trạng" đối chiếu mã thật với tệp:dòng, cột "Việc còn lại" khớp ma trận của tasks.md?
-  - Tự rà: đạt; đối chiếu commit 3b461f6; số đếm (103 cỡ chữ tùy ý, 21 lớp màu, 12 `title=`, 28 dòng dùng sai màu mức) chạy lại
+  - Tự rà: đạt; đối chiếu commit d2cbf13; số đếm (111 cỡ chữ tùy ý, 26 lớp màu, 17 `title=`, 28 dòng dùng sai màu mức đếm tay ở 3b461f6) chạy lại
     được bằng lệnh ở quickstart.md mục 2.
 - [ ] CHK020 Câu hỏi còn mở có người trả lời và việc tương ứng?
   - Tự rà: đạt; research.md "Câu hỏi chờ người khác trả lời": hướng hình thức (Tiến, T004), giấy phép và độ đủ của dữ liệu ranh

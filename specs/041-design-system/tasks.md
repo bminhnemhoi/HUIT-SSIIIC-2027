@@ -12,9 +12,9 @@ description: "Danh sách việc của F41 — Hệ thiết kế và tệp DESIGN
 khi cài đặt.
 
 **Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, "### Kiểm thử" đứng trước "### Cài đặt". Chưa
-có mã nào của F41 ở commit 3b461f6, nên không có việc `[x]`.
+có mã nào của F41 ở commit d2cbf13, nên không có việc `[x]`.
 
-**Đối chiếu mã**: commit `3b461f6` ngày 10/12/2026 (cùng commit với mục "Hiện trạng" của spec).
+**Đối chiếu mã**: commit `d2cbf13` ngày 11/12/2026 (cùng commit với mục "Hiện trạng" của spec).
 
 ## Định dạng dòng việc
 
@@ -48,7 +48,7 @@ có mã nào của F41 ở commit 3b461f6, nên không có việc `[x]`.
 - [ ] T006 [P] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử bộ kiểm mã (đỏ): mỗi luật D-COLOR, D-SPACE, D-TYPE, D-RADIUS, D-TITLE, D-MOTION, D-PRIO có một đoạn mã vi phạm và một đoạn hợp lệ; dòng ngoại lệ thiếu lý do làm mã thoát 2; mỗi vi phạm in tệp, dòng, cột — web/scripts/check-design.test.mjs — DoD: ca theo từng luật và ca "allowlist entry needs a reason" đỏ
 - [ ] T007 [P] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử bộ đo màu (đỏ): tỉ lệ tương phản tính trên dự phòng và OKLCH lấy giá trị thấp hơn; khác biệt màu dưới 15 bị báo ở mắt thường và sau hai bộ lọc mù màu; bảng Markdown ghi được vào giữa hai dấu của `DESIGN.md` — web/scripts/check-contrast.test.mjs — DoD: ca "computes wcag ratio on fallback", "flags delta E below threshold", "writes table between markers" đỏ
 - [ ] T008 [P] [GĐ1] [Vai E] [~1h] Viết kiểm thử bộ đồng bộ tài liệu (đỏ): token thiếu dòng trong `DESIGN.md`, dòng thừa, giá trị lệch, mục `H-NN` thiếu người hay ngày, token có `decision` là `N-NN`, giá trị liệt kê của `vocab.ts` thiếu token — web/scripts/check-design-doc.test.mjs — DoD: ca "token missing in DESIGN.md", "decision points to open item", "vocab value without token" đỏ
-- [ ] T009 [GĐ1] [Vai D] [~2.5h] Tạo tệp token gốc với `$themes: ["light"]`: chuyển bộ "sổ trực ban" hiện có (`web/src/app/globals.css:69-122`, `web/src/components/map/geo.ts:5-18`) thành token; thêm thang chữ, khoảng cách, bo góc, bóng, chuyển động theo data-model.md mục 2.2 — web/src/design/tokens.json — DoD: tệp qua kiểm cấu trúc của T010; mọi token có `$description`, `usage`, `decision`
+- [ ] T009 [GĐ1] [Vai D] [~2.5h] Tạo tệp token gốc với `$themes: ["light"]`: chuyển bộ "sổ trực ban" hiện có (`web/src/app/globals.css:69-122`, `web/src/components/map/geo.ts:9-20`) thành token; thêm thang chữ, khoảng cách, bo góc, bóng, chuyển động theo data-model.md mục 2.2 — web/src/design/tokens.json — DoD: tệp qua kiểm cấu trúc của T010; mọi token có `$description`, `usage`, `decision`
 - [ ] T010 [GĐ1] [Vai D] [~2h] Lệnh dựng token theo contracts/design-tokens.md, có chế độ `--check` — web/scripts/build-tokens.mjs — DoD: T005 xanh
 - [ ] T011 [GĐ1] [Vai D] [~2h] `globals.css` nhập `tokens.css`; `@theme inline` ánh xạ thêm nhóm trạng thái, nguồn, chế độ, cấp độ rủi ro, điểm nguy cơ, trạng thái hộ, độ sâu, thang chữ, chuyển động; xóa giá trị viết thẳng trong `:root` — web/src/app/globals.css — DoD: `pnpm build` xanh; ảnh chụp bàn trực ở 1440 điểm ảnh trước và sau lệch ≤ 0,1% số điểm ảnh
 - [ ] T012 [GĐ1] [Vai E] [~2.5h] Bộ kiểm mã theo contracts/design-checks.md mục 1, nhận `--rules` để chọn luật bật — web/scripts/check-design.mjs — DoD: T006 xanh; chạy mọi luật trên mã hiện tại và ghi số vi phạm theo luật vào quickstart.md mục 2
@@ -71,9 +71,9 @@ có mã nào của F41 ở commit 3b461f6, nên không có việc `[x]`.
 
 ### Cài đặt
 
-- [ ] T018 [US1] [GĐ1] [Vai D] [~2h] Mã bản đồ đọc màu từ `tokens.ts` theo chủ đề hiện hành; gỡ hằng `MAP_COLORS` và 9 màu viết thẳng trong bản đồ — web/src/components/map/geo.ts, web/src/components/map/incident-map.tsx — DoD: T015 xanh; D-COLOR 0 trong `components/map/`
+- [ ] T018 [US1] [GĐ1] [Vai D] [~2h] Mã bản đồ đọc màu từ `tokens.ts` theo chủ đề hiện hành; gỡ hằng `MAP_COLORS` và 9 màu viết thẳng trong bản đồ — web/src/components/map/geo.ts, web/src/components/map/incident-layers.ts, web/src/components/map/incident-map.tsx — DoD: T015 xanh; D-COLOR 0 trong `components/map/`
 - [ ] T019 [US1] [GĐ1] [Vai D] [~3h] Gỡ màu viết thẳng còn lại: `themeColor` đọc từ `tokens.ts`, 5 màu OKLCH và 9 lớp bảng màu mặc định ở thanh trên, lớp `text-white` ở nhãn mức, bộ lọc, thẻ đội, trang công khai — web/src/app/layout.tsx, web/src/components/app-header.tsx — DoD: D-COLOR 0 trên toàn `web/src/`
-- [ ] T020 [US1] [GĐ1] [Vai D] [~3h] Quy 103 cỡ chữ `text-[…rem]` về thang chữ và 13 giá trị điểm ảnh tùy ý về thang khoảng cách, bo góc, độ dày viền (giữ nguyên tệp shadcn khi chỉ đổi lớp) — web/src/components/ — DoD: D-TYPE, D-SPACE, D-RADIUS 0; ảnh chụp ba màn `/`, `/dieu-dong`, `/bao-cao` ở 1440 điểm ảnh trước và sau đặt cạnh nhau trong PR
+- [ ] T020 [US1] [GĐ1] [Vai D] [~3h] Quy 111 cỡ chữ `text-[…rem]` về thang chữ và 15 giá trị điểm ảnh tùy ý về thang khoảng cách, bo góc, độ dày viền (giữ nguyên tệp shadcn khi chỉ đổi lớp) — web/src/components/ — DoD: D-TYPE, D-SPACE, D-RADIUS 0; ảnh chụp ba màn `/`, `/dieu-dong`, `/bao-cao` ở 1440 điểm ảnh trước và sau đặt cạnh nhau trong PR
 - [ ] T021 [US1] [GĐ1] [Vai D] [~3h] Viết `DESIGN.md`: bảng token (tên, giá trị sáng và tối, tỉ lệ tương phản sinh bởi `check-contrast --write-design-md`, chỗ dùng), lý do theo nhóm, luật dùng màu mức ưu tiên, mục "Hướng đã chốt" (từ T004), "Chưa chốt", "Ngoại lệ" (`N-NN`) — DESIGN.md — DoD: T017 xanh; `node scripts/check-design-doc.mjs` mã thoát 0
 - [ ] T022 [US1] [GĐ1] [Vai E] [~0.5h] Bật trong CI job web: `pnpm tokens --check`, `check-design --rules D-COLOR,D-SPACE,D-TYPE,D-RADIUS`, `check-contrast`, `check-design-doc`, `node --test scripts/` — .github/workflows/ci.yml — DoD: T016 xanh; nhánh thử thêm `#ff0000` vào một thành phần làm CI đỏ và in đúng tệp:dòng
 
@@ -115,12 +115,12 @@ cưỡng bức vẫn đọc được.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T032 [P] [US3] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử "mọi cặp chữ–nền đạt AA ở mọi chủ đề" trên tệp cặp tương phản đầy đủ của kho (đỏ: chưa có chủ đề tối) — web/scripts/check-contrast.test.mjs — DoD: ca "text pairs meet AA in both themes" đỏ
-- [ ] T033 [P] [US3] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử "cây mã sạch" cho D-TITLE (đỏ: 12 thuộc tính `title=`) — web/scripts/check-design.test.mjs — DoD: ca "src tree is clean (native tooltips)" đỏ
+- [ ] T033 [P] [US3] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử "cây mã sạch" cho D-TITLE (đỏ: 17 thuộc tính `title=`) — web/scripts/check-design.test.mjs — DoD: ca "src tree is clean (native tooltips)" đỏ
 - [ ] T034 [P] [US3] [GĐ1] [Vai D] [~2h] Viết kiểm thử trợ năng (đỏ): gợi ý mở khi nhận tiêu điểm bàn phím và đóng bằng Esc; đi Tab qua bàn trực ở hai chủ đề, mỗi phần tử có vòng tiêu điểm với tương phản ≥ 3:1 so với nền kề; vùng bấm ≥ 24 × 24 ở 768 và 1440, nút chính và mục điều hướng ≥ 44 × 44 ở 390; tương phản cưỡng bức giữ ký hiệu, chữ P1 và nhãn nguồn, nhãn chế độ — web/e2e/design-a11y.spec.ts — DoD: ca "hint opens on keyboard focus", "focus ring visible", "target sizes", "forced colors" đỏ
 
 ### Cài đặt
 
-- [ ] T035 [US3] [GĐ1] [Vai D] [~2h] Thành phần `Hint` trên `Tooltip` đã có; thay 12 thuộc tính `title=` ở `marks.tsx`, `incident-detail.tsx`, `incident-map.tsx`, `incident-actions.tsx`, `queue.tsx`, `reports-view.tsx`; nút chỉ có biểu tượng có nhãn trợ năng — web/src/components/design/hint.tsx — DoD: T033 xanh; ca "hint opens on keyboard focus" của T034 xanh
+- [ ] T035 [US3] [GĐ1] [Vai D] [~2h] Thành phần `Hint` trên `Tooltip` đã có; thay 17 thuộc tính `title=` ở `marks.tsx`, `incident-detail.tsx`, `incident-map.tsx`, `incident-actions.tsx`, `queue.tsx`, `reports-view.tsx`, `dispatch-view.tsx`, `field-view.tsx`, `replay-view.tsx`, `map-legend.tsx`, `spot-list.tsx`; nút chỉ có biểu tượng có nhãn trợ năng — web/src/components/design/hint.tsx — DoD: T033 xanh; ca "hint opens on keyboard focus" của T034 xanh
 - [ ] T036 [US3] [GĐ1] [Vai D] [~1.5h] Token tiêu điểm theo chủ đề; `:focus-visible` dùng `focus-ring`, độ dày, khoảng lệch; cặp tương phản `focus-ring` với `panel`, `background`, `chrome` — web/src/design/tokens.json, web/src/app/globals.css — DoD: ca "focus ring visible" của T034 xanh
 - [ ] T037 [US3] [GĐ1] [Vai D] [~2h] Vùng bấm tối thiểu cho nút cỡ biểu tượng và cỡ nhỏ, mục điều hướng, chip lọc mức; 44 × 44 cho nút chính và điều hướng ở khung hẹp — web/src/components/ui/button.tsx, web/src/components/app-header.tsx, web/src/components/console/queue.tsx — DoD: ca "target sizes" của T034 xanh
 - [ ] T038 [US3] [GĐ1] [Vai D] [~1.5h] Kiểu cho `@media (forced-colors: active)`: nhãn mức dùng màu hệ thống và viền dày cho P1, nhãn nguồn và nhãn chế độ giữ viền — web/src/design/tokens.json — DoD: ca "forced colors" của T034 xanh

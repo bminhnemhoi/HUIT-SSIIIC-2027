@@ -49,25 +49,35 @@ Mong đợi sau khi xong các việc GĐ1:
 
 ## 2. Kiểm hiện trạng trước khi làm (trong `web/src/`)
 
-Các lệnh sau chạy được trên commit `3b461f6` (10/12/2026) và cho số khớp mục "Hiện trạng" của spec. Sau khi xong T019, T020, T029,
+Các lệnh sau chạy được trên commit `d2cbf13` (11/12/2026; trích bằng `git archive d2cbf13 web/src`, không checkout) và cho số khớp mục "Hiện trạng" của spec. Sau khi xong T019, T020, T029,
 T035, T062, mọi số phải về 0.
 
 ```bash
-grep -rnoE "[a-z-]+-\[[0-9.]+px\]" --include=*.tsx --include=*.css . | wc -l              # 13 giá trị điểm ảnh tùy ý
-grep -rnoE "text-\[[0-9.]+rem\]" --include=*.tsx . | wc -l                                # 103 cỡ chữ tùy ý
-grep -rnoE "\b(text|bg|border|fill|stroke|ring|outline)-(white|black|(red|green|blue|amber|yellow|orange|gray|slate|zinc|neutral|stone|emerald|sky|rose)-[0-9]{2,3})\b" --include=*.tsx . | wc -l   # 21 lớp bảng màu mặc định
-grep -rn "title=" --include=*.tsx . | wc -l                                               # 12 thuộc tính title=
-grep -rnE "transition-all|transition-\[width\]" --include=*.tsx . | wc -l                 # 4 chuyển động sai thuộc tính
+grep -rnoE "[a-z-]+-\[[0-9.]+px\]" --include=*.tsx --include=*.css . | wc -l              # 15 giá trị điểm ảnh tùy ý (13 ở 3b461f6)
+grep -rnoE "text-\[[0-9.]+rem\]" --include=*.tsx . | wc -l                                # 111 cỡ chữ tùy ý (103 ở 3b461f6)
+grep -rnoE "\b(text|bg|border|fill|stroke|ring|outline)-(white|black|(red|green|blue|amber|yellow|orange|gray|slate|zinc|neutral|stone|emerald|sky|rose)-[0-9]{2,3})\b" --include=*.tsx . | wc -l   # 26 lớp bảng màu mặc định (21 ở 3b461f6)
+grep -rn "title=" --include=*.tsx . | wc -l                                               # 17 thuộc tính title= (12 ở 3b461f6)
+grep -rnE "transition-all|transition-\[width\]" --include=*.tsx . | wc -l                 # 4 chuyển động sai thuộc tính (cũng 4 ở 3b461f6)
 ```
 
-| Bước | Số đo ở 3b461f6 | Số đo sau GĐ1 | Ngày, mã commit |
-|---|---|---|---|
-| Vi phạm D-COLOR (T012 ghi) | | | |
-| Vi phạm D-SPACE, D-TYPE, D-RADIUS (T012 ghi) | 2, 103, 10 (đếm tay; `size-[29px]` ở `incident-map.tsx:409` không thuộc luật nào) | | |
-| Vi phạm D-TITLE | 12 | | |
-| Vi phạm D-MOTION | 4 | | |
-| Vi phạm D-PRIO | 28 dòng trong 12 tệp | | |
-| Cặp tương phản không đạt ở chủ đề sáng (T013 ghi) | | | |
+Hai số theo dõi thêm, Hiếu Yuto báo ở PR #33 (không về 0: số thứ nhất gồm cả dòng dùng đúng cho nhãn mức; số thứ hai gồm mã màu
+trong `tokens.ts` do máy sinh sau T010):
+
+```bash
+grep -rnE "(bg|text|border|ring|fill|stroke)-(p1|review)" --include=*.tsx --include=*.ts . | grep -v "components/map/" | wc -l   # 37 dòng có lớp p1/review ngoài thư mục bản đồ (35 ở 3b461f6)
+grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l                                                       # 21 mã màu hex trong .ts/.tsx (17 ở 3b461f6)
+```
+
+| Bước | Số đo ở 3b461f6 | Số đo ở d2cbf13 | Số đo sau GĐ1 | Ngày, mã commit |
+|---|---|---|---|---|
+| Vi phạm D-COLOR (T012 ghi) | | | | |
+| Vi phạm D-SPACE, D-TYPE, D-RADIUS (T012 ghi) | 2, 103, 10 (đếm tay; `size-[29px]` ở `incident-map.tsx:409` không thuộc luật nào) | 2, 111, 12 (đếm tay; `size-[29px]` ở `incident-map.tsx:476` không thuộc luật nào) | | |
+| Vi phạm D-TITLE | 12 | 17 | | |
+| Vi phạm D-MOTION | 4 | 4 | | |
+| Vi phạm D-PRIO | 28 dòng trong 12 tệp (đếm tay) | 28 cộng 2 dòng cảnh báo mới ở `incident-detail.tsx:169`, `dispatch-view.tsx:411`; 12 tệp (đếm tay; T012 ghi số đúng) | | |
+| Dòng có lớp `p1`/`review` ngoài `components/map/` (theo dõi) | 35 | 37 | | |
+| Mã màu hex 6 chữ số trong `.ts`/`.tsx` (theo dõi) | 17 | 21 | | |
+| Cặp tương phản không đạt ở chủ đề sáng (T013 ghi) | | | | |
 
 ## 3. Thử tay chủ đề, bản in và trang mẫu (laptop demo)
 

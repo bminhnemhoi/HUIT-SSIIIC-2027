@@ -61,7 +61,7 @@ Token không theo chủ đề (khoảng cách, cỡ chữ, thời lượng) dùn
 ### 2.2 Danh mục token
 
 Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …). Cột "Hiện có" cho biết token đã có trong
-`web/src/app/globals.css` ở commit 3b461f6.
+`web/src/app/globals.css` ở commit d2cbf13.
 
 | Nhóm | Token | Hiện có | Ghi chú |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …)
 | Tiêu điểm | `focus-ring`, `focus-ring-width`, `focus-ring-offset` | Một phần (`ring`, 2 px) | Tương phản ≥ 3:1 với nền kề (AC-F41-15) |
 | Chữ | `font-sans`, `font-second`, `font-mono`; `text-xs` 12 px, `text-sm` 13 px, `text-base` 14 px, `text-md` 15 px, `text-lg` 17 px, `text-xl` 20 px, `text-2xl` 24 px, `text-3xl` 30 px; `leading-tight` 1,25, `leading-base` 1,45, `leading-vi-display` 1,3 | Một phần (phông, cỡ gốc 14 px) | 103 cỡ chữ tùy ý trong mã quy về thang này (T020); `font-second` chờ Tiến chốt |
 | Khoảng cách | `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32 (px) | Theo thang mặc định của Tailwind | Bộ kiểm chỉ cho các bậc này |
-| Bo góc | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | Có (`--radius` 0,375 rem) | 13 giá trị điểm ảnh tùy ý quy về thang này (T020) |
+| Bo góc | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | Có (`--radius` 0,375 rem) | 15 giá trị điểm ảnh tùy ý quy về thang này (T020) |
 | Bóng | `shadow-raised`, `shadow-overlay` | Không | Chủ đề tối dùng mặt sáng hơn và viền thay cho bóng |
 | Chuyển động | `duration-fast` 120 ms, `duration-base` 160 ms, `duration-slow` 240 ms, `duration-theme` 200 ms; `ease-out` `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` | Không | Giá trị là đề xuất ban đầu, Tiến chốt; giảm chuyển động: mọi thời lượng ≤ 150 ms (AC-F41-04) |
 

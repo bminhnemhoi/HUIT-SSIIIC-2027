@@ -9,7 +9,7 @@ ADR-0007 (giấy phép); `docs/tong-the/03-giao-dien.md` (màn S01–S21, nguyê
 (`lamng-design-rule`); spec F22 (PR #20) cho thang điểm nguy cơ; spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho độ
 sâu nước
 
-**Đối chiếu mã**: commit `3b461f6` ngày 10/12/2026 (cùng commit với mục "Hiện trạng" của spec)
+**Đối chiếu mã**: commit `d2cbf13` ngày 11/12/2026 (gộp #47; cùng commit với mục "Hiện trạng" của spec). Số đếm cũ ở `3b461f6` nằm ở quickstart.md mục 2
 
 ## Tóm tắt (Summary)
 
@@ -26,7 +26,7 @@ F41 có bốn phần:
 4. **Atlas cả nước** (`data/tools/atlas/`, `web/src/app/(console)/ca-nuoc/`): script dựng một lần từ dữ liệu ranh giới có giấy
    phép ra tệp đường SVG 34 tỉnh có Hoàng Sa, Trường Sa; điểm đọc nhỏ trả cấp độ rủi ro mô phỏng theo tỉnh của kịch bản.
 
-Đối chiếu mã cho thấy việc lớn nhất không phải thêm mới mà là **chuyển mã cũ**: 103 cỡ chữ tùy ý, 21 lớp màu bảng màu mặc định,
+Đối chiếu mã cho thấy việc lớn nhất không phải thêm mới mà là **chuyển mã cũ**: 111 cỡ chữ tùy ý, 26 lớp màu bảng màu mặc định,
 màu bản đồ viết riêng, và 28 dòng dùng màu P1 hay "chờ duyệt" cho lỗi, cảnh báo, nút khẩn cấp (trái với luật ghi ngay trong
 `globals.css`). Vì thế thứ tự là: nền tảng → chuyển về một nguồn → màu mang nghĩa và trợ năng → chủ đề tối → thành phần → atlas.
 Tổng: 86 việc, GĐ1 80 việc khoảng 134 giờ, GĐ2+ 6 việc khoảng 9,5 giờ. Không bước nào dùng mô hình ngôn ngữ.
@@ -73,17 +73,17 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 |---|---|---|
 | `web/src/app/globals.css:69-122` | Token chủ đề sáng "sổ trực ban" | Chuyển nguyên giá trị vào `tokens.json` (T009); chưa có chủ đề tối (T043) |
 | `web/src/app/globals.css:5-8` | Luật "màu đỏ, cam, hổ phách, xám đá dành riêng cho mức ưu tiên" | Bị phá ở 28 dòng; bộ kiểm D-PRIO và token trạng thái (T025, T029) |
-| `web/src/components/map/geo.ts:5-18` | Hằng màu bản đồ viết riêng, chú thích "khớp token" | Sinh từ tệp gốc (T018) |
+| `web/src/components/map/geo.ts:9-20` | Hằng màu bản đồ viết riêng, chú thích "khớp token" | Sinh từ tệp gốc (T018) |
 | `web/src/components/map/incident-map.tsx:198-226` | Ghim hình tròn chỉ khác màu và cỡ | Lớp ký hiệu bốn hình (T028) |
 | `web/src/components/console/marks.tsx:13-60` | `PriorityBadge`, `SourceLabel` có `title=` | `PriorityMark`, `SourceLabel` dùng chung, bỏ `title=` (T027, T050) |
 | `web/src/components/app-header.tsx:116-150` | Nhãn chế độ, màu viết thẳng, P1 cho trạng thái mất kết nối | `ModeBadge` dùng token `mode-*`, `danger` (T050) |
 | `web/src/app/layout.tsx:16-19` | `themeColor` viết thẳng, `colorScheme: "light"` cố định | Theo chủ đề, đoạn mã chặn (T044) |
 | `web/src/app/(public)/layout.tsx:13` | Nút "Gọi 112" dùng màu P1 | Token `emergency` (T029) |
 | `web/src/components/ui/badge.tsx:7`, `button.tsx:7`, `tabs.tsx:65` | `transition-all` của shadcn | Danh sách thuộc tính cụ thể (T062) |
-| `web/src/components/console/replay-view.tsx:78` | Động chiều rộng thanh tiến độ | Tỉ lệ ngang (T062) |
+| `web/src/components/console/replay-view.tsx:83` | Động chiều rộng thanh tiến độ | Tỉ lệ ngang (T062) |
 | `web/src/components/ui/tooltip.tsx` | Gợi ý của Radix, đã dùng ở thanh trên | Nền của `Hint` (T035) |
 | `web/e2e/smoke.spec.ts:21-36` | Cách chặn và ghi yêu cầu ra ngoài máy | Dùng lại cho `design-offline.spec.ts` (T057) |
-| `backend/src/cuunan/api/main.py:129-134` | Điểm đọc `reference/flood-zones` | Khuôn cho `reference/province-risk` (T072) |
+| `backend/src/cuunan/api/main.py:226-231` | Điểm đọc `reference/flood-zones` | Khuôn cho `reference/province-risk` (T072) |
 
 ### Phụ thuộc mới và giấy phép (CC-09)
 
