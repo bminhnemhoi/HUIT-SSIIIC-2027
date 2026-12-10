@@ -73,7 +73,7 @@ tin vào và sự vụ; nhãn "P1 quá hạn" đúng sự thật; có số đo t
 ### Kiểm thử (viết trước)
 
 - [ ] T011 [P] [US1] [GĐ0] [Vai B] [~1h] Kiểm thứ tự của center.queue() với sự vụ dựng trực tiếp trong kho: P1, CHO_NGUOI_DUYET, P2, P3, chưa xếp; cùng mức thì U giảm dần; P1 tin cậy 0,2 đứng trước P2 tin cậy 0,9 có U cao hơn (khóa hành vi) — backend/tests/test_operator_console.py (mới) — DoD: test_queue_order_priority_then_urgency, test_low_credibility_p1_stays_above_p2 xanh
-- [ ] T012 [US1] [GĐ0] [Vai B] [~0,5h] Kiểm kho mới (giả máy chủ vừa khởi động lại) nhận since 300 lớn hơn số cuối thì vẫn trả mọi sự kiện từ đầu (đỏ) — backend/tests/test_operator_console.py — DoD: test_events_since_beyond_last_seq_restarts đỏ trên mã hiện tại, xanh sau T017
+- [ ] T012 [US1] [GĐ0] [Vai B] [~0,5h] Kiểm kho mới (giả máy chủ vừa khởi động lại) nhận since lớn hơn số cuối thì báo làm lại và trả mọi sự kiện từ đầu — backend/tests/test_event_stream.py — DoD: test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted xanh trên feat/khung-du-an (756a361, PR #46). Kiểm thử này vào cùng commit với mã (427fbb4), không đỏ trước T017, nên chưa đạt DoD cũ; Vai A quyết chấp nhận (đánh [x], ghi lý do) hay giữ mở
 - [ ] T013 [US1] [GĐ0] [Vai B] [~0,5h] Kiểm /health có số tin vào: MSG_A và MSG_B gộp một sự vụ, tin em bé 2 tháng thành sự vụ thứ hai, cho 3 tin vào và 2 sự vụ (đỏ) — backend/tests/test_operator_console.py — DoD: test_health_counts_messages_and_incidents đỏ, xanh sau T018; test_health_and_meta vẫn xanh
 - [ ] T014 [P] [US1] [GĐ0] [Vai E] [~1,5h] Kiểm thử trình duyệt với máy chủ thật: ca "tre cap nhat" gửi 10 tin tổng hợp và đo tới lúc mã phiếu hiện; ca "bo dem tin vao" (đỏ); ca "go nhan qua han" phát lại S1 tốc độ cao, duyệt phương án bằng danh tính chi_huy rồi kiểm nhãn P1 quá hạn biến mất (đỏ) — web/e2e/operator-console.spec.ts (mới) — DoD: chặn mạng ngoài như smoke.spec.ts; bỏ qua có thông báo khi máy chủ không chạy; số đo trễ ghi vào quickstart.md; ít nhất 9 trên 10 lần ≤ 2 giây [Mục tiêu]
 - [ ] T015 [US1] [GĐ1] [Vai B] [~0,5h] Kiểm sự kiện chào phiên: mỗi kết nối nhận trước tiên sự kiện mang mã phiên máy chủ và số thứ tự cuối; kết nối đầu không phát lại cả lịch sử (đỏ) — backend/tests/test_operator_console.py — DoD: test_event_stream_hello_has_boot_id đỏ, xanh sau T022
@@ -81,7 +81,7 @@ tin vào và sự vụ; nhãn "P1 quá hạn" đúng sự thật; có số đo t
 
 ### Cài đặt
 
-- [x] T017 [US1] [GĐ0] [Vai B] [~0,5h] Luồng sự kiện báo làm lại và trả mọi sự kiện từ đầu khi since lớn hơn số cuối của kho hoặc client mang mã phiên của lần khởi động khác — backend/src/cuunan/store/memory.py — bằng chứng: backend/tests/test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted, backend/tests/test_event_stream.py::test_client_ahead_of_a_restarted_backend_gets_reset_then_everything (thay cho test_events_since_beyond_last_seq_restarts mà DoD cũ ghi); bản sửa nằm ở MemoryStore.stream, events_since giữ nguyên; commit 427fbb4, gộp vào feat/khung-du-an ở 756a361 (PR #46, CI xanh)
+- [x] T017 [US1] [GĐ0] [Vai B] [~0,5h] Luồng sự kiện báo làm lại và trả mọi sự kiện từ đầu khi since lớn hơn số cuối của kho hoặc client mang mã phiên của lần khởi động khác — backend/src/cuunan/store/memory.py — bằng chứng: backend/tests/test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted, backend/tests/test_event_stream.py::test_client_ahead_of_a_restarted_backend_gets_reset_then_everything, backend/tests/test_event_stream.py::test_client_from_another_boot_is_told_to_start_over (vế mã phiên khác) (thay cho test_events_since_beyond_last_seq_restarts mà DoD cũ ghi); bản sửa nằm ở MemoryStore.stream, events_since giữ nguyên; commit 427fbb4, gộp vào feat/khung-du-an ở 756a361 (PR #46, CI xanh)
 - [ ] T018 [US1] [GĐ0] [Vai B] [~0,5h] /health thêm trường messages là số tin trong kho — backend/src/cuunan/api/main.py — DoD: T013 xanh; chạy pnpm gen:api để cập nhật kiểu ở web
 - [ ] T019 [US1] [GĐ0] [Vai B] [~0,5h] Giao diện nối lại: lần mở lại luồng thì làm mới mọi truy vấn; số thứ tự theo số máy chủ gửi kể cả khi nhỏ hơn số đã thấy; "Cập nhật trực tiếp" chỉ hiện khi luồng đang mở — web/src/lib/events.tsx — DoD: quickstart.md bước 5 đạt khi kiểm tay (tắt rồi bật máy chủ, gửi tin, sự vụ hiện ≤ 10 giây không tải lại trang); pnpm lint và pnpm typecheck sạch
 - [ ] T020 [US1] [GĐ0] [Vai B] [~0,5h] Bộ đếm "N tin vào · M sự vụ (K đang mở)" ở đầu hàng đợi, đọc từ /health và danh sách sự vụ — web/src/components/console/queue.tsx — DoD: ca "bo dem tin vao" của T014 xanh
@@ -268,7 +268,7 @@ Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm v
   được kiểm tay theo quickstart.md bước 5.
 
 - T001 · Vai E · ~1h · tải nền bản đồ, chép USB (tối 10/12, cần Internet)
-- T012 · Vai B · ~0,5h · kiểm kho mới nhận since cũ (đỏ)
+- T012 · Vai B · ~0,5h · kiểm kho mới nhận since cũ (kiểm thử đã có ở 427fbb4, chờ Vai A chấp nhận)
 - T019 · Vai B · ~0,5h · giao diện nối lại, làm mới mọi truy vấn
 - T002 · Vai D · ~0,5h · móc kiểm thử bản đồ
 - T028 · Vai E · ~2h · kiểm thử trình duyệt bản đồ ngoại tuyến (đỏ)
@@ -338,7 +338,7 @@ phím tắt, khả năng tiếp cận và chịu tải (User Story 7) trước b
 | AC-F12-02 | `web/e2e/offline-map.spec.ts` (ca "nen va lop", sẽ viết); `web/e2e/smoke.spec.ts` (đã có, chặn mạng ngoài) | T001, T002, T009, T028 |
 | AC-F12-03 | `backend/tests/test_operator_console.py::test_queue_order_priority_then_urgency` (sẽ viết); `web/e2e/operator-console-mock.spec.ts` (ca "thu tu ngay khi co su kien", GĐ1) | T011, T016, T023 |
 | AC-F12-04 | `backend/tests/test_operator_console.py::test_detail_has_masked_original_text`, `backend/tests/test_operator_console.py::test_detail_marks_cited_evidence` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung"); `web/e2e/smoke.spec.ts` (nhãn chế độ, đã có) | T024, T025, T026, T027 |
-| AC-F12-05 | `backend/tests/test_operator_console.py::test_events_since_beyond_last_seq_restarts` (GĐ0), `backend/tests/test_operator_console.py::test_event_stream_hello_has_boot_id` (GĐ1); `web/e2e/operator-console-mock.spec.ts` (ca "noi lai sau khoi dong lai", GĐ1) | T012, T015, T016, T017, T019, T022 |
+| AC-F12-05 | `test_event_stream.py::test_since_beyond_the_latest_seq_means_the_backend_restarted`, `test_event_stream.py::test_client_from_another_boot_is_told_to_start_over` (GĐ0, trên `feat/khung-du-an` từ 756a361), `backend/tests/test_operator_console.py::test_event_stream_hello_has_boot_id` (GĐ1); `web/e2e/operator-console-mock.spec.ts` (ca "noi lai sau khoi dong lai", GĐ1) | T012, T015, T016, T017, T019, T022 |
 | AC-F12-06 | `backend/tests/test_operator_console.py::test_health_counts_messages_and_incidents` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bo dem tin vao") | T013, T014, T018, T020 |
 | AC-F12-07 | `web/e2e/operator-console.spec.ts` (ca "go nhan qua han", GĐ0); `web/e2e/operator-console-mock.spec.ts` (ca "go nhan qua han tat dinh", GĐ1) | T014, T016, T021 |
 | AC-F12-08 | `backend/tests/test_operator_console.py::test_low_credibility_p1_stays_above_p2` (sẽ viết) | T011 |
