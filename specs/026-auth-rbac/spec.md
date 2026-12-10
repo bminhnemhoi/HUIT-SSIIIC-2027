@@ -48,6 +48,15 @@ quan trong tasks.md.
   tài khoản riêng qua khóa cấu hình `accounts_path` đã có, không đọc tệp tài khoản thật. Quyền của từng thao tác diễn
   tập theo hợp đồng của F35 và ghi vào cùng bảng quyền của máy chủ. Căn cứ: Tiến hỏi ở PR #39 (F35, câu Q3); làm rõ 1
   (tệp tài khoản cục bộ).
+- H: Ứng dụng hiện trường ngoại tuyến của F29 (GĐ2+) gửi thao tác ký bằng khóa của máy, tới máy chủ sau khi phiên đã hết
+  hạn; F26 có nhận đường này không? → Đ: Nhận, như đường xác thực thứ hai cạnh phiên. Khóa máy gắn với một người dùng và
+  một đội; thao tác mang mã người dùng thật đó; máy chủ kiểm vai và phạm vi đội của người đó tại giờ bấm đã hiệu chỉnh;
+  chữ ký sau khi máy bị thu hồi bị từ chối và ghi `AUTH:TU_CHOI`; nhật ký ghi cả mã người và mã máy. Căn cứ: Tiến hỏi ở
+  PR #34 (F29, R-05, R-06); nguyên tắc "mọi thao tác ghi mang mã người dùng thật".
+- H: F33 (GĐ2+) thêm vai `truc_tinh`, `chi_huy_tinh`, `tong_hop_quoc_gia` và phạm vi cấp tỉnh; F26 có nhận không? → Đ:
+  Nhận. Phạm vi mở rộng từ danh sách mã xã sang đơn vị hành chính, mã tỉnh mở rộng thành các xã thuộc tỉnh. Phạm vi chỉ
+  lấy từ tài khoản đã đăng nhập, không tham số nào của yêu cầu đổi được. Dòng quyền theo `contracts/tenancy-scope.md` mục
+  4 của F33; mã do F33-T019 làm. Căn cứ: Tiến hỏi ở PR #37 (F33, câu Q3).
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -196,6 +205,8 @@ Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội
 
 Ghi chú: các thao tác của F32, F38, F40 dùng bảng vai trong hợp đồng của spec đó (xem, ghi: `truc_xa`, `chi_huy`; duyệt gửi, đóng đợt, chốt danh sách: chỉ `chi_huy`) và PHẢI được ghi vào cùng bảng quyền của máy chủ. Dòng "duyệt sự vụ cần xem" là việc của bàn trực xã trong thực tế, nên đề xuất giữ cho trực xã và chỉ huy; so với hiện trạng thì thu hẹp (loại đội trưởng và quản trị). Chính sách POL-001 và POL-005 vẫn giữ nguyên ("là người, có vai trò, có lý do"); bảng quyền là lớp kiểm vai trò đặt **trước** chính sách, không thay chính sách. Dòng này khớp luật POL-001 và POL-005 sau khi F18 sửa ở GĐ0 (chỉ `truc_xa`, `chi_huy`). Nếu người duyệt muốn hạ P1 chỉ dành cho chỉ huy thì phải nêu rõ để sửa bảng.
 
+Các thao tác GĐ2+ của F30 (bật tắt kênh, xoay khóa, nộp mẫu: `quan_tri`) và F31 (nhận cuộc gọi: `truc_xa`, `chi_huy`; duyệt kịch bản: `chi_huy`; nạp kịch bản và bật bộ nối thật: `quan_tri`) chỉ dùng vai đã có và ghi vào cùng bảng quyền theo hợp đồng của spec đó. Vai cấp tỉnh và quốc gia của F33 và đường ký thao tác của F29 theo làm rõ ở phiên 2026-12-10.
+
 Các thao tác của nút biên F34 (GĐ2+) là `edge:enroll`, `edge:revoke`, `edge:import`, `edge:fleet_view` và `sync_conflict:resolve`. Vai cho từng thao tác theo hợp đồng của F34, và các dòng PHẢI ghi vào cùng bảng quyền của máy chủ. Chủ thể loại nút và yêu cầu chuyển tiếp theo làm rõ ở phiên 2026-12-10.
 
 ### Thực thể chính (Key Entities)
@@ -290,7 +301,7 @@ Tính năng không dùng LLM.
 - F18 — Policy Guardian (POL-001, POL-005 giới hạn vai ở GĐ0)
 - F02 — Nhật ký chuỗi băm (bản ghi từ chối, xác thực lại)
 - F04 — Trình phát lại (điều khiển phát lại đòi `quan_tri`)
-- Cung cấp nền cho F15 (đội trưởng đúng đội), F17 (người duyệt báo cáo), F19 (người đổi chế độ), F34 (chủ thể nút biên, GĐ2+)
+- Cung cấp nền cho F15 (đội trưởng đúng đội), F17 (người duyệt báo cáo), F19 (người đổi chế độ), F29 (thao tác ký bằng khóa máy), F30, F31 (dòng thao tác), F33 (vai và phạm vi cấp tỉnh), F34 (chủ thể nút biên), F35 (vai `huan_luyen`), đều GĐ2+
 
 ## Ngoài phạm vi
 
