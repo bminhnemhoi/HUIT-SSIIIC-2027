@@ -269,3 +269,18 @@
   vars:
     text: "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh"
     expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "51 nước cao tới cổ, có người"
+  vars:
+    text: "Nước cao tới cổ rồi, nhà tôi 2 người, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "52 chốt chặn: nước tới đầu gối không phải kẹt"
+  vars:
+    text: "Nước lên tới đầu gối rồi, nhà tôi ở xã Hòa Thịnh, cần ít mì tôm"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "53 chốt chặn: nước tới đầu ngõ không phải kẹt"
+  vars:
+    text: "Nước đã lên tới đầu ngõ, xã Hòa Thịnh, nhà tôi chưa bị gì"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]

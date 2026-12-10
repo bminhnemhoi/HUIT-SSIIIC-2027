@@ -283,6 +283,9 @@ def test_about_to_flood_is_not_a_collapse(text):
         "Nước ngập tới ngực rồi, nhà có 3 đứa nhỏ",
         "nc ngap toi nguc r",
         "nước ngập quá đầu người",
+        "Nước cao tới cổ rồi, nhà tôi 2 người, xã Hòa Thịnh",
+        "nước sâu quá đầu, không lội ra được",
+        "nước lên tới cổ bà con ơi",
     ],
 )
 def test_chest_neck_or_head_deep_water_means_people_cannot_walk_out(text):
@@ -297,6 +300,12 @@ def test_chest_neck_or_head_deep_water_means_people_cannot_walk_out(text):
         "nuoc len toi co 2 nguoi",  # không dấu: "tới cổ" hay "tôi có" thì không phân định được
         "nước ngang bụng, cả nhà đã lên gác",
         "chạy đến đầu thôn thì nước ngập",
+        # "đầu gối", "cổ chân", "đầu ngõ": từ ghép, không phải ngập tới cổ hay quá đầu
+        "Nước lên tới đầu gối rồi, nhà tôi ở xã Hòa Thịnh, cần ít mì tôm",
+        "Nước ngập đến cổ chân thôi, xã Hòa Thịnh",
+        "Nước đã lên tới đầu ngõ, xã Hòa Thịnh, nhà tôi chưa bị gì",
+        "Nước ngập quá đầu gối, xã Hòa Thịnh",
+        "nước ngập tới cổ tay",
     ],
 )
 def test_ambiguous_or_shallow_depth_is_not_trapped(text):
