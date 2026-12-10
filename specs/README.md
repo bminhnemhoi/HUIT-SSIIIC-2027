@@ -139,12 +139,12 @@ này không chạy bộ kiểm thử, nhiều AC đã có mã vẫn ghi "Một p
 | F06 | `006-vi-text-normalise/` | GĐ0 + GĐ1 | 3 / 8 / 7 | 9 (7h) | 25 (29,5h) | Đã rà, xem checklist; chờ Vai A |
 | F07 | `007-typed-extraction/` | GĐ0 + GĐ1 | 1 / 13 / 8 | 20 (17,5h) | 24 (34h) | Rà độc lập: đạt sau khi sửa |
 | F08 | `008-admin-unit-location/` | GĐ0 + GĐ1 | 4 / 8 / 13 | 21 (12h) | 12 (18,5h) | Rà độc lập: đạt sau khi sửa |
-| F09 | `009-dedup-clustering/` | GĐ0 + GĐ1 | 0 / 8 / 15 | 26 (24h) | 24 (32h) | Rà độc lập: cần trưởng nhóm xem (Q1–Q7; cổng CC-08 `VI PHẠM`) |
+| F09 | `009-dedup-clustering/` | GĐ0 + GĐ1 | 0 / 8 / 15 | 26 (24h) | 24 (32h) | Rà độc lập: cần trưởng nhóm xem (Q1–Q7); cổng CC-08 `VI PHẠM` đã duyệt 10/12, chỉ cho GĐ0 |
 | F10 | `010-evidence-credibility/` | GĐ0 + GĐ1 | 1 / 8 / 12 | 20 (13,5h) | 29 (45,5h) | Đã rà, xem checklist; chờ Vai A |
 | F11 | `011-triage-scoring/` | GĐ0 + GĐ1 | 2 / 6 / 7 | 14 (9h) | 19 (28h) | Rà độc lập: cần trưởng nhóm xem (θ1, tin chia sẻ lại) |
-| F12 | `012-operator-console/` | GĐ0 + GĐ1 | 1 / 15 / 7 | 21 (19,5h) | 35 (48,5h) | Rà độc lập: đạt sau khi sửa; cổng CC-11 `VI PHẠM` chờ Vai A; Tiến thêm User Story 7 (phím tắt, khả năng tiếp cận, chịu tải) |
+| F12 | `012-operator-console/` | GĐ0 + GĐ1 | 1 / 15 / 7 | 20 (19h) | 35 (48,5h) | Rà độc lập: đạt sau khi sửa; cổng CC-11 `VI PHẠM` đã duyệt 10/12; Tiến thêm User Story 7 (phím tắt, khả năng tiếp cận, chịu tải) |
 | F13 | `013-human-review-override/` | GĐ0 + GĐ1 | 4 / 8 / 16 | 13 (8,5h) | 36 (50h) | Đã rà, xem checklist; chờ Vai A |
-| F14 | `014-dispatch-proposal/` | GĐ0 + GĐ1 | 0 / 9 / 11 | 13 (11h) | 26 (40,5h) | Đã rà, xem checklist; chờ Vai A |
+| F14 | `014-dispatch-proposal/` | GĐ0 + GĐ1 | 1 / 9 / 10 | 12 (10,5h) | 26 (40,5h) | Đã rà, xem checklist; chờ Vai A |
 | F15 | PR #8 | GĐ0 + GĐ1 | 2 / 6 / 11 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |
 | F16 | Chưa có trên GitHub | GĐ0 + GĐ1 | — | — | — | Tiến đang làm |
 | F17 | PR #9 | GĐ0 + GĐ1 | 0 / 11 / 6 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |
@@ -224,7 +224,7 @@ Hai nhánh tách từ `f79e2cc`, chưa có trên GitHub. Cột giữa là việc
 | `fix/gd0-an-toan` 427fbb4, 9617c44, 86149ae, bc4daaa, f53717d, 5250fb1, f2d8ee1, 18edf76 | F12 T017; F04 T014; F27 T031, T032 dưới dạng điểm cuối API | D4: POL-007 trùng mã; D6: cách đặt lại demo |
 | `fix/gd0-an-toan` 320d0a4, 7c22ea0 | Trích xuất chạy ngoài khóa kho (ghi vào "Hiện trạng" của F07, F12) | Không |
 | `fix/gd0-an-toan` 406298f, 27284e5, beafbd5, 0efa1e7, 1b98c48 | F10 T006; lý do của F11 khi luật tính mạng chỉ dựa vào vùng ngập minh họa | Không |
-| `fix/gd0-ban-do-demo` c2b7acc, ecbe670, 6b53e80, af46703 | F12 T032; lệnh tải nền cho F12 T001 (vẫn phải chạy) | Cổng CC-11 của F12 chờ Vai A |
+| `fix/gd0-ban-do-demo` c2b7acc, ecbe670, 6b53e80, af46703 | F12 T032; lệnh tải nền cho F12 T001 (vẫn phải chạy) | Không (cổng CC-11 của F12 đã duyệt 10/12) |
 | `fix/gd0-ban-do-demo` 7ecfe4c, 2504bdc, ba16145, 86b141c, bd265a8 | F12 T033 | Không |
 | `fix/gd0-ban-do-demo` 47fa535, 2e1c470, 818a0e0 | F12 T034; F08 T018; F14 T017 | Không |
 | `fix/gd0-ban-do-demo` a96c5f4, 461ea68, 51421b9, 610b4d5, bc3a8ac, fc8d80e, 2dbda12, 6c8266d, e1658dd | F12 T019, T021; F18 T025; F04 T015 (một phần); xác nhận phiếu trước "Đã an toàn" của F15 (PR #8) | D6 |
@@ -240,7 +240,8 @@ Tích hợp dịch vụ bản đồ trong nước: đang làm — nhánh `feat/g
 
 - Bắt buộc:
   - Chốt D1–D4 trước 10:30 ngày 10/12, D5–D9 trước giờ ghi ở mục 8.1 (1,5h).
-  - Duyệt hai cổng `VI PHẠM`: F09 CC-08 (khóa hộ đọc được trong nhật ký) và F12 CC-11 (nền bản đồ) (0,5h).
+  - Đã duyệt 10/12 hai cổng `VI PHẠM`, kèm điều kiện ghi ở `plan.md` của từng spec: F09 CC-08 (khóa hộ đọc được
+    trong nhật ký) và F12 CC-11 (giao diện nối lại, T019, sửa khi chưa có kiểm thử viết trước).
   - Bật bảo vệ nhánh `feat/khung-du-an`: F27 T022 (0,5h).
   - Khai báo AI gộp **một lượt, một PR**, thay cho 19 lần sửa rời cùng tệp `docs/KHAI-BAO-SU-DUNG-AI.md`: F01 T046,
     F02 T046, F04 T050, F06 T036, F07 T048, F08 T030, F09 T046, F10 T046, F11 T036, F12 T053, F13 T051, F14 T041,
@@ -375,7 +376,7 @@ Giờ GĐ1 còn mở theo spec và vai (21 thư mục ở nhánh này, sau khi F
 | Bước phát lại S1 trong CI không đỏ khi lỗi | Hồi quy lọt vào nhánh tích hợp | F27 T021 trước khi gộp nhánh | B |
 | Người gán nhãn S2 lần hai cùng vai với người sinh | Số đo Chung kết mất tính độc lập | Đã chuyển F04 T032 sang Vai D; Vai A giải bất đồng | A, E |
 | Lời demo hứa điều chưa có (tuyến tránh ngập, vết theo yêu cầu, chi phí đo thật) | Giám khảo hỏi và không có bằng chứng | F23 T003, F25 T001 | A |
-| Hai cổng `VI PHẠM` chờ duyệt: F09 CC-08, F12 CC-11 | Câu hỏi pháp lý về dữ liệu cá nhân và nền bản đồ | Vai A duyệt trước 18:00 ngày 10/12 | A |
+| Hai cổng `VI PHẠM` đã duyệt có điều kiện ngày 10/12: F09 CC-08, F12 CC-11 | Khóa hộ đọc được nằm trong nhật ký; phần nối lại ở giao diện chỉ được kiểm tay ở GĐ0 | Không nạp dữ liệu thật trước F09 T048; kiểm tay F12 quickstart.md bước 5 trong buổi diễn tập; kiểm thử của PR #47 khóa hồi quy khi gộp | A |
 | Khai báo AI có câu sai về điểm khôi phục | Hồ sơ mâu thuẫn với mã | F28 T002 | A |
 | Spec PR #7–#11 chưa duyệt; F05 và F16 chưa có trên GitHub | F04, F07, F12, F14, F18, F20, F21 đang dựa vào giả định về các spec đó | Duyệt trong tuần 13–19/12; đổi tham chiếu khi spec gộp | A |
 | Máy phát triển thiếu bộ nhớ | Không chạy được bộ kiểm thử; mục "Hiện trạng" thiếu chữ "Đạt" | Chạy kiểm thử trên laptop demo trong buổi diễn tập | E |
@@ -458,8 +459,8 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 - Q4, gắn với sổ trạng thái hộ (#13 mục 6.1): không thuộc F09.
 - Q5, nhãn cụm S2: do hai người gán của F04 làm cùng nhãn mức khẩn, trước 27/12.
 - Q6, giữ lệnh tách ở GĐ0: giữ, là phần cắt đầu tiên nếu trễ.
-- Q7, khóa hộ đọc được trong nhật ký ở GĐ0 (cổng CC-08 `VI PHẠM`): chấp nhận vì là dữ liệu tổng hợp, băm ở GĐ1; Vai A
-  duyệt.
+- Q7, khóa hộ đọc được trong nhật ký ở GĐ0 (cổng CC-08 `VI PHẠM`): chấp nhận vì là dữ liệu tổng hợp, băm ở GĐ1. Vai A
+  đã duyệt 10/12, chỉ cho GĐ0: không nạp dữ liệu thật trước khi F09 T048 xong; T048 sửa, F02 T049 chỉ kiểm lại.
 
 **F10**
 - Thêm chuyển `TRIAGED → CONFIRMED` hay dùng nhãn xác minh riêng: nhãn riêng, không thêm chuyển.
@@ -477,8 +478,10 @@ Mỗi câu có giả định mặc định; đội làm theo mặc định cho t
 - Ai sửa `_retriage`: F01 (mặc định); F11 chỉ kiểm lại (T009).
 
 **F12**
-- Pháp lý nền bản đồ (cổng CC-11 `VI PHẠM`): nền cắt từ dữ liệu bản đồ mở, phục vụ từ máy demo, khóa khung nhìn, không
-  vẽ ranh giới quốc gia, ranh giới biển, địa danh đảo; Vai A xác nhận.
+- Pháp lý nền bản đồ: nền cắt từ dữ liệu bản đồ mở, phục vụ từ máy demo, khóa khung nhìn, không vẽ ranh giới quốc
+  gia, ranh giới biển, địa danh đảo; Vai A xác nhận. (Cổng CC-09 của F12 ghi ĐẠT cho phần giấy phép dữ liệu nền.)
+- Cổng CC-11 `VI PHẠM` (T019 sửa phần nối lại ở giao diện khi chưa có kiểm thử viết trước): Vai A đã duyệt 10/12; ở
+  GĐ0 kiểm tay theo quickstart.md bước 5; kiểm thử script của PR #47 là khóa hồi quy khi gộp.
 - Danh tính khi đọc: không đòi ở GĐ0 (máy demo cục bộ); theo F26 ở GĐ1.
 - Hàng rà soát hộ (#13 mục 6.1): hàng riêng, không trộn với hàng đợi sự vụ, không tự sinh P1.
 - Thu hẹp GĐ0: đếm và ẩn tọa độ ngoài địa bàn (AC-F12-15) và kiểm thử tự động phần nối lại (AC-F12-05) dời GĐ1.
