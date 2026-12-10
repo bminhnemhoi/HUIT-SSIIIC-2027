@@ -274,7 +274,13 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
 - **Quyết định**:
   - Nhận vào danh mục các loại bản ghi mà F29, F30, F31, F33, F34, F35, F36 đề nghị (#2, #40): `FIELD:*`,
     `TEAM:SILENT*`, `CHANNEL:*`, `ZBS:*`, `PIN:USED`, `VOICE:*`, `PROVINCE:*`, `ACCESS:CROSS_SCOPE_DENIED`, `EDGE:*`,
-    `DRILL:*`, `INTEROP:*`. Danh sách và điều kiện từng dòng ở `data-model.md` mục 3.2.
+    `DRILL:*`, `INTEROP:*`. Ngày 11/12 nhận thêm của F37 (`LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`,
+    `FAIRNESS:*`), F42 (`COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*`) và F43 (`LOCALE:*`, `DATA:*`). Danh sách và
+    điều kiện từng dòng ở `data-model.md` mục 3.2.
+  - Mỗi tiền tố được giữ chỗ cho đúng một tính năng ở sổ tiền tố (`data-model.md` mục 3.4), cùng cách với sổ mã luật
+    của F18; kiểm thử hợp đồng T051 giữ sổ khớp với mã.
+  - Nhận hai trường mới `release_id` (F37) và `locale_pack` (F43) theo cách của D2: bỏ khỏi dạng chuẩn hóa và khỏi tệp
+    khi `None` (`data-model.md` mục 3.5), nên chuỗi cũ và bộ kiểm chứng cũ vẫn đúng.
   - Mọi loại mới phải theo chín quy tắc chung ở mục đó: chữ tự do chỉ dưới `reason`, `note`, `resolution_note`;
     không dữ liệu cá nhân thô; băm định danh phải có khóa; người ghi bằng mã cán bộ hoặc bí danh; người duyệt vào
     trường `approver_id`; `at` theo đồng hồ chung; không khóa bí mật; lỗi ghi bằng mã; `actor_kind` chỉ nhận giá
@@ -283,6 +289,10 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
     `contracts/ledger-canonical-form.md` phiên bản 1 và được neo vào chuỗi chính bằng cặp `(seq, hash)`.
   - Ba chỗ sửa so với đề nghị gốc: `DRILL:INJECTED` không ghi nội dung tin; `INTEROP:HANDOFF_STATUS` đổi khóa `at`
     thành `partner_at`; `INTEROP:CALL_LOG_ANCHOR` bỏ khóa `at`.
+  - Chỗ sửa ngày 11/12 cho F37, F42, F43: người duyệt (`approver_id`, `approved_by`) ra khỏi `payload`, vào trường
+    `approver_id`; `release_id` của bước xử lý tin vào trường riêng, không lặp trong `payload`; lý do luôn dưới khóa
+    `reason`; `LOCALE:CONTACT_LANGUAGE` ghi băm có khóa của khóa liên lạc, không ghi `phone_hash` (SHA-256 không khóa);
+    `LOCALE:PROMPT_MISSING` dùng `msg_id`; `locale_pack` không qua chỗ tạm trong `payload`.
 - **Lý do**:
   - Bộ che chỉ chạy trên ba khóa ở cấp đầu (D6), nên chữ tự do đặt chỗ khác sẽ đi thẳng vào nhật ký không xóa được.
   - Số điện thoại Việt Nam có không quá một tỷ giá trị, nên SHA-256 trần của một số dò ngược được bằng cách thử

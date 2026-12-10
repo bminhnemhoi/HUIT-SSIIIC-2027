@@ -233,7 +233,8 @@ Việc của Vai A (T046, T047) và việc chạy quickstart (T048) làm song so
   - dạng chuẩn hóa;
   - danh mục hành động và nội dung của từng loại, gồm `EXPORT` mới, các bản ghi đã có từ PR #46 và cách xoay
     chuỗi khi làm mới dữ liệu demo (mục 3.1);
-  - bản ghi của F29, F30, F31, F33, F34, F35, F36 đã nhận vào danh mục, kèm chín quy tắc chung (mục 3.2, GĐ2+);
+  - bản ghi của F29, F30, F31, F33, F34, F35, F36, F37, F42, F43 đã nhận vào danh mục, kèm chín quy tắc chung
+    (mục 3.2, GĐ2+); sổ tiền tố đã giữ chỗ (mục 3.4); hai trường mới `release_id`, `locale_pack` (mục 3.5, GĐ2+);
   - DDL SQLite và thay đổi cột của `audit_log` thí điểm;
   - cấu trúc kết quả kiểm chứng, tóm tắt xuất, neo và vi phạm kiểm toán.
 - **contracts/**:

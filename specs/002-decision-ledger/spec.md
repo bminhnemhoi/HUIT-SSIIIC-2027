@@ -364,10 +364,12 @@ Bản thân việc ghi nhật ký không cần phê duyệt: nó là bằng ch�
   trạng thái ghi đúng một bản ghi cho mỗi chuyển.
 - Tính năng dùng F02: F03 (đồ thị xử lý ghi bản ghi ở từng nút), F13 (duyệt và ghi đè), F18 (cổng chính sách
   ghi bản ghi chặn), F28 (gói minh bạch dùng nhật ký làm bằng chứng).
-- Tính năng dùng F02 ở GĐ2+: F29, F30, F31, F33, F34, F35, F36 ghi các loại bản ghi riêng đã nhận vào danh mục,
-  theo chín quy tắc chung về che dữ liệu cá nhân, người duyệt và thời điểm (`data-model.md` mục 3.2). F34, F35,
-  F36 còn giữ chuỗi riêng (chuỗi của nút biên, nhật ký phòng diễn tập, sổ lời gọi liên thông) theo cùng dạng chuẩn
-  hóa và neo vào chuỗi chính. Spec của các tính năng này do Tiến giữ: PR #34, #35, #36, #37, #38, #39, #44.
+- Tính năng dùng F02 ở GĐ2+: F29, F30, F31, F33, F34, F35, F36, F37, F42, F43 ghi các loại bản ghi riêng đã nhận
+  vào danh mục, theo chín quy tắc chung về che dữ liệu cá nhân, người duyệt và thời điểm (`data-model.md` mục 3.2);
+  mỗi tiền tố thuộc một tính năng (mục 3.4). F37 và F43 thêm hai trường `release_id`, `locale_pack` (mục 3.5). F34,
+  F35, F36 còn giữ chuỗi riêng (chuỗi của nút biên, nhật ký phòng diễn tập, sổ lời gọi liên thông) theo cùng dạng
+  chuẩn hóa và neo vào chuỗi chính. Spec của các tính năng này do Tiến giữ: PR #34, #35, #36, #37, #38, #39, #44,
+  #51, #52, #57.
 - Liên quan: F11 (sửa lỗi tự hạ P1 khi xếp lại mức, để AC-F02-16 đạt 0 vi phạm); F05, F06 (bộ nhận dạng số
   điện thoại dùng chung, lỗi bỏ sót số máy bàn); F04 (phát lại, lệnh làm mới); F17 (báo cáo nhanh in neo);
   F19 (nhãn chế độ vận hành); F26 (vai trò cho việc xuất); F27 (kiểm thử tự động cho kho thí điểm).
@@ -457,5 +459,7 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
     chặn, sinh đúng một bản ghi `POLICY:CHAN`.
   - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
   - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 đang làm ở một nhánh mã khác, chưa gộp (11/12).
-- Danh mục bản ghi: mục 3.2 của `data-model.md` nhận bản ghi GĐ2+ của F29–F31, F33–F36; mục 3.3 liệt kê bản ghi
-  mà các PR GĐ0, GĐ1 (#9, #10, #23, #24, #25, #26, #30) và F37 (#51) đề nghị nhưng chủ F02 chưa rà.
+- Danh mục bản ghi: mục 3.2 của `data-model.md` nhận bản ghi GĐ2+ của F29–F31, F33–F37, F42, F43; mục 3.4 là sổ
+  tiền tố đã giữ chỗ, kèm tính năng chủ, giai đoạn, PR và cách che dữ liệu cá nhân; mục 3.5 nhận hai trường
+  `release_id`, `locale_pack`. Mục 3.3 liệt kê bản ghi mà các PR GĐ0, GĐ1 (#9, #10, #23, #24, #25, #26, #30) đề
+  nghị nhưng chủ F02 chưa rà.
