@@ -38,6 +38,11 @@ quan trong tasks.md.
 - H: Tài khoản GĐ1 lưu ở đâu và ai cấp? → Đ: Phương án A. Một tệp tài khoản cục bộ ngoài kho mã, quản trị viên nạp bằng
   lệnh dòng lệnh, mật khẩu băm một chiều có muối; đủ cho thí điểm một xã và chạy OFFLINE. Bảng tài khoản trong kho dữ
   liệu chính có màn hình quản trị để GĐ2+. Căn cứ: AG7; ADR-0006.
+- H: Nút biên cấp xã của F34 (GĐ2+) cần dòng quyền mới và một chủ thể loại nút; F26 có nhận không? → Đ: Nhận, với hai
+  điều kiện giữ đúng FR của F26. (1) Chủ thể loại nút chỉ có phạm vi đúng một xã và không tự mang vai nào. (2) Yêu cầu
+  do nút chuyển tiếp nhân danh cán bộ PHẢI mang mã người dùng thật của cán bộ đó, và được kiểm theo vai cùng phạm vi xã
+  của cán bộ; nhật ký ghi cả mã cán bộ và mã nút. Thiết kế và việc thuộc F34 (F34-T026, F34-T073). Căn cứ: Tiến hỏi ở
+  PR #38 (F34, câu Q5); nguyên tắc "mọi thao tác ghi mang mã người dùng thật" ở phần Tóm tắt.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -186,6 +191,8 @@ Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội
 
 Ghi chú: các thao tác của F32, F38, F40 dùng bảng vai trong hợp đồng của spec đó (xem, ghi: `truc_xa`, `chi_huy`; duyệt gửi, đóng đợt, chốt danh sách: chỉ `chi_huy`) và PHẢI được ghi vào cùng bảng quyền của máy chủ. Dòng "duyệt sự vụ cần xem" là việc của bàn trực xã trong thực tế, nên đề xuất giữ cho trực xã và chỉ huy; so với hiện trạng thì thu hẹp (loại đội trưởng và quản trị). Chính sách POL-001 và POL-005 vẫn giữ nguyên ("là người, có vai trò, có lý do"); bảng quyền là lớp kiểm vai trò đặt **trước** chính sách, không thay chính sách. Dòng này khớp luật POL-001 và POL-005 sau khi F18 sửa ở GĐ0 (chỉ `truc_xa`, `chi_huy`). Nếu người duyệt muốn hạ P1 chỉ dành cho chỉ huy thì phải nêu rõ để sửa bảng.
 
+Các thao tác của nút biên F34 (GĐ2+) là `edge:enroll`, `edge:revoke`, `edge:import`, `edge:fleet_view` và `sync_conflict:resolve`. Vai cho từng thao tác theo hợp đồng của F34, và các dòng PHẢI ghi vào cùng bảng quyền của máy chủ. Chủ thể loại nút và yêu cầu chuyển tiếp theo làm rõ ở phiên 2026-12-10.
+
 ### Thực thể chính (Key Entities)
 
 - **Người dùng**: mã, tên hiển thị, vai trò, xã phụ trách (GĐ1), đội (nếu là đội trưởng), cờ "tài khoản demo".
@@ -278,7 +285,7 @@ Tính năng không dùng LLM.
 - F18 — Policy Guardian (POL-001, POL-005 giới hạn vai ở GĐ0)
 - F02 — Nhật ký chuỗi băm (bản ghi từ chối, xác thực lại)
 - F04 — Trình phát lại (điều khiển phát lại đòi `quan_tri`)
-- Cung cấp nền cho F15 (đội trưởng đúng đội), F17 (người duyệt báo cáo), F19 (người đổi chế độ)
+- Cung cấp nền cho F15 (đội trưởng đúng đội), F17 (người duyệt báo cáo), F19 (người đổi chế độ), F34 (chủ thể nút biên, GĐ2+)
 
 ## Ngoài phạm vi
 
