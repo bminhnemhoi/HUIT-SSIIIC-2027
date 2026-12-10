@@ -21,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from cuunan.comms.templates import TemplateError, render
-from cuunan.config import LlmProvider, Settings, get_settings
+from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.domain.enums import (
     ActorKind,
@@ -246,6 +246,10 @@ class CommandCenter:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
+        if s.mode == OperatingMode.OFFLINE:
+            from cuunan.graph import disable_remote_tracing
+
+            disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
         ref = s.data_dir / "reference"
         self._base_clock = clock or (lambda: datetime.now(UTC))
         self._clock = self._base_clock

@@ -132,3 +132,24 @@ def test_portal_message_through_the_api_makes_no_outbound_connection(
         )
         assert r.status_code == 201, r.text
     assert network_guard.attempts == []
+
+
+# ------------------------------------------------------------------ vết chạy LangGraph (LangSmith)
+
+
+def test_offline_center_turns_off_langsmith_tracing_set_in_the_environment(settings, monkeypatch):
+    """LangGraph gửi vết chạy của đồ thị sang LangSmith (``api.smith.langchain.com``) khi môi trường có
+    ``LANGSMITH_TRACING=true``, bất kể ``CUUNAN_MODE``. OFFLINE phải tắt đường này. Kiểm thử không chạy đồ thị
+    nào: chỉ hỏi LangSmith có bật vết hay không, nên không có gì để gửi đi."""
+    langsmith = pytest.importorskip("langsmith")
+    from langsmith.utils import get_env_var, tracing_is_enabled
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    langsmith.configure(enabled=None)  # về mặc định: biến môi trường quyết định
+    get_env_var.cache_clear()  # LangSmith nhớ biến môi trường đã đọc
+    try:
+        assert tracing_is_enabled() is True  # chỉ biến môi trường cũng đủ bật vết
+        CommandCenter(settings, use_configured_client=False)
+        assert tracing_is_enabled() is False
+    finally:
+        get_env_var.cache_clear()

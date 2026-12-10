@@ -42,6 +42,21 @@ class DispatchState(TypedDict, total=False):
     decision: dict[str, Any]
 
 
+def disable_remote_tracing() -> None:
+    """Tắt vết chạy gửi sang LangSmith; ``CommandCenter`` gọi ở chế độ OFFLINE (bất biến 6 và 7).
+
+    LangGraph (qua langchain-core) tự gửi vết chạy của đồ thị sang ``api.smith.langchain.com`` khi môi trường
+    có ``LANGSMITH_TRACING=true`` hay ``LANGCHAIN_TRACING_V2=true``, không qua cấu hình nào của ``cuunan``.
+    Dự án không dùng LangSmith. Hàm này tắt hẳn cho cả tiến trình, bất kể biến môi trường. Gói ``langsmith``
+    là phụ thuộc gián tiếp của langgraph; không có gói thì không có gì để tắt.
+    """
+    try:
+        from langsmith import run_trees
+    except ImportError:
+        return
+    run_trees.configure(enabled=False)
+
+
 def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     def extract(state: IntakeState) -> dict[str, Any]:
         return center.step_extract(state["msg_id"])
