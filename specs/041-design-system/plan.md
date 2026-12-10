@@ -115,7 +115,7 @@ nhận ở T001.
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | F41 không chạm trạng thái sự vụ, chỉ quy định cách hiển thị (spec mục Trạng thái nghiệp vụ chạm tới); không có mã gọi `transition()` trong `web/src/components/design/` |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F41 không dùng LLM và không đổi giá trị ưu tiên; chỉ thêm hình dạng và chữ cho mức do F11 quyết (`web/e2e/design-priority.spec.ts` ca "priority readable in grayscale", T024) |
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Không có tác dụng phụ ra ngoài; điểm đọc cấp độ rủi ro chỉ đọc tệp (`backend/tests/test_province_risk.py::test_endpoint_none_and_invalid`, T068) |
-| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F41 không sinh quyết định nghiệp vụ; bản in hiện mã băm gốc của F02 mà không ghi thêm bản ghi (`web/e2e/design-print.spec.ts` ca "print is light with root hash", T042) |
+| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F41 không sinh quyết định nghiệp vụ; bản in hiện neo nhật ký do F17 cấp (bản ghi cuối chuỗi theo F02) mà không ghi thêm bản ghi (`web/e2e/design-print.spec.ts` ca "print is light with log anchor", T042) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Mọi màn mở được khi chặn mạng (`web/e2e/design-offline.spec.ts` ca "no external requests on any route", T057); nhãn nguồn, chế độ, mô phỏng, mục tiêu là thành phần dùng chung có mặt ở mọi đường dẫn (`web/e2e/design-honesty.spec.ts` ca "offline labels on every route", T048); mọi ngưỡng có [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | F41 không xử lý dữ liệu cá nhân; lựa chọn chủ đề nằm ở máy người dùng; trang mẫu không chứa dữ liệu thật (spec mục Dữ liệu cá nhân; `web/e2e/design-gallery.spec.ts` ca "gallery hidden without flag", T049) |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Bốn gói MIT, MPL-2.0 (chỉ kiểm thử), BSD-3-Clause, MIT (bảng trên); `tools/check_licenses.py` trong CI; script dựng atlas từ chối giấy phép dữ liệu ngoài danh sách (`backend/tests/test_atlas_build.py::test_refuses_unlisted_licence`, T066) |
@@ -197,7 +197,7 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 - R-04 Chủ đề bằng lớp `dark`, đoạn mã chặn trong `<head>`, mặc định theo nhóm đường dẫn; loại next-themes.
 - R-05 Bản đồ đổi nền tối/sáng không tải lại sự vụ; phép thử T003.
 - R-06 Bốn hình ghim biểu tượng SDF, ký hiệu và chữ trong hàng đợi, kiểu cho tương phản cưỡng bức.
-- R-07 Bản in đặt lại biến màu, hiện mã băm gốc.
+- R-07 Bản in đặt lại biến màu, hiện neo nhật ký do F17 cấp lúc tạo báo cáo và thời điểm in ở dòng riêng.
 - R-08 Thành phần dùng chung trên shadcn và Radix đã có.
 - R-09 Trang mẫu có cờ bật, ảnh chuẩn ba khung, axe-core trong kiểm thử.
 - R-10 Tối đa hai họ phông đóng gói, chữ số đều.

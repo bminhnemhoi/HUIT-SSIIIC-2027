@@ -11,10 +11,10 @@ trạng thái (AC-F41-25).
 | Thành phần | Props | Hiển thị | Thay cho | AC |
 |---|---|---|---|---|
 | `SourceLabel` | `source: "live" \| "cached" \| "rules"` | Chữ nguồn + kiểu viền riêng (đặc, liền, gạch); `aria-label` "Nguồn kết quả: …"; gợi ý qua `Hint` | `SourceLabel` ở `web/src/components/console/marks.tsx:46-60` (bỏ `title=`) | AC-F41-22 |
-| `ModeBadge` | `mode: "ONLINE" \| "DEGRADED" \| "OFFLINE" \| "API_DOWN"` | Chữ chế độ trên nền token `mode-*`; `API_DOWN` dùng token `danger` (không dùng `p1`) | đoạn nhãn chế độ ở `web/src/components/app-header.tsx:116-126` | AC-F41-22 |
+| `ModeBadge` | `mode: "ONLINE" \| "DEGRADED" \| "OFFLINE" \| "API_DOWN"`, `note?: string` | Chữ chế độ trên nền token `mode-*`; `note` là chữ phụ đứng cạnh chữ chế độ, ví dụ "không có mô hình đám mây" thành "ONLINE (không có mô hình đám mây)" (F19, FR-006); `API_DOWN` dùng token `danger` (không dùng `p1`) | đoạn nhãn chế độ ở `web/src/components/app-header.tsx:116-126` | AC-F41-22 |
 | `SimulatedLabel` | `children?: ReactNode` (mặc định "mô phỏng") | Nhãn viền gạch, chữ nhỏ; luôn đứng cạnh dữ liệu tổng hợp hay kết nối giả lập | nhãn tự làm ở từng màn | AC-F41-22 |
 | `TargetLabel` | không có | Chữ "mục tiêu" đứng sau một con số chưa đo | nhãn `[Mục tiêu]` tự làm | AC-F41-22 |
-| `PrintMeta` | `rootHash: string`, `printedAt?: Date` | Chỉ hiện khi in: mã băm gốc và thời điểm in | mới | AC-F41-21 |
+| `PrintMeta` | `anchor: { seq: number; headHash: string; anchoredAt: string }`, `printedAt?: Date` | Chỉ hiện khi in: neo nhật ký (số thứ tự, mã băm của bản ghi cuối chuỗi, thời điểm lấy neo) và, ở dòng riêng có nhãn, thời điểm in. `anchor` lấy từ dữ liệu báo cáo của F17 lúc TẠO báo cáo (AC-F17-16, FR-015), thành phần không tự đọc nhật ký lúc in; F41 chỉ lo hình thức | mới | AC-F41-21 |
 
 ## 2. Mức ưu tiên, trạng thái hộ, cấp độ rủi ro
 
@@ -40,6 +40,7 @@ trạng thái (AC-F41-25).
 | `tone` | `"default" \| "destructive"` | `destructive` cho hạ P1, bác bỏ: nút nền `danger` có chữ |
 | `onConfirm` | `() => Promise<void>` | Nút chính khóa trong lúc chờ; lỗi hiện ngay trong hộp, không đóng hộp |
 | `trigger` | `ReactNode` | Phần tử mở hộp |
+| `entered` | `{ label: string; value: string }[]` (tùy chọn) | Chữ người dùng đã nhập ở form của tính năng chủ, hiện lại trong phần thân, ví dụ "Lý do: …" khi hạ P1 (POL-001). `ConfirmAction` không thay ô nhập: ô lý do và lời nhắc "Không ghi họ tên, số điện thoại" vẫn của F13 (AC-F13-01, AC-F13-09) |
 
 Hành vi: tiêu điểm đầu ở nút hủy; Esc là hủy, bấm ra ngoài không đóng hộp (như `ConfirmDialog` đã có); trả tiêu điểm về phần tử mở; tiêu đề nối với hộp bằng
 `aria-labelledby`, hậu quả bằng `aria-describedby` (AC-F41-23).

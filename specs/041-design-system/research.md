@@ -126,8 +126,10 @@ cưỡng bức?
 **Câu hỏi**: in màn báo cáo, nhật ký ra nền trắng chữ mực dù đang ở chủ đề tối?
 
 **Quyết định**: `@media print` trong `tokens.css` đặt lại mọi biến màu về giá trị in (nền trắng ngà gần trắng cho giấy, chữ mực
-đậm), ẩn thanh trên, nút và bản đồ tương tác; màn báo cáo và nhật ký có khối `data-print-meta` hiện mã băm gốc và thời điểm in
-chỉ khi in. Nhãn nguồn dùng kiểu viền khác nhau (đặc, viền liền, viền gạch) nên đọc được ở thang xám.
+đậm), ẩn thanh trên, nút và bản đồ tương tác; màn báo cáo và nhật ký có khối `data-print-meta` hiện neo nhật ký (số thứ tự, mã băm
+của bản ghi cuối chuỗi, thời điểm lấy neo) và, ở dòng riêng có nhãn, thời điểm in, chỉ khi in. Neo lấy từ dữ liệu báo cáo do F17
+cấp lúc tạo báo cáo (AC-F17-16, FR-015), không tính lại lúc in, để bản in khớp báo cáo đã duyệt dù nhật ký có thêm bản ghi mới; F41
+chỉ lo hình thức. Nhãn nguồn dùng kiểu viền khác nhau (đặc, viền liền, viền gạch) nên đọc được ở thang xám.
 
 **Lý do**: in là thao tác của trình duyệt; đặt lại biến là cách không phải viết kiểu in cho từng thành phần.
 

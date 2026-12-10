@@ -84,7 +84,7 @@ grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l         
 1. Mở cửa sổ ẩn danh, vào `http://127.0.0.1:3000/`: khung đầu đã tối, không chớp trắng.
 2. Bấm nút đổi chủ đề ở thanh trên: đổi trong chớp mắt, bản đồ giữ nguyên khung nhìn và ca đang chọn; tải lại vẫn giữ.
 3. Vào `/gui-yeu-cau` với hệ điều hành ở chế độ sáng rồi tối: trang theo hệ điều hành.
-4. Ở chủ đề tối, mở `/bao-cao`, bấm in (Ctrl+P): bản xem trước nền trắng, chữ mực, có mã băm gốc và thời điểm in.
+4. Ở chủ đề tối, mở `/bao-cao`, bấm in (Ctrl+P): bản xem trước nền trắng, chữ mực, có neo nhật ký (số thứ tự, mã băm bản ghi cuối chuỗi, thời điểm lấy neo) và thời điểm in ở dòng riêng; thêm một bản ghi vào nhật ký rồi in lại báo cáo cũ: neo không đổi.
 5. Bật giảm chuyển động của hệ điều hành: mở hộp xác nhận, đổi chủ đề, mở atlas; không có gì trượt hay tự vẽ.
 6. Bật tương phản cao của Windows: ca P1 vẫn có ký hiệu và chữ riêng.
 7. Chạy `CUUNAN_SHOW_DESIGN_GALLERY=1 pnpm dev`, mở `/he-thiet-ke`: đủ thành phần ở mọi trạng thái, hai chủ đề cạnh nhau. Tắt cờ thì

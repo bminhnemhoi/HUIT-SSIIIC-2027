@@ -168,7 +168,7 @@ gợi ý mặc định; đi bàn phím qua các màn chính; đo vùng bấm.
 
 Máy trực ở xã mở bàn trực lần đầu: màn hiện nền tối ngay từ khung hình đầu, không chớp trắng. Ban ngày chị Mai chuyển sang chủ
 đề sáng; lần sau mở máy vẫn là sáng. Bản đồ đổi màu lớp theo chủ đề mà không tải lại sự vụ. Cuối ca người chỉ huy in báo cáo
-tình hình: bản in nền trắng, chữ mực, có mã băm gốc. Người dân mở trang gửi yêu cầu trên điện thoại ngoài trời: trang sáng theo
+tình hình: bản in nền trắng, chữ mực, có neo nhật ký của báo cáo. Người dân mở trang gửi yêu cầu trên điện thoại ngoài trời: trang sáng theo
 thiết lập của máy.
 
 **Vì sao ưu tiên này**: nền trắng trong phòng tối gây chói và mỏi mắt suốt ca trực; một lần chớp trắng lúc mở màn cũng làm mất
@@ -188,7 +188,10 @@ thời gian đổi chủ đề; in thử màn báo cáo; mở trang công khai v
 3. **AC-F41-20** — **Given** hai chủ đề, **When** kiểm token nền, **Then** không nền lớn nào dùng đen tuyền hay trắng tuyền, và
    màu nhấn ở chủ đề tối có độ bão hòa thấp hơn ở chủ đề sáng.
 4. **AC-F41-21** — **Given** màn báo cáo tình hình hoặc nhật ký quyết định, **When** in, **Then** bản in nền trắng chữ mực ở cả
-   hai chủ đề, không có nền tối, có mã băm gốc và thời điểm in, và nhãn nguồn, nhãn mức ưu tiên vẫn đọc được khi in đen trắng.
+   hai chủ đề, không có nền tối, và nhãn nguồn, nhãn mức ưu tiên vẫn đọc được khi in đen trắng; bản in có **neo nhật ký** (số thứ tự và
+   mã băm của bản ghi cuối chuỗi, thời điểm lấy neo) lấy từ dữ liệu báo cáo do F17 cấp lúc TẠO báo cáo (FR-015 của F17), không tính lại
+   lúc in, và **thời điểm in** ở một dòng riêng có nhãn; nhật ký có thêm bản ghi giữa lúc tạo và lúc in thì neo trên bản in vẫn là neo
+   lúc tạo.
 
 ---
 
@@ -210,11 +213,12 @@ F14, F17; xem trang mẫu thành phần ở ba khung rộng.
 **Kịch bản chấp nhận (Acceptance Scenarios)**:
 
 1. **AC-F41-22** — **Given** mọi màn nội bộ ở chế độ OFFLINE, **When** hiển thị, **Then** nhãn chế độ ở thanh trên ghi OFFLINE ở
-   mọi đường dẫn; mỗi trường do máy sinh trong bảng bằng chứng có nhãn nguồn; dữ liệu tổng hợp và kết nối giả lập có nhãn "mô
+   mọi đường dẫn (nhãn có chỗ cho chữ phụ của F19, ví dụ "ONLINE (không có mô hình đám mây)"); mỗi trường do máy sinh trong bảng bằng chứng có nhãn nguồn; dữ liệu tổng hợp và kết nối giả lập có nhãn "mô
    phỏng"; con số chưa đo có nhãn "mục tiêu"; và mọi nhãn đó đến từ cùng một bộ thành phần dùng chung.
 2. **AC-F41-23** — **Given** một hành động có hậu quả (duyệt điều động, hạ P1, bác bỏ, xuất báo cáo, gửi điểm danh, chốt danh
    sách theo dõi), **When** người dùng bấm, **Then** hộp xác nhận có tiêu đề và nút chính dạng động từ cộng kết quả, phần thân nêu
-   hậu quả và người chịu trách nhiệm, tiêu điểm mặc định ở nút hủy, phím Esc hủy, và hành động phá hủy dùng nút đỏ có chữ.
+   hậu quả và người chịu trách nhiệm (với hành động bắt buộc có lý do như hạ P1, phần thân hiện lại lý do đã nhập, còn ô nhập lý do
+   do F13 dựng và không bị thay), tiêu điểm mặc định ở nút hủy, phím Esc hủy, và hành động phá hủy dùng nút đỏ có chữ.
 3. **AC-F41-24** — **Given** một danh sách, bảng hoặc biểu mẫu dùng chung, **When** dữ liệu đang tải, trống, lỗi hoặc có dữ liệu,
    **Then** có đủ bốn trạng thái: khung xương đúng kích thước hiện sau 150–200 ms và giữ ít nhất 300 ms, trạng thái trống có câu
    hướng dẫn, trạng thái lỗi có nút thử lại, vùng đang tải có thuộc tính bận; không có chỉ báo xoay toàn màn trừ lần khởi động
@@ -342,7 +346,7 @@ chủ đề ngoài trời.
 - **FR-009** [GĐ1]: Hệ thống PHẢI có chủ đề tối (mặc định cho màn nội bộ), chủ đề sáng, và theo thiết lập máy cho trang công
   khai; không chớp nền sáng lúc mở; lựa chọn được nhớ trên máy (AC-F41-18, AC-F41-19).
 - **FR-010** [GĐ1]: Nền lớn KHÔNG ĐƯỢC dùng đen tuyền hay trắng tuyền; màu nhấn ở chủ đề tối PHẢI giảm bão hòa (AC-F41-20).
-- **FR-011** [GĐ1]: Màn báo cáo và nhật ký PHẢI có bản in nền trắng chữ mực, có mã băm gốc và thời điểm in (AC-F41-21).
+- **FR-011** [GĐ1]: Màn báo cáo và nhật ký PHẢI có bản in nền trắng chữ mực, in neo nhật ký (bản ghi cuối chuỗi) do F17 cấp lúc tạo báo cáo và thời điểm in ở dòng riêng (AC-F41-21; FR-015 của F17).
 - **FR-012** [GĐ1]: Nhãn nguồn, nhãn chế độ, nhãn "mô phỏng" và nhãn "mục tiêu" PHẢI là thành phần dùng chung và có mặt ở mọi chỗ
   theo AC-F41-22 (AC-F41-22).
 - **FR-013** [GĐ1]: Mọi hành động có hậu quả PHẢI dùng hộp xác nhận dùng chung theo AC-F41-23 (AC-F41-23).
@@ -450,7 +454,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - F38 — Người không lên tiếng: sáu trạng thái hộ (PR #25).
 - F22 — Lớp nguy cơ theo xã: điểm nguy cơ 0–1 dùng thang một sắc độ của F41, lớp độ sâu của vùng ngập (PR #20).
 - F12, F13, F14 — Bàn trực, duyệt, điều động: nơi dùng nhiều thành phần nhất; hộp xác nhận của F13, F14 (PR #20).
-- F17, F02 — Báo cáo và nhật ký: bản in (PR #9, PR #18).
+- F17, F02 — Báo cáo và nhật ký: bản in; nội dung neo nhật ký do F17 cấp (FR-015 của F17), F41 chỉ lo hình thức (PR #9, PR #18).
 - F40 — Sa bàn: màu mặt nước theo lớp độ sâu và màu trạng thái hộ lấy từ token của F41 (PR #30).
 - #47 — Bản đồ demo GĐ0 (nhánh `fix/gd0-ban-do-demo`, đã gộp vào `feat/khung-du-an` ở d2cbf13): đã có `incident-layers.ts` (nhãn "P1"
   ở mọi mức zoom, dấu nhóm), `confirm-dialog.tsx`, `alert-dialog.tsx`, `map-legend.tsx`, `basemap.ts`. F41 mở rộng các tệp này,

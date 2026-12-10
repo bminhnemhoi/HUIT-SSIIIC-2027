@@ -131,7 +131,7 @@ cưỡng bức vẫn đọc được.
 ## Phase 6: User Story 4 — Chủ đề tối "phòng trực đêm", chủ đề sáng và bản in [GĐ1] (Ưu tiên story: Cao)
 
 **Mục tiêu**: bàn trực tối ngay từ khung đầu, trang công khai theo máy, lựa chọn được nhớ, bản đồ đổi màu không tải lại, bản
-in nền trắng có mã băm gốc.
+in nền trắng có neo nhật ký của báo cáo.
 
 **Kiểm thử độc lập**: hồ sơ trình duyệt mới; đổi và tải lại; chặn bộ nhớ trình duyệt; đo thời gian; in thử.
 
@@ -139,7 +139,7 @@ in nền trắng có mã băm gốc.
 
 - [ ] T040 [P] [US4] [GĐ1] [Vai D] [~2h] Viết kiểm thử chủ đề (đỏ): chặn tải các khối JavaScript của ứng dụng rồi mở `/`, thẻ `<html>` đã có lớp `dark` và nền thân trang tối (đoạn mã chặn chạy trước React); `/gui-yeu-cau` theo `colorScheme` giả lập sáng và tối; đổi chủ đề rồi tải lại vẫn giữ; bộ nhớ trình duyệt ném lỗi thì về mặc định; đổi xong trong ≤ 200 ms và không có thêm yêu cầu tải sự vụ — web/e2e/design-theme.spec.ts — DoD: ca "dark from first frame", "public follows OS", "choice persists", "storage blocked falls back", "toggle is fast and keeps incidents" đỏ
 - [ ] T041 [P] [US4] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử nền không tuyền và nhấn tối giảm bão hòa (đỏ: chưa có chủ đề tối) — web/scripts/check-contrast.test.mjs — DoD: ca "no pure black or white", "dark accent less saturated" đỏ
-- [ ] T042 [P] [US4] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử bản in (đỏ): ở chủ đề tối giả lập phương tiện in cho `/bao-cao`, nền thân trang gần trắng, chữ đậm, khối in hiện mã băm gốc và thời điểm in, thanh trên và nút bị ẩn; ảnh chụp thang xám cho thấy ba kiểu viền của nhãn nguồn — web/e2e/design-print.spec.ts — DoD: ca "print is light with root hash" đỏ
+- [ ] T042 [P] [US4] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử bản in (đỏ): ở chủ đề tối giả lập phương tiện in cho `/bao-cao`, nền thân trang gần trắng, chữ đậm, khối in hiện neo nhật ký (số thứ tự, mã băm bản ghi cuối chuỗi, thời điểm lấy neo) lấy từ dữ liệu báo cáo của F17 và thời điểm in ở dòng riêng có nhãn, thanh trên và nút bị ẩn; thêm một bản ghi vào nhật ký giữa lúc tạo báo cáo và lúc in thì neo trên bản in không đổi; ảnh chụp thang xám cho thấy ba kiểu viền của nhãn nguồn — web/e2e/design-print.spec.ts — DoD: ca "print is light with log anchor" đỏ
 
 ### Cài đặt
 
@@ -147,7 +147,7 @@ in nền trắng có mã băm gốc.
 - [ ] T044 [US4] [GĐ1] [Vai D] [~2.5h] Đoạn mã chặn trong `<head>` đọc lựa chọn trong `try/catch`, mặc định theo nhóm đường dẫn; biến thể `dark` theo lớp cho Tailwind; `suppressHydrationWarning`; `theme-color` theo chủ đề; bỏ `colorScheme: "light"` cố định — web/src/app/layout.tsx, web/src/app/globals.css — DoD: ca "dark from first frame", "public follows OS", "storage blocked falls back" của T040 xanh
 - [ ] T045 [US4] [GĐ1] [Vai D] [~1.5h] Thành phần `ThemeToggle` ở thanh trên, đổi màu nền và chữ trong `duration-theme`, chỉ chuyển động màu — web/src/components/design/theme-toggle.tsx, web/src/components/app-header.tsx — DoD: ca "choice persists" của T040 xanh
 - [ ] T046 [US4] [GĐ1] [Vai D] [~2.5h] Bản đồ theo chủ đề theo phương án của T003: nền bộ màu tối hoặc sáng, màu lớp nghiệp vụ đặt lại từ `tokens.ts`, giữ khung nhìn, ca đang chọn và nguồn dữ liệu; `basemap.ts` nhận tham số bộ màu thay cho `namedFlavor("light")` và sprite `v4/light` đang cố định — web/src/components/map/incident-map.tsx, web/src/components/map/basemap.ts — DoD: ca "toggle is fast and keeps incidents" của T040 xanh
-- [ ] T047 [US4] [GĐ1] [Vai D] [~2h] Nhánh `print` trong tệp token, ẩn thanh trên, nút và bản đồ tương tác khi in; thành phần `PrintMeta` ở màn báo cáo; thêm khối in cho màn nhật ký khi F02 dựng màn đó (phối hợp chủ F02, F17) — web/src/design/tokens.json, web/src/components/design/print-meta.tsx, web/src/components/console/reports-view.tsx — DoD: T042 xanh
+- [ ] T047 [US4] [GĐ1] [Vai D] [~2h] Nhánh `print` trong tệp token, ẩn thanh trên, nút và bản đồ tương tác khi in; thành phần `PrintMeta` ở màn báo cáo, nhận `anchor` từ dữ liệu báo cáo của F17 (FR-015 của F17) và không tự đọc nhật ký lúc in; thêm khối in cho màn nhật ký khi F02 dựng màn đó (phối hợp chủ F02, F17) — web/src/design/tokens.json, web/src/components/design/print-meta.tsx, web/src/components/console/reports-view.tsx — DoD: T042 xanh
 
 ---
 
@@ -386,7 +386,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 | AC-F41-18 | `web/e2e/design-theme.spec.ts` (ca "dark from first frame") | T040, T044 |
 | AC-F41-19 | `web/e2e/design-theme.spec.ts` (ca "toggle is fast and keeps incidents") | T040, T045, T046 |
 | AC-F41-20 | `web/scripts/check-contrast.test.mjs` (ca "no pure black or white") | T041, T043 |
-| AC-F41-21 | `web/e2e/design-print.spec.ts` (ca "print is light with root hash") | T042, T047 |
+| AC-F41-21 | `web/e2e/design-print.spec.ts` (ca "print is light with log anchor") | T042, T047 |
 | AC-F41-22 | `web/e2e/design-honesty.spec.ts` (ca "offline labels on every route") | T048, T050 |
 | AC-F41-23 | `web/e2e/design-gallery.spec.ts` (ca "confirm action") | T049, T048, T052, T053 |
 | AC-F41-24 | `web/e2e/design-gallery.spec.ts` (ca "data states") | T049, T054 |
