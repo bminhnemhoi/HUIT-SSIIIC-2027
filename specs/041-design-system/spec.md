@@ -501,10 +501,10 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 | AC-F41-04 | Một phần | Giảm chuyển động tắt mọi chuyển động `web/src/app/globals.css:167-173`; chưa có token chuyển động | T058, T061 |
 | AC-F41-05 | Chưa | — | T059, T063 |
 | AC-F41-06 | Chưa | Màu bản đồ viết riêng `web/src/components/map/geo.ts:9-20`, trùng với token `web/src/app/globals.css:69-122` | T005, T015, T009, T010, T018 |
-| AC-F41-07 | Chưa | Màu viết thẳng ở `web/src/app/layout.tsx:17`, `web/src/components/map/geo.ts:9-20`, `web/src/components/map/incident-layers.ts:113`, `web/src/components/app-header.tsx:150`; 26 lớp màu của bảng màu mặc định (`text-white` và tương tự) ở 9 tệp; 15 giá trị điểm ảnh tùy ý, 2 trong đó là khoảng cách (`web/src/components/ui/tabs.tsx:27`, `web/src/components/map/incident-map.tsx:476`); 111 cỡ chữ dạng `text-[…rem]` | T006, T016, T012, T019, T020, T022 |
+| AC-F41-07 | Chưa | Màu viết thẳng ở `web/src/app/layout.tsx:17`, `web/src/components/map/geo.ts:9-20`, `web/src/components/app-header.tsx:150`, và `#ffffff` trong lớp ghim (xem Ghi chú đối chiếu); 26 lớp màu của bảng màu mặc định (`text-white` và tương tự) ở 9 tệp; 15 giá trị điểm ảnh tùy ý, 2 trong đó là khoảng cách (`web/src/components/ui/tabs.tsx:27`, `web/src/components/map/incident-map.tsx`, dòng 476 trên feat/khung-du-an d2cbf13); 111 cỡ chữ dạng `text-[…rem]` | T006, T016, T012, T019, T020, T022 |
 | AC-F41-08 | Chưa | Chưa có `DESIGN.md` | T008, T017, T014, T021 |
 | AC-F41-09 | Chưa | — | T008, T004, T021 |
-| AC-F41-10 | Một phần | Nhãn chữ "P1" vẽ ở mọi mức zoom (lớp `inc-p1-tag` không có `minzoom`, áp cho cả chấm đơn lẫn dấu nhóm có P1) `web/src/components/map/incident-layers.ts:152-166`; ghim còn là hình tròn chỉ khác màu và cỡ `web/src/components/map/incident-layers.ts:91-117`; chưa có hình riêng theo mức, hàng đợi chưa có ký hiệu riêng | T024, T027, T028 |
+| AC-F41-10 | Một phần | Nhãn chữ "P1" vẽ ở mọi mức zoom (lớp `inc-p1-tag` không có `minzoom`) và ghim còn là hình tròn chỉ khác màu và cỡ, ở `incident-layers.ts` trên feat/khung-du-an d2cbf13 (#47), chi tiết ở Ghi chú đối chiếu; trên nhánh này ghim vẽ ở `web/src/components/map/incident-map.tsx`; chưa có hình riêng theo mức, hàng đợi chưa có ký hiệu riêng | T024, T027, T028 |
 | AC-F41-11 | Chưa | — | T023, T024, T026, T030 |
 | AC-F41-12 | Chưa | Trạng thái hộ chưa có trong mã (F38) | T023, T026, T030 |
 | AC-F41-13 | Chưa | Chú thích đặt luật màu ưu tiên chỉ dùng cho mức `web/src/app/globals.css:5-7`, nhưng token `p1`, `review` đang dùng cho lỗi, cảnh báo, luật chặn và nút gọi khẩn cấp ở 28 dòng trong 12 tệp (đếm bằng tìm `bg-`, `text-`, `border-` đi với `p1`, `review` ngoài nhãn mức và bộ lọc mức), ví dụ `web/src/components/console/error-notice.tsx:16`, `web/src/components/citizen-portal.tsx:159`, `web/src/app/(public)/layout.tsx:13`, `web/src/components/app-header.tsx:120-122`; chưa có kiểm | T025, T029, T031 |
@@ -517,7 +517,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 | AC-F41-20 | Một phần | Nền sáng không trắng tuyền `web/src/app/globals.css:71`; chủ đề tối chưa có | T041, T043 |
 | AC-F41-21 | Chưa | — | T042, T047 |
 | AC-F41-22 | Một phần | Nhãn nguồn `web/src/components/console/marks.tsx:39-60`, nhãn chế độ `web/src/components/app-header.tsx:116-126`; nhãn "mô phỏng" và "mục tiêu" chưa là thành phần dùng chung | T048, T050 |
-| AC-F41-23 | Một phần | Hộp xác nhận `ConfirmDialog` (tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng) `web/src/components/console/confirm-dialog.tsx:37`, dùng cho "Làm mới dữ liệu demo" `web/src/components/console/replay-view.tsx:226` và "Đã an toàn" `web/src/components/console/field-view.tsx:165`; chưa nêu người chịu trách nhiệm, chưa có `tone`, chưa dùng cho duyệt điều động, hạ P1, bác bỏ, xuất báo cáo | T049, T048, T052, T053 |
+| AC-F41-23 | Một phần | Hộp xác nhận `ConfirmDialog` (tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng) có trên feat/khung-du-an d2cbf13 (#47), chi tiết ở Ghi chú đối chiếu; trên nhánh này chưa có tệp đó, hành động hạ P1 nằm ở `web/src/components/console/incident-actions.tsx`; chưa nêu người chịu trách nhiệm, chưa có `tone`, chưa dùng cho duyệt điều động, hạ P1, bác bỏ, xuất báo cáo | T049, T048, T052, T053 |
 | AC-F41-24 | Một phần | Có thành phần khung xương `web/src/components/ui/skeleton.tsx`; chưa đủ bốn trạng thái ở thành phần dùng chung | T049, T054 |
 | AC-F41-25 | Chưa | — | T049, T055 |
 | AC-F41-26 | Chưa | `transition-all` ở `web/src/components/ui/badge.tsx:7`, `web/src/components/ui/button.tsx:7`, `web/src/components/ui/tabs.tsx:65`; động chiều rộng `web/src/components/console/replay-view.tsx:83`; chưa có token chuyển động | T060, T062, T065 |
@@ -537,6 +537,11 @@ Ghi chú đối chiếu:
 - 17 thuộc tính `title=` nằm ở `incident-detail.tsx` (4), `marks.tsx` (3), `incident-map.tsx` (2) và mỗi tệp 1 ở `dispatch-view.tsx`,
   `field-view.tsx`, `incident-actions.tsx`, `queue.tsx`, `replay-view.tsx`, `reports-view.tsx`, `map-legend.tsx`, `spot-list.tsx`,
   đều trong `web/src/components/`. Năm thuộc tính mới so với 3b461f6 đến từ #47.
+- Tệp có trên feat/khung-du-an d2cbf13 (#47) nhưng chưa có trên nhánh spec (nền `docs/tong-the`), nên không đặt ở cột bằng chứng:
+  `web/src/components/map/incident-layers.ts` (lớp `inc-p1-tag` dòng 152-166, lớp ghim hình tròn dòng 91-117, `#ffffff` dòng 113),
+  `web/src/components/map/incident-map.tsx:476` (`right-[10px]`, `size-[29px]`), `web/src/components/console/confirm-dialog.tsx:37`
+  (`ConfirmDialog`), `web/src/components/console/replay-view.tsx:226` và `web/src/components/console/field-view.tsx:165` (nơi dùng).
+  Trạng thái AC-F41-10 và AC-F41-23 giữ "Một phần" cho tới khi nhánh có #47.
 - Hai số theo dõi thêm (Hiếu Yuto báo ở PR #33, đã đo lại ở d2cbf13): dòng có lớp `p1` hoặc `review` ngoài `components/map/` là 37
   (35 ở 3b461f6), gồm cả dòng dùng đúng cho nhãn mức và bộ lọc mức; mã màu hex 6 chữ số trong tệp `.ts` và `.tsx` là 21 (17 ở
   3b461f6). Số "28 dòng dùng sai" ở AC-F41-13 là số đếm tay ở 3b461f6; hai dòng tăng thêm ở d2cbf13 (`incident-detail.tsx:169`,
