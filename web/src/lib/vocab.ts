@@ -16,6 +16,7 @@ import type {
   Vulnerable,
   WaterTrend,
 } from "@/lib/api/types";
+import { fmtNum } from "@/lib/format";
 
 export const PRIORITY_VI: Record<Priority, string> = {
   P1: "P1",
@@ -160,6 +161,30 @@ export const TEAM_MODE_VI: Record<TeamMode, string> = {
   ca_no: "Ca nô",
   di_bo: "Đi bộ",
 };
+
+/** Tốc độ giả định (km/h) để ước tính ETA, khớp `SPEED_KMH` của backend dispatch/solver.py (test/eta-basis.test.mjs). */
+export const ETA_SPEED_KMH: Record<TeamMode, number> = {
+  ca_no: 12,
+  duong_bo: 20,
+  di_bo: 3.5,
+};
+
+/**
+ * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Backend hiện tính lúc chạy: khoảng cách
+ * đường chim bay × hệ số đường vòng ÷ tốc độ giả định; chưa có ma trận đường thật hay tuyến tránh ngập. Mã lạ thì
+ * trả `null` để giao diện hiện nguyên mã, không đoán.
+ */
+export function etaBasisVi(snapshot: string): string | null {
+  const m = /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(snapshot);
+  if (!m) return null;
+  const speeds = (Object.keys(ETA_SPEED_KMH) as TeamMode[])
+    .map((mode) => `${TEAM_MODE_VI[mode].toLowerCase()} ${fmtNum(ETA_SPEED_KMH[mode], 1)} km/h`)
+    .join(", ");
+  return (
+    `Ước tính theo đường chim bay × ${fmtNum(Number(m[1]), 1)} (bù cho đường vòng) với tốc độ giả định: ${speeds}; ` +
+    "chưa tính đường ngập hay đường bị chia cắt."
+  );
+}
 
 export const TEAM_STATUS_VI: Record<TeamStatus, string> = {
   san_sang: "Sẵn sàng",

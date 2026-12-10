@@ -13,7 +13,7 @@ import { useDecidePlan, useIncidents, usePlans, useProposeDispatch, useTeams } f
 import type { DispatchPlan, IncidentView, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI } from "@/lib/vocab";
+import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
 
@@ -154,6 +154,7 @@ function PlanCard({
   const [note, setNote] = useState("");
   const isChief = identity.role === "chi_huy";
   const hasOrders = plan.assignments.length > 0;
+  const etaBasis = etaBasisVi(plan.closures_snapshot);
 
   const send = (approve: string[]) =>
     decide.mutate(
@@ -186,11 +187,19 @@ function PlanCard({
       </header>
 
       <div className="space-y-4 px-4 py-3">
-        <p className="flex items-start gap-2 rounded-sm border border-review bg-review-soft px-3 py-2 text-[0.8125rem] text-review-ink">
+        <p
+          className="flex items-start gap-2 rounded-sm border border-review bg-review-soft px-3 py-2 text-[0.8125rem] text-review-ink"
+          title={`Mã cách tính lưu trong phương án: ${plan.closures_snapshot}`}
+        >
           <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Thời gian tới nơi (ETA) chỉ là <strong>ước tính</strong> từ ma trận tính sẵn, chưa phản ánh đường ngập lúc này. Ma trận:{" "}
-            <span className="font-mono text-xs">{plan.closures_snapshot}</span>. Kiểm tra với đội trước khi duyệt.
+            <strong>Thời gian tới nơi (ETA) chỉ để tham khảo.</strong>{" "}
+            {etaBasis ?? (
+              <>
+                Cách tính: <span className="font-mono text-xs">{plan.closures_snapshot}</span>.
+              </>
+            )}{" "}
+            Kiểm tra với đội trước khi duyệt.
           </span>
         </p>
 
