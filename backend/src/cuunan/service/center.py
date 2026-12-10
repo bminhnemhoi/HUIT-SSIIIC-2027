@@ -114,7 +114,14 @@ class NotFoundError(KeyError):
 def make_llm_client(s: Settings) -> LlmClient | None:
     try:
         if s.llm_provider == LlmProvider.OLLAMA:
-            return OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
+            ollama = OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
+            if ollama.cloud:
+                log.warning(
+                    "Ollama %s tại %s chạy ngoài máy này: coi như LLM đám mây (OFFLINE không gọi)",
+                    s.ollama_model,
+                    s.ollama_url,
+                )
+            return ollama
         if s.llm_provider == LlmProvider.ANTHROPIC:
             return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
     except LlmError:

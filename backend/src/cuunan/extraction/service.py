@@ -167,9 +167,11 @@ class ExtractionService:
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        if client.provider != "ollama":
+        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
+        if client.provider != "ollama" or client.cloud:
             if self._s.mode == OperatingMode.OFFLINE:
-                return None, ResultSource.RULES, RULES_VERSION, "offline: không gọi LLM đám mây", False
+                offline = f"offline: không gọi LLM đám mây ({small})"
+                return None, ResultSource.RULES, RULES_VERSION, offline, False
             decision = self._policy.check(
                 ProposedAction(
                     action="GOI_LLM_DAM_MAY",
