@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 import pytest
@@ -36,6 +37,11 @@ def _req(rid, commune="22276", contact=None, people=None, vulnerable=(), at=T0, 
 
 def _dedup():
     return Deduplicator(radius_m=800, window_min=180, threshold=0.45)
+
+
+def _names_in(reasons, *names):
+    """Tên người (dạng gấp, như khóa ``ten:``/``nguoi:``) đứng thành cụm từ trong một lý do."""
+    return [n for n in names for r in reasons if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", r)]
 
 
 def test_household_keys():
@@ -282,7 +288,8 @@ def test_two_named_people_same_hamlet_flagged_not_merged():
     [flag] = decision.candidates
     assert flag.incident_id == first.incident_id
     assert flag.kind == FlagKind.KHAC_NGUOI
-    assert any("ong t" in r and "anh k" in r for r in flag.reasons)
+    assert any("khác người được nêu" in r for r in flag.reasons)
+    assert not _names_in(flag.reasons, "ong t", "anh k")  # lý do vào nhật ký: không ghi tên
 
 
 def test_different_hamlets_same_commune_never_merge():
@@ -462,7 +469,8 @@ def test_named_heads_of_different_households_are_flagged_khac_nguoi():
     assert decision.kind == MatchKind.CO
     [flag] = decision.candidates
     assert flag.kind == FlagKind.KHAC_NGUOI
-    assert any("ong tu" in r and "ba nam" in r for r in flag.reasons)
+    assert any("khác người được nêu" in r for r in flag.reasons)
+    assert not _names_in(flag.reasons, "ong tu", "ba nam")
 
 
 def test_same_contact_same_person_by_given_name_merges():
@@ -722,3 +730,40 @@ def test_neighbours_correct_pin_reopens_an_out_of_area_p1(center):
     inc = center.incident(a.incident_id)
     assert inc.location.in_area is True
     assert b.priority == "P1"
+
+
+# --- Rà soát sau khi gộp #27 với #46: lý do gộp ghi vào nhật ký quyết định (không xóa được) từng chép tên người ở dạng
+# gấp ("cùng ong nguyen van tu, thon my xuan"); bộ che tên của nhật ký không bắt được chữ thường. Nay chỉ ghi "người được
+# nêu"; thôn, mốc, tuổi, quan hệ vẫn ghi.
+@pytest.mark.parametrize(
+    "phones", [("0900000109", "0900000109"), ("0900000134", "0900000135")], ids=["R3", "diem"]
+)
+def test_merge_reasons_in_the_ledger_carry_no_person_names(center, phones):
+    a = center.ingest(
+        "Nhà ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên",
+        Channel.WEB,
+        phone=phones[0],
+    )
+    b = center.ingest(
+        "Ông Nguyễn Văn Tư thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, chưa ai tới",
+        Channel.WEB,
+        phone=phones[1],
+    )
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    [merge] = [e for e in center.ledger if e.action == "MERGE"]
+    reasons = merge.payload["reasons"]
+    assert any("người được nêu" in r for r in reasons)
+    assert any("thon my xuan" in r for r in reasons)
+    assert not _names_in(reasons, "ong nguyen van tu", "nguyen van tu", "ong tu")
+
+
+def test_same_contact_given_name_match_reason_has_no_name():
+    d = _dedup()
+    first = _incident("a", "Nhà ông Nguyễn Văn Tư bị ngập, 3 người kẹt trên mái", d)
+    decision = d.decide(
+        _req("b", contact=SAME, at=T0 + timedelta(minutes=10)), "bà Tư báo thêm: nước lên nhanh", [first]
+    )
+    assert decision.target is not None
+    assert "cùng người được nêu" in decision.target.reasons
+    assert not _names_in(decision.target.reasons, "ba tu", "ong nguyen van tu")

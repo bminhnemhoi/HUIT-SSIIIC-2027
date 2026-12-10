@@ -304,8 +304,18 @@ def _hamlet_match(x: str, y: str) -> bool | None:
     return _word_prefix(" ".join(nx), " ".join(ny))
 
 
+# Lý do gộp và lý do cờ đi vào nhật ký quyết định (MERGE), không xóa được: không ghi tên người (ADR-0008). Thôn, mốc,
+# tuổi, quan hệ thì ghi, để người trực thấy vì sao hai tin bị gộp.
+PERSON_REASON = "người được nêu"
+
+
+def _is_person_key(key: str) -> bool:
+    return key.startswith(("nguoi:", "ten:"))
+
+
 def _shared_household_keys(new: set[str], old: set[str]) -> set[str]:
-    shared = {k.split(":", 1)[1] for k in new & old}
+    """Giá trị khóa hộ chung để ghi lý do, trừ tên người (xem ``_shared_people``)."""
+    shared = {k.split(":", 1)[1] for k in new & old if not _is_person_key(k)}
     shared |= {min(x, y, key=len) for x in _hamlets(new) for y in _hamlets(old) if _hamlet_match(x, y)}
     return shared
 
@@ -333,7 +343,7 @@ def _person_conflict(new: set[str], old: set[str]) -> str | None:
     """Mâu thuẫn mềm (R2): hai bên đều nêu người mà không chung người nào. Có thể vẫn cùng hộ (vợ và chồng)."""
     pn, po = _people(new), _people(old)
     if pn and po and not _shared_people(new, old):
-        return f"khác người được nêu ({', '.join(sorted(pn))} và {', '.join(sorted(po))})"
+        return f"khác {PERSON_REASON} ở hai tin (không ghi tên)"
     return None
 
 
@@ -509,9 +519,11 @@ class Deduplicator:
         conflict = _household_conflict(new_keys, old_keys)
         if conflict:
             return [], conflict
-        shared = _shared_household_keys(new_keys, old_keys) | _shared_people(new_keys, old_keys)
-        if shared:
-            evidence.append("cùng " + ", ".join(sorted(shared)))
+        shown = sorted(_shared_household_keys(new_keys, old_keys))
+        if _shared_people(new_keys, old_keys):
+            shown.append(PERSON_REASON)
+        if shown:
+            evidence.append("cùng " + ", ".join(shown))
         return evidence, None
 
     def _score(
@@ -562,7 +574,7 @@ class Deduplicator:
             reasons.append(f"cùng {b.commune_name}")
         shared_keys = new_keys & prof.keys
         kinds = {k.split(":", 1)[0] for k in shared_keys}
-        names = {k.split(":", 1)[1] for k in shared_keys}
+        names = {k.split(":", 1)[1] for k in shared_keys if not _is_person_key(k)}
         prefix_hamlets = (
             _shared_household_keys(new_keys, prof.keys) - names
         )  # "thon my xuan" ~ "thon my xuan hoa"
@@ -571,8 +583,9 @@ class Deduplicator:
             names |= prefix_hamlets
         for kind in sorted(kinds):
             score += KEY_WEIGHTS.get(kind, 0.0)
-        if names:
-            reasons.append("cùng " + ", ".join(sorted(names)))
+        shown = sorted(names) + ([PERSON_REASON] if any(_is_person_key(k) for k in shared_keys) else [])
+        if shown:
+            reasons.append("cùng " + ", ".join(shown))
         words = tokens(text)
         if (
             min(len(words - _NOT_HOUSEHOLD_WORDS), len(prof.text_tokens - _NOT_HOUSEHOLD_WORDS))
