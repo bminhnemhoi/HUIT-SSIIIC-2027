@@ -131,9 +131,12 @@ def test_i4_a_p1_a_human_rejected_is_not_overdue():
 def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():
     ledger = DecisionLedger()
     commander, operator = Actor(ActorKind.HUMAN, "u", Role.CHI_HUY), Actor(ActorKind.HUMAN, "v", Role.TRUC_XA)
-    for actor in (SYSTEM, operator):
-        with pytest.raises(TransitionError, match="I4"):
+    # F01 T006: mô hình ngôn ngữ cũng bị từ chối với mã I4, kể cả khi mang vai chỉ huy (vai không thay được con người)
+    model, model_as_chief = Actor(ActorKind.MODEL, "llm"), Actor(ActorKind.MODEL, "llm", Role.CHI_HUY)
+    for actor in (SYSTEM, operator, model, model_as_chief):
+        with pytest.raises(TransitionError, match=r"^I4"):
             transition(_inc(S.TRIAGED), S.ESCALATED, actor=actor, ledger=ledger, reason="x")
+    assert len(ledger) == 0  # bị từ chối thì không có bản ghi chuyển trạng thái
     inc = _inc(S.TRIAGED)
     transition(inc, S.ESCALATED, actor=commander, ledger=ledger, reason="cần ca nô của tỉnh")
     with pytest.raises(TransitionError):
