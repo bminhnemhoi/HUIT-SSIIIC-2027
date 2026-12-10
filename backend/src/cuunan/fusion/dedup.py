@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from cuunan.domain.enums import IncidentState, LocationResolution
-from cuunan.domain.models import ExtractedRequest, Incident
+from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.geo.coords import haversine_m
 from cuunan.nlp.normalize import fold, has_diacritics, jaccard, tokens
 
@@ -202,11 +202,7 @@ def merge_into(inc: Incident, req: ExtractedRequest, now: datetime) -> Incident:
     """Hợp nhất trường: lấy vị trí tốt hơn, số người lớn hơn, hợp các nhóm/nguy hiểm."""
     inc.requests = [*inc.requests, req]
     inc.report_ids = [*inc.report_ids, req.report_id]
-    better = _rank(req.location.resolution) < _rank(inc.location.resolution) or (
-        req.location.resolution == inc.location.resolution
-        and req.location.confidence > inc.location.confidence
-    )
-    if better:
+    if _better_location(req.location, inc.location):
         inc.location = req.location
     if req.people_count and (inc.people_count is None or req.people_count > inc.people_count):
         inc.people_count = req.people_count
@@ -235,6 +231,13 @@ def new_incident(req: ExtractedRequest) -> Incident:
         last_confirmed_at=req.received_at if req.reporter_is_victim else None,
         state=IncidentState.CLUSTERED,
     )
+
+
+def _better_location(new: Location, cur: Location) -> bool:
+    """Vị trí trong địa bàn luôn thắng tọa độ ngoài địa bàn; còn lại: độ phân giải, rồi độ tin cậy."""
+    if new.lat is not None and cur.lat is not None and (new.in_area is False) != (cur.in_area is False):
+        return cur.in_area is False
+    return (_rank(new.resolution), -new.confidence) < (_rank(cur.resolution), -cur.confidence)
 
 
 def _rank(res: LocationResolution) -> int:

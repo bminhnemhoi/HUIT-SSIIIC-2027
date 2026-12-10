@@ -49,6 +49,7 @@ def eligible(incidents: list[Incident]) -> list[Incident]:
         and i.triage.category in _ELIGIBLE
         and i.location.lat is not None
         and i.location.resolution != LocationResolution.KHONG_RO
+        and i.location.in_area is not False  # ngoài địa bàn: chờ người xác minh, không điều đội
         and i.assigned_team_id is None
     ]
 

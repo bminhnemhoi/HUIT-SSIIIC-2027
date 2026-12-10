@@ -32,6 +32,7 @@ from cuunan.domain.enums import (
     TeamStatus,
 )
 from cuunan.domain.models import (
+    OUT_OF_AREA_VI,
     ExtractedRequest,
     Incident,
     Location,
@@ -125,6 +126,16 @@ def make_llm_client(s: Settings) -> LlmClient | None:
 _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
+
+
+def _needs_place(loc: Location) -> str | None:
+    """Lý do sự vụ phải chờ ở NEED_INFO vì vị trí, hoặc None nếu vị trí đủ để đi tiếp."""
+    if loc.resolution == LocationResolution.KHONG_RO:
+        return "thiếu vị trí"
+    if loc.in_area is False:
+        return OUT_OF_AREA_VI
+    return None
 
 
 def _actor_ref(actor: Actor | None) -> str | None:
@@ -339,8 +350,8 @@ class CommandCenter:
             self.store.incidents[inc.incident_id] = inc
             self.store.tickets[inc.ticket_code] = inc.incident_id
             self._walk(inc, [S.NORMALISED], SYSTEM, "đã chuẩn hóa và trích xuất")
-            if req.location.resolution == LocationResolution.KHONG_RO:
-                self._walk(inc, [S.NEED_INFO], SYSTEM, "thiếu vị trí")
+            if (why := _needs_place(req.location)) is not None:
+                self._walk(inc, [S.NEED_INFO], SYSTEM, why)
             else:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
             is_new = True
@@ -351,7 +362,7 @@ class CommandCenter:
 
     def _after_new_info(self, inc: Incident, req: ExtractedRequest) -> None:
         """Tin mới gắn vào sự vụ cũ có thể mở lại hoặc gỡ chặn nó."""
-        if inc.state == S.NEED_INFO and inc.location.resolution != LocationResolution.KHONG_RO:
+        if inc.state == S.NEED_INFO and _needs_place(inc.location) is None:
             self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "người dân bổ sung vị trí")
         elif inc.state == S.REJECTED and not req.says_already_safe:
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới mâu thuẫn với quyết định bác bỏ (I6)")
@@ -629,6 +640,13 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            in_area = self.resolver.area.contains(lat, lon)
+            if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
+                area = ", ".join(self.settings.operating_provinces)
+                raise ValueError(
+                    f"{OUT_OF_AREA_VI}: điểm ghim nằm ngoài địa bàn hoạt động ({area}). Kiểm tra lại vị"
+                    " trí; sự vụ ở tỉnh khác cần chuyển cho địa phương đó."
+                )
             old = inc.location
             inc.location = Location(
                 raw_text=note or "ghim vị trí bởi người trực",
@@ -640,6 +658,8 @@ class CommandCenter:
                 old_admin_text=old.old_admin_text,
                 resolution=LocationResolution.TOA_DO,
                 confidence=0.95,
+                uncertainty_m=PIN_UNCERTAINTY_M,
+                in_area=in_area,
             )
             self.ledger.append(
                 actor_kind=actor.kind,

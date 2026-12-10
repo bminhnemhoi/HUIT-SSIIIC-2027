@@ -13,10 +13,18 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from cuunan.domain.enums import LocationResolution
+from cuunan.api import main as api
+from cuunan.dispatch import plan_dispatch
+from cuunan.domain.enums import Channel, IncidentState, LocationResolution, Priority
+from cuunan.domain.models import OUT_OF_AREA_VI, Location
 from cuunan.geo import AdminResolver, haversine_m, locate, pluscode
+from tests.conftest import T0
+from tests.test_center_flow import MSG_A
+from tests.test_dispatch import TEAM, _inc
 
+S = IncidentState
 R = LocationResolution
 DATA = Path(__file__).resolve().parents[2] / "data"
 HA_NOI = "Cứu với, 3 người mắc kẹt trên mái nhà, nước lên nhanh lắm. Vị trí 21.0285, 105.8542"
@@ -163,3 +171,105 @@ def test_plus_code_cell_size_follows_its_length():
     assert pluscode.cell_size_deg("7P4FV7Q4+") == pytest.approx((0.0025, 0.0025))
     assert pluscode.cell_size_deg("7P4F0000+") == pytest.approx((1.0, 1.0))
     assert pluscode.cell_size_deg("V7Q4+RR") == pytest.approx((0.000125, 0.000125))
+
+
+# ------------------------------------------------------------------ luồng: không điều đội ra ngoài địa bàn
+
+
+def _reasons(center, incident_id: str) -> list[str]:
+    return [
+        e.payload.get("reason", "")
+        for e in center.ledger.for_incident(incident_id)
+        if e.action.startswith("STATE:")
+    ]
+
+
+def test_out_of_area_report_waits_for_a_human_and_is_never_proposed(center):
+    r = center.ingest(HA_NOI, Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    assert inc.state == S.NEED_INFO
+    assert inc.location.in_area is False
+    assert OUT_OF_AREA_VI in _reasons(center, r.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1  # vẫn là P1: người trực thấy ngay, I4 vẫn đếm giờ
+    assert "R_NGOAI_DIA_BAN" in inc.triage.rule_hits
+    assert OUT_OF_AREA_VI in inc.triage.rationale_vi
+    assert inc.triage.actionability == 0.0
+    assert "HOI_VI_TRI" in [m.template_id for m in center.store.outbox]
+    plan = center.propose_dispatch()
+    assert r.incident_id not in {a["incident_id"] for a in plan["assignments"]}
+    assert r.incident_id not in plan["unassigned"]
+    assert center.ledger.verify()
+
+
+def test_solver_never_takes_an_out_of_area_incident():
+    far = _inc("P1", 21.0285, 105.8542)
+    far.location = Location(lat=21.0285, lon=105.8542, resolution=R.TOA_DO, confidence=0.9, in_area=False)
+    plan = plan_dispatch([far], [TEAM], T0)
+    assert (plan.assignments, plan.unassigned) == ([], [])
+
+
+def test_in_area_follow_up_reopens_an_out_of_area_report(center):
+    a = center.ingest(HA_NOI, Channel.SMS, phone="0900000201")
+    b = center.ingest(
+        "Em gửi nhầm vị trí, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa", Channel.SMS, phone="0900000201"
+    )
+    assert b.merged
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.location.in_area is True
+    assert inc.location.commune_name == "Xã Hòa Thịnh"
+    assert inc.state == S.TRIAGED
+    assert center.propose_dispatch()["assignments"][0]["incident_id"] == a.incident_id
+
+
+def test_out_of_area_follow_up_never_replaces_an_in_area_location(center):
+    a = center.ingest(MSG_A, Channel.SMS, phone="0900000202")
+    before = center.incident(a.incident_id).location
+    b = center.ingest("nhà em ở 21.0285, 105.8542 nhé", Channel.SMS, phone="0900000202")
+    assert b.merged
+    inc = center.incident(a.incident_id)
+    assert inc.location == before
+    assert inc.state == S.TRIAGED
+
+
+def test_operator_pin_outside_the_area_is_refused(center, operator):
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
+    with pytest.raises(ValueError, match="ngoài địa bàn"):
+        center.set_location(r.incident_id, 21.0285, 105.8542, operator)
+    inc = center.incident(r.incident_id)
+    assert inc.location.lat is None
+    assert inc.state == S.NEED_INFO
+
+
+def test_operator_pin_inside_the_area_has_a_pin_radius(center, operator):
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
+    view = center.set_location(r.incident_id, 12.8901, 109.2602, operator)
+    assert view["location"]["uncertainty_m"] == 30
+    assert view["location"]["in_area"] is True
+
+
+# ------------------------------------------------------------------ API và CAP
+
+
+@pytest.fixture
+def client(settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def test_incident_views_carry_radius_and_area_verdict(client):
+    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    loc = client.get(f"/api/incidents/{iid}").json()["location"]
+    assert loc["in_area"] is True
+    assert loc["uncertainty_m"] > 3_000  # tâm xã: cỡ cả xã dù nhãn là thôn
+    far = client.post("/api/messages", json={"text": HA_NOI}).json()
+    assert far["state"] == "NEED_INFO"
+    row = next(r for r in client.get("/api/incidents").json() if r["incident_id"] == far["incident_id"])
+    assert (row["location"]["in_area"], row["location"]["uncertainty_m"]) == (False, 50)
+    pin = {"lat": 21.0285, "lon": 105.8542}
+    headers = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+    r = client.post(f"/api/incidents/{far['incident_id']}/location", json=pin, headers=headers)
+    assert r.status_code == 409
+    assert "ngoài địa bàn" in r.json()["detail"]

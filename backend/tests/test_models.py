@@ -92,6 +92,15 @@ class TestExtractedRequest:
         assert "location" in r.missing_fields
         assert "contact" in r.missing_fields
 
+    def test_out_of_area_location_counts_as_missing(self):
+        """F01 tiêu chí 3: tọa độ ngoài địa bàn thì hỏi lại người dân, như khi chưa có vị trí."""
+        far = Location(
+            lat=21.0285, lon=105.8542, resolution=LocationResolution.TOA_DO, confidence=0.9, in_area=False
+        )
+        assert "location" in self._req(location=far).missing_fields
+        near = far.model_copy(update={"lat": 12.89, "lon": 109.26, "in_area": True})
+        assert "location" not in self._req(location=near).missing_fields
+
     def test_hazards_required(self):
         with pytest.raises(ValidationError):
             self._req(hazards=[])

@@ -34,7 +34,7 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import Incident, TriageDecision
+from cuunan.domain.models import OUT_OF_AREA_VI, Incident, TriageDecision
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -184,6 +184,8 @@ def actionability(i: Incident) -> float:
         LocationResolution.XA: 0.3,
         LocationResolution.KHONG_RO: 0.0,
     }[i.location.resolution]
+    if i.location.in_area is False:
+        a = 0.0  # đội xã không tới được tọa độ ngoài địa bàn; chỉ còn gọi lại để xác minh
     if any(r.contact_ref for r in i.requests):
         a += 0.3
     return round(min(a, 1.0), 2)
@@ -212,6 +214,8 @@ def triage(
         extra.append("R_TIN_LAN_TRUYEN")
     if i.location.resolution == LocationResolution.KHONG_RO:
         extra.append("R_THIEU_VI_TRI")
+    elif i.location.in_area is False:
+        extra.append("R_NGOAI_DIA_BAN")
     only_supplies = set(i.hazards) == {H.THIEU_NHU_YEU_PHAM}
     if only_supplies:
         extra.append("R_CHI_NHU_YEU_PHAM")
@@ -248,7 +252,9 @@ def triage(
         lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
     elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
-    if i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
+    if i.location.in_area is False:
+        lines.append(f"{OUT_OF_AREA_VI}: tọa độ nằm ngoài tỉnh đang trực nên không đề xuất điều đội.")
+    elif i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
         lines.append(
             f"Vị trí mới ở cấp {'thôn' if i.location.resolution == LocationResolution.THON_TO else 'xã'}: gọi lại để chốt nhà."
         )

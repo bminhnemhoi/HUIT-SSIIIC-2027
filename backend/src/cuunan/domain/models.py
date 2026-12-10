@@ -143,8 +143,9 @@ class ExtractedRequest(Strict):
 
     @model_validator(mode="after")
     def _semantic(self) -> ExtractedRequest:
-        if self.location.resolution == LocationResolution.KHONG_RO and "location" not in self.missing_fields:
-            self.missing_fields.append("location")
+        no_place = self.location.resolution == LocationResolution.KHONG_RO or self.location.in_area is False
+        if no_place and "location" not in self.missing_fields:
+            self.missing_fields.append("location")  # ngoài địa bàn thì hỏi lại, như khi chưa có vị trí
         if self.contact_ref is None and "contact" not in self.missing_fields:
             self.missing_fields.append("contact")
         if self.says_already_safe and Hazard.MAC_KET in self.hazards and self.reporter_is_victim:
