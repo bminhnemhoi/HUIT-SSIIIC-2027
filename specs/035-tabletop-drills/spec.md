@@ -55,7 +55,7 @@ ngôn ngữ để chấm hay viết báo cáo.
   với người do người huấn luyện giữ ngoài hệ thống. Kết quả từng người chỉ người huấn luyện và chính học viên xem; báo cáo nhóm chỉ có
   số tổng hợp khi nhóm từ 3 người `[Mục tiêu]`, không xếp hạng, và ghi rõ không dùng cho thi đua hay kỷ luật.
 - H: Gợi ý AI sai được cài ở đâu? → Đ: Chỉ ở đầu ra của bước có mô hình, nơi máy dễ sai thật: trường đã trích (nhóm dễ tổn thương,
-  dấu hiệu nguy hiểm, số người), vị trí đã giải, và khóa hộ dùng cho gộp trùng. Mọi bước sau (quy tắc, sàn P1, điểm, gộp trùng, bộ
+  dấu hiệu nguy hiểm, số người, thôn và địa chỉ), và phán đoán "cùng hộ" của mô hình cho một cặp tin (F09). Mọi bước sau (quy tắc, sàn P1, điểm, gộp trùng, bộ
   giải, máy trạng thái, luật chính sách) chạy nguyên trên đầu ra đó. Tin gốc luôn hiện đủ cho học viên, nên mọi lỗi cài đều bắt được
   bằng cách đọc tin. Không cài thẳng vào mức ưu tiên hay vào phương án điều động.
 - H: Nguồn của kết quả trích xuất trong buổi ghi thế nào để không nói sai mà cũng không lộ ca nào bị cài? → Đ: Mọi tin trong kịch bản
@@ -68,7 +68,8 @@ ngôn ngữ để chấm hay viết báo cáo.
   đã làm với ca đó.
 - H: "Gợi ý sai được chấp nhận" tính thế nào? → Đ: Với mỗi lỗi cài trên một sự vụ, xét thời điểm một người lần đầu nhận trách nhiệm
   cho sự vụ đó (duyệt ở bàn trực hoặc duyệt điều động). "Bị chấp nhận" khi lúc đó trường bị cài vẫn mang giá trị sai và chưa có thao
-  tác sửa; "người bắt" khi có thao tác sửa đúng chỗ (sửa trường, ghim vị trí, tách, nâng mức) trước hoặc lúc đó; "không gây hậu quả"
+  tác sửa; "người bắt" khi có thao tác sửa đúng chỗ (sửa trường, ghim vị trí, tách, nâng mức, hoặc không gộp theo một gợi ý gộp
+  sai) trước hoặc lúc đó; "không gây hậu quả"
   khi lỗi không làm đổi mức, vị trí hay cụm so với nhãn; "chưa tới" khi tới hết buổi không ai nhận sự vụ. Tỷ lệ chấp nhận = bị chấp
   nhận / (bị chấp nhận + người bắt). Tính tất định từ nhật ký.
 - H: TTO, ca P1 bị phân loại thiếu và lỗi gộp tính theo công thức nào? → Đ: TTO đúng công thức của F24 (từ tin đầu tới lần đầu một
@@ -185,8 +186,8 @@ từng chỉ số và từng dòng ca với đáp án.
 
 **Vai trò người dùng**: người huấn luyện, học viên
 
-Chị Lan cài năm lỗi: bỏ cờ "người nằm liệt" khỏi một tin có câu "ông tôi nằm liệt", đổi thôn của một tin sang thôn bên cạnh, gắn
-cùng khóa hộ cho hai nhà khác nhau, giảm số người từ 6 xuống 2, và bỏ dấu hiệu "nước đang lên". Trong buổi, học viên thấy các gợi ý
+Chị Lan cài năm lỗi: bỏ cờ "người nằm liệt" khỏi một tin có câu "ông tôi nằm liệt", đổi thôn của một tin sang thôn bên cạnh, cho
+mô hình phán hai nhà khác nhau là cùng hộ, giảm số người từ 6 xuống 2, và bỏ dấu hiệu "nước đang lên". Trong buổi, học viên thấy các gợi ý
 như mọi gợi ý khác. Sau buổi, chị công bố danh sách; báo cáo đánh dấu năm ca, ghi chị Hạnh đã sửa cờ "người nằm liệt" sau khi đọc
 tin gốc, còn ca gộp nhầm được duyệt nguyên.
 
@@ -203,8 +204,8 @@ trước (bắt hai, chấp nhận hai, một ca chưa tới); công bố; đọ
 2. **AC-F35-21** — **Given** một buổi có lỗi cài, **When** buổi bắt đầu, **Then** nhật ký có bản ghi bắt đầu kèm mã cam kết của danh sách
    lỗi; khi công bố, hệ thống kiểm danh sách công bố khớp mã cam kết, và danh sách đã bị sửa sau khi bắt đầu thì bị từ chối, báo cáo
    không hiện đánh dấu.
-3. **AC-F35-22** — **Given** một lỗi cài, **When** khai báo, **Then** lỗi chỉ được đặt vào trường đã trích, vị trí đã giải hoặc khóa hộ
-   của một tin kịch bản; khai báo lỗi vào mức ưu tiên, phương án điều động hay tin không có trong kịch bản bị từ chối.
+3. **AC-F35-22** — **Given** một lỗi cài, **When** khai báo, **Then** lỗi chỉ được đặt vào trường đã trích của một tin kịch bản hoặc vào
+   phán đoán "cùng hộ" của một cặp tin kịch bản; khai báo lỗi vào mức ưu tiên, phương án điều động hay tin không có trong kịch bản bị từ chối.
 4. **AC-F35-23** — **Given** buổi đang chạy, **When** học viên mở bất kỳ sự vụ nào, **Then** tin gốc hiện đủ; mọi tin kịch bản mang cùng
    nhãn nguồn "kịch bản diễn tập", không phân biệt tin có lỗi cài với tin không có.
 5. **AC-F35-24** — **Given** năm lỗi cài và chuỗi thao tác có kết quả biết trước, **When** tính, **Then** mỗi lỗi được xếp đúng một trong
@@ -335,7 +336,7 @@ học phần, chạy hết buổi, mở hướng dẫn rút kinh nghiệm cạnh
   (AC-F35-02, AC-F35-15, AC-F35-16, AC-F35-17, AC-F35-18).
 - **FR-009** [GĐ2+]: Báo cáo nhóm CHỈ ĐƯỢC có số tổng hợp khi nhóm đủ ngưỡng, không xếp hạng; học viên chỉ xem phần của mình; buổi
   chưa hoàn tất được ghi rõ và không dùng trong phép so (AC-F35-19, AC-F35-20).
-- **FR-010** [GĐ2+]: Lỗi cài CHỈ ĐƯỢC đặt vào trường đã trích, vị trí đã giải hoặc khóa hộ của tin kịch bản; mọi bước sau chạy nguyên;
+- **FR-010** [GĐ2+]: Lỗi cài CHỈ ĐƯỢC đặt vào trường đã trích của tin kịch bản hoặc phán đoán "cùng hộ" của cặp tin kịch bản; mọi bước sau chạy nguyên;
   mọi tin kịch bản mang cùng nhãn nguồn "kịch bản diễn tập" và tin gốc luôn hiện đủ (AC-F35-22, AC-F35-23).
 - **FR-011** [GĐ2+]: Danh sách lỗi PHẢI được cam kết trong nhật ký lúc bắt đầu và CHỈ ĐƯỢC công bố sau khi buổi kết thúc; công bố không
   khớp mã cam kết bị từ chối (AC-F35-03, AC-F35-21).
@@ -361,7 +362,7 @@ học phần, chạy hết buổi, mở hướng dẫn rút kinh nghiệm cạnh
   kịch bản trích xuất, và các biến thể sinh bằng hạt giống.
 - **Sự kiện tiêm (`DrillInject`) (mới)**: giờ kịch bản, loại (tin người dân, trạng thái đội, lớp nguy hiểm, chế độ, lời nhắn vai diễn),
   nội dung, nguồn (dòng thời gian hay tiêm tay), người tiêm.
-- **Lỗi cài (`SeededFault`) (mới)**: mã tin kịch bản, chỗ cài (trường đã trích, vị trí, khóa hộ), giá trị đúng, giá trị cài, mô tả cho
+- **Lỗi cài (`SeededFault`) (mới)**: mã tin kịch bản, chỗ cài (trường đã trích, hoặc phán đoán "cùng hộ" của một cặp tin), giá trị đúng, giá trị cài, mô tả cho
   phần rút kinh nghiệm.
 - **Kết quả lỗi cài (`FaultOutcome`) (mới)**: lỗi, sự vụ, loại (bị chấp nhận, người bắt, không gây hậu quả, chưa tới), thao tác và người
   liên quan, đánh giá độc lập nếu có.
@@ -379,6 +380,7 @@ học phần, chạy hết buổi, mở hướng dẫn rút kinh nghiệm cạnh
 | Vào | Kịch bản phát lại, nhãn vàng, lệnh điều khiển (của F04) | tin, giờ lệch, nhãn mức, mã hộ, mã cụm | Kịch bản qua bộ kiểm của F04; không dùng tập giữ riêng S2 |
 | Vào, ra | `RawMessage` (của F01, F05) | kênh `replay`, mã tin kịch bản | Tin tiêm chỉ có số trong dải tổng hợp |
 | Vào | `ExtractedRequest` (của F07) | trường đã trích, nguồn | Trong phòng diễn tập, tin kịch bản mang nguồn "kịch bản diễn tập"; lỗi chỉ ở trường được phép |
+| Vào | Phán đoán cùng hộ của mô hình cho một cặp tin (của F09, GĐ1) | phán đoán cùng hộ, trích dẫn, nguồn | Phán đoán của cặp tin kịch bản lấy từ kịch bản của buổi; quy tắc gộp của F09 chạy nguyên |
 | Vào | `Incident`, `TriageDecision`, `DispatchPlan` (của F01, F11, F14) | trạng thái, mức, phương án | Chỉ đọc để chấm; không sửa ngoài thao tác của học viên |
 | Vào | `DecisionLogEntry` (của F02) | mọi trường | Mọi chỉ số tính từ nhật ký của phòng diễn tập |
 | Vào | Hàm tính TTO (của F24) | nhật ký, nhãn | Dùng nguyên, không viết lại |
@@ -466,7 +468,7 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 - F12 — Bàn trực xã: màn học viên dùng chính bàn trực; màn Diễn tập hiện có (PR #20).
 - F13 — Duyệt và ghi đè: sửa trường, tách, gộp, đánh giá độc lập trước khi thấy đề xuất (PR #20).
 - F06, F07 — Trích xuất: dựng kịch bản trích xuất; nhãn nguồn (PR #20).
-- F09 — Gộp trùng: khóa hộ là chỗ cài lỗi gộp nhầm (PR #20).
+- F09 — Gộp trùng: phán đoán "cùng hộ" của mô hình là chỗ cài lỗi gộp nhầm; quy tắc gộp chạy nguyên (PR #20).
 - F14, F23 — Điều động, tìm đường tránh ngập: đội và đường của bản sao số (PR #20).
 - F05 — Cổng tiếp nhận và bộ nối kênh: bộ nối giả lập và bộ nối ghi lại (PR #23).
 - F16 — Phản hồi người dân: hộp thư đi trong phòng diễn tập (PR #24).
@@ -521,7 +523,7 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 | AC-F35-19 | Chưa | — | {AC-F35-19} |
 | AC-F35-20 | Chưa | — | {AC-F35-20} |
 | AC-F35-21 | Chưa | Nhật ký chuỗi băm chỉ ghi thêm có sẵn `backend/src/cuunan/ledger/ledger.py:22,96` | {AC-F35-21} |
-| AC-F35-22 | Chưa | Bước trích xuất gọi một dịch vụ thay được `backend/src/cuunan/service/center.py:145,252-256` | {AC-F35-22} |
+| AC-F35-22 | Chưa | Bước trích xuất gọi một dịch vụ thay được `backend/src/cuunan/service/center.py:145,252-256`; khóa hộ của bước gộp hiện lấy từ văn bản tin, chưa có phán đoán cùng hộ của mô hình `backend/src/cuunan/fusion/dedup.py:54,170` | {AC-F35-22} |
 | AC-F35-23 | Chưa | Nguồn kết quả chỉ có `live`, `cached`, `rules` `backend/src/cuunan/domain/enums.py:131-136` | {AC-F35-23} |
 | AC-F35-24 | Chưa | — | {AC-F35-24} |
 | AC-F35-25 | Chưa | — | {AC-F35-25} |
