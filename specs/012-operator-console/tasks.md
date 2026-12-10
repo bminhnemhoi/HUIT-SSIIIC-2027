@@ -203,12 +203,35 @@ nhóm chọn chỉ trình bày trên slide thì phase này giữ ở GĐ1; nếu
 
 ---
 
-## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+## Phase 9: User Story 7 — Thao tác nhanh bằng bàn phím, tiếp cận được, chịu tải đêm lũ [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: phím tắt có kiểm thử và có bảng hướng dẫn; không vi phạm khả năng tiếp cận nặng; hàng đợi và bản đồ
+mượt với 2.000 sự vụ mà P1 mới không bị chậm.
+
+**Kiểm thử độc lập**: `cd web && pnpm test:e2e -- operator-console-mock accessibility console-load`
+
+### Kiểm thử (viết trước)
+
+- [ ] T061 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "phim tat": J/K theo thứ tự đang hiển thị kể cả khi lọc, "/" vào ô tìm, Esc hủy ghim, "?" mở bảng phím tắt và Esc trả tiêu điểm, phím gõ bình thường trong ô nhập (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ, xanh sau T063
+- [ ] T062 [P] [US7] [GĐ1] [Vai E] [~1,5h] Kiểm thử trình duyệt ca "kha nang tiep can": quét tự động ba vùng với dữ liệu đủ mức bằng @axe-core/playwright (MPL-2.0, chỉ dùng khi kiểm thử; tools/check_licenses.py sẽ cảnh báo MPL nên cần Vai A duyệt và ghi vào phần Phụ thuộc của docs/KHAI-BAO-SU-DUNG-AI.md); mỗi mức có nhãn chữ ở hàng đợi và bản đồ; đi hết nút bằng Tab (đỏ) — web/e2e/accessibility.spec.ts (mới), web/package.json — DoD: đỏ, xanh sau T056
+- [ ] T064 [P] [US7] [GĐ1] [Vai E] [~2h] Kiểm thử chịu tải ca "chiu tai": máy chủ giả lập trả 2.000 sự vụ và đẩy sự kiện ở nhịp phát lại 60x; đo INP và tác vụ dài khi cuộn, bấm J/K, kéo bản đồ; kiểm P1 mới hiện trong ngưỡng của AC-F12-01 (đỏ) — web/e2e/console-load.spec.ts (mới), web/e2e/fixtures/console.ts — DoD: đỏ, xanh sau T065 và T066; số đo ghi vào quickstart.md
+
+### Cài đặt
+
+- [ ] T063 [US7] [GĐ1] [Vai D] [~1h] Bảng phím tắt mở bằng "?", tiếng Việt, đóng bằng Esc và trả tiêu điểm về chỗ cũ; J/K đi theo danh sách đang hiển thị sau lọc — web/src/components/console/desk-view.tsx, web/src/components/console/shortcut-help.tsx (mới) — DoD: T061 xanh
+- [ ] T065 [US7] [GĐ1] [Vai D] [~3h] Hàng đợi chỉ vẽ dòng trong khung nhìn (danh sách ảo); dòng đang chọn luôn có trong cây trang để aria-activedescendant còn trỏ đúng; J/K cuộn tới ca được chọn — web/src/components/console/queue.tsx — DoD: T061 vẫn xanh, T062 không thêm vi phạm, phần cuộn của T064 đạt mục tiêu
+- [ ] T066 [US7] [GĐ1] [Vai D] [~2h] Gộp sự kiện dồn dập thành một lần cập nhật mỗi khung hình, cập nhật nguồn dữ liệu bản đồ một lần mỗi lô; sự kiện tạo mới hoặc nâng lên P1 đi đường nhanh, không chờ lô — web/src/lib/events.tsx, web/src/components/map/incident-map.tsx — DoD: T064 xanh; ca "tre cap nhat" của T014 vẫn đạt ngưỡng AC-F12-01
+
+**Điểm dừng**: User Story 7 chạy được và kiểm được độc lập.
+
+---
+
+## Phase 10: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T053 [GĐ0] [Vai A] [~0,5h] Khai báo AI cho bản nháp spec F12 và phần mã GĐ0 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/012-operator-console và các tệp mã GĐ0 của F12
 - [ ] T054 [GĐ0] [Vai E] [~1h] Diễn tập rút mạng theo quickstart.md trên laptop demo; ghi số đo SC-001, SC-002, SC-006; cập nhật bảng Hiện trạng của spec — specs/012-operator-console/quickstart.md — DoD: kết quả ghi vào quickstart.md và mục Hiện trạng của spec.md trước 16:00 11/12
 - [ ] T055 [GĐ1] [Vai E] [~2h] Chạy kiểm thử trình duyệt trong CI (phối hợp F27), dùng máy chủ giả lập để không cần máy chủ thật — .github/workflows/ci.yml — DoD: job e2e chạy operator-console-mock.spec.ts trên mỗi PR
-- [ ] T056 [GĐ1] [Vai D] [~2h] Khả năng tiếp cận: hàng đợi không lồng nút trong listbox, tương phản chữ đạt mức AA, mức trên bản đồ có chữ chứ không chỉ có màu — web/src/components/console/queue.tsx, web/src/components/map/incident-map.tsx — DoD: công cụ kiểm khả năng tiếp cận của trình duyệt không còn lỗi nghiêm trọng
+- [ ] T056 [GĐ1] [Vai D] [~2h] Khả năng tiếp cận: hàng đợi không lồng nút trong listbox, tương phản chữ đạt mức AA, mức trên bản đồ có chữ chứ không chỉ có màu — web/src/components/console/queue.tsx, web/src/components/map/incident-map.tsx — DoD: công cụ kiểm khả năng tiếp cận của trình duyệt không còn lỗi nghiêm trọng; T062 xanh
 - [ ] T057 [GĐ1] [Vai D] [~1,5h] Nhãn vị trí "ngoài địa bàn, hỏi lại" và "vị trí ứng viên" trên bảng chi tiết, làm sau khi F08 và nhánh feat/goong-geo vào — web/src/components/console/incident-detail.tsx — DoD: hiện đúng nhãn với dữ liệu giả lập; trình duyệt không gọi dịch vụ ngoài
 - [ ] T058 [GĐ1] [Vai D] [~1h] Nhãn nguồn lớp ngập theo thuộc tính source của từng vùng (dữ liệu tổng hợp hoặc EMSR848) khi F10 thêm lớp thật — web/src/components/map/incident-map.tsx — DoD: chú giải và ô thông tin ghi đúng nguồn với cả hai loại vùng
 - [ ] T059 [GĐ1] [Vai B] [~1,5h] Danh tính trên luồng sự kiện và các điểm đọc nếu F26 chọn đòi danh tính — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — DoD: luồng không có danh tính bị từ chối; bàn trực vẫn nối được
@@ -268,8 +291,9 @@ Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm v
 
 ### GĐ1 (13/12 → 07/01)
 
-Tổng 39h: Vai A 0,5h, Vai B 15h, Vai D 14h, Vai E 9,5h. Thứ tự: khung giả lập và các phần lùi từ GĐ0
-trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát hộ sau khi nhóm chốt #13 mục 11, thẻ chuyển giao cuối.
+Tổng 49,5h: Vai A 0,5h, Vai B 15h, Vai D 20h, Vai E 14h. Thứ tự: khung giả lập và các phần lùi từ GĐ0
+trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát hộ sau khi nhóm chốt #13 mục 11, thẻ chuyển giao, rồi
+phím tắt, khả năng tiếp cận và chịu tải (User Story 7) trước buổi tổng duyệt Chung kết.
 
 - T016 · Vai E · ~2h · khung máy chủ giả lập và ba ca nối lại, quá hạn, thứ tự (đỏ)
 - T015 · Vai B · ~0,5h · kiểm sự kiện chào phiên (đỏ)
@@ -296,6 +320,12 @@ trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát 
 - T051 · Vai B · ~2h · bảng luật nơi nhận, lệnh ghi nhận
 - T052 · Vai D · ~2h · thẻ chuyển giao
 - T056 · Vai D · ~2h · khả năng tiếp cận
+- T061 · Vai E · ~1h · kiểm thử phím tắt (đỏ)
+- T062 · Vai E · ~1,5h · kiểm thử khả năng tiếp cận tự động (đỏ)
+- T064 · Vai E · ~2h · kiểm thử chịu tải 2.000 sự vụ (đỏ)
+- T063 · Vai D · ~1h · bảng phím tắt, J/K theo danh sách đã lọc
+- T065 · Vai D · ~3h · hàng đợi danh sách ảo
+- T066 · Vai D · ~2h · gộp sự kiện theo khung hình, P1 đi đường nhanh
 - T057 · Vai D · ~1,5h · nhãn ngoài địa bàn và vị trí ứng viên (sau F08 và nhánh feat/goong-geo)
 - T058 · Vai D · ~1h · nhãn nguồn lớp ngập theo từng vùng (sau F10)
 - T059 · Vai B · ~1,5h · danh tính trên luồng sự kiện (nếu F26 đòi)
@@ -325,6 +355,9 @@ trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát 
 | AC-F12-18 | `backend/tests/test_household_review.py::test_review_queue_order_vulnerable_first`, `backend/tests/test_household_review.py::test_household_never_creates_incident`; `web/e2e/household-review.spec.ts` | T043, T044, T045, T046, T047, T048 |
 | AC-F12-19 | `backend/tests/test_household_review.py::test_safe_status_expires_to_lost_contact`, `backend/tests/test_household_review.py::test_coverage_counts_known_over_flood_zone`; `web/e2e/household-review.spec.ts` | T043, T044, T045, T046, T047, T048 |
 | AC-F12-20 | `backend/tests/test_handoff.py::test_handoff_suggests_agency_by_hazard`, `backend/tests/test_handoff.py::test_handoff_record_is_human_only_and_logged_once`; `web/e2e/operator-console-mock.spec.ts` (ca "the chuyen giao") | T049, T050, T051, T052 |
+| AC-F12-21 | `web/e2e/operator-console-mock.spec.ts` (ca "phim tat") | T061, T063 |
+| AC-F12-22 | `web/e2e/accessibility.spec.ts` (ca "kha nang tiep can") | T062, T056 |
+| AC-F12-23 | `web/e2e/console-load.spec.ts` (ca "chiu tai") | T064, T065, T066 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -340,7 +373,9 @@ trước (tuần 13/12–20/12), lọc nhiều xã tiếp theo, hàng rà soát 
   - T057 chờ F08 và nhánh feat/goong-geo;
   - T059 chờ câu trả lời của F26 về danh tính khi đọc;
   - T055 làm cùng người giữ F27.
-- GĐ1: T016 (khung giả lập) đứng trước T031, T039, T050; User Story 5 chờ nhóm chốt #13 mục 11.
+- GĐ1: T016 (khung giả lập) đứng trước T031, T039, T050, T061, T062, T064; User Story 5 chờ nhóm chốt #13 mục 11.
+- User Story 7: T066 sửa cùng tệp với T019 và T023 nên làm sau hai việc đó; T065 làm sau T020 và T021 (cùng tệp
+  hàng đợi); T062 cần Vai A duyệt phụ thuộc MPL trước khi gộp.
 
 ## Ví dụ chạy song song (Parallel Example)
 

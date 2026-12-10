@@ -142,7 +142,7 @@ này không chạy bộ kiểm thử, nhiều AC đã có mã vẫn ghi "Một p
 | F09 | `009-dedup-clustering/` | GĐ0 + GĐ1 | 0 / 8 / 15 | 26 (24h) | 24 (32h) | Rà độc lập: cần trưởng nhóm xem (Q1–Q7; cổng CC-08 `VI PHẠM`) |
 | F10 | `010-evidence-credibility/` | GĐ0 + GĐ1 | 1 / 8 / 12 | 20 (13,5h) | 29 (45,5h) | Đã rà, xem checklist; chờ Vai A |
 | F11 | `011-triage-scoring/` | GĐ0 + GĐ1 | 2 / 6 / 7 | 14 (9h) | 19 (28h) | Rà độc lập: cần trưởng nhóm xem (θ1, tin chia sẻ lại) |
-| F12 | `012-operator-console/` | GĐ0 + GĐ1 | 1 / 13 / 6 | 21 (19,5h) | 29 (38h) | Rà độc lập: đạt sau khi sửa; cổng CC-11 `VI PHẠM` chờ Vai A |
+| F12 | `012-operator-console/` | GĐ0 + GĐ1 | 1 / 15 / 7 | 21 (19,5h) | 35 (48,5h) | Rà độc lập: đạt sau khi sửa; cổng CC-11 `VI PHẠM` chờ Vai A; Tiến thêm User Story 7 (phím tắt, khả năng tiếp cận, chịu tải) |
 | F13 | `013-human-review-override/` | GĐ0 + GĐ1 | 4 / 8 / 16 | 13 (8,5h) | 36 (50h) | Đã rà, xem checklist; chờ Vai A |
 | F14 | `014-dispatch-proposal/` | GĐ0 + GĐ1 | 0 / 9 / 11 | 13 (11h) | 26 (40,5h) | Đã rà, xem checklist; chờ Vai A |
 | F15 | PR #8 | GĐ0 + GĐ1 | 2 / 6 / 11 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |
@@ -159,7 +159,7 @@ này không chạy bộ kiểm thử, nhiều AC đã có mã vẫn ghi "Một p
 | F26 | PR #11 | GĐ0 + GĐ1 | 1 / 4 / 13 | Chưa có tasks.md | Chưa có tasks.md | Góp ý PR: cần sửa trước khi duyệt |
 | F27 | `027-deploy-ci/` | GĐ0 + GĐ1 | 0 / 12 / 8 | 16 (16h) | 17 (20h) | Rà độc lập: đạt sau khi sửa |
 | F28 | `028-transparency-pack/` | GĐ1 | 0 / 8 / 12 | 3 (2,5h) | 39 (54h) | Đã rà, xem checklist; chờ Vai A |
-| **21 thư mục ở nhánh này** | | | **26 / 167 / 246** | **296 (238,5h)** | **578 (961,5h)** | |
+| **21 thư mục ở nhánh này** | | | **26 / 169 / 247** | **296 (238,5h)** | **584 (972h)** | |
 
 Giờ việc còn mở theo vai (lệnh `--summary`, 21 thư mục ở nhánh này):
 
@@ -168,8 +168,8 @@ Giờ việc còn mở theo vai (lệnh `--summary`, 21 thư mục ở nhánh n�
 | Vai A | 13h | 39h |
 | Vai B | 59h | 288h |
 | Vai C | 48h | 277,5h |
-| Vai D | 29,5h | 124h |
-| Vai E | 89h | 233h |
+| Vai D | 29,5h | 130h |
+| Vai E | 89h | 237,5h |
 | **Tổng** | **238,5h** | **961,5h** |
 
 ## 4. Bảng việc trước 16:00 ngày 11/12

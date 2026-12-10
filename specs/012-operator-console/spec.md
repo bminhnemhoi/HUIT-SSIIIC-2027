@@ -220,6 +220,30 @@ tổng đài khẩn cấp để GĐ2+ (F36), còn GĐ1 chỉ có thẻ và nhậ
 
 ---
 
+### User Story 7 — Thao tác nhanh bằng bàn phím, tiếp cận được, chịu tải đêm lũ [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: cán bộ trực bàn xã (`truc_xa`), người chỉ huy (`chi_huy`)
+
+Đêm lũ, cán bộ trực xử lý hàng trăm sự vụ liền tay trong nhiều giờ. Mỗi lần rời bàn phím để tìm chuột là chậm thêm và
+mỏi thêm. Bàn trực đã có phím J/K (ca kế tiếp, ca trước), "/" (vào ô tìm), G (ghim vị trí) và Esc (hủy ghim), nhưng
+chưa có kiểm thử và chưa có chỗ nào cho người dùng biết các phím này. Bàn trực cũng phải dùng được với người đọc màn
+hình hay người phân biệt màu kém, và không được đơ khi kịch bản lớn của Chung kết (S3 bão Yagi, S4 ngập TP.HCM) đẩy
+hàng nghìn sự vụ vào cùng lúc.
+
+**Vì sao ưu tiên này**: hàng đợi đơ đúng lúc tin dồn về là hỏng đúng điều sản phẩm hứa: không để ca nào nằm chờ vì
+không ai kịp đọc. Mức Trung bình vì S1 của Vòng Loại chỉ vài chục sự vụ; tải lớn chỉ có ở các kịch bản Chung kết.
+
+**Kiểm thử độc lập**: kiểm thử trình duyệt với máy chủ giả lập: thao tác bằng phím, quét khả năng tiếp cận tự động,
+nạp 2.000 sự vụ ở nhịp phát lại 60x rồi đo độ trễ tương tác.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F12-21** — **Given** bàn trực có dữ liệu và con trỏ không nằm trong ô nhập, **When** cán bộ bấm J hoặc K, **Then** ca kế tiếp hoặc ca trước theo đúng thứ tự đang hiển thị (kể cả khi đang lọc) được chọn và bảng bằng chứng đổi theo; bấm "/" thì con trỏ vào ô tìm; bấm Esc khi đang ghim thì hủy ghim; bấm "?" thì hiện bảng phím tắt bằng tiếng Việt, Esc đóng bảng và trả tiêu điểm về chỗ cũ; khi con trỏ ở ô nhập thì các phím này gõ chữ bình thường.
+2. **AC-F12-22** — **Given** bàn trực có đủ P1, `CHO_NGUOI_DUYET`, P2, P3 và một ca P1 quá hạn, **When** chạy công cụ quét khả năng tiếp cận tự động trên cả ba vùng, **Then** không có vi phạm mức nghiêm trọng hoặc nặng; mỗi mức ưu tiên có nhãn chữ chứ không chỉ có màu, ở hàng đợi lẫn trên bản đồ; hàng đợi là danh sách có tên đọc được; mọi nút và ô nhập tới được bằng phím Tab và có viền tiêu điểm nhìn thấy.
+3. **AC-F12-23** — **Given** 2.000 sự vụ đang mở và máy chủ đẩy sự kiện ở nhịp tương đương phát lại 60x, **When** cán bộ cuộn hàng đợi, chọn ca bằng J/K và kéo bản đồ, **Then** độ trễ tương tác (INP) ≤ 200 ms và không tác vụ nào chặn luồng giao diện quá 200 ms `[Mục tiêu]`; mọi P1 vẫn đứng đầu hàng đợi, một ca P1 mới vẫn hiện trong ngưỡng của AC-F12-01, và bộ đếm khớp số của máy chủ.
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - **Tin không dấu, teencode, tên đơn vị hành chính cũ**: bảng bằng chứng hiện nguyên văn và tên xã mới kèm "Tên cũ
@@ -311,6 +335,14 @@ tổng đài khẩn cấp để GĐ2+ (F36), còn GĐ1 chỉ có thẻ và nhậ
 - **FR-019** [GĐ1]: Bảng chi tiết PHẢI gợi ý nơi nhận theo loại nguy hiểm bằng bảng luật cố định và dựng thẻ chuyển
   giao có nút gọi. Khi cán bộ bấm "Đã chuyển", hệ thống PHẢI ghi đúng một bản ghi nhật ký mang mã người; hệ thống KHÔNG
   ĐƯỢC tự gửi (AC-F12-20).
+- **FR-020** [GĐ1]: Bàn trực PHẢI có phím J/K (ca kế tiếp, ca trước theo thứ tự đang hiển thị), "/" (ô tìm), G (ghim
+  vị trí ca đang chọn), Esc (hủy ghim, đóng bảng) và "?" (bảng phím tắt tiếng Việt). Phím tắt KHÔNG ĐƯỢC chạy khi con
+  trỏ đang ở ô nhập (AC-F12-21).
+- **FR-021** [GĐ1]: Bàn trực PHẢI đạt tương phản mức AA, có nhãn chữ cho mọi mức ưu tiên ở hàng đợi và trên bản đồ,
+  dùng được hoàn toàn bằng bàn phím, và không có vi phạm khả năng tiếp cận mức nghiêm trọng hoặc nặng (AC-F12-22).
+- **FR-022** [GĐ1]: Bàn trực PHẢI giữ độ trễ tương tác ở mục tiêu khi có 2.000 sự vụ mở và sự kiện đến dồn dập. Việc
+  gộp các lần cập nhật để giữ độ mượt KHÔNG ĐƯỢC làm một ca P1 mới hiện chậm hơn ngưỡng của AC-F12-01, và KHÔNG ĐƯỢC
+  làm sai thứ tự hay bộ đếm (AC-F12-23).
 
 ### Thực thể chính (Key Entities)
 
@@ -438,6 +470,9 @@ Công tắc đổi chế độ và việc tự hạ chế độ thuộc F19 (PR 
 - **SC-007** [GĐ1]: Khi lọc hai xã trên dữ liệu giả lập ba xã, tập sự vụ ở hàng đợi và trên bản đồ trùng nhau 100%
   [Mục tiêu].
 - **SC-008** [GĐ1, chờ quyết]: Ô độ phủ khớp 100% với phép đếm độc lập trên sổ hộ tổng hợp [Mục tiêu].
+- **SC-009** [GĐ1]: Quét khả năng tiếp cận tự động trên bàn trực ghi 0 vi phạm mức nghiêm trọng hoặc nặng [Mục tiêu].
+- **SC-010** [GĐ1]: Với 2.000 sự vụ mở và nhịp sự kiện tương đương phát lại 60x, INP đo trên laptop demo ≤ 200 ms
+  [Mục tiêu].
 
 ## Phụ thuộc
 
@@ -537,6 +572,9 @@ Công tắc đổi chế độ và việc tự hạ chế độ thuộc F19 (PR 
 | AC-F12-18 | Chưa | — | T043, T044, T045, T046, T047, T048 |
 | AC-F12-19 | Chưa | — | T043, T044, T045, T046, T047, T048 |
 | AC-F12-20 | Chưa | — | T049, T050, T051, T052 |
+| AC-F12-21 | Một phần | J/K, mũi tên trong hàng đợi, "/" và G `web/src/components/console/desk-view.tsx:74-88`; Esc hủy ghim `web/src/components/console/desk-view.tsx:66-70`; bỏ qua khi đang ở ô nhập `web/src/components/console/desk-view.tsx:71-72`; chưa có bảng phím tắt "?", chưa có kiểm thử | T061, T063 |
+| AC-F12-22 | Một phần | Hàng đợi có vai danh sách và tên đọc được `web/src/components/console/queue.tsx:183-185`; nút lọc mức có trạng thái bấm `web/src/components/console/queue.tsx:128-136`; chưa quét tự động, chưa kiểm tương phản và nhãn chữ trên bản đồ | T062, T056 |
+| AC-F12-23 | Chưa | Hàng đợi vẽ mọi dòng mỗi lần cập nhật `web/src/components/console/queue.tsx:209`; chưa đo với tải lớn | T064, T065, T066 |
 
 Ghi chú đối chiếu:
 
@@ -549,3 +587,5 @@ Ghi chú đối chiếu:
 - Nhánh tích hợp bản đồ nhắc ở các mục trên là `feat/goong-geo` (đang làm: điểm đọc vị trí ứng viên cho từng sự vụ, người
   trực chọn, chỉ chạy ở ONLINE). F12 không làm lại phần đó.
 - Nhãn "ma trận tính sẵn" sai ở màn điều động (`web/src/components/console/dispatch-view.tsx:192`) thuộc F14.
+- User Story 7 (AC-F12-21 đến AC-F12-23, FR-020 đến FR-022, SC-009, SC-010, T061 đến T066) do Tiến bổ sung ngày
+  10/12/2026 khi đối chiếu với bản spec F12 của mình; đối chiếu mã cùng commit f79e2cc.

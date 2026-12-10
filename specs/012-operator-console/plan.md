@@ -54,7 +54,7 @@ tính, lọc nhiều xã, hàng rà soát hộ và ô độ phủ (chờ quyết
 
 **Loại dự án (Project Type)**: ứng dụng web: backend `backend/src/cuunan/` + bàn trực `web/`
 
-**Mục tiêu hiệu năng (Performance Goals)**: cập nhật hiện trên bàn trực ≤ 2 giây sau khi máy chủ ghi thay đổi `[Mục tiêu]`; nối lại sau khi máy chủ khởi động lại ≤ 10 giây `[Mục tiêu]`; bản đồ giữ thao tác mượt với 200 sự vụ khi gom cụm `[Mục tiêu]`
+**Mục tiêu hiệu năng (Performance Goals)**: cập nhật hiện trên bàn trực ≤ 2 giây sau khi máy chủ ghi thay đổi `[Mục tiêu]`; nối lại sau khi máy chủ khởi động lại ≤ 10 giây `[Mục tiêu]`; bản đồ giữ thao tác mượt với 200 sự vụ khi gom cụm `[Mục tiêu]`; GĐ1: INP ≤ 200 ms với 2.000 sự vụ mở và nhịp sự kiện phát lại 60x `[Mục tiêu]`
 
 **Ràng buộc (Constraints)**: không yêu cầu nào ra Internet từ bàn trực (AG7, AG6); không gọi LLM; không trả số điện thoại thô ở danh sách, chi tiết hay SSE; văn bản tin chỉ trả ở chi tiết sự vụ; không gọi dịch vụ bản đồ ngoài từ trình duyệt (gợi ý địa chỉ đang làm — nhánh feat/goong-geo, qua máy chủ, chỉ ONLINE); tệp nền không vào git (`web/.gitignore` dòng 32)
 
@@ -152,11 +152,14 @@ web/src/components/console/incident-detail.tsx     # tin gốc, dấu trích, ph
 web/src/components/console/commune-filter.tsx      # (mới, GĐ1)
 web/src/components/console/household-review.tsx    # (mới, GĐ1)
 web/src/components/console/handoff-card.tsx        # (mới, GĐ1)
+web/src/components/console/shortcut-help.tsx       # bảng phím tắt "?" (mới, GĐ1)
 web/e2e/operator-console.spec.ts                   # (mới, GĐ0, máy chủ thật)
 web/e2e/offline-map.spec.ts                        # (mới, GĐ0, máy chủ thật, cần tệp nền)
 web/e2e/fixtures/console.ts                        # máy chủ giả lập (mới, GĐ1)
 web/e2e/operator-console-mock.spec.ts              # (mới, GĐ1)
 web/e2e/household-review.spec.ts                   # (mới, GĐ1)
+web/e2e/accessibility.spec.ts                      # quét khả năng tiếp cận tự động (mới, GĐ1)
+web/e2e/console-load.spec.ts                       # chịu tải 2.000 sự vụ (mới, GĐ1)
 web/public/tiles/README.md                         # ghi nguồn, ngày tải, kích thước tệp nền (GĐ0)
 ```
 
