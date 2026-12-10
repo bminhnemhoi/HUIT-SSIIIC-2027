@@ -154,6 +154,8 @@ hiệu lực với dịch vụ này.
 - [ ] T028 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F19 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F19 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T029 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE trong buổi diễn tập rút mạng — specs/019-operating-modes/quickstart.md — DoD: bước 1 đến 3 đạt; kết quả ghi vào mục Hiện trạng
 - [ ] T030 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau khi User Story 3 và 4 xong — specs/019-operating-modes/quickstart.md — DoD: bước 4 đến 7 đạt; chuỗi nhật ký hợp lệ sau mọi lần đổi chế độ
+- [ ] T031 [GĐ2+] [Vai B] [~0.5h] Viết kiểm thử dòng `drill-script` của POL-013: ở phòng diễn tập được hạ và giữ chế độ, nâng bị chặn; ngoài phòng diễn tập mọi hướng bị chặn — backend/tests/policy/test_pol_013_mode_change.py — DoD: test_drill_script_only_in_drill_room đỏ
+- [ ] T032 [GĐ2+] [Vai B] [~0.5h] Thêm hai dòng `drill-script` vào POL-013 theo data-model.md mục 4, đọc `run_mode` của F35 — backend/src/cuunan/policy/rules/pol_013_mode_change.py — DoD: T031 xanh; test_role_direction_matrix vẫn xanh; cần F35 có `run_mode`
 
 ---
 
@@ -194,6 +196,11 @@ hiệu lực với dịch vụ này.
 - T026 · Vai D · ~1.5h · kiểm thử cổng dịch vụ bản đồ
 - T027 · Vai D · ~1h · cổng dịch vụ bản đồ đọc ModeState
 - T030 · Vai E · ~1h · quickstart phần GĐ1
+
+### GĐ2+ (sau Chung kết)
+
+- T031 · Vai B · ~0.5h · kiểm thử tác nhân drill-script của POL-013
+- T032 · Vai B · ~0.5h · dòng drill-script trong POL-013
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 

@@ -41,6 +41,10 @@ quan trong tasks.md.
   đã hạ chế độ; nếu người chọn OFFLINE thì không. Nhịp này chỉ tới địa chỉ kiểm tra đã cấu hình, không mang dữ liệu nào,
   và là kết nối ra ngoài duy nhất được phép ở OFFLINE. Căn cứ: Tiến hỏi ở PR #38 (F34, câu Q3); không dò tiếp thì hệ
   thống không bao giờ biết đã có lại mạng, và đề nghị nâng lại của AC-F19-14 không xảy ra được.
+- H: Công tắc chế độ có nhận tác nhân hệ thống `drill-script` của phòng diễn tập (F35) không? → Đ: Nhận, chỉ khi chạy ở
+  phòng diễn tập (`run_mode == drill`): được hạ và giữ chế độ, không được nâng. Nâng chế độ luôn do người, và đó chính là
+  việc học viên cần tập; kịch bản muốn có lại mạng thì tiêm qua hàm dò giả (T022) để bàn trực đề nghị nâng. Ngoài phòng
+  diễn tập, tác nhân này bị chặn ở mọi hướng. Căn cứ: Tiến hỏi ở PR #39 (F35, T003, T044); AC-F19-14.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 

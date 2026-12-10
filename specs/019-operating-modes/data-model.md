@@ -62,6 +62,8 @@ Hợp đồng strict, `extra=forbid`, như các hợp đồng khác trong `backe
 | `human` | `doi_truong` | CHAN | CHAN | CHAN |
 | `human` | không có vai | CHAN | CHAN | CHAN |
 | `system` với `actor_id == "mode-monitor"` | — | CHO_PHEP | CHAN | CHO_PHEP |
+| `system` với `actor_id == "drill-script"` (GĐ2+), chỉ khi `run_mode == drill` của F35 | — | CHO_PHEP | CHAN | CHO_PHEP |
+| `system` với `actor_id == "drill-script"` ngoài phòng diễn tập | — | CHAN | CHAN | CHAN |
 | `system` khác, `model` | — | CHAN | CHAN | CHAN |
 
 Thêm: `reason` rỗng hoặc ngắn hơn 3 ký tự sau khi bỏ khoảng trắng → CHAN với mọi tác nhân. Lời từ chối tiếng Việt có
