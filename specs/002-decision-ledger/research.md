@@ -281,7 +281,8 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
   - Nhận vào danh mục các loại bản ghi mà F29, F30, F31, F33, F34, F35, F36 đề nghị (#2, #40): `FIELD:*`,
     `TEAM:SILENT*`, `CHANNEL:*`, `ZBS:*`, `PIN:USED`, `VOICE:*`, `PROVINCE:*`, `ACCESS:CROSS_SCOPE_DENIED`, `EDGE:*`,
     `DRILL:*`, `INTEROP:*`. Ngày 11/12 nhận thêm của F37 (`LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`,
-    `FAIRNESS:*`), F42 (`COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*`) và F43 (`LOCALE:*`, `DATA:*`). Danh sách và
+    `FAIRNESS:*`), F42 (`COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*`) và F43 (`LOCALE:*`). Không nhận
+    `DATA:TRANSFER_BLOCKED` của F43, vì lần chặn của POL-023 đã có bản ghi `POLICY:CHAN` (CC-06). Danh sách và
     điều kiện từng dòng ở `data-model.md` mục 3.2.
   - Mỗi tiền tố được giữ chỗ cho đúng một tính năng ở sổ tiền tố (`data-model.md` mục 3.4), cùng cách với sổ mã luật
     của F18; kiểm thử hợp đồng T051 giữ sổ khớp với mã.

@@ -305,9 +305,11 @@ chiếu neo theo mục 4 của hợp đồng đó.
 
 #### F37 — Vòng học có quản trị (PR #51; data-model.md mục 7 của F37; việc T019 của F37; câu hỏi Q4)
 
-Nhận ngày 11/12/2026. Cột "Tác nhân" của đề nghị ghi vai (`ky_su_ai`, `kiem_nhan`, `hoi_dong_mo_hinh`, `quan_tri`,
-`chi_huy`); ở đây đó là `human` kèm `payload.role` (quy tắc 9). "`system` / `learning`" là `actor_kind = system`,
-`actor_id = learning`. Nhãn từng dòng nằm ở kho nhãn của F37, là bản chiếu đọc từ nhật ký (R-04 của F37); nhật ký
+Nhận ngày 11/12/2026 theo trả lời của chủ F02 trên #51 (Q4); mục 7 của F37 sửa cho khớp bảng này trước khi F37-T019
+gộp. Cột "Tác nhân" của đề nghị ghi vai (`ky_su_ai`, `kiem_nhan`, `hoi_dong_mo_hinh`, `quan_tri`, `chi_huy`); ở đây
+đó là `human` kèm `payload.role` (quy tắc 9). "`system` / `learning`" là `actor_kind = system` với mã cố định
+`actor_id = vong-hoc`, cùng kiểu với `cong-tiep-nhan`, `hop-nhat`. Bản ghi do nút xã gửi lên giữ giờ trên nút ở
+`payload.origin_at`; `at` là giờ máy chủ ghi (quy tắc 6). Nhãn từng dòng nằm ở kho nhãn của F37, là bản chiếu đọc từ nhật ký (R-04 của F37); nhật ký
 chỉ có bản ghi theo lô, không có bản ghi cho từng nhãn.
 
 Ở `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`, khóa `release_id` trong `payload` là bản phát hành được nói tới. Trường
@@ -315,9 +317,9 @@ chỉ có bản ghi theo lô, không có bản ghi cho từng nhãn.
 
 | `action` | Tác nhân | `payload` | Ghi chú của chủ F02 |
 |---|---|---|---|
-| `LABEL:BATCH_CLOSED` | system `learning` | `batch_id`, `label_count`, `sample_size`, `sample_seed` | — |
+| `LABEL:BATCH_CLOSED` | system `vong-hoc` | `batch_id`, `label_count`, `sample_size`, `sample_seed` | — |
 | `LABEL:BATCH_AUDITED` | human (`kiem_nhan`) | `batch_id`, `wrong_rate`, `status` | — |
-| `LABEL:EXCLUDED` | system `learning` | `label_ids`, `reason` | `reason` là mã liệt kê (phản đối, yêu cầu xóa); không ghi ai phản đối |
+| `LABEL:EXCLUDED` | system `vong-hoc` | `label_ids`, `reason` | `reason` là mã liệt kê (phản đối, yêu cầu xóa); không ghi ai phản đối |
 | `DATASET:BUILT` | human (`ky_su_ai`) | `dataset_id`, `sha256`, `purpose`, `counts`, `excluded` | `counts`, `excluded` là số đếm theo loại |
 | `DATASET:REFUSED` | human (`ky_su_ai`) | `reason` (`quet_thay_pii`, `chua_co_co_so_phap_ly`), số đếm | không ghi giá trị bộ quét tìm thấy, chỉ số tin và loại (R-06 của F37) |
 | `TRAINING:RECORDED` | human (`ky_su_ai`) | `run_id`, `dataset_sha256`, `base_model.sha256`, `output.gguf_sha256` | — |
@@ -326,59 +328,73 @@ chỉ có bản ghi theo lô, không có bản ghi cho từng nhãn.
 | `MODEL:GATE_RESULT` | human (`ky_su_ai`) | `gate_id`, `release_id`, `verdict`, các cặp bước và kết quả, `change_class` | — |
 | `MODEL:SHADOW_STARTED`, `MODEL:SHADOW_ENDED` | human (`ky_su_ai`) | `shadow_id`, `release_id`, `status`, `message_count` | — |
 | `MODEL:RELEASE_APPROVED`, `MODEL:RELEASE_REJECTED` | human (`hoi_dong_mo_hinh`) | `release_id`, `reason` | **khác đề nghị**: `approver_id` ra khỏi `payload`, vào trường `approver_id` (quy tắc 5); `reason` qua bộ che |
-| `MODEL:ACTIVATED` | human (`hoi_dong_mo_hinh`) | `release_id`, `sha256`, `site`, `from_release_id`, `phase` | người bật vào `approver_id`; hành động `BAT_BAN_PHAT_HANH` qua POL-020, lần bị chặn chỉ có bản ghi `POLICY:*` |
-| `MODEL:ROLLED_BACK` | human (`hoi_dong_mo_hinh` hoặc `chi_huy`) | `release_id`, `sha256`, `site`, `from_release_id`, `reason`, `phase` | như dòng trên, hành động `QUAY_VE_BAN_PHAT_HANH`; `reason` qua bộ che |
+| `MODEL:ACTIVATED` | human (`hoi_dong_mo_hinh`) | `release_id`, `sha256`, `site`, `from_release_id` | **khác đề nghị**: bỏ `phase`; mỗi lần bật có đúng một bản ghi, ghi khi đã bật xong (hiến pháp VI); người bật vào `approver_id`; hành động `BAT_BAN_PHAT_HANH` qua POL-020, lần bị chặn chỉ có bản ghi `POLICY:*` |
+| `MODEL:ROLLED_BACK` | human (`hoi_dong_mo_hinh` hoặc `chi_huy`) | `release_id`, `sha256`, `site`, `from_release_id`, `reason` | như dòng trên, hành động `QUAY_VE_BAN_PHAT_HANH`; `reason` qua bộ che |
+| `MODEL:ACTIVATION_FAILED` | system `vong-hoc` | `release_id`, `site`, `error_code` | **mới so với đề nghị**: lần bật hay quay về không xong; `error_code` là mã liệt kê (quy tắc 8); bản đang chạy giữ nguyên |
+| `MODEL:NODE_APPLIED` | system `vong-hoc` | `node_id`, `release_id`, `sha256`, `origin_at` | **mới so với đề nghị**: nút xã báo đã nạp bản phát hành; `origin_at` là giờ trên nút (quy tắc 6) |
 | `MODEL:REVOKED` | human (`hoi_dong_mo_hinh`) | `release_id`, `reason` | `reason` qua bộ che |
-| `DRIFT:ALERT` | system `learning` | `day`, `commune_code`, `metric`, `value`, `baseline` | — |
+| `DRIFT:ALERT` | system `vong-hoc` | `day`, `commune_code`, `metric`, `value`, `baseline` | — |
 | `DRIFT:CONFIG_SET` | human (`quan_tri`) | `key`, `from`, `to` | **khác đề nghị**: `approved_by` thành trường `approver_id` (quy tắc 5) |
-| `FAIRNESS:REPORT_BUILT` | system `learning` | `period`, `release_id`, `flags` | chỉ cờ theo cặp nhóm; số đếm từng ô nằm ở báo cáo của F37, không vào nhật ký |
+| `FAIRNESS:REPORT_BUILT` | system `vong-hoc` | `period`, `release_id`, `flags` | chỉ cờ theo cặp nhóm; số đếm từng ô nằm ở báo cáo của F37, không vào nhật ký |
 
 #### F42 — Trợ lý đồng hành phía người dân (PR #52; data-model.md mục 7 của F42; việc T020 của F42; câu hỏi Q9)
 
-Nhận ngày 11/12/2026. Vai (`truc_xa`, `chi_huy`, `duyet_noi_dung`, `y_te`) là `human` kèm `payload.role`;
-"`system` / `companion`" là system `companion`. Câu trả lời cho người dân đi qua `GUI_TIN_DAN` với
-`companion = true`, nên POL-002 và luật tin đồng hành POL-021 cùng áp dụng; lần bị chặn chỉ có bản ghi `POLICY:*`.
+Nhận ngày 11/12/2026 theo sáu điều kiện chủ F02 đặt trên #52 (Q9); mục 7 của F42 sửa cho khớp bảng này trước khi
+F42-T020 gộp. Vai (`truc_xa`, `chi_huy`, `duyet_noi_dung`, `y_te`) là `human` kèm `payload.role`; "`system` /
+`companion`" là `actor_kind = system` với mã cố định `actor_id = dong-hanh`, cùng kiểu với `cong-tiep-nhan`,
+`hop-nhat`, `truyen-thong`. Câu trả lời cho người dân đi qua `GUI_TIN_DAN` có `template_id` thuộc danh mục đồng hành,
+nên POL-002 và luật tin đồng hành POL-021 cùng áp dụng; lần bị chặn chỉ có bản ghi `POLICY:*`.
 `DEVICE:*` thuộc GĐ3 và `RELAY:*` thuộc GĐ4 của F42 (R-01 của F42); ở danh mục này cả hai ghi chung là GĐ2+.
 
 | `action` | Tác nhân | `payload` | Ghi chú của chủ F02 |
 |---|---|---|---|
-| `COMPANION:ANSWERED` | system `companion` | `question_id`, `incident_id`, `template_id`, `version`, `selected_by` | **khác đề nghị**: `release_id` vào trường của bản ghi (mục 3.5), không lặp trong `payload`; không ghi câu hỏi hay câu trả lời |
-| `COMPANION:LIFE_SIGN` | system `companion` | `question_id`, `incident_id`, `rules_hit` | `rules_hit` là mã luật tính mạng, không ghi đoạn chữ đã khớp |
-| `COMPANION:QUEUED` | system `companion` | `question_id`, `item_id`, `reason` | `reason` là mã liệt kê; chữ tự do thì qua bộ che |
-| `COMPANION:LLM_REJECTED` | system `companion` | `question_id`, `order`, `error` | `error` là mã lỗi của validator (quy tắc 8); không ghi đầu ra của mô hình, vì nó có thể chép lại câu hỏi |
+| `COMPANION:ANSWERED` | system `dong-hanh`; `model` khi `selected_by = mo_hinh` | `question_id`, `incident_id`, `template_id`, `version`, `selected_by` | **khác đề nghị**: khi mô hình chọn mẫu, `actor_kind = model` và bắt buộc `model_version` (validator 3 ở mục 1); `release_id` vào trường của bản ghi (mục 3.5), không lặp trong `payload`; không ghi câu hỏi hay câu trả lời |
+| `COMPANION:LIFE_SIGN` | system `dong-hanh` | `question_id`, `incident_id`, `rules_hit` | `rules_hit` là mã luật tính mạng, không ghi đoạn chữ đã khớp |
+| `COMPANION:QUEUED` | system `dong-hanh` | `question_id`, `item_id`, `reason` | `reason` là mã liệt kê; chữ tự do thì qua bộ che |
+| `COMPANION:LLM_REJECTED` | system `dong-hanh` | `question_id`, `order`, `error` | `error` là mã lỗi của validator (quy tắc 8); không ghi đầu ra của mô hình, vì nó có thể chép lại câu hỏi |
 | `COMPANION:OFFICER_ANSWERED` | human (`truc_xa`) | `item_id`, `template_id`, `version` | — |
 | `COMPANION:CALLED_BACK` | human (`truc_xa`) | `item_id` | — |
-| `COMPANION:TEMPLATE_APPROVED`, `COMPANION:TEMPLATE_REVOKED` | human (`duyet_noi_dung`, `y_te`) | `template_id`, `version`, `role`, `reason` | người duyệt vào `approver_id`; `reason` qua bộ che; câu chữ mẫu nằm ở danh mục mẫu, không vào nhật ký |
-| `COMPANION:COMMUNE_SETTING` | human (`chi_huy`) | `commune_code`, `key`, `from`, `to` | — |
+| `COMPANION:TEMPLATE_APPROVED`, `COMPANION:TEMPLATE_REVOKED` | human (`duyet_noi_dung`, `y_te`) | `template_id`, `version`, `role`, `reason` | người duyệt tự ghi, nên là `actor_id` và `approver_id`; `COMPANION:TEMPLATE_APPROVED` vào tập của validator D5 khi F42 cài đặt; `reason` qua bộ che; câu chữ mẫu nằm ở danh mục mẫu, không vào nhật ký |
+| `COMPANION:COMMUNE_SETTING` | human (`chi_huy`) | `commune_code`, `key`, `from`, `to`; với `key = health_station_phone` chỉ `commune_code`, `key`, `changed: true` | **khác đề nghị**: số điện thoại của trạm y tế không vào nhật ký, kể cả giá trị cũ và mới (quy tắc 2) |
 | `COMPANION:GUIDE_PUBLISHED` | human (`duyet_noi_dung`) | `commune_code`, `version`, `sha256` | người duyệt vào `approver_id` |
-| `RELATIVE:INVITED` | system `companion` | `subscription_id` | không ghi số của người thân hay số được mời; `relative_ref`, `invitee_ref` chỉ nằm ở kho của F42 |
-| `RELATIVE:CONSENTED` | system `companion` | `subscription_id`, `household_id` | — |
-| `RELATIVE:CONSENT_RECORDED` | human (`truc_xa`) | `subscription_id`, `household_id`, `reason` | **khác đề nghị**: `approved_by` thành trường `approver_id` (quy tắc 5); ở bản ghi này `approver_id` là `chi_huy` đã duyệt, khác `actor_id` của người ghi; `reason` qua bộ che |
-| `RELATIVE:REVOKED`, `RELATIVE:EXPIRED` | system `companion` | `subscription_ids`, `by` (`ho`, `nguoi_than`, `het_han`) | — |
-| `RELATIVE:UPDATE_SENT` | system `companion` | `subscription_id`, `template_id` | — |
-| `RELATIVE:LAST_SEEN` | system `companion` | `household_id`, `contact_method`, `has_battery` | ghi chú của người thân không vào nhật ký (quy tắc 2); giờ liên lạc cuối người thân khai, nếu cần, là khóa riêng (quy tắc 6) |
-| `DEVICE:ENROLLED`, `DEVICE:DISABLED` | system `companion` | `device_id`, `consent_version` | `device_id` là mã ngẫu nhiên do máy chủ cấp (F42 data-model mục 2.6); không ghi khóa liên lạc của thiết bị |
-| `DEVICE:SIGNAL` | system `companion` | `signal_id`, `device_id`, `episode_id`, `kind`, `effect` | `at` là giờ máy chủ nhận; giờ trên máy, nếu cần, là khóa riêng (quy tắc 6) |
-| `RELAY:RECEIVED`, `RELAY:REJECTED` | system `companion` | `msg_id`, `carrier_id`, `hops`, `result` | `carrier_id` là `device_id` đã đăng ký hoặc mã máy của đội; máy chưa đăng ký thì ghi băm có khóa (quy tắc 3); nội dung phong bì không vào nhật ký |
+| `RELATIVE:INVITED` | system `dong-hanh` | `subscription_id` | không ghi số của người thân hay số được mời; `relative_ref`, `invitee_ref` chỉ nằm ở kho của F42 |
+| `RELATIVE:CONSENTED` | system `dong-hanh` | `subscription_id`, `household_id` | — |
+| `RELATIVE:CONSENT_RECORDED` | human (`truc_xa`) | `subscription_id`, `household_id`, `reason` | **khác đề nghị**: `approved_by` thành trường `approver_id` (quy tắc 5); ở bản ghi này `approver_id` là `chi_huy` đã duyệt, khác `actor_id` của người ghi, nên bản ghi **không** vào tập D5 (D5 đòi hai giá trị bằng nhau); `reason` qua bộ che |
+| `RELATIVE:REVOKED`, `RELATIVE:EXPIRED` | system `dong-hanh` | `subscription_ids`, `by` (`ho`, `nguoi_than`, `het_han`) | — |
+| `RELATIVE:UPDATE_SENT` | system `dong-hanh` | `subscription_id`, `template_id` | — |
+| `RELATIVE:LAST_SEEN` | system `dong-hanh` | `household_id`, `contact_method`, `has_battery` | ghi chú của người thân không vào nhật ký (quy tắc 2); giờ liên lạc cuối người thân khai, nếu cần, là khóa riêng (quy tắc 6) |
+| `DEVICE:ENROLLED`, `DEVICE:DISABLED` | system `dong-hanh` | `device_id`, `consent_version` | `device_id` là mã ngẫu nhiên do máy chủ cấp (F42 data-model mục 2.6); không ghi khóa liên lạc của thiết bị |
+| `DEVICE:SIGNAL` | system `dong-hanh` | `signal_id`, `device_id`, `episode_id`, `kind`, `effect` | `at` là giờ máy chủ nhận; giờ trên máy, nếu cần, là khóa riêng (quy tắc 6) |
+| `RELAY:RECEIVED`, `RELAY:REJECTED` | system `dong-hanh` | `msg_id`, `carrier_id`, `hops`, `result` | `carrier_id` là `device_id` đã đăng ký hoặc mã máy của đội; máy chưa đăng ký thì ghi băm có khóa (quy tắc 3); nội dung phong bì không vào nhật ký |
 
 #### F43 — Bản địa hóa cho ASEAN (PR #57; data-model.md mục 7 của F43; việc T017 của F43; câu hỏi Q5)
 
-Nhận ngày 11/12/2026. Vai (`quan_tri_trien_khai`, `doi_tac_ban_dia`, `truc_xa`) là `human` kèm `payload.role`.
-Trường `locale_pack` mà F43 đề nghị cho mọi bản ghi được nhận ở mục 3.5.
+Nhận ngày 11/12/2026 theo trả lời của chủ F02 trên #57 (Q5); mục 7 của F43 sửa cho khớp bảng này trước khi F43-T017
+gộp. Vai (`quan_tri_trien_khai`, `doi_tac_ban_dia`, `truc_xa`) là `human` kèm `payload.role`. Mỗi lần kích hoạt hay
+quay về có đúng một bản ghi kết quả, không có `phase` (hiến pháp VI), như `MODEL:*` của F37. Trường `locale_pack` mà
+F43 đề nghị cho mọi bản ghi được nhận ở mục 3.5.
 
 | `action` | Tác nhân | `payload` | Ghi chú của chủ F02 |
 |---|---|---|---|
-| `LOCALE:ACTIVATED` | human (`quan_tri_trien_khai`, người duyệt) | `activation_id`, `pack_short_id`, `pack_sha256`, `mode`, `proposed_by`, `partner_org`, `previous` | người duyệt là `actor_id` và `approver_id` (quy tắc 5); `proposed_by` là mã tài khoản (quy tắc 4); `partner_org` là tên tổ chức, không tên người; hành động `KICH_HOAT_GOI_VUNG` qua POL-022, lần bị chặn hay phải hỏi người chỉ có bản ghi `POLICY:*` |
-| `LOCALE:ROLLED_BACK` | human (`quan_tri_trien_khai`) | `from`, `to`, `mode`, `reason` | **khác đề nghị**: lý do đặt dưới khóa `reason` để qua bộ che (quy tắc 1) |
-| `LOCALE:COMPONENT_APPROVED` | human (`doi_tac_ban_dia`) | `pack_code`, `component`, `sha256`, `organization`, `source` | người duyệt vào `approver_id`, ghi bằng mã tài khoản; `organization` là tên tổ chức |
+| `LOCALE:ACTIVATION_PROPOSED` | human (`quan_tri_trien_khai`, người đề nghị) | `activation_id`, `pack_short_id`, `pack_sha256`, `mode`, `operation`, `reason` | **mới so với đề nghị**; `reason` qua bộ che |
+| `LOCALE:ACTIVATION_REJECTED` | human (`quan_tri_trien_khai`, người duyệt) | `activation_id`, `reason` hoặc `blocking` | **mới so với đề nghị**; `blocking` là danh sách mã chặn, không câu; `reason` qua bộ che |
+| `LOCALE:ACTIVATED` | human (`quan_tri_trien_khai`, người duyệt) | `activation_id`, `pack_short_id`, `pack_sha256`, `mode`, `proposed_by`, `partner_org`, `previous` | người duyệt là `actor_id` và `approver_id` (quy tắc 5), nên bản ghi vào tập D5 khi F43 cài đặt; `proposed_by` là mã tài khoản (quy tắc 4), khác `actor_id` (POL-022); `partner_org` là tên tổ chức, không tên người; **khác đề nghị**: bỏ `phase`; hành động `KICH_HOAT_GOI_VUNG` qua POL-022, lần bị chặn chỉ có bản ghi `POLICY:*` |
+| `LOCALE:ACTIVATION_FAILED` | system | `activation_id`, `pack_sha256`, `error_code` | **mới so với đề nghị**: lần kích hoạt hay quay về không xong; `error_code` là mã liệt kê (quy tắc 8); gói đang chạy giữ nguyên |
+| `LOCALE:ROLLED_BACK` | human (`quan_tri_trien_khai`) | `activation_id`, `from`, `to`, `mode`, `reason` | **khác đề nghị**: lý do đặt dưới khóa `reason` để qua bộ che (quy tắc 1) |
+| `LOCALE:GATE_RESULT` | system | `pack_sha256`, `language`, `passed`, `failed_checks` | **mới so với đề nghị**; `failed_checks` là mã |
+| `LOCALE:COMPONENT_APPROVED` | human (`doi_tac_ban_dia`) | `pack_code`, `component`, `sha256`, `organization`, `source` | người duyệt vào `approver_id`, ghi bằng mã tài khoản; `organization` là tên tổ chức; `source` ∈ {`ui`, `f16_import`} |
+| `LOCALE:PARTNER_SIGNED` | human (`doi_tac_ban_dia`) | `activation_id`, `organization` | **mới so với đề nghị**; `organization` là tên tổ chức, không tên người |
 | `LOCALE:APPROVAL_REVOKED` | human (`doi_tac_ban_dia`) | `approval_id`, `component`, `sha256`, `reason`, `fallback_sha256` hoặc `kept_life_keywords` | **khác đề nghị**: lý do dưới khóa `reason`, qua bộ che |
-| `LOCALE:CONTACT_LANGUAGE` | system, hoặc human (`truc_xa`) | `contact_ref`, `language`, `source` | **khác đề nghị**: `contact_ref` trong nhật ký là băm có khóa của khóa liên lạc (quy tắc 3), không phải `phone_hash` của `PiiVault` hay chuỗi `pii://contact/…`, vì `phone_hash` là SHA-256 không khóa (`backend/src/cuunan/nlp/normalize.py`, hàm `phone_hash`); ngôn ngữ của một khóa liên lạc có thể gợi ý dân tộc (R-09 của F43) |
+| `LOCALE:CONTACT_LANGUAGE` | system, hoặc human (`truc_xa`) | `ticket_code`, `language`, `source` | **khác đề nghị**: nhắc người dân bằng `ticket_code` (quy tắc 2), không ghi khóa liên lạc hay băm của nó. `phone_hash` của `PiiVault` là SHA-256 không khóa (`backend/src/cuunan/nlp/normalize.py`, hàm `phone_hash`), dò ngược được; ngôn ngữ của một khóa liên lạc có thể gợi ý dân tộc (R-09 của F43). Bảng `ContactLanguage` của F43 giữ khóa của kho F16, nằm ngoài nhật ký |
 | `LOCALE:TEMPLATE_FALLBACK` | system | `template_id`, `wanted`, `used` | — |
-| `LOCALE:PROMPT_MISSING` | system | `msg_id`, `language` | **khác đề nghị**: `message_id` đổi thành `msg_id` như `MSG:RECEIVED`, `EXTRACT`; `release_id` vào trường của bản ghi (mục 3.5) |
-| `DATA:TRANSFER_BLOCKED` | system | `step`, `provider`, `region`, `rule`, `fallback`, `rule_id` | đi cùng bản ghi `POLICY:CHAN` của POL-023, không thay nó (I7 của F18: mỗi kết quả chặn có đúng một bản ghi `POLICY:*`); `rule_id` là `POL-023`, `rule` là giá trị `cross_border` của gói; không ghi văn bản tin hay lời nhắc |
+| `LOCALE:PROMPT_MISSING` | system | `msg_id`, `language` | **khác đề nghị**: `message_id` đổi thành `msg_id` như `MSG:RECEIVED`, `EXTRACT`; `release_id` vào trường của bản ghi (mục 3.5), không trong `payload` |
 
-Nếu F18 thêm `reason_code` vào `PolicyVerdict` (câu hỏi Q6 của F43), bản ghi `POLICY:*` mang thêm khóa `reason_code`
-trong `payload`, là mã chứ không phải câu. Khóa thêm trong `payload` không đổi dạng chuẩn hóa (mục 2).
+Không nhận `DATA:TRANSFER_BLOCKED`: lần chặn của POL-023 đã có đúng một bản ghi `POLICY:CHAN` (I7 của F18), thêm một
+bản ghi nữa là hai bản ghi cho một quyết định (CC-06). Đường dự phòng sang quy tắc đã nằm ở bản ghi `EXTRACT`
+(`source = rules`, lý do ở `llm_error`); cần biết rơi về đâu thì F43 thêm khóa `fallback` vào bản ghi đó.
+
+F18-T060 thêm `reason_code` vào `PolicyVerdict` (câu hỏi Q6 của F43), nên bản ghi `POLICY:*` mới mang thêm khóa
+`reason_code` trong `payload.rules`, là mã chứ không phải câu. Khóa thêm trong `payload` không đổi dạng chuẩn hóa (mục 2).
 
 ### 3.3 Bản ghi đề nghị chưa nhận vào danh mục (chờ chủ F02 rà)
 
@@ -397,7 +413,9 @@ như mục 3.2; tính năng đề nghị tự ghi và tự kiểm thử bản gh
 | F32 Điểm danh an toàn | #26 | GĐ1 | `CHECKIN:DRAFT`, `CHECKIN:APPROVED`, `CHECKIN:SENT`, `CHECKIN:REPLY`, `CHECKIN:CANCELLED`, `CHECKIN:CLOSED`, `CHECKIN:SIMULATOR` | Người duyệt đợt vào `approver_id` (quy tắc 5); câu trả lời của dân không vào nhật ký |
 | F40 Sa bàn ngập 3D | #30 | GĐ1 | `SANDBOX:WATCH_CREATED`, `SANDBOX:WATCH_REPLACED`, `SANDBOX:WATCH_CLEARED`, `SANDBOX:WATCH_EXPIRED` | Vùng theo dõi ghi bằng mã ô hay mã xã, không tọa độ thô (quy tắc 2) |
 
-Bản ghi của F37 (#51) có ở bảng này ngày 10/12; ngày 11/12 đã nhận vào mục 3.2, kèm trường `release_id` ở mục 3.5.
+Bản ghi của F37 (#51) có ở bảng này ngày 10/12; ngày 11/12 đã nhận vào mục 3.2 theo dạng chủ F02 sửa (mã `vong-hoc`,
+bỏ `phase`, thêm `MODEL:ACTIVATION_FAILED`, `MODEL:NODE_APPLIED`), kèm trường `release_id` ở mục 3.5. F42 (#52) và F43
+(#57) cũng nhận thẳng vào mục 3.2 theo dạng đã sửa; gói của ba PR sửa mục 7 cho khớp trước khi việc ghi bản ghi gộp.
 Các loại trong bảng này chưa giữ tiền tố ở mục 3.4.
 
 ### 3.4 Sổ tiền tố đã giữ chỗ
@@ -408,8 +426,8 @@ Hành động ở mục 3 (GĐ0, GĐ1) là tên đầy đủ của F02 và khôn
 
 Cách khớp:
 
-- `X:*` khớp mọi `action` bắt đầu bằng `X:`. Dấu hai chấm là một phần của tiền tố, nên `DATA:*` không khớp
-  `DATASET:BUILT`, và `FIELD:*` không khớp `FIELD_EDIT` (F13, ghi ở `docs/tong-the/02-kien-truc.md` mục 6.1 của
+- `X:*` khớp mọi `action` bắt đầu bằng `X:`. Dấu hai chấm là một phần của tiền tố, nên `LABEL:*` không khớp
+  một tên như `LABELS:X`, và `FIELD:*` không khớp `FIELD_EDIT` (F13, ghi ở `docs/tong-the/02-kien-truc.md` mục 6.1 của
   PR #22, chưa rà).
 - `TEAM:SILENT*` chỉ giữ các `action` bắt đầu bằng `TEAM:SILENT`; phần còn lại của `TEAM:` chưa ai giữ.
 - Tên không có dấu sao (`PIN:USED`, `ACCESS:CROSS_SCOPE_DENIED`) chỉ khớp đúng tên đó; phần còn lại của `PIN:`,
@@ -442,8 +460,7 @@ phần đó không vào nhật ký thô; số quy tắc là số của chín quy
 | `RELATIVE:*` | F42 | GĐ2+ | #52 | F42-T020 | Gián tiếp: quan hệ giữa một người thân và một hộ (`subscription_id`, `household_id`) | Không số của người thân hay của hộ; không ghi chú của người thân; `reason` qua bộ che |
 | `DEVICE:*` | F42 | GĐ2+ (GĐ3 của F42) | #52 | F42-T020 | Gián tiếp: `device_id` gắn với một hộ ở kho của F42 | `device_id` là mã ngẫu nhiên do máy chủ cấp; không khóa liên lạc |
 | `RELAY:*` | F42 | GĐ2+ (GĐ4 của F42) | #52 | F42-T020 | Gián tiếp: `carrier_id` có thể là máy của người dân khác | Máy chưa đăng ký thì băm có khóa (quy tắc 3); nội dung phong bì không vào nhật ký |
-| `LOCALE:*` | F43 | GĐ2+ | #57 | F43-T017 | Có ở `LOCALE:CONTACT_LANGUAGE`: ngôn ngữ của một khóa liên lạc có thể gợi ý dân tộc | `contact_ref` là băm có khóa (quy tắc 3); `reason` qua bộ che; không câu chữ mẫu hay lời nhắc |
-| `DATA:*` | F43 | GĐ2+ | #57 | F43-T017 | Không: nhà cung cấp, vùng, mã luật | Không văn bản tin hay lời nhắc; đi cùng bản ghi `POLICY:CHAN` |
+| `LOCALE:*` | F43 | GĐ2+ | #57 | F43-T017 | Gián tiếp ở `LOCALE:CONTACT_LANGUAGE`: ngôn ngữ gắn với một phiếu có thể gợi ý dân tộc | Chỉ `ticket_code`, không khóa liên lạc hay băm của nó (quy tắc 2); `reason` qua bộ che; không câu chữ mẫu hay lời nhắc |
 
 Bảng loại bản ghi ở `docs/tong-the/02-kien-truc.md` mục 6.1 (PR #22) chép từ danh mục này; F42-T020 và F43-T017
 cũng ghi vào đó. Khi hai nơi lệch nhau, mục 3, 3.2 và 3.4 của tệp này là nguồn.
