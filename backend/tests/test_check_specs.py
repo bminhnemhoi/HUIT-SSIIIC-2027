@@ -364,6 +364,20 @@ def test_threshold_change_with_written_reason_passes(tmp_path):
     assert "S-AC-SRC" not in codes(report), explain(report)
 
 
+@pytest.mark.parametrize(
+    ("note", "flagged"),
+    [
+        ("Phụ thuộc: F02-T099 cài kho nhật ký; F03-T015 nối đồ thị.", False),
+        ("Phụ thuộc: F02-T099 cài kho nhật ký; xong thì làm T099.", True),
+    ],
+)
+def test_cross_feature_task_refs_are_not_local(tmp_path, note, flagged):
+    """`F02-T099` trỏ việc của tính năng khác; chỉ `T099` đứng riêng mới là việc của spec này."""
+    files = mutate(valid_files(), "tasks", "## Lịch theo mốc", f"{note}\n\n## Lịch theo mốc")
+    report = check_specs.run(build(tmp_path, files))
+    assert ("T-REF" in codes(report)) is flagged, explain(report)
+
+
 def test_violation_waiting_for_leader_is_listed_not_failed(tmp_path):
     files = mutate(valid_files(), "plan", "| CC-05 | … | … | ĐẠT |", "| CC-05 | … | … | VI PHẠM |")
     files = mutate(
@@ -714,3 +728,107 @@ def test_cli_summary_reports_open_hours_by_role(tmp_path, capsys):
     assert "| Vai B | 3h | 0h |" in out
     assert "| Vai C | 0h | 5h |" in out
     assert "| Vai A | 0.5h | 0h |" in out
+
+
+# ------------------------------------------------------------------ giai đoạn GĐ2+ (sau Chung kết)
+STORY_LATER = """### User Story 3 — Kiểm chứng hình thức [GĐ2+] (Ưu tiên story: Thấp)
+
+**Vai trò người dùng**: người đánh giá
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F01-04** — **Given** mô hình máy trạng thái, **When** kiểm chứng, **Then** không tìm thấy chuỗi vi phạm I1.
+
+"""
+
+PHASE_LATER = """## Phase 4: User Story 3 — Kiểm chứng hình thức [GĐ2+] (Ưu tiên story: Thấp)
+
+### Kiểm thử (viết trước)
+
+- [ ] T007 [US3] [GĐ2+] [Vai B] [~2h] Viết kiểm thử AC-F01-04 trên mô hình — backend/tests/test_model.py — DoD: chạy hết không gian trạng thái
+
+"""
+
+
+def later_stage_files() -> dict[str, str]:
+    """Gói đủ có thêm User Story 3 [GĐ2+] và việc T007 [GĐ2+] ở khối lịch riêng."""
+    files = valid_files()
+    mutate(files, "spec", "**Giai đoạn**: GĐ0 + GĐ1", "**Giai đoạn**: GĐ0 + GĐ1 + GĐ2+")
+    mutate(
+        files, "spec", "### Trường hợp biên (Edge Cases)", STORY_LATER + "### Trường hợp biên (Edge Cases)"
+    )
+    mutate(
+        files,
+        "spec",
+        "| AC-F01-03 | Chưa | — | T005 |\n",
+        "| AC-F01-03 | Chưa | — | T005 |\n| AC-F01-04 | Chưa | — | T007 |\n",
+    )
+    mutate(files, "tasks", "## Phase 4: Hoàn thiện (Polish)", PHASE_LATER + "## Phase 5: Hoàn thiện (Polish)")
+    mutate(
+        files,
+        "tasks",
+        "- T005 · Vai C · ~3h\n",
+        "- T005 · Vai C · ~3h\n\n### GĐ2+ (sau Chung kết)\n\n- T007 · Vai B · ~2h\n",
+    )
+    mutate(
+        files,
+        "tasks",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |\n"
+        "| AC-F01-04 | `backend/tests/test_model.py::test_state_space` | T007 |",
+    )
+    return files
+
+
+def test_web_script_test_counts_in_matrix(tmp_path):
+    """Kiểm thử script của web chạy bằng node --test (web/scripts/x.test.mjs) là một cột Kiểm thử hợp lệ."""
+    files = mutate(
+        valid_files(),
+        "tasks",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |",
+        '| AC-F01-03 | `web/scripts/check-design.test.mjs` (ca "src tree is clean") | T004 |',
+    )
+    report = check_specs.run(build(tmp_path, files))
+    assert "T-MATRIX" not in codes(report), explain(report)
+
+
+def test_web_script_without_test_suffix_is_not_a_test(tmp_path):
+    files = mutate(
+        valid_files(),
+        "tasks",
+        "| AC-F01-03 | `backend/tests/test_props.py::test_random_chains` | T004 |",
+        "| AC-F01-03 | `web/scripts/check-design.mjs` | T004 |",
+    )
+    report = check_specs.run(build(tmp_path, files))
+    assert "T-MATRIX" in codes(report), explain(report)
+
+
+def test_later_stage_story_and_tasks_pass(tmp_path):
+    report = check_specs.run(build(tmp_path, later_stage_files()))
+    assert report.findings == [], explain(report)
+
+
+def test_later_stage_tasks_need_their_schedule_block(tmp_path):
+    files = mutate(later_stage_files(), "tasks", "### GĐ2+ (sau Chung kết)", "### Sau này")
+    report = check_specs.run(build(tmp_path, files))
+    assert "T-SCHEDULE" in codes(report), explain(report)
+
+
+def test_task_cannot_be_earlier_than_its_later_story(tmp_path):
+    files = mutate(later_stage_files(), "tasks", "T007 [US3] [GĐ2+]", "T007 [US3] [GĐ1]")
+    report = check_specs.run(build(tmp_path, files))
+    assert any(f.code == "T-STORY" and "[GĐ2+]" in f.message for f in report.findings), explain(report)
+
+
+def test_stage_meta_must_list_later_stage(tmp_path):
+    files = mutate(later_stage_files(), "spec", "**Giai đoạn**: GĐ0 + GĐ1 + GĐ2+", "**Giai đoạn**: GĐ0 + GĐ1")
+    report = check_specs.run(build(tmp_path, files))
+    assert "S-META" in codes(report), explain(report)
+
+
+def test_summary_adds_later_stage_column_only_when_needed(tmp_path, capsys):
+    root = build(tmp_path, later_stage_files())
+    assert check_specs.main(["--root", str(root), "--summary"]) == 0
+    out = capsys.readouterr().out
+    assert "| Vai | GĐ0 | GĐ1 | GĐ2+ |" in out
+    assert "| Vai B | 3h | 0h | 2h |" in out

@@ -152,7 +152,10 @@ PLAN_CONTEXT_LABELS = (
     "Quy mô/Phạm vi",
 )
 SCHEDULE_BLOCKS = (("GĐ0", "Trước 16:00 11/12"), ("GĐ1", "GĐ1 (13/12 → 07/01)"))
-TASK_FORMAT = "- [ ] Txxx [P?] [USn?] [GĐ0|GĐ1] [Vai X] [~Nh] mô tả — đường dẫn — DoD: …"
+# Khối của GĐ2+ chỉ bắt buộc khi tasks.md còn việc [GĐ2+] đang mở (spec GĐ0/GĐ1 cũ không cần thêm khối).
+LATER_BLOCK = ("GĐ2+", "GĐ2+ (sau Chung kết)")
+STAGE_RANK = {"GĐ0": 0, "GĐ1": 1, "GĐ2+": 2}
+TASK_FORMAT = "- [ ] Txxx [P?] [USn?] [GĐ0|GĐ1|GĐ2+] [Vai X] [~Nh] mô tả — đường dẫn — DoD: …"
 
 # ------------------------------------------------------------------ biểu thức chính quy
 DIR_RE = re.compile(r"^(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -162,20 +165,21 @@ TASKS_TITLE_RE = re.compile(r"^# Tasks: (F\d{2}) — \S")
 META_RE = re.compile(r"^\*\*(?P<key>[^*]+)\*\*\s*:\s*(?P<value>.*)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 STORY_HEAD_RE = re.compile(
-    r"^### User Story (?P<num>\d+) — \S.*? \[(?P<gd>GĐ[01])\] \(Ưu tiên story: (?:Cao|Trung bình|Thấp)\)$"
+    r"^### User Story (?P<num>\d+) — \S.*? \[(?P<gd>GĐ(?:[01]|2\+))\] \(Ưu tiên story: (?:Cao|Trung bình|Thấp)\)$"
 )
 AC_ID_RE = re.compile(r"\bAC-F\d{2}-\d{2}\b")
 AC_LOOSE_RE = re.compile(r"\bAC-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
 AC_DEF_RE = re.compile(r"^(?:\d+\.|[-*])\s+\*\*(?P<id>AC-F\d{2}-\d{2})\*\*")
 LIST_ITEM_RE = re.compile(r"^\s*(?:\d+\.|[-*+])\s+")
 STORY_PRIORITY_RE = re.compile(r"Priority\s*:\s*P\d|Ưu tiên story\s*:\s*P\d", re.IGNORECASE)
-TASK_ID_RE = re.compile(r"\bT\d{3}\b")
+# Bỏ qua `F02-T015`: đó là việc của tính năng khác, không phải T015 của spec đang kiểm.
+TASK_ID_RE = re.compile(r"(?<!F\d{2}-)\bT\d{3}\b")
 CHECKBOX_RE = re.compile(r"^\s*[-*+]\s+\[[ xX]\]")
 TASK_RE = re.compile(
     r"^- \[(?P<mark>[ xX])\] (?P<id>T\d{3})"
     r"(?: \[P\])?"
     r"(?: \[US(?P<us>\d+)\])?"
-    r" \[(?P<gd>GĐ[01])\] \[Vai (?P<vai>[A-E])\] \[~(?P<hours>\d+(?:[.,]\d+)?)h\] "
+    r" \[(?P<gd>GĐ(?:[01]|2\+))\] \[Vai (?P<vai>[A-E])\] \[~(?P<hours>\d+(?:[.,]\d+)?)h\] "
     r"(?P<rest>\S.*)$"
 )
 PHASE_RE = re.compile(r"^## Phase \d+:\s*(?P<title>.*)$")
@@ -190,7 +194,7 @@ INVARIANT_RE = re.compile(r"\b(I|AG)(\d+)\b")
 INVARIANT_RANGE_RE = re.compile(r"\b(I|AG)(\d)\s*[–-]\s*(?:I|AG)?(\d)\b")
 FEATURE_ID_RE = re.compile(r"\bF\d{2}\b")
 MODULE_RE = re.compile(r"\bM[1-7]\b")
-STAGE_RE = re.compile(r"GĐ[01]")
+STAGE_RE = re.compile(r"GĐ(?:[01]|2\+)")
 ROLE_RE = re.compile(r"\bVai ([A-E])\b")
 CAMEL_CODE_RE = re.compile(r"`([A-Z][A-Za-z0-9]+)`")
 STATUS_HEAD_RE = re.compile(
@@ -215,6 +219,7 @@ REPO_PATH_RE = re.compile(
 )
 TEST_REF_RE = re.compile(
     r"(?:backend/tests/|web/e2e/|eval/)[\w./\-]*[\w\-](?:::[\w.\-\[\]:]+|#[\w\-]+)?"
+    r"|web/(?:scripts|src)/[\w./\-]*\.test\.(?:mjs|js|ts|tsx)\b"
     r"|(?<![\w/])test_\w+\.py(?:::[\w.\-\[\]:]+)?"
     r"|(?<![\w/])[\w\-]+\.spec\.tsx?"
 )
@@ -684,7 +689,7 @@ def parse_spec(doc: Doc, report: Report) -> SpecInfo:
                 doc.rel,
                 j + 1,
                 "S-STORY",
-                "tiêu đề story phải là '### User Story N — <tên> [GĐ0|GĐ1] (Ưu tiên story: Cao|Trung bình|Thấp)'",
+                "tiêu đề story phải là '### User Story N — <tên> [GĐ0|GĐ1|GĐ2+] (Ưu tiên story: Cao|Trung bình|Thấp)'",
             )
             continue
         num = int(sm.group("num"))
@@ -831,7 +836,7 @@ def _check_meta_values(
         stages = set(STAGE_RE.findall(meta["Giai đoạn"][1]))
         story_stages = set(info.stories.values())
         if not stages:
-            report.add(doc.rel, meta["Giai đoạn"][0], "S-META", "Giai đoạn phải ghi GĐ0 và/hoặc GĐ1")
+            report.add(doc.rel, meta["Giai đoạn"][0], "S-META", "Giai đoạn phải ghi GĐ0, GĐ1 và/hoặc GĐ2+")
         elif story_stages and stages != story_stages:
             report.add(
                 doc.rel,
@@ -1081,8 +1086,10 @@ def _parse_task_line(
         report.add(
             doc.rel, i + 1, "T-STORY", f"{tid} gắn [US{story}] nhưng spec.md không có User Story {story}"
         )
-    elif story is not None and stories[story] == "GĐ1" and stage == "GĐ0":
-        report.add(doc.rel, i + 1, "T-STORY", f"{tid} là [GĐ0] nhưng User Story {story} là [GĐ1]")
+    elif story is not None and STAGE_RANK[stage] < STAGE_RANK[stories[story]]:
+        report.add(
+            doc.rel, i + 1, "T-STORY", f"{tid} là [{stage}] nhưng User Story {story} là [{stories[story]}]"
+        )
     info.tasks[tid] = Task(tid, i + 1, done, stage)
     if not done:
         report.open_hours[(m.group("vai"), stage)] += hours
@@ -1121,7 +1128,10 @@ def _check_schedule(doc: Doc, info: TasksInfo, report: Report) -> None:
         report.add(doc.rel, 1, "T-SCHEDULE", f"thiếu '## Lịch theo mốc' với hai khối {names}")
         return
     listed: dict[str, set[str]] = {}
-    for stage, prefix in SCHEDULE_BLOCKS:
+    needed = SCHEDULE_BLOCKS + (
+        (LATER_BLOCK,) if any(t.stage == LATER_BLOCK[0] and not t.done for t in info.tasks.values()) else ()
+    )
+    for stage, prefix in needed:
         sub = next(((a, b) for a, b in doc.sections(3, prefix) if sec[0] < a < sec[1]), None)
         listed[stage] = set()
         if sub is None:
@@ -1138,7 +1148,7 @@ def _check_schedule(doc: Doc, info: TasksInfo, report: Report) -> None:
                         "T-SCHEDULE",
                         f"{tid} là [{task.stage}] nhưng nằm trong khối '{prefix}'",
                     )
-    blocks = dict(SCHEDULE_BLOCKS)
+    blocks = dict(needed)
     for task in info.tasks.values():
         if not task.done and task.tid not in listed[task.stage]:
             report.add(
@@ -1167,7 +1177,7 @@ def _parse_matrix(doc: Doc, info: TasksInfo, report: Report) -> None:
                 doc.rel,
                 i + 1,
                 "T-MATRIX",
-                f"{ac}: cần cột Kiểm thử (backend/tests/test_x.py::test_y, web/e2e/x.spec.ts hoặc"
+                f"{ac}: cần cột Kiểm thử (backend/tests/test_x.py::test_y, web/e2e/x.spec.ts, web/scripts/x.test.mjs hoặc"
                 " eval/cases/x.yaml#ca) và cột Task",
             )
 
@@ -1396,12 +1406,12 @@ def run(
 
 def print_summary(report: Report) -> None:
     print("\nGiờ việc còn mở (ước lượng) theo vai và giai đoạn:")
-    print("| Vai | GĐ0 | GĐ1 |")
-    print("|---|---|---|")
+    stages = ["GĐ0", "GĐ1"] + (["GĐ2+"] if any(s == "GĐ2+" for _, s in report.open_hours) else [])
+    print("| Vai | " + " | ".join(stages) + " |")
+    print("|---" * (len(stages) + 1) + "|")
     for role in "ABCDE":
-        print(
-            f"| Vai {role} | {report.open_hours[(role, 'GĐ0')]:g}h | {report.open_hours[(role, 'GĐ1')]:g}h |"
-        )
+        cells = " | ".join(f"{report.open_hours[(role, s)]:g}h" for s in stages)
+        print(f"| Vai {role} | {cells} |")
     for line in report.pending_violations:
         print(f"Chờ duyệt: {line}")
 

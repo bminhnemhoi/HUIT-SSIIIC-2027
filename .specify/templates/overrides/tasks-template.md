@@ -25,7 +25,8 @@ description: "Mẫu danh sách việc (tasks) của dự án [Tên dự án]"
 - Mã việc: chữ `T` và ba chữ số (T001, T002…), duy nhất trong tệp, tăng dần theo thứ tự làm; không đánh lại số.
 - `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong). Bỏ nếu không.
 - `[USn]`: bắt buộc cho việc nằm trong phase của User Story n; không ghi ở phase Chuẩn bị, Nền tảng, Hoàn thiện.
-- `[GĐ0]` hoặc `[GĐ1]`: giai đoạn của việc. Việc của story [GĐ1] không được là [GĐ0].
+- `[GĐ0]`, `[GĐ1]` hoặc `[GĐ2+]`: giai đoạn của việc. Việc không được ở giai đoạn sớm hơn story của nó
+  (việc của story [GĐ1] không được là [GĐ0]; việc của story [GĐ2+] không được là [GĐ0] hay [GĐ1]).
 - `[Vai X]`: một vai A–E theo báo cáo mục 13 (A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối;
   C AI/NLP và đánh giá; D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại). Không ghi tên người.
 - `[~Nh]`: ước lượng giờ, N > 0 và N ≤ 4 (được dùng 0.5). Việc lớn hơn thì tách.
@@ -91,6 +92,7 @@ description: "Mẫu danh sách việc (tasks) của dự án [Tên dự án]"
 ## Lịch theo mốc
 
 <!-- Mỗi việc CÒN MỞ phải có mặt đúng khối của giai đoạn nó: [GĐ0] ở khối đầu, [GĐ1] ở khối sau.
+     Có việc [GĐ2+] thì thêm khối thứ ba "### GĐ2+ (sau Chung kết)"; không có thì không cần khối này.
      Dòng lịch không có ô đánh dấu; dạng: "- T012 · Vai C · ~2h · <tóm tắt>". Việc trễ hạn đóng băng
      thì đổi nhãn sang [GĐ1] và chuyển khối, không để treo. -->
 
@@ -110,8 +112,8 @@ description: "Mẫu danh sách việc (tasks) của dự án [Tên dự án]"
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
 <!-- Mỗi AC-ID của spec có đúng một dòng. Cột Kiểm thử ghi ít nhất một kiểm thử dạng
-     backend/tests/test_x.py::test_y, web/e2e/x.spec.ts hoặc eval/cases/x.yaml#ca (có thể là kiểm thử
-     sẽ viết). AC "Đạt" ở mục Hiện trạng của spec phải có ít nhất một kiểm thử đang tồn tại trong repo. -->
+     backend/tests/test_x.py::test_y, web/e2e/x.spec.ts, web/scripts/x.test.mjs (kiểm thử script chạy
+     bằng node --test) hoặc eval/cases/x.yaml#ca (có thể là kiểm thử sẽ viết). AC "Đạt" ở mục Hiện trạng của spec phải có ít nhất một kiểm thử đang tồn tại trong repo. -->
 
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
