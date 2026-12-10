@@ -314,7 +314,7 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
 
 | # | Câu hỏi | Ai trả lời | Cách làm trong lúc chờ |
 |---|---|---|---|
-| Q1 | Tài liệu kỹ năng ứng phó nào được dùng làm nguồn mẫu; ai giữ vai `duyet_noi_dung` | Vai A (Minh Ngô, Tiến), chủ F42 (Hiếu Nguyễn) | Soạn 40 mẫu nháp từ tài liệu công khai, mỗi mẫu ghi nguồn (T003); trạng thái nháp, không gửi được |
+| Q1 | Tài liệu kỹ năng ứng phó nào được dùng làm nguồn mẫu; ai giữ vai `duyet_noi_dung` | Vai A (Minh Ngô, Tiến), chủ F42 (Hiếu Nguyễn) | Soạn khoảng 40 mẫu nháp từ tài liệu công khai, mỗi mẫu ghi nguồn (T003, T004, T006); trạng thái nháp, không gửi được |
 | Q2 | Có thêm mẫu sơ cứu không; nếu có, ai viết và duyệt | Vai A, nhân viên y tế | Không có mẫu sơ cứu; validator cấm chữ sơ cứu trong mẫu y tế (T023) |
 | Q3 | Người có chuyên môn y tế nào nhận duyệt mẫu y tế | Vai A | Mẫu y tế ở trạng thái nháp; đường y tế dùng `DONG_HANH_Y_TE_KHONG_SO` sau khi có duyệt (T118) |
 | Q4 | F05: trường `composed_at`, `update_id` cho kênh web, kênh `relay`, sự kiện `message.accepted` | Chủ F05 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 (T015) |
