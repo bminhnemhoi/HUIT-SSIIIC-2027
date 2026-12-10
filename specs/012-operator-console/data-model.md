@@ -127,9 +127,13 @@ Lớp kế thừa `Strict` (cấm trường lạ). Validator: `O_LAI_AN_TOAN` ph
 |---|---|---|
 | `incident_id` | chuỗi | sự vụ có thật |
 | `suggested` | danh sách mã nơi nhận | từ bảng luật cố định theo `Hazard` (research.md R12) |
-| `chosen` | mã nơi nhận | thuộc danh mục `TRAM_Y_TE_XA`, `CAP_CUU_115`, `CUU_HOA_114`, `CONG_AN_113`, `UBND_XA` |
+| `chosen` | mã nơi nhận | thuộc danh mục `TRAM_Y_TE_XA`, `CAP_CUU_115`, `CUU_HOA_114`, `CONG_AN_113`, `TONG_DAI_112`, `UBND_XA` |
 | `actor_id`, `actor_role` | chuỗi | chỉ tác nhân là người (`truc_xa`, `chi_huy`) |
 | `at` | thời điểm | |
+
+Mã `TONG_DAI_112` thêm theo review #44 (F36). F36 (GĐ2+) dùng `chosen` để chọn đối tác; việc ánh xạ mã nơi nhận sang
+`partner_id` do hồ sơ đối tác của F36 giữ, F12 không lưu `partner_id`. Thẻ có mã không ánh xạ được thì F36 không hiện nút
+gửi điện tử, còn nút gọi vẫn hiện.
 
 Ghi một `DecisionLogEntry` với `action = "HANDOFF:GHI_NHAN"` và payload gồm `incident_id`, `chosen`. Khóa idempotency
 là (`incident_id`, `chosen`, `actor_id`). Không đổi trạng thái hay mức sự vụ, và không thêm gì vào hộp thư đi.
