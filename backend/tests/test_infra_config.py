@@ -1,0 +1,208 @@
+"""Cấu hình đóng gói và CI (F27): đọc YAML và Dockerfile, không dựng hay chạy container nào.
+
+- AC-F27-04: lệnh khởi động mặc định không đòi bí mật; CSDL thí điểm nằm ở tệp riêng; mọi cổng chỉ mở trên 127.0.0.1.
+- AC-F27-01: không ảnh nào thẻ ``latest`` hay thiếu thẻ (gói ngoại tuyến phải tái lập được).
+- AC-F27-05: ảnh API ghi bộ đệm LLM vào vùng ghi được ``/state/cache``, hạt chỉ đọc ở ``/data/cache``.
+- AC-F27-06: bàn trực phục vụ nền bản đồ và phông từ thư mục của gói, gắn chỉ đọc.
+
+Các ca cần ``docker compose`` (chỉ chạy ``config``, không cần Docker daemon) tự bỏ qua khi máy không có.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path, PurePosixPath
+
+import pytest
+import yaml
+
+from cuunan.extraction.llm import _this_machine
+
+ROOT = Path(__file__).resolve().parents[2]
+INFRA = ROOT / "infra"
+COMPOSE = INFRA / "docker-compose.yml"
+PILOT = INFRA / "docker-compose.pilot.yml"
+DEMO_ENV = INFRA / "offline" / "demo.env"
+API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
+WEB_DOCKERFILE = ROOT / "web" / "Dockerfile"
+DOCKERFILES = [API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"]
+
+
+def _yaml(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _services(path: Path) -> dict[str, dict]:
+    return _yaml(path)["services"]
+
+
+def _dockerfile_steps(text: str) -> list[str]:
+    """Các lệnh Dockerfile, đã nối dòng tiếp ``\\`` và bỏ chú thích."""
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    return [s.strip() for s in re.sub(r"\\\n", " ", "\n".join(lines)).splitlines() if s.strip()]
+
+
+def _clean_env(**extra: str) -> dict[str, str]:
+    """Môi trường không có biến CUUNAN_* hay COMPOSE_* của máy chạy kiểm thử (biến môi trường đè --env-file)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CUUNAN_", "COMPOSE_"))}
+    return {**env, **extra}
+
+
+# ------------------------------------------------------------------ AC-F27-04: không bí mật, chỉ loopback
+def test_default_start_needs_no_secret():
+    text = COMPOSE.read_text(encoding="utf-8")
+    # ${VAR:?msg} / ${VAR?msg}: compose nội suy CẢ TỆP trước khi lọc profile, nên một biến bắt buộc ở bất kỳ dịch vụ nào
+    # cũng làm hỏng lệnh demo mặc định.
+    assert re.findall(r"\$\{[A-Za-z_][A-Za-z0-9_]*:?\?", text) == []
+    assert "db" not in _services(COMPOSE)  # CSDL thí điểm ở docker-compose.pilot.yml
+    assert "pgdata" not in (_yaml(COMPOSE).get("volumes") or {})
+    # Ở tệp thí điểm thì CSDL đòi mật khẩu ngay lúc đọc tệp, với lời nhắc tiếng Việt nêu đúng biến.
+    db = _services(PILOT)["db"]
+    assert db["profiles"] == ["pilot"]
+    password = db["environment"]["POSTGRES_PASSWORD"]
+    assert re.fullmatch(r"\$\{CUUNAN_DB_PASSWORD:\?.*CUUNAN_DB_PASSWORD.*infra/\.env.*\}", password)
+    assert "pgdata" in _yaml(PILOT)["volumes"]
+    assert (
+        _yaml(PILOT)["name"] == _yaml(COMPOSE)["name"]
+    )  # cùng dự án: vùng lưu pgdata cũ vẫn là cuunan_pgdata
+
+
+@pytest.mark.parametrize("compose", [COMPOSE, PILOT], ids=lambda p: p.name)
+def test_ports_bound_to_loopback(compose):
+    ports = [(name, str(p)) for name, svc in _services(compose).items() for p in svc.get("ports", [])]
+    assert ports, "không có cổng nào để kiểm"
+    assert [p for p in ports if not p[1].startswith("127.0.0.1:")] == []
+
+
+def test_demo_env_is_offline_and_has_no_secret():
+    pairs = [
+        line.split("=", 1)
+        for line in DEMO_ENV.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    env = dict(pairs)
+    assert len(env) == len(pairs), "biến lặp lại"
+    assert not [k for k in env if re.search(r"KEY|TOKEN|SECRET|PASSWORD", k)]
+    assert env["CUUNAN_MODE"] == "OFFLINE"
+    assert env["CUUNAN_LLM_PROVIDER"] == "ollama"
+    assert _this_machine(env["CUUNAN_OLLAMA_URL"])  # OFFLINE chỉ gọi mô hình trên chính máy này
+    assert env["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"  # tên dịch vụ trong vùng chứa
+    profiles = env["COMPOSE_PROFILES"].split(",")
+    assert set(profiles) == {"web", "ollama"}
+    assert set(profiles) <= {p for svc in _services(COMPOSE).values() for p in svc.get("profiles", [])}
+
+
+@pytest.fixture(scope="module")
+def docker_compose() -> list[str]:
+    docker = shutil.which("docker")
+    if docker is None:
+        pytest.skip("không có docker trên PATH")
+    probe = subprocess.run(
+        [docker, "compose", "version"], capture_output=True, encoding="utf-8", check=False, timeout=60
+    )
+    if probe.returncode != 0:
+        pytest.skip("không có docker compose")
+    return [docker, "compose"]
+
+
+def _compose_config(docker_compose, env_file: Path, *args: str, env: dict[str, str] | None = None):
+    return subprocess.run(
+        [*docker_compose, "--env-file", str(env_file), *args],
+        env=env if env is not None else _clean_env(),
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+        timeout=120,
+    )
+
+
+def test_pilot_db_needs_password_only_when_its_file_is_used(docker_compose, tmp_path):
+    empty = tmp_path / "empty.env"
+    empty.write_text("", encoding="utf-8")
+    both = ["-f", str(COMPOSE), "-f", str(PILOT), "--profile", "pilot", "config", "-q"]
+    refused = _compose_config(docker_compose, empty, *both)
+    assert refused.returncode != 0
+    assert "CUUNAN_DB_PASSWORD" in refused.stderr
+    assert "infra/.env" in refused.stderr
+    env = _clean_env(CUUNAN_DB_PASSWORD="mat-khau-thu")
+    assert _compose_config(docker_compose, empty, *both, env=env).returncode == 0
+    # Lệnh mặc định (không thêm tệp thí điểm) không đòi gì, kể cả khi bật mọi profile.
+    plain = _compose_config(docker_compose, empty, "-f", str(COMPOSE), "--profile", "pilot", "config", "-q")
+    assert plain.returncode == 0, plain.stderr
+
+
+def test_demo_env_starts_web_and_ollama_offline(docker_compose):
+    out = _compose_config(docker_compose, DEMO_ENV, "-f", str(COMPOSE), "config", "--format", "json")
+    assert out.returncode == 0, out.stderr
+    services = json.loads(out.stdout)["services"]
+    assert set(services) == {"api", "web", "ollama"}
+    api = services["api"]["environment"]
+    assert (api["CUUNAN_MODE"], api["CUUNAN_LLM_PROVIDER"], api["CUUNAN_OLLAMA_URL"]) == (
+        "OFFLINE",
+        "ollama",
+        "http://ollama:11434",
+    )
+
+
+# ------------------------------------------------------------------ AC-F27-01: ảnh ghim thẻ
+def _image_refs() -> list[tuple[str, str]]:
+    refs: list[tuple[str, str]] = []
+    for compose in (COMPOSE, PILOT):
+        refs += [(f"{compose.name}:{n}", s["image"]) for n, s in _services(compose).items() if "image" in s]
+    for df in DOCKERFILES:
+        text = df.read_text(encoding="utf-8")
+        args = dict(re.findall(r"^ARG (\w+)=(\S+)$", text, re.M))
+        stages = {s.lower() for s in re.findall(r"^FROM \S+ AS (\S+)$", text, re.M | re.I)}
+        found = re.findall(r"^FROM (\S+)", text, re.M) + re.findall(r"--from=(\S+)", text)
+        for raw in found:
+            ref = re.sub(
+                r"\$\{(\w+)\}|\$(\w+)", lambda m, a=args: a.get(m.group(1) or m.group(2), m.group(0)), raw
+            )
+            if ref.lower() not in stages and ref != "scratch":
+                refs.append((df.relative_to(ROOT).as_posix(), ref))
+    return refs
+
+
+def _tag(ref: str) -> str | None:
+    if "@sha256:" in ref:
+        return "digest"
+    last = ref.rsplit("/", 1)[-1]
+    return last.split(":", 1)[1] if ":" in last else None
+
+
+def test_images_pinned():
+    refs = _image_refs()
+    assert any(ref.startswith("ollama/ollama") for _, ref in refs)
+    assert len(refs) >= 5  # ollama, python, uv, node, postgis: bộ đọc không bỏ sót dòng FROM nào
+    unpinned = [(where, ref) for where, ref in refs if _tag(ref) in (None, "latest") or "$" in ref]
+    assert unpinned == []
+
+
+# ------------------------------------------------------------------ AC-F27-05: bộ đệm ở vùng ghi được
+def test_api_cache_in_writable_state():
+    steps = _dockerfile_steps(API_DOCKERFILE.read_text(encoding="utf-8"))
+    env = dict(re.findall(r"\b(CUUNAN_[A-Z_]+)=(\S+)", " ".join(s for s in steps if s.startswith("ENV "))))
+    assert env["CUUNAN_STATE_DIR"] == "/state"
+    assert PurePosixPath(env["CUUNAN_LLM_CACHE_PATH"]) == PurePosixPath("/state/cache/llm_cache.json")
+    assert env["CUUNAN_LLM_CACHE_SEED_PATH"] == "/data/cache/llm_cache.json"
+    # /data (kể cả bộ đệm hạt) thuộc root, chỉ đọc: không bước nào trao nó cho người dùng app.
+    assert [s for s in steps if re.search(r"chown\b.*\s/data(/|\s|$)", s)] == []
+    # Vùng lưu của compose gắn đúng thư mục trạng thái, nên bộ đệm còn sau khi tạo lại container.
+    assert any(str(v).endswith(":/state") for v in _services(COMPOSE)["api"]["volumes"])
+
+
+# ------------------------------------------------------------------ AC-F27-06: nền bản đồ từ gói
+def test_web_serves_basemap_from_bundle():
+    def volume(spec: str) -> tuple[Path, str, str]:
+        src, dst, *mode = spec.split(":")
+        return (INFRA / src).resolve(), dst, mode[0] if mode else "rw"
+
+    volumes = [volume(v) for v in _services(COMPOSE)["web"].get("volumes", [])]
+    workdir = re.findall(r"^WORKDIR (\S+)$", WEB_DOCKERFILE.read_text(encoding="utf-8"), re.M)[-1]
+    for sub in ("tiles", "basemaps-assets"):
+        src = (ROOT / "web" / "public" / sub).resolve()
+        assert (src, str(PurePosixPath(workdir) / "public" / sub), "ro") in volumes
