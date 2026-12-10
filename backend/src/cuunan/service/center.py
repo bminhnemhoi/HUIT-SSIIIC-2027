@@ -871,6 +871,20 @@ class CommandCenter:
             if result == CallbackResult.XAC_NHAN:
                 inc.last_confirmed_at = now
                 if inc.state == S.UNCONFIRMED:
+                    # POL-008 (F18 T015): cổng xét lời đề nghị đặt CONFIRMED trước khi chuyển; bằng chứng vừa ghi ở trên.
+                    self.policy.enforce(
+                        ProposedAction(
+                            action="DAT_TRANG_THAI",
+                            actor_kind=actor.kind,
+                            actor_id=actor.actor_id,
+                            actor_role=actor.role,
+                            incident_id=incident_id,
+                            payload={
+                                "to": S.CONFIRMED.value,
+                                "has_successful_callback": inc.has_successful_callback,
+                            },
+                        )
+                    )
                     self._walk(inc, [S.CONFIRMED], actor, "gọi lại xác nhận còn nguy hiểm")
                 elif inc.state == S.STALE:
                     self._walk(inc, [S.TRIAGED], actor, "gọi lại xác nhận còn nguy hiểm")
