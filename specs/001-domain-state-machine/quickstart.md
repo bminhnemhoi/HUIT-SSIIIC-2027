@@ -20,9 +20,9 @@ uv run pytest -q tests/test_state_machine.py
 ```
 
 Mong đợi: mọi ca xanh, gồm `test_triaged_to_assigned_rejected_without_ledger_entry`,
-`test_only_commander_escalates`, `test_no_direct_state_assignment_outside_state_machine`,
-`test_keep_p1_floor_unit` (sau khi xong khối GĐ0 của tasks.md). Trước khi sửa mã, ca AG5 phải đỏ và chỉ ra
-`service/center.py:293`.
+`test_only_commander_escalates`, `test_no_direct_state_assignment_outside_state_machine`, `test_hold_p1_unit`
+(sau khi xong khối GĐ0 của tasks.md; từ GĐ1 là `test_keep_p1_floor_unit`, T020). Trước khi sửa mã, ca AG5 phải đỏ
+và chỉ ra phép gán ở `service/center.py` (dòng 293 ở `f79e2cc`, dòng 512 ở `d2cbf13`).
 
 ## 2. Hợp đồng và vùng hoạt động (US2)
 
@@ -30,9 +30,11 @@ Mong đợi: mọi ca xanh, gồm `test_triaged_to_assigned_rejected_without_led
 uv run pytest -q tests/test_models.py
 ```
 
-Mong đợi: `test_out_of_area_coordinates_rejected_with_ask_back` xanh: ghim 21.0285, 105.8542 bị từ chối với
-thông điệp có "hỏi lại người dân"; ghim 12.8896, 109.2570 được nhận. Các ca cũ của `TestLocation`,
-`TestExtractedRequest`, `TestTriageDecision` vẫn xanh.
+Mong đợi: `test_out_of_area_coordinates_flagged_with_ask_back` xanh: ghim 21.0285, 105.8542 được giữ kèm kết quả
+ngoài địa bàn, không dùng được để điều đội và yêu cầu ghi thiếu `location` (hỏi lại người dân; theo D7 hợp đồng không
+từ chối tọa độ ngoài địa bàn); ghim 12.8896, 109.2570 trong địa bàn và dùng được; tọa độ ngoài lãnh thổ Việt Nam bị từ
+chối với thông điệp có "hỏi lại người dân". Các ca cũ của `TestLocation`, `TestExtractedRequest`, `TestTriageDecision`
+vẫn xanh.
 
 ## 3. Luồng bàn trực (US1, US2, US3, US4)
 
@@ -44,8 +46,9 @@ Mong đợi:
 
 - `test_out_of_area_pin_becomes_need_info`: tin "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009" có mã phiếu,
   sự vụ ở `NEED_INFO`, hộp thư đi có mẫu `HOI_VI_TRI`, phương án điều động không chứa sự vụ này.
-- `test_retriage_never_lowers_system_p1`: sau tin thứ hai cùng số 0900000456, mức vẫn P1, bản ghi `TRIAGE` cuối có
-  `kept_p1_floor = true`, không có `PRIORITY_OVERRIDE` mang tác nhân hệ thống.
+- `test_retriage_never_lowers_system_p1`: sau tin thứ hai cùng số 0900000456, mức vẫn P1, trạng thái không đổi, bản
+  ghi `TRIAGE` cuối có `p1_held`, có đúng một `POLICY:CHAN` của POL-001, không có `PRIORITY_OVERRIDE` mang tác nhân
+  hệ thống.
 - `test_p1_without_team_stays_triaged_with_one_alert`: P1 không có đội ở lại `TRIAGED`, có đúng một bản ghi
   `ALERT:P1_KHONG_DU_DOI`, không có `STATE:TRIAGED->ESCALATED` mang tác nhân hệ thống.
 - `test_priority_override_ledger_records_actor_levels_reason`: bản ghi `PRIORITY_OVERRIDE` mang mã người, vai trò,

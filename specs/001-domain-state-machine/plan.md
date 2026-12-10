@@ -20,7 +20,8 @@ từ Đạt xuống Một phần khi phản biện ngày 10/12/2026 vì kiểm t
 
 GĐ0 (trước 16:00 11/12) chỉ làm bốn việc nhỏ, có kiểm thử viết trước, theo thứ tự rủi ro demo giảm dần:
 (1) giữ sàn P1 khi xếp lại bằng hàm thuần `keep_p1_floor()` trong `domain/state_machine.py`, gọi ở
-`CommandCenter._retriage()`; (2) chặn ở `check_invariants()` để chỉ người chỉ huy vào được `ESCALATED`, và sửa
+`CommandCenter._retriage()` (bản đã gộp ở PR #46 đặt hàm thuần ở tầng dịch vụ, `_hold_p1`, và cho đề nghị hạ của
+hệ thống đi qua POL-001; tách vào lõi miền là T022, GĐ1); (2) chặn ở `check_invariants()` để chỉ người chỉ huy vào được `ESCALATED`, và sửa
 `step_propose()` để thôi tự leo thang mà ghi cảnh báo `ALERT:P1_KHONG_DU_DOI`, hai thay đổi trong một commit
 (F01 làm trọn; spec F03 chính, PR #7, không nhận phần này);
 (3) kiểm tra vùng hoạt động: giá trị `OperatingArea` (mới) đọc từ `Settings`, kiểm ở validator của
@@ -124,11 +125,11 @@ specs/001-domain-state-machine/
 ### Mã nguồn (gốc repo)
 
 ```text
-backend/src/cuunan/domain/state_machine.py     # GĐ0: điều kiện ESCALATED, keep_p1_floor(); GĐ1: bộ chuyển cuối, ALLOWED_ACTORS, ghi nguyên tử
+backend/src/cuunan/domain/state_machine.py     # GĐ0: điều kiện ESCALATED; GĐ1: keep_p1_floor() tách từ _hold_p1 (T022), bộ chuyển cuối, ALLOWED_ACTORS, ghi nguyên tử
 backend/src/cuunan/domain/models.py            # GĐ0: Location.in_area, ExtractedRequest thiếu location khi ngoài vùng (PR #46); Incident bắt đầu ở RECEIVED
                                                # GĐ1: khóa gán state, validator cho 6 hợp đồng còn thiếu
 backend/src/cuunan/geo/area.py                 # GĐ0: OperatingArea dựng từ operating_provinces của config.py (D7, PR #46)
-backend/src/cuunan/service/center.py           # GĐ0: bỏ gán thẳng (293), _retriage() gọi keep_p1_floor(), set_location() truyền vùng; step_propose() thôi tự leo thang (T010)
+backend/src/cuunan/service/center.py           # GĐ0: bỏ gán thẳng (293), _retriage() giữ P1 qua _hold_p1 và POL-001 (PR #46), set_location() truyền vùng; step_propose() thôi tự leo thang (T010)
                                                # GĐ1: escalate(), return_to_queue(), resolve_escalated()
 backend/src/cuunan/fusion/dedup.py             # GĐ0: new_incident() tạo ở RECEIVED
 backend/src/cuunan/geo/locate.py               # GĐ0: ghim ngoài vùng mang in_area sai (PR #46); T018: giải tiếp bằng tên xã (phối hợp nhánh feat/goong-geo)

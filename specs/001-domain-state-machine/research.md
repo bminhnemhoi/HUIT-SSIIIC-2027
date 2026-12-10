@@ -121,6 +121,15 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
 - **Phối hợp**: F11 (chủ: Tiến) sở hữu `triage/`; #13 mục 5 ghi lỗi tự hạ P1 cho F11. F01 làm hàm thuần và
   sửa điểm gọi trong `service/center.py` (T022, T023) để lỗi chắc chắn được sửa trước giờ đóng băng; spec F11
   tham chiếu T023, không sửa lần hai. Câu hỏi chủ sở hữu điểm gọi được ghi cho trưởng nhóm.
+- **Bản đã gộp (D1, PR #46, merge `756a361`; đối chiếu ở `d2cbf13` ngày 11/12)**: hành vi theo quyết định trên, khác
+  ba điểm. (a) Hàm thuần là `_hold_p1(old, computed)` ở `service/center.py` (dòng 226-246 ở `d2cbf13`), không ở lõi
+  miền. (b) `_retriage()` giữ P1 cho mọi P1 cũ khi mức tính lại khác P1, kể cả P1 do người đặt (giữ cả người đã quyết
+  và lý do), và cho đề nghị hạ của hệ thống đi qua cổng: POL-001 chặn, ghi một `POLICY:CHAN`. Lời gọi cổng là lớp
+  chặn thứ hai theo AC-F18-06 của F18 và là nơi ghi lần chặn cùng dạng với mọi lần chặn khác; sàn P1 vẫn nằm ở
+  `_retriage()` (giữ P1 dù cổng trả gì), cổng không ném ngoại lệ.
+  (c) Bản ghi `TRIAGE` mang `p1_held: {"recomputed": <mức tính lại>}` thay cho `kept_p1_floor`, `proposed`. Kiểm
+  thử: `test_center_flow.py::test_retriage_never_lowers_system_p1`, `test_p1_floor.py`, `test_state_machine.py::test_hold_p1_unit`.
+  Tách `_hold_p1` vào lõi miền thành `keep_p1_floor()` là T020, T022 (GĐ1, không đổi hành vi).
 
 ## R-06. Trạng thái khởi đầu của sự vụ
 

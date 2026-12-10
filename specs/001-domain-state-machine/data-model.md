@@ -56,8 +56,9 @@ Không thêm `operating_bbox`, `operating_buffer_km` (bỏ theo D7).
 
 ### 1.5 `TriageDecision` (không đổi trường)
 
-`keep_p1_floor()` (mới, GĐ0) trả bản sao hợp lệ của quyết định cũ; mọi bản sao đi qua `model_copy(update=...)`
-rồi `model_validate(...)` lại để không lách validator (Pydantic không kiểm khi `model_copy`).
+`keep_p1_floor()` (mới, GĐ1, T022; hành vi đã có ở GĐ0 qua `_hold_p1` của tầng dịch vụ, mục 2.4) trả bản sao hợp lệ
+của quyết định cũ; mọi bản sao đi qua `model_copy(update=...)` rồi `model_validate(...)` lại để không lách validator
+(Pydantic không kiểm khi `model_copy`).
 
 ### 1.6 `RawMessage` và `ReportedLocation` (thay đổi, GĐ1; F05, PR #23)
 
@@ -198,7 +199,14 @@ Vai trò cụ thể ở các dòng 11, 15, 16, 17 là đề xuất cho GĐ1, c�
   `test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`.
 - Chống cảnh báo lặp nằm ở `CommandCenter.tick()` (`store.alerts_sent`, `center.py:764-765`), không ở lõi miền.
 
-### 2.4 Hàm mới `keep_p1_floor()` (GĐ0)
+### 2.4 Hàm `keep_p1_floor()` (hành vi có từ GĐ0; tách vào lõi miền ở GĐ1)
+
+Bản đã gộp (D1, PR #46, đối chiếu ở `d2cbf13`): `_retriage()` (`service/center.py`, dòng 541-586) giữ P1 khi quyết
+định cũ là P1 và mức tính lại khác P1, dù P1 do ai đặt; đề nghị hạ của hệ thống đi qua cổng và bị POL-001 chặn (một
+`POLICY:CHAN`). Quyết định được giữ do hàm thuần `_hold_p1(old, computed)` dựng (dòng 226-246): đúng dòng cuối của
+bảng dưới, thêm ba điểm: `actionability` lấy từ quyết định tính lại; `rule_hits` gồm luật tính mạng cũ cộng luật mới;
+P1 do người đặt thì giữ `decided_by = HUMAN` và lý do của người. T020, T022 (GĐ1) tách hàm này thành `keep_p1_floor()`
+với chữ ký dưới đây, không đổi hành vi.
 
 Vào: `old: TriageDecision | None`, `new: TriageDecision`. Ra: `(decision, kept: bool)`.
 
@@ -243,7 +251,7 @@ F01 không đổi lược đồ nhật ký (T059).
 
 | Hành động | Tác nhân | Dữ liệu kèm | Giai đoạn |
 |---|---|---|---|
-| `TRIAGE` (sẵn có) | hệ thống | thêm `kept_p1_floor: bool`, `proposed: "P2" \| "P3" \| "CHO_NGUOI_DUYET" \| null` | GĐ0 |
+| `TRIAGE` (sẵn có) | hệ thống | khi giữ P1: thêm `p1_held: {"recomputed": "P2" \| "P3" \| "CHO_NGUOI_DUYET"}` (bản chốt D1 ở PR #46, thay cho `kept_p1_floor`, `proposed` của bản đặc tả 10/12); cùng lần đó cổng ghi một `POLICY:CHAN` của POL-001 | GĐ0 (có từ PR #46) |
 | `ALERT:P1_KHONG_DU_DOI` (mới, F01 ghi ở `step_propose()`, T010; đã có từ PR #46, hàm `_alert_p1_no_team()`) | hệ thống, `actor_id = "dieu-dong"` | `plan_id`, `state` (trạng thái sự vụ lúc cảnh báo; không ghi mức vì cảnh báo chỉ phát cho P1). Tên cảnh báo theo D2, được đề nghị cho F03 trong góp ý duyệt PR #7 | GĐ0 |
 | `EXTRACT` (sẵn có) | hệ thống hoặc mô hình | không thêm trường: theo D7 kết quả kiểm vùng nằm ở `location.in_area` của yêu cầu đã trích (bỏ cờ `out_of_area`, `out_of_area_km` của bản 10/12 sáng) | GĐ0 |
 | `STATE:TRIAGED->ESCALATED` | người `chi_huy` | `reason`, `role` (như mọi chuyển) | GĐ1 (endpoint) |

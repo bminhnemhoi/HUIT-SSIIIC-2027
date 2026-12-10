@@ -46,13 +46,18 @@ Thông điệp lỗi là tiếng Việt có dấu và bắt đầu bằng mã b�
 ## 2. Giữ sàn P1
 
 ```python
-# backend/src/cuunan/domain/state_machine.py (mới, GĐ0)
+# backend/src/cuunan/domain/state_machine.py (mới, GĐ1, T022)
 def keep_p1_floor(old: TriageDecision | None, new: TriageDecision) -> tuple[TriageDecision, bool]: ...
 ```
 
 Hàm thuần, không đọc đồng hồ, không ghi nhật ký. Bảng quyết định ở data-model.md mục 2.4. Bên gọi
-(`CommandCenter._retriage()`) ghi cờ trả về vào dữ liệu kèm của bản ghi `TRIAGE`. Kiểm thử:
-`backend/tests/test_state_machine.py::test_keep_p1_floor_unit` (mới).
+(`CommandCenter._retriage()`) ghi `p1_held: {"recomputed": <mức tính lại>}` vào dữ liệu kèm của bản ghi `TRIAGE`
+khi giữ P1. Kiểm thử: `backend/tests/test_state_machine.py::test_keep_p1_floor_unit` (mới, T020).
+
+GĐ0 (PR #46): hành vi này đã có, do hàm `_hold_p1(old, computed) -> TriageDecision` ở `service/center.py` đảm nhận
+(không trả cờ; `_retriage()` tự xét điều kiện giữ). Kiểm thử trên nhánh tích hợp: `test_state_machine.py::test_hold_p1_unit`,
+`test_center_flow.py::test_retriage_never_lowers_system_p1`. Bên ngoài F01 không gọi `_hold_p1`; chỉ gọi
+`keep_p1_floor()` sau T022.
 
 ## 3. Vùng hoạt động (theo D7, có từ PR #46)
 
