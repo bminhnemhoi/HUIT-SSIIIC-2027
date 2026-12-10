@@ -11,6 +11,7 @@ import logging
 import re
 import threading
 import unicodedata
+from collections.abc import Set as AbstractSet
 
 log = logging.getLogger(__name__)
 
@@ -186,7 +187,7 @@ def has_diacritics(text: str) -> bool:
     return fold(text) != _SPACE.sub(" ", text.lower()).strip()
 
 
-def is_title(word: str, accented: frozenset[str], plain: frozenset[str]) -> bool:
+def is_title(word: str, accented: AbstractSet[str], plain: AbstractSet[str]) -> bool:
     """Từ là danh xưng đứng trước tên người ("bà Lan", "ong Tu"), so theo dấu.
 
     Từ có dấu phải đúng dạng có dấu trong ``accented`` (NFC, chữ thường): "đi", "cầu", "có", "cũ", "chủ" không phải
