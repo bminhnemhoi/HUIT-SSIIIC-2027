@@ -14,15 +14,29 @@
 
 ## Tóm tắt
 
-Hệ thống có một trạng thái chế độ vận hành toàn cục: ONLINE, DEGRADED hoặc OFFLINE. Mỗi chế độ quy định mô hình trích xuất (đám mây hay cục bộ), nguồn dữ liệu môi trường (trực tiếp hay lưu sẵn) và các kênh còn dùng, theo thứ tự xuống cấp định sẵn, với nhãn chế độ luôn hiện trên giao diện. Ở GĐ0 người có thẩm quyền đổi chế độ bằng công tắc tay và lát cắt demo chạy trọn khi rút mạng; ở GĐ1 hệ thống tự phát hiện mất kết nối. Dịch vụ bên thứ ba (gợi ý địa chỉ, thời gian di chuyển) chỉ chạy ở ONLINE.
+Hệ thống có một trạng thái chế độ vận hành toàn cục: ONLINE, DEGRADED hoặc OFFLINE. Mỗi chế độ quy định mô hình trích xuất (đám mây hay cục bộ), nguồn dữ liệu môi trường (trực tiếp hay lưu sẵn) và các kênh còn dùng, theo thứ tự xuống cấp định sẵn, với nhãn chế độ luôn hiện trên giao diện. Ở GĐ0 lát cắt demo chạy trọn khi rút mạng; ở GĐ1 người có thẩm quyền đổi chế độ bằng công tắc tay và hệ thống tự phát hiện mất kết nối. Dịch vụ bên thứ ba (gợi ý địa chỉ, thời gian di chuyển) chỉ chạy ở ONLINE.
 
 ## Clarifications
 
-Chưa có phiên làm rõ. Hai câu hỏi dưới đây chờ Minh (@bminhnemhoi) trả lời; khi có câu trả lời sẽ ghi thành "### Session" theo dạng "- Q: … → A: …" và bỏ các dấu cần làm rõ tương ứng.
+### Phiên 2026-12-10
 
-1. **Ai được đổi chế độ, theo hướng nào?** Hạ chế độ (về OFFLINE) là hướng an toàn vì chặn dữ liệu đi ra ngoài; nâng lên ONLINE làm mở đường gửi văn bản đã che lên đám mây. Chọn: **A** chỉ người chỉ huy hoặc quản trị đổi theo cả hai hướng; **B** cán bộ trực được hạ xuống OFFLINE, nhưng nâng lên ONLINE chỉ chỉ huy hoặc quản trị; **C** người điều khiển demo đổi tự do cả hai hướng ở GĐ0 vì chỉ dùng dữ liệu tổng hợp. Đề xuất: B, vì hạ là việc cần nhanh khi mất mạng, còn nâng là việc mở đường dữ liệu và cần có người chịu trách nhiệm.
-2. **DEGRADED ở GĐ0 nghĩa là gì?** Mã hiện chỉ coi là "không phải ONLINE" (không leo lên mô hình lớn). Tài liệu kiến trúc mô tả khác: đám mây cho tin ngắn, phần còn lại cục bộ. Chọn: **A** GĐ0 giữ như mã hiện tại (đám mây nhỏ, không leo mô hình lớn, dữ liệu lưu sẵn), phân đường theo độ dài tin để GĐ1; **B** hiện thực ngay phân đường theo độ dài ở GĐ0. Đề xuất: A, vì chưa có số đo để chọn ngưỡng độ dài và 12/12 không cần.
-3. (Câu phụ, chưa gắn dấu) Nếu mô hình cục bộ không đạt 60 giây `[Mục tiêu]` mỗi tin trên máy demo: **A** chấp nhận mô hình nhỏ hơn cho demo, ghi rõ trong báo cáo và nhãn; **B** giữ mô hình lớn hơn và nói rõ tốc độ khi trình diễn, chỉ chạy 1 đến 2 tin trực tiếp (đúng như ADR-0006); **C** dùng bộ đệm cho mọi tin và bỏ tin trực tiếp. Đề xuất: B.
+Ba câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
+thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #10; đổi thì sửa research.md mục R1 và các việc liên
+quan trong tasks.md.
+
+- H: Ai được đổi chế độ, theo hướng nào? → Đ: Phương án B. Hạ chế độ (ONLINE → DEGRADED → OFFLINE) là hướng an toàn vì
+  bớt đường dữ liệu đi ra ngoài: `truc_xa`, `chi_huy`, `quan_tri` được hạ. Nâng chế độ mở đường gửi văn bản đã che lên
+  đám mây nên chỉ `chi_huy` hoặc `quan_tri` được nâng. `doi_truong` không đổi chế độ. Tác nhân hệ thống chỉ được hạ
+  (GĐ1, User Story 4). Mọi lần đổi cần lý do. Căn cứ: AG3, AG6; vai `truc_xa`, `chi_huy`, `doi_truong` mà các spec
+  F01, F02, F18 đang dùng; mã vai có sẵn ở `backend/src/cuunan/domain/enums.py:124-128`.
+- H: DEGRADED ở GĐ0 nghĩa là gì? → Đ: Phương án A. GĐ0 giữ như mã hiện tại: mô hình đám mây nhỏ sau khi che, không
+  leo lên mô hình lớn, dữ liệu môi trường lưu sẵn. Phân đường theo độ dài tin (đám mây cho tin ngắn, cục bộ cho phần
+  còn lại) làm ở GĐ1 (User Story 5), ngưỡng chọn bằng số đo. Căn cứ: README mục 8.1 D8 (demo 12/12 chạy OFFLINE nên
+  DEGRADED không xuất hiện trong buổi demo); chưa có số đo độ dài tin.
+- H: Nếu mô hình cục bộ không đạt 60 giây mỗi tin trên laptop demo thì sao? → Đ: Mô hình ghim theo D5 của README
+  (mô hình nhỏ; mô hình lớn hơn chỉ khi laptop có từ 16 GB RAM). Nếu tin chưa có trong bộ đệm vẫn quá 60 giây thì áp
+  phương án B: giữ mô hình, nói rõ tốc độ khi trình diễn và chỉ chạy 1 đến 2 tin trực tiếp, các tin còn lại lấy từ bộ
+  đệm có nhãn `cached`. Căn cứ: ADR-0006; README mục 8.1 D5.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -44,27 +58,7 @@ Trong buổi demo, mạng hội trường có thể chập chờn. Người đi�
 
 ---
 
-### User Story 2 — Người có thẩm quyền đổi chế độ bằng công tắc tay [GĐ0] (Ưu tiên story: Cao)
-
-**Vai trò người dùng**: người chỉ huy (`chi_huy`); quản trị viên (`quan_tri`); cán bộ trực bàn xã (`truc_xa`) theo Câu hỏi 1
-
-Cán bộ có thẩm quyền hoặc người điều khiển demo đổi chế độ khi cần, thấy ngay kết quả trên giao diện, và việc đổi được ghi lại.
-
-**Vì sao ưu tiên này**: Đổi chế độ thay đổi dữ liệu có đi ra ngoài hay không (ONLINE cho phép gửi văn bản đã che lên đám mây), nên không thể để chỉ là một biến cấu hình sửa tay.
-
-**Kiểm thử độc lập**: Đổi chế độ từ giao diện bằng các tài khoản vai trò khác nhau, kiểm tra quyền, nhãn trên giao diện và nhật ký.
-
-**Kịch bản chấp nhận**:
-
-1. **AC-F19-06** — **Given** hệ thống đang chạy ở một chế độ, **When** người có quyền đổi sang chế độ khác, **Then** nhãn chế độ trên mọi màn hình cập nhật ≤ 2 giây `[Mục tiêu]` và nhật ký có đúng một bản ghi gồm ai đổi, từ chế độ nào sang chế độ nào, lúc nào.
-2. **AC-F19-07** — **Given** người không có quyền đổi chế độ, **When** cố đổi, **Then** bị từ chối, chế độ không đổi, nhật ký ghi lần thử. [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications về ai được đổi và theo hướng nào]
-3. **AC-F19-08** — **Given** đổi sang OFFLINE khi đang có tin chờ gọi mô hình đám mây, **When** chế độ đổi, **Then** các tin đó không bị mất mà được xử lý bằng đường còn dùng được ở OFFLINE.
-4. **AC-F19-09** — **Given** hai người đổi chế độ gần như cùng lúc, **When** cả hai lệnh tới, **Then** kết quả cuối cùng rõ ràng, cả hai lần đổi đều có bản ghi nhật ký.
-5. **AC-F19-10** — **Given** khởi động lại hệ thống, **When** hệ thống lên, **Then** chế độ khởi đầu là chế độ cấu hình mặc định (OFFLINE), không phải chế độ cuối cùng trước khi tắt, và nhãn hiển thị đúng.
-
----
-
-### User Story 3 — Tin chưa có trong bộ đệm vẫn xử lý được khi OFFLINE [GĐ0] (Ưu tiên story: Cao)
+### User Story 2 — Tin chưa có trong bộ đệm vẫn xử lý được khi OFFLINE [GĐ0] (Ưu tiên story: Cao)
 
 **Vai trò người dùng**: người điều khiển demo; giám khảo (nhắn thử)
 
@@ -80,6 +74,26 @@ Giám khảo nhắn một tin mới chưa từng có trong bộ đệm khi đang
 2. **AC-F19-11** — **Given** mô hình cục bộ không khả dụng hoặc quá thời gian, **When** tin đến, **Then** hệ thống rơi về bộ quy tắc, nhãn là `rules`, tin vẫn vào hàng đợi và có ghi lý do.
 3. **AC-F19-12** — **Given** một tin đã được xử lý bằng mô hình cục bộ, **When** cùng nội dung tới lần hai, **Then** kết quả lấy từ bộ đệm với nhãn `cached`.
 4. **AC-F19-13** — **Given** tin viết không dấu hoặc dùng tên xã cũ trước 1/7/2025 chưa có trong bộ đệm ("cuu voi nuoc len toi mai nha"), **When** tin đến ở OFFLINE, **Then** vẫn được xử lý theo AC-F19-02 hoặc AC-F19-11 và không bị bỏ.
+
+---
+
+### User Story 3 — Người có thẩm quyền đổi chế độ bằng công tắc tay [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: người chỉ huy (`chi_huy`); quản trị viên (`quan_tri`); cán bộ trực bàn xã (`truc_xa`, chỉ được hạ chế độ theo làm rõ 1)
+
+Cán bộ có thẩm quyền hoặc người điều khiển demo đổi chế độ khi cần, thấy ngay kết quả trên giao diện, và việc đổi được ghi lại.
+
+**Vì sao ưu tiên này**: Đổi chế độ thay đổi dữ liệu có đi ra ngoài hay không (ONLINE cho phép gửi văn bản đã che lên đám mây), nên không thể để chỉ là một biến cấu hình sửa tay. Story này để GĐ1: buổi demo 12/12 chạy cố định ở OFFLINE (README mục 8.1 D8) và các việc trước giờ đóng băng mã đã kín (README mục 4.1).
+
+**Kiểm thử độc lập**: Đổi chế độ từ giao diện bằng các tài khoản vai trò khác nhau, kiểm tra quyền, nhãn trên giao diện và nhật ký.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F19-06** — **Given** hệ thống đang chạy ở một chế độ, **When** người có quyền đổi sang chế độ khác, **Then** nhãn chế độ trên mọi màn hình cập nhật ≤ 2 giây `[Mục tiêu]` và nhật ký có đúng một bản ghi gồm ai đổi, từ chế độ nào sang chế độ nào, lúc nào.
+2. **AC-F19-07** — **Given** người không có quyền đổi chế độ, **When** cố đổi, **Then** bị từ chối, chế độ không đổi, nhật ký ghi lần thử. Quyền theo hướng đổi ở làm rõ 1.
+3. **AC-F19-08** — **Given** đổi sang OFFLINE khi đang có tin chờ gọi mô hình đám mây, **When** chế độ đổi, **Then** các tin đó không bị mất mà được xử lý bằng đường còn dùng được ở OFFLINE.
+4. **AC-F19-09** — **Given** hai người đổi chế độ gần như cùng lúc, **When** cả hai lệnh tới, **Then** kết quả cuối cùng rõ ràng, cả hai lần đổi đều có bản ghi nhật ký.
+5. **AC-F19-10** — **Given** khởi động lại hệ thống, **When** hệ thống lên, **Then** chế độ khởi đầu là chế độ cấu hình mặc định (OFFLINE), không phải chế độ cuối cùng trước khi tắt, và nhãn hiển thị đúng.
 
 ---
 
@@ -113,7 +127,7 @@ Khi mạng yếu (chỉ có 4G), hệ thống dùng đám mây cho phần nhẹ 
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F19-16** — **Given** DEGRADED, **When** có tin ngắn và tin dài, **Then** mỗi tin đi đúng đường theo quy tắc đã định ở Câu hỏi 2 và nhãn nguồn phản ánh đúng.
+1. **AC-F19-16** — **Given** DEGRADED, **When** có tin ngắn và tin dài, **Then** mỗi tin đi đúng đường theo ngưỡng độ dài ở làm rõ 2 và nhãn nguồn phản ánh đúng.
 
 ---
 
@@ -149,8 +163,8 @@ Gợi ý địa chỉ và tính thời gian di chuyển bằng dịch vụ của
 
 - **FR-001**: Hệ thống PHẢI có một trạng thái chế độ vận hành toàn cục, một trong ONLINE, DEGRADED, OFFLINE, và mọi thành phần PHẢI đọc cùng một giá trị. (AC-F19-01)
 - **FR-002**: Mỗi chế độ PHẢI quy định rõ mô hình trích xuất được dùng, nguồn dữ liệu môi trường (trực tiếp hay lưu sẵn) và các kênh còn dùng, theo bảng "Hành vi theo chế độ vận hành"; thứ tự xuống cấp PHẢI định sẵn và theo kiến trúc. (AC-F19-05, AC-F19-16)
-- **FR-003**: Ở GĐ0, một người có thẩm quyền PHẢI đổi được chế độ bằng công tắc tay trên giao diện và qua giao diện lập trình, không cần khởi động lại. (AC-F19-06)
-- **FR-004**: Mỗi lần đổi chế độ (tay hay tự động) PHẢI sinh đúng một bản ghi nhật ký chứa chế độ cũ, chế độ mới, người hoặc tác nhân đổi và lý do; đổi chế độ được coi là hành động có hậu quả và PHẢI đi qua cổng chính sách. [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications về quyền theo hướng đổi] (AC-F19-06, AC-F19-07, AC-F19-09)
+- **FR-003**: Ở GĐ1, một người có thẩm quyền PHẢI đổi được chế độ bằng công tắc tay trên giao diện và qua giao diện lập trình, không cần khởi động lại. (AC-F19-06)
+- **FR-004**: Mỗi lần đổi chế độ (tay hay tự động) PHẢI sinh đúng một bản ghi nhật ký chứa chế độ cũ, chế độ mới, người hoặc tác nhân đổi và lý do; đổi chế độ được coi là hành động có hậu quả và PHẢI đi qua cổng chính sách. Quyền theo hướng đổi ở làm rõ 1. (AC-F19-06, AC-F19-07, AC-F19-09)
 - **FR-005**: Ở OFFLINE hệ thống KHÔNG ĐƯỢC thiết lập kết nối nào ra ngoài mạng nội bộ; PHẢI chạy trọn lát cắt S1 bằng mô hình cục bộ, bộ đệm và bộ quy tắc. (AC-F19-01, AC-F19-04)
 - **FR-006**: Mọi kết quả của mô hình PHẢI mang nhãn nguồn `live`, `cached` hoặc `rules` và mọi màn hình PHẢI hiện nhãn chế độ toàn cục; nhãn PHẢI bằng chữ, nhìn thấy được. (AC-F19-02, AC-F19-12)
 - **FR-007**: Chế độ KHÔNG ĐƯỢC làm tắt bất biến an toàn: phê duyệt của người, cổng chính sách, nhật ký chuỗi băm và việc không gửi dữ liệu cá nhân thô ra bên ngoài PHẢI đúng ở cả ba chế độ.
@@ -161,6 +175,7 @@ Gợi ý địa chỉ và tính thời gian di chuyển bằng dịch vụ của
 - **FR-012**: Bộ đệm kết quả mô hình PHẢI có thể dựng sẵn từ một lần chạy có mô hình thật, lưu cùng bộ dữ liệu demo (chỉ chứa dữ liệu tổng hợp, không dữ liệu cá nhân) và PHẢI mang nhãn rõ khi dùng. (AC-F19-12)
 - **FR-013**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo trên máy demo và tập kiểm thử đóng băng (AG8). (AC-F19-02)
 - **FR-014**: Dịch vụ của bên thứ ba (gợi ý địa chỉ, tính thời gian di chuyển) PHẢI chỉ được gọi ở ONLINE và chỉ khi được bật trong cấu hình (mặc định tắt); ở DEGRADED và OFFLINE PHẢI dùng dữ liệu tính sẵn; kết quả gợi ý vị trí chỉ là ứng viên để cán bộ chọn. [GĐ1] (AC-F19-17, AC-F19-18)
+- **FR-015**: Chế độ hiệu lực tại mọi bản ghi nhật ký PHẢI suy ra được từ chuỗi: một bản ghi khi khởi động và một bản ghi cho mỗi lần đổi; bản ghi trích xuất PHẢI mang chế độ đã dùng. Phần ghi chế độ vào nhật ký mà F02 để lại cho F19 nằm ở yêu cầu này. [GĐ1] (AC-F19-06, AC-F19-10)
 
 ### Thực thể chính (Key Entities)
 
@@ -177,9 +192,10 @@ Gợi ý địa chỉ và tính thời gian di chuyển bằng dịch vụ của
 | Ra | `ExtractedRequest` | nhãn nguồn (`live`, `cached`, `rules`), mô hình, lỗi nếu rơi đường | nhãn nguồn phản ánh đúng đường đã dùng |
 | Ra | `TriageDecision` | nhãn nguồn của kết quả | như trên |
 | Vào | `ProposedAction` | loại `GOI_LLM_DAM_MAY`, tác nhân, nội dung | chỉ được phép ở ONLINE và DEGRADED sau khi che |
+| Vào | `ProposedAction` (loại mới `DOI_CHE_DO`, GĐ1) | tác nhân, vai, chế độ cũ và mới, lý do | POL-013: quyền theo hướng đổi (làm rõ 1), lý do bắt buộc |
 | Ra | `PolicyVerdict` | POL-003, kết luận | chặn thì tin rơi về quy tắc |
 | Ra | `DecisionLogEntry` | lần đổi chế độ, lần rơi đường | đúng một bản ghi cho mỗi lần đổi |
-| Ra | Lần đổi chế độ (mới) | chế độ cũ và mới, người đổi, lý do | chỉ vai trò được phép (Câu hỏi 1) |
+| Ra | Lần đổi chế độ (mới, GĐ1) | chế độ cũ và mới, người đổi, lý do | chỉ vai trò được phép (làm rõ 1); đổi kiểu so rồi đặt theo chế độ cũ |
 
 ## Trạng thái nghiệp vụ chạm tới
 
@@ -206,16 +222,16 @@ Tính năng quản lý một trạng thái toàn cục (chế độ vận hành)
 
 | Hành động | Vai trò phê duyệt | Điểm dừng chờ duyệt | Mã luật chính sách | Bản ghi nhật ký |
 |---|---|---|---|---|
-| Đổi chế độ bằng tay (cần loại hành động mới trong hợp đồng, xem Giả định) | Theo Câu hỏi 1 | Người thao tác chính là bên quyết | Luật mới cần thêm (theo skill `them-luat-chinh-sach`) | người đổi, chế độ cũ và mới, lý do |
+| Đổi chế độ bằng tay (loại hành động mới `DOI_CHE_DO`, GĐ1) | Hạ: `truc_xa`, `chi_huy`, `quan_tri`; nâng: `chi_huy`, `quan_tri` (làm rõ 1) | Người thao tác chính là bên quyết, có hộp xác nhận và ô lý do | POL-013 (mới, số tạm theo sổ `docs/POLICY.md`) | `MODE:DOI`: người đổi, chế độ cũ và mới, lý do |
 | Gọi mô hình đám mây (`GOI_LLM_DAM_MAY`), ở ONLINE và DEGRADED | Tự động sau khi che dữ liệu cá nhân | Không cần | POL-003 | kết luận của luật |
-| Tự hạ chế độ (GĐ1) | Tác nhân hệ thống; người xác nhận khi quay lại | Có khi quay lại | Luật mới | lý do "tự phát hiện" |
+| Tự hạ chế độ (GĐ1) | Tác nhân hệ thống chỉ được hạ; nâng lại do `chi_huy` hoặc `quan_tri` | Có khi nâng lại | POL-013 | `MODE:DOI` với lý do "tự phát hiện mất kết nối" |
 
 ## Hành vi theo chế độ vận hành
 
 | Chế độ | Hành vi | Nhãn hiển thị |
 |---|---|---|
 | ONLINE | Mô hình đám mây nhỏ sau khi che dữ liệu cá nhân; ca khó lên mô hình lớn; có mô hình cục bộ làm dự phòng. Dữ liệu môi trường trực tiếp hoặc lưu sẵn. Mọi kênh. Dịch vụ bên thứ ba chỉ khi được bật (GĐ1) | ONLINE; `live` / `cached` / `rules` |
-| DEGRADED | Theo Câu hỏi 2 (GĐ0: như ONLINE nhưng không leo lên mô hình lớn; GĐ1: đám mây cho tin ngắn, phần còn lại cục bộ). Dữ liệu môi trường lưu sẵn. Kênh nhắn tin nếu có, biểu mẫu cục bộ | DEGRADED; `live` / `cached` / `rules` |
+| DEGRADED | Theo làm rõ 2 (GĐ0: như ONLINE nhưng không leo lên mô hình lớn; GĐ1: đám mây cho tin ngắn, phần còn lại cục bộ). Dữ liệu môi trường lưu sẵn. Kênh nhắn tin nếu có, biểu mẫu cục bộ | DEGRADED; `live` / `cached` / `rules` |
 | OFFLINE | Mô hình cục bộ, bộ đệm, bộ quy tắc; không gọi đám mây. Dữ liệu môi trường lưu sẵn. Biểu mẫu cục bộ, trình phát lại | OFFLINE luôn hiển thị; `live` / `cached` / `rules` |
 
 Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt bước viết lý do dài; giảm tỷ lệ lên mô hình lớn; gộp lô trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biến không bao giờ bị tắt.
@@ -237,7 +253,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 - **SC-002**: 0 kết nối ra ngoài mạng nội bộ ở OFFLINE trong lần chạy S1 với mạng bị chặn. [Mục tiêu]
 - **SC-003**: 100% lần đổi chế độ có đúng một bản ghi nhật ký và chuỗi băm còn hợp lệ. [Mục tiêu]
 - **SC-004**: Nhãn chế độ trên giao diện cập nhật ≤ 2 giây sau khi đổi. [Mục tiêu]
-- **SC-005**: Tin chưa có trong bộ đệm ở OFFLINE được trích xuất bằng mô hình cục bộ ≤ 60 giây trên máy demo, đo thật trước 12/12; nếu không đạt thì áp dụng Câu hỏi 3. [Mục tiêu]
+- **SC-005**: Tin chưa có trong bộ đệm ở OFFLINE được trích xuất bằng mô hình cục bộ ≤ 60 giây trên máy demo, đo thật trước 12/12; nếu không đạt thì áp dụng làm rõ 3. [Mục tiêu]
 - **SC-006**: 0 tin bị mất khi đổi chế độ giữa lúc đang xử lý (bộ ca có ít nhất 20 tin chạy qua một lần đổi chế độ). [Mục tiêu]
 
 ## Phụ thuộc
@@ -263,36 +279,35 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 - Hợp đồng `ProposedAction` hiện chưa có loại hành động cho việc đổi chế độ; thêm loại mới là thay đổi hợp đồng dữ liệu và PHẢI cập nhật kiểm thử hợp đồng và mọi bên tiêu thụ trong cùng thay đổi (nguyên tắc II). Việc này làm ở plan, phối hợp F01 và F18.
 - Dữ liệu môi trường (lớp ngập, mưa) ở GĐ0 đều là dữ liệu lưu sẵn, nên khác biệt giữa "trực tiếp" và "lưu sẵn" của nguồn môi trường chưa có tác động thực tế ở 12/12.
 - Kênh nhắn tin thuộc F05 (Tiến làm chủ); spec này chỉ yêu cầu hệ thống biết kênh nào còn dùng theo chế độ.
-- Theo #13 mục 6.3, phần dịch vụ bên thứ ba (US 6) đang được Minh làm ở một nhánh riêng chưa gộp; chỉ chạy ở ONLINE, mặc định tắt và demo 12/12 vẫn tắt. Mã trên nhánh khung dự án chưa có phần này (đã đối chiếu ngày 10/12/2026).
+- Theo #13 mục 6.3, phần dịch vụ bên thứ ba (US 6) nằm ở nhánh `feat/goong-geo` (PR #16), gộp sau 12/12 theo D8; chỉ chạy ở ONLINE, mặc định tắt và demo 12/12 vẫn tắt. Mã trên nhánh khung dự án chưa có phần này (đã đối chiếu ngày 10/12/2026).
 - Phụ thuộc bên ngoài phải có bản giả lập đi kèm; giao diện ghi rõ "mô phỏng" khi dùng bản giả lập (luật chung của kế hoạch, #2 mục A5).
 - Việc dựng bộ đệm cho demo (FR-012) chạy một lần trên máy có mô hình cục bộ; cách chạy thuộc plan và tasks.
 - Tiêu chí chấp nhận gốc của F19 trong `docs/FEATURES.md` được dùng nguyên (AC-F19-01 đến AC-F19-03); chỉ được bổ sung (AC-F19-17 và AC-F19-18 theo kế hoạch chung #13).
-- Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-02 (hợp đồng mới), CC-05, CC-06, CC-07, CC-08, CC-09 (nếu thêm thư viện cho nhịp kiểm tra), CC-11, CC-12.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
-Đối chiếu bằng cách đọc mã, chạy 229 bài kiểm thử backend và phát lại S1 ở OFFLINE trên `feat/khung-du-an`. Cột "Việc còn lại" sẽ trỏ tới mã việc trong `tasks.md` khi lập tasks (sau khi spec được duyệt).
+Đối chiếu bằng cách đọc mã, chạy 229 bài kiểm thử backend và phát lại S1 ở OFFLINE trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F19-01 | Một phần | `backend/tests/test_replay.py::test_s1_scenario_safety_bar`; `backend/tests/conftest.py:79` | Chạy S1 với mạng bị chặn ở phía hệ thống (việc trong tasks.md) |
-| AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | Cài mô hình cục bộ, đo thời gian (việc trong tasks.md) |
-| AC-F19-03 | Chưa | — | GĐ1 (việc trong tasks.md) |
-| AC-F19-04 | Một phần | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:171` | Kiểm thử cả S1 với mạng bị chặn (việc trong tasks.md) |
-| AC-F19-05 | Một phần | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | Rơi về mô hình cục bộ và ghi nhật ký việc rơi (việc trong tasks.md) |
-| AC-F19-06 | Chưa | `backend/src/cuunan/config.py:38` (chế độ chỉ đọc từ cấu hình khi khởi động) | Công tắc lúc chạy và bản ghi nhật ký (việc trong tasks.md) |
-| AC-F19-07 | Chưa | — | Chờ Câu hỏi 1 (việc trong tasks.md) |
-| AC-F19-08 | Chưa | — | Việc trong tasks.md |
-| AC-F19-09 | Chưa | — | Việc trong tasks.md |
+| AC-F19-01 | Một phần | `backend/tests/test_replay.py::test_s1_scenario_safety_bar`; `backend/tests/conftest.py:79` | T001: chạy S1 dưới fixture chặn kết nối ra ngoài |
+| AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | T004, T005: kiểm thử mô hình cục bộ và đo trên laptop demo |
+| AC-F19-03 | Chưa | — | T018, T020 (GĐ1) |
+| AC-F19-04 | Một phần | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:171` | T001: kiểm thử cả S1 với kết nối ra ngoài bị chặn |
+| AC-F19-05 | Một phần | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | T002: khóa việc rơi về bộ quy tắc và bản ghi EXTRACT có lý do; rơi về mô hình cục bộ ở T024 (GĐ1) |
+| AC-F19-06 | Chưa | `backend/src/cuunan/config.py:38` (chế độ chỉ đọc từ cấu hình khi khởi động) | T008, T015, T016, T017 (GĐ1) |
+| AC-F19-07 | Chưa | — | T007, T013 (GĐ1) |
+| AC-F19-08 | Chưa | — | T009, T011 (GĐ1) |
+| AC-F19-09 | Chưa | — | T006, T008 (GĐ1) |
 | AC-F19-10 | Đạt | `backend/tests/test_api.py::test_health_and_meta` (chế độ OFFLINE khi khởi động); `backend/src/cuunan/config.py:38` | — |
 | AC-F19-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | — |
 | AC-F19-12 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached` | — |
-| AC-F19-13 | Chưa | — | Ca không dấu qua mô hình cục bộ (việc trong tasks.md) |
-| AC-F19-14 | Chưa | — | GĐ1 |
-| AC-F19-15 | Chưa | — | GĐ1 |
-| AC-F19-16 | Chưa | `backend/src/cuunan/extraction/service.py:186` (DEGRADED chỉ là "không phải ONLINE") | GĐ1, chờ Câu hỏi 2 |
-| AC-F19-17 | Chưa | — | GĐ1; theo #13 mục 6.3 phần này nằm ở nhánh `feat/goong-geo` của Minh, chưa gộp; trên nhánh khung dự án chưa có lời gọi nào tới dịch vụ bên thứ ba (việc trong tasks.md) |
-| AC-F19-18 | Chưa | — | GĐ1 (việc trong tasks.md) |
+| AC-F19-13 | Chưa | — | T003 |
+| AC-F19-14 | Chưa | — | T018, T020 (GĐ1) |
+| AC-F19-15 | Chưa | — | T019, T021 (GĐ1) |
+| AC-F19-16 | Chưa | `backend/src/cuunan/extraction/service.py:186` (DEGRADED chỉ là "không phải ONLINE") | T023, T024 (GĐ1) |
+| AC-F19-17 | Chưa | — | T026, T027 (GĐ1, sau khi gộp `feat/goong-geo`); trên nhánh khung dự án chưa có lời gọi nào tới dịch vụ bên thứ ba |
+| AC-F19-18 | Chưa | — | T026, T027 (GĐ1) |
 
 ### Đối chiếu chi tiết
 
