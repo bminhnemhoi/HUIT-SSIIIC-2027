@@ -64,6 +64,7 @@ pythonpath = ["."]
 addopts = "-q --strict-markers"
 markers = [
   "llm: cần LLM thật (Ollama hoặc đám mây); bỏ qua mặc định trong CI",
+  "perf: đo thời gian (in trung vị và p95); ngưỡng là [Mục tiêu], chạy trong bộ mặc định",
 ]
 
 [tool.pyright]

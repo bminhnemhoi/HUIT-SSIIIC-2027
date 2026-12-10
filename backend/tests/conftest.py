@@ -5,7 +5,7 @@ from __future__ import annotations
 import atexit
 import json
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,6 +14,7 @@ import pytest
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
+from cuunan.ledger import DecisionLedger
 from cuunan.service import CommandCenter
 from tests.netguard import NetworkGuard
 
@@ -153,3 +154,22 @@ def operator() -> Actor:
 @pytest.fixture
 def team_lead() -> Actor:
     return Actor(ActorKind.HUMAN, "doi-truong-c", Role.DOI_TRUONG)
+
+
+@pytest.fixture
+def ledger_with() -> Callable[..., DecisionLedger]:
+    """F02 T002: dựng nhật ký ``n`` bản ghi hệ thống tổng hợp; có ``path`` thì ghi kèm ra tệp lưu (JSONL)."""
+
+    def build(n: int, path: Path | None = None) -> DecisionLedger:
+        ledger = DecisionLedger(path)
+        for k in range(n):
+            ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="kiem-thu",
+                action=f"TEST:{k}",
+                payload={"k": k, "vi": "Hòa Thịnh"},
+                at=T0 + timedelta(seconds=k),
+            )
+        return ledger
+
+    return build
