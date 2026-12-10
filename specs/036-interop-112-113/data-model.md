@@ -147,13 +147,13 @@ Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_K
 |---|---|---|
 | `distribution_id` | `str` | `<sender_id>:<yyyymmddThhmmss>:<4 hex>` |
 | `sender_id` | `str` | `CUUNAN_INTEROP_SENDER_ID` |
-| `sent_at`, `expires_at` | `datetime` | `expires_at` theo loại (research.md R-05) |
+| `sent_at`, `expires_at` | `datetime` | `expires_at` theo loại (research.md R-05); cùng `distribution_id` và `dateTimeSent` trong XML, cố định lúc duyệt, không dựng lại ở lần thử lại |
 | `status` | `Literal["Actual", "Exercise", "Test"]` | bằng `doc_status` của mọi nội dung (validator) |
 | `kind` | `Literal["Report", "Update", "Request"]` | |
 | `recipients` | `list[str]` | mã đối tác, ít nhất một |
 | `contents` | `list[PackageContent]` | ít nhất một |
-| `xml` | `bytes` | gói đã dựng, đã qua kiểm lược đồ |
-| `sha256` | `str` | |
+| `xml` | `bytes` | gói đã dựng, đã qua kiểm lược đồ, KHÔNG có `contact_phone`; số chỉ được `deliver()` chèn lúc gửi (contracts/handoff-v1.md mục 5) |
+| `sha256` | `str` | tính trên `xml` không có số |
 
 `PackageContent`:
 
@@ -162,7 +162,7 @@ Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_K
 | `content_id` | `str` | |
 | `kind` | `Literal["sitrep", "cap", "handoff", "overview"]` | |
 | `mime_type` | `str` | `application/xml` cho `sitrep`, `cap`; `application/vnd.cuunan.handoff+json`, `application/vnd.cuunan.overview+json` cho hai loại còn lại |
-| `sha256`, `size` | `str`, `int` | tính trên chuỗi byte gốc |
+| `sha256`, `size` | `str`, `int` | tính trên chuỗi byte gốc, với thẻ là bản không có `contact_phone` |
 | `ref_id` | `str` | `report_id`, `handoff_id` hay mã bản tổng quan |
 | `doc_status` | `Literal["Actual", "Exercise", "Test"]` | |
 
@@ -375,7 +375,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:PARTNER_KEY_ADDED`, `INTEROP:PARTNER_KEY_REVOKED` | `quan_tri`, `chi_huy` | `partner_id`, `kid`, `jkt` | thêm, thu hồi khóa đối tác |
 | `INTEROP:SIGNING_KEY_ADDED`, `INTEROP:SIGNING_KEY_ACTIVATED`, `INTEROP:SIGNING_KEY_REVOKED` | `quan_tri`, `chi_huy` | `key_id`, `label`, `not_after` | khóa ký của đơn vị |
 | `INTEROP:CAP_SIGNED` | `chi_huy` | `report_id`, `doc_id`, `key_id`, `sha256`, `doc_status` | ký bản CAP |
-| `INTEROP:PACKAGE_BUILT` | `system` / `interop` | `distribution_id`, `kind`, `status`, `[content_kind, sha256]` | dựng gói |
+| `INTEROP:PACKAGE_BUILT` | `system` / `interop` | `distribution_id`, `kind`, `status`, `[content_kind, sha256]` (băm của bản không có số liên lạc) | dựng gói |
 | `INTEROP:PACKAGE_REJECTED` | `system` / `interop` | `ref_id`, `schema`, `path`, `reason` | kiểm lược đồ hay trạng thái thất bại |
 | `INTEROP:SENT` | người duyệt | `delivery_id`, `partner_id`, `content_kind`, `ref_id`, `approval_id` | duyệt gửi CAP, báo cáo, gói, bản tổng quan |
 | `INTEROP:DELIVERY_ATTEMPT` | `system` / `interop` | `delivery_id`, `attempt`, `outcome` (`ok`, `retry`, `fail`), `http_status` | mỗi lần gửi |

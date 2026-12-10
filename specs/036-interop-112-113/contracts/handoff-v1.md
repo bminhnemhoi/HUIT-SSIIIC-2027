@@ -81,3 +81,9 @@ enqueue: ghi InteropDelivery cùng giao dịch với bản duyệt
 
 Trạng thái đồ thị và checkpoint chỉ giữ `contact_ref` và `includes_contact`, không giữ số (kiểm thử đọc checkpoint tìm dáng số điện thoại).
 Bộ nối gọi kho dữ liệu cá nhân trong `deliver()` để điền `contact_phone` vào bản gửi, rồi bỏ số khỏi bộ nhớ.
+
+Bản lưu và băm: gói lưu ở `interop_package`, cùng mọi `sha256` được lưu hay ghi nhật ký (kể cả `INTEROP:PACKAGE_BUILT`), đều tính trên bản
+KHÔNG có `contact_phone`. `sent_at`, `dateTimeSent`, `distributionID`, `dateTimeExpires` cố định lúc duyệt. `deliver()` chèn số vào đúng một
+chỗ, cùng một cách ở mọi lần thử, nên các lần gửi lại giống nhau từng byte và `Content-Digest` không đổi khi `Idempotency-Key` giữ nguyên.
+Thân có số và `Content-Digest` của nó không được lưu, không ghi nhật ký. Lý do: dải số di động chỉ cỡ 10^8 đến 10^9 giá trị, nên băm SHA-256 của
+bản có số vẫn dò lại được số, còn nhật ký thì không xóa được.

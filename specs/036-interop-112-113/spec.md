@@ -395,7 +395,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
   duyệt và luật gửi đối tác cho phép; tác nhân là mô hình hay hệ thống PHẢI bị chặn (AC-F36-04, AC-F36-21).
 - **FR-013** [GĐ2+]: Nút gọi tổng đài KHÔNG ĐƯỢC bị ẩn, bị khóa hay phải chờ bởi việc gửi điện tử (AC-F36-22).
 - **FR-014** [GĐ2+]: Số liên lạc CHỈ ĐƯỢC đi trong bản gửi khi thỏa thuận cho phép, có cơ sở pháp lý bảo vệ tính mạng, sức khỏe và người duyệt
-  đánh dấu cho thẻ đó; bản lưu và nhật ký KHÔNG ĐƯỢC chứa số (AC-F36-23).
+  đánh dấu cho thẻ đó; bản lưu và nhật ký KHÔNG ĐƯỢC chứa số, kể cả mã băm của bản có số (băm và lưu gói tính trên bản không có số; AC-F36-23).
 - **FR-015** [GĐ2+]: Mã tiếp nhận và trạng thái do đối tác gửi về PHẢI hiện kèm nhãn nguồn và giờ, và KHÔNG ĐƯỢC tự đổi trạng thái hay mức của
   sự vụ (AC-F36-24).
 - **FR-016** [GĐ2+]: Việc gửi cho đối tác PHẢI có khóa chống trùng, gửi lại lùi dần có giới hạn, và trạng thái "chưa gửi được, hãy gọi" khi hết

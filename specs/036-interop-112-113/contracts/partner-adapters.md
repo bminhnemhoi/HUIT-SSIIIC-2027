@@ -75,7 +75,7 @@ cuunan-interop sim --partner tong_dai_113|tong_dai_112|vndms|ioc_tinh [--port 83
 ```
 
 - Nhận `POST /deliver`: kiểm chữ ký đường truyền, `Content-Digest`, lược đồ gói; trả mã tiếp nhận `MP-<113|112|VNDMS|IOC>-<6 số>`; nhận lại
-  cùng `Idempotency-Key` thì 409 với mã cũ.
+  cùng `Idempotency-Key` và cùng `Content-Digest` thì 409 với mã cũ; cùng `Idempotency-Key` mà khác `Content-Digest` thì 422.
 - Với thẻ: sau 30, 120, 300 giây `[Mục tiêu]` (chia theo tốc độ khi chạy cùng trình phát lại) gửi `da_nhan`, `da_dieu_luc_luong`, `da_dong`
   về `callback.status_url`, ký mã truy cập bằng khóa riêng của bản giả lập (hồ sơ mô phỏng trong `data/reference/interop/sim_partners.json`).
 - Điểm điều khiển cục bộ `POST /_sim/fault` (chỉ nghe `127.0.0.1`) đổi chế độ lỗi lúc chạy; `GET /_sim/received` trả các gói đã nhận cho
