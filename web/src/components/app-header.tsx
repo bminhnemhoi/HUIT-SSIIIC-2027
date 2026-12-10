@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHealth, useReplay } from "@/lib/api/queries";
 import type { Role } from "@/lib/api/types";
-import { API_BASE } from "@/lib/config";
+import { API_BASE, PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtDateTime } from "@/lib/format";
 import { DEMO_ROLES, setIdentity, useIdentity } from "@/lib/identity";
@@ -56,7 +56,7 @@ export function AppHeader() {
       {/* Dưới md: hàng 1 = tên + vai trò, hàng 2 = điều hướng cuộn ngang. */}
       <div className="flex min-h-11 flex-wrap items-center gap-x-4 px-3">
         <Link href="/" className="flex items-baseline gap-2 font-semibold whitespace-nowrap">
-          <span className="text-[0.9375rem]">[Tên dự án]</span>
+          <span className="text-[0.9375rem]">{PRODUCT_NAME}</span>
           <span className="hidden text-xs font-normal text-chrome-muted lg:inline">Bàn điều hành xã</span>
         </Link>
         <nav
