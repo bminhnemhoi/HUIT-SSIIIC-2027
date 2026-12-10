@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,7 +33,7 @@
 
 ## Notes
 
-- Còn 2 dấu [NEEDS CLARIFICATION] trong spec; các câu hỏi nằm ở mục "Câu hỏi cần làm rõ". Cần người duyệt trả lời trước khi chạy `/speckit-plan`.
-- Phần "Hiện trạng" lấy từ lần chạy lại 229 bài kiểm thử và phát lại S1 ngày 10/12/2026 trên nhánh feat/khung-du-an (f79e2cc).
-- Tiêu chí chấp nhận gốc của F03 trong docs/FEATURES.md được giữ nguyên; chỗ lệch với mã hiện tại (rơi về quy tắc, lưu trong bộ nhớ) được nêu thành câu hỏi, không tự nới.
-- Mọi con số hiệu năng đều gắn `[Mục tiêu]`; chưa có số đo chính thức (AG8).
+- Ba câu làm rõ đã có giả định mặc định ở mục Clarifications, phiên 2026-12-10 (theo chỉ định của Tiến ở #2: làm plan ngay, sửa spec trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #7.
+- Phần "Hiện trạng" lấy từ lần chạy lại 229 bài kiểm thử và phát lại S1 ngày 10/12/2026 trên nhánh feat/khung-du-an (f79e2cc); số dòng mã đối chiếu lại khi lập plan.
+- Tiêu chí chấp nhận gốc của F03 trong docs/FEATURES.md được giữ nguyên; thêm AC-F03-15 và FR-013 cho tác vụ định kỳ I4, I5 mà F01 và F04 giao cho F03.
+- Mọi con số hiệu năng đều gắn `[Mục tiêu]`; chưa có số đo chính thức (AG8). Số đo S1 ghi ở T025.
