@@ -30,7 +30,8 @@ Mỗi ca chạy với tham số `channel ∈ {app, miniapp_sim, sms_sim}`:
 | Gửi lại cùng thao tác | Kết quả cũ, không bản ghi mới |
 | Đội không còn được giao, kết quả khác | `outcome = conflict`, một `FieldConflict` mở, sự vụ không đổi |
 | Trùng kết quả đã có | `outcome = same_outcome`, một `EvidenceItem` loại `doi_hien_truong` |
-| Danh tính không hợp lệ (chữ ký sai, máy thu hồi, số lạ) | `outcome = rejected`, `FIELD:SECURITY`, không gì đổi |
-| Bộ giả lập | Phản hồi cho đội mang nhãn "mô phỏng"; không lời gọi mạng nào (kiểm bằng chặn ổ cắm trong kiểm thử) |
+| Danh tính không hợp lệ (chữ ký sai, máy thu hồi, đội chưa từng được giao sự vụ) | `outcome = rejected`, `FIELD:SECURITY`, không gì đổi |
+| SMS từ số chưa đăng ký (chỉ kênh `sms_sim`) | Không dựng thao tác; tin được trả về cho cổng tiếp nhận như tin người dân |
+| Bộ giả lập | Phản hồi cho đội mang nhãn mô phỏng (`[MO PHONG]` với SMS); không lời gọi mạng nào (kiểm bằng chặn ổ cắm trong kiểm thử) |
 
 Bộ nối thật của ứng dụng nhỏ và của SMS thêm vào tham số khi F30 có tài khoản; không ca nào được sửa để bộ nối thật qua.

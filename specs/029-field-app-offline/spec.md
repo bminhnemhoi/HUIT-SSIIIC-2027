@@ -219,8 +219,9 @@ trạng thái, câu trả lời và nhật ký.
    phỏng".
 2. **AC-F29-21** — **Given** SMS sai cú pháp hoặc số nút ngoài 1–4, **When** nhận, **Then** không gì thay đổi và người gửi nhận một
    tin hướng dẫn cú pháp.
-3. **AC-F29-22** — **Given** SMS đúng cú pháp nhưng từ số không đăng ký cho đội được giao sự vụ đó, **When** nhận, **Then** không gì
-   thay đổi, người gửi không nhận được thông tin nào về sự vụ, và nhật ký ghi một dòng an ninh không chứa số thô.
+3. **AC-F29-22** — **Given** SMS đúng cú pháp nhưng từ số không đăng ký cho đội được giao sự vụ đó, **When** nhận, **Then** trạng thái
+   sự vụ không đổi, người gửi không nhận được thông tin nào về sự vụ, nhật ký ghi một dòng an ninh không chứa số thô, và nếu số gửi
+   chưa đăng ký cho đội nào thì tin đi tiếp vào cổng tiếp nhận như mọi tin của người dân.
 4. **AC-F29-23** — **Given** đội đã gửi cùng trạng thái qua SMS rồi sau đó ứng dụng đồng bộ thao tác giống hệt, **When** máy chủ nhận
    cả hai, **Then** sự vụ chỉ đổi một lần và thao tác sau được ghi làm bằng chứng.
 
@@ -264,6 +265,8 @@ thẻ đã lưu; chạy bộ kiểm thử hợp đồng thao tác với cả ứ
   điểm bấm.
 - **Máy chủ đang ở chế độ OFFLINE của nút biên xã (F34)**: ứng dụng đồng bộ với nút biên của xã như với máy chủ; quy tắc xung đột
   giống hệt.
+- **Tin kêu cứu tình cờ mở đầu bằng "TT"** (ví dụ "TT nha toi ngap" từ số người dân): số chưa đăng ký cho đội nào nên tin không
+  bao giờ được đọc như SMS trạng thái; tin đi vào cổng tiếp nhận như mọi tin kêu cứu.
 - **Phát lại kịch bản hoặc diễn tập**: thao tác từ đội mô phỏng mang nhãn "mô phỏng" và không tới bộ nối SMS thật.
 
 ## Yêu cầu (Requirements) *(bắt buộc)*
@@ -288,7 +291,8 @@ thẻ đã lưu; chạy bộ kiểm thử hợp đồng thao tác với cả ứ
 - **FR-009** [GĐ2+]: Số liên lạc và địa chỉ chi tiết trên máy PHẢI bị xóa khi sự vụ đóng, khi đội bị bỏ giao, khi máy bị thu hồi, và
   PHẢI được lưu ở dạng không đọc được bằng công cụ khác (AC-F29-05, AC-F29-18, AC-F29-19, AC-F29-20).
 - **FR-010** [GĐ2+]: SMS cú pháp trạng thái từ số đã đăng ký cho đội được giao PHẢI có tác dụng như bấm nút; sai cú pháp hoặc số lạ
-  KHÔNG ĐƯỢC đổi gì (AC-F29-06, AC-F29-21, AC-F29-22).
+  KHÔNG ĐƯỢC đổi trạng thái sự vụ; tin từ số chưa đăng ký PHẢI đi tiếp vào cổng tiếp nhận như tin người dân (AC-F29-06,
+  AC-F29-21, AC-F29-22).
 - **FR-011** [GĐ2+]: Ứng dụng PHẢI cài được từ trình duyệt và mở lạnh được khi mất mạng; bộ nối thay thế PHẢI qua cùng bộ kiểm thử
   hợp đồng; nâng cấp KHÔNG ĐƯỢC làm mất thao tác chờ (AC-F29-24, AC-F29-25, AC-F29-26).
 
@@ -417,32 +421,32 @@ F29 không thêm trạng thái sự vụ. "Đã tới" là mốc thời gian c�
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F29-01 | Chưa | Ba nút cần mạng đã có `backend/src/cuunan/service/center.py:726-753`, `web/src/components/console/field-view.tsx:98-114`; lỗi mạng chỉ báo, không xếp hàng | T010, T014, T017 |
-| AC-F29-02 | Chưa | Máy chủ đã từ chối khi đội không được giao `backend/src/cuunan/service/center.py:738-739`, nhưng chỉ ném lỗi, không tạo mục xung đột | T020, T023 |
-| AC-F29-03 | Chưa | — | T029, T032 |
+| AC-F29-01 | Chưa | Ba nút cần mạng đã có `backend/src/cuunan/service/center.py:726-754`, `web/src/components/console/field-view.tsx:99-114`; lỗi mạng chỉ báo, không xếp hàng | T010, T014, T017 |
+| AC-F29-02 | Chưa | Máy chủ đã từ chối khi đội không được giao `backend/src/cuunan/service/center.py:738-739`, nhưng chỉ ném lỗi, không tạo mục xung đột | T020, T024 |
+| AC-F29-03 | Chưa | — | T028, T033 |
 | AC-F29-04 | Chưa | Loại bằng chứng `doi_hien_truong` và `anh` đã có `backend/src/cuunan/domain/enums.py:94-95` | T036, T039 |
 | AC-F29-05 | Chưa | — | T042, T045 |
 | AC-F29-06 | Chưa | — | T049, T052 |
 | AC-F29-07 | Chưa | — | T011, T015 |
 | AC-F29-08 | Chưa | — | T012, T015 |
 | AC-F29-09 | Chưa | — | T013, T017 |
-| AC-F29-10 | Chưa | — | T021, T024 |
-| AC-F29-11 | Chưa | — | T022, T023 |
-| AC-F29-12 | Chưa | — | T025, T026 |
-| AC-F29-13 | Chưa | — | T030, T033 |
-| AC-F29-14 | Chưa | — | T030, T033 |
-| AC-F29-15 | Chưa | — | T031, T034 |
+| AC-F29-10 | Chưa | — | T021, T025 |
+| AC-F29-11 | Chưa | — | T022, T024 |
+| AC-F29-12 | Chưa | — | T023, T026 |
+| AC-F29-13 | Chưa | — | T029, T032, T034 |
+| AC-F29-14 | Chưa | — | T029, T032 |
+| AC-F29-15 | Chưa | — | T030, T033, T035 |
 | AC-F29-16 | Chưa | — | T037, T040 |
 | AC-F29-17 | Chưa | — | T038, T039 |
-| AC-F29-18 | Chưa | Đội cũ bị gỡ giao khi "Không tiếp cận được" `backend/src/cuunan/service/center.py:747-750`, nhưng chưa có dữ liệu trên máy để xóa | T043, T045 |
+| AC-F29-18 | Chưa | Đội cũ bị gỡ giao khi "Không tiếp cận được" `backend/src/cuunan/service/center.py:747-750`, nhưng chưa có dữ liệu trên máy để xóa | T042, T043, T045 |
 | AC-F29-19 | Chưa | — | T044, T046 |
 | AC-F29-20 | Chưa | — | T043, T047 |
 | AC-F29-21 | Chưa | — | T050, T052 |
-| AC-F29-22 | Chưa | — | T050, T052 |
+| AC-F29-22 | Chưa | Tin ra hiện đi qua `self.policy.check` ở `backend/src/cuunan/service/center.py:387-397`, nhưng chưa có luật cho tin trả lời đội | T050, T052, T067, T068 |
 | AC-F29-23 | Chưa | — | T051, T015 |
 | AC-F29-24 | Chưa | — | T055, T058 |
 | AC-F29-25 | Chưa | — | T056, T059 |
-| AC-F29-26 | Chưa | — | T057, T058 |
+| AC-F29-26 | Chưa | — | T057, T060 |
 
 Ghi chú đối chiếu:
 

@@ -25,6 +25,10 @@ có giả định mặc định để làm tiếp.
   trên mọi trình duyệt, nên không dựa vào nó: ứng dụng tự gửi khi được mở lại.
 - **Loại**: lưu trong bộ nhớ tạm của trang (mất khi đóng); lưu khóa-giá trị đơn giản của trình duyệt (dung lượng nhỏ, đồng bộ chặn
   luồng giao diện).
+- **Vị trí tệp**: Next.js chỉ nhận `manifest.ts` ở gốc `app/`, và tệp đó gắn vào mọi trang, kể cả bàn trực. Vì vậy tệp kê khai
+  của F29 là tệp tĩnh `web/public/hien-truong/manifest.webmanifest`, chỉ gắn qua `metadata.manifest` trong layout của
+  `/hien-truong`. Tiến trình nền đặt ở `web/public/sw-hien-truong.js` và đăng ký với phạm vi `/hien-truong` (không có gạch chéo
+  cuối, vì Next.js chuyển `/hien-truong/` về `/hien-truong`).
 - **Phép thử T002**: dựng tệp kê khai, tiến trình nền, mở lạnh khi tắt mạng trên trình duyệt di động mô phỏng; ghi kết quả và cấu
   hình vào mục này trước khi làm Phase 3.
 
@@ -55,6 +59,7 @@ có giả định mặc định để làm tiếp.
 | Không | Không | Không | Xung đột: vào hàng cho người |
 | Không | Có | Không (ví dụ "Nhận" khi sự vụ đã bị hủy giao) | Xung đột |
 | — | Máy đã thu hồi hoặc người bấm không có quyền tại giờ bấm | — | Bị từ chối, ghi dòng an ninh |
+| — | Đội gửi chưa từng được giao sự vụ đó | — | Bị từ chối, ghi dòng an ninh |
 
 - Khi một thao tác của sự vụ thành xung đột, các thao tác sau của **cùng sự vụ** trong cùng lô dừng lại, đi kèm mục xung đột đó
   (không áp vượt bước). Thao tác của sự vụ khác vẫn áp bình thường.
@@ -96,7 +101,9 @@ có giả định mặc định để làm tiếp.
 ## R-09 SMS trạng thái
 
 - **Quyết định**: cú pháp `TT <mã phiếu> <số nút> [ghi chú]`, không phân biệt hoa thường, bỏ dấu. Tin đi vào bộ nối SMS của F05 (kèm
-  bản giả lập), được nhận ra bằng tiền tố `TT` trước khi vào luồng tin kêu cứu. Chỉ nhận từ số đã đăng ký cho đội đang được giao
+  bản giả lập), được nhận ra bằng tiền tố `TT` trước khi vào luồng tin kêu cứu, **chỉ khi số gửi đã đăng ký cho một đội**; tin từ số
+  chưa đăng ký luôn đi tiếp vào cổng tiếp nhận, để tin kêu cứu tình cờ mở đầu bằng "TT" không bị nuốt. Tin trả lời theo luật SMS
+  của F05: không dấu, tối đa 160 ký tự, ba mẫu cố định, qua luật chính sách `GUI_TIN_DOI`. Chỉ nhận từ số đã đăng ký cho đội đang được giao
   sự vụ mang mã phiếu đó; mã thao tác của SMS là băm của (mã tin nhà cung cấp, số gửi) để gửi lại không áp hai lần.
 - **Lý do**: cú pháp ngắn gõ được trên máy bàn phím số; kiểm số đăng ký chặn người lạ đổi trạng thái (AC-F29-22).
 - **Loại**: hiểu SMS tự do bằng mô hình ngôn ngữ (không kiểm chứng được, trái hiến pháp nguyên tắc IV cho thao tác có hậu quả).

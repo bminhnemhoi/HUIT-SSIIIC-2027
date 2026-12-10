@@ -45,7 +45,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 - [ ] T005 [P] [GĐ2+] [Vai B] [~1h] Viết kiểm thử danh tính máy (đỏ): đăng ký bởi `chi_huy`, chữ ký hợp lệ được nhận, chữ ký sai bị từ chối, máy đã thu hồi bị từ chối — backend/tests/test_field_devices.py — DoD: test_device_registration_and_signature đỏ
 - [ ] T006 [GĐ2+] [Vai B] [~1.5h] Hợp đồng `FieldAction`, `FieldConflict`, `TeamTrackPoint`, `TeamSilenceAlert`, `FieldDevice` có validator — backend/src/cuunan/field/models.py — DoD: T004 xanh; pyright 0 lỗi
 - [ ] T007 [GĐ2+] [Vai B] [~1.5h] Kho trong bộ nhớ: thao tác theo `action_id`, theo `(device_id, seq)`, mục xung đột, vệt, nhắc im lặng, máy — backend/src/cuunan/field/store.py — DoD: kho nằm trong `CommandCenter` như các kho khác; T004 vẫn xanh
-- [ ] T008 [GĐ2+] [Vai B] [~2h] Đăng ký, thu hồi máy và kiểm chữ ký theo research.md R-06 — backend/src/cuunan/field/devices.py — DoD: T005 xanh
+- [ ] T008 [GĐ2+] [Vai B] [~2h] Đăng ký, thu hồi máy và kiểm chữ ký ECDSA P-256 theo research.md R-06; thêm phụ thuộc `cryptography` vào `backend/pyproject.toml` — backend/src/cuunan/field/devices.py — DoD: T005 xanh; `python tools/check_licenses.py` sạch
 - [ ] T009 [GĐ2+] [Vai D] [~3h] Kho phía máy: IndexedDB bốn kho (data-model.md mục 6), khóa mã hóa không xuất được, cặp khóa ký, phiên bản lược đồ — web/src/lib/field/store.ts — DoD: `pnpm typecheck` sạch; dữ liệu còn sau khi tải lại trang (kiểm tay ghi vào quickstart.md)
 
 ---
@@ -69,7 +69,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 - [ ] T015 [US1] [GĐ2+] [Vai B] [~2h] Điểm `POST /api/field/sync`, `GET /api/field/cards`, tính độ lệch đồng hồ theo research.md R-04 — backend/src/cuunan/api/field.py — DoD: T011, T012 xanh qua HTTP
 - [ ] T016 [US1] [GĐ2+] [Vai B] [~1.5h] Mở rộng `team_update` nhận `action_id`, giờ bấm hiệu chỉnh, kênh; ghi `FIELD:ACTION` thay cho bản ghi chung — backend/src/cuunan/service/center.py — DoD: `backend/tests/test_center_flow.py::test_full_rescue_flow` vẫn xanh; T010 xanh
 - [ ] T017 [US1] [GĐ2+] [Vai D] [~3h] Hàng thao tác phía máy: sinh `action_id` và `seq`, ký, xếp hàng, gửi lại có lùi dần, áp kết quả, nhãn "chờ đồng bộ" — web/src/lib/field/queue.ts — DoD: T013 xanh
-- [ ] T018 [US1] [GĐ2+] [Vai D] [~3h] Màn hình ứng dụng hiện trường ở tuyến `/hien-truong`: danh sách thẻ từ kho trên máy, bốn nút, nhãn chế độ "mất mạng" — web/src/app/(field)/hien-truong/page.tsx — DoD: T013 xanh; chuỗi giao diện tiếng Việt có dấu
+- [ ] T018 [US1] [GĐ2+] [Vai D] [~3h] Màn hình ứng dụng hiện trường ở tuyến `/hien-truong`: danh sách thẻ từ kho trên máy, bốn nút, nhãn chế độ "mất mạng"; tách `TaskCard` của `web/src/components/console/field-view.tsx` sang `web/src/components/field/task-card.tsx` dùng chung cho cả trang cần mạng của F15 — web/src/app/(field)/hien-truong/page.tsx — DoD: T013 xanh; trang `/doi` vẫn hiện thẻ như trước (`web/e2e/smoke.spec.ts` xanh); chuỗi giao diện tiếng Việt có dấu
 
 ---
 
@@ -112,7 +112,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 ### Cài đặt
 
 - [ ] T032 [US3] [GĐ2+] [Vai B] [~2h] Nhận vệt, kiểm điều kiện ghi, xóa theo hạn lưu kèm bản ghi tổng hợp — backend/src/cuunan/field/tracking.py — DoD: T029 xanh
-- [ ] T033 [US3] [GĐ2+] [Vai B] [~2h] Theo dõi im lặng chạy trong `tick` của `CommandCenter`, tính mốc cuối nghe được từ vệt, thao tác, SMS; điểm `GET /api/field/silence`, `POST …:checked` — backend/src/cuunan/field/safety.py — DoD: T028, T030 xanh
+- [ ] T033 [US3] [GĐ2+] [Vai B] [~2h] Theo dõi im lặng chạy trong `tick` của `CommandCenter`, tính mốc cuối nghe được từ vệt, thao tác, SMS; ngưỡng là cấu hình `team_silence_minutes` (mặc định 30, biến `CUUNAN_TEAM_SILENCE_MINUTES` trong `backend/src/cuunan/config.py` và `backend/env.example`); điểm `GET /api/field/silence`, `POST …:checked` — backend/src/cuunan/field/safety.py — DoD: T028, T030 xanh
 - [ ] T034 [US3] [GĐ2+] [Vai D] [~2.5h] Màn đồng ý và nút chia sẻ vị trí; theo dõi vị trí khi có nhiệm vụ đang tới, đã tới; gửi gom — web/src/lib/field/tracking.ts — DoD: ca "location sharing toggle" của T031 xanh
 - [ ] T035 [US3] [GĐ2+] [Vai D] [~2.5h] Dòng nhắc "đội im lặng" và lớp vệt đội trên bản đồ của bàn trực — web/src/components/console/team-safety.tsx — DoD: ca "silence row and check" của T031 xanh
 
@@ -132,7 +132,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 
 ### Cài đặt
 
-- [ ] T039 [US4] [GĐ2+] [Vai B] [~2h] Điểm `POST /api/field/photos`: chống trùng theo `photo_id`, lưu ảnh vào kho bằng chứng, tạo `EvidenceItem` loại `anh` — backend/src/cuunan/field/photos.py — DoD: T036, T038 xanh
+- [ ] T039 [US4] [GĐ2+] [Vai B] [~2h] Điểm `POST /api/field/photos`: chống trùng theo `photo_id`, kiểm kích thước và chữ ký tệp JPEG hoặc WebP, lưu ảnh vào kho bằng chứng, tạo `EvidenceItem` loại `anh`; thêm phụ thuộc `python-multipart` — backend/src/cuunan/field/photos.py — DoD: T036, T038 xanh; `python tools/check_licenses.py` sạch
 - [ ] T040 [US4] [GĐ2+] [Vai D] [~3h] Chụp, nén trên máy theo research.md R-08, xếp hàng sau thao tác trạng thái — web/src/lib/field/photos.ts — DoD: T037 xanh
 - [ ] T041 [US4] [GĐ2+] [Vai D] [~1h] Nhãn "chưa gửi được" kèm lý do và nút xóa ảnh trên thẻ — web/src/components/field/task-card.tsx — DoD: kiểm tay theo quickstart.md mục 4
 
@@ -167,15 +167,17 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 
 ### Kiểm thử
 
-- [ ] T049 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử SMS đúng cú pháp (đỏ): `TT <mã> 3` từ số đã đăng ký đóng sự vụ như bấm nút, mang kênh SMS; bản giả lập trả lời có tiền tố "[mô phỏng]" — backend/tests/test_field_sms.py — DoD: test_sms_status_like_button đỏ
-- [ ] T050 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử SMS sai (đỏ): sai cú pháp, số nút 5, số lạ, mã phiếu không có; không gì đổi; số lạ có `FIELD:SECURITY` không chứa số thô — backend/tests/test_field_sms.py — DoD: test_sms_bad_syntax_and_stranger_change_nothing đỏ
+- [ ] T049 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử SMS đúng cú pháp (đỏ): `TT <mã> 3` từ số đã đăng ký đóng sự vụ như bấm nút, mang kênh SMS; nhận cả chữ thường, có dấu, khoảng trắng thừa; tin trả lời của bản giả lập không dấu, ≤ 160 ký tự, có tiền tố `[MO PHONG]` — backend/tests/test_field_sms.py — DoD: test_sms_status_like_button đỏ
+- [ ] T050 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử SMS sai (đỏ): sai cú pháp, số nút 5, mã phiếu không có, số của đội chưa từng được giao, số chưa đăng ký; trạng thái sự vụ không đổi; dòng an ninh không chứa số thô; tin "TT nha toi ngap" và "TT 7K3P 3" từ số chưa đăng ký đi vào cổng tiếp nhận như tin người dân — backend/tests/test_field_sms.py — DoD: test_sms_bad_syntax_and_stranger_change_nothing đỏ
 - [ ] T051 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử SMS rồi ứng dụng (đỏ): cùng trạng thái qua SMS rồi qua ứng dụng, sự vụ đổi một lần, thao tác sau thành bằng chứng — backend/tests/test_field_sms.py — DoD: test_sms_then_app_same_action_once đỏ
+- [ ] T067 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử luật tin trả lời đội (đỏ): tin SMS trả lời cho đội chỉ đi khi dùng một trong ba mẫu cố định của contracts/sms-status.md, không dấu, ≤ 160 ký tự, và tới đúng số đã đăng ký của một đội; nội dung khác hoặc số chưa đăng ký thì bị chặn; tin ở bản giả lập không tới bộ nối thật — backend/tests/policy/test_team_sms_reply.py — DoD: test_team_sms_reply_rule đỏ
 
 ### Cài đặt
 
 - [ ] T052 [US6] [GĐ2+] [Vai B] [~2.5h] Bộ đọc SMS trạng thái và gắn vào bộ nối SMS của F05 trước luồng tin kêu cứu, theo contracts/sms-status.md — backend/src/cuunan/field/sms.py — DoD: T049, T050, T051 xanh
+- [ ] T068 [US6] [GĐ2+] [Vai B] [~1.5h] Luật chính sách cho hành động `GUI_TIN_DOI` (số luật do chủ F18 cấp, F29 không tự đánh số), gọi qua `self.policy.check` trước mọi tin trả lời của bộ đọc SMS, như `_send` đang làm cho tin người dân — backend/src/cuunan/policy/rules/pol_team_sms_reply.py — DoD: T067 xanh; `docs/POLICY.md` có dòng luật mới kèm "F29"
 - [ ] T053 [US6] [GĐ2+] [Vai E] [~1.5h] Kịch bản SMS tổng hợp cho bộ giả lập (đúng, sai, số lạ, gửi lại) — data/reference/field_sms_sim.json — DoD: T049 chạy trên kịch bản này; không số điện thoại có dáng thật (hook dự án không cảnh báo)
-- [ ] T054 [US6] [GĐ2+] [Vai D] [~1h] Nhãn kênh "SMS" và "mô phỏng" trên dòng thời gian sự vụ của bàn trực — web/src/components/console/incident-timeline.tsx — DoD: kiểm tay theo quickstart.md mục 6
+- [ ] T054 [US6] [GĐ2+] [Vai D] [~1h] Nhãn kênh "SMS" và "mô phỏng" trên dòng thời gian sự vụ của bàn trực — web/src/components/console/incident-detail.tsx — DoD: kiểm tay theo quickstart.md mục 6
 
 ---
 
@@ -193,7 +195,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 
 ### Cài đặt
 
-- [ ] T058 [US7] [GĐ2+] [Vai D] [~3h] Tệp kê khai, biểu tượng, tiến trình nền lưu vỏ ứng dụng theo phiên bản cho phạm vi `/hien-truong` — web/src/app/(field)/manifest.ts — DoD: T055 xanh
+- [ ] T058 [US7] [GĐ2+] [Vai D] [~3h] Tệp kê khai tĩnh gắn qua `metadata.manifest` của layout `/hien-truong`, biểu tượng, tiến trình nền `web/public/sw-hien-truong.js` đăng ký với phạm vi `/hien-truong` và lưu vỏ ứng dụng theo phiên bản (research.md R-02) — web/public/hien-truong/manifest.webmanifest — DoD: T055 xanh; trang bàn trực không có thẻ liên kết tới tệp kê khai
 - [ ] T059 [US7] [GĐ2+] [Vai B] [~2.5h] Giao diện bộ nối `FieldChannel` và bộ giả lập ứng dụng nhỏ trong ứng dụng nhắn tin — backend/src/cuunan/field/adapters/miniapp_sim.py — DoD: T056 xanh với cả ba tham số
 - [ ] T060 [US7] [GĐ2+] [Vai D] [~2h] Luồng nâng cấp: tiến trình nền mới chờ tới khi hàng rỗng hoặc người dùng bấm cập nhật, chuyển lược đồ có phiên bản — web/src/lib/field/update.ts — DoD: T057 xanh
 - [ ] T061 [US7] [GĐ2+] [Vai E] [~1h] Đo mở lạnh trên điện thoại tầm trung thật, ghi số và đời máy — specs/029-field-app-offline/quickstart.md — DoD: số đo kèm mã commit trong quickstart.md mục 7
@@ -205,7 +207,7 @@ có mã nào của F29 ở commit dace1a6, nên không có việc `[x]`.
 - [ ] T062 [GĐ2+] [Vai B] [~1.5h] Bảng Postgres `field_device`, `field_action`, `field_conflict`, `team_track_point`, `team_silence_alert` — infra/db/schema.sql — DoD: `backend/tests/test_schema_sql.py` xanh
 - [ ] T063 [GĐ2+] [Vai B] [~0.5h] Thêm bảy loại bản ghi `FIELD:*`, `TEAM:SILENT*` vào bảng loại bản ghi của tài liệu tổng thể — docs/tong-the/02-kien-truc.md — DoD: bảng mục 6.1 có đủ bảy loại kèm "F29"
 - [ ] T064 [P] [GĐ2+] [Vai E] [~3h] Kiểm thử mất mạng ngẫu nhiên: 200 thao tác trên 5 máy, cắt mạng và khởi động lại ngẫu nhiên có hạt giống; không mất, không trùng (SC-001) — backend/tests/test_field_chaos.py — DoD: test_random_partitions_no_loss_no_dup xanh với 20 hạt giống
-- [ ] T065 [GĐ2+] [Vai A] [~0.5h] Khai báo sử dụng AI cho F29 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F29
+- [ ] T065 [GĐ2+] [Vai A] [~0.5h] Khai báo sử dụng AI cho F29 và hai phụ thuộc mới (`cryptography`, `python-multipart`) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F29; mục "Phụ thuộc" có hai gói kèm giấy phép và lý do
 - [ ] T066 [GĐ2+] [Vai E] [~1h] Chạy lại toàn bộ quickstart.md ở chế độ OFFLINE, sửa lệnh sai — specs/029-field-app-offline/quickstart.md — DoD: mọi lệnh chạy được, kết quả ghi kèm mã commit
 
 ---
@@ -281,6 +283,8 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 - T052 · Vai B · ~2.5h · bộ đọc SMS
 - T053 · Vai E · ~1.5h · kịch bản SMS giả lập
 - T054 · Vai D · ~1h · nhãn kênh
+- T067 · Vai B · ~1h · kiểm thử luật tin trả lời đội (đỏ)
+- T068 · Vai B · ~1.5h · luật tin trả lời đội
 - T055 · Vai D · ~2h · kiểm thử cài, mở lạnh (đỏ)
 - T056 · Vai B · ~2h · kiểm thử hợp đồng thao tác (đỏ)
 - T057 · Vai D · ~1.5h · kiểm thử nâng cấp (đỏ)
@@ -319,7 +323,7 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 | AC-F29-19 | `backend/tests/test_field_devices.py::test_revoked_device_rejected_and_told_to_wipe` | T044, T046, T048 |
 | AC-F29-20 | `web/e2e/field-privacy.spec.ts` (ca "storage is not readable") | T043, T047 |
 | AC-F29-21 | `backend/tests/test_field_sms.py::test_sms_bad_syntax_and_stranger_change_nothing` | T050, T052 |
-| AC-F29-22 | `backend/tests/test_field_sms.py::test_sms_bad_syntax_and_stranger_change_nothing` | T050, T052 |
+| AC-F29-22 | `backend/tests/test_field_sms.py::test_sms_bad_syntax_and_stranger_change_nothing`, `backend/tests/policy/test_team_sms_reply.py::test_team_sms_reply_rule` | T050, T052, T067, T068 |
 | AC-F29-23 | `backend/tests/test_field_sms.py::test_sms_then_app_same_action_once` | T051, T052, T015 |
 | AC-F29-24 | `web/e2e/field-install.spec.ts` (ca "cold start offline") | T055, T058, T061 |
 | AC-F29-25 | `backend/tests/test_field_contract.py::test_action_contract` | T056, T059 |
@@ -336,7 +340,8 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 - **User Story 3**: T033 cần mốc thao tác của T014; T035 cần T033.
 - **User Story 4**: T040 cần hàng thao tác của T017 để xếp ảnh sau.
 - **User Story 5**: T045 nằm trong T014; T047 cần T009.
-- **User Story 6**: T052 dùng dịch vụ đồng bộ của T014; T051 cần T014 và T052.
+- **User Story 6**: T052 dùng dịch vụ đồng bộ của T014; T051 cần T014 và T052; T068 cần T067 và phải xong trước khi T052 gửi tin trả lời
+  thật qua bộ nối.
 - **User Story 7**: T056 cần T014, T052; T058 cần kết quả T002; T060 cần T017.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
 
@@ -345,7 +350,7 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 ```text
 Đợt 1: Vai B làm T004, T005 rồi T006–T008, T010–T012, T014–T016, T019–T022, T024, T025, T042, T044–T046;
        Vai D làm T002, T009 rồi T013, T017, T018, T023, T026, T027, T043, T047, T048; Vai E làm T003; Vai A làm T001.
-Đợt 2: Vai B làm T028–T030, T032, T033, T036, T038, T039, T049–T052, T056, T059, T062, T063;
+Đợt 2: Vai B làm T028–T030, T032, T033, T036, T038, T039, T049–T052, T067, T068, T056, T059, T062, T063;
        Vai D làm T031, T034, T035, T037, T040, T041, T054, T055, T057, T058, T060; Vai E làm T053, T061, T064, T066; Vai A làm T065.
 ```
 
