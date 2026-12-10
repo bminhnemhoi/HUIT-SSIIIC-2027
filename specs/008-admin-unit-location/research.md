@@ -73,7 +73,7 @@ tệp nào trong repo.
 
 ## R-05. Tọa độ ngoài địa bàn: chia việc
 
-- **Quyết định**: F01 sở hữu `OperatingArea`, tham số vùng, validator (`specs/001-domain-state-machine/tasks.md`
+- **Quyết định**: F01 sở hữu `OperatingArea` (dựng từ `operating_provinces`, không biên đệm, theo D7), validator (`specs/001-domain-state-machine/tasks.md`
   T016) và bản vá ở bước định vị (T018, Vai D): `locate()` nhận vùng, gạt tọa độ ngoài vùng, giải tiếp bằng tên xã,
   không có thì `khong_ro`, ghi `out_of_area` và khoảng cách làm tròn km vào bản ghi `EXTRACT`, không chép tọa độ. F14
   chặn sự vụ ngoài địa bàn và đội ngoài tầm với ở bước đề xuất. F08 viết kiểm thử mức bước định vị (T006) cho hai ca
@@ -102,7 +102,8 @@ tệp nào trong repo.
 
 ## R-07. Phối hợp với nhánh feat/goong-geo
 
-- **Quyết định**: (1) Dùng lại, không viết lại: `AdminResolver.operating_bbox()` (F01 T016), `commune_radius_m()`
+- **Quyết định**: (1) Dùng lại, không viết lại: `AdminResolver.operating_bbox()` (khi gộp, hàm này lấy khung từ
+  `OperatingArea` của `geo/area.py`, không giữ khung riêng, theo D7 ở specs/README.md mục 8.1), `commune_radius_m()`
   (từ GĐ1, T033 của F08), `search()`, `lookup()`. (2) Tệp chạm chung: `geo/admin.py` (nhánh thêm 178 dòng; T012 của F08 sửa
   `_place()` và `_candidates()`), `service/center.py` (nhánh viết lại `set_location()`; T028 GĐ1), `api/schemas.py`
   (F08 không sửa). (3) Thứ tự gộp: nếu nhánh gộp vào `feat/khung-du-an` trước 12:00 11/12, T008, T012, T016 làm trên

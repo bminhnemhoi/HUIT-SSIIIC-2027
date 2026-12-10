@@ -38,7 +38,8 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 
 **Quyết định**:
 - **Ngoài địa bàn.** Trước khi dựng bài toán, `eligible()` gạt sự vụ có tọa độ ngoài vùng hoạt động của F01. Vùng là
-  khung bao tỉnh cộng biên 10 km `[Mục tiêu]`, lấy từ cấu hình F01 thêm.
+  `OperatingArea` của F01 (`geo/area.py`, có từ PR #46): hợp khung bao các huyện cũ của tỉnh trong
+  `operating_provinces`, không biên đệm (D7 ở specs/README.md mục 8.1).
 - **Ngoài tầm với.** Cặp đội–sự vụ có khoảng cách đường chim bay vượt `dispatch_max_km` (mặc định 80 km `[Mục tiêu]`)
   bị cấm. Nếu không đội nào còn hợp lệ, sự vụ nằm trong danh sách chưa có đội.
 - **Mã lý do.** `NGOAI_DIA_BAN`, `NGOAI_TAM_VOI`, `THIEU_DOI`; GĐ1 thêm `THIEU_KY_NANG`.

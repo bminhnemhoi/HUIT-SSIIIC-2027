@@ -16,7 +16,7 @@ theo số story, không phải thứ tự làm; thứ tự làm nằm ở "Lịc
 
 ## Phase 1: Chuẩn bị (Setup)
 
-- [ ] T001 [GĐ0] [Vai D] [~0.5h] Đối chiếu nhánh feat/goong-geo và thứ tự gộp với việc vùng hoạt động của F01 (T016, T017, T018 trong specs/001-domain-state-machine/tasks.md); xác nhận chữ ký hiện tại của operating_bbox, commune_radius_m và set_location trên nhánh đó; chốt ai gộp trước — specs/008-admin-unit-location/research.md — DoD: mục R-07 ghi "đã xác nhận" kèm ngày, commit của nhánh đã đọc và thứ tự gộp thực tế; T008, T012, T016 biết viết trên nền nào
+- [ ] T001 [GĐ0] [Vai D] [~0.5h] Đối chiếu nhánh feat/goong-geo và thứ tự gộp với việc vùng hoạt động của F01 (T016, T017, T018 trong specs/001-domain-state-machine/tasks.md); xác nhận chữ ký hiện tại của operating_bbox, commune_radius_m và set_location trên nhánh đó; theo D7, khi gộp operating_bbox() lấy khung từ OperatingArea (geo/area.py), không giữ khung riêng; chốt ai gộp trước — specs/008-admin-unit-location/research.md — DoD: mục R-07 ghi "đã xác nhận" kèm ngày, commit của nhánh đã đọc và thứ tự gộp thực tế; T008, T012, T016 biết viết trên nền nào
 
 ## Phase 2: Nền tảng (Foundational)
 
@@ -266,7 +266,7 @@ Mốc kiểm lúc 12:00 11/12:
 - Khối GĐ0 còn 21 việc, khoảng 12 giờ công: Vai D 4,5h, Vai E 5h, Vai C 1,5h, Vai B 0,5h, Vai A 0,5h. Khối GĐ1 còn
   12 việc, khoảng 18,5 giờ công. Vòng 3 km trên bản đồ (T034 của F12, Vai D, 0,5h) tính vào giờ của F12.
 - Không làm lại phần đang làm — nhánh feat/goong-geo (gợi ý địa chỉ trực tuyến, ứng viên vị trí cho cán bộ chọn,
-  POL-007, ADR-0009); F08 dùng lại `operating_bbox()` (qua F01) và, từ GĐ1 (T033), `commune_radius_m()` của nhánh đó.
+  POL-007, ADR-0009); F08 dùng lại `operating_bbox()` (khi gộp lấy khung từ `OperatingArea`, theo D7) và, từ GĐ1 (T033), `commune_radius_m()` của nhánh đó.
 - Không định nghĩa lại vùng hoạt động (F01), bảo vệ ngoài địa bàn ở bước đề xuất điều động (F14), kiểu vẽ và gom cụm
   bản đồ (F12), luật gộp (F09), vùng tròn CAP (F17, dùng `uncertainty_m()` khi gộp), câu hỏi lại theo kênh (F16), cách vẽ vòng bất định trên bản đồ
   (F12).

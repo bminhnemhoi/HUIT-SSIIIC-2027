@@ -42,7 +42,7 @@ do AI đề xuất, chưa có người rà, nên không công bố như kết qu
 
 ### Phiên 2026-12-10
 
-- H: "Tọa độ ngoài địa bàn thì hỏi lại" của F08 so với vùng nào, và F08 có định nghĩa vùng riêng không? → Đ: Không có định nghĩa riêng. F08 dùng đúng vùng hoạt động của F01: các tỉnh hoạt động của bản triển khai (GĐ0 là tỉnh Đắk Lắk sau sắp xếp) cộng biên đệm 10 km [Mục tiêu]; chưa cấu hình vùng thì chỉ so khung lãnh thổ Việt Nam. Bước định vị gạt tọa độ ngoài vùng, giải tiếp bằng tên xã nếu tin có, không có thì để "không rõ" và sự vụ chờ hỏi lại. Tọa độ bị gạt không được chép vào nhật ký. GĐ1 thay khung bao bằng ranh giới tỉnh (AC-F08-24). Căn cứ: phần làm rõ của F01 (`specs/001-domain-state-machine/spec.md`, mục Clarifications); hiến pháp nguyên tắc II; issue #13 mục 9, việc GĐ0 số 3.
+- H: "Tọa độ ngoài địa bàn thì hỏi lại" của F08 so với vùng nào, và F08 có định nghĩa vùng riêng không? → Đ: Không có định nghĩa riêng. F08 dùng đúng vùng hoạt động của F01: các tỉnh hoạt động của bản triển khai (GĐ0 là tỉnh Đắk Lắk sau sắp xếp) cộng biên đệm 10 km [Mục tiêu]; chưa cấu hình vùng thì chỉ so khung lãnh thổ Việt Nam. (Cập nhật 10/12: theo D7 (specs/README.md mục 8.1), vùng là `OperatingArea` trong `geo/area.py` (có từ PR #46, dựng từ `operating_provinces`), không biên đệm.) Bước định vị gạt tọa độ ngoài vùng, giải tiếp bằng tên xã nếu tin có, không có thì để "không rõ" và sự vụ chờ hỏi lại. Tọa độ bị gạt không được chép vào nhật ký. GĐ1 thay khung bao bằng ranh giới tỉnh (AC-F08-24). Căn cứ: phần làm rõ của F01 (`specs/001-domain-state-machine/spec.md`, mục Clarifications); hiến pháp nguyên tắc II; issue #13 mục 9, việc GĐ0 số 3.
 - H: AC-F08-03 đòi "có Plus Code": mã dài bao nhiêu, và áp cho nguồn tọa độ nào? → Đ: Mã đầy đủ 10 ký tự (ô khoảng 14 m × 14 m), sinh từ chính tọa độ cho mọi nguồn tọa độ: cặp số trong tin, đường link bản đồ, Plus Code người dân gõ và ghim của cán bộ trực. Người dân gõ mã ngắn ("8X2V+QH Hòa Thịnh") thì mã ngắn vẫn nằm trong văn bản gốc, còn trường Plus Code lưu mã đầy đủ sau khôi phục, để đội tra được mà không cần biết xã. Mã ngắn khôi phục ra điểm cách điểm tham chiếu quá 15 km [Mục tiêu] thì bị bỏ. Căn cứ: `docs/FEATURES.md` mục 2 (GĐ0: "Plus Code"); issue #13 mục 10 ("Plus Code cho tọa độ GPS").
 - H: AC-F08-04 nói "địa chỉ chỉ có tên tỉnh". Có tính tên tỉnh cũ viết trơn không có chữ "tỉnh", và trường hợp tên tỉnh trùng tên một phường mới không? → Đ: Có. Tên tỉnh cũ hoặc mới đứng một mình, có hay không có chữ "tỉnh", có dấu hay không dấu, đều là "chỉ có tên tỉnh": vị trí "không rõ", sự vụ vào `NEED_INFO` và người dân được hỏi lại. Một xã, phường mới trùng tên tỉnh (ví dụ phường Phú Yên) chỉ được nhận khi trong tin có chữ chỉ loại đơn vị ("phường Phú Yên", "p. Phu Yen"). Hỏi lại thừa một lần rẻ hơn đặt sự vụ sai chỗ. Căn cứ: hiến pháp nguyên tắc II ("hỏi lại chứ không tự đoán"); thử trong phiên soạn spec: tin "nha toi o Phu Yen nuoc ngap toi co" hiện được giải thành phường Phú Yên ở cấp xã, độ tin cậy 0,6 [Đã đo: thử bước định vị trong phiên soạn spec ngày 10/12/2026].
 
@@ -321,7 +321,8 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
   mới, tên tỉnh mới, tên cũ người dân dùng, độ phân giải, độ tin cậy. Nằm trong `ExtractedRequest` và `Incident`.
 - **Bán kính bất định và cờ "tọa độ chính xác"**: giá trị tính từ `Location` theo nguồn tọa độ (GĐ0 tính, không lưu;
   GĐ1 lưu khi có độ chính xác từ thiết bị).
-- **Vùng hoạt động** `OperatingArea` (mới) của F01: khung bao các tỉnh hoạt động cộng biên đệm; GĐ1 là ranh giới tỉnh.
+- **Vùng hoạt động** `OperatingArea` (mới) của F01, có từ PR #46: hợp khung bao các huyện cũ của các tỉnh hoạt động,
+  không biên đệm (D7); GĐ1 là ranh giới tỉnh.
 - **Danh bạ địa danh**: các xã, phường cũ và mới của tỉnh hoạt động, mỗi mục có mã xã mới, tâm xã và tên huyện, tỉnh
   cũ để chấm bằng chứng.
 - **Bảng bí danh**: các cách viết tên cũ, không dấu, viết tắt mà đội đã gặp, mỗi dòng trỏ tới một xã mới.
@@ -334,7 +335,7 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
 |---|---|---|---|
 | Vào | `RawMessage` | `text` (đã che số điện thoại), `channel` | Có sẵn: có múi giờ; văn bản không rỗng |
 | Vào | Đoạn địa chỉ do bước trích xuất gợi ý | chuỗi, có thể rỗng | Chỉ là gợi ý; không bao giờ mang tọa độ |
-| Vào | `OperatingArea` (mới) của F01 | khung bao, biên đệm | Của F01: khung nằm trong lãnh thổ; biên đệm 0–50 km |
+| Vào | `OperatingArea` (mới) của F01, có từ PR #46 | các khung bao huyện cũ của tỉnh hoạt động | Của F01: khung nằm trong lãnh thổ; không biên đệm (D7) |
 | Ra | `Location` | `raw_text`, `lat`, `lon`, `plus_code`, `commune_code`, `commune_name`, `province_name`, `old_admin_text`, `resolution`, `confidence` | Có sẵn: vĩ độ, kinh độ đi cặp; ngoài lãnh thổ thì từ chối; có tọa độ thì độ phân giải không là "không rõ". Thêm (F01 làm, F08 dùng): ngoài vùng hoạt động thì từ chối với lời hỏi lại. Thêm (F08): có tọa độ thì có Plus Code đầy đủ |
 | Ra | `ExtractedRequest` | `location`, `missing_fields` | Có sẵn: vị trí "không rõ" thì `missing_fields` có `location` |
 | Vào, ra | `Incident` | `location`, `state` | Ghim của cán bộ trực dựng lại `Location` qua cùng validator; GĐ1 tính lại xã |
@@ -516,7 +517,8 @@ Ghi chú đối chiếu:
 - AC-F08-10, AC-F08-11: `backend/src/cuunan/geo/coords.py:17-22` chỉ chặn tọa độ ngoài khung lãnh thổ; thử "ghim 21.0285,
   105.8542" cho độ phân giải tọa độ, độ tin cậy 0,9. Validator vùng hoạt động là T016 của F01; bản vá ở bước định vị là
   T018 của F01 (`specs/001-domain-state-machine/tasks.md`). Nhánh feat/goong-geo (chưa gộp) thêm hàm khung bao
-  `operating_bbox()` trong `geo/admin.py`, F01 T016 dùng lại nếu nhánh gộp trước.
+  `operating_bbox()` trong `geo/admin.py`; theo D7 (specs/README.md mục 8.1), khi gộp hàm này lấy khung từ
+  `OperatingArea` trong `geo/area.py` (có từ PR #46), không giữ khung riêng.
 - AC-F08-12: thử "nha toi o Phu Yen nuoc ngap toi co" cho phường Phú Yên (22240), cấp xã, độ tin cậy 0,6. Nguyên nhân
   đọc từ mã: danh bạ nhận tên trơn hai từ (`backend/src/cuunan/geo/admin.py:349`) và chỉ loại tên đứng sau chữ chỉ cấp
   huyện, tỉnh (`backend/src/cuunan/geo/admin.py:84`), nên "o Phu Yen" khớp phường Phú Yên; nhánh phân tích của thư viện

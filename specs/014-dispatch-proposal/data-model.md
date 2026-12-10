@@ -80,7 +80,9 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | Khóa | Mặc định | Ghi chú |
 |---|---|---|
 | `dispatch_max_km` **(mới, GĐ0)** | 80 `[Mục tiêu]` | ngưỡng tầm với; biến môi trường `CUUNAN_DISPATCH_MAX_KM` |
-| `operating_bbox`, `operating_buffer_km` | do F01 thêm | F14 chỉ đọc |
+
+Vùng hoạt động không có khóa cấu hình riêng: F14 đọc `OperatingArea` của F01 (`geo/area.py`, dựng từ
+`operating_provinces`, không biên đệm; D7 ở specs/README.md mục 8.1).
 
 ## Trạng thái đội (`TeamStatus`)
 

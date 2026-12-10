@@ -85,7 +85,7 @@ Nhánh này thêm cổng tra địa chỉ trực tuyến chỉ chạy ở ONLINE
 ngân sách, ngắt mạch, luật POL-007, `/api/geo/status|suggest|place`, `/api/incidents/{id}/location-candidates` cho
 cán bộ chọn, ô địa chỉ có gợi ý trên form người dân, ma trận thời gian đường bộ tùy chọn, lệnh `cuunan-geo-check`,
 ADR-0009). Nó cũng thêm vào `geo/admin.py` các hàm cục bộ mà F08 dùng lại, không viết lại: `operating_bbox()` (khung
-bao địa bàn, F01 T016 dùng), `commune_radius_m()` (bán kính tương đương của xã theo diện tích, F08 dùng từ GĐ1 qua T033),
+bao địa bàn; khi gộp, hàm này lấy khung từ `OperatingArea`, không giữ khung riêng, theo D7), `commune_radius_m()` (bán kính tương đương của xã theo diện tích, F08 dùng từ GĐ1 qua T033),
 `search()` và `lookup()` (tra danh bạ cục bộ). Nhánh viết lại chữ ký `set_location()` (thêm nguồn "ghim" hay "gợi ý
 địa chỉ"), nhưng thao tác ghim vẫn giữ xã cũ, nên T028 (GĐ1) viết trên chữ ký mới nếu nhánh đã gộp. Thứ tự gộp ghi
 ở research.md R-07.
@@ -98,7 +98,7 @@ bao địa bàn, F01 T016 dùng), `commune_radius_m()` (bán kính tương đư�
 | Sàn bán kính bất định khi tọa độ là tâm xã | 3000 m [Mục tiêu] | `config.py` (mới: `centroid_uncertainty_floor_m`) | research.md R-04 |
 | Bán kính bất định của tọa độ thật | 100 m [Mục tiêu] | `config.py` (mới: `point_uncertainty_m`) | research.md R-04 |
 | Bán kính gộp (ngưỡng "chính xác") | 800 m | `config.py:62` (`dedup_radius_m`, có sẵn) | của F09 |
-| Biên đệm vùng hoạt động | 10 km [Mục tiêu] | của F01 (`operating_buffer_km`) | không định nghĩa lại |
+| Vùng hoạt động | hợp khung bao các huyện cũ của tỉnh trong `operating_provinces` (mặc định Đắk Lắk), không biên đệm | `geo/area.py` (`OperatingArea`, có từ PR #46), đọc qua `AdminResolver.area` | của F01, không định nghĩa lại; D7 ở specs/README.md mục 8.1 |
 
 ### Phụ thuộc mới và giấy phép (CC-09)
 

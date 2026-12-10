@@ -72,7 +72,7 @@ GĐ1 thêm:
 | `backend/src/cuunan/service/center.py` | `PlanDecision` (86-88), `step_propose` (612-644), `decide_plan` (646-673), `apply_plan_decision` (675-723), `team_update` (726-754) | 618-622 hệ thống tự đưa P1 sang `ESCALATED` (F01 sửa ở GĐ0); tắt luôn cảnh báo I4 vì `p1_overdue` bỏ qua `ESCALATED` (`state_machine.py:107`); 707 gửi `DA_GIAO_DOI` kèm giờ đến (F18, F16 sửa); 751-752 trả đội về sẵn sàng sau một việc; quyết định chưa có đổi đội |
 | `backend/src/cuunan/domain/models.py` | `Team` (233), `Assignment` (251-256), `DispatchPlan` (259-280) | Chưa có lý do cho sự vụ chưa có đội; chú thích dòng 268 còn ghi "chưa có đội → leo thang" |
 | `backend/src/cuunan/domain/state_machine.py` | `ALLOWED` (19-36), I1 (63-65) | `ESCALATED` chỉ ra `ASSIGNED` (32); hai chuyển ra mới do F01 thêm ở GĐ1 |
-| `backend/src/cuunan/config.py` | `operating_provinces` (55), `p1_escalation_minutes` (68) | Chưa có khung vùng hoạt động (F01 thêm) và ngưỡng tầm với (F14 thêm) |
+| `backend/src/cuunan/config.py` | `operating_provinces` (55), `p1_escalation_minutes` (68) | Chưa có khung vùng hoạt động (F01 thêm `OperatingArea` trong `geo/area.py`, có từ PR #46) và ngưỡng tầm với (F14 thêm) |
 | `backend/src/cuunan/api/main.py` | Ba đường dẫn điều động (205-217); 403 cho chính sách (69-72); 409 cho `ValueError` (82-86) | Đủ cho GĐ0; GĐ1 thêm trường đổi đội và thao tác leo thang |
 | `backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py` | POL-004: chỉ `chi_huy`, kế hoạch `DA_DUYET`, có `approver_id` | Dùng lại, không sửa (F18 sở hữu) |
 | `web/src/components/console/dispatch-view.tsx` | Bảng lệnh, danh sách chưa có đội (266-293), nút duyệt và từ chối (305-310) | 192 ghi "ma trận tính sẵn"; 271 nói P1 "đã được chuyển" cấp trên |
