@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,7 +33,7 @@
 
 ## Notes
 
-- Còn 2 dấu [NEEDS CLARIFICATION] trong spec; các câu hỏi nằm ở mục "Câu hỏi cần làm rõ". Cần người duyệt trả lời trước khi chạy `/speckit-plan`.
+- Hai câu làm rõ đã có giả định mặc định ở mục Clarifications, phiên 2026-12-10 (theo chỉ định của Tiến ở #2: làm plan ngay, sửa spec trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #9.
 - Phần "Hiện trạng" lấy từ đọc mã, chạy lại kiểm thử báo cáo và gọi thử hai điểm xuất báo cáo ngày 10/12/2026 trên feat/khung-du-an (f79e2cc).
 - Chưa kiểm hợp lệ CAP theo lược đồ OASIS; msgType và vòng đời bản tin (FR-009) cần đối chiếu đặc tả OASIS khi viết plan, spec không khẳng định chi tiết của đặc tả.
 - Mọi con số hiệu năng đều gắn `[Mục tiêu]`; chưa có số đo chính thức (AG8).
