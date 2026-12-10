@@ -1,0 +1,400 @@
+-- =============================================================================
+-- [Tên dự án] — lược đồ CSDL cho giai đoạn THÍ ĐIỂM (ADR-0005)
+-- PostgreSQL 17 + PostGIS 3.5 + pgvector 0.8
+--
+-- Bản demo 12/12 chạy bộ nhớ trong (backend/src/cuunan/store/memory.py). File này là HỢP ĐỒNG
+-- dữ liệu cho GĐ1/GĐ2, khớp với backend/src/cuunan/domain/ (Pydantic) và ERD mục 5.4 của bản mô tả.
+--   * Enum dưới đây PHẢI khớp domain/enums.py — kiểm bởi backend/tests/test_schema_sql.py.
+--   * Khóa chính dùng chuỗi do ứng dụng sinh ("inc-…", "plan-…") để khớp nhật ký và API.
+--   * PII nằm ở schema riêng `pii`, chỉ vai trò cuunan_pii đọc được (Luật BVDLCN 91/2025).
+--   * Nhật ký quyết định chỉ ghi thêm: trigger chặn UPDATE/DELETE/TRUNCATE (bất biến I7).
+--   * Bảng checkpoint của LangGraph do langgraph-checkpoint-postgres tự tạo (PostgresSaver.setup()).
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- pgp_sym_encrypt cho SĐT trong schema pii
+
+CREATE SCHEMA IF NOT EXISTS cuunan;
+CREATE SCHEMA IF NOT EXISTS pii;
+SET search_path = cuunan, public;
+
+-- -----------------------------------------------------------------------------
+-- 1. Enum (khớp domain/enums.py)
+-- -----------------------------------------------------------------------------
+CREATE TYPE channel AS ENUM ('zalo', 'sms', 'web', 'hotline', 'telegram', 'replay');
+CREATE TYPE sender_kind AS ENUM ('nan_nhan', 'nguoi_than', 'tinh_nguyen', 'khong_ro');
+CREATE TYPE hazard AS ENUM ('nuoc_dang', 'mac_ket', 'sat_lo', 'cap_cuu_y_te', 'thieu_nhu_yeu_pham', 'khac');
+CREATE TYPE vulnerable AS ENUM ('tre_so_sinh', 'tre_em', 'nguoi_gia', 'thai_phu', 'khuyet_tat', 'benh_nen', 'nam_liet');
+CREATE TYPE water_trend AS ENUM ('dang_len', 'dung', 'dang_rut', 'khong_ro');
+CREATE TYPE location_resolution AS ENUM ('toa_do', 'so_nha', 'thon_to', 'xa', 'khong_ro');
+CREATE TYPE priority AS ENUM ('P1', 'P2', 'P3', 'CHO_NGUOI_DUYET');
+CREATE TYPE incident_state AS ENUM (
+  'RECEIVED', 'NORMALISED', 'NEED_INFO', 'CLUSTERED', 'UNCONFIRMED', 'CONFIRMED', 'TRIAGED', 'REVIEW',
+  'PROPOSED', 'ASSIGNED', 'EN_ROUTE', 'BLOCKED', 'ESCALATED', 'STALE', 'REJECTED', 'RESOLVED'
+);
+CREATE TYPE evidence_type AS ENUM (
+  'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan'
+);
+CREATE TYPE callback_result AS ENUM ('xac_nhan', 'da_an_toan', 'chua_lien_lac_duoc', 'sai_thong_tin');
+CREATE TYPE team_mode AS ENUM ('duong_bo', 'ca_no', 'di_bo');
+CREATE TYPE team_status AS ENUM ('san_sang', 'dang_lam_nhiem_vu', 'nghi');
+CREATE TYPE actor_kind AS ENUM ('human', 'system', 'model');
+CREATE TYPE app_role AS ENUM ('truc_xa', 'chi_huy', 'doi_truong', 'quan_tri');
+CREATE TYPE result_source AS ENUM ('live', 'cached', 'rules');
+CREATE TYPE verdict AS ENUM ('CHO_PHEP', 'HOI_NGUOI', 'CHAN');
+CREATE TYPE plan_status AS ENUM ('DE_XUAT', 'DA_DUYET', 'TU_CHOI', 'KHONG_CO_LENH');
+
+-- -----------------------------------------------------------------------------
+-- 2. Địa giới và lớp nguy cơ
+-- -----------------------------------------------------------------------------
+CREATE TABLE admin_unit (
+  commune_code   text PRIMARY KEY,                 -- mã xã/phường sau 1/7/2025
+  name_new       text NOT NULL,                    -- "Xã Hòa Thịnh"
+  province_new   text NOT NULL,                    -- "Tỉnh Đắk Lắk"
+  centroid       geography(Point, 4326),
+  boundary       geometry(MultiPolygon, 4326),
+  source         text NOT NULL,                    -- "vietnamadminunits 1.0.4"
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX admin_unit_boundary_gix ON admin_unit USING gist (boundary);
+
+CREATE TABLE admin_alias (                         -- tên CŨ người dân còn dùng → đơn vị MỚI
+  alias_id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  alias_folded   text NOT NULL,                    -- dạng gấp: chữ thường, bỏ dấu
+  commune_code   text NOT NULL REFERENCES admin_unit,
+  old_ward       text,
+  old_district   text,
+  old_province   text,
+  centroid_old   geography(Point, 4326),           -- tâm xã CŨ, sát người dân hơn tâm xã mới
+  UNIQUE (alias_folded, commune_code)
+);
+CREATE INDEX admin_alias_folded_idx ON admin_alias (alias_folded);
+
+CREATE TABLE hazard_snapshot (                     -- lớp vùng ngập/mưa/sạt lở dùng làm BẰNG CHỨNG
+  snapshot_id    text PRIMARY KEY,                 -- = phiên bản lớp (FloodLayer.version)
+  kind           text NOT NULL CHECK (kind IN ('vung_ngap', 'mua', 'sat_lo', 'duong_ngap')),
+  source         text NOT NULL,                    -- "Copernicus EMSR…", "synthetic"
+  synthetic      boolean NOT NULL DEFAULT true,
+  valid_from     timestamptz NOT NULL,
+  valid_to       timestamptz,
+  geom           geometry(MultiPolygon, 4326) NOT NULL,
+  properties     jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX hazard_snapshot_geom_gix ON hazard_snapshot USING gist (geom);
+
+-- -----------------------------------------------------------------------------
+-- 3. Người dùng và đội
+-- -----------------------------------------------------------------------------
+CREATE TABLE app_user (
+  user_id        text PRIMARY KEY,
+  display_name   text NOT NULL,
+  role           app_role NOT NULL,
+  commune_code   text REFERENCES admin_unit,
+  active         boolean NOT NULL DEFAULT true,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE team (
+  team_id        text PRIMARY KEY,
+  name           text NOT NULL,
+  mode           team_mode NOT NULL,
+  capacity       int NOT NULL CHECK (capacity BETWEEN 1 AND 200),
+  skills         text[] NOT NULL DEFAULT '{}',
+  position       geography(Point, 4326) NOT NULL,
+  status         team_status NOT NULL DEFAULT 'san_sang',
+  synthetic      boolean NOT NULL DEFAULT true,
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 4. PII — tách riêng, mã hóa, có hạn xóa
+-- -----------------------------------------------------------------------------
+CREATE TABLE pii.contact (
+  contact_ref    text PRIMARY KEY CHECK (contact_ref LIKE 'pii://contact/%'),
+  phone_hash     char(16) NOT NULL UNIQUE,         -- sha256[:16] của SĐT chuẩn hóa (nlp/normalize.py)
+  phone_enc      bytea NOT NULL,                   -- pgp_sym_encrypt(SĐT, khóa do ứng dụng giữ)
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  purge_after    timestamptz NOT NULL              -- xóa khi hết mục đích (đóng sự vụ + thời hạn lưu)
+);
+
+-- -----------------------------------------------------------------------------
+-- 5. Sự vụ (tạo trước tin vì tin tham chiếu sự vụ)
+-- -----------------------------------------------------------------------------
+CREATE TABLE incident (
+  incident_id         text PRIMARY KEY,
+  ticket_code         text UNIQUE CHECK (ticket_code ~ '^[A-Z0-9]{6,10}$'),
+  state               incident_state NOT NULL,
+  point               geography(Point, 4326),
+  location_resolution location_resolution NOT NULL DEFAULT 'khong_ro',
+  location_confidence real NOT NULL DEFAULT 0 CHECK (location_confidence BETWEEN 0 AND 1),
+  location            jsonb NOT NULL,              -- Location đầy đủ (tên cũ, Plus Code, …)
+  commune_code        text REFERENCES admin_unit,
+  people_count        int CHECK (people_count BETWEEN 1 AND 500),
+  vulnerable          vulnerable[] NOT NULL DEFAULT '{}',
+  hazards             hazard[] NOT NULL DEFAULT '{}',
+  water_trend         water_trend NOT NULL DEFAULT 'khong_ro',
+  -- tin chia sẻ lại không tính là nguồn độc lập (AC-F10-11): sự vụ chỉ có tin chia sẻ lại có 0 nguồn
+  independent_sources int NOT NULL DEFAULT 1 CHECK (independent_sources >= 0),
+  credibility         real NOT NULL DEFAULT 0 CHECK (credibility BETWEEN 0 AND 1),
+  current_priority    priority,                    -- bản sao quyết định triage mới nhất, để lọc hàng đợi
+  assigned_team_id    text REFERENCES team,
+  first_reported_at   timestamptz NOT NULL,
+  last_update_at      timestamptz NOT NULL,
+  last_confirmed_at   timestamptz,
+  -- Location validator: không rõ vị trí thì không được có tọa độ
+  CONSTRAINT incident_unknown_has_no_point CHECK (location_resolution <> 'khong_ro' OR point IS NULL),
+  -- I1 (phần dữ liệu): đã giao/đang đi thì phải có đội
+  CONSTRAINT incident_assigned_has_team CHECK (state NOT IN ('ASSIGNED', 'EN_ROUTE') OR assigned_team_id IS NOT NULL)
+);
+CREATE INDEX incident_point_gix ON incident USING gist (point);
+CREATE INDEX incident_queue_idx ON incident (current_priority, first_reported_at) WHERE state NOT IN ('RESOLVED', 'REJECTED');
+CREATE INDEX incident_state_idx ON incident (state);
+
+-- -----------------------------------------------------------------------------
+-- 6. Tiếp nhận
+-- -----------------------------------------------------------------------------
+CREATE TABLE reporter (
+  reporter_id    text PRIMARY KEY,
+  contact_ref    text UNIQUE REFERENCES pii.contact,
+  trust_history  smallint NOT NULL DEFAULT 0,      -- số lần tin trước được xác nhận (+) / sai (−)
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE report (                              -- RawMessage + ExtractedRequest
+  report_id             text PRIMARY KEY,          -- "msg-…"
+  channel               channel NOT NULL,
+  sender_kind           sender_kind NOT NULL DEFAULT 'khong_ro',
+  reporter_id           text REFERENCES reporter,
+  received_at           timestamptz NOT NULL,
+  text_redacted         text NOT NULL,             -- SĐT đã thay bằng [SĐT]; bản gốc chỉ ở pii
+  source_ref            text,                      -- mã tin trong kịch bản phát lại
+  extracted             jsonb,                     -- ExtractedRequest đã qua Pydantic + validator
+  extraction_confidence real CHECK (extraction_confidence BETWEEN 0 AND 1),
+  extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
+  model_version         text,
+  says_already_safe     boolean NOT NULL DEFAULT false,
+  partly_safe           boolean NOT NULL DEFAULT false,  -- "đã an toàn" nhưng vế sau "nhưng" còn nguy hiểm
+  asks_for_help         boolean NOT NULL DEFAULT false,  -- lời kêu cứu: không bao giờ tự xếp P2/P3
+  contact_lost          boolean NOT NULL DEFAULT false,
+  is_reshare            boolean NOT NULL DEFAULT false,
+  embedding             vector(1024),              -- bge-m3 (GĐ1) cho gộp trùng ngữ nghĩa
+  incident_id           text REFERENCES incident,
+  merge_score           real,                      -- điểm gộp và lý do để người trực tách lại
+  merge_reasons         text[],
+  CONSTRAINT report_extraction_labelled CHECK (extracted IS NULL OR extraction_source IS NOT NULL)
+);
+CREATE INDEX report_incident_idx ON report (incident_id);
+CREATE INDEX report_received_idx ON report (received_at);
+CREATE INDEX report_embedding_hnsw ON report USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE media (
+  media_id       text PRIMARY KEY,
+  report_id      text NOT NULL REFERENCES report,
+  kind           text NOT NULL CHECK (kind IN ('anh', 'am_thanh', 'video')),
+  uri            text NOT NULL,
+  sha256         char(64) NOT NULL,
+  exif_stripped  boolean NOT NULL DEFAULT false,   -- bỏ EXIF/GPS trước khi lưu hoặc gửi đi
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- -----------------------------------------------------------------------------
+-- 7. Bằng chứng và quyết định triage
+-- -----------------------------------------------------------------------------
+CREATE TABLE evidence (
+  evidence_id      text PRIMARY KEY,
+  incident_id      text NOT NULL REFERENCES incident,
+  type             evidence_type NOT NULL,
+  detail           text NOT NULL,
+  source           text NOT NULL,
+  at               timestamptz NOT NULL,
+  callback_result  callback_result,
+  weight           real NOT NULL DEFAULT 0 CHECK (weight BETWEEN -1 AND 1),
+  actor_id         text,
+  CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL))
+);
+CREATE INDEX evidence_incident_idx ON evidence (incident_id);
+
+CREATE TABLE triage_decision (
+  decision_id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  incident_id      text NOT NULL REFERENCES incident,
+  urgency          real NOT NULL CHECK (urgency BETWEEN 0 AND 100),
+  credibility      real NOT NULL CHECK (credibility BETWEEN 0 AND 1),
+  actionability    real NOT NULL CHECK (actionability BETWEEN 0 AND 1),
+  criteria         jsonb NOT NULL,
+  category         priority NOT NULL,
+  abstained        boolean NOT NULL,
+  rule_hits        text[] NOT NULL DEFAULT '{}',
+  rationale_vi     text NOT NULL CHECK (length(rationale_vi) <= 800),
+  evidence_ids     text[] NOT NULL CHECK (cardinality(evidence_ids) >= 1),
+  decided_by       actor_kind NOT NULL DEFAULT 'system',
+  decider_id       text,
+  override_reason  text,
+  ruleset_version  text NOT NULL,
+  model_version    text NOT NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  -- Từ chối tự quyết ⇒ chờ người duyệt
+  CONSTRAINT triage_abstain_means_review CHECK (NOT abstained OR category = 'CHO_NGUOI_DUYET'),
+  -- Con người quyết thì phải có lý do (I3: ghi đè có lý do, có người)
+  CONSTRAINT triage_human_needs_reason CHECK (decided_by <> 'human' OR (override_reason IS NOT NULL AND decider_id IS NOT NULL)),
+  -- Hệ thống xếp P1 thì phải có quy tắc tính mạng R_TINH_MANG_*
+  CONSTRAINT triage_system_p1_has_life_rule CHECK (
+    decided_by = 'human' OR category <> 'P1' OR array_to_string(rule_hits, ',') LIKE '%R_TINH_MANG_%'
+  )
+);
+CREATE INDEX triage_decision_incident_idx ON triage_decision (incident_id, created_at DESC);
+
+-- -----------------------------------------------------------------------------
+-- 8. Điều động (đề xuất → người duyệt → giao)
+-- -----------------------------------------------------------------------------
+CREATE TABLE dispatch_plan (
+  plan_id            text PRIMARY KEY,
+  solver             text NOT NULL CHECK (solver IN ('vroom', 'greedy')),
+  solver_version     text NOT NULL,
+  objective          text NOT NULL DEFAULT 'thoi_gian_co_trong_so_uu_tien',
+  closures_snapshot  text NOT NULL DEFAULT 'none',
+  status             plan_status NOT NULL DEFAULT 'DE_XUAT',
+  approver_id        text REFERENCES app_user,
+  unassigned         text[] NOT NULL DEFAULT '{}',
+  created_at         timestamptz NOT NULL,
+  decided_at         timestamptz,
+  -- KHONG_CO_LENH (hợp đồng C7): không có lệnh nào nên không có người duyệt; là trạng thái kết thúc
+  CONSTRAINT plan_decided_has_approver CHECK (
+    status IN ('DE_XUAT', 'KHONG_CO_LENH') OR (approver_id IS NOT NULL AND decided_at IS NOT NULL)
+  )
+);
+
+CREATE TABLE assignment (
+  assignment_id  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  plan_id        text NOT NULL REFERENCES dispatch_plan,
+  incident_id    text NOT NULL REFERENCES incident,
+  team_id        text NOT NULL REFERENCES team,
+  mode           team_mode NOT NULL,
+  eta_minutes    real NOT NULL CHECK (eta_minutes > 0),
+  route_ref      text,                             -- GeoJSON lộ trình (GĐ1: tránh đa giác ngập)
+  approved       boolean NOT NULL DEFAULT false,
+  UNIQUE (plan_id, incident_id)
+);
+
+CREATE TABLE status_update (                       -- phản hồi từ đội hiện trường
+  update_id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  assignment_id  bigint NOT NULL REFERENCES assignment,
+  kind           text NOT NULL CHECK (kind IN ('nhan', 'da_an_toan', 'khong_tiep_can')),
+  actor_id       text NOT NULL,
+  note           text,
+  at             timestamptz NOT NULL DEFAULT now()
+);
+
+-- I1 phòng thủ nhiều lớp: chỉ chuyển sang ASSIGNED khi có phân công ĐÃ DUYỆT trong kế hoạch DA_DUYET
+CREATE FUNCTION enforce_assignment_approved() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.state = 'ASSIGNED' AND OLD.state IS DISTINCT FROM 'ASSIGNED' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM assignment a JOIN dispatch_plan p USING (plan_id)
+      WHERE a.incident_id = NEW.incident_id AND a.approved AND p.status = 'DA_DUYET'
+        AND a.team_id = NEW.assigned_team_id
+    ) THEN
+      RAISE EXCEPTION 'I1: sự vụ % chỉ được giao khi người chỉ huy đã duyệt phương án', NEW.incident_id;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER incident_assignment_approved BEFORE UPDATE OF state ON incident
+  FOR EACH ROW EXECUTE FUNCTION enforce_assignment_approved();
+
+-- -----------------------------------------------------------------------------
+-- 9. Phản hồi người dân (chỉ theo mẫu đã duyệt, đã qua policy)
+-- -----------------------------------------------------------------------------
+CREATE TABLE notification (
+  notification_id  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  incident_id      text NOT NULL REFERENCES incident,
+  ticket_code      text NOT NULL,
+  contact_ref      text REFERENCES pii.contact,
+  channel          channel NOT NULL,
+  template_id      text NOT NULL,
+  body_vi          text NOT NULL CHECK (length(body_vi) <= 500),
+  automated        boolean NOT NULL DEFAULT true CHECK (automated),  -- Luật AI: tin máy soạn ghi rõ là tự động
+  policy_verdict   verdict NOT NULL CHECK (policy_verdict = 'CHO_PHEP'),
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  delivery_status  text NOT NULL DEFAULT 'cho_gui' CHECK (delivery_status IN ('cho_gui', 'da_gui', 'loi'))
+);
+
+-- -----------------------------------------------------------------------------
+-- 10. Nhật ký quyết định — chỉ ghi thêm, băm nối chuỗi (ledger/ledger.py)
+-- -----------------------------------------------------------------------------
+CREATE TABLE audit_log (
+  seq              bigint PRIMARY KEY CHECK (seq >= 0),
+  at               timestamptz NOT NULL,
+  actor_kind       actor_kind NOT NULL,
+  actor_id         text NOT NULL,
+  action           text NOT NULL,                  -- "STATE:A->B", "POLICY:CHAN", "PRIORITY_OVERRIDE", …
+  incident_id      text,                           -- không FK: nhật ký phải sống lâu hơn dữ liệu nghiệp vụ
+  payload          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ruleset_version  text NOT NULL,
+  model_version    text,
+  prev_hash        char(64) NOT NULL,
+  hash             char(64) NOT NULL UNIQUE,
+  CONSTRAINT audit_genesis CHECK (seq > 0 OR prev_hash = repeat('0', 64))
+);
+CREATE INDEX audit_log_incident_idx ON audit_log (incident_id, seq);
+
+CREATE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_log chỉ ghi thêm (bất biến I7): không được % ', TG_OP;
+END $$;
+CREATE TRIGGER audit_log_no_update BEFORE UPDATE OR DELETE ON audit_log
+  FOR EACH ROW EXECUTE FUNCTION audit_log_append_only();
+CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON audit_log
+  FOR EACH STATEMENT EXECUTE FUNCTION audit_log_append_only();
+
+-- Nối chuỗi: dòng mới phải nối đúng dòng trước (băm SHA-256 do ứng dụng tính trên JSON chuẩn hóa;
+-- DecisionLedger.verify() kiểm lại toàn chuỗi).
+CREATE FUNCTION audit_log_chain() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE last_seq bigint; last_hash char(64);
+BEGIN
+  SELECT seq, hash INTO last_seq, last_hash FROM audit_log ORDER BY seq DESC LIMIT 1 FOR UPDATE;
+  IF last_seq IS NULL THEN
+    IF NEW.seq <> 0 OR NEW.prev_hash <> repeat('0', 64) THEN
+      RAISE EXCEPTION 'audit_log: dòng đầu phải là seq 0 nối với khối gốc';
+    END IF;
+  ELSIF NEW.seq <> last_seq + 1 OR NEW.prev_hash <> last_hash THEN
+    RAISE EXCEPTION 'audit_log: chuỗi băm đứt tại seq %', NEW.seq;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER audit_log_chain_check BEFORE INSERT ON audit_log
+  FOR EACH ROW EXECUTE FUNCTION audit_log_chain();
+
+-- -----------------------------------------------------------------------------
+-- 11. Hàng đợi cho bàn trực (khớp triage.sort_key: P1 → chờ duyệt → P2 → P3)
+-- -----------------------------------------------------------------------------
+CREATE VIEW v_queue AS
+SELECT i.incident_id, i.ticket_code, i.state, i.current_priority, i.people_count, i.vulnerable,
+       i.commune_code, i.location_resolution, i.credibility, i.first_reported_at,
+       t.urgency, t.rationale_vi, t.rule_hits
+FROM incident i
+LEFT JOIN LATERAL (
+  SELECT urgency, rationale_vi, rule_hits FROM triage_decision d
+  WHERE d.incident_id = i.incident_id ORDER BY created_at DESC LIMIT 1
+) t ON true
+WHERE i.state NOT IN ('RESOLVED', 'REJECTED')
+ORDER BY CASE i.current_priority WHEN 'P1' THEN 0 WHEN 'CHO_NGUOI_DUYET' THEN 1 WHEN 'P2' THEN 2 ELSE 3 END,
+         t.urgency DESC NULLS LAST;
+
+-- -----------------------------------------------------------------------------
+-- 12. Vai trò và quyền tối thiểu
+-- -----------------------------------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_app') THEN CREATE ROLE cuunan_app NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_readonly') THEN CREATE ROLE cuunan_readonly NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_pii') THEN CREATE ROLE cuunan_pii NOLOGIN; END IF;
+END $$;
+
+REVOKE ALL ON SCHEMA pii FROM PUBLIC;
+GRANT USAGE ON SCHEMA cuunan TO cuunan_app, cuunan_readonly;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cuunan TO cuunan_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM cuunan_app;      -- nhật ký: chỉ INSERT + SELECT
+GRANT SELECT ON ALL TABLES IN SCHEMA cuunan TO cuunan_readonly;
+GRANT USAGE ON SCHEMA pii TO cuunan_pii;
+GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;          -- ứng dụng chỉ giữ contact_ref

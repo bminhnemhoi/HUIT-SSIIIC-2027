@@ -1,0 +1,374 @@
+"""Các hợp đồng dữ liệu (schema) bàn giao giữa các bước.
+
+Bất biến 1: không đầu ra LLM nào được dùng khi chưa qua các model này. Mỗi model mang thêm
+validator NGỮ NGHĨA, vì đúng cấu trúc chưa có nghĩa là đúng nghĩa (báo cáo mục 5.4).
+Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from cuunan.domain.enums import (
+    ActorKind,
+    CallbackResult,
+    Channel,
+    EvidenceType,
+    Hazard,
+    IncidentState,
+    LocationResolution,
+    Priority,
+    ResultSource,
+    Role,
+    SenderKind,
+    TeamMode,
+    TeamStatus,
+    UnassignedReason,
+    Verdict,
+    Vulnerable,
+    WaterTrend,
+)
+
+# Khung bao lãnh thổ Việt Nam (gồm biển đảo gần bờ). Tọa độ ngoài khung → hỏi lại, không tự đoán.
+VN_LAT = (8.0, 23.5)
+VN_LON = (102.0, 110.5)
+
+Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
+
+# Lý do hiển thị và ghi nhật ký khi tọa độ nằm ngoài địa bàn hoạt động (hợp đồng C2 với web).
+OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
+# Nhãn của bằng chứng lấy từ lớp ngập minh họa (đa giác tổng hợp cho demo): hiện ra, nhưng không bao giờ là xác nhận.
+ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
+
+
+def new_id(prefix: str) -> str:
+    """Mã ngắn dễ đọc trên giao diện, ví dụ ``inc-3f9a1c2b7d``."""
+    return f"{prefix}-{uuid4().hex[:10]}"
+
+
+def in_vietnam(lat: float, lon: float) -> bool:
+    return VN_LAT[0] <= lat <= VN_LAT[1] and VN_LON[0] <= lon <= VN_LON[1]
+
+
+class Strict(BaseModel):
+    """Gốc cho mọi schema: cấm trường lạ để LLM không "lén" thêm dữ liệu."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+# ------------------------------------------------------------------ tiếp nhận
+
+
+class RawMessage(Strict):
+    """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
+
+    msg_id: str = Field(default_factory=lambda: new_id("msg"))
+    channel: Channel
+    received_at: datetime
+    text: str = Field(min_length=1, max_length=4000)
+    sender_kind: SenderKind = SenderKind.KHONG_RO
+    contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
+    attachments: list[str] = Field(default_factory=list)
+    source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+
+    @field_validator("received_at")
+    @classmethod
+    def _tz_aware(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            raise ValueError("received_at phải có múi giờ (ví dụ +07:00)")
+        return v
+
+
+_SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
+
+
+class Location(Strict):
+    raw_text: str = ""
+    lat: float | None = None
+    lon: float | None = None
+    plus_code: str | None = None
+    commune_code: str | None = None  # ward_code sau 1/7/2025
+    commune_name: str | None = None  # tên xã/phường mới
+    province_name: str | None = None  # tên tỉnh mới
+    old_admin_text: str | None = None  # tên cũ người dân dùng (nếu có)
+    resolution: LocationResolution = LocationResolution.KHONG_RO
+    confidence: Score01 = 0.0
+    # Bán kính (m) của vùng người cần cứu có thể đang ở, quanh (lat, lon). Tọa độ là tâm xã thì bán kính
+    # là cỡ cả xã, kể cả khi nhãn là thôn hay số nhà. None khi chưa có tọa độ.
+    uncertainty_m: float | None = Field(default=None, ge=0)
+    # False: tọa độ nằm ngoài địa bàn hoạt động, nên không đề xuất điều đội mà chờ người xác minh.
+    # None: chưa có tọa độ, hoặc không có dữ liệu địa bàn để kiểm.
+    in_area: bool | None = None
+
+    @model_validator(mode="after")
+    def _semantic(self) -> Location:
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("lat và lon phải cùng có hoặc cùng không")
+        if self.lat is not None and self.lon is not None and not in_vietnam(self.lat, self.lon):
+            raise ValueError("tọa độ ngoài lãnh thổ Việt Nam: hỏi lại người dân, không tự đoán")
+        if self.resolution == LocationResolution.KHONG_RO and self.lat is not None:
+            raise ValueError("đã có tọa độ thì độ phân giải không thể là 'khong_ro'")
+        if self.lat is None and (self.uncertainty_m is not None or self.in_area is not None):
+            raise ValueError("chưa có tọa độ thì không có bán kính bất định hay kết quả kiểm địa bàn")
+        return self
+
+    @property
+    def usable(self) -> bool:
+        """Vị trí đủ để điều đội tới (có tọa độ trong địa bàn, tối thiểu cấp thôn/tổ)."""
+        return self.lat is not None and self.in_area is not False and self.resolution in _SUB_COMMUNE
+
+
+class ExtractedRequest(Strict):
+    """Đầu ra của bước Intake (tầng L0). LLM hoặc bộ quy tắc điền; validator chặn."""
+
+    report_id: str
+    channel: Channel
+    received_at: datetime
+    reporter_is_victim: bool | None = None
+    sender_kind: SenderKind = SenderKind.KHONG_RO
+    people_count: int | None = Field(default=None, ge=1, le=500)
+    vulnerable: list[Vulnerable] = Field(default_factory=list)
+    hazards: list[Hazard] = Field(min_length=1)
+    water_trend: WaterTrend = WaterTrend.KHONG_RO
+    says_already_safe: bool = False  # "đã được cứu rồi", "đừng share nữa"
+    # có câu "đã an toàn" mà tin vẫn báo nguy hiểm tính mạng: không bao giờ tự xếp P3, người trực thấy câu đó
+    # (R_BAO_DA_AN_TOAN) để gọi lại hỏi rõ. Nguy hiểm ở câu/vế sau ("còn bố vẫn kẹt") thì says_already_safe=False.
+    partly_safe: bool = False
+    asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
+    contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
+    is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
+    contact_ref: str | None = None
+    location: Location
+    missing_fields: list[str] = Field(default_factory=list)
+    extraction_confidence: Score01
+    source: ResultSource
+    model_version: str
+
+    @model_validator(mode="after")
+    def _semantic(self) -> ExtractedRequest:
+        no_place = self.location.resolution == LocationResolution.KHONG_RO or self.location.in_area is False
+        if no_place and "location" not in self.missing_fields:
+            self.missing_fields.append("location")  # ngoài địa bàn thì hỏi lại, như khi chưa có vị trí
+        if self.contact_ref is None and "contact" not in self.missing_fields:
+            self.missing_fields.append("contact")
+        if self.says_already_safe and Hazard.MAC_KET in self.hazards and self.reporter_is_victim:
+            raise ValueError("mâu thuẫn: chính nạn nhân báo vừa mắc kẹt vừa đã an toàn")
+        return self
+
+
+# ------------------------------------------------------------------ bằng chứng & sự vụ
+
+
+class EvidenceItem(Strict):
+    evidence_id: str = Field(default_factory=lambda: new_id("ev"))
+    type: EvidenceType
+    detail: str
+    source: str  # ví dụ "Open-Meteo (bản lưu)", "gọi lại bởi truc_xa"
+    at: datetime
+    callback_result: CallbackResult | None = None
+    weight: float = Field(default=0.0, ge=-1.0, le=1.0)  # đóng góp vào điểm tin cậy
+    # Dữ liệu minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào C, không phải nguồn độc lập
+    # hay xác nhận.
+    illustrative: bool = False
+
+    @model_validator(mode="after")
+    def _callback_consistency(self) -> EvidenceItem:
+        if (self.type == EvidenceType.GOI_LAI) != (self.callback_result is not None):
+            raise ValueError("chỉ bằng chứng loại goi_lai mới có callback_result, và bắt buộc phải có")
+        if self.illustrative and (self.type == EvidenceType.GOI_LAI or self.weight != 0.0):
+            raise ValueError("bằng chứng minh họa không phải kết quả gọi lại và không có trọng số")
+        return self
+
+
+class TriageDecision(Strict):
+    """Đầu ra của tầng L1: quy tắc + công thức đa tiêu chí, không phải LLM tự xếp."""
+
+    incident_id: str
+    urgency: float = Field(ge=0, le=100)  # U — công thức công khai (báo cáo mục 6.3)
+    credibility: Score01  # C — từ sổ bằng chứng
+    actionability: Score01  # A — có vị trí dùng được và liên lạc được?
+    criteria: dict[str, Score01]
+    category: Priority
+    abstained: bool
+    rule_hits: list[str] = Field(default_factory=list)
+    rationale_vi: str = Field(max_length=800)
+    evidence_ids: list[str] = Field(min_length=1)
+    ruleset_version: str
+    model_version: str
+    decided_by: ActorKind = ActorKind.SYSTEM
+    override_reason: str | None = None
+
+    @model_validator(mode="after")
+    def _semantic(self) -> TriageDecision:
+        life_rule = any(r.startswith("R_TINH_MANG") for r in self.rule_hits)
+        if self.category == Priority.P1 and not life_rule and self.decided_by != ActorKind.HUMAN:
+            raise ValueError("P1 do hệ thống đặt phải có ít nhất một quy tắc R_TINH_MANG_* kích hoạt")
+        if self.abstained and self.category != Priority.CHO_NGUOI_DUYET:
+            raise ValueError("đã từ chối tự quyết thì mức phải là CHO_NGUOI_DUYET")
+        if self.decided_by == ActorKind.HUMAN and not self.override_reason:
+            raise ValueError("quyết định của người phải kèm lý do")
+        return self
+
+
+class Incident(BaseModel):
+    """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
+
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+    incident_id: str = Field(default_factory=lambda: new_id("inc"))
+    state: IncidentState = IncidentState.CLUSTERED
+    report_ids: list[str] = Field(min_length=1)
+    requests: list[ExtractedRequest] = Field(default_factory=list, exclude=True)
+    location: Location
+    people_count: int | None = None
+    vulnerable: list[Vulnerable] = Field(default_factory=list)
+    hazards: list[Hazard] = Field(default_factory=list)
+    water_trend: WaterTrend = WaterTrend.KHONG_RO
+    independent_sources: int = 1
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    credibility: Score01 = 0.0
+    first_reported_at: datetime
+    last_update_at: datetime
+    last_confirmed_at: datetime | None = None
+    triage: TriageDecision | None = None
+    assigned_team_id: str | None = None
+    ticket_code: str | None = None
+
+    @property
+    def has_successful_callback(self) -> bool:
+        return any(
+            e.type == EvidenceType.GOI_LAI and e.callback_result == CallbackResult.XAC_NHAN
+            for e in self.evidence
+        )
+
+    @property
+    def reported_only_by_relatives(self) -> bool:
+        return bool(self.requests) and all(r.reporter_is_victim is False for r in self.requests)
+
+
+# ------------------------------------------------------------------ nguồn lực & điều động
+
+
+class Team(Strict):
+    team_id: str
+    name: str
+    mode: TeamMode
+    capacity: int = Field(ge=1, le=200)
+    skills: list[str] = Field(default_factory=list)
+    lat: float
+    lon: float
+    status: TeamStatus = TeamStatus.SAN_SANG
+    synthetic: bool = True
+
+    @model_validator(mode="after")
+    def _in_vn(self) -> Team:
+        if not in_vietnam(self.lat, self.lon):
+            raise ValueError("vị trí đội ngoài lãnh thổ Việt Nam")
+        return self
+
+
+class Assignment(Strict):
+    incident_id: str
+    team_id: str
+    mode: TeamMode
+    eta_minutes: float = Field(gt=0)
+    route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
+    # F14 T011 (AC-F14-10): số người thật của sự vụ, không cắt cho vừa sức chứa (None: chưa biết số người). Vượt sức
+    # chứa của đội nhận lệnh thì có cảnh báo để người chỉ huy thấy trước khi duyệt; GĐ1 tách thành nhiều lệnh.
+    people_total: int | None = Field(default=None, ge=1)
+    capacity_warning: str | None = None
+
+
+class DispatchPlan(Strict):
+    """Tầng L2: solver quyết. Kế hoạch chỉ là ĐỀ XUẤT cho tới khi người chỉ huy duyệt (I1)."""
+
+    plan_id: str = Field(default_factory=lambda: new_id("plan"))
+    solver: Literal["vroom", "greedy"]  # greedy = phương án dự phòng khi VROOM lỗi
+    solver_version: str
+    objective: Literal["thoi_gian_co_trong_so_uu_tien"] = "thoi_gian_co_trong_so_uu_tien"
+    closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
+    assignments: list[Assignment]
+    unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
+    # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
+    unassigned_reasons: dict[str, UnassignedReason] = Field(default_factory=dict)
+    # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
+    held_for_review: list[str] = Field(default_factory=list)
+    # KHONG_CO_LENH: solver không giao được lệnh nào (hợp đồng C7). Trạng thái kết thúc, không chờ ai duyệt;
+    # nhật ký vẫn ghi PLAN:DE_XUAT kèm danh sách chưa có đội như mọi lần đề xuất.
+    status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI", "KHONG_CO_LENH"] = "DE_XUAT"
+    approver_id: str | None = None
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def _approval(self) -> DispatchPlan:
+        if self.status == "KHONG_CO_LENH" and self.assignments:
+            raise ValueError("kế hoạch KHONG_CO_LENH không được có phân công")
+        if self.status in {"DA_DUYET", "TU_CHOI"} and not self.approver_id:
+            raise ValueError("kế hoạch đã duyệt/từ chối phải có approver_id (I1)")
+        if set(self.unassigned_reasons) != set(self.unassigned):
+            raise ValueError(
+                "mỗi sự vụ chưa có đội phải có đúng một lý do, và chỉ sự vụ chưa có đội mới có lý do"
+            )
+        if {a.incident_id for a in self.assignments} & set(self.unassigned):
+            raise ValueError("không sự vụ nào vừa có lệnh vừa chưa có đội")
+        teams = [a.team_id for a in self.assignments]
+        if len(teams) != len(set(teams)) and self.solver == "greedy":
+            raise ValueError("phương án greedy không được giao một đội cho hai sự vụ")
+        return self
+
+
+# ------------------------------------------------------------------ đầu ra & quản trị
+
+
+class CitizenMessage(Strict):
+    ticket_code: str = Field(pattern=r"^[A-Z0-9]{6,10}$")
+    contact_ref: str | None
+    channel: Channel
+    template_id: str
+    body_vi: str = Field(max_length=500)
+    automated: Literal[True] = True  # Luật AI: tin do máy soạn phải ghi rõ là tự động
+
+
+class ProposedAction(Strict):
+    """Mọi hành động sắp rời hệ thống đều đi qua cổng chính sách (tầng L3)."""
+
+    action: Literal[
+        "GUI_TIN_DAN",
+        "GIAO_NHIEM_VU",
+        "DOI_MUC_UU_TIEN",
+        "XUAT_BAO_CAO",
+        "GOI_LLM_DAM_MAY",
+        "DAT_TRANG_THAI",
+        "LAM_MOI_DU_LIEU_DEMO",
+    ]
+    actor_kind: ActorKind
+    actor_id: str
+    actor_role: Role | None = None
+    incident_id: str | None = None
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class PolicyVerdict(Strict):
+    rule_id: str
+    verdict: Verdict
+    reason_vi: str
+
+
+class DecisionLogEntry(Strict):
+    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7)."""
+
+    seq: int = Field(ge=0)
+    at: datetime
+    actor_kind: ActorKind
+    actor_id: str
+    action: str
+    incident_id: str | None = None
+    payload: dict[str, Any] = Field(default_factory=dict)
+    ruleset_version: str
+    model_version: str | None = None
+    prev_hash: str
+    hash: str

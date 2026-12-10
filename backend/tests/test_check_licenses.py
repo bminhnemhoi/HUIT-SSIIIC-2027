@@ -1,0 +1,34 @@
+"""Bộ kiểm giấy phép (tools/check_licenses.py) phân loại đúng theo ADR-0007."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+_PATH = Path(__file__).resolve().parents[2] / "tools" / "check_licenses.py"
+_spec = importlib.util.spec_from_file_location("check_licenses", _PATH)
+assert _spec is not None
+assert _spec.loader is not None
+check_licenses = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_licenses)
+
+
+@pytest.mark.parametrize(
+    ("expr", "verdict"),
+    [
+        ("MIT", "ok"),
+        ("BSD-2-Clause", "ok"),
+        ("Apache-2.0", "ok"),
+        ("GPL-3.0-only", "forbidden"),
+        ("AGPL-3.0", "forbidden"),
+        ("GNU General Public License v3 (GPLv3)", "forbidden"),
+        ("CC-BY-NC-SA-4.0", "forbidden"),
+        ("Elastic License 2.0", "forbidden"),
+        ("LGPL-2.1", "review"),
+        ("MPL-2.0", "review"),
+        ("MIT OR GPL-2.0", "ok"),  # biểu thức kép: chọn nhánh MIT
+        ("", "unknown"),
+    ],
+)
+def test_classify(expr, verdict):
+    assert check_licenses.classify(expr) == verdict

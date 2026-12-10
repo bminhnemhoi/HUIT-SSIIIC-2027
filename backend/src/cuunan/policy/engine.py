@@ -1,0 +1,99 @@
+"""Cổng chính sách (tầng L3): mọi ``ProposedAction`` sắp ra ngoài đều phải qua ``PolicyEngine.check``.
+
+Thứ tự ưu tiên khi nhiều luật cùng áp dụng: CHAN > HOI_NGUOI > CHO_PHEP. Hành động mà
+không luật nào áp dụng thì mặc định CHO_PHEP (luật được viết theo kiểu liệt kê điều cấm).
+Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định, theo đồng hồ của hệ thống (giờ kịch bản
+khi đang phát lại) để không lẫn giờ máy giữa các dòng khác.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+
+from cuunan.domain.enums import ActorKind, Verdict
+from cuunan.domain.models import PolicyVerdict, ProposedAction
+from cuunan.ledger import DecisionLedger
+from cuunan.policy.rules import (
+    pol_001_p1_downgrade,
+    pol_002_citizen_template,
+    pol_003_cloud_pii,
+    pol_004_dispatch_approval,
+    pol_005_no_auto_reject_life,
+    pol_006_report_release,
+    pol_011_demo_reset,
+)
+
+Rule = Callable[[ProposedAction], PolicyVerdict | None]
+
+RULES: tuple[Rule, ...] = (
+    pol_001_p1_downgrade.evaluate,
+    pol_002_citizen_template.evaluate,
+    pol_003_cloud_pii.evaluate,
+    pol_004_dispatch_approval.evaluate,
+    pol_005_no_auto_reject_life.evaluate,
+    pol_006_report_release.evaluate,
+    pol_011_demo_reset.evaluate,
+)
+POLICY_VERSION = "policy-2026.12.11.2"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+_RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyDecision:
+    verdict: Verdict
+    verdicts: tuple[PolicyVerdict, ...]
+
+    @property
+    def allowed(self) -> bool:
+        return self.verdict == Verdict.CHO_PHEP
+
+    @property
+    def reasons_vi(self) -> list[str]:
+        return [f"{v.rule_id}: {v.reason_vi}" for v in self.verdicts if v.verdict == self.verdict]
+
+
+class PolicyViolationError(PermissionError):
+    def __init__(self, decision: PolicyDecision) -> None:
+        super().__init__("; ".join(decision.reasons_vi))
+        self.decision = decision
+
+
+class PolicyEngine:
+    def __init__(
+        self,
+        ledger: DecisionLedger | None = None,
+        rules: tuple[Rule, ...] = RULES,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self._ledger = ledger
+        self._rules = rules
+        self._clock = clock  # None: nhật ký tự lấy giờ máy
+
+    def check(self, action: ProposedAction) -> PolicyDecision:
+        verdicts = tuple(v for rule in self._rules if (v := rule(action)) is not None)
+        final = max((v.verdict for v in verdicts), key=_RANK.__getitem__, default=Verdict.CHO_PHEP)
+        decision = PolicyDecision(final, verdicts)
+        if final != Verdict.CHO_PHEP and self._ledger is not None:
+            self._ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="policy-guardian",
+                action=f"POLICY:{final}",
+                incident_id=action.incident_id,
+                payload={
+                    "policy_version": POLICY_VERSION,
+                    "requested": action.action,
+                    "by": f"{action.actor_kind}:{action.actor_id}",
+                    "rules": [v.model_dump(mode="json") for v in verdicts if v.verdict != Verdict.CHO_PHEP],
+                },
+                at=self._clock() if self._clock is not None else None,
+            )
+        return decision
+
+    def enforce(self, action: ProposedAction) -> PolicyDecision:
+        """Như ``check`` nhưng ném ``PolicyViolationError`` nếu không phải CHO_PHEP."""
+        decision = self.check(action)
+        if not decision.allowed:
+            raise PolicyViolationError(decision)
+        return decision

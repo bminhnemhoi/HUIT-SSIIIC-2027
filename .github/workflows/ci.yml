@@ -1,0 +1,101 @@
+# CI: chạy trên mọi pull request và nhánh chính. Mọi bước phải chạy được KHÔNG cần khóa API
+# (demo OFFLINE, bất biến 7): kiểm thử dùng bộ trích xuất quy tắc, không gọi LLM.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (ruff, pyright, pytest, replay S1)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Lint (backend, eval, tools)
+        run: |
+          uv run ruff check . ../eval ../tools
+          uv run ruff format --check . ../eval ../tools
+      - name: Kiểu (pyright)
+        run: uv run pyright src
+      - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
+        run: uv run pytest -q --cov=cuunan --cov-report=term-missing:skip-covered
+      - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
+        shell: bash
+        run: uv run cuunan-replay --provider none --json | tee replay-s1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-s1
+          path: backend/replay-s1.json
+
+  licenses:
+    name: giấy phép phụ thuộc (ADR-0007)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --project backend
+      - name: Python — chỉ phụ thuộc sản phẩm
+        run: |
+          uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/req.txt"
+          uv run --project backend python tools/check_licenses.py python --only "$RUNNER_TEMP/req.txt"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Chạy TRONG web/ để corepack đọc đúng "packageManager" của web/package.json
+      - name: Node — chỉ phụ thuộc sản phẩm
+        if: hashFiles('web/pnpm-lock.yaml') != ''
+        working-directory: web
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
+
+  web:
+    name: web (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  secrets:
+    name: quét bí mật (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Dùng bản phát hành chính thức (MIT) thay cho action cần giấy phép khi repo thuộc tổ chức
+      - name: gitleaks v8.30.1
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz             | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact --verbose

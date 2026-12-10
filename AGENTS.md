@@ -52,7 +52,7 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 
 ## 5. Chính sách giấy phép
 
-- **Trong `app/` và `web/`:** không thêm phụ thuộc AGPL, GPL hoặc phi thương mại (NC). Ví dụ cụ thể:
+- **Trong `backend/` và `web/`:** không thêm phụ thuộc AGPL, GPL, SSPL, Elastic hoặc phi thương mại (NC). CI chặn tự động bằng `tools/check_licenses.py` (ADR-0007). Ví dụ cụ thể:
   - Dùng phobert-base hoặc phobert-large (MIT), không dùng phobert-base-v2 (AGPL).
   - Không dùng Ultralytics YOLO (AGPL), OpenRouteService (GPL-3.0) hay Ushahidi (AGPL).
   - Không dùng Redis 8 (có AGPL) hay Arize Phoenix (Elastic License 2.0).
@@ -71,34 +71,79 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 | Bản đồ | MapLibre GL + PMTiles cục bộ |
 | Địa chỉ | `vietnamadminunits` (MIT) + `thanglequoc/vietnamese-provinces-database` (MIT) |
 | Định tuyến | VROOM (pyvroom) trên ma trận OSRM tính sẵn; Valhalla `exclude_polygons` để dành cho Chung kết |
-| LLM offline | Ollama `gemma4:e4b` |
+| LLM offline | Ollama `gemma4:e4b` (máy dev hiện dùng `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`) |
 | LLM online | Mô hình nhỏ chạy trước, khoảng 15% ca khó chuyển lên mô hình lớn |
 | Nhúng | bge-m3 |
 | Giọng nói (Chung kết) | faster-whisper (whisper-large-v3-turbo) hoặc PhoWhisper |
 | Kiểm thử | pytest + promptfoo (khoảng 20 ca từ ngày đầu) + Playwright |
 | Truy vết | Langfuse |
 
-## 7. Thư mục (dự kiến, tạo dần)
+## 7. Thư mục
 
 ```
-app/        backend Python: schemas/, graph/ (LangGraph), tools/, policy/, api/
-web/        frontend Next.js (bàn trực xã)
-data/       kịch bản phát lại tổng hợp (S1 Đông Đắk Lắk 19–21/11/2025, ...), bảng ánh xạ hành chính
-eval/       tập kiểm thử đóng băng, promptfoo, script đo chỉ số
-docs/       thể lệ, khai báo AI, báo cáo ngắn, slide
-reports/, research_notes/   bản mô tả dự án và nghiên cứu (chỉ đọc, sửa có chủ đích)
+backend/                  Python 3.12, quản lý bằng uv (pyproject.toml, uv.lock)
+  src/cuunan/
+    domain/               enum, model Pydantic, máy trạng thái 16 trạng thái (bất biến I1–I7)
+    nlp/                  chuẩn hóa tiếng Việt, bỏ dấu, teencode, che PII
+    extraction/           trích xuất: quy tắc (luôn có) + LLM theo schema (Ollama / đám mây) + bộ đệm
+    geo/                  giải địa chỉ cũ → mới (vietnamadminunits + gazetteer), Plus Code, tọa độ
+    fusion/               gộp trùng minh bạch (khóa hộ, khoảng cách, thời gian, văn bản)
+    triage/               luật tính mạng (sàn P1) + điểm đa tiêu chí + từ chối → người duyệt
+    dispatch/             đề xuất phân công bằng VROOM (pyvroom); fallback tham lam
+    policy/               policy-as-code POL-001…006 và POL-011 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
+    ledger/               nhật ký quyết định chuỗi băm SHA-256
+    graph/                3 đồ thị LangGraph: tiếp nhận, duyệt, điều động (interrupt())
+    service/              CommandCenter: điều phối các bước, nạp đội và vùng ngập
+    store/                kho trong bộ nhớ (GĐ0); Postgres ở GĐ1 theo infra/db/schema.sql
+    comms/, reports/      mẫu tin đã duyệt cho người dân; sitrep + CAP 1.2
+    api/                  FastAPI + SSE (cuunan-api)
+    replay/               trình phát lại kịch bản và đo chỉ số (cuunan-replay)
+  tests/                  pytest; tests/policy/ cho từng luật
+  env.example             mẫu biến môi trường CUUNAN_*
+web/                      Next.js + shadcn/ui + MapLibre (bàn trực xã)
+data/                     kịch bản tổng hợp (scenarios/S1-…), dữ liệu tham chiếu (reference/), script sinh (tools/)
+eval/                     promptfoo: provider.py, grade.py, cases/ (dùng chung với pytest)
+infra/                    docker-compose (profile web, ollama, pilot), schema Postgres/PostGIS/pgvector
+tools/                    script tiện ích của repo (check_licenses.py)
+docs/                     FEATURES.md, adr/, kien-truc/, POLICY.md, khai báo AI, thể lệ
+.specify/                 Spec Kit: hiến pháp dự án, mẫu; specs/NNN-…/ sinh ra khi chạy /speckit-specify
+.github/                  CI, mẫu issue/PR, CODEOWNERS, Dependabot
+reports/, research_notes/ bản mô tả dự án và nghiên cứu (chỉ đọc, sửa có chủ đích)
 ```
 
 ## 8. Lệnh
 
-Chưa có khung mã. Khi tạo khung, **cập nhật mục này** bằng lệnh chính xác để chạy, kiểm thử và lint. Gợi ý:
+Backend (chạy trong `backend/`):
 
 ```bash
-uv run pytest -q          # kiểm thử backend
+uv sync                                   # cài phụ thuộc (thêm --extra cloud nếu dùng LLM đám mây)
+uv run pytest -q                          # toàn bộ kiểm thử, gồm thanh an toàn trên S1 và bộ ca eval/
 uv run ruff check --fix . && uv run ruff format .
-npx promptfoo eval -c eval/promptfooconfig.yaml
-pre-commit run --all-files  # gitleaks + ruff
+uv run pyright src                        # kiểu, phải 0 lỗi
+uv run cuunan-replay --json               # phát lại S1, in chỉ số (chỉ quy tắc, không LLM)
+uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
+uv run cuunan-api                         # API ở http://127.0.0.1:8000 (/docs, /health)
 ```
+
+Web (chạy trong `web/`, cần API đang chạy):
+
+```bash
+pnpm install && pnpm dev                  # http://localhost:3000
+pnpm lint && pnpm typecheck && pnpm build
+pnpm test:e2e                             # Playwright
+pnpm gen:api                              # sinh lại kiểu TypeScript từ OpenAPI của backend
+```
+
+Toàn repo (chạy ở gốc):
+
+```bash
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
+docker compose -f infra/docker-compose.yml --profile web up --build
+pre-commit run --all-files                # gitleaks + ruff
+```
+
+Trên Windows, đặt `PYTHONIOENCODING=utf-8` khi chạy script in tiếng Việt. Trên Linux/macOS, `PROMPTFOO_PYTHON` là `backend/.venv/bin/python`.
 
 ## 9. Quy ước
 

@@ -14,8 +14,39 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 | [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Hướng dẫn cho AI coding agent: kiến trúc, bất biến, chính sách giấy phép, stack |
 | [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md) | Khai báo sử dụng AI và phụ thuộc, theo Điều 2.4 thể lệ |
 | `.claude/` | Hook (chặn file bí mật/PII, tự chạy ruff, quét PII trong dữ liệu), skill dự án, plugin khuyến nghị |
+| [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/adr/`](docs/adr/) · [`docs/kien-truc/`](docs/kien-truc/README.md) | Danh mục tính năng F01–F37 để chia spec, quyết định kiến trúc, tổng quan kiến trúc |
+| [`docs/POLICY.md`](docs/POLICY.md) | Bộ luật policy-as-code POL-001…006 và POL-011, cùng sổ đăng ký mã luật |
+| [`backend/`](backend/README.md) · [`web/`](web/README.md) · [`data/`](data/README.md) · [`eval/`](eval/) · [`infra/`](infra/README.md) | Mã nguồn: lõi xử lý Python, bàn trực xã Next.js, kịch bản tổng hợp, bộ ca đánh giá, Docker và schema CSDL |
 
 **Thiết lập máy cho thành viên mới:** chạy `pre-commit install`, sau đó mở repo bằng Claude Code và đồng ý cài các plugin được đề xuất.
+
+## Chạy thử nhanh (máy dev, không cần mạng sau khi cài)
+
+Cần [uv](https://docs.astral.sh/uv/) và Node 24 với `corepack enable`. Không cần khóa API: mặc định hệ thống chạy OFFLINE bằng bộ trích xuất quy tắc.
+
+```bash
+cd backend
+uv sync                      # Python 3.12 + phụ thuộc
+uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 21 ca eval
+uv run cuunan-replay --json  # phát lại 77 tin của kịch bản S1, in chỉ số
+uv run cuunan-api            # API: http://127.0.0.1:8000/docs
+
+cd ../web                    # cửa sổ thứ hai
+pnpm install && pnpm dev     # bàn trực xã: http://localhost:3000
+```
+
+Bật LLM cục bộ: `ollama pull gemma4:e4b`, rồi đặt `CUUNAN_LLM_PROVIDER=ollama` và `CUUNAN_OLLAMA_MODEL=gemma4:e4b` (xem `backend/env.example`). Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
+Bản demo Vòng Loại chạy bằng `uv` và `pnpm`, không dùng Docker: xem [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md).
+
+**Chỉ số hiện tại** (chỉ bộ quy tắc, không LLM, đo ngày 10/12/2026 trên S1). S1 là tập **đã dùng để chỉnh quy tắc**, nhãn **chưa được người rà soát**. Vì vậy đây là số đo trên tập phát triển, không phải kết quả đánh giá độc lập. Số để báo cáo phải đo trên kịch bản S2 giữ riêng.
+
+| Chỉ số | Giá trị |
+|---|---|
+| Recall P1 theo sự vụ (không bỏ sót ca nguy hiểm tính mạng) | 1,00 |
+| Precision P1 theo sự vụ | 0,67 |
+| Gộp trùng theo cặp: precision / recall / F1 | 0,96 / 0,59 / 0,73 |
+| Đúng xã (trên các tin giải được vị trí) | 0,955 |
+| Nhận diện nhóm dễ tổn thương (F1) | 0,87 |
 
 ## Tài liệu gốc trong thư mục
 
@@ -34,6 +65,7 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 | [`docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json`](docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json) | Dữ liệu có cấu trúc cho code/agent |
 | [`docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md`](docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md) | Checklist, khung slide, Q&A, đếm ngược |
 | [`docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md`](docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md) | So sánh phiên bản, mâu thuẫn, quy trình cập nhật |
+| [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md) | Runbook demo 12/12: việc tối trước, lệnh khởi động, đường demo 2 phút, xử lý sự cố, giới hạn cần nói, dự phòng |
 | [`docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md) | Email xác nhận của BTC (Vòng Loại 12/12, đăng ký không cần GVHD) |
 | [`docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md) | Kết quả crawl web (form đăng ký, website Khoa, cuộc thi liên quan) |
 | `docs/HUIT-SSIIC-2026/source/` | Text trích xuất + diff giữa các bản |

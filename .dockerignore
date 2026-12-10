@@ -1,0 +1,21 @@
+# Ngữ cảnh build là gốc repo: chỉ gửi những gì ảnh cần
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.next
+**/test-results
+.git
+backend/.state
+web/public/tiles/*.pmtiles
+# Không đưa vào ảnh: tài liệu thi, nghiên cứu, PDF
+reports
+research_notes
+docs
+*.pdf
+# PII và bí mật — tuyệt đối không vào ảnh
+.env
+.env.*
+metadata.txt
+mailxacnhancuabantochuc.txt

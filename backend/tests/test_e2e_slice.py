@@ -1,0 +1,102 @@
+"""F27 T030: lát cắt GĐ0 chạy ba lượt liên tiếp bằng bộ quy tắc, mỗi lượt một trung tâm mới.
+
+Mỗi lượt: phát hết S1, đề xuất điều động, chỉ huy duyệt mọi dòng, một đội nhận rồi báo đã an toàn, lập báo cáo
+nhanh và CAP ở trạng thái Exercise, kiểm chuỗi băm. Ba lượt phải ra cùng số tin, sự vụ và P1.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from typing import Any
+
+import pytest
+
+from cuunan.config import get_settings
+from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
+from cuunan.domain.state_machine import Actor
+from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
+from cuunan.reports import CAP_NS, build_cap, sitrep_numbers
+from cuunan.service import CommandCenter, PlanDecision
+
+S = IncidentState
+S1 = "S1-dong-dak-lak-2025-11"
+COMMANDER = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+TEAM_LEAD = Actor(ActorKind.HUMAN, "doi-truong-c", Role.DOI_TRUONG)
+
+pytestmark = pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+
+
+def _one_run() -> tuple[dict[str, Any], CommandCenter, dict[str, Any]]:
+    s = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
+    center = CommandCenter(s, use_configured_client=False)
+    status = ReplayRunner(center).run_sync(load_scenario(s.data_dir, S1))
+    assert not status.errors, status.errors
+
+    plan = center.propose_dispatch()
+    approve = [a["incident_id"] for a in plan["assignments"]]
+    assert approve, "S1 phải có ít nhất một dòng phân công để diễn tập duyệt"
+    decided = center.decide_plan(plan["plan_id"], PlanDecision(approve=approve), COMMANDER)
+    assert decided["status"] == "DA_DUYET"
+    first = center.incident(approve[0])
+    assert first.assigned_team_id is not None
+    center.team_update(first.assigned_team_id, first.incident_id, "nhan", TEAM_LEAD)
+    center.team_update(first.assigned_team_id, first.incident_id, "da_an_toan", TEAM_LEAD)
+    assert center.incident(first.incident_id).state == S.RESOLVED
+
+    incidents = list(center.store.incidents.values())
+    numbers = sitrep_numbers(incidents, list(center.store.teams.values()), center.now())
+    assert numbers
+    xml = build_cap(
+        incidents,
+        sender="cuunan@example.com",
+        identifier="cuunan-dien-tap",
+        now=center.now(),
+        area_name="Đắk Lắk",
+        status="Exercise",
+    )
+    assert ET.fromstring(xml).findtext(f"{{{CAP_NS}}}status") == "Exercise"
+    assert center.ledger.verify()
+
+    counts = {
+        "messages": len(center.store.messages),
+        "incidents": len(incidents),
+        "p1": sum(1 for i in incidents if i.triage is not None and i.triage.category == Priority.P1),
+    }
+    return counts, center, plan
+
+
+@pytest.fixture(scope="module")
+def three_runs() -> list[tuple[dict[str, Any], CommandCenter, dict[str, Any]]]:
+    return [_one_run() for _ in range(3)]
+
+
+def test_gd0_slice_three_consecutive_runs(three_runs):
+    counts = [c for c, _, _ in three_runs]
+    assert counts[0]["messages"] > 0
+    assert counts[0]["p1"] > 0
+    assert counts[1] == counts[0]
+    assert counts[2] == counts[0]
+
+
+def test_gd0_slice_no_p1_stuck(three_runs):
+    """Khóa hồi quy cho hai lỗi an toàn đã sửa ở #46: hệ thống tự đưa P1 thiếu đội sang ESCALATED (F01 T009, T010;
+    F13 T023) và hai P2 chiếm chỗ một P1 trong VROOM (F14 T009, T012).
+
+    Trên nhánh chưa có #46, kết quả tùy bộ giải: VROOM (CI) giao một đội nhiều sự vụ nên qua, còn greedy (máy dev bị
+    chặn DLL ``_vroom``) giao mỗi đội một sự vụ nên còn P1 bị đưa sang ESCALATED. Vì vậy không đánh xfail.
+    """
+    _, center, plan = three_runs[0]
+    escalated_by_system = [
+        e.incident_id
+        for e in center.ledger
+        if e.action == "STATE:TRIAGED->ESCALATED" and e.actor_kind.value != "human"
+    ]
+    assert escalated_by_system == []
+
+    def category(iid: str) -> Priority | None:
+        triage = center.incident(iid).triage
+        return triage.category if triage else None
+
+    p1_left = [i for i in plan["unassigned"] if category(i) == Priority.P1]
+    p2_served = [a["incident_id"] for a in plan["assignments"] if category(a["incident_id"]) == Priority.P2]
+    assert not (p1_left and p2_served), f"P1 chưa có đội {p1_left} trong khi P2 có đội {p2_served}"

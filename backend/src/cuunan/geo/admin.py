@@ -1,0 +1,448 @@
+"""Giải địa chỉ hành chính: tên CŨ (63 tỉnh, có huyện) → đơn vị MỚI (34 tỉnh, 2 cấp, từ 1/7/2025).
+
+Người dân vẫn viết "xã Hòa Thịnh, huyện Tây Hòa, Phú Yên" dù Phú Yên đã nhập vào Đắk Lắk.
+Thư viện ``vietnamadminunits`` (MIT) có hai hàm, mỗi hàm sai theo một kiểu (đã thử thực tế):
+
+* ``convert_address`` (cũ → mới) đúng với chuỗi kiểu cũ nhưng không nhận chuỗi kiểu mới;
+* ``parse_address`` (kiểu mới) với chuỗi kiểu cũ có thể khớp nhầm TÊN HUYỆN cũ thành tên xã
+  mới trùng tên ("huyện Tây Hòa" → "Xã Tây Hòa"), và với văn bản tự do có thể khớp bậy
+  ("có bà già" → "Xã Cô Ba, Cao Bằng").
+
+Vì vậy bộ giải ở đây sinh nhiều ứng viên, CHẤM ĐIỂM bằng bằng chứng có trong chính văn bản,
+loại ứng viên ngoài địa bàn hoạt động, và trả về cả điểm để tầng trên quyết định có hỏi lại không.
+
+Người dân thường chỉ ghi TÊN XÃ TRƠN ("ở Hòa Thịnh", "KP3 Phú Lâm", "La Hai") — cả hai hàm trên
+đều trượt. Bộ giải dựng thêm một danh bạ địa danh (gazetteer) của các xã/phường CŨ và MỚI thuộc
+tỉnh đang hoạt động, rồi so khớp tên trơn. Tên trùng giữa hai vùng (ví dụ "Hòa Thắng" có ở Phú Hòa
+cũ và ở Buôn Ma Thuột) được phân xử bằng tên huyện/tỉnh có trong câu, rồi bằng gợi ý địa bàn
+(``area_hint``); vẫn hòa thì KHÔNG đoán.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sqlite3
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Protocol, TypeGuard
+
+import vietnamadminunits
+from vietnamadminunits import convert_address, parse_address
+from vietnamadminunits.converter import converter_2025 as _vau_converter
+from vietnamadminunits.parser import utils as _vau_utils
+
+from cuunan.nlp.normalize import fold
+
+
+def _no_online_geocode(address: object) -> None:
+    """Đứng thay geocoder trực tuyến của ``vietnamadminunits``: không gọi mạng, luôn trả None (không thấy)."""
+
+
+class _OfflineGeolocator:
+    """Đứng thay đối tượng ``geopy`` ``ArcGIS()`` mà thư viện tạo sẵn: ``geocode`` không gọi mạng."""
+
+    def geocode(self, *args: object, **kwargs: object) -> None:
+        """Không gọi mạng, luôn trả None."""
+
+
+def disable_online_geocoder() -> None:
+    """Bất biến 6 và 7: không địa chỉ nào rời máy để geocode; kết quả giải địa chỉ không phụ thuộc mạng.
+
+    ``vietnamadminunits`` 1.0.4 có đúng một đường ra mạng. Khi xã cũ bị chia cho nhiều đơn vị mới và địa chỉ
+    có phần đứng trước tên xã (thư viện coi là tên đường), ``converter_2025.convert_address_2025`` gọi
+    ``get_geo_location``, tức ``geopy`` ``ArcGIS().geocode`` (requests → ``geocode.arcgis.com``), để chọn
+    đơn vị mới gần nhất. Ví dụ tin S1 "KHẨN: 2 ông bà ... ở xã Hòa An, huyện Phú Hòa": máy có mạng thì địa
+    chỉ người dân gửi bị gửi sang ArcGIS.
+
+    Hàm này thay móc đó bằng hàm luôn trả None. Khi ấy thư viện dùng đơn vị mới mặc định
+    (``isDefaultNewWard``), đúng như khi ArcGIS không tìm được tọa độ. Thay cả ở ``parser.utils``, nơi định
+    nghĩa hàm và đối tượng ``geolocator``, phòng khi bản sau gọi từ chỗ khác. Chạy một lần khi nạp module
+    này (mọi chỗ dùng thư viện trong ``cuunan`` đều qua đây); gọi lại không sao.
+    ``tests/test_offline_network.py`` chặn và đếm mọi kết nối ra ngoài máy để giữ điều này.
+    """
+    _vau_converter.get_geo_location = _no_online_geocode
+    _vau_utils.get_geo_location = _no_online_geocode
+    _vau_utils.geolocator = _OfflineGeolocator()
+
+
+disable_online_geocoder()
+
+
+_PUNCT = re.compile(r"[^\w\s]")
+_SPACES = re.compile(r"\s+")
+# Dấu hiệu chuỗi viết theo địa giới CŨ: còn cấp huyện/quận/thị xã
+_OLD_MARKERS = re.compile(r"\b(huyen|quan|thi xa|tx|h)\b")
+# Chỗ bắt đầu một cụm địa chỉ trong câu
+_ADDR_START = re.compile(r"\b(o|tai|thon|xom|ap|khu pho|kp|to|xa|phuong|p|thi tran|tt)\b")
+
+
+def _clean(text: str) -> str:
+    return _SPACES.sub(" ", _PUNCT.sub(" ", fold(text))).strip()
+
+
+def _contains(haystack: str, needle: str | None) -> bool:
+    if not needle:
+        return False
+    n = _clean(needle)
+    return bool(n) and f" {n} " in f" {haystack} "
+
+
+@dataclass(frozen=True, slots=True)
+class AdminMatch:
+    ward: str  # tên đầy đủ đơn vị mới, ví dụ "Xã Hòa Thịnh"
+    province: str  # "Tỉnh Đắk Lắk"
+    ward_code: str
+    lat: float
+    lon: float
+    old_text: str | None  # "Xã Hòa Thịnh, Huyện Tây Hòa, Tỉnh Phú Yên" nếu giải từ tên cũ
+    method: str  # alias | convert | parse
+    score: float  # bằng chứng trong văn bản; < 2 nghĩa là chưa đủ tin
+
+
+# Tên xã trùng từ thông dụng: chỉ nhận khi có tiền tố loại đơn vị ("xã Hòa Bình"), không nhận tên trơn.
+_COMMON_WORD_NAMES = frozenset(
+    {
+        "hoa binh", "thong nhat", "doc lap", "tien bo", "quyet thang", "thanh cong", "an binh",
+        "binh an", "tan tien", "doan ket", "quang trung", "le loi", "nguyen hue", "tan lap",
+        "thang loi", "hung thinh", "phu loc", "an phu", "binh minh",
+    }
+)  # fmt: skip
+_TYPE_PREFIXES = {
+    "xa": ("xa", "x"),
+    "phuong": ("phuong", "p"),
+    "thi tran": ("thi tran", "tt"),
+    "dac khu": ("dac khu",),
+}
+# Tên đứng sau dấu hiệu cấp huyện/tỉnh thì là tên huyện/tỉnh, không phải tên xã ("huyện Tây Hòa").
+_HIGHER_LEVEL_BEFORE = re.compile(r"(?:huyen|h|quan|q|thi xa|tx|thanh pho|tp|tinh|t) $")
+
+
+@dataclass(frozen=True, slots=True)
+class _Place:
+    base: str  # tên trơn đã gấp: "hoa thinh"
+    needles: tuple[str, ...]  # các dạng chấp nhận: "hoa thinh", "xa hoa thinh", "x hoa thinh"
+    match: AdminMatch
+    old_district: str | None  # tên huyện cũ (gấp) để chấm bằng chứng
+    old_province: str | None
+    area: frozenset[str]  # tỉnh CŨ (gấp) mà đơn vị này thuộc về — dùng cho gợi ý địa bàn
+
+
+def _short_ward_needle(short_ward: str | None, ward_type: str | None) -> str | None:
+    if short_ward and short_ward.isdigit():  # "Phường 9" — riêng số "9" không đủ
+        return f"{ward_type or ''} {short_ward}"
+    return short_ward
+
+
+class AdminResolver:
+    def __init__(
+        self,
+        operating_provinces: Iterable[str],
+        aliases_csv: Path | None = None,
+        *,
+        area_hint: Iterable[str] = (),
+        gazetteer: bool = True,
+    ) -> None:
+        self._provinces = {
+            _clean(p).removeprefix("tinh ").removeprefix("thanh pho ") for p in operating_provinces
+        }
+        self._hint = frozenset(_clean(p).removeprefix("tinh ").removeprefix("thanh pho ") for p in area_hint)
+        self._aliases: list[tuple[str, AdminMatch]] = []
+        if aliases_csv is not None and aliases_csv.exists():
+            self._load_aliases(aliases_csv)
+        self._places: list[_Place] = self._build_gazetteer() if gazetteer and self._provinces else []
+        from cuunan.geo.area import operating_area  # area.py đọc dữ liệu gói qua các hàm của module này
+
+        self.area = operating_area(self._provinces)  # khung địa bàn và cỡ xã, cho vị trí trung thực
+
+    @property
+    def admin_names(self) -> frozenset[str]:
+        """Tên (gấp) của xã/phường, huyện cũ và tỉnh cũ trong địa bàn: "buon ma thuot", "tay hoa".
+
+        Bộ gộp trùng dùng để không lấy "Buôn Ma Thuột" làm tên một buôn chung cho hai hộ.
+        """
+        names = set(self._provinces)
+        for pl in self._places:
+            names.update(n for n in (pl.base, pl.old_district, pl.old_province) if n)
+        return frozenset(names)
+
+    # ------------------------------------------------------------ danh bạ địa danh trong địa bàn
+    def _build_gazetteer(self) -> list[_Place]:
+        try:
+            old_by_new = json.loads((_VAU_DATA / "converter_2025.json").read_text(encoding="utf-8"))[
+                "DICT_PROVINCE"
+            ]
+            provinces = _vau_rows("SELECT DISTINCT provinceKey, provinceShort FROM admin_units")
+        except Exception:  # dữ liệu gói thay đổi cấu trúc → chỉ mất tính năng tên trơn, không sập
+            return []
+        places: list[_Place] = []
+        for prov in provinces:
+            if _clean(prov["provinceShort"]) not in self._provinces:
+                continue
+            new_key = str(prov["provinceKey"])
+            area_of_code: dict[str, set[str]] = {}
+            for old_key in old_by_new.get(new_key, [new_key]):
+                rows = _vau_rows(
+                    "SELECT ward, district, province, wardShort, wardType, districtShort, provinceShort, "
+                    "wardLat, wardLon FROM admin_units_legacy WHERE provinceKey = ?",
+                    (old_key,),
+                )
+                for r in rows:
+                    old_full = f"{r['ward']}, {r['district']}, {r['province']}"
+                    conv = _safe(convert_address, old_full)
+                    if not _complete(conv) or not self._in_scope(conv.province):
+                        continue
+                    code = str(conv.ward_code)
+                    old_prov = _clean(r["provinceShort"])
+                    area_of_code.setdefault(code, set()).add(old_prov)
+                    places += _place(
+                        r["wardShort"],
+                        r["wardType"],
+                        AdminMatch(
+                            ward=conv.ward,
+                            province=conv.province,
+                            ward_code=code,
+                            lat=float(r["wardLat"]),  # tâm xã CŨ: sát chỗ người dân hơn tâm xã mới
+                            lon=float(r["wardLon"]),
+                            old_text=old_full,
+                            method="gazetteer",
+                            score=0.0,
+                        ),
+                        old_district=_clean(r["districtShort"]),
+                        old_province=old_prov,
+                        area=frozenset({old_prov}),
+                    )
+            for r in _vau_rows(
+                "SELECT ward, province, wardShort, wardType, wardCode, wardLat, wardLon FROM admin_units "
+                "WHERE provinceKey = ?",
+                (new_key,),
+            ):
+                code = str(r["wardCode"])
+                places += _place(
+                    r["wardShort"],
+                    r["wardType"],
+                    AdminMatch(
+                        ward=r["ward"],
+                        province=r["province"],
+                        ward_code=code,
+                        lat=float(r["wardLat"]),
+                        lon=float(r["wardLon"]),
+                        old_text=None,
+                        method="gazetteer",
+                        score=0.0,
+                    ),
+                    old_district=None,
+                    old_province=None,
+                    area=frozenset(area_of_code.get(code, set())),
+                )
+        return places
+
+    def _gazetteer_match(self, hay: str) -> AdminMatch | None:
+        padded = f" {hay} "
+        hits: list[tuple[_Place, bool]] = []
+        for pl in self._places:
+            for needle in pl.needles:
+                if self._found_as_ward(padded, needle):
+                    hits.append((pl, needle != pl.base))
+                    break
+        if not hits:
+            return None
+        longest = max(len(pl.base) for pl, _ in hits)  # "hòa hiệp trung" thắng "hòa hiệp"
+        best: dict[str, tuple[float, AdminMatch]] = {}
+        for pl, typed in hits:
+            if len(pl.base) != longest:
+                continue
+            score = (
+                2.0
+                + 0.5 * typed
+                + 1.0 * bool(pl.old_district and f" {pl.old_district} " in padded)
+                + 1.0 * bool(pl.old_province and f" {pl.old_province} " in padded)
+                + 0.5 * bool(pl.area & self._hint)
+            )
+            code = pl.match.ward_code
+            if code not in best or score > best[code][0]:
+                best[code] = (score, replace(pl.match, score=score))
+        ranked = sorted(best.values(), key=lambda t: t[0], reverse=True)
+        if len(ranked) > 1 and ranked[0][0] == ranked[1][0]:
+            return None  # trùng tên, không đủ bằng chứng phân xử → không đoán
+        return ranked[0][1]
+
+    @staticmethod
+    def _found_as_ward(padded: str, needle: str) -> bool:
+        start = 0
+        key = f" {needle} "
+        while (i := padded.find(key, start)) >= 0:
+            if not _HIGHER_LEVEL_BEFORE.search(padded[: i + 1]):
+                return True
+            start = i + 1
+        return False
+
+    # ------------------------------------------------------------ gazetteer địa phương
+    def _load_aliases(self, path: Path) -> None:
+        with path.open(encoding="utf-8", newline="") as fh:
+            for row in csv.DictReader(fh):
+                try:
+                    match = AdminMatch(
+                        ward=row["new_ward"],
+                        province=row["new_province"],
+                        ward_code=str(row["ward_code"]),
+                        lat=float(row["lat"]),
+                        lon=float(row["lon"]),
+                        old_text=", ".join(
+                            x
+                            for x in (row.get("old_ward"), row.get("old_district"), row.get("old_province"))
+                            if x
+                        )
+                        or None,
+                        method="alias",
+                        score=3.0,
+                    )
+                except (KeyError, ValueError):
+                    continue
+                alias = _clean(row.get("alias_text", ""))
+                if len(alias) >= 4:
+                    self._aliases.append((alias, match))
+        self._aliases.sort(key=lambda t: len(t[0]), reverse=True)  # khớp dài nhất trước
+
+    def _in_scope(self, province: str | None) -> bool:
+        if not self._provinces:
+            return True
+        p = _clean(province or "").removeprefix("tinh ").removeprefix("thanh pho ")
+        return p in self._provinces
+
+    # ------------------------------------------------------------ giải
+    def resolve(self, text: str) -> AdminMatch | None:
+        hay = _clean(text)
+        if not hay:
+            return None
+        for alias, match in self._aliases:
+            if f" {alias} " in f" {hay} ":
+                return match
+        best = self._gazetteer_match(hay) if self._places else None  # hòa điểm thì ưu tiên danh bạ
+        for chunk in self._chunks(text, hay):
+            for cand in self._candidates(chunk, hay):
+                if best is None or cand.score > best.score:
+                    best = cand
+        return best
+
+    @staticmethod
+    def _chunks(text: str, hay: str) -> list[str]:
+        chunks = [text]
+        m = _ADDR_START.search(hay)
+        if m:
+            words = hay[m.start() :].split()
+            chunks.append(" ".join(words[:14]))
+        return chunks
+
+    def _candidates(self, chunk: str, hay: str) -> list[AdminMatch]:
+        out: list[AdminMatch] = []
+        old_style = bool(_OLD_MARKERS.search(hay))
+        conv = _safe(convert_address, chunk)
+        if _complete(conv) and self._in_scope(conv.province):
+            old = getattr(conv, "OldAdminUnit", None)
+            score = 0.0
+            if old is not None:
+                score += 2.0 * _contains(hay, _short_ward_needle(old.short_ward, old.ward_type))
+                score += 1.0 * _contains(hay, old.short_district)
+                score += 1.0 * _contains(hay, old.short_province)
+            score += 0.25 * old_style
+            out.append(
+                AdminMatch(
+                    ward=conv.ward,
+                    province=conv.province,
+                    ward_code=str(conv.ward_code),
+                    lat=float(conv.latitude),
+                    lon=float(conv.longitude),
+                    old_text=f"{old.ward}, {old.district}, {old.province}" if old is not None else None,
+                    method="convert",
+                    score=score,
+                )
+            )
+        parsed = _safe(parse_address, chunk)
+        if _complete(parsed) and self._in_scope(parsed.province):
+            needle = _short_ward_needle(parsed.short_ward, parsed.ward_type)
+            score = 2.0 * _contains(hay, needle) + 1.0 * _contains(hay, parsed.short_province)
+            # Tên xã mới trùng tên huyện cũ có trong câu ("huyện Tây Hòa") → gần như chắc là khớp nhầm
+            n = _clean(needle or "")
+            if n and re.search(rf"\b(huyen|h|quan|thi xa|tx) {re.escape(n)}\b", hay):
+                score -= 2.5
+            out.append(
+                AdminMatch(
+                    ward=parsed.ward,
+                    province=parsed.province,
+                    ward_code=str(parsed.ward_code),
+                    lat=float(parsed.latitude),
+                    lon=float(parsed.longitude),
+                    old_text=None,
+                    method="parse",
+                    score=score,
+                )
+            )
+        return out
+
+
+def _place(
+    ward_short: str,
+    ward_type: str | None,
+    match: AdminMatch,
+    *,
+    old_district: str | None,
+    old_province: str | None,
+    area: frozenset[str],
+) -> list[_Place]:
+    base = _clean(ward_short)
+    if not base:
+        return []
+    needles: list[str] = [f"{p} {base}" for p in _TYPE_PREFIXES.get(_clean(ward_type or ""), ())]
+    bare_ok = not base.isdigit() and len(base.split()) >= 2 and base not in _COMMON_WORD_NAMES
+    if bare_ok:
+        needles.append(base)
+    if not needles:
+        return []
+    return [_Place(base, tuple(needles), match, old_district, old_province, area)]
+
+
+_VAU_DATA = Path(vietnamadminunits.__file__).parent / "data"
+
+
+def _vau_rows(sql: str, params: tuple[str, ...] = ()) -> list[dict]:
+    """Đọc CSDL đi kèm gói (chỉ đọc, có tham số) — thay cho ``database.query`` không nhận tham số."""
+    uri = f"{(_VAU_DATA / 'dataset.db').as_uri()}?mode=ro"
+    with sqlite3.connect(uri, uri=True) as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def _complete(unit: Any) -> TypeGuard[_Unit]:
+    """Kết quả của thư viện có đủ trường để dựng ``AdminMatch`` (mọi trường đều có thể là None)."""
+    return unit is not None and all(
+        getattr(unit, f, None) is not None for f in ("ward", "province", "ward_code", "latitude", "longitude")
+    )
+
+
+class _Unit(Protocol):
+    ward: str
+    province: str
+    ward_code: str
+    latitude: float
+    longitude: float
+    short_ward: str | None
+    ward_type: str | None
+    short_province: str | None
+
+
+def _safe(fn, text: str):  # type: ignore[no-untyped-def]
+    try:
+        return fn(text)
+    except Exception:  # thư viện ném nhiều kiểu lỗi khác nhau khi không khớp
+        return None
+
+
+@lru_cache(maxsize=4)
+def get_resolver(
+    provinces: tuple[str, ...], aliases_csv: str | None, area_hint: tuple[str, ...] = ()
+) -> AdminResolver:
+    return AdminResolver(provinces, Path(aliases_csv) if aliases_csv else None, area_hint=area_hint)

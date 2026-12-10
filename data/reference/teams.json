@@ -1,0 +1,143 @@
+{
+  "synthetic": true,
+  "note": "Đội cứu hộ TỔNG HỢP cho demo. Tên chỉ mô phỏng loại lực lượng (tình nguyện, dân quân, biên phòng, quân đội, chữ thập đỏ), không đại diện đơn vị thật. Tọa độ căn cứ là tâm đơn vị hành chính theo vietnamadminunits, không phải trụ sở thật. capacity = số người chở được mỗi chuyến.",
+  "generated_by": "data/tools/build_s1.py",
+  "seed": 20251119,
+  "teams": [
+    {
+      "id": "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+      "name": "Đội ca nô tình nguyện Tuy Hòa (TỔNG HỢP)",
+      "mode": "ca_no",
+      "capacity": 8,
+      "skills": [
+        "cuu_nan_duong_thuy",
+        "so_cap_cuu",
+        "cuu_ho_ban_dem"
+      ],
+      "base_name": "khu vực phường Phú Yên, ven sông Đà Rằng (Phường Phú Yên, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22240",
+      "base_lat": 13.044,
+      "base_lon": 109.315,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "61fd44f6-b986-44cb-ab14-31249df98718",
+      "name": "Nhóm ca nô tình nguyện Tây Hòa (TỔNG HỢP)",
+      "mode": "ca_no",
+      "capacity": 6,
+      "skills": [
+        "cuu_nan_duong_thuy",
+        "so_cap_cuu"
+      ],
+      "base_name": "khu vực xã Tây Hòa (Xã Tây Hòa, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22255",
+      "base_lat": 13.0019,
+      "base_lon": 109.244,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+      "name": "Tổ dân quân xã Hòa Thịnh (TỔNG HỢP)",
+      "mode": "ca_no",
+      "capacity": 6,
+      "skills": [
+        "cuu_nan_duong_thuy",
+        "dan_duong_dia_phuong"
+      ],
+      "base_name": "khu vực xã Hòa Thịnh (Xã Hòa Thịnh, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22276",
+      "base_lat": 12.8896,
+      "base_lon": 109.257,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "9e558b5d-047d-4d93-bdbb-844204233b3a",
+      "name": "Tổ cơ động mô phỏng đơn vị Bộ đội Biên phòng (TỔNG HỢP)",
+      "mode": "ca_no",
+      "capacity": 12,
+      "skills": [
+        "cuu_nan_duong_thuy",
+        "so_cap_cuu",
+        "van_chuyen_nguoi_benh",
+        "cuu_ho_ban_dem"
+      ],
+      "base_name": "khu vực phường Hòa Hiệp, ven biển (Phường Hòa Hiệp, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22261",
+      "base_lat": 12.9917,
+      "base_lon": 109.372,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+      "name": "Tổ xe lội nước mô phỏng đơn vị quân đội (TỔNG HỢP)",
+      "mode": "duong_bo",
+      "capacity": 20,
+      "skills": [
+        "van_chuyen_so_tan",
+        "xe_loi_nuoc",
+        "van_chuyen_nguoi_benh"
+      ],
+      "base_name": "khu vực phường Tuy Hòa (Phường Tuy Hòa, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22015",
+      "base_lat": 13.0799,
+      "base_lon": 109.289,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+      "name": "Tổ sơ cấp cứu và tiếp tế mô phỏng Hội Chữ thập đỏ (TỔNG HỢP)",
+      "mode": "duong_bo",
+      "capacity": 4,
+      "skills": [
+        "so_cap_cuu",
+        "tiep_te",
+        "cham_soc_tre_so_sinh",
+        "ho_tro_tam_ly"
+      ],
+      "base_name": "khu vực phường Bình Kiến (Phường Bình Kiến, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22045",
+      "base_lat": 13.1366,
+      "base_lon": 109.252,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "e3a8212b-9556-4809-93a7-46ef9f127842",
+      "name": "Tổ dân quân xã Đồng Xuân (TỔNG HỢP)",
+      "mode": "ca_no",
+      "capacity": 6,
+      "skills": [
+        "cuu_nan_duong_thuy",
+        "xu_ly_sat_lo"
+      ],
+      "base_name": "khu vực La Hai cũ, ven sông Kỳ Lộ (Xã Đồng Xuân, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22081",
+      "base_lat": 13.391,
+      "base_lon": 109.094,
+      "status": "san_sang",
+      "synthetic": true
+    },
+    {
+      "id": "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+      "name": "Tổ dân quân xã Sơn Hòa (TỔNG HỢP)",
+      "mode": "duong_bo",
+      "capacity": 8,
+      "skills": [
+        "xu_ly_sat_lo",
+        "so_cap_cuu",
+        "mo_duong"
+      ],
+      "base_name": "khu vực xã Sơn Hòa, dọc QL25 (Xã Sơn Hòa, Tỉnh Đắk Lắk)",
+      "base_ward_code": "22165",
+      "base_lat": 13.106,
+      "base_lon": 108.991,
+      "status": "san_sang",
+      "synthetic": true
+    }
+  ]
+}

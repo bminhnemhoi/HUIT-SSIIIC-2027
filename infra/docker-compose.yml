@@ -1,0 +1,64 @@
+# [Tên dự án] — chạy toàn bộ bằng Docker (từ thư mục gốc repo):
+#   docker compose -f infra/docker-compose.yml up --build            # API (+ Ollama trên máy chủ)
+#   docker compose -f infra/docker-compose.yml --profile web up       # thêm bàn trực web
+#   docker compose -f infra/docker-compose.yml --profile ollama up    # Ollama trong container (CPU)
+#   docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d   # gói demo: web + ollama
+# CSDL thí điểm GĐ1 nằm ở tệp riêng docker-compose.pilot.yml (đòi CUUNAN_DB_PASSWORD), để lệnh mặc định không đòi bí
+# mật nào. Mọi cổng chỉ mở trên 127.0.0.1. Demo mặc định OFFLINE, không cần internet. KHÔNG dùng `down -v`.
+name: cuunan
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      CUUNAN_MODE: ${CUUNAN_MODE:-OFFLINE}
+      CUUNAN_LLM_PROVIDER: ${CUUNAN_LLM_PROVIDER:-none}
+      # Ollama chạy trên máy demo (có GPU) là mặc định; đổi sang http://ollama:11434 khi dùng profile ollama
+      CUUNAN_OLLAMA_URL: ${CUUNAN_OLLAMA_URL:-http://host.docker.internal:11434}
+      CUUNAN_OLLAMA_MODEL: ${CUUNAN_OLLAMA_MODEL:-qwen3:1.7b}
+      CUUNAN_PERSIST_LEDGER: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - api-state:/state
+    restart: unless-stopped
+
+  web:
+    profiles: ["web"]
+    build:
+      context: ../web
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:8000}
+        NEXT_PUBLIC_TEN_SAN_PHAM: ${NEXT_PUBLIC_TEN_SAN_PHAM:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Nền bản đồ ngoại tuyến không nằm trong ảnh (web/.dockerignore): gắn từ máy chủ, chỉ đọc. Tạo trước bằng
+    # `node scripts/fetch-tiles.mjs --run --assets` trong web/. Thiếu tệp thì bản đồ dùng nền giấy có lưới;
+    # thêm tệp sau khi chạy thì phải khởi động lại dịch vụ web.
+    volumes:
+      - ../web/public/tiles:/app/public/tiles:ro
+      - ../web/public/basemaps-assets:/app/public/basemaps-assets:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ollama:
+    profiles: ["ollama"]
+    # Ghim theo bản Ollama đang cài trên máy dev (`ollama --version` = 0.40.21, ngày 11/12/2026). Ảnh này CHƯA được kéo
+    # thử (Docker daemon không chạy trên máy dựng): người dựng gói kéo ảnh xong thì đối chiếu thẻ, đổi bản thì kéo lại
+    # mô hình và làm nóng lại bộ đệm trước khi sửa dòng dưới. Không dùng :latest (gói ngoại tuyến phải tái lập được).
+    image: ollama/ollama:0.40.21
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    restart: unless-stopped
+
+volumes:
+  api-state:
+  ollama:

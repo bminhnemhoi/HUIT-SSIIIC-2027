@@ -1,0 +1,305 @@
+/**
+ * Kiểu dữ liệu phía giao diện.
+ *
+ * - Thân yêu cầu (request body) lấy từ OpenAPI sinh tự động (`schema.d.ts`, chạy `pnpm gen:api`).
+ * - Phản hồi của các endpoint trả `dict[str, Any]` (incident_view, plan_view, health, ...) không có
+ *   schema trong OpenAPI, nên được viết tay ở đây theo `backend/src/cuunan/service/views.py`,
+ *   `domain/models.py` và `domain/enums.py`. Khi backend đổi, cập nhật file này.
+ */
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type MessageIn = Schemas["MessageIn"];
+export type MessageOut = Schemas["MessageOut"];
+export type PriorityIn = Schemas["PriorityIn"];
+export type CallbackIn = Schemas["CallbackIn"];
+export type LocationIn = Schemas["LocationIn"];
+export type TeamUpdateIn = Schemas["TeamUpdateIn"];
+export type ReplayIn = Schemas["ReplayIn"];
+export type ReviewDecision = Schemas["ReviewDecision"];
+export type PlanDecision = Schemas["PlanDecision"];
+
+export type Priority = Schemas["Priority"];
+export type Channel = Schemas["Channel"];
+export type SenderKind = Schemas["SenderKind"];
+export type CallbackResult = Schemas["CallbackResult"];
+export type TeamUpdateStatus = TeamUpdateIn["status"];
+export type ReviewAction = ReviewDecision["action"];
+
+export type IncidentState =
+  | "RECEIVED"
+  | "NORMALISED"
+  | "NEED_INFO"
+  | "CLUSTERED"
+  | "UNCONFIRMED"
+  | "CONFIRMED"
+  | "TRIAGED"
+  | "REVIEW"
+  | "PROPOSED"
+  | "ASSIGNED"
+  | "EN_ROUTE"
+  | "BLOCKED"
+  | "ESCALATED"
+  | "STALE"
+  | "REJECTED"
+  | "RESOLVED";
+
+export type ResultSource = "live" | "cached" | "rules";
+export type LocationResolution = "toa_do" | "so_nha" | "thon_to" | "xa" | "khong_ro";
+export type Hazard = "nuoc_dang" | "mac_ket" | "sat_lo" | "cap_cuu_y_te" | "thieu_nhu_yeu_pham" | "khac";
+export type Vulnerable =
+  | "tre_so_sinh"
+  | "tre_em"
+  | "nguoi_gia"
+  | "thai_phu"
+  | "khuyet_tat"
+  | "benh_nen"
+  | "nam_liet";
+export type WaterTrend = "dang_len" | "dung" | "dang_rut" | "khong_ro";
+export type EvidenceType =
+  | "bao_cao_doc_lap"
+  | "vung_ngap"
+  | "mua"
+  | "goi_lai"
+  | "nhat_quan_noi_tai"
+  | "anh"
+  | "doi_hien_truong"
+  | "mau_thuan";
+export type ActorKind = "human" | "system" | "model";
+export type Role = "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
+export type TeamMode = "duong_bo" | "ca_no" | "di_bo";
+export type TeamStatus = "san_sang" | "dang_lam_nhiem_vu" | "nghi";
+export type Verdict = "CHO_PHEP" | "HOI_NGUOI" | "CHAN";
+
+export interface IncidentLocation {
+  lat: number | null;
+  lon: number | null;
+  resolution: LocationResolution;
+  confidence: number;
+  commune: string | null;
+  commune_code: string | null;
+  province: string | null;
+  old_admin: string | null;
+  /**
+   * Hợp đồng C2: bán kính (mét) của vùng người dân có thể đang ở, tính trung thực theo nguồn tọa độ (tọa độ là tâm
+   * xã thì cỡ xã, dù nhãn là thôn hay số nhà; GPS/link khoảng 50; Plus Code đầy đủ khoảng 15; ghim khoảng 30).
+   * Backend cũ không gửi. Luôn đọc qua `uncertaintyMetres()` (lib/api/guards.ts).
+   */
+  uncertainty_m?: number | null;
+  /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
+  in_area?: boolean | null;
+}
+
+/** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
+export interface IncidentView {
+  incident_id: string;
+  ticket_code: string | null;
+  state: IncidentState;
+  priority: Priority | null;
+  urgency: number | null;
+  credibility: number;
+  actionability: number | null;
+  abstained: boolean | null;
+  decided_by: ActorKind | null;
+  rule_hits: string[];
+  rationale_vi: string | null;
+  location: IncidentLocation;
+  people_count: number | null;
+  vulnerable: Vulnerable[];
+  hazards: Hazard[];
+  water_trend: WaterTrend;
+  reports: number;
+  independent_sources: number;
+  result_sources: ResultSource[];
+  assigned_team_id: string | null;
+  first_reported_at: string;
+  last_update_at: string;
+}
+
+export interface EvidenceItem {
+  evidence_id: string;
+  type: EvidenceType;
+  detail: string;
+  source: string;
+  at: string;
+  callback_result: CallbackResult | null;
+  weight: number;
+}
+
+/** Một tin đã gộp vào sự vụ (bản trích xuất, không chứa SĐT). */
+export interface IncidentRequest {
+  report_id: string;
+  channel: Channel;
+  received_at: string;
+  sender_kind: SenderKind;
+  people_count: number | null;
+  vulnerable: Vulnerable[];
+  hazards: Hazard[];
+  says_already_safe: boolean;
+  missing_fields: string[];
+  extraction_confidence: number;
+  source: ResultSource;
+  model_version: string;
+  has_contact: boolean;
+}
+
+export interface LedgerEntry {
+  seq: number;
+  at: string;
+  actor_kind: ActorKind;
+  actor_id: string;
+  action: string;
+  incident_id: string | null;
+  payload: Record<string, unknown>;
+  ruleset_version: string;
+  model_version: string | null;
+  prev_hash: string;
+  hash: string;
+}
+
+/** `GET /api/incidents/{id}`: `incident_view(detail=True)` + nhật ký + cờ chờ duyệt. */
+export interface IncidentDetail extends IncidentView {
+  criteria: Record<string, number>;
+  evidence: EvidenceItem[];
+  requests: IncidentRequest[];
+  override_reason: string | null;
+  ledger: LedgerEntry[];
+  pending_review: boolean;
+}
+
+export interface Team {
+  team_id: string;
+  name: string;
+  mode: TeamMode;
+  capacity: number;
+  skills: string[];
+  lat: number;
+  lon: number;
+  status: TeamStatus;
+  synthetic: boolean;
+}
+
+export interface Assignment {
+  incident_id: string;
+  team_id: string;
+  mode: TeamMode;
+  eta_minutes: number;
+  route_ref: string | null;
+}
+
+export interface DispatchPlan {
+  plan_id: string;
+  solver: "vroom" | "greedy";
+  solver_version: string;
+  objective: string;
+  closures_snapshot: string;
+  assignments: Assignment[];
+  unassigned: string[];
+  /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
+  held_for_review?: string[];
+  /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
+  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI" | "KHONG_CO_LENH";
+  approver_id: string | null;
+  created_at: string;
+}
+
+export interface Health {
+  status: string;
+  version: string;
+  mode: "ONLINE" | "DEGRADED" | "OFFLINE" | string;
+  llm_provider: string;
+  llm_cache_entries: number;
+  incidents: number;
+  teams: number;
+  ledger_entries: number;
+  ledger_valid: boolean;
+  flood_layer: string;
+  /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
+  now?: string;
+  /** Phiên backend (hợp đồng C1): đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
+  boot_id?: string;
+}
+
+export interface Meta {
+  ruleset_version: string;
+  policy_version: string;
+  states: IncidentState[];
+  priorities: Priority[];
+  hazards: Hazard[];
+  vulnerable: Vulnerable[];
+  roles: Role[];
+  callback_results: CallbackResult[];
+  urgency_weights: Record<string, number>;
+  criteria_vi: Record<string, string>;
+  templates: Record<string, string>;
+}
+
+export interface ReplayStatus {
+  scenario_id: string | null;
+  running: boolean;
+  sent: number;
+  total: number;
+  speed: number;
+  scenario_time: string | null;
+  errors: string[];
+  available?: string[];
+}
+
+export interface SitrepNumbers {
+  at: string;
+  incidents_total: number;
+  incidents_open: number;
+  resolved: number;
+  rejected: number;
+  reports_total: number;
+  by_priority: Partial<Record<Priority, number>>;
+  by_state: Partial<Record<IncidentState, number>>;
+  by_commune: Record<string, number>;
+  people_waiting_known: number;
+  vulnerable: Partial<Record<Vulnerable, number>>;
+  p1_unassigned: number;
+  oldest_p1_wait_min: number;
+  need_location: number;
+  escalated: number;
+  teams_total: number;
+  teams_busy: number;
+}
+
+export interface Sitrep {
+  numbers: SitrepNumbers;
+  text_vi: string;
+}
+
+export interface OutboxMessage {
+  ticket_code: string;
+  contact_ref: string | null;
+  channel: Channel;
+  template_id: string;
+  body_vi: string;
+  automated: true;
+  /** Chỉ có trong sự kiện SSE `outbox`. */
+  incident_id?: string;
+}
+
+export interface LedgerVerify {
+  valid: boolean;
+  entries?: number;
+  head?: string;
+  error?: string;
+}
+
+export interface TicketStatus {
+  ticket_code: string;
+  status_vi: string;
+  updated_at: string;
+}
+
+export interface FloodZoneProps {
+  zone_id: string;
+  source: string;
+  depth_class: string;
+  old_unit?: string;
+  new_unit?: string;
+  note?: string;
+}
