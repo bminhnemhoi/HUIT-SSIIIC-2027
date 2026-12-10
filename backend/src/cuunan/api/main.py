@@ -33,7 +33,7 @@ from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
-from cuunan.reports import build_cap, sitrep_numbers, sitrep_text
+from cuunan.reports import sitrep_numbers, sitrep_text
 from cuunan.service.center import CommandCenter, NotFoundError, PlanDecision, ReviewDecision
 from cuunan.service.views import incident_view, plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
@@ -282,18 +282,16 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
     }
 
 
-@app.get("/api/reports/cap.xml")
-def cap(center: CenterDep) -> Response:
-    now = center.now()
-    xml = build_cap(
-        list(center.store.incidents.values()),
-        sender="cuunan@example.com",
-        identifier=f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}",
-        now=now,
-        area_name=", ".join(center.settings.operating_provinces),
-        status=center.settings.cap_status,
-    )
-    return Response(xml, media_type="application/xml")
+@app.get("/api/reports/cap")
+def cap(center: CenterDep, actor: ActorDep) -> Response:
+    """CAP 1.2 gửi ra ngoài (hợp đồng C3): chỉ người chỉ huy, qua POL-006, có ghi nhật ký; người khác nhận 403."""
+    return Response(center.export_cap(actor), media_type="application/xml")
+
+
+@app.get("/api/reports/cap.xml", deprecated=True)
+def cap_legacy(center: CenterDep, actor: ActorDep) -> Response:
+    """Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``."""
+    return cap(center, actor)
 
 
 # ------------------------------------------------------------------ trình phát lại

@@ -36,6 +36,19 @@ def _ts(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")  # CAP yêu cầu dạng 2002-05-24T16:49:00-07:00
 
 
+def cap_incidents(incidents: list[Incident]) -> list[Incident]:
+    """Sự vụ đưa vào cảnh báo (mỗi sự vụ một ``<area>``): P1/P2 đang mở, có tọa độ trong địa bàn."""
+    return [
+        i
+        for i in incidents
+        if i.state in _OPEN
+        and i.triage
+        and i.triage.category in {Priority.P1, Priority.P2}
+        and i.location.lat is not None
+        and i.location.in_area is not False
+    ]
+
+
 def build_cap(
     incidents: list[Incident],
     *,
@@ -61,15 +74,7 @@ def build_cap(
         ("restriction", "Ban Chỉ huy Phòng thủ dân sự và lực lượng cứu nạn"),
     ):
         ET.SubElement(alert, q(tag)).text = text
-    open_ = [
-        i
-        for i in incidents
-        if i.state in _OPEN
-        and i.triage
-        and i.triage.category in {Priority.P1, Priority.P2}
-        and i.location.lat is not None
-        and i.location.in_area is not False
-    ]
+    open_ = cap_incidents(incidents)
     has_p1 = any(i.triage and i.triage.category == Priority.P1 for i in open_)
     info = ET.SubElement(alert, q("info"))
     for tag, text in (

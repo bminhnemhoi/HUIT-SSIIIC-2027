@@ -7,6 +7,7 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import secrets
@@ -55,6 +56,7 @@ from cuunan.geo import AdminResolver, FloodLayer
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, redact_phones
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
+from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore
 from cuunan.triage import sort_key, triage
@@ -134,6 +136,7 @@ _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
+CAP_SENDER = "cuunan@example.com"  # GĐ0: địa chỉ tổng hợp; GĐ1 dùng địa chỉ của Ban Chỉ huy (CAP ký số)
 
 
 def _needs_place(loc: Location) -> str | None:
@@ -865,6 +868,52 @@ class CommandCenter:
             for i in self.store.incidents.values()
             if i.assigned_team_id == team_id and i.state in _TEAM_BUSY_STATES
         ]
+
+    # ------------------------------------------------------------------ báo cáo gửi ra ngoài
+    def export_cap(self, actor: Actor) -> str:
+        """CAP 1.2 gửi cấp trên hoặc hệ thống khác (F17, hợp đồng C3).
+
+        POL-006: chỉ người chỉ huy ký duyệt; người khác nhận ``PolicyViolationError`` (API trả 403) và nhật
+        ký có dòng ``POLICY:HOI_NGUOI``. Bản được xuất ghi ``REPORT:XUAT_CAP``: ai xuất, những sự vụ nào và
+        băm SHA-256 của đúng tệp đã phát hành.
+        """
+        with self.store.lock:
+            now = self.now()
+            identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
+            request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="XUAT_BAO_CAO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload=request,
+                )
+            )
+            incidents = list(self.store.incidents.values())
+            xml = build_cap(
+                incidents,
+                sender=CAP_SENDER,
+                identifier=identifier,
+                now=now,
+                area_name=", ".join(self.settings.operating_provinces),
+                status=self.settings.cap_status,
+            )
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="REPORT:XUAT_CAP",
+                payload={
+                    **request,
+                    "status": self.settings.cap_status,
+                    "role": actor.role.value if actor.role else None,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                    "incident_ids": [i.incident_id for i in cap_incidents(incidents)],
+                    "sha256": hashlib.sha256(xml.encode()).hexdigest(),
+                },
+                at=now,
+            )
+            return xml
 
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:

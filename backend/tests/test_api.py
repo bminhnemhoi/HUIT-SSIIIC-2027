@@ -69,11 +69,30 @@ def test_reports_and_ledger(client):
     s = client.get("/api/reports/sitrep").json()
     assert s["numbers"]["by_priority"]["P1"] == 1
     assert "BÁO CÁO NHANH" in s["text_vi"]
-    root = ET.fromstring(client.get("/api/reports/cap.xml").content)
+    root = ET.fromstring(client.get("/api/reports/cap", headers=CHI_HUY).content)
     assert root.tag == f"{{{CAP_NS}}}alert"
     assert root.findtext(f"{{{CAP_NS}}}status") == "Exercise"  # dữ liệu tổng hợp: không phát "Actual"
     assert root.find(f"{{{CAP_NS}}}info/{{{CAP_NS}}}area/{{{CAP_NS}}}circle") is not None
     assert client.get("/api/ledger/verify").json()["valid"] is True
+
+
+@pytest.mark.parametrize("path", ["/api/reports/cap", "/api/reports/cap.xml"])
+def test_cap_export_is_for_the_commander_only(client, path):
+    """Hợp đồng C3: có danh tính, chỉ người chỉ huy, qua POL-006, ghi nhật ký. Đường cũ .xml chặn y hệt."""
+    client.post("/api/messages", json={"text": MSG_A})
+    assert client.get(path).status_code == 401
+    for who in (TRUC, DOI):
+        r = client.get(path, headers=who)
+        assert r.status_code == 403
+        assert r.json()["detail"] == "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"
+        assert r.json()["verdict"] == "HOI_NGUOI"
+    ok = client.get(path, headers=CHI_HUY)
+    assert ok.status_code == 200
+    assert ok.headers["content-type"].startswith("application/xml")
+    assert ET.fromstring(ok.content).tag == f"{{{CAP_NS}}}alert"
+    actions = [e["action"] for e in client.get("/api/ledger").json()]
+    assert actions.count("POLICY:HOI_NGUOI") == 2
+    assert actions[-1] == "REPORT:XUAT_CAP"
 
 
 def test_unknown_incident_404(client):
