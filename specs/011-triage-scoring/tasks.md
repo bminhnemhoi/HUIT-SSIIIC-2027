@@ -35,7 +35,7 @@ Việc đã có trong mã ở commit f79e2cc đánh `[x]` kèm bằng chứng l�
 `operator`, `commander` ở `backend/tests/conftest.py` và hàm `_inc` ở `backend/tests/test_triage.py`. Mọi tin trong kiểm
 thử là tin tổng hợp; số liên lạc chỉ dạng 0900000xxx.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo S1 và bộ ca tiếp nhận trên commit hiện hành trước khi bật θ1: p1_recall, incident_p1_recall, urgency_accuracy, abstained_rate — specs/011-triage-scoring/research.md — DoD: dòng "Trước θ1" của bảng R-07 có commit và đủ bốn số; chỉ chạy lệnh ở quickstart.md bước 2
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Đo S1 và bộ ca tiếp nhận trên commit hiện hành trước khi bật θ1: p1_recall, incident_p1_recall, urgency_accuracy, abstained_rate — specs/011-triage-scoring/research.md — bằng chứng: dòng "Trước θ1" của bảng R-07 ghi commit 4c28710 và đủ bốn số (1,0; 1,0; 0,519; 0,143; bộ ca tiếp nhận 72 qua), đo bằng `cuunan-replay --json`, chỉ quy tắc, OFFLINE; nguồn mô tả PR #56, đo trên nhánh #56, chưa gộp
 
 ---
 

@@ -114,8 +114,12 @@ nguồn và tập dữ liệu.
 
 | Lần đo | Commit | `p1_recall` | `incident_p1_recall` | `urgency_accuracy` | `abstained_rate` | Bộ ca tiếp nhận |
 |---|---|---|---|---|---|---|
-| Trước θ1 (T001) | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
-| Sau θ1 (T017) | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
+| Trước θ1 (T001) | 4c28710 | 1,0 | 1,0 | 0,519 | 0,143 | 72 qua |
+| Sau θ1 (T017) | 7a50496 | 1,0 | 1,0 | 0,494 | 0,169 | 72 qua |
+
+Hai dòng trên là số đo trên nhánh #56, chưa gộp (nguồn: mô tả PR #56; `cuunan-replay --json`, chỉ quy tắc, OFFLINE).
+Chỉ một sự vụ S1 (2 tin) đổi từ P2 sang chờ người; `abstained_rate` tăng 0,026, dưới ngưỡng 0,10 [Mục tiêu] phải
+báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_NGUOI_DUYET`, đúng như dự báo ở trên.
 
 ## R-08. Bước viết lý do bằng mô hình (GĐ1)
 
