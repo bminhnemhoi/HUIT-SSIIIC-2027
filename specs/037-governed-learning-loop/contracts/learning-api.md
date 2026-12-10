@@ -16,12 +16,17 @@ Mọi điểm dưới `/api/learning/*` đòi danh tính và thao tác theo bả
 | `learning.release.read` | có | có | — | có | có |
 | `learning.release.approve` | có | — | — | — | — |
 | `learning.release.activate` | có | — | — | — | — |
-| `learning.release.rollback` | có | — | — | có (đang trực) | — |
+| `learning.release.rollback` | có | — | — | có (phiên đang dùng vai `chi_huy`) | — |
 | `learning.release.revoke` | có | — | — | — | — |
 | `learning.monitor.read` | có | có | — | — | có |
 | `learning.config.set` | — | — | — | — | có (cần hội đồng duyệt) |
 
-Một người có thể giữ nhiều vai; các ràng buộc "khác người" (mục 2: người rà khác người sửa; mục 3: người duyệt khác người đề nghị) kiểm theo mã người, không theo vai.
+Ba vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan` không gắn phạm vi xã; chỉ `quan_tri` cấp bằng lệnh, như mọi vai khác. Một tài khoản có thể
+giữ nhiều vai, nhưng một phiên chỉ dùng một vai hiệu lực; thao tác nào cũng kiểm theo vai hiệu lực của phiên. Các ràng buộc "khác người"
+(mục 2: người rà khác người sửa; mục 3: người duyệt khác người đề nghị) kiểm theo mã người dùng thật của tài khoản, không theo vai.
+Ô "có (phiên đang dùng vai `chi_huy`)" của `learning.release.rollback` nghĩa là phiên đang dùng vai hiệu lực `chi_huy`; không dùng lịch
+trực của F33 và không có dòng quyền riêng cho "đang trực". "Cần hội đồng duyệt" của `learning.config.set` là bước nghiệp vụ của F37, không
+phải một vai trong bảng quyền.
 
 ## 2. Kho nhãn và rà mẫu
 
