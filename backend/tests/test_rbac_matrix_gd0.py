@@ -103,6 +103,13 @@ def test_team_update_cells_gd0(client, who, allowed):
     iid, plan_id = _proposed_plan(client)
     client.post(f"/api/dispatch/{plan_id}/decision", json={"approve": [iid]}, headers=CHI_HUY)
     team_id = client.get(f"/api/incidents/{iid}").json()["assigned_team_id"]
+    seen = len(_ledger(client))
     r = client.post(f"/api/teams/{team_id}/status", json={"incident_id": iid, "status": "nhan"}, headers=who)
     assert r.status_code == (200 if allowed else 403), r.text
     assert client.get(f"/api/incidents/{iid}").json()["state"] == ("EN_ROUTE" if allowed else "ASSIGNED")
+    transitions = [e for e in _ledger(client)[seen:] if e["action"] == "STATE:ASSIGNED->EN_ROUTE"]
+    if allowed:  # chuyển trạng thái do người làm: ghi human và đúng mã người
+        assert [(e["actor_kind"], e["actor_id"]) for e in transitions] == [("human", who["X-Actor-Id"])]
+    else:  # bị từ chối: không có chuyển trạng thái nào, chỉ một dòng từ chối vai
+        assert transitions == []
+        assert [e["action"] for e in _ledger(client)[seen:]] == ["AUTH:TU_CHOI"]

@@ -16,7 +16,7 @@ from cuunan.config import get_settings
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, Priority, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.policy import PolicyViolationError
-from cuunan.replay import ReplayRunner, load_scenario
+from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.service import CommandCenter, ReviewDecision
 from cuunan.service.center import PlanDecision
 from tests.test_center_flow import MSG_A, RELATIVE_P2, RESHARE
@@ -58,7 +58,6 @@ def test_human_actions_never_logged_as_system(center, commander, operator, team_
     )
     review = _new(center, mark)
 
-    mark = _mark(center)
     plan = center.propose_dispatch(operator)
     plan_id = plan["plan_id"]
     approved = [x["incident_id"] for x in plan["assignments"]][:1]
@@ -91,6 +90,11 @@ def test_human_actions_never_logged_as_system(center, commander, operator, team_
         for e in human_entries:
             assert e.actor_kind == ActorKind.HUMAN, (name, e.action, e.actor_kind)
             assert e.actor_id == who.actor_id, (name, e.action, e.actor_id)
+        # Bản ghi phụ do thao tác đó sinh ra (xếp lại mức, thông báo) là bước tự động: không được mang mã người,
+        # và không có bản ghi nào mang mã người mà lại có loại ``system``.
+        for e in entries:
+            if e.actor_id == who.actor_id:
+                assert e.actor_kind == ActorKind.HUMAN, (name, e.action, e.actor_kind)
     assert center.ledger.verify()
 
 
@@ -106,7 +110,7 @@ def test_proposal_is_a_system_step_with_the_human_requester_in_payload(center, o
     assert proposed[0].payload["requested_by"] == f"human:{operator.actor_id}:{operator.role.value}"
 
 
-def test_automatic_steps_not_human(center):
+def test_automatic_steps_not_human(center, commander, operator, team_lead):
     """Bước máy tự làm (nhận tin, trích xuất, gộp, xếp mức, thông báo, cổng chính sách) không mang loại ``human``
     và không có vai trong mã tác nhân; lần chặn của lá chắn giữ người bị chặn ở payload."""
     center.ingest(MSG_A, Channel.ZALO)
@@ -122,26 +126,29 @@ def test_automatic_steps_not_human(center):
     for e in center.ledger:
         if e.action in automatic | {"MERGE"} or e.action.startswith(("STATE:", "POLICY:", "ALERT:")):
             assert e.actor_kind in (ActorKind.SYSTEM, ActorKind.MODEL), (e.seq, e.action, e.actor_kind)
-            assert e.actor_id not in {"chi-huy-a", "truc-xa-b", "doi-truong-c"}
+            assert e.actor_id not in {commander.actor_id, operator.actor_id, team_lead.actor_id}
 
     # Người không phải chỉ huy thử duyệt phương án: lá chắn (bước tự động) ghi lần chặn, người bị chặn ở payload.
     plan = center.propose_dispatch()
     mark = _mark(center)
-    intruder = Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA)
+    intruder = Actor(ActorKind.HUMAN, "nguoi-la-b", Role.TRUC_XA)
     with pytest.raises(PolicyViolationError):
         center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), intruder)
     blocked = [e for e in _new(center, mark) if e.action == "POLICY:CHAN"]
     assert len(blocked) == 1
     assert blocked[0].actor_kind == ActorKind.SYSTEM
-    assert blocked[0].payload["by"] == "human:truc-b"
+    assert blocked[0].payload["by"] == f"human:{intruder.actor_id}"
 
 
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 def test_s1_scan_no_human_action_as_system():
     """Quét trọn nhật ký phát lại S1 (không có người thao tác): mọi bản ghi là bước tự động, 0 bản ghi mang loại
     ``human`` (AC-F26-07 chiều ngược: không có người thì không có dấu người), chuỗi băm hợp lệ."""
-    s = get_settings().model_copy(update={"llm_provider": "none"})
+    s = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
     center = CommandCenter(s, use_configured_client=False)
-    ReplayRunner(center).run_sync(load_scenario(s.data_dir, S1))
+    status = ReplayRunner(center).run_sync(load_scenario(s.data_dir, S1))
+    assert not status.errors
+    assert len(list(center.ledger)) > 100, "nhật ký S1 quá ngắn: phát lại có thể đã dừng sớm"
     kinds = {e.actor_kind for e in center.ledger}
     assert kinds <= {ActorKind.SYSTEM, ActorKind.MODEL}, kinds
     assert center.ledger.verify()
