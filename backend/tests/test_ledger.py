@@ -52,3 +52,57 @@ def test_reload_detects_file_edit(tmp_path):
     path.write_text(path.read_text(encoding="utf-8").replace('"k":1', '"k":7'), encoding="utf-8")
     with pytest.raises(LedgerIntegrityError):
         DecisionLedger(path)
+
+
+# ------------------------------------------------------------------ xoay chuỗi khi làm mới dữ liệu demo (C4)
+def _rotate(ledger: DecisionLedger, archive):
+    return ledger.rotate(
+        archive, actor_kind=ActorKind.SYSTEM, actor_id="nhat-ky", action="LEDGER:CHUOI_MOI", payload={"x": 1}
+    )
+
+
+def test_rotate_moves_the_persisted_chain_intact_and_links_the_new_one(tmp_path):
+    path, archive = tmp_path / "ledger.jsonl", tmp_path / "ledger-archive" / "ledger-1.jsonl"
+    ledger = DecisionLedger(path)
+    _fill(ledger, 4)
+    old_head, old_lines = ledger.head, path.read_text(encoding="utf-8")
+    first = _rotate(ledger, archive)
+    assert archive.read_text(encoding="utf-8") == old_lines  # cất nguyên vẹn, không sửa dòng nào
+    closed = DecisionLedger(archive)  # nạp lại là kiểm cả chuỗi
+    assert (len(closed), closed.head) == (4, old_head)
+    assert (first.seq, first.prev_hash, first.action) == (0, GENESIS, "LEDGER:CHUOI_MOI")
+    assert first.payload == {
+        "x": 1,
+        "previous_head": old_head,
+        "previous_entries": 4,
+        "archive": "ledger-1.jsonl",
+    }
+    reopened = DecisionLedger(path)  # tệp đang dùng chỉ còn chuỗi mới, vẫn kiểm được
+    assert [e.hash for e in reopened] == [first.hash]
+    assert ledger.verify()
+    _fill(ledger, 1)
+    assert len(DecisionLedger(path)) == 2
+
+
+def test_rotate_writes_an_in_memory_chain_to_the_archive(tmp_path):
+    archive = tmp_path / "a" / "ledger-mem.jsonl"
+    ledger = DecisionLedger()
+    _fill(ledger, 3)
+    old = list(ledger)
+    first = _rotate(ledger, archive)
+    assert list(DecisionLedger(archive)) == old  # không mất dòng nào dù không bật lưu tệp
+    assert list(ledger) == [first]
+    assert first.payload["previous_head"] == old[-1].hash
+    assert ledger.verify()
+
+
+def test_rotate_never_overwrites_an_existing_archive(tmp_path):
+    path, archive = tmp_path / "ledger.jsonl", tmp_path / "ledger-1.jsonl"
+    archive.write_text("chuỗi cũ\n", encoding="utf-8")
+    ledger = DecisionLedger(path)
+    _fill(ledger, 2)
+    with pytest.raises(FileExistsError):
+        _rotate(ledger, archive)
+    assert archive.read_text(encoding="utf-8") == "chuỗi cũ\n"
+    assert len(ledger) == 2  # chuỗi đang dùng không đổi
+    assert len(DecisionLedger(path)) == 2

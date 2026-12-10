@@ -70,28 +70,74 @@ class DecisionLedger:
         at: datetime | None = None,
     ) -> DecisionLogEntry:
         with self._lock:
-            draft = DecisionLogEntry(
-                seq=len(self._entries),
-                at=at or datetime.now(UTC),
-                actor_kind=actor_kind,
-                actor_id=actor_id,
-                action=action,
-                incident_id=incident_id,
-                payload=payload or {},
-                ruleset_version=RULESET_VERSION,
-                model_version=model_version,
-                prev_hash=self.head,
-                hash="",
-            )
-            # Băm đúng dạng JSON sẽ được lưu, để verify() tính lại ra cùng kết quả.
-            digest = _digest(draft.model_dump(mode="json", exclude={"hash"}))
-            entry = draft.model_copy(update={"hash": digest})
-            self._entries.append(entry)
-            if self._path is not None:
-                self._path.parent.mkdir(parents=True, exist_ok=True)
-                with self._path.open("a", encoding="utf-8") as fh:
-                    fh.write(entry.model_dump_json() + "\n")
-            return entry
+            return self._append(actor_kind, actor_id, action, incident_id, payload, model_version, at)
+
+    def _append(
+        self,
+        actor_kind: ActorKind,
+        actor_id: str,
+        action: str,
+        incident_id: str | None,
+        payload: dict[str, Any] | None,
+        model_version: str | None,
+        at: datetime | None,
+    ) -> DecisionLogEntry:
+        """Ghi một dòng; bên gọi đang giữ ``_lock``."""
+        draft = DecisionLogEntry(
+            seq=len(self._entries),
+            at=at or datetime.now(UTC),
+            actor_kind=actor_kind,
+            actor_id=actor_id,
+            action=action,
+            incident_id=incident_id,
+            payload=payload or {},
+            ruleset_version=RULESET_VERSION,
+            model_version=model_version,
+            prev_hash=self.head,
+            hash="",
+        )
+        # Băm đúng dạng JSON sẽ được lưu, để verify() tính lại ra cùng kết quả.
+        digest = _digest(draft.model_dump(mode="json", exclude={"hash"}))
+        entry = draft.model_copy(update={"hash": digest})
+        self._entries.append(entry)
+        if self._path is not None:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            with self._path.open("a", encoding="utf-8") as fh:
+                fh.write(entry.model_dump_json() + "\n")
+        return entry
+
+    def rotate(
+        self,
+        archive: Path,
+        *,
+        actor_kind: ActorKind,
+        actor_id: str,
+        action: str,
+        payload: dict[str, Any] | None = None,
+        at: datetime | None = None,
+    ) -> DecisionLogEntry:
+        """Cất chuỗi hiện tại vào ``archive`` và mở chuỗi mới; không sửa hay xóa dòng nào.
+
+        Tệp đang dùng được chuyển nguyên vẹn sang ``archive``; nhật ký chỉ nằm trong bộ nhớ thì được ghi ra đó. Dòng
+        đầu của chuỗi mới (``action``) ghi băm cuối, số dòng và tên tệp của chuỗi cũ, nên hai chuỗi nối được với
+        nhau và mỗi chuỗi tự kiểm được bằng ``verify()``. Không bao giờ ghi đè một tệp lưu trữ đã có.
+        """
+        with self._lock:
+            if archive.exists():
+                raise FileExistsError(archive)
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            if self._path is not None and self._path.exists():
+                self._path.replace(archive)
+            else:
+                with archive.open("x", encoding="utf-8") as fh:
+                    fh.writelines(e.model_dump_json() + "\n" for e in self._entries)
+            closed = {
+                "previous_head": self.head,
+                "previous_entries": len(self._entries),
+                "archive": archive.name,
+            }
+            self._entries = []
+            return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
 
     def verify(self) -> bool:
         """Kiểm tra toàn chuỗi; ném LedgerIntegrityError ở dòng đầu tiên bị sửa."""
