@@ -74,6 +74,17 @@ quan trong tasks.md.
   có lịch trực: ô "chỉ huy đang trực" của `learning.release.rollback` được hiểu là phiên đang dùng vai `chi_huy`. Hội
   đồng duyệt của `learning.config.set` là bước nghiệp vụ của F37, không phải một vai trong bảng quyền của F26. Thiết kế
   và việc thuộc F37 (F37-T020); ma trận quyền của F26 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #51 (F37, câu Q3); FR-001.
+- H: Trợ lý đồng hành phía người dân của F42 (GĐ2+) cần hai vai `duyet_noi_dung`, `y_te` và các thao tác `companion.*`; F26 có
+  nhận không? → Đ: Nhận, theo bảng "thao tác × vai" ở contracts/companion-api.md mục 3 của F42, với bốn điều kiện. (1) Hai vai
+  không gắn phạm vi xã, chỉ `quan_tri` cấp bằng lệnh, và chỉ làm việc ở máy chủ: nút của xã chỉ giữ tài khoản của xã mình nên
+  không có hai vai này. (2) Hai vai này không có thao tác nào ngoài các dòng `companion.template.*` và `companion.guide.publish`;
+  mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối mặc định (AC-F26-01), nên người duyệt nội dung và người duyệt y tế
+  không thấy dữ liệu của người dân. (3) Dòng "có (chỉ mẫu `y_te`)" ở thao tác `companion.template.approve` và
+  `companion.template.revoke` của vai `y_te` là điều kiện theo loại mẫu, bảng quyền của F26 chỉ kiểm theo vai: F26 ghi dòng
+  cho cả hai vai, F42 kiểm loại mẫu trong hàm của mình và từ chối kèm lý do "loại mẫu" trong `AUTH:TU_CHOI`. (4) Hai thao tác
+  `companion.relative.record_consent` (cán bộ trực) và `companion.relative.approve_consent` (người chỉ huy) khác người, kiểm theo
+  mã người dùng thật; phạm vi xã của `companion.commune.configure` lấy từ tài khoản, như mọi thao tác theo xã. Thiết kế và việc
+  thuộc F42 (F42-T021); ma trận quyền của F26 phải vẫn xanh. Căn cứ: Tiến hỏi ở PR #52 (F42, câu Q8); FR-001.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
