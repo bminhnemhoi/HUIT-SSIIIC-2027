@@ -146,3 +146,48 @@ def test_downgrade_scan_catches_a_system_downgrade(settings):
     if not found:
         pytest.skip("lỗi xếp lại đã được sửa (F01 T022, T023): kịch bản này không còn hạ P1")
     assert len(found) == 1
+
+
+# --- F09 T010 (AC-F09-10): chặn tụt precision gộp trên S1 (tập phát triển, nhãn chưa rà) và bốn tin "giống nhưng
+# không được gộp". Một lượt phát lại dùng chung cho các kiểm thử dưới.
+S1 = "S1-dong-dak-lak-2025-11"
+LOOK_ALIKES = ("S1-0053", "S1-0064", "S1-0072", "S1-0074")
+_s1_cache: dict[str, tuple[CommandCenter, dict]] = {}
+
+
+def _s1_rules_replay() -> tuple[CommandCenter, dict]:
+    if S1 not in _s1_cache:
+        s = get_settings().model_copy(update={"llm_provider": "none"})
+        center = CommandCenter(s, use_configured_client=False)
+        scenario = load_scenario(s.data_dir, S1)
+        ReplayRunner(center).run_sync(scenario)
+        _s1_cache[S1] = (center, {"report": evaluate(center, scenario), "labels": scenario.labels})
+    return _s1_cache[S1]
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_dedup_precision_guard():
+    center, out = _s1_rules_replay()
+    assert out["report"]["dedup_pairwise"]["precision"] >= 0.958
+    gold = {sid: lbl["incident_id"] for sid, lbl in out["labels"].items()}
+    src_of = {m.msg_id: m.source_ref for m in center.store.messages.values() if m.source_ref}
+    members: dict[str, set[str]] = {}
+    for mid, iid in center.store.msg_to_incident.items():
+        if mid in src_of:
+            members.setdefault(iid, set()).add(src_of[mid])
+    msg_of = {v: k for k, v in src_of.items()}
+    for sid in LOOK_ALIKES:
+        iid = center.store.msg_to_incident[msg_of[sid]]
+        others = {gold[o] for o in members[iid] if o in gold}
+        assert others == {gold[sid]}, f"{sid} bị gộp vào sự vụ của hộ khác: {sorted(members[iid])}"
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+@pytest.mark.xfail(
+    strict=True, reason="chờ F09 T003, T017 (Vai B): cờ 'có thể trùng' chưa được lưu và ghi DEDUP_FLAG"
+)
+def test_s1_flag_rate_within_target():
+    center, _ = _s1_rules_replay()
+    flagged = {e.incident_id for e in center.ledger if e.action == "DEDUP_FLAG"}
+    assert flagged, "phát lại S1 phải có ít nhất một cờ (đo bằng decide(): 6/59 sự vụ)"
+    assert len(flagged) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10

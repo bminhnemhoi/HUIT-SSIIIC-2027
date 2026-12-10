@@ -491,3 +491,63 @@ def test_out_of_area_pin_becomes_need_info(center):
     assert "HOI_VI_TRI" in [m.template_id for m in center.store.outbox]
     plan = center.propose_dispatch()
     assert r.incident_id not in {a["incident_id"] for a in plan["assignments"]}
+
+
+# --- F09 T014 (AC-F09 US4): cặp vùng biên ở OFFLINE được gắn cờ, không gộp; cờ hiện trong chi tiết sự vụ và không
+# đổi mức, trạng thái hay đội. Điểm của cặp nằm giữa ngưỡng cờ 0,35 và ngưỡng gộp 0,55.
+BORDER_FIRST = "Cứu với nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái, bà 85 tuổi nằm liệt"
+BORDER_SECOND = "xa Hoa Thinh co ba cu nam liet can ca no"  # điểm 0,45 với tin đầu (đo ngày 10/12)
+WAIT_T017 = pytest.mark.xfail(
+    strict=True,
+    reason="chờ F09 T003, T017 (Vai B): step_fuse chưa lưu cờ 'có thể trùng' và chưa ghi DEDUP_FLAG",
+)
+
+
+def _snapshot(center, iid):
+    inc = center.incident(iid)
+    return (inc.triage.category if inc.triage else None, inc.state, inc.assigned_team_id)
+
+
+def _border_pair(center, clock):
+    a = center.ingest(BORDER_FIRST, Channel.ZALO, phone="0900000301")
+    before_a = _snapshot(center, a.incident_id)
+    clock.advance(minutes=30)
+    b = center.ingest(BORDER_SECOND, Channel.ZALO, phone="0900000302")
+    assert b.incident_id != a.incident_id  # vùng biên: không tự gộp
+    return a.incident_id, b.incident_id, before_a
+
+
+@WAIT_T017
+def test_offline_border_pair_flagged_not_merged(center, clock):
+    assert center.settings.mode.value == "OFFLINE"
+    a, b, _ = _border_pair(center, clock)
+    decision = center.dedup.decide(
+        center._requests[_last_msg(center, b)], BORDER_SECOND, [center.incident(a)]
+    )
+    assert [(c.incident_id, c.kind.value) for c in decision.candidates] == [(a, "VUNG_BIEN")]
+    flags = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
+    assert len(flags) == 1
+    assert flags[0].incident_id in {a, b}
+    assert b in str(center.incident(a).possible_duplicates)  # type: ignore[attr-defined]
+    assert a in str(center.incident(b).possible_duplicates)  # type: ignore[attr-defined]
+
+
+def _last_msg(center, incident_id):
+    return [m for m, i in center.store.msg_to_incident.items() if i == incident_id][-1]
+
+
+@WAIT_T017
+def test_flag_visible_and_changes_nothing(settings, center, clock):
+    from cuunan.service import CommandCenter
+    from cuunan.service.views import incident_view
+
+    a, b, before_a = _border_pair(center, clock)
+    assert _snapshot(center, a) == before_a
+    alone = CommandCenter(settings, use_configured_client=False, clock=clock)
+    b_alone = alone.ingest(BORDER_SECOND, Channel.ZALO, phone="0900000302").incident_id
+    assert _snapshot(center, b)[:2] == _snapshot(alone, b_alone)[:2]
+    assert [e.action for e in center.ledger].count("DEDUP_FLAG") == 1
+    view_a = incident_view(center.incident(a), detail=True)
+    view_b = incident_view(center.incident(b), detail=True)
+    assert center.incident(b).ticket_code in str(view_a.get("possible_duplicates"))
+    assert center.incident(a).ticket_code in str(view_b.get("possible_duplicates"))
