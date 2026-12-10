@@ -20,6 +20,7 @@ from cuunan.dispatch.solver import eligible
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, TeamStatus
 from cuunan.domain.models import DecisionLogEntry
 from cuunan.domain.state_machine import SYSTEM, Actor
+from cuunan.ledger import DecisionLedger
 from cuunan.policy import PolicyViolationError
 from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 from cuunan.service import center as center_module
@@ -117,6 +118,42 @@ def system_moved_p1_to_review(entries: Iterable[DecisionLogEntry]) -> list[str]:
         ):
             bad.append(f"seq {e.seq}: {e.incident_id} {e.action} bởi {e.actor_kind}:{e.actor_id}")
     return bad
+
+
+def test_drop_scanner_reports_a_system_downgrade_and_accepts_a_logged_human_one():
+    """Đối chứng dương cho ``p1_drops_without_human`` (F04 T017, AC-F04-14) trên nhật ký dựng tay: lỗi xếp lại đã sửa
+    nên không còn kịch bản thật nào hạ P1, nhưng bộ quét vẫn phải bắt được nếu lỗi quay lại."""
+    ledger = DecisionLedger()
+
+    def triage_line(iid: str, cat: str) -> None:
+        ledger.append(
+            actor_kind=ActorKind.SYSTEM, actor_id="triage", action="TRIAGE", incident_id=iid,
+            payload={"category": cat},
+        )  # fmt: skip
+
+    def override(iid: str, to: str, **payload: object) -> None:
+        ledger.append(
+            actor_kind=ActorKind.HUMAN, actor_id="op-1", action="PRIORITY_OVERRIDE", incident_id=iid,
+            payload={"from": "P1", "to": to, **payload},
+        )  # fmt: skip
+
+    triage_line("sys", "P1")
+    triage_line("sys", "P2")  # hệ thống tự hạ: phải bị báo
+    triage_line("human", "P1")
+    override("human", "P3", role="truc_xa", reason="đã gọi lại, cả nhà đã sơ tán", policy=["POL-001"])
+    triage_line("redacted", "P1")
+    # lý do chỉ có SĐT bị che thành "[SĐT]" trước khi băm: vẫn là lý do người đã nhập
+    override("redacted", "P2", role="truc_xa", reason="0900000333", policy=["POL-001"])
+    triage_line("no-role", "P1")
+    override("no-role", "P2", role=None, reason="nhầm", policy=["POL-001"])
+    triage_line("no-policy", "P1")
+    override("no-policy", "P2", role="truc_xa", reason="nhầm", policy=[])
+
+    assert [e.payload["reason"] for e in ledger if e.incident_id == "redacted" and "reason" in e.payload] == [
+        "[SĐT]"
+    ]
+    found = p1_drops_without_human(ledger)
+    assert [line.split()[2] for line in found] == ["sys", "no-role", "no-policy"]
 
 
 def _ledger_category(center: CommandCenter, incident_id: str) -> str | None:

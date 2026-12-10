@@ -11,6 +11,7 @@ import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { HAZARD_VI, RESOLUTION_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
 
@@ -100,19 +101,18 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
   const m = useTeamStatus();
   const [note, setNote] = useState("");
   const loc = inc.location;
-  const send = (status: TeamUpdateStatus) =>
-    m.mutate(
-      { teamId, body: { incident_id: inc.incident_id, status, note: note.trim() } },
-      {
-        onSuccess: () => {
-          toast.success(
-            status === "nhan" ? "Đã nhận nhiệm vụ" : status === "da_an_toan" ? "Đã báo an toàn" : "Đã báo không tiếp cận được",
-          );
-          setNote("");
-        },
-      },
+  const vars = (status: TeamUpdateStatus) => ({ teamId, body: { incident_id: inc.incident_id, status, note: note.trim() } });
+  const done = (status: TeamUpdateStatus) => {
+    toast.success(
+      status === "nhan" ? "Đã nhận nhiệm vụ" : status === "da_an_toan" ? "Đã báo an toàn" : "Đã báo không tiếp cận được",
     );
+    setNote("");
+  };
+  const send = (status: TeamUpdateStatus) => m.mutate(vars(status), { onSuccess: () => done(status) });
+  // "Đã an toàn" đóng hẳn sự vụ (RESOLVED không có đường ra), nên phải xác nhận lại đúng phiếu trước khi gửi.
+  const sendSafe = () => m.mutateAsync(vars("da_an_toan")).then(() => done("da_an_toan"));
   const busy = m.isPending;
+  const people = inc.people_count != null ? `${inc.people_count} người` : "chưa rõ số người";
   return (
     <article className="rounded-md border border-rule-strong/60 bg-panel">
       <header className="flex items-center gap-2 border-b border-rule px-4 py-3">
@@ -162,9 +162,27 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         )}
         {inc.state === "EN_ROUTE" && (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button className="h-12 bg-ok text-base text-white hover:bg-ok/90" disabled={busy} onClick={() => send("da_an_toan")}>
-              <CheckCheckIcon aria-hidden /> Đã an toàn
-            </Button>
+            <ConfirmDialog
+              title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
+              confirmLabel="Xác nhận đã an toàn"
+              confirmClassName="bg-ok text-white hover:bg-ok/90"
+              onConfirm={sendSafe}
+              trigger={
+                <Button className="h-12 bg-ok text-base text-white hover:bg-ok/90" disabled={busy}>
+                  <CheckCheckIcon aria-hidden /> Đã an toàn
+                </Button>
+              }
+            >
+              <p>
+                <span className="font-mono font-semibold">{inc.ticket_code}</span> · {loc.commune ?? "chưa rõ xã"} · {people}
+                {inc.vulnerable.length > 0 && ` · ${inc.vulnerable.map((v) => VULNERABLE_VI[v]).join(", ")}`}
+              </p>
+              <p>
+                Chỉ xác nhận khi mọi người của phiếu này đã ở nơi an toàn. Sự vụ sẽ chuyển sang “Đã an toàn” và đóng lại;
+                thao tác này không hoàn tác được.
+              </p>
+              {note.trim() && <p className="text-ink-soft">Ghi chú gửi kèm: {note.trim()}</p>}
+            </ConfirmDialog>
             <Button variant="outline" className="h-12 border-p1 text-base text-p1-ink hover:bg-p1-soft" disabled={busy} onClick={() => send("khong_tiep_can")}>
               <OctagonXIcon aria-hidden /> Không tiếp cận được
             </Button>

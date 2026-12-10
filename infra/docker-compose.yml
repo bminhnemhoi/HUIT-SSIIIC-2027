@@ -34,6 +34,12 @@ services:
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:8000}
     ports:
       - "127.0.0.1:3000:3000"
+    # Nền bản đồ ngoại tuyến không nằm trong ảnh (web/.dockerignore): gắn từ máy chủ, chỉ đọc. Tạo trước bằng
+    # `node scripts/fetch-tiles.mjs --run --assets` trong web/. Thiếu tệp thì bản đồ dùng nền giấy có lưới;
+    # thêm tệp sau khi chạy thì phải khởi động lại dịch vụ web.
+    volumes:
+      - ../web/public/tiles:/app/public/tiles:ro
+      - ../web/public/basemaps-assets:/app/public/basemaps-assets:ro
     depends_on:
       api:
         condition: service_healthy
@@ -55,7 +61,9 @@ services:
     environment:
       POSTGRES_DB: cuunan
       POSTGRES_USER: cuunan
-      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:?đặt CUUNAN_DB_PASSWORD trong infra/.env (không commit)}
+      # Bắt buộc, nhưng chỉ kiểm khi db thật sự khởi động (db/require-password.sh). Không dùng ${…:?}:
+      # compose nội suy cả file trước khi lọc profile, nên thiếu biến sẽ làm hỏng cả lệnh demo.
+      POSTGRES_PASSWORD: ${CUUNAN_DB_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro

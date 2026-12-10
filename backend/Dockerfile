@@ -19,7 +19,12 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 # Dữ liệu demo TỔNG HỢP (kịch bản phát lại, lớp tham chiếu, bộ đệm LLM nếu đã làm nóng)
 COPY data /data
 
-RUN useradd --system --uid 10001 --home /app app && mkdir -p /state && chown app /state
+# Người dùng app ghi được /state (checkpoint, nhật ký) và thư mục bộ đệm LLM: /data thuộc root, nên nếu
+# không có bước này thì mỗi lần gọi LLM thành công sẽ lỗi PermissionError khi lưu bộ đệm.
+RUN useradd --system --uid 10001 --home /app app \
+ && mkdir -p /state /data/cache \
+ && chown app /state \
+ && chown -R app /data/cache
 USER app
 ENV PATH="/app/.venv/bin:$PATH" \
     CUUNAN_DATA_DIR=/data \

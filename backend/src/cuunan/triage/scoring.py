@@ -42,6 +42,7 @@ from cuunan.domain.enums import (
     WaterTrend,
 )
 from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, OUT_OF_AREA_VI, Incident, TriageDecision
+from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -53,6 +54,9 @@ CRITERIA_VI = {
     "I": "mức cô lập",
 }
 P2_MIN_U = 40.0
+# Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
+# và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
+LOW_CREDIBILITY = 0.25
 # Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
 # tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
 ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
@@ -247,6 +251,11 @@ def triage(
     if only_supplies:
         extra.append("R_CHI_NHU_YEU_PHAM")
     min_conf = min((r.extraction_confidence for r in i.requests), default=0.0)
+    # F10 T017 giữ lần xác nhận trong C khi lần gọi sau "chưa liên lạc được". Trước đó lần gọi không được đưa C về mức
+    # không có xác nhận, và ca không có luật tính mạng mà C thấp thì về người trực. Giữ đường người trực đó.
+    confirmation_unreachable = (
+        unreachable_after_confirmation(i) and i.credibility - W_CALLBACK < LOW_CREDIBILITY
+    )
 
     abstained = False
     why_abstain = ""
@@ -258,17 +267,25 @@ def triage(
         category = Priority.P1  # sàn P1: không bao giờ hạ tự động, kể cả khi có tin "đã an toàn"
     elif safe_only:
         category = Priority.P3
-    elif contradiction or min_conf < abstain_below_confidence or i.credibility < 0.25:
+    elif (
+        contradiction
+        or min_conf < abstain_below_confidence
+        or i.credibility < LOW_CREDIBILITY
+        or confirmation_unreachable
+    ):
         category, abstained = Priority.CHO_NGUOI_DUYET, True
-        why_abstain = (
-            (
+        if contradiction:
+            why_abstain = (
                 "tin nói đã an toàn nhưng cũng báo dấu hiệu nguy hiểm tính mạng, chưa rõ còn ai gặp nguy"
                 if safe_but_danger
                 else "có tin nói đã an toàn"
             )
-            if contradiction
-            else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
-        )
+        elif min_conf < abstain_below_confidence:
+            why_abstain = "độ tin cậy trích xuất thấp"
+        elif i.credibility < LOW_CREDIBILITY:
+            why_abstain = "độ tin cậy thấp"
+        else:
+            why_abstain = "lần gọi lại gần nhất không liên lạc được, chỉ còn lần xác nhận trước đó"
     elif help_cry:
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(HELP_CRY_RULE)
@@ -300,6 +317,9 @@ def triage(
         )
     elif i.location.resolution == LocationResolution.KHONG_RO:
         lines.append("Chưa xác định được vị trí: đã gửi mẫu hỏi vị trí.")
+    # Sau các dòng vị trí: lý do bị cắt ở 800 ký tự, dòng này không được đẩy dòng ngoài địa bàn ra ngoài.
+    if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
+        lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
 
     return TriageDecision(
         incident_id=i.incident_id,

@@ -18,6 +18,7 @@ from typing import Any
 from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import DecisionLogEntry
+from cuunan.ledger.redact import redact_payload
 
 GENESIS = "0" * 64
 
@@ -90,7 +91,9 @@ class DecisionLedger:
             actor_id=actor_id,
             action=action,
             incident_id=incident_id,
-            payload=payload or {},
+            # che SĐT, tên trong chữ tự do TRƯỚC khi băm (AC-F02-09); mọi dòng đi qua đây, kể cả dòng khép chuỗi và dòng
+            # mở chuỗi mới khi xoay (POL-011). Bản ghi luôn được ghi.
+            payload=redact_payload(payload or {}),
             ruleset_version=RULESET_VERSION,
             model_version=model_version,
             prev_hash=self.head,

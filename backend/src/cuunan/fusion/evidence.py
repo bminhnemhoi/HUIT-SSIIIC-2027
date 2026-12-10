@@ -13,13 +13,80 @@ ngập demo được đặt quanh chính các tâm xã mà sự vụ bám vào; 
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
+from enum import StrEnum
 
 from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
 from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedRequest, Incident
 from cuunan.geo.coords import FloodLayer, FloodZone
 
 W_BASE, W_INDEP, W_HAZARD, W_CONSIST, W_CALLBACK, W_CONTRA = 0.20, 0.30, 0.20, 0.15, 0.30, 0.30
+RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
+
+
+class VerificationStatus(StrEnum):
+    """Nhãn xác minh (F10 data-model mục 4). Không ai đặt tay: chỉ tính từ sổ bằng chứng."""
+
+    CHUA_XAC_MINH = "chua_xac_minh"
+    DA_XAC_MINH = "da_xac_minh"
+    GOI_LAI_BAO_SAI = "goi_lai_bao_sai"
+    DA_AN_TOAN = "da_an_toan"
+
+
+VERIFICATION_LABEL_VI: dict[VerificationStatus, str] = {
+    VerificationStatus.CHUA_XAC_MINH: "chưa xác minh",
+    VerificationStatus.DA_XAC_MINH: "đã xác minh bằng gọi lại",
+    VerificationStatus.GOI_LAI_BAO_SAI: "gọi lại báo sai thông tin",
+    VerificationStatus.DA_AN_TOAN: "gọi lại: đã an toàn",
+}
+_STATUS_OF = {
+    CallbackResult.XAC_NHAN: VerificationStatus.DA_XAC_MINH,
+    CallbackResult.SAI_THONG_TIN: VerificationStatus.GOI_LAI_BAO_SAI,
+    CallbackResult.DA_AN_TOAN: VerificationStatus.DA_AN_TOAN,
+}
+
+
+def latest_informative_callback(inc: Incident) -> EvidenceItem | None:
+    """Lần gọi lại có thông tin gần nhất THEO THỜI ĐIỂM GỌI (``at``), bỏ qua "chưa liên lạc được": gọi không được
+    không xóa lần xác nhận trước. Cùng thời điểm thì lần ghi sau thắng."""
+    calls = [
+        e
+        for e in inc.evidence
+        if e.type == EvidenceType.GOI_LAI
+        and e.callback_result not in (None, CallbackResult.CHUA_LIEN_LAC_DUOC)
+    ]
+    return max(reversed(calls), key=lambda e: e.at, default=None) if calls else None
+
+
+def unreachable_after_confirmation(inc: Incident) -> bool:
+    """Lần gọi lại gần nhất theo thời điểm là "chưa liên lạc được", và lần có thông tin trước đó là xác nhận.
+
+    C vẫn giữ lần xác nhận (F10 T017), nhưng xếp mức cần biết lần gọi mới nhất không gặp được ai (xem
+    ``triage.scoring``: ca không có luật tính mạng mà bỏ lần xác nhận thì C thấp vẫn về người trực)."""
+    calls = [e for e in inc.evidence if e.type == EvidenceType.GOI_LAI and e.callback_result is not None]
+    if not calls:
+        return False
+    newest = max(reversed(calls), key=lambda e: e.at)
+    confirmed = latest_informative_callback(inc)
+    return (
+        newest.callback_result == CallbackResult.CHUA_LIEN_LAC_DUOC
+        and confirmed is not None
+        and confirmed.callback_result == CallbackResult.XAC_NHAN
+    )
+
+
+def verification_status(inc: Incident) -> VerificationStatus:
+    last = latest_informative_callback(inc)
+    if last is None or last.callback_result is None:
+        return VerificationStatus.CHUA_XAC_MINH
+    return _STATUS_OF.get(last.callback_result, VerificationStatus.CHUA_XAC_MINH)
+
+
+def count_independent_sources(requests: Iterable[ExtractedRequest]) -> int:
+    """Số nguồn độc lập: khóa theo số liên lạc (đã băm), không có số thì theo mã tin; tin chia sẻ lại không tính
+    (AC-F10-11). Sự vụ chỉ có tin chia sẻ lại có 0 nguồn."""
+    return len({r.contact_ref or r.report_id for r in requests if not r.is_reshare})
 
 
 def evidence_for_report(
@@ -29,7 +96,8 @@ def evidence_for_report(
     out = [
         EvidenceItem(
             type=EvidenceType.BAO_CAO_DOC_LAP,
-            detail=f"Tin {req.report_id} qua {req.channel.value} ({req.sender_kind.value})",
+            detail=f"Tin {req.report_id} qua {req.channel.value} ({req.sender_kind.value})"
+            + (f", {RESHARE_NOTE}" if req.is_reshare else ""),
             source=f"kênh {req.channel.value}",
             at=req.received_at,
         )
@@ -100,11 +168,12 @@ def credibility(inc: Incident) -> tuple[float, dict[str, float]]:
     indep = 0.0 if n_sources <= 1 else (0.6 if n_sources == 2 else 1.0)
     hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP for e in ev) else 0.0
     consist = 1.0 if any(e.type == EvidenceType.NHAT_QUAN_NOI_TAI for e in ev) else 0.0
-    calls = [e.callback_result for e in ev if e.type == EvidenceType.GOI_LAI]
+    last = latest_informative_callback(inc)  # F10 T017: "chưa liên lạc được" không xóa lần xác nhận trước
     callback = 0.0
-    if calls:
-        last = calls[-1]
-        callback = {CallbackResult.XAC_NHAN: 1.0, CallbackResult.SAI_THONG_TIN: -1.0}.get(last, 0.0)  # type: ignore[arg-type]
+    if last is not None and last.callback_result is not None:
+        callback = {CallbackResult.XAC_NHAN: 1.0, CallbackResult.SAI_THONG_TIN: -1.0}.get(
+            last.callback_result, 0.0
+        )
     contra = 1.0 if any(e.type == EvidenceType.MAU_THUAN for e in ev) else 0.0
     parts = {
         "nguon_doc_lap": indep,

@@ -165,3 +165,48 @@ def test_citizen_message_ticket_format_and_automated_label():
         ticket_code="ABC234", contact_ref=None, channel=Channel.SMS, template_id="T", body_vi="x"
     )
     assert m.automated is True
+
+
+# --- F01 T013 (AC-F01-03, AC-F01-11): vùng hoạt động Đắk Lắk. Đã làm ở #46 (hợp đồng C2, geo/area.py), nên bỏ xfail.
+# Bản chốt khác bản nháp spec: validator không từ chối tọa độ ngoài địa bàn. geo/locate.py đặt ``Location.in_area``
+# bằng ``OperatingArea.contains``; tọa độ được giữ để người trực thấy, tin bị coi là thiếu vị trí (hỏi lại người dân)
+# và vị trí không dùng để điều đội. Chỉ tọa độ ngoài lãnh thổ Việt Nam mới bị validator chặn.
+def test_out_of_area_coordinates_flagged_with_ask_back():
+    from cuunan.geo.area import OperatingArea
+
+    # khung bao: vĩ độ nhỏ, kinh độ nhỏ, vĩ độ lớn, kinh độ lớn
+    area = OperatingArea(boxes=((12.15, 107.45, 13.75, 109.50),))
+    base = {
+        "report_id": "m1",
+        "channel": Channel.ZALO,
+        "received_at": T0,
+        "hazards": [Hazard.NUOC_DANG],
+        "extraction_confidence": 0.7,
+        "source": ResultSource.RULES,
+        "model_version": "t",
+    }
+    text = "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen"
+
+    def located(lat: float, lon: float) -> ExtractedRequest:
+        loc = {
+            "raw_text": text,
+            "lat": lat,
+            "lon": lon,
+            "resolution": LocationResolution.TOA_DO,
+            "confidence": 0.9,
+            "uncertainty_m": 50.0,
+            "in_area": area.contains(lat, lon),
+        }
+        return ExtractedRequest.model_validate({**base, "location": loc})
+
+    ha_noi = located(21.0285, 105.8542)
+    assert ha_noi.location.in_area is False
+    assert ha_noi.location.lat == 21.0285  # giữ ghim để người trực xác minh, không tự đoán vị trí khác
+    assert "location" in ha_noi.missing_fields  # hỏi lại người dân như khi chưa có vị trí
+    assert not ha_noi.location.usable
+    hoa_thinh = located(12.8896, 109.2570)
+    assert hoa_thinh.location.in_area is True
+    assert "location" not in hoa_thinh.missing_fields
+    assert hoa_thinh.location.usable
+    with pytest.raises(ValidationError, match="hỏi lại người dân"):
+        located(1.3521, 103.8198)  # ngoài lãnh thổ Việt Nam

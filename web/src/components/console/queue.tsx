@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { BellRingIcon, SearchIcon } from "lucide-react";
+import { BellRingIcon, MapPinXIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { isOutOfArea } from "@/components/map/geo";
 import { Input } from "@/components/ui/input";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDuration, fmtDurationLong, minutesBetween } from "@/lib/format";
-import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { CLOSED_STATES, HAZARD_VI, OUT_OF_AREA_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { Chip, PriorityBadge, SourceLabels } from "./marks";
 
 export type PriorityFilter = Priority | "none";
@@ -211,6 +212,7 @@ export function Queue({
           const closed = CLOSED_STATES.includes(r.state);
           const wait = closed ? null : minutesBetween(r.first_reported_at, now);
           const noLoc = r.location.resolution === "khong_ro" || r.location.lat == null;
+          const outOfArea = isOutOfArea(r.location);
           return (
             <li key={r.incident_id} id={`q-${r.incident_id}`} role="option" aria-selected={selected} data-id={r.incident_id}>
               <button
@@ -244,7 +246,13 @@ export function Queue({
                   {!closed && <Chip tone="quiet">{STATE_VI[r.state]}</Chip>}
                   {pending.has(r.incident_id) && <Chip tone="warn">chờ duyệt</Chip>}
                   {overdue.has(r.incident_id) && !closed && <Chip tone="danger">P1 quá hạn</Chip>}
-                  {noLoc && <Chip tone="warn">thiếu vị trí</Chip>}
+                  {outOfArea ? (
+                    <Chip tone="warn">
+                      <MapPinXIcon className="size-3" aria-hidden /> {OUT_OF_AREA_VI}
+                    </Chip>
+                  ) : (
+                    noLoc && <Chip tone="warn">thiếu vị trí</Chip>
+                  )}
                   {r.reports > 1 && <Chip tone="info">đã gộp {r.reports} tin</Chip>}
                   <SourceLabels sources={r.result_sources} />
                 </span>

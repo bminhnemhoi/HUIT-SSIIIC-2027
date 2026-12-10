@@ -1,14 +1,15 @@
 "use client";
 
 import { cn } from "cn";
-import { ClipboardCopyIcon, FileDownIcon, Loader2Icon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
+import { ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { describeError } from "@/lib/api/client";
+import { CAP_ROLES } from "@/lib/api/commands";
 import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDateTime, fmtDuration, fmtFull, shortHash } from "@/lib/format";
+import { roleLabel, useIdentity } from "@/lib/identity";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip } from "./marks";
@@ -73,15 +74,19 @@ function Numbers({ n }: { n: SitrepNumbers }) {
 
 function SitrepSection() {
   const q = useSitrep();
+  const identity = useIdentity();
+  const canCap = CAP_ROLES.includes(identity.role);
   const [busy, setBusy] = useState(false);
+  // Lỗi tải CAP (403 của lá chắn chính sách) hiện ngay dưới nút, không chỉ trong thông báo nổi rồi biến mất.
+  const [capError, setCapError] = useState<unknown>(null);
   const cap = async () => {
     setBusy(true);
+    setCapError(null);
     try {
-      await downloadCap();
+      await downloadCap(identity);
       toast.success("Đã tải tệp CAP 1.2 về máy");
     } catch (err) {
-      const e = describeError(err);
-      toast.error(e.title, { description: e.lines.join(" ") });
+      setCapError(err);
     } finally {
       setBusy(false);
     }
@@ -110,12 +115,30 @@ function SitrepSection() {
           >
             <ClipboardCopyIcon aria-hidden /> Sao chép
           </Button>
-          <Button size="sm" onClick={cap} disabled={busy}>
+          <Button size="sm" onClick={cap} disabled={busy || !canCap} aria-describedby={canCap ? undefined : "cap-role"}>
             {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
             Tải CAP 1.2 (XML)
           </Button>
         </div>
       </div>
+      {!canCap && (
+        <p id="cap-role" className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+          <span>
+            <LockIcon className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
+            Chỉ người chỉ huy được tải CAP. Bạn đang là {roleLabel(identity.role)}; đổi vai trò demo ở thanh trên. Backend
+            vẫn là nơi quyết quyền:
+          </span>
+          <button
+            type="button"
+            className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
+            disabled={busy}
+            onClick={cap}
+          >
+            gửi thử với vai trò hiện tại để xem lá chắn chính sách
+          </button>
+        </p>
+      )}
+      <ErrorNotice error={capError} />
       <ErrorNotice error={q.error} />
       {q.isPending && <div className="h-64 animate-pulse rounded-md bg-secondary" />}
       {q.data && (
