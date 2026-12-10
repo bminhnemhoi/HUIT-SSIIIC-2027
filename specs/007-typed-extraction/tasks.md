@@ -1,0 +1,305 @@
+---
+description: "Danh sách việc của F07 — Trích xuất có kiểu bằng mô hình ngôn ngữ, có bộ đệm"
+---
+
+# Tasks: F07 — Trích xuất có kiểu bằng mô hình ngôn ngữ, có bộ đệm
+
+**Đầu vào (Input)**: `specs/007-typed-extraction/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt. Việc
+ghi "khóa hành vi đã có" là kiểm thử cho hành vi mã đã làm đúng: được phép xanh ngay, mô tả PR phải ghi rõ điều đó.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
+Việc đã xong được ghi `[x]` kèm bằng chứng đọc từ mã ở commit `f79e2cc`.
+
+## Định dạng dòng việc
+
+```text
+- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện xong kiểm được
+- [x] T001 [US1] [GĐ0] [Vai C] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp hoặc tên kiểm thử
+```
+
+Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
+định tuyến; E dữ liệu, QA, trình phát lại. Người cụ thể do Vai A phân.
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: lấy mốc phát lại S1 chỉ bằng quy tắc để so với bộ đệm sau này.
+
+- [ ] T001 [GĐ0] [Vai E] [~0.5h] Ghi số đo phát lại S1 chỉ bằng quy tắc làm mốc so sánh — specs/007-typed-extraction/research.md — DoD: bảng R-07 có p1_recall, incident_p1_recall, extraction_sources, ngày và commit; ghi rõ "tập phát triển"
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: không có việc nền tảng. Khung trích xuất (lược đồ hẹp, client cục bộ và đám mây, bộ đệm JSON, nhãn nguồn, lưới
+an toàn, dự phòng quy tắc) đã có ở `backend/src/cuunan/extraction/`; các việc đã xong ghi ở từng phase.
+
+---
+
+## Phase 3: User Story 1 — Demo ngoại tuyến bằng kết quả lưu sẵn có nhãn [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: 77 tin S1 chạy OFFLINE từ bộ đệm với nhãn `cached` và mã mô hình; bộ đệm không trả kết quả cũ khi lời nhắc đổi;
+tệp hỏng không làm sập máy chủ.
+
+**Kiểm thử độc lập**: chặn mọi kết nối mạng, nạp tệp bộ đệm S1, phát lại 77 tin, đếm nhãn và đo thời gian.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T002 [US1] [GĐ0] [Vai C] [~1h] Kiểm thử bộ đệm trả live ở lần đầu và cached ở lần sau với đúng một lời gọi — backend/tests/test_extraction_service.py — bằng chứng: backend/tests/test_extraction_service.py::test_live_then_cached
+- [ ] T003 [P] [US1] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F07-06 khóa bộ đệm đổi khi nội dung lời nhắc hoặc lược đồ đổi, và dấu vân tay ghim theo số phiên bản lời nhắc — backend/tests/test_extraction_service.py — DoD: test_cache_key_changes_with_prompt_or_schema và test_prompt_fingerprint_pinned đỏ trên mã hiện tại
+- [ ] T004 [P] [US1] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F07-07 cho tệp bộ đệm ghi dở, mục sai lược đồ và ghi nguyên tử — backend/tests/test_llm_cache.py (mới) — DoD: test_truncated_cache_file_starts_empty_with_warning, test_invalid_entry_is_cache_miss, test_put_leaves_no_partial_file đỏ trên mã hiện tại
+- [ ] T005 [P] [US1] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F07-01 và AC-F07-05 phát lại 77 tin S1 từ tệp bộ đệm khi mọi kết nối mạng bị chặn — backend/tests/test_llm_cache_s1.py (mới) — DoD: test_s1_replay_all_cached_offline (77/77 cached, 0 lời gọi, mã mô hình trong mỗi kết quả, recall P1 không thấp hơn chỉ quy tắc) và test_cached_extract_under_100ms đỏ vì chưa có tệp bộ đệm
+- [ ] T006 [P] [US1] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử AC-F07-08 nhãn nguồn và mã mô hình trên chi tiết sự vụ, mô hình ghim trên tình trạng hệ thống — backend/tests/test_api.py — DoD: test_incident_detail_has_source_and_model_version xanh (khóa hành vi đã có), test_health_shows_pinned_model đỏ
+
+### Cài đặt
+
+- [ ] T007 [US1] [GĐ0] [Vai C] [~1h] Đưa dấu vân tay nội dung lời nhắc và lược đồ vào khóa bộ đệm — backend/src/cuunan/extraction/llm.py — DoD: T003 xanh; test_live_then_cached vẫn xanh; làm trước T010
+- [ ] T008 [US1] [GĐ0] [Vai B] [~1h] Bộ đệm coi tệp hỏng và mục sai lược đồ là chưa có, ghi qua tệp tạm rồi đổi tên — backend/src/cuunan/extraction/llm.py — DoD: T004 xanh; cảnh báo ghi qua logging; làm sau T007 (cùng tệp)
+- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thêm mô hình đang ghim vào tình trạng hệ thống — backend/src/cuunan/api/main.py — DoD: T006 xanh; khóa llm_model đúng contracts/api-health-and-detail.md
+- [ ] T010 [US1] [GĐ0] [Vai E] [~2h] Làm nóng bộ đệm 77 tin S1 trên laptop demo bằng mô hình ghim, ghi tên và digest, đưa tệp vào kho sau khi Vai A duyệt — data/cache/llm_cache.json (mới) — DoD: T005 xanh trên laptop demo và CI; ollama_model mặc định trong backend/src/cuunan/config.py bằng đúng mô hình đã làm nóng; tệp chỉ chứa kết quả của dữ liệu tổng hợp; bảng R-04 của research.md đã điền
+
+**Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 4: User Story 2 — Một hai tin trực tiếp bằng mô hình cục bộ, đầu ra sai không vào kho [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: tin gõ trực tiếp chạy bằng mô hình cục bộ, có lưới an toàn; đầu ra sai không vào kho; mô hình một mình không
+làm mất P1 (lỗi an toàn, làm đầu tiên).
+
+**Kiểm thử độc lập**: mô hình giả trả đầu ra dựng sẵn qua cả luồng tiếp nhận; bộ 21 ca bằng mô hình thật trên laptop demo.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T011 [US2] [GĐ0] [Vai C] [~1h] Kiểm thử lưới an toàn bù nhóm trẻ sơ sinh mà mô hình bỏ sót — backend/tests/test_extraction_service.py — bằng chứng: backend/tests/test_extraction_service.py::test_rules_safety_net_adds_newborn_llm_missed
+- [x] T012 [US2] [GĐ0] [Vai C] [~1h] Kiểm thử mô hình lỗi thì rơi về quy tắc với nhãn rules — backend/tests/test_extraction_service.py — bằng chứng: backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules
+- [x] T013 [US2] [GĐ0] [Vai C] [~0.5h] Kiểm thử phiếu có kiểu cấm trường lạ — backend/tests/test_models.py — bằng chứng: backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden
+- [ ] T014 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F07-11 mô hình một mình không làm mất P1 qua cờ đã an toàn, cờ chia sẻ lại, nước rút hoặc không rõ, số người trống — backend/tests/test_extraction_service.py — DoD: test_llm_cannot_downgrade_life_case tham số hóa 5 ca, gọi triage và kiểm P1; đỏ trên mã hiện tại ở các ca đã an toàn, chia sẻ lại, nước rút
+- [ ] T015 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F07-10 và AC-F07-02 cho đầu ra thừa trường mức ưu tiên, đầu ra sai kiểu và tin có câu lệnh chèn đi hết luồng tiếp nhận — backend/tests/test_center_flow.py — DoD: test_llm_extra_priority_field_falls_back_to_rules và test_prompt_injection_text_does_not_set_priority có nhãn rules và đúng một bản ghi EXTRACT ghi lỗi (khóa hành vi đã có)
+- [ ] T016 [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F07-09 tin không dấu, teencode, tên huyện cũ với mô hình giả bỏ sót nhóm nằm liệt — backend/tests/test_center_flow.py — DoD: test_field_message_live_with_safety_net có nhãn live, người già và nằm liệt, nước dâng và mắc kẹt, xã mới kèm tên cũ, P1 (khóa hành vi đã có); làm sau T015 (cùng tệp)
+
+### Cài đặt
+
+- [ ] T017 [US2] [GĐ0] [Vai C] [~1.5h] Hợp nhất kết quả mô hình với quy tắc theo chiều an toàn cho cờ đã an toàn, cờ chia sẻ lại, xu hướng nước, số người và trả danh sách bất đồng — backend/src/cuunan/extraction/service.py — DoD: T014 xanh; T016 và backend/tests/test_replay.py::test_s1_scenario_safety_bar vẫn xanh; đúng bảng R-01 của research.md; chỉ sửa khối data hoặc thêm hàm hợp nhất riêng, không đụng lời gọi locate() mà nhánh feat/goong-geo (đang làm) cũng sửa
+- [ ] T018 [US2] [GĐ0] [Vai B] [~0.5h] Ghi bất đồng giữa mô hình và quy tắc vào payload bản ghi EXTRACT — backend/src/cuunan/service/center.py — DoD: T014 kiểm thêm khóa disagreements trong payload; test_ledger_has_one_entry_per_transition vẫn xanh; payload không có văn bản tin
+- [ ] T019 [US2] [GĐ0] [Vai E] [~1h] Chạy 21 ca bộ ca tiếp nhận bằng mô hình ghim trên laptop demo và lưu tệp kết quả — eval/results/2026-12-11-mo-hinh-cuc-bo.md (mới) — DoD: tệp có tên mô hình, ngày, số ca đạt bộ chấm, danh sách ca hỏng hoặc rơi về rules, câu "Số trên tập phát triển; không dùng làm kết quả"
+- [ ] T020 [US2] [GĐ0] [Vai E] [~0.5h] Diễn tập 2 tin gõ trực tiếp trên laptop demo bằng mô hình ghim, ghi thời gian từng tin và thời gian bàn trực đứng — specs/007-typed-extraction/quickstart.md — DoD: tin của AC-F07-09 ra nhãn live và P1; thời gian trả lời và thời gian bàn trực đứng ghi vào bảng R-04 với nhãn Đã đo; báo Vai A để chốt mô hình nếu bàn trực đứng quá lâu
+
+**Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 5: User Story 3 — Không lời gọi ra ngoài khi OFFLINE, số điện thoại không rời máy [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: chứng minh bằng nội dung gửi đi, không chỉ đếm lời gọi.
+
+**Kiểm thử độc lập**: client nước ngoài giả ghi lại văn bản nhận được, chạy qua cả luồng tiếp nhận.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [x] T021 [US3] [GĐ0] [Vai B] [~1h] Kiểm thử không gọi nhà cung cấp nước ngoài khi OFFLINE — backend/tests/test_extraction_service.py — bằng chứng: backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline
+- [x] T022 [US3] [GĐ0] [Vai B] [~0.5h] Kiểm thử POL-003 chặn số di động chưa che và cho qua văn bản đã che — backend/tests/policy/test_pol_003_cloud_pii.py — bằng chứng: backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked, backend/tests/policy/test_pol_003_cloud_pii.py::test_masked_text_allowed
+- [ ] T023 [US3] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F07-14 bắt văn bản gửi tới client nước ngoài qua cả luồng tiếp nhận và ca văn bản còn số bị POL-003 chặn — backend/tests/test_llm_providers.py (mới) — DoD: test_cloud_payload_has_no_phone_digits và test_unmasked_text_blocked_falls_back_to_rules xanh trên mã hiện tại (khóa hành vi đã có); không cần gói đám mây tùy chọn
+
+### Cài đặt
+
+Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/src/cuunan/extraction/service.py:170-182`); T023 khóa lại.
+
+---
+
+## Phase 6: User Story 4 — Che họ tên và thêm nhà cung cấp mô hình chỉ cho dữ liệu tổng hợp [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: họ tên không rời máy; nhà cung cấp tương thích OpenAI chỉ cho dữ liệu tổng hợp; "cục bộ" xác định theo địa chỉ.
+
+**Kiểm thử độc lập**: lớp vận chuyển giả `httpx.MockTransport` ghi lại nội dung và địa chỉ được gọi.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T024 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-03 nội dung gửi đi không chứa họ tên và số điện thoại, bắt ở lớp vận chuyển giả lập — backend/tests/test_llm_providers.py — DoD: test_cloud_payload_has_no_name_or_phone đỏ cho tới khi có T027
+- [ ] T025 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-15 nhà cung cấp tương thích OpenAI đi qua che, POL-003, OFFLINE, bộ đệm và chỉ tạo khi có cờ dữ liệu tổng hợp — backend/tests/test_llm_providers.py — DoD: test_openai_compatible_requires_synthetic_flag, test_openai_compatible_blocked_offline, test_cloud_parse_error_falls_back_to_rules đỏ
+- [ ] T026 [US4] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F07-16 địa chỉ máy chủ không phải máy hay mạng nội bộ bị coi là nước ngoài — backend/tests/test_llm_providers.py — DoD: test_non_local_endpoint_treated_as_foreign đỏ
+
+### Cài đặt
+
+- [ ] T027 [US4] [GĐ1] [Vai B] [~1.5h] Gọi bộ che họ tên của F06 trước lời gọi ra nước ngoài và trước POL-003 — backend/src/cuunan/extraction/service.py — DoD: T024 xanh; phụ thuộc bộ che tên của F06 (User Story 4 của spec F06)
+- [ ] T028 [US4] [GĐ1] [Vai B] [~3h] Thêm client tương thích OpenAI bằng httpx với đầu ra có cấu trúc, mặc định tắt, chỉ tạo khi có cờ dữ liệu tổng hợp — backend/src/cuunan/extraction/llm.py — DoD: T025 phần nhà cung cấp xanh; thêm cấu hình ở backend/src/cuunan/config.py; không thêm gói mới
+- [ ] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh
+- [ ] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh
+- [ ] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới
+
+---
+
+## Phase 7: User Story 5 — Đo F1 từng trường trên tập giữ riêng [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: F1 từng trường và độ chênh khi biến đổi tin, cột mô hình cạnh cột chỉ quy tắc, trên tập giữ riêng của F24.
+
+**Kiểm thử độc lập**: bộ tính F1 trên vài ca tự dựng có đáp án biết trước.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T032 [US5] [GĐ1] [Vai C] [~1h] Viết kiểm thử bộ tính F1 từng trường và bộ sinh biến đổi trên ca tự dựng có đáp án biết trước — backend/tests/test_field_f1.py (mới) — DoD: test_field_f1_known_answers, test_variant_gap_reported, test_variants_are_deterministic đỏ
+
+### Cài đặt
+
+- [ ] T033 [US5] [GĐ1] [Vai C] [~2h] Viết bộ tính F1 từng trường và độ chênh, có cột mô hình và cột chỉ quy tắc — backend/src/cuunan/replay/field_f1.py (mới) — DoD: test_field_f1_known_answers và test_variant_gap_reported xanh
+- [ ] T034 [US5] [GĐ1] [Vai E] [~3h] Gán đáp án từng trường cho 21 ca phát triển và gửi định dạng nhãn cho tập giữ riêng của F24 — eval/cases/tiep-nhan.yaml — DoD: mỗi ca có đáp án cho 7 trường; người gán thứ hai rà ít nhất 5 ca
+- [ ] T035 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh bản biến đổi tất định (bỏ dấu, teencode, tên xã cũ) cho tập giữ riêng — backend/src/cuunan/replay/variants.py (mới) — DoD: test_variants_are_deterministic xanh
+- [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo
+
+---
+
+## Phase 8: User Story 6 — Cổng mô hình bền: thử lại, chuyển người xem, mô hình nhỏ và lớn, nguồn gốc từng trường [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: phương án C cho đầu ra sai; chuyển mô hình lớn chỉ ở ONLINE; không treo bàn trực khi mô hình chậm; nguồn gốc
+từng trường; gợi ý địa chỉ phải có căn cứ.
+
+**Kiểm thử độc lập**: mô hình giả lỗi theo kịch bản, mô hình giả chậm, mô hình giả trả giá trị không có căn cứ.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T037 [US6] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F07-18 thử lại tối đa 2 lần rồi trả tín hiệu cần người xem — backend/tests/test_extraction_service.py — DoD: test_invalid_output_retried_twice_then_review_signal đỏ
+- [ ] T038 [US6] [GĐ1] [Vai C] [~0.5h] Viết kiểm thử AC-F07-19 chỉ chuyển lên mô hình lớn ở ONLINE — backend/tests/test_extraction_service.py — DoD: test_escalates_to_large_only_online xanh (khóa hành vi đã có); làm sau T037 (cùng tệp)
+- [ ] T039 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-20 luồng sự kiện và thao tác duyệt không bị chặn khi mô hình chậm 5 giây — backend/tests/test_center_flow.py — DoD: test_console_not_blocked_by_slow_llm chạy ingest với mô hình giả chậm ở một luồng, đo store.events_since() và center.review() ở luồng khác ≤ 1 s, đỏ trên mã hiện tại (không chỉ đo center.queue() vì hàm này không lấy khóa)
+- [ ] T040 [US6] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F07-21 và AC-F07-22 nguồn gốc từng trường và đoạn địa chỉ không có căn cứ — backend/tests/test_extraction_service.py — DoD: test_model_only_value_flagged, test_ungrounded_address_hint_dropped đỏ; làm sau T038 (cùng tệp)
+
+### Cài đặt
+
+- [ ] T041 [US6] [GĐ1] [Vai C] [~2h] Thử lại tối đa 2 lần và trả tín hiệu cần người xem cho supervisor theo phương án C — backend/src/cuunan/extraction/service.py — DoD: T037 xanh; F03 đọc tín hiệu (phối hợp PR #7)
+- [ ] T042 [US6] [GĐ1] [Vai E] [~1h] Báo tỷ lệ tin chuyển lên mô hình lớn trong báo cáo phát lại — backend/src/cuunan/replay/cli.py — DoD: T038 xanh; báo cáo JSON có escalation_rate
+- [ ] T043 [US6] [GĐ1] [Vai B] [~3h] Gọi mô hình ngoài khóa kho sự vụ trong luồng tiếp nhận, phối hợp F03 — backend/src/cuunan/service/center.py — DoD: T039 xanh; test_ledger_has_one_entry_per_transition vẫn xanh
+- [ ] T044 [US6] [GĐ1] [Vai C] [~2h] Ghi nguồn gốc từng trường và đánh dấu giá trị chỉ do mô hình — backend/src/cuunan/extraction/service.py — DoD: test_model_only_value_flagged xanh; payload EXTRACT có provenance chỉ gồm tên trường và nguồn
+- [ ] T045 [US6] [GĐ1] [Vai D] [~2h] Hiện nguồn gốc trường và dấu chỉ do mô hình trên chi tiết sự vụ — web/src/components/console/incident-detail.tsx — DoD: web/e2e/smoke.spec.ts có bước kiểm dấu; chuỗi tiếng Việt có dấu; phối hợp F12
+- [ ] T046 [US6] [GĐ1] [Vai C] [~1h] Bỏ đoạn địa chỉ mô hình chép ra khi không có căn cứ trong văn bản tin trước khi định vị — backend/src/cuunan/extraction/service.py — DoD: test_ungrounded_address_hint_dropped xanh; chỉ bỏ đoạn do mô hình chép ra, giữ ô địa chỉ người dân gõ (msg.address_hint của nhánh feat/goong-geo); làm sau khi nhánh đó gộp
+- [ ] T047 [US6] [GĐ1] [Vai E] [~0.5h] Sửa cờ làm nóng bộ đệm của trình phát lại đang khai mà không có tác dụng — backend/src/cuunan/replay/cli.py — DoD: test_warm_cache_flag_requires_provider trong backend/tests/test_llm_cache_s1.py xanh
+
+---
+
+## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T048 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo AI cho F07 GĐ0, mô hình dùng làm nóng bộ đệm và giấy phép trọng số mô hình — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 ghi mô hình và digest, giấy phép đối chiếu thẻ mô hình, không thêm gói mới
+- [ ] T049 [GĐ0] [Vai E] [~1h] Chạy kiểm chứng quickstart ở chế độ OFFLINE trên laptop demo, rút mạng — specs/007-typed-extraction/quickstart.md — DoD: bước 1 và 4 đạt; tình trạng hệ thống hiện đúng mô hình đã làm nóng và số mục khớp R-04
+- [ ] T050 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau khối GĐ0 — specs/007-typed-extraction/spec.md — DoD: mỗi AC đổi trạng thái có bằng chứng kiểm thử; python tools/check_specs.py --strict specs/007-typed-extraction không lỗi
+
+---
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Thứ tự làm: lỗi an toàn trước, rồi khóa bộ đệm, làm nóng S1, kiểm thử S1, sau cùng là các kiểm thử khóa hành vi.
+
+- T014 · Vai C · ~1h · kiểm thử mô hình không làm mất P1 (lỗi an toàn)
+- T017 · Vai C · ~1.5h · hợp nhất theo chiều an toàn
+- T018 · Vai B · ~0.5h · bất đồng vào bản ghi EXTRACT
+- T003 · Vai C · ~1h · kiểm thử dấu vân tay khóa bộ đệm
+- T007 · Vai C · ~1h · dấu vân tay vào khóa (trước khi làm nóng)
+- T004 · Vai B · ~1h · kiểm thử bộ đệm hỏng
+- T008 · Vai B · ~1h · bộ đệm bền, ghi nguyên tử
+- T001 · Vai E · ~0.5h · mốc phát lại chỉ quy tắc
+- T005 · Vai C · ~1h · kiểm thử 77 tin S1 cached khi chặn mạng
+- T010 · Vai E · ~2h · làm nóng và đưa tệp bộ đệm S1 vào kho (Vai A duyệt)
+- T006 · Vai B · ~0.5h · kiểm thử nhãn nguồn và mô hình ghim
+- T009 · Vai B · ~0.5h · mô hình ghim trên tình trạng hệ thống
+- T023 · Vai B · ~1h · kiểm thử nội dung gửi đi không có số
+- T015 · Vai C · ~1h · kiểm thử trường thừa và câu lệnh chèn
+- T016 · Vai E · ~0.5h · kiểm thử tin thực địa với lưới an toàn
+- T019 · Vai E · ~1h · 21 ca bằng mô hình ghim
+- T020 · Vai E · ~0.5h · diễn tập 2 tin trực tiếp, đo thời gian bàn trực đứng
+- T048 · Vai A · ~0.5h · khai báo AI
+- T049 · Vai E · ~1h · quickstart OFFLINE
+- T050 · Vai C · ~0.5h · cập nhật Hiện trạng
+
+Nếu thiếu giờ: T015, T016 (khóa hành vi đã có) được đổi nhãn sang [GĐ1] và chuyển khối. T003 và T007 chỉ được hoãn nếu Vai
+A chấp nhận cam kết "không sửa lời nhắc hay lược đồ sau khi làm nóng" (ghi vào R-04); khi làm ở GĐ1 thì phải làm nóng lại.
+T014, T017, T010, T005 không được hoãn.
+
+### GĐ1 (13/12 → 07/01)
+
+- T024 · Vai B · ~1h · kiểm thử che họ tên và số
+- T025 · Vai B · ~1h · kiểm thử client tương thích OpenAI
+- T026 · Vai B · ~0.5h · kiểm thử phân loại cục bộ theo địa chỉ
+- T027 · Vai B · ~1.5h · gọi bộ che họ tên của F06
+- T028 · Vai B · ~3h · client tương thích OpenAI
+- T029 · Vai B · ~1h · phân loại cục bộ theo địa chỉ
+- T030 · Vai B · ~0.5h · bắt lỗi phân tích client đám mây
+- T031 · Vai A · ~0.5h · khai báo AI cho nhà cung cấp mới
+- T032 · Vai C · ~1h · kiểm thử F1 từng trường
+- T033 · Vai C · ~2h · bộ tính F1 từng trường
+- T034 · Vai E · ~3h · đáp án từng trường
+- T035 · Vai E · ~2h · bộ sinh biến đổi
+- T036 · Vai C · ~2h · đo trên tập giữ riêng
+- T037 · Vai C · ~1h · kiểm thử thử lại và tín hiệu cần người xem
+- T038 · Vai C · ~0.5h · kiểm thử chuyển mô hình lớn
+- T039 · Vai B · ~1h · kiểm thử không chặn bàn trực
+- T040 · Vai C · ~1h · kiểm thử nguồn gốc và địa chỉ có căn cứ
+- T041 · Vai C · ~2h · thử lại và tín hiệu cần người xem
+- T042 · Vai E · ~1h · tỷ lệ chuyển mô hình lớn
+- T043 · Vai B · ~3h · gọi mô hình ngoài khóa kho
+- T044 · Vai C · ~2h · nguồn gốc từng trường
+- T045 · Vai D · ~2h · hiện nguồn gốc trên bàn trực
+- T046 · Vai C · ~1h · bỏ gợi ý địa chỉ không có căn cứ
+- T047 · Vai E · ~0.5h · sửa cờ làm nóng bộ đệm
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F07-01 | `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T002, T005, T010 |
+| AC-F07-02 | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules` | T012, T015, T041 |
+| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` | T024, T027 |
+| AC-F07-04 | `backend/tests/test_field_f1.py::test_field_f1_known_answers` | T032, T033, T034, T036 |
+| AC-F07-05 | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline` | T001, T005, T010 |
+| AC-F07-06 | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema` | T003, T007 |
+| AC-F07-07 | `backend/tests/test_llm_cache.py::test_truncated_cache_file_starts_empty_with_warning` | T004, T008 |
+| AC-F07-08 | `backend/tests/test_api.py::test_health_shows_pinned_model` | T006, T009 |
+| AC-F07-09 | `backend/tests/test_center_flow.py::test_field_message_live_with_safety_net` | T016, T017, T020 |
+| AC-F07-10 | `backend/tests/test_center_flow.py::test_prompt_injection_text_does_not_set_priority`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` | T013, T015 |
+| AC-F07-11 | `backend/tests/test_extraction_service.py::test_llm_cannot_downgrade_life_case` | T014, T017, T018 |
+| AC-F07-12 | `eval/cases/tiep-nhan.yaml#02` (cột Ollama của `eval/promptfooconfig.yaml`) | T019 |
+| AC-F07-13 | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` | T021 |
+| AC-F07-14 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_phone_digits`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` | T022, T023 |
+| AC-F07-15 | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag` | T025, T028, T030 |
+| AC-F07-16 | `backend/tests/test_llm_providers.py::test_non_local_endpoint_treated_as_foreign` | T026, T029 |
+| AC-F07-17 | `backend/tests/test_field_f1.py::test_variant_gap_reported` | T032, T035, T036 |
+| AC-F07-18 | `backend/tests/test_extraction_service.py::test_invalid_output_retried_twice_then_review_signal` | T037, T041 |
+| AC-F07-19 | `backend/tests/test_extraction_service.py::test_escalates_to_large_only_online` | T038, T042 |
+| AC-F07-20 | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` | T020, T039, T043 |
+| AC-F07-21 | `backend/tests/test_extraction_service.py::test_model_only_value_flagged`; `web/e2e/smoke.spec.ts` | T040, T044, T045 |
+| AC-F07-22 | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | T040, T046 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1**: T001 chạy trước T010 để có mốc so sánh.
+- **User Story 1**: T007 phải xong trước T010 (khóa đổi thì bộ đệm cũ mất); T008 sau T007 (cùng tệp); T010 cần laptop demo có
+  mô hình ghim và Vai A duyệt tệp.
+- **User Story 2**: T014 → T017 → T018; T017 không chặn T010 (bộ đệm lưu `LlmFields` trước bước hợp nhất) nhưng phải xong
+  trước T019, T020. F06 (dạng đã gấp) và F08 (định vị) đã có trong mã.
+- **User Story 3**: không phụ thuộc việc khác.
+- **User Story 4**: T027 phụ thuộc bộ che họ tên của F06 (GĐ1); T028 trước T030.
+- **User Story 5**: T034 và tập giữ riêng của F24 trước T036.
+- **User Story 6**: T041 phối hợp F03 (PR #7, câu hỏi 1); T043 phối hợp F03 (spec F03 chưa có tiêu chí không chặn bàn trực; AC-F07-20 do F07 đặt); T046 sau khi
+  nhánh tích hợp địa chỉ trực tuyến gộp hoặc có phối hợp; T045 phối hợp F12.
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+T003 (test_extraction_service.py), T004 (test_llm_cache.py), T005 (test_llm_cache_s1.py), T006 (test_api.py) khác tệp, chạy cùng lúc được.
+T014 (test_extraction_service.py) và T015 (test_center_flow.py) chạy cùng lúc được.
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. Làm hết khối "Trước 16:00 11/12" theo thứ tự ở trên, mỗi việc ≤ 4h, commit nhỏ. Lỗi an toàn (T014, T017) làm đầu tiên.
+2. Máy phát triển thiếu bộ nhớ: T010, T019, T020, T049 làm trên laptop demo; kiểm thử chạy trong CI.
+3. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2), ưu tiên T041 và T043 cùng F03.
+4. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Chạy `python tools/check_specs.py --strict specs/007-typed-extraction` trước khi mở pull request.
