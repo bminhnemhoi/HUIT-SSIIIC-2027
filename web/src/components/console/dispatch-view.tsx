@@ -13,7 +13,7 @@ import { useDecidePlan, useIncidents, usePlans, useProposeDispatch, useTeams } f
 import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { PLAN_STATUS_VI, canDecide, noOrderSummaryVi, planP1Alerts, planStatus, splitPlans } from "@/lib/plans";
+import { canDecide, noOrderSummaryVi, planP1Alerts, planStatus, planStatusVi, splitPlans } from "@/lib/plans";
 import { SKILL_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
@@ -93,7 +93,7 @@ export function DispatchView() {
               {latestEmpty && (
                 <p className="mt-1 max-w-[70ch]">
                   Lần đề xuất gần nhất (<time className="tabular">{fmtDateTime(latestEmpty.created_at)}</time>) không có
-                  lệnh: {noOrderSummaryVi(latestEmpty, priorityOf)}. Chi tiết ở “Lịch sử phương án” bên dưới.
+                  lệnh: {lowerFirst(noOrderSummaryVi(latestEmpty, priorityOf))}. Chi tiết ở “Lịch sử phương án” bên dưới.
                 </p>
               )}
             </div>
@@ -121,13 +121,14 @@ export function DispatchView() {
                   <tbody>
                     {history.map((p) => {
                       const status = planStatus(p);
+                      const label = planStatusVi(p);
                       return (
                         <Fragment key={p.plan_id}>
                           <tr className="border-t border-rule first:border-t-0">
                             <td className="px-3 py-1.5 font-mono text-xs">{p.plan_id}</td>
                             <td className="px-3 py-1.5 tabular">{fmtDateTime(p.created_at)}</td>
                             <td className="px-3 py-1.5">
-                              <Chip tone={PLAN_STATUS_VI[status].tone}>{PLAN_STATUS_VI[status].text}</Chip>
+                              <Chip tone={label.tone}>{label.text}</Chip>
                             </td>
                             <td className="px-3 py-1.5 tabular">{p.assignments.length}</td>
                             <td className="px-3 py-1.5 text-xs">
@@ -205,7 +206,7 @@ function PlanCard({
         <h2 id={`plan-${plan.plan_id}`} className="text-[0.9375rem] font-semibold">
           Phương án <span className="font-mono text-[0.8125rem]">{plan.plan_id}</span>
         </h2>
-        <Chip tone={PLAN_STATUS_VI[planStatus(plan)].tone}>{PLAN_STATUS_VI[planStatus(plan)].text}</Chip>
+        <Chip tone={planStatusVi(plan).tone}>{planStatusVi(plan).text}</Chip>
         <span className="ml-auto text-xs text-ink-soft">
           Lập lúc <time className="tabular">{fmtDateTime(plan.created_at)}</time> · solver{" "}
           <span className="font-mono text-ink">{plan.solver}</span>{" "}
@@ -505,4 +506,9 @@ function TeamsPanel({ teams, loading, incidents }: { teams: Team[]; loading: boo
       <p className="mt-2 text-xs text-ink-soft">Đội và tọa độ căn cứ là dữ liệu tổng hợp cho demo, không đại diện đơn vị thật.</p>
     </aside>
   );
+}
+
+/** Chữ đầu viết thường, cho câu tóm tắt đứng sau dấu hai chấm. */
+function lowerFirst(s: string): string {
+  return s.charAt(0).toLocaleLowerCase("vi") + s.slice(1);
 }

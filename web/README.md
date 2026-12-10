@@ -203,8 +203,10 @@ không cần ai duyệt và không duyệt được (409). Nhật ký vẫn ghi 
 đội và cảnh báo P1. Màn Điều động:
 
 - báo “Phương án không có lệnh nào” kèm một dòng tóm tắt, thay cho “Đã có phương án đề xuất”;
-- xếp phương án vào **Lịch sử phương án** với nhãn “Không có lệnh: không còn đội sẵn sàng phù hợp”, không bao giờ vào
-  danh sách chờ duyệt, nên không đẩy phương án mới xuống; cột người quyết ghi “không cần duyệt”;
+- xếp phương án vào **Lịch sử phương án** với nhãn “Không có lệnh” kèm lý do đúng với phương án: “không còn đội sẵn
+  sàng phù hợp” khi có sự vụ chờ đội mà không giao được, “P1 còn chờ người trực xem lại”, hoặc “không có sự vụ nào
+  đang chờ đội”. Phương án không bao giờ vào danh sách chờ duyệt, nên không đẩy phương án mới xuống; cột người quyết
+  ghi “không cần duyệt”;
 - dưới dòng đó liệt kê các sự vụ chưa có đội (mở được từng sự vụ) và lời cảnh báo P1: “P1 chưa có đội phù hợp” (đề
   nghị cấp trên hỗ trợ làm qua kênh chỉ huy, ngoài hệ thống) và “P1 chờ người trực xem lại” (đội được giữ cho sự vụ).
   Phương án mới nhất mở sẵn phần này; nếu không có sự vụ nào đủ điều kiện thì dòng tóm tắt nói đúng như vậy;

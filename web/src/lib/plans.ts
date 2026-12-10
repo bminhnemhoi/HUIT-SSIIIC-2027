@@ -15,8 +15,26 @@ export const PLAN_STATUS_VI: Record<PlanStatus, { text: string; tone: "warn" | "
   DE_XUAT: { text: "Đề xuất, chờ chỉ huy duyệt", tone: "warn" },
   DA_DUYET: { text: "Đã duyệt", tone: "ok" },
   TU_CHOI: { text: "Đã từ chối", tone: "quiet" },
-  KHONG_CO_LENH: { text: "Không có lệnh: không còn đội sẵn sàng phù hợp", tone: "quiet" },
+  KHONG_CO_LENH: { text: "Không có lệnh", tone: "quiet" },
 };
+
+/**
+ * Nhãn trạng thái kèm lý do khi phương án không có lệnh. Chỉ nói thiếu đội khi thật sự có sự vụ chờ đội mà không giao
+ * được; nếu không có sự vụ nào đủ điều kiện thì nói đúng như vậy (cùng ý với `noOrderSummaryVi`).
+ */
+export function planStatusVi(
+  plan: Pick<DispatchPlan, "status" | "assignments" | "unassigned" | "held_for_review">,
+): { text: string; tone: "warn" | "ok" | "quiet" } {
+  const status = planStatus(plan);
+  const label = PLAN_STATUS_VI[status];
+  if (status !== "KHONG_CO_LENH") return label;
+  const reason = plan.unassigned.length
+    ? "không còn đội sẵn sàng phù hợp"
+    : plan.held_for_review?.length
+      ? "P1 còn chờ người trực xem lại"
+      : "không có sự vụ nào đang chờ đội";
+  return { ...label, text: `${label.text}: ${reason}` };
+}
 
 /**
  * Trạng thái để hiển thị. Backend chưa có C7 để phương án 0 lệnh ở `DE_XUAT` mãi mà không duyệt được (409), nên web

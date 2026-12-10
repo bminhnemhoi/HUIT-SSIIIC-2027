@@ -3,7 +3,15 @@
 // và vẫn nêu các sự vụ chưa có đội cùng lời cảnh báo P1. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { PLAN_STATUS_VI, canDecide, noOrderSummaryVi, planP1Alerts, planStatus, splitPlans } from "@/lib/plans";
+import {
+  PLAN_STATUS_VI,
+  canDecide,
+  noOrderSummaryVi,
+  planP1Alerts,
+  planStatus,
+  planStatusVi,
+  splitPlans,
+} from "@/lib/plans";
 
 const ORDER = { incident_id: "inc-9", team_id: "doi-01", mode: "ca_no", eta_minutes: 20, route_ref: null };
 
@@ -26,8 +34,19 @@ function plan(id, over = {}) {
 const NO_ORDERS = { status: "KHONG_CO_LENH", assignments: [], solver: "greedy", solver_version: "none" };
 
 describe("nhãn trạng thái phương án", () => {
-  test("không có lệnh: nói rõ là không còn đội sẵn sàng phù hợp", () => {
-    assert.equal(PLAN_STATUS_VI.KHONG_CO_LENH.text, "Không có lệnh: không còn đội sẵn sàng phù hợp");
+  test("không có lệnh: lý do theo đúng phương án, không lúc nào cũng đổ cho thiếu đội", () => {
+    const reason = (over) => planStatusVi(plan("a", { ...NO_ORDERS, ...over })).text;
+    assert.equal(reason({ unassigned: ["x"] }), "Không có lệnh: không còn đội sẵn sàng phù hợp");
+    assert.equal(reason({ unassigned: ["x"], held_for_review: ["h"] }), "Không có lệnh: không còn đội sẵn sàng phù hợp");
+    assert.equal(reason({ held_for_review: ["h"] }), "Không có lệnh: P1 còn chờ người trực xem lại");
+    assert.equal(reason({}), "Không có lệnh: không có sự vụ nào đang chờ đội");
+    assert.equal(planStatusVi(plan("a", NO_ORDERS)).tone, "quiet");
+    assert.doesNotMatch(PLAN_STATUS_VI.KHONG_CO_LENH.text, /đội/);
+  });
+
+  test("phương án còn lệnh giữ nhãn theo trạng thái", () => {
+    assert.deepEqual(planStatusVi(plan("a")), PLAN_STATUS_VI.DE_XUAT);
+    assert.deepEqual(planStatusVi(plan("a", { status: "DA_DUYET", approver_id: "chi-huy-demo" })), PLAN_STATUS_VI.DA_DUYET);
   });
 
   test("bốn trạng thái đều có nhãn tiếng Việt, không lộ mã", () => {
