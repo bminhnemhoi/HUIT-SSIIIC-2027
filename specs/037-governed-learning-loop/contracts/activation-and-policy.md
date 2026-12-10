@@ -19,8 +19,9 @@ không được là người đề nghị.
 
 ## 2. Quay về và thu hồi
 
-- Quay về dùng cùng luồng với `QUAY_VE_BAN_PHAT_HANH`; đích mặc định là bản `DA_THAY` có `completed_at` gần nhất ở cùng `site`. Không có đích
-  hợp lệ thì 409 `ROLLBACK_TARGET_INVALID` và hướng dẫn dùng nút dừng tự động hóa của F13.
+- Quay về dùng cùng luồng với `QUAY_VE_BAN_PHAT_HANH`; đích mặc định là bản `DA_THAY` có `completed_at` gần nhất ở cùng `site`. Chưa có bản
+  `DA_THAY` thì đích là bản khởi đầu: xóa dòng `model_release_active` của `site`, quyết định mới có `release_id = None` (research.md R-03).
+  Đích ghi rõ (`--to`, `target_release_id`) chưa từng duyệt hay đã thu hồi thì 409 `ROLLBACK_TARGET_INVALID`.
 - Khi không có mạng, mọi bước chạy cục bộ; khi API dừng, `cuunan-learning release rollback` ghi thẳng (cùng giao dịch, cùng luật).
 - Thu hồi: chỉ bản không `DANG_CHAY`; đổi sang `THU_HOI_AN_TOAN`; gói cho nút của bản đó bị liệt vào danh sách thu hồi gửi theo đồng bộ của
   F34; nút đang chạy bản đó hiện cảnh báo và quay về khi chỉ huy xã chạy lệnh (nút không tự quay về).
@@ -39,7 +40,7 @@ không được là người đề nghị.
 | 4 | Bật: `change_class = LON` và không có `ShadowRun` `DU` | `CHAN` | `test_major_needs_shadow` |
 | 5 | Bật: số `ReleaseApproval` `duyet` khác người đề nghị < 1 (`NHO`) hay < 2 (`LON`) | `CHAN` | `test_approvals_count_excluding_proposer` |
 | 6 | Bật: bước `the_mo_hinh` của cổng không `dat` | `CHAN` | `test_model_card_required` |
-| 7 | Quay về: đích chưa từng `DA_DUYET` hoặc đang `THU_HOI_AN_TOAN` | `CHAN` | `test_rollback_target_must_be_approved_not_revoked` |
+| 7 | Quay về: đích (không phải bản khởi đầu) chưa từng `DA_DUYET` hoặc đang `THU_HOI_AN_TOAN` | `CHAN` | `test_rollback_target_must_be_approved_not_revoked` |
 | 8 | `run_mode = drill` và bản không thuộc {`DA_DUYET`, `DANG_CHAY`, `DA_THAY`} | `CHAN` | `test_drill_only_approved_releases` |
 | 9 | Còn lại | `CHO_PHEP` | `test_allowed_when_all_conditions_met` |
 

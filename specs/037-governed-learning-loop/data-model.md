@@ -254,13 +254,15 @@ DANG_CHAY, TAM_DUNG ──(người dừng)──► DUNG
 
 | Thành phần | Giá trị hiện tại | Chỗ trong mã |
 |---|---|---|
-| `llm_local` | `qwen3:1.7b` (máy dev), nhà cung cấp `none` mặc định | `backend/src/cuunan/config.py:46,48` |
-| `llm_cloud` | `claude-haiku-5-5`, `claude-opus-5-5` | `backend/src/cuunan/config.py:49-50` |
+| `llm_local` | `qwen3:1.7b` (máy dev) khi `llm_provider = ollama`; mặc định `none` thì không có | `backend/src/cuunan/config.py:46,48` |
+| `llm_cloud` | `claude-haiku-5-5`, `claude-opus-5-5` khi `llm_provider = anthropic` | `backend/src/cuunan/config.py:49-50` |
 | `prompt` | `extract-v2`, lời nhắc hệ thống, lược đồ `LlmFields` | `backend/src/cuunan/extraction/llm.py:21,39` |
 | `triage_params` | `WEIGHTS`, `P2_MIN_U = 40.0`, `WAIT_SATURATE_MIN = 360.0`, `mcda-v2` | `backend/src/cuunan/triage/scoring.py:39-50` |
 | `fusion_params` | `GROUP_MISMATCH_PENALTY = 0.4`, `COUNT_MISMATCH_PENALTY = 0.2`, `KEY_WEIGHTS`; `dedup_radius_m = 800`, `dedup_window_min = 1440`, `dedup_text_threshold = 0.55` | `backend/src/cuunan/fusion/dedup.py:48-51`, `backend/src/cuunan/config.py:62-64` |
 
-Bản khởi đầu không có `release_id` (ghi `None`) và luôn có sẵn khi bảng `model_release_active` rỗng (AC-F37-28).
+Bản khởi đầu chỉ chứa thành phần mô hình của nhà cung cấp đang cấu hình (research.md R-03), như `ExtractionService` hiện chỉ dùng một nhà cung cấp:
+`llm_provider = ollama` cho `llm_local`, `anthropic` cho `llm_cloud`, `none` cho không thành phần mô hình nào (chỉ quy tắc). Bản khởi đầu
+không có `release_id` (ghi `None`) và luôn có sẵn khi bảng `model_release_active` rỗng (AC-F37-28).
 
 ## 7. Bản ghi nhật ký mới (đề nghị chủ F02 thêm vào danh mục)
 
@@ -305,5 +307,5 @@ Bản khởi đầu không có `release_id` (ghi `None`) và luôn có sẵn khi
 |---|---|
 | `backend/src/cuunan/learning/params/bootstrap.json` | thành phần của bản khởi đầu (mục 6), sinh từ hằng số, kiểm thử so khớp |
 | `data/reference/tinh-mien.csv` | mã tỉnh → miền (Bắc, Trung, Nam) cho báo cáo công bằng |
-| `tools/training/` | dự án huấn luyện riêng: `pyproject.toml`, `uv.lock`, `train.py`, `export_gguf.py`, `README.md` |
+| `tools/training/` | dự án huấn luyện riêng: `pyproject.toml`, `uv.lock`, `preflight.py`, `train.py`, `export_gguf.py`, `README.md` |
 | `eval/learning/ung-vien-cai-loi/` | bộ ứng viên cài lỗi cho kiểm thử cổng (lời nhắc và tham số; không trọng số) |

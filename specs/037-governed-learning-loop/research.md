@@ -59,8 +59,11 @@ ngày 10/12/2026.
   - Thời gian quay về chủ yếu là thời gian Ollama nạp mô hình. Bản trước luôn nằm sẵn trên máy (không xóa bản đã duyệt khi bật bản mới); khi
     bật, bộ phân giải gọi Ollama nạp trước (`keep_alive`) rồi mới đổi dòng; quay về làm theo cùng cách. Mục tiêu ≤ 5 phút `[Mục tiêu]` đo
     ở T097.
-  - Khi bảng rỗng (máy mới cài), bộ phân giải trả bản khởi đầu: các hằng số hiện có trong mã, nhà cung cấp `none`, và hiện "chưa có bản phát
-    hành đã duyệt" (AC-F37-28).
+  - Khi bảng rỗng (máy mới cài), bộ phân giải trả bản khởi đầu: các hằng số hiện có trong mã cùng nhà cung cấp và tên mô hình đang cấu hình
+    (data-model.md mục 6), và hiện "chưa có bản phát hành đã duyệt" (AC-F37-28). Nhờ vậy gộp mã F37 không đổi hành vi của tính năng nào đã có;
+    mô hình chỉ vào quản trị từ bản phát hành đầu tiên được duyệt.
+  - Bản khởi đầu là đích quay về hợp lệ: khi chưa có bản `DA_THAY` (mới bật bản đầu tiên), quay về đưa nơi chạy về bản khởi đầu. Bản khởi
+    đầu là mã đã qua duyệt khi gộp, nên lần bật đầu tiên cũng có đường lui.
 - **Lý do**: hằng số rải ở `triage/scoring.py:39-50`, `fusion/dedup.py:48-51`, `extraction/llm.py:21`, `config.py:48,62-64` không đổi được lúc chạy
   và không ghi được bản nào đã quyết một sự vụ. Đọc một lần mỗi tin giữ tính tất định của từng quyết định.
 - **Loại**: đổi bằng biến môi trường và khởi động lại: mất tin đang xử lý, không có bản ghi ai đổi, không quay về được khi người trực không

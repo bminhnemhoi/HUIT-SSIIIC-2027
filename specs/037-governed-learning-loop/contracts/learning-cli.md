@@ -17,7 +17,7 @@ lệnh), in kết quả dạng bảng hay `--json`. Lệnh ghi bị từ chối 
 | `dataset build --purpose huan_luyen\|danh_gia --weeks A..B [--communes ...] --out DIR` | `ky_su_ai` | Dựng tập theo contracts/training-dataset.md; in bảng kê |
 | `training record --run-json PATH --gguf PATH` | `ky_su_ai` | Nạp hồ sơ huấn luyện, kiểm mã băm tệp, ghi `TRAINING:RECORDED` |
 | `release register --manifest PATH` | `ky_su_ai` | Chép thành phần vào `RELEASE_DIR/<sha256>/`, kiểm giấy phép và mã băm, nạp mô hình vào Ollama; ghi `MODEL:CANDIDATE_REGISTERED` hay `MODEL:CANDIDATE_REFUSED` |
-| `release bootstrap-manifest --out PATH` | `ky_su_ai` | In bảng kê của bản khởi đầu (data-model.md mục 6) làm điểm xuất phát cho ứng viên |
+| `release bootstrap-manifest --out PATH` | `ky_su_ai` | In bảng kê của bản khởi đầu (data-model.md mục 6) làm điểm xuất phát cho ứng viên; chỉ có thành phần mô hình của `llm_provider` đang cấu hình |
 | `gate RELEASE_ID [--offline]` | `ky_su_ai` | Chạy cổng (contracts/gate-and-shadow.md mục 1) |
 | `shadow start RELEASE_ID`, `shadow stop SHADOW_ID --reason`, `shadow report SHADOW_ID` | `ky_su_ai` | Chạy bóng (contracts/gate-and-shadow.md mục 3) |
 | `release activate RELEASE_ID --reason` | `hoi_dong_mo_hinh` | Như điểm API `activate` |

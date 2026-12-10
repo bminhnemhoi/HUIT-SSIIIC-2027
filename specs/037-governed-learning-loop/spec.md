@@ -353,6 +353,7 @@ sơ.
   bóng" và hội đồng chờ mùa sau. Không có đường tắt bằng tin tổng hợp.
 - **Đang bật bản mới thì mất điện**: khi máy lên lại, bản đang chạy là bản có bản ghi bật cuối cùng đã hoàn tất trong nhật ký; không có trạng
   thái "nửa bật".
+- **Quay về ngay sau lần bật đầu tiên**: chưa có bản trước nào đã thay, nên đích là bản khởi đầu ghi trong mã; quyết định mới không mang mã bản.
 - **Nút dừng tự động hóa (F13) đang bật**: vẫn bật hay quay về bản phát hành được, nhưng đề xuất của máy vẫn ẩn tới khi người tắt nút dừng.
 - **Phòng diễn tập (F35)**: dùng bản đang chạy hay một bản đã duyệt chọn trước; không chạy ứng viên; không sinh nhãn.
 - **Mất mạng trên máy chủ**: kho nhãn, rà mẫu, cổng (trừ thành phần đám mây), chạy bóng, quay về và báo cáo đều chạy cục bộ.
