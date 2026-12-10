@@ -471,6 +471,8 @@ class CommandCenter:
                 "missing": req.missing_fields,
                 "llm_error": outcome.llm_error,
                 "escalated": outcome.escalated,
+                # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
+                "disagreements": list(outcome.disagreements),
             },
             model_version=req.model_version,
             at=self.now(),

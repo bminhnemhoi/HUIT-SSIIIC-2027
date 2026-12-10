@@ -324,3 +324,19 @@ def test_llm_safe_flag_is_kept_but_marked_when_danger_comes_before_it(settings):
     req = ExtractionService(settings, RESOLVER, FakeLlm(fields), JsonCache(None)).extract(msg).request
     assert req.says_already_safe
     assert req.partly_safe
+
+
+def test_extract_ledger_entry_lists_disagreements_without_message_text(settings):
+    """F07 T018: bản ghi EXTRACT nêu tên trường mô hình và quy tắc bất đồng, để người duyệt thấy; không chép văn bản."""
+    llm = FakeLlm(FAITHFUL.model_copy(update={"says_already_safe": True, "water_trend": WaterTrend.DANG_RUT}))
+    center = CommandCenter(settings, client=llm)
+    r = center.ingest(LIFE_TEXT, Channel.ZALO)
+    assert llm.calls == 1
+    assert r.priority == "P1"
+    extract = next(e for e in center.ledger if e.action == "EXTRACT")
+    assert extract.payload["source"] == "live"
+    assert extract.payload["disagreements"] == ["says_already_safe", "water_trend"]
+    assert "Phu Thu" not in str(extract.payload)
+    plain = CommandCenter(settings, use_configured_client=False)
+    plain.ingest(LIFE_TEXT, Channel.ZALO)
+    assert next(e for e in plain.ledger if e.action == "EXTRACT").payload["disagreements"] == []
