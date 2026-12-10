@@ -29,7 +29,7 @@ hàng đợi tin nhắn riêng).
 ## R-02 Đơn vị đồng bộ là thao tác miền, không phải dòng dữ liệu
 
 - **Quyết định**: mỗi `SyncEvent` mô tả một thao tác miền đã xảy ra trên nút: tin gốc nhận vào, sự vụ tạo, trường sửa, chuyển trạng thái
-  (`from`, `to`, tác nhân, lý do), lệnh giao đội, trạng thái đội, thao tác của ứng dụng hiện trường (F29), bản ghi nhật ký của nút. Danh
+  (`from`, `to`, tác nhân, lý do), lệnh giao đội, trạng thái đội, thao tác của ứng dụng hiện trường (F29), bản ghi nhật ký của nút, nút quay về bản phát hành trước (`release.rolled_back`, F37). Danh
   sách loại đóng, mỗi loại một lược đồ Pydantic. Máy chủ áp dụng sự kiện bằng chính hàm dịch vụ và `transition()` (truyền `actor` và
   `at` gốc, `backend/src/cuunan/domain/state_machine.py:74-97`).
 - **Lý do**: AG5 cấm ghi thẳng trạng thái; chỉ khi đi lại qua máy trạng thái với tác nhân và vai gốc thì máy chủ mới kiểm được I1, I2,
@@ -92,6 +92,7 @@ hàng đợi tin nhắn riêng).
 | Giao đội T, T có nhiệm vụ khác trên máy chủ mà khung giờ (đã chỉnh độ lệch) chồng lên | Xung đột `doi_trung_gio` |
 | Sự vụ mới, bộ gộp trùng (`Deduplicator.best_match`, `backend/src/cuunan/fusion/dedup.py:127-140`) thấy một sự vụ do nguồn khác tạo trong lúc mất kết nối vượt ngưỡng | Tạo sự vụ, mở xung đột `nghi_trung` (không gộp) |
 | Thao tác của ứng dụng hiện trường | Theo bảng R-05 của F29 trên trạng thái của máy chủ |
+| `release.rolled_back` (nút quay về bản mô hình trước) | Ghi làm bằng chứng và nhớ bản đang chạy của nút; không áp dụng vào sự vụ hay đội, không đổi bản đang bật của máy chủ, không bao giờ thành xung đột |
 
   Một sự kiện thành xung đột thì các sự kiện sau của cùng thực thể trong lô dừng lại và đi kèm mục xung đột (như F29); sự kiện của thực
   thể khác vẫn được xét bình thường.
@@ -134,6 +135,10 @@ hàng đợi tin nhắn riêng).
   - Máy chủ ghi mọi thay đổi gắn xã vào bảng bền `commune_feed(commune_code, feed_seq, kind, entity_id, payload)` trong cùng giao dịch
     (sự vụ, đội, lệnh giao, kết quả từng sự kiện của nút, mục xung đột, tiếp quản, tài khoản của xã, phiên bản dữ liệu tham chiếu).
   - Nút kéo bằng `GET /api/edge/feed?after=` (trang 500 mục) và, khi ONLINE, nghe luồng SSE có `Last-Event-ID` để nhận ngay.
+  - Bản phát hành mô hình của F37 đi xuống qua cùng nguồn cấp bằng ba loại mục `release.available` (mã bản, băm bảng kê, cỡ),
+    `release.activated`, `release.revoked`; tệp của bản không nằm trong mục mà đi qua `GET /api/edge/releases/{sha256}`, tải từng phần,
+    chỉ chạy khi ONLINE, địa chỉ theo băm nội dung (cùng cách R-12, theo chiều xuống). Nút kiểm chữ ký phát hành và băm, chỉ bật khi nhận
+    `release.activated`, giữ hai bản gần nhất; khóa công khai kiểm chữ ký nằm trong gói cài như một thành phần có băm (R-15).
   - Ghi danh và khôi phục dùng `GET /api/edge/snapshot`: ảnh chụp dữ liệu của xã tại một `feed_seq`, sau đó kéo tiếp từ đó.
   - Dữ liệu trên nút = ảnh chụp đã hợp nhất tới `feed_seq` cộng các sự kiện của nút chưa được xác nhận, áp dụng lại lên trên. Khi một lô
     được xác nhận, nút bỏ phần áp dụng tạm của lô đó và lấy kết quả của máy chủ.

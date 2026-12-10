@@ -27,6 +27,7 @@ của nút, gửi trong tiêu đề `X-Edge-Node`, `X-Edge-Ts`, `X-Edge-Nonce`, 
 | `GET /api/edge/feed?after=<feed_seq>&limit=500` | — | `items: FeedItem[]`, `next_after`, `has_more` | 410 khi `after` cũ hơn mốc giữ (nút phải lấy ảnh chụp) |
 | `GET /api/edge/feed/stream` | `Last-Event-ID` | Luồng SSE các `FeedItem` của xã | — |
 | `GET /api/edge/snapshot` | — | Ảnh chụp dữ liệu của xã tại `feed_seq` (sự vụ chưa đóng và đóng trong 7 ngày, đội, phương án, mục xung đột mở, tài khoản, tham chiếu theo `EDGE_REFERENCE_SET`) | — |
+| `GET /api/edge/releases/{sha256}` | `Range` | Tệp của bản phát hành mô hình, tải từng phần (206); chỉ mục `release.available` của xã nút mới tải được | 403 khi bản không dành cho xã của nút; 404 khi không có; 416 khi `Range` sai |
 | `PUT /api/edge/blobs/{sha256}` | `Content-Range` | 200 khi đủ và băm khớp; 308 kèm `Range` đã nhận | 422 khi băm không khớp |
 | `POST /api/edge/handback` | `last_seq` | `writer = may_chu`; ghi `EDGE:WRITER_CHANGED` | 409 khi `applied_through ≠ last_seq` hoặc nút không phải nơi ghi |
 
@@ -55,6 +56,7 @@ Nút nhận `status = cach_ly`, hiện "Đồng bộ bị dừng: cần quản t
   tới được) và đẩy ngay.
 - **Kéo**: ONLINE nghe luồng SSE; DEGRADED kéo trang mỗi 10 giây; `410` thì lấy ảnh chụp rồi kéo tiếp.
 - **Dựng lại**: mỗi `batch.result` làm nút bỏ phần áp dụng tạm của các `seq` đã xác nhận và lấy trạng thái từ nguồn cấp (research.md R-08).
+- **Bản phát hành**: khi ONLINE, nút thấy `release.available` thì tải từng phần, kiểm chữ ký và băm (contracts/release-manifest.md mục 4 của F37), giữ tối đa hai bản; chỉ bật khi nhận `release.activated`; `release.revoked` làm nút quay về bản trước nếu còn giữ. Lệnh quay về tại chỗ ghi sự kiện `release.rolled_back` như mọi sự kiện khác của nút.
 - **Tệp**: hàng `edge_blob_out` chỉ chạy khi ONLINE, hoặc khi người bấm "Gửi tệp ngay" ở DEGRADED.
 
 ## 5. Chuyển tiếp thao tác của bàn trực khi ONLINE

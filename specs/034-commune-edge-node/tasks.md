@@ -260,6 +260,28 @@ có mã nào của F34 ở commit dace1a6, nên không có việc `[x]`.
 
 ---
 
+## Phase 11: User Story 8 — Nút đang chạy nhận bản mô hình mới và quay về tại chỗ [GĐ2+] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: bản phát hành mô hình của F37 đi xuống nút qua nguồn cấp, được kiểm chữ ký và băm rồi mới bật; nút quay về bản trước ngay tại chỗ; máy chủ biết nút nào đang chạy bản nào. Hợp đồng bên F37: F37-T101 (lệnh `cuunan-edge release`, kiểm gói theo contracts/release-manifest.md mục 4).
+
+**Kiểm thử độc lập**: như spec User Story 8.
+
+### Kiểm thử
+
+- [ ] T115 [P] [US8] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử nguồn cấp và điểm tải (đỏ): máy chủ ghi `release.available`, `release.activated`, `release.revoked` đúng xã; tệp tải từng phần qua `FlakyTransport` cắt giữa chừng rồi tiếp tục được; nút ngoài xã bị 403; địa chỉ theo băm nội dung — backend/tests/edge/test_edge_release_feed.py — DoD: test_release_download_resumable_and_scoped đỏ
+- [ ] T116 [P] [US8] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử bật bản mới trên nút (đỏ): chỉ bật khi nhận `release.activated`; chữ ký sai hoặc băm sai thì giữ bản cũ và bàn trực báo; nút OFFLINE ở lại bản đang chạy; giữ đúng hai bản gần nhất — backend/tests/edge/test_edge_release_apply.py — DoD: test_release_activates_only_on_signal_and_verified đỏ
+- [ ] T117 [P] [US8] [GĐ2+] [Vai E] [~2h] Viết kiểm thử quay về (đỏ): lệnh tại chỗ chỉ chạy với `chi_huy` của xã, vai khác bị 403 kèm `AUTH:TU_CHOI`; `release.revoked` làm nút áp dụng bản trước nếu còn giữ, không còn thì giữ nguyên và báo; không bao giờ tới bản chưa ký; nối lại thì máy chủ nhận `release.rolled_back`, không đổi bản đang bật của máy chủ, không xung đột — backend/tests/edge/test_edge_release_rollback.py — DoD: test_local_rollback_chi_huy_only_and_recorded và test_rolled_back_event_never_conflicts đỏ
+
+### Cài đặt
+
+- [ ] T118 [US8] [GĐ2+] [Vai B] [~2.5h] Máy chủ ghi ba loại mục `release.*` vào `commune_feed` khi F37 phát hành, kích hoạt hoặc thu hồi; điểm `GET /api/edge/releases/{sha256}` tải từng phần, chỉ cho nút của xã có `release.available` — backend/src/cuunan/api/edge_sync.py — DoD: T115 xanh
+- [ ] T119 [US8] [GĐ2+] [Vai B] [~3h] Nút: tải từng phần khi ONLINE, kiểm chữ ký phát hành và băm bằng hàm kiểm gói của F37-T101, giữ hai bản, bật khi nhận `release.activated`, áp dụng `release.revoked` khi bản trước còn giữ; báo bàn trực khi từ chối — backend/src/cuunan/edge/release_sync.py — DoD: T116 xanh; phần `release.revoked` của T117 xanh
+- [ ] T120 [US8] [GĐ2+] [Vai B] [~2h] Thêm loại sự kiện `release.rolled_back` vào danh sách đóng; nút ghi sự kiện khi lệnh quay về tại chỗ chạy; máy chủ phân loại "ghi bằng chứng" (bảng R-05, dòng mới) và đặt `running_release` của nút — backend/src/cuunan/edge/merge.py — DoD: T117 xanh
+- [ ] T121 [US8] [GĐ2+] [Vai D] [~1h] Thêm cột "Bản mô hình đang chạy" vào bảng nút ở `/may-tram` và vào kiểm thử của màn — web/src/app/may-tram/page.tsx — DoD: `pnpm typecheck` 0 lỗi; T096 mở rộng một ca cho cột, xanh; ảnh chụp ở 390, 768, 1440 trong thư mục bằng chứng của PR
+- [ ] T122 [US8] [GĐ2+] [Vai E] [~1.5h] Gói cài `--edge` mang khóa công khai kiểm chữ ký phát hành như một thành phần có băm trong bảng kê — infra/offline/build-bundle.sh — DoD: bảng kê hợp lệ theo `bundle-manifest.schema.json`; T077 mở rộng một ca "sai băm khóa công khai thì dừng cài", xanh
+
+---
+
 ## Lịch theo mốc
 
 ### Trước 16:00 11/12 (GĐ0, đóng băng mã)
@@ -274,7 +296,7 @@ Không có việc GĐ1: Chung kết không có nút biên; laptop demo chạy OF
 
 Đợt 1 (làm và kiểm trên bản mô phỏng máy chủ và một nút qua bộ giả lập đường truyền, trước khi có xã thí điểm và máy thật):
 nền tảng, chế độ và nơi ghi, đồng bộ đúng một lần, hợp nhất và hàng xung đột, phạm vi, ghi danh và trình cài, modem giả lập,
-màn máy trạm, bảng Postgres, kiểm tự chủ và kiểm tải.
+màn máy trạm, bản phát hành mô hình xuống nút, bảng Postgres, kiểm tự chủ và kiểm tải.
 
 - T003 · Vai E · ~3h · bản mô phỏng máy chủ và một nút
 - T004 · Vai B · ~1h · phụ thuộc mới
@@ -384,6 +406,14 @@ màn máy trạm, bảng Postgres, kiểm tự chủ và kiểm tải.
 - T110 · Vai E · ~3h · kiểm tự chủ 72 giờ
 - T111 · Vai E · ~2h · kiểm tải đồng bộ
 - T112 · Vai E · ~1h · quickstart
+- T115 · Vai E · ~1.5h · kiểm thử nguồn cấp và điểm tải bản phát hành
+- T116 · Vai E · ~1.5h · kiểm thử bật bản mới trên nút
+- T117 · Vai E · ~2h · kiểm thử quay về tại chỗ
+- T118 · Vai B · ~2.5h · nguồn cấp và điểm tải `release.*`
+- T119 · Vai B · ~3h · nút tải, kiểm, bật bản phát hành
+- T120 · Vai B · ~2h · sự kiện `release.rolled_back`
+- T121 · Vai D · ~1h · cột bản mô hình ở màn máy trạm
+- T122 · Vai E · ~1.5h · khóa công khai phát hành trong gói cài
 
 Đợt 2 (khi có xã thí điểm, phần cứng và modem; mùa mưa lũ 2027, GĐ3): chốt xã và phần cứng, đo trên máy đích, modem thật,
 diễn tập.
@@ -395,7 +425,7 @@ diễn tập.
 - T113 · Vai E · ~3h · diễn tập ở xã thí điểm
 - T114 · Vai C · ~2h · đo mô hình cục bộ trên nút
 
-Tổng: 114 việc, ~225 giờ. Đợt 1: 108 việc, ~212 giờ. Đợt 2: 6 việc, ~13 giờ.
+Tổng: 122 việc, ~240 giờ. Đợt 1: 116 việc, ~227 giờ. Đợt 2: 6 việc, ~13 giờ.
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -430,6 +460,9 @@ Tổng: 114 việc, ~225 giờ. Đợt 1: 108 việc, ~212 giờ. Đợt 2: 6 vi
 | AC-F34-27 | `backend/tests/edge/test_edge_health.py::test_node_health_fields`, `web/e2e/edge.spec.ts` (ca "fleet and health") | T095, T098, T101, T103 |
 | AC-F34-28 | `backend/tests/edge/test_edge_fleet.py::test_fleet_view_flags_and_admin_only`, `web/e2e/edge.spec.ts` (ca "fleet and health") | T096, T099, T102, T103 |
 | AC-F34-29 | `backend/tests/edge/test_edge_fleet.py::test_incompatible_protocol_rejected_events_kept` | T097, T100 |
+| AC-F34-30 | `backend/tests/edge/test_edge_release_feed.py::test_release_download_resumable_and_scoped`, `backend/tests/edge/test_edge_release_apply.py::test_release_activates_only_on_signal_and_verified` | T115, T116, T118, T119, T122 |
+| AC-F34-31 | `backend/tests/edge/test_edge_release_rollback.py::test_local_rollback_chi_huy_only_and_recorded` | T117, T119 |
+| AC-F34-32 | `backend/tests/edge/test_edge_release_rollback.py::test_rolled_back_event_never_conflicts` | T117, T120, T121 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -452,7 +485,8 @@ Tổng: 114 việc, ~225 giờ. Đợt 1: 108 việc, ~212 giờ. Đợt 2: 6 vi
 - **User Story 5**: T078 trước T079; T079 trước T080, T081, T083; T082 trước T083; T083 trước T084.
 - **User Story 6**: T089 trước T090, T091; T091 trước T092; T093 sau T037; T090, T092 trước T094.
 - **User Story 7**: T098 trước T101; T099 trước T102; T100 sau T043; T101, T102 trước T103.
-- **Phase 10**: T104 trước T105; mọi story trước T110, T111, T112; T110, T111 trước T113.
+- **User Story 8**: cần User Story 2 (nguồn cấp, T044) và User Story 5 (T082, T083). T118 trước T119; T119 trước T120; T120 trước T121; T122 sau T082. Hàm kiểm gói của F37-T101 trước T119.
+- **Phase 10**: T104 trước T105; mọi story (kể cả User Story 8) trước T110, T111, T112; T110, T111 trước T113.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
 
 ## Ví dụ chạy song song (Parallel Example)

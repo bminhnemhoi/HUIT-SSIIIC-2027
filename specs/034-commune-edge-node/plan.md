@@ -33,8 +33,8 @@ trạng thái, bộ giải hay bàn trực thứ hai: nút chạy đúng phần 
    trên nút, màn máy trạm ở máy chủ; bộ giả lập đường truyền trong kiểm thử (`FlakyTransport`) và trong demo (`cuunan-linksim`).
 
 F34 không gọi mô hình ngôn ngữ ngoài trích xuất sẵn có của F06, F07 chạy cục bộ; không thêm trạng thái sự vụ; xin chủ F01 thêm một chuyển
-"thu hồi lệnh giao". Tổng: 114 việc, cả 114 ở GĐ2+, khoảng 225 giờ; đợt 1 (làm trên bản mô phỏng máy chủ và một nút qua bộ giả lập
-đường truyền, trước khi có xã thí điểm) 108 việc khoảng 212 giờ, đợt 2 (khi có xã thí điểm, phần cứng và modem) 6 việc khoảng 13 giờ.
+"thu hồi lệnh giao". Tổng: 122 việc, cả 122 ở GĐ2+, khoảng 240 giờ; đợt 1 (làm trên bản mô phỏng máy chủ và một nút qua bộ giả lập
+đường truyền, trước khi có xã thí điểm) 116 việc khoảng 227 giờ, đợt 2 (khi có xã thí điểm, phần cứng và modem) 6 việc khoảng 13 giờ.
 
 ## Bối cảnh kỹ thuật (Technical Context)
 

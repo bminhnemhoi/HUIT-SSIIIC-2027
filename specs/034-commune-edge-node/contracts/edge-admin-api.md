@@ -9,7 +9,7 @@
 | Phương thức, đường dẫn | Ai gọi | Trả về | Lỗi |
 |---|---|---|---|
 | `POST /api/edge/enrollment-codes` | `quan_tri` | `code` (chỉ hiện một lần), `expires_at`; thân yêu cầu `commune_code`, `replace_node_id` (tùy chọn); ghi `EDGE:ENROLLMENT_ISSUED` | 409 khi xã đã có nút hiệu lực mà không chọn thay; 422 khi xã không có trong cây |
-| `GET /api/edge/nodes` | `quan_tri`, `chi_huy_tinh`, `truc_tinh` | Mỗi nút: xã, trạng thái, nhịp cuối, độ lệch đồng hồ, phiên bản, `pending_events`, `applied_through`, số mục xung đột mở, số lô cách ly, cờ cảnh báo (`lech_dong_ho`, `mat_nhip`, `can_cap_nhat`, `lo_cach_ly`) | — |
+| `GET /api/edge/nodes` | `quan_tri`, `chi_huy_tinh`, `truc_tinh` | Mỗi nút: xã, trạng thái, nhịp cuối, độ lệch đồng hồ, phiên bản, `running_release`, `pending_events`, `applied_through`, số mục xung đột mở, số lô cách ly, cờ cảnh báo (`lech_dong_ho`, `mat_nhip`, `can_cap_nhat`, `lo_cach_ly`) | — |
 | `GET /api/edge/nodes/{node_id}` | như trên | Như trên kèm bản rút gọn `NodeHealth` cuối, 20 lô gần nhất | 404 ngoài phạm vi dùng cùng thân 403 của F33 |
 | `POST /api/edge/nodes/{node_id}:revoke` | `quan_tri` | Nút `thu_hoi`; ghi `EDGE:REVOKED`; nơi ghi của xã về `may_chu` | 422 khi lý do dưới 10 ký tự; 409 khi đã thu hồi |
 | `POST /api/edge/nodes/{node_id}:import` | `quan_tri` | 202 kèm `import_id`; thân là tệp xuất nhật ký sự kiện của nút cũ (`cuunan-edge export-events`) và `confirmed_by` | 409 khi nút chưa `thu_hoi`; 422 khi chuỗi không kiểm được bằng khóa công khai cũ |

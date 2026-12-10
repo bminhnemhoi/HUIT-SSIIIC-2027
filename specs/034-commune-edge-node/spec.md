@@ -77,8 +77,8 @@ trạng thái sự vụ, không viết lại máy trạng thái hay bộ giải:
   bằng `release.revoked`, nút tự áp dụng khi bản trước còn trong hai bản đang giữ, và không bao giờ tới bản chưa ký. (3) Danh
   sách loại sự kiện là danh sách đóng (R-02), nên thêm `release.rolled_back` (mã nút, mã bản, mã người, lý do); máy chủ chỉ ghi
   nhớ nút nào đang chạy bản nào, hiện ở màn "Máy trạm tại xã" (AC-F34-28, thêm một cột), không đổi bản đang bật của máy chủ và
-  không kéo nút khác quay theo; thao tác này không tạo xung đột khi hợp nhất (R-05). Việc cài đặt, tiêu chí chấp nhận và bảng
-  R-05 sẽ thêm khi lập tasks cho phần này; hợp đồng bên F37 là F37-T101. Căn cứ: Tiến hỏi ở PR #51 (F37, câu Q10); R-02, R-04,
+  không kéo nút khác quay theo; thao tác này không tạo xung đột khi hợp nhất (R-05). Tiêu chí chấp nhận là User Story 8 (AC-F34-30 đến AC-F34-32), việc cài đặt là T115 đến T122, bảng R-05 có thêm
+  một dòng; hợp đồng bên F37 là F37-T101. Căn cứ: Tiến hỏi ở PR #51 (F37, câu Q10); R-02, R-04,
   R-08, R-12, R-15.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
@@ -275,10 +275,38 @@ gửi lô với phiên bản giao thức cũ.
 1. **AC-F34-27** — **Given** một nút, **When** mở trang sức khỏe trên nút, **Then** trang hiện chế độ, nơi ghi, nhịp thành công cuối,
    số sự kiện chưa đồng bộ, dung lượng đĩa còn, mô hình và bản đồ đã nạp kèm phiên bản, phiên bản phần mềm, số mục xung đột mở.
 2. **AC-F34-28** — **Given** các nút đã ghi danh, **When** quản trị hoặc chỉ huy tỉnh mở màn "Máy trạm tại xã" ở máy chủ, **Then** thấy
-   từng nút với xã, nhịp cuối, độ lệch đồng hồ, phiên bản, số sự kiện chưa đồng bộ do nút báo, trạng thái khóa; đồng hồ lệch quá 2 phút
+   từng nút với xã, nhịp cuối, độ lệch đồng hồ, phiên bản, bản mô hình đang chạy, số sự kiện chưa đồng bộ do nút báo, trạng thái khóa; đồng hồ lệch quá 2 phút
    `[Mục tiêu]` thì có cảnh báo; chỉ quản trị thao tác được.
 3. **AC-F34-29** — **Given** nút gửi lô với phiên bản giao thức không tương thích, **When** máy chủ nhận, **Then** lô bị từ chối kèm lý
    do, nút giữ nguyên sự kiện, bàn trực của nút báo "cần cập nhật phần mềm" và vẫn làm việc như OFFLINE.
+
+---
+
+### User Story 8 — Nút đang chạy nhận bản mô hình mới và quay về tại chỗ [GĐ2+] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: hội đồng mô hình, chỉ huy xã, quản trị
+
+Hội đồng mô hình của F37 phát hành một bản mô hình đã ký. Nút của xã Hòa Thịnh đang chạy bản cũ tải bản mới khi có mạng, kiểm chữ ký rồi
+chỉ bật khi máy chủ báo kích hoạt. Đêm lũ, bản mới trích xuất chậm; chỉ huy xã bấm quay về bản trước ngay tại nút mà không chờ ai.
+
+**Vì sao ưu tiên này**: AC-F34-23 chỉ kiểm gói lúc cài; nếu nút không nhận được bản mới và không quay về được khi bản mới tệ thì vòng học
+của F37 dừng ở máy chủ, còn xã mất mạng vẫn chạy bản cũ không ai kiểm.
+
+**Kiểm thử độc lập (Independent Test)**: một nút mô phỏng, một bản có chữ ký đúng và một bản sai chữ ký; cắt đường truyền giữa lúc tải;
+quay về bằng tài khoản `chi_huy` và bằng tài khoản vai khác; thu hồi bản từ máy chủ.
+
+**Kịch bản chấp nhận (Acceptance Scenarios)**:
+
+1. **AC-F34-30** — **Given** máy chủ ghi `release.available` và `release.activated` cho xã X, **When** nút ONLINE, **Then** nút tải tệp của
+   bản theo địa chỉ băm nội dung, tải từng phần và chỉ khi ONLINE, kiểm chữ ký phát hành và băm, và chỉ bật bản đó khi nhận
+   `release.activated`; nút mất mạng ở lại bản đang chạy; chữ ký hoặc băm sai thì không bật, giữ bản cũ và bàn trực báo. Khóa công khai
+   kiểm chữ ký phát hành nằm trong gói cài như một thành phần có băm (AC-F34-23).
+2. **AC-F34-31** — **Given** nút giữ tối đa hai bản, **When** có lệnh quay về, **Then** lệnh tại chỗ chỉ chạy với tài khoản `chi_huy`
+   của xã; khi máy chủ ghi `release.revoked`, nút tự áp dụng nếu bản trước còn trong hai bản đang giữ, và nếu không còn thì giữ nguyên
+   bản đang chạy và báo bàn trực; nút không bao giờ quay tới bản chưa ký.
+3. **AC-F34-32** — **Given** nút đã quay về tại chỗ, **When** nối lại, **Then** máy chủ nhận `release.rolled_back` (mã nút, mã bản, mã
+   người, lý do), ghi nhớ nút nào đang chạy bản nào và hiện thành một cột ở màn "Máy trạm tại xã"; không đổi bản đang bật của máy chủ,
+   không kéo nút khác quay theo, và không tạo xung đột khi hợp nhất.
 
 ---
 
@@ -343,6 +371,9 @@ gửi lô với phiên bản giao thức cũ.
   mẫu đã duyệt và luật mẫu tin; modem thật CHỈ ĐƯỢC bật khi bộ kiểm thử đạt (AC-F34-06, AC-F34-24, AC-F34-25, AC-F34-26).
 - **FR-015** [GĐ2+]: Nút PHẢI có trang sức khỏe; máy chủ PHẢI có màn theo dõi các nút kèm cảnh báo đồng hồ lệch, và PHẢI từ chối lô có
   phiên bản giao thức không tương thích mà không làm mất sự kiện của nút (AC-F34-27, AC-F34-28, AC-F34-29).
+- **FR-016** [GĐ2+]: Nút PHẢI nhận bản phát hành mô hình đã ký qua nguồn cấp của xã, kiểm chữ ký và băm trước khi bật, chỉ bật khi
+  máy chủ báo kích hoạt, giữ hai bản gần nhất và quay về bản trước tại chỗ chỉ với tài khoản `chi_huy` của xã; máy chủ PHẢI ghi nhớ
+  bản đang chạy của từng nút mà không đổi bản đang bật của mình (AC-F34-30, AC-F34-31, AC-F34-32).
 
 ### Thực thể chính (Key Entities)
 
@@ -466,6 +497,7 @@ trạng thái sự vụ từ cùng điểm xuất phát thì không bị bỏ: n
 - F29 — Ứng dụng hiện trường: đồng bộ với nút khi xã OFFLINE (PR #34).
 - F30 — Kênh: cơ chế bật kênh có điều kiện cho modem thật (PR #35).
 - F41 — Hệ thiết kế: nhãn chế độ, nhãn "mô phỏng" (PR #33).
+- F37 — Vòng học có quản trị: bản phát hành mô hình, chữ ký, bảng kê, lệnh quay về (PR #51).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01, F02, F18 — PR #17, #18, #19 (Minh Ngô); F19, F26 — PR #10, #11
   (Hiếu Ngô).
 
@@ -520,5 +552,8 @@ trạng thái sự vụ từ cùng điểm xuất phát thì không bị bỏ: n
 | AC-F34-25 | Chưa | — | T086, T091, T092, T094 |
 | AC-F34-26 | Chưa | — | T087, T093 |
 | AC-F34-27 | Chưa | — | T095, T098, T101, T103 |
-| AC-F34-28 | Chưa | — | T096, T099, T102, T103 |
+| AC-F34-28 | Chưa | — | T096, T099, T102, T103, T121 |
 | AC-F34-29 | Chưa | — | T097, T100 |
+| AC-F34-30 | Chưa | — | T115, T116, T118, T119, T122 |
+| AC-F34-31 | Chưa | — | T117, T119 |
+| AC-F34-32 | Chưa | — | T117, T120, T121 |

@@ -37,6 +37,7 @@ Cùng một phần mềm chạy ở hai vai, chọn bằng `CUUNAN_ROLE`: `serve
 | `enrolled_at`, `enrolled_with` | `datetime`, `str` | `enrolled_with` là mã của `EnrollmentCode` |
 | `revoked_at`, `revoked_by`, `revoke_reason` | | Bắt buộc khi `thu_hoi`; lý do từ 10 ký tự |
 | `software_version`, `protocol_version` | `str`, `int` | Cập nhật ở mỗi nhịp |
+| `running_release` | `str \| None` | Mã bản mô hình nút đang chạy; do nhịp báo, đổi khi nhận `release.rolled_back`; chỉ để hiện, không đổi bản đang bật của máy chủ |
 | `last_beat_at`, `clock_offset_ms`, `pending_events` | | Do nhịp báo; `pending_events ≥ 0` |
 | `applied_through` | `int ≥ 0` | `seq` cuối đã áp dụng hoặc đã xếp vào hàng xung đột |
 | `event_head_hash`, `ledger_head` | `str`, `{seq, hash}` | Băm cuối đã neo của chuỗi sự kiện và chuỗi nhật ký |
@@ -66,7 +67,7 @@ Cùng một phần mềm chạy ở hai vai, chọn bằng `CUUNAN_ROLE`: `serve
 | `prev_hash`, `hash` | `str` 64 hex | Dạng chuẩn hóa của F02 trên mọi trường trừ `hash` |
 
 `EdgeEventKind`: `edge.chain_start`, `raw_message.received`, `incident.created`, `incident.message_linked`, `incident.field_edited`,
-`incident.transition` (`from`, `to`, `reason`), `incident.priority_override`, `incident.merged`, `incident.split`, `plan.proposed`,
+`incident.transition` (`from`, `to`, `reason`), `incident.priority_override`, `incident.merged`, `incident.split`, `release.rolled_back` (`node_id`, `release_id`, `actor_id`, `reason` từ 10 ký tự), `plan.proposed`,
 `plan.decided` (từng lệnh giao: đội, sự vụ, `planned_start`, `planned_end`), `team.status`, `field.action` (thao tác F29 kèm chữ ký máy
 đội), `citizen_message.queued`, `ledger.entry` (một `DecisionLogEntry` của chuỗi nút).
 
@@ -130,7 +131,7 @@ xử lý lên máy chủ; khi OFFLINE, danh sách xung đột trên nút chỉ �
 ### 2.8 `NodeHealth` (nút; một bản rút gọn đi lên trong nhịp)
 
 `mode`, `writer`, `last_beat_ok_at`, `pending_events`, `pending_blobs`, `disk_free_pct`, `disk_encrypted` (đúng/sai), `bundle_items`
-(tên, phiên bản, `sha256_ok` theo bảng kê F27), `model` (tên, đã nạp), `basemap_version`, `routing_version`, `software_version`,
+(tên, phiên bản, `sha256_ok` theo bảng kê F27), `model` (tên, đã nạp), `release` (mã bản đang chạy), `basemap_version`, `routing_version`, `software_version`,
 `protocol_version`, `open_conflicts`, `modem` (`sim` \| `real` \| `tat`, tín hiệu, lỗi cuối).
 
 ### 2.9 `EntityRev` (máy chủ)
@@ -142,7 +143,7 @@ cùng giao dịch với thay đổi.
 
 `commune_code`, `feed_seq` (liền theo xã), `kind` (`incident.upserted`, `team.upserted`, `plan.upserted`, `batch.result`,
 `raw_message.forwarded`, `citizen_message.via_modem`, `conflict.upserted`, `takeover.changed`, `writer.changed`, `account.upserted`, `account.locked`,
-`reference.version`), `entity_id`, `rev`, `payload`, `at`. Không có mục của xã khác.
+`reference.version`, `release.available`, `release.activated`, `release.revoked`), `entity_id`, `rev`, `payload`, `at`. Không có mục của xã khác.
 
 ### 2.11 Nhịp (`POST /api/edge/heartbeat`)
 
