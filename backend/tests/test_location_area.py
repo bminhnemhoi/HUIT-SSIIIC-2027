@@ -224,7 +224,10 @@ def test_solver_never_takes_an_out_of_area_incident():
     far = _inc("P1", 21.0285, 105.8542)
     far.location = Location(lat=21.0285, lon=105.8542, resolution=R.TOA_DO, confidence=0.9, in_area=False)
     plan = plan_dispatch([far], [TEAM], T0)
-    assert (plan.assignments, plan.unassigned) == ([], [])
+    assert plan.assignments == []
+    # F14 T010 (AC-F14-06): không bỏ tin; sự vụ nằm trong danh sách chưa có đội với lý do "ngoài địa bàn".
+    assert plan.unassigned == [far.incident_id]
+    assert plan.unassigned_reasons == {far.incident_id: "NGOAI_DIA_BAN"}
 
 
 def test_in_area_follow_up_reopens_an_out_of_area_report(center):

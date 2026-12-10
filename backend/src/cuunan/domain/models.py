@@ -27,6 +27,7 @@ from cuunan.domain.enums import (
     SenderKind,
     TeamMode,
     TeamStatus,
+    UnassignedReason,
     Verdict,
     Vulnerable,
     WaterTrend,
@@ -287,7 +288,9 @@ class DispatchPlan(Strict):
     objective: Literal["thoi_gian_co_trong_so_uu_tien"] = "thoi_gian_co_trong_so_uu_tien"
     closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
     assignments: list[Assignment]
-    unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội → leo thang
+    unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
+    # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
+    unassigned_reasons: dict[str, UnassignedReason] = Field(default_factory=dict)
     # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
     held_for_review: list[str] = Field(default_factory=list)
     # KHONG_CO_LENH: solver không giao được lệnh nào (hợp đồng C7). Trạng thái kết thúc, không chờ ai duyệt;
@@ -302,6 +305,12 @@ class DispatchPlan(Strict):
             raise ValueError("kế hoạch KHONG_CO_LENH không được có phân công")
         if self.status in {"DA_DUYET", "TU_CHOI"} and not self.approver_id:
             raise ValueError("kế hoạch đã duyệt/từ chối phải có approver_id (I1)")
+        if set(self.unassigned_reasons) != set(self.unassigned):
+            raise ValueError(
+                "mỗi sự vụ chưa có đội phải có đúng một lý do, và chỉ sự vụ chưa có đội mới có lý do"
+            )
+        if {a.incident_id for a in self.assignments} & set(self.unassigned):
+            raise ValueError("không sự vụ nào vừa có lệnh vừa chưa có đội")
         teams = [a.team_id for a in self.assignments]
         if len(teams) != len(set(teams)) and self.solver == "greedy":
             raise ValueError("phương án greedy không được giao một đội cho hai sự vụ")
