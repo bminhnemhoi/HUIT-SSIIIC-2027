@@ -254,3 +254,11 @@ def test_offline_normalise_each_message_under_50ms(network_guard):
     worst = max(worst, time.perf_counter() - t0)
     assert worst <= 0.050, f"tin chậm nhất {worst * 1000:.1f} ms"
     assert network_guard.attempts == []
+
+
+def test_rules_model_version_names_the_normaliser():
+    """Kết quả trích xuất bằng quy tắc truy được về bộ chuẩn hóa (NORMALISER_VERSION từng chỉ nằm trong một dòng log)."""
+    from cuunan.extraction.service import RULES_VERSION
+    from cuunan.nlp.normalize import NORMALISER_VERSION
+
+    assert RULES_VERSION.endswith("+" + NORMALISER_VERSION)

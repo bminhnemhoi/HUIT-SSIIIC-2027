@@ -19,10 +19,13 @@ from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
+from cuunan.nlp.normalize import NORMALISER_VERSION
 from cuunan.policy import PolicyEngine
 
 log = logging.getLogger(__name__)
-RULES_VERSION = "rules-extractor-v1"
+# Phiên bản bộ trích xuất quy tắc kèm phiên bản bộ chuẩn hóa nó chạy trên (luật đọc dạng chuẩn hóa): kết quả trích xuất
+# trong bản ghi EXTRACT, ExtractedRequest và lần chạy đánh giá truy được về đúng bộ chuẩn hóa.
+RULES_VERSION = f"rules-extractor-v1+{NORMALISER_VERSION}"
 
 
 @dataclass(frozen=True, slots=True)
