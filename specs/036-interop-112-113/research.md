@@ -147,7 +147,6 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `interop.send.propose` (`truc_xa`, `chi_huy`, `chi_huy_tinh`), `interop.send.approve` (`chi_huy`, `chi_huy_tinh`),
     `interop.volunteer.import` (`truc_xa`, `quan_tri`), `interop.volunteer.source` (`quan_tri`), `interop.calls.read` (`quan_tri`, `chi_huy`).
 - **Lý do**: AC-F36-03, AC-F36-16, AC-F36-29; tác nhân đối tác không bao giờ được duyệt, đổi mức hay đổi trạng thái (AG4, AG5).
-- **Loại**: dùng `system` cho đối tác (luật không phân biệt được máy của cơ quan khác với mã tất định của mình).
 
 ## R-09 Danh mục trường, bộ chiếu và mẫu thỏa thuận
 
@@ -340,7 +339,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q1 | Tổng đài 113 hợp nhất công bố chuẩn kết nối khi nào, theo định dạng gì (`docs/tong-the/07-cau-hoi-mo.md` Q5) | Minh Ngô (theo dõi) | Hợp đồng trung lập `handoff/v1` và bản giả lập 113 (T098); bộ nối thật ghi "bỏ qua" |
 | Q2 | F01: thêm `ActorKind.partner`, kênh `ban_do_tinh_nguyen` và `doi_tac`, hành động `GUI_DOI_TAC`, loại bằng chứng `ban_do_tinh_nguyen` | Chủ F01 (Minh Ngô) | Thêm theo data-model.md mục 3 (T020); kiểm thử hợp đồng giữ đỏ tới khi chủ F01 đồng ý |
 | Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | Luật đặt tên tạm `pol_gui_doi_tac` (T081); số ghi khi gộp vào sổ `docs/POLICY.md` |
-| Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền thêm theo research.md R-08 (T021); kiểm thử quyền giữ đỏ tới khi chủ F26 đồng ý |
+| Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | **Đã trả lời**: chủ thể đối tác là `ActorKind.partner` theo F26 (commit fd0313d, nhánh `spec/F26-auth-rbac`); không dùng `system`, vì AC-F26-06 chỉ cho `system` ở bước máy tự làm. Đối tác không mang vai nào, chỉ có các phạm vi ở R-08; vùng lấy từ sổ đối tác đã kích hoạt. Dòng quyền thêm theo R-08 (T021); `test_rbac_matrix.py` của F26 vẫn xanh (Tiến, chủ spec, 11/12) |
 | Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T137) |
 | Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | F36 chép bộ lược đồ của mình (T019); hai bản CAP-v1.2.xsd phải trùng băm, kiểm thử so |
 | Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ F10 (Hiếu Ngô) | Dòng bản đồ gắn `is_reshare` như tin chia sẻ lại để không tính là nguồn độc lập (T119) |
