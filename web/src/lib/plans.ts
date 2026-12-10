@@ -49,12 +49,31 @@ export function canDecide(plan: Pick<DispatchPlan, "status" | "assignments">): b
   return planStatus(plan) === "DE_XUAT";
 }
 
-/** Tách danh sách chờ duyệt và lịch sử, mỗi bên xếp mới nhất trước. Không đổi mảng gốc. */
+/** Giờ lập mới hơn trước; so theo thời điểm nên chuỗi ghi khác dạng (múi giờ, phần lẻ giây) vẫn xếp đúng. */
+function newerFirst(a: string, b: string): number {
+  const diff = Date.parse(b) - Date.parse(a);
+  return Number.isNaN(diff) ? b.localeCompare(a) : diff;
+}
+
+/**
+ * Tách danh sách chờ duyệt và lịch sử, mỗi bên xếp mới nhất trước, và chỉ ra phương án gần nhất của cả hai (`null` khi
+ * chưa có phương án nào). Không đổi mảng gốc.
+ *
+ * Phát lại xong thì đồng hồ kịch bản dừng ở tin cuối, nên mọi phương án lập sau đó trùng `created_at`. Khi trùng giờ,
+ * phương án lập sau đứng trước: backend trả `/api/dispatch/plans` theo thứ tự lập (cũ trước), nên đi ngược thứ tự đó.
+ */
 export function splitPlans<T extends Pick<DispatchPlan, "status" | "assignments" | "created_at">>(
   plans: readonly T[],
-): { pending: T[]; history: T[] } {
-  const sorted = [...plans].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  return { pending: sorted.filter(canDecide), history: sorted.filter((p) => !canDecide(p)) };
+): { pending: T[]; history: T[]; latest: T | null } {
+  const sorted = plans
+    .map((plan, order) => ({ plan, order }))
+    .sort((a, b) => newerFirst(a.plan.created_at, b.plan.created_at) || b.order - a.order)
+    .map((x) => x.plan);
+  return {
+    pending: sorted.filter(canDecide),
+    history: sorted.filter((p) => !canDecide(p)),
+    latest: sorted[0] ?? null,
+  };
 }
 
 export interface PlanAlert {

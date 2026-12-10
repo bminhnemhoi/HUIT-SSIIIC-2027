@@ -122,6 +122,63 @@ describe("danh sách chờ duyệt và lịch sử", () => {
     );
   });
 
+  // Backend trả phương án theo thứ tự lập (cũ trước). Sau một lượt phát lại, đồng hồ kịch bản dừng ở tin cuối nên mọi
+  // phương án lập sau đó trùng `created_at`: phải xếp phương án lập sau lên trước, không giữ thứ tự cũ trước.
+  const AT = "2025-11-21T06:00:00+07:00";
+
+  test("trùng giờ lập: phương án không có lệnh lập sau đứng trên phương án đã duyệt và là phương án gần nhất", () => {
+    const { pending, history, latest } = splitPlans([
+      plan("da-duyet", { status: "DA_DUYET", approver_id: "chi-huy-demo", created_at: AT }),
+      plan("khong-lenh", { ...NO_ORDERS, unassigned: ["x"], created_at: AT }),
+    ]);
+    assert.deepEqual(pending, []);
+    assert.deepEqual(
+      history.map((p) => p.plan_id),
+      ["khong-lenh", "da-duyet"],
+    );
+    assert.equal(latest?.plan_id, "khong-lenh");
+    assert.equal(planStatus(latest), "KHONG_CO_LENH");
+  });
+
+  test("trùng giờ lập trong cả hai danh sách: lập sau đứng trước, theo thứ tự backend trả", () => {
+    const { pending, history } = splitPlans([
+      plan("p1", { created_at: AT }),
+      plan("h1", { ...NO_ORDERS, created_at: AT }),
+      plan("p2", { created_at: AT }),
+      plan("h2", { status: "TU_CHOI", approver_id: "chi-huy-demo", created_at: AT }),
+      plan("p3", { created_at: AT }),
+    ]);
+    assert.deepEqual(
+      pending.map((p) => p.plan_id),
+      ["p3", "p2", "p1"],
+    );
+    assert.deepEqual(
+      history.map((p) => p.plan_id),
+      ["h2", "h1"],
+    );
+  });
+
+  test("giờ lập khác nhau vẫn quyết trước thứ tự backend, kể cả khi ghi khác dạng", () => {
+    const { history, latest } = splitPlans([
+      plan("moi", { ...NO_ORDERS, created_at: "2025-11-21T06:05:00.250000+07:00" }),
+      plan("cu", { ...NO_ORDERS, created_at: "2025-11-21T06:00:00+07:00" }),
+      plan("giua", { ...NO_ORDERS, created_at: "2025-11-20T23:02:00Z" }),
+    ]);
+    assert.deepEqual(
+      history.map((p) => p.plan_id),
+      ["moi", "giua", "cu"],
+    );
+    assert.equal(latest?.plan_id, "moi");
+  });
+
+  test("phương án gần nhất xét cả hai danh sách; trùng giờ thì lấy phương án backend trả sau", () => {
+    const pendingLast = splitPlans([plan("rong", { ...NO_ORDERS, created_at: AT }), plan("cho", { created_at: AT })]);
+    assert.equal(pendingLast.latest?.plan_id, "cho");
+    const emptyLast = splitPlans([plan("cho", { created_at: AT }), plan("rong", { ...NO_ORDERS, created_at: AT })]);
+    assert.equal(emptyLast.latest?.plan_id, "rong");
+    assert.equal(splitPlans([]).latest, null);
+  });
+
   test("không đổi mảng gốc", () => {
     const plans = [plan("b", { created_at: "2026-12-10T08:00:00Z" }), plan("a", { created_at: "2026-12-10T09:00:00Z" })];
     splitPlans(plans);

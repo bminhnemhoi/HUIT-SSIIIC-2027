@@ -28,9 +28,9 @@ export function DispatchView() {
   const incById = useMemo(() => new Map((incidents.data ?? []).map((i) => [i.incident_id, i])), [incidents.data]);
   const teamById = useMemo(() => new Map((teams.data ?? []).map((t) => [t.team_id, t])), [teams.data]);
   const priorityOf = (id: string) => incById.get(id)?.priority;
-  // Phương án không có lệnh (C7) vào lịch sử, không bao giờ nằm trong danh sách chờ duyệt.
-  const { pending, history } = useMemo(() => splitPlans(plans.data ?? []), [plans.data]);
-  const latest = pending[0] && (!history[0] || pending[0].created_at >= history[0].created_at) ? pending[0] : history[0];
+  // Phương án không có lệnh (C7) vào lịch sử, không bao giờ nằm trong danh sách chờ duyệt. Lần đề xuất gần nhất mà
+  // không có lệnh thì mở sẵn chi tiết và được nêu ở khối "không có phương án chờ duyệt".
+  const { pending, history, latest } = useMemo(() => splitPlans(plans.data ?? []), [plans.data]);
   const latestEmpty = latest && planStatus(latest) === "KHONG_CO_LENH" ? latest : null;
 
   const ready = (incidents.data ?? []).filter((i) => i.state === "TRIAGED");
