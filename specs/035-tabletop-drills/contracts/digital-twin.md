@@ -91,7 +91,7 @@ cuunan-drill twin build-vulnerable --households <sổ hộ của F38> --twin dat
 ```
 
 Đếm theo `village` của từng `Household` và từng cờ; số 1–4 thay bằng `"<5"`; ghi `vulnerable_by_village.json`, tính băm, cập nhật
-`twin.json` (`synthetic` theo sổ hộ). Không chép mã hộ, vị trí hay số người của từng hộ. Kiểm thử T068 so kết quả với phép đếm độc lập trên
+`twin.json` (`synthetic` theo sổ hộ). Không chép mã hộ, vị trí hay số người của từng hộ. Kiểm thử T104 so kết quả với phép đếm độc lập trên
 sổ hộ tổng hợp của F38.
 
 ## 6. Bản sao số của học phần

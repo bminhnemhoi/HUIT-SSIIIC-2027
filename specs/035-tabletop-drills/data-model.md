@@ -176,7 +176,7 @@ thì tài liệu phải có câu "chưa có cố vấn nghiệp vụ duyệt").
 | Phán đoán cùng hộ | Nguồn phán đoán thay được (`PairVerdictSource`), để phòng diễn tập lấy từ kịch bản | F09 |
 | Sổ đăng ký bộ nối | Thuộc tính `kind` ∈ {`real`, `simulator`, `recording`}; từ chối `real` khi `run_mode == drill` | F05 |
 | Bố cục console | Dải "DIỄN TẬP · <tên buổi>" khi `/api/meta.run_mode == drill`; gọi lại mở yêu cầu đóng vai thay cho số điện thoại | F12 |
-| Thẻ nhiệm vụ, báo cáo nhanh | Dòng "DIỄN TẬP — không phải tình hình thật" ở đầu khi `run_mode == drill` | F15, F17 (Hiếu Ngô) |
+| Thẻ nhiệm vụ, báo cáo nhanh | Dòng "DIỄN TẬP: không phải tình hình thật" ở đầu khi `run_mode == drill` | F15, F17 (Hiếu Ngô) |
 | Danh mục bản ghi | Các loại `DRILL:*` ở mục 7; `EXTRACT` với tác nhân `drill-script` | F02 (Minh Ngô) |
 | Vai | Vai `huan_luyen`, chỉ hợp lệ khi `run_mode == drill`; tầng xác thực nhận kho tài khoản riêng | F26 (Hiếu Ngô) |
 | Cấu hình chung | `CUUNAN_RUN_MODE` trong `Settings`; `/api/meta` trả `run_mode` | F35 (phụ thuộc dùng chung trong `backend/src/cuunan/config.py`, `api/`) |
@@ -245,7 +245,7 @@ dòng thời gian không ghi `DRILL:INJECTED`; chúng sinh bản ghi của tính
 | Biến | Mặc định | Dùng cho |
 |---|---|---|
 | `CUUNAN_RUN_MODE` | `ops` | `ops` hoặc `drill` |
-| `CUUNAN_DRILL_PORT` | `8100` | Cổng của phòng diễn tập |
+| `CUUNAN_DRILL_PORT` | `8200` | Cổng của phòng diễn tập |
 | `CUUNAN_DRILL_DATA_DIR` | `<state_dir>/drill` | Cơ sở dữ liệu và nhật ký của phòng diễn tập |
 | `CUUNAN_DRILL_MIN_GROUP` | 3 [Mục tiêu] | Cỡ nhóm tối thiểu để hiện số tổng hợp nhóm |
 | `CUUNAN_DRILL_SMALL_CELL` | 5 [Mục tiêu] | Ngưỡng che ô nhỏ của lớp nhóm dễ tổn thương |
@@ -257,5 +257,6 @@ dòng thời gian không ghi `DRILL:INJECTED`; chúng sinh bản ghi của tính
 | `data/scenarios/D<n>-…-<A\|B>/` | Biến thể: tệp của F04 cộng `drill.json`, `injects.jsonl`, `callbacks.jsonl`, `extraction_script.jsonl` |
 | `data/drills/fault-presets/*.json` | Danh sách lỗi soạn sẵn cho học phần (không phục vụ qua API) |
 | `data/drills/wording-blocklist.txt` | Danh sách cụm cấm của bộ kiểm câu chữ |
+| `data/drills/demo-identities.md` | Bí danh và mã đăng nhập demo HL-01, HV-01…HV-05, chỉ nhận ở phòng diễn tập (tới khi F26 có vai `huan_luyen`) |
 | `data/twins/<ward_code>/twin.json` và các lớp | Bản sao số |
 | `docs/hoc-lieu/<ma>/` | Học phần (2.15); `docs/hoc-lieu/mau-dong-y.md` mẫu văn bản đồng ý |

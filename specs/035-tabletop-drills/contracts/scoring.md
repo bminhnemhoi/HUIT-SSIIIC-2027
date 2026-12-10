@@ -82,7 +82,7 @@ Buổi `chua_hoan_tat` thêm câu thứ hai: "Buổi chưa hoàn tất: dừng �
    `giam thuong vong`, `cuu duoc nhieu nguoi hon`, `hieu qua * da duoc kiem chung`, `dam bao hieu qua`.
 3. Trả mỗi lần gặp kèm câu gốc chứa nó.
 
-Chạy trên `trainer_notes` khi lưu và khi xuất, trên toàn văn gói xuất, và trên mọi tệp `.md` của `docs/hoc-lieu/` (kiểm thử T085). Câu cố
+Chạy trên `trainer_notes` khi lưu và khi xuất, trên toàn văn gói xuất, và trên mọi tệp `.md` của `docs/hoc-lieu/` (kiểm thử T112). Câu cố
 định ở mục 6 không chứa cụm cấm nào.
 
 ## 8. Bộ quét dữ liệu cá nhân khi xuất

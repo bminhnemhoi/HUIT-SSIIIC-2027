@@ -502,37 +502,37 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F35-01 | Chưa | Màn Diễn tập điều khiển phát lại trên chính bản đang chạy `web/src/app/(console)/dien-tap/page.tsx:1-8`, `web/src/components/console/replay-view.tsx:44-45`; trình phát tiêm thẳng vào bản đang chạy `backend/src/cuunan/replay/runner.py:82-92`; chưa có bộ nối kênh thật nào, tin ra chỉ vào hộp thư đi `backend/src/cuunan/api/main.py:242` | {AC-F35-01} |
-| AC-F35-02 | Chưa | Bộ chấm tính độ đúng mức, P1 bỏ sót của hệ thống và gộp trùng theo cặp `backend/src/cuunan/replay/evaluate.py:39-137`; chưa có TTO hay mức sau quyết định của người | {AC-F35-02} |
-| AC-F35-03 | Chưa | — | {AC-F35-03} |
-| AC-F35-04 | Chưa | — | {AC-F35-04} |
-| AC-F35-05 | Chưa | Dữ liệu tham chiếu tổng hợp có ghi chú trong README, chưa có bản kê lớp kèm nguồn, phiên bản và băm `data/README.md:18-19,53-55`; đa giác ngập tổng hợp `data/reference/flood_zones.geojson` | {AC-F35-05} |
-| AC-F35-06 | Chưa | — | {AC-F35-06} |
-| AC-F35-07 | Chưa | Điểm phát lại nằm trong chính API vận hành `backend/src/cuunan/api/main.py:273-291` | {AC-F35-07} |
-| AC-F35-08 | Một phần | Bản tin cảnh báo chuẩn mặc định trạng thái "Exercise" `backend/src/cuunan/reports/cap.py:38-42`; báo cáo nhanh và thẻ nhiệm vụ chưa có nhãn diễn tập | {AC-F35-08} |
-| AC-F35-09 | Chưa | — | {AC-F35-09} |
-| AC-F35-10 | Chưa | Kịch bản chỉ có tin, chưa có dòng sự kiện tiêm `backend/src/cuunan/replay/scenario.py:30-52` | {AC-F35-10} |
-| AC-F35-11 | Chưa | — | {AC-F35-11} |
-| AC-F35-12 | Chưa | — | {AC-F35-12} |
-| AC-F35-13 | Chưa | Trình phát chỉ có bắt đầu và dừng `backend/src/cuunan/replay/runner.py:49-61`; tạm dừng và tua thuộc GĐ1 của F04 | {AC-F35-13} |
-| AC-F35-14 | Chưa | — | {AC-F35-14} |
-| AC-F35-15 | Chưa | — | {AC-F35-15} |
-| AC-F35-16 | Chưa | Bộ chấm chỉ xét mức cuối của hệ thống `backend/src/cuunan/replay/evaluate.py:55-62` | {AC-F35-16} |
-| AC-F35-17 | Chưa | Gộp trùng chấm theo cặp mã cụm, chưa có mã hộ `backend/src/cuunan/replay/evaluate.py:130` | {AC-F35-17} |
-| AC-F35-18 | Chưa | — | {AC-F35-18} |
-| AC-F35-19 | Chưa | — | {AC-F35-19} |
-| AC-F35-20 | Chưa | — | {AC-F35-20} |
-| AC-F35-21 | Chưa | Nhật ký chuỗi băm chỉ ghi thêm có sẵn `backend/src/cuunan/ledger/ledger.py:22,96` | {AC-F35-21} |
-| AC-F35-22 | Chưa | Bước trích xuất gọi một dịch vụ thay được `backend/src/cuunan/service/center.py:145,252-256`; khóa hộ của bước gộp hiện lấy từ văn bản tin, chưa có phán đoán cùng hộ của mô hình `backend/src/cuunan/fusion/dedup.py:54,170` | {AC-F35-22} |
-| AC-F35-23 | Chưa | Nguồn kết quả chỉ có `live`, `cached`, `rules` `backend/src/cuunan/domain/enums.py:131-136` | {AC-F35-23} |
-| AC-F35-24 | Chưa | — | {AC-F35-24} |
-| AC-F35-25 | Chưa | — | {AC-F35-25} |
-| AC-F35-26 | Chưa | — | {AC-F35-26} |
-| AC-F35-27 | Chưa | — | {AC-F35-27} |
-| AC-F35-28 | Chưa | — | {AC-F35-28} |
-| AC-F35-29 | Chưa | — | {AC-F35-29} |
-| AC-F35-30 | Chưa | — | {AC-F35-30} |
-| AC-F35-31 | Chưa | — | {AC-F35-31} |
-| AC-F35-32 | Chưa | — | {AC-F35-32} |
-| AC-F35-33 | Chưa | Bộ kiểm kịch bản có sẵn `data/tools/check_scenario.py` | {AC-F35-33} |
-| AC-F35-34 | Chưa | — | {AC-F35-34} |
+| AC-F35-01 | Chưa | Màn Diễn tập điều khiển phát lại trên chính bản đang chạy `web/src/app/(console)/dien-tap/page.tsx:1-8`, `web/src/components/console/replay-view.tsx:44-45`; trình phát tiêm thẳng vào bản đang chạy `backend/src/cuunan/replay/runner.py:82-92`; chưa có bộ nối kênh thật nào, tin ra chỉ vào hộp thư đi `backend/src/cuunan/api/main.py:242` | T017, T020, T026, T027, T028, T030, T034, T035 |
+| AC-F35-02 | Chưa | Bộ chấm tính độ đúng mức, P1 bỏ sót của hệ thống và gộp trùng theo cặp `backend/src/cuunan/replay/evaluate.py:39-137`; chưa có TTO hay mức sau quyết định của người | T053, T054, T068, T069, T071, T072, T125 |
+| AC-F35-03 | Chưa | — | T080, T083, T090, T091 |
+| AC-F35-04 | Chưa | — | T094, T097, T101 |
+| AC-F35-05 | Chưa | Dữ liệu tham chiếu tổng hợp có ghi chú trong README, chưa có bản kê lớp kèm nguồn, phiên bản và băm `data/README.md:18-19,53-55`; đa giác ngập tổng hợp `data/reference/flood_zones.geojson` | T102, T106, T109 |
+| AC-F35-06 | Chưa | — | T021, T029 |
+| AC-F35-07 | Chưa | Điểm phát lại nằm trong chính API vận hành `backend/src/cuunan/api/main.py:273-291` | T007, T012, T022 |
+| AC-F35-08 | Một phần | Bản tin cảnh báo chuẩn mặc định trạng thái "Exercise" `backend/src/cuunan/reports/cap.py:38-42`; báo cáo nhanh và thẻ nhiệm vụ chưa có nhãn diễn tập | T023, T031 |
+| AC-F35-09 | Chưa | — | T024, T032 |
+| AC-F35-10 | Chưa | Kịch bản chỉ có tin, chưa có dòng sự kiện tiêm `backend/src/cuunan/replay/scenario.py:30-52` | T036, T042, T044 |
+| AC-F35-11 | Chưa | — | T037, T046 |
+| AC-F35-12 | Chưa | — | T038, T041, T047, T050 |
+| AC-F35-13 | Chưa | Trình phát chỉ có bắt đầu và dừng `backend/src/cuunan/replay/runner.py:49-61`; tạm dừng và tua thuộc GĐ1 của F04 | T039, T043 |
+| AC-F35-14 | Chưa | — | T040, T041, T048, T051, T052 |
+| AC-F35-15 | Chưa | — | T055, T061, T067, T069 |
+| AC-F35-16 | Chưa | Bộ chấm chỉ xét mức cuối của hệ thống `backend/src/cuunan/replay/evaluate.py:55-62` | T056, T069 |
+| AC-F35-17 | Chưa | Gộp trùng chấm theo cặp mã cụm, chưa có mã hộ `backend/src/cuunan/replay/evaluate.py:130` | T057, T069 |
+| AC-F35-18 | Chưa | — | T058, T070 |
+| AC-F35-19 | Chưa | — | T059, T062, T066, T071, T076 |
+| AC-F35-20 | Chưa | — | T060, T071, T097 |
+| AC-F35-21 | Chưa | Nhật ký chuỗi băm chỉ ghi thêm có sẵn `backend/src/cuunan/ledger/ledger.py:22,96` | T078, T087, T089 |
+| AC-F35-22 | Chưa | Bước trích xuất gọi một dịch vụ thay được `backend/src/cuunan/service/center.py:145,252-256`; khóa hộ của bước gộp hiện lấy từ văn bản tin, chưa có phán đoán cùng hộ của mô hình `backend/src/cuunan/fusion/dedup.py:54,170` | T077, T087 |
+| AC-F35-23 | Chưa | Nguồn kết quả chỉ có `live`, `cached`, `rules` `backend/src/cuunan/domain/enums.py:131-136` | T079, T084, T086 |
+| AC-F35-24 | Chưa | — | T080, T082, T088, T090 |
+| AC-F35-25 | Chưa | — | T081, T090 |
+| AC-F35-26 | Chưa | — | T092, T093, T096 |
+| AC-F35-27 | Chưa | — | T065, T073, T094, T097 |
+| AC-F35-28 | Chưa | — | T095, T097 |
+| AC-F35-29 | Chưa | — | T102, T105, T106, T108 |
+| AC-F35-30 | Chưa | — | T103, T106 |
+| AC-F35-31 | Chưa | — | T104, T107 |
+| AC-F35-32 | Chưa | — | T110, T113, T115, T117 |
+| AC-F35-33 | Chưa | Bộ kiểm kịch bản có sẵn `data/tools/check_scenario.py` | T111, T113, T114, T115, T116, T117 |
+| AC-F35-34 | Chưa | — | T065, T073, T112, T113 |

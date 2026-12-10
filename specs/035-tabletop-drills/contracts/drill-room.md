@@ -6,16 +6,22 @@
 
 `cuunan-drill serve` đặt `CUUNAN_RUN_MODE=drill` rồi chạy theo thứ tự; bước nào lỗi thì thoát, không tạo kho hay nhật ký:
 
-1. `guard.scan_real_adapters(env, settings)`: nếu có bất kỳ biến nào trong danh sách đóng `REAL_ADAPTER_VARS` có giá trị khác rỗng thì
-   in `phòng diễn tập từ chối khởi động: thấy cấu hình bộ nối thật <TÊN_BIẾN>` và thoát mã 3. Danh sách gồm biến của Zalo OA (F30),
-   nhà cung cấp SMS (F30), tổng đài (F31), modem (F34), đối tác liên thông (F36), nhà cung cấp mô hình đám mây; danh sách nằm trong mã và
-   có kiểm thử liệt kê từng biến.
+1. `guard.scan_real_adapters(env, settings)` đọc danh sách đóng `REAL_ADAPTER_VARS` (trong mã, có kiểm thử liệt kê từng biến) gồm hai
+   loại, rồi in `phòng diễn tập từ chối khởi động: thấy cấu hình bộ nối thật <TÊN_BIẾN>` và thoát mã 3 khi gặp biến đầu tiên vi phạm:
+   - **Bí mật hay địa chỉ của kênh thật**: vi phạm khi có giá trị khác rỗng. Ví dụ `CUUNAN_ZALO_OA_APP_SECRET`,
+     `CUUNAN_ZALO_OA_APP_SECRET_PREVIOUS` (F30), `CUUNAN_SMS_TWOWAY_SECRET` (F30), `CUUNAN_EDGE_SERVER_URL` (F34), khóa của nhà cung cấp mô
+     hình đám mây, biến của tổng đài (F31) và của đối tác liên thông (F36) khi các tính năng đó đặt tên.
+   - **Cờ bật bản thật**: vi phạm khi giá trị bật bản thật, không phải khi có giá trị. Ví dụ `CUUNAN_CHANNEL_ZALO_OA`,
+     `CUUNAN_CHANNEL_ZALO_MINIAPP`, `CUUNAN_CHANNEL_SMS_TWOWAY`, `CUUNAN_CHANNEL_TONG_DAI` (F30, F31) khác `false` hay rỗng;
+     `CUUNAN_EDGE_MODEM=real` (F34; `sim` và `tat` được phép); `CUUNAN_LLM_PROVIDER=anthropic` (chỉ `none`, `ollama` được phép).
+   Biến mới của một tính năng có kênh thật phải được thêm vào danh sách trong cùng pull request; kiểm thử T021 so danh sách với các biến
+   kênh trong `backend/env.example`.
 2. Kiểm `CUUNAN_DRILL_DATA_DIR` khác thư mục dữ liệu của bản vận hành (`CUUNAN_STATE_DIR`); trùng thì thoát mã 4.
 3. Tạo `ChannelRegistry` chỉ nhận bộ nối có `kind` ∈ {`simulator`, `recording`}; đăng ký `RecordingAdapter` cho mọi kênh ra.
 4. Gắn router `/api/drill/*` và `/api/replay/*`; đặt middleware thêm tiêu đề `X-Cuunan-Run-Mode: drill` cho mọi trả lời.
 5. `CommandCenter` dùng `DrillExtractionService` và nguồn phán đoán cùng hộ của kịch bản (research.md R-06).
 
-Bản vận hành (`run_mode == ops`) không import `cuunan.drills.api`; kiểm thử T013 khẳng định ứng dụng vận hành không có đường dẫn nào bắt
+Bản vận hành (`run_mode == ops`) không import `cuunan.drills.api`; kiểm thử T007, T022 khẳng định ứng dụng vận hành không có đường dẫn nào bắt
 đầu bằng `/api/drill` và gọi tới nhận 404 (AC-F35-07).
 
 ## 2. `RecordingAdapter`

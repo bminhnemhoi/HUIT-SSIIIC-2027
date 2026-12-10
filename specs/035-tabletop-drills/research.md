@@ -10,7 +10,7 @@ lần cuối 07/06/2023).
 ## R-01 Phòng diễn tập là một bản chạy riêng
 
 - **Quyết định**: phòng diễn tập là một tiến trình riêng của cùng phần mềm, khởi động với `CUUNAN_RUN_MODE=drill`, có thư mục dữ liệu,
-  kho, nhật ký, danh sách người dùng và cổng riêng (`cuunan-drill serve`, mặc định cổng 8100). Mọi điểm của người huấn luyện
+  kho, nhật ký, danh sách người dùng và cổng riêng (`cuunan-drill serve`, mặc định cổng 8200). Mọi điểm của người huấn luyện
   (`/api/drill/*`) chỉ được gắn vào ứng dụng khi `run_mode == drill`; bản vận hành (`run_mode == ops`, mặc định) không gắn chúng, nên
   gọi tới chỉ nhận 404. Điểm phát lại của F04 (`/api/replay/*`) cũng chỉ gắn ở phòng diễn tập từ GĐ2 trở đi; GĐ0 và GĐ1 giữ như F04.
   Mọi trả lời của phòng diễn tập có tiêu đề `X-Cuunan-Run-Mode: drill`; `/api/meta` trả `run_mode` để giao diện hiện dải "DIỄN TẬP".
@@ -36,7 +36,7 @@ lần cuối 07/06/2023).
     bảng `drill_recorded_outbound` của phòng diễn tập và trả "đã gửi (ghi lại)". Bộ kiểm thử hợp đồng kênh của F05 chạy trên nó như mọi
     bộ nối.
   - Bản tin cảnh báo chuẩn: phòng diễn tập luôn gọi với `status="Exercise"` (`backend/src/cuunan/reports/cap.py:38-42` đã hỗ trợ) và
-    chặn giá trị khác. Báo cáo nhanh (F17) và thẻ nhiệm vụ (F15) thêm dòng "DIỄN TẬP — không phải tình hình thật" ở đầu khi
+    chặn giá trị khác. Báo cáo nhanh (F17) và thẻ nhiệm vụ (F15) thêm dòng "DIỄN TẬP: không phải tình hình thật" ở đầu khi
     `run_mode == drill`.
 - **Lý do**: kiểm bằng bộ nối ghi lại là đúng cách tiêu chí 1 nói; từ chối khởi động (đóng khi lỗi) an toàn hơn bỏ qua cấu hình thật vì
   người huấn luyện thấy ngay máy đang mang cấu hình sai.
@@ -273,9 +273,9 @@ lần cuối 07/06/2023).
 |---|---|---|---|
 | Q1 | Xã thí điểm diễn tập, nhóm học viên, lịch theo quý | Vai A (`docs/tong-the/07-cau-hoi-mo.md` Q1) | Kiểm thử dùng học viên mô phỏng bằng script; bản sao số xã Hòa Thịnh là tổng hợp |
 | Q2 | Ban chỉ huy xã đồng ý dựng lớp nhóm dễ tổn thương từ sổ hộ thật; ngưỡng che ô nhỏ | Vai A, tư vấn pháp lý | Chỉ dùng sổ hộ tổng hợp của F38; ngưỡng 5 `[Mục tiêu]` |
-| Q3 | F26: thêm vai `huan_luyen` (chỉ ở phòng diễn tập); tầng xác thực chạy với kho tài khoản riêng của phòng diễn tập | Chủ F26 (Hiếu Ngô) | Phòng diễn tập dùng danh tính demo theo bí danh (T018); kiểm thử quyền của vai mới giữ đỏ |
-| Q4 | F02: thêm các bản ghi `DRILL:*` vào danh mục hành động; bản ghi `EXTRACT` với tác nhân `drill-script` | Chủ F02 (Minh Ngô) | Bản ghi ghi theo data-model.md mục 7; danh mục cập nhật khi chủ F02 đồng ý (T090) |
+| Q3 | F26: thêm vai `huan_luyen` (chỉ ở phòng diễn tập); tầng xác thực chạy với kho tài khoản riêng của phòng diễn tập | Chủ F26 (Hiếu Ngô) | Phòng diễn tập dùng danh tính demo theo bí danh (T019); kiểm thử quyền của vai mới giữ đỏ |
+| Q4 | F02: thêm các bản ghi `DRILL:*` vào danh mục hành động; bản ghi `EXTRACT` với tác nhân `drill-script` | Chủ F02 (Minh Ngô) | Bản ghi ghi theo data-model.md mục 7; danh mục cập nhật khi chủ F02 đồng ý (T123) |
 | Q5 | Nguồn ranh giới xã mới cho bản sao số (sau sáp nhập 2025) và giấy phép | Vai A, Vai E | Bản sao số dùng ranh giới tổng hợp quanh tâm xã có nhãn "tổng hợp" |
-| Q6 | Văn bản đồng ý của học viên (có nói về gợi ý sai cài sẵn); ai giữ bảng bí danh | Vai A | Chỉ học viên mô phỏng; mẫu văn bản đồng ý ở `docs/hoc-lieu/mau-dong-y.md` chờ duyệt (T085) |
+| Q6 | Văn bản đồng ý của học viên (có nói về gợi ý sai cài sẵn); ai giữ bảng bí danh | Vai A | Chỉ học viên mô phỏng; mẫu văn bản đồng ý ở `docs/hoc-lieu/mau-dong-y.md` chờ duyệt (T002) |
 | Q7 | Cố vấn nghiệp vụ phòng thủ dân sự duyệt học liệu | Vai A | Tài liệu ghi "chưa có cố vấn nghiệp vụ duyệt" |
-| Q8 | F15, F17: dòng "DIỄN TẬP" ở đầu thẻ nhiệm vụ và báo cáo nhanh khi chạy ở phòng diễn tập | Chủ F15, F17 (Hiếu Ngô) | Phòng diễn tập thêm dòng ở bước xuất của chính nó (T026); kiểm thử giữ ca này |
+| Q8 | F15, F17: dòng "DIỄN TẬP" ở đầu thẻ nhiệm vụ và báo cáo nhanh khi chạy ở phòng diễn tập | Chủ F15, F17 (Hiếu Ngô) | Phòng diễn tập thêm dòng ở bước xuất của chính nó (T031); kiểm thử giữ ca này |

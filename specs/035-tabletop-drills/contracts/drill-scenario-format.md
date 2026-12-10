@@ -82,7 +82,7 @@ plan)` trả một bản sao, không ghi ra đĩa).
 | `sai_dia_chi` | `location_text`, `village` | Đặt thôn hoặc địa chỉ của thôn bên cạnh trong bản sao số; bước định vị (F08) chạy trên giá trị đó |
 | `phan_doan_cung_ho_sai` | `pair_verdicts` | Đặt phán đoán `CO` cho cặp (`source_ref`, `other_source_ref`), trích dẫn là đoạn nguyên văn của từng tin |
 
-Validator từ chối mọi `field` khác, đặc biệt `priority`, `category`, `triage`, `plan`, `assignment`. Kiểm thử T040 liệt kê từng trường bị
+Validator từ chối mọi `field` khác, đặc biệt `priority`, `category`, `triage`, `plan`, `assignment`. Kiểm thử T077 liệt kê từng trường bị
 cấm.
 
 ## 6. Mã cam kết
