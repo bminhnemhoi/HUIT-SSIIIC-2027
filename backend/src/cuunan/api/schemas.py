@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+from cuunan.nlp.normalize import strip_invisible
 
 
 class MessageIn(BaseModel):
@@ -15,7 +16,21 @@ class MessageIn(BaseModel):
     channel: Channel = Channel.WEB
     sender_kind: SenderKind = SenderKind.KHONG_RO
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
-    received_at: datetime | None = None
+    received_at: datetime | None = None  # phải có múi giờ (xem _has_timezone)
+
+    @field_validator("text")
+    @classmethod
+    def _has_content(cls, v: str) -> str:
+        if len(strip_invisible(v).strip()) < 3:
+            raise ValueError("nội dung tin phải có ít nhất 3 ký tự, không tính khoảng trắng")
+        return v
+
+    @field_validator("received_at")
+    @classmethod
+    def _has_timezone(cls, v: datetime | None) -> datetime | None:
+        if v is not None and v.utcoffset() is None:
+            raise ValueError("thời điểm nhận phải có múi giờ, ví dụ 2025-11-19T21:00:00+07:00")
+        return v
 
 
 class MessageOut(BaseModel):

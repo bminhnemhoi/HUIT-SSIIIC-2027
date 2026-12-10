@@ -263,3 +263,40 @@ def test_store_reads_wait_for_a_writer_holding_the_lock(client):
             r.join(10)
     assert answered_while_locked == {}
     assert status == dict.fromkeys(paths, 200)
+
+
+# ------------------------------------------------------------------ dò thử tin gõ trực tiếp (10/12/2026)
+
+
+@pytest.mark.parametrize("text", ["   ", "\n\t \n", "  a  "])
+def test_blank_message_is_rejected_with_a_vietnamese_reason(client, text):
+    """Chỉ có khoảng trắng từng được nhận thành một sự vụ rỗng trên bàn trực."""
+    r = client.post("/api/messages", json={"text": text, "phone": "0900000230"})
+    assert r.status_code == 422
+    assert "nội dung" in json.dumps(r.json(), ensure_ascii=False)
+    assert not client.get("/api/incidents").json()
+
+
+def test_received_at_without_timezone_is_a_422_not_a_crash(client):
+    r = client.post("/api/messages", json={"text": MSG_A, "received_at": "2025-11-19T21:00:00"})
+    assert r.status_code == 422
+    body = json.dumps(r.json(), ensure_ascii=False)
+    assert "múi giờ" in body
+    assert "0900000123" not in body  # không lặp lại nội dung tin (có SĐT) trong lỗi
+
+
+def test_internal_validation_error_does_not_echo_the_message(client, monkeypatch):
+    """Lỗi kiểm tra dữ liệu bên trong (pydantic) là 422 kèm lý do tiếng Việt, không phải 409 lặp lại dữ liệu vào."""
+    from pydantic import BaseModel
+
+    class _Strict(BaseModel):
+        n: int
+
+    def boom(*_a, **_k):
+        _Strict.model_validate({"n": "SĐT 0900000123"})
+
+    monkeypatch.setattr(type(client.app.state.center), "ingest", boom)
+    r = client.post("/api/messages", json={"text": MSG_A})
+    assert r.status_code == 422
+    assert "0900000123" not in r.text
+    assert "dữ liệu" in r.json()["detail"]

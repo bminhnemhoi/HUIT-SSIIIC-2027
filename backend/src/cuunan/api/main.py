@@ -12,8 +12,10 @@ from dataclasses import asdict
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
+from pydantic import ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
@@ -118,6 +120,59 @@ async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
         json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=403, media_type="application/json"
     )
+
+
+# Lỗi kiểm tra dữ liệu: nêu trường và lý do bằng tiếng Việt, KHÔNG lặp lại giá trị đã gửi (tin có thể chứa SĐT, địa chỉ).
+_VI_ERRORS = {
+    "missing": "thiếu trường bắt buộc",
+    "string_type": "phải là chuỗi ký tự",
+    "enum": "giá trị không thuộc danh sách cho phép",
+    "literal_error": "giá trị không thuộc danh sách cho phép",
+    "datetime_parsing": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
+    "datetime_from_date_parsing": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
+    "datetime_type": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
+    "int_parsing": "phải là số nguyên",
+    "float_parsing": "phải là số",
+    "bool_parsing": "phải là true hoặc false",
+    "json_invalid": "JSON không hợp lệ",
+    "model_attributes_type": "phải là một đối tượng JSON",
+    "dict_type": "phải là một đối tượng JSON",
+    "list_type": "phải là một danh sách",
+}
+
+
+def _vi_error(err: Any) -> str:
+    kind, ctx = err.get("type", ""), err.get("ctx") or {}
+    if kind == "value_error":
+        return str(err.get("msg", "")).removeprefix("Value error, ")
+    if kind == "string_too_short":
+        return f"quá ngắn, tối thiểu {ctx.get('min_length')} ký tự"
+    if kind == "string_too_long":
+        return f"quá dài, tối đa {ctx.get('max_length')} ký tự"
+    if kind in ("greater_than", "greater_than_equal"):
+        return f"phải {'>' if kind == 'greater_than' else '≥'} {ctx.get('gt', ctx.get('ge'))}"
+    if kind in ("less_than", "less_than_equal"):
+        return f"phải {'<' if kind == 'less_than' else '≤'} {ctx.get('lt', ctx.get('le'))}"
+    return _VI_ERRORS.get(kind, "giá trị không hợp lệ")
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid_request(_: Request, exc: RequestValidationError) -> Response:
+    """422 cùng dạng FastAPI (``detail`` là danh sách ``loc``/``msg``, web đọc dạng này), bỏ ``input``."""
+    items = [
+        {"loc": list(e.get("loc", ())), "msg": _vi_error(e), "type": e.get("type", "")} for e in exc.errors()
+    ]
+    return Response(
+        json.dumps({"detail": items}, ensure_ascii=False), status_code=422, media_type="application/json"
+    )
+
+
+@app.exception_handler(ValidationError)
+async def _invalid_data(_: Request, exc: ValidationError) -> Response:
+    """Dữ liệu không qua được một model bên trong (trước đây rơi vào nhánh ValueError → 409, kèm giá trị gốc)."""
+    parts = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {_vi_error(e)}" for e in exc.errors())
+    body = {"detail": f"dữ liệu không hợp lệ: {parts}"}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=422, media_type="application/json")
 
 
 @app.exception_handler(ValueError)
