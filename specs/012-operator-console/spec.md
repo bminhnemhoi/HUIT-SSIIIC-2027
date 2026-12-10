@@ -505,6 +505,34 @@ Công tắc đổi chế độ và việc tự hạ chế độ thuộc F19 (PR 
 - F04 — Trình phát lại: kịch bản S1 và lệnh làm sạch kho.
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F03 — PR #7 (nhánh `spec/F03-supervisor-graph`); F15 — PR #8 (nhánh `spec/F15-team-task-cards`); F17 — PR #9 (nhánh `spec/F17-sitrep-cap-export`); F19 — PR #10 (nhánh `spec/F19-operating-modes`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`); F05, F16 — spec do Tiến làm, chưa có trên GitHub.
 
+## Khung mở rộng của tính năng khác
+
+Một số tính năng GĐ2+ thêm khung hoặc nhãn vào bàn trực. Bảng dưới ghi chỗ gắn của từng khung. Nguồn: review của Minh
+trên PR của từng tính năng (F40 #30, F29 #34, F30 #35, F31 #36, F36 #44). "Vai thấy được" lấy từ task hoặc spec của
+tính năng đó; chỗ review không nêu riêng thì ghi vai của bàn trực.
+
+| Tính năng | Khung | Tệp gắn | Vai thấy được | Task của tính năng đó |
+|---|---|---|---|---|
+| F40 (#30) | Lối vào sa bàn trên thanh trên | `web/src/components/app-header.tsx` | `truc_xa`, `chi_huy`; trang công khai không có liên kết | T027 |
+| F40 (#30) | Nhãn "theo mô phỏng +X cm" và nhóm dòng mô phỏng trong thẻ "Rà soát hộ" | `web/src/components/console/household-review.tsx` | `truc_xa`, `chi_huy` (vai của thẻ "Rà soát hộ", User Story 5) | T044; cần F12-T048 |
+| F29 (#34) | "Xung đột hiện trường": hai phía, ba nút xử lý, ô lý do. Dùng chung thành phần hàng xung đột với F34 T065 (`conflict-queue.tsx`) | `web/src/components/console/field-conflicts.tsx` | `truc_xa`, `chi_huy` (nút "Áp" chỉ `chi_huy`, theo review #34) | T027 |
+| F29 (#34) | Dòng nhắc "đội im lặng" và lớp vệt đội trên bản đồ | `web/src/components/console/team-safety.tsx` | `truc_xa`, `chi_huy` | T035 |
+| F29 (#34) | Nhãn kênh "SMS" và "mô phỏng" trên dòng thời gian sự vụ | `web/src/components/console/incident-detail.tsx` | `truc_xa`, `chi_huy` | T054 |
+| F30 (#35) | "Mẫu tin chủ động": bảng mẫu, cảnh báo, danh sách "chờ khung giờ" và gọi lại | `web/src/components/console/zbs-templates.tsx` | `truc_xa`, `chi_huy`; nút "đã nộp" chỉ `quan_tri` | T032 |
+| F30 (#35) | Nhãn kênh (tài khoản chính thức, ứng dụng nhỏ, SMS) và "mô phỏng" trên hàng đợi sự vụ và hộp thư đi | `web/src/components/console/channel-badge.tsx` | `truc_xa`, `chi_huy` | T056 |
+| F30 (#35) | Khung "Kênh": độ dài hàng, thời gian chờ ước tính theo kênh, cập nhật qua sự kiện `outbox.queue` | `web/src/components/console/channel-health.tsx` | `truc_xa`, `chi_huy` | T064 |
+| F30 (#35) | Dải cảnh báo sức khỏe kênh trong khung "Kênh" | `web/src/components/console/channel-health.tsx` | `truc_xa`, `chi_huy` | T072 |
+| F31 (#36) | Bảng giám sát cuộc gọi: nhánh nguy hiểm trên cùng, bước, phiên âm, độ tin cậy, nút "Nhận cuộc gọi"; nhãn "mô phỏng" nhận qua `source_ref` có tiền tố `call-sim:`; cảnh báo `alert` loại `P1_CUOC_GOI_CHUA_NHAN` | `web/src/components/console/voice-monitor.tsx` | `truc_xa`, `chi_huy` | T067 |
+| F31 (#36) | Thẻ tóm tắt khi nhận cuộc gọi và dòng gọi lại của cuộc gọi nguy hiểm | `web/src/components/console/voice-summary.tsx` | `truc_xa`, `chi_huy` | T068 |
+| F36 (#44) | Thẻ chuyển giao dùng `HandoffCard.chosen` để chọn đối tác; ánh xạ mã nơi nhận sang `partner_id` do F36 giữ (xem data-model.md mục 7.2) | thẻ chuyển giao của User Story 6 | `truc_xa`, `chi_huy` | review #44 chưa gắn mã task |
+
+Quy tắc chung của mục:
+
+- Ca P1 luôn hiện trên mọi khung. Dải P1 của bàn trực là thành phần dùng chung cho mọi màn ngoài bàn trực (review #30).
+- Nhãn "mô phỏng" dùng chung một thành phần cho mọi khung và mọi kênh.
+- F12 không nhận task mới từ các khung này. Mỗi tính năng tự làm task của mình; bảng chỉ ghi chỗ gắn.
+- Phần thiết kế giao diện của các khung do chủ F12 làm sau, khi tính năng nguồn tới lượt.
+
 ## Ngoài phạm vi
 
 - Thao tác của người trên sự vụ: duyệt, sửa, đổi mức, bác bỏ, tách, gộp, gọi lại, ghim (F13); đánh giá độc lập trước và
