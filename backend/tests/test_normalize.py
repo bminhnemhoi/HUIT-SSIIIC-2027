@@ -14,6 +14,11 @@ def test_fold_removes_marks_and_d():
     assert fold("Đắk Lắk  Hòa Thịnh") == "dak lak hoa thinh"
 
 
+def test_fold_drops_invisible_format_characters():
+    """Dán từ Zalo/Facebook hay kèm dấu cách độ rộng 0 giữa từ ("k" + U+200B + "ẹt"): phải gấp thành "ket"."""
+    assert fold("k\u200bẹt trên m\u2060ái\ufeff, gạch\u00adnối") == "ket tren mai, gachnoi"
+
+
 def test_teencode_expansion():
     assert (
         normalize_for_match("ko lien lac dc, mn oi cuu e voi")

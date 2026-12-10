@@ -50,9 +50,17 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def strip_invisible(text: str) -> str:
+    """Bỏ ký tự định dạng vô hình (Unicode Cf: dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm).
+
+    Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt"), làm từ bị tách đôi và quy tắc bỏ sót.
+    """
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+
+
 def fold(text: str) -> str:
-    """Chữ thường, bỏ dấu, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
-    text = text.replace("Đ", "D").replace("đ", "d")
+    """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
+    text = strip_invisible(text).replace("Đ", "D").replace("đ", "d")
     decomposed = unicodedata.normalize("NFD", text)
     no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return _SPACE.sub(" ", no_marks.lower()).strip()
