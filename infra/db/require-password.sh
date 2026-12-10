@@ -1,7 +1,8 @@
 #!/bin/sh
 # Chặn khởi động CSDL thí điểm khi chưa đặt mật khẩu, rồi chuyển cho entrypoint gốc của ảnh postgres.
-# Kiểm ở đây chứ không bằng ${CUUNAN_DB_PASSWORD:?} trong docker-compose.yml: compose nội suy cả file
-# trước khi lọc profile, nên biến bắt buộc ở đó làm hỏng cả những lệnh không bật profile pilot.
+# Lớp thứ hai: infra/docker-compose.pilot.yml đã đòi CUUNAN_DB_PASSWORD ngay khi đọc tệp; ở đây kiểm lần nữa lúc
+# container khởi động (chạy ảnh trực tiếp, hoặc biến bị đặt rỗng qua POSTGRES_PASSWORD). docker-compose.yml mặc định
+# không được có biến bắt buộc: compose nội suy cả file trước khi lọc profile, nên lệnh demo sẽ hỏng.
 set -eu
 
 if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -z "${POSTGRES_PASSWORD_FILE:-}" ]; then
