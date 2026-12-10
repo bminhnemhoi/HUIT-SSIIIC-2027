@@ -49,13 +49,28 @@ def test_household_keys_variants_and_no_junk():
     assert "than:ong ba ngoai" in household_keys("Ông bà ngoại tui 2 người")
 
 
-def test_same_contact_always_merges():
+def test_same_contact_merges_when_the_commune_agrees_or_is_unknown():
     d = _dedup()
     inc = new_incident(_req("a", contact="pii://contact/x"))
     d.remember(inc.incident_id, "nuoc len")
-    m = d.best_match(_req("b", contact="pii://contact/x", commune="99999"), "hoan toan khac", [inc])
-    assert m is not None
-    assert m.score == 1.0
+    for commune in (
+        "22276",
+        None,
+    ):  # tin sau cùng xã, hoặc chưa nêu xã ("thôn Mỹ Xuân" gửi sau, tọa độ ngoài tỉnh)
+        m = d.best_match(_req("b", contact="pii://contact/x", commune=commune), "hoan toan khac", [inc])
+        assert m is not None
+        assert m.score == 1.0
+
+
+def test_same_contact_reporting_another_commune_is_a_separate_incident():
+    """Dò thử Q15: một SĐT báo hộ mình ở Hòa Thịnh rồi báo nhà bác ở Sơn Thành bị sạt lở: hai sự vụ."""
+    d = _dedup()
+    inc = new_incident(_req("a", contact="pii://contact/x"))
+    d.remember(inc.incident_id, "nuoc len")
+    assert (
+        d.best_match(_req("b", contact="pii://contact/x", commune="22180"), "sat lo vui 2 nguoi", [inc])
+        is None
+    )
 
 
 def test_different_commune_never_merges():
@@ -97,3 +112,40 @@ def test_merge_keeps_best_location_and_union_of_groups():
     assert inc.people_count == 5
     assert set(inc.vulnerable) == {Vulnerable.NGUOI_GIA, Vulnerable.TRE_SO_SINH}
     assert inc.independent_sources == 2
+
+
+# ------------------------------------------------------------------ qua cả đường tiếp nhận (dò thử 10/12/2026)
+
+ROOF_HOA_THINH = "Nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên"
+
+
+def test_junk_phone_field_is_not_a_shared_contact(center):
+    """Dò thử Q14: ô SĐT ghi "không có" ở cả hai tin từng gộp vụ sạt lở Sơn Thành vào sự vụ Hòa Thịnh."""
+    a = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone="không có")
+    b = center.ingest(
+        "Sạt lở đất vùi lấp nhà ở thôn 1 xã Sơn Thành, có 2 người bên trong", Channel.WEB, phone="không có"
+    )
+    assert not b.merged
+    assert b.incident_id != a.incident_id
+    assert (
+        center.incident(b.incident_id).location.commune_name
+        != center.incident(a.incident_id).location.commune_name
+    )
+    assert center.store.messages[b.msg_id].contact_ref is None
+    assert len(center.vault) == 0
+
+
+def test_valid_phone_reporting_two_communes_makes_two_incidents(center):
+    a = center.ingest(ROOF_HOA_THINH, Channel.WEB, phone="0900000220")
+    b = center.ingest(
+        "Báo giúp nhà bác tôi ở thôn 1 xã Sơn Thành bị sạt lở vùi 2 người", Channel.WEB, phone="0900000220"
+    )
+    assert not b.merged
+    assert b.priority == "P1"
+    assert (
+        center.incident(b.incident_id).location.commune_name
+        != center.incident(a.incident_id).location.commune_name
+    )
+    c = center.ingest("thôn Mỹ Xuân, xã Hòa Thịnh, vẫn còn kẹt", Channel.WEB, phone="0900000220")
+    assert c.merged  # cùng số, cùng xã: vẫn là một sự vụ
+    assert c.incident_id == a.incident_id

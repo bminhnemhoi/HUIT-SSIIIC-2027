@@ -107,6 +107,11 @@ def canonical_phone(raw: str) -> str:
     return digits
 
 
+def looks_like_phone(raw: str) -> bool:
+    """Ô SĐT có dáng số điện thoại Việt Nam: 9–11 chữ số sau khi chuẩn hóa. "không có", "0", "-" thì không."""
+    return 9 <= len(canonical_phone(raw)) <= 11
+
+
 def phone_hash(phone: str) -> str:
     """Băm SĐT để gộp trùng mà không lưu số thô ở các bước AI."""
     return hashlib.sha256(canonical_phone(phone).encode()).hexdigest()[:16]

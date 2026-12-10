@@ -64,7 +64,7 @@ from cuunan.fusion import (
 )
 from cuunan.geo import AdminResolver, FloodLayer
 from cuunan.ledger import DecisionLedger
-from cuunan.nlp.normalize import PiiVault, redact_phones
+from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
@@ -352,7 +352,11 @@ class CommandCenter:
         """
         with self.store.lock:
             redacted, refs = redact_phones(text, self.vault)
-            contact = self.vault.store(phone) if phone else (refs[0] if refs else None)
+            # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
+            # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
+            contact = (
+                self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
+            )
             msg = RawMessage(
                 channel=channel,
                 received_at=received_at or self.now(),

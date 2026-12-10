@@ -5,8 +5,10 @@ sót hộ; không gộp thì đội chạy hai lần. Bộ gộp này MINH BẠC
 thấy vì sao hai tin bị gộp, và có thể tách lại (mỗi lần tách là một nhãn cho vòng học).
 
 Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên lệch với người viết không dấu):
+  * khác xã đã giải được → không gộp, kể cả cùng số liên lạc (một người báo hộ mình rồi báo nhà người
+    thân ở xã khác là hai sự vụ);
   * cùng ``contact_ref`` (SĐT đã băm) → gộp chắc chắn;
-  * khác xã đã giải được, hoặc cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
+  * cùng có tọa độ chính xác mà xa hơn bán kính → không gộp;
   * khóa hộ có loại (thôn/khu phố, "bà H.", mốc "gần chợ", tuổi "84 tuổi", quan hệ "ông bà ngoại"),
     độ giống văn bản, số người, nhóm dễ tổn thương. Mỗi loại khóa có trọng số công khai (KEY_WEIGHTS).
 """
@@ -150,11 +152,11 @@ class Deduplicator:
             return None
         if req.received_at - inc.last_update_at > self.window and req.contact_ref not in _contacts(inc):
             return None
-        if req.contact_ref and req.contact_ref in _contacts(inc):
-            return MatchResult(inc.incident_id, 1.0, ("cùng số liên lạc (đã băm)",))
         a, b = req.location, inc.location
         if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
             return None
+        if req.contact_ref and req.contact_ref in _contacts(inc):
+            return MatchResult(inc.incident_id, 1.0, ("cùng số liên lạc (đã băm)",))
         reasons: list[str] = []
         score = 0.0
         if a.resolution in _PRECISE and b.resolution in _PRECISE and a.lat is not None and b.lat is not None:
