@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
 import { api } from "./client";
+import { resetDemo } from "./commands";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -216,6 +217,19 @@ export function useReplayStop() {
   return useMutation({
     mutationFn: () => api<ReplayStatus>("/api/replay/stop", { method: "POST" }),
     onSettled: () => invalidate(qk.replay, qk.health),
+  });
+}
+
+/**
+ * Làm mới dữ liệu demo (hợp đồng C4). Luồng SSE đang mở nhận `stream.reset` và tự xóa trạng thái cục bộ; ở đây
+ * vẫn đọc lại mọi truy vấn, phòng khi luồng đang đứt đúng lúc đó.
+ */
+export function useDemoReset() {
+  const identity = useIdentity();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => resetDemo(identity),
+    onSuccess: () => qc.invalidateQueries(),
   });
 }
 

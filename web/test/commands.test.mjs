@@ -1,0 +1,105 @@
+// Lệnh có hậu quả gửi kèm danh tính demo: tải CAP (hợp đồng C3) và làm mới dữ liệu demo (hợp đồng C4).
+// Thay fetch bằng bản giả để kiểm đường dẫn, header và cách nói lỗi, không cần backend. Chạy: pnpm test.
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, test } from "node:test";
+import { ApiError } from "@/lib/api/client";
+import { CAP_PATH, LEGACY_CAP_PATH, describeResetError, fetchCapXml, resetDemo } from "@/lib/api/commands";
+import { API_BASE } from "@/lib/config";
+
+const CHI_HUY = { actorId: "chi-huy-demo", role: "chi_huy" };
+const XML = '<?xml version="1.0"?><alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"/>';
+
+let calls;
+let replies;
+const realFetch = globalThis.fetch;
+
+function json(status, body) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+function xml(body) {
+  return new Response(body, { status: 200, headers: { "content-type": "application/xml" } });
+}
+
+beforeEach(() => {
+  calls = [];
+  replies = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), method: init?.method ?? "GET", headers: { ...init?.headers } });
+    const next = replies.shift();
+    if (!next) throw new Error(`không có trả lời giả cho ${url}`);
+    return next();
+  };
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+describe("tải CAP 1.2 (C3)", () => {
+  test("gửi danh tính người chỉ huy tới đường của hợp đồng", async () => {
+    replies.push(() => xml(XML));
+    assert.equal(await fetchCapXml(CHI_HUY), XML);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, `${API_BASE}${CAP_PATH}`);
+    assert.equal(calls[0].method, "GET");
+    assert.equal(calls[0].headers["X-Actor-Id"], "chi-huy-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "chi_huy");
+  });
+
+  test("backend chưa có đường mới (404) thì thử đường cũ, vẫn kèm danh tính", async () => {
+    replies.push(() => json(404, { detail: "Not Found" }));
+    replies.push(() => xml(XML));
+    assert.equal(await fetchCapXml(CHI_HUY), XML);
+    assert.deepEqual(
+      calls.map((c) => c.url),
+      [`${API_BASE}${CAP_PATH}`, `${API_BASE}${LEGACY_CAP_PATH}`],
+    );
+    assert.equal(calls[1].headers["X-Actor-Role"], "chi_huy");
+  });
+
+  test("lá chắn chính sách chặn (403) thì báo lỗi, không thử đường khác", async () => {
+    replies.push(() =>
+      json(403, { detail: "POL-006: Chỉ người chỉ huy được xuất CAP", verdict: "CHAN", rules: ["POL-006: Chỉ người chỉ huy được xuất CAP"] }),
+    );
+    await assert.rejects(fetchCapXml({ actorId: "truc-xa-demo", role: "truc_xa" }), (err) => {
+      assert.ok(err instanceof ApiError);
+      assert.equal(err.status, 403);
+      assert.equal(err.isPolicy, true);
+      return true;
+    });
+    assert.equal(calls.length, 1);
+  });
+});
+
+describe("làm mới dữ liệu demo (C4)", () => {
+  test("POST kèm danh tính, trả phiên backend mới", async () => {
+    replies.push(() => json(200, { ok: true, boot_id: "b2" }));
+    assert.deepEqual(await resetDemo(CHI_HUY), { ok: true, boot_id: "b2" });
+    assert.equal(calls[0].url, `${API_BASE}/api/demo/reset`);
+    assert.equal(calls[0].method, "POST");
+    assert.equal(calls[0].headers["X-Actor-Id"], "chi-huy-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "chi_huy");
+  });
+
+  test("409 khi đang phát lại: nói rõ phải dừng phát lại trước", async () => {
+    replies.push(() => json(409, { detail: "trình phát lại đang chạy" }));
+    const err = await resetDemo(CHI_HUY).catch((e) => e);
+    const d = describeResetError(err);
+    assert.match(d.title, /Đang phát lại/);
+    assert.ok(d.lines.some((l) => /Dừng/.test(l)));
+    assert.ok(d.lines.includes("trình phát lại đang chạy"));
+  });
+
+  test("backend cũ chưa có lệnh (404/405): chỉ cách bắt đầu sạch bằng tay", () => {
+    for (const status of [404, 405]) {
+      const d = describeResetError(new ApiError(status, "Not Found"));
+      assert.match(d.title, /chưa có chức năng làm mới/);
+      assert.ok(d.lines.some((l) => /khởi động lại backend/.test(l)));
+    }
+  });
+
+  test("lỗi khác (403 chính sách) nói như mọi thao tác khác", () => {
+    const d = describeResetError(new ApiError(403, "x", { verdict: "CHAN", rules: ["Chỉ người chỉ huy được làm mới dữ liệu demo"] }));
+    assert.match(d.title, /Lá chắn chính sách/);
+    assert.deepEqual(d.lines, ["Chỉ người chỉ huy được làm mới dữ liệu demo"]);
+  });
+});
