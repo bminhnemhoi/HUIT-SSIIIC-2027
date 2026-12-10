@@ -2,15 +2,13 @@
 
 Tin không dấu, dùng tên huyện và tỉnh cũ, thành sự vụ P1 ở xã Hòa Thịnh (Đắk Lắk). Chỉ còn một ca nô rảnh,
 sức chứa vừa đủ cho số người của sự vụ P1. Hai sự vụ P2 (U = 62) ở gần căn cứ ca nô hơn, cộng lại cũng vừa đủ
-sức chứa đó. Phương án phải giao ca nô cho P1; hai P2 nằm trong danh sách chưa có đội, lý do THIEU_DOI.
+sức chứa đó. Phương án phải giao ca nô cho P1; hai P2 nằm trong danh sách chưa có đội, lý do THIEU_DOI (F14 T010, #61).
 
 Kiểm thử đặt ở tệp riêng thay cho ``test_center_flow.py`` ghi trong tasks.md, để không thêm xung đột với #27.
 Vế AC-F14-09 đã có ở ``test_team_busy.py`` (756a361, PR #46), không viết lại.
 """
 
 from __future__ import annotations
-
-import pytest
 
 from cuunan.domain.enums import Channel, Priority, TeamStatus
 from cuunan.service import CommandCenter
@@ -52,22 +50,11 @@ def _setup(center: CommandCenter) -> tuple[str, list[str]]:
     return p1.incident_id, [r.incident_id for r in p2s]
 
 
-def test_field_input_p1_gets_the_only_team_assignment(center, commander):
-    """Phần đã có trên mã (#46, giải theo tầng): ca nô duy nhất về P1, hai P2 chưa có đội."""
-    p1, p2s = _setup(center)
-    plan = center.propose_dispatch(commander)
-    assert [(a["incident_id"], a["team_id"]) for a in plan["assignments"]] == [(p1, BOAT)]
-    assert set(plan["unassigned"]) == set(p2s)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F14 T010 (Vai B): bản ghi PLAN:DE_XUAT chưa có unassigned_reasons (THIEU_DOI cho từng sự vụ)",
-)
 def test_field_input_p1_gets_the_only_team(center, commander):
     p1, p2s = _setup(center)
     plan = center.propose_dispatch(commander)
     assert [(a["incident_id"], a["team_id"]) for a in plan["assignments"]] == [(p1, BOAT)]
+    assert set(plan["unassigned"]) == set(p2s)
     [entry] = [e for e in center.ledger if e.action == "PLAN:DE_XUAT"]
     assert set(entry.payload["unassigned"]) == set(p2s)
     assert entry.payload["unassigned_reasons"] == dict.fromkeys(p2s, "THIEU_DOI")
