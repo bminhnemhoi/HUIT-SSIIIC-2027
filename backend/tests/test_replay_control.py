@@ -58,7 +58,7 @@ def test_stop_during_a_slow_message_then_start_never_runs_two_replays(center, da
     runner.stop(CHI_HUY)  # luồng còn kẹt trong tin đầu
     runner.stop(CHI_HUY)  # bấm dừng lần nữa: không ghi trùng
     assert runner.status.running  # trung thực: chưa dừng hẳn
-    with pytest.raises(ReplayConflictError, match="đang dừng"):
+    with pytest.raises(ReplayConflictError, match="chưa dừng xong"):
         runner.start(sc, speed=100_000, requested_by=CHI_HUY)
     assert replay_threads() == 1
     slow.release.set()
