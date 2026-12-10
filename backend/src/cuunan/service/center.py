@@ -174,8 +174,6 @@ def make_llm_client(s: Settings) -> LlmClient | None:
     return None
 
 
-# GĐ0 chưa có danh sách thành viên đội: chỉ kiểm vai trò. GĐ1 kiểm thêm người gọi thuộc đúng đội (F26).
-_TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 # Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
@@ -1125,10 +1123,11 @@ class CommandCenter:
         actor: Actor,
         note: str = "",
     ) -> dict[str, Any]:
-        if actor.kind != ActorKind.HUMAN or actor.role not in _TEAM_UPDATE_ROLES:
-            raise PermissionError("chỉ đội trưởng hoặc người chỉ huy được cập nhật trạng thái đội")
         with self.store.lock:
             inc = self.incident(incident_id)
+            # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
+            # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
+            self._require_role("team.update", actor, incident_id)
             if inc.assigned_team_id != team_id:
                 raise ValueError("đội này không được giao sự vụ này")
             team = self.store.teams.get(team_id)

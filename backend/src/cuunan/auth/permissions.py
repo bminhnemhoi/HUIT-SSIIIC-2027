@@ -2,8 +2,9 @@
 
 Đây là lớp kiểm VAI, đặt cạnh lá chắn chính sách chứ không thay nó: cổng chính sách xét nội dung hành động (hạ P1,
 bác bỏ, giao đội...), bảng này xét người gọi có vai được làm thao tác đó không. GĐ0 chỉ có các dòng của bàn trực mà
-F13 và ma trận của F26 cho ``truc_xa`` và ``chi_huy``; GĐ1 (F26 T003) đưa cả ma trận vào đây cùng phụ thuộc
-``require(op)`` và phạm vi xã.
+F13 và ma trận của F26 cho ``truc_xa`` và ``chi_huy``, và dòng ``team.update`` (``chi_huy``, ``doi_truong``) của nút
+cập nhật trạng thái đội; GĐ1 (F26 T003) đưa cả ma trận vào đây cùng phụ thuộc ``require(op)`` và phạm vi xã (với
+``doi_truong`` là đội của mình).
 
 Danh tính GĐ0 là header tự khai (``api/deps.py``), nên bảng này không chặn được người cố ý khai vai khác. Nó giữ máy
 chủ đúng ma trận để giao diện ẩn nút không phải là lớp duy nhất (PR #49), và để GĐ1 chỉ phải đổi nguồn danh tính.
@@ -46,6 +47,8 @@ PERMISSIONS: dict[str, Permission] = {
         # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
+        # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
+        Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
     )
 }
 

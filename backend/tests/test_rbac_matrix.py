@@ -184,6 +184,35 @@ def test_blank_or_invisible_reason_is_refused_by_the_policy_shield(client, who):
     assert client.get(f"/api/incidents/{rid}").json()["state"] == "REJECTED"
 
 
+@pytest.mark.parametrize("who", [TRUC, QUAN_TRI], ids=["truc_xa", "quan_tri"])
+def test_team_update_refusal_is_logged_like_the_desk_actions(client, who):
+    """F26 data-model mục 1, 6: ``team.update`` thuộc ``chi_huy``, ``doi_truong``. Sai vai thì 403 có ``op`` và đúng một
+    dòng ``AUTH:TU_CHOI`` như các thao tác của bàn trực, đội và sự vụ không đổi."""
+    iid = _post(MSG_A, client)
+    plan = client.post("/api/dispatch/propose", headers=TRUC).json()
+    client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
+    before = client.get(f"/api/incidents/{iid}").json()
+    team_id = before["assigned_team_id"]
+    seen = len(_ledger(client))
+    body = {"incident_id": iid, "status": "nhan"}
+    r = client.post(f"/api/teams/{team_id}/status", json=body, headers=who)
+    assert r.status_code == 403
+    assert r.json() == {
+        "detail": "Cần vai Người chỉ huy hoặc Đội trưởng để cập nhật trạng thái đội",
+        "op": "team.update",
+    }
+    added = _ledger(client)[seen:]
+    assert [e["action"] for e in added] == [DENIAL]
+    assert added[0]["payload"] == {
+        "op": "team.update",
+        "role": who["X-Actor-Role"],
+        "required_roles": ["chi_huy", "doi_truong"],
+        "reason": "vai",
+    }
+    assert client.get(f"/api/incidents/{iid}").json()["state"] == before["state"]
+    assert client.post(f"/api/teams/{team_id}/status", json=body, headers=DOI).status_code == 200
+
+
 def test_denial_message_names_roles(center, team_lead):
     """Thông báo tiếng Việt có dấu, nêu vai cần có, không lộ dữ liệu sự vụ (AC-F26-05)."""
     r = center.ingest(MSG_A, Channel.ZALO)

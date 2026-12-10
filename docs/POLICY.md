@@ -27,7 +27,8 @@ của spec F26 và F13). Bảng xét vai của người gọi, không xét nội
 11/12/2026, duyệt sự vụ, đổi mức, gọi lại, ghim vị trí và đề xuất điều động chỉ dành cho `truc_xa`, `chi_huy`; vai khác,
 người không có vai, hệ thống và mô hình nhận 403 "Cần vai Cán bộ trực xã hoặc Người chỉ huy để …" kèm mã thao tác
 (`op`), và nhật ký có đúng một dòng `AUTH:TU_CHOI` (`op`, `role`, `required_roles`, `reason`). Hạ P1 và bác bỏ vẫn đi qua
-POL-001, POL-005 trước, nên lần chặn đó là một dòng `POLICY:CHAN` với thông báo của lá chắn. Danh tính GĐ0 là header tự
+POL-001, POL-005 trước, nên lần chặn đó là một dòng `POLICY:CHAN` với thông báo của lá chắn. Cập nhật trạng thái đội
+(`team.update`) dành cho `chi_huy`, `doi_truong`; sai vai cũng nhận 403 kèm `op` và một dòng `AUTH:TU_CHOI`. Danh tính GĐ0 là header tự
 khai, nên bảng này chưa phải xác thực; GĐ1 lấy vai từ đăng nhập (F26).
 
 Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) chặn thêm ở tầng dữ liệu:
