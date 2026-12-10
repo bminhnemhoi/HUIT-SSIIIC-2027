@@ -10,7 +10,7 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 
 **Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
 
-**Đối chiếu mã**: commit `f79e2cc` ngày 10/12/2026. Việc `[x]` là phần đã có trong mã, bằng chứng đã đọc trực tiếp.
+**Đối chiếu mã**: commit `f79e2cc` ngày 10/12/2026; các việc GĐ0 đối chiếu lại ngày 11/12/2026 ở `d2cbf13` (nhánh `feat/khung-du-an` sau PR #46, #27, #31, #28, #47; CI xanh ở cả năm PR và ở `d2cbf13`). Việc `[x]` là phần đã có trong mã đã gộp, bằng chứng đã đọc trực tiếp; kiểm thử dùng làm bằng chứng không mang dấu xfail hay skip.
 
 ## Định dạng dòng việc
 
@@ -50,14 +50,14 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 - [ ] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-01: TRIAGED sang ASSIGNED bị từ chối và độ dài nhật ký không đổi — backend/tests/test_state_machine.py — DoD: test_triaged_to_assigned_rejected_without_ledger_entry có trong tệp và xanh (khóa hồi quy, hành vi đã đúng ở state_machine.py:61-62)
 - [ ] T005 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử tĩnh AC-F01-09 duyệt cây cú pháp mã nghiệp vụ, báo mọi phép gán thuộc tính state ngoài hàm chuyển — backend/tests/test_state_machine.py — DoD: test_no_direct_state_assignment_outside_state_machine đỏ và chỉ ra service/center.py:293
 - [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-10 phần hàm chuyển: hệ thống, mô hình, truc_xa vào ESCALATED bị từ chối; chi_huy được — backend/tests/test_state_machine.py — DoD: test_only_a_commander_escalates_and_only_a_human_closes_an_escalation (đã có trên feat/khung-du-an từ PR #46, thử hệ thống và truc_xa) có thêm ca tác nhân MODEL bị từ chối với mã I4 và xanh
-- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử luồng AC-F01-10: một đội, hai sự vụ P1 ở TRIAGED, đề xuất điều động; sự vụ thiếu đội ở lại TRIAGED, có đúng một bản ghi ALERT:P1_KHONG_DU_DOI, có một sự kiện alert loại P1_KHONG_DU_DOI, nhật ký không có STATE:TRIAGED->ESCALATED mang tác nhân hệ thống (phần đề xuất lại sau khi giải phóng đội thuộc F03, PR #7; không viết lại ở đây) — backend/tests/test_p1_no_team.py — DoD: backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free (ở lại TRIAGED, một bản ghi, một sự kiện alert) và ::test_system_never_escalates_on_its_own (không có STATE:…->ESCALATED) cùng khẳng định đủ bốn ý trên và xanh. Hai kiểm thử này đã có trên feat/khung-du-an (commit 3689313, merge 756a361, PR #46) thay cho tên test_p1_without_team_stays_triaged_with_one_alert trong test_center_flow.py; chúng vào cùng commit với mã nên không chứng minh được đỏ trước. Vai A đánh [x] khi chấp nhận điều đó
+- [x] T007 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử luồng AC-F01-10: một đội, hai sự vụ P1 ở TRIAGED, đề xuất điều động; sự vụ thiếu đội ở lại TRIAGED, có đúng một bản ghi ALERT:P1_KHONG_DU_DOI, có một sự kiện alert loại P1_KHONG_DU_DOI, nhật ký không có STATE:TRIAGED->ESCALATED mang tác nhân hệ thống (phần đề xuất lại sau khi giải phóng đội thuộc F03, PR #7; không viết lại ở đây) — backend/tests/test_p1_no_team.py — bằng chứng: backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert (test_center_flow.py:542 ở d2cbf13; khẳng định đủ bốn ý: ở lại TRIAGED, một bản ghi ALERT:P1_KHONG_DU_DOI, một sự kiện alert loại P1_KHONG_DU_DOI, không có STATE:TRIAGED->ESCALATED mang tác nhân không phải người), viết dạng xfail strict ở 84cea8d (Luân) nên đã đỏ trước, bỏ xfail ở 4c28710 sau khi #46 gộp, gộp ở PR #31 6d3957b; thêm backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free (test_p1_no_team.py:48) và ::test_system_never_escalates_on_its_own (test_p1_no_team.py:89), gộp ở PR #46 756a361; CI xanh ở PR #31 và ở d2cbf13. Điều kiện "Vai A chấp nhận" của DoD cũ (hai kiểm thử của test_p1_no_team.py không đỏ trước) không còn cần, vì kiểm thử mang tên ban đầu đã đỏ trước
 
 ### Cài đặt
 
 - [ ] T008 [US1] [GĐ0] [Vai B] [~0.5h] Sự vụ mới bắt đầu ở RECEIVED: đổi mặc định ở models.py:200, bỏ state=CLUSTERED ở fusion/dedup.py:236, xóa phép gán ở center.py:293 — backend/src/cuunan/service/center.py — DoD: T005 xanh; test_full_rescue_flow và test_ledger_has_one_entry_per_transition vẫn xanh
 - [x] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thêm điều kiện chỉ người chỉ huy vào ESCALATED trong check_invariants, thông điệp tiếng Việt có dấu bắt đầu bằng mã I4 — backend/src/cuunan/domain/state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation (tác nhân hệ thống và truc_xa bị từ chối với mã I4, chi_huy được; đây là kiểm thử của T006, còn thiếu ca MODEL); backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own; mã ở state_machine.py:74-77, điều kiện người chỉ huy ở Actor.is_commander (state_machine.py:49-51), số dòng theo merge 756a361; commit 3689313, gộp vào feat/khung-du-an qua PR #46 (merge 756a361), CI xanh nên các ca cũ của test_state_machine.py xanh. DoD "T006 xanh" mới đạt một phần: kiểm thử chưa có ca tác nhân MODEL. Theo mã, MODEL bị chặn với mã I4 vì Actor.is_commander đòi kind là HUMAN (state_machine.py:49-51 ở 756a361), nhưng chưa có kiểm thử khẳng định; T006 còn mở cho đúng ca đó
 - [x] T010 [US1] [GĐ0] [Vai B] [~1h] Sửa step_propose: bỏ lời gọi chuyển P1 thiếu đội sang ESCALATED, thay bằng một bản ghi ALERT:P1_KHONG_DU_DOI (tác nhân hệ thống dieu-dong, dữ liệu kèm plan_id và state) và một sự kiện alert cùng loại (kind, incident_id, plan_id, message_vi) cho mỗi P1 trong unassigned của mỗi phương án; cùng commit với T009 — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free (sự vụ ở lại TRIAGED, đúng một bản ghi ALERT:P1_KHONG_DU_DOI mang plan_id của phương án, đúng một sự kiện alert, được giao khi có đội rảnh; đây là kiểm thử của T007, T007 đã trỏ về tên này), backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own (không có bản ghi nào vào ESCALATED); backend/tests/test_replay.py::test_s1_scenario_safety_bar (phát lại S1 không lỗi; mô tả PR #46 ghi replay_errors rỗng; ReplayRunner chỉ gọi ingest và tick, không gọi propose_dispatch, nên vế "0 sự vụ ESCALATED, 0 lỗi TransitionError" của DoD đúng hiển nhiên, không kiểm bước đề xuất); mã ở center.py:916-919 và :944-963 (merge 756a361); T009 và T010 cùng commit 3689313, tên cảnh báo đổi theo D2 ở commit 01fba90, gộp qua PR #46 (merge 756a361). Lệch bản đặc tả cũ: dữ liệu kèm là plan_id và state thay cho plan_id và priority, vì cảnh báo chỉ phát cho P1. DoD "T006 và T007 xanh" đạt trừ ca MODEL của T006 (xem T009)
-- [ ] T011 [US1] [GĐ0] [Vai D] [~0.5h] Bàn trực hiện thông báo nổi tối thiểu cho sự kiện alert loại P1_KHONG_DU_DOI kèm mã phiếu; phần hiển thị đầy đủ trong bảng điều động thuộc F14 — web/src/lib/events.tsx — DoD: pnpm lint và pnpm typecheck sạch; thông báo hiện khi phát lại S1
+- [ ] T011 [US1] [GĐ0] [Vai D] [~0.5h] Bàn trực hiện thông báo nổi tối thiểu cho sự kiện alert loại P1_KHONG_DU_DOI kèm mã phiếu; phần hiển thị đầy đủ trong bảng điều động thuộc F14 — web/src/lib/events.tsx — DoD: pnpm lint và pnpm typecheck sạch; thông báo hiện khi phát lại S1. Đối chiếu 11/12 ở d2cbf13: mã đã gộp ở PR #47 (commit 31a0b5f): sự kiện alert có message_vi hiện thông báo kèm mã phiếu (web/src/lib/live-stream.ts:173-178), tiêu đề "P1 chưa có đội phù hợp" (web/src/lib/vocab.ts:252), toast.warning ở web/src/lib/events.tsx:44; CI web (lint, typecheck, build) xanh ở PR #47. Chưa đạt vế "thông báo hiện khi phát lại S1": trình phát lại chỉ gọi ingest và tick (backend/src/cuunan/replay/runner.py:168-171), không gọi bước đề xuất, nên cảnh báo P1_KHONG_DU_DOI không phát trong lượt phát lại. Vai A sửa vế này thành một lần kiểm tay (phát lại S1, rồi bấm đề xuất điều động khi thiếu đội) hoặc một kiểm thử Playwright, rồi đánh [x]
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
 
@@ -72,8 +72,8 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T012 [US2] [GĐ0] [Vai E] [~1h] Kiểm thử hợp đồng TriageDecision, Location, ExtractedRequest, EvidenceItem — backend/tests/test_models.py — bằng chứng: backend/tests/test_models.py::TestTriageDecision::test_system_p1_requires_life_rule, ::TestTriageDecision::test_human_p1_without_rule_needs_reason, ::TestLocation::test_outside_vietnam_rejected, ::TestExtractedRequest::test_missing_location_and_contact_are_flagged
-- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-11 trên đúng tin không dấu của tiêu chí với vùng Đắk Lắk: ghim 21.0285, 105.8542 cho vị trí ngoài vùng, không dùng được và ExtractedRequest thiếu location; ghim 12.8896, 109.2570 cho vị trí trong vùng, dùng được (phần AC-F01-03 đã có ở test_models.py trên feat/khung-du-an, xem T016) — backend/tests/test_location_area.py — DoD: test_old_names_with_out_of_area_pin_asks_again có trong tệp và xanh (khóa hồi quy, hành vi đã có từ PR #46)
-- [ ] T014 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-12: tin cuu voi nuoc len toi noc có ghim 10.7769, 106.7009 thành sự vụ NEED_INFO có mã phiếu, có HOI_VI_TRI, không có trong phương án điều động — backend/tests/test_center_flow.py — DoD: test_out_of_area_pin_becomes_need_info có trong tệp và xanh (hành vi đã có từ PR #46 với ghim Hà Nội ở test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed)
+- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-11 trên đúng tin không dấu của tiêu chí với vùng Đắk Lắk: ghim 21.0285, 105.8542 cho vị trí ngoài vùng, không dùng được và ExtractedRequest thiếu location; ghim 12.8896, 109.2570 cho vị trí trong vùng, dùng được (phần AC-F01-03 đã có ở test_models.py trên feat/khung-du-an, xem T016) — backend/tests/test_location_area.py — DoD: test_old_names_with_out_of_area_pin_asks_again có trong tệp và xanh (khóa hồi quy, hành vi đã có từ PR #46). Đối chiếu 11/12 ở d2cbf13: chưa có kiểm thử tên này. backend/tests/test_models.py::test_out_of_area_coordinates_flagged_with_ask_back (test_models.py:174; viết dạng xfail strict ở 84cea8d dưới tên test_out_of_area_coordinates_rejected_with_ask_back, đổi tên và bỏ xfail ở 4c28710, gộp ở PR #31 6d3957b) đã dùng đúng tin không dấu và hai ghim của tiêu chí, nhưng dựng khung vùng ngay trong kiểm thử (12,15–13,75 độ vĩ, 107,45–109,50 độ kinh) thay vì vùng Đắk Lắk dựng từ cấu hình. Cách đóng: đổi khung đó sang operating_area(["Đắk Lắk"]) rồi trỏ DoD về kiểm thử này (~0,25h)
+- [x] T014 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-12: tin cuu voi nuoc len toi noc có ghim 10.7769, 106.7009 thành sự vụ NEED_INFO có mã phiếu, có HOI_VI_TRI, không có trong phương án điều động — backend/tests/test_center_flow.py — bằng chứng: backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info (test_center_flow.py:561 ở d2cbf13; đúng tin và ghim của tiêu chí: có mã phiếu, NEED_INFO, in_area sai, vị trí không dùng được, có HOI_VI_TRI, không nằm trong lệnh giao hay danh sách chưa có đội của phương án), viết dạng xfail strict ở 84cea8d nên đã đỏ trước, bỏ xfail ở 4c28710 sau khi #46 gộp, gộp ở PR #31 6d3957b; CI xanh ở PR #31 và ở d2cbf13. Theo D7 tọa độ được giữ kèm in_area sai để người trực thấy, không bị gạt
 
 ### Cài đặt
 
@@ -96,22 +96,19 @@ description: "Danh sách việc của F01 — Lõi miền: hợp đồng dữ li
 
 - [x] T019 [US3] [GĐ0] [Vai E] [~1h] Kiểm thử luật POL-001 chặn hệ thống và mô hình hạ P1, cho người có lý do — backend/tests/policy/test_pol_001_p1_downgrade.py — bằng chứng: backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1, ::test_human_with_reason_may_downgrade; backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward
 - [ ] T050 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa hồi quy AC-F01-15 phần nhật ký: người truc_xa hạ P1 xuống P2 kèm lý do, bản ghi PRIORITY_OVERRIDE có actor_kind là người, actor_id của người đó, from P1, to P2, reason và role khớp — backend/tests/test_center_flow.py — DoD: test_priority_override_ledger_records_actor_levels_reason có trong tệp và xanh (khóa hồi quy, hành vi đã đúng ở center.py:504-515)
-- [ ] T020 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử đơn vị AC-F01-14 cho keep_p1_floor theo bảng quyết định ở data-model.md mục 2.4 — backend/tests/test_state_machine.py — DoD: test_keep_p1_floor_unit đỏ (hàm chưa có)
-- [ ] T021 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử luồng AC-F01-14: hai tin cùng số 0900000456 và cùng thôn My Xuan (để vẫn gộp khi F09 chỉ tự gộp tin cùng số và cùng hộ), tin sau nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan — backend/tests/test_center_flow.py — DoD: test_retriage_never_lowers_system_p1 đỏ trên mã hiện tại
+- [ ] T020 [P] [US3] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử đơn vị AC-F01-14 cho keep_p1_floor của lõi miền theo bảng ở data-model.md mục 2.4: chuyển các khẳng định của test_hold_p1_unit (đang gọi _hold_p1 của service/center.py) sang hàm của lõi miền; tái cấu trúc, không đổi hành vi — backend/tests/test_state_machine.py — DoD: test_keep_p1_floor_unit đỏ khi lõi miền chưa có keep_p1_floor
+- [x] T021 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử luồng AC-F01-14: hai tin cùng số 0900000456 và cùng thôn My Xuan (để vẫn gộp khi F09 chỉ tự gộp tin cùng số và cùng hộ), tin sau nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan — backend/tests/test_center_flow.py — bằng chứng: backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1 (test_center_flow.py:465 ở d2cbf13; đúng hai tin của tiêu chí; mức giữ P1, trạng thái không đổi, lý do có "hệ thống đề xuất hạ mức, chờ người quyết", bản ghi TRIAGE cuối có p1_held, không có PRIORITY_OVERRIDE của tác nhân không phải người, đúng một POLICY:CHAN của POL-001), viết dạng xfail strict ở 84cea8d nên đã đỏ trước, bỏ xfail ở 4c28710 sau khi #46 gộp, gộp ở PR #31 6d3957b; CI xanh ở PR #31 và ở d2cbf13
 
 ### Cài đặt
 
-- [ ] T022 [US3] [GĐ0] [Vai B] [~1h] Hàm thuần keep_p1_floor trong lõi miền, bản sao quyết định được kiểm lại bằng model_validate — backend/src/cuunan/domain/state_machine.py — DoD: T020 xanh
-- [ ] T023 [US3] [GĐ0] [Vai B] [~0.5h] _retriage gọi keep_p1_floor cho quyết định của hệ thống, ghi kept_p1_floor và proposed vào bản ghi TRIAGE (phối hợp F11) — backend/src/cuunan/service/center.py — DoD: T021 xanh; test_human_cannot_be_silently_overridden_downward vẫn xanh
+- [ ] T022 [US3] [GĐ1] [Vai B] [~1h] Tách _hold_p1 (service/center.py, dòng 226-246 ở d2cbf13) vào lõi miền thành hàm thuần keep_p1_floor, bản sao quyết định được kiểm lại bằng model_validate; _retriage gọi hàm mới; tái cấu trúc, không đổi hành vi — backend/src/cuunan/domain/state_machine.py — DoD: T020 xanh; test_retriage_never_lowers_system_p1, test_human_cannot_be_silently_overridden_downward và test_p1_floor.py vẫn xanh
+- [x] T023 [US3] [GĐ0] [Vai B] [~0.5h] _retriage gọi keep_p1_floor cho quyết định của hệ thống, ghi kept_p1_floor và proposed vào bản ghi TRIAGE (phối hợp F11) — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1 (test_center_flow.py:465), backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward (test_center_flow.py:163), backend/tests/test_p1_floor.py::test_spec_scenarios_keep_p1_and_state_with_one_pol001_block (test_p1_floor.py:256), kiểm thử gộp ở PR #31 6d3957b; mã ở center.py:541-586 (_retriage), :226-246 (_hold_p1), :598-612 (_block_system_downgrade), số dòng theo d2cbf13; commit 372766a, beb12b2, gộp ở PR #46 756a361; CI xanh ở PR #46, #31 và ở d2cbf13. Lệch mô tả (bản chốt D1): _retriage gọi _hold_p1, hàm thuần của tầng dịch vụ, cho mọi P1 cũ kể cả P1 do người đặt, và cho đề nghị hạ của hệ thống qua cổng (POL-001 chặn, một POLICY:CHAN); bản ghi TRIAGE mang p1_held: {"recomputed": mức tính lại} thay cho kept_p1_floor và proposed. Tách hàm vào lõi miền là T022 (GĐ1)
 
-**Trạng thái 10/12 (nhánh `fix/gd0-an-toan`, chưa gộp)**: hành vi của AC-F01-14 đã có trên nhánh (commit `beb12b2`).
-Mã giữ logic trong `center.py` (`_hold_p1` và `_block_system_downgrade`: đề nghị hạ mức của hệ thống đi qua cổng, POL-001
-trả `CHAN`, đúng một bản ghi `POLICY:CHAN`), trạng thái sự vụ không đổi, bản ghi TRIAGE mang `p1_held: {"recomputed": X}`
-thay cho `kept_p1_floor` và `proposed`. Kiểm thử nằm ở tệp `test_p1_floor.py` của nhánh: hai kịch bản đặc tả
-(`test_spec_scenarios_keep_p1_and_state_with_one_pol001_block`, mã AC-F01-14 và kịch bản tương ứng của F18), sự vụ giữ P1 vẫn được đề
-xuất ở lần sau, và hai kiểm thử thuộc tính trên mọi thứ tự tin và chuỗi thao tác ngẫu nhiên. Khi nhánh được gộp: đánh dấu
-T021 và T023 xong với bằng chứng ở tệp đó; T020 và T022 (tách hàm thuần `keep_p1_floor` vào lõi miền) thành việc tái cấu
-trúc GĐ1, không đổi hành vi.
+**Trạng thái 11/12**: nhánh `fix/gd0-an-toan` đã gộp (PR #46, merge `756a361`); kiểm thử của Vai E gộp ở PR #31 (merge
+`6d3957b`). Mã giữ logic ở tầng dịch vụ (`_hold_p1`, `_block_system_downgrade` trong `center.py`), trạng thái sự vụ
+không đổi, bản ghi TRIAGE mang `p1_held` thay cho `kept_p1_floor` và `proposed`. Theo quyết định ghi ở đây ngày 10/12:
+T021 và T023 đã đánh dấu xong với bằng chứng ở `d2cbf13`; T020 và T022 (tách hàm thuần `keep_p1_floor` vào lõi miền)
+chuyển sang GĐ1, là việc tái cấu trúc không đổi hành vi.
 
 **Điểm dừng**: User Story 3 chạy và kiểm thử được độc lập.
 
@@ -126,7 +123,7 @@ trúc GĐ1, không đổi hành vi.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T024 [US4] [GĐ0] [Vai E] [~1h] Kiểm thử p1_overdue, should_go_stale và vòng kiểm tra định kỳ — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i4_p1_overdue, ::test_i5_stale_only_for_relative_reports, ::test_i4_escalated_p1_is_still_without_a_team, ::test_i4_a_p1_a_human_rejected_is_not_overdue, ::test_i5_never_takes_a_p1_out_of_the_queue; backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued, ::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen (trên feat/khung-du-an, merge 756a361; hai kiểm thử này thay test_tick_raises_p1_alert_and_stale ở commit acac208, PR #46, khi P1 thôi tự sang STALE)
-- [ ] T025 [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-16: gọi tick hai lần sau quá T phút chỉ có một bản ghi ALERT:P1_QUA_HAN; sự vụ ASSIGNED không có cảnh báo; T đọc từ Settings — backend/tests/test_center_flow.py — DoD: test_p1_overdue_alert_fires_once có trong tệp và xanh (khóa hồi quy cho center.py:764-765)
+- [ ] T025 [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-16: gọi tick hai lần sau quá T phút chỉ có một bản ghi ALERT:P1_QUA_HAN; sự vụ ASSIGNED không có cảnh báo; T đọc từ Settings — backend/tests/test_center_flow.py — DoD: test_p1_overdue_alert_fires_once có trong tệp và xanh (khóa hồi quy cho center.py:764-765). Đối chiếu 11/12 ở d2cbf13: chưa có kiểm thử tên này. backend/tests/test_p1_no_team.py::test_escalated_p1_still_raises_the_overdue_alert (test_p1_no_team.py:113, gộp ở PR #46 756a361) đã khẳng định hai lần tick chỉ sinh một ALERT:P1_QUA_HAN và T đọc từ Settings, nhưng cho P1 ở ESCALATED; backend/tests/test_api.py::test_background_tick_raises_p1_overdue_alert_without_replay (test_api.py:213) khẳng định một cảnh báo qua vòng kiểm tra của API. Còn thiếu ca P1 ở TRIAGED và ca ASSIGNED không cảnh báo
 
 ### Cài đặt
 
@@ -277,19 +274,13 @@ trúc GĐ1, không đổi hành vi.
 
 ### Trước 16:00 11/12 (GĐ0, đóng băng mã)
 
-Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối): giữ sàn P1
-(US3) → P1 thiếu đội (US1, T006, T007, T009, T010, T011) → vùng hoạt động (US2) → gán thẳng trạng thái (T005, T008)
-→ ca khóa hồi quy (T004, T025, T050).
+Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối): P1 thiếu đội
+(US1: T006, T011) → vùng hoạt động (US2: T013, T018) → gán thẳng trạng thái (T005, T008) → ca khóa hồi quy (T004,
+T025, T050).
 
-- T020 · Vai E · ~0.5h · kiểm thử đơn vị keep_p1_floor
-- T021 · Vai E · ~0.5h · kiểm thử luồng xếp lại không hạ P1
-- T022 · Vai B · ~1h · hàm keep_p1_floor
-- T023 · Vai B · ~0.5h · _retriage gọi keep_p1_floor
-- T006 · Vai E · ~0.5h · kiểm thử chỉ chỉ huy vào ESCALATED
-- T007 · Vai E · ~1h · kiểm thử luồng P1 thiếu đội ở lại hàng chờ, một cảnh báo
-- T011 · Vai D · ~0.5h · thông báo nổi P1_KHONG_DU_DOI
-- T013 · Vai E · ~0.5h · kiểm thử tọa độ ngoài vùng
-- T014 · Vai E · ~0.5h · kiểm thử ghim ngoài vùng thành NEED_INFO
+- T006 · Vai E · ~0.5h · kiểm thử chỉ chỉ huy vào ESCALATED, thêm ca tác nhân MODEL có mã I4 (đang làm ở nhánh khác)
+- T011 · Vai D · ~0.5h · thông báo nổi P1_KHONG_DU_DOI (mã đã gộp ở PR #47; còn sửa vế kiểm của DoD)
+- T013 · Vai E · ~0.5h · kiểm thử tọa độ ngoài vùng với vùng Đắk Lắk từ cấu hình
 - T018 · Vai D · ~1h · bước định vị giải tiếp bằng tên xã khi ghim ngoài vùng
 - T005 · Vai E · ~0.5h · kiểm thử tĩnh gán thẳng trạng thái
 - T008 · Vai B · ~0.5h · sự vụ mới bắt đầu ở RECEIVED
@@ -300,13 +291,19 @@ Thứ tự ưu tiên khi thiếu giờ (cắt từ dưới lên, việc bị c�
 - T047 · Vai E · ~0.5h · quickstart OFFLINE
 - T048 · Vai B · ~0.5h · cập nhật Hiện trạng
 
-Tải theo vai: Vai B 2,5h, Vai E 6h, Vai D 1,5h, Vai A 0,5h; tổng 10,5h cho 18 việc. Phần không được cắt (ba lỗi an
-toàn: T020–T023, T006, T007) là 4,5h, trong đó Vai B 1,5h; T009, T010, T016, T017 đã xong (PR #46, merge 756a361). Vai B còn việc GĐ0 ở F02, F03,
-F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt theo thứ tự ưu tiên ở trên.
+Tải theo vai: Vai B 1h, Vai E 3,5h, Vai D 1,5h, Vai A 0,5h; tổng 6,5h cho 12 việc (đếm lại ngày 11/12 ở `d2cbf13`).
+Đã xong và gộp: T009, T010, T016, T017 (PR #46, merge `756a361`); T007, T014, T021, T023 (mã ở PR #46, kiểm thử viết
+đỏ trước ở PR #31, merge `6d3957b`). Hai việc tách hàm giữ sàn P1 vào lõi miền chuyển sang khối GĐ1 (tái cấu trúc,
+không đổi hành vi). Ba lỗi an toàn
+đã có trong mã đã gộp: sàn P1 (T021, T023), P1 thiếu đội (T007, T009, T010), vùng hoạt động (T014, T016, T017). Phần
+không được cắt còn lại là T006 (0,5h, Vai E). Vai B còn việc GĐ0 ở F02, F03, F18 (cùng người): trưởng nhóm cân tải,
+cắt theo thứ tự ưu tiên ở trên.
 
 ### GĐ1 (13/12 → 07/01)
 
 - T027 · Vai B · ~0.5h · chốt giá trị T theo quyết định Vai A
+- T020 · Vai E · ~0.5h · kiểm thử keep_p1_floor của lõi miền (tái cấu trúc, chuyển từ GĐ0 ngày 11/12)
+- T022 · Vai B · ~1h · tách _hold_p1 vào lõi miền thành keep_p1_floor (tái cấu trúc, chuyển từ GĐ0 ngày 11/12)
 - T028 · Vai E · ~2h · bộ sinh và kiểm thử thuộc tính
 - T029 · Vai E · ~1h · kiểm thử phủ chuyển và tái lập
 - T030 · Vai E · ~1h · kiểm thử bộ kiểm phát hiện kiểm tra bị gỡ
@@ -331,8 +328,9 @@ F18 (cùng người): trưởng nhóm cân tải trước sáng 11/12, cắt the
 - T054 · Vai B · ~0.5h · duyệt từ vựng của F19-T012, F38-T022
 - T049 · Vai A · ~0.5h · khai báo AI GĐ1
 
-Tải theo vai: Vai B 16,5h, Vai E 9,5h, Vai A 0,5h; tổng 26,5h cho 24 việc. Thứ tự: tuần 1 US5 (T028 → T031), tuần 2
-US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7 và T027; US8 (T051 → T054) theo lịch gộp của F05, F19, F38, trước khi các spec đó gộp mã.
+Tải theo vai: Vai B 17,5h, Vai E 10h, Vai A 0,5h; tổng 28h cho 26 việc. Thứ tự: tuần 1 US5 (T028 → T031) và T020 →
+T022, tuần 2 US6 phần lõi (T032 → T036, T039, T041), tuần 3 khóa gán và endpoint (T037, T038, T040, T042), tuần 4 US7
+và T027; US8 (T051 → T054) theo lịch gộp của F05, F19, F38, trước khi các spec đó gộp mã.
 
 ### GĐ2+ (sau Chung kết)
 
@@ -362,13 +360,13 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 | AC-F01-07 | `backend/tests/test_state_machine.py::test_i6_only_humans_reject` | T003 |
 | AC-F01-08 | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` | T003 |
 | AC-F01-09 | `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine` | T005 |
-| AC-F01-10 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` | T006, T007, T009, T010, T011 |
-| AC-F01-11 | `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again`; `backend/tests/test_location_area.py::test_gps_inside_and_outside_the_area` | T013, T016 |
+| AC-F01-10 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` | T006, T007, T009, T010, T011 |
+| AC-F01-11 | `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again`; `backend/tests/test_models.py::test_out_of_area_coordinates_flagged_with_ask_back`; `backend/tests/test_location_area.py::test_gps_inside_and_outside_the_area` | T013, T016 |
 | AC-F01-12 | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` | T014 |
 | AC-F01-13 | `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | T012 |
-| AC-F01-14 | `backend/tests/test_state_machine.py::test_keep_p1_floor_unit`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1` | T020, T021 |
+| AC-F01-14 | `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1`; `backend/tests/test_p1_floor.py::test_spec_scenarios_keep_p1_and_state_with_one_pol001_block`; `backend/tests/test_state_machine.py::test_hold_p1_unit` (GĐ0, hàm của tầng dịch vụ); `backend/tests/test_state_machine.py::test_keep_p1_floor_unit` (GĐ1, sau khi tách vào lõi miền) | T020, T021, T022, T023 |
 | AC-F01-15 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; `backend/tests/test_center_flow.py::test_priority_override_ledger_records_actor_levels_reason` | T019, T050 |
-| AC-F01-16 | `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; `backend/tests/test_state_machine.py::test_i4_escalated_p1_is_still_without_a_team`; `backend/tests/test_state_machine.py::test_i4_a_p1_a_human_rejected_is_not_overdue` | T025 |
+| AC-F01-16 | `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once`; `backend/tests/test_p1_no_team.py::test_escalated_p1_still_raises_the_overdue_alert`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; `backend/tests/test_state_machine.py::test_i4_escalated_p1_is_still_without_a_team`; `backend/tests/test_state_machine.py::test_i4_a_p1_a_human_rejected_is_not_overdue` | T025 |
 | AC-F01-17 | `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_state_machine.py::test_i5_never_takes_a_p1_out_of_the_queue`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`; `backend/tests/test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen` | T024 |
 | AC-F01-18 | `backend/tests/test_state_machine_property.py::test_random_walks_cover_all_transitions` | T029 |
 | AC-F01-19 | `backend/tests/test_state_machine_property.py::test_property_check_detects_removed_guard` | T030 |
@@ -394,7 +392,7 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 - **Phase 1–2**: không có việc mở; T001, T002 đã xong.
 - **User Story 1**: không phụ thuộc story khác của F01. T009 và T010 vào cùng một commit. Tên loại cảnh báo `P1_KHONG_DU_DOI` được đề nghị cho F03 trong góp ý duyệt PR #7 (F03 dùng lại bản sửa này cho kiểm thử đề xuất lại). T011 cần T010. F14 làm phần hiển thị đầy đủ.
 - **User Story 2**: T017 và T018 cần T016 (T016, T017 xong ở PR #46). T018 chạm `geo/locate.py` (F08); Vai D đối chiếu với nhánh feat/goong-geo trước khi gộp để tránh xung đột. Nhánh đó sửa `service/center.py` khá nhiều (đang làm), nên T008, T010, T017, T023 rebase lên nhánh đó nếu nhánh gộp trước.
-- **User Story 3**: T023 cần T022. Không phụ thuộc US1, US2; nên làm đầu tiên vì rủi ro demo cao nhất. Phối hợp F11 (chủ: Tiến): spec F11 tham chiếu T023, không sửa `_retriage` lần thứ hai.
+- **User Story 3**: T021, T023 xong (mã ở PR #46, kiểm thử ở PR #31). T022 (GĐ1) cần T020; hai việc này chỉ dời hàm, không đổi hành vi, nên T021 và `test_p1_floor.py` phải xanh trước và sau. Phối hợp F11 (chủ: Tiến): spec F11 tham chiếu T023, không sửa `_retriage` lần thứ hai.
 - **User Story 4**: T025 độc lập; T027 chờ quyết định của Vai A.
 - **User Story 5**: cần US1 xong (điều kiện `ESCALATED`) để bộ kiểm độc lập không báo nhầm; T031 cần T028, T029.
 - **User Story 6**: T036 cần Vai A duyệt bộ chuyển cuối (D3); T037 cần T036; T038 cần T037; T039 nên sau T036 để bảng có đủ dòng; T040 độc lập; T041 độc lập.
@@ -407,10 +405,10 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 ## Ví dụ chạy song song (Parallel Example)
 
 ```text
-Sáng 11/12, ba người cùng lúc:
-  Vai E: T020, T021 (test_state_machine.py, test_center_flow.py) rồi T006, T007, T013, T014, T050
-  Vai B: T022 → T023 → T008 (T009, T010, T016, T017 đã xong ở PR #46)
-  Vai D: T018 (geo/locate.py), OperatingArea đã có từ PR #46; T011 (web/src/lib/events.tsx) sau T010
+Sáng 11/12, ba người cùng lúc (T007, T009, T010, T014, T016, T017, T021, T023 đã xong):
+  Vai E: T006 (test_state_machine.py), T013 (test_models.py), T050 (test_center_flow.py), rồi T005, T004, T025
+  Vai B: T008 → T048
+  Vai D: T018 (geo/locate.py), OperatingArea đã có từ PR #46; T011 (mã đã gộp ở PR #47, còn bằng chứng hiển thị)
 GĐ1: T032, T033, T034, T035 khác hàm kiểm thử, viết song song; T040 và T041 chạm hai tệp khác nhau.
 GĐ1, US8: T051 và T052 cùng tệp nhưng khác hàm, viết song song.
 GĐ2+: T055, T056, T060 ở ba tệp kiểm thử khác nhau, viết song song.
