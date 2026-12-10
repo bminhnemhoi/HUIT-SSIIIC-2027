@@ -113,11 +113,18 @@ def _screen(
 
 
 def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
+    """Một lệnh, ghi số người thật và cảnh báo khi vượt sức chứa của đội nhận lệnh (AC-F14-10; không cắt)."""
+    people = inc.people_count if inc.people_count and inc.people_count >= 1 else None
+    warning = None
+    if people is not None and people > team.capacity:
+        warning = f"cần nhiều chuyến hoặc nhiều đội: {people} người, đội chở {team.capacity}"
     return Assignment(
         incident_id=inc.incident_id,
         team_id=team.team_id,
         mode=team.mode,
         eta_minutes=max(round(eta_minutes, 1), 1.0),
+        people_total=people,
+        capacity_warning=warning,
     )
 
 
@@ -199,7 +206,8 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], reach: dict[str, set[s
         mode: np.asarray([[_travel_s(a, b, mode) for b in points] for a in points], dtype=np.uintc)
         for mode in sorted({t.mode for t in teams})
     }
-    # Sự vụ đông hơn mọi đội vẫn được xét: coi như lấp đầy một đội (đội quay lại chở tiếp).
+    # Sự vụ đông hơn mọi đội vẫn được xét: coi như lấp đầy một đội (đội quay lại chở tiếp). Lệnh vẫn ghi số người thật
+    # và cảnh báo vượt sức chứa (``_order``).
     max_people = max(t.capacity for t in teams)
     legs = [_Leg(team=t, at=k) for k, t in enumerate(teams)]
     assignments: list[Assignment] = []

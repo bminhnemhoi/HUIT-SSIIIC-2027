@@ -277,6 +277,10 @@ class Assignment(Strict):
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
     route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
+    # F14 T011 (AC-F14-10): số người thật của sự vụ, không cắt cho vừa sức chứa (None: chưa biết số người). Vượt sức
+    # chứa của đội nhận lệnh thì có cảnh báo để người chỉ huy thấy trước khi duyệt; GĐ1 tách thành nhiều lệnh.
+    people_total: int | None = Field(default=None, ge=1)
+    capacity_warning: str | None = None
 
 
 class DispatchPlan(Strict):
