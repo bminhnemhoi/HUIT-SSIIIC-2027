@@ -39,6 +39,63 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
 
 TERMINAL = frozenset({S.RESOLVED})
 
+# Bảng tác nhân được phép cho từng chuyển (F01 T039, FR-014, data-model.md mục 2.1 cột "GĐ1"). "he_thong": tác nhân hệ
+# thống; "nguoi": người với bất kỳ vai trò nào của bàn trực, đội hay quản trị; một ``Role``: người có đúng vai đó. Tác
+# nhân mô hình không có ở dòng nào: mô hình chỉ đề xuất, không bao giờ tự chuyển trạng thái.
+SYSTEM_ACTOR, ANY_HUMAN = "he_thong", "nguoi"
+_DESK = frozenset({Role.TRUC_XA, Role.CHI_HUY})
+_FIELD = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
+_CMD = frozenset({Role.CHI_HUY})
+_SYS, _HUM, _BOTH = frozenset({SYSTEM_ACTOR}), frozenset({ANY_HUMAN}), frozenset({SYSTEM_ACTOR, ANY_HUMAN})
+
+ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[str | Role]] = {
+    (S.RECEIVED, S.NORMALISED): _SYS,
+    (S.NORMALISED, S.NEED_INFO): _SYS,
+    (S.NEED_INFO, S.NORMALISED): _BOTH,
+    (S.NORMALISED, S.CLUSTERED): _BOTH,
+    (S.CLUSTERED, S.UNCONFIRMED): _BOTH,
+    (S.UNCONFIRMED, S.CONFIRMED): _HUM,
+    (S.UNCONFIRMED, S.TRIAGED): _BOTH,
+    (S.CONFIRMED, S.TRIAGED): _SYS,
+    (S.TRIAGED, S.REVIEW): _BOTH,
+    (S.REVIEW, S.TRIAGED): _HUM,
+    (S.REVIEW, S.REJECTED): _DESK,
+    (S.TRIAGED, S.PROPOSED): _SYS,
+    (S.PROPOSED, S.ASSIGNED): _CMD,
+    (S.PROPOSED, S.TRIAGED): _CMD,
+    (S.ASSIGNED, S.EN_ROUTE): _FIELD,
+    (S.EN_ROUTE, S.RESOLVED): _FIELD,
+    (S.EN_ROUTE, S.BLOCKED): _FIELD,
+    (S.BLOCKED, S.TRIAGED): _BOTH,
+    (S.TRIAGED, S.ESCALATED): _CMD,
+    (S.ESCALATED, S.ASSIGNED): _CMD,
+    (S.TRIAGED, S.STALE): _BOTH,
+    (S.STALE, S.TRIAGED): _BOTH,
+    (S.STALE, S.RESOLVED): _HUM,
+    (S.REJECTED, S.TRIAGED): _SYS,
+    (S.ESCALATED, S.PROPOSED): _SYS,
+    (S.ESCALATED, S.RESOLVED): _HUM,
+}
+_HUMAN_ROLES = frozenset(Role)
+
+
+def actor_may(src: IncidentState, dst: IncidentState, actor: Actor) -> bool:
+    """Tác nhân có nằm trong bảng ``ALLOWED_ACTORS`` của chuyển ``src → dst`` không."""
+    allowed = ALLOWED_ACTORS[(src, dst)]
+    if actor.kind == ActorKind.SYSTEM:
+        return SYSTEM_ACTOR in allowed
+    if actor.kind != ActorKind.HUMAN or actor.role not in _HUMAN_ROLES:
+        return False
+    return ANY_HUMAN in allowed or actor.role in allowed
+
+
+def _allowed_vi(src: IncidentState, dst: IncidentState) -> str:
+    parts = sorted(
+        f"người {a.value}" if isinstance(a, Role) else "hệ thống" if a == SYSTEM_ACTOR else "người"
+        for a in ALLOWED_ACTORS[(src, dst)]
+    )
+    return ", ".join(parts)
+
 
 @dataclass(frozen=True, slots=True)
 class Actor:
@@ -77,6 +134,13 @@ def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> Non
         raise TransitionError("I4: chỉ người chỉ huy mới đề nghị cấp trên hỗ trợ; hệ thống chỉ cảnh báo")
     if incident.state == S.ESCALATED and to == S.RESOLVED and actor.kind != ActorKind.HUMAN:
         raise TransitionError("chỉ con người mới đóng sự vụ đã đề nghị cấp trên hỗ trợ")
+    # FR-014 (AC-F01-22): sau các bất biến có mã riêng ở trên, bảng tác nhân chặn mọi cặp còn lại.
+    if not actor_may(incident.state, to, actor):
+        who = actor.kind.value + (f" {actor.role.value}" if actor.role else "")
+        raise TransitionError(
+            f"bảng tác nhân: {who} không được chuyển {incident.state} → {to}; "
+            f"được phép: {_allowed_vi(incident.state, to)}"
+        )
 
 
 def transition(

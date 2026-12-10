@@ -62,14 +62,16 @@ def test_i1_only_commander_assigns():
 
 def test_i2_confirmed_requires_successful_callback():
     inc, ledger = _inc(), DecisionLedger()
+    # người ghi kết quả gọi lại (bảng tác nhân, dòng 6)
+    caller = Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA)
     with pytest.raises(TransitionError, match="I2"):
-        transition(inc, S.CONFIRMED, actor=SYSTEM, ledger=ledger, reason="x")
+        transition(inc, S.CONFIRMED, actor=caller, ledger=ledger, reason="x")
     inc.evidence = [
         EvidenceItem(
             type=EvidenceType.GOI_LAI, detail="x", source="y", at=T0, callback_result=CallbackResult.XAC_NHAN
         )
     ]
-    transition(inc, S.CONFIRMED, actor=SYSTEM, ledger=ledger, reason="gọi lại")
+    transition(inc, S.CONFIRMED, actor=caller, ledger=ledger, reason="gọi lại")
     assert inc.state == S.CONFIRMED
 
 
