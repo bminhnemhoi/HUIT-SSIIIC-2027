@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 
 from cuunan.nlp.normalize import (
@@ -8,6 +10,7 @@ from cuunan.nlp.normalize import (
     normalize_for_match,
     phone_hash,
     redact_phones,
+    strip_invisible,
 )
 
 
@@ -18,6 +21,17 @@ def test_fold_removes_marks_and_d():
 def test_fold_drops_invisible_format_characters():
     """Dán từ Zalo/Facebook hay kèm dấu cách độ rộng 0 giữa từ ("k" + U+200B + "ẹt"): phải gấp thành "ket"."""
     assert fold("k\u200bẹt trên m\u2060ái\ufeff, gạch\u00adnối") == "ket tren mai, gachnoi"
+
+
+def test_strip_invisible_drops_ignorable_characters_but_keeps_vietnamese_marks():
+    """Bộ chọn biến thể, dấu nối tổ hợp, ký tự lấp chỗ tiếng Hàn bị bỏ; dấu thanh tiếng Việt (kể cả dạng tổ hợp NFD do
+    bộ gõ "Unicode tổ hợp" sinh ra) phải giữ nguyên."""
+    assert strip_invisible("0900\u034f000\ufe0f123\u3164 \U000e0100nha") == "0900000123 nha"
+    for text in (
+        "Cứu với Hòa Thịnh, nước tới cổ",
+        unicodedata.normalize("NFD", "Cứu với Hòa Thịnh, nước tới cổ"),
+    ):
+        assert strip_invisible(text) == text
 
 
 def test_teencode_expansion():

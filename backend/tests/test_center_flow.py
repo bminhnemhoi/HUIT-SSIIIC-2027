@@ -58,9 +58,29 @@ def test_raw_phone_never_stored_outside_vault(center):
 
 # Ký tự định dạng vô hình (Unicode Cf) mà Zalo, Facebook hay bộ gõ chèn vào giữa các chữ số khi dán
 INVISIBLE = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]
+# Ký tự máy bỏ qua khi hiển thị nhưng không thuộc Cf (Default_Ignorable_Code_Point): dấu nối tổ hợp, ký tự lấp chỗ
+# tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể tiếng Mông Cổ và của emoji
+IGNORABLE = [
+    "\u034f",
+    "\u115f",
+    "\u1160",
+    "\u17b4",
+    "\u180b",
+    "\u3164",
+    "\ufe00",
+    "\ufe0f",
+    "\uffa0",
+    "\U000e0100",
+]
+# Ký tự nhìn như khoảng trống hay khung số: chữ nổi trống (U+2800), khung phím số của emoji (U+20E3)
+BLANK_SEPARATORS = ["\u2800", "\u20e3"]
 
 
-@pytest.mark.parametrize("mark", INVISIBLE)
+def _digits(text: str) -> str:
+    return "".join(ch for ch in text if ch.isdigit())
+
+
+@pytest.mark.parametrize("mark", INVISIBLE + IGNORABLE + BLANK_SEPARATORS)
 def test_phone_split_by_an_invisible_character_is_still_masked(center, mark):
     text = f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900{mark}000123 nha"
     r = center.ingest(text, Channel.ZALO)
@@ -71,6 +91,18 @@ def test_phone_split_by_an_invisible_character_is_still_masked(center, mark):
     assert "0900000123" in center.vault._data.values()
     inc = center.incident(r.incident_id)
     assert inc.requests[0].contact_ref == center.vault.store("0900000123")  # gộp trùng theo SĐT vẫn nhận ra
+
+
+def test_phone_typed_as_keycap_emoji_digits_is_still_masked(center):
+    """Số gõ bằng emoji phím số ("0️⃣9️⃣0️⃣…": chữ số + U+FE0F + U+20E3) vẫn là SĐT, phải vào kho PII."""
+    keycaps = "".join(f"{d}\ufe0f\u20e3" for d in "0900000123")
+    r = center.ingest(
+        f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi {keycaps} nha", Channel.ZALO
+    )
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT] nha" in t and _digits(t) == "" for t in stored)
+    assert all("000123" not in _digits(e.model_dump_json()) for e in center.ledger)
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000123")
 
 
 def test_phone_field_with_an_invisible_character_keeps_the_real_number(center):
