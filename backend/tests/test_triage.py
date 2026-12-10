@@ -12,9 +12,9 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import EvidenceItem, ExtractedRequest, Incident, Location
+from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedRequest, Incident, Location
 from cuunan.triage import triage
-from cuunan.triage.scoring import LIFE_RULES, WEIGHTS
+from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE, LIFE_RULES, WEIGHTS
 from tests.conftest import T0
 
 LOC = Location(
@@ -135,6 +135,60 @@ def test_lost_contact_with_elderly_in_flood_zone_is_p1():
     d = _run(inc)
     assert d.category == Priority.P1
     assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in d.rule_hits
+
+
+def _zone(*, illustrative: bool) -> EvidenceItem:
+    return EvidenceItem(
+        type=EvidenceType.VUNG_NGAP, detail="Z1", source="lớp ngập", at=T0, illustrative=illustrative
+    )
+
+
+def _lost_contact_elderly() -> Incident:
+    inc = _inc([Hazard.KHAC], [Vulnerable.NGUOI_GIA])
+    inc.requests[0] = inc.requests[0].model_copy(update={"contact_lost": True})
+    return inc
+
+
+def test_illustrative_zone_keeps_the_p1_floor_but_says_it_is_illustrative():
+    """Sàn P1 thà xếp thừa còn hơn bỏ sót, nên lớp minh họa vẫn được tính là dấu hiệu ở trong vùng nước.
+
+    Nhưng quyết định phải nói rõ căn cứ đó chỉ là dữ liệu tổng hợp và cần gọi lại xác minh.
+    """
+    inc = _lost_contact_elderly()
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert d.category == Priority.P1
+    assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in d.rule_hits
+    assert ILLUSTRATIVE_ZONE_RULE in d.rule_hits
+    assert not ILLUSTRATIVE_ZONE_RULE.startswith("R_TINH_MANG")  # không tự thành căn cứ P1
+    assert ILLUSTRATIVE_FLOOD_VI in d.rationale_vi
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_observed_zone_needs_no_illustrative_note():
+    inc = _lost_contact_elderly()
+    inc.evidence.append(_zone(illustrative=False))
+    d = _run(inc)
+    assert d.category == Priority.P1
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
+    assert ILLUSTRATIVE_FLOOD_VI not in d.rationale_vi
+
+
+def test_illustrative_note_only_when_a_rule_depends_on_the_zone():
+    inc = _inc([Hazard.NUOC_DANG], [Vulnerable.NAM_LIET], WaterTrend.DANG_LEN)  # tin tự nói đang ở trong nước
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert "R_TINH_MANG_KHONG_TU_DI_CHUYEN" in d.rule_hits
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
+    assert ILLUSTRATIVE_FLOOD_VI not in d.rationale_vi
+
+
+def test_illustrative_zone_alone_fires_no_rule_without_a_life_signal():
+    inc = _inc([Hazard.KHAC])
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert d.category != Priority.P1
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
 
 
 def test_receding_water_is_not_exposure():

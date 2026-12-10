@@ -198,6 +198,31 @@ def test_human_p1_is_also_held_and_review_can_repeat(center, clock, operator):
     assert p1_drops_without_human(center.ledger) == []
 
 
+LOST_CONTACT_ELDERLY = (
+    "Mẹ tôi 90 tuổi ở thôn 5, xã Hòa Thịnh, huyện Tây Hòa. Nhà cấp 4 thấp, không có gác. "
+    "Từ tối qua tới giờ không liên lạc được."
+)
+LOST_CONTACT_RECEDED = (
+    "Nhà mẹ tôi 90 tuổi ở thôn 5 xã Hòa Thịnh huyện Tây Hòa: nước đã rút rồi, vẫn chưa liên lạc được."
+)
+
+
+def test_held_p1_keeps_saying_it_rests_on_the_illustrative_zone(center, clock):
+    """P1 chỉ nhờ vùng ngập minh họa (conftest), rồi tin "nước đã rút" gộp vào: giữ P1 và giữ cả nhãn minh họa."""
+    from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE
+
+    r = center.ingest(LOST_CONTACT_ELDERLY, Channel.WEB)
+    t = center.incident(r.incident_id).triage
+    assert t.category == Priority.P1
+    assert ILLUSTRATIVE_ZONE_RULE in t.rule_hits
+    clock.advance(minutes=30)
+    assert center.ingest(LOST_CONTACT_RECEDED, Channel.WEB).incident_id == r.incident_id
+    t = center.incident(r.incident_id).triage
+    assert t.category == Priority.P1  # chỉ người hạ P1
+    assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in t.rule_hits
+    assert ILLUSTRATIVE_ZONE_RULE in t.rule_hits
+
+
 def test_raising_to_p1_stays_automatic(center, clock):
     a = center.ingest(NOT_P1, Channel.ZALO, phone=PHONE)
     first = center.incident(a.incident_id).triage.category

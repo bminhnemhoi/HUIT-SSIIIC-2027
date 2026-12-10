@@ -17,6 +17,9 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
   đã an toàn → P3 theo dõi; có cả hai loại tin → giữ P1 nếu có (chỉ người hạ, bất biến I3),
   không thì chờ người duyệt.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
+* **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
+  dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
+  minh họa, quyết định mang thêm mã ``R_VUNG_NGAP_MINH_HOA`` và lý do nói rõ cần gọi lại xác minh.
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import OUT_OF_AREA_VI, Incident, TriageDecision
+from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, OUT_OF_AREA_VI, Incident, TriageDecision
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -46,6 +49,9 @@ CRITERIA_VI = {
     "I": "mức cô lập",
 }
 P2_MIN_U = 40.0
+# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
+# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
+ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 WAIT_SATURATE_MIN = 360.0
 TRIAGE_MODEL_VERSION = "mcda-v2"
 
@@ -109,6 +115,15 @@ LIFE_RULES: tuple[LifeRule, ...] = (
         "mất liên lạc với người khó tự sơ tán trong vùng nước",
     ),
 )
+
+
+def _rests_on_illustrative_zone(i: Incident, hits: list[str]) -> bool:
+    """Có luật tính mạng đã kích hoạt mà bỏ vùng ngập minh họa đi thì không còn kích hoạt."""
+    kept = [e for e in i.evidence if not (e.type == EvidenceType.VUNG_NGAP and e.illustrative)]
+    if len(kept) == len(i.evidence):
+        return False
+    observed = i.model_copy(update={"evidence": kept})
+    return any(code in hits and not cond(observed) for code, cond, _ in LIFE_RULES)
 
 
 def _active_view(i: Incident) -> Incident | None:
@@ -203,6 +218,9 @@ def triage(
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
     reasons = [why for code, _, why in LIFE_RULES if code in hits]
     extra: list[str] = []
+    illustrative_basis = view is not None and _rests_on_illustrative_zone(view, hits)
+    if illustrative_basis:
+        extra.append(ILLUSTRATIVE_ZONE_RULE)
     safe_reports = [r for r in i.requests if r.says_already_safe]
     active_reports = [r for r in i.requests if not r.says_already_safe]
     safe_only = bool(safe_reports) and not active_reports
@@ -246,6 +264,11 @@ def triage(
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
     lines.append(f"U={u:.0f}/100 ({parts}). C={i.credibility:.2f}.")
+    if illustrative_basis:
+        lines.append(
+            f"{ILLUSTRATIVE_FLOOD_VI} là căn cứ duy nhất cho dấu hiệu ở trong vùng nước, chưa phải quan trắc:"
+            " vẫn tính để không bỏ sót người gặp nguy, cần gọi lại xác minh."
+        )
     if abstained:
         lines.append(f"Hệ thống không tự quyết: {why_abstain}. Cần người trực xem.")
     elif safe_only:

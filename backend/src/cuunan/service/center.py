@@ -69,7 +69,7 @@ from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
-from cuunan.triage import sort_key, triage
+from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
 
 log = logging.getLogger(__name__)
 S = IncidentState
@@ -196,7 +196,8 @@ def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
         f"P1 (giữ nguyên{who}): tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người được hạ P1."
         " Cần người trực xem lại. Lần tính lại: "
     )
-    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG")]  # căn cứ của P1 vẫn hiện
+    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
+    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
     return old.model_copy(
         update={
             "urgency": computed.urgency,
