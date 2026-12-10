@@ -345,3 +345,88 @@ def test_failed_ledger_append_keeps_state():
             at=T0 + timedelta(hours=1),
         )
     assert (inc.state, inc.last_update_at) == before
+
+
+# ------------------------------------------------------------------ F01 T033: bảng tác nhân được phép (AC-F01-22)
+# Bản sao độc lập của data-model.md mục 2.1, cột "GĐ1: tác nhân được phép". "sys": hệ thống; "any": người mọi vai trò;
+# còn lại là tập vai của người. Mô hình không có ở dòng nào.
+_ANY, _SYS = "any", "sys"
+_DESK, _FIELD = {Role.TRUC_XA, Role.CHI_HUY}, {Role.DOI_TRUONG, Role.CHI_HUY}
+_CMD = {Role.CHI_HUY}
+ACTOR_TABLE: dict[tuple[IncidentState, IncidentState], set] = {
+    (S.RECEIVED, S.NORMALISED): {_SYS},
+    (S.NORMALISED, S.NEED_INFO): {_SYS},
+    (S.NEED_INFO, S.NORMALISED): {_SYS, _ANY},
+    (S.NORMALISED, S.CLUSTERED): {_SYS, _ANY},
+    (S.CLUSTERED, S.UNCONFIRMED): {_SYS, _ANY},
+    (S.UNCONFIRMED, S.CONFIRMED): {_ANY},
+    (S.UNCONFIRMED, S.TRIAGED): {_SYS, _ANY},
+    (S.CONFIRMED, S.TRIAGED): {_SYS},
+    (S.TRIAGED, S.REVIEW): {_SYS, _ANY},
+    (S.REVIEW, S.TRIAGED): {_ANY},
+    (S.REVIEW, S.REJECTED): _DESK,
+    (S.TRIAGED, S.PROPOSED): {_SYS},
+    (S.PROPOSED, S.ASSIGNED): _CMD,
+    (S.PROPOSED, S.TRIAGED): _CMD,
+    (S.ASSIGNED, S.EN_ROUTE): _FIELD,
+    (S.EN_ROUTE, S.RESOLVED): _FIELD,
+    (S.EN_ROUTE, S.BLOCKED): _FIELD,
+    (S.BLOCKED, S.TRIAGED): {_SYS, _ANY},
+    (S.TRIAGED, S.ESCALATED): _CMD,
+    (S.ESCALATED, S.ASSIGNED): _CMD,
+    (S.TRIAGED, S.STALE): {_SYS, _ANY},
+    (S.STALE, S.TRIAGED): {_SYS, _ANY},
+    (S.STALE, S.RESOLVED): {_ANY},
+    (S.REJECTED, S.TRIAGED): {_SYS},
+    (S.ESCALATED, S.PROPOSED): {_SYS},
+    (S.ESCALATED, S.RESOLVED): {_ANY},
+}
+ACTOR_FORMS = {
+    "he-thong": SYSTEM,
+    "mo-hinh": Actor(ActorKind.MODEL, "llm"),
+    "mo-hinh-xung-chi-huy": Actor(ActorKind.MODEL, "llm", Role.CHI_HUY),
+    "truc_xa": Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA),
+    "chi_huy": Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY),
+    "doi_truong": Actor(ActorKind.HUMAN, "doi-c", Role.DOI_TRUONG),
+    "quan_tri": Actor(ActorKind.HUMAN, "quan-tri-d", Role.QUAN_TRI),
+}
+
+
+def _allowed_by_table(pair, actor: Actor) -> bool:
+    rows = ACTOR_TABLE[pair]
+    if actor.kind == ActorKind.SYSTEM:
+        return _SYS in rows
+    if actor.kind != ActorKind.HUMAN:
+        return False
+    return _ANY in rows or actor.role in rows
+
+
+def test_actor_table_covers_every_transition():
+    assert set(ACTOR_TABLE) == {(a, b) for a, nexts in ALLOWED.items() for b in nexts}
+
+
+@pytest.mark.parametrize("form", sorted(ACTOR_FORMS))
+@pytest.mark.parametrize(
+    "pair", sorted(ACTOR_TABLE, key=lambda p: (p[0].value, p[1].value)), ids=lambda p: f"{p[0]}->{p[1]}"
+)
+def test_actor_matrix(pair, form):
+    """AC-F01-22: mọi cặp (chuyển, tác nhân): chỉ cặp có trong bảng thành công, và thành công thì có đúng một bản ghi."""
+    src, dst = pair
+    actor = ACTOR_FORMS[form]
+    inc = _inc(
+        src, evidence=[_callback_ok()]
+    )  # có bằng chứng gọi lại để I2 không che kết quả của bảng tác nhân
+    ledger = DecisionLedger()
+    if _allowed_by_table(pair, actor):
+        transition(inc, dst, actor=actor, ledger=ledger, reason="kiểm bảng tác nhân")
+        assert (inc.state, len(ledger)) == (dst, 1)
+    else:
+        with pytest.raises(TransitionError):
+            transition(inc, dst, actor=actor, ledger=ledger, reason="kiểm bảng tác nhân")
+        assert (inc.state, len(ledger)) == (src, 0)
+
+
+def _callback_ok() -> EvidenceItem:
+    return EvidenceItem(
+        type=EvidenceType.GOI_LAI, detail="x", source="y", at=T0, callback_result=CallbackResult.XAC_NHAN
+    )
