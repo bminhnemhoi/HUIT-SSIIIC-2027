@@ -38,7 +38,7 @@ Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-don
 | `pnpm lint` | ESLint (cấu hình `eslint-config-next`) |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm gen:api` | Sinh lại `src/lib/api/schema.d.ts` từ `http://127.0.0.1:8000/openapi.json` (cần backend chạy) |
-| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ |
+| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ, vòng sai số và nhãn ngoài địa bàn, câu giải thích ETA |
 | `pnpm test:e2e` | Kiểm thử khói Playwright (tự bỏ qua nếu không với tới backend) |
 | `pnpm fetch-tiles` | In hướng dẫn tạo nền bản đồ ngoại tuyến; thêm `-- --run` để thực thi |
 
@@ -85,7 +85,7 @@ chậm khoảng 7 phút); làm một lần trước buổi demo, rồi chép `pu
 `minZoom` 7. Kéo, thu nhỏ hay chọn sự vụ ở đâu thì khung nhìn vẫn nằm trong khung này (MapLibre tự phóng to nếu
 cần), nên vùng biển xa như **Hoàng Sa, Trường Sa không bao giờ hiện ra** với nhãn thiếu hoặc nhãn nước ngoài, và
 không có ô nền trống. Sự vụ có tọa độ ngoài khung không vẽ được: bản đồ báo số lượng để người trực xác minh ở
-hàng đợi. `pnpm test` kiểm khung bao trọn tỉnh với lề nhỏ, không chạm hai quần đảo, chứa mọi đội, vùng ngập và
+hàng đợi (nhãn “Ngoài địa bàn — cần xác minh”). `pnpm test` kiểm khung bao trọn tỉnh với lề nhỏ, không chạm hai quần đảo, chứa mọi đội, vùng ngập và
 tọa độ của kịch bản S1, và khớp với khung cắt của script.
 
 Khi bản đồ khởi động, web hỏi route cục bộ `GET /basemap-status` (kiểm tra tệp trong `public/`, không gây lỗi 404
@@ -108,9 +108,19 @@ chép `maplibre-gl-worker.mjs` vào `public/vendor/` (đã gitignore) và ứng 
 
 Ký hiệu trên bản đồ: chấm tròn màu theo mức (P1 đỏ, chờ người duyệt hổ phách, P2 cam, P3 xám đá), viền trắng và
 viền mực ngoài cùng để chấm màu sáng vẫn rõ trên nền sáng, cỡ chấm theo số người đã biết. **P1 còn mở luôn có nhãn
-chữ “P1”** cạnh dấu, nên nhận ra được cả khi không phân biệt màu. Vòng nét đứt quanh chấm là **độ bất định** của vị
-trí cấp thôn (1 km) hoặc cấp xã (3 km), mỗi tâm chỉ vẽ một vòng; viền xanh là sự vụ đã giao đội; hình vuông là đội
+chữ “P1”** cạnh dấu, nên nhận ra được cả khi không phân biệt màu. Viền xanh là sự vụ đã giao đội; hình vuông là đội
 cứu hộ (đội tổng hợp). Sự vụ chưa có tọa độ không vẽ được, bản đồ báo số lượng và hàng đợi gắn nhãn “thiếu vị trí”.
+
+**Vòng sai số vị trí.** Vòng nét đứt quanh chấm là vùng người dân có thể đang ở. Bán kính lấy từ
+`location.uncertainty_m` của backend (hợp đồng C2): tọa độ là tâm xã thì vòng cỡ xã, **kể cả khi tin ghi thôn hay số
+nhà**; GPS hoặc link bản đồ khoảng 50 m, Plus Code đầy đủ khoảng 15 m, điểm ghim tay khoảng 30 m. Chi tiết sự vụ có
+dòng “Sai số: khoảng … quanh tọa độ”, rê chuột lên chấm cũng thấy con số. Backend cũ chưa gửi trường này thì giữ cách
+cũ (1 km cho cấp thôn, 3 km cho cấp xã) và không nêu con số. Mỗi tâm và bán kính chỉ vẽ một vòng; sự vụ đã đóng
+không có vòng. Các trường mới đọc qua `src/lib/api/guards.ts`: thiếu hoặc sai kiểu thì coi là chưa biết.
+
+**Ngoài địa bàn.** Sự vụ có `location.in_area = false` (tọa độ ngoài tỉnh Đắk Lắk) mang nhãn “Ngoài địa bàn — cần
+xác minh” ở hàng đợi và ở chi tiết, kèm lời nhắc gọi lại người báo trước khi điều động. Với backend cũ, nhãn chỉ hiện
+khi tọa độ nằm ngoài khung bản đồ (khung này chứa trọn tỉnh cộng lề, nên ngoài khung chắc chắn là ngoài tỉnh).
 
 **Gom cụm.** Nhiều sự vụ chỉ có tọa độ tâm xã hoặc tâm thôn nên trùng nhau (kịch bản S1, đo ngày 10/12/2026: 49 sự
 vụ có tọa độ nằm trên 15 điểm, có điểm 9 sự vụ). Bản đồ gom chúng thành một dấu nhóm: số ở giữa là số sự vụ, vòng màu theo mức cao nhất **còn mở**
@@ -162,7 +172,8 @@ src/app/(console)/        các màn nội bộ, dùng chung thanh trên và lu�
 src/app/(public)/         cổng người dân, không có danh tính, không mở SSE
 src/components/console/   hàng đợi, chi tiết, thao tác, điều động, hiện trường, báo cáo, diễn tập
 src/components/map/       MapLibre + PMTiles, gom cụm sự vụ, hình học vùng bất định, biểu tượng đội
-src/lib/api/              schema.d.ts (sinh từ OpenAPI), types.ts (viết tay cho các phản hồi dict), client, hooks
+src/lib/api/              schema.d.ts (sinh từ OpenAPI), types.ts (viết tay cho các phản hồi dict), guards.ts
+                          (đọc an toàn trường tùy chọn mới), client, hooks
 src/lib/events.tsx        luồng SSE: cập nhật bộ đệm truy vấn, tự nối lại với since=<seq cuối>
 scripts/                  fetch-tiles.mjs, copy-maplibre-worker.mjs
 e2e/                      kiểm thử khói Playwright
@@ -225,5 +236,8 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **Hiện trường là mô phỏng:** chưa có thẻ nhiệm vụ riêng của đội (Plus Code, liên lạc chỉ cho đội được giao), chưa
   có nút “Đã tới”; dữ liệu lấy từ hàng đợi chung.
 - **Chưa có công tắc chế độ** ONLINE/DEGRADED/OFFLINE trên giao diện (F19 GĐ0): chỉ hiển thị.
+- **ETA chỉ là ước tính:** backend tính lúc chạy bằng khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định
+  (ca nô 12, đường bộ 20, đi bộ 3,5 km/h); chưa có ma trận đường thật (OSRM) hay tuyến tránh ngập như ADR-0004. Màn
+  Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`).
 - **Tệp CAP chỉ tải về máy**, chưa có bước người chỉ huy duyệt trước khi xuất ra ngoài (F17 tiêu chí 3).
 - Màn hình nhỏ hơn 1024 px xếp ba vùng của Bàn trực theo chiều dọc; Bàn trực được thiết kế cho laptop 1366 px trở lên.
