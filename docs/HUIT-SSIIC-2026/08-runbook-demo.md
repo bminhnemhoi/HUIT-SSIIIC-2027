@@ -180,6 +180,10 @@ Trong Git Bash, lệnh tương đương là:
    phải trống: còn bất kỳ tin nào (kể cả tin thử ở cổng người dân hay kiểm thử khói) thì **Bắt đầu phát** báo 409.
    - Hộp thoại báo backend chưa có lệnh này (404/405) thì khởi động lại backend thay cho bước này.
 3. Vẫn ở Diễn tập: chọn kịch bản `S1-dong-dak-lak-2025-11` và tốc độ **2000×**. Chưa bấm phát.
+   - Từ lúc làm mới tới lúc bấm **Bắt đầu phát**, không bấm thao tác nào ghi nhật ký: **Đề xuất phương án**, xuất CAP,
+     đổi mức, gọi lại, ghim, cập nhật đội, kể cả thao tác bị từ chối vì sai vai. Các bản ghi đó mang giờ máy (2026),
+     muộn hơn giờ gốc của kịch bản (2025), nên **Bắt đầu phát** sẽ báo 409 "đồng hồ lùi" cho tới khi làm mới lại.
+     Đổi vai trò, chuyển tab và xem bản đồ thì không ghi gì.
 4. Cửa sổ trình duyệt chính mở bốn tab theo thứ tự: Bàn trực, Diễn tập, Điều động, Báo cáo. Cửa sổ thứ hai hẹp
    khoảng 420 px, đặt bên phải, mở http://127.0.0.1:3000/gui-yeu-cau. Cửa sổ này dành cho giám khảo.
 5. Thanh trạng thái phải ghi **OFFLINE** và **Cập nhật trực tiếp**.
