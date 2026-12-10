@@ -203,10 +203,10 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 - **Phase 1–2**: không có việc.
 - **User Story 1**: không phụ thuộc.
-- **User Story 2**: T007 cần tín hiệu "cần người xem" và thử lại của F07 (ở tasks.md của F07); việc gọi mô hình ngoài khóa kho
-  cũng thuộc gói F07, làm cùng chủ F03.
+- **User Story 2**: T007 cần tín hiệu "cần người xem" và thử lại của F07 (F07-T041); gọi mô hình ngoài khóa kho là
+  F07-T043, làm cùng chủ F03 nhưng thuộc gói F07.
 - **User Story 3**: T015 cần mã ứng viên trên nhánh sửa lỗi GĐ0 (README của bộ spec mục 4.2). T016 trước T017; T018 cần
-  khóa chống lặp của nhật ký do F02 làm. Nếu F05 chốt Postgres cho hàng đợi tiếp nhận ở GĐ1, T016 và T017 thêm bản
+  F02-T045 (khóa chống lặp của nhật ký). Nếu F05 chốt Postgres cho hàng đợi tiếp nhận ở GĐ1, T016 và T017 thêm bản
   Postgres cùng giao diện (research.md R4); không đổi mã nghiệp vụ.
 - **User Story 4**: cần User Story 2 và T017.
 - **User Story 5**: T025 cần F07-T010 (làm nóng bộ đệm S1) và buổi diễn tập ở README mục 4.1 bước 10.
@@ -223,7 +223,7 @@ GĐ1: T004, T005, T006 cùng lúc; T011, T012, T013, T014 cùng lúc; T020, T021
 
 1. Trước 16:00 11/12: chỉ khối GĐ0 (kiểm thử khóa; T015 chỉ đối chiếu mã ứng viên, không viết mã mới; T025 đo).
 2. Sau 12/12: lưu bền (T016, T017) và khóa chống lặp (T018) trước, vì User Story 3 và 4 cần; rồi hàng "Cần người xem" cùng
-   tín hiệu "cần người xem" của F07; sau cùng lọc, chạy lại và màn bàn trực.
+   F07-T041; sau cùng lọc, chạy lại và màn bàn trực.
 3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
 
 ## Ghi chú (Notes)
