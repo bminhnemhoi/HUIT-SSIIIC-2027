@@ -8,9 +8,11 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import logging
 import secrets
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -43,7 +45,15 @@ from cuunan.domain.models import (
     TriageDecision,
 )
 from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
-from cuunan.extraction import AnthropicClient, ExtractionService, JsonCache, LlmClient, LlmError, OllamaClient
+from cuunan.extraction import (
+    AnthropicClient,
+    ExtractionOutcome,
+    ExtractionService,
+    JsonCache,
+    LlmClient,
+    LlmError,
+    OllamaClient,
+)
 from cuunan.fusion import (
     Deduplicator,
     callback_evidence,
@@ -113,6 +123,16 @@ class NotFoundError(KeyError):
     pass
 
 
+INTAKE_SUPERSEDED_VI = (
+    "Dữ liệu demo vừa được làm mới trong lúc hệ thống đang xử lý tin này, nên tin không được đưa vào dữ liệu mới."
+    " Hãy gửi lại tin."
+)
+
+
+class IntakeSupersededError(ValueError):
+    """Dữ liệu demo được làm mới khi tin còn đang trích xuất hoặc chờ lượt ghi: tin thuộc thế hệ cũ bị bỏ (API: 409)."""
+
+
 def make_llm_client(s: Settings) -> LlmClient | None:
     try:
         if s.llm_provider == LlmProvider.OLLAMA:
@@ -135,6 +155,10 @@ def make_llm_client(s: Settings) -> LlmClient | None:
 _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+# Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
+# mỗi lần tới ba lượt thử, mỗi lượt tới ``llm_timeout_s``. Quá mức đó (LLM treo bất thường) thì tin sau đi trước,
+# có ghi cảnh báo, thay vì chờ mãi.
+_ORDER_WAIT_LLM_CALLS = 6
 PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
 CAP_SENDER = "cuunan@example.com"  # GĐ0: địa chỉ tổng hợp; GĐ1 dùng địa chỉ của Ban Chỉ huy (CAP ký số)
 
@@ -210,6 +234,9 @@ class CommandCenter:
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
+        # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
+        self._intake_turn = threading.Condition(self.store.lock)
+        self._intake_tickets = itertools.count(1)
         self._start_session()
 
     def _start_session(self) -> None:
@@ -224,6 +251,8 @@ class CommandCenter:
         self.vault = PiiVault()
         self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
         self._requests: dict[str, ExtractedRequest] = {}
+        self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
+        self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
@@ -285,7 +314,16 @@ class CommandCenter:
         phone: str | None = None,
         source_ref: str | None = None,
     ) -> IngestResult:
-        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor)."""
+        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
+
+        1. Dưới khóa kho: che SĐT, lưu tin, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
+        2. Ngoài khóa: nút ``extract`` (quy tắc, rồi LLM tới ``llm_timeout_s``). Lệnh của người trực, các truy vấn,
+           giám sát I4/I5 và tin khác không phải chờ mô hình.
+        3. Dưới khóa, khi mọi tin nhận trước đã ghi xong: ``fuse → triage → notify``. Ghi đúng thứ tự nhận tin nên
+           gộp trùng và mốc thời gian của sự vụ giống hệt như xử lý lần lượt từng tin.
+
+        Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
+        """
         with self.store.lock:
             redacted, refs = redact_phones(text, self.vault)
             contact = self.vault.store(phone) if phone else (refs[0] if refs else None)
@@ -310,23 +348,74 @@ class CommandCenter:
                 },
                 at=self.now(),
             )
-            out = self.intake_graph.invoke(
-                {"msg_id": msg.msg_id}, {"configurable": {"thread_id": f"msg:{msg.msg_id}"}}
-            )
-            inc = self.incident(out["incident_id"])
-            return IngestResult(
-                msg_id=msg.msg_id,
-                incident_id=inc.incident_id,
-                ticket_code=inc.ticket_code,
-                state=inc.state.value,
-                priority=inc.triage.category.value if inc.triage else None,
-                merged=not out.get("is_new", True),
+            boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
+            turn = next(self._intake_tickets)
+            pending.add(turn)
+        thread = f"msg:{msg.msg_id}"
+        try:
+            # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
+            graph.invoke({"msg_id": msg.msg_id}, {"configurable": {"thread_id": thread}})
+            with self._intake_turn:
+                self._await_turn(turn, pending, boot)
+                if self.store.boot_id != boot:
+                    raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+                # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
+                out = graph.invoke(None, {"configurable": {"thread_id": thread}})
+                inc = self.incident(out["incident_id"])
+                return IngestResult(
+                    msg_id=msg.msg_id,
+                    incident_id=inc.incident_id,
+                    ticket_code=inc.ticket_code,
+                    state=inc.state.value,
+                    priority=inc.triage.category.value if inc.triage else None,
+                    merged=not out.get("is_new", True),
+                )
+        finally:
+            with self._intake_turn:
+                pending.discard(turn)
+                # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
+                self._extracted.pop(msg.msg_id, None)
+                self._intake_turn.notify_all()
+
+    def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
+        """Chờ (đang giữ ``_intake_turn``) tới khi mọi tin nhận trước ``turn`` đã ghi xong, hoặc dữ liệu được làm mới.
+
+        Lúc chờ, khóa kho được nhả. Quá ``_ORDER_WAIT_LLM_CALLS`` lần ``llm_timeout_s`` thì thôi chờ, ghi cảnh báo, và
+        các tin đến sau cũng không chờ những tin trễ đó nữa (chúng ghi khi xong, không theo thứ tự).
+        """
+
+        def my_turn() -> bool:
+            return self.store.boot_id != boot or turn not in pending or min(pending) == turn
+
+        limit = _ORDER_WAIT_LLM_CALLS * self.settings.llm_timeout_s
+        if not self._intake_turn.wait_for(my_turn, limit):
+            late = sorted(t for t in pending if t < turn)
+            pending.difference_update(late)
+            log.warning(
+                "bỏ thứ tự nhận tin: tin số %d ghi trước các tin số %s nhận trước nó, vì chúng trích xuất quá %.1f s",
+                turn,
+                late,
+                limit,
             )
 
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
     def step_extract(self, msg_id: str) -> dict[str, Any]:
-        msg = self.store.messages[msg_id]
+        """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
+        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng).
+
+        Kết quả chờ ở ``_extracted`` để ``step_fuse`` ghi dưới khóa. Tin đã mất vì dữ liệu demo vừa được làm mới thì
+        không trích xuất nữa; ``ingest`` bỏ nó.
+        """
+        msg = self.store.messages.get(msg_id)
+        if msg is None:
+            return {}
         outcome = self.extraction.extract(msg)
+        self._extracted[msg_id] = outcome
+        return {"source": outcome.request.source.value}
+
+    def _record_extraction(self, msg_id: str) -> ExtractedRequest:
+        """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
+        outcome = self._extracted.pop(msg_id)
         req = outcome.request
         self._requests[msg_id] = req
         self.ledger.append(
@@ -344,10 +433,11 @@ class CommandCenter:
             model_version=req.model_version,
             at=self.now(),
         )
-        return {"source": req.source.value}
+        return req
 
     def step_fuse(self, msg_id: str) -> dict[str, Any]:
-        msg, req, now = self.store.messages[msg_id], self._requests[msg_id], self.now()
+        req = self._record_extraction(msg_id)
+        msg, now = self.store.messages[msg_id], self.now()
         candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
         match = self.dedup.best_match(req, msg.text, candidates)
         if match is not None:
@@ -980,6 +1070,7 @@ class CommandCenter:
             )
             self.store.reset(boot_id)
             self._start_session()
+            self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
             return boot_id
 
     # ------------------------------------------------------------------ bất biến theo thời gian
@@ -1031,6 +1122,7 @@ class CommandCenter:
 __all__ = [
     "CommandCenter",
     "IngestResult",
+    "IntakeSupersededError",
     "NotFoundError",
     "PlanDecision",
     "PolicyViolationError",

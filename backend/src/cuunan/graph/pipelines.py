@@ -1,6 +1,8 @@
 """Supervisor tất định = ba đồ thị LangGraph ``StateGraph`` có checkpoint.
 
-* ``intake``  : extract → fuse → triage → notify (một luồng cho mỗi tin; không có LLM tự chọn bước).
+* ``intake``  : extract → [dừng] → fuse → triage → notify (một luồng cho mỗi tin; không có LLM tự chọn bước).
+  ``extract`` (quy tắc + LLM, tới ``llm_timeout_s``) chạy ngoài khóa kho và không ghi gì; đồ thị dừng sau nó
+  (``interrupt_after``), phần còn lại chạy tiếp dưới khóa, theo thứ tự nhận tin (``CommandCenter.ingest``).
 * ``review``  : ask —interrupt()→ apply  (một luồng cho mỗi sự vụ cần người duyệt).
 * ``dispatch``: propose → (có phương án?) —interrupt()→ apply (một luồng cho mỗi kế hoạch).
 
@@ -63,7 +65,7 @@ def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     g.add_edge("fuse", "triage")
     g.add_edge("triage", "notify")
     g.add_edge("notify", END)
-    return g.compile(checkpointer=InMemorySaver(), name="intake")
+    return g.compile(checkpointer=InMemorySaver(), interrupt_after=["extract"], name="intake")
 
 
 def _need(value: str | None) -> str:
