@@ -66,11 +66,31 @@ nút, nhật ký giữ cả hai phía, AC-F34-03).
 
 | Tệp | Nội dung |
 |---|---|
-| `test_merge_rules.py` | Một ca cho mỗi dòng M1–M15 (`test_merge_m01_scope_rejected` … `test_merge_m15_team_unavailable`) |
+| `test_merge_rules.py` | Một ca cho mỗi dòng M1–M15 (tên ở bảng dưới) |
 | `test_sync_exactly_once.py` | 500 và 5.000 sự kiện qua `FlakyTransport` với mọi loại lỗi; so tập và thứ tự |
 | `test_sync_chain.py` | Sửa một bản ghi; sửa rồi tính lại băm không ký lại; đối chiếu lệch; bản neo |
 | `test_sync_conflicts.py` | Ba loại xung đột từ tiêu chí của danh mục; mỗi cách xử lý; vai sai bị từ chối |
 | `test_sync_properties.py` | Kiểm thử thuộc tính có trạng thái (mục 6) |
+
+Tên kiểm thử của bảng phân loại:
+
+| Dòng | Kiểm thử |
+|---|---|
+| M1 | `test_merge_m01_scope_rejected` |
+| M2 | `test_merge_m02_held_after_conflict` |
+| M3 | `test_merge_m03_no_other_change_applies` |
+| M4 | `test_merge_m04_commutative_applies` |
+| M5 | `test_merge_m05_field_edit_disjoint_applies` |
+| M6 | `test_merge_m06_field_edit_same_field_conflict` |
+| M7 | `test_merge_m07_transition_from_matches_applies` |
+| M8 | `test_merge_m08_same_result_evidence` |
+| M9 | `test_merge_m09_two_states` |
+| M10 | `test_merge_m10_team_overlap` |
+| M11 | `test_merge_m11_plan_on_moved_incident` |
+| M12 | `test_merge_m12_suspected_duplicate` |
+| M13 | `test_merge_m13_non_human_p1_downgrade_quarantines` |
+| M14 | `test_merge_m14_field_action_uses_f29_table` |
+| M15 | `test_merge_m15_team_unavailable` |
 
 ## 6. Bất biến của kiểm thử thuộc tính
 

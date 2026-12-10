@@ -479,32 +479,32 @@ trạng thái sự vụ từ cùng điểm xuất phát thì không bị bỏ: n
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F34-01 | Chưa | Chế độ chỉ là cấu hình lúc khởi động `backend/src/cuunan/config.py:38`; chưa có nhịp kiểm tra (F19 làm ở GĐ1) | {AC-F34-01} |
-| AC-F34-02 | Chưa | Kho trong bộ nhớ, luồng sự kiện chỉ giữ 5.000 sự kiện gần nhất và mất khi khởi động lại `backend/src/cuunan/store/memory.py:17-36`; nhật ký một chuỗi, không có mã nút `backend/src/cuunan/ledger/ledger.py:22`, `backend/src/cuunan/domain/models.py:319-332` | {AC-F34-02} |
-| AC-F34-03 | Chưa | — | {AC-F34-03} |
-| AC-F34-04 | Chưa | — | {AC-F34-04} |
-| AC-F34-05 | Chưa | Cấu hình triển khai có ba profile, chưa có gói cài cho nút `infra/docker-compose.yml:30,43,52` | {AC-F34-05} |
-| AC-F34-06 | Chưa | Kênh `sms` có trong enum `backend/src/cuunan/domain/enums.py:10`; chưa có bộ nối modem | {AC-F34-06} |
-| AC-F34-07 | Chưa | Trích xuất cục bộ qua mô hình chạy trên máy đã có cấu hình `backend/src/cuunan/config.py:47-48` | {AC-F34-07} |
-| AC-F34-08 | Chưa | — | {AC-F34-08} |
-| AC-F34-09 | Chưa | — | {AC-F34-09} |
-| AC-F34-10 | Chưa | — | {AC-F34-10} |
-| AC-F34-11 | Chưa | — | {AC-F34-11} |
-| AC-F34-12 | Chưa | Nhật ký có hàm kiểm chuỗi cho một chuỗi `backend/src/cuunan/ledger/ledger.py:96` | {AC-F34-12} |
-| AC-F34-13 | Chưa | — | {AC-F34-13} |
-| AC-F34-14 | Chưa | — | {AC-F34-14} |
-| AC-F34-15 | Chưa | — | {AC-F34-15} |
-| AC-F34-16 | Chưa | — | {AC-F34-16} |
-| AC-F34-17 | Chưa | — | {AC-F34-17} |
-| AC-F34-18 | Chưa | — | {AC-F34-18} |
-| AC-F34-19 | Chưa | — | {AC-F34-19} |
-| AC-F34-20 | Chưa | — | {AC-F34-20} |
-| AC-F34-21 | Chưa | — | {AC-F34-21} |
-| AC-F34-22 | Chưa | — | {AC-F34-22} |
-| AC-F34-23 | Chưa | — | {AC-F34-23} |
-| AC-F34-24 | Chưa | — | {AC-F34-24} |
-| AC-F34-25 | Chưa | — | {AC-F34-25} |
-| AC-F34-26 | Chưa | — | {AC-F34-26} |
-| AC-F34-27 | Chưa | — | {AC-F34-27} |
-| AC-F34-28 | Chưa | — | {AC-F34-28} |
-| AC-F34-29 | Chưa | — | {AC-F34-29} |
+| AC-F34-01 | Chưa | Chế độ chỉ là cấu hình lúc khởi động `backend/src/cuunan/config.py:38`; chưa có nhịp kiểm tra (F19 làm ở GĐ1) | T014, T015, T019, T020, T028, T029, T030 |
+| AC-F34-02 | Chưa | Kho trong bộ nhớ, luồng sự kiện chỉ giữ 5.000 sự kiện gần nhất và mất khi khởi động lại `backend/src/cuunan/store/memory.py:17-36`; nhật ký một chuỗi, không có mã nút `backend/src/cuunan/ledger/ledger.py:22`, `backend/src/cuunan/domain/models.py:319-332` | T031, T037, T038, T039, T040, T043 |
+| AC-F34-03 | Chưa | — | T050, T058, T059 |
+| AC-F34-04 | Chưa | — | T067, T070 |
+| AC-F34-05 | Chưa | Cấu hình triển khai có ba profile, chưa có gói cài cho nút `infra/docker-compose.yml:30,43,52` | T074, T079, T080, T084 |
+| AC-F34-06 | Chưa | Kênh `sms` có trong enum `backend/src/cuunan/domain/enums.py:10`; chưa có bộ nối modem | T085, T089, T090 |
+| AC-F34-07 | Chưa | Trích xuất cục bộ qua mô hình chạy trên máy đã có cấu hình `backend/src/cuunan/config.py:47-48` | T015, T021, T028 |
+| AC-F34-08 | Chưa | — | T016, T022, T027, T029, T030 |
+| AC-F34-09 | Chưa | — | T017, T025, T026 |
+| AC-F34-10 | Chưa | — | T018, T022, T023, T024 |
+| AC-F34-11 | Chưa | — | T032, T036, T039, T043 |
+| AC-F34-12 | Chưa | Nhật ký có hàm kiểm chuỗi cho một chuỗi `backend/src/cuunan/ledger/ledger.py:96` | T033, T039, T041, T042 |
+| AC-F34-13 | Chưa | — | T034, T040, T109 |
+| AC-F34-14 | Chưa | — | T035, T047 |
+| AC-F34-15 | Chưa | — | T051, T057, T058, T060 |
+| AC-F34-16 | Chưa | — | T052, T058, T059 |
+| AC-F34-17 | Chưa | — | T053, T061, T062, T063, T065, T066 |
+| AC-F34-18 | Chưa | — | T048, T049, T054, T055, T056, T057, T058, T064 |
+| AC-F34-19 | Chưa | — | T068, T070, T071 |
+| AC-F34-20 | Chưa | — | T069, T072, T073 |
+| AC-F34-21 | Chưa | — | T075, T078, T079 |
+| AC-F34-22 | Chưa | — | T076, T080, T081 |
+| AC-F34-23 | Chưa | — | T077, T082, T083 |
+| AC-F34-24 | Chưa | — | T085, T088, T091 |
+| AC-F34-25 | Chưa | — | T086, T091, T092, T094 |
+| AC-F34-26 | Chưa | — | T087, T093 |
+| AC-F34-27 | Chưa | — | T095, T098, T101, T103 |
+| AC-F34-28 | Chưa | — | T096, T099, T102, T103 |
+| AC-F34-29 | Chưa | — | T097, T100 |

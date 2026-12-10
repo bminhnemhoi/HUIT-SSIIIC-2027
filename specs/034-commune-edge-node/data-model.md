@@ -251,6 +251,7 @@ lần hai mà neo bằng `EDGE:MERGED` (research.md R-04).
 | `CUUNAN_EDGE_CONFLICT_REMIND_MIN` | 30 [Mục tiêu] | Nhắc mục xung đột |
 | `CUUNAN_EDGE_CLOCK_WARN_S` | 120 [Mục tiêu] | Cảnh báo lệch đồng hồ |
 | `CUUNAN_EDGE_DISK_LOW_PCT` | 20 [Mục tiêu] | Dọn tệp đính kèm đã đồng bộ |
+| `CUUNAN_EDGE_SIM` | `0` | Bản mô phỏng: máy chủ tạo sẵn mã ghi danh cho Hòa Thịnh; cho phép script sửa sự kiện của bản mô phỏng |
 | `CUUNAN_EDGE_MODEM` | `sim` | `sim` \| `real` \| `tat` |
 | `CUUNAN_EDGE_MODEM_PORT` | — | Cổng nối tiếp của modem thật |
 
