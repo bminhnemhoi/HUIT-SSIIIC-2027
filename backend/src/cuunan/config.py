@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
+    # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
+    # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
+    llm_cache_seed_path: Path | None = None
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE

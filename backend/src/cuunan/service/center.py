@@ -269,7 +269,7 @@ class CommandCenter:
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
-        self.cache = JsonCache(s.llm_cache_path)
+        self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)

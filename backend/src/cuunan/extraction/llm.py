@@ -11,12 +11,15 @@ Ollama không phải lúc nào cũng cục bộ: mô hình mang nhãn ``cloud`` 
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import functools
 import hashlib
 import ipaddress
 import json
 import logging
+import os
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -341,14 +344,63 @@ class OpenAICompatibleClient:
 
 
 class JsonCache:
-    """Bộ đệm kết quả LLM trên đĩa. Kết quả lấy từ đây được gắn nhãn ``cached`` trên giao diện."""
+    """Bộ đệm kết quả LLM trên đĩa. Kết quả lấy từ đây được gắn nhãn ``cached`` trên giao diện.
 
-    def __init__(self, path: Path | None) -> None:
+    Bộ đệm chỉ để tăng tốc, nên lỗi của nó không bao giờ được làm mất tin (F07 AC-F07-07, F27 AC-F27-05):
+
+    * Tệp ghi dở, không đọc được hoặc không phải đối tượng JSON: bắt đầu rỗng, một cảnh báo cho lần nạp đó.
+    * Mục sai lược đồ (thiếu mã mô hình, trường lạ, kiểu sai): coi là chưa có, bỏ khi nạp, một cảnh báo đếm số mục.
+    * ``seed``: bản hạt chỉ đọc (bộ đệm làm nóng đi kèm gói, ví dụ ``/data/cache`` trong ảnh API). Được nạp trước, mục
+      của tệp ghi được đè lên; hạt không bao giờ bị ghi.
+    * Ghi qua tệp tạm cùng thư mục rồi ``os.replace``: tắt máy giữa chừng không để lại tệp dở. Không ghi được
+      (``OSError``: không có quyền, đĩa đầy, đường dẫn nằm dưới một tệp) thì giữ kết quả trong bộ nhớ và cảnh báo một
+      lần cho tới khi ghi lại được.
+    """
+
+    def __init__(self, path: Path | None, seed: Path | None = None) -> None:
         self._path = path
         self._lock = threading.Lock()
+        self._write_failing = False  # đã cảnh báo lỗi ghi; báo lại khi ghi được rồi hỏng lần nữa
         self._data: dict[str, dict] = {}
-        if path is not None and path.exists():
-            self._data = json.loads(path.read_text(encoding="utf-8"))
+        if seed is not None and seed != path:
+            self._data.update(self._load(seed, kind="hạt"))
+        if path is not None:
+            self._data.update(self._load(path, kind="ghi được"))
+
+    @staticmethod
+    def _load(path: Path, *, kind: str) -> dict[str, dict]:
+        try:
+            if not path.exists():
+                if kind == "hạt":
+                    log.info("không có bộ đệm LLM hạt ở %s: bắt đầu không có kết quả làm sẵn", path)
+                return {}
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:  # ValueError gồm JSONDecodeError và UnicodeDecodeError
+            log.warning(
+                "bộ đệm LLM (%s) %s hỏng hoặc không đọc được (%s): bỏ qua, coi như chưa có kết quả nào",
+                kind,
+                path,
+                type(exc).__name__,
+            )
+            return {}
+        if not isinstance(raw, dict):
+            log.warning(
+                "bộ đệm LLM (%s) %s không phải đối tượng JSON (%s): bỏ qua, coi như chưa có kết quả nào",
+                kind,
+                path,
+                type(raw).__name__,
+            )
+            return {}
+        good = {k: v for k, v in raw.items() if _cache_entry(v) is not None}
+        if len(good) < len(raw):
+            log.warning(
+                "bộ đệm LLM (%s) %s: bỏ %d mục sai lược đồ, coi là chưa có (%d mục còn dùng)",
+                kind,
+                path,
+                len(raw) - len(good),
+                len(good),
+            )
+        return good
 
     @staticmethod
     def key(provider: str, model: str, text: str) -> str:
@@ -360,14 +412,61 @@ class JsonCache:
         hit = self._data.get(key)
         if hit is None:
             return None
-        return LlmFields.model_validate(hit["fields"]), hit["model"]
+        entry = _cache_entry(hit)
+        if entry is None:  # chỉ lọt vào được khi bộ nhớ bị sửa ngoài put(); vẫn là chưa có, không ném lỗi
+            log.warning("bộ đệm LLM: mục %s… sai lược đồ, coi là chưa có", key[:12])
+        return entry
 
     def put(self, key: str, fields: LlmFields, model: str) -> None:
         with self._lock:
             self._data[key] = {"fields": fields.model_dump(mode="json"), "model": model}
             if self._path is not None:
-                self._path.parent.mkdir(parents=True, exist_ok=True)
-                self._path.write_text(json.dumps(self._data, ensure_ascii=False, indent=1), encoding="utf-8")
+                self._write(self._path)
+
+    def _write(self, path: Path) -> None:
+        """Ghi toàn bộ bộ đệm qua tệp tạm rồi đổi tên. Gọi khi đang giữ ``_lock``."""
+        tmp: Path | None = None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = json.dumps(self._data, ensure_ascii=False, indent=1)
+            fd, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+            tmp = Path(name)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            # mkstemp tạo tệp 0600: tệp bộ đệm làm nóng còn được chép vào ảnh (thuộc root) làm hạt cho người dùng app
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, path)
+            tmp = None
+        except OSError as exc:
+            if not self._write_failing:
+                log.warning(
+                    "không ghi được bộ đệm LLM %s (%s: %s): kết quả vẫn dùng từ bộ nhớ, mất khi khởi động lại",
+                    path,
+                    type(exc).__name__,
+                    exc,
+                )
+            self._write_failing = True
+            return
+        finally:
+            if tmp is not None:
+                with contextlib.suppress(OSError):
+                    tmp.unlink()
+        self._write_failing = False
 
     def __len__(self) -> int:
         return len(self._data)
+
+
+def _cache_entry(value: object) -> tuple[LlmFields, str] | None:
+    """Một mục bộ đệm đúng lược đồ, hoặc None (mục hỏng được coi là chưa có)."""
+    if not isinstance(value, dict):
+        return None
+    model = value.get("model")
+    if not isinstance(model, str) or not model:
+        return None
+    try:
+        return LlmFields.model_validate(value.get("fields")), model
+    except ValidationError:
+        return None
