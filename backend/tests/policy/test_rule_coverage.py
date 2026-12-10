@@ -109,6 +109,32 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
         ),
         ("chưa có gọi lại", _a("DAT_TRANG_THAI", SYS, to="CONFIRMED", has_successful_callback=False), BLOCK),
     ],
+    "POL-009": [
+        (
+            "đội đã lên đường",
+            _a(
+                "GUI_TIN_DAN",
+                SYS,
+                template_id="DOI_DANG_DEN",
+                body_vi=f"x {FOOTER}",
+                slots=["ticket", "eta"],
+                incident_state="EN_ROUTE",
+            ),
+            ALLOW,
+        ),
+        (
+            "hứa giờ đến lúc mới giao đội",
+            _a(
+                "GUI_TIN_DAN",
+                SYS,
+                template_id="DOI_DANG_DEN",
+                body_vi=f"x {FOOTER}",
+                slots=["ticket", "eta"],
+                incident_state="ASSIGNED",
+            ),
+            BLOCK,
+        ),
+    ],
     "POL-011": [
         (
             "chỉ huy, dữ liệu diễn tập",
