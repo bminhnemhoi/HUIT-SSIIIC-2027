@@ -115,7 +115,7 @@ chưa có trong mã và sẽ được thêm khi làm F17.
 | `geo/` | Đơn vị hành chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập | văn bản địa chỉ → `Location` | M2 | F08, F23 | 0004 |
 | `fusion/` | Gộp trùng, gộp cụm, sổ bằng chứng, điểm tin cậy C | `ExtractedRequest[]` → `VerifiedIncident`, `EvidenceItem` | M2 | F09, F10, F21 | 0003 |
 | `triage/` | Luật `R_TINH_MANG_*`, điểm U, A, sàn P1, từ chối, lý do | `VerifiedIncident` → `TriageDecision` | M2 | F11, F22 | 0003 |
-| `dispatch/` | Bài toán VROOM, phương án cắt giảm, thẻ nhiệm vụ | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
+| `dispatch/` | Bài toán VROOM giải theo tầng mức: P1 trước với mọi đội rảnh, P2 sau và chỉ dùng phần đội còn lại (sức chứa, số việc, ETA tính tiếp sau P1), nên P2 không bao giờ chiếm chỗ hay làm chậm P1 (`tests/test_dispatch.py`); phương án cắt giảm; thẻ nhiệm vụ. Một đội nhận tới 3 việc và chỉ rảnh lại khi không còn việc ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` (`tests/test_team_busy.py`) | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
 | `policy/` | Policy Guardian, bộ luật có phiên bản | `ProposedAction` → `PolicyVerdict` | M7 | F18 | 0001 |
 | `ledger/` | Nhật ký chỉ ghi thêm, chuỗi băm, `verify()` | → `DecisionLogEntry` | M7 | F02 | 0008 |
 | `reports/` | Sitrep tiếng Việt, CAP 1.2 XML | kho → `SitRep`, `CAPAlert` | M6 | F17 | 0003 |
