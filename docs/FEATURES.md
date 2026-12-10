@@ -774,7 +774,7 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 |---|---|
 | Mô-đun, thư mục | M3; `backend/src/cuunan/fusion/` (sổ hộ), `backend/src/cuunan/api/`, `web/` (hàng rà soát, lớp bản đồ), `data/scenarios/` (sổ hộ mẫu) |
 | Vai trò | Cán bộ trực (xử lý hàng rà soát); tổ trưởng, trưởng thôn (xác nhận tình trạng hộ, GĐ1); người chỉ huy (xem độ phủ, duyệt đi kiểm tra) |
-| Mô tả | Người không gửi được tin (mất sóng, hết pin, người già sống một mình) không được coi là an toàn. **Sổ trạng thái hộ**: mỗi hộ trong vùng nguy hiểm có trạng thái `chua_ro` (mặc định), `an_toan` (có hạn hiệu lực), `can_giup`, `da_so_tan`, `da_kiem_tra`, `khong_lien_lac_duoc`, kèm nguồn (người dân trả lời, tổ trưởng xác nhận, đội đánh dấu, sự vụ đã đóng) và thời điểm. **Hàng rà soát riêng**, tách khỏi hàng sự vụ: hộ chưa rõ trong vùng ngập, xếp theo cờ người yếu thế, độ sâu ngập ước tính và thời gian im lặng; mỗi dòng gợi ý "gọi xác minh" hoặc "đi kiểm tra", người duyệt mới thành sự vụ kiểm tra. **Bản đồ im lặng hai tầng**: tầng vùng (ô lưới nhiều nhà trong vùng ngập mà ít tin) và tầng hộ. **Độ phủ** = hộ đã rõ / hộ trong vùng ngập, đứng cạnh TTO. Sổ hộ mẫu tổng hợp cho S1 (gộp F39 "thẻ nhà mẫu"); đăng ký hộ thật thuộc GĐ2+. Nguồn ý tưởng: issue #6 và bản idea thống nhất v1 (issue #13) |
+| Mô tả | Người không gửi được tin (mất sóng, hết pin, người già sống một mình) không được coi là an toàn. **Sổ trạng thái hộ**: mỗi hộ trong vùng nguy hiểm có trạng thái `chua_ro` (mặc định), `da_so_tan` (hết đợt), `o_lai_an_toan` (hạn hiệu lực 6 giờ `[Mục tiêu]`), `can_ho_tro` (đến khi sự vụ đóng), `mat_lien_lac`, `da_kiem_tra`, kèm nguồn (người dân trả lời, tổ trưởng xác nhận, điểm danh ở điểm sơ tán, đội đánh dấu, sự vụ đã đóng) và thời điểm. **Hàng rà soát riêng**, tách khỏi hàng sự vụ: hộ trong vùng ngập ở trạng thái "chưa rõ" hoặc "mất liên lạc", xếp theo thứ tự của #13 mục 6.1 (người không tự di chuyển được, người sống một mình, nhà một tầng, im lặng lâu nhất); mỗi dòng gợi ý "gọi xác minh" hoặc "đi kiểm tra", người duyệt mới thành sự vụ kiểm tra. **Bản đồ im lặng hai tầng**: tầng vùng (ô lưới nhiều nhà trong vùng ngập mà ít tin) và tầng hộ. **Độ phủ** = hộ đã rõ / hộ trong vùng ngập, đứng cạnh TTO. Sổ hộ mẫu tổng hợp cho S1 (gộp F39 "thẻ nhà mẫu"); đăng ký hộ thật thuộc GĐ2+. Nguồn ý tưởng: issue #6 và bản idea thống nhất v1 (issue #13) |
 | Hợp đồng dữ liệu | `Household` (mới), `HouseholdStatus` (mới), `VerifiedIncident`, `EvidenceItem`, `ProposedAction`, `DecisionLogEntry` |
 | Bất biến | AG2, AG3, AG8; I7 |
 | Phụ thuộc | F08, F10, F12, F13 |
@@ -788,7 +788,8 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 3. **Given** cán bộ chọn "đi kiểm tra" cho một hộ, **When** xác nhận, **Then** hệ thống tạo một sự vụ kiểm
    tra đi qua máy trạng thái và cổng duyệt như mọi sự vụ khác, có một bản ghi nhật ký, và không lệnh điều đội
    nào được tạo trước khi người chỉ huy duyệt.
-4. **Given** trạng thái "an toàn" của một hộ đã quá hạn hiệu lực, **When** hết hạn, **Then** hộ trở về "chưa rõ".
+4. **Given** trạng thái "ở lại, an toàn" của một hộ đã quá hạn hiệu lực mà không có tin mới, **When** hết hạn, **Then** hộ chuyển
+   sang "mất liên lạc" và vào hàng rà soát.
 5. **Given** 100 hộ trong vùng ngập, trong đó 60 hộ đã rõ tình trạng, **When** hiển thị ô độ phủ, **Then** ô
    ghi 60% kèm số tuyệt đối 60/100 và thời điểm tính.
 6. **Given** một ô lưới có ≥ 30 nhà trong vùng ngập và 0 tin trong 6 giờ `[Mục tiêu]`, **When** tính tầng
