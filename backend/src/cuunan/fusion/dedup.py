@@ -25,7 +25,10 @@ from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.geo.coords import haversine_m
 from cuunan.nlp.normalize import fold, has_diacritics, jaccard, tokens
 
-_PRECISE = {LocationResolution.TOA_DO, LocationResolution.SO_NHA}
+# Chỉ so khoảng cách khi CẢ HAI tọa độ là điểm thật. Ở GĐ0 độ phân giải so_nha vẫn mang tọa độ tâm xã (F08 data-model
+# mục 3), nên hai số nhà cùng xã từng được tính "cách nhau 0 m" (AC-F08-19). Tương đương is_precise(loc, 800 m) của F08
+# research R-04; đổi sang is_precise khi F08 T016 (Vai D) có hàm đó (F08 T019).
+_PRECISE = {LocationResolution.TOA_DO}
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 
 _WORD = re.compile(r"\w+", re.UNICODE)

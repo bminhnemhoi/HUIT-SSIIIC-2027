@@ -266,3 +266,33 @@ def test_flag_threshold_must_be_below_merge_threshold():
 
     with pytest.raises(ValueError, match="ngưỡng"):
         Deduplicator(radius_m=800, window_min=180, threshold=0.4, flag_threshold=0.5)
+
+
+# --- F08 T015 (AC-F08-19): ở GĐ0 tọa độ của độ phân giải so_nha là tâm xã, không phải điểm thật; hai tin cùng tâm xã
+# không được tính "cách nhau 0 m". Kịch bản gốc (thôn Mỹ Xuân, thôn Phú Thứ) nay bị chặn cứng vì khác thôn (F09 T011), nên
+# kiểm thêm cặp không nêu thôn, và cặp cùng số liên lạc (luật R3 cũng không được lấy khoảng cách tâm xã làm bằng chứng).
+def _house(rid, contact):
+    req = _req(rid, contact=contact)
+    return req.model_copy(
+        update={"location": req.location.model_copy(update={"resolution": LocationResolution.SO_NHA})}
+    )
+
+
+def test_centroid_house_numbers_not_near():
+    d = _dedup()
+    first = new_incident(_house("a", "pii://contact/1"))
+    d.remember(first.incident_id, "so nha 12 thon My Xuan bi ngap")
+    assert d.best_match(_house("b", "pii://contact/2"), "so nha 40 thon Phu Thu bi ngap", [first]) is None
+    d.remember(first.incident_id, "so nha 12 bi ngap")
+    m = d._score(_house("c", "pii://contact/3"), "so nha 40 bi ngap", first)
+    assert m is not None
+    assert not any("cách nhau" in r for r in m.reasons)
+
+
+def test_same_contact_centroid_house_numbers_are_not_proximity_evidence():
+    d = _dedup()
+    first = new_incident(_house("a", SAME))
+    d.remember(first.incident_id, "Nhà bà H. số nhà 12 bị ngập")
+    decision = d.decide(_house("b", SAME), "so nha 40 thon Phuoc My nuoc len", [first])
+    assert decision.kind == MatchKind.CO
+    assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
