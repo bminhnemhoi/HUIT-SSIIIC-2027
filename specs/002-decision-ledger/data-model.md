@@ -5,7 +5,12 @@
 
 Tệp này mô tả hợp đồng `DecisionLogEntry` sau khi đổi, dạng chuẩn hóa, danh mục hành động, DDL của kho SQLite
 và các cấu trúc kết quả. Cột "Hiện trạng" dùng ba nhãn: **có**, **mới** (GĐ0) và **mới, GĐ1**. Mục 3.2 là bản
-ghi của tính năng khác đã nhận vào danh mục, tất cả ở GĐ2+.
+ghi của tính năng khác đã nhận vào danh mục, tất cả ở GĐ2+; mục 3.3 là bản ghi các PR khác đề nghị mà chủ F02
+chưa rà.
+
+Trong tệp này, "Dn" không kèm nguồn là quyết định ở `research.md` của F02 (ví dụ D6 là bộ che chữ tự do, D7 là băm
+vị trí). Quyết định chung của nhóm ghi kèm nguồn, ví dụ "D2 ở `specs/README.md` mục 8.1" (tên cảnh báo P1 thiếu
+đội); hai dãy số trùng nhau nhưng khác nghĩa.
 
 ## 1. `DecisionLogEntry`
 
@@ -82,7 +87,7 @@ hash      = sha256(canonical).hexdigest()
 | `LEDGER:CHUOI_MOI` (có, PR #46) | system `nhat-ky` | `ledger.py`, hàm `rotate` | `reason` (`DEMO_RESET`), `by` (dạng `loại:mã:vai`), `boot_id`, `previous_head`, `previous_entries`, `archive` | — | — |
 
 Chuyển sang `ESCALATED` là một bản ghi `STATE:…->ESCALATED` do `transition()` ghi, không phải hành động riêng.
-Từ PR #46 (D2), hệ thống không tự chuyển sự vụ sang `ESCALATED`: P1 không có đội rảnh sinh một bản ghi
+Từ PR #46 (D2 ở `specs/README.md` mục 8.1), hệ thống không tự chuyển sự vụ sang `ESCALATED`: P1 không có đội rảnh sinh một bản ghi
 `ALERT:P1_KHONG_DU_DOI` và giữ nguyên trạng thái; chỉ người chỉ huy chuyển sang `ESCALATED` (I4 của F01). Ở commit
 `f79e2cc`, bản ghi này còn do hệ thống sinh ở `center.py:614-622`.
 
@@ -151,7 +156,7 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
    ngoài, vì chúng có thể lặp lại nội dung đã gửi (như `DEMO_RESET:THAT_BAI` ở mục 3).
 9. **Tác nhân**: `actor_kind` chỉ nhận giá trị của F01 (`human`, `system`, `model`). Vai (`quan_tri`, `chi_huy`…)
    ghi ở `payload.role`, như bản ghi `STATE:*`. Tác nhân `partner` của F36 chỉ dùng được sau khi chủ F01 thêm
-   `ActorKind.partner` (câu hỏi Q2 của F36).
+   `ActorKind.PARTNER` (giá trị `partner`, câu hỏi Q2 của F36).
 
 #### F29 — Ứng dụng hiện trường ngoại tuyến (PR #34; data-model.md mục 5 của F29; việc T063 của F29)
 
@@ -187,7 +192,7 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 | `VOICE:SCREENED` | system | `session_id`, `screen_result`, `screen_source`, độ tin cậy, `incident_id` | không ghi lời người gọi hay bản chép lời |
 | `VOICE:TAKEN_OVER` | human | `session_id`, `dialog_state` lúc nhận, thời gian dừng phát | người nhận là `actor_id` |
 | `VOICE:CALLBACK_SCHEDULED` | system | `session_id`, `ticket_code`, `reason` | số gọi lại chỉ nằm ở kho dữ liệu cá nhân |
-| `VOICE:PROMPT_BLOCKED` | system | `session_id`, `prompt_id`, `script_version`, mã luật | đi cùng bản ghi `POLICY:CHAN` của cổng chính sách, không thay nó |
+| `VOICE:PROMPT_BLOCKED` | system | `session_id`, `prompt_id`, `script_version`, mã luật | đi cùng bản ghi `POLICY:CHAN` của cổng chính sách, không thay nó; chỉ mang mã luật, không lặp lý do hay phiên bản bộ luật (I7 của F18: mỗi kết quả chặn có đúng một bản ghi `POLICY:*`) |
 | `VOICE:MODE_DTMF` | system | `session_id`, `reason` (lỗi nhận dạng, quá tải) | `reason` là mã liệt kê |
 | `VOICE:CALL_CLOSED` | system | `session_id`, `ended_by`, `branch`, `script_version`, số lượt | — |
 | `VOICE:SCRIPT_APPROVED` | human | `version`, băm bộ âm thanh | người duyệt vào `approver_id` (quy tắc 5) |
@@ -274,7 +279,7 @@ Cột "Tác nhân" của đề nghị ghi vai (`quan_tri`, `chi_huy`); ở đây
 | `INTEROP:HANDOFF_PROPOSED` | human | `handoff_id`, `incident_id`, `partner_id`, `card_version`, `field_names`, `includes_contact` | chỉ tên trường và cờ có liên lạc, không giá trị |
 | `INTEROP:HANDOFF_APPROVED`, `INTEROP:HANDOFF_REJECTED` | human | `handoff_id`, `includes_contact`, `reason` | người duyệt vào `approver_id` |
 | `INTEROP:HANDOFF_SENT` | system `interop` | `handoff_id`, `delivery_id`, `simulated` | — |
-| `INTEROP:HANDOFF_ACK` | `partner` | `handoff_id`, `acceptance_code`, `simulated` | cần `ActorKind.partner` (quy tắc 9) |
+| `INTEROP:HANDOFF_ACK` | `partner` | `handoff_id`, `acceptance_code`, `simulated` | cần `ActorKind.PARTNER` (quy tắc 9) |
 | `INTEROP:HANDOFF_STATUS` | `partner` | `handoff_id`, `status`, `note_code`, `partner_at` | **khác đề nghị**: khóa `at` đổi thành `partner_at` (quy tắc 6); `note_code` là mã, không nhận chữ tự do của đối tác |
 | `INTEROP:CALL_LOG_ANCHOR` | system `interop` | `seq`, `hash` | **khác đề nghị**: bỏ khóa `at`, vì trùng thời điểm của bản ghi |
 | `INTEROP:VOLUNTEER_SOURCE_SET` | human | `source_id`, `reliability`, `terms_sha256` | — |

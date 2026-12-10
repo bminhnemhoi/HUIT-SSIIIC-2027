@@ -442,11 +442,11 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
     `CommandCenter`), nên bản ghi `POLICY:*` mang giờ kịch bản
     (`test_engine.py::test_logged_verdicts_use_the_engine_clock`); mọi chỗ ghi khác trong mã đều truyền `at`.
     `DecisionLedger` vẫn chưa nhận đồng hồ, `append()` không có `at` vẫn lấy giờ máy, và
-    `test_ledger_clock.py::test_policy_entries_use_scenario_clock` chưa có. Vì vậy T029 viết theo D8 chưa đạt và
+    `test_ledger_clock.py::test_policy_entries_use_scenario_clock` chưa có. Vì vậy T029, viết theo D8 của `research.md`, chưa đạt và
     chưa đánh `[x]`. Vai A chọn một trong hai: (a) làm T029 như đã viết, khoảng 0,5h; (b) sửa chữ T029 và F18 T018
     theo thiết kế đã làm, kèm một kiểm thử mọi bản ghi của một lần phát lại S1 nằm trong khung giờ kịch bản.
-  - Hệ thống không còn tự chuyển P1 không có đội sang `ESCALATED`; thay bằng bản ghi `ALERT:P1_KHONG_DU_DOI` (D2).
-    Lỗi tự hạ P1 khi xếp lại mức (ghi chú thứ tư ở trên) đã sửa theo D1: đề nghị hạ mức của hệ thống bị POL-001
+  - Hệ thống không còn tự chuyển P1 không có đội sang `ESCALATED`; thay bằng bản ghi `ALERT:P1_KHONG_DU_DOI` (D2 ở `specs/README.md` mục 8.1, khác D2 của `research.md`).
+    Lỗi tự hạ P1 khi xếp lại mức (ghi chú thứ tư ở trên) đã sửa theo D1 ở `specs/README.md` mục 8.1: đề nghị hạ mức của hệ thống bị POL-001
     chặn, sinh đúng một bản ghi `POLICY:CHAN`.
   - Làm mới dữ liệu demo xoay chuỗi nhật ký (`DEMO_RESET`, `LEDGER:CHUOI_MOI`), xem `data-model.md` mục 3.1.
   - Bản ghi ghim vị trí vẫn ghi vĩ độ, kinh độ thô; T027 chưa làm ở nhánh nào.

@@ -47,7 +47,7 @@ Kết quả lỗi sau T015. Khóa `error` giữ lại để bàn trực cũ vẫ
 
 | Tham số | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|
-| `audience` | `noi_bo` \| `ben_ngoai` | `noi_bo` | Chuyển cho POL-006 qua hành động `XUAT_BAO_CAO` |
+| `audience` | `noi_bo` \| `ben_ngoai` | `noi_bo` | Chuyển cho POL-006 qua hành động `XUAT_BAO_CAO`. POL-006 coi mọi giá trị khác `noi_bo` là ra ngoài (điểm xuất CAP gửi `cap_tren`; spec F18, data-model.md mục 1.1) |
 
 | Tiêu đề | Bắt buộc | Ghi chú |
 |---|---|---|
