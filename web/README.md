@@ -38,7 +38,7 @@ Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-don
 | `pnpm lint` | ESLint (cấu hình `eslint-config-next`) |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm gen:api` | Sinh lại `src/lib/api/schema.d.ts` từ `http://127.0.0.1:8000/openapi.json` (cần backend chạy) |
-| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ, vòng sai số và nhãn ngoài địa bàn, câu giải thích ETA |
+| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ, vòng sai số và nhãn ngoài địa bàn, câu giải thích ETA, luồng sự kiện trực tiếp (khởi động lại backend, làm mới dữ liệu demo, mất luồng), cờ P1 quá hạn, lệnh tải CAP và làm mới dữ liệu demo |
 | `pnpm test:e2e` | Kiểm thử khói Playwright (tự bỏ qua nếu không với tới backend) |
 | `pnpm fetch-tiles` | In hướng dẫn tạo nền bản đồ ngoại tuyến; thêm `-- --run` để thực thi |
 
@@ -139,7 +139,7 @@ Không có đăng nhập. Bộ chọn ở góc phải thanh trên lưu danh tín
 | Vai trò | Mã | Làm được |
 |---|---|---|
 | Cán bộ trực xã | `truc_xa` | Gọi lại, ghim vị trí, đổi mức có lý do, duyệt ca bất định, yêu cầu đề xuất điều động |
-| Người chỉ huy | `chi_huy` | Như trên, và **phê duyệt hoặc từ chối phương án điều động** |
+| Người chỉ huy | `chi_huy` | Như trên, và **phê duyệt hoặc từ chối phương án điều động**, tải CAP 1.2, làm mới dữ liệu demo |
 | Đội trưởng | `doi_truong` | Báo trạng thái nhiệm vụ ở màn Hiện trường |
 
 Backend là nơi quyết quyền. Nút “Phê duyệt” bị khóa (có chú thích) khi vai trò không phải `chi_huy`, nhưng màn
@@ -153,9 +153,9 @@ nhiệm vụ`); 409 là trạng thái không cho phép; 401 là thiếu danh tí
 |---|---|---|---|
 | `/` | Bàn trực: hàng đợi, bản đồ, chi tiết sự vụ | F12, F13 | `GET /api/incidents`, `/api/incidents/{id}`, `/api/reviews`, `/api/teams`, `/api/meta`, `/api/reference/flood-zones`; `POST …/callback`, `…/location`, `…/priority`, `…/review` |
 | `/dieu-dong` | Đề xuất và phê duyệt phương án, danh sách lực lượng | F14 | `POST /api/dispatch/propose`, `GET /api/dispatch/plans`, `POST /api/dispatch/{plan_id}/decision` |
-| `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại) | F15 | `POST /api/teams/{team_id}/status` |
-| `/bao-cao` | Sitrep, tải CAP 1.2, hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap.xml`, `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
-| `/dien-tap` | Điều khiển trình phát lại kịch bản | F04 | `GET /api/replay`, `POST /api/replay/start`, `/api/replay/stop` |
+| `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại); “Đã an toàn” phải xác nhận | F15 | `POST /api/teams/{team_id}/status` |
+| `/bao-cao` | Sitrep, tải CAP 1.2 (chỉ người chỉ huy), hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap` (có danh tính; backend chưa có thì `/api/reports/cap.xml`), `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
+| `/dien-tap` | Điều khiển trình phát lại kịch bản, làm mới dữ liệu demo (chỉ người chỉ huy) | F04 | `GET /api/replay`, `POST /api/replay/start`, `/api/replay/stop`, `/api/demo/reset` |
 | `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu, tra cứu mã theo dõi | F05, F16 | `POST /api/messages`, `GET /api/tickets/{code}` |
 
 Thanh trạng thái (mọi màn nội bộ): chế độ vận hành, nhà cung cấp mô hình, tình trạng chuỗi băm, kết nối SSE
@@ -164,6 +164,32 @@ theo đồng hồ trình duyệt).
 
 Phím tắt ở Bàn trực: `J`/`K` (hoặc `↑`/`↓` khi đang ở hàng đợi) chuyển sự vụ, `/` tìm, `G` ghim vị trí cho sự vụ
 đang chọn, `Esc` hủy ghim.
+
+**Luồng sự kiện trực tiếp (SSE, hợp đồng C1).** Web đọc `GET /api/events?since=N`. Đầu mỗi kết nối backend gửi
+`stream.hello` với `{boot_id, last_seq}`. Nếu `boot_id` khác lần trước (backend đã khởi động lại), web xóa cờ quá hạn,
+đọc lại mọi truy vấn và nối lại từ 0 ngay, không chờ backend tự nhận ra (backend chỉ biết khi `since` lớn hơn số thứ
+tự mới nhất). Nhận `stream.reset` (làm mới dữ liệu demo) thì web làm như vậy trên chính kết nối đang mở. Sự kiện tới
+`last_seq` của lần nối đầu là lịch sử: dữ liệu vẫn cập nhật nhưng không báo động lại. Mất luồng thì sau 3 giây web nối
+lại với `since` cuối và đọc lại mọi truy vấn, nên cả với backend chưa có C1 màn hình cũng không đứng yên. Mã:
+`src/lib/stream.ts` (con trỏ luồng), `src/lib/live-stream.ts` (nối dây, kiểm thử bằng EventSource giả),
+`src/lib/events.tsx` (gắn vào React).
+
+**Cờ “P1 quá hạn chưa có đội”.** Backend gửi cảnh báo `P1_QUA_HAN` một lần cho mỗi sự vụ. Web giữ các cảnh báo đã
+nhận, nhưng chỉ gắn cờ khi sự vụ vẫn là P1, chưa có đội và không ở ASSIGNED, EN_ROUTE, RESOLVED hay REJECTED
+(`src/lib/overdue.ts`, khớp `p1_overdue` của backend). Đội báo “Không tiếp cận được” thì sự vụ về TRIAGED, bỏ đội, và
+cờ hiện lại.
+
+**Thao tác cần xác nhận.** “Đã an toàn” ở Hiện trường đưa sự vụ vào RESOLVED, không đảo được, nên mở hộp thoại nhắc
+mã phiếu, xã, số người, nhóm dễ tổn thương và ghi chú sẽ gửi. “Làm mới dữ liệu demo” ở Diễn tập cũng hỏi lại, kèm số sự
+vụ, số đội và số bản ghi nhật ký lấy từ `/health`. Hộp thoại dùng Radix AlertDialog (`src/components/ui/alert-dialog.tsx`,
+`src/components/console/confirm-dialog.tsx`): tiêu điểm đầu ở nút “Quay lại”, `Esc` đóng, bấm ra ngoài không đóng,
+hộp thoại giữ mở tới khi có kết quả và hiện lỗi ngay bên trong.
+
+**Tải CAP (hợp đồng C3) và làm mới dữ liệu demo (hợp đồng C4).** Hai lệnh gửi kèm danh tính demo
+(`src/lib/api/commands.ts`). Nút chỉ bật với người chỉ huy; vai trò khác thấy lý do ngay cạnh nút. Ở Báo cáo vẫn có
+liên kết “gửi thử với vai trò hiện tại” để thấy lá chắn chính sách trả 403. Làm mới dữ liệu demo còn bị khóa khi đang
+phát lại; nếu backend vẫn trả 409 thì hộp thoại nói phải dừng phát lại trước, còn backend chưa có lệnh này (404/405)
+thì hộp thoại hướng dẫn khởi động lại backend.
 
 ## Mã nguồn
 
@@ -174,7 +200,11 @@ src/components/console/   hàng đợi, chi tiết, thao tác, điều động, 
 src/components/map/       MapLibre + PMTiles, gom cụm sự vụ, hình học vùng bất định, biểu tượng đội
 src/lib/api/              schema.d.ts (sinh từ OpenAPI), types.ts (viết tay cho các phản hồi dict), guards.ts
                           (đọc an toàn trường tùy chọn mới), client, hooks
-src/lib/events.tsx        luồng SSE: cập nhật bộ đệm truy vấn, tự nối lại với since=<seq cuối>
+src/lib/api/commands.ts   lệnh có danh tính: tải CAP, làm mới dữ liệu demo
+src/lib/stream.ts         con trỏ luồng SSE: since, boot_id, ranh giới lịch sử
+src/lib/live-stream.ts    luồng SSE: cập nhật bộ đệm truy vấn, nối lại, phục hồi khi backend khởi động lại
+src/lib/events.tsx        gắn luồng SSE vào React (thanh trạng thái, cờ quá hạn, thông báo)
+src/lib/overdue.ts        cờ “P1 quá hạn chưa có đội” theo dữ liệu hiện tại
 scripts/                  fetch-tiles.mjs, copy-maplibre-worker.mjs
 e2e/                      kiểm thử khói Playwright
 ```
@@ -226,10 +256,12 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 ## Khoảng trống đã biết
 
 - **Danh tính chỉ là demo.** Không có đăng nhập, không có phạm vi xã (F26 GĐ1).
-- **Luồng SSE lần đầu nhận lại toàn bộ lịch sử** (`since=0`) vì `/health` chưa cho biết số thứ tự sự kiện mới nhất và
-  backend chưa đọc `Last-Event-ID`. Web chỉ làm mới truy vấn và không báo động lại các cảnh báo cũ trong 1,5 giây đầu.
+- **Luồng SSE lần đầu nhận lại toàn bộ lịch sử** (`since=0`, backend chưa đọc `Last-Event-ID`). Web chỉ cập nhật dữ
+  liệu và không báo động lại các cảnh báo cũ: tới `last_seq` của `stream.hello`, hoặc trong 1,5 giây đầu với backend
+  chưa có hợp đồng C1.
 - **Đồng hồ hệ thống giữ ở giờ kịch bản sau khi phát lại xong**, nên thời gian chờ đứng yên cho tới khi khởi động lại
-  backend. Phát lại lần nữa cộng dồn tin vào kho (chưa có lệnh xóa kho).
+  backend. Phát lại lần nữa cộng dồn tin vào kho; muốn bắt đầu sạch thì dùng “Làm mới dữ liệu demo” (cần backend có
+  hợp đồng C4).
 - **Chưa sửa từng lệnh điều động:** người chỉ huy chỉ chọn duyệt hay không từng lệnh; đổi đội cho một lệnh (F14 tiêu
   chí 3) cần backend hỗ trợ.
 - **Chưa hiện tin gốc** (văn bản đã che PII) trong bảng bằng chứng (F12 tiêu chí 4): API chi tiết chưa trả trường này.
@@ -239,5 +271,6 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **ETA chỉ là ước tính:** backend tính lúc chạy bằng khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định
   (ca nô 12, đường bộ 20, đi bộ 3,5 km/h); chưa có ma trận đường thật (OSRM) hay tuyến tránh ngập như ADR-0004. Màn
   Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`).
-- **Tệp CAP chỉ tải về máy**, chưa có bước người chỉ huy duyệt trước khi xuất ra ngoài (F17 tiêu chí 3).
+- **Tệp CAP chỉ tải về máy.** Chỉ người chỉ huy tải được và yêu cầu mang danh tính để backend kiểm qua POL-006
+  (hợp đồng C3), nhưng chưa có bước duyệt và ký bản sitrep riêng trước khi xuất (F17 tiêu chí 3).
 - Màn hình nhỏ hơn 1024 px xếp ba vùng của Bàn trực theo chiều dọc; Bàn trực được thiết kế cho laptop 1366 px trở lên.
