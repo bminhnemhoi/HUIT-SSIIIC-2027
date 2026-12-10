@@ -348,8 +348,13 @@ class JsonCache:
 
     Bộ đệm chỉ để tăng tốc, nên lỗi của nó không bao giờ được làm mất tin (F07 AC-F07-07, F27 AC-F27-05):
 
-    * Tệp ghi dở, không đọc được hoặc không phải đối tượng JSON: bắt đầu rỗng, một cảnh báo cho lần nạp đó.
-    * Mục sai lược đồ (thiếu mã mô hình, trường lạ, kiểu sai): coi là chưa có, bỏ khi nạp, một cảnh báo đếm số mục.
+    * Tệp ghi dở, không đọc được hoặc không phải đối tượng JSON: bắt đầu rỗng, một cảnh báo cho lần nạp đó. Tệp ghi
+      được mà đọc ra byte nhưng hỏng thì được chép sang ``<tên>.corrupt`` TRƯỚC lần ghi đầu (hợp đồng cache-format của
+      F07): lần ghi sau thay tệp hỏng, bản chép còn lại để kiểm tra. Đã có bản cùng nội dung thì không chép lại; bản
+      khác nội dung không bị đè mà sang ``<tên>.corrupt.1``, ``.2``… Hạt chỉ đọc không bao giờ được chép.
+    * Mục sai lược đồ (thiếu mã mô hình, trường lạ, kiểu sai): coi là chưa có, một cảnh báo đếm số mục. Mục đó của tệp
+      ghi được vẫn được giữ nguyên trong tệp khi ghi lại (ví dụ mục của một nhánh có thêm trường), trừ khi ``put`` ghi
+      đè đúng khóa đó.
     * ``seed``: bản hạt chỉ đọc (bộ đệm làm nóng đi kèm gói, ví dụ ``/data/cache`` trong ảnh API). Được nạp trước, mục
       của tệp ghi được đè lên; hạt không bao giờ bị ghi.
     * Ghi qua tệp tạm cùng thư mục rồi ``os.replace``: tắt máy giữa chừng không để lại tệp dở. Không ghi được
@@ -362,45 +367,56 @@ class JsonCache:
         self._lock = threading.Lock()
         self._write_failing = False  # đã cảnh báo lỗi ghi; báo lại khi ghi được rồi hỏng lần nữa
         self._data: dict[str, dict] = {}
+        self._kept: dict[
+            str, object
+        ] = {}  # mục sai lược đồ của tệp ghi được: không dùng, nhưng không xóa khỏi tệp
         if seed is not None and seed != path:
-            self._data.update(self._load(seed, kind="hạt"))
+            self._data.update(self._load(seed, kind="hạt")[0])
         if path is not None:
-            self._data.update(self._load(path, kind="ghi được"))
+            good, self._kept = self._load(path, kind="ghi được", writable=True)
+            self._data.update(good)
 
     @staticmethod
-    def _load(path: Path, *, kind: str) -> dict[str, dict]:
+    def _load(path: Path, *, kind: str, writable: bool = False) -> tuple[dict[str, dict], dict[str, object]]:
+        """(mục đúng lược đồ, mục sai lược đồ) của một tệp; tệp hỏng cho ({}, {})."""
+        blob: bytes | None = None
         try:
             if not path.exists():
                 if kind == "hạt":
                     log.info("không có bộ đệm LLM hạt ở %s: bắt đầu không có kết quả làm sẵn", path)
-                return {}
-            raw = json.loads(path.read_text(encoding="utf-8"))
+                return {}, {}
+            blob = path.read_bytes()
+            raw = json.loads(blob.decode("utf-8"))
         except (OSError, ValueError) as exc:  # ValueError gồm JSONDecodeError và UnicodeDecodeError
             log.warning(
-                "bộ đệm LLM (%s) %s hỏng hoặc không đọc được (%s): bỏ qua, coi như chưa có kết quả nào",
+                "bộ đệm LLM (%s) %s hỏng hoặc không đọc được (%s): bỏ qua, coi như chưa có kết quả nào%s",
                 kind,
                 path,
                 type(exc).__name__,
+                _quarantine_note(path, blob) if writable else "",
             )
-            return {}
+            return {}, {}
         if not isinstance(raw, dict):
             log.warning(
-                "bộ đệm LLM (%s) %s không phải đối tượng JSON (%s): bỏ qua, coi như chưa có kết quả nào",
+                "bộ đệm LLM (%s) %s không phải đối tượng JSON (%s): bỏ qua, coi như chưa có kết quả nào%s",
                 kind,
                 path,
                 type(raw).__name__,
+                _quarantine_note(path, blob) if writable else "",
             )
-            return {}
+            return {}, {}
         good = {k: v for k, v in raw.items() if _cache_entry(v) is not None}
-        if len(good) < len(raw):
+        bad = {k: v for k, v in raw.items() if k not in good}
+        if bad:
             log.warning(
-                "bộ đệm LLM (%s) %s: bỏ %d mục sai lược đồ, coi là chưa có (%d mục còn dùng)",
+                "bộ đệm LLM (%s) %s: %d mục sai lược đồ, coi là chưa có%s (%d mục còn dùng)",
                 kind,
                 path,
-                len(raw) - len(good),
+                len(bad),
+                ", vẫn giữ trong tệp" if writable else "",
                 len(good),
             )
-        return good
+        return good, bad
 
     @staticmethod
     def key(provider: str, model: str, text: str) -> str:
@@ -420,6 +436,7 @@ class JsonCache:
     def put(self, key: str, fields: LlmFields, model: str) -> None:
         with self._lock:
             self._data[key] = {"fields": fields.model_dump(mode="json"), "model": model}
+            self._kept.pop(key, None)
             if self._path is not None:
                 self._write(self._path)
 
@@ -428,7 +445,7 @@ class JsonCache:
         tmp: Path | None = None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            data = json.dumps(self._data, ensure_ascii=False, indent=1)
+            data = json.dumps({**self._kept, **self._data}, ensure_ascii=False, indent=1)
             fd, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
             tmp = Path(name)
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
@@ -457,6 +474,27 @@ class JsonCache:
 
     def __len__(self) -> int:
         return len(self._data)
+
+
+def _quarantine_note(path: Path, blob: bytes | None) -> str:
+    """Chép tệp bộ đệm hỏng sang ``<tên>.corrupt`` (hoặc ``.corrupt.N`` khi tên đó đã giữ nội dung khác) và trả phần
+    đuôi của cảnh báo. Chỉ là cố gắng tốt nhất: không đọc được byte nào hay không chép được thì nói vậy, không ném lỗi."""
+    if blob is None:
+        return ""
+    try:
+        for n in range(100):
+            target = path.with_name(f"{path.name}.corrupt" + (f".{n}" if n else ""))
+            try:
+                with open(target, "xb") as fh:  # "x": không bao giờ đè một bản đã chép
+                    fh.write(blob)
+            except FileExistsError:
+                if target.read_bytes() == blob:
+                    return f"; bản hỏng đã giữ ở {target}"
+                continue
+            return f"; bản hỏng chép sang {target}"
+    except OSError as exc:
+        return f"; không chép được bản hỏng ({type(exc).__name__})"
+    return "; không chép bản hỏng (đã có quá nhiều bản .corrupt)"
 
 
 def _cache_entry(value: object) -> tuple[LlmFields, str] | None:

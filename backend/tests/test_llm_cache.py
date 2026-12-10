@@ -52,7 +52,8 @@ def test_truncated_cache_file_starts_empty_with_warning(settings, tmp_path, capl
     msg = _msg()
     _write_cache(path, _key(msg.text))
     whole = path.read_text(encoding="utf-8")
-    path.write_text(whole[: len(whole) // 2], encoding="utf-8")  # tắt máy giữa lúc ghi
+    half = whole[: len(whole) // 2]
+    path.write_text(half, encoding="utf-8")  # tắt máy giữa lúc ghi
 
     with caplog.at_level(logging.WARNING, logger=LOGGER):
         cache = JsonCache(path)
@@ -63,16 +64,66 @@ def test_truncated_cache_file_starts_empty_with_warning(settings, tmp_path, capl
     warnings = _warnings(caplog)
     assert len(warnings) == 2  # một lần cho mỗi lần nạp, không lặp theo từng mục
     assert all(str(path) in w for w in warnings)
+    # cache-format.md "Tệp JSON hỏng": chép sang <tên>.corrupt trước khi bắt đầu rỗng; hai lần nạp cùng tệp hỏng chỉ để
+    # lại một bản, và cảnh báo nêu bản đó.
+    corrupt = path.with_name("llm_cache.json.corrupt")
+    assert corrupt.read_text(encoding="utf-8") == half
+    assert sorted(p.name for p in tmp_path.glob("llm_cache.json.corrupt*")) == [corrupt.name]
+    assert all(str(corrupt) in w for w in warnings)
 
     # Mục hỏng là chưa có: tin chạy bằng mô hình với nhãn live, không phải cached.
     llm = FakeLlm(FIELDS)
     out = ExtractionService(settings, RESOLVER, llm, cache).extract(msg).request
     assert (out.source, llm.calls) == (ResultSource.LIVE, 1)
-    # Lần ghi sau thay tệp hỏng bằng tệp đọc được.
+    # Lần ghi sau thay tệp hỏng bằng tệp đọc được; bản hỏng vẫn nguyên ở <tên>.corrupt để kiểm tra.
     assert json.loads(path.read_text(encoding="utf-8")).keys() == {_key(msg.text)}
+    assert corrupt.read_text(encoding="utf-8") == half
     assert ExtractionService(settings, RESOLVER, llm, JsonCache(path)).extract(msg).request.source == (
         ResultSource.CACHED
     )
+
+
+def test_a_second_corrupt_file_never_overwrites_the_first_copy(tmp_path, caplog):
+    path = tmp_path / "llm_cache.json"
+    path.write_bytes(b'{"a": 1')
+    JsonCache(path)
+    path.write_bytes(b"[1, 2")
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        cache = JsonCache(path)
+    assert (tmp_path / "llm_cache.json.corrupt").read_bytes() == b'{"a": 1'
+    assert (tmp_path / "llm_cache.json.corrupt.1").read_bytes() == b"[1, 2"
+    assert str(tmp_path / "llm_cache.json.corrupt.1") in _warnings(caplog)[-1]
+    cache.put(K1, FIELDS, MODEL)
+    assert (tmp_path / "llm_cache.json.corrupt").read_bytes() == b'{"a": 1'
+
+
+def test_corrupt_seed_is_never_copied(tmp_path, caplog):
+    """Hạt chỉ đọc (thư mục của nó thuộc root trong ảnh): không chép, chỉ cảnh báo và bỏ qua."""
+    seed = tmp_path / "seed" / "llm_cache.json"
+    seed.parent.mkdir()
+    seed.write_bytes(b'{"a": 1')
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        cache = JsonCache(tmp_path / "state" / "llm_cache.json", seed=seed)
+    assert len(cache) == 0
+    assert len(_warnings(caplog)) == 1
+    assert sorted(p.name for p in seed.parent.iterdir()) == ["llm_cache.json"]
+
+
+def test_off_schema_entries_stay_in_the_file(tmp_path, caplog):
+    """Mục sai lược đồ là chưa có, nhưng lần ghi sau không xóa nó khỏi tệp (ví dụ mục của nhánh có thêm trường)."""
+    path = tmp_path / "llm_cache.json"
+    good = {"fields": FIELDS.model_dump(mode="json"), "model": MODEL}
+    other = {"fields": {**good["fields"], "truong_moi": 1}, "model": MODEL}
+    path.write_text(json.dumps({K1: good, K2: other}, ensure_ascii=False), encoding="utf-8")
+    cache = JsonCache(path)
+    assert (cache.get(K1), cache.get(K2), len(cache)) == ((FIELDS, MODEL), None, 1)
+    cache.put(K3, FIELDS, MODEL)
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk.keys() == {K1, K2, K3}
+    assert on_disk[K2] == other
+    cache.put(K2, FIELDS, MODEL)  # ghi lại đúng lược đồ thì mục mới thay mục cũ
+    assert json.loads(path.read_text(encoding="utf-8"))[K2] == good
+    assert JsonCache(path).get(K2) == (FIELDS, MODEL)
 
 
 @pytest.mark.parametrize(
