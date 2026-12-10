@@ -317,6 +317,7 @@ export const RULE_VI: Record<string, string> = {
   R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",
   R_VUNG_NGAP_MINH_HOA: "dựa trên vùng ngập minh họa: gọi lại xác minh",
   R_CHI_NHU_YEU_PHAM: "chỉ cần nhu yếu phẩm",
+  R_U_VUOT_NGUONG: "điểm khẩn cấp vượt ngưỡng θ1, không có luật tính mạng: xem xét P1",
 };
 
 export function ruleLabel(code: string): string {

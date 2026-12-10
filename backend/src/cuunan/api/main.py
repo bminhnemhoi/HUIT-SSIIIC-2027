@@ -47,7 +47,7 @@ from cuunan.service.center import (
     ReviewDecision,
 )
 from cuunan.service.views import incident_view, plan_view
-from cuunan.triage import CRITERIA_VI, WEIGHTS
+from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
 log = logging.getLogger(__name__)
 
@@ -214,8 +214,9 @@ def health(center: CenterDep) -> dict[str, Any]:
 
 
 @app.get("/api/meta")
-def meta() -> dict[str, Any]:
-    """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức (minh bạch)."""
+def meta(center: CenterDep) -> dict[str, Any]:
+    """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức và ngưỡng xếp mức đang chạy (minh bạch)."""
+    s = center.settings
     return {
         "ruleset_version": RULESET_VERSION,
         "policy_version": POLICY_VERSION,
@@ -227,6 +228,12 @@ def meta() -> dict[str, Any]:
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
         "criteria_vi": CRITERIA_VI,
+        "triage_thresholds": {
+            "theta1": s.triage_theta1,
+            "theta2": s.triage_theta2,
+            "abstain_below_extraction_confidence": s.abstain_below_extraction_confidence,
+        },
+        "triage_model_version": TRIAGE_MODEL_VERSION,
         "templates": APPROVED_TEMPLATES,
     }
 
