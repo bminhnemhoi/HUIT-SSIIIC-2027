@@ -1154,7 +1154,7 @@ class CommandCenter:
                     actor_kind=actor.kind,
                     actor_id=actor.actor_id,
                     actor_role=actor.role,
-                    payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id},
+                    payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id, "plan_id": plan_id},
                 )
             )
             resume = {

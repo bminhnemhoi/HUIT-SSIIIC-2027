@@ -276,6 +276,13 @@ class Incident(BaseModel):
     def reported_only_by_relatives(self) -> bool:
         return bool(self.requests) and all(r.reporter_is_victim is False for r in self.requests)
 
+    @model_validator(mode="after")
+    def _timeline(self) -> Incident:
+        # F01 T044 (AC-F01-25): lần cập nhật cuối không thể trước lần báo đầu tiên.
+        if self.last_update_at < self.first_reported_at:
+            raise ValueError("last_update_at không được trước first_reported_at")
+        return self
+
 
 # ------------------------------------------------------------------ nguồn lực & điều động
 
@@ -299,8 +306,8 @@ class Team(Strict):
 
 
 class Assignment(Strict):
-    incident_id: str
-    team_id: str
+    incident_id: str = Field(min_length=1)  # F01 T045: lệnh phải chỉ rõ sự vụ và đội
+    team_id: str = Field(min_length=1)
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
     route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
@@ -355,9 +362,25 @@ class CitizenMessage(Strict):
     ticket_code: str = Field(pattern=r"^[A-Z0-9]{6,10}$")
     contact_ref: str | None
     channel: Channel
-    template_id: str
+    template_id: str = Field(
+        pattern=r"^[A-Z][A-Z0-9_]*$"
+    )  # mã mẫu tin đã duyệt (POL-002), không phải chữ tự do
     body_vi: str = Field(max_length=500)
     automated: Literal[True] = True  # Luật AI: tin do máy soạn phải ghi rõ là tự động
+
+    @field_validator("body_vi")
+    @classmethod
+    def _no_raw_phone(cls, v: str) -> str:
+        # F01 T045 (bất biến 6): tin gửi dân chỉ mang mã theo dõi, không bao giờ mang số điện thoại thô.
+        if _RAW_PHONE.search(v):
+            raise ValueError("tin gửi người dân không được chứa số điện thoại")
+        return v
+
+
+_RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
+# Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
+# còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
+_INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
 
 
 class ProposedAction(Strict):
@@ -378,11 +401,21 @@ class ProposedAction(Strict):
     incident_id: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _semantic(self) -> ProposedAction:
+        # F01 T044 (AC-F01-25)
+        # Người không có vai vẫn qua được hợp đồng: luật chính sách mới là nơi từ chối họ, để lần chặn có bản ghi.
+        if self.action in _INCIDENT_ACTIONS and not self.incident_id:
+            raise ValueError(f"{self.action} phải có incident_id")
+        if self.action == "GIAO_NHIEM_VU" and not (self.incident_id or self.payload.get("plan_id")):
+            raise ValueError("GIAO_NHIEM_VU phải có incident_id, hoặc plan_id khi xét cả phương án")
+        return self
+
 
 class PolicyVerdict(Strict):
-    rule_id: str
+    rule_id: str = Field(pattern=r"^POL-\d{3}$")  # F01 T044: mã luật như ở docs/POLICY.md
     verdict: Verdict
-    reason_vi: str
+    reason_vi: str = Field(min_length=1)
 
 
 # F02 D5: quyết định của người ở các điểm I1, I3, I6, AG3, AG4 phải mang approver_id bằng actor_id.
@@ -423,8 +456,8 @@ class DecisionLogEntry(Strict):
     inputs_hash: str | None = None  # SHA-256 dạng chuẩn hóa của đầu vào quyết định (D4)
     # Khóa chống lặp của nút có thể chạy lại (D12, GĐ1): duy nhất trong chuỗi; ghi lại cùng khóa trả bản ghi cũ
     idempotency_key: str | None = None
-    prev_hash: str
-    hash: str
+    prev_hash: str = Field(pattern=r"^[0-9a-f]{64}$")  # F01 T044: SHA-256 dạng hex thường
+    hash: str = Field(pattern=r"^(?:[0-9a-f]{64})?$")  # rỗng chỉ ở bản nháp trước khi băm (ledger._draft)
 
     @model_validator(mode="after")
     def _decision_evidence(self, info: ValidationInfo) -> DecisionLogEntry:

@@ -383,12 +383,18 @@ def test_contract_rejects_well_formed_but_wrong_meaning(name):
 class TestNewSemanticChecks:
     """T044, T045: các ràng buộc ngữ nghĩa mới, mỗi ràng buộc một ca ngoài ca chung ở trên."""
 
-    def test_proposed_action_by_a_person_names_the_role(self):
+    def test_a_person_without_a_role_still_reaches_the_policy_gate(self):
+        """Không chặn ở hợp đồng: luật chính sách từ chối người không vai và ghi lần chặn (POL-001, POL-005, POL-011)."""
         from cuunan.domain.models import ProposedAction
 
-        with pytest.raises(ValidationError, match="actor_role"):
-            ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.HUMAN, actor_id="chi-huy-a")
-        ProposedAction(action="GUI_TIN_DAN", actor_kind=ActorKind.SYSTEM, actor_id="he-thong")
+        ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.HUMAN, actor_id="khong-ro-danh-tinh")
+
+    def test_plan_wide_assignment_check_names_the_plan(self):
+        from cuunan.domain.models import ProposedAction
+
+        ProposedAction(
+            action="GIAO_NHIEM_VU", actor_kind=ActorKind.HUMAN, actor_id="u", payload={"plan_id": "plan-1"}
+        )
 
     @pytest.mark.parametrize("action", ["GIAO_NHIEM_VU", "DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"])
     def test_incident_actions_name_the_incident(self, action):
