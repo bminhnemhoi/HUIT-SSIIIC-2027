@@ -4,12 +4,12 @@ Phép kiểm toán chỉ đọc nhật ký: nó không tin trạng thái trong b
 """
 
 import pytest
-from cuunan.ledger.audit import audit
 
 from cuunan.config import get_settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.ledger import DecisionLedger
+from cuunan.ledger.audit import audit
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.replay.evaluate import evaluate
 from cuunan.service import CommandCenter, PlanDecision
