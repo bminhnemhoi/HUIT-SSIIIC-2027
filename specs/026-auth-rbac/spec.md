@@ -14,15 +14,30 @@
 
 ## Tóm tắt
 
-Hệ thống chỉ cho đúng vai trò làm đúng việc có hậu quả, và mọi thao tác ghi do người thực hiện đều mang mã người dùng thật, không phải `system`. Ở GĐ0 là tài khoản demo cố định với bốn vai trò (trực xã, chỉ huy, đội trưởng, quản trị) nhưng quyền được kiểm thật ở phía máy chủ, theo một bảng ma trận "vai trò × thao tác" được kiểm tự động. Ở GĐ1 là đăng nhập cơ bản chạy được khi không có mạng, phạm vi theo xã và xác thực lại khi duyệt điều động. Hệ thống định danh đầy đủ, xác thực nhiều yếu tố và vai trò theo Nghị định 200/2025 thuộc GĐ2+, ngoài spec này.
+Hệ thống chỉ cho đúng vai trò làm đúng việc có hậu quả, và mọi thao tác ghi do người thực hiện đều mang mã người dùng thật, không phải `system`. Ở GĐ0 là danh tính demo cố định; các thao tác có hậu quả đã kiểm vai thật ở máy chủ (duyệt điều động, cập nhật đội; hạ P1 và bác bỏ qua F18) và được khóa bằng kiểm thử. Ở GĐ1 cả bảng ma trận "vai trò × thao tác" nằm ở một bảng quyền của máy chủ và được kiểm tự động từng ô, mọi điểm đọc đòi danh tính, có đăng nhập cơ bản chạy được khi không có mạng, phạm vi theo xã và xác thực lại khi duyệt điều động. Hệ thống định danh đầy đủ, xác thực nhiều yếu tố và vai trò theo Nghị định 200/2025 thuộc GĐ2+, ngoài spec này.
 
 ## Clarifications
 
-Chưa có phiên làm rõ. Ba câu hỏi dưới đây chờ Minh (@bminhnemhoi) trả lời; khi có câu trả lời sẽ ghi thành "### Session" theo dạng "- Q: … → A: …" và bỏ các dấu cần làm rõ tương ứng.
+### Phiên 2026-12-10
 
-1. **GĐ0 có bắt các điểm vào chỉ đọc phải có danh tính demo không?** Hiện danh sách sự vụ, nhật ký, hộp thư đi, báo cáo và luồng sự kiện đều đọc được không cần danh tính. Chọn: **A** bắt phải có danh tính demo (rẻ, cùng cơ chế với thao tác ghi, tạo thói quen đúng); **B** giữ đọc tự do ở GĐ0 vì dữ liệu tổng hợp, chỉ ghi chú trên giao diện, và làm ở GĐ1. Đề xuất: A, vì giao diện demo sẽ phải gửi danh tính ở mọi yêu cầu và việc sửa muộn đụng nhiều chỗ hơn; điểm công khai chỉ gồm nhận tin, tra cứu theo mã phiếu và kiểm tra tình trạng.
-2. **Quản trị được làm gì?** Đề xuất ở ma trận: quản trị xem nhật ký, hộp thư đi, tạo nháp báo cáo, bắt đầu và dừng phát lại, và (nếu F19 chốt) đổi chế độ; không duyệt điều động, không hạ P1, không bác bỏ. Chọn: **A** đúng như đề xuất; **B** quản trị chỉ làm việc kỹ thuật (phát lại, chế độ), không xem dữ liệu sự vụ. Đề xuất: B nếu muốn tách quyền chặt nhất, nhưng A đơn giản hơn cho demo; cần người duyệt chọn vì ảnh hưởng nguyên tắc VIII.
-3. **Tài khoản GĐ1 lưu ở đâu và ai cấp?** Chưa có kho tài khoản. Chọn: **A** tệp cấu hình cục bộ do quản trị nạp, đủ cho thí điểm một xã; **B** bảng tài khoản trong kho dữ liệu chính, có màn hình quản trị. Đề xuất: A cho GĐ1 (đơn giản, chạy OFFLINE), B khi vào GĐ2+. Không chặn 12/12, nên chưa gắn dấu bắt buộc.
+Ba câu dưới đây là giả định mặc định chốt khi lập plan, theo chỉ định của Tiến ở #2 (làm plan ngay, chỗ spec cần sửa
+thì sửa trong cùng PR). Tiến hoặc Minh đổi được bằng góp ý trên PR #11; đổi thì sửa research.md mục R1 và các việc liên
+quan trong tasks.md.
+
+- H: GĐ0 có bắt các điểm vào chỉ đọc phải có danh tính demo không? → Đ: Không ở GĐ0, có ở GĐ1. GĐ0 giữ đọc tự do vì dữ
+  liệu là tổng hợp và giao diện đã ghi "Danh tính demo". Từ GĐ1, mọi điểm đọc đòi danh tính, trừ danh sách công khai
+  (gửi tin, tra cứu theo mã phiếu, tình trạng máy chủ). Căn cứ: luồng sự kiện của bàn trực dùng `EventSource`
+  (`web/src/lib/events.tsx:75`), vốn không gửi được tiêu đề danh tính, nên muốn đòi danh tính ở luồng này phải có phiên
+  đăng nhập bằng cookie (GĐ1); F12-T059 đã chờ đúng câu trả lời này ở GĐ1; README mục 4.1 không có chỗ cho việc này
+  trước giờ đóng băng mã.
+- H: Quản trị được làm gì? → Đ: Phương án A. `quan_tri` xem nhật ký và hộp thư đi, kiểm chứng và xuất nhật ký nội bộ,
+  tạo nháp báo cáo, bắt đầu và dừng phát lại, đổi chế độ theo F19; không duyệt điều động, không hạ P1, không bác bỏ,
+  không duyệt xuất báo cáo ra ngoài. Căn cứ: F02 cho `quan_tri` kiểm chứng và xuất nội bộ nhật ký; F04-T046 đòi
+  `quan_tri` cho điều khiển phát lại; F18 cho `quan_tri` đề xuất phát hành luật; F19 làm rõ 1 cho `quan_tri` đổi chế
+  độ; F18 GĐ0 chỉ cho `truc_xa`, `chi_huy` hạ P1 và bác bỏ.
+- H: Tài khoản GĐ1 lưu ở đâu và ai cấp? → Đ: Phương án A. Một tệp tài khoản cục bộ ngoài kho mã, quản trị viên nạp bằng
+  lệnh dòng lệnh, mật khẩu băm một chiều có muối; đủ cho thí điểm một xã và chạy OFFLINE. Bảng tài khoản trong kho dữ
+  liệu chính có màn hình quản trị để GĐ2+. Căn cứ: AG7; ADR-0006.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -62,26 +77,26 @@ Khi cần truy trách nhiệm, nhật ký phải nói rõ ai đã làm gì.
 
 ---
 
-### User Story 3 — Dữ liệu sự vụ và báo cáo chỉ dành cho người có danh tính [GĐ0] (Ưu tiên story: Trung bình)
+### User Story 3 — Dữ liệu sự vụ và báo cáo chỉ dành cho người có danh tính [GĐ1] (Ưu tiên story: Trung bình)
 
 **Vai trò người dùng**: cán bộ trực bàn xã (`truc_xa`); đội trưởng (`doi_truong`); người dân (chỉ điểm vào công khai)
 
 Danh sách sự vụ có vị trí chi tiết, nhật ký, hộp thư đi và báo cáo là dữ liệu nội bộ; chỉ người có danh tính hợp lệ mới đọc được.
 
-**Vì sao ưu tiên này**: Nguyên tắc VIII. Ở GĐ0 dữ liệu là tổng hợp nên rủi ro thấp, nhưng thói quen đúng cần có từ đầu để GĐ1 không phải sửa từng điểm vào.
+**Vì sao ưu tiên này**: Nguyên tắc VIII. Ở GĐ0 dữ liệu là tổng hợp nên rủi ro thấp; luồng sự kiện cần phiên đăng nhập mới đòi được danh tính, nên story này làm cùng đăng nhập ở GĐ1 (làm rõ 1).
 
 **Kiểm thử độc lập**: Gọi từng điểm vào chỉ đọc không kèm danh tính và kiểm tra kết quả.
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F26-08** — **Given** yêu cầu không có danh tính, **When** gọi danh sách sự vụ, chi tiết sự vụ, nhật ký, hộp thư đi, báo cáo, danh sách đội hoặc luồng sự kiện, **Then** bị từ chối 401. [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications về việc bắt danh tính ở các điểm vào chỉ đọc]
+1. **AC-F26-08** — **Given** yêu cầu không có danh tính, **When** gọi danh sách sự vụ, chi tiết sự vụ, nhật ký, hộp thư đi, báo cáo, danh sách đội hoặc luồng sự kiện, **Then** bị từ chối 401. Áp dụng từ GĐ1 (làm rõ 1).
 2. **AC-F26-09** — **Given** điểm vào dành cho người dân (nhận tin, tra cứu theo mã phiếu) và kiểm tra tình trạng máy chủ, **When** gọi không kèm danh tính, **Then** vẫn dùng được, vì người dân không có tài khoản; tra cứu theo mã phiếu không trả dữ liệu cá nhân.
 3. **AC-F26-10** — **Given** việc bắt đầu hoặc dừng phát lại kịch bản (thao tác vận hành), **When** gọi không kèm danh tính hoặc bằng vai trò không phải quản trị, **Then** bị từ chối.
 4. **AC-F26-11** — **Given** vai trò đội trưởng, **When** xem danh sách sự vụ, **Then** chỉ thấy sự vụ được giao cho đội của mình và chỉ thấy số liên lạc của những sự vụ đó (khớp F15).
 
 ---
 
-### User Story 4 — Vai trò `quan_tri` có việc rõ ràng, tách khỏi quyền chỉ huy [GĐ0] (Ưu tiên story: Trung bình)
+### User Story 4 — Vai trò `quan_tri` có việc rõ ràng, tách khỏi quyền chỉ huy [GĐ1] (Ưu tiên story: Trung bình)
 
 **Vai trò người dùng**: quản trị viên (`quan_tri`)
 
@@ -89,12 +104,12 @@ Quản trị viên lo vận hành hệ thống (chế độ, phát lại, tài k
 
 **Vì sao ưu tiên này**: Tách nhiệm vụ: người quản trị kỹ thuật không phải người chịu trách nhiệm quyết định cứu nạn.
 
-**Kiểm thử độc lập**: Dùng tài khoản quản trị thử duyệt điều động (bị từ chối) và đổi chế độ hoặc phát lại (được phép theo quyết định của Câu hỏi 2).
+**Kiểm thử độc lập**: Dùng tài khoản quản trị thử duyệt điều động (bị từ chối) và đổi chế độ hoặc phát lại (được phép theo làm rõ 2).
 
 **Kịch bản chấp nhận**:
 
 1. **AC-F26-12** — **Given** tài khoản quản trị hoặc đội trưởng, **When** cố duyệt điều động, hạ mức P1 hoặc bác bỏ sự vụ, **Then** bị từ chối. (Hiện hạ P1 và bác bỏ đang được phép cho mọi vai trò hợp lệ.)
-2. **AC-F26-13** — **Given** tài khoản quản trị, **When** thao tác vận hành đã được giao (theo Câu hỏi 2), **Then** thành công và có bản ghi nhật ký mang mã người dùng. [NEEDS CLARIFICATION: xem Câu hỏi 2 ở mục Clarifications về quyền của quản trị]
+2. **AC-F26-13** — **Given** tài khoản quản trị, **When** thao tác vận hành đã được giao (theo làm rõ 2), **Then** thành công và có bản ghi nhật ký mang mã người dùng.
 3. **AC-F26-14** — **Given** giao diện ở GĐ0, **When** chọn vai trò demo, **Then** có tài khoản quản trị để chọn, ghi rõ "danh tính demo".
 
 ---
@@ -133,12 +148,12 @@ Quản trị viên lo vận hành hệ thống (chế độ, phát lại, tài k
 ### Yêu cầu chức năng (Functional Requirements)
 
 - **FR-001**: Mọi quyết định phân quyền PHẢI nằm ở máy chủ; việc giao diện ẩn hay vô hiệu nút KHÔNG ĐƯỢC coi là kiểm soát quyền. (AC-F26-01, AC-F26-04)
-- **FR-002**: Spec này PHẢI chốt một bảng ma trận "vai trò × thao tác" (bốn vai trò: trực xã, chỉ huy, đội trưởng, quản trị) và mọi ô PHẢI được kiểm tự động; ma trận ban đầu ở bảng "Ma trận quyền đề xuất" bên dưới và chờ người duyệt. (AC-F26-04)
+- **FR-002**: Spec này PHẢI chốt một bảng ma trận "vai trò × thao tác" (bốn vai trò: trực xã, chỉ huy, đội trưởng, quản trị) và mọi ô PHẢI được kiểm tự động; ma trận ở bảng "Ma trận quyền" bên dưới. (AC-F26-04)
 - **FR-003**: Phê duyệt điều động chỉ dành cho vai trò chỉ huy (I1, POL-004); hạ mức P1 và bác bỏ sự vụ chỉ dành cho người thuộc vai trò được ma trận cho phép và PHẢI kèm lý do (I3, I6, AG4). Vai trò khác bị từ chối và nhật ký ghi lần thử. (AC-F26-01, AC-F26-12)
 - **FR-004**: Mọi thao tác ghi do người PHẢI lưu nhật ký với tác nhân là mã người dùng; bản ghi của thao tác người KHÔNG ĐƯỢC mang tác nhân `system`. (AC-F26-03, AC-F26-07)
 - **FR-005**: Các bước do hệ thống hoặc mô hình thực hiện PHẢI mang tác nhân đúng loại (`system`, `model`) và KHÔNG ĐƯỢC mang vai trò của người. (AC-F26-06)
-- **FR-006**: Mọi điểm vào đọc dữ liệu sự vụ, nhật ký, hộp thư đi, báo cáo, danh sách đội và luồng sự kiện PHẢI đòi danh tính, trừ các điểm dành cho người dân và kiểm tra tình trạng máy chủ; danh sách điểm vào công khai PHẢI được liệt kê rõ và có kiểm thử khẳng định nó không trả dữ liệu cá nhân. [NEEDS CLARIFICATION: xem Câu hỏi 1 ở mục Clarifications] (AC-F26-08, AC-F26-09, AC-F26-11)
-- **FR-007**: Thao tác vận hành (bắt đầu hoặc dừng phát lại kịch bản, đổi chế độ vận hành ở F19) PHẢI đòi danh tính và vai trò được giao; chưa đổi cho đến khi Câu hỏi 2 được trả lời. (AC-F26-10, AC-F26-13)
+- **FR-006**: Mọi điểm vào đọc dữ liệu sự vụ, nhật ký, hộp thư đi, báo cáo, danh sách đội và luồng sự kiện PHẢI đòi danh tính, trừ các điểm dành cho người dân và kiểm tra tình trạng máy chủ; danh sách điểm vào công khai PHẢI được liệt kê rõ và có kiểm thử khẳng định nó không trả dữ liệu cá nhân. Áp dụng từ GĐ1 (làm rõ 1). [GĐ1] (AC-F26-08, AC-F26-09, AC-F26-11)
+- **FR-007**: Thao tác vận hành (bắt đầu hoặc dừng phát lại kịch bản, đổi chế độ vận hành ở F19) PHẢI đòi danh tính và vai trò được giao theo làm rõ 2. [GĐ1] (AC-F26-10, AC-F26-13)
 - **FR-008**: Vai trò `quan_tri` PHẢI có tập quyền riêng, không bao gồm duyệt điều động, hạ mức P1 hay bác bỏ sự vụ. (AC-F26-12, AC-F26-14)
 - **FR-009**: Tài khoản demo PHẢI được đánh dấu rõ là "demo, không dùng cho dữ liệu thật" trên giao diện và trong nhật ký; hệ thống PHẢI không cho dùng tài khoản demo khi cấu hình đặt là vận hành thật. (AC-F26-14)
 - **FR-010**: Thông báo từ chối quyền PHẢI bằng tiếng Việt có dấu, nêu vai trò cần có, không lộ chi tiết nội bộ hay dữ liệu của người khác. (AC-F26-05)
@@ -148,7 +163,7 @@ Quản trị viên lo vận hành hệ thống (chế độ, phát lại, tài k
 - **FR-014**: Ở GĐ1 phiên đăng nhập PHẢI có thời hạn, có cơ chế khóa tạm sau nhiều lần đăng nhập sai và mật khẩu PHẢI được lưu dưới dạng băm một chiều có muối. [GĐ1] (AC-F26-17, AC-F26-18)
 - **FR-015**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo (AG8).
 
-### Ma trận quyền đề xuất (chờ người duyệt)
+### Ma trận quyền
 
 Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội mình, hoặc xã mình ở GĐ1).
 
@@ -163,10 +178,13 @@ Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội
 | Xem nhật ký, hộp thư đi | ✔ | ✔ | ✘ | ✔ |
 | Tạo nháp báo cáo (F17) | ✔ | ✔ | ✘ | ✔ |
 | Duyệt và xuất báo cáo ra ngoài (F17) | ✘ | ✔ | ✘ | ✘ |
-| Đổi chế độ vận hành (F19) | Theo Câu hỏi 1 của F19 | | | |
+| Đưa sự vụ sang `ESCALATED` (F01) | ✘ | ✔ | ✘ | ✘ |
+| Hạ chế độ vận hành (F19) | ✔ | ✔ | ✘ | ✔ |
+| Nâng chế độ vận hành (F19) | ✘ | ✔ | ✘ | ✔ |
+| Kiểm chứng chuỗi nhật ký, xuất nhật ký nội bộ (F02) | ✘ | ✔ | ✘ | ✔ |
 | Bắt đầu và dừng phát lại kịch bản | ✘ | ✘ | ✘ | ✔ |
 
-Ghi chú: bảng này là đề xuất để người duyệt chốt. Dòng "duyệt sự vụ cần xem" là việc của bàn trực xã trong thực tế, nên đề xuất giữ cho trực xã và chỉ huy; so với hiện trạng thì thu hẹp (loại đội trưởng và quản trị). Chính sách POL-001 và POL-005 vẫn giữ nguyên ("là người, có vai trò, có lý do"); bảng quyền là lớp kiểm vai trò đặt **trước** chính sách, không thay chính sách. Nếu người duyệt muốn hạ P1 chỉ dành cho chỉ huy thì phải nêu rõ để sửa bảng.
+Ghi chú: các thao tác của F32, F38, F40 dùng bảng vai trong hợp đồng của spec đó (xem, ghi: `truc_xa`, `chi_huy`; duyệt gửi, đóng đợt, chốt danh sách: chỉ `chi_huy`) và PHẢI được ghi vào cùng bảng quyền của máy chủ. Dòng "duyệt sự vụ cần xem" là việc của bàn trực xã trong thực tế, nên đề xuất giữ cho trực xã và chỉ huy; so với hiện trạng thì thu hẹp (loại đội trưởng và quản trị). Chính sách POL-001 và POL-005 vẫn giữ nguyên ("là người, có vai trò, có lý do"); bảng quyền là lớp kiểm vai trò đặt **trước** chính sách, không thay chính sách. Dòng này khớp luật POL-001 và POL-005 sau khi F18 sửa ở GĐ0 (chỉ `truc_xa`, `chi_huy`). Nếu người duyệt muốn hạ P1 chỉ dành cho chỉ huy thì phải nêu rõ để sửa bảng.
 
 ### Thực thể chính (Key Entities)
 
@@ -224,7 +242,7 @@ Tính năng không dùng LLM.
 | Hạ mức P1 (`DOI_MUC_UU_TIEN`) | Người thuộc vai trò được ma trận cho phép, có lý do | Không riêng | POL-001 | người hạ, lý do |
 | Bác bỏ sự vụ (`DAT_TRANG_THAI`) | Chỉ con người | Có, luồng duyệt | POL-005 | người bác bỏ, lý do |
 | Xuất báo cáo ra ngoài (`XUAT_BAO_CAO`) | `chi_huy` | Có | POL-006 | người duyệt |
-| Cấp hoặc đổi tài khoản và vai trò (GĐ1) | `quan_tri`, theo Câu hỏi 2; cần loại hành động mới nếu phát sinh | Theo plan | Luật mới nếu cần | người cấp, tài khoản, vai trò mới |
+| Cấp hoặc đổi tài khoản và vai trò (GĐ1) | `quan_tri` (làm rõ 2, 3), bằng lệnh dòng lệnh trên máy chủ, không qua giao diện lập trình | Không; người chạy lệnh chính là bên quyết | Không áp dụng (không có điểm vào mạng) | `AUTH:TAI_KHOAN` gồm người cấp, mã tài khoản, vai trò mới |
 
 ## Hành vi theo chế độ vận hành
 
@@ -257,6 +275,9 @@ Tính năng không dùng LLM.
 
 - F12 — Giao diện bàn trực (nơi chọn danh tính demo)
 - F13 — Phê duyệt điều động
+- F18 — Policy Guardian (POL-001, POL-005 giới hạn vai ở GĐ0)
+- F02 — Nhật ký chuỗi băm (bản ghi từ chối, xác thực lại)
+- F04 — Trình phát lại (điều khiển phát lại đòi `quan_tri`)
 - Cung cấp nền cho F15 (đội trưởng đúng đội), F17 (người duyệt báo cáo), F19 (người đổi chế độ)
 
 ## Ngoài phạm vi
@@ -264,7 +285,7 @@ Tính năng không dùng LLM.
 - Hệ thống định danh đầy đủ, xác thực nhiều yếu tố và vai trò theo Nghị định 200/2025 (GĐ2+).
 - Kiểm toán mọi lần đọc dữ liệu cá nhân (GĐ2+).
 - Giới hạn tần suất cổng người dân (F05).
-- Màn hình quản trị tài khoản (GĐ2+, xem Câu hỏi 3).
+- Màn hình quản trị tài khoản (GĐ2+, xem làm rõ 3).
 
 ## Giả định (Assumptions)
 
@@ -273,32 +294,31 @@ Tính năng không dùng LLM.
 - Ở GĐ1 chỉ yêu cầu đăng nhập cơ bản chạy được khi không có mạng.
 - Phạm vi theo xã dựa vào danh sách xã và tên địa bàn sẵn có; không cần thêm bản đồ hành chính mới.
 - Tiêu chí chấp nhận gốc của F26 trong `docs/FEATURES.md` được dùng nguyên (AC-F26-01 đến AC-F26-03); chỉ được bổ sung.
-- Cổng Constitution Check dự kiến cần trả lời ở plan: CC-01, CC-05, CC-06, CC-07, CC-08, CC-09 (nếu thêm thư viện băm mật khẩu hay phiên), CC-11, CC-12.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
-Đối chiếu bằng cách đọc mã, đọc các kiểm thử phân quyền hiện có và gọi thử các điểm vào qua giao diện lập trình trên `feat/khung-du-an`. Cột "Việc còn lại" sẽ trỏ tới mã việc trong `tasks.md` khi lập tasks (sau khi spec được duyệt).
+Đối chiếu bằng cách đọc mã, đọc các kiểm thử phân quyền hiện có và gọi thử các điểm vào qua giao diện lập trình trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F26-01 | Đạt | `backend/tests/test_api.py::test_actions_need_identity_and_role` (cán bộ trực bị 403, chỉ huy được 200); `backend/tests/policy/test_pol_004_dispatch_approval.py` | — |
-| AC-F26-02 | Chưa | `backend/src/cuunan/api/deps.py:27` (danh tính chỉ có mã và vai trò, chưa có xã phụ trách) | Thuộc tính xã phụ trách và lọc theo phạm vi (GĐ1, việc trong tasks.md) |
-| AC-F26-03 | Một phần | `backend/tests/test_api.py::test_actions_need_identity_and_role` (người đề xuất ghi dưới dạng mã người và vai trò) | Kiểm thử quét mọi bản ghi do thao tác người (việc trong tasks.md) |
-| AC-F26-04 | Chưa | `backend/src/cuunan/service/center.py:117,734` (chỉ hai thao tác kiểm vai trò: duyệt điều động và cập nhật đội) | Bảng ma trận và kiểm thử mọi ô (việc trong tasks.md) |
-| AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | Nêu rõ vai trò cần có ở mọi thao tác và có kiểm thử (việc trong tasks.md) |
-| AC-F26-06 | Chưa | — | Kiểm thử khẳng định tác nhân đúng loại (việc trong tasks.md) |
-| AC-F26-07 | Chưa | — | Kiểm thử quét nhật ký S1 (việc trong tasks.md) |
-| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | Chờ Câu hỏi 1 (việc trong tasks.md) |
-| AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | Kiểm thử riêng cho tra cứu theo mã phiếu (việc trong tasks.md) |
-| AC-F26-10 | Chưa | `backend/src/cuunan/api/main.py:278,288` (bắt đầu và dừng phát lại không đòi danh tính) | Việc trong tasks.md |
-| AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | Liên quan F15 (việc trong tasks.md) |
-| AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | Kiểm vai trò trước chính sách (việc trong tasks.md) |
-| AC-F26-13 | Chưa | — | Chờ Câu hỏi 2 (việc trong tasks.md) |
-| AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | Việc trong tasks.md |
-| AC-F26-15 | Chưa | `backend/src/cuunan/api/deps.py:27-38` (vai trò lấy từ giá trị người gọi gửi kèm) | GĐ1 (việc trong tasks.md) |
-| AC-F26-16 | Chưa | — | GĐ1 |
-| AC-F26-17 | Chưa | — | GĐ1 |
-| AC-F26-18 | Chưa | — | GĐ1 |
+| AC-F26-02 | Chưa | `backend/src/cuunan/api/deps.py:27` (danh tính chỉ có mã và vai trò, chưa có xã phụ trách) | T016, T022 (GĐ1) |
+| AC-F26-03 | Một phần | `backend/tests/test_api.py::test_actions_need_identity_and_role` (người đề xuất ghi dưới dạng mã người và vai trò) | T005: quét mọi bản ghi do thao tác người |
+| AC-F26-04 | Chưa | `backend/src/cuunan/service/center.py:117,734` (chỉ hai thao tác kiểm vai trò: duyệt điều động và cập nhật đội) | T001 khóa các ô đang đúng (GĐ0); T002, T003, T004 cho mọi ô (GĐ1) |
+| AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | T002, T003 (GĐ1) |
+| AC-F26-06 | Chưa | — | T005 |
+| AC-F26-07 | Chưa | — | T005 |
+| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện ở F12-T059 |
+| AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
+| AC-F26-10 | Chưa | `backend/src/cuunan/api/main.py:278,288` (bắt đầu và dừng phát lại không đòi danh tính) | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
+| AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
+| AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
+| AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |
+| AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | T012, T014 (GĐ1) |
+| AC-F26-15 | Chưa | `backend/src/cuunan/api/deps.py:27-38` (vai trò lấy từ giá trị người gọi gửi kèm) | T015, T020 (GĐ1) |
+| AC-F26-16 | Chưa | — | T017, T023 (GĐ1) |
+| AC-F26-17 | Chưa | — | T015, T018, T020, T024 (GĐ1) |
+| AC-F26-18 | Chưa | — | T015, T020 (GĐ1) |
 
 ### Đối chiếu chi tiết
 
