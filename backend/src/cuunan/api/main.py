@@ -130,6 +130,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "teams": len(center.store.teams),
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
+        "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
         "flood_layer": center.flood.version,
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
     }
@@ -324,19 +325,48 @@ def replay_stop(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ luồng sự kiện
+SSE_POLL_S = 0.5  # chu kỳ đọc bộ đệm sự kiện của mỗi luồng SSE
+
+
+def _sse(kind: str, data: dict[str, Any], seq: int | None = None) -> dict[str, str]:
+    msg = {"event": kind, "data": json.dumps(data, ensure_ascii=False, default=str)}
+    if seq is not None:
+        msg["id"] = str(seq)
+    return msg
+
+
 @app.get("/api/events")
-async def events(request: Request, center: CenterDep, since: int = 0) -> EventSourceResponse:
+async def events(
+    request: Request,
+    center: CenterDep,
+    since: int = Query(0, ge=0),
+    boot_id: str | None = Query(None, max_length=64),
+) -> EventSourceResponse:
+    """Luồng sự kiện SSE, tự phục hồi (hợp đồng C1).
+
+    Mỗi lần nối, sự kiện đầu tiên là ``stream.hello`` (không có id) với ``{"boot_id", "last_seq"}``. Khi ``since``
+    không thuộc thế hệ dữ liệu hiện tại (backend đã khởi động lại, dữ liệu demo đã làm mới, sự kiện đã rơi khỏi bộ
+    đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
+    ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
+    liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+    """
+    store = center.store
+
     async def gen() -> AsyncIterator[dict[str, str]]:
+        batch = store.stream(since, boot_id)
+        yield _sse("stream.hello", {"boot_id": batch.boot_id, "last_seq": batch.last_seq})
         seq = since
-        while not await request.is_disconnected():
-            for ev in center.store.events_since(seq):
+        while True:
+            if batch.reset:
+                yield _sse("stream.reset", {"boot_id": batch.boot_id, "last_seq": batch.last_seq})
+                seq = 0
+            for ev in batch.events:
                 seq = ev.seq
-                yield {
-                    "id": str(ev.seq),
-                    "event": ev.kind,
-                    "data": json.dumps(ev.data, ensure_ascii=False, default=str),
-                }
-            await asyncio.sleep(0.5)
+                yield _sse(ev.kind, ev.data, ev.seq)
+            await asyncio.sleep(SSE_POLL_S)
+            if await request.is_disconnected():
+                return
+            batch = store.stream(seq, batch.boot_id)
 
     return EventSourceResponse(gen(), ping=15)
 
