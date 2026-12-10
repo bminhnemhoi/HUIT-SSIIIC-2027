@@ -169,7 +169,8 @@ với đặc tả đã công bố.
    chờ; đối tác khác và bàn trực xã không bị ảnh hưởng; lần vượt vào sổ lời gọi.
 5. **AC-F36-18** — **Given** sổ lời gọi, **When** kiểm, **Then** mọi lời gọi (được phép hay bị từ chối) có đúng một dòng gồm đối tác, mã
    khóa, điểm gọi, phạm vi, mã kết quả, mã băm của tập trường đã trả; chuỗi nối liền và đầu chuỗi đã neo vào nhật ký quyết định; sửa một
-   dòng thì kiểm báo đúng dòng đó.
+   dòng thì kiểm báo đúng dòng đó; dòng sổ PHẢI ghi thành công trước khi gửi mã trạng thái và thân; khi kho ghi sổ thất bại, phản hồi đầu
+   tiên phía máy khách là 503 và thân không có dữ liệu đối tác.
 6. **AC-F36-19** — **Given** giao diện lập trình cho đối tác, **When** tải đặc tả, **Then** có đặc tả công khai theo phiên bản; đặc tả sinh
    từ mã khớp đặc tả đã công bố; mọi lỗi trả về theo một khuôn có mã lỗi máy đọc được và câu tiếng Việt.
 7. **AC-F36-20** — **Given** một đối tác bị tạm dừng, bị thu hồi, hay thỏa thuận đã hết hạn, **When** đối tác gọi bằng mã còn hạn, **Then**
@@ -384,7 +385,8 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 - **FR-008** [GĐ2+]: Hệ thống PHẢI giới hạn tốc độ theo từng đối tác và phạm vi, không để một đối tác làm chậm đối tác khác hay bàn trực
   (AC-F36-17).
 - **FR-009** [GĐ2+]: Mọi lời gọi của đối tác PHẢI có đúng một dòng trong sổ lời gọi chỉ ghi thêm, nối chuỗi băm, neo đầu chuỗi vào nhật ký
-  quyết định hằng ngày và khi xuất; lời gọi bị từ chối PHẢI có thêm bản ghi từ chối trong nhật ký quyết định (AC-F36-03, AC-F36-18).
+  quyết định hằng ngày và khi xuất; lời gọi bị từ chối PHẢI có thêm bản ghi từ chối trong nhật ký quyết định (AC-F36-03, AC-F36-18). Dòng sổ PHẢI ghi xong trước khi gửi mã
+  trạng thái và thân; ghi lỗi thì trả 503 và không trả dữ liệu của đối tác.
 - **FR-010** [GĐ2+]: Hệ thống PHẢI công bố đặc tả giao diện cho đối tác theo phiên bản, kiểm đặc tả sinh từ mã khớp đặc tả đã công bố, và trả
   lỗi theo một khuôn có mã máy đọc được và câu tiếng Việt (AC-F36-19).
 - **FR-011** [GĐ2+]: Tạm dừng, thu hồi đối tác hay khóa, và hết hạn thỏa thuận PHẢI có hiệu lực với mọi mã đang dùng trong thời hạn mục tiêu

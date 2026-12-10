@@ -78,8 +78,10 @@ Lỗi 401 và 403 (trừ `RATE_LIMITED`) ghi `AUTH:TU_CHOI` với `reason` theo 
 ## 4. Giới hạn tốc độ, sổ lời gọi, đặc tả
 
 - 429 có `Retry-After` (giây) và `RateLimit-Policy`, `RateLimit`; thùng thẻ theo (đối tác, phạm vi); lần vượt chỉ ghi sổ lời gọi.
-- Mỗi yêu cầu, kể cả bị từ chối ở bước 1 của mục 1, ghi đúng một dòng `PartnerCallRecord` sau khi trả lời; ghi lỗi thì trả 503 và không trả
-  dữ liệu (không có trả lời nào không có dòng sổ).
+- Mỗi yêu cầu, kể cả bị từ chối ở bước 1 của mục 1, ghi đúng một dòng `PartnerCallRecord` sau khi dựng xong trả lời và TRƯỚC khi gửi mã
+  trạng thái cùng thân: đã gửi mã 200 thì không đổi lại thành 503 được. Ghi lỗi thì trả 503 và không trả dữ liệu (không có trả lời nào
+  không có dòng sổ). Ca hồi quy `test_call_log_write_failure_returns_503` giả lập kho ghi sổ thất bại và kiểm từ phía máy khách rằng phản
+  hồi đầu tiên là 503, thân không có dữ liệu đối tác.
 - Đặc tả: `cuunan-interop openapi > docs/lien-thong/openapi-interop-v1.json`; kiểm thử so tệp đã commit với bản sinh ra; đổi không tương thích
   thì lên `/interop/v2`, bản cũ trả tiêu đề `Deprecation` và `Sunset` ít nhất 90 ngày `[Mục tiêu]`.
 
