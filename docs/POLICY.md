@@ -42,4 +42,4 @@ luật ở trên.
 | POL-008 | Xác nhận chỉ khi gọi lại thành công | Giữ chỗ: spec F18 (`specs/018-policy-guardian/contracts/rule-module.md`), GĐ0 |
 | POL-009 | Không hứa giờ đến trước khi đội lên đường | Giữ chỗ: spec F18, GĐ0 |
 | POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Giữ chỗ: spec F18, GĐ1 |
-| POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` (trước ngày 10/12/2026 mang mã POL-007 trên nhánh `fix/gd0-an-toan`) |
+| POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` |
