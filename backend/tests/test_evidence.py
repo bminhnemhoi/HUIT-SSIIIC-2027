@@ -249,3 +249,16 @@ def test_report_evidence_marks_reshare():
     inc = new_incident(_req("a"))
     [report, *_] = evidence_for_report(inc, req, FloodLayer([], "test"), T0)
     assert "chia sẻ lại, không tính là nguồn độc lập" in report.detail
+
+
+def test_synthetic_flood_zone_labelled_and_not_counted(center):
+    """AC-F10-05: tin không dấu rơi vào vùng ngập tổng hợp của conftest (Z-TEST-1): bằng chứng vùng ngập có nhãn
+    minh họa bằng tiếng Việt, không tính vào C, thành phần khớp hiểm họa bằng 0."""
+    r = center.ingest("nuoc len toi mai roi, nha o thon My Xuan, Hoa Thinh, Tay Hoa co 3 nguoi", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    [zone] = [e for e in inc.evidence if e.type == EvidenceType.VUNG_NGAP]
+    assert zone.illustrative
+    assert "minh họa" in zone.source
+    assert "dữ liệu tổng hợp" in zone.source
+    assert zone.weight == 0
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0

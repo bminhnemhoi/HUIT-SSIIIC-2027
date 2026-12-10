@@ -180,3 +180,20 @@ def test_s1_ledger_times_stay_inside_the_scenario_window():
     assert times == sorted(times), "thời điểm trong nhật ký đi lùi"
     assert entries[-1].action == "POLICY:CHAN"
     assert center.ledger.verify()
+
+
+# --- F10 T005 (AC-F10-05, AC-F10-06): lớp ngập tổng hợp của S1 không cộng điểm cho sự vụ nào.
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_no_credit_from_synthetic_flood_layer():
+    center, _info = _s1_rules_replay()
+    flood_evidence = [
+        (inc.incident_id, e)
+        for inc in center.store.incidents.values()
+        for e in inc.evidence
+        if e.type.value == "vung_ngap"
+    ]
+    assert flood_evidence, "S1 phải có sự vụ nằm trong lớp ngập minh họa, nếu không phép kiểm này vô nghĩa"
+    assert all(e.illustrative and e.weight == 0 for _, e in flood_evidence)
+    triage_rows = [e for e in center.ledger if e.action == "TRIAGE"]
+    assert triage_rows
+    assert all(e.payload["credibility_parts"]["khop_hiem_hoa"] == 0.0 for e in triage_rows)

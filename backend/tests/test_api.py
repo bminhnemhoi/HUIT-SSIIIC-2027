@@ -357,3 +357,40 @@ def test_incident_view_has_precision_and_plus_code(client):
     unknown = client.post("/api/messages", json={"text": "cuu voi nuoc len nhanh qua"}).json()
     loc = client.get(f"/api/incidents/{unknown['incident_id']}").json()["location"]
     assert (loc["lat"], loc["uncertainty_m"], loc["precise"], loc["plus_code"]) == (None, None, False, None)
+
+
+# --- F10 T007, T009 (AC-F10-07, AC-F10-08): nhãn xác minh có mặt ở hàng đợi và chi tiết, trong mọi bước xử lý.
+LOW_BATTERY = (
+    "Cuu voi. 2 me con dang ngoi tren mai nha, nuoc ngap het nha roi. Hoa Thinh gan cho. Dt con 5% pin"
+)
+
+
+def test_queue_marks_unverified_life_case(client):
+    iid = client.post("/api/messages", json={"text": LOW_BATTERY}).json()["incident_id"]
+    row = next(i for i in client.get("/api/incidents").json() if i["incident_id"] == iid)
+    assert row["priority"] == "P1"
+    assert row["verification"] == "chua_xac_minh"
+    assert row["verification_vi"] == "chưa xác minh"
+    assert client.get(f"/api/incidents/{iid}").json()["verification"] == "chua_xac_minh"
+
+
+def test_verification_mark_after_confirmed_callback(client):
+    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    r = client.post(
+        f"/api/incidents/{iid}/callback", json={"result": "xac_nhan", "note": "còn kẹt"}, headers=TRUC
+    )
+    assert r.status_code == 200
+    assert r.json()["verification"] == "da_xac_minh"
+    assert r.json()["verification_vi"] == "đã xác minh bằng gọi lại"
+    plan = client.post("/api/dispatch/propose", headers=TRUC).json()
+    client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
+    after = client.get(f"/api/incidents/{iid}").json()
+    assert after["state"] == "ASSIGNED"
+    assert after["verification"] == "da_xac_minh"  # nhãn giữ qua các bước xử lý sau
+    wrong_call = client.post(
+        f"/api/incidents/{iid}/callback", json={"result": "sai_thong_tin", "note": "báo nhầm"}, headers=TRUC
+    )
+    assert wrong_call.status_code == 200
+    wrong = client.get(f"/api/incidents/{iid}").json()
+    assert wrong["verification"] == "goi_lai_bao_sai"
+    assert wrong["verification_vi"] == "gọi lại báo sai thông tin"

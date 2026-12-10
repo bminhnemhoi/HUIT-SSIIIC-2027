@@ -12,6 +12,8 @@ from cuunan.domain.enums import (
     SenderKind,
     Vulnerable,
 )
+from cuunan.domain.models import RawMessage
+from cuunan.fusion.evidence import W_CALLBACK, VerificationStatus, verification_status
 from cuunan.nlp.normalize import fold
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision, ReviewDecision
@@ -734,3 +736,48 @@ def test_flag_visible_and_changes_nothing(settings, center, clock):
     view_b = incident_view(center.incident(b), detail=True)
     assert center.incident(b).ticket_code in str(view_a.get("possible_duplicates"))
     assert center.incident(a).ticket_code in str(view_b.get("possible_duplicates"))
+
+
+# --- F10 T013, T014 (AC-F10-03, AC-F10-09): gọi lại trước và sau bước xếp mức.
+def test_callback_before_triage_confirms(center, operator):
+    """Gọi lại đến trước bước xếp mức (dựng bằng hai bước đầu của luồng tiếp nhận): sự vụ đi UNCONFIRMED → CONFIRMED,
+    có bản ghi CALLBACK và bản ghi chuyển trạng thái đều mang mã người gọi."""
+    # Ngoại lệ có chủ ý so với AGENTS.md mục 4 (đi qua supervisor): luồng thật xếp mức ngay sau khi gộp nên không có
+    # đường công khai nào dừng giữa gộp và xếp mức; ca UNCONFIRMED → CONFIRMED chỉ dựng được bằng hai bước đầu.
+    msg = RawMessage(channel=Channel.ZALO, received_at=center.now(), text=MSG_B)
+    center.store.messages[msg.msg_id] = msg
+    center.step_extract(msg.msg_id)
+    with center.store.lock:
+        incident_id = center.step_fuse(msg.msg_id)["incident_id"]
+    assert center.incident(incident_id).state == S.UNCONFIRMED
+
+    mark = len(list(center.ledger))
+    center.record_callback(incident_id, CallbackResult.XAC_NHAN, "còn kẹt", operator)
+    entries = list(center.ledger)[mark:]
+    callbacks = [e for e in entries if e.action == "CALLBACK"]
+    assert [(e.actor_kind.value, e.actor_id) for e in callbacks] == [("human", operator.actor_id)]
+    confirm = [e for e in entries if e.action == "STATE:UNCONFIRMED->CONFIRMED"]
+    assert [(e.actor_kind.value, e.actor_id) for e in confirm] == [("human", operator.actor_id)]
+
+
+def test_callback_on_triaged_marks_verified_without_transition(center, operator):
+    """Luồng thật xếp mức ngay sau khi gộp nên cuộc gọi lại gặp sự vụ đã ở TRIAGED: C tăng đúng phần gọi lại, mức
+    không hạ, đúng một bản ghi CALLBACK mang mã người gọi, không chuyển trạng thái nào, nhãn thành đã xác minh."""
+    r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    before = center.incident(r.incident_id)
+    assert before.state == S.TRIAGED
+    assert before.triage is not None
+    c_before, priority_before = before.credibility, before.triage.category
+
+    mark = len(list(center.ledger))
+    center.record_callback(r.incident_id, CallbackResult.XAC_NHAN, "còn kẹt", operator)
+    after = center.incident(r.incident_id)
+    entries = list(center.ledger)[mark:]
+
+    assert after.credibility == min(1.0, round(c_before + W_CALLBACK, 3))
+    assert after.triage is not None
+    assert after.triage.category == priority_before == Priority.P1
+    assert after.state == S.TRIAGED
+    assert [e.actor_id for e in entries if e.action == "CALLBACK"] == [operator.actor_id]
+    assert [e for e in entries if e.action.startswith("STATE:")] == []
+    assert verification_status(after) == VerificationStatus.DA_XAC_MINH
