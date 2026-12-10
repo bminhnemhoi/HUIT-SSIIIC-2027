@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 
 from cuunan.domain.enums import (
+    CallbackResult,
     Channel,
     EvidenceType,
     Hazard,
@@ -12,9 +13,17 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import EvidenceItem, ExtractedRequest, Incident, Location
+from cuunan.domain.models import (
+    ILLUSTRATIVE_FLOOD_VI,
+    OUT_OF_AREA_VI,
+    EvidenceItem,
+    ExtractedRequest,
+    Incident,
+    Location,
+)
+from cuunan.fusion import callback_evidence
 from cuunan.triage import triage
-from cuunan.triage.scoring import LIFE_RULES, WEIGHTS
+from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE, LIFE_RULES, WEIGHTS
 from tests.conftest import T0
 
 LOC = Location(
@@ -137,6 +146,60 @@ def test_lost_contact_with_elderly_in_flood_zone_is_p1():
     assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in d.rule_hits
 
 
+def _zone(*, illustrative: bool) -> EvidenceItem:
+    return EvidenceItem(
+        type=EvidenceType.VUNG_NGAP, detail="Z1", source="lớp ngập", at=T0, illustrative=illustrative
+    )
+
+
+def _lost_contact_elderly() -> Incident:
+    inc = _inc([Hazard.KHAC], [Vulnerable.NGUOI_GIA])
+    inc.requests[0] = inc.requests[0].model_copy(update={"contact_lost": True})
+    return inc
+
+
+def test_illustrative_zone_keeps_the_p1_floor_but_says_it_is_illustrative():
+    """Sàn P1 thà xếp thừa còn hơn bỏ sót, nên lớp minh họa vẫn được tính là dấu hiệu ở trong vùng nước.
+
+    Nhưng quyết định phải nói rõ căn cứ đó chỉ là dữ liệu tổng hợp và cần gọi lại xác minh.
+    """
+    inc = _lost_contact_elderly()
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert d.category == Priority.P1
+    assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in d.rule_hits
+    assert ILLUSTRATIVE_ZONE_RULE in d.rule_hits
+    assert not ILLUSTRATIVE_ZONE_RULE.startswith("R_TINH_MANG")  # không tự thành căn cứ P1
+    assert ILLUSTRATIVE_FLOOD_VI in d.rationale_vi
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_observed_zone_needs_no_illustrative_note():
+    inc = _lost_contact_elderly()
+    inc.evidence.append(_zone(illustrative=False))
+    d = _run(inc)
+    assert d.category == Priority.P1
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
+    assert ILLUSTRATIVE_FLOOD_VI not in d.rationale_vi
+
+
+def test_illustrative_note_only_when_a_rule_depends_on_the_zone():
+    inc = _inc([Hazard.NUOC_DANG], [Vulnerable.NAM_LIET], WaterTrend.DANG_LEN)  # tin tự nói đang ở trong nước
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert "R_TINH_MANG_KHONG_TU_DI_CHUYEN" in d.rule_hits
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
+    assert ILLUSTRATIVE_FLOOD_VI not in d.rationale_vi
+
+
+def test_illustrative_zone_alone_fires_no_rule_without_a_life_signal():
+    inc = _inc([Hazard.KHAC])
+    inc.evidence.append(_zone(illustrative=True))
+    d = _run(inc)
+    assert d.category != Priority.P1
+    assert ILLUSTRATIVE_ZONE_RULE not in d.rule_hits
+
+
 def test_receding_water_is_not_exposure():
     inc = _inc([Hazard.NUOC_DANG], [Vulnerable.NAM_LIET], WaterTrend.DANG_RUT)
     assert "R_TINH_MANG_KHONG_TU_DI_CHUYEN" not in _run(inc).rule_hits
@@ -184,6 +247,23 @@ def test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification():
     assert len(d.rationale_vi) <= 800
 
 
+def test_out_of_area_line_comes_before_the_parallel_verification_line():
+    """Gộp #46 với #27: lý do bị cắt ở 800 ký tự, nên dòng ngoài địa bàn (C2 của #46) đứng trước dòng "xác minh song
+    song" (#27) và cả hai còn nguyên trong lý do."""
+    inc = _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], [Vulnerable.NGUOI_GIA], WaterTrend.DANG_LEN, cred=0.05)
+    inc.location = Location(
+        lat=21.0285, lon=105.8542, resolution=LocationResolution.TOA_DO, confidence=0.9, in_area=False
+    )
+    d = triage(inc, T0, abstain_below_confidence=0.5)
+    assert d.category == Priority.P1
+    assert "R_NGOAI_DIA_BAN" in d.rule_hits
+    text = d.rationale_vi
+    assert OUT_OF_AREA_VI in text
+    assert "xác minh song song" in text
+    assert text.index(OUT_OF_AREA_VI) < text.index("xác minh song song")
+    assert len(text) <= 800
+
+
 def test_normal_credibility_p1_has_no_parallel_verification_note():
     d = triage(
         _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.6),
@@ -192,6 +272,108 @@ def test_normal_credibility_p1_has_no_parallel_verification_note():
     )
     assert d.category == Priority.P1
     assert "xác minh song song" not in d.rationale_vi
+
+
+# ---- dò thử tin gõ trực tiếp (10/12/2026)
+
+
+def _flagged(inc: Incident, **kw) -> Incident:
+    inc.requests[0] = inc.requests[0].model_copy(update=kw)
+    return inc
+
+
+def test_partly_safe_message_with_a_life_signal_is_p1_and_shows_the_safe_clause():
+    """ "Hàng xóm đã an toàn nhưng nhà tôi còn 3 người trên mái": P1, người trực vẫn thấy câu "đã an toàn"."""
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN), partly_safe=True))
+    assert d.category == Priority.P1
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_partly_safe_message_without_a_life_rule_goes_to_a_human():
+    d = _run(_flagged(_inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN), partly_safe=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+
+
+def test_safe_report_that_also_names_a_life_danger_goes_to_a_human_not_p3():
+    """ "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi": không biết ai còn kẹt, người trực gọi lại; không tự P3."""
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], safe=True), partly_safe=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert not [code for code in d.rule_hits if code.startswith("R_TINH_MANG")]
+    assert "nguy hiểm tính mạng" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    ("hazards", "trend"),
+    [([Hazard.KHAC], WaterTrend.KHONG_RO), ([Hazard.NUOC_DANG], WaterTrend.DANG_LEN)],
+)
+def test_cry_for_help_without_a_recognised_danger_is_never_auto_p2_or_p3(hazards, trend):
+    """ "cứu với Hòa Thịnh" từng ra P3 tự động, còn "cứu" (không có xã) thì tới người: thêm địa danh không được làm hạ."""
+    d = _run(_flagged(_inc(hazards, [Vulnerable.TRE_EM], trend=trend), asks_for_help=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_KEU_CUU" in d.rule_hits
+    assert "kêu cứu" in d.rationale_vi
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_cry_for_help_with_a_life_signal_stays_p1():
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), asks_for_help=True))
+    assert d.category == Priority.P1
+    assert not d.abstained
+
+
+def test_cry_for_help_in_a_safe_report_does_not_reopen_it():
+    d = _run(_flagged(_inc([Hazard.KHAC]), asks_for_help=True, says_already_safe=True))
+    assert d.category == Priority.P3
+
+
+# --- Gộp #46 với #27 (F10 T017): "chưa liên lạc được" không xóa lần xác nhận khỏi C, nhưng ca không có luật tính mạng
+# mà bỏ lần xác nhận thì C dưới ngưỡng vẫn về người trực, như trước khi gộp.
+def _called(inc: Incident, *results: CallbackResult) -> Incident:
+    inc.evidence = [
+        callback_evidence(r, "truc-xa", "", T0 + timedelta(minutes=10 * (k + 1)))
+        for k, r in enumerate(results)
+    ]
+    return inc
+
+
+def test_unreachable_after_confirmation_sends_a_weak_case_back_to_a_human():
+    weak = _called(
+        _inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.5),
+        CallbackResult.XAC_NHAN,
+        CallbackResult.CHUA_LIEN_LAC_DUOC,
+    )
+    d = _run(weak)
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "không liên lạc được" in d.rationale_vi
+    confirmed = _called(
+        _inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.5), CallbackResult.XAC_NHAN
+    )
+    assert not _run(confirmed).abstained
+
+
+def test_unreachable_after_confirmation_keeps_a_case_with_other_evidence():
+    strong = _called(
+        _inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.8),
+        CallbackResult.XAC_NHAN,
+        CallbackResult.CHUA_LIEN_LAC_DUOC,
+    )
+    assert not _run(strong).abstained  # bỏ lần xác nhận C vẫn 0,5: trước khi gộp cũng không về người trực
+
+
+def test_unreachable_after_confirmation_never_touches_p1():
+    life = _called(
+        _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN, cred=0.5),
+        CallbackResult.XAC_NHAN,
+        CallbackResult.CHUA_LIEN_LAC_DUOC,
+    )
+    assert _run(life).category == Priority.P1
 
 
 # --- F11 T004 (khóa hành vi, toàn luồng OFFLINE): trẻ sơ sinh, cả nhà trên nóc khi trời tối.

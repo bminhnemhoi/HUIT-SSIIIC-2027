@@ -5,13 +5,15 @@ Không bao giờ đặt khóa bí mật trực tiếp trong mã. Mẫu biến: b
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -69,6 +71,7 @@ class Settings(BaseSettings):
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
+    tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
 
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
@@ -76,6 +79,48 @@ class Settings(BaseSettings):
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
+
+    # --- API (``cuunan-api``): nơi lắng nghe và các origin web được gọi API. Mặc định chỉ chính máy này. Demo có
+    # điện thoại cùng mạng LAN: CUUNAN_API_HOST=0.0.0.0 và thêm origin web theo IP LAN vào CUUNAN_CORS_ORIGINS
+    # (backend/README.md, mục "Demo trong mạng LAN").
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=1, le=65535)
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+
+    @model_validator(mode="after")
+    def _flag_threshold_below_merge_threshold(self) -> Settings:
+        """Ngưỡng cờ "có thể trùng" phải ≤ ngưỡng gộp: sai thì báo lỗi cấu hình ngay lúc đọc, thay vì ValueError của bộ
+        gộp lúc khởi động hay lúc làm mới dữ liệu demo."""
+        if self.dedup_flag_threshold > self.dedup_text_threshold:
+            raise ValueError(
+                f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
+                f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_origins(cls, value: object) -> object:
+        """Danh sách phân cách bằng dấu phẩy (hoặc JSON). Bỏ khoảng trắng và dấu ``/`` cuối; không nhận ``*``.
+
+        API chưa có xác thực thật, nên ``*`` cho mọi trang web người trực đang mở gọi được API; origin sai dạng
+        thì trình duyệt lặng lẽ chặn. Cả hai đều báo lỗi ngay lúc khởi động.
+        """
+        if isinstance(value, str):
+            value = json.loads(value) if value.lstrip().startswith("[") else value.split(",")
+        if not isinstance(value, list | tuple):
+            return value
+        origins = [str(o).strip().rstrip("/") for o in value if str(o).strip()]
+        for origin in origins:
+            parts = urlsplit(origin)
+            if parts.scheme not in {"http", "https"} or not parts.netloc or parts.path or parts.query:
+                raise ValueError(
+                    f"CUUNAN_CORS_ORIGINS: '{origin}' không phải origin dạng http://<máy>:<cổng> "
+                    "(không nhận '*'; ví dụ http://192.168.1.10:3000)"
+                )
+        return origins
 
 
 @lru_cache

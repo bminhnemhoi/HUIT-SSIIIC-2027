@@ -66,6 +66,63 @@ def test_raw_phone_never_stored_outside_vault(center):
     assert "0900000123" in center.vault._data.values()
 
 
+# Ký tự định dạng vô hình (Unicode Cf) mà Zalo, Facebook hay bộ gõ chèn vào giữa các chữ số khi dán
+INVISIBLE = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]
+# Ký tự máy bỏ qua khi hiển thị nhưng không thuộc Cf (Default_Ignorable_Code_Point): dấu nối tổ hợp, ký tự lấp chỗ
+# tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể tiếng Mông Cổ và của emoji
+IGNORABLE = [
+    "\u034f",
+    "\u115f",
+    "\u1160",
+    "\u17b4",
+    "\u180b",
+    "\u3164",
+    "\ufe00",
+    "\ufe0f",
+    "\uffa0",
+    "\U000e0100",
+]
+# Ký tự nhìn như khoảng trống hay khung số: chữ nổi trống (U+2800), khung phím số của emoji (U+20E3)
+BLANK_SEPARATORS = ["\u2800", "\u20e3"]
+
+
+def _digits(text: str) -> str:
+    return "".join(ch for ch in text if ch.isdigit())
+
+
+@pytest.mark.parametrize("mark", INVISIBLE + IGNORABLE + BLANK_SEPARATORS)
+def test_phone_split_by_an_invisible_character_is_still_masked(center, mark):
+    text = f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900{mark}000123 nha"
+    r = center.ingest(text, Channel.ZALO)
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT]" in t and mark not in t for t in stored)  # bản lưu: đã che, không còn ký tự vô hình
+    assert all("000123" not in t for t in stored)
+    assert all("000123" not in e.model_dump_json() for e in center.ledger)
+    assert "0900000123" in center.vault._data.values()
+    inc = center.incident(r.incident_id)
+    assert inc.requests[0].contact_ref == center.vault.store("0900000123")  # gộp trùng theo SĐT vẫn nhận ra
+
+
+def test_phone_typed_as_keycap_emoji_digits_is_still_masked(center):
+    """Số gõ bằng emoji phím số ("0️⃣9️⃣0️⃣…": chữ số + U+FE0F + U+20E3) vẫn là SĐT, phải vào kho PII."""
+    keycaps = "".join(f"{d}\ufe0f\u20e3" for d in "0900000123")
+    r = center.ingest(
+        f"Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi {keycaps} nha", Channel.ZALO
+    )
+    stored = [m.text for m in center.store.messages.values()]
+    assert all("[SĐT] nha" in t and _digits(t) == "" for t in stored)
+    assert all("000123" not in _digits(e.model_dump_json()) for e in center.ledger)
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000123")
+
+
+def test_phone_field_with_an_invisible_character_keeps_the_real_number(center):
+    r = center.ingest(
+        "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.WEB, phone="0900\u200b000124"
+    )
+    assert "0900000124" in center.vault._data.values()
+    assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000124")
+
+
 def test_unlocated_life_case_is_need_info_but_still_p1(center):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     assert r.state == "NEED_INFO"
@@ -122,14 +179,33 @@ def test_callback_confirms_then_safe_resolves(center, operator):
     assert center.incident(r.incident_id).state == S.RESOLVED
 
 
-def test_tick_raises_p1_alert_and_stale(center, clock):
+def test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued(center, clock):
+    """I4 cảnh báo P1 quá hạn; I5 không đưa P1 sang STALE (STALE rời hàng chờ điều đội)."""
     r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P1.value
     clock.advance(minutes=45)
     assert r.incident_id in center.tick()
     clock.advance(hours=7)
     center.tick()
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert center.ticket_status(r.ticket_code)["status_vi"] == "Đang chờ điều đội"
+
+
+RELATIVE_P2 = (
+    "Nhà bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
+    " Em ở Sài Gòn không về được"
+)
+
+
+def test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen(center, clock):
+    r = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert r.priority == Priority.P2.value
+    sent = len(center.store.outbox)
+    clock.advance(hours=7)
+    center.tick()
     assert center.incident(r.incident_id).state == S.STALE
     assert center.ticket_status(r.ticket_code)["status_vi"].startswith("Cần xác nhận")
+    assert [m.template_id for m in center.store.outbox[sent:]] == ["CON_NGUY_HIEM"]
 
 
 def test_ledger_has_one_entry_per_transition(center):
@@ -145,15 +221,13 @@ def test_ledger_has_one_entry_per_transition(center):
 
 # --- F18 T011 (AC-F18-06, phần cổng): khi xếp lại mà hệ thống tính ra mức thấp hơn P1, đề nghị hạ mức của hệ thống
 # phải đi qua cổng chính sách và bị POL-001 chặn (có bản ghi), mức giữ P1, trạng thái không đổi để sự vụ còn trong
-# hàng chờ điều động. Phần giữ sàn P1 là F01 T022, T023 (Vai B); nối cổng là F18 T016. Cả ba đang ở nhánh cục bộ
-# fix/gd0-an-toan chưa đẩy (specs/README.md mục 4.2), nên kiểm thử để xfail strict: tự báo đỏ khi nhánh đó gộp.
+# hàng chờ điều động. Đã sửa ở PR #46 (fix/gd0-an-toan: ``_hold_p1``, ``_block_system_downgrade`` trong
+# service/center.py), nên bỏ dấu xfail. Cùng kịch bản với test_p1_floor.py::
+# test_spec_scenarios_keep_p1_and_state_with_one_pol001_block[AC-F18-06]; giữ ở đây vì đi qua luật cùng số R3.
 RETRIAGE_FIRST = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
 RETRIAGE_SECOND = "nuoc dang rut roi nhung van con ket tren mai"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F01 T022, T023 và F18 T016 (nhánh fix/gd0-an-toan): hệ thống còn tự hạ P1"
-)
 def test_system_retriage_cannot_downgrade_p1(center, clock):
     first = center.ingest(RETRIAGE_FIRST, Channel.ZALO, phone="0900000456")
     inc = center.incident(first.incident_id)
@@ -374,21 +448,20 @@ def test_merge_with_falling_water_keeps_vulnerable_and_hazards(center, clock):
 
 
 def test_merge_with_falling_water_keeps_p1(center, clock):
-    # Xanh ngay: người già nằm liệt giữ luật tính mạng sau khi gộp. Ca không có nhóm dễ tổn thương vẫn tự hạ P1,
-    # xem test_system_retriage_cannot_downgrade_p1 (xfail, chờ F01 T022, T023).
+    # Người già nằm liệt giữ luật tính mạng sau khi gộp. Ca không có nhóm dễ tổn thương thì sàn P1 của #46 (D1) giữ P1,
+    # xem test_system_retriage_cannot_downgrade_p1 và test_retriage_never_lowers_system_p1.
     inc, _ = _p1_then_falling_water(center, clock)
     assert inc.triage is not None
     assert inc.triage.category == Priority.P1
 
 
 # --- F01 T021 (AC-F01-14): cùng số, cùng thôn; tin sau báo nước rút nhưng cả nhà vẫn kẹt. P1 của hệ thống phải giữ.
+# Đã sửa ở #46 (D1: _hold_p1, _block_system_downgrade), nên bỏ xfail. Khẳng định theo bản chốt D1: trạng thái giữ
+# nguyên, dòng TRIAGE ghi ``p1_held`` (không phải ``kept_p1_floor`` như bản nháp spec), đúng một POLICY:CHAN của POL-001.
 FLOOR_FIRST = "Cứu với nước lên tới mái rồi, cả nhà kẹt trên mái ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
 FLOOR_SECOND = "nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F01 T022, T023 (Vai B, nhánh fix/gd0-an-toan): _retriage chưa gọi keep_p1_floor"
-)
 def test_retriage_never_lowers_system_p1(center, clock):
     first = center.ingest(FLOOR_FIRST, Channel.ZALO, phone="0900000456")
     inc = center.incident(first.incident_id)
@@ -406,13 +479,21 @@ def test_retriage_never_lowers_system_p1(center, clock):
     assert inc.state == state_before
     assert "hệ thống đề xuất hạ mức, chờ người quyết" in inc.triage.rationale_vi.lower()
     triages = [e for e in center.ledger.for_incident(first.incident_id) if e.action == "TRIAGE"]
-    assert triages[-1].payload.get("kept_p1_floor") is True
+    held = triages[-1].payload.get("p1_held")
+    assert held is not None
+    assert held["recomputed"] != "P1"
     assert all(e.payload["category"] == "P1" for e in triages)
     assert not [
         e
         for e in center.ledger.for_incident(first.incident_id)
         if e.action == "PRIORITY_OVERRIDE" and e.actor_kind.value != "human"
     ]
+    blocks = [
+        e
+        for e in center.ledger.for_incident(first.incident_id)
+        if e.action == "POLICY:CHAN" and any(r["rule_id"] == "POL-001" for r in e.payload["rules"])
+    ]
+    assert len(blocks) == 1
 
 
 # --- F01 T007 (AC-F01-10, phần luồng): một đội, hai P1. Sự vụ thiếu đội ở lại TRIAGED kèm đúng một cảnh báo.
@@ -457,10 +538,7 @@ def _two_p1_then_propose(center):
     return plan, left
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F01 T009, T010 (Vai B, nhánh fix/gd0-an-toan): step_propose còn tự chuyển P1 thiếu đội sang ESCALATED",
-)
+# Đã sửa ở #46 (D2: ALERT:P1_KHONG_DU_DOI, hệ thống không tự đưa sự vụ vào ESCALATED), nên bỏ xfail.
 def test_p1_without_team_stays_triaged_with_one_alert(one_team_center):
     center = one_team_center
     _, left = _two_p1_then_propose(center)
@@ -474,23 +552,23 @@ def test_p1_without_team_stays_triaged_with_one_alert(one_team_center):
     ]
 
 
-# --- F01 T014 (AC-F01-12): ghim ngoài địa bàn, không có tên xã: lưu, có mã phiếu, gạt tọa độ, hỏi lại vị trí.
+# --- F01 T014 (AC-F01-12): ghim ngoài địa bàn, không có tên xã: lưu, có mã phiếu, hỏi lại vị trí, không điều đội.
+# Đã sửa ở #46 (hợp đồng C2, geo/area.py), nên bỏ xfail. Bản chốt khác bản nháp spec ở một điểm: tọa độ không bị gạt
+# mà được giữ, kèm ``in_area=False``, để người trực thấy ghim sai ở đâu (xem test_location_area.py).
 OUT_OF_AREA_PIN = "cuu voi nuoc len toi noc, ghim 10.7769, 106.7009"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F01 T016, T017 (Vai B, nhánh fix/gd0-an-toan): chưa kiểm vùng hoạt động khi tiếp nhận",
-)
 def test_out_of_area_pin_becomes_need_info(center):
     r = center.ingest(OUT_OF_AREA_PIN, Channel.ZALO, phone="0900000203")
     inc = center.incident(r.incident_id)
     assert inc.ticket_code
     assert inc.state == S.NEED_INFO
-    assert inc.location.lat is None
+    assert inc.location.in_area is False
+    assert not inc.location.usable
     assert "HOI_VI_TRI" in [m.template_id for m in center.store.outbox]
     plan = center.propose_dispatch()
     assert r.incident_id not in {a["incident_id"] for a in plan["assignments"]}
+    assert r.incident_id not in plan["unassigned"]
 
 
 # --- F09 T014 (AC-F09 US4): cặp vùng biên ở OFFLINE được gắn cờ, không gộp; cờ hiện trong chi tiết sự vụ và không

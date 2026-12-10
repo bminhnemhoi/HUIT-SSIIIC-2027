@@ -11,13 +11,30 @@ import logging
 import re
 import threading
 import unicodedata
+from collections.abc import Set as AbstractSet
 
 log = logging.getLogger(__name__)
 
 # Đổi khi dạng so khớp đổi (luật trích xuất chạy trên dạng này). F06 T008, T009: bước số và đơn vị, số ghép bằng chữ.
 NORMALISER_VERSION = "vi-norm-2026.12.11"
 
-_PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)[\s.-]?(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)")
+# Dấu ngăn giữa các chữ số của SĐT: khoảng trắng, ".", "-", chữ nổi trống U+2800 (nhìn như dấu cách) và khung phím số
+# U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
+PHONE_SEP = r"[\s.\-\u2800\u20e3]"
+# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", "." hay "," có
+# khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), hoặc khung phím số của emoji. Không nhận
+# "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
+PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3})"
+# Đầu số: "0", hoặc mã nước 84 viết "84", "+84", "0084", kể cả "+84 (0) 900 …"
+_PHONE_HEAD = rf"(?:(?:\+|00)?84(?:{PHONE_GAP}?\(0\))?|0){PHONE_GAP}?"
+PHONE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}[35789](?:{PHONE_GAP}?\d){{8}}\u20e3?(?!\d)")
+_PHONE = PHONE  # tên cũ
+# Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
+# tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
+# cùng dải. Không có dấu thanh tiếng Việt nào ở đây: U+0300, U+0301, U+0303, U+0309, U+0323 vẫn giữ.
+_IGNORABLE = re.compile(
+    r"[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufff8\U000e0000-\U000e0fff]"
+)
 _SPACE = re.compile(r"\s+")
 _NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
 
@@ -56,9 +73,19 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def strip_invisible(text: str) -> str:
+    """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
+    khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
+
+    Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
+    ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
+    """
+    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+
+
 def fold(text: str) -> str:
-    """Chữ thường, bỏ dấu, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
-    text = text.replace("Đ", "D").replace("đ", "d")
+    """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
+    text = strip_invisible(text).replace("Đ", "D").replace("đ", "d")
     decomposed = unicodedata.normalize("NFD", text)
     no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return _SPACE.sub(" ", no_marks.lower()).strip()
@@ -160,6 +187,17 @@ def has_diacritics(text: str) -> bool:
     return fold(text) != _SPACE.sub(" ", text.lower()).strip()
 
 
+def is_title(word: str, accented: AbstractSet[str], plain: AbstractSet[str]) -> bool:
+    """Từ là danh xưng đứng trước tên người ("bà Lan", "ong Tu"), so theo dấu.
+
+    Từ có dấu phải đúng dạng có dấu trong ``accented`` (NFC, chữ thường): "đi", "cầu", "có", "cũ", "chủ" không phải
+    "dì", "cậu", "cô", "cụ", "chú". Từ không dấu so với ``plain`` (dạng gấp). Dùng chung cho bộ che tên của nhật ký và
+    khóa tên người của bộ gộp; mỗi nơi tự chọn danh sách của mình.
+    """
+    w = unicodedata.normalize("NFC", strip_invisible(word).lower())
+    return w in accented if has_diacritics(w) else w in plain
+
+
 def tokens(text: str) -> set[str]:
     """Tập từ (đã chuẩn hóa) để tính độ giống nhau giữa hai tin."""
     stop = {"o", "la", "va", "cua", "co", "thi", "nha", "oi", "a", "di", "len", "voi", "cho", "minh", "toi"}
@@ -177,9 +215,21 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 def canonical_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw)
-    if digits.startswith("84"):
+    if digits.startswith("00"):  # tiền tố quốc tế "00": "0084 900 000 123" là "+84 900 000 123"
+        digits = digits[2:]
+    if digits.startswith("840"):  # "+84 (0) 900 000 123": số 0 trung kế viết trong ngoặc
+        digits = digits[2:]
+    elif digits.startswith("84"):
         digits = "0" + digits[2:]
     return digits
+
+
+def looks_like_phone(raw: str) -> bool:
+    """Ô SĐT có dáng số điện thoại: 9–15 chữ số sau khi chuẩn hóa (số nước ngoài tới 15 chữ số theo E.164).
+
+    Chỉ để loại ô rác "không có", "0", "-": số thật quá dài cũng phải giữ, nếu không đội không gọi lại được.
+    """
+    return 9 <= len(canonical_phone(raw)) <= 15
 
 
 def phone_hash(phone: str) -> str:
@@ -212,16 +262,18 @@ class PiiVault:
 
 
 def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
-    """Thay mọi SĐT trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
+    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
     refs: list[str] = []
 
     def _sub(m: re.Match[str]) -> str:
         refs.append(vault.store(m.group()))
         return "[SĐT]"
 
-    return _PHONE.sub(_sub, text), refs
+    # Di động trước, máy bàn sau (đầu số không chồng nhau): contact_ref đầu tiên là số di động nếu tin có cả hai.
+    return LANDLINE.sub(_sub, PHONE.sub(_sub, text)), refs
 
 
 # Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, 024.3825.1234, +84 24 3825 1234). Đặt một lần ở đây,
-# cùng chỗ với mẫu di động ``_PHONE``, để nhật ký (F02), cổng tiếp nhận (F05) và chuẩn hóa (F06) dùng chung.
-LANDLINE = re.compile(r"(?<![\d.])(?:\+?84[\s.-]?|0)2\d(?:[\s.-]?\d){7,8}(?!\d)")
+# cùng chỗ với mẫu di động ``PHONE``: cổng tiếp nhận (``redact_phones``, F05), POL-003 và nhật ký (F02) dùng chung. Đầu
+# số và khoảng giữa các chữ số theo cùng luật với số di động (``PHONE_GAP``).
+LANDLINE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}2\d(?:{PHONE_GAP}?\d){{7,8}}\u20e3?(?!\d)")

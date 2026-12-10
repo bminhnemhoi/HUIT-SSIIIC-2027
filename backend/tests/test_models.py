@@ -60,6 +60,18 @@ class TestLocation:
         assert not Location(lat=13.0, lon=109.0, resolution=LocationResolution.XA).usable
         assert Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO).usable
 
+    def test_radius_and_area_verdict_need_coordinates(self):
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(uncertainty_m=50)
+        with pytest.raises(ValidationError, match="chưa có tọa độ"):
+            Location(in_area=False)
+        with pytest.raises(ValidationError):
+            Location(lat=13.0, lon=109.0, resolution=LocationResolution.TOA_DO, uncertainty_m=-1)
+
+    def test_out_of_area_coordinates_are_not_usable(self):
+        far = Location(lat=21.03, lon=105.85, resolution=LocationResolution.TOA_DO, in_area=False)
+        assert not far.usable
+
 
 class TestExtractedRequest:
     def _req(self, **kw):
@@ -79,6 +91,15 @@ class TestExtractedRequest:
         r = self._req()
         assert "location" in r.missing_fields
         assert "contact" in r.missing_fields
+
+    def test_out_of_area_location_counts_as_missing(self):
+        """F01 tiêu chí 3: tọa độ ngoài địa bàn thì hỏi lại người dân, như khi chưa có vị trí."""
+        far = Location(
+            lat=21.0285, lon=105.8542, resolution=LocationResolution.TOA_DO, confidence=0.9, in_area=False
+        )
+        assert "location" in self._req(location=far).missing_fields
+        near = far.model_copy(update={"lat": 12.89, "lon": 109.26, "in_area": True})
+        assert "location" not in self._req(location=near).missing_fields
 
     def test_hazards_required(self):
         with pytest.raises(ValidationError):
@@ -146,19 +167,15 @@ def test_citizen_message_ticket_format_and_automated_label():
     assert m.automated is True
 
 
-# --- F01 T013 (AC-F01-03, AC-F01-11): vùng hoạt động Đắk Lắk truyền qua ngữ cảnh kiểm tra của Pydantic.
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F01 T016 (Vai B, nhánh fix/gd0-an-toan): chưa có OperatingArea và kiểm vùng hoạt động",
-)
-def test_out_of_area_coordinates_rejected_with_ask_back():
-    from cuunan.domain.models import OperatingArea  # type: ignore[attr-defined]
+# --- F01 T013 (AC-F01-03, AC-F01-11): vùng hoạt động Đắk Lắk. Đã làm ở #46 (hợp đồng C2, geo/area.py), nên bỏ xfail.
+# Bản chốt khác bản nháp spec: validator không từ chối tọa độ ngoài địa bàn. geo/locate.py đặt ``Location.in_area``
+# bằng ``OperatingArea.contains``; tọa độ được giữ để người trực thấy, tin bị coi là thiếu vị trí (hỏi lại người dân)
+# và vị trí không dùng để điều đội. Chỉ tọa độ ngoài lãnh thổ Việt Nam mới bị validator chặn.
+def test_out_of_area_coordinates_flagged_with_ask_back():
+    from cuunan.geo.area import OperatingArea
 
-    ctx = {
-        "operating_area": OperatingArea(
-            boxes=((12.15, 13.75, 107.45, 109.50),), buffer_km=10.0, label="Đắk Lắk"
-        )
-    }
+    # khung bao: vĩ độ nhỏ, kinh độ nhỏ, vĩ độ lớn, kinh độ lớn
+    area = OperatingArea(boxes=((12.15, 107.45, 13.75, 109.50),))
     base = {
         "report_id": "m1",
         "channel": Channel.ZALO,
@@ -169,9 +186,27 @@ def test_out_of_area_coordinates_rejected_with_ask_back():
         "model_version": "t",
     }
     text = "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen"
-    ha_noi = {"raw_text": text, "lat": 21.0285, "lon": 105.8542, "resolution": LocationResolution.TOA_DO}
+
+    def located(lat: float, lon: float) -> ExtractedRequest:
+        loc = {
+            "raw_text": text,
+            "lat": lat,
+            "lon": lon,
+            "resolution": LocationResolution.TOA_DO,
+            "confidence": 0.9,
+            "uncertainty_m": 50.0,
+            "in_area": area.contains(lat, lon),
+        }
+        return ExtractedRequest.model_validate({**base, "location": loc})
+
+    ha_noi = located(21.0285, 105.8542)
+    assert ha_noi.location.in_area is False
+    assert ha_noi.location.lat == 21.0285  # giữ ghim để người trực xác minh, không tự đoán vị trí khác
+    assert "location" in ha_noi.missing_fields  # hỏi lại người dân như khi chưa có vị trí
+    assert not ha_noi.location.usable
+    hoa_thinh = located(12.8896, 109.2570)
+    assert hoa_thinh.location.in_area is True
+    assert "location" not in hoa_thinh.missing_fields
+    assert hoa_thinh.location.usable
     with pytest.raises(ValidationError, match="hỏi lại người dân"):
-        ExtractedRequest.model_validate({**base, "location": ha_noi}, context=ctx)
-    hoa_thinh = {"raw_text": text, "lat": 12.8896, "lon": 109.2570, "resolution": LocationResolution.TOA_DO}
-    ok = ExtractedRequest.model_validate({**base, "location": hoa_thinh}, context=ctx)
-    assert ok.location.lat == 12.8896
+        located(1.3521, 103.8198)  # ngoài lãnh thổ Việt Nam

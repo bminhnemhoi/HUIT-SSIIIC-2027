@@ -19,10 +19,13 @@ from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
+from cuunan.nlp.normalize import NORMALISER_VERSION
 from cuunan.policy import PolicyEngine
 
 log = logging.getLogger(__name__)
-RULES_VERSION = "rules-extractor-v1"
+# Phiên bản bộ trích xuất quy tắc kèm phiên bản bộ chuẩn hóa nó chạy trên (luật đọc dạng chuẩn hóa): kết quả trích xuất
+# trong bản ghi EXTRACT, ExtractedRequest và lần chạy đánh giá truy được về đúng bộ chuẩn hóa.
+RULES_VERSION = f"rules-extractor-v1+{NORMALISER_VERSION}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,12 +96,10 @@ def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[
     if q_count is not None and m_count != q_count:
         disagree.append("people_count")
 
-    if (
-        fields.reporter_is_victim is not None
-        and rules.reporter_is_victim is not None
-        and fields.reporter_is_victim != rules.reporter_is_victim
-    ):
-        disagree.append("reporter_is_victim")  # giữ giá trị mô hình: trường này không trực tiếp làm giảm mức
+    if rules.reporter_is_victim is not None and fields.reporter_is_victim != rules.reporter_is_victim:
+        # Giữ giá trị mô hình (người gửi), nhưng ghi lại, kể cả khi mô hình bỏ trống: chốt "nạn nhân còn kẹt" bên dưới
+        # đọc cả quy tắc, nên mô hình nói "không rõ ai viết" không còn lặng lẽ giữ cờ "đã an toàn".
+        disagree.append("reporter_is_victim")
 
     merged = {
         "says_already_safe": both("says_already_safe", fields.says_already_safe, rules.says_already_safe),
@@ -107,6 +108,20 @@ def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[
         "people_count": count,
     }
     return merged, tuple(sorted(disagree))
+
+
+def _llm_error_summary(exc: LlmError) -> str:
+    """Lỗi LLM để ghi vào bản ghi EXTRACT: nguồn và loại lỗi, không chép thông điệp của thư viện.
+
+    Thông điệp của pydantic (JSON cụt, sai kiểu) trích nguyên một đoạn đầu ra của mô hình, tức có thể có tên hay địa chỉ
+    chép từ tin, mà nhật ký quyết định thì không xóa được (ADR-0008). Lỗi không có nguyên nhân là thông điệp tự viết.
+    """
+    cause = exc.__cause__
+    if cause is None:
+        return str(exc)
+    source = str(exc).split(":", 1)[0]
+    count = f" ({cause.error_count()} lỗi)" if isinstance(cause, ValidationError) else ""
+    return f"{source}: {type(cause).__name__}{count}"
 
 
 class ExtractionService:
@@ -143,6 +158,9 @@ class ExtractionService:
                 "contact_lost": fields.contact_lost or rules.contact_lost,
                 # cờ và trường làm giảm mức: theo chiều an toàn (says_already_safe, is_reshare, water_trend, people_count)
                 **safe_direction,
+                # "an toàn một phần" và tiếng kêu cứu chỉ do quy tắc đọc (mô hình không có trường này)
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
@@ -157,6 +175,8 @@ class ExtractionService:
                 "says_already_safe": rules.says_already_safe,
                 "contact_lost": rules.contact_lost,
                 "is_reshare": rules.is_reshare,
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
         sender = rules.sender_kind
@@ -164,8 +184,13 @@ class ExtractionService:
             sender = SenderKind.NAN_NHAN
         elif data["reporter_is_victim"] is False:
             sender = SenderKind.NGUOI_THAN
-        if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
-            data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
+        # Nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn". Một bên (mô hình HOẶC quy tắc) đọc người viết là
+        # nạn nhân là đủ: mô hình trả "không rõ" hay "người thân viết" không được một mình đưa ca tính mạng ra khỏi P1.
+        victim = data["reporter_is_victim"] or rules.reporter_is_victim
+        if data["says_already_safe"] and victim and Hazard.MAC_KET in data["hazards"]:
+            data["says_already_safe"] = False
+        # Không cần chặn riêng cờ "đã an toàn" của LLM khi quy tắc thấy "an toàn một phần": _merge_safe_direction
+        # lấy AND với quy tắc, nên mô hình một mình không bật được cờ này ("đã an toàn nhưng…" giữ partly_safe).
         try:
             req = ExtractedRequest(
                 report_id=msg.msg_id,
@@ -200,6 +225,8 @@ class ExtractionService:
             water_trend=rules.water_trend,
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
+            partly_safe=rules.partly_safe,
+            asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,
             contact_ref=msg.contact_ref,
@@ -218,9 +245,11 @@ class ExtractionService:
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        if client.provider != "ollama":
+        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
+        if client.provider != "ollama" or client.cloud:
             if self._s.mode == OperatingMode.OFFLINE:
-                return None, ResultSource.RULES, RULES_VERSION, "offline: không gọi LLM đám mây", False
+                offline = f"offline: không gọi LLM đám mây ({small})"
+                return None, ResultSource.RULES, RULES_VERSION, offline, False
             decision = self._policy.check(
                 ProposedAction(
                     action="GOI_LLM_DAM_MAY",
@@ -239,6 +268,7 @@ class ExtractionService:
                 if large != small:
                     fields, model, escalated = client.extract(msg.text, large=True), large, True
         except LlmError as exc:
-            return None, ResultSource.RULES, RULES_VERSION, str(exc), False
+            log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
+            return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False
         self._cache.put(key, fields, model)
         return fields, ResultSource.LIVE, model, None, escalated

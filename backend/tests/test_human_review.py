@@ -4,7 +4,6 @@ import pytest
 
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority
 from cuunan.domain.models import DecisionLogEntry
-from cuunan.service import center as center_module
 
 S = IncidentState
 
@@ -34,10 +33,7 @@ def one_team_center(settings, clock, data_dir):
 
 
 # --- F13 T023 (AC-F13 US4): một đội, hai P1. Ca chưa có đội ở TRIAGED, người vẫn đổi mức, ghi gọi lại, ghim vị trí.
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ bản sửa bước đề xuất của F01 (T009, T010, nhánh fix/gd0-an-toan): P1 thiếu đội còn bị đưa sang ESCALATED",
-)
+# Đã sửa ở #46 (D2: P1 thiếu đội ở lại TRIAGED kèm ALERT:P1_KHONG_DU_DOI), nên bỏ xfail.
 def test_p1_without_team_stays_actionable_by_human(one_team_center, operator):
     center = one_team_center
     ids = [center.ingest(text, Channel.ZALO, phone=phone).incident_id for text, phone in TWO_P1]
@@ -70,9 +66,8 @@ P1_MSG = (
 )
 RECEDING = "nước đang rút rồi nhưng vẫn còn kẹt trên mái"
 RAISED_NOTE = "Nâng lên P1 do tin mới"
-# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06).
+# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06); #46 đặt nó ở center.P1_HOLD_VI.
 HOLD_PHRASE = "hệ thống đề xuất hạ mức, chờ người quyết"
-HAS_F01_P1_HOLD = hasattr(center_module, "P1_HOLD_VI")
 
 
 def _new_entries(center, seen: int) -> list[DecisionLogEntry]:
@@ -119,12 +114,6 @@ def test_human_p2_raised_with_note_on_new_life_sign(center, operator):
     ]
 
 
-@pytest.mark.xfail(
-    not HAS_F01_P1_HOLD,
-    strict=True,
-    reason="chờ hàm giữ sàn P1 của F01 (T022, T023, nhánh fix/gd0-an-toan): lý do chưa có câu "
-    f"'{HOLD_PHRASE}'",
-)
 def test_floor_hold_then_human_downgrade(center, operator):
     """T009: sau lần F01 giữ sàn, chỉ người có lý do hạ được P1, đúng một bản ghi mang mã người."""
     phone = "0900000243"

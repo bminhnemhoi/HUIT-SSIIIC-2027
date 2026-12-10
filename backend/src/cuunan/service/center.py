@@ -7,9 +7,12 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 
 from __future__ import annotations
 
+import hashlib
+import itertools
 import json
 import logging
 import secrets
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from cuunan.comms.templates import TemplateError, render
-from cuunan.config import LlmProvider, Settings, get_settings
+from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.domain.enums import (
     ActorKind,
@@ -31,9 +34,26 @@ from cuunan.domain.enums import (
     SenderKind,
     TeamStatus,
 )
-from cuunan.domain.models import ExtractedRequest, Incident, Location, ProposedAction, RawMessage, Team
+from cuunan.domain.models import (
+    OUT_OF_AREA_VI,
+    ExtractedRequest,
+    Incident,
+    Location,
+    ProposedAction,
+    RawMessage,
+    Team,
+    TriageDecision,
+)
 from cuunan.domain.state_machine import SYSTEM, Actor, p1_overdue, should_go_stale, transition
-from cuunan.extraction import AnthropicClient, ExtractionService, JsonCache, LlmClient, LlmError, OllamaClient
+from cuunan.extraction import (
+    AnthropicClient,
+    ExtractionOutcome,
+    ExtractionService,
+    JsonCache,
+    LlmClient,
+    LlmError,
+    OllamaClient,
+)
 from cuunan.fusion import (
     Deduplicator,
     callback_evidence,
@@ -44,11 +64,12 @@ from cuunan.fusion import (
 )
 from cuunan.geo import AdminResolver, FloodLayer
 from cuunan.ledger import DecisionLedger
-from cuunan.nlp.normalize import PiiVault, redact_phones
-from cuunan.policy import PolicyEngine, PolicyViolationError
+from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
+from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
+from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
-from cuunan.store import MemoryStore
-from cuunan.triage import sort_key, triage
+from cuunan.store import MemoryStore, new_boot_id
+from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
 
 log = logging.getLogger(__name__)
 S = IncidentState
@@ -102,10 +123,37 @@ class NotFoundError(KeyError):
     pass
 
 
+INTAKE_SUPERSEDED_VI = (
+    "Dữ liệu demo vừa được làm mới trong lúc hệ thống đang xử lý tin này, nên tin không được đưa vào dữ liệu mới."
+    " Hãy gửi lại tin."
+)
+
+
+DEMO_RESET_FAILED_VI = (
+    "Không làm mới được dữ liệu demo: không cất được tệp nhật ký (có thể đang bị chương trình khác mở)."
+    " Dữ liệu và nhật ký vẫn như trước. Đóng chương trình đang mở tệp nhật ký rồi thử lại."
+)
+
+
+class DemoResetFailedError(RuntimeError):
+    """Không cất được nhật ký nên không làm mới dữ liệu demo; không có gì thay đổi (API: 409)."""
+
+
+class IntakeSupersededError(ValueError):
+    """Dữ liệu demo được làm mới khi tin còn đang trích xuất hoặc chờ lượt ghi: tin thuộc thế hệ cũ bị bỏ (API: 409)."""
+
+
 def make_llm_client(s: Settings) -> LlmClient | None:
     try:
         if s.llm_provider == LlmProvider.OLLAMA:
-            return OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
+            ollama = OllamaClient(s.ollama_url, s.ollama_model, s.llm_timeout_s)
+            if ollama.cloud:
+                log.warning(
+                    "Ollama %s tại %s chạy ngoài máy này: coi như LLM đám mây (OFFLINE không gọi)",
+                    s.ollama_model,
+                    s.ollama_url,
+                )
+            return ollama
         if s.llm_provider == LlmProvider.ANTHROPIC:
             return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
     except LlmError:
@@ -115,10 +163,77 @@ def make_llm_client(s: Settings) -> LlmClient | None:
 
 # GĐ0 chưa có danh sách thành viên đội: chỉ kiểm vai trò. GĐ1 kiểm thêm người gọi thuộc đúng đội (F26).
 _TEAM_UPDATE_ROLES = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
+# Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
+_TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+# Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
+# mỗi lần tới ba lượt thử, mỗi lượt tới ``llm_timeout_s``. Quá mức đó (LLM treo bất thường) thì tin sau đi trước,
+# có ghi cảnh báo, thay vì chờ mãi.
+_ORDER_WAIT_LLM_CALLS = 6
+PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
+CAP_SENDER = "cuunan@example.com"  # GĐ0: địa chỉ tổng hợp; GĐ1 dùng địa chỉ của Ban Chỉ huy (CAP ký số)
+
+
+def _needs_place(loc: Location) -> str | None:
+    """Lý do sự vụ phải chờ ở NEED_INFO vì vị trí, hoặc None nếu vị trí đủ để đi tiếp."""
+    if loc.resolution == LocationResolution.KHONG_RO:
+        return "thiếu vị trí"
+    if loc.in_area is False:
+        return OUT_OF_AREA_VI
+    return None
 
 
 def _actor_ref(actor: Actor | None) -> str | None:
     return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
+
+
+# Bất biến 4 / I3 (AC-F01-14, AC-F18-06): hệ thống không bao giờ tự hạ P1. Tin mới làm mức tính lại thấp hơn thì
+# đề nghị hạ mức của hệ thống đi qua cổng chính sách và bị POL-001 chặn (một dòng POLICY:CHAN); sự vụ giữ P1 và giữ
+# nguyên trạng thái, nên sự vụ ở TRIAGED vẫn nằm trong hàng chờ điều động. Chỉ người có vai trò, có lý do, qua POL-001
+# mới hạ được P1.
+P1_HOLD_VI = "hệ thống đề xuất hạ mức, chờ người quyết"
+
+# Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
+# P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
+# GĐ0 chưa có lệnh API đưa sự vụ vào ESCALATED, nên lời nhắc nói rõ việc đề nghị cấp trên làm ngoài hệ thống.
+P1_NO_TEAM_VI = (
+    "P1 chưa có đội phù hợp trong phương án này. Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất"
+    " sau. Chỉ huy cân nhắc đề nghị cấp trên hỗ trợ qua kênh chỉ huy (điện thoại, văn bản), ngoài hệ thống:"
+    " bản này chưa ghi bước đó."
+)
+
+
+# I4: mọi sự kiện ``alert`` có ``kind``, ``incident_id`` và ``message_vi`` để bản web hiện được cả loại nó chưa biết.
+P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động ngay hoặc đề nghị cấp trên hỗ trợ."
+
+# P1 đang chờ người xem lại (REVIEW, ví dụ gọi lại báo thông tin sai; lần giữ P1 không đưa sự vụ vào đây) không rơi
+# khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ khác trong phương án này.
+P1_WAITING_REVIEW_VI = (
+    "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
+    " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
+)
+
+
+def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
+    """Giữ mức P1 (và người đã quyết, nếu có); chỉ làm mới số liệu và ghi rõ hệ thống tính ra gì."""
+    shown = "chờ người duyệt" if computed.category == Priority.CHO_NGUOI_DUYET else computed.category.value
+    who = f", người trực đã quyết: {old.override_reason}" if old.decided_by == ActorKind.HUMAN else ""
+    note = (
+        f"P1 (giữ nguyên{who}): {P1_HOLD_VI}. Tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người"
+        " được hạ P1 (POL-001). Lần tính lại: "
+    )
+    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
+    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
+    return old.model_copy(
+        update={
+            "urgency": computed.urgency,
+            "credibility": computed.credibility,
+            "actionability": computed.actionability,
+            "criteria": computed.criteria,
+            "evidence_ids": computed.evidence_ids,
+            "rule_hits": list(dict.fromkeys([*life, *computed.rule_hits])),
+            "rationale_vi": (note + computed.rationale_vi)[:800],
+        }
+    )
 
 
 class CommandCenter:
@@ -131,10 +246,15 @@ class CommandCenter:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
+        if s.mode == OperatingMode.OFFLINE:
+            from cuunan.graph import disable_remote_tracing
+
+            disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
         ref = s.data_dir / "reference"
+        self._base_clock = clock or (lambda: datetime.now(UTC))
+        self._clock = self._base_clock
         self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
-        self.policy = PolicyEngine(self.ledger)
-        self.vault = PiiVault()
+        self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
@@ -143,18 +263,36 @@ class CommandCenter:
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
-        self.dedup = Deduplicator(
-            s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold, s.dedup_flag_threshold
-        )
         self.store = MemoryStore()
+        # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
+        self._intake_turn = threading.Condition(self.store.lock)
+        self._intake_tickets = itertools.count(1)
+        self._start_session()
+
+    def _start_session(self) -> None:
+        """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
+
+        Gồm kho PII, bộ gộp trùng, việc đang chờ người và trạng thái các đồ thị (checkpoint của ``interrupt()``).
+        Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
+        """
+        from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+
+        s = self.settings
+        self.vault = PiiVault()
+        self.dedup = Deduplicator(
+            s.dedup_radius_m,
+            s.dedup_window_min,
+            s.dedup_text_threshold,
+            flag_threshold=s.dedup_flag_threshold,
+            admin_names=self.resolver.admin_names,
+        )
         self._requests: dict[str, ExtractedRequest] = {}
+        self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
+        self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
-        self._clock = clock or (lambda: datetime.now(UTC))
         self.load_teams()
-        from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
-
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
         self.dispatch_graph = build_dispatch_graph(self)
@@ -212,10 +350,25 @@ class CommandCenter:
         phone: str | None = None,
         source_ref: str | None = None,
     ) -> IngestResult:
-        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor)."""
+        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
+
+        1. Dưới khóa kho: che SĐT, lưu tin, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
+        2. Ngoài khóa: nút ``extract`` (quy tắc, rồi LLM tới ``llm_timeout_s``). Lệnh của người trực, các truy vấn,
+           giám sát I4/I5 và tin khác không phải chờ mô hình.
+        3. Dưới khóa, khi mọi tin nhận trước đã ghi xong: ``fuse → triage → notify``. Ghi đúng thứ tự nhận tin nên
+           gộp trùng và mốc thời gian của sự vụ giống hệt như xử lý lần lượt từng tin.
+
+        Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
+        """
         with self.store.lock:
-            redacted, refs = redact_phones(text, self.vault)
-            contact = self.vault.store(phone) if phone else (refs[0] if refs else None)
+            # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
+            # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
+            redacted, refs = redact_phones(strip_invisible(text), self.vault)
+            # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
+            # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
+            contact = (
+                self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
+            )
             msg = RawMessage(
                 channel=channel,
                 received_at=received_at or self.now(),
@@ -237,23 +390,74 @@ class CommandCenter:
                 },
                 at=self.now(),
             )
-            out = self.intake_graph.invoke(
-                {"msg_id": msg.msg_id}, {"configurable": {"thread_id": f"msg:{msg.msg_id}"}}
-            )
-            inc = self.incident(out["incident_id"])
-            return IngestResult(
-                msg_id=msg.msg_id,
-                incident_id=inc.incident_id,
-                ticket_code=inc.ticket_code,
-                state=inc.state.value,
-                priority=inc.triage.category.value if inc.triage else None,
-                merged=not out.get("is_new", True),
+            boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
+            turn = next(self._intake_tickets)
+            pending.add(turn)
+        thread = f"msg:{msg.msg_id}"
+        try:
+            # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
+            graph.invoke({"msg_id": msg.msg_id}, {"configurable": {"thread_id": thread}})
+            with self._intake_turn:
+                self._await_turn(turn, pending, boot)
+                if self.store.boot_id != boot:
+                    raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+                # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
+                out = graph.invoke(None, {"configurable": {"thread_id": thread}})
+                inc = self.incident(out["incident_id"])
+                return IngestResult(
+                    msg_id=msg.msg_id,
+                    incident_id=inc.incident_id,
+                    ticket_code=inc.ticket_code,
+                    state=inc.state.value,
+                    priority=inc.triage.category.value if inc.triage else None,
+                    merged=not out.get("is_new", True),
+                )
+        finally:
+            with self._intake_turn:
+                pending.discard(turn)
+                # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
+                self._extracted.pop(msg.msg_id, None)
+                self._intake_turn.notify_all()
+
+    def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
+        """Chờ (đang giữ ``_intake_turn``) tới khi mọi tin nhận trước ``turn`` đã ghi xong, hoặc dữ liệu được làm mới.
+
+        Lúc chờ, khóa kho được nhả. Quá ``_ORDER_WAIT_LLM_CALLS`` lần ``llm_timeout_s`` thì thôi chờ, ghi cảnh báo, và
+        các tin đến sau cũng không chờ những tin trễ đó nữa (chúng ghi khi xong, không theo thứ tự).
+        """
+
+        def my_turn() -> bool:
+            return self.store.boot_id != boot or turn not in pending or min(pending) == turn
+
+        limit = _ORDER_WAIT_LLM_CALLS * self.settings.llm_timeout_s
+        if not self._intake_turn.wait_for(my_turn, limit):
+            late = sorted(t for t in pending if t < turn)
+            pending.difference_update(late)
+            log.warning(
+                "bỏ thứ tự nhận tin: tin số %d ghi trước các tin số %s nhận trước nó, vì chúng trích xuất quá %.1f s",
+                turn,
+                late,
+                limit,
             )
 
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
     def step_extract(self, msg_id: str) -> dict[str, Any]:
-        msg = self.store.messages[msg_id]
+        """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
+        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng).
+
+        Kết quả chờ ở ``_extracted`` để ``step_fuse`` ghi dưới khóa. Tin đã mất vì dữ liệu demo vừa được làm mới thì
+        không trích xuất nữa; ``ingest`` bỏ nó.
+        """
+        msg = self.store.messages.get(msg_id)
+        if msg is None:
+            return {}
         outcome = self.extraction.extract(msg)
+        self._extracted[msg_id] = outcome
+        return {"source": outcome.request.source.value}
+
+    def _record_extraction(self, msg_id: str) -> ExtractedRequest:
+        """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
+        outcome = self._extracted.pop(msg_id)
         req = outcome.request
         self._requests[msg_id] = req
         self.ledger.append(
@@ -267,14 +471,17 @@ class CommandCenter:
                 "missing": req.missing_fields,
                 "llm_error": outcome.llm_error,
                 "escalated": outcome.escalated,
+                # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
+                "disagreements": list(outcome.disagreements),
             },
             model_version=req.model_version,
             at=self.now(),
         )
-        return {"source": req.source.value}
+        return req
 
     def step_fuse(self, msg_id: str) -> dict[str, Any]:
-        msg, req, now = self.store.messages[msg_id], self._requests[msg_id], self.now()
+        req = self._record_extraction(msg_id)
+        msg, now = self.store.messages[msg_id], self.now()
         candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
         match = self.dedup.best_match(req, msg.text, candidates)
         if match is not None:
@@ -297,8 +504,8 @@ class CommandCenter:
             self.store.incidents[inc.incident_id] = inc
             self.store.tickets[inc.ticket_code] = inc.incident_id
             self._walk(inc, [S.NORMALISED], SYSTEM, "đã chuẩn hóa và trích xuất")
-            if req.location.resolution == LocationResolution.KHONG_RO:
-                self._walk(inc, [S.NEED_INFO], SYSTEM, "thiếu vị trí")
+            if (why := _needs_place(req.location)) is not None:
+                self._walk(inc, [S.NEED_INFO], SYSTEM, why)
             else:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
             is_new = True
@@ -309,7 +516,7 @@ class CommandCenter:
 
     def _after_new_info(self, inc: Incident, req: ExtractedRequest) -> None:
         """Tin mới gắn vào sự vụ cũ có thể mở lại hoặc gỡ chặn nó."""
-        if inc.state == S.NEED_INFO and inc.location.resolution != LocationResolution.KHONG_RO:
+        if inc.state == S.NEED_INFO and _needs_place(inc.location) is None:
             self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "người dân bổ sung vị trí")
         elif inc.state == S.REJECTED and not req.says_already_safe:
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới mâu thuẫn với quyết định bác bỏ (I6)")
@@ -324,11 +531,15 @@ class CommandCenter:
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
         inc.credibility, parts = credibility(inc)
-        decision = triage(
+        computed = triage(
             inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
         )
-        old = inc.triage
-        if old is not None and old.decided_by == ActorKind.HUMAN:
+        decision, old = computed, inc.triage
+        if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
+            # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
+            self._block_system_downgrade(inc, computed)
+            decision = _hold_p1(old, computed)
+        elif old is not None and old.decided_by == ActorKind.HUMAN:
             if decision.category == Priority.P1 and old.category != Priority.P1:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
                 decision = decision.model_copy(update={"rationale_vi": (decision.rationale_vi + note)[:800]})
@@ -341,31 +552,54 @@ class CommandCenter:
                         "evidence_ids": decision.evidence_ids,
                     }
                 )
+        held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
+        payload: dict[str, Any] = {
+            "category": decision.category.value,
+            "urgency": decision.urgency,
+            "credibility": decision.credibility,
+            "credibility_parts": parts,
+            "rule_hits": decision.rule_hits,
+            "abstained": decision.abstained,
+            "decided_by": decision.decided_by.value,
+        }
+        if held_p1:
+            payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="triage",
             action="TRIAGE",
             incident_id=inc.incident_id,
-            payload={
-                "category": decision.category.value,
-                "urgency": decision.urgency,
-                "credibility": decision.credibility,
-                "credibility_parts": parts,
-                "rule_hits": decision.rule_hits,
-                "abstained": decision.abstained,
-                "decided_by": decision.decided_by.value,
-            },
+            payload=payload,
             model_version=decision.model_version,
             at=now,
         )
         if inc.state in {S.UNCONFIRMED, S.CONFIRMED}:
             self._walk(inc, [S.TRIAGED], SYSTEM, f"xếp mức {decision.category.value}")
+        # Giữ P1 không đổi trạng thái (AC-F01-14, AC-F18-06): sự vụ ở TRIAGED ở lại hàng chờ điều động (REVIEW rời hàng
+        # chờ đó), sự vụ ở bước khác (chờ vị trí, chờ duyệt, đã vào phương án, đội đang đi...) giữ bước đó. Người xử
+        # lý thấy lý do giữ P1 trong phần diễn giải, dòng TRIAGE (``p1_held``) và dòng POLICY:CHAN của POL-001.
         if decision.abstained and inc.state == S.TRIAGED:
             self._walk(inc, [S.REVIEW], SYSTEM, "bất định vượt ngưỡng: cần người duyệt")
         if inc.state == S.REVIEW:
             self._open_review(inc)
         self._emit(inc)
+
+    def _block_system_downgrade(self, inc: Incident, computed: TriageDecision) -> None:
+        """AC-F18-06: đề nghị hạ P1 của bước xếp mức đi qua cổng như mọi lần đổi mức; POL-001 chặn và ghi một dòng.
+
+        Kết quả của cổng không đổi gì ở đây: sàn P1 nằm ở ``_retriage`` (giữ P1 dù cổng nói gì), cổng là lớp chặn thứ
+        hai và là nơi ghi lần chặn vào nhật ký, cùng dạng với mọi lần chặn khác.
+        """
+        self.policy.check(
+            ProposedAction(
+                action="DOI_MUC_UU_TIEN",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="triage",
+                incident_id=inc.incident_id,
+                payload={"from": Priority.P1.value, "to": computed.category.value},
+            )
+        )
 
     def step_notify(self, incident_id: str, is_new: bool) -> dict[str, Any]:
         inc = self.incident(incident_id)
@@ -419,7 +653,8 @@ class CommandCenter:
         )
 
     def pending_reviews(self) -> list[str]:
-        return sorted(self._review_open)
+        with self.store.lock:
+            return sorted(self._review_open)
 
     def review(self, incident_id: str, decision: ReviewDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command
@@ -459,11 +694,12 @@ class CommandCenter:
 
     def _check_priority_change(
         self, inc: Incident, new: Priority | None, reason: str, actor: Actor
-    ) -> Priority:
+    ) -> PolicyDecision:
+        """POL-001: hạ P1 chỉ do người có vai trò, có lý do. Ném ``PolicyViolationError`` nếu bị chặn."""
         if new is None or new == Priority.CHO_NGUOI_DUYET:
             raise ValueError("người duyệt phải chọn P1, P2 hoặc P3")
         old = inc.triage.category if inc.triage else None
-        self.policy.enforce(
+        return self.policy.enforce(
             ProposedAction(
                 action="DOI_MUC_UU_TIEN",
                 actor_kind=actor.kind,
@@ -473,7 +709,6 @@ class CommandCenter:
                 payload={"from": old.value if old else None, "to": new.value, "reason": reason},
             )
         )
-        return new
 
     def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
         """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
@@ -491,7 +726,9 @@ class CommandCenter:
         self._emit(inc)
 
     def _human_priority(self, inc: Incident, new: Priority, reason: str, actor: Actor) -> None:
+        """Nơi DUY NHẤT người đổi mức: luôn qua POL-001 ngay tại đây, kể cả khi bên gọi đã kiểm trước."""
         assert inc.triage is not None
+        allowed = self._check_priority_change(inc, new, reason, actor)
         old = inc.triage.category
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
         inc.triage = inc.triage.model_copy(
@@ -513,6 +750,7 @@ class CommandCenter:
                 "to": new.value,
                 "reason": reason,
                 "role": actor.role.value if actor.role else None,
+                "policy": [v.rule_id for v in allowed.verdicts],  # luật đã cho phép, ví dụ POL-001
             },
             at=self.now(),
         )
@@ -522,7 +760,6 @@ class CommandCenter:
             inc = self.incident(incident_id)
             if inc.triage is None:
                 raise ValueError("sự vụ chưa được xếp mức")
-            self._check_priority_change(inc, priority, reason, actor)
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
@@ -555,6 +792,7 @@ class CommandCenter:
                     S.TRIAGED: [S.STALE, S.RESOLVED],
                     S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
                     S.STALE: [S.RESOLVED],
+                    S.ESCALATED: [S.RESOLVED],
                 }.get(inc.state)
                 if path:
                     self._review_open.discard(incident_id)
@@ -574,6 +812,13 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            in_area = self.resolver.area.contains(lat, lon)
+            if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
+                area = ", ".join(self.settings.operating_provinces)
+                raise ValueError(
+                    f"{OUT_OF_AREA_VI}: điểm ghim nằm ngoài địa bàn hoạt động ({area}). Kiểm tra lại vị"
+                    " trí; sự vụ ở tỉnh khác cần chuyển cho địa phương đó."
+                )
             old = inc.location
             inc.location = Location(
                 raw_text=note or "ghim vị trí bởi người trực",
@@ -585,6 +830,8 @@ class CommandCenter:
                 old_admin_text=old.old_admin_text,
                 resolution=LocationResolution.TOA_DO,
                 confidence=0.95,
+                uncertainty_m=PIN_UNCERTAINTY_M,
+                in_area=in_area,
             )
             self.ledger.append(
                 actor_kind=actor.kind,
@@ -601,7 +848,9 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
-        """Chạy solver và để kế hoạch ở DE_XUAT. ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
+        """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
+
+        ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất)."""
         with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
@@ -613,15 +862,36 @@ class CommandCenter:
 
     def step_propose(self, thread: str) -> str:
         now = self.now()
-        ready = [i for i in self.store.incidents.values() if i.state == S.TRIAGED]
-        plan = plan_dispatch(ready, list(self.store.teams.values()), now)
+        # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
+        ready = [i for i in self.store.incidents.values() if i.state in {S.TRIAGED, S.ESCALATED}]
+        # P1 đang chờ người xem lại vẫn được xếp trước mọi P2 (A3): solver xét nó như mọi P1, đội nó nhận được giữ.
+        held = {
+            i.incident_id
+            for i in self.store.incidents.values()
+            if i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1
+        }
+        teams = list(self.store.teams.values())
+        reserved: dict[str, str] = {}
+        waiting: list[str] = []  # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội
+        if held:
+            first = plan_dispatch(ready + [self.incident(iid) for iid in sorted(held)], teams, now)
+            reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
+            waiting = [iid for iid in first.unassigned if iid in held]
+        # Đội đang giữ cho P1 chờ duyệt không nhận thêm điểm nào. Giải lại phần còn lại trên các đội khác, để không
+        # sự vụ nào từng đi chung tuyến với đội đó bị rơi khỏi phương án: nó nhận đội khác hoặc vào danh sách chưa
+        # có đội (P1 thì có cảnh báo).
+        taken = set(reserved.values())
+        plan = plan_dispatch(ready, [t for t in teams if t.team_id not in taken], now)
+        plan = plan.model_copy(
+            update={
+                "unassigned": plan.unassigned + waiting,
+                "held_for_review": list(reserved),
+                # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
+                "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
+            }
+        )
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
-        for iid in plan.unassigned:
-            inc = self.incident(iid)
-            if inc.triage and inc.triage.category == Priority.P1:
-                self._walk(inc, [S.ESCALATED], SYSTEM, "không còn đội xã phù hợp: đề nghị cấp trên hỗ trợ")
-                self._emit(inc)
         self.store.plans[plan.plan_id] = plan
         if plan.assignments:
             self._plan_threads[plan.plan_id] = thread
@@ -636,6 +906,7 @@ class CommandCenter:
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
                 "unassigned": plan.unassigned,
+                "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
             },
             at=now,
@@ -643,7 +914,56 @@ class CommandCenter:
         self.store.emit("plan.proposed", now, plan_view(plan))
         for a in plan.assignments:
             self._emit(self.incident(a.incident_id))
+        for iid, team_id in reserved.items():
+            self._alert_p1_waiting_review(self.incident(iid), plan.plan_id, team_id, now)
+        for iid in plan.unassigned:
+            inc = self.incident(iid)
+            if inc.triage and inc.triage.category == Priority.P1:
+                self._alert_p1_no_team(inc, plan.plan_id, now)
         return plan.plan_id
+
+    def _alert_p1_waiting_review(self, inc: Incident, plan_id: str, team_id: str, now: datetime) -> None:
+        """P1 đang chờ người xem lại đã có đội phù hợp: đội được giữ, người chỉ huy được báo để duyệt rồi đề xuất lại."""
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="dieu-dong",
+            action="ALERT:P1_CHO_DUYET",
+            incident_id=inc.incident_id,
+            payload={"plan_id": plan_id, "reserved_team_id": team_id},
+            at=now,
+        )
+        self.store.emit(
+            "alert",
+            now,
+            {
+                "kind": "P1_CHO_DUYET",
+                "incident_id": inc.incident_id,
+                "plan_id": plan_id,
+                "team_id": team_id,
+                "message_vi": P1_WAITING_REVIEW_VI.format(team=team_id),
+            },
+        )
+
+    def _alert_p1_no_team(self, inc: Incident, plan_id: str, now: datetime) -> None:
+        """Cảnh báo, không đổi trạng thái: chỉ người chỉ huy mới chuyển sự vụ sang ESCALATED."""
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="dieu-dong",
+            action="ALERT:P1_KHONG_DU_DOI",
+            incident_id=inc.incident_id,
+            payload={"plan_id": plan_id, "state": inc.state.value},
+            at=now,
+        )
+        self.store.emit(
+            "alert",
+            now,
+            {
+                "kind": "P1_KHONG_DU_DOI",
+                "incident_id": inc.incident_id,
+                "plan_id": plan_id,
+                "message_vi": P1_NO_TEAM_VI,
+            },
+        )
 
     def decide_plan(self, plan_id: str, decision: PlanDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command
@@ -750,17 +1070,159 @@ class CommandCenter:
                     inc, [S.BLOCKED, S.TRIAGED], actor, note or "đội không tiếp cận được: phân công lại"
                 )
                 inc.assigned_team_id = None
-            if status != "nhan" and team is not None:
+            if status != "nhan" and team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
             self._emit(inc)
             return incident_view(inc, detail=True)
 
+    def _team_tasks(self, team_id: str) -> list[str]:
+        """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""
+        return [
+            i.incident_id
+            for i in self.store.incidents.values()
+            if i.assigned_team_id == team_id and i.state in _TEAM_BUSY_STATES
+        ]
+
+    # ------------------------------------------------------------------ báo cáo gửi ra ngoài
+    def export_cap(self, actor: Actor) -> str:
+        """CAP 1.2 gửi cấp trên hoặc hệ thống khác (F17, hợp đồng C3).
+
+        POL-006: chỉ người chỉ huy ký duyệt; người khác nhận ``PolicyViolationError`` (API trả 403) và nhật
+        ký có dòng ``POLICY:HOI_NGUOI``. Bản được xuất ghi ``REPORT:XUAT_CAP``: ai xuất, những sự vụ nào và
+        băm SHA-256 của đúng tệp đã phát hành.
+        """
+        with self.store.lock:
+            now = self.now()
+            identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
+            request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="XUAT_BAO_CAO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload=request,
+                )
+            )
+            incidents = list(self.store.incidents.values())
+            xml = build_cap(
+                incidents,
+                sender=CAP_SENDER,
+                identifier=identifier,
+                now=now,
+                area_name=", ".join(self.settings.operating_provinces),
+                status=self.settings.cap_status,
+            )
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="REPORT:XUAT_CAP",
+                payload={
+                    **request,
+                    "status": self.settings.cap_status,
+                    "role": actor.role.value if actor.role else None,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                    "incident_ids": [i.incident_id for i in cap_incidents(incidents)],
+                    "sha256": hashlib.sha256(xml.encode()).hexdigest(),
+                },
+                at=now,
+            )
+            return xml
+
+    # ------------------------------------------------------------------ diễn tập
+    def authorize_reset(self, actor: Actor) -> tuple[dict[str, int], PolicyDecision]:
+        """POL-011 cho lệnh làm mới dữ liệu demo; bị chặn thì ghi nhật ký và ném ``PolicyViolationError`` (API: 403).
+
+        Trình phát lại gọi riêng hàm này trước khi trả 409 "đang phát lại", để người không đủ quyền luôn nhận 403 và
+        lần thử của họ luôn vào nhật ký.
+        """
+        with self.store.lock:
+            counts = {
+                "incidents": len(self.store.incidents),
+                "messages": len(self.store.messages),
+                "plans": len(self.store.plans),
+                "outbox": len(self.store.outbox),
+            }
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="LAM_MOI_DU_LIEU_DEMO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload={"data_status": self.settings.cap_status, **counts},
+                )
+            )
+            return counts, allowed
+
+    def reset_demo(self, actor: Actor) -> str:
+        """Làm mới dữ liệu demo (hợp đồng C4); trả ``boot_id`` của thế hệ dữ liệu mới.
+
+        Qua POL-011: người không đủ quyền, hoặc dữ liệu không phải diễn tập, nhận ``PolicyViolationError`` (API trả
+        403) và không có gì bị xóa. Nhật ký không bị sửa hay xóa: dòng ``DEMO_RESET`` khép chuỗi hiện tại, chuỗi được
+        cất vào ``<state_dir>/ledger-archive/``, rồi chuỗi mới mở bằng ``LEDGER:CHUOI_MOI`` ghi băm cuối của chuỗi
+        cũ. Sự vụ, tin, kế hoạch, hộp thư đi và trạng thái phiên được xóa; đội nạp lại; đồng hồ thôi theo giờ kịch
+        bản; luồng SSE đang mở nhận ``stream.reset``. Bên gọi bảo đảm không có buổi phát lại nào đang chạy.
+        """
+        with self.store.lock:
+            counts, allowed = self.authorize_reset(actor)
+            old_boot, boot_id = self.store.boot_id, new_boot_id()
+            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            archive = self.settings.state_dir / "ledger-archive" / f"ledger-{stamp}-{old_boot}.jsonl"
+            role = actor.role.value if actor.role else None
+            closing = {
+                "actor_kind": actor.kind,
+                "actor_id": actor.actor_id,
+                "action": "DEMO_RESET",
+                "payload": {
+                    **counts,
+                    "role": role,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                    "boot_id": old_boot,
+                    "next_boot_id": boot_id,
+                    "archive": archive.name,
+                },
+                "at": self.now(),
+            }
+            # Bước có thể lỗi (chuyển tệp nhật ký) đi trước mọi thay đổi: lỗi thì không có gì bị xóa, đồng hồ giữ nguyên,
+            # và nhật ký không ghi một lần làm mới chưa xảy ra. DEMO_RESET chỉ vào chuỗi cũ khi tệp đã cất được.
+            try:
+                self.ledger.rotate(
+                    archive,
+                    closing=closing,
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="nhat-ky",
+                    action="LEDGER:CHUOI_MOI",
+                    payload={"reason": "DEMO_RESET", "by": _actor_ref(actor), "boot_id": boot_id},
+                    at=self._base_clock(),
+                )
+            except OSError as exc:
+                log.warning("làm mới dữ liệu demo thất bại: không cất được nhật ký (%s)", type(exc).__name__)
+                self.ledger.append(
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    action="DEMO_RESET:THAT_BAI",
+                    payload={"role": role, "boot_id": old_boot, "error": type(exc).__name__},
+                    at=self.now(),
+                )
+                raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
+            self._clock = self._base_clock
+            self.store.reset(boot_id)
+            self._start_session()
+            self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
+            return boot_id
+
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:
-        """I4 (P1 quá hạn → cảnh báo lên trên) và I5 (báo hộ lâu không xác nhận → STALE)."""
+        """I4 (P1 quá hạn → cảnh báo lên trên) và I5 (báo hộ lâu không xác nhận → STALE).
+
+        I5 chờ tới lượt sau khi còn tin đã nhận mà chưa ghi xong (đang trích xuất ngoài khóa): tin đó có thể là xác nhận
+        mới của chính sự vụ, nên STALE và tin "còn nguy hiểm không" lúc này có thể sai. Hoãn I5 là hướng an toàn (sự vụ
+        ở lại hàng chờ); I4 không hoãn.
+        """
         alerts: list[str] = []
         with self.store.lock:
             now = self.now()
+            intake_settled = not self._intake_pending
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
@@ -773,33 +1235,47 @@ class CommandCenter:
                         payload={"minutes": self.settings.p1_escalation_minutes},
                         at=now,
                     )
-                    self.store.emit("alert", now, {"kind": "P1_QUA_HAN", "incident_id": inc.incident_id})
+                    self.store.emit(
+                        "alert",
+                        now,
+                        {
+                            "kind": "P1_QUA_HAN",
+                            "incident_id": inc.incident_id,
+                            "message_vi": P1_OVERDUE_VI.format(minutes=self.settings.p1_escalation_minutes),
+                        },
+                    )
                     alerts.append(inc.incident_id)
-                if should_go_stale(inc, now, self.settings.stale_after_hours):
+                if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
                     self._send("CON_NGUY_HIEM", inc)
                     self._emit(inc)
         return alerts
 
     # ------------------------------------------------------------------ truy vấn
+    # Đọc kho luôn dưới khóa: luồng khác (phát lại, I4/I5, lệnh của người) đang thêm phần tử thì duyệt dict sẽ
+    # ném RuntimeError (HTTP 500), hoặc trả về sự vụ đang sửa dở. Bên đọc nhận bản dựng xong, không giữ tham chiếu.
     def queue(self) -> list[dict[str, Any]]:
-        return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+        with self.store.lock:
+            return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
 
     def ticket_status(self, code: str) -> dict[str, Any]:
-        iid = self.store.tickets.get(code.upper())
-        if iid is None:
-            raise NotFoundError(code)
-        inc = self.incident(iid)
-        return {
-            "ticket_code": code.upper(),
-            "status_vi": PUBLIC_STATUS_VI[inc.state],
-            "updated_at": inc.last_update_at.isoformat(),
-        }
+        with self.store.lock:
+            iid = self.store.tickets.get(code.upper())
+            if iid is None:
+                raise NotFoundError(code)
+            inc = self.incident(iid)
+            return {
+                "ticket_code": code.upper(),
+                "status_vi": PUBLIC_STATUS_VI[inc.state],
+                "updated_at": inc.last_update_at.isoformat(),
+            }
 
 
 __all__ = [
     "CommandCenter",
+    "DemoResetFailedError",
     "IngestResult",
+    "IntakeSupersededError",
     "NotFoundError",
     "PlanDecision",
     "PolicyViolationError",

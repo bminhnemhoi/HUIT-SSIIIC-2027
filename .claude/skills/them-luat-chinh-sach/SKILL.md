@@ -9,25 +9,25 @@ Policy-as-code là lớp cho phép "quyết định type-safe" được kiểm c
 
 ## Quy trình
 
-1. **Viết luật bằng lời trước.** Hỏi người dùng nếu luật chưa rõ. Mỗi luật có một mã tiếp theo trong `docs/POLICY.md` (ví dụ `POL-007`) và một câu dạng: "Khi <điều kiện> thì <CHO_PHEP | CHAN | HOI_NGUOI> vì <lý do pháp lý hoặc an toàn>".
-2. **Viết luật** ở `backend/src/cuunan/policy/rules/pol_00X_<ten_ngan>.py`, theo mẫu các luật có sẵn:
+1. **Viết luật bằng lời trước.** Hỏi người dùng nếu luật chưa rõ. Mỗi luật lấy mã trống tiếp theo trong sổ đăng ký mã luật ở cuối `docs/POLICY.md` (ví dụ `POL-012`; mã đã giữ chỗ cho nhánh hay spec khác thì không dùng) và một câu dạng: "Khi <điều kiện> thì <CHO_PHEP | CHAN | HOI_NGUOI> vì <lý do pháp lý hoặc an toàn>".
+2. **Viết luật** ở `backend/src/cuunan/policy/rules/pol_0XX_<ten_ngan>.py`, theo mẫu các luật có sẵn:
    - docstring đầu file: mã luật, câu luật, căn cứ;
-   - hằng `RULE_ID = "POL-00X"`;
+   - hằng `RULE_ID = "POL-0XX"`;
    - hàm thuần `evaluate(action: ProposedAction) -> PolicyVerdict | None`: không gọi mạng, không gọi LLM, không đọc đồng hồ hệ thống;
    - trả `None` khi luật **không áp dụng** cho hành động này; nếu áp dụng thì trả `PolicyVerdict(rule_id, verdict, reason_vi)`, trong đó `reason_vi` là câu tiếng Việt hiển thị cho người trực.
    - Hành động mới? Thêm giá trị vào `ProposedAction.action` (kiểu `Literal`) trong `backend/src/cuunan/domain/models.py`.
 3. **Đăng ký** trong `backend/src/cuunan/policy/engine.py`:
-   - import module và thêm `pol_00X_….evaluate` vào tuple `RULES`;
-   - nâng `POLICY_VERSION` (dạng `policy-YYYY.MM.DD`); phiên bản này được ghi vào nhật ký cùng mọi verdict.
+   - import module và thêm `pol_0XX_….evaluate` vào tuple `RULES`;
+   - nâng `POLICY_VERSION` (dạng `policy-YYYY.MM.DD`; nâng thêm lần nữa trong cùng ngày thì thêm `.2`, `.3`, …), cả khi chỉ đổi mã luật; phiên bản này được ghi vào nhật ký cùng mọi verdict.
    - Thứ tự ưu tiên do engine quyết: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
-4. **Kiểm thử** ở `backend/tests/policy/test_pol_00X_<ten_ngan>.py`, tối thiểu:
+4. **Kiểm thử** ở `backend/tests/policy/test_pol_0XX_<ten_ngan>.py`, tối thiểu:
    - một ca bị chặn (hoặc phải hỏi người);
    - một ca được phép;
    - một ca biên;
    - một ca trả `None` cho hành động không liên quan.
    - `tests/policy/test_engine.py::test_hard_rules_still_hold_with_full_registry` bảo vệ hai luật cứng ("chỉ con người được hạ P1", "không gửi PII ra API nước ngoài"); nó phải vẫn qua.
 5. **Nhật ký:** engine tự ghi mọi verdict khác `CHO_PHEP` vào nhật ký quyết định chuỗi băm, kèm `rule_id` và `POLICY_VERSION`. Không tự ghi thêm trong luật.
-6. **Tài liệu:** thêm một dòng vào bảng trong `docs/POLICY.md`, gồm mã, hành động, câu luật, căn cứ (ví dụ Luật AI 134/2025/QH15, Luật BVDLCN 91/2025/QH15) và ngày thêm.
+6. **Tài liệu:** trong `docs/POLICY.md`, thêm một dòng vào bảng luật, gồm mã, hành động, câu luật, căn cứ (ví dụ Luật AI 134/2025/QH15, Luật BVDLCN 91/2025/QH15) và ngày thêm; rồi ghi mã đó là "Đang dùng" trong sổ đăng ký mã luật.
 7. **Chạy:**
 
    ```bash

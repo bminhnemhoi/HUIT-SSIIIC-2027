@@ -113,6 +113,37 @@ def test_i4_p1_overdue():
     assert not p1_overdue(inc, T0 + timedelta(hours=5), 30)
 
 
+def test_i4_escalated_p1_is_still_without_a_team():
+    # Đề nghị cấp trên hỗ trợ chưa phải là có đội: P1 ở ESCALATED vẫn tính quá hạn.
+    inc = _inc(S.ESCALATED, triage=_p1())
+    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+
+
+def test_i4_a_p1_a_human_rejected_is_not_overdue():
+    """Rà soát r6: người trực đã bác bỏ P1 thì không cảnh báo quá hạn (báo cáo nhanh cũng đếm 0); tin mới mâu thuẫn
+    mở lại sự vụ về TRIAGED (I6) thì nó lại tính quá hạn."""
+    inc = _inc(S.REJECTED, triage=_p1())
+    assert not p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    inc.state = S.TRIAGED
+    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+
+
+def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():
+    ledger = DecisionLedger()
+    commander, operator = Actor(ActorKind.HUMAN, "u", Role.CHI_HUY), Actor(ActorKind.HUMAN, "v", Role.TRUC_XA)
+    for actor in (SYSTEM, operator):
+        with pytest.raises(TransitionError, match="I4"):
+            transition(_inc(S.TRIAGED), S.ESCALATED, actor=actor, ledger=ledger, reason="x")
+    inc = _inc(S.TRIAGED)
+    transition(inc, S.ESCALATED, actor=commander, ledger=ledger, reason="cần ca nô của tỉnh")
+    with pytest.raises(TransitionError):
+        transition(inc, S.RESOLVED, actor=SYSTEM, ledger=ledger, reason="x")
+    transition(inc, S.PROPOSED, actor=SYSTEM, ledger=ledger, reason="có đội xã rảnh")  # vẫn đề xuất được
+    closed = _inc(S.ESCALATED)
+    transition(closed, S.RESOLVED, actor=operator, ledger=ledger, reason="gọi lại: đã an toàn")
+    assert closed.state == S.RESOLVED
+
+
 def test_i5_stale_only_for_relative_reports():
     from cuunan.domain.enums import Channel, Hazard, ResultSource
     from cuunan.domain.models import ExtractedRequest
@@ -134,11 +165,30 @@ def test_i5_stale_only_for_relative_reports():
     assert not should_go_stale(inc, T0 + timedelta(hours=7), 6.0)
 
 
-# --- F01 T006 (AC-F01-10, phần hàm chuyển): chỉ người chỉ huy được đưa sự vụ vào ESCALATED.
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F01 T009, T010 (Vai B, nhánh fix/gd0-an-toan): check_invariants chưa chặn tác nhân khác chỉ huy",
-)
+def test_i5_never_takes_a_p1_out_of_the_queue():
+    """Rà soát r4: P1 chỉ do người thân báo, quá X giờ, từng bị tick chuyển STALE và rơi khỏi đề xuất điều đội.
+    P1 không tự sang STALE: nó ở lại hàng chờ, I4 vẫn cảnh báo; chỉ người mới đóng hay hạ nó."""
+    from cuunan.domain.enums import Channel, Hazard, ResultSource
+    from cuunan.domain.models import ExtractedRequest
+
+    req = ExtractedRequest(
+        report_id="m1",
+        channel=Channel.ZALO,
+        received_at=T0,
+        hazards=[Hazard.MAC_KET],
+        location=Location(),
+        extraction_confidence=0.6,
+        source=ResultSource.RULES,
+        model_version="t",
+        reporter_is_victim=False,
+    )
+    inc = _inc(S.TRIAGED, requests=[req], triage=_p1())
+    assert not should_go_stale(inc, T0 + timedelta(hours=7), 6.0)
+    assert p1_overdue(inc, T0 + timedelta(hours=7), 30)
+
+
+# --- F01 T006 (AC-F01-10, phần hàm chuyển): chỉ người chỉ huy được đưa sự vụ vào ESCALATED. #46 thêm bất biến I4 vào
+# check_invariants nên kiểm thử chạy thường (trước đây xfail strict chờ F01 T009, T010).
 def test_only_commander_escalates():
     not_commanders = [
         SYSTEM,
@@ -156,7 +206,10 @@ def test_only_commander_escalates():
     assert inc.state == S.ESCALATED
 
 
-# --- F01 T020 (AC-F01-14): hàm thuần keep_p1_floor theo bảng quyết định ở data-model.md mục 2.4.
+# --- F01 T020 (AC-F01-14, AC-F18-06): sàn P1. Bản chốt D1 ở #46 không có hàm thuần keep_p1_floor: quyết định có giữ
+# hay không nằm ở CommandCenter._retriage (P1 cũ, mức tính lại khác P1 thì giữ, dù P1 do ai đặt), còn hàm thuần
+# _hold_p1 dựng quyết định được giữ. Các dòng "khi nào giữ" của bảng data-model 2.4 được khóa ở mức luồng:
+# test_center_flow::test_system_retriage_cannot_downgrade_p1, test_human_review (F13 T008, T009) và test_p1_floor.
 def _triage(category: Priority, **kw) -> TriageDecision:
     base = {
         "incident_id": "i",
@@ -175,31 +228,34 @@ def _triage(category: Priority, **kw) -> TriageDecision:
     return TriageDecision(**{**base, **kw})
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F01 T022 (Vai B, nhánh fix/gd0-an-toan): chưa có hàm keep_p1_floor"
-)
-def test_keep_p1_floor_unit():
-    from cuunan.domain.state_machine import keep_p1_floor  # type: ignore[attr-defined]
+def test_hold_p1_unit():
+    from cuunan.service.center import P1_HOLD_VI, _hold_p1
 
-    p1, p2, p3 = _p1(), _triage(Priority.P2), _triage(Priority.P3)
-    # Không có quyết định cũ, hoặc quyết định cũ không phải P1: giữ quyết định mới.
-    assert keep_p1_floor(None, p2) == (p2, False)
-    assert keep_p1_floor(p2, p3) == (p3, False)
-    # Quyết định mới vẫn là P1.
-    assert keep_p1_floor(p1, p1) == (p1, False)
-    # Người đã quyết hạ mức (qua POL-001): không giữ sàn.
-    human = _triage(Priority.P2, decided_by=ActorKind.HUMAN, override_reason="gọi lại: đã sơ tán")
-    assert keep_p1_floor(p1, human) == (human, False)
-    # Hệ thống đề xuất hạ mức: giữ P1 và luật tính mạng cũ, nhận số đo mới, ghi câu đề xuất.
-    for proposed, label in ((p2, "P2"), (p3, "P3"), (_triage(Priority.CHO_NGUOI_DUYET), "CHO_NGUOI_DUYET")):
-        kept, flag = keep_p1_floor(p1, proposed)
-        assert flag is True
+    p1 = _p1()
+    # Hệ thống đề xuất hạ mức: giữ P1 và luật tính mạng cũ, nhận số đo mới, ghi câu đề xuất và mức tính lại.
+    for proposed, shown in (
+        (_triage(Priority.P2), "P2"),
+        (_triage(Priority.P3, rule_hits=["R_BAO_DA_AN_TOAN"]), "P3"),
+        (_triage(Priority.CHO_NGUOI_DUYET), "chờ người duyệt"),
+    ):
+        kept = _hold_p1(p1, proposed)
         assert kept.category == Priority.P1
-        assert kept.rule_hits == p1.rule_hits
+        assert not kept.abstained
+        assert kept.decided_by == ActorKind.SYSTEM
+        assert kept.rule_hits == [*p1.rule_hits, *proposed.rule_hits]
         assert kept.urgency == proposed.urgency
         assert kept.credibility == proposed.credibility
+        assert kept.actionability == proposed.actionability
         assert kept.criteria == proposed.criteria
         assert kept.evidence_ids == proposed.evidence_ids
-        assert f"Hệ thống đề xuất hạ mức xuống {label}, chờ người quyết." in kept.rationale_vi
+        assert P1_HOLD_VI in kept.rationale_vi
+        assert f"tính lại ra {shown}" in kept.rationale_vi
+        assert kept.rationale_vi.endswith(proposed.rationale_vi)
         TriageDecision.model_validate(kept.model_dump())
+    # P1 do người đặt: giữ cả người đã quyết và lý do của người.
+    by_human = p1.model_copy(update={"decided_by": ActorKind.HUMAN, "override_reason": "gọi lại: còn kẹt"})
+    kept = _hold_p1(by_human, _triage(Priority.P3))
+    assert kept.category == Priority.P1
+    assert kept.decided_by == ActorKind.HUMAN
+    assert "người trực đã quyết: gọi lại: còn kẹt" in kept.rationale_vi
     assert p1.urgency == 90  # quyết định cũ không bị sửa tại chỗ
