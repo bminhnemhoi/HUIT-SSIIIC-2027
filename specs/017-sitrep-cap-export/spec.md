@@ -307,7 +307,7 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 | AC-F17-13 | Chưa | — | T022, T023, T024 (GĐ1, cần mẫu thật) |
 | AC-F17-14 | Một phần | `backend/src/cuunan/reports/sitrep.py:65` (mẫu điền số tất định) | T025, T026 (GĐ1) |
 | AC-F17-15 | Chưa | — | T025, T026 (GĐ1) |
-| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | T027, T028 (GĐ1, cùng F02-T032, F02-T039) |
+| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | T027, T028 (GĐ1, cùng hàm neo và hàm đối chiếu neo của F02) |
 | AC-F17-17 | Một phần | `backend/tests/test_ledger.py::test_tampering_is_detected` (nhật ký phát hiện bản ghi bị sửa) | T027, T028 (GĐ1) |
 
 ### Đối chiếu chi tiết
