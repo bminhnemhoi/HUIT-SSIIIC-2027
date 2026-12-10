@@ -10,7 +10,7 @@
 (PR #22); spec F10, F12, F14, F27 (PR #20), F05 (PR #23), F41 (PR #33), F33 (PR #37), F34 (PR #38), F35 (PR #39); spec F01, F02, F18
 (PR #17, #18, #19), F03, F17, F19, F26 (PR #7, #9, #10, #11); đặc tả OASIS CAP 1.2, EDXL-DE 2.0, EDXL-SitRep 1.0
 
-**Đối chiếu mã**: commit `dace1a6` ngày 10/12/2026; các dòng dẫn mã đã đối chiếu lại ngày 11/12/2026 ở `756a361` (cùng với mục "Hiện trạng" của spec; các dòng dẫn `pipelines.py`, `policy/`, `config.py`, `pyproject.toml`, `docker-compose.yml`, `reports-view.tsx` vẫn ghim `dace1a6`, chưa đối chiếu lại)
+**Đối chiếu mã**: commit `dace1a6` ngày 10/12/2026 (số dòng ở các bảng vẫn ghim commit này; số dòng đã đối chiếu lại ở `756a361` ngày 11/12/2026 nằm ở ghi chú dưới bảng "Hiện trạng" của spec)
 
 ## Tóm tắt (Summary)
 
@@ -94,21 +94,21 @@ vài chục mỗi đêm lũ; tệp bản đồ tới 10.000 dòng; bốn loại 
 
 | Đường dẫn | Vai trò | Ghi chú (lỗi đã biết, việc còn thiếu) |
 |---|---|---|
-| `backend/src/cuunan/reports/cap.py:52-104` | Dựng bản CAP 1.2 bằng thư viện chuẩn | Không có chữ ký; F36 ký đúng chuỗi byte bản CAP của bản đã duyệt (T033) |
-| `backend/src/cuunan/reports/cap.py:52-62` | Trạng thái mặc định `Exercise` | Khóa không phải `that` thì giữ `Exercise`; gặp `Actual` thì từ chối, không sửa (T030, T033) |
-| `backend/src/cuunan/reports/sitrep.py:19-52` | Bảng số của báo cáo tình hình | Nguồn duy nhất của EDXL-SitRep, qua `SitRep.numbers` của F17 (T047) |
-| `backend/src/cuunan/api/main.py:87-93` | `app` FastAPI và đặc tả tự sinh cho giao diện nội bộ | Giao diện cho đối tác là ứng dụng riêng với đặc tả riêng (T017, T069) |
-| `backend/src/cuunan/api/main.py:249-261` | Danh sách sự vụ trả mọi trường cho bàn trực | Đối tác không gọi điểm này; bộ chiếu riêng (T064) |
-| `backend/src/cuunan/api/main.py:348-357,360-369`, `backend/src/cuunan/service/center.py:1084-1124` | Báo cáo nhanh, xuất CAP (đã qua POL-006, chỉ `chi_huy`, có `REPORT:XUAT_CAP` kèm sha256) | F17 thêm bản duyệt và dấu vết; F36 gắn điểm ký và đóng gói ở `/api/interop/*` (T036, T050) |
+| `backend/src/cuunan/reports/cap.py:31-91` | Dựng bản CAP 1.2 bằng thư viện chuẩn | Không có chữ ký; F36 ký đúng chuỗi byte bản CAP của bản đã duyệt (T033) |
+| `backend/src/cuunan/reports/cap.py:38-42` | Trạng thái mặc định `Exercise` | Khóa không phải `that` thì giữ `Exercise`; gặp `Actual` thì từ chối, không sửa (T030, T033) |
+| `backend/src/cuunan/reports/sitrep.py:19-51` | Bảng số của báo cáo tình hình | Nguồn duy nhất của EDXL-SitRep, qua `SitRep.numbers` của F17 (T047) |
+| `backend/src/cuunan/api/main.py:50-55` | `app` FastAPI và đặc tả tự sinh cho giao diện nội bộ | Giao diện cho đối tác là ứng dụng riêng với đặc tả riêng (T017, T069) |
+| `backend/src/cuunan/api/main.py:152-172` | Danh sách sự vụ trả mọi trường cho bàn trực | Đối tác không gọi điểm này; bộ chiếu riêng (T064) |
+| `backend/src/cuunan/api/main.py:247-255,258-269` | Báo cáo nhanh, xuất CAP (ở `756a361` đã qua POL-006, chỉ `chi_huy`, có `REPORT:XUAT_CAP` kèm sha256) | F17 thêm bản duyệt và dấu vết; F36 gắn điểm ký và đóng gói ở `/api/interop/*` (T036, T050) |
 | `backend/src/cuunan/api/deps.py:1,32` | Danh tính từ tiêu đề tự khai (demo GĐ0) | Không có chủ thể đối tác; F26 thêm, F36 dùng (T021) |
 | `backend/src/cuunan/domain/enums.py:8,88,118` | `Channel`, `EvidenceType`, `ActorKind` {`human`, `system`, `model`} | Thêm `ban_do_tinh_nguyen`, `doi_tac`, `partner` (T020) |
-| `backend/src/cuunan/domain/models.py:323-337` | `ProposedAction.action` | Thêm `GUI_DOI_TAC` với payload của research.md R-12 (T020) |
+| `backend/src/cuunan/domain/models.py:295-305` | `ProposedAction.action` | Thêm `GUI_DOI_TAC` với payload của research.md R-12 (T020) |
 | `backend/src/cuunan/policy/engine.py:27,64` | `RULES`, `check()` | Đăng ký luật gửi đối tác (T081) |
 | `backend/src/cuunan/policy/rules/pol_006_report_release.py:12-15` | POL-006 xuất báo cáo cho bên ngoài | Vẫn chạy trước khi ký và đóng gói (T033, T050) |
 | `backend/src/cuunan/graph/pipelines.py:66,98,129` | Ba đồ thị với `InMemorySaver`, `interrupt()` | Đồ thị thứ tư `interop_handoff` cùng kiểu, checkpointer của F03 (T083) |
-| `backend/src/cuunan/ledger/ledger.py:61,183` | `append`, `verify` | Sổ lời gọi dùng hàm chuẩn hóa và băm theo hợp đồng công khai của F02 (`specs/002-decision-ledger/contracts/ledger-canonical-form.md`), không gọi hàm riêng `_digest`; chuỗi riêng `interop`, neo vào nhật ký (T067) |
-| `backend/src/cuunan/fusion/evidence.py:97-124` | Điểm tin cậy đếm nguồn độc lập theo số tin | Dòng bản đồ là nguồn gián tiếp, trọng số 0 (T119) |
-| `backend/src/cuunan/service/center.py:342` | Cổng tiếp nhận nhận văn bản và kênh | F05 thay bằng `accept()`; dòng bản đồ và ca chuyển về đi qua đó (T121, T129) |
+| `backend/src/cuunan/ledger/ledger.py:61,96` | `append`, `verify` | Sổ lời gọi dùng hàm chuẩn hóa và băm theo hợp đồng công khai của F02 (`specs/002-decision-ledger/contracts/ledger-canonical-form.md`), không gọi hàm riêng `_digest`; chuỗi riêng `interop`, neo vào nhật ký (T067) |
+| `backend/src/cuunan/fusion/evidence.py:81-108` | Điểm tin cậy đếm nguồn độc lập theo số tin | Dòng bản đồ là nguồn gián tiếp, trọng số 0 (T119) |
+| `backend/src/cuunan/service/center.py:203-240` | Cổng tiếp nhận nhận văn bản và kênh | F05 thay bằng `accept()`; dòng bản đồ và ca chuyển về đi qua đó (T121, T129) |
 | `backend/src/cuunan/config.py:33,40` | `Settings`, `state_dir` | Thêm `CUUNAN_INTEROP_*`; khóa thí điểm và khóa cấp mã sinh trong thư mục trạng thái (T014, T032, T062) |
 | `backend/pyproject.toml:21-26` | Nhóm tùy chọn `cloud`, điểm vào `cuunan-api`, `cuunan-replay` | Thêm nhóm `interop` và điểm vào `cuunan-interop` (T015, T016) |
 | `infra/db/schema.sql:113-119` | Số liên lạc trong lược đồ riêng có mã hóa | Bộ nối lấy số từ đây lúc gửi; bảng `interop_*` không có cột số (T086, T134) |

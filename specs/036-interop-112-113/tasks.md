@@ -14,7 +14,7 @@ khi cài đặt.
 **Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, "### Kiểm thử" đứng trước "### Cài đặt". Chưa
 có mã nào của F36 ở commit dace1a6, nên không có việc `[x]`.
 
-**Đối chiếu mã**: commit `dace1a6` ngày 10/12/2026; các dòng dẫn mã đã đối chiếu lại ngày 11/12/2026 ở `756a361` (cùng với mục "Hiện trạng" của spec; các dòng dẫn `pipelines.py`, `policy/`, `config.py`, `pyproject.toml`, `docker-compose.yml`, `reports-view.tsx` vẫn ghim `dace1a6`, chưa đối chiếu lại).
+**Đối chiếu mã**: commit `dace1a6` ngày 10/12/2026 (cùng commit với mục "Hiện trạng" của spec; ghi chú dưới bảng đó nêu số dòng đã đối chiếu lại ở `756a361` ngày 11/12/2026).
 
 ## Định dạng dòng việc
 
