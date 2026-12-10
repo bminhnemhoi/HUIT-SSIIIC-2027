@@ -38,7 +38,7 @@ Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-don
 | `pnpm lint` | ESLint (cấu hình `eslint-config-next`) |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` |
 | `pnpm gen:api` | Sinh lại `src/lib/api/schema.d.ts` từ `http://127.0.0.1:8000/openapi.json` (cần backend chạy) |
-| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ, vòng sai số và nhãn ngoài địa bàn, câu giải thích ETA, luồng sự kiện trực tiếp (khởi động lại backend, làm mới dữ liệu demo, mất luồng), cờ P1 quá hạn, lệnh tải CAP và làm mới dữ liệu demo |
+| `pnpm test` | Kiểm thử đơn vị (`node --test`, không cần máy chủ): khung khóa bản đồ, kiểu nền, script tải nền, gom cụm sự vụ, vòng sai số và nhãn ngoài địa bàn, câu giải thích ETA, luồng sự kiện trực tiếp (khởi động lại backend, làm mới dữ liệu demo, mất luồng), cờ P1 quá hạn, lệnh tải CAP và làm mới dữ liệu demo, phương án không có lệnh (C7), chú giải bản đồ thu gọn |
 | `pnpm test:e2e` | Kiểm thử khói Playwright (tự bỏ qua nếu không với tới backend) |
 | `pnpm fetch-tiles` | In hướng dẫn tạo nền bản đồ ngoại tuyến; thêm `-- --run` để thực thi |
 
@@ -111,6 +111,15 @@ Ký hiệu trên bản đồ: chấm tròn màu theo mức (P1 đỏ, chờ ngư
 viền mực ngoài cùng để chấm màu sáng vẫn rõ trên nền sáng, cỡ chấm theo số người đã biết. **P1 còn mở luôn có nhãn
 chữ “P1”** cạnh dấu, nên nhận ra được cả khi không phân biệt màu. Viền xanh là sự vụ đã giao đội; hình vuông là đội
 cứu hộ (đội tổng hợp). Sự vụ chưa có tọa độ không vẽ được, bản đồ báo số lượng và hàng đợi gắn nhãn “thiếu vị trí”.
+
+**Chú giải thu gọn được.** Chú giải ở góc trái dưới là một nút nhỏ **Chú giải** (`aria-expanded`), bấm hoặc
+`Enter`/`Space` để mở và thu; nội dung nằm ngay trên nút. Khi người trực chưa bấm, chú giải thu gọn nếu khung bản đồ
+thấp hơn 640 px (laptop 1366×768) và mở sẵn nếu khung cao hơn. Chiều cao đo trên chính khung bản đồ bằng
+`ResizeObserver`, không theo chiều cao cửa sổ. Lựa chọn của người trực thắng mặc định và được nhớ trong phiên
+(`sessionStorage`), kể cả khi tải lại trang. Chú giải luôn nằm trên dòng ghi công ở đáy bản đồ (Protomaps,
+© OpenStreetMap contributors theo ODbL, ghi chú “Vùng ngập: dữ liệu tổng hợp cho demo”), kể cả khi khung hẹp làm dòng
+đó xuống hai dòng, nên dòng ghi công luôn hiện dù chú giải mở hay thu. Mã: `src/components/map/map-legend.tsx`,
+`legend-state.ts` (kiểm thử `test/map-legend.test.mjs`).
 
 **Vòng sai số vị trí.** Vòng nét đứt quanh chấm là vùng người dân có thể đang ở. Bán kính lấy từ
 `location.uncertainty_m` của backend (hợp đồng C2): tọa độ là tâm xã thì vòng cỡ xã, **kể cả khi tin ghi thôn hay số
@@ -188,6 +197,22 @@ là cách `p1_overdue` và số “P1 chưa có đội” của báo cáo tình 
 bỏ đội, và cờ hiện lại. Các cảnh báo khác kèm lời tiếng Việt (`message_vi`), như “P1 chưa có đội phù hợp” hay “P1 chờ người
 trực xem lại” khi lập phương án, hiện thành thông báo với nguyên lời của backend; không gắn cờ quá hạn.
 
+**Phương án không có lệnh (hợp đồng C7).** Khi solver không giao được lệnh nào (không còn đội sẵn sàng phù hợp, hoặc
+không có sự vụ P1, P2 nào có vị trí dùng được đang chờ đội), backend lưu phương án ở trạng thái cuối `KHONG_CO_LENH`:
+không cần ai duyệt và không duyệt được (409). Nhật ký vẫn ghi `PLAN:DE_XUAT` như mọi lần đề xuất, kèm danh sách chưa có
+đội và cảnh báo P1. Màn Điều động:
+
+- báo “Phương án không có lệnh nào” kèm một dòng tóm tắt, thay cho “Đã có phương án đề xuất”;
+- xếp phương án vào **Lịch sử phương án** với nhãn “Không có lệnh: không còn đội sẵn sàng phù hợp”, không bao giờ vào
+  danh sách chờ duyệt, nên không đẩy phương án mới xuống; cột người quyết ghi “không cần duyệt”;
+- dưới dòng đó liệt kê các sự vụ chưa có đội (mở được từng sự vụ) và lời cảnh báo P1: “P1 chưa có đội phù hợp” (đề
+  nghị cấp trên hỗ trợ làm qua kênh chỉ huy, ngoài hệ thống) và “P1 chờ người trực xem lại” (đội được giữ cho sự vụ).
+  Phương án mới nhất mở sẵn phần này; nếu không có sự vụ nào đủ điều kiện thì dòng tóm tắt nói đúng như vậy;
+- không có nút phê duyệt hay từ chối. Nút chỉ hiện ở phương án còn lệnh chờ duyệt.
+
+Backend chưa có C7 để phương án 0 lệnh ở `DE_XUAT`; web cũng coi phương án đó là không có lệnh. Mã: `src/lib/plans.ts`
+(kiểm thử `test/plans.test.mjs`).
+
 **Thao tác cần xác nhận.** “Đã an toàn” ở Hiện trường đưa sự vụ vào RESOLVED, không đảo được, nên mở hộp thoại nhắc
 mã phiếu, xã, số người, nhóm dễ tổn thương và ghi chú sẽ gửi. “Làm mới dữ liệu demo” ở Diễn tập cũng hỏi lại, kèm số sự
 vụ, số đội và số bản ghi nhật ký lấy từ `/health`. Hộp thoại dùng Radix AlertDialog (`src/components/ui/alert-dialog.tsx`,
@@ -214,6 +239,7 @@ src/lib/stream.ts         con trỏ luồng SSE: since, boot_id, ranh giới l�
 src/lib/live-stream.ts    luồng SSE: cập nhật bộ đệm truy vấn, nối lại, phục hồi khi backend khởi động lại
 src/lib/events.tsx        gắn luồng SSE vào React (thanh trạng thái, cờ quá hạn, thông báo)
 src/lib/overdue.ts        cờ “P1 quá hạn chưa có đội” theo dữ liệu hiện tại
+src/lib/plans.ts          trạng thái phương án điều động, chờ duyệt và lịch sử, cảnh báo P1 của phương án (C7)
 scripts/                  fetch-tiles.mjs, copy-maplibre-worker.mjs
 e2e/                      kiểm thử khói Playwright
 ```
@@ -277,6 +303,9 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
   backend. Bàn trực phải trống mới phát lại được: nếu đã có tin (kể cả tin gửi thử ở cổng người dân hay kiểm thử
   khói), backend trả 409 và giao diện hiện nguyên lời của backend; bấm “Làm mới dữ liệu demo” trước (cần backend có
   hợp đồng C4).
+- **Cảnh báo P1 trên màn Điều động dựng lại từ phương án:** phương án chỉ lưu mã các sự vụ chưa có đội, nên khối
+  “P1 chưa có đội phù hợp” theo mức **hiện tại** của sự vụ. Người đã đổi mức sau lần đề xuất thì khối đi theo mức mới;
+  cảnh báo gốc vẫn nằm trong nhật ký (`ALERT:P1_KHONG_DU_DOI`, `ALERT:P1_CHO_DUYET`).
 - **Chưa sửa từng lệnh điều động:** người chỉ huy chỉ chọn duyệt hay không từng lệnh; đổi đội cho một lệnh (F14 tiêu
   chí 3) cần backend hỗ trợ.
 - **Chưa hiện tin gốc** (văn bản đã che PII) trong bảng bằng chứng (F12 tiêu chí 4): API chi tiết chưa trả trường này.

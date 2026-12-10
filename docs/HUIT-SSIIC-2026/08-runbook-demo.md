@@ -67,6 +67,9 @@ Hai thư mục sau **không có trong Git** (`.gitignore`), phải có sẵn tr�
 - [ ] Khởi động như mục 3 và kiểm cả hai địa chỉ trong thẻ nhắc nhanh.
 - [ ] Bản đồ có nhãn địa danh tiếng Việt (Tuy Hòa, Phú Yên…), góc phải dưới ghi "Protomaps · © OpenStreetMap
       contributors".
+- [ ] Góc trái dưới bản đồ có nút **Chú giải**. Chú giải thu gọn sẵn khi khung bản đồ thấp hơn 640 px (laptop
+      1366×768 còn thanh trình duyệt) và mở sẵn khi khung cao hơn (ví dụ toàn màn hình `F11`). Bấm nút thì chú giải mở
+      ra phía trên nút, bấm lại thì thu. Mở hay thu, dòng ghi công ở đáy bản đồ vẫn phải đọc được.
 - [ ] Đi trọn đường demo ở mục 4 **ba lần**, có bấm giờ, ghi vào bảng 4.4. Giữa hai lần thì dùng "Làm mới dữ liệu demo".
 - [ ] Thử từng bước phục hồi ở mục 6 ít nhất một lần: khởi động lại backend khi trang đang mở, và làm mới dữ liệu demo.
 
@@ -160,6 +163,8 @@ Trong Git Bash, lệnh tương đương là:
 4. Cửa sổ trình duyệt chính mở bốn tab theo thứ tự: Bàn trực, Diễn tập, Điều động, Báo cáo. Cửa sổ thứ hai hẹp
    khoảng 420 px, đặt bên phải, mở http://127.0.0.1:3000/gui-yeu-cau. Cửa sổ này dành cho giám khảo.
 5. Thanh trạng thái phải ghi **OFFLINE** và **Cập nhật trực tiếp**.
+6. Ở Bàn trực, để chú giải bản đồ **thu gọn** cho bản đồ rộng chỗ: nếu đang mở thì bấm nút **Chú giải** ở góc trái
+   dưới. Trình duyệt nhớ lựa chọn này tới khi đóng tab; khi giám khảo hỏi ký hiệu thì bấm nút để mở.
 
 ### 4.2. Bấm giờ
 
@@ -274,6 +279,7 @@ Rủi ro và cách lui:
 | Thanh trên ghi "Mất luồng, đang nối lại…" quá 5 giây, hoặc cửa sổ backend báo lỗi hay đứng | Ở cửa sổ 1: `Ctrl+C`, chạy lại lệnh backend ở mục 3. Trang **tự nối lại sau khoảng 3 giây** và không cần tải lại. Web nhận `boot_id` mới trong `stream.hello`, xóa cờ quá hạn rồi đọc lại toàn bộ dữ liệu. Dữ liệu cũ nằm trong bộ nhớ nên đã mất: phát lại S1 (65 giây) hoặc đi tiếp với tin mới. Thanh trên không về "Cập nhật trực tiếp" thì bấm `Ctrl+F5`. |
 | Phát lại báo 409 / bàn trực đã có dữ liệu, hoặc thao tác nhầm làm dữ liệu rối | Vào Diễn tập, bấm **Dừng** nếu đang phát, rồi **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Mọi tab tự tải lại nhờ `stream.reset`. Nhật ký cũ được ghi thêm một bản ghi làm mới rồi cất nguyên vẹn; chuỗi băm mới bắt đầu từ đầu. Hộp thoại báo 404/405 thì khởi động lại backend. |
 | Nút "Bắt đầu phát" bị khóa, hoặc báo "Không có quyền" / "Thiếu danh tính demo" | Chỉ Người chỉ huy được bắt đầu phát lại (lý do ghi ngay cạnh nút). Đổi vai trò ở góc phải thanh trên rồi bấm lại. Nút **Dừng** thì vai trò nào cũng bấm được. |
+| Bấm **Đề xuất phương án** thì báo "Phương án không có lệnh nào", không có nút phê duyệt | Không phải lỗi. Không còn đội sẵn sàng phù hợp (ví dụ các đội phù hợp đã nhận lệnh ở phương án vừa duyệt), hoặc không có sự vụ P1, P2 nào có vị trí dùng được đang chờ đội. Phương án này nằm ở **Lịch sử phương án** với nhãn "Không có lệnh: không còn đội sẵn sàng phù hợp", kèm danh sách sự vụ chưa có đội và cảnh báo P1; không cần ai duyệt, và nhật ký vẫn ghi lần đề xuất. **Trước giám khảo:** nói "máy không bịa ra đội; P1 chưa có đội thì người chỉ huy đề nghị cấp trên hỗ trợ qua kênh chỉ huy". **Lúc khác:** muốn lại đường demo có lệnh để duyệt thì **Làm mới dữ liệu demo** và phát lại S1. |
 | Nút "Làm mới dữ liệu demo" bị khóa | Lý do ghi ngay cạnh nút: vai trò chưa phải Người chỉ huy (đổi ở góc phải thanh trên), hoặc đang phát lại (bấm Dừng). |
 | Trang trắng, lỗi web, hoặc cửa sổ 2 đã dừng | `Ctrl+C`, chạy lại `pnpm start -H 127.0.0.1`, rồi `Ctrl+F5`. |
 | Bản đồ là nền giấy có lưới, ghi "Chưa có nền bản đồ ngoại tuyến" | **Trước giám khảo:** không sửa. Sự vụ, đội và vùng ngập vẫn hiện; nói rõ nền bản đồ chưa nạp. **Lúc khác:** mở `/basemap-status`, chép hai thư mục từ USB vào `web/public/` (mục 2.5), rồi khởi động lại web. |
