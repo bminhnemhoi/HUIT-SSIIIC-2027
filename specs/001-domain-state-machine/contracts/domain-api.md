@@ -98,8 +98,13 @@ def should_go_stale(incident: Incident, now: datetime, hours: float) -> bool: ..
 ```
 
 Không đổi chữ ký. Bên gọi chịu trách nhiệm chống cảnh báo lặp và gọi `transition()` khi `should_go_stale()`
-đúng. Kiểm thử: `backend/tests/test_state_machine.py::test_i4_p1_overdue`,
-`::test_i5_stale_only_for_relative_reports`, `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once` (mới).
+đúng. Từ PR #46: `p1_overdue()` tính cả `ESCALATED`, không tính `REJECTED`; `should_go_stale()` luôn `False` với
+P1 (data-model.md mục 2.3). Kiểm thử: `backend/tests/test_state_machine.py::test_i4_p1_overdue`,
+`::test_i4_escalated_p1_is_still_without_a_team`, `::test_i4_a_p1_a_human_rejected_is_not_overdue`,
+`::test_i5_stale_only_for_relative_reports`, `::test_i5_never_takes_a_p1_out_of_the_queue`,
+`backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`,
+`::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`,
+`backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once` (mới, T025).
 
 ## 5. Hợp đồng đổi theo yêu cầu của spec GĐ1 (User Story 8)
 

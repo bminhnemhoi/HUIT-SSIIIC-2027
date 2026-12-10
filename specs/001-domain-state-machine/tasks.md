@@ -125,12 +125,12 @@ trúc GĐ1, không đổi hành vi.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [x] T024 [US4] [GĐ0] [Vai E] [~1h] Kiểm thử p1_overdue, should_go_stale và vòng kiểm tra định kỳ — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i4_p1_overdue, ::test_i5_stale_only_for_relative_reports; backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale
+- [x] T024 [US4] [GĐ0] [Vai E] [~1h] Kiểm thử p1_overdue, should_go_stale và vòng kiểm tra định kỳ — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i4_p1_overdue, ::test_i5_stale_only_for_relative_reports, ::test_i4_escalated_p1_is_still_without_a_team, ::test_i4_a_p1_a_human_rejected_is_not_overdue, ::test_i5_never_takes_a_p1_out_of_the_queue; backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued, ::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen (trên feat/khung-du-an, merge 756a361; hai kiểm thử này thay test_tick_raises_p1_alert_and_stale ở commit acac208, PR #46, khi P1 thôi tự sang STALE)
 - [ ] T025 [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F01-16: gọi tick hai lần sau quá T phút chỉ có một bản ghi ALERT:P1_QUA_HAN; sự vụ ASSIGNED không có cảnh báo; T đọc từ Settings — backend/tests/test_center_flow.py — DoD: test_p1_overdue_alert_fires_once có trong tệp và xanh (khóa hồi quy cho center.py:764-765)
 
 ### Cài đặt
 
-- [x] T026 [US4] [GĐ0] [Vai B] [~1h] Vòng kiểm tra định kỳ gọi p1_overdue và should_go_stale, chống cảnh báo lặp bằng alerts_sent — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale
+- [x] T026 [US4] [GĐ0] [Vai B] [~1h] Vòng kiểm tra định kỳ gọi p1_overdue và should_go_stale, chống cảnh báo lặp bằng alerts_sent — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued, ::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen (merge 756a361; thay test_tick_raises_p1_alert_and_stale ở commit acac208, PR #46)
 - [ ] T027 [US4] [GĐ1] [Vai B] [~0.5h] Đặt giá trị mặc định của T theo quyết định của Vai A (research.md R-07) — backend/src/cuunan/config.py — DoD: giá trị và ngày duyệt ghi ở research.md; kiểm thử không chứa số phút cứng
 
 **Điểm dừng**: User Story 4 chạy và kiểm thử được độc lập.
@@ -368,8 +368,8 @@ Tải theo vai: Vai B 8,5h, Vai E 3,5h; tổng 12h cho 9 việc. Thứ tự theo
 | AC-F01-13 | `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | T012 |
 | AC-F01-14 | `backend/tests/test_state_machine.py::test_keep_p1_floor_unit`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1` | T020, T021 |
 | AC-F01-15 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; `backend/tests/test_center_flow.py::test_priority_override_ledger_records_actor_levels_reason` | T019, T050 |
-| AC-F01-16 | `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once`; `backend/tests/test_state_machine.py::test_i4_p1_overdue` | T025 |
-| AC-F01-17 | `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` | T024 |
+| AC-F01-16 | `backend/tests/test_center_flow.py::test_p1_overdue_alert_fires_once`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; `backend/tests/test_state_machine.py::test_i4_escalated_p1_is_still_without_a_team`; `backend/tests/test_state_machine.py::test_i4_a_p1_a_human_rejected_is_not_overdue` | T025 |
+| AC-F01-17 | `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_state_machine.py::test_i5_never_takes_a_p1_out_of_the_queue`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`; `backend/tests/test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen` | T024 |
 | AC-F01-18 | `backend/tests/test_state_machine_property.py::test_random_walks_cover_all_transitions` | T029 |
 | AC-F01-19 | `backend/tests/test_state_machine_property.py::test_property_check_detects_removed_guard` | T030 |
 | AC-F01-20 | `backend/tests/test_state_machine_property.py::test_random_walks_are_reproducible` | T029 |

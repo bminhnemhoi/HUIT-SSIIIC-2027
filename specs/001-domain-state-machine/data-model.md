@@ -169,12 +169,22 @@ Vai trò cụ thể ở các dòng 11, 15, 16, 17 là đề xuất cho GĐ1, c�
    rồi ném lại lỗi (GĐ1, AC-F01-24).
 5. Trả về sự vụ.
 
-### 2.3 Hàm theo thời gian (không đổi)
+### 2.3 Hàm theo thời gian (chữ ký không đổi; điều kiện đổi ở PR #46)
 
-- `p1_overdue(incident, now, minutes)`: P1, trạng thái không thuộc `{ASSIGNED, EN_ROUTE, ESCALATED, RESOLVED}`,
-  quá `minutes` kể từ `first_reported_at`.
-- `should_go_stale(incident, now, hours)`: ở `TRIAGED`, mọi tin do người thân báo hộ, quá `hours` kể từ lần
-  xác nhận cuối hoặc cập nhật cuối.
+- `p1_overdue(incident, now, minutes)`: P1, trạng thái không thuộc `{ASSIGNED, EN_ROUTE, RESOLVED, REJECTED}`,
+  quá `minutes` kể từ `first_reported_at`. `ESCALATED` vẫn tính, vì đề nghị cấp trên hỗ trợ chưa phải đã có đội
+  (commit `3689313`); `REJECTED` không tính, vì người đã bác bỏ; tin mới mâu thuẫn mở lại sự vụ về `TRIAGED` thì
+  nó lại tính (commit `4a1d394`). Ở `f79e2cc` tập loại trừ là `{ASSIGNED, EN_ROUTE, ESCALATED, RESOLVED}`.
+- `should_go_stale(incident, now, hours)`: ở `TRIAGED`, mức không phải P1, mọi tin do người thân báo hộ, quá
+  `hours` kể từ lần xác nhận cuối hoặc cập nhật cuối. P1 luôn trả `False` (commit `acac208`): `STALE` rời hàng
+  chờ điều đội, nên P1 ở lại `TRIAGED`, I4 tiếp tục cảnh báo và chỉ người hạ mức, bác bỏ hay đóng nó. GĐ1 không
+  được bỏ ngoại lệ này khi sửa I5.
+- Kiểm thử trên `feat/khung-du-an` (`756a361`), ghi tên tệp trần vì nhánh spec chưa có:
+  `test_state_machine.py::test_i4_escalated_p1_is_still_without_a_team`,
+  `test_state_machine.py::test_i4_a_p1_a_human_rejected_is_not_overdue`,
+  `test_state_machine.py::test_i5_never_takes_a_p1_out_of_the_queue`,
+  `test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`,
+  `test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`.
 - Chống cảnh báo lặp nằm ở `CommandCenter.tick()` (`store.alerts_sent`, `center.py:764-765`), không ở lõi miền.
 
 ### 2.4 Hàm mới `keep_p1_floor()` (GĐ0)

@@ -157,9 +157,10 @@ kiểm mức, trạng thái và nhật ký của sự vụ sau tin thứ hai.
 
 **Vai trò người dùng**: người chỉ huy (`chi_huy`) nhận cảnh báo; cán bộ trực bàn xã (`truc_xa`)
 
-Lõi miền cung cấp hai phép kiểm theo thời gian. I4: sự vụ P1 chưa `ASSIGNED` hoặc `ESCALATED` sau T phút thì
-phải cảnh báo lên trên. I5: sự vụ chỉ do người thân báo hộ, sau X giờ không có xác nhận mới thì chuyển
-`STALE` để hỏi lại. T và X là tham số cấu hình theo địa bàn.
+Lõi miền cung cấp hai phép kiểm theo thời gian. I4: sự vụ P1 chưa có đội (chưa `ASSIGNED` hay `EN_ROUTE`, kể cả
+khi đã `ESCALATED`) sau T phút thì phải cảnh báo lên trên; sự vụ đã đóng hoặc đã bị người bác bỏ thì không. I5: sự
+vụ mức P2, P3 chỉ do người thân báo hộ, sau X giờ không có xác nhận mới thì chuyển `STALE` để hỏi lại; P1 không bao
+giờ tự sang `STALE`, vì `STALE` rời hàng chờ điều đội (PR #46). T và X là tham số cấu hình theo địa bàn.
 
 **Vì sao ưu tiên này**: Nhiều yêu cầu cứu hộ trên mạng sau đó được xác nhận là đã an toàn; P1 không ai nhận
 là rủi ro tính mạng. Hai phép kiểm đã có và chạy được, chỉ cần khóa hành vi bằng kiểm thử.
@@ -169,8 +170,8 @@ là rủi ro tính mạng. Hai phép kiểm đã có và chạy được, chỉ 
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F01-16** — **Given** sự vụ P1 ở `TRIAGED`, **When** vòng kiểm tra định kỳ chạy sau quá T phút, **Then** sinh đúng một cảnh báo P1 quá hạn kèm một bản ghi nhật ký; lần kiểm tra sau không cảnh báo lại; sự vụ đã `ASSIGNED` không sinh cảnh báo.
-2. **AC-F01-17** — **Given** sự vụ ở `TRIAGED` mà mọi tin đều do người thân báo hộ, **When** quá X giờ không có xác nhận mới, **Then** sự vụ chuyển `STALE` qua hàm chuyển trung tâm; **When** sự vụ có tin của chính nạn nhân, **Then** không chuyển.
+1. **AC-F01-16** — **Given** sự vụ P1 ở `TRIAGED`, **When** vòng kiểm tra định kỳ chạy sau quá T phút, **Then** sinh đúng một cảnh báo P1 quá hạn kèm một bản ghi nhật ký; lần kiểm tra sau không cảnh báo lại; sự vụ đã `ASSIGNED` không sinh cảnh báo; sự vụ đã `ESCALATED` vẫn sinh cảnh báo vì đề nghị cấp trên hỗ trợ chưa phải đã có đội; sự vụ người đã bác bỏ (`REJECTED`) không sinh cảnh báo (commit `3689313`, `4a1d394`, PR #46).
+2. **AC-F01-17** — **Given** sự vụ mức P2 hoặc P3 ở `TRIAGED` mà mọi tin đều do người thân báo hộ, **When** quá X giờ không có xác nhận mới, **Then** sự vụ chuyển `STALE` qua hàm chuyển trung tâm; **When** sự vụ có tin của chính nạn nhân, **Then** không chuyển; **Given** sự vụ P1 cùng điều kiện, **When** quá X giờ, **Then** sự vụ ở lại `TRIAGED` trong hàng chờ điều đội và I4 vẫn cảnh báo; chỉ người hạ mức, bác bỏ hay đóng nó (commit `acac208`, PR #46).
 
 ---
 
@@ -348,7 +349,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **FR-009**: Hợp đồng vị trí PHẢI mang kết quả kiểm vùng hoạt động đã cấu hình; vị trí ngoài vùng KHÔNG ĐƯỢC dùng để điều đội và yêu cầu đã trích PHẢI ghi thiếu `location` để hỏi lại người dân; chưa cấu hình vùng thì không kết luận "ngoài vùng"; tọa độ ngoài lãnh thổ Việt Nam bị từ chối với thông báo có cụm "hỏi lại người dân" (AC-F01-03, AC-F01-11).
 - **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng để điều đội hay đưa vào báo cáo ra ngoài; nếu tin không còn thông tin vị trí nào khác thì sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí; nếu tin còn tên xã hoặc thôn trong địa bàn thì sự vụ đi tiếp ở độ phân giải đó (AC-F01-12).
 - **FR-011**: Khi vị trí không rõ, danh sách trường còn thiếu của yêu cầu PHẢI chứa `location` (AC-F01-03).
-- **FR-012**: Lõi miền PHẢI cung cấp phép kiểm I4 (P1 quá T phút chưa `ASSIGNED` hoặc `ESCALATED`) và I5 (tin báo hộ quá X giờ chưa xác nhận thì `STALE`); T và X là tham số cấu hình theo địa bàn; mỗi sự vụ quá hạn chỉ sinh một cảnh báo (AC-F01-16, AC-F01-17).
+- **FR-012**: Lõi miền PHẢI cung cấp phép kiểm I4 (P1 quá T phút chưa có đội: chưa `ASSIGNED` hay `EN_ROUTE`, `ESCALATED` vẫn tính, `RESOLVED` và `REJECTED` không tính) và I5 (tin báo hộ quá X giờ chưa xác nhận thì `STALE`); I5 KHÔNG ĐƯỢC đưa sự vụ P1 sang `STALE` (PR #46); T và X là tham số cấu hình theo địa bàn; mỗi sự vụ quá hạn chỉ sinh một cảnh báo (AC-F01-16, AC-F01-17).
 - **FR-013**: Sự vụ mới PHẢI bắt đầu ở `RECEIVED` (AC-F01-09).
 - **FR-014**: Từ GĐ1, mỗi chuyển PHẢI có danh sách loại tác nhân và vai trò được phép; tác nhân loại mô hình không được thực hiện chuyển nào (AC-F01-22).
 - **FR-015**: Từ GĐ1, kiểm thử thuộc tính PHẢI chạy trong mỗi lần kiểm tra tự động và phủ mọi chuyển, phát hiện được kiểm tra bị gỡ và tái lập được bằng hạt giống (AC-F01-04, AC-F01-18, AC-F01-19, AC-F01-20).
@@ -437,7 +438,7 @@ loại đối tác cũng vậy (F36, PR #44).
 | I2 | Hàm chuyển chỉ cho vào `CONFIRMED` khi sự vụ có bằng chứng gọi lại xác nhận | AC-F01-06, AC-F01-04 |
 | I3 | Lần xếp lại không hạ được P1; kiểm tra của quyết định xếp mức buộc P1 của hệ thống có luật tính mạng; hạ P1 chỉ qua người có vai trò, có lý do | AC-F01-02, AC-F01-14, AC-F01-15 |
 | I4 | Phép kiểm P1 quá hạn chạy định kỳ, mỗi sự vụ một cảnh báo; P1 thiếu đội được cảnh báo thay vì bị hệ thống đẩy sang trạng thái khác; chỉ `chi_huy` đề nghị cấp trên hỗ trợ (mã I4), GĐ2+ không mở cho `chi_huy_tinh` | AC-F01-10, AC-F01-16, AC-F01-29 |
-| I5 | Phép kiểm tin báo hộ cũ đưa sự vụ vào `STALE` qua hàm chuyển | AC-F01-17 |
+| I5 | Phép kiểm tin báo hộ cũ đưa sự vụ vào `STALE` qua hàm chuyển; P1 không tự sang `STALE` mà ở lại hàng chờ điều đội (PR #46) | AC-F01-17 |
 | I6 | Chỉ người vào được `REJECTED`; tin mới mâu thuẫn mở lại sự vụ (chuyển `REJECTED → TRIAGED`) | AC-F01-07, AC-F01-04 |
 | I7 | Mỗi chuyển thành công sinh đúng một bản ghi; chuyển bị từ chối không sinh bản ghi; ghi lỗi thì không đổi trạng thái. GĐ2+: bản ghi mang tác nhân và thời điểm gốc mà thao tác ở tầng dịch vụ nhận vào, và nằm ở nơi ghi được truyền (F34, PR #38) | AC-F01-01, AC-F01-08, AC-F01-24, AC-F01-30, AC-F01-31 |
 | AG1 | Đầu ra mô hình chỉ vào kho qua hợp đồng có kiểm tra ngữ nghĩa | AC-F01-02, AC-F01-03, AC-F01-25 |
@@ -579,8 +580,8 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-13 | Đạt | `backend/src/cuunan/domain/models.py:189-190`; `backend/tests/test_models.py::TestTriageDecision::test_human_p1_without_rule_needs_reason` | — |
 | AC-F01-14 | Chưa | — | T020, T021, T022, T023 |
 | AC-F01-15 | Một phần | Cổng chính sách đạt: `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:13-27`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1` (hệ thống và mô hình bị chặn); `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; nhật ký: mã ghi `PRIORITY_OVERRIDE` có mã người, vai trò, mức cũ, mức mới, lý do ở `backend/src/cuunan/service/center.py:504-515`, nhưng `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward` chỉ khẳng định `from == "P1"`, chưa khẳng định tác nhân, mức mới và lý do | T050 |
-| AC-F01-16 | Một phần | `backend/src/cuunan/domain/state_machine.py:103-109`; `backend/src/cuunan/service/center.py:763-775`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` chưa khẳng định "đúng một cảnh báo" | T025 |
-| AC-F01-17 | Đạt | `backend/src/cuunan/domain/state_machine.py:112-117`; `backend/src/cuunan/service/center.py:776-779`; `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` | — |
+| AC-F01-16 | Một phần | Ở `f79e2cc`: `backend/src/cuunan/domain/state_machine.py:103-109`; `backend/src/cuunan/service/center.py:763-775`; `backend/tests/test_state_machine.py::test_i4_p1_overdue`; đối chiếu lại ở merge `756a361` (PR #46): `p1_overdue` tính cả `ESCALATED` và bỏ `REJECTED` (commit `3689313`, `4a1d394`); kiểm thử trên nhánh tích hợp, ghi tên tệp trần: `test_state_machine.py::test_i4_escalated_p1_is_still_without_a_team`, `test_state_machine.py::test_i4_a_p1_a_human_rejected_is_not_overdue`, `test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued` (kiểm thử cũ `test_tick_raises_p1_alert_and_stale` đã bị thay). Chưa kiểm thử nào khẳng định "đúng một cảnh báo" | T025 |
+| AC-F01-17 | Đạt | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/domain/state_machine.py` dòng 125-134 ở `756a361` trả `False` cho P1 (commit `acac208`); `backend/tests/test_state_machine.py::test_i5_stale_only_for_relative_reports`; kiểm thử mới trên nhánh tích hợp, ghi tên tệp trần: `test_state_machine.py::test_i5_never_takes_a_p1_out_of_the_queue`, `test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`, `test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`. Hai kiểm thử cuối thay `test_tick_raises_p1_alert_and_stale` của `f79e2cc` | — |
 | AC-F01-18 | Chưa | — | T029 |
 | AC-F01-19 | Chưa | — | T030 |
 | AC-F01-20 | Chưa | — | T029, T031 |
