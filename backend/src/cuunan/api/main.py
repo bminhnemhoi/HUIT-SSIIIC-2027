@@ -16,7 +16,7 @@ from fastapi.responses import PlainTextResponse, Response
 from sse_starlette.sse import EventSourceResponse
 
 from cuunan import RULESET_VERSION, __version__
-from cuunan.api.deps import ActorDep, CenterDep, RunnerDep
+from cuunan.api.deps import ActorDep, CenterDep, RehearsalDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -301,18 +301,20 @@ def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
 
 
 @app.post("/api/replay/start")
-def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
+def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
+    """Chỉ người chỉ huy hoặc quản trị (403 với vai trò khác); ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
     scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
     try:
-        runner.start(scenario, body.speed, body.limit)
+        runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except RuntimeError as exc:  # đang phát lại kịch bản khác
         raise HTTPException(409, str(exc)) from None
     return runner.status.__dict__
 
 
 @app.post("/api/replay/stop")
-def replay_stop(runner: RunnerDep) -> dict[str, Any]:
-    runner.stop()
+def replay_stop(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
+    """Ai có danh tính cũng dừng được (hướng an toàn); đang chạy thì ghi ``REPLAY:DUNG`` vào nhật ký."""
+    runner.stop(requested_by=actor)
     return runner.status.__dict__
 
 

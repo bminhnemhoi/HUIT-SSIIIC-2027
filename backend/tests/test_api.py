@@ -13,6 +13,7 @@ from tests.test_center_flow import MSG_A
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
 TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
 DOI = {"X-Actor-Id": "doi-c", "X-Actor-Role": "doi_truong"}
+QUAN_TRI = {"X-Actor-Id": "quan-tri-d", "X-Actor-Role": "quan_tri"}
 
 
 @pytest.fixture
@@ -105,19 +106,58 @@ def test_flood_zones_and_clock(client):
     assert client.get("/health").json()["now"]
 
 
-def test_second_replay_start_is_a_conflict(client, data_dir):
+def _slow_scenario(data_dir):
+    """Tin đầu phát ngay, các tin sau cách một giờ: phát ở tốc độ 1 thì vẫn đang chạy suốt bài kiểm thử."""
     folder = data_dir / "scenarios" / "T-RUNNING"
     folder.mkdir(parents=True)
     rows = [{"msg_id": f"T-{i}", "t_offset_s": i * 3600, "text": MSG_A} for i in range(3)]
     (folder / "messages.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     (folder / "labels.jsonl").write_text("", encoding="utf-8")
-    first = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+    return {"scenario": "T-RUNNING", "speed": 1}
+
+
+def test_second_replay_start_is_a_conflict(client, data_dir):
+    body = _slow_scenario(data_dir)
+    first = client.post("/api/replay/start", json=body, headers=CHI_HUY)
     assert first.status_code == 200
     try:
-        r = client.post("/api/replay/start", json={"scenario": "T-RUNNING", "speed": 1})
+        r = client.post("/api/replay/start", json=body, headers=CHI_HUY)
         assert r.status_code == 409  # không phải 500
     finally:
-        client.post("/api/replay/stop")
+        client.post("/api/replay/stop", headers=CHI_HUY)
+
+
+def test_replay_controls_need_an_identity_and_are_logged(client, data_dir):
+    """Diễn tập bơm tin tổng hợp vào bàn trực và đổi đồng hồ: chỉ chỉ huy hoặc quản trị được bắt đầu.
+    Dừng là hướng an toàn nên ai có danh tính cũng dừng được. Cả hai đều ghi nhật ký."""
+    body = _slow_scenario(data_dir)
+    assert client.post("/api/replay/start", json=body).status_code == 401
+    for who in (TRUC, DOI):
+        r = client.post("/api/replay/start", json=body, headers=who)
+        assert r.status_code == 403
+        assert r.json()["detail"] == "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập"
+    assert client.get("/api/replay").json()["running"] is False
+    assert client.post("/api/replay/start", json=body, headers=QUAN_TRI).status_code == 200
+    deadline = time.monotonic() + 10
+    while client.get("/api/replay").json()["sent"] < 1 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert client.post("/api/replay/stop").status_code == 401
+    stopped = client.post("/api/replay/stop", headers=TRUC)
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+    ledger = client.get("/api/ledger").json()
+    actions = [e["action"] for e in ledger]
+    start, stop = ledger[actions.index("REPLAY:BAT_DAU")], ledger[actions.index("REPLAY:DUNG")]
+    assert actions.index("REPLAY:BAT_DAU") < actions.index("MSG:RECEIVED") < actions.index("REPLAY:DUNG")
+    assert (start["actor_id"], start["payload"]["role"], start["payload"]["scenario_id"]) == (
+        "quan-tri-d",
+        "quan_tri",
+        "T-RUNNING",
+    )
+    assert (stop["actor_id"], stop["payload"]["sent"]) == ("truc-b", 1)
+    assert start["at"] == ledger[actions.index("MSG:RECEIVED")]["at"]  # giờ kịch bản, như các dòng khác
+    assert client.post("/api/replay/stop", headers=TRUC).status_code == 200  # không chạy: không ghi thêm
+    assert [e["action"] for e in client.get("/api/ledger").json()].count("REPLAY:DUNG") == 1
 
 
 def test_background_tick_raises_p1_overdue_alert_without_replay(settings, monkeypatch):

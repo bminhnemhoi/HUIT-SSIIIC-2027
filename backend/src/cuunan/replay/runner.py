@@ -1,7 +1,8 @@
 """Trình phát lại thảm họa: bơm tin của kịch bản vào hệ thống theo đúng nhịp thời gian thật.
 
 Đồng hồ của hệ thống được đặt theo giờ của kịch bản (19/11/2025 ...), nên thời gian chờ,
-cảnh báo P1 quá hạn (I4) và chuyển STALE (I5) diễn ra đúng như trong sự kiện.
+cảnh báo P1 quá hạn (I4) và chuyển STALE (I5) diễn ra đúng như trong sự kiện. Bắt đầu và dừng một buổi
+phát lại (``start``/``stop``) được ghi vào nhật ký kèm người yêu cầu; ``run_sync`` (CLI, đánh giá) thì không.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.replay.scenario import Scenario
 from cuunan.service.center import CommandCenter
 
@@ -46,19 +48,48 @@ class ReplayRunner:
         self.status.running = False
         return self.status
 
-    def start(self, scenario: Scenario, speed: float = 600.0, limit: int | None = None) -> None:
+    def start(
+        self,
+        scenario: Scenario,
+        speed: float = 600.0,
+        limit: int | None = None,
+        *,
+        requested_by: Actor | None = None,
+    ) -> None:
         if self.status.running:
             raise RuntimeError("đang phát lại một kịch bản khác")
         self._prepare(scenario, limit, speed)
+        # Ghi trước khi luồng phát chạy, nên dòng này luôn đứng trước tin đầu tiên của kịch bản trong nhật ký.
+        self._record("REPLAY:BAT_DAU", requested_by)
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, args=(scenario,), name="replay", daemon=True)
         self._thread.start()
 
-    def stop(self) -> None:
+    def stop(self, requested_by: Actor | None = None) -> None:
+        was_running = self.status.running
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=5)
         self.status.running = False
+        if was_running:
+            self._record("REPLAY:DUNG", requested_by)
+
+    def _record(self, action: str, actor: Actor | None) -> None:
+        who = actor or SYSTEM
+        st = self.status
+        self.center.ledger.append(
+            actor_kind=who.kind,
+            actor_id=who.actor_id,
+            action=action,
+            payload={
+                "scenario_id": st.scenario_id,
+                "speed": st.speed,
+                "sent": st.sent,
+                "total": st.total,
+                "role": who.role.value if who.role else None,
+            },
+            at=self.center.now(),
+        )
 
     def _prepare(self, scenario: Scenario, limit: int | None, speed: float) -> None:
         self._sim_now = scenario.base_time

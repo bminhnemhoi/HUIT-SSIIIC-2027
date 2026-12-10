@@ -37,6 +37,19 @@ def get_actor(
     return Actor(ActorKind.HUMAN, x_actor_id[:64], role)
 
 
+ActorDep = Annotated[Actor, Depends(get_actor)]
+
+# Diễn tập bơm tin tổng hợp vào bàn trực đang chạy và đổi đồng hồ của hệ thống, nên chỉ người chỉ huy hoặc
+# quản trị được điều khiển. Dừng phát lại là hướng an toàn: chỉ cần có danh tính (``ActorDep``).
+REHEARSAL_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
+
+
+def get_rehearsal_operator(actor: ActorDep) -> Actor:
+    if actor.role not in REHEARSAL_ROLES:
+        raise HTTPException(403, "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
+    return actor
+
+
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
-ActorDep = Annotated[Actor, Depends(get_actor)]
+RehearsalDep = Annotated[Actor, Depends(get_rehearsal_operator)]
