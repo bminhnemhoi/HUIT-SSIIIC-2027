@@ -40,7 +40,7 @@ Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) ch�
 ## Sổ đăng ký mã luật
 
 Tệp này là nơi đăng ký mã luật (quyết định D4, 10/12/2026). Mỗi mã chỉ thuộc một luật; mã đã giữ chỗ hay đã bỏ
-không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-021**, và ghi vào bảng này cùng lúc với bảng
+không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-024**, và ghi vào bảng này cùng lúc với bảng
 luật ở trên.
 
 | Mã | Luật | Trạng thái |
@@ -65,15 +65,20 @@ luật ở trên.
 | POL-018 | Xuất tổng quan quốc gia chỉ số đếm, không dữ liệu cá nhân | Giữ chỗ: spec F33 (PR #37), GĐ2+ |
 | POL-019 | Gửi đối tác theo chín điều kiện của F36; chiều đẩy cần người chỉ huy duyệt | Giữ chỗ: spec F36 (PR #44), GĐ2+ |
 | POL-020 | Bật hay quay về bản phát hành mô hình chỉ khi qua cổng đánh giá, đúng vai | Giữ chỗ: spec F37 (PR #51), GĐ2+ |
+| POL-021 | Tin dùng mẫu đồng hành chỉ gửi khi mẫu đã duyệt, còn hiệu lực và có căn cứ gửi | Giữ chỗ: spec F42 (PR #52), GĐ2+ |
+| POL-022 | Kích hoạt hay quay về gói vùng chỉ do con người, hai người khác nhau, không làm hẹp lưới tính mạng khi chưa qua cổng | Giữ chỗ: spec F43 (PR #57), GĐ2+ |
+| POL-023 | Gọi mô hình đám mây chỉ tới bên nhận đã duyệt của gói vùng đang chạy; chạy cạnh POL-003, không thay POL-003 | Giữ chỗ: spec F43 (PR #57), GĐ2+ |
 
-POL-012 đến POL-020 được cấp ngày 10/12/2026 theo mục "Sổ mã luật" của spec F18 (`specs/018-policy-guardian/spec.md`,
-PR #19). Ghi chú cho các PR dùng các mã này:
+POL-012 đến POL-020 được cấp ngày 10/12/2026, POL-021 đến POL-023 ngày 11/12/2026, theo mục "Sổ mã luật" của spec F18
+(`specs/018-policy-guardian/spec.md`, PR #19). Ghi chú cho các PR dùng các mã này:
 
 - Giữ chỗ không nâng `POLICY_VERSION`; chỉ nâng khi luật vào mã. Tên tệp theo dạng `pol_NNN_<ten_ngan>.py`.
 - Hành động mới mà các luật này cần (`DOI_CHE_DO`, `GUI_TIN_DOI`, `PHAT_CAU_THOAI`, `DUYET_DIEU_DONG_NGOAI_XA`,
   `XUAT_TONG_QUAN_QUOC_GIA`, `GUI_DOI_TAC`, `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`, và `GOI_DICH_VU_BAN_DO`
   của POL-007) chưa có trong `ProposedAction.action` (`domain/models.py`). PR viết luật thêm giá trị đó trong cùng
   PR, kèm kiểm thử hợp đồng của F01; mỗi loại hành động mới phải có ít nhất một luật áp dụng (FR-012 của F18).
-- POL-012 và POL-015 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin đó.
+- POL-012, POL-015 và POL-021 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin đó.
+- POL-023 dùng lại `GOI_LLM_DAM_MAY` và chạy cạnh POL-003; việc che dữ liệu cá nhân vẫn là của POL-003.
+- POL-022 cần hành động mới `KICH_HOAT_GOI_VUNG`, thêm vào `ProposedAction.action` cùng PR với luật.
 - POL-019 không thay POL-006: báo cáo hay bản CAP vẫn qua `XUAT_BAO_CAO` và POL-006 trước, rồi bản gửi mới qua
   `GUI_DOI_TAC` và POL-019.
