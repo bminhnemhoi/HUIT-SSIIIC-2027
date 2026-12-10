@@ -299,3 +299,23 @@
     text: "Gà vịt nhà tôi chết đuối hết rồi, xã Hòa Thịnh"
     expect_not_priority: P1
     expect_no_hazards: [cap_cuu_y_te]
+- description: "57 chốt chặn: hoa màu của bà con bị lũ cuốn không phải người"
+  vars:
+    text: "Hoa màu của bà con bị lũ cuốn trôi hết, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "58 chốt chặn: chó mất tích không phải người"
+  vars:
+    text: "Con chó nhà tôi mất tích từ sáng, nhà ngập nửa mét, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "59 chốt chặn: xe máy bị để lại không phải bị đè"
+  vars:
+    text: "Xe máy bị để lại ngoài sân, nước đang lên, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "60 chốt chặn: tiếng Anh missing không nói về người"
+  vars:
+    text: "The street is flooded, I am missing my phone charger, Hoa Thinh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]

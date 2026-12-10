@@ -23,6 +23,28 @@ def _rx(*patterns: str) -> re.Pattern[str]:
     return re.compile("|".join(rf"(?:{p})" for p in patterns))
 
 
+# Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.
+_PERSON = (
+    r"(nguoi|ong ba|ba me|bo me|cha me|ong|ba|anh|chi|em be|em|chau|con(?! (bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua"
+    r"|chim)\b)|be nho|be|dua nho|dua be|me|bo|cha|vo|chong|thang|hang xom)"
+)
+# Đứng sau các từ này thì danh xưng là chủ sở hữu hoặc nửa từ ghép, không phải người gặp nạn: "đồ đạc nhà chị",
+# "chuồng heo nhà anh", "hoa màu của bà con"
+_NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
+_PERSON_MODS = (
+    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
+)
+_PERSON_EN = (
+    r"(person|people|persons|man|woman|men|women|child|children|kids?|boy|girl|baby|son|daughter|father|mother|dad"
+    r"|mom|mum|husband|wife|brother|sister|grand\w*|uncle|aunt|neighbou?r|family|someone|somebody|he|she|they)"
+)
+# "chưa tìm thấy chỗ bán gạo" là tìm đồ, không phải tìm người
+_NOT_FOUND_THING = (
+    r"(?! (cho|noi|duong|gi|tiem|cua hang|quan|tram|xe|ghe|thuyen|do|gao|nuoc|thuoc|pin|sac|xang|dien|song|mang"
+    r"|wifi)\b)"
+)
+
+
 HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.NUOC_DANG: _rx(
         r"\bnuoc (len|dang|ngap|toi|tran|vao|vo|cao|sau|xiet|cuon|bao quanh|menh mong)",
@@ -60,17 +82,22 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         # nước tới ngực thì không lội ra được, như tới mái ("tới cổ", "quá đầu" cần dấu: xem _DIACRITIC_DEEP)
         r"\b(toi|den|ngang|ngap|qua) nguc\b",
         # NGƯỜI bị nước cuốn: ở trong dòng nước, như "bám cây". Phải có chủ ngữ là người: "ghe tui bị nước cuốn
-        # mất" (S1-0046), "con bò", "xe của em" không phải người kẹt; "nước cuồn cuộn" cũng gấp thành "cuon".
-        r"(?<!cua )(?<!con )\b(nguoi|ong|ba|anh|chi|em|chau|con|em be|be nho|dua nho|dua be|me|bo|cha|vo|chong"
-        r"|thang)( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta))* (bi )?(nuoc|lu|dong nuoc) cuon\b(?! cuon)",
-        r"\bmat tich\b",
-        r"\bchua tim thay\b",
-        r"\bbi (de|vui|chon vui)\b(?! (nghi|xuat|cap|bai))",  # bị đè, bị vùi
+        # mất" (S1-0046), "con bò", "xe của em", "đồ đạc nhà chị" không phải người kẹt; "nước cuồn cuộn" cũng gấp
+        # thành "cuon". "Thằng bé nhà tôi bị nước cuốn": "nhà tôi" đứng sau chủ ngữ là định ngữ.
+        rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi )?(nuoc|lu|dong nuoc) cuon\b(?! cuon)",
+        # mất tích, chưa tìm thấy: phải nói về người ("con chó nhà tôi mất tích", "chưa tìm thấy chỗ bán gạo" thì không)
+        rf"{_NOT_SUBJECT}\b{_PERSON}( \w+){{0,6}} mat tich\b",
+        r"\bmat tich (\d+ |mot |hai |ba |bon |nam )?(nguoi|chau|be|em)\b",
+        rf"{_NOT_SUBJECT}\b{_PERSON}( \w+){{0,6}} chua tim thay\b{_NOT_FOUND_THING}",
+        rf"\bchua tim thay (duoc )?(xac )?{_PERSON}\b",
+        r"\bbi (vui|chon vui)\b",  # bị vùi; "bị đè" cần dấu ("bị để lại" cùng dạng gấp): xem _PINNED
         # tiếng Anh
         r"\b(trapped|stuck|stranded)\b",
         r"\b(cannot|can not|cant|can toi) (get|go) out\b",
         r"\bon( \w+)? roof(top)?\b",
-        r"\b(swept away|missing)\b",
+        r"\bswept away\b",
+        rf"\b{_PERSON_EN}( \w+){{0,3}} missing\b",
+        r"\bmissing (person|people|persons|child|children|kids?|boy|girl|baby)\b",
     ),
     Hazard.SAT_LO: _rx(
         # sạt lở chỉ chặn đường là cô lập, không phải tai nạn tại chỗ
@@ -311,9 +338,12 @@ _DROWNING = re.compile(
     r"|\bchet duoi\b(?! (?:day|gam|dat|bun|cau|chan|goc|tang|mai|lop|nuoc|song|ao|ho)\b)"
 )
 _DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nuoc|chet\s+duoi|sac\s+nuoc)"
-_NOT_DROWNED = re.compile(
+# Người bị đè: dạng gấp "bi de" cũng là "bị để (lại)". Có dấu thì đọc "bị đè"; gõ không dấu thì loại "bi de lai/o/vao".
+_PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra)\b)")
+# Phủ định cho các mẫu chạy trên bản có dấu: "không ai bị đuối nước", "may không ai bị đè"
+_NOT_HURT = re.compile(
     r"\b(?:không|chưa|chẳng|khong|chua|chang)(?:\s+(?:có|co))?(?:\s+(?:ai|người\s+nào|người|nguoi\s+nao|nguoi))?"
-    rf"(?:\s+(?:bị|bi))?\s+{_DROWN_WORDS}"
+    rf"(?:\s+(?:bị|bi))?\s+(?:{_DROWN_WORDS}|đè\b|de\b)"
 )
 # Vật nuôi làm chủ ngữ đầu vế ("Gà vịt nhà tôi chết đuối hết"): không phải người. Gõ không dấu chỉ nhận tên con vật
 # không trùng từ khác ("bo" cũng là "bố", "ca" cũng là "cả") hoặc có "con" đứng trước.
@@ -391,8 +421,11 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _DIACRITIC_COLLAPSE.search(orig):
         _add(hazards, Hazard.SAT_LO)
-    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", _NOT_DROWNED.sub(" ", orig))):
+    o_hz = _NOT_HURT.sub(" ", orig)
+    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
+    if _PINNED.search(o_hz):
+        _add(hazards, Hazard.MAC_KET)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
     ages = [int(m.group(1)) for m in _AGE.finditer(t)]
     ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]

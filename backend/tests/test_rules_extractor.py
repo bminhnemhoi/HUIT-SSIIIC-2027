@@ -238,6 +238,15 @@ def test_yes_no_question_about_injuries_is_not_an_injury():
         ("Ông tôi bị lũ cuốn trôi từ chiều, chưa tìm thấy", Hazard.MAC_KET),
         ("có người bị nước cuốn trôi ở cầu", Hazard.MAC_KET),
         ("thằng em tôi đi bắt cá, giờ mất tích", Hazard.MAC_KET),
+        ("Thằng bé nhà tôi bị nước cuốn đi rồi, xã Hòa Thịnh", Hazard.MAC_KET),
+        ("ba me toi bi nuoc cuon troi", Hazard.MAC_KET),
+        ("2 người mất tích ở thôn 3", Hazard.MAC_KET),
+        ("Hàng xóm tôi mất tích từ tối qua", Hazard.MAC_KET),
+        ("Bé đi theo mẹ ra đồng, đến giờ vẫn chưa tìm thấy", Hazard.MAC_KET),
+        ("chưa tìm thấy cháu bé", Hazard.MAC_KET),
+        ("my son is missing since the flood", Hazard.MAC_KET),
+        ("two people missing near the bridge", Hazard.MAC_KET),
+        ("nha sap roi ong ba toi bi de", Hazard.MAC_KET),
     ],
 )
 def test_drowning_and_people_swept_away(text, hazard):
@@ -251,6 +260,16 @@ def test_drowning_and_people_swept_away(text, hazard):
         "con bò bị nước cuốn trôi rồi",
         "xe của em bị nước cuốn mất",
         "nước cuồn cuộn quanh nhà",
+        # "bà con" là bà con lối xóm; "nhà chị/anh" là chủ sở hữu, không phải người bị cuốn
+        "Hoa màu của bà con bị lũ cuốn trôi hết, xã Hòa Thịnh",
+        "Đồ đạc nhà chị bị nước cuốn trôi hết, xã Hòa Thịnh",
+        "Chuồng heo nhà anh bị nước cuốn mất rồi, xã Hòa Thịnh",
+        # mất tích, chưa tìm thấy, bị để, missing phải nói về người
+        "Con chó nhà tôi mất tích từ sáng, nhà ngập nửa mét, xã Hòa Thịnh",
+        "Tôi chưa tìm thấy chỗ bán gạo, đường ngập, xã Hòa Thịnh",
+        "Em chưa tìm thấy chỗ mua gạo",
+        "Xe máy bị để lại ngoài sân, nước đang lên, xã Hòa Thịnh",
+        "The street is flooded, I am missing my phone charger, Hoa Thinh",
     ],
 )
 def test_things_swept_away_are_not_people_trapped(text):
