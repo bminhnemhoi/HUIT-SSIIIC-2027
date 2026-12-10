@@ -364,6 +364,20 @@ def test_threshold_change_with_written_reason_passes(tmp_path):
     assert "S-AC-SRC" not in codes(report), explain(report)
 
 
+@pytest.mark.parametrize(
+    ("note", "flagged"),
+    [
+        ("Phụ thuộc: F02-T099 cài kho nhật ký; F03-T015 nối đồ thị.", False),
+        ("Phụ thuộc: F02-T099 cài kho nhật ký; xong thì làm T099.", True),
+    ],
+)
+def test_cross_feature_task_refs_are_not_local(tmp_path, note, flagged):
+    """`F02-T099` trỏ việc của tính năng khác; chỉ `T099` đứng riêng mới là việc của spec này."""
+    files = mutate(valid_files(), "tasks", "## Lịch theo mốc", f"{note}\n\n## Lịch theo mốc")
+    report = check_specs.run(build(tmp_path, files))
+    assert ("T-REF" in codes(report)) is flagged, explain(report)
+
+
 def test_violation_waiting_for_leader_is_listed_not_failed(tmp_path):
     files = mutate(valid_files(), "plan", "| CC-05 | … | … | ĐẠT |", "| CC-05 | … | … | VI PHẠM |")
     files = mutate(
