@@ -223,3 +223,51 @@ def test_rationale_cites_formula_and_location_level():
     d = _run(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN))
     assert "U=" in d.rationale_vi
     assert "cấp xã" in d.rationale_vi
+
+
+# ---- dò thử tin gõ trực tiếp (10/12/2026)
+
+
+def _flagged(inc: Incident, **kw) -> Incident:
+    inc.requests[0] = inc.requests[0].model_copy(update=kw)
+    return inc
+
+
+def test_partly_safe_message_with_a_life_signal_is_p1_and_shows_the_safe_clause():
+    """ "Hàng xóm đã an toàn nhưng nhà tôi còn 3 người trên mái": P1, người trực vẫn thấy câu "đã an toàn"."""
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN), partly_safe=True))
+    assert d.category == Priority.P1
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_partly_safe_message_without_a_life_rule_goes_to_a_human():
+    d = _run(_flagged(_inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_LEN), partly_safe=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    ("hazards", "trend"),
+    [([Hazard.KHAC], WaterTrend.KHONG_RO), ([Hazard.NUOC_DANG], WaterTrend.DANG_LEN)],
+)
+def test_cry_for_help_without_a_recognised_danger_is_never_auto_p2_or_p3(hazards, trend):
+    """ "cứu với Hòa Thịnh" từng ra P3 tự động, còn "cứu" (không có xã) thì tới người: thêm địa danh không được làm hạ."""
+    d = _run(_flagged(_inc(hazards, [Vulnerable.TRE_EM], trend=trend), asks_for_help=True))
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert "R_KEU_CUU" in d.rule_hits
+    assert "kêu cứu" in d.rationale_vi
+    assert "gọi lại" in d.rationale_vi
+
+
+def test_cry_for_help_with_a_life_signal_stays_p1():
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), asks_for_help=True))
+    assert d.category == Priority.P1
+    assert not d.abstained
+
+
+def test_cry_for_help_in_a_safe_report_does_not_reopen_it():
+    d = _run(_flagged(_inc([Hazard.KHAC]), asks_for_help=True, says_already_safe=True))
+    assert d.category == Priority.P3

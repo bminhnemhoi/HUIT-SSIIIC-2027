@@ -301,12 +301,44 @@ _DIACRITIC_DEEP = re.compile(
 # "nhà đã sập/đổ": dạng gấp "da sap" cũng là "đã sắp (ngập)", "da do" cũng là "đã đỡ (hơn)"
 _DIACRITIC_COLLAPSE = re.compile(r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+đã\s+(?:sập|đổ)\b")
 
-_LIFE_WORDS = _rx(r"\bsos\b", r"\bcuu (voi|gap|nguoi|mang)\b", r"\bkhan cap\b", r"\bgap lam\b")
+# Vế sau từ nối đối lập: "hàng xóm đã an toàn NHƯNG nhà tôi còn 3 người trên mái". "nhung" cũng là "những"; đọc
+# nhầm chỉ làm xét thêm một vế, không bao giờ làm hạ mức.
+_CONTRAST = re.compile(r"\b(?:nhung|tuy nhien|rieng|ma con|but|however)\b")
+_LIFE_HAZARDS = (Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO)
+_RISING = WATER_TREND[-1][1]
+
+# Lời kêu cứu. "cứu" trong "cứu trợ", "đã được cứu", "đội cứu hộ", "không cần cứu" không phải lời kêu cứu;
+# "không gấp lắm" ngược nghĩa với "gấp lắm".
+_HELP = _rx(
+    r"\bsos\b",
+    r"\bcu+u+\b",
+    r"\bkhan cap\b",
+    r"\bgap lam\b",
+    r"\b(help|rescue|emergency|mayday)\b",
+)
+_NOT_HELP = _rx(
+    r"\bcuu tro\b",
+    r"\b(da|duoc|vua|moi) (duoc )?cuu\b",
+    r"\b(khong|chua) (can )?(cuu|ho tro|giup)( nua)?\b",
+    r"\b(khong|chua) (gap|khan cap)( lam| qua)?\b",
+    r"\b(doi|luc luong|nhom|xe|tau|ca no) cuu (ho|nan|thuong)\b",
+    r"\bcuu ho cuu nan\b",
+    r"\bnghien cuu\b",
+)
 _PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\bdau bung\b")
 
 
 def _nfc_lower(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text)).lower()
+
+
+def _danger_after_contrast(t: str) -> bool:
+    """Có vế nào sau từ nối đối lập còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
+    for clause in _CONTRAST.split(t)[1:]:
+        c = _HEDGED.sub(" ", _NEGATED.sub(" ", clause))
+        if any(HAZARD_PATTERNS[h].search(c) for h in _LIFE_HAZARDS) or _RISING.search(clause):
+            return True
+    return False
 
 
 @dataclass
@@ -318,7 +350,9 @@ class RuleFindings:
     says_already_safe: bool = False
     sender_kind: SenderKind = SenderKind.KHONG_RO
     reporter_is_victim: bool | None = None
-    urgent_words: bool = False
+    # tin có câu "đã an toàn" nhưng vế sau từ nối đối lập vẫn báo nguy hiểm: không tính là tin đã an toàn
+    partly_safe: bool = False
+    asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
     contact_lost: bool = False
     is_reshare: bool = False
     hits: list[str] = field(default_factory=list)
@@ -368,12 +402,15 @@ def analyse(text: str) -> RuleFindings:
             f.water_trend = trend
             break
     f.says_already_safe = bool(_SAFE.search(t))
+    if f.says_already_safe and _danger_after_contrast(t):
+        # "mẹ đã được cứu, nhưng bố vẫn còn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
+        f.says_already_safe, f.partly_safe = False, True
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
     if rel and not vic:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
-    f.urgent_words = bool(_LIFE_WORDS.search(t))
+    f.asks_for_help = bool(_HELP.search(_NOT_HELP.sub(" ", t)))
     f.contact_lost = bool(_CONTACT_LOST.search(t))
     f.is_reshare = bool(_RESHARE.search(t))
     if not f.hazards:

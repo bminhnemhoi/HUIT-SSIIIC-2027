@@ -183,7 +183,9 @@ def test_merged_receding_message_keeps_p1_and_its_place_in_the_dispatch_queue(ce
     assert not [e.action for e in new if e.action.startswith("STATE:")]
     triaged = _triage_entries(center, a.incident_id)
     assert [e.payload["category"] for e in triaged] == ["P1", "P1"]
-    assert triaged[-1].payload["p1_held"] == {"recomputed": "P2"}
+    # Mức hệ thống tính lại (bị chặn) là CHO_NGUOI_DUYET, không phải P2: tin đầu có "Cứu với", và lời kêu cứu không
+    # có luật tính mạng thì không bao giờ tự xếp P2/P3 (R_KEU_CUU).
+    assert triaged[-1].payload["p1_held"] == {"recomputed": "CHO_NGUOI_DUYET"}
     blocks = [e for e in new if e.action.startswith("POLICY:")]
     assert len(blocks) == 1
     block = blocks[0]

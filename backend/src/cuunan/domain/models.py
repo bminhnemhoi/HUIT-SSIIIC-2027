@@ -134,6 +134,10 @@ class ExtractedRequest(Strict):
     hazards: list[Hazard] = Field(min_length=1)
     water_trend: WaterTrend = WaterTrend.KHONG_RO
     says_already_safe: bool = False  # "đã được cứu rồi", "đừng share nữa"
+    # có câu "đã an toàn" nhưng vế sau "nhưng"/"riêng" vẫn báo nguy hiểm: không phải tin đã an toàn, người trực vẫn
+    # thấy câu đó (R_BAO_DA_AN_TOAN) để gọi lại hỏi rõ
+    partly_safe: bool = False
+    asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
     contact_ref: str | None = None

@@ -153,6 +153,36 @@ def test_self_reported_safe_after_evacuation():
 
 
 @pytest.mark.parametrize(
+    "text",
+    [
+        "Hàng xóm đã an toàn nhưng nhà tôi còn 3 người trên mái, nước vẫn lên, xã Hòa Thịnh",
+        "Mẹ tôi đã được cứu rồi, nhưng bố tôi vẫn còn kẹt trong nhà ở thôn Mỹ Xuân, Hòa Thịnh",
+        "Nhà đã an toàn nhưng bà tôi khó thở cần cấp cứu, xã Hòa Thịnh",
+        "da dua ba ra nha van hoa roi, rieng ong con ket tren mai",
+    ],
+)
+def test_danger_after_a_contrast_marker_is_not_a_safe_report(text):
+    """Vế sau "nhưng"/"riêng" còn nguy hiểm: không phải tin "đã an toàn", nhưng vẫn giữ dấu cho người trực thấy."""
+    f = analyse(text)
+    assert not f.says_already_safe
+    assert f.partly_safe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tôi đã an toàn rồi, nước rút rồi, cảm ơn mọi người",
+        "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",  # vế sau mới là tình hình hiện tại
+        "Nước vẫn lên nhưng cả nhà đã lên nhà văn hóa, ổn rồi",
+    ],
+)
+def test_safe_report_without_danger_after_a_contrast_stays_safe(text):
+    f = analyse(text)
+    assert f.says_already_safe
+    assert not f.partly_safe
+
+
+@pytest.mark.parametrize(
     ("text", "hazard"),
     [
         ("Cứu! có đứa nhỏ bị đuối nước ở xóm Bàu", Hazard.CAP_CUU_Y_TE),
@@ -245,11 +275,35 @@ def test_age_abbreviation_with_t(text):
     assert Vulnerable.NGUOI_GIA in analyse(text).vulnerable
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["cứu với Hòa Thịnh", "cuuu vs", "SOS", "khẩn cấp, nước vào nhà", "help", "ai cứu nhà tôi với"],
+)
+def test_cry_for_help(text):
+    assert analyse(text).asks_for_help
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Xin ít thuốc hạ sốt cho cháu, không gấp lắm",
+        "cần cứu trợ gạo và nước uống",
+        "bà đã được cứu rồi",
+        "không cần cứu nữa, cảm ơn",
+        "đội cứu hộ đã tới thôn 3",
+        "alo",
+    ],
+)
+def test_not_a_cry_for_help(text):
+    assert not analyse(text).asks_for_help
+
+
 def test_english_emergency_vocabulary():
     f = analyse("help we are trapped on the roof, water rising fast, 3 people, Hoa Thinh")
     assert {Hazard.MAC_KET, Hazard.NUOC_DANG} <= set(f.hazards)
     assert f.water_trend == WaterTrend.DANG_LEN
     assert f.people_count == 3
+    assert f.asks_for_help
     assert Hazard.CAP_CUU_Y_TE in analyse("My father is badly injured and bleeding").hazards
     assert Hazard.CAP_CUU_Y_TE in analyse("my son is not breathing").hazards
     assert Vulnerable.TRE_SO_SINH in analyse("we have a newborn").vulnerable

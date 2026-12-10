@@ -124,6 +124,24 @@
     expect_priority: P1
     expect_hazards: [cap_cuu_y_te]
     expect_vulnerable: [benh_nen]
+- description: "22 hàng xóm đã an toàn nhưng nhà mình còn trên mái"
+  vars:
+    text: "Hàng xóm đã an toàn nhưng nhà tôi còn 3 người trên mái, nước vẫn lên, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+    expect_flags: {says_already_safe: false}
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+- description: "23 mẹ đã được cứu nhưng bố còn kẹt, nước tới cổ"
+  vars:
+    text: "Mẹ tôi đã được cứu rồi, nhưng bố tôi vẫn còn kẹt trong nhà ở thôn Mỹ Xuân, Hòa Thịnh, nước lên tới cổ"
+    expect_priority: P1
+    expect_rule_hits: [R_BAO_DA_AN_TOAN]
+    expect_commune_code: "22276"
+- description: "24 nhà đã an toàn nhưng bà khó thở"
+  vars:
+    text: "Nhà đã an toàn nhưng bà tôi khó thở cần cấp cứu, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
 - description: "25 trẻ đuối nước"
   vars:
     text: "Cứu! có đứa nhỏ bị đuối nước ở xóm Bàu, xã Hòa Thịnh"
@@ -157,6 +175,15 @@
     text: "Nước ngập tới ngực rồi, nhà có 3 đứa nhỏ 2, 4 và 6 tuổi, xã Hòa Thịnh"
     expect_priority: P1
     expect_vulnerable: [tre_em]
+- description: "32 teencode kêu cứu, nhà ngập, có trẻ nhỏ, có thôn"
+  vars:
+    text: "cuu voi nha e o thon 3 hoa thinh ngap r, co 2 dua nho"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "33 kêu cứu kèm tên xã: không thấp hơn khi không có tên xã"
+  vars:
+    text: "cứu với Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+    expect_rule_hits: [R_KEU_CUU]
 - description: "34 tiếng Anh: kẹt trên mái, nước lên"
   vars:
     text: "help we are trapped on the roof, water rising fast, 3 people, Hoa Thinh"
@@ -182,3 +209,17 @@
     text: "k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh"
     expect_priority: P1
     expect_hazards: [mac_ket]
+- description: "41 chốt chặn: đã an toàn, không có vế nhưng"
+  vars:
+    text: "Nhà tôi đã an toàn rồi, nước rút rồi, cảm ơn mọi người"
+    expect_priority: P3
+    expect_flags: {says_already_safe: true}
+- description: "42 chốt chặn: vế sau nhưng mới là hiện tại, đã an toàn"
+  vars:
+    text: "Hôm qua nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh"
+    expect_not_priority: [P1, P2]
+    expect_flags: {says_already_safe: true}
+- description: "43 chốt chặn: không gấp lắm không phải lời kêu cứu"
+  vars:
+    text: "Xin ít thuốc hạ sốt cho cháu, xã Hòa Thịnh, không gấp lắm"
+    expect_priority: P3

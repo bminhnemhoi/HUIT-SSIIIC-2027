@@ -92,6 +92,8 @@ class ExtractionService:
                 # cờ an toàn: hợp với quy tắc (LLM bỏ sót "mất liên lạc" thì quy tắc vẫn giữ)
                 "contact_lost": fields.contact_lost or rules.contact_lost,
                 "is_reshare": fields.is_reshare or rules.is_reshare,
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
@@ -106,6 +108,8 @@ class ExtractionService:
                 "says_already_safe": rules.says_already_safe,
                 "contact_lost": rules.contact_lost,
                 "is_reshare": rules.is_reshare,
+                "partly_safe": rules.partly_safe,
+                "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
         sender = rules.sender_kind
@@ -115,6 +119,9 @@ class ExtractionService:
             sender = SenderKind.NGUOI_THAN
         if data["says_already_safe"] and data["reporter_is_victim"] and Hazard.MAC_KET in data["hazards"]:
             data["says_already_safe"] = False  # nạn nhân vẫn đang kẹt: ưu tiên an toàn, bỏ cờ "đã an toàn"
+        if data["says_already_safe"] and rules.partly_safe:
+            # vế sau "nhưng" còn nguy hiểm, ai báo cũng vậy (LLM có thể chỉ đọc vế "đã an toàn")
+            data["says_already_safe"] = False
         try:
             req = ExtractedRequest(
                 report_id=msg.msg_id,
@@ -149,6 +156,8 @@ class ExtractionService:
             water_trend=rules.water_trend,
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
+            partly_safe=rules.partly_safe,
+            asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,
             contact_ref=msg.contact_ref,

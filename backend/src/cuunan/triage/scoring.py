@@ -15,7 +15,10 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
   tin CHIA SẺ LẠI có dấu hiệu tính mạng cũng chờ người xác minh nguồn (video giả, tin cũ đăng lại).
 * **Tin "đã an toàn"** — quy tắc tính mạng chỉ đọc các tin CHƯA báo an toàn. Sự vụ chỉ gồm tin
   đã an toàn → P3 theo dõi; có cả hai loại tin → giữ P1 nếu có (chỉ người hạ, bất biến I3),
-  không thì chờ người duyệt.
+  không thì chờ người duyệt. Tin "hàng xóm đã an toàn nhưng nhà tôi còn kẹt" (``partly_safe``) là tin chưa an
+  toàn, xét như có cả hai loại tin.
+* **Lời kêu cứu** — tin chưa an toàn có lời kêu cứu ("cứu với", "SOS", "help") mà không luật tính mạng nào kích hoạt
+  thì chờ người gọi lại (``R_KEU_CUU``), không bao giờ tự xếp P2/P3: thêm tên xã vào "cứu với" không được làm hạ mức.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
 * **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
   dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
@@ -52,6 +55,7 @@ P2_MIN_U = 40.0
 # Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
 # tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
 ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
+HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ thể: người trực gọi lại
 WAIT_SATURATE_MIN = 360.0
 TRIAGE_MODEL_VERSION = "mcda-v2"
 
@@ -223,10 +227,12 @@ def triage(
         extra.append(ILLUSTRATIVE_ZONE_RULE)
     safe_reports = [r for r in i.requests if r.says_already_safe]
     active_reports = [r for r in i.requests if not r.says_already_safe]
+    partly_safe = any(r.partly_safe for r in active_reports)
     safe_only = bool(safe_reports) and not active_reports
-    contradiction = bool(safe_reports) and bool(active_reports)
+    contradiction = (bool(safe_reports) and bool(active_reports)) or partly_safe
     reshare_only = bool(active_reports) and all(r.is_reshare for r in active_reports)
-    if safe_reports:
+    help_cry = any(r.asks_for_help for r in active_reports)
+    if safe_reports or partly_safe:
         extra.append("R_BAO_DA_AN_TOAN")
     if reshare_only:
         extra.append("R_TIN_LAN_TRUYEN")
@@ -256,6 +262,10 @@ def triage(
             if contradiction
             else ("độ tin cậy trích xuất thấp" if min_conf < abstain_below_confidence else "độ tin cậy thấp")
         )
+    elif help_cry:
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(HELP_CRY_RULE)
+        why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     else:

@@ -173,6 +173,8 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
   model_version         text,
   says_already_safe     boolean NOT NULL DEFAULT false,
+  partly_safe           boolean NOT NULL DEFAULT false,  -- "đã an toàn" nhưng vế sau "nhưng" còn nguy hiểm
+  asks_for_help         boolean NOT NULL DEFAULT false,  -- lời kêu cứu: không bao giờ tự xếp P2/P3
   contact_lost          boolean NOT NULL DEFAULT false,
   is_reshare            boolean NOT NULL DEFAULT false,
   embedding             vector(1024),              -- bge-m3 (GĐ1) cho gộp trùng ngữ nghĩa
