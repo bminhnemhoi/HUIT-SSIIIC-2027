@@ -841,7 +841,7 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
    Nguồn: docs/FEATURES.md mục Fxx; hiến pháp .specify/memory/constitution.md;
    kiến trúc docs/kien-truc/README.md; ADR liên quan trong docs/adr/.
    Viết spec bằng tiếng Việt có dấu. Dùng nguyên tiêu chí chấp nhận của Fxx làm kịch bản chấp nhận.
-   Gắn nhãn [GĐ0] hoặc [GĐ1] cho từng user story. Ghi rõ vai trò của LLM, các hành động có hậu quả
+   Gắn nhãn [GĐ0], [GĐ1] hoặc [GĐ2+] cho từng user story. Ghi rõ vai trò của LLM, các hành động có hậu quả
    và người phê duyệt, hành vi ở ONLINE/DEGRADED/OFFLINE, các trường dữ liệu cá nhân.
    Không dùng tên công nghệ trong spec. Mọi con số chưa đo gắn nhãn [Mục tiêu].
    ```
