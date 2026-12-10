@@ -102,6 +102,21 @@ class ReplayRunner:
             if first_request:
                 self._record("REPLAY:DUNG", requested_by)
 
+    def reset_demo(self, requested_by: Actor) -> str:
+        """Làm mới dữ liệu demo (hợp đồng C4) khi không có buổi phát lại nào; trả ``boot_id`` mới.
+
+        Đi qua cùng khóa điều khiển, nên không buổi phát lại nào bắt đầu giữa chừng.
+        """
+        with self._ctl:
+            if self._busy():
+                raise ReplayConflictError(
+                    "Đang phát lại kịch bản: dừng phát lại trước khi làm mới dữ liệu demo"
+                )
+            boot_id = self.center.reset_demo(requested_by)
+            self.status = ReplayStatus()
+            self._sim_now = None
+            return boot_id
+
     def _record(self, action: str, actor: Actor | None) -> None:
         who = actor or SYSTEM
         st = self.status

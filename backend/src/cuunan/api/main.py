@@ -324,6 +324,20 @@ def replay_stop(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
     return runner.status.__dict__
 
 
+@app.post("/api/demo/reset")
+def demo_reset(runner: RunnerDep, actor: ActorDep) -> dict[str, Any]:
+    """Làm mới dữ liệu demo (hợp đồng C4): chỉ người chỉ huy hoặc quản trị, qua POL-007 (403 với người khác).
+
+    Trả 409 khi đang phát lại. Nhật ký cũ được cất nguyên vẹn vào ``ledger-archive/`` sau dòng ``DEMO_RESET``; chuỗi
+    mới ghi băm cuối của nó. Luồng SSE đang mở nhận ``stream.reset``; ``boot_id`` trả về là thế hệ dữ liệu mới.
+    """
+    try:
+        boot_id = runner.reset_demo(actor)
+    except ReplayConflictError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return {"ok": True, "boot_id": boot_id}
+
+
 # ------------------------------------------------------------------ luồng sự kiện
 SSE_POLL_S = 0.5  # chu kỳ đọc bộ đệm sự kiện của mỗi luồng SSE
 

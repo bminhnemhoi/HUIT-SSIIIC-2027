@@ -58,7 +58,7 @@ from cuunan.nlp.normalize import PiiVault, redact_phones
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
-from cuunan.store import MemoryStore
+from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
 
 log = logging.getLogger(__name__)
@@ -197,10 +197,10 @@ class CommandCenter:
     ) -> None:
         self.settings = s = settings or get_settings()
         ref = s.data_dir / "reference"
-        self._clock = clock or (lambda: datetime.now(UTC))
+        self._base_clock = clock or (lambda: datetime.now(UTC))
+        self._clock = self._base_clock
         self.ledger = DecisionLedger(s.state_dir / "ledger.jsonl" if s.persist_ledger else None)
         self.policy = PolicyEngine(self.ledger, clock=self.now)  # self.now theo cả set_clock (phát lại)
-        self.vault = PiiVault()
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
@@ -209,15 +209,25 @@ class CommandCenter:
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
-        self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
         self.store = MemoryStore()
+        self._start_session()
+
+    def _start_session(self) -> None:
+        """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
+
+        Gồm kho PII, bộ gộp trùng, việc đang chờ người và trạng thái các đồ thị (checkpoint của ``interrupt()``).
+        Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
+        """
+        from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+
+        s = self.settings
+        self.vault = PiiVault()
+        self.dedup = Deduplicator(s.dedup_radius_m, s.dedup_window_min, s.dedup_text_threshold)
         self._requests: dict[str, ExtractedRequest] = {}
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
         self.load_teams()
-        from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
-
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
         self.dispatch_graph = build_dispatch_graph(self)
@@ -915,6 +925,62 @@ class CommandCenter:
                 at=now,
             )
             return xml
+
+    # ------------------------------------------------------------------ diễn tập
+    def reset_demo(self, actor: Actor) -> str:
+        """Làm mới dữ liệu demo (hợp đồng C4); trả ``boot_id`` của thế hệ dữ liệu mới.
+
+        Qua POL-007: người không đủ quyền, hoặc dữ liệu không phải diễn tập, nhận ``PolicyViolationError`` (API trả
+        403) và không có gì bị xóa. Nhật ký không bị sửa hay xóa: dòng ``DEMO_RESET`` khép chuỗi hiện tại, chuỗi được
+        cất vào ``<state_dir>/ledger-archive/``, rồi chuỗi mới mở bằng ``LEDGER:CHUOI_MOI`` ghi băm cuối của chuỗi
+        cũ. Sự vụ, tin, kế hoạch, hộp thư đi và trạng thái phiên được xóa; đội nạp lại; đồng hồ thôi theo giờ kịch
+        bản; luồng SSE đang mở nhận ``stream.reset``. Bên gọi bảo đảm không có buổi phát lại nào đang chạy.
+        """
+        with self.store.lock:
+            counts = {
+                "incidents": len(self.store.incidents),
+                "messages": len(self.store.messages),
+                "plans": len(self.store.plans),
+                "outbox": len(self.store.outbox),
+            }
+            allowed = self.policy.enforce(
+                ProposedAction(
+                    action="LAM_MOI_DU_LIEU_DEMO",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    payload={"data_status": self.settings.cap_status, **counts},
+                )
+            )
+            old_boot, boot_id = self.store.boot_id, new_boot_id()
+            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            archive = self.settings.state_dir / "ledger-archive" / f"ledger-{stamp}-{old_boot}.jsonl"
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="DEMO_RESET",
+                payload={
+                    **counts,
+                    "role": actor.role.value if actor.role else None,
+                    "policy": [v.rule_id for v in allowed.verdicts],
+                    "boot_id": old_boot,
+                    "next_boot_id": boot_id,
+                    "archive": archive.name,
+                },
+                at=self.now(),
+            )
+            self._clock = self._base_clock
+            self.ledger.rotate(
+                archive,
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="nhat-ky",
+                action="LEDGER:CHUOI_MOI",
+                payload={"reason": "DEMO_RESET", "by": _actor_ref(actor), "boot_id": boot_id},
+                at=self.now(),
+            )
+            self.store.reset(boot_id)
+            self._start_session()
+            return boot_id
 
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:
