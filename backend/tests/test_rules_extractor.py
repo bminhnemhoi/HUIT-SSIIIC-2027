@@ -462,6 +462,10 @@ def test_cry_for_help(text):
         "Mọi người share giúp với",
         "Đừng gọi tổng đài cứu hộ, liên hệ ban chỉ huy xã",
         "không cần gọi cứu hộ nữa",
+        # "cựu", "cửu", "cừu", "cưu" cùng dạng gấp "cuu" với "cứu"
+        "Hôm nay hội cựu chiến binh xã Hòa Thịnh đi phát gạo",
+        "Cừu nhà tôi chạy mất rồi",
+        "Nhà văn hóa cưu mang 30 người",
     ],
 )
 def test_not_a_cry_for_help(text):

@@ -365,3 +365,7 @@
   vars:
     text: "Làm ơn gọi đội cứu hộ tới giúp, xã Hòa Thịnh"
     expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "71 chốt chặn: cựu chiến binh không phải lời kêu cứu"
+  vars:
+    text: "Hôm nay hội cựu chiến binh xã Hòa Thịnh đi phát gạo"
+    expect_priority: P3

@@ -447,6 +447,8 @@ _NOT_HELP = _rx(
     r"\bcuu ho cuu nan\b",
     r"\bnghien cuu\b",
 )
+# "cựu (chiến binh)", "cửu", "cừu", "cưu (mang)" cùng dạng gấp "cuu" với "cứu": bỏ trước khi gấp
+_NOT_CUU = re.compile(r"\bc(?:ưu|ừu|ửu|ữu|ựu)\b")
 _PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\bdau bung\b")
 
 
@@ -562,7 +564,8 @@ def analyse(text: str) -> RuleFindings:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
-    f.asks_for_help = bool(_CALL_RESCUE.search(t) or _HELP.search(_NOT_HELP.sub(" ", t)))
+    t_help = normalize_for_match(_NOT_CUU.sub(" ", orig))
+    f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
     f.contact_lost = bool(_CONTACT_LOST.search(t))
     f.is_reshare = bool(_RESHARE.search(t))
     if not f.hazards:
