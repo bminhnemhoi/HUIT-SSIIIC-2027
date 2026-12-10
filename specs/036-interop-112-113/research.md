@@ -107,9 +107,9 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     vào `backend/src/cuunan/interop/schemas/oasis/`, giữ nguyên thông báo bản quyền trong từng tệp và thêm `NOTICE.md` chép đoạn cho phép
     sao chép của OASIS ("…may be copied and furnished to others…", điều kiện giữ thông báo bản quyền trên mọi bản sao). Bộ nạp lược đồ chỉ
     đọc tệp cục bộ, chặn mọi tải từ mạng.
-  - Kiểm bằng `xmlschema` 4.3.2 (MIT, thuần Python; phụ thuộc `elementpath` 5.1.4, MIT). F17 thêm `xmlschema` vào nhóm `dev` và chép lược đồ
-    CAP vào `backend/tests/data/cap/` (F17 research.md R4); F36 cần kiểm lúc chạy (trước khi gửi), nên dùng bản lược đồ trong gói và đề nghị
-    F17 trỏ kiểm thử của mình vào đó (câu hỏi Q6).
+  - Kiểm bằng `xmlschema` 4.3.2 (MIT, thuần Python; phụ thuộc `elementpath` 5.1.4, MIT). F17 thêm `xmlschema` vào nhóm `dev` và (F17-T011, GĐ1) chép lược đồ
+    CAP vào `backend/tests/data/cap/` (F17 research.md R4); F36 cần kiểm lúc chạy (trước khi gửi), nên bản trong gói là nguồn duy nhất khi
+    đã có: F36-T019 gỡ bản chép của F17 và F17-T007 đọc lược đồ từ gói (câu hỏi Q6, đã trả lời).
   - Mọi tệp CAP, SitRep, DE rời hệ thống phải qua kiểm; lỗi trả đường dẫn phần tử và lý do; không gửi phần nào (AC-F36-14).
 - **Lý do**: SC-008, AG7; F17 đã chọn `xmlschema` vì không cần thư viện C.
 - **Loại**: kiểm bằng `lxml` (đã có cho ký số): `lxml` kiểm XSD 1.0 tốt nhưng lược đồ EDXL có cấu trúc nhập nhiều tầng mà kiểm thử của F17 đã
@@ -341,7 +341,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q3 | F18: số luật gửi đối tác; thứ tự kiểm cùng POL-006 | Chủ F18 (Minh Ngô) | Luật đặt tên tạm `pol_gui_doi_tac` (T081); số ghi khi gộp vào sổ `docs/POLICY.md` |
 | Q4 | F26: chủ thể loại đối tác, các thao tác `interop.*` | Chủ F26 (Hiếu Ngô) | **Đã trả lời**: chủ thể đối tác là `ActorKind.partner` theo F26 (commit fd0313d, nhánh `spec/F26-auth-rbac`); không dùng `system`, vì AC-F26-06 chỉ cho `system` ở bước máy tự làm. Đối tác không mang vai nào, chỉ có các phạm vi ở R-08; vùng lấy từ sổ đối tác đã kích hoạt. Dòng quyền thêm theo R-08 (T021); `test_rbac_matrix.py` của F26 vẫn xanh (Tiến, chủ spec, 11/12) |
 | Q5 | F02: các bản ghi `INTEROP:*`, chuỗi `interop` dùng hàm băm của F02, bản ghi neo | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T137) |
-| Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | F36 chép bộ lược đồ của mình (T019); hai bản CAP-v1.2.xsd phải trùng băm, kiểm thử so |
+| Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | **Đã trả lời**: gói của F36 là nguồn duy nhất khi đã có (F17 research R4, commit 0ac4e7f). F17-T011 (GĐ1) làm trước và chép `CAP-v1.2.xsd` vào `backend/tests/data/cap/`; khi F36-T019 vào nhánh, F17-T007 đọc lược đồ từ `interop/schemas/oasis/`, đổi đường dẫn và gỡ bản chép của F17 nằm trong F36-T019. `test_cap_schema_copies_identical` đổi thành kiểm băm bản trong gói so với băm ghi ở `NOTICE.md` (T010) (Tiến, chủ spec, 11/12) |
 | Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ F10 (Hiếu Ngô) | Dòng bản đồ gắn `is_reshare` như tin chia sẻ lại để không tính là nguồn độc lập (T119) |
 | Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
 | Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp, dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |

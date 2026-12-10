@@ -273,7 +273,7 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | Luật chính sách | luật gửi đối tác mới (số do chủ F18 cấp), contracts/partner-adapters.md mục 6 | F18 (Minh Ngô) |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
-| Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17 | F17 (Hiếu Ngô) |
+| Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) |
 | Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
 | Cổng vào đối tác | đường vào `cuunan-interop serve`, tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |
 | Thẻ chuyển giao | nút gửi điện tử, hộp xem trước, chip trạng thái, mã tiếp nhận, trạng thái "theo 113", huy hiệu "mô phỏng" | F12 |
