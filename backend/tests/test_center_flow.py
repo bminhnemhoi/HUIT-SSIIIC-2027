@@ -634,6 +634,14 @@ def test_field_input_p1_gets_the_only_team(only_team_center, clock, operator):
         assert p2.state == S.TRIAGED
         assert km(p2) < km(inc)  # gần căn cứ hơn P1
     assert sum(center.incident(i).people_count or 0 for i in p2s) == ONLY_TEAM["capacity"]
+    # Chữ AC-F14-07: hai P2 có U = 60. Luật xếp mức cho khoảng 40, nên đặt U thẳng trên bản xếp mức (mức vẫn P2) để
+    # đúng ca hai P2 cộng điểm (120) vượt một P1 (tối đa 100) cũng đi qua bước đề xuất của bàn trực.
+    for iid in p2s:
+        p2 = center.incident(iid)
+        assert p2.triage is not None
+        p2.triage = p2.triage.model_copy(update={"urgency": 60.0})
+    assert [center.incident(i).triage.urgency for i in p2s] == [60.0, 60.0]  # type: ignore[union-attr]
+    assert sum(center.incident(i).triage.urgency for i in p2s) > inc.triage.urgency  # type: ignore[union-attr]
 
     plan = center.propose_dispatch(operator)
     assert [(a["incident_id"], a["team_id"]) for a in plan["assignments"]] == [(p1, ONLY_TEAM["team_id"])]
