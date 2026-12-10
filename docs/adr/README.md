@@ -28,8 +28,11 @@ hiến pháp trước theo quy trình quản trị của nó.
    kebab-case, ví dụ `0009-ten-quyet-dinh.md`.
 2. Trạng thái bắt đầu là `Đề xuất`. Sau khi trưởng nhóm và ít nhất một thành viên khác duyệt trong pull
    request, đổi thành `Chấp nhận`.
-3. Không sửa nội dung của ADR đã chấp nhận. Muốn đổi quyết định, viết ADR mới và đổi trạng thái ADR cũ
-   thành `Bị thay thế bởi ADR-xxxx`.
+3. Không sửa quyết định của ADR đã chấp nhận. Muốn đổi quyết định, viết ADR mới và đổi trạng thái ADR cũ
+   thành `Bị thay thế bởi ADR-xxxx`. Từ 11/12/2026 được sửa phần mô tả cho khớp mã hiện có (phần nào đã có, phần
+   nào là việc còn mở, tên kiểm thử) khi phương án đã chọn không đổi: thêm dòng `Cập nhật` ghi ngày và lý do ở đầu
+   ADR, ghi ngày cập nhật vào bảng danh mục, và trưởng nhóm cùng ít nhất một thành viên khác duyệt trong pull
+   request. Bản trước xem trong lịch sử Git.
 4. Thêm một dòng vào bảng danh mục ở trên. Nếu ADR kéo theo phụ thuộc mới, ghi phụ thuộc vào
    `docs/KHAI-BAO-SU-DUNG-AI.md`.
 
