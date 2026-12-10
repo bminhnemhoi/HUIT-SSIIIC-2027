@@ -23,7 +23,7 @@ Luật trả `CHAN` kèm `blocking` là danh sách mã dưới đây; `HOI_NGUOI
 | `PARTNER_APPROVAL_MISSING:<thành phần>` | Thành phần có cờ đối tác chưa được duyệt cho mã băm hiện tại | `operational` |
 | `PROMPT_MISSING:<thẻ>` | Bản phát hành đang chạy có `llm_local` hay `llm_cloud` mà không có lời nhắc của ngôn ngữ | `shadow`, `operational` |
 | `GATE_NOT_PASSED:<thẻ>` | Không có `LocaleGateResult` `passed` cho `(mã băm gói, thẻ)` | `shadow`, `operational` |
-| `KIND_NOT_ALLOWED` | Gói `simulated` hay `test` với `mode = operational`; gói `test` với mọi `mode` ngoài kiểm thử | theo cột |
+| `KIND_NOT_ALLOWED` | Gói `simulated`; gói `test` ngoài kiểm thử | mọi `mode` |
 | `LICENSE_REJECTED:<tệp>` | Tệp dữ liệu có giấy phép bị cấm | mọi `mode` |
 | `COUNTRY_SWITCH` | Mã nước khác gói đang chạy ở `mode` đó và kho có sự vụ mở | mọi `mode` |
 | `RESIDENCY_UNMET` | `residency = required` và `CUUNAN_STORAGE_REGION` khác mã nước | `operational` |
@@ -45,9 +45,12 @@ hợp lệ.
 
 | `mode` | Nơi dùng gói |
 |---|---|
-| `drill` | Phiên diễn tập của F35 (`run_mode == drill`) và trình phát lại |
 | `shadow` | Bộ chạy bóng: chạy quy tắc, xếp mức, vị trí với gói ứng viên trên tin thật, ghi khác biệt, không tác dụng phụ (qua cơ chế chạy bóng của F37) |
 | `operational` | Luồng tin thật |
+
+Phòng diễn tập của F35 là tiến trình riêng với kho riêng nên không đọc kích hoạt: `cuunan-drill serve` nạp gói ở `CUUNAN_LOCALE_PACK` qua đủ
+trình tự nạp (contracts/locale-pack.md mục 5). Trình phát lại nạp gói theo `--locale-pack` (contracts/locale-cli.md mục 7). Gói mô phỏng chỉ
+chạy ở hai nơi này (research.md R-24).
 
 ## 4. Quay về
 

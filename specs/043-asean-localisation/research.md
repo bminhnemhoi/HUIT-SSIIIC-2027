@@ -318,9 +318,14 @@ F16 (PR #24), F17 (PR #9), F26 (PR #11), F35 (PR #39), F36 (PR #44), F37 (PR #51
 
 - **Quyết định**:
   - `quan_tri_trien_khai` tạo `ProposedAction` mới `KICH_HOAT_GOI_VUNG` (thêm vào `Literal` của `ProposedAction`, đề nghị chủ F01) với mã băm gói
-    và chế độ (`drill`, `shadow`, `operational`). Luật chính sách mới "kích hoạt gói vùng" (số do chủ F18 cấp) trả `HOI_NGUOI` và chặn khi:
+    và chế độ (`shadow`, `operational`). Luật chính sách mới "kích hoạt gói vùng" (số do chủ F18 cấp) trả `HOI_NGUOI` và chặn khi:
     thiếu `life_keywords` của một ngôn ngữ; thành phần có cờ đối tác chưa duyệt (với chế độ `operational`); thiếu lời nhắc trong bản phát hành;
-    cổng chưa xanh cho một ngôn ngữ; gói là `simulated` hay `test` mà chế độ là `operational`; giấy phép tệp dữ liệu không hợp lệ.
+    cổng chưa xanh cho một ngôn ngữ; gói là `simulated` (mọi chế độ) hay `test` (ngoài kiểm thử); giấy phép tệp dữ liệu không hợp lệ.
+  - Không có chế độ kích hoạt `drill`: phòng diễn tập của F35 là tiến trình riêng với kho riêng nên không đọc được kích hoạt ở kho vận hành.
+    `cuunan-drill serve` nạp gói ở `CUUNAN_LOCALE_PACK` qua đủ trình tự nạp; gói của đối tác chạy được ở đó trước khi qua duyệt và cổng, vì phòng
+    diễn tập chỉ có bộ nối giả lập và từ chối cấu hình mô hình đám mây (F35 contracts/drill-room.md mục 1). Trình phát lại nạp gói theo
+    `--locale-pack`. Cùng lý do đó, luật chuyển dữ liệu của gói mô phỏng được thử bằng trình phát lại (`--provider anthropic`, khóa giả) và gói
+    thử `XA`, không ở phòng diễn tập.
   - Một `quan_tri_trien_khai` khác người đề nghị duyệt. Thí điểm (story 7): chế độ `operational` lần đầu cho một gói ngoài `VN` cần thêm chữ ký
     của người đại diện đối tác (tài khoản `doi_tac_ban_dia`, ghi tên tổ chức).
   - Hai pha: (1) nạp và kiểm gói vào `LocaleRuntime` mới (mọi kiểm của bộ nạp, R-05, R-12), chưa dùng; (2) chuyển con trỏ hiện hành một lần, tin

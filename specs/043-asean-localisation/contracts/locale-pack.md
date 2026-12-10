@@ -89,7 +89,9 @@ Ví dụ chỉ minh họa hình dạng; nội dung thật của gói `VN` sinh b
    `backend/tests/locale/fixtures/adversarial.txt` (tệp được đóng gói cùng mã, không phải trong gói).
 5. Kiểm chéo: đủ thành phần cho mỗi ngôn ngữ; `templates` (khe, độ dài theo `sms_encoding`, dòng cuối, mã mẫu); `ui_strings` cùng tập khóa;
    `channels` hợp `kind`; `timezones` có trong IANA; `territory` chứa mọi `centroid` của cây.
-6. Kiểm loại: `test` chỉ nạp được khi biến môi trường `PYTEST_CURRENT_TEST` có mặt; `simulated` chỉ khi `run_mode == drill` hay trong trình phát lại.
+6. Kiểm loại (khi dựng `LocaleRuntime` để chạy): `test` chỉ nạp được khi biến môi trường `PYTEST_CURRENT_TEST` có mặt; `simulated` chỉ khi
+   `run_mode == drill` hay trong trình phát lại. Nạp gói để duyệt (`POST /api/admin/locale/packs`) và chạy cổng dùng bước 1–5 cho mọi loại, như
+   `cuunan-locale validate --allow-kind`, và không dựng `LocaleRuntime` để chạy.
 7. Dựng `LocaleRuntime`.
 
 Bất kỳ bước nào lỗi: không dựng gì, trả danh sách lỗi; hệ thống giữ gói đang chạy.

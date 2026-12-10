@@ -215,9 +215,9 @@ tự duyệt; chạy gói mô phỏng ở chế độ vận hành.
 
 **Vai trò người dùng**: quản trị triển khai; cán bộ trực (không cần làm gì); cơ quan kiểm tra
 
-Gói Indonesia mô phỏng khai báo "cấm chuyển dữ liệu ra ngoài nước". Trong buổi diễn tập, một tin khó làm bước trích xuất muốn chuyển lên mô hình
-đám mây đặt ở nước khác. Lời gọi bị chặn trước khi rời máy; bước trích xuất chạy bằng mô hình cục bộ; nhật ký ghi "chặn theo luật dữ liệu của
-gói". Báo cáo cuối buổi đếm 17 lần chặn và 0 lần gửi.
+Gói Indonesia mô phỏng khai báo "cấm chuyển dữ liệu ra ngoài nước". Trong một lần phát lại kịch bản tiếng Indonesia, một tin khó làm bước trích xuất muốn chuyển
+lên mô hình đám mây đặt ở nước khác. Lời gọi bị chặn trước khi rời máy; bước trích xuất chạy bằng mô hình cục bộ; nhật ký ghi "chặn theo luật dữ liệu của
+gói". Báo cáo cuối lần phát lại đếm 17 lần chặn và 0 lần gửi.
 
 **Vì sao ưu tiên này**: chuyển dữ liệu ra nước ngoài trái luật nước sở tại có thể làm dừng cả dự án ở nước đó; chặn sau khi đã gửi là quá muộn.
 
@@ -300,7 +300,9 @@ có người quyết định cho vận hành có giám sát.
 - **Vùng đặt máy của nhà cung cấp mô hình không khai báo hay vừa đổi**: coi như ở nước ngoài khi luật của gói cấm chuyển ra ngoài.
 - **Số điện thoại nước ngoài trong tin** (người thân ở nước khác): vẫn bị che như số trong nước.
 - **Cán bộ đổi ngôn ngữ giao diện giữa ca**: chỉ đổi chữ hiển thị; dữ liệu, mã trạng thái và nhật ký không đổi.
-- **Phòng diễn tập (F35)**: chạy được với gói mô phỏng và gói Việt Nam; mọi tin ra đi bản giả lập kênh.
+- **Phòng diễn tập (F35)**: chạy được với gói mô phỏng và gói Việt Nam; mọi tin ra đi bản giả lập kênh. Phòng diễn tập là tiến trình riêng
+  với kho riêng, chọn gói bằng cấu hình lúc khởi động, không qua kích hoạt. Nó từ chối khởi động khi có cấu hình mô hình đám mây, nên luật
+  chuyển dữ liệu của gói mô phỏng được thử bằng trình phát lại và gói thử.
 - **Mất mạng (OFFLINE)**: gói nạp từ đĩa, kích hoạt và cổng chạy cục bộ; luật "cấm chuyển ra ngoài" và chế độ OFFLINE cùng dẫn tới mô hình cục bộ.
 
 ## Yêu cầu (Requirements) *(bắt buộc)*
@@ -374,8 +376,8 @@ có người quyết định cho vận hành có giám sát.
 - **Duyệt của đối tác (`PartnerApproval`) (mới)**: mã thành phần, mã băm, người duyệt, tổ chức, thời điểm, trạng thái (còn hiệu lực, đã thu hồi), lý do
   thu hồi.
 - **Kết quả cổng của ngôn ngữ (`LocaleGateResult`) (mới)**: mã băm của gói, ngôn ngữ, số ca, kết quả ba ngưỡng cứng, đường tệp kết quả, thời điểm.
-- **Kích hoạt gói (`LocaleActivation`) (mới)**: mã băm của gói, người đề nghị, người duyệt, chữ ký của đối tác (thí điểm), chế độ cho phép (diễn tập,
-  bóng, vận hành), thời điểm bật, phiên bản trước.
+- **Kích hoạt gói (`LocaleActivation`) (mới)**: mã băm của gói, người đề nghị, người duyệt, chữ ký của đối tác (thí điểm), chế độ (bóng, vận hành;
+  phòng diễn tập không dùng kích hoạt), thời điểm bật, phiên bản trước.
 - **Ngôn ngữ của khóa liên lạc (`ContactLanguage`) (mới)**: khóa liên lạc (đã băm), mã ngôn ngữ, nguồn (người dân chọn ở trang, ở bot của kênh, cán
   bộ ghi), thời điểm.
 - **Quyết định chuyển dữ liệu (`TransferDecision`) (mới)**: bước, nhà cung cấp, vùng đặt máy khai báo, quy tắc của gói, kết quả (cho gửi, chặn), mã
@@ -424,7 +426,7 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 
 | Hành động | Ai đề xuất | Ai phê duyệt | Luật chính sách | Ghi nhật ký |
 |---|---|---|---|---|
-| Kích hoạt một phiên bản gói (diễn tập, bóng, vận hành) | `quan_tri_trien_khai` (mới) | `quan_tri_trien_khai` khác người đề nghị; thí điểm thêm chữ ký của đối tác | Luật kích hoạt gói vùng (mới) | `LOCALE:ACTIVATED` |
+| Kích hoạt một phiên bản gói (bóng, vận hành) | `quan_tri_trien_khai` (mới) | `quan_tri_trien_khai` khác người đề nghị; thí điểm thêm chữ ký của đối tác | Luật kích hoạt gói vùng (mới) | `LOCALE:ACTIVATED` |
 | Quay về phiên bản gói trước | `quan_tri_trien_khai` | Không cần (về bản đã kích hoạt trước) | Luật kích hoạt gói vùng (mới) | `LOCALE:ROLLED_BACK` |
 | Duyệt một thành phần | người soạn nộp | `doi_tac_ban_dia` (mới), khác người soạn | — | `LOCALE:COMPONENT_APPROVED` |
 | Thu hồi duyệt một thành phần | `doi_tac_ban_dia` | — | Luật kích hoạt gói vùng (mới) | `LOCALE:APPROVAL_REVOKED` |

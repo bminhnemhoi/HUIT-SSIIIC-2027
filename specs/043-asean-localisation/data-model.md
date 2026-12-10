@@ -165,7 +165,7 @@ Mục đích (`purpose`) dùng chung danh mục của F28 (`tiep_nhan`, `dieu_ph
 |---|---|---|
 | `activation_id` | `str` | `lac-…` |
 | `pack_sha256`, `pack_short_id` | `str`, `str` | |
-| `mode` | `Literal["drill", "shadow", "operational"]` | `operational` cấm với `kind ∈ {simulated, test}` |
+| `mode` | `Literal["shadow", "operational"]` | Cấm với `kind = simulated`; `kind = test` chỉ trong kiểm thử. Phòng diễn tập không dùng kích hoạt (research.md R-21) |
 | `proposed_by`, `approved_by` | `str`, `str \| None` | Khác nhau (validator); `None` khi đang chờ |
 | `partner_signature` | `PartnerSignature \| None` | Bắt buộc khi `mode = operational`, `code ≠ VN` và là lần `operational` đầu của mã nước |
 | `status` | `Literal["proposed", "rejected", "loading", "active", "superseded", "rolled_back", "failed"]` | Mục 5.3 |
@@ -246,8 +246,8 @@ gói là gói `VN` sinh sẵn, để kiểm thử hiện có không đổi (rese
 ### 5.1 Loại gói
 
 ```text
-operational : chạy được ở drill, shadow, operational (sau duyệt và cổng)
-simulated   : chỉ drill và trình phát lại; mọi màn và tin mang nhãn "mô phỏng"
+operational : chạy được ở phòng diễn tập (cấu hình lúc khởi động), shadow, operational (hai chế độ sau qua duyệt, cổng, kích hoạt)
+simulated   : chỉ phòng diễn tập và trình phát lại; không kích hoạt được; mọi màn và tin mang nhãn "mô phỏng"
 test        : chỉ trong kiểm thử (đường dẫn dưới backend/tests/); bộ nạp từ chối ngoài pytest
 ```
 
@@ -294,7 +294,7 @@ Mọi bản ghi của hệ thống (mọi hành động, cũ và mới) mang `lo
 
 | Khóa (`CUUNAN_` …) | Mặc định | Ghi chú |
 |---|---|---|
-| `LOCALE_PACK` | `data/locales/VN/1` | Thư mục gói nạp lúc khởi động khi chưa có kích hoạt nào trong CSDL |
+| `LOCALE_PACK` | `data/locales/VN/1` | Thư mục gói nạp lúc khởi động khi chưa có kích hoạt nào trong CSDL; phòng diễn tập (`cuunan-drill serve`) luôn nạp gói này |
 | `LOCALE_REGEX_BUDGET_MS` | `50` | Ngân sách thời gian mỗi mẫu trên chuỗi đối kháng `[Mục tiêu]` (research.md R-05) |
 | `LOCALE_GATE_MIN_CASES` | `60` | `[Mục tiêu]` (research.md R-20) |
 | `STORAGE_REGION` | rỗng | Mã nước nơi đặt CSDL; bắt buộc khi `residency = required` ở chế độ vận hành |

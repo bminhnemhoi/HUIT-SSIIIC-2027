@@ -66,7 +66,7 @@ này xong.
 - [ ] T015 [GĐ2+] [Vai E] [~3.5h] Gói `XA` đủ 19 loại thành phần, ngôn ngữ `vi-XA` và `en-XA`, mọi giá trị khác `VN` (research.md R-23); công cụ sinh chuỗi giả từ chuỗi `vi-VN` — backend/tests/locale/fixtures/XA/, backend/tests/locale/make_xa.py — DoD: `cuunan-locale validate` trên gói `XA` trả 0 trong pytest
 - [ ] T016 [GĐ2+] [Vai B] [~1.5h] Mọi bản ghi mang mã ngắn của gói; tới khi chủ F02 thêm trường thì ghi vào `payload["locale_pack"]` (thay đổi ở F02, câu hỏi Q5) — backend/src/cuunan/ledger/ledger.py, backend/src/cuunan/domain/models.py — DoD: kiểm thử chuỗi băm của F02 vẫn xanh; bản ghi mới có mã gói
 - [ ] T017 [GĐ2+] [Vai B] [~1h] Thêm các hành động của data-model.md mục 7 vào bảng loại bản ghi (câu hỏi Q5) — docs/tong-the/02-kien-truc.md, backend/src/cuunan/ledger/ledger.py — DoD: bảng có đủ tám dòng; ghi một bản ghi `LOCALE:ACTIVATED` mẫu kiểm chuỗi đúng
-- [ ] T018 [GĐ2+] [Vai B] [~1h] Dòng quyền theo contracts/locale-api.md mục 2, thuộc tính `organization`, `pack_codes` của `doi_tac_ban_dia` (thay đổi ở F26, câu hỏi Q8) — backend/src/cuunan/auth/permissions.py, backend/src/cuunan/locale/roles.py — DoD: `require("locale.component.approve")` cho `doi_tac_ban_dia`, từ chối `quan_tri`
+- [ ] T018 [GĐ2+] [Vai B] [~1h] Dòng quyền theo contracts/locale-api.md mục 2, thuộc tính `organization`, `pack_codes` của `doi_tac_ban_dia`, cờ `--org`, `--pack` của `cuunan-accounts add` (thay đổi ở F26, câu hỏi Q8) — backend/src/cuunan/auth/permissions.py, backend/src/cuunan/locale/roles.py — DoD: `require("locale.component.approve")` cho `doi_tac_ban_dia`, từ chối `quan_tri`
 - [ ] T019 [GĐ2+] [Vai B] [~2h] Điểm vào `cuunan-locale`, lệnh `validate`, `diff` theo contracts/locale-cli.md mục 2, 3 — backend/src/cuunan/locale/cli.py, backend/pyproject.toml — DoD: `uv run cuunan-locale validate` trên gói `XA` (cờ kiểm thử) trả 0; `diff` in thành phần khác
 
 ---
@@ -270,7 +270,7 @@ này xong.
 - [ ] T121 [US7] [GĐ2+] [Vai A] [~4h] Nhận cây đơn vị hành chính, bộ ca, người duyệt của đối tác; dựng gói bằng cùng công cụ; ghi nguồn, giấy phép — data/locales/<mã>/1/ — DoD: `cuunan-locale validate` trả 0; `LICENSES.md` đủ dòng
 - [ ] T122 [US7] [GĐ2+] [Vai A] [~3h] Cùng tư vấn pháp lý của đối tác điền và duyệt `data_rules` — data/locales/<mã>/1/data_rules.json — DoD: `reviewed_by` ghi tên người và tổ chức; đối tác duyệt thành phần
 - [ ] T123 [US7] [GĐ2+] [Vai C] [~3h] Chạy cổng cho từng ngôn ngữ; sửa bảng từ khóa cùng đối tác tới khi xanh — eval/cases/locale/<thẻ>/ — DoD: `LocaleGateResult` `passed` cho mọi ngôn ngữ
-- [ ] T124 [US7] [GĐ2+] [Vai E] [~3h] Kích hoạt chế độ `drill`, chạy một buổi diễn tập trên bàn với đội của đối tác (F35), ghi số đo kèm cỡ mẫu — specs/043-asean-localisation/quickstart.md — DoD: bảng số đo có cỡ mẫu, ngày (SC-008)
+- [ ] T124 [US7] [GĐ2+] [Vai E] [~3h] Chạy phòng diễn tập với gói của đối tác (`CUUNAN_LOCALE_PACK`, `cuunan-drill serve` của F35), một buổi diễn tập trên bàn với đội của đối tác, ghi số đo kèm cỡ mẫu — specs/043-asean-localisation/quickstart.md — DoD: bảng số đo có cỡ mẫu, ngày (SC-008)
 - [ ] T125 [US7] [GĐ2+] [Vai C] [~3h] Kích hoạt `shadow`, tổng hợp khác biệt sau một mùa, nộp cho người quyết định vận hành có giám sát — specs/043-asean-localisation/quickstart.md — DoD: báo cáo khác biệt có số tin, tỷ lệ, ví dụ đã che
 
 ---
@@ -283,7 +283,7 @@ này xong.
 - [ ] T129 [GĐ2+] [Vai D] [~3h] Cây `table` một tỉnh, bốn cấp; tổng hợp hay từ `cahyadsn/wilayah` sau câu hỏi Q2; ghi `data_files` — data/locales/ID/sim-1/admin_tree.units.json — DoD: `test_admin_table_resolves_base_and_level1` chạy được với gói `ID`
 - [ ] T130 [GĐ2+] [Vai E] [~3.5h] `S-ID-sim-01` khoảng 40 tin tổng hợp theo khuôn `tao-kich-ban-phat-lai`, có viết tắt và trộn tiếng Anh, số `+62` hư cấu — data/scenarios/S-ID-sim-01/ — DoD: `python data/tools/check_scenario.py data/scenarios/S-ID-sim-01` xanh
 - [ ] T131 [GĐ2+] [Vai C] [~4h] 60 ca tổng hợp, ít nhất 20 ca tính mạng, có viết tắt và trộn ngôn ngữ — eval/cases/locale/id-ID/ — DoD: cổng của gói `ID` chạy được; kết quả ghi vào quickstart.md
-- [ ] T132 [GĐ2+] [Vai E] [~2h] Phát lại `S-ID-sim-01` với `--locale-pack data/locales/ID/sim-1` trong phòng diễn tập; ghi số đo và ảnh chụp có dải "Mô phỏng" — specs/043-asean-localisation/quickstart.md — DoD: số sự vụ, số P1, số tin gửi, số lần chặn chuyển dữ liệu ghi kèm ngày
+- [ ] T132 [GĐ2+] [Vai E] [~2h] Phát lại `S-ID-sim-01` bằng `cuunan-replay --locale-pack data/locales/ID/sim-1 --provider anthropic` với khóa giả (đếm lần chặn chuyển dữ liệu; phòng diễn tập từ chối cấu hình mô hình đám mây), rồi chạy cùng gói trong phòng diễn tập để chụp màn có dải "Mô phỏng"; ghi số đo — specs/043-asean-localisation/quickstart.md — DoD: số sự vụ, số P1, số tin gửi, số lần chặn chuyển dữ liệu ghi kèm ngày
 - [ ] T133 [GĐ2+] [Vai B] [~3h] Sáu bảng của data-model.md mục 4, khóa, chỉ mục, cột xóa theo hạn — infra/db/schema.sql — DoD: `test_schema_sql.py` xanh với bảng mới
 - [ ] T134 [P] [GĐ2+] [Vai B] [~3h] Bản Postgres cho duyệt, kết quả cổng, kích hoạt, ngôn ngữ liên lạc, quyết định chuyển dữ liệu; kiểm thử đánh dấu `postgres`: hai kích hoạt cùng lúc chỉ một `active` — backend/src/cuunan/locale/pg_store.py, backend/tests/locale/test_locale_postgres.py — DoD: xanh khi có Postgres, bỏ qua khi không
 - [ ] T135 [P] [GĐ2+] [Vai E] [~2h] Phát lại S1 ba lần mỗi bản (hằng số, gói `VN`), so p95 thời gian xử lý một tin (SC-007); đo thời gian nạp gói — backend/tests/locale/test_locale_perf.py — DoD: `test_vn_pack_p95_within_5_percent` xanh; số đo ghi vào quickstart.md
@@ -442,7 +442,7 @@ mô phỏng chạy ở phòng diễn tập, bảng Postgres.
 - T129 · Vai D · ~3h · gói ID mô phỏng: cây đơn vị hành chính
 - T130 · Vai E · ~3.5h · kịch bản phát lại tiếng Indonesia
 - T131 · Vai C · ~4h · bộ ca id-ID
-- T132 · Vai E · ~2h · chạy diễn tập với gói ID
+- T132 · Vai E · ~2h · phát lại và chạy diễn tập với gói ID
 - T133 · Vai B · ~3h · sáu bảng Postgres
 - T134 · Vai B · ~3h · kho Postgres và kiểm thử
 
