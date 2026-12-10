@@ -1,10 +1,13 @@
 import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { ApiError, describeError } from "@/lib/api/client";
 
-/** Lỗi ngay dưới biểu mẫu: lá chắn chính sách (403) được nói rõ bằng lời của bộ luật. */
-export function ErrorNotice({ error }: { error: unknown }) {
+/**
+ * Lỗi ngay dưới biểu mẫu: lá chắn chính sách (403) được nói rõ bằng lời của bộ luật. `describe` cho phép một
+ * thao tác nói lỗi theo ngữ cảnh của nó (ví dụ 409 khi làm mới dữ liệu demo lúc đang phát lại).
+ */
+export function ErrorNotice({ error, describe = describeError }: { error: unknown; describe?: typeof describeError }) {
   if (!error) return null;
-  const { title, lines } = describeError(error);
+  const { title, lines } = describe(error);
   const policy = error instanceof ApiError && error.isPolicy;
   const Icon = policy ? ShieldAlertIcon : TriangleAlertIcon;
   return (

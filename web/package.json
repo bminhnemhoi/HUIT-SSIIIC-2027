@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "gen:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/lib/api/schema.d.ts",
     "fetch-tiles": "node scripts/fetch-tiles.mjs",
+    "test": "node --import ./test/register-ts.mjs --test --test-isolation=none test/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
