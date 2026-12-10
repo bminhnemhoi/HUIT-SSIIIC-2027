@@ -8,11 +8,11 @@ ghi tên mình vào dòng task đó và báo người phụ trách trên issue h
 
 | Người | GitHub | Vai trong nhóm | Vai Spec Kit (`docs/FEATURES.md` mục 5.5) | Sở trường |
 |---|---|---|---|---|
-| Minh Ngô | @bminhnemhoi | Trưởng nhóm, duyệt và gộp PR | Vai A, Vai B | Backend, duyệt, cải tiến |
-| Tiến | @Towfienes | Tổng tham mưu: Spec Kit, chia việc, thiết kế, thuyết trình | Vai A, Vai D | Frontend, `DESIGN.md`, nghiên cứu giao diện |
+| Minh Ngô | @bminhnemhoi | Trưởng nhóm, duyệt và gộp PR, thuyết trình | Vai A, Vai B | Backend, duyệt, cải tiến |
+| Tiến | @Towfienes | Tổng tham mưu: Spec Kit, chia việc, thiết kế | Vai A, Vai D | Frontend, `DESIGN.md`, nghiên cứu giao diện |
 | Hiếu Ngô (Yuto) | @yuutosolonely | Hỗ trợ Tiến; đầu mối BTC | Vai D, Vai B | Backend kiểm duyệt, 3D, trang 3D |
 | Hiếu Nguyễn | @hieuhcod0904 | Bot, kênh, triển khai | Vai B, Vai E | Bot, vận hành máy chủ |
-| Luân | @luan0217091310-gif | AI và dữ liệu, đánh giá, pháp lý | Vai C, Vai E | Đa năng |
+| Luân | @luan0217091310-gif | AI và dữ liệu, đánh giá, pháp lý, thuyết trình | Vai C, Vai E | Đa năng |
 
 Vai Spec Kit: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS
 và định tuyến; E dữ liệu, QA, trình phát lại, triển khai.
@@ -71,7 +71,7 @@ nhưng người khác triển khai).
 | F42 | Trợ lý đồng hành | C | Hiếu Nguyễn | Luân |
 | F43 | Bản địa hóa ASEAN | A | Tiến | Luân |
 
-Tổng số tính năng phụ trách: Minh Ngô 9, Tiến 5 (cộng toàn bộ Spec Kit, slide, thuyết trình), Hiếu Ngô 10,
+Tổng số tính năng phụ trách: Minh Ngô 9, Tiến 5 (cộng toàn bộ Spec Kit), Hiếu Ngô 10,
 Hiếu Nguyễn 10, Luân 9.
 
 ## 3. Việc trước giờ đóng băng mã (16:00 11/12/2026)
@@ -91,8 +91,8 @@ sang tuần 13–19/12). Thư mục này không nhân đôi bảng đó. Ba đi�
 
 | Việc | Người |
 |---|---|
-| Slide 8–10 trang, kịch bản nói 7–10 phút | Tiến |
-| Báo cáo ngắn | Luân |
+| Slide 8–10 trang, kịch bản nói 7–10 phút, thuyết trình và vấn đáp ngày 12/12 | Minh Ngô, Luân (đổi ngày 11/12) |
+| Báo cáo ngắn | Minh Ngô (#45, #48) |
 | Video demo dự phòng 2–3 phút | Hiếu Ngô |
 | Email hỏi BTC: hạn nộp, mẫu báo cáo, phiếu chấm, thời lượng mỗi đội | Hiếu Ngô |
 | Kiểm số liệu có nhãn `[S]` trước khi lên slide | Luân |
