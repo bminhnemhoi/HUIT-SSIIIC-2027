@@ -20,7 +20,14 @@ NORMALISER_VERSION = "vi-norm-2026.12.11"
 # Dấu ngăn giữa các chữ số của SĐT: khoảng trắng, ".", "-", chữ nổi trống U+2800 (nhìn như dấu cách) và khung phím số
 # U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
 PHONE_SEP = r"[\s.\-\u2800\u20e3]"
-_PHONE = re.compile(rf"(?<![\d.])(?:\+?84|0){PHONE_SEP}?(?:3|5|7|8|9)(?:{PHONE_SEP}?\d){{8}}\u20e3?(?!\d)")
+# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", "." hay "," có
+# khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), hoặc khung phím số của emoji. Không nhận
+# "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
+PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3})"
+# Đầu số: "0", hoặc mã nước 84 viết "84", "+84", "0084", kể cả "+84 (0) 900 …"
+_PHONE_HEAD = rf"(?:(?:\+|00)?84(?:{PHONE_GAP}?\(0\))?|0){PHONE_GAP}?"
+PHONE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}[35789](?:{PHONE_GAP}?\d){{8}}\u20e3?(?!\d)")
+_PHONE = PHONE  # tên cũ
 # Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
 # tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
 # cùng dải. Không có dấu thanh tiếng Việt nào ở đây: U+0300, U+0301, U+0303, U+0309, U+0323 vẫn giữ.
@@ -198,7 +205,9 @@ def canonical_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw)
     if digits.startswith("00"):  # tiền tố quốc tế "00": "0084 900 000 123" là "+84 900 000 123"
         digits = digits[2:]
-    if digits.startswith("84"):
+    if digits.startswith("840"):  # "+84 (0) 900 000 123": số 0 trung kế viết trong ngoặc
+        digits = digits[2:]
+    elif digits.startswith("84"):
         digits = "0" + digits[2:]
     return digits
 
@@ -241,17 +250,18 @@ class PiiVault:
 
 
 def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
-    """Thay mọi SĐT trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
+    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
     refs: list[str] = []
 
     def _sub(m: re.Match[str]) -> str:
         refs.append(vault.store(m.group()))
         return "[SĐT]"
 
-    return _PHONE.sub(_sub, text), refs
+    # Di động trước, máy bàn sau (đầu số không chồng nhau): contact_ref đầu tiên là số di động nếu tin có cả hai.
+    return LANDLINE.sub(_sub, PHONE.sub(_sub, text)), refs
 
 
 # Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, 024.3825.1234, +84 24 3825 1234). Đặt một lần ở đây,
-# cùng chỗ với mẫu di động ``_PHONE``, để nhật ký (F02), cổng tiếp nhận (F05) và chuẩn hóa (F06) dùng chung. Dấu ngăn
-# giữa các chữ số theo cùng luật với số di động (``PHONE_SEP``: cả chữ nổi trống và khung phím số của emoji).
-LANDLINE = re.compile(rf"(?<![\d.])(?:\+?84{PHONE_SEP}?|0)2\d(?:{PHONE_SEP}?\d){{7,8}}\u20e3?(?!\d)")
+# cùng chỗ với mẫu di động ``PHONE``: cổng tiếp nhận (``redact_phones``, F05), POL-003 và nhật ký (F02) dùng chung. Đầu
+# số và khoảng giữa các chữ số theo cùng luật với số di động (``PHONE_GAP``).
+LANDLINE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}2\d(?:{PHONE_GAP}?\d){{7,8}}\u20e3?(?!\d)")

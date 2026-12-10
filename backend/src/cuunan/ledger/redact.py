@@ -4,7 +4,7 @@ Nhật ký chỉ ghi thêm và không xóa được: số điện thoại hay t�
 theo mọi bản xuất. Hàm che chạy TRƯỚC khi băm nên chuỗi băm vẫn hợp lệ. Hàm không bao giờ ném lỗi: lỗi bất ngờ thì thay
 cả chuỗi bằng ``[ĐÃ CHE]``, vì từ chối ghi một quyết định còn tệ hơn mất nội dung lý do.
 
-* Ký tự vô hình (``strip_invisible``) bị bỏ trước, rồi số di động (mẫu ``_PHONE`` của ``cuunan.nlp.normalize``) và
+* Ký tự vô hình (``strip_invisible``) bị bỏ trước, rồi số di động (mẫu ``PHONE`` của ``cuunan.nlp.normalize``) và
   số máy bàn (``LANDLINE``) → ``[SĐT]``.
 * Tên người: các từ viết hoa chữ đầu đứng liền sau một danh xưng (có dấu hoặc không dấu) → ``[TÊN]``; giữ danh xưng.
   "ba Lan" → "ba [TÊN]"; "ba nguoi" (số ba) giữ nguyên vì chữ sau viết thường.
@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import re
 
-from cuunan.nlp.normalize import _PHONE, LANDLINE, fold, strip_invisible
+from cuunan.nlp.normalize import LANDLINE, PHONE, fold, strip_invisible
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ def _redact(s: str) -> str:
     # Bỏ ký tự vô hình TRƯỚC khi che, cùng thứ tự với cổng tiếp nhận và POL-003: "0900\u200b000123" hay số gõ bằng
     # emoji phím số (chữ số + U+FE0F + U+20E3) không còn lọt qua mẫu SĐT vào nhật ký không xóa được.
     s = strip_invisible(s)
-    s = _PHONE.sub(PHONE_MASK, s)
+    s = PHONE.sub(PHONE_MASK, s)
     s = LANDLINE.sub(PHONE_MASK, s)
     return _redact_names(s)
 

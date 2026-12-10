@@ -385,3 +385,34 @@ def test_llm_error_in_the_ledger_names_the_error_kind_not_the_model_output(setti
     assert extract.payload["llm_error"] == "ollama: ValidationError (1 lỗi)"
     assert "Nguyen" not in str(extract.payload)
     assert center.ledger.verify()
+
+
+class _CloudSpy(FakeLlm):
+    provider = "anthropic"
+    cloud = True
+
+    def __init__(self):
+        super().__init__(FIELDS)
+        self.seen: list[str] = []
+
+    def extract(self, text, *, large=False):
+        self.seen.append(text)
+        return super().extract(text, large=large)
+
+
+@pytest.mark.parametrize(
+    "raw", ["0900 - 000 - 125", "0900  000 126", "0257 3823 456", "+84 (0) 900 000 123", "0900/000/127"]
+)
+def test_online_cloud_call_never_sees_a_raw_phone(settings, raw):
+    """ONLINE, LLM đám mây: số dạng lạ từng tới mô hình nguyên văn và không thành contact_ref. Nay cổng tiếp nhận che
+    và giữ số để gọi lại; dạng cổng không nhận ("0900/000/127") thì POL-003 chặn, tin đi bằng bộ quy tắc."""
+    spy = _CloudSpy()
+    center = CommandCenter(settings.model_copy(update={"mode": OperatingMode.ONLINE}), client=spy)
+    r = center.ingest(f"Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên, gọi {raw}", Channel.ZALO)
+    assert all(not any(ch.isdigit() for ch in t) for t in spy.seen), spy.seen
+    if raw == "0900/000/127":
+        assert spy.seen == []
+        assert any(e.action == "POLICY:CHAN" for e in center.ledger)
+    else:
+        assert len(spy.seen) == 1
+        assert center.store.messages[r.msg_id].contact_ref is not None

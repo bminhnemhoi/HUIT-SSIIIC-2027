@@ -48,7 +48,19 @@ def test_has_diacritics():
 
 @pytest.mark.parametrize(
     "raw",
-    ["0900000123", "0900 000 123", "0900.000.123", "+84 900 000 123", "84900000123"],
+    [
+        "0900000123",
+        "0900 000 123",
+        "0900.000.123",
+        "+84 900 000 123",
+        "84900000123",
+        # rà soát sau khi gộp #27 với #46: các dạng này từng tới LLM đám mây nguyên văn, không có contact_ref
+        "0900 - 000 - 123",
+        "0900  000 123",
+        "0900,000,123",
+        "+84 (0) 900 000 123",
+        "0084 900 000 123",
+    ],
 )
 def test_phone_redaction_formats(raw):
     vault = PiiVault()
@@ -79,6 +91,20 @@ def test_same_phone_same_ref_for_dedup():
 def test_phone_field_shape(raw, ok):
     """Chỉ loại ô SĐT rác; số dạng quốc tế (00, +, số nước ngoài tới 15 chữ số theo E.164) vẫn là số liên lạc."""
     assert looks_like_phone(raw) is ok
+
+
+def test_landline_is_masked_and_kept_for_callback_at_intake():
+    """Máy bàn từng chỉ bị che trong nhật ký: cổng tiếp nhận để nguyên số, nên số tới LLM đám mây và không ai gọi lại."""
+    vault = PiiVault()
+    text, refs = redact_phones("goi so ban 0257 3823 456 hoac 0900000123", vault)
+    assert text == "goi so ban [SĐT] hoac [SĐT]"
+    assert [vault.reveal(r) for r in refs] == ["0900000123", "02573823456"]  # di động trước
+
+
+def test_dates_and_coordinates_are_not_contacts():
+    vault = PiiVault()
+    for t in ("ngay 05/11/2025 09:30 nuoc len", "toa do 12.8896, 109.2570", "lat 12,8896; lon 109,2570"):
+        assert redact_phones(t, vault) == (t, [])
 
 
 def test_numbers_that_are_not_phones_are_kept():
