@@ -115,11 +115,26 @@ flowchart LR
   F24 --> F28
   F18 --> F28
   F02 --> F28
+  F32["F32 Điểm danh<br/>an toàn"]
+  F38["F38 Người không<br/>lên tiếng"]
+  F40["F40 Sa bàn 3D<br/>nước dâng"]
+  F41["F41 Hệ thiết kế"]
+  F08 --> F38
+  F10 --> F38
+  F12 --> F38
+  F13 --> F38
+  F05 --> F32
+  F16 --> F32
+  F18 --> F32
+  F38 --> F32
+  F12 --> F40
+  F38 --> F40
+  F41 -.-> F12
 
   classDef gd0 fill:#e6f4ea,stroke:#2e7d32,color:#1b1b1b
   classDef gd1 fill:#fff3e0,stroke:#ef6c00,color:#1b1b1b
   class F01,F02,F03,F04,F05,F06,F07,F08,F09,F10,F11,F12,F13,F14,F15,F16,F17,F18,F19,F20,F22,F24,F26,F27 gd0
-  class F21,F23,F25,F28 gd1
+  class F21,F23,F25,F28,F32,F38,F40,F41 gd1
 ```
 
 **Đường găng GĐ0:** F01 → F02 → F03 → F05 → F06 → F07 → F08 → F09 → F10 → F11 → F12 → F14 → F15.
@@ -163,6 +178,20 @@ F17 thay bằng sitrep văn bản; LLM cục bộ chạy trực tiếp của F19
 | F26 | Xác thực và phân quyền theo vai trò | M3, M7 | Tài khoản demo có vai trò | RBAC cơ bản, phạm vi xã | Keycloak, MFA | M | Backend/điều phối | `auth-rbac` |
 | F27 | Đóng gói, triển khai và CI | M7 | docker-compose, gói ngoại tuyến, CI | Kiểm giấy phép trong CI | Nút biên xã | M | Backend/điều phối | `deploy-ci` |
 | F28 | Gói minh bạch và tuân thủ | M7 | Không | Thẻ mô hình, datasheet, nháp DPIA | Hồ sơ tự phân loại AI hoàn chỉnh | M | Trưởng nhóm | `transparency-pack` |
+| F29 | Ứng dụng hiện trường ngoại tuyến | M4 | Không | Không | Xếp hàng thao tác, đồng bộ, xung đột cho người, vệt GPS, ảnh bằng chứng, SMS dự phòng | L | Frontend/bản đồ | `field-app-offline` |
+| F30 | Zalo OA, mẫu tin chủ động, Mini App, SMS hai chiều | M1 | Không | Không | Bộ nối thật kèm bản giả lập cho Zalo OA, ZBS, Mini App, SMS | M | Backend/điều phối | `zalo-oa-sms` |
+| F31 | Voicebot nhận cuộc gọi tràn | M1 | Không | Không | Sáu quy tắc cứng, bộ nối tổng đài kèm giả lập | L | AI/dữ liệu | `overflow-voicebot` |
+| F32 | Điểm danh an toàn do người kích hoạt | M1 | Không | Kích hoạt theo vùng, trả lời Ổn/Cần giúp/Đã sơ tán, nối sổ hộ | Kênh thật (F30) | M | Backend/điều phối | `safety-check-in` |
+| F33 | Trung tâm điều hành tỉnh | M3 | Không | Không | Bức tranh nhiều xã, đa thuê bao, leo thang, tiếp quản, what-if, tổng quan quốc gia | L | Frontend/bản đồ | `province-command` |
+| F34 | Nút biên cấp xã | M2, M7 | Không | Không | Chạy độc lập, đồng bộ sự kiện, hợp nhất, hàng xung đột | L | Backend/điều phối | `commune-edge-node` |
+| F35 | Diễn tập trên bàn và bản sao số cấp xã | M5 | Không | Không | Bản sao số, tiêm sự kiện, chấm điểm, gợi ý sai cài sẵn | M | AI/dữ liệu | `tabletop-drills` |
+| F36 | Liên thông: OpenAPI, EDXL, CAP ký số, 112/113 | M6 | Không | Không | Bộ nối từng đối tác kèm giả lập, ký số, thẻ chuyển giao | L | Backend/điều phối | `interop-112-113` |
+| F37 | Vòng học có quản trị | M2, M5 | Không | Không | Kho nhãn từ vận hành, cổng phát hành mô hình, rollback | M | AI/dữ liệu | `governed-learning-loop` |
+| F38 | Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng | M3 | Không | Sổ hộ mẫu, hàng rà soát, ô độ phủ, bản đồ im lặng hai tầng, nguồn trạng thái đủ | Đăng ký hộ thật | L | Frontend/bản đồ | `silent-households` |
+| F40 | Sa bàn 3D nước dâng | M3 | Không | Thanh mực nước, nhà bị ảnh hưởng, bản 2D dự phòng | Dữ liệu độ cao chi tiết | L | Frontend/bản đồ | `flood-sandbox-3d` |
+| F41 | Hệ thiết kế và tệp DESIGN.md | M3 | Không | Token, màu ưu tiên, nhãn nguồn và chế độ, thành phần đủ, chủ đề sáng, kiểm tương phản tự động | Bản địa hóa (F43) | M | Frontend/bản đồ | `design-system` |
+| F42 | Trợ lý đồng hành phía người dân | M1 | Không | Không | Hỏi đáp theo mẫu đã duyệt, không tư vấn y tế, vòng người thân, ứng dụng tùy chọn, chuỗi dự phòng khi mất sóng | L | AI/dữ liệu | `citizen-companion` |
+| F43 | Bản địa hóa cho ASEAN | M6 | Không | Không | Gói vùng: ngôn ngữ, từ khóa tính mạng, đơn vị hành chính, số khẩn cấp, kênh, luật dữ liệu | L | Trưởng nhóm | `asean-localisation` |
 
 ## 3. Đặc tả tóm tắt từng tính năng
 
@@ -728,22 +757,374 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 3. **Given** bản nháp DPIA, **When** rà soát, **Then** liệt kê mọi trường PII, cơ sở pháp lý xử lý, thời
    hạn lưu và luồng dữ liệu ra nước ngoài (bằng 0).
 
-## 4. Tính năng GĐ2+ chưa tách spec
+### F29. Ứng dụng hiện trường ngoại tuyến
 
-Các mục dưới đây có trong đề án nhưng nằm ngoài hai vòng thi. Chỉ tách spec khi đã có thư đồng ý thí
-điểm; giữ ID để truy vết.
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M4; ứng dụng web cài được (PWA) trong `web/` (tuyến `/hien-truong`), `backend/src/cuunan/field/` (nhận và hợp nhất thao tác của đội), `backend/src/cuunan/api/` |
+| Vai trò | Đội trưởng và thành viên đội (`doi_truong`); cán bộ trực (theo dõi, xử lý xung đột) |
+| Mô tả | Ứng dụng trên điện thoại của đội, chạy khi sóng chập chờn. Nhận thẻ nhiệm vụ của F15 và lưu trên máy. Bốn nút trạng thái ("Nhận", "Đã tới", "Đã đưa ra an toàn", "Không tiếp cận được") xếp hàng khi mất mạng và gửi lên khi có mạng; mỗi thao tác có mã riêng nên gửi lại không bị tính hai lần. Thao tác mâu thuẫn với trạng thái trên máy chủ (ví dụ sự vụ đã được giao đội khác trong lúc đội mất mạng) được đưa cho cán bộ trực xử lý, không tự chọn bên thắng. Vệt GPS theo chu kỳ khi đang làm nhiệm vụ; bàn trực cảnh báo khi đội im lặng quá thời gian định trước để người trực gọi kiểm tra. Ảnh bằng chứng kèm thời gian và tọa độ vào sổ bằng chứng (F10). Khi không có dữ liệu di động, đội gửi trạng thái bằng SMS cú pháp ngắn qua bộ nối SMS (bản giả lập có nhãn "mô phỏng"). Số liên lạc của người dân chỉ hiện cho đội được giao và bị xóa khỏi máy khi sự vụ đóng. Zalo Mini App là một bộ nối thay thế của cùng ứng dụng |
+| Hợp đồng dữ liệu | `Assignment`, `Incident`, `EvidenceItem`, `DecisionLogEntry`; thao tác hiện trường và vệt GPS (mới) |
+| Bất biến | AG3, AG5, AG6, AG7 |
+| Phụ thuộc | F10, F15, F19, F26 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: thí điểm cùng đội cứu hộ tình nguyện); L; Frontend/bản đồ |
+
+1. **Given** điện thoại của đội mất mạng, **When** đội bấm "Đã tới" rồi "Đã đưa ra an toàn", **Then** hai thao
+   tác được lưu trên máy theo đúng thứ tự, hiện nhãn "chờ đồng bộ", và khi có mạng lại mỗi thao tác được ghi
+   nhận đúng một lần.
+2. **Given** sự vụ đã được cán bộ trực giao cho đội khác trong lúc đội mất mạng, **When** thao tác của đội gửi
+   lên, **Then** thao tác không được áp tự động; một mục xung đột hiện cho cán bộ trực kèm cả hai phía, và nhật
+   ký ghi cách xử lý.
+3. **Given** một đội đang làm nhiệm vụ không gửi vị trí hay trạng thái trong 30 phút `[Mục tiêu]`, **When** hết
+   thời gian, **Then** bàn trực hiện cảnh báo "đội im lặng" để người trực gọi kiểm tra, và trạng thái sự vụ
+   không tự đổi.
+4. **Given** ảnh bằng chứng chụp tại hiện trường, **When** gửi lên, **Then** ảnh vào sổ bằng chứng của sự vụ kèm
+   thời gian, tọa độ và tên đội, và không ảnh nào được gửi ra API nước ngoài.
+5. **Given** sự vụ đã đóng, **When** ứng dụng đồng bộ, **Then** số liên lạc và địa chỉ chi tiết của người dân bị
+   xóa khỏi máy của đội.
+6. **Given** không có dữ liệu di động nhưng còn sóng thoại, **When** đội gửi SMS cú pháp trạng thái, **Then** trạng
+   thái được cập nhật như khi bấm nút và mang nhãn kênh SMS; với bộ nối giả lập, màn hình ghi "mô phỏng".
+
+### F30. Zalo OA, mẫu tin chủ động, Mini App, SMS hai chiều
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; bộ nối kênh trong `backend/src/cuunan/intake/` (cổng của F05), mẫu tin trong `backend/src/cuunan/comms/` (F16), trang ghim vị trí trong `web/` |
+| Vai trò | Người dân; người thân báo hộ; cán bộ trực |
+| Mô tả | Các bộ nối kênh thật cắm vào cổng tiếp nhận của F05 và mẫu tin của F16. Zalo Official Account nhận tin qua webhook có kiểm chữ ký, trả lời miễn phí trong cửa sổ 48 giờ; tin chủ động ngoài cửa sổ chỉ dùng mẫu ZBS đã được duyệt (danh mục mẫu có phiên bản và trạng thái duyệt, nộp duyệt trước mùa bão). Mini App ghim vị trí: mã vị trí dùng một lần, giải ở máy chủ, màn hình nói rõ mục đích xin vị trí. SMS hai chiều theo cú pháp ngắn (ví dụ `CUU <số người> <địa chỉ>`) trả mã phiếu. Mỗi kênh có bản giả lập chạy được với nhãn "mô phỏng" và cùng một bộ kiểm thử hợp đồng. Giới hạn tốc độ của nhà cung cấp được xử lý bằng hàng gửi có thử lại, không bỏ tin. Kêu cứu không bao giờ cần định danh |
+| Hợp đồng dữ liệu | `RawMessage`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict`; danh mục mẫu ZBS (mới) |
+| Bất biến | AG3, AG6, AG7, AG8 |
+| Phụ thuộc | F05, F16, F18 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: có tài khoản OA đã xác thực và mẫu tin được duyệt, câu hỏi Q2); M; Backend/điều phối |
+
+1. **Given** một webhook có chữ ký sai, **When** gửi tới điểm nhận Zalo OA, **Then** yêu cầu bị từ chối, không tin
+   gốc nào được tạo, và nhật ký có một dòng an ninh.
+2. **Given** nhà cung cấp gửi lại cùng một tin 3 lần với cùng mã tin, **When** nhận, **Then** chỉ có một tin gốc và
+   một mã phiếu.
+3. **Given** cần báo trạng thái cho người dân ngoài cửa sổ 48 giờ, **When** gửi, **Then** chỉ dùng mẫu ZBS ở trạng
+   thái "đã duyệt"; mẫu chưa duyệt bị luật chặn và tin được chuyển sang SMS hoặc gọi lại.
+4. **Given** tin SMS `CUU 3 thon 2 xa X`, **When** nhận, **Then** một tin gốc kênh SMS được tạo và người gửi nhận
+   mã phiếu trong ≤ 60 giây `[Mục tiêu]`.
+5. **Given** chưa có tài khoản OA thật, **When** chạy luồng đầu–cuối, **Then** bản giả lập của cả ba kênh chạy đủ,
+   mọi màn hình liên quan ghi "mô phỏng", và cùng một bộ kiểm thử hợp đồng chạy được với bản giả lập.
+6. **Given** nhà cung cấp trả lỗi quá giới hạn tốc độ trong một đợt 2.000 tin phản hồi, **When** gửi, **Then** không
+   tin nào bị bỏ; tin được gửi lại theo thứ tự mức ưu tiên của sự vụ, P1 trước.
+
+### F31. Voicebot nhận cuộc gọi tràn
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; `backend/src/cuunan/voice/` (kịch bản thoại, bộ nối tổng đài), bảng giám sát cuộc gọi trong `web/` |
+| Vai trò | Người gọi; cán bộ trực (giám sát và chen vào cuộc gọi) |
+| Mô tả | Voicebot trên đường dây của ban chỉ huy, theo sáu quy tắc cứng của đề án (mục 3.3, M1): chỉ nhận cuộc gọi tràn khi hàng chờ vượt ngưỡng; câu đầu tiên sàng lọc tính mạng, nếu "có" hoặc không rõ thì giữ cuộc gọi ở đầu hàng chuyển người, tạo ngay sự vụ P1 tạm và lên lịch gọi lại ưu tiên, không bao giờ tự kết thúc; thu vị trí, số người, nhóm dễ tổn thương, nước lên hay đứng, số liên lạc tại chỗ, đọc lại trường quan trọng để xác nhận; giữ âm thanh gốc, phiên âm kèm độ tin cậy; luôn tự giới thiệu là trợ lý tự động và nhắc số 112; không tư vấn ngoài kịch bản đã duyệt. Nhận dạng và đọc giọng nói qua F20. Bộ nối tổng đài kèm bản giả lập gọi qua trình duyệt (nhãn "mô phỏng"). Cán bộ trực thấy mọi cuộc gọi bot đang xử lý và chen vào được bất cứ lúc nào |
+| Hợp đồng dữ liệu | `RawMessage`, `ExtractedRequest`, `CitizenMessage`, `TriageDecision`; phiên cuộc gọi (mới) |
+| Bất biến | AG1, AG2, AG3, AG4, AG6, AG7, AG8 |
+| Phụ thuộc | F05, F11, F16, F18, F20 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ3: đường dây của ban chỉ huy; 113 chỉ khi có thỏa thuận); L; AI/dữ liệu |
+
+1. **Given** có cán bộ trực đang rảnh, **When** có cuộc gọi đến, **Then** cuộc gọi chuyển cho người và voicebot
+   không nhận.
+2. **Given** hàng chờ vượt ngưỡng, **When** voicebot nhận cuộc gọi, **Then** câu đầu tiên tự giới thiệu là trợ lý
+   tự động, nhắc số 112 và hỏi có ai đang gặp nguy hiểm tính mạng không.
+3. **Given** người gọi trả lời "có" hoặc câu trả lời không rõ ở câu sàng lọc, **When** xử lý, **Then** cuộc gọi
+   được giữ ở đầu hàng chuyển người, một sự vụ P1 tạm kèm âm thanh gốc được tạo trong ≤ 10 giây `[Mục tiêu]`,
+   và bot không tự kết thúc cuộc gọi.
+4. **Given** bot đã thu vị trí và số người, **When** kết thúc phần thu thập, **Then** các trường quan trọng được đọc
+   lại để người gọi xác nhận; trường bị người gọi sửa được giữ cả bản trước và bản sau trong hồ sơ.
+5. **Given** người gọi hỏi lời khuyên y tế ngoài kịch bản, **When** xử lý, **Then** bot chỉ đọc nội dung đã duyệt và
+   đề nghị chuyển cho người.
+6. **Given** một cuộc gọi đã xong, **When** xem hồ sơ, **Then** có âm thanh gốc, bản phiên âm kèm độ tin cậy từng
+   đoạn và nhãn kênh, và âm thanh không được gửi ra API nước ngoài.
+
+### F32. Điểm danh an toàn do người kích hoạt
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; `backend/src/cuunan/comms/`, `backend/src/cuunan/api/`, trang trả lời nhanh trong `web/` |
+| Vai trò | Người chỉ huy (kích hoạt); người dân (trả lời); cán bộ trực (theo dõi) |
+| Mô tả | Người chỉ huy chọn vùng (đa giác hoặc danh sách thôn) và mẫu tin đã duyệt rồi kích hoạt một đợt điểm danh. Hệ thống gửi tin tới các liên hệ đã đăng ký trong vùng qua kênh có sẵn (hoặc bản giả lập có nhãn "mô phỏng"). Người dân trả lời "Ổn", "Cần giúp" hoặc "Đã sơ tán" bằng đường dẫn hoặc phím trả lời. "Cần giúp" tạo tin gốc vào pipeline; "Ổn" và "Đã sơ tán" cập nhật sổ trạng thái hộ (F38) có hạn hiệu lực; không trả lời thì hộ ở "chưa rõ" và vào hàng rà soát. Không bao giờ tự kích hoạt. Kéo lên từ GĐ2+ theo quyết định ở issue #2 |
+| Hợp đồng dữ liệu | `CitizenMessage`, `ProposedAction`, `PolicyVerdict`, `RawMessage`; trạng thái hộ (hợp đồng mới của F38) |
+| Bất biến | AG3, AG6, AG8 |
+| Phụ thuộc | F05, F16, F18, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ1; M; Backend/điều phối |
+
+1. **Given** không có người kích hoạt, **When** có cảnh báo mưa lớn hoặc sự vụ mới, **Then** không đợt điểm
+   danh nào được gửi, và mọi đợt điểm danh đã gửi đều có `approver_id` vai trò `chi_huy` trong nhật ký.
+2. **Given** một đợt điểm danh cho 200 hộ mô phỏng, **When** gửi, **Then** mỗi hộ nhận đúng một tin theo mẫu
+   đã duyệt có nhãn tin tự động và mọi tin đều đi qua luật chặn.
+3. **Given** một hộ trả lời "Cần giúp", **When** hệ thống nhận, **Then** một tin gốc gắn với hộ đó vào hàng
+   đợi trong ≤ 5 giây `[Mục tiêu]`.
+4. **Given** một hộ không trả lời sau thời hạn đặt trước, **When** hết hạn, **Then** hộ ở trạng thái "chưa
+   rõ" và có mặt trong hàng rà soát; không hộ nào bị coi là an toàn vì im lặng.
+
+### F33. Trung tâm điều hành tỉnh
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3; màn tỉnh (S18) trong `web/`, `backend/src/cuunan/province/` (tổng hợp, leo thang, tiếp quản), `backend/src/cuunan/api/` |
+| Vai trò | Cán bộ trực tỉnh; chỉ huy tỉnh; chỉ huy xã (gửi đề nghị hỗ trợ, nhận lại quyền) |
+| Mô tả | Bức tranh tác chiến chung của nhiều xã: bản đồ nhiệt theo ô H3, sự vụ liên xã, xã quá tải (tỷ lệ P1 chưa có người nhận), nguồn lực của tỉnh (ca nô, xe, đội chuyên nghiệp). Đa thuê bao theo cây hành chính: xã sở hữu sự vụ của mình; tỉnh đọc mọi sự vụ của các xã thuộc tỉnh và chỉ ghi quyết định leo thang và tiếp quản; cấp quốc gia chỉ nhận bản tổng hợp không có dữ liệu cá nhân. Tỉnh nhận đề nghị hỗ trợ của xã (thao tác leo thang của người chỉ huy ở F01) và điều đội của tỉnh qua solver và cổng duyệt như cấp xã. Khi xã mất kết nối, tỉnh chỉ giao đội của xã sau khi chỉ huy tỉnh bấm "tiếp quản" kèm lý do; quyền trả lại khi xã có kết nối. Mô phỏng what-if ("đóng tuyến X", "mực nước +0,5 m", "đội Y rút") chạy trên bản sao trạng thái, kết quả chỉ để tham khảo. Bàn giao ca soạn từ dữ liệu |
+| Hợp đồng dữ liệu | `Incident`, `TriageDecision`, `DispatchPlan`, `Team`, `DecisionLogEntry`; cây đơn vị tổ chức và nguồn lực của tỉnh (mới) |
+| Bất biến | AG2, AG3, AG4, AG5, AG6, AG8 |
+| Phụ thuộc | F01, F12, F14, F26, F34 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: bản mô phỏng ba xã; GĐ3: vận hành ở một tỉnh); L; Frontend/bản đồ |
+
+1. **Given** cán bộ của tỉnh A, **When** mở màn tỉnh, **Then** chỉ thấy sự vụ của các xã thuộc tỉnh A; yêu cầu đọc
+   sự vụ của tỉnh B bị từ chối và được ghi nhật ký.
+2. **Given** một xã có tỷ lệ P1 chưa có người nhận vượt ngưỡng, **When** dữ liệu cập nhật, **Then** xã đó được đánh
+   dấu "quá tải" trên bản đồ tỉnh trong ≤ 30 giây `[Mục tiêu]`.
+3. **Given** xã X đang mất kết nối, **When** cán bộ tỉnh định giao đội của xã X, **Then** thao tác bị chặn cho tới
+   khi chỉ huy tỉnh bấm "tiếp quản" kèm lý do; tiếp quản và trả quyền đều có bản ghi nhật ký có `approver_id`.
+4. **Given** xã gửi đề nghị hỗ trợ cho một ca P1, **When** tỉnh điều đội, **Then** đề xuất đi qua solver và cổng
+   duyệt như cấp xã, và bàn trực xã thấy trạng thái "tỉnh đã nhận".
+5. **Given** một câu hỏi what-if "đội Y rút", **When** chạy, **Then** kết quả hiện với nhãn "mô phỏng" và không sự
+   vụ, lệnh điều đội hay trạng thái thật nào thay đổi.
+6. **Given** bản tổng quan gửi cấp quốc gia, **When** xuất, **Then** không có trường dữ liệu cá nhân nào, kiểm bằng
+   danh sách trường cấm.
+
+### F34. Nút biên cấp xã
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M2, M7; `backend/src/cuunan/edge/` (đồng bộ sự kiện, hợp nhất, hàng xung đột), `infra/edge/` (gói cài nút biên) |
+| Vai trò | Cán bộ trực xã; kỹ thuật viên cài đặt; chỉ huy tỉnh (thấy trạng thái kết nối của xã) |
+| Mô tả | Máy mini hoặc laptop đặt ở trụ sở xã chạy bản đầy đủ của bàn trực cho riêng xã đó: CSDL cục bộ, LLM cục bộ, bản đồ PMTiles, đồ thị đường. Bình thường đồng bộ nền với máy chủ. Mất đường lên thì chuyển sang OFFLINE (F19) và tiếp tục làm việc. Sự kiện chỉ ghi thêm, mang mã nút và số thứ tự của nút. Khi xã OFFLINE, quyền phân công đội của xã thuộc về nút biên; tỉnh chỉ giao đội của xã sau khi tiếp quản (F33). Có lại kết nối thì máy chủ hợp nhất theo sự kiện và kiểm bất biến của máy trạng thái; mọi vi phạm (một đội hai nhiệm vụ trùng giờ, một sự vụ hai trạng thái) vào hàng xung đột cho người xử lý. Không tự chọn bên thắng, không dùng cơ chế tự hợp nhất. Chuỗi băm nhật ký của nút được nối và kiểm khi hợp nhất. Modem SMS cục bộ là bộ nối kèm bản giả lập |
+| Hợp đồng dữ liệu | `Incident`, `Assignment`, `DecisionLogEntry`, `RawMessage`; sự kiện đồng bộ có mã nút và số thứ tự, mục xung đột (mới) |
+| Bất biến | AG3, AG5, AG6, AG7 |
+| Phụ thuộc | F01, F02, F19, F27 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: nút biên phiên bản 1; Hiếu Ngô đánh giá phần cứng trước, câu hỏi Q6); L; Backend/điều phối |
+
+1. **Given** nút biên mất đường lên, **When** nhịp kiểm tra kết nối thất bại 3 lần liên tiếp, **Then** nút chuyển
+   sang OFFLINE, bàn trực trên nút hiện nhãn chế độ và vẫn nhận tin, gộp, xếp ưu tiên, duyệt và giao đội của xã.
+2. **Given** 500 sự kiện được ghi trên nút trong lúc OFFLINE, **When** có lại kết nối, **Then** mọi sự kiện được
+   ghi nhận trên máy chủ đúng một lần, đúng thứ tự của nút, và chuỗi băm nhật ký của nút kiểm hợp lệ.
+3. **Given** trong lúc xã OFFLINE, tỉnh đã tiếp quản và giao đội Z cho sự vụ A, còn nút giao đội Z cho sự vụ B
+   trùng giờ, **When** hợp nhất, **Then** cả hai quyết định được giữ trong nhật ký, một mục xung đột hiện cho
+   người xử lý, và không bên nào bị ghi đè tự động.
+4. **Given** máy chủ giữ dữ liệu của nhiều xã, **When** nút biên của xã X đồng bộ, **Then** nút chỉ nhận dữ liệu
+   của xã X và dữ liệu tham chiếu dùng chung, không nhận sự vụ của xã khác.
+5. **Given** nút biên bị hỏng, **When** cài nút mới từ gói cài, **Then** dữ liệu của xã được khôi phục từ máy chủ
+   trong ≤ 30 phút `[Mục tiêu]` và khóa của nút cũ bị thu hồi.
+6. **Given** máy chủ không tới được nhưng còn sóng di động, **When** người dân gửi SMS tới modem cục bộ của xã,
+   **Then** tin vào hàng đợi của nút biên như một tin gốc kênh SMS; với bộ nối giả lập, màn hình ghi "mô phỏng".
+
+### F35. Diễn tập trên bàn và bản sao số cấp xã
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M5; `backend/src/cuunan/drills/` (buổi diễn tập, chấm điểm), `data/twins/` (bản sao số), màn diễn tập (S20) trong `web/` |
+| Vai trò | Người huấn luyện; cán bộ xã học viên; chỉ huy |
+| Mô tả | Bản sao số của xã: đồ thị đường OSM, đa giác xã mới, đa giác ngập lịch sử, điểm trú ẩn, đội và phương tiện, ước lượng nhóm dễ tổn thương theo thôn (tổng hợp, không có dữ liệu cá nhân). Người huấn luyện chọn kịch bản (dùng lại trình phát lại của F04), tiêm sự kiện theo dòng thời gian, và có thể cài sẵn gợi ý AI sai để đo thiên lệch tự động hóa; học viên được biết sau buổi. Chấm: TTO, ca P1 bị phân loại thiếu, lỗi gộp, tỷ lệ gợi ý sai được chấp nhận. Báo cáo sau diễn tập soạn tự động, so trước và sau học phần. Học liệu 2–3 giờ cho cán bộ mới (triều cường TP.HCM, lũ quét miền núi, lũ miền Trung). Buổi diễn tập tách hẳn khỏi vận hành: mọi màn hình mang nhãn "diễn tập", không tin nào tới người dân thật, không lệnh nào tới đội thật. Không tuyên bố diễn tập chắc chắn nâng hiệu quả ứng cứu |
+| Hợp đồng dữ liệu | `RawMessage`, `Incident`, `TriageDecision`, `DispatchPlan`; buổi diễn tập, gợi ý cài sẵn, báo cáo sau diễn tập (mới) |
+| Bất biến | AG3, AG7, AG8 |
+| Phụ thuộc | F04, F12, F13, F24 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: diễn tập trên bàn với xã thí điểm); M; AI/dữ liệu |
+
+1. **Given** một buổi diễn tập đang chạy, **When** học viên duyệt tin và giao đội, **Then** mọi màn hình hiện nhãn
+   "diễn tập" và không tin, lệnh hay bản tin nào đi qua bộ nối kênh thật, kiểm bằng bộ nối ghi lại.
+2. **Given** kịch bản có 60 sự kiện tiêm theo dòng thời gian, **When** buổi kết thúc, **Then** báo cáo sau diễn tập
+   có TTO trung vị, số ca P1 bị phân loại thiếu và số lỗi gộp, kèm danh sách từng ca.
+3. **Given** người huấn luyện cài 5 gợi ý AI sai, **When** học viên xử lý, **Then** báo cáo ghi tỷ lệ gợi ý sai được
+   chấp nhận, và học viên chỉ thấy các gợi ý này được đánh dấu sau buổi.
+4. **Given** hai buổi diễn tập của cùng một nhóm trước và sau học phần, **When** so, **Then** báo cáo hiện thay đổi
+   của từng chỉ số và không có câu nào khẳng định hiệu quả ứng cứu thật.
+5. **Given** bản sao số của một xã, **When** dựng, **Then** mọi lớp có nguồn, phiên bản và giấy phép, và lớp nhóm dễ
+   tổn thương chỉ ở mức thôn, không có dữ liệu cá nhân.
+
+### F36. Liên thông: OpenAPI, EDXL, CAP ký số, kết nối 112/113
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M6; `backend/src/cuunan/interop/` (bộ nối đối tác, ký số, đóng gói EDXL), đặc tả OpenAPI xuất từ `backend/src/cuunan/api/` |
+| Vai trò | Cơ quan đối tác (112, 113, VNDMS, IOC tỉnh); chỉ huy (duyệt gửi); quản trị (cấp phạm vi cho đối tác) |
+| Mô tả | Giao diện lập trình OpenAPI 3 cho tích hợp hai chiều theo thỏa thuận: xác thực máy với máy, phạm vi theo từng đối tác, giới hạn tốc độ, mọi lời gọi ghi nhật ký. CAP 1.2 ký số XML để chống giả mạo; EDXL-SitRep 1.0 cho báo cáo tình hình, EDXL-DE 2.0 để đóng gói. Thẻ chuyển giao gửi tổng đài 113 chỉ sau người duyệt và luật chặn, chỉ chứa các trường thỏa thuận cho phép. Nhập dữ liệu bản đồ cứu hộ tình nguyện (CSV, GeoJSON) như một nguồn tin có độ tin cậy riêng, đi qua gộp trùng như tin khác. Mỗi đối tác có bộ nối kèm bản giả lập và kiểm thử hợp đồng; kèm mẫu thỏa thuận chia sẻ dữ liệu. Máy chủ công cụ MCP nội bộ mở có xác thực cho tác tử của đối tác ở GĐ4 |
+| Hợp đồng dữ liệu | `Incident`, `ProposedAction`, `PolicyVerdict`, `RawMessage`, `DecisionLogEntry`; bản tin CAP đã ký, gói EDXL, phạm vi đối tác (mới) |
+| Bất biến | AG3, AG6, AG8 |
+| Phụ thuộc | F02, F17, F18, F26 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ4: liên thông 113 khi có chuẩn kết nối, câu hỏi Q5); L; Backend/điều phối |
+
+1. **Given** một bản tin CAP đã ký, **When** bên nhận kiểm chữ ký bằng khóa công khai, **Then** chữ ký hợp lệ; sửa
+   một ký tự trong bản tin thì kiểm thất bại.
+2. **Given** một sitrep, **When** xuất EDXL-SitRep, **Then** tệp hợp lệ theo lược đồ OASIS và đóng gói được trong
+   EDXL-DE.
+3. **Given** một đối tác chưa được cấp phạm vi "đọc sự vụ", **When** gọi giao diện lập trình, **Then** yêu cầu bị từ
+   chối với mã lỗi rõ ràng và có dòng nhật ký.
+4. **Given** một thẻ chuyển giao gửi 113, **When** gửi, **Then** thẻ chỉ đi sau khi người có thẩm quyền duyệt và luật
+   chặn cho phép, và bản gửi chỉ chứa các trường thỏa thuận cho phép.
+5. **Given** một tệp CSV từ bản đồ cứu hộ tình nguyện, **When** nhập, **Then** mỗi dòng thành một tin gốc nguồn "bản
+   đồ tình nguyện" có độ tin cậy riêng và đi qua gộp trùng như tin khác.
+6. **Given** chưa có kết nối 113 thật, **When** chạy luồng chuyển giao, **Then** bản giả lập 113 nhận và trả mã tiếp
+   nhận, và mọi màn hình liên quan ghi "mô phỏng".
+
+### F37. Vòng học có quản trị
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M2, M5; `backend/src/cuunan/learning/` (kho nhãn, cổng phát hành), `eval/` (bộ hồi quy và tập đóng băng) |
+| Vai trò | Hội đồng mô hình và an toàn (duyệt phát hành); kỹ sư AI; cán bộ trực (nguồn nhãn) |
+| Mô tả | Mọi lần cán bộ trực sửa trường, đổi mức ưu tiên, tách hoặc gộp đều thành nhãn có quản trị trong kho nhãn từ vận hành: giá trị trước và sau, người sửa, thời điểm, cơ sở pháp lý. Nhãn chỉ vào tập huấn luyện sau khi che dữ liệu cá nhân và qua lấy mẫu kiểm của người thứ hai. Tinh chỉnh mô hình nhỏ chạy ngoại tuyến. Cổng phát hành: hồi quy promptfoo, kiểm bất biến, red-team, pass^5, chạy bóng tối thiểu một tuần với thay đổi lớn, người duyệt có tên; thẻ mô hình cho mỗi phiên bản; quay về phiên bản trước bằng một lệnh. Giám sát trôi dạt và công bằng theo nhóm hằng tuần trong mùa lũ. Mô hình mới không bao giờ tự lên vận hành |
+| Hợp đồng dữ liệu | `ExtractedRequest`, `TriageDecision`, `DecisionLogEntry`; nhãn vận hành, phiên bản mô hình, kết quả cổng phát hành (mới) |
+| Bất biến | AG1, AG2, AG6, AG8 |
+| Phụ thuộc | F13, F24, F25, F28 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: kho nhãn từ chế độ bóng; tinh chỉnh khi đủ nhãn); M; AI/dữ liệu |
+
+1. **Given** cán bộ trực sửa trường "số người" của một sự vụ, **When** lưu, **Then** kho nhãn có một nhãn kèm giá trị
+   trước, giá trị sau, người sửa, thời điểm và mã sự vụ, không có dữ liệu cá nhân thô.
+2. **Given** một phiên bản mô hình mới, **When** đề nghị phát hành, **Then** phiên bản chỉ được bật khi qua đủ cổng
+   (hồi quy, bất biến, red-team, pass^5 ≥ 0,9 `[Mục tiêu]`) và có người duyệt có tên trong nhật ký.
+3. **Given** mô hình mới làm tăng số ca P1 bị phân loại thiếu trên tập đóng băng, **When** chạy cổng, **Then** phát
+   hành bị chặn bất kể các chỉ số khác.
+4. **Given** một mô hình đang chạy, **When** người có quyền bấm quay về phiên bản trước, **Then** phiên bản trước
+   được khôi phục trong ≤ 5 phút `[Mục tiêu]` và có bản ghi nhật ký.
+5. **Given** một tập huấn luyện dựng từ kho nhãn, **When** kiểm, **Then** không có số điện thoại, tên hay địa chỉ chi
+   tiết thô nào.
+6. **Given** báo cáo công bằng hằng tuần, **When** dựng, **Then** có tỷ lệ phân loại thiếu và TTO theo các nhóm: không
+   dấu so với có dấu, giọng ba miền, xã gần so với xã xa, người báo hộ so với người tự báo.
+
+### F38. Người không lên tiếng: sổ trạng thái hộ, hàng rà soát, bản đồ im lặng
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3; `backend/src/cuunan/fusion/` (sổ hộ), `backend/src/cuunan/api/`, `web/` (hàng rà soát, lớp bản đồ), `data/scenarios/` (sổ hộ mẫu) |
+| Vai trò | Cán bộ trực (xử lý hàng rà soát); tổ trưởng, trưởng thôn (xác nhận tình trạng hộ, GĐ1); người chỉ huy (xem độ phủ, duyệt đi kiểm tra) |
+| Mô tả | Người không gửi được tin (mất sóng, hết pin, người già sống một mình) không được coi là an toàn. **Sổ trạng thái hộ**: mỗi hộ trong vùng nguy hiểm có trạng thái `chua_ro` (mặc định), `da_so_tan` (hết đợt), `o_lai_an_toan` (hạn hiệu lực 6 giờ `[Mục tiêu]`), `can_ho_tro` (đến khi sự vụ đóng), `mat_lien_lac`, `da_kiem_tra`, kèm nguồn (người dân trả lời, tổ trưởng xác nhận, điểm danh ở điểm sơ tán, đội đánh dấu, sự vụ đã đóng) và thời điểm. **Hàng rà soát riêng**, tách khỏi hàng sự vụ: hộ trong vùng ngập ở trạng thái "chưa rõ" hoặc "mất liên lạc", xếp theo thứ tự của #13 mục 6.1 (người không tự di chuyển được, người sống một mình, nhà một tầng, im lặng lâu nhất); mỗi dòng gợi ý "gọi xác minh" hoặc "đi kiểm tra", người duyệt mới thành sự vụ kiểm tra. **Bản đồ im lặng hai tầng**: tầng vùng (ô lưới nhiều nhà trong vùng ngập mà ít tin) và tầng hộ. **Độ phủ** = hộ đã rõ / hộ trong vùng ngập, đứng cạnh TTO. Sổ hộ mẫu tổng hợp cho S1 (gộp F39 "thẻ nhà mẫu"); đăng ký hộ thật thuộc GĐ2+. Nguồn ý tưởng: issue #6 và bản idea thống nhất v1 (issue #13) |
+| Hợp đồng dữ liệu | `Household` (mới), `HouseholdStatus` (mới), `VerifiedIncident`, `EvidenceItem`, `ProposedAction`, `DecisionLogEntry` |
+| Bất biến | AG2, AG3, AG8; I7 |
+| Phụ thuộc | F08, F10, F12, F13 |
+| Giai đoạn, cỡ, phụ trách | GĐ1 (sổ hộ mẫu, hàng rà soát, ô độ phủ, rồi bản đồ im lặng, tổ trưởng, nối F32; chờ nhóm chốt #13 mục 11, xem F12 User Story 5); L; Frontend/bản đồ |
+
+1. **Given** sổ hộ mẫu S1 và một lớp vùng ngập, **When** mở hàng rà soát, **Then** mọi hộ trong vùng ngập
+   chưa có tin, trả lời hay dấu kiểm tra nào đều có mặt với trạng thái "chưa rõ"; không hộ nào được tính là an
+   toàn chỉ vì không lên tiếng.
+2. **Given** hàng rà soát có hộ chưa rõ, **When** hiển thị cùng hàng đợi sự vụ, **Then** hai hàng tách biệt
+   và không dòng rà soát nào chen vào giữa các sự vụ P1, P2, P3.
+3. **Given** cán bộ chọn "đi kiểm tra" cho một hộ, **When** xác nhận, **Then** hệ thống tạo một sự vụ kiểm
+   tra đi qua máy trạng thái và cổng duyệt như mọi sự vụ khác, có một bản ghi nhật ký, và không lệnh điều đội
+   nào được tạo trước khi người chỉ huy duyệt.
+4. **Given** trạng thái "ở lại, an toàn" của một hộ đã quá hạn hiệu lực mà không có tin mới, **When** hết hạn, **Then** hộ chuyển
+   sang "mất liên lạc" và vào hàng rà soát.
+5. **Given** 100 hộ trong vùng ngập, trong đó 60 hộ đã rõ tình trạng, **When** hiển thị ô độ phủ, **Then** ô
+   ghi 60% kèm số tuyệt đối 60/100 và thời điểm tính.
+6. **Given** một ô lưới có ≥ 30 nhà trong vùng ngập và 0 tin trong 6 giờ `[Mục tiêu]`, **When** tính tầng
+   vùng, **Then** ô được tô là "vùng im lặng" kèm số nhà và thời điểm, và không hành động nào được tạo tự động.
+
+### F40. Sa bàn 3D nước dâng
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3; `web/` (sa bàn), `backend/src/cuunan/geo/` (tính vùng ngập theo mực nước), `data/reference/` (mô hình độ cao lưu sẵn) |
+| Vai trò | Người chỉ huy; cán bộ trực; giám khảo (xem) |
+| Mô tả | Sa bàn 3D địa hình xã demo dựng từ mô hình độ cao lưu sẵn, nhà từ sổ hộ (F38). Thanh trượt mực nước (cm so với hiện tại); vùng ngập ước tính, số nóc nhà, số hộ, số hộ có người yếu thế bị ảnh hưởng tính lại ngay. Mọi con số có nhãn "mô phỏng ước tính", ghi nguồn và độ phân giải mô hình độ cao. Chỉ hiển thị; người chỉ huy có thể đưa các hộ bị ảnh hưởng vào hàng rà soát, không tự kích hoạt gì. Hạ cấp xuống bản 2D trên máy yếu hoặc khi bật giảm chuyển động. Kéo lên GĐ1 theo quyết định ở issue #2 |
+| Hợp đồng dữ liệu | Kết quả mô phỏng mực nước (mới); `Household` (mới, của F38) |
+| Bất biến | AG2, AG3, AG7, AG8 |
+| Phụ thuộc | F12, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ1; L; Frontend/bản đồ |
+
+1. **Given** mô hình độ cao lưu sẵn của xã demo, **When** kéo thanh mực nước thêm 50 cm, **Then** vùng ngập
+   ước tính và số nóc nhà bị ảnh hưởng được tính lại trong ≤ 1 giây `[Mục tiêu]` và mọi con số có nhãn "mô
+   phỏng ước tính".
+2. **Given** hai mực nước h1 thấp hơn h2, **When** so kết quả, **Then** tập nhà bị ảnh hưởng ở h1 là tập con
+   của tập ở h2.
+3. **Given** máy không có mạng, **When** mở sa bàn, **Then** địa hình, mặt nước và nhà vẫn hiển thị từ dữ liệu
+   trên máy.
+4. **Given** người dùng bật giảm chuyển động hoặc máy không dựng được 3D, **When** mở sa bàn, **Then** hiển thị
+   bản 2D có cùng các con số.
+5. **Given** một kết quả mô phỏng, **When** người chỉ huy bấm "đưa các hộ này vào rà soát", **Then** các hộ
+   chưa rõ được thêm vào hàng rà soát kèm lý do "mô phỏng mực nước" và không sự vụ hay lệnh điều đội nào được
+   tạo tự động.
+6. **Given** laptop demo, **When** xoay và zoom sa bàn liên tục 30 giây, **Then** tốc độ khung hình trung vị
+   ≥ 45 khung/giây `[Mục tiêu]`.
+
+### F41. Hệ thiết kế và tệp DESIGN.md
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M3 (dùng chung mọi màn hình); `DESIGN.md` ở gốc `web/`, token và thành phần dùng chung trong `web/` |
+| Vai trò | Mọi người dùng giao diện; nhóm phát triển frontend |
+| Mô tả | Một nguồn duy nhất cho hình thức: token màu, chữ, khoảng cách, bo góc, bóng, chuyển động; thang màu P1/P2/P3 tách khỏi thang cấp độ rủi ro thiên tai; nhãn nguồn `live`/`cached`/`rules`, nhãn chế độ và nhãn "mô phỏng"; thành phần dùng chung (dòng sự vụ, ghim bản đồ, thẻ bằng chứng, hộp xác nhận hành động có hậu quả). Chủ đề mặc định "sa bàn chỉ huy đêm lũ" (nền tối) và chủ đề sáng; phông chữ và biểu tượng nằm trên máy. Học cách vẽ bản đồ bằng mã và tinh thần thiết kế của dự án Folio nhưng có bản sắc riêng. Tiến chủ trì |
+| Hợp đồng dữ liệu | Không |
+| Bất biến | AG7, AG8; hiến pháp nguyên tắc XII |
+| Phụ thuộc | Không |
+| Giai đoạn, cỡ, phụ trách | GĐ1 (token đang có trong mã được ghi thành `DESIGN.md` trước, rồi đủ thành phần, chủ đề sáng, kiểm tự động); M; Frontend/bản đồ |
+
+1. **Given** mọi cặp màu chữ và nền trong token, **When** kiểm tương phản, **Then** mọi cặp đạt WCAG 2.2 AA:
+   ≥ 4,5:1 cho chữ thường, ≥ 3:1 cho chữ lớn và thành phần giao diện.
+2. **Given** bàn trực ở chủ đề tối và sáng, **When** so màu P1, P2, P3 với thang cấp độ rủi ro, **Then** không
+   màu ưu tiên nào trùng màu cấp độ rủi ro, và P1 vẫn phân biệt được khi xem ở chế độ mô phỏng mù màu đỏ–lục.
+3. **Given** máy không có mạng, **When** mở mọi màn hình, **Then** phông chữ, biểu tượng và token tải từ máy,
+   không có yêu cầu nào ra Internet.
+4. **Given** hệ điều hành bật giảm chuyển động, **When** thao tác, **Then** mọi chuyển động trang trí tắt và
+   chuyển trạng thái dùng hiệu ứng ≤ 150 ms `[Mục tiêu]`.
+5. **Given** chuỗi tiếng Việt dài nhất của giao diện ở khung rộng 390, 768 và 1440 điểm ảnh, **When** hiển
+   thị, **Then** không chữ nào bị cắt dấu, tràn khung hay vỡ từ.
+
+### F42. Trợ lý đồng hành phía người dân
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M1; `backend/src/cuunan/companion/` (chọn mẫu trả lời, vòng người thân, tín hiệu thiết bị), danh mục mẫu trong `data/reference/companion/`, trang đồng hành và ứng dụng cài được (PWA) trong `web/` |
+| Vai trò | Người dân đang chờ cứu; người thân ở xa; cán bộ trực (nhận câu hỏi trợ lý không trả lời được); người chỉ huy (kích hoạt đợt hỏi han) |
+| Mô tả | Trong lúc chờ, người dân có phiếu đang mở hỏi được những câu thường gặp (nước lên thì làm gì, có nên tự bơi ra không, giữ pin thế nào) và nhận đúng nguyên văn một mẫu đã duyệt có nhãn tin tự động. Quy tắc và mô hình ngôn ngữ chỉ chọn mã mẫu trong danh mục, không viết lời. Không tư vấn y tế: câu về thuốc, vết thương, triệu chứng nhận mẫu hướng dẫn gọi 115 hoặc trạm y tế, và câu có dấu hiệu nguy hiểm tính mạng thành tin cập nhật của sự vụ, qua sàn P1. Câu không khớp mẫu nào thì vào hàng của cán bộ. Mọi lời hỏi han chủ động (trước và trong lũ) do xã kích hoạt qua đợt của F32. Vòng người thân: người thân ở xa đăng ký theo dõi một hộ khi hộ đồng ý, nhận tin trạng thái theo mẫu và gửi "lần cuối thấy" vào sổ hộ (F38). Ứng dụng tùy chọn chạy ngoại tuyến: hướng dẫn tải sẵn, hàng đợi tin gửi khi có sóng, báo pin; cảm biến vận động chỉ khiến hệ thống hỏi lại, không bao giờ điều đội. Chuỗi dự phòng khi mất sóng: SMS và gọi tự động (F30, F31), chuyển tin qua máy gần, máy của đội mang tin (F29), tín hiệu vật lý theo hướng dẫn. Làm cùng Zalo SOS, không làm nút "Tôi an toàn" thứ hai; không đọc mạng xã hội cá nhân của người dân |
+| Hợp đồng dữ liệu | `RawMessage`, `CitizenMessage`, `ProposedAction`, `PolicyVerdict`, trạng thái hộ của F38; danh mục mẫu đồng hành, đăng ký người thân, tín hiệu thiết bị (mới) |
+| Bất biến | AG1, AG2, AG3, AG6, AG7, AG8 |
+| Phụ thuộc | F05, F16, F18, F32, F38 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (GĐ2: hỏi đáp theo mẫu và vòng người thân trên web và bản giả lập kênh; GĐ3: ứng dụng tùy chọn và cảm biến; GĐ4: chuyển tin qua máy gần); L; AI/dữ liệu |
+
+1. **Given** người dân có phiếu đang mở hỏi "nước lên tới đâu thì phải lên mái", **When** trợ lý trả lời,
+   **Then** câu trả lời là nguyên văn một mẫu đã duyệt kèm mã mẫu, phiên bản và nhãn tin tự động; mô hình ngôn
+   ngữ chỉ chọn mã mẫu trong danh mục, không viết lời.
+2. **Given** câu hỏi về thuốc, vết thương hay triệu chứng, **When** xử lý, **Then** trợ lý không chẩn đoán, không
+   chỉ thuốc mà trả mẫu hướng dẫn gọi 115 hoặc trạm y tế; câu có dấu hiệu nguy hiểm tính mạng (bất tỉnh, khó
+   thở, chảy máu không cầm) thành tin cập nhật của sự vụ và qua sàn P1 trong ≤ 5 giây `[Mục tiêu]`.
+3. **Given** câu hỏi không khớp mẫu nào với độ tin cậy đủ, **When** xử lý, **Then** trợ lý trả mẫu "Cán bộ sẽ
+   xem câu hỏi của bạn" và câu hỏi vào hàng của cán bộ trực; không có câu trả lời nào nằm ngoài danh mục mẫu.
+4. **Given** người thân ở xa đăng ký theo dõi một hộ, **When** hộ chưa đồng ý, **Then** người thân không nhận
+   thông tin nào về hộ; khi hộ đã đồng ý, người thân chỉ nhận tin trạng thái theo mẫu của đúng hộ đó và gửi
+   được "lần cuối thấy" vào sổ hộ.
+5. **Given** ứng dụng tùy chọn thấy điện thoại không vận động quá lâu trong một đợt lũ đã kích hoạt, **When**
+   người dùng không trả lời câu hỏi lại, **Then** hộ chỉ được đưa vào hàng rà soát với trạng thái "mất liên lạc"
+   cho cán bộ xem; không lệnh điều động nào được tạo.
+6. **Given** điện thoại mất dữ liệu di động, **When** người dân mở trang đồng hành đã tải trước, **Then** hướng
+   dẫn an toàn và chuỗi dự phòng vẫn hiện, và tin soạn trong lúc mất sóng được giữ rồi gửi đúng một lần khi có
+   sóng lại.
+
+### F43. Bản địa hóa cho ASEAN
+
+| Trường | Nội dung |
+|---|---|
+| Mô-đun, thư mục | M6, M1, M2, M3; `backend/src/cuunan/locale/` (nạp và kích hoạt gói vùng), gói vùng trong `data/reference/locales/<mã vùng>/`, chuỗi giao diện trong `web/` |
+| Vai trò | Quản trị triển khai ở nước sở tại; đối tác bản địa (duyệt mẫu tin và bảng từ khóa); người dân và cán bộ dùng ngôn ngữ khác tiếng Việt |
+| Mô tả | Gói vùng có phiên bản gom mọi thứ phụ thuộc nước: chuỗi giao diện và mẫu tin theo ngôn ngữ, chuẩn hóa văn bản và bảng từ khóa tính mạng theo ngôn ngữ, cây đơn vị hành chính và bộ giải địa chỉ theo chuẩn nước sở tại, số khẩn cấp, kênh nhắn tin phổ biến, múi giờ, định dạng số và ngày, luật dữ liệu (cơ sở pháp lý, nơi lưu, chặn chuyển ra nước ngoài). Việt Nam là gói đầu tiên, tách từ mã hiện có mà không đổi hành vi. Gói chỉ kích hoạt được khi đối tác bản địa đã duyệt mẫu tin và bảng từ khóa tính mạng, và bộ ca đánh giá của ngôn ngữ đó qua cổng của F24. Lược đồ `ExtractedRequest`, máy trạng thái và luật ưu tiên không đổi theo nước. Thí điểm ngoài Việt Nam chờ đối tác bản địa; trước đó chạy với một gói vùng mô phỏng có nhãn |
+| Hợp đồng dữ liệu | `RawMessage`, `ExtractedRequest` (không đổi), `CitizenMessage`, `CAPAlert` (ngôn ngữ theo gói); gói vùng (mới) |
+| Bất biến | AG1, AG2, AG3, AG6, AG7, AG8 |
+| Phụ thuộc | F06, F07, F08, F16, F17, F24, F41 |
+| Giai đoạn, cỡ, phụ trách | GĐ2+ (tách gói Việt Nam và một gói mô phỏng trước; GĐ5: thí điểm ngoài Việt Nam có đối tác bản địa); L; Trưởng nhóm |
+
+1. **Given** gói vùng Việt Nam tách từ mã hiện có, **When** phát lại S1, **Then** chỉ số và mọi quyết định giống
+   hệt trước khi tách.
+2. **Given** một gói vùng thứ hai đã kích hoạt, **When** người dùng chọn ngôn ngữ của gói, **Then** mọi chuỗi giao
+   diện và mẫu tin hiện bằng ngôn ngữ đó, và kiểm tự động không thấy chuỗi nào nằm ngoài tệp chuỗi của gói.
+3. **Given** tin kêu cứu bằng ngôn ngữ của gói có cụm từ nguy hiểm tính mạng trong bảng từ khóa của gói, **When**
+   xử lý, **Then** sự vụ nhận sàn P1 như với tiếng Việt và `ExtractedRequest` không đổi lược đồ.
+4. **Given** gói vùng thiếu bảng từ khóa tính mạng hay có mẫu tin chưa được đối tác bản địa duyệt, **When** quản
+   trị kích hoạt, **Then** kích hoạt bị chặn và màn hình nêu thành phần còn thiếu.
+5. **Given** luật dữ liệu của gói cấm chuyển dữ liệu ra ngoài nước, **When** một bước cần gọi mô hình đám mây đặt
+   ở nước khác, **Then** lời gọi bị chặn trước khi gửi, bước đó chạy bằng mô hình cục bộ hoặc quy tắc, và nhật ký
+   ghi lý do.
+6. **Given** số khẩn cấp và kênh nhắn tin của nước sở tại, **When** hệ thống hiện nút gọi hoặc trả lời người dân,
+   **Then** dùng đúng số và kênh của gói đang chạy; kênh chưa có bộ nối thật chạy bản giả lập có nhãn "mô phỏng".
+
+## 4. Tính năng ngoài danh mục chi tiết
+
+Mười tính năng GĐ2+ (F29–F31, F33–F37, F42, F43) đã có mục đặc tả ở mục 3 và dòng ở bảng mục 2, theo quyết
+định ở issue #2 (10/12/2026; F42, F43 do nhóm chốt cùng ngày): mọi tính năng GĐ2+ được viết spec theo luật kết nối kèm bản giả lập
+(`docs/tong-the/02-kien-truc.md` mục 8), để khi xong mọi task thì sản phẩm chạy đủ mọi luồng; việc cắm kết nối
+thật chờ các điều kiện ở `docs/tong-the/07-cau-hoi-mo.md`. Story và việc của các spec này mang nhãn `[GĐ2+]`
+(cần `tools/check_specs.py` có PR #29). F32 đã chuyển lên GĐ1 (mục 3). Bảng dưới chỉ còn ID giữ để truy vết.
 
 | ID | Tính năng | Mô-đun | Ghi chú |
 |---|---|---|---|
-| F29 | Ứng dụng hiện trường ngoại tuyến (PWA hoặc Zalo Mini App): xếp hàng thao tác, đồng bộ, vệt GPS, ảnh bằng chứng | M4 | Kế thừa F15 |
-| F30 | Zalo OA chính thức, mẫu ZBS duyệt trước mùa bão, Mini App ghim vị trí, SMS hai chiều | M1 | Kế thừa F05, F16 |
-| F31 | Voicebot nhận cuộc gọi tràn với sáu quy tắc cứng | M1 | Kế thừa F20 |
-| F32 | Kiểm tra an toàn "Tôi an toàn" do người kích hoạt | M1 | Chỉ người kích hoạt |
-| F33 | Trung tâm điều hành tỉnh: bức tranh chung, leo thang, tiếp quản có nhật ký | M3 | Đa thuê bao theo cây hành chính |
-| F34 | Nút biên cấp xã: đồng bộ sự kiện, hợp nhất, xung đột đưa cho người | M2, M7 | Kế thừa F19, ADR-0005 |
-| F35 | Diễn tập trên bàn và bản sao số cấp xã | M5 | Kế thừa F04 |
-| F36 | Liên thông: OpenAPI, EDXL, CAP ký số, kết nối 112/113 | M6 | Kế thừa F17 |
-| F37 | Vòng học có quản trị: nhãn từ vận hành, cổng phát hành mô hình | M2, M5 | Kế thừa F13, F24 |
+| F39 | (Đã gộp vào F38: sổ hộ mẫu là dữ liệu của sổ trạng thái hộ) | — | Giữ ID để truy vết |
 
 ## 5. Hướng dẫn chia spec
 
@@ -830,7 +1211,8 @@ Thời gian còn lại rất ngắn, nên spec GĐ0 viết gọn và làm theo b
 | 1. Nền móng, tối 9/12 – sáng 10/12 | F01, F02, F03, F18 | Mọi tính năng khác phụ thuộc vào hợp đồng, máy trạng thái, nhật ký và cổng chính sách |
 | 2. Năm thứ không bao giờ cắt, ngày 10/12 | F11, F09, F14, F13, F12 | Ưu tiên có lý do, gộp trùng, duyệt của người, bản đồ (nhật ký đã ở đợt 1) |
 | 3. Hoàn thiện lát cắt, ngày 10–11/12 | F05, F04, F06, F07, F08, F10, F15, F16, F17, F19, F24, F26, F27 | Phần nào trễ thì dùng phương án cắt giảm ở mục 2 |
-| Sau 12/12, cho GĐ1 | F20, F22, F21, F23, F25, F28 và phần `[GĐ1]` của các spec đã có | Theo kế hoạch bốn tuần ở báo cáo mục 10.2 |
+| Sau 12/12, cho GĐ1 | F20, F22, F21, F23, F25, F28, F32, F38, F40, F41 và phần `[GĐ1]` của các spec đã có | Theo kế hoạch bốn tuần ở báo cáo mục 10.2 |
+| Sau 08/01, GĐ2+ | F29–F31, F33–F37, F42, F43 | Kết nối kèm bản giả lập; xem `docs/tong-the/05-lo-trinh.md` |
 
 ### 5.4 Quy trình cho từng spec
 
@@ -915,3 +1297,17 @@ hoặc ngược lại.
 | F26 | `specs/026-auth-rbac/` | Vai B | | Chưa tạo |
 | F27 | `specs/027-deploy-ci/` | Vai E | | Chưa tạo |
 | F28 | `specs/028-transparency-pack/` | Vai A | | Chưa tạo |
+| F29 | `specs/029-field-app-offline/` | Vai D | | Chưa tạo |
+| F30 | `specs/030-zalo-oa-sms/` | Vai B | | Chưa tạo |
+| F31 | `specs/031-overflow-voicebot/` | Vai C | | Chưa tạo |
+| F32 | `specs/032-safety-check-in/` | Vai B | | Chưa tạo |
+| F33 | `specs/033-province-command/` | Vai D | | Chưa tạo |
+| F34 | `specs/034-commune-edge-node/` | Vai B | | Chưa tạo |
+| F35 | `specs/035-tabletop-drills/` | Vai E | | Chưa tạo |
+| F36 | `specs/036-interop-112-113/` | Vai B | | Chưa tạo |
+| F37 | `specs/037-governed-learning-loop/` | Vai C | | Chưa tạo |
+| F38 | `specs/038-silent-households/` | Vai D | | Chưa tạo |
+| F40 | `specs/040-flood-sandbox-3d/` | Vai D | | Chưa tạo |
+| F41 | `specs/041-design-system/` | Vai D | | Chưa tạo |
+| F42 | `specs/042-citizen-companion/` | Vai C | | Chưa tạo |
+| F43 | `specs/043-asean-localisation/` | Vai A | | Chưa tạo |
