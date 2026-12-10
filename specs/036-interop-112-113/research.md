@@ -36,8 +36,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     thêm `Signature`; tệp đã ký lưu thành `SignedDocument` có SHA-256; nhật ký ghi `INTEROP:CAP_SIGNED` với `report_id`, `key_id`, băm.
   - Kiểm: chỉ chấp nhận đúng một `Signature` với `Reference URI=""`, khóa phải nằm trong bộ khóa công bố (R-03), dùng phần đã ký mà hàm
     kiểm trả lại, không dùng cây gốc (chống tấn công bọc chữ ký); bộ phân tích XML tắt DTD và thực thể ngoài.
-  - Thư viện: `signxml` 5.4.0 (Apache-2.0) trên `lxml` 6.2.1 (BSD-3-Clause) và `cryptography` (Apache-2.0 OR BSD-3-Clause, F29 và F34 đã
-    thêm). Đặt ở nhóm phụ thuộc tùy chọn `interop` (R-20).
+  - Thư viện: `signxml` 5.4.0 (Apache-2.0) trên `lxml` 6.2.1 (BSD-3-Clause) và `cryptography` (Apache-2.0 OR BSD-3-Clause; chưa có trong
+    `backend/uv.lock` ở `756a361`, F36 tự khai báo). Đặt ở nhóm phụ thuộc tùy chọn `interop` (R-20).
 - **Lý do**: tiêu chí 1 của danh mục; đề án ghi "ký số XML để chống giả mạo". CAP 1.2 chỉ cho một cách ký; đi đúng cách đó thì mọi hệ
   thống đọc CAP đều kiểm được. Bộ xử lý CAP không được từ chối bản tin chỉ vì không kiểm được chữ ký, nên ký không làm hỏng khả năng đọc.
 - **Loại**:
@@ -129,7 +129,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `iat`, `jti`, `ath`); mã dùng từ máy không giữ khóa bị từ chối (AC-F36-15).
   - Mỗi yêu cầu kiểm lại sổ đối tác trong bộ nhớ đệm 30 giây `[Mục tiêu]`: đối tác tạm dừng, thu hồi, khóa thu hồi, thỏa thuận hết hạn, phiên
     bản hồ sơ cũ hơn bản có hiệu lực mà bản mới thu hẹp, đều từ chối ngay (AC-F36-20, SC-007).
-  - Thư viện: `PyJWT` 2.15.1 (MIT) với `cryptography`.
+  - Thư viện: `PyJWT[crypto]` 2.15.1 (MIT) với `cryptography`.
 - **Lý do**: không có bí mật dùng chung nằm ở phía hệ thống; mã bị lộ không dùng được; chuẩn mà cơ quan khác có sẵn thư viện ở mọi ngôn ngữ.
 - **Loại**:
   - Khóa giao diện dạng chuỗi bí mật: lộ là dùng được ở mọi nơi; phải lưu bí mật phía máy chủ.
@@ -349,9 +349,9 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 
 - **Quyết định**:
   - Nhóm phụ thuộc tùy chọn `interop` trong `backend/pyproject.toml`: `signxml` 5.4.0 (Apache-2.0), `lxml` 6.2.1 (BSD-3-Clause), `xmlschema`
-    4.3.2 (MIT) với `elementpath` 5.1.4 (MIT), `PyJWT` 2.15.1 (MIT), `http-message-signatures` 3.1.0 (Apache-2.0) với `http-sf` 1.5.0 (MIT),
-    `cryptography` (Apache-2.0 OR BSD-3-Clause, đã có từ F29, F34). `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua
-    `httpx`, nên không thêm cảnh báo mới. GĐ4 thêm `mcp` 2.3.0 (MIT). Bản demo GĐ0 và laptop không cài nhóm này vẫn chạy; mã `interop` nhập
+    4.3.2 (MIT) với `elementpath` 5.1.4 (MIT), `PyJWT[crypto]` 2.15.1 (MIT), `http-message-signatures` 3.1.0 (Apache-2.0) với `http-sf` 1.5.0 (MIT),
+    `cryptography` (Apache-2.0 OR BSD-3-Clause, chưa có trong `uv.lock` ở `756a361`) cùng `cffi` (MIT) và `pycparser` (BSD-3-Clause). `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua
+    `httpx`, nên không thêm cảnh báo mới. GĐ4 thêm `mcp` 2.3.0 (MIT) trong nhóm riêng `interop-mcp`. Bản demo GĐ0 và laptop không cài nhóm này vẫn chạy; mã `interop` nhập
     trễ và báo rõ khi thiếu nhóm.
   - Mục tiêu hiệu năng: ký một bản CAP ≤ 200 ms, kiểm lược đồ một gói ≤ 1 giây, chiếu một trang 100 sự vụ ≤ 100 ms `[Mục tiêu]`; SC-005 đo
     bằng kiểm thử với bản giả lập trên máy.

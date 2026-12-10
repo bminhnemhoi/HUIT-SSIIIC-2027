@@ -45,8 +45,8 @@ thuận, chứng thư số, ý kiến pháp lý hay chuẩn kết nối của 11
 **Ngôn ngữ/Phiên bản (Language/Version)**: Python 3.12 (`backend/`); TypeScript với Next.js 16.5 (`web/`)
 
 **Phụ thuộc chính (Primary Dependencies)**: FastAPI, Pydantic v2, `sse-starlette`, LangGraph đã có (`backend/pyproject.toml:8-19`); nhóm tùy
-chọn mới `interop`: `signxml`, `lxml`, `xmlschema`, `PyJWT`, `http-message-signatures` (bảng CC-09), `cryptography` đã có từ F29, F34; GĐ4
-thêm `mcp`. Dùng lại: hàm chuẩn hóa và băm của F02, `PolicyEngine` của F18, checkpointer của F03, `accept()` và kho dữ liệu cá nhân của F05,
+chọn mới `interop`: `signxml`, `lxml`, `xmlschema`, `PyJWT[crypto]`, `http-message-signatures` (bảng CC-09); `cryptography` chưa có trong `backend/uv.lock` ở `756a361` (F29, F34 chưa gộp) nên F36 tự khai báo cùng `cffi`, `pycparser`; GĐ4
+thêm `mcp` trong nhóm riêng `interop-mcp`. Dùng lại: hàm chuẩn hóa và băm của F02, `PolicyEngine` của F18, checkpointer của F03, `accept()` và kho dữ liệu cá nhân của F05,
 bảng quyền của F26, bản đã duyệt và dấu vết của F17, bản tổng quan của F33, `REAL_ADAPTER_VARS` của F35, `SimulatedLabel` của F41. `web/`
 không thêm gói
 
@@ -124,9 +124,12 @@ vài chục mỗi đêm lũ; tệp bản đồ tới 10.000 dòng; bốn loại 
 | `signxml` | 5.4.0 | Apache-2.0 | nhóm tùy chọn `interop` | Chữ ký XML enveloped và kiểm đúng chuẩn (research.md R-02) |
 | `lxml` | 6.2.1 | BSD-3-Clause | nhóm tùy chọn `interop` | Cây XML cho `signxml`, phân tích an toàn |
 | `xmlschema` | 4.3.2 (kéo `elementpath` 5.1.4, MIT) | MIT | nhóm tùy chọn `interop` | Kiểm lược đồ CAP, EDXL lúc chạy, cùng thư viện F17 dùng trong kiểm thử (R-06) |
-| `PyJWT` | 2.15.1 | MIT | nhóm tùy chọn `interop` | Lời khẳng định, mã truy cập, bằng chứng DPoP (R-07) |
+| `PyJWT[crypto]` | 2.15.1 | MIT | nhóm tùy chọn `interop` | Lời khẳng định, mã truy cập, bằng chứng DPoP (R-07); extra `crypto` cần để dùng EdDSA và ES256 |
+| `cryptography` | theo `uv.lock` | Apache-2.0 OR BSD-3-Clause | nhóm tùy chọn `interop` | Thuật toán EdDSA, ES256, RSA cho `signxml` và `PyJWT`; chưa có trong `uv.lock` ở `756a361` |
+| `cffi` | theo `uv.lock` | MIT | nhóm tùy chọn `interop` | Do `cryptography` kéo theo |
+| `pycparser` | theo `uv.lock` | BSD-3-Clause | nhóm tùy chọn `interop` | Do `cffi` kéo theo |
 | `http-message-signatures` | 3.1.0 (kéo `http-sf` 1.5.0, MIT) | Apache-2.0 | nhóm tùy chọn `interop` | Chữ ký đường truyền RFC 9421 (R-14) |
-| `mcp` | 2.3.0 | MIT | nhóm tùy chọn `interop`, GĐ4 | Máy chủ công cụ cho tác tử của đối tác (R-18) |
+| `mcp` | 2.3.0 | MIT | nhóm tùy chọn riêng `interop-mcp`, đi cùng US9, GĐ4 | Máy chủ công cụ cho tác tử của đối tác (R-18); kéo thêm nhiều gói (httpx, starlette, uvicorn, jsonschema…), liệt kê kèm giấy phép ở T133 |
 
 `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua `httpx`, nên bộ kiểm giấy phép không có cảnh báo mới. Lược đồ chính
 thức của OASIS chép kèm thông báo bản quyền và `NOTICE.md` (R-06). Ghi vào `docs/KHAI-BAO-SU-DUNG-AI.md` ở T138; `tools/check_licenses.py`
@@ -146,7 +149,7 @@ kiểm ở T015 và T133.
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Bản ghi `INTEROP:*` ở data-model.md mục 7 (T137); sổ lời gọi riêng nối chuỗi bằng hàm băm của F02, neo vào nhật ký quyết định (`backend/tests/interop/test_calllog.py::test_call_log_one_row_chain_anchor`, T058); mỗi lần từ chối chỉ một bản ghi: trượt xác thực, phạm vi, vùng thì `AUTH:TU_CHOI`, qua rồi bị luật chặn thì `POLICY:CHAN` (`backend/tests/interop/test_partner_api.py::test_one_ledger_record_per_denial`, T053); đợt 1 chỉ có một tiến trình ghi nên chuỗi không rẽ nhánh, tách tiến trình phải đủ bốn điều kiện của research.md R-10 |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Ký, kiểm, kiểm lược đồ chạy không mạng (`backend/tests/interop/test_verify.py::test_pilot_key_forces_exercise_offline_verify`, T030; `backend/tests/interop/test_schemas.py::test_schema_loader_offline`, T010); hộp thư đi giữ khi OFFLINE (`backend/tests/interop/test_outbox.py::test_outbox_holds_offline_and_orders_degraded`, T078); nhãn "mô phỏng" (`backend/tests/interop/test_simulated_labels.py::test_simulated_labels_and_prefix`, T093; `web/e2e/interop.spec.ts` ca "simulated band", T096); mọi ngưỡng gắn [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ trường của thỏa thuận (`backend/tests/interop/test_field_scan.py::test_no_field_outside_agreement_on_s1`, T056); số liên lạc không có trong bản lưu, checkpoint, nhật ký (`backend/tests/interop/test_handoff_contact.py::test_contact_only_with_agreement_and_flag`, T075); dòng bản đồ che số, tệp gốc không lưu (`backend/tests/interop/test_volunteer_import.py::test_volunteer_pii_masked_file_not_stored_batched`, T116); mọi đối tác là cơ quan trong nước, không gọi API nước ngoài |
-| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Sáu gói ở bảng trên đều Apache-2.0, BSD-3-Clause hay MIT, trong nhóm tùy chọn `interop`; `test_check_licenses.py` xanh (T015, T133); lược đồ OASIS chép kèm thông báo bản quyền (T019) |
+| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Các gói ở bảng trên đều Apache-2.0, BSD-3-Clause hay MIT (`cryptography` Apache-2.0 OR BSD-3-Clause), trong nhóm tùy chọn `interop` hay `interop-mcp`; `test_check_licenses.py` xanh (T015, T133); lược đồ OASIS chép kèm thông báo bản quyền (T019) |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Công trình tham khảo không có liên thông chuẩn, ký số hay giao diện cho đối tác; hợp đồng `handoff/v1`, bảng ánh xạ EDXL và luật do đội viết theo đặc tả OASIS và RFC; khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T138) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận AC → kiểm thử trong `specs/036-interop-112-113/tasks.md` phủ 39/39 AC; mỗi phase có "Kiểm thử" trước "Cài đặt"; bộ ca chữ ký 34 bản (`backend/tests/interop/test_cap_signing.py::test_signed_cap_verifies_and_tamper_fails`, T026) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Mọi lỗi cho đối tác có `title` tiếng Việt có dấu (`backend/tests/interop/test_openapi.py::test_errors_problem_json_vietnamese`, T059); thẻ chuyển giao, màn quản trị, màn báo cáo tiếng Việt (T089, T111); tệp bản đồ tổng hợp có tin viết tắt, không dấu, địa danh cũ như S1 (T123) |
