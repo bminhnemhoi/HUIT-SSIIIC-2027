@@ -35,7 +35,7 @@ cd ../web                    # cửa sổ thứ hai
 pnpm install && pnpm dev     # bàn trực xã: http://localhost:3000
 ```
 
-Bật LLM cục bộ: `ollama pull qwen3:1.7b` (giá trị mặc định của `CUUNAN_OLLAMA_MODEL`, mô hình đang dùng trên máy dev), rồi đặt `CUUNAN_LLM_PROVIDER=ollama` (xem `backend/env.example`). `gemma4:e4b` là mô hình đích của ADR-0006, chưa kéo về máy nào của đội; muốn thử thì kéo về rồi đặt `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Bản demo Vòng Loại không bật LLM. Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
+Bật LLM cục bộ: `ollama pull qwen3:1.7b` (giá trị mặc định của `CUUNAN_OLLAMA_MODEL`, mô hình đang dùng trên máy dev), rồi đặt `CUUNAN_LLM_PROVIDER=ollama` (xem `backend/env.example`). `gemma4:e4b` là mô hình đích của ADR-0006, chưa có trên máy dev đã kiểm (11/12); muốn thử thì kéo về rồi đặt `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Bản demo Vòng Loại không bật LLM. Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
 Bản demo Vòng Loại chạy bằng `uv` và `pnpm`, không dùng Docker: xem [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md).
 
 **Chỉ số hiện tại** (chỉ bộ quy tắc, không LLM, đo ngày 10/12/2026 trên S1). S1 là tập **đã dùng để chỉnh quy tắc**, nhãn **chưa được người rà soát**. Vì vậy đây là số đo trên tập phát triển, không phải kết quả đánh giá độc lập. Số để báo cáo phải đo trên kịch bản S2 giữ riêng.
