@@ -134,7 +134,8 @@ CREATE TABLE incident (
   vulnerable          vulnerable[] NOT NULL DEFAULT '{}',
   hazards             hazard[] NOT NULL DEFAULT '{}',
   water_trend         water_trend NOT NULL DEFAULT 'khong_ro',
-  independent_sources int NOT NULL DEFAULT 1 CHECK (independent_sources >= 1),
+  -- tin chia sẻ lại không tính là nguồn độc lập (AC-F10-11): sự vụ chỉ có tin chia sẻ lại có 0 nguồn
+  independent_sources int NOT NULL DEFAULT 1 CHECK (independent_sources >= 0),
   credibility         real NOT NULL DEFAULT 0 CHECK (credibility BETWEEN 0 AND 1),
   current_priority    priority,                    -- bản sao quyết định triage mới nhất, để lọc hàng đợi
   assigned_team_id    text REFERENCES team,
