@@ -131,3 +131,38 @@ def test_ledger_has_one_entry_per_transition(center):
         "STATE:CLUSTERED->UNCONFIRMED",
         "STATE:UNCONFIRMED->TRIAGED",
     ]
+
+
+# --- F18 T011 (AC-F18-06, phần cổng): khi xếp lại mà hệ thống tính ra mức thấp hơn P1, đề nghị hạ mức của hệ thống
+# phải đi qua cổng chính sách và bị POL-001 chặn (có bản ghi), mức giữ P1, trạng thái không đổi để sự vụ còn trong
+# hàng chờ điều động. Phần giữ sàn P1 là F01 T022, T023 (Vai B); nối cổng là F18 T016. Cả ba đang ở nhánh cục bộ
+# fix/gd0-an-toan chưa đẩy (specs/README.md mục 4.2), nên kiểm thử để xfail strict: tự báo đỏ khi nhánh đó gộp.
+RETRIAGE_FIRST = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
+RETRIAGE_SECOND = "nuoc dang rut roi nhung van con ket tren mai"
+
+
+@pytest.mark.xfail(
+    strict=True, reason="chờ F01 T022, T023 và F18 T016 (nhánh fix/gd0-an-toan): hệ thống còn tự hạ P1"
+)
+def test_system_retriage_cannot_downgrade_p1(center, clock):
+    first = center.ingest(RETRIAGE_FIRST, Channel.ZALO, phone="0900000456")
+    inc = center.incident(first.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    state_before = inc.state
+    clock.advance(minutes=15)
+    second = center.ingest(RETRIAGE_SECOND, Channel.ZALO, phone="0900000456")
+    assert second.incident_id == first.incident_id  # cùng số, tin cập nhật không nêu hộ khác: gộp (F09 R3)
+
+    inc = center.incident(first.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert inc.state == state_before
+    blocks = [
+        e
+        for e in center.ledger.for_incident(first.incident_id)
+        if e.action == "POLICY:CHAN" and any(r["rule_id"] == "POL-001" for r in e.payload["rules"])
+    ]
+    assert len(blocks) == 1
+    assert blocks[0].payload["by"].startswith("system:")
+    assert "hệ thống đề xuất hạ mức, chờ người quyết" in inc.triage.rationale_vi
