@@ -22,8 +22,11 @@ Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc
   feat/goong-geo sau 12/12 phải nâng phiên bản bộ luật thêm một lần vì nhánh đó cũng dùng `policy-2026.12.10`.
 - **Cấp số tối 10/12 (#40, #2)**: POL-012 (F32) và POL-013 (F19) đã được các spec đó giữ chỗ nhưng chưa có trong sổ
   `docs/POLICY.md`; nay xác nhận. Luật mới của F29, F30, F31, F33 (hai luật), F36 và F37 nhận POL-014 đến POL-020 theo
-  thứ tự PR xin số (#34, #35, #36, #37, #44, #51). Số trống kế tiếp là POL-021. Bảng đầy đủ ở spec.md mục "Sổ mã luật".
-  "POL-018-x" ở mục này là cách đánh số đã loại, không phải chỗ giữ số.
+  thứ tự PR xin số (#34, #35, #36, #37, #44, #51). Số trống kế tiếp khi đó là POL-021. Bảng đầy đủ ở spec.md mục "Sổ
+  mã luật". "POL-018-x" ở mục này là cách đánh số đã loại, không phải chỗ giữ số.
+- **Cấp số ngày 11/12 (#40 mục 4)**: F42 (#52, câu hỏi Q6) nhận POL-021 cho luật tin đồng hành. F43 (#57, câu hỏi Q6)
+  nhận POL-022 cho luật kích hoạt gói vùng và POL-023 cho luật chuyển dữ liệu ra nước ngoài; mã tạm `POL-LOCALE-ACT`,
+  `POL-DATA-XFER` của F43 bỏ. Số trống kế tiếp là POL-024.
 
 ## R2. Hệ thống tự hạ P1 khi xếp lại mức
 

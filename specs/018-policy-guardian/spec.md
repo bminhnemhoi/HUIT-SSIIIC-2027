@@ -440,7 +440,8 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 Chủ F18 cấp số cho mọi luật của cổng, kể cả luật do tính năng khác viết. Bảng dưới đối chiếu sổ đăng ký ở
 `docs/POLICY.md` của nhánh tích hợp (commit 756a361, PR #46) và các PR spec đang mở. Mỗi mã chỉ thuộc một
 luật; mã đã giữ chỗ hay đã bỏ không được dùng lại, kể cả khi PR xin số bị đóng. Giữ chỗ không nâng phiên bản
-bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp: **POL-021**.
+bộ luật; chỉ nâng khi luật vào mã (FR-019). POL-021 đến POL-023 cấp thêm ngày 11/12/2026 cho F42 và F43. Số
+trống kế tiếp: **POL-024**.
 
 | Mã | Luật (ý định) | Hành động | Tính năng chủ | Giai đoạn | Trạng thái |
 |---|---|---|---|---|---|
@@ -464,6 +465,9 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 | POL-018 | Bản tổng quan quốc gia chỉ chứa số đếm theo xã và tỉnh; chặn trường cấm và dữ liệu cá nhân | `XUAT_TONG_QUAN_QUOC_GIA` (mới) | F33 (PR #37, T099) | GĐ2+ | Cấp ngày 10/12 |
 | POL-019 | Gửi đối tác theo chín điều kiện có thứ tự của F36; chiều đẩy cần người chỉ huy duyệt | `GUI_DOI_TAC` (mới) | F36 (PR #44, T081) | GĐ2+ | Cấp ngày 10/12 |
 | POL-020 | Chỉ bật hay quay về bản phát hành mô hình đã qua cổng đánh giá, do người đúng vai (hội đồng mô hình; quay về: cả người chỉ huy đang trực) | `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH` (mới) | F37 (PR #51, T094) | GĐ2+ | Cấp ngày 10/12 |
+| POL-021 | Tin đồng hành chỉ gửi khi là câu trả lời cho tin đến của cùng người trong cửa sổ trả lời (24 giờ `[Mục tiêu]`), tin trạng thái tới người thân có đăng ký đang theo dõi, hoặc tin vòng người thân cho yêu cầu đã xác minh; không gửi chủ động | `GUI_TIN_DAN` có `companion` | F42 (PR #52, T025; kiểm thử T010) | GĐ2+ | Cấp ngày 11/12; tệp `pol_021_tin_dong_hanh.py` |
+| POL-022 | Kích hoạt gói vùng luôn cần người duyệt; chặn khi gói thiếu điều kiện: từ khóa tính mạng của một ngôn ngữ, duyệt của đối tác, lời nhắc, cổng đánh giá theo ngôn ngữ, loại gói, giấy phép tệp dữ liệu, đổi nước khi còn sự vụ mở, lưu trong nước | `KICH_HOAT_GOI_VUNG` (mới) | F43 (PR #57, T082; hành động ở T081) | GĐ2+ | Cấp ngày 11/12; tệp `pol_022_locale_activation.py` |
+| POL-023 | Gọi mô hình đám mây theo luật dữ liệu của gói vùng: gói cấm chuyển ra ngoài thì chỉ cho máy chủ đặt ở nước của gói, thiếu vùng coi như nước ngoài; gói chỉ cho văn bản đã che hoặc cho phép thì để POL-003 quyết | `GOI_LLM_DAM_MAY` thêm `provider`, `region`, `step` | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py` |
 
 - Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
   luật thêm giá trị đó trong cùng PR với luật, chủ F01 duyệt (spec F01, data-model.md mục 1.7, việc T061 và T062
@@ -476,6 +480,19 @@ bộ luật; chỉ nâng khi luật vào mã (FR-019). Số trống kế tiếp:
 - Khi nhánh tích hợp bản đồ gộp, POL-007 vào bộ luật cùng một phiên bản mới; không dùng lại phiên bản
   `policy-2026.12.10` của nhánh đó, vì phiên bản này đã gắn với bộ luật trước lần đổi số POL-011 (nhánh tích
   hợp hiện ở `policy-2026.12.10.2`).
+- POL-021 dùng lại `GUI_TIN_DAN`, nên POL-002 và POL-009 vẫn áp dụng cho cùng tin. Luật đăng ký trong `RULES`
+  theo thứ tự mã nên POL-021 chạy sau POL-002 như F42 xin (câu hỏi Q6); dù vậy cổng gộp theo thứ hạng, nên thứ tự
+  không đổi kết quả. POL-023 chạy cạnh POL-003 trên cùng `GOI_LLM_DAM_MAY` và không thay POL-003. Giá trị
+  `KICH_HOAT_GOI_VUNG` vào danh sách hành động trong cùng PR với POL-022 (F43 T081, T082).
+- POL-021 đến POL-023 theo contracts/rule-module.md mục 1: luật là hàm thuần, không đọc kho, cấu hình, gói vùng
+  hay đồng hồ, và `reason_vi` là câu cố định. Trạng thái các luật này cần (tin đến và giờ nhận, đăng ký người thân,
+  yêu cầu đã xác minh cho POL-021; kết quả cổng theo ngôn ngữ, giấy phép tệp, sự vụ mở cho POL-022; `cross_border`
+  và mã nước của gói đang chạy cho POL-023) do bên gọi đặt vào `payload`, bộ nạp ngữ cảnh (T036) ghi đè từ kho.
+  Không tiêm giao diện `CompanionLookup` vào luật như F42 contracts/companion-router.md mục 6 đang viết.
+- `PolicyVerdict` không có chỗ cho danh sách mã chặn `blocking` của POL-022 (F43 contracts/activation-and-approval.md
+  mục 2). Danh sách nằm ở `LocaleActivation` và bản ghi `LOCALE:*` của F43; luật trả một kết luận. Kết quả
+  `HOI_NGUOI` của POL-022 đi theo luồng duyệt của F43 (một `quan_tri_trien_khai` khác người đề nghị), không vào hàng
+  chờ của người chỉ huy (T043).
 - Sổ ở `docs/POLICY.md` hiện ghi số trống kế tiếp là POL-012; T051 chép bảng này vào đó.
 
 ## Hành vi theo chế độ vận hành
