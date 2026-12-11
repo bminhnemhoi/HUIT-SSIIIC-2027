@@ -5,6 +5,8 @@ AC-F25-04, AC-F25-05, AC-F25-08. Mô hình cục bộ giả: OllamaClient thật
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import httpx
 import pytest
 
@@ -137,7 +139,7 @@ def test_root_and_four_steps_in_order(span_sink, monkeypatch):
     )
     assert [s.name for s in steps] == ["Trích xuất", "Gộp", "Xếp mức", "Phản hồi"]
     assert [dict(s.attributes or {})["cuunan.node"] for s in steps] == ["extract", "fuse", "triage", "notify"]
-    for earlier, later in zip(steps, steps[1:], strict=False):
+    for earlier, later in pairwise(steps):
         assert earlier.end_time <= later.start_time
     attrs = dict(root.attributes or {})
     assert attrs["cuunan.channel"] == "web"
