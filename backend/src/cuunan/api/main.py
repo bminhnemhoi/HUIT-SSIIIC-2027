@@ -308,7 +308,7 @@ def incidents(
 @app.get("/api/incidents/{incident_id}")
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
     with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
-        view = incident_view(center.incident(incident_id), detail=True)
+        view = incident_view(center.incident(incident_id), detail=True, messages=center.store.messages)
         view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
         view["pending_review"] = incident_id in center.pending_reviews()
         return view

@@ -143,6 +143,10 @@ export interface IncidentRequest {
   source: ResultSource;
   model_version: string;
   has_contact: boolean;
+  /** F05: tin từ máy chủ bot hay cổng SMS giả lập; hiện nhãn "mô phỏng". */
+  simulated: boolean;
+  /** F05: tin có tệp thoại đính kèm (chuyển F20 khi kênh thoại đã duyệt). */
+  has_voice: boolean;
 }
 
 export interface LedgerEntry {

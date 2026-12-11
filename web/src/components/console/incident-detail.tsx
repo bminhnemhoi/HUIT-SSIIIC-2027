@@ -1,7 +1,16 @@
 "use client";
 
 import { cn } from "cn";
-import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
+import {
+  BotIcon,
+  CogIcon,
+  MapPinOffIcon,
+  MapPinXIcon,
+  MicIcon,
+  PhoneIcon,
+  TriangleAlertIcon,
+  UserRoundCheckIcon,
+} from "lucide-react";
 import { isOutOfArea } from "@/components/map/geo";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
@@ -252,6 +261,11 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                     <span className="font-semibold">{CHANNEL_VI[r.channel] ?? r.channel}</span>
                     <span className="text-ink-soft">{SENDER_VI[r.sender_kind] ?? r.sender_kind}</span>
                     <SourceLabel source={r.source} />
+                    {r.simulated && (
+                      <Chip tone="warn" title="Tin từ máy chủ bot hoặc cổng SMS giả lập, không phải người dân thật">
+                        mô phỏng
+                      </Chip>
+                    )}
                     <time className="ml-auto text-xs text-ink-soft">{fmtDateTime(r.received_at)}</time>
                   </div>
                   <p className="mt-0.5 text-ink">
@@ -270,6 +284,11 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                     {r.says_already_safe && (
                       <Chip tone="danger">
                         <TriangleAlertIcon className="size-3" aria-hidden /> báo đã an toàn
+                      </Chip>
+                    )}
+                    {r.has_voice && (
+                      <Chip tone="info">
+                        <MicIcon className="size-3" aria-hidden /> có đính kèm thoại
                       </Chip>
                     )}
                     <Chip tone="quiet">

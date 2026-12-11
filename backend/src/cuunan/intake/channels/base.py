@@ -138,6 +138,7 @@ class ChannelGateway:
             reported_location=update.pinned_location,
             idempotency_key=key,
             attachments=[a.ref for a in stored],
+            simulated=adapter.simulated,
         )
         if duplicate:
             return receipt  # đã nhận và đã trả lời ở lần trước

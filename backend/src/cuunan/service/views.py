@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from cuunan.domain.enums import LocationResolution
-from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.domain.models import DispatchPlan, Incident, Location, RawMessage
 
 # F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
 # bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
@@ -22,7 +23,18 @@ def is_precise(loc: Location) -> bool:
     )
 
 
-def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
+def message_flags(report_id: str, messages: Mapping[str, RawMessage] | None) -> dict[str, bool]:
+    """F05 T030, T032: tin đến từ bản giả lập (nhãn "mô phỏng") và có đính kèm thoại không."""
+    msg = messages.get(report_id) if messages is not None else None
+    return {
+        "simulated": msg.simulated if msg is not None else False,
+        "has_voice": msg is not None and any(a.startswith("voice:") for a in msg.attachments),
+    }
+
+
+def incident_view(
+    i: Incident, *, detail: bool = False, messages: Mapping[str, RawMessage] | None = None
+) -> dict[str, Any]:
     t = i.triage
     loc = i.location
     view: dict[str, Any] = {
@@ -82,6 +94,7 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
                 "source": r.source.value,
                 "model_version": r.model_version,
                 "has_contact": r.contact_ref is not None,
+                **message_flags(r.report_id, messages),
             }
             for r in i.requests
         ]
