@@ -18,7 +18,7 @@ PRIVATE_PATTERNS = {
     "khoa_lien_he": re.compile(r"pii://\S+"),
 }
 # Mã nội bộ do hệ thống sinh, không phải dữ liệu cá nhân (tracing.py giữ nguyên các mã này).
-_GENERATED = re.compile(r"(?:msg|inc)-[0-9a-f]{10}")
+_GENERATED = re.compile(r"(?:msg|inc|plan)-[0-9a-f]{10}")
 
 
 def find_private(value: str) -> list[str]:
