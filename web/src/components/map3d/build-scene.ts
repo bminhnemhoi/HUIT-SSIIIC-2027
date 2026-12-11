@@ -24,6 +24,7 @@ import {
 import type { AreaKind } from "./classify";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { PALETTE_3D } from "./palette";
+import { QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { REVEAL_GROW_S, revealDelay, revealProgress } from "./reveal";
 
 /** Ngân sách khởi điểm (sẽ đo trên máy demo): mỗi lớp một lần vẽ, tổng dưới 150 nghìn tam giác. */
@@ -43,6 +44,8 @@ export type BuildOptions = {
   groundY?: Elevation;
   /** Mặt đất thấy được (DSM) cho ruộng; mặc định cao hơn nền 0,2 m để không chìm hay chớp với địa hình. */
   surfaceY?: Elevation;
+  /** 0 đầy đủ, 1 vừa, 2 nhẹ (xem quality.ts); mặc định 0. */
+  quality?: QualityLevel;
 };
 
 export type BuiltScene = {
@@ -203,6 +206,10 @@ const CROWN_TONES: Record<AreaKind, string[]> = {
   rungnui: [PALETTE_3D.rung, PALETTE_3D.rung_toi, PALETTE_3D.rung, PALETTE_3D.cay_thap],
 };
 const FIELD_TONES = [PALETTE_3D.lua, PALETTE_3D.lua, PALETTE_3D.ca_phe, PALETTE_3D.dat_ruong];
+/** Cây trồng của thửa thứ `i` (ổn định theo chỉ số), dùng chung cho màu thửa và lớp luống cà phê. */
+const fieldTone = (i: number) => FIELD_TONES[Math.floor(hashUnit(i * 13) * FIELD_TONES.length)];
+/** Luống cà phê: hàng cách 3 m, cây cách 2,6 m, chừa mép thửa 1,5 m; bụi rộng 2 m, cao 1,7 m. */
+const COFFEE = { rowM: 3, stepM: 2.6, marginM: 1.5, w: 2, h: 1.7 };
 const GROUND_TONE: Record<AreaKind, string> = {
   dothi_dong: PALETTE_3D.dat_thap,
   dancu_thua: PALETTE_3D.dat_thap,
@@ -258,7 +265,7 @@ const LAYERS: Layer[] = [
     geometry: unitFlat,
     motion: "spread",
     shape: (o) => ({ sx: o.w, sy: 1, sz: o.d, lift: 0 }),
-    color: (_o, i) => tint(FIELD_TONES[Math.floor(hashUnit(i * 13) * FIELD_TONES.length)], 0.05, i),
+    color: (_o, i) => tint(fieldTone(i), 0.05, i),
   },
 ];
 
@@ -280,7 +287,8 @@ function place(placer: Object3D, inst: Instance, motion: Motion, p: number) {
  * Dựng cảnh thành các `InstancedMesh` (một lần vẽ cho mỗi loại) cùng đĩa nền mờ rìa và bóng mềm dưới khối. Không dùng
  * WebGL ở đây nên chạy và kiểm thử được trong Node; lớp bản đồ chỉ việc thêm `group` vào cảnh three.js.
  */
-export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions = {}): BuiltScene {
+export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }: BuildOptions = {}): BuiltScene {
+  const level = QUALITY_LEVELS[quality];
   const group = new Group();
   const meshes: InstancedMesh[] = [];
   const geometries = new Set<BufferGeometry>();
@@ -314,8 +322,14 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
     return mesh;
   };
 
+  // Mức chất lượng thấp tỉa bớt cây mô phỏng (theo băm ổn định); nhà và mọi đối tượng từ dữ liệu thật luôn giữ.
+  const kept = scene.objects
+    .map((o, idx) => ({ o, idx }))
+    .filter(({ o, idx }) => !(o.type === "cay" && o.simulated && hashUnit(idx * 31 + 5) >= level.treeKeep));
+  const extras: Object3D[] = [];
+
   for (const layer of LAYERS) {
-    const picked = scene.objects.map((o, idx) => ({ o, idx })).filter(({ o }) => layer.types.includes(o.type));
+    const picked = kept.filter(({ o }) => layer.types.includes(o.type));
     if (picked.length === 0) continue;
     const flat = layer.motion === "spread";
     const instances = picked.map(({ o, idx }) => ({
@@ -329,16 +343,49 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
     const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, flatShading: layer.flatShading ?? false });
     applyRimFade(material, rimColor);
     const colors = picked.map(({ o }, i) => layer.color(o, i, scene.kind));
+    // Thửa cà phê có luống thì nền thửa là đất giữa các hàng; không vẽ luống (mức nhẹ) thì giữ màu xanh cà phê.
+    if (layer.key === "ruong" && level.coffeeRows)
+      picked.forEach((_f, i) => {
+        if (fieldTone(i) === PALETTE_3D.ca_phe) colors[i] = tint(PALETTE_3D.dat_ruong, 0.04, i).multiplyScalar(0.9);
+      });
     meshes.push(addInstanced(layer.key, layer.geometry(), material, layer.motion, instances, colors));
+
+    // Luống cà phê, đặc trưng nông thôn Đắk Lắk: bụi tròn xếp hàng trên thửa cà phê, mọc ngay sau khi thửa trải ra.
+    if (layer.key === "ruong" && level.coffeeRows) {
+      const bushes: Instance[] = [];
+      picked.forEach(({ o, idx }, i) => {
+        if (fieldTone(i) !== PALETTE_3D.ca_phe) return;
+        const [c, s] = [Math.cos(o.rotY), Math.sin(o.rotY)];
+        const base = instances[i].y;
+        for (let v = -o.d / 2 + COFFEE.marginM; v <= o.d / 2 - COFFEE.marginM; v += COFFEE.rowM)
+          for (let u = -o.w / 2 + COFFEE.marginM; u <= o.w / 2 - COFFEE.marginM; u += COFFEE.stepM)
+            bushes.push({
+              x: o.x + u * c + v * s,
+              y: base,
+              z: o.z - u * s + v * c,
+              rotY: o.rotY,
+              sx: COFFEE.w,
+              sy: COFFEE.h,
+              sz: COFFEE.w,
+              lift: 0,
+              delay: delays[idx] + 0.08,
+            });
+      });
+      if (bushes.length > 0) {
+        const bushMaterial = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, flatShading: true });
+        applyRimFade(bushMaterial, rimColor);
+        const colors = bushes.map((_b, k) => tint(PALETTE_3D.ca_phe, 0.08, k));
+        extras.push(addInstanced("ca_phe", unitCrown(), bushMaterial, "grow", bushes, colors));
+      }
+    }
   }
 
   // Bóng mềm dưới nhà và cây (bóng "nướng sẵn", không bật shadow map): một lần vẽ, rẻ mà cho khối cảm giác đứng trên đất.
-  const casters = scene.objects.map((o, idx) => ({ o, idx })).filter(({ o }) => o.type !== "thua_ruong");
+  const casters = level.shadows ? kept.filter(({ o }) => o.type !== "thua_ruong") : [];
   // Có ruộng thì bóng phải nằm trên mặt ruộng (ruộng đục, vẽ trước, sẽ che bóng nằm dưới nó qua phép thử độ sâu).
   const hasFields = scene.objects.some((o) => o.type === "thua_ruong");
   const shadowBase = (x: number, z: number) =>
     hasFields ? Math.max(at(groundY, x, z), at(surfaceY ?? groundY, x, z) + FIELD_LIFT_M) : at(groundY, x, z);
-  const extras: Object3D[] = [];
   if (casters.length > 0) {
     const shadowMap = alphaTexture((u, v) => 1 - smoothstep(0.35, 1, (u ** 4 + v ** 4) ** 0.25));
     textures.add(shadowMap);

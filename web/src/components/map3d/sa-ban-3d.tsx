@@ -17,6 +17,7 @@ import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./c
 import { confidenceVi, describeSaBan, realShareVi } from "./describe";
 import { generateScene, hashSeed, type Scene } from "./generate";
 import { createSaBanLayer, SA_BAN_LAYER_ID, type SaBanLayer } from "./sa-ban-layer";
+import { nextQuality, QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { type GeoFeature, sampleArea } from "./sample";
 
 /** Kiểu dùng tạm khi dữ liệu quá ít để nhận diện: ít gây hiểu lầm nhất, và bảng ghi rõ "chưa đủ dữ liệu". */
@@ -30,7 +31,17 @@ const IDLE_TIMEOUT_MS = 1200;
 export type SaBanState =
   | { status: "tat" }
   | { status: "dang_bay"; center: [number, number] }
-  | { status: "san_sang"; center: [number, number]; auto: AreaResult; scene: Scene; override: boolean; description: string };
+  | {
+      status: "san_sang";
+      center: [number, number];
+      auto: AreaResult;
+      scene: Scene;
+      override: boolean;
+      description: string;
+      quality: QualityLevel;
+      /** Máy không vẽ được 3D: bảng hiện câu mô tả thay cho cảnh. */
+      textOnly: boolean;
+    };
 
 export type SaBanOptions = {
   /** Nguồn vector của tệp nền (Protomaps) để lấy nhà và vùng đất; không có thì toàn cảnh là mô phỏng. */
@@ -52,13 +63,30 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const layerRef = useRef<SaBanLayer | null>(null);
   const tokenRef = useRef(0);
   const timersRef = useRef<number[]>([]);
+  const qualityRef = useRef<QualityLevel>(0);
+  const textOnlyRef = useRef(false);
+  const lastRef = useRef<{ center: [number, number]; kind: AreaKind | null } | null>(null);
+  const rerenderRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!map || !lib) return;
     // Giữ chính đối tượng ref (không phải giá trị) để lúc dọn dẹp vô hiệu hóa mọi chuyến bay đang chờ.
     const token = tokenRef;
     const timers = timersRef;
-    const layer = createSaBanLayer(lib.MercatorCoordinate);
+    const layer = createSaBanLayer(lib.MercatorCoordinate, {
+      // Hoạt cảnh chạy chậm hơn 30 khung/giây thì hạ một mức và dựng lại cảnh đang xem ngay (không chạy lại hoạt cảnh).
+      onRevealFrames: (frameMs) => {
+        const next = nextQuality(qualityRef.current, frameMs);
+        if (next === qualityRef.current) return;
+        qualityRef.current = next;
+        // Gọi từ trong khung vẽ của MapLibre: lùi sang sau khung, không thay cảnh giữa lúc đang vẽ.
+        timers.current.push(window.setTimeout(() => rerenderRef.current?.(), 0));
+      },
+      onError: () => {
+        textOnlyRef.current = true;
+        timers.current.push(window.setTimeout(() => rerenderRef.current?.(), 0));
+      },
+    });
     // `isStyleLoaded()` còn chờ cả nguồn dữ liệu nạp xong, và sự kiện "load" có thể đã qua: cứ thử gắn ngay. Lớp tùy
     // biến cũng bị bỏ khi bản đồ đổi kiểu (`setStyle`), nên mỗi lần "styledata" đều gắn lại nếu thiếu; cảnh đang hiện
     // vẫn giữ trong lớp và được vẽ lại.
@@ -101,12 +129,32 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
       const auto = classifyArea(features);
       const kind = kindOverride ?? auto.kind ?? FALLBACK_KIND;
       const scene = generateScene({ kind, seed: hashSeed(center[1], center[0]), real });
-      layer.show({ center, built: buildScene(scene), animate: animate && !prefersReducedMotion() });
+      const quality = qualityRef.current;
+      const textOnly = textOnlyRef.current;
+      if (textOnly) layer.clear();
+      else layer.show({ center, built: buildScene(scene, { quality }), animate: animate && !prefersReducedMotion() });
+      lastRef.current = { center, kind: kindOverride };
       const override = kindOverride !== null;
-      setState({ status: "san_sang", center, auto, scene, override, description: describeSaBan({ center, scene, auto, override }) });
+      setState({
+        status: "san_sang",
+        center,
+        auto,
+        scene,
+        override,
+        description: describeSaBan({ center, scene, auto, override }),
+        quality,
+        textOnly,
+      });
     },
     [map, sourceId],
   );
+
+  useEffect(() => {
+    rerenderRef.current = () => {
+      const last = lastRef.current;
+      if (last) render(last.center, last.kind, false);
+    };
+  }, [render]);
 
   const open = useCallback(
     (center: [number, number]) => {
@@ -154,6 +202,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
 
   const close = useCallback(() => {
     tokenRef.current++;
+    lastRef.current = null;
     layerRef.current?.clear();
     setState({ status: "tat" });
     map?.easeTo({ pitch: 0, bearing: 0, duration: prefersReducedMotion() ? 0 : FLIGHT_MS });
@@ -261,6 +310,17 @@ export function SaBanPanel({
             </div>
           </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
+          {ready.quality > 0 && !ready.textOnly && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Chất lượng {QUALITY_LEVELS[ready.quality].label}: tự giảm chi tiết để máy chạy mượt.
+            </p>
+          )}
+          {ready.textOnly && (
+            <div className="mt-3 rounded-lg bg-muted p-2 text-xs leading-relaxed">
+              <p className="font-medium">Máy này không vẽ được 3D; đang hiện mô tả bằng chữ.</p>
+              <p className="mt-1 text-muted-foreground">{ready.description}</p>
+            </div>
+          )}
         </>
       )}
       <p className="sr-only" aria-live="polite">

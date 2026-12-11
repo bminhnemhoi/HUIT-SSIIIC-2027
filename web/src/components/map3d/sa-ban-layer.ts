@@ -15,9 +15,18 @@ export type SaBanLayer = CustomLayerInterface & {
 
 export const SA_BAN_LAYER_ID = "sa-ban-3d";
 
-export function createSaBanLayer(mercator: typeof import("maplibre-gl").MercatorCoordinate): SaBanLayer {
+export type SaBanLayerHooks = {
+  /** Thời gian từng khung (ms) trong lúc hoạt cảnh, gửi một lần khi hoạt cảnh xong; dùng để tự hạ mức chất lượng. */
+  onRevealFrames?: (frameMs: number[]) => void;
+  /** Không tạo được bộ vẽ three.js trên ngữ cảnh của bản đồ: giao diện chuyển sang mô tả bằng chữ. */
+  onError?: (error: unknown) => void;
+};
+
+export function createSaBanLayer(mercator: typeof import("maplibre-gl").MercatorCoordinate, hooks: SaBanLayerHooks = {}): SaBanLayer {
   let map: MLMap | null = null;
   let renderer: WebGLRenderer | null = null;
+  let frames: number[] = [];
+  let lastFrame = 0;
   const camera = new Camera();
   const scene = new Scene();
   const local = new Matrix4();
@@ -44,12 +53,26 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
     renderingMode: "3d",
     onAdd(m, gl) {
       map = m;
-      renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
-      renderer.autoClear = false;
+      try {
+        renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
+        renderer.autoClear = false;
+      } catch (error) {
+        renderer = null;
+        hooks.onError?.(error);
+      }
     },
     render(_gl, options: CustomRenderMethodInput) {
       if (!renderer || !current) return;
-      if (!current.done) current.done = current.built.reveal((performance.now() - current.start) / 1000);
+      const now = performance.now();
+      if (!current.done) {
+        if (lastFrame > 0) frames.push(now - lastFrame);
+        lastFrame = now;
+        current.done = current.built.reveal((now - current.start) / 1000);
+        if (current.done && frames.length > 0) {
+          hooks.onRevealFrames?.(frames);
+          frames = [];
+        }
+      }
       // Ma trận chiếu theo khuyến nghị của MapLibre 5+ (`defaultProjectionData.mainMatrix`), nhân ma trận mô hình mét → Mercator.
       mvp.fromArray(options.defaultProjectionData.mainMatrix as unknown as number[]);
       camera.projectionMatrix.multiplyMatrices(mvp, local);
@@ -78,6 +101,8 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       else built.finishReveal();
       scene.add(built.group);
       current = { built, start: performance.now(), done: !animate };
+      frames = [];
+      lastFrame = 0;
       map?.triggerRepaint();
     },
     clear,
