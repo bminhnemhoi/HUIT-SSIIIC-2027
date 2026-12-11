@@ -166,7 +166,7 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 
 ### Cài đặt
 
-- [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0 — Cập nhật 11/12 (Hiếu Nguyễn): hồ sơ Langfuse, Valkey và SeaweedFS đã qua docker compose config -q; còn thử nhận vết OTLP trên máy có Docker. PR #89, chưa gộp.
+- [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0 — Cập nhật 11/12 (Hiếu Nguyễn): hồ sơ Langfuse, Valkey và SeaweedFS đã qua docker compose config -q; còn thử nhận vết OTLP trên máy có Docker. PR #89, chưa gộp.. Cập nhật 11/12 (Hiếu Nguyễn): đã thử nhận vết OTLP trên máy Docker (VirtualBox, 2 vCPU, 3,8 GiB RAM) ngày 11/12: 20 tin, 20 vết, 100 span, 0 rơi. Sửa SeaweedFS không tạo được ổ khi đĩa trống dưới khoảng 210 GB (ổ 256 MB, tối đa 40 ổ), thêm biến CUUNAN_OBS_INIT_* tạo sẵn khóa. RAM hồ sơ khoảng 1,9 GiB khi không chạy mô hình.
 - [ ] T063 [US6] [GĐ1] [Vai B] [~2h] Job pilot-db dựng PostGIS tạm có pgvector, mật khẩu sinh ngẫu nhiên trong job, chạy kiểm thử lược đồ — .github/workflows/ci.yml — DoD: T061 chạy (không bỏ qua) và xanh trong CI; actionlint 0 lỗi — Cập nhật 11/12 (Hiếu Nguyễn): job pilot-db dùng ảnh thí điểm, CSDL tạm và mật khẩu sinh lúc chạy; actionlint sạch. PR #89, chưa gộp.
 
 ---
