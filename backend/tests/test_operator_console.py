@@ -1,103 +1,167 @@
-"""F12 — Bàn trực xã, phần máy chủ GĐ1 (``specs/012-operator-console``): chào phiên SSE và danh mục xã có tên cũ.
-
-Kiểm thử hàng rà soát hộ ở ``test_household_review.py``, chuyển giao ở ``test_handoff.py``.
-"""
+"""F12 (bàn trực xã), phần máy chủ GĐ0: thứ tự hàng đợi, bộ đếm tin vào, bảng bằng chứng của chi tiết sự vụ."""
 
 from __future__ import annotations
-
-import threading
-from collections.abc import Iterator
-from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from tests.test_center_flow import MSG_A
-from tests.test_event_stream import SseEvent, read_stream
+from cuunan.domain.enums import LocationResolution, Priority
+from cuunan.domain.models import Incident, Location, TriageDecision
+from tests.conftest import T0
+from tests.test_center_flow import MSG_A, MSG_B
 
-NOW = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
+# Tin không dấu, có SĐT và tên cũ của xã (Hòa Thịnh, Tây Hòa, Phú Yên)
+MSG_PHONE = (
+    "Cuu voi nuoc len toi mai roi, nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, "
+    "co ba 85 tuoi nam liet. SDT 0900000123"
+)
+BABY = "cứu với nước lên nhanh quá có em bé 2 tháng"
 
 
 @pytest.fixture
-def client(settings, monkeypatch) -> Iterator[TestClient]:
+def client(settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
-    monkeypatch.setattr(api, "SSE_POLL_S", 0.02)
     with TestClient(api.app) as c:
         yield c
 
 
-# ------------------------------------------------------------------ T015: chào phiên SSE
-def test_event_stream_hello_has_boot_id(client):
-    """AC-F12-05: sự kiện đầu mỗi kết nối mang mã phiên máy chủ và số thứ tự cuối, khớp ``/health``."""
-    client.post("/api/messages", json={"text": MSG_A})
-    health = client.get("/health").json()
-    got = read_stream(client, "/api/events", lambda ev: len(ev) >= 1)
-    hello = got[0]
-    assert hello["event"] == "stream.hello"
-    assert "id" not in hello
-    assert hello["data"] == {"boot_id": health["boot_id"], "last_seq": health["last_seq"]}
-    assert health["last_seq"] >= 1
+def _incident(
+    cat: Priority | None, urgency: float = 50, credibility: float = 0.5, name: str = "x"
+) -> Incident:
+    inc = Incident(
+        report_ids=[f"m-{name}"],
+        location=Location(lat=12.89, lon=109.25, resolution=LocationResolution.TOA_DO, confidence=0.9),
+        first_reported_at=T0,
+        last_update_at=T0,
+        credibility=credibility,
+        ticket_code=name.upper(),
+    )
+    if cat is not None:
+        inc.triage = TriageDecision(
+            incident_id=inc.incident_id,
+            urgency=urgency,
+            credibility=credibility,
+            actionability=0.6,
+            criteria={},
+            category=cat,
+            abstained=cat == Priority.CHO_NGUOI_DUYET,
+            rule_hits=["R_TINH_MANG_X"] if cat == Priority.P1 else [],
+            rationale_vi="x",
+            evidence_ids=["e"],
+            ruleset_version="r",
+            model_version="m",
+        )
+    return inc
 
 
-def test_first_connection_without_since_does_not_replay_history(client):
-    """Kết nối không có ``since`` bắt đầu từ số cuối: chỉ nhận sự kiện xảy ra SAU lúc nối, không phát lại lịch sử."""
-    client.post("/api/messages", json={"text": MSG_A})
-    last = client.get("/health").json()["last_seq"]
-    fired = threading.Event()
-
-    def until(ev: list[SseEvent]) -> bool:
-        if not fired.is_set() and ev:  # đã có hello: phát một sự kiện mới
-            fired.set()
-            api.app.state.center.store.emit("incident.upserted", NOW, {"moi": True})
-        return any(e["event"] == "incident.upserted" for e in ev)
-
-    got = read_stream(client, "/api/events", until)
-    assert got[0]["event"] == "stream.hello"
-    assert got[0]["data"]["last_seq"] == last
-    assert "stream.reset" not in [e["event"] for e in got]
-    assert [(int(e["id"]), e["data"]) for e in got[1:]] == [(last + 1, {"moi": True})]  # không có lịch sử
+# ------------------------------------------------------------------ T011: thứ tự hàng đợi (khóa hành vi)
+def test_queue_order_priority_then_urgency(center):
+    rows = [
+        _incident(None, name="unrated"),
+        _incident(Priority.P3, 90, name="p3"),
+        _incident(Priority.P2, 40, name="p2-low"),
+        _incident(Priority.P2, 70, name="p2-high"),
+        _incident(Priority.CHO_NGUOI_DUYET, 30, name="review"),
+        _incident(Priority.P1, 20, name="p1-low"),
+        _incident(Priority.P1, 80, name="p1-high"),
+    ]
+    for r in rows:
+        center.store.incidents[r.incident_id] = r
+    order = [q["ticket_code"] for q in center.queue()]
+    assert order == ["P1-HIGH", "P1-LOW", "REVIEW", "P2-HIGH", "P2-LOW", "P3", "UNRATED"]
 
 
-def test_explicit_since_zero_still_replays_the_buffer(client):
-    """Khóa hành vi của hợp đồng C1: ``since=0`` tường minh là "chưa có gì", nhận cả bộ đệm."""
-    client.post("/api/messages", json={"text": MSG_A})
-    got = read_stream(client, "/api/events?since=0", lambda ev: len(ev) >= 2)
-    assert [e["event"] for e in got][:2] == ["stream.hello", "incident.upserted"]
-    assert got[1]["id"] == "1"
+def test_low_credibility_p1_stays_above_p2(center):
+    p2 = _incident(Priority.P2, 95, credibility=0.9, name="p2")
+    p1 = _incident(Priority.P1, 10, credibility=0.2, name="p1")
+    for r in (p2, p1):
+        center.store.incidents[r.incident_id] = r
+    assert [q["ticket_code"] for q in center.queue()] == ["P1", "P2"]
 
 
-# ------------------------------------------------------------------ T040: danh mục xã có tên cũ
-def test_communes_list_maps_old_names(client):
-    """AC-F12-17: mỗi xã mới kèm các tên cũ đã gộp; tìm "hoa thinh" ra xã mới tương ứng."""
-    r = client.get("/api/reference/communes", params={"q": "hoa thinh"})
-    assert r.status_code == 200
-    rows = r.json()
-    assert rows, "tìm 'hoa thinh' phải ra ít nhất một xã"
-    hit = next(c for c in rows if c["name"] == "Xã Hòa Thịnh")
-    assert set(hit) == {"commune_code", "name", "province", "old_names"}
-    assert hit["province"] == "Tỉnh Đắk Lắk"
-    assert "Hòa Thịnh" in hit["old_names"]
-    assert hit["commune_code"].isdigit()
+# ------------------------------------------------------------------ T013: /health đếm tin vào
+def test_health_counts_messages_and_incidents(client):
+    for text in (MSG_A, MSG_B, BABY):
+        assert client.post("/api/messages", json={"text": text, "channel": "zalo"}).status_code == 201
+    h = client.get("/health").json()
+    assert h["messages"] == 3
+    assert h["incidents"] == 2
 
 
-def test_communes_list_without_query_is_the_whole_catalog_sorted(client):
-    rows = client.get("/api/reference/communes").json()
-    assert len(rows) > 50
-    assert len({c["commune_code"] for c in rows}) == len(rows)  # mỗi xã mới đúng một dòng
-    assert [c["name"] for c in rows] == sorted(c["name"] for c in rows)
-    assert all(isinstance(c["old_names"], list) for c in rows)
+def test_health_messages_starts_at_zero(client):
+    assert client.get("/health").json()["messages"] == 0
 
 
-def test_communes_search_matches_an_old_name_of_a_merged_commune(client):
-    """Xã mới gộp từ nhiều xã cũ: gõ tên một xã cũ ra xã mới đã gộp nó, không cần gõ tên mới."""
-    rows = client.get("/api/reference/communes").json()
-    merged = next(c for c in rows if len(c["old_names"]) >= 2)
-    old = next(n for n in merged["old_names"] if n not in merged["name"])
-    found = client.get("/api/reference/communes", params={"q": old}).json()
-    assert merged["commune_code"] in {c["commune_code"] for c in found}
+# ------------------------------------------------------------------ T024: bảng bằng chứng
+def _post(client, text: str = MSG_PHONE) -> str:
+    r = client.post("/api/messages", json={"text": text, "channel": "zalo"})
+    assert r.status_code == 201
+    return r.json()["incident_id"]
 
 
-def test_communes_search_with_no_match_is_empty_not_an_error(client):
-    r = client.get("/api/reference/communes", params={"q": "khong co xa nay"})
-    assert (r.status_code, r.json()) == (200, [])
+def test_detail_has_masked_original_text(client):
+    iid = _post(client)
+    d = client.get(f"/api/incidents/{iid}")
+    assert "0900000123" not in d.text
+    reqs = d.json()["requests"]
+    assert reqs
+    for r in reqs:
+        assert "[SĐT]" in r["text"]
+        assert "Hoa Thinh" in r["text"]  # tên cũ người dân dùng còn nguyên để hiện ở bảng bằng chứng
+        assert "0900000123" not in r["text"]
+
+
+def test_detail_text_stays_masked_even_if_the_store_holds_a_raw_phone(client):
+    """Lớp phòng thủ thứ hai: kho tin lỡ chứa số thô thì chi tiết vẫn che."""
+    iid = _post(client)
+    center = api.app.state.center
+    for m in center.store.messages.values():
+        object.__setattr__(m, "text", m.text.replace("[SĐT]", "0900000123"))
+        assert "0900000123" in m.text
+    d = client.get(f"/api/incidents/{iid}")
+    assert "0900000123" not in d.text
+    assert "[SĐT]" in d.json()["requests"][0]["text"]
+
+
+def test_detail_marks_cited_evidence(client):
+    iid = _post(client)
+    d = client.get(f"/api/incidents/{iid}").json()
+    center = api.app.state.center
+    t = center.incident(iid).triage
+    assert t is not None
+    assert d["evidence_ids"] == t.evidence_ids
+    assert d["evidence_ids"]
+    assert d["ruleset_version"] == t.ruleset_version
+    assert d["model_version"] == t.model_version
+
+
+def test_detail_text_missing_from_store_is_empty(client):
+    iid = _post(client)
+    api.app.state.center.store.messages.clear()
+    d = client.get(f"/api/incidents/{iid}").json()
+    assert all(r["text"] == "" for r in d["requests"])
+
+
+def test_list_and_stream_rows_have_no_message_text(client):
+    _post(client)
+    rows = client.get("/api/incidents").json()
+    assert rows
+    assert all("requests" not in r and "evidence_ids" not in r for r in rows)
+    assert "Hoa Thinh" not in client.get("/api/incidents").text
+    center = api.app.state.center
+    emitted = [e.data for e in center.store.events_since(0)]  # sự kiện đẩy cũng không mang văn bản tin
+    assert emitted
+    assert all("Hoa Thinh" not in str(d) for d in emitted)
+
+
+def test_detail_without_triage_has_null_decision_fields(center):
+    inc = _incident(None, name="raw")
+    center.store.incidents[inc.incident_id] = inc
+    from cuunan.service.console_detail import enrich_detail
+    from cuunan.service.views import incident_view
+
+    d = enrich_detail(incident_view(inc, detail=True), inc, center.store.messages)
+    assert d["evidence_ids"] == []
+    assert d["ruleset_version"] is None
+    assert d["model_version"] is None

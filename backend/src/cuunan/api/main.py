@@ -49,6 +49,7 @@ from cuunan.service.center import (
     PlanDecision,
     ReviewDecision,
 )
+from cuunan.service.console_detail import enrich_detail
 from cuunan.service.views import incident_view, plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
@@ -210,6 +211,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "llm_provider": center.llm_provider,
         "llm_cache_entries": len(center.cache),
         "incidents": len(center.store.incidents),
+        "messages": len(center.store.messages),  # mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018)
         "teams": len(center.store.teams),
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
@@ -278,7 +280,8 @@ def incidents(
 @app.get("/api/incidents/{incident_id}")
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
     with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
-        view = incident_view(center.incident(incident_id), detail=True)
+        inc = center.incident(incident_id)
+        view = enrich_detail(incident_view(inc, detail=True), inc, center.store.messages)
         view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
         view["pending_review"] = incident_id in center.pending_reviews()
         return view
