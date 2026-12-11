@@ -14,6 +14,13 @@
 @theme inline {
   /* Nút gọi 112: đỏ đậm cố định cả hai chế độ, chữ trắng tương phản 6.9:1 (F41 token emergency). */
   --color-emergency: #a8231b;
+  /* Cấp độ rủi ro thiên tai theo QĐ 18/2021: 1 xanh dương nhạt, 2 vàng nhạt, 3 da cam, 4 đỏ, 5 tím.
+     Cấp 4 ngả đỏ thẫm để tách khỏi đỏ P1 (#e0574f). */
+  --color-risk-1: #6f9fd0;
+  --color-risk-2: #d6c16a;
+  --color-risk-3: #d4843a;
+  --color-risk-4: #b02e4c;
+  --color-risk-5: #7d4596;
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
   --font-display: "Lora", Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -429,6 +436,19 @@
   to {
     transform: scale(1);
     opacity: 1;
+  }
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fill-in {
+  from {
+    fill-opacity: 0;
   }
 }
 @keyframes sheen {
