@@ -392,3 +392,45 @@ def test_newborn_roof_night_is_p1_with_six_criteria(center):
     assert any(h.startswith("R_TINH_MANG_") for h in inc.triage.rule_hits)
     assert set(inc.triage.criteria) == {"L", "V", "W", "R", "N", "I"}
     assert all(0.0 <= v <= 1.0 for v in inc.triage.criteria.values())
+
+
+# F11 T005 (công bằng có dấu, không dấu): cùng một tin viết có dấu hay không dấu phải cho cùng U, cùng mức, cùng
+# luật trúng. Mỗi tin chạy trên một bộ điều phối riêng, cùng đồng hồ kịch bản, để hai tin không gộp vào nhau.
+# Hai bản của một cặp chỉ khác dấu; từ viết tắt ("ko", "dc", "vs", "r") giữ nguyên ở cả hai bản.
+DIACRITIC_PAIRS = [
+    (  # ca 01 của eval/cases/tiep-nhan.yaml
+        "Cứu với!!! Nước lên tới mái rồi, cả nhà 4 người đang trên nóc nhà ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa."
+        " Có cháu bé 3 tháng tuổi.",
+        "Cuu voi!!! Nuoc len toi mai roi, ca nha 4 nguoi dang tren noc nha o thon Phu Thu, xa Hoa Dong, huyen Tay Hoa."
+        " Co chau be 3 thang tuoi.",
+    ),
+    (  # ca 02
+        "cứu nhà tôi ở thôn 3 xã hòa đồng tây hòa, nước đang lên nhanh, bà tôi 80 tuổi liệt giường ko đi đc",
+        "cuu nha toi o thon 3 xa hoa dong tay hoa, nuoc dang len nhanh, ba toi 80 tuoi liet giuong ko di dc",
+    ),
+    (  # ca 03
+        "mn ơi giúp e vs, nhà e ở hòa thịnh nc ngập tới ngực r, e bé 2 tháng tuổi đang khóc",
+        "mn oi giup e vs, nha e o hoa thinh nc ngap toi nguc r, e be 2 thang tuoi dang khoc",
+    ),
+    (  # nước đang lên, có trẻ em
+        "Nước đang lên nhanh, nhà có 2 cháu nhỏ 4 tuổi và 6 tuổi, ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa",
+        "Nuoc dang len nhanh, nha co 2 chau nho 4 tuoi va 6 tuoi, o thon My Xuan xa Hoa Thinh huyen Tay Hoa",
+    ),
+]
+
+
+@pytest.mark.parametrize(("accented", "plain"), DIACRITIC_PAIRS, ids=["ca01", "ca02", "ca03", "tre-em"])
+def test_diacritics_do_not_change_urgency_or_category(settings, tmp_path, accented, plain):
+    from cuunan.service.center import CommandCenter
+    from tests.conftest import Clock
+
+    def decided(text: str, name: str):
+        s = settings.model_copy(update={"state_dir": tmp_path / name})
+        c = CommandCenter(s, use_configured_client=False, clock=Clock())
+        r = c.ingest(text, Channel.ZALO, phone="0900000405")
+        d = c.incident(r.incident_id).triage
+        assert d is not None
+        return d
+
+    a, p = decided(accented, "co-dau"), decided(plain, "khong-dau")
+    assert (a.urgency, a.category, sorted(a.rule_hits)) == (p.urgency, p.category, sorted(p.rule_hits))
