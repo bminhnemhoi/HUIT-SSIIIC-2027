@@ -66,7 +66,7 @@ ra ngoài kho; form cục bộ chạy khi không có mạng ngoài.
 ### Cài đặt
 
 - [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Sửa mẫu `TIEP_NHAN` thành "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại." — backend/src/cuunan/comms/templates.py — DoD: T005 xanh; backend/tests/policy/test_pol_002_citizen_template.py và test_center_flow.py vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (templates.py); đánh [x] khi #74 gộp
-- [ ] T010 [US1] [GĐ0] [Vai D] [~0.5h] Màn "Đã ghi nhận" của form hiện câu "Đã ghi nhận, chưa phải xác nhận cứu hộ" và dòng "Tin tự động. Khẩn cấp gọi 112."; tiêu đề không dùng chữ "yêu cầu cứu hộ" — web/src/components/citizen-portal.tsx — DoD: T008 xanh; `pnpm lint && pnpm typecheck` sạch
+- [ ] T010 [US1] [GĐ0] [Vai D] [~0.5h] Màn "Đã ghi nhận" của form hiện câu "Đã ghi nhận, chưa phải xác nhận cứu hộ" và dòng "Tin tự động. Khẩn cấp gọi 112."; tiêu đề không dùng chữ "yêu cầu cứu hộ" — web/src/components/citizen-portal.tsx — DoD: T008 xanh; `pnpm lint && pnpm typecheck` sạch Cập nhật 11/12 (Hiếu Nguyễn): giao diện từ #72 đã chuyển sang #74 (`2046c05`); Playwright T008, lint và typecheck đều đạt. Đánh [x] khi #74 gộp.
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập; quickstart.md bước 3 cho mã phiếu và câu chữ đúng.
 
