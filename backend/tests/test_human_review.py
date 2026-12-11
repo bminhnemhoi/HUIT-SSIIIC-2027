@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry
+from cuunan.domain.state_machine import SYSTEM, Actor, TransitionError
 from cuunan.policy import PolicyViolationError
 from cuunan.service import CommandCenter, ReviewDecision
 from cuunan.service.automation import AutomationStoppedError
@@ -482,3 +483,53 @@ def test_automation_api(api_client):
     assert r.json()["state"] == "DANG_CHAY"
     events = api_client.app.state.center.store.events_since(0)
     assert [e.data["state"] for e in events if e.kind == "automation"] == ["DA_DUNG", "DANG_CHAY"]
+
+
+# --- F13 GĐ1 US7 (AC-F13-24): lối ra của người cho sự vụ ESCALATED. ---------------------------------------------------
+def _escalated(center, commander) -> str:
+    a = center.ingest(MSG_A, Channel.ZALO)
+    center._walk(
+        center.incident(a.incident_id), [IncidentState.ESCALATED], commander, "đề nghị cấp trên hỗ trợ"
+    )
+    return a.incident_id
+
+
+def test_commander_returns_escalated_to_commune_queue(center, commander):
+    iid = _escalated(center, commander)
+    center.return_escalated(iid, "đội xã rảnh trở lại", commander)
+    assert center.incident(iid).state == IncidentState.TRIAGED
+    moved = _actions(center, iid, "STATE:ESCALATED->TRIAGED")
+    assert [(e.actor_kind, e.actor_id) for e in moved] == [(ActorKind.HUMAN, commander.actor_id)]
+    plan = center.propose_dispatch()
+    assert iid in {a["incident_id"] for a in plan["assignments"]}
+
+
+def test_escalated_safe_callback_resolves(center, commander, operator):
+    iid = _escalated(center, commander)
+    center.record_callback(iid, CallbackResult.DA_AN_TOAN, "người dân đã an toàn", operator)
+    assert center.incident(iid).state == IncidentState.RESOLVED
+
+
+def test_operator_cannot_return_escalated(center, commander, operator):
+    iid = _escalated(center, commander)
+    with pytest.raises(PermissionError):
+        center.return_escalated(iid, "thử", operator)
+    with pytest.raises(ValueError):
+        center.return_escalated(iid, "   ", commander)
+    with pytest.raises(TransitionError):
+        center._walk(center.incident(iid), [IncidentState.TRIAGED], SYSTEM, "hệ thống tự trả")
+    assert center.incident(iid).state == IncidentState.ESCALATED
+    assert not _actions(center, iid, "STATE:ESCALATED->TRIAGED")
+
+
+def test_return_escalated_api(api_client):
+    c = api_client.app.state.center
+    iid = api_client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    c._walk(
+        c.incident(iid), [IncidentState.ESCALATED], Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY), "x"
+    )
+    url = f"/api/incidents/{iid}/escalation/return"
+    assert api_client.post(url, json={"reason": "rảnh đội"}, headers=TRUC).status_code == 403
+    assert api_client.post(url, json={"reason": "  "}, headers=CHI_HUY).status_code in (403, 409, 422)
+    assert api_client.post(url, json={"reason": "rảnh đội"}, headers=CHI_HUY).status_code == 200
+    assert c.incident(iid).state == IncidentState.TRIAGED

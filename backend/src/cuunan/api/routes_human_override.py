@@ -35,3 +35,8 @@ def automation_stop(body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[
 @router.post("/api/automation/resume")
 def automation_resume(body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.automation.resume(body.reason, actor)
+
+
+@router.post("/api/incidents/{incident_id}/escalation/return")
+def escalation_return(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    return center.return_escalated(incident_id, body.reason, actor)
