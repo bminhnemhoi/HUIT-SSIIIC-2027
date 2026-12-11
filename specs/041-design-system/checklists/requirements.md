@@ -48,7 +48,7 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
   - Tự rà: đạt; đối chiếu data-model của F38 (PR #25) mục 2.2: `chua_ro`, `mat_lien_lac`, `o_lai_an_toan`, `da_so_tan`,
     `can_ho_tro`, `da_kiem_tra`.
 - [ ] CHK012 Thang điểm nguy cơ xã theo đúng ràng buộc của F22 (một sắc độ, không xanh lá, không chữ "an toàn") và không pha với
-  cấp độ rủi ro 0–5?
+  cấp độ rủi ro theo tỉnh (loại thiên tai, cấp 1–5)?
   - Tự rà: đạt sau khi sửa; bản đầu ghi "cấp độ rủi ro của F22 0–5" là sai vì F22 dùng điểm 0–1. Nay spec tách hai dòng hợp đồng
     và data-model.md mục 5 định nghĩa tệp cấp độ rủi ro theo tỉnh riêng cho atlas.
 - [ ] CHK013 Bốn lớp độ sâu dùng đúng tên của lớp vùng ngập và của F40?

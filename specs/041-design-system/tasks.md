@@ -262,7 +262,7 @@ Không có việc GĐ0: F41 thuộc GĐ1 theo quyết định ở #2; bàn trự
 
 ### GĐ1 (13/12 → 07/01)
 
-Tổng GĐ1 còn mở 131,25 giờ (78 việc; Vai D 92 giờ, Vai E 33,75 giờ, Vai B 3 giờ, Vai A 2,5 giờ). Nếu quá tải, cắt theo mục "Đường cắt
+Tổng GĐ1 còn mở 130,25 giờ (77 việc; Vai D 93 giờ, Vai E 34,75 giờ, Vai A 2,5 giờ). Nếu quá tải, cắt theo mục "Đường cắt
 GĐ1" ở cuối phần này.
 
 Tuần 1 (13–19/12): giấy phép atlas, phép thử, hướng hình thức, tệp token, lệnh dựng, bộ kiểm.
@@ -367,7 +367,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 
 ### Đường cắt GĐ1 (chờ D10)
 
-**Vì sao cần**: F41 là cỡ M ở danh mục (2–3 ngày-người), cỡ thực tế là L, còn GĐ1 của gói này là 131,25 giờ, riêng Vai D 92 giờ, dồn vào tuần 20–26/12 và
+**Vì sao cần**: F41 là cỡ M ở danh mục (2–3 ngày-người), cỡ thực tế là L, còn GĐ1 của gói này là 130,25 giờ, riêng Vai D 93 giờ, dồn vào tuần 20–26/12 và
 27/12–02/01 cùng lúc Vai D còn việc của nhiều spec khác. Mục này chia việc thành ba tầng để cắt khi D10 quyết. Các việc vẫn ghi
 `[GĐ1]` cho tới khi D10 quyết và có PR đổi nhãn.
 
@@ -385,7 +385,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 Không vào tầng 1: việc chỉ làm kiểm tự động phụ hoặc làm đẹp (luật khoảng cách, cỡ chữ, bo góc; hồi quy hình ảnh; trang mẫu), tài liệu
 `DESIGN.md` và bộ đồng bộ của nó, và atlas.
 
-**Tầng 1, bắt buộc, 73,25 giờ (41 việc; Vai D 53,5 giờ, Vai E 19,25 giờ, Vai A 0,5 giờ)**:
+**Tầng 1, bắt buộc, 74,75 giờ (42 việc; Vai D 54,5 giờ, Vai E 19,75 giờ, Vai A 0,5 giờ)**:
 
 | Nhóm | Việc | Giờ | Phục vụ |
 |---|---|---|---|
@@ -393,9 +393,9 @@ Không vào tầng 1: việc chỉ làm kiểm tự động phụ hoặc làm đ
 | Một nguồn cho màu | T015, T016, T018, T019, T022 | 7 | AC-F41-06, AC-F41-07 (D-COLOR) |
 | Màu mang nghĩa | T023, T024, T025, T026, T027, T028, T029, T030, T031 | 16,25 | F12, F13; AC-F41-02, AC-F41-10 đến AC-F41-13 |
 | Chữ đạt AA | T032 | 0,5 | AC-F41-01 |
-| Chủ đề tối và bản in | T040, T042, T043, T044, T045, T046, T047 | 15 | F12, F17; AC-F41-18 đến AC-F41-21 |
+| Chủ đề tối và bản in | T040, T042, T043, T044, T045, T046, T047 | 15,5 | F12, F17; AC-F41-18 đến AC-F41-21 |
 | Nhãn trung thực | T048, T050 | 4,5 | F17, AG7, AG8; AC-F41-22 |
-| Ngoại tuyến, chuyển động, chữ Việt | T057, T058, T059, T061, T063 | 7,5 | AC-F41-03 đến AC-F41-05 |
+| Ngoại tuyến, chuyển động, chữ Việt | T057, T058, T059, T061, T063 | 8 | AC-F41-03 đến AC-F41-05 |
 | Khai báo AI | T082 | 0,5 | Hiến pháp nguyên tắc X |
 
 Khi chạy tầng 1 một mình:
@@ -403,7 +403,7 @@ Khi chạy tầng 1 một mình:
 - T022 chỉ bật các bước đã có bộ kiểm (lệnh dựng, D-COLOR, `check-contrast`); chưa có bước `check-design-doc` vì T014 ở tầng 2.
 - T048 bỏ ca "consequential actions confirm" (đi theo T053); T057 bỏ `/ca-nuoc` và `/he-thiet-ke` khỏi danh sách đường dẫn.
 - T059 và T063 chạy trên màn thật (S01, S05, S07, S09) khi chưa có trang mẫu T055.
-- T013 ghi mục `H-NN` của cặp màu trượt vào quickstart.md mục 2 cho tới khi có `DESIGN.md` (T021).
+- T013 ghi mục `H-NN` của cặp màu trượt vào quickstart.md mục 2 cho tới khi có phần bảng token của `DESIGN.md` (T021); T086 chỉ tạo `DESIGN.md` với mục "Luật nền".
 
 **Tầng 2, nếu còn giờ, 39,5 giờ (26 việc), theo thứ tự ưu tiên**:
 
@@ -414,14 +414,14 @@ Khi chạy tầng 1 một mình:
 5. Chuyển động và phông thứ hai: T060, T062, T064, T065 (3,75 giờ; AC-F41-26, AC-F41-27).
 6. Hoàn thiện: T083, T084, T085 (3 giờ).
 
-**Tầng 3, dời GĐ2+, 18,5 giờ (11 việc; Vai D 6,5 giờ, Vai E 8 giờ, Vai B 3 giờ, Vai A 1 giờ)**: atlas S21 gồm T001, T066 đến T075. Slide dùng
-một ảnh tĩnh. Khi D10 quyết, một PR đổi nhãn có Vai A duyệt chuyển T001, T066 đến T075, User Story 7, FR-019, FR-020 và AC-F41-28 đến
+**Tầng 3, dời GĐ2+, 16 giờ (9 việc; Vai D 6,5 giờ, Vai E 8,5 giờ, Vai A 1 giờ)**: atlas S21 gồm T001, T066, T067, T069, T070, T071, T073, T074, T075 (T068 và T072 đã bỏ). Slide dùng
+một ảnh tĩnh. Khi D10 quyết, một PR đổi nhãn có Vai A duyệt chuyển T001, T066 đến T075 (trừ T068 và T072 đã bỏ), User Story 7, FR-019, FR-020 và AC-F41-28 đến
 AC-F41-31 sang `[GĐ2+]`.
 
 **Kịch bản chấp nhận (AC) khi chỉ làm tầng 1**:
 
 - Đủ việc: AC-F41-01, 02, 04, 05, 06, 10, 11, 12, 13, 18, 19, 21, 22.
-- Một phần: AC-F41-03 (thiếu phông thứ hai T064 và lối vào atlas T075), AC-F41-07 (chỉ D-COLOR), AC-F41-09 (chưa có `DESIGN.md`),
+- Một phần: AC-F41-03 (thiếu phông thứ hai T064 và lối vào atlas T075), AC-F41-07 (chỉ D-COLOR), AC-F41-09 (`DESIGN.md` mới có mục "Luật nền", chưa có "Hướng đã chốt"),
   AC-F41-20 (thiếu T041), AC-F41-23 (còn hộp xác nhận của #47, chưa chuyển T052), AC-F41-27 (thiếu T064).
 - Chưa làm: AC-F41-08, 14, 15, 16, 17, 24, 25, 26 và AC-F41-28 đến AC-F41-31 (atlas).
 
@@ -502,7 +502,7 @@ Tuần 4: Vai E làm T057–T060, T065, T083; Vai D làm T061–T064, T069, T074
 
 ## Ghi chú (Notes)
 
-- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất (T086). Việc ghi `[x]` kèm "bằng chứng: BỎ" (T068, T072) là việc đã bỏ, không phải việc đã làm; giờ của chúng không còn trong tổng.
 - Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
 - Không sửa `docs/FEATURES.md` (người tích hợp đổi bảng 5.5); các điểm lệch với danh mục, kể cả cỡ M sang L, ghi ở spec.md, tiểu mục "Đề nghị người tích hợp sửa danh mục".
 - Chạy `python tools/check_specs.py --strict specs/041-design-system` trước khi mở pull request (cần bản bộ kiểm có nhãn

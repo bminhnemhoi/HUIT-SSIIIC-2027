@@ -28,8 +28,8 @@ F41 có bốn phần:
 Đối chiếu mã cho thấy việc lớn nhất không phải thêm mới mà là **chuyển mã cũ**: 111 cỡ chữ tùy ý, 26 lớp màu bảng màu mặc định,
 màu bản đồ viết riêng, và 28 dòng dùng màu P1 hay "chờ duyệt" cho lỗi, cảnh báo, nút khẩn cấp (trái với luật ghi ngay trong
 `globals.css`). Vì thế thứ tự là: nền tảng → chuyển về một nguồn → màu mang nghĩa và trợ năng → chủ đề tối → thành phần → atlas.
-Tổng: 85 việc (T051 đã có từ #47), GĐ1 78 việc còn mở khoảng 131,25 giờ, GĐ2+ 6 việc khoảng 9,5 giờ. Đường cắt GĐ1 (tasks.md, mục "Đường cắt GĐ1"):
-tầng 1 bắt buộc 73,25 giờ, tầng 2 nếu còn giờ 39,5 giờ, tầng 3 atlas 18,5 giờ dời GĐ2+, chờ D10. Không bước nào dùng mô hình ngôn ngữ.
+Tổng: 86 việc (T051 đã có từ #47; T068 và T072 đã bỏ vì atlas đọc tệp tĩnh), GĐ1 77 việc còn mở khoảng 130,25 giờ, GĐ2+ 6 việc khoảng 9,5 giờ. Đường cắt GĐ1 (tasks.md, mục "Đường cắt GĐ1"):
+tầng 1 bắt buộc 74,75 giờ, tầng 2 nếu còn giờ 39,5 giờ, tầng 3 atlas 16 giờ dời GĐ2+, chờ D10. Cỡ thực tế của F41 là L (danh mục ghi M, spec mục "Đề nghị người tích hợp sửa danh mục"). Không bước nào dùng mô hình ngôn ngữ.
 
 ## Bối cảnh kỹ thuật (Technical Context)
 

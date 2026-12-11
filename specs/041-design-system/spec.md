@@ -512,7 +512,7 @@ trả lời".
 
 F41 không sửa `docs/FEATURES.md` (người tích hợp đổi). Các điểm spec này lệch với mục F41 của danh mục:
 
-1. **Cỡ**: danh mục ghi M; cỡ thực tế là **L**. Phần bắt buộc ở GĐ1 là khoảng 74 giờ theo "Đường cắt GĐ1" (tasks.md), chưa kể phần nếu còn giờ và atlas. Đề nghị đổi cỡ F41 từ M sang L; đầu spec này giữ M cho tới khi danh mục đổi, vì bộ kiểm spec đòi khớp danh mục.
+1. **Cỡ**: danh mục ghi M; cỡ thực tế là **L**. Phần bắt buộc ở GĐ1 là 74,75 giờ theo "Đường cắt GĐ1" (tasks.md), chưa kể phần nếu còn giờ và atlas. Đề nghị đổi cỡ F41 từ M sang L; đầu spec này giữ M cho tới khi danh mục đổi, vì bộ kiểm spec đòi khớp danh mục.
 2. **Hợp đồng dữ liệu**: danh mục ghi "Không"; spec có một tệp dữ liệu mô phỏng tĩnh cho atlas (cấp độ rủi ro theo tỉnh, data-model.md mục 5), không có điểm đọc ở máy chủ.
 3. **Phụ thuộc**: danh mục ghi "Không"; spec có F01, F02, F12, F13, F14, F17, F19, F22, F26, F38, F40 và hai việc GĐ0 #47, #49 (mục Phụ thuộc), cộng chiều ngược lại ở tiểu mục "Tính năng dùng F41".
 4. **Atlas**: mục F41 của danh mục không nhắc atlas; atlas chỉ có ở `docs/tong-the/03-giao-dien.md` (S21). Atlas nằm ở tầng 3 của "Đường cắt GĐ1" (dời GĐ2+, chờ D10); đề nghị ghi atlas S21 vào mục F41 hoặc vào GĐ2+ khi D10 quyết.
