@@ -127,7 +127,9 @@ def test_human_p2_kept_without_new_life_sign(center, operator):
     a = center.ingest(P1_MSG, Channel.ZALO, phone=phone)
     assert a.priority == Priority.P1.value
     center.set_priority(a.incident_id, Priority.P2, "gọi lại: cả nhà đã sang nhà hàng xóm, an toàn", operator)
-    life_at_decision = {h for h in center.incident(a.incident_id).triage.rule_hits if h.startswith("R_TINH_MANG")}
+    life_at_decision = {
+        h for h in center.incident(a.incident_id).triage.rule_hits if h.startswith("R_TINH_MANG")
+    }
     assert life_at_decision  # tập luật tính mạng được lưu lúc người quyết
     seen = len(list(center.ledger))
 
@@ -353,3 +355,231 @@ def test_unreachable_callback_keeps_p1(center, operator):
     assert inc.credibility >= before_cred
     assert inc.state == before_state
     assert a.incident_id not in center.pending_reviews()
+
+
+# --- F13 T024, T025 (AC-F13-04, AC-F13-18..20): đánh giá độc lập trước cho ca có thể là P1.
+BLIND_P1_A = (
+    "Cứu với, cả nhà 3 người đang mắc kẹt trên mái, nước đang lên nhanh, "
+    "thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên"
+)
+BLIND_P1_B = (
+    "Cứu với nước lên tới mái rồi, cả nhà 6 người kẹt trên mái ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa"
+)
+PLAIN_P2 = "nhà ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa, nước vào nhà, cần nước uống"
+LEAK_MARKERS = ("R_TINH_MANG", "xếp mức P")
+CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
+
+
+@pytest.fixture
+def blind_settings(settings):
+    return settings.model_copy(update={"blind_assessment": True})
+
+
+@pytest.fixture
+def blind_center(blind_settings, clock):
+    from cuunan.service import CommandCenter
+
+    return CommandCenter(blind_settings, use_configured_client=False, clock=clock)
+
+
+@pytest.fixture
+def blind_api(blind_settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: blind_settings)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def _blind_pair(center):
+    """Một ca có thể là P1 và một ca thường (P2, không luật tính mạng, không nguy hiểm nặng)."""
+    hot = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000301")
+    plain = center.ingest(PLAIN_P2, Channel.ZALO, phone="0900000302")
+    assert hot.incident_id != plain.incident_id
+    assert hot.priority == Priority.P1.value
+    assert plain.priority in {Priority.P2.value, Priority.P3.value}
+    return hot.incident_id, plain.incident_id
+
+
+def _assert_no_proposal(view: dict) -> None:
+    for key in (
+        "priority",
+        "urgency",
+        "credibility",
+        "actionability",
+        "abstained",
+        "decided_by",
+        "rationale_vi",
+    ):
+        assert view[key] is None, key
+    assert view["rule_hits"] == []
+    assert view.get("criteria", {}) == {}
+    assert view.get("override_reason") is None
+    assert view["blind_pending"] is True
+
+
+def test_blind_view_hides_system_proposal(blind_center, blind_api):
+    center = blind_center
+    hot, plain = _blind_pair(center)
+
+    # danh sách: ca có thể là P1 đứng đầu, không mang đề xuất; ca thường giữ nguyên
+    rows = center.queue()
+    assert rows[0]["incident_id"] == hot
+    _assert_no_proposal(rows[0])
+    plain_row = next(r for r in rows if r["incident_id"] == plain)
+    assert plain_row["priority"] is not None
+    assert plain_row["blind_pending"] is False
+
+    # chi tiết và nhật ký trong chi tiết
+    detail = center.incident_detail(hot, "truc-xa-b")
+    _assert_no_proposal(detail)
+    text = json.dumps(detail, ensure_ascii=False)
+    assert not [m for m in LEAK_MARKERS if m in text], [
+        text[max(0, text.find(m) - 120) : text.find(m) + 80] for m in LEAK_MARKERS if m in text
+    ]
+    actions = {e["action"] for e in detail["ledger"]}
+    assert not actions & {"TRIAGE", "PRIORITY_OVERRIDE"}
+    assert not any(a.startswith(("POLICY:", "BLIND_REVEAL")) for a in actions)
+    assert center.incident_detail(plain, "truc-xa-b")["priority"] is not None
+
+    # qua API: danh sách, chi tiết, nhật ký chung
+    iid = blind_api.post("/api/messages", json={"text": BLIND_P1_A, "phone": "0900000303"}).json()[
+        "incident_id"
+    ]
+    api_rows = blind_api.get("/api/incidents").json()
+    assert api_rows[0]["incident_id"] == iid
+    _assert_no_proposal(api_rows[0])
+    body = blind_api.get(f"/api/incidents/{iid}", headers=TRUC).json()
+    _assert_no_proposal(body)
+    assert not any(m in json.dumps(body, ensure_ascii=False) for m in LEAK_MARKERS)
+    for path in (f"/api/ledger?incident_id={iid}", "/api/ledger"):
+        entries = blind_api.get(path).json()
+        assert not [
+            e
+            for e in entries
+            if e.get("incident_id") == iid and e["action"] in {"TRIAGE", "PRIORITY_OVERRIDE"}
+        ]
+        assert not any(
+            "xếp mức P" in json.dumps(e, ensure_ascii=False) for e in entries if e.get("incident_id") == iid
+        )
+
+
+def test_blind_stream_hides_system_proposal(blind_center):
+    center = blind_center
+    hot, plain = _blind_pair(center)
+    review_id = center.ingest(RESHARE, Channel.ZALO, phone="0900000304").incident_id
+    assert review_id in center.pending_reviews()
+
+    events = [e for e in center.store.events_since(0) if e.kind == "incident.upserted"]
+    hot_events = [e for e in events if e.data["incident_id"] in {hot, review_id}]
+    assert hot_events
+    for e in hot_events:
+        _assert_no_proposal(e.data)
+    assert all(e.data["priority"] is not None for e in events if e.data["incident_id"] == plain)
+
+    # điểm dừng duyệt: payload interrupt() không mang mức hay lý do của máy
+    state = center.review_graph.get_state({"configurable": {"thread_id": f"review:{review_id}"}})
+    payload = state.tasks[0].interrupts[0].value
+    assert payload["kind"] == "review"
+    assert payload["priority"] is None
+    assert payload["rationale_vi"] is None
+
+
+def test_blind_mode_off_output_unchanged(center):
+    """Tắt chế độ thì đầu ra giống hệt hiện tại: không có trường mới, không che gì."""
+    a = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000305")
+    view = center.queue()[0]
+    assert "blind_pending" not in view
+    assert view["priority"] == "P1"
+    assert view["rationale_vi"]
+    detail = center.incident_detail(a.incident_id, None)
+    assert "blind_pending" not in detail
+    assert {"TRIAGE"} <= {e["action"] for e in detail["ledger"]}
+    state = center.review_graph.get_state({"configurable": {"thread_id": f"review:{a.incident_id}"}})
+    assert not state.tasks
+
+
+def test_blind_assessment_logged_and_disagreement_counted(blind_center, operator, commander):
+    center = blind_center
+    a = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000306").incident_id
+    b = center.ingest(BLIND_P1_B, Channel.ZALO, phone="0900000307").incident_id
+
+    # người chọn mức trước; đề xuất chỉ hiện sau đó
+    seen = len(list(center.ledger))
+    view = center.blind.assess(a, Priority.P2, operator)
+    assert view["priority"] == "P1"
+    assert view["blind_pending"] is False
+    assert view["blind"]["independent"] == "P2"
+    assert view["blind"]["system_proposal"] == "P1"
+    first = _new_entries(center, seen)[0]
+    assert first.action == "BLIND_ASSESSMENT"
+    assert (first.actor_kind, first.actor_id) == (ActorKind.HUMAN, operator.actor_id)
+    assert first.payload["independent"] == "P2"
+    assert "system_proposal" not in first.payload
+    assert center.queue()[0]["incident_id"] == b  # ca còn chờ vẫn đứng đầu, ca đã đánh giá hiện mức
+    with pytest.raises(ValueError):  # không đánh giá lại sau khi đã thấy đề xuất
+        center.blind.assess(a, Priority.P1, operator)
+    with pytest.raises(ValueError):  # chưa đánh giá thì không chốt được
+        center.blind.finalize(b, "system", "", operator)
+
+    # giữ mức thấp hơn P1 của máy: bắt buộc lý do (POL-001), không lý do thì không ghi gì
+    with pytest.raises(PolicyViolationError):
+        center.blind.finalize(a, "own", "  ", operator)
+    assert not [e for e in center.ledger if e.action == "BLIND_REVEAL"]
+    center.blind.finalize(a, "own", "gọi lại: cả nhà đã lên nhà văn hóa thôn", operator)
+    assert center.incident(a).triage.category == Priority.P2
+    [reveal] = [e for e in center.ledger if e.action == "BLIND_REVEAL"]
+    assert reveal.payload == {"system_proposal": "P1", "final": "P2", "agree": False}
+
+    # ca thứ hai: người khớp máy
+    center.blind.assess(b, Priority.P1, commander)
+    center.blind.finalize(b, "system", "", commander)
+    assert center.incident(b).triage.category == Priority.P1
+
+    stats = center.blind.stats()
+    assert (stats["n"], stats["agree"], stats["rate"]) == (2, 1, 0.5)
+    assert (stats["human_lower"], stats["human_higher"]) == (1, 0)
+    assert set(stats) >= {"n", "agree", "rate", "human_lower", "human_higher", "base_accuracy"}
+    assert not any(k in json.dumps(stats) for k in (operator.actor_id, commander.actor_id))
+    assert center.ledger.verify()
+
+
+def test_blind_endpoints_roles_and_stats(blind_api):
+    iid = blind_api.post("/api/messages", json={"text": BLIND_P1_A, "phone": "0900000308"}).json()[
+        "incident_id"
+    ]
+    path = f"/api/incidents/{iid}/blind-assessment"
+    doi_truong = {"X-Actor-Id": "doi-truong-c", "X-Actor-Role": "doi_truong"}
+    assert blind_api.post(path, json={"priority": "P2"}, headers=doi_truong).status_code == 403
+    r = blind_api.post(path, json={"priority": "P2"}, headers=TRUC)
+    assert r.status_code == 200
+    assert r.json()["priority"] == "P1"
+    assert blind_api.post(path, json={"priority": "P2"}, headers=TRUC).status_code == 409
+    own = {"keep": "own", "reason": "gọi lại: đã sang nhà hàng xóm"}
+    assert blind_api.post(path + "/final", json=own, headers=TRUC).status_code == 200
+    assert blind_api.get("/api/stats/disagreement", headers=TRUC).status_code == 403
+    s = blind_api.get("/api/stats/disagreement", headers=CHI_HUY)
+    assert s.status_code == 200
+    assert (s.json()["n"], s.json()["human_lower"]) == (1, 1)
+
+
+def test_blind_endpoints_refused_when_mode_off(settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        iid = c.post("/api/messages", json={"text": BLIND_P1_A}).json()["incident_id"]
+        r = c.post(f"/api/incidents/{iid}/blind-assessment", json={"priority": "P2"}, headers=TRUC)
+        assert r.status_code == 409
+
+
+def test_base_accuracy_absent_reports_unmeasured(blind_center, tmp_path):
+    base = blind_center.blind.stats()["base_accuracy"]
+    assert base == {"measured": False, "label_vi": "chưa đo"}  # không có con số nào
+    broken = tmp_path / "base.json"
+    broken.write_text("{không phải JSON", encoding="utf-8")
+    from cuunan.service.blind import load_base_accuracy
+
+    assert load_base_accuracy(broken) == base
+    assert load_base_accuracy(tmp_path / "khong-co.json") == base
+    broken.write_text(json.dumps({"accuracy": 1.7, "measured_on": "2026-12-20", "n": 40}), encoding="utf-8")
+    assert load_base_accuracy(broken) == base  # số ngoài [0, 1] không phải số đo
+    broken.write_text(json.dumps({"accuracy": 0.85, "measured_on": "2026-12-20", "n": 40}), encoding="utf-8")
+    got = load_base_accuracy(broken)
+    assert (got["measured"], got["accuracy"], got["measured_on"], got["n"]) == (True, 0.85, "2026-12-20", 40)

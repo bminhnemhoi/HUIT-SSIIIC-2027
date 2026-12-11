@@ -46,6 +46,9 @@ PERMISSIONS: dict[str, Permission] = {
     for p in (
         # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
+        # F13 đánh giá độc lập: chọn mức trước khi thấy đề xuất của máy; thống kê bất đồng chỉ ở dạng tổng hợp.
+        Permission("blind.assess", _DESK, "đánh giá độc lập", "F13"),
+        Permission("stats.disagreement", (Role.CHI_HUY, Role.QUAN_TRI), "xem thống kê bất đồng", "F13"),
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),

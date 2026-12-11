@@ -6,6 +6,7 @@ from typing import Any
 
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.service.blind import mask_proposal
 
 # F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
 # bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
@@ -22,7 +23,9 @@ def is_precise(loc: Location) -> bool:
     )
 
 
-def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
+def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | None = None) -> dict[str, Any]:
+    """``hide_proposal``: ``None`` khi chế độ đánh giá độc lập tắt (đầu ra không đổi, không thêm trường);
+    ``True`` che mức, điểm, lý do của máy (F13 AC-F13-18); ``False`` cho người đã chọn mức của mình."""
     t = i.triage
     loc = i.location
     view: dict[str, Any] = {
@@ -86,6 +89,10 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
             for r in i.requests
         ]
         view["override_reason"] = t.override_reason if t else None
+    if hide_proposal is not None:
+        view["blind_pending"] = hide_proposal
+        if hide_proposal:
+            mask_proposal(view)
     return view
 
 

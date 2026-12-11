@@ -21,6 +21,7 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -46,7 +47,7 @@ from cuunan.service.center import (
     PlanDecision,
     ReviewDecision,
 )
-from cuunan.service.views import incident_view, plan_view
+from cuunan.service.views import plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -91,6 +92,7 @@ app = FastAPI(
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,
 )
+app.include_router(blind_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):
@@ -257,10 +259,11 @@ def ticket(code: str, center: CenterDep) -> dict[str, Any]:
 @app.get("/api/incidents")
 def incidents(
     center: CenterDep,
+    viewer: OptionalActorDep,
     state: str | None = None,
     priority: str | None = None,
 ) -> list[dict[str, Any]]:
-    rows = center.queue()
+    rows = center.queue(viewer.actor_id)
     if state:
         rows = [r for r in rows if r["state"] == state]
     if priority:
@@ -269,12 +272,8 @@ def incidents(
 
 
 @app.get("/api/incidents/{incident_id}")
-def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
-    with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
-        view = incident_view(center.incident(incident_id), detail=True)
-        view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
-        view["pending_review"] = incident_id in center.pending_reviews()
-        return view
+def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
+    return center.incident_detail(incident_id, viewer.actor_id)
 
 
 @app.post("/api/incidents/{incident_id}/review")
@@ -333,9 +332,13 @@ def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: Acto
 # ------------------------------------------------------------------ nhật ký, báo cáo, hộp thư đi
 @app.get("/api/ledger")
 def ledger(
-    center: CenterDep, incident_id: str | None = None, limit: int = Query(200, le=5000)
+    center: CenterDep,
+    viewer: OptionalActorDep,
+    incident_id: str | None = None,
+    limit: int = Query(200, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
     return [e.model_dump(mode="json") for e in entries[-limit:]]
 
 
