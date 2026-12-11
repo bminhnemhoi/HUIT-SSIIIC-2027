@@ -311,6 +311,8 @@ class CommandCenter:
             str, deque[datetime]
         ] = {}  # contact_ref -> giờ nhận các tin trong cửa sổ trượt (F05 T022)
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
+        # Tin xếp sau (F05 T022) chưa ghi xong: không chặn thứ tự ghi của tin thường, nhưng vẫn tính là chưa xong ở tick().
+        self._intake_deferred: set[int] = set()
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
@@ -555,9 +557,8 @@ class CommandCenter:
         if idem is not None:
             self.store.idempotency[idem] = (msg.msg_id, body_sha)
         turn = next(self._intake_tickets)
-        if not deferred:
-            # Tin xếp sau không giữ chỗ trong thứ tự ghi: tin thường đến sau không phải chờ nó.
-            self._intake_pending.add(turn)
+        # Tin xếp sau không giữ chỗ trong thứ tự ghi (tin thường đến sau không phải chờ nó), nhưng vẫn được theo dõi.
+        (self._intake_deferred if deferred else self._intake_pending).add(turn)
         return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
 
     def _process_intake(self, item: IntakeItem) -> IngestResult:
@@ -598,6 +599,7 @@ class CommandCenter:
                 ):
                     del self.store.idempotency[idem]
                 pending.discard(turn)
+                self._intake_deferred.discard(turn)
                 # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
                 self._extracted.pop(msg_id, None)
                 self._intake_turn.notify_all()
@@ -1513,7 +1515,7 @@ class CommandCenter:
         alerts: list[str] = []
         with self.store.lock:
             now = self.now()
-            intake_settled = not self._intake_pending
+            intake_settled = not self._intake_pending and not self._intake_deferred
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:

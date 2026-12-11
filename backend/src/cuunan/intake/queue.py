@@ -20,6 +20,10 @@ class IntakeItem:
 class IntakeQueue:
     pending: deque[IntakeItem] = field(default_factory=deque)
     deferred: deque[IntakeItem] = field(default_factory=deque)
+    # Xen kẽ: sau ngần này tin thường liên tiếp thì phục vụ một tin xếp sau, để hàng xếp sau không bị bỏ đói khi
+    # luồng tin thường không dứt, và người khai số của người khác cũng chỉ làm chậm tin của họ có giới hạn.
+    defer_every: int = 4
+    _since_deferred: int = 0
     receipts: dict[str, IntakeReceipt] = field(default_factory=dict)
     codes: dict[str, str] = field(default_factory=dict)
 
@@ -27,11 +31,14 @@ class IntakeQueue:
         (self.deferred if item.deferred else self.pending).append(item)
 
     def pop(self) -> IntakeItem | None:
-        """Tin thường đến sớm nhất trước; hết tin thường mới tới tin gửi lặp. Không tin nào bị bỏ."""
-        if self.pending:
-            return self.pending.popleft()
-        if self.deferred:
+        """Tin thường đến sớm nhất trước; tin gửi lặp xen vào sau mỗi ``defer_every`` tin thường hoặc khi hết tin
+        thường. Không tin nào bị bỏ."""
+        if self.deferred and (not self.pending or self._since_deferred >= self.defer_every):
+            self._since_deferred = 0
             return self.deferred.popleft()
+        if self.pending:
+            self._since_deferred += 1
+            return self.pending.popleft()
         return None
 
     def __len__(self) -> int:

@@ -71,12 +71,15 @@ def test_flood_deferred_after_normal_but_life_threat_goes_now(center: CommandCen
         results[result.msg_id] = result
 
     assert sorted(order) == sorted([*flood, life, other]), "không tin nào bị bỏ"
-    normal = flood[:10]
+    normal = [*flood[:10], life, other]
     deferred = flood[10:]
-    assert order[: len(normal)] == normal
-    assert order.index(life) < order.index(deferred[0])
-    assert order.index(other) < order.index(deferred[0])
-    assert order[-len(deferred) :] == deferred
+    every = center.intake_queue.defer_every
+    assert [m for m in order if m in normal] == normal, "tin thường giữ thứ tự đến"
+    assert [m for m in order if m in deferred] == deferred, "tin xếp sau giữ thứ tự đến"
+    # tin thường đi trước; tin xếp sau chỉ xen vào sau mỗi `every` tin thường
+    for k, msg_id in enumerate(normal):
+        assert order.index(msg_id) == k + k // every
+    assert order.index(life) < order.index(deferred[3])
     flags = {
         e.payload["msg_id"]: e.payload["deferred"] for e in center.ledger if e.action == "MSG:FLAGGED_FLOOD"
     }
@@ -85,3 +88,15 @@ def test_flood_deferred_after_normal_but_life_threat_goes_now(center: CommandCen
     inc = center.incident(results[life].incident_id)
     assert inc.triage is not None
     assert inc.triage.category == Priority.P1
+
+
+def test_deferred_not_starved_by_steady_normal_stream():
+    """Cảnh báo bảo mật: luồng tin thường không dứt không được làm tin xếp sau chờ mãi."""
+    from cuunan.intake.queue import IntakeItem, IntakeQueue
+
+    q = IntakeQueue()
+    q.push(IntakeItem("lap", "boot", 0, None, deferred=True))
+    for i in range(1, 20):
+        q.push(IntakeItem(f"thuong-{i}", "boot", i, None))
+    served = [q.pop() for _ in range(q.defer_every + 1)]
+    assert "lap" in [x.msg_id for x in served if x is not None]
