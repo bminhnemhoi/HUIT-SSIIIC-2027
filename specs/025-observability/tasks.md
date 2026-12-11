@@ -41,7 +41,7 @@ F25 chỉ có phạm vi GĐ1 (`docs/FEATURES.md` mục 2), nên mọi story là 
 
 **Mục đích**: đồ gá kiểm thử và khung mô-đun truy vết mà cả bốn story dùng. Không story nào bắt đầu trước khi xong phase này.
 
-- [ ] T004 [GĐ1] [Vai B] [~1h] Đồ gá kiểm thử: fixture span_sink bật truy vết với bộ nhận trong bộ nhớ và trả danh sách đoạn đã đóng; hàm quét mọi thuộc tính của mọi đoạn tìm dãy có dáng số điện thoại, email, khóa liên hệ; máy khách mô hình giả báo số token cố định — backend/tests/conftest.py — DoD: fixture dùng được ở mọi tệp kiểm thử F25; hàm quét có kiểm thử tự kiểm với ba chuỗi bẩn và một chuỗi sạch
+- [ ] T004 [GĐ1] [Vai B] [~1h] Đồ gá kiểm thử: fixture span_sink bật truy vết với bộ nhận trong bộ nhớ và trả danh sách đoạn đã đóng; hàm quét mọi thuộc tính của mọi đoạn tìm dãy có dáng số điện thoại, email, khóa liên hệ; máy khách mô hình giả báo số token cố định — backend/tests/conftest.py — DoD: fixture dùng được ở mọi tệp kiểm thử F25; hàm quét có kiểm thử tự kiểm với ba chuỗi bẩn và một chuỗi sạch. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #101 (tests/obs_scan.py, đồ gá span_sink trong conftest.py, tests/test_obs_scan.py tự kiểm ba chuỗi bẩn và một chuỗi sạch). Chưa có máy khách mô hình giả báo số token, chờ T006, T007; đánh [x] khi #101 gộp và phần token xong
 - [ ] T005 [GĐ1] [Vai B] [~2h] Khung gói obs: cấu hình trace_enabled, trace_endpoint, trace_allowed_hosts, trace_headers, llm_pricing_path; chế độ no-op mặc định; API nội bộ traced_node, model_call, report_usage, set_attrs với danh sách khóa cho phép; nhóm phụ thuộc tùy chọn obs — backend/src/cuunan/obs/tracing.py (mới) — DoD: backend/tests/test_obs_tracing.py::test_tracing_disabled_by_default_is_noop viết trước, đỏ rồi xanh; opentelemetry-sdk có trong nhóm dev của backend/pyproject.toml để CI (uv sync --frozen) chạy kiểm thử F25 thay vì bỏ qua; không cài nhóm obs vẫn import được (kiểm bằng giả lập thiếu mô-đun); ruff và pyright sạch
 
 ---
@@ -84,7 +84,7 @@ cho từng nút.
 ### Cài đặt
 
 - [ ] T015 [US2] [GĐ1] [Vai B] [~2h] Bộ lọc giá trị chuỗi (di động, máy bàn, có hoặc không mã quốc gia, dãy từ 9 chữ số, email, chuỗi pii://) và chặn khóa ngoài danh sách cho phép trong set_attrs — backend/src/cuunan/obs/scrub.py (mới) — DoD: T014 xanh; không gọi record_exception ở đâu trong gói obs
-- [ ] T016 [US2] [GĐ1] [Vai E] [~0.5h] Phát lại S1 với mô hình cục bộ và truy vết bật tới máy cục bộ, quét toàn bộ vết bằng hàm quét của T004 — specs/025-observability/quickstart.md — DoD: số dãy tìm thấy ghi vào bảng mục 6 của quickstart với nhãn [Đã đo: ngày, lệnh]; bằng 0 thì SC-002 đạt — Cập nhật 11/12 (Hiếu Nguyễn): chưa đo SC-002; chờ T004 và lượt S1 thật với mô hình, luồng xuất vết cục bộ.
+- [ ] T016 [US2] [GĐ1] [Vai E] [~0.5h] Phát lại S1 với mô hình cục bộ và truy vết bật tới máy cục bộ, quét toàn bộ vết bằng hàm quét của T004 — specs/025-observability/quickstart.md — DoD: số dãy tìm thấy ghi vào bảng mục 6 của quickstart với nhãn [Đã đo: ngày, lệnh]; bằng 0 thì SC-002 đạt — Cập nhật 11/12 (Hiếu Nguyễn): chưa đo SC-002; chờ T004 và lượt S1 thật với mô hình, luồng xuất vết cục bộ.. Cập nhật 11/12 (Hiếu Nguyễn): đo ngày 11/12: 0 dãy dữ liệu cá nhân trên 390 đoạn, 1.014 thuộc tính của 77 tin S1 và tin AC-F25-04, ghi ở quickstart mục 6 dòng SC-002. Chưa phủ đoạn Gọi mô hình (chờ T006)
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 

@@ -97,7 +97,7 @@ Ghi kết quả vào bảng dưới, kèm ngày, máy và lệnh; số chỉ đ�
 | Tiêu chí | Cách đo | Kết quả |
 |---|---|---|
 | SC-001 | đếm vết có đủ bốn đoạn trên 77 tin S1 | [Đã đo: 11/12/2026, máy dev Windows x64, PR #100 tại 8cc39c1] 77/77 tin có đúng một gốc và bốn đoạn theo thứ tự (385 đoạn). Phát S1 bằng ReplayRunner với bộ quy tắc OFFLINE và InMemorySpanExporter; 0 lỗi phát lại, nhật ký hợp lệ. |
-| SC-002 | quét toàn bộ vết S1 và bộ tin kiểm dữ liệu cá nhân bằng hàm quét của đồ gá T004 | Chưa đo. Cần đồ gá T004 và một lượt phát lại với mô hình, bộ nhận vết cục bộ. |
+| SC-002 | quét toàn bộ vết S1 và bộ tin kiểm dữ liệu cá nhân bằng hàm quét của đồ gá T004 | [Đã đo: 11/12/2026, máy dev Windows x64, PR #101 tại 46782b1, `tests/obs_scan.py::scan_spans`] 0 dãy khớp trên 390 đoạn, 1.014 thuộc tính (78 vết: 77 tin S1 và tin AC-F25-04 có `0900000123`). Cấu hình OFFLINE, `llm_provider=ollama` `qwen3:1.7b`, bộ nhận vết trong bộ nhớ. 77 tin S1 lấy trích xuất từ bộ đệm 77 mục; tin AC-F25-04 gọi mô hình thật (Ollama trong VM, qua đường hầm SSH). Chưa có đoạn "Gọi mô hình" (chờ T006), nên phép quét chưa phủ thuộc tính `gen_ai.*`. |
 | SC-003 | mục 4 ở trên | Chưa đo với dịch vụ tắt hoặc treo. Chờ xử lý đích và lỗi gửi ở T020/T021. |
 | SC-004 | research R9: trung vị thời gian xử lý mỗi tin, ba cấu hình | [Đã đo: 11/12/2026, máy dev Windows x64, phát S1 trong tiến trình] Nền tắt truy vết 18,33 ms/tin. Hai cấu hình bật còn chờ T020/T021. |
 | SC-005 | khóa `llm_usage` sau `uv run cuunan-replay --provider ollama`: `calls_unmeasured` và số lần gọi có token; kiểm thử T007, T023 | chưa đo |
