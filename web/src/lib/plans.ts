@@ -1,21 +1,14 @@
 import type { Assignment, DispatchPlan, IncidentView, Priority } from "@/lib/api/types";
-import { inAreaFlag } from "@/lib/api/guards";
 import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
 
 /**
- * Lý do một sự vụ chưa có đội (F14 T014), theo thứ tự tin cậy:
- * 1. `unassigned_reasons` của phương án (backend sau F14 T013); mã lạ thì hiện nguyên mã thay vì bỏ trống;
- * 2. backend cũ không gửi lý do nhưng sự vụ có `in_area === false`: chắc chắn là ngoài địa bàn;
- * 3. còn lại không đoán (trả null).
+ * Lý do một sự vụ chưa có đội (F14 T014), đọc từ `unassigned_reasons` của phương án (F14 T013). Lý do là của lúc lập
+ * phương án, nên web không suy từ trạng thái hiện tại của sự vụ (ví dụ `in_area`): thiếu trường thì không hiện lý do.
+ * Mã lạ thì hiện nguyên mã thay vì bỏ trống.
  */
-export function unassignedReasonVi(
-  plan: Pick<DispatchPlan, "unassigned_reasons">,
-  incidentId: string,
-  inc?: Pick<IncidentView, "location">,
-): string | null {
+export function unassignedReasonVi(plan: Pick<DispatchPlan, "unassigned_reasons">, incidentId: string): string | null {
   const code = plan.unassigned_reasons?.[incidentId];
   if (typeof code === "string" && code) return UNASSIGNED_REASON_VI[code] ?? code;
-  if (inc && inAreaFlag(inc.location) === false) return UNASSIGNED_REASON_VI.NGOAI_DIA_BAN;
   return null;
 }
 

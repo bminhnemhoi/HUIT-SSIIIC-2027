@@ -264,6 +264,7 @@ function PlanCard({
                   const inc = incById.get(a.incident_id);
                   const team = teamById.get(a.team_id);
                   const on = checked.has(a.incident_id);
+                  const capWarn = capacityWarningVi(a);
                   return (
                     <tr key={a.incident_id} className={cn(on && "bg-select/50")}>
                       <td className="py-1.5">
@@ -294,10 +295,10 @@ function PlanCard({
                       </td>
                       <td className="py-1.5 pr-3">
                         {team?.name ?? a.team_id}
-                        {capacityWarningVi(a) && (
+                        {capWarn && (
                           <span className="flex items-start gap-1 text-xs font-medium text-ink">
                             <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
-                            Vượt sức chứa: {capacityWarningVi(a)}
+                            Vượt sức chứa: {capWarn}
                           </span>
                         )}
                       </td>
@@ -414,7 +415,7 @@ function UnassignedBlock({
           <p className="text-xs text-ink-soft">
             Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau; trạng thái hiện tại ghi cạnh từng mã.
           </p>
-          <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id, incById.get(id))} />
+          <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id)} />
         </section>
       )}
       {alerts.map((a) => (
@@ -449,6 +450,7 @@ function IncidentChips({
     <ul className="mt-1.5 flex flex-wrap gap-1.5">
       {ids.map((id) => {
         const inc = incById.get(id);
+        const reason = reasonOf?.(id);
         return (
           <li key={id}>
             <Link
@@ -458,7 +460,7 @@ function IncidentChips({
               <PriorityBadge priority={inc?.priority ?? null} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
-              {reasonOf?.(id) && <span className="text-ink-soft">· {reasonOf(id)}</span>}
+              {reason && <span className="text-ink-soft">· {reason}</span>}
             </Link>
           </li>
         );

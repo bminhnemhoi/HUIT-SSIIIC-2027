@@ -7,10 +7,11 @@ describe("canDecidePriority (F13 T013)", () => {
     assert.equal(canDecidePriority("truc_xa"), true);
     assert.equal(canDecidePriority("chi_huy"), true);
     assert.equal(canDecidePriority("doi_truong"), false);
+    assert.equal(canDecidePriority("quan_tri"), false, "AC-F13-08 ghi cả quan_tri");
   });
 
   it("vai lạ, rỗng hoặc thiếu thì không được", () => {
-    for (const r of ["", "quan_tri", "TRUC_XA", "truc_xa ", null, undefined]) {
+    for (const r of ["", "TRUC_XA", "truc_xa ", null, undefined]) {
       assert.equal(canDecidePriority(r), false, String(r));
     }
   });
@@ -22,22 +23,23 @@ describe("canDecidePriority (F13 T013)", () => {
 
 describe("visibleTab", () => {
   const base = { pendingReview: true, noLocation: false };
+  const tabs = ["duyet", "goi-lai", "ghim", "doi-muc"];
 
-  it("đội trưởng không mở được Duyệt hay Đổi mức, vẫn có Gọi lại và Ghim vị trí", () => {
-    const o = { ...base, role: "doi_truong" };
-    assert.equal(visibleTab("duyet", o), "goi-lai");
-    assert.equal(visibleTab("doi-muc", o), "goi-lai");
-    assert.equal(visibleTab("goi-lai", o), "goi-lai");
-    assert.equal(visibleTab("ghim", o), "ghim");
-  });
-
-  it("sự vụ chưa có vị trí thì thẻ thay thế là Ghim vị trí", () => {
-    assert.equal(visibleTab("doi-muc", { ...base, role: "doi_truong", noLocation: true }), "ghim");
+  it("vai ngoài truc_xa, chi_huy không mở được thẻ nào (máy chủ cũng từ chối họ): chỉ xem", () => {
+    for (const role of ["doi_truong", "quan_tri", "", "vai_la"]) {
+      for (const t of tabs) assert.equal(visibleTab(t, { ...base, role }), null, `${role}/${t}`);
+    }
   });
 
   it("người trực mở được Duyệt khi sự vụ chờ duyệt, không thì về thẻ mặc định", () => {
     assert.equal(visibleTab("duyet", { ...base, role: "truc_xa" }), "duyet");
     assert.equal(visibleTab("duyet", { ...base, role: "truc_xa", pendingReview: false }), "goi-lai");
-    assert.equal(visibleTab("doi-muc", { ...base, role: "chi_huy" }), "doi-muc");
+    assert.equal(visibleTab("duyet", { ...base, role: "truc_xa", pendingReview: false, noLocation: true }), "ghim");
+  });
+
+  it("người trực và chỉ huy mở được Gọi lại, Ghim vị trí, Đổi mức", () => {
+    for (const role of ["truc_xa", "chi_huy"]) {
+      for (const t of ["goi-lai", "ghim", "doi-muc"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
+    }
   });
 });

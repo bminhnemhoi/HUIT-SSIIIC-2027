@@ -68,12 +68,24 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
   const [tab, setTab] = useState<ActionTab>(detail.pending_review ? "duyet" : noLoc ? "ghim" : "goi-lai");
   const pinning = pin.active || pin.pending != null;
   const identity = useIdentity();
-  // F13 T013: "Duyệt" và "Đổi mức" chỉ dành cho cán bộ trực xã và người chỉ huy; vai khác không thấy hai thẻ này.
+  // F13 T013, ma trận F26: bốn thao tác (Duyệt, Gọi lại, Ghim vị trí, Đổi mức) chỉ dành cho cán bộ trực xã và người
+  // chỉ huy, đúng với máy chủ (vai khác nhận 403); vai khác chỉ xem.
   const mayDecide = canDecidePriority(identity.role);
   const showReview = detail.pending_review && mayDecide;
   const current = pinning
     ? "ghim"
     : visibleTab(tab, { role: identity.role, pendingReview: detail.pending_review, noLocation: noLoc });
+
+  if (!mayDecide || current === null) {
+    return (
+      <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+        <p className="text-sm text-ink-soft">
+          Vai trò {roleLabel(identity.role)} chỉ xem sự vụ. Duyệt, gọi lại, ghim vị trí và đổi mức dành cho cán bộ trực xã
+          và người chỉ huy.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
@@ -97,11 +109,9 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
             <TabsTrigger value="ghim" className="text-[0.8125rem]">
               Ghim vị trí
             </TabsTrigger>
-            {mayDecide && (
-              <TabsTrigger value="doi-muc" className="text-[0.8125rem]">
-                Đổi mức
-              </TabsTrigger>
-            )}
+            <TabsTrigger value="doi-muc" className="text-[0.8125rem]">
+              Đổi mức
+            </TabsTrigger>
           </TabsList>
           <span className="truncate text-xs text-ink-soft" title="Danh tính demo gửi kèm mọi thao tác">
             với vai trò {roleLabel(identity.role)}
@@ -118,11 +128,9 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
         <TabsContent value="ghim" className="pt-2.5">
           <LocationForm detail={detail} pin={pin} />
         </TabsContent>
-        {mayDecide && (
-          <TabsContent value="doi-muc" className="pt-2.5">
-            <PriorityForm detail={detail} />
-          </TabsContent>
-        )}
+        <TabsContent value="doi-muc" className="pt-2.5">
+          <PriorityForm detail={detail} />
+        </TabsContent>
       </Tabs>
     </section>
   );

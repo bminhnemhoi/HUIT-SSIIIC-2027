@@ -244,10 +244,6 @@ export function stopOrder(
   return out;
 }
 
-/**
- * Tiêu đề cho các cảnh báo P1 backend phát khi lập phương án điều động (sự kiện `alert` kèm `message_vi`). Dùng chung
- * cho thông báo của luồng SSE và khối cảnh báo trên màn Điều động, để hai nơi gọi cùng một tên.
- */
 /** Nhãn lý do chưa có đội, đúng bảng `UnassignedReason` của F14 data-model. */
 export const UNASSIGNED_REASON_VI: Record<string, string> = {
   THIEU_DOI: "thiếu đội",
@@ -256,6 +252,10 @@ export const UNASSIGNED_REASON_VI: Record<string, string> = {
   THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
 };
 
+/**
+ * Tiêu đề cho các cảnh báo P1 backend phát khi lập phương án điều động (sự kiện `alert` kèm `message_vi`). Dùng chung
+ * cho thông báo của luồng SSE và khối cảnh báo trên màn Điều động, để hai nơi gọi cùng một tên.
+ */
 export const ALERT_TITLE_VI = {
   P1_KHONG_DU_DOI: "P1 chưa có đội phù hợp",
   P1_CHO_DUYET: "P1 chờ người trực xem lại",

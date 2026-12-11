@@ -29,6 +29,9 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm dev",
+    // Móc kiểm thử bản đồ (F12 T002) chỉ bật cho máy chủ dev do Playwright tự dựng; reuseExistingServer dùng lại máy
+    // đang chạy thì máy đó phải tự đặt NEXT_PUBLIC_E2E=1.
+    env: { NEXT_PUBLIC_E2E: "1" },
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: true,
     timeout: 180_000,

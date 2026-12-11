@@ -37,8 +37,9 @@ export function ReplayView() {
   const chosen = scenario || available[0] || "";
   const pct = s && s.total > 0 ? Math.round((s.sent / s.total) * 100) : 0;
   const mayStart = REHEARSAL_ROLES.includes(identity.role);
-  // Đã bấm "Dừng" thành công nhưng backend còn báo đang chạy: luồng phát đang xử lý nốt một tin.
-  const phase = replayPhase(s?.running, stop.isSuccess);
+  // Đã nhận lệnh dừng nhưng backend còn báo đang chạy: luồng phát đang xử lý nốt một tin. Ưu tiên cờ `stopping` của
+  // backend (đúng với mọi tab); `stop.isSuccess` chỉ che khoảng giữa lúc bấm và lần hỏi trạng thái kế tiếp.
+  const phase = replayPhase(s?.running, stop.isSuccess || s?.stopping === true);
   const stoppedNow = s?.running === false;
   const resetStop = stop.reset;
   // Dừng hẳn rồi thì quên lần bấm "Dừng", để buổi phát sau (kể cả do tab khác bắt đầu) không hiện nhầm "chưa dừng xong".
@@ -74,9 +75,11 @@ export function ReplayView() {
             <h2 id="status" className="text-[0.9375rem] font-semibold">
               Trạng thái
             </h2>
-            {phase === "dang_phat" && <Chip tone="info">Đang phát</Chip>}
-            {phase === "chua_dung_xong" && <Chip tone="info">Chưa dừng xong: đang xử lý nốt một tin</Chip>}
-            {phase === "da_dung" && <Chip tone="quiet">Đang dừng</Chip>}
+            <span role="status" className="inline-flex">
+              {phase === "dang_phat" && <Chip tone="info">Đang phát</Chip>}
+              {phase === "chua_dung_xong" && <Chip tone="info">Chưa dừng xong: đang xử lý nốt một tin</Chip>}
+              {phase === "da_dung" && <Chip tone="quiet">Đang dừng</Chip>}
+            </span>
             {s?.scenario_id && <span className="font-mono text-xs text-ink-soft">{s.scenario_id}</span>}
           </div>
           {q.isPending && <div className="mt-3 h-16 animate-pulse rounded-sm bg-secondary" />}
@@ -189,7 +192,7 @@ export function ReplayView() {
             <Button
               type="button"
               variant="outline"
-              disabled={phase !== "dang_phat" || stop.isPending}
+              disabled={!s?.running || stop.isPending}
               onClick={() => stop.mutate()}
             >
               <SquareIcon aria-hidden /> Dừng

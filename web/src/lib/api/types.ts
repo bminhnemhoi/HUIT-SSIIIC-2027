@@ -264,6 +264,8 @@ export interface ReplayStatus {
   scenario_time: string | null;
   errors: string[];
   available?: string[];
+  /** F04 T014: đã nhận lệnh dừng nhưng luồng phát còn xử lý nốt một tin. Backend cũ không gửi. */
+  stopping?: boolean;
 }
 
 export interface SitrepNumbers {

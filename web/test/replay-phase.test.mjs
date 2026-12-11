@@ -28,6 +28,13 @@ describe("describeReplayStartError (F04 T015)", () => {
     assert.ok(lines.some((l) => /không tin nào được thêm/.test(l)));
   });
 
+  it("không khuyên chờ: ca phát xong rồi bấm lại, lời của backend đã bảo làm mới dữ liệu demo", () => {
+    const msg = "Bàn trực đang có 3 sự vụ (5 tin) từ trước. Bấm 'Làm mới dữ liệu demo' rồi phát lại";
+    const { lines } = describeReplayStartError(new ApiError(409, msg));
+    assert.ok(lines.includes(msg));
+    assert.ok(!lines.some((l) => /Chờ/.test(l)), "web không thêm lời khuyên chờ");
+  });
+
   it("lỗi khác đi theo cách nói chung", () => {
     const { title } = describeReplayStartError(new ApiError(403, "không có quyền"));
     assert.equal(title, "Không có quyền");

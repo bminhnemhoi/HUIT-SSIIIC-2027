@@ -46,13 +46,12 @@ test.describe("Duyệt và đổi mức theo vai", () => {
     expect(posted.ok()).toBeTruthy();
   });
 
-  test("Đội trưởng không thấy thẻ Đổi mức và Duyệt, vẫn có Gọi lại và Ghim vị trí", async ({ page }) => {
+  // `quan_tri` không có trong danh sách vai demo của web (identity.ts) nên chỉ được kiểm ở permissions.test.mjs.
+  test("Đội trưởng chỉ xem: không có thẻ nào, vì máy chủ từ chối cả bốn thao tác", async ({ page }) => {
     const actions = await openFirstIncidentAs(page, "doi_truong", "doi-truong-demo");
-    await expect(actions.getByRole("tab", { name: "Gọi lại" })).toBeVisible();
-    await expect(actions.getByRole("tab", { name: "Ghim vị trí" })).toBeVisible();
-    await expect(actions.getByRole("tab", { name: "Đổi mức" })).toHaveCount(0);
-    await expect(actions.getByRole("tab", { name: "Duyệt" })).toHaveCount(0);
-    await expect(actions.getByText("với vai trò Đội trưởng")).toBeVisible();
+    await expect(actions.getByRole("tab")).toHaveCount(0);
+    await expect(actions.getByText("chỉ xem sự vụ")).toBeVisible();
+    await expect(actions.getByText("Vai trò Đội trưởng")).toBeVisible();
   });
 
   test("Người trực thấy lời nhắc dữ liệu cá nhân; lý do toàn khoảng trắng thì không gửi được", async ({ page }) => {
@@ -60,7 +59,10 @@ test.describe("Duyệt và đổi mức theo vai", () => {
     await actions.getByRole("tab", { name: "Đổi mức" }).click();
     const panel = actions.getByRole("tabpanel");
     await expect(panel.getByText("Không ghi họ tên, số điện thoại")).toBeVisible();
-    await panel.getByLabel("Mức mới").selectOption("P2");
+    // Chọn mức khác mức hiện tại của sự vụ đầu hàng đợi (mức hiện tại bị `disabled`).
+    const level = panel.getByLabel("Mức mới");
+    const target = await level.locator("option:not([disabled])").first().getAttribute("value");
+    await level.selectOption(target!);
     const reason = panel.getByLabel("Lý do (bắt buộc)");
     await reason.fill("     ");
     await expect(panel.getByRole("button", { name: "Đổi mức" })).toBeDisabled();
