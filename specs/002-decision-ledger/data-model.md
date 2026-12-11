@@ -549,6 +549,10 @@ Thay đổi so với `infra/db/schema.sql:319-391`:
 | Trigger nối chuỗi dùng `pg_advisory_xact_lock(hashtext('cuunan.audit_log'))` thay cho `SELECT … FOR UPDATE` | `cuunan_app` không có quyền UPDATE (:391) |
 | Hàm trigger `SECURITY DEFINER`, `SET search_path = pg_catalog, public`, tên bảng đủ schema | Chạy được dưới quyền tối thiểu mà không bị chiếm `search_path` |
 | Thêm vai trò `cuunan_app_login LOGIN IN ROLE cuunan_app`; compose và CI đăng nhập bằng vai trò này | Vai trò hiện có là `NOLOGIN` (:383-385), nên ứng dụng đang chạy bằng chủ sở hữu |
+| Thêm cột `entry_json text NOT NULL`: chính bản ghi đã băm (bổ sung 11/12/2026 khi làm T043) | Cột `at` kiểu `timestamptz` đọc lại theo múi giờ của phiên, nên dựng lại từ các cột không ra đúng chuỗi đã băm. Như kho SQLite (mục 4), `entry_json` là nguồn để kiểm chứng, các cột khác chỉ để truy vấn, và cột lệch với `entry_json` là `column_mismatch` |
+| `REVOKE ALL ON FUNCTION audit_log_chain() FROM PUBLIC`; hàm `audit_log_append_only` cũng có `search_path` cố định (bổ sung khi làm T042) | Hàm trigger chỉ do trigger gọi |
+
+Đã chạy (11/12/2026, nhánh `feat/f01-regression-locks`, PR #91): ảnh dựng từ `infra/db/Dockerfile` (PostgreSQL 17.12, PostGIS 3.7.0, pgvector 1.0.0), nạp lược đồ không lỗi; `test_pilot_audit_log.py`, `test_ledger_store.py` (tham số hóa cả hai kho), `test_ledger.py`, `test_schema_sql.py` đạt 73/73 trên Modal và trong job CI `pilot-db`. Đối chứng: giữ `SELECT … FOR UPDATE` mà chỉ thêm vai trò đăng nhập thì tài khoản ứng dụng nhận `permission denied for table audit_log`, đúng chẩn đoán D11.
 
 ## 6. Cấu trúc kết quả
 
