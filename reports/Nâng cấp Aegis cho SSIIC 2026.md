@@ -180,7 +180,7 @@ Aegis gốc là sản phẩm **đã đoạt giải** (giải Nhì, công bố kh
 
 ### 4.1 Vì sao bỏ chữ "Autonomous"
 
-Bỏ chữ "tự trị" không phải là khiêm tốn cho an toàn; đó là kết luận của bằng chứng. **Năng lực tác tử còn xa mức tin cậy cần cho quyết định sống còn**: trên DORA (515 nhiệm vụ do chuyên gia soạn, 45 thảm họa thật, 108 công cụ MCP), tác tử tốt nhất đạt 53,74% độ chính xác cuối so với 80,48% của lộ trình chuẩn; khoảng cách tăng từ khoảng 7% ở chuỗi 2–3 bước lên khoảng 56% ở chuỗi từ 11 bước; 56,3% lỗi là lỗi ghép nối chuỗi xử lý, trong đó 38,5% là nối công cụ sau vào sai đầu ra của công cụ trước ([DORA, arXiv:2605.11633](https://arxiv.org/html/2605.11633v2)). **Hệ đa tác tử hỏng chủ yếu do thiết kế và kiểm chứng**: phân loại MAST trên 1.642 vết thực thi cho thấy khoảng 44% lỗi thuộc thiết kế hệ thống, 32% do lệch pha giữa các tác tử, 24% do kiểm chứng; kiểm chứng sai hoặc thiếu chiếm 17,3% các lỗi; các tác giả kết luận chỉ kiểm tra cuối chuỗi ở mức thấp là không đủ ([Cemri và cs., NeurIPS 2025](https://arxiv.org/html/2503.13657v3)). **Thêm người vào vòng không tự động làm hệ an toàn**: RCT Corti cho thấy con người bỏ qua cảnh báo có precision thấp ([JAMA Netw Open 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469)); ngược lại, một RCT (bản tiền ấn phẩm) trên 44 bác sĩ đã được đào tạo AI cho thấy khi gặp gợi ý sai của LLM, độ chính xác chẩn đoán giảm 14 điểm phần trăm (73,3% so với 84,9%) — tức thiên lệch tự động hóa (automation bias) có thật theo cả hai chiều ([medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S]). Một thí nghiệm khác đo được LLM có lúc "ngụ ý cảnh báo đã được gửi" dù chưa gửi ([CrisisRoom](https://devpost.com/software/crisisroom)). Cuối cùng, **pháp luật Việt Nam yêu cầu**: khi cơ quan nhà nước dùng AI, AI không được thay thế thẩm quyền quyết định của con người, người quyết định chịu trách nhiệm cuối cùng, và cản trở cơ chế giám sát, can thiệp của con người là hành vi bị cấm ([Báo Lâm Đồng, 12/2/2026](https://baolamdong.vn/nhung-noi-dung-dang-chu-y-cua-luat-tri-tue-nhan-tao-424169.html)). Từ đó, [Tên dự án] tự định vị là **copilot hỗ trợ ra quyết định**: AI gom, cấu trúc, gộp, kiểm chứng sơ bộ, đề xuất và soạn thảo; con người phân loại cuối, phê duyệt điều động và chịu trách nhiệm — và thiết kế giao diện để chống cả hai kiểu thất bại của vòng người–máy (mục 6.4).
+Bỏ chữ "tự trị" không phải là khiêm tốn cho an toàn; đó là kết luận của bằng chứng. **Năng lực tác tử còn xa mức tin cậy cần cho quyết định sống còn**: trên DORA (515 nhiệm vụ do chuyên gia soạn, 45 thảm họa thật, 108 công cụ MCP), tác tử tốt nhất đạt 53,74% độ chính xác cuối so với 80,48% của lộ trình chuẩn; khoảng cách tăng từ khoảng 7% ở chuỗi 2–3 bước lên khoảng 56% ở chuỗi từ 11 bước; 56,3% lỗi là lỗi ghép nối chuỗi xử lý, trong đó 38,5% là nối công cụ sau vào sai đầu ra của công cụ trước ([DORA, arXiv:2605.11633](https://arxiv.org/html/2605.11633v2)). **Hệ đa tác tử hỏng chủ yếu do thiết kế và kiểm chứng**: phân loại MAST trên 1.642 vết thực thi cho thấy khoảng 44% lỗi thuộc thiết kế hệ thống, 32% do lệch pha giữa các tác tử, 24% do kiểm chứng; kiểm chứng sai hoặc thiếu chiếm 17,3% các lỗi; các tác giả kết luận chỉ kiểm tra cuối chuỗi ở mức thấp là không đủ ([Cemri và cs., NeurIPS 2025](https://arxiv.org/html/2503.13657v3)). **Thêm người vào vòng không tự động làm hệ an toàn**: RCT Corti cho thấy con người bỏ qua cảnh báo có precision thấp ([JAMA Netw Open 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469)); ngược lại, một RCT (bản tiền ấn phẩm) trên 44 bác sĩ đã được đào tạo AI cho thấy khi gặp gợi ý sai của LLM, độ chính xác chẩn đoán giảm 11,6 điểm phần trăm (84,9% → 73,3%) — tức thiên lệch tự động hóa (automation bias) có thật theo cả hai chiều ([medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S, chưa đối chiếu bài gốc]). Một thí nghiệm khác đo được LLM có lúc "ngụ ý cảnh báo đã được gửi" dù chưa gửi ([CrisisRoom](https://devpost.com/software/crisisroom)). Cuối cùng, **pháp luật Việt Nam yêu cầu**: khi cơ quan nhà nước dùng AI, AI không được thay thế thẩm quyền quyết định của con người, người quyết định chịu trách nhiệm cuối cùng, và cản trở cơ chế giám sát, can thiệp của con người là hành vi bị cấm ([Báo Lâm Đồng, 12/2/2026](https://baolamdong.vn/nhung-noi-dung-dang-chu-y-cua-luat-tri-tue-nhan-tao-424169.html)). Từ đó, [Tên dự án] tự định vị là **copilot hỗ trợ ra quyết định**: AI gom, cấu trúc, gộp, kiểm chứng sơ bộ, đề xuất và soạn thảo; con người phân loại cuối, phê duyệt điều động và chịu trách nhiệm — và thiết kế giao diện để chống cả hai kiểu thất bại của vòng người–máy (mục 6.4).
 
 ### 4.2 Giá trị cốt lõi
 
@@ -652,7 +652,7 @@ Hai kiểm tra công bằng đi kèm: ưu tiên phân loại thừa hơn phân l
 
 **Từ chối có hiệu chuẩn.** Ngưỡng chuyển sang "chờ người duyệt" được hiệu chuẩn bằng phương pháp conformal trên một tập có nhãn tách riêng, sao cho trong các nhãn "khẩn/đã đủ tin cậy" được tự động chấp nhận, tỷ lệ sai không vượt một mức đặt trước (ví dụ 5%) [Mục tiêu]; các phương pháp từ chối conformal cho LLM có bảo đảm lý thuyết về tỷ lệ ảo giác ([Yadkori và cs., arXiv:2405.01563](https://arxiv.org/abs/2405.01563) [S]; [Mohri & Hashimoto, ICML 2024](https://proceedings.mlr.press/v235/mohri24a.html) [S]). Bảo đảm chỉ đúng khi dữ liệu mới "giống" dữ liệu hiệu chuẩn; một loại thảm họa mới sẽ phá vỡ nó — đội nói rõ điều này và luôn báo cáo **tỷ lệ chuyển cho người** cạnh độ chính xác.
 
-**Chống thiên lệch tự động hóa.** Bằng chứng cho thấy vòng người–máy có thể hỏng theo cả hai chiều: con người bỏ qua cảnh báo có precision thấp (Corti), hoặc làm theo gợi ý sai (giảm 14 điểm phần trăm chẩn đoán đúng, [medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S]); một RCT khác cho thấy "cú hích" gồm thông tin độ chính xác nền và tín hiệu tin cậy mã màu theo từng ca cải thiện 7,6 điểm phần trăm ([medRxiv 2026](https://www.medrxiv.org/content/10.64898/2026.06.01.26354596) [S]). Thiết kế tương ứng: với ca có thể là P1, người trực **chọn mức của mình trước** rồi mới thấy đề xuất AI; độ tin cậy hiển thị bằng màu cùng độ chính xác nền của mô hình trên bộ đánh giá; chỗ người và máy bất đồng được tô nổi; mọi lần ghi đè được ghi và thống kê; có nút dừng toàn bộ tự động hóa — khớp danh sách của Điều 14 Đạo luật AI EU (hiểu giới hạn, ý thức thiên lệch tự động hóa, diễn giải, ghi đè, dừng) ([Art. 14](https://artificialintelligenceact.eu/article/14/)). Đội **không** nói "có người trong vòng nên an toàn"; đội đo điều đó (mục 8).
+**Chống thiên lệch tự động hóa.** Bằng chứng cho thấy vòng người–máy có thể hỏng theo cả hai chiều: con người bỏ qua cảnh báo có precision thấp (Corti), hoặc làm theo gợi ý sai (giảm 14 điểm phần trăm chẩn đoán đúng, [medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S, chưa đối chiếu bài gốc]); một RCT khác cho thấy "cú hích" gồm thông tin độ chính xác nền và tín hiệu tin cậy mã màu theo từng ca cải thiện 7,6 điểm phần trăm ([medRxiv 2026](https://www.medrxiv.org/content/10.64898/2026.06.01.26354596) [S]). Thiết kế tương ứng: với ca có thể là P1, người trực **chọn mức của mình trước** rồi mới thấy đề xuất AI; độ tin cậy hiển thị bằng màu cùng độ chính xác nền của mô hình trên bộ đánh giá; chỗ người và máy bất đồng được tô nổi; mọi lần ghi đè được ghi và thống kê; có nút dừng toàn bộ tự động hóa — khớp danh sách của Điều 14 Đạo luật AI EU (hiểu giới hạn, ý thức thiên lệch tự động hóa, diễn giải, ghi đè, dừng) ([Art. 14](https://artificialintelligenceact.eu/article/14/)). Đội **không** nói "có người trong vòng nên an toàn"; đội đo điều đó (mục 8).
 
 ### 6.5 Mô-đun "nơi sắp xấu đi": nguyên lý world model, dữ liệu dự báo thật
 
@@ -682,7 +682,7 @@ Hệ quả là phần điều phối do đội tự viết. Đó vừa là khố
 ### 7.1 Ba quy tắc chọn công nghệ
 
 1. **Giấy phép.**
-   - Trong thư mục mã ứng dụng (`app/`) chỉ dùng phụ thuộc MIT, Apache, BSD hoặc PostgreSQL License.
+   - Trong thư mục mã ứng dụng (`backend/` và `web/`) chỉ dùng phụ thuộc MIT, Apache, BSD hoặc PostgreSQL License.
    - Thành phần GPL như PostGIS và Nominatim chỉ chạy như phần mở rộng hoặc dịch vụ riêng, không sửa. Đây là suy luận chung về giấy phép, không phải tư vấn pháp lý.
    - Không đưa thành phần AGPL hay giấy phép phi thương mại (NC) vào sản phẩm. Dữ liệu NC chỉ nằm trong `eval/`.
 2. **Chỉ một khung điều phối**, không hai.
@@ -766,7 +766,7 @@ Thể lệ yêu cầu tuân thủ quy định về dùng công cụ AI và cho p
 1. **`CLAUDE.md`, liên kết sang `AGENTS.md`.** AGENTS.md là định dạng mở (MIT) và là một dự án sáng lập của Agentic AI Foundation ([agents.md](https://github.com/agentsmd/agents.md); [Linux Foundation](https://linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)). Tệp gồm:
    - sơ đồ kiến trúc và bản đồ thư mục;
    - lệnh chạy, kiểm thử, lint chính xác;
-   - chính sách giấy phép: "không phụ thuộc AGPL/GPL/NC trong `app/`; dữ liệu NC chỉ trong `eval/`";
+   - chính sách giấy phép: "không phụ thuộc AGPL/GPL/NC trong `backend/` và `web/`; dữ liệu NC chỉ trong `eval/`";
    - các bất biến: không đầu ra LLM nào rời hệ thống khi chưa qua schema; không gửi PII ra API nước ngoài; không bỏ qua máy trạng thái; tác dụng phụ đặt sau `interrupt()`;
    - quy tắc chữ trên giao diện tiếng Việt;
    - "không đụng `.env`";
@@ -966,7 +966,7 @@ Các đường đi phù hợp với một sản phẩm sinh viên, theo thứ t�
 4. **Trở thành mô-đun của nhà tích hợp lớn** thay vì bán trực tiếp. Viettel đã làm hơn 40 trung tâm điều hành thông minh ([Báo Đầu tư](https://baodautu.vn/bi-quyet-xay-dung-trung-tam-do-thi-thong-minh-cua-viettel-solutions-d226187.html) [S]); Zalo là kênh cảnh báo theo thỏa thuận 2026–2028.
 5. **Đồng hành CSR với nhà mạng.** Viettel, VNPT và MobiFone đã cứu mạng, cho roaming liên mạng và tặng data trong lũ 11/2025 ([Đại biểu Nhân dân](https://daibieunhandan.vn/viettel-dong-hanh-voi-nguoi-dan-vung-thien-tai-10396776.html) [S]). Đây là giả thuyết hợp tác, chưa có cam kết.
 
-**Không viện dẫn Hội Chữ thập đỏ.** Không tìm thấy nguồn nào về hệ thống thông tin hay vai trò điều phối yêu cầu cứu nạn của Hội Chữ thập đỏ, nên hồ sơ không nêu đơn vị này như khách hàng hay nhà tài trợ đã xác định.
+**Hội Chữ thập đỏ chỉ là đối tượng có thể hợp tác, chưa có thỏa thuận.** Không tìm thấy nguồn nào về hệ thống thông tin hay vai trò điều phối yêu cầu cứu nạn của Hội Chữ thập đỏ, nên hồ sơ không nêu đơn vị này như khách hàng, nhà tài trợ hay đối tác đã xác định. Hồ sơ chỉ đề xuất mời Hội làm cố vấn hoặc đối tác thí điểm, chưa liên hệ.
 
 **Quy mô thị trường nên trình bày bằng số đếm, không bằng tiền.**
 
@@ -1029,7 +1029,7 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 
 | Rủi ro | Biểu hiện | Giảm thiểu | Chỉ số theo dõi |
 |---|---|---|---|
-| Thiên lệch tự động hóa | Cán bộ làm theo gợi ý sai; nghiên cứu y khoa đo được mức giảm 14 điểm phần trăm ([medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S]) | Người đánh giá độc lập trước khi xem gợi ý cho ca P1; tô màu độ tin cậy; ghi mọi lần ghi đè; diễn tập có cài gợi ý sai | Tỷ lệ bị dẫn sai trong diễn tập |
+| Thiên lệch tự động hóa | Cán bộ làm theo gợi ý sai; nghiên cứu y khoa đo được mức giảm 14 điểm phần trăm ([medRxiv 2025](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S, chưa đối chiếu bài gốc]) | Người đánh giá độc lập trước khi xem gợi ý cho ca P1; tô màu độ tin cậy; ghi mọi lần ghi đè; diễn tập có cài gợi ý sai | Tỷ lệ bị dẫn sai trong diễn tập |
 | Phân loại thiếu P1 | Người sắp nguy hiểm bị xếp thấp | Sàn P1 từ luật nguy hiểm tính mạng; chỉ người được hạ P1; ca không chắc thì từ chối tự động | Tỷ lệ phân loại thiếu P1 |
 | Gộp nhầm hai hộ | Một hộ "biến mất" khỏi hàng đợi | Ưu tiên precision khi gộp; tách `REPORT` khỏi `INCIDENT`; nút tách cụm; mọi gộp đảo ngược được | Precision gộp |
 | ASR sai hoặc "bịa" câu | Sai địa chỉ, sai số người | Luôn kèm âm thanh gốc và độ tin cậy; trường quan trọng phải đọc lại xác nhận ([Careless Whisper](https://arxiv.org/abs/2402.08021) [S]) | WER theo giọng; tỷ lệ sửa trường |
@@ -1041,7 +1041,7 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | Cơ quan chính thức không tin, không dùng | Thí điểm dừng ở trình diễn | Bắt đầu từ đội tình nguyện và chế độ bóng; xuất CAP/Excel vào quy trình sẵn có; không bắt dân cài ứng dụng mới | Số phiên dùng thật mỗi tuần |
 | Cạnh tranh: Spectee (vào Việt Nam 7/2026), nhà tích hợp lớn | Bị so sánh với sản phẩm thương mại | Khác biệt ở tiếp nhận và kiểm chứng yêu cầu cứu nạn cấp xã, tiếng Việt, dữ liệu mở; định vị là mô-đun hoặc đối tác ([Tiền Phong](https://tienphong.vn/ung-dung-ai-khai-thac-du-lieu-mang-xa-hoi-de-canh-bao-thien-tai-post1900084.tpo)) | — |
 | Thiếu dữ liệu thật | Mô hình tốt trên dữ liệu tổng hợp, kém ngoài đời | Dữ liệu tổng hợp bám sự kiện thật cộng ghi âm có đồng ý; trong thí điểm, lấy sửa đổi của bàn trực làm nhãn | Chênh lệch chỉ số giữa tổng hợp và thật |
-| Vi phạm giấy phép mã nguồn | Bị loại khi BTC kiểm tra mã | Bảng 7.5; gitleaks; kiểm tra giấy phép phụ thuộc trong CI | 0 phụ thuộc AGPL/GPL/NC trong `app/` |
+| Vi phạm giấy phép mã nguồn | Bị loại khi BTC kiểm tra mã | Bảng 7.5; gitleaks; kiểm tra giấy phép phụ thuộc trong CI | 0 phụ thuộc AGPL/GPL/NC trong `backend/` và `web/` |
 | Năng lực đội, thời gian | Không kịp tính năng | Lát cắt dọc trước; danh sách cắt giảm định sẵn (mục 10.1) | Tính năng chạy được theo ngày |
 
 ## 10. Kế hoạch: một lát cắt dọc cho 12/12, đo đạc thật cho 08/01
@@ -1057,11 +1057,11 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | 3 | Chuẩn hóa địa chỉ cũ→mới bằng `vietnamadminunits`, hiển thị cả hai | Chạy thật, ngoại tuyến | — |
 | 4 | Gộp trùng: khối không gian–thời gian + nhúng + SĐT băm; ví dụ ba người thân báo cùng một hộ | Chạy thật | Ngưỡng đặt tay, chưa hiệu chuẩn |
 | 5 | Chấm ưu tiên: quy tắc + công thức đa tiêu chí + sàn P1, lý do có trích bằng chứng | Chạy thật | Trọng số ban đầu minh họa (mục 6.3) |
-| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập EMSR848 tải sẵn, panel bằng chứng | Chạy thật | — |
-| 7 | Điều động: VROOM đề xuất trên ma trận thời gian tính sẵn; nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Tuyến tránh ngập tính sẵn |
-| 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Chạy thật nếu có sóng | Có phương án dự phòng: tin gõ vào form web |
+| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập minh họa (10 đa giác tổng hợp, không phải ranh ngập thật), panel bằng chứng | Chạy thật | Nói rõ lớp ngập chỉ để minh họa |
+| 7 | Điều động: VROOM đề xuất trên ma trận thời gian ước lượng; nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | ETA ước lượng từ đường chim bay × 1,4; chưa có tuyến tránh ngập |
+| 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Ngoài cam kết trên sân khấu | Demo chạy OFFLINE, mặc định tin gõ vào form web cục bộ; bot để sang GĐ1 |
 | 9 | Sitrep tiếng Việt + xuất CAP 1.2 XML | Chạy thật | Số liệu điền từ CSDL |
-| 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Chạy thật (chậm) | Nói rõ tốc độ cục bộ |
+| 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Ngoài cam kết trên sân khấu | Demo OFFLINE chỉ dùng bộ quy tắc, không gọi mô hình; mô hình cục bộ để sang GĐ1 |
 | 11 | Nhật ký quyết định chỉ ghi thêm (băm nối chuỗi) | Chạy thật | — |
 | 12 | Video dự phòng 3 phút | Quay chiều thứ Sáu | — |
 
@@ -1321,7 +1321,7 @@ Dù đội ít người, người gán nhãn thứ hai cho bộ dữ liệu ph�
 - [ ] Tập kiểm thử đóng băng; giao thức thí nghiệm lưu trong repo trước khi chạy
 - [ ] Baseline người đã đo (n, trung vị, p90); năm baseline máy; cắt bỏ; pass^5; khoảng tin cậy bootstrap
 - [ ] Chi phí đo từ `usage` thật; giá cập nhật theo 1/1/2027; mã mô hình ghim phiên bản
-- [ ] Bảng giấy phép phụ thuộc (mục 7.5) không còn AGPL/GPL/NC trong `app/`
+- [ ] Bảng giấy phép phụ thuộc (mục 7.5) không còn AGPL/GPL/NC trong `backend/` và `web/`
 - [ ] Bản nháp hồ sơ tự phân loại AI và DPIA; chính sách lưu giữ
 - [ ] Ít nhất 2 phỏng vấn người thực hành, có đồng ý trích dẫn
 - [ ] Kịch bản 7–10 phút + luồng demo 9 bước tập ≥ 5 lần; hỏi–đáp giả 15 câu

@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Tên sản phẩm | **[Tên dự án]** (tên chính thức sẽ chốt sau; không dùng chữ "Aegis") |
-| Định vị | Nền tảng điều hành cứu nạn đa cấp: người dân → đội cứu hộ hiện trường → Ban Chỉ huy Phòng thủ dân sự (PTDS) cấp xã → Ban Chỉ huy/Trung tâm điều hành cấp tỉnh → cấp quốc gia (liên thông 112, tổng đài 113 hợp nhất, VNDMS) |
+| Định vị | Nền tảng điều hành cứu nạn đa cấp: người dân → đội cứu hộ hiện trường → Ban Chỉ huy Phòng thủ dân sự (PTDS) cấp xã → Ban Chỉ huy/Trung tâm điều hành cấp tỉnh → cấp quốc gia (liên thông 112, tổng đài 113 hợp nhất, VNDMS là bước sau). Bản Vòng Loại hỗ trợ bàn trực cấp xã và chưa nối thật với 112, 113 hay VNDMS. Liên thông chỉ làm sau khi có thỏa thuận và hợp đồng dữ liệu. CAP trong demo ở trạng thái Exercise |
 | Nguyên tắc vận hành | **AI đề xuất – con người quyết định – hệ thống chứng minh** |
 | Thị trường đầu cầu | Ban Chỉ huy PTDS cấp xã (3.321 đơn vị sau ngày 1/7/2025), bắt đầu từ một phường của TP.HCM và một xã của Đắk Lắk |
 | Lĩnh vực dự thi | HUIT SSIIC 2026, lĩnh vực Kỹ thuật phần mềm và Hệ thống thông tin — Khoa Công nghệ Thông tin, Trường Đại học Công Thương TP.HCM |
@@ -17,6 +17,7 @@
 **Quy ước đọc.**
 
 - **[Mục tiêu]**: chỉ tiêu đội tự đặt, chưa phải kết quả đo.
+- **[Mục tiêu thí điểm]**: chỉ tiêu đo trên thiết bị thí điểm, chưa đo. Bằng chứng hiện có chỉ là chạy demo trên một laptop khi chặn Internet.
 - **[Giả định]**: giả thuyết kinh doanh hoặc kỹ thuật cần kiểm định.
 - **[S]**: dữ kiện chỉ thấy qua trích đoạn tìm kiếm hoặc nguồn thứ cấp, chưa đối chiếu trang gốc.
 - **[NCC]**: số liệu do nhà cung cấp tự công bố, chưa có đánh giá độc lập.
@@ -95,7 +96,7 @@ AI làm phần đọc, gộp, đối chứng và tính toán. Con người phân
 **Đề nghị.** Đội đề nghị năm việc:
 
 1. Hai ban chỉ huy cấp xã đồng ý diễn tập trên bàn và chạy chế độ bóng.
-2. Cố vấn chuyên môn từ lực lượng PTDS, Hội Chữ thập đỏ và ngành khí tượng thủy văn.
+2. Cố vấn chuyên môn từ lực lượng PTDS, Hội Chữ thập đỏ và ngành khí tượng thủy văn. Đây là đề xuất mời. Chưa liên hệ, chưa có thỏa thuận.
 3. Thỏa thuận truy cập dữ liệu nguy cơ (VNDMS, trạm mưa, bản tin thủy văn).
 4. Kinh phí thí điểm qua nhiệm vụ khoa học công nghệ cấp tỉnh hoặc cơ chế thử nghiệm có kiểm soát (sandbox). Phần hạ tầng và AI ước 80–140 triệu đồng một năm cho một tỉnh, chưa gồm nhân sự.
 5. Hội đồng giám khảo đánh giá sản phẩm bằng số đo, không bằng lời hứa.
@@ -122,7 +123,7 @@ Lý do nằm ở bằng chứng chứ không ở sự thận trọng:
 
 - Trên DORA, tác tử AI tốt nhất chỉ đạt 53,74% so với 80,48% của lộ trình chuẩn. Khoảng cách lên tới khoảng 56% với chuỗi từ 11 bước [[16]](https://arxiv.org/html/2605.11633v2).
 - Thử nghiệm ngẫu nhiên của Corti cho thấy mô hình nhạy hơn điều phối viên nhưng không cải thiện kết quả, vì cảnh báo có độ chính xác thấp bị bỏ qua [[17]](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469).
-- Khi gợi ý sai, thiên lệch tự động hóa kéo độ chính xác của chuyên gia xuống 14 điểm phần trăm [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf).
+- Khi gợi ý sai, thiên lệch tự động hóa kéo độ chính xác của chuyên gia xuống 14 điểm phần trăm [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S, chưa đối chiếu bài gốc].
 
 Pháp luật đi cùng hướng. Luật AI 134/2025/QH15 không cho AI thay thế thẩm quyền quyết định trong cơ quan nhà nước và cấm cản trở cơ chế giám sát của con người [[10]](https://baolamdong.vn/nhung-noi-dung-dang-chu-y-cua-luat-tri-tue-nhan-tao-424169.html). Đạo luật AI của EU xếp hệ thống phân loại cuộc gọi khẩn cấp và ưu tiên điều động vào nhóm rủi ro cao [[19]](https://artificialintelligenceact.eu/annex/3/).
 
@@ -227,7 +228,7 @@ Thị trường nên đo bằng số đơn vị trước, vì không có điểm
 | Ban Chỉ huy PTDS cấp xã (đầu cầu) | 3.321 xã; riêng TP.HCM 168 phường, xã, đặc khu [[6]](https://vneconomy.vn/sau-sap-xep-ca-nuoc-co-3-321-don-vi-hanh-chinh-cap-xa-giam-gan-67-don-vi.htm)[[45]](https://www.vietnamplus.vn/tp-ho-chi-minh-du-kien-chi-gan-664-ty-dong-cho-phong-chong-thien-tai-post1117180.vnp) | Bàn trực xã | Ngân sách tỉnh (gói tỉnh) hoặc xã | Hàng đợi đã gộp, đã kiểm chứng; báo cáo nhanh | Thí điểm 2027 |
 | Ban Chỉ huy PTDS cấp tỉnh, bàn 112 tại Bộ CHQS tỉnh | 34 tỉnh, thành | Trung tâm điều hành tỉnh | Ngân sách tỉnh, nhiệm vụ KH&CN | Bức tranh tác chiến chung liên xã; leo thang; điều phối nguồn lực liên xã | Vận hành có giám sát 2027 |
 | Trung tâm 113 hợp nhất (Công an tỉnh) | 34 trung tâm cấp tỉnh từ 2027 [S] | Điều phối viên 113 | Dự án đầu tư của Bộ Công an hoặc tỉnh | Tiền xử lý tin đa kênh; tràn cuộc gọi; xuất có cấu trúc | 2028 |
-| Hội Chữ thập đỏ Việt Nam | Trung ương và các tỉnh hội | Đội ứng phó các cấp, cứu trợ | Ngân sách hội, tài trợ quốc tế | Năm 2025 hội triển khai hoạt động quản lý thảm họa trị giá hơn 1.234 tỷ đồng, hỗ trợ hơn 513.000 người; năm 2026 hội chuyển trọng tâm sang hành động sớm, chuyển đổi số và đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Đối tác thí điểm [Giả định] |
+| Hội Chữ thập đỏ Việt Nam | Trung ương và các tỉnh hội | Đội ứng phó các cấp, cứu trợ | Ngân sách hội, tài trợ quốc tế | Năm 2025 hội triển khai hoạt động quản lý thảm họa trị giá hơn 1.234 tỷ đồng, hỗ trợ hơn 513.000 người; năm 2026 hội chuyển trọng tâm sang hành động sớm, chuyển đổi số và đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Đối tác thí điểm có thể mời [Giả định]. Chưa liên hệ, chưa có thỏa thuận |
 | Nhà mạng (CSR, kênh) | Viettel, VNPT, MobiFone | — | Ngân sách trách nhiệm xã hội | Viettel đã dùng 5 drone thực hiện 300 chuyến, chở gần 3 tấn hàng ở Khánh Hòa và dùng điện thoại vệ tinh trong lũ 11/2025 [[47]](https://voh.com.vn/xa-hoi/viettel-bay-drone-cuu-tro-nha-mang-tang-data-giu-lien-lac-cho-ba-con-vung-lu-638654.html) | Hợp tác kênh [Giả định] |
 | Mạng lưới tình nguyện | Hơn 10 đội SOS tự lập; đội Đồng Xuân 18 thành viên, 4 ca nô [[48]](https://baovanhoa.vn/doi-song/dua-cong-nghe-drone-vao-cuu-ho-179986.html)[[49]](https://tuoitre.vn/chuyen-chua-biet-ve-doi-cuu-ho-khan-cap-tu-lap-nghe-co-nguoi-gap-nan-la-phi-di-cuu-100260923162302431.htm) | Đội hiện trường | Không trả tiền (gói Cộng đồng miễn phí) | Thẻ nhiệm vụ thay bài đăng Facebook | Từ Giai đoạn 2 |
 | Nhà tích hợp IOC | Viettel đã làm hơn 40 trung tâm điều hành thông minh [S] [[50]](https://baodautu.vn/bi-quyet-xay-dung-trung-tam-do-thi-thong-minh-cua-viettel-solutions-d226187.html) | — | Hợp đồng tích hợp | Mô-đun xử lý yêu cầu cứu nạn có cấu trúc | 2028 |
@@ -795,7 +796,7 @@ stateDiagram-v2
   ESCALATED --> ASSIGNED: tỉnh phê duyệt nguồn lực
   TRIAGED --> STALE: quá hạn không cập nhật
   STALE --> TRIAGED: xác nhận còn nguy hiểm
-  STALE --> RESOLVED: người dân báo an toàn
+  STALE --> RESOLVED: người dân báo an toàn, riêng ca P1 phải có đội xác nhận hoặc gọi lại xác nhận qua mã phiếu
   REJECTED --> TRIAGED: có tin mới mâu thuẫn
   RESOLVED --> [*]
   REJECTED --> [*]
@@ -837,7 +838,7 @@ Dữ liệu được phân vùng theo tỉnh, nên một tỉnh tăng tải khô
 
 | Lớp | Lựa chọn | Giấy phép | Mức | Ghi chú |
 |---|---|---|---|---|
-| Điều phối | LangGraph 1.3 `StateGraph`, `interrupt()`, checkpointer SQLite (MVP), Postgres (sau MVP) | MIT | MVP | Chỉ dùng một khung điều phối; `langgraph-supervisor-py` đã bị lưu trữ nên không dùng |
+| Điều phối | LangGraph 1.3 `StateGraph`, `interrupt()`, checkpointer: GĐ0 (demo 12/12) dùng kho trong bộ nhớ hoặc SQLite, từ GĐ1 Postgres là kho bền duy nhất | MIT | MVP | Chỉ dùng một khung điều phối; `langgraph-supervisor-py` đã bị lưu trữ nên không dùng. Quyết định của chủ spec F03 ngày 11/12/2026, chờ cập nhật ADR-0005 (xem PR #7) |
 | Đầu ra có kiểu | Pydantic v2; structured output của nhà cung cấp | MIT | MVP | Validator ngữ nghĩa cho mọi schema |
 | LLM đám mây | Mô hình nhỏ: Gemini 2.5 Flash-Lite hoặc Claude Haiku 5.5. Mô hình lớn cho khoảng 15% ca khó: Claude Sonnet 5.5 hoặc Opus 5.5 | Điều khoản dịch vụ | MVP | Ghim phiên bản. Gemini 3.x Flash tăng giá từ 1/1/2027 [[36]](https://aistudio.google.com/docs/pricing) |
 | LLM/VLM cục bộ | Ollama `gemma4:e4b`; Gemma 4 12B hoặc Qwen3.5-9B qua vLLM khi có GPU | MIT; Apache-2.0 | MVP | Chất lượng tiếng Việt phải tự đo; thẻ mô hình Gemma 4 không nhắc tiếng Việt [[38]](https://huggingface.co/google/gemma-4-E4B-it) |
@@ -855,7 +856,7 @@ Dữ liệu được phân vùng theo tỉnh, nên một tỉnh tăng tải khô
 | An toàn nội dung | Quy tắc "văn bản người dân là dữ liệu"; Qwen3Guard-Gen-4B cho văn bản công khai [[103]](https://huggingface.co/Qwen/Qwen3Guard-Gen-4B) | Apache-2.0 | Chung kết | Chưa có guardrail nào được đánh giá trên tiếng Việt |
 | Giao thức | MCP (FastMCP), AG-UI nếu cần, A2A ở lộ trình | Apache-2.0; MIT | MVP → Tương lai | Đặc tả MCP 2026-07-28 đã chuyển sang không trạng thái [[81]](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
 
-Các thành phần mới so với báo cáo nghiên cứu được ghi [Giả định], vì chưa kiểm giấy phép và phiên bản qua API GitHub: Keycloak, OPA, DuckDB, dịch vụ TTS. Trước khi đưa vào `app/`, mọi phụ thuộc phải qua bước kiểm tra giấy phép trong CI.
+Các thành phần mới so với báo cáo nghiên cứu được ghi [Giả định], vì chưa kiểm giấy phép và phiên bản qua API GitHub: Keycloak, OPA, DuckDB, dịch vụ TTS. Trước khi đưa vào `backend/` hoặc `web/`, mọi phụ thuộc phải qua bước kiểm tra giấy phép trong CI.
 
 ## 5. Lõi trí tuệ đa tác tử
 
@@ -1009,7 +1010,7 @@ Công thức điểm nguy cơ theo xã là xác suất vượt ngưỡng mưa ho
 | 1 | **Đồ thị sự vụ đã kiểm chứng (Verified Incident Graph).** Tin gốc và sự vụ tách riêng; gộp trùng xuyên kênh có thể tách hoặc gộp lại; phân biệt người báo và nạn nhân; sổ bằng chứng đa nguồn độc lập (mưa, lũ, vệ tinh, cảm biến, gọi lại); chỉ gọi lại thành công mới được gắn "đã xác minh" | Bản đồ tình nguyện tự nhận dữ liệu trùng, cũ, chưa xác minh [[5]](https://kenh14.vn/khi-mot-dong-code-cuu-duoc-mang-nguoi-cau-chuyen-ve-nen-tang-cuu-ho-chay-chi-sau-4-gio-vibe-coding-215251011081927471.chn). Cứu hộ miền Trung phải gọi tay hàng nghìn hộ [[26]](https://viettimes.vn/thuc-xuyen-dem-lam-web-cuu-ho-mien-trung-post139816.html). Hackathon dùng tìm kiếm web để "xác minh" | Harvey 1.667 → 824 vị trí sau khử trùng [[21]](https://arxiv.org/abs/2111.07187); Ushahidi xác minh bằng tổng hợp nhiều nguồn; máy dò AI chỉ đạt AUROC 0,402–0,517 [[108]](https://arxiv.org/abs/2609.35821) | MVP (rút gọn), Chung kết |
 | 2 | **Chuỗi quyết định sáu tầng có kiểu.** LLM chỉ trích xuất và giải thích; quy tắc và đa tiêu chí quyết ưu tiên; solver quyết phân công; policy-as-code chặn; người phê duyệt; nhật ký chuỗi băm | Hệ đa tác tử thường để LLM tự xếp hạng và tự "điều phối"; Aegis gốc ký nhật ký bằng HMAC cắt ngắn với khóa mặc định [[121]](https://github.com/iamdanishm/aegis) | DORA [[16]](https://arxiv.org/html/2605.11633v2); MAST [[84]](https://arxiv.org/html/2503.13657v3); Franc [[104]](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474136); AgentSpec [[91]](https://arxiv.org/abs/2503.18666); VRPCoder [[105]](https://arxiv.org/abs/2606.04816) | MVP |
 | 3 | **Hiểu tiếng Việt thực địa.** Không dấu, teencode, phương ngữ Bắc, Trung, Nam; tên đơn vị hành chính cũ sang mới sau 1/7/2025 (bảng `ADMIN_ALIAS`); đo riêng độ bền với từng biến thể | Sản phẩm quốc tế không xử lý tiếng Việt; công cụ tình nguyện chưa công bố độ chính xác; bộ dữ liệu công khai duy nhất gán nhãn máy [[122]](https://huggingface.co/datasets/dat201204/vietnamese-caucu-comments) | Nạn nhân tháng 11/2025 vẫn ghi "Phú Yên" dù tỉnh đã sáp nhập vào Đắk Lắk [[3]](https://www.24h.com.vn/tin-tuc-trong-ngay/hang-loat-loi-cau-cuu-tren-mang-co-nguoi-noi-da-o-tren-mai-nha-16-tieng-c46a1715556.html); thư viện ánh xạ 63→34 tỉnh [[97]](https://github.com/tranngocminhhieu/vietnamadminunits); tiền lệ: Singapore thử mô hình hiểu tiếng Singlish cho SCDF, khoảng 90% chính xác [NCC] [[123]](https://www.singhealth.com.sg/news/patient-care/ai-masters-singlish-in-key-breakthrough-to-serve-healthcare-and-patients-needs) | MVP, Chung kết |
-| 4 | **Giao diện chống thiên lệch tự động hóa và từ chối có hiệu chuẩn.** Người đánh giá độc lập trước với ca P1; độ tin cậy kèm độ chính xác nền; chỗ bất đồng được tô nổi; ngưỡng conformal; đo tỷ lệ bị dẫn sai trong diễn tập | Hầu hết hệ thống chỉ có nút "duyệt"; không ai đo xem người có bị dẫn sai hay không | Corti RCT [[17]](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469); −14 điểm khi gợi ý sai [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf); Điều 14 Đạo luật AI EU [[69]](https://artificialintelligenceact.eu/article/14/) | Chung kết |
+| 4 | **Giao diện chống thiên lệch tự động hóa và từ chối có hiệu chuẩn.** Người đánh giá độc lập trước với ca P1; độ tin cậy kèm độ chính xác nền; chỗ bất đồng được tô nổi; ngưỡng conformal; đo tỷ lệ bị dẫn sai trong diễn tập | Hầu hết hệ thống chỉ có nút "duyệt"; không ai đo xem người có bị dẫn sai hay không | Corti RCT [[17]](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469); −14 điểm khi gợi ý sai [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf) [S, chưa đối chiếu bài gốc]; Điều 14 Đạo luật AI EU [[69]](https://artificialintelligenceact.eu/article/14/) | Chung kết |
 | 5 | **Điều động tránh vùng ngập, đa phương tiện.** Solver phân công theo ưu tiên, kỹ năng, sức chứa; tuyến tránh đa giác ngập; ca nô tính chi phí trên lưới H3; lộ trình tiến tới định tuyến theo rủi ro đuôi | LLM "Logistics" gợi ý trong các dự án hackathon; công cụ tình nguyện không có phân công | VRPCoder [[105]](https://arxiv.org/abs/2606.04816); `exclude_polygons` của Valhalla [[99]](https://github.com/valhalla/valhalla/blob/master/src/loki/worker.cc) | MVP → Tương lai |
 | 6 | **Khép vòng với người dân.** Mã phiếu, trạng thái, kiểm tra an toàn do người kích hoạt, trạng thái STALE buộc xác nhận lại | Ở Harvey, người xin cứu không biết có ai nhận; trên 60% yêu cầu cũ ở miền Trung thực ra đã an toàn [[26]](https://viettimes.vn/thuc-xuyen-dem-lam-web-cuu-ho-mien-trung-post139816.html); bản đồ SOS chỉ đổi màu điểm [[33]](https://nguoidothi.net.vn/zalo-ra-mat-ban-do-cuu-ho-khan-cap-cho-nguoi-dan-vung-lu-50725.html) | Mẫu thiết kế số 9 của báo cáo nghiên cứu | MVP → Thí điểm |
 | 7 | **Bền bỉ đa tầng kết nối.** Nút biên cấp xã chạy đầy đủ bàn trực khi mất mạng; ba chế độ; đồng bộ theo sự kiện với quy tắc sở hữu và tiếp quản; SMS cục bộ, vệ tinh, mesh ở lộ trình | Dịch vụ đám mây thuần ngừng đúng lúc mạng sập; Aegis gốc chỉ ghi "offline first" là việc tương lai [[124]](https://devpost.com/software/aegis-autonomous-multi-agent-crisis-command) | 552 trạm BTS gián đoạn và 75/301 xã mất mạng chuyên dùng [S] [[25]](https://viettimes.vn/pho-thu-tuong-khong-de-nguoi-dan-phai-keu-cuu-tren-mai-nha-trong-dem-post191755.html); Starlink được thí điểm [[34]](https://vietnamnet.vn/en/elon-musk-s-starlink-officially-launches-satellite-internet-service-in-vietnam-2545110.html) | MVP (OFFLINE trên laptop) → Thí điểm |
@@ -1104,7 +1105,7 @@ Mô hình cục bộ không gánh được đỉnh mùa lũ. Ở 20.000 yêu c�
 | RPO nhật ký quyết định | 0 với bản ghi đã xác nhận | Ghi đồng bộ trước khi trả lời người dùng |
 | RTO chuyển vùng | ≤ 15 phút | Kịch bản chuyển vùng được diễn tập mỗi quý |
 | RTO của bàn trực xã khi đám mây sập | 0: nút biên tiếp tục chạy | Chế độ OFFLINE (mục 4.4) |
-| Thời gian tự chủ của nút biên | ≥ 72 giờ không có Internet; ≥ 8 giờ trên UPS, lâu hơn với máy phát | Dữ liệu, mô hình, bản đồ, đồ thị đường đều cục bộ |
+| Thời gian tự chủ của nút biên | ≥ 72 giờ không có Internet; ≥ 8 giờ trên UPS, lâu hơn với máy phát [Mục tiêu thí điểm] | Dữ liệu, mô hình, bản đồ, đồ thị đường đều cục bộ |
 | Toàn vẹn khi đồng bộ lại | 0 sự kiện mất; 100% xung đột được đưa cho người | Log sự kiện ghi thêm, số thứ tự theo nút |
 
 ### 7.4 Bảo mật, quyền riêng tư, tiếp cận, quan sát
@@ -1113,7 +1114,7 @@ Mô hình cục bộ không gánh được đỉnh mùa lũ. Ở 20.000 yêu c�
 |---|---|---|
 | Xác thực | 100% tài khoản vai trò chỉ huy có xác thực hai lớp; xác thực tăng cường khi phê duyệt điều động | Chống chiếm tài khoản có quyền ra lệnh |
 | Mã hóa | TLS 1.3 khi truyền; mã hóa khi lưu; mã hóa riêng từng trường cho dữ liệu cá nhân | Dữ liệu sức khỏe và vị trí nhà là dữ liệu nhạy cảm |
-| Dữ liệu cá nhân ra nước ngoài | 0 bản ghi dữ liệu cá nhân thô gửi tới API nước ngoài | Tránh thủ tục chuyển dữ liệu ra nước ngoài theo NĐ 356/2025 [[134]](https://www.pwc.com/vn/vn/publications/legal-news-brief/20260128-new-rules-personal-data-protection.html) |
+| Dữ liệu cá nhân ra nước ngoài | Hiện trạng: demo chỉ dùng dữ liệu tổng hợp và chạy OFFLINE, nên không có dữ liệu cá nhân thật ra API nước ngoài. Mã hiện chỉ che số điện thoại (`redact_phones`). Che họ tên và địa chỉ là việc GĐ1 [Mục tiêu]. Dữ liệu thật chỉ xử lý cục bộ | Tránh thủ tục chuyển dữ liệu ra nước ngoài theo NĐ 356/2025 [[134]](https://www.pwc.com/vn/vn/publications/legal-news-brief/20260128-new-rules-personal-data-protection.html) |
 | Lưu trú | Dữ liệu gốc lưu tại Việt Nam; nhật ký hệ thống ≥ 12 tháng | Luật An ninh mạng 2025 và NĐ 53/2022 [[135]](https://www.ey.com/vi_vn/technical/tax/tax-and-law-updates/luat-an-ninh-mang-2025-cua-viet-nam-cac-diem-chinh-va-yeu-cau-tuan-thu)[[136]](https://vbpl.vn/TW/Lists/vbpq/Attachments/180306/53.2022.ND.CP.doc) |
 | Thời hạn giữ dữ liệu cá nhân | Xóa hoặc ẩn danh sau N ngày kể từ khi đóng sự vụ (đề xuất 90 ngày [Giả định], chờ tư vấn pháp lý) | "Chỉ lưu khi cần" theo quy chế 112 [[31]](https://baolaocai.vn/van-hanh-tong-dai-112-tiep-nhan-thong-tin-khan-cap-tren-toan-quoc-post882172.html) |
 | Kiểm toán | 100% thao tác đọc dữ liệu cá nhân và mọi quyết định được ghi | Phát hiện lạm dụng nội bộ |
@@ -1396,7 +1397,7 @@ gantt
 
 | Giai đoạn | Phạm vi | Điều kiện hoàn thành (đăng ký trước) | KPI | Rủi ro chính |
 |---|---|---|---|---|
-| **GĐ0 — Vòng Loại** (9–12/12/2026). Lát cắt dọc của toàn bộ kiến trúc | Trình phát lại kịch bản S1 (60–80 tin có nhãn); trích xuất có kiểu (kết quả lưu sẵn cộng 1–2 tin chạy trực tiếp); chuẩn hóa địa danh cũ sang mới; gộp trùng; ưu tiên bằng quy tắc, công thức và sàn P1; bàn trực (hàng đợi, bản đồ MapLibre và PMTiles, lớp ngập EMSR848, bảng bằng chứng); VROOM đề xuất, `interrupt()` duyệt, thẻ nhiệm vụ; bot long polling; sitrep và CAP; công tắc OFFLINE với Gemma 4; nhật ký chuỗi băm | Lát cắt chạy đầu–cuối 3 lần liên tiếp không lỗi; chế độ OFFLINE chạy khi rút mạng; nhãn `cached`/`live` hiển thị; đã gửi email hỏi BTC về tính nguyên gốc | Chỉ chức năng; **không công bố số đo hiệu năng** khi chưa có tập kiểm thử đóng băng | Ba ngày làm việc; mạng hội trường (dự phòng bằng OFFLINE và video). Danh sách cắt giảm định sẵn ở mục 10.1 của báo cáo |
+| **GĐ0 — Vòng Loại** (9–12/12/2026). Lát cắt dọc của toàn bộ kiến trúc | Trình phát lại kịch bản S1 (60–80 tin có nhãn); trích xuất có kiểu (kết quả lưu sẵn cộng 1–2 tin chạy trực tiếp); chuẩn hóa địa danh cũ sang mới; gộp trùng; ưu tiên bằng quy tắc, công thức và sàn P1; bàn trực (hàng đợi, bản đồ MapLibre và PMTiles, lớp ngập minh họa, bảng bằng chứng); VROOM đề xuất, `interrupt()` duyệt, thẻ nhiệm vụ; sitrep và CAP Exercise; chế độ OFFLINE bằng bộ quy tắc; nhật ký chuỗi băm. Ngoài cam kết trên sân khấu, để sang GĐ1: bot long polling, Gemma 4 chạy trực tiếp | Lát cắt chạy đầu–cuối 3 lần liên tiếp không lỗi; chế độ OFFLINE chạy khi rút mạng; nhãn `cached`/`live` hiển thị; đã gửi email hỏi BTC về tính nguyên gốc | Chỉ chức năng; **không công bố số đo hiệu năng** khi chưa có tập kiểm thử đóng băng | Ba ngày làm việc; mạng hội trường (dự phòng bằng OFFLINE và video). Danh sách cắt giảm định sẵn ở mục 10.1 của báo cáo |
 | **GĐ1 — Chung kết** (13/12/2026–08/01/2027). Nguyên mẫu đầy đủ có đo đạc | 300–1.000 tin có nhãn cho S1–S4, có kappa; ghi âm có đồng ý; giọng nói; mô tả ảnh; trạm kiểm chứng đầy đủ; conformal; Valhalla tránh ngập; VROOM với kỹ năng và sức chứa; giao diện đánh giá độc lập trước; nút dừng; Langfuse; baseline người; cắt bỏ; pass^5; chi phí đo thật theo giá 1/1/2027; 2–3 phỏng vấn người thực hành; bản nháp hồ sơ tự phân loại AI và DPIA | Giao thức lưu trước khi chạy; tập kiểm thử đóng băng; mọi chỉ số ở bảng 8.2 có khoảng tin cậy; vi phạm chính sách = 0 | Bảng 8.2 | Dữ liệu tổng hợp lệch so với thật; năng lực đội; giá mô hình thay đổi |
 | **GĐ2 — Thí điểm chế độ bóng** (quý I–II/2027) | Thư đồng ý hợp tác với một phường hay ngập của TP.HCM, một xã phía đông Đắk Lắk (vùng Phú Yên cũ) và một đội cứu hộ tình nguyện; diễn tập trên bàn bằng bản sao số; chế độ bóng; Zalo OA chính thức và mẫu ZBS duyệt trước mùa bão; ứng dụng hiện trường ngoại tuyến; nút biên phiên bản 1; tinh chỉnh mô hình nhỏ; công bố benchmark; hồ sơ tuân thủ trước mốc 1/3/2027 [S] | Vi phạm chính sách = 0; phân loại thiếu P1 dưới ngưỡng mục tiêu; người dùng không báo tăng tải; DPIA và hồ sơ tự phân loại hoàn tất; kiểm thử xâm nhập không còn lỗ hổng nghiêm trọng. **Không đạt thì quay lại bước trước** | Mức khớp giữa đề xuất AI và quyết định của người; TTO trong diễn tập; số phiên dùng thật mỗi tuần; kết quả nghiên cứu thiên lệch tự động hóa | Không có thư hợp tác; mùa khô ít sự kiện thật (bù bằng triều cường TP.HCM và diễn tập); thay đổi nhân sự xã |
 | **GĐ3 — Vận hành có giám sát** (mùa mưa lũ 2027) | Các xã đầu cầu của một tỉnh cộng trung tâm điều hành tỉnh; voicebot nhận cuộc gọi tràn trên đường dây của ban chỉ huy; kiểm tra an toàn do người kích hoạt; trực 24/7; đánh giá độc lập; báo cáo sau mùa | Hết mùa không có sự cố an toàn nghiêm trọng do hệ thống; có báo cáo đánh giá độc lập; tỉnh đồng ý tiếp tục hoặc đặt hàng nhiệm vụ KH&CN | TTO P1 trung vị ≤ 10 phút, p90 ≤ 30 phút; tỷ lệ khép vòng ≥ 90%; độ sẵn sàng 99,9% [Mục tiêu] | Sự cố thật khi vận hành; quá tải; phụ thuộc kênh Zalo |
@@ -1439,7 +1440,7 @@ Cách gộp vai theo số người: 4 người gộp C với E; 3 người gộp
 | Năng lực | Hình thức | Thời điểm | Lý do |
 |---|---|---|---|
 | Cố vấn nghiệp vụ PTDS (cán bộ ban chỉ huy xã hoặc tỉnh, lực lượng quân sự hoặc công an địa phương) | Cố vấn | GĐ2 | Quy trình thật, trọng số AHP, kịch bản diễn tập |
-| Cố vấn nhân đạo (Hội Chữ thập đỏ) | Cố vấn, đối tác | GĐ2–3 | Tách cứu trợ khỏi cứu nạn; đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) |
+| Cố vấn nhân đạo (Hội Chữ thập đỏ) | Cố vấn, đối tác (đề xuất mời, chưa liên hệ) | GĐ2–3 | Tách cứu trợ khỏi cứu nạn; đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) |
 | Cố vấn khí tượng thủy văn | Cố vấn | GĐ2 | Lớp nguy cơ; đọc bản tin KTTV; thỏa thuận dữ liệu |
 | Cố vấn pháp lý dữ liệu và AI | Cố vấn, dịch vụ | Trước 1/3/2027 | Hồ sơ tự phân loại, DPIA, hợp đồng, sở hữu trí tuệ |
 | Kỹ sư GIS | Tuyển | GĐ2 | Đồ thị đường, đa giác ngập, bản sao số |
@@ -1796,7 +1797,7 @@ Danh sách này bổ sung cho mục 14.2 của báo cáo nghiên cứu. Mỗi d�
 | 12 | Độ trễ Gemma 4 E4B 20–40 giây mỗi tin trên CPU laptop | Ước tính | Đo trên máy demo trước 12/12 |
 | 13 | Tuyên bố của Spectee về dự báo đúng 80% vùng ngập ở Gia Lai | Tuyên bố của nhà cung cấp [[43]](https://tienphong.vn/ung-dung-ai-khai-thac-du-lieu-mang-xa-hoi-de-canh-bao-thien-tai-post1900084.tpo) | Không dùng làm căn cứ kỹ thuật |
 | 14 | Vai trò của Hội Chữ thập đỏ trong điều phối yêu cầu cứu nạn (khác với cứu trợ) | Chỉ có số liệu hoạt động cứu trợ 2025 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Phỏng vấn Hội Chữ thập đỏ tỉnh |
-| 15 | Giấy phép và phiên bản của Keycloak, OPA, DuckDB, bộ TTS tiếng Việt | Giả định | Kiểm giấy phép trong CI trước khi đưa vào `app/` |
+| 15 | Giấy phép và phiên bản của Keycloak, OPA, DuckDB, bộ TTS tiếng Việt | Giả định | Kiểm giấy phép trong CI trước khi đưa vào `backend/` hoặc `web/` |
 | 16 | Quỹ Phòng thủ dân sự cấp tỉnh đã hoạt động | Chỉ có thông tin về quyết định thành lập [[145]](https://hatinh.gov.vn/vi/bai-viet/thu-tuong-giao-thanh-lap-ban-chi-huy-phong-thu-dan-su-cac-cap) | Hỏi Ban Chỉ huy tỉnh |
 | 17 | Đội cứu hộ tình nguyện dùng drone camera nhiệt | Mới là đề xuất; drone hiện dùng chưa chống nước, chống gió tốt [[48]](https://baovanhoa.vn/doi-song/dua-cong-nghe-drone-vao-cuu-ho-179986.html) | Không đưa vào thiết kế chính |
 | 18 | Thời lượng đọc lại trường quan trọng trong cuộc gọi (20–30 giây) và thời hạn giữ dữ liệu cá nhân (90 ngày) | Giả định | Đo trong diễn tập; tư vấn pháp lý |
