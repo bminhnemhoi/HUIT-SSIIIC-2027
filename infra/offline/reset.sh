@@ -11,6 +11,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ROOT/infra/offline/demo.env")
+# Gói ngoại tuyến: dùng thẻ ảnh ollama đã nạp, không tìm digest trên Internet (compose.offline.yml).
+[ -f "$ROOT/infra/offline/compose.offline.yml" ] && COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" -f "$ROOT/infra/offline/compose.offline.yml" --env-file "$ROOT/infra/offline/demo.env")
 WAIT_S=600
 
 case "${1:-}" in

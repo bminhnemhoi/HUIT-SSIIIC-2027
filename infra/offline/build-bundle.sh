@@ -5,6 +5,8 @@ set -euo pipefail
 export PYTHONIOENCODING=utf-8
 
 OLLAMA_IMAGE="ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd"
+# Thẻ thường cho gói: docker load không giữ digest (xem compose.offline.yml).
+OLLAMA_TAG="ollama/ollama:0.40.21"
 OUT=""
 MODEL="qwen3:1.7b"
 RULES_ONLY=0
@@ -43,8 +45,6 @@ OUT="$(cd "$OUT" && pwd)"
 # Bước 2: dựng ảnh
 echo "[2/7] Dựng ảnh api và web (commit $COMMIT)"
 "${COMPOSE[@]}" build api web
-docker tag cuunan-api:latest "cuunan-api:$COMMIT" 2> /dev/null || docker tag "$(docker compose -f infra/docker-compose.yml images -q api | head -1)" "cuunan-api:$COMMIT"
-docker tag cuunan-web:latest "cuunan-web:$COMMIT" 2> /dev/null || docker tag "$(docker compose -f infra/docker-compose.yml images -q web | head -1)" "cuunan-web:$COMMIT"
 
 PROMPT_VERSION="$(sed -n 's/^PROMPT_VERSION *= *"\(.*\)"/\1/p' backend/src/cuunan/extraction/llm.py | head -1)"
 export COMPOSE_PROFILES=web,ollama
@@ -71,10 +71,14 @@ fi
 
 # Bước 5: lưu ảnh và vùng lưu mô hình
 echo "[5/7] Lưu ảnh vào $OUT/images"
+# Gắn thẻ commit SAU lần dựng cuối (bước 4 dựng lại api), để thẻ commit và latest trỏ cùng một ảnh.
+docker tag cuunan-api:latest "cuunan-api:$COMMIT"
+docker tag cuunan-web:latest "cuunan-web:$COMMIT"
 docker save -o "$OUT/images/cuunan-api.tar" "cuunan-api:$COMMIT" cuunan-api:latest
 docker save -o "$OUT/images/cuunan-web.tar" "cuunan-web:$COMMIT" cuunan-web:latest
 if [ "$RULES_ONLY" -eq 0 ]; then
-  docker save -o "$OUT/images/ollama.tar" "$OLLAMA_IMAGE"
+  docker tag "$OLLAMA_IMAGE" "$OLLAMA_TAG"
+  docker save -o "$OUT/images/ollama.tar" "$OLLAMA_TAG"
   # docker cp xuất thư mục dạng tar qua máy khách, nên chạy được cả khi Docker ở máy khác.
   docker cp "$("${COMPOSE[@]}" ps -q ollama)":/root/.ollama/. - > "$OUT/models/ollama-models.tar"
   "${COMPOSE[@]}" stop ollama > /dev/null
@@ -90,7 +94,7 @@ mkdir -p "$OUT/web/public/tiles"
 mv "$OUT/tiles/vn-dak-lak.pmtiles" "$OUT/web/public/tiles/"
 rmdir "$OUT/tiles"
 cp infra/docker-compose.yml "$OUT/infra/"
-cp infra/offline/demo.env infra/offline/start.sh infra/offline/reset.sh "$OUT/infra/offline/"
+cp infra/offline/demo.env infra/offline/compose.offline.yml infra/offline/start.sh infra/offline/reset.sh "$OUT/infra/offline/"
 cp -r data/scenarios/S1-dong-dak-lak-2025-11 "$OUT/data/scenarios/"
 mkdir -p "$OUT/tools" && cp tools/check_offline_bundle.py "$OUT/tools/"
 
@@ -129,7 +133,7 @@ for f in sorted((root / "web/public/basemaps-assets").rglob("*")):
 for f in sorted((root / "data/scenarios").rglob("*")):
     if f.is_file():
         add(f.relative_to(root).as_posix(), f.name, "scenario")
-for f in ("infra/docker-compose.yml", "infra/offline/demo.env", "BUNDLE.txt"):
+for f in ("infra/docker-compose.yml", "infra/offline/demo.env", "infra/offline/compose.offline.yml", "BUNDLE.txt"):
     add(f, pathlib.Path(f).name, "config")
 for f in ("infra/offline/start.sh", "infra/offline/reset.sh", "tools/check_offline_bundle.py"):
     add(f, pathlib.Path(f).name, "script")

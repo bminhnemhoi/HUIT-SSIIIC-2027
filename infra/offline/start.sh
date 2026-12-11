@@ -16,7 +16,7 @@ done
 cd "$BUNDLE" || { echo "Không mở được thư mục gói $BUNDLE"; exit 2; }
 T0=$(date +%s)
 fail() { echo "$1"; exit 1; }
-COMPOSE=(docker compose -f infra/docker-compose.yml --env-file infra/offline/demo.env)
+COMPOSE=(docker compose -f infra/docker-compose.yml -f infra/offline/compose.offline.yml --env-file infra/offline/demo.env)
 PY="$(command -v python3 || command -v python || true)"
 
 # Bước 1
@@ -45,11 +45,19 @@ for tar in images/*.tar; do
   [ -f "$tar" ] || continue
   name="$(basename "$tar" .tar)"
   case "$name" in
-    ollama) ref="$(sed -n 's/.*image: *\(ollama\/ollama[^ ]*\).*/\1/p' infra/docker-compose.yml | head -1)" ;;
+    ollama) ref="$(sed -n 's/.*image: *\(ollama\/ollama[^ ]*\).*/\1/p' infra/offline/compose.offline.yml | head -1)" ;;
     *) ref="$name:latest" ;;
   esac
   docker image inspect "$ref" > /dev/null 2>&1 || { echo "Nạp ảnh $name"; docker load -q -i "$tar" > /dev/null || fail "Không nạp được $tar."; }
 done
+# Ghim: ID ảnh đã nạp phải khớp trường pinned trong manifest.json
+if [ -n "$PY" ] && [ -f manifest.json ]; then
+  while IFS=' ' read -r tarname pin; do
+    case "$tarname" in ollama) ref="ollama/ollama:0.40.21" ;; *) ref="$tarname:latest" ;; esac
+    id="$(docker image inspect -f '{{.Id}}' "$ref" 2> /dev/null)"
+    [ "$id" = "$pin" ] || fail "Ảnh $ref không khớp bảng kê (có $id, cần $pin). Xóa ảnh đó rồi chạy lại."
+  done < <("$PY" -c "import json;[print(i['path'].split('/')[-1][:-4], i['pinned']) for i in json.load(open('manifest.json',encoding='utf-8'))['items'] if i['kind']=='image']")
+fi
 PROFILES="web"
 if [ -f images/ollama.tar ]; then
   PROFILES="web,ollama"
@@ -57,7 +65,7 @@ if [ -f images/ollama.tar ]; then
     EMPTY="$(COMPOSE_PROFILES=ollama "${COMPOSE[@]}" run --rm --no-deps --entrypoint sh ollama -c 'ls -A /root/.ollama | head -1' 2> /dev/null)"
     if [ -z "$EMPTY" ]; then
       echo "Nạp mô hình vào vùng lưu ollama"
-      COMPOSE_PROFILES=ollama "${COMPOSE[@]}" create ollama > /dev/null 2>&1
+      COMPOSE_PROFILES=ollama "${COMPOSE[@]}" create --pull never ollama > /dev/null || fail "Không tạo được vùng chứa ollama."
       CID="$(COMPOSE_PROFILES=ollama "${COMPOSE[@]}" ps -aq ollama | head -1)"
       docker cp - "$CID":/root/.ollama < models/ollama-models.tar > /dev/null || fail "Không nạp được models/ollama-models.tar."
     fi
