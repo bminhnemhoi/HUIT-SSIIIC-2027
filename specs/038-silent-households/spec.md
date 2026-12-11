@@ -434,7 +434,7 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
 | AC-F38-25 | Chưa | — | T047, T048 |
 | AC-F38-26 | Chưa | — | T054, T055 |
 | AC-F38-27 | Chưa | — | T054, T055 |
-| AC-F38-28 | Chưa | — | T020, T054, T055 |
+| AC-F38-28 | Chưa | — | T020, T025, T054, T055 |
 
 Ghi chú đối chiếu:
 

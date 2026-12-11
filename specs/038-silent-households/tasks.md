@@ -100,13 +100,15 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 - [ ] T017 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-03 (đỏ): cán bộ trực bấm kiểm tra một hộ; có đúng một sự vụ mới đi qua các bản ghi chuyển trạng thái, một bản ghi `HOUSEHOLD:CHECK_REQUESTED`; không có kế hoạch điều động nào ở trạng thái đã duyệt cho tới khi người chỉ huy duyệt; điểm HTTP trả `created: true` — backend/tests/test_households_check.py — DoD: test_check_incident_goes_through_gates đỏ
 - [ ] T018 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-11 (đỏ): hộ có người nằm liệt, `mat_lien_lac`, trong vùng ngập; sự vụ kiểm tra có mức P1 với mã luật mất liên lạc trong lý do; sự vụ mang nhãn "kiểm tra hộ" và trỏ về hộ — backend/tests/test_households_check.py — DoD: test_check_incident_priority_from_rules đỏ
 - [ ] T019 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-12 (đỏ): bấm kiểm tra lần hai khi sự vụ còn mở trả cùng mã sự vụ, `created: false` — backend/tests/test_households_check.py — DoD: test_second_check_reuses_open_incident đỏ
-- [ ] T020 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-13 (đỏ): đội báo đã đưa ra an toàn thì hộ sang `da_kiem_tra` nguồn `doi_danh_dau`; đội báo không tiếp cận được thì hộ giữ `can_ho_tro` và sự vụ về hàng đợi — backend/tests/test_households_check.py — DoD: test_check_resolution_updates_household đỏ
+- [ ] T020 [P] [US3] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-13 (đỏ): đội báo đã đưa ra an toàn thì hộ sang `da_kiem_tra` nguồn `doi_danh_dau`; đội báo không tiếp cận được thì hộ giữ `can_ho_tro` và sự vụ về hàng đợi; thêm (AC-F38-28): hộ đã `da_kiem_tra` từ nút trên thẻ của F15 cùng sự vụ thì khi sự vụ đóng không có sự kiện `HOUSEHOLD:STATUS` thứ hai — backend/tests/test_households_check.py — DoD: test_check_resolution_updates_household và test_close_after_card_mark_adds_no_second_event đỏ
+- [ ] T054 [P] [US3] [GĐ1] [Vai E] [~1.5h] Kiểm thử AC-F38-26, AC-F38-27, AC-F38-28 (đỏ), đường ghi của F15 vào sổ hộ: (a) hộ H-0007 ghi qua `record_status` nguồn `doi_danh_dau` chỉ tạo đúng một sự kiện và một bản ghi `HOUSEHOLD:STATUS`, mã của F15 không import kho sổ hộ; (b) `doi_truong` đội T-03, cán bộ trực và người của thẻ thu hồi ghi cho hộ của sự vụ giao đội T-02 thì bị từ chối, sổ hộ không đổi, nhật ký có lý do; (c) đội trưởng T-02 ghi hai lần cùng thẻ chỉ có một sự kiện — backend/tests/test_households_card_check.py — DoD: test_card_mark_uses_record_status_only, test_only_assigned_team_leader_can_mark, test_repeat_mark_adds_no_second_event đỏ
 
 ### Cài đặt
 
 - [ ] T021 [US3] [GĐ1] [Vai B] [~3h] `create_check_incident` theo contracts/check-incident.md: tách nhánh tạo sự vụ mới của `step_fuse` thành hàm dùng chung, dựng yêu cầu từ hộ rồi gọi hàm đó (không qua gộp trùng), gắn bằng chứng hồ sơ hộ, liên kết `kiem_tra`, không gửi tin cho người dân; điểm `POST /api/households/{id}/check` — backend/src/cuunan/households/checks.py — DoD: T017, T018, T019 xanh; toàn bộ pytest xanh
 - [ ] T022 [US3] [GĐ1] [Vai B] [~1h] Sau khi chủ F01 và chủ F10 đồng ý (research.md Q3): thêm kênh `ra_soat` và loại bằng chứng hồ sơ hộ, bỏ cách nhận diện tạm qua bảng liên kết — backend/src/cuunan/domain/enums.py — DoD: kiểm thử của F01, F10 vẫn xanh; T018 xanh với kênh mới
-- [ ] T023 [US3] [GĐ1] [Vai B] [~1.5h] Bộ nghe sau mỗi lần đổi trạng thái sự vụ: cập nhật hộ gắn kèm khi sự vụ đóng hoặc bị chặn — backend/src/cuunan/households/sync.py — DoD: T020 xanh
+- [ ] T023 [US3] [GĐ1] [Vai B] [~1.5h] Bộ nghe sau mỗi lần đổi trạng thái sự vụ: cập nhật hộ gắn kèm khi sự vụ đóng hoặc bị chặn; bỏ qua hộ đã `da_kiem_tra` cùng sự vụ (AC-F38-28) — backend/src/cuunan/households/sync.py — DoD: T020 xanh
+- [ ] T055 [US3] [GĐ1] [Vai B] [~2h] `record_status` nhận nguồn `doi_danh_dau` từ F15: chỉ `doi_truong` của đội được giao sự vụ chứa hộ, khác thì từ chối và ghi lý do; không ghi lần hai khi sự kiện mới nhất đã là `da_kiem_tra` cùng sự vụ (contracts/check-incident.md mục "Hai đường cùng nguồn `doi_danh_dau`"); chờ F15-T028 gọi qua hàm này — backend/src/cuunan/households/status.py — DoD: T054 xanh
 
 **Điểm dừng**: User Story 3 kiểm được độc lập.
 
@@ -121,7 +123,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T024 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-04 (đỏ): hộ `o_lai_an_toan` lúc 18:00 hạn 6 giờ; tua đồng hồ tới 00:01 và chạy `tick`: có sự kiện `het_han`, hộ ở `mat_lien_lac` và vào hàng rà soát; đọc trước khi `tick` chạy cũng ra `mat_lien_lac` — backend/tests/test_households_status.py — DoD: test_safe_expires_to_lost_contact đỏ
-- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro` — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident đỏ
+- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro`; thêm (AC-F38-28): đóng sự vụ khi hộ đã `da_kiem_tra` từ thẻ của F15 cùng sự vụ thì hộ giữ `da_kiem_tra`, không có sự kiện thứ hai — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident và test_close_keeps_card_checked_state đỏ
 - [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-15 (đỏ): hộ `da_so_tan` không hết hạn sau 24 giờ; người chỉ huy đóng đợt thì đợt mới mọi hộ về `chua_ro`, lịch sử đợt cũ còn — backend/tests/test_households_status.py — DoD: test_evacuated_does_not_expire_in_episode đỏ
 
 ### Cài đặt
@@ -264,6 +266,8 @@ Tuần 2 (20–26/12): hàng rà soát, sự vụ kiểm tra, hạn hiệu lực
 - T020 · Vai E · ~0.5h · kiểm thử đóng sự vụ kiểm tra (đỏ)
 - T021 · Vai B · ~3h · sự vụ kiểm tra
 - T023 · Vai B · ~1.5h · bộ nghe đổi trạng thái
+- T054 · Vai E · ~1.5h · kiểm thử đường ghi của F15 (đỏ)
+- T055 · Vai B · ~2h · `record_status` nhận nguồn `doi_danh_dau` từ F15
 - T024 · Vai E · ~0.5h · kiểm thử hết hạn (đỏ)
 - T025 · Vai E · ~1h · kiểm thử theo sự vụ (đỏ)
 - T026 · Vai E · ~0.5h · kiểm thử đã sơ tán, đóng đợt (đỏ)
@@ -331,6 +335,9 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 | AC-F38-23 | `backend/tests/test_households_api.py::test_record_status_from_team_leader` | T045, T048, T049 |
 | AC-F38-24 | `backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids` | T046, T048, T049 |
 | AC-F38-25 | `backend/tests/test_households_api.py::test_status_write_requires_role` | T047, T048 |
+| AC-F38-26 | `backend/tests/test_households_card_check.py::test_card_mark_uses_record_status_only` | T054, T055 |
+| AC-F38-27 | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark` | T054, T055 |
+| AC-F38-28 | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`, `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event`, `backend/tests/test_households_sync.py::test_close_keeps_card_checked_state` | T020, T023, T025, T054, T055 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -339,7 +346,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 - **User Story 2**: cần User Story 1. T016 cần phân quyền theo vai của F26; F12 dựng thẻ "Rà soát hộ" trên điểm này.
 - **User Story 3**: cần User Story 2; T021 phối hợp chủ F11 (bộ quy tắc nhận yêu cầu dựng từ hộ) và chủ F14 (điều động);
   T022 chờ câu trả lời Q3 của chủ F01 và chủ F10; T023 cần lời gọi sau mỗi lần đổi trạng thái (cùng chỗ với bộ thông báo
-  của F16).
+  của F16). T055 cần T010; F15-T028 gọi `record_status` sau khi T055 xong (F38 không sửa spec F15).
 - **User Story 4**: cần T010, T023.
 - **User Story 5**: cần T010; dùng lớp vùng ngập của F22 khi có, trước đó lớp tổng hợp S1.
 - **User Story 6**: T036 cần T006 (chỉ mục lưới); T037 cần lớp bản đồ của F12 và token của F41.
@@ -353,7 +360,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 
 ```text
 Tuần 1: T001 và T003, T005, T007–T009 của Vai E viết cùng lúc; T004 rồi T006, T010, T011 của Vai B.
-Tuần 2: T012–T014, T017–T020, T024–T026 của Vai E song song với T015, T016, T021, T023 của Vai B.
+Tuần 2: T012–T014, T017–T020, T024–T026, T054 của Vai E song song với T015, T016, T021, T023, T055 của Vai B.
 Tuần 3: T034 của Vai D song song với T033, T035 của Vai E; T037, T038 của Vai D song song với T036, T042 của Vai B.
 ```
 
