@@ -57,8 +57,9 @@ if [ -f images/ollama.tar ]; then
     EMPTY="$(COMPOSE_PROFILES=ollama "${COMPOSE[@]}" run --rm --no-deps --entrypoint sh ollama -c 'ls -A /root/.ollama | head -1' 2> /dev/null)"
     if [ -z "$EMPTY" ]; then
       echo "Nạp mô hình vào vùng lưu ollama"
-      COMPOSE_PROFILES=ollama "${COMPOSE[@]}" run --rm --no-deps -v "$BUNDLE/models:/in:ro" --entrypoint tar ollama xf /in/ollama-models.tar -C /root/.ollama \
-        || fail "Không nạp được models/ollama-models.tar."
+      COMPOSE_PROFILES=ollama "${COMPOSE[@]}" create ollama > /dev/null 2>&1
+      CID="$(COMPOSE_PROFILES=ollama "${COMPOSE[@]}" ps -aq ollama | head -1)"
+      docker cp - "$CID":/root/.ollama < models/ollama-models.tar > /dev/null || fail "Không nạp được models/ollama-models.tar."
     fi
   fi
 fi

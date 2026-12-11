@@ -57,11 +57,13 @@ if [ "$RULES_ONLY" -eq 0 ]; then
   if [ "$SKIP_WARM" -eq 0 ]; then
     # Bước 4: làm nóng bộ đệm bằng chính ảnh api, qua ollama trong mạng compose
     echo "[4/7] Làm nóng bộ đệm trích xuất bằng $MODEL"
-    "${COMPOSE[@]}" run --rm --no-deps \
+    # Không gắn thư mục máy chủ (Docker có thể chạy ở máy khác): lấy bộ đệm ra bằng docker cp.
+    "${COMPOSE[@]}" run --no-deps --name cuunan-warm \
       -e CUUNAN_LLM_PROVIDER=ollama -e CUUNAN_OLLAMA_URL=http://ollama:11434 -e CUUNAN_OLLAMA_MODEL="$MODEL" \
-      -e CUUNAN_LLM_CACHE_PATH=/warm/llm_cache.json -v "$REPO/data/cache:/warm" \
-      --entrypoint cuunan-replay api --provider ollama --json > "$OUT/replay-warm.json"
-    rm -f "$OUT/replay-warm.json"
+      -e CUUNAN_LLM_CACHE_PATH=/tmp/llm_cache.json \
+      --entrypoint cuunan-replay api --provider ollama --json > /dev/null
+    docker cp cuunan-warm:/tmp/llm_cache.json data/cache/llm_cache.json
+    docker rm cuunan-warm > /dev/null
   fi
   [ -s data/cache/llm_cache.json ] || fail "Bộ đệm rỗng (data/cache/llm_cache.json). Làm nóng lại hoặc dùng --rules-only."
   "${COMPOSE[@]}" build api
@@ -73,7 +75,8 @@ docker save -o "$OUT/images/cuunan-api.tar" "cuunan-api:$COMMIT" cuunan-api:late
 docker save -o "$OUT/images/cuunan-web.tar" "cuunan-web:$COMMIT" cuunan-web:latest
 if [ "$RULES_ONLY" -eq 0 ]; then
   docker save -o "$OUT/images/ollama.tar" "$OLLAMA_IMAGE"
-  "${COMPOSE[@]}" run --rm --no-deps -v "$OUT/models:/out" --entrypoint tar ollama cf /out/ollama-models.tar -C /root/.ollama .
+  # docker cp xuất thư mục dạng tar qua máy khách, nên chạy được cả khi Docker ở máy khác.
+  docker cp "$("${COMPOSE[@]}" ps -q ollama)":/root/.ollama/. - > "$OUT/models/ollama-models.tar"
   "${COMPOSE[@]}" stop ollama > /dev/null
   cp data/cache/llm_cache.json "$OUT/data/cache/llm_cache.json"
 fi
