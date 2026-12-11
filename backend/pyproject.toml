@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 cloud = ["anthropic>=0.60"]    # LLM đám mây cho chế độ ONLINE (tùy chọn)
+pilot = ["pg8000>=1.31"]       # BSD-3-Clause; kho nhật ký trên CSDL thí điểm Postgres (F02 T043), bản demo không cần
 
 [project.scripts]
 cuunan-api = "cuunan.api.main:run"

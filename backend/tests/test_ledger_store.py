@@ -387,3 +387,20 @@ def test_rotate_that_cannot_move_the_store_changes_nothing(tmp_path, ledger_with
     ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action="TEST:SAU")  # kho vẫn ghi được
     ledger.close()
     assert len(DecisionLedger(path)) == 5
+
+
+def test_pilot_store_sql_lists_the_columns_in_order():
+    """Không cần CSDL: câu đọc và câu ghi của kho thí điểm nêu đúng các cột của COLUMNS, đúng thứ tự, rồi entry_json."""
+    import re
+
+    from cuunan.store import ledger_pg
+
+    selected = re.search(r"SELECT (.*) FROM", ledger_pg._SELECT_ROWS)
+    inserted = re.search(r"audit_log \((.*?)\) VALUES \((.*)\)", ledger_pg._INSERT)
+    assert selected
+    assert inserted
+    expected = [*ledger_pg.COLUMNS, "entry_json"]
+    assert [c.strip() for c in selected.group(1).split(",")] == expected
+    assert [c.strip() for c in inserted.group(1).split(",")] == expected
+    placeholders = re.findall(r":(\w+)", inserted.group(2))
+    assert placeholders == expected
