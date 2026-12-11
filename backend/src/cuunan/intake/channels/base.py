@@ -7,6 +7,7 @@ hàng đợi. Cổng biến nó thành ``RawMessage`` qua ``CommandCenter.accept
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import re
 from typing import TYPE_CHECKING, Protocol
@@ -55,10 +56,14 @@ def safe_error(error: str | None) -> str | None:
     return "loi_khac"
 
 
-def update_ref(update: ChannelUpdate) -> str:
-    """Mã cập nhật đưa vào ``source_ref`` và khóa chống trùng. Mã tin của cổng SMS có thể chứa số điện thoại: băm."""
+def update_ref(update: ChannelUpdate, key: bytes) -> str:
+    """Mã cập nhật đưa vào ``source_ref`` và khóa chống trùng.
+
+    Mã tin của cổng SMS có thể chứa số điện thoại (ít khả năng, băm thuần dò ngược được): dùng HMAC-SHA256 với khóa
+    liên lạc của máy (``contact.key`` trong ``state_dir``, giữ qua khởi động lại nên khóa chống trùng vẫn khớp).
+    """
     if update.channel == Channel.SMS:
-        return "h" + hashlib.sha256(update.update_id.encode("utf-8")).hexdigest()[:24]
+        return "h" + hmac.new(key, update.update_id.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
     return update.update_id
 
 
@@ -149,6 +154,7 @@ class ChannelGateway:
     ) -> None:
         self._center = center
         self._attachments = attachments
+        self._ref_key = center.settings.load_contact_key()
         self._voice_approved = voice_approved
         self.forwarded_photos: list[tuple[str, str]] = []
         self.forwarded_voice: list[tuple[str, str]] = []
@@ -160,7 +166,8 @@ class ChannelGateway:
         return self._center
 
     def accept(self, update: ChannelUpdate, adapter: ChannelAdapter) -> IntakeReceipt:
-        key = f"update:{update_ref(update)}"
+        ref = update_ref(update, self._ref_key)
+        key = f"update:{ref}"
         center = self._center
         with center.store.lock:
             duplicate = (update.channel.value, key) in center.store.idempotency
@@ -178,7 +185,7 @@ class ChannelGateway:
             _message_text(update, stored, labels),
             update.channel,
             phone=update.sender_contact,
-            source_ref=f"{update.channel.value}:{update_ref(update)}",
+            source_ref=f"{update.channel.value}:{ref}",
             reported_location=update.pinned_location,
             idempotency_key=key,
             attachments=[a.ref for a in stored],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 from cuunan.comms.templates import APPROVED_TEMPLATES, PENDING_TEMPLATES, SMS_TEMPLATES, render_sms
@@ -78,3 +79,16 @@ def test_gateway_error_and_sms_id_do_not_reach_ledger_or_log(center, tmp_path, c
     assert failed.payload["error"] == "loi_khac"
     assert PHONE not in caplog.text
     assert "loi noi bo" not in caplog.text
+
+
+def test_sms_ref_is_keyed_not_plain_hash(center, tmp_path):
+    """Số điện thoại ít khả năng: băm SHA-256 thuần dò ngược được, nên mã tham chiếu dùng HMAC với khóa của máy."""
+    sms = FakeSmsGateway()
+    sms_id = f"{PHONE}-1"
+    sms.receive(PHONE, "nuoc ngap thon 8", sms_id=sms_id)
+    BotPoller(SmsAdapter(sms), ChannelGateway(center, AttachmentStore(tmp_path)), MemoryCursorStore()).poll_once()
+    entries = json.dumps([e.payload for e in center.ledger], ensure_ascii=False)
+    assert hashlib.sha256(sms_id.encode()).hexdigest()[:24] not in entries
+    (msg,) = [m for m in center.store.messages.values() if m.channel == Channel.SMS]
+    assert msg.source_ref is not None
+    assert msg.source_ref.startswith("sms:h")
