@@ -140,6 +140,9 @@ phép dùng thì chỉ để chữ).
   63,9%
 
 **Hình:** `hinh/06-su-vu-p1-luat-tinh-mang-nhan-rules.png` (#48): sự vụ P1, các luật đã khớp, nhãn `rules`.
+Ảnh này hiện "Đã chờ 34 g 54 ph" và nhãn "P1 quá hạn chưa có đội", vì được chụp trước bước điều động và giờ chờ tính
+theo giờ kịch bản. Chú thích trên slide đã nói rõ điều đó. Nếu kịp, chụp lại ảnh trong buổi diễn tập, ngay sau khi duyệt
+điều động.
 
 **Lời nói**
 > Phần AI của đội đặt ở chỗ con người chậm nhất: đọc và gom tin. Hệ thống đọc tin tiếng Việt tự do, kể cả không dấu,
