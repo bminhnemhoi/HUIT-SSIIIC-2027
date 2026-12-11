@@ -162,7 +162,7 @@ def test_reserved_prefixes_match_data_model():
     assert reserved == RESERVED
     names: set[str] = set()
     for first_cell in re.findall(r"^\| (`[^|]+) \|", _section(text, "## 3.", "### 3.1"), flags=re.MULTILINE):
-        names |= set(re.findall(r"`([A-Z_:>A-B-]+)`", first_cell))
+        names |= set(re.findall(r"`([A-Z0-9_:>-]+)`", first_cell))
     names.discard("STATE:A->B")
     assert names == set(CATALOGUE), {
         "chỉ ở data-model": names - CATALOGUE,
