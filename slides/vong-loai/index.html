@@ -71,7 +71,8 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
 /* motion-graphics icon (đứng yên khi in) */
 .mg{position:absolute;width:var(--w,160px);aspect-ratio:1;transform:rotate(var(--r,0deg));pointer-events:none;z-index:4;animation:mg-float var(--d,4.6s) ease-in-out infinite;animation-delay:var(--dl,0s)}
 .mg svg{width:100%;height:100%;overflow:visible;display:block}
-.mg-sh{opacity:.92}.mg-sh *{fill:#1F1C17!important;stroke:#1F1C17!important}.mg-sh [fill=none]{fill:none!important}
+.mg svg{filter:drop-shadow(3px 0 0 #FFFDF8) drop-shadow(-3px 0 0 #FFFDF8) drop-shadow(0 3px 0 #FFFDF8) drop-shadow(0 -3px 0 #FFFDF8) drop-shadow(7px 9px 0 rgba(27,26,23,.13))}
+.mg-sh{display:none}.mg-sh *{fill:#1F1C17!important;stroke:#1F1C17!important}.mg-sh [fill=none]{fill:none!important}
 .mg-sh .mg-tw,.mg-sh .mg-scan,.mg-sh .mg-popl{display:none}
 .mg svg [class]{transform-box:fill-box;transform-origin:center}
 @keyframes mg-float{0%,100%{transform:rotate(var(--r,0deg)) translateY(0)}50%{transform:rotate(calc(var(--r,0deg) + 2deg)) translateY(-10px)}}
@@ -108,24 +109,29 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
 
 /* ───── 01 Bìa ───── */
 .s01{padding:0}
-.s01 .tcard{position:absolute;left:120px;top:150px;width:900px;padding:40px 60px 38px;transform:rotate(-1.4deg)}
-.s01 .brandrow{display:flex;align-items:center;gap:34px;margin-top:22px}
-.s01 .brandrow img{width:190px}
-.s01 .word{font:600 230px/.9 var(--display);letter-spacing:-.04em;color:var(--night)}
+.s01 .tcard{position:absolute;left:120px;top:150px;padding:38px 64px 44px 56px;transform:rotate(-1.4deg)}
+.s01 .brandrow{display:flex;align-items:center;gap:30px;margin-top:26px}
+.s01 .brandrow img{width:150px}
+.s01 .word{font:600 190px/.9 var(--display);letter-spacing:-.04em;color:var(--night);white-space:nowrap}
 .s01 .word span{color:var(--coral)}
-.s01 .tagc{position:absolute;left:160px;top:575px;width:900px;padding:38px 50px;transform:rotate(-1deg)}
-.s01 .tagc p{font:600 50px/1.18 var(--display);letter-spacing:-.015em}
+.s01 .tagc{position:absolute;left:160px;top:560px;width:900px;padding:36px 50px;transform:rotate(-1deg)}
+.s01 .tagc p{font:600 46px/1.22 var(--display);letter-spacing:-.015em;white-space:nowrap}
 .s01 .tagc mark{background:var(--hl);color:var(--night);padding:0 .12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.s01 .lead{position:absolute;left:160px;top:878px;width:900px;font-size:26px;line-height:1.5;color:var(--ink-2)}
+.s01 .lead{position:absolute;left:160px;top:830px;width:900px;font:italic 500 30px/1.4 var(--display);color:var(--ink-2)}
+.s01 .meta{position:absolute;left:160px;bottom:70px;display:flex}
+.s01 .meta div{padding:0 34px;border-left:1px solid var(--rule-2)}
+.s01 .meta div:first-child{padding-left:0;border-left:0}
+.s01 .meta span{display:block;font:500 15px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.s01 .meta b{display:block;margin-top:8px;font:600 24px var(--body);color:var(--ink);white-space:nowrap}
 .s01 .pol{position:absolute;left:1120px;top:140px;width:680px;padding:26px 26px 96px;background:var(--slip);box-shadow:var(--shadow);transform:rotate(2.2deg)}
 .s01 .pol img{display:block;width:100%;border:1px solid rgba(27,26,23,.25)}
 .s01 .pol .cap{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:italic 500 30px var(--display);color:var(--night)}
-.s01 .note{position:absolute;left:1570px;top:705px;width:300px;padding:26px 28px 28px;background:var(--coral);color:var(--night);transform:rotate(-3deg);z-index:6;box-shadow:8px 10px 0 rgba(27,26,23,.14);
+.s01 .note{position:absolute;left:1490px;top:720px;width:330px;padding:28px 32px 32px;background:var(--coral);color:var(--night);transform:rotate(-3deg);z-index:6;box-shadow:8px 10px 0 rgba(27,26,23,.14);
   clip-path:polygon(0 3%,8% 0,20% 4%,34% 1%,50% 4%,66% 0,80% 3%,92% 0,100% 4%,98% 100%,85% 97%,70% 100%,52% 97%,36% 100%,20% 96%,6% 100%,0 97%)}
-.s01 .note b{display:block;font:700 88px/1 var(--display);letter-spacing:-.03em}
-.s01 .note span{display:block;margin-top:10px;font:500 18px/1.4 var(--mono)}
-.s01 .meta{position:absolute;left:160px;bottom:48px;display:flex;gap:30px;white-space:nowrap;align-items:center;font:500 20px var(--mono);color:var(--ink-2)}
-.s01 .meta b{color:var(--ink);font-weight:500}
+.s01 .note b{display:block;font:700 92px/1 var(--display);letter-spacing:-.03em}
+.s01 .note ul{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.s01 .note li{font:600 21px/1.3 var(--body);padding-left:20px;position:relative}
+.s01 .note li::before{content:"";position:absolute;left:0;top:10px;width:8px;height:8px;border-radius:50%;background:var(--night)}
 
 /* ───── 02 Bài toán ───── */
 .s02 .grid{display:grid;grid-template-columns:1fr 720px;gap:96px;height:100%;align-items:center}
@@ -287,7 +293,7 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
 .s09 .ph .gate{position:absolute;left:28px;right:28px;bottom:24px;padding-top:14px;border-top:1px dashed var(--rule-2);font:500 16px/1.4 var(--mono);color:var(--accent)}
 .s09 .ph.done .gate{color:var(--hl);border-color:rgba(237,231,218,.3)}
 .s09 .road::before{content:"";position:absolute;left:0;right:0;top:-26px;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 18px)}
-.s09 .pol{position:absolute;right:130px;top:70px;width:400px;padding:16px 16px 56px;background:var(--slip);box-shadow:var(--shadow);transform:rotate(2.5deg);z-index:5}
+.s09 .pol{position:absolute;right:140px;top:118px;width:350px;padding:16px 16px 56px;background:var(--slip);box-shadow:var(--shadow);transform:rotate(2.5deg);z-index:5}
 .s09 .pol img{display:block;width:100%;border:1px solid rgba(27,26,23,.25)}
 .s09 .pol .cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;font:italic 500 20px var(--display);color:var(--night)}
 
@@ -301,13 +307,18 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
 .s10 .three .n{width:52px;height:52px;border-radius:50%;background:var(--night);color:var(--hl);font:600 22px/52px var(--mono);text-align:center}
 .s10 .three h3{font:600 32px/1.15 var(--display)}
 .s10 .three p{margin-top:6px;font-size:21px;color:var(--ink-2)}
-.s10 .team{position:absolute;right:120px;top:470px;width:560px;padding:40px 44px;transform:rotate(1.5deg)}
+.s10 .team{position:absolute;right:120px;top:200px;width:600px;padding:42px 46px 38px;transform:rotate(1.5deg)}
+.s10 .team .title{margin-top:16px;font:italic 500 22px/1.35 var(--display);color:var(--ink-2)}
+.s10 .team .gv{margin-top:6px;font-size:22px;color:var(--ink-2)}
+.s10 .team .gv b{color:var(--ink);font-weight:600}
 .s10 .team .logo{display:flex;align-items:center;gap:20px}
 .s10 .team .logo img{width:92px}
 .s10 .team .logo span{font:600 64px/1 var(--display);letter-spacing:-.02em}
 .s10 .team .code{margin-top:26px;font:500 22px var(--mono);color:var(--ink-2)}
 .s10 .team .code b{color:var(--ink);font-weight:500}
-.s10 .team .members{margin-top:18px;display:flex;flex-direction:column;gap:10px;font-size:22px;color:var(--ink-2)}
+.s10 .team .members{margin-top:22px;padding-top:20px;border-top:1px dashed var(--rule-2);display:flex;flex-direction:column;gap:9px;font-size:22px;color:var(--ink);counter-reset:m}
+.s10 .team .members span{counter-increment:m}
+.s10 .team .members span::before{content:counter(m,decimal-leading-zero);display:inline-block;width:42px;font:500 16px var(--mono);color:var(--accent)}
 .s10 .team .members:empty{display:none}
 .s10 .team .repo{margin-top:22px;padding-top:18px;border-top:1px dashed var(--rule-2);font:400 18px/1.4 var(--mono);color:var(--ink-3);word-break:break-all}
 .s10 .team .repo:empty{display:none}
@@ -323,16 +334,15 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
     <div class="kicker">Bàn trực cứu nạn cấp xã, có AI hỗ trợ</div>
     <div class="brandrow"><img src="assets/logo.svg" alt=""><div class="word">Kairos<span>.</span></div></div>
   </div>
-  <div class="tagc night"><p>Gom lời kêu cứu, xếp ưu tiên có lý do, <mark>người chỉ huy duyệt từng lệnh.</mark></p></div>
-  <p class="lead">Cho Ban Chỉ huy Phòng thủ dân sự cấp xã. Kairos bổ sung cho tổng đài 112 và 113, không thay thế hai tổng đài này.</p>
+  <div class="tagc night"><p>Gom lời kêu cứu, xếp ưu tiên có lý do,<br><mark>người chỉ huy duyệt từng lệnh.</mark></p></div>
+  <p class="lead">Dành cho Ban Chỉ huy Phòng thủ dân sự cấp xã.<br>Bổ sung cho tổng đài 112 và 113.</p>
+  <div class="meta"><div><span>Đội</span><b>DT38</b></div><div><span>Giảng viên hướng dẫn</span><b data-fill="GVHD"></b></div><div><span>Vòng Loại</span><b>12/12/2026</b></div></div>
   <div class="pol">
     <img src="assets/ui/desk.png" alt="Bàn trực xã Kairos">
     <div class="cap">Bàn trực xã, lũ Đông Đắk Lắk 11/2025</div>
     <i class="tape kraft" style="right:-40px;bottom:-12px;transform:rotate(-10deg)"></i>
   </div>
-  <div class="note"><b>77 tin</b><span>kêu cứu tổng hợp trong 36 giờ lũ, chạy trên một laptop không cần mạng</span></div>
-  <div class="seal" style="left:1180px;top:885px;transform:rotate(-9deg)">ĐÃ DUYỆT<small>chỉ huy</small></div>
-  <div class="meta"><span>Đội <b>DT38</b></span><span data-fill="TEN_DE_TAI"></span><span>12/12/2026</span></div>
+  <div class="note"><b>77 tin</b><ul><li>kêu cứu tổng hợp</li><li>36 giờ lũ, phát lại</li><li>1 laptop, không mạng</li></ul></div>
   <i class="mg" data-mg="storm" style="left:1680px;top:40px;--w:190px;--r:6deg;--dl:-1s"></i>
 </section>
 
@@ -365,14 +375,13 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
   </div>
   <div class="foot"><span class="src">Nguồn: Tiền Phong 01/04/2026 · 24h dẫn Pháp Luật TP.HCM 20/11/2025 · VietTimes · VnExpress 21/11/2025. Trưởng Ban Chỉ huy PTDS cấp xã là Chủ tịch UBND xã (NĐ 200/2025/NĐ-CP).</span><span class="brand"><img src="assets/logo.svg" alt="">Kairos · DT38</span></div>
   <i class="mg" data-mg="phone" data-pop style="left:930px;top:150px;--w:130px;--r:-12deg;--dl:-2s"></i>
-  <i class="mg" data-mg="rain" style="left:1700px;top:60px;--w:140px;--r:6deg;--dl:-.6s"></i>
-</section>
+  </section>
 
 <!-- 03 · Hiện trạng và khoảng trống -->
 <section class="s s03">
   <div class="top"><span><b>03</b> / 10 · Hiện trạng</span><span>Kairos · DT38</span></div>
   <div class="kicker">Công cụ đang có làm được tới đâu</div>
-  <h2>Chưa công cụ nào gộp trùng, <em>xếp mức có lý do và để người duyệt lệnh.</em></h2>
+  <h2>Chưa công cụ nào gộp trùng,<br><em>xếp mức có lý do và để người duyệt lệnh.</em></h2>
   <div class="vs">
     <div class="row hd"><span class="a">Hôm nay</span><i></i><span class="b">Với Kairos</span></div>
     <div class="row"><span class="a">Đọc từng bình luận, gọi từng số</span><i>→</i><span class="b">Một hàng đợi, P1 lên đầu, mức có lý do</span></div>
@@ -545,13 +554,13 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
   </div>
   <div class="slip team"><i class="tape" style="left:56%;top:-16px;transform:rotate(7deg)"></i>
     <div class="logo"><img src="assets/logo.svg" alt=""><span>Kairos</span></div>
+    <div class="title" data-fill="TEN_DE_TAI"></div>
     <div class="code">Mã đội <b>DT38</b></div>
+    <div class="gv">Giảng viên hướng dẫn: <b data-fill="GVHD"></b></div>
     <div class="members" data-fill="THANH_VIEN"></div>
     <div class="repo" data-fill="LINK_REPO"></div>
   </div>
-  <div class="seal" style="left:1430px;top:860px;transform:rotate(-7deg)">ĐÃ DUYỆT<small>người chỉ huy</small></div>
-  <i class="mg" data-mg="heart" data-pop style="left:1560px;top:160px;--w:130px;--r:10deg;--dl:-2s"></i>
-  <i class="mg" data-mg="spark" style="left:1500px;top:330px;--w:70px;--r:0deg;--dl:-1s"></i>
+  <div class="seal" style="left:1150px;top:880px;transform:rotate(-7deg)">ĐÃ DUYỆT<small>người chỉ huy</small></div>
 </section>
 
 <script src="assets/mg-icons.js"></script>
@@ -559,9 +568,8 @@ h2 em,.em{font-style:italic;font-weight:500;color:var(--accent)}
 (async () => {
   // Thông tin đội (tên đề tài, thành viên, link repo) điền từ fill.local.json nằm ngoài git, nếu có.
   try {
-    const r = await fetch('fill.local.json', { cache: 'no-store' });
-    if (r.ok) {
-      const f = await r.json();
+    const f = window.__FILL || await fetch('fill.local.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+    if (f) {
       document.querySelectorAll('[data-fill]').forEach(el => {
         const v = f[el.dataset.fill]; if (!v) return;
         if (Array.isArray(v)) el.innerHTML = v.map(x => `<span>${x}</span>`).join(''); else el.textContent = v;

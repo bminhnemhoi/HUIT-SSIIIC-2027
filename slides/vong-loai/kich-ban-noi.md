@@ -27,7 +27,7 @@ Bản viết lại từ kịch bản nói của nhánh `docs/ho-so-vong-loai` (`
 
 **Người nói:** A
 
-> Kính chào Hội đồng. Chúng em là đội DT38, đề tài {{TEN_DE_TAI}}.
+> Kính chào Hội đồng. Chúng em là đội DT38, đề tài Kairos.
 > Kairos là bàn trực có AI hỗ trợ cho Ban Chỉ huy Phòng thủ dân sự cấp xã. Kairos gom lời kêu cứu, gộp trùng, xếp ưu tiên và đề xuất điều động.
 > AI đề xuất, người chỉ huy quyết định. Kairos bổ sung cho tổng đài 112 và 113, không thay thế hai tổng đài này.
 
@@ -55,7 +55,7 @@ Bản viết lại từ kịch bản nói của nhánh `docs/ho-so-vong-loai` (`
 > Phạm vi hôm nay là lũ ở một tỉnh, Đắk Lắk. Tin vào qua cổng web và trình phát lại; Zalo và SMS mới là thiết kế.
 > Từng thành phần đều đã có ở nơi khác. Điểm mới của đội là cách ghép chúng cho bàn trực xã.
 
-**Chuyển tiếp (A → B):** "Cách ghép đó là một đường ống sáu bước. Phần này xin mời bạn {{TEN_NGUOI_B}}."
+**Chuyển tiếp (A → B):** "Cách ghép đó là một đường ống sáu bước. Phần này xin mời bạn tiếp theo trình bày."
 
 ## Slide 4 · Giải pháp (2:15–3:20)
 
@@ -115,7 +115,7 @@ Bản viết lại từ kịch bản nói của nhánh `docs/ho-so-vong-loai` (`
 
 **Ghi chú cho người nói:** bị hỏi về 3 ca xfail thì nói đó là kiểm thử viết trước cho việc chưa làm (cờ "có thể trùng" của gộp trùng, F09), đánh `strict` nên làm xong sẽ phải bỏ dấu. Đợt dò 139 tin tìm ra tổng cộng 14 vấn đề (9 an toàn, 1 gây khó xử, 4 nhỏ), đã sửa 12, gồm cả 9 vấn đề an toàn (hỏi đáp câu 39). Tối 11/12 đã rút mạng thật theo runbook mục 2.4 và đạt thì được nói thêm "tối 11/12 đội đã rút mạng thật và demo vẫn chạy". Chưa làm thì không nói.
 
-**Chuyển tiếp (B → A):** "Từ bản chạy trên một laptop tới một xã thật cần những gì, xin mời bạn {{TEN_NGUOI_A}}."
+**Chuyển tiếp (B → A):** "Từ bản chạy trên một laptop tới một xã thật cần những gì, xin mời bạn tiếp theo."
 
 ## Slide 8 · Triển khai thực tế (7:20–8:15)
 
