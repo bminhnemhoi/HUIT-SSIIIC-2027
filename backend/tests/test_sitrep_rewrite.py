@@ -1,0 +1,159 @@
+"""F17 T025 (US5, research R7): văn báo cáo nhanh do mô hình viết lại, chỉ khi an toàn và số liệu khớp.
+
+Chỉ chạy khi bật ``sitrep_rewrite_enabled`` và ở ONLINE hoặc DEGRADED. Mô hình chỉ nhận bảng số tổng hợp và phần thân văn
+mẫu đã điền (không mã phiếu, tọa độ, tên người, số điện thoại). Bộ kiểm số so mọi số trong phần thân với bảng số: lệch một
+số là bỏ cả văn, dùng mẫu và ghi lý do. Văn được nhận có nhãn "văn do mô hình viết". Phần đầu (thời điểm, chế độ, nguồn),
+chân trang và neo nhật ký luôn do hệ thống ghi.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from cuunan.config import OperatingMode
+from cuunan.domain.enums import Channel
+from cuunan.extraction.llm import LlmError
+from cuunan.nlp.normalize import PHONE
+from tests.test_center_flow import MSG_A, MSG_B
+
+
+class FakeWriter:
+    provider = "fake"
+    model = "fake-writer-1"
+
+    def __init__(self, reply=None, *, cloud: bool = False, error: bool = False) -> None:
+        self.reply = reply
+        self.cloud = cloud
+        self.error = error
+        self.calls: list[tuple[str, str]] = []
+
+    def write(self, system: str, user: str) -> str:
+        self.calls.append((system, user))
+        if self.error:
+            raise LlmError("fake: hết thời gian chờ")
+        return self.reply(user) if callable(self.reply) else self.reply
+
+
+def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, enabled=True):
+    from cuunan.service import CommandCenter
+
+    s = settings.model_copy(update={"mode": mode, "sitrep_rewrite_enabled": enabled})
+    center = CommandCenter(s, use_configured_client=False, clock=clock, text_writer=writer)
+    center.ingest(MSG_A, Channel.ZALO)
+    center.ingest(MSG_B, Channel.SMS)
+    return center
+
+
+def _nhap(center):
+    return next(e for e in center.ledger if e.action == "REPORT:NHAP")
+
+
+def _valid_reply(user: str) -> str:
+    """Viết lại bằng đúng các số của bản mẫu: lấy phần thân mẫu và đổi câu chữ, giữ số."""
+    body = user.split("BẢN MẪU ĐÃ ĐIỀN:", 1)[1].strip()
+    return body.replace("Tiếp nhận:", "Hệ thống đã tiếp nhận").replace("Lực lượng:", "Về lực lượng,")
+
+
+def test_offline_uses_template(settings, clock, operator):
+    writer = FakeWriter(_valid_reply)
+    center = _center(settings, clock, writer, mode=OperatingMode.OFFLINE)
+    report = center.create_report(operator)
+    assert not writer.calls  # OFFLINE: không gọi mô hình nào
+    assert report.text_source == "mau"
+    assert "OFFLINE" in _nhap(center).payload["rewrite_reason"]
+
+
+def test_disabled_by_default(settings, clock, operator):
+    writer = FakeWriter(_valid_reply)
+    assert settings.sitrep_rewrite_enabled is False
+    center = _center(settings, clock, writer, enabled=False)
+    assert center.create_report(operator).text_source == "mau"
+    assert not writer.calls
+
+
+def test_wrong_number_rejected(settings, clock, operator):
+    writer = FakeWriter(lambda user: _valid_reply(user) + "\nƯớc tính còn 999 người mắc kẹt.")
+    center = _center(settings, clock, writer)
+    report = center.create_report(operator)
+    assert len(writer.calls) == 1
+    assert report.text_source == "mau"
+    assert "999" not in report.text_vi
+    assert "999" in _nhap(center).payload["rewrite_reason"]
+
+
+def test_model_error_falls_back_to_template(settings, clock, operator):
+    center = _center(settings, clock, FakeWriter(error=True))
+    report = center.create_report(operator)
+    assert report.text_source == "mau"
+    assert "lỗi" in _nhap(center).payload["rewrite_reason"]
+
+
+def test_rewrite_labelled(settings, clock, operator):
+    writer = FakeWriter(_valid_reply)
+    center = _center(settings, clock, writer)
+    report = center.create_report(operator)
+    assert report.text_source == "mo_hinh"
+    assert "Hệ thống đã tiếp nhận" in report.text_vi
+    assert "Văn do mô hình viết lại từ bảng số (fake-writer-1)" in report.text_vi
+    assert report.text_vi.splitlines()[1].startswith("Thời điểm: ")  # phần đầu vẫn do hệ thống ghi
+    assert report.ledger_anchor is not None
+    assert report.text_vi.splitlines()[-1].startswith("Neo nhật ký: #")
+    entry = _nhap(center).payload
+    assert entry["text_source"] == "mo_hinh"
+    assert entry["text_model"] == "fake-writer-1"
+
+
+def test_model_sees_only_aggregates(settings, clock, operator):
+    writer = FakeWriter(_valid_reply)
+    center = _center(settings, clock, writer)
+    center.create_report(operator)
+    system, user = writer.calls[0]
+    tickets = [i.ticket_code for i in center.store.incidents.values() if i.ticket_code]
+    assert tickets
+    for t in tickets:
+        assert t not in user
+    assert not PHONE.search(user)
+    assert not re.search(r"\b1[0-9]\.\d{3,}", user)  # không tọa độ
+    for msg in center.store.messages.values():
+        assert msg.text[:20] not in user
+    assert "Neo nhật ký" not in user
+    assert "chỉ dùng" in system.lower()
+
+
+def test_cloud_writer_goes_through_pol_003(settings, clock, operator, monkeypatch):
+    """Mô hình đám mây: lời gọi qua POL-003 (GOI_LLM_DAM_MAY); bị chặn thì dùng mẫu và ghi lý do."""
+    from cuunan.domain.enums import Verdict
+
+    writer = FakeWriter(_valid_reply, cloud=True)
+    center = _center(settings, clock, writer)
+    seen = []
+    real_check = center.policy.check
+
+    def spy(action):
+        seen.append(action.action)
+        return real_check(action)
+
+    monkeypatch.setattr(center.policy, "check", spy)
+    assert center.create_report(operator).text_source == "mo_hinh"
+    assert "GOI_LLM_DAM_MAY" in seen
+
+    def deny(action):
+        decision = real_check(action)
+        if action.action == "GOI_LLM_DAM_MAY":
+            return decision.model_copy(update={"verdict": Verdict.CHAN})
+        return decision
+
+    monkeypatch.setattr(center.policy, "check", deny)
+    calls = len(writer.calls)
+    report = center.create_report(operator)
+    assert report.text_source == "mau"
+    assert len(writer.calls) == calls  # bị chặn thì không gửi
+    assert "POL" in [e for e in center.ledger if e.action == "REPORT:NHAP"][-1].payload["rewrite_reason"]
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "x" * 6000])
+def test_empty_or_oversized_reply_rejected(settings, clock, operator, bad):
+    center = _center(settings, clock, FakeWriter(bad))
+    assert center.create_report(operator).text_source == "mau"
