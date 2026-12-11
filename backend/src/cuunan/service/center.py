@@ -26,6 +26,7 @@ from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.handover import build_card, load_table
+from cuunan.dispatch.matrix import RoadTable, load_road_table
 from cuunan.dispatch.skills import load_skill_table
 from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_for
 from cuunan.domain.enums import (
@@ -1383,9 +1384,15 @@ class CommandCenter:
         max_km = self.settings.dispatch_max_km  # F14 T010: ngưỡng tầm với từ cấu hình
         # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None (như GĐ0)
         skills = load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json")
+        road = self._road_table()  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
         if held:
             first = plan_dispatch(
-                ready + [self.incident(iid) for iid in sorted(held)], teams, now, max_km=max_km, skills=skills
+                ready + [self.incident(iid) for iid in sorted(held)],
+                teams,
+                now,
+                max_km=max_km,
+                skills=skills,
+                road=road,
             )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
             waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
@@ -1401,6 +1408,7 @@ class CommandCenter:
             now,
             max_km=max_km,
             skills=skills,
+            road=road,
         )
         plan = plan.model_copy(
             update={
@@ -1431,9 +1439,9 @@ class CommandCenter:
                 "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
-                "skills_table": skills.version
-                if skills
-                else None,  # F14 T026: phiên bản bảng kỹ năng đã dùng
+                # F14 T026, T029: phiên bản bảng kỹ năng đã dùng; nguồn và phiên bản thời gian di chuyển
+                "skills_table": skills.version if skills else None,
+                "travel_time_source": plan.travel_time_source,
             },
             at=now,
             inputs_hash=plan_inputs_hash(plan),
@@ -1494,6 +1502,9 @@ class CommandCenter:
                 "message_vi": f"{P1_NO_TEAM_VI} Lý do: {UNASSIGNED_REASON_VI[reason]}.",
             },
         )
+
+    def _road_table(self) -> RoadTable | None:
+        return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
 
     def _reserved_teams(self, exclude: str | None = None) -> dict[str, str]:
         """Đội đang được giữ: team_id → plan_id của phương án DE_XUAT còn chờ duyệt (F14 T021, AC-F14-13).
@@ -1597,7 +1608,7 @@ class CommandCenter:
             a = proposed
             new_team = d.swaps.get(a.incident_id)
             if new_team is not None and new_team != a.team_id and a.incident_id in d.approve:
-                a = order_for(inc, self.store.teams[new_team])
+                a = order_for(inc, self.store.teams[new_team], self._road_table())
                 swapped[a.incident_id] = {"from": proposed.team_id, "to": new_team}
             final.append(a)
             if inc.state != S.PROPOSED:

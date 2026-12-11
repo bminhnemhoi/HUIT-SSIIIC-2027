@@ -12,9 +12,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from cuunan.dispatch.matrix import ESTIMATE_SOURCE, RoadTable, load_road_table
 
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.matrix import ESTIMATE_SOURCE, RoadTable, load_road_table
 from cuunan.dispatch.solver import _travel_s
 from cuunan.domain.enums import Channel, SenderKind, TeamMode
 from cuunan.service import PlanDecision
