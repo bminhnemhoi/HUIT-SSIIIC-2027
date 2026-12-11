@@ -9,7 +9,7 @@ Mọi điểm dưới `/api/interop/*` của `cuunan-api`, đòi danh tính và 
 
 | Điểm | Thao tác | Kết quả |
 |---|---|---|
-| `GET /api/interop/handoff-targets?incident_id=` | `incident.read` | Nơi nhận có hồ sơ `hieu_luc` và nhận `handoff`, kèm `simulated`, danh sách trường, `allow_contact` |
+| `GET /api/interop/handoff-targets?incident_id=` | `incident.read` | Nơi nhận có hồ sơ `hieu_luc` và nhận `handoff`, mà mã `HandoffCard.chosen` của thẻ nằm trong `handoff_target_codes` của hồ sơ; kèm `simulated`, danh sách trường, `allow_contact`. Mã không ánh xạ được (ví dụ `UBND_XA`) thì danh sách rỗng và giao diện không hiện nút gửi điện tử |
 | `POST /api/interop/handoffs/preview` | `interop.send.propose` | Thân `{incident_id, partner_id}` → thân thẻ `handoff/v1` sẽ gửi (không có `contact_phone`, chỉ ghi "sẽ có số liên lạc nếu người duyệt đánh dấu") và danh sách trường kèm nhãn |
 | `POST /api/interop/handoffs` | `interop.send.propose` | Tạo `PartnerHandoff` ở `cho_duyet`, chạy đồ thị tới `interrupt()`; trả `handoff_id`; trùng khóa chống trùng thì trả thẻ đang có |
 | `GET /api/interop/handoffs?state=cho_duyet` | `interop.send.approve` | Hàng chờ duyệt của chỉ huy |

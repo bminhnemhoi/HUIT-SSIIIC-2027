@@ -42,6 +42,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `allow_contact` | `bool` | đúng chỉ khi `contact_phone` có trong `field_names` và thỏa thuận có cơ sở `khan_cap_tinh_mang_suc_khoe` |
 | `location_precision` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mặc định `luoi_100m` |
 | `accepts` | `frozenset[Literal["handoff", "cap", "sitrep", "overview"]]` | loại nội dung đối tác nhận khi đẩy |
+| `handoff_target_codes` | `list[str]` | mã nơi nhận của `HandoffCard.chosen` (F12) mà hồ sơ này nhận; ví dụ hồ sơ `tong_dai_113` có `["CONG_AN_113"]`; không rỗng khi `accepts` có `handoff`. F12 chưa có mã cho 112, nên hồ sơ `tong_dai_112` chờ mã `TONG_DAI_112` (việc nhờ F12, mục 3). Thẻ có mã không nằm trong hồ sơ hiệu lực nào thì không có nút gửi điện tử (nút gọi vẫn hiện) |
 | `rate_limits` | `dict[Scope, int]` | lần mỗi phút; mặc định đọc 60, ghi 30 `[Mục tiêu]` |
 | `adapter` | `Literal["simulator", "real"]` | `real` cần `delivery_url`; một cặp tên dùng ở mọi nơi, như `kind` của sổ bộ nối F35: `simulator`, `real` (cũng là `adapter_kind` của POL-019 và giá trị của `CUUNAN_INTEROP_MODE`, cộng `tat`) |
 | `delivery_url` | `HttpUrl \| None` | địa chỉ nhận đẩy của đối tác thật; `https` bắt buộc |
@@ -264,27 +265,31 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 `PARTNER_SUSPENDED`, `PARTNER_REVOKED`, `AGREEMENT_EXPIRED`, `PROFILE_OUTDATED`, `SCOPE_MISSING`, `OUT_OF_AREA`, `FIELD_NOT_ALLOWED`,
 `FIELD_FORBIDDEN`, `RATE_LIMITED`, `NOT_FOUND`, `CONFLICT`, `INVALID_BODY`. Câu tiếng Việt của từng mã ở contracts/partner-api.md mục 3.
 
-## 3. Thay đổi ở hợp đồng của tính năng khác (mỗi dòng có việc riêng; cùng chủ spec trừ F01, F02, F10, F14, F17, F18, F26, F27)
+## 3. Thay đổi ở hợp đồng của tính năng khác (mỗi dòng có việc riêng; cùng chủ spec trừ F01, F02, F17, F18, F26)
 
-| Chỗ | Thay đổi | Chủ |
-|---|---|---|
-| `ActorKind` | thêm `partner` | F01 (Minh Ngô) |
-| `Channel` | thêm `ban_do_tinh_nguyen`, `doi_tac` | F01 (Minh Ngô) |
-| `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) |
-| `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model; kiểm thử `test_volunteer_row_counted_once` (T115) chứng minh dòng bản đồ chỉ vào `SourceTally.indirect` đúng một lần, không vào `excluded`, và không đếm hai lần khi cùng sự vụ có tin trực tiếp hay nhập lại cùng tệp | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
-| Luật chính sách | POL-019 `GUI_DOI_TAC` (dòng mới ở bảng 1.1 của F18 data-model, khóa ngữ cảnh do bộ nạp đặt), contracts/partner-adapters.md mục 6; nâng `POLICY_VERSION`; thêm dòng vào `docs/POLICY.md` | F18 (Minh Ngô) |
-| Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
-| Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
-| Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) |
-| Cổng tiếp nhận (việc nhờ F05) | `received_at` luôn là giờ máy chủ; thêm `source_time` cho giờ của nguồn; thêm `process_rank = 2` cho nhập hàng loạt để hàng chờ `(process_rank, received_at)` luôn xử lý tin trực tiếp trước dòng nhập; có thể cho dòng bản đồ chỉ dùng bộ trích xuất quy tắc, không gọi mô hình; khai báo hai kênh mới và F36 trong mục Phụ thuộc | F05 (chủ spec Tiến, Hiếu Nguyễn làm) |
-| Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) |
-| Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Minh Ngô) |
-| Cổng vào đối tác | đường vào `/interop/v1` (của `cuunan-api`, hay `cuunan-interop serve` khi đã tách), tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Hiếu Nguyễn) |
-| Thẻ chuyển giao | nút gửi điện tử, hộp xem trước, chip trạng thái, mã tiếp nhận, trạng thái "theo 113", huy hiệu "mô phỏng" | F12 |
-| Màn báo cáo | nút tải CAP đã ký, tải gói EDXL, gửi cho đối tác | F17 (giao diện S09; phần F36 làm) |
-| Danh sách biến bộ nối thật | thêm các biến `CUUNAN_INTEROP_*` ở research.md R-15 | F35 |
-| Trung tâm tỉnh | nút gửi bản tổng quan cho đối tác cấp quốc gia | F33 |
-| Ca chuyển về cho xã có nút biên | máy chủ nhận, chuyển theo đường đồng bộ | F34 |
+Hai cột cuối tách hai khái niệm: "Chủ spec" là người giữ spec của tính năng đó; "Người phụ trách" là người làm theo `docs/tong-the/06-phan-cong.md`.
+
+| Chỗ | Thay đổi | Chủ spec | Người phụ trách (06-phan-cong) |
+|---|---|---|---|
+| `ActorKind` | thêm `partner` | F01 (Minh Ngô) | Minh Ngô |
+| `Channel` | thêm `ban_do_tinh_nguyen`, `doi_tac` | F01 (Minh Ngô) | Minh Ngô |
+| `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) | Minh Ngô |
+| `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model; kiểm thử `test_volunteer_row_counted_once` (T115) chứng minh dòng bản đồ chỉ vào `SourceTally.indirect` đúng một lần, không vào `excluded`, và không đếm hai lần khi cùng sự vụ có tin trực tiếp hay nhập lại cùng tệp | F01 (Minh Ngô) cho model; F10 (Tiến) cho cách tính | F01: Minh Ngô; F10: Hiếu Ngô |
+| Luật chính sách | POL-019 `GUI_DOI_TAC` (dòng mới ở bảng 1.1 của F18 data-model, khóa ngữ cảnh do bộ nạp đặt), contracts/partner-adapters.md mục 6; nâng `POLICY_VERSION`; thêm dòng vào `docs/POLICY.md` | F18 (Minh Ngô) | Minh Ngô |
+| Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) | Minh Ngô |
+| Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) | Hiếu Ngô |
+| Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) | Minh Ngô |
+| Cổng tiếp nhận (việc nhờ F05) | `received_at` luôn là giờ máy chủ; thêm `source_time` cho giờ của nguồn; thêm `process_rank = 2` cho nhập hàng loạt để hàng chờ `(process_rank, received_at)` luôn xử lý tin trực tiếp trước dòng nhập; có thể cho dòng bản đồ chỉ dùng bộ trích xuất quy tắc, không gọi mô hình; khai báo hai kênh mới và F36 trong mục Phụ thuộc | F05 (Tiến) | Hiếu Nguyễn |
+| Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) | Minh Ngô |
+| Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Tiến) | Minh Ngô |
+| Cổng vào đối tác | đường vào `/interop/v1` (của `cuunan-api`, hay `cuunan-interop serve` khi đã tách), tệp khóa ký và khóa cấp mã ngoài kho mã, quyền tệp | F27 (Tiến) | Hiếu Nguyễn |
+| Thẻ chuyển giao | nút gửi điện tử, hộp xem trước, chip trạng thái, mã tiếp nhận, trạng thái "theo 113", huy hiệu "mô phỏng" | F12 (Tiến) | Tiến |
+| Nơi nhận của thẻ (việc nhờ F12) | thêm mã nơi nhận `TONG_DAI_112` (F12 chưa có mã cho 112); F36 ánh xạ `HandoffCard.chosen` (`TRAM_Y_TE_XA`, `CAP_CUU_115`, `CUU_HOA_114`, `CONG_AN_113`, `UBND_XA`, và `TONG_DAI_112` khi có) sang `partner_id` qua `PartnerProfile.handoff_target_codes`; mã không ánh xạ được thì không hiện nút gửi điện tử, nút gọi vẫn hiện | F12 (Tiến) | Tiến |
+| Bản ghi từ chối `AUTH:TU_CHOI` (việc nhờ F26) | thêm khóa tùy chọn `required_scope` và các giá trị `reason` mới (`pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so`), viết cùng kiểu với `op`, `required_roles`, `reason` của F26; F36 không định nghĩa lại bản ghi này, và trong lúc chờ F26 đồng ý thì phần thêm là giả định (mục 7) | F26 (Hiếu Ngô) | Hiếu Ngô |
+| Màn báo cáo | nút tải CAP đã ký, tải gói EDXL, gửi cho đối tác | F17 (Hiếu Ngô); giao diện S09, phần F36 làm | Minh Ngô |
+| Danh sách biến bộ nối thật | thêm các biến `CUUNAN_INTEROP_*` ở research.md R-15 | F35 (Tiến) | Luân |
+| Trung tâm tỉnh | nút gửi bản tổng quan cho đối tác cấp quốc gia | F33 (Tiến) | Tiến |
+| Ca chuyển về cho xã có nút biên | máy chủ nhận, chuyển theo đường đồng bộ | F34 (Tiến) | Hiếu Ngô |
 
 ## 4. Bảng Postgres (kho bền GĐ1 là Postgres theo quyết định F03 ngày 11/12; đợt 1 chạy trên kho trong bộ nhớ hay SQLite)
 
@@ -401,7 +406,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:VOLUNTEER_SOURCE_SET` | `quan_tri` | `source_id`, `reliability`, `terms_sha256` | tạo, sửa nguồn |
 | `INTEROP:VOLUNTEER_IMPORTED` | người nhập | `import_id`, `source_id`, `file_sha256`, các số đếm | xong một lần nhập |
 | `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | nhận ca chuyển về |
-| `AUTH:TU_CHOI` (của F26) | `partner` | `op`, `required_scope`, `reason` (`pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so`) | đối tác bị từ chối |
+| `AUTH:TU_CHOI` (bản ghi do F26 sở hữu, F36 không định nghĩa lại) | `partner` | theo F26: `op`, `required_roles`, `reason`; phần F36 xin thêm (giả định, việc nhờ F26 ở mục 3): `required_scope`, và `reason` thêm `pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so` | đối tác bị từ chối |
 
 ## 8. Cấu hình và tệp dữ liệu
 

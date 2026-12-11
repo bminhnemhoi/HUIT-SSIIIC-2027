@@ -200,7 +200,7 @@ thỏa thuận, có số liên lạc khi thỏa thuận cho và không cho; so b
    thẩm quyền duyệt và luật chặn cho phép, và bản gửi chỉ chứa các trường thỏa thuận cho phép.
 2. **AC-F36-21** — **Given** thẻ chuyển giao chọn 113 và có thỏa thuận đang hiệu lực, **When** cán bộ bấm "gửi điện tử", **Then** màn xem
    trước hiện đúng từng trường sẽ đi kèm nhãn theo thỏa thuận; gửi khi chưa có người duyệt bị luật trả "cần người duyệt" và không gì rời hệ
-   thống; người duyệt là mô hình hay hệ thống thì bị chặn.
+   thống; người duyệt là mô hình hay hệ thống thì bị chặn; thẻ có mã nơi nhận không ánh xạ được sang hồ sơ nào thì không có nút gửi điện tử.
 3. **AC-F36-22** — **Given** thẻ chuyển giao trên bàn trực, **When** đang gửi, gửi lỗi, hay chờ duyệt, **Then** nút gọi 113 vẫn hiện và bấm
    được; việc gửi điện tử không chặn thao tác nào của cán bộ; ghi nhận "đã gọi" của F12 độc lập với việc gửi.
 4. **AC-F36-23** — **Given** thỏa thuận cho phép số liên lạc với cơ sở pháp lý "bảo vệ tính mạng, sức khỏe", **When** người duyệt đánh dấu
@@ -448,7 +448,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 | Hướng | Hợp đồng | Trường dùng | Kiểm tra ngữ nghĩa |
 |---|---|---|---|
 | Vào | `Incident` (của F01) | mã, xã, mức, trạng thái, số người, loại nguy hiểm, vị trí và độ bất định, giờ cập nhật | Chỉ đọc; chiếu qua danh sách trường của thỏa thuận; vị trí làm tròn theo hồ sơ |
-| Vào | Thẻ chuyển giao (của F12) | sự vụ, nơi nhận gợi ý, nơi nhận đã chọn | Chỉ nơi nhận có hồ sơ đối tác hiệu lực mới có nút gửi điện tử |
+| Vào | Thẻ chuyển giao (của F12) | sự vụ, nơi nhận gợi ý, nơi nhận đã chọn (`HandoffCard.chosen`) | Chỉ nơi nhận có hồ sơ đối tác hiệu lực, mà mã nơi nhận nằm trong `handoff_target_codes` của hồ sơ, mới có nút gửi điện tử |
 | Vào | `SitRep`, `CAPAlert` và bản duyệt (của F17) | bảng số, bản CAP, dấu vết, bản duyệt | Chỉ bản đã duyệt có dấu vết khớp mới được ký, đóng gói hay gửi |
 | Vào | Bản tổng quan quốc gia (của F33) | các số đếm đã duyệt | Đóng gói nguyên; luật xuất tổng quan của F33 chạy trước |
 | Ra | `ProposedAction` | loại hành động gửi đối tác (mới), đối tác, loại nội dung, tên các trường, cờ số liên lạc, bản duyệt | Mọi lần gửi và mọi lần đối tác đọc đều qua luật |

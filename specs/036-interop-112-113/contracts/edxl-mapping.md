@@ -53,7 +53,7 @@ Báo cáo `ResponseResourcesTotals`:
 |---|---|
 | `teams_total`, `teams_busy` | số đội; số đội đang làm nhiệm vụ |
 
-Kiểm thử `test_sitrep_numbers_roundtrip` đọc lại tệp và so từng số với `SitRep.numbers` (AC-F36-11).
+Kiểm thử `test_sitrep_numbers_roundtrip` đọc lại tệp và so từng số với `SitRep.numbers` (AC-F36-11). Danh sách khóa lấy từ chính mô hình `SitRepNumbers` của F17 (không viết tay), duyệt mọi khóa: khóa nào chưa có dòng trong hai bảng trên thì kiểm thử đỏ, để chỗ lệch kiểu `by_priority`, `by_commune` không lọt qua lần nữa.
 
 ## 3. Gói EDXL-DE 2.0
 
