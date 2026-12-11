@@ -79,7 +79,13 @@ RelayEnvelope (truyền giữa máy và lên máy chủ dạng JSON; trường n
 - Tới máy chủ: `POST /api/companion/relay` thân `{carrier_id, envelopes[]}`; máy chủ kiểm chữ ký theo `companion_device.public_key`, mở `sealed`
   bằng khóa riêng của xã, chống trùng theo `msg_id`, đưa vào cổng F05 với kênh `relay`, `update_id = msg_id`, `composed_at = created_at`, mã máy
   mang. Kết quả mỗi phong bì: `nhan`, `trung`, `sai_chu_ky`, `khong_mo_duoc`.
-- Máy của đội (F29) nhận phong bì như một máy trung chuyển và gửi cùng lúc đồng bộ (T112).
+- Máy mang của đội là thành viên đội cài **ứng dụng đồng hành gốc** của F42 (plugin `relay-ble`), nhận phong bì như một máy trung chuyển. Ứng dụng
+  hiện trường của F29 là ứng dụng web cài được (R-01 của F29), trình duyệt không làm được vai quảng bá và nhận kết nối tầm gần của BLE; F42 không mở
+  lại R-01 của F29 (câu hỏi Q12).
+- Phía máy chủ F29 nhận danh sách phong bì kèm yêu cầu đồng bộ của máy đội và chuyển cho bộ nhận của F42 với `carrier_id` là mã `FieldDevice` đã
+  ký (T112). Phong bì không phải thao tác của F29 (không số thứ tự, không qua bảng phân loại xung đột), nên chống trùng theo `msg_id` vẫn là việc của F42.
+- Phong bì đã niêm phong nên máy mang không đọc được; tối đa 20 MB, nhường chỗ cho thao tác trạng thái khi hết dung lượng, xóa khi máy bị thu hồi
+  hay đăng xuất (AC-F29-19).
 
 ## 6. Kiểm thử
 

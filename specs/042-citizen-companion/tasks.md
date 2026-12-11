@@ -273,7 +273,7 @@ khỏi danh mục.
 - [ ] T109 [US8] [GĐ2+] [Vai D] [~3h] Kho phong bì trong ứng dụng: kiểm chữ ký, hạn, số bước, 20 MB, xóa cũ nhất; mã dùng chung cho kiểm thử mô phỏng — apps/companion/src/relay-store.ts — DoD: `test_relay_store_limits` xanh trên bản mô phỏng
 - [ ] T110 [US8] [GĐ2+] [Vai D] [~4h] Plugin `relay-ble`: quảng bá, dịch vụ GATT, trao danh sách `msg_id` và phong bì — apps/companion/plugins/relay-ble/android/ — DoD: hai máy Android trao một phong bì
 - [ ] T111 [US8] [GĐ2+] [Vai D] [~3h] iPhone đọc phong bì từ máy Android đang quảng bá — apps/companion/plugins/relay-ble/ios/ — DoD: iPhone nhận một phong bì từ Android
-- [ ] T112 [US8] [GĐ2+] [Vai B] [~2h] Ứng dụng hiện trường nhận phong bì và gửi lúc đồng bộ với `carrier_id` (thay đổi ở F29, câu hỏi Q12) — backend/src/cuunan/field/sync.py — DoD: `test_team_carrier_labeled_relay` xanh
+- [ ] T112 [US8] [GĐ2+] [Vai B] [~2h] Phía máy chủ F29 nhận danh sách phong bì kèm yêu cầu đồng bộ của máy đội và chuyển cho bộ nhận của F42 (`companion/relay.py`) với `carrier_id` là mã `FieldDevice` đã ký; chống trùng theo `msg_id` vẫn là việc của F42 vì phong bì không phải thao tác của F29 (thay đổi ở F29, câu hỏi Q12) — backend/src/cuunan/field/sync.py — DoD: `test_team_carrier_labeled_relay` xanh; máy mang là thành viên đội cài ứng dụng đồng hành gốc của F42 (plugin `relay-ble`, T110, T111), vì ứng dụng hiện trường của F29 là ứng dụng web cài được (R-01 của F29) và trình duyệt không làm được vai BLE; không mở lại R-01 của F29; phong bì đã niêm phong nên máy mang không đọc được, tối đa 20 MB và nhường chỗ cho thao tác trạng thái khi hết dung lượng, xóa khi máy bị thu hồi hay đăng xuất (AC-F29-19)
 - [ ] T113 [US8] [GĐ2+] [Vai E] [~3h] Chạy mục "Chuyển tin qua máy gần" của quickstart.md với ba máy không mạng và một máy của đội — specs/042-citizen-companion/quickstart.md — DoD: bảng kết quả có ngày, máy, số phong bì gửi và nhận
 
 ---
@@ -470,7 +470,7 @@ lại trong đợt điểm danh.
 - T109 · Vai D · ~3h · kho phong bì trên máy
 - T110 · Vai D · ~4h · plugin BLE Android hai vai
 - T111 · Vai D · ~3h · vai trung tâm iOS
-- T112 · Vai B · ~2h · ứng dụng của đội mang phong bì
+- T112 · Vai B · ~2h · máy chủ F29 nhận phong bì từ máy đội
 - T113 · Vai E · ~3h · kiểm ba máy thật
 
 Tổng: 133 việc, ~261 giờ. Đợt 1: 108 việc, ~203.5 giờ. Đợt 2: 16 việc, ~35.5 giờ. Đợt 3: 9 việc, ~22 giờ.
