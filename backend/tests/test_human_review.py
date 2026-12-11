@@ -121,6 +121,28 @@ def test_human_p2_raised_with_note_on_new_life_sign(center, operator):
     ]
 
 
+def test_human_p2_kept_without_new_life_sign(center, operator):
+    """T012 (AC-F13-06): ca đã có dấu hiệu tính mạng lúc người hạ P2; tin gộp sau không có dấu hiệu MỚI thì giữ P2."""
+    phone = "0900000244"
+    a = center.ingest(P1_MSG, Channel.ZALO, phone=phone)
+    assert a.priority == Priority.P1.value
+    center.set_priority(a.incident_id, Priority.P2, "gọi lại: cả nhà đã sang nhà hàng xóm, an toàn", operator)
+    life_at_decision = {h for h in center.incident(a.incident_id).triage.rule_hits if h.startswith("R_TINH_MANG")}
+    assert life_at_decision  # tập luật tính mạng được lưu lúc người quyết
+    seen = len(list(center.ledger))
+
+    b = center.ingest(SUPPLIES, Channel.ZALO, phone=phone)
+
+    assert b.incident_id == a.incident_id
+    inc = center.incident(a.incident_id)
+    assert inc.triage.category == Priority.P2
+    assert inc.triage.decided_by == ActorKind.HUMAN
+    assert RAISED_NOTE not in inc.triage.rationale_vi
+    new = _new_entries(center, seen)
+    assert [e.payload["category"] for e in new if e.action == "TRIAGE"] == ["P2"]
+    assert not [e for e in new if e.action == "PRIORITY_OVERRIDE"]
+
+
 def test_floor_hold_then_human_downgrade(center, operator):
     """T009: sau lần F01 giữ sàn, chỉ người có lý do hạ được P1, đúng một bản ghi mang mã người."""
     phone = "0900000243"

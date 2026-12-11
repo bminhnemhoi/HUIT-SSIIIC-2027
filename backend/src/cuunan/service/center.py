@@ -576,7 +576,10 @@ class CommandCenter:
             self._block_system_downgrade(inc, computed)
             decision = _hold_p1(old, computed)
         elif old is not None and old.decided_by == ActorKind.HUMAN:
-            if decision.category == Priority.P1 and old.category != Priority.P1:
+            # ``old.rule_hits`` là tập luật lúc người quyết (nhánh giữ bên dưới không làm mới nó): chỉ luật tính mạng
+            # MỚI so với tập đó mới nâng mức của người lên P1 (AC-F13-06, FR-003).
+            new_life = {h for h in computed.rule_hits if h.startswith("R_TINH_MANG")} - set(old.rule_hits)
+            if decision.category == Priority.P1 and old.category != Priority.P1 and new_life:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
                 decision = decision.model_copy(update={"rationale_vi": (decision.rationale_vi + note)[:800]})
             else:  # giữ quyết định của người, chỉ làm mới số liệu
