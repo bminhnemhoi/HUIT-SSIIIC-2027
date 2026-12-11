@@ -889,3 +889,31 @@ def test_tick_rescoring_to_review_goes_through_the_state_machine(center, clock, 
     assert [e.action for e in center.ledger.for_incident(a)].count("STATE:TRIAGED->REVIEW") == 1
     assert a in center.pending_reviews()
     assert center.ledger.verify()
+
+
+def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
+    """Luân rà #103: vòng chấm lại phải chấm bằng đúng cấu hình của lần xếp mức lúc nhận tin (cùng tham số gọi
+    ``triage``, kể cả θ1, θ2 khi #56 gộp) và ghi dòng ``TRIAGE`` đủ trường như lần đó (``credibility_parts``, FR-006),
+    cộng ``from`` và ``trigger``."""
+    import cuunan.service.center as center_mod
+
+    calls: list[dict] = []
+    real = center_mod.triage
+
+    def spy(inc, now, **kwargs):
+        calls.append(kwargs)
+        return real(inc, now, **kwargs)
+
+    monkeypatch.setattr(center_mod, "triage", spy)
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    first = _triage_entries(center, a)[-1].payload
+    ingest_kwargs = calls[-1]
+
+    clock.advance(hours=6)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    assert calls[-1] == ingest_kwargs
+    rescored = _triage_entries(center, a)[-1].payload
+    assert rescored["trigger"] == "cham_lai_dinh_ky"
+    assert set(first) <= set(rescored), set(first) - set(rescored)
+    assert set(rescored) - set(first) == {"from", "trigger"}
