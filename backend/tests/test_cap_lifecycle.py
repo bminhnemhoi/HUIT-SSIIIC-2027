@@ -110,14 +110,38 @@ def test_actual_config_still_exercise_without_approved_report(settings, clock, c
 
 
 def test_replayed_data_is_never_actual(settings, clock, commander):
-    """Dữ liệu từ kịch bản phát lại là tổng hợp dù cấu hình khai báo dữ liệu thật (F04)."""
+    """Dữ liệu từ kịch bản phát lại là tổng hợp dù cấu hình khai báo dữ liệu thật (F04).
+
+    Cấu hình giữ Exercise ở đây: với Actual, POL-011 không cho làm mới dữ liệu (đúng ý luật đó).
+    """
     from cuunan.service import CommandCenter
 
+    real_data = settings.model_copy(update={"data_synthetic": False})
+    center = CommandCenter(real_data, use_configured_client=False, clock=clock)
+    assert not center.data_synthetic
+    center.mark_replay("S1-dong-dak-lak-2025-11", running=True)
+    assert center.data_synthetic
+    assert center.replay_running
+    center.mark_replay("S1-dong-dak-lak-2025-11", running=False)
+    assert center.data_synthetic  # phát xong, dữ liệu kịch bản vẫn nằm trong kho
+    center.reset_demo(commander)
+    assert not center.data_synthetic  # làm mới xóa dữ liệu kịch bản
+
+
+def test_replay_runner_marks_its_data(settings, commander):
+    """Trình phát lại báo cho trung tâm: sau một buổi phát, cấu hình Actual vẫn ra Exercise kèm lý do dữ liệu tổng hợp."""
+    from cuunan.replay import ReplayRunner, load_scenario
+    from cuunan.service import CommandCenter
+    from tests.test_replay import _write_scenario
+
+    _write_scenario(settings.data_dir)
     real = settings.model_copy(
         update={"cap_status": "Actual", "cap_sender": "ban-chi-huy.xa-hoa-thinh", "data_synthetic": False}
     )
-    center = CommandCenter(real, use_configured_client=False, clock=clock)
-    center.mark_replay("S1-dong-dak-lak-2025-11", running=False)
-    assert center.data_synthetic
-    center.reset_demo(commander)
-    assert not center.data_synthetic  # làm mới xóa dữ liệu kịch bản
+    center = CommandCenter(real, use_configured_client=False)
+    ReplayRunner(center).run_sync(load_scenario(real.data_dir, "T1"))
+    assert center.data_scenario == "T1"
+    assert not center.replay_running
+    assert _export(center, commander).findtext(f"{Q}status") == "Exercise"
+    entry = next(e for e in center.ledger if e.action == "REPORT:XUAT_CAP")
+    assert "dữ liệu tổng hợp" in entry.payload["status_reason"]

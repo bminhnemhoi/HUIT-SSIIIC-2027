@@ -503,6 +503,16 @@ _HEX64_PATTERN = r"^[0-9a-f]{64}$"
 _PLACEHOLDER_DOMAIN = re.compile(
     r"(?:^|[@.])(?:example(?:\.(?:com|net|org))?|test|invalid|localhost)$", re.IGNORECASE
 )
+CAP_TOKEN = re.compile(
+    r"^[^\s,<&]+$"
+)  # CAP 1.2: identifier, sender không có khoảng trắng, dấu phẩy, "<", "&"
+
+
+def is_placeholder_sender(value: str) -> bool:
+    """Người gửi mang tên miền dành cho ví dụ hay kiểm thử (dùng chung cho CAPAlert và cấu hình ``cap_sender``)."""
+    return bool(_PLACEHOLDER_DOMAIN.search(value))
+
+
 _CAP_REFERENCE = re.compile(r"^[^\s,<&]+,[^\s,<&]+,\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
 # Số trong văn: chữ số Ả Rập đứng riêng (không dính chữ như "P1"), kể cả có dấu chấm ngăn nghìn (R7).
 _NUMBER_IN_TEXT = re.compile(r"(?<![\w.,])\d{1,3}(?:\.\d{3})+(?![\w])|(?<![\w.,])\d+(?![\w])")
@@ -584,7 +594,7 @@ class CAPAlert(Strict):
     @field_validator("sender")
     @classmethod
     def _no_placeholder(cls, v: str) -> str:
-        if _PLACEHOLDER_DOMAIN.search(v):
+        if is_placeholder_sender(v):
             raise ValueError(f"sender '{v}' là tên miền mẫu hoặc kiểm thử, không dùng cho bản CAP")
         return v
 

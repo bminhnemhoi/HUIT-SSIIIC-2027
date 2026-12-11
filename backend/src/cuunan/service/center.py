@@ -40,6 +40,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    CAPAlert,
     CitizenMessage,
     DecisionLogEntry,
     DispatchPlan,
@@ -83,7 +84,7 @@ from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
-from cuunan.reports import build_cap, cap_incidents
+from cuunan.reports import build_cap, cap_incidents, cap_status_for
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
@@ -199,7 +200,6 @@ _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 # có ghi cảnh báo, thay vì chờ mãi.
 _ORDER_WAIT_LLM_CALLS = 6
 PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
-CAP_SENDER = "cuunan@example.com"  # GĐ0: địa chỉ tổng hợp; GĐ1 dùng địa chỉ của Ban Chỉ huy (CAP ký số)
 
 
 def _needs_place(loc: Location) -> str | None:
@@ -328,6 +328,13 @@ class CommandCenter:
             flag_threshold=s.dedup_flag_threshold,
             admin_names=self.resolver.admin_names,
         )
+        # F17 R5: đợt CAP của phiên (bản đầu Alert, bản sau Update trỏ bản trước) và nguồn dữ liệu đang nạp
+        self._last_cap: CAPAlert | None = None
+        self._cap_ids: set[str] = set()
+        self.data_scenario: str | None = (
+            None  # kịch bản đã nạp dữ liệu vào kho (dữ liệu tổng hợp tới khi làm mới)
+        )
+        self.replay_running = False
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
@@ -348,6 +355,26 @@ class CommandCenter:
 
     def set_clock(self, clock: Callable[[], datetime]) -> None:
         self._clock = clock
+
+    def mark_replay(self, scenario_id: str | None, *, running: bool) -> None:
+        """Trình phát lại báo nó đang nạp kịch bản nào (F04, F17 R5). Dữ liệu kịch bản là tổng hợp tới lần làm mới."""
+        if scenario_id is not None:
+            self.data_scenario = scenario_id
+        self.replay_running = running
+
+    @property
+    def data_synthetic(self) -> bool:
+        """Dữ liệu trong kho là tổng hợp: cấu hình khai báo như vậy, hoặc có kịch bản phát lại đã nạp."""
+        return self.settings.data_synthetic or self.data_scenario is not None
+
+    def _cap_identifier(self, now: datetime) -> str:
+        """Mã bản CAP: tiền tố cấu hình và giờ lập; trùng mã đã dùng trong phiên thì thêm số thứ tự."""
+        base = f"{self.settings.cap_identifier_prefix}-{now.strftime('%Y%m%dT%H%M%S')}"
+        identifier, k = base, 1
+        while identifier in self._cap_ids:
+            k += 1
+            identifier = f"{base}-{k}"
+        return identifier
 
     def load_teams(self) -> None:
         path = self.settings.data_dir / "reference" / "teams.json"
@@ -1482,7 +1509,7 @@ class CommandCenter:
         """
         with self.store.lock:
             now = self.now()
-            identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
+            identifier = self._cap_identifier(now)
             request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
             action = ProposedAction(
                 action="XUAT_BAO_CAO",
@@ -1509,11 +1536,17 @@ class CommandCenter:
                 raise PolicyViolationError(decision)
             return self._release_cap(actor)[0]
 
-    def _release_cap(self, actor: Actor, extra: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
-        """Xuất CAP dưới danh nghĩa ``actor`` (cổng xét lại), ghi ``REPORT:XUAT_CAP``; trả tệp và mã, băm của nó."""
+    def _release_cap(
+        self, actor: Actor, extra: dict[str, Any] | None = None, *, approved: bool = False
+    ) -> tuple[str, dict[str, Any]]:
+        """Xuất CAP dưới danh nghĩa ``actor`` (cổng xét lại), ghi ``REPORT:XUAT_CAP``; trả tệp và mã, băm của nó.
+
+        Vòng đời theo F17 R5: bản đầu của phiên là ``Alert``, bản sau là ``Update`` trỏ bản ngay trước. ``approved``:
+        bản xuất từ một báo cáo đã được chỉ huy duyệt, một trong bốn điều kiện để ghi ``Actual``.
+        """
         with self.store.lock:
             now = self.now()
-            identifier = f"cuunan-{now.strftime('%Y%m%dT%H%M%S')}"
+            identifier = self._cap_identifier(now)
             request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
             allowed = self.policy.enforce(
                 ProposedAction(
@@ -1525,13 +1558,36 @@ class CommandCenter:
                 )
             )
             incidents = list(self.store.incidents.values())
+            status, status_reason = cap_status_for(
+                self.settings.cap_status,
+                synthetic=self.data_synthetic,
+                replaying=self.replay_running,
+                approved=approved,
+            )
+            previous = self._last_cap
+            msg_type = "Update" if previous is not None else "Alert"
+            references = [previous.reference] if previous is not None else []
+            sender = self.settings.cap_sender
+            areas = cap_incidents(incidents)
             xml = build_cap(
                 incidents,
-                sender=CAP_SENDER,
+                sender=sender,
                 identifier=identifier,
                 now=now,
                 area_name=", ".join(self.settings.operating_provinces),
-                status=self.settings.cap_status,
+                status=status,
+                msg_type=msg_type,
+                references=references,
+            )
+            cap = CAPAlert(
+                identifier=identifier,
+                sender=sender,
+                sent=now.replace(microsecond=0),
+                status=status,  # type: ignore[arg-type]  # cap_status_for chỉ trả giá trị của cấu hình hoặc Exercise
+                msg_type=msg_type,  # type: ignore[arg-type]
+                references=references,
+                area_count=len(areas),
+                xml=xml,
             )
             digest = hashlib.sha256(xml.encode()).hexdigest()
             self.ledger.append(
@@ -1540,15 +1596,21 @@ class CommandCenter:
                 action="REPORT:XUAT_CAP",
                 payload={
                     **request,
-                    "status": self.settings.cap_status,
+                    "status": status,
+                    "status_reason": status_reason,
+                    "msg_type": msg_type,
+                    "references": references,
+                    "sender": sender,
                     "role": actor.role.value if actor.role else None,
                     **allowed.trace,
-                    "incident_ids": [i.incident_id for i in cap_incidents(incidents)],
+                    "incident_ids": [i.incident_id for i in areas],
                     "sha256": digest,
                     **(extra or {}),
                 },
                 at=now,
             )
+            self._last_cap = cap
+            self._cap_ids.add(identifier)
             return xml, {"identifier": identifier, "sha256": digest}
 
     def export_ledger(

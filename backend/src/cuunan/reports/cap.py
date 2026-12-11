@@ -55,6 +55,30 @@ def polygon_around(lat: float, lon: float, radius_km: float, vertices: int = POL
     return " ".join([*points, points[0]])
 
 
+def cap_status_for(
+    configured: str, *, synthetic: bool, replaying: bool, approved: bool
+) -> tuple[str, str | None]:
+    """Trạng thái ghi vào bản CAP và lý do khi khác cấu hình (F17 R5).
+
+    ``Actual`` chỉ khi đủ bốn điều: cấu hình ``Actual``, dữ liệu không tổng hợp, không đang phát lại kịch bản, và bản
+    xuất đi từ một báo cáo đã được chỉ huy duyệt. Thiếu một điều thì ghi ``Exercise`` và trả lý do để ghi nhật ký.
+    """
+    if configured != "Actual":
+        return configured, None
+    missing = [
+        reason
+        for bad, reason in (
+            (synthetic, "dữ liệu tổng hợp"),
+            (replaying, "đang phát lại kịch bản"),
+            (not approved, "chưa có bản báo cáo đã duyệt"),
+        )
+        if bad
+    ]
+    if missing:
+        return "Exercise", "giữ Exercise vì " + ", ".join(missing)
+    return "Actual", None
+
+
 def _ts(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")  # CAP yêu cầu dạng 2002-05-24T16:49:00-07:00
 
@@ -80,10 +104,20 @@ def build_cap(
     now: datetime,
     area_name: str,
     status: str = "Exercise",
+    msg_type: str = "Alert",
+    references: tuple[str, ...] | list[str] = (),
 ) -> str:
-    """``status`` theo CAP 1.2: Actual | Exercise | System | Test | Draft. Demo, diễn tập: Exercise."""
+    """``status`` theo CAP 1.2: Actual | Exercise | System | Test | Draft. Demo, diễn tập: Exercise.
+
+    ``msg_type``: ``Alert`` cho bản đầu của một đợt, ``Update`` cho các bản sau; ``Update`` phải có ``references`` gồm
+    "sender,identifier,sent" của bản trước (CAP 1.2 mục 3.2.1, F17 R5).
+    """
     if status not in {"Actual", "Exercise", "System", "Test", "Draft"}:
         raise ValueError(f"CAP status không hợp lệ: {status}")
+    if msg_type not in {"Alert", "Update"}:
+        raise ValueError(f"CAP msgType không hỗ trợ: {msg_type}")
+    if (msg_type == "Update") != bool(references):
+        raise ValueError("CAP Update cần references của bản trước; Alert thì không có references")
     ET.register_namespace("", CAP_NS)
     q = lambda tag: f"{{{CAP_NS}}}{tag}"  # noqa: E731
     alert = ET.Element(q("alert"))
@@ -92,11 +126,13 @@ def build_cap(
         ("sender", sender),
         ("sent", _ts(now)),
         ("status", status),
-        ("msgType", "Update"),
+        ("msgType", msg_type),
         ("scope", "Restricted"),
         ("restriction", "Ban Chỉ huy Phòng thủ dân sự và lực lượng cứu nạn"),
     ):
         ET.SubElement(alert, q(tag)).text = text
+    if references:  # CAP 1.2: references đứng sau restriction, các mục cách nhau bằng khoảng trắng
+        ET.SubElement(alert, q("references")).text = " ".join(references)
     open_ = cap_incidents(incidents)
     has_p1 = any(i.triage and i.triage.category == Priority.P1 for i in open_)
     info = ET.SubElement(alert, q("info"))
@@ -125,9 +161,8 @@ def build_cap(
         desc = f"{i.triage.category.value} · {i.location.commune_name or 'chưa rõ xã'} · {i.people_count or '?'} người · mã {i.ticket_code}"
         ET.SubElement(area, q("areaDesc")).text = desc
         lat, lon, radius = round(i.location.lat, 5), round(i.location.lon, 5), _radius_km(i)
-        ET.SubElement(area, q("polygon")).text = polygon_around(
-            lat, lon, radius
-        )  # CAP 1.2: polygon trước circle
+        # CAP 1.2: polygon trước circle
+        ET.SubElement(area, q("polygon")).text = polygon_around(lat, lon, radius)
         ET.SubElement(area, q("circle")).text = f"{lat:.5f},{lon:.5f} {radius}"
     ET.indent(alert)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(alert, encoding="unicode")
