@@ -138,3 +138,14 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
 | Q6 | Kênh thoại có được duyệt ở GĐ1 không | Vai A | Chưa; tin thoại được lưu, người gửi nhận mẫu xin nhắn chữ |
 
 Sau phase này không còn điểm cần làm rõ trong spec và plan.
+
+## Điểm chạm từ F42 (Q4 của F42, PR #52)
+
+**Đã chốt 11/12/2026 (Hiếu Nguyễn, chủ F05):** F05 nhận thay đổi hợp đồng theo `specs/042-citizen-companion/data-model.md` mục 3. Mã làm ở GĐ2+ theo việc T015 của F42, sau khi spec F42 được gộp.
+
+| Chỗ | Thay đổi F05 nhận |
+|---|---|
+| `RawMessage` | thêm `composed_at: datetime \| None` (giờ soạn trên máy người gửi, chỉ để hiển thị và xếp tin gửi chậm, không thay `received_at`) và `companion_life_sign: bool = False` |
+| Cổng tiếp nhận | kênh web nhận `update_id` từ trợ lý đồng hành, dùng làm khóa idempotency như `Idempotency-Key`; kênh `relay` mới ở GĐ4; phát sự kiện `message.accepted` sau khi tin đã ghi và có biên nhận |
+
+Ràng buộc giữ nguyên: tin vẫn được cấp biên nhận trước khi trích xuất; `composed_at` ở tương lai hay trước `received_at` quá 7 ngày thì bỏ trường đó, tin vẫn nhận; `message.accepted` không mang văn bản tin hay số liên lạc.
