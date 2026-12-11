@@ -34,7 +34,7 @@ export function clampEvent(e: { kind?: unknown; level?: number } | null | undefi
 export const isEventActive = (e: HazardEvent) => e.kind !== null;
 
 /** Số liệu thống kê của cảnh hiện tại cho câu mô tả; trường nào không liên quan tới loại đang chọn thì bỏ qua. */
-export type EventStats = { houses?: number; affected?: number; flat?: boolean; maxSlopeDeg?: number };
+export type EventStats = { houses?: number; affected?: number; flat?: boolean; maxSlopeDeg?: number; trees?: number; treesAffected?: number };
 
 const vn1 = (n: number) => n.toFixed(1).replace(".", ",");
 
@@ -57,7 +57,9 @@ export function eventSummaryVi(e: HazardEvent, stats: EventStats): string {
         : `Sạt lở (${lv}): ${of ? `${of} nằm trên sườn có nguy cơ cao` : "các sườn dốc được tô nâu theo nguy cơ"}${stats.maxSlopeDeg !== undefined ? `, dốc lớn nhất ${vn1(stats.maxSlopeDeg)}°` : ""}.`;
       break;
     case "chay_rung":
-      body = `Cháy rừng (${lv}): lửa bén từ một điểm rồi lan dần theo gió; cây đang cháy hóa sẫm, khói bốc lên.`;
+      body = `Cháy rừng (${lv}): lửa bén từ một điểm rồi lan dần theo gió; cây đang cháy hóa sẫm, khói bốc lên${
+        of ? `; sau khoảng hai phút mô phỏng lửa đã lan tới ${of}${stats.trees ? ` và ${stats.treesAffected ?? 0} trong ${stats.trees} cây` : ""}` : ""
+      }.`;
       break;
     case "han_han":
       body = `Hạn hán (${lv}): đất khô nứt, cây úa vàng, nước cạn.`;

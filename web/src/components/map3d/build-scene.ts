@@ -27,6 +27,7 @@ import { at, type Elevation } from "./elevation";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { clampHazard, FLOOD_MIX, type FloodClass, floodClass, type Hazard, MAX_SWAY_M, NO_HAZARD, STORMS } from "./hazard";
 import { droughtMix, DROUGHT_3D } from "./drought";
+import { type Burnable, createFireFx } from "./fire-fx";
 import { createFlashFloodFx } from "./flash-flood-fx";
 import { clampEvent, type HazardEvent, NO_EVENT } from "./events";
 import { createGroundOverlay } from "./ground-overlay";
@@ -426,6 +427,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   const wind: WindUniforms = { uTime: { value: 0 }, uWind: { value: 0 } };
   const quake: ShakeUniforms = { uTime: wind.uTime, uShake: { value: 0 }, uCollapse: { value: 0 } };
   const foliage: { mesh: InstancedMesh; base: Color[] }[] = [];
+  const burnables: Burnable[] = [];
   const placer = new Object3D();
   const rimColor = new Color(GROUND_TONE[scene.kind]);
   const delays = scene.objects.map((o, i) => revealDelay(o, i));
@@ -493,6 +495,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     const layerMesh = addInstanced(layer.key, geometry, material, layer.motion, instances, colors);
     meshes.push(layerMesh);
     if (layer.foliage) foliage.push({ mesh: layerMesh, base: colors.map((c) => c.clone()) });
+    if (layer.flood || layer.types.includes("cay"))
+      burnables.push({ mesh: layerMesh, base: colors.map((c) => c.clone()), objects: picked.map(({ o }) => o), tree: layer.types.includes("cay") });
     if (layer.flood) floodables.push({ mesh: layerMesh, role: layer.flood, objects: picked.map(({ o }) => o), base: colors.map((c) => c.clone()) });
 
     // Luống cà phê, đặc trưng nông thôn Đắk Lắk: bụi tròn xếp hàng trên thửa cà phê, mọc ngay sau khi thửa trải ra.
@@ -606,29 +610,40 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   fx.group.add(overlay.mesh);
   const flash = createFlashFloodFx({ groundY });
   fx.group.add(flash.mesh);
+  const fire = createFireFx({ groundY, getBurnables: () => burnables });
+  fx.group.add(fire.flames, fire.smoke);
   let event: HazardEvent = NO_EVENT;
   const scratchEvent = new Color();
   const setEvent = (input: HazardEvent) => {
+    const was = event.kind;
     event = clampEvent(input);
-    overlay.set(event);
     flash.set(event);
+    fire.set(event);
+    overlay.set(event, fire.field()?.arrival);
+    overlay.setFireClock(fire.clock());
+    // Tắt cháy rừng trả màu gốc cho nhà, ghi đè màu ngập: vẽ lại màu ngập theo mực nước hiện tại.
+    if (was === "chay_rung" && event.kind !== "chay_rung") setHazard(lastHazard);
     const quaking = event.kind === "dong_dat";
     quake.uShake.value = quaking ? SHAKE_AMPLITUDE[event.level] : 0;
     quake.uCollapse.value = quaking ? COLLAPSE_FRACTION[event.level] : 0;
-    for (const { mesh, base } of foliage) {
-      base.forEach((b, i) => {
-        scratchEvent.copy(b);
-        if (event.kind === "han_han") scratchEvent.lerp(droughtLeaf, droughtMix(event.level));
-        mesh.setColorAt(i, scratchEvent);
-      });
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+    // Cháy rừng tự lo màu mọi cây nên bỏ qua; ngoài ra chỉ hạn hán (và lúc rời hạn hán) mới đổi màu tán ở đây.
+    if (event.kind === "han_han" || (was === "han_han" && event.kind !== "chay_rung"))
+      for (const { mesh, base } of foliage) {
+        base.forEach((b, i) => {
+          scratchEvent.copy(b);
+          if (event.kind === "han_han") scratchEvent.lerp(droughtLeaf, droughtMix(event.level));
+          mesh.setColorAt(i, scratchEvent);
+        });
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
   };
   const droughtLeaf = new Color(DROUGHT_3D.la);
-  const eventAnimating = () => event.kind === "dong_dat" || flash.animating();
+  const eventAnimating = () => event.kind === "dong_dat" || flash.animating() || fire.animating();
   const scratch = new Color();
+  let lastHazard: Hazard = NO_HAZARD;
   const setHazard = (input: Hazard) => {
     const h = clampHazard(input);
+    lastHazard = h;
     fx.set(h);
     wind.uWind.value = STORMS[h.storm].wind;
     const surface = at(groundY, 0, 0) + h.water;
@@ -643,12 +658,16 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
       });
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
+    // Màu nhà vừa bị ghi đè theo mực nước: nếu đang cháy rừng thì vẽ lại màu cháy lên trên.
+    if (event.kind === "chay_rung") fire.reapply();
   };
   const tick = (elapsed: number) => {
     wind.uTime.value = elapsed;
     fx.update(elapsed);
     overlay.update(elapsed);
     flash.update(elapsed);
+    fire.update(elapsed);
+    overlay.setFireClock(fire.clock());
   };
   setHazard(NO_HAZARD);
 
@@ -686,6 +705,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     fx.dispose();
     overlay.dispose();
     flash.dispose();
+    fire.dispose();
     group.clear();
   };
   return {
@@ -701,8 +721,12 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     lightScale: fx.lightScale,
     animating: () => fx.animating() || eventAnimating(),
     hazardDrawCalls: fx.drawCalls,
-    eventDrawCalls: overlay.drawCalls + flash.drawCalls,
-    setMotion: flash.setMotion,
+    eventDrawCalls: overlay.drawCalls + flash.drawCalls + fire.drawCalls,
+    setMotion: (on) => {
+      flash.setMotion(on);
+      fire.setMotion(on);
+      overlay.setFireClock(fire.clock());
+    },
     dispose,
   };
 }

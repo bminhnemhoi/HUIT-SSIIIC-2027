@@ -36,6 +36,7 @@ describe("mô hình sự kiện", () => {
   test("động đất nêu số nhà hư hại; cháy rừng nêu việc lan dần; hạn hán nêu đất nứt", () => {
     assert.match(eventSummaryVi({ kind: "dong_dat", level: 3 }, { houses: 40, affected: 9 }), /9 trong 40 nhà/);
     assert.match(eventSummaryVi({ kind: "chay_rung", level: 2 }, {}), /lan/);
+    assert.match(eventSummaryVi({ kind: "chay_rung", level: 3 }, { houses: 30, affected: 11, trees: 200, treesAffected: 150 }), /11 trong 30 nhà và 150 trong 200 cây/);
     assert.match(eventSummaryVi({ kind: "han_han", level: 2 }, {}), /nứt/);
     assert.match(eventSummaryVi({ kind: "lu_quet", level: 2 }, {}), /thượng lưu/);
     const wet = eventSummaryVi({ kind: "lu_quet", level: 3 }, { houses: 40, affected: 9 });

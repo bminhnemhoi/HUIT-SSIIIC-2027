@@ -15,6 +15,8 @@ describe("createGroundOverlay", () => {
     ov.set({ kind: "lu_quet", level: 2 });
     assert.equal(ov.mesh.visible, false, "lũ quét không dùng lớp phủ nền");
     ov.set({ kind: "chay_rung", level: 2 });
+    assert.equal(ov.mesh.visible, true, "cháy rừng dùng lớp phủ nền để vẽ đất cháy sém");
+    ov.set({ kind: null, level: 2 });
     assert.equal(ov.mesh.visible, false);
   });
 
@@ -90,8 +92,8 @@ describe("buildScene.setEvent", () => {
     const { buildScene } = await import("@/components/map3d/build-scene");
     const built = buildScene(scene, { groundY: steepEast });
     const base = built.drawCalls;
-    // Lớp phủ nền (sạt lở, hạn hán, động đất) và lớp nước lũ quét: hai lần vẽ, mỗi lần chỉ một lớp hiện.
-    assert.equal(built.eventDrawCalls, 2);
+    // Lớp phủ nền, nước lũ quét, lửa và khói: bốn lần vẽ nhưng mỗi sự kiện chỉ bật những lớp của nó.
+    assert.equal(built.eventDrawCalls, 4);
     built.setEvent({ kind: "sat_lo", level: 3 });
     const overlay = built.group.getObjectByName("thien_tai").getObjectByName("nen_phu");
     assert.equal(overlay.visible, true);

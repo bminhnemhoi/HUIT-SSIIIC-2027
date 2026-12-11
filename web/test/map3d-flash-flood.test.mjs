@@ -135,7 +135,7 @@ describe("buildScene: lũ quét", () => {
     const mesh = built.group.getObjectByName("thien_tai").getObjectByName("lu_quet");
     assert.ok(mesh);
     assert.equal(mesh.visible, false);
-    assert.equal(built.eventDrawCalls, 2);
+    assert.equal(built.eventDrawCalls, 4);
     built.setEvent({ kind: "lu_quet", level: 2 });
     assert.equal(mesh.visible, true);
     assert.equal(built.animating(), true);

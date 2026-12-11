@@ -19,11 +19,14 @@ const LIFT_M = 0.05;
 
 const srgb = (hex: string) => new Vector3(...hexToRgb(hex).map((v) => v / 255));
 
-const MODE = { sat_lo: 1, han_han: 2, dong_dat: 3 } as const;
+const MODE = { sat_lo: 1, han_han: 2, dong_dat: 3, chay_rung: 4 } as const;
 
 export type GroundOverlay = {
   mesh: Mesh<BufferGeometry, ShaderMaterial>;
-  set: (e: HazardEvent) => void;
+  /** `arrival`: với cháy rừng, thời điểm lửa tới (giây mô phỏng) tại (x, z). */
+  set: (e: HazardEvent, arrival?: (x: number, z: number) => number) => void;
+  /** Đồng hồ cháy (giây mô phỏng); chỉ có nghĩa với cháy rừng. */
+  setFireClock: (t: number) => void;
   update: (elapsed: number) => void;
   drawCalls: number;
   dispose: () => void;
@@ -45,6 +48,7 @@ export function createGroundOverlay({ groundY = 0 }: { groundY?: Elevation }): G
       uMode: { value: 0 },
       uLevel: { value: 0 },
       uTime: { value: 0 },
+      uFire: { value: 0 },
       uRadius: { value: half },
       uSlide: { value: srgb(LANDSLIDE_3D) },
     },
@@ -62,6 +66,7 @@ export function createGroundOverlay({ groundY = 0 }: { groundY?: Elevation }): G
       "uniform float uMode;",
       "uniform float uLevel;",
       "uniform float uRadius;",
+      "uniform float uFire;",
       "uniform vec3 uSlide;",
       "varying vec2 vXZ;",
       "varying float vRisk;",
@@ -109,6 +114,13 @@ export function createGroundOverlay({ groundY = 0 }: { groundY?: Elevation }): G
       "    float crack = 1.0 - smoothstep( 0.0, 0.05 + 0.05 * uLevel, e );",
       "    vec3 dust = vec3( 0.80, 0.72, 0.55 );",
       "    col = vec4( mix( dust, vec3( 0.30, 0.22, 0.15 ), crack ), uLevel * ( 0.32 + 0.55 * crack ) );",
+      "  } else if ( uMode > 3.5 ) {",
+      // Cháy rừng: sau mặt lửa đất thành tro sẫm; ngay mặt lửa có dải sáng cam. vRisk là thời điểm lửa tới (giây mô phỏng).
+      "    float burnt = smoothstep( vRisk, vRisk + 8.0, uFire );",
+      "    float front = smoothstep( vRisk - 2.0, vRisk, uFire ) * ( 1.0 - smoothstep( vRisk, vRisk + 7.0, uFire ) );",
+      "    vec3 ash = vec3( 0.13, 0.11, 0.10 );",
+      "    vec3 glow = vec3( 1.0, 0.42, 0.08 );",
+      "    col = vec4( mix( ash, glow, front ), max( burnt * 0.78, front * 0.8 ) );",
       "  } else {",
       // Động đất: ô lớn cỡ 55 m, chỉ giữ một số biên (mặt nạ nhiễu) nên thành vài vết nứt dài, rộng dần theo mức.
       "    float e = voronoiEdge( vXZ * 0.018 );",
@@ -132,13 +144,21 @@ export function createGroundOverlay({ groundY = 0 }: { groundY?: Elevation }): G
   return {
     mesh,
     drawCalls: 1,
-    set(e) {
-      const mode = e.kind === "sat_lo" || e.kind === "han_han" || e.kind === "dong_dat" ? MODE[e.kind] : 0;
+    setFireClock(t) {
+      material.uniforms.uFire.value = t;
+    },
+    set(e, arrival) {
+      const mode = e.kind === "sat_lo" || e.kind === "han_han" || e.kind === "dong_dat" || e.kind === "chay_rung" ? MODE[e.kind] : 0;
       material.uniforms.uMode.value = mode;
       material.uniforms.uLevel.value = e.level / 3;
       let any = false;
       for (let i = 0; i < pos.count; i++) {
-        const r = e.kind === "sat_lo" ? riskAt(groundY, pos.getX(i), pos.getZ(i), e.level) : 0;
+        const r =
+          e.kind === "sat_lo"
+            ? riskAt(groundY, pos.getX(i), pos.getZ(i), e.level)
+            : e.kind === "chay_rung" && arrival
+              ? arrival(pos.getX(i), pos.getZ(i))
+              : 0;
         riskAttr.setX(i, r);
         if (r > 0.01) any = true;
       }
