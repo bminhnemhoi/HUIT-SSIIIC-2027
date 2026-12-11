@@ -49,6 +49,9 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
+        # POL-TBD-RESUME (chỉ chỉ huy), không qua bảng này.
+        Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
     )
 }
 
