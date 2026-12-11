@@ -123,13 +123,13 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T024 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-04 (đỏ): hộ `o_lai_an_toan` lúc 18:00 hạn 6 giờ; tua đồng hồ tới 00:01 và chạy `tick`: có sự kiện `het_han`, hộ ở `mat_lien_lac` và vào hàng rà soát; đọc trước khi `tick` chạy cũng ra `mat_lien_lac` — backend/tests/test_households_status.py — DoD: test_safe_expires_to_lost_contact đỏ
-- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro`; thêm (AC-F38-28): đóng sự vụ khi hộ đã `da_kiem_tra` từ thẻ của F15 cùng sự vụ thì hộ giữ `da_kiem_tra`, không có sự kiện thứ hai — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident và test_close_keeps_card_checked_state đỏ
+- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro`, trừ hộ đã `da_kiem_tra` nguồn `doi_danh_dau` cùng sự vụ thì giữ nguyên, không sự kiện mới (AC-F38-29: H-0007 đã có dấu, H-0009 chưa, sự vụ bị bác bỏ, chỉ H-0009 về `chua_ro`); thêm (AC-F38-28): đóng sự vụ khi hộ đã `da_kiem_tra` từ thẻ của F15 cùng sự vụ thì hộ giữ `da_kiem_tra`, không có sự kiện thứ hai — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident, test_close_keeps_card_checked_state và test_rejected_incident_keeps_card_checked_state đỏ
 - [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-15 (đỏ): hộ `da_so_tan` không hết hạn sau 24 giờ; người chỉ huy đóng đợt thì đợt mới mọi hộ về `chua_ro`, lịch sử đợt cũ còn — backend/tests/test_households_status.py — DoD: test_evacuated_does_not_expire_in_episode đỏ
 
 ### Cài đặt
 
 - [ ] T027 [US4] [GĐ1] [Vai B] [~1h] Hết hạn trong `tick`: ghi sự kiện `het_han` cho hộ quá hạn — backend/src/cuunan/service/center.py — DoD: T024 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh
-- [ ] T028 [US4] [GĐ1] [Vai B] [~1.5h] Ánh xạ cách đóng sự vụ sang trạng thái hộ; đóng đợt và điểm `POST /api/households/episode:close` chỉ cho `chi_huy` — backend/src/cuunan/households/sync.py — DoD: T025, T026 xanh
+- [ ] T028 [US4] [GĐ1] [Vai B] [~1.5h] Ánh xạ cách đóng sự vụ sang trạng thái hộ (bác bỏ chỉ đưa về `chua_ro` hộ chưa có `da_kiem_tra` nguồn `doi_danh_dau` cùng sự vụ, AC-F38-29); đóng đợt và điểm `POST /api/households/episode:close` chỉ cho `chi_huy` — backend/src/cuunan/households/sync.py — DoD: T025, T026 xanh
 
 **Điểm dừng**: User Story 4 kiểm được độc lập.
 
@@ -338,6 +338,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 | AC-F38-26 | `backend/tests/test_households_card_check.py::test_card_mark_uses_record_status_only` | T054, T055 |
 | AC-F38-27 | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark` | T054, T055 |
 | AC-F38-28 | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`, `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event`, `backend/tests/test_households_sync.py::test_close_keeps_card_checked_state` | T020, T023, T025, T054, T055 |
+| AC-F38-29 | `backend/tests/test_households_sync.py::test_rejected_incident_keeps_card_checked_state` | T025, T028 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

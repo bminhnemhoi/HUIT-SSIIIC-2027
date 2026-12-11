@@ -24,7 +24,9 @@ def create_check_incident(target: HouseholdTarget | CellTarget, actor: Actor) ->
 7. Không gửi tin cho người dân (không có khóa liên lạc), không tạo đề xuất điều động: điều động đi theo F14 như mọi sự vụ.
 
 Khi sự vụ kiểm tra đóng (bộ nghe sau `_walk`): `RESOLVED` do đội báo an toàn hoặc đội đánh dấu đã kiểm tra → hộ `da_kiem_tra`;
-`RESOLVED` do gọi lại an toàn → `o_lai_an_toan` có hạn; `REJECTED` → `chua_ro` (AC-F38-13, AC-F38-14).
+`RESOLVED` do gọi lại an toàn → `o_lai_an_toan` có hạn; `REJECTED` → `chua_ro`, chỉ cho hộ chưa có sự kiện `da_kiem_tra` nguồn
+`doi_danh_dau` gắn với sự vụ đó. Hộ đã có sự kiện ấy (đội ghi tận nơi qua F15) giữ `da_kiem_tra`: dấu đó là bằng chứng thực
+địa, sổ chỉ ghi thêm và không tạo sự kiện đảo ngược (AC-F38-13, AC-F38-14, AC-F38-29).
 
 ## Hai đường cùng nguồn `doi_danh_dau`
 

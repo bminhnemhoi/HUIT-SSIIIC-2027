@@ -129,6 +129,7 @@ tiên do quy tắc, có người chỉ huy duyệt, có nhật ký.
 5. **AC-F38-26** — **Given** đội trưởng của đội được giao ghi "đã kiểm tra" cho hộ H-0007 trên thẻ nhiệm vụ của F15, **When** F15 gọi F38, **Then** sổ hộ có đúng một sự kiện `da_kiem_tra`, nguồn "đội đánh dấu", người ghi là mã đội trưởng đó, kèm sự vụ của thẻ; sự kiện chỉ do `record_status` của dịch vụ sổ hộ ghi, và mã của F15 không có đường nào khác để ghi hay sửa sổ hộ.
 6. **AC-F38-27** — **Given** đội T-02 được giao sự vụ chứa hộ H-0007, **When** đội trưởng của đội T-03, cán bộ trực hoặc người của một đội đã bị thu hồi thẻ ghi "đã kiểm tra" cho H-0007 qua F15, **Then** bị từ chối, sổ hộ không đổi và nhật ký ghi lý do từ chối (sai vai hoặc sai đội); chỉ `doi_truong` của T-02 ghi được.
 7. **AC-F38-28** — **Given** đội trưởng T-02 đã ghi "đã kiểm tra" cho H-0007 trên một thẻ, **When** ghi lần nữa cho cùng hộ và cùng thẻ, hoặc sự vụ kiểm tra đóng với kết quả "đội đánh dấu đã kiểm tra" sau đó, **Then** sổ hộ và nhật ký không có sự kiện thứ hai cho hộ đó; lần ghi lặp trả lại trạng thái hiện tại thay vì lỗi.
+8. **AC-F38-29** — **Given** hộ H-0007 và H-0009 cùng gắn với sự vụ kiểm tra INC-0412, đội trưởng T-02 đã ghi "đã kiểm tra" cho H-0007 trên thẻ và chưa ghi H-0009, **When** INC-0412 bị bác bỏ, **Then** H-0009 về "chưa rõ" còn H-0007 giữ "đã kiểm tra" nguồn "đội đánh dấu"; sổ hộ không có sự kiện mới cho H-0007 và lịch sử cũ của H-0007 giữ nguyên.
 
 ---
 
@@ -146,7 +147,7 @@ sự vụ đóng.
 **Kịch bản chấp nhận**:
 
 1. **AC-F38-04** (tiêu chí 4) — **Given** trạng thái "ở lại, an toàn" của một hộ đã quá hạn hiệu lực mà không có tin mới, **When** hết hạn, **Then** hộ chuyển sang "mất liên lạc" và vào hàng rà soát.
-2. **AC-F38-14** — **Given** một sự vụ được gắn với hộ, **When** sự vụ còn mở, **Then** hộ ở "cần hỗ trợ"; **When** sự vụ đóng vì đội đưa người ra an toàn, **Then** hộ sang "đã kiểm tra"; **When** sự vụ đóng vì gọi lại hoặc người dân báo đã an toàn, **Then** hộ sang "ở lại, an toàn" với hạn hiệu lực mới; **When** sự vụ bị bác bỏ, **Then** hộ về "chưa rõ".
+2. **AC-F38-14** — **Given** một sự vụ được gắn với hộ, **When** sự vụ còn mở, **Then** hộ ở "cần hỗ trợ"; **When** sự vụ đóng vì đội đưa người ra an toàn, **Then** hộ sang "đã kiểm tra"; **When** sự vụ đóng vì gọi lại hoặc người dân báo đã an toàn, **Then** hộ sang "ở lại, an toàn" với hạn hiệu lực mới; **When** sự vụ bị bác bỏ, **Then** hộ về "chưa rõ", trừ hộ đã có dấu "đã kiểm tra" của đội gắn với sự vụ đó (AC-F38-29).
 3. **AC-F38-15** — **Given** hộ ở "đã sơ tán", **When** chưa hết đợt, **Then** hộ không hết hạn; trạng thái chỉ đổi khi có bằng chứng mới hoặc khi người chỉ huy đóng đợt.
 
 ---
@@ -379,6 +380,7 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
 - F26 — Phân quyền: vai `truc_xa`, `chi_huy` (PR #11, nhánh `spec/F26-auth-rbac`).
 - F32 — Điểm danh an toàn: ghi trạng thái hộ qua F38 (chưa có spec; `docs/FEATURES.md` mục 3 trên PR #22).
 - F40 — Sa bàn 3D: dùng cùng sổ hộ để đếm nhà bị ảnh hưởng (chưa có spec; PR #22).
+- Việc nhờ F15: `data-model.md` mục 8 của F15 bỏ `chi_huy` khỏi nút "Đã kiểm tra" trên thẻ, hoặc chuyển `chi_huy` sang điểm ghi của F38 (F38 không sửa spec F15).
 - Việc nhờ F26: thêm dòng quyền cho `doi_truong` ghi "đã kiểm tra" hộ của đội mình qua F15 (F38 không sửa spec F26).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F15 — PR #8 (nhánh `spec/F15-team-task-cards`); F26 — PR #11 (nhánh `spec/F26-auth-rbac`).
 
@@ -435,6 +437,7 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
 | AC-F38-26 | Chưa | — | T054, T055 |
 | AC-F38-27 | Chưa | — | T054, T055 |
 | AC-F38-28 | Chưa | — | T020, T025, T054, T055 |
+| AC-F38-29 | Chưa | — | T025, T028 |
 
 Ghi chú đối chiếu:
 
