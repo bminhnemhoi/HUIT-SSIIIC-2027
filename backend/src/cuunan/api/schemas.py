@@ -28,7 +28,7 @@ class DeviceLocationIn(BaseModel):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     def to_reported(self) -> ReportedLocation:
         return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")

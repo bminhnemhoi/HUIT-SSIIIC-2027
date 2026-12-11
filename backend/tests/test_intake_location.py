@@ -6,6 +6,7 @@ import pytest
 
 from cuunan.domain.enums import Channel, LocationResolution, SenderKind
 from cuunan.service import CommandCenter
+from tests.intake_helpers import wait_for_incident
 from tests.test_api import client as client
 
 LINK = "https://www.google.com/maps/@13.0912,109.2345,17z"
@@ -71,6 +72,7 @@ def test_device_location_reaches_message(client):
         {**DEVICE, "lat": 91},
         {**DEVICE, "lon": -181},
         {**DEVICE, "accuracy_m": 0},
+        {**DEVICE, "accuracy_m": "Infinity"},
         {**DEVICE, "source": "pin"},  # người ngoài không được tự đặt nguồn
     ],
 )
@@ -84,3 +86,40 @@ def test_message_without_location_has_none(client):
     client.post("/api/messages", json={"text": "Nuoc len toi mai, 3 nguoi ket"})
     [msg] = client.app.state.center.store.messages.values()
     assert msg.reported_location is None
+
+
+@pytest.mark.parametrize(
+    ("sender_kind", "text", "device", "coordinates", "radius"),
+    [
+        ("nan_nhan", "Nuoc len toi mai, 3 nguoi ket", {**DEVICE, "accuracy_m": 350}, (12.889, 109.257), 350),
+        ("nan_nhan", f"Nuoc len toi mai, 3 nguoi ket. {LINK}", DEVICE, (13.0912, 109.2345), 50),
+        ("nguoi_than", f"Nuoc len toi mai, 3 nguoi ket. {LINK}", DEVICE, (13.0912, 109.2345), 50),
+        ("nguoi_than", "Nuoc len toi mai, 3 nguoi ket", DEVICE, (None, None), None),
+        ("nan_nhan", "Nuoc len toi mai, 3 nguoi ket", {**DEVICE, "lat": 0}, (None, None), None),
+    ],
+)
+def test_incident_location_respects_report_source(client, sender_kind, text, device, coordinates, radius):
+    posted = client.post("/api/messages", json={"text": text, "sender_kind": sender_kind, "location": device})
+    assert posted.status_code == 201
+    incident_id = wait_for_incident(client, posted.json()["ticket_code"])
+    location = client.get(f"/api/incidents/{incident_id}").json()["location"]
+    assert (location["lat"], location["lon"]) == coordinates
+    assert location["uncertainty_m"] == radius
+    if radius == 350:
+        assert location["resolution"] == "toa_do"
+        assert location["precise"] is False
+        assert location["plus_code"]
+
+
+def test_retry_preserves_receipt_but_corrected_location_is_accepted(client):
+    headers = {"Idempotency-Key": "device-location-retry"}
+    payload = {"text": "Nuoc len toi mai, 3 nguoi ket", "location": DEVICE}
+    first = client.post("/api/messages", json=payload, headers=headers)
+    repeated = client.post("/api/messages", json=payload, headers=headers)
+    corrected_loc = {**DEVICE, "lat": 12.99}
+    corrected = client.post("/api/messages", json={**payload, "location": corrected_loc}, headers=headers)
+    assert first.status_code == repeated.status_code == corrected.status_code == 201
+    assert first.json()["ticket_code"] == repeated.json()["ticket_code"]
+    assert corrected.json()["ticket_code"] != first.json()["ticket_code"]
+    messages = client.app.state.center.store.messages.values()
+    assert sorted(m.reported_location.lat for m in messages) == [DEVICE["lat"], corrected_loc["lat"]]

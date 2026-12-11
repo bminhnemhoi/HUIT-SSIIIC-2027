@@ -1,12 +1,13 @@
 """Bước "Vị trí": từ văn bản ra ``Location`` có độ phân giải và độ tin cậy trung thực.
 
-Thứ tự ưu tiên: tọa độ/ghim GPS → Plus Code (mã ngắn khôi phục quanh tâm xã) → đơn vị
-hành chính (tâm xã). Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
+Thứ tự ưu tiên: tọa độ trong tin → Plus Code trong tin → vị trí gửi kèm → tâm xã.
+Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
 
 Mỗi vị trí có tọa độ đều mang hai thông tin trung thực (hợp đồng C2 với web):
 
 * ``uncertainty_m``: bán kính nơi người cần cứu có thể đang ở. Ghim GPS hay link bản đồ: 50 m (GPS điện
-  thoại ngoài trời sai 5–20 m; link có thể chỉ là tâm khung bản đồ người gửi đang xem). Plus Code: nửa
+  thoại ngoài trời sai 5–20 m; link có thể chỉ là tâm khung bản đồ người gửi đang xem). Vị trí gửi kèm
+  dùng độ chính xác người gửi cung cấp, hoặc 50 m nếu thiếu. Plus Code: nửa
   đường chéo ô của mã, tối thiểu 15 m (mã 10 ký tự có ô rộng khoảng 14 m). Tâm xã: cỡ cả xã
   (``OperatingArea.radius_of``), kể cả khi tin có số nhà hay tên thôn, vì tọa độ vẫn là tâm xã. Chưa có
   danh bạ cấp thôn nên chưa có bán kính cỡ thôn.
@@ -28,7 +29,7 @@ import math
 import re
 
 from cuunan.domain.enums import LocationResolution as R
-from cuunan.domain.models import Location, in_vietnam
+from cuunan.domain.models import Location, ReportedLocation, in_vietnam
 from cuunan.geo import pluscode
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
@@ -48,7 +49,9 @@ PLUS_CODE_CONFLICT_CONFIDENCE = 0.3  # mã chỉ ra chỗ ngoài xã người d�
 _M_PER_DEG = 111_320.0
 
 
-def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Location:
+def locate(
+    text: str, resolver: AdminResolver, hint: str | None = None, *, reported: ReportedLocation | None = None
+) -> Location:
     """``hint``: chuỗi địa chỉ do LLM tách (nếu có) — chỉ dùng như một nguồn thêm để giải."""
     folded = fold(text)
     admin = resolver.resolve(hint) if hint else None
@@ -96,6 +99,18 @@ def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Locat
                 uncertainty_m=_cell_radius_m(code, lat),
                 in_area=area.contains(lat, lon),
             )
+
+    if reported is not None and in_vietnam(reported.lat, reported.lon):
+        return Location(
+            **base,
+            lat=reported.lat,
+            lon=reported.lon,
+            plus_code=pluscode.encode(reported.lat, reported.lon),
+            resolution=R.TOA_DO,
+            confidence=0.9,
+            uncertainty_m=reported.accuracy_m or GPS_UNCERTAINTY_M,
+            in_area=area.contains(reported.lat, reported.lon),
+        )
 
     if admin is None or admin.score < 1:
         return Location(**base, resolution=R.KHONG_RO, confidence=0.0)

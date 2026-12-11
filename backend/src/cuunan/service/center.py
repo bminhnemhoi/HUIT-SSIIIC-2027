@@ -502,7 +502,10 @@ class CommandCenter:
         idem = (channel.value, idempotency_key) if idempotency_key else None
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung. Trùng khóa mà khác nội dung thì vẫn nhận như
         # tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
-        body_sha = hashlib.sha256(f"{text}\x1f{phone or ''}\x1f{sender_kind.value}".encode()).hexdigest()
+        body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}"
+        if reported_location is not None:
+            body = f"{body}\x1f{reported_location.model_dump_json()}"
+        body_sha = hashlib.sha256(body.encode()).hexdigest()
         seen = self.store.idempotency.get(idem) if idem is not None else None
         if idem is not None and seen is not None:
             key_sha = hashlib.sha256(idem[1].encode()).hexdigest()[
