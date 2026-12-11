@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -22,6 +21,7 @@ from cuunan.obs.export import (
     quiet_exporter_logs,
     release_exporter_logs,
 )
+from cuunan.obs.scrub import scrub_attr
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace import TracerProvider
@@ -56,14 +56,6 @@ _ALLOWED_KEYS = frozenset(
         "gen_ai.usage.cost",
     }
 )
-_PRIVATE_TEXT = re.compile(
-    r"pii://\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<!\w)\+?\d(?:[ .-]?\d){8,}|\d{9,}",
-    re.IGNORECASE,
-)
-_GENERATED_ID = {
-    "cuunan.msg_id": re.compile(r"msg-[0-9a-f]{10}"),
-    "cuunan.incident_id": re.compile(r"inc-[0-9a-f]{10}"),
-}
 
 
 def _endpoint(settings: Settings) -> tuple[str, EndpointKind] | None:
@@ -226,9 +218,7 @@ def set_attrs(span: Span | None, **attrs: str | int | float | bool | None) -> No
             continue
         if value is not None:
             if isinstance(value, str):
-                generated = _GENERATED_ID.get(key)
-                if generated is None or not generated.fullmatch(value):
-                    value = _PRIVATE_TEXT.sub("[đã che]", value)
+                value = scrub_attr(key, value)  # F25 T015: obs/scrub.py
             span.set_attribute(key, value)
 
 
