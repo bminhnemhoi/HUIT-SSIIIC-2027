@@ -172,7 +172,7 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 |---|---|---|---|
 | Q1 | Bảng giá chung đặt ở đâu: `data/reference/llm_pricing.json` (sản phẩm đọc được) hay `eval/pricing.yaml` như R12 của F24? | Tiến (chủ F24, F25) | `data/reference/llm_pricing.json`; F24 đọc cùng tệp, không giữ bảng thứ hai |
 | Q2 | Phạm vi đặc tả ước khoảng 34 giờ ở GĐ1, vượt cỡ S (≤ 1 ngày-người) của `docs/FEATURES.md` mục 2. Giữ đủ hay cắt? | Minh và Tiến | Giữ phần lõi (khoảng 28 giờ, gồm US1–US3 trừ hai mục cắt dưới); cắt trước, theo thứ tự: US4 (F24 ghi "chưa đo"), AC-F25-09 (luồng duyệt, điều động), AC-F25-16 (trạng thái ở điểm sức khỏe); đề nghị sửa cỡ F25 thành M ở `docs/FEATURES.md` |
-| Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước" |
+| Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước". **Đã chốt 11/12/2026:** Langfuse trên máy từ 8 GiB, đo lại T003 trên máy đó; Jaeger làm phương án dự phòng |
 | Q4 | Có cho vết rời máy demo (máy chủ trong nước) ở GĐ1 không? | Vai A | Không ở GĐ1; danh sách cho phép để trống |
 
 **T003, 11/12/2026:** [Đã đo: 11/12/2026, VM VirtualBox `Docker-Local` 2 vCPU, 3,8 GiB RAM, không swap; API chạy trên máy dev Windows x64 tại PR #101 `cf1ba57`, nối vào VM qua đường hầm SSH; Ollama 0.40.21 với `qwen3:1.7b`; bộ đệm LLM rỗng để mọi tin gọi mô hình thật; 20 tin đầu của S1, OFFLINE; lấy mẫu `docker stats` và `free -m` mỗi 2–3 giây.]
@@ -184,6 +184,8 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 | Jaeger (bản chạy gộp, `jaegertracing/jaeger:latest`) + Ollama + API | 2.719 MiB | 1.177 MiB | 13 MiB, 0,2% | 1,99 GiB, 207% | 20/20 (120 đoạn), 0 đoạn bị bỏ | 20/20, 0 lỗi, nhật ký hợp lệ |
 
 Trả lời Q3 trên cấu hình đã đo: máy 4 GiB không chạy nổi Langfuse đầy đủ cùng mô hình cục bộ. RAM cạn tới 31 MiB, trình xem làm rơi 3/20 vết, Ollama bị ép còn khoảng 1 GiB. Jaeger chạy gộp chỉ tốn 13 MiB, giữ đủ vết. Đề xuất cho máy demo Chung kết: dùng Jaeger. Chỉ dùng Langfuse khi máy demo có từ 8 GiB RAM trở lên, và phải đo lại trên chính máy đó. Số đo này lấy trên VM, chưa phải laptop demo. Trưởng nhóm quyết ở Q3.
+
+**Quyết định Q3, 11/12/2026 (Hiếu Nguyễn):** demo Chung kết chạy Langfuse đầy đủ trên máy từ 8 GiB RAM trở lên. Trước Chung kết phải đo lại T003 trên chính máy đó, với cùng kịch bản và cùng mô hình. Nếu số đo vẫn cạn RAM hoặc rơi vết thì dùng Jaeger. Máy 4 GiB không dùng Langfuse.
 
 ## R9. Đo chi phí của truy vết
 
