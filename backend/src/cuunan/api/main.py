@@ -38,6 +38,7 @@ from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
+from cuunan.geo.closures import ClosureRejectedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -192,6 +193,14 @@ async def _invalid_data(_: Request, exc: ValidationError) -> Response:
     parts = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {_vi_error(e)}" for e in exc.errors())
     body = {"detail": f"dữ liệu không hợp lệ: {parts}"}
     return Response(json.dumps(body, ensure_ascii=False), status_code=422, media_type="application/json")
+
+
+@app.exception_handler(ClosureRejectedError)
+async def _closure_rejected(_: Request, exc: ClosureRejectedError) -> Response:
+    """Vùng chặn hỏng hay ngoài địa bàn: 422 (contracts/routing-api.md mục 3), lớp giữ phiên bản cũ."""
+    return Response(
+        json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=422, media_type="application/json"
+    )
 
 
 @app.exception_handler(ValueError)
@@ -356,6 +365,40 @@ def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDe
 def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
     return center.return_to_queue(incident_id, body.reason, actor)
+
+
+class ClosureIn(BaseModel):
+    polygon: list[list[float]] = Field(min_length=4, max_length=500)  # [[kinh độ, vĩ độ], ...], khép kín
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class ClosureRemoveIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+# Vùng chặn đường (F23 US4, contracts/routing-api.md mục 2–4). Đọc lớp không cần danh tính; vẽ, gỡ: truc_xa, chi_huy.
+@app.get("/api/reference/closures")
+def closures(center: CenterDep) -> dict[str, Any]:
+    return center.closures_view()
+
+
+@app.post("/api/closures")
+def add_closure(body: ClosureIn, center: CenterDep, actor: ActorDep) -> Response:
+    """201 khi thêm vùng mới; 200 khi đúng đa giác đó đã có (không sinh phiên bản mới)."""
+    out = center.add_closure(body.polygon, body.reason, actor)
+    created = out.pop("created")
+    return Response(
+        json.dumps(out, ensure_ascii=False),
+        status_code=201 if created else 200,
+        media_type="application/json",
+    )
+
+
+@app.delete("/api/closures/{closure_id}")
+def remove_closure(
+    closure_id: str, body: ClosureRemoveIn, center: CenterDep, actor: ActorDep
+) -> dict[str, Any]:
+    return center.remove_closure(closure_id, body.reason, actor)
 
 
 class HandoverIn(BaseModel):

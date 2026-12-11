@@ -356,6 +356,8 @@ class DispatchPlan(Strict):
     # F14 T029 (AC-F14-16): nguồn thời gian di chuyển và phiên bản: "bang-theo-duong:<phiên bản>", kèm "+uoc-luong(...)"
     # khi có điểm hay phương tiện bảng không phủ; không có bảng thì là ước lượng đường chim bay.
     travel_time_source: str = Field(default="uoc-luong-duong-chim-bay-x1.4", min_length=1)
+    # F23 T024: lớp chặn đường đổi sau khi lập phương án (chỉ gắn cờ, không tính lại; người chỉ huy nên đề xuất lại)
+    closures_changed: bool = False
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)

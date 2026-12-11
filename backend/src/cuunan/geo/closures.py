@@ -31,6 +31,12 @@ from cuunan.domain.planar import (
 from cuunan.geo.area import OperatingArea
 
 EMPTY_SNAPSHOT = "chưa áp dụng vùng ngập: lớp chặn rỗng"
+
+
+class ClosureRejectedError(ValueError):
+    """Vùng chặn hỏng hay ngoài địa bàn: API trả 422 (contracts/routing-api.md mục 3), lớp giữ phiên bản cũ."""
+
+
 DEFAULT_TOLERANCE_M = 5.0
 LatLon = tuple[float, float]
 
@@ -107,7 +113,9 @@ def add_closure(
     outside = [(lon, lat) for ring in polygon.rings for lon, lat in ring if area.contains(lat, lon) is False]
     if outside:
         lon, lat = outside[0]
-        raise ValueError(f"vùng chặn {polygon.closure_id} có đỉnh ({lon}, {lat}) ngoài địa bàn hoạt động")
+        raise ClosureRejectedError(
+            f"vùng chặn {polygon.closure_id} có đỉnh ({lon}, {lat}) ngoài địa bàn hoạt động"
+        )
     return ClosureLayer.build(
         layer.layer_id,
         [*layer.polygons, polygon],
@@ -150,6 +158,7 @@ def layer_from_flood_geojson(
 __all__ = [
     "DEFAULT_TOLERANCE_M",
     "EMPTY_SNAPSHOT",
+    "ClosureRejectedError",
     "access_point",
     "add_closure",
     "containing",
