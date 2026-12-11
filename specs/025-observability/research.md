@@ -174,6 +174,13 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 | Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước" |
 | Q4 | Có cho vết rời máy demo (máy chủ trong nước) ở GĐ1 không? | Vai A | Không ở GĐ1; danh sách cho phép để trống |
 
+**T003, 11/12/2026:** Chưa đo Q3. Nhánh thực thi F25 chưa gửi được vết từ API tới trình xem.
+Trong lượt đo, ghi cấu hình máy, phiên bản mô hình, trình xem vết và trạng thái bộ đệm.
+Lấy mẫu CPU và bộ nhớ của máy chủ cùng VM Docker nếu có, một lượt ở trạng thái
+chờ và một lượt trong khi phát S1 với Ollama, API và trình xem cùng chạy. Ghi trung
+vị CPU và đỉnh bộ nhớ theo từng lượt. Dùng cùng kịch bản và trạng thái bộ đệm khi
+so với phương án xem nhẹ.
+
 ## R9. Đo chi phí của truy vết
 
 - **Quyết định**: so thời gian xử lý trung vị mỗi tin khi phát lại S1 (77 tin, chỉ quy tắc) giữa ba cấu hình: tắt; bật với

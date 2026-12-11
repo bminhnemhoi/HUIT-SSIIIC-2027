@@ -33,7 +33,7 @@ F25 chỉ có phạm vi GĐ1 (`docs/FEATURES.md` mục 2), nên mọi story là 
 
 - [ ] T001 [GĐ0] [Vai A] [~0.5h] Rà lời thoại demo Vòng Loại và slide để không câu nào nói vết theo từng yêu cầu hay chi phí đo thật đã có; nếu nhắc thì ghi rõ là việc của Chung kết (AG8) — specs/025-observability/spec.md — DoD: lời thoại và slide nộp 12/12 không có câu khẳng định truy vết đã chạy; Vai A xác nhận khi duyệt bản slide nộp
 - [ ] T002 [GĐ1] [Vai B] [~1h] Tra tài liệu hiện hành bằng context7 và trang chính thức cho ba điểm còn mở ở research: lớp ngoại lệ điểm dừng và cách chạy nút của LangGraph, trường số token của API Ollama, logger và cơ chế thử lại của bộ gửi OTLP; chốt phiên bản và giấy phép hai gói mới và thành phần thay MinIO, Redis 8 rồi chuyển cho việc hồ sơ quan sát của F27 — specs/025-observability/research.md — DoD: R2, R5, R6, R7 có ngày tra và đường dẫn mới; không còn chữ "phải tra" trong research.md
-- [ ] T003 [GĐ1] [Vai E] [~1h] Đo bộ nhớ và CPU của máy demo khi chạy dịch vụ truy vết cùng mô hình cục bộ và API; nếu không đủ thì thử công cụ xem nhẹ — specs/025-observability/research.md — DoD: bảng số đo có nhãn [Đã đo: ngày, máy]; trả lời được câu Q3 ở R8
+- [ ] T003 [GĐ1] [Vai E] [~1h] Đo bộ nhớ và CPU của máy demo khi chạy dịch vụ truy vết cùng mô hình cục bộ và API; nếu không đủ thì thử công cụ xem nhẹ — specs/025-observability/research.md — DoD: bảng số đo có nhãn [Đã đo: ngày, máy]; trả lời được câu Q3 ở R8 — Cập nhật 11/12 (Hiếu Nguyễn): chưa có số CPU/RAM cùng API, Ollama và trình xem; cách đo và điều kiện chạy lại ghi ở research.md mục R8.
 
 ---
 
@@ -84,7 +84,7 @@ cho từng nút.
 ### Cài đặt
 
 - [ ] T015 [US2] [GĐ1] [Vai B] [~2h] Bộ lọc giá trị chuỗi (di động, máy bàn, có hoặc không mã quốc gia, dãy từ 9 chữ số, email, chuỗi pii://) và chặn khóa ngoài danh sách cho phép trong set_attrs — backend/src/cuunan/obs/scrub.py (mới) — DoD: T014 xanh; không gọi record_exception ở đâu trong gói obs
-- [ ] T016 [US2] [GĐ1] [Vai E] [~0.5h] Phát lại S1 với mô hình cục bộ và truy vết bật tới máy cục bộ, quét toàn bộ vết bằng hàm quét của T004 — specs/025-observability/quickstart.md — DoD: số dãy tìm thấy ghi vào bảng mục 6 của quickstart với nhãn [Đã đo: ngày, lệnh]; bằng 0 thì SC-002 đạt
+- [ ] T016 [US2] [GĐ1] [Vai E] [~0.5h] Phát lại S1 với mô hình cục bộ và truy vết bật tới máy cục bộ, quét toàn bộ vết bằng hàm quét của T004 — specs/025-observability/quickstart.md — DoD: số dãy tìm thấy ghi vào bảng mục 6 của quickstart với nhãn [Đã đo: ngày, lệnh]; bằng 0 thì SC-002 đạt — Cập nhật 11/12 (Hiếu Nguyễn): chưa đo SC-002; chờ T004 và lượt S1 thật với mô hình, luồng xuất vết cục bộ.
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -99,7 +99,7 @@ cho từng nút.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T017 [P] [US3] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử AC-F25-03, AC-F25-12, AC-F25-14, AC-F25-15: dịch vụ không chạy thì không lỗi và đúng một cảnh báo; đích ngoài danh sách thì không mở kết nối và một cảnh báo; OFFLINE tắt thì không mở socket nào (chặn socket trong kiểm thử); OFFLINE với đích cục bộ thì vẫn ghi; dịch vụ treo thì thời gian xử lý trong ngưỡng nới cho CI và tắt máy trong hạn — backend/tests/test_obs_export.py (mới) — DoD: test_trace_service_down_pipeline_ok_one_warning, test_disallowed_endpoint_sends_nothing_one_warning, test_offline_disabled_opens_no_socket, test_offline_local_endpoint_allowed, test_hung_trace_service_bounded_overhead_and_shutdown đỏ
-- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F25-13: phát lại S1 hai lần trên cùng đồng hồ kịch bản, bật và tắt truy vết; so mức, trạng thái theo mã tin trong kịch bản, dãy hành động và số bản ghi nhật ký — backend/tests/test_obs_replay.py (mới) — DoD: test_s1_same_outcome_with_and_without_tracing chạy được; đỏ khi cố ý cho truy vết ghi một bản ghi nhật ký
+- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F25-13: phát lại S1 hai lần trên cùng đồng hồ kịch bản, bật và tắt truy vết; so mức, trạng thái theo mã tin trong kịch bản, dãy hành động và số bản ghi nhật ký — backend/tests/test_obs_replay.py (mới) — DoD: test_s1_same_outcome_with_and_without_tracing chạy được; đỏ khi cố ý cho truy vết ghi một bản ghi nhật ký — Cập nhật 11/12 (Hiếu Nguyễn): test_s1_same_outcome_with_and_without_tracing đã có, xfail khi thiếu cấu hình T005. test_replay_comparison_rejects_one_extra_trace_ledger_entry xác nhận phát hiện một bản ghi thừa. PR #95, chưa gộp.
 - [ ] T019 [P] [US3] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F25-16: khối tracing ở /health cho ba trạng thái tắt, đang gửi, mất kết nối; không có chuỗi khóa thử trong phản hồi — backend/tests/test_api.py — DoD: test_health_reports_tracing_state đỏ; test_health_and_meta vẫn xanh
 
 ### Cài đặt
@@ -134,8 +134,8 @@ cho từng nút.
 
 - [ ] T025 [GĐ1] [Vai B] [~0.5h] Thêm biến CUUNAN_TRACE_ENABLED, CUUNAN_TRACE_ENDPOINT, CUUNAN_TRACE_ALLOWED_HOSTS, CUUNAN_LLM_PRICING_PATH vào mẫu cấu hình, mặc định tắt; CUUNAN_TRACE_HEADERS chỉ ở dạng chú thích không có giá trị — backend/env.example — DoD: không có khóa thật; pre-commit (gitleaks) sạch
 - [ ] T026 [GĐ1] [Vai A] [~0.5h] Khai báo dùng AI cho F25 và ghi hai gói mới, dịch vụ truy vết và thành phần phụ trợ kèm phiên bản, SPDX, lý do — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F25 ở mục 2 và mục 4; tools/check_licenses.py không báo gói cấm
-- [ ] T027 [GĐ1] [Vai E] [~1h] Chạy quickstart ở chế độ OFFLINE: tắt truy vết, bật tới máy cục bộ, dịch vụ tắt, đích không hợp lệ; đo SC-001, SC-003, SC-004 — specs/025-observability/quickstart.md — DoD: bảng mục 6 có số [Đã đo: ngày, máy, lệnh] hoặc ghi rõ chưa đạt kèm lý do
-- [ ] T028 [GĐ1] [Vai E] [~1h] Diễn tập bước 9 demo Chung kết: giám khảo giả gửi tin, người điều khiển mở vết của tin đó; ghi thời gian cho SC-006; nếu máy không chạy nổi dịch vụ truy vết thì dùng công cụ xem nhẹ hoặc quay video có nhãn ghi hình trước — specs/025-observability/quickstart.md — DoD: biên bản diễn tập có thời gian đo và công cụ đã dùng
+- [ ] T027 [GĐ1] [Vai E] [~1h] Chạy quickstart ở chế độ OFFLINE: tắt truy vết, bật tới máy cục bộ, dịch vụ tắt, đích không hợp lệ; đo SC-001, SC-003, SC-004 — specs/025-observability/quickstart.md — DoD: bảng mục 6 có số [Đã đo: ngày, máy, lệnh] hoặc ghi rõ chưa đạt kèm lý do — Cập nhật 11/12 (Hiếu Nguyễn): đã đo nền OFFLINE 77 tin, trung vị 18,33 ms/tin, nhật ký hợp lệ; chưa đo hai cấu hình bật và trạng thái đầu gửi. Xem quickstart mục 6.
+- [ ] T028 [GĐ1] [Vai E] [~1h] Diễn tập bước 9 demo Chung kết: giám khảo giả gửi tin, người điều khiển mở vết của tin đó; ghi thời gian cho SC-006; nếu máy không chạy nổi dịch vụ truy vết thì dùng công cụ xem nhẹ hoặc quay video có nhãn ghi hình trước — specs/025-observability/quickstart.md — DoD: biên bản diễn tập có thời gian đo và công cụ đã dùng — Cập nhật 11/12 (Hiếu Nguyễn): biên bản cần lượt diễn tập với người thử, tin tổng hợp và vết tương ứng. Các trường đo và điều kiện dùng video ghi ở quickstart mục 6.
 - [ ] T029 [GĐ1] [Vai B] [~0.5h] Cập nhật mục Hiện trạng của spec, ma trận dưới đây và bản đồ mô-đun có dòng obs — specs/025-observability/spec.md, docs/kien-truc/README.md — DoD: mỗi AC đã làm có bằng chứng là kiểm thử đang tồn tại; python tools/check_specs.py --strict specs/025-observability báo 0 lỗi
 
 ---

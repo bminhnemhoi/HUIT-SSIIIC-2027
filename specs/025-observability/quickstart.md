@@ -46,7 +46,7 @@ Mong đợi: chỉ số giống hệt khi chưa có F25; khóa `llm_usage` (mớ
 CUUNAN_MODE=OFFLINE
 CUUNAN_LLM_PROVIDER=ollama
 CUUNAN_TRACE_ENABLED=true                                        # (mới, sau T005)
-CUUNAN_TRACE_ENDPOINT=http://127.0.0.1:3000/api/public/otel      # (mới, sau T005) dịch vụ truy vết trên chính máy này
+CUUNAN_TRACE_ENDPOINT=http://127.0.0.1:3035/api/public/otel/v1/traces  # (mới, sau T005) Langfuse cục bộ
 # CUUNAN_TRACE_HEADERS=...                                       # (mới, sau T005) khóa của dịch vụ truy vết, chỉ ở .env
 ```
 
@@ -83,7 +83,8 @@ vết tới dịch vụ truy vết; xử lý tin vẫn chạy bình thường"; 
 ## 5. Đích không hợp lệ (AC-F25-12)
 
 ```bash
-CUUNAN_TRACE_ENDPOINT=https://vet.example.com/api/public/otel uv run cuunan-replay --json   # (mới, sau T020)
+CUUNAN_MODE=OFFLINE CUUNAN_TRACE_ENABLED=true CUUNAN_TRACE_ENDPOINT=https://vet.example.com/api/public/otel/v1/traces \
+  uv run cuunan-replay --provider none --json   # (mới, sau T020)
 ```
 
 Mong đợi: một cảnh báo "đích gửi vết không phải máy cục bộ và không có trong danh sách cho phép; không gửi vết"; không
@@ -95,12 +96,25 @@ Ghi kết quả vào bảng dưới, kèm ngày, máy và lệnh; số chỉ đ�
 
 | Tiêu chí | Cách đo | Kết quả |
 |---|---|---|
-| SC-001 | đếm vết có đủ bốn đoạn trên 77 tin S1 (kiểm thử T014 in số) | chưa đo |
-| SC-002 | quét toàn bộ vết S1 và bộ tin kiểm dữ liệu cá nhân bằng hàm quét của đồ gá T004 | chưa đo |
-| SC-003 | mục 4 ở trên | chưa đo |
-| SC-004 | research R9: trung vị thời gian xử lý mỗi tin, ba cấu hình | chưa đo |
+| SC-001 | đếm vết có đủ bốn đoạn trên 77 tin S1 (kiểm thử T014 in số) | Chưa đo. Chờ luồng tiếp nhận sinh vết ở T009/T010. |
+| SC-002 | quét toàn bộ vết S1 và bộ tin kiểm dữ liệu cá nhân bằng hàm quét của đồ gá T004 | Chưa đo. Cần đồ gá T004 và một lượt phát lại với mô hình, bộ nhận vết cục bộ. |
+| SC-003 | mục 4 ở trên | Chưa đo với dịch vụ tắt hoặc treo. Chờ xử lý đích và lỗi gửi ở T020/T021. |
+| SC-004 | research R9: trung vị thời gian xử lý mỗi tin, ba cấu hình | [Đã đo: 11/12/2026, máy dev Windows x64, phát S1 trong tiến trình] Nền tắt truy vết 18,33 ms/tin. Hai cấu hình bật còn chờ T020/T021. |
 | SC-005 | khóa `llm_usage` sau `uv run cuunan-replay --provider ollama`: `calls_unmeasured` và số lần gọi có token; kiểm thử T007, T023 | chưa đo |
-| SC-006 | diễn tập bước 9 demo Chung kết (T028), bấm giờ từ lúc tin hiện trên bàn trực tới lúc mở được vết | chưa đo |
+| SC-006 | diễn tập bước 9 demo Chung kết (T028), bấm giờ từ lúc tin hiện trên bàn trực tới lúc mở được vết | Chưa diễn tập. Cần luồng có vết và người thử đóng vai giám khảo. |
+
+**Lượt chạy nền T027, 11/12/2026.** `uv run cuunan-replay --provider none --json`
+ở chế độ OFFLINE xử lý 77 tin, `p1_recall=1.0`, `ledger_valid=true` và không có lỗi phát lại.
+Để lấy trung vị, một lượt riêng dùng `uv run python -` gọi
+`ReplayRunner(center).run_sync(load_scenario(settings.data_dir, "S1-dong-dak-lak-2025-11"))`.
+Đặt `perf_counter()` trước và sau mỗi lần gọi `CommandCenter.ingest`, rồi tính
+`statistics.median` từ 77 khoảng thời gian. Cấu hình dùng `provider=none`,
+kho tạm và `persist_ledger=False`. Lượt này chỉ cung cấp mốc nền cho SC-004.
+
+**Biên bản T028.** Trong lượt có người thử, ghi ngày, máy, mô hình, công cụ xem vết,
+mã tin tổng hợp, thời điểm tin hiện trên bàn trực, thời điểm mở đúng vết và số giây
+chênh lệch. So với mục tiêu 30 giây. Nếu phải dùng video, ghi rõ video đã ghi hình
+trước và để kết quả diễn tập trực tiếp ở trạng thái chưa đo.
 
 ## 7. Bàn trực (không đổi giao diện ở F25)
 
