@@ -18,7 +18,7 @@ MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 MAX_ATTACHMENTS_PER_MESSAGE = 10  # giới hạn ảnh của F21
 
 AttachmentKind = Literal["image", "voice", "file"]
-_STORED_NAME = re.compile(r"[0-9a-f]{64}\.(jpg|png|webp|gif|ogg|amr|m4a|wav|bin)")
+_STORED_NAME = re.compile(r"[0-9a-f]{64}\.(jpg|png|webp|gif|ogg|amr|m4a|wav|aac|mp3|bin)")
 
 
 class AttachmentRejectedError(ValueError):
@@ -52,6 +52,12 @@ def sniff(data: bytes) -> tuple[AttachmentKind, str, str]:
         return "voice", "audio/mp4", "m4a"
     if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
         return "voice", "audio/wav", "wav"
+    if len(data) > 1 and data[0] == 0xFF and data[1] & 0xF6 == 0xF0:  # khung ADTS (.aac, tin thoại Zalo)
+        return "voice", "audio/aac", "aac"
+    if data.startswith(b"ID3") or (
+        len(data) > 1 and data[0] == 0xFF and data[1] & 0xE6 in {0xE2, 0xE4, 0xE6}
+    ):
+        return "voice", "audio/mpeg", "mp3"
     return "file", "application/octet-stream", "bin"
 
 

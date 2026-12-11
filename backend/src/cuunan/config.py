@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     # Bộ nối bot Telegram (F05 GĐ1). Khóa chỉ nạp từ môi trường hoặc backend/.env (CUUNAN_TELEGRAM_BOT_TOKEN).
     # Không đặt thì không chạy bộ nối; chế độ OFFLINE cũng không chạy.
     telegram_bot_token: SecretStr | None = None
+    # F05 Q1 (chốt 11/12/2026): kênh bot của người dân là Zalo Bot của nhóm; Telegram là bản thứ hai.
+    zalo_bot_token: SecretStr | None = None  # CUUNAN_ZALO_BOT_TOKEN, chỉ trong backend/.env
+    bot_kind: Literal["zalo", "telegram"] = "zalo"  # CUUNAN_BOT_KIND
     openai_model_small: str = ""
     openai_model_large: str = ""  # trống: dùng mô hình nhỏ cho cả ca khó
     # json_schema (Structured Outputs, strict) hoặc json_object (chế độ JSON cũ, cho cổng chưa hỗ trợ json_schema)

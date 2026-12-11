@@ -1,6 +1,7 @@
 """Khởi động bộ nối bot cùng API (F05 T030).
 
-Chỉ chạy khi có ``CUUNAN_TELEGRAM_BOT_TOKEN`` và chế độ khác OFFLINE. Luồng nền riêng, dừng khi API tắt. Con trỏ và tệp
+Loại bot theo ``CUUNAN_BOT_KIND`` (mặc định ``zalo``: Zalo Bot của nhóm, F05 Q1; ``telegram``: bản thứ hai). Chỉ chạy
+khi có khóa của loại đó (``CUUNAN_ZALO_BOT_TOKEN`` hay ``CUUNAN_TELEGRAM_BOT_TOKEN``) và chế độ khác OFFLINE. Luồng nền riêng, dừng khi API tắt. Con trỏ và tệp
 đính kèm nằm trong ``state_dir`` (không commit).
 """
 
@@ -14,6 +15,7 @@ from cuunan.config import OperatingMode
 from cuunan.intake.channels.attachments import AttachmentStore
 from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway
 from cuunan.intake.channels.bot import BotPoller, JsonCursorStore, TelegramBotAdapter, TelegramHttpClient
+from cuunan.intake.channels.zalo_bot import ZaloBotAdapter, ZaloHttpClient
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -52,13 +54,17 @@ class BotChannel:
 def build_bot_channel(center: CommandCenter) -> BotChannel | None:
     """Dựng bộ nối bot theo cấu hình; ``None`` khi chưa có khóa bot hoặc đang OFFLINE."""
     s = center.settings
-    token = s.telegram_bot_token
+    token = s.zalo_bot_token if s.bot_kind == "zalo" else s.telegram_bot_token
     if token is None or not token.get_secret_value().strip():
         return None
     if s.mode == OperatingMode.OFFLINE:
         log.info("chế độ OFFLINE: không chạy bộ nối bot")
         return None
-    adapter = TelegramBotAdapter(TelegramHttpClient(token))
+    adapter: ChannelAdapter = (
+        ZaloBotAdapter(ZaloHttpClient(token))
+        if s.bot_kind == "zalo"
+        else TelegramBotAdapter(TelegramHttpClient(token))
+    )
     gateway = ChannelGateway(center, AttachmentStore(s.state_dir / "attachments"))
     poller = BotPoller(adapter, gateway, JsonCursorStore(s.state_dir / "channel_cursor.json"))
     return BotChannel(poller, adapter)

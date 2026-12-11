@@ -48,6 +48,9 @@ class ChannelUpdate(BaseModel):
     attachments: tuple[AttachmentIn, ...] = Field(default=(), max_length=MAX_ATTACHMENTS_PER_MESSAGE)
     sender_contact: str | None = Field(default=None, repr=False)  # số hoặc mã người dùng của kênh
     provider_time: AwareDatetime | None = None  # chỉ tham khảo, không thay giờ máy chủ
+    # Kênh báo có tin nhưng không giao nội dung (Zalo Bot: message.unsupported.received với tài khoản được bảo vệ
+    # như trẻ em, người khuyết tật, người không biết chữ). Vẫn cấp biên nhận và gửi mẫu hướng dẫn.
+    unsupported: bool = False
 
     @field_validator("channel")
     @classmethod
@@ -58,7 +61,7 @@ class ChannelUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _not_empty(self) -> ChannelUpdate:
-        if not self.text.strip() and self.pinned_location is None and not self.attachments:
+        if not (self.text.strip() or self.pinned_location or self.attachments or self.unsupported):
             raise ValueError("cập nhật rỗng: cần văn bản, vị trí ghim hoặc tệp đính kèm")
         return self
 
@@ -152,6 +155,8 @@ class ChannelGateway:
             )
         recipient = update.sender_contact
         self._reply(adapter, "TIEP_NHAN", receipt, recipient)
+        if update.unsupported:
+            self._reply(adapter, "KHONG_DOC_DUOC", receipt, recipient)
         for item in stored:
             if item.kind == "image":
                 self._photo_handoff(receipt.msg_id, item.ref)
@@ -211,6 +216,8 @@ def _message_text(update: ChannelUpdate, stored: list[StoredAttachment]) -> str:
     """Văn bản của tin; tin chỉ có ghim hay tệp thì ghi nhãn để bàn trực đọc được (tin lưu không được rỗng)."""
     if update.text.strip():
         return update.text
+    if update.unsupported and not stored:
+        return "[Tin không đọc được nội dung]"
     labels = [_PLACEHOLDER[a.kind] for a in stored]
     if update.pinned_location is not None:
         labels.insert(0, "[Vị trí ghim]")

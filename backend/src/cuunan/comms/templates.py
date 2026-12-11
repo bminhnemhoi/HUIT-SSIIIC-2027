@@ -23,6 +23,8 @@ APPROVED_TEMPLATES: dict[str, str] = {
     "CON_NGUY_HIEM": "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại.",
     # F05 T032 (AC-F05-15): tin thoại khi kênh thoại chưa được duyệt.
     "XIN_NHAN_CHU": "Mã {ticket}: hệ thống chưa nghe được tin thoại, vui lòng nhắn chữ: thôn/xóm, tên xã và số người cần giúp.",
+    # F05 Q1: Zalo Bot không giao nội dung tin của tài khoản được bảo vệ (message.unsupported.received)
+    "KHONG_DOC_DUOC": "Mã {ticket}: hệ thống chưa đọc được nội dung tin. Nếu nguy hiểm, gọi ngay 112 hoặc nhờ người bên cạnh nhắn chữ: thôn/xóm, tên xã và số người cần giúp.",
 }
 
 # Bản SMS viết sẵn, không dấu, có mã phiếu và "112", tối đa 160 ký tự (F16 research R-06, AC-F16-18). Không sinh tự động

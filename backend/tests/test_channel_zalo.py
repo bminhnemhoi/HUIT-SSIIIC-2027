@@ -187,7 +187,8 @@ def test_reply_failure_is_recorded_and_message_kept(center, tmp_path, setup, cod
 def test_send_refuses_text_over_2000():
     server = FakeZaloBotServer(token=TOKEN)
     adapter = FakeZaloAdapter(server)
-    long = CitizenMessage(
+    # CitizenMessage đã chặn 500 ký tự; bộ nối vẫn tự kiểm giới hạn 2000 của Zalo cho mọi nguồn tin ra
+    long = CitizenMessage.model_construct(
         ticket_code="K7M2QX",
         contact_ref=None,
         channel=Channel.ZALO,
