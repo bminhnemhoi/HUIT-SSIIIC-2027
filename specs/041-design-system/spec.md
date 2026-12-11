@@ -101,7 +101,7 @@ bản đồ; thêm một mã màu viết thẳng vào một thành phần và ch
    màu cho bản đồ đều sinh từ tệp đó, và đổi một giá trị trong tệp gốc làm giao diện lẫn bản đồ đổi theo sau một lần dựng.
 2. **AC-F41-07** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** có 0 giá trị màu viết thẳng ngoài tệp token
    (trừ danh sách ngoại lệ có lý do ghi trong `DESIGN.md`), 0 khoảng cách viết dạng giá trị tùy ý ngoài thang 4, 8, 12, 16,
-   24, 32 điểm ảnh, và 0 cỡ chữ, bo góc hay độ dày viền viết dạng giá trị tùy ý ngoài thang; mỗi vi phạm được báo kèm tệp và
+   24, 32 điểm ảnh (các bậc chuẩn 0,5, 1,5, 2,5 của khung giao diện được phép; chỉ giá trị tùy ý bị bắt), và 0 cỡ chữ, bo góc hay độ dày viền viết dạng giá trị tùy ý ngoài thang; mỗi vi phạm được báo kèm tệp và
    dòng.
 3. **AC-F41-08** — **Given** `DESIGN.md` và tệp token, **When** chạy bộ kiểm đồng bộ, **Then** mọi token trong tệp có mục trong
    `DESIGN.md` (giá trị ở từng chủ đề, tỉ lệ tương phản với nền, chỗ dùng) và mọi token trong `DESIGN.md` có trong tệp; lệch thì

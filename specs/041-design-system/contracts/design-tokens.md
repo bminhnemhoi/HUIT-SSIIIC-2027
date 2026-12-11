@@ -17,9 +17,9 @@
 1. Thứ tự đầu ra cố định theo thứ tự khóa trong `tokens.json`; không ghi dấu thời gian; dựng hai lần cho cùng nội dung (AC-F41-06).
 2. Mỗi màu OKLCH sinh hai dòng CSS: dự phòng sRGB trước, OKLCH sau.
 3. Tên biến CSS: `--<tên token>`; tên tiện ích Tailwind lấy từ ánh xạ `@theme inline` trong `globals.css`.
-4. `tokens.ts` chỉ xuất token có `usage` chứa một thành phần bản đồ (`map`, `sandbox`, `atlas`), giá trị `#rrggbb` (MapLibre
+4. `tokens.ts` chỉ xuất token có `$extensions.cuunan.usage` chứa một thành phần bản đồ (`map`, `sandbox`, `atlas`), giá trị `#rrggbb` (MapLibre
    đọc màu CSS cơ bản).
-5. Token thiếu giá trị ở một chủ đề có trong `$themes`, thiếu `fallback` với màu OKLCH, hay `decision` trỏ tới mục "Chưa chốt"
+5. Token thiếu giá trị ở một chủ đề có trong `$themes`, thiếu `$extensions.cuunan.fallback` với màu OKLCH, hay `decision` trỏ tới mục "Chưa chốt"
    làm lệnh dừng với mã 1.
 
 ## Lỗi in ra

@@ -25,38 +25,47 @@ Bộ kiểm đồng bộ (T014) đọc danh sách giá trị từ `web/src/lib/v
 
 ### 2.1 Cấu trúc
 
-Mỗi token là một đối tượng có `$type`, `$description` và giá trị theo chủ đề. Màu có thêm giá trị dự phòng sRGB. Khóa gốc
-`$themes` liệt kê các chủ đề đang bật (`["light"]` lúc đầu, thêm `"dark"` khi Tiến chốt chủ đề tối ở T043); lệnh dựng chỉ đòi
-giá trị cho các chủ đề trong danh sách này.
+Tệp theo định dạng của nhóm cộng đồng W3C về Design Tokens (research.md R-01): mỗi token có `$type`, `$value`, `$description`; phần
+riêng của dự án đặt dưới `$extensions.cuunan`, nên GĐ2+ đổi sang Style Dictionary mà không viết lại token. Chủ đề là các nhánh cấp
+cao cùng tên token (`light`, `dark`; `print` tùy chọn; `outdoor` ở GĐ2+); token không theo chủ đề (khoảng cách, cỡ chữ, thời
+lượng) nằm một lần ở nhánh `base`. Khóa gốc `$themes` liệt kê các chủ đề đang bật (`["light"]` lúc đầu, thêm `"dark"` khi Tiến
+chốt chủ đề tối ở T043); lệnh dựng chỉ đòi giá trị cho các chủ đề trong danh sách này.
 
 ```json
 {
-  "color": {
-    "priority": {
-      "p1": {
-        "$type": "color",
-        "$description": "Ghim, nhãn và dòng sự vụ mức P1. Chỉ dùng cho mức ưu tiên.",
-        "light": { "value": "oklch(0.55 0.2 27)", "fallback": "#c4342c" },
-        "dark":  { "value": "oklch(...)",          "fallback": "#......" },
-        "usage": ["PriorityMark", "PriorityPin", "queue row", "legend"],
-        "decision": "light: có sẵn trong mã (sổ trực ban); dark: Hướng đã chốt H-02"
+  "$themes": ["light", "dark"],
+  "light": {
+    "color": {
+      "priority": {
+        "p1": {
+          "$type": "color",
+          "$value": "oklch(0.55 0.2 27)",
+          "$description": "Ghim, nhãn và dòng sự vụ mức P1. Chỉ dùng cho mức ưu tiên.",
+          "$extensions": {
+            "cuunan": {
+              "fallback": "#c4342c",
+              "usage": ["PriorityMark", "PriorityPin", "queue row", "legend"],
+              "decision": "H-01"
+            }
+          }
+        }
       }
     }
-  }
+  },
+  "dark": { "color": { "priority": { "p1": { "$type": "color", "$value": "oklch(...)", "$extensions": { "cuunan": { "fallback": "#......", "decision": "H-02" } } } } } }
 }
 ```
 
 | Trường | Bắt buộc | Ràng buộc |
 |---|---|---|
 | `$type` | Có | `color`, `dimension`, `duration`, `cubicBezier`, `fontFamily`, `fontWeight`, `number`, `shadow` |
-| `$description` | Có | Tiếng Việt, nói nghĩa và giới hạn dùng |
-| `light`, `dark` | Có với màu, bóng, theo `$themes` | Cùng một bộ tên token ở mọi chủ đề đang bật; `print` tùy chọn (mặc định lấy `light`); `outdoor` ở GĐ2+ |
-| `value` | Có | Màu: OKLCH; kích thước: `px` hoặc `rem`; thời lượng: `ms` |
-| `fallback` | Có với màu OKLCH | `#rrggbb`; kiểm tương phản tính trên cả hai và lấy tỉ lệ thấp hơn |
-| `usage` | Có | Danh sách chỗ dùng; bộ kiểm đồng bộ so với `DESIGN.md` |
-| `decision` | Có | Mã mục trong "Hướng đã chốt" (`H-NN`); không được trỏ tới mục "Chưa chốt" (AC-F41-09) |
+| `$description` | Có, ở nhánh `light` hoặc `base` | Tiếng Việt, nói nghĩa và giới hạn dùng; các nhánh chủ đề khác kế thừa |
+| `$value` | Có | Màu: OKLCH; kích thước: `px` hoặc `rem`; thời lượng: `ms` |
+| `$extensions.cuunan.fallback` | Có với màu OKLCH | `#rrggbb`; kiểm tương phản tính trên cả hai và lấy tỉ lệ thấp hơn |
+| `$extensions.cuunan.usage` | Có, ở nhánh `light` hoặc `base` | Danh sách chỗ dùng; bộ kiểm đồng bộ so với `DESIGN.md` |
+| `$extensions.cuunan.decision` | Có, ở mọi nhánh | Mã mục trong "Hướng đã chốt" (`H-NN`; nhánh sáng ghi mục nói bộ màu "sổ trực ban" đã có); không được trỏ tới mục "Chưa chốt" (AC-F41-09) |
 
-Token không theo chủ đề (khoảng cách, cỡ chữ, thời lượng) dùng `value` ở cấp token thay cho `light`/`dark`.
+Màu, bóng theo `$themes`: mọi chủ đề đang bật có cùng một bộ tên token; `print` tùy chọn (mặc định lấy `light`).
 
 ### 2.2 Danh mục token
 
@@ -80,8 +89,8 @@ Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …)
 | Bản đồ | `map-paper`, `map-grid`, `map-grid-major`, `map-incident-none`, `map-team`, `map-route`, `map-label`, `map-halo` | Một phần (`MAP_COLORS`) | Chỉ xuất ra `tokens.ts` cho bản đồ |
 | Họa tiết | `pattern-silent-stroke`, `pattern-silent-gap`, `pattern-silent-angle`; `pattern-no-data` | Không | Ô "vùng im lặng" của F38 tô gạch chéo; `pattern-no-data` cho tỉnh chưa có dữ liệu trên atlas, khác họa tiết vùng im lặng, luôn đi kèm chữ |
 | Tiêu điểm | `focus-ring`, `focus-ring-width`, `focus-ring-offset` | Một phần (`ring`, 2 px) | Tương phản ≥ 3:1 với nền kề (AC-F41-15) |
-| Chữ | `font-sans`, `font-second`, `font-mono`; `text-xs` 12 px, `text-sm` 13 px, `text-base` 14 px, `text-md` 15 px, `text-lg` 17 px, `text-xl` 20 px, `text-2xl` 24 px, `text-3xl` 30 px; `leading-tight` 1,25, `leading-base` 1,45, `leading-vi-display` 1,3 | Một phần (phông, cỡ gốc 14 px) | 103 cỡ chữ tùy ý trong mã quy về thang này (T020); `font-second` chờ Tiến chốt |
-| Khoảng cách | `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32 (px) | Theo thang mặc định của Tailwind | Bộ kiểm chỉ cho các bậc này |
+| Chữ | `font-sans`, `font-second`, `font-mono`; `text-ui-xs` 0,75 rem, `text-ui-sm` 0,8125 rem, `text-ui-base` 0,875 rem, `text-ui-md` 0,9375 rem, `text-ui-lg` 1,0625 rem, `text-ui-xl` 1,25 rem, `text-ui-2xl` 1,5 rem, `text-ui-3xl` 1,875 rem; `leading-tight` 1,25, `leading-base` 1,45, `leading-vi-display` 1,3 | Một phần (phông, cỡ gốc 0,875 rem) | Tên `text-ui-*` không trùng tiện ích mặc định của Tailwind (`text-sm` 14 px, `text-base` 16 px, `text-lg` 18 px) mà mã và thành phần shadcn đang dùng (`text-sm` ×14, `text-base` ×10, `text-lg` ×5 ở 3b461f6), nên T011 không đổi cỡ phần tử đang có; giá trị bằng rem để chữ theo cỡ người dùng đặt trong trình duyệt; 111 cỡ chữ tùy ý trong mã quy về thang này (T020); `font-second` chờ Tiến chốt |
+| Khoảng cách | `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32 (px) | Theo thang mặc định của Tailwind | D-SPACE chỉ bắt giá trị tùy ý (`p-[13px]`); các bậc chuẩn của Tailwind, kể cả 0,5, 1,5, 2,5 (156 lớp ở 3b461f6, ví dụ `py-1.5` ×38, `gap-1.5` ×31, `px-2.5` ×14), được phép; sáu bậc ở cột token là thang cho giá trị tùy ý quy về (T020) |
 | Bo góc | `radius-sm`, `radius-md`, `radius-lg`, `radius-full` | Có (`--radius` 0,375 rem) | 15 giá trị điểm ảnh tùy ý quy về thang này (T020) |
 | Bóng | `shadow-raised`, `shadow-overlay` | Không | Chủ đề tối dùng mặt sáng hơn và viền thay cho bóng |
 | Chuyển động | `duration-fast` 120 ms, `duration-base` 160 ms, `duration-slow` 240 ms, `duration-theme` 200 ms; `ease-out` `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` | Không | Giá trị là đề xuất ban đầu, Tiến chốt; giảm chuyển động: mọi thời lượng ≤ 150 ms (AC-F41-04) |
@@ -119,12 +128,12 @@ Bộ kiểm còn tự sinh các phép đo khác biệt màu (mục 3.3), không 
 
 ```json
 {
-  "D-COLOR": [{ "path": "web/src/app/layout.tsx", "line_contains": "themeColor", "reason": "…", "design_md": "N-03" }],
+  "D-COLOR": [{ "path": "web/src/app/layout.tsx", "line_contains": "themeColor", "reason": "…", "design_md": "X-03" }],
   "D-PRIO":  [{ "path": "web/src/components/console/queue.tsx", "reason": "Bộ lọc theo mức ưu tiên" }]
 }
 ```
 
-Mỗi dòng phải có `reason` và (trừ `D-PRIO`) mã mục ngoại lệ `N-NN` trong `DESIGN.md`; dòng thiếu lý do làm bộ kiểm đỏ. `D-PRIO`
+Mỗi dòng phải có `reason` và (trừ `D-PRIO`) mã mục ngoại lệ `X-NN` trong mục "Ngoại lệ" của `DESIGN.md` (tiền tố `X`, để không lẫn với `N-NN` của mục "Chưa chốt"); dòng thiếu lý do làm bộ kiểm đỏ. `D-PRIO`
 liệt kê **tệp được phép** dùng token mức ưu tiên (thành phần nhãn mức, ghim, dòng sự vụ, chú giải, bộ lọc mức).
 
 ### 3.3 Phép đo khác biệt màu (SC-003)

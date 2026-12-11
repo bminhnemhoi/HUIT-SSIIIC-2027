@@ -13,10 +13,10 @@ Cả ba chạy bằng Node có sẵn (không thêm trình chạy kiểm thử m�
 | Mã luật | Bắt | AC |
 |---|---|---|
 | D-COLOR | `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `oklch(` trong mã; lớp màu của bảng màu mặc định Tailwind (`text-white`, `bg-black`, `text-red-500`, …); lớp màu dạng giá trị tùy ý `text-[…]`, `bg-[…]` chứa màu | AC-F41-07 |
-| D-SPACE | Tiện ích khoảng cách dạng giá trị tùy ý (`p*-[…]`, `m*-[…]`, `gap*-[…]`, `space-*-[…]`, `inset*-[…]`, `top/left/right/bottom-[…]`) có giá trị không thuộc 4, 8, 12, 16, 24, 32 px | AC-F41-07 |
+| D-SPACE | Tiện ích khoảng cách dạng giá trị tùy ý (`p*-[…]`, `m*-[…]`, `gap*-[…]`, `space-*-[…]`, `inset*-[…]`, `top/left/right/bottom-[…]`) có giá trị không thuộc 4, 8, 12, 16, 24, 32 px. Chỉ bắt giá trị tùy ý; không bắt tiện ích chuẩn của Tailwind, kể cả bậc 0,5, 1,5, 2,5 (`py-1.5`, `gap-1.5`, `px-2.5`) | AC-F41-07 |
 | D-TYPE | Cỡ chữ dạng giá trị tùy ý `text-[<số>(px\|rem)]` | AC-F41-07 |
 | D-RADIUS | Bo góc, độ dày viền và vòng dạng giá trị tùy ý (`rounded-[…]`, `border-[…px]`, `ring-[…px]`) | AC-F41-07 |
-| D-TITLE | Thuộc tính `title=` trên phần tử JSX viết thường (phần tử HTML, SVG) | AC-F41-14 |
+| D-TITLE | Thuộc tính `title=` trên phần tử JSX viết thường (phần tử HTML, SVG). Không bắt `<title>` con của `<svg>` (cách đặt tên truy cập cho hình SVG; atlas cần) | AC-F41-14 |
 | D-MOTION | `transition-all`, `transition: all`, `transition-[width\|height\|margin\|top\|left…]`, thời lượng `duration-<số>` hay `ease-[…]` viết thẳng ngoài token | AC-F41-26 |
 | D-PRIO | Tiện ích dùng token `p1`, `p2`, `p3`, `review` (kể cả `-ink`, `-soft`, `/độ mờ`) trong tệp không thuộc danh sách `D-PRIO` của `design-allowlist.json` | AC-F41-13 |
 
@@ -47,7 +47,7 @@ không đạt.
 | Mọi token trong `tokens.json` có một dòng trong bảng token của `DESIGN.md` (tên, giá trị sáng, tối, tỉ lệ tương phản, chỗ dùng) và ngược lại | AC-F41-08 |
 | Giá trị trong `DESIGN.md` trùng giá trị trong `tokens.json` | AC-F41-08 |
 | Bảng tương phản trong `DESIGN.md` trùng kết quả của `check-contrast.mjs` | AC-F41-08 |
-| Mỗi mục "Hướng đã chốt" (`H-NN`) có người chốt và ngày; mỗi mục "Chưa chốt" (`N-NN`) có người quyết; không token nào có `decision` là `N-NN` | AC-F41-09 |
+| Mỗi mục "Hướng đã chốt" (`H-NN`) có người chốt và ngày; mỗi mục "Chưa chốt" (`N-NN`) có người quyết; không token nào có `decision` là `N-NN`; mục "Ngoại lệ" dùng tiền tố `X-NN`, không lẫn với `N-NN` | AC-F41-09 |
 | Mọi giá trị liệt kê ở data-model.md mục 1 có token tương ứng | AC-F41-08, AC-F41-12 |
 
 **Mã thoát**: 0 khi khớp; 1 khi lệch, in từng chỗ lệch.

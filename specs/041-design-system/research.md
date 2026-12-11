@@ -37,8 +37,8 @@ cho từng vi phạm, mã thoát khác 0 khi có lỗi; chạy trong CI cạnh `
 | Mã | Bắt gì | Ngoại lệ |
 |---|---|---|
 | D-COLOR | `#rgb`, `#rrggbb`, `rgb(`, `hsl(`, `oklch(` ngoài `tokens.json`, `tokens.css`, `tokens.ts` | Danh sách `design-allowlist.json`, mỗi dòng có lý do và được ghi trong `DESIGN.md` |
-| D-SPACE | Tiện ích Tailwind dạng giá trị tùy ý cho khoảng cách (`p-[13px]`, `gap-[7px]`, `m*-[…]`) không thuộc 4, 8, 12, 16, 24, 32 | Như trên |
-| D-TITLE | Thuộc tính JSX `title=` trên phần tử HTML; thẻ `<title>` trong SVG nhúng | Prop `title` của thành phần tự viết không đi xuống DOM (kiểm bằng tên thành phần trong danh sách) |
+| D-SPACE | Tiện ích Tailwind dạng giá trị tùy ý cho khoảng cách (`p-[13px]`, `gap-[7px]`, `m*-[…]`) không thuộc 4, 8, 12, 16, 24, 32. Chỉ bắt giá trị tùy ý: bậc chuẩn của Tailwind, kể cả 0,5, 1,5, 2,5, được phép | Như trên |
+| D-TITLE | Thuộc tính JSX `title=` trên phần tử HTML. Không bắt `<title>` con của `<svg>`: đó là cách đặt tên truy cập cho hình SVG, đúng thứ atlas cần | Prop `title` của thành phần tự viết không đi xuống DOM (kiểm bằng tên thành phần trong danh sách) |
 | D-MOTION | `transition-all`, `transition: all`, chuyển động `width`, `height`, `margin`, `top`, `left`; thời lượng hoặc đường cong viết thẳng | Như trên |
 | D-PRIO | Tiện ích dùng token `p1`, `p2`, `p3`, `review` ngoài các tệp hiển thị mức ưu tiên | Danh sách tệp được phép trong `design-allowlist.json` |
 
