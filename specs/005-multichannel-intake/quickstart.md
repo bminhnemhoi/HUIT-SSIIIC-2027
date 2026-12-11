@@ -102,3 +102,28 @@ bật lưu nhật ký. Mô hình giả ngủ 1,15 giây mỗi lần gọi theo b
 Nhật ký giữ đủ 50 bản ghi nhận tin và còn hợp lệ. 27 bản ghi xử lý giữ đúng thứ tự nhận và không trùng.
 **SC-004 chưa đạt.** 23 tin đang chờ xử lý mất khỏi hàng đợi khi tiến trình dừng. Ca đo được đánh dấu
 `xfail(strict=False)` với lý do `chờ T021 hàng đợi bền`. Điểm nghẽn này cần đo lại sau T021.
+
+### T046 · Đo SC-005 trên bộ nối bot với máy chủ giả lập
+
+[Đã đo: 2026-12-11, Windows 10 Pro 64-bit, Intel Core i5-12500H, RAM 16 GB, Python 3.12.16, lệnh bên dưới]
+
+```bash
+uv run pytest -q -s tests/test_channel_bot.py -k sc005
+```
+
+Chạy trong `backend/`, commit kiểm thử `4d8f0c5` ở PR #106. Máy chủ bot giả lập trả JSON cùng hình dạng Bot API;
+đồng hồ giả nên 10 phút mất mạng không phải chờ thật. Mỗi lần: 2 tin trước khi ngắt, ngắt 10 phút, 5 tin đến trong
+lúc ngắt, khởi động lại bộ nối (con trỏ đọc lại từ tệp) rồi lấy tiếp với chờ lùi 1, 2, 4 … 60 giây.
+
+| Chỉ số | Kết quả |
+|---|---:|
+| Số lần ngắt mạng 10 phút | 3 |
+| Tin gửi / tin đã lưu | 21 / 21 |
+| Thiếu / trùng | 0 / 0 |
+| Mã phiếu trả lời | 21, mỗi tin một lần |
+| Thời gian bắt lại sau khi có mạng (đồng hồ giả) | 3 / 3 / 3 giây |
+| Thời gian xử lý thật mỗi lần (không tính chờ) | 4 / 3 / 4 ms |
+
+**SC-005 đạt trên bản giả lập.** Thời gian bắt lại 3 giây là do lịch chờ lùi khớp với mốc 10 phút
+(1+2+4+8+16+32 + 9×60 = 603 giây); trường hợp xấu nhất là 60 giây, kiểm thử chặn mức này. Chưa đo với
+Bot API thật qua mạng di động.
