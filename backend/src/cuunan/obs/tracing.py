@@ -43,6 +43,17 @@ _ALLOWED_KEYS = frozenset(
         "cuunan.lock_wait_ms",
         "cuunan.scenario_time",
         "error.type",
+        # F25 T010, T011: đoạn Tra bộ đệm và Gọi mô hình (data-model.md mục 2).
+        "cuunan.source",
+        "cuunan.escalated",
+        "cuunan.inner_retries",
+        "cuunan.cost_status",
+        "cuunan.price_as_of",
+        "gen_ai.system",
+        "gen_ai.request.model",
+        "gen_ai.usage.input_tokens",
+        "gen_ai.usage.output_tokens",
+        "gen_ai.usage.cost",
     }
 )
 _PRIVATE_TEXT = re.compile(

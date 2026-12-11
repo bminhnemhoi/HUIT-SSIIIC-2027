@@ -29,6 +29,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+from cuunan.obs.usage import report_usage
 
 log = logging.getLogger(__name__)
 
@@ -146,7 +147,11 @@ class OllamaClient:
         try:
             resp = httpx.post(f"{self._url}/api/chat", json=body, timeout=self._timeout)
             resp.raise_for_status()
-            return LlmFields.model_validate_json(resp.json()["message"]["content"])
+            data = resp.json()
+            fields = LlmFields.model_validate_json(data["message"]["content"])
+            # F25 T011: số token của Ollama /api/chat không stream (research R5).
+            report_usage(data.get("prompt_eval_count"), data.get("eval_count"))
+            return fields
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise LlmError(f"ollama: {exc}") from exc
 
@@ -185,6 +190,8 @@ class AnthropicClient:
         if resp.stop_reason == "refusal" or resp.parsed_output is None:
             # Không dùng fallback mô hình phía máy chủ: phương án dự phòng của hệ thống là bộ quy tắc.
             raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})")
+        usage = getattr(resp, "usage", None)
+        report_usage(getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))  # F25 T011
         return resp.parsed_output
 
 
