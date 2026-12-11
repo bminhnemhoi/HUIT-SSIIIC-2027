@@ -239,4 +239,6 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 | Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn; bộ `thanglequoc` có đa giác cấp tỉnh và hai quần đảo không (phương án B của R-11); đường biên giới quốc gia, Hoàng Sa, Trường Sa thể hiện đúng Luật Đo đạc và bản đồ 2018 | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
 | F26: cách đưa bước xác thực lại của AC-F26-16 vào `ConfirmAction` (trong `onConfirm` hay thêm prop) | Chủ F26 | Contract `ConfirmAction`; T052, T053 |
 | F35: xác nhận dải "DIỄN TẬP" và nguồn `drill` là phần `[GĐ2+]` của F41 | Chủ F35 | `StatusBand`, token `source-drill` |
+| F27: GĐ1 có thêm job Playwright vào CI không, hay kiểm thử e2e của F41 chạy tay trên laptop demo ở OFFLINE (báo cáo 0 bỏ qua đính kèm PR) | Chủ F27 (Hiếu Nguyễn) | Cổng tự động cho khoảng 20 AC; hiện chạy tay |
+| Chỗ đặt kiểm thử đơn vị web: `web/test/` (chạy bởi `pnpm test`) hay `web/scripts/` (chạy bởi `node --test scripts/`), và bộ kiểm spec nhận đường dẫn nào trong ma trận | Minh | Cột Kiểm thử của ma trận; T022 |
 | Ngưỡng khác biệt màu 15 có giữ không | Tiến | Độ chặt của SC-003. **Đã trả lời**: giữ 15, riêng cặp P1–P2 là 10 kèm hình dạng và chữ; T013 đo lại bằng culori, cặp trượt ghi mục `H-NN` (Tiến, chủ spec, 11/12) |

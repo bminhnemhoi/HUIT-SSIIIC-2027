@@ -44,6 +44,7 @@ Mong đợi sau khi xong các việc GĐ1:
 
 - Mọi kiểm thử trong ma trận AC → kiểm thử của tasks.md xanh.
 - `pnpm design:check` mã thoát 0 với đủ bảy luật.
+- Kiểm thử đầu–cuối chạy tay trên laptop demo ở OFFLINE; báo cáo Playwright có 0 bỏ qua, đính kèm PR (CI chưa chạy Playwright).
 - Kiểm thử đã có vẫn xanh: `web/e2e/smoke.spec.ts`, `backend/tests/test_replay.py::test_s1_scenario_safety_bar`.
 
 ## 2. Kiểm hiện trạng trước khi làm (trong `web/src/`)

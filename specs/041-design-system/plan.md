@@ -48,8 +48,16 @@ cho quét trợ năng trang mẫu. Mới (nhóm tùy chọn `atlas-build` của 
 **Kiểm thử (Testing)**: `node --test` cho `web/scripts/build-tokens.test.mjs`, `check-design.test.mjs`, `check-contrast.test.mjs`,
 `check-design-doc.test.mjs` (đều mới); Playwright `web/e2e/design-priority.spec.ts`, `design-a11y.spec.ts`,
 `design-theme.spec.ts`, `design-print.spec.ts`, `design-honesty.spec.ts`, `design-gallery.spec.ts`, `design-offline.spec.ts`,
-`atlas.spec.ts` (đều mới); pytest `backend/tests/test_atlas_build.py` (mới); hồi quy
-`web/e2e/smoke.spec.ts`. Không cần ca promptfoo vì F41 không dùng LLM
+`atlas.spec.ts` (đều mới; cách chạy và bằng chứng ở đoạn dưới); pytest `backend/tests/test_atlas_build.py` (mới); hồi quy
+`web/e2e/smoke.spec.ts`. Không cần ca promptfoo vì F41 không dùng LLM.
+
+Kiểm thử đầu–cuối của F41 chạy tay trên laptop demo ở OFFLINE; bằng chứng là báo cáo Playwright có 0 bỏ qua, đính kèm PR. Lý do: job
+`web` của CI (#47) chỉ chạy `pnpm lint`, `typecheck`, `test` và `build`, không có Playwright, và `web/e2e/smoke.spec.ts` còn
+`test.skip(!backendUp, …)`, nên một lần "bỏ qua" dễ bị đọc thành "xanh"; vì vậy DoD của mọi việc e2e ghi "0 bỏ qua". Việc nhờ chủ F27
+(Hiếu Nguyễn): thêm job e2e vào CI ở GĐ1 (research.md, "Câu hỏi chờ người khác trả lời"). Ảnh chuẩn của `toHaveScreenshot` gắn với hệ
+điều hành nên chụp trong container Linux, không chụp trên Windows. Kiểm thử đơn vị của script nằm ở `web/scripts/*.test.mjs` và chạy
+bằng `node --test scripts/` (T022), không nằm trong `pnpm test` (chạy `web/test/*.test.mjs` của #47); chỗ đặt thống nhất cho kiểm
+thử đơn vị web là việc nhờ Minh (cùng chỗ đó, vì bộ kiểm spec chỉ nhận đường dẫn `backend/tests/`, `web/e2e/` trong ma trận)
 
 **Nền tảng đích (Target Platform)**: laptop demo chạy OFFLINE (Windows, Linux; Chrome, Edge); VPS bản công khai (Linux, Docker
 Compose); điện thoại người dân cho trang công khai (320–430 điểm ảnh)
