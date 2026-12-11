@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
 from cuunan.comms.templates import TemplateError, render
@@ -47,6 +47,8 @@ from cuunan.domain.models import (
     Assignment,
     CAPAlert,
     CitizenMessage,
+    ClosureLayer,
+    ClosurePolygon,
     DecisionLogEntry,
     DispatchPlan,
     ExtractedRequest,
@@ -88,6 +90,9 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
+from cuunan.geo.closures import ClosureRejectedError, layer_from_flood_geojson
+from cuunan.geo.closures import add_closure as add_closure_to_layer
+from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
@@ -112,6 +117,8 @@ from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
 
 log = logging.getLogger(__name__)
+
+CLOSURE_LAYER_ID = "lop-chan"  # F23: lớp chặn đường của địa bàn (vùng ngập lưu sẵn cộng vùng do người vẽ)
 S = IncidentState
 _TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -323,6 +330,7 @@ class CommandCenter:
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
+        self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
@@ -1297,6 +1305,205 @@ class CommandCenter:
             )
             self._emit(inc)
             return card.model_dump(mode="json")
+
+    # ------------------------------------------------------------------ vùng chặn đường (F23 US4, routing-api mục 2–4)
+    def _closures_file(self) -> Path:
+        return self.settings.state_dir / "closures.jsonl"
+
+    def _load_closures(self) -> None:
+        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn, rồi phát lại tệp vùng do người vẽ (chỉ nối thêm, lý do đã che).
+
+        Tệp hỏng ở bất kỳ dòng nào thì không dùng vùng người vẽ nào (``closures_restored = False``, màn điều động báo
+        chưa khôi phục): lớp đang dùng chỉ là vùng ngập lưu sẵn, và ``closures_snapshot`` nói đúng lớp đó."""
+        now = self.now()
+        flood_path = self.settings.data_dir / "reference" / "flood_zones.geojson"
+        try:
+            fc = (
+                json.loads(flood_path.read_text(encoding="utf-8"))
+                if flood_path.is_file()
+                else {"features": []}
+            )
+            base = layer_from_flood_geojson(fc, CLOSURE_LAYER_ID, created_at=now)
+        except (ValueError, KeyError, TypeError):
+            log.exception("lớp vùng ngập không dựng được thành lớp chặn: %s", flood_path)
+            base = ClosureLayer.build(CLOSURE_LAYER_ID, [], created_at=now)
+        self.closures, self.closures_restored = base, True
+        path = self._closures_file()
+        if not path.is_file():
+            return
+        drawn: dict[str, ClosurePolygon] = {}
+        try:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                if rec["op"] == "THEM":
+                    poly = ClosurePolygon.model_validate(rec["polygon"])
+                    drawn[poly.closure_id] = poly
+                elif rec["op"] == "GO":
+                    drawn.pop(rec["closure_id"])
+                else:
+                    raise ValueError(f"thao tác lạ {rec['op']!r}")
+            layer = ClosureLayer.build(
+                CLOSURE_LAYER_ID,
+                [*base.polygons, *drawn.values()],
+                flood_source_version=base.flood_source_version,
+                created_at=now,
+            )
+        except (ValueError, KeyError, TypeError):
+            log.exception("không khôi phục được vùng chặn do người vẽ từ %s", path)
+            self.closures_restored = False
+            return
+        self.closures = layer
+
+    def _persist_closure(self, record: dict[str, Any]) -> None:
+        path = self._closures_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            fh.flush()
+
+    def _flag_pending_plans(self) -> list[str]:
+        flagged: list[str] = []
+        for plan_id, plan in list(self.store.plans.items()):
+            if plan.status == "DE_XUAT":
+                self.store.plans[plan_id] = plan.model_copy(update={"closures_changed": True})
+                flagged.append(plan_id)
+        return flagged
+
+    def _closures_changed(self, flagged: list[str], now: datetime) -> None:
+        self.store.emit(
+            "closures.changed",
+            now,
+            {"closures_snapshot": closures_snapshot(self.closures), "pending_plans_flagged": flagged},
+        )
+
+    def closures_view(self) -> dict[str, Any]:
+        """``GET /api/reference/closures``: GeoJSON, không có ``reason`` hay ``drawn_by``."""
+        layer = self.closures
+        return {
+            "type": "FeatureCollection",
+            "layer_id": layer.layer_id,
+            "content_hash": layer.content_hash,
+            "closures_snapshot": closures_snapshot(layer),
+            "restored": self.closures_restored,
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "closure_id": p.closure_id,
+                        "kind": p.kind,
+                        "source": p.source,
+                        "depth_class": p.depth_class,
+                        "captured_at": p.captured_at.isoformat() if p.captured_at else None,
+                        "label_vi": "Vùng chặn do người vẽ" if p.kind == "nguoi_ve" else "Vùng ngập lưu sẵn",
+                    },
+                    "geometry": {"type": "Polygon", "coordinates": [[list(v) for v in r] for r in p.rings]},
+                }
+                for p in layer.polygons
+            ],
+        }
+
+    def add_closure(self, ring: list[list[float]], reason: str, actor: Actor) -> dict[str, Any]:
+        """Người trực hoặc người chỉ huy thêm vùng chặn đường. Cùng đa giác đã có thì trả mã cũ, không ghi gì."""
+        with self.store.lock:
+            self._require_role("closure.edit", actor, None)
+            clean, _ = redact_phones(strip_invisible(reason).strip(), self.vault)
+            if not clean:
+                raise ClosureRejectedError("vùng chặn đường phải có lý do")
+            try:
+                points = [(float(x), float(y)) for x, y in ring]
+            except (TypeError, ValueError):
+                raise ClosureRejectedError("đa giác phải là danh sách cặp [kinh độ, vĩ độ]") from None
+            canon = json.dumps([[round(x, 6), round(y, 6)] for x, y in points], separators=(",", ":"))
+            closure_id = "cl-" + hashlib.sha256(canon.encode()).hexdigest()[:10]
+            if any(p.closure_id == closure_id for p in self.closures.polygons):
+                return {
+                    "created": False,
+                    "closure_id": closure_id,
+                    "closures_snapshot": closures_snapshot(self.closures),
+                    "pending_plans_flagged": [],
+                }
+            now = self.now()
+            try:
+                poly = ClosurePolygon(
+                    closure_id=closure_id,
+                    kind="nguoi_ve",
+                    rings=[points],
+                    source="nguoi_ve",
+                    captured_at=now,
+                    drawn_by=actor.actor_id,
+                    reason=clean,
+                )
+            except ValidationError as exc:
+                raise ClosureRejectedError(
+                    "; ".join(e["msg"].removeprefix("Value error, ") for e in exc.errors())
+                ) from None
+            layer = add_closure_to_layer(self.closures, poly, self.resolver.area, created_at=now)
+            self._persist_closure(
+                {"op": "THEM", "at": now.isoformat(), "polygon": poly.model_dump(mode="json")}
+            )
+            self.closures = layer
+            flagged = self._flag_pending_plans()
+            snap = closures_snapshot(layer)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CLOSURE:THEM",
+                payload={
+                    "closure_id": closure_id,
+                    "closures_snapshot": snap,
+                    "reason_hash": hashlib.sha256(clean.encode("utf-8")).hexdigest(),
+                    "vertices": len(points),
+                    "pending_plans_flagged": flagged,
+                },
+                at=now,
+            )
+            self._closures_changed(flagged, now)
+            return {
+                "created": True,
+                "closure_id": closure_id,
+                "closures_snapshot": snap,
+                "pending_plans_flagged": flagged,
+            }
+
+    def remove_closure(self, closure_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Gỡ vùng chặn do người vẽ. Vùng ngập lưu sẵn chỉ đổi khi thay lớp dữ liệu (409)."""
+        with self.store.lock:
+            self._require_role("closure.edit", actor, None)
+            target = next((p for p in self.closures.polygons if p.closure_id == closure_id), None)
+            if target is None:
+                raise NotFoundError(closure_id)
+            if target.kind != "nguoi_ve":
+                raise ValueError("vùng ngập lưu sẵn chỉ đổi khi thay lớp dữ liệu")
+            clean, _ = redact_phones(strip_invisible(reason).strip(), self.vault)
+            if not clean:
+                raise ClosureRejectedError("gỡ vùng chặn đường phải có lý do")
+            now = self.now()
+            layer = ClosureLayer.build(
+                self.closures.layer_id,
+                [p for p in self.closures.polygons if p.closure_id != closure_id],
+                flood_source_version=self.closures.flood_source_version,
+                created_at=now,
+            )
+            self._persist_closure({"op": "GO", "at": now.isoformat(), "closure_id": closure_id})
+            self.closures = layer
+            flagged = self._flag_pending_plans()
+            snap = closures_snapshot(layer)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CLOSURE:GO",
+                payload={
+                    "closure_id": closure_id,
+                    "closures_snapshot": snap,
+                    "reason_hash": hashlib.sha256(clean.encode("utf-8")).hexdigest(),
+                    "pending_plans_flagged": flagged,
+                },
+                at=now,
+            )
+            self._closures_changed(flagged, now)
+            return {"closure_id": closure_id, "closures_snapshot": snap, "pending_plans_flagged": flagged}
 
     def _human_move(
         self,
