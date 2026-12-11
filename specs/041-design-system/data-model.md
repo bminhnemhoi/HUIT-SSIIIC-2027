@@ -12,7 +12,7 @@ Clarifications), trừ chủ đề sáng đã có trong mã.
 | Hợp đồng | Giá trị | Nơi định nghĩa |
 |---|---|---|
 | Mức ưu tiên | `P1`, `CHO_NGUOI_DUYET`, `P2`, `P3` | F01 (`backend/src/cuunan/domain/`) |
-| Nguồn kết quả | `live`, `cached`, `rules` | F01 |
+| Nguồn kết quả | `live`, `cached`, `rules`; `drill` `[GĐ2+]` (F35, `ResultSource.DRILL`) | F01, F35 |
 | Chế độ vận hành | `ONLINE`, `DEGRADED`, `OFFLINE` | F19 |
 | Trạng thái hộ | `chua_ro`, `mat_lien_lac`, `o_lai_an_toan`, `da_so_tan`, `can_ho_tro`, `da_kiem_tra` | F38 (data-model mục 2.2) |
 | Lớp độ sâu | `duoi_0_5m`, `0_5_1m`, `1_2m`, `tren_2m` | F22 (`data/reference/flood_zones.geojson`), F40 dùng lại |
@@ -71,7 +71,7 @@ Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …)
 | Mức ưu tiên | `p1`, `p1-ink`, `p1-soft`, `review`, `review-ink`, `review-soft`, `p2`, `p2-ink`, `p2-soft`, `p3`, `p3-ink`, `p3-soft` | Có | Chỉ dùng trong thành phần hiển thị mức (AC-F41-13) |
 | Trạng thái chung | `danger`, `danger-ink`, `danger-soft`, `warning`, `warning-ink`, `warning-soft`, `success`, `success-ink`, `success-soft`, `info`, `info-ink`, `info-soft` | Một phần (`destructive`, `ok`, `ok-soft`) | Mới: tách lỗi, cảnh báo, luật chặn khỏi màu mức ưu tiên; `destructive` giữ làm tên khác của `danger` cho shadcn; `ok` đổi thành `success` |
 | Khẩn cấp | `emergency`, `emergency-foreground` | Không | Nút "Gọi 112" của trang công khai; không dùng màu P1 |
-| Nguồn kết quả | `source-live`, `source-cached`, `source-rules` | Không | Đi với kiểu viền riêng (đặc, liền, gạch) để đọc được ở thang xám |
+| Nguồn kết quả | `source-live`, `source-cached`, `source-rules`; `source-drill` `[GĐ2+]` | Không | Đi với kiểu viền riêng (đặc, liền, gạch) để đọc được ở thang xám; `source-drill` cho dải "DIỄN TẬP" và nguồn `drill` của F35 (`StatusBand`) |
 | Chế độ | `mode-online`, `mode-degraded`, `mode-offline` và `-foreground` | Không | Thanh trên |
 | Cấp độ rủi ro | `risk-1` … `risk-5` và `risk-<n>-ink` | Không | Theo tên màu QĐ 18/2021 Điều 4: xanh dương nhạt, vàng nhạt, da cam, đỏ, tím; cấp 0 không tô |
 | Điểm nguy cơ xã | `hazard-1` … `hazard-5` | Không | Một sắc độ, không xanh lá (spec F22 FR-002) |

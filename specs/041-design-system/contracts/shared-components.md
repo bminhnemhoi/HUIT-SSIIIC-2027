@@ -10,10 +10,11 @@ trạng thái (AC-F41-25).
 
 | Thành phần | Props | Hiển thị | Thay cho | AC |
 |---|---|---|---|---|
-| `SourceLabel` | `source: "live" \| "cached" \| "rules"` | Chữ nguồn + kiểu viền riêng (đặc, liền, gạch); `aria-label` "Nguồn kết quả: …"; gợi ý qua `Hint` | `SourceLabel` ở `web/src/components/console/marks.tsx:46-60` (bỏ `title=`) | AC-F41-22 |
-| `ModeBadge` | `mode: "ONLINE" \| "DEGRADED" \| "OFFLINE" \| "API_DOWN"`, `note?: string` | Chữ chế độ trên nền token `mode-*`; `note` là chữ phụ đứng cạnh chữ chế độ, ví dụ "không có mô hình đám mây" thành "ONLINE (không có mô hình đám mây)" (F19, FR-006); `API_DOWN` dùng token `danger` (không dùng `p1`) | đoạn nhãn chế độ ở `web/src/components/app-header.tsx:116-126` | AC-F41-22 |
+| `SourceLabel` | `source: ResultSource` (kiểu sinh từ OpenAPI của máy chủ, không viết lại thành union cố định; hiện có `live`, `cached`, `rules`) | Chữ nguồn + kiểu viền riêng (đặc, liền, gạch); `aria-label` "Nguồn kết quả: …"; gợi ý qua `Hint`; giá trị mới của `ResultSource` mà chưa có token thì bộ kiểm đồng bộ báo (data-model.md mục 1) | `SourceLabel` ở `web/src/components/console/marks.tsx:46-60` (bỏ `title=`) | AC-F41-22 |
+| `ModeBadge` | `mode: OperatingMode` (đúng ba giá trị của F19: `ONLINE`, `DEGRADED`, `OFFLINE`), `connection: "ok" \| "lost"`, `note?: string` | Chữ chế độ trên nền token `mode-*`; `note` là chữ phụ đứng cạnh chữ chế độ, ví dụ "không có mô hình đám mây" thành "ONLINE (không có mô hình đám mây)" (F19, FR-006); `connection` là trạng thái phía trình duyệt (không gọi được máy chủ), tách khỏi chế độ để F41 không thêm giá trị thứ tư vào chế độ của F19: `lost` hiện chữ "MẤT KẾT NỐI" dùng token `danger` (không dùng `p1`) | đoạn nhãn chế độ ở `web/src/components/app-header.tsx:116-126` | AC-F41-22 |
 | `SimulatedLabel` | `children?: ReactNode` (mặc định "mô phỏng") | Nhãn viền gạch, chữ nhỏ; luôn đứng cạnh dữ liệu tổng hợp hay kết nối giả lập | nhãn tự làm ở từng màn | AC-F41-22 |
 | `TargetLabel` | không có | Chữ "mục tiêu" đứng sau một con số chưa đo | nhãn `[Mục tiêu]` tự làm | AC-F41-22 |
+| `StatusBand` `[GĐ2+]` | `kind: "drill"`, `children?: ReactNode` | Dải "DIỄN TẬP" cố định đầu màn, màu token `source-drill` (riêng, không trùng `mode-*`, `p1`, `danger`), cho nguồn `drill` của F35 (`ResultSource.DRILL`). Chỗ giữ cho F35; xác nhận với chủ F35 | mới | AC-F41-22 |
 | `PrintMeta` | `anchor: { seq: number; headHash: string; anchoredAt: string }`, `printedAt?: Date` | Chỉ hiện khi in: neo nhật ký (số thứ tự, mã băm của bản ghi cuối chuỗi, thời điểm lấy neo) và, ở dòng riêng có nhãn, thời điểm in. `anchor` lấy từ dữ liệu báo cáo của F17 lúc TẠO báo cáo (AC-F17-16, FR-015), thành phần không tự đọc nhật ký lúc in; F41 chỉ lo hình thức | mới | AC-F41-21 |
 
 ## 2. Mức ưu tiên, trạng thái hộ, cấp độ rủi ro
@@ -42,7 +43,9 @@ trạng thái (AC-F41-25).
 | `trigger` | `ReactNode` | Phần tử mở hộp |
 | `entered` | `{ label: string; value: string }[]` (tùy chọn) | Chữ người dùng đã nhập ở form của tính năng chủ, hiện lại trong phần thân, ví dụ "Lý do: …" khi hạ P1 (POL-001). `ConfirmAction` không thay ô nhập: ô lý do và lời nhắc "Không ghi họ tên, số điện thoại" vẫn của F13 (AC-F13-01, AC-F13-09) |
 
-Hành vi: tiêu điểm đầu ở nút hủy; Esc là hủy, bấm ra ngoài không đóng hộp (như `ConfirmDialog` đã có); trả tiêu điểm về phần tử mở; tiêu đề nối với hộp bằng
+Bước xác thực lại ngay trước khi duyệt điều động có hiệu lực (F26, AC-F26-16, GĐ1) do tính năng chủ gọi bên trong `onConfirm`; lỗi xác thực hiện trong hộp như mọi lỗi khác. Cách nối vào `ConfirmAction` chờ chủ F26 (research.md, "Câu hỏi chờ người khác trả lời"); chưa thêm prop cho việc này.
+
+Hành vi: tiêu điểm đầu ở nút hủy; Esc là hủy, bấm ra ngoài không đóng hộp (như `ConfirmDialog` đã có); trả tiêu điểm về phần tử mở; hộp là chỗ người chịu trách nhiệm đọc hậu quả ở phía giao diện, không phải cổng an toàn: cổng chặn là Policy Guardian và `interrupt()` ở máy chủ (F18); tiêu đề nối với hộp bằng
 `aria-labelledby`, hậu quả bằng `aria-describedby` (AC-F41-23).
 
 ## 4. Trạng thái dữ liệu và gợi ý

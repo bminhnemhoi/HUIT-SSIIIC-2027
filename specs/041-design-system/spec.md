@@ -223,10 +223,14 @@ F14, F17; xem trang mẫu thành phần ở ba khung rộng.
 1. **AC-F41-22** — **Given** mọi màn nội bộ ở chế độ OFFLINE, **When** hiển thị, **Then** nhãn chế độ ở thanh trên ghi OFFLINE ở
    mọi đường dẫn (nhãn có chỗ cho chữ phụ của F19, ví dụ "ONLINE (không có mô hình đám mây)"); mỗi trường do máy sinh trong bảng bằng chứng có nhãn nguồn; dữ liệu tổng hợp và kết nối giả lập có nhãn "mô
    phỏng"; con số chưa đo có nhãn "mục tiêu"; và mọi nhãn đó đến từ cùng một bộ thành phần dùng chung.
-2. **AC-F41-23** — **Given** một hành động có hậu quả (duyệt điều động, hạ P1, bác bỏ, xuất báo cáo, gửi điểm danh, chốt danh
-   sách theo dõi), **When** người dùng bấm, **Then** hộp xác nhận có tiêu đề và nút chính dạng động từ cộng kết quả, phần thân nêu
-   hậu quả và người chịu trách nhiệm (với hành động bắt buộc có lý do như hạ P1, phần thân hiện lại lý do đã nhập, còn ô nhập lý do
-   do F13 dựng và không bị thay), tiêu điểm mặc định ở nút hủy, phím Esc hủy, và hành động phá hủy dùng nút đỏ có chữ.
+2. **AC-F41-23** — **Given** một hành động có hậu quả, tức mọi thao tác của người sinh một `ProposedAction` của F01 (`GIAO_NHIEM_VU`,
+   `DOI_MUC_UU_TIEN` khi hạ P1, `DAT_TRANG_THAI`, `XUAT_BAO_CAO`, `GUI_TIN_DAN`; thêm `LAM_MOI_DU_LIEU_DEMO` theo POL-011 và đổi chế
+   độ vận hành theo F19, POL-013, GĐ1, khi F01 nhận hai hành động này), **When** người dùng bấm, **Then** hộp xác nhận có tiêu
+   đề và nút chính dạng động từ cộng kết quả, phần thân nêu hậu quả và người chịu trách nhiệm (với hành động bắt buộc có lý do như
+   hạ P1, phần thân hiện lại lý do đã nhập, còn ô nhập lý do và lời nhắc "Không ghi họ tên, số điện thoại" do F13 dựng và không bị
+   thay), tiêu điểm mặc định ở nút hủy, phím Esc hủy, bấm ra ngoài không đóng hộp, và hành động phá hủy dùng nút đỏ có chữ. Danh sách
+   đi theo `ProposedAction`, không liệt kê tay ở đây; hộp xác nhận là chỗ người chịu trách nhiệm đọc hậu quả ở phía giao diện, không
+   thay cổng chặn ở máy chủ (xem bảng "Bất biến liên quan", dòng AG3).
 3. **AC-F41-24** — **Given** một danh sách, bảng hoặc biểu mẫu dùng chung, **When** dữ liệu đang tải, trống, lỗi hoặc có dữ liệu,
    **Then** có đủ bốn trạng thái: khung xương đúng kích thước hiện sau 150–200 ms và giữ ít nhất 300 ms, trạng thái trống có câu
    hướng dẫn, trạng thái lỗi có nút thử lại, vùng đang tải có thuộc tính bận; không có chỉ báo xoay toàn màn trừ lần khởi động
@@ -390,7 +394,8 @@ F41 không có hợp đồng dữ liệu nghiệp vụ (theo danh mục). Nó đ
 |---|---|---|---|
 | Vào | Mức ưu tiên của F01 | P1, P2, P3, `CHO_NGUOI_DUYET` | Mỗi giá trị có token màu, hình dạng, chữ; thiếu thì bộ kiểm báo |
 | Vào | Nguồn kết quả của F01 | `live`, `cached`, `rules` | Mỗi giá trị có kiểu nhãn riêng, phân biệt được ở thang xám |
-| Vào | Chế độ vận hành của F19 | ONLINE, DEGRADED, OFFLINE | Mỗi giá trị có kiểu nhãn riêng ở thanh trên |
+| Vào | Chế độ vận hành của F19 | ONLINE, DEGRADED, OFFLINE | Mỗi giá trị có kiểu nhãn riêng ở thanh trên; trạng thái kết nối tới máy chủ (ok, mất) là một trục riêng của trình duyệt, không phải giá trị thứ tư của chế độ |
+| Vào | Hành động đề xuất của F01 | `ProposedAction.action` | Mỗi giá trị do người bấm có hộp xác nhận (AC-F41-23); danh sách đi theo F01, không chép tay |
 | Vào | Trạng thái hộ của F38 | sáu trạng thái | Mỗi giá trị có token màu, biểu tượng, chữ |
 | Vào | Cấp độ rủi ro theo tỉnh của kịch bản (mới, tệp dữ liệu mô phỏng do F41 định nghĩa) | mã tỉnh, cấp 0–5, thời điểm, nguồn | Cấp 0 không tô; 1–5 theo thang của AC-F41-11; tỉnh thiếu dữ liệu để trống |
 | Vào | Điểm nguy cơ theo xã của F22 | điểm 0–1 | Thang một sắc độ riêng, không xanh lá, không trùng thang cấp độ rủi ro hay mức ưu tiên (theo spec F22) |
@@ -405,7 +410,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 
 | Mã | Cách F41 giữ | Kịch bản kiểm |
 |---|---|---|
-| AG3 | Hộp xác nhận dùng chung buộc nêu hậu quả và người chịu trách nhiệm trước mọi hành động có hậu quả | AC-F41-23 |
+| AG3 | Hộp xác nhận hỗ trợ phía giao diện: buộc nêu hậu quả và người chịu trách nhiệm trước mọi hành động có hậu quả. Cổng chặn vẫn là Policy Guardian và `interrupt()` ở máy chủ (F18); hộp xác nhận không phải cổng an toàn | AC-F41-23 |
 | AG7 | Phông chữ, biểu tượng, token và atlas tải từ máy; nhãn chế độ và nhãn nguồn là thành phần dùng chung có mặt ở mọi màn | AC-F41-03, AC-F41-22 |
 | AG8 | Nhãn "mô phỏng" và nhãn "mục tiêu" là thành phần dùng chung; atlas dùng dữ liệu kịch bản mang nhãn "mô phỏng" | AC-F41-22, AC-F41-30 |
 
@@ -422,7 +427,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 |---|---|---|---|---|
 | Chốt hoặc đổi một lựa chọn hình thức trong `DESIGN.md` | Người viết PR | Tiến duyệt PR | Bộ kiểm hình thức và kiểm đồng bộ trong CI | Lịch sử git và mục "Hướng đã chốt" |
 | Đổi chủ đề trên một máy | Người dùng | Không cần (chỉ ảnh hưởng máy đó) | — | Không ghi |
-| In báo cáo hoặc nhật ký | `chi_huy` | Theo F17, F02 | Theo F17, F02 | Theo F17, F02 |
+| In báo cáo hoặc nhật ký | Người đang xem (lệnh in của trình duyệt không gác được theo vai); bản chính thức đi qua bước xuất báo cáo của F17 và POL-006 | Theo F17, F02 | Theo F17, F02 | Theo F17, F02 |
 
 ## Hành vi theo chế độ vận hành
 
