@@ -194,8 +194,8 @@ thời gian đổi chủ đề; in thử màn báo cáo; mở trang công khai v
    (không có khung nền sáng nào trước đó); **When** mở trang công khai, **Then** chủ đề theo thiết lập sáng/tối của hệ điều hành,
    mặc định sáng, kể cả khi máy đã chọn chủ đề khác ở bàn trực (lựa chọn ở bàn trực không áp sang trang công khai).
 2. **AC-F41-19** — **Given** người dùng đổi chủ đề, **When** tải lại, **Then** lựa chọn được giữ trên máy; khi không đọc được bộ
-   nhớ trình duyệt thì dùng mặc định; việc đổi xong trong ≤ 200 ms `[Mục tiêu]` và bản đồ đổi màu lớp mà không tải lại dữ liệu
-   sự vụ.
+   nhớ trình duyệt thì dùng mặc định; màu của giao diện đổi xong trong ≤ 200 ms `[Mục tiêu]` (cách đo ở SC-006) và bản đồ đổi màu lớp mà
+   không tải lại dữ liệu sự vụ.
 3. **AC-F41-20** — **Given** hai chủ đề, **When** kiểm token nền, **Then** không nền lớn nào dùng đen tuyền hay trắng tuyền, và
    màu nhấn ở chủ đề tối có độ bão hòa thấp hơn ở chủ đề sáng.
 4. **AC-F41-21** — **Given** màn báo cáo tình hình hoặc nhật ký quyết định, **When** in, **Then** bản in nền trắng chữ mực ở cả
@@ -239,8 +239,7 @@ F14, F17; xem trang mẫu thành phần ở ba khung rộng.
    hướng dẫn, trạng thái lỗi có nút thử lại, vùng đang tải có thuộc tính bận; không có chỉ báo xoay toàn màn trừ lần khởi động
    đầu.
 4. **AC-F41-25** — **Given** trang mẫu thành phần (chỉ có ở bản phát triển và bản demo), **When** mở, **Then** mọi thành phần dùng
-   chung hiện ở mọi trạng thái và ở cả hai chủ đề, và ảnh chụp ở khung rộng 390, 768, 1440 điểm ảnh là đầu vào của kiểm hồi quy
-   hình ảnh.
+   chung hiện ở mọi trạng thái và ở cả hai chủ đề, và ảnh chụp ở khung rộng 390, 768, 1440 điểm ảnh khớp ảnh chuẩn đã commit.
 
 ---
 
@@ -269,7 +268,7 @@ với chuỗi dài nhất ở ba khung rộng.
 4. **AC-F41-26** — **Given** mã giao diện, **When** chạy bộ kiểm hình thức, **Then** chuyển động chỉ đổi vị trí và tỉ lệ, độ mờ,
    vùng cắt hoặc màu; không có chuyển động áp cho mọi thuộc tính, không động chiều rộng, chiều cao hay lề; mọi thời lượng và đường
    cong lấy từ token chuyển động.
-5. **AC-F41-27** — **Given** phông chữ đã nạp, **When** kiểm, **Then** có tối đa hai họ phông, cả hai đủ dấu tiếng Việt, và mọi
+5. **AC-F41-27** — **Given** phông chữ giao diện đã nạp (AC chỉ xét phông giao diện; phông glyph của nhãn nền bản đồ không tính), **When** kiểm, **Then** có tối đa hai họ phông, cả hai đủ dấu tiếng Việt, và mọi
    số liệu xếp cột hoặc thay đổi theo thời gian dùng chữ số đều.
 
 ---
@@ -467,8 +466,8 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - **SC-004**: 0 yêu cầu ra ngoài máy cục bộ khi mở lần lượt mọi màn nội bộ, trang công khai và atlas ở chế độ chặn mạng [Mục tiêu].
 - **SC-005**: 0 chuỗi bị cắt dấu hay tràn khung trong ảnh chụp trang mẫu thành phần và các màn S01, S05, S07, S09, S12, S13 ở ba
   khung rộng [Mục tiêu].
-- **SC-006**: Đổi chủ đề xong trong ≤ 200 ms trên laptop demo; 0 khung nền sáng trước khung tối đầu tiên khi mở bàn trực
-  [Mục tiêu].
+- **SC-006**: Đo trên laptop demo: màu của giao diện (DOM) đổi xong trong ≤ 200 ms tính từ lúc bấm nút đổi chủ đề; bản đồ phát sự
+  kiện `idle` (dựng xong, yên) trong ≤ 1 s; 0 khung nền sáng trước khung tối đầu tiên khi mở bàn trực [Mục tiêu].
 - **SC-007**: Atlas có 34 đơn vị cấp tỉnh và 2 quần đảo; tệp atlas ≤ 400 KB sau nén; dựng hai lần cho cùng mã kiểm [Mục tiêu].
 
 ## Phụ thuộc

@@ -94,7 +94,8 @@ grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l         
 
 | Phép đo | Kết quả | Máy, ngày |
 |---|---|---|
-| Thời gian đổi chủ đề (ca "toggle is fast and keeps incidents") | | |
+| Thời gian màu DOM đổi xong (ca "toggle is fast and keeps incidents") | | |
+| Thời gian bản đồ phát sự kiện `idle` sau khi đổi chủ đề | | |
 | Số khung nền sáng trước khung tối khi mở bàn trực | | |
 | Thời gian chạy `pnpm design:check` trên CI | | |
 

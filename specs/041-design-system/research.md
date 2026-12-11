@@ -242,6 +242,7 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 | Tên chủ đề tối: danh mục "sa bàn chỉ huy đêm lũ", spec "phòng trực đêm" | Chủ F41 (Tiến) quyết sau, phần thiết kế | Chữ trong `DESIGN.md`, `ThemeToggle`, spec |
 | Chủ đề mặc định của bàn trực: cột GĐ1 của danh mục ghi "chủ đề sáng", spec và phần Mô tả của danh mục đặt nền tối | Chủ F41 (Tiến) quyết sau, phần thiết kế | AC-F41-18, FR-009, T044 |
 | Chủ đề dùng cho buổi Chung kết 08/01/2027, sau khi chiếu thử bàn trực ở cả hai chủ đề trên máy chiếu ở buổi diễn tập 03–07/01 (mặc định tối làm khác mọi ảnh chụp, video demo và hồ sơ vòng loại #48; nền tối độ bão hòa thấp thường bạc màu trên máy chiếu hội trường); kết quả ghi vào runbook | Chủ F41 (Tiến) quyết sau, phần thiết kế | Chỉ chọn chủ đề đã có; không đổi cấu trúc |
+| F08: cung cấp bảng tên đơn vị hành chính (để script lấy tên dài nhất cho tệp chuỗi mẫu, T063) | Chủ F08 | `long-strings.ts`, T059, T063 |
 | F26: cách đưa bước xác thực lại của AC-F26-16 vào `ConfirmAction` (trong `onConfirm` hay thêm prop) | Chủ F26 | Contract `ConfirmAction`; T052, T053 |
 | F35: xác nhận dải "DIỄN TẬP" và nguồn `drill` là phần `[GĐ2+]` của F41 | Chủ F35 | `StatusBand`, token `source-drill` |
 | Thêm dòng "F41 — Hệ thiết kế" vào Phụ thuộc của F02, F12, F13, F14, F17, F19, F22, F26 (hiện chưa spec nào nhắc F41) | Chủ từng tính năng | Hai chiều phụ thuộc; chỗ chạm tệp T018, T028, T037, T047, T053 |

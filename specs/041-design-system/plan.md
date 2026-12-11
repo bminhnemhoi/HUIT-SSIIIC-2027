@@ -64,7 +64,7 @@ Compose); điện thoại người dân cho trang công khai (320–430 điểm 
 **Loại dự án (Project Type)**: ứng dụng web: thư mục `web/src/design/` và `web/src/components/design/` (mới) + script trong
 `web/scripts/` + script dựng atlas `data/tools/atlas/` (không đổi mã `backend/`)
 
-**Mục tiêu hiệu năng (Performance Goals)**: đổi chủ đề ≤ 200 ms trên laptop demo [Mục tiêu]; 0 khung nền sáng trước khung tối đầu tiên [Mục tiêu]; tệp atlas ≤ 400 KB sau nén [Mục tiêu]; bộ kiểm hình thức chạy xong toàn `web/src/` trong ≤ 5 giây trên CI [Mục tiêu]
+**Mục tiêu hiệu năng (Performance Goals)**: đổi chủ đề: màu DOM ≤ 200 ms, bản đồ `idle` ≤ 1 s trên laptop demo [Mục tiêu]; 0 khung nền sáng trước khung tối đầu tiên [Mục tiêu]; tệp atlas ≤ 400 KB sau nén [Mục tiêu]; bộ kiểm hình thức chạy xong toàn `web/src/` trong ≤ 5 giây trên CI [Mục tiêu]
 
 **Ràng buộc (Constraints)**: không phông, biểu tượng hay token nào tải từ Internet (AG7); nhãn trung thực là thành phần dùng
 chung (AG7, AG8); hộp xác nhận nêu hậu quả và người chịu trách nhiệm (AG3); lựa chọn hình thức chưa chốt không vào token (spec
