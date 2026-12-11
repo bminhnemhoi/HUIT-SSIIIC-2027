@@ -115,6 +115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Failed Intake */
+        get: operations["failed_intake_api_intake_failed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -564,6 +581,11 @@ export interface components {
          */
         CallbackResult: "xac_nhan" | "da_an_toan" | "chua_lien_lac_duoc" | "sai_thong_tin";
         /**
+         * Channel
+         * @enum {string}
+         */
+        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+        /**
          * DeviceLocationIn
          * @description Vị trí từ nút "Gửi vị trí của tôi". Nguồn luôn là ``device``, người gửi không chọn được.
          */
@@ -574,6 +596,23 @@ export interface components {
             lon: number;
             /** Accuracy M */
             accuracy_m?: number | null;
+        };
+        /** FailedIntakeOut */
+        FailedIntakeOut: {
+            /** Msg Id */
+            msg_id: string;
+            /** Status Vi */
+            status_vi: string;
+            channel: components["schemas"]["Channel"];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Text Redacted */
+            text_redacted: string;
+            /** Attempts */
+            attempts: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -866,6 +905,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    failed_intake_api_intake_failed_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedIntakeOut"][];
                 };
             };
             /** @description Validation Error */

@@ -23,6 +23,7 @@ from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep,
 from cuunan.api.schemas import (
     CallbackIn,
     CallIn,
+    FailedIntakeOut,
     LocationIn,
     MessageIn,
     PriorityIn,
@@ -287,6 +288,11 @@ def ticket(code: str, center: CenterDep) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ bàn trực xã
+@app.get("/api/intake/failed")
+def failed_intake(center: CenterDep, actor: ActorDep) -> list[FailedIntakeOut]:
+    return [FailedIntakeOut.model_validate(row) for row in center.failed_intake(actor)]
+
+
 @app.get("/api/incidents")
 def incidents(
     center: CenterDep,

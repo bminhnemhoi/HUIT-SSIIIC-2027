@@ -15,10 +15,11 @@ import secrets
 import threading
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
@@ -71,8 +72,9 @@ from cuunan.fusion import (
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.intake.models import TICKET_ALPHABET, IntakeReceipt
-from cuunan.intake.queue import IntakeItem, IntakeQueue
+from cuunan.intake.queue import IntakeFailure, IntakeItem, IntakeQueue
 from cuunan.ledger import DecisionLedger
+from cuunan.ledger.redact import redact_payload
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
@@ -82,6 +84,7 @@ from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
 
 log = logging.getLogger(__name__)
 S = IncidentState
+_MAX_INTAKE_ATTEMPTS = 3
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
     S.RECEIVED: "Đã nhận",
@@ -145,6 +148,10 @@ DEMO_RESET_FAILED_VI = (
 
 class DemoResetFailedError(RuntimeError):
     """Không cất được nhật ký nên không làm mới dữ liệu demo; không có gì thay đổi (API: 409)."""
+
+
+class IntakeProcessingFailedError(RuntimeError):
+    """Tin còn ở bàn trực để xử lý tay."""
 
 
 class IntakeSupersededError(ValueError):
@@ -420,7 +427,9 @@ class CommandCenter:
                 result = self._await_first_result((channel.value, idempotency_key))
                 if result is not None:
                     return result
-        return self._process_intake(item)
+        result = self._process_intake(item)
+        assert result is not None
+        return result
 
     def accept(
         self,
@@ -469,10 +478,13 @@ class CommandCenter:
     def run_once(self) -> IngestResult | None:
         """Lấy tin đến sớm nhất đang chờ và xử lý qua supervisor."""
         with self.store.lock:
-            item = self.intake_queue.pop()
+            item = self.intake_queue.pop(self.now())
             if item is None:
                 return None
-        return self._process_intake(item)
+            if item.attempts:
+                # Một lượt thử không được chặn các tin đã xếp hàng phía sau nó.
+                self._intake_deferred.add(item.turn)
+        return self._process_intake(item, queued=True)
 
     def _accept(
         self,
@@ -561,22 +573,35 @@ class CommandCenter:
         (self._intake_deferred if deferred else self._intake_pending).add(turn)
         return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
 
-    def _process_intake(self, item: IntakeItem) -> IngestResult:
+    def _process_intake(self, item: IntakeItem, *, queued: bool = False) -> IngestResult | None:
         msg_id, boot, turn, idem = item.msg_id, item.boot_id, item.turn, item.idem
         with self.store.lock:
             if self.store.boot_id != boot:
+                if queued:
+                    return None
                 raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
             graph, pending = self.intake_graph, self._intake_pending
-        thread = f"msg:{msg_id}"
+        config: RunnableConfig = {"configurable": {"thread_id": f"msg:{msg_id}"}}
+        retry_scheduled = False
         try:
-            # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
-            graph.invoke({"msg_id": msg_id}, {"configurable": {"thread_id": thread}})
+            # Tiếp tục từ checkpoint để một lỗi ở bước sau không chạy lại bước đã ghi.
+            saved = graph.get_state(config) if item.attempts else None
+            if saved is None or not saved.values:
+                graph.invoke({"msg_id": msg_id}, config)
+            elif saved.next == ("extract",):
+                graph.invoke(None, config)
             with self._intake_turn:
                 self._await_turn(turn, pending, boot)
                 if self.store.boot_id != boot:
                     raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
                 # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
-                out = graph.invoke(None, {"configurable": {"thread_id": thread}})
+                if saved is not None and saved.next == ("fuse",) and msg_id not in self._extracted:
+                    raise IntakeProcessingFailedError("không chạy lại bước gộp có thể đã ghi một phần")
+                out = (
+                    saved.values
+                    if saved is not None and saved.values and not saved.next
+                    else graph.invoke(None, config)
+                )
                 inc = self.incident(out["incident_id"])
                 result = IngestResult(
                     msg_id=msg_id,
@@ -589,11 +614,34 @@ class CommandCenter:
                 if idem is not None:
                     self.store.ingest_results[msg_id] = result
                 return result
+        except Exception as exc:
+            if not queued:
+                raise
+            with self._intake_turn:
+                if self.store.boot_id != boot:
+                    return None
+                attempts = item.attempts + 1
+                now = self.now()
+                if attempts < _MAX_INTAKE_ATTEMPTS:
+                    self.intake_queue.schedule_retry(replace(item, attempts=attempts), now)
+                    retry_scheduled = True
+                else:
+                    kind = type(exc).__name__
+                    self.ledger.append(
+                        actor_kind=ActorKind.SYSTEM,
+                        actor_id="cong-tiep-nhan",
+                        action="MSG:PROCESS_FAILED",
+                        payload={"msg_id": msg_id, "error_type": kind, "attempts": attempts},
+                        at=now,
+                    )
+                    self.intake_queue.failed[msg_id] = IntakeFailure(now, kind, attempts)
+            return None
         finally:
             with self._intake_turn:
                 # Lần đầu lỗi giữa chừng: gỡ khóa để lần gửi lại được xử lý như tin mới, không chờ mãi.
                 if (
-                    idem is not None
+                    not queued
+                    and idem is not None
                     and msg_id not in self.store.ingest_results
                     and self.store.idempotency.get(idem, ("",))[0] == msg_id
                 ):
@@ -601,7 +649,8 @@ class CommandCenter:
                 pending.discard(turn)
                 self._intake_deferred.discard(turn)
                 # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
-                self._extracted.pop(msg_id, None)
+                if not retry_scheduled:
+                    self._extracted.pop(msg_id, None)
                 self._intake_turn.notify_all()
 
     def _await_first_result(self, idem: tuple[str, str]) -> IngestResult | None:
@@ -615,6 +664,7 @@ class CommandCenter:
         def settled() -> bool:
             return (
                 first_id in self.store.ingest_results
+                or first_id in self.intake_queue.failed
                 or self.store.idempotency.get(idem, ("",))[0] != first_id
                 or self.store.boot_id != boot
             )
@@ -624,6 +674,8 @@ class CommandCenter:
                 raise TimeoutError(f"tin cùng khóa idempotency trên kênh {idem[0]} vẫn đang xử lý")
             if self.store.boot_id != boot:
                 raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+            if first_id in self.intake_queue.failed:
+                raise IntakeProcessingFailedError("tin cần xử lý tay")
             return self.store.ingest_results.get(first_id)
 
     def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
@@ -1515,7 +1567,12 @@ class CommandCenter:
         alerts: list[str] = []
         with self.store.lock:
             now = self.now()
-            intake_settled = not self._intake_pending and not self._intake_deferred
+            intake_settled = not (
+                self._intake_pending
+                or self._intake_deferred
+                or self.intake_queue.retries
+                or self.intake_queue.failed
+            )
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
@@ -1550,6 +1607,21 @@ class CommandCenter:
     def queue(self) -> list[dict[str, Any]]:
         with self.store.lock:
             return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+
+    def failed_intake(self, actor: Actor) -> list[dict[str, Any]]:
+        with self.store.lock:
+            self._require_role("incident.review", actor, None, "xem tin cần xử lý tay")
+            return [
+                {
+                    "msg_id": msg_id,
+                    "status_vi": "Cần xử lý tay",
+                    "channel": self.store.messages[msg_id].channel,
+                    "received_at": self.store.messages[msg_id].received_at,
+                    "text_redacted": redact_payload({"note": self.store.messages[msg_id].text})["note"],
+                    "attempts": failure.attempts,
+                }
+                for msg_id, failure in reversed(self.intake_queue.failed.items())
+            ]
 
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:

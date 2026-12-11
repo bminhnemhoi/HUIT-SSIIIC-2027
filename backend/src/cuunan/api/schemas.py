@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cuunan.domain.enums import CallbackResult, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
 from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.nlp.normalize import strip_invisible
+
+
+class FailedIntakeOut(BaseModel):
+    msg_id: str
+    status_vi: str
+    channel: Channel
+    received_at: datetime
+    text_redacted: str
+    attempts: int
 
 
 class DeviceLocationIn(BaseModel):
