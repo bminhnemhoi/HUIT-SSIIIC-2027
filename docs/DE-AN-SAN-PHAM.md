@@ -122,7 +122,7 @@ Lý do nằm ở bằng chứng chứ không ở sự thận trọng:
 
 - Trên DORA, tác tử AI tốt nhất chỉ đạt 53,74% so với 80,48% của lộ trình chuẩn. Khoảng cách lên tới khoảng 56% với chuỗi từ 11 bước [[16]](https://arxiv.org/html/2605.11633v2).
 - Thử nghiệm ngẫu nhiên của Corti cho thấy mô hình nhạy hơn điều phối viên nhưng không cải thiện kết quả, vì cảnh báo có độ chính xác thấp bị bỏ qua [[17]](https://pmc.ncbi.nlm.nih.gov/articles/PMC7788469).
-- Khi gợi ý sai, thiên lệch tự động hóa kéo độ chính xác của chuyên gia xuống 14 điểm phần trăm [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf).
+- Khi gợi ý sai, thiên lệch tự động hóa kéo độ chính xác của chuyên gia xuống 11,6 điểm phần trăm [[18]](https://www.medrxiv.org/content/10.1101/2025.08.23.25334280.full.pdf).
 
 Pháp luật đi cùng hướng. Luật AI 134/2025/QH15 không cho AI thay thế thẩm quyền quyết định trong cơ quan nhà nước và cấm cản trở cơ chế giám sát của con người [[10]](https://baolamdong.vn/nhung-noi-dung-dang-chu-y-cua-luat-tri-tue-nhan-tao-424169.html). Đạo luật AI của EU xếp hệ thống phân loại cuộc gọi khẩn cấp và ưu tiên điều động vào nhóm rủi ro cao [[19]](https://artificialintelligenceact.eu/annex/3/).
 
