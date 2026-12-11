@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from cuunan.obs import traced_node
+from cuunan.obs.flows import flow_node
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -109,6 +110,10 @@ def _need(value: str | None) -> str:
 
 
 def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+    def review_thread(state: ReviewState) -> str:
+        return f"review:{state['incident_id']}"
+
+    @flow_node("ask", "Hỏi người duyệt", review_thread, human=True)
     def ask(state: ReviewState) -> ReviewState:
         inc = center.incident(state["incident_id"])
         answer = interrupt(
@@ -121,6 +126,7 @@ def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
         )
         return {"incident_id": state["incident_id"], "resolution": answer}
 
+    @flow_node("apply", "Áp quyết định", review_thread, decision_key="resolution")
     def apply(state: ReviewState) -> ReviewState:
         center.apply_review(state["incident_id"], state.get("resolution") or {})
         return {"incident_id": state["incident_id"]}
@@ -135,6 +141,10 @@ def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
 
 
 def build_dispatch_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+    def dispatch_thread(state: DispatchState) -> str:
+        return state["thread"]
+
+    @flow_node("propose", "Đề xuất phương án", dispatch_thread)
     def propose(state: DispatchState) -> DispatchState:
         plan_id = center.step_propose(state["thread"])
         return {
@@ -143,10 +153,12 @@ def build_dispatch_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
             "has_assignments": bool(center.store.plans[plan_id].assignments),
         }
 
+    @flow_node("await_approval", "Chờ người chỉ huy duyệt", dispatch_thread, human=True)
     def await_approval(state: DispatchState) -> DispatchState:
         answer = interrupt({"kind": "dispatch_approval", "plan_id": state.get("plan_id")})
         return {"thread": state["thread"], "decision": answer}
 
+    @flow_node("apply", "Áp quyết định", dispatch_thread, decision_key="decision")
     def apply(state: DispatchState) -> DispatchState:
         center.apply_plan_decision(_need(state.get("plan_id")), state.get("decision") or {})
         return {"thread": state["thread"]}

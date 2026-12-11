@@ -14,7 +14,8 @@ import logging
 import secrets
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from time import perf_counter
@@ -931,9 +932,21 @@ class CommandCenter:
         if inc.incident_id in self._review_open:
             return
         self._review_open.add(inc.incident_id)
-        self.review_graph.invoke(
-            {"incident_id": inc.incident_id}, {"configurable": {"thread_id": f"review:{inc.incident_id}"}}
-        )
+        with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": inc.incident_id}):
+            self.review_graph.invoke(
+                {"incident_id": inc.incident_id}, {"configurable": {"thread_id": f"review:{inc.incident_id}"}}
+            )
+
+    @contextmanager
+    def _flow_root(self, name: str, **attrs: str | None) -> Iterator[Any]:
+        """F25 T013: gốc vết của một lượt chạy đồ thị duyệt hoặc điều động (data-model.md mục 1.2)."""
+        with self.tracing.span(name, root=True) as span:
+            set_attrs(
+                span,
+                **attrs,
+                **{"cuunan.mode": self.settings.mode.value, "cuunan.scenario_time": self.now().isoformat()},
+            )
+            yield span
 
     def pending_reviews(self) -> list[str]:
         with self.store.lock:
@@ -955,9 +968,10 @@ class CommandCenter:
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
-            self.review_graph.invoke(
-                Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
-            )
+            with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
+                self.review_graph.invoke(
+                    Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
+                )
             return incident_view(inc, detail=True)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
@@ -1158,7 +1172,11 @@ class CommandCenter:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             try:
-                out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
+                with self._flow_root("Điều động") as root:
+                    out = self.dispatch_graph.invoke(
+                        {"thread": thread}, {"configurable": {"thread_id": thread}}
+                    )
+                    set_attrs(root, **{"cuunan.plan_id": out.get("plan_id")})
             finally:
                 self._propose_requester.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
@@ -1306,9 +1324,10 @@ class CommandCenter:
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
-            self.dispatch_graph.invoke(
-                Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
-            )
+            with self._flow_root("Điều động", **{"cuunan.plan_id": plan_id}):
+                self.dispatch_graph.invoke(
+                    Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
+                )
             return plan_view(self.store.plans[plan_id])
 
     def apply_plan_decision(self, plan_id: str, payload: dict[str, Any]) -> None:
