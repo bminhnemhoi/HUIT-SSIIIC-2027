@@ -12,6 +12,8 @@
  */
 
 @theme inline {
+  /* Nút gọi 112: đỏ đậm cố định cả hai chế độ, chữ trắng tương phản 6.9:1 (F41 token emergency). */
+  --color-emergency: #a8231b;
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
   --font-display: "Lora", Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
