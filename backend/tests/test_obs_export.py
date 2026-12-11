@@ -42,12 +42,15 @@ class _Collector:
 
     def __init__(self, status: int = 200, hang: Event | None = None) -> None:
         paths: list[str] = []
+        header_names: set[str] = set()
         self.paths = paths
+        self.header_names = header_names
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 self.rfile.read(int(self.headers.get("Content-Length", "0")))
                 paths.append(self.path)
+                header_names.update(k.lower() for k in self.headers)
                 if hang is not None:
                     hang.wait(10)
                 self.send_response(status)
@@ -116,6 +119,22 @@ def test_local_collector_receives_traces_offline(settings):
         assert set(collector.paths) == {"/api/public/otel/v1/traces"}
         assert center.tracing.health()["state"] == TraceState.DANG_GUI
         assert center.tracing.health()["dropped_spans"] == 0
+    finally:
+        collector.close()
+
+
+def test_env_otlp_headers_never_sent(settings, monkeypatch):
+    # Khóa của collector khác đặt cho cả tiến trình không được gửi kèm tới đích của bàn trực.
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "x-khoa-khac=bi-mat-1")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_HEADERS", "x-khoa-vet=bi-mat-2")
+    collector = _Collector()
+    try:
+        center = _center(settings, collector.url, trace_headers=SecretStr("Authorization=Basic%20abc"))
+        _ingest_all(center)
+        center.tracing.shutdown()
+        assert collector.paths
+        assert "authorization" in collector.header_names
+        assert not collector.header_names & {"x-khoa-khac", "x-khoa-vet"}
     finally:
         collector.close()
 

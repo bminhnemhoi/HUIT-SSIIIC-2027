@@ -104,6 +104,42 @@ def _headers(settings: Settings) -> dict[str, str]:
     return headers
 
 
+# Header HTTP chuẩn mà bộ gửi OTLP và requests tự đặt; mọi header khác phải do CUUNAN_TRACE_HEADERS khai.
+_TRANSPORT_HEADERS = frozenset(
+    {
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-encoding",
+        "content-length",
+        "content-type",
+        "user-agent",
+    }
+)
+
+
+def _own_headers_session(own: dict[str, str]) -> Any:
+    """Phiên requests chỉ gửi header của bàn trực.
+
+    Bộ gửi OTLP gộp OTEL_EXPORTER_OTLP_HEADERS và OTEL_EXPORTER_OTLP_TRACES_HEADERS của cả tiến trình vào mỗi
+    lần gửi; khóa dành cho collector khác vì thế có thể đi tới đích của bàn trực. Phiên này bỏ mọi header không
+    nằm trong header chuẩn hay header bàn trực khai, ngay trước khi gửi.
+    """
+    from requests import Session
+
+    allowed = _TRANSPORT_HEADERS | {key.lower() for key in own}
+
+    class _OwnHeadersSession(Session):
+        def send(self, request: Any, **kwargs: Any) -> Any:
+            for key in [k for k in request.headers if k.lower() not in allowed]:
+                del request.headers[key]
+            return super().send(request, **kwargs)
+
+    session = _OwnHeadersSession()
+    session.trust_env = False
+    return session
+
+
 class Tracing:
     """Nguồn vết riêng của một bàn trực, không cài tracer toàn cục."""
 
@@ -132,16 +168,13 @@ class Tracing:
                 self.status = TraceStatus(TraceState.DANG_GUI, EndpointKind.MAY_CUC_BO)
             else:
                 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-                from requests import Session
 
                 assert target is not None
                 endpoint, kind = target
                 self.status = TraceStatus(TraceState.DANG_GUI, kind)
-                session = Session()
-                session.trust_env = False
-                transport = OTLPSpanExporter(
-                    endpoint=endpoint, headers=_headers(settings), timeout=2.0, session=session
-                )
+                own = _headers(settings)
+                session = _own_headers_session(own)
+                transport = OTLPSpanExporter(endpoint=endpoint, headers=own, timeout=2.0, session=session)
                 # T021: gửi nền theo lô qua rào chắn; lỗi gửi không bao giờ chạm tới luồng xử lý tin.
                 guarded = GuardedExporter(transport, self.status)
                 session.hooks["response"].append(guarded.record_response)
