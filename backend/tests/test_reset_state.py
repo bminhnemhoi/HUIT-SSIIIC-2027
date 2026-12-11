@@ -11,12 +11,14 @@ from pathlib import Path
 
 import pytest
 
+from cuunan.config import get_settings
 from cuunan.domain.enums import Channel
-from cuunan.replay import ReplayRunner, load_scenario
+from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
 from tests.test_center_flow import MSG_A
 
 NOW = datetime(2026, 12, 12, 7, 30, tzinfo=UTC)
+S1 = "S1-dong-dak-lak-2025-11"
 
 
 @pytest.fixture
@@ -66,7 +68,9 @@ def test_reset_archives_session_and_keeps_cache(persisted, capsys):
     assert str(archive) in capsys.readouterr().out
     # tệp phiên được CHUYỂN nguyên vẹn
     assert (archive / "ledger.jsonl").read_bytes() == before["ledger.jsonl"]
-    assert (archive / "ledger-archive" / "ledger-cu.jsonl").read_bytes() == before["ledger-archive/ledger-cu.jsonl"]
+    assert (archive / "ledger-archive" / "ledger-cu.jsonl").read_bytes() == before[
+        "ledger-archive/ledger-cu.jsonl"
+    ]
     sums = (archive / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     listed = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums}
     assert set(listed) == {"ledger.jsonl", "ledger-archive/ledger-cu.jsonl"}
@@ -108,15 +112,56 @@ def test_reset_records_broken_chain(persisted):
     assert _info(archive2)["kiem_chuoi"] == "dong_hong_2"
 
 
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 def test_replay_after_reset_starts_clean(persisted):
     from cuunan.ops.reset import archive_session
 
     s, _ = persisted
     archive_session(s.state_dir, now=NOW)
-    center = CommandCenter(s, use_configured_client=False)
+    # Máy chủ khởi động lại trên CÙNG thư mục trạng thái, với dữ liệu thật của kịch bản S1, chỉ bộ quy tắc
+    real = get_settings().model_copy(
+        update={
+            "state_dir": s.state_dir,
+            "persist_ledger": True,
+            "llm_provider": "none",
+            "llm_cache_path": s.llm_cache_path,
+        }
+    )
+    center = CommandCenter(real, use_configured_client=False)
     assert len(center.ledger) == 0
     assert center.ledger.verify()
-    status = ReplayRunner(center).run_sync(load_scenario(s.data_dir, "S1"), limit=10)
+    status = ReplayRunner(center).run_sync(load_scenario(real.data_dir, S1), limit=10)
     assert status.sent == 10
     assert not status.errors
     assert center.ledger.verify()
+
+
+RESET_SH = Path(__file__).resolve().parents[2] / "infra" / "offline" / "reset.sh"
+
+
+def test_module_entry_point_needs_confirmation(tmp_path):
+    """``python -m cuunan.ops.reset`` là lệnh mà reset.sh gọi trong vùng chứa api."""
+    import subprocess
+    import sys
+
+    (tmp_path / "ledger.jsonl").write_text("", encoding="utf-8")
+    r = subprocess.run(
+        [sys.executable, "-m", "cuunan.ops.reset", "--state-dir", str(tmp_path)],
+        capture_output=True,
+        check=False,
+        env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    assert r.returncode == 2
+    assert (tmp_path / "ledger.jsonl").exists()
+
+
+def test_reset_script_never_deletes():
+    """reset.sh chỉ dừng, chạy mô-đun và khởi động lại api: không xóa vùng lưu, không dọn ảnh; giữ LF để bash chạy được."""
+    raw = RESET_SH.read_bytes()
+    assert b"\r" not in raw
+    text = raw.decode("utf-8")
+    for banned in ("down -v", "volume rm", "prune", "rm -rf"):
+        assert banned not in text, banned
+    assert "python -m cuunan.ops.reset --state-dir /state --yes" in text
+    assert "--no-build --pull never" in text
+    assert "DAT-LAI" in text
