@@ -431,3 +431,40 @@ def test_online_cloud_call_never_sees_a_raw_phone(settings, raw):
     else:
         assert len(spy.seen) == 1
         assert center.store.messages[r.msg_id].contact_ref is not None
+
+
+@pytest.mark.parametrize("model", ["gemma4:31b-cloud", "deepseek-v4.1-flash:cloud", "glm-4.6:cloud"])
+def test_cloud_suffixed_local_model_treated_as_cloud(settings, monkeypatch, model):
+    """AC-F18-17 (F18 T032): Ollama trên chính máy này nhưng tên mô hình mang hậu tố đám mây là mô hình đám mây.
+
+    OFFLINE: không gửi gì, kết quả nhãn ``rules``. ONLINE: đi qua POL-003 như mọi mô hình đám mây; văn còn số dạng
+    cổng tiếp nhận không che bị chặn (``POLICY:CHAN``, không gửi), văn sạch được gửi đúng một lần với nhãn ``live``.
+    """
+    posts: list[str] = []
+
+    def fake_post(url, **kwargs):
+        posts.append(kwargs["json"]["messages"][-1]["content"])
+        return _OllamaReply()
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    client = OllamaClient("http://localhost:11434", model)
+    assert client.cloud is True
+
+    offline = CommandCenter(settings.model_copy(update={"mode": OperatingMode.OFFLINE}), client=client)
+    r = offline.ingest("Nhà thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", Channel.ZALO)
+    assert posts == []
+    assert _extract_source(offline, r.msg_id) == ResultSource.RULES.value
+
+    online = CommandCenter(settings.model_copy(update={"mode": OperatingMode.ONLINE}), client=client)
+    online.ingest("Nhà thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, gọi 0900/000/127", Channel.ZALO)
+    assert posts == []  # POL-003 chặn trước khi tới mạng
+    assert [e.payload["requested"] for e in online.ledger if e.action == "POLICY:CHAN"] == ["GOI_LLM_DAM_MAY"]
+    r = online.ingest("Nhà thôn Phú Thứ xã Hòa Đồng kẹt trên mái, nước lên nhanh", Channel.ZALO)
+    assert len(posts) == 1
+    assert _extract_source(online, r.msg_id) == ResultSource.LIVE.value
+
+
+def _extract_source(center: CommandCenter, msg_id: str) -> str:
+    return next(
+        e.payload["source"] for e in center.ledger if e.action == "EXTRACT" and e.payload["msg_id"] == msg_id
+    )
