@@ -6,7 +6,7 @@
 | `docker-compose.pilot.yml` | Postgres thí điểm GĐ1 (profile `pilot`), tệp riêng vì đòi `CUUNAN_DB_PASSWORD` |
 | `offline/demo.env` | Cấu hình gói demo ngoại tuyến, không bí mật: OFFLINE, Ollama trong vùng chứa, `COMPOSE_PROFILES=web,ollama` |
 | `../backend/Dockerfile` | Ảnh API: Python 3.12 + uv, chạy bằng người dùng không phải root, có healthcheck |
-| `db/Dockerfile` | PostgreSQL 17 + PostGIS 3.5 + pgvector |
+| `db/Dockerfile` | PostgreSQL 17 + pgvector (ảnh `pgvector/pgvector:pg17`) + PostGIS 3 từ kho PGDG |
 | `db/require-password.sh` | Chặn CSDL thí điểm khởi động khi chưa đặt mật khẩu, rồi chuyển cho entrypoint gốc của postgres |
 | `db/schema.sql` | Lược đồ CSDL giai đoạn thí điểm, khớp `backend/src/cuunan/domain/` |
 

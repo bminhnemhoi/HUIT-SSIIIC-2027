@@ -97,6 +97,52 @@ def test_gps_inside_and_outside_the_area(resolver):
     assert (far.resolution, far.in_area, far.uncertainty_m) == (R.TOA_DO, False, 50)
 
 
+def test_old_names_with_out_of_area_pin_asks_again():
+    """AC-F01-11 (F01 T013), đúng tin không dấu của tiêu chí: tên xã, huyện, tỉnh CŨ cộng một ghim.
+
+    Vùng là vùng dựng từ cấu hình mặc định (tỉnh Đắk Lắk mới), như ``CommandCenter`` dựng, không phải khung vẽ tay.
+    Ghim ở Hà Nội: vị trí ngoài địa bàn, không dùng được để điều đội, yêu cầu ghi thiếu ``location`` để hỏi lại
+    người dân, và ghim vẫn được giữ cho người trực xác minh. Ghim ở tâm xã Hòa Thịnh mới: trong địa bàn, dùng được.
+    Khóa hồi quy: hành vi có từ PR #46.
+    """
+    from cuunan.config import Settings
+    from cuunan.domain.enums import Hazard, ResultSource
+    from cuunan.domain.models import ExtractedRequest
+
+    s = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]  (không đọc .env của máy)
+    assert s.operating_provinces == ["Đắk Lắk"]
+    configured = AdminResolver(
+        s.operating_provinces, DATA / "reference" / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
+    )
+    text = "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ghim {}, {}"
+
+    def request(lat: float, lon: float) -> ExtractedRequest:
+        loc = locate(text.format(lat, lon), configured)
+        return ExtractedRequest(
+            report_id="m-ac-f01-11",
+            channel=Channel.ZALO,
+            received_at=T0,
+            hazards=[Hazard.NUOC_DANG],
+            location=loc,
+            extraction_confidence=0.7,
+            source=ResultSource.RULES,
+            model_version="t",
+        )
+
+    ha_noi = request(21.0285, 105.8542)
+    assert ha_noi.location is not None
+    assert (ha_noi.location.resolution, ha_noi.location.in_area) == (R.TOA_DO, False)
+    assert (ha_noi.location.lat, ha_noi.location.lon) == (21.0285, 105.8542)  # ghim giữ nguyên, không tự đoán
+    assert not ha_noi.location.usable
+    assert "location" in ha_noi.missing_fields
+
+    hoa_thinh = request(12.8896, 109.2570)
+    assert hoa_thinh.location is not None
+    assert (hoa_thinh.location.resolution, hoa_thinh.location.in_area) == (R.TOA_DO, True)
+    assert hoa_thinh.location.usable
+    assert "location" not in hoa_thinh.missing_fields
+
+
 @pytest.mark.parametrize(
     ("text", "res"),
     [

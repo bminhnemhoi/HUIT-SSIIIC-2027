@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from cuunan.domain.models import DecisionLogEntry
 
@@ -56,12 +56,43 @@ COLUMNS = ("seq", "at", "incident_id", "action", "idempotency_key", "prev_hash",
 _SELECT_ROWS = "SELECT seq, at, incident_id, action, idempotency_key, prev_hash, hash, entry_json FROM decision_log ORDER BY seq"
 
 
+class LedgerConflictError(RuntimeError):
+    """Kho dùng chung từ chối bản ghi vì một tiến trình khác vừa ghi số thứ tự này (F02 AC-F02-18, kho thí điểm).
+
+    Không phải lỗi toàn vẹn: ``DecisionLedger`` đọc lại các bản ghi mới từ kho rồi ghi lại ở số kế tiếp.
+    """
+
+
+class LedgerStore(Protocol):
+    """Giao diện kho lưu bền của ``DecisionLedger`` (F02 T043): kho một tệp SQLite hoặc kho thí điểm Postgres.
+
+    ``shared``: nhiều tiến trình cùng ghi (kho thí điểm). Khi đó ``insert`` có thể ném ``LedgerConflictError`` và kho có
+    thể chứa bản ghi do tiến trình khác ghi sau lần đọc trước.
+    """
+
+    shared: bool
+
+    def rows(self) -> list[tuple[Any, ...]]: ...
+
+    def lines(self) -> list[str]: ...
+
+    def is_empty(self) -> bool: ...
+
+    def insert(self, entry: DecisionLogEntry) -> None: ...
+
+    def first_column_mismatch(self) -> int | None: ...
+
+    def close(self) -> None: ...
+
+
 def is_store_path(path: Path) -> bool:
     return path.suffix in {".sqlite3", ".sqlite", ".db"}
 
 
 class SqliteLedgerStore:
     """Một kết nối, dùng dưới khóa của ``DecisionLedger`` (kể cả từ luồng của máy chủ web)."""
+
+    shared = False  # một tiến trình giữ tệp
 
     def __init__(self, path: Path, *, sync: SyncMode = "NORMAL") -> None:
         self.path = path

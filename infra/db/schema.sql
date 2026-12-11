@@ -1,6 +1,6 @@
 -- =============================================================================
 -- [Tên dự án] — lược đồ CSDL cho giai đoạn THÍ ĐIỂM (ADR-0005)
--- PostgreSQL 17 + PostGIS 3.5 + pgvector 0.8
+-- PostgreSQL 17 + PostGIS 3 + pgvector (ảnh infra/db/Dockerfile; đã chạy 11/12/2026 với 17.12, PostGIS 3.7.0, pgvector 1.0.0)
 --
 -- Bản demo 12/12 chạy bộ nhớ trong (backend/src/cuunan/store/memory.py). File này là HỢP ĐỒNG
 -- dữ liệu cho GĐ1/GĐ2, khớp với backend/src/cuunan/domain/ (Pydantic) và ERD mục 5.4 của bản mô tả.
@@ -333,13 +333,20 @@ CREATE TABLE audit_log (
   payload          jsonb NOT NULL DEFAULT '{}'::jsonb,
   ruleset_version  text NOT NULL,
   model_version    text,
+  approver_id      text,                           -- người chịu trách nhiệm quyết định (F02 D5)
+  inputs_hash      text,                           -- SHA-256 của đầu vào quyết định (F02 D4)
+  idempotency_key  text UNIQUE,                    -- khóa chống lặp của nút chạy lại được (F02 D12)
   prev_hash        char(64) NOT NULL,
   hash             char(64) NOT NULL UNIQUE,
+  -- Bản ghi đúng như đã băm (JSON của DecisionLogEntry), nguồn để kiểm chứng như kho SQLite (F02 T043): cột thời gian
+  -- timestamptz đọc lại theo múi giờ của phiên nên không tái dựng đúng chuỗi đã băm; các cột trên chỉ để truy vấn.
+  entry_json       text NOT NULL,
   CONSTRAINT audit_genesis CHECK (seq > 0 OR prev_hash = repeat('0', 64))
 );
 CREATE INDEX audit_log_incident_idx ON audit_log (incident_id, seq);
 
-CREATE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql
+  SET search_path = pg_catalog, public AS $$
 BEGIN
   RAISE EXCEPTION 'audit_log chỉ ghi thêm (bất biến I7): không được % ', TG_OP;
 END $$;
@@ -350,10 +357,16 @@ CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON audit_log
 
 -- Nối chuỗi: dòng mới phải nối đúng dòng trước (băm SHA-256 do ứng dụng tính trên JSON chuẩn hóa;
 -- DecisionLedger.verify() kiểm lại toàn chuỗi).
-CREATE FUNCTION audit_log_chain() RETURNS trigger LANGUAGE plpgsql AS $$
+-- F02 D11 (T042): khóa tư vấn theo giao dịch thay cho SELECT … FOR UPDATE. FOR UPDATE cần quyền UPDATE mà cuunan_app
+-- không có (mục 12), và không khóa được gì khi bảng còn rỗng. Khóa tư vấn xếp hàng mọi lần ghi tới khi giao dịch đang ghi
+-- kết thúc, nên hai phiên cùng đọc một đầu chuỗi không thể cùng nối vào đó (AC-F02-18). SECURITY DEFINER với search_path
+-- cố định và tên bảng đủ schema: chạy được dưới quyền tối thiểu mà không bị chiếm search_path.
+CREATE FUNCTION audit_log_chain() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public AS $$
 DECLARE last_seq bigint; last_hash char(64);
 BEGIN
-  SELECT seq, hash INTO last_seq, last_hash FROM audit_log ORDER BY seq DESC LIMIT 1 FOR UPDATE;
+  PERFORM pg_advisory_xact_lock(hashtext('cuunan.audit_log'));
+  SELECT seq, hash INTO last_seq, last_hash FROM cuunan.audit_log ORDER BY seq DESC LIMIT 1;
   IF last_seq IS NULL THEN
     IF NEW.seq <> 0 OR NEW.prev_hash <> repeat('0', 64) THEN
       RAISE EXCEPTION 'audit_log: dòng đầu phải là seq 0 nối với khối gốc';
@@ -390,12 +403,19 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_app') THEN CREATE ROLE cuunan_app NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_readonly') THEN CREATE ROLE cuunan_readonly NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_pii') THEN CREATE ROLE cuunan_pii NOLOGIN; END IF;
+  -- F02 D11 (T042): vai trò đăng nhập của ứng dụng, chỉ mang quyền của cuunan_app; không đặt mật khẩu ở đây. Người vận
+  -- hành đặt bằng ALTER ROLE cuunan_app_login PASSWORD … sau khi nạp lược đồ; compose và CI đăng nhập bằng vai trò này,
+  -- không bằng chủ sở hữu.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_app_login') THEN
+    CREATE ROLE cuunan_app_login LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT IN ROLE cuunan_app;
+  END IF;
 END $$;
 
 REVOKE ALL ON SCHEMA pii FROM PUBLIC;
 GRANT USAGE ON SCHEMA cuunan TO cuunan_app, cuunan_readonly;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cuunan TO cuunan_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM cuunan_app;      -- nhật ký: chỉ INSERT + SELECT
+REVOKE ALL ON FUNCTION audit_log_chain() FROM PUBLIC;               -- hàm trigger: chỉ trigger gọi
 GRANT SELECT ON ALL TABLES IN SCHEMA cuunan TO cuunan_readonly;
 GRANT USAGE ON SCHEMA pii TO cuunan_pii;
 GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;          -- ứng dụng chỉ giữ contact_ref

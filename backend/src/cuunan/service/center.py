@@ -59,6 +59,7 @@ from cuunan.domain.state_machine import (
     SYSTEM,
     Actor,
     TransitionError,
+    keep_p1_floor,
     p1_overdue,
     should_go_stale,
     transition,
@@ -103,7 +104,7 @@ from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
-from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
+from cuunan.triage import sort_key, triage
 
 log = logging.getLogger(__name__)
 S = IncidentState
@@ -240,7 +241,6 @@ def _actor_ref(actor: Actor | None) -> str | None:
 # đề nghị hạ mức của hệ thống đi qua cổng chính sách và bị POL-001 chặn (một dòng POLICY:CHAN); sự vụ giữ P1 và giữ
 # nguyên trạng thái, nên sự vụ ở TRIAGED vẫn nằm trong hàng chờ điều động. Chỉ người có vai trò, có lý do, qua POL-001
 # mới hạ được P1.
-P1_HOLD_VI = "hệ thống đề xuất hạ mức, chờ người quyết"
 
 # Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
 # P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
@@ -261,29 +261,6 @@ P1_WAITING_REVIEW_VI = (
     "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
     " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
 )
-
-
-def _hold_p1(old: TriageDecision, computed: TriageDecision) -> TriageDecision:
-    """Giữ mức P1 (và người đã quyết, nếu có); chỉ làm mới số liệu và ghi rõ hệ thống tính ra gì."""
-    shown = "chờ người duyệt" if computed.category == Priority.CHO_NGUOI_DUYET else computed.category.value
-    who = f", người trực đã quyết: {old.override_reason}" if old.decided_by == ActorKind.HUMAN else ""
-    note = (
-        f"P1 (giữ nguyên{who}): {P1_HOLD_VI}. Tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người"
-        " được hạ P1 (POL-001). Lần tính lại: "
-    )
-    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
-    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
-    return old.model_copy(
-        update={
-            "urgency": computed.urgency,
-            "credibility": computed.credibility,
-            "actionability": computed.actionability,
-            "criteria": computed.criteria,
-            "evidence_ids": computed.evidence_ids,
-            "rule_hits": list(dict.fromkeys([*life, *computed.rule_hits])),
-            "rationale_vi": (note + computed.rationale_vi)[:800],
-        }
-    )
 
 
 class CommandCenter:
@@ -673,7 +650,7 @@ class CommandCenter:
         if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
             # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
             self._block_system_downgrade(inc, computed)
-            decision = _hold_p1(old, computed)
+            decision, _ = keep_p1_floor(old, computed)
         elif old is not None and old.decided_by == ActorKind.HUMAN:
             if decision.category == Priority.P1 and old.category != Priority.P1:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."

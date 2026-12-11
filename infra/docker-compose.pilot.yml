@@ -1,4 +1,4 @@
-# [Tên dự án] — CSDL thí điểm (GĐ1): PostgreSQL 17 + PostGIS 3.5 + pgvector. Bản demo 12/12 KHÔNG dùng tệp này
+# [Tên dự án] — CSDL thí điểm (GĐ1): PostgreSQL 17 + PostGIS 3 + pgvector (infra/db/Dockerfile). Bản demo 12/12 KHÔNG dùng tệp này
 # (kho bộ nhớ trong, ADR-0005). Tách khỏi docker-compose.yml để lệnh demo mặc định không bao giờ đòi mật khẩu CSDL
 # (F27 AC-F27-04): compose nội suy cả tệp trước khi lọc profile, nên biến bắt buộc chỉ được nằm ở tệp người vận hành
 # chủ động thêm vào. Chạy từ thư mục gốc repo, sau khi đặt CUUNAN_DB_PASSWORD trong infra/.env (không commit):
