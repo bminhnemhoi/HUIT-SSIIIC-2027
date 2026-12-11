@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { API, blockExternal } from "./helpers";
 
@@ -19,6 +19,18 @@ test.beforeAll(async ({ request }) => {
 test.beforeEach(() => {
   test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua.`);
 });
+
+/** Mạng 3G giả lập theo mức "Fast 3G" của Chrome DevTools: trễ 562,5 ms, tải xuống 180 KB/s, tải lên 84 KB/s. */
+async function emulate3G(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 562.5,
+    downloadThroughput: 180_000,
+    uploadThroughput: 84_375,
+  });
+}
 
 const TEXT = "Kiểm thử vị trí: nước lên tới mái, 3 người kẹt ở thôn 2 xã Hòa Thịnh";
 
@@ -68,16 +80,19 @@ test.describe("mạng yếu (AC-F05-19)", () => {
   test("mạng rớt khi gửi: nội dung còn, Gửi lại mang cùng Idempotency-Key và chỉ tạo một tin", async ({ page }) => {
     await blockExternal(page);
     const keys: (string | undefined)[] = [];
-    let fail = true;
-    await page.route("**/api/messages", (route) => {
+    // Lần đầu: tin tới máy chủ và được ghi, nhưng phản hồi rớt trên đường về. Lần gửi lại phải nhận đúng phiếu cũ.
+    let firstTicket: string | undefined;
+    await page.route("**/api/messages", async (route) => {
       if (route.request().method() !== "POST") return route.continue();
       keys.push(route.request().headers()["idempotency-key"]);
-      if (fail) {
-        fail = false;
+      if (firstTicket === undefined) {
+        const response = await route.fetch();
+        firstTicket = ((await response.json()) as { ticket_code: string }).ticket_code;
         return route.abort("connectionreset");
       }
       return route.continue();
     });
+    await emulate3G(page);
     const t0 = Date.now();
     await page.goto("/gui-yeu-cau");
     await expect(page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
@@ -93,6 +108,27 @@ test.describe("mạng yếu (AC-F05-19)", () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
+    expect(firstTicket).toBeTruthy();
+    await expect(page.getByText(firstTicket as string, { exact: true })).toBeVisible();
+  });
+
+  test("trang người dân không nạp mã hay kiểu bản đồ của bàn trực", async ({ page }) => {
+    await blockExternal(page);
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await page.goto("/gui-yeu-cau");
+    await expect(page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
+    expect(urls.filter((url) => /maplibre|\/tiles\/|basemaps-assets/i.test(url))).toEqual([]);
+    const mapRules = await page.evaluate(() =>
+      Array.from(document.styleSheets).reduce((count, sheet) => {
+        try {
+          return count + Array.from(sheet.cssRules).filter((rule) => rule.cssText.startsWith(".maplibregl-map")).length;
+        } catch {
+          return count;
+        }
+      }, 0),
+    );
+    expect(mapRules, "tệp kiểu maplibre-gl.css không được nạp trên trang người dân").toBe(0);
   });
 
   test("tải lại trang vẫn còn bản nháp trong phiên", async ({ page }) => {

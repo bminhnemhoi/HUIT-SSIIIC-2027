@@ -1,5 +1,5 @@
 import { PhoneCallIcon } from "lucide-react";
-import { PublicProviders } from "@/components/providers";
+import { PublicProviders } from "@/components/public-providers";
 import { PRODUCT_NAME } from "@/lib/config";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
