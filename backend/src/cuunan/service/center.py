@@ -71,6 +71,7 @@ from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
+from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
 from cuunan.service.fields import FieldEditService
 from cuunan.service.views import incident_view, plan_view
@@ -277,6 +278,7 @@ class CommandCenter:
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
+        self.automation = AutomationControl(self)  # nút dừng tự động hóa (F13 US6)
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
@@ -508,7 +510,9 @@ class CommandCenter:
         msg = self.store.messages.get(msg_id)
         if msg is None:
             return {}
-        outcome = self.extraction.extract(msg)
+        # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
+        stopped = self.automation.stopped
+        outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
         self._extracted[msg_id] = outcome
         return {"source": outcome.request.source.value}
 
@@ -587,12 +591,19 @@ class CommandCenter:
 
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
+        if self.automation.stopped and inc.triage is not None and not is_stop_decision(inc.triage):
+            self._emit(
+                inc
+            )  # tự động hóa đang dừng: sự vụ đã có mức giữ nguyên mức, tin mới không xếp lại (F13 R7)
+            return
         inc.credibility, parts = credibility(inc)
         computed = triage(
             inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
         )
         decision, old = computed, inc.triage
-        if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
+        if self.automation.stopped:
+            decision = self.automation.stopped_decision(old, computed) or computed
+        elif old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
             # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
             self._block_system_downgrade(inc, computed)
             decision = _hold_p1(old, computed)
@@ -931,6 +942,19 @@ class CommandCenter:
             self._retriage(inc)
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
+    def return_escalated(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """AC-F13-24: người chỉ huy trả sự vụ ``ESCALATED`` về hàng chờ xã (``TRIAGED``), kèm lý do không rỗng."""
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            self._require_role("incident.escalation_return", actor, incident_id, "trả sự vụ về hàng chờ xã")
+            if not strip_invisible(reason).strip():
+                raise ValueError("phải ghi lý do khi trả sự vụ về hàng chờ xã")
+            if inc.state != S.ESCALATED:
+                raise ValueError("sự vụ không ở trạng thái đã đề nghị cấp trên hỗ trợ")
+            self._walk(inc, [S.TRIAGED], actor, reason)
+            self._emit(inc)
+            return incident_view(inc, detail=True)
+
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
         """Chạy solver và để kế hoạch ở DE_XUAT, hoặc KHONG_CO_LENH khi không giao được lệnh nào (C7).
@@ -940,6 +964,7 @@ class CommandCenter:
         with self.store.lock:
             if requested_by is not None:
                 self._require_role("plan.propose", requested_by)
+            self.automation.require_running()  # nút dừng: không sinh phương án mới (F13 AC-F13-21)
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             try:

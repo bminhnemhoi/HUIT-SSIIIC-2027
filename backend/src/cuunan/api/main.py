@@ -23,6 +23,7 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_fields import router as fields_router
+from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -107,6 +108,7 @@ class _ConfiguredCORS(CORSMiddleware):
 
 
 app.add_middleware(_ConfiguredCORS)
+app.include_router(human_override_router)
 
 
 @app.exception_handler(NotFoundError)

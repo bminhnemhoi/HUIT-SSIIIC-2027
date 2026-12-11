@@ -31,7 +31,7 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
     S.BLOCKED: frozenset({S.TRIAGED}),
     # Đề nghị cấp trên hỗ trợ không phải ngõ cụt: có đội xã rảnh thì vẫn đề xuất, người dân đã an
     # toàn thì người đóng sự vụ.
-    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED}),
+    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED, S.TRIAGED}),
     S.STALE: frozenset({S.TRIAGED, S.RESOLVED}),
     S.REJECTED: frozenset({S.TRIAGED}),
     S.RESOLVED: frozenset(),
@@ -77,6 +77,9 @@ def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> Non
         raise TransitionError("I4: chỉ người chỉ huy mới đề nghị cấp trên hỗ trợ; hệ thống chỉ cảnh báo")
     if incident.state == S.ESCALATED and to == S.RESOLVED and actor.kind != ActorKind.HUMAN:
         raise TransitionError("chỉ con người mới đóng sự vụ đã đề nghị cấp trên hỗ trợ")
+    # F13 AC-F13-24: trả về hàng chờ xã là quyết định của chính người đã đề nghị cấp trên (người chỉ huy).
+    if incident.state == S.ESCALATED and to == S.TRIAGED and not actor.is_commander:
+        raise TransitionError("chỉ người chỉ huy mới trả sự vụ đã đề nghị cấp trên hỗ trợ về hàng chờ xã")
 
 
 def transition(
