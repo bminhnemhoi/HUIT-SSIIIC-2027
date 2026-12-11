@@ -69,7 +69,19 @@ def _center(settings, llm: BrokenLlm) -> CommandCenter:
 
 
 def _items(center: CommandCenter) -> list[Any]:
-    return list(getattr(center.store, "needs_review", {}).values())
+    queue = getattr(center.store, "needs_review", {})
+    return list(queue.values() if hasattr(queue, "values") else queue)
+
+
+def _only_item(center: CommandCenter) -> Any:
+    items = _items(center)
+    assert len(items) == 1, f"hàng Cần người xem có {len(items)} mục, cần đúng 1"
+    return items[0]
+
+
+def _text(value: Any) -> str:
+    """Giá trị chuỗi của một trường, dù là chuỗi hay enum."""
+    return str(getattr(value, "value", value))
 
 
 @pending
@@ -80,9 +92,9 @@ def test_two_retries_then_needs_review(settings):
     center = _center(settings, llm)
     r = center.ingest(RELATIVE_P2, Channel.ZALO)
     assert llm.calls == 3
-    [item] = _items(center)
+    item = _only_item(center)
     assert item.attempts == 2
-    assert item.reason == "sai_cau_truc"
+    assert _text(item.reason) == "sai_cau_truc"
     assert item.incident_id == r.incident_id
     inc = center.incident(r.incident_id)
     assert inc.triage is not None
@@ -98,8 +110,8 @@ def test_p1_keeps_place_with_note(settings):
     center = _center(settings, llm)
     r = center.ingest(MSG_A, Channel.ZALO)
     assert llm.calls == 3
-    [item] = _items(center)
-    assert item.priority_at_flag == "P1"
+    item = _only_item(center)
+    assert _text(item.priority_at_flag) == "P1"
     inc = center.incident(r.incident_id)
     assert inc.triage is not None
     assert inc.triage.category == Priority.P1
@@ -116,5 +128,6 @@ def test_semantic_rejection_logged(settings):
     assert rejected, "không có bản ghi EXTRACT:LOAI"
     payload = rejected[0].payload
     assert {"msg_id", "reason", "attempt"} <= set(payload)
+    assert "0900000123" in MSG_A  # tin gốc có số điện thoại thật, nên kiểm tra bên dưới có nghĩa
     assert "Mỹ Xuân" not in str(payload)
     assert "0900000123" not in str(payload)
