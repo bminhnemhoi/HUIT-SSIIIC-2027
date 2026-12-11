@@ -76,6 +76,15 @@ class Settings(BaseSettings):
     escalate_below_confidence: float = Field(default=0.6, ge=0, le=1)
     llm_timeout_s: float = 60.0
 
+    # --- Cổng tiếp nhận (F05 T022): tin dài và tin dồn
+    intake_extract_max_chars: int = Field(
+        default=2000, ge=200
+    )  # trích xuất chỉ nhận chừng này ký tự đầu; bản lưu giữ nguyên
+    intake_flood_window_s: float = Field(default=60.0, gt=0)
+    intake_flood_max: int = Field(
+        default=10, ge=1
+    )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
+
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
     # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới

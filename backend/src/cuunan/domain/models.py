@@ -69,7 +69,9 @@ class RawMessage(Strict):
     msg_id: str = Field(default_factory=lambda: new_id("msg"))
     channel: Channel
     received_at: datetime
-    text: str = Field(min_length=1, max_length=4000)
+    text: str = Field(
+        min_length=1, max_length=20000
+    )  # tin dài lưu nguyên văn (F05 AC-F05-09); trích xuất chỉ nhận phần đầu
     sender_kind: SenderKind = SenderKind.KHONG_RO
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)

@@ -13,9 +13,10 @@ import json
 import logging
 import secrets
 import threading
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -304,6 +305,9 @@ class CommandCenter:
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self.intake_queue = IntakeQueue()
+        self._flood: dict[
+            str, deque[datetime]
+        ] = {}  # contact_ref -> giờ nhận các tin trong cửa sổ trượt (F05 T022)
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
@@ -523,6 +527,7 @@ class CommandCenter:
         )
         self.store.messages[msg.msg_id] = msg
         self.intake_queue.record(receipt)
+        self._flag_flood(msg)
         if idem is not None:
             self.store.idempotency[idem] = (msg.msg_id, body_sha)
         turn = next(self._intake_tickets)
@@ -615,6 +620,43 @@ class CommandCenter:
             )
 
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
+    def _flag_flood(self, msg: RawMessage) -> None:
+        """Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Chỉ GẮN CỜ: tin vẫn được lưu và đi qua đủ bộ quy tắc,
+        nên tin tính mạng của cùng số vẫn ra P1; cờ không bao giờ hạ mức ưu tiên hay bỏ tin."""
+        if msg.contact_ref is None:
+            return
+        window = timedelta(seconds=self.settings.intake_flood_window_s)
+        times = self._flood.setdefault(msg.contact_ref, deque())
+        while times and times[0] <= msg.received_at - window:
+            times.popleft()
+        times.append(msg.received_at)
+        if len(times) > self.settings.intake_flood_max:
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="cong-tiep-nhan",
+                action="MSG:FLAGGED_FLOOD",
+                payload={
+                    "msg_id": msg.msg_id,
+                    "count": len(times),
+                    "window_s": self.settings.intake_flood_window_s,
+                },
+                at=self.now(),
+            )
+
+    def _clip_for_extraction(self, msg: RawMessage) -> RawMessage:
+        """Tin quá dài: lưu nguyên văn, chỉ phần đầu vào trích xuất; ghi MSG:TRUNCATED (F05 T022, AC-F05-09)."""
+        cap = self.settings.intake_extract_max_chars
+        if len(msg.text) <= cap:
+            return msg
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            action="MSG:TRUNCATED",
+            payload={"msg_id": msg.msg_id, "chars": len(msg.text), "kept": cap},
+            at=self.now(),
+        )
+        return msg.model_copy(update={"text": msg.text[:cap]})
+
     def step_extract(self, msg_id: str) -> dict[str, Any]:
         """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
         của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng).
@@ -625,7 +667,7 @@ class CommandCenter:
         msg = self.store.messages.get(msg_id)
         if msg is None:
             return {}
-        outcome = self.extraction.extract(msg)
+        outcome = self.extraction.extract(self._clip_for_extraction(msg))
         self._extracted[msg_id] = outcome
         return {"source": outcome.request.source.value}
 
