@@ -1,0 +1,225 @@
+"""F05 Q1: bộ nối Zalo Bot của nhóm (Zalo Bot Platform) với máy chủ giả lập. Dữ liệu tổng hợp, không mở mạng.
+
+Hình dạng JSON theo tài liệu chính thức tra 11/12/2026 (https://bot.zapps.me/docs): getUpdates long polling, mỗi lần
+một sự kiện, 408 là hết giờ chờ; sendMessage ``chat_id``/``text`` 1–2000 ký tự; 422, 429 là lỗi gửi.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from pydantic import SecretStr
+
+from cuunan.config import OperatingMode, Settings
+from cuunan.domain.enums import Channel
+from cuunan.domain.models import CitizenMessage
+from cuunan.intake.channels import (
+    AttachmentStore,
+    BotPoller,
+    ChannelGateway,
+    FakeZaloAdapter,
+    FakeZaloBotServer,
+    JsonCursorStore,
+    MemoryCursorStore,
+    ZaloBotAdapter,
+    ZaloHttpClient,
+)
+from cuunan.service import CommandCenter
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+AAC = b"\xff\xf1\x50\x80" + b"\x00" * 64  # khung ADTS của tệp .aac
+TOKEN = "1459232241454765289:TOKEN-ZALO-TONG-HOP"
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
+        self.slept: list[float] = []
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += timedelta(seconds=seconds)
+
+
+@pytest.fixture
+def center(settings: Settings, clock) -> CommandCenter:
+    online = settings.model_copy(update={"mode": OperatingMode.ONLINE, "contact_key": SecretStr("test-key")})
+    return CommandCenter(online, use_configured_client=False, clock=clock)
+
+
+def _zalo(center: CommandCenter):
+    return sorted(
+        (m for m in center.store.messages.values() if m.channel == Channel.ZALO), key=lambda m: m.received_at
+    )
+
+
+def _gateway(center: CommandCenter, tmp_path, **kwargs) -> ChannelGateway:
+    return ChannelGateway(center, AttachmentStore(tmp_path / "attachments"), **kwargs)
+
+
+def _replies(center: CommandCenter) -> list[tuple[str, str | None]]:
+    return [
+        (e.action, e.payload.get("template_id"))
+        for e in center.ledger
+        if e.action in {"MSG:REPLY_SENT", "MSG:REPLY_FAILED"}
+    ]
+
+
+def test_text_image_voice_become_messages(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_text("chat-a", "nuoc ngap toi mai, thon 3 xa Hoa Binh, 4 nguoi")
+    server.push_image("chat-b", JPEG, caption="nha bi ngap")
+    server.push_voice("chat-c", AAC)
+    server.push_link("chat-d", "https://maps.app.goo.gl/abc", caption="vi tri nha toi")
+    gateway = _gateway(center, tmp_path)
+    poller = BotPoller(FakeZaloAdapter(server), gateway, MemoryCursorStore(), sleep=lambda _: None)
+
+    assert poller.run(max_rounds=10, stop_when_idle=True) == 4
+
+    messages = _zalo(center)
+    assert len(messages) == 4
+    assert all(m.simulated for m in messages)
+    assert {m.source_ref.split(":", 1)[1] for m in messages if m.source_ref} == set(server.message_ids)
+    texts = [m.text for m in messages]
+    assert texts[0].startswith("nuoc ngap")
+    assert texts[1] == "nha bi ngap"
+    assert texts[2] == "[Tin thoại]"
+    assert "https://maps.app.goo.gl/abc" in texts[3]
+    assert messages[1].attachments[0].startswith("image:")
+    assert messages[2].attachments[0].startswith("voice:")
+    assert all(m.reported_location is None for m in messages)  # Zalo Bot không có vị trí ghim
+    assert [msg_id for msg_id, _ in gateway.forwarded_photos] == [messages[1].msg_id]
+    # thoại chưa duyệt: thêm mẫu xin nhắn chữ; mọi tin trả lời ≤ 2000 ký tự
+    assert ("MSG:REPLY_SENT", "XIN_NHAN_CHU") in _replies(center)
+    assert all(1 <= len(text) <= 2000 for _, text in server.sent)
+
+
+def test_sticker_is_skipped_without_blocking(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_sticker("chat-a")
+    server.push_text("chat-b", "can giup o thon 2")
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=10, stop_when_idle=False) == 1
+    assert [m.text for m in _zalo(center)] == ["can giup o thon 2"]
+
+
+def test_idle_408_is_not_an_error(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    slept: list[float] = []
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=slept.append
+    )
+    assert poller.run(max_rounds=3) == 0
+    assert slept == []  # 408 là hết giờ chờ, không chờ lùi
+    assert server.polls == 3
+    assert not [e for e in center.ledger if e.action == "MSG:CHANNEL_ERROR"]
+
+
+def test_three_outages_no_loss_no_dup(center, tmp_path):
+    """Ba lần ngắt mạng 10 phút; sau mỗi lần Zalo gửi lại một sự kiện cũ. Không thiếu, không trùng."""
+    clock = FakeClock()
+    server = FakeZaloBotServer(token=TOKEN, clock=clock)
+    gateway = _gateway(center, tmp_path)
+    sent = 0
+    for _ in range(3):
+        for _ in range(2):
+            server.push_text(f"chat-{sent}", f"tin so {sent}: nuoc len o thon {sent % 5}")
+            sent += 1
+        BotPoller(
+            FakeZaloAdapter(server), gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep
+        ).run(max_rounds=10, stop_when_idle=True)
+        server.outage(until=clock.now + timedelta(minutes=10))
+        for _ in range(4):
+            server.push_text(f"chat-{sent}", f"tin so {sent}: mat lien lac o thon {sent % 5}")
+            sent += 1
+        server.redeliver(server.message_ids[sent - 5])  # sự kiện đã giao trước lần ngắt
+        restarted = BotPoller(
+            FakeZaloAdapter(server), gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep
+        )
+        restarted.run(max_rounds=200, stop_when_idle=True)
+    texts = [m.text for m in _zalo(center)]
+    assert len(texts) == len(set(texts)) == sent == 18
+    receipts = [e for e in center.ledger if e.action == "MSG:REPLY_SENT"]
+    assert len(receipts) == sent  # bản gửi lại không sinh mã phiếu thứ hai
+    assert max(clock.slept) == 60
+
+
+def test_unsupported_still_gets_receipt_and_guidance(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_unsupported("chat-a")
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=3, stop_when_idle=True) == 1
+    (msg,) = _zalo(center)
+    assert msg.text == "[Tin không đọc được nội dung]"
+    assert _replies(center) == [("MSG:REPLY_SENT", "TIEP_NHAN"), ("MSG:REPLY_SENT", "KHONG_DOC_DUOC")]
+    guidance = server.sent[-1][1]
+    assert "112" in guidance
+    assert msg.msg_id  # tin vẫn có biên nhận
+
+
+@pytest.mark.parametrize(("setup", "code"), [("block", "zalo_422"), ("quota", "zalo_429")])
+def test_reply_failure_is_recorded_and_message_kept(center, tmp_path, setup, code):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_text("chat-a", "nuoc ngap thon 1")
+    if setup == "block":
+        server.block_chat("chat-a")
+    else:
+        server.quota_exhausted = True
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=3, stop_when_idle=True) == 1
+    assert len(_zalo(center)) == 1
+    (failed,) = [e for e in center.ledger if e.action == "MSG:REPLY_FAILED"]
+    assert failed.payload["error"] == code
+    assert server.sent == []
+
+
+def test_send_refuses_text_over_2000():
+    server = FakeZaloBotServer(token=TOKEN)
+    adapter = FakeZaloAdapter(server)
+    long = CitizenMessage(
+        ticket_code="K7M2QX",
+        contact_ref=None,
+        channel=Channel.ZALO,
+        template_id="TIEP_NHAN",
+        body_vi="a" * 2001,
+    )
+    result = adapter.send(long, "chat-a")
+    assert not result.ok
+    assert result.error == "qua_2000_ky_tu"
+    assert server.sent == []
+
+
+def test_token_not_in_logs_or_errors(caplog):
+    caplog.set_level(logging.DEBUG)
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_image("chat-a", JPEG)
+    client = ZaloHttpClient(SecretStr(TOKEN), transport=server.transport())
+    adapter = ZaloBotAdapter(client)
+    assert len(adapter.poll(None, 1)) == 1
+    assert adapter.poll(None, 1) == []  # 408
+    server.outage(until=datetime.now(UTC) + timedelta(hours=1))
+    with pytest.raises(ConnectionError) as info:
+        adapter.poll(None, 1)
+    assert "TOKEN-ZALO" not in str(info.value)
+    assert info.value.__cause__ is None
+    assert "TOKEN-ZALO" not in caplog.text
+    assert server.paths
+    assert all(p.startswith("/bot") for p in server.paths)  # token đúng chỗ trong đường dẫn
+
+
+def test_wrong_token_is_rejected_by_fake_server():
+    server = FakeZaloBotServer(token=TOKEN)
+    client = ZaloHttpClient(SecretStr("sai:token"), transport=server.transport())
+    with pytest.raises(ConnectionError, match="401"):
+        ZaloBotAdapter(client).poll(None, 1)

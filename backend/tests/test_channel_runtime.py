@@ -19,6 +19,7 @@ from cuunan.intake.channels import (
     FakeBotServer,
     MemoryCursorStore,
     TelegramBotAdapter,
+    ZaloBotAdapter,
 )
 from cuunan.intake.channels.base import ChannelAdapter
 from cuunan.intake.channels.runtime import build_bot_channel
@@ -37,21 +38,42 @@ def _online(settings: Settings, clock, **update: object) -> CommandCenter:
 
 
 def test_bot_channel_needs_token_and_network(settings, clock):
-    assert build_bot_channel(_online(settings, clock)) is None  # chưa có khóa
-    assert build_bot_channel(_online(settings, clock, telegram_bot_token=SecretStr("  "))) is None
-    assert build_bot_channel(_center(settings, clock, telegram_bot_token=TOKEN)) is None  # OFFLINE
-    channel = build_bot_channel(_online(settings, clock, telegram_bot_token=TOKEN))
+    telegram = {"bot_kind": "telegram"}
+    assert build_bot_channel(_online(settings, clock, **telegram)) is None  # chưa có khóa
+    assert build_bot_channel(_online(settings, clock, telegram_bot_token=SecretStr("  "), **telegram)) is None
+    assert (
+        build_bot_channel(_center(settings, clock, telegram_bot_token=TOKEN, **telegram)) is None
+    )  # OFFLINE
+    channel = build_bot_channel(_online(settings, clock, telegram_bot_token=TOKEN, **telegram))
     assert channel is not None
     assert isinstance(channel.adapter, TelegramBotAdapter)
     assert channel.adapter.channel == Channel.TELEGRAM
     assert channel.adapter.simulated is False
 
 
+def test_zalo_bot_is_the_default_kind(settings, clock):
+    """Q1 đã chốt: kênh bot là Zalo Bot của nhóm; Telegram là bản thứ hai."""
+    assert settings.bot_kind == "zalo"
+    assert build_bot_channel(_online(settings, clock)) is None  # chưa có khóa Zalo
+    assert build_bot_channel(_online(settings, clock, telegram_bot_token=TOKEN)) is None  # khóa sai loại
+    assert build_bot_channel(_center(settings, clock, zalo_bot_token=TOKEN)) is None  # OFFLINE
+    channel = build_bot_channel(_online(settings, clock, zalo_bot_token=TOKEN))
+    assert channel is not None
+    assert isinstance(channel.adapter, ZaloBotAdapter)
+    assert channel.adapter.channel == Channel.ZALO
+    assert channel.adapter.simulated is False
+
+
 def test_token_comes_from_environment(monkeypatch):
     monkeypatch.setenv("CUUNAN_TELEGRAM_BOT_TOKEN", TOKEN.get_secret_value())
+    monkeypatch.setenv("CUUNAN_ZALO_BOT_TOKEN", TOKEN.get_secret_value())
+    monkeypatch.setenv("CUUNAN_BOT_KIND", "telegram")
     s = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
     assert s.telegram_bot_token is not None
     assert s.telegram_bot_token.get_secret_value() == TOKEN.get_secret_value()
+    assert s.zalo_bot_token is not None
+    assert s.zalo_bot_token.get_secret_value() == TOKEN.get_secret_value()
+    assert s.bot_kind == "telegram"
     assert TOKEN.get_secret_value() not in repr(s)
 
 
