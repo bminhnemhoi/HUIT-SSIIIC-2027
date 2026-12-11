@@ -104,8 +104,8 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
 
 | Lần đo | Commit | p95 trả mã phiếu (20 tin, OFFLINE, quy tắc) | Cùng cập nhật gửi 2 lần thành mấy tin | Tin xác nhận có câu "chưa phải xác nhận cứu hộ" |
 |---|---|---|---|---|
-| Trước sửa GĐ0 | (T001 điền) | (T001 điền) | (T001 điền, dự kiến 2) | Không |
-| Sau sửa GĐ0 | (T044 điền) | (T044 điền) | (T044 điền, phải là 1) | (T044 điền, phải là Có) |
+| Trước sửa GĐ0 | `1914888` (11/12/2026, laptop demo) | 0,075 s | 2 | Không |
+| Sau sửa GĐ0 | `970b484` (PR #74, chưa gộp; 11/12/2026, laptop demo) | 0,111 s | 1 | Có |
 
 ## R-09 Đường dẫn bản đồ trong nội dung tin
 

@@ -33,7 +33,7 @@ khỏi bị phá khi sửa cổng.
 
 **Mục đích**: chụp số đo trước khi sửa cổng, để so sau khi làm GĐ0.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo trên commit hiện hành, chế độ OFFLINE, trích xuất bằng quy tắc: p95 thời gian trả mã phiếu của 20 lần gửi qua `POST /api/messages`; số tin tạo ra khi gửi cùng một tin hai lần; tin xác nhận có câu "chưa phải xác nhận cứu hộ" hay không — specs/005-multichannel-intake/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-08 có commit và đủ ba số; chỉ dùng lệnh ở quickstart.md bước 2
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Đo trên commit hiện hành, chế độ OFFLINE, trích xuất bằng quy tắc: p95 thời gian trả mã phiếu của 20 lần gửi qua `POST /api/messages`; số tin tạo ra khi gửi cùng một tin hai lần; tin xác nhận có câu "chưa phải xác nhận cứu hộ" hay không — specs/005-multichannel-intake/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-08 có commit và đủ ba số; chỉ dùng lệnh ở quickstart.md bước 2 — bằng chứng: research.md bảng R-08 dòng "Trước sửa GĐ0" (1914888, 11/12/2026, Hiếu Nguyễn): p95 0,075 s, 2 tin, câu xác nhận Không
 
 ---
 
@@ -58,14 +58,14 @@ ra ngoài kho; form cục bộ chạy khi không có mạng ngoài.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T005 [P] [US1] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử AC-F05-01 phần câu chữ: tin `TIEP_NHAN` sau `render` chứa nguyên văn "Đã ghi nhận, chưa phải xác nhận cứu hộ", chứa mã phiếu và dòng tin tự động; không chứa "Đã nhận yêu cầu cứu hộ" (đỏ) — backend/tests/test_center_flow.py — DoD: test_ack_says_not_a_rescue_confirmation đỏ trên mã hiện tại
-- [ ] T006 [P] [US1] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử AC-F05-03 cho ô số riêng: gửi tin không có số kèm `phone="0900000124"`; số không có trong văn bản tin, nhật ký, `incident_view`; có trong kho; `RawMessage.contact_ref` khác số thô (khóa hành vi) — backend/tests/test_center_flow.py — DoD: test_phone_field_goes_to_vault_only xanh
-- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F05-01 phần thời gian: 20 lần `POST /api/messages` với cấu hình OFFLINE và quy tắc, p95 ≤ 5 giây (khóa hành vi) — backend/tests/test_api.py — DoD: test_ticket_p95_under_5s_offline xanh; ghi p95 đo được vào bảng R-08
-- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử trình duyệt AC-F05-04: mở trang người dân, chặn mọi yêu cầu ra ngoài máy (dùng lại `blockExternal` của kiểm thử khói), gửi một tin tổng hợp; thấy mã phiếu 6 ký tự và câu "chưa phải xác nhận cứu hộ"; danh sách yêu cầu ra ngoài rỗng; khi biến `CUUNAN_E2E_REQUIRE_BACKEND=1` thì không được tự bỏ qua (đỏ) — web/e2e/citizen-offline.spec.ts — DoD: kiểm thử có trong tệp, đỏ ở bước câu chữ trên mã hiện tại
+- [ ] T005 [P] [US1] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử AC-F05-01 phần câu chữ: tin `TIEP_NHAN` sau `render` chứa nguyên văn "Đã ghi nhận, chưa phải xác nhận cứu hộ", chứa mã phiếu và dòng tin tự động; không chứa "Đã nhận yêu cầu cứu hộ" (đỏ) — backend/tests/test_center_flow.py — DoD: test_ack_says_not_a_rescue_confirmation đỏ trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (test_ack_says_not_a_rescue_confirmation); đánh [x] khi #74 gộp
+- [ ] T006 [P] [US1] [GĐ0] [Vai B] [~0.5h] Viết kiểm thử AC-F05-03 cho ô số riêng: gửi tin không có số kèm `phone="0900000124"`; số không có trong văn bản tin, nhật ký, `incident_view`; có trong kho; `RawMessage.contact_ref` khác số thô (khóa hành vi) — backend/tests/test_center_flow.py — DoD: test_phone_field_goes_to_vault_only xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (test_phone_field_goes_to_vault_only); đánh [x] khi #74 gộp
+- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F05-01 phần thời gian: 20 lần `POST /api/messages` với cấu hình OFFLINE và quy tắc, p95 ≤ 5 giây (khóa hành vi) — backend/tests/test_api.py — DoD: test_ticket_p95_under_5s_offline xanh; ghi p95 đo được vào bảng R-08. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (test_ticket_p95_under_5s_offline); đánh [x] khi #74 gộp
+- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử trình duyệt AC-F05-04: mở trang người dân, chặn mọi yêu cầu ra ngoài máy (dùng lại `blockExternal` của kiểm thử khói), gửi một tin tổng hợp; thấy mã phiếu 6 ký tự và câu "chưa phải xác nhận cứu hộ"; danh sách yêu cầu ra ngoài rỗng; khi biến `CUUNAN_E2E_REQUIRE_BACKEND=1` thì không được tự bỏ qua (đỏ) — web/e2e/citizen-offline.spec.ts — DoD: kiểm thử có trong tệp, đỏ ở bước câu chữ trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (web/e2e/citizen-offline.spec.ts, đỏ đúng ở bước câu chữ cho tới T010); đánh [x] khi #74 gộp
 
 ### Cài đặt
 
-- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Sửa mẫu `TIEP_NHAN` thành "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại." — backend/src/cuunan/comms/templates.py — DoD: T005 xanh; backend/tests/policy/test_pol_002_citizen_template.py và test_center_flow.py vẫn xanh
+- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Sửa mẫu `TIEP_NHAN` thành "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại." — backend/src/cuunan/comms/templates.py — DoD: T005 xanh; backend/tests/policy/test_pol_002_citizen_template.py và test_center_flow.py vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (templates.py); đánh [x] khi #74 gộp
 - [ ] T010 [US1] [GĐ0] [Vai D] [~0.5h] Màn "Đã ghi nhận" của form hiện câu "Đã ghi nhận, chưa phải xác nhận cứu hộ" và dòng "Tin tự động. Khẩn cấp gọi 112."; tiêu đề không dùng chữ "yêu cầu cứu hộ" — web/src/components/citizen-portal.tsx — DoD: T008 xanh; `pnpm lint && pnpm typecheck` sạch
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập; quickstart.md bước 3 cho mã phiếu và câu chữ đúng.
@@ -80,11 +80,11 @@ ra ngoài kho; form cục bộ chạy khi không có mạng ngoài.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T011 [P] [US2] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F05-02, AC-F05-05: hai lần `ingest` cùng kênh `zalo` và cùng `idempotency_key` cho một `RawMessage`, cùng mã phiếu, một bản ghi `MSG:DUPLICATE` (đỏ); cùng khóa khác kênh cho hai tin (đỏ); phát lại hai lần cùng `source_ref` mà không có khóa vẫn tạo đủ tin (khóa hành vi); hai `POST /api/messages` cùng header `Idempotency-Key` trả cùng `msg_id` (đỏ) — backend/tests/test_center_flow.py, backend/tests/test_api.py — DoD: test_repeated_update_creates_one_message, test_same_update_id_other_channel_is_new, test_replay_twice_is_not_deduplicated, test_idempotency_header_returns_first_result có trong tệp; ba kiểm thử đầu tiên ghi "(đỏ)" đỏ trên mã hiện tại
+- [ ] T011 [P] [US2] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F05-02, AC-F05-05: hai lần `ingest` cùng kênh `zalo` và cùng `idempotency_key` cho một `RawMessage`, cùng mã phiếu, một bản ghi `MSG:DUPLICATE` (đỏ); cùng khóa khác kênh cho hai tin (đỏ); phát lại hai lần cùng `source_ref` mà không có khóa vẫn tạo đủ tin (khóa hành vi); hai `POST /api/messages` cùng header `Idempotency-Key` trả cùng `msg_id` (đỏ) — backend/tests/test_center_flow.py, backend/tests/test_api.py — DoD: test_repeated_update_creates_one_message, test_same_update_id_other_channel_is_new, test_replay_twice_is_not_deduplicated, test_idempotency_header_returns_first_result có trong tệp; ba kiểm thử đầu tiên ghi "(đỏ)" đỏ trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (bốn kiểm thử theo DoD); đánh [x] khi #74 gộp
 
 ### Cài đặt
 
-- [ ] T012 [US2] [GĐ0] [Vai B] [~1.5h] Thêm tham số `idempotency_key` cho `ingest`, chỉ mục `(channel, key)` trong kho bộ nhớ (xóa khi đặt lại kho), bản ghi `MSG:DUPLICATE` với khóa đã băm; điểm nhận đọc header `Idempotency-Key` tùy chọn; chạy `pnpm gen:api` — backend/src/cuunan/service/center.py, backend/src/cuunan/store/memory.py, backend/src/cuunan/api/main.py, web/src/lib/api/schema.d.ts — DoD: T011 xanh; test_replay.py::test_s1_scenario_safety_bar và toàn bộ pytest xanh; ruff và pyright sạch
+- [ ] T012 [US2] [GĐ0] [Vai B] [~1.5h] Thêm tham số `idempotency_key` cho `ingest`, chỉ mục `(channel, key)` trong kho bộ nhớ (xóa khi đặt lại kho), bản ghi `MSG:DUPLICATE` với khóa đã băm; điểm nhận đọc header `Idempotency-Key` tùy chọn; chạy `pnpm gen:api` — backend/src/cuunan/service/center.py, backend/src/cuunan/store/memory.py, backend/src/cuunan/api/main.py, web/src/lib/api/schema.d.ts — DoD: T011 xanh; test_replay.py::test_s1_scenario_safety_bar và toàn bộ pytest xanh; ruff và pyright sạch. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (idempotency_key, Idempotency-Key, pnpm gen:api; thêm: trùng khóa mà khác nội dung không phải tin lặp (MSG:IDEMPOTENCY_MISMATCH), khóa HTTP có tiền tố http:); đánh [x] khi #74 gộp
 
 **Điểm dừng**: User Story 2 kiểm được độc lập; bộ nối bot ở GĐ1 chỉ cần truyền mã cập nhật làm khóa.
 
@@ -190,7 +190,7 @@ form công khai không chọn được kênh, giờ, không thấy mức; khóa 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T043 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F05 (spec soạn cùng AI; sửa mẫu xác nhận, thêm khóa idempotency ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 với ngày, phạm vi, người rà (theo vai)
-- [ ] T044 [GĐ0] [Vai E] [~0.5h] Chạy quickstart OFFLINE sau T009–T012, đo lại như T001 — specs/005-multichannel-intake/quickstart.md — DoD: dòng "Sau sửa GĐ0" của bảng R-08 trong research.md đủ ba số: p95 ≤ 5 giây, gửi lặp thành 1 tin, câu xác nhận "Có"
+- [ ] T044 [GĐ0] [Vai E] [~0.5h] Chạy quickstart OFFLINE sau T009–T012, đo lại như T001 — specs/005-multichannel-intake/quickstart.md — DoD: dòng "Sau sửa GĐ0" của bảng R-08 trong research.md đủ ba số: p95 ≤ 5 giây, gửi lặp thành 1 tin, câu xác nhận "Có". Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (bảng R-08 dòng "Sau sửa GĐ0" đã điền trên 970b484); đánh [x] khi #74 gộp
 - [ ] T045 [GĐ1] [Vai B] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 và phần "Phụ thuộc" (thư viện Postgres nếu F05 là tính năng thêm đầu tiên) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 GĐ1; giấy phép đã được Vai A duyệt
 - [ ] T046 [GĐ1] [Vai E] [~1h] Đo tải SC-004 và SC-005: 50 tin dồn trong 10 giây với mô hình giả lập chậm, một lần khởi động lại; ba lần ngắt mạng bộ nối bot — specs/005-multichannel-intake/research.md — DoD: bảng R-08 có thêm hai dòng GĐ1 với số đo và commit
 
