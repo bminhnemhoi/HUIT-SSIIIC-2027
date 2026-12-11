@@ -120,9 +120,15 @@ Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau
 | Ngày | Việc | Máy | Kết quả | Thời gian | Người (vai) |
 |---|---|---|---|---|---|
 | 10/12/2026 | Đọc mã, chưa dựng thử (Docker không chạy trên máy đối chiếu) | máy dev | AC-F27-01: Chưa | — | Vai E |
+| 11/12/2026 | T017, kiểm một phần trên máy sạch | VM Ubuntu, Docker 29.10, chặn mạng ra | Nạp ba ảnh và vùng lưu mô hình, `/basemap-status` có nền và nhãn, truy vấn Range trả 206. Còn phát S1 và gửi tin hiện trường trên máy thứ hai. | 53 giây tới thông báo SẴN SÀNG | Vai E |
+| 11/12/2026 | T033, lượt chạy sơ bộ theo ghi nhận issue #42 | laptop demo, OFFLINE, bộ quy tắc | 3/3 lượt qua luồng API. Mỗi lượt có 77 tin, 59 sự vụ, 24 P1, 23 lệnh, 7 sự vụ chưa có đội, nhật ký hợp lệ. Còn kiểm trình duyệt và xác nhận rút mạng. | Khoảng 215 giây/lượt | Vai E |
 | | Diễn tập máy sạch (T017) | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
 | | Lượt 1/3 (T033) | | | | Vai E |
 | | Lượt 2/3 (T033) | | | | Vai E |
 | | Lượt 3/3 (T033) | | | | Vai E |
 
 Khi có số đo thật, ghi vào spec ở SC tương ứng dạng `[Đã đo: biên bản quickstart F27, <ngày>]`.
+
+Hai dòng 11/12 ghi lại bằng chứng trước nghiệm thu để phân biệt thời gian khởi động gói và thời gian đi hết luồng.
+Nguồn cho T017 là ghi chú cùng mã việc trong `tasks.md`. Nguồn cho ba lượt API là
+[cập nhật trong issue #42](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/issues/42).
