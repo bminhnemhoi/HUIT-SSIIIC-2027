@@ -837,7 +837,7 @@ Dữ liệu được phân vùng theo tỉnh, nên một tỉnh tăng tải khô
 
 | Lớp | Lựa chọn | Giấy phép | Mức | Ghi chú |
 |---|---|---|---|---|
-| Điều phối | LangGraph 1.3 `StateGraph`, `interrupt()`, checkpointer SQLite (MVP), Postgres (sau MVP) | MIT | MVP | Chỉ dùng một khung điều phối; `langgraph-supervisor-py` đã bị lưu trữ nên không dùng |
+| Điều phối | LangGraph 1.3 `StateGraph`, `interrupt()`, checkpointer: GĐ0 (demo 12/12) dùng kho trong bộ nhớ hoặc SQLite, từ GĐ1 Postgres là kho bền duy nhất | MIT | MVP | Chỉ dùng một khung điều phối; `langgraph-supervisor-py` đã bị lưu trữ nên không dùng. Quyết định của chủ spec F03 ngày 11/12/2026, chờ cập nhật ADR-0005 (xem PR #7) |
 | Đầu ra có kiểu | Pydantic v2; structured output của nhà cung cấp | MIT | MVP | Validator ngữ nghĩa cho mọi schema |
 | LLM đám mây | Mô hình nhỏ: Gemini 2.5 Flash-Lite hoặc Claude Haiku 5.5. Mô hình lớn cho khoảng 15% ca khó: Claude Sonnet 5.5 hoặc Opus 5.5 | Điều khoản dịch vụ | MVP | Ghim phiên bản. Gemini 3.x Flash tăng giá từ 1/1/2027 [[36]](https://aistudio.google.com/docs/pricing) |
 | LLM/VLM cục bộ | Ollama `gemma4:e4b`; Gemma 4 12B hoặc Qwen3.5-9B qua vLLM khi có GPU | MIT; Apache-2.0 | MVP | Chất lượng tiếng Việt phải tự đo; thẻ mô hình Gemma 4 không nhắc tiếng Việt [[38]](https://huggingface.co/google/gemma-4-E4B-it) |
