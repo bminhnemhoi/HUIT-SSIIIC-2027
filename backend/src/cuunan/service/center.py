@@ -740,7 +740,7 @@ class CommandCenter:
         if new is None or new == Priority.CHO_NGUOI_DUYET:
             raise ValueError("người duyệt phải chọn P1, P2 hoặc P3")
         old = inc.triage.category if inc.triage else None
-        return self.policy.enforce(
+        allowed = self.policy.enforce(
             ProposedAction(
                 action="DOI_MUC_UU_TIEN",
                 actor_kind=actor.kind,
@@ -750,6 +750,10 @@ class CommandCenter:
                 payload={"from": old.value if old else None, "to": new.value, "reason": reason},
             )
         )
+        # Sau cổng, để lý do hạ P1 bị POL-001 chặn (403); mọi lần đổi mức khác cũng không được để lý do rỗng (AC-F13-11).
+        if not strip_invisible(reason).strip():
+            raise ValueError("phải ghi lý do khi đổi mức ưu tiên")
+        return allowed
 
     def apply_review(self, incident_id: str, payload: dict[str, Any]) -> None:
         """Thân nút sau ``interrupt()`` của đồ thị duyệt."""
@@ -804,6 +808,10 @@ class CommandCenter:
             # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
             self._check_priority_change(inc, priority, reason, actor)
             self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
+            if priority == inc.triage.category and inc.triage.decided_by == ActorKind.HUMAN:
+                # Đổi sang đúng mức người đã đặt là không làm gì: từ chối, không bản ghi. Người xác nhận mức
+                # do máy đặt (P1 giữ sàn) vẫn được: việc đó chuyển quyết định sang người (F01 test_p1_floor).
+                raise ValueError(f"sự vụ đã ở mức {priority.value} do người quyết, không có gì để đổi")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
