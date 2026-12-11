@@ -2,9 +2,28 @@
 
 from __future__ import annotations
 
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
 from cuunan.domain.enums import LocationResolution, Priority
 from cuunan.domain.models import Incident, Location, TriageDecision
 from tests.conftest import T0
+from tests.test_center_flow import MSG_A, MSG_B
+
+# Tin không dấu, có SĐT và tên cũ của xã (Hòa Thịnh, Tây Hòa, Phú Yên)
+MSG_PHONE = (
+    "Cuu voi nuoc len toi mai roi, nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, "
+    "co ba 85 tuoi nam liet. SDT 0900000123"
+)
+BABY = "cứu với nước lên nhanh quá có em bé 2 tháng"
+
+
+@pytest.fixture
+def client(settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        yield c
 
 
 def _incident(
@@ -59,3 +78,90 @@ def test_low_credibility_p1_stays_above_p2(center):
     for r in (p2, p1):
         center.store.incidents[r.incident_id] = r
     assert [q["ticket_code"] for q in center.queue()] == ["P1", "P2"]
+
+
+# ------------------------------------------------------------------ T013: /health đếm tin vào
+def test_health_counts_messages_and_incidents(client):
+    for text in (MSG_A, MSG_B, BABY):
+        assert client.post("/api/messages", json={"text": text, "channel": "zalo"}).status_code == 201
+    h = client.get("/health").json()
+    assert h["messages"] == 3
+    assert h["incidents"] == 2
+
+
+def test_health_messages_starts_at_zero(client):
+    assert client.get("/health").json()["messages"] == 0
+
+
+# ------------------------------------------------------------------ T024: bảng bằng chứng
+def _post(client, text: str = MSG_PHONE) -> str:
+    r = client.post("/api/messages", json={"text": text, "channel": "zalo"})
+    assert r.status_code == 201
+    return r.json()["incident_id"]
+
+
+def test_detail_has_masked_original_text(client):
+    iid = _post(client)
+    d = client.get(f"/api/incidents/{iid}")
+    assert "0900000123" not in d.text
+    reqs = d.json()["requests"]
+    assert reqs
+    for r in reqs:
+        assert "[SĐT]" in r["text"]
+        assert "Hoa Thinh" in r["text"]  # tên cũ người dân dùng còn nguyên để hiện ở bảng bằng chứng
+        assert "0900000123" not in r["text"]
+
+
+def test_detail_text_stays_masked_even_if_the_store_holds_a_raw_phone(client):
+    """Lớp phòng thủ thứ hai: kho tin lỡ chứa số thô thì chi tiết vẫn che."""
+    iid = _post(client)
+    center = api.app.state.center
+    for m in center.store.messages.values():
+        object.__setattr__(m, "text", m.text.replace("[SĐT]", "0900000123"))
+        assert "0900000123" in m.text
+    d = client.get(f"/api/incidents/{iid}")
+    assert "0900000123" not in d.text
+    assert "[SĐT]" in d.json()["requests"][0]["text"]
+
+
+def test_detail_marks_cited_evidence(client):
+    iid = _post(client)
+    d = client.get(f"/api/incidents/{iid}").json()
+    center = api.app.state.center
+    t = center.incident(iid).triage
+    assert t is not None
+    assert d["evidence_ids"] == t.evidence_ids
+    assert d["evidence_ids"]
+    assert d["ruleset_version"] == t.ruleset_version
+    assert d["model_version"] == t.model_version
+
+
+def test_detail_text_missing_from_store_is_empty(client):
+    iid = _post(client)
+    api.app.state.center.store.messages.clear()
+    d = client.get(f"/api/incidents/{iid}").json()
+    assert all(r["text"] == "" for r in d["requests"])
+
+
+def test_list_and_stream_rows_have_no_message_text(client):
+    _post(client)
+    rows = client.get("/api/incidents").json()
+    assert rows
+    assert all("requests" not in r and "evidence_ids" not in r for r in rows)
+    assert "Hoa Thinh" not in client.get("/api/incidents").text
+    center = api.app.state.center
+    emitted = [e.data for e in center.store.events_since(0)]  # sự kiện đẩy cũng không mang văn bản tin
+    assert emitted
+    assert all("Hoa Thinh" not in str(d) for d in emitted)
+
+
+def test_detail_without_triage_has_null_decision_fields(center):
+    inc = _incident(None, name="raw")
+    center.store.incidents[inc.incident_id] = inc
+    from cuunan.service.console_detail import enrich_detail
+    from cuunan.service.views import incident_view
+
+    d = enrich_detail(incident_view(inc, detail=True), inc, center.store.messages)
+    assert d["evidence_ids"] == []
+    assert d["ruleset_version"] is None
+    assert d["model_version"] is None
