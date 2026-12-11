@@ -367,6 +367,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/cap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cap
+         * @description CAP 1.2 gửi ra ngoài (hợp đồng C3): chỉ người chỉ huy, qua POL-006, có ghi nhật ký; người khác nhận 403.
+         */
+        get: operations["cap_api_reports_cap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/cap.xml": {
         parameters: {
             query?: never;
@@ -374,8 +394,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cap */
-        get: operations["cap_api_reports_cap_xml_get"];
+        /**
+         * Cap Legacy
+         * @deprecated
+         * @description Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``.
+         */
+        get: operations["cap_legacy_api_reports_cap_xml_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -410,7 +434,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replay Start */
+        /**
+         * Replay Start
+         * @description Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
+         *     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký.
+         */
         post: operations["replay_start_api_replay_start_post"];
         delete?: never;
         options?: never;
@@ -427,8 +455,34 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replay Stop */
+        /**
+         * Replay Stop
+         * @description Ai cũng dừng được, kể cả khi thiếu header (hướng an toàn); đang chạy thì ghi ``REPLAY:DUNG`` vào nhật ký.
+         */
         post: operations["replay_stop_api_replay_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Reset
+         * @description Làm mới dữ liệu demo (hợp đồng C4): chỉ người chỉ huy hoặc quản trị, qua POL-011 (403 với người khác).
+         *
+         *     Trả 409 khi đang phát lại. Nhật ký cũ được cất nguyên vẹn vào ``ledger-archive/`` sau dòng ``DEMO_RESET``; chuỗi
+         *     mới ghi băm cuối của nó. Luồng SSE đang mở nhận ``stream.reset``; ``boot_id`` trả về là thế hệ dữ liệu mới.
+         */
+        post: operations["demo_reset_api_demo_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,7 +496,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Events */
+        /**
+         * Events
+         * @description Luồng sự kiện SSE, tự phục hồi (hợp đồng C1).
+         *
+         *     Mỗi lần nối, sự kiện đầu tiên là ``stream.hello`` (không có id) với ``{"boot_id", "last_seq"}``. Khi ``since``
+         *     không thuộc thế hệ dữ liệu hiện tại (backend đã khởi động lại, dữ liệu demo đã làm mới, sự kiện đã rơi khỏi bộ
+         *     đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
+         *     ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
+         *     liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+         */
         get: operations["events_api_events_get"];
         put?: never;
         post?: never;
@@ -676,7 +739,10 @@ export interface operations {
     post_message_api_messages_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1011,7 +1077,10 @@ export interface operations {
     propose_api_dispatch_propose_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1026,6 +1095,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1243,10 +1321,13 @@ export interface operations {
             };
         };
     };
-    cap_api_reports_cap_xml_get: {
+    cap_api_reports_cap_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1259,6 +1340,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cap_legacy_api_reports_cap_xml_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1288,7 +1410,10 @@ export interface operations {
     replay_start_api_replay_start_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1323,7 +1448,10 @@ export interface operations {
     replay_stop_api_replay_stop_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1340,12 +1468,56 @@ export interface operations {
                     };
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_reset_api_demo_reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     events_api_events_get: {
         parameters: {
             query?: {
                 since?: number;
+                boot_id?: string | null;
             };
             header?: never;
             path?: never;

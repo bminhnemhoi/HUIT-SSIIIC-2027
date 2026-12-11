@@ -14,7 +14,8 @@ from cuunan.domain.models import CitizenMessage
 FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự án]. Khẩn cấp gọi 112.)"
 
 APPROVED_TEMPLATES: dict[str, str] = {
-    "TIEP_NHAN": "Đã nhận yêu cầu cứu hộ của bạn. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
+    # F05 T009 (AC-F05-01): người dân không được đọc tin này như lời hứa cứu hộ.
+    "TIEP_NHAN": "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
     "HOI_VI_TRI": "Mã {ticket}: chưa xác định được vị trí. Vui lòng nhắn thôn/xóm, tên xã và một mốc gần nhà, hoặc gửi ghim vị trí.",
     "DA_GIAO_DOI": "Mã {ticket}: đội cứu hộ đã được phân công, dự kiến tới trong khoảng {eta} phút. Ở nơi cao, giữ pin điện thoại.",
     "DOI_DANG_DEN": "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay.",
