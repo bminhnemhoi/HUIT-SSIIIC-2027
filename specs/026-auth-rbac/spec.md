@@ -241,6 +241,7 @@ Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội
 | Đề xuất phương án điều động | ✔ | ✔ | ✘ | ✘ |
 | Duyệt hoặc từ chối phương án điều động | ✘ | ✔ | ✘ | ✘ |
 | Cập nhật trạng thái nhiệm vụ của đội | ✘ | ✔ | ◐ | ✘ |
+| Ghi "đã kiểm tra" cho hộ qua thẻ nhiệm vụ (F15 gọi F38, GĐ1) | ✘ | ✘ | ◐ (chỉ đội được giao sự vụ chứa hộ) | ✘ |
 | Xem nhật ký, hộp thư đi | ✔ | ✔ | ✘ | ✔ |
 | Tạo nháp báo cáo (F17) | ✔ | ✔ | ✘ | ✔ |
 | Duyệt và xuất báo cáo ra ngoài (F17) | ✘ | ✔ | ✘ | ✘ |
@@ -251,6 +252,8 @@ Ký hiệu: ✔ cho phép, ✘ từ chối, ◐ chỉ phần của mình (đội
 | Bắt đầu và dừng phát lại kịch bản | ✘ | ✘ | ✘ | ✔ |
 
 Ghi chú: các thao tác của F32, F38, F40 dùng bảng vai trong hợp đồng của spec đó (xem, ghi: `truc_xa`, `chi_huy`; duyệt gửi, đóng đợt, chốt danh sách: chỉ `chi_huy`) và PHẢI được ghi vào cùng bảng quyền của máy chủ. Dòng "duyệt sự vụ cần xem" là việc của bàn trực xã trong thực tế, nên đề xuất giữ cho trực xã và chỉ huy; so với hiện trạng thì thu hẹp (loại đội trưởng và quản trị). Chính sách POL-001 và POL-005 vẫn giữ nguyên ("là người, có vai trò, có lý do"); bảng quyền là lớp kiểm vai trò đặt **trước** chính sách, không thay chính sách. Dòng này khớp luật POL-001 và POL-005 sau khi F18 sửa ở GĐ0 (chỉ `truc_xa`, `chi_huy`). Nếu người duyệt muốn hạ P1 chỉ dành cho chỉ huy thì phải nêu rõ để sửa bảng.
+
+Dòng "Ghi \"đã kiểm tra\" cho hộ qua thẻ nhiệm vụ" là đường riêng của `doi_truong` (hợp đồng ghi sổ hộ của spec F38, PR #25): chỉ đội được giao sự vụ chứa hộ ghi được, `truc_xa` và `chi_huy` ghi bằng điểm ghi của F38. F38 thêm dòng này vào `PERMISSIONS` khi làm điểm vào; từ chối thì ghi `AUTH:TU_CHOI` như mọi thao tác khác.
 
 Các thao tác GĐ2+ của F30 (bật tắt kênh, xoay khóa, nộp mẫu: `quan_tri`) và F31 (nhận cuộc gọi: `truc_xa`, `chi_huy`; duyệt kịch bản: `chi_huy`; nạp kịch bản và bật bộ nối thật: `quan_tri`) chỉ dùng vai đã có và ghi vào cùng bảng quyền theo hợp đồng của spec đó. Vai cấp tỉnh và quốc gia của F33 và đường ký thao tác của F29 theo làm rõ ở phiên 2026-12-10.
 
