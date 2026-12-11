@@ -67,3 +67,15 @@ python tools/check_specs.py --strict specs/011-triage-scoring
 ```
 
 Mong đợi: 0 LỖI.
+
+## Lần chạy kiểm chứng ngày 11/12/2026 (T037)
+
+Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b3096ef` (PR #91, chưa gộp; xếp chồng trên nhánh tích hợp), `CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, mọi yêu cầu HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9`. Không rút cáp mạng thật. Thư mục trạng thái là thư mục tạm.
+
+| Bước | Kết quả |
+|---|---|
+| 1 | Bộ lệnh đầu: 316 đạt, 7 xfail. Đã xanh: `test_newborn_roof_night_is_p1_with_six_criteria`, `test_diacritics_do_not_change_urgency_or_category` (T005, `f199c78`: bốn cặp có dấu và không dấu trùng U, mức và luật trúng), `test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification`, `test_retriage_never_lowers_system_p1`, `test_system_retriage_cannot_downgrade_p1` (T009), `test_s1_scenario_safety_bar`. **Chưa có trên nhánh này**: `test_high_urgency_without_life_rule_abstains`, `test_theta2_boundary_and_thresholds_logged`, `test_meta_exposes_triage_thresholds`, `test_high_urgency_message_goes_to_review`. Bốn kiểm thử này thuộc khối θ1, θ2 (T011–T016), nằm ở nhánh `feat/luan-f11-theta` (PR #56), chưa gộp. Toàn bộ: 1.654 đạt, 0 hỏng; ruff sạch; pyright `src` 0 lỗi |
+| 2 | Phát lại S1, trước θ1: `p1_recall` 1,0; `incident_p1_recall` 1,0; `urgency_accuracy` 0,519; `abstained_rate` 0,143 (77 tin, 59 sự vụ). Dòng "Sau θ1" của R-07 (T017) chờ PR #56 |
+| 5 | `check_specs --strict` không lỗi |
+
+Còn mở: khối θ1, θ2 (T011–T017) chờ PR #56; khai báo AI (T036).

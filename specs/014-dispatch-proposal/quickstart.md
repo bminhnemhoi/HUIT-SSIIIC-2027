@@ -19,7 +19,9 @@ uv run pyright src
 Mong đợi:
 - Mọi kiểm thử xanh.
 - Có các kiểm thử mới: `test_many_p2_never_outweigh_one_p1`, `test_out_of_area_incident_never_assigned`,
-  `test_team_with_open_task_not_reproposed`, `test_blocked_approval_has_no_side_effect`.
+  `test_team_stays_busy_until_its_last_task_is_done` và
+  `test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned` (trong `test_team_busy.py`, T012),
+  `test_blocked_approval_has_no_side_effect`.
 - `pyright` báo 0 lỗi.
 
 ## 2. Kiểm cấu trúc spec (ở gốc repo)
@@ -100,8 +102,9 @@ Mong đợi:
 
 Nếu phương án giao một đội cho hai sự vụ, báo "Đã đưa ra an toàn" cho sự vụ thứ nhất (màn đội hoặc
 `POST $API/api/teams/{team_id}/status`), rồi đề xuất lại. Mong đợi: đội vẫn "đang làm nhiệm vụ" và không có trong
-phương án mới. Ca này đã có kiểm thử tự động `test_team_with_open_task_not_reproposed`; bước tay chỉ để xem trên
-giao diện.
+phương án mới. Ca này đã có kiểm thử tự động `test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done`
+(tên `test_team_with_open_task_not_reproposed` ở bản trước không có trên nhánh nào); bước tay chỉ để xem trên giao
+diện.
 
 ## GĐ1 (sau 12/12)
 
@@ -110,3 +113,19 @@ uv run pytest tests/test_dispatch_edit.py tests/test_dispatch_skills.py tests/te
 pnpm test:e2e                                   # trong web/, gồm web/e2e/dispatch.spec.ts
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
 ```
+
+## Lần chạy kiểm chứng ngày 11/12/2026 (T042)
+
+Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b3096ef` (PR #91, chưa gộp; xếp chồng trên nhánh tích hợp), `CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, mọi yêu cầu HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9`. Không rút cáp mạng thật. Thư mục trạng thái là thư mục tạm. Máy chủ chạy ở cổng 8765 (`CUUNAN_API_PORT`) vì cổng 8000 đang bận việc khác.
+
+| Bước | Kết quả |
+|---|---|
+| 1 | Bộ lệnh đầu: 297 đạt, 2 xfail (chờ F09). Đã xanh: `test_many_p2_never_outweigh_one_p1`, `test_out_of_area_incident_never_assigned`, `test_beyond_reach_incident_never_assigned`, hai ca của `test_team_busy.py`, và ba khóa hành vi T016 (`9c9a283`): `test_blocked_approval_has_no_side_effect`, `test_plan_decided_twice_assigns_once`, `test_plan_records_estimated_travel_time_source`. Toàn bộ: 1.654 đạt, 0 hỏng; pyright `src` 0 lỗi |
+| 2 | `check_specs --strict` không lỗi |
+| 3 | `/health` trả `mode: OFFLINE`. Phần bàn trực (web) chưa thử |
+| 4 | Sự vụ A (tin không dấu) là P1. Ghim Hà Nội cho B bị từ chối 409 "Vị trí ngoài địa bàn — cần xác minh…", đúng lưu ý ở bước 4, nên B ở lại trong địa bàn và cả A, B có lệnh; cả hai ở `PROPOSED`, không sự vụ nào sang `ESCALATED` |
+| 5 | `PLAN:DE_XUAT` mang `matrix` = `uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)`. Nhãn trên màn "Điều động" chưa thử (T017, Vai D) |
+| 6 | `truc_xa`: 403, A vẫn `PROPOSED`. `chi_huy` lần một: `DA_DUYET`, `approver_id` `chi-huy-01`. Lần hai: 409 "kế hoạch không còn chờ duyệt". Hộp thư đi có đúng một `DA_GIAO_DOI` cho A. `ledger/verify`: hợp lệ |
+| 7 | Không chạy tay; kiểm bằng `test_team_busy.py` ở bước 1 |
+
+Còn mở: T014, T017 (màn "Điều động", Vai D); khai báo AI (T041).
