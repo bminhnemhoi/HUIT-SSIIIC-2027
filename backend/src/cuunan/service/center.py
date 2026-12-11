@@ -21,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
-from cuunan.comms.templates import TemplateError, render
+from cuunan.comms.templates import REPLY_ACK, TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.solver import UNASSIGNED_REASON_VI
@@ -1329,16 +1329,67 @@ class CommandCenter:
         with self.store.lock:
             return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
 
+    def _ticket_incident(self, code: str) -> tuple[str, Incident]:
+        """Mã phiếu → sự vụ. Cắt khoảng trắng TRƯỚC khi viết hoa (AC-F16-07): mã dán từ tin nhắn hay dính dấu cách."""
+        norm = code.strip().upper()
+        iid = self.store.tickets.get(norm)
+        if iid is None:
+            raise NotFoundError(norm)
+        return norm, self.incident(iid)
+
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
-            iid = self.store.tickets.get(code.upper())
-            if iid is None:
-                raise NotFoundError(code)
-            inc = self.incident(iid)
+            norm, inc = self._ticket_incident(code)
             return {
-                "ticket_code": code.upper(),
+                "ticket_code": norm,
                 "status_vi": PUBLIC_STATUS_VI[inc.state],
                 "updated_at": inc.last_update_at.isoformat(),
+            }
+
+    def citizen_reply(self, code: str, kind: Literal["an_toan", "con_nguy_hiem"]) -> dict[str, Any]:
+        """Người giữ mã phiếu trả lời "Tôi đã an toàn" / "Tôi vẫn còn nguy hiểm" (F16 GĐ0, contracts/ticket-http.md mục 2).
+
+        Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
+        Chỉ sự vụ ``STALE`` mới đổi trạng thái: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà
+        (spec mục Clarifications). Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        """
+        with self.store.lock:
+            norm, inc = self._ticket_incident(code)
+            actor = Actor(ActorKind.HUMAN, f"dan:{norm}", role=None)
+            now = self.now()
+            before = inc.state
+            if before == S.STALE and kind == "an_toan":
+                self._review_open.discard(inc.incident_id)
+                self._walk(inc, [S.RESOLVED], actor, "người dân báo an toàn")
+                self._send("XAC_NHAN_AN_TOAN", inc)
+                ack = "DA_GHI_AN_TOAN"
+            elif before == S.STALE:
+                # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
+                # STALE ngay ở nhịp tick kế tiếp.
+                inc.last_confirmed_at = now
+                self._walk(inc, [S.TRIAGED], actor, "người dân báo vẫn còn nguy hiểm")
+                ack = "DA_DUA_LAI_HANG_DOI"
+            elif before == S.RESOLVED:
+                ack = "DA_AN_TOAN_TRUOC" if kind == "an_toan" else "DANG_XU_LY"
+            else:
+                ack = "SE_GOI_LAI" if kind == "an_toan" else "DANG_XU_LY"
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CITIZEN:REPLY",
+                incident_id=inc.incident_id,
+                payload={"kind": kind, "state": before.value, "ack": ack},
+                at=now,
+            )
+            if before == S.STALE and kind == "con_nguy_hiem":
+                self._retriage(inc)
+            elif inc.state != before:
+                self._emit(inc)
+            return {
+                "ticket_code": norm,
+                "status_vi": PUBLIC_STATUS_VI[inc.state],
+                "message_vi": REPLY_ACK[ack],
+                "closed": inc.state == S.RESOLVED and before != S.RESOLVED,
             }
 
 
