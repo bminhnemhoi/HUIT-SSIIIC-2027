@@ -56,7 +56,7 @@ khi mô hình đám mây hỏng giữa chừng.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T003 [P] [US2] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F19-13: tin không dấu "cuu voi nuoc len toi mai nha" và một tin dùng tên xã cũ trước 1/7/2025, OFFLINE, bộ đệm rỗng, máy khách cục bộ giả ném LlmError; tin vào hàng đợi với nhãn rules — backend/tests/test_mode_unaccented.py — DoD: test_unaccented_old_commune_offline_not_dropped xanh trên mã hiện tại hoặc chỉ ra chỗ làm mất tin — bằng chứng: backend/tests/test_mode_unaccented.py::test_unaccented_old_commune_offline_not_dropped xanh (PR #64, 83b8781)
-- [ ] T004 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F19-02 tự bỏ qua khi không gọi được trình chạy mô hình cục bộ: OFFLINE, nhà cung cấp cục bộ, một tin chưa có trong bộ đệm; kết quả nhãn live, ghi thời gian trích xuất — backend/tests/test_mode_local_model.py — DoD: test_uncached_offline_uses_local_model bị bỏ qua trong CI, chạy được trên laptop demo và in số giây
+- [x] T004 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F19-02 tự bỏ qua khi không gọi được trình chạy mô hình cục bộ: OFFLINE, nhà cung cấp cục bộ, một tin chưa có trong bộ đệm; kết quả nhãn live, ghi thời gian trích xuất — backend/tests/test_mode_local_model.py — DoD: test_uncached_offline_uses_local_model bị bỏ qua trong CI, chạy được trên laptop demo và in số giây — bằng chứng: backend/tests/test_mode_local_model.py (PR #64, af2ec6c); bỏ qua khi không có Ollama; ngày 11/12/2026 chạy với Ollama 0.40.21 và qwen3:1.7b trên máy dev RTX 3050 6GB: nguồn live, 1,8 giây khi mô hình đã nạp (lần nạp đầu 41 giây)
 
 ### Cài đặt
 
