@@ -10,6 +10,7 @@ thực của vị trí (``Location.uncertainty_m``); vị trí cũ chưa có s�
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
@@ -30,6 +31,28 @@ def _radius_km(i: Incident) -> float:
     if i.location.uncertainty_m is not None:
         return round(i.location.uncertainty_m / 1000, 3)
     return _RADIUS_KM.get(i.location.resolution, 3.0)
+
+
+KM_PER_DEG_LAT = 111.32
+POLYGON_VERTICES = 32
+
+
+def polygon_around(lat: float, lon: float, radius_km: float, vertices: int = POLYGON_VERTICES) -> str:
+    """Đa giác đều ngoại tiếp vòng tròn bất định (F17 T021, data-model mục 4), dạng ``polygon`` của CAP 1.2.
+
+    Bán kính đỉnh là ``r / cos(π/n)`` để mọi cạnh nằm ngoài vòng tròn: vùng gửi đi không nhỏ hơn vùng bất định. Tính trên
+    mặt phẳng tiếp xúc, đổi km sang độ theo vĩ độ. ``n + 1`` cặp "lat,lon", đỉnh đầu lặp lại ở cuối để khép kín.
+    """
+    vertex_km = radius_km / math.cos(math.pi / vertices)
+    km_per_deg_lon = KM_PER_DEG_LAT * math.cos(math.radians(lat))
+    points = []
+    for k in range(vertices):
+        angle = 2 * math.pi * k / vertices
+        points.append(
+            f"{lat + vertex_km * math.cos(angle) / KM_PER_DEG_LAT:.5f},"
+            f"{lon + vertex_km * math.sin(angle) / km_per_deg_lon:.5f}"
+        )
+    return " ".join([*points, points[0]])
 
 
 def _ts(dt: datetime) -> str:
@@ -96,9 +119,15 @@ def build_cap(
         ET.SubElement(info, q(tag)).text = text
     for i in open_:
         assert i.triage is not None
+        assert i.location.lat is not None
+        assert i.location.lon is not None  # cap_incidents chỉ giữ sự vụ có tọa độ
         area = ET.SubElement(info, q("area"))
         desc = f"{i.triage.category.value} · {i.location.commune_name or 'chưa rõ xã'} · {i.people_count or '?'} người · mã {i.ticket_code}"
         ET.SubElement(area, q("areaDesc")).text = desc
-        ET.SubElement(area, q("circle")).text = f"{i.location.lat:.5f},{i.location.lon:.5f} {_radius_km(i)}"
+        lat, lon, radius = round(i.location.lat, 5), round(i.location.lon, 5), _radius_km(i)
+        ET.SubElement(area, q("polygon")).text = polygon_around(
+            lat, lon, radius
+        )  # CAP 1.2: polygon trước circle
+        ET.SubElement(area, q("circle")).text = f"{lat:.5f},{lon:.5f} {radius}"
     ET.indent(alert)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(alert, encoding="unicode")
