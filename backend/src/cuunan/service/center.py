@@ -1565,17 +1565,13 @@ class CommandCenter:
 
         I5 chờ tới lượt sau khi còn tin đã nhận mà chưa ghi xong (đang trích xuất ngoài khóa): tin đó có thể là xác nhận
         mới của chính sự vụ, nên STALE và tin "còn nguy hiểm không" lúc này có thể sai. Hoãn I5 là hướng an toàn (sự vụ
-        ở lại hàng chờ); I4 không hoãn.
+        ở lại hàng chờ). Tin đã hết lượt thử chỉ hoãn I5 của sự vụ đã gắn tin đó. I4 không hoãn.
         """
         alerts: list[str] = []
         with self.store.lock:
             now = self.now()
-            intake_settled = not (
-                self._intake_pending
-                or self._intake_deferred
-                or self.intake_queue.retries
-                or self.intake_queue.failed
-            )
+            intake_settled = not (self._intake_pending or self._intake_deferred or self.intake_queue.retries)
+            failed_messages = self.intake_queue.failed.keys()
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
@@ -1598,7 +1594,11 @@ class CommandCenter:
                         },
                     )
                     alerts.append(inc.incident_id)
-                if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
+                if (
+                    intake_settled
+                    and should_go_stale(inc, now, self.settings.stale_after_hours)
+                    and failed_messages.isdisjoint(inc.report_ids)
+                ):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
                     self._send("CON_NGUY_HIEM", inc)
                     self._emit(inc)

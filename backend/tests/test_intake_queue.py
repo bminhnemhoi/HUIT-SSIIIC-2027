@@ -109,7 +109,7 @@ def test_failed_background_intake_retries_after_backoff(center, clock, monkeypat
     assert not center.failed_intake(operator)
 
 
-def test_repeated_background_failure_stays_visible_and_keeps_i5_open(center, clock, monkeypatch, operator):
+def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, operator):
     existing = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     calls = 0
 
@@ -155,9 +155,43 @@ def test_repeated_background_failure_stays_visible_and_keeps_i5_open(center, clo
     assert "thông tin chẩn đoán riêng" not in response.text
     assert center.accept(MSG_A, Channel.WEB, idempotency_key="test-failure") == receipt
     assert center.run_once() is None
+    assert receipt.msg_id not in center.store.msg_to_incident
     center.tick()
-    assert center.incident(existing.incident_id).state == IncidentState.TRIAGED
+    assert center.incident(existing.incident_id).state == IncidentState.STALE
     assert center.ledger.verify()
+
+
+def test_failed_intake_blocks_i5_only_for_its_incident(center, clock, monkeypatch):
+    affected = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    unrelated = center.ingest(
+        "Nhà ông em ở xã Hòa Xuân Đông huyện Đông Hòa Phú Yên, nước vào nhà, ông cần nước uống và thuốc.",
+        Channel.ZALO,
+        sender_kind=SenderKind.NGUOI_THAN,
+    )
+    assert affected.incident_id != unrelated.incident_id
+
+    def fail_after_fusion(incident_id):
+        assert incident_id == affected.incident_id
+        raise RuntimeError("lỗi khi xếp mức")
+
+    monkeypatch.setattr(center, "step_triage", fail_after_fusion)
+    receipt = center.accept(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=2)
+    assert center.run_once() is None
+    assert receipt.msg_id in center.intake_queue.failed
+    assert receipt.msg_id in center.incident(affected.incident_id).report_ids
+
+    clock.advance(hours=7)
+    center.tick()
+
+    assert center.incident(affected.incident_id).state == IncidentState.TRIAGED
+    assert center.incident(unrelated.incident_id).state == IncidentState.STALE
+    assert [m.ticket_code for m in center.store.outbox if m.template_id == "CON_NGUY_HIEM"] == [
+        unrelated.ticket_code
+    ]
 
 
 def test_retry_resumes_after_fusion_without_recording_report_twice(center, clock, monkeypatch):
