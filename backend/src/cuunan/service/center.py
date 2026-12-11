@@ -148,6 +148,15 @@ class PlanDecision(BaseModel):
     swaps: dict[str, str] = Field(default_factory=dict)
 
 
+# F11 T035: thứ tự mức khi vòng định kỳ chấm lại; chỉ nhận mức đứng sau mức hiện có.
+_RESCORE_RANK: dict[Priority, int] = {
+    Priority.P3: 0,
+    Priority.P2: 1,
+    Priority.CHO_NGUOI_DUYET: 2,
+    Priority.P1: 3,
+}
+
+
 @dataclass(frozen=True, slots=True)
 class IngestResult:
     msg_id: str
@@ -701,6 +710,51 @@ class CommandCenter:
         if decision.abstained and inc.state == S.TRIAGED:
             self._walk(inc, [S.REVIEW], SYSTEM, "bất định vượt ngưỡng: cần người duyệt")
         if inc.state == S.REVIEW:
+            self._open_review(inc)
+        self._emit(inc)
+
+    def _rescore_waiting(self, inc: Incident, now: datetime) -> None:
+        """F11 T035 (AC-F11-15, FR-016): vòng định kỳ chấm lại sự vụ TRIAGED do hệ thống xếp, theo thời gian chờ mới.
+
+        Chỉ nhận mức cao hơn theo thứ tự P3 < P2 < CHO_NGUOI_DUYET < P1, nên không bao giờ hạ mức (sàn P1 của F01 giữ
+        nguyên vì P1 không được chấm lại). Mức do người đặt không bị đụng. Mức không đổi thì không ghi gì; mức đổi thì
+        đúng một bản ghi ``TRIAGE`` (``trigger`` = ``cham_lai_dinh_ky``), và "chờ người duyệt" chuyển sang REVIEW qua
+        transition().
+        """
+        old = inc.triage
+        if (
+            inc.state != S.TRIAGED
+            or old is None
+            or old.decided_by == ActorKind.HUMAN
+            or old.category == Priority.P1
+        ):
+            return
+        computed = triage(
+            inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
+        )
+        if _RESCORE_RANK[computed.category] <= _RESCORE_RANK[old.category]:
+            return
+        inc.triage = computed
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="triage",
+            action="TRIAGE",
+            incident_id=inc.incident_id,
+            payload={
+                "category": computed.category.value,
+                "urgency": computed.urgency,
+                "credibility": computed.credibility,
+                "rule_hits": computed.rule_hits,
+                "abstained": computed.abstained,
+                "decided_by": computed.decided_by.value,
+                "from": old.category.value,
+                "trigger": "cham_lai_dinh_ky",
+            },
+            model_version=computed.model_version,
+            at=now,
+        )
+        if computed.abstained or computed.category == Priority.CHO_NGUOI_DUYET:
+            self._walk(inc, [S.REVIEW], SYSTEM, "chấm lại định kỳ: cần người duyệt")
             self._open_review(inc)
         self._emit(inc)
 
@@ -2106,6 +2160,7 @@ class CommandCenter:
                         },
                     )
                     alerts.append(inc.incident_id)
+                self._rescore_waiting(inc, now)
                 if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
                     self._send("CON_NGUY_HIEM", inc)
