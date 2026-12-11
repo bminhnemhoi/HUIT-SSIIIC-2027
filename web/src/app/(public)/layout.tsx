@@ -2,18 +2,24 @@ import { PhoneCallIcon } from "lucide-react";
 import { PublicProviders } from "@/components/providers";
 import { PRODUCT_NAME } from "@/lib/config";
 
+/** Trang người dân theo chế độ của máy (.theme-auto): máy sáng thì "sổ sách", máy tối thì "phòng trực đêm". */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <PublicProviders>
-      <div className="min-h-dvh bg-background text-base">
-        <header className="bg-chrome text-chrome-foreground">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
-            <p className="font-semibold">{PRODUCT_NAME}</p>
+      <div className="theme-auto desk-surface min-h-dvh text-base text-ink">
+        <header className="sticky top-0 z-30 border-b border-rule bg-background/90 backdrop-blur">
+          <div className="mx-auto flex max-w-[28rem] items-center justify-between gap-3 px-4 py-2.5">
+            <p className="flex items-center gap-2">
+              <span className="grid size-8 place-items-center rounded-full border border-rule-strong font-display text-[1.0625rem] italic" aria-hidden>
+                K
+              </span>
+              <span className="font-display text-[1.125rem]">{PRODUCT_NAME}</span>
+            </p>
             <a
               href="tel:112"
-              className="inline-flex items-center gap-1.5 rounded-md bg-p1-ink px-3 py-1.5 text-[0.9375rem] font-semibold text-white"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-emergency px-4 text-[0.9375rem] font-semibold text-white"
             >
-              <PhoneCallIcon className="size-4" aria-hidden /> Khẩn cấp: gọi 112
+              <PhoneCallIcon className="size-4" aria-hidden /> Gọi 112
             </a>
           </div>
         </header>

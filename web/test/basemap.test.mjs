@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import * as protomaps from "@protomaps/basemaps";
 import { BASEMAP_ATTRIBUTION, basemapStyle } from "@/components/map/basemap";
 import { inMapArea } from "@/components/map/geo";
-import { BASEMAP_ASSETS, DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MIN_ZOOM, TILES_URL } from "@/lib/config";
+import { BASEMAP_ASSETS, DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, TILES_URL, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const REFERENCE = new URL("../../data/reference/", import.meta.url);
@@ -93,11 +93,18 @@ describe("khung khóa bản đồ", () => {
     assert.equal(inMapArea(114.3, 11.4), false);
   });
 
-  test("minZoom không lùi ra tầm khu vực nhưng vẫn xem trọn tỉnh trên khung bản đồ laptop 1366 px", () => {
-    assert.ok(MAP_MIN_ZOOM >= 7);
-    // Khung bản đồ của Bàn trực trên laptop 1366×768 rộng khoảng 600×520 px: khi lùi hết cỡ, maxBounds
-    // (không phải minZoom) chặn lại, nên vẫn thấy trọn tỉnh và không thấy gì ngoài khung khóa.
-    assert.ok(fitZoom(MAP_MAX_BOUNDS, 600, 520) >= MAP_MIN_ZOOM);
+  test("tầm cả nước: lùi hết cỡ thấy trọn Việt Nam kèm Hoàng Sa, Trường Sa từ ranh giới của chính ta", () => {
+    const [[vw, vs], [ve, vn]] = VN_VIEW_BOUNDS;
+    for (const [[w, s], [e, n]] of [HOANG_SA, TRUONG_SA, MAP_MAX_BOUNDS]) {
+      assert.ok(w >= vw && e <= ve && s >= vs && n <= vn, `khung cả nước phải chứa ${w},${s}`);
+    }
+    // Khung bản đồ bàn trực trên laptop 1366×768 khoảng 600×520 px: zoom tối thiểu đủ nhỏ để thấy trọn cả nước.
+    assert.ok(fitZoom(VN_VIEW_BOUNDS, 600, 520) >= VN_MIN_ZOOM - 0.5);
+    // Ngoài Đắk Lắk chỉ vẽ ranh tỉnh của ta, có đủ hai quần đảo, nên không có nhãn thiếu hay nhãn nước ngoài.
+    const provinces = readJson(new URL(`../public${VN_PROVINCES_URL}`, import.meta.url));
+    const names = provinces.features.map((f) => f.properties.name);
+    assert.ok(names.includes("Quần đảo Hoàng Sa") && names.includes("Quần đảo Trường Sa"));
+    assert.equal(provinces.features.filter((f) => !f.properties.isArchipelago).length, 34);
   });
 
   test("scripts/fetch-tiles.mjs cắt nền đúng khung khóa (không có ô trống trong khung nhìn)", () => {

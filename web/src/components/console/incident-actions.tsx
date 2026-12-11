@@ -12,7 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
-import { useIdentity, roleLabel } from "@/lib/identity";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Kbd } from "./queue";
@@ -67,10 +66,9 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
   const [tab, setTab] = useState<string>(detail.pending_review ? "duyet" : noLoc ? "ghim" : "goi-lai");
   const pinning = pin.active || pin.pending != null;
   const current = pinning ? "ghim" : tab;
-  const identity = useIdentity();
 
   return (
-    <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+    <section aria-label="Thao tác của người trực" className="border-t border-rule bg-background/30 px-5 pt-3 pb-4">
       <Tabs
         value={current}
         onValueChange={(v) => {
@@ -95,9 +93,6 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
               Đổi mức
             </TabsTrigger>
           </TabsList>
-          <span className="truncate text-xs text-ink-soft" title="Danh tính demo gửi kèm mọi thao tác">
-            với vai trò {roleLabel(identity.role)}
-          </span>
         </div>
         {detail.pending_review && (
           <TabsContent value="duyet" className="pt-2.5">
@@ -161,7 +156,7 @@ function CallbackForm({ id }: { id: string }) {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-ink-soft">Chỉ kết quả “còn nguy hiểm” mới chuyển sự vụ sang Đã xác minh.</p>
+        <p className="text-xs text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
         <Submit pending={m.isPending} disabled={!result}>
           Ghi kết quả
         </Submit>

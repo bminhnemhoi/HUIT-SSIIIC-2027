@@ -4,20 +4,22 @@ import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { fmtMetres } from "@/lib/format";
 import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
 
-/** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token --p1, --review, --p2, --p3. */
+/** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token tối --p1, --review, --p2, --p3. Sa bàn luôn tối. */
 export const MAP_COLORS = {
-  P1: "#c4342c",
-  CHO_NGUOI_DUYET: "#e09c1c",
-  P2: "#e2661f",
-  P3: "#687384",
-  none: "#8b949f",
-  ink: "#1c2530",
-  primary: "#1f5288",
-  flood: "#3b7cb8",
-  floodLine: "#2c6699",
-  paper: "#eef0ea",
-  grid: "#d7dad1",
-  gridMajor: "#c3c7bd",
+  P1: "#e0574f",
+  CHO_NGUOI_DUYET: "#d9a92e",
+  P2: "#db7535",
+  P3: "#8f887c",
+  none: "#6b655a",
+  ink: "#1a1814",
+  cream: "#ede7da",
+  primary: "#a9a4f0",
+  route: "#b9b4ff",
+  flood: "#5689b0",
+  floodLine: "#7fb0d6",
+  paper: "#1d1b17",
+  grid: "#2a2721",
+  gridMajor: "#38332c",
 } as const;
 
 export function priorityColor(p: Priority | null): string {
@@ -221,12 +223,12 @@ export function teamIcon(busy: boolean): { width: number; height: number; data: 
   c.width = size;
   c.height = size;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = MAP_COLORS.cream;
   ctx.fillRect(3, 3, size - 6, size - 6);
   ctx.fillStyle = MAP_COLORS.ink;
   ctx.fillRect(6, 6, size - 12, size - 12);
   if (busy) {
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = MAP_COLORS.cream;
     ctx.fillRect(10, 10, size - 20, size - 20);
     ctx.fillStyle = MAP_COLORS.primary;
     ctx.fillRect(12, 12, size - 24, size - 24);
@@ -276,7 +278,7 @@ export function clusterIcon(count: number, rank: number): IconData {
     ctx.globalAlpha = rank === MARKER_RANK.closed ? 0.55 : 1;
     disc(ctx, c, c, d / 2 + 1, MAP_COLORS.ink);
     disc(ctx, c, c, d / 2, rankColor(rank));
-    disc(ctx, c, c, d / 2 - 4.5, "#ffffff");
+    disc(ctx, c, c, d / 2 - 4.5, MAP_COLORS.cream);
     ctx.fillStyle = MAP_COLORS.ink;
     ctx.font = `700 ${label.length > 2 ? 10.5 : 12.5}px ${ICON_FONT}`;
     ctx.textAlign = "center";
@@ -285,7 +287,7 @@ export function clusterIcon(count: number, rank: number): IconData {
   });
 }
 
-/** Nhãn chữ "P1" gắn cạnh dấu: P1 nhận ra được cả khi không phân biệt màu (chữ trắng trên đỏ, tương phản 5,4:1). */
+/** Nhãn chữ "P1" gắn cạnh dấu: P1 nhận ra được cả khi không phân biệt màu (chữ than trên đỏ, tương phản ≥ 4,5:1). */
 export function p1TagIcon(): IconData {
   const w = 21;
   const h = 14;
@@ -295,9 +297,9 @@ export function p1TagIcon(): IconData {
     ctx.fillStyle = MAP_COLORS.P1;
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = MAP_COLORS.ink;
     ctx.stroke();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = MAP_COLORS.ink;
     ctx.font = `700 9.5px ${ICON_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
