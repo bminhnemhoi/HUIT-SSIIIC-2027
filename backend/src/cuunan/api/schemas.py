@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cuunan.domain.enums import CallbackResult, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
 from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.nlp.normalize import strip_invisible
+
+
+class FailedIntakeOut(BaseModel):
+    msg_id: str
+    status_vi: str
+    channel: Channel
+    received_at: datetime
+    text_redacted: str
+    attempts: int
 
 
 class DeviceLocationIn(BaseModel):
@@ -18,7 +28,7 @@ class DeviceLocationIn(BaseModel):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     def to_reported(self) -> ReportedLocation:
         return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")

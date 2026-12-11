@@ -2,10 +2,12 @@ from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
 import pytest
+from fastapi.testclient import TestClient
 
-from cuunan.domain.enums import Channel
+from cuunan.api import main as api
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import CommandCenter, NotFoundError
-from tests.test_center_flow import MSG_A
+from tests.test_center_flow import MSG_A, RELATIVE_P2
 from tests.test_intake_concurrency import SLOW, GatedLlm
 
 
@@ -77,3 +79,138 @@ def test_reset_removes_pending_receipts(center, commander):
     new = center.accept(MSG_A, Channel.WEB, idempotency_key="repeat-123")
     assert new.msg_id != old.msg_id
     assert center.run_once().ticket_code == new.ticket_code
+
+
+def test_failed_background_intake_retries_after_backoff(center, clock, monkeypatch, operator):
+    original = center.step_extract
+    calls = 0
+
+    def fail_once(msg_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("thông tin chẩn đoán riêng")
+        return original(msg_id)
+
+    monkeypatch.setattr(center, "step_extract", fail_once)
+    original_receipt = center.accept(MSG_A, Channel.WEB, idempotency_key="test-retry")
+    assert center.run_once() is None
+    assert center.run_once() is None
+    assert calls == 1
+    assert center.accept(MSG_A, Channel.WEB, idempotency_key="test-retry") == original_receipt
+
+    clock.advance(seconds=1)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == original_receipt.msg_id
+    assert calls == 2
+    assert center.run_once() is None
+    assert [e.action for e in center.ledger].count("MSG:RECEIVED") == 1
+    assert not center.failed_intake(operator)
+
+
+def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, operator):
+    existing = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    calls = 0
+
+    def always_fails(msg_id):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("thông tin chẩn đoán riêng")
+
+    monkeypatch.setattr(center, "step_extract", always_fails)
+    receipt = center.accept(MSG_A, Channel.WEB, idempotency_key="test-failure")
+    clock.advance(hours=7)
+    assert center.run_once() is None
+    assert center.run_once() is None
+    center.tick()
+    assert center.incident(existing.incident_id).state == IncidentState.TRIAGED
+
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    assert calls == 2
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=10)
+    assert center.run_once() is None
+    assert calls == 3
+
+    [entry] = [e for e in center.ledger if e.action == "MSG:PROCESS_FAILED"]
+    assert entry.payload == {"msg_id": receipt.msg_id, "error_type": "RuntimeError", "attempts": 3}
+    [failed] = center.failed_intake(operator)
+    assert failed["msg_id"] == receipt.msg_id
+    assert failed["status_vi"] == "Cần xử lý tay"
+    monkeypatch.setattr(api.app.state, "center", center, raising=False)
+    client = TestClient(api.app)
+    assert client.get("/api/intake/failed").status_code == 401
+    team = {"X-Actor-Id": "doi-thu", "X-Actor-Role": "doi_truong"}
+    assert client.get("/api/intake/failed", headers=team).status_code == 403
+    desk = {"X-Actor-Id": "truc-thu", "X-Actor-Role": "truc_xa"}
+    response = client.get("/api/intake/failed", headers=desk)
+    assert response.status_code == 200
+    [visible] = response.json()
+    assert visible["msg_id"] == receipt.msg_id
+    assert "thông tin chẩn đoán riêng" not in response.text
+    assert center.accept(MSG_A, Channel.WEB, idempotency_key="test-failure") == receipt
+    assert center.run_once() is None
+    assert receipt.msg_id not in center.store.msg_to_incident
+    center.tick()
+    assert center.incident(existing.incident_id).state == IncidentState.STALE
+    assert center.ledger.verify()
+
+
+def test_failed_intake_blocks_i5_only_for_its_incident(center, clock, monkeypatch):
+    affected = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    unrelated = center.ingest(
+        "Nhà ông em ở xã Hòa Xuân Đông huyện Đông Hòa Phú Yên, nước vào nhà, ông cần nước uống và thuốc.",
+        Channel.ZALO,
+        sender_kind=SenderKind.NGUOI_THAN,
+    )
+    assert affected.incident_id != unrelated.incident_id
+
+    def fail_after_fusion(incident_id):
+        assert incident_id == affected.incident_id
+        raise RuntimeError("lỗi khi xếp mức")
+
+    monkeypatch.setattr(center, "step_triage", fail_after_fusion)
+    receipt = center.accept(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=2)
+    assert center.run_once() is None
+    assert receipt.msg_id in center.intake_queue.failed
+    assert receipt.msg_id in center.incident(affected.incident_id).report_ids
+
+    clock.advance(hours=7)
+    center.tick()
+
+    assert center.incident(affected.incident_id).state == IncidentState.TRIAGED
+    assert center.incident(unrelated.incident_id).state == IncidentState.STALE
+    assert [m.ticket_code for m in center.store.outbox if m.template_id == "CON_NGUY_HIEM"] == [
+        unrelated.ticket_code
+    ]
+
+
+def test_retry_resumes_after_fusion_without_recording_report_twice(center, clock, monkeypatch):
+    original = center.step_triage
+    calls = 0
+
+    def fail_once(incident_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("lỗi tạm khi xếp mức")
+        return original(incident_id)
+
+    monkeypatch.setattr(center, "step_triage", fail_once)
+    receipt = center.accept(MSG_A, Channel.WEB)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+    assert center.incident(result.incident_id).report_ids == [receipt.msg_id]
+    assert len([e for e in center.ledger if e.action == "EXTRACT"]) == 1

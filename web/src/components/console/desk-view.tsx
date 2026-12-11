@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { IncidentMap } from "@/components/map/incident-map";
-import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
+import { useFailedIntake, useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useEventStream } from "@/lib/events";
 import { activeOverdueIds } from "@/lib/overdue";
 import { IncidentDetailPanel } from "./incident-detail";
@@ -14,6 +14,7 @@ import { DEFAULT_FILTERS, Queue, applyFilters, type QueueFilters } from "./queue
 export function DeskView() {
   const params = useSearchParams();
   const incidents = useIncidents();
+  const failedIntake = useFailedIntake();
   const teams = useTeams();
   const reviews = useReviews();
   const health = useHealth();
@@ -102,21 +103,36 @@ export function DeskView() {
   return (
     <>
     <div className="h-full min-h-0 max-lg:overflow-y-auto lg:grid lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)_minmax(23rem,29rem)]">
-      <div className="min-h-0 max-lg:h-[45vh]">
-        <Queue
-          rows={rows}
-          all={all}
-          loading={incidents.isPending}
-          error={incidents.isError}
-          filters={filters}
-          onFilters={setFilters}
-          selectedId={selectedId}
-          onSelect={select}
-          pending={pendingSet}
-          overdue={overdueSet}
-          now={now}
-          searchRef={searchRef}
-        />
+      <div className="flex min-h-0 flex-col max-lg:h-[45vh]">
+        {!!failedIntake.data?.length && (
+          <section aria-label="Tin cần xử lý tay" className="max-h-48 shrink-0 overflow-y-auto border-b border-border bg-muted/60 p-3">
+            <h2 className="text-sm font-semibold">Tin cần xử lý tay ({failedIntake.data.length})</h2>
+            <ul className="mt-2 space-y-2 text-sm">
+              {failedIntake.data.map((report) => (
+                <li key={report.msg_id} className="break-words">
+                  <p className="text-xs text-muted-foreground">{report.msg_id} · {report.attempts} lần thử</p>
+                  <p>{report.text_redacted}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="min-h-0 flex-1">
+          <Queue
+            rows={rows}
+            all={all}
+            loading={incidents.isPending}
+            error={incidents.isError}
+            filters={filters}
+            onFilters={setFilters}
+            selectedId={selectedId}
+            onSelect={select}
+            pending={pendingSet}
+            overdue={overdueSet}
+            now={now}
+            searchRef={searchRef}
+          />
+        </div>
       </div>
       <div className="min-h-0 max-lg:h-[55vh]">
         <IncidentMap

@@ -154,7 +154,7 @@ class ExtractionService:
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
-            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            loc = self._locate(msg, hint=fields.address_text)
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
                 "vulnerable": fields.vulnerable,
@@ -169,7 +169,7 @@ class ExtractionService:
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
-            loc = locate(msg.text, self._resolver)
+            loc = self._locate(msg)
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
                 "reporter_is_victim": rules.reporter_is_victim,
@@ -216,8 +216,14 @@ class ExtractionService:
             )
         return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
 
+    def _locate(self, msg: RawMessage, hint: str | None = None) -> Location:
+        reported = msg.reported_location
+        if msg.sender_kind == SenderKind.NGUOI_THAN and reported is not None and reported.source == "device":
+            reported = None  # vị trí điện thoại người báo hộ có thể khác vị trí người đang cần trợ giúp
+        return locate(msg.text, self._resolver, hint=hint, reported=reported)
+
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver)
+        loc = self._locate(msg)
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,

@@ -68,7 +68,7 @@ class ReportedLocation(Strict):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     source: Literal["pin", "device"]
 
 

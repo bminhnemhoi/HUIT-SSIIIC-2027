@@ -5,6 +5,7 @@ import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
 import { qk } from "./keys";
+import type { components } from "./schema";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -57,6 +58,16 @@ export function useIncidents() {
     queryKey: qk.incidents,
     queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal }),
     refetchInterval: 20000,
+  });
+}
+
+export function useFailedIntake() {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: ["intake", "failed", identity.actorId, identity.role],
+    queryFn: ({ signal }) => api<components["schemas"]["FailedIntakeOut"][]>("/api/intake/failed", { identity, signal }),
+    enabled: identity.role === "truc_xa" || identity.role === "chi_huy",
+    refetchInterval: 5000,
   });
 }
 

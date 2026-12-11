@@ -36,6 +36,8 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 11/12/2026 | Trợ lý lập trình | F05 GĐ1: biên nhận cấp trước trích xuất, hàng đợi bộ nhớ, mã riêng cho từng tin và tham chiếu liên lạc HMAC | Viết chính | *(chờ rà soát)* | `test_intake_queue.py`, `test_intake_contact.py`. Không thêm phụ thuộc. |
 | 11/12/2026 | Trợ lý lập trình | F05 GĐ1: bổ sung kiểm thử hồi quy và sửa bộ nối Telegram để nhận lại tin chưa xác nhận khi có sticker trong cùng lô | Viết chính | *(chờ rà soát)* | `test_channel_bot.py`, dùng máy chủ giả lập và dữ liệu tổng hợp. Không thêm phụ thuộc. |
 | 11/12/2026 | Trợ lý lập trình | F05 GĐ1: bổ sung số đo SC-005 cho Zalo Bot và đối chiếu từng cập nhật nhận lại với máy chủ giả lập | Viết chính | *(chờ rà soát)* | `test_channel_zalo.py::test_three_outages_no_loss_no_dup`, dữ liệu tổng hợp. Không thêm phụ thuộc. |
+| 11/12/2026 | Codex | F05 GĐ1 và F08: dùng vị trí gửi kèm khi định vị, chuyển độ chính xác đến API sự vụ, phân biệt vị trí đã sửa khi gửi lại | Viết chính | *(chờ rà soát)* | `test_intake_location.py`, dữ liệu tổng hợp. Không thêm phụ thuộc. |
+| 11/12/2026 | Codex | F05 GĐ1: giữ tọa độ cùng bản nháp trong phiên và xóa tọa độ sau khi nhận mã phiếu | Viết chính | *(chờ rà soát)* | Playwright `citizen-form.spec.ts` và `citizen-offline.spec.ts`; tọa độ giả lập. Không thêm phụ thuộc. |
 
 ## 3. Dữ liệu
 
