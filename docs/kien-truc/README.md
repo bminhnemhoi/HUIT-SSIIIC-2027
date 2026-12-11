@@ -254,6 +254,7 @@ stateDiagram-v2
   ESCALATED --> ASSIGNED: tỉnh phê duyệt nguồn lực
   ESCALATED --> PROPOSED: có đội xã rảnh
   ESCALATED --> RESOLVED: người xác nhận đã an toàn
+  ESCALATED --> TRIAGED: chỉ huy trả về hàng chờ xã
   TRIAGED --> STALE: quá hạn không cập nhật
   STALE --> TRIAGED: xác nhận còn nguy hiểm
   STALE --> RESOLVED: người dân báo an toàn
@@ -264,7 +265,7 @@ stateDiagram-v2
 
 ### Danh sách chuyển hợp lệ
 
-Hai mươi sáu chuyển giữa các trạng thái, khớp bảng `ALLOWED` trong `domain/state_machine.py`. Mọi chuyển
+Hai mươi bảy chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
 khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RESOLVED` là trạng thái kết thúc;
 `REJECTED` là trạng thái đóng nhưng mở lại được khi có tin mới mâu thuẫn (I6). Giữ P1 khi xếp lại mức (AC-F01-14,
 AC-F18-06) không phải một chuyển: sự vụ ở nguyên trạng thái (dòng `TRIAGED → TRIAGED (không đổi)` trong bảng chuyển
@@ -274,30 +275,31 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 |---|---|---|---|---|---|
 | 1 | `RECEIVED` | `NORMALISED` | Trích xuất trả đối tượng hợp lệ | Hệ thống | AG1 |
 | 2 | `NORMALISED` | `NEED_INFO` | Thiếu vị trí dùng được (không có vị trí, hoặc tọa độ ngoài địa bàn) hoặc liên lạc | Hệ thống | — |
-| 3 | `NEED_INFO` | `NORMALISED` | Người dân bổ sung thông tin | Hệ thống, khi có tin mới | — |
-| 4 | `NORMALISED` | `CLUSTERED` | Đã gộp vào cụm mới hoặc cụm có sẵn | Hệ thống | — |
-| 5 | `CLUSTERED` | `UNCONFIRMED` | Đã dựng sổ bằng chứng | Hệ thống | — |
+| 3 | `NEED_INFO` | `NORMALISED` | Người dân bổ sung thông tin | Hệ thống hoặc người (tin mới của người dân, hoặc người trực bổ sung) | — |
+| 4 | `NORMALISED` | `CLUSTERED` | Đã gộp vào cụm mới hoặc cụm có sẵn | Hệ thống hoặc người | — |
+| 5 | `CLUSTERED` | `UNCONFIRMED` | Đã dựng sổ bằng chứng | Hệ thống hoặc người | — |
 | 6 | `UNCONFIRMED` | `CONFIRMED` | Có bằng chứng gọi lại thành công | Người (cán bộ ghi kết quả gọi lại) | I2 |
-| 7 | `UNCONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống | I3 |
+| 7 | `UNCONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống hoặc người | I3 |
 | 8 | `CONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống | I3 |
-| 9 | `TRIAGED` | `REVIEW` | Từ chối tự động hoặc `CHO_NGUOI_DUYET`; hoặc gọi lại cho kết quả "thông tin sai". Tin mới làm mức tính lại thấp hơn P1 không đi dòng này: sự vụ giữ P1 và ở lại `TRIAGED` (I3) | Hệ thống; người ghi kết quả gọi lại | I3 |
+| 9 | `TRIAGED` | `REVIEW` | Từ chối tự động hoặc `CHO_NGUOI_DUYET`; hoặc gọi lại cho kết quả "thông tin sai". Tin mới làm mức tính lại thấp hơn P1 không đi dòng này: sự vụ giữ P1 và ở lại `TRIAGED` (I3) | Hệ thống hoặc người (người ghi kết quả gọi lại) | I3 |
 | 10 | `REVIEW` | `TRIAGED` | Người duyệt quyết mức | Người | I3 |
-| 11 | `REVIEW` | `REJECTED` | Người bác bỏ, có lý do | Người | I6 |
+| 11 | `REVIEW` | `REJECTED` | Người bác bỏ, có lý do | Người, vai trò `truc_xa` hoặc `chi_huy` | I6 |
 | 12 | `TRIAGED` | `PROPOSED` | Solver trả `DispatchPlan` ở `DE_XUAT` có lệnh cho sự vụ này. Phương án không có lệnh nào được lưu thẳng ở `KHONG_CO_LENH` (trạng thái kết thúc, không có người duyệt, hợp đồng C7): không sự vụ nào rời `TRIAGED`, nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` | Hệ thống | — |
 | 13 | `PROPOSED` | `ASSIGNED` | Phê duyệt có `approver_id` | Người, vai trò `chi_huy` | I1 |
 | 14 | `PROPOSED` | `TRIAGED` | Chỉ huy từ chối phương án | Người, vai trò `chi_huy` | — |
-| 15 | `ASSIGNED` | `EN_ROUTE` | Đội bấm "Nhận" | Người (đội) | — |
-| 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người (đội) | — |
-| 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người (đội) | — |
+| 15 | `ASSIGNED` | `EN_ROUTE` | Đội bấm "Nhận" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
+| 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
+| 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
 | 18 | `BLOCKED` | `TRIAGED` | Phân công lại | Hệ thống hoặc người | — |
-| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Chỉ người chỉ huy (`check_invariants()` chặn mọi tác nhân khác). GĐ0 chưa có lệnh API cho bước này: chỉ huy đề nghị cấp trên qua kênh chỉ huy, ngoài hệ thống, và lời nhắc của `ALERT:P1_KHONG_DU_DOI` nói rõ điều đó; các dòng 25, 26 và số `escalated` của báo cáo nhanh dành cho GĐ1. Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_KHONG_DU_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | I4 |
-| 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò chỉ huy | I1 |
-| 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống (tác vụ định kỳ) | I5 |
-| 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Người dân hoặc cán bộ | — |
-| 23 | `STALE` | `RESOLVED` | Người dân báo an toàn | Người dân qua kênh | — |
+| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã, có lý do: `POST /api/incidents/{incident_id}/escalate` gọi `CommandCenter.escalate()`. Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_KHONG_DU_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | Người, vai trò `chi_huy` (`check_invariants()` chặn mọi tác nhân khác) | I4 |
+| 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò `chi_huy` | I1 |
+| 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống hoặc người (tác vụ định kỳ) | I5 |
+| 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Hệ thống hoặc người (người dân hoặc cán bộ xác nhận) | — |
+| 23 | `STALE` | `RESOLVED` | Người dân báo an toàn | Người (người dân qua kênh, hoặc cán bộ ghi lại) | — |
 | 24 | `REJECTED` | `TRIAGED` | Có tin mới mâu thuẫn được gộp vào | Hệ thống | I6 |
 | 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
 | 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
+| 27 | `ESCALATED` | `TRIAGED` | Chỉ huy trả sự vụ về hàng chờ xã, có lý do: `POST /api/incidents/{incident_id}/return-to-queue` gọi `CommandCenter.return_to_queue()` | Người, vai trò `chi_huy` | I4 |
 
 ### Trạng thái phương án điều động
 
