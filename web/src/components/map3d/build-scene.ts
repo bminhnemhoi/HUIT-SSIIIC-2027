@@ -26,6 +26,8 @@ import type { AreaKind } from "./classify";
 import { at, type Elevation } from "./elevation";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { clampHazard, FLOOD_MIX, type FloodClass, floodClass, type Hazard, MAX_SWAY_M, NO_HAZARD, STORMS } from "./hazard";
+import { clampEvent, type HazardEvent, NO_EVENT } from "./events";
+import { createGroundOverlay } from "./ground-overlay";
 import { createHazardFx } from "./hazard-fx";
 import { FLOOD_3D, PALETTE_3D } from "./palette";
 import { QUALITY_LEVELS, type QualityLevel } from "./quality";
@@ -67,6 +69,11 @@ export type BuiltScene = {
    * bố cục: ma trận các thể hiện giữ nguyên, nên gọi lúc nào cũng được, kể cả giữa hoạt cảnh.
    */
   setHazard: (h: Hazard) => void;
+  /**
+   * Đặt thiên tai thứ hai (lũ quét, sạt lở, cháy rừng, hạn hán, động đất) hoặc bỏ nó (`kind: null`). Cũng không đổi bố cục, nên
+   * gọi lúc nào cũng được.
+   */
+  setEvent: (e: HazardEvent) => void;
   /** Giây kể từ lúc hiện cảnh, cho mưa, sóng nước và gió; chỉ gán thời gian cho shader. */
   tick: (elapsed: number) => void;
   /** 1 khi trời quang, nhỏ hơn khi bão; lớp bản đồ nhân vào cường độ đèn. */
@@ -75,6 +82,8 @@ export type BuiltScene = {
   animating: () => boolean;
   /** Số lần vẽ thêm khi có thiên tai (mặt nước và mưa), tách khỏi `drawCalls` của cảnh nền. */
   hazardDrawCalls: number;
+  /** Số lần vẽ thêm tối đa của thiên tai thứ hai (lớp phủ nền và các hiệu ứng riêng của nó). */
+  eventDrawCalls: number;
   /** Giải phóng hình, vật liệu, kết cấu và thể hiện; gọi nhiều lần vẫn an toàn. */
   dispose: () => void;
 };
@@ -531,6 +540,14 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     rat_sau: new Color(FLOOD_3D.rat_sau),
     ngap_mai: new Color(FLOOD_3D.ngap_mai),
   };
+  const overlay = createGroundOverlay({ groundY });
+  fx.group.add(overlay.mesh);
+  let event: HazardEvent = NO_EVENT;
+  const setEvent = (input: HazardEvent) => {
+    event = clampEvent(input);
+    overlay.set(event);
+  };
+  const eventAnimating = () => false;
   const scratch = new Color();
   const setHazard = (input: Hazard) => {
     const h = clampHazard(input);
@@ -539,7 +556,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     const surface = at(groundY, 0, 0) + h.water;
     for (const { mesh, role, objects, base } of floodables) {
       objects.forEach((o, i) => {
-        const cls = floodClass(surface - at(groundY, o.x, o.z), o.h);
+        // Mực nước 0 là không có nước: nhà thấp hơn điểm nhấn trên nền dốc vẫn khô.
+        const cls = h.water > 0 ? floodClass(surface - at(groundY, o.x, o.z), o.h) : "kho";
         scratch.copy(base[i]);
         // Mái chỉ đổi màu khi nước đã quá đỉnh tường; tường đổi ngay từ cấp nông.
         if (cls !== "kho" && (role === "wall" || cls === "ngap_mai")) scratch.lerp(floodColors[cls], FLOOD_MIX[cls]);
@@ -551,6 +569,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   const tick = (elapsed: number) => {
     wind.uTime.value = elapsed;
     fx.update(elapsed);
+    overlay.update(elapsed);
   };
   setHazard(NO_HAZARD);
 
@@ -586,6 +605,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     for (const m of materials) m.dispose();
     for (const t of textures) t.dispose();
     fx.dispose();
+    overlay.dispose();
     group.clear();
   };
   return {
@@ -596,10 +616,12 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     reveal,
     finishReveal,
     setHazard,
+    setEvent,
     tick,
     lightScale: fx.lightScale,
-    animating: fx.animating,
+    animating: () => fx.animating() || eventAnimating(),
     hazardDrawCalls: fx.drawCalls,
+    eventDrawCalls: overlay.drawCalls,
     dispose,
   };
 }

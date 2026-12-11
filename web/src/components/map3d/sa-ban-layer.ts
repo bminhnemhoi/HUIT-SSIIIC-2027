@@ -6,6 +6,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from "maplibre-gl";
 import { Camera, DirectionalLight, HemisphereLight, Matrix4, Scene, Vector3, WebGLRenderer } from "three";
 import type { BuiltScene } from "./build-scene";
+import type { HazardEvent } from "./events";
 import type { Hazard } from "./hazard";
 import { createFrameSampler } from "./quality";
 
@@ -17,6 +18,8 @@ export type SaBanLayer = CustomLayerInterface & {
   show: (input: { center: [number, number]; built: BuiltScene; animate: boolean; motion: boolean }) => void;
   /** Đổi thiên tai của cảnh đang hiện (nhà đổi màu, mặt nước, mưa, gió); không làm gì khi chưa có cảnh. */
   setHazard: (h: Hazard) => void;
+  /** Đổi thiên tai thứ hai của cảnh đang hiện (lũ quét, sạt lở, cháy rừng, hạn hán, động đất); không làm gì khi chưa có cảnh. */
+  setEvent: (e: HazardEvent) => void;
   /** Số đo của khung vừa vẽ, cho hộp `?debug=1`; null khi chưa vẽ khung nào. */
   stats: () => SaBanStats | null;
   clear: () => void;
@@ -142,6 +145,11 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
     setHazard(h) {
       if (!current) return;
       current.built.setHazard(h);
+      map?.triggerRepaint();
+    },
+    setEvent(e) {
+      if (!current) return;
+      current.built.setEvent(e);
       map?.triggerRepaint();
     },
     stats() {

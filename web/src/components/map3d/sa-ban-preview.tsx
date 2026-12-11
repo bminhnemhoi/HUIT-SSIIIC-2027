@@ -69,7 +69,7 @@ export function SaBanPreview() {
     };
   }, []);
 
-  const { state, changeKind, changeHazard, close, readDebug } = useSaBan3D(map, lib, { openOnClick: true, floodZones: zones });
+  const { state, changeKind, changeHazard, changeEvent, close, readDebug } = useSaBan3D(map, lib, { openOnClick: true, floodZones: zones });
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#eef0ea]">
@@ -77,7 +77,7 @@ export function SaBanPreview() {
       <div ref={container} className="h-full w-full" />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between p-3">
         <div className="pointer-events-auto">
-          <SaBanPanel state={state} onChangeKind={changeKind} onChangeHazard={changeHazard} onClose={close} />
+          <SaBanPanel state={state} onChangeKind={changeKind} onChangeHazard={changeHazard} onChangeEvent={changeEvent} onClose={close} />
         </div>
       </div>
       <SaBanDebug read={readDebug} />

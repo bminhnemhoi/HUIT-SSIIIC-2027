@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { buildScene } from "./build-scene";
 import { type Dem, localGround, reliefOf, terrainTextVi } from "./dem";
 import { loadS1Dem } from "./dem-loader";
+import { clampEvent, EVENT_KINDS, EVENT_LABEL_VI, type EventKind, type EventStats, eventSummaryVi, type HazardEvent, isEventActive, LEVEL_LABEL_VI, NO_EVENT } from "./events";
+import { landslideStats } from "./landslide";
 import { at, type Elevation } from "./elevation";
 import { FLIGHT_MS, flightOptions } from "./camera";
 import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./classify";
@@ -61,6 +63,9 @@ export type SaBanState =
       /** Thiên tai đang mô phỏng và câu mô tả kết quả ("33 trong 40 nhà bị ngập..."); rỗng khi không có. */
       hazard: Hazard;
       hazardText: string;
+      /** Thiên tai thứ hai (lũ quét, sạt lở, ...) và câu mô tả kết quả; rỗng khi không chọn. */
+      event: HazardEvent;
+      eventText: string;
       /** Kết quả tra điểm nhấn trong lớp vùng ngập tham chiếu; null khi chưa có dữ liệu vùng ngập. */
       floodLink: FloodLink | null;
       /** Chênh cao (m) trong 200 m quanh điểm nếu có dữ liệu độ cao; null = nền phẳng. Kèm câu ghi nguồn bắt buộc của giấy phép. */
@@ -79,6 +84,16 @@ export type SaBanOptions = {
    */
   floodZones?: ZoneCollection | null;
 };
+
+/** Số liệu của cảnh cho câu mô tả thiên tai thứ hai; mỗi loại chỉ dùng phần của nó. */
+function eventStatsOf(event: HazardEvent, scene: Scene, ground: Elevation): EventStats {
+  if (event.kind === "sat_lo") {
+    const s = landslideStats(scene.objects, ground, event.level);
+    return { houses: s.houses, affected: s.atRisk, flat: s.flat, maxSlopeDeg: s.maxSlopeDeg };
+  }
+  if (event.kind === "lu_quet") return { flat: typeof ground === "number" };
+  return {};
+}
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,6 +116,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const zonesRef = useRef<ZoneCollection | null>(floodZones);
   const linkRef = useRef<FloodLink | null>(null);
   const demRef = useRef<Dem | null>(null);
+  const eventRef = useRef<HazardEvent>(NO_EVENT);
   /** Nền của cảnh đang hiện (độ cao tương đối so với điểm nhấn); số 0 là nền phẳng. Dùng để tính số nhà ngập khi kéo thanh trượt. */
   const groundRef = useRef<Elevation>(0);
   useEffect(() => {
@@ -190,6 +206,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
       else {
         const built = buildScene(scene, { quality, groundY: groundRef.current });
         built.setHazard(hazard);
+        built.setEvent(eventRef.current);
         layer.show({ center, built, animate: animate && !prefersReducedMotion(), motion: !prefersReducedMotion() });
       }
       lastRef.current = { center, kind: kindOverride };
@@ -208,6 +225,8 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         reliefM: ground ? reliefOf(ground, 200) : null,
         demNotice: ground && dem ? { notice: dem.meta.notice, disclaimer: dem.meta.disclaimer } : null,
         hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, groundAt)),
+        event: eventRef.current,
+        eventText: eventSummaryVi(eventRef.current, eventStatsOf(eventRef.current, scene, groundRef.current)),
       });
     },
     [map, sourceId],
@@ -282,10 +301,20 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     );
   }, []);
 
+  const changeEvent = useCallback((next: HazardEvent) => {
+    const event = clampEvent(next);
+    eventRef.current = event;
+    layerRef.current?.setEvent(event);
+    setState((s) =>
+      s.status === "san_sang" ? { ...s, event, eventText: eventSummaryVi(event, eventStatsOf(event, s.scene, groundRef.current)) } : s,
+    );
+  }, []);
+
   const close = useCallback(() => {
     tokenRef.current++;
     lastRef.current = null;
     hazardRef.current = NO_HAZARD;
+    eventRef.current = NO_EVENT;
     linkRef.current = null;
     layerRef.current?.clear();
     setState({ status: "tat" });
@@ -321,27 +350,31 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     return { ...s, qualityLabel: QUALITY_LEVELS[qualityRef.current].label };
   }, []);
 
-  return { state, open, changeKind, changeHazard, close, readDebug };
+  return { state, open, changeKind, changeHazard, changeEvent, close, readDebug };
 }
 
 export function SaBanPanel({
   state,
   onChangeKind,
   onChangeHazard,
+  onChangeEvent,
   onClose,
   className,
 }: {
   state: SaBanState;
   onChangeKind: (kind: AreaKind) => void;
   onChangeHazard: (hazard: Hazard) => void;
+  onChangeEvent: (event: HazardEvent) => void;
   onClose: () => void;
   className?: string;
 }) {
   const waterId = useId();
   const stormId = useId();
+  const levelId = useId();
   const hazardText = state.status === "san_sang" ? state.hazardText : "";
   const linkText = state.status === "san_sang" ? floodLinkTextVi(state.floodLink, state.hazard.water) : "";
-  const spoken = [linkText, hazardText].filter((t) => t !== "").join(" ");
+  const eventText = state.status === "san_sang" ? state.eventText : "";
+  const spoken = [linkText, hazardText, eventText].filter((t) => t !== "").join(" ");
   // Kéo thanh trượt đổi giá trị liên tục: chỉ đọc lại cho trình đọc màn hình khi người dùng dừng tay.
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
@@ -464,6 +497,52 @@ export function SaBanPanel({
             </div>
             {linkText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{linkText}</p>}
             {ready.hazardText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ready.hazardText}</p>}
+          </fieldset>
+          <fieldset className="mt-3">
+            <legend className="mb-1.5 flex w-full items-center justify-between text-xs font-medium text-muted-foreground">
+              Thiên tai khác (mô phỏng)
+              {isEventActive(ready.event) && (
+                <Button size="xs" variant="ghost" className="-my-1 h-6 px-1.5 text-xs" onClick={() => onChangeEvent(NO_EVENT)}>
+                  Bỏ
+                </Button>
+              )}
+            </legend>
+            <div className="grid grid-cols-2 gap-1.5">
+              {EVENT_KINDS.map((k: EventKind) => (
+                <Button
+                  key={k}
+                  size="sm"
+                  variant={ready.event.kind === k ? "secondary" : "outline"}
+                  aria-pressed={ready.event.kind === k}
+                  className="justify-start"
+                  onClick={() => onChangeEvent({ kind: ready.event.kind === k ? null : k, level: ready.event.level })}
+                >
+                  {EVENT_LABEL_VI[k]}
+                </Button>
+              ))}
+            </div>
+            {isEventActive(ready.event) && (
+              <div className="mt-2">
+                <label htmlFor={levelId} className="flex items-baseline justify-between text-xs">
+                  <span>Mức</span>
+                  <output htmlFor={levelId} className="font-medium">
+                    {LEVEL_LABEL_VI[ready.event.level]}
+                  </output>
+                </label>
+                <input
+                  id={levelId}
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={1}
+                  value={ready.event.level}
+                  aria-valuetext={LEVEL_LABEL_VI[ready.event.level]}
+                  className="mt-1 w-full accent-primary"
+                  onChange={(e) => onChangeEvent({ ...ready.event, level: e.currentTarget.valueAsNumber as HazardEvent["level"] })}
+                />
+              </div>
+            )}
+            {ready.eventText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ready.eventText}</p>}
           </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{terrainTextVi(ready.reliefM)}</p>

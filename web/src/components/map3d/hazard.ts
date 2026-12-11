@@ -60,6 +60,8 @@ export function floodStats(objects: readonly SceneObject[], water: number, groun
   for (const o of objects) {
     if (o.type !== "nha_thap" && o.type !== "cao_oc") continue;
     stats.houses++;
+    // Không có nước thì không có nhà ngập: nhà nằm thấp hơn điểm nhấn trên nền dốc không được tính là ngập.
+    if (!(water > 0)) continue;
     const depth = surface - ground(o.x, o.z);
     const cls = floodClass(depth, o.h);
     if (cls === "kho") continue;
@@ -84,7 +86,7 @@ export function windSway(height: number, phase: number, t: number, wind: number)
 
 export const waterLabelVi = (m: number) => `${m.toFixed(1).replace(".", ",")} m`;
 
-const DISCLAIMER_VI = "Đây là hình minh họa, không phải dự báo hay số đo thật";
+export const DISCLAIMER_VI = "Đây là hình minh họa, không phải dự báo hay số đo thật";
 
 /** Câu mô tả cho trình đọc màn hình và dòng tóm tắt trên bảng; rỗng khi không có thiên tai. */
 export function hazardSummaryVi(h: Hazard, stats: FloodStats): string {

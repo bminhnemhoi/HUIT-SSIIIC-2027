@@ -67,3 +67,41 @@ describe("mặt nước có độ cao nền theo từng đỉnh", () => {
     fx.dispose();
   });
 });
+
+describe("không có nước thì không có nhà ngập, kể cả trên nền dốc", () => {
+  const houses = [
+    { type: "nha_thap", x: -100, z: 0, w: 8, d: 8, h: 3, rotY: 0, simulated: true }, // thấp hơn tâm 20 m
+    { type: "nha_thap", x: 100, z: 0, w: 8, d: 8, h: 3, rotY: 0, simulated: true },
+  ];
+  const ground = (x) => 0.2 * x;
+
+  test("floodStats: mực nước 0 thì không nhà nào ngập dù nằm thấp hơn điểm nhấn", async () => {
+    const { floodStats } = await import("@/components/map3d/hazard");
+    const s = floodStats(houses, 0, ground);
+    assert.equal(s.wet, 0);
+    assert.equal(s.roofUnder, 0);
+    assert.equal(s.maxDepth, 0);
+  });
+
+  test("floodStats: có nước thì nhà thấp ngập, nhà cao hơn mặt nước thì khô", async () => {
+    const { floodStats } = await import("@/components/map3d/hazard");
+    const s = floodStats(houses, 1, ground);
+    assert.equal(s.wet, 1);
+    assert.equal(s.roofUnder, 1, "nước cao 21 m trên nền nhà thấp: ngập tới mái");
+  });
+
+  test("setHazard: mực nước 0 trên nền dốc giữ nguyên màu gốc mọi nhà", async () => {
+    const { buildScene } = await import("@/components/map3d/build-scene");
+    const scene = { kind: "dancu_thua", objects: houses, seed: 1, realShare: 0 };
+    const built = buildScene(scene, { groundY: ground });
+    const wall = built.group.getObjectByName("nha_than");
+    const before = Array.from(wall.instanceColor.array);
+    built.setHazard({ water: 0, storm: 0 });
+    assert.deepEqual(Array.from(wall.instanceColor.array), before);
+    built.setHazard({ water: 1, storm: 0 });
+    assert.notDeepEqual(Array.from(wall.instanceColor.array), before, "có nước thì nhà thấp đổi màu");
+    built.setHazard({ water: 0, storm: 0 });
+    assert.deepEqual(Array.from(wall.instanceColor.array), before, "tắt nước thì trở về màu gốc");
+    built.dispose();
+  });
+});
