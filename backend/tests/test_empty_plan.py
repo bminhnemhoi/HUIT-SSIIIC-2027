@@ -19,6 +19,7 @@ from cuunan.domain.enums import Channel, IncidentState, Priority, TeamMode
 from cuunan.domain.models import Assignment, DispatchPlan
 from cuunan.service import CommandCenter, PlanDecision
 from tests.conftest import FLOOD, T0, TEAMS
+from tests.intake_helpers import post_incident
 from tests.test_center_flow import MSG_A
 from tests.test_p1_no_team import SECOND_P1
 
@@ -111,11 +112,11 @@ def test_a_later_proposal_works_normally_once_a_team_frees_up(center, clock, com
 def test_api_answers_409_in_vietnamese_for_a_no_order_plan(settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as client:
-        a = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+        a = post_incident(client, MSG_A)["incident_id"]
         plan = client.post("/api/dispatch/propose", headers=CHI_HUY).json()
         r = client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [a]}, headers=CHI_HUY)
         assert r.json()["status"] == "DA_DUYET"
-        b = client.post("/api/messages", json={"text": SECOND_P1}).json()["incident_id"]
+        b = post_incident(client, SECOND_P1)["incident_id"]
         empty = client.post("/api/dispatch/propose", headers=CHI_HUY).json()
         assert empty["status"] == "KHONG_CO_LENH"
         listed = {p["plan_id"]: p["status"] for p in client.get("/api/dispatch/plans").json()}

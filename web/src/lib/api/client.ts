@@ -69,10 +69,17 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 export async function api<T>(
   path: string,
-  opts: { method?: "GET" | "POST"; body?: unknown; identity?: Identity | null; signal?: AbortSignal } = {},
+  opts: {
+    method?: "GET" | "POST";
+    body?: unknown;
+    identity?: Identity | null;
+    signal?: AbortSignal;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  Object.assign(headers, opts.headers);
   if (opts.identity) {
     headers["X-Actor-Id"] = opts.identity.actorId;
     headers["X-Actor-Role"] = opts.identity.role;

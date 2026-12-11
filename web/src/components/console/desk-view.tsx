@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { IncidentMap } from "@/components/map/incident-map";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useEventStream } from "@/lib/events";
@@ -22,6 +23,7 @@ export function DeskView() {
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("id"));
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);
   const [pinActive, setPinActive] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   const [pendingPin, setPendingPin] = useState<[number, number] | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +83,9 @@ export function DeskView() {
             document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true }),
           );
         }
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        setCallOpen(true);
       } else if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
@@ -95,6 +100,7 @@ export function DeskView() {
   }, [select, cancelPin]);
 
   return (
+    <>
     <div className="h-full min-h-0 max-lg:overflow-y-auto lg:grid lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)_minmax(23rem,29rem)]">
       <div className="min-h-0 max-lg:h-[45vh]">
         <Queue
@@ -143,5 +149,7 @@ export function DeskView() {
         />
       </div>
     </div>
+    <ManualCallDialog open={callOpen} onOpenChange={setCallOpen} />
+    </>
   );
 }
