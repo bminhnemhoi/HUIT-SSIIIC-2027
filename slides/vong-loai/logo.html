@@ -2,45 +2,86 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Kairos · 3 phương án logo</title>
+<title>Kairos · phương án logo</title>
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/lora/600.css">
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/lora/400-italic.css">
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/be-vietnam-pro/400.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/be-vietnam-pro/600.css">
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/ibm-plex-mono/500.css">
 <style>
-  body{margin:0;background:#F3EEE4;background-image:radial-gradient(#D6CCB9 1.2px,transparent 1.2px);background-size:24px 24px;font-family:'Be Vietnam Pro',sans-serif;color:#1F1C17}
-  .wrap{width:1800px;padding:80px 60px}
-  h1{font:600 64px/1.1 Lora,serif;margin:0 0 56px}
+  :root{--ink:#1B1A17;--accent:#3F3A8F;--coral:#E0574F;--paper:#FFFDF8}
+  body{margin:0;background:#F3EEE4;background-image:radial-gradient(#D6CCB9 1.2px,transparent 1.2px);background-size:24px 24px;font-family:'Be Vietnam Pro',sans-serif;color:#1B1A17}
+  .wrap{width:1800px;padding:72px 60px}
+  h1{font:600 60px/1.1 Lora,serif;margin:0 0 48px;letter-spacing:-.02em}
   h1 em{font-style:italic;font-weight:400;color:#3F3A8F}
-  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
-  .opt{background:#FFFDF8;border:1px solid rgba(27,26,23,.1);box-shadow:10px 12px 0 rgba(27,26,23,.12);padding:40px}
-  .tag{font:500 18px 'IBM Plex Mono',monospace;color:#6B6458}
-  .mark{display:flex;align-items:center;gap:22px;margin:36px 0}
-  .mark img{width:120px}
-  .mark span{font:600 72px/1 Lora,serif;letter-spacing:-.02em}
-  .small{display:flex;gap:28px;align-items:center;margin:8px 0 28px}
-  .small img{width:40px}.small .dark{background:#1A1814;padding:14px;border-radius:12px;display:flex;gap:12px;align-items:center;color:#EDE7DA;font:600 26px Lora,serif}
-  .small .dark img{width:36px}
-  p{font-size:22px;line-height:1.5;color:#4A453D;margin:0}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+  .opt{background:#FFFDF8;border:1px solid rgba(27,26,23,.1);box-shadow:10px 12px 0 rgba(27,26,23,.12);padding:36px 36px 32px}
+  .tag{font:500 17px 'IBM Plex Mono',monospace;color:#6B6458;letter-spacing:.02em}
+  .hero{display:flex;align-items:center;justify-content:center;height:300px;margin:16px 0 8px;background:#F6F1E7;border-radius:6px}
+  .hero svg{width:200px;height:200px}
+  .lock{display:flex;align-items:center;gap:16px;margin:26px 0 22px}
+  .lock svg{width:64px;height:64px}
+  .lock b{font:600 60px/1 Lora,serif;letter-spacing:-.025em}
+  .tests{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .chip{display:flex;align-items:center;gap:10px;border-radius:10px;padding:12px 14px}
+  .chip.dark{background:#1A1814;color:#EDE7DA;--ink:#EDE7DA;--accent:#A9A4F0;--paper:#1A1814}
+  .chip.mono{background:#FFFDF8;border:1px solid rgba(27,26,23,.12);--accent:#1B1A17;--coral:#1B1A17}
+  .chip b{font:600 26px/1 Lora,serif;letter-spacing:-.02em}
+  .s16{width:16px;height:16px}.s24{width:24px;height:24px}.s32{width:32px;height:32px}
+  .app{width:56px;height:56px;border-radius:14px;background:#3F3A8F;display:grid;place-items:center;--ink:#FFFDF8;--accent:#C9C5FF;--coral:#F5C451;--paper:#3F3A8F}
+  .app svg{width:36px;height:36px}
+  p{font-size:20px;line-height:1.5;color:#4A453D;margin:0}
+  p + p{margin-top:8px;color:#6B6458;font-size:18px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- 1 · Hai nửa: thân chữ là người, mũi nhọn là máy; khe hở giữa hai phần là bước người duyệt -->
+    <symbol id="m1" viewBox="0 0 48 48">
+      <rect x="7" y="6" width="10" height="36" rx="1.5" fill="var(--ink)"/>
+      <path d="M21.5 24 33 6h10.5L32 24l11.5 18H33z" fill="var(--accent)"/>
+    </symbol>
+    <!-- 2 · Ghim nước: ghim vị trí, nửa dưới ngập nước -->
+    <symbol id="m2" viewBox="0 0 48 48">
+      <clipPath id="pin"><path d="M24 46S8.5 31 8.5 19a15.5 15.5 0 0 1 31 0C39.5 31 24 46 24 46z"/></clipPath>
+      <g clip-path="url(#pin)">
+        <rect width="48" height="48" fill="var(--ink)"/>
+        <path d="M0 29.5c4-3 8-3 12 0s8 3 12 0 8-3 12 0 8 3 12 0V48H0z" fill="var(--accent)"/>
+        <path d="M0 29.5c4-3 8-3 12 0s8 3 12 0 8-3 12 0 8 3 12 0" fill="none" stroke="var(--paper)" stroke-width="2.6"/>
+      </g>
+      <circle cx="24" cy="18" r="5" fill="var(--paper)"/>
+    </symbol>
+    <!-- 3 · Quét radar: vòng radar quét tới đúng điểm kêu cứu -->
+    <symbol id="m3" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="19" fill="none" stroke="var(--ink)" stroke-width="4.5"/>
+      <path d="M24 24V9.5A14.5 14.5 0 0 1 36.56 16.75z" fill="var(--accent)"/>
+      <circle cx="24" cy="24" r="3.2" fill="var(--ink)"/>
+      <circle cx="33" cy="13.5" r="3.4" fill="var(--coral)"/>
+    </symbol>
+  </defs>
+</svg>
 <div class="wrap">
-  <h1>Logo Kairos, <em>ba phương án để chọn</em></h1>
-  <div class="row">
-    <div class="opt"><div class="tag">A · Nước dâng trong chữ K</div>
-      <div class="mark"><img src="assets/logo-a.svg" alt=""><span>Kairos</span></div>
-      <div class="small"><img src="assets/logo-a.svg" alt=""><div class="dark"><img src="assets/logo-a.svg" alt="">Kairos</div></div>
-      <p>Con dấu tròn. Nước tím dâng tới nửa chữ, phần chữ dưới nước đổi sang màu giấy. Đọc được cả ở cỡ 32px trên thanh bên.</p></div>
-    <div class="opt"><div class="tag">B · Chân sóng</div>
-      <div class="mark"><img src="assets/logo-b.svg" alt=""><span>Kairos</span></div>
-      <div class="small"><img src="assets/logo-b.svg" alt=""><div class="dark" style="background:#EDE7DA;color:#1F1C17"><img src="assets/logo-b.svg" alt="">Kairos</div></div>
-      <p>Nét chân dưới của K thành một con sóng. Gọn, hợp làm biểu tượng ứng dụng, nhưng trên nền tối cần bản đảo màu.</p></div>
-    <div class="opt"><div class="tag">C · Thước nước</div>
-      <div class="mark"><img src="assets/logo-c.svg" alt=""><span>Kairos</span></div>
-      <div class="small"><img src="assets/logo-c.svg" alt=""><div class="dark"><img src="assets/logo-c.svg" alt="">Kairos</div></div>
-      <p>Thân chữ K là cột thước đo mực nước, vạch tím là mức lũ. Nghiêm và kỹ thuật hơn, hợp với tài liệu cơ quan.</p></div>
-  </div>
+  <h1>Logo Kairos, <em>ba phương án làm lại</em></h1>
+  <div class="row" id="row"></div>
 </div>
+<script>
+const opts=[
+  ['m1','1 · Hai nửa','Thân chữ K là người, mũi nhọn tím là máy. Hai phần không chạm nhau: khe hở ở giữa là bước người duyệt.','Ý đúng nhất với "AI đề xuất, người quyết định". Đọc rõ ở 16px, hợp cả biểu tượng ứng dụng.'],
+  ['m2','2 · Ghim nước','Ghim vị trí trên bản đồ, nửa dưới ngập nước tím, có viền sóng tách hai phần.','Người xem hiểu ngay là cứu nạn lũ. Đổi lại, kiểu ghim kèm sóng khá phổ biến.'],
+  ['m3','3 · Quét radar','Vòng radar quét qua một điểm đỏ: đúng thời khắc phát hiện người cần cứu (Kairos là "thời khắc").','Khớp vòng radar trên bàn trực. Ở 16px chấm đỏ còn nhỏ, nhìn kém rõ hơn phương án 1.'],
+];
+const u=(id,c='')=>`<svg class="${c}"><use href="#${id}"/></svg>`;
+document.getElementById('row').innerHTML=opts.map(([id,t,a,b])=>`
+<div class="opt"><div class="tag">${t}</div>
+  <div class="hero">${u(id)}</div>
+  <div class="lock">${u(id)}<b>Kairos</b></div>
+  <div class="tests">
+    <div class="chip dark">${u(id,'s32')}<b>Kairos</b></div>
+    <div class="chip mono">${u(id,'s24')}${u(id,'s16')}</div>
+    <div class="app">${u(id)}</div>
+  </div>
+  <p>${a}</p><p>${b}</p></div>`).join('');
+</script>
 </body>
 </html>
