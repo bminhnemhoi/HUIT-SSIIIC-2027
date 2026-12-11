@@ -287,6 +287,7 @@ class CommandCenter:
         Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
         """
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+        from cuunan.service.households import HouseholdService
 
         s = self.settings
         self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
@@ -304,6 +305,7 @@ class CommandCenter:
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
         self.load_teams()
+        self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
         self.dispatch_graph = build_dispatch_graph(self)

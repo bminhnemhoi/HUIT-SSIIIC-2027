@@ -22,6 +22,7 @@ from starlette.types import ASGIApp
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.routes_communes import router as communes_router
+from cuunan.api.routes_households import router as households_router
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -105,6 +106,7 @@ class _ConfiguredCORS(CORSMiddleware):
 
 app.add_middleware(_ConfiguredCORS)
 app.include_router(communes_router)  # F12 T041
+app.include_router(households_router)  # F12 T047
 
 
 @app.exception_handler(NotFoundError)

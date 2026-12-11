@@ -49,6 +49,11 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
+        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004); ghi nhận chuyển giao là việc của người trực.
+        Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
+        Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
+        Permission("handoff.record", _DESK, "ghi nhận chuyển giao sự vụ", "F12"),
     )
 }
 
