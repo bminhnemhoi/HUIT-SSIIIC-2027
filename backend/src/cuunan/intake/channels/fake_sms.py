@@ -26,18 +26,25 @@ class FakeSmsGateway:
         self._lock = threading.Lock()
         self._inbox: list[FakeSms] = []
         self.outbox: list[tuple[str, str]] = []
+        self.next_error: str | None = None  # lỗi nguyên văn của cổng cho lần gửi kế tiếp (thử chặn chẩn đoán)
 
-    def receive(self, sender: str, text: str) -> str:
+    def receive(self, sender: str, text: str, *, sms_id: str | None = None) -> str:
+        """``sms_id`` tùy chọn: cổng thật có thể dùng mã chứa số điện thoại."""
         with self._lock:
-            sms_id = str(len(self._inbox) + 1)
+            sms_id = sms_id or str(len(self._inbox) + 1)
             self._inbox.append(FakeSms(sms_id, sender, text))
             return sms_id
 
     def fetch(self, after: str | None) -> list[FakeSms]:
         with self._lock:
-            return [sms for sms in self._inbox if after is None or int(sms.sms_id) > int(after)]
+            ids = [sms.sms_id for sms in self._inbox]
+            start = ids.index(after) + 1 if after in ids else 0
+            return self._inbox[start:]
 
     def send_text(self, to: str, text: str) -> SendResult:
+        if self.next_error is not None:
+            error, self.next_error = self.next_error, None
+            return SendResult(ok=False, error=error)
         if not text.isascii():
             return SendResult(ok=False, error="co_dau")
         if len(text) > SMS_MAX_CHARS:

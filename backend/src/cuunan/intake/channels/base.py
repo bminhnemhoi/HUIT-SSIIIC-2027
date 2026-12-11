@@ -6,7 +6,9 @@ hàng đợi. Cổng biến nó thành ``RawMessage`` qua ``CommandCenter.accept
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import re
 from typing import TYPE_CHECKING, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -28,6 +30,37 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 ADAPTER_CHANNELS = frozenset({Channel.ZALO, Channel.TELEGRAM, Channel.SMS})
+
+# Mã lỗi gửi được phép vào sổ cái và nhật ký (rà soát vòng 7, phát hiện 6). Chuỗi lỗi khác của cổng (có thể mang số
+# điện thoại hay chẩn đoán nội bộ) thành "loi_khac".
+SAFE_SEND_ERRORS = frozenset(
+    {
+        "ConnectionError",
+        "TimeoutError",
+        "OSError",
+        "qua_2000_ky_tu",
+        "mau_chua_co_ban_sms",
+        "ban_sms_qua_dai_hoac_co_dau",
+        "co_dau",
+        "qua_160_ky_tu",
+    }
+)
+_SAFE_ERROR_PATTERN = re.compile(r"zalo_\d{3}")
+
+
+def safe_error(error: str | None) -> str | None:
+    if error is None or error in SAFE_SEND_ERRORS or _SAFE_ERROR_PATTERN.fullmatch(error):
+        return error
+    return "loi_khac"
+
+
+def update_ref(update: ChannelUpdate) -> str:
+    """Mã cập nhật đưa vào ``source_ref`` và khóa chống trùng. Mã tin của cổng SMS có thể chứa số điện thoại: băm."""
+    if update.channel == Channel.SMS:
+        return "h" + hashlib.sha256(update.update_id.encode("utf-8")).hexdigest()[:24]
+    return update.update_id
+
+
 _ACTOR = "cong-tiep-nhan"
 
 
@@ -121,7 +154,7 @@ class ChannelGateway:
         return self._center
 
     def accept(self, update: ChannelUpdate, adapter: ChannelAdapter) -> IntakeReceipt:
-        key = f"update:{update.update_id}"
+        key = f"update:{update_ref(update)}"
         center = self._center
         with center.store.lock:
             duplicate = (update.channel.value, key) in center.store.idempotency
@@ -137,7 +170,7 @@ class ChannelGateway:
             _message_text(update, stored),
             update.channel,
             phone=update.sender_contact,
-            source_ref=f"{update.channel.value}:{update.update_id}",
+            source_ref=f"{update.channel.value}:{update_ref(update)}",
             reported_location=update.pinned_location,
             idempotency_key=key,
             attachments=[a.ref for a in stored],
@@ -205,6 +238,7 @@ class ChannelGateway:
         if not decision.allowed:
             return False
         result = adapter.send(message, recipient)
+        error = safe_error(result.error)
         center.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id=_ACTOR,
@@ -214,14 +248,12 @@ class ChannelGateway:
                 "channel": adapter.channel.value,
                 "template_id": template_id,
                 "simulated": adapter.simulated,
-                "error": result.error,
+                "error": error,
             },
             at=center.now(),
         )
         if not result.ok:
-            log.warning(
-                "không gửi được mẫu %s qua kênh %s: %s", template_id, adapter.channel.value, result.error
-            )
+            log.warning("không gửi được mẫu %s qua kênh %s: %s", template_id, adapter.channel.value, error)
         return result.ok
 
 
