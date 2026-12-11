@@ -182,7 +182,7 @@ packages/design-tokens/                         # (mới, GĐ2+) gói token có 
 ```
 
 **Quyết định cấu trúc**: token và bộ kiểm nằm trong `web/` vì GĐ1 chỉ có một ứng dụng giao diện; gói dùng chung để GĐ2+ khi có
-ứng dụng thứ hai (R-12). `DESIGN.md` ở gốc kho để mọi người và trợ lý AI tìm thấy ngay. Bộ kiểm viết bằng Node có sẵn, không thêm
+ứng dụng thứ hai (R-12). `DESIGN.md` ở gốc kho để mọi người và trợ lý AI tìm thấy ngay (danh mục ghi "ở gốc `web/`": vị trí chờ Chủ F41 (Tiến) quyết sau, phần thiết kế). Bộ kiểm viết bằng Node có sẵn, không thêm
 plugin ESLint (R-02). Script dựng atlas đặt cạnh các script dữ liệu khác trong `data/tools/` và chỉ chạy một lần; kết quả dựng
 được commit vì nhỏ (≤ 400 KB) và cần cho chế độ ngoại tuyến. Các chỗ chạm tệp của tính năng khác (hộp xác nhận ở màn của F13,
 F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng và ghi người phối hợp.

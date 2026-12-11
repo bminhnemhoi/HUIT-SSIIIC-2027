@@ -365,7 +365,7 @@ Làm khi bắt đầu ứng dụng hiện trường (F29) hoặc trung tâm tỉ
 
 ### Đường cắt GĐ1 (chờ D10)
 
-**Vì sao cần**: F41 là cỡ M ở danh mục (2–3 ngày-người), còn GĐ1 của gói này là 131,25 giờ, riêng Vai D 92 giờ, dồn vào tuần 20–26/12 và
+**Vì sao cần**: F41 là cỡ M ở danh mục (2–3 ngày-người), cỡ thực tế là L, còn GĐ1 của gói này là 131,25 giờ, riêng Vai D 92 giờ, dồn vào tuần 20–26/12 và
 27/12–02/01 cùng lúc Vai D còn việc của nhiều spec khác. Mục này chia việc thành ba tầng để cắt khi D10 quyết. Các việc vẫn ghi
 `[GĐ1]` cho tới khi D10 quyết và có PR đổi nhãn.
 
@@ -502,6 +502,6 @@ Tuần 4: Vai E làm T057–T060, T065, T083; Vai D làm T061–T064, T069, T074
 
 - Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
 - Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
-- Không sửa `docs/FEATURES.md` (người tích hợp đổi bảng 5.5).
+- Không sửa `docs/FEATURES.md` (người tích hợp đổi bảng 5.5); các điểm lệch với danh mục, kể cả cỡ M sang L, ghi ở spec.md, tiểu mục "Đề nghị người tích hợp sửa danh mục".
 - Chạy `python tools/check_specs.py --strict specs/041-design-system` trước khi mở pull request (cần bản bộ kiểm có nhãn
   `[GĐ2+]`, PR #29).

@@ -16,6 +16,7 @@
 **Ngày tạo**: 2026-12-10
 **Trạng thái**: Nháp
 **Chủ spec**: Tiến (theo #2); Tiến chủ trì hướng hình thức
+**Người duyệt**: Hiếu Ngô duyệt chính (theo `06-phan-cong.md` và bình luận của Tiến ở #2); Minh duyệt phần chạm F02, F14, F17, F18
 **Đầu vào**: `docs/FEATURES.md` mục 3 (F41); hiến pháp `.specify/memory/constitution.md` (nguyên tắc VII, XII); `docs/tong-the/03-giao-dien.md` (nguyên tắc chung, danh sách màn S01–S21, mục 5 bản đồ, mục 6 thuật ngữ); luật thiết kế của Tiến (`lamng-design-rule`); Quyết định 18/2021/QĐ-TTg Điều 4 (màu cấp độ rủi ro thiên tai); spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho sa bàn; spec F12, F13, F14 (PR #20) cho bàn trực
 
 ## Tóm tắt
@@ -476,6 +477,8 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - F19 — Chế độ vận hành: ba chế độ (PR #10, nhánh `spec/F19-operating-modes`).
 - F38 — Người không lên tiếng: sáu trạng thái hộ (PR #25).
 - F22 — Lớp nguy cơ theo xã: điểm nguy cơ 0–1 dùng thang một sắc độ của F41, lớp độ sâu của vùng ngập (PR #20).
+- F26 — Xác thực và phân quyền: bước xác thực lại ngay trước khi duyệt điều động có hiệu lực (F26, GĐ1); cách nối bước này vào
+  hộp xác nhận chờ chủ F26 (research.md) (PR #11).
 - F12, F13, F14 — Bàn trực, duyệt, điều động: nơi dùng nhiều thành phần nhất; hộp xác nhận của F13, F14 (PR #20).
 - F17, F02 — Báo cáo và nhật ký: bản in; nội dung neo nhật ký do F17 cấp (FR-015 của F17), F41 chỉ lo hình thức (PR #9, PR #18).
 - F40 — Sa bàn: màu mặt nước theo lớp độ sâu và màu trạng thái hộ lấy từ token của F41 (PR #30).
@@ -487,6 +490,34 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
   ô lý do hạ P1 của F13 (kiểm bằng `web/e2e/human-review.spec.ts`; hộp xác nhận của F41 không được phá kiểm thử này).
 - Spec do người khác giữ (chỉ tham chiếu, không đặc tả lại ở đây; theo #2): F01 — PR #17 (nhánh
   `spec/F01-domain-state-machine`); F19 — PR #10 (nhánh `spec/F19-operating-modes`).
+
+### Tính năng dùng F41
+
+Các spec dưới đây đã ghi là dùng F41; F41 phải giữ phần này ổn định (đổi tên hay xóa token là thay đổi phá vỡ):
+
+| Tính năng | Dùng gì của F41 |
+|---|---|
+| F32 — Điểm danh an toàn | Token và thành phần cho khung điểm danh (soạn, xem trước, "Duyệt và gửi") ở bàn trực (F32, T044) |
+| F33 — Trung tâm điều hành tỉnh | Màu mức ưu tiên, nhãn "mô phỏng", thành phần bản đồ (PR #37) |
+| F34 — Nút biên của xã | Nhãn chế độ, nhãn "mô phỏng", màu trạng thái (PR #38) |
+| F35 — Diễn tập trên bàn | Dải "DIỄN TẬP" màu riêng, không trùng màu mức ưu tiên, và nguồn `drill` (`StatusBand`, token `source-drill`, `[GĐ2+]`) (PR #39) |
+| F36 — Liên thông 112, 113 | `SimulatedLabel` (PR #44) |
+| F38 — Người không lên tiếng | Họa tiết "vùng im lặng" (tô gạch chéo) và màu sáu trạng thái hộ (F38, T037) (PR #25) |
+| F40 — Sa bàn lũ 3D | Màu mặt nước theo bốn lớp độ sâu, màu trạng thái hộ, cỡ chữ của bảng số (F40, T075) (PR #30) |
+
+Chiều ngược lại: F41 sửa tệp của F12, F13, F14, F17 (T018, T028, T037, T047, T053), còn spec của F02, F12, F13, F14, F17, F19, F22 và F26
+chưa nhắc tới F41. Việc nhờ chủ các tính năng đó thêm dòng "F41 — Hệ thiết kế" vào Phụ thuộc nằm ở research.md, "Câu hỏi chờ người khác
+trả lời".
+
+### Đề nghị người tích hợp sửa danh mục
+
+F41 không sửa `docs/FEATURES.md` (người tích hợp đổi). Các điểm spec này lệch với mục F41 của danh mục:
+
+1. **Cỡ**: danh mục ghi M; cỡ thực tế là **L**. Phần bắt buộc ở GĐ1 là khoảng 74 giờ theo "Đường cắt GĐ1" (tasks.md), chưa kể phần nếu còn giờ và atlas. Đề nghị đổi cỡ F41 từ M sang L; đầu spec này giữ M cho tới khi danh mục đổi, vì bộ kiểm spec đòi khớp danh mục.
+2. **Hợp đồng dữ liệu**: danh mục ghi "Không"; spec có một tệp dữ liệu mô phỏng tĩnh cho atlas (cấp độ rủi ro theo tỉnh, data-model.md mục 5), không có điểm đọc ở máy chủ.
+3. **Phụ thuộc**: danh mục ghi "Không"; spec có F01, F02, F12, F13, F14, F17, F19, F22, F26, F38, F40 và hai việc GĐ0 #47, #49 (mục Phụ thuộc), cộng chiều ngược lại ở tiểu mục "Tính năng dùng F41".
+4. **Atlas**: mục F41 của danh mục không nhắc atlas; atlas chỉ có ở `docs/tong-the/03-giao-dien.md` (S21). Atlas nằm ở tầng 3 của "Đường cắt GĐ1" (dời GĐ2+, chờ D10); đề nghị ghi atlas S21 vào mục F41 hoặc vào GĐ2+ khi D10 quyết.
+5. **Chờ Chủ F41 (Tiến) quyết sau, phần thiết kế** (người tích hợp chưa sửa, chưa phải lỗi của danh mục): vị trí `DESIGN.md` (danh mục ghi "ở gốc `web/`", spec ghi "ở gốc kho"); tên chủ đề tối (danh mục "sa bàn chỉ huy đêm lũ", spec "phòng trực đêm"); chủ đề mặc định (cột GĐ1 của danh mục ghi "chủ đề sáng", còn phần Mô tả của danh mục và spec đặt nền tối làm mặc định). Ba điểm này nằm ở research.md, "Câu hỏi chờ người khác trả lời".
 
 ## Ngoài phạm vi
 

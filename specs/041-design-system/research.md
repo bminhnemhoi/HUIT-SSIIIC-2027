@@ -237,8 +237,16 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 |---|---|---|
 | Hướng hình thức: màu nhấn, họ phông thứ hai, hình bốn ghim, họa tiết, cách vẽ mặt nước | Tiến, sau vòng khám phá (T004) | Giá trị token; không đổi cấu trúc |
 | Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn; bộ `thanglequoc` có đa giác cấp tỉnh và hai quần đảo không (phương án B của R-11); đường biên giới quốc gia, Hoàng Sa, Trường Sa thể hiện đúng Luật Đo đạc và bản đồ 2018 | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
+| Vị trí `DESIGN.md`: danh mục ghi "ở gốc `web/`", spec ghi "ở gốc kho" | Chủ F41 (Tiến) quyết sau, phần thiết kế | Đường dẫn trong plan.md, check-design-doc, T021 |
+| Tên chủ đề tối: danh mục "sa bàn chỉ huy đêm lũ", spec "phòng trực đêm" | Chủ F41 (Tiến) quyết sau, phần thiết kế | Chữ trong `DESIGN.md`, `ThemeToggle`, spec |
+| Chủ đề mặc định của bàn trực: cột GĐ1 của danh mục ghi "chủ đề sáng", spec và phần Mô tả của danh mục đặt nền tối | Chủ F41 (Tiến) quyết sau, phần thiết kế | AC-F41-18, FR-009, T044 |
+| Chủ đề dùng cho buổi Chung kết 08/01/2027, sau khi chiếu thử bàn trực ở cả hai chủ đề trên máy chiếu ở buổi diễn tập 03–07/01 (mặc định tối làm khác mọi ảnh chụp, video demo và hồ sơ vòng loại #48; nền tối độ bão hòa thấp thường bạc màu trên máy chiếu hội trường); kết quả ghi vào runbook | Chủ F41 (Tiến) quyết sau, phần thiết kế | Chỉ chọn chủ đề đã có; không đổi cấu trúc |
 | F26: cách đưa bước xác thực lại của AC-F26-16 vào `ConfirmAction` (trong `onConfirm` hay thêm prop) | Chủ F26 | Contract `ConfirmAction`; T052, T053 |
 | F35: xác nhận dải "DIỄN TẬP" và nguồn `drill` là phần `[GĐ2+]` của F41 | Chủ F35 | `StatusBand`, token `source-drill` |
+| Thêm dòng "F41 — Hệ thiết kế" vào Phụ thuộc của F02, F12, F13, F14, F17, F19, F22, F26 (hiện chưa spec nào nhắc F41) | Chủ từng tính năng | Hai chiều phụ thuộc; chỗ chạm tệp T018, T028, T037, T047, T053 |
+| F19: xác nhận `ModeBadge` chỉ nhận ba chế độ, cộng trạng thái kết nối tách riêng; hộp xác nhận cho đổi chế độ (POL-013) | Chủ F19 | Contract `ModeBadge`, AC-F41-23 |
+| F17: xác nhận nội dung neo trên bản in (số thứ tự, đầu chuỗi, thời điểm lấy neo), và cho biết bản in của báo cáo chưa duyệt xuất có cần dòng "bản nháp" không; F02: thống nhất từ "đầu chuỗi"; F14: nhận câu chữ hậu quả của hộp xác nhận duyệt điều động | Chủ F17, F02, F14 (Minh) | `PrintMeta` (T047), T053 |
+| F22: nhận tên trạng thái `khong_co`, `tu_choi`, `reason_vi` cho tệp cấp độ rủi ro theo tỉnh, hoặc nhận hợp đồng này về F22 | Chủ F22 | `contracts/province-risk-data.md` |
 | F27: GĐ1 có thêm job Playwright vào CI không, hay kiểm thử e2e của F41 chạy tay trên laptop demo ở OFFLINE (báo cáo 0 bỏ qua đính kèm PR) | Chủ F27 (Hiếu Nguyễn) | Cổng tự động cho khoảng 20 AC; hiện chạy tay |
 | Chỗ đặt kiểm thử đơn vị web: `web/test/` (chạy bởi `pnpm test`) hay `web/scripts/` (chạy bởi `node --test scripts/`), và bộ kiểm spec nhận đường dẫn nào trong ma trận | Minh | Cột Kiểm thử của ma trận; T022 |
 | Ngưỡng khác biệt màu 15 có giữ không | Tiến | Độ chặt của SC-003. **Đã trả lời**: giữ 15, riêng cặp P1–P2 là 10 kèm hình dạng và chữ; T013 đo lại bằng culori, cặp trượt ghi mục `H-NN` (Tiến, chủ spec, 11/12) |

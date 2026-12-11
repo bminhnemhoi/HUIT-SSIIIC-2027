@@ -90,6 +90,7 @@ grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l         
 7. Chạy `CUUNAN_SHOW_DESIGN_GALLERY=1 pnpm dev`, mở `/he-thiet-ke`: đủ thành phần ở mọi trạng thái, hai chủ đề cạnh nhau. Tắt cờ thì
    trang trả 404.
 8. Rút mạng, mở lần lượt mọi màn và `/ca-nuoc`: phông, biểu tượng, bản đồ atlas vẫn đúng.
+9. Việc sẽ làm ở buổi diễn tập 03–07/01: mở bàn trực trên máy chiếu hội trường ở cả hai chủ đề và so độ đọc (nền tối độ bão hòa thấp thường bạc màu trên máy chiếu). Chủ đề dùng cho buổi Chung kết 08/01/2027 do Chủ F41 (Tiến) quyết sau, phần thiết kế; kết quả ghi vào runbook.
 
 | Phép đo | Kết quả | Máy, ngày |
 |---|---|---|
