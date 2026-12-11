@@ -63,19 +63,17 @@ class ChannelJournal:
         """Ghi một mục và đẩy xuống đĩa trước khi trả về."""
         with self._lock:
             self._entries[key] = dict(entry)
+            if entry.get("status") == "done":
+                self._prune()
             self._save()
 
-    def done(self, key: str) -> None:
-        """Tin đã xong: chỉ giữ khóa để chống trùng, xóa nội dung khỏi tệp."""
-        with self._lock:
-            self._entries[key] = {"status": "done"}
-            done = [k for k, e in self._entries.items() if e.get("status") == "done"]
-            for old in done[: max(0, len(done) - self._keep_done)]:
-                del self._entries[old]
-            self._save()
+    def _prune(self) -> None:
+        done = [k for k, e in self._entries.items() if e.get("status") == "done"]
+        for old in done[: max(0, len(done) - self._keep_done)]:
+            del self._entries[old]
 
-    def open_entries(self, channel: str) -> Iterator[tuple[str, dict[str, Any]]]:
-        """Các mục chưa xong của một kênh, theo thứ tự ghi."""
+    def entries(self, channel: str) -> Iterator[tuple[str, dict[str, Any]]]:
+        """Mọi mục của một kênh, theo thứ tự ghi."""
         with self._lock:
-            items = [(k, dict(e)) for k, e in self._entries.items() if e.get("status") != "done"]
-        return iter([(k, e) for k, e in items if e.get("channel") == channel])
+            items = [(k, dict(e)) for k, e in self._entries.items() if e.get("channel") == channel]
+        return iter(items)

@@ -137,7 +137,10 @@ class ZaloBotAdapter:
     def acknowledge(self, update_id: str) -> None:
         """Zalo Bot không có lời gọi xác nhận; bản lặp bị cổng bỏ qua theo ``message_id``."""
 
-    def send(self, message: CitizenMessage, recipient: str) -> SendResult:
+    def send(
+        self, message: CitizenMessage, recipient: str, *, idempotency_key: str | None = None
+    ) -> SendResult:
+        del idempotency_key  # Zalo Bot API không nhận khóa idempotency
         text = message.body_vi
         if not 1 <= len(text) <= ZALO_TEXT_MAX:
             return SendResult(ok=False, error="qua_2000_ky_tu")

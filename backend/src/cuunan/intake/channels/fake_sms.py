@@ -26,6 +26,7 @@ class FakeSmsGateway:
         self._lock = threading.Lock()
         self._inbox: list[FakeSms] = []
         self.outbox: list[tuple[str, str]] = []
+        self._sent_keys: set[str] = set()
         self.next_error: str | None = None  # lỗi nguyên văn của cổng cho lần gửi kế tiếp (thử chặn chẩn đoán)
 
     def receive(self, sender: str, text: str, *, sms_id: str | None = None) -> str:
@@ -41,7 +42,9 @@ class FakeSmsGateway:
             start = ids.index(after) + 1 if after in ids else 0
             return self._inbox[start:]
 
-    def send_text(self, to: str, text: str) -> SendResult:
+    def send_text(self, to: str, text: str, *, idempotency_key: str | None = None) -> SendResult:
+        if idempotency_key is not None and idempotency_key in self._sent_keys:
+            return SendResult(ok=True)  # bản lặp cùng khóa: cổng bỏ, không gửi lần hai
         if self.next_error is not None:
             error, self.next_error = self.next_error, None
             return SendResult(ok=False, error=error)
@@ -51,4 +54,6 @@ class FakeSmsGateway:
             return SendResult(ok=False, error="qua_160_ky_tu")
         with self._lock:
             self.outbox.append((to, text))
+            if idempotency_key is not None:
+                self._sent_keys.add(idempotency_key)
         return SendResult(ok=True)

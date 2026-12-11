@@ -25,6 +25,7 @@ from cuunan.intake.channels.attachments import (
     StoredAttachment,
 )
 from cuunan.intake.channels.journal import ChannelJournal
+from cuunan.intake.channels.seal import SealError, seal, unseal
 
 if TYPE_CHECKING:
     from cuunan.intake.models import IntakeReceipt
@@ -129,7 +130,9 @@ class ChannelAdapter(Protocol):
 
     def acknowledge(self, update_id: str) -> None: ...
 
-    def send(self, message: CitizenMessage, recipient: str) -> SendResult:
+    def send(
+        self, message: CitizenMessage, recipient: str, *, idempotency_key: str | None = None
+    ) -> SendResult:
         """Gửi một tin đã qua POL-002 tới người gửi của cập nhật (``recipient`` chỉ sống trong bộ nhớ)."""
         ...
 
@@ -140,6 +143,7 @@ class Handoff(Protocol):
 
 # Lỗi gửi đáng thử lại ở lượt sau (mạng, hết hạn mức, bảo trì); lỗi khác là vĩnh viễn (chat chặn bot, mẫu không có
 # bản SMS…). Thử tối đa ``MAX_REPLY_ATTEMPTS`` lần rồi thôi.
+_OPEN_REPLY = frozenset({"pending", "sending"})
 RETRYABLE_SEND_ERRORS = frozenset(
     {"ConnectionError", "TimeoutError", "OSError", "loi_khac", "zalo_429", "zalo_503"}
 )
@@ -185,7 +189,7 @@ class ChannelGateway:
         ref = update_ref(update, self._ref_key)
         jkey = f"{update.channel.value}:{ref}"
         entry = self._journal.get(jkey)
-        if entry is not None and entry.get("status") == "done":
+        if entry is not None and entry.get("status") == "done" and entry.get("boot") == self._boot():
             return None
         if entry is None:
             with self._center.store.lock:  # cổng khác trong cùng phiên đã nhận (khóa chống trùng của phiên)
@@ -197,7 +201,9 @@ class ChannelGateway:
 
     def pump(self, adapter: ChannelAdapter) -> None:
         """Việc còn treo của kênh này: nhận lại sau khởi động lại, thử lại trả lời và chuyển tiếp, đánh dấu xong."""
-        for jkey, entry in self._journal.open_entries(adapter.channel.value):
+        for jkey, entry in self._journal.entries(adapter.channel.value):
+            if entry.get("status") == "done" and entry.get("boot") == self._boot():
+                continue
             try:
                 self._advance(jkey, entry, adapter)
             except Exception as exc:  # một mục lỗi không chặn các mục khác; lượt sau thử lại
@@ -231,9 +237,17 @@ class ChannelGateway:
             "status": "open",
             "channel": update.channel.value,
             "ref": ref,
-            "text": _message_text(update, stored, labels),
-            "contact": update.sender_contact,
-            "location": update.pinned_location.model_dump(mode="json") if update.pinned_location else None,
+            # Văn bản, mã người gửi, tọa độ chỉ nằm trên đĩa dạng niêm phong bằng khóa máy (rà soát vòng 8, điểm 1).
+            "sealed": seal(
+                self._ref_key,
+                {
+                    "text": _message_text(update, stored, labels),
+                    "contact": update.sender_contact,
+                    "location": update.pinned_location.model_dump(mode="json")
+                    if update.pinned_location
+                    else None,
+                },
+            ),
             "attachments": [a.ref for a in stored],
             "rejected": rejected,
             "rejected_logged": False,
@@ -246,9 +260,22 @@ class ChannelGateway:
             "handoffs": handoffs,
         }
 
+    def _boot(self) -> str:
+        with self._center.store.lock:
+            return self._center.store.boot_id
+
+    def _private(self, entry: dict[str, Any]) -> dict[str, Any]:
+        return unseal(self._ref_key, entry["sealed"])
+
     def _advance(self, jkey: str, entry: dict[str, Any], adapter: ChannelAdapter) -> IntakeReceipt | None:
         center = self._center
-        receipt = self._ensure_accepted(entry)
+        try:
+            private = self._private(entry)
+        except SealError:  # khóa máy đổi hay tệp hỏng: bỏ mục, không chặn kênh
+            log.warning("kênh %s: mục sổ ghi không đọc được, bỏ qua", entry.get("channel"))
+            self._journal.put(jkey, {"status": "done", "channel": entry.get("channel"), "boot": self._boot()})
+            return None
+        receipt = self._ensure_accepted(entry, private)
         self._journal.put(jkey, entry)
         if not entry["rejected_logged"]:
             for reason in entry["rejected"]:
@@ -261,8 +288,8 @@ class ChannelGateway:
                 )
             entry["rejected_logged"] = True
         for template_id, state in list(entry["replies"].items()):
-            if state == "pending":
-                entry["replies"][template_id] = self._reply(adapter, template_id, entry)
+            if state in _OPEN_REPLY:
+                entry["replies"][template_id] = self._reply(adapter, jkey, template_id, entry, private)
                 self._journal.put(jkey, entry)
         for att_ref, state in list(entry["handoffs"].items()):
             if state != "pending":
@@ -277,25 +304,27 @@ class ChannelGateway:
             self._journal.put(jkey, entry)
         with center.store.lock:
             processed = entry["msg_id"] in center.store.ingest_results
-        settled = "pending" not in entry["replies"].values() and "pending" not in entry["handoffs"].values()
+        settled = (
+            not _OPEN_REPLY & set(entry["replies"].values()) and "pending" not in entry["handoffs"].values()
+        )
         if processed and settled:
-            self._journal.done(jkey)
-        else:
-            self._journal.put(jkey, entry)
+            # Giữ mục (niêm phong) để dựng lại tin và sự vụ trên bàn trực sau khởi động lại (rà soát vòng 8, điểm 2).
+            entry["status"] = "done"
+        self._journal.put(jkey, entry)
         return receipt
 
-    def _ensure_accepted(self, entry: dict[str, Any]) -> IntakeReceipt | None:
+    def _ensure_accepted(self, entry: dict[str, Any], private: dict[str, Any]) -> IntakeReceipt | None:
         """Tin có trong kho của phiên này chưa; chưa thì nhận (lần đầu, hoặc lại sau khởi động lại, cùng mã phiếu)."""
         center = self._center
         with center.store.lock:
             known = entry["boot"] == center.store.boot_id and entry["msg_id"] in center.store.messages
             if known:
                 return center.intake_queue.receipts.get(entry["msg_id"])
-        location = entry.get("location")
+        location = private.get("location")
         receipt = center.accept(
-            entry["text"],
+            private["text"],
             Channel(entry["channel"]),
-            phone=entry["contact"],
+            phone=private["contact"],
             source_ref=f"{entry['channel']}:{entry['ref']}",
             reported_location=ReportedLocation.model_validate(location) if location else None,
             idempotency_key=f"update:{entry['ref']}",
@@ -306,10 +335,22 @@ class ChannelGateway:
         entry.update(ticket=receipt.ticket_code, msg_id=receipt.msg_id, boot=center.store.boot_id)
         return receipt
 
-    def _reply(self, adapter: ChannelAdapter, template_id: str, entry: dict[str, Any]) -> str:
-        """Gửi một mẫu; trả trạng thái mới: ``sent``, ``skipped``, ``failed`` (thôi) hay ``pending`` (thử lại)."""
+    def _reply(
+        self,
+        adapter: ChannelAdapter,
+        jkey: str,
+        template_id: str,
+        entry: dict[str, Any],
+        private: dict[str, Any],
+    ) -> str:
+        """Gửi một mẫu; trả trạng thái mới: ``sent``, ``skipped``, ``failed`` (thôi) hay ``pending`` (thử lại).
+
+        Ghi ý định ``sending`` xuống sổ TRƯỚC khi gọi kênh (rà soát vòng 8, điểm 4). Gặp lại ``sending`` sau sự cố thì
+        gửi lại với cùng khóa idempotency (kênh có hỗ trợ thì bỏ bản lặp) và sổ cái đánh dấu ``possible_duplicate``.
+        """
         center = self._center
-        msg_id, recipient = entry["msg_id"], entry["contact"]
+        msg_id, recipient = entry["msg_id"], private["contact"]
+        possible_duplicate = entry["replies"].get(template_id) == "sending"
         if recipient is None:
             return "skipped"
         if template_id not in APPROVED_TEMPLATES:
@@ -343,7 +384,9 @@ class ChannelGateway:
         )
         if not decision.allowed:
             return "failed"
-        result = adapter.send(message, recipient)
+        entry["replies"][template_id] = "sending"
+        self._journal.put(jkey, entry)
+        result = adapter.send(message, recipient, idempotency_key=f"{jkey}:{template_id}")
         error = safe_error(result.error)
         attempts = entry["attempts"][template_id] = entry["attempts"].get(template_id, 0) + 1
         state = "sent" if result.ok else "failed"
@@ -363,6 +406,7 @@ class ChannelGateway:
                     "error": error,
                     "attempt": attempts,
                     "retry": state == "pending",
+                    "possible_duplicate": possible_duplicate,
                 },
                 at=center.now(),
             )

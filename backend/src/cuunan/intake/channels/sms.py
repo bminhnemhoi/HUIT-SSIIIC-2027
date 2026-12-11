@@ -33,7 +33,7 @@ class SmsClient(Protocol):
 
     def fetch(self, after: str | None) -> list[InboundSms]: ...
 
-    def send_text(self, to: str, text: str) -> SendResult: ...
+    def send_text(self, to: str, text: str, *, idempotency_key: str | None = None) -> SendResult: ...
 
 
 class SmsAdapter:
@@ -55,7 +55,9 @@ class SmsAdapter:
     def acknowledge(self, update_id: str) -> None:
         """Cổng SMS trả theo ``after``; không cần lời gọi xác nhận riêng."""
 
-    def send(self, message: CitizenMessage, recipient: str) -> SendResult:
+    def send(
+        self, message: CitizenMessage, recipient: str, *, idempotency_key: str | None = None
+    ) -> SendResult:
         try:
             body = render_sms(message.template_id, ticket=message.ticket_code)
         except TemplateError:
@@ -63,6 +65,6 @@ class SmsAdapter:
         if not body.isascii() or len(body) > SMS_MAX_CHARS:
             return SendResult(ok=False, error="ban_sms_qua_dai_hoac_co_dau")
         try:
-            return self._client.send_text(recipient, body)
+            return self._client.send_text(recipient, body, idempotency_key=idempotency_key)
         except ConnectionError as exc:
             return SendResult(ok=False, error=type(exc).__name__)

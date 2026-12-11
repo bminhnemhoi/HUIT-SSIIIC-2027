@@ -277,7 +277,10 @@ class TelegramBotAdapter:
     def acknowledge(self, update_id: str) -> None:
         """Long polling: lần poll sau với offset = update_id + 1 là xác nhận; không cần lời gọi riêng."""
 
-    def send(self, message: CitizenMessage, recipient: str) -> SendResult:
+    def send(
+        self, message: CitizenMessage, recipient: str, *, idempotency_key: str | None = None
+    ) -> SendResult:
+        del idempotency_key  # Bot API không nhận khóa idempotency
         try:
             self._client.send_message(recipient, message)
         except ConnectionError as exc:
