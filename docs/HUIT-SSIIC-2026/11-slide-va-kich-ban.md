@@ -7,15 +7,45 @@
 > - Lời demo ở slide 6 lấy nguyên từ `08-runbook-demo.md` mục 4.2.
 > - Số liệu lấy từ báo cáo ngắn và bộ hỏi đáp ở #48, và các số Luân đã kiểm (bình luận trên #48).
 > - Không nêu số nào chưa đo. Chỉ tiêu ghi `[Mục tiêu]`, nguồn thứ cấp ghi `[S]`.
+> - Lần 2 (11/12, 13:50): trợ lý AI phản biện theo góc nhìn giám khảo rồi sửa theo yêu cầu của Luân. Mục ngay dưới ghi
+>   những gì đã sửa và những rủi ro còn mở.
+
+## Phản biện lần 2: đã sửa và còn mở
+
+Đã sửa trong bản này:
+
+- **Slide 5:** giám khảo sẽ hỏi "AI ở đâu, khi demo chỉ chạy bộ quy tắc?". Slide nay nói rõ lớp đọc tin có hai tầng: bộ
+  quy tắc luôn chạy, và mô hình ngôn ngữ chạy cục bộ qua Ollama. Đầu ra của mô hình phải qua schema mới được ghi. Gộp trùng
+  và điểm U chuyển sang dòng "quy tắc minh bạch", không gọi là AI.
+- **Slide 5:** số 63,9% của JMIR có chú thích nguồn `[S]` ngay trên slide, không chỉ nằm trong lời nói.
+- **Slide 7:**
+  - thêm dòng ghi commit đo, theo góp ý của Tiến ở #55;
+  - ghi rõ mẫu số của "xã mới đúng" (tin có nhãn xã) và thêm tỉ lệ tin giải được mã xã;
+  - ETA ghi là ước lượng (đường chim bay × 1,4), đúng giới hạn ở runbook mục 7.
+- **Bảng "phải điền":** số S1 đã đo lại trên `feat` `1914888` (11/12, 13:30), giống hệt d2cbf13; cập nhật số ca kiểm thử;
+  thêm các việc còn thiếu (video dự phòng, bấm giờ demo, kết quả F07, POL mới nếu #67 gộp).
+
+Còn mở (đã đưa vào bảng "phải điền"):
+
+- **Thời gian:** tổng 9:10, sát trần 10 phút. Hiếu Nguyễn chạy thử một lượt đầy đủ mất khoảng 215 giây, mà slide 6 chỉ có
+  2:00. Phải bấm giờ 5 nhịp demo thật trong buổi diễn tập. Nếu demo quá giờ, Minh rút slide 8 còn 0:40: bỏ đoạn chi
+  phí trong lời nói, giữ trên slide.
+- **Video dự phòng:** slide 6 nhắc `demo-du-phong-12-12.webm`, nhưng repo chưa có tệp này.
+- **Số đo trên S1 là số trong mẫu**, trên dữ liệu đội tự dựng và đã dùng để chỉnh quy tắc. Slide 7 đã nói thẳng điều
+  này; giữ nguyên câu đó khi rút gọn.
 
 ## Trước khi chiếu: phải điền hoặc chốt
 
 | Việc | Ai | Ghi chú |
 |---|---|---|
-| Tên đội, tên đề tài, GVHD trên slide 1 và 9 | Minh | Tên sản phẩm chưa chốt: giữ `[Tên dự án]` cho tới khi đội chọn |
-| Số S1 ở slide 5, 7 | Luân | Bảng dưới là số trên `feat` d2cbf13. **Nếu gộp #56 (θ1)** thì đổi 3 số: chuyển người 0,143 → 0,169; đúng mức 0,519 → 0,494; nhật ký 568 → 570 dòng. Chạy lại `cuunan-replay --json` trên commit chốt 16:00 |
+| Tên đội, tên đề tài, GVHD trên slide 1 và 9 | Minh | Tên sản phẩm chưa chốt: giữ `[Tên dự án]` cho tới khi đội chọn. Không dùng tên hay phụ đề trùng với dự án khác (AGENTS.md mục 2) |
+| Số S1 ở slide 5, 7 | Luân | Đã đo lại trên `feat` `1914888` (11/12, 13:30): giống hệt d2cbf13. #81 (F20) không đổi số. **Nếu gộp #56 (θ1)** thì đổi 3 số: chuyển người 0,143 → 0,169; đúng mức 0,519 → 0,494; nhật ký 568 → 570 dòng; slide 5 thêm "điểm U cao mà không khớp luật tính mạng" vào dòng "Không chắc thì hỏi người". Chạy lại `cuunan-replay --json` trên commit chốt 16:00 và ghi commit vào slide 7 |
 | Kết quả rút mạng ở slide 7 | Luân, Hiếu Nguyễn | Điền sau buổi diễn tập 13:00–16:00 ngày 11/12 (runbook mục 2.4). Chưa thử thì nói "chưa thử rút mạng thật" |
-| Số ca kiểm thử ở slide 7 | Luân | Đếm lại trên commit chốt. Trên d2cbf13: 1.010 ca pytest backend (đếm 11/12, 0:40) |
+| Số ca kiểm thử ở slide 7 | Luân | Đếm lại trên commit chốt. Trên `1914888`: 1.129 ca pytest backend (đếm 11/12, 13:30). Hiếu Nguyễn báo trên laptop demo (#42): 1.126 qua, 3 xfail |
+| Video dự phòng `demo-du-phong-12-12.webm` (slide 6) | Luân, Hiếu Nguyễn | Repo chưa có tệp. Quay trong buổi diễn tập, để sẵn trên laptop demo và một USB |
+| Bấm giờ 5 nhịp demo (slide 6) | Luân, Hiếu Nguyễn | Slide 6 có 2:00. Lượt chạy thử đầy đủ của Hiếu mất khoảng 215 giây, nên phải đo riêng 5 nhịp trên sân khấu |
+| Kết quả F07 T019, T020 trên laptop demo | Luân, Hiếu Nguyễn | Đạt thì slide 5 nói được "kết quả mô hình đã chạy trước, nhãn `cached`" (bộ đệm 77/77 bằng qwen3:1.7b, #62). Chưa đạt thì chỉ nói bộ quy tắc |
+| Danh sách POL ở slide 4 | Minh | Trên `feat` hiện có POL-001…006 và POL-011. Nếu #67 gộp trước 16:00 thì thêm POL-008, POL-009 |
 | Ba chỗ `[S]` của #48 | Minh | Slide 8 đã viết theo cách an toàn, không nhắc NĐ 53/2022 |
 | Người thao tác demo, người trực máy | Cả đội | Runbook mục 1 |
 
@@ -29,6 +59,9 @@
 | **Tổng** | | | **khoảng 9:10** |
 
 Chuyển người nói ở cuối slide 4 và cuối slide 7, bằng một câu nối đã ghi sẵn trong kịch bản.
+
+Tổng 9:10 sát trần 10 phút. Nếu demo ở slide 6 quá 2:00, Minh rút slide 8 còn 0:40: bỏ đoạn chi phí trong lời nói, giữ
+trên slide.
 
 ---
 
@@ -95,17 +128,24 @@ phép dùng thì chỉ để chữ).
 ## Slide 5. Phần AI: làm gì, không làm gì, đo được gì (1:30, Luân)
 
 **Trên slide**
-- **AI làm:** đọc tin tiếng Việt tự do (không dấu, viết tắt, tên xã cũ) thành dữ liệu có cấu trúc, kiểm bằng schema
-  Pydantic; gộp trùng bằng khóa hộ, khoảng cách, thời gian, văn bản; điểm khẩn cấp U theo 6 tiêu chí
+- **AI làm: đọc tin.** Tin tiếng Việt tự do (không dấu, viết tắt, tên xã cũ) thành dữ liệu có cấu trúc. Hai tầng: bộ quy
+  tắc luôn chạy, kể cả khi mất mạng; mô hình ngôn ngữ chạy ngay trên máy (Ollama). Đầu ra của mô hình phải qua schema
+  Pydantic và kiểm ngữ nghĩa mới được ghi
+- **Quy tắc minh bạch, không phải hộp đen:** gộp trùng theo khóa hộ, khoảng cách, thời gian, văn bản; điểm khẩn cấp U
+  theo 6 tiêu chí công khai
 - **AI không làm:** không tự quyết mức P1, không tự phân đội. P1 do 7 luật tính mạng; phân đội do bộ giải VROOM
 - **Không chắc thì hỏi người:** tin mâu thuẫn, tin chỉ là chia sẻ lại, độ tin cậy thấp đều chuyển người trực
-- Mỗi kết quả có nhãn nguồn `rules` / `cached` / `live`; demo hôm nay dùng bộ quy tắc, không gọi mô hình
+- Mỗi kết quả có nhãn nguồn `rules` / `cached` / `live`; demo hôm nay dùng bộ quy tắc
+- *Chú thích nhỏ cuối slide:* `[S]` Nghiên cứu đăng trên JMIR năm 2024: mô hình ngôn ngữ phân loại theo chuẩn START đúng
+  63,9%
 
 **Hình:** `hinh/06-su-vu-p1-luat-tinh-mang-nhan-rules.png` (#48): sự vụ P1, các luật đã khớp, nhãn `rules`.
 
 **Lời nói**
 > Phần AI của đội đặt ở chỗ con người chậm nhất: đọc và gom tin. Hệ thống đọc tin tiếng Việt tự do, kể cả không dấu,
-> viết tắt hay dùng tên xã trước sáp nhập, thành các trường có kiểu, rồi gộp các tin cùng một hộ.
+> viết tắt hay dùng tên xã trước sáp nhập, thành các trường có kiểu, rồi gộp các tin cùng một hộ. Lớp đọc tin có hai
+> tầng: bộ quy tắc luôn chạy, kể cả khi mất mạng; và mô hình ngôn ngữ chạy ngay trên máy. Mô hình trả gì cũng phải qua
+> schema mới được ghi. Gộp trùng và điểm khẩn cấp là quy tắc công khai, ai cũng kiểm lại được.
 >
 > Ngược lại, đội cố ý không để AI quyết mức ưu tiên. Nghiên cứu trên JMIR năm 2024 cho thấy mô hình ngôn ngữ phân loại
 > theo chuẩn START chỉ đúng 63,9%. Vì vậy một ca là P1 khi khớp một trong bảy luật tính mạng, như người nằm liệt không tự
@@ -113,7 +153,8 @@ phép dùng thì chỉ để chữ).
 > giải tối ưu làm, P1 luôn được xét trước.
 >
 > Khi máy không chắc, ví dụ tin vừa báo đã an toàn vừa báo còn người kẹt, hay tin chỉ là chia sẻ lại, máy không tự
-> quyết mà chuyển cho người trực. Mỗi kết quả đều ghi nguồn: hôm nay là bộ quy tắc, nhãn `rules`.
+> quyết mà chuyển cho người trực. Mỗi kết quả đều ghi nguồn: hôm nay là bộ quy tắc, nhãn `rules`, để chắc chắn demo
+> chạy được không cần mạng.
 
 ## Slide 6. Demo trực tiếp (2:00, Luân nói, [người thao tác] bấm)
 
@@ -136,9 +177,13 @@ chưa có người rà độc lập; không phải độ chính xác thực đ�
 | Recall P1 theo sự vụ (không sót P1) | 1,0 |
 | Precision P1 theo sự vụ (thà dư còn hơn sót) | 0,667 |
 | Gộp trùng theo cặp: precision / recall | 0,958 / 0,59 |
-| Xã mới đúng | 0,955 |
+| Xã mới đúng (trên các tin có nhãn xã) | 0,955 |
+| Tin giải được mã xã | 0,87 |
 | Tin chuyển người trực | 0,143 |
 | Nhật ký quyết định | 568 dòng, chuỗi hợp lệ |
+
+Dòng nhỏ dưới bảng: *đo trên commit `[điền commit chốt]`, lệnh `cuunan-replay --json`, chỉ bộ quy tắc, 77 tin tổng hợp,
+nhãn chưa rà độc lập.*
 
 Cột "trước/sau" (định tính, không có số thời gian vì chưa đo):
 
@@ -146,7 +191,7 @@ Cột "trước/sau" (định tính, không có số thời gian vì chưa đo):
 |---|---|
 | Đọc từng bình luận, gọi từng số | Một hàng đợi, P1 lên đầu, mỗi mức có lý do |
 | Một hộ bị báo nhiều lần | Gộp thành một sự vụ, giữ liên kết tới mọi tin gốc |
-| Phân đội theo trí nhớ | Phương án đề xuất có ETA, chỉ huy duyệt từng lệnh |
+| Phân đội theo trí nhớ | Phương án đề xuất có ETA ước lượng (đường chim bay × 1,4), chỉ huy duyệt từng lệnh |
 | Không ai biết ai đã quyết gì | Nhật ký chuỗi băm, kiểm được |
 
 Kiểm thử: [số] ca pytest backend chạy dưới bộ chặn mạng, ruff và pyright 0 lỗi; rút mạng thật: [điền sau 16:00 11/12].
