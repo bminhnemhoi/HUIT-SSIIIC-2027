@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
 import type { TicketReceipt, SenderKind } from "@/lib/api/types";
@@ -31,11 +31,50 @@ export function CitizenPortal() {
   );
 }
 
+const DRAFT_KEY = "ban-truc.citizen-draft";
+interface Draft {
+  key: string;
+  text: string;
+  phone: string;
+  who: string;
+}
+
 function RequestForm() {
   const send = useSendMessage();
   const [text, setText] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
+  // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
+  const draftKey = useRef<string>("");
+  const loaded = useRef(false);
+  // Đọc sessionStorage chỉ làm được sau khi gắn vào trình duyệt (tránh lệch khi dựng trước ở máy chủ).
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      const d = raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+      if (d && typeof d.key === "string" && d.key) {
+        draftKey.current = d.key;
+        setText(String(d.text ?? "").slice(0, 2000));
+        setPhone(String(d.phone ?? "").slice(0, 20));
+        if (WHO.some((w) => w.value === d.who)) setWho(d.who as SenderKind);
+      }
+    } catch {
+      /* chế độ riêng tư: bỏ qua bản nháp */
+    }
+    if (!draftKey.current) draftKey.current = crypto.randomUUID();
+    loaded.current = true;
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      if (text || phone) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ key: draftKey.current, text, phone, who }));
+      else window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+  }, [text, phone, who]);
   const [done, setDone] = useState<TicketReceipt | null>(null);
   const [place, setPlace] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
   const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
@@ -64,8 +103,21 @@ function RequestForm() {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, ...(place ? { location: place } : {}) },
-      { onSuccess: (r) => setDone(r) },
+      {
+        body: { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, ...(place ? { location: place } : {}) },
+        idempotencyKey: draftKey.current,
+      },
+      {
+        onSuccess: (r) => {
+          setDone(r);
+          draftKey.current = crypto.randomUUID();
+          try {
+            window.sessionStorage.removeItem(DRAFT_KEY);
+          } catch {
+            /* bỏ qua */
+          }
+        },
+      },
     );
   };
 
@@ -197,8 +249,16 @@ function RequestForm() {
             <p>
               {send.error instanceof ApiError && send.error.status === 422
                 ? "Nội dung chưa hợp lệ, hãy viết rõ hơn."
-                : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
+                : "Không kết nối được hệ thống. Nội dung của bạn vẫn còn. Hãy gọi 112 nếu khẩn cấp."}
             </p>
+            {!(send.error instanceof ApiError && send.error.status === 422) && (
+              <button
+                type="submit"
+                className="mt-2 h-12 w-full rounded-md border-2 border-p1-ink bg-panel font-semibold"
+              >
+                Gửi lại
+              </button>
+            )}
           </div>
         )}
 

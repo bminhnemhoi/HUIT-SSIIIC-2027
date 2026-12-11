@@ -61,3 +61,46 @@ test.describe("từ chối quyền vị trí", () => {
     await expect(page.getByText("Mã theo dõi của bạn")).toBeVisible();
   });
 });
+
+test.describe("mạng yếu (AC-F05-19)", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test("mạng rớt khi gửi: nội dung còn, Gửi lại mang cùng Idempotency-Key và chỉ tạo một tin", async ({ page }) => {
+    await blockExternal(page);
+    const keys: (string | undefined)[] = [];
+    let fail = true;
+    await page.route("**/api/messages", (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      keys.push(route.request().headers()["idempotency-key"]);
+      if (fail) {
+        fail = false;
+        return route.abort("connectionreset");
+      }
+      return route.continue();
+    });
+    const t0 = Date.now();
+    await page.goto("/gui-yeu-cau");
+    await expect(page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
+    expect(Date.now() - t0, "form phải tải ≤ 3 giây").toBeLessThan(3000);
+
+    const box = page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?");
+    await box.fill(TEXT + " (mạng yếu)");
+    await page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
+    await expect(page.getByText("Chưa gửi được.")).toBeVisible();
+    await expect(box).toHaveValue(TEXT + " (mạng yếu)");
+    await page.getByRole("button", { name: "Gửi lại" }).click();
+    await expect(page.getByText("Mã theo dõi của bạn")).toBeVisible();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  test("tải lại trang vẫn còn bản nháp trong phiên", async ({ page }) => {
+    await blockExternal(page);
+    await page.goto("/gui-yeu-cau");
+    const box = page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?");
+    await box.fill("bản nháp giữ qua tải lại");
+    await page.reload();
+    await expect(box).toHaveValue("bản nháp giữ qua tải lại");
+  });
+});

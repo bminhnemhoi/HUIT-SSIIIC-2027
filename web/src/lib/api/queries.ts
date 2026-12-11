@@ -228,7 +228,9 @@ export function useDemoReset() {
 
 export function useSendMessage() {
   return useMutation({
-    mutationFn: (body: MessageIn) => api<TicketReceipt>("/api/messages", { method: "POST", body }),
+    // F05 T039: cùng một bản nháp luôn mang cùng Idempotency-Key, nên gửi lại sau khi rớt mạng không tạo tin thứ hai.
+    mutationFn: ({ body, idempotencyKey }: { body: MessageIn; idempotencyKey: string }) =>
+      api<TicketReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
   });
 }
 
