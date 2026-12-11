@@ -15,6 +15,7 @@ from cuunan.config import OperatingMode
 from cuunan.intake.channels.attachments import AttachmentStore
 from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway
 from cuunan.intake.channels.bot import BotPoller, JsonCursorStore, TelegramBotAdapter, TelegramHttpClient
+from cuunan.intake.channels.journal import ChannelJournal
 from cuunan.intake.channels.zalo_bot import ZaloBotAdapter, ZaloHttpClient
 
 if TYPE_CHECKING:
@@ -65,7 +66,8 @@ def build_bot_channel(center: CommandCenter) -> BotChannel | None:
         if s.bot_kind == "zalo"
         else TelegramBotAdapter(TelegramHttpClient(token))
     )
-    gateway = ChannelGateway(center, AttachmentStore(s.state_dir / "attachments"))
+    journal = ChannelJournal(s.state_dir / "channel_journal.json")
+    gateway = ChannelGateway(center, AttachmentStore(s.state_dir / "attachments"), journal=journal)
     poller = BotPoller(adapter, gateway, JsonCursorStore(s.state_dir / "channel_cursor.json"))
     return BotChannel(poller, adapter)
 

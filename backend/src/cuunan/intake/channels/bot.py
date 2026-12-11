@@ -121,8 +121,11 @@ class BotPoller:
         self._mode = mode or (lambda: gateway.center.settings.mode)
 
     def poll_once(self) -> int:
-        """Một lượt: lấy, đưa vào cổng theo thứ tự, ghi con trỏ, xác nhận. Trả số cập nhật đã xử lý."""
+        """Một lượt: việc treo, lấy, đưa vào cổng (cổng ghi sổ bền trước), ghi con trỏ, xác nhận. Trả số cập nhật đã lấy."""
         channel = self._adapter.channel
+        self._gateway.pump(
+            self._adapter
+        )  # việc treo: nhận lại sau khởi động lại, thử lại trả lời, chuyển tiếp
         updates = self._adapter.poll(self._cursors.load(channel), self._timeout_s)
         for update in sorted(updates, key=lambda u: _order(u.update_id)):
             self._gateway.accept(update, self._adapter)

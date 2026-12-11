@@ -10,7 +10,7 @@ import hashlib
 import hmac
 import logging
 import re
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -24,6 +24,7 @@ from cuunan.intake.channels.attachments import (
     AttachmentStore,
     StoredAttachment,
 )
+from cuunan.intake.channels.journal import ChannelJournal
 
 if TYPE_CHECKING:
     from cuunan.intake.models import IntakeReceipt
@@ -137,10 +138,22 @@ class Handoff(Protocol):
     def __call__(self, msg_id: str, attachment_ref: str) -> None: ...
 
 
-class ChannelGateway:
-    """``accept`` một cập nhật kênh: lưu tệp, lưu tin qua cổng chung, gửi mã phiếu, chuyển ảnh cho F21, thoại cho F20.
+# Lỗi gửi đáng thử lại ở lượt sau (mạng, hết hạn mức, bảo trì); lỗi khác là vĩnh viễn (chat chặn bot, mẫu không có
+# bản SMS…). Thử tối đa ``MAX_REPLY_ATTEMPTS`` lần rồi thôi.
+RETRYABLE_SEND_ERRORS = frozenset(
+    {"ConnectionError", "TimeoutError", "OSError", "loi_khac", "zalo_429", "zalo_503"}
+)
+MAX_REPLY_ATTEMPTS = 20
 
-    Tin trả lời hiện gửi thẳng qua bộ nối ngay sau khi nhận; khi hàng đợi tin ra của F16 có, chuyển sang đó.
+
+class ChannelGateway:
+    """``accept`` một cập nhật kênh: lưu tệp, ghi sổ bền, lưu tin qua cổng chung, gửi mã phiếu, chuyển ảnh cho F21,
+    thoại cho F20.
+
+    Rà soát vòng 7 (phát hiện 1, 4): mỗi cập nhật vào ``ChannelJournal`` trước khi bộ nối ghi con trỏ. ``pump`` (mỗi lượt
+    poll) nhận lại tin mà tiến trình trước chưa xử lý xong (cùng mã phiếu, không gửi lại biên nhận đã gửi), thử lại tin
+    trả lời và chuyển tiếp còn treo, và đánh dấu xong khi tin đã qua xử lý nền. Tin trả lời hiện gửi thẳng qua bộ nối;
+    khi hàng đợi tin ra của F16 có, chuyển sang đó.
     """
 
     def __init__(
@@ -151,11 +164,13 @@ class ChannelGateway:
         voice_approved: bool = False,
         photo_handoff: Handoff | None = None,
         voice_handoff: Handoff | None = None,
+        journal: ChannelJournal | None = None,
     ) -> None:
         self._center = center
         self._attachments = attachments
         self._ref_key = center.settings.load_contact_key()
         self._voice_approved = voice_approved
+        self._journal = journal or ChannelJournal()
         self.forwarded_photos: list[tuple[str, str]] = []
         self.forwarded_voice: list[tuple[str, str]] = []
         self._photo_handoff = photo_handoff or (lambda m, r: self.forwarded_photos.append((m, r)))
@@ -165,62 +180,138 @@ class ChannelGateway:
     def center(self) -> CommandCenter:
         return self._center
 
-    def accept(self, update: ChannelUpdate, adapter: ChannelAdapter) -> IntakeReceipt:
+    def accept(self, update: ChannelUpdate, adapter: ChannelAdapter) -> IntakeReceipt | None:
+        """Nhận một cập nhật. ``None`` khi cập nhật đã xử lý xong từ trước (kênh giao lại)."""
         ref = update_ref(update, self._ref_key)
-        key = f"update:{ref}"
-        center = self._center
-        with center.store.lock:
-            duplicate = (update.channel.value, key) in center.store.idempotency
+        jkey = f"{update.channel.value}:{ref}"
+        entry = self._journal.get(jkey)
+        if entry is not None and entry.get("status") == "done":
+            return None
+        if entry is None:
+            with self._center.store.lock:  # cổng khác trong cùng phiên đã nhận (khóa chống trùng của phiên)
+                if (update.channel.value, f"update:{ref}") in self._center.store.idempotency:
+                    return None
+            entry = self._new_entry(update, ref, adapter)
+            self._journal.put(jkey, entry)  # bền TRƯỚC khi bộ nối ghi con trỏ hay xác nhận với kênh
+        return self._advance(jkey, entry, adapter)
+
+    def pump(self, adapter: ChannelAdapter) -> None:
+        """Việc còn treo của kênh này: nhận lại sau khởi động lại, thử lại trả lời và chuyển tiếp, đánh dấu xong."""
+        for jkey, entry in self._journal.open_entries(adapter.channel.value):
+            try:
+                self._advance(jkey, entry, adapter)
+            except Exception as exc:  # một mục lỗi không chặn các mục khác; lượt sau thử lại
+                log.warning(
+                    "kênh %s: chưa xử lý được mục treo (%s)", adapter.channel.value, type(exc).__name__
+                )
+
+    def _new_entry(self, update: ChannelUpdate, ref: str, adapter: ChannelAdapter) -> dict[str, Any]:
         stored: list[StoredAttachment] = []
         rejected: list[str] = list(update.rejected)
         labels: list[str] = []
-        if not duplicate:
-            for item in update.attachments:
-                try:
-                    stored.append(self._attachments.put(item.data, declared_type=item.declared_type))
-                except AttachmentRejectedError as exc:  # tệp hỏng hay quá lớn không làm mất tin
-                    rejected.append(str(exc))
-                    labels.append(rejected_label(item.kind_hint, too_large="lớn hơn" in str(exc)))
-        receipt = center.accept(
-            _message_text(update, stored, labels),
-            update.channel,
-            phone=update.sender_contact,
-            source_ref=f"{update.channel.value}:{ref}",
-            reported_location=update.pinned_location,
-            idempotency_key=key,
-            attachments=[a.ref for a in stored],
-            simulated=adapter.simulated,
-        )
-        if duplicate:
-            return receipt  # đã nhận và đã trả lời ở lần trước
-        for reason in rejected:
-            center.ledger.append(
-                actor_kind=ActorKind.SYSTEM,
-                actor_id=_ACTOR,
-                action="MSG:ATTACHMENT_REJECTED",
-                payload={"msg_id": receipt.msg_id, "channel": update.channel.value, "reason": reason},
-                at=center.now(),
-            )
-        recipient = update.sender_contact
-        self._reply(adapter, "TIEP_NHAN", receipt, recipient)
+        for item in update.attachments:
+            try:
+                stored.append(self._attachments.put(item.data, declared_type=item.declared_type))
+            except AttachmentRejectedError as exc:  # tệp hỏng hay quá lớn không làm mất tin
+                rejected.append(str(exc))
+                labels.append(rejected_label(item.kind_hint, too_large="lớn hơn" in str(exc)))
+        replies = ["TIEP_NHAN"]
         if update.unsupported:
-            self._reply(adapter, "KHONG_DOC_DUOC", receipt, recipient)
+            replies.append("KHONG_DOC_DUOC")
+        handoffs: dict[str, str] = {}
         for item in stored:
             if item.kind == "image":
-                self._photo_handoff(receipt.msg_id, item.ref)
+                handoffs[item.ref] = "pending"
             elif item.kind == "voice":
                 if self._voice_approved:
-                    self._voice_handoff(receipt.msg_id, item.ref)
-                else:
-                    self._reply(adapter, "XIN_NHAN_CHU", receipt, recipient)
+                    handoffs[item.ref] = "pending"
+                elif "XIN_NHAN_CHU" not in replies:
+                    replies.append("XIN_NHAN_CHU")
+        return {
+            "status": "open",
+            "channel": update.channel.value,
+            "ref": ref,
+            "text": _message_text(update, stored, labels),
+            "contact": update.sender_contact,
+            "location": update.pinned_location.model_dump(mode="json") if update.pinned_location else None,
+            "attachments": [a.ref for a in stored],
+            "rejected": rejected,
+            "rejected_logged": False,
+            "simulated": adapter.simulated,
+            "ticket": None,
+            "msg_id": None,
+            "boot": None,
+            "replies": dict.fromkeys(replies, "pending"),
+            "attempts": {},
+            "handoffs": handoffs,
+        }
+
+    def _advance(self, jkey: str, entry: dict[str, Any], adapter: ChannelAdapter) -> IntakeReceipt | None:
+        center = self._center
+        receipt = self._ensure_accepted(entry)
+        self._journal.put(jkey, entry)
+        if not entry["rejected_logged"]:
+            for reason in entry["rejected"]:
+                center.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id=_ACTOR,
+                    action="MSG:ATTACHMENT_REJECTED",
+                    payload={"msg_id": entry["msg_id"], "channel": entry["channel"], "reason": reason},
+                    at=center.now(),
+                )
+            entry["rejected_logged"] = True
+        for template_id, state in list(entry["replies"].items()):
+            if state == "pending":
+                entry["replies"][template_id] = self._reply(adapter, template_id, entry)
+                self._journal.put(jkey, entry)
+        for att_ref, state in list(entry["handoffs"].items()):
+            if state != "pending":
+                continue
+            try:
+                handoff = self._photo_handoff if att_ref.startswith("image:") else self._voice_handoff
+                handoff(entry["msg_id"], att_ref)
+            except Exception as exc:  # chuyển tiếp lỗi: giữ "pending", lượt sau chuyển lại
+                log.warning("kênh %s: chưa chuyển được tệp (%s)", entry["channel"], type(exc).__name__)
+                continue
+            entry["handoffs"][att_ref] = "done"
+            self._journal.put(jkey, entry)
+        with center.store.lock:
+            processed = entry["msg_id"] in center.store.ingest_results
+        settled = "pending" not in entry["replies"].values() and "pending" not in entry["handoffs"].values()
+        if processed and settled:
+            self._journal.done(jkey)
+        else:
+            self._journal.put(jkey, entry)
         return receipt
 
-    def _reply(
-        self, adapter: ChannelAdapter, template_id: str, receipt: IntakeReceipt, recipient: str | None
-    ) -> bool:
-        if recipient is None:
-            return False
+    def _ensure_accepted(self, entry: dict[str, Any]) -> IntakeReceipt | None:
+        """Tin có trong kho của phiên này chưa; chưa thì nhận (lần đầu, hoặc lại sau khởi động lại, cùng mã phiếu)."""
         center = self._center
+        with center.store.lock:
+            known = entry["boot"] == center.store.boot_id and entry["msg_id"] in center.store.messages
+            if known:
+                return center.intake_queue.receipts.get(entry["msg_id"])
+        location = entry.get("location")
+        receipt = center.accept(
+            entry["text"],
+            Channel(entry["channel"]),
+            phone=entry["contact"],
+            source_ref=f"{entry['channel']}:{entry['ref']}",
+            reported_location=ReportedLocation.model_validate(location) if location else None,
+            idempotency_key=f"update:{entry['ref']}",
+            attachments=list(entry["attachments"]),
+            simulated=bool(entry["simulated"]),
+            ticket_code=entry["ticket"],
+        )
+        entry.update(ticket=receipt.ticket_code, msg_id=receipt.msg_id, boot=center.store.boot_id)
+        return receipt
+
+    def _reply(self, adapter: ChannelAdapter, template_id: str, entry: dict[str, Any]) -> str:
+        """Gửi một mẫu; trả trạng thái mới: ``sent``, ``skipped``, ``failed`` (thôi) hay ``pending`` (thử lại)."""
+        center = self._center
+        msg_id, recipient = entry["msg_id"], entry["contact"]
+        if recipient is None:
+            return "skipped"
         if template_id not in APPROVED_TEMPLATES:
             # Mẫu chờ duyệt (PENDING_TEMPLATES): không gửi cho người dân, kể cả bản giả lập; bàn trực thấy bản ghi.
             center.ledger.append(
@@ -228,7 +319,7 @@ class ChannelGateway:
                 actor_id=_ACTOR,
                 action="MSG:REPLY_SKIPPED",
                 payload={
-                    "msg_id": receipt.msg_id,
+                    "msg_id": msg_id,
                     "channel": adapter.channel.value,
                     "template_id": template_id,
                     "reason": "mau_chua_duyet",
@@ -236,11 +327,11 @@ class ChannelGateway:
                 },
                 at=center.now(),
             )
-            return False
+            return "skipped"
         with center.store.lock:
-            contact_ref = center.store.messages[receipt.msg_id].contact_ref
+            contact_ref = center.store.messages[msg_id].contact_ref
         message = render(
-            template_id, ticket=receipt.ticket_code, channel=adapter.channel, contact_ref=contact_ref
+            template_id, ticket=entry["ticket"], channel=adapter.channel, contact_ref=contact_ref
         )
         decision = center.policy.check(
             ProposedAction(
@@ -251,25 +342,33 @@ class ChannelGateway:
             )
         )
         if not decision.allowed:
-            return False
+            return "failed"
         result = adapter.send(message, recipient)
         error = safe_error(result.error)
-        center.ledger.append(
-            actor_kind=ActorKind.SYSTEM,
-            actor_id=_ACTOR,
-            action="MSG:REPLY_SENT" if result.ok else "MSG:REPLY_FAILED",
-            payload={
-                "msg_id": receipt.msg_id,
-                "channel": adapter.channel.value,
-                "template_id": template_id,
-                "simulated": adapter.simulated,
-                "error": error,
-            },
-            at=center.now(),
-        )
+        attempts = entry["attempts"][template_id] = entry["attempts"].get(template_id, 0) + 1
+        state = "sent" if result.ok else "failed"
+        if not result.ok and error in RETRYABLE_SEND_ERRORS and attempts < MAX_REPLY_ATTEMPTS:
+            state = "pending"
+        # Ghi sổ cái lần gửi được, lần lỗi đầu và lần thôi thử; các lần thử lại lỗi giữa chừng chỉ vào nhật ký.
+        if result.ok or attempts == 1 or state == "failed":
+            center.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id=_ACTOR,
+                action="MSG:REPLY_SENT" if result.ok else "MSG:REPLY_FAILED",
+                payload={
+                    "msg_id": msg_id,
+                    "channel": adapter.channel.value,
+                    "template_id": template_id,
+                    "simulated": adapter.simulated,
+                    "error": error,
+                    "attempt": attempts,
+                    "retry": state == "pending",
+                },
+                at=center.now(),
+            )
         if not result.ok:
             log.warning("không gửi được mẫu %s qua kênh %s: %s", template_id, adapter.channel.value, error)
-        return result.ok
+        return state
 
 
 _PLACEHOLDER: dict[str, str] = {"image": "[Ảnh]", "voice": "[Tin thoại]", "file": "[Tệp đính kèm]"}

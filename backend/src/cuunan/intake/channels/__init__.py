@@ -18,6 +18,7 @@ from cuunan.intake.channels.bot import (
 from cuunan.intake.channels.fake_bot import FakeBotAdapter, FakeBotServer
 from cuunan.intake.channels.fake_sms import FakeSmsGateway
 from cuunan.intake.channels.fake_zalo import FakeZaloAdapter, FakeZaloBotServer
+from cuunan.intake.channels.journal import ChannelJournal
 from cuunan.intake.channels.sms import SmsAdapter
 from cuunan.intake.channels.zalo_bot import ZaloBotAdapter, ZaloHttpClient
 
@@ -28,6 +29,7 @@ __all__ = [
     "BotPoller",
     "ChannelAdapter",
     "ChannelGateway",
+    "ChannelJournal",
     "ChannelUpdate",
     "FakeBotAdapter",
     "FakeBotServer",
