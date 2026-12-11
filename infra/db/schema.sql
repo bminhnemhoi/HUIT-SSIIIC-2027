@@ -118,6 +118,17 @@ CREATE TABLE pii.contact (
   purge_after    timestamptz NOT NULL              -- xóa khi hết mục đích (đóng sự vụ + thời hạn lưu)
 );
 
+CREATE TABLE pii.audio (                           -- F20: âm thanh tin thoại, tách khỏi nhật ký và bảng tin
+  audio_ref      text PRIMARY KEY CHECK (audio_ref LIKE 'pii://audio/%'),
+  sha256         char(64) NOT NULL,
+  mime           text NOT NULL,
+  duration_s     real NOT NULL,
+  audio_enc      bytea,                            -- NULL sau khi purge; bản ghi còn để đối chiếu mã băm
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  purge_after    timestamptz NOT NULL,
+  purged_at      timestamptz
+);
+
 -- -----------------------------------------------------------------------------
 -- 5. Sự vụ (tạo trước tin vì tin tham chiếu sự vụ)
 -- -----------------------------------------------------------------------------
@@ -170,6 +181,7 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   text_redacted         text NOT NULL,             -- SĐT đã thay bằng [SĐT]; bản gốc chỉ ở pii
   source_ref            text,                      -- mã tin trong kịch bản phát lại
   extracted             jsonb,                     -- ExtractedRequest đã qua Pydantic + validator
+  transcript            jsonb,                     -- F20: Transcript của tin thoại (không chứa khóa âm thanh thô)
   extraction_confidence real CHECK (extraction_confidence BETWEEN 0 AND 1),
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
   model_version         text,
@@ -397,4 +409,5 @@ GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cuunan TO cuunan_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM cuunan_app;      -- nhật ký: chỉ INSERT + SELECT
 GRANT SELECT ON ALL TABLES IN SCHEMA cuunan TO cuunan_readonly;
 GRANT USAGE ON SCHEMA pii TO cuunan_pii;
-GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;          -- ứng dụng chỉ giữ contact_ref
+GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;
+GRANT SELECT, INSERT, UPDATE ON pii.audio TO cuunan_pii;           -- purge là UPDATE (xóa byte, giữ bản ghi)          -- ứng dụng chỉ giữ contact_ref

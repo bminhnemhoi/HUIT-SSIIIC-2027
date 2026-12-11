@@ -56,3 +56,14 @@ def test_ledger_is_append_only_in_sql():
     text = SCHEMA.read_text(encoding="utf-8")
     assert "BEFORE UPDATE OR DELETE ON audit_log" in text
     assert "BEFORE TRUNCATE ON audit_log" in text
+
+
+def test_voice_audio_table_and_transcript_column():
+    """F20 T044: âm thanh nằm ở pii.audio (tách khỏi bảng tin); bản phiên âm là cột report.transcript."""
+    sql = SCHEMA.read_text(encoding="utf-8")
+    table = re.search(r"CREATE TABLE pii\.audio \((.*?)\n\);", sql, re.S)
+    assert table, "thiếu bảng pii.audio"
+    for col in ("audio_ref", "sha256", "mime", "duration_s", "audio_enc", "purge_after", "purged_at"):
+        assert col in table.group(1), col
+    assert re.search(r"CREATE TABLE report \(.*?\btranscript\s+jsonb", sql, re.S)
+    assert "pii.audio TO cuunan_pii" in sql
