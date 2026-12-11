@@ -2,22 +2,24 @@
 
 import { cn } from "cn";
 import { CheckCheckIcon, Loader2Icon, NavigationIcon, OctagonXIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
+import { useFloodZones, useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { HAZARD_VI, RESOLUTION_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
+import { useMedia } from "@/lib/use-media";
+import { HAZARD_VI, RESOLUTION_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
-import { Chip, PriorityBadge } from "./marks";
+import { PriorityBadge } from "./marks";
 
 const ACTIVE = ["ASSIGNED", "EN_ROUTE"];
 
-/** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. */
+/** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. Thiết kế cho điện thoại. */
 export function FieldView() {
   const teams = useTeams();
   const incidents = useIncidents();
@@ -27,75 +29,134 @@ export function FieldView() {
 
   const list = teams.data ?? [];
   const team = list.find((t) => t.team_id === teamId) ?? null;
-  const tasks = (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state));
+  const tasks = useMemo(
+    () => (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state)),
+    [incidents.data, teamId],
+  );
   const withTasks = new Set((incidents.data ?? []).filter((i) => i.assigned_team_id && ACTIVE.includes(i.state)).map((i) => i.assigned_team_id));
+  const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
+  const flood = useFloodZones();
+  const wide = useMedia("(min-width: 1024px)");
+
+  const routes = useMemo<MapRoute[]>(
+    () =>
+      team
+        ? tasks.flatMap((i) =>
+            i.location.lat != null && i.location.lon != null
+              ? [{ id: i.incident_id, from: [team.lon, team.lat] as [number, number], to: [i.location.lon, i.location.lat] as [number, number], on: true, focus: false }]
+              : [],
+          )
+        : [],
+    [team, tasks],
+  );
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-xl space-y-4 px-4 py-5">
+    <div className="h-full overflow-y-auto lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-4 lg:overflow-hidden lg:pr-4 lg:pb-4">
+      {wide && (
+        <div className="order-2 hidden overflow-hidden rounded-3xl border border-rule lg:block">
+          <IncidentMap
+            incidents={tasks}
+            teams={team ? [team] : list}
+            flood={flood.data}
+            selectedId={null}
+            onSelect={() => {}}
+            pinMode={false}
+            pendingPin={null}
+            onPick={() => {}}
+            routes={routes}
+            fitTo={team ? [[team.lon, team.lat], ...routes.map((r) => r.to)] : undefined}
+          />
+        </div>
+      )}
+      <div className="mx-auto w-full max-w-[26rem] space-y-4 px-4 pt-3 pb-24 lg:overflow-y-auto lg:pt-6 lg:pb-6">
         <header>
-          <h1 className="text-lg font-semibold">Hiện trường</h1>
-          <p className="text-[0.8125rem] text-ink-soft">
-            Mô phỏng ứng dụng đội cứu hộ (GĐ0). Bạn đang thao tác với vai trò {roleLabel(identity.role)}; chỉ đội
-            trưởng hoặc người chỉ huy được cập nhật trạng thái (đổi vai trò demo ở thanh trên).
-          </p>
+          <p className="text-xs text-ink-soft">Thẻ nhiệm vụ</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight">
+            {team ? (
+              <>
+                {tasks.length} nhiệm vụ
+                <br />
+                <em className="text-primary">{tasks.length ? "đang chờ đội" : "lúc này"}</em>
+              </>
+            ) : (
+              <>
+                Bạn thuộc
+                <br />
+                <em className="text-primary">đội nào?</em>
+              </>
+            )}
+          </h1>
         </header>
 
-        <div className="space-y-1">
-          <label htmlFor="team" className="text-[0.8125rem] font-medium">
-            Đội của bạn
-          </label>
-          <select
-            id="team"
-            value={teamId}
-            onChange={(e) => setTeamId(e.target.value)}
-            className="h-11 w-full rounded-md border border-input bg-panel px-3 text-base text-ink"
-          >
-            <option value="">Chọn đội…</option>
-            {list.map((t) => (
-              <option key={t.team_id} value={t.team_id}>
-                {t.name}
-                {withTasks.has(t.team_id) ? " · đang có nhiệm vụ" : ""}
-              </option>
-            ))}
-          </select>
+        <div role="radiogroup" aria-label="Đội của bạn" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {list.map((t) => {
+            const on = t.team_id === teamId;
+            return (
+              <button
+                key={t.team_id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setTeamId(t.team_id)}
+                className={cn(
+                  "flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[0.875rem] whitespace-nowrap transition-colors duration-150",
+                  on ? "border-primary bg-primary text-primary-foreground" : "chrome-surface text-ink hover:bg-secondary",
+                )}
+              >
+                {shortName(t.name)}
+                {withTasks.has(t.team_id) && (
+                  <span className={cn("size-1.5 rounded-full", on ? "bg-primary-foreground" : "bg-p1")} aria-label="có nhiệm vụ" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {!team && (
-          <div className="rounded-md border border-dashed border-rule-strong/70 px-4 py-6 text-[0.8125rem] text-ink-soft">
-            <p className="font-medium text-ink">Chọn đội để xem nhiệm vụ được giao.</p>
-            <p className="mt-1">
-              {withTasks.size > 0
-                ? `${withTasks.size} đội đang có nhiệm vụ (đánh dấu “đang có nhiệm vụ” trong danh sách).`
-                : "Chưa đội nào có nhiệm vụ. Nhiệm vụ xuất hiện sau khi người chỉ huy phê duyệt phương án ở màn Điều động."}
+        {team && (
+          <p className="text-[0.8125rem] text-ink-soft">
+            {TEAM_MODE_VI[team.mode]}, chở {team.capacity} người · <span className="text-ink">{TEAM_STATUS_VI[team.status]}</span>
+          </p>
+        )}
+
+        {(!team || tasks.length === 0) && (
+          <div className="paper rounded-3xl px-5 py-6">
+            <p className="font-display text-[1.25rem] leading-snug">
+              {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
+            </p>
+            <p className="mt-2 text-[0.8125rem] text-ink-soft">
+              Nhiệm vụ hiện ở đây sau khi chỉ huy duyệt lệnh ở màn Điều động. Chấm đỏ là đội đang có việc.
             </p>
           </div>
         )}
 
-        {team && (
-          <p className="text-[0.8125rem] text-ink-soft">
-            {TEAM_MODE_VI[team.mode]} · chở {team.capacity} người · <span className="font-medium text-ink">{TEAM_STATUS_VI[team.status]}</span>
-          </p>
-        )}
-
-        {team && tasks.length === 0 && (
-          <div className="rounded-md border border-dashed border-rule-strong/70 px-4 py-6 text-[0.8125rem] text-ink-soft">
-            <p className="font-medium text-ink">Đội chưa có nhiệm vụ.</p>
-            <p className="mt-1">Nhiệm vụ xuất hiện ở đây sau khi người chỉ huy phê duyệt phương án điều động.</p>
-          </div>
-        )}
-
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {tasks.map((i) => (
             <li key={i.incident_id}>
               <TaskCard inc={i} teamId={teamId} now={health.data?.now} />
             </li>
           ))}
         </ul>
+
+        {team && !canAct && (
+          <p className="text-xs text-ink-soft">
+            Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. Đổi vai trò demo ở góc trên.
+          </p>
+        )}
       </div>
     </div>
   );
 }
+
+/** Tên đội ngắn: bỏ "(TỔNG HỢP)" và chữ "mô phỏng …". */
+function shortName(name: string): string {
+  return name.replace(/\s*\(TỔNG HỢP\)/i, "").replace(/\s*mô phỏng.*$/i, "").trim();
+}
+
+const STEPS = [
+  { key: "ASSIGNED", label: "Được giao" },
+  { key: "EN_ROUTE", label: "Đang đi" },
+  { key: "RESOLVED", label: "An toàn" },
+] as const;
 
 function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now?: string }) {
   const m = useTeamStatus();
@@ -113,69 +174,103 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
   const sendSafe = () => m.mutateAsync(vars("da_an_toan")).then(() => done("da_an_toan"));
   const busy = m.isPending;
   const people = inc.people_count != null ? `${inc.people_count} người` : "chưa rõ số người";
+  const step = STEPS.findIndex((s) => s.key === inc.state);
+  const vulnerable = inc.vulnerable.map((v) => VULNERABLE_VI[v]).join(", ");
+  const coarse = loc.resolution === "xa" || loc.resolution === "thon_to";
   return (
-    <article className="rounded-md border border-rule-strong/60 bg-panel">
-      <header className="flex items-center gap-2 border-b border-rule px-4 py-3">
-        <PriorityBadge priority={inc.priority} size="lg" />
-        <h2 className="font-mono text-base font-semibold tracking-wide">{inc.ticket_code}</h2>
-        <Chip tone={inc.state === "EN_ROUTE" ? "info" : "warn"} className="ml-auto">
-          {STATE_VI[inc.state]}
-        </Chip>
-      </header>
-      <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 px-4 py-3 text-[0.9375rem]">
-        <dt className="text-ink-soft">Nơi</dt>
-        <dd>
-          {loc.commune ?? "chưa rõ xã"}
-          {loc.old_admin && <span className="block text-[0.8125rem] text-ink-soft">tên cũ: {loc.old_admin}</span>}
-        </dd>
-        <dt className="text-ink-soft">Tọa độ</dt>
-        <dd>
-          {loc.lat != null ? (
-            <span className="font-mono text-[0.8125rem]">
-              {loc.lat.toFixed(5)}, {loc.lon?.toFixed(5)}
-            </span>
-          ) : (
-            "chưa có"
-          )}
-          <span className={cn("block text-[0.8125rem]", loc.resolution === "xa" || loc.resolution === "thon_to" ? "text-review-ink" : "text-ink-soft")}>
-            {RESOLUTION_VI[loc.resolution]}
-          </span>
-        </dd>
-        <dt className="text-ink-soft">Số người</dt>
-        <dd>{inc.people_count ?? "chưa rõ"}</dd>
-        <dt className="text-ink-soft">Dễ tổn thương</dt>
-        <dd>{inc.vulnerable.length ? inc.vulnerable.map((v) => VULNERABLE_VI[v]).join(", ") : "không nêu"}</dd>
-        <dt className="text-ink-soft">Nguy hiểm</dt>
-        <dd>
-          {inc.hazards.map((h) => HAZARD_VI[h]).join(", ") || "không nêu"} · {WATER_VI[inc.water_trend]}
-        </dd>
-        <dt className="text-ink-soft">Đã chờ</dt>
-        <dd className="tabular">{fmtDurationLong(minutesBetween(inc.first_reported_at, now))}</dd>
-      </dl>
-      <div className="space-y-2 border-t border-rule px-4 py-3">
-        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Ghi chú cho bàn trực (tùy chọn)" aria-label="Ghi chú cho bàn trực" className="h-10 text-base" />
+    <article className="paper relative overflow-hidden rounded-3xl" aria-label={`Nhiệm vụ ${inc.ticket_code}`}>
+      <div
+        className="pointer-events-none absolute top-5 right-4 rotate-[-8deg] rounded-md border-2 border-double border-p1/70 px-2 py-0.5 text-center text-p1/80"
+        aria-hidden
+      >
+        <p className="font-display text-[0.8125rem] leading-none tracking-wide">ĐÃ DUYỆT</p>
+        <p className="mt-0.5 font-mono text-[0.5625rem]">chỉ huy</p>
+      </div>
+      <div className="px-5 pt-5">
+        <p className="flex items-center gap-2 text-xs text-ink-soft">
+          <PriorityBadge priority={inc.priority} />
+          <span className="font-mono tracking-wide">{inc.ticket_code}</span>
+        </p>
+        <h2 className="mt-2 pr-20 font-display text-[1.625rem] leading-tight text-balance">{loc.commune ?? "Chưa rõ xã"}</h2>
+        {loc.old_admin && <p className="mt-0.5 text-xs text-ink-soft">Tên cũ: {loc.old_admin}</p>}
+
+        <div className="mt-4 flex items-end gap-3">
+          <span className="num text-[3.5rem]">{inc.people_count ?? "?"}</span>
+          <p className="pb-1.5 text-[0.875rem] leading-snug">
+            {inc.people_count != null ? "người cần đưa ra" : "chưa rõ số người"}
+            {vulnerable && <span className="block text-xs text-ink-soft">{vulnerable}</span>}
+          </p>
+        </div>
+
+        <dl className="mt-4 grid grid-cols-2 gap-3 text-[0.8125rem]">
+          <div>
+            <dt className="text-xs text-ink-soft">Nguy hiểm</dt>
+            <dd>
+              {inc.hazards.map((h) => HAZARD_VI[h]).join(", ") || "không nêu"}
+              <span className="block text-xs text-ink-soft">{WATER_VI[inc.water_trend]}</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-ink-soft">Đã chờ</dt>
+            <dd className="tabular">{fmtDurationLong(minutesBetween(inc.first_reported_at, now))}</dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="text-xs text-ink-soft">Vị trí</dt>
+            <dd className={cn(coarse && "text-review-ink")}>
+              {loc.lat != null ? (
+                <span className="font-mono text-xs">
+                  {loc.lat.toFixed(5)}, {loc.lon?.toFixed(5)}
+                </span>
+              ) : (
+                "chưa có tọa độ"
+              )}
+              <span className="block text-xs">{RESOLUTION_VI[loc.resolution]}</span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="tear mx-5 mt-5" aria-hidden />
+
+      <div className="space-y-3 px-5 pt-4 pb-5">
+        <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
+          {STEPS.map((s, i) => (
+            <li key={s.key} className="text-center text-[0.6875rem]" aria-current={i === step ? "step" : undefined}>
+              <span className={cn("mb-1.5 block h-1 rounded-full", i <= step ? "bg-primary" : "bg-rule")} aria-hidden />
+              <span className={cn(i === step ? "font-semibold text-ink" : "text-ink-soft")}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+        <Input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={300}
+          placeholder="Ghi chú cho bàn trực (tùy chọn)"
+          aria-label="Ghi chú cho bàn trực"
+          className="h-11 text-base"
+        />
         {inc.state === "ASSIGNED" && (
-          <Button className="h-12 w-full text-base" disabled={busy} onClick={() => send("nhan")}>
+          <Button className="h-14 w-full rounded-full text-base" disabled={busy} onClick={() => send("nhan")}>
             {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <NavigationIcon aria-hidden />}
             Nhận nhiệm vụ, lên đường
           </Button>
         )}
         {inc.state === "EN_ROUTE" && (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2">
             <ConfirmDialog
               title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
               confirmLabel="Xác nhận đã an toàn"
               confirmClassName="bg-ok text-on-solid hover:bg-ok/90"
               onConfirm={sendSafe}
               trigger={
-                <Button className="h-12 bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
-                  <CheckCheckIcon aria-hidden /> Đã an toàn
+                <Button className="h-14 w-full rounded-full bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
+                  <CheckCheckIcon aria-hidden /> Mọi người đã an toàn
                 </Button>
               }
             >
               <p>
                 <span className="font-mono font-semibold">{inc.ticket_code}</span> · {loc.commune ?? "chưa rõ xã"} · {people}
-                {inc.vulnerable.length > 0 && ` · ${inc.vulnerable.map((v) => VULNERABLE_VI[v]).join(", ")}`}
+                {vulnerable && ` · ${vulnerable}`}
               </p>
               <p>
                 Chỉ xác nhận khi mọi người của phiếu này đã ở nơi an toàn. Sự vụ sẽ chuyển sang “Đã an toàn” và đóng lại;
@@ -183,7 +278,12 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
               </p>
               {note.trim() && <p className="text-ink-soft">Ghi chú gửi kèm: {note.trim()}</p>}
             </ConfirmDialog>
-            <Button variant="outline" className="h-12 border-p1 text-base text-p1-ink hover:bg-p1-soft" disabled={busy} onClick={() => send("khong_tiep_can")}>
+            <Button
+              variant="outline"
+              className="h-12 w-full rounded-full border-p1/60 text-base text-p1-ink hover:bg-p1-soft"
+              disabled={busy}
+              onClick={() => send("khong_tiep_can")}
+            >
               <OctagonXIcon aria-hidden /> Không tiếp cận được
             </Button>
           </div>

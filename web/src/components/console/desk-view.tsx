@@ -218,7 +218,7 @@ export function DeskView() {
   return (
     <>
       <div className="fixed inset-0 z-0">{map}</div>
-      <div className="pointer-events-none fixed inset-0 z-10 bg-[radial-gradient(120%_80%_at_50%_50%,transparent_55%,rgb(0_0_0/0.35))]" aria-hidden />
+      <div className="map-vignette pointer-events-none fixed inset-0 z-10" aria-hidden />
       <div className="fixed top-[72px] bottom-4 left-[88px] z-20 flex w-[22rem] flex-col gap-3">
         {summary}
         <div className="glass min-h-0 flex-1 overflow-hidden rounded-3xl">{queue}</div>

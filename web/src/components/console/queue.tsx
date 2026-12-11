@@ -78,10 +78,16 @@ function flag(
   return null;
 }
 
-function waitText(min: number | null): string {
-  if (min == null) return "—";
-  if (min < 60) return `${min}′`;
-  return `${Math.floor(min / 60)}g`;
+/** Thời gian chờ: số to, đơn vị nhỏ (phút dùng dấu ′, giờ ghi "giờ"). */
+function WaitText({ min }: { min: number | null }) {
+  if (min == null) return <>—</>;
+  if (min < 60) return <>{min}′</>;
+  return (
+    <>
+      {Math.floor(min / 60)}
+      <span className="ml-0.5 font-sans text-[0.6875rem] text-ink-soft">giờ</span>
+    </>
+  );
 }
 
 interface QueueProps {
@@ -279,7 +285,7 @@ export function Queue({
                 </span>
                 {!closed && (
                   <span className="shrink-0 text-right">
-                    <span className={cn("num block text-[1.375rem]", late && "text-p1-ink")}>{waitText(wait)}</span>
+                    <span className={cn("num block text-[1.375rem]", late && "text-p1-ink")}><WaitText min={wait} /></span>
                     <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
                   </span>
                 )}

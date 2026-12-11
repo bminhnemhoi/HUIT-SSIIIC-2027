@@ -14,6 +14,7 @@ export const MAP_COLORS = {
   ink: "#1a1814",
   cream: "#ede7da",
   primary: "#a9a4f0",
+  route: "#b9b4ff",
   flood: "#5689b0",
   floodLine: "#7fb0d6",
   paper: "#1d1b17",

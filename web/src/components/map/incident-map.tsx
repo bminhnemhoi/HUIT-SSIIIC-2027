@@ -56,6 +56,38 @@ export interface IncidentMapProps {
   pinTarget?: string | null;
   /** Phần bản đồ bị thẻ nổi che (px). Điều khiển, chú giải, thông báo và tâm khi chọn sự vụ tránh phần này. */
   inset?: MapInset;
+  /** Tuyến đề xuất đội → sự vụ (màn Điều động). `on` = lệnh đang được chọn duyệt. */
+  routes?: MapRoute[];
+  /** Các điểm cần nằm trong khung nhìn (màn Thẻ đội): khi đổi thì bản đồ bay tới khung bao. */
+  fitTo?: [number, number][];
+}
+
+export type MapRoute = { id: string; from: [number, number]; to: [number, number]; on: boolean; focus: boolean };
+
+function routeFeatures(routes: MapRoute[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: routes.map((r) => {
+      // Cung cong nhẹ giữa hai điểm để tuyến không trùng đường thẳng ranh giới.
+      const [x1, y1] = r.from;
+      const [x2, y2] = r.to;
+      const mx = (x1 + x2) / 2 - (y2 - y1) * 0.18;
+      const my = (y1 + y2) / 2 + (x2 - x1) * 0.18;
+      const pts: [number, number][] = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        pts.push([
+          (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2,
+          (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2,
+        ]);
+      }
+      return {
+        type: "Feature",
+        properties: { id: r.id, on: r.on, focus: r.focus },
+        geometry: { type: "LineString", coordinates: pts },
+      };
+    }),
+  };
 }
 
 const FLOOD_OPACITY: unknown[] = [
@@ -231,13 +263,38 @@ export function IncidentMap(props: IncidentMapProps) {
           id: "areas-fill",
           type: "fill",
           source: "areas",
-          paint: { "fill-color": ["get", "color"], "fill-opacity": 0.07 },
+          paint: { "fill-color": ["get", "color"], "fill-opacity": 0.04 },
         });
         m.addLayer({
           id: "areas-line",
           type: "line",
           source: "areas",
-          paint: { "line-color": ["get", "color"], "line-width": 1.4, "line-dasharray": [2, 2], "line-opacity": 0.9 },
+          paint: { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
+        });
+        m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });
+        m.addLayer({
+          id: "routes-glow",
+          type: "line",
+          source: "routes",
+          layout: { "line-cap": "round" },
+          paint: {
+            "line-color": MAP_COLORS.route,
+            "line-width": ["case", ["get", "focus"], 12, 7],
+            "line-blur": 6,
+            "line-opacity": ["case", ["get", "on"], 0.35, 0.08],
+          },
+        });
+        m.addLayer({
+          id: "routes",
+          type: "line",
+          source: "routes",
+          layout: { "line-cap": "round" },
+          paint: {
+            "line-color": MAP_COLORS.route,
+            "line-width": ["case", ["get", "focus"], 2.6, 1.6],
+            "line-opacity": ["case", ["get", "on"], 0.95, 0.35],
+            "line-dasharray": [1, 1.6],
+          },
         });
         m.addSource("teams", { type: "geojson", data: empty });
         m.addLayer({
@@ -400,6 +457,31 @@ export function IncidentMap(props: IncidentMapProps) {
     if (!ready || !m) return;
     (m.getSource("teams") as GeoJSONSource | undefined)?.setData(teamFeatures(teams));
   }, [ready, teams]);
+
+  const fitKey = (props.fitTo ?? []).map((p) => p.join(",")).join(";");
+  useEffect(() => {
+    const m = mapRef.current;
+    const pts = props.fitTo;
+    if (!ready || !m || !pts || pts.length === 0) return;
+    const lons = pts.map((p) => p[0]);
+    const lats = pts.map((p) => p[1]);
+    m.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: 80, maxZoom: 11.5, duration: 700 },
+    );
+    // fitKey đại diện cho nội dung của fitTo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, fitKey]);
+
+  const routes = props.routes;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    (m.getSource("routes") as GeoJSONSource | undefined)?.setData(routeFeatures(routes ?? []));
+  }, [ready, routes]);
 
   useEffect(() => {
     const m = mapRef.current;
