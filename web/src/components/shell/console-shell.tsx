@@ -279,6 +279,12 @@ function TopBar({ pathname }: { pathname: string }) {
   const identity = useIdentity();
   const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k) && k !== "/") ?? (pathname === "/" ? "/" : "");
   return (
+    <>
+    {/* Dải mờ nền phía trên: nhãn bản đồ không lọt ra sau tiêu đề và cụm trạng thái. */}
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-background/90 via-background/55 to-transparent"
+    />
     <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-start justify-between gap-3 md:left-[88px]">
       <div className="pointer-events-auto min-w-0 leading-tight max-sm:hidden">
         <p className="text-xs text-ink-soft">{CONTEXT[key] ?? PRODUCT_NAME}</p>
@@ -289,6 +295,7 @@ function TopBar({ pathname }: { pathname: string }) {
       </div>
       <StatusCluster />
     </header>
+    </>
   );
 }
 
