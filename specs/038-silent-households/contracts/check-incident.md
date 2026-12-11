@@ -25,3 +25,23 @@ def create_check_incident(target: HouseholdTarget | CellTarget, actor: Actor) ->
 
 Khi sự vụ kiểm tra đóng (bộ nghe sau `_walk`): `RESOLVED` do đội báo an toàn hoặc đội đánh dấu đã kiểm tra → hộ `da_kiem_tra`;
 `RESOLVED` do gọi lại an toàn → `o_lai_an_toan` có hạn; `REJECTED` → `chua_ro` (AC-F38-13, AC-F38-14).
+
+## Hai đường cùng nguồn `doi_danh_dau`
+
+Trạng thái `da_kiem_tra` nguồn `doi_danh_dau` đến từ hai đường; cả hai ghi qua cùng hàm `record_status` của dịch vụ sổ hộ:
+
+| Đường | Khi nào ghi | Ai gọi |
+|---|---|---|
+| A. Đóng sự vụ kiểm tra | `RESOLVED` do đội báo an toàn hoặc đội đánh dấu đã kiểm tra (đoạn trên) | bộ nghe của F38 |
+| B. Nút "Đã kiểm tra" từng nhà trên thẻ | Đội trưởng bấm trên thẻ của F15, trước khi sự vụ đóng | F15, qua `POST /api/cards/{card_id}/households/{household_id}/checked` |
+
+Quy tắc không trùng sự kiện giữa hai đường (AC-F38-28):
+
+1. Khóa không trùng là cặp (mã hộ, mã sự vụ) của trạng thái `da_kiem_tra` nguồn `doi_danh_dau`. Nếu sự kiện mới nhất của hộ
+   đã là `da_kiem_tra`, nguồn `doi_danh_dau`, cùng mã sự vụ, `record_status` trả sự kiện đó, không ghi sự kiện thứ hai và
+   không thêm bản ghi `HOUSEHOLD:STATUS`.
+2. Đường B đến trước: khi sự vụ đóng, bộ nghe thấy hộ đã `da_kiem_tra` cùng sự vụ nên bỏ qua hộ đó.
+3. Đường A đến trước: hộ đã `da_kiem_tra` từ lúc đóng sự vụ; lần bấm sau của đội trưởng trả trạng thái hiện tại.
+4. Ghi lặp đường B cho cùng hộ và cùng thẻ cũng theo khóa trên (F15 trả 200 và không ghi thêm).
+5. Đường B chỉ nhận lời gọi của `doi_truong` có đội trùng đội được giao sự vụ chứa hộ; khác thì từ chối, sổ hộ không đổi, nhật ký
+   ghi lý do (AC-F38-27). Chi tiết ở contracts/household-api.md.
