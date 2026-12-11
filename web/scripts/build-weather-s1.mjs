@@ -55,7 +55,7 @@ for (let i = times.indexOf(FIRST); i >= 0 && i <= times.indexOf(LAST); i += STEP
   const points = stations.map((s, k) => {
     const h = wx[k].hourly;
     const p = [0, 1, 2].map((d) => h.precipitation[i - d] ?? 0);
-    // Mưa lúc này: trung bình 3 giờ vừa qua nghiêng về giờ gần nhất; giờ gần nhất đã tạnh thì 0 (như Folio).
+    // Mưa lúc này: trung bình 3 giờ vừa qua nghiêng về giờ gần nhất; giờ gần nhất đã tạnh thì 0, giống lớp thời tiết live.
     const rainMmh = p[0] > 0 ? (3 * p[0] + 2 * p[1] + p[2]) / 6 : 0;
     const r1 = (v) => Math.round((v ?? 0) * 10) / 10;
     return {
