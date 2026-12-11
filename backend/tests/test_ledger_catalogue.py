@@ -1,0 +1,235 @@
+"""F02 T051: hợp đồng danh mục nhật ký (data-model.md của F02, mục 3 và mục 3.4).
+
+- Mục 3 là tên đầy đủ của các hành động GĐ0, GĐ1 (``CATALOGUE``); ``STATE:A->B`` là một họ tên, mỗi cặp phải là một
+  chuyển của ``ALLOWED_ACTORS``.
+- Mục 3.4 là sổ tiền tố đã giữ chỗ cho tính năng GĐ2+ (``RESERVED``). ``X:*`` khớp mọi tên bắt đầu bằng ``X:`` (dấu hai
+  chấm là một phần của tiền tố), tên không có dấu sao chỉ khớp đúng tên đó. Hai tính năng không giữ tiền tố chồng nhau,
+  và không tiền tố nào khớp một tên của mục 3.
+- Mọi ``action`` ghi ra trong một lần phát lại S1 và một lượt thao tác tay thuộc mục 3 hoặc khớp một tiền tố của mục 3.4.
+  Thêm một loại bản ghi mà không ghi vào danh mục thì kiểm thử này đỏ.
+
+Khi thư mục ``specs/`` có mặt trong cây làm việc (spec F02 đã gộp), hai danh sách dưới đây còn được so với chính
+data-model.md: thêm hay bỏ một dòng ở đó mà không sửa ở đây thì đỏ.
+"""
+
+from __future__ import annotations
+
+import re
+from itertools import combinations
+from pathlib import Path
+
+import pytest
+
+from cuunan.domain.enums import CallbackResult, Channel, IncidentState, Priority
+from cuunan.domain.state_machine import ALLOWED_ACTORS
+from cuunan.policy import PolicyViolationError
+from cuunan.service import PlanDecision
+from tests.report_data import signed_cap
+from tests.test_center_flow import MSG_A, MSG_OTHER_P1
+
+DATA_MODEL = Path(__file__).resolve().parents[2] / "specs" / "002-decision-ledger" / "data-model.md"
+
+# Mục 3: tên đầy đủ do F02 cấp cho hành động GĐ0, GĐ1. Năm tên cuối có ở mã trước khi vào data-model; nhánh spec F02
+# ghi bổ sung cùng đợt với kiểm thử này.
+CATALOGUE = frozenset(
+    {
+        "MSG:RECEIVED",
+        "EXTRACT",
+        "MERGE",
+        "TRIAGE",
+        "OUTBOX",
+        "PRIORITY_OVERRIDE",
+        "CALLBACK",
+        "SET_LOCATION",
+        "PLAN:DE_XUAT",
+        "PLAN:DA_DUYET",
+        "PLAN:TU_CHOI",
+        "POLICY:CHAN",
+        "POLICY:HOI_NGUOI",
+        "ALERT:P1_QUA_HAN",
+        "EXPORT",
+        "ALERT:P1_CHO_DUYET",
+        "ALERT:P1_KHONG_DU_DOI",
+        "REPORT:XUAT_CAP",
+        "REPLAY:BAT_DAU",
+        "REPLAY:DUNG",
+        "DEMO_RESET",
+        "DEMO_RESET:THAT_BAI",
+        "LEDGER:CHUOI_MOI",
+        # có ở mã, bổ sung vào mục 3 cùng T051
+        "AUTH:TU_CHOI",  # F26: sai vai
+        "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ
+        "POLICY_QUEUE:DA_DUYET",
+        "POLICY_QUEUE:TU_CHOI",
+        "REPORT:NHAP",  # F17: bản nháp báo cáo nhanh
+        "REPORT:DUYET",  # F17: chỉ huy duyệt đúng dấu vết
+        "REPORT:SITREP",  # F17: xuất văn báo cáo nhanh
+    }
+)
+STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")
+
+# Mục 3.4: tiền tố đã giữ chỗ → tính năng chủ.
+RESERVED = {
+    "FIELD:*": "F29",
+    "TEAM:SILENT*": "F29",
+    "CHANNEL:*": "F30",
+    "ZBS:*": "F30",
+    "PIN:USED": "F30",
+    "VOICE:*": "F31",
+    "PROVINCE:*": "F33",
+    "ACCESS:CROSS_SCOPE_DENIED": "F33",
+    "EDGE:*": "F34",
+    "DRILL:*": "F35",
+    "INTEROP:*": "F36",
+    "LABEL:*": "F37",
+    "DATASET:*": "F37",
+    "TRAINING:*": "F37",
+    "MODEL:*": "F37",
+    "DRIFT:*": "F37",
+    "FAIRNESS:*": "F37",
+    "COMPANION:*": "F42",
+    "RELATIVE:*": "F42",
+    "DEVICE:*": "F42",
+    "RELAY:*": "F42",
+    "LOCALE:*": "F43",
+}
+
+
+def _matches(pattern: str, action: str) -> bool:
+    return action.startswith(pattern[:-1]) if pattern.endswith("*") else action == pattern
+
+
+def _overlap(p: str, q: str) -> bool:
+    ps, qs = p.endswith("*"), q.endswith("*")
+    bp, bq = p.rstrip("*"), q.rstrip("*")
+    if ps and qs:
+        return bp.startswith(bq) or bq.startswith(bp)
+    if ps:
+        return q.startswith(bp)
+    if qs:
+        return p.startswith(bq)
+    return p == q
+
+
+def _catalogued(action: str) -> bool:
+    if action in CATALOGUE:
+        return True
+    m = STATE_FAMILY.match(action)
+    if m:
+        try:
+            pair = (IncidentState(m.group(1)), IncidentState(m.group(2)))
+        except ValueError:
+            return False
+        return pair in ALLOWED_ACTORS
+    return any(_matches(p, action) for p in RESERVED)
+
+
+def test_matching_rules():
+    """Ví dụ của mục 3.4: dấu hai chấm là một phần của tiền tố."""
+    assert _matches("LABEL:*", "LABEL:BATCH")
+    assert not _matches("LABEL:*", "LABELS:X")
+    assert not _matches("FIELD:*", "FIELD_EDIT")
+    assert _matches("TEAM:SILENT*", "TEAM:SILENT_30")
+    assert not _matches("TEAM:SILENT*", "TEAM:ONLINE")
+    assert _matches("PIN:USED", "PIN:USED")
+    assert not _matches("PIN:USED", "PIN:LOST")
+    assert _overlap("PIN:*", "PIN:USED")
+    assert not _overlap("LABEL:*", "LABELS:*")
+
+
+def test_reserved_prefixes_do_not_overlap():
+    for (p, fp), (q, fq) in combinations(RESERVED.items(), 2):
+        assert not _overlap(p, q), f"{p} ({fp}) chồng {q} ({fq})"
+    for p in RESERVED:
+        hit = sorted(a for a in CATALOGUE if _matches(p, a))
+        assert not hit, f"{p} khớp tên của mục 3: {hit}"
+        assert not _matches(p, "STATE:TRIAGED->PROPOSED"), p
+
+
+def _section(text: str, start: str, end: str) -> str:
+    i = text.index(start)
+    return text[i : text.index(end, i + len(start))]
+
+
+@pytest.mark.skipif(
+    not DATA_MODEL.exists(), reason="spec F02 chưa gộp vào nhánh này (specs/ nằm ở nhánh spec)"
+)
+def test_reserved_prefixes_match_data_model():
+    text = DATA_MODEL.read_text(encoding="utf-8")
+    reserved = dict(
+        re.findall(r"^\| `([^`]+)` \| (F\d{2}) \|", _section(text, "### 3.4", "### 3.5"), flags=re.MULTILINE)
+    )
+    assert reserved == RESERVED
+    names: set[str] = set()
+    for first_cell in re.findall(r"^\| (`[^|]+) \|", _section(text, "## 3.", "### 3.1"), flags=re.MULTILINE):
+        names |= set(re.findall(r"`([A-Z_:>A-B-]+)`", first_cell))
+    names.discard("STATE:A->B")
+    assert names == set(CATALOGUE), {
+        "chỉ ở data-model": names - CATALOGUE,
+        "chỉ ở kiểm thử": CATALOGUE - names,
+    }
+
+
+def _manual_session(center, clock, commander, operator) -> set[str]:
+    """Một lượt thao tác tay: đổi mức, gọi lại, ghim vị trí, duyệt kế hoạch, báo cáo và CAP, hàng chờ, xuất nhật ký,
+    cảnh báo, sai vai, rồi làm mới dữ liệu demo."""
+    a = center.ingest(MSG_A, Channel.ZALO)
+    b = center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    center.set_priority(a.incident_id, Priority.P2, "gọi lại: đã lên nhà văn hóa thôn", operator)
+    center.record_callback(b.incident_id, CallbackResult.XAC_NHAN, "còn kẹt trên gác", operator)
+    loc = center.incident(b.incident_id).location
+    if loc.lat is not None and loc.lon is not None:
+        center.set_location(b.incident_id, loc.lat, loc.lon, operator, "ghim lại đúng mái nhà")
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    center.tick()  # P1 còn ở TRIAGED quá T phút: một ALERT:P1_QUA_HAN
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(
+        plan["plan_id"], PlanDecision(approve=[x["incident_id"] for x in plan["assignments"]]), commander
+    )
+    signed_cap(center, commander)
+    report = center.create_report(commander)
+    center.approve_report(report.report_id, report.fingerprint, commander)
+    center.export_report(report.report_id, "sitrep", "cap_tren", commander)
+    with pytest.raises(PolicyViolationError) as info:
+        center.export_cap(operator)
+    assert info.value.pending_action_id
+    center.decide_pending(info.value.pending_action_id, False, "chưa cần gửi", commander)
+    center.export_ledger(commander)
+    with pytest.raises(PermissionError):
+        center.export_ledger(operator)
+    before = {e.action for e in center.ledger}
+    center.reset_demo(commander)
+    archives = sorted((center.settings.state_dir / "ledger-archive").glob("*.jsonl"))
+    archived = set()
+    for path in archives:
+        archived |= set(re.findall(r'"action":\s*"([^"]+)"', path.read_text(encoding="utf-8")))
+    return before | archived | {e.action for e in center.ledger}
+
+
+def test_every_logged_action_is_catalogued(center, clock, commander, operator):
+    from tests.test_replay import S1, _s1_rules_replay
+
+    seen = _manual_session(center, clock, commander, operator)
+    # lượt thao tác tay phải thật sự chạm tới các loại bản ghi nó nhắm tới
+    for expected in (
+        "PRIORITY_OVERRIDE",
+        "CALLBACK",
+        "PLAN:DA_DUYET",
+        "REPORT:NHAP",
+        "REPORT:DUYET",
+        "REPORT:XUAT_CAP",
+        "REPORT:SITREP",
+        "POLICY_QUEUE:CHO",
+        "POLICY_QUEUE:TU_CHOI",
+        "EXPORT",
+        "AUTH:TU_CHOI",
+        "ALERT:P1_QUA_HAN",
+        "DEMO_RESET",
+        "LEDGER:CHUOI_MOI",
+    ):
+        assert expected in seen, expected
+    s1_center, _ = _s1_rules_replay()
+    seen |= {e.action for e in s1_center.ledger}
+    assert S1
+    stray = sorted(a for a in seen if not _catalogued(a))
+    assert not stray, f"hành động chưa có trong danh mục (data-model mục 3 hoặc 3.4): {stray}"
