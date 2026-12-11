@@ -61,6 +61,7 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
         # Nhãn trung thực (bất biến 7): kết quả trích xuất đến từ đâu
         "result_sources": sorted({r.source.value for r in i.requests}),
         "assigned_team_id": i.assigned_team_id,
+        "arrived_at": i.arrived_at.isoformat() if i.arrived_at else None,
         "first_reported_at": i.first_reported_at.isoformat(),
         "last_update_at": i.last_update_at.isoformat(),
     }

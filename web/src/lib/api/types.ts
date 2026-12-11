@@ -113,6 +113,7 @@ export interface IncidentView {
   independent_sources: number;
   result_sources: ResultSource[];
   assigned_team_id: string | null;
+  arrived_at?: string | null;
   first_reported_at: string;
   last_update_at: string;
 }
