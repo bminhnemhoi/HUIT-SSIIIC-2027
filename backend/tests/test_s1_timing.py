@@ -1,9 +1,9 @@
 """Thời gian xử lý trọn S1 qua ``ingest`` với bộ đệm đã làm nóng (F03 T024, AC-F03-04).
 
-Chỉ chạy khi đặt ``CUUNAN_S1_TIMING=1`` (laptop demo, sau khi F07-T010 làm nóng bộ đệm); ở CI báo "bỏ qua". In số giây
+Chỉ chạy khi đặt ``CUUNAN_TIMING=1`` (laptop demo, sau khi F07-T010 làm nóng bộ đệm); ở CI báo "bỏ qua". In số giây
 và thất bại khi quá 60 giây. Chạy tay trong buổi diễn tập rút mạng:
 
-    CUUNAN_S1_TIMING=1 uv run pytest -q -s tests/test_s1_timing.py
+    CUUNAN_TIMING=1 uv run pytest -q -s tests/test_s1_timing.py
 """
 
 from __future__ import annotations
@@ -22,9 +22,7 @@ S1 = "S1-dong-dak-lak-2025-11"
 LIMIT_S = 60.0
 
 
-@pytest.mark.skipif(
-    os.environ.get("CUUNAN_S1_TIMING") != "1", reason="đặt CUUNAN_S1_TIMING=1 để đo (laptop demo)"
-)
+@pytest.mark.skipif(os.environ.get("CUUNAN_TIMING") != "1", reason="đặt CUUNAN_TIMING=1 để đo (laptop demo)")
 def test_s1_cached_timing(tmp_path, capsys):
     base = get_settings()
     if not base.llm_cache_path.exists():
