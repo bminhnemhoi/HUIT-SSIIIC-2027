@@ -1,6 +1,7 @@
 """Bộ kiểm giấy phép (tools/check_licenses.py) phân loại đúng theo ADR-0007."""
 
 import importlib.util
+from importlib.metadata import PathDistribution
 from pathlib import Path
 
 import pytest
@@ -32,3 +33,28 @@ _spec.loader.exec_module(check_licenses)
 )
 def test_classify(expr, verdict):
     assert check_licenses.classify(expr) == verdict
+
+
+@pytest.mark.parametrize(
+    ("expr", "verdict"),
+    [
+        ("BSL-1.0", "ok"),
+        ("Copyright (c) 2020 Tác giả tổng hợp", "review"),
+        ("MIT AND GPL-2.0", "forbidden"),
+        ("MPL-2.0 AND GPL-2.0", "forbidden"),
+        ("BUSL-1.1", "forbidden"),
+    ],
+)
+def test_classify_boost_and_free_text(expr, verdict):
+    assert check_licenses.classify(expr) == verdict
+
+
+def test_multiline_license_metadata_is_flagged_for_review(tmp_path):
+    dist = tmp_path / "example-1.0.dist-info"
+    dist.mkdir()
+    (dist / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: example\nVersion: 1.0\n"
+        "License: Copyright (c) 2020 Example\n        Permission is granted.\n\n",
+        encoding="utf-8",
+    )
+    assert check_licenses.classify(check_licenses._python_license(PathDistribution(dist))) == "review"
