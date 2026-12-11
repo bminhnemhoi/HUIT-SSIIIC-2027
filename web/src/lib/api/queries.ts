@@ -232,6 +232,14 @@ export function useSendMessage() {
   });
 }
 
+export function useManualCall() {
+  const identity = useIdentity();
+  return useMutation({
+    mutationFn: (body: { text: string; phone: string | null }) =>
+      api<TicketReceipt>("/api/intake/calls", { method: "POST", body, identity }),
+  });
+}
+
 export function useTicketLookup() {
   return useMutation({
     mutationFn: (code: string) => api<TicketStatus>(`/api/tickets/${encodeURIComponent(code.trim().toUpperCase())}`),
