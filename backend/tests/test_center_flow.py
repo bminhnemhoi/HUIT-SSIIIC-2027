@@ -59,6 +59,15 @@ def test_full_rescue_flow(center, clock, commander, operator, team_lead):
     assert center.ledger.verify()
 
 
+def test_ack_says_not_a_rescue_confirmation(center):
+    response = center.ingest(MSG_A, Channel.SMS)
+    acknowledgment = next(m for m in center.store.outbox if m.template_id == "TIEP_NHAN")
+    assert acknowledgment.body_vi.startswith("Đã ghi nhận, chưa phải xác nhận cứu hộ.")
+    assert f"Mã theo dõi: {response.ticket_code}." in acknowledgment.body_vi
+    assert "Tin tự động" in acknowledgment.body_vi
+    assert "Đã nhận yêu cầu cứu hộ" not in acknowledgment.body_vi
+
+
 def test_raw_phone_never_stored_outside_vault(center):
     center.ingest(MSG_A, Channel.SMS)
     assert all("0900000123" not in m.text for m in center.store.messages.values())
