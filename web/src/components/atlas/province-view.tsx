@@ -1,5 +1,6 @@
 "use client";
 
+import { CountUp } from "@/lib/count-up";
 import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
@@ -69,7 +70,7 @@ export function ProvinceView() {
                 ] as const
               ).map(([v, l]) => (
                 <div key={l}>
-                  <dd className="num text-[1.5rem]">{v}</dd>
+                  <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
                   <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
                 </div>
               ))}

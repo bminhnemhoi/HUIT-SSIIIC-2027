@@ -7,7 +7,7 @@ import { isOutOfArea } from "@/components/map/geo";
 import { Input } from "@/components/ui/input";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
-import { CLOSED_STATES, HAZARD_VI, OUT_OF_AREA_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { PriorityGlyph, SourceLabels } from "./marks";
 
 export type PriorityFilter = Priority | "none";
@@ -70,11 +70,11 @@ function flag(
   r: IncidentView,
   o: { pending: boolean; overdue: boolean; outOfArea: boolean; noLoc: boolean },
 ): { text: string; tone: "danger" | "warn" | "info" } | null {
-  if (o.overdue) return { text: "P1 quá hạn chưa có đội", tone: "danger" };
-  if (o.outOfArea) return { text: OUT_OF_AREA_VI, tone: "warn" };
+  if (o.overdue) return { text: "Quá hạn", tone: "danger" };
+  if (o.outOfArea) return { text: "Ngoài địa bàn", tone: "warn" };
   if (o.noLoc) return { text: "Thiếu vị trí", tone: "warn" };
-  if (o.pending) return { text: "Chờ người duyệt", tone: "warn" };
-  if (r.reports > 1) return { text: `Gộp từ ${r.reports} tin`, tone: "info" };
+  if (o.pending) return { text: "Chờ duyệt", tone: "warn" };
+  if (r.reports > 1) return { text: `${r.reports} tin`, tone: "info" };
   return null;
 }
 
@@ -139,6 +139,10 @@ export function Queue({
     onFilters({ ...filters, priorities: on ? filters.priorities.filter((x) => x !== p) : [...filters.priorities, p] });
   };
 
+  // Mọi dòng cùng nguồn (thường gặp: chỉ bộ luật) thì ghi nhãn nguồn một lần ở đầu hàng đợi, không lặp từng dòng.
+  const sourceKeys = new Set(rows.map((r) => r.result_sources.join("+")));
+  const sharedSources = sourceKeys.size === 1 && rows.length ? rows[0].result_sources : null;
+
   return (
     <section aria-labelledby="queue-title" className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 px-4 pt-4 pb-3">
@@ -146,7 +150,8 @@ export function Queue({
           <h2 id="queue-title" className="text-[0.9375rem] font-semibold">
             Hàng đợi
           </h2>
-          <p className="text-xs text-ink-soft tabular">
+          <p className="flex items-center gap-2 text-xs text-ink-soft tabular">
+            {sharedSources && <SourceLabels sources={sharedSources} />}
             {rows.length} / {all.length} sự vụ
           </p>
         </div>
@@ -264,24 +269,24 @@ export function Queue({
                     <span className="truncate text-[0.875rem] font-semibold">{r.location.commune ?? "Chưa rõ xã"}</span>
                     <span className="shrink-0 font-mono text-[0.6875rem] text-ink-faint">{r.ticket_code ?? ""}</span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-ink-soft">
-                    {closed ? STATE_VI[r.state] : summary(r)}
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-soft">
+                    {f && (
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-1.5 py-px text-[0.6875rem] font-medium",
+                          f.tone === "danger"
+                            ? "bg-p1-soft text-p1-ink"
+                            : f.tone === "warn"
+                              ? "bg-review-soft text-review-ink"
+                              : "bg-primary/12 text-primary",
+                        )}
+                      >
+                        {f.text}
+                      </span>
+                    )}
+                    <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
+                    {!sharedSources && <SourceLabels sources={r.result_sources} />}
                   </span>
-                  {(f || r.result_sources.length > 0) && (
-                    <span className="mt-1.5 flex items-center gap-1.5">
-                      {f && (
-                        <span
-                          className={cn(
-                            "truncate text-[0.6875rem] font-medium",
-                            f.tone === "danger" ? "text-p1-ink" : f.tone === "warn" ? "text-review-ink" : "text-primary",
-                          )}
-                        >
-                          {f.text}
-                        </span>
-                      )}
-                      <SourceLabels sources={r.result_sources} />
-                    </span>
-                  )}
                 </span>
                 {!closed && (
                   <span className="shrink-0 text-right">
@@ -294,7 +299,7 @@ export function Queue({
           );
         })}
       </ul>
-      <p className="border-t border-rule px-4 py-2 text-[0.6875rem] text-ink-faint max-lg:hidden">
+      <p className="border-t border-rule px-4 py-2 text-[0.6875rem] text-ink-faint max-xl:hidden">
         <Kbd>J</Kbd>
         <Kbd>K</Kbd> chuyển, <Kbd>/</Kbd> tìm, <Kbd>G</Kbd> ghim vị trí, <Kbd>Esc</Kbd> hủy
       </p>

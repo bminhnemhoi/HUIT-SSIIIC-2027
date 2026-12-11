@@ -50,7 +50,7 @@ export function SpotList({
           onClose();
         }
       }}
-      className="absolute top-3 right-12 z-20 flex max-h-[calc(100%-5.5rem)] w-[min(20rem,calc(100%-4.5rem))] flex-col rounded-md border border-rule-strong/70 bg-panel shadow-[0_4px_16px_rgb(0_0_0/0.18)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute top-[calc(var(--mi-t,0px)+12px)] right-[calc(var(--mi-r,0px)+56px)] z-20 flex max-h-[calc(100%-var(--mi-t,0px)-var(--mi-b,0px)-1.5rem)] w-[min(20rem,calc(100%-var(--mi-l,0px)-var(--mi-r,0px)-4.5rem))] flex-col rounded-2xl glass spot-pop outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="flex items-start gap-2 border-b border-rule px-3 pt-2 pb-2">
         <div className="min-w-0 flex-1">

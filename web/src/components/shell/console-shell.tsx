@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { usePageEntrance } from "@/lib/motion";
 import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -302,11 +303,13 @@ function TopBar({ pathname }: { pathname: string }) {
 /** Khung bàn trực Kairos: thanh bên nổi (máy tính), thanh dưới (điện thoại), cụm trạng thái nổi phía trên. */
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const main = useRef<HTMLElement>(null);
+  usePageEntrance(main, pathname);
   return (
     <div className="desk-surface relative min-h-dvh">
       <SideRail pathname={pathname} />
       <TopBar pathname={pathname} />
-      <main className="min-h-dvh pt-[72px] pb-24 md:pb-4 md:pl-[88px]">{children}</main>
+      <main ref={main} className="min-h-dvh pt-[72px] pb-24 md:pb-4 md:pl-[88px]">{children}</main>
       <BottomNav pathname={pathname} />
     </div>
   );

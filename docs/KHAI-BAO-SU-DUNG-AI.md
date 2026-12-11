@@ -49,6 +49,7 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 
 | Phụ thuộc | Phiên bản | Giấy phép | Dùng ở đâu | Lý do chọn |
 |---|---|---|---|---|
+| `gsap`, `@gsap/react` | 3.15.1, 2.1.2 | GSAP Standard "no charge" License (miễn phí cả thương mại; không thuộc nhóm bị cấm). `check_licenses.py` 11/12/2026: 343 gói node, 0 bị cấm | `web/`: nhịp vào cảnh, số chạy đếm, atlas tự vẽ (`src/lib/motion.ts`, `count-up.tsx`, `components/atlas/`) | Chuyển động có điều phối (timeline, so le), dọn sạch khi rời trang, tôn trọng "giảm chuyển động"; đóng gói cục bộ nên chạy offline |
 | GitHub Spec Kit (`specify-cli`) | 1.4.9 | MIT | Công cụ phát triển: `.specify/`, `.claude/skills/speckit-*`; không đi vào sản phẩm | Quy trình spec → plan → tasks có cổng kiểm tra hiến pháp |
 | langgraph, langgraph-checkpoint-sqlite | 1.3.0, 3.1.3 | MIT | `backend/src/cuunan/graph/` | Đồ thị trạng thái tất định với `interrupt()` và checkpoint (ADR) |
 | fastapi | 0.166.0 | MIT | `backend/src/cuunan/api/` | API có OpenAPI để web sinh kiểu tự động |

@@ -1,9 +1,13 @@
 "use client";
 
+import { CountUp } from "@/lib/count-up";
 import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { useRef, useState } from "react";
+import { EASE_OUT, useEntrance } from "@/lib/motion";
 import { PROVINCES } from "./shapes";
 import { SimulatedLabel } from "./simulated";
 
@@ -36,9 +40,33 @@ export function AtlasView() {
     (a, b) => RISK[b.code].level - RISK[a.code].level,
   );
   const hovered = PROVINCES.find((p) => p.code === hover);
+  const root = useRef<HTMLDivElement>(null);
+  const figure = useRef<HTMLElement>(null);
+  useEntrance(root);
+  // Vào cảnh: nét các tỉnh tự vẽ so le, màu cấp rủi ro loang dần, rồi vòng định vị Đắk Lắk đập nhịp mãi.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({ defaults: { ease: EASE_OUT } });
+        tl.from("[data-prov]", { strokeDashoffset: 1, duration: 1.2, stagger: { each: 0.012, from: "start" }, ease: "power2.inOut" })
+          .from("[data-land]", { fillOpacity: 0, duration: 0.6 }, 0.6)
+          .from("[data-risk]", { fillOpacity: 0, duration: 0.7, stagger: 0.08 }, 0.9)
+          .from("[data-dl-glow]", { scale: 0.3, opacity: 0, transformOrigin: "50% 50%", duration: 0.9, ease: "expo.out" }, 1.2)
+          .from("[data-dl-dot]", { scale: 0.4, opacity: 0, transformOrigin: "50% 50%", duration: 0.5, ease: "back.out(3)" }, 1.3);
+        gsap.fromTo(
+          "[data-dl-ring]",
+          { scale: 0.4, opacity: 0.9, transformOrigin: "50% 50%" },
+          { scale: 1.6, opacity: 0, duration: 2.2, ease: "power1.out", stagger: { each: 1.1, repeat: -1 }, delay: 1.4 },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: figure },
+  );
 
   return (
-    <div className="relative px-3 pb-24 lg:h-[calc(100dvh-88px)] lg:overflow-hidden lg:pr-4 lg:pb-0 lg:pl-0">
+    <div ref={root} className="relative px-3 pb-24 lg:h-[calc(100dvh-88px)] lg:overflow-hidden lg:pr-4 lg:pb-0 lg:pl-0">
       <div className="grid gap-4 lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 lg:min-h-0">
           <section className="glass rounded-3xl p-5">
@@ -72,7 +100,7 @@ export function AtlasView() {
                 ] as const
               ).map(([v, l]) => (
                 <div key={l}>
-                  <dd className="num text-[1.5rem]">{v}</dd>
+                  <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
                   <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
                 </div>
               ))}
@@ -162,7 +190,7 @@ export function AtlasView() {
             </ul>
           </section>
         </div>
-        <figure className="relative min-h-[34rem] lg:min-h-0">
+        <figure ref={figure} className="relative min-h-[34rem] lg:min-h-0">
           <svg
             viewBox="8 128 404 448"
             className="h-full w-full"
@@ -183,8 +211,8 @@ export function AtlasView() {
                 />
               </radialGradient>
             </defs>
-            <circle cx={DL.x} cy={DL.y} r="46" fill="url(#atlas-glow)" />
-            {PROVINCES.map((p, i) => {
+            <circle data-dl-glow cx={DL.x} cy={DL.y} r="40" fill="url(#atlas-glow)" />
+            {PROVINCES.map((p) => {
               const r = RISK[p.code];
               const isDL = p.code === "66";
               const island = p.code.length > 2;
@@ -193,31 +221,18 @@ export function AtlasView() {
                   d={p.d}
                   pathLength={1}
                   vectorEffect="non-scaling-stroke"
+                  data-prov
+                  data-risk={r ? "" : undefined}
+                  data-land={!r && !island ? "" : undefined}
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn(
-                    "transition-[fill-opacity] duration-150 [stroke-dasharray:1] motion-safe:animate-[draw-in_1.6s_cubic-bezier(0.77,0,0.175,1)_both]",
-                    isDL && "cursor-pointer",
-                  )}
+                  className={cn("transition-[fill-opacity] duration-150 [stroke-dasharray:1]", isDL && "cursor-pointer")}
                   style={{
-                    animationDelay: `${(i % 12) * 60}ms`,
-                    fill: r
-                      ? RISK_FILL[r.level]
-                      : island
-                        ? "var(--ink)"
-                        : "transparent",
-                    fillOpacity: r
-                      ? hover === p.code
-                        ? 0.95
-                        : 0.78
-                      : hover === p.code
-                        ? 0.08
-                        : island
-                          ? 0.6
-                          : 0,
+                    fill: r ? RISK_FILL[r.level] : "var(--ink)",
+                    fillOpacity: r ? (hover === p.code ? 0.95 : 0.8) : island ? 0.55 : hover === p.code ? 0.16 : 0.07,
                     stroke: isDL ? "var(--ink)" : "var(--ink-soft)",
-                    strokeOpacity: isDL ? 1 : 0.55,
-                    strokeWidth: isDL ? 1.6 : 0.7,
+                    strokeOpacity: isDL ? 0.95 : r ? 0.5 : 0.35,
+                    strokeWidth: isDL ? 1.4 : 0.6,
                   }}
                 />
               );
@@ -230,28 +245,9 @@ export function AtlasView() {
               );
             })}
             <g className="pointer-events-none" aria-hidden>
-              <circle
-                cx={DL.x}
-                cy={DL.y}
-                r="16"
-                fill="none"
-                stroke="var(--ink)"
-                strokeOpacity="0.8"
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle
-                cx={DL.x}
-                cy={DL.y}
-                r="28"
-                fill="none"
-                stroke="var(--ink)"
-                strokeOpacity="0.3"
-                strokeWidth="1"
-                strokeDasharray="2 3"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle cx={DL.x} cy={DL.y} r="3" fill="var(--ink)" />
+              <circle data-dl-ring cx={DL.x} cy={DL.y} r="22" fill="none" stroke="var(--ink)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <circle data-dl-ring cx={DL.x} cy={DL.y} r="22" fill="none" stroke="var(--ink)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <circle data-dl-dot cx={DL.x} cy={DL.y} r="3" fill="var(--ink)" />
               <text
                 x="292"
                 y="318"

@@ -56,7 +56,8 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   await expect(queue.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("j");
   await expect(page.getByRole("heading", { name: "Vì sao mức này" })).toBeVisible();
-  await expect(page.locator("summary").filter({ hasText: "Nhật ký quyết định" })).toBeVisible();
+  await page.getByRole("tab", { name: /Nhật ký/ }).click();
+  await expect(page.getByRole("tabpanel", { name: "Nhật ký" })).toBeVisible();
   await page.screenshot({ path: "test-results/ban-truc-chi-tiet.png" });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
