@@ -93,7 +93,8 @@ describe("buildScene", () => {
     assert.ok(shader.uniforms.uRimColor && shader.uniforms.uRimRadius.value === RADIUS_M);
     assert.match(shader.vertexShader, /vRimR = length\( rimPos\.xz \)/);
     assert.match(shader.fragmentShader, /mix\( diffuseColor\.rgb, uRimColor/);
-    assert.equal(material.customProgramCacheKey(), "sa-ban-rim-fade");
+    // Nhà còn rung khi động đất nên khóa chương trình có thêm "+shake"; phần pha màu rìa vẫn là phần đầu của khóa.
+    assert.equal(material.customProgramCacheKey(), "sa-ban-rim-fade+shake");
     built.dispose();
   });
   test("có đĩa nền mờ rìa và bóng mềm dưới khối, tính vào số lần vẽ", () => {
