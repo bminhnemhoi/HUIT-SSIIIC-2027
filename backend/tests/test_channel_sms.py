@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from cuunan.comms.templates import APPROVED_TEMPLATES, SMS_TEMPLATES, render_sms
+import json
+
+from cuunan.comms.templates import APPROVED_TEMPLATES, PENDING_TEMPLATES, SMS_TEMPLATES, render_sms
 from cuunan.domain.enums import Channel
 from cuunan.intake.channels import (
     AttachmentStore,
@@ -53,3 +55,26 @@ def test_every_sms_template_fits_160_ascii_with_112():
         assert len(body) <= 160
         assert "K7M2QX" in body
         assert "112" in body
+
+
+def test_pending_templates_are_not_approved():
+    """Rà soát vòng 7, phát hiện 7: mẫu chờ Vai A và F16 duyệt không nằm trong danh sách đã duyệt."""
+    for template_id in ("XIN_NHAN_CHU", "KHONG_DOC_DUOC"):
+        assert template_id not in APPROVED_TEMPLATES
+        assert template_id in PENDING_TEMPLATES
+
+
+def test_gateway_error_and_sms_id_do_not_reach_ledger_or_log(center, tmp_path, caplog):
+    """Rà soát vòng 7, phát hiện 6: lỗi của cổng SMS và mã tin của cổng không vào sổ cái hay nhật ký nguyên văn."""
+    sms = FakeSmsGateway()
+    sms.receive(PHONE, "nuoc ngap thon 7, 2 nguoi", sms_id=f"{PHONE}-20251119-1")
+    sms.next_error = f"cong SMS tu choi so {PHONE}: loi noi bo"
+    gateway = ChannelGateway(center, AttachmentStore(tmp_path))
+    assert BotPoller(SmsAdapter(sms), gateway, MemoryCursorStore()).poll_once() == 1
+    entries = json.dumps([e.payload for e in center.ledger], ensure_ascii=False)
+    assert PHONE not in entries
+    assert "loi noi bo" not in entries
+    (failed,) = [e for e in center.ledger if e.action == "MSG:REPLY_FAILED"]
+    assert failed.payload["error"] == "loi_khac"
+    assert PHONE not in caplog.text
+    assert "loi noi bo" not in caplog.text

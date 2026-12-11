@@ -66,7 +66,7 @@ def _replies(center: CommandCenter) -> list[tuple[str, str | None]]:
     return [
         (e.action, e.payload.get("template_id"))
         for e in center.ledger
-        if e.action in {"MSG:REPLY_SENT", "MSG:REPLY_FAILED"}
+        if e.action in {"MSG:REPLY_SENT", "MSG:REPLY_FAILED", "MSG:REPLY_SKIPPED"}
     ]
 
 
@@ -95,7 +95,7 @@ def test_text_image_voice_become_messages(center, tmp_path):
     assert all(m.reported_location is None for m in messages)  # Zalo Bot không có vị trí ghim
     assert [msg_id for msg_id, _ in gateway.forwarded_photos] == [messages[1].msg_id]
     # thoại chưa duyệt: thêm mẫu xin nhắn chữ; mọi tin trả lời ≤ 2000 ký tự
-    assert ("MSG:REPLY_SENT", "XIN_NHAN_CHU") in _replies(center)
+    assert ("MSG:REPLY_SKIPPED", "XIN_NHAN_CHU") in _replies(center)  # mẫu chờ duyệt: không gửi
     assert all(1 <= len(text) <= 2000 for _, text in server.sent)
 
 
@@ -160,9 +160,9 @@ def test_unsupported_still_gets_receipt_and_guidance(center, tmp_path):
     assert poller.run(max_rounds=3, stop_when_idle=True) == 1
     (msg,) = _zalo(center)
     assert msg.text == "[Tin không đọc được nội dung]"
-    assert _replies(center) == [("MSG:REPLY_SENT", "TIEP_NHAN"), ("MSG:REPLY_SENT", "KHONG_DOC_DUOC")]
-    guidance = server.sent[-1][1]
-    assert "112" in guidance
+    # KHONG_DOC_DUOC chờ Vai A và F16 duyệt: chưa gửi, chỉ ghi lại (rà soát vòng 7, phát hiện 7)
+    assert _replies(center) == [("MSG:REPLY_SENT", "TIEP_NHAN"), ("MSG:REPLY_SKIPPED", "KHONG_DOC_DUOC")]
+    assert "112" in server.sent[-1][1]  # biên nhận đã duyệt có chân tin "Khẩn cấp gọi 112"
     assert msg.msg_id  # tin vẫn có biên nhận
 
 
@@ -251,3 +251,19 @@ def test_oversized_file_is_capped_and_rejected(center, tmp_path):
     assert msg.attachments == []
     (rejected,) = [e for e in center.ledger if e.action == "MSG:ATTACHMENT_REJECTED"]
     assert rejected.payload["reason"] == "tệp lớn hơn 10 MB"
+
+
+def test_image_only_over_limit_still_gets_receipt(center, tmp_path):
+    """Rà soát vòng 7, phát hiện 3 trên Zalo: ảnh không chú thích quá 10 MB vẫn thành tin có biên nhận."""
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_image("chat-a", JPEG + b"\x00" * (11 * 1024 * 1024))
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=3, stop_when_idle=True) == 1
+    (msg,) = _zalo(center)
+    assert msg.text == "[Ảnh quá lớn, không nhận được]"
+    assert [e.action for e in center.ledger if e.action == "MSG:ATTACHMENT_REJECTED"] == [
+        "MSG:ATTACHMENT_REJECTED"
+    ]
+    assert _replies(center) == [("MSG:REPLY_SENT", "TIEP_NHAN")]

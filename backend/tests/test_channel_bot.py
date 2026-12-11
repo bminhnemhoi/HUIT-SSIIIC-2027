@@ -232,8 +232,11 @@ def test_voice_note_when_voice_not_approved(center, tmp_path):
     assert msg.attachments[0].startswith("voice:")  # bàn trực thấy tin có đính kèm thoại
     assert gateway.forwarded_voice == []  # chưa duyệt kênh thoại: không chuyển cho F20
     templates = [m.template_id for chat, m in server.sent if chat == "chat-9"]
-    assert templates == ["TIEP_NHAN", "XIN_NHAN_CHU"]
-    assert "nhắn chữ" in server.sent[-1][1].body_vi
+    # XIN_NHAN_CHU chờ Vai A và F16 duyệt: không gửi, ghi lại để bàn trực biết (rà soát vòng 7, phát hiện 7)
+    assert templates == ["TIEP_NHAN"]
+    (skipped,) = [e for e in center.ledger if e.action == "MSG:REPLY_SKIPPED"]
+    assert skipped.payload["template_id"] == "XIN_NHAN_CHU"
+    assert skipped.payload["reason"] == "mau_chua_duyet"
 
     approved = _gateway(center, tmp_path, voice_approved=True)
     server.push_voice("chat-10", OGG + b"khac")
@@ -263,3 +266,30 @@ def test_attachment_store_detects_type_by_content(tmp_path):
     assert (tmp_path / jpeg.ref.split(":", 1)[1]).read_bytes() == JPEG
     unknown = store.put(b"MZ\x90\x00 tep la")
     assert (unknown.kind, unknown.mime) == ("file", "application/octet-stream")
+
+
+def test_one_broken_file_does_not_block_the_batch(center, tmp_path):
+    """Rà soát vòng 7, phát hiện 2: lỗi tải một tệp không làm tắc cả lô; tin vẫn nhận với nhãn tệp hỏng."""
+    server = FakeBotServer()
+    server.push_text("chat-1", "tin truoc: nuoc ngap thon 1")
+    server.push_photo("chat-2", OGG)
+    server.push_text("chat-3", "tin sau: nuoc ngap thon 3")
+    server.fail_downloads = True
+    poller = BotPoller(FakeBotAdapter(server), _gateway(center, tmp_path), MemoryCursorStore())
+    assert poller.poll_once() == 3
+    texts = sorted(m.text for m in _telegram(center))
+    assert texts == ["[Ảnh không tải được]", "tin sau: nuoc ngap thon 3", "tin truoc: nuoc ngap thon 1"]
+
+
+def test_file_only_message_over_limit_still_gets_receipt(center, tmp_path):
+    """Rà soát vòng 7, phát hiện 3: tin chỉ có tệp quá lớn vẫn có biên nhận và nhãn; không tải tệp quá giới hạn."""
+    server = FakeBotServer()
+    server.push_photo("chat-1", b"\xff\xd8\xff", file_size=25 * 1024 * 1024)  # quá 20 MB của Bot API
+    server.push_photo("chat-2", b"\xff\xd8\xff", file_size=12 * 1024 * 1024)  # quá 10 MB của kho
+    poller = BotPoller(FakeBotAdapter(server), _gateway(center, tmp_path), MemoryCursorStore())
+    assert poller.poll_once() == 2
+    assert [m.text for m in _telegram(center)] == ["[Ảnh quá lớn, không nhận được]"] * 2
+    assert server.downloads == 0  # biết cỡ trước thì không tải
+    rejected = [e for e in center.ledger if e.action == "MSG:ATTACHMENT_REJECTED"]
+    assert len(rejected) == 2
+    assert len([1 for chat, m in server.sent if m.template_id == "TIEP_NHAN"]) == 2
