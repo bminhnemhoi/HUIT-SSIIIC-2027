@@ -7,6 +7,8 @@ Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,7 +17,15 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from cuunan.domain.enums import (
     ActorKind,
@@ -485,6 +495,210 @@ class PendingPolicyAction(Strict):
     @property
     def requested_by(self) -> str:
         return f"{self.action.actor_kind}:{self.action.actor_id}"
+
+
+# ------------------------------------------------------------------ báo cáo nhanh và CAP (F17 data-model mục 1–3)
+_HEX64_PATTERN = r"^[0-9a-f]{64}$"
+# Tên miền dành cho ví dụ hay kiểm thử (RFC 2606, RFC 6761): người gửi CAP thật không được mang những tên này.
+_PLACEHOLDER_DOMAIN = re.compile(
+    r"(?:^|[@.])(?:example(?:\.(?:com|net|org))?|test|invalid|localhost)$", re.IGNORECASE
+)
+_CAP_REFERENCE = re.compile(r"^[^\s,<&]+,[^\s,<&]+,\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
+# Số trong văn: chữ số Ả Rập đứng riêng (không dính chữ như "P1"), kể cả có dấu chấm ngăn nghìn (R7).
+_NUMBER_IN_TEXT = re.compile(r"(?<![\w.,])\d{1,3}(?:\.\d{3})+(?![\w])|(?<![\w.,])\d+(?![\w])")
+
+
+class SitRepNumbers(Strict):
+    """Bảng số của báo cáo nhanh (data-model mục 1): đúng các khóa mà ``sitrep_numbers`` trả, đếm từ kho."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    at: AwareDatetime
+    incidents_total: int = Field(ge=0)
+    incidents_open: int = Field(ge=0)
+    resolved: int = Field(ge=0)
+    rejected: int = Field(ge=0)
+    reports_total: int = Field(ge=0)
+    by_priority: dict[str, int]
+    by_state: dict[str, int]
+    by_commune: dict[str, int]
+    people_waiting_known: int = Field(ge=0)
+    vulnerable: dict[str, int]
+    p1_unassigned: int = Field(ge=0)
+    p1_escalated: int = Field(ge=0)
+    oldest_p1_wait_min: int = Field(ge=0)
+    need_location: int = Field(ge=0)
+    escalated: int = Field(ge=0)
+    teams_total: int = Field(ge=0)
+    teams_busy: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> SitRepNumbers:
+        if self.incidents_open > self.incidents_total or self.p1_escalated > self.p1_unassigned:
+            raise ValueError("bảng số tự mâu thuẫn: phần lớn hơn tổng")
+        if self.teams_busy > self.teams_total:
+            raise ValueError("bảng số tự mâu thuẫn: số đội bận lớn hơn tổng số đội")
+        return self
+
+    def allowed_numbers(self) -> set[int]:
+        """Mọi giá trị số của bảng và các thành phần thời điểm: tập số văn do mô hình viết được phép dùng (R7)."""
+        values = {
+            v
+            for k, v in self.model_dump().items()
+            if isinstance(v, int) and not isinstance(v, bool) and k != "at"
+        }
+        for table in (self.by_priority, self.by_state, self.by_commune, self.vulnerable):
+            values |= set(table.values())
+        at = self.at
+        return values | {at.year, at.month, at.day, at.hour, at.minute}
+
+
+def numbers_in_text(text: str) -> list[int]:
+    """Các số đứng riêng trong văn (bỏ dấu chấm ngăn nghìn); "P1" không tính là số 1."""
+    return [int(m.replace(".", "")) for m in _NUMBER_IN_TEXT.findall(text)]
+
+
+class LedgerAnchorRef(Strict):
+    """Neo của F02 in trên báo cáo: số thứ tự và băm của bản ghi cuối lúc lập."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    seq: int = Field(ge=0)
+    hash: str = Field(pattern=_HEX64_PATTERN)
+
+
+class CAPAlert(Strict):
+    """Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    identifier: str = Field(min_length=1, pattern=r"^[^\s,<&]+$")
+    sender: str = Field(min_length=1, pattern=r"^[^\s,<&]+$")
+    sent: AwareDatetime
+    status: Literal["Actual", "Exercise", "Test"]
+    msg_type: Literal["Alert", "Update"]
+    references: list[str] = Field(default_factory=list)
+    area_count: int = Field(ge=0)
+    xml: str = Field(min_length=1)
+
+    @field_validator("sender")
+    @classmethod
+    def _no_placeholder(cls, v: str) -> str:
+        if _PLACEHOLDER_DOMAIN.search(v):
+            raise ValueError(f"sender '{v}' là tên miền mẫu hoặc kiểm thử, không dùng cho bản CAP")
+        return v
+
+    @model_validator(mode="after")
+    def _lifecycle(self) -> CAPAlert:
+        if self.msg_type == "Update" and not self.references:
+            raise ValueError("CAP Update phải có references trỏ bản trước")
+        if self.msg_type == "Alert" and self.references:
+            raise ValueError("CAP Alert là bản đầu, không có references")
+        bad = [r for r in self.references if not _CAP_REFERENCE.match(r)]
+        if bad:
+            raise ValueError(f"references phải dạng 'sender,identifier,sent': {bad}")
+        return self
+
+    @property
+    def reference(self) -> str:
+        """Chuỗi "sender,identifier,sent" để bản sau trỏ về bản này."""
+        return f"{self.sender},{self.identifier},{self.sent.isoformat(timespec='seconds')}"
+
+
+class ReportApproval(Strict):
+    """Lần người chỉ huy duyệt đúng một bản báo cáo, xác định bằng dấu vết nội dung (data-model mục 3)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    approval_id: str = Field(min_length=1)
+    report_id: str = Field(min_length=1)
+    fingerprint: str = Field(pattern=_HEX64_PATTERN)
+    approver_id: str = Field(min_length=1)
+    approved_at: AwareDatetime
+
+
+_PROBE = "tinh_dau_vet"  # khóa context: SitRep.build đang tính dấu vết, chưa so
+
+# Trường của SitRep đi vào dấu vết: mọi trường đứng trước ``fingerprint`` ở data-model mục 2.
+_SITREP_FINGERPRINT_FIELDS = (
+    "report_id",
+    "created_at",
+    "created_by",
+    "numbers",
+    "text_vi",
+    "text_source",
+    "template_id",
+    "mode",
+    "scenario_source",
+    "ledger_anchor",
+    "anchor_taken_at",
+    "cap",
+)
+
+
+def report_fingerprint(fields: dict[str, Any]) -> str:
+    """SHA-256 của JSON chuẩn hóa (khóa sắp xếp, không khoảng trắng thừa, UTF-8) các trường dấu vết của SitRep."""
+    content = {k: fields[k] for k in _SITREP_FINGERPRINT_FIELDS}
+    canonical = json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+class SitRep(Strict):
+    """Một bản báo cáo nhanh (data-model mục 2). Không sửa được sau khi tạo; số liệu mới thì tạo nháp mới."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    report_id: str = Field(min_length=1)
+    created_at: AwareDatetime
+    created_by: str = Field(min_length=1)
+    numbers: SitRepNumbers
+    text_vi: str = Field(min_length=1)
+    text_source: Literal["mau", "mo_hinh"]
+    template_id: str = Field(min_length=1)
+    mode: Literal["ONLINE", "DEGRADED", "OFFLINE"]
+    scenario_source: str | None = None
+    ledger_anchor: LedgerAnchorRef | None = None
+    anchor_taken_at: AwareDatetime | None = None
+    cap: CAPAlert
+    fingerprint: str = Field(pattern=_HEX64_PATTERN)
+    status: Literal["nhap", "da_duyet"] = "nhap"
+    approval: ReportApproval | None = None
+
+    @classmethod
+    def build(cls, **fields: Any) -> SitRep:
+        """Tạo bản nháp và tính dấu vết từ chính nội dung."""
+        draft = {k: v for k, v in fields.items() if k not in {"fingerprint", "status", "approval"}}
+        # Lượt đầu chỉ để chuẩn hóa trường lồng nhau trước khi băm; lượt sau kiểm đủ, gồm cả dấu vết.
+        probe = cls.model_validate({**draft, "fingerprint": "0" * 64}, context={_PROBE: True})
+        return cls(**draft, fingerprint=report_fingerprint(probe.model_dump(mode="json")))
+
+    @model_validator(mode="after")
+    def _checks(self, info: ValidationInfo) -> SitRep:
+        if self.ledger_anchor is not None and self.anchor_taken_at is None:
+            raise ValueError("có neo nhật ký thì phải có anchor_taken_at")
+        if self.text_source == "mo_hinh":
+            extra = sorted(set(numbers_in_text(self.text_vi)) - self.numbers.allowed_numbers())
+            if extra:
+                raise ValueError(f"văn do mô hình viết có số không có trong bảng số: {extra}")
+        probing = bool(info.context and info.context.get(_PROBE))
+        if not probing and self.fingerprint != report_fingerprint(self.model_dump(mode="json")):
+            raise ValueError("dấu vết nội dung không khớp nội dung báo cáo")
+        if self.status == "da_duyet":
+            if self.approval is None:
+                raise ValueError("bản đã duyệt phải có approval")
+            if self.approval.fingerprint != self.fingerprint or self.approval.report_id != self.report_id:
+                raise ValueError("approval không trỏ đúng bản và dấu vết này")
+        elif self.approval is not None:
+            raise ValueError("bản nháp không mang approval")
+        return self
+
+    def approve(self, approval: ReportApproval) -> SitRep:
+        """Bản đã duyệt của chính bản này; dấu vết người duyệt thấy phải khớp."""
+        if approval.fingerprint != self.fingerprint or approval.report_id != self.report_id:
+            raise ValueError("dấu vết người duyệt thấy khác bản này")
+        return SitRep.model_validate(
+            {**self.model_dump(), "status": "da_duyet", "approval": approval.model_dump()}
+        )
 
 
 class DecisionLogEntry(Strict):
