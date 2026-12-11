@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHealth, useReplay } from "@/lib/api/queries";
@@ -54,19 +55,9 @@ const CONTEXT: Record<string, string> = {
   "/tinh": "Trung tâm tỉnh",
 };
 
-function subscribeTheme(cb: () => void) {
-  const obs = new MutationObserver(cb);
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => obs.disconnect();
-}
-
 /** Chế độ sáng/tối của bàn trực: đọc thẳng thuộc tính mà script đầu trang đặt trước khi vẽ. */
 function useConsoleTheme() {
-  const light = useSyncExternalStore(
-    subscribeTheme,
-    () => document.documentElement.dataset.theme === "light",
-    () => false,
-  );
+  const light = useLightTheme();
   const toggle = () => {
     const next = !light;
     if (next) document.documentElement.dataset.theme = "light";

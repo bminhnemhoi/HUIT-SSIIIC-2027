@@ -211,10 +211,10 @@ function PlanSummary({
     ];
   } else {
     stats = [
-      [String(ready.length), "chờ phương án"],
+      [String(ready.length), "chờ ghép đội"],
       [String(readyP1), "trong đó P1"],
       [`${freeTeams}/${totalTeams}`, "đội sẵn sàng"],
-      ["0", "lệnh chờ duyệt"],
+      ["0", "chờ duyệt"],
     ];
   }
   return (
@@ -248,7 +248,7 @@ function PlanSummary({
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
             <dd className="num text-[1.5rem]">{v}</dd>
-            <dt className="mt-1.5 text-xs leading-tight text-ink-soft">{l}</dt>
+            <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
           </div>
         ))}
       </dl>

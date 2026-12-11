@@ -42,8 +42,43 @@ function kairosFlavor(basemaps: typeof Protomaps) {
   };
 }
 
-export function basemapStyle(files: BasemapFiles, origin: string, basemaps: typeof Protomaps): StyleSpecification {
-  const paper: LayerSpecification = { id: "paper", type: "background", paint: { "background-color": MAP_COLORS.paper } };
+/** Nền "sổ sách" ban ngày: flavor light của Protomaps đổi sang giấy và mực nâu của Folio. */
+function kairosLightFlavor(basemaps: typeof Protomaps) {
+  return {
+    ...basemaps.namedFlavor("light"),
+    background: "#ece6d9",
+    earth: "#efe9dc",
+    water: "#cfdbe0",
+    buildings: "#e2dbcc",
+    boundaries: "#9a9182",
+    park_a: "#e6e6d6",
+    park_b: "#e3e5d3",
+    wood_a: "#e4e5d4",
+    wood_b: "#e4e5d4",
+    minor_a: "#ddd5c5",
+    minor_b: "#e4ddcf",
+    major: "#d2c8b5",
+    highway: "#c6b9a1",
+    city_label: "#4a443a",
+    city_label_halo: "#f6f2e9",
+    subplace_label: "#6b655a",
+    ocean_label: "#4f6f84",
+  };
+}
+
+export const MAP_PAPER_LIGHT = "#ece6d9";
+
+export function basemapStyle(
+  files: BasemapFiles,
+  origin: string,
+  basemaps: typeof Protomaps,
+  light = false,
+): StyleSpecification {
+  const paper: LayerSpecification = {
+    id: "paper",
+    type: "background",
+    paint: { "background-color": light ? MAP_PAPER_LIGHT : MAP_COLORS.paper },
+  };
   if (!files.tiles) return { version: 8, sources: {}, layers: [paper] };
   const style: StyleSpecification = {
     version: 8,
@@ -52,13 +87,13 @@ export function basemapStyle(files: BasemapFiles, origin: string, basemaps: type
     },
     layers: basemaps.layers(
       "protomaps",
-      kairosFlavor(basemaps),
+      light ? kairosLightFlavor(basemaps) : kairosFlavor(basemaps),
       files.labels ? { lang: LABEL_LANG } : undefined,
     ) as LayerSpecification[],
   };
   if (files.labels) {
     style.glyphs = `${origin}${BASEMAP_ASSETS}/fonts/{fontstack}/{range}.pbf`;
-    style.sprite = `${origin}${BASEMAP_ASSETS}/sprites/v4/dark`;
+    style.sprite = `${origin}${BASEMAP_ASSETS}/sprites/v4/${light ? "light" : "dark"}`;
   }
   return style;
 }

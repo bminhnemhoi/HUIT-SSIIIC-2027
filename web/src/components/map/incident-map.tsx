@@ -5,6 +5,7 @@ import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
+import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
 import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
@@ -129,6 +130,7 @@ export function IncidentMap(props: IncidentMapProps) {
   const markerRef = useRef<Marker | null>(null);
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const [ready, setReady] = useState(false);
+  const light = useLightTheme();
   const [basemap, setBasemap] = useState<BasemapFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -166,7 +168,7 @@ export function IncidentMap(props: IncidentMapProps) {
         ml.addProtocol("pmtiles", protocol.tile);
         protocolReady = true;
       }
-      const style = basemapStyle({ tiles, labels }, window.location.origin, basemaps);
+      const style = basemapStyle({ tiles, labels }, window.location.origin, basemaps, light);
       setBasemap({ tiles, labels });
 
       map = new ml.Map({
@@ -229,14 +231,14 @@ export function IncidentMap(props: IncidentMapProps) {
           attribution: "Ranh xã: © OpenStreetMap contributors (ODbL)",
         });
         if (!tiles) {
-          m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": "#24211c", "fill-opacity": 1 } });
+          m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": light ? "#efe9dc" : "#24211c", "fill-opacity": 1 } });
         }
         m.addLayer({
           id: "communes-line",
           type: "line",
           source: "communes",
           paint: {
-            "line-color": "#ede7da",
+            "line-color": light ? "#4a443a" : "#ede7da",
             "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.3],
             "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 12, 1.2],
           },
@@ -426,7 +428,8 @@ export function IncidentMap(props: IncidentMapProps) {
       mapRef.current = null;
       setReady(false);
     };
-  }, []);
+    // Đổi sáng/tối thì dựng lại bản đồ; các lớp dữ liệu tự nạp lại khi "ready" bật trở lại.
+  }, [light]);
 
   const features = useMemo(() => incidentFeatures(incidents), [incidents]);
   const selection = useMemo(() => selectedFeature(incidents, selectedId), [incidents, selectedId]);
@@ -534,7 +537,7 @@ export function IncidentMap(props: IncidentMapProps) {
 
   return (
     <div
-      className={cn("map-inset relative h-full w-full bg-[#1d1b17]", pinMode && "map-pin-mode")}
+      className={cn("map-inset relative h-full w-full bg-[#1d1b17] [[data-theme=light]_&]:bg-[#ece6d9]", pinMode && "map-pin-mode")}
       style={
         {
           "--mi-t": `${inset.top}px`,
