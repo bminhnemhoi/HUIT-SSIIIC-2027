@@ -40,7 +40,7 @@ jobs:
         run: uv run pytest -q --cov=cuunan --cov-report=term-missing:skip-covered
       - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
         shell: bash
-        run: uv run cuunan-replay --provider none --json | tee replay-s1.json
+        run: uv run cuunan-replay --provider none --json --scenario KHONG-CO-KICH-BAN | tee replay-s1.json  # NHÁNH NHÁP: cố ý lỗi (F27 T021)
       - uses: actions/upload-artifact@v4
         with:
           name: replay-s1
