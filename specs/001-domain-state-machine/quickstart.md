@@ -83,3 +83,18 @@ python tools/check_specs.py specs/001-domain-state-machine
 ```
 
 Mong đợi: dòng cuối "check_specs: đã kiểm 1 thư mục spec, không có lỗi."
+
+## Lần chạy kiểm chứng ngày 11/12/2026 (T047)
+
+Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, chưa gộp; xếp chồng trên nhánh tích hợp), `CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, mọi yêu cầu HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9` (chỉ chừa `127.0.0.1`, `localhost`). Không rút cáp mạng thật: AG7 trên laptop demo vẫn cần thử tắt Wi-Fi một lần trước Vòng Loại. Thư mục trạng thái là thư mục tạm, không đụng `backend/.state` hay `.env`.
+
+| Bước | Kết quả |
+|---|---|
+| 1 | `test_state_machine.py`: 211 đạt. Bốn ca có tên ở bước 1 đều đạt; `test_hold_p1_unit` đã đổi thành `test_keep_p1_floor_unit` (T020) |
+| 2 | `test_out_of_area_coordinates_flagged_with_ask_back` đạt, cùng các ca `TestLocation`, `TestExtractedRequest`, `TestTriageDecision` (19 ca) |
+| 3 | Năm ca có tên đều đạt |
+| 4 | Toàn bộ: 1.654 đạt, 14 bỏ qua (13 ca cần CSDL Postgres thí điểm, 1 ca chờ spec F02 gộp), 8 xfail (chờ F09 và việc khác), 0 hỏng, 270 giây. Phát lại S1 (`--json`, chỉ quy tắc): 77 tin, 59 sự vụ (52 theo nhãn), `p1_recall` 1,0, `incident_p1_recall` 1,0, `p1_precision` 0,55, nhật ký 568 bản ghi hợp lệ, 0 vi phạm. Phát lại qua API rồi đề xuất điều đội: 0 bản ghi chuyển vào `ESCALATED`, 0 lần hệ thống hạ P1, 24 cảnh báo `ALERT:P1_QUA_HAN` (giờ kịch bản chạy nhanh), 0 `ALERT:P1_KHONG_DU_DOI` vì 7 sự vụ thiếu đội đều là P2 |
+| 5 | 4 đạt trong 1,0 giây [Đã đo: laptop dev, Intel Core i5-12450HX, 16 GB RAM, SSD, Windows 11]; chạy lại với `CUUNAN_PROPERTY_SEED=20261210` cũng đạt |
+| 6 | `check_specs` không lỗi |
+
+Ruff sạch; pyright `src`: 0 lỗi.
