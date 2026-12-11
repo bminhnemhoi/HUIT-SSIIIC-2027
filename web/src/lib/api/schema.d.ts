@@ -105,10 +105,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ticket */
+        /**
+         * Ticket
+         * @description Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07).
+         */
         get: operations["ticket_api_tickets__code__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{code}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticket Reply
+         * @description Người giữ mã phiếu báo "đã an toàn" hoặc "vẫn còn nguy hiểm" (F16, contracts/ticket-http.md mục 2).
+         *
+         *     Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
+         */
+        post: operations["ticket_reply_api_tickets__code__reply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -575,6 +600,31 @@ export interface components {
             /** Accuracy M */
             accuracy_m?: number | null;
         };
+        /**
+         * CitizenReplyIn
+         * @description F16 (data-model.md 2.1): người giữ mã phiếu trả lời trên trang tra cứu.
+         */
+        CitizenReplyIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "an_toan" | "con_nguy_hiem";
+        };
+        /**
+         * CitizenReplyOut
+         * @description F16 (data-model.md 2.2): đúng bốn trường; không lộ gì ngoài trạng thái công khai (AC-F16-03).
+         */
+        CitizenReplyOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Status Vi */
+            status_vi: string;
+            /** Message Vi */
+            message_vi: string;
+            /** Closed */
+            closed: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -866,6 +916,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ticket_reply_api_tickets__code__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitizenReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenReplyOut"];
                 };
             };
             /** @description Validation Error */

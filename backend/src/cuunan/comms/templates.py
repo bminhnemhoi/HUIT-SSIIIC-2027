@@ -24,6 +24,19 @@ APPROVED_TEMPLATES: dict[str, str] = {
 }
 
 
+# F16 (data-model.md mục 4): câu trả về trên trang tra cứu sau khi người báo bấm "Tôi đã an toàn" hoặc "Tôi vẫn còn nguy
+# hiểm". Hiện ngay trên trang, không gửi qua kênh, nên không có dòng tin tự động; cùng quy trình duyệt với mẫu ở trên.
+REPLY_ACK: dict[str, str] = {
+    "DA_GHI_AN_TOAN": "Đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
+    "DA_DUA_LAI_HANG_DOI": (
+        "Đã ghi nhận bạn vẫn còn nguy hiểm. Yêu cầu đã được đưa lại vào hàng chờ cứu hộ. Khẩn cấp gọi 112."
+    ),
+    "SE_GOI_LAI": "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
+    "DANG_XU_LY": "Đã ghi nhận. Cán bộ xã đang xử lý yêu cầu của bạn. Khẩn cấp gọi 112.",
+    "DA_AN_TOAN_TRUOC": "Đã ghi nhận bạn an toàn trước đó.",
+}
+
+
 class TemplateError(ValueError):
     pass
 

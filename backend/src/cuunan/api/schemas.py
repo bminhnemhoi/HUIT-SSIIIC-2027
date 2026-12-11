@@ -89,3 +89,20 @@ class ReplayIn(BaseModel):
     scenario: str | None = None
     speed: float = Field(default=600.0, gt=0, le=100_000)
     limit: int | None = Field(default=None, ge=1)
+
+
+class CitizenReplyIn(BaseModel):
+    """F16 (data-model.md 2.1): người giữ mã phiếu trả lời trên trang tra cứu."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["an_toan", "con_nguy_hiem"]
+
+
+class CitizenReplyOut(BaseModel):
+    """F16 (data-model.md 2.2): đúng bốn trường; không lộ gì ngoài trạng thái công khai (AC-F16-03)."""
+
+    model_config = ConfigDict(extra="forbid")
+    ticket_code: str
+    status_vi: str
+    message_vi: str
+    closed: bool

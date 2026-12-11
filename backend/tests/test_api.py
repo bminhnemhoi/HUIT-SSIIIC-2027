@@ -410,3 +410,41 @@ def test_http_key_does_not_collide_with_adapter_key(client):
         "/api/messages", json={"text": MSG_A}, headers={"Idempotency-Key": "1234567890"}
     ).json()
     assert via_http["ticket_code"] != via_adapter.ticket_code
+
+
+# --- F16 GĐ0: tra cứu và trả lời theo mã phiếu (hợp đồng contracts/ticket-http.md) --------------------------------
+
+
+def test_ticket_reply_has_only_public_fields(client):
+    """AC-F16-03 (khóa hành vi): câu trả lời tra cứu chỉ có ba trường công khai."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    body = client.get(f"/api/tickets/{code}").json()
+    assert set(body) == {"ticket_code", "status_vi", "updated_at"}
+    for leak in ("contact_ref", "priority", "location", "team", "text", "incident_id"):
+        assert leak not in body
+
+
+def test_ticket_lookup_normalises_and_404_vi(client):
+    """AC-F16-07: mã viết thường có khoảng trắng vẫn ra đúng sự vụ; mã không có trả câu tiếng Việt."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    r = client.get(f"/api/tickets/%20{code.lower()}%20")
+    assert r.status_code == 200
+    assert r.json()["ticket_code"] == code
+    miss = client.get("/api/tickets/ZZZZZZ")
+    assert miss.status_code == 404
+    assert miss.json() == {"detail": "Không tìm thấy mã này"}
+
+
+def test_reply_endpoint_contract(client):
+    """Điểm trả lời: 200 đúng bốn trường, 404 câu tiếng Việt, 422 khi kind lạ, không cần header danh tính."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    wait_for_incident(client, code)
+    ok = client.post(f"/api/tickets/{code}/reply", json={"kind": "con_nguy_hiem"})
+    assert ok.status_code == 200
+    assert set(ok.json()) == {"ticket_code", "status_vi", "message_vi", "closed"}
+    assert ok.json()["closed"] is False
+    miss = client.post("/api/tickets/ZZZZZZ/reply", json={"kind": "an_toan"})
+    assert miss.status_code == 404
+    assert miss.json() == {"detail": "Không tìm thấy mã này"}
+    assert client.post(f"/api/tickets/{code}/reply", json={"kind": "xoa_het"}).status_code == 422
+    assert client.post(f"/api/tickets/{code}/reply", json={"kind": "an_toan", "extra": 1}).status_code == 422
