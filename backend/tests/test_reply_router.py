@@ -130,7 +130,7 @@ def test_bot_reply_retry_returns_same_result_after_resolution(center, clock):
     clock.advance(hours=7)
     center.tick()
     assert center.incident(report.incident_id).state == S.STALE
-    kwargs = {"phone": PHONE, "idempotency_key": "synthetic-reply-1"}
+    kwargs = {"phone": PHONE, "idempotency_key": "bot-retry"}
 
     first = center.accept("AN TOAN", Channel.ZALO, **kwargs)
     assert center.incident(report.incident_id).state == S.RESOLVED
