@@ -51,7 +51,9 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Giao diện `Signer` (`sign(xml) -> xml`, `key_id`, `label`, `certificate`). Bản cài GĐ2: khóa PKCS#8 và chứng thư PEM đọc từ đường dẫn
     `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE` (ngoài kho mã, F27 đặt quyền tệp). GĐ4: bản cài qua khóa trên thiết
     bị (USB token) nếu chứng thư số của cơ quan cấp theo cách đó (câu hỏi Q9).
-  - Nhãn khóa ∈ {`that`, `thi_diem`, `dien_tap`} lưu trong `SigningKey`. Khóa khác `that` chỉ ký bản CAP có `status = Exercise` (F17 dựng
+  - Nhãn khóa ∈ {`that`, `thi_diem`, `dien_tap`, `van_chuyen`} lưu trong `SigningKey`. Nhãn `that` chỉ khi chuỗi chứng thư kiểm được tới một mỏ neo tin cậy
+    cấu hình sẵn (`CUUNAN_INTEROP_TRUST_ANCHORS`), còn hạn và chưa bị thu hồi; chuỗi tự dựng hai tầng không về mỏ neo thì không được nhãn `that`, nên POL-019
+    (chỉ kiểm `key_label`) không thể bị qua mặt bằng chứng thư tự cấp. Mỏ neo thật chờ Q9. Khóa khác `that` chỉ ký bản CAP có `status = Exercise` (F17 dựng
     theo R5 của F17); gặp `Actual` thì từ chối với lỗi rõ ràng, không sửa bản tin, vì hệ thống chỉ được ký đúng chuỗi byte đã duyệt. Gói
     `distributionStatus = Exercise`; kết quả kiểm hiện nhãn. Phòng diễn tập (F35) sinh khóa `dien_tap` trong thư mục của phòng lúc khởi động
     và từ chối khởi động khi `CUUNAN_INTEROP_SIGNING_KEY_FILE` có giá trị (R-15, contracts/partner-adapters.md mục 4).
@@ -128,8 +130,9 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `[Mục tiêu]`. Thuật toán cho phép: EdDSA (Ed25519), ES256. `jti` lưu tới khi hết hạn để chặn dùng lại. Biên lệch đồng hồ 60 giây
     `[Mục tiêu]`.
   - Mã truy cập là JWT theo RFC 9068 (`typ = at+jwt`), ký bằng khóa cấp mã của máy chủ (Ed25519, khác khóa ký bản tin), sống 10 phút
-    `[Mục tiêu]`, mang `client_id`, `scope`, `profile_version`, `kid` của khóa đối tác, `cnf.jkt`.
-  - Gắn mã với khóa bên gọi bằng DPoP (RFC 9449): mỗi yêu cầu kèm bằng chứng DPoP ký bằng chính khóa đã đăng ký của đối tác (`htm`, `htu`,
+    `[Mục tiêu]`, mang `client_id`, `scope`, `profile_version`, `kid` của khóa đối tác, và `cnf.jkt` từ đợt 2.
+  - Đợt 1 (bản giả lập, một máy): mã `Bearer` sống ngắn đi trên TLS, đủ cho đối tác là bản giả lập. Đợt 2 (có đối tác thật, T147–T149): gắn mã với khóa
+    bên gọi bằng DPoP (RFC 9449): mỗi yêu cầu kèm bằng chứng DPoP ký bằng chính khóa đã đăng ký của đối tác (`htm`, `htu`,
     `iat`, `jti`, `ath`); mã dùng từ máy không giữ khóa bị từ chối (AC-F36-15).
   - Mỗi yêu cầu kiểm lại sổ đối tác trong bộ nhớ đệm 30 giây `[Mục tiêu]`: đối tác tạm dừng, thu hồi, khóa thu hồi, thỏa thuận hết hạn, phiên
     bản hồ sơ cũ hơn bản có hiệu lực mà bản mới thu hẹp, đều từ chối ngay (AC-F36-20, SC-007).
@@ -359,6 +362,9 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `cryptography` (Apache-2.0 OR BSD-3-Clause, chưa có trong `uv.lock` ở `756a361`) cùng `cffi` (MIT) và `pycparser` (BSD-3-Clause). `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua
     `httpx`, nên không thêm cảnh báo mới. GĐ4 thêm `mcp` 2.3.0 (MIT) trong nhóm riêng `interop-mcp`. Bản demo GĐ0 và laptop không cài nhóm này vẫn chạy; mã `interop` nhập
     trễ và báo rõ khi thiếu nhóm.
+  - Giờ của đợt 1 là ước lượng chưa qua spike T006 và T151 (4–6 giờ ở đầu đợt: ký một CAP mẫu, nhúng vào gói DE, kiểm lược đồ ngoại tuyến, đo thời gian nạp
+    lược đồ trên laptop demo); sau spike chốt lại giờ của T019, T033, T047, T048. Việc chỉ có ý nghĩa khi có đối tác thật (User Story 8 và 9, chữ ký thông điệp
+    HTTP, DPoP, bản giả lập 112, VNDMS và tỉnh, kéo bản đồ theo lịch, bảng Postgres) ở đợt 2.
   - Mục tiêu hiệu năng: ký một bản CAP ≤ 200 ms, kiểm lược đồ một gói ≤ 1 giây, chiếu một trang 100 sự vụ ≤ 100 ms `[Mục tiêu]`; SC-005 đo
     bằng kiểm thử với bản giả lập trên máy.
   - Nếu cần khóa trên thiết bị qua PKCS#11 (câu hỏi Q9) thì dùng `python-pkcs11` (MIT), không dùng `PyKCS11` (GPL).

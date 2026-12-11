@@ -134,6 +134,8 @@ Dừng mọi tiến trình bằng Ctrl-C khi thử xong; xóa `backend/.state/dr
 
 ## 7. Thử tay: bản đồ tình nguyện và ca chuyển về (User Story 7, 8, 9)
 
+User Story 8 và 9 là đợt 2 (có đối tác thật): bước 3 và 4 chạy khi T126–T133 xong; đợt 1 chỉ làm bước 1 và 2.
+
 1. Ở thẻ "Nguồn bản đồ tình nguyện", nhập `data/scenarios/S1-dong-dak-lak-2025-11/volunteer_map.csv` với nguồn
    `data/reference/volunteer_sources/s1-ban-do-mau.json`: báo cáo nhập ghi số dòng thành tin, số dòng bị từ chối kèm lý do; dòng chép lại tin
    của S1 gộp vào sự vụ đã có; số điện thoại bị che như mọi kênh (AC-F36-05, AC-F36-32, AC-F36-35).
@@ -141,7 +143,7 @@ Dừng mọi tiến trình bằng Ctrl-C khi thử xong; xóa `backend/.state/dr
    (AC-F36-34).
 3. Ca đối tác chuyển về (`POST /interop/v1/referrals` bằng tệp ví dụ ở mục 5) trong vùng: thành tin gốc kênh đối tác có mã phiếu, hàng đợi hiện
    nhãn kênh mang tên đối tác (T130); ca có trường `priority` bị từ chối `FIELD_FORBIDDEN`; ca ngoài vùng bị từ chối (AC-F36-36, AC-F36-37).
-4. Máy chủ công cụ cho tác tử (GĐ4) kiểm bằng `tests/interop/test_mcp.py` (T131, T132), không thử tay (AC-F36-38, AC-F36-39).
+4. Máy chủ công cụ cho tác tử (đợt 2, bật ở GĐ4) kiểm bằng `tests/interop/test_mcp.py` (T131, T132), không thử tay (AC-F36-38, AC-F36-39).
 
 ## 8. Kết quả đo (điền khi chạy; không điền số chưa đo)
 

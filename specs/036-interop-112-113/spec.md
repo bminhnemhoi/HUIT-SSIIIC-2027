@@ -106,7 +106,7 @@ lại; xoay khóa rồi kiểm tệp cũ; thu hồi khóa rồi kiểm; chạy c
 4. **AC-F36-09** — **Given** một khóa bị thu hồi lúc T, **When** kiểm một tệp ký bằng khóa đó, **Then** kết quả ghi "khóa đã thu hồi lúc T"
    và phân biệt tệp ký trước T với tệp ký sau T; tệp ký sau T là không hợp lệ.
 5. **AC-F36-10** — **Given** khóa ký là khóa thí điểm hay khóa diễn tập, hoặc dữ liệu là tổng hợp, **When** ký, **Then** chỉ ký được bản
-   CAP ở trạng thái diễn tập (bản `Actual` bị từ chối với lỗi rõ ràng, không bị sửa) và kết quả kiểm hiện nhãn của khóa; công cụ kiểm chạy được không cần mạng với tệp bộ khóa tải trước.
+   CAP ở trạng thái diễn tập (bản `Actual` bị từ chối với lỗi rõ ràng, không bị sửa) và kết quả kiểm hiện nhãn của khóa; khóa chỉ có nhãn `that` khi chuỗi chứng thư kiểm được tới mỏ neo tin cậy đã cấu hình, nên khóa tự cấp, kể cả chuỗi tự dựng hai tầng, không ký được bản `Actual`; công cụ kiểm chạy được không cần mạng với tệp bộ khóa tải trước.
 
 ---
 
@@ -160,8 +160,8 @@ với đặc tả đã công bố.
 1. **AC-F36-03** (tiêu chí 3 của danh mục) — **Given** một đối tác chưa được cấp phạm vi "đọc sự vụ", **When** gọi giao diện lập trình,
    **Then** yêu cầu bị từ chối với mã lỗi rõ ràng và có dòng nhật ký.
 2. **AC-F36-15** — **Given** một đối tác đã đăng ký khóa công khai, **When** lấy mã truy cập bằng lời khẳng định đã ký, **Then** mã sống
-   ngắn, chỉ mang phạm vi được cấp và gắn với khóa của bên gọi; lời khẳng định dùng lại, hết hạn, ký bằng khóa lạ, hay mã dùng từ máy không
-   giữ khóa đều bị từ chối và vào sổ lời gọi.
+   ngắn, chỉ mang phạm vi được cấp; lời khẳng định dùng lại, hết hạn hay ký bằng khóa lạ bị từ chối và vào sổ lời gọi. Từ đợt 2, mã còn gắn với
+   khóa của bên gọi (DPoP): mã dùng từ máy không giữ khóa bị từ chối.
 3. **AC-F36-16** — **Given** một đối tác có phạm vi "đọc sự vụ", **When** đọc sự vụ, **Then** trả lời chỉ có trường trong danh sách trường
    của thỏa thuận và chỉ sự vụ trong vùng của đối tác; yêu cầu một trường ngoài danh sách bị từ chối với mã lỗi riêng, không trường nào
    ngoài danh sách xuất hiện.
@@ -384,7 +384,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 - **FR-005** [GĐ2+]: Gói phân phối PHẢI có mã gói, đơn vị gửi, giờ gửi, hạn dùng, trạng thái thống nhất với mọi nội dung, đích nhận và mã băm
   từng nội dung; bản tổng quan quốc gia của F33 PHẢI vào gói nguyên như đã duyệt (AC-F36-12, AC-F36-13).
 - **FR-006** [GĐ2+]: Giao diện lập trình cho đối tác PHẢI xác thực máy với máy bằng khóa bất đối xứng của từng đối tác, cấp mã truy cập ngắn
-  hạn chỉ mang phạm vi được cấp và gắn với khóa của bên gọi; từ chối lời khẳng định dùng lại, hết hạn hay ký bằng khóa lạ (AC-F36-03,
+  hạn chỉ mang phạm vi được cấp (từ đợt 2, gắn với khóa của bên gọi bằng DPoP); từ chối lời khẳng định dùng lại, hết hạn hay ký bằng khóa lạ (AC-F36-03,
   AC-F36-15).
 - **FR-007** [GĐ2+]: Mọi trả lời và mọi bản gửi cho đối tác PHẢI đi qua bộ lọc theo danh sách trường và vùng của thỏa thuận; yêu cầu trường
   ngoài danh sách PHẢI bị từ chối với mã lỗi riêng (AC-F36-04, AC-F36-16).
@@ -595,7 +595,7 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 | AC-F36-12 | Chưa | — | T042, T045, T046, T048, T050, T051 |
 | AC-F36-13 | Chưa | — | T043, T046, T048, T049, T052 |
 | AC-F36-14 | Chưa | — | T010, T019, T044, T049 |
-| AC-F36-15 | Chưa | — | T023, T054, T062 |
+| AC-F36-15 | Chưa | — | T023, T054, T062, T147, T148 |
 | AC-F36-16 | Chưa | Danh sách sự vụ trả mọi trường cho bàn trực `backend/src/cuunan/api/main.py:152-172` | T008, T013, T055, T056, T064, T065 |
 | AC-F36-17 | Chưa | — | T009, T017, T057, T066 |
 | AC-F36-18 | Chưa | Nhật ký quyết định chuỗi băm có sẵn `backend/src/cuunan/ledger/ledger.py:30,61,96` | T058, T061, T067, T071 |

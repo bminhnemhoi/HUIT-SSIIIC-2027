@@ -23,7 +23,7 @@ phần:
    SHA-256, khóa trong bộ khóa công bố); EDXL-SitRep 1.0 dựng từ đúng bảng số của bản đã duyệt; gói EDXL-DE 2.0 có trạng thái thống nhất
    và mã băm từng nội dung; mọi tệp qua kiểm lược đồ chính thức chép trong kho mã trước khi rời hệ thống; công cụ kiểm chạy không mạng.
 2. **Giao diện cho đối tác**: ứng dụng con của `cuunan-api` ở đợt 1 (hướng A, research.md R-10), gốc `/interop/v1`; xác thực bằng lời khẳng định ký bằng khóa riêng của đối tác, mã truy
-   cập ngắn hạn gắn khóa bằng DPoP; bộ chiếu dựng trả lời chỉ từ danh sách trường của thỏa thuận; thùng thẻ theo đối tác và phạm vi; sổ
+   cập ngắn hạn (đợt 1 là `Bearer` trên TLS, từ đợt 2 gắn khóa bằng DPoP); bộ chiếu dựng trả lời chỉ từ danh sách trường của thỏa thuận; thùng thẻ theo đối tác và phạm vi; sổ
    lời gọi chỉ ghi thêm, nối chuỗi bằng hàm băm của F02, neo vào nhật ký quyết định; đặc tả công bố khớp mã.
 3. **Thẻ chuyển giao có duyệt**: hợp đồng trung lập `handoff/v1`; đồ thị `interop_handoff` dừng ở `interrupt()` chờ chỉ huy; luật gửi đối
    tác mới (POL-019); hộp thư đi ghi cùng giao dịch với bản duyệt, khóa chống trùng, lùi dần, chữ ký đường truyền; số liên lạc
@@ -36,16 +36,19 @@ phần:
    bởi người thứ hai; mẫu thỏa thuận sinh bảng trường từ danh mục của mã. Máy chủ công cụ chỉ đọc cho tác tử của đối tác dựng ở GĐ2, bật ở
    GĐ4.
 
-F36 không dùng mô hình ngôn ngữ, không thêm trạng thái sự vụ, không đổi cách xếp mức hay công thức tin cậy. Tổng: 143 việc, cả 143 ở GĐ2+,
-khoảng 243 giờ; đợt 1 (GĐ2, mọi đối tác là bản giả lập, khóa thí điểm, một máy) 137 việc khoảng 229 giờ, đợt 2 (GĐ3–GĐ4, khi có thỏa
-thuận, chứng thư số, ý kiến pháp lý hay chuẩn kết nối của 113) 6 việc khoảng 14 giờ.
+F36 không dùng mô hình ngôn ngữ, không thêm trạng thái sự vụ, không đổi cách xếp mức hay công thức tin cậy. Tổng: 151 việc, cả 151 ở GĐ2+,
+khoảng 251,5 giờ; đợt 1 (GĐ2, mọi đối tác là bản giả lập, khóa thí điểm, một máy, mã `Bearer` trên TLS) 128 việc khoảng 211 giờ, ước lượng chưa
+qua spike T006 và T151 (4–6 giờ ở đầu đợt, sau đó chốt lại giờ); đợt 2 (GĐ3–GĐ4, điều kiện "có đối tác thật": thỏa thuận, chứng thư số, ý kiến pháp lý
+hay chuẩn kết nối của 113) 23 việc khoảng 40,5 giờ, gồm khoảng 24 giờ dời từ đợt 1: User Story 8 và 9, chữ ký thông điệp HTTP, DPoP, bản giả
+lập 112, VNDMS và tỉnh, kéo bản đồ theo lịch, bảng Postgres. F36 có việc ở GĐ2 vì phần đợt 1 chạy trên bản giả lập, không cần chuẩn của 113 (tasks.md
+"Lịch theo mốc"); dòng của F36 ở `docs/tong-the/07-cau-hoi-mo.md` đặt GĐ4, nhờ Minh sửa.
 
 ## Bối cảnh kỹ thuật (Technical Context)
 
 **Ngôn ngữ/Phiên bản (Language/Version)**: Python 3.12 (`backend/`); TypeScript với Next.js 16.5 (`web/`)
 
 **Phụ thuộc chính (Primary Dependencies)**: FastAPI, Pydantic v2, `sse-starlette`, LangGraph đã có (`backend/pyproject.toml:8-19`); nhóm tùy
-chọn mới `interop`: `signxml`, `lxml`, `xmlschema`, `PyJWT[crypto]`, `http-message-signatures` (bảng CC-09); `cryptography` chưa có trong `backend/uv.lock` ở `756a361` (F29, F34 chưa gộp) nên F36 tự khai báo cùng `cffi`, `pycparser`; GĐ4
+chọn mới `interop`: `signxml`, `lxml`, `xmlschema`, `PyJWT[crypto]` (bảng CC-09; `http-message-signatures` thêm ở đợt 2); `cryptography` chưa có trong `backend/uv.lock` ở `756a361` (F29, F34 chưa gộp) nên F36 tự khai báo cùng `cffi`, `pycparser`; GĐ4
 thêm `mcp` trong nhóm riêng `interop-mcp`. Dùng lại: hàm chuẩn hóa và băm của F02, `PolicyEngine` của F18, checkpointer của F03, `accept()` và kho dữ liệu cá nhân của F05,
 bảng quyền của F26, bản đã duyệt và dấu vết của F17, bản tổng quan của F33, `REAL_ADAPTER_VARS` của F35, `SimulatedLabel` của F41. `web/`
 không thêm gói
@@ -128,7 +131,7 @@ vài chục mỗi đêm lũ; tệp bản đồ tới 10.000 dòng; bốn loại 
 | `cryptography` | theo `uv.lock` | Apache-2.0 OR BSD-3-Clause | nhóm tùy chọn `interop` | Thuật toán EdDSA, ES256, RSA cho `signxml` và `PyJWT`; chưa có trong `uv.lock` ở `756a361` |
 | `cffi` | theo `uv.lock` | MIT | nhóm tùy chọn `interop` | Do `cryptography` kéo theo |
 | `pycparser` | theo `uv.lock` | BSD-3-Clause | nhóm tùy chọn `interop` | Do `cffi` kéo theo |
-| `http-message-signatures` | 3.1.0 (kéo `http-sf` 1.5.0, MIT) | Apache-2.0 | nhóm tùy chọn `interop` | Chữ ký đường truyền RFC 9421 (R-14) |
+| `http-message-signatures` | 3.1.0 (kéo `http-sf` 1.5.0, MIT) | Apache-2.0 | nhóm tùy chọn `interop`, thêm ở T085 (đợt 2) | Chữ ký đường truyền RFC 9421 (R-14) |
 | `mcp` | 2.3.0 | MIT | nhóm tùy chọn riêng `interop-mcp`, đi cùng US9, GĐ4 | Máy chủ công cụ cho tác tử của đối tác (R-18); kéo thêm nhiều gói (httpx, starlette, uvicorn, jsonschema…), liệt kê kèm giấy phép ở T133 |
 
 `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua `httpx`, nên bộ kiểm giấy phép không có cảnh báo mới. Lược đồ chính

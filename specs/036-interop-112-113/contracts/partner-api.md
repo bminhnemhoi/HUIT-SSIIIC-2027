@@ -7,7 +7,7 @@ tác gửi tới `cuunan-api` bị từ chối và phiên của người không 
 
 ## 1. Lấy mã truy cập
 
-`POST /interop/v1/oauth/token`, `application/x-www-form-urlencoded`, kèm tiêu đề `DPoP` (bằng chứng ký bằng khóa đã đăng ký):
+`POST /interop/v1/oauth/token`, `application/x-www-form-urlencoded`. Đợt 1: mã `Bearer` sống ngắn, đi trên TLS, không gắn khóa. Từ đợt 2 (khi có đối tác thật, T147–T149): kèm tiêu đề `DPoP` (bằng chứng ký bằng khóa đã đăng ký) và mã gắn khóa:
 
 | Tham số | Giá trị |
 |---|---|
@@ -22,15 +22,15 @@ Thứ tự kiểm và mã lỗi (mỗi bước lỗi ghi một dòng sổ lời 
 2. `kid` có trong `PartnerKey` của `iss`, `status = hieu_luc`, trong hạn → không thì 401 `KEY_UNKNOWN` hay `KEY_REVOKED`.
 3. Chữ ký đúng; `aud` đúng; `exp` chưa qua; `iat` không quá `CLOCK_SKEW_S` trong tương lai → 401 `ASSERTION_INVALID` hay `CLOCK_SKEW`.
 4. `(iss, jti)` chưa có trong `interop_jti` → không thì 401 `ASSERTION_REPLAYED`; có rồi thì ghi.
-5. Bằng chứng DPoP hợp lệ (`htm = POST`, `htu` đúng, `iat` trong biên, `jti` chưa dùng) và ký bằng đúng khóa `kid` → 401 `DPOP_INVALID`.
+5. (Đợt 2) Bằng chứng DPoP hợp lệ (`htm = POST`, `htu` đúng, `iat` trong biên, `jti` chưa dùng) và ký bằng đúng khóa `kid` → 401 `DPOP_INVALID`.
 6. Hồ sơ có phiên bản `hieu_luc`, thỏa thuận còn hạn → 403 `PARTNER_SUSPENDED`, `PARTNER_REVOKED`, `AGREEMENT_EXPIRED`. Ngoại lệ duy nhất: thỏa thuận hết hạn mà `scope` yêu cầu chỉ có `handoff.status.write` và đối tác còn thẻ đã gửi trước giờ hết hạn chưa đóng thì vẫn cấp mã.
 7. `scope` yêu cầu ⊆ phạm vi hồ sơ → 403 `SCOPE_MISSING`.
 
-Trả 200 `{"access_token", "token_type": "DPoP", "expires_in": 600, "scope"}`. Nội dung mã theo data-model.md mục 2.4.
+Trả 200 `{"access_token", "token_type": "Bearer", "expires_in": 600, "scope"}` (đợt 1); từ đợt 2 `"token_type": "DPoP"`. Nội dung mã theo data-model.md mục 2.4.
 
 ## 2. Điểm gọi
 
-Mọi điểm (trừ `/keys`, `/openapi.json`) cần `Authorization: DPoP <mã>` và tiêu đề `DPoP` (bằng chứng có `ath` = băm của mã). Mỗi yêu cầu:
+Mọi điểm (trừ `/keys`, `/openapi.json`) cần `Authorization: Bearer <mã>` (đợt 1); từ đợt 2 cần `Authorization: DPoP <mã>` và tiêu đề `DPoP` (bằng chứng có `ath` = băm của mã). Mỗi yêu cầu:
 kiểm mã và bằng chứng → kiểm sổ đối tác trong bộ nhớ đệm (`PROFILE_OUTDATED` khi mã mang phiên bản cũ hơn bản thu hẹp đang hiệu lực) →
 kiểm phạm vi và vùng → giới hạn tốc độ → luật gửi đối tác chiều kéo (contracts/partner-adapters.md mục 6) → xử lý → ghi sổ lời gọi.
 Một lần từ chối chỉ sinh một bản ghi nhật ký quyết định: kiểm xác thực, phạm vi và vùng trước; trượt thì chỉ ghi `AUTH:TU_CHOI`, không gọi cổng
@@ -65,7 +65,7 @@ Mọi lỗi là `application/problem+json` (data-model.md mục 2.15), kèm tiê
 | `KEY_UNKNOWN` | 401 | Khóa không có trong hồ sơ đối tác |
 | `KEY_REVOKED` | 401 | Khóa đã bị thu hồi |
 | `TOKEN_INVALID`, `TOKEN_EXPIRED` | 401 | Mã truy cập không hợp lệ, hoặc đã hết hạn |
-| `DPOP_INVALID` | 401 | Bằng chứng giữ khóa không hợp lệ |
+| `DPOP_INVALID` | 401 | Bằng chứng giữ khóa không hợp lệ (đợt 2) |
 | `PARTNER_SUSPENDED`, `PARTNER_REVOKED` | 403 | Đối tác đang bị tạm dừng, hoặc đã bị thu hồi |
 | `AGREEMENT_EXPIRED` | 403 | Thỏa thuận chia sẻ dữ liệu đã hết hạn |
 | `PROFILE_OUTDATED` | 401 | Hồ sơ đã đổi, hãy lấy mã mới |

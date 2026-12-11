@@ -25,6 +25,7 @@ sign_cap(report_id, actor) -> SignedDocument
   2. ProposedAction(XUAT_BAO_CAO, audience=ben_ngoai, format=cap) qua POL-006 → CHO_PHEP (vai chi_huy)
   3. key = SigningKey hieu_luc; không có → 409 "chưa có khóa ký đang hiệu lực"
   4. Nếu key.label != that: trạng thái trong bản CAP phải là Exercise (F17 đã dựng theo R5 của F17; nếu không khớp thì từ chối, không sửa)
+     (nhãn `that` chỉ có khi chuỗi chứng thư của khóa kiểm được tới mỏ neo `CUUNAN_INTEROP_TRUST_ANCHORS`; chứng thư tự dựng không có nhãn này)
   5. xml_signed = Signer.sign(SitRep.cap.xml); kiểm ngay bằng verify (mục 4) trước khi lưu
   6. Kiểm lược đồ CAP 1.2 (lược đồ cho phép phần tử xmldsig ở cuối alert)
   7. Lưu SignedDocument; ghi INTEROP:CAP_SIGNED

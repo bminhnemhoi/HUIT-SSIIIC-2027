@@ -97,7 +97,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `scope` | các phạm vi cách nhau bằng khoảng trắng; tập con của `PartnerProfile.scopes` lúc cấp |
 | `profile_version` | phiên bản hồ sơ lúc cấp |
 | `partner_kid` | khóa đã ký lời khẳng định |
-| `cnf.jkt` | bằng `PartnerKey.jkt`; mỗi yêu cầu phải có bằng chứng DPoP ký bằng đúng khóa đó |
+| `cnf.jkt` | đợt 2: bằng `PartnerKey.jkt`; mỗi yêu cầu phải có bằng chứng DPoP ký bằng đúng khóa đó; đợt 1 để trống (mã `Bearer`) |
 
 ### 2.5 `PartnerCallRecord` (một dòng sổ lời gọi)
 
