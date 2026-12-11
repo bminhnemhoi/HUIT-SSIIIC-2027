@@ -13,6 +13,7 @@ sự chạy.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -107,3 +108,12 @@ def test_schema_rejects_broken_cap(schema, s1_center):
     assert naive_sent != good
     assert _errors(schema, no_sender)
     assert _errors(schema, naive_sent)
+
+
+def test_schema_copy_is_unmodified():
+    """Thông báo OASIS cấm sửa lược đồ: tệp phải đúng từng byte với băm ghi trong NOTICE.txt (cũng giữ bởi .gitattributes)."""
+    notice = (XSD.parent / "NOTICE.txt").read_text(encoding="utf-8")
+    recorded = re.search(r"SHA-256: ([0-9a-f]{64})", notice)
+    assert recorded is not None
+    assert hashlib.sha256(XSD.read_bytes()).hexdigest() == recorded.group(1)
+    assert "Copyright OASIS Open 2010 All Rights Reserved" in XSD.read_text(encoding="utf-8")
