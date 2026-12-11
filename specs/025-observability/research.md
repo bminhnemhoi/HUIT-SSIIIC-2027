@@ -125,7 +125,9 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
     gửi. Bộ gửi dùng chung một ngân sách thời gian cho gửi và thử lại. Lỗi kết nối và một số mã HTTP tạm thời có
     thể được thử lại, với backoff có jitter hoặc `Retry-After` trong thời gian còn lại. Chỉ phát thông báo do
     `GuardedExporter` quản lý. Kiểm thử riêng phản hồi 3xx: transport gốc không đi theo chuyển hướng, nhưng bộ gửi
-    coi cả 2xx và 3xx là thành công. Trạng thái `/health` chỉ báo gửi được khi nhận 2xx.
+    coi cả 2xx và 3xx là thành công. Chạy thử ngày 11/12/2026 với bộ nhận HTTP cục bộ trả 307: bộ nhận
+    chỉ thấy một POST vào đường dẫn đã cấu hình, nhưng bộ gửi trả `SUCCESS`. Trạng thái `/health` chỉ báo
+    gửi được khi nhận 2xx.
     Tra ngày 11/12/2026: [logger bộ gửi](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-otlp-proto-http/src/opentelemetry/exporter/otlp/proto/http/trace_exporter/__init__.py),
     [ngân sách thử lại](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-otlp-common/src/opentelemetry/exporter/otlp/common/http.py),
     [transport mặc định](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-http-transport/src/opentelemetry/exporter/http/transport/_urllib3.py).
