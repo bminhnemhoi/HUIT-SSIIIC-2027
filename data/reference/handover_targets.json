@@ -1,0 +1,36 @@
+{
+  "version": "handover-2026.12.11-nhap",
+  "source": "issue #13 mục 6.5 (Chuyển đến đúng nơi); F14 T038. Số của UBND xã là số tổng hợp cho demo.",
+  "approved_by": null,
+  "approved_on": null,
+  "targets": [
+    {
+      "target": "115",
+      "name_vi": "Cấp cứu 115",
+      "call": "115",
+      "hazards": ["cap_cuu_y_te"],
+      "note_vi": "Cấp cứu y tế cần xe hoặc chuyển viện. Ca nhẹ báo trạm y tế xã."
+    },
+    {
+      "target": "114",
+      "name_vi": "Cứu nạn, cứu hộ 114",
+      "call": "114",
+      "hazards": [],
+      "note_vi": "Cháy, sập nhà, cần cứu nạn kỹ thuật. Lược đồ trích xuất chưa có loại này nên chỉ người chọn."
+    },
+    {
+      "target": "113",
+      "name_vi": "Công an 113",
+      "call": "113",
+      "hazards": [],
+      "note_vi": "An ninh. Lược đồ trích xuất chưa có loại này nên chỉ người chọn."
+    },
+    {
+      "target": "UBND_XA",
+      "name_vi": "UBND xã (Mặt trận, Chữ thập đỏ)",
+      "call": "0900000900",
+      "hazards": ["thieu_nhu_yeu_pham"],
+      "note_vi": "Thiếu lương thực, nước. Đối chiếu sổ hộ trước khi chuyển."
+    }
+  ]
+}

@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
@@ -356,6 +356,24 @@ def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDe
 def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
     return center.return_to_queue(incident_id, body.reason, actor)
+
+
+class HandoverIn(BaseModel):
+    target: str = Field(min_length=1, max_length=16)
+    note: str = Field(default="", max_length=500)
+
+
+# Chuyển giao (F14 FR-018, contracts/dispatch-api.md mục GĐ1): gợi ý và ghi lần người bấm "Đã chuyển"; không gọi ra ngoài.
+@app.get("/api/incidents/{incident_id}/handover")
+def handover_card(incident_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Thẻ chuyển giao gợi ý cho bàn trực. Vai khác: 403; bảng chưa có hoặc chưa duyệt: 409."""
+    return center.handover_card(incident_id, actor)
+
+
+@app.post("/api/incidents/{incident_id}/handover")
+def record_handover(incident_id: str, body: HandoverIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Ghi ``HANDOVER`` khi cán bộ đã gọi nơi nhận. Nơi nhận ngoài bảng đã duyệt: 409."""
+    return center.record_handover(incident_id, body.target, actor, body.note)
 
 
 @app.post("/api/incidents/{incident_id}/resolve")
