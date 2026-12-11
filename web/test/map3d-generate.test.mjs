@@ -1,7 +1,7 @@
 // Sinh cảnh 3D theo kiểu khu vực: xác định, trong ngân sách, ghi đúng phần mô phỏng. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { generateScene, hashSeed, MAX_OBJECTS, RADIUS_M } from "@/components/map3d/generate";
+import { generateScene, hashSeed, MAX_OBJECTS, RADIUS_M, TREE_SPACING_M } from "@/components/map3d/generate";
 
 const KINDS = ["dothi_dong", "dancu_thua", "nongthon", "rungnui"];
 const inRadius = (o) => Math.hypot(o.x, o.z) <= RADIUS_M + 1e-6;
@@ -71,6 +71,20 @@ describe("generateScene", () => {
   test("nhà thật quá nhiều vẫn bị cắt theo trần đối tượng", () => {
     const real = Array.from({ length: MAX_OBJECTS + 500 }, (_, i) => ({ x: (i % 60) - 30, z: Math.floor(i / 60) - 30, w: 0.5, d: 0.5, h: 5 }));
     assert.ok(generateScene({ kind: "dothi_dong", seed: 1, real }).objects.length <= MAX_OBJECTS);
+  });
+  test("cây rải theo Poisson-disk: không hai cây nào đứng sát hơn khoảng cách tối thiểu của kiểu", () => {
+    for (const kind of ["rungnui", "dancu_thua"]) {
+      const trees = generateScene({ kind, seed: 13 }).objects.filter((o) => o.type === "cay");
+      for (let i = 0; i < trees.length; i++)
+        for (let j = i + 1; j < trees.length; j++)
+          assert.ok(Math.hypot(trees[i].x - trees[j].x, trees[i].z - trees[j].z) >= TREE_SPACING_M[kind] - 1e-9, `${kind}: ${i}-${j}`);
+    }
+  });
+  test("cây không mọc trong nhà", () => {
+    const s = generateScene({ kind: "dancu_thua", seed: 17 });
+    const houses = s.objects.filter((o) => o.type === "nha_thap");
+    for (const t of s.objects.filter((o) => o.type === "cay"))
+      for (const h of houses) assert.ok(Math.hypot(t.x - h.x, t.z - h.z) >= Math.max(h.w, h.d) / 2, "cây trong nhà");
   });
   test("kiểu không rõ thì ném lỗi, không dựng bừa", () => {
     assert.throws(() => generateScene({ kind: null, seed: 1 }));

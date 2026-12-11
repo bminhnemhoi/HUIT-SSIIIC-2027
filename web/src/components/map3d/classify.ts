@@ -1,6 +1,9 @@
 /**
  * Nhận diện kiểu khu vực cho sa bàn 3D (F40, việc "sa bàn 3D" của #41). Hàm thuần, không phụ thuộc bản đồ hay WebGL.
- * Ngưỡng ở đây là điểm xuất phát, sẽ hiệu chỉnh bằng mẫu thật của tệp nền Đắk Lắk (xem docs thiết kế mục 3).
+ * Ngưỡng tỷ lệ phủ nhà bám theo Local Climate Zones (Stewart & Oke 2012, BAMS 93(12):1879–1900,
+ * doi:10.1175/BAMS-D-11-00019.1): LCZ 9 "sparsely built" phủ 10–20 % là dân cư thưa; từ khoảng 20 % (LCZ 4–6 "open")
+ * chuyển dần sang đô thị, và LCZ 1–3 "compact" (phủ 40 % trở lên) là đô thị đông. Còn phải hiệu chỉnh bằng mẫu thật
+ * của tệp nền Đắk Lắk vì dữ liệu OSM thiếu nhà sẽ kéo tỷ lệ phủ đo được xuống (xem docs thiết kế mục 3).
  */
 export type AreaKind = "dothi_dong" | "dancu_thua" | "nongthon" | "rungnui";
 
@@ -45,12 +48,14 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ramp = (x: number, lo: number, hi: number) => clamp01((x - lo) / (hi - lo));
 
 export function scoreKinds(f: AreaFeatures): Record<AreaKind, number> {
-  const crowded = ramp(f.coverage, 0.12, 0.3);
+  // LCZ: "open" 20–40 %, "compact" từ 40 %; dốc bắt đầu từ 15 % để vùng giáp ranh có độ tin cậy thấp thay vì nhảy bậc.
+  const crowded = ramp(f.coverage, 0.15, 0.4);
   const built = ramp(f.coverage, 0.008, 0.04);
   const open = 1 - ramp(f.coverage, 0.05, 0.15);
   return {
     dothi_dong: 0.6 * crowded + 0.25 * ramp(f.count, 40, 120) + 0.15 * ramp(f.tallShare, 0.02, 0.15),
-    dancu_thua: built * (1 - ramp(f.coverage, 0.06, 0.2)),
+    // LCZ 9 giữ trọn điểm tới 20 % phủ, rồi nhường cho đô thị.
+    dancu_thua: built * (1 - ramp(f.coverage, 0.2, 0.32)),
     nongthon: ramp(f.farmShare, 0.2, 0.6) * (0.6 + 0.4 * open) * open,
     rungnui: (0.7 * ramp(f.forestShare, 0.25, 0.6) + 0.3 * Math.max(ramp(f.slopeDeg, 6, 18), ramp(f.reliefM, 40, 150))) * open,
   };

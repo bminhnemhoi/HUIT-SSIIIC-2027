@@ -27,7 +27,8 @@ describe("classifyArea", () => {
     assert.equal(r.uncertain, true);
   });
   test("vùng giáp ranh hai kiểu thì độ tin cậy thấp", () => {
-    const r = classifyArea({ ...base, coverage: 0.15, count: 80, tallShare: 0.05 });
+    // Giữa LCZ 9 (tới 20 %) và LCZ "open" (20–40 %).
+    const r = classifyArea({ ...base, coverage: 0.27, count: 80, tallShare: 0.05 });
     assert.ok(r.uncertain, `độ tin cậy ${r.confidence} lẽ ra thấp`);
   });
   test("điểm số nằm trong [0, 1] và cùng đầu vào cho cùng kết quả", () => {
@@ -35,6 +36,25 @@ describe("classifyArea", () => {
     const a = classifyArea(f);
     assert.deepEqual(a, classifyArea(f));
     for (const s of Object.values(a.scores)) assert.ok(s >= 0 && s <= 1);
+  });
+  // Ngưỡng theo Local Climate Zones (Stewart & Oke 2012, BAMS 93(12), doi:10.1175/BAMS-D-11-00019.1):
+  // LCZ 9 "sparsely built" có tỷ lệ mặt phủ nhà 10–20 %, nhà cao 3–10 m; LCZ 1 "compact high-rise" 40–60 %, trên 25 m.
+  test("LCZ 9 (nhà thưa, phủ 10–20 %, thấp tầng) là dân cư thưa trên cả khoảng", () => {
+    for (const coverage of [0.1, 0.15, 0.19]) {
+      const r = classifyArea({ ...base, coverage, count: 25, tallShare: 0, heightKnown: 0.5 });
+      assert.equal(r.kind, "dancu_thua", `phủ ${coverage}`);
+    }
+  });
+  test("LCZ 1 (cao tầng dày, phủ 40–60 %) là đô thị đông với độ tin cậy cao", () => {
+    for (const coverage of [0.4, 0.5, 0.6]) {
+      const r = classifyArea({ ...base, coverage, count: 150, tallShare: 0.3, heightKnown: 0.7 });
+      assert.equal(r.kind, "dothi_dong", `phủ ${coverage}`);
+      assert.ok(!r.uncertain, `phủ ${coverage}: độ tin cậy ${r.confidence}`);
+    }
+  });
+  test("LCZ 6 trở lên (phủ trên 20 %, nhà dày) không còn là dân cư thưa", () => {
+    const r = classifyArea({ ...base, coverage: 0.3, count: 120, tallShare: 0.02, heightKnown: 0.5 });
+    assert.equal(r.kind, "dothi_dong");
   });
   test("mỗi kiểu có nhãn tiếng Việt có dấu", () => {
     for (const k of ["dothi_dong", "dancu_thua", "nongthon", "rungnui"]) assert.match(KIND_LABEL_VI[k], /[\p{L}]/u);

@@ -1,4 +1,6 @@
 import type { AreaKind } from "./classify";
+import { poissonDisk } from "./poisson";
+import { mulberry32 } from "./random";
 
 export const RADIUS_M = 200;
 /** Trần số đối tượng mỗi cảnh, để giữ ngân sách khoảng 150 nghìn tam giác khi mỗi hình gộp vài chục tam giác. */
@@ -17,7 +19,8 @@ export type SceneObject = {
   /** `true` khi vị trí hoặc kích thước không lấy từ dữ liệu thật. */
   simulated: boolean;
 };
-export type RealBuilding = { x: number; z: number; w: number; d: number; h?: number };
+/** Nhà thật đã đổi sang mét cục bộ; `rotY` theo quy ước three.js (xoay quanh trục đứng), mặc định 0. */
+export type RealBuilding = { x: number; z: number; w: number; d: number; h?: number; rotY?: number };
 export type Scene = {
   kind: AreaKind;
   objects: SceneObject[];
@@ -37,17 +40,6 @@ export function hashSeed(lat: number, lon: number): number {
   return h >>> 0;
 }
 
-function mulberry32(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 type Recipe = {
   type: ObjectType;
   /** Cạnh ô lưới (m): lớn hơn kích thước tối đa nên đối tượng không đè nhau. */
@@ -55,6 +47,8 @@ type Recipe = {
   /** Xác suất một ô có đối tượng, theo từng vùng bán kính tính từ 0 (lõi) tới 1 (rìa). */
   fill: (r: number) => number;
   size: (rand: () => number, r: number) => { w: number; d: number; h: number };
+  /** Đặt đúng tâm ô, không xoay (ruộng xếp khít); mặc định lệch và xoay ngẫu nhiên. */
+  aligned?: boolean;
 };
 
 const uni = (rand: () => number, lo: number, hi: number) => lo + (hi - lo) * rand();
@@ -66,17 +60,31 @@ const RECIPES: Record<AreaKind, Recipe[]> = {
   ],
   dancu_thua: [
     { type: "nha_thap", cell: 30, fill: () => 0.28, size: (g) => ({ w: uni(g, 8, 13), d: uni(g, 8, 13), h: uni(g, 3.5, 7) }) },
-    { type: "cay", cell: 12, fill: () => 0.4, size: (g) => ({ w: uni(g, 4, 7), d: uni(g, 4, 7), h: uni(g, 5, 11) }) },
   ],
   nongthon: [
-    { type: "thua_ruong", cell: 60, fill: () => 0.85, size: (g) => ({ w: uni(g, 40, 56), d: uni(g, 40, 56), h: 0.3 }) },
+    // Ruộng liền ô như thật, chỉ cách nhau bờ ruộng khoảng 2 m; cùng hướng nên xếp khít thành mảng ghép.
+    { type: "thua_ruong", cell: 44, fill: () => 0.94, size: () => ({ w: 42, d: 42, h: 0.3 }), aligned: true },
     { type: "nha_thap", cell: 70, fill: () => 0.12, size: (g) => ({ w: uni(g, 8, 12), d: uni(g, 8, 12), h: uni(g, 3.5, 6) }) },
-    { type: "cay", cell: 20, fill: () => 0.08, size: (g) => ({ w: uni(g, 4, 7), d: uni(g, 4, 7), h: uni(g, 6, 12) }) },
   ],
-  rungnui: [
-    { type: "cay", cell: 9, fill: (r) => 0.85 - 0.25 * r, size: (g) => ({ w: uni(g, 4, 7), d: uni(g, 4, 7), h: uni(g, 14, 28) }) },
-  ],
+  rungnui: [],
 };
+
+/**
+ * Cây rải bằng Poisson-disk (Bridson 2007) thay cho lưới cộng nhiễu: khoảng cách tối thiểu giữa hai gốc cây theo kiểu,
+ * rồi tỉa thưa theo xác suất giữ lại (`keep`) để ra mật độ của từng kiểu. Tán cây nhỏ hơn khoảng cách nên không chồng nhau.
+ */
+export const TREE_SPACING_M: Record<AreaKind, number> = { dothi_dong: 12, dancu_thua: 10, nongthon: 16, rungnui: 7 };
+
+const TREES: Record<AreaKind, { keep: (r: number) => number; size: (g: () => number) => { w: number; d: number; h: number } }> = {
+  dothi_dong: { keep: () => 0.16, size: (g) => ({ w: uni(g, 4, 6.5), d: uni(g, 4, 6.5), h: uni(g, 6, 10) }) },
+  dancu_thua: { keep: () => 0.5, size: (g) => ({ w: uni(g, 4, 7), d: uni(g, 4, 7), h: uni(g, 5, 11) }) },
+  nongthon: { keep: () => 0.1, size: (g) => ({ w: uni(g, 4, 7), d: uni(g, 4, 7), h: uni(g, 6, 12) }) },
+  // Tán rừng rộng hơn khoảng cách gốc một chút nên khép tán thành mảng xanh liền, như rừng lá rộng thật.
+  rungnui: { keep: (r) => 0.95 - 0.3 * r, size: (g) => ({ w: uni(g, 9, 13), d: uni(g, 9, 13), h: uni(g, 14, 26) }) },
+};
+
+/** Mỗi công thức một dòng ngẫu nhiên riêng, để thêm hay bớt một lớp không xáo trộn các lớp khác. */
+const streamFor = (seed: number, layer: number) => mulberry32((seed + Math.imul(layer + 1, 0x85ebca6b)) >>> 0);
 
 const BUILDINGS: ObjectType[] = ["nha_thap", "cao_oc"];
 
@@ -86,7 +94,6 @@ function simulatedHeight(kind: AreaKind, rand: () => number): number {
 
 export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null; seed: number; real?: RealBuilding[] }): Scene {
   if (kind === null) throw new Error("Chưa biết kiểu khu vực: không dựng cảnh");
-  const rand = mulberry32(seed);
   // Chiều cao nhà thật bị thiếu dùng dòng ngẫu nhiên riêng, để số nhà thật nạp dần không xáo trộn phần cây và ruộng sinh thêm.
   const heightRand = mulberry32(seed ^ 0x9e3779b9);
   const objects: SceneObject[] = [];
@@ -100,13 +107,14 @@ export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null
       w: b.w,
       d: b.d,
       h: b.h ?? simulatedHeight(kind, heightRand),
-      rotY: 0,
+      rotY: b.rotY ?? 0,
       simulated: b.h === undefined,
     }));
   objects.push(...fromReal);
   const taken = fromReal.map((b) => ({ x: b.x, z: b.z, r: Math.max(b.w, b.d) / 2 }));
 
-  for (const recipe of RECIPES[kind]) {
+  RECIPES[kind].forEach((recipe, layer) => {
+    const rand = streamFor(seed, layer);
     const n = Math.ceil((2 * RADIUS_M) / recipe.cell);
     for (let i = 0; i < n && objects.length < MAX_OBJECTS; i++) {
       for (let j = 0; j < n && objects.length < MAX_OBJECTS; j++) {
@@ -118,9 +126,13 @@ export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null
         const roll = rand();
         const size = recipe.size(rand, ring);
         const jitter = (recipe.cell - Math.max(size.w, size.d)) / 2;
-        const x = cx + (rand() - 0.5) * 2 * Math.max(0, jitter);
-        const z = cz + (rand() - 0.5) * 2 * Math.max(0, jitter);
-        const rotY = rand() * Math.PI;
+        let x = cx + (rand() - 0.5) * 2 * Math.max(0, jitter);
+        let z = cz + (rand() - 0.5) * 2 * Math.max(0, jitter);
+        const rotY = recipe.aligned ? 0 : rand() * Math.PI;
+        if (recipe.aligned) {
+          x = cx;
+          z = cz;
+        }
         if (roll >= recipe.fill(ring) || Math.hypot(x, z) > RADIUS_M) continue;
         const isBuilding = BUILDINGS.includes(recipe.type);
         // Nhà không đè nhà, cây không mọc trong nhà; thửa ruộng được phủ dưới nhà nên không kiểm.
@@ -129,6 +141,20 @@ export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null
         objects.push({ type: recipe.type, x, z, ...size, rotY, simulated: true });
       }
     }
+  });
+
+  const trees = TREES[kind];
+  const treeRand = streamFor(seed, 99);
+  for (const p of poissonDisk({ radius: RADIUS_M, minDist: TREE_SPACING_M[kind], rand: treeRand })) {
+    if (objects.length >= MAX_OBJECTS) break;
+    // Luôn rút đủ số ngẫu nhiên cho mỗi điểm, để nhà thật có hay không cũng không đổi thứ tự cây.
+    const roll = treeRand();
+    const size = trees.size(treeRand);
+    const rotY = treeRand() * Math.PI;
+    if (roll >= trees.keep(Math.hypot(p.x, p.z) / RADIUS_M)) continue;
+    const crown = Math.max(size.w, size.d) / 2;
+    if (taken.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < t.r + crown)) continue;
+    objects.push({ type: "cay", x: p.x, z: p.z, ...size, rotY, simulated: true });
   }
 
   const share = (list: SceneObject[]) => list.filter((o) => o.simulated).length / list.length;
