@@ -47,7 +47,8 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   await expect(page.getByLabel("Trạng thái hệ thống")).toContainText(/ONLINE|DEGRADED|OFFLINE/);
   await expect(page.getByRole("region", { name: "Bản đồ sự vụ" })).toBeVisible();
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
-  await expect(page.getByText("Chưa chọn sự vụ")).toBeVisible();
+  // Bàn trực tự mở phiếu của sự vụ đứng đầu hàng đợi (P1 trước), nên luôn có đủ ba vùng.
+  await expect(page.getByRole("complementary", { name: /Phiếu sự vụ/ })).toBeVisible();
   await page.screenshot({ path: "test-results/ban-truc.png" });
 
   // Chọn sự vụ đầu tiên trong HÀNG ĐỢI bằng phím J (không lấy nhầm <option> của ô lọc trạng thái).
@@ -55,7 +56,7 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   await expect(queue.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("j");
   await expect(page.getByRole("heading", { name: "Vì sao mức này" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Nhật ký quyết định/ })).toBeVisible();
+  await expect(page.locator("summary").filter({ hasText: "Nhật ký quyết định" })).toBeVisible();
   await page.screenshot({ path: "test-results/ban-truc-chi-tiet.png" });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -63,11 +64,12 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
 test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn tại", async ({ page }) => {
   const external = await blockExternal(page);
   await page.goto("/gui-yeu-cau");
-  await expect(page.getByRole("heading", { name: "Gửi yêu cầu cứu hộ" })).toBeVisible();
-  await expect(page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
-  await expect(page.getByRole("link", { name: /gọi 112/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bạn cần cứu hộ/ })).toBeVisible();
+  await expect(page.getByLabel("Bạn ở đâu, chuyện gì đang xảy ra?")).toBeVisible();
+  await expect(page.getByRole("link", { name: /gọi 112/i })).toBeVisible();
   // Chỉ đọc: tra cứu một mã không tồn tại, không tạo dữ liệu mới trong kho demo.
-  await page.getByRole("textbox", { name: "Mã theo dõi" }).fill("ZZZZZZ");
+  await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
+  await page.getByRole("textbox", { name: "Mã phiếu" }).fill("ZZZZZZ");
   await page.getByRole("button", { name: "Tra cứu" }).click();
   await expect(page.getByText("Không tìm thấy mã này")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

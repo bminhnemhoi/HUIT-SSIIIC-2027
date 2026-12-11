@@ -268,7 +268,7 @@ function StatusCluster() {
         <SelectTrigger
           size="sm"
           aria-label="Vai trò demo"
-          className="chrome-surface h-9! min-w-0 rounded-full border-0 px-3 text-[0.8125rem] text-ink max-sm:max-w-28"
+          className="chrome-surface h-9! min-w-0 rounded-full border-0 px-3 text-[0.8125rem] text-ink"
         >
           <SelectValue />
         </SelectTrigger>
