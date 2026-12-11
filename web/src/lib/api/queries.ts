@@ -16,7 +16,7 @@ import type {
   LedgerVerify,
   LocationIn,
   MessageIn,
-  MessageOut,
+  TicketReceipt,
   Meta,
   OutboxMessage,
   PlanDecision,
@@ -28,6 +28,8 @@ import type {
   Team,
   TeamUpdateIn,
   TicketStatus,
+  CitizenReplyKind,
+  CitizenReplyOut,
 } from "./types";
 
 export { qk };
@@ -228,7 +230,27 @@ export function useDemoReset() {
 
 export function useSendMessage() {
   return useMutation({
-    mutationFn: (body: MessageIn) => api<MessageOut>("/api/messages", { method: "POST", body }),
+    // F05 T039: cùng một bản nháp luôn mang cùng Idempotency-Key, nên gửi lại sau khi rớt mạng không tạo tin thứ hai.
+    mutationFn: ({ body, idempotencyKey }: { body: MessageIn; idempotencyKey: string }) =>
+      api<TicketReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
+  });
+}
+
+export function useManualCall() {
+  const identity = useIdentity();
+  return useMutation({
+    mutationFn: (body: { text: string; phone: string | null }) =>
+      api<TicketReceipt>("/api/intake/calls", { method: "POST", body, identity }),
+  });
+}
+
+export function useCitizenReply() {
+  return useMutation({
+    mutationFn: ({ code, kind }: { code: string; kind: CitizenReplyKind }) =>
+      api<CitizenReplyOut>(`/api/tickets/${encodeURIComponent(code.trim().toUpperCase())}/reply`, {
+        method: "POST",
+        body: { kind },
+      }),
   });
 }
 

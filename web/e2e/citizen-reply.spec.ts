@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+
+// F16 T019 (AC-F16-04, AC-F16-09): tra mã thật thì thấy hai nút trả lời; bấm thì đọc được câu của máy chủ.
+const API = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+let backendUp = false;
+
+test.beforeAll(async ({ request }) => {
+  try {
+    backendUp = (await request.get(`${API}/health`, { timeout: 3000 })).ok();
+  } catch {
+    backendUp = false;
+  }
+});
+
+test.beforeEach(() => {
+  test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua.`);
+});
+
+test("Tra mã thật, bấm 'Tôi vẫn còn nguy hiểm' thì đọc được câu trả về, không gọi ra Internet", async ({ page, request }) => {
+  const external: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === "data:" || url.protocol === "blob:" || LOCAL_HOSTS.has(url.hostname)) return route.continue();
+    external.push(url.href);
+    return route.abort("blockedbyclient");
+  });
+  const posted = await request.post(`${API}/api/messages`, {
+    data: { text: "Kiểm thử trả lời: nước lên tới mái, 3 người kẹt trên nóc nhà ở thôn 2 xã Hòa Thịnh", channel: "web" },
+  });
+  expect(posted.ok()).toBeTruthy();
+  const { ticket_code: ticket } = (await posted.json()) as { ticket_code: string };
+  expect(ticket).toBeTruthy();
+
+  await page.goto("/gui-yeu-cau");
+  await page.getByRole("textbox", { name: "Mã theo dõi" }).fill(ticket.toLowerCase());
+  await page.getByRole("button", { name: "Tra cứu" }).click();
+  const safe = page.getByRole("button", { name: "Tôi đã an toàn" });
+  const danger = page.getByRole("button", { name: "Tôi vẫn còn nguy hiểm" });
+  await expect(safe).toBeVisible();
+  await expect(danger).toBeVisible();
+  expect((await danger.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await danger.click();
+  await expect(page.getByRole("status")).toContainText(/\S+/);
+
+  // Sự vụ đang xử lý nhận "đã an toàn" thì không bị đóng: máy chủ trả câu hẹn gọi lại.
+  await safe.click();
+  await expect(page.getByRole("status")).toContainText(/gọi lại|Cán bộ/i);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});

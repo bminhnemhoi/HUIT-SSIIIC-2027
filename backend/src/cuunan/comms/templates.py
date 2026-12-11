@@ -14,12 +14,26 @@ from cuunan.domain.models import CitizenMessage
 FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự án]. Khẩn cấp gọi 112.)"
 
 APPROVED_TEMPLATES: dict[str, str] = {
-    "TIEP_NHAN": "Đã nhận yêu cầu cứu hộ của bạn. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
+    # F05 T009 (AC-F05-01): người dân không được đọc tin này như lời hứa cứu hộ.
+    "TIEP_NHAN": "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
     "HOI_VI_TRI": "Mã {ticket}: chưa xác định được vị trí. Vui lòng nhắn thôn/xóm, tên xã và một mốc gần nhà, hoặc gửi ghim vị trí.",
     "DA_GIAO_DOI": "Mã {ticket}: đội cứu hộ đã được phân công, dự kiến tới trong khoảng {eta} phút. Ở nơi cao, giữ pin điện thoại.",
     "DOI_DANG_DEN": "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay.",
     "XAC_NHAN_AN_TOAN": "Mã {ticket}: đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
     "CON_NGUY_HIEM": "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại.",
+}
+
+
+# F16 (data-model.md mục 4): câu trả về trên trang tra cứu sau khi người báo bấm "Tôi đã an toàn" hoặc "Tôi vẫn còn nguy
+# hiểm". Hiện ngay trên trang, không gửi qua kênh, nên không có dòng tin tự động; cùng quy trình duyệt với mẫu ở trên.
+REPLY_ACK: dict[str, str] = {
+    "DA_GHI_AN_TOAN": "Đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
+    "DA_DUA_LAI_HANG_DOI": (
+        "Đã ghi nhận bạn vẫn còn nguy hiểm. Yêu cầu đã được đưa lại vào hàng chờ cứu hộ. Khẩn cấp gọi 112."
+    ),
+    "SE_GOI_LAI": "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
+    "DANG_XU_LY": "Đã ghi nhận. Cán bộ xã đang xử lý yêu cầu của bạn. Khẩn cấp gọi 112.",
+    "DA_AN_TOAN_TRUOC": "Đã ghi nhận bạn an toàn trước đó.",
 }
 
 

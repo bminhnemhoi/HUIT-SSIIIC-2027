@@ -8,10 +8,9 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from dataclasses import asdict
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
@@ -21,19 +20,24 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.schemas import (
     CallbackIn,
+    CallIn,
+    CitizenReplyIn,
+    CitizenReplyOut,
     LocationIn,
     MessageIn,
-    MessageOut,
     PriorityIn,
     ReplayIn,
     TeamUpdateIn,
+    TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.intake.worker import IntakeWorker
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -72,7 +76,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     center = CommandCenter(settings)
     app.state.center = center
+    app.state.ticket_limiter = SlidingWindowLimiter()
     app.state.runner = ReplayRunner(center)
+    intake = IntakeWorker(center)
+    intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     app.state.ticker = ticker = asyncio.create_task(
         _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
     )
@@ -82,7 +89,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ticker.cancel()
         with suppress(asyncio.CancelledError):
             await ticker
+        intake.stop()
         app.state.runner.stop()
+        await intake_task
 
 
 app = FastAPI(
@@ -134,6 +143,7 @@ async def _forbidden(_: Request, exc: PermissionError) -> Response:
 _VI_ERRORS = {
     "missing": "thiếu trường bắt buộc",
     "string_type": "phải là chuỗi ký tự",
+    "extra_forbidden": "không được gửi trường này",
     "enum": "giá trị không thuộc danh sách cho phép",
     "literal_error": "giá trị không thuộc danh sách cho phép",
     "datetime_parsing": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
@@ -240,17 +250,81 @@ def flood_zones(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=MessageOut, status_code=201)
-def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
-    r = center.ingest(
-        body.text, body.channel, body.received_at, sender_kind=body.sender_kind, phone=body.phone
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
+def post_message(
+    body: MessageIn,
+    center: CenterDep,
+    idempotency_key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=8,
+            max_length=128,
+            description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
+        ),
+    ] = None,
+) -> TicketReceiptOut:
+    receipt = center.accept(
+        body.text,
+        enums.Channel.WEB,
+        sender_kind=body.sender_kind,
+        phone=body.phone,
+        reported_location=body.location.to_reported() if body.location else None,
+        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
-    return MessageOut(**asdict(r))
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+
+
+@app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)
+def post_call(body: CallIn, center: CenterDep, actor: ActorDep) -> TicketReceiptOut:
+    """Cán bộ trực nhập tay một cuộc gọi vào cổng tiếp nhận (F05 T041); chỉ vai ``truc_xa``."""
+    receipt = center.accept_call(body.text, body.phone, actor)
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.HOTLINE, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+
+
+TICKET_NOT_FOUND_VI = "Không tìm thấy mã này"
+
+
+def _guard_ticket_probe(request: Request, code: str) -> str:
+    """Chặn dò mã phiếu (AC-F16-24): tra và trả lời dùng chung một giới hạn theo địa chỉ người gọi."""
+    host = request.client.host if request.client else "unknown"
+    if not request.app.state.ticket_limiter.allow(host, code.strip().upper()):
+        raise HTTPException(429, LIMIT_MESSAGE_VI)
+    return host
+
+
+def _forgive_ticket(request: Request, host: str, code: str) -> None:
+    request.app.state.ticket_limiter.forgive(host, code.strip().upper())
 
 
 @app.get("/api/tickets/{code}")
-def ticket(code: str, center: CenterDep) -> dict[str, Any]:
-    return center.ticket_status(code)
+def ticket(code: str, request: Request, center: CenterDep) -> dict[str, Any]:
+    """Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07)."""
+    host = _guard_ticket_probe(request, code)
+    try:
+        result = center.ticket_status(code)
+        _forgive_ticket(request, host, code)  # mã thật không tính vào ngưỡng dò
+        return result
+    except NotFoundError:
+        raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
+
+
+@app.post("/api/tickets/{code}/reply")
+def ticket_reply(code: str, body: CitizenReplyIn, request: Request, center: CenterDep) -> CitizenReplyOut:
+    """Người giữ mã phiếu báo "đã an toàn" hoặc "vẫn còn nguy hiểm" (F16, contracts/ticket-http.md mục 2).
+
+    Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
+    """
+    host = _guard_ticket_probe(request, code)
+    try:
+        out = CitizenReplyOut(**center.citizen_reply(code, body.kind))
+        _forgive_ticket(request, host, code)
+        return out
+    except NotFoundError:
+        raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
 
 
 # ------------------------------------------------------------------ bàn trực xã

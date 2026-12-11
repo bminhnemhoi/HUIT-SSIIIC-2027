@@ -1,11 +1,11 @@
 "use client";
 
 import { cn } from "cn";
-import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
-import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { MessageOut, SenderKind } from "@/lib/api/types";
+import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
+import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -31,26 +31,100 @@ export function CitizenPortal() {
   );
 }
 
+const DRAFT_KEY = "ban-truc.citizen-draft";
+interface Draft {
+  key: string;
+  text: string;
+  phone: string;
+  who: string;
+}
+
 function RequestForm() {
   const send = useSendMessage();
   const [text, setText] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
-  const [done, setDone] = useState<MessageOut | null>(null);
+  // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
+  const draftKey = useRef<string>("");
+  const loaded = useRef(false);
+  // Đọc sessionStorage chỉ làm được sau khi gắn vào trình duyệt (tránh lệch khi dựng trước ở máy chủ).
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      const d = raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+      if (d && typeof d.key === "string" && d.key) {
+        draftKey.current = d.key;
+        setText(String(d.text ?? "").slice(0, 2000));
+        setPhone(String(d.phone ?? "").slice(0, 20));
+        if (WHO.some((w) => w.value === d.who)) setWho(d.who as SenderKind);
+      }
+    } catch {
+      /* chế độ riêng tư: bỏ qua bản nháp */
+    }
+    if (!draftKey.current) draftKey.current = crypto.randomUUID();
+    loaded.current = true;
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      if (text || phone) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ key: draftKey.current, text, phone, who }));
+      else window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+  }, [text, phone, who]);
+  const [done, setDone] = useState<TicketReceipt | null>(null);
+  const [place, setPlace] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
+  const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
+
+  // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
+  const locate = () => {
+    if (!("geolocation" in navigator)) {
+      setPlaceState("denied");
+      return;
+    }
+    setPlaceState("wait");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy_m: Math.round(pos.coords.accuracy) });
+        setPlaceState("ok");
+      },
+      () => {
+        setPlace(null);
+        setPlaceState("denied");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, received_at: null },
-      { onSuccess: (r) => setDone(r) },
+      {
+        body: { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, ...(place ? { location: place } : {}) },
+        idempotencyKey: draftKey.current,
+      },
+      {
+        onSuccess: (r) => {
+          setDone(r);
+          draftKey.current = crypto.randomUUID();
+          try {
+            window.sessionStorage.removeItem(DRAFT_KEY);
+          } catch {
+            /* bỏ qua */
+          }
+        },
+      },
     );
   };
 
   if (done) {
     return (
       <section aria-live="polite" className="space-y-4 rounded-md border-2 border-ink bg-panel px-5 py-5">
-        <h1 className="text-xl font-semibold">Đã ghi nhận yêu cầu</h1>
+        <h1 className="text-xl font-semibold">Đã ghi nhận, chưa phải xác nhận cứu hộ</h1>
         {done.ticket_code ? (
           <div>
             <p className="text-[0.9375rem] text-ink-soft">Mã theo dõi của bạn</p>
@@ -58,17 +132,14 @@ function RequestForm() {
             <p className="mt-1 text-[0.9375rem] text-ink-soft">Ghi lại mã này để tra cứu trạng thái ở dưới.</p>
           </div>
         ) : null}
-        <p className="rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] font-semibold text-review-ink">
-          Đây CHƯA phải xác nhận cứu hộ.
+        <p className="text-[0.9375rem] text-ink-soft">
+          Tin tự động. <a href="tel:112" className="font-semibold underline">Khẩn cấp gọi 112</a>.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[1.0625rem]">
           <li>Giữ máy, cán bộ xã có thể gọi lại.</li>
           <li>Lên chỗ cao, giữ pin điện thoại.</li>
           <li>Tình huống thay đổi thì gửi thêm tin.</li>
         </ul>
-        {done.merged && (
-          <p className="text-[0.9375rem] text-ink-soft">Yêu cầu của bạn được gộp với một yêu cầu khác cùng nơi, dùng chung mã theo dõi.</p>
-        )}
         <button
           type="button"
           onClick={() => {
@@ -111,6 +182,23 @@ function RequestForm() {
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
             className="w-full rounded-md border-2 border-input bg-panel px-3 py-2.5 text-[1.0625rem] leading-relaxed text-ink placeholder:text-ink-soft/80 focus-visible:border-ring"
           />
+        </div>
+
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={locate}
+            disabled={placeState === "wait"}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-ink bg-panel px-3 text-[1.0625rem] font-semibold hover:bg-secondary disabled:opacity-60"
+          >
+            {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
+            Gửi vị trí của tôi
+          </button>
+          <p aria-live="polite" className="text-[0.9375rem] text-ink-soft">
+            {placeState === "ok" && place ? `Đã lấy vị trí, độ chính xác khoảng ${place.accuracy_m} m. Vị trí này chỉ để cán bộ tìm đúng nơi.` : null}
+            {placeState === "denied" ? "Không lấy được vị trí. Bạn vẫn gửi được: hãy ghi thôn, xã và một mốc gần nhà trong ô trên." : null}
+            {placeState === "idle" || placeState === "wait" ? "Không bắt buộc. Nếu không gửi vị trí, hãy ghi thôn, xã và một mốc gần nhà." : null}
+          </p>
         </div>
 
         <fieldset className="space-y-2">
@@ -161,8 +249,16 @@ function RequestForm() {
             <p>
               {send.error instanceof ApiError && send.error.status === 422
                 ? "Nội dung chưa hợp lệ, hãy viết rõ hơn."
-                : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
+                : "Không kết nối được hệ thống. Nội dung của bạn vẫn còn. Hãy gọi 112 nếu khẩn cấp."}
             </p>
+            {!(send.error instanceof ApiError && send.error.status === 422) && (
+              <button
+                type="submit"
+                className="mt-2 h-12 w-full rounded-md border-2 border-p1-ink bg-panel font-semibold"
+              >
+                Gửi lại
+              </button>
+            )}
           </div>
         )}
 
@@ -181,11 +277,16 @@ function RequestForm() {
 
 function TicketLookup() {
   const lookup = useTicketLookup();
+  const reply = useCitizenReply();
   const [code, setCode] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (code.trim().length < 4) return;
+    reply.reset();
     lookup.mutate(code);
+  };
+  const answer = (kind: CitizenReplyKind) => {
+    if (lookup.data) reply.mutate({ code: lookup.data.ticket_code, kind });
   };
   const notFound = lookup.error instanceof ApiError && lookup.error.status === 404;
   return (
@@ -223,6 +324,34 @@ function TicketLookup() {
             <p className="font-mono text-[0.9375rem] text-ink-soft">{lookup.data.ticket_code}</p>
             <p className="text-xl font-semibold">{lookup.data.status_vi}</p>
             <p className="text-[0.9375rem] text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => answer("an_toan")}
+                disabled={reply.isPending}
+                className="min-h-12 rounded-md border-2 border-ink bg-panel px-3 text-[1.0625rem] font-semibold hover:bg-secondary disabled:opacity-60"
+              >
+                Tôi đã an toàn
+              </button>
+              <button
+                type="button"
+                onClick={() => answer("con_nguy_hiem")}
+                disabled={reply.isPending}
+                className="min-h-12 rounded-md border-2 border-p1 bg-p1-soft px-3 text-[1.0625rem] font-semibold text-p1-ink hover:opacity-90 disabled:opacity-60"
+              >
+                Tôi vẫn còn nguy hiểm
+              </button>
+            </div>
+            {reply.data && (
+              <p role="status" className="mt-3 rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] text-review-ink">
+                {reply.data.message_vi}
+              </p>
+            )}
+            {reply.error && (
+              <p role="alert" className="mt-3 rounded-md border-2 border-p1 bg-p1-soft px-3 py-2 text-[1.0625rem] text-p1-ink">
+                Không gửi được câu trả lời. Hãy gọi 112 nếu khẩn cấp.
+              </p>
+            )}
           </div>
         )}
         {lookup.error && (

@@ -8,8 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.domain.enums import Channel
 from cuunan.geo import pluscode
 from cuunan.reports import CAP_NS
+from tests.intake_helpers import post_incident, wait_for_incident
 from tests.test_center_flow import MSG_A
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
@@ -37,10 +39,12 @@ def test_post_message_and_ticket(client):
     r = client.post("/api/messages", json={"text": MSG_A, "channel": "web"})
     assert r.status_code == 201
     body = r.json()
-    assert body["priority"] == "P1"
     t = client.get(f"/api/tickets/{body['ticket_code']}").json()
     assert t["status_vi"]
-    assert "0900000123" not in client.get(f"/api/incidents/{body['incident_id']}").text
+    iid = wait_for_incident(client, body["ticket_code"])
+    response = client.get(f"/api/incidents/{iid}")
+    assert response.json()["priority"] == "P1"
+    assert "0900000123" not in response.text
 
 
 def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
@@ -53,7 +57,8 @@ def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
     assert stored
     assert all("[SĐT]" in t and "000123" not in t and "\u200b" not in t for t in stored)
     assert {"0900000123", "0900000124"} <= set(center.vault._data.values())
-    detail = client.get(f"/api/incidents/{r.json()['incident_id']}").text
+    iid = wait_for_incident(client, r.json()["ticket_code"])
+    detail = client.get(f"/api/incidents/{iid}").text
     ledger = client.get("/api/ledger").text
     for body in (detail, ledger):
         assert "000123" not in body
@@ -61,7 +66,7 @@ def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
 
 
 def test_actions_need_identity_and_role(client):
-    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = post_incident(client, MSG_A)["incident_id"]
     assert client.post(f"/api/incidents/{iid}/callback", json={"result": "xac_nhan"}).status_code == 401
     assert client.post("/api/dispatch/propose").status_code == 401
     plan = client.post("/api/dispatch/propose", headers=TRUC).json()
@@ -75,7 +80,7 @@ def test_actions_need_identity_and_role(client):
 
 
 def test_team_status_requires_team_lead_or_commander(client):
-    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = post_incident(client, MSG_A)["incident_id"]
     plan = client.post("/api/dispatch/propose", headers=TRUC).json()
     client.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
     team_id = client.get(f"/api/incidents/{iid}").json()["assigned_team_id"]
@@ -85,7 +90,7 @@ def test_team_status_requires_team_lead_or_commander(client):
 
 
 def test_reports_and_ledger(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     s = client.get("/api/reports/sitrep").json()
     assert s["numbers"]["by_priority"]["P1"] == 1
     assert "BÁO CÁO NHANH" in s["text_vi"]
@@ -99,7 +104,7 @@ def test_reports_and_ledger(client):
 @pytest.mark.parametrize("path", ["/api/reports/cap", "/api/reports/cap.xml"])
 def test_cap_export_is_for_the_commander_only(client, path):
     """Hợp đồng C3: có danh tính, chỉ người chỉ huy, qua POL-006, ghi nhật ký. Đường cũ .xml chặn y hệt."""
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     assert client.get(path).status_code == 401
     for who in (TRUC, DOI):
         r = client.get(path, headers=who)
@@ -126,7 +131,7 @@ def test_flood_zones_and_clock(client):
 
 
 def test_incident_detail_marks_illustrative_flood_evidence(client):
-    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = post_incident(client, MSG_A)["incident_id"]
     d = client.get(f"/api/incidents/{iid}").json()
     zone = [e for e in d["evidence"] if e["type"] == "vung_ngap"]
     assert zone, "MSG_A nằm trong vùng ngập tổng hợp của conftest"
@@ -215,10 +220,9 @@ def test_background_tick_raises_p1_overdue_alert_without_replay(settings, monkey
     """I4 chạy định kỳ trong API (lifespan), không chỉ khi trình phát lại gọi tick()."""
     fast = settings.model_copy(update={"tick_interval_s": 0.05})
     monkeypatch.setattr(api, "get_settings", lambda: fast)
-    two_hours_ago = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    two_hours_ago = datetime.now(UTC) - timedelta(hours=2)
     with TestClient(api.app) as c:
-        posted = c.post("/api/messages", json={"text": MSG_A, "received_at": two_hours_ago})
-        iid = posted.json()["incident_id"]
+        iid = c.app.state.center.ingest(MSG_A, Channel.WEB, received_at=two_hours_ago).incident_id
         actions: list[str] = []
         deadline = time.monotonic() + 10
         while "ALERT:P1_QUA_HAN" not in actions and time.monotonic() < deadline:
@@ -250,7 +254,8 @@ STORE_READS = [
 def test_store_reads_wait_for_a_writer_holding_the_lock(client):
     posted = client.post("/api/messages", json={"text": MSG_A}).json()
     client.post("/api/dispatch/propose", headers=TRUC)
-    paths = [p.format(iid=posted["incident_id"], code=posted["ticket_code"]) for p in STORE_READS]
+    iid = wait_for_incident(client, posted["ticket_code"])
+    paths = [p.format(iid=iid, code=posted["ticket_code"]) for p in STORE_READS]
     lock = api.app.state.center.store.lock
     held, release = threading.Event(), threading.Event()
 
@@ -295,11 +300,11 @@ def test_blank_message_is_rejected_with_a_vietnamese_reason(client, text):
     assert not client.get("/api/incidents").json()
 
 
-def test_received_at_without_timezone_is_a_422_not_a_crash(client):
+def test_public_server_time_cannot_be_overridden(client):
     r = client.post("/api/messages", json={"text": MSG_A, "received_at": "2025-11-19T21:00:00"})
     assert r.status_code == 422
     body = json.dumps(r.json(), ensure_ascii=False)
-    assert "múi giờ" in body
+    assert "không được gửi trường này" in body
     assert "0900000123" not in body  # không lặp lại nội dung tin (có SĐT) trong lỗi
 
 
@@ -313,7 +318,7 @@ def test_internal_validation_error_does_not_echo_the_message(client, monkeypatch
     def boom(*_a, **_k):
         _Strict.model_validate({"n": "SĐT 0900000123"})
 
-    monkeypatch.setattr(type(client.app.state.center), "ingest", boom)
+    monkeypatch.setattr(type(client.app.state.center), "accept", boom)
     r = client.post("/api/messages", json={"text": MSG_A})
     assert r.status_code == 422
     assert "0900000123" not in r.text
@@ -327,18 +332,14 @@ def test_incident_view_has_precision_and_plus_code(client):
     đồ 50 m, ghim 30 m; tâm xã là cỡ cả xã, ≥ 3 km), và tâm xã không có Plus Code (mã 10 ký tự sẽ giả vờ chính xác tới
     15 m). Khóa mới ``precise`` (cộng thêm): đúng khi tọa độ là một điểm thật (``toa_do``) có bán kính ≤ 100 m.
     """
-    link = client.post(
-        "/api/messages", json={"text": "cuu voi https://maps.google.com/?q=12.889,109.257"}
-    ).json()
+    link = post_incident(client, "cuu voi https://maps.google.com/?q=12.889,109.257")
     loc = client.get(f"/api/incidents/{link['incident_id']}").json()["location"]
     assert loc["resolution"] == "toa_do"
     assert loc["precise"] is True
     assert 0 < loc["uncertainty_m"] <= 100
     assert loc["plus_code"] == pluscode.encode(12.889, 109.257)
 
-    house = client.post(
-        "/api/messages", json={"text": "nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai"}
-    ).json()
+    house = post_incident(client, "nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai")
     row = next(r for r in client.get("/api/incidents").json() if r["incident_id"] == house["incident_id"])
     loc = row["location"]
     assert loc["resolution"] == "so_nha"
@@ -354,6 +355,96 @@ def test_incident_view_has_precision_and_plus_code(client):
     assert loc["uncertainty_m"] <= 100
     assert loc["plus_code"] == pluscode.encode(12.8896, 109.257)
 
-    unknown = client.post("/api/messages", json={"text": "cuu voi nuoc len nhanh qua"}).json()
+    unknown = post_incident(client, "cuu voi nuoc len nhanh qua")
     loc = client.get(f"/api/incidents/{unknown['incident_id']}").json()["location"]
     assert (loc["lat"], loc["uncertainty_m"], loc["precise"], loc["plus_code"]) == (None, None, False, None)
+
+
+# ------------------------------------------------------------------ F05 GĐ0: thời gian trả mã phiếu, tin lặp
+def test_ticket_p95_under_5s_offline(client, settings):
+    """AC-F05-01 phần thời gian (F05 T007, khóa hành vi): 20 lần gửi, OFFLINE, bộ quy tắc, p95 ≤ 5 giây."""
+    assert settings.mode.value == "OFFLINE"
+    assert settings.llm_provider.value == "none"
+    durations = []
+    for i in range(20):
+        t0 = time.perf_counter()
+        r = client.post("/api/messages", json={"text": f"{MSG_A} (lần {i})", "channel": "web"})
+        durations.append(time.perf_counter() - t0)
+        assert r.status_code == 201
+        assert len(r.json()["ticket_code"]) == 6
+    p95 = sorted(durations)[18]  # 19/20 lần nhanh hơn hoặc bằng
+    assert p95 <= 5.0, f"p95 = {p95:.3f} s"
+
+
+def test_idempotency_header_returns_first_result(client):
+    """AC-F05-02 qua HTTP (F05 T011): cùng ``Idempotency-Key`` → 201 với đúng thân trả lời của lần đầu."""
+    h = {"Idempotency-Key": "web-form-2f9c1a77"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    again = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    assert first.status_code == again.status_code == 201
+    assert again.json() == first.json()
+    assert len(client.get("/api/ledger", headers=CHI_HUY).json()) >= 1
+    short = client.post(
+        "/api/messages", json={"text": MSG_A, "channel": "web"}, headers={"Idempotency-Key": "abc"}
+    )
+    assert short.status_code == 422  # 8–128 ký tự (contracts/intake-http.md)
+
+
+def test_idempotency_header_other_body_is_new_message(client):
+    """Điểm công khai: trùng ``Idempotency-Key`` mà khác nội dung → tin mới, không lộ mã phiếu của người gửi trước."""
+    h = {"Idempotency-Key": "web-form-shared-key"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h).json()
+    other = client.post(
+        "/api/messages",
+        json={"text": "Nhà tôi ở thôn 3 xã Hòa Thịnh ngập tới cổ, 2 người già", "channel": "web"},
+        headers=h,
+    ).json()
+    assert other["ticket_code"] != first["ticket_code"]
+
+
+def test_http_key_does_not_collide_with_adapter_key(client):
+    """Khóa gửi qua HTTP nằm ở vùng tên riêng: không trùng được ``update_id`` mà bộ nối Zalo đưa vào cổng."""
+    center = client.app.state.center
+    via_adapter = center.ingest(MSG_A, Channel.WEB, idempotency_key="1234567890")
+    via_http = client.post(
+        "/api/messages", json={"text": MSG_A}, headers={"Idempotency-Key": "1234567890"}
+    ).json()
+    assert via_http["ticket_code"] != via_adapter.ticket_code
+
+
+# --- F16 GĐ0: tra cứu và trả lời theo mã phiếu (hợp đồng contracts/ticket-http.md) --------------------------------
+
+
+def test_ticket_reply_has_only_public_fields(client):
+    """AC-F16-03 (khóa hành vi): câu trả lời tra cứu chỉ có ba trường công khai."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    body = client.get(f"/api/tickets/{code}").json()
+    assert set(body) == {"ticket_code", "status_vi", "updated_at"}
+    for leak in ("contact_ref", "priority", "location", "team", "text", "incident_id"):
+        assert leak not in body
+
+
+def test_ticket_lookup_normalises_and_404_vi(client):
+    """AC-F16-07: mã viết thường có khoảng trắng vẫn ra đúng sự vụ; mã không có trả câu tiếng Việt."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    r = client.get(f"/api/tickets/%20{code.lower()}%20")
+    assert r.status_code == 200
+    assert r.json()["ticket_code"] == code
+    miss = client.get("/api/tickets/ZZZZZZ")
+    assert miss.status_code == 404
+    assert miss.json() == {"detail": "Không tìm thấy mã này"}
+
+
+def test_reply_endpoint_contract(client):
+    """Điểm trả lời: 200 đúng bốn trường, 404 câu tiếng Việt, 422 khi kind lạ, không cần header danh tính."""
+    code = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["ticket_code"]
+    wait_for_incident(client, code)
+    ok = client.post(f"/api/tickets/{code}/reply", json={"kind": "con_nguy_hiem"})
+    assert ok.status_code == 200
+    assert set(ok.json()) == {"ticket_code", "status_vi", "message_vi", "closed"}
+    assert ok.json()["closed"] is False
+    miss = client.post("/api/tickets/ZZZZZZ/reply", json={"kind": "an_toan"})
+    assert miss.status_code == 404
+    assert miss.json() == {"detail": "Không tìm thấy mã này"}
+    assert client.post(f"/api/tickets/{code}/reply", json={"kind": "xoa_het"}).status_code == 422
+    assert client.post(f"/api/tickets/{code}/reply", json={"kind": "an_toan", "extra": 1}).status_code == 422

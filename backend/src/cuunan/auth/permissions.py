@@ -49,6 +49,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        # Cán bộ trực nhập cuộc gọi vào cổng tiếp nhận (F05 T041, AC-F05-20).
+        Permission("intake.call", (Role.TRUC_XA,), "nhập cuộc gọi", "F05"),
     )
 }
 

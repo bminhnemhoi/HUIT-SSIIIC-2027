@@ -23,6 +23,7 @@ from cuunan.extraction import ExtractionService, JsonCache
 from cuunan.extraction import llm as llm_mod
 from cuunan.service import CommandCenter
 from cuunan.service import center as center_mod
+from tests.intake_helpers import wait_for_incident
 from tests.test_extraction_service import FIELDS, RESOLVER, FakeLlm, _msg
 
 LOGGER = "cuunan.extraction.llm"
@@ -305,11 +306,8 @@ def test_post_message_survives_unwritable_cache(settings, tmp_path, monkeypatch,
         first = client.post("/api/messages", json={"text": text, "channel": "web"})
         second = client.post("/api/messages", json={"text": text, "channel": "web"})
         assert (first.status_code, second.status_code) == (201, 201), (first.text, second.text)
-        sources = [
-            r["source"]
-            for body in (first.json(), second.json())
-            for r in client.get(f"/api/incidents/{body['incident_id']}").json()["requests"]
-        ]
+        ids = [wait_for_incident(client, response.json()["ticket_code"]) for response in (first, second)]
+        sources = [r["source"] for iid in ids for r in client.get(f"/api/incidents/{iid}").json()["requests"]]
     assert ResultSource.LIVE.value in sources
     assert sources[-1] == ResultSource.CACHED.value  # lần sau lấy từ bộ nhớ
     assert fake.calls == 1

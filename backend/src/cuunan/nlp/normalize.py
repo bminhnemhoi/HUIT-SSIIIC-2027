@@ -7,6 +7,7 @@ câu. Mọi so khớp quy tắc làm trên dạng "gấp" (folded): chữ thư�
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -233,9 +234,9 @@ def looks_like_phone(raw: str) -> bool:
     return 9 <= len(canonical_phone(raw)) <= 15
 
 
-def phone_hash(phone: str) -> str:
-    """Băm SĐT để gộp trùng mà không lưu số thô ở các bước AI."""
-    return hashlib.sha256(canonical_phone(phone).encode()).hexdigest()[:16]
+def phone_hash(phone: str, key: bytes) -> str:
+    """Tạo mã tham chiếu có khóa cho số liên lạc đã chuẩn hóa."""
+    return hmac.digest(key, canonical_phone(phone).encode(), "sha256").hex()[:32]
 
 
 class PiiVault:
@@ -245,11 +246,12 @@ class PiiVault:
     được giao mới tra ra số thật qua ``reveal()`` (có ghi nhật ký ở tầng API).
     """
 
-    def __init__(self, salt: bytes | None = None) -> None:
+    def __init__(self, salt: bytes | None = None, *, contact_key: bytes | None = None) -> None:
         self._data: dict[str, str] = {}
         self._lock = threading.Lock()
         # Muối của băm vị trí (F02 D7): của nơi triển khai (CUUNAN_LEDGER_SALT) hoặc ngẫu nhiên cho phiên này.
         self._salt = salt or secrets.token_bytes(16)
+        self._contact_key = contact_key or secrets.token_bytes(32)
 
     def location_hash(self, lat: float, lon: float) -> str:
         """Băm có muối của một tọa độ, cho nhật ký thay tọa độ thô (AC-F02-10).
@@ -260,7 +262,7 @@ class PiiVault:
         return hashlib.sha256(self._salt + point).hexdigest()[:16]
 
     def store(self, phone: str) -> str:
-        ref = f"pii://contact/{phone_hash(phone)}"
+        ref = f"pii://contact/{phone_hash(phone, self._contact_key)}"
         with self._lock:
             self._data[ref] = canonical_phone(phone)
         return ref

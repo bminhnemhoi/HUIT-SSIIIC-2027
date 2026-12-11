@@ -35,7 +35,7 @@ def client(settings, monkeypatch) -> Iterator[TestClient]:
 
 
 def _post(text: str, client: TestClient) -> str:
-    return client.post("/api/messages", json={"text": text, "channel": "zalo"}).json()["incident_id"]
+    return client.app.state.center.ingest(text, Channel.ZALO).incident_id
 
 
 def _ledger(client: TestClient) -> list[dict[str, Any]]:
