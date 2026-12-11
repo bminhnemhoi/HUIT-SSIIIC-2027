@@ -20,12 +20,17 @@ from importlib import metadata
 from pathlib import Path
 
 FORBIDDEN = re.compile(
-    r"\b(A?GPL|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|BSL-1|Business Source|Elastic|"
+    r"\b(A?GPL|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|Business Source|Elastic|"
     r"RSAL|Commons Clause|NonCommercial|Non-Commercial|NC|ND)\b",
     re.IGNORECASE,
 )
-NEEDS_REVIEW = re.compile(
-    r"\b(LGPL|Lesser General Public|MPL|Mozilla Public|EPL|Eclipse Public)\b",
+# Các mã và tên giấy phép dễ dãi thường gặp trong SPDX và metadata gói.
+PERMISSIVE = re.compile(
+    r"(?:MIT(?: License)?|BSD(?:-[234]-Clause(?:-[A-Za-z-]+)?| License)?|"
+    r"Apache(?:-2\.0| Software License| License(?:,? Version 2\.0)?)|"
+    r"ISC(?: License(?: \(ISCL\))?)?|BSL-1\.0|Boost Software License(?: 1\.0)?|"
+    r"0BSD|CC0-1\.0|Unlicense|The Unlicense \(Unlicense\)|PSF-2\.0|"
+    r"Python Software Foundation License|Python-2\.0|Zlib|BlueOak-1\.0\.0)",
     re.IGNORECASE,
 )
 # Ngoại lệ đã duyệt: tên gói → lý do (ghi cả vào docs/KHAI-BAO-SU-DUNG-AI.md)
@@ -39,12 +44,11 @@ def classify(expr: str) -> str:
     branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"), flags=re.IGNORECASE)
     verdicts = []
     for b in branches:
-        if FORBIDDEN.search(b) and not NEEDS_REVIEW.search(b):
+        if FORBIDDEN.search(b):
             verdicts.append("forbidden")
-        elif NEEDS_REVIEW.search(b):
-            verdicts.append("review")
         else:
-            verdicts.append("ok")
+            terms = re.split(r"\s+AND\s+", b, flags=re.IGNORECASE)
+            verdicts.append("ok" if all(PERMISSIVE.fullmatch(t.strip(" ()")) for t in terms) else "review")
     for v in ("ok", "review"):
         if v in verdicts:
             return v

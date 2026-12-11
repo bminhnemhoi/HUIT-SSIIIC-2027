@@ -87,6 +87,108 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  eval:
+    name: đánh giá trích xuất (quy tắc)
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: '1'
+      PROMPTFOO_DISABLE_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Xác định phạm vi đánh giá
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=true
+          if [[ -n "$BASE_SHA" ]]; then
+            if git diff --quiet "$BASE_SHA"...HEAD -- backend/src/cuunan/extraction/ eval/; then
+              changed=false
+            else
+              status=$?
+              if (( status != 1 )); then exit "$status"; fi
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [[ "$changed" == false ]]; then
+            echo "Bỏ qua đánh giá vì không đổi mã trích xuất hoặc bộ ca."
+          fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v5
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          node-version: 24
+      - name: Chạy bộ ca đánh giá
+        if: steps.scope.outputs.changed == 'true'
+        run: |
+          uv sync --frozen --project backend
+          export PROMPTFOO_PYTHON="$PWD/backend/.venv/bin/python"
+          npx --yes promptfoo@0.127.0 eval --no-cache --no-table -c eval/promptfooconfig.ci.yaml -o eval-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.changed == 'true'
+        with:
+          name: eval-ci
+          path: eval-ci.json
+
+  pilot-db:
+    name: lược đồ CSDL thí điểm (PostGIS và pgvector)
+    runs-on: ubuntu-latest
+    env:
+      PILOT_CONTAINER: cuunan-pilot-test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Chuẩn bị psql
+        run: |
+          if ! command -v psql > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Khởi động CSDL tạm
+        shell: bash
+        run: |
+          docker build -t cuunan-pilot-test infra/db
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD
+          docker run --detach --rm --name "$PILOT_CONTAINER" \
+            --publish 127.0.0.1::5432 --env POSTGRES_PASSWORD \
+            --env POSTGRES_DB=cuunan_test --env POSTGRES_USER=cuunan_test cuunan-pilot-test
+          endpoint="$(docker port "$PILOT_CONTAINER" 5432/tcp)"
+          port="${endpoint##*:}"
+          for attempt in {1..30}; do
+            if PGPASSWORD="$POSTGRES_PASSWORD" psql -X -w -h 127.0.0.1 -p "$port" \
+              -U cuunan_test -d cuunan_test -c 'SELECT 1' >/dev/null 2>&1; then
+              echo "CUUNAN_TEST_DB_URL=postgresql://cuunan_test:$POSTGRES_PASSWORD@127.0.0.1:$port/cuunan_test" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "CSDL thử nghiệm chưa nhận kết nối sau 60 giây."
+          exit 1
+      - name: Nạp và kiểm lược đồ thật
+        working-directory: backend
+        run: |
+          : "${CUUNAN_TEST_DB_URL:?CSDL thử nghiệm chưa sẵn sàng}"
+          uv sync --frozen
+          uv run pytest -q tests/test_f27_pilot_db.py
+      - name: Dừng CSDL tạm
+        if: always()
+        run: |
+          if docker container inspect "$PILOT_CONTAINER" >/dev/null 2>&1; then
+            docker stop "$PILOT_CONTAINER"
+          fi
+
   secrets:
     name: quét bí mật (gitleaks)
     runs-on: ubuntu-latest

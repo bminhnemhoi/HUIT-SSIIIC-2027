@@ -1,0 +1,2 @@
+# Báo nhầm: khóa chống gửi lặp tổng hợp trong kiểm thử bot (commit ff0a00f, nhánh F16 T033). Quét bí mật của PR này cũng duyệt tới commit đó.
+ff0a00f813769ccd2ea0f74149c5b9f44466780b:backend/tests/test_reply_router.py:generic-api-key:133
