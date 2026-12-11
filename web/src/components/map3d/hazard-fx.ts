@@ -66,6 +66,8 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
       uOpacity: { value: 0.66 },
       uRadius: { value: waterRadius },
       uWater: { value: 0 },
+      // Nền dốc: nước mờ dần ở mép ướt cho tự nhiên; nền phẳng: dải rất hẹp để nước nông vẫn thấy rõ.
+      uWetRamp: { value: typeof groundY === "function" ? 0.3 : 0.02 },
     },
     vertexShader: [
       "attribute float aGround;",
@@ -84,11 +86,12 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
       "uniform vec3 uDeep;",
       "uniform float uOpacity;",
       "uniform float uRadius;",
+      "uniform float uWetRamp;",
       "varying vec2 vXZ;",
       "varying float vDepth;",
       "void main() {",
       "  float edge = 1.0 - smoothstep( 0.84, 1.0, length( vXZ ) / uRadius );",
-      "  float wet = smoothstep( 0.0, 0.3, vDepth );",
+      "  float wet = smoothstep( 0.0, uWetRamp, vDepth );",
       "  if ( wet <= 0.0 ) discard;",
       "  float w1 = sin( vXZ.x * 0.22 + uTime * 0.8 ) * sin( vXZ.y * 0.19 - uTime * 0.6 );",
       "  float w2 = sin( ( vXZ.x + vXZ.y ) * 0.41 + uTime * 1.3 );",

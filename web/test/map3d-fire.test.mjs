@@ -180,7 +180,10 @@ describe("cháy rừng cùng các hiệu ứng khác", () => {
     for (let t = 0.1; t <= 40; t += 0.1) built.tick(t);
     const burnt = colors(built, "nha_than");
     built.setHazard({ water: 0.5, storm: 0 });
-    assert.deepEqual(colors(built, "nha_than"), burnt);
+    // Nhà đã cháy trụi vẫn gần màu than (màu ngập chỉ còn góp phần nhỏ dưới lớp than), không quay về màu ngập hay màu khô.
+    const after = colors(built, "nha_than");
+    assert.equal(after.length, burnt.length);
+    after.forEach((v, i) => assert.ok(Math.abs(v - burnt[i]) < 0.08, `kênh ${i}: ${v} so với ${burnt[i]}`));
     built.dispose();
   });
 });

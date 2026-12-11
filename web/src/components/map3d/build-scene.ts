@@ -269,7 +269,7 @@ export function applyShake(material: Material, u: ShakeUniforms): void {
           `  float qS = uShake * min( qH, ${SHAKE_CAP_M.toFixed(1)} ) * ${SHAKE_GAIN.toFixed(2)};`,
           "  float qX = qS * sin( uTime * 18.0 + qPh );",
           "  float qZ = qS * 0.75 * cos( uTime * 15.0 + qPh * 1.3 );",
-          "  float qC = step( aQuake, uCollapse );",
+          "  float qC = 1.0 - step( uCollapse, aQuake );",
           `  qX += qC * qH * ${COLLAPSE_LEAN.toFixed(2)};`,
           `  mvPosition.xyz += mat3( modelViewMatrix ) * vec3( qX, -qC * qH * ${COLLAPSE_DROP.toFixed(2)}, qZ );`,
           "  gl_Position = projectionMatrix * mvPosition;",
@@ -614,6 +614,13 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   fx.group.add(fire.flames, fire.smoke);
   let event: HazardEvent = NO_EVENT;
   const scratchEvent = new Color();
+  // Tắt chuyển động thì không rung (một khung rung giữa chừng trông như bị méo), nhưng nhà sập vẫn sập.
+  let motionOn = true;
+  const applyQuake = () => {
+    const quaking = event.kind === "dong_dat";
+    quake.uShake.value = quaking && motionOn ? SHAKE_AMPLITUDE[event.level] : 0;
+    quake.uCollapse.value = quaking ? COLLAPSE_FRACTION[event.level] : 0;
+  };
   const setEvent = (input: HazardEvent) => {
     const was = event.kind;
     event = clampEvent(input);
@@ -621,11 +628,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     fire.set(event);
     overlay.set(event, fire.field()?.arrival);
     overlay.setFireClock(fire.clock());
-    // Tắt cháy rừng trả màu gốc cho nhà, ghi đè màu ngập: vẽ lại màu ngập theo mực nước hiện tại.
-    if (was === "chay_rung" && event.kind !== "chay_rung") setHazard(lastHazard);
-    const quaking = event.kind === "dong_dat";
-    quake.uShake.value = quaking ? SHAKE_AMPLITUDE[event.level] : 0;
-    quake.uCollapse.value = quaking ? COLLAPSE_FRACTION[event.level] : 0;
+    applyQuake();
     // Cháy rừng tự lo màu mọi cây nên bỏ qua; ngoài ra chỉ hạn hán (và lúc rời hạn hán) mới đổi màu tán ở đây.
     if (event.kind === "han_han" || (was === "han_han" && event.kind !== "chay_rung"))
       for (const { mesh, base } of foliage) {
@@ -638,12 +641,11 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
       }
   };
   const droughtLeaf = new Color(DROUGHT_3D.la);
-  const eventAnimating = () => event.kind === "dong_dat" || flash.animating() || fire.animating();
+  const eventAnimating = () => (event.kind === "dong_dat" && motionOn) || flash.animating() || fire.animating();
   const scratch = new Color();
-  let lastHazard: Hazard = NO_HAZARD;
+  const burnOf = new Map<InstancedMesh, Burnable>(burnables.map((b) => [b.mesh, b]));
   const setHazard = (input: Hazard) => {
     const h = clampHazard(input);
-    lastHazard = h;
     fx.set(h);
     wind.uWind.value = STORMS[h.storm].wind;
     const surface = at(groundY, 0, 0) + h.water;
@@ -655,6 +657,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
         // Mái chỉ đổi màu khi nước đã quá đỉnh tường; tường đổi ngay từ cấp nông.
         if (cls !== "kho" && (role === "wall" || cls === "ngap_mai")) scratch.lerp(floodColors[cls], FLOOD_MIX[cls]);
         mesh.setColorAt(i, scratch);
+        // Cháy rừng lấy màu ngập làm màu nền của nhà, để trả lại đúng màu khi lửa tắt và không làm mất màu ngập khi lửa bắt đầu.
+        burnOf.get(mesh)?.base[i].copy(scratch);
       });
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
@@ -723,6 +727,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     hazardDrawCalls: fx.drawCalls,
     eventDrawCalls: overlay.drawCalls + flash.drawCalls + fire.drawCalls,
     setMotion: (on) => {
+      motionOn = on;
+      applyQuake();
       flash.setMotion(on);
       fire.setMotion(on);
       overlay.setFireClock(fire.clock());

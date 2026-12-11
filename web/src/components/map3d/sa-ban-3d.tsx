@@ -109,6 +109,20 @@ function eventStatsOf(event: HazardEvent, scene: Scene, ground: Elevation): Even
   return {};
 }
 
+/**
+ * Câu mô tả sự kiện, nhớ theo (cảnh, loại, mức). Lũ quét và cháy rừng phải chạy mô phỏng để đếm nhà, nên không tính lại mỗi lần
+ * React gọi lại hàm cập nhật (StrictMode gọi hai lần) hay người dùng kéo qua lại giữa vài mức.
+ */
+const eventTextCache = new WeakMap<Scene, Map<string, string>>();
+function eventTextFor(event: HazardEvent, scene: Scene, ground: Elevation): string {
+  let byKey = eventTextCache.get(scene);
+  if (!byKey) eventTextCache.set(scene, (byKey = new Map()));
+  const key = `${event.kind}:${event.level}`;
+  let text = byKey.get(key);
+  if (text === undefined) byKey.set(key, (text = eventSummaryVi(event, eventStatsOf(event, scene, ground))));
+  return text;
+}
+
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -240,7 +254,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         demNotice: ground && dem ? { notice: dem.meta.notice, disclaimer: dem.meta.disclaimer } : null,
         hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, groundAt)),
         event: eventRef.current,
-        eventText: eventSummaryVi(eventRef.current, eventStatsOf(eventRef.current, scene, groundRef.current)),
+        eventText: eventTextFor(eventRef.current, scene, groundRef.current),
       });
     },
     [map, sourceId],
@@ -257,6 +271,11 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     (center: [number, number]) => {
       // Lớp 3D chưa gắn (thư viện MapLibre chưa nạp xong) thì chưa mở, để bảng không treo ở "Đang bay tới điểm".
       if (!map || !layerRef.current) return;
+      // Lần nạp đầu lỗi hoặc chưa xong thì thử lại ngay: chuyến bay còn vài trăm mili giây, thường kịp trước khi dựng cảnh.
+      if (!demRef.current)
+        void loadS1Dem().then((dem) => {
+          if (dem) demRef.current = dem;
+        });
       const token = ++tokenRef.current;
       // Điểm mới thì mực nước theo vùng ngập chứa điểm đó; mức mưa bão người dùng đang chọn thì giữ.
       const link = linkFlood(center, zonesRef.current);
@@ -320,7 +339,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     eventRef.current = event;
     layerRef.current?.setEvent(event);
     setState((s) =>
-      s.status === "san_sang" ? { ...s, event, eventText: eventSummaryVi(event, eventStatsOf(event, s.scene, groundRef.current)) } : s,
+      s.status === "san_sang" ? { ...s, event, eventText: eventTextFor(event, s.scene, groundRef.current) } : s,
     );
   }, []);
 
