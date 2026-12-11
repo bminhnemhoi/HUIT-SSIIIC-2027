@@ -1,10 +1,11 @@
 "use client";
 
 import { cn } from "cn";
-import { BellRingIcon, SearchIcon } from "lucide-react";
+import { BellRingIcon, KeyboardIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { isOutOfArea } from "@/components/map/geo";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
@@ -299,10 +300,26 @@ export function Queue({
           );
         })}
       </ul>
-      <p className="border-t border-rule px-4 py-2 text-[0.6875rem] text-ink-faint max-xl:hidden">
-        <Kbd>J</Kbd>
-        <Kbd>K</Kbd> chuyển, <Kbd>/</Kbd> tìm, <Kbd>G</Kbd> ghim vị trí, <Kbd>Esc</Kbd> hủy
-      </p>
+      <div className="flex justify-end border-t border-rule px-3 py-1.5 max-xl:hidden">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] text-ink-faint transition-colors hover:bg-secondary hover:text-ink"
+            >
+              <KeyboardIcon className="size-3.5" aria-hidden />
+              Phím tắt
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="block space-y-1 py-2 leading-5">
+            <span className="block">J / K: chuyển sự vụ</span>
+            <span className="block">/ : tìm</span>
+            <span className="block">G: ghim vị trí</span>
+            <span className="block">M: mở rộng bản đồ</span>
+            <span className="block">Esc: hủy</span>
+          </TooltipContent>
+        </Tooltip>
+      </div>
     </section>
   );
 }

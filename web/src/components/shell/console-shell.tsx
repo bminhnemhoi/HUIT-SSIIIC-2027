@@ -190,7 +190,13 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className={cn("chrome-surface inline-flex h-9 items-center gap-2 rounded-full px-3 text-[0.8125rem]", className)}>
+        <span
+          tabIndex={0}
+          className={cn(
+            "inline-flex h-full items-center gap-2 px-3.5 text-[0.8125rem] outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
+            className,
+          )}
+        >
           {children}
         </span>
       </TooltipTrigger>
@@ -216,46 +222,50 @@ function StatusCluster() {
 
   return (
     <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label="Trạng thái hệ thống">
-      <Pill
-        hint={
-          <>
-            Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
-            {streamOk ? "Đang nhận cập nhật trực tiếp." : "Mất luồng cập nhật, đang nối lại."}
-          </>
-        }
-        className={cn(apiDown && "text-p1-ink")}
-      >
-        <span className={cn("size-2 rounded-full", modeDot)} aria-hidden />
-        <span className="font-medium">{modeLabel}</span>
-        <span className="sr-only">{apiDown ? "MẤT API" : (h?.mode ?? "")}</span>
-        <span
-          className={cn("size-1.5 rounded-full", streamOk ? "bg-ok" : "animate-pulse bg-review")}
-          aria-label={streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
-        />
-      </Pill>
-      <Pill
-        hint={
-          !h || apiDown
-            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-            : h.ledger_valid === false
-              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
-              : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
-        }
-        className="max-lg:hidden"
-      >
-        {h?.ledger_valid === false ? (
-          <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
-        ) : (
-          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
-        )}
-        <span className="tabular text-ink-soft">{h?.ledger_entries ?? "—"}</span>
-      </Pill>
-      <Pill
-        hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
-      >
-        <time className="font-mono text-[0.8125rem] tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
-        {scenario && <span className="text-ink-faint max-sm:hidden">kịch bản</span>}
-      </Pill>
+      <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">
+        <Pill
+          hint={
+            <>
+              Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
+              {streamOk ? "Đang nhận cập nhật trực tiếp." : "Mất luồng cập nhật, đang nối lại."}
+            </>
+          }
+          className={cn(apiDown && "text-p1-ink")}
+        >
+          <span className="relative grid size-2.5 place-items-center" aria-hidden>
+            {streamOk && <span className={cn("absolute inset-0 animate-ping rounded-full opacity-60", modeDot)} />}
+            <span className={cn("relative size-2 rounded-full", modeDot)} />
+          </span>
+          <span className="font-medium">{modeLabel}</span>
+          <span className="sr-only">
+            {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
+          </span>
+        </Pill>
+        <Pill
+          hint={
+            !h || apiDown
+              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
+              : h.ledger_valid === false
+                ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+                : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
+          }
+          className="max-lg:hidden"
+        >
+          {h?.ledger_valid === false ? (
+            <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+          ) : (
+            <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+          )}
+          <span className="tabular">{h?.ledger_entries ?? "—"}</span>
+          <span className="text-ink-faint">nhật ký</span>
+        </Pill>
+        <Pill
+          hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
+        >
+          <time className="font-mono text-[0.8125rem] tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
+          {scenario && <span className="text-ink-faint max-sm:hidden">kịch bản</span>}
+        </Pill>
+      </div>
       <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
         <SelectTrigger
           size="sm"

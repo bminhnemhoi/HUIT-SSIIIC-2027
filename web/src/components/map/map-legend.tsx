@@ -95,15 +95,13 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
       <div
         id={panelId}
         hidden={!open}
-        className="glass pointer-events-auto min-h-0 overflow-y-auto rounded-xl px-3 py-2"
+        className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-2xl px-3.5 py-3"
       >
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 leading-4">
+        <p className="mb-1.5 text-[0.6875rem] font-semibold text-ink-faint">Mức ưu tiên</p>
+        <ul className="flex flex-wrap gap-x-3 gap-y-1.5 leading-4">
           <li className="flex items-center gap-1.5">
             <Dot color={MAP_COLORS.P1} />
-            <P1Tag /> P1 · gắn nhãn chữ
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ người duyệt
+            <P1Tag />
           </li>
           <li className="flex items-center gap-1.5">
             <Dot color={MAP_COLORS.P2} /> P2
@@ -112,13 +110,19 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
             <Dot color={MAP_COLORS.P3} /> P3
           </li>
           <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
+            <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ duyệt
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="inline-block size-3 shrink-0 border-2 border-background bg-ink outline-1 outline-ink" aria-hidden />
-            Đội cứu hộ (tổng hợp)
+            <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
           </li>
-          <li className="col-span-2 flex items-center gap-1.5">
+        </ul>
+        <p className="mt-2.5 mb-1.5 border-t border-rule pt-2 text-[0.6875rem] font-semibold text-ink-faint">Trên bản đồ</p>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 leading-4">
+          <li className="flex items-center gap-1.5">
+            <span className="inline-block size-3 shrink-0 border-2 border-background bg-ink outline-1 outline-ink" aria-hidden />
+            Đội cứu hộ
+          </li>
+          <li className="flex items-center gap-1.5">
             <span
               className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-panel text-[0.625rem] leading-none font-bold text-ink"
               style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
@@ -126,22 +130,24 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
             >
               9
             </span>
-            Nhóm: số sự vụ, vòng màu theo mức cao nhất. Bấm để phóng to hoặc xem danh sách
+            Nhóm sự vụ
           </li>
-          <li className="col-span-2 flex items-center gap-1.5">
+          <li className="flex items-center gap-1.5">
             <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
-            Vòng nét đứt = vùng người cần cứu có thể đang ở (sai số vị trí; to cỡ xã khi tin chỉ nêu xã)
+            Vị trí ước lượng
           </li>
-          <li className="col-span-2 flex items-center gap-1.5">
+          <li className="flex items-center gap-1.5">
             <span
               className="inline-block h-3 w-4 shrink-0 border"
               style={{ background: "rgb(86 137 176 / 0.35)", borderColor: MAP_COLORS.floodLine }}
               aria-hidden
             />
-            Vùng ngập · dữ liệu tổng hợp, không phải ranh ngập thật
+            Vùng ngập (mô phỏng)
           </li>
-          <li className="col-span-2 text-ink-soft">Cỡ chấm theo số người đã biết</li>
         </ul>
+        <p className="mt-2 text-[0.6875rem] leading-snug text-ink-faint">
+          Chấm to = nhiều người. Bấm nhóm để phóng to hoặc xem danh sách. Vòng nét đứt là sai số vị trí.
+        </p>
       </div>
     </div>
   );

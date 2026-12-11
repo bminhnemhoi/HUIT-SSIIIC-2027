@@ -491,10 +491,16 @@
 :root[data-theme="light"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: none;
 }
+/* Dòng nguồn bản đồ: luôn hiện (giấy phép OSM) nhưng nhỏ, mờ, không có dải nền. */
 .maplibregl-ctrl-attrib {
-  font-size: 11px;
-  background: color-mix(in srgb, var(--panel) 85%, transparent) !important;
-  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.4;
+  background: transparent !important;
+  color: var(--ink-faint);
+  text-shadow: 0 0 6px var(--background), 0 0 2px var(--background);
+}
+.maplibregl-ctrl-attrib-inner {
+  opacity: 0.8;
 }
 .maplibregl-ctrl-attrib a {
   color: var(--ink-soft) !important;
@@ -544,6 +550,10 @@
   transform-origin: top right;
   animation: pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
+.legend-pop {
+  transform-origin: bottom left;
+  animation: pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
 .tab-panel {
   animation: rise-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
@@ -561,4 +571,19 @@
   a[role="button"]:active {
     scale: 0.97;
   }
+}
+
+/* Nhãn hai quần đảo ở tầm cả nước của bản đồ bàn trực. */
+.vn-isl-label {
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-shadow: 0 0 6px var(--background);
+  transition: opacity 200ms ease-out;
+}
+.vn-isl-label[data-show="false"] {
+  opacity: 0;
 }

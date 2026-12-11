@@ -19,15 +19,24 @@ export const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 /**
- * Khung khóa bản đồ (lon, lat): tỉnh Đắk Lắk sau sáp nhập 2025, gồm cả bờ biển Phú Yên cũ, cộng lề khoảng 0,3°.
- * MapLibre `maxBounds` giữ cả khung nhìn bên trong khung này ở mọi mức zoom, nên vùng biển xa như Hoàng Sa,
- * Trường Sa không bao giờ hiện ra với nhãn thiếu hoặc nhãn nước ngoài. Nền ngoại tuyến được cắt đúng khung này
- * (`scripts/fetch-tiles.mjs`); kiểm thử `test/basemap.test.mjs` giữ hai nơi khớp nhau.
+ * Vùng chi tiết (lon, lat): tỉnh Đắk Lắk sau sáp nhập 2025, gồm cả bờ biển Phú Yên cũ, cộng lề khoảng 0,3°.
+ * Nền ngoại tuyến được cắt đúng khung này (`scripts/fetch-tiles.mjs`), và chỉ tọa độ trong khung mới được vẽ thành
+ * ghim (`inMapArea`). Khung không chạm Hoàng Sa, Trường Sa, nên nền không bao giờ mang nhãn nước ngoài; tầm cả nước
+ * dùng ranh giới của ta (VN_VIEW_BOUNDS). Kiểm thử `test/basemap.test.mjs` giữ các nơi này khớp nhau.
  */
 export const MAP_MAX_BOUNDS: [[number, number], [number, number]] = [
   [107.2, 11.9],
   [109.8, 14.0],
 ];
-/** Không lùi ra tầm nhìn khu vực; trên khung bản đồ lớn, `maxBounds` tự chặn sớm hơn. */
-export const MAP_MIN_ZOOM = 7;
+/**
+ * Khung lùi xa nhất của bản đồ bàn trực: cả nước, gồm quần đảo Hoàng Sa và Trường Sa. Ngoài vùng chi tiết bản đồ chỉ
+ * vẽ ranh giới tỉnh của OCHA (có hai quần đảo, nhãn tiếng Việt), không dùng nền nước ngoài.
+ */
+export const VN_VIEW_BOUNDS: [[number, number], [number, number]] = [
+  [100.5, 5.5],
+  [119.5, 24.2],
+];
+export const VN_MIN_ZOOM = 4.2;
+/** Ranh giới 34 tỉnh và hai quần đảo (COD-AB Việt Nam của OCHA, Cục Thống kê, CC BY-IGO 3.0). */
+export const VN_PROVINCES_URL = "/geo/vn-provinces.geojson";
 export const MAP_MAX_ZOOM = 17;

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
-import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
+import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
 import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
@@ -153,6 +153,7 @@ export function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     let cancelled = false;
     let map: MLMap | null = null;
+    const islandLabels: Marker[] = [];
     (async () => {
       const [ml, pm, basemaps, { tiles, labels }] = await Promise.all([
         import("maplibre-gl"),
@@ -176,12 +177,12 @@ export function IncidentMap(props: IncidentMapProps) {
         style,
         bounds: DEFAULT_BOUNDS,
         center: DEFAULT_CENTER,
-        // Khóa trong tỉnh Đắk Lắk: khung nhìn không bao giờ ra ngoài MAP_MAX_BOUNDS (xem config.ts).
-        maxBounds: MAP_MAX_BOUNDS,
+        // Lùi xa nhất là cả nước (VN_VIEW_BOUNDS); nền chi tiết chỉ có trong Đắk Lắk, phần còn lại là ranh tỉnh OCHA.
+        maxBounds: VN_VIEW_BOUNDS,
         renderWorldCopies: false,
         attributionControl: { compact: false },
         maxZoom: MAP_MAX_ZOOM,
-        minZoom: MAP_MIN_ZOOM,
+        minZoom: VN_MIN_ZOOM,
         dragRotate: false,
         pitchWithRotate: false,
         cooperativeGestures: false,
@@ -224,11 +225,71 @@ export function IncidentMap(props: IncidentMapProps) {
             },
           });
         }
+        // Tầm cả nước: biển phủ khung lùi xa nhất, đất 34 tỉnh và hai quần đảo của OCHA vẽ lên trên. Cả hai mờ dần khi
+        // phóng vào Đắk Lắk (zoom 7 → 8) để nhường chỗ cho nền chi tiết.
+        const fadeOut = ["interpolate", ["linear"], ["zoom"], 6.8, 1, 8, 0] as unknown as number;
+        // Nền chi tiết chỉ hiện từ zoom 7: ô nền tầm xa phủ rộng ra ngoài Đắk Lắk và mang nhãn nước ngoài.
+        const style = m.getStyle();
+        for (const l of style.layers) {
+          if ("source" in l && l.source && style.sources[l.source]?.type === "vector") m.setLayerZoomRange(l.id, 7, 24);
+        }
+        // Biển phủ rộng hơn khung lùi xa nhất để mép khung nhìn không lộ nền trống.
+        const [[vw, vs], [ve, vn]] = [
+          [VN_VIEW_BOUNDS[0][0] - 25, VN_VIEW_BOUNDS[0][1] - 15],
+          [VN_VIEW_BOUNDS[1][0] + 25, VN_VIEW_BOUNDS[1][1] + 15],
+        ];
+        m.addSource("vn-sea", {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Polygon", coordinates: [[[vw, vs], [ve, vs], [ve, vn], [vw, vn], [vw, vs]]] },
+          },
+        });
+        m.addLayer({ id: "vn-sea", type: "fill", source: "vn-sea", paint: { "fill-color": light ? "#d9e3e6" : "#18232b", "fill-opacity": fadeOut } });
+        m.addSource("vn-provinces", {
+          type: "geojson",
+          data: VN_PROVINCES_URL,
+          attribution: "Ranh tỉnh: OCHA, Cục Thống kê (CC BY-IGO 3.0)",
+        });
+        m.addLayer({
+          id: "vn-provinces-land",
+          type: "fill",
+          source: "vn-provinces",
+          paint: { "fill-color": light ? "#efe9dc" : "#26231e", "fill-opacity": fadeOut },
+        });
+        m.addLayer({
+          id: "vn-provinces-line",
+          type: "line",
+          source: "vn-provinces",
+          paint: {
+            "line-color": light ? "#4a443a" : "#ede7da",
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.35, 7, 0.25, 8, 0] as unknown as number,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7, 0.9] as unknown as number,
+          },
+        });
+        // Nhãn hai quần đảo bằng HTML (không cần phông glyph), chỉ hiện ở tầm cả nước.
+        for (const [lng, lat, text] of [
+          [112.25, 16.55, "Quần đảo Hoàng Sa"],
+          [114.4, 9.6, "Quần đảo Trường Sa"],
+        ] as const) {
+          const el = document.createElement("span");
+          el.className = "vn-isl-label";
+          el.textContent = text;
+          islandLabels.push(new ml.Marker({ element: el }).setLngLat([lng, lat]).addTo(m));
+        }
+        const syncIslands = () => {
+          const show = m.getZoom() < 7;
+          for (const mk of islandLabels) mk.getElement().dataset.show = String(show);
+        };
+        m.on("zoom", syncIslands);
+        syncIslands();
+
         // Ranh 102 xã Đắk Lắk (sau sáp nhập) làm "nét mực" của sa bàn: có hình đất cả khi thiếu tệp nền.
         m.addSource("communes", {
           type: "geojson",
           data: COMMUNES_URL,
-          attribution: "Ranh xã: © OpenStreetMap contributors (ODbL)",
+          attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         });
         if (!tiles) {
           m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": light ? "#efe9dc" : "#24211c", "fill-opacity": 1 } });
@@ -246,7 +307,7 @@ export function IncidentMap(props: IncidentMapProps) {
         m.addSource("flood", {
           type: "geojson",
           data: empty,
-          attribution: "Vùng ngập: dữ liệu tổng hợp cho demo",
+          attribution: "Ngập: mô phỏng",
         });
         m.addLayer({
           id: "flood-fill",
@@ -571,7 +632,7 @@ export function IncidentMap(props: IncidentMapProps) {
         {!pinMode && missing > 0 && (
           <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
-            {missing} sự vụ chưa có tọa độ nên không hiện trên bản đồ. Xem ở hàng đợi, nhãn “thiếu vị trí”.
+            {missing} sự vụ chưa có tọa độ, chỉ xem được ở hàng đợi.
           </p>
         )}
         {!pinMode && offMap > 0 && (

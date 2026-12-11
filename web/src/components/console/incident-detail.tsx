@@ -31,7 +31,6 @@ import {
   ruleLabel,
 } from "@/lib/vocab";
 import { IncidentActions, type PinControl } from "./incident-actions";
-import { Kbd } from "./queue";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
 interface Props {
@@ -47,19 +46,25 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
 
   if (!id) {
     return (
-      <aside className="paper flex h-full min-h-[22rem] flex-col justify-end gap-3 rounded-3xl p-6 text-[0.8125rem] text-ink-soft">
-        <h2 className="font-display text-[1.75rem] leading-tight text-ink">
-          Chọn một sự vụ
-          <br />
-          <em className="text-primary">để xem phiếu</em>
-        </h2>
-        <p className="max-w-[38ch]">
-          Bấm một dòng ở hàng đợi hoặc một ghim trên bản đồ. Phím <Kbd>J</Kbd>
-          <Kbd>K</Kbd> để chuyển nhanh.
-        </p>
-        <p className="max-w-[38ch] border-t border-rule pt-3 text-xs">
-          Máy chỉ đề xuất. Đổi mức, bác bỏ và duyệt điều động do người làm, ghi nhật ký kèm danh tính.
-        </p>
+      <aside className="paper flex h-full min-h-[22rem] flex-col justify-end gap-6 rounded-3xl p-6 text-[0.8125rem] text-ink-soft">
+        <h2 className="font-display text-[1.75rem] leading-tight text-ink [text-wrap:balance]">Duyệt một sự vụ trong ba bước</h2>
+        <ol className="space-y-3">
+          {[
+            ["Chọn nơi cần cứu", "Bấm một dòng ở hàng đợi hoặc một ghim trên bản đồ."],
+            ["Xem lý do", "Phiếu ghi vì sao máy xếp mức này, kèm bằng chứng."],
+            ["Bấm Duyệt", "Bạn quyết định. Mọi thao tác được ghi nhật ký."],
+          ].map(([t, d], i) => (
+            <li key={t} className="flex gap-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-rule-strong font-display text-[0.9375rem] text-ink tabular">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold text-ink">{t}</span>
+                <span className="block text-ink-soft [text-wrap:pretty]">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </aside>
     );
   }

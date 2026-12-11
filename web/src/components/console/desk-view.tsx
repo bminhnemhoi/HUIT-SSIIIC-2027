@@ -260,7 +260,7 @@ export function DeskView() {
         )}
       >
         {full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
-        <span className={cn(!full && "max-xl:sr-only")}>{full ? "Hiện bảng" : "Toàn bản đồ"}</span>
+        <span className={cn(!full && "max-xl:sr-only")}>{full ? "Thu lại" : "Mở rộng"}</span>
         <span className={cn(!full && "max-xl:hidden")}>
           <Kbd>M</Kbd>
         </span>
