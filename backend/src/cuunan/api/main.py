@@ -9,9 +9,9 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
@@ -241,9 +241,26 @@ def flood_zones(center: CenterDep) -> Response:
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
 @app.post("/api/messages", response_model=MessageOut, status_code=201)
-def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
+def post_message(
+    body: MessageIn,
+    center: CenterDep,
+    idempotency_key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=8,
+            max_length=128,
+            description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
+        ),
+    ] = None,
+) -> MessageOut:
     r = center.ingest(
-        body.text, body.channel, body.received_at, sender_kind=body.sender_kind, phone=body.phone
+        body.text,
+        body.channel,
+        body.received_at,
+        sender_kind=body.sender_kind,
+        phone=body.phone,
+        idempotency_key=idempotency_key,
     )
     return MessageOut(**asdict(r))
 

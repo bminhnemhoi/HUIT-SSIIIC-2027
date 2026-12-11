@@ -357,3 +357,33 @@ def test_incident_view_has_precision_and_plus_code(client):
     unknown = client.post("/api/messages", json={"text": "cuu voi nuoc len nhanh qua"}).json()
     loc = client.get(f"/api/incidents/{unknown['incident_id']}").json()["location"]
     assert (loc["lat"], loc["uncertainty_m"], loc["precise"], loc["plus_code"]) == (None, None, False, None)
+
+
+# ------------------------------------------------------------------ F05 GĐ0: thời gian trả mã phiếu, tin lặp
+def test_ticket_p95_under_5s_offline(client, settings):
+    """AC-F05-01 phần thời gian (F05 T007, khóa hành vi): 20 lần gửi, OFFLINE, bộ quy tắc, p95 ≤ 5 giây."""
+    assert settings.mode.value == "OFFLINE"
+    assert settings.llm_provider.value == "none"
+    durations = []
+    for i in range(20):
+        t0 = time.perf_counter()
+        r = client.post("/api/messages", json={"text": f"{MSG_A} (lần {i})", "channel": "web"})
+        durations.append(time.perf_counter() - t0)
+        assert r.status_code == 201
+        assert len(r.json()["ticket_code"]) == 6
+    p95 = sorted(durations)[18]  # 19/20 lần nhanh hơn hoặc bằng
+    assert p95 <= 5.0, f"p95 = {p95:.3f} s"
+
+
+def test_idempotency_header_returns_first_result(client):
+    """AC-F05-02 qua HTTP (F05 T011): cùng ``Idempotency-Key`` → 201 với đúng thân trả lời của lần đầu."""
+    h = {"Idempotency-Key": "web-form-2f9c1a77"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    again = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    assert first.status_code == again.status_code == 201
+    assert again.json() == first.json()
+    assert len(client.get("/api/ledger", headers=CHI_HUY).json()) >= 1
+    short = client.post(
+        "/api/messages", json={"text": MSG_A, "channel": "web"}, headers={"Idempotency-Key": "abc"}
+    )
+    assert short.status_code == 422  # 8–128 ký tự (contracts/intake-http.md)
