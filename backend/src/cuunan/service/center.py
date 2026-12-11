@@ -360,10 +360,13 @@ class CommandCenter:
     def _emit(self, inc: Incident) -> None:
         self.store.emit("incident.upserted", self.now(), incident_view(inc))
 
+    def _ticket_free(self, code: str) -> bool:
+        return code not in self.store.tickets and code not in self.intake_queue.codes
+
     def _new_ticket(self) -> str:
         while True:
             code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
-            if code not in self.store.tickets and code not in self.intake_queue.codes:
+            if self._ticket_free(code):
                 return code
 
     def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
@@ -442,6 +445,9 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
+        attachments: list[str] | None = None,
+        simulated: bool = False,
+        ticket_code: str | None = None,
     ) -> IntakeReceipt:
         """Lưu tin và cấp mã trước khi tiến trình nền trích xuất nội dung."""
         with self.store.lock:
@@ -454,6 +460,9 @@ class CommandCenter:
                 source_ref=source_ref,
                 reported_location=reported_location,
                 idempotency_key=idempotency_key,
+                attachments=attachments,
+                simulated=simulated,
+                ticket_code=ticket_code,
             )
             if item is not None:
                 self.intake_queue.push(item)
@@ -497,6 +506,9 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
+        attachments: list[str] | None = None,
+        simulated: bool = False,
+        ticket_code: str | None = None,
     ) -> tuple[IntakeReceipt, IntakeItem | None]:
         """Lưu tin đã che PII và ghi biên nhận dưới khóa kho."""
         idem = (channel.value, idempotency_key) if idempotency_key else None
@@ -546,9 +558,15 @@ class CommandCenter:
             contact_ref=contact,
             source_ref=source_ref,
             reported_location=reported_location,
+            attachments=list(
+                attachments or ()
+            ),  # F05 T029: tham chiếu tệp theo băm nội dung, không có dữ liệu tệp
+            simulated=simulated,
         )
         receipt = IntakeReceipt(
-            ticket_code=self._new_ticket(),
+            # F05 (rà soát vòng 7, phát hiện 1): cổng kênh nhận lại tin sau khởi động lại với mã phiếu người dân đã
+            # có; mã đã có trong phiên này thì cấp mã mới như thường.
+            ticket_code=ticket_code if ticket_code and self._ticket_free(ticket_code) else self._new_ticket(),
             msg_id=msg.msg_id,
             issued_at=max(self.now(), msg.received_at),
             received_at=msg.received_at,
@@ -988,7 +1006,7 @@ class CommandCenter:
             self.review_graph.invoke(
                 Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
             )
-            return incident_view(inc, detail=True)
+            return incident_view(inc, detail=True, messages=self.store.messages)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
         if d.action == "bac_bo":
@@ -1083,7 +1101,7 @@ class CommandCenter:
             self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
-            return incident_view(inc, detail=True)
+            return incident_view(inc, detail=True, messages=self.store.messages)
 
     # ------------------------------------------------------------------ gọi lại & ghim vị trí
     def record_callback(
@@ -1127,7 +1145,7 @@ class CommandCenter:
                 self._emit(inc)
             else:
                 self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return incident_view(inc, detail=True, messages=self.store.messages)
 
     def set_location(
         self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
@@ -1174,7 +1192,7 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return incident_view(inc, detail=True, messages=self.store.messages)
 
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
@@ -1421,7 +1439,7 @@ class CommandCenter:
             if status != "nhan" and team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
             self._emit(inc)
-            return incident_view(inc, detail=True)
+            return incident_view(inc, detail=True, messages=self.store.messages)
 
     def _team_tasks(self, team_id: str) -> list[str]:
         """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""

@@ -86,6 +86,7 @@ class RawMessage(Strict):
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
     reported_location: ReportedLocation | None = None
+    simulated: bool = False  # F05: tin từ máy chủ bot hay cổng SMS giả lập; bàn trực hiện nhãn "mô phỏng"
 
     @field_validator("received_at")
     @classmethod

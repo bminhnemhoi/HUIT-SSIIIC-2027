@@ -35,6 +35,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.intake.channels.runtime import start_bot_channel
 from cuunan.intake.worker import IntakeWorker
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -77,6 +78,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.runner = ReplayRunner(center)
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
+    bot = start_bot_channel(center)  # F05 T030: chỉ khi có khóa bot và không ở OFFLINE
     app.state.ticker = ticker = asyncio.create_task(
         _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
     )
@@ -87,6 +89,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with suppress(asyncio.CancelledError):
             await ticker
         intake.stop()
+        if bot is not None:
+            bot.stop()
         app.state.runner.stop()
         await intake_task
 
@@ -310,7 +314,7 @@ def incidents(
 @app.get("/api/incidents/{incident_id}")
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
     with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
-        view = incident_view(center.incident(incident_id), detail=True)
+        view = incident_view(center.incident(incident_id), detail=True, messages=center.store.messages)
         view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
         view["pending_review"] = incident_id in center.pending_reviews()
         return view
