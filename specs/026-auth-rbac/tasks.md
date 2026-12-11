@@ -39,7 +39,7 @@ nhóm (Vai A) phân sau.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T001 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa các ô đang đúng của ma trận: duyệt hoặc từ chối phương án điều động với đủ bốn vai, cập nhật đội với `truc_xa` và `quan_tri` — backend/tests/test_rbac_matrix_gd0.py — DoD: test_enforced_cells_gd0 xanh trên mã hiện tại; ô hạ P1 và bác bỏ do F18-T012 kiểm — bằng chứng: backend/tests/test_rbac_matrix_gd0.py::test_enforced_cells_gd0 và ::test_team_update_cells_gd0 xanh (PR #64, e2b36ee)
-- [ ] T002 [P] [US1] [GĐ1] [Vai E] [~2h] Viết kiểm thử mọi ô của ma trận quyền trong spec: hàm `is_allowed` đúng từng ô; mỗi dòng gọi một điểm vào đại diện; ô từ chối trả 403 với thông báo tiếng Việt nêu vai cần có và có một bản ghi AUTH:TU_CHOI — backend/tests/test_rbac_matrix.py — DoD: test_every_cell và test_denial_message_names_roles đỏ vì chưa có bảng quyền
+- [x] T002 [P] [US1] [GĐ1] [Vai E] [~2h] Viết kiểm thử mọi ô của ma trận quyền trong spec: hàm `is_allowed` đúng từng ô; mỗi dòng gọi một điểm vào đại diện; ô từ chối trả 403 với thông báo tiếng Việt nêu vai cần có và có một bản ghi AUTH:TU_CHOI — backend/tests/test_rbac_matrix.py — DoD: test_every_cell và test_denial_message_names_roles đỏ vì chưa có bảng quyền — bằng chứng: backend/tests/test_rbac_matrix.py::test_every_cell (PR #92, 80ac7ed): ba thao tác đã có xanh, 16 thao tác chưa có là xfail strict chờ T003
 
 ### Cài đặt
 
@@ -72,8 +72,8 @@ nhóm (Vai A) phân sau.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T006 [P] [US3] [GĐ1] [Vai B] [~1h] Viết kiểm thử duyệt mọi điểm vào của ứng dụng: điểm nào không nằm trong `PUBLIC_ROUTES` thì phải có phụ thuộc `require` — backend/tests/test_rbac_routes.py — DoD: test_every_route_is_public_or_guarded đỏ, liệt kê các điểm đọc chưa gắn
-- [ ] T007 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử điểm vào công khai: gửi tin, tra cứu theo mã phiếu, tình trạng máy chủ dùng được không cần danh tính; tra cứu theo mã phiếu không trả số điện thoại, họ tên, tọa độ — backend/tests/test_rbac_public.py — DoD: test_ticket_lookup_has_no_personal_data xanh trên mã hiện tại; test_public_routes_listed đỏ vì chưa có `PUBLIC_ROUTES`
+- [x] T006 [P] [US3] [GĐ1] [Vai B] [~1h] Viết kiểm thử duyệt mọi điểm vào của ứng dụng: điểm nào không nằm trong `PUBLIC_ROUTES` thì phải có phụ thuộc `require` — backend/tests/test_rbac_routes.py — DoD: test_every_route_is_public_or_guarded đỏ, liệt kê các điểm đọc chưa gắn — bằng chứng: backend/tests/test_rbac_routes.py::test_every_route_is_public_or_guarded (PR #92, 80ac7ed): xfail strict, liệt kê 22 trên 28 điểm vào chưa gắn require(op), chờ T003 và T009
+- [x] T007 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử điểm vào công khai: gửi tin, tra cứu theo mã phiếu, tình trạng máy chủ dùng được không cần danh tính; tra cứu theo mã phiếu không trả số điện thoại, họ tên, tọa độ — backend/tests/test_rbac_public.py — DoD: test_ticket_lookup_has_no_personal_data xanh trên mã hiện tại; test_public_routes_listed đỏ vì chưa có `PUBLIC_ROUTES` — bằng chứng: backend/tests/test_rbac_public.py (PR #92, 80ac7ed): test_ticket_lookup_has_no_personal_data xanh; test_public_routes_listed xfail strict chờ T009
 - [ ] T008 [P] [US3] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F26-11: đội trưởng chỉ thấy sự vụ giao cho đội mình và chỉ thấy số liên lạc của các sự vụ đó — backend/tests/test_rbac_team_scope.py — DoD: test_team_leader_sees_only_own_team đỏ vì danh sách trả mọi sự vụ
 
 ### Cài đặt
