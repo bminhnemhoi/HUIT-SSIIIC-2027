@@ -658,12 +658,30 @@ class CommandCenter:
         self._retriage(inc)
         return {"state": inc.state.value}
 
-    def _retriage(self, inc: Incident) -> None:
-        now = self.now()
+    def _score(self, inc: Incident, now: datetime) -> tuple[TriageDecision, dict[str, Any]]:
+        """Chỗ duy nhất gọi bộ chấm: lần xếp mức lúc nhận tin và vòng chấm lại định kỳ dùng cùng cấu hình (θ, ngưỡng
+        bất định), để hai đường không lệch nhau khi cấu hình đổi (Luân rà #103)."""
         inc.credibility, parts = credibility(inc)
         computed = triage(
             inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
         )
+        return computed, parts
+
+    def _triage_payload(self, decision: TriageDecision, parts: dict[str, Any]) -> dict[str, Any]:
+        """Trường chung của mọi dòng ``TRIAGE`` (FR-006: đọc lại được vì sao ra mức này)."""
+        return {
+            "category": decision.category.value,
+            "urgency": decision.urgency,
+            "credibility": decision.credibility,
+            "credibility_parts": parts,
+            "rule_hits": decision.rule_hits,
+            "abstained": decision.abstained,
+            "decided_by": decision.decided_by.value,
+        }
+
+    def _retriage(self, inc: Incident) -> None:
+        now = self.now()
+        computed, parts = self._score(inc, now)
         decision, old = computed, inc.triage
         if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
             # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
@@ -684,15 +702,7 @@ class CommandCenter:
                 )
         held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
-        payload: dict[str, Any] = {
-            "category": decision.category.value,
-            "urgency": decision.urgency,
-            "credibility": decision.credibility,
-            "credibility_parts": parts,
-            "rule_hits": decision.rule_hits,
-            "abstained": decision.abstained,
-            "decided_by": decision.decided_by.value,
-        }
+        payload = self._triage_payload(decision, parts)
         if held_p1:
             payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
@@ -731,9 +741,7 @@ class CommandCenter:
             or old.category == Priority.P1
         ):
             return
-        computed = triage(
-            inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
-        )
+        computed, parts = self._score(inc, now)
         if _RESCORE_RANK[computed.category] <= _RESCORE_RANK[old.category]:
             return
         inc.triage = computed
@@ -743,12 +751,7 @@ class CommandCenter:
             action="TRIAGE",
             incident_id=inc.incident_id,
             payload={
-                "category": computed.category.value,
-                "urgency": computed.urgency,
-                "credibility": computed.credibility,
-                "rule_hits": computed.rule_hits,
-                "abstained": computed.abstained,
-                "decided_by": computed.decided_by.value,
+                **self._triage_payload(computed, parts),
                 "from": old.category.value,
                 "trigger": "cham_lai_dinh_ky",
             },
