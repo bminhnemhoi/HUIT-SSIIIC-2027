@@ -174,3 +174,15 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
 2. θ1 mặc định 65 (đề xuất) hay 60? Ai duyệt giá trị trình bày ở Chung kết (mặc định: Vai A, sau T031 và T029)?
 3. Điểm gọi xếp lại do F01 sửa (mặc định); nếu trưởng nhóm giao cho F11 thì F11 nhận phần sửa `_retriage` và F01 chỉ giữ
    hàm thuần.
+4. (Thêm 12/12 sau khi Luân rà PR #103.) Khi chấm lại định kỳ, U của một sự vụ P2 có thể vượt θ1 chỉ vì chờ lâu. Lấy ví
+   dụ U ban đầu 50 trở lên, cộng thêm 15 điểm W sau 6 giờ. Theo AC-F11-03, sự vụ khi đó sang `CHO_NGUOI_DUYET` và từ
+   TRIAGED chuyển sang REVIEW, nên rời hàng chờ điều động: sự vụ càng chờ lâu càng xa đội. Khi gộp thử #56 với #103,
+   phát lại S1 có 3 sự vụ P2 rơi vào trường hợp này (U 65,2; 65,3; 67,5), và `abstained_rate` tăng từ 0,169 lên 0,195.
+   Có hai hướng:
+   - **(a)** Lần chấm lại định kỳ vượt θ1 thì sự vụ vẫn ở TRIAGED, chỉ đổi mức hiển thị, giống cách FR-004 xử lý sự vụ
+     đã PROPOSED. Vai B và Vai C đề xuất hướng này.
+   - **(b)** So θ1 với U không tính phần W.
+
+   Giả định mặc định cho tới khi Vai A quyết: giữ hành vi theo AC-F11-03, vì PR #103 chưa gộp trước 12/12. Đi kèm câu
+   hỏi này, Vai E đề xuất `urgency_accuracy` dùng quyết định `TRIAGE` cuối cùng không do `cham_lai_dinh_ky` tạo ra, và
+   báo riêng `rescored_incidents`, để số đo không phụ thuộc độ dài kịch bản.
