@@ -53,6 +53,28 @@ pnpm install && pnpm dev
 Mở `http://localhost:3000`, phát lại S1, mở sự vụ có tin S1-0022: danh sách "Tin đã gộp" có tin "Tổng đài" (hoặc "Phát lại"
 sau thay đổi của F04), bảng bằng chứng không có "cấp cứu y tế", sự vụ P1.
 
+### Kết quả kiểm chứng ngày 11/12/2026
+
+Chạy trên laptop demo ở chế độ OFFLINE, với bộ quy tắc và dữ liệu tổng hợp S1. Bản đối chứng là `1914888`; bản có
+T004–T008 của PR #81 là `ee1a8cb`.
+
+| Kết quả | `1914888` | `ee1a8cb` |
+|---|---|---|
+| Phát lại S1 | 77 tin, 59 sự vụ, 0 lỗi | 77 tin, 59 sự vụ, 0 lỗi |
+| `p1_recall` | 1,0 | 1,0 |
+| Nhật ký | 568 bản ghi, chuỗi băm hợp lệ | 568 bản ghi, chuỗi băm hợp lệ |
+| S1-0022 | P1, 6 người, có `sat_lo` và `cap_cuu_y_te` | P1, 6 người, còn `sat_lo` |
+| S1-0046 | P3, có `nuoc_dang`, không có `cap_cuu_y_te` | P3, có `nuoc_dang`, không có `cap_cuu_y_te` |
+
+Trên `ee1a8cb`, 7/7 ca trong `test_voice_intake.py` đạt, gồm AC-F20-07 về giữ sàn P1. Toàn bộ backend đạt 1.133 ca,
+có 3 xfail sẵn. `check_scenario` đạt với 0 lỗi, gồm đối chiếu địa chỉ cũ. `check_specs --strict` đạt 0 lỗi và
+0 cảnh báo cho F20.
+
+Playwright mở chi tiết sự vụ chứa S1-0022 trên bàn trực. Màn hình hiển thị P1, tin tổng đài, sạt lở và 6 người.
+Mục "Bằng chứng" không có cấp cứu y tế. Trình duyệt chặn yêu cầu ra ngoài máy và ghi nhận 0 yêu cầu như vậy.
+
+T010 còn lượt diễn tập rút mạng thật.
+
 ## 2. GĐ1: tin thoại trên laptop demo đã rút mạng
 
 Chuẩn bị khi còn mạng (trong `backend/`): `uv sync` với extra `asr` (T019 thêm vào `backend/pyproject.toml`), chép thư mục
