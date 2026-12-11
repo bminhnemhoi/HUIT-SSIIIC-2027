@@ -41,7 +41,13 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, OUT_OF_AREA_VI, Incident, TriageDecision
+from cuunan.domain.models import (
+    ILLUSTRATIVE_FLOOD_VI,
+    ILLUSTRATIVE_ZONE_RULE,
+    OUT_OF_AREA_VI,
+    Incident,
+    TriageDecision,
+)
 from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
@@ -57,9 +63,6 @@ P2_MIN_U = 40.0
 # Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
 # và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
 LOW_CREDIBILITY = 0.25
-# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
-# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
-ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ thể: người trực gọi lại
 WAIT_SATURATE_MIN = 360.0
 TRIAGE_MODEL_VERSION = "mcda-v2"

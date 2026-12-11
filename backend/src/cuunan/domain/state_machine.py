@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
-from cuunan.domain.models import Incident, state_unlocked
+from cuunan.domain.models import ILLUSTRATIVE_ZONE_RULE, Incident, TriageDecision, state_unlocked
 from cuunan.ledger import DecisionLedger
 
 S = IncidentState
@@ -199,6 +199,44 @@ def _record(
 
 
 # ------------------------------------------------------------------ bất biến theo thời gian
+
+
+# Câu bắt buộc của AC-F01-14 trên quyết định P1 được giữ khi hệ thống tính lại ra mức thấp hơn.
+P1_HOLD_VI = "hệ thống đề xuất hạ mức, chờ người quyết"
+_RATIONALE_MAX = 800
+
+
+def keep_p1_floor(old: TriageDecision | None, new: TriageDecision) -> tuple[TriageDecision, bool]:
+    """Sàn P1 (I3, AC-F01-14, data-model mục 2.4): hệ thống không tự hạ một sự vụ đang P1.
+
+    Trả ``(quyết định, có giữ không)``. Không giữ, trả nguyên ``new``, khi chưa có quyết định cũ, quyết định cũ không phải
+    P1, quyết định mới vẫn là P1, hoặc quyết định mới do người đặt (đã qua POL-001). Còn lại giữ ``old`` (mức P1, người
+    đã quyết và lý do của người nếu có), nhận số đo mới của ``new``, giữ luật tính mạng cũ cộng luật mới, ghi câu đề xuất
+    hạ mức và mức hệ thống tính ra. Hàm thuần: không sửa ``old``; bản giữ được kiểm lại bằng ``model_validate``.
+    """
+    if old is None or old.category != Priority.P1 or new.category == Priority.P1:
+        return new, False
+    if new.decided_by == ActorKind.HUMAN:
+        return new, False
+    shown = "chờ người duyệt" if new.category == Priority.CHO_NGUOI_DUYET else new.category.value
+    who = f", người trực đã quyết: {old.override_reason}" if old.decided_by == ActorKind.HUMAN else ""
+    note = (
+        f"P1 (giữ nguyên{who}): {P1_HOLD_VI}. Tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người"
+        " được hạ P1 (POL-001). Lần tính lại: "
+    )
+    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
+    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
+    held = old.model_dump()
+    held.update(
+        urgency=new.urgency,
+        credibility=new.credibility,
+        actionability=new.actionability,
+        criteria=new.criteria,
+        evidence_ids=new.evidence_ids,
+        rule_hits=list(dict.fromkeys([*life, *new.rule_hits])),
+        rationale_vi=(note + new.rationale_vi)[:_RATIONALE_MAX],
+    )
+    return TriageDecision.model_validate(held), True
 
 
 def p1_overdue(incident: Incident, now: datetime, minutes: int) -> bool:
