@@ -60,6 +60,7 @@ from cuunan.extraction import (
     OllamaClient,
     OpenAICompatibleClient,
 )
+from cuunan.extraction.rules import life_danger
 from cuunan.fusion import (
     Deduplicator,
     callback_evidence,
@@ -444,7 +445,7 @@ class CommandCenter:
                 idempotency_key=idempotency_key,
             )
             if item is not None:
-                self.intake_queue.pending.append(item)
+                self.intake_queue.push(item)
             return receipt
 
     def accept_call(self, text: str, phone: str | None, actor: Actor) -> IntakeReceipt:
@@ -460,15 +461,15 @@ class CommandCenter:
                 at=self.now(),
             )
             if item is not None:
-                self.intake_queue.pending.append(item)
+                self.intake_queue.push(item)
             return receipt
 
     def run_once(self) -> IngestResult | None:
         """Lấy tin đến sớm nhất đang chờ và xử lý qua supervisor."""
         with self.store.lock:
-            if not self.intake_queue.pending:
+            item = self.intake_queue.pop()
+            if item is None:
                 return None
-            item = self.intake_queue.pending.popleft()
         return self._process_intake(item)
 
     def _accept(
@@ -550,12 +551,14 @@ class CommandCenter:
         )
         self.store.messages[msg.msg_id] = msg
         self.intake_queue.record(receipt)
-        self._flag_flood(msg)
+        deferred = self._flag_flood(msg)
         if idem is not None:
             self.store.idempotency[idem] = (msg.msg_id, body_sha)
         turn = next(self._intake_tickets)
-        self._intake_pending.add(turn)
-        return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem)
+        if not deferred:
+            # Tin xếp sau không giữ chỗ trong thứ tự ghi: tin thường đến sau không phải chờ nó.
+            self._intake_pending.add(turn)
+        return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
 
     def _process_intake(self, item: IntakeItem) -> IngestResult:
         msg_id, boot, turn, idem = item.msg_id, item.boot_id, item.turn, item.idem
@@ -643,28 +646,33 @@ class CommandCenter:
             )
 
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
-    def _flag_flood(self, msg: RawMessage) -> None:
-        """Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Chỉ GẮN CỜ: tin vẫn được lưu và đi qua đủ bộ quy tắc,
-        nên tin tính mạng của cùng số vẫn ra P1; cờ không bao giờ hạ mức ưu tiên hay bỏ tin."""
+    def _flag_flood(self, msg: RawMessage) -> bool:
+        """Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Tin vượt ngưỡng mang cờ và được xử lý sau tin thường,
+        trừ khi bộ quy tắc tính mạng thấy dấu hiệu nguy hiểm: tin đó đi tiếp ngay. Tin vẫn được lưu và đi qua đủ bộ quy
+        tắc; cờ không bao giờ hạ mức ưu tiên hay bỏ tin. Trả về True khi tin được xếp sau."""
         if msg.contact_ref is None:
-            return
+            return False
         window = timedelta(seconds=self.settings.intake_flood_window_s)
         times = self._flood.setdefault(msg.contact_ref, deque())
         while times and times[0] <= msg.received_at - window:
             times.popleft()
         times.append(msg.received_at)
-        if len(times) > self.settings.intake_flood_max:
-            self.ledger.append(
-                actor_kind=ActorKind.SYSTEM,
-                actor_id="cong-tiep-nhan",
-                action="MSG:FLAGGED_FLOOD",
-                payload={
-                    "msg_id": msg.msg_id,
-                    "count": len(times),
-                    "window_s": self.settings.intake_flood_window_s,
-                },
-                at=self.now(),
-            )
+        if len(times) <= self.settings.intake_flood_max:
+            return False
+        deferred = not life_danger(msg.text)
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            action="MSG:FLAGGED_FLOOD",
+            payload={
+                "msg_id": msg.msg_id,
+                "count": len(times),
+                "window_s": self.settings.intake_flood_window_s,
+                "deferred": deferred,
+            },
+            at=self.now(),
+        )
+        return deferred
 
     def _clip_for_extraction(self, msg: RawMessage) -> RawMessage:
         """Tin quá dài: lưu nguyên văn, chỉ phần đầu vào trích xuất; ghi MSG:TRUNCATED (F05 T022, AC-F05-09)."""

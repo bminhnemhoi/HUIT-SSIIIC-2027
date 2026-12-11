@@ -52,3 +52,36 @@ def test_other_phone_not_flagged_and_window_slides(center: CommandCenter, clock)
     clock.advance(seconds=90)
     center.ingest("cuu voi sau 90 giay", Channel.WEB, phone=PHONE)
     assert _ledger_actions(center).count("MSG:FLAGGED_FLOOD") == flagged_before
+
+
+def test_flood_deferred_after_normal_but_life_threat_goes_now(center: CommandCenter, clock):
+    """AC-F05-10: 30 tin cùng số trong 1 phút đều được lưu; tin vượt ngưỡng xử lý sau tin thường của số khác,
+    tin tính mạng trong số đó đi tiếp ngay, không tin nào bị bỏ."""
+    flood = []
+    for i in range(30):
+        flood.append(center.accept(f"cuu voi {i}, nuoc dang len o thon 3", Channel.WEB, phone=PHONE).msg_id)
+        clock.advance(seconds=1)
+    life = center.accept(LIFE, Channel.WEB, phone=PHONE).msg_id
+    other = center.accept(MSG_A, Channel.WEB, phone="0900000999").msg_id
+    assert len(center.intake_queue) == 32
+
+    order, results = [], {}
+    while (result := center.run_once()) is not None:
+        order.append(result.msg_id)
+        results[result.msg_id] = result
+
+    assert sorted(order) == sorted([*flood, life, other]), "không tin nào bị bỏ"
+    normal = flood[:10]
+    deferred = flood[10:]
+    assert order[: len(normal)] == normal
+    assert order.index(life) < order.index(deferred[0])
+    assert order.index(other) < order.index(deferred[0])
+    assert order[-len(deferred) :] == deferred
+    flags = {
+        e.payload["msg_id"]: e.payload["deferred"] for e in center.ledger if e.action == "MSG:FLAGGED_FLOOD"
+    }
+    assert flags[life] is False
+    assert all(flags[m] is True for m in deferred)
+    inc = center.incident(results[life].incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
