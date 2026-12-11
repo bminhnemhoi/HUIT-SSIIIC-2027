@@ -73,3 +73,32 @@ pnpm test:e2e e2e/citizen-form.spec.ts                                  # trong 
 ```
 
 Đo tải SC-004 và SC-005 theo T046, ghi vào bảng R-08.
+
+### T046 · Đo SC-004 trên hàng đợi hiện tại
+
+[Đã đo: 2026-12-11, Windows 10 Pro 64-bit, Intel Core i5-12500H, RAM 16 GB, Python 3.12.16, lệnh bên dưới]
+
+```powershell
+$env:CUUNAN_RUN_INTAKE_LOAD = '1'
+.venv/Scripts/python.exe -m pytest -s -rx tests/test_intake_load.py
+Remove-Item Env:CUUNAN_RUN_INTAKE_LOAD
+```
+
+Chạy trong `backend/`, commit kiểm thử `61ee902` ở PR #85. Kịch bản gọi trực tiếp cổng `CommandCenter.accept`,
+gửi 25 tin trước và 25 tin sau khi dừng tiến trình đang xử lý. Hai tiến trình dùng chung thư mục trạng thái,
+bật lưu nhật ký. Mô hình giả ngủ 1,15 giây mỗi lần gọi theo bài đo T046. Mốc 30 giây/tin của SC-004 chưa được đo.
+
+| Chỉ số | Kết quả |
+|---|---:|
+| Cấp mã phiếu trong tối đa 5 giây | 50/50 |
+| p95 và thời gian cấp mã lâu nhất | 3,12 ms / 3,76 ms |
+| Từ tin đầu tới biên nhận cuối, gồm cả lần khởi động lại | 7,011 giây |
+| Thời gian khởi động lại | 1,243 giây |
+| Ghi kết quả trước và sau khởi động lại | 2 / 25 tin |
+| Phục hồi từ hàng đợi cũ | 0/23 tin |
+| Từ biên nhận cuối đến khi cạn hàng đợi | 26,393 giây |
+| Tổng thời gian từ tin đầu đến khi cạn hàng đợi | 33,404 giây |
+
+Nhật ký giữ đủ 50 bản ghi nhận tin và còn hợp lệ. 27 bản ghi xử lý giữ đúng thứ tự nhận và không trùng.
+**SC-004 chưa đạt.** 23 tin đang chờ xử lý mất khỏi hàng đợi khi tiến trình dừng. Ca đo được đánh dấu
+`xfail(strict=False)` với lý do `chờ T021 hàng đợi bền`. Điểm nghẽn này cần đo lại sau T021.
