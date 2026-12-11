@@ -130,7 +130,7 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
 
 | # | Câu hỏi | Ai trả lời | Giả định mặc định |
 |---|---|---|---|
-| Q1 | Bot của đội là loại gì (Zalo Bot, Zalo OA, Telegram), ai giữ, có API lấy cập nhật không? | Trưởng nhóm, người giữ bot (#2) | Bộ nối Telegram long polling cùng bản giả lập; giao diện sẵn để thay |
+| Q1 | Bot của đội là loại gì (Zalo Bot, Zalo OA, Telegram), ai giữ, có API lấy cập nhật không? | Trưởng nhóm, người giữ bot (#2) | Bộ nối Telegram long polling cùng bản giả lập; giao diện sẵn để thay. **Đã chốt 11/12/2026 (Hiếu Nguyễn):** dùng Zalo Bot của nhóm (Zalo Bot Platform); xem mục "Q1: Zalo Bot của nhóm" bên dưới |
 | Q2 | Ngưỡng "nghi gửi lặp" | Vai A | 10 tin mỗi 60 giây cho một khóa liên lạc |
 | Q3 | Nâng giới hạn `RawMessage.text` từ 4.000 lên 10.000 ký tự | Chủ F01 | Nếu không đồng ý: giữ 4.000, phần thừa lưu vào tệp đính kèm dạng văn bản |
 | Q4 | Thêm trường tọa độ người dân tự gửi vào `RawMessage` | Chủ F01 | Trường mới `reported_location` (vĩ, kinh, độ chính xác, nguồn) |
@@ -138,6 +138,24 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
 | Q6 | Kênh thoại có được duyệt ở GĐ1 không | Vai A | Chưa; tin thoại được lưu, người gửi nhận mẫu xin nhắn chữ |
 
 Sau phase này không còn điểm cần làm rõ trong spec và plan.
+
+## Q1: Zalo Bot của nhóm
+
+**Quyết định (11/12/2026, Hiếu Nguyễn):** kênh bot của người dân là Zalo Bot của nhóm, không phải Telegram và không phải tính năng SOS của ứng dụng Zalo. Bộ nối Telegram trên PR #106 giữ lại làm bản thứ hai. Bộ nối chính là Zalo Bot.
+
+Tra tài liệu chính thức ngày 11/12/2026: [tổng quan](https://bot.zapps.me/docs), [getUpdates](https://bot.zapps.me/docs/apis/getUpdates/), [webhook](https://bot.zapps.me/docs/webhook/), [sendMessage](https://bot.zapps.me/docs/apis/sendMessage/), [mã lỗi](https://bot.zapps.me/docs/error-code/). Những điểm khác Telegram mà bộ nối phải theo:
+
+| Điểm | Zalo Bot | Hệ quả cho F05 |
+|---|---|---|
+| Địa chỉ gọi | `https://bot-api.zaloplatforms.com/bot<token>/<hàm>`, token nằm trong đường dẫn | giữ quy tắc không ghi URL vào nhật ký (httpx, httpcore ở WARNING) |
+| Lấy cập nhật | `getUpdates` long polling, chỉ có tham số `timeout`, mỗi lần trả **một** sự kiện, không có `update_id` hay `offset`; mã 408 là hết giờ chờ | khóa idempotency lấy từ `message.message_id`; con trỏ bền không dùng được như Telegram; tài liệu không nói lấy xong thì sự kiện có bị xóa không, nên phải đo mất tin khi bộ nối chết giữa chừng |
+| Webhook | cần URL HTTPS công khai và `secret_token` 8–256 ký tự, Zalo gửi lại ở header `X-Bot-Api-Secret-Token`; loại trừ với `getUpdates` | demo ngoại tuyến dùng `getUpdates`; webhook chỉ khi có đường hầm HTTPS, kiểm header bằng so sánh hằng thời gian |
+| Loại tin | `message.text/image/sticker/voice/file/link.received`, `message.unsupported.received`; ảnh là `photo_url`, thoại là `voice_url` | tải tệp qua URL rồi đưa vào kho đính kèm như cũ |
+| Vị trí | **không có** sự kiện hay trường vị trí | không có "ghim vị trí" từ Zalo Bot; người dân gõ địa chỉ hoặc dùng cổng web để ghim |
+| Gửi trả lời | `sendMessage` với `chat_id`, `text` 1–2000 ký tự; tính vào hạn mức tin hằng tháng; lỗi 422 (không được gửi tới chat này), 429 (hết hạn mức) | mẫu tin dưới 2000 ký tự; 429 thì ghi `MSG:REPLY_FAILED` và báo bàn trực, tin đã nhận vẫn giữ |
+| Người dùng được bảo vệ | trẻ em, người khuyết tật, người không biết chữ: bot nhận `message.unsupported.received` thay cho nội dung | vẫn cấp biên nhận và trả mẫu hướng dẫn gọi số khẩn cấp hoặc dùng cổng web |
+
+Các SDK cộng đồng không phải của Zalo; bộ nối gọi HTTP trực tiếp bằng httpx như bản Telegram, không thêm phụ thuộc.
 
 ## Điểm chạm từ F42 (Q4 của F42, PR #52)
 
