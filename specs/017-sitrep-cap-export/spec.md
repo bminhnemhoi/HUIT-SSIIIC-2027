@@ -165,7 +165,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **FR-001**: Mọi con số trong sitrep PHẢI lấy từ kho dữ liệu; KHÔNG ĐƯỢC để mô hình ngôn ngữ đếm hay ước lượng (AG2). Mọi con số trong sitrep PHẢI có thể đối chiếu với một truy vấn kho. (AC-F17-01, AC-F17-04)
 - **FR-002**: Hệ thống PHẢI có hợp đồng dữ liệu `SitRep` (bảng số, văn bản, thời điểm, nguồn của văn bản) và `CAPAlert`, định nghĩa cùng bộ hợp đồng miền.
 - **FR-003**: Việc xuất sitrep hoặc CAP ra ngoài PHẢI được biểu diễn thành `ProposedAction` loại `XUAT_BAO_CAO`, đi qua Policy Guardian và áp POL-006; hai chế độ "nội bộ" và "ra ngoài" PHẢI phân biệt rõ trong dữ liệu. (AC-F17-03)
-- **FR-004**: Xuất ra ngoài PHẢI cần chỉ huy ký duyệt một bản **cụ thể**; không có duyệt thì Policy PHẢI trả `HOI_NGUOI` và KHÔNG ĐƯỢC tạo tệp cho bên ngoài. (AC-F17-03, AC-F17-07, AC-F17-08)
+- **FR-004**: Xuất ra ngoài (mọi `audience` khác `noi_bo`) PHẢI cần chỉ huy ký duyệt một bản **cụ thể**; không có duyệt thì Policy PHẢI trả `HOI_NGUOI` và KHÔNG ĐƯỢC tạo tệp cho bên ngoài. (AC-F17-03, AC-F17-07, AC-F17-08)
 - **FR-005**: Bản đã duyệt PHẢI cố định: nội dung xuất ra đúng bằng nội dung đã duyệt (nhận biết bằng dấu vết nội dung); số liệu đổi thì PHẢI duyệt lại. (AC-F17-09)
 - **FR-006**: Mỗi lần duyệt và mỗi lần xuất ra ngoài PHẢI có đúng một bản ghi nhật ký, chứa người duyệt, thời điểm, định danh và dấu vết nội dung của bản. (AC-F17-10)
 - **FR-007**: Tệp CAP PHẢI hợp lệ theo lược đồ chính thức CAP 1.2 của OASIS và PHẢI được kiểm bằng kiểm thử tự động trên mọi tệp sinh ra trong kịch bản S1; tệp có `language = vi-VN` và `area` cho từng sự vụ đưa vào (mỗi vùng có `polygon` và `circle`, làm rõ 1). (AC-F17-02)

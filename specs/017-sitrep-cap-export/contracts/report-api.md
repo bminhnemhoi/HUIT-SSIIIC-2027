@@ -10,7 +10,7 @@ vào dưới đây có dòng trong bảng quyền của F26 (T033). Thông báo 
 | Điểm vào | GĐ0 | GĐ1 |
 |---|---|---|
 | `GET /api/reports/sitrep` | Giữ nguyên: bản xem nội bộ, không danh tính (F18-T024 ghi "báo cáo nhanh xem trên bàn trực vẫn không cần danh tính") | Đòi danh tính theo F26; vẫn là bản xem, không phải bản xuất |
-| `GET /api/reports/cap.xml` | F18-T024: đòi danh tính, POL-006, chỉ `chi_huy`, ghi `REPORT:CAP` | Thành lối tắt của mục 4 với `format=cap` cho bản đã duyệt mới nhất; chưa có bản nào được duyệt thì POL-006 trả `HOI_NGUOI` (403), không xuất bản chưa duyệt |
+| `GET /api/reports/cap.xml` | F18-T024: đòi danh tính, POL-006, chỉ `chi_huy`, ghi `REPORT:XUAT_CAP` | Thành lối tắt của mục 4 với `format=cap` cho bản đã duyệt mới nhất; chưa có bản nào được duyệt thì POL-006 trả `HOI_NGUOI` (403), không xuất bản chưa duyệt |
 
 ## 1. `POST /api/reports/drafts` (GĐ1)
 
@@ -42,8 +42,10 @@ Gọi cổng chính sách với `XUAT_BAO_CAO`, payload `audience`, `format`, `a
 
 | Mã | Khi nào | Thân trả về |
 |---|---|---|
-| 200 | POL-006 `CHO_PHEP` | `format=sitrep`: `text/plain; charset=utf-8` là `text_vi` đã duyệt; `format=cap`: `application/xml` là `cap.xml` đã duyệt. Ghi `REPORT:SITREP` hoặc `REPORT:CAP` |
+| 200 | POL-006 `CHO_PHEP` | `format=sitrep`: `text/plain; charset=utf-8` là `text_vi` đã duyệt; `format=cap`: `application/xml` là `cap.xml` đã duyệt. Ghi `REPORT:SITREP` hoặc `REPORT:XUAT_CAP` |
 | 403 | POL-006 `HOI_NGUOI` (chưa duyệt, lệch dấu vết, không phải `chi_huy`) | như hợp đồng 403 của F18 (`detail`, `rules`); không có tệp; nhật ký có `POLICY:HOI_NGUOI` |
+
+"Ra ngoài" nghĩa là mọi `audience` khác `noi_bo`; `ben_ngoai` ở tiêu đề chỉ là một giá trị ví dụ, điều kiện của POL-006 không so bằng nó (điểm xuất CAP hiện gửi `cap_tren`).
 
 `audience=noi_bo` trả cùng nội dung với nhãn "nháp nội bộ" trong tên tệp, không cần duyệt (POL-006 nhánh nội bộ).
 

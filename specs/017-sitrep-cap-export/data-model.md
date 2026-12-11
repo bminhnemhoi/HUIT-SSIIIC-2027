@@ -95,7 +95,7 @@ Sự vụ không có tọa độ: không có `area` (trường hợp biên 1); v
 | `REPORT:NHAP` (GĐ1) | người tạo | `report_id`, `fingerprint`, `ledger_anchor` | tạo nháp |
 | `REPORT:DUYET` (GĐ1) | `chi_huy` | `report_id`, `approval_id`, `fingerprint` | duyệt |
 | `REPORT:SITREP` (GĐ1) | người xuất | `report_id`, `approval_id`, `audience` | xuất sitrep ra ngoài |
-| `REPORT:CAP` (F18-T024 ở GĐ0; GĐ1 thêm trường) | người xuất | `identifier`, `status`, số vùng; GĐ1 thêm `report_id`, `approval_id`, `msg_type` | xuất CAP |
+| `REPORT:XUAT_CAP` (F18-T024 ở GĐ0; GĐ1 thêm trường) | người xuất | `identifier`, `status`, số vùng; GĐ1 thêm `report_id`, `approval_id`, `msg_type` | xuất CAP |
 | `POLICY:HOI_NGUOI` | người gọi | theo F18 | xuất khi chưa duyệt hoặc lệch dấu vết |
 | `AUTH:TU_CHOI` | người gọi | theo F26 | vai không được duyệt |
 

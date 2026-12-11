@@ -43,7 +43,7 @@ biến có `report_id` và `fingerprint` (SHA-256 của JSON chuẩn hóa, khóa
 duyệt. Kho đổi thì phải tạo nháp mới và duyệt lại; bản cũ vẫn xuất được nội dung cũ (AC-F17-09). Duyệt trùng: bản đã
 duyệt trả 409 "Bản này đã được duyệt lúc …", không ghi bản ghi thứ hai.
 
-POL-006 mở rộng: `audience = ben_ngoai` cần `approval_id` và `fingerprint` khớp bản đã duyệt; thiếu hoặc lệch thì
+POL-006 mở rộng: mọi `audience` khác `noi_bo` (không so bằng `ben_ngoai`, vì điểm xuất CAP hiện gửi `cap_tren`, so như vậy sẽ để lọt; `data-model.md` của F18 đã ghi) cần `approval_id` và `fingerprint` khớp bản đã duyệt; thiếu hoặc lệch thì
 `HOI_NGUOI` (AC-F17-03 giữ đúng nguyên văn). POL-006 thuộc F18, nên T013 cần chủ spec F18 đồng ý; F18 đã dự kiến thêm
 nhánh `CHAN` cho tác nhân mô hình ở POL-006 (`data-model.md` của F18, mục luật), hai thay đổi không đụng nhau.
 
