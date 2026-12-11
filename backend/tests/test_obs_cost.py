@@ -166,6 +166,27 @@ def _entry(**change: object) -> str:
     return json.dumps(table)
 
 
+@pytest.mark.parametrize("key", ["input_usd_per_mtok", "output_usd_per_mtok"])
+def test_price_table_rejects_nonfinite_rates(key):
+    raw = _entry(**{key: 1e308}).replace("1e+308", "1e309")
+    with pytest.raises(PriceTableError):
+        parse_price_table(raw)
+
+
+@pytest.mark.parametrize(
+    "output_tokens", [10_000_000, 10**400], ids=["infinite-cost", "token-conversion-overflow"]
+)
+def test_nonfinite_cost_is_unmeasured(output_tokens):
+    table = parse_price_table(_entry(output_usd_per_mtok=1e308))
+    assert price_call(
+        table, "anthropic", SMALL, local=False, ok=True, input_tokens=1, output_tokens=output_tokens
+    ) == (
+        None,
+        "chua_do",
+        None,
+    )
+
+
 @pytest.mark.parametrize(
     "raw",
     [

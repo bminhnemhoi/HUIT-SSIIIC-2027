@@ -8,6 +8,7 @@ Bảng sai lược đồ bị từ chối khi nạp; trong luồng xử lý tin,
 from __future__ import annotations
 
 import logging
+import math
 import threading
 from datetime import date
 from pathlib import Path
@@ -45,6 +46,13 @@ class PriceEntry(BaseModel):
     output_usd_per_mtok: float = Field(ge=0, strict=True)
     as_of: date
     source: AnyHttpUrl
+
+    @field_validator("input_usd_per_mtok", "output_usd_per_mtok")
+    @classmethod
+    def _finite_rate(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("đơn giá phải là số hữu hạn")
+        return value
 
     @field_validator("as_of")
     @classmethod
@@ -107,7 +115,14 @@ def price_call(
     limit = _FLAT_PRICE_MAX_INPUT_TOKENS.get((provider, model))
     if limit is not None and input_tokens > limit:
         return None, "chua_do", None
-    cost = (input_tokens * entry.input_usd_per_mtok + output_tokens * entry.output_usd_per_mtok) / 1_000_000
+    try:
+        cost = (
+            input_tokens * entry.input_usd_per_mtok + output_tokens * entry.output_usd_per_mtok
+        ) / 1_000_000
+    except OverflowError:
+        return None, "chua_do", None
+    if not math.isfinite(cost):
+        return None, "chua_do", None
     return cost, "do_duoc", entry.as_of
 
 
