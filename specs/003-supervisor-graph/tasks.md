@@ -58,9 +58,9 @@ thử, ghi việc loại vào nhật ký (phương án C, làm rõ 1).
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T003 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa: mô hình giả trả đầu ra sai cấu trúc ở mọi lần gọi, rồi đầu ra đúng cấu trúc nhưng sai nghĩa; sự vụ dựng từ bộ quy tắc với nhãn `rules`, bản ghi EXTRACT có `llm_error`, kho không có đối tượng nào mang trường của đầu ra sai — backend/tests/test_supervisor_invalid_output.py — DoD: test_invalid_llm_output_never_stored xanh trên mã hiện tại — bằng chứng: backend/tests/test_supervisor_invalid_output.py::test_invalid_llm_output_never_stored xanh (PR #64, 83b8781)
-- [ ] T004 [P] [US2] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử phương án C: sai ở mọi lần gọi thì đúng 3 lần gọi (1 lần đầu, 2 lần thử lại), rồi hàng "Cần người xem" có mục kèm lý do và `attempts = 2`; sự vụ chưa là P1 sang `REVIEW`; sự vụ P1 giữ ở hàng P1 kèm ghi chú — backend/tests/test_needs_review.py — DoD: test_two_retries_then_needs_review và test_p1_keeps_place_with_note đỏ
-- [ ] T005 [P] [US2] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F03-08: đầu ra sai nghĩa (tọa độ ngoài địa bàn, nhãn P1 không có luật tính mạng) bị loại và có bản ghi EXTRACT:LOAI nêu lý do — backend/tests/test_needs_review.py — DoD: test_semantic_rejection_logged đỏ
-- [ ] T006 [P] [US2] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F03-09 qua API: mục trong hàng có văn bản đã che, lý do, số lần thử — backend/tests/test_needs_review_api.py — DoD: test_list_shows_text_reason_attempts đỏ
+- [x] T004 [P] [US2] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử phương án C: sai ở mọi lần gọi thì đúng 3 lần gọi (1 lần đầu, 2 lần thử lại), rồi hàng "Cần người xem" có mục kèm lý do và `attempts = 2`; sự vụ chưa là P1 sang `REVIEW`; sự vụ P1 giữ ở hàng P1 kèm ghi chú — backend/tests/test_needs_review.py — DoD: test_two_retries_then_needs_review và test_p1_keeps_place_with_note đỏ — bằng chứng: backend/tests/test_needs_review.py::test_two_retries_then_needs_review, test_p1_keeps_place_with_note (xfail strict chờ T007; nhánh test/hieu-f03-gd1-needs-review, c2cca7f)
+- [x] T005 [P] [US2] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F03-08: đầu ra sai nghĩa (tọa độ ngoài địa bàn, nhãn P1 không có luật tính mạng) bị loại và có bản ghi EXTRACT:LOAI nêu lý do — backend/tests/test_needs_review.py — DoD: test_semantic_rejection_logged đỏ — bằng chứng: backend/tests/test_needs_review.py::test_semantic_rejection_logged (xfail strict chờ T007; c2cca7f)
+- [x] T006 [P] [US2] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử AC-F03-09 qua API: mục trong hàng có văn bản đã che, lý do, số lần thử — backend/tests/test_needs_review_api.py — DoD: test_list_shows_text_reason_attempts đỏ — bằng chứng: backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts (xfail strict chờ T008; c2cca7f)
 
 ### Cài đặt
 
@@ -82,7 +82,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 - [x] T010 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F03-15: không phát lại, P1 chưa có đội quá hạn, tác vụ định kỳ của ứng dụng chạy và sinh đúng một cảnh báo quá hạn — backend/tests/test_periodic_checks.py — DoD: test_periodic_tick_without_replay đỏ cho tới T015 — bằng chứng: backend/tests/test_periodic_checks.py::test_periodic_tick_without_replay xanh trên mã hiện tại (PR #64, 83b8781)
 - [ ] T011 [P] [US3] [GĐ1] [Vai E] [~2h] Viết kiểm thử AC-F03-03: bàn trực dùng điểm lưu SQLite và kho SQLite trong thư mục tạm; đề xuất phương án, bỏ đối tượng bàn trực, dựng lại trên cùng thư mục, duyệt; đúng một lệnh giao mỗi sự vụ, phương án và sự vụ còn nguyên — backend/tests/test_restart_resume.py — DoD: test_resume_after_restart_side_effect_once đỏ
 - [ ] T012 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F03-10: chạy lại nút áp dụng sau khi tác dụng phụ đã xảy ra mà điểm lưu chưa ghi; không lệnh giao, không tin người dân nào bị sinh hai lần — backend/tests/test_restart_resume.py — DoD: test_apply_rerun_is_idempotent đỏ
-- [x] T013 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử hai chỉ huy cùng duyệt một phương án từ hai luồng: một quyết định có hiệu lực, người sau nhận 409 "Phương án này đã có quyết định" — backend/tests/test_dispatch_resume.py — DoD: test_concurrent_approvals_one_effective đỏ — bằng chứng: backend/tests/test_dispatch_resume.py (PR #64, d0f19ce): test_concurrent_approvals_only_one_takes_effect xanh; test_concurrent_approvals_one_effective xfail strict chờ T018
+- [x] T013 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử hai chỉ huy cùng duyệt một phương án từ hai luồng: một quyết định có hiệu lực, người sau nhận 409 "Phương án này đã có quyết định" — backend/tests/test_dispatch_resume.py — DoD: test_concurrent_approvals_one_effective đỏ — bằng chứng: backend/tests/test_dispatch_resume.py (PR #64, d0f19ce): test_concurrent_approvals_only_one_takes_effect xanh; test_concurrent_approvals_one_effective (qua API, theo hợp đồng 409) xfail strict chờ T018
 - [ ] T014 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử tác vụ định kỳ vẫn chạy khi một luồng điều động đang chờ duyệt, và điểm lưu hỏng thì sự vụ liên quan vào hàng "Cần người xem", không đoán trạng thái (FR-011) — backend/tests/test_restart_resume.py — DoD: test_periodic_tick_while_plan_waiting và test_corrupt_checkpoint_goes_to_needs_review đỏ
 
 ### Cài đặt
@@ -103,8 +103,8 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T020 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F03-13: ba tin ba loại lỗi, mỗi mục có đúng lý do, lọc theo lý do trả đúng tập — backend/tests/test_needs_review_api.py — DoD: test_filter_by_reason đỏ
-- [ ] T021 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F03-14: chạy lại một mục thì kết quả mới thay mục cũ, nhật ký có NEEDS_REVIEW:CHAY_LAI mang mã người bấm — backend/tests/test_needs_review_api.py — DoD: test_rerun_replaces_entry_and_logs_actor đỏ
+- [x] T020 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F03-13: ba tin ba loại lỗi, mỗi mục có đúng lý do, lọc theo lý do trả đúng tập — backend/tests/test_needs_review_api.py — DoD: test_filter_by_reason đỏ — bằng chứng: backend/tests/test_needs_review_api.py::test_filter_by_reason (xfail strict chờ T022; c2cca7f)
+- [x] T021 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F03-14: chạy lại một mục thì kết quả mới thay mục cũ, nhật ký có NEEDS_REVIEW:CHAY_LAI mang mã người bấm — backend/tests/test_needs_review_api.py — DoD: test_rerun_replaces_entry_and_logs_actor đỏ — bằng chứng: backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor (xfail strict chờ T022; c2cca7f)
 
 ### Cài đặt
 
