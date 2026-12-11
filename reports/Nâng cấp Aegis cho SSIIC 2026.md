@@ -205,7 +205,7 @@ Với **bàn trực xã**, giá trị là chuyển từ "đọc từng bình lu�
 | Chấm ưu tiên quy tắc + đa tiêu chí, có lý do | Có | Có + ngưỡng từ chối (conformal) + phân tích độ nhạy trọng số | Trọng số AHP với chuyên gia |
 | Sổ bằng chứng và điểm tin cậy | Đơn giản (số nguồn độc lập, vùng ngập) | Thêm thời tiết/lũ, gọi lại, lịch sử nguồn | Thêm vệ tinh, camera theo thỏa thuận |
 | Giao diện bàn trực (hàng đợi, bản đồ, bằng chứng, duyệt/ghi đè) | Có | Có + "đánh giá độc lập trước" cho ca P1 | Theo phản hồi người dùng thật |
-| Phân công và lộ trình | Lộ trình tính sẵn tránh vùng ngập; phân công bằng VROOM (pyvroom) trên ma trận thời gian OSRM tính sẵn | VROOM phân công theo ưu tiên, kỹ năng, sức chứa; Valhalla `exclude_polygons` tránh đa giác ngập; đường bộ/ca nô | Mục tiêu rủi ro đuôi (CVaR), tái tối ưu cuốn chiếu |
+| Phân công và lộ trình | Phân công bằng VROOM (pyvroom) trên ma trận thời gian ước lượng (đường chim bay ×1,4), chưa tính đường ngập; lộ trình tránh vùng ngập dời sang GĐ1 [Mục tiêu] (ghi chú 11/12/2026, F23 T003) | VROOM phân công theo ưu tiên, kỹ năng, sức chứa; Valhalla `exclude_polygons` tránh đa giác ngập; đường bộ/ca nô | Mục tiêu rủi ro đuôi (CVaR), tái tối ưu cuốn chiếu |
 | Phản hồi người dân (mã phiếu, trạng thái) | Qua bot Telegram/Zalo Bot chạy long polling | Thêm mẫu ZBS, SMS dự phòng | Zalo OA chính thức |
 | Báo cáo tình hình tiếng Việt + CAP 1.2 XML | Có | Có, đối chiếu mẫu báo cáo nhanh | Kết nối 112/113 |
 | Đầu vào giọng nói | 1 đoạn ghi âm phiên âm sẵn, phát lại được | faster-whisper (whisper-large-v3-turbo) hoặc PhoWhisper cục bộ, đo WER theo giọng Bắc–Trung–Nam | Tổng đài thật (Stringee) |
@@ -1058,7 +1058,7 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | 4 | Gộp trùng: khối không gian–thời gian + nhúng + SĐT băm; ví dụ ba người thân báo cùng một hộ | Chạy thật | Ngưỡng đặt tay, chưa hiệu chuẩn |
 | 5 | Chấm ưu tiên: quy tắc + công thức đa tiêu chí + sàn P1, lý do có trích bằng chứng | Chạy thật | Trọng số ban đầu minh họa (mục 6.3) |
 | 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập EMSR848 tải sẵn, panel bằng chứng | Chạy thật | — |
-| 7 | Điều động: VROOM đề xuất trên ma trận thời gian tính sẵn; nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Tuyến tránh ngập tính sẵn |
+| 7 | Điều động: VROOM đề xuất trên ma trận thời gian **ước lượng** (đường chim bay ×1,4, chưa tính đường ngập); nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Thời gian tới nơi là ước tính. Tuyến tránh ngập **dời sang GĐ1** (F23, Valhalla `exclude_polygons`) [Mục tiêu Chung kết]; ghi chú thêm ngày 11/12/2026, F23 T003 |
 | 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Chạy thật nếu có sóng | Có phương án dự phòng: tin gõ vào form web |
 | 9 | Sitrep tiếng Việt + xuất CAP 1.2 XML | Chạy thật | Số liệu điền từ CSDL |
 | 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Chạy thật (chậm) | Nói rõ tốc độ cục bộ |
@@ -1068,7 +1068,7 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 **Không có trong demo 12/12:** giọng nói trực tiếp (chỉ một đoạn đã phiên âm), ảnh, hiệu chuẩn conformal, baseline người, Valhalla. **Danh sách cắt giảm định sẵn** nếu trễ, theo thứ tự cắt:
 
 1. Kênh sống: thay bằng form web.
-2. VROOM: thay bằng luật "đội gần nhất còn chỗ" với tuyến tính sẵn.
+2. VROOM: thay bằng luật "đội gần nhất còn chỗ" theo đường chim bay.
 3. CAP XML: chỉ còn sitrep văn bản.
 4. LLM cục bộ trực tiếp: chỉ còn kết quả lưu sẵn có nhãn.
 
