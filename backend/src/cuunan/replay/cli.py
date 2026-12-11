@@ -37,8 +37,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     settings = s.model_copy(update={"llm_provider": LlmProvider(args.provider)})
     center = CommandCenter(settings)
-    scenario = load_scenario(s.data_dir, args.scenario)
-    status = ReplayRunner(center).run_sync(scenario, args.limit)
+    try:
+        scenario = load_scenario(s.data_dir, args.scenario)
+        status = ReplayRunner(center).run_sync(scenario, args.limit)
+    finally:
+        center.tracing.shutdown()
     report = evaluate(center, scenario)
     report["replay_errors"] = status.errors
     report["llm_provider"] = center.llm_provider

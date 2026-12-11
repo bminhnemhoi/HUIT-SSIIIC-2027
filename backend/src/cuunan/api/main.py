@@ -91,7 +91,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await ticker
         intake.stop()
         app.state.runner.stop()
-        await intake_task
+        try:
+            await intake_task
+        finally:
+            await asyncio.to_thread(center.tracing.shutdown)
 
 
 app = FastAPI(

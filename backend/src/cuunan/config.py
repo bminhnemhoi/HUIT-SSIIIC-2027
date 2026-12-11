@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None
 
+    # Truy vết tắt mặc định. Khóa chỉ được nạp từ môi trường hoặc .env.
+    trace_enabled: bool = False
+    trace_endpoint: str = "http://127.0.0.1:3035/api/public/otel/v1/traces"
+    trace_allowed_hosts: list[str] = Field(default_factory=list)
+    trace_headers: SecretStr | None = None
+
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
     ollama_url: str = "http://127.0.0.1:11434"

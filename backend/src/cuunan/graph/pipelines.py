@@ -19,6 +19,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from cuunan.obs import traced_node
+
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
@@ -69,15 +71,19 @@ def disable_remote_tracing() -> None:
 
 
 def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+    @traced_node("extract", "Trích xuất")
     def extract(state: IntakeState) -> dict[str, Any]:
         return center.step_extract(state["msg_id"])
 
+    @traced_node("fuse", "Gộp")
     def fuse(state: IntakeState) -> dict[str, Any]:
         return center.step_fuse(state["msg_id"])
 
+    @traced_node("triage", "Xếp mức")
     def triage(state: IntakeState) -> dict[str, Any]:
         return center.step_triage(_need(state.get("incident_id")))
 
+    @traced_node("notify", "Phản hồi")
     def notify(state: IntakeState) -> dict[str, Any]:
         return center.step_notify(
             _need(state.get("incident_id")), state.get("is_new", False), state["msg_id"]
