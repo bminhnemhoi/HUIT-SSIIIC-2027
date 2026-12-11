@@ -13,6 +13,8 @@ import json
 import logging
 import secrets
 import threading
+import time
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,6 +23,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
+from cuunan.cards.builder import TaskCard, build_card, revoke_card, update_card
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -34,6 +37,7 @@ from cuunan.domain.enums import (
     Priority,
     Role,
     SenderKind,
+    TeamActionStatus,
     TeamStatus,
     UnassignedReason,
 )
@@ -127,6 +131,15 @@ class NotFoundError(KeyError):
     pass
 
 
+class TeamActionError(ValueError):
+    """Lỗi nghiệp vụ của nút hiện trường."""
+
+    def __init__(self, code: str, message: str, status_code: int = 409) -> None:
+        super().__init__(message)
+        self.code = code
+        self.status_code = status_code
+
+
 INTAKE_SUPERSEDED_VI = (
     "Dữ liệu demo vừa được làm mới trong lúc hệ thống đang xử lý tin này, nên tin không được đưa vào dữ liệu mới."
     " Hãy gửi lại tin."
@@ -176,6 +189,11 @@ def make_llm_client(s: Settings) -> LlmClient | None:
 
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+_TEAM_ACTION_RETRY_SECONDS = 3
+_TEAM_ACTION_CACHE_SIZE = 1024
+_TEAM_ACTION_WRONG_STEP = "TEAM:SAI_BUOC"
+_TEAM_ACTION_ENDED = "Nhiệm vụ này đã kết thúc hoặc đã chuyển đội khác."
+type TeamActionKey = tuple[str | None, str, str, TeamActionStatus, str, str | None]
 # Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
 # mỗi lần tới ba lượt thử, mỗi lượt tới ``llm_timeout_s``. Quá mức đó (LLM treo bất thường) thì tin sau đi trước,
 # có ghi cảnh báo, thay vì chờ mãi.
@@ -288,6 +306,7 @@ class CommandCenter:
         """
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
 
+        self._recent_team_actions: OrderedDict[TeamActionKey, tuple[float, dict[str, Any]]] = OrderedDict()
         s = self.settings
         self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
         self.dedup = Deduplicator(
@@ -337,8 +356,52 @@ class CommandCenter:
         except KeyError:
             raise NotFoundError(incident_id) from None
 
-    def _emit(self, inc: Incident) -> None:
+    def _emit(self, inc: Incident, actor: Actor | None = None) -> None:
         self.store.emit("incident.upserted", self.now(), incident_view(inc))
+        card_id = self.store.active_card_ids.get(inc.incident_id)
+        if card_id is None:
+            return
+        card = self.store.cards[card_id]
+        now = self.now()
+        if inc.assigned_team_id != card.team_id or inc.state not in _TEAM_BUSY_STATES:
+            reason = "đã xong" if inc.state == S.RESOLVED else "chuyển đội hoặc phân công lại"
+            self.store.cards[card_id] = revoke_card(card, reason, now)
+            del self.store.active_card_ids[inc.incident_id]
+            self.ledger.append(
+                actor_kind=actor.kind if actor else ActorKind.SYSTEM,
+                actor_id=actor.actor_id if actor else "the-nhiem-vu",
+                action="CARD:THU_HOI",
+                incident_id=inc.incident_id,
+                payload={"card_id": card_id, "reason": reason},
+                at=now,
+            )
+            self.store.emit(
+                "card.revoked", now, {"card_id": card_id, "team_id": card.team_id, "reason": reason}
+            )
+            return
+        updated = update_card(card, inc, now)
+        if updated is not card:
+            self.store.cards[card_id] = updated
+            if updated.version > card.version:
+                self.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="the-nhiem-vu",
+                    action="CARD:CAP_NHAT",
+                    incident_id=inc.incident_id,
+                    payload={
+                        "card_id": card_id,
+                        "version": updated.version,
+                        "changed_fields": updated.changed_fields,
+                    },
+                    at=now,
+                )
+            self._emit_card(updated, now)
+
+    def _emit_card(self, card: TaskCard, now: datetime) -> None:
+        # Luồng SSE GĐ0 chưa giới hạn theo đội. Chỉ thông báo mã và phiên bản.
+        self.store.emit(
+            "card.upserted", now, {"card_id": card.card_id, "team_id": card.team_id, "version": card.version}
+        )
 
     def _new_ticket(self) -> str:
         while True:
@@ -1066,6 +1129,8 @@ class CommandCenter:
 
     def apply_plan_decision(self, plan_id: str, payload: dict[str, Any]) -> None:
         plan = self.store.plans[plan_id]
+        if plan.status != "DE_XUAT":
+            return
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
         d = PlanDecision(approve=payload.get("approve", []), note=payload.get("note", ""))
@@ -1091,6 +1156,7 @@ class CommandCenter:
                 )
                 self._walk(inc, [S.ASSIGNED], actor, f"chỉ huy duyệt giao đội {a.team_id}")
                 inc.assigned_team_id = a.team_id
+                inc.arrived_at = None
                 team = self.store.teams.get(a.team_id)
                 if team is not None:
                     self.store.teams[a.team_id] = team.model_copy(
@@ -1105,13 +1171,37 @@ class CommandCenter:
             self._emit(inc)
         status = "DA_DUYET" if approved else "TU_CHOI"
         self.store.plans[plan_id] = plan.model_copy(update={"status": status, "approver_id": actor.actor_id})
+        approved_at = self.now()
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,
             actor_id=actor.actor_id,
             action=f"PLAN:{status}",
             payload={"plan_id": plan_id, "approved": approved, "note": d.note},
-            at=self.now(),
+            at=approved_at,
         )
+        for assignment in plan.assignments:
+            if assignment.incident_id not in approved or assignment.incident_id in self.store.active_card_ids:
+                continue
+            card = build_card(
+                self.incident(assignment.incident_id), assignment, plan_id, actor.actor_id, approved_at
+            )
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="the-nhiem-vu",
+                action="CARD:TAO",
+                incident_id=card.incident_id,
+                payload={
+                    "card_id": card.card_id,
+                    "idempotency_key": card.idempotency_key,
+                    "plan_id": plan_id,
+                    "team_id": card.team_id,
+                    "approver_id": actor.actor_id,
+                },
+                at=approved_at,
+            )
+            self.store.cards[card.card_id] = card
+            self.store.active_card_ids[card.incident_id] = card.card_id
+            self._emit_card(card, approved_at)
         self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
 
     # ------------------------------------------------------------------ đội hiện trường
@@ -1119,32 +1209,76 @@ class CommandCenter:
         self,
         team_id: str,
         incident_id: str,
-        status: Literal["nhan", "da_an_toan", "khong_tiep_can"],
+        status: TeamActionStatus,
         actor: Actor,
         note: str = "",
+        *,
+        client_action_id: str | None = None,
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self._require_role("team.update", actor, incident_id)
+            now = time.monotonic()
+            recent = self._recent_team_actions
+            while recent and now - next(iter(recent.values()))[0] >= _TEAM_ACTION_RETRY_SECONDS:
+                recent.popitem(last=False)
+            key = (_actor_ref(actor), incident_id, team_id, status, note, client_action_id)
+            if client_action_id is not None and key in recent:
+                return recent[key][1]
             if inc.assigned_team_id != team_id:
-                raise ValueError("đội này không được giao sự vụ này")
+                if inc.assigned_team_id is None:
+                    raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
+                raise TeamActionError(
+                    "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
+                )
+            if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
+                raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             team = self.store.teams.get(team_id)
             if status == "nhan":
+                if inc.state != S.ASSIGNED:
+                    raise TeamActionError(_TEAM_ACTION_WRONG_STEP, "Đội đã nhận nhiệm vụ này.")
                 self._walk(inc, [S.EN_ROUTE], actor, "đội bấm Nhận")
                 self._send("DOI_DANG_DEN", inc)
+            elif inc.state != S.EN_ROUTE:
+                raise TeamActionError(_TEAM_ACTION_WRONG_STEP, "Bấm Nhận trước khi báo tiến độ.")
+            elif status == "da_toi":
+                if inc.arrived_at is not None:
+                    raise TeamActionError(
+                        _TEAM_ACTION_WRONG_STEP, f"Đã ghi giờ tới lúc {inc.arrived_at:%H:%M}."
+                    )
+                arrived_at = self.now()
+                self.ledger.append(
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    action="TEAM:DA_TOI",
+                    incident_id=incident_id,
+                    payload={"team_id": team_id, "arrived_at": arrived_at.isoformat()},
+                    at=arrived_at,
+                )
+                inc.arrived_at = arrived_at
             elif status == "da_an_toan":
                 self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
             else:
-                self._walk(
-                    inc, [S.BLOCKED, S.TRIAGED], actor, note or "đội không tiếp cận được: phân công lại"
-                )
+                if not note.strip():
+                    raise TeamActionError(
+                        "TEAM:THIEU_GHI_CHU",
+                        "Ghi ngắn lý do không tiếp cận được để bàn trực phân công lại.",
+                        422,
+                    )
+                self._walk(inc, [S.BLOCKED, S.TRIAGED], actor, note)
                 inc.assigned_team_id = None
-            if status != "nhan" and team is not None and not self._team_tasks(team_id):
+                inc.arrived_at = None
+            if team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
-            self._emit(inc)
-            return incident_view(inc, detail=True)
+            self._emit(inc, actor)
+            result = incident_view(inc, detail=True)
+            if client_action_id is not None:
+                if len(recent) >= _TEAM_ACTION_CACHE_SIZE:
+                    recent.popitem(last=False)
+                recent[key] = (time.monotonic(), result)
+            return result
 
     def _team_tasks(self, team_id: str) -> list[str]:
         """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""

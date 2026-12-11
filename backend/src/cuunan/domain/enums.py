@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 
 class Channel(StrEnum):
@@ -107,6 +108,9 @@ class TeamMode(StrEnum):
     DUONG_BO = "duong_bo"
     CA_NO = "ca_no"
     DI_BO = "di_bo"
+
+
+type TeamActionStatus = Literal["nhan", "da_toi", "da_an_toan", "khong_tiep_can"]
 
 
 class TeamStatus(StrEnum):

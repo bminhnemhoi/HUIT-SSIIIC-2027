@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+
+const api = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+const commander = { "X-Actor-Id": "field-e2e-commander", "X-Actor-Role": "chi_huy" };
+
+test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ OFFLINE", async ({ page, request }) => {
+  const health = await request.get(`${api}/health`);
+  expect(health.ok()).toBeTruthy();
+  expect((await health.json()).mode).toBe("OFFLINE");
+  const external: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || ["data:", "blob:"].includes(url.protocol)) {
+      return route.continue();
+    }
+    external.push(url.href);
+    return route.abort("blockedbyclient");
+  });
+
+  const message = await request.post(`${api}/api/messages`, {
+    data: {
+      text: "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt.",
+      sender_kind: "nan_nhan",
+    },
+  });
+  expect(message.ok()).toBeTruthy();
+  const incidentId = (await message.json()).incident_id;
+  const proposal = await request.post(`${api}/api/dispatch/propose`, { headers: commander });
+  expect(proposal.ok()).toBeTruthy();
+  const plan = await proposal.json();
+  const decision = await request.post(`${api}/api/dispatch/${plan.plan_id}/decision`, {
+    headers: commander,
+    data: { approve: [incidentId] },
+  });
+  expect(decision.ok()).toBeTruthy();
+  const assigned = await request.get(`${api}/api/incidents/${incidentId}`);
+  const incident = await assigned.json();
+  expect(incident.assigned_team_id).toBeTruthy();
+
+  await page.addInitScript(() => {
+    localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ actorId: "field-e2e-lead", role: "doi_truong" }));
+  });
+  await page.goto("/doi");
+  await page.getByLabel("Đội của bạn").selectOption(incident.assigned_team_id);
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: incident.ticket_code }) });
+  await card.getByRole("button", { name: "Nhận nhiệm vụ, lên đường" }).click();
+  await card.getByRole("button", { name: "Đã tới", exact: true }).click();
+  await expect(card.getByText("Giờ tới", { exact: true })).toBeVisible();
+
+  await page.goto("/");
+  await page.getByRole("listbox", { name: "Danh sách sự vụ" })
+    .getByRole("button", { name: new RegExp(incident.ticket_code) }).click();
+  const detail = page.getByRole("complementary", { name: `Chi tiết sự vụ ${incident.ticket_code}` });
+  await expect(detail.getByText(/Đội tới lúc \d{2}:\d{2}/)).toBeVisible();
+  expect(external).toEqual([]);
+});

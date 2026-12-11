@@ -572,20 +572,20 @@ export interface components {
          * @enum {string}
          */
         SenderKind: "nan_nhan" | "nguoi_than" | "tinh_nguyen" | "khong_ro";
+        /** @enum {string} */
+        TeamActionStatus: "nhan" | "da_toi" | "da_an_toan" | "khong_tiep_can";
         /** TeamUpdateIn */
         TeamUpdateIn: {
             /** Incident Id */
             incident_id: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "nhan" | "da_an_toan" | "khong_tiep_can";
+            status: components["schemas"]["TeamActionStatus"];
             /**
              * Note
              * @default
              */
             note: string;
+            /** Client Action Id */
+            client_action_id?: string | null;
         };
         /** ValidationError */
         ValidationError: {

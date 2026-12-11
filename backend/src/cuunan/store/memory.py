@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from cuunan.cards.builder import TaskCard
 from cuunan.domain.models import CitizenMessage, DispatchPlan, Incident, RawMessage, Team
 
 
@@ -44,6 +45,8 @@ class MemoryStore:
     incidents: dict[str, Incident] = field(default_factory=dict)
     teams: dict[str, Team] = field(default_factory=dict)
     plans: dict[str, DispatchPlan] = field(default_factory=dict)
+    cards: dict[str, TaskCard] = field(default_factory=dict)
+    active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
     alerts_sent: set[str] = field(default_factory=set)
@@ -98,6 +101,8 @@ class MemoryStore:
                 self.incidents,
                 self.teams,
                 self.plans,
+                self.cards,
+                self.active_card_ids,
                 self.tickets,
             ):
                 table.clear()

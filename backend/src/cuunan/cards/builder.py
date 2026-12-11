@@ -1,0 +1,150 @@
+"""Dựng thẻ đội từ phân công đã được duyệt."""
+
+import hashlib
+import json
+from datetime import datetime
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from cuunan.domain.enums import Hazard, Priority, TeamMode, Vulnerable
+from cuunan.domain.models import Assignment, Incident
+from cuunan.geo import pluscode
+from cuunan.ledger.redact import redact_free_text
+
+
+class TaskCard(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    card_id: str
+    idempotency_key: str
+    plan_id: str
+    incident_id: str
+    team_id: str
+    version: int = Field(default=1, ge=1)
+    status: Literal["hieu_luc", "thu_hoi"] = "hieu_luc"
+    revoked_reason: str | None = None
+    ticket_code: str
+    priority: Priority | None
+    rationale_vi: str | None
+    lat: float | None
+    lon: float | None
+    plus_code: str | None
+    address_new: str | None
+    address_old: str | None
+    raw_place_text: str | None
+    people_count: int | None
+    vulnerable: list[Vulnerable]
+    hazards: list[Hazard]
+    mode: TeamMode
+    route_ref: str | None
+    eta_minutes: float = Field(gt=0)
+    has_contact: bool
+    approver_id: str
+    approved_at: AwareDatetime
+    households: list[str] = Field(default_factory=list)
+    changed_fields: list[str] = Field(default_factory=list)
+    channel_delivered: bool | None = None
+    channel_simulated: bool = False
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def validate_revoke_and_position(self) -> "TaskCard":
+        if (self.status == "thu_hoi") != bool(self.revoked_reason):
+            raise ValueError("lý do thu hồi chỉ có ở thẻ đã thu hồi")
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("lat và lon phải cùng có hoặc cùng thiếu")
+        if self.lat is None or self.lon is None:
+            if self.plus_code is not None:
+                raise ValueError("thẻ chưa có tọa độ không có Plus Code")
+        else:
+            if self.plus_code is None:
+                raise ValueError("tọa độ phải có Plus Code")
+            lat, lon = pluscode.decode(self.plus_code)
+            lat_size, lon_size = pluscode.cell_size_deg(self.plus_code)
+            if abs(lat - self.lat) > lat_size / 2 + 1e-10 or abs(lon - self.lon) > lon_size / 2 + 1e-10:
+                raise ValueError("tọa độ nằm ngoài ô Plus Code")
+        return self
+
+
+_VERSIONED = (
+    "lat",
+    "lon",
+    "plus_code",
+    "address_new",
+    "address_old",
+    "people_count",
+    "vulnerable",
+    "hazards",
+)
+
+
+def _incident_fields(inc: Incident) -> dict:
+    loc = inc.location
+    address = ", ".join(part for part in (loc.commune_name, loc.province_name) if part)
+    return {
+        "ticket_code": inc.ticket_code or "chưa có",
+        "priority": inc.triage.category if inc.triage else None,
+        "rationale_vi": redact_free_text(inc.triage.rationale_vi) if inc.triage else None,
+        "lat": loc.lat,
+        "lon": loc.lon,
+        "plus_code": pluscode.encode(loc.lat, loc.lon)
+        if loc.lat is not None and loc.lon is not None
+        else None,
+        "address_new": address or None,
+        "address_old": redact_free_text(loc.old_admin_text) if loc.old_admin_text else None,
+        "raw_place_text": redact_free_text(loc.raw_text) if loc.lat is None and loc.raw_text else None,
+        "people_count": inc.people_count,
+        "vulnerable": list(inc.vulnerable),
+        "hazards": list(inc.hazards),
+        "has_contact": any(request.contact_ref for request in inc.requests),
+    }
+
+
+def build_card(
+    inc: Incident, assignment: Assignment, plan_id: str, approver_id: str, now: datetime
+) -> TaskCard:
+    key = hashlib.sha256(json.dumps([plan_id, inc.incident_id, assignment.team_id]).encode()).hexdigest()
+    return TaskCard(
+        card_id=f"card-{key}",
+        idempotency_key=key,
+        plan_id=plan_id,
+        incident_id=inc.incident_id,
+        team_id=assignment.team_id,
+        mode=assignment.mode,
+        route_ref=assignment.route_ref,
+        eta_minutes=assignment.eta_minutes,
+        approver_id=approver_id,
+        approved_at=now,
+        created_at=now,
+        updated_at=now,
+        **_incident_fields(inc),
+    )
+
+
+def update_card(card: TaskCard, inc: Incident, now: datetime) -> TaskCard:
+    fields = _incident_fields(inc)
+    changed = [name for name in _VERSIONED if fields[name] != getattr(card, name)]
+    if not any(value != getattr(card, name) for name, value in fields.items()):
+        return card
+    return TaskCard.model_validate(
+        {
+            **card.model_dump(),
+            **fields,
+            "version": card.version + bool(changed),
+            "changed_fields": changed if changed else card.changed_fields,
+            "updated_at": now,
+        }
+    )
+
+
+def revoke_card(card: TaskCard, reason: str, now: datetime) -> TaskCard:
+    return TaskCard.model_validate(
+        {
+            **card.model_dump(),
+            "status": "thu_hoi",
+            "revoked_reason": reason,
+            "updated_at": now,
+        }
+    )

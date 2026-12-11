@@ -135,6 +135,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
               d.priority && <Chip tone="quiet">mức do quy tắc + điểm đa tiêu chí</Chip>
             )}
             {d.reports > 1 && <Chip tone="info">đã gộp {d.reports} tin</Chip>}
+            {d.arrived_at && <Chip tone="info">Đội tới lúc {fmtTime(d.arrived_at)}</Chip>}
           </div>
         </header>
 

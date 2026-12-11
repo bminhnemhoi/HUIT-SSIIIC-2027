@@ -1,14 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { CheckCheckIcon, Loader2Icon, NavigationIcon, OctagonXIcon } from "lucide-react";
+import { CheckCheckIcon, Loader2Icon, MapPinIcon, NavigationIcon, OctagonXIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
-import { fmtDurationLong, minutesBetween } from "@/lib/format";
+import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { HAZARD_VI, RESOLUTION_VI, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -16,6 +16,12 @@ import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge } from "./marks";
 
 const ACTIVE = ["ASSIGNED", "EN_ROUTE"];
+const ACTION_CONFIRMATION: Record<TeamUpdateStatus, string> = {
+  nhan: "Đã nhận nhiệm vụ",
+  da_toi: "Đã ghi giờ tới",
+  da_an_toan: "Đã báo an toàn",
+  khong_tiep_can: "Đã báo không tiếp cận được",
+};
 
 /** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. */
 export function FieldView() {
@@ -101,11 +107,12 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
   const m = useTeamStatus();
   const [note, setNote] = useState("");
   const loc = inc.location;
-  const vars = (status: TeamUpdateStatus) => ({ teamId, body: { incident_id: inc.incident_id, status, note: note.trim() } });
+  const vars = (status: TeamUpdateStatus) => ({
+    teamId,
+    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: crypto.randomUUID() },
+  });
   const done = (status: TeamUpdateStatus) => {
-    toast.success(
-      status === "nhan" ? "Đã nhận nhiệm vụ" : status === "da_an_toan" ? "Đã báo an toàn" : "Đã báo không tiếp cận được",
-    );
+    toast.success(ACTION_CONFIRMATION[status]);
     setNote("");
   };
   const send = (status: TeamUpdateStatus) => m.mutate(vars(status), { onSuccess: () => done(status) });
@@ -151,6 +158,12 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         </dd>
         <dt className="text-ink-soft">Đã chờ</dt>
         <dd className="tabular">{fmtDurationLong(minutesBetween(inc.first_reported_at, now))}</dd>
+        {inc.arrived_at && (
+          <>
+            <dt className="text-ink-soft">Giờ tới</dt>
+            <dd className="tabular">{fmtTime(inc.arrived_at)}</dd>
+          </>
+        )}
       </dl>
       <div className="space-y-2 border-t border-rule px-4 py-3">
         <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Ghi chú cho bàn trực (tùy chọn)" aria-label="Ghi chú cho bàn trực" className="h-10 text-base" />
@@ -162,6 +175,11 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         )}
         {inc.state === "EN_ROUTE" && (
           <div className="grid gap-2 sm:grid-cols-2">
+            {!inc.arrived_at && (
+              <Button variant="outline" className="h-12 text-base sm:col-span-2" disabled={busy} onClick={() => send("da_toi")}>
+                <MapPinIcon aria-hidden /> Đã tới
+              </Button>
+            )}
             <ConfirmDialog
               title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
               confirmLabel="Xác nhận đã an toàn"

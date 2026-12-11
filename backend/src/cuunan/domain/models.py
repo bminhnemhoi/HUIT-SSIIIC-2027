@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from cuunan.domain.enums import (
     ActorKind,
@@ -237,6 +237,7 @@ class Incident(BaseModel):
     triage: TriageDecision | None = None
     assigned_team_id: str | None = None
     ticket_code: str | None = None
+    arrived_at: AwareDatetime | None = None
 
     @property
     def has_successful_callback(self) -> bool:
