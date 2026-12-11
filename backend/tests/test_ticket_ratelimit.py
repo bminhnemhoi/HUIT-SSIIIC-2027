@@ -63,3 +63,22 @@ def test_limiter_never_stores_raw_address():
     lim = SlidingWindowLimiter(max_distinct=2, window_s=60, clock=lambda: 0.0)
     lim.allow("203.0.113.9", "c1")
     assert "203.0.113.9" not in repr(vars(lim))
+
+
+def test_valid_codes_do_not_count_toward_probe_limit(client):
+    """Nhiều hộ cùng một địa chỉ (NAT, máy trạm xã) tra mã thật không tự khóa nhau."""
+    codes = [
+        client.post(
+            "/api/messages", json={"text": f"Nước lên tới mái, {i + 2} người kẹt ở thôn {i + 1} xã Hòa Thịnh"}
+        ).json()["ticket_code"]
+        for i in range(12)
+    ]
+    for c in codes:
+        assert client.get(f"/api/tickets/{c}").status_code == 200
+
+
+def test_limiter_memory_bounded_per_key():
+    lim = SlidingWindowLimiter(max_distinct=3, window_s=60, clock=lambda: 0.0)
+    for _ in range(1000):
+        lim.allow("a", "c1")
+    assert sum(len(v) for v in lim._events.values()) == 1

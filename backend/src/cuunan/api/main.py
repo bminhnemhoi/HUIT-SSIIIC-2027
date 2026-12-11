@@ -255,19 +255,26 @@ def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
 TICKET_NOT_FOUND_VI = "Không tìm thấy mã này"
 
 
-def _guard_ticket_probe(request: Request, code: str) -> None:
+def _guard_ticket_probe(request: Request, code: str) -> str:
     """Chặn dò mã phiếu (AC-F16-24): tra và trả lời dùng chung một giới hạn theo địa chỉ người gọi."""
     host = request.client.host if request.client else "unknown"
     if not request.app.state.ticket_limiter.allow(host, code.strip().upper()):
         raise HTTPException(429, LIMIT_MESSAGE_VI)
+    return host
+
+
+def _forgive_ticket(request: Request, host: str, code: str) -> None:
+    request.app.state.ticket_limiter.forgive(host, code.strip().upper())
 
 
 @app.get("/api/tickets/{code}")
 def ticket(code: str, request: Request, center: CenterDep) -> dict[str, Any]:
     """Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07)."""
-    _guard_ticket_probe(request, code)
+    host = _guard_ticket_probe(request, code)
     try:
-        return center.ticket_status(code)
+        result = center.ticket_status(code)
+        _forgive_ticket(request, host, code)  # mã thật không tính vào ngưỡng dò
+        return result
     except NotFoundError:
         raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
 
@@ -278,9 +285,11 @@ def ticket_reply(code: str, body: CitizenReplyIn, request: Request, center: Cent
 
     Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
     """
-    _guard_ticket_probe(request, code)
+    host = _guard_ticket_probe(request, code)
     try:
-        return CitizenReplyOut(**center.citizen_reply(code, body.kind))
+        out = CitizenReplyOut(**center.citizen_reply(code, body.kind))
+        _forgive_ticket(request, host, code)
+        return out
     except NotFoundError:
         raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
 
