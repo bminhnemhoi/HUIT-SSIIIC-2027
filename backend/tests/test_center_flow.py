@@ -3,6 +3,7 @@
 import pytest
 
 from cuunan.domain.enums import (
+    ActorKind,
     CallbackResult,
     Channel,
     Hazard,
@@ -794,3 +795,97 @@ def test_flag_visible_and_changes_nothing(settings, center, clock):
     view_b = incident_view(center.incident(b), detail=True)
     assert center.incident(b).ticket_code in str(view_a.get("possible_duplicates"))
     assert center.incident(a).ticket_code in str(view_b.get("possible_duplicates"))
+
+
+# ------------------------------------------------------------------ F11 T034 (AC-F11-15, FR-016): chấm lại định kỳ
+# Tin tổng hợp không có luật tính mạng: P3 lúc nhận (U 27,5), lên P2 khi chờ đủ 6 giờ (W bão hòa ở 360 phút, U 42,5).
+WAITING_P3 = "Nhà em ở thôn Phú Thứ xã Tây Hòa nước vào sân rồi, chưa sao nhưng lo quá"
+
+
+def _triage_entries(center, incident_id):
+    return [e for e in center.ledger.for_incident(incident_id) if e.action == "TRIAGE"]
+
+
+def test_tick_rescores_waiting_time_only_upward(center, clock, operator):
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    assert center.incident(a).triage.category == Priority.P3
+    # Mức do người đặt: tin giống hệt ở xã khác, người trực xếp P3 kèm lý do; vòng định kỳ không đụng vào.
+    h = center.ingest(WAITING_P3.replace("thôn Phú Thứ xã Tây Hòa", "thôn Mỹ Xuân xã Hòa Thịnh"), Channel.WEB)
+    center.set_priority(h.incident_id, Priority.P3, "đã gọi lại: nước chỉ vào sân", operator)
+    assert center.incident(h.incident_id).triage.decided_by == ActorKind.HUMAN
+    before = {i: len(_triage_entries(center, i)) for i in (a, h.incident_id)}
+
+    clock.advance(hours=2)
+    center.tick()  # U 32,5: vẫn P3, không ghi gì thêm
+    assert center.incident(a).triage.category == Priority.P3
+    assert len(_triage_entries(center, a)) == before[a]
+
+    clock.advance(hours=4)
+    center.tick()  # chờ 6 giờ: U 42,5 ≥ 40 → P2, đúng một bản ghi TRIAGE
+    inc = center.incident(a)
+    assert inc.triage.category == Priority.P2
+    assert inc.triage.decided_by == ActorKind.SYSTEM
+    assert inc.state == S.TRIAGED
+    new = _triage_entries(center, a)[before[a] :]
+    assert len(new) == 1
+    assert new[0].payload["category"] == "P2"
+    assert new[0].payload["from"] == "P3"
+    assert new[0].payload["trigger"] == "cham_lai_dinh_ky"
+    assert new[0].at == clock.t
+
+    clock.advance(hours=2)
+    center.tick()  # mức không đổi: không ghi thêm
+    assert len(_triage_entries(center, a)) == before[a] + 1
+
+    human = center.incident(h.incident_id)
+    assert human.triage.category == Priority.P3  # quyết định của người giữ nguyên
+    assert len(_triage_entries(center, h.incident_id)) == before[h.incident_id]
+    assert center.ledger.verify()
+
+
+def test_tick_rescoring_never_lowers_the_level(center, clock, monkeypatch):
+    """Bộ chấm (giả) trả mức thấp hơn: vòng định kỳ giữ mức cũ và không ghi gì."""
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    clock.advance(hours=6)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    n = len(_triage_entries(center, a))
+
+    import cuunan.service.center as center_module
+
+    real = center_module.triage
+
+    def lower(inc, now, **kw):
+        d = real(inc, now, **kw)
+        return d.model_copy(update={"category": Priority.P3, "urgency": 10.0})
+
+    monkeypatch.setattr(center_module, "triage", lower)
+    clock.advance(hours=1)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    assert len(_triage_entries(center, a)) == n
+
+
+def test_tick_rescoring_to_review_goes_through_the_state_machine(center, clock, monkeypatch):
+    """Chấm lại ra "chờ người duyệt" (vd. U vượt θ1 mà không có luật tính mạng, F11 θ1): sự vụ sang REVIEW qua
+    transition(), có bản ghi chuyển trạng thái và vào hàng "Cần người xem"."""
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+
+    import cuunan.service.center as center_module
+
+    real = center_module.triage
+
+    def to_review(inc, now, **kw):
+        d = real(inc, now, **kw)
+        return d.model_copy(update={"category": Priority.CHO_NGUOI_DUYET, "abstained": True})
+
+    monkeypatch.setattr(center_module, "triage", to_review)
+    clock.advance(hours=1)
+    center.tick()
+
+    inc = center.incident(a)
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.state == S.REVIEW
+    assert [e.action for e in center.ledger.for_incident(a)].count("STATE:TRIAGED->REVIEW") == 1
+    assert a in center.pending_reviews()
+    assert center.ledger.verify()
