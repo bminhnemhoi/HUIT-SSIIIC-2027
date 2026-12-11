@@ -1,14 +1,15 @@
-"""F16 GĐ0: tin báo người dân theo trạng thái và câu trả lời của người báo theo mã phiếu.
+"""F16: tin báo người dân theo trạng thái và câu trả lời của người báo theo mã phiếu.
 
-Kiểm thử T006–T008, T015–T017 của ``specs/016-citizen-feedback/tasks.md``. Mọi tin là tin TỔNG HỢP.
+Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback/tasks.md``. Mọi tin là tin TỔNG HỢP.
 """
 
 import pytest
 
-from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, SenderKind
+from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
 from cuunan.service import NotFoundError, PlanDecision
-from tests.test_center_flow import MSG_A, RELATIVE_P2
+from cuunan.service.center import IngestResult
+from tests.test_center_flow import MSG_A, RELATIVE_P2, RELATIVES
 
 S = IncidentState
 
@@ -143,3 +144,108 @@ def test_reply_after_resolved_does_not_reopen(center, clock):
     again = center.citizen_reply(ticket, "con_nguy_hiem")
     assert again["message_vi"].startswith("Đã ghi nhận. Cán bộ xã đang xử lý")
     assert center.incident(iid).state == S.RESOLVED
+
+
+# --- US4: tin theo từng người báo và mỗi lần chuyển trạng thái -----------------------------------------------------
+
+
+def _reporters(center, clock) -> list[IngestResult]:
+    reports = []
+    for text, phone in RELATIVES:
+        reports.append(center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone))
+        clock.advance(minutes=20)
+    assert len({report.incident_id for report in reports}) == 1
+    assert len(center.incident(reports[0].incident_id).requests) == 3
+    return reports
+
+
+def _new_messages(center, offset: int) -> list[CitizenMessage]:
+    return [getattr(item, "message", item) for item in center.store.outbox[offset:]]
+
+
+@pytest.mark.xfail(strict=True, reason="F16 T023 chưa cài")
+def test_each_reporter_gets_own_message(center, clock, commander, team_lead):
+    reports = _reporters(center, clock)
+    iid = reports[0].incident_id
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    inc = center.incident(iid)
+    assert inc.state == S.ASSIGNED
+
+    offset = len(center.store.outbox)
+    center.team_update(inc.assigned_team_id, iid, "nhan", team_lead)
+    assert inc.state == S.EN_ROUTE
+    sent = _new_messages(center, offset)
+    assert len(sent) == 3
+    assert len({report.ticket_code for report in reports}) == 3
+    assert {(msg.contact_ref, msg.ticket_code, msg.channel) for msg in sent} == {
+        (center.store.messages[report.msg_id].contact_ref, report.ticket_code, Channel.ZALO)
+        for report in reports
+    }
+    assert all(msg.template_id in {"DOI_DANG_DEN", "DOI_DANG_DEN_ETA"} for msg in sent)
+    assert all(msg.ticket_code in msg.body_vi for msg in sent)
+
+
+def test_multiple_sources_without_callback_do_not_send_confirmed(center, clock):
+    report, *_ = _reporters(center, clock)
+    inc = center.incident(report.incident_id)
+
+    assert not inc.has_successful_callback
+    assert inc.state != S.CONFIRMED
+    assert all(msg.template_id != "DA_XAC_MINH" for msg in _new_messages(center, 0))
+
+
+@pytest.mark.parametrize("event", ["confirmed", "blocked"])
+@pytest.mark.xfail(strict=True, reason="F16 T027 chưa cài")
+def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, monkeypatch, event):
+    if event == "confirmed":
+        # Dừng đồ thị ở UNCONFIRMED để gọi lại diễn ra trước khi hệ thống xếp mức.
+        with monkeypatch.context() as patch:
+            patch.setattr(center, "step_triage", lambda _incident_id: {})
+            report = center.ingest(MSG_A, Channel.ZALO)
+        iid = report.incident_id
+        assert center.incident(iid).state == S.UNCONFIRMED
+        offset = len(center.store.outbox)
+        center.record_callback(iid, CallbackResult.XAC_NHAN, "Tổng hợp: vẫn còn kẹt.", operator)
+        assert center.incident(iid).has_successful_callback
+        assert any(
+            entry.action == "STATE:UNCONFIRMED->CONFIRMED" for entry in center.ledger.for_incident(iid)
+        )
+        template = "DA_XAC_MINH"
+        ticket = report.ticket_code
+    else:
+        iid, ticket = _assigned(center, commander)
+        team_id = center.incident(iid).assigned_team_id
+        center.team_update(team_id, iid, "nhan", team_lead)
+        offset = len(center.store.outbox)
+        center.team_update(team_id, iid, "khong_tiep_can", team_lead)
+        assert center.incident(iid).state == S.TRIAGED
+        assert any(entry.action == "STATE:EN_ROUTE->BLOCKED" for entry in center.ledger.for_incident(iid))
+        template = "PHAN_CONG_LAI"
+
+    matching = [msg for msg in _new_messages(center, offset) if msg.template_id == template]
+    assert len(matching) == 1, f"expected one {template} message"
+    (message,) = matching
+    assert message.ticket_code == ticket
+    if event == "blocked":
+        body = message.body_vi.replace(ticket, "").replace("112", "")
+        assert "phút" not in body.lower()
+        assert not any(char.isdigit() for char in body)
+
+
+@pytest.mark.xfail(strict=True, reason="F16 T028 chưa cài")
+def test_one_message_per_public_transition(center, operator):
+    report = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    inc = center.incident(report.incident_id)
+    assert inc.state == S.TRIAGED
+    offset = len(center.store.outbox)
+    before = len(center.ledger)
+
+    center.record_callback(inc.incident_id, CallbackResult.DA_AN_TOAN, "Tổng hợp: đã được đưa đi.", operator)
+
+    transitions = [entry for entry in list(center.ledger)[before:] if entry.action.startswith("STATE:")]
+    assert [entry.action for entry in transitions] == ["STATE:TRIAGED->STALE", "STATE:STALE->RESOLVED"]
+    assert [msg.template_id for msg in _new_messages(center, offset)] == ["XAC_NHAN_AN_TOAN"]
+    replayed = center.notifier.on_transition(inc, S.TRIAGED, S.RESOLVED, transitions[-1].seq)
+    assert not replayed
+    assert [msg.template_id for msg in _new_messages(center, offset)] == ["XAC_NHAN_AN_TOAN"]
