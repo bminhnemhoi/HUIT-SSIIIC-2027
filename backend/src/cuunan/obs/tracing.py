@@ -4,15 +4,24 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from ipaddress import ip_address
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from cuunan.config import OperatingMode, Settings
+from cuunan.obs.export import (
+    EndpointKind,
+    GuardedExporter,
+    TraceState,
+    TraceStatus,
+    quiet_exporter_logs,
+    release_exporter_logs,
+)
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace import TracerProvider
@@ -46,7 +55,7 @@ _GENERATED_ID = {
 }
 
 
-def _endpoint(settings: Settings) -> str | None:
+def _endpoint(settings: Settings) -> tuple[str, EndpointKind] | None:
     try:
         parts = urlsplit(settings.trace_endpoint)
         host = parts.hostname
@@ -62,15 +71,15 @@ def _endpoint(settings: Settings) -> str | None:
         if host == "localhost":
             # Ghim địa chỉ vòng lặp thay vì phân giải tên trong chế độ ngoại tuyến.
             parts = parts._replace(netloc=f"127.0.0.1:{port}" if port else "127.0.0.1")
-            return urlunsplit(parts)
+            return urlunsplit(parts), EndpointKind.MAY_CUC_BO
         try:
             address = ip_address(host)
         except ValueError:
             address = None
         if address is not None and address.is_loopback:
-            return settings.trace_endpoint
+            return settings.trace_endpoint, EndpointKind.MAY_CUC_BO
         if settings.mode != OperatingMode.OFFLINE and host in settings.trace_allowed_hosts:
-            return settings.trace_endpoint
+            return settings.trace_endpoint, EndpointKind.DANH_SACH_CHO_PHEP
     except ValueError:
         return None
     return None
@@ -92,10 +101,14 @@ class Tracing:
     def __init__(self, settings: Settings, *, exporter: SpanExporter | None = None) -> None:
         self._provider: TracerProvider | None = None
         self._tracer: Tracer | None = None
+        self._queue_filter = None
+        self.status = TraceStatus()
         if not settings.trace_enabled:
             return
-        endpoint = _endpoint(settings)
-        if endpoint is None and exporter is None:
+        target = _endpoint(settings)
+        if target is None and exporter is None:
+            # T020: không dựng bộ gửi, không tra DNS, không mở kết nối nào.
+            self.status = TraceStatus(TraceState.TU_CHOI_DICH, EndpointKind.KHONG_HOP_LE)
             log.warning(
                 "đích gửi vết không phải máy cục bộ và không có trong danh sách cho phép; không gửi vết"
             )
@@ -107,19 +120,31 @@ class Tracing:
 
             if exporter is not None:
                 processor = SimpleSpanProcessor(exporter)
+                self.status = TraceStatus(TraceState.DANG_GUI, EndpointKind.MAY_CUC_BO)
             else:
                 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
                 from requests import Session
 
+                assert target is not None
+                endpoint, kind = target
+                self.status = TraceStatus(TraceState.DANG_GUI, kind)
                 session = Session()
                 session.trust_env = False
                 transport = OTLPSpanExporter(
                     endpoint=endpoint, headers=_headers(settings), timeout=2.0, session=session
                 )
+                # T021: gửi nền theo lô qua rào chắn; lỗi gửi không bao giờ chạm tới luồng xử lý tin.
+                guarded = GuardedExporter(transport, self.status)
+                session.hooks["response"].append(guarded.record_response)
+                self._queue_filter = quiet_exporter_logs(self.status)
                 processor = BatchSpanProcessor(
-                    transport, max_queue_size=2048, max_export_batch_size=512, schedule_delay_millis=2000
+                    guarded,  # pyright: ignore[reportArgumentType]
+                    max_queue_size=2048,
+                    max_export_batch_size=512,
+                    schedule_delay_millis=2000,
                 )
         except ImportError:
+            self.status = TraceStatus(TraceState.THIEU_GOI)
             log.warning("chưa cài nhóm phụ thuộc obs; không gửi vết")
             return
         except (OSError, ValueError):
@@ -154,18 +179,41 @@ class Tracing:
         finally:
             _current.reset(token)
 
-    def shutdown(self) -> None:
+    def shutdown(self, timeout_s: float = 5.0) -> None:
+        """Đẩy nốt và tắt bộ gửi trong tối đa ``timeout_s`` giây (research R6), kể cả khi dịch vụ truy vết treo."""
         provider, self._provider = self._provider, None
         self._tracer = None
-        if provider is not None:
-            provider.shutdown()
+        if provider is None:
+            return
+
+        def close() -> None:
+            try:
+                provider.force_flush(timeout_millis=int(timeout_s * 1000 / 2))
+                provider.shutdown()
+            except Exception:  # tắt máy không được hỏng vì dịch vụ truy vết
+                log.debug("lỗi khi tắt bộ gửi vết", exc_info=True)
+
+        worker = threading.Thread(target=close, name="cuunan-trace-shutdown", daemon=True)
+        worker.start()
+        worker.join(timeout_s)
+        if self._queue_filter is not None:
+            release_exporter_logs(self._queue_filter)
+            self._queue_filter = None
+
+    def health(self) -> dict[str, Any]:
+        return self.status.as_dict()
 
 
 def set_attrs(span: Span | None, **attrs: str | int | float | bool | None) -> None:
     if span is None:
         return
     for key, value in attrs.items():
-        if key in _ALLOWED_KEYS and value is not None:
+        if key not in _ALLOWED_KEYS:
+            tracing = _current.get()
+            if tracing is not None:
+                tracing.status.drop_attr()
+            continue
+        if value is not None:
             if isinstance(value, str):
                 generated = _GENERATED_ID.get(key)
                 if generated is None or not generated.fullmatch(value):
