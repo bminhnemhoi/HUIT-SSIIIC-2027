@@ -1,25 +1,39 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CircleGeometry,
   Color,
-  ConeGeometry,
   CylinderGeometry,
+  DataTexture,
   ExtrudeGeometry,
   Group,
+  IcosahedronGeometry,
   InstancedMesh,
-  Material,
+  LinearFilter,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
+  RGBAFormat,
   Shape,
   SRGBColorSpace,
+  type Texture,
 } from "three";
-import type { ObjectType, Scene, SceneObject } from "./generate";
+import type { AreaKind } from "./classify";
+import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { PALETTE_3D } from "./palette";
+import { REVEAL_GROW_S, revealDelay, revealProgress } from "./reveal";
 
-/** Ngân sách khởi điểm (sẽ đo trên máy demo): mỗi loại đối tượng một lần vẽ, tổng dưới 150 nghìn tam giác. */
+/** Ngân sách khởi điểm (sẽ đo trên máy demo): mỗi lớp một lần vẽ, tổng dưới 150 nghìn tam giác. */
 export const MAX_DRAW_CALLS = 8;
 export const MAX_TRIANGLES = 150_000;
+/** Từ 78 % bán kính trở ra, màu khối pha dần sang màu nền để sa bàn tan vào bản đồ thay vì cắt cụt. */
+export const RIM_START = 0.78;
+const RIM_MIX = 0.65;
+/** Đĩa nền rộng hơn vùng dựng một chút để rìa mờ dần nằm ngoài các khối. */
+const GROUND_SCALE = 1.12;
 
 /** Độ cao theo vị trí (mét, hệ cục bộ gốc tại điểm nhấn), hoặc một số cho vùng phẳng. */
 export type Elevation = number | ((x: number, z: number) => number);
@@ -33,15 +47,26 @@ export type BuildOptions = {
 
 export type BuiltScene = {
   group: Group;
+  /** Các lớp đối tượng (nhà, mái, cao ốc, thân cây, tán cây, ruộng); mỗi đối tượng đúng một thể hiện mỗi lớp. */
   meshes: InstancedMesh[];
+  /** Tổng số lần vẽ, gồm cả đĩa nền và lớp bóng mềm. */
+  drawCalls: number;
   triangles: number;
-  /** Giải phóng hình, vật liệu và thể hiện; gọi nhiều lần vẫn an toàn. */
+  /** Đặt tư thế hoạt cảnh tại `elapsed` giây kể từ lúc hiện; trả `true` khi đã xong hẳn. */
+  reveal: (elapsed: number) => boolean;
+  /** Bỏ qua hoạt cảnh (người dùng bật giảm chuyển động, hoặc đổi kiểu liên tiếp). */
+  finishReveal: () => void;
+  /** Giải phóng hình, vật liệu, kết cấu và thể hiện; gọi nhiều lần vẫn an toàn. */
   dispose: () => void;
 };
 
 const FIELD_LIFT_M = 0.2;
+const SHADOW_LIFT_M = 0.06;
+/** Tỷ lệ nhỏ nhất khi đang mọc: tránh ma trận suy biến (pháp tuyến chia cho 0 trong shader). */
+const EPS = 1e-4;
 const at = (e: Elevation, x: number, z: number) => (typeof e === "number" ? e : e(x, z));
 const trianglesOf = (g: BufferGeometry) => (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3;
+const hashUnit = (i: number) => ((((i + 1) * 2654435761) >>> 0) % 1000) / 1000;
 
 /** Hình đơn vị: đáy ở y = 0, cao 1, rộng 1 × 1; ma trận thể hiện co giãn theo từng đối tượng. */
 function unitBox(): BufferGeometry {
@@ -62,102 +87,338 @@ function unitRoof(): BufferGeometry {
   return g;
 }
 
-/** Thân cây và tán cây là hai lớp riêng để màu thân (nâu) không bị nhân với màu lá. */
+/** Thân cây và tán cây là hai lớp riêng để màu thân (nâu) không bị nhân với màu lá. Thân đơn vị cao 1, đáy ở y = 0. */
 function unitTrunk(): BufferGeometry {
-  const g = new CylinderGeometry(0.06, 0.08, 0.3, 6);
-  g.translate(0, 0.15, 0);
+  const g = new CylinderGeometry(0.05, 0.07, 1, 6);
+  g.translate(0, 0.5, 0);
   return g;
 }
 
+/** Tán lá tròn nhiều mặt (20 tam giác), đáy ở y = 0: hợp cây lá rộng nhiệt đới Tây Nguyên hơn tán nón kiểu thông. */
 function unitCrown(): BufferGeometry {
-  const g = new ConeGeometry(0.5, 0.8, 7);
-  g.translate(0, 0.7, 0);
+  const g = new IcosahedronGeometry(0.5, 0);
+  g.scale(1, 0.9, 1);
+  g.translate(0, 0.45, 0);
   return g;
 }
 
-function unitField(): BufferGeometry {
+/**
+ * Tán tròn theo bề rộng (không kéo dài theo chiều cao cây, kẻo thành cây bách), đặt trên thân; cây càng cao thì thân càng
+ * lộ. Trả về chiều cao thân (chỗ tán bắt đầu) và chiều cao tán.
+ */
+export function treeParts(o: { w: number; d: number; h: number }) {
+  // Tán sâu khoảng 45 % chiều cao cây (cây rừng lá rộng), không mỏng hơn 90 % bề rộng, không quá 80 % chiều cao.
+  const crown = Math.min(o.h * 0.8, Math.max(o.h * 0.45, Math.max(o.w, o.d) * 0.9));
+  return { trunk: Math.max(o.h - crown * 0.9, o.h * 0.3), crown };
+}
+
+function unitFlat(): BufferGeometry {
   const g = new PlaneGeometry(1, 1);
   g.rotateX(-Math.PI / 2);
   return g;
 }
 
+/**
+ * Kết cấu độ trong suốt dựng bằng mảng (chạy được cả trong Node): `shape` nhận tọa độ [-1, 1] trả về độ phủ [0, 1].
+ * Chỉ kênh G được alphaMap đọc, nhưng điền đủ bốn kênh cho dễ xem khi gỡ lỗi.
+ */
+function alphaTexture(shape: (u: number, v: number) => number, size = 64): DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const a = Math.round(255 * Math.min(1, Math.max(0, shape(((i + 0.5) / size) * 2 - 1, ((j + 0.5) / size) * 2 - 1))));
+      data.set([a, a, a, a], (j * size + i) * 4);
+    }
+  const t = new DataTexture(data, size, size, RGBAFormat);
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Pha màu khối sang màu nền theo khoảng cách tới tâm (vùng rìa từ `RIM_START`). Tọa độ cảnh là mét cục bộ, nên
+ * khoảng cách tính thẳng từ vị trí sau ma trận thể hiện và ma trận mô hình.
+ */
+export function applyRimFade(material: Material, rimColor: Color): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRimColor = { value: rimColor };
+    shader.uniforms.uRimRadius = { value: RADIUS_M };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uRimRadius;\nvarying float vRimR;")
+      .replace(
+        "#include <project_vertex>",
+        [
+          "#include <project_vertex>",
+          "vec4 rimPos = vec4( transformed, 1.0 );",
+          "#ifdef USE_INSTANCING",
+          "  rimPos = instanceMatrix * rimPos;",
+          "#endif",
+          "rimPos = modelMatrix * rimPos;",
+          "vRimR = length( rimPos.xz ) / uRimRadius;",
+        ].join("\n"),
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uRimColor;\nvarying float vRimR;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, uRimColor, ${RIM_MIX.toFixed(2)} * smoothstep( ${RIM_START.toFixed(2)}, 1.0, vRimR ) );`,
+      );
+  };
+  material.customProgramCacheKey = () => "sa-ban-rim-fade";
+}
+
+type Motion = "rise" | "roof" | "grow" | "spread";
+
 type Layer = {
   key: string;
   types: ObjectType[];
   geometry: () => BufferGeometry;
-  color: (o: SceneObject, i: number) => Color;
-  /** `roof`: đặt trên đỉnh nhà; `flat`: dán lên mặt đất thấy được. */
-  part?: "roof" | "flat";
+  color: (o: SceneObject, i: number, kind: AreaKind) => Color;
+  motion: Motion;
+  /** Kích thước thể hiện (sx, sy, sz) và độ nâng khỏi nền (`lift`, ví dụ mái trên tường, tán trên thân). */
+  shape: (o: SceneObject) => { sx: number; sy: number; sz: number; lift: number };
+  flatShading?: boolean;
 };
+
+const box = (o: SceneObject) => ({ sx: o.w, sy: o.h, sz: o.d, lift: 0 });
 
 /** Lệch sáng trong không gian sRGB (mắt thấy), biên độ `amount` quanh màu gốc, ổn định theo chỉ số. */
 function tint(hex: string, amount: number, i: number): Color {
   const c = new Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl, SRGBColorSpace);
-  const jitter = (((i * 2654435761) >>> 0) % 1000) / 1000;
-  return c.setHSL(hsl.h, hsl.s, Math.min(1, Math.max(0, hsl.l + jitter * amount - amount / 2)), SRGBColorSpace);
+  return c.setHSL(hsl.h, hsl.s, Math.min(1, Math.max(0, hsl.l + hashUnit(i) * amount - amount / 2)), SRGBColorSpace);
 }
 
+const CROWN_TONES: Record<AreaKind, string[]> = {
+  dothi_dong: [PALETTE_3D.cay_thap, PALETTE_3D.rung],
+  dancu_thua: [PALETTE_3D.cay_thap, PALETTE_3D.rung, PALETTE_3D.ca_phe],
+  nongthon: [PALETTE_3D.rung, PALETTE_3D.ca_phe],
+  rungnui: [PALETTE_3D.rung, PALETTE_3D.rung_toi, PALETTE_3D.rung, PALETTE_3D.cay_thap],
+};
+const FIELD_TONES = [PALETTE_3D.lua, PALETTE_3D.lua, PALETTE_3D.ca_phe, PALETTE_3D.dat_ruong];
+const GROUND_TONE: Record<AreaKind, string> = {
+  dothi_dong: PALETTE_3D.dat_thap,
+  dancu_thua: PALETTE_3D.dat_thap,
+  nongthon: PALETTE_3D.dat_cao,
+  rungnui: PALETTE_3D.dat_cao,
+};
+
 const LAYERS: Layer[] = [
-  { key: "nha_than", types: ["nha_thap"], geometry: unitBox, color: (_o, i) => tint(PALETTE_3D.tuong_nha, 0.06, i) },
-  { key: "nha_mai", types: ["nha_thap"], geometry: unitRoof, color: (_o, i) => tint(PALETTE_3D.mai_nha, 0.08, i), part: "roof" },
-  { key: "cao_oc", types: ["cao_oc"], geometry: unitBox, color: (o, i) => tint(o.h > 90 ? PALETTE_3D.kinh_cao_oc : PALETTE_3D.than_cao_oc, 0.06, i) },
-  { key: "than_cay", types: ["cay"], geometry: unitTrunk, color: (_o, i) => tint("#8a7461", 0.08, i) },
-  { key: "tan_cay", types: ["cay"], geometry: unitCrown, color: (_o, i) => tint(PALETTE_3D.rung, 0.16, i) },
-  { key: "ruong", types: ["thua_ruong"], geometry: unitField, part: "flat", color: (_o, i) => new Color(i % 3 === 0 ? PALETTE_3D.dat_ruong : PALETTE_3D.lua) },
+  { key: "nha_than", types: ["nha_thap"], geometry: unitBox, motion: "rise", shape: box, color: (_o, i) => tint(PALETTE_3D.tuong_nha, 0.06, i) },
+  {
+    key: "nha_mai",
+    types: ["nha_thap"],
+    geometry: unitRoof,
+    motion: "roof",
+    shape: (o) => ({ sx: o.w, sy: Math.min(o.w, o.d) * 0.35, sz: o.d, lift: o.h }),
+    color: (_o, i) => tint(PALETTE_3D.mai_nha, 0.08, i),
+  },
+  {
+    key: "cao_oc",
+    types: ["cao_oc"],
+    geometry: unitBox,
+    motion: "rise",
+    shape: box,
+    color: (o, i) => tint(o.h > 90 ? PALETTE_3D.kinh_cao_oc : PALETTE_3D.than_cao_oc, 0.06, i),
+  },
+  {
+    key: "than_cay",
+    types: ["cay"],
+    geometry: unitTrunk,
+    motion: "grow",
+    // Thân dài tới giữa tán để không hở khe giữa thân và tán; bề ngang theo tán.
+    shape: (o) => {
+      const t = treeParts(o);
+      return { sx: o.w, sy: t.trunk + t.crown * 0.3, sz: o.d, lift: 0 };
+    },
+    color: (_o, i) => tint("#8a7461", 0.08, i),
+  },
+  {
+    key: "tan_cay",
+    types: ["cay"],
+    geometry: unitCrown,
+    motion: "grow",
+    shape: (o) => {
+      const t = treeParts(o);
+      return { sx: o.w, sy: t.crown, sz: o.d, lift: t.trunk };
+    },
+    flatShading: true,
+    color: (_o, i, kind) => tint(CROWN_TONES[kind][Math.floor(hashUnit(i * 7) * CROWN_TONES[kind].length)], 0.1, i),
+  },
+  {
+    key: "ruong",
+    types: ["thua_ruong"],
+    geometry: unitFlat,
+    motion: "spread",
+    shape: (o) => ({ sx: o.w, sy: 1, sz: o.d, lift: 0 }),
+    color: (_o, i) => tint(FIELD_TONES[Math.floor(hashUnit(i * 13) * FIELD_TONES.length)], 0.05, i),
+  },
 ];
 
+/** `lift`: độ nâng khỏi nền ở trạng thái cuối, mọc dần theo tiến độ để mái và tán luôn bám đỉnh tường và thân. */
+type Instance = { x: number; y: number; z: number; rotY: number; sx: number; sy: number; sz: number; lift: number; delay: number };
+
+/** Đặt một thể hiện ở tiến độ `p` (1 là trạng thái cuối); dùng chung cho lúc dựng và lúc hoạt cảnh để kết quả khớp từng bit. */
+function place(placer: Object3D, inst: Instance, motion: Motion, p: number) {
+  const q = Math.max(p, EPS);
+  placer.position.set(inst.x, inst.y + inst.lift * q, inst.z);
+  if (motion === "rise" || motion === "roof") placer.scale.set(inst.sx, inst.sy * q, inst.sz);
+  else if (motion === "grow") placer.scale.set(inst.sx * q, inst.sy * q, inst.sz * q);
+  else placer.scale.set(inst.sx * q, inst.sy, inst.sz * q);
+  placer.rotation.set(0, inst.rotY, 0);
+  placer.updateMatrix();
+}
+
 /**
- * Dựng cảnh thành các `InstancedMesh` (một lần vẽ cho mỗi loại). Không dùng WebGL ở đây nên chạy và kiểm thử được
- * trong Node; lớp bản đồ chỉ việc thêm `group` vào cảnh three.js.
+ * Dựng cảnh thành các `InstancedMesh` (một lần vẽ cho mỗi loại) cùng đĩa nền mờ rìa và bóng mềm dưới khối. Không dùng
+ * WebGL ở đây nên chạy và kiểm thử được trong Node; lớp bản đồ chỉ việc thêm `group` vào cảnh three.js.
  */
 export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions = {}): BuiltScene {
   const group = new Group();
   const meshes: InstancedMesh[] = [];
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
+  const textures = new Set<Texture>();
+  const animated: { mesh: InstancedMesh; motion: Motion; instances: Instance[] }[] = [];
   const placer = new Object3D();
+  const rimColor = new Color(GROUND_TONE[scene.kind]);
+  const delays = scene.objects.map((o, i) => revealDelay(o, i));
   let triangles = 0;
 
-  for (const layer of LAYERS) {
-    const objects = scene.objects.filter((o) => layer.types.includes(o.type));
-    if (objects.length === 0) continue;
-    const geometry = layer.geometry();
-    const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-    const mesh = new InstancedMesh(geometry, material, objects.length);
-    mesh.name = layer.key;
-    objects.forEach((o, i) => {
-      const roof = layer.part === "roof";
-      const flat = layer.part === "flat";
-      const base = flat ? at(surfaceY ?? groundY, o.x, o.z) + FIELD_LIFT_M : at(groundY, o.x, o.z);
-      placer.position.set(o.x, base + (roof ? o.h : 0), o.z);
-      placer.rotation.set(0, o.rotY, 0);
-      placer.scale.set(o.w, roof ? Math.min(o.w, o.d) * 0.35 : o.h, o.d);
-      placer.updateMatrix();
+  const addInstanced = (key: string, geometry: BufferGeometry, material: Material, motion: Motion, instances: Instance[], colors?: Color[]) => {
+    const mesh = new InstancedMesh(geometry, material, instances.length);
+    mesh.name = key;
+    instances.forEach((inst, i) => {
+      place(placer, inst, motion, 1);
       mesh.setMatrixAt(i, placer.matrix);
-      mesh.setColorAt(i, layer.color(o, i));
+      if (colors) mesh.setColorAt(i, colors[i]);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    // Hình bao tính ở trạng thái cuối (lớn nhất), nên trong lúc mọc vẫn bao trọn, không bị cắt nhầm.
     mesh.computeBoundingSphere();
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     group.add(mesh);
-    meshes.push(mesh);
     geometries.add(geometry);
     materials.add(material);
-    triangles += trianglesOf(geometry) * objects.length;
+    triangles += trianglesOf(geometry) * instances.length;
+    animated.push({ mesh, motion, instances });
+    return mesh;
+  };
+
+  for (const layer of LAYERS) {
+    const picked = scene.objects.map((o, idx) => ({ o, idx })).filter(({ o }) => layer.types.includes(o.type));
+    if (picked.length === 0) continue;
+    const flat = layer.motion === "spread";
+    const instances = picked.map(({ o, idx }) => ({
+      x: o.x,
+      y: flat ? at(surfaceY ?? groundY, o.x, o.z) + FIELD_LIFT_M : at(groundY, o.x, o.z),
+      z: o.z,
+      rotY: o.rotY,
+      ...layer.shape(o),
+      delay: delays[idx],
+    }));
+    const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, flatShading: layer.flatShading ?? false });
+    applyRimFade(material, rimColor);
+    const colors = picked.map(({ o }, i) => layer.color(o, i, scene.kind));
+    meshes.push(addInstanced(layer.key, layer.geometry(), material, layer.motion, instances, colors));
   }
+
+  // Bóng mềm dưới nhà và cây (bóng "nướng sẵn", không bật shadow map): một lần vẽ, rẻ mà cho khối cảm giác đứng trên đất.
+  const casters = scene.objects.map((o, idx) => ({ o, idx })).filter(({ o }) => o.type !== "thua_ruong");
+  const extras: Object3D[] = [];
+  if (casters.length > 0) {
+    const shadowMap = alphaTexture((u, v) => 1 - smoothstep(0.35, 1, (u ** 4 + v ** 4) ** 0.25));
+    textures.add(shadowMap);
+    const material = new MeshBasicMaterial({ color: "#33413a", transparent: true, opacity: 0.24, alphaMap: shadowMap, depthWrite: false });
+    const instances = casters.map(({ o, idx }) => {
+      const tree = o.type === "cay";
+      const spread = tree ? 1.25 : 1.45;
+      // Nắng chiếu từ đông nam lên: bóng lệch nhẹ về tây bắc, nhà cao lệch nhiều hơn (có trần).
+      const shift = Math.min(8, o.h * 0.06);
+      return {
+        x: o.x - shift,
+        y: at(groundY, o.x, o.z) + SHADOW_LIFT_M,
+        z: o.z - shift,
+        rotY: o.rotY,
+        sx: o.w * spread + shift,
+        sy: 1,
+        sz: o.d * spread + shift,
+        lift: 0,
+        delay: delays[idx],
+      };
+    });
+    const shadows = addInstanced("bong", unitFlat(), material, "spread", instances);
+    shadows.renderOrder = 2;
+    extras.push(shadows);
+  }
+
+  // Đĩa nền: màu đất dịu theo kiểu khu vực, mờ dần ra rìa để sa bàn tan vào bản đồ.
+  const groundMap = alphaTexture((u, v) => 1 - smoothstep(0.72, 1, Math.hypot(u, v)));
+  textures.add(groundMap);
+  const groundGeometry = new CircleGeometry(RADIUS_M * GROUND_SCALE, 96);
+  groundGeometry.rotateX(-Math.PI / 2);
+  const groundMaterial = new MeshStandardMaterial({
+    color: rimColor,
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.92,
+    alphaMap: groundMap,
+    depthWrite: false,
+  });
+  const ground = new Mesh(groundGeometry, groundMaterial);
+  ground.name = "nen";
+  ground.position.y = at(groundY, 0, 0) + 0.02;
+  ground.renderOrder = 1;
+  ground.updateMatrix();
+  ground.matrixAutoUpdate = false;
+  group.add(ground);
+  geometries.add(groundGeometry);
+  materials.add(groundMaterial);
+  triangles += trianglesOf(groundGeometry);
+  extras.push(ground);
+
+  let finished = false;
+  const settle = (p: (delay: number) => number) => {
+    for (const { mesh, motion, instances } of animated) {
+      instances.forEach((inst, i) => {
+        place(placer, inst, motion, p(inst.delay));
+        mesh.setMatrixAt(i, placer.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+  const end = Math.max(0, ...delays) + REVEAL_GROW_S;
+  const reveal = (elapsed: number) => {
+    if (finished) return true;
+    const done = elapsed >= end;
+    settle(done ? () => 1 : (delay) => revealProgress(elapsed, delay));
+    finished = done;
+    return done;
+  };
+  const finishReveal = () => {
+    settle(() => 1);
+    finished = true;
+  };
 
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const m of meshes) m.dispose();
+    for (const { mesh } of animated) mesh.dispose();
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
+    for (const t of textures) t.dispose();
     group.clear();
   };
-  return { group, meshes, triangles, dispose };
+  return { group, meshes, drawCalls: meshes.length + extras.length, triangles, reveal, finishReveal, dispose };
 }

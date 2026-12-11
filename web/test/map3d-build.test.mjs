@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Matrix4, Vector3 } from "three";
-import { buildScene, MAX_DRAW_CALLS, MAX_TRIANGLES } from "@/components/map3d/build-scene";
+import { buildScene, MAX_DRAW_CALLS, MAX_TRIANGLES, treeParts } from "@/components/map3d/build-scene";
 import { generateScene, RADIUS_M } from "@/components/map3d/generate";
 
 const KINDS = ["dothi_dong", "dancu_thua", "nongthon", "rungnui"];
@@ -11,7 +11,7 @@ describe("buildScene", () => {
   for (const kind of KINDS) {
     test(`${kind}: trong ngân sách số lần vẽ và tam giác`, () => {
       const built = buildScene(generateScene({ kind, seed: 11 }));
-      assert.ok(built.meshes.length > 0 && built.meshes.length <= MAX_DRAW_CALLS, `${built.meshes.length} lần vẽ`);
+      assert.ok(built.meshes.length > 0 && built.drawCalls <= MAX_DRAW_CALLS, `${built.drawCalls} lần vẽ`);
       assert.ok(built.triangles > 0 && built.triangles <= MAX_TRIANGLES, `${built.triangles} tam giác`);
       built.dispose();
     });
@@ -46,7 +46,8 @@ describe("buildScene", () => {
     const scene = generateScene({ kind: "rungnui", seed: 12 });
     const slope = (x) => x * 0.3; // dốc 0,3 theo hướng đông
     const built = buildScene(scene, { groundY: (x) => slope(x) });
-    const crown = built.meshes.find((m) => m.name === "tan_cay");
+    // Gốc thân cây phải chạm đúng mặt dốc.
+    const crown = built.meshes.find((m) => m.name === "than_cay");
     const trees = scene.objects.filter((o) => o.type === "cay");
     const m = new Matrix4();
     const pos = new Vector3();
@@ -72,6 +73,35 @@ describe("buildScene", () => {
     const built = buildScene(generateScene({ kind: "nongthon", seed: 3 }));
     built.dispose();
     assert.doesNotThrow(() => built.dispose());
+  });
+  test("tán cây tròn theo bề rộng, đặt trên thân, không kéo dài thành cây bách", () => {
+    const parts = treeParts({ w: 11, d: 11, h: 24 });
+    assert.ok(parts.crown >= 24 * 0.45 - 1e-9 && parts.crown <= 24 * 0.8 + 1e-9, `tán ${parts.crown}`);
+    assert.ok(parts.trunk + parts.crown * 0.9 <= 24 + 1e-9);
+    const small = treeParts({ w: 6, d: 6, h: 5 });
+    assert.ok(small.crown <= 5 * 0.8 + 1e-9 && small.trunk >= 5 * 0.3 - 1e-9);
+  });
+  test("rìa sa bàn pha màu sang nền: shader được chèn đúng chỗ và có khóa bộ nhớ đệm riêng", () => {
+    const built = buildScene(generateScene({ kind: "dancu_thua", seed: 3 }));
+    const material = built.meshes[0].material;
+    const shader = {
+      uniforms: {},
+      vertexShader: "#include <common>\nvoid main() {\n#include <project_vertex>\n}",
+      fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}",
+    };
+    material.onBeforeCompile(shader);
+    assert.ok(shader.uniforms.uRimColor && shader.uniforms.uRimRadius.value === RADIUS_M);
+    assert.match(shader.vertexShader, /vRimR = length\( rimPos\.xz \)/);
+    assert.match(shader.fragmentShader, /mix\( diffuseColor\.rgb, uRimColor/);
+    assert.equal(material.customProgramCacheKey(), "sa-ban-rim-fade");
+    built.dispose();
+  });
+  test("có đĩa nền mờ rìa và bóng mềm dưới khối, tính vào số lần vẽ", () => {
+    const built = buildScene(generateScene({ kind: "dothi_dong", seed: 3 }));
+    const names = built.group.children.map((c) => c.name);
+    assert.ok(names.includes("nen") && names.includes("bong"), names.join(", "));
+    assert.equal(built.drawCalls, built.group.children.length);
+    built.dispose();
   });
   test("cùng cảnh ra cùng số tam giác (xác định)", () => {
     const s = generateScene({ kind: "dothi_dong", seed: 9 });
