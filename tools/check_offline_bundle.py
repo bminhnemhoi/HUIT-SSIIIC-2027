@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -160,6 +161,9 @@ def check_bundle(root: Path) -> tuple[int, int]:
 
 
 def main() -> int:
+    # Console Windows mặc định cp1252: không đổi thì in thông điệp tiếng Việt làm lệnh chết giữa chừng.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="Thư mục gói demo")
     root = parser.parse_args().bundle
