@@ -353,10 +353,13 @@ class CommandCenter:
     def _emit(self, inc: Incident) -> None:
         self.store.emit("incident.upserted", self.now(), incident_view(inc))
 
+    def _ticket_free(self, code: str) -> bool:
+        return code not in self.store.tickets and code not in self.intake_queue.codes
+
     def _new_ticket(self) -> str:
         while True:
             code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
-            if code not in self.store.tickets and code not in self.intake_queue.codes:
+            if self._ticket_free(code):
                 return code
 
     def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
@@ -435,6 +438,7 @@ class CommandCenter:
         idempotency_key: str | None = None,
         attachments: list[str] | None = None,
         simulated: bool = False,
+        ticket_code: str | None = None,
     ) -> IntakeReceipt:
         """Lưu tin và cấp mã trước khi tiến trình nền trích xuất nội dung."""
         with self.store.lock:
@@ -449,6 +453,7 @@ class CommandCenter:
                 idempotency_key=idempotency_key,
                 attachments=attachments,
                 simulated=simulated,
+                ticket_code=ticket_code,
             )
             if item is not None:
                 self.intake_queue.push(item)
@@ -491,6 +496,7 @@ class CommandCenter:
         idempotency_key: str | None = None,
         attachments: list[str] | None = None,
         simulated: bool = False,
+        ticket_code: str | None = None,
     ) -> tuple[IntakeReceipt, IntakeItem | None]:
         """Lưu tin đã che PII và ghi biên nhận dưới khóa kho."""
         idem = (channel.value, idempotency_key) if idempotency_key else None
@@ -543,7 +549,9 @@ class CommandCenter:
             simulated=simulated,
         )
         receipt = IntakeReceipt(
-            ticket_code=self._new_ticket(),
+            # F05 (rà soát vòng 7, phát hiện 1): cổng kênh nhận lại tin sau khởi động lại với mã phiếu người dân đã
+            # có; mã đã có trong phiên này thì cấp mã mới như thường.
+            ticket_code=ticket_code if ticket_code and self._ticket_free(ticket_code) else self._new_ticket(),
             msg_id=msg.msg_id,
             issued_at=max(self.now(), msg.received_at),
             received_at=msg.received_at,
