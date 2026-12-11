@@ -6,6 +6,7 @@ T007 (test_cap_schema.py).
 
 from __future__ import annotations
 
+import itertools
 import re
 import xml.etree.ElementTree as ET
 
@@ -118,3 +119,36 @@ def test_cap_radius_from_location_uncertainty(center, commander):
         assert inc.location.uncertainty_m is not None
         radius = float((area.findtext(f"{Q}circle") or "").split()[-1])
         assert radius == round(inc.location.uncertainty_m / 1000, 3)
+
+
+def _km(lat0: float, lon0: float, lat: float, lon: float) -> float:
+    """Khoảng cách trên mặt phẳng tiếp xúc (data-model mục 4), đủ chính xác cho bán kính vài km."""
+    import math
+
+    dy = (lat - lat0) * 111.32
+    dx = (lon - lon0) * 111.32 * math.cos(math.radians(lat0))
+    return math.hypot(dx, dy)
+
+
+def test_area_has_polygon_and_circle(center, commander):
+    """T019 (AC-F17-02): mỗi area có một polygon 32 đỉnh khép kín, ngoại tiếp vòng bất định, đứng trước circle."""
+    import math
+
+    alert = _cap(center, commander)
+    areas = alert.findall(f"{Q}info/{Q}area")
+    assert areas
+    for area in areas:
+        assert [_local(c) for c in area] == ["areaDesc", "polygon", "circle"]
+        centre, radius = (area.findtext(f"{Q}circle") or "").split()
+        lat0, lon0 = map(float, centre.split(","))
+        r = float(radius)
+        points = [tuple(map(float, p.split(","))) for p in (area.findtext(f"{Q}polygon") or "").split()]
+        assert len(points) == 33  # 32 đỉnh, đỉnh đầu lặp ở cuối (CAP 1.2: đa giác khép kín, tối thiểu 4 cặp)
+        assert points[0] == points[-1]
+        vertex = r / math.cos(math.pi / 32)
+        tolerance = 0.002  # tọa độ làm tròn 5 chữ số thập phân, khoảng 1 m
+        for lat, lon in points[:-1]:
+            assert abs(_km(lat0, lon0, lat, lon) - vertex) < tolerance
+        for (a_lat, a_lon), (b_lat, b_lon) in itertools.pairwise(points):
+            mid = _km(lat0, lon0, (a_lat + b_lat) / 2, (a_lon + b_lon) / 2)
+            assert mid >= r - tolerance  # cạnh nằm ngoài vòng tròn: ngoại tiếp, không cắt bớt vùng bất định
