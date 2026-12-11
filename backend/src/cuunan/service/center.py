@@ -72,6 +72,7 @@ from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, stri
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.blind import BlindService
+from cuunan.service.fields import FieldEditService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
@@ -302,6 +303,7 @@ class CommandCenter:
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
+        self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}

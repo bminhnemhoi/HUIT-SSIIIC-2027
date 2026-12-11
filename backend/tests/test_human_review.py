@@ -583,3 +583,121 @@ def test_base_accuracy_absent_reports_unmeasured(blind_center, tmp_path):
     broken.write_text(json.dumps({"accuracy": 0.85, "measured_on": "2026-12-20", "n": 40}), encoding="utf-8")
     got = load_base_accuracy(broken)
     assert (got["measured"], got["accuracy"], got["measured_on"], got["n"]) == (True, 0.85, "2026-12-20", 40)
+
+
+# --- F13 T043 (AC-F13-25): người sửa số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ; tin gốc không đổi.
+TWO_PEOPLE = "nhà em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, có 2 người, cần nước uống và mì tôm"
+SIX_STUCK = (
+    "Cứu với nước lên tới mái rồi, cả nhà 6 người kẹt trên mái ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
+)
+EDIT_REASON = "gọi lại: 5 người, có ông 80 tuổi"
+
+
+def _edit_entries(center, incident_id: str) -> list[DecisionLogEntry]:
+    return [e for e in center.ledger.for_incident(incident_id) if e.action == "EDIT_FIELDS"]
+
+
+def test_edit_fields_logged_and_p1_kept(center, operator):
+    from cuunan.domain.enums import Vulnerable
+
+    # 1. Sửa 2 → 5 người và thêm người già: xếp lại theo giá trị mới, tin gốc không đổi, nhật ký có cũ/mới/lý do/mã người.
+    a = center.ingest(TWO_PEOPLE, Channel.ZALO, phone="0900000901")
+    inc = center.incident(a.incident_id)
+    assert (inc.people_count, inc.triage.category) == (2, Priority.P3)
+    before = inc.triage
+    stored = {m.msg_id: m.text for m in center.store.messages.values()}
+    asked = [r.model_copy() for r in inc.requests]
+
+    center.fields.edit(
+        a.incident_id, operator, EDIT_REASON, people_count=5, vulnerable=[Vulnerable.NGUOI_GIA]
+    )
+
+    inc = center.incident(a.incident_id)
+    assert inc.people_count == 5
+    assert inc.vulnerable == [Vulnerable.NGUOI_GIA]
+    assert inc.triage.criteria["N"] > before.criteria["N"]  # xếp lại theo số người mới
+    assert inc.triage.criteria["V"] > before.criteria["V"]  # và theo nhóm dễ tổn thương mới
+    assert {m.msg_id: m.text for m in center.store.messages.values()} == stored  # tin gốc không đổi
+    assert inc.requests == asked
+    edits = {e.payload["field"]: e for e in _edit_entries(center, a.incident_id)}
+    assert set(edits) == {"people_count", "vulnerable"}
+    assert (edits["people_count"].payload["from"], edits["people_count"].payload["to"]) == (2, 5)
+    assert (edits["vulnerable"].payload["from"], edits["vulnerable"].payload["to"]) == ([], ["nguoi_gia"])
+    for e in edits.values():
+        assert e.payload["reason"] == EDIT_REASON
+        assert (e.actor_kind, e.actor_id) == (ActorKind.HUMAN, operator.actor_id)
+    assert center.ledger.verify()
+
+    # 2. Sự vụ đang P1: sửa khiến công thức cho mức thấp hơn thì mức vẫn là P1; chỉ người hạ được (bất biến 4).
+    b = center.ingest(SIX_STUCK, Channel.ZALO, phone="0900000902")
+    assert center.incident(b.incident_id).triage.category == Priority.P1
+    seen = len(list(center.ledger))
+    center.fields.edit(
+        b.incident_id, operator, "gọi lại: chỉ 1 người, đã xuống nhà", people_count=1, hazards=[]
+    )
+    inc = center.incident(b.incident_id)
+    assert inc.triage.category == Priority.P1
+    new = _new_entries(center, seen)
+    assert not [e for e in new if e.action == "PRIORITY_OVERRIDE"]
+    assert {e.payload["field"] for e in new if e.action == "EDIT_FIELDS"} == {"people_count", "hazards"}
+    center.set_priority(b.incident_id, Priority.P2, "gọi lại: đã an toàn ở nhà văn hóa", operator)
+    assert center.incident(b.incident_id).triage.category == Priority.P2  # người hạ thì được
+
+
+def test_edit_fields_refusals_leave_no_trace(center, operator, team_lead):
+    from cuunan.auth.permissions import RoleDeniedError
+
+    a = center.ingest(TWO_PEOPLE, Channel.ZALO, phone="0900000903")
+    iid = a.incident_id
+    center.fields.edit(iid, operator, EDIT_REASON, people_count=5)
+    seen = len(list(center.ledger))
+    keep = center.incident(iid).model_dump()
+
+    with pytest.raises(RoleDeniedError):  # đội trưởng không có quyền sửa trường
+        center.fields.edit(iid, team_lead, EDIT_REASON, people_count=7)
+    assert [e.action for e in _new_entries(center, seen)] == ["AUTH:TU_CHOI"]
+    seen = len(list(center.ledger))
+    for kwargs, reason in (
+        ({"people_count": 7}, "   "),  # lý do trống
+        ({"people_count": 7}, "\u200b\u200b"),  # lý do toàn ký tự vô hình
+        ({"people_count": 0}, EDIT_REASON),  # ngoài khoảng 1..500
+        ({"people_count": 501}, EDIT_REASON),
+        ({"people_count": 5}, EDIT_REASON),  # không có gì để đổi
+        ({}, EDIT_REASON),  # không nêu trường nào
+    ):
+        with pytest.raises(ValueError):
+            center.fields.edit(iid, operator, reason, **kwargs)
+    assert len(list(center.ledger)) == seen  # từ chối không để lại bản ghi
+    assert center.incident(iid).model_dump() == keep
+
+    center.record_callback(iid, CallbackResult.DA_AN_TOAN, "đã an toàn", operator)
+    assert center.incident(iid).state == S.RESOLVED
+    with pytest.raises(ValueError):  # sự vụ đã đóng thì không sửa
+        center.fields.edit(iid, operator, EDIT_REASON, people_count=9)
+
+
+def test_edit_fields_reason_masked_in_ledger(center, operator):
+    a = center.ingest(TWO_PEOPLE, Channel.ZALO, phone="0900000904")
+    center.fields.edit(a.incident_id, operator, "gọi lại số 0912345678: 5 người", people_count=5)
+    [e] = _edit_entries(center, a.incident_id)
+    assert "0912345678" not in e.model_dump_json()
+
+
+def test_edit_fields_endpoint(api_client):
+    iid = api_client.post("/api/messages", json={"text": TWO_PEOPLE}).json()["incident_id"]
+    path = f"/api/incidents/{iid}/fields"
+    body = {"people_count": 5, "vulnerable": ["nguoi_gia"], "reason": EDIT_REASON}
+    doi_truong = {"X-Actor-Id": "doi-truong-c", "X-Actor-Role": "doi_truong"}
+    assert api_client.patch(path, json=body, headers=doi_truong).status_code == 403
+    assert api_client.patch(path, json=body).status_code == 401
+    assert api_client.patch(path, json={**body, "people_count": 0}, headers=TRUC).status_code == 422
+    assert api_client.patch(path, json={"reason": EDIT_REASON}, headers=TRUC).status_code == 409
+    r = api_client.patch(path, json=body, headers=TRUC)
+    assert r.status_code == 200
+    assert (r.json()["people_count"], r.json()["vulnerable"]) == (5, ["nguoi_gia"])
+    assert api_client.patch(path, json=body, headers=TRUC).status_code == 409  # lần hai không đổi gì
+    ledger = api_client.get("/api/ledger", params={"incident_id": iid}).json()
+    assert [e["payload"]["field"] for e in ledger if e["action"] == "EDIT_FIELDS"] == [
+        "people_count",
+        "vulnerable",
+    ]

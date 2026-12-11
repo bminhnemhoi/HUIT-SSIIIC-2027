@@ -22,6 +22,7 @@ from starlette.types import ASGIApp
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.routes_blind import router as blind_router
+from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -93,6 +94,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(blind_router)
+app.include_router(fields_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):
