@@ -4,6 +4,7 @@ import pytest
 
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.service import PlanDecision
 from tests.test_center_flow import RELATIVE_P2
 
 S = IncidentState
@@ -123,6 +124,28 @@ def test_safe_reply_on_active_goes_to_review(center, clock):
         for evidence in inc.evidence
     )
     assert inc.incident_id in center.pending_reviews()
+
+
+def test_team_resolution_clears_pending_citizen_callback(center, clock, commander, team_lead):
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()
+    center.citizen_reply(report.ticket_code, "con_nguy_hiem")
+    incident_id = report.incident_id
+
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[incident_id]), commander)
+    inc = center.incident(incident_id)
+    center.team_update(inc.assigned_team_id, incident_id, "nhan", team_lead)
+
+    result = center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
+    assert result.kind == "ROUTED"
+    assert inc.state == S.EN_ROUTE
+    assert incident_id in center.pending_reviews()
+
+    center.team_update(inc.assigned_team_id, incident_id, "da_an_toan", team_lead)
+    assert inc.state == S.RESOLVED
+    assert incident_id not in center.pending_reviews()
 
 
 def test_bot_reply_retry_returns_same_result_after_resolution(center, clock):

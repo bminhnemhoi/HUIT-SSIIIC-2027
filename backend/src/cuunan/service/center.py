@@ -381,6 +381,8 @@ class CommandCenter:
         prev = inc.state
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+        if inc.state in {S.RESOLVED, S.REJECTED}:
+            self._citizen_callbacks.discard(inc.incident_id)
         if inc.state in STATUS_TEMPLATES or (prev == S.EN_ROUTE and inc.state == S.TRIAGED):
             if not path:
                 return
