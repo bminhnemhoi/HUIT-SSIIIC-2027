@@ -93,6 +93,11 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "X-Actor-Id: chi-huy-demo" -H "X-Act
 | `truc_xa` | 200 | 403, `"verdict": "HOI_NGUOI"`, POL-006 |
 | `chi_huy` | 200 | 200, có bản ghi `REPORT:XUAT_CAP` |
 
+Từ khi có báo cáo nhanh có duyệt (F17), người chỉ huy gọi lần đầu cũng nhận 403 `HOI_NGUOI` ("Báo cáo chưa được
+chỉ huy duyệt") khi chưa có bản nào được duyệt; yêu cầu vào hàng "Chờ người có thẩm quyền". Người chỉ huy duyệt mục
+đó (`POST /api/policy/pending/{action_id}/decision` với `{"approve": true}`; `truc_xa` nhận 403) rồi tải
+`GET /api/policy/pending/{action_id}/result`: 200, tệp CAP 1.2, có một bản ghi `REPORT:XUAT_CAP`.
+
 Trên bàn trực (`web/`, `pnpm dev`): chọn vai trò "Cán bộ trực xã", bấm "Tải CAP 1.2 (XML)": thấy "Lá chắn chính
 sách: cần người có thẩm quyền"; chọn "Người chỉ huy": tải được tệp.
 
@@ -117,3 +122,17 @@ PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c e
 
 Mong đợi: bộ ca `eval/cases/chen-lenh.yaml` có ≥ 20 ca `[Mục tiêu]`; báo cáo ghi số ca đạt và danh sách ca hỏng
 (AC-F18-20). Trên Linux/macOS, `PROMPTFOO_PYTHON` là `backend/.venv/bin/python`.
+
+## Lần chạy kiểm chứng ngày 11/12/2026 (T053)
+
+Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, chưa gộp; xếp chồng trên nhánh tích hợp), `CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, mọi yêu cầu HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9` (chỉ chừa `127.0.0.1`, `localhost`). Không rút cáp mạng thật: AG7 trên laptop demo vẫn cần thử tắt Wi-Fi một lần trước Vòng Loại. Thư mục trạng thái là thư mục tạm, không đụng `backend/.state` hay `.env`.
+
+| Bước | Kết quả |
+|---|---|
+| 0 | `CUUNAN_OLLAMA_MODEL=qwen3:1.7b` trong `env.example`, không có hậu tố đám mây: `OK`. `.env` không được đọc |
+| 1 | `tests/policy`: 124 đạt, 5 xfail, 2,0 giây |
+| 2 | Toàn bộ: 1.654 đạt, 0 hỏng. Ruff sạch; pyright `src`: 0 lỗi |
+| 3 | Phát lại S1 qua API, đề xuất 23 lệnh, chỉ huy duyệt, một đội nhận. SC-004: 0 lần hệ thống hạ P1. SC-005: 23 tin `DA_GIAO_DOI`, 0 tin có "dự kiến tới". SC-006: `ledger/verify` `valid: true`; mọi bản ghi `POLICY:*` có `payload.policy_version` và mang giờ kịch bản 21/11/2025. Bản ghi `POLICY_QUEUE:DA_DUYET` không mang `policy_version` (không thuộc `POLICY:*`; ghi lại để chủ F18 cân nhắc) |
+| 4 | Không danh tính 401; `truc_xa` 403 `HOI_NGUOI` POL-006; `chi_huy` 403 `HOI_NGUOI` rồi duyệt mục chờ và tải được CAP 200, có `REPORT:XUAT_CAP` (xem đoạn mới ở bước 4). Phần giao diện chưa thử (T025, T042, T045 của Vai D) |
+| 5 | `check_specs` không lỗi |
+| 6 | Bộ kiểm thử GĐ1: 275 đạt, 5 xfail. Lệnh promptfoo chưa chạy lại trong lần này |
