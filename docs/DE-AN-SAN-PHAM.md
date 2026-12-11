@@ -795,7 +795,7 @@ stateDiagram-v2
   ESCALATED --> ASSIGNED: tỉnh phê duyệt nguồn lực
   TRIAGED --> STALE: quá hạn không cập nhật
   STALE --> TRIAGED: xác nhận còn nguy hiểm
-  STALE --> RESOLVED: người dân báo an toàn
+  STALE --> RESOLVED: người dân báo an toàn, riêng ca P1 phải có đội xác nhận hoặc gọi lại xác nhận qua mã phiếu
   REJECTED --> TRIAGED: có tin mới mâu thuẫn
   RESOLVED --> [*]
   REJECTED --> [*]
