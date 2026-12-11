@@ -387,3 +387,27 @@ def test_idempotency_header_returns_first_result(client):
         "/api/messages", json={"text": MSG_A, "channel": "web"}, headers={"Idempotency-Key": "abc"}
     )
     assert short.status_code == 422  # 8–128 ký tự (contracts/intake-http.md)
+
+
+def test_idempotency_header_other_body_is_new_message(client):
+    """Điểm công khai: trùng ``Idempotency-Key`` mà khác nội dung → tin mới, không lộ mã phiếu của người gửi trước."""
+    h = {"Idempotency-Key": "web-form-shared-key"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h).json()
+    other = client.post(
+        "/api/messages",
+        json={"text": "Nhà tôi ở thôn 3 xã Hòa Thịnh ngập tới cổ, 2 người già", "channel": "web"},
+        headers=h,
+    ).json()
+    assert other["msg_id"] != first["msg_id"]
+
+
+def test_http_key_does_not_collide_with_adapter_key(client):
+    """Khóa gửi qua HTTP nằm ở vùng tên riêng: không trùng được ``update_id`` mà bộ nối Zalo đưa vào cổng."""
+    from cuunan.domain.enums import Channel
+
+    center = client.app.state.center
+    via_bot = center.ingest(MSG_A, Channel.ZALO, idempotency_key="1234567890")
+    via_http = client.post(
+        "/api/messages", json={"text": MSG_A, "channel": "zalo"}, headers={"Idempotency-Key": "1234567890"}
+    ).json()
+    assert via_http["msg_id"] != via_bot.msg_id

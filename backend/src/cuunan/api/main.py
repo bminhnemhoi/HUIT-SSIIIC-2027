@@ -260,7 +260,8 @@ def post_message(
         body.received_at,
         sender_kind=body.sender_kind,
         phone=body.phone,
-        idempotency_key=idempotency_key,
+        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
     return MessageOut(**asdict(r))
 

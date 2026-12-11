@@ -825,3 +825,25 @@ def test_concurrent_same_key_creates_one_message(center):
     assert len({r.msg_id for r in results}) == 1
     assert len(center.store.messages) == 1
     assert len(_actions(center, "MSG:DUPLICATE")) == 3
+
+
+def test_same_key_different_text_is_not_suppressed(center):
+    """Khóa do người gửi chọn: trùng khóa mà khác nội dung thì KHÔNG được nuốt tin kêu cứu, cũng không trả mã phiếu
+    của người khác. Tin mới được xử lý như tin thường; nhật ký ghi ``MSG:IDEMPOTENCY_MISMATCH`` (khóa đã băm)."""
+    a = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")
+    b = center.ingest(MSG_B, Channel.ZALO, idempotency_key="update-9")
+    assert b.msg_id != a.msg_id
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+    mismatch = _actions(center, "MSG:IDEMPOTENCY_MISMATCH")
+    assert len(mismatch) == 1
+    assert "update-9" not in mismatch[0].model_dump_json()
+    c = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")  # khóa vẫn thuộc về tin đầu
+    assert c == a
+
+
+def test_same_key_other_phone_is_not_duplicate(center):
+    """Cùng văn bản, cùng khóa nhưng khác số ở ô riêng: hai người khác nhau, hai tin."""
+    a = center.ingest(MSG_B, Channel.WEB, phone="0900000125", idempotency_key="form-key-01")
+    b = center.ingest(MSG_B, Channel.WEB, phone="0900000126", idempotency_key="form-key-01")
+    assert a.msg_id != b.msg_id

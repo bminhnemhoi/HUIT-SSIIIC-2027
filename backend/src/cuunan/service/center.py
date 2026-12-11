@@ -401,23 +401,34 @@ class CommandCenter:
         Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
         """
         idem = (channel.value, idempotency_key) if idempotency_key else None
+        # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung. Trùng khóa mà khác nội dung thì vẫn nhận như
+        # tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
+        body_sha = hashlib.sha256(f"{text}\x1f{phone or ''}\x1f{sender_kind.value}".encode()).hexdigest()
         with self.store.lock:
-            if idem is not None and idem in self.store.idempotency:
-                first = self._await_first_result(idem)
+            seen = self.store.idempotency.get(idem) if idem is not None else None
+            if idem is not None and seen is not None:
+                key_sha = hashlib.sha256(idem[1].encode()).hexdigest()[
+                    :16
+                ]  # khóa có thể mang mã người dùng của kênh
+                first = self._await_first_result(idem) if seen[1] == body_sha else None
                 if first is not None:
                     self.ledger.append(
                         actor_kind=ActorKind.SYSTEM,
                         actor_id="cong-tiep-nhan",
                         action="MSG:DUPLICATE",
-                        payload={
-                            "msg_id": first.msg_id,
-                            "channel": channel.value,
-                            # chỉ băm: khóa của kênh có thể mang mã người dùng của nhà cung cấp
-                            "key_sha256": hashlib.sha256(idem[1].encode()).hexdigest()[:16],
-                        },
+                        payload={"msg_id": first.msg_id, "channel": channel.value, "key_sha256": key_sha},
                         at=self.now(),
                     )
                     return first
+                if seen[1] != body_sha:
+                    self.ledger.append(
+                        actor_kind=ActorKind.SYSTEM,
+                        actor_id="cong-tiep-nhan",
+                        action="MSG:IDEMPOTENCY_MISMATCH",
+                        payload={"first_msg_id": seen[0], "channel": channel.value, "key_sha256": key_sha},
+                        at=self.now(),
+                    )
+                    idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
             # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             redacted, refs = redact_phones(strip_invisible(text), self.vault)
@@ -436,7 +447,7 @@ class CommandCenter:
             )
             self.store.messages[msg.msg_id] = msg
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
-                self.store.idempotency[idem] = msg.msg_id
+                self.store.idempotency[idem] = (msg.msg_id, body_sha)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="cong-tiep-nhan",
@@ -480,7 +491,7 @@ class CommandCenter:
                 if (
                     idem is not None
                     and msg.msg_id not in self.store.ingest_results
-                    and self.store.idempotency.get(idem) == msg.msg_id
+                    and self.store.idempotency.get(idem, ("",))[0] == msg.msg_id
                 ):
                     del self.store.idempotency[idem]
                 pending.discard(turn)
@@ -494,12 +505,12 @@ class CommandCenter:
         Trả ``None`` khi lần đầu đã lỗi và khóa được gỡ: bên gọi xử lý tin như tin mới. Dữ liệu demo được làm mới
         trong lúc chờ: ``IntakeSupersededError`` như mọi tin đang xử lý dở.
         """
-        first_id, boot = self.store.idempotency[idem], self.store.boot_id
+        first_id, boot = self.store.idempotency[idem][0], self.store.boot_id
 
         def settled() -> bool:
             return (
                 first_id in self.store.ingest_results
-                or self.store.idempotency.get(idem) != first_id
+                or self.store.idempotency.get(idem, ("",))[0] != first_id
                 or self.store.boot_id != boot
             )
 
