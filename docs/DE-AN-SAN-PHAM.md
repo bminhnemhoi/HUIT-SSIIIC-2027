@@ -5,7 +5,7 @@
 | Mục | Nội dung |
 |---|---|
 | Tên sản phẩm | **[Tên dự án]** (tên chính thức sẽ chốt sau; không dùng chữ "Aegis") |
-| Định vị | Nền tảng điều hành cứu nạn đa cấp: người dân → đội cứu hộ hiện trường → Ban Chỉ huy Phòng thủ dân sự (PTDS) cấp xã → Ban Chỉ huy/Trung tâm điều hành cấp tỉnh → cấp quốc gia (liên thông 112, tổng đài 113 hợp nhất, VNDMS) |
+| Định vị | Nền tảng điều hành cứu nạn đa cấp: người dân → đội cứu hộ hiện trường → Ban Chỉ huy Phòng thủ dân sự (PTDS) cấp xã → Ban Chỉ huy/Trung tâm điều hành cấp tỉnh → cấp quốc gia (liên thông 112, tổng đài 113 hợp nhất, VNDMS là bước sau). Bản Vòng Loại hỗ trợ bàn trực cấp xã và chưa nối thật với 112, 113 hay VNDMS. Liên thông chỉ làm sau khi có thỏa thuận và hợp đồng dữ liệu. CAP trong demo ở trạng thái Exercise |
 | Nguyên tắc vận hành | **AI đề xuất – con người quyết định – hệ thống chứng minh** |
 | Thị trường đầu cầu | Ban Chỉ huy PTDS cấp xã (3.321 đơn vị sau ngày 1/7/2025), bắt đầu từ một phường của TP.HCM và một xã của Đắk Lắk |
 | Lĩnh vực dự thi | HUIT SSIIC 2026, lĩnh vực Kỹ thuật phần mềm và Hệ thống thông tin — Khoa Công nghệ Thông tin, Trường Đại học Công Thương TP.HCM |
