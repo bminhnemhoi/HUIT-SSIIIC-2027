@@ -16,8 +16,6 @@ from cuunan.domain.models import SitRep
 from cuunan.reports.sitrep import Anchor, AnchorStatus
 
 ReportFormat = Literal["sitrep", "cap"]
-# Mã mẫu văn của báo cáo nhanh: tám mục của ``sitrep_text`` (research R6). Mẫu thật thay ở T022–T024.
-TEMPLATE_ID = "mau-doi-8-muc"
 POLICY_FORMAT: dict[str, str] = {"sitrep": "sitrep", "cap": "CAP-1.2"}  # giá trị ``format`` gửi cổng POL-006
 INTERNAL = "noi_bo"
 

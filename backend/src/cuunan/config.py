@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     # hành thật (Actual) phải đặt tên của đơn vị gửi.
     cap_sender: str = "ban-truc.dien-tap"
     cap_identifier_prefix: str = "cuunan"
+    # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
+    # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
+    sitrep_template: Path | None = None
     # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
     # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
     data_synthetic: bool = True

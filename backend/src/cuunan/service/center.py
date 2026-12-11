@@ -99,6 +99,7 @@ from cuunan.reports import (
 )
 from cuunan.reports import service as report_service
 from cuunan.reports.service import ReportConflictError, ReportFormat
+from cuunan.reports.template import default_template, load_template
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
@@ -311,6 +312,8 @@ class CommandCenter:
         # self.now theo cả set_clock (phát lại). StoreContext đọc kho hiện tại qua hàm, vì kho được tạo sau dòng này:
         # khóa ngữ cảnh lấy từ kho, không tin bên gọi (F18 T036).
         self.policy = PolicyEngine(self.ledger, clock=self.now, context=StoreContext(lambda: self.store))
+        # F17 T024: mẫu báo cáo nhanh nạp một lần lúc khởi động; tệp hỏng hay trỏ khóa không có thì báo lỗi ngay
+        self.sitrep_template = load_template(s.sitrep_template) if s.sitrep_template else default_template()
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
@@ -1539,6 +1542,7 @@ class CommandCenter:
                 anchor=anchor,
                 mode=self.settings.mode.value,
                 scenario=self.data_scenario,
+                template=self.sitrep_template,
             )
             cap, areas = self._draft_cap(
                 incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
@@ -1550,7 +1554,7 @@ class CommandCenter:
                 numbers=numbers,
                 text_vi=text,
                 text_source="mau",
-                template_id=report_service.TEMPLATE_ID,
+                template_id=self.sitrep_template.template_id,
                 mode=self.settings.mode.value,
                 scenario_source=self.data_scenario,
                 ledger_anchor=anchor,

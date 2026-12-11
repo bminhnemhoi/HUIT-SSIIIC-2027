@@ -9,9 +9,10 @@ from collections import Counter
 from datetime import datetime
 from typing import Any, Literal, TypedDict
 
-from cuunan.domain.enums import IncidentState, Priority, Vulnerable
+from cuunan.domain.enums import IncidentState, Priority
 from cuunan.domain.models import Incident, Team
 from cuunan.ledger import DecisionLedger, LedgerIntegrityError
+from cuunan.reports.template import VULNERABLE_VI, SitrepTemplate, default_template
 
 S = IncidentState
 _OPEN = set(IncidentState) - {S.RESOLVED, S.REJECTED}
@@ -53,15 +54,7 @@ def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) 
     }
 
 
-_VUL_VI = {
-    Vulnerable.TRE_SO_SINH.value: "trẻ sơ sinh",
-    Vulnerable.TRE_EM.value: "trẻ em",
-    Vulnerable.NGUOI_GIA.value: "người già",
-    Vulnerable.THAI_PHU.value: "thai phụ",
-    Vulnerable.KHUYET_TAT.value: "người khuyết tật",
-    Vulnerable.BENH_NEN.value: "người có bệnh nền",
-    Vulnerable.NAM_LIET.value: "người nằm liệt",
-}
+_VUL_VI = VULNERABLE_VI  # nhãn nhóm dễ tổn thương, định nghĩa cùng mẫu báo cáo (reports/template.py)
 
 
 class Anchor(TypedDict):
@@ -108,9 +101,6 @@ def anchor_line_vi(anchor: Anchor) -> str:
     return f"Neo nhật ký: #{anchor['seq']} · {anchor['hash'][:12]}…"
 
 
-NONE_VI = "chưa có"  # danh sách rỗng (AC-F17-04): ghi rõ, không để câu cụt
-
-
 def sitrep_text(
     n: dict[str, Any],
     area: str = "[địa bàn]",
@@ -118,37 +108,20 @@ def sitrep_text(
     *,
     mode: str | None = None,
     scenario: str | None = None,
+    template: SitrepTemplate | None = None,
 ) -> str:
-    """Văn báo cáo nhanh điền từ bảng số. ``mode``: chế độ vận hành (F19); ``scenario``: tên kịch bản khi đang phát lại."""
-    p = n["by_priority"]
-    lines = [f"BÁO CÁO NHANH TÌNH HÌNH CỨU NẠN — {area}", f"Thời điểm: {n['at']}"]
+    """Văn báo cáo nhanh điền từ bảng số theo tệp mô tả mẫu (F17 T024); không truyền thì dùng mẫu tám mục của đội.
+
+    ``mode``: chế độ vận hành (F19); ``scenario``: kịch bản đã nạp dữ liệu, ghi rõ không phải tình hình thật (F04, R9).
+    Phần đầu (thời điểm, chế độ, nguồn) và neo nhật ký do hệ thống ghi; mẫu không bỏ được các dòng này.
+    """
+    tpl = template or default_template()
+    lines = [tpl.render_title(area), f"Thời điểm: {n['at']}"]
     if mode is not None:
         lines.append(f"Chế độ vận hành: {mode}")
     if scenario is not None:  # F04, R9: báo cáo lập trong lúc phát lại không được trông như tình hình thật
         lines.append(f"Nguồn: kịch bản tổng hợp {scenario}, không phải tình hình thật.")
-    lines += [
-        "",
-        f"1. Tiếp nhận: {n['reports_total']} tin, gộp thành {n['incidents_total']} sự vụ; "
-        f"đang mở {n['incidents_open']}, đã an toàn {n['resolved']}, đã đóng {n['rejected']}.",
-        f"2. Mức ưu tiên (sự vụ đang mở): P1 {p.get('P1', 0)} · P2 {p.get('P2', 0)} · P3 {p.get('P3', 0)}"
-        f" · chờ người duyệt {p.get('CHO_NGUOI_DUYET', 0)}.",
-        f"3. P1 chưa có đội: {n['p1_unassigned']} (chờ lâu nhất {n['oldest_p1_wait_min']} phút), "
-        f"trong đó đã đề nghị cấp trên hỗ trợ: {n.get('p1_escalated', 0)}; "
-        f"sự vụ đã đề nghị cấp trên hỗ trợ (mọi mức): {n['escalated']}.",
-        f"4. Số người đang chờ cứu (đã biết số): {n['people_waiting_known']}.",
-    ]
-    vul = ", ".join(
-        f"{_VUL_VI.get(k, k)} {v}" for k, v in sorted(n["vulnerable"].items(), key=lambda x: -x[1])
-    )
-    lines.append(f"5. Sự vụ có nhóm dễ tổn thương: {vul or NONE_VI}.")
-    lines.append(f"6. Thiếu vị trí, đang hỏi lại: {n['need_location']}.")
-    lines.append(f"7. Lực lượng: {n['teams_busy']}/{n['teams_total']} đội đang làm nhiệm vụ.")
-    communes = "; ".join(f"{k} {v}" for k, v in list(n["by_commune"].items())[:10])
-    lines.append(f"8. Theo xã/phường: {communes or NONE_VI}.")
-    lines += [
-        "",
-        "Số liệu tính trực tiếp từ hệ thống; bản nháp cần Chỉ huy ký duyệt trước khi gửi (POL-006).",
-    ]
+    lines += ["", *tpl.render_sections(n), "", tpl.footer]
     if anchor is not None:  # AC-F02-15: neo rời hệ thống cùng bản in; cắt hay viết lại nhật ký sau đó đều lộ
         lines.append(anchor_line_vi(anchor))
     return "\n".join(lines)
