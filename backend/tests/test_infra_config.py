@@ -224,3 +224,51 @@ def test_required_checks_match_ci_jobs():
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
     assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)
+
+
+# ------------------------------------------------------------------ AC-F27-02: lệnh lỗi thì bước CI đỏ
+# GitHub chạy ``shell: bash`` ghi rõ bằng ``bash --noprofile --norc -eo pipefail {0}``. Không ghi ``shell`` thì trên
+# ubuntu là ``bash -e {0}``: KHÔNG có pipefail, nên ``lệnh_lỗi | tee tệp`` vẫn xanh (lỗi của bước phát lại S1 trước #54).
+_PIPEFAIL_SHELLS = {"bash"}
+_PIPE = re.compile(r"(?<!\|)\|(?!\|)")  # một dấu ``|``; ``||`` là "hoặc", không phải đường ống
+
+
+def _effective_shell(workflow: dict, job: dict, step: dict) -> str | None:
+    for scope in (step, job.get("defaults", {}).get("run", {}), workflow.get("defaults", {}).get("run", {})):
+        if "shell" in scope:
+            return scope["shell"]
+    return None
+
+
+def _has_pipe(script: str) -> bool:
+    """Có đường ống ở dòng lệnh nào không (bỏ chú thích và chuỗi trong nháy, để ``"a|b"`` không bị tính)."""
+    for line in script.splitlines():
+        code = re.sub(r"'[^']*'|\"[^\"]*\"", "", line.split(" #", 1)[0])
+        if not code.lstrip().startswith("#") and _PIPE.search(code):
+            return True
+    return False
+
+
+def test_has_pipe_detection():
+    assert _has_pipe("a | tee b")
+    assert _has_pipe("curl -sSfL x \\\n  | tar -xz")
+    assert not _has_pipe("a || b")
+    assert not _has_pipe('grep "a|b" c')
+    assert not _has_pipe("echo hi  # a | b")
+
+
+def test_ci_pipelines_fail_on_first_error():
+    """Mọi bước ``run`` có đường ống phải lấy mã thoát lỗi của mọi lệnh: ``shell: bash`` hoặc ``set -o pipefail``."""
+    workflow = _yaml(CI)
+    offenders = []
+    for job_id, job in workflow["jobs"].items():
+        for i, step in enumerate(job.get("steps", [])):
+            script = step.get("run")
+            if not script or not _has_pipe(script):
+                continue
+            if _effective_shell(workflow, job, step) in _PIPEFAIL_SHELLS or re.search(
+                r"set -\w*o pipefail", script
+            ):
+                continue
+            offenders.append(f"{job_id}: bước {i} ({step.get('name', script.splitlines()[0])})")
+    assert offenders == [], "bước có đường ống nhưng thiếu pipefail"
