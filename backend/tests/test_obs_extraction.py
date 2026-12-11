@@ -120,3 +120,25 @@ def test_model_error_span_has_only_error_type(span_sink, monkeypatch):
     assert "cuunan.cost_status" not in attrs
     (extract,) = _by_name(spans, "Trích xuất")
     assert dict(extract.attributes or {})["cuunan.source"] == "rules"
+
+
+def test_root_and_four_steps_in_order(span_sink, monkeypatch):
+    """AC-F25-01: một vết cho một tin, gốc Tiếp nhận tin và bốn đoạn bước đúng thứ tự, cùng một mã vết."""
+    _fake_ollama(monkeypatch)
+    center = span_sink.center(client=OllamaClient("http://127.0.0.1:11434", "qwen3:1.7b"))
+    center.ingest(TEXT, Channel.WEB)
+    spans = span_sink.spans()
+    (root,) = _by_name(spans, "Tiếp nhận tin")
+    assert root.parent is None
+    assert {s.context.trace_id for s in spans} == {root.context.trace_id}
+    steps = sorted(
+        (s for s in spans if s.parent is not None and s.parent.span_id == root.context.span_id),
+        key=lambda s: s.start_time,
+    )
+    assert [s.name for s in steps] == ["Trích xuất", "Gộp", "Xếp mức", "Phản hồi"]
+    assert [dict(s.attributes or {})["cuunan.node"] for s in steps] == ["extract", "fuse", "triage", "notify"]
+    for earlier, later in zip(steps, steps[1:], strict=False):
+        assert earlier.end_time <= later.start_time
+    attrs = dict(root.attributes or {})
+    assert attrs["cuunan.channel"] == "web"
+    assert attrs["cuunan.mode"] == "OFFLINE"
