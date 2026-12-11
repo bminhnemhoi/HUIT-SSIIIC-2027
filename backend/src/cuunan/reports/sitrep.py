@@ -43,6 +43,8 @@ def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) 
         "people_waiting_known": people_waiting,
         "vulnerable": dict(vul),
         "p1_unassigned": len(p1_unassigned),
+        # R9 (F17 T005): phần P1 chưa có đội đang chờ cấp trên hỗ trợ; nằm trong p1_unassigned, cùng tập với bàn trực
+        "p1_escalated": sum(i.state == S.ESCALATED for i in p1_unassigned),
         "oldest_p1_wait_min": round(oldest_p1),
         "need_location": sum(i.state == S.NEED_INFO for i in incidents),
         "escalated": sum(i.state == S.ESCALATED for i in incidents),
@@ -106,30 +108,43 @@ def anchor_line_vi(anchor: Anchor) -> str:
     return f"Neo nhật ký: #{anchor['seq']} · {anchor['hash'][:12]}…"
 
 
-def sitrep_text(n: dict[str, Any], area: str = "[địa bàn]", anchor: Anchor | None = None) -> str:
+NONE_VI = "chưa có"  # danh sách rỗng (AC-F17-04): ghi rõ, không để câu cụt
+
+
+def sitrep_text(
+    n: dict[str, Any],
+    area: str = "[địa bàn]",
+    anchor: Anchor | None = None,
+    *,
+    mode: str | None = None,
+    scenario: str | None = None,
+) -> str:
+    """Văn báo cáo nhanh điền từ bảng số. ``mode``: chế độ vận hành (F19); ``scenario``: tên kịch bản khi đang phát lại."""
     p = n["by_priority"]
-    lines = [
-        f"BÁO CÁO NHANH TÌNH HÌNH CỨU NẠN — {area}",
-        f"Thời điểm: {n['at']}",
+    lines = [f"BÁO CÁO NHANH TÌNH HÌNH CỨU NẠN — {area}", f"Thời điểm: {n['at']}"]
+    if mode is not None:
+        lines.append(f"Chế độ vận hành: {mode}")
+    if scenario is not None:  # F04, R9: báo cáo lập trong lúc phát lại không được trông như tình hình thật
+        lines.append(f"Nguồn: kịch bản tổng hợp {scenario}, không phải tình hình thật.")
+    lines += [
         "",
         f"1. Tiếp nhận: {n['reports_total']} tin, gộp thành {n['incidents_total']} sự vụ; "
         f"đang mở {n['incidents_open']}, đã an toàn {n['resolved']}, đã đóng {n['rejected']}.",
         f"2. Mức ưu tiên (sự vụ đang mở): P1 {p.get('P1', 0)} · P2 {p.get('P2', 0)} · P3 {p.get('P3', 0)}"
         f" · chờ người duyệt {p.get('CHO_NGUOI_DUYET', 0)}.",
-        f"3. P1 chưa có đội: {n['p1_unassigned']} (chờ lâu nhất {n['oldest_p1_wait_min']} phút); "
-        f"đã đề nghị cấp trên hỗ trợ: {n['escalated']}.",
+        f"3. P1 chưa có đội: {n['p1_unassigned']} (chờ lâu nhất {n['oldest_p1_wait_min']} phút), "
+        f"trong đó đã đề nghị cấp trên hỗ trợ: {n.get('p1_escalated', 0)}; "
+        f"sự vụ đã đề nghị cấp trên hỗ trợ (mọi mức): {n['escalated']}.",
         f"4. Số người đang chờ cứu (đã biết số): {n['people_waiting_known']}.",
     ]
-    if n["vulnerable"]:
-        vul = ", ".join(
-            f"{_VUL_VI.get(k, k)} {v}" for k, v in sorted(n["vulnerable"].items(), key=lambda x: -x[1])
-        )
-        lines.append(f"5. Sự vụ có nhóm dễ tổn thương: {vul}.")
+    vul = ", ".join(
+        f"{_VUL_VI.get(k, k)} {v}" for k, v in sorted(n["vulnerable"].items(), key=lambda x: -x[1])
+    )
+    lines.append(f"5. Sự vụ có nhóm dễ tổn thương: {vul or NONE_VI}.")
     lines.append(f"6. Thiếu vị trí, đang hỏi lại: {n['need_location']}.")
     lines.append(f"7. Lực lượng: {n['teams_busy']}/{n['teams_total']} đội đang làm nhiệm vụ.")
-    lines.append(
-        "8. Theo xã/phường: " + "; ".join(f"{k} {v}" for k, v in list(n["by_commune"].items())[:10]) + "."
-    )
+    communes = "; ".join(f"{k} {v}" for k, v in list(n["by_commune"].items())[:10])
+    lines.append(f"8. Theo xã/phường: {communes or NONE_VI}.")
     lines += [
         "",
         "Số liệu tính trực tiếp từ hệ thống; bản nháp cần Chỉ huy ký duyệt trước khi gửi (POL-006).",

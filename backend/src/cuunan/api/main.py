@@ -459,17 +459,21 @@ def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str
 
 
 @app.get("/api/reports/sitrep")
-def sitrep(center: CenterDep) -> dict[str, Any]:
+def sitrep(center: CenterDep, runner: RunnerDep) -> dict[str, Any]:
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
         nums = sitrep_numbers(
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
-    return {
-        "numbers": nums,
-        "anchor": anchor,
-        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces), anchor=anchor),
-    }
+    status = runner.status
+    text = sitrep_text(
+        nums,
+        area=", ".join(center.settings.operating_provinces),
+        anchor=anchor,
+        mode=center.settings.mode.value,  # F19: nhãn chế độ vận hành
+        scenario=status.scenario_id if status.running else None,  # F04, R9: nhãn kịch bản khi đang phát lại
+    )
+    return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
 
 @app.get("/api/reports/cap")
