@@ -20,7 +20,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 def _bot_api(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     if "/file/bot" in path:
-        return httpx.Response(200, content=JPEG)
+        return httpx.Response(200, stream=httpx.ByteStream(JPEG))  # thân dạng luồng như qua mạng
     method = path.rsplit("/", 1)[-1]
     results = {"getUpdates": [], "getFile": {"file_id": "f", "file_path": "photos/f.jpg"}, "sendMessage": {}}
     return httpx.Response(200, content=json.dumps({"ok": True, "result": results[method]}))

@@ -17,7 +17,6 @@ vẫn trả cập nhật với nhãn), để tin không mất vì lỗi sau bư�
 from __future__ import annotations
 
 import logging
-import time
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -26,8 +25,9 @@ from pydantic import SecretStr
 
 from cuunan.domain.enums import Channel
 from cuunan.domain.models import CitizenMessage
-from cuunan.intake.channels.attachments import MAX_ATTACHMENT_BYTES
-from cuunan.intake.channels.base import AttachmentIn, ChannelUpdate, SendResult
+from cuunan.intake.channels.attachments import AttachmentKind
+from cuunan.intake.channels.base import UNREADABLE_LABEL, AttachmentIn, ChannelUpdate, SendResult
+from cuunan.intake.channels.download import DOWNLOAD_DEADLINE_S, stream_capped
 
 log = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)  # đường dẫn chứa token
@@ -36,15 +36,6 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 ZALO_API_BASE = "https://bot-api.zaloplatforms.com"
 ZALO_TEXT_MAX = 2000
 ZALO_TIMEOUT_CODE = 408
-# Tải tối đa một byte quá giới hạn kho: kho từ chối và ghi MSG:ATTACHMENT_REJECTED, bộ nhớ không phình.
-_DOWNLOAD_CAP = MAX_ATTACHMENT_BYTES + 1
-_DOWNLOAD_DEADLINE_S = 60.0  # hạn tổng cho một lần tải, không chỉ hạn mỗi lần đọc
-
-_UNREADABLE = {
-    "image": "[Ảnh không tải được]",
-    "voice": "[Tin thoại không tải được]",
-    "file": "[Tệp không tải được]",
-}
 
 
 class ZaloSendError(Exception):
@@ -112,30 +103,11 @@ class ZaloHttpClient:
         return result if isinstance(result, dict) else None
 
     def download(self, url: str) -> bytes:
-        """Tải tệp, không giải nén (chặn bom nén), dừng ở ``_DOWNLOAD_CAP`` byte và sau ``_DOWNLOAD_DEADLINE_S`` giây."""
-        import httpx
-
+        """Tải tệp có giới hạn (``download.stream_capped``); chỉ nhận đường dẫn https."""
         if urlsplit(url).scheme != "https":
             raise ConnectionError("tải tệp: chỉ nhận đường dẫn https")
-        deadline = time.monotonic() + _DOWNLOAD_DEADLINE_S
-        data = bytearray()
-        try:
-            with (
-                self._client(_DOWNLOAD_DEADLINE_S) as client,
-                client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response,
-            ):
-                response.raise_for_status()
-                if response.headers.get("content-encoding", "identity").lower() not in {"", "identity"}:
-                    raise ConnectionError("tải tệp: máy chủ trả nội dung nén")
-                for chunk in response.iter_raw():
-                    if time.monotonic() > deadline:
-                        raise ConnectionError("tải tệp: quá thời gian")
-                    data += chunk[: _DOWNLOAD_CAP - len(data)]  # chặn trước khi nối
-                    if len(data) >= _DOWNLOAD_CAP:
-                        break
-        except httpx.HTTPError as exc:
-            raise ConnectionError(f"tải tệp: {type(exc).__name__}") from None
-        return bytes(data)
+        with self._client(DOWNLOAD_DEADLINE_S) as client:
+            return stream_capped(client, url)
 
     def send_message(self, chat_id: str, text: str) -> None:
         code, _ = self._call("sendMessage", {"chat_id": chat_id, "text": text}, 30)
@@ -177,15 +149,17 @@ class ZaloBotAdapter:
             return SendResult(ok=False, error=type(exc).__name__)
         return SendResult(ok=True)
 
-    def _fetch(self, url: Any, kind: str, declared: str | None) -> tuple[AttachmentIn | None, str | None]:
+    def _fetch(
+        self, url: Any, kind: AttachmentKind, declared: str | None
+    ) -> tuple[AttachmentIn | None, str | None]:
         """(tệp, nhãn khi không tải được). Không ném lỗi: sự kiện đã lấy thì tin phải tới cổng."""
         if not isinstance(url, str) or not url:
-            return None, _UNREADABLE[kind]
+            return None, UNREADABLE_LABEL[kind]
         try:
-            return AttachmentIn(data=self._client.download(url), declared_type=declared), None
+            return AttachmentIn(data=self._client.download(url), declared_type=declared, kind_hint=kind), None
         except Exception as exc:  # sự kiện đã lấy: lỗi tải không được làm mất tin
             log.warning("kênh zalo: không tải được tệp %s (%s)", kind, type(exc).__name__)
-            return None, _UNREADABLE[kind]
+            return None, UNREADABLE_LABEL[kind]
 
     def _parse(self, event: dict[str, Any]) -> ChannelUpdate | None:
         name = event.get("event_name")
@@ -195,7 +169,7 @@ class ZaloBotAdapter:
             return None
         text = ""
         unsupported = False
-        files: list[tuple[Any, str, str | None]] = []
+        files: list[tuple[Any, AttachmentKind, str | None]] = []
         match name:
             case "message.text.received":
                 text = str(message.get("text") or "")

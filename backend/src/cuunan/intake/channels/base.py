@@ -18,6 +18,7 @@ from cuunan.domain.enums import ActorKind, Channel
 from cuunan.domain.models import CitizenMessage, ProposedAction, ReportedLocation
 from cuunan.intake.channels.attachments import (
     MAX_ATTACHMENTS_PER_MESSAGE,
+    AttachmentKind,
     AttachmentRejectedError,
     AttachmentStore,
     StoredAttachment,
@@ -69,6 +70,7 @@ class AttachmentIn(BaseModel):
 
     data: bytes = Field(repr=False)
     declared_type: str | None = None  # loại do kênh khai; chỉ tham khảo
+    kind_hint: AttachmentKind | None = None  # loại theo sự kiện của kênh; chỉ để ghi nhãn khi tệp bị từ chối
 
 
 class ChannelUpdate(BaseModel):
@@ -84,6 +86,8 @@ class ChannelUpdate(BaseModel):
     # Kênh báo có tin nhưng không giao nội dung (Zalo Bot: message.unsupported.received với tài khoản được bảo vệ
     # như trẻ em, người khuyết tật, người không biết chữ). Vẫn cấp biên nhận và gửi mẫu hướng dẫn.
     unsupported: bool = False
+    # Tệp kênh đã báo mà bộ nối không nhận (biết cỡ quá giới hạn trước khi tải…): lý do ngắn, không chứa nội dung tệp.
+    rejected: tuple[str, ...] = ()
 
     @field_validator("channel")
     @classmethod
@@ -94,7 +98,9 @@ class ChannelUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _not_empty(self) -> ChannelUpdate:
-        if not (self.text.strip() or self.pinned_location or self.attachments or self.unsupported):
+        if not (
+            self.text.strip() or self.pinned_location or self.attachments or self.unsupported or self.rejected
+        ):
             raise ValueError("cập nhật rỗng: cần văn bản, vị trí ghim hoặc tệp đính kèm")
         return self
 
@@ -159,15 +165,17 @@ class ChannelGateway:
         with center.store.lock:
             duplicate = (update.channel.value, key) in center.store.idempotency
         stored: list[StoredAttachment] = []
-        rejected: list[str] = []
+        rejected: list[str] = list(update.rejected)
+        labels: list[str] = []
         if not duplicate:
             for item in update.attachments:
                 try:
                     stored.append(self._attachments.put(item.data, declared_type=item.declared_type))
-                except AttachmentRejectedError as exc:  # tệp hỏng không làm mất tin
+                except AttachmentRejectedError as exc:  # tệp hỏng hay quá lớn không làm mất tin
                     rejected.append(str(exc))
+                    labels.append(rejected_label(item.kind_hint, too_large="lớn hơn" in str(exc)))
         receipt = center.accept(
-            _message_text(update, stored),
+            _message_text(update, stored, labels),
             update.channel,
             phone=update.sender_contact,
             source_ref=f"{update.channel.value}:{update_ref(update)}",
@@ -260,13 +268,28 @@ class ChannelGateway:
 _PLACEHOLDER: dict[str, str] = {"image": "[Ảnh]", "voice": "[Tin thoại]", "file": "[Tệp đính kèm]"}
 
 
-def _message_text(update: ChannelUpdate, stored: list[StoredAttachment]) -> str:
+UNREADABLE_LABEL: dict[str, str] = {
+    "image": "[Ảnh không tải được]",
+    "voice": "[Tin thoại không tải được]",
+    "file": "[Tệp không tải được]",
+}
+_NOUN: dict[str, str] = {"image": "Ảnh", "voice": "Tin thoại", "file": "Tệp"}
+
+
+def rejected_label(kind: str | None, *, too_large: bool) -> str:
+    noun = _NOUN.get(kind or "file", "Tệp")
+    return f"[{noun} quá lớn, không nhận được]" if too_large else f"[{noun} không đọc được]"
+
+
+def _message_text(
+    update: ChannelUpdate, stored: list[StoredAttachment], labels: list[str] | None = None
+) -> str:
     """Văn bản của tin; tin chỉ có ghim hay tệp thì ghi nhãn để bàn trực đọc được (tin lưu không được rỗng)."""
     if update.text.strip():
         return update.text
     if update.unsupported and not stored:
         return "[Tin không đọc được nội dung]"
-    labels = [_PLACEHOLDER[a.kind] for a in stored]
+    parts = [_PLACEHOLDER[a.kind] for a in stored] + list(labels or ())
     if update.pinned_location is not None:
-        labels.insert(0, "[Vị trí ghim]")
-    return " ".join(dict.fromkeys(labels)) or "[Tệp đính kèm không đọc được]"
+        parts.insert(0, "[Vị trí ghim]")
+    return " ".join(dict.fromkeys(parts)) or "[Tệp đính kèm không đọc được]"

@@ -26,6 +26,8 @@ class FakeBotServer:
         self._outage_until: datetime | None = None
         self.sent: list[tuple[str, CitizenMessage]] = []
         self.polls = 0
+        self.downloads = 0
+        self.fail_downloads = False  # getFile lỗi (tệp hết hạn, thiếu file_path…)
 
     # --- dựng dữ liệu tổng hợp
     def _push(self, chat_id: str, **content: Any) -> int:
@@ -51,8 +53,19 @@ class FakeBotServer:
     def push_sticker(self, chat_id: str) -> int:
         return self._push(chat_id, sticker={})
 
-    def push_photo(self, chat_id: str, data: bytes, *, caption: str = "") -> int:
-        photo = [{"file_id": self._file(data), "file_unique_id": "u", "width": 1280, "height": 960}]
+    def push_photo(
+        self, chat_id: str, data: bytes, *, caption: str = "", file_size: int | None = None
+    ) -> int:
+        size = len(data) if file_size is None else file_size  # Bot API báo cỡ trước khi tải
+        photo = [
+            {
+                "file_id": self._file(data),
+                "file_unique_id": "u",
+                "width": 1280,
+                "height": 960,
+                "file_size": size,
+            }
+        ]
         return self._push(chat_id, photo=photo, **({"caption": caption} if caption else {}))
 
     def push_pin(self, chat_id: str, lat: float, lon: float, *, accuracy_m: float | None = None) -> int:
@@ -84,6 +97,9 @@ class FakeBotServer:
 
     def get_file(self, file_id: str) -> bytes:
         self._check_network()
+        self.downloads += 1
+        if self.fail_downloads:
+            raise ConnectionError("máy chủ bot giả lập: getFile lỗi")
         return self._files[file_id]
 
     def send_message(self, chat_id: str, message: CitizenMessage) -> None:

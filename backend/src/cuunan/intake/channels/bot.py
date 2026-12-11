@@ -25,13 +25,17 @@ from pydantic import SecretStr
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel
 from cuunan.domain.models import CitizenMessage, ReportedLocation
+from cuunan.intake.channels.attachments import MAX_ATTACHMENT_BYTES, AttachmentKind
 from cuunan.intake.channels.base import (
+    UNREADABLE_LABEL,
     AttachmentIn,
     ChannelAdapter,
     ChannelGateway,
     ChannelUpdate,
     SendResult,
+    rejected_label,
 )
+from cuunan.intake.channels.download import DOWNLOAD_DEADLINE_S, stream_capped
 
 log = logging.getLogger(__name__)
 # Đường dẫn Bot API chứa token (/bot<token>/...); httpx và httpcore ghi đường dẫn đầy đủ ở mức INFO/DEBUG.
@@ -233,13 +237,11 @@ class TelegramHttpClient:
         import httpx
 
         info = self._call("getFile", {"file_id": file_id}, 30)
+        if not isinstance(info, dict) or not info.get("file_path"):
+            raise ConnectionError("tải tệp: Bot API không trả file_path")
         url = f"{self._base}/file/bot{self._token.get_secret_value()}/{info['file_path']}"
-        try:
-            response = self._request("GET", url, 60)
-            response.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise ConnectionError(f"tải tệp: {type(exc).__name__}") from None
-        return response.content
+        with httpx.Client(transport=self._transport, timeout=DOWNLOAD_DEADLINE_S) as client:
+            return stream_capped(client, url)  # không giải nén, chặn cỡ trước khi nối, hạn tổng
 
     def send_message(self, chat_id: str, message: CitizenMessage) -> None:
         self._call("sendMessage", {"chat_id": chat_id, "text": message.body_vi}, 30)
@@ -291,19 +293,30 @@ class TelegramBotAdapter:
                 lat=loc["latitude"], lon=loc["longitude"], accuracy_m=accuracy or None, source="pin"
             )
         attachments: list[AttachmentIn] = []
-        files: list[tuple[dict[str, Any], str | None]] = []
-        if isinstance(photos := message.get("photo"), list) and photos:
-            files.append((photos[-1], None))  # cỡ lớn nhất ở cuối danh sách
+        rejected: list[str] = []
+        labels: list[str] = []
+        files: list[tuple[dict[str, Any], AttachmentKind, str | None]] = []
+        if isinstance(photos := message.get("photo"), list) and photos and isinstance(photos[-1], dict):
+            files.append((photos[-1], "image", None))  # cỡ lớn nhất ở cuối danh sách
         if isinstance(voice := message.get("voice"), dict):
-            files.append((voice, voice.get("mime_type")))
-        for meta, declared in files:
-            if (meta.get("file_size") or 0) > TELEGRAM_DOWNLOAD_MAX:
-                log.info("bỏ qua tệp lớn hơn 20 MB trên kênh telegram (Bot API không cho tải)")
+            files.append((voice, "voice", voice.get("mime_type")))
+        for meta, kind, declared in files:
+            # Rà soát vòng 7, phát hiện 2 và 3: một tệp hỏng hay quá lớn không làm mất tin hay tắc cả lô.
+            size = meta.get("file_size") or 0
+            if size > MAX_ATTACHMENT_BYTES:  # biết cỡ trước: không tải (Bot API cũng không cho tải quá 20 MB)
+                rejected.append("tệp lớn hơn 20 MB" if size > TELEGRAM_DOWNLOAD_MAX else "tệp lớn hơn 10 MB")
+                labels.append(rejected_label(kind, too_large=True))
                 continue
-            attachments.append(
-                AttachmentIn(data=self._client.get_file(meta["file_id"]), declared_type=declared)
-            )
-        if not text.strip() and location is None and not attachments:
+            try:
+                data = self._client.get_file(str(meta["file_id"]))
+            except Exception as exc:  # lỗi tải một tệp: tin vẫn nhận với nhãn
+                log.warning("kênh telegram: không tải được tệp %s (%s)", kind, type(exc).__name__)
+                labels.append(UNREADABLE_LABEL[kind])
+                continue
+            attachments.append(AttachmentIn(data=data, declared_type=declared, kind_hint=kind))
+        if not text.strip() and not attachments:
+            text = " ".join(labels)
+        if not text.strip() and location is None and not attachments and not rejected:
             return None
         chat = message.get("chat") or {}
         return ChannelUpdate(
@@ -313,4 +326,5 @@ class TelegramBotAdapter:
             pinned_location=location,
             attachments=tuple(attachments),
             sender_contact=str(chat["id"]) if "id" in chat else None,
+            rejected=tuple(rejected),
         )
