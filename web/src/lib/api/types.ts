@@ -295,6 +295,15 @@ export interface TicketStatus {
   updated_at: string;
 }
 
+/** Trả lời của người báo theo mã phiếu (F16, POST /api/tickets/{code}/reply). */
+export interface CitizenReplyOut {
+  ticket_code: string;
+  status_vi: string;
+  message_vi: string;
+  closed: boolean;
+}
+export type CitizenReplyKind = "an_toan" | "con_nguy_hiem";
+
 export interface FloodZoneProps {
   zone_id: string;
   source: string;
