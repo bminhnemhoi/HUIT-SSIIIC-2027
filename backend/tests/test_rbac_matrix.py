@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from cuunan.auth.permissions import PERMISSIONS, RoleDeniedError
+from cuunan.auth.permissions import PERMISSIONS, RoleDeniedError, is_allowed
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, Priority, Role
 from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.service import ReviewDecision
@@ -256,3 +256,67 @@ def test_review_by_team_lead_keeps_the_incident_in_the_queue(center, team_lead):
             team_lead,
         )
     assert r.incident_id in center.pending_reviews()
+
+
+# ---- Từng ô của bảng quyền theo spec (F26 T002) ------------------------------------------------------------------
+# Bảng ở `specs/026-auth-rbac/data-model.md` mục 1: thao tác sang tập vai. Phạm vi (xã, đội) là việc của GĐ1 (T016) nên
+# chưa kiểm ở đây. Thao tác nào chưa có trong `PERMISSIONS` (F26 T003 sẽ thêm) thì ô tương ứng là xfail strict: khi T003
+# thêm thao tác, ô XPASS làm bộ kiểm đỏ để nhắc gỡ mã thao tác khỏi `NOT_YET`.
+_ALL = {Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG, Role.QUAN_TRI}
+_DESK = {Role.TRUC_XA, Role.CHI_HUY}
+SPEC_MATRIX: dict[str, set[Role]] = {
+    "incident.read": _ALL,
+    "incident.review": _DESK,
+    "incident.escalate": {Role.CHI_HUY},
+    "plan.propose": _DESK,
+    "plan.decide": {Role.CHI_HUY},
+    "team.update": {Role.CHI_HUY, Role.DOI_TRUONG},
+    "ledger.read": {Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI},
+    "outbox.read": {Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI},
+    "ledger.verify_export": {Role.CHI_HUY, Role.QUAN_TRI},
+    "report.draft": {Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI},
+    "report.release": {Role.CHI_HUY},
+    "mode.lower": {Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI},
+    "mode.raise": {Role.CHI_HUY, Role.QUAN_TRI},
+    "replay.control": {Role.QUAN_TRI},
+    "team.read": _ALL,
+    "review.read": _ALL,
+    "plan.read": _ALL,
+    "replay.read": _ALL,
+    "events.read": _ALL,
+}
+NOT_YET = frozenset(op for op in SPEC_MATRIX if op not in PERMISSIONS)
+
+
+def _cell_params() -> list[Any]:
+    out: list[Any] = []
+    for op, allowed in SPEC_MATRIX.items():
+        for role in Role:
+            mark = (
+                [
+                    pytest.mark.xfail(
+                        strict=True,
+                        reason="chờ F26 T003: thao tác chưa có trong PERMISSIONS",
+                        raises=KeyError,
+                    )
+                ]
+                if op in NOT_YET
+                else []
+            )
+            out.append(pytest.param(op, role, role in allowed, marks=mark, id=f"{op}-{role.value}"))
+    return out
+
+
+@pytest.mark.parametrize(("op", "role", "expected"), _cell_params())
+def test_every_cell(op: str, role: Role, expected: bool):
+    """`is_allowed` đúng từng ô; hệ thống và mô hình không bao giờ được, kể cả khi mang tên vai."""
+    assert is_allowed(op, Actor(ActorKind.HUMAN, "nguoi-thu", role)) is expected
+    assert not is_allowed(op, Actor(ActorKind.SYSTEM, "he-thong", role))
+    assert not is_allowed(op, Actor(ActorKind.MODEL, "mo-hinh", role))
+
+
+def test_permission_rows_present_today_match_the_spec_roles():
+    """Dòng nào đã có trong mã thì tập vai phải bằng đúng dòng của spec (không thừa, không thiếu vai)."""
+    for op, perm in PERMISSIONS.items():
+        assert op in SPEC_MATRIX, f"{op} có trong mã nhưng không có trong bảng quyền của spec"
+        assert set(perm.roles) == SPEC_MATRIX[op], op
