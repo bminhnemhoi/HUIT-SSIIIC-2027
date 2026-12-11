@@ -5,6 +5,8 @@ Mọi dữ liệu là tổng hợp. Máy chủ giả lập không mở cổng m�
 
 from __future__ import annotations
 
+import json
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -132,6 +134,61 @@ def test_resume_after_outage_no_gap_no_dup(center, tmp_path):
     texts = sorted(m.text for m in _telegram(center))
     assert len(texts) == len(set(texts)) == 9
     assert len([chat for chat, _ in server.sent if chat == "chat-7"]) == 1  # không gửi mã phiếu hai lần
+
+
+def test_sc005_three_ten_minute_outages(center, tmp_path, capsys):
+    """SC-005 (T046): ba lần ngắt mạng 10 phút, tin đến trong và giữa các lần ngắt; khởi động lại sau mỗi lần.
+
+    In một dòng JSON số đo (chạy với ``-s`` để thấy). Thời gian bắt lại tính trên đồng hồ giả: từ lúc mạng có lại tới
+    khi tin cuối của lần ngắt đã lưu.
+    """
+    clock = FakeClock()
+    server = FakeBotServer(clock=clock)
+    gateway = _gateway(center, tmp_path)
+    adapter = FakeBotAdapter(server)
+    sent = 0
+    catch_up_s: list[float] = []
+    wall_s: list[float] = []
+    for outage in range(3):
+        for _ in range(2):  # trước khi mất mạng
+            server.push_text(f"chat-{sent}", f"tin so {sent}: nuoc len o thon {sent % 7}")
+            sent += 1
+        BotPoller(adapter, gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep).run(
+            max_rounds=5, stop_when_idle=True
+        )
+        back_at = clock.now + timedelta(minutes=10)
+        server.outage(until=back_at)
+        for _ in range(5):  # người dân vẫn nhắn trong lúc mất mạng
+            server.push_text(f"chat-{sent}", f"tin so {sent}: mat lien lac, can giup o thon {sent % 7}")
+            sent += 1
+        started = time.perf_counter()
+        restarted = BotPoller(adapter, gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep)
+        assert restarted.run(max_rounds=200, stop_when_idle=True) == 5, f"lần ngắt {outage + 1}"
+        wall_s.append(round(time.perf_counter() - started, 3))
+        catch_up_s.append((clock.now - back_at).total_seconds())
+    texts = [m.text for m in _telegram(center)]
+    missing = sent - len(set(texts))
+    duplicated = len(texts) - len(set(texts))
+    replies = [chat for chat, _ in server.sent]
+    assert missing == 0
+    assert duplicated == 0
+    assert len(replies) == len(set(replies)) == sent  # mỗi tin một mã phiếu, không gửi lại
+    assert max(catch_up_s) <= 60  # chờ lùi tối đa 60 giây
+    with capsys.disabled():
+        print(
+            json.dumps(
+                {
+                    "sc005_outages": 3,
+                    "outage_min": 10,
+                    "messages": sent,
+                    "missing": missing,
+                    "duplicated": duplicated,
+                    "replies_sent": len(replies),
+                    "catch_up_s": catch_up_s,
+                    "wall_s_per_outage": wall_s,
+                }
+            )
+        )
 
 
 def test_poller_stops_in_offline_mode(settings, clock, tmp_path):
