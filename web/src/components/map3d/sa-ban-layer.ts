@@ -6,10 +6,16 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from "maplibre-gl";
 import { Camera, DirectionalLight, HemisphereLight, Matrix4, Scene, Vector3, WebGLRenderer } from "three";
 import type { BuiltScene } from "./build-scene";
+import type { Hazard } from "./hazard";
 
 export type SaBanLayer = CustomLayerInterface & {
-  /** Thay cảnh đang hiện; `animate` false thì hiện ngay (người dùng bật giảm chuyển động). */
-  show: (input: { center: [number, number]; built: BuiltScene; animate: boolean }) => void;
+  /**
+   * Thay cảnh đang hiện. `animate` là hoạt cảnh mọc lên (false thì hiện ngay); `motion` là mọi chuyển động còn lại (mưa, sóng
+   * nước, gió): false khi người dùng bật giảm chuyển động, lúc đó thiên tai hiện thành một khung hình tĩnh.
+   */
+  show: (input: { center: [number, number]; built: BuiltScene; animate: boolean; motion: boolean }) => void;
+  /** Đổi thiên tai của cảnh đang hiện (nhà đổi màu, mặt nước, mưa, gió); không làm gì khi chưa có cảnh. */
+  setHazard: (h: Hazard) => void;
   clear: () => void;
 };
 
@@ -31,11 +37,15 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
   const scene = new Scene();
   const local = new Matrix4();
   const mvp = new Matrix4();
-  let current: { built: BuiltScene; start: number; done: boolean } | null = null;
+  let current: { built: BuiltScene; start: number; done: boolean; motion: boolean } | null = null;
 
   // Ánh sáng dịu kiểu sa bàn: trời sáng phủ đều, nắng xiên từ đông nam để mặt khối có sáng tối rõ mà không gắt.
-  scene.add(new HemisphereLight("#f4f6f1", "#b9c0ad", 1.7));
-  const sun = new DirectionalLight("#fff6e8", 1.9);
+  // Bão kéo mây thì cả hai đèn giảm cùng tỷ lệ (`built.lightScale()`).
+  const SKY_INTENSITY = 1.7;
+  const SUN_INTENSITY = 1.9;
+  const sky = new HemisphereLight("#f4f6f1", "#b9c0ad", SKY_INTENSITY);
+  scene.add(sky);
+  const sun = new DirectionalLight("#fff6e8", SUN_INTENSITY);
   sun.position.set(0.6, 1, 0.45).multiplyScalar(300);
   scene.add(sun);
 
@@ -73,13 +83,18 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
           frames = [];
         }
       }
+      // Mưa, sóng nước và gió chạy theo thời gian kể từ lúc hiện cảnh; giảm chuyển động thì đứng ở khung đầu.
+      current.built.tick(current.motion ? (now - current.start) / 1000 : 0);
+      const light = current.built.lightScale();
+      sky.intensity = SKY_INTENSITY * light;
+      sun.intensity = SUN_INTENSITY * light;
       // Ma trận chiếu theo khuyến nghị của MapLibre 5+ (`defaultProjectionData.mainMatrix`), nhân ma trận mô hình mét → Mercator.
       mvp.fromArray(options.defaultProjectionData.mainMatrix as unknown as number[]);
       camera.projectionMatrix.multiplyMatrices(mvp, local);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       renderer.resetState();
       renderer.render(scene, camera);
-      if (!current.done) map?.triggerRepaint();
+      if (!current.done || (current.motion && current.built.animating())) map?.triggerRepaint();
     },
     // Bản đồ đổi kiểu (`setStyle`) cũng gọi onRemove: chỉ bỏ bộ vẽ, giữ cảnh để khi lớp được gắn lại thì vẽ tiếp.
     // Giải phóng cảnh là việc của `clear()` (hook gọi khi gỡ).
@@ -88,7 +103,7 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       renderer = null;
       map = null;
     },
-    show({ center, built, animate }) {
+    show({ center, built, animate, motion }) {
       clear();
       const origin = mercator.fromLngLat(center, 0);
       const s = origin.meterInMercatorCoordinateUnits();
@@ -100,9 +115,14 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       if (animate) built.reveal(0);
       else built.finishReveal();
       scene.add(built.group);
-      current = { built, start: performance.now(), done: !animate };
+      current = { built, start: performance.now(), done: !animate, motion };
       frames = [];
       lastFrame = 0;
+      map?.triggerRepaint();
+    },
+    setHazard(h) {
+      if (!current) return;
+      current.built.setHazard(h);
       map?.triggerRepaint();
     },
     clear,

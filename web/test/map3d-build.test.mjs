@@ -98,9 +98,11 @@ describe("buildScene", () => {
   });
   test("có đĩa nền mờ rìa và bóng mềm dưới khối, tính vào số lần vẽ", () => {
     const built = buildScene(generateScene({ kind: "dothi_dong", seed: 3 }));
-    const names = built.group.children.map((c) => c.name);
+    // Mặt nước và mưa (nhóm "thien_tai") đếm riêng trong `hazardDrawCalls`.
+    const scene = built.group.children.filter((c) => c.name !== "thien_tai");
+    const names = scene.map((c) => c.name);
     assert.ok(names.includes("nen") && names.includes("bong"), names.join(", "));
-    assert.equal(built.drawCalls, built.group.children.length);
+    assert.equal(built.drawCalls, scene.length);
     built.dispose();
   });
   test("nông thôn: bóng mềm nằm trên mặt ruộng, không bị ruộng che mất", () => {

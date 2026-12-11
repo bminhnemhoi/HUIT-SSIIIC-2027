@@ -8,6 +8,7 @@ import {
   ExtrudeGeometry,
   Group,
   IcosahedronGeometry,
+  InstancedBufferAttribute,
   InstancedMesh,
   LinearFilter,
   type Material,
@@ -22,8 +23,11 @@ import {
   type Texture,
 } from "three";
 import type { AreaKind } from "./classify";
+import { at, type Elevation } from "./elevation";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
-import { PALETTE_3D } from "./palette";
+import { clampHazard, FLOOD_MIX, type FloodClass, floodClass, type Hazard, MAX_SWAY_M, NO_HAZARD, STORMS } from "./hazard";
+import { createHazardFx } from "./hazard-fx";
+import { FLOOD_3D, PALETTE_3D } from "./palette";
 import { QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { REVEAL_GROW_S, revealDelay, revealProgress } from "./reveal";
 
@@ -36,8 +40,7 @@ const RIM_MIX = 0.65;
 /** Đĩa nền rộng hơn vùng dựng một chút để rìa mờ dần nằm ngoài các khối. */
 const GROUND_SCALE = 1.12;
 
-/** Độ cao theo vị trí (mét, hệ cục bộ gốc tại điểm nhấn), hoặc một số cho vùng phẳng. */
-export type Elevation = number | ((x: number, z: number) => number);
+export type { Elevation };
 
 export type BuildOptions = {
   /** Nền đặt nhà và cây; sườn dốc thì truyền hàm lấy mẫu DEM. */
@@ -59,6 +62,19 @@ export type BuiltScene = {
   reveal: (elapsed: number) => boolean;
   /** Bỏ qua hoạt cảnh, về ngay trạng thái cuối (người dùng bật giảm chuyển động). */
   finishReveal: () => void;
+  /**
+   * Đặt thiên tai (mực nước, mưa bão): nhà đổi màu theo độ ngập, cây nghiêng theo gió, hiện mặt nước và mưa. Không đổi
+   * bố cục: ma trận các thể hiện giữ nguyên, nên gọi lúc nào cũng được, kể cả giữa hoạt cảnh.
+   */
+  setHazard: (h: Hazard) => void;
+  /** Giây kể từ lúc hiện cảnh, cho mưa, sóng nước và gió; chỉ gán thời gian cho shader. */
+  tick: (elapsed: number) => void;
+  /** 1 khi trời quang, nhỏ hơn khi bão; lớp bản đồ nhân vào cường độ đèn. */
+  lightScale: () => number;
+  /** Cần vẽ lại liên tục (mưa rơi, nước lăn tăn, cây đung đưa). */
+  animating: () => boolean;
+  /** Số lần vẽ thêm khi có thiên tai (mặt nước và mưa), tách khỏi `drawCalls` của cảnh nền. */
+  hazardDrawCalls: number;
   /** Giải phóng hình, vật liệu, kết cấu và thể hiện; gọi nhiều lần vẫn an toàn. */
   dispose: () => void;
 };
@@ -67,7 +83,6 @@ const FIELD_LIFT_M = 0.2;
 const SHADOW_LIFT_M = 0.06;
 /** Tỷ lệ nhỏ nhất khi đang mọc: tránh ma trận suy biến (pháp tuyến chia cho 0 trong shader). */
 const EPS = 1e-4;
-const at = (e: Elevation, x: number, z: number) => (typeof e === "number" ? e : e(x, z));
 const trianglesOf = (g: BufferGeometry) => (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3;
 const hashUnit = (i: number) => ((((i + 1) * 2654435761) >>> 0) % 1000) / 1000;
 
@@ -176,6 +191,40 @@ export function applyRimFade(material: Material, rimColor: Color): void {
   material.customProgramCacheKey = () => "sa-ban-rim-fade";
 }
 
+export type WindUniforms = { uTime: { value: number }; uWind: { value: number } };
+
+/**
+ * Gió làm cây nghiêng ngay trong shader (không đụng ma trận thể hiện): sau khi đã có vị trí trong không gian nhìn, đẩy đỉnh
+ * về hướng đông theo `windSway` (hazard.ts; công thức chép sang GLSL, sửa một nơi phải sửa nơi kia). `aBase` là độ cao chân
+ * của phần đó so với gốc cây (thân 0, tán bằng chiều cao thân) để thân và tán nghiêng liền một khối.
+ */
+export function applyWind(material: Material, u: WindUniforms): void {
+  const rim = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    rim.call(material, shader, renderer);
+    shader.uniforms.uTime = u.uTime;
+    shader.uniforms.uWind = u.uWind;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aBase;\nuniform float uTime;\nuniform float uWind;")
+      .replace(
+        "#include <project_vertex>",
+        [
+          "#include <project_vertex>",
+          "#ifdef USE_INSTANCING",
+          "  float swH = aBase + transformed.y * length( instanceMatrix[1].xyz );",
+          "  float swPh = instanceMatrix[3].x * 0.11 + instanceMatrix[3].z * 0.17;",
+          "  float swL = pow( min( swH, 30.0 ) / 20.0, 2.0 );",
+          `  float swA = uWind * ${MAX_SWAY_M.toFixed(1)} * swL;`,
+          "  float swO = 0.6 * sin( uTime * ( 1.6 + 2.0 * uWind ) + swPh ) + 0.4 * sin( uTime * 3.1 + swPh * 1.7 );",
+          "  mvPosition.xyz += mat3( modelViewMatrix ) * vec3( swA * ( 0.5 + 0.5 * swO ), 0.0, 0.0 );",
+          "  gl_Position = projectionMatrix * mvPosition;",
+          "#endif",
+        ].join("\n"),
+      );
+  };
+  material.customProgramCacheKey = () => "sa-ban-rim-fade+wind";
+}
+
 type Motion = "rise" | "roof" | "grow" | "spread";
 
 type Layer = {
@@ -187,6 +236,10 @@ type Layer = {
   /** Kích thước thể hiện (sx, sy, sz) và độ nâng khỏi nền (`lift`, ví dụ mái trên tường, tán trên thân). */
   shape: (o: SceneObject) => { sx: number; sy: number; sz: number; lift: number };
   flatShading?: boolean;
+  /** Cây: nghiêng theo gió. */
+  sway?: boolean;
+  /** Nhà: đổi màu theo độ ngập; tường đổi từ lúc nước chạm nền, mái chỉ đổi khi nước đã quá đỉnh tường. */
+  flood?: "wall" | "roof";
 };
 
 const box = (o: SceneObject) => ({ sx: o.w, sy: o.h, sz: o.d, lift: 0 });
@@ -218,12 +271,21 @@ const GROUND_TONE: Record<AreaKind, string> = {
 };
 
 const LAYERS: Layer[] = [
-  { key: "nha_than", types: ["nha_thap"], geometry: unitBox, motion: "rise", shape: box, color: (_o, i) => tint(PALETTE_3D.tuong_nha, 0.06, i) },
+  {
+    key: "nha_than",
+    types: ["nha_thap"],
+    geometry: unitBox,
+    motion: "rise",
+    shape: box,
+    flood: "wall",
+    color: (_o, i) => tint(PALETTE_3D.tuong_nha, 0.06, i),
+  },
   {
     key: "nha_mai",
     types: ["nha_thap"],
     geometry: unitRoof,
     motion: "roof",
+    flood: "roof",
     shape: (o) => ({ sx: o.w, sy: Math.min(o.w, o.d) * 0.35, sz: o.d, lift: o.h }),
     color: (_o, i) => tint(PALETTE_3D.mai_nha, 0.08, i),
   },
@@ -233,6 +295,7 @@ const LAYERS: Layer[] = [
     geometry: unitBox,
     motion: "rise",
     shape: box,
+    flood: "wall",
     color: (o, i) => tint(o.h > 90 ? PALETTE_3D.kinh_cao_oc : PALETTE_3D.than_cao_oc, 0.06, i),
   },
   {
@@ -240,6 +303,7 @@ const LAYERS: Layer[] = [
     types: ["cay"],
     geometry: unitTrunk,
     motion: "grow",
+    sway: true,
     // Thân dài tới giữa tán để không hở khe giữa thân và tán; bề ngang theo tán.
     shape: (o) => {
       const t = treeParts(o);
@@ -252,6 +316,7 @@ const LAYERS: Layer[] = [
     types: ["cay"],
     geometry: unitCrown,
     motion: "grow",
+    sway: true,
     shape: (o) => {
       const t = treeParts(o);
       return { sx: o.w, sy: t.crown, sz: o.d, lift: t.trunk };
@@ -295,6 +360,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   const materials = new Set<Material>();
   const textures = new Set<Texture>();
   const animated: { mesh: InstancedMesh; motion: Motion; instances: Instance[] }[] = [];
+  const floodables: { mesh: InstancedMesh; role: "wall" | "roof"; objects: SceneObject[]; base: Color[] }[] = [];
+  const wind: WindUniforms = { uTime: { value: 0 }, uWind: { value: 0 } };
   const placer = new Object3D();
   const rimColor = new Color(GROUND_TONE[scene.kind]);
   const delays = scene.objects.map((o, i) => revealDelay(o, i));
@@ -342,13 +409,20 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     }));
     const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, flatShading: layer.flatShading ?? false });
     applyRimFade(material, rimColor);
+    const geometry = layer.geometry();
+    if (layer.sway) {
+      applyWind(material, wind);
+      geometry.setAttribute("aBase", new InstancedBufferAttribute(Float32Array.from(instances.map((inst) => inst.lift)), 1));
+    }
     const colors = picked.map(({ o }, i) => layer.color(o, i, scene.kind));
     // Thửa cà phê có luống thì nền thửa là đất giữa các hàng; không vẽ luống (mức nhẹ) thì giữ màu xanh cà phê.
     if (layer.key === "ruong" && level.coffeeRows)
       picked.forEach((_f, i) => {
         if (fieldTone(i) === PALETTE_3D.ca_phe) colors[i] = tint(PALETTE_3D.dat_ruong, 0.04, i).multiplyScalar(0.9);
       });
-    meshes.push(addInstanced(layer.key, layer.geometry(), material, layer.motion, instances, colors));
+    const layerMesh = addInstanced(layer.key, geometry, material, layer.motion, instances, colors);
+    meshes.push(layerMesh);
+    if (layer.flood) floodables.push({ mesh: layerMesh, role: layer.flood, objects: picked.map(({ o }) => o), base: colors.map((c) => c.clone()) });
 
     // Luống cà phê, đặc trưng nông thôn Đắk Lắk: bụi tròn xếp hàng trên thửa cà phê, mọc ngay sau khi thửa trải ra.
     if (layer.key === "ruong" && level.coffeeRows) {
@@ -448,6 +522,38 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   triangles += trianglesOf(groundGeometry);
   extras.push(ground);
 
+  // Thiên tai: mặt nước, mưa và ánh sáng (hazard-fx.ts) cùng màu nhà theo độ ngập. Mặt nước và mưa không tính vào `drawCalls`.
+  const fx = createHazardFx({ groundY, quality, seed: scene.objects.length * 7919 + 1 });
+  group.add(fx.group);
+  const floodColors: Record<Exclude<FloodClass, "kho">, Color> = {
+    nong: new Color(FLOOD_3D.nong),
+    sau: new Color(FLOOD_3D.sau),
+    rat_sau: new Color(FLOOD_3D.rat_sau),
+    ngap_mai: new Color(FLOOD_3D.ngap_mai),
+  };
+  const scratch = new Color();
+  const setHazard = (input: Hazard) => {
+    const h = clampHazard(input);
+    fx.set(h);
+    wind.uWind.value = STORMS[h.storm].wind;
+    const surface = at(groundY, 0, 0) + h.water;
+    for (const { mesh, role, objects, base } of floodables) {
+      objects.forEach((o, i) => {
+        const cls = floodClass(surface - at(groundY, o.x, o.z), o.h);
+        scratch.copy(base[i]);
+        // Mái chỉ đổi màu khi nước đã quá đỉnh tường; tường đổi ngay từ cấp nông.
+        if (cls !== "kho" && (role === "wall" || cls === "ngap_mai")) scratch.lerp(floodColors[cls], FLOOD_MIX[cls]);
+        mesh.setColorAt(i, scratch);
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  };
+  const tick = (elapsed: number) => {
+    wind.uTime.value = elapsed;
+    fx.update(elapsed);
+  };
+  setHazard(NO_HAZARD);
+
   let finished = false;
   const settle = (p: (delay: number) => number) => {
     for (const { mesh, motion, instances } of animated) {
@@ -479,7 +585,21 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
     for (const t of textures) t.dispose();
+    fx.dispose();
     group.clear();
   };
-  return { group, meshes, drawCalls: meshes.length + extras.length, triangles, reveal, finishReveal, dispose };
+  return {
+    group,
+    meshes,
+    drawCalls: meshes.length + extras.length,
+    triangles,
+    reveal,
+    finishReveal,
+    setHazard,
+    tick,
+    lightScale: fx.lightScale,
+    animating: fx.animating,
+    hazardDrawCalls: fx.drawCalls,
+    dispose,
+  };
 }

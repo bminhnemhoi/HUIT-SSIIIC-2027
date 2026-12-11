@@ -8,7 +8,7 @@
 import { cn } from "cn";
 import { BoxIcon, InfoIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, MapMouseEvent } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildScene } from "./build-scene";
@@ -16,6 +16,18 @@ import { FLIGHT_MS, flightOptions } from "./camera";
 import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./classify";
 import { confidenceVi, describeSaBan, realShareVi } from "./describe";
 import { generateScene, hashSeed, type Scene } from "./generate";
+import {
+  clampHazard,
+  floodStats,
+  type Hazard,
+  hazardSummaryVi,
+  isHazardActive,
+  MAX_WATER_M,
+  NO_HAZARD,
+  STORMS,
+  waterLabelVi,
+  WATER_STEP_M,
+} from "./hazard";
 import { createSaBanLayer, SA_BAN_LAYER_ID, type SaBanLayer } from "./sa-ban-layer";
 import { nextQuality, QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { type GeoFeature, sampleArea } from "./sample";
@@ -41,6 +53,9 @@ export type SaBanState =
       quality: QualityLevel;
       /** Máy không vẽ được 3D: bảng hiện câu mô tả thay cho cảnh. */
       textOnly: boolean;
+      /** Thiên tai đang mô phỏng và câu mô tả kết quả ("33 trong 40 nhà bị ngập..."); rỗng khi không có. */
+      hazard: Hazard;
+      hazardText: string;
     };
 
 export type SaBanOptions = {
@@ -67,6 +82,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const textOnlyRef = useRef(false);
   const lastRef = useRef<{ center: [number, number]; kind: AreaKind | null } | null>(null);
   const rerenderRef = useRef<(() => void) | null>(null);
+  const hazardRef = useRef<Hazard>(NO_HAZARD);
 
   useEffect(() => {
     if (!map || !lib) return;
@@ -131,8 +147,13 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
       const scene = generateScene({ kind, seed: hashSeed(center[1], center[0]), real });
       const quality = qualityRef.current;
       const textOnly = textOnlyRef.current;
+      const hazard = hazardRef.current;
       if (textOnly) layer.clear();
-      else layer.show({ center, built: buildScene(scene, { quality }), animate: animate && !prefersReducedMotion() });
+      else {
+        const built = buildScene(scene, { quality });
+        built.setHazard(hazard);
+        layer.show({ center, built, animate: animate && !prefersReducedMotion(), motion: !prefersReducedMotion() });
+      }
       lastRef.current = { center, kind: kindOverride };
       const override = kindOverride !== null;
       setState({
@@ -144,6 +165,9 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         description: describeSaBan({ center, scene, auto, override }),
         quality,
         textOnly,
+        hazard,
+        // Nền sa bàn coi là phẳng (chưa có DEM), nên độ cao nền mọi nơi bằng nhau.
+        hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, () => 0)),
       });
     },
     [map, sourceId],
@@ -200,9 +224,21 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     [render, state],
   );
 
+  const changeHazard = useCallback((next: Hazard) => {
+    const hazard = clampHazard(next);
+    hazardRef.current = hazard;
+    layerRef.current?.setHazard(hazard);
+    setState((s) =>
+      s.status === "san_sang"
+        ? { ...s, hazard, hazardText: hazardSummaryVi(hazard, floodStats(s.scene.objects, hazard.water, () => 0)) }
+        : s,
+    );
+  }, []);
+
   const close = useCallback(() => {
     tokenRef.current++;
     lastRef.current = null;
+    hazardRef.current = NO_HAZARD;
     layerRef.current?.clear();
     setState({ status: "tat" });
     map?.easeTo({ pitch: 0, bearing: 0, duration: prefersReducedMotion() ? 0 : FLIGHT_MS });
@@ -230,20 +266,31 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     return () => window.removeEventListener("keydown", onKey);
   }, [close, state.status]);
 
-  return { state, open, changeKind, close };
+  return { state, open, changeKind, changeHazard, close };
 }
 
 export function SaBanPanel({
   state,
   onChangeKind,
+  onChangeHazard,
   onClose,
   className,
 }: {
   state: SaBanState;
   onChangeKind: (kind: AreaKind) => void;
+  onChangeHazard: (hazard: Hazard) => void;
   onClose: () => void;
   className?: string;
 }) {
+  const waterId = useId();
+  const stormId = useId();
+  const hazardText = state.status === "san_sang" ? state.hazardText : "";
+  // Kéo thanh trượt đổi giá trị liên tục: chỉ đọc lại cho trình đọc màn hình khi người dùng dừng tay.
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnounced(hazardText), 600);
+    return () => window.clearTimeout(t);
+  }, [hazardText]);
   if (state.status === "tat") return null;
   const ready = state.status === "san_sang" ? state : null;
   const confidence = ready && !ready.override && ready.auto.kind !== null ? ready.auto.confidence : null;
@@ -309,6 +356,57 @@ export function SaBanPanel({
               ))}
             </div>
           </fieldset>
+          <fieldset className="mt-3">
+            <legend className="mb-1.5 flex w-full items-center justify-between text-xs font-medium text-muted-foreground">
+              Thiên tai (mô phỏng)
+              {isHazardActive(ready.hazard) && (
+                <Button size="xs" variant="ghost" className="-my-1 h-6 px-1.5 text-xs" onClick={() => onChangeHazard(NO_HAZARD)}>
+                  Đặt lại
+                </Button>
+              )}
+            </legend>
+            <div className="space-y-2.5">
+              <div>
+                <label htmlFor={waterId} className="flex items-baseline justify-between text-xs">
+                  <span>Mực nước dâng</span>
+                  <output htmlFor={waterId} className="font-medium tabular-nums">
+                    {waterLabelVi(ready.hazard.water)}
+                  </output>
+                </label>
+                <input
+                  id={waterId}
+                  type="range"
+                  min={0}
+                  max={MAX_WATER_M}
+                  step={WATER_STEP_M}
+                  value={ready.hazard.water}
+                  aria-valuetext={waterLabelVi(ready.hazard.water)}
+                  className="mt-1 w-full accent-primary"
+                  onChange={(e) => onChangeHazard({ ...ready.hazard, water: e.currentTarget.valueAsNumber })}
+                />
+              </div>
+              <div>
+                <label htmlFor={stormId} className="flex items-baseline justify-between text-xs">
+                  <span>Mưa bão</span>
+                  <output htmlFor={stormId} className="font-medium">
+                    {STORMS[ready.hazard.storm].label}
+                  </output>
+                </label>
+                <input
+                  id={stormId}
+                  type="range"
+                  min={0}
+                  max={3}
+                  step={1}
+                  value={ready.hazard.storm}
+                  aria-valuetext={STORMS[ready.hazard.storm].label}
+                  className="mt-1 w-full accent-primary"
+                  onChange={(e) => onChangeHazard({ ...ready.hazard, storm: e.currentTarget.valueAsNumber as Hazard["storm"] })}
+                />
+              </div>
+            </div>
+            {ready.hazardText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ready.hazardText}</p>}
+          </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
           {ready.quality > 0 && !ready.textOnly && (
             <p className="mt-1 text-xs text-muted-foreground">
@@ -325,6 +423,9 @@ export function SaBanPanel({
       )}
       <p className="sr-only" aria-live="polite">
         {ready?.description ?? ""}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {announced}
       </p>
     </section>
   );

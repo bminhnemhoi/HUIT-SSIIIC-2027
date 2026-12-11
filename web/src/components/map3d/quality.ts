@@ -4,10 +4,10 @@
  */
 export type QualityLevel = 0 | 1 | 2;
 
-export const QUALITY_LEVELS: readonly { label: string; treeKeep: number; shadows: boolean; coffeeRows: boolean }[] = [
-  { label: "đầy đủ", treeKeep: 1, shadows: true, coffeeRows: true },
-  { label: "vừa", treeKeep: 0.6, shadows: true, coffeeRows: true },
-  { label: "nhẹ", treeKeep: 0.35, shadows: false, coffeeRows: false },
+export const QUALITY_LEVELS: readonly { label: string; treeKeep: number; shadows: boolean; coffeeRows: boolean; rainKeep: number }[] = [
+  { label: "đầy đủ", treeKeep: 1, shadows: true, coffeeRows: true, rainKeep: 1 },
+  { label: "vừa", treeKeep: 0.6, shadows: true, coffeeRows: true, rainKeep: 0.6 },
+  { label: "nhẹ", treeKeep: 0.35, shadows: false, coffeeRows: false, rainKeep: 0.3 },
 ];
 
 /** 30 khung/giây. */

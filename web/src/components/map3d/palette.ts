@@ -17,6 +17,17 @@ export const PALETTE_3D = {
   nuoc_mo_phong: "#a6c6dd",
 } as const;
 
+/**
+ * Màu nhà theo độ ngập (mô phỏng): xanh nhạt tới xanh sẫm theo độ sâu, còn nhà ngập tới mái đổi hẳn sang chàm để nổi
+ * bật. Không dùng cam, đỏ hay vàng: các màu đó dành cho mức ưu tiên sự vụ (P1, P2, chờ người duyệt).
+ */
+export const FLOOD_3D = {
+  nong: "#a8d3e8",
+  sau: "#6bb0d6",
+  rat_sau: "#3d7fbf",
+  ngap_mai: "#4a3aa8",
+} as const;
+
 export type Rgb = readonly [number, number, number];
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
