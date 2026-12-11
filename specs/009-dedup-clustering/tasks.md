@@ -1,0 +1,326 @@
+# Tasks: F09 — Gộp trùng và gộp cụm sự vụ
+
+**Đầu vào**: `specs/009-dedup-clustering/` gồm spec.md, plan.md, research.md, data-model.md, contracts/dedup-api.md, quickstart.md
+**Đối chiếu mã**: commit `f79e2cc` ngày 10/12/2026
+**Kiểm thử**: bắt buộc (CC-11). Mỗi story có mục "Kiểm thử (viết trước)" đứng trước "Cài đặt"; kiểm thử phải đỏ trước khi cài đặt.
+
+Định dạng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ ước lượng, rồi mô tả, đường dẫn và DoD (việc đã xong ghi bằng chứng thay cho DoD). `[P]` là làm song song được
+(khác tệp, không phụ thuộc việc chưa xong). Vai theo `docs/FEATURES.md` mục 5.5: A trưởng nhóm, sản phẩm, pháp lý;
+B backend và điều phối; C AI/NLP và đánh giá; D frontend; E dữ liệu, QA, trình phát lại.
+
+Thứ tự làm GĐ0 đặt lỗi gộp nhầm trước (US2, US3), rồi cờ vùng biên (US4), kiểm thử hồi quy (US1), cuối cùng là
+tách cụm (US5). Số thứ tự phase theo số story, không phải thứ tự làm; thứ tự làm nằm ở "Lịch theo mốc".
+
+## Phase 1: Chuẩn bị (Setup)
+
+- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo lại mức nền gộp trên S1 bằng bộ quy tắc ở nhánh chung trước khi sửa, ghi precision, recall, F1 gộp, số sự vụ hệ thống và số sự vụ vàng — specs/009-dedup-clustering/research.md — DoD: bảng "Mức nền đã đo" có số đo lại kèm commit; chênh với 0,958, 0,59, 0,73 thì ghi lý do
+
+## Phase 2: Nền tảng (Foundational)
+
+**Chặn**: US4 và US5 cần hợp đồng cờ và trường mới của sự vụ.
+
+- [ ] T002 [GĐ0] [Vai B] [~0.5h] Viết kiểm thử hợp đồng DuplicateCandidate (không trỏ chính sự vụ, điểm trong 0 tới 1, lý do không rỗng, mỗi sự vụ một cờ) và trường possible_duplicates, split_from của Incident có mặc định — backend/tests/test_models.py — DoD: kiểm thử mới chạy và đỏ trước khi có T003
+- [ ] T003 [GĐ0] [Vai B] [~1h] Thêm DuplicateCandidate, Incident.possible_duplicates, Incident.split_from cùng validator theo data-model.md mục 1 — backend/src/cuunan/domain/models.py — DoD: T002 xanh; `uv run pyright src` 0 lỗi; các kiểm thử cũ của test_models.py và test_center_flow.py vẫn xanh
+
+## Phase 3: User Story 1 — Gộp các tin về cùng một hộ thành một sự vụ [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: khóa hồi quy cho phần gộp đã chạy, gồm ba người thân ba số, lý do gộp nêu khóa thôn với tin không dấu, mở lại sự vụ bị bác bỏ và giữ P1 khi gộp.
+
+**Kiểm thử độc lập**: đưa tin vào lõi điều phối, đọc sự vụ, danh sách tin và nhật ký.
+
+### Kiểm thử (viết trước)
+
+- [ ] T004 [US1] [GĐ0] [Vai C] [~1h] Viết test_unaccented_old_district_merge_names_hamlet: đưa đúng hai tin của AC-F09-05 qua lõi, khẳng định cùng sự vụ và lý do của bản ghi MERGE có khóa thôn Mỹ Xuân (kiểm thử có sẵn test_full_rescue_flow không kiểm lý do; lý do hiện chỉ có tuổi 85 vì khóa thôn của hai tin là thon my xuan và thon my xuan hoa) — backend/tests/test_center_flow.py — DoD: kiểm thử đỏ với mã hiện tại vì thiếu khóa thôn trong lý do, xanh sau T011
+- [ ] T005 [P] [US1] [GĐ0] [Vai E] [~1h] Viết test_three_relatives_three_phones_one_incident: ba tin tổng hợp về nhà bà H. thôn Mỹ Xuân từ ba số 0900000101, 0900000102, 0900000103 trong 2 giờ, một tin không dấu (AC-F09-01) — backend/tests/test_center_flow.py — DoD: kiểm thử xanh; khẳng định một sự vụ, ba report_ids, hai bản ghi MERGE
+- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết test_merge_into_rejected_reopens_with_one_merge_record: người bác bỏ sự vụ, tin mới cùng hộ không nói đã an toàn được gộp vào (AC-F09-06) — backend/tests/test_center_flow.py — DoD: kiểm thử xanh; đúng một bản ghi REJECTED → TRIAGED và một bản ghi MERGE có msg_id, score, reasons; ledger.verify() đúng
+- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết test_merge_with_falling_water_keeps_p1: sự vụ P1 có người già nằm liệt, gộp tin "nuoc dang rut roi nhung van con ket tren mai" (AC-F09-07) — backend/tests/test_center_flow.py — DoD: kiểm thử có trong repo và khẳng định nhóm dễ tổn thương, loại nguy hiểm không mất; nếu nó đỏ chỉ vì mức P1 bị xếp lại tự hạ thì đánh dấu xfail strict kèm lý do trỏ T022, T023 của specs/001-domain-state-machine (bỏ xfail khi bản sửa đó vào); nếu xanh ngay thì giữ xanh, không đánh xfail
+
+### Cài đặt
+
+- [ ] T008 [US1] [GĐ1] [Vai C] [~1h] Bản ghi MERGE ghi thêm nguồn quyết định (rules, live, cached) và các trường bị tin mới làm đổi (số người, xu hướng nước, nhóm dễ tổn thương) — backend/src/cuunan/service/center.py — DoD: thêm khẳng định payload vào test_merge_into_rejected_reopens_with_one_merge_record và kiểm thử xanh; FR-008
+
+**Điểm kiểm**: phần gộp đã chạy có kiểm thử hồi quy cho AC-F09-01, AC-F09-05, AC-F09-06, AC-F09-07.
+
+## Phase 4: User Story 2 — Không gộp nhầm hai hộ khác nhau [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: sửa lỗi gộp nhầm hai hộ cùng thôn và hai thôn cùng xã đã tái hiện; precision gộp không giảm.
+
+**Kiểm thử độc lập**: chấm cặp tin bằng bộ gộp; phát lại S1 bằng bộ quy tắc.
+
+### Kiểm thử (viết trước)
+
+- [ ] T009 [P] [US2] [GĐ0] [Vai C] [~1h] Viết test_two_households_same_hamlet_not_merged, test_two_named_people_same_hamlet_flagged_not_merged (ông T. và anh K. thôn Mỹ Xuân), test_different_hamlets_same_commune_never_merge (thôn Phú Thứ và thôn Phước Mỹ, không cờ), test_hamlet_prefix_variants_still_match (thon My Xuan, Hoa Thinh và thôn Mỹ Xuân xã Hòa Thịnh) — backend/tests/test_dedup.py — DoD: bốn kiểm thử chạy; ba kiểm thử đầu đỏ với mã hiện tại; các kiểm thử cũ của tệp vẫn xanh
+- [ ] T010 [P] [US2] [GĐ0] [Vai E] [~1h] Viết test_s1_dedup_precision_guard: phát lại S1 bằng bộ quy tắc, precision gộp ≥ 0,958, S1-0053, S1-0064, S1-0072, S1-0074 không bị gộp vào sự vụ của hộ khác, số sự vụ có cờ ≤ 15% (AC-F09-10) — backend/tests/test_replay.py — DoD: kiểm thử chạy trong `uv run pytest -q`; phần đếm cờ được bật sau T017
+
+### Cài đặt
+
+- [ ] T011 [US2] [GĐ0] [Vai C] [~2h] Thêm luật mâu thuẫn khóa hộ theo research.md R2 và data-model.md mục 4: hai khóa thôn trùng tiền tố theo từ là một khóa chung (cộng điểm, nêu trong lý do), thôn khác tên và thôn số khác số là chặn cứng, khác người được nêu là mâu thuẫn mềm trả về ứng viên cờ loại KHAC_NGUOI với lý do nêu hai người — backend/src/cuunan/fusion/dedup.py — DoD: T004, T009 xanh; T010 xanh phần precision; test_dedup.py và test_center_flow.py cũ xanh; S1 không giảm precision
+
+**Điểm kiểm**: AC-F09-08, AC-F09-09, AC-F09-10 xanh; lỗi gộp nhầm đã tái hiện không còn.
+
+## Phase 5: User Story 3 — Cùng một số liên lạc chưa chắc là cùng một hộ [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: cùng số chỉ tự gộp khi cùng hộ hoặc vị trí gần (issue #13 mục 6.2).
+
+**Kiểm thử độc lập**: chấm tin của cùng một số với một, rồi hai sự vụ đang mở.
+
+### Kiểm thử (viết trước)
+
+- [ ] T012 [US3] [GĐ0] [Vai C] [~1h] Viết test_same_contact_different_household_flagged, test_same_contact_no_shared_key_flagged (cùng số, cùng xã, tin trước chỉ nêu bà H., tin sau chỉ nêu thôn Phước Mỹ, không chung khóa nào), test_same_contact_update_merges_single_open, test_same_contact_two_open_incidents_flags_all; thay test_same_contact_always_merges bằng kiểm thử mới vì hành vi cũ trái issue #13 mục 6.2 — backend/tests/test_dedup.py — DoD: bốn kiểm thử mới đỏ với mã hiện tại; không còn kiểm thử khẳng định cùng số khác xã vẫn gộp
+
+### Cài đặt
+
+- [ ] T013 [US3] [GĐ0] [Vai C] [~1.5h] Đổi luật cùng số liên lạc theo research.md R3 và thứ tự xét ở data-model.md mục 2: bỏ điểm 1,0 vô điều kiện, chỉ gộp khi có bằng chứng dương (khóa hộ chung không mâu thuẫn, hoặc hai tọa độ chính xác trong bán kính) hoặc là tin cập nhật khi số đó có đúng một sự vụ còn mở; còn lại trả ứng viên cờ loại CUNG_SO_KHAC_HO, kể cả cặp khác xã — backend/src/cuunan/fusion/dedup.py — DoD: T012 xanh; test_full_rescue_flow vẫn xanh; T010 vẫn xanh
+
+**Điểm kiểm**: AC-F09-11, AC-F09-12, AC-F09-13 xanh.
+
+## Phase 6: User Story 4 — Cặp ở vùng biên: không tự gộp, gắn cờ cho cán bộ trực [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: có vùng biên giữa ngưỡng cờ và ngưỡng gộp; mọi ứng viên cờ thành cờ "có thể trùng" hai chiều có
+bản ghi nhật ký, hiện trên bàn trực, không đổi mức hay trạng thái.
+
+**Kiểm thử độc lập**: chế độ OFFLINE, đưa một cặp vùng biên vào lõi, đọc hai sự vụ, cờ, nhật ký; mở bàn trực.
+
+### Kiểm thử (viết trước)
+
+- [ ] T014 [P] [US4] [GĐ0] [Vai E] [~1h] Viết test_offline_border_pair_flagged_not_merged (CUUNAN_MODE OFFLINE, cặp có điểm giữa 0,35 và 0,55) và test_flag_visible_and_changes_nothing (mức, trạng thái, đội của hai sự vụ không đổi; đúng một bản ghi DEDUP_FLAG; cờ có mã phiếu của sự vụ kia trong chi tiết sự vụ) — backend/tests/test_center_flow.py — DoD: hai kiểm thử đỏ trước T016, T017
+- [ ] T015 [P] [US4] [GĐ0] [Vai D] [~0.5h] Viết kịch bản Playwright: hàng đợi có nhãn "có thể trùng" kèm mã phiếu; chi tiết sự vụ liệt kê cờ với điểm và lý do — web/e2e/dedup.spec.ts — DoD: kịch bản chạy bằng `pnpm test:e2e` với dữ liệu phát lại S1 và đỏ trước T018
+
+### Cài đặt
+
+- [ ] T016 [US4] [GĐ0] [Vai C] [~1h] Thêm ngưỡng cờ dedup_flag_threshold 0,35 và MatchDecision (GOP, CO, MOI) theo data-model.md mục 2; thêm biến CUUNAN_DEDUP_FLAG_THRESHOLD vào env.example — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/config.py, backend/env.example — DoD: kiểm thử bộ gộp cho ba loại quyết định xanh; T009, T012 vẫn xanh
+- [ ] T017 [US4] [GĐ0] [Vai B] [~1h] Trong step_fuse: quyết định CO thì tạo sự vụ mới, gắn DuplicateCandidate hai chiều, ghi đúng một bản ghi DEDUP_FLAG mỗi cặp; incident_view và hàng đợi trả possible_duplicates kèm mã phiếu — backend/src/cuunan/service/center.py, backend/src/cuunan/service/views.py — DoD: T014 xanh; T010 xanh cả phần đếm cờ; `uv run pytest -q` xanh
+- [ ] T018 [US4] [GĐ0] [Vai D] [~1h] Hiện nhãn "có thể trùng" ở hàng đợi và mục cờ ở chi tiết sự vụ (mã phiếu sự vụ kia bấm được, điểm, lý do); thêm nhãn nhật ký DEDUP_FLAG; sinh lại kiểu bằng `pnpm gen:api` — web/src/components/console/incident-detail.tsx, web/src/components/console/queue.tsx, web/src/lib/vocab.ts — DoD: T015 xanh; `pnpm lint && pnpm typecheck` sạch
+
+**Điểm kiểm**: AC-F09-04, AC-F09-14 xanh; cờ thấy được trên bàn trực ở chế độ OFFLINE.
+
+## Phase 7: User Story 5 — Tách một tin khỏi cụm [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: cán bộ trực và người chỉ huy tách được một tin khỏi sự vụ, có lý do, có một bản ghi SPLIT, không hạ P1.
+
+**Kiểm thử độc lập**: gộp hai tin, gọi lệnh tách bằng danh tính cán bộ trực, đọc hai sự vụ, hộp thư đi, nhật ký; thử
+lại bằng danh tính đội trưởng.
+
+### Kiểm thử (viết trước)
+
+- [ ] T019 [P] [US5] [GĐ0] [Vai B] [~1h] Viết test_split_moves_report_keeps_merge_history, test_split_keeps_p1_on_origin_and_sends_new_ticket, test_split_prevents_remerge_and_reflag, test_split_rejects_invalid_requests (thiếu lý do, sự vụ một tin, tách lặp, tin không thuộc sự vụ) — backend/tests/test_split.py — DoD: tệp mới chạy và đỏ trước T022, T023; mỗi kiểm thử kiểm đúng một bản ghi SPLIT và ledger.verify()
+- [ ] T020 [P] [US5] [GĐ0] [Vai B] [~0.5h] Viết test_split_requires_desk_or_commander_role: 401 không danh tính, 403 doi_truong và quan_tri, 200 truc_xa và chi_huy — backend/tests/test_api.py — DoD: kiểm thử đỏ trước T024
+- [ ] T021 [P] [US5] [GĐ0] [Vai D] [~0.5h] Thêm vào kịch bản Playwright bước bấm "Tách khỏi sự vụ", nhập lý do, thấy mã phiếu mới — web/e2e/dedup.spec.ts — DoD: kịch bản đỏ trước T025
+
+### Cài đặt
+
+- [ ] T022 [US5] [GĐ0] [Vai C] [~1h] Giữ hồ sơ so khớp theo từng tin, dựng lại hồ sơ sự vụ sau khi bớt một tin, ghi cặp không gắn cờ lại theo data-model.md mục 5 — backend/src/cuunan/fusion/dedup.py — DoD: test_split_prevents_remerge_and_reflag xanh sau T023; test_dedup.py xanh
+- [ ] T023 [US5] [GĐ0] [Vai B] [~2.5h] Thêm CommandCenter.split_report theo research.md R5: kiểm vai trò truc_xa, chi_huy; dời tin sang sự vụ mới qua _walk; mã phiếu mới; tính lại sự vụ gốc không hạ P1, giữ vị trí khi đang điều động; xếp mức sự vụ mới; gửi TIEP_NHAN qua _send; một bản ghi SPLIT; phát sự kiện cho hai sự vụ — backend/src/cuunan/service/center.py — DoD: T019 xanh; `uv run pytest -q` xanh; pyright 0 lỗi
+- [ ] T024 [US5] [GĐ0] [Vai B] [~0.5h] Thêm SplitIn và POST /api/incidents/{incident_id}/split theo contracts/dedup-api.md — backend/src/cuunan/api/main.py, backend/src/cuunan/api/schemas.py — DoD: T020 xanh; bước 4 của quickstart.md cho đúng 200, 409, 403, 401
+- [ ] T025 [US5] [GĐ0] [Vai D] [~1h] Thêm nút "Tách khỏi sự vụ" ở từng tin trong mục "Tin đã gộp" (ẩn khi sự vụ chỉ có một tin), hộp nhập lý do, loại "split" cho useIncidentAction, nhãn nhật ký SPLIT — web/src/components/console/incident-detail.tsx, web/src/lib/api/queries.ts — DoD: T021 xanh; `pnpm lint && pnpm typecheck` sạch
+
+**Điểm kiểm**: AC-F09-03, AC-F09-15, AC-F09-16, AC-F09-17 xanh; khối GĐ0 xong.
+
+## Phase 8: User Story 6 — Gộp tay hai sự vụ [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: cán bộ trực gộp tay hai sự vụ có cờ, giữ mức cao nhất, mã phiếu cũ tra cứu được, tách lại được.
+
+**Kiểm thử độc lập**: tạo hai sự vụ có cờ, gộp tay, đọc hai sự vụ, tra cứu mã phiếu cũ, nhật ký; tách lại.
+
+### Kiểm thử (viết trước)
+
+- [ ] T026 [US6] [GĐ1] [Vai B] [~1h] Viết test_manual_merge_keeps_highest_priority_and_is_reversible và test_manual_merge_rejects_dispatching_or_wrong_role — backend/tests/test_merge_manual.py — DoD: tệp mới đỏ trước T029; kiểm đúng một bản ghi MANUAL_MERGE, chuyển REVIEW → REJECTED do người, tra cứu mã phiếu cũ
+- [ ] T027 [P] [US6] [GĐ1] [Vai D] [~0.5h] Thêm vào kịch bản Playwright bước gộp tay từ nhãn "có thể trùng" — web/e2e/dedup.spec.ts — DoD: kịch bản đỏ trước T031
+
+### Cài đặt
+
+- [ ] T028 [US6] [GĐ1] [Vai A] [~0.5h] Chốt với chủ F01 và chủ F13 cách đóng sự vụ bị gộp tay (research.md R6 của F09 đi qua REVIEW rồi REJECTED; kịch bản 27 của F13 ở User Story 8 dùng trường đã gộp vào mà không chuyển trạng thái) và spec nào cài lệnh tách, gộp tay — specs/009-dedup-clustering/research.md — DoD: R6 ghi "đã xác nhận" kèm ngày và một phương án duy nhất; spec còn lại trỏ sang thay vì cài lại; data-model.md cập nhật nếu đổi
+- [ ] T029 [US6] [GĐ1] [Vai B] [~2.5h] Thêm CommandCenter.merge_incidents: kiểm vai trò, dời tin, nâng mức sự vụ giữ lại bằng mức cao nhất, đóng sự vụ bị gộp qua transition do người, chuyển mã phiếu cũ, một bản ghi MANUAL_MERGE — backend/src/cuunan/service/center.py — DoD: T026 xanh; `uv run pytest -q` xanh
+- [ ] T030 [US6] [GĐ1] [Vai B] [~0.5h] Thêm MergeIncidentsIn, POST /api/incidents/{incident_id}/merge và tra cứu mã phiếu cũ ở cổng người dân — backend/src/cuunan/api/main.py — DoD: kiểm thử API cho 200, 403, 409 xanh
+- [ ] T031 [US6] [GĐ1] [Vai D] [~1h] Thêm nút "Gộp vào sự vụ này" ở mục cờ, hộp nhập lý do, loại "merge" cho useIncidentAction — web/src/components/console/incident-detail.tsx — DoD: T027 xanh; lint và typecheck sạch
+
+## Phase 9: User Story 7 — Đo chất lượng gộp trên kịch bản giữ riêng [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: có số đo thật cho precision, recall gộp trên kịch bản không dùng để chỉnh luật.
+
+**Kiểm thử độc lập**: chạy đánh giá trên S2; chạy bộ cặp có dấu và không dấu.
+
+### Kiểm thử (viết trước)
+
+- [ ] T032 [US7] [GĐ1] [Vai C] [~0.5h] Gửi định dạng nhãn cụm (khóa hộ, mã cụm) và hướng dẫn gán nhãn cụm cho người gán S2 của F04 (F04 T031, T032); F09 không gán nhãn S2 riêng — data/scenarios/S2-thai-nguyen-2025-10/datasheet.md — DoD: datasheet S2 có mục hướng dẫn nhãn cụm; hệ số đồng thuận của F04 T032 có phần cụm trùng; datasheet ghi "không dùng để chỉnh luật"
+- [ ] T034 [P] [US7] [GĐ1] [Vai E] [~1h] Viết test_dedup_baselines_reported: báo cáo có chỉ số gộp theo cặp, tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở "không gộp", "chỉ gộp khi trùng số" — backend/tests/test_replay.py — DoD: kiểm thử đỏ trước T036
+- [ ] T035 [P] [US7] [GĐ1] [Vai C] [~1h] Viết test_diacritics_invariance với 20 cặp tổng hợp, mỗi tin có bản có dấu và bản không dấu kèm teencode (AC-F09-20) — backend/tests/test_dedup.py — DoD: kiểm thử chạy; danh sách cặp lệch được ghi lại để T037 sửa
+
+### Cài đặt
+
+- [ ] T036 [US7] [GĐ1] [Vai E] [~2h] Thêm hai cách làm cơ sở, tỉ lệ giảm hàng đợi và số cờ vào đánh giá; in nhãn đã đo kèm commit — backend/src/cuunan/replay/evaluate.py — DoD: T034 xanh; `uv run cuunan-replay --json` có khóa mới
+- [ ] T037 [US7] [GĐ1] [Vai C] [~2h] Sửa các lệch do dấu và teencode mà T035 tìm thấy (khóa hộ với tin dấu một phần, từ teencode) — backend/src/cuunan/fusion/dedup.py — DoD: T035 xanh; T009, T010 vẫn xanh
+- [ ] T038 [US7] [GĐ1] [Vai C] [~1h] Chạy đánh giá trên S2, ghi số đo vào research.md và SC-001, SC-002 của spec với nhãn đã đo kèm nguồn; giữ nhãn mục tiêu nếu chưa đạt — specs/009-dedup-clustering/research.md — DoD: số đo có nguồn và commit; không số nào thiếu nhãn
+
+## Phase 10: User Story 8 — So khớp theo nghĩa và phân xử cặp vùng biên [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: nâng recall mà không giảm precision; mô hình ngôn ngữ chỉ phân xử cặp biên có trích dẫn.
+
+**Kiểm thử độc lập**: chạy bộ gộp với bộ nhúng giả lập và bộ phân xử giả lập.
+
+### Kiểm thử (viết trước)
+
+- [ ] T039 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_semantic_pair_reaches_border với bộ nhúng giả lập cho "nước ngập tới nóc rồi" và "ngập hết mái, cả nhà leo lên nóc"; kiểm đường lui khi tắt bộ nhúng — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T043
+- [ ] T040 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_valid_verdict_merges_with_model_actor, test_invalid_verdict_keeps_flag (sai cấu trúc, trích dẫn bịa, KHONG_CHAC, quá hạn), test_offline_never_calls_model, test_hard_veto_never_sent — backend/tests/test_adjudicate.py — DoD: tệp mới đỏ trước T044
+- [ ] T041 [P] [US8] [GĐ1] [Vai C] [~1h] Viết ít nhất 6 ca promptfoo cho phân xử cặp biên (cùng hộ viết khác chữ, hai hộ cạnh nhau, trích dẫn bịa, tin không dấu) — eval/cases/gop-trung.yaml — DoD: lệnh promptfoo ở quickstart.md bước 7 chạy được bộ ca; ca dùng dữ liệu tổng hợp
+- [ ] T042 [P] [US8] [GĐ1] [Vai E] [~1h] Viết test_blocking_2000_open_under_50ms: 2.000 sự vụ mở ở nhiều xã, một tin mới, đo thời gian và số sự vụ được so — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T045; ngưỡng ghi là mục tiêu
+
+### Cài đặt
+
+- [ ] T043 [US8] [GĐ1] [Vai C] [~3h] Viết bộ so khớp theo nghĩa: vector nhúng cục bộ có bộ đệm theo mã băm văn bản đã che, độ giống chuỗi ký tự làm đường lui, công tắc tắt — backend/src/cuunan/fusion/semantic.py — DoD: T039 xanh; chạy OFFLINE; không thêm gói Python
+- [ ] T044 [US8] [GĐ1] [Vai C] [~3h] Viết bộ phân xử: PairVerdict, kiểm trích dẫn, cổng theo chế độ, che dữ liệu cá nhân và POL-003 trước khi gọi mô hình đám mây, thời hạn, bản ghi MERGE với tác nhân MODEL — backend/src/cuunan/fusion/adjudicate.py — DoD: T040, T041 xanh; có công tắc cấu hình chuyển sang chỉ gợi ý (câu hỏi Q2 ở research.md); lời gọi mô hình không chạy khi đang giữ khóa kho (cùng cách F03, F07 tách lời gọi mô hình khỏi khóa), có kiểm thử với bộ phân xử giả lập chậm; mô hình đám mây chỉ bật khi bộ che dữ liệu cá nhân của F06 đã che được tên người và số máy bàn
+- [ ] T045 [US8] [GĐ1] [Vai C] [~2h] Chia khối ứng viên theo xã, ô lưới quanh tọa độ và số liên lạc — backend/src/cuunan/fusion/dedup.py — DoD: T042 xanh; T010 vẫn xanh
+
+## Phase 11: Hoàn thiện và việc xuyên suốt (Polish)
+
+- [ ] T046 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã của F09 ở GĐ0; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F09 ghi phạm vi trợ lý AI tham gia và người rà
+- [ ] T047 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1 tới 5 ở chế độ OFFLINE trên laptop demo trước khi đóng băng mã — specs/009-dedup-clustering/quickstart.md — DoD: mọi lệnh cho kết quả đúng kỳ vọng ghi trong quickstart.md; lệch thì mở việc sửa
+- [ ] T048 [GĐ1] [Vai C] [~2h] Bản ghi MERGE và DEDUP_FLAG chỉ giữ loại khóa và mã băm của giá trị khóa; lý do đọc được chuyển sang chi tiết sự vụ theo từng tin; web đọc lý do từ chi tiết sự vụ (FR-023, CC-08) — backend/src/cuunan/service/center.py, web/src/lib/vocab.ts — DoD: kiểm thử khẳng định payload nhật ký không chứa tên thôn, chữ cái tên, tuổi; bàn trực vẫn hiện lý do
+- [ ] T049 [GĐ1] [Vai B] [~1h] Tạo sự vụ mới ở trạng thái RECEIVED ngay khi khởi tạo thay vì gán thẳng sau đó (CC-03) — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/service/center.py — DoD: không còn dòng gán thẳng state trong step_fuse; test_ledger_has_one_entry_per_transition xanh
+- [ ] T050 [GĐ1] [Vai B] [~2h] Lưu bền cờ, split_from và hồ sơ so khớp theo từng tin; dựng lại hồ sơ khi khởi động lại — backend/src/cuunan/store/ — DoD: kiểm thử khởi động lại giữ nguyên cờ và quyết định gộp
+- [ ] T051 [GĐ1] [Vai A] [~0.5h] Khai báo mô hình nhúng và mô hình phân xử, giấy phép, nơi chạy, dữ liệu gửi đi — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mục "Phụ thuộc và giấy phép" có bge-m3 (MIT) và mô hình phân xử kèm phiên bản
+
+## Phụ thuộc và thứ tự thực hiện
+
+- Phase 2 (T002, T003) chặn T017 và T023; không chặn US2, US3 vì luật mâu thuẫn chỉ đổi bộ gộp.
+- US2 (T011) và US3 (T013) đứng trước US4 (T016) vì cùng sửa `backend/src/cuunan/fusion/dedup.py`; làm nối tiếp
+  để tránh xung đột.
+- US5 cần T003 (trường `split_from`) và T022 (dựng lại hồ sơ) trước T023.
+- T007 phụ thuộc bản sửa xếp lại mức của F11; không chặn các việc khác.
+- GĐ1: T028 trước T029; T032 và việc gán nhãn S2 của F04 (T031, T032) trước T038; T043 trước T044 (phân xử dùng điểm theo nghĩa để chọn cặp biên).
+
+## Cơ hội làm song song
+
+- T009 (Vai C) và T010 (Vai E) cùng lúc; T002, T003 (Vai B) chạy song song với US2.
+- T014 (Vai E), T015 (Vai D) cùng lúc với T013 (Vai C).
+- T019, T020 (Vai B) và T021 (Vai D) viết cùng lúc với T016, T017.
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+**Tối 10/12: lỗi gộp nhầm và hợp đồng**
+
+- T001 · Vai E · ~0.5h · đo lại mức nền gộp trên S1
+- T009 · Vai C · ~1h · kiểm thử hai hộ cùng thôn, hai thôn cùng xã, biến thể tên thôn
+- T004 · Vai C · ~1h · kiểm thử lý do gộp có khóa thôn với tin không dấu
+- T010 · Vai E · ~1h · chặn hồi quy chỉ số gộp trên S1
+- T011 · Vai C · ~2h · luật mâu thuẫn khóa hộ
+- T002 · Vai B · ~0.5h · kiểm thử hợp đồng cờ
+- T003 · Vai B · ~1h · hợp đồng cờ và trường mới của sự vụ
+- T005 · Vai E · ~1h · kiểm thử ba người thân ba số
+- T006 · Vai E · ~0.5h · kiểm thử mở lại sự vụ bị bác bỏ
+- T007 · Vai E · ~0.5h · kiểm thử giữ P1 khi gộp
+
+**Sáng 11/12 (tới 12:00): cùng số liên lạc và cờ vùng biên**
+
+- T012 · Vai C · ~1h · kiểm thử luật cùng số
+- T013 · Vai C · ~1.5h · luật cùng số liên lạc
+- T014 · Vai E · ~1h · kiểm thử cặp vùng biên ở OFFLINE
+- T015 · Vai D · ~0.5h · kịch bản Playwright cho nhãn cờ
+- T016 · Vai C · ~1h · ngưỡng cờ và quyết định ba loại
+- T017 · Vai B · ~1h · cờ hai chiều trong luồng tiếp nhận
+- T018 · Vai D · ~1h · nhãn "có thể trùng" trên bàn trực
+- T019 · Vai B · ~1h · kiểm thử lệnh tách ở lõi
+- T020 · Vai B · ~0.5h · kiểm thử phân quyền lệnh tách
+
+**Chiều 11/12 (12:00 tới 16:00): tách cụm và chốt**
+
+- T022 · Vai C · ~1h · hồ sơ so khớp theo từng tin
+- T023 · Vai B · ~2.5h · lệnh tách ở lõi điều phối
+- T024 · Vai B · ~0.5h · điểm cuối lệnh tách
+- T021 · Vai D · ~0.5h · kịch bản Playwright cho nút tách
+- T025 · Vai D · ~1h · nút tách trên bàn trực
+- T046 · Vai A · ~0.5h · khai báo sử dụng AI
+- T047 · Vai E · ~0.5h · chạy quickstart OFFLINE trên laptop demo
+
+### GĐ1 (13/12 → 07/01)
+
+**13/12 tới 20/12: gộp tay và nợ kỹ thuật**
+
+- T028 · Vai A · ~0.5h · chốt cách đóng sự vụ bị gộp với chủ F01
+- T026 · Vai B · ~1h · kiểm thử gộp tay
+- T027 · Vai D · ~0.5h · kịch bản Playwright gộp tay
+- T029 · Vai B · ~2.5h · lệnh gộp tay ở lõi
+- T030 · Vai B · ~0.5h · điểm cuối gộp tay và tra cứu mã phiếu cũ
+- T031 · Vai D · ~1h · nút gộp tay
+- T008 · Vai C · ~1h · bản ghi MERGE có nguồn và trường bị đổi
+- T048 · Vai C · ~2h · băm khóa hộ trong nhật ký
+- T049 · Vai B · ~1h · tạo sự vụ ở RECEIVED
+
+**20/12 tới 27/12: nhãn và đo**
+
+- T032 · Vai C · ~0.5h · định dạng và hướng dẫn nhãn cụm cho người gán S2 của F04
+- T034 · Vai E · ~1h · kiểm thử hai cách làm cơ sở
+- T035 · Vai C · ~1h · kiểm thử công bằng có dấu, không dấu
+- T036 · Vai E · ~2h · đánh giá có hai cách làm cơ sở
+- T037 · Vai C · ~2h · sửa lệch do dấu và teencode
+
+**27/12 tới 03/01: so khớp theo nghĩa và phân xử**
+
+- T038 · Vai C · ~1h · đo trên S2, ghi số đã đo
+- T039 · Vai C · ~1h · kiểm thử so khớp theo nghĩa
+- T040 · Vai C · ~1h · kiểm thử phân xử
+- T041 · Vai C · ~1h · bộ ca promptfoo gộp trùng
+- T043 · Vai C · ~3h · bộ so khớp theo nghĩa cục bộ
+- T044 · Vai C · ~3h · bộ phân xử cặp biên
+
+**03/01 tới 07/01: hiệu năng, lưu bền, khai báo**
+
+- T042 · Vai E · ~1h · kiểm thử 2.000 sự vụ mở
+- T045 · Vai C · ~2h · chia khối ứng viên
+- T050 · Vai B · ~2h · lưu bền cờ và hồ sơ so khớp
+- T051 · Vai A · ~0.5h · khai báo mô hình nhúng và mô hình phân xử
+
+## Thứ tự cắt nếu trễ (GĐ0)
+
+Mốc kiểm lúc 12:00 11/12:
+
+1. Nếu cờ vùng biên (T017, T018) chưa xanh: dời phần web của lệnh tách (T021, T025) sang đầu GĐ1. Lệnh tách vẫn
+   dùng được qua điểm cuối và trang tài liệu API trong buổi demo.
+2. Nếu tới 14:00 lệnh tách ở lõi (T023) chưa xanh: dời cả US5 (T019, T020, T022, T023, T024) sang đầu GĐ1 và ghi
+   AC-F09-03 là "Chưa" trong mục Hiện trạng. Cờ "có thể trùng" vẫn giữ an toàn vì không gộp khi nghi ngờ.
+3. Không cắt US2, US3 (lỗi gộp nhầm), T004 và T046.
+4. Ba lỗi an toàn phải sửa trước giờ đóng băng (F01 tự hạ P1 và `ESCALATED` cụt, F14 điểm ưu tiên của solver) đứng
+   trước mọi việc Vai B của F09: nếu Vai B đang làm các lỗi đó thì T002, T003, T017 chuyển cho Vai C, còn US5 cắt
+   theo bước 2.
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F09-01 | `backend/tests/test_center_flow.py::test_three_relatives_three_phones_one_incident` | T005 |
+| AC-F09-02 | `backend/tests/test_dedup.py::test_two_households_same_hamlet_not_merged`; `backend/tests/test_replay.py::test_dedup_baselines_reported` | T009, T011, T036, T038 |
+| AC-F09-03 | `backend/tests/test_split.py::test_split_moves_report_keeps_merge_history`; `web/e2e/dedup.spec.ts` | T019, T023, T024, T025 |
+| AC-F09-04 | `backend/tests/test_center_flow.py::test_offline_border_pair_flagged_not_merged` | T014, T016, T017 |
+| AC-F09-05 | `backend/tests/test_center_flow.py::test_unaccented_old_district_merge_names_hamlet`; `backend/tests/test_center_flow.py::test_full_rescue_flow`; `backend/tests/test_dedup.py::test_hamlet_prefix_variants_still_match` | T004, T011 |
+| AC-F09-06 | `backend/tests/test_center_flow.py::test_merge_into_rejected_reopens_with_one_merge_record` | T006, T008 |
+| AC-F09-07 | `backend/tests/test_center_flow.py::test_merge_with_falling_water_keeps_p1` | T007 |
+| AC-F09-08 | `backend/tests/test_dedup.py::test_two_named_people_same_hamlet_flagged_not_merged` | T009, T011 |
+| AC-F09-09 | `backend/tests/test_dedup.py::test_different_hamlets_same_commune_never_merge`; `backend/tests/test_dedup.py::test_hamlet_prefix_variants_still_match` | T009, T011 |
+| AC-F09-10 | `backend/tests/test_replay.py::test_s1_dedup_precision_guard` | T010, T011 |
+| AC-F09-11 | `backend/tests/test_dedup.py::test_same_contact_different_household_flagged`; `backend/tests/test_dedup.py::test_same_contact_no_shared_key_flagged` | T012, T013 |
+| AC-F09-12 | `backend/tests/test_dedup.py::test_same_contact_update_merges_single_open` | T012, T013 |
+| AC-F09-13 | `backend/tests/test_dedup.py::test_same_contact_two_open_incidents_flags_all` | T012, T013 |
+| AC-F09-14 | `backend/tests/test_center_flow.py::test_flag_visible_and_changes_nothing`; `web/e2e/dedup.spec.ts` | T014, T015, T017, T018 |
+| AC-F09-15 | `backend/tests/test_split.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` | T019, T023 |
+| AC-F09-16 | `backend/tests/test_split.py::test_split_prevents_remerge_and_reflag` | T019, T022, T023 |
+| AC-F09-17 | `backend/tests/test_api.py::test_split_requires_desk_or_commander_role`; `backend/tests/test_split.py::test_split_rejects_invalid_requests` | T019, T020, T024 |
+| AC-F09-18 | `backend/tests/test_merge_manual.py::test_manual_merge_keeps_highest_priority_and_is_reversible`; `web/e2e/dedup.spec.ts` | T026, T027, T029, T030, T031 |
+| AC-F09-19 | `backend/tests/test_replay.py::test_dedup_baselines_reported` | T032, T034, T036, T038 |
+| AC-F09-20 | `backend/tests/test_dedup.py::test_diacritics_invariance` | T035, T037 |
+| AC-F09-21 | `backend/tests/test_dedup.py::test_semantic_pair_reaches_border` | T039, T043 |
+| AC-F09-22 | `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`; `eval/cases/gop-trung.yaml` | T040, T041, T044 |
+| AC-F09-23 | `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms` | T042, T045 |
+
+## Ghi chú (Notes)
+
+- Bản nháp cho chủ spec dùng hoặc sửa; người nhận việc cụ thể do trưởng nhóm ghi.
+- Khối GĐ0 còn 26 việc, khoảng 24 giờ công: Vai C 8,5h, Vai B 7h, Vai E 5h, Vai D 3h, Vai A 0,5h. Vai B và Vai D
+  còn việc của F01, F02, F03, F12 nên thứ tự cắt ở trên là thật, không hình thức.
+- Không làm trùng phần chuẩn hóa vị trí đang làm ở nhánh riêng của F08; F09 chỉ dùng mã xã và tọa độ mà F08 trả về.
+- Trùng phạm vi với F13: đã chốt khi tích hợp ngày 10/12. Lệnh tách (T023, T024) và gộp tay (T029, T030) chỉ cài ở
+  F09; `specs/013-human-review-override/tasks.md` T044, T046, T047, T048 nay chỉ nối và kiểm theo AC của F13. T028
+  vẫn chốt cách đóng sự vụ bị gộp trước khi ai bắt đầu T029. Nhãn cụm S2 do F04 gán (F04 T031, T032), F09 chỉ gửi
+  định dạng (T032). Không gộp dòng đếm nguồn độc lập của F10 (`backend/src/cuunan/fusion/dedup.py:217`).
+- Commit nhỏ theo từng việc; không squash lịch sử.

@@ -1,0 +1,323 @@
+---
+description: "Danh sách việc (tasks) của F04 — Trình phát lại kịch bản thảm họa"
+---
+
+# Tasks: F04 — Trình phát lại kịch bản thảm họa
+
+**Đầu vào (Input)**: `specs/004-replay-simulator/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
+
+**Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa. Vai ghi theo báo cáo mục 13;
+người cụ thể do trưởng nhóm (Vai A) phân.
+
+## Định dạng dòng việc
+
+```text
+- [ ] T012 [P] [US2] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử … — backend/tests/test_replay_runner.py — DoD: …
+- [x] T003 [GĐ0] [Vai B] [~3h] Trình phát … — backend/src/cuunan/replay/runner.py — bằng chứng: backend/tests/test_replay.py::test_…
+```
+
+- Mã việc tăng dần theo thứ tự trong tệp; không đánh lại số. Việc mới nối tiếp số lớn nhất (sau T052).
+- `[USn]` chỉ ghi trong phase của User Story n. `[GĐ0]` là việc phải xong trước 16:00 ngày 11/12/2026.
+- Mỗi việc ≤ 4h, một vai, có DoD kiểm được. Việc xong ghi ` — bằng chứng: …` và cập nhật mục Hiện trạng của spec.
+
+---
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: dữ liệu kịch bản S1 (đã có trước khi viết spec).
+
+- [x] T001 [GĐ0] [Vai E] [~4h] Sinh kịch bản S1 Đông Đắk Lắk 77 tin có nhãn vàng và bảng dữ liệu bằng quy trình tạo kịch bản — data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl — bằng chứng: `python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11` cho "ĐẠT (0 lỗi, phân bố đạt)" ngày 10/12/2026
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: lõi trình phát đã chạy trong mã (đối chiếu ngày 10/12/2026). Không việc nào ở đây còn mở.
+
+- [x] T002 [GĐ0] [Vai E] [~2h] Nạp kịch bản: đọc tệp tin, nhãn, mô tả; sắp theo độ lệch rồi mã tin — backend/src/cuunan/replay/scenario.py — bằng chứng: backend/tests/test_replay.py::test_s1_scenario_safety_bar
+- [x] T003 [GĐ0] [Vai B] [~3h] Trình phát có tốc độ, đồng hồ theo kịch bản, gọi phép kiểm I4 và I5 sau mỗi tin — backend/src/cuunan/replay/runner.py — bằng chứng: backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario
+- [x] T004 [GĐ0] [Vai C] [~3h] Bộ chấm bản đầu (P1 recall và precision, gộp trùng theo cặp, xã, nhóm dễ tổn thương) và lệnh `cuunan-replay` — backend/src/cuunan/replay/evaluate.py — bằng chứng: backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario
+- [x] T005 [GĐ0] [Vai B] [~2h] Lệnh điều khiển phát lại qua API (xem, bắt đầu, dừng; 409 khi đang phát) và màn Diễn tập 60x, 600x, 2000x — backend/src/cuunan/api/main.py — bằng chứng: backend/tests/test_api.py::test_second_replay_start_is_a_conflict; web/src/components/console/replay-view.tsx
+
+**Điểm kiểm**: nền tảng sẵn; các story GĐ0 dưới đây sửa lệch và thêm kiểm thử.
+
+---
+
+## Phase 3: User Story 1 — Phát kịch bản S1 như một kênh thật, đúng nhịp [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: tin vào cổng đúng nhịp, mang kênh `replay`, văn bản nguyên văn, lỗi một tin không dừng lượt phát.
+
+**Kiểm thử độc lập**: các kiểm thử dưới đây chạy bằng bộ quy tắc, không cần bàn trực, không cần mạng.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T006 [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử AC-F04-01 và vế còn thiếu của AC-F04-07 với hàm chờ giả: phát S1 ở 60x, khẳng định 77 tin theo đúng thứ tự, giờ nhận của từng `RawMessage` bằng giờ gốc cộng độ lệch, thời gian chờ mỗi tin bằng độ lệch chia 60 — backend/tests/test_replay_runner.py — DoD: test_s1_order_and_schedule_at_60x_virtual_clock đỏ vì trình phát chưa nhận hàm chờ tiêm vào, xanh sau T011
+- [ ] T007 [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F04-05 và AC-F04-06: kênh `replay`, mã tin kịch bản làm tham chiếu nguồn, chỉ có khóa liên lạc cho số 0900000123, đúng một bản ghi nhận tin, văn bản không dấu giữ nguyên từng ký tự — backend/tests/test_replay_runner.py — DoD: test_injected_messages_use_replay_channel_and_gate đỏ (kênh đang là zalo), test_field_text_is_injected_verbatim xanh ngay
+- [ ] T008 [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử AC-F04-01 theo thời gian thực trên kịch bản nhỏ 5 tin cách nhau 60 giây ở 60x, đo độ trễ từng tin so với lịch — backend/tests/test_replay_runner.py — DoD: test_injection_lateness_under_one_second đỏ vì trạng thái chưa có độ trễ, xanh sau T011 với độ trễ lớn nhất ≤ 1 giây
+- [ ] T009 [US1] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F04-08: kịch bản 3 tin, tin giữa dài 5000 ký tự; khẳng định lỗi có mã tin, tin thứ ba vẫn được tiêm, `errors` có một phần tử và lệnh `cuunan-replay` trả mã khác 0 — backend/tests/test_replay_runner.py — DoD: test_bad_message_is_logged_and_run_continues chạy và xanh trên mã hiện tại (khóa hành vi đã có)
+
+### Cài đặt
+
+- [ ] T010 [US1] [GĐ0] [Vai B] [~1h] Tiêm tin với kênh `replay`; giữ kênh gốc mô phỏng trong đối tượng tin kịch bản để bộ chấm và màn Diễn tập đọc — backend/src/cuunan/replay/scenario.py — DoD: T007 xanh; backend/tests/test_replay.py vẫn xanh; tin phản hồi của sự vụ phát lại mang kênh `replay`
+- [ ] T011 [US1] [GĐ0] [Vai B] [~1h] Nhận đồng hồ đơn điệu và hàm chờ làm tham số của trình phát (mặc định như cũ) và ghi độ trễ lớn nhất so với lịch vào trạng thái — backend/src/cuunan/replay/runner.py — DoD: T006 và T008 xanh; `GET /api/replay` có trường độ trễ lớn nhất
+
+**Điểm kiểm**: User Story 1 chạy độc lập; demo bước 1 hiển thị kênh "Phát lại".
+
+---
+
+## Phase 4: User Story 2 — Chạy không mạng, lặp lại được và an toàn khi bấm lại [GĐ0] (Ưu tiên story: Cao)
+
+**Mục tiêu**: hai lần phát cho cùng chuỗi tin; không bao giờ có hai lượt cùng tiêm; không phát trên kho đã dùng.
+
+**Kiểm thử độc lập**: chặn kết nối mạng trong tiến trình kiểm thử; dựng cổng chậm bằng tin giả để thử dừng rồi bấm lại.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T012 [US2] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử AC-F04-02 và AC-F04-03: phát S1 hai lần trên hai trung tâm mới và so chuỗi `RawMessage` trừ mã tin; phát S1 khi mọi lệnh mở kết nối mạng bị chặn — backend/tests/test_replay_runner.py — DoD: test_two_runs_yield_identical_raw_messages và test_s1_replays_with_network_blocked xanh trên mã hiện tại (khóa tính tất định và OFFLINE)
+- [ ] T013 [P] [US2] [GĐ0] [Vai B] [~1.5h] Viết kiểm thử AC-F04-10 và AC-F04-11: cổng chậm 6 giây mỗi tin, dừng rồi bắt đầu ngay; kho đã có lượt cũ; nhật ký có tin thử lúc 08:00 ngày 12/12/2026 — backend/tests/test_replay_runner.py — DoD: test_stop_then_start_never_runs_two_threads và test_start_refused_on_used_store_or_backward_clock đỏ trên mã hiện tại. Chưa đánh: kiểm thử vào cùng commit a590093 với mã nên chưa từng đỏ trước; như F18 T022 và quy ước ở #40 (F01 T007, F12 T012), Vai A quyết. Kiểm thử có và xanh ở 1914888: test_replay_runner.py::test_stop_then_start_never_runs_two_threads (:43), ::test_start_refused_on_used_store_or_backward_clock (:93), gộp ở PR #61 f77f49d
+
+### Cài đặt
+
+- [x] T014 [US2] [GĐ0] [Vai B] [~3h] Sửa trình phát: cờ dừng riêng cho từng lượt, khóa quanh bắt đầu và dừng, từ chối khi luồng cũ còn sống, từ chối khi kho đã dùng hoặc giờ gốc sớm hơn bản ghi nhật ký mới nhất (lời từ chối tiếng Việt) — backend/src/cuunan/replay/runner.py — DoD: T013 xanh; backend/tests/test_api.py::test_second_replay_start_is_a_conflict vẫn xanh; `POST /api/replay/stop` báo `stopping` khi lượt chưa ngừng hẳn — bằng chứng: backend/tests/test_replay_runner.py::test_stop_then_start_never_runs_two_threads (test_replay_runner.py:43 ở 1914888), ::test_start_refused_on_used_store_or_backward_clock (:93), ::test_stop_answers_stopping_through_the_api (:66: POST /api/replay/stop trả stopping khi lượt chưa ngừng hẳn), backend/tests/test_api.py::test_second_replay_start_is_a_conflict (:148) vẫn xanh; cờ stopping ở backend/src/cuunan/replay/runner.py:39, :112; commit a590093, gộp ở PR #61 f77f49d; CI backend xanh ở f77f49d, c4fa129 và 1914888. T013 chờ Vai A vì kiểm thử vào cùng commit
+- [ ] T015 [US2] [GĐ0] [Vai D] [~1h] Màn Diễn tập hiện lời từ chối 409 và trạng thái "chưa dừng xong"; thay dòng dặn "thêm tin vào kho hiện tại" bằng hướng dẫn chạy lệnh đặt lại phiên của F27 (T032) rồi phát lại — web/src/components/console/replay-view.tsx — DoD: `pnpm lint && pnpm typecheck` sạch; bấm bắt đầu lần hai trên máy demo thấy lời từ chối, kho không đổi
+
+**Điểm kiểm**: ba lần phát liên tiếp (mỗi lần sau khi khởi động lại) không lỗi khi rút mạng.
+
+---
+
+## Phase 5: User Story 3 — Số đo từ phát lại trung thực về tập dữ liệu [GĐ0] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: mọi bảng chỉ số tự ghi vai trò tập và trạng thái rà nhãn; S1 qua bộ kiểm ở mỗi lần tích hợp; lượt
+phát S1 là thanh kiểm "hệ thống không tự hạ P1".
+
+**Kiểm thử độc lập**: chạy `cuunan-replay --json` trên S1 và bộ kiểm kịch bản; quét nhật ký sau lượt phát.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T016 [P] [US3] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử AC-F04-12: bảng chỉ số của S1 có `scenario`, vai trò tập "phat_trien", trạng thái rà nhãn "CHUA_RA_SOAT" và câu cảnh báo; kịch bản dựng tay không khai vai trò thì ra "phat_trien" — backend/tests/test_replay.py — DoD: test_report_states_dataset_role_and_label_review đỏ trên mã hiện tại
+- [ ] T017 [US3] [GĐ0] [Vai C] [~1h] Viết kiểm thử AC-F04-14: phát hết S1 bằng bộ quy tắc, quét bản ghi xếp mức và đổi mức; không sự vụ nào bị hệ thống đưa từ P1 xuống mức khác khi không có bản ghi đổi mức của người — backend/tests/test_replay.py — DoD: test_s1_replay_has_no_system_p1_downgrade chạy trong bộ kiểm thử; nếu còn đỏ thì gắn xfail strict kèm lý do trỏ tới lỗi xếp lại của F11, để tự báo khi F11 sửa xong
+- [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F04-13 gọi bộ kiểm kịch bản trên thư mục S1 như một tiến trình con — backend/tests/test_scenario_files.py — DoD: test_s1_passes_scenario_checker xanh (khóa trạng thái ĐẠT hiện có)
+
+### Cài đặt
+
+- [ ] T019 [US3] [GĐ0] [Vai C] [~1h] Thêm `dataset_role` vào tệp mô tả S1 ("phat_trien"), mặc định khi thiếu, và đưa `scenario`, `dataset_role`, `label_review_status`, câu cảnh báo vào bảng chỉ số và bản in của `cuunan-replay` — backend/src/cuunan/replay/evaluate.py — DoD: T016 xanh; `cuunan-replay --json` in đủ bốn khóa
+- [ ] T020 [US3] [GĐ0] [Vai E] [~0.5h] Thêm bước chạy bộ kiểm kịch bản cho mọi thư mục trong `data/scenarios/` vào luồng tích hợp — .github/workflows/ci.yml — DoD: luồng tích hợp có bước mới, chạy chỉ bằng thư viện chuẩn, trả mã khác 0 khi có lỗi
+
+**Điểm kiểm**: slide Vòng Loại chỉ trích số kèm dòng "tập phát triển, nhãn chưa rà".
+
+---
+
+## Phase 6: User Story 4 — Bộ chấm so đầu ra với nhãn [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: bảng chỉ số đủ trường, chấm tại thời điểm tin đến, đếm ca thật bị hạ mức vì nghi giả.
+
+**Kiểm thử độc lập**: kịch bản nhỏ dựng tay có đáp án biết trước cho từng chỉ số.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T021 [P] [US4] [GĐ1] [Vai C] [~2h] Viết kiểm thử AC-F04-04 trên kịch bản dựng tay 8 tin có đáp án: F1 cho nhóm dễ tổn thương, hiểm họa, số người, xu hướng nước, người báo là nạn nhân, xã mới; precision và recall gộp; tỷ lệ phân loại thiếu P1 — backend/tests/test_replay_eval.py — DoD: test_report_has_per_field_f1_and_p1_undertriage đỏ vì thiếu khóa
+- [ ] T022 [US4] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F04-15: sự vụ P2 ở tin đầu, P1 sau tin thứ ba; nhãn chấm theo mức lúc tin đến — backend/tests/test_replay_eval.py — DoD: test_scoring_uses_priority_at_arrival đỏ trên mã hiện tại
+- [ ] T023 [US4] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F04-16: ca thật bị xếp thấp hơn nhãn kèm cờ nghi ngờ được đếm và liệt kê mã tin; tin thiếu nhãn và tin không được tiêm được liệt kê — backend/tests/test_replay_eval.py — DoD: test_report_counts_true_cases_downgraded_as_suspected_false đỏ trên mã hiện tại
+
+### Cài đặt
+
+- [ ] T024 [US4] [GĐ1] [Vai C] [~3h] Thêm F1 từng trường còn thiếu, khóa `p1_undertriage_rate` và khóa cách chấm vào bảng chỉ số — backend/src/cuunan/replay/evaluate.py — DoD: T021 xanh; khóa cũ giữ nguyên tên
+- [ ] T025 [US4] [GĐ1] [Vai C] [~3h] Chụp mức của sự vụ ngay sau từng tin (móc sau mỗi lần tiêm) và chấm theo ảnh chụp; giữ số theo trạng thái cuối để so — backend/src/cuunan/replay/evaluate.py — DoD: T022 xanh; bảng chỉ số ghi `scoring: "at_arrival"`
+- [ ] T026 [US4] [GĐ1] [Vai C] [~2h] Đếm ca thật bị hạ mức vì nghi giả, liệt kê mã tin; liệt kê tin thiếu nhãn hay không được tiêm — backend/src/cuunan/replay/evaluate.py — DoD: T023 xanh; F24 dùng được khóa mới (ghi ở contracts/replay-cli.md)
+
+---
+
+## Phase 7: User Story 5 — Bộ kịch bản S1–S4 có nhãn đủ và tập giữ riêng [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: nhãn có mã hộ; S2 giữ riêng có tin sai cài sẵn, hai người gán nhãn, sổ đóng băng; tổng 300–1.000 tin.
+
+**Kiểm thử độc lập**: kiểm tệp kịch bản và sổ đóng băng, không cần hệ thống chạy.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T027 [P] [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-17: mỗi nhãn có `household_id`; hai hộ cùng thôn khác mã; có ít nhất một số điện thoại báo cho từ hai hộ trở lên; tin chung có mã rỗng kèm ghi chú — backend/tests/test_scenario_files.py — DoD: test_labels_have_household_id đỏ trên S1 hiện tại
+- [ ] T028 [US5] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử AC-F04-18: S2 có vai trò "giu_rieng", có tin sai đủ bốn loại, có kappa, băm tệp tin và tệp nhãn khớp sổ đóng băng; bộ chấm từ chối khi băm lệch — backend/tests/test_scenario_files.py — DoD: test_s2_is_frozen_and_reviewed đỏ (S2 chưa có)
+- [ ] T029 [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-19: S1–S4 có mặt, tổng số tin trong khoảng mục tiêu, mỗi thư mục qua bộ kiểm với 0 lỗi — backend/tests/test_scenario_files.py — DoD: test_s1_to_s4_sizes_and_checker đỏ (S2–S4 chưa có)
+
+### Cài đặt
+
+- [ ] T030 [US5] [GĐ1] [Vai E] [~3h] Thêm `household_id` vào nhãn S1 và vào bộ sinh, bộ kiểm kịch bản (thiếu trường thì báo lỗi); thêm vào S1 ca một số điện thoại báo cho nhiều hộ nếu chưa có — data/tools/check_scenario.py — DoD: T027 xanh trên S1; bộ kiểm S1 vẫn 0 lỗi
+- [ ] T031 [US5] [GĐ1] [Vai E] [~4h] Sinh S2 Thái Nguyên 10/2025 theo quy trình tạo kịch bản, thêm tin sai có chủ đích (tin cũ, chia sẻ lại, nhắn đồng loạt, khai khống), vai trò "giu_rieng" — data/scenarios/S2-thai-nguyen-2025-10/messages.jsonl — DoD: bộ kiểm 0 lỗi; bảng dữ liệu ghi nguồn sự kiện và cách sinh
+- [ ] T032 [US5] [GĐ1] [Vai D] [~4h] Gán nhãn S2 lần hai độc lập (người thứ hai không xem nhãn lần một, không sinh S2 và không chỉnh quy tắc; Vai A giải bất đồng, theo câu hỏi 6 ở research.md của F24), tính Cohen's kappa cho mức khẩn và cụm trùng, giải bất đồng — data/scenarios/S2-thai-nguyen-2025-10/datasheet.md — DoD: kappa và cách giải bất đồng ghi trong bảng dữ liệu; trạng thái rà nhãn "DA_RA_SOAT"
+- [ ] T033 [US5] [GĐ1] [Vai C] [~2h] Sổ đóng băng ghi băm tệp tin và tệp nhãn của S2 trước lần chỉnh đầu tiên; bộ chấm từ chối chấm khi băm lệch — backend/src/cuunan/replay/evaluate.py — DoD: T028 xanh; sổ đóng băng có ngày ghi trước mọi commit chỉnh quy tắc sau đó
+- [ ] T034 [US5] [GĐ1] [Vai E] [~4h] Sinh S3 bão Yagi 9/2024 có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S3-yagi-2024-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; trình phát chạy hết S3 khi không có mạng
+- [ ] T035 [US5] [GĐ1] [Vai E] [~4h] Sinh S4 mưa lớn TP.HCM 9/2026 có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S4-tp-hcm-2026-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; T029 xanh
+
+---
+
+## Phase 8: User Story 6 — Điều khiển buổi diễn tập: tạm dừng, tua, phiên mới [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: tạm dừng, tua tới, đồng hồ chạy tiếp sau khi phát xong, phiên diễn tập mới, kiểm vai `quan_tri`.
+
+**Kiểm thử độc lập**: điều khiển trình phát qua lệnh trên kịch bản nhỏ với hàm chờ giả.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T036 [P] [US6] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử AC-F04-20: tạm dừng 5 phút ở 60x rồi chạy tiếp; không tin nào tiêm trong lúc dừng, không trùng, không bỏ — backend/tests/test_replay_runner.py — DoD: test_pause_resume_no_duplicate_no_loss đỏ trên mã hiện tại
+- [ ] T037 [US6] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử AC-F04-21: tua từ 21:00 ngày 19/11 tới 04:00 ngày 20/11; tin bị vượt được tiêm theo thứ tự; tua lùi bị từ chối — backend/tests/test_replay_runner.py — DoD: test_seek_forward_injects_skipped_messages_in_order đỏ trên mã hiện tại
+- [ ] T038 [US6] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-22: sau tin cuối lúc 05:20, 10 phút thời gian thực (đồng hồ giả) thì đồng hồ hệ thống chỉ 05:30 — backend/tests/test_replay_runner.py — DoD: test_clock_keeps_running_after_end đỏ trên mã hiện tại
+- [ ] T039 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F04-23: vai `truc_xa` hay `chi_huy` gọi bắt đầu, tạm dừng, tua, dừng thì bị từ chối và nhật ký có bản ghi từ chối — backend/tests/test_api.py — DoD: test_replay_control_requires_admin_role đỏ trên mã hiện tại
+- [ ] T040 [US6] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử AC-F04-24: mở phiên mới sau một lượt phát; nhật ký cũ còn kiểm chứng được, kho trống, số thứ tự sự kiện không về 0, bản ghi đầu ghi mã phiên cũ — backend/tests/test_replay_runner.py — DoD: test_new_session_archives_previous_ledger đỏ trên mã hiện tại
+- [ ] T041 [US6] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-25: cổng giả chậm 5 giây mỗi tin ở 600x; không bỏ, không đảo; trạng thái có độ trễ lớn nhất và số tin trễ quá 1 giây — backend/tests/test_replay_runner.py — DoD: test_status_reports_max_lag_when_gate_is_slow đỏ trên mã hiện tại
+- [ ] T042 [P] [US6] [GĐ1] [Vai D] [~2h] Viết kiểm thử giao diện cho màn Diễn tập: bắt đầu, tạm dừng, chạy tiếp, tua, mở phiên mới (xác nhận hai bước), hiện lời từ chối — web/e2e/dien-tap.spec.ts — DoD: kiểm thử đỏ trên giao diện hiện tại, chạy trên máy không mạng
+
+### Cài đặt
+
+- [ ] T043 [US6] [GĐ1] [Vai B] [~3h] Tạm dừng và chạy tiếp: lịch tính theo thời gian chạy thực, không theo mốc bắt đầu — backend/src/cuunan/replay/runner.py — DoD: T036 xanh; T006 vẫn xanh
+- [ ] T044 [US6] [GĐ1] [Vai B] [~3h] Tua tới một mốc giờ kịch bản: tiêm ngay mọi tin trước mốc theo thứ tự rồi phát tiếp; từ chối tua lùi — backend/src/cuunan/replay/runner.py — DoD: T037 xanh
+- [ ] T045 [US6] [GĐ1] [Vai B] [~1.5h] Sau tin cuối, đồng hồ hệ thống chạy tiếp 1x từ giờ kịch bản cuối — backend/src/cuunan/replay/runner.py — DoD: T038 xanh; tác vụ định kỳ của F03 thấy đồng hồ chạy
+- [ ] T046 [US6] [GĐ1] [Vai B] [~2h] Lệnh điều khiển phát lại đòi vai `quan_tri` (F26) và chế độ diễn tập; ghi nhật ký lần từ chối — backend/src/cuunan/api/main.py — DoD: T039 xanh; test_second_replay_start_is_a_conflict sửa để gọi với vai `quan_tri` và vẫn xanh
+- [ ] T047 [US6] [GĐ1] [Vai B] [~4h] Mở phiên diễn tập mới: lưu trữ nhật ký cũ (băm đầu chuỗi), làm trống kho, giữ số thứ tự sự kiện — backend/src/cuunan/service/center.py — DoD: T040 xanh; kiểm chứng chuỗi nhật ký cũ trả hợp lệ
+- [ ] T048 [US6] [GĐ1] [Vai B] [~1.5h] Đếm tin trễ quá 1 giây và đưa vào trạng thái và bảng chỉ số — backend/src/cuunan/replay/runner.py — DoD: T041 xanh
+- [ ] T049 [US6] [GĐ1] [Vai D] [~4h] Màn Diễn tập: nút tạm dừng, chạy tiếp, tua, mở phiên mới; hiện độ trễ lớn nhất, vai trò tập và kênh gốc mô phỏng — web/src/components/console/replay-view.tsx — DoD: T042 xanh; `pnpm lint && pnpm typecheck` sạch
+
+---
+
+## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T050 [GĐ0] [Vai A] [~0.5h] Ghi phần dùng AI cho F04 (bản nháp spec, kiểm thử viết có AI hỗ trợ); ghi rõ không thêm phụ thuộc mới — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F04 kèm ngày
+- [ ] T051 [GĐ0] [Vai E] [~1h] Chạy quickstart ba lần liên tiếp khi rút mạng trên laptop demo (mỗi lần khởi động lại máy chủ), ghi độ trễ lớn nhất ở 60x và ở tốc độ trình diễn đã chốt — specs/004-replay-simulator/quickstart.md — DoD: ba lần không lỗi; số đo của cả hai tốc độ ghi vào quickstart với nhãn `[Đã đo: ngày, máy]`
+- [ ] T052 [GĐ1] [Vai A] [~0.5h] Ghi phần dùng AI khi sinh và gán nhãn S2–S4 và người gán nhãn thứ hai (theo vai) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mỗi kịch bản mới có một dòng
+
+---
+
+## Lịch theo mốc
+
+<!-- Mỗi việc CÒN MỞ phải có mặt đúng khối của giai đoạn nó. Dạng: "- T012 · Vai C · ~2h · <tóm tắt>". -->
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+Thứ tự làm theo rủi ro cho demo. Tổng ~18.5h chia cho năm vai (Vai E ~7h, Vai B ~6.5h, Vai C ~3.5h, Vai D ~1h,
+Vai A ~0.5h). Đường cắt: nếu 10:00 ngày 11/12 chưa xong T014, chuyển T008 và T011 sang GĐ1 (đổi nhãn) và AC-F04-01
+giữ "Một phần"; không cắt T010, T013, T014, T016, T019.
+
+- T013 · Vai B · ~1.5h · kiểm thử dừng rồi bấm lại và kho đã dùng (đỏ)
+- T014 · Vai B · ~3h · sửa trình phát: một lượt duy nhất, từ chối kho đã dùng hay đồng hồ lùi
+- T007 · Vai E · ~1h · kiểm thử kênh `replay` và văn bản nguyên văn
+- T010 · Vai B · ~1h · tiêm với kênh `replay`
+- T015 · Vai D · ~1h · màn Diễn tập hiện lời từ chối
+- T016 · Vai C · ~0.5h · kiểm thử vai trò tập trong bảng chỉ số
+- T019 · Vai C · ~1h · bảng chỉ số ghi vai trò tập, trạng thái rà nhãn, câu cảnh báo
+- T017 · Vai C · ~1h · thanh kiểm không tự hạ P1 trên S1 (xfail strict tới khi F11 sửa)
+- T012 · Vai E · ~1.5h · kiểm thử tất định và chặn mạng
+- T009 · Vai C · ~1h · kiểm thử một tin lỗi không dừng lượt phát
+- T018 · Vai E · ~0.5h · kiểm thử bộ kiểm kịch bản trên S1
+- T020 · Vai E · ~0.5h · bước bộ kiểm kịch bản trong luồng tích hợp
+- T006 · Vai E · ~1.5h · kiểm thử thứ tự và lịch S1 ở 60x với hàm chờ giả
+- T008 · Vai E · ~1h · kiểm thử độ trễ thật ≤ 1 giây trên kịch bản nhỏ
+- T011 · Vai B · ~1h · hàm chờ tiêm được và độ trễ lớn nhất trong trạng thái
+- T050 · Vai A · ~0.5h · khai báo AI cho F04
+- T051 · Vai E · ~1h · quickstart ba lần khi rút mạng trên laptop demo
+
+### GĐ1 (13/12 → 07/01)
+
+Tuần 13–19/12: bộ chấm (US4). Tuần 20–26/12: mã hộ, S2 và sổ đóng băng (US5) trước mọi lần chỉnh quy tắc cho
+Chung kết. Tuần 27/12–02/01: S3, S4 và điều khiển diễn tập (US6). Tuần 03–07/01: giao diện và khai báo.
+
+- T021 · Vai C · ~2h · kiểm thử bảng chỉ số đủ trường
+- T022 · Vai C · ~1.5h · kiểm thử chấm theo mức lúc tin đến
+- T023 · Vai C · ~1.5h · kiểm thử ca thật bị hạ mức vì nghi giả
+- T024 · Vai C · ~3h · F1 từng trường và tỷ lệ phân loại thiếu P1
+- T025 · Vai C · ~3h · ảnh chụp mức sau từng tin
+- T026 · Vai C · ~2h · đếm ca thật bị hạ mức, tin thiếu nhãn
+- T027 · Vai E · ~1h · kiểm thử mã hộ
+- T028 · Vai E · ~1.5h · kiểm thử S2 đóng băng
+- T029 · Vai E · ~1h · kiểm thử cỡ S1–S4
+- T030 · Vai E · ~3h · mã hộ trong nhãn S1, bộ sinh và bộ kiểm
+- T031 · Vai E · ~4h · sinh S2 có tin sai cài sẵn
+- T032 · Vai D · ~4h · gán nhãn S2 lần hai và kappa
+- T033 · Vai C · ~2h · sổ đóng băng và từ chối khi băm lệch
+- T034 · Vai E · ~4h · sinh S3 Yagi
+- T035 · Vai E · ~4h · sinh S4 TP.HCM
+- T036 · Vai E · ~1.5h · kiểm thử tạm dừng và chạy tiếp
+- T037 · Vai E · ~1.5h · kiểm thử tua tới
+- T038 · Vai E · ~1h · kiểm thử đồng hồ chạy tiếp sau khi phát xong
+- T039 · Vai B · ~1h · kiểm thử vai `quan_tri`
+- T040 · Vai B · ~1.5h · kiểm thử phiên diễn tập mới
+- T041 · Vai E · ~1h · kiểm thử cổng chậm
+- T042 · Vai D · ~2h · kiểm thử giao diện màn Diễn tập
+- T043 · Vai B · ~3h · tạm dừng và chạy tiếp
+- T044 · Vai B · ~3h · tua tới
+- T045 · Vai B · ~1.5h · đồng hồ chạy tiếp
+- T046 · Vai B · ~2h · kiểm vai và chế độ diễn tập
+- T047 · Vai B · ~4h · phiên diễn tập mới
+- T048 · Vai B · ~1.5h · đếm tin trễ
+- T049 · Vai D · ~4h · nút điều khiển trên màn Diễn tập
+- T052 · Vai A · ~0.5h · khai báo AI cho S2–S4
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F04-01 | `backend/tests/test_replay_runner.py::test_s1_order_and_schedule_at_60x_virtual_clock`; `backend/tests/test_replay_runner.py::test_injection_lateness_under_one_second` | T006, T008, T011 |
+| AC-F04-02 | `backend/tests/test_replay_runner.py::test_two_runs_yield_identical_raw_messages` | T012 |
+| AC-F04-03 | `backend/tests/test_replay_runner.py::test_s1_replays_with_network_blocked`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` | T012 |
+| AC-F04-04 | `backend/tests/test_replay_eval.py::test_report_has_per_field_f1_and_p1_undertriage`; `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario` | T021, T024 |
+| AC-F04-05 | `backend/tests/test_replay_runner.py::test_injected_messages_use_replay_channel_and_gate` | T007, T010 |
+| AC-F04-06 | `backend/tests/test_replay_runner.py::test_field_text_is_injected_verbatim` | T007 |
+| AC-F04-07 | `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario`; `backend/tests/test_replay_runner.py::test_s1_order_and_schedule_at_60x_virtual_clock` | T003, T006 |
+| AC-F04-08 | `backend/tests/test_replay_runner.py::test_bad_message_is_logged_and_run_continues` | T009 |
+| AC-F04-09 | `backend/tests/test_api.py::test_second_replay_start_is_a_conflict` | T005 |
+| AC-F04-10 | `backend/tests/test_replay_runner.py::test_stop_then_start_never_runs_two_threads` | T013, T014 |
+| AC-F04-11 | `backend/tests/test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock` | T013, T014, T015 |
+| AC-F04-12 | `backend/tests/test_replay.py::test_report_states_dataset_role_and_label_review` | T016, T019 |
+| AC-F04-13 | `backend/tests/test_scenario_files.py::test_s1_passes_scenario_checker` | T018, T020 |
+| AC-F04-14 | `backend/tests/test_replay.py::test_s1_replay_has_no_system_p1_downgrade` | T017 |
+| AC-F04-15 | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival` | T022, T025 |
+| AC-F04-16 | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false` | T023, T026 |
+| AC-F04-17 | `backend/tests/test_scenario_files.py::test_labels_have_household_id` | T027, T030 |
+| AC-F04-18 | `backend/tests/test_scenario_files.py::test_s2_is_frozen_and_reviewed` | T028, T031, T032, T033 |
+| AC-F04-19 | `backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker` | T029, T034, T035 |
+| AC-F04-20 | `backend/tests/test_replay_runner.py::test_pause_resume_no_duplicate_no_loss`; `web/e2e/dien-tap.spec.ts` | T036, T042, T043, T049 |
+| AC-F04-21 | `backend/tests/test_replay_runner.py::test_seek_forward_injects_skipped_messages_in_order` | T037, T044 |
+| AC-F04-22 | `backend/tests/test_replay_runner.py::test_clock_keeps_running_after_end` | T038, T045 |
+| AC-F04-23 | `backend/tests/test_api.py::test_replay_control_requires_admin_role` | T039, T046 |
+| AC-F04-24 | `backend/tests/test_replay_runner.py::test_new_session_archives_previous_ledger`; `web/e2e/dien-tap.spec.ts` | T040, T042, T047, T049 |
+| AC-F04-25 | `backend/tests/test_replay_runner.py::test_status_reports_max_lag_when_gate_is_slow` | T041, T048 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1–2**: đã xong; không chặn việc nào.
+- **User Story 1**: T010 đổi kênh có thể làm đổi lời dẫn demo (câu hỏi mở cho trưởng nhóm); T011 trước T006, T008 xanh.
+- **User Story 2**: T014 sửa cùng tệp với T011 (`runner.py`), nên làm T014 trước rồi T011 để tránh xung đột; T015
+  chờ T014 chốt lời từ chối.
+- **User Story 3**: T017 phụ thuộc F11 (lỗi xếp lại tự hạ P1) để xanh; T019 không phụ thuộc gì.
+- **User Story 4**: T025 cần móc sau mỗi lần tiêm ở trình phát; dùng chung với F24 (bộ khung đánh giá).
+- **User Story 5**: T033 (sổ đóng băng) phải xong trước mọi lần chỉnh quy tắc hay lời nhắc dùng S2; T031 và T032 trước T033.
+- **User Story 6**: T046 phụ thuộc F26 (PR #11) cho vai `quan_tri`; T047 phụ thuộc F02 (lưu trữ chuỗi nhật ký).
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng và cập nhật mục Hiện trạng.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+GĐ0: T013 (Vai B, test_replay_runner.py), T016 (Vai C, test_replay.py) và T018 (Vai E, test_scenario_files.py)
+viết cùng lúc; các kiểm thử khác trong test_replay_runner.py (T007, T012, T006, T008, T009) nối tiếp nhau trong
+cùng tệp nên không đánh [P]; T014 (Vai B, runner.py) song song với T019 (Vai C, evaluate.py) và T015 (Vai D,
+replay-view.tsx).
+GĐ1: T021 (Vai C, test_replay_eval.py), T027 (Vai E, test_scenario_files.py), T036 (Vai E, test_replay_runner.py),
+T039 (Vai B, test_api.py) và T042 (Vai D, dien-tap.spec.ts) song song; các kiểm thử còn lại của cùng tệp nối tiếp.
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. Làm hết khối "Trước 16:00 11/12" theo thứ tự ở mục Lịch theo mốc, mỗi việc ≤ 4h, commit nhỏ.
+2. Trước khi đóng băng: chạy quickstart (T051) trên laptop demo, khởi động lại máy chủ trước buổi demo.
+3. Sau 12/12: làm khối GĐ1 theo bốn tuần ở trên; S2 phải đóng băng trước khi ai chỉnh quy tắc cho Chung kết.
+4. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất (sau T052).
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Kiểm thử T009, T012, T018 khóa hành vi đã có nên xanh ngay; đó là ngoại lệ có chủ đích của quy tắc "đỏ trước".
+- `[P]` chỉ gắn cho một việc trong mỗi nhóm việc sửa cùng một tệp (mẫu: "[P] = khác tệp").
+- Chạy `python tools/check_specs.py --strict specs/004-replay-simulator` trước khi mở pull request.

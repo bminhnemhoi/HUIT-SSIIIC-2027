@@ -1,0 +1,135 @@
+# Nghiên cứu (Phase 0): F09 — Gộp trùng và gộp cụm sự vụ
+
+**Ngày**: 2026-12-10 | **Đối chiếu mã**: commit `f79e2cc` | **Plan**: [plan.md](./plan.md)
+
+Mỗi mục ghi quyết định, lý do và phương án bị loại. Số liệu về S1 lấy từ phiên đối chiếu độc lập ngày
+10/12/2026 (phát lại S1 bằng bộ quy tắc, không mô hình ngôn ngữ). S1 là tập phát triển, nhãn chưa có người rà.
+
+## Mức nền đã đo (trước khi sửa)
+
+| Chỉ số trên S1 | Giá trị | Nguồn |
+|---|---|---|
+| Precision gộp theo cặp | 0,958 | Phiên đối chiếu độc lập 10/12/2026, `cuunan-replay --json`, khóa `dedup_pairwise` |
+| Recall gộp theo cặp | 0,59 | Như trên |
+| F1 gộp theo cặp | 0,73 | Như trên |
+| Số tin, số sự vụ vàng, số cụm nhiều tin | 77, 52, 15 | `data/scenarios/S1-dong-dak-lak-2025-11/` |
+
+Lỗi gộp nhầm đã tái hiện: "Nhà ông T." với "Nhà anh K." cùng thôn Mỹ Xuân; hai tin ở thôn Phú Thứ và thôn
+Phước Mỹ, xã Hòa Thịnh. Precision cao trên S1 không loại trừ hai lỗi này, vì S1 có ít cặp "cùng thôn khác hộ".
+Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
+
+## R1 — Vùng biên và hành vi theo chế độ ở GĐ0
+
+- **Quyết định**: vùng biên gồm cặp có điểm trong [ngưỡng cờ, ngưỡng gộp), cặp đủ điểm gộp nhưng có mâu thuẫn
+  mềm, và cặp cùng số liên lạc nhưng khác hộ. Ở GĐ0, cặp vùng biên không bao giờ được gộp ở mọi chế độ; hai sự vụ
+  để riêng và gắn cờ hai chiều.
+- **Lý do**: danh mục F09 chỉ cho mô hình ngôn ngữ phân xử cặp biên và cấm gộp cặp biên ở OFFLINE. GĐ0 chưa có
+  bước phân xử, nên cùng một hành vi cho ba chế độ là đơn giản và an toàn nhất.
+- **Bị loại**: tự gộp cặp biên ở ONLINE bằng ngưỡng thấp hơn (trái ý danh mục, tăng gộp nhầm); bỏ hẳn vùng biên
+  (cán bộ trực không thấy cặp nghi trùng).
+
+## R2 — Luật mâu thuẫn khóa hộ
+
+- **Quyết định**:
+  - Thôn khác nhau là **chặn cứng** (không gộp, không gắn cờ). Hai khóa thôn được coi là cùng thôn khi khóa này
+    là tiền tố theo từ của khóa kia, vì tin không dấu "thon My Xuan, Hoa Thinh" sinh khóa "thon my xuan hoa"
+    còn tin có dấu sinh "thon my xuan". Thôn đánh số khác số ("thôn 3", "thôn 5") cũng là chặn cứng.
+  - Người được nêu khác nhau ("ông T.", "anh K.") khi không có khóa người chung là **mâu thuẫn mềm**: không tự
+    gộp, đưa về vùng biên với lý do nêu hai người.
+  - Tuổi, quan hệ, mốc gần nhà không phải mâu thuẫn (một hộ có nhiều người, nhiều mốc).
+- **Lý do**: người được nêu khác nhau có thể cùng hộ (vợ và chồng, bà và cháu), nên chặn cứng sẽ hạ recall; thôn
+  khác tên thì gần như chắc chắn là hai nơi.
+- **Bị loại**: so tập khóa thôn rời nhau (chặn nhầm hai cách viết của cùng thôn); chặn cứng khi khác người
+  (mất cặp vợ chồng cùng báo).
+
+## R3 — Luật cùng số liên lạc (issue #13 mục 6.2)
+
+- **Quyết định**: cùng số liên lạc không còn là điểm 1,0 vô điều kiện, và tự nó không phải lý do gộp.
+  - Có bằng chứng dương là cùng hộ hoặc gần nhau (chung ít nhất một khóa hộ mà không mâu thuẫn; hoặc hai tọa độ
+    chính xác trong bán kính): gộp, lý do "cùng số liên lạc" kèm khóa chung hoặc khoảng cách.
+  - Có mâu thuẫn (khác xã, khác thôn, khác người được nêu, tọa độ chính xác xa hơn bán kính), hoặc không mâu thuẫn
+    nhưng không có bằng chứng dương: không gộp, gắn cờ loại "cùng số liên lạc nhưng khác hộ".
+  - Tin cập nhật (không nêu khóa hộ nào, vị trí không mâu thuẫn: không có xã hoặc cùng xã): gộp khi số đó có đúng
+    một sự vụ còn mở; từ hai trở lên thì gắn cờ tới mọi ứng viên.
+  - Bước này đứng trước chặn cứng: cặp cùng số mà khác xã hoặc khác thôn vẫn được gắn cờ (AC-F09-11), không bị bỏ
+    qua như cặp khác số.
+- **Lý do**: tình nguyện viên và người thân dùng một số báo cho nhiều nhà; tin cập nhật ngắn của chính nạn nhân
+  vẫn phải vào đúng sự vụ.
+- **Bị loại**: bỏ hẳn tín hiệu cùng số (mất tin cập nhật không địa chỉ); giữ điểm 1,0 (gộp ba hộ của một tình
+  nguyện viên làm một); gộp mọi cặp cùng số "không mâu thuẫn" (bản nháp đầu): lỏng hơn issue #13 mục 6.2, vì tin
+  về hộ thứ hai chỉ nêu xã sẽ bị gộp vào hộ thứ nhất. Kiểm thử luồng AC-F01-14 của F01 đã dùng hai tin cùng số và
+  cùng thôn để vẫn gộp theo luật này.
+- **Chờ xác nhận**: cách hiểu này nằm trong câu hỏi cho trưởng nhóm (Q1).
+
+## R4 — Ngưỡng cờ ban đầu
+
+- **Quyết định**: `CUUNAN_DEDUP_FLAG_THRESHOLD=0.35`, đặt tay, ghi `[Mục tiêu]`. Chỉnh trên S1 sao cho số sự vụ
+  mang cờ ≤ 15% số sự vụ, để cờ không thành báo động thừa.
+- **Bị loại**: ngưỡng cờ bằng ngưỡng gộp trừ một khoảng cố định (khó giải thích hơn một số công khai).
+
+## R5 — Tách cụm: tính lại sự vụ gốc
+
+- **Quyết định**:
+  - Sự vụ gốc được dựng lại từ các tin còn lại: vị trí tốt nhất, số người lớn nhất, hợp nhóm dễ tổn thương và
+    loại nguy hiểm. Mức P1 không bị hạ (dựa vào hàm giữ sàn P1 khi xếp lại của F01, `specs/001-domain-state-machine/`
+    T022, T023; nếu bản sửa đó chưa vào thì lệnh tách không xếp lại sự vụ gốc).
+  - Sự vụ gốc đang `PROPOSED`, `ASSIGNED`, `EN_ROUTE`, `BLOCKED` hoặc `ESCALATED` giữ nguyên vị trí và đội, và
+    trả cảnh báo cho bàn trực.
+  - Sự vụ mới đi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED` (hoặc `NEED_INFO`), có mã phiếu mới, được xếp
+    mức, và người báo nhận tin "đã nhận yêu cầu".
+  - Hồ sơ so khớp của sự vụ gốc được dựng lại; cặp (gốc, mới) được ghi vào danh sách không gắn cờ lại.
+- **Bị loại**: chuyển cả tin sang một sự vụ đã có (người chọn sai thì khó gỡ); xóa bản ghi gộp cũ (trái nhật ký
+  chỉ ghi thêm).
+
+## R6 — Đóng sự vụ bị gộp tay (GĐ1)
+
+- **Quyết định đề xuất**: sự vụ bị gộp đi `TRIAGED → REVIEW → REJECTED` do chính người gộp, lý do "đã gộp vào
+  <mã phiếu giữ lại>". Tra cứu mã phiếu cũ trả trạng thái của sự vụ giữ lại. Nếu sự vụ bị gộp đang trong quá
+  trình điều động thì lệnh gộp bị từ chối.
+- **Lý do**: không cần thêm trạng thái mới vào máy 16 trạng thái; `REJECTED` mở lại được theo I6 nếu có tin mới.
+- **Bị loại**: thêm trạng thái `MERGED` (đổi máy trạng thái, việc của F01); xóa sự vụ (mất dấu vết).
+- **Chờ xác nhận**: chủ F01 (Q3).
+
+## R7 — So khớp theo nghĩa (GĐ1)
+
+- **Quyết định**: vector nhúng bge-m3 (MIT) tính cục bộ qua runtime mô hình đã có, lưu bộ đệm theo mã băm văn bản
+  đã che; độ giống chuỗi ký tự 3 ký tự tự viết làm tín hiệu phụ và làm đường lui khi tắt mô hình nhúng. Độ giống
+  theo nghĩa chỉ cộng điểm trong khối (cùng xã hoặc trong bán kính), không vượt qua chặn cứng.
+- **Bị loại**: thêm thư viện băm tập con (thêm phụ thuộc cho vài chục dòng mã); gọi dịch vụ nhúng đám mây (trái
+  AG6, AG7).
+
+## R8 — Phân xử cặp biên bằng mô hình ngôn ngữ (GĐ1)
+
+- **Quyết định**: `PairVerdict` có `same_household` (có, không, không chắc) và trích dẫn nguyên văn từ cả hai tin;
+  bộ kiểm trích dẫn so chuỗi đã chuẩn hóa. Chỉ chạy ở ONLINE và DEGRADED; mô hình cục bộ trước, mô hình đám mây
+  chỉ khi văn bản đã che và POL-003 cho phép. Kết luận "có" hợp lệ thì gộp với tác nhân `MODEL`; mọi trường hợp
+  khác giữ cờ. Có bộ ca promptfoo riêng.
+- **Bị loại**: để mô hình chấm điểm số (khó kiểm, dễ trôi); để mô hình gộp cả cặp bị chặn cứng.
+- **Chờ xác nhận**: mô hình được tự gộp hay chỉ gợi ý cho người (Q2).
+
+## R9 — Đo trên kịch bản giữ riêng (GĐ1)
+
+- **Quyết định**: S2 (Thái Nguyên, 10/2025, giọng Bắc) là kịch bản giữ riêng, không dùng để chỉnh luật. Hai người
+  gán nhãn cụm độc lập; báo hệ số đồng thuận. Báo cáo precision, recall, F1 theo cặp, tỉ lệ giảm hàng đợi, số cờ,
+  và so với hai cách làm cơ sở "không gộp" và "chỉ gộp khi trùng số".
+- **Bị loại**: đo trên S1 (đã dùng để chỉnh luật, nhãn chưa rà).
+
+## Câu hỏi chờ trưởng nhóm (mặc định nếu chưa có trả lời)
+
+- **Q1** Cách hiểu luật "chỉ tự gộp khi trùng số và cùng hộ hoặc vị trí gần" ở R3. Mặc định: làm theo R3 (cần
+  bằng chứng dương; ngoại lệ duy nhất là tin cập nhật khi số đó có đúng một sự vụ còn mở). Kiểm thử
+  `test_same_contact_always_merges` khẳng định điều ngược lại nên được thay (T012).
+- **Q2** Ở GĐ1, mô hình ngôn ngữ được tự gộp cặp biên không bị chặn cứng (như AC-F09-22), hay chỉ gợi ý để người
+  bấm gộp tay. Mặc định: làm theo AC-F09-22, chỉ ở ONLINE và DEGRADED, có công tắc cấu hình chuyển sang "chỉ
+  gợi ý" nếu số đo trên S2 cho thấy precision giảm.
+- **Q3** Cách đóng sự vụ bị gộp tay (R6), và spec nào cài lệnh tách, gộp tay: bản nháp F13 (User Story 8,
+  AC-F13-26, AC-F13-27) cũng mô tả hai lệnh này, với trường "đã gộp vào" và không chuyển trạng thái. Mặc định:
+  `REVIEW → REJECTED` do người; chờ chủ F01 và chủ F13 (T028). Phần "spec nào cài lệnh" đã chốt khi tích hợp ngày
+  10/12: lệnh tách và gộp tay chỉ cài ở F09, F13 nối và kiểm theo AC của mình.
+- **Q4** Gắn sự vụ với sổ trạng thái hộ (issue #13 mục 6.1, đang chờ quyết). Mặc định: không thuộc F09; khóa hộ
+  của F09 dùng lại được.
+- **Q5** Người gán nhãn cụm S2 và hạn. Đã chốt khi tích hợp ngày 10/12: nhãn cụm S2 do hai người gán của F04 làm cùng
+  nhãn mức khẩn (F04 T031, T032), người gán thứ hai không chỉnh luật; F09 chỉ gửi định dạng (T032). Hạn: trước 27/12/2026.
+- **Q6** Giữ lệnh tách trong GĐ0 khi Vai B và Vai D đã nhiều việc. Mặc định: giữ; là phần cắt đầu tiên nếu trễ.
+- **Q7** Khóa hộ đọc được trong nhật ký ở GĐ0 (vi phạm CC-08). Mặc định: chấp nhận vì dữ liệu tổng hợp, băm ở GĐ1;
+  Chờ Vai A duyệt; đề xuất duyệt chỉ cho GĐ0, kèm điều kiện ghi ở plan.md (Theo dõi độ phức tạp).

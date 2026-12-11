@@ -1,0 +1,142 @@
+# Nghiên cứu (Phase 0): F23 — Định tuyến tránh đa giác ngập
+
+**Ngày**: 2026-12-10 · **Đối chiếu mã**: commit `f79e2cc` · **Spec**: [spec.md](./spec.md)
+
+Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc. Mục nào ghi "cần kiểm ở T004" là điều chưa được
+xác nhận bằng chạy thử; không được trình bày như sự thật trước khi spike xong.
+
+## R1. Bộ định tuyến tránh đa giác
+
+- **Quyết định**: Valhalla (MIT) chạy như dịch vụ riêng trong `infra/` (profile `routing`), gọi qua HTTP bằng `httpx`
+  đã có. Yêu cầu `/route` mang `exclude_polygons` là lớp chặn đường của phiên bản đang áp dụng.
+- **Lý do**: ADR-0004 đã chọn cho GĐ1. `exclude_polygons` nhận đa giác tùy ý lúc gửi yêu cầu, nên lớp chặn đổi thì
+  không phải dựng lại đồ thị. Chạy cục bộ được, giấy phép dễ dãi, không nhúng vào mã `backend/`.
+- **Phương án đã cân nhắc**:
+  - OSRM: chỉ loại được lớp đường định nghĩa lúc tiền xử lý; muốn tránh đa giác mới phải dựng lại đồ thị (phút), không
+    hợp với vùng chặn do người vẽ. Issue #13 mục 9 ghi "Valhalla hoặc OSRM"; plan chọn Valhalla vì lý do này.
+  - GraphHopper (`areas` trong custom model, Apache-2.0): dự phòng nếu spike T004 cho thấy Valhalla không đáp ứng; thêm
+    một thành phần Java.
+  - openrouteservice (`avoid_polygons`): GPL-3.0, bị cấm (ADR-0007).
+  - Dịch vụ bản đồ trực tuyến trong nước (Goong, đang làm — nhánh feat/goong-geo): không có tham số tránh vùng (ADR-0009
+    trên nhánh đó ghi rõ), chỉ chạy ONLINE. Không dùng cho tránh ngập.
+
+## R2. Ma trận thời gian có tránh đa giác
+
+- **Quyết định**: thử `/sources_to_targets` với `exclude_polygons` ở spike T004. Nếu dịch vụ không áp dụng đa giác cho
+  ma trận, tính từng cặp bằng `/route` nhưng chỉ cho các ô bộ giải thực sự dùng (hàm `matrix_needs` của cổng ma trận,
+  đang làm — nhánh feat/goong-geo). Với S1: tối đa 3 đội đường bộ × khoảng 60 sự vụ, cộng sự vụ → sự vụ cho chuyến nối
+  tiếp, nên số lượt gọi cỡ vài nghìn; mỗi lượt cục bộ ≤ 2 giây [Mục tiêu], gọi song song có giới hạn.
+- **Lý do**: ADR-0004 ghi `exclude_polygons` "mới xác nhận qua mã nguồn, chưa đối chiếu tài liệu"; không được giả định
+  nó áp dụng cho ma trận. Cách tính từng cặp chậm hơn nhưng chắc đúng.
+- **Phương án đã cân nhắc**: dựng lại đồ thị mỗi khi lớp chặn đổi (chậm, mất vùng chặn do người vẽ); dùng ma trận
+  không tránh rồi phạt cặp có đường thẳng cắt vùng ngập (sai với đường vòng thật; chỉ dùng làm dự phòng, R6).
+- **Cần kiểm ở T004**: ma trận có tôn trọng `exclude_polygons` không; thời gian cho 3 × 60 ô.
+
+## R3. Sự vụ hoặc căn cứ nằm trong đa giác bị loại
+
+- **Quyết định**: không để bộ định tuyến tự xử lý. `geo/closures.py` tự tính **điểm tiếp cận**: giao điểm đầu tiên
+  của đoạn thẳng từ căn cứ đội tới sự vụ với biên đa giác chứa sự vụ, lùi ra ngoài 30 m [Mục tiêu]. Tuyến đường bộ đi
+  tới điểm đó; lệnh có `access_point_only = true`; thời gian chỉ tính chặng đường bộ. Căn cứ đội đường bộ nằm trong
+  đa giác thì mọi cặp của đội là "không tới được bằng đường bộ".
+- **Lý do**: hành vi bám đường của bộ định tuyến khi điểm nằm trong vùng bị loại chưa được xác nhận (có thể báo lỗi
+  không tìm thấy cạnh, có thể bám sang cạnh xa). Tự tính thì tất định và kiểm được. Với lớp tổng hợp của S1, 44/59 sự
+  vụ nằm trong vùng ngập, nên đây là đường đi chính.
+- **Phương án đã cân nhắc**: để bộ định tuyến bám cạnh gần nhất ngoài vùng (không kiểm được khoảng cách bám); tính
+  chặng trong vùng ngập như đi xe (sai, nguy hiểm).
+- **Cần kiểm ở T004**: phản hồi của dịch vụ khi điểm đầu hoặc cuối nằm trong `exclude_polygons`.
+
+## R4. `closures_snapshot` và phiên bản lớp chặn
+
+- **Quyết định**: `closures_snapshot = "<layer_id>@<content_hash[:12]>"` khi áp dụng; `content_hash = sha256` của JSON
+  chuẩn hóa (đa giác sắp theo `closure_id`, tọa độ làm tròn 6 chữ số, kèm `source` và `depth_class`). Khi không áp dụng:
+  chuỗi bắt đầu bằng `chưa áp dụng vùng ngập` rồi tới lý do (`chưa có bộ định tuyến`, `bộ định tuyến không trả lời`,
+  `lớp chặn rỗng`). Ghi chú nguồn thời gian nằm ở trường `travel_time_source` mà F14 thêm ở GĐ1 (data-model của F14
+  đã dành `closures_snapshot` cho phiên bản lớp ngập của F23). F23 không nối hai thứ vào một chuỗi; T015 chờ trường
+  của F14. Chuỗi `closures_text()` của nhánh feat/goong-geo (nối bằng ` · `) chỉ còn dùng khi `CUUNAN_ROUTER=none`.
+- **Lý do**: `FloodLayer.version` hiện là `f"{path.name}:{len(zones)}"` (`backend/src/cuunan/geo/coords.py:90`), nên
+  sửa một đỉnh mà giữ số đa giác thì phiên bản không đổi; trái AC-F23-02. Chú thích của trường
+  (`backend/src/cuunan/domain/models.py:266`) nói đây là "phiên bản lớp đường ngập đã dùng", nhưng mã hiện gán ghi chú
+  ma trận vào (`backend/src/cuunan/dispatch/solver.py:25,61,130,161`).
+- **Phương án đã cân nhắc**: thời điểm sửa đổi tệp (không tất định, đổi khi chép tệp); số thứ tự tăng dần (không chứng
+  minh được nội dung).
+
+## R5. Nơi lưu hình học tuyến
+
+- **Quyết định**: `Assignment.route_ref` là mã tham chiếu `route:<plan_id>:<incident_id>:<team_id>`. Hình học nằm
+  trong kho tuyến (`MemoryStore.routes`), phục vụ qua `GET /api/dispatch/{plan_id}/routes` cho vai trò bàn trực. Bản ghi
+  `PLAN:DE_XUAT` chỉ mang `route_ref` và `geometry_hash`.
+- **Lý do**: hiến pháp nguyên tắc VI cấm dữ liệu cá nhân thô trong nhật ký. Nhật ký hiện ghi nguyên lệnh
+  (`backend/src/cuunan/service/center.py:635`); nếu `route_ref` chứa hình học như chú thích ở
+  `backend/src/cuunan/domain/models.py:256` gợi ý, tọa độ người bị nạn sẽ vào nhật ký.
+- **Phương án đã cân nhắc**: nhét hình học vào `route_ref` (vi phạm nguyên tắc VI, làm phình nhật ký).
+
+## R6. Dự phòng bằng phép giao hình học
+
+- **Quyết định**: viết bằng thư viện chuẩn trong `geo/closures.py`: chiếu phẳng cục bộ (equirectangular quanh tâm
+  tỉnh), giao đoạn–đoạn cho mọi cạnh, điểm trong đa giác dùng lại `_in_polygon` của `geo/coords.py`, dung sai chạm mép
+  5 m [Mục tiêu]. Dùng ở hai chỗ: kiểm lại mọi tuyến bộ định tuyến trả về trước khi nhận (FR-001), và gắn cờ
+  `crosses_closure` cho đường thẳng khi bộ định tuyến vắng (FR-014).
+- **Lý do**: không thêm phụ thuộc (CC-09); ở quy mô tỉnh, sai số chiếu phẳng nhỏ hơn dung sai. Phép kiểm độc lập với
+  bộ định tuyến thì một lỗi của bộ định tuyến không lọt qua.
+- **Phương án đã cân nhắc**: shapely (BSD-3, được phép nhưng thêm phụ thuộc nhị phân cho một phép giao); PostGIS
+  `ST_Intersects` (chỉ có ở kho thí điểm, không có ở demo OFFLINE).
+
+## R7. Ca nô
+
+- **Quyết định**: GĐ1 dùng đường chim bay ở 12 km/h [Mục tiêu], không hệ số đường vòng, không gọi bộ định tuyến;
+  `route_source = mat_nuoc`; hình học là đoạn thẳng. Không dùng lưới ô lục giác ở GĐ1.
+- **Lý do**: AC-F23-03 cho phép đường chim bay. Lưới cần thêm thư viện và dữ liệu mặt nước; để GĐ2+.
+- **Phương án đã cân nhắc**: giữ hệ số 1,4 như hiện nay (`backend/src/cuunan/dispatch/solver.py:22-31`; hệ số này mô
+  phỏng đường vòng của đường bộ, không hợp cho mặt nước); lưới ô lục giác (thêm phụ thuộc).
+- **Chờ quyết**: bỏ hệ số 1,4 cho ca nô làm đổi số của bài hồi quy S1 trên nhánh feat/goong-geo
+  (`test_dispatch_baseline.py`). Cần chủ spec F14 đồng ý; nếu không, giữ 1,4 và ghi trong nhãn.
+
+## R8. Nguồn thời gian trực tuyến (đang làm — nhánh feat/goong-geo)
+
+- **Quyết định**: khi lớp chặn có đa giác giao vùng hoạt động, `GoongMatrix` không được chọn cho đội đường bộ; dùng
+  nguồn tránh ngập cục bộ, hoặc dự phòng R6 nếu nguồn đó vắng. Khi lớp chặn rỗng, nhánh tích hợp giữ cách làm của nó và
+  nhãn vẫn ghi "chưa tính vùng ngập".
+- **Lý do**: thời gian trực tuyến là thời gian đường bình thường, không biết vùng ngập (ADR-0009 trên nhánh đó). Dùng
+  nó khi đang có vùng ngập là trình bày sai.
+
+## R9. Phương pháp so sánh với luật "đội gần nhất"
+
+- **Quyết định**: trên mỗi kịch bản đường ngập mẫu, chạy hai phương án: (a) bộ giải với thời gian tránh ngập; (b) luật
+  "đội gần nhất còn chỗ" chọn đội theo đường chim bay (như `_solve_greedy` hiện nay). **Thời gian tiếp cận** của mỗi sự
+  vụ được phục vụ, ở cả hai phương án, đo trên tuyến tránh ngập của đúng đội được chọn, vì đó là thời gian đội thật sự
+  mất. Cặp không tới được tính riêng ("không tới được") và không bỏ khỏi báo cáo. Báo cáo: p95 trên sự vụ tới được,
+  số sự vụ không tới được, p95 khi coi sự vụ không tới được bằng trần 240 phút [Mục tiêu], khoảng tin cậy bootstrap 95%
+  nếu đủ ca.
+- **Lý do**: nếu đo phương án (b) bằng chính ước lượng đường chim bay của nó thì so sánh thiên lệch. Issue #13 mục 8:
+  số đo phải ghi rõ tập nào.
+- **Phương án đã cân nhắc**: so tổng thời gian (che mất đuôi phân phối); chỉ so ca tới được (giấu đúng lỗi mà F23 muốn
+  sửa).
+
+## R10. Dữ liệu đường và dựng đồ thị
+
+- **Quyết định**: bản trích Việt Nam của Geofabrik (dữ liệu OSM, ODbL 1.0), cắt theo khung của nền bản đồ
+  `108.6,12.6,109.5,13.8` (`web/scripts/fetch-tiles.mjs:32`), dựng ô định tuyến bằng công cụ dựng của Valhalla trong
+  container. Ô dựng xong để ở `infra/routing/tiles/` (bị `.gitignore` loại), chép sang USB cùng nền bản đồ. Ghi công
+  OSM trên bàn trực đã có (F12).
+- **Lý do**: chạy OFFLINE (AG7); cùng vùng với nền bản đồ.
+- **Cần kiểm ở T004**: bộ nhớ khi chạy, thời gian dựng, dung lượng ô [Mục tiêu: ≤ 1 GB RAM khi chạy].
+- **Lưu ý giấy phép**: ô định tuyến là cơ sở dữ liệu phái sinh của OSM; nếu phát hành công khai thì theo ODbL (ghi
+  công, chia sẻ tương tự). Không nằm trong `backend/` hay `web/`, nên không vướng chính sách mã (ADR-0007).
+
+## R11. Không giữ khóa kho khi gọi bộ định tuyến
+
+- **Quyết định**: theo mẫu `PrefetchedMatrix` (đang làm — nhánh feat/goong-geo): chụp đội, sự vụ và lớp chặn dưới
+  `store.lock`, gọi bộ định tuyến ngoài khóa, rồi giải và ghi dưới khóa. Nếu lớp chặn đổi giữa hai bước thì phương án
+  vẫn dùng phiên bản đã chụp và mang cờ "lớp chặn đã đổi" (FR-004).
+- **Lý do**: `propose_dispatch` hiện chạy luồng điều động trong `store.lock`
+  (`backend/src/cuunan/service/center.py:603`); giữ khóa trong lúc chờ mạng là lỗi đã biết (F03, F07).
+
+## R12. Phạm vi GĐ0
+
+- **Quyết định**: GĐ0 không làm tuyến; chỉ có T001 (khai báo AI cho bản nháp), T002 (kiểm thử khóa lời nói thật của
+  `closures_snapshot`, chạy được cả trên nhánh feat/goong-geo) và T003 (Vai A sửa lời trình bày).
+- **Lý do**: xem phần làm rõ thứ nhất của spec. Giờ công Vai D trước 16:00 11/12 dành cho nền bản đồ (F12), một trong
+  năm thứ không bao giờ cắt.
+
+Sau phase này không còn điểm cần làm rõ trong spec và plan; các điểm "cần kiểm ở T004" là việc đo, không phải câu
+hỏi phạm vi.
