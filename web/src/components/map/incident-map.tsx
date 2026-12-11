@@ -6,7 +6,8 @@ import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } fr
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
-import { DEFAULT_BOUNDS, DEFAULT_CENTER, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
+import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from "@/lib/config";
+import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
 import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
 import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
@@ -110,6 +111,7 @@ export function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     let cancelled = false;
     let map: MLMap | null = null;
+    let detachTestHook: () => void = () => {};
     (async () => {
       const [ml, pm, basemaps, { tiles, labels }] = await Promise.all([
         import("maplibre-gl"),
@@ -147,6 +149,7 @@ export function IncidentMap(props: IncidentMapProps) {
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
       mapRef.current = map;
+      detachTestHook = attachTestHook(window, E2E_MAP_KEY, map, E2E_HOOKS);
 
       map.on("error", (e) => {
         // Lỗi một ô bản đồ không được làm hỏng bàn trực; chỉ báo nhẹ.
@@ -333,6 +336,7 @@ export function IncidentMap(props: IncidentMapProps) {
     });
     return () => {
       cancelled = true;
+      detachTestHook();
       markerRef.current?.remove();
       markerRef.current = null;
       map?.remove();

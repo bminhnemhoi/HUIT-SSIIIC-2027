@@ -89,6 +89,10 @@ export interface IncidentLocation {
   uncertainty_m?: number | null;
   /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
   in_area?: boolean | null;
+  /** F08 T018: Plus Code của tọa độ, chỉ có khi tọa độ đến từ GPS, link bản đồ hay chính Plus Code. Backend cũ không gửi. */
+  plus_code?: string | null;
+  /** F08 T018: tọa độ đủ chính xác để chỉ đường (không phải tâm xã). Backend cũ không gửi. */
+  precise?: boolean | null;
 }
 
 /** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
@@ -142,6 +146,8 @@ export interface IncidentRequest {
   source: ResultSource;
   model_version: string;
   has_contact: boolean;
+  /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
+  text?: string | null;
 }
 
 export interface LedgerEntry {
@@ -166,6 +172,11 @@ export interface IncidentDetail extends IncidentView {
   override_reason: string | null;
   ledger: LedgerEntry[];
   pending_review: boolean;
+  /** Bằng chứng mà quyết định xếp mức trích trong lý do (F12 T026). Backend cũ không gửi; đọc qua lib/provenance.ts. */
+  evidence_ids?: string[];
+  /** Phiên bản bộ luật và mô hình của quyết định (F12 T026). Backend cũ không gửi. */
+  ruleset_version?: string | null;
+  model_version?: string | null;
 }
 
 export interface Team {
@@ -186,7 +197,14 @@ export interface Assignment {
   mode: TeamMode;
   eta_minutes: number;
   route_ref: string | null;
+  /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
+  people_total?: number | null;
+  /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
+  capacity_warning?: string | null;
 }
+
+/** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
+export type UnassignedReason = "THIEU_DOI" | "NGOAI_DIA_BAN" | "NGOAI_TAM_VOI" | "THIEU_KY_NANG";
 
 export interface DispatchPlan {
   plan_id: string;
@@ -196,6 +214,8 @@ export interface DispatchPlan {
   closures_snapshot: string;
   assignments: Assignment[];
   unassigned: string[];
+  /** Lý do cho từng sự vụ trong `unassigned`, cùng tập khóa (F14 T013, GĐ0). Backend cũ không gửi. */
+  unassigned_reasons?: Record<string, UnassignedReason>;
   /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
   held_for_review?: string[];
   /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
@@ -244,6 +264,8 @@ export interface ReplayStatus {
   scenario_time: string | null;
   errors: string[];
   available?: string[];
+  /** F04 T014: đã nhận lệnh dừng nhưng luồng phát còn xử lý nốt một tin. Backend cũ không gửi. */
+  stopping?: boolean;
 }
 
 export interface SitrepNumbers {

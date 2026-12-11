@@ -6,6 +6,13 @@ export const PRODUCT_NAME = resolveProductName(process.env.NEXT_PUBLIC_TEN_SAN_P
 /** Địa chỉ API FastAPI. Mặc định là máy cục bộ để demo chạy không cần Internet. */
 export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
+/**
+ * Bật móc cho kiểm thử trình duyệt (F12 T002). Chỉ đúng khi build hoặc chạy dev với `NEXT_PUBLIC_E2E=1`;
+ * bản demo và bản chạy thật không đặt biến này nên không có móc nào. Next.js thay biến lúc build,
+ * nên phải viết đúng nguyên văn `process.env.NEXT_PUBLIC_E2E`.
+ */
+export const E2E_HOOKS = process.env.NEXT_PUBLIC_E2E === "1";
+
 /** Nền bản đồ ngoại tuyến (Protomaps PMTiles), phục vụ từ web/public. */
 export const TILES_URL = "/tiles/vn-dak-lak.pmtiles";
 /** Phông glyph và sprite cho nhãn bản đồ (tùy chọn, xem scripts/fetch-tiles.mjs --assets). */

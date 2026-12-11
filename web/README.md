@@ -49,6 +49,7 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE` | `http://127.0.0.1:8000` | Địa chỉ API mà **trình duyệt** gọi tới. Được nhúng vào mã lúc build. |
+| `NEXT_PUBLIC_E2E` | tắt | Đặt `1` để bản đồ gắn móc kiểm thử `window.__cuunanMap` cho Playwright (F12 T002). Không đặt cho bản demo hay bản thật. `playwright.config.ts` đã đặt sẵn cho máy chủ dev của nó. |
 | `NEXT_PUBLIC_TEN_SAN_PHAM` | `[Tên dự án]` | Tên sản phẩm trên thanh tiêu đề, cổng người dân và tiêu đề tab. Được nhúng vào mã lúc build; tối đa 40 ký tự. Mã nguồn giữ chỗ giữ tên, máy demo đặt tên khi build, ví dụ `NEXT_PUBLIC_TEN_SAN_PHAM="Tên" pnpm build`. |
 
 Đặt trong `web/.env.local` (không commit) hoặc biến môi trường của shell trước khi `pnpm dev`/`pnpm build`.

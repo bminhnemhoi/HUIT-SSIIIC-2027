@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
+import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Kbd } from "./queue";
@@ -64,10 +65,27 @@ function Submit({ pending, children, disabled }: { pending: boolean; children: R
 
 export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: PinControl }) {
   const noLoc = detail.location.lat == null || detail.location.resolution === "khong_ro";
-  const [tab, setTab] = useState<string>(detail.pending_review ? "duyet" : noLoc ? "ghim" : "goi-lai");
+  const [tab, setTab] = useState<ActionTab>(detail.pending_review ? "duyet" : noLoc ? "ghim" : "goi-lai");
   const pinning = pin.active || pin.pending != null;
-  const current = pinning ? "ghim" : tab;
   const identity = useIdentity();
+  // F13 T013, ma trận F26: bốn thao tác (Duyệt, Gọi lại, Ghim vị trí, Đổi mức) chỉ dành cho cán bộ trực xã và người
+  // chỉ huy, đúng với máy chủ (vai khác nhận 403); vai khác chỉ xem.
+  const mayDecide = canDecidePriority(identity.role);
+  const showReview = detail.pending_review && mayDecide;
+  const current = pinning
+    ? "ghim"
+    : visibleTab(tab, { role: identity.role, pendingReview: detail.pending_review, noLocation: noLoc });
+
+  if (!mayDecide || current === null) {
+    return (
+      <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+        <p className="text-sm text-ink-soft">
+          Vai trò {roleLabel(identity.role)} chỉ xem sự vụ. Duyệt, gọi lại, ghim vị trí và đổi mức dành cho cán bộ trực xã
+          và người chỉ huy.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
@@ -75,12 +93,12 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
         value={current}
         onValueChange={(v) => {
           if (v !== "ghim" && pinning) pin.cancel();
-          setTab(v);
+          setTab(v as ActionTab);
         }}
       >
         <div className="flex items-center justify-between gap-2">
           <TabsList className="h-8 bg-secondary">
-            {detail.pending_review && (
+            {showReview && (
               <TabsTrigger value="duyet" className="text-[0.8125rem] data-[state=active]:text-review-ink">
                 Duyệt
               </TabsTrigger>
@@ -99,7 +117,7 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
             với vai trò {roleLabel(identity.role)}
           </span>
         </div>
-        {detail.pending_review && (
+        {showReview && (
           <TabsContent value="duyet" className="pt-2.5">
             <ReviewForm detail={detail} />
           </TabsContent>
@@ -289,6 +307,7 @@ function PriorityForm({ detail }: { detail: IncidentDetail }) {
           <Textarea
             id="pr-reason"
             value={reason}
+            aria-describedby="pr-reason-hint"
             required
             minLength={3}
             maxLength={500}
@@ -296,6 +315,9 @@ function PriorityForm({ detail }: { detail: IncidentDetail }) {
             onChange={(e) => setReason(e.target.value)}
             className="min-h-8 text-[0.8125rem]"
           />
+          <p id="pr-reason-hint" className="text-xs text-ink-soft">
+            {REASON_PII_HINT}
+          </p>
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
@@ -378,6 +400,7 @@ function ReviewForm({ detail }: { detail: IncidentDetail }) {
           <Textarea
             id="rv-reason"
             value={reason}
+            aria-describedby="rv-reason-hint"
             required
             minLength={3}
             maxLength={500}
@@ -385,6 +408,9 @@ function ReviewForm({ detail }: { detail: IncidentDetail }) {
             onChange={(e) => setReason(e.target.value)}
             className="min-h-8 text-[0.8125rem]"
           />
+          <p id="rv-reason-hint" className="text-xs text-ink-soft">
+            {REASON_PII_HINT}
+          </p>
         </div>
       </div>
       <div className="flex justify-end">
