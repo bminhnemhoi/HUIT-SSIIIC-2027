@@ -52,7 +52,8 @@ def test_ticket_lookup_has_no_personal_data(client):
     body = r.json()
     assert set(body) == {"ticket_code", "status_vi", "updated_at"}
     text = r.text
-    for secret in (PHONE, "000123", "Mỹ Xuân", "Hòa Thịnh", "85 tuổi", "lat", "lon", "location"):
+    for secret in (PHONE, "Mỹ Xuân", "Hòa Thịnh", "85 tuổi"):
+        assert secret in MSG_A, f"{secret!r} phải có trong tin gửi, nếu không kiểm tra này vô nghĩa"
         assert secret not in text, secret
 
 
@@ -62,6 +63,7 @@ def test_unknown_ticket_code_is_404_and_leaks_nothing(client):
     r = client.get("/api/tickets/ZZZ999")
     assert r.status_code == 404
     for secret in (PHONE, "Mỹ Xuân", "Hòa Thịnh", "85 tuổi"):
+        assert secret in MSG_A
         assert secret not in r.text
 
 

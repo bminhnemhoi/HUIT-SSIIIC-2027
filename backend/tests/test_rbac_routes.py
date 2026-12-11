@@ -29,15 +29,17 @@ def _routes() -> dict[tuple[str, str], APIRoute]:
 
 
 def _guards(route: APIRoute) -> bool:
-    """Điểm có phụ thuộc `require(op)` (hàm trong ngoặc của `require`, tên đủ bắt đầu bằng `require`)."""
+    """Điểm có phụ thuộc `require(op)`: hàm con do `require` trả về (tên đủ `require.<locals>...`).
+
+    Chỉ xét các phụ thuộc, không xét chính hàm xử lý, nên một hàm xử lý tên `require_*` không được tính là đã gắn.
+    """
 
     def walk(dep) -> bool:
-        call = dep.call
-        if getattr(call, "__qualname__", "").startswith("require"):
+        if getattr(dep.call, "__qualname__", "").startswith("require.<locals>."):
             return True
         return any(walk(d) for d in dep.dependencies)
 
-    return walk(route.dependant)
+    return any(walk(d) for d in route.dependant.dependencies)
 
 
 def test_public_routes_exist_in_the_app():
@@ -50,7 +52,9 @@ def test_app_has_the_routes_this_audit_expects():
     assert len(_routes()) >= 25
 
 
-@pytest.mark.xfail(strict=True, reason="chờ F26 T003 và T009: gắn require(op) vào mọi điểm đọc")
+@pytest.mark.xfail(
+    strict=True, reason="chờ F26 T003 và T009: gắn require(op) vào mọi điểm đọc", raises=AssertionError
+)
 def test_every_route_is_public_or_guarded():
     unguarded = sorted(
         f"{m} {p}" for (m, p), r in _routes().items() if (m, p) not in PUBLIC_NOW | EXEMPT and not _guards(r)

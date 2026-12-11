@@ -261,7 +261,7 @@ def test_review_by_team_lead_keeps_the_incident_in_the_queue(center, team_lead):
 # ---- Từng ô của bảng quyền theo spec (F26 T002) ------------------------------------------------------------------
 # Bảng ở `specs/026-auth-rbac/data-model.md` mục 1: thao tác sang tập vai. Phạm vi (xã, đội) là việc của GĐ1 (T016) nên
 # chưa kiểm ở đây. Thao tác nào chưa có trong `PERMISSIONS` (F26 T003 sẽ thêm) thì ô tương ứng là xfail strict: khi T003
-# thêm thao tác, ô XPASS làm bộ kiểm đỏ để nhắc gỡ mã thao tác khỏi `NOT_YET`.
+# thêm thao tác thì `NOT_YET` tự thu nhỏ và ô đó thành kiểm thử thường, được chấm theo đúng bảng vai của spec (sai vai thì đỏ).
 _ALL = {Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG, Role.QUAN_TRI}
 _DESK = {Role.TRUC_XA, Role.CHI_HUY}
 SPEC_MATRIX: dict[str, set[Role]] = {
