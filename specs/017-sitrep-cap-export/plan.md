@@ -92,7 +92,7 @@ bản xuất ra ngoài không chứa họ tên, số điện thoại, nguyên v�
 
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
-| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Xuất ra ngoài cần chỉ huy: GĐ0 `backend/tests/test_api.py::test_cap_export_requires_commander` (F18-T022); GĐ1 duyệt một bản cụ thể `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` (T008) |
+| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Xuất ra ngoài cần chỉ huy: GĐ0 `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (F18-T022); GĐ1 duyệt một bản cụ thể `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` (T008) |
 | CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | `SitRep`, `CAPAlert`, `ReportApproval` strict, validator ở data-model.md mục 1 đến 3: `backend/tests/test_report_contracts.py` (T003) |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | KHÔNG ÁP DỤNG | F17 không đổi trạng thái sự vụ; trạng thái của bản báo cáo không thuộc máy trạng thái sự vụ |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | Số do kho đếm: `backend/tests/test_sitrep_numbers.py::test_every_number_matches_store` (T001); mô hình chỉ viết lại câu chữ, lệch số bị loại: `backend/tests/test_sitrep_rewrite.py::test_wrong_number_rejected` (T025) |

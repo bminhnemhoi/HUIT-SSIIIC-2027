@@ -68,11 +68,11 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 
 ### Cài đặt
 
-- [ ] T010 [US2] [GĐ0] [Vai E] [~0.5h] Sau khi F18-T024 gộp, chạy kiểm thử của F18-T022 và ghi bằng chứng AC-F17-03, AC-F17-07, AC-F17-08 vào mục Hiện trạng — specs/017-sitrep-cap-export/spec.md — DoD: ba dòng trỏ tới test_cap_export_requires_commander xanh
+- [ ] T010 [US2] [GĐ0] [Vai E] [~0.5h] Sau khi F18-T024 gộp, chạy kiểm thử của F18-T022 và ghi bằng chứng AC-F17-03, AC-F17-07, AC-F17-08 vào mục Hiện trạng — specs/017-sitrep-cap-export/spec.md — DoD: ba dòng trỏ tới test_cap_export_is_for_the_commander_only xanh
 - [ ] T011 [US2] [GĐ1] [Vai B] [~1.5h] Thêm phụ thuộc kiểm thử `xmlschema` (MIT) và chép lược đồ CAP 1.2 của OASIS kèm thông báo bản quyền vào dữ liệu kiểm thử, kiểm hoàn toàn ngoại tuyến — backend/pyproject.toml — DoD: T007 xanh; test_check_licenses.py xanh; bảng CC-09 của plan.md có dòng này
 - [ ] T012 [US2] [GĐ1] [Vai B] [~3h] Dịch vụ báo cáo: tạo nháp (ảnh chụp bảng số, văn, neo), duyệt một bản cụ thể bằng dấu vết nội dung, xuất đúng ảnh chụp đã duyệt; ghi REPORT:NHAP, REPORT:DUYET, REPORT:SITREP, REPORT:XUAT_CAP — backend/src/cuunan/reports/service.py — DoD: T008 xanh
 - [ ] T013 [US2] [GĐ1] [Vai B] [~1h] Mở rộng POL-006: xuất ra ngoài (mọi `audience` khác `noi_bo`, không so bằng `ben_ngoai`) cần `approval_id` và dấu vết khớp bản đã duyệt, thiếu thì HOI_NGUOI; phối hợp chủ spec F18 vì luật thuộc F18 — backend/src/cuunan/policy/rules/pol_006_report_release.py — DoD: test_pol_006_report_release.py thêm ca thiếu duyệt và ca lệch dấu vết; POLICY_VERSION nâng; chủ spec F18 đồng ý trên PR
-- [ ] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; test_cap_export_requires_commander của F18-T022 sửa để chỉ huy duyệt một bản trước khi tải, cùng thay đổi với T013
+- [ ] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; test_cap_export_is_for_the_commander_only của F18-T022 sửa để chỉ huy duyệt một bản trước khi tải, cùng thay đổi với T013
 - [ ] T015 [US2] [GĐ1] [Vai B] [~1.5h] Vòng đời `msgType` và `references`, khóa cấu hình `cap_sender`, `cap_identifier_prefix`, chặn `Actual` khi dữ liệu tổng hợp hoặc đang phát lại — backend/src/cuunan/reports/cap.py — DoD: T009 xanh
 - [ ] T016 [US2] [GĐ1] [Vai D] [~2h] Màn báo cáo ghi "nháp nội bộ" hoặc "đã duyệt", nhãn chế độ, nút duyệt cho chỉ huy, nút xuất bản đã duyệt, thông báo tiếng Việt khi bị chặn — web/src/components/console/reports-view.tsx — DoD: kiểm thử trình duyệt ở T029 xanh
 
@@ -212,7 +212,7 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 |---|---|---|
 | AC-F17-01 | `backend/tests/test_sitrep_numbers.py::test_every_number_matches_store`; `backend/tests/test_sitrep_numbers.py::test_p1_unassigned_includes_escalated` | T001, T002, T005 |
 | AC-F17-02 | `backend/tests/test_cap_structure.py::test_cap_required_elements_in_order`; `backend/tests/test_cap_schema.py::test_every_s1_cap_valid_against_oasis_xsd` | T006, T007, T011, T021 |
-| AC-F17-03 | `backend/tests/test_api.py::test_cap_export_requires_commander` (F18-T022); `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` | T010, T008, T012, T013 |
+| AC-F17-03 | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (F18-T022); `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` | T010, T008, T012, T013 |
 | AC-F17-04 | `backend/tests/test_sitrep_numbers.py::test_empty_store_numbers_zero`; `backend/tests/test_sitrep_numbers.py::test_empty_store_text_complete` | T001, T002, T005 |
 | AC-F17-05 | `backend/tests/test_sitrep_numbers.py::test_numbers_at_creation_time` | T001 |
 | AC-F17-06 | `backend/tests/test_sitrep_rewrite.py::test_rewrite_labelled` | T025, T026 |

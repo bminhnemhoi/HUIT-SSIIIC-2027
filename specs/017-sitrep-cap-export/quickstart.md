@@ -12,7 +12,7 @@ uv run pytest -q tests/test_api.py::test_reports_and_ledger tests/policy/test_po
 ```
 
 Mong đợi: tất cả xanh, trừ `test_cap_radius_from_location_uncertainty` chỉ xanh sau T020 (cần F08-T016). Sau khi F18-T024
-gộp, chạy thêm `uv run pytest -q tests/test_api.py::test_cap_export_requires_commander` cho AC-F17-03, AC-F17-07,
+gộp, chạy thêm `uv run pytest -q tests/test_api.py::test_cap_export_is_for_the_commander_only` cho AC-F17-03, AC-F17-07,
 AC-F17-08 (T010).
 
 ### Bước 2 — Màn báo cáo, rút mạng
@@ -72,3 +72,23 @@ uv run pytest -q tests/test_sitrep_rewrite.py tests/test_sitrep_template.py
 ```bash
 cd web && pnpm exec playwright test e2e/reports.spec.ts
 ```
+
+## Lần chạy
+
+### 11/12/2026, OFFLINE, nhánh `feat/f01-regression-locks` ở `953cf1d` (PR #91), không LLM
+
+Chạy các bước backend; API ở cổng 8765 với thư mục trạng thái tạm, tắt ngay sau đó.
+
+| Bước | Kết quả |
+|---|---|
+| 1 | `test_sitrep_numbers.py`, `test_cap_structure.py`, `test_report_privacy.py`: 12 đạt. `test_api.py::test_reports_and_ledger`, `policy/test_pol_006_report_release.py`, `test_api.py::test_cap_export_is_for_the_commander_only`: 12 đạt |
+| 2 | Chỉ chạy mục 5 (không có giao diện): `/api/ledger/verify` trả `valid: true`. Mục 1 đến 4 cần màn Báo cáo, chưa chạy |
+| 3 | Pytest: 31 đạt. Qua API: tin thử vào P1; nháp do trực xã lập; xuất `ben_ngoai` trước khi duyệt trả 403 với cả trực xã và chỉ huy; trực xã bấm duyệt trả 403; chỉ huy duyệt trả 200; bản CAP tải về có `Exercise`, `Alert`, `Restricted`, `vi-VN`, không có số điện thoại hay "ông bà" của tin. Gửi thêm một tin rồi xuất lại bản đã duyệt: tệp giống hệt từng byte; nháp mới có dấu vết khác |
+| 4 | `test_cap_schema.py` (lược đồ OASIS, T007 và T011), `test_cap_lifecycle.py`, `test_cap_structure.py`: 19 đạt |
+| 5 | Pytest: 5 đạt. `anchor-check` của bản đã duyệt trả `result: ok`, neo `#7` |
+| 6 | `test_sitrep_rewrite.py`, `test_sitrep_template.py`: 22 đạt |
+| 7 | Chưa chạy: `web/e2e/reports.spec.ts` chưa có (T029) |
+
+Kết luận: bước 3 đến 6 đạt; bước 1 đạt; bước 2 và 7 còn phần giao diện, nên T031 và T032 chưa đánh dấu xong.
+Lần chạy này cũng phát hiện tên kiểm thử của AC-F17-03 ghi sai ở plan.md, quickstart.md và tasks.md
+(`test_cap_export_requires_commander` chưa từng có trong mã); đã sửa thành `test_cap_export_is_for_the_commander_only`.
