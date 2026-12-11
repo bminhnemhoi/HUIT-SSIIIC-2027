@@ -101,3 +101,10 @@ def twelve_p1_store() -> tuple[list[Incident], list[Team]]:
     ]
     teams = [team(f"doi-{k}", busy=k < 4) for k in range(6)]
     return incs, teams
+
+
+def signed_cap(center, commander) -> str:
+    """F17 T014: CAP ra ngoài chỉ từ bản đã duyệt. Lập nháp, chỉ huy duyệt đúng dấu vết, rồi tải bản ra ngoài."""
+    report = center.create_report(commander)
+    center.approve_report(report.report_id, report.fingerprint, commander)
+    return center.export_report(report.report_id, "cap", "cap_tren", commander)[1]

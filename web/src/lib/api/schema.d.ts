@@ -524,7 +524,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sitrep */
+        /**
+         * Sitrep
+         * @description Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts.
+         */
         get: operations["sitrep_api_reports_sitrep_get"];
         put?: never;
         post?: never;
@@ -567,6 +570,83 @@ export interface paths {
          * @description Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``.
          */
         get: operations["cap_legacy_api_reports_cap_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Report
+         * @description Lập bản nháp từ kho lúc gọi: bảng số, văn, neo nhật ký và CAP, kèm dấu vết nội dung.
+         */
+        post: operations["create_report_api_reports_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Report
+         * @description Chỉ huy duyệt đúng bản đang thấy; lệch dấu vết hoặc đã duyệt thì 409 kèm thông báo tiếng Việt.
+         */
+        post: operations["approve_report_api_reports__report_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report
+         * @description Ra ngoài (mọi audience khác ``noi_bo``) chỉ với bản đã duyệt: trả đúng ảnh chụp đã duyệt (POL-006).
+         */
+        get: operations["export_report_api_reports__report_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -686,6 +766,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CAPAlert
+         * @description Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5).
+         */
+        CAPAlert: {
+            /** Identifier */
+            identifier: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Sent
+             * Format: date-time
+             */
+            sent: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Actual" | "Exercise" | "Test";
+            /**
+             * Msg Type
+             * @enum {string}
+             */
+            msg_type: "Alert" | "Update";
+            /** References */
+            references?: string[];
+            /** Area Count */
+            area_count: number;
+            /** Xml */
+            xml: string;
+        };
         /** CallbackIn */
         CallbackIn: {
             result: components["schemas"]["CallbackResult"];
@@ -709,6 +820,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LedgerAnchorRef
+         * @description Neo của F02 in trên báo cáo: số thứ tự và băm của bản ghi cuối lúc lập.
+         */
+        LedgerAnchorRef: {
+            /** Seq */
+            seq: number;
+            /** Hash */
+            hash: string;
         };
         /** LocationIn */
         LocationIn: {
@@ -807,6 +928,33 @@ export interface components {
             /** Limit */
             limit?: number | null;
         };
+        /**
+         * ReportApproval
+         * @description Lần người chỉ huy duyệt đúng một bản báo cáo, xác định bằng dấu vết nội dung (data-model mục 3).
+         */
+        ReportApproval: {
+            /** Approval Id */
+            approval_id: string;
+            /** Report Id */
+            report_id: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Approver Id */
+            approver_id: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+        };
+        /**
+         * ReportApproveIn
+         * @description Duyệt một bản báo cáo (F17 contracts/report-api.md mục 3): dấu vết nội dung người duyệt đang thấy.
+         */
+        ReportApproveIn: {
+            /** Fingerprint */
+            fingerprint: string;
+        };
         /** ReviewDecision */
         ReviewDecision: {
             /**
@@ -823,6 +971,104 @@ export interface components {
          * @enum {string}
          */
         SenderKind: "nan_nhan" | "nguoi_than" | "tinh_nguyen" | "khong_ro";
+        /**
+         * SitRep
+         * @description Một bản báo cáo nhanh (data-model mục 2). Không sửa được sau khi tạo; số liệu mới thì tạo nháp mới.
+         */
+        SitRep: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            numbers: components["schemas"]["SitRepNumbers"];
+            /** Text Vi */
+            text_vi: string;
+            /**
+             * Text Source
+             * @enum {string}
+             */
+            text_source: "mau" | "mo_hinh";
+            /** Template Id */
+            template_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ONLINE" | "DEGRADED" | "OFFLINE";
+            /** Scenario Source */
+            scenario_source?: string | null;
+            ledger_anchor?: components["schemas"]["LedgerAnchorRef"] | null;
+            /** Anchor Taken At */
+            anchor_taken_at?: string | null;
+            cap: components["schemas"]["CAPAlert"];
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Status
+             * @default nhap
+             * @enum {string}
+             */
+            status: "nhap" | "da_duyet";
+            approval?: components["schemas"]["ReportApproval"] | null;
+        };
+        /**
+         * SitRepNumbers
+         * @description Bảng số của báo cáo nhanh (data-model mục 1): đúng các khóa mà ``sitrep_numbers`` trả, đếm từ kho.
+         */
+        SitRepNumbers: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Incidents Total */
+            incidents_total: number;
+            /** Incidents Open */
+            incidents_open: number;
+            /** Resolved */
+            resolved: number;
+            /** Rejected */
+            rejected: number;
+            /** Reports Total */
+            reports_total: number;
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /** By State */
+            by_state: {
+                [key: string]: number;
+            };
+            /** By Commune */
+            by_commune: {
+                [key: string]: number;
+            };
+            /** People Waiting Known */
+            people_waiting_known: number;
+            /** Vulnerable */
+            vulnerable: {
+                [key: string]: number;
+            };
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Escalated */
+            p1_escalated: number;
+            /** Oldest P1 Wait Min */
+            oldest_p1_wait_min: number;
+            /** Need Location */
+            need_location: number;
+            /** Escalated */
+            escalated: number;
+            /** Teams Total */
+            teams_total: number;
+            /** Teams Busy */
+            teams_busy: number;
+        };
         /** TeamUpdateIn */
         TeamUpdateIn: {
             /** Incident Id */
@@ -1842,6 +2088,147 @@ export interface operations {
                 "x-actor-role"?: string | null;
             };
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_api_reports_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitRep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitRep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_report_api_reports__report_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportApproval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_api_reports__report_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "sitrep" | "cap";
+                audience?: string;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

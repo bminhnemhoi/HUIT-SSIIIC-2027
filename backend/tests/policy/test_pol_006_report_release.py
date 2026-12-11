@@ -60,7 +60,7 @@ def test_external_report_without_approval_asks_human():
 def test_external_report_fingerprint_mismatch_asks_human():
     stale = evaluate(_a("cap_tren", *CHI_HUY, fingerprint="b" * 64))
     assert stale.verdict == Verdict.HOI_NGUOI
-    assert "dấu vết" in stale.reason_vi
+    assert "dấu vết" in stale.reason_vi.lower()
     other = evaluate(_a("cap_tren", *CHI_HUY, approval_id="ap-2"))
     assert other.verdict == Verdict.HOI_NGUOI
 

@@ -42,6 +42,14 @@ class MessageOut(BaseModel):
     merged: bool
 
 
+class ReportApproveIn(BaseModel):
+    """Duyệt một bản báo cáo (F17 contracts/report-api.md mục 3): dấu vết nội dung người duyệt đang thấy."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class PendingDecisionIn(BaseModel):
     """Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3)."""
 

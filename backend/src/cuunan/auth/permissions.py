@@ -58,6 +58,11 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
         # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
         Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
+        # Báo cáo nhanh (F17 T033, contracts/report-api.md): bàn trực và quản trị lập, xem, tải bản nội bộ; chỉ chỉ huy
+        # duyệt. Tải ra ngoài còn qua POL-006: chỉ chỉ huy, và chỉ bản đã duyệt khớp dấu vết.
+        Permission("report.draft", (*_DESK, Role.QUAN_TRI), "lập báo cáo nhanh", "F17"),
+        Permission("report.view", (*_DESK, Role.QUAN_TRI), "xem và tải báo cáo nhanh", "F17"),
+        Permission("report.approve", (Role.CHI_HUY,), "duyệt báo cáo gửi ra ngoài", "F17"),
     )
 }
 

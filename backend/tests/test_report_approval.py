@@ -181,7 +181,7 @@ def test_queued_export_signs_a_report(center, operator, commander):
     assert report.status == "da_duyet"
     assert report.approval is not None
     assert report.approval.approver_id == commander.actor_id
-    _media, body = center.pending_result(action_id, operator)
+    _media, body = center.pending_result(action_id)
     assert body == report.cap.xml
 
 
@@ -239,3 +239,17 @@ def client(settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as c:
         yield c
+
+
+def test_replayed_data_is_labelled_in_drafts_and_preview(client):
+    """F04, R9: dữ liệu nạp từ kịch bản mang nhãn nguồn trong bản xem và bản nháp, tới khi làm mới dữ liệu demo."""
+    from cuunan.api import main as api
+    from tests.test_api import TRUC
+
+    center = api.app.state.center
+    center.mark_replay("S1-dong-dak-lak-2025-11", running=False)
+    label = "Nguồn: kịch bản tổng hợp S1-dong-dak-lak-2025-11"
+    assert label in client.get("/api/reports/sitrep").json()["text_vi"]
+    draft = client.post("/api/reports/drafts", headers=TRUC).json()
+    assert draft["scenario_source"] == "S1-dong-dak-lak-2025-11"
+    assert label in draft["text_vi"]

@@ -16,13 +16,14 @@ from pydantic import ValidationError
 from cuunan.config import Settings
 from cuunan.domain.enums import Channel
 from cuunan.reports import CAP_NS
+from tests.report_data import signed_cap
 from tests.test_center_flow import MSG_A
 
 Q = f"{{{CAP_NS}}}"
 
 
 def _export(center, actor) -> ET.Element:
-    return ET.fromstring(center.export_cap(actor))
+    return ET.fromstring(signed_cap(center, actor))
 
 
 def _ref(alert: ET.Element) -> str:
@@ -95,18 +96,23 @@ def test_actual_only_when_real_and_approved(configured, synthetic, replaying, ap
     assert (reason is None) == (status == configured)  # hạ xuống Exercise thì phải nói vì sao
 
 
-def test_actual_config_still_exercise_without_approved_report(settings, clock, commander):
-    """Cấu hình Actual, dữ liệu khai báo thật, nhưng xuất thẳng chưa qua bản đã duyệt: vẫn Exercise, nhật ký ghi lý do."""
+def test_actual_only_through_an_approved_report(settings, clock, commander):
+    """Cấu hình Actual, dữ liệu khai báo thật, không phát lại: chưa có bản đã duyệt thì không có tệp nào ra ngoài (403
+    của POL-006); qua bản đã duyệt thì đủ bốn điều kiện và bản CAP mang Actual, không có lý do hạ mức."""
+    from cuunan.policy.engine import PolicyViolationError
     from cuunan.service import CommandCenter
 
     real = settings.model_copy(
         update={"cap_status": "Actual", "cap_sender": "ban-chi-huy.xa-hoa-thinh", "data_synthetic": False}
     )
     center = CommandCenter(real, use_configured_client=False, clock=clock)
-    assert _export(center, commander).findtext(f"{Q}status") == "Exercise"
+    with pytest.raises(PolicyViolationError):
+        center.export_cap(commander)
+    assert "REPORT:XUAT_CAP" not in [e.action for e in center.ledger]
+    assert _export(center, commander).findtext(f"{Q}status") == "Actual"
     entry = next(e for e in center.ledger if e.action == "REPORT:XUAT_CAP")
-    assert entry.payload["status"] == "Exercise"
-    assert entry.payload["status_reason"]
+    assert entry.payload["status"] == "Actual"
+    assert entry.payload["status_reason"] is None
 
 
 def test_replayed_data_is_never_actual(settings, clock, commander):

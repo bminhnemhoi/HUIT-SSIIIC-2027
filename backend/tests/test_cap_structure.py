@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 from cuunan.domain.enums import Channel, SenderKind
 from cuunan.reports import CAP_NS
+from tests.report_data import signed_cap
 from tests.test_center_flow import MSG_A, MSG_B
 
 Q = f"{{{CAP_NS}}}"
@@ -71,7 +72,7 @@ def _in_order(children: list[str], order: list[str]) -> bool:
 def _cap(center, commander) -> ET.Element:
     center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
     center.ingest(MSG_B, Channel.SMS)
-    return ET.fromstring(center.export_cap(commander))
+    return ET.fromstring(signed_cap(center, commander))
 
 
 def test_cap_required_elements_in_order(center, commander):

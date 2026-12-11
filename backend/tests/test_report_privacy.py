@@ -16,6 +16,7 @@ from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.reports import ledger_anchor, sitrep_numbers, sitrep_text
 from cuunan.service import CommandCenter
 from tests.conftest import Clock
+from tests.report_data import signed_cap
 
 S1 = "S1-dong-dak-lak-2025-11"
 NAME = "Phạm Thị Mơ"  # tên tổng hợp
@@ -41,7 +42,7 @@ def test_no_personal_data_in_sitrep_or_cap(commander):
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
     report = sitrep_text(numbers, area="Đắk Lắk", anchor=ledger_anchor(center.ledger))
-    cap = center.export_cap(commander)
+    cap = signed_cap(center, commander)
     originals = [m.text for m in center.store.messages.values()] + [TEXT]
     for name, out in (("sitrep", report), ("cap", cap)):
         assert not PHONE.search(out), f"{name} có số điện thoại"

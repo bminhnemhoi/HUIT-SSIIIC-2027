@@ -50,6 +50,8 @@ from cuunan.domain.models import (
     PendingPolicyAction,
     ProposedAction,
     RawMessage,
+    ReportApproval,
+    SitRep,
     Team,
     TriageDecision,
 )
@@ -84,7 +86,16 @@ from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
-from cuunan.reports import build_cap, cap_incidents, cap_status_for
+from cuunan.reports import (
+    build_cap,
+    cap_incidents,
+    cap_status_for,
+    ledger_anchor,
+    sitrep_numbers,
+    sitrep_text,
+)
+from cuunan.reports import service as report_service
+from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
@@ -331,6 +342,11 @@ class CommandCenter:
         # F17 R5: đợt CAP của phiên (bản đầu Alert, bản sau Update trỏ bản trước) và nguồn dữ liệu đang nạp
         self._last_cap: CAPAlert | None = None
         self._cap_ids: set[str] = set()
+        self._released_caps: set[str] = set()
+        self._cap_status_reasons: dict[
+            str, str
+        ] = {}  # identifier → lý do giữ Exercise khi cấu hình là Actual
+        self._report_areas: dict[str, list[str]] = {}  # report_id → sự vụ có vùng trong bản CAP của nó
         self.data_scenario: str | None = (
             None  # kịch bản đã nạp dữ liệu vào kho (dữ liệu tổng hợp tới khi làm mới)
         )
@@ -1500,54 +1516,183 @@ class CommandCenter:
         ]
 
     # ------------------------------------------------------------------ báo cáo gửi ra ngoài
-    def export_cap(self, actor: Actor) -> str:
-        """CAP 1.2 gửi cấp trên hoặc hệ thống khác (F17, hợp đồng C3).
+    # ------------------------------------------------------------------ báo cáo nhanh và CAP (F17)
+    def create_report(self, actor: Actor) -> SitRep:
+        """Lập bản nháp báo cáo nhanh (contracts/report-api.md mục 1): ảnh chụp bảng số, văn, neo nhật ký và CAP.
 
-        POL-006: chỉ người chỉ huy ký duyệt; người khác nhận ``PolicyViolationError`` (API trả 403) và nhật
-        ký có dòng ``POLICY:HOI_NGUOI``. Bản được xuất ghi ``REPORT:XUAT_CAP``: ai xuất, những sự vụ nào và
-        băm SHA-256 của đúng tệp đã phát hành.
+        Bản CAP của nháp lấy vòng đời theo bản đã phát hành gần nhất (F17 R5). Trạng thái ``Actual`` xét với giả định
+        "đã duyệt" vì bản nháp chỉ ra ngoài được sau khi chỉ huy duyệt đúng dấu vết này (POL-006); ba điều kiện còn lại
+        (cấu hình, dữ liệu thật, không phát lại) xét ngay lúc lập. Ghi ``REPORT:NHAP`` chỉ với mã, dấu vết và neo.
         """
         with self.store.lock:
+            self._require_role("report.draft", actor, action_vi="lập báo cáo nhanh")
             now = self.now()
-            identifier = self._cap_identifier(now)
-            request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
-            action = ProposedAction(
-                action="XUAT_BAO_CAO",
+            incidents = list(self.store.incidents.values())
+            numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
+            anchor = ledger_anchor(self.ledger)
+            text = sitrep_text(
+                numbers,
+                area=", ".join(self.settings.operating_provinces),
+                anchor=anchor,
+                mode=self.settings.mode.value,
+                scenario=self.data_scenario,
+            )
+            cap, areas = self._draft_cap(incidents, now, approved=True)
+            report = SitRep.build(
+                report_id=report_service.new_report_id(),
+                created_at=now,
+                created_by=actor.actor_id,
+                numbers=numbers,
+                text_vi=text,
+                text_source="mau",
+                template_id=report_service.TEMPLATE_ID,
+                mode=self.settings.mode.value,
+                scenario_source=self.data_scenario,
+                ledger_anchor=anchor,
+                anchor_taken_at=now if anchor is not None else None,
+                cap=cap,
+            )
+            self.store.reports[report.report_id] = report
+            self._report_areas[report.report_id] = [i.incident_id for i in areas]
+            self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
-                actor_role=actor.role,
-                payload=request,
+                action="REPORT:NHAP",
+                payload={
+                    "report_id": report.report_id,
+                    "fingerprint": report.fingerprint,
+                    "ledger_anchor": dict(anchor) if anchor is not None else None,
+                    "role": actor.role.value if actor.role else None,
+                    "cap_identifier": cap.identifier,
+                    "cap_status": cap.status,
+                },
+                at=now,
             )
-            decision = self.policy.check(action)
-            if decision.verdict == Verdict.HOI_NGUOI:
-                # T044: yêu cầu xuất của người không phải chỉ huy vào hàng chờ; vẫn trả 403 kèm action_id.
-                by = f"{actor.kind}:{actor.actor_id}"
+            self.store.emit("report", now, {"event": "draft", "report_id": report.report_id})
+            return report
 
-                def release(approver: Actor, action_id: str) -> tuple[dict[str, Any], tuple[str, str]]:
-                    xml, meta = self._release_cap(
-                        approver, {"requested_by": by, "pending_action_id": action_id}
-                    )
-                    return meta, ("application/xml", xml)
+    def _draft_cap(
+        self, incidents: list[Incident], now: datetime, *, approved: bool
+    ) -> tuple[CAPAlert, list[Incident]]:
+        """Dựng bản CAP cho một bản nháp và giữ mã của nó (mã không dùng lại trong phiên)."""
+        identifier = self._cap_identifier(now)
+        self._cap_ids.add(identifier)
+        status, status_reason = cap_status_for(
+            self.settings.cap_status,
+            synthetic=self.data_synthetic,
+            replaying=self.replay_running,
+            approved=approved,
+        )
+        previous = self._last_cap
+        msg_type: Literal["Alert", "Update"] = "Update" if previous is not None else "Alert"
+        references = [previous.reference] if previous is not None else []
+        sender = self.settings.cap_sender
+        areas = cap_incidents(incidents)
+        xml = build_cap(
+            incidents,
+            sender=sender,
+            identifier=identifier,
+            now=now,
+            area_name=", ".join(self.settings.operating_provinces),
+            status=status,
+            msg_type=msg_type,
+            references=references,
+        )
+        if status_reason:
+            self._cap_status_reasons[identifier] = status_reason
+        cap = CAPAlert(
+            identifier=identifier,
+            sender=sender,
+            sent=now.replace(microsecond=0),
+            status=status,  # type: ignore[arg-type]  # cap_status_for trả giá trị của cấu hình hoặc Exercise
+            msg_type=msg_type,
+            references=references,
+            area_count=len(areas),
+            xml=xml,
+        )
+        return cap, areas
 
-                raise PolicyViolationError(
-                    decision, pending_action_id=self._ask_human(action, decision, release)
-                )
-            if not decision.allowed:
-                raise PolicyViolationError(decision)
-            return self._release_cap(actor)[0]
+    def get_report(self, report_id: str) -> SitRep:
+        with self.store.lock:
+            report = self.store.reports.get(report_id)
+            if report is None:
+                raise NotFoundError(report_id)
+            return report
 
-    def _release_cap(
-        self, actor: Actor, extra: dict[str, Any] | None = None, *, approved: bool = False
-    ) -> tuple[str, dict[str, Any]]:
-        """Xuất CAP dưới danh nghĩa ``actor`` (cổng xét lại), ghi ``REPORT:XUAT_CAP``; trả tệp và mã, băm của nó.
+    def view_report(self, report_id: str, actor: Actor) -> SitRep:
+        """Xem một bản (contracts mục 2): vai của bàn trực hoặc quản trị; giao diện ghi "nháp nội bộ" hay "đã duyệt"."""
+        with self.store.lock:
+            report = self.get_report(report_id)
+            self._require_role("report.view", actor, action_vi="xem báo cáo nhanh")
+            return report
 
-        Vòng đời theo F17 R5: bản đầu của phiên là ``Alert``, bản sau là ``Update`` trỏ bản ngay trước. ``approved``:
-        bản xuất từ một báo cáo đã được chỉ huy duyệt, một trong bốn điều kiện để ghi ``Actual``.
+    def approve_report(self, report_id: str, fingerprint: str, actor: Actor) -> ReportApproval:
+        """Chỉ huy duyệt đúng bản mình đang thấy (contracts mục 3). Mỗi lần duyệt có hiệu lực ghi đúng một ``REPORT:DUYET``.
+
+        Dấu vết khác bản trong kho: ``ReportConflictError`` (409), không ghi gì. Bản đã duyệt: 409 nêu giờ và người đã
+        duyệt, không ghi bản ghi mới. Hai người duyệt cùng lúc: khóa kho xếp lượt, người sau nhận 409.
         """
         with self.store.lock:
+            report = self.get_report(report_id)
+            self._require_role("report.approve", actor, action_vi="duyệt báo cáo gửi ra ngoài")
+            if report.status == "da_duyet":
+                raise ReportConflictError(report_service.already_approved_vi(report))
+            if fingerprint != report.fingerprint:
+                raise ReportConflictError(report_service.FINGERPRINT_CHANGED_VI)
             now = self.now()
-            identifier = self._cap_identifier(now)
-            request = {"audience": "cap_tren", "format": "CAP-1.2", "identifier": identifier}
+            approval = ReportApproval(
+                approval_id=report_service.new_approval_id(),
+                report_id=report_id,
+                fingerprint=report.fingerprint,
+                approver_id=actor.actor_id,
+                approved_at=now,
+            )
+            self.store.reports[report_id] = report.approve(approval)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="REPORT:DUYET",
+                payload={
+                    "report_id": report_id,
+                    "approval_id": approval.approval_id,
+                    "fingerprint": report.fingerprint,
+                    "role": actor.role.value if actor.role else None,
+                },
+                at=now,
+                approver_id=actor.actor_id,
+            )
+            self.store.emit("report", now, {"event": "approved", "report_id": report_id})
+            return approval
+
+    def export_report(
+        self, report_id: str, fmt: ReportFormat, audience: str, actor: Actor
+    ) -> tuple[str, str, str]:
+        """Tải một bản báo cáo (contracts mục 4); trả (media type, nội dung, tên tệp).
+
+        Cổng POL-006 nhận ``audience``, ``format``, ``report_id``, ``approval_id``, ``fingerprint``; bản đã duyệt do cổng
+        nạp từ kho. Ra ngoài (mọi ``audience`` khác ``noi_bo``) chỉ với bản đã duyệt, trả đúng ảnh chụp đó và ghi
+        ``REPORT:SITREP`` hoặc ``REPORT:XUAT_CAP``. Nội bộ trả cùng nội dung, tên tệp ghi "nhap-noi-bo" nếu chưa duyệt.
+        """
+        return self._export_report(report_id, fmt, audience, actor)
+
+    def _export_report(
+        self,
+        report_id: str,
+        fmt: ReportFormat,
+        audience: str,
+        actor: Actor,
+        extra: dict[str, Any] | None = None,
+    ) -> tuple[str, str, str]:
+        with self.store.lock:
+            report = self.get_report(report_id)
+            approval = report.approval
+            request = {
+                "audience": audience,
+                "format": report_service.POLICY_FORMAT[fmt],
+                "report_id": report_id,
+                "approval_id": approval.approval_id if approval else None,
+                "fingerprint": report.fingerprint,
+            }
             allowed = self.policy.enforce(
                 ProposedAction(
                     action="XUAT_BAO_CAO",
@@ -1557,61 +1702,122 @@ class CommandCenter:
                     payload=request,
                 )
             )
-            incidents = list(self.store.incidents.values())
-            status, status_reason = cap_status_for(
-                self.settings.cap_status,
-                synthetic=self.data_synthetic,
-                replaying=self.replay_running,
-                approved=approved,
-            )
-            previous = self._last_cap
-            msg_type = "Update" if previous is not None else "Alert"
-            references = [previous.reference] if previous is not None else []
-            sender = self.settings.cap_sender
-            areas = cap_incidents(incidents)
-            xml = build_cap(
-                incidents,
-                sender=sender,
-                identifier=identifier,
-                now=now,
-                area_name=", ".join(self.settings.operating_provinces),
-                status=status,
-                msg_type=msg_type,
-                references=references,
-            )
-            cap = CAPAlert(
-                identifier=identifier,
-                sender=sender,
-                sent=now.replace(microsecond=0),
-                status=status,  # type: ignore[arg-type]  # cap_status_for chỉ trả giá trị của cấu hình hoặc Exercise
-                msg_type=msg_type,  # type: ignore[arg-type]
-                references=references,
-                area_count=len(areas),
-                xml=xml,
-            )
-            digest = hashlib.sha256(xml.encode()).hexdigest()
+            self._require_role("report.view", actor, action_vi="tải báo cáo nhanh")
+            content = report_service.body(report, fmt)
+            filename = report_service.export_filename(report, fmt, audience)
+            if audience != report_service.INTERNAL:
+                self._record_release(report, fmt, request, actor, allowed, content, extra)
+            return report_service.media_type(fmt), content, filename
+
+    def _record_release(
+        self,
+        report: SitRep,
+        fmt: ReportFormat,
+        request: dict[str, Any],
+        actor: Actor,
+        allowed: PolicyDecision,
+        content: str,
+        extra: dict[str, Any] | None,
+    ) -> None:
+        """Ghi lần gửi ra ngoài (data-model mục 5) và chốt vòng đời CAP khi bản CAP rời hệ thống lần đầu."""
+        now = self.now()
+        common = {
+            **request,
+            "role": actor.role.value if actor.role else None,
+            **allowed.trace,
+            "sha256": hashlib.sha256(content.encode()).hexdigest(),
+            **(extra or {}),
+        }
+        if fmt == "sitrep":
             self.ledger.append(
+                actor_kind=actor.kind, actor_id=actor.actor_id, action="REPORT:SITREP", payload=common, at=now
+            )
+            return
+        cap = report.cap
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action="REPORT:XUAT_CAP",
+            payload={
+                **common,
+                "identifier": cap.identifier,
+                "status": cap.status,
+                "status_reason": self._cap_status_reasons.get(cap.identifier),
+                "msg_type": cap.msg_type,
+                "references": list(cap.references),
+                "sender": cap.sender,
+                "area_count": cap.area_count,
+                "incident_ids": self._report_areas.get(report.report_id, []),
+            },
+            at=now,
+        )
+        if cap.identifier not in self._released_caps:
+            self._released_caps.add(cap.identifier)
+            self._last_cap = cap
+
+    def latest_approved_report(self) -> SitRep | None:
+        with self.store.lock:
+            approved = [r for r in self.store.reports.values() if r.approval is not None]
+            return max(approved, key=lambda r: (r.approval.approved_at, r.created_at), default=None)  # type: ignore[union-attr]
+
+    def export_cap(self, actor: Actor) -> str:
+        """CAP 1.2 gửi cấp trên (``GET /api/reports/cap``, contracts mục 0): lối tắt cho bản đã duyệt mới nhất.
+
+        Chưa có bản nào được duyệt thì POL-006 trả ``HOI_NGUOI``: không xuất bản chưa duyệt. Yêu cầu vào hàng "Chờ người
+        có thẩm quyền" (F18 T044) và API trả 403 kèm ``action_id``; chỉ huy duyệt mục đó là ký một bản nháp lập ngay lúc
+        duyệt, rồi bản ấy mới được phát hành (``REPORT:NHAP``, ``REPORT:DUYET``, ``REPORT:XUAT_CAP``).
+        """
+        with self.store.lock:
+            latest = self.latest_approved_report()
+            if latest is not None and latest.approval is not None:
+                request: dict[str, Any] = {
+                    "audience": "cap_tren",
+                    "format": "CAP-1.2",
+                    "report_id": latest.report_id,
+                    "approval_id": latest.approval.approval_id,
+                    "fingerprint": latest.fingerprint,
+                }
+            else:
+                request = {
+                    "audience": "cap_tren",
+                    "format": "CAP-1.2",
+                    "report_id": None,
+                    "approval_id": None,
+                }
+            action = ProposedAction(
+                action="XUAT_BAO_CAO",
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
-                action="REPORT:XUAT_CAP",
-                payload={
-                    **request,
-                    "status": status,
-                    "status_reason": status_reason,
-                    "msg_type": msg_type,
-                    "references": references,
-                    "sender": sender,
-                    "role": actor.role.value if actor.role else None,
-                    **allowed.trace,
-                    "incident_ids": [i.incident_id for i in areas],
-                    "sha256": digest,
-                    **(extra or {}),
-                },
-                at=now,
+                actor_role=actor.role,
+                payload=request,
             )
-            self._last_cap = cap
-            self._cap_ids.add(identifier)
-            return xml, {"identifier": identifier, "sha256": digest}
+            decision = self.policy.check(action)
+            if decision.allowed and latest is not None:
+                return self._export_report(latest.report_id, "cap", "cap_tren", actor)[1]
+            if decision.verdict != Verdict.HOI_NGUOI:
+                raise PolicyViolationError(decision)  # CHAN: mô hình đề nghị gửi ra ngoài
+            by = f"{actor.kind}:{actor.actor_id}"
+
+            def release(approver: Actor, action_id: str) -> tuple[dict[str, Any], tuple[str, str]]:
+                xml, meta = self._release_cap(approver, {"requested_by": by, "pending_action_id": action_id})
+                return meta, ("application/xml", xml)
+
+            raise PolicyViolationError(decision, pending_action_id=self._ask_human(action, decision, release))
+
+    def _release_cap(
+        self, approver: Actor, extra: dict[str, Any] | None = None
+    ) -> tuple[str, dict[str, Any]]:
+        """Phát hành CAP khi chỉ huy duyệt một yêu cầu xuất đang chờ: lập nháp, chỉ huy ký đúng dấu vết, rồi xuất."""
+        with self.store.lock:
+            report = self.create_report(approver)
+            self.approve_report(report.report_id, report.fingerprint, approver)
+            _, xml, _ = self._export_report(report.report_id, "cap", "cap_tren", approver, extra)
+            meta = {
+                "identifier": report.cap.identifier,
+                "report_id": report.report_id,
+                "sha256": hashlib.sha256(xml.encode()).hexdigest(),
+            }
+            return xml, meta
 
     def export_ledger(
         self, actor: Actor, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
