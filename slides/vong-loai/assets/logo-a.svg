@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Kairos">
+  <!-- Phương án A "Nước dâng trong chữ K": con dấu tròn, nước tím dâng tới giữa chữ, phần chữ dưới nước đổi màu giấy. -->
+  <defs>
+    <clipPath id="ka-c"><circle cx="60" cy="60" r="49"/></clipPath>
+    <clipPath id="ka-w"><path d="M0 74c7-5 13-5 20 0s13 5 20 0 13-5 20 0 13 5 20 0 13-5 20 0 13 5 20 0V120H0z"/></clipPath>
+    <g id="ka-k" stroke-linecap="butt">
+      <path d="M45 31v56" stroke-width="11"/>
+      <path d="M49 63 78 31" stroke-width="9.5"/>
+      <path d="M57 55 81 87" stroke-width="10.5"/>
+    </g>
+  </defs>
+  <circle cx="60" cy="60" r="55" fill="#FBF8F1" stroke="#1F1C17" stroke-width="4"/>
+  <g clip-path="url(#ka-c)">
+    <use href="#ka-k" stroke="#1F1C17"/>
+    <path d="M0 74c7-5 13-5 20 0s13 5 20 0 13-5 20 0 13 5 20 0 13-5 20 0 13 5 20 0V120H0z" fill="#3F3A8F"/>
+    <g clip-path="url(#ka-w)"><use href="#ka-k" stroke="#FBF8F1"/></g>
+    <path d="M0 92c7-4 13-4 20 0s13 4 20 0 13-4 20 0 13 4 20 0 13-4 20 0 13 4 20 0" fill="none" stroke="#C9C5FF" stroke-width="2.5" opacity=".7"/>
+  </g>
+</svg>

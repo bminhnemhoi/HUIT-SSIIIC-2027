@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Kairos">
+  <!-- Phương án B "Chân sóng": thân và nét trên của K bằng mực, nét chân dưới thành một con sóng mực tím. -->
+  <path d="M38 20v80" stroke="#1F1C17" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M44 64 84 20" stroke="#1F1C17" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M54 58c6 7 4 14 11 20s14 0 20 7 2 13 2 13" stroke="#3F3A8F" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M18 104c6-4 12-4 18 0s12 4 18 0 12-4 18 0 12 4 18 0 12-4 18 0" stroke="#3F3A8F" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>
+</svg>
