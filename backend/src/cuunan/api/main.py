@@ -23,6 +23,8 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
+    CitizenReplyIn,
+    CitizenReplyOut,
     LocationIn,
     MessageIn,
     MessageOut,
@@ -248,9 +250,28 @@ def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
     return MessageOut(**asdict(r))
 
 
+TICKET_NOT_FOUND_VI = "Không tìm thấy mã này"
+
+
 @app.get("/api/tickets/{code}")
 def ticket(code: str, center: CenterDep) -> dict[str, Any]:
-    return center.ticket_status(code)
+    """Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07)."""
+    try:
+        return center.ticket_status(code)
+    except NotFoundError:
+        raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
+
+
+@app.post("/api/tickets/{code}/reply")
+def ticket_reply(code: str, body: CitizenReplyIn, center: CenterDep) -> CitizenReplyOut:
+    """Người giữ mã phiếu báo "đã an toàn" hoặc "vẫn còn nguy hiểm" (F16, contracts/ticket-http.md mục 2).
+
+    Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
+    """
+    try:
+        return CitizenReplyOut(**center.citizen_reply(code, body.kind))
+    except NotFoundError:
+        raise HTTPException(404, TICKET_NOT_FOUND_VI) from None
 
 
 # ------------------------------------------------------------------ bàn trực xã
