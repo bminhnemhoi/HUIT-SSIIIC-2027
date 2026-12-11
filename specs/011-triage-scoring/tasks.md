@@ -173,11 +173,11 @@ bao giờ đổi mức; OFFLINE và DEGRADED không gọi mô hình.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T034 [US6] [GĐ1] [Vai E] [~1h] Kiểm vòng kiểm tra định kỳ: P3 do hệ thống xếp chờ đủ lâu lên P2 kèm một bản ghi TRIAGE; mức không bao giờ hạ; mức do người đặt giữ nguyên; mức không đổi thì không ghi thêm bản ghi (đỏ) — backend/tests/test_center_flow.py — DoD: test_tick_rescores_waiting_time_only_upward đỏ trước T035
+- [ ] T034 [US6] [GĐ1] [Vai E] [~1h] Kiểm vòng kiểm tra định kỳ: P3 do hệ thống xếp chờ đủ lâu lên P2 kèm một bản ghi TRIAGE; mức không bao giờ hạ; mức do người đặt giữ nguyên; mức không đổi thì không ghi thêm bản ghi (đỏ) — backend/tests/test_center_flow.py — DoD: test_tick_rescores_waiting_time_only_upward đỏ trước T035. Cập nhật 11/12 (Minh): test_center_flow.py::test_tick_rescores_waiting_time_only_upward cùng hai ca không hạ mức và sang REVIEW qua transition(), đỏ ở ac64d8e; PR #103, đánh [x] khi gộp
 
 ### Cài đặt
 
-- [ ] T035 [US6] [GĐ1] [Vai B] [~2h] Trong tick(), chấm lại sự vụ TRIAGED do hệ thống xếp, chỉ nhận mức cao hơn (hàm giữ sàn P1 của F01 và thứ tự P3, P2, CHO_NGUOI_DUYET), chỉ ghi bản ghi và chuyển REVIEW khi mức đổi, qua transition() — backend/src/cuunan/service/center.py — DoD: T034 xanh; test_tick_raises_p1_alert_and_stale và test_ledger_has_one_entry_per_transition vẫn xanh
+- [ ] T035 [US6] [GĐ1] [Vai B] [~2h] Trong tick(), chấm lại sự vụ TRIAGED do hệ thống xếp, chỉ nhận mức cao hơn (hàm giữ sàn P1 của F01 và thứ tự P3, P2, CHO_NGUOI_DUYET), chỉ ghi bản ghi và chuyển REVIEW khi mức đổi, qua transition() — backend/src/cuunan/service/center.py — DoD: T034 xanh; test_tick_raises_p1_alert_and_stale và test_ledger_has_one_entry_per_transition vẫn xanh. Cập nhật 11/12 (Minh): làm ở PR #103 (a1a9e64): tick() gọi _rescore_waiting; T034 xanh, test_tick_raises_p1_alert_and_stale và test_ledger_has_one_entry_per_transition vẫn xanh; phát lại S1: sáu sự vụ P3 lên P2, urgency_accuracy 0,519 → 0,558, p1_recall không đổi; không gộp trước 12/12 vì số 0,519 trên slide; đánh [x] khi gộp
 
 **Điểm dừng**: không sự vụ nào bị bỏ quên vì không có tin mới.
 
