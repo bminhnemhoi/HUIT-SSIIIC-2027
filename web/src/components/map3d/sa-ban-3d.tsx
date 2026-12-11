@@ -16,6 +16,7 @@ import { type Dem, localGround, reliefOf, terrainTextVi } from "./dem";
 import { loadS1Dem } from "./dem-loader";
 import { clampEvent, EVENT_KINDS, EVENT_LABEL_VI, type EventKind, type EventStats, eventSummaryVi, type HazardEvent, isEventActive, LEVEL_LABEL_VI, NO_EVENT } from "./events";
 import { landslideStats } from "./landslide";
+import { quakeStats } from "./quake";
 import { at, type Elevation } from "./elevation";
 import { FLIGHT_MS, flightOptions } from "./camera";
 import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./classify";
@@ -92,6 +93,10 @@ function eventStatsOf(event: HazardEvent, scene: Scene, ground: Elevation): Even
     return { houses: s.houses, affected: s.atRisk, flat: s.flat, maxSlopeDeg: s.maxSlopeDeg };
   }
   if (event.kind === "lu_quet") return { flat: typeof ground === "number" };
+  if (event.kind === "dong_dat") {
+    const q = quakeStats(scene.objects, event.level);
+    return { houses: q.houses, affected: q.collapsed };
+  }
   return {};
 }
 

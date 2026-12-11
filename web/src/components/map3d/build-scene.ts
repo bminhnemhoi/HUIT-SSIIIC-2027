@@ -26,9 +26,11 @@ import type { AreaKind } from "./classify";
 import { at, type Elevation } from "./elevation";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { clampHazard, FLOOD_MIX, type FloodClass, floodClass, type Hazard, MAX_SWAY_M, NO_HAZARD, STORMS } from "./hazard";
+import { droughtMix, DROUGHT_3D } from "./drought";
 import { clampEvent, type HazardEvent, NO_EVENT } from "./events";
 import { createGroundOverlay } from "./ground-overlay";
 import { createHazardFx } from "./hazard-fx";
+import { COLLAPSE_DROP, COLLAPSE_FRACTION, COLLAPSE_LEAN, quakeRand, SHAKE_AMPLITUDE, SHAKE_CAP_M, SHAKE_GAIN } from "./quake";
 import { FLOOD_3D, PALETTE_3D } from "./palette";
 import { QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { REVEAL_GROW_S, revealDelay, revealProgress } from "./reveal";
@@ -234,6 +236,46 @@ export function applyWind(material: Material, u: WindUniforms): void {
   material.customProgramCacheKey = () => "sa-ban-rim-fade+wind";
 }
 
+export type ShakeUniforms = { uTime: { value: number }; uShake: { value: number }; uCollapse: { value: number } };
+
+/**
+ * Động đất làm nhà rung và sập một phần ngay trong shader (không đụng ma trận thể hiện). `aBase` là độ cao chân của phần đó
+ * so với nền nhà (tường 0, mái bằng chiều cao tường) và `aQuake` là số ngẫu nhiên của nhà (cùng giá trị cho tường và mái), nên
+ * hai phần rung và sập liền một khối. Công thức rung chép từ `shakeOffset` (quake.ts); sửa một nơi phải sửa nơi kia.
+ */
+export function applyShake(material: Material, u: ShakeUniforms): void {
+  const rim = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    rim.call(material, shader, renderer);
+    shader.uniforms.uTime = u.uTime;
+    shader.uniforms.uShake = u.uShake;
+    shader.uniforms.uCollapse = u.uCollapse;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute float aBase;\nattribute float aQuake;\nuniform float uTime;\nuniform float uShake;\nuniform float uCollapse;",
+      )
+      .replace(
+        "#include <project_vertex>",
+        [
+          "#include <project_vertex>",
+          "#ifdef USE_INSTANCING",
+          "  float qH = aBase + transformed.y * length( instanceMatrix[1].xyz );",
+          "  float qPh = aQuake * 6.2831;",
+          `  float qS = uShake * min( qH, ${SHAKE_CAP_M.toFixed(1)} ) * ${SHAKE_GAIN.toFixed(2)};`,
+          "  float qX = qS * sin( uTime * 18.0 + qPh );",
+          "  float qZ = qS * 0.75 * cos( uTime * 15.0 + qPh * 1.3 );",
+          "  float qC = step( aQuake, uCollapse );",
+          `  qX += qC * qH * ${COLLAPSE_LEAN.toFixed(2)};`,
+          `  mvPosition.xyz += mat3( modelViewMatrix ) * vec3( qX, -qC * qH * ${COLLAPSE_DROP.toFixed(2)}, qZ );`,
+          "  gl_Position = projectionMatrix * mvPosition;",
+          "#endif",
+        ].join("\n"),
+      );
+  };
+  material.customProgramCacheKey = () => "sa-ban-rim-fade+shake";
+}
+
 type Motion = "rise" | "roof" | "grow" | "spread";
 
 type Layer = {
@@ -247,6 +289,10 @@ type Layer = {
   flatShading?: boolean;
   /** Cây: nghiêng theo gió. */
   sway?: boolean;
+  /** Nhà: rung và sập một phần khi động đất. */
+  shake?: boolean;
+  /** Tán cây: đổi màu khi hạn hán hay cháy rừng. */
+  foliage?: boolean;
   /** Nhà: đổi màu theo độ ngập; tường đổi từ lúc nước chạm nền, mái chỉ đổi khi nước đã quá đỉnh tường. */
   flood?: "wall" | "roof";
 };
@@ -287,6 +333,7 @@ const LAYERS: Layer[] = [
     motion: "rise",
     shape: box,
     flood: "wall",
+    shake: true,
     color: (_o, i) => tint(PALETTE_3D.tuong_nha, 0.06, i),
   },
   {
@@ -295,6 +342,7 @@ const LAYERS: Layer[] = [
     geometry: unitRoof,
     motion: "roof",
     flood: "roof",
+    shake: true,
     shape: (o) => ({ sx: o.w, sy: Math.min(o.w, o.d) * 0.35, sz: o.d, lift: o.h }),
     color: (_o, i) => tint(PALETTE_3D.mai_nha, 0.08, i),
   },
@@ -305,6 +353,7 @@ const LAYERS: Layer[] = [
     motion: "rise",
     shape: box,
     flood: "wall",
+    shake: true,
     color: (o, i) => tint(o.h > 90 ? PALETTE_3D.kinh_cao_oc : PALETTE_3D.than_cao_oc, 0.06, i),
   },
   {
@@ -326,6 +375,7 @@ const LAYERS: Layer[] = [
     geometry: unitCrown,
     motion: "grow",
     sway: true,
+    foliage: true,
     shape: (o) => {
       const t = treeParts(o);
       return { sx: o.w, sy: t.crown, sz: o.d, lift: t.trunk };
@@ -371,6 +421,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   const animated: { mesh: InstancedMesh; motion: Motion; instances: Instance[] }[] = [];
   const floodables: { mesh: InstancedMesh; role: "wall" | "roof"; objects: SceneObject[]; base: Color[] }[] = [];
   const wind: WindUniforms = { uTime: { value: 0 }, uWind: { value: 0 } };
+  const quake: ShakeUniforms = { uTime: wind.uTime, uShake: { value: 0 }, uCollapse: { value: 0 } };
+  const foliage: { mesh: InstancedMesh; base: Color[] }[] = [];
   const placer = new Object3D();
   const rimColor = new Color(GROUND_TONE[scene.kind]);
   const delays = scene.objects.map((o, i) => revealDelay(o, i));
@@ -423,6 +475,12 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
       applyWind(material, wind);
       geometry.setAttribute("aBase", new InstancedBufferAttribute(Float32Array.from(instances.map((inst) => inst.lift)), 1));
     }
+    if (layer.shake) {
+      applyShake(material, quake);
+      geometry.setAttribute("aBase", new InstancedBufferAttribute(Float32Array.from(instances.map((inst) => inst.lift)), 1));
+      // Số ngẫu nhiên theo chỉ số của đối tượng trong cảnh (không theo chỉ số sau khi tỉa), để tường và mái cùng số.
+      geometry.setAttribute("aQuake", new InstancedBufferAttribute(Float32Array.from(picked.map(({ idx }) => quakeRand(idx))), 1));
+    }
     const colors = picked.map(({ o }, i) => layer.color(o, i, scene.kind));
     // Thửa cà phê có luống thì nền thửa là đất giữa các hàng; không vẽ luống (mức nhẹ) thì giữ màu xanh cà phê.
     if (layer.key === "ruong" && level.coffeeRows)
@@ -431,6 +489,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
       });
     const layerMesh = addInstanced(layer.key, geometry, material, layer.motion, instances, colors);
     meshes.push(layerMesh);
+    if (layer.foliage) foliage.push({ mesh: layerMesh, base: colors.map((c) => c.clone()) });
     if (layer.flood) floodables.push({ mesh: layerMesh, role: layer.flood, objects: picked.map(({ o }) => o), base: colors.map((c) => c.clone()) });
 
     // Luống cà phê, đặc trưng nông thôn Đắk Lắk: bụi tròn xếp hàng trên thửa cà phê, mọc ngay sau khi thửa trải ra.
@@ -543,11 +602,24 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   const overlay = createGroundOverlay({ groundY });
   fx.group.add(overlay.mesh);
   let event: HazardEvent = NO_EVENT;
+  const scratchEvent = new Color();
   const setEvent = (input: HazardEvent) => {
     event = clampEvent(input);
     overlay.set(event);
+    const quaking = event.kind === "dong_dat";
+    quake.uShake.value = quaking ? SHAKE_AMPLITUDE[event.level] : 0;
+    quake.uCollapse.value = quaking ? COLLAPSE_FRACTION[event.level] : 0;
+    for (const { mesh, base } of foliage) {
+      base.forEach((b, i) => {
+        scratchEvent.copy(b);
+        if (event.kind === "han_han") scratchEvent.lerp(droughtLeaf, droughtMix(event.level));
+        mesh.setColorAt(i, scratchEvent);
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
   };
-  const eventAnimating = () => false;
+  const droughtLeaf = new Color(DROUGHT_3D.la);
+  const eventAnimating = () => event.kind === "dong_dat";
   const scratch = new Color();
   const setHazard = (input: Hazard) => {
     const h = clampHazard(input);
