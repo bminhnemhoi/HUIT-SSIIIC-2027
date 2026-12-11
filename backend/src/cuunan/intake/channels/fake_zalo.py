@@ -9,19 +9,32 @@ không ghi rõ chỗ đặt mã lỗi; máy khách nhận cả hai). Mọi dữ 
 
 from __future__ import annotations
 
+import gzip
 import json
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 from pydantic import SecretStr
 
 from cuunan.intake.channels.zalo_bot import ZALO_TEXT_MAX, ZaloBotAdapter, ZaloHttpClient
 
 FILE_HOST = "zalo-files.fake.local"
 _FIRST_ID = 0x2D758CB5E222177A4E35  # dạng mã tin trong ví dụ của tài liệu (20 ký tự hex)
+
+
+class _Chunks(httpx.SyncByteStream):
+    """Thân phản hồi dạng luồng theo khúc 64 KB, như tải qua mạng (``iter_raw`` đọc được)."""
+
+    def __init__(self, data: bytes) -> None:
+        self._data = data
+
+    def __iter__(self) -> Iterator[bytes]:
+        for start in range(0, len(self._data), 65536):
+            yield self._data[start : start + 65536]
 
 
 class FakeZaloBotServer:
@@ -41,6 +54,7 @@ class FakeZaloBotServer:
         self._outage_until: datetime | None = None
         self._blocked: set[str] = set()
         self.quota_exhausted = False
+        self.gzip_files = False  # máy chủ tệp trả nội dung nén dù đã xin identity
         self.message_ids: list[str] = []
         self.sent: list[tuple[str, str]] = []  # (chat_id, text)
         self.paths: list[str] = []
@@ -142,7 +156,13 @@ class FakeZaloBotServer:
         path = request.url.path
         if request.url.host == FILE_HOST:
             data = self._files.get(path.rsplit("/", 1)[-1].split(".", 1)[0])
-            return httpx.Response(200, content=data) if data is not None else httpx.Response(404)
+            if data is None:
+                return httpx.Response(404)
+            if self.gzip_files:
+                return httpx.Response(
+                    200, stream=_Chunks(gzip.compress(data)), headers={"content-encoding": "gzip"}
+                )
+            return httpx.Response(200, stream=_Chunks(data))
         self.paths.append(path)
         _, _, rest = path.partition("/bot")
         token, _, method = rest.rpartition("/")

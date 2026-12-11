@@ -224,3 +224,30 @@ def test_wrong_token_is_rejected_by_fake_server():
     client = ZaloHttpClient(SecretStr("sai:token"), transport=server.transport())
     with pytest.raises(ConnectionError, match="401"):
         ZaloBotAdapter(client).poll(None, 1)
+
+
+def test_compressed_file_is_refused_but_message_kept(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.gzip_files = True  # chặn bom nén: không giải nén tệp tải về
+    server.push_image("chat-a", JPEG)
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=3, stop_when_idle=True) == 1
+    (msg,) = _zalo(center)
+    assert msg.text == "[Ảnh không tải được]"
+    assert msg.attachments == []
+
+
+def test_oversized_file_is_capped_and_rejected(center, tmp_path):
+    server = FakeZaloBotServer(token=TOKEN)
+    server.push_image("chat-a", JPEG + b"\x00" * (11 * 1024 * 1024), caption="anh lon")
+    poller = BotPoller(
+        FakeZaloAdapter(server), _gateway(center, tmp_path), MemoryCursorStore(), sleep=lambda _: None
+    )
+    assert poller.run(max_rounds=3, stop_when_idle=True) == 1
+    (msg,) = _zalo(center)
+    assert msg.text == "anh lon"
+    assert msg.attachments == []
+    (rejected,) = [e for e in center.ledger if e.action == "MSG:ATTACHMENT_REJECTED"]
+    assert rejected.payload["reason"] == "tệp lớn hơn 10 MB"
