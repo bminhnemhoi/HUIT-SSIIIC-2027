@@ -3,7 +3,8 @@
 **Ngày**: 2026-12-10 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
 Mỗi mục ghi theo dạng Quyết định / Lý do / Phương án đã cân nhắc. Phần dựa trên tài liệu bên ngoài ghi ngày tra và
-đường dẫn; mọi phiên bản phải tra lại bằng context7 hoặc trang chính thức trước khi viết mã (`CLAUDE.md`), việc T002.
+đường dẫn. Việc T002 đã đối chiếu lại phiên bản, giấy phép và hành vi ở R2, R5, R6, R7 bằng trang chính thức ngày
+11/12/2026; khi nâng phiên bản thì tra lại trước khi viết mã (`CLAUDE.md`).
 Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 
 ## R1. Ghi vết theo chuẩn mở, không gắn mã với một dịch vụ
