@@ -73,6 +73,7 @@ from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
+from cuunan.service.console_detail import enrich_detail
 from cuunan.service.fields import FieldEditService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
@@ -291,6 +292,7 @@ class CommandCenter:
         Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
         """
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+        from cuunan.service.households import HouseholdService
 
         s = self.settings
         self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
@@ -310,6 +312,7 @@ class CommandCenter:
         self._plan_threads: dict[str, str] = {}
         self._propose_requester: dict[str, Actor | None] = {}
         self.load_teams()
+        self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
         self.dispatch_graph = build_dispatch_graph(self)
@@ -357,7 +360,8 @@ class CommandCenter:
         """Chi tiết sự vụ kèm nhật ký và cờ chờ duyệt (``GET /api/incidents/{id}``), đã che theo người xem."""
         with self.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
             inc = self.incident(incident_id)
-            view = self._view(inc, detail=True, viewer=viewer)
+            # F12 T026: văn bản đã che từng tin, evidence_ids, ruleset_version, model_version.
+            view = enrich_detail(self._view(inc, detail=True, viewer=viewer), inc, self.store.messages)
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
             view["ledger"] = [e.model_dump(mode="json") for e in entries]
             view["pending_review"] = incident_id in self.pending_reviews()

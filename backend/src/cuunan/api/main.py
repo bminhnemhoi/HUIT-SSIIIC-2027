@@ -22,7 +22,10 @@ from starlette.types import ASGIApp
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.routes_blind import router as blind_router
+from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
+from cuunan.api.routes_handoff import router as handoff_router
+from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.schemas import (
     CallbackIn,
@@ -109,6 +112,9 @@ class _ConfiguredCORS(CORSMiddleware):
 
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
+app.include_router(communes_router)  # F12 T041
+app.include_router(households_router)  # F12 T047
+app.include_router(handoff_router)  # F12 T051
 
 
 @app.exception_handler(NotFoundError)
@@ -210,10 +216,12 @@ def health(center: CenterDep) -> dict[str, Any]:
         "llm_provider": center.llm_provider,
         "llm_cache_entries": len(center.cache),
         "incidents": len(center.store.incidents),
+        "messages": len(center.store.messages),  # mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018)
         "teams": len(center.store.teams),
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
         "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
+        "last_seq": center.store.last_seq,  # số thứ tự sự kiện cuối, như trong stream.hello
         "flood_layer": center.flood.version,
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
     }
@@ -438,7 +446,7 @@ def _sse(kind: str, data: dict[str, Any], seq: int | None = None) -> dict[str, s
 async def events(
     request: Request,
     center: CenterDep,
-    since: int = Query(0, ge=0),
+    since: int | None = Query(None, ge=0),
     boot_id: str | None = Query(None, max_length=64),
 ) -> EventSourceResponse:
     """Luồng sự kiện SSE, tự phục hồi (hợp đồng C1).
@@ -448,8 +456,13 @@ async def events(
     đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
     ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
     liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+
+    Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
+    các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
     """
     store = center.store
+    if since is None:
+        since = store.last_seq
 
     async def gen() -> AsyncIterator[dict[str, str]]:
         batch = store.stream(since, boot_id)

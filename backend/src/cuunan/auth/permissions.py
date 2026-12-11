@@ -59,6 +59,11 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
         # Trả sự vụ ESCALATED về hàng chờ xã (F13 US7): chỉ người chỉ huy, vì chính họ đã đề nghị cấp trên.
         Permission("incident.escalation_return", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F13"),
+        # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
+        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004); ghi nhận chuyển giao là việc của người trực.
+        Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
+        Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
+        Permission("handoff.record", _DESK, "ghi nhận chuyển giao sự vụ", "F12"),
     )
 }
 
