@@ -4,6 +4,8 @@
 
 ## 1. Hồ sơ chữ ký (theo CAP 1.2 mục 3.3.4.1)
 
+Khóa ký bản CAP (`purpose = cap`, nhãn `that`, `thi_diem`, `dien_tap`) chỉ ký bản CAP vào lúc chỉ huy bấm ký (mục 2); không dùng để ký yêu cầu HTTP. Khóa vận chuyển `van_chuyen` (`purpose = transport`) là khóa phần mềm riêng, không ký được CAP (mục 3, mục 4).
+
 | Mục | Giá trị |
 |---|---|
 | Kiểu | Enveloped Signature, W3C XML-Signature |
@@ -35,13 +37,13 @@ sign_cap(report_id, actor) -> SignedDocument
 ```json
 {"keys": [
   {"kty": "RSA", "kid": "hoa-thinh-2026-01", "use": "sig", "alg": "RS256", "n": "…", "e": "AQAB", "x5c": ["…"],
-   "cuunan_label": "thi_diem", "cuunan_status": "hieu_luc",
+   "cuunan_label": "thi_diem", "cuunan_purpose": "cap", "cuunan_status": "hieu_luc",
    "cuunan_not_before": "2026-12-10T00:00:00+07:00", "cuunan_not_after": "2027-12-10T00:00:00+07:00", "cuunan_revoked_at": null}
 ]}
 ```
 
 Có mọi khóa `hieu_luc`, và mọi khóa `het_han` hay `thu_hoi` còn trong thời gian lưu bản tin (bằng `retention_days` lớn nhất của các thỏa
-thuận, tối thiểu 1 năm `[Mục tiêu]`). Cùng bộ khóa dùng để kiểm chữ ký đường truyền (contracts/partner-adapters.md mục 3).
+thuận, tối thiểu 1 năm `[Mục tiêu]`). Khóa vận chuyển `van_chuyen` (đợt 2) nằm trong cùng bộ khóa với `"cuunan_label": "van_chuyen"` và `"cuunan_purpose": "transport"`; bộ kiểm CAP chỉ nhận khóa `cuunan_purpose = cap`. Bộ khóa dùng để kiểm chữ ký đường truyền từ đợt 2 (contracts/partner-adapters.md mục 3).
 
 ## 4. Kiểm (`verify.py`, `cuunan-interop verify <tệp> --keys <bộ khóa>`)
 
@@ -51,7 +53,7 @@ thuận, tối thiểu 1 năm `[Mục tiêu]`). Cùng bộ khóa dùng để ki�
 |---|---|
 | `hop_le` | chữ ký đúng, khóa trong bộ khóa, `hieu_luc` hay `het_han` mà `sent` trong hạn khóa |
 | `bi_sua` | băm hay chữ ký không khớp (AC-F36-01) |
-| `khoa_la` | `KeyName` hay chứng thư không có trong bộ khóa |
+| `khoa_la` | `KeyName` hay chứng thư không có trong bộ khóa, hay khóa có `cuunan_purpose = transport` (khóa vận chuyển không ký CAP) |
 | `khoa_het_han` | `sent` ngoài `not_before`…`not_after` của khóa |
 | `khoa_thu_hoi_truoc` | khóa thu hồi lúc T và `sent` < T; câu kèm "khóa đã thu hồi lúc T, bản ký trước thời điểm đó; giờ ký do bên ký đặt" |
 | `khoa_thu_hoi_sau` | khóa thu hồi lúc T và `sent` ≥ T: không hợp lệ |

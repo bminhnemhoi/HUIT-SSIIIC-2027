@@ -48,7 +48,9 @@ POL-019 chặn tác nhân không phải người ở chiều đẩy).
 
 Khóa chống trùng `(partner_id, idempotency_key)` duy nhất, nên hai lần đề xuất trùng không tạo hai dòng (AC-F36-25).
 
-## 3. Chữ ký đường truyền (RFC 9421) và mã băm thân (RFC 9530)
+## 3. Mã băm thân (RFC 9530) ở đợt 1 và chữ ký đường truyền (RFC 9421) ở đợt 2
+
+Đợt 1: yêu cầu đẩy đi trên TLS và chỉ có `Content-Type`, `Content-Digest`, `Idempotency-Key`; bản CAP đã ký trong gói đã có chữ ký của chính nó. Đợt 2 (T085, khi có đối tác thật) thêm hai tiêu đề chữ ký, ký bằng khóa vận chuyển `van_chuyen` (khóa phần mềm, công bố trong cùng bộ khóa với `cuunan_purpose = "transport"`), không ký bằng khóa `that`.
 
 Mọi yêu cầu đẩy tới đối tác có:
 
@@ -57,22 +59,22 @@ Mọi yêu cầu đẩy tới đối tác có:
 | `Content-Type` | `application/xml` (gói EDXL-DE) |
 | `Content-Digest` | `sha-256=:<base64>:` |
 | `Idempotency-Key` | `InteropDelivery.idempotency_key` |
-| `Signature-Input` | `sig1=("@method" "@target-uri" "content-digest" "content-type" "idempotency-key");created=…;keyid="<key_id>";alg="rsa-v1_5-sha256"` (hoặc `ecdsa-p256-sha256`) |
-| `Signature` | `sig1=:<base64>:` ký bằng khóa ký của đơn vị |
+| `Signature-Input` (đợt 2) | `sig1=("@method" "@target-uri" "content-digest" "content-type" "idempotency-key");created=…;keyid="<key_id>";alg="rsa-v1_5-sha256"` (hoặc `ecdsa-p256-sha256`) |
+| `Signature` (đợt 2) | `sig1=:<base64>:` ký bằng khóa vận chuyển `van_chuyen` |
 
-Bản giả lập kiểm chữ ký và mã băm bằng bộ khóa công bố, sai thì trả 401; bộ kiểm thử hợp đồng có ca sửa một byte của thân.
+Bản giả lập kiểm `Content-Digest` với thân, sai thì trả 400; từ đợt 2 còn kiểm chữ ký bằng bộ khóa công bố, sai thì trả 401. Bộ kiểm thử hợp đồng có ca sửa một byte của thân.
 
 ## 4. Điều kiện chạy bộ nối thật
 
 Bộ nối thật của một đối tác chỉ được tạo khi đủ cả bốn: `CUUNAN_INTEROP_MODE = real`; `run_mode = ops` (F35); hồ sơ đối tác `hieu_luc` với
-`adapter = real` và `delivery_url` dùng `https`; khóa ký `hieu_luc` có nhãn `that`. Thiếu điều nào thì tiến trình in
+`adapter = real` và `delivery_url` dùng `https`; khóa ký `hieu_luc` có nhãn `that` (ký CAP). Từ đợt 2 (có chữ ký đường truyền) cần thêm khóa `van_chuyen` `hieu_luc`. Thiếu điều nào thì tiến trình in
 "không khởi động bộ nối thật của <đối tác>: thiếu <điều kiện>" và dùng trạng thái `tat` cho đối tác đó (AC-F36-28).
 
 Biến thêm vào `REAL_ADAPTER_VARS` của F35 (phòng diễn tập từ chối khởi động):
 
 | Biến | Vi phạm khi |
 |---|---|
-| `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE` | có giá trị |
+| `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE`, `CUUNAN_INTEROP_TRANSPORT_KEY_FILE` | có giá trị |
 | `CUUNAN_INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | có giá trị |
 | `CUUNAN_INTEROP_MODE` | bằng `real` (`simulator`, `tat` được phép) |
 
@@ -82,7 +84,7 @@ Biến thêm vào `REAL_ADAPTER_VARS` của F35 (phòng diễn tập từ chối
 cuunan-interop sim --partner tong_dai_113|tong_dai_112|vndms|ioc_tinh [--port 8300] [--fault delay=5|reject|duplicate|down|malformed]
 ```
 
-- Nhận `POST /deliver`: kiểm chữ ký đường truyền, `Content-Digest`, lược đồ gói; trả mã tiếp nhận `MP-<113|112|VNDMS|IOC>-<6 số>`; nhận lại
+- Nhận `POST /deliver`: kiểm `Content-Digest` (đợt 2: cả chữ ký đường truyền), lược đồ gói; trả mã tiếp nhận `MP-<113|112|VNDMS|IOC>-<6 số>`; nhận lại
   cùng `Idempotency-Key` và cùng `Content-Digest` thì 409 với mã cũ; cùng `Idempotency-Key` mà khác `Content-Digest` thì 422.
 - Với thẻ: sau 30, 120, 300 giây `[Mục tiêu]` (chia theo tốc độ khi chạy cùng trình phát lại) gửi `da_nhan`, `da_dieu_luc_luong`, `da_dong`
   về `callback.status_url`, ký mã truy cập bằng khóa riêng của bản giả lập (hồ sơ mô phỏng trong `data/reference/interop/sim_partners.json`).

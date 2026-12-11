@@ -47,8 +47,8 @@ Ví dụ (đối tác mô phỏng có cơ sở `khan_cap_tinh_mang_suc_khoe`, n�
 ## 2. Gói và đường truyền
 
 - Thẻ là một `PackageContent` loại `handoff` trong gói EDXL-DE `distributionKind = Request`, hạn dùng 1 giờ (contracts/edxl-mapping.md mục 3).
-- Gửi `POST <delivery_url>` với thân là gói, các tiêu đề `Idempotency-Key` (= `PartnerHandoff.idempotency_key`), `Content-Digest`,
-  `Signature-Input`, `Signature` (contracts/partner-adapters.md mục 3).
+- Gửi `POST <delivery_url>` (HTTPS) với thân là gói, các tiêu đề `Idempotency-Key` (= `PartnerHandoff.idempotency_key`) và `Content-Digest`; từ đợt 2
+  thêm `Signature-Input`, `Signature` ký bằng khóa vận chuyển (contracts/partner-adapters.md mục 3).
 
 ## 3. Trả lời của đối tác
 

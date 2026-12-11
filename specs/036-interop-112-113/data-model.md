@@ -121,16 +121,17 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `key_id` | `str` | duy nhất; đưa vào `KeyName` và `kid` |
-| `label` | `Literal["that", "thi_diem", "dien_tap"]` | `that` chỉ khi chuỗi chứng thư kiểm được tới một mỏ neo tin cậy cấu hình sẵn (`CUUNAN_INTEROP_TRUST_ANCHORS`), còn hạn và chưa bị thu hồi; mỏ neo thật chờ Q9. Chuỗi tự dựng hai tầng (người cấp khác chủ thể nhưng không về mỏ neo) không được nhãn `that` |
+| `label` | `Literal["that", "thi_diem", "dien_tap", "van_chuyen"]` | `that` chỉ ký bản CAP, vào lúc chỉ huy bấm ký, không ký yêu cầu HTTP; `van_chuyen` là khóa vận chuyển dạng phần mềm, chỉ ký chữ ký thông điệp HTTP (đợt 2), không có giá trị pháp lý và không ký được CAP. `that` chỉ khi chuỗi chứng thư kiểm được tới một mỏ neo tin cậy cấu hình sẵn (`CUUNAN_INTEROP_TRUST_ANCHORS`), còn hạn và chưa bị thu hồi; mỏ neo thật chờ Q9. Chuỗi tự dựng hai tầng (người cấp khác chủ thể nhưng không về mỏ neo) không được nhãn `that` |
 | `alg` | `Literal["rsa-sha256", "ecdsa-sha256"]` | |
 | `certificate_pem` | `str` | chứng thư X.509 |
 | `subject`, `issuer` | `str` | đọc từ chứng thư |
 | `not_before`, `not_after` | `datetime` | đọc từ chứng thư |
-| `status` | `Literal["cho_kich_hoat", "hieu_luc", "het_han", "thu_hoi"]` | đúng một khóa `hieu_luc` mỗi đơn vị tại một lúc |
+| `purpose` | `Literal["cap", "transport"]` | tính từ nhãn: `van_chuyen` → `transport`, ba nhãn còn lại → `cap`; công bố trong bộ khóa là `cuunan_purpose` |
+| `status` | `Literal["cho_kich_hoat", "hieu_luc", "het_han", "thu_hoi"]` | đúng một khóa `hieu_luc` mỗi đơn vị và mỗi `purpose` tại một lúc |
 | `revoked_at` | `datetime \| None` | |
 | `added_by`, `activated_by` | `str`, `str \| None` | `quan_tri`, rồi vai chỉ huy của cấp đặt máy chủ |
 
-Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_KEY_FILE` hay trên thiết bị (research.md R-03).
+Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_KEY_FILE` hay trên thiết bị (research.md R-03); khóa vận chuyển `van_chuyen` nằm ở `CUUNAN_INTEROP_TRANSPORT_KEY_FILE` (đợt 2), dùng cùng cổng hai người (thêm bởi `quan_tri`, kích hoạt bởi vai chỉ huy) như mọi khóa ký.
 
 ### 2.7 `SignedDocument`
 
@@ -429,6 +430,7 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
 | `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `simulator` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
+| `INTEROP_TRANSPORT_KEY_FILE` | rỗng | khóa vận chuyển `van_chuyen` ký chữ ký thông điệp HTTP (đợt 2); rỗng thì sinh trong thư mục trạng thái; khác khóa ký bản tin |
 | `INTEROP_TRUST_ANCHORS` | rỗng | tệp mỏ neo tin cậy cho nhãn khóa `that`; rỗng thì không khóa nào được nhãn `that` |
 | `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |
 | `INTEROP_UNAUTH_RATE_PER_MIN` | `30` | thùng giới hạn lời gọi chưa xác thực, theo địa chỉ nguồn `[Mục tiêu]` |

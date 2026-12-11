@@ -55,8 +55,12 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     theo R5 của F17); gặp `Actual` thì từ chối với lỗi rõ ràng, không sửa bản tin, vì hệ thống chỉ được ký đúng chuỗi byte đã duyệt. Gói
     `distributionStatus = Exercise`; kết quả kiểm hiện nhãn. Phòng diễn tập (F35) sinh khóa `dien_tap` trong thư mục của phòng lúc khởi động
     và từ chối khởi động khi `CUUNAN_INTEROP_SIGNING_KEY_FILE` có giá trị (R-15, contracts/partner-adapters.md mục 4).
+  - Tách khóa theo mục đích. Khóa nhãn `that` (chứng thư số của cơ quan, thường nằm trên USB token hay HSM và cần PIN) chỉ ký bản CAP, vào lúc
+    chỉ huy bấm ký; máy chủ không dùng khóa có giá trị pháp lý để ký mọi yêu cầu HTTP lúc 3 giờ sáng. Chữ ký thông điệp HTTP (đợt 2, R-14) dùng khóa
+    vận chuyển riêng, nhãn `van_chuyen`, dạng phần mềm (tệp `CUUNAN_INTEROP_TRANSPORT_KEY_FILE`), công bố trong cùng JWK Set kèm `cuunan_purpose = "transport"`.
+    Bộ kiểm CAP từ chối khóa vận chuyển; khóa `van_chuyen` không ký được CAP.
   - Bộ khóa công bố tại `GET /interop/v1/keys` theo dạng JWK Set (RFC 7517): mỗi khóa có `kid`, `use = "sig"`, `x5c`, cùng trường mở rộng
-    `cuunan_label`, `cuunan_status`, `cuunan_not_before`, `cuunan_not_after`, `cuunan_revoked_at`. Lệnh `cuunan-interop keys export` ghi bộ
+    `cuunan_label`, `cuunan_purpose`, `cuunan_status`, `cuunan_not_before`, `cuunan_not_after`, `cuunan_revoked_at`. Lệnh `cuunan-interop keys export` ghi bộ
     khóa ra tệp để kiểm không cần mạng.
   - Xoay khóa: khóa mới thêm ở trạng thái chờ, `chi_huy` kích hoạt; khóa cũ còn trong bộ khóa tới hết hạn để tệp cũ vẫn kiểm được.
   - Thu hồi lúc T: kiểm so `sent` của bản tin với T; ký sau T là không hợp lệ, ký trước T ghi "khóa đã thu hồi lúc T, bản ký trước thời
@@ -64,7 +68,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     (RFC 3161) của tổ chức chứng thực là việc GĐ4 khi có dịch vụ (câu hỏi Q9).
 - **Lý do**: AC-F36-08, AC-F36-09, AC-F36-10. Tách nhãn khóa khỏi trạng thái bản tin để không ai lấy bản thí điểm làm bản thật (AG8).
 - **Loại**: khóa trong biến môi trường (dễ lộ qua nhật ký tiến trình); một khóa dùng mãi (lộ là mất hết); dùng chung khóa ký bản tin với
-  khóa cấp mã truy cập (R-07; khác vòng đời và người giữ).
+  khóa cấp mã truy cập (R-07; khác vòng đời và người giữ); dùng khóa `that` ký cả yêu cầu HTTP của tiến trình gửi (khóa có giá trị pháp lý, thường cần PIN, không để cho tiến trình không người dùng).
 
 ## R-04 EDXL-SitRep 1.0 từ bảng số của bản đã duyệt
 
@@ -95,7 +99,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     base64. Mỗi nội dung có mã băm kiểm lại khi nhận.
   - Hạn dùng: báo cáo 6 giờ `[Mục tiêu]`, thẻ chuyển giao 1 giờ `[Mục tiêu]`, bản tổng quan 24 giờ `[Mục tiêu]`.
   - Chữ ký cho cả gói: nếu lược đồ DE 2.0 có điểm mở cho phần tử thuộc không gian tên khác ở cuối gốc, đặt một chữ ký XML enveloped ở đó
-    (T006 đọc lược đồ để quyết); nếu không, gói dựa vào chữ ký của bản CAP bên trong, mã băm từng nội dung, và chữ ký đường truyền (R-14).
+    (T006 đọc lược đồ để quyết); nếu không, gói dựa vào chữ ký của bản CAP bên trong, mã băm từng nội dung, và mã băm thân của đường truyền (R-14; chữ ký đường truyền ở đợt 2).
 - **Lý do**: tiêu chí 2; đề án dùng EDXL-DE để đóng gói nhiều bản tin giữa các cơ quan. DE 2.0 và SitRep 1.0 là bản Committee
   Specification 02, không phải chuẩn OASIS; tài liệu và giao diện ghi đúng.
 - **Loại**: gửi từng tệp rời (không có hạn dùng, đích nhận, trạng thái chung); dùng DE 1.0 (chuẩn OASIS cũ, không hợp với lược đồ GSF mà
@@ -240,7 +244,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   R12) và để việc này cho F36 có duyệt.
 - **Loại**: duyệt qua một điểm API rồi gửi ngay (không có điểm dừng bền; mất điện giữa chừng thì không biết đã gửi chưa).
 
-## R-14 Hộp thư đi liên thông và chữ ký đường truyền
+## R-14 Hộp thư đi liên thông; mã băm thân (đợt 1) và chữ ký đường truyền (đợt 2)
 
 - **Quyết định**:
   - Bảng `interop_delivery` theo mẫu "transactional outbox": dòng được ghi cùng giao dịch với bản duyệt; tiến trình gửi (luồng nền trong `cuunan-api`; trong
@@ -248,9 +252,11 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Gửi lại lùi dần 2, 4, 8… tối đa 60 giây; thẻ chuyển giao thử tối đa 8 lần (khoảng 4 phút) `[Mục tiêu]`, báo cáo trong 24 giờ `[Mục tiêu]`.
     2xx có mã tiếp nhận là xong; 409 "đã nhận" là xong với mã cũ; 4xx khác là thất bại hẳn; 5xx, hết giờ, mất kết nối là thử lại. Hết lượt:
     thẻ hiện "chưa gửi được, hãy gọi", nhật ký `INTEROP:DELIVERY_FAILED`.
-  - Mỗi yêu cầu đẩy có `Idempotency-Key` (bản nháp IETF), `Content-Digest` (RFC 9530) và chữ ký thông điệp HTTP (RFC 9421) ký bằng khóa ký của
-    đơn vị trên các thành phần `@method`, `@target-uri`, `content-digest`, `idempotency-key`, `content-type`; đối tác kiểm bằng bộ khóa công
-    bố. Thư viện `http-message-signatures` 3.1.0 (Apache-2.0; phụ thuộc `http-sf` 1.5.0, MIT).
+  - Đợt 1: mỗi yêu cầu đẩy đi trên TLS và có `Idempotency-Key` (bản nháp IETF) cùng `Content-Digest` (RFC 9530); bản CAP đã ký (chữ ký nằm trong bản tin)
+    và mã băm từng nội dung của gói EDXL-DE cho bên nhận kiểm tính toàn vẹn và nguồn gốc của bản tin. Với bản giả lập thế là đủ.
+  - Đợt 2 (khi có đối tác thật, T085): thêm chữ ký thông điệp HTTP (RFC 9421) ký bằng khóa vận chuyển `van_chuyen` (khóa phần mềm, R-03; không phải khóa `that`)
+    trên các thành phần `@method`, `@target-uri`, `content-digest`, `idempotency-key`, `content-type`; đối tác kiểm bằng bộ khóa công
+    bố. Thư viện `http-message-signatures` 3.1.0 (Apache-2.0; phụ thuộc `http-sf` 1.5.0, MIT), thêm vào nhóm `interop` khi làm T085.
   - OFFLINE: bộ nối thật dừng, giữ thứ tự; bộ nối giả lập trên `127.0.0.1` vẫn chạy vì không rời máy; có mạng thì bộ nối thật gửi tiếp (F19).
 - **Lý do**: FR-016, AG7; một thẻ không được tới đối tác hai lần, và không được mất.
 - **Loại**: gửi đồng bộ trong yêu cầu duyệt (người duyệt phải chờ mạng; lỗi mạng làm mất thẻ); hàng đợi ngoài (thêm hạ tầng, Redis bị cấm).
@@ -268,7 +274,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `CUUNAN_INTEROP_REAL_<LOẠI>_URL` và khóa thật, không có thì pytest ghi "bỏ qua" kèm lý do (AC-F36-26).
   - Nhãn: bộ nối `simulated` thì giao diện có huy hiệu "mô phỏng" ở thẻ, màn đối tác, màn báo cáo; tệp nhận được và mã tiếp nhận mang nhãn.
   - Bộ nối thật chỉ khởi động khi `CUUNAN_INTEROP_MODE = real`, hồ sơ hiệu lực, `run_mode = ops` và khóa ký nhãn `that` (AC-F36-28).
-  - Biến cho danh sách bộ nối thật của F35: `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE`,
+  - Biến cho danh sách bộ nối thật của F35: `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE`, `CUUNAN_INTEROP_TRANSPORT_KEY_FILE`,
     `CUUNAN_INTEROP_REAL_TONG_DAI_113_URL`, `CUUNAN_INTEROP_REAL_TONG_DAI_112_URL`, `CUUNAN_INTEROP_REAL_VNDMS_URL`,
     `CUUNAN_INTEROP_REAL_IOC_TINH_URL` (vi phạm khi có giá trị); `CUUNAN_INTEROP_MODE` (vi phạm khi `real`).
 - **Lý do**: tiêu chí 6; luật kết nối kèm bản giả lập.
@@ -349,7 +355,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 
 - **Quyết định**:
   - Nhóm phụ thuộc tùy chọn `interop` trong `backend/pyproject.toml`: `signxml` 5.4.0 (Apache-2.0), `lxml` 6.2.1 (BSD-3-Clause), `xmlschema`
-    4.3.2 (MIT) với `elementpath` 5.1.4 (MIT), `PyJWT[crypto]` 2.15.1 (MIT), `http-message-signatures` 3.1.0 (Apache-2.0) với `http-sf` 1.5.0 (MIT),
+    4.3.2 (MIT) với `elementpath` 5.1.4 (MIT), `PyJWT[crypto]` 2.15.1 (MIT), cộng `http-message-signatures` 3.1.0 (Apache-2.0) với `http-sf` 1.5.0 (MIT) khi làm T085 (đợt 2, chữ ký đường truyền),
     `cryptography` (Apache-2.0 OR BSD-3-Clause, chưa có trong `uv.lock` ở `756a361`) cùng `cffi` (MIT) và `pycparser` (BSD-3-Clause). `signxml` kéo `certifi` (MPL-2.0), đã có trong `backend/uv.lock` qua
     `httpx`, nên không thêm cảnh báo mới. GĐ4 thêm `mcp` 2.3.0 (MIT) trong nhóm riêng `interop-mcp`. Bản demo GĐ0 và laptop không cài nhóm này vẫn chạy; mã `interop` nhập
     trễ và báo rõ khi thiếu nhóm.
@@ -371,6 +377,6 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q6 | F17: lược đồ CAP đặt trong gói `interop/schemas/oasis/` để kiểm lúc chạy; kiểm thử của F17 trỏ vào đó | Chủ F17 (Hiếu Ngô) | **Đã trả lời**: gói của F36 là nguồn duy nhất khi đã có (F17 research R4, commit 0ac4e7f). F17-T011 (GĐ1) làm trước và chép `CAP-v1.2.xsd` vào `backend/tests/data/cap/`; khi F36-T019 vào nhánh, F17-T007 đọc lược đồ từ `interop/schemas/oasis/`, đổi đường dẫn và gỡ bản chép của F17 nằm trong F36-T019. `test_cap_schema_copies_identical` đổi thành kiểm băm bản trong gói so với băm ghi ở `NOTICE.md` (T010) (Tiến, chủ spec, 11/12) |
 | Q7 | F10: loại bằng chứng `ban_do_tinh_nguyen` trọng số 0, tính là nguồn gián tiếp | Chủ spec F10 (Tiến); người phụ trách (Hiếu Ngô); spec F10 được sửa trên nhánh #20 | **Đã trả lời**: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10: `weight` 0, nguồn GIÁN TIẾP (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1 (T119) (Tiến, chủ spec, 11/12) |
 | Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
-| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp (ký ở máy chỉ huy bằng công cụ của tổ chức cấp chứng thư rồi tải bản đã ký lên, hay dùng HSM đặt ở máy chủ), dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
+| Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị (USB token hay HSM, cần PIN) hay tệp (ký ở máy chỉ huy bằng công cụ của tổ chức cấp chứng thư rồi tải bản đã ký lên, hay dùng HSM đặt ở máy chủ), dịch vụ dấu thời gian; nếu cần PKCS#11 thì `python-pkcs11` (MIT), không dùng `PyKCS11` (GPL) | Vai A (cùng Q6 của tổng thể); vẫn mở, chờ Minh | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
 | Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 (T123) |
 | Q11 | Kết nối trực tiếp hay qua nền tảng tích hợp, chia sẻ dữ liệu cấp tỉnh (LGSP) và cấp quốc gia (NDXP) của tỉnh; VNDMS có nhận EDXL-SitRep không | Vai A (hỏi đơn vị vận hành LGSP của tỉnh và đơn vị vận hành VNDMS, T146) | Giả định mặc định: bộ nối qua LGSP chỉ là một bộ nối khác, `handoff/v1` không đổi (như bộ chuyển đổi của 113, R-01). VNDMS nhận EDXL-SitRep là giả định chưa kiểm chứng; đóng gói và gửi cho VNDMS chỉ chạy với bản giả lập |
