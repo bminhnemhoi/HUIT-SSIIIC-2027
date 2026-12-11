@@ -701,3 +701,114 @@ def test_edit_fields_endpoint(api_client):
         "people_count",
         "vulnerable",
     ]
+
+
+# --- F13 T049 (AC-F13-28): xuất nhãn vận hành từ nhật ký: mỗi lần sửa đúng một dòng, đã che, chưa rà, không vào tập
+# đóng băng. SPLIT và MERGE chưa có lệnh (chờ F09): dựng bản ghi bằng tay đúng dạng data-model.md.
+def test_override_labels_export_masked_and_not_frozen(center, operator, tmp_path, data_dir):
+    from cuunan.domain.enums import Vulnerable
+    from cuunan.replay.labels import (
+        LABEL_STATUS,
+        OperatingLabelsRejectedError,
+        export_override_labels,
+        write_labels_jsonl,
+    )
+    from cuunan.replay.scenario import load_scenario
+
+    a = center.ingest(NOT_P1, Channel.ZALO, phone="0900000911")  # đổi mức
+    center.set_priority(
+        a.incident_id, Priority.P1, "gọi lại bà Nguyễn Thị Lan 0912345678: cụ già kẹt", operator
+    )
+    b = center.ingest(
+        SIX_STUCK, Channel.ZALO, phone="0900000912"
+    )  # sửa trường (hai trường: hai dòng nhật ký)
+    center.fields.edit(
+        b.incident_id, operator, EDIT_REASON, people_count=5, vulnerable=[Vulnerable.NGUOI_GIA]
+    )
+    c = center.ingest(RESHARE, Channel.ZALO)  # bác bỏ: REVIEW -> REJECTED
+    center.record_callback(c.incident_id, CallbackResult.SAI_THONG_TIN, "gọi lại: tin sai", operator)
+    if center.incident(c.incident_id).state == S.REVIEW:
+        center.review(
+            c.incident_id,
+            ReviewDecision(action="bac_bo", reason="gọi lại: tin sai, không có ai kẹt"),
+            operator,
+        )
+    # tách, gộp: dựng bản ghi tay
+    center.ledger.append(
+        actor_kind=ActorKind.HUMAN,
+        actor_id=operator.actor_id,
+        action="SPLIT",
+        incident_id=a.incident_id,
+        payload={
+            "from_incident": a.incident_id,
+            "request_ids": ["msg-1", "msg-2"],
+            "reason": "hai hộ khác nhau, 0987654321",
+        },
+    )
+    center.ledger.append(
+        actor_kind=ActorKind.HUMAN,
+        actor_id=operator.actor_id,
+        action="MERGE",
+        incident_id=b.incident_id,
+        payload={"source": a.incident_id, "target": b.incident_id, "reason": "cùng một hộ"},
+    )
+
+    entries = list(center.ledger)
+    labels = export_override_labels(entries)
+    human_actions = ("PRIORITY_OVERRIDE", "EDIT_FIELDS", "SPLIT", "MERGE")
+    expected = [  # MERGE của hệ thống (gộp trùng tự động) không phải việc của người
+        e
+        for e in entries
+        if e.actor_kind == ActorKind.HUMAN
+        and (e.action in human_actions or e.action == "STATE:REVIEW->REJECTED")
+    ]
+    assert len(labels) == len(expected) >= 6
+    assert [lb.ledger_seq for lb in labels] == [
+        e.seq for e in expected
+    ]  # mỗi bản ghi đúng một dòng, theo thứ tự
+    assert {lb.kind for lb in labels} == {"DOI_MUC", "BAC_BO", "SUA_TRUONG", "TACH", "GOP"}
+    for lb in labels:
+        assert lb.status == LABEL_STATUS == "NHAN_VAN_HANH_CHUA_RA"
+        assert lb.actor_id
+        assert lb.rules_version.startswith("rules-")
+    by_kind = {lb.kind: lb for lb in labels}
+    assert (by_kind["DOI_MUC"].system_value, by_kind["DOI_MUC"].human_value) == ("P3", "P1")
+    assert by_kind["DOI_MUC"].model_version  # phiên bản mô hình của dòng máy đề xuất trước đó
+    edits = {lb.field: lb for lb in labels if lb.kind == "SUA_TRUONG"}
+    assert (edits["people_count"].system_value, edits["people_count"].human_value) == ("6", "5")
+    assert edits["vulnerable"].human_value == "nguoi_gia"
+
+    blob = json.dumps([lb.model_dump(mode="json") for lb in labels], ensure_ascii=False)
+    for secret in ("0912345678", "0987654321", "0900000911", "Nguyễn Thị Lan"):
+        assert secret not in blob  # không số điện thoại, không họ tên
+
+    # tệp xuất; bộ đánh giá từ chối nạp tập này làm nhãn vàng
+    out = tmp_path / "nhan-van-hanh.jsonl"
+    assert write_labels_jsonl(labels, out) == len(labels)
+    rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == len(labels)
+    assert {r["status"] for r in rows} == {"NHAN_VAN_HANH_CHUA_RA"}
+    folder = data_dir / "scenarios" / "S-NHAN-VAN-HANH"
+    folder.mkdir(parents=True)
+    (folder / "messages.jsonl").write_text(
+        json.dumps({"msg_id": "m1", "text": "x"}, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (folder / "labels.jsonl").write_text(out.read_text(encoding="utf-8"), encoding="utf-8")
+    with pytest.raises(OperatingLabelsRejectedError):
+        load_scenario(data_dir, "S-NHAN-VAN-HANH")
+
+
+def test_labels_ignore_system_and_incomplete_rows(center):
+    from cuunan.replay.labels import export_override_labels
+
+    a = center.ingest(NOT_P1, Channel.ZALO, phone="0900000921")
+    assert center.incident(a.incident_id).triage is not None
+    assert export_override_labels(list(center.ledger)) == []  # chỉ việc của người mới thành nhãn
+    center.ledger.append(
+        actor_kind=ActorKind.HUMAN,
+        actor_id="truc-xa-b",
+        action="EDIT_FIELDS",
+        incident_id=a.incident_id,
+        payload={},
+    )  # bản ghi thiếu trường: bỏ qua, không làm hỏng cả lần xuất
+    assert export_override_labels(list(center.ledger)) == []
