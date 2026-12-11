@@ -2,6 +2,7 @@
 
 import pytest
 
+from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from tests.test_center_flow import RELATIVE_P2
 
@@ -35,7 +36,6 @@ def _merges(center) -> list:
         ("15%", "pin", 15),
     ],
 )
-@pytest.mark.xfail(strict=True, reason="F16 T024 chưa cài")
 def test_short_reply_routed_not_fused(center, clock, text, kind, battery):
     report = _report(center)
     contact = center.store.messages[report.msg_id].contact_ref
@@ -58,7 +58,6 @@ def test_short_reply_routed_not_fused(center, clock, text, kind, battery):
     assert _merges(center) == merges
 
 
-@pytest.mark.xfail(strict=True, reason="F16 T024 chưa cài")
 def test_new_flood_report_is_not_a_short_reply(center, clock):
     report = _report(center)
     contact = center.store.messages[report.msg_id].contact_ref
@@ -70,8 +69,7 @@ def test_new_flood_report_is_not_a_short_reply(center, clock):
     assert result.kind == "NOT_A_REPLY"
 
 
-@pytest.mark.xfail(strict=True, reason="F16 T025 chưa cài")
-def test_two_open_incidents_ask_to_choose(center, clock):
+def test_two_open_incidents_ask_to_choose(center, clock, monkeypatch):
     first = _report(center)
     second = _report(center, SECOND_REPORT)
     assert first.incident_id != second.incident_id
@@ -83,6 +81,14 @@ def test_two_open_incidents_ask_to_choose(center, clock):
     assert all(inc.state == S.STALE for inc in incidents)
     offset = len(center.store.outbox)
     expected_codes = {first.ticket_code, second.ticket_code}
+
+    # POL-002 vẫn chặn theo cấu hình thật. Chỉ mô phỏng phê duyệt trong ca này.
+    with pytest.raises(RuntimeError, match="chưa xếp được tin hỏi chọn mã phiếu"):
+        center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
+    assert len(center.store.outbox) == offset
+    assert all(inc.state == S.STALE for inc in incidents)
+    assert not center.store.citizen_replies
+    monkeypatch.setitem(APPROVED_TEMPLATES, "CHON_MA", "")
 
     result = _route(center, clock, "AN TOAN", contact)
     assert result.kind == "ASKED_TO_CHOOSE"
@@ -96,7 +102,6 @@ def test_two_open_incidents_ask_to_choose(center, clock):
     assert all(inc.state == S.STALE for inc in incidents)
 
 
-@pytest.mark.xfail(strict=True, reason="F16 T026 chưa cài")
 def test_safe_reply_on_active_goes_to_review(center, clock):
     report = _report(center)
     clock.advance(hours=7)
@@ -118,3 +123,20 @@ def test_safe_reply_on_active_goes_to_review(center, clock):
         for evidence in inc.evidence
     )
     assert inc.incident_id in center.pending_reviews()
+
+
+def test_bot_reply_retry_returns_same_result_after_resolution(center, clock):
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()
+    assert center.incident(report.incident_id).state == S.STALE
+    kwargs = {"phone": PHONE, "idempotency_key": "synthetic-reply-1"}
+
+    first = center.accept("AN TOAN", Channel.ZALO, **kwargs)
+    assert center.incident(report.incident_id).state == S.RESOLVED
+    second = center.accept("AN TOAN", Channel.ZALO, **kwargs)
+
+    assert second == first
+    assert len(center.store.citizen_replies) == 1
+    assert len(center.store.messages) == 1
+    assert center.ledger.verify()

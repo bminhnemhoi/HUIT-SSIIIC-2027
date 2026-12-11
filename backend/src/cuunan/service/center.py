@@ -22,6 +22,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
+from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, OutboundItem, Recipient
+from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -30,6 +32,7 @@ from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
     Channel,
+    EvidenceType,
     IncidentState,
     LocationResolution,
     Priority,
@@ -40,6 +43,8 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    CitizenMessage,
+    EvidenceItem,
     ExtractedRequest,
     Incident,
     Location,
@@ -81,6 +86,7 @@ from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
 
 log = logging.getLogger(__name__)
 S = IncidentState
+_REPLY_CHANNELS = frozenset({Channel.ZALO, Channel.SMS, Channel.TELEGRAM})
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
     S.RECEIVED: "Đã nhận",
@@ -306,6 +312,21 @@ class CommandCenter:
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self.intake_queue = IntakeQueue()
+        self._feedback_outbox_keys: set[str] = set()
+        self._bot_reply_results: dict[tuple[Channel, str, str, str], RouteResult] = {}
+        self._citizen_callbacks: set[str] = set()
+        self.reply_router = ReplyRouter(
+            state_for=self._state_for_reply,
+            apply_reply=self._apply_bot_reply,
+            send_choice=self._send_reply_choice,
+        )
+        self.store.citizen_replies = self.reply_router.citizen_replies
+        self.notifier = CitizenNotifier(
+            recipients_for=self._feedback_recipients,
+            authorize=self._authorize_feedback,
+            enqueue=self._enqueue_feedback,
+            clock=self.now,
+        )
         self._flood: dict[
             str, deque[datetime]
         ] = {}  # contact_ref -> giờ nhận các tin trong cửa sổ trượt (F05 T022)
@@ -357,8 +378,19 @@ class CommandCenter:
                 return code
 
     def _walk(self, inc: Incident, path: list[IncidentState], actor: Actor, reason: str) -> None:
+        prev = inc.state
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
+        if inc.state in STATUS_TEMPLATES or (prev == S.EN_ROUTE and inc.state == S.TRIAGED):
+            if not path:
+                return
+            final = f"STATE:{path[-2] if len(path) > 1 else prev}->{inc.state}"
+            seq = next(
+                entry.seq
+                for entry in reversed(self.ledger.for_incident(inc.incident_id))
+                if entry.action == final
+            )
+            self.notifier.on_transition(inc, prev, inc.state, seq)
 
     def _require_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -430,9 +462,28 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
-    ) -> IntakeReceipt:
-        """Lưu tin và cấp mã trước khi tiến trình nền trích xuất nội dung."""
+    ) -> IntakeReceipt | RouteResult:
+        """Định tuyến câu trả lời bot, hoặc lưu tin mới và cấp mã trước khi trích xuất."""
         with self.store.lock:
+            if channel in _REPLY_CHANNELS and phone and looks_like_phone(phone):
+                contact = self.vault.store(phone)
+                # Giữ kết quả khi bộ nối gửi lại cùng update_id, kể cả khi sự vụ đã đổi trạng thái.
+                key = (
+                    (channel, idempotency_key, contact, hashlib.sha256(text.encode()).hexdigest())
+                    if idempotency_key
+                    else None
+                )
+                cached = self._bot_reply_results.get(key) if key is not None else None
+                if cached is not None:
+                    return cached
+                if (channel.value, idempotency_key) not in self.store.idempotency:
+                    routed = self.reply_router.try_route(
+                        text=text, contact_ref=contact, channel=channel, at=received_at or self.now()
+                    )
+                    if routed.kind != "NOT_A_REPLY":
+                        if key is not None:
+                            self._bot_reply_results[key] = routed
+                        return routed
             receipt, item = self._accept(
                 text,
                 channel,
@@ -868,28 +919,119 @@ class CommandCenter:
         except TemplateError:
             log.exception("mẫu tin lỗi")
             return False
+        if not self._authorize_feedback(msg):
+            return False
+        self._publish_feedback(msg, inc.incident_id)
+        return True
+
+    def _feedback_recipients(self, incident_id: str) -> list[Recipient]:
+        recipients = []
+        seen: set[str] = set()
+        for report_id in reversed(self.incident(incident_id).report_ids):
+            receipt = self.intake_queue.receipts.get(report_id)
+            raw = self.store.messages.get(report_id)
+            if receipt is None or raw is None:
+                continue
+            if raw.contact_ref is not None:
+                if raw.contact_ref in seen:
+                    continue
+                seen.add(raw.contact_ref)
+            recipients.append(Recipient(raw.contact_ref, receipt.ticket_code, raw.channel))
+        return recipients
+
+    def _authorize_feedback(self, msg: CitizenMessage) -> bool:
+        incident_id = self.store.tickets.get(msg.ticket_code)
+        if incident_id is None:
+            return False
         decision = self.policy.check(
             ProposedAction(
                 action="GUI_TIN_DAN",
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="truyen-thong",
-                incident_id=inc.incident_id,
-                payload={"template_id": template_id, "body_vi": msg.body_vi},
+                incident_id=incident_id,
+                payload={
+                    "template_id": msg.template_id,
+                    "body_vi": msg.body_vi,
+                    "state": self.incident(incident_id).state.value,
+                },
             )
         )
-        if not decision.allowed:
-            return False
+        return decision.allowed
+
+    def _enqueue_feedback(self, item: OutboundItem) -> bool:
+        with self.store.lock:
+            if item.idempotency_key in self._feedback_outbox_keys:
+                return False
+            msg = item.message
+            incident_id = self.store.tickets.get(msg.ticket_code)
+            if incident_id is None:
+                return False
+            self._publish_feedback(msg, incident_id)
+            self._feedback_outbox_keys.add(item.idempotency_key)
+            return True
+
+    def _publish_feedback(self, msg: CitizenMessage, incident_id: str) -> None:
+        now = self.now()
         self.store.outbox.append(msg)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="truyen-thong",
             action="OUTBOX",
-            incident_id=inc.incident_id,
-            payload={"template_id": template_id, "has_contact": contact is not None},
-            at=self.now(),
+            incident_id=incident_id,
+            payload={"template_id": msg.template_id, "has_contact": msg.contact_ref is not None},
+            at=now,
         )
-        self.store.emit("outbox", self.now(), {"incident_id": inc.incident_id, **msg.model_dump(mode="json")})
+        self.store.emit("outbox", now, {"incident_id": incident_id, **msg.model_dump(mode="json")})
+        if (
+            msg.template_id == "CON_NGUY_HIEM"
+            and msg.contact_ref is not None
+            and msg.channel in _REPLY_CHANNELS
+        ):
+            self.reply_router.record_prompt(
+                ReplyPrompt(incident_id, msg.contact_ref, msg.ticket_code, msg.template_id, now)
+            )
+
+    def _send_reply_choice(self, msg: CitizenMessage) -> bool:
+        if not self._authorize_feedback(msg):
+            return False
+        self._publish_feedback(msg, self.store.tickets[msg.ticket_code])
         return True
+
+    def _state_for_reply(self, incident_id: str) -> S | None:
+        inc = self.store.incidents.get(incident_id)
+        return inc.state if inc else None
+
+    def _apply_bot_reply(self, reply: CitizenReply) -> None:
+        inc = self.incident(reply.incident_id)
+        receipt = next(
+            item
+            for item in self._feedback_recipients(inc.incident_id)
+            if item.contact_ref == reply.contact_ref
+        )
+        if reply.kind != "an_toan" and reply.kind != "con_nguy_hiem":
+            return
+        before = inc.state
+        self.citizen_reply(receipt.ticket_code, reply.kind)
+        if reply.kind != "an_toan" or before == S.STALE:
+            return
+        inc.evidence = [
+            *inc.evidence,
+            EvidenceItem(
+                type=EvidenceType.MAU_THUAN,
+                detail="người dân báo đã an toàn",
+                source="trả lời qua kênh tiếp nhận",
+                at=reply.received_at,
+            ),
+        ]
+        if inc.state == S.TRIAGED:
+            actor = Actor(ActorKind.HUMAN, f"dan:{receipt.ticket_code}")
+            self._walk(inc, [S.REVIEW], actor, "cần gọi lại xác nhận người dân đã an toàn")
+        if inc.state == S.REVIEW:
+            self._open_review(inc)
+        else:
+            # Đang phân công/điều động: giữ trạng thái đội. Bàn trực xác minh qua nghiệp vụ gọi lại.
+            self._citizen_callbacks.add(inc.incident_id)
+        self._emit(inc)
 
     # ------------------------------------------------------------------ duyệt của con người
     def _open_review(self, inc: Incident) -> None:
@@ -902,7 +1044,7 @@ class CommandCenter:
 
     def pending_reviews(self) -> list[str]:
         with self.store.lock:
-            return sorted(self._review_open)
+            return sorted(self._review_open | self._citizen_callbacks)
 
     def review(self, incident_id: str, decision: ReviewDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command
@@ -1029,6 +1171,8 @@ class CommandCenter:
             self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
             inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
+            if result != CallbackResult.CHUA_LIEN_LAC_DUOC:
+                self._citizen_callbacks.discard(incident_id)
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -1054,7 +1198,6 @@ class CommandCenter:
                 if path:
                     self._review_open.discard(incident_id)
                     self._walk(inc, path, actor, "gọi lại: người dân đã an toàn")
-                    self._send("XAC_NHAN_AN_TOAN", inc)
             elif result == CallbackResult.SAI_THONG_TIN and inc.state == S.TRIAGED:
                 self._walk(inc, [S.REVIEW], actor, "gọi lại: thông tin sai, cần duyệt")
             if inc.state == S.RESOLVED:
@@ -1308,7 +1451,6 @@ class CommandCenter:
                     self.store.teams[a.team_id] = team.model_copy(
                         update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
                     )
-                self._send("DA_GIAO_DOI", inc, eta=round(a.eta_minutes))
                 approved.append(a.incident_id)
             else:  # không duyệt → quay lại hàng chờ, chờ phương án khác
                 self._walk(
@@ -1345,7 +1487,6 @@ class CommandCenter:
             team = self.store.teams.get(team_id)
             if status == "nhan":
                 self._walk(inc, [S.EN_ROUTE], actor, "đội bấm Nhận")
-                self._send("DOI_DANG_DEN", inc)
             elif status == "da_an_toan":
                 self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
             else:
@@ -1530,7 +1671,6 @@ class CommandCenter:
                     alerts.append(inc.incident_id)
                 if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
-                    self._send("CON_NGUY_HIEM", inc)
                     self._emit(inc)
         return alerts
 
@@ -1584,7 +1724,6 @@ class CommandCenter:
             if before == S.STALE and kind == "an_toan":
                 self._review_open.discard(inc.incident_id)
                 self._walk(inc, [S.RESOLVED], actor, "người dân báo an toàn")
-                self._send("XAC_NHAN_AN_TOAN", inc)
                 ack = "DA_GHI_AN_TOAN"
             elif before == S.STALE:
                 # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
