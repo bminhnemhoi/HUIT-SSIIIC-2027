@@ -66,7 +66,7 @@ PY
 ## 3. Chạy để thử tay trên một máy
 
 Ba tiến trình: `cuunan-api` ở cổng 8000 (đã gắn `/interop/v1`), bản giả lập 113 ở cổng 8300, web ở cổng 3000. Cổng 8300 mới
-không trùng cổng 8100 của bộ giả lập đường truyền F34 và cổng 8200 của phòng diễn tập F35. Lần đầu chạy ở `CUUNAN_INTEROP_MODE=sim`, khóa
+không trùng cổng 8100 của bộ giả lập đường truyền F34 và cổng 8200 của phòng diễn tập F35. Lần đầu chạy ở `CUUNAN_INTEROP_MODE=simulator`, khóa
 ký nhãn `thi_diem` và khóa cấp mã sinh trong `backend/.state/` (T032, T062).
 
 ```bash

@@ -264,7 +264,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     chữ ký đường truyền và mã băm, trả mã tiếp nhận tiền tố `MP-` (ví dụ `MP-113-000123`), gửi trạng thái về qua giao diện cho đối tác bằng
     khóa của chính nó (đăng ký sẵn thành hồ sơ đối tác mô phỏng khi chạy cấu hình phát triển). Chế độ lỗi: `delay`, `reject`, `duplicate`,
     `down`, `malformed`, đặt bằng tham số hay điểm điều khiển cục bộ. Cổng 8300 (F34 dùng 8100, F35 dùng 8200).
-  - Bộ kiểm thử hợp đồng `backend/tests/interop/contract/` chạy theo tham số bộ nối: `sim` luôn chạy; `real` chỉ chạy khi có
+  - Bộ kiểm thử hợp đồng `backend/tests/interop/contract/` chạy theo tham số bộ nối: `simulator` luôn chạy; `real` chỉ chạy khi có
     `CUUNAN_INTEROP_REAL_<LOẠI>_URL` và khóa thật, không có thì pytest ghi "bỏ qua" kèm lý do (AC-F36-26).
   - Nhãn: bộ nối `simulated` thì giao diện có huy hiệu "mô phỏng" ở thẻ, màn đối tác, màn báo cáo; tệp nhận được và mã tiếp nhận mang nhãn.
   - Bộ nối thật chỉ khởi động khi `CUUNAN_INTEROP_MODE = real`, hồ sơ hiệu lực, `run_mode = ops` và khóa ký nhãn `that` (AC-F36-28).
@@ -296,7 +296,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Điểm tin cậy: dòng bản đồ là bằng chứng loại `ban_do_tinh_nguyen` của F10 (thêm một dòng vào bảng mục 2 của F10 data-model): sinh khi
     một dòng bản đồ khớp sự vụ; `weight` 0; tính một nguồn gián tiếp (`SourceTally.indirect`, thành phần nguồn độc lập tối đa 0,6 khi chỉ
     có nguồn gián tiếp, đúng quy tắc GĐ1 của F10 data-model mục 3); khóa người quan sát là mã nguồn bản đồ; `detail` ghi tên nguồn và mức.
-    Không gắn `is_reshare` (cờ này đưa dòng vào `SourceTally.excluded`, tức không tính là nguồn nào). Điểm C thấp hơn không hạ P1 (sàn của
+    Không gắn `is_reshare` (cờ này đưa dòng vào `SourceTally.excluded`, tức không tính là nguồn nào); giữ loại bằng chứng mới theo quyết định đã chốt ở F10 (Q7), kèm kiểm thử không đếm hai lần (`test_volunteer_row_counted_once`, T115). Điểm C thấp hơn không hạ P1 (sàn của
     F01). Công thức C không đổi (câu hỏi Q7).
   - Kéo theo lịch từ địa chỉ của nguồn: chỉ ONLINE, `quan_tri` bật, mỗi 10 phút `[Mục tiêu]`, dùng `ETag`; GĐ3.
   - Kịch bản thử: `data/scenarios/S1-dong-dak-lak-2025-11/volunteer_map.csv` tổng hợp, số trong dải 0900000xxx.

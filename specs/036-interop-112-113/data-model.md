@@ -43,7 +43,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `location_precision` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mặc định `luoi_100m` |
 | `accepts` | `frozenset[Literal["handoff", "cap", "sitrep", "overview"]]` | loại nội dung đối tác nhận khi đẩy |
 | `rate_limits` | `dict[Scope, int]` | lần mỗi phút; mặc định đọc 60, ghi 30 `[Mục tiêu]` |
-| `adapter` | `Literal["sim", "real"]` | `real` cần `delivery_url`; quy đổi tên: `sim` = `adapter_kind = simulator` = `CUUNAN_INTEROP_MODE=sim`, `real` = `adapter_kind = real` = `CUUNAN_INTEROP_MODE=real` |
+| `adapter` | `Literal["simulator", "real"]` | `real` cần `delivery_url`; một cặp tên dùng ở mọi nơi, như `kind` của sổ bộ nối F35: `simulator`, `real` (cũng là `adapter_kind` của POL-019 và giá trị của `CUUNAN_INTEROP_MODE`, cộng `tat`) |
 | `delivery_url` | `HttpUrl \| None` | địa chỉ nhận đẩy của đối tác thật; `https` bắt buộc |
 | `agreement_id` | `str` | thỏa thuận đã ký (2.2) |
 | `created_by`, `created_at` | `str`, `datetime` | `quan_tri` |
@@ -136,7 +136,7 @@ Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_K
 | `kind` | `Literal["cap", "package"]` | |
 | `report_id` | `str \| None` | bản đã duyệt nguồn (F17); bắt buộc khi `kind = cap` |
 | `key_id` | `str` | khóa `hieu_luc` lúc ký |
-| `doc_status` | `Literal["Actual", "Exercise", "Test"]` | `Actual` chỉ khi khóa `that` và điều kiện của F17 đủ |
+| `doc_status` | `Literal["Actual", "Exercise"]` | `Actual` chỉ khi khóa `that` và điều kiện của F17 đủ; không có `Test` (research.md R-12) |
 | `sha256` | `str` | băm tệp đã ký |
 | `signed_at` | `datetime` | |
 | `content` | `bytes` | tệp đã ký |
@@ -150,7 +150,7 @@ Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_K
 | `distribution_id` | `str` | `<sender_id>:<yyyymmddThhmmss>:<4 hex>` |
 | `sender_id` | `str` | `CUUNAN_INTEROP_SENDER_ID` |
 | `sent_at`, `expires_at` | `datetime` | `expires_at` theo loại (research.md R-05); cùng `distribution_id` và `dateTimeSent` trong XML, cố định lúc duyệt, không dựng lại ở lần thử lại |
-| `status` | `Literal["Actual", "Exercise", "Test"]` | bằng `doc_status` của mọi nội dung (validator) |
+| `status` | `Literal["Actual", "Exercise"]` | bằng `doc_status` của mọi nội dung (validator) |
 | `kind` | `Literal["Report", "Update", "Request"]` | |
 | `recipients` | `list[str]` | mã đối tác, ít nhất một |
 | `contents` | `list[PackageContent]` | ít nhất một |
@@ -166,7 +166,7 @@ Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_K
 | `mime_type` | `str` | `application/xml` cho `sitrep`, `cap`; `application/vnd.cuunan.handoff+json`, `application/vnd.cuunan.overview+json` cho hai loại còn lại |
 | `sha256`, `size` | `str`, `int` | tính trên chuỗi byte gốc, với thẻ là bản không có `contact_phone` |
 | `ref_id` | `str` | `report_id`, `handoff_id` hay mã bản tổng quan |
-| `doc_status` | `Literal["Actual", "Exercise", "Test"]` | |
+| `doc_status` | `Literal["Actual", "Exercise"]` | |
 
 ### 2.9 `HandoffV1`
 
@@ -271,7 +271,7 @@ Khóa lạ (ví dụ `priority`, `state`, `team_id`) bị mô hình từ chối,
 | `ActorKind` | thêm `partner` | F01 (Minh Ngô) |
 | `Channel` | thêm `ban_do_tinh_nguyen`, `doi_tac` | F01 (Minh Ngô) |
 | `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) |
-| `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
+| `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model; kiểm thử `test_volunteer_row_counted_once` (T115) chứng minh dòng bản đồ chỉ vào `SourceTally.indirect` đúng một lần, không vào `excluded`, và không đếm hai lần khi cùng sự vụ có tin trực tiếp hay nhập lại cùng tệp | F01 (Minh Ngô) cho model; F10 (Hiếu Ngô) cho cách tính |
 | Luật chính sách | POL-019 `GUI_DOI_TAC` (dòng mới ở bảng 1.1 của F18 data-model, khóa ngữ cảnh do bộ nạp đặt), contracts/partner-adapters.md mục 6; nâng `POLICY_VERSION`; thêm dòng vào `docs/POLICY.md` | F18 (Minh Ngô) |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) |
@@ -407,12 +407,12 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 
 | Khóa (`CUUNAN_` …) | Mặc định | Ghi chú |
 |---|---|---|
-| `INTEROP_MODE` | `sim` | `tat`, `sim`, `real`; `real` chỉ ở `run_mode = ops` (research.md R-15) |
+| `INTEROP_MODE` | `simulator` | `tat`, `simulator`, `real`; `real` chỉ ở `run_mode = ops` (research.md R-15) |
 | `INTEROP_PORT` | `8010` | cổng của `cuunan-interop serve`, chỉ dùng khi đã tách tiến trình |
 | `INTEROP_PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | dùng cho `iss`, `aud` của lời khẳng định, `htu` của DPoP |
 | `INTEROP_SENDER_ID` | `ban-truc.dien-tap` | `senderID` của gói, cùng giá trị mặc định với `cap_sender` của F17; khi có bản `Actual` mà biến này còn mặc định thì không khởi động và in tên biến |
 | `INTEROP_INCIDENT_ID` | `dot-mo-phong` | `incidentID` của EDXL-SitRep (mã đợt thiên tai) |
-| `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `sim` |
+| `INTEROP_SIGNING_KEY_FILE`, `INTEROP_SIGNING_CERT_FILE` | rỗng | khóa ký của đơn vị; rỗng thì sinh khóa `thi_diem` trong thư mục trạng thái lần đầu chạy ở `simulator` |
 | `INTEROP_TOKEN_KEY_FILE` | rỗng | khóa cấp mã truy cập; rỗng thì sinh trong thư mục trạng thái |
 | `INTEROP_TRUST_ANCHORS` | rỗng | tệp mỏ neo tin cậy cho nhãn khóa `that`; rỗng thì không khóa nào được nhãn `that` |
 | `INTEROP_TOKEN_TTL_S` | `600` | `[Mục tiêu]` |

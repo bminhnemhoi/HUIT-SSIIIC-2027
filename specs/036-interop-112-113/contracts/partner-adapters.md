@@ -19,10 +19,10 @@ class PartnerAdapter(Protocol):
 
 Sổ bộ nối chọn theo `PartnerProfile.adapter` và `CUUNAN_INTEROP_MODE`:
 
-| `INTEROP_MODE` | `adapter = sim` | `adapter = real` |
+| `INTEROP_MODE` | `adapter = simulator` | `adapter = real` |
 |---|---|---|
 | `tat` | không gửi; việc gửi ở `cho` | không gửi |
-| `sim` | bản giả lập | bản giả lập (giao diện ghi "mô phỏng"), kèm cảnh báo cấu hình |
+| `simulator` | bản giả lập | bản giả lập (giao diện ghi "mô phỏng"), kèm cảnh báo cấu hình |
 | `real` | bản giả lập | bộ nối thật nếu đủ điều kiện mục 4; không thì không khởi động |
 
 ## 2. Hộp thư đi
@@ -74,7 +74,7 @@ Biến thêm vào `REAL_ADAPTER_VARS` của F35 (phòng diễn tập từ chối
 |---|---|
 | `CUUNAN_INTEROP_SIGNING_KEY_FILE`, `CUUNAN_INTEROP_SIGNING_CERT_FILE`, `CUUNAN_INTEROP_TOKEN_KEY_FILE` | có giá trị |
 | `CUUNAN_INTEROP_REAL_TONG_DAI_113_URL`, `…_TONG_DAI_112_URL`, `…_VNDMS_URL`, `…_IOC_TINH_URL` | có giá trị |
-| `CUUNAN_INTEROP_MODE` | bằng `real` (`sim`, `tat` được phép) |
+| `CUUNAN_INTEROP_MODE` | bằng `real` (`simulator`, `tat` được phép) |
 
 ## 5. Bản giả lập (`cuunan-interop sim`)
 
@@ -144,7 +144,7 @@ POL-019 không thay POL-006: nội dung báo cáo vẫn qua `XUAT_BAO_CAO` và P
 
 ## 7. Bộ kiểm thử hợp đồng (`backend/tests/interop/contract/`)
 
-Tham số `adapter` ∈ {`sim`, `real`}; `real` cần `CUUNAN_INTEROP_REAL_<LOẠI>_URL` và khóa thật, thiếu thì `pytest.skip("chưa có kết nối thật")`.
+Tham số `adapter` ∈ {`simulator`, `real`}; `real` cần `CUUNAN_INTEROP_REAL_<LOẠI>_URL` và khóa thật, thiếu thì `pytest.skip("chưa có kết nối thật")`.
 Ca cho mỗi đối tác: gửi gói hợp lệ nhận mã; gửi lại cùng khóa nhận cùng mã; thân bị sửa bị từ chối; gói hết hạn bị từ chối; chế độ `delay`
 (bộ nối hết giờ rồi thử lại), `reject` (thất bại hẳn), `duplicate`, `down` (thử lại tới hết lượt), `malformed` (trả lời sai khuôn là `retry`
 một lần rồi `fail`). Kết quả bản thật khi chưa có kết nối là "bỏ qua", không bao giờ là "đạt" (AC-F36-26).

@@ -16,7 +16,7 @@ Khóa bắt buộc luôn có; khóa tùy chọn chỉ có khi tên trường n�
 | `handoff_id` | có | chuỗi | |
 | `card_version` | có | số nguyên ≥ 1 | |
 | `sent_at` | có | thời điểm có múi giờ | |
-| `doc_status` | có | `Actual` \| `Exercise` \| `Test` | cùng trạng thái của gói |
+| `doc_status` | có | `Actual` \| `Exercise` | cùng trạng thái của gói; không có `Test` |
 | `sender` | có | `{unit_id, unit_name, approved_role, approved_at}` | không họ tên người duyệt |
 | `incident_id`, `ticket_code`, `commune_code`, `commune_name` | tùy chọn | chuỗi | |
 | `priority`, `priority_rule_codes`, `state` | tùy chọn | chuỗi, danh sách mã | |
