@@ -87,9 +87,12 @@ from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, stri
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
 from cuunan.reports import (
+    Anchor,
+    AnchorStatus,
     build_cap,
     cap_incidents,
     cap_status_for,
+    check_anchor,
     ledger_anchor,
     sitrep_numbers,
     sitrep_text,
@@ -1537,7 +1540,9 @@ class CommandCenter:
                 mode=self.settings.mode.value,
                 scenario=self.data_scenario,
             )
-            cap, areas = self._draft_cap(incidents, now, approved=True)
+            cap, areas = self._draft_cap(
+                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
+            )
             report = SitRep.build(
                 report_id=report_service.new_report_id(),
                 created_at=now,
@@ -1572,7 +1577,7 @@ class CommandCenter:
             return report
 
     def _draft_cap(
-        self, incidents: list[Incident], now: datetime, *, approved: bool
+        self, incidents: list[Incident], now: datetime, *, approved: bool, note: str | None = None
     ) -> tuple[CAPAlert, list[Incident]]:
         """Dựng bản CAP cho một bản nháp và giữ mã của nó (mã không dùng lại trong phiên)."""
         identifier = self._cap_identifier(now)
@@ -1597,6 +1602,7 @@ class CommandCenter:
             status=status,
             msg_type=msg_type,
             references=references,
+            note=note,
         )
         if status_reason:
             self._cap_status_reasons[identifier] = status_reason
@@ -1618,6 +1624,31 @@ class CommandCenter:
             if report is None:
                 raise NotFoundError(report_id)
             return report
+
+    def check_report_anchor(self, report_id: str, actor: Actor | None = None) -> dict[str, Any]:
+        """Đối chiếu neo của một báo cáo với nhật ký hiện tại (contracts mục 5, F17 T028).
+
+        ``result`` là kết quả ``check_anchor`` của F02; ``first_bad_seq`` là số thứ tự đứt đầu tiên mà phép kiểm chứng
+        chuỗi tìm thấy (``None`` khi chuỗi tự khớp, kể cả khi bị cắt đuôi hay viết lại toàn bộ).
+        """
+        with self.store.lock:
+            report = self.get_report(report_id)
+            if actor is not None:
+                self._require_role("report.view", actor, action_vi="đối chiếu neo nhật ký của báo cáo")
+            anchor: Anchor | None = (
+                {"seq": report.ledger_anchor.seq, "hash": report.ledger_anchor.hash}
+                if report.ledger_anchor
+                else None
+            )
+            status: AnchorStatus = check_anchor(self.ledger, anchor) if anchor is not None else "missing"
+            verdict = self.ledger.check()
+            first_bad = None if verdict["valid"] else verdict["broken_seq"]
+            return {
+                "result": status,
+                "anchor": dict(anchor) if anchor is not None else None,
+                "first_bad_seq": first_bad,
+                "message_vi": report_service.anchor_check_vi(anchor, status, first_bad),
+            }
 
     def view_report(self, report_id: str, actor: Actor) -> SitRep:
         """Xem một bản (contracts mục 2): vai của bàn trực hoặc quản trị; giao diện ghi "nháp nội bộ" hay "đã duyệt"."""

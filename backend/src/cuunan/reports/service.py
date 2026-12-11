@@ -9,9 +9,11 @@ lại kho. Số liệu đổi thì lập nháp mới và duyệt lại. Điều 
 from __future__ import annotations
 
 import secrets
+from datetime import datetime
 from typing import Literal
 
 from cuunan.domain.models import SitRep
+from cuunan.reports.sitrep import Anchor, AnchorStatus
 
 ReportFormat = Literal["sitrep", "cap"]
 # Mã mẫu văn của báo cáo nhanh: tám mục của ``sitrep_text`` (research R6). Mẫu thật thay ở T022–T024.
@@ -38,6 +40,27 @@ def already_approved_vi(report: SitRep) -> str:
     approval = report.approval
     assert approval is not None
     return f"Bản này đã được duyệt lúc {approval.approved_at:%H:%M} bởi {approval.approver_id}."
+
+
+def cap_anchor_note(anchor: Anchor | None, taken_at: datetime) -> str | None:
+    """Phần tử ``note`` của CAP (F17 T028): neo nhật ký đầy đủ để bên nhận đối chiếu với bản xuất nhật ký."""
+    if anchor is None:
+        return None
+    return f"Neo nhật ký quyết định #{anchor['seq']} {anchor['hash']} lúc {taken_at.isoformat(timespec='seconds')}"
+
+
+def anchor_check_vi(anchor: Anchor | None, status: AnchorStatus, first_bad_seq: int | None) -> str:
+    """Thông báo đối chiếu neo (contracts mục 5), ví dụ "Nhật ký không khớp neo #318; bản ghi đầu tiên bị sửa: #205."."""
+    if anchor is None:
+        return "Báo cáo lập khi nhật ký còn trống nên không có neo để đối chiếu."
+    seq = anchor["seq"]
+    if status == "ok":
+        return f"Nhật ký khớp neo #{seq}."
+    if status == "missing":
+        return f"Nhật ký thiếu bản ghi #{seq} được neo trong báo cáo."
+    if first_bad_seq is not None:
+        return f"Nhật ký không khớp neo #{seq}; bản ghi đầu tiên bị sửa: #{first_bad_seq}."
+    return f"Nhật ký không khớp neo #{seq}: bản ghi được neo có băm khác (chuỗi đã bị viết lại)."
 
 
 def export_filename(report: SitRep, fmt: ReportFormat, audience: str) -> str:

@@ -510,6 +510,12 @@ def approve_report(
     return center.approve_report(report_id, body.fingerprint, actor)
 
 
+@app.get("/api/reports/{report_id}/anchor-check")
+def report_anchor_check(report_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Đối chiếu neo nhật ký in trên báo cáo với nhật ký hiện tại; nêu bản ghi đầu tiên bị sửa nếu có."""
+    return center.check_report_anchor(report_id, actor)
+
+
 @app.get("/api/reports/{report_id}/export")
 def export_report(
     report_id: str,

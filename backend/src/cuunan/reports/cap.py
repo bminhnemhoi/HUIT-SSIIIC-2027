@@ -106,11 +106,12 @@ def build_cap(
     status: str = "Exercise",
     msg_type: str = "Alert",
     references: tuple[str, ...] | list[str] = (),
+    note: str | None = None,
 ) -> str:
     """``status`` theo CAP 1.2: Actual | Exercise | System | Test | Draft. Demo, diễn tập: Exercise.
 
     ``msg_type``: ``Alert`` cho bản đầu của một đợt, ``Update`` cho các bản sau; ``Update`` phải có ``references`` gồm
-    "sender,identifier,sent" của bản trước (CAP 1.2 mục 3.2.1, F17 R5).
+    "sender,identifier,sent" của bản trước (CAP 1.2 mục 3.2.1, F17 R5). ``note``: neo nhật ký quyết định (F17 T028).
     """
     if status not in {"Actual", "Exercise", "System", "Test", "Draft"}:
         raise ValueError(f"CAP status không hợp lệ: {status}")
@@ -131,6 +132,8 @@ def build_cap(
         ("restriction", "Ban Chỉ huy Phòng thủ dân sự và lực lượng cứu nạn"),
     ):
         ET.SubElement(alert, q(tag)).text = text
+    if note:  # CAP 1.2: note sau restriction, trước references
+        ET.SubElement(alert, q("note")).text = note
     if references:  # CAP 1.2: references đứng sau restriction, các mục cách nhau bằng khoảng trắng
         ET.SubElement(alert, q("references")).text = " ".join(references)
     open_ = cap_incidents(incidents)
