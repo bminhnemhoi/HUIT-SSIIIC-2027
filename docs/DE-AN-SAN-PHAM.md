@@ -17,6 +17,7 @@
 **Quy ước đọc.**
 
 - **[Mục tiêu]**: chỉ tiêu đội tự đặt, chưa phải kết quả đo.
+- **[Mục tiêu thí điểm]**: chỉ tiêu đo trên thiết bị thí điểm, chưa đo. Bằng chứng hiện có chỉ là chạy demo trên một laptop khi chặn Internet.
 - **[Giả định]**: giả thuyết kinh doanh hoặc kỹ thuật cần kiểm định.
 - **[S]**: dữ kiện chỉ thấy qua trích đoạn tìm kiếm hoặc nguồn thứ cấp, chưa đối chiếu trang gốc.
 - **[NCC]**: số liệu do nhà cung cấp tự công bố, chưa có đánh giá độc lập.
@@ -1104,7 +1105,7 @@ Mô hình cục bộ không gánh được đỉnh mùa lũ. Ở 20.000 yêu c�
 | RPO nhật ký quyết định | 0 với bản ghi đã xác nhận | Ghi đồng bộ trước khi trả lời người dùng |
 | RTO chuyển vùng | ≤ 15 phút | Kịch bản chuyển vùng được diễn tập mỗi quý |
 | RTO của bàn trực xã khi đám mây sập | 0: nút biên tiếp tục chạy | Chế độ OFFLINE (mục 4.4) |
-| Thời gian tự chủ của nút biên | ≥ 72 giờ không có Internet; ≥ 8 giờ trên UPS, lâu hơn với máy phát | Dữ liệu, mô hình, bản đồ, đồ thị đường đều cục bộ |
+| Thời gian tự chủ của nút biên | ≥ 72 giờ không có Internet; ≥ 8 giờ trên UPS, lâu hơn với máy phát [Mục tiêu thí điểm] | Dữ liệu, mô hình, bản đồ, đồ thị đường đều cục bộ |
 | Toàn vẹn khi đồng bộ lại | 0 sự kiện mất; 100% xung đột được đưa cho người | Log sự kiện ghi thêm, số thứ tự theo nút |
 
 ### 7.4 Bảo mật, quyền riêng tư, tiếp cận, quan sát
