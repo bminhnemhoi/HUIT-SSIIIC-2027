@@ -188,6 +188,45 @@ CREATE INDEX report_incident_idx ON report (incident_id);
 CREATE INDEX report_received_idx ON report (received_at);
 CREATE INDEX report_embedding_hnsw ON report USING hnsw (embedding vector_cosine_ops);
 
+-- F05 GĐ1: tin gốc ở report; cổng lưu report, dòng chờ và biên nhận trong cùng giao dịch.
+CREATE TABLE intake_inbox (
+  msg_id        text PRIMARY KEY REFERENCES report (report_id),
+  received_at   timestamptz NOT NULL,
+  process_rank  smallint NOT NULL DEFAULT 0 CHECK (process_rank IN (0, 1)),
+  claimed_at    timestamptz,
+  processed_at  timestamptz,
+  attempts      int NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  last_error    text                               -- loại lỗi đã che dữ liệu nhạy cảm
+);
+-- Lấy tin chưa xử lý theo thứ tự này bằng FOR UPDATE SKIP LOCKED.
+CREATE INDEX intake_inbox_pending_idx ON intake_inbox (process_rank, received_at) WHERE processed_at IS NULL;
+
+CREATE TABLE intake_receipt (
+  ticket_code  text PRIMARY KEY CHECK (ticket_code ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'),
+  msg_id       text NOT NULL UNIQUE REFERENCES report (report_id),
+  issued_at    timestamptz NOT NULL,
+  incident_id  text REFERENCES incident (incident_id),
+  is_primary   boolean NOT NULL DEFAULT false,
+  CONSTRAINT intake_receipt_primary_has_incident CHECK (NOT is_primary OR incident_id IS NOT NULL)
+);
+CREATE UNIQUE INDEX intake_receipt_primary_idx ON intake_receipt (incident_id) WHERE is_primary;
+
+CREATE TABLE intake_idempotency (
+  channel        channel NOT NULL,
+  idem_key       text NOT NULL,
+  msg_id         text NOT NULL REFERENCES report (report_id),
+  created_at     timestamptz NOT NULL DEFAULT now(), -- mốc dọn khóa sau 7 ngày
+  first_seen_at  timestamptz GENERATED ALWAYS AS (created_at) STORED,
+  PRIMARY KEY (channel, idem_key)
+);
+CREATE INDEX intake_idempotency_created_idx ON intake_idempotency (created_at);
+
+CREATE TABLE channel_cursor (
+  channel         channel PRIMARY KEY,
+  last_update_id  text NOT NULL,
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE media (
   media_id       text PRIMARY KEY,
   report_id      text NOT NULL REFERENCES report,
@@ -394,6 +433,7 @@ END $$;
 REVOKE ALL ON SCHEMA pii FROM PUBLIC;
 GRANT USAGE ON SCHEMA cuunan TO cuunan_app, cuunan_readonly;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cuunan TO cuunan_app;
+GRANT DELETE ON intake_idempotency TO cuunan_app;                 -- dọn khóa quá hạn, giữ report và biên nhận
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM cuunan_app;      -- nhật ký: chỉ INSERT + SELECT
 GRANT SELECT ON ALL TABLES IN SCHEMA cuunan TO cuunan_readonly;
 GRANT USAGE ON SCHEMA pii TO cuunan_pii;
