@@ -855,7 +855,7 @@ Dữ liệu được phân vùng theo tỉnh, nên một tỉnh tăng tải khô
 | An toàn nội dung | Quy tắc "văn bản người dân là dữ liệu"; Qwen3Guard-Gen-4B cho văn bản công khai [[103]](https://huggingface.co/Qwen/Qwen3Guard-Gen-4B) | Apache-2.0 | Chung kết | Chưa có guardrail nào được đánh giá trên tiếng Việt |
 | Giao thức | MCP (FastMCP), AG-UI nếu cần, A2A ở lộ trình | Apache-2.0; MIT | MVP → Tương lai | Đặc tả MCP 2026-07-28 đã chuyển sang không trạng thái [[81]](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
 
-Các thành phần mới so với báo cáo nghiên cứu được ghi [Giả định], vì chưa kiểm giấy phép và phiên bản qua API GitHub: Keycloak, OPA, DuckDB, dịch vụ TTS. Trước khi đưa vào `app/`, mọi phụ thuộc phải qua bước kiểm tra giấy phép trong CI.
+Các thành phần mới so với báo cáo nghiên cứu được ghi [Giả định], vì chưa kiểm giấy phép và phiên bản qua API GitHub: Keycloak, OPA, DuckDB, dịch vụ TTS. Trước khi đưa vào `backend/` hoặc `web/`, mọi phụ thuộc phải qua bước kiểm tra giấy phép trong CI.
 
 ## 5. Lõi trí tuệ đa tác tử
 
@@ -1796,7 +1796,7 @@ Danh sách này bổ sung cho mục 14.2 của báo cáo nghiên cứu. Mỗi d�
 | 12 | Độ trễ Gemma 4 E4B 20–40 giây mỗi tin trên CPU laptop | Ước tính | Đo trên máy demo trước 12/12 |
 | 13 | Tuyên bố của Spectee về dự báo đúng 80% vùng ngập ở Gia Lai | Tuyên bố của nhà cung cấp [[43]](https://tienphong.vn/ung-dung-ai-khai-thac-du-lieu-mang-xa-hoi-de-canh-bao-thien-tai-post1900084.tpo) | Không dùng làm căn cứ kỹ thuật |
 | 14 | Vai trò của Hội Chữ thập đỏ trong điều phối yêu cầu cứu nạn (khác với cứu trợ) | Chỉ có số liệu hoạt động cứu trợ 2025 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Phỏng vấn Hội Chữ thập đỏ tỉnh |
-| 15 | Giấy phép và phiên bản của Keycloak, OPA, DuckDB, bộ TTS tiếng Việt | Giả định | Kiểm giấy phép trong CI trước khi đưa vào `app/` |
+| 15 | Giấy phép và phiên bản của Keycloak, OPA, DuckDB, bộ TTS tiếng Việt | Giả định | Kiểm giấy phép trong CI trước khi đưa vào `backend/` hoặc `web/` |
 | 16 | Quỹ Phòng thủ dân sự cấp tỉnh đã hoạt động | Chỉ có thông tin về quyết định thành lập [[145]](https://hatinh.gov.vn/vi/bai-viet/thu-tuong-giao-thanh-lap-ban-chi-huy-phong-thu-dan-su-cac-cap) | Hỏi Ban Chỉ huy tỉnh |
 | 17 | Đội cứu hộ tình nguyện dùng drone camera nhiệt | Mới là đề xuất; drone hiện dùng chưa chống nước, chống gió tốt [[48]](https://baovanhoa.vn/doi-song/dua-cong-nghe-drone-vao-cuu-ho-179986.html) | Không đưa vào thiết kế chính |
 | 18 | Thời lượng đọc lại trường quan trọng trong cuộc gọi (20–30 giây) và thời hạn giữ dữ liệu cá nhân (90 ngày) | Giả định | Đo trong diễn tập; tư vấn pháp lý |

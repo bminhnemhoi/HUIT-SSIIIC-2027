@@ -682,7 +682,7 @@ Hệ quả là phần điều phối do đội tự viết. Đó vừa là khố
 ### 7.1 Ba quy tắc chọn công nghệ
 
 1. **Giấy phép.**
-   - Trong thư mục mã ứng dụng (`app/`) chỉ dùng phụ thuộc MIT, Apache, BSD hoặc PostgreSQL License.
+   - Trong thư mục mã ứng dụng (`backend/` và `web/`) chỉ dùng phụ thuộc MIT, Apache, BSD hoặc PostgreSQL License.
    - Thành phần GPL như PostGIS và Nominatim chỉ chạy như phần mở rộng hoặc dịch vụ riêng, không sửa. Đây là suy luận chung về giấy phép, không phải tư vấn pháp lý.
    - Không đưa thành phần AGPL hay giấy phép phi thương mại (NC) vào sản phẩm. Dữ liệu NC chỉ nằm trong `eval/`.
 2. **Chỉ một khung điều phối**, không hai.
@@ -766,7 +766,7 @@ Thể lệ yêu cầu tuân thủ quy định về dùng công cụ AI và cho p
 1. **`CLAUDE.md`, liên kết sang `AGENTS.md`.** AGENTS.md là định dạng mở (MIT) và là một dự án sáng lập của Agentic AI Foundation ([agents.md](https://github.com/agentsmd/agents.md); [Linux Foundation](https://linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)). Tệp gồm:
    - sơ đồ kiến trúc và bản đồ thư mục;
    - lệnh chạy, kiểm thử, lint chính xác;
-   - chính sách giấy phép: "không phụ thuộc AGPL/GPL/NC trong `app/`; dữ liệu NC chỉ trong `eval/`";
+   - chính sách giấy phép: "không phụ thuộc AGPL/GPL/NC trong `backend/` và `web/`; dữ liệu NC chỉ trong `eval/`";
    - các bất biến: không đầu ra LLM nào rời hệ thống khi chưa qua schema; không gửi PII ra API nước ngoài; không bỏ qua máy trạng thái; tác dụng phụ đặt sau `interrupt()`;
    - quy tắc chữ trên giao diện tiếng Việt;
    - "không đụng `.env`";
@@ -1041,7 +1041,7 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | Cơ quan chính thức không tin, không dùng | Thí điểm dừng ở trình diễn | Bắt đầu từ đội tình nguyện và chế độ bóng; xuất CAP/Excel vào quy trình sẵn có; không bắt dân cài ứng dụng mới | Số phiên dùng thật mỗi tuần |
 | Cạnh tranh: Spectee (vào Việt Nam 7/2026), nhà tích hợp lớn | Bị so sánh với sản phẩm thương mại | Khác biệt ở tiếp nhận và kiểm chứng yêu cầu cứu nạn cấp xã, tiếng Việt, dữ liệu mở; định vị là mô-đun hoặc đối tác ([Tiền Phong](https://tienphong.vn/ung-dung-ai-khai-thac-du-lieu-mang-xa-hoi-de-canh-bao-thien-tai-post1900084.tpo)) | — |
 | Thiếu dữ liệu thật | Mô hình tốt trên dữ liệu tổng hợp, kém ngoài đời | Dữ liệu tổng hợp bám sự kiện thật cộng ghi âm có đồng ý; trong thí điểm, lấy sửa đổi của bàn trực làm nhãn | Chênh lệch chỉ số giữa tổng hợp và thật |
-| Vi phạm giấy phép mã nguồn | Bị loại khi BTC kiểm tra mã | Bảng 7.5; gitleaks; kiểm tra giấy phép phụ thuộc trong CI | 0 phụ thuộc AGPL/GPL/NC trong `app/` |
+| Vi phạm giấy phép mã nguồn | Bị loại khi BTC kiểm tra mã | Bảng 7.5; gitleaks; kiểm tra giấy phép phụ thuộc trong CI | 0 phụ thuộc AGPL/GPL/NC trong `backend/` và `web/` |
 | Năng lực đội, thời gian | Không kịp tính năng | Lát cắt dọc trước; danh sách cắt giảm định sẵn (mục 10.1) | Tính năng chạy được theo ngày |
 
 ## 10. Kế hoạch: một lát cắt dọc cho 12/12, đo đạc thật cho 08/01
@@ -1321,7 +1321,7 @@ Dù đội ít người, người gán nhãn thứ hai cho bộ dữ liệu ph�
 - [ ] Tập kiểm thử đóng băng; giao thức thí nghiệm lưu trong repo trước khi chạy
 - [ ] Baseline người đã đo (n, trung vị, p90); năm baseline máy; cắt bỏ; pass^5; khoảng tin cậy bootstrap
 - [ ] Chi phí đo từ `usage` thật; giá cập nhật theo 1/1/2027; mã mô hình ghim phiên bản
-- [ ] Bảng giấy phép phụ thuộc (mục 7.5) không còn AGPL/GPL/NC trong `app/`
+- [ ] Bảng giấy phép phụ thuộc (mục 7.5) không còn AGPL/GPL/NC trong `backend/` và `web/`
 - [ ] Bản nháp hồ sơ tự phân loại AI và DPIA; chính sách lưu giữ
 - [ ] Ít nhất 2 phỏng vấn người thực hành, có đồng ý trích dẫn
 - [ ] Kịch bản 7–10 phút + luồng demo 9 bước tập ≥ 5 lần; hỏi–đáp giả 15 câu
