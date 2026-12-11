@@ -55,6 +55,7 @@ Lưu cả tệp môi trường và tệp định danh S3 ở ngoài repo.
 | `CUUNAN_OBS_ENCRYPTION_KEY` | 32 byte ngẫu nhiên biểu diễn bằng 64 ký tự hex |
 | `CUUNAN_OBS_S3_ACCESS_KEY`, `CUUNAN_OBS_S3_SECRET_KEY` | Thông tin xác thực riêng cho bucket truy vết |
 | `CUUNAN_OBS_S3_CONFIG` | Đường dẫn tuyệt đối đến tệp JSON định danh SeaweedFS mà người dùng trong container đọc được |
+| `CUUNAN_OBS_INIT_ORG_ID`, `CUUNAN_OBS_INIT_PROJECT_ID`, `CUUNAN_OBS_INIT_PUBLIC_KEY`, `CUUNAN_OBS_INIT_SECRET_KEY`, `CUUNAN_OBS_INIT_USER_EMAIL`, `CUUNAN_OBS_INIT_USER_PASSWORD` (tùy chọn, kèm `..._ORG_NAME`, `..._PROJECT_NAME`, `..._USER_NAME`) | Tạo sẵn tổ chức, dự án, cặp khóa truy vết và tài khoản quản trị ở lần chạy đầu. Khóa công khai bắt đầu bằng `pk-lf-`, khóa bí mật bằng `sk-lf-`. Để trống thì tạo khóa trong giao diện |
 
 Tạo tệp JSON theo mẫu chính thức với cặp khóa S3 ở trên. Khởi động SeaweedFS trước,
 rồi tạo bucket `langfuse` một lần qua AWS CLI đã được cấp cặp khóa đó.
@@ -68,7 +69,9 @@ curl --fail http://127.0.0.1:3035/api/public/health
 ```
 
 Mở `http://127.0.0.1:3035`. PostgreSQL, ClickHouse và Valkey chỉ phục vụ trong mạng Compose.
-Tạo dự án và khóa truy vết trong giao diện để gửi đến `http://127.0.0.1:3035/api/public/otel/v1/traces`.
+Nếu chưa đặt các biến `CUUNAN_OBS_INIT_*`, tạo dự án và khóa truy vết trong giao diện. Vết gửi đến `http://127.0.0.1:3035/api/public/otel/v1/traces`.
+Phía API đặt `CUUNAN_TRACE_ENABLED=true`, `CUUNAN_TRACE_ENDPOINT` như trên và `CUUNAN_TRACE_HEADERS=Authorization=Basic <base64 của pk:sk>` trong `backend/.env`.
+Không đặt dòng này vào tệp được commit.
 [Tích hợp OTLP của Langfuse](https://langfuse.com/integrations/native/opentelemetry#opentelemetry-endpoint)
 
 ## CI và bước bắt buộc

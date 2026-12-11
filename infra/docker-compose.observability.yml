@@ -52,6 +52,17 @@ services:
       NEXTAUTH_SECRET: ${CUUNAN_OBS_AUTH_SECRET:?Thiếu CUUNAN_OBS_AUTH_SECRET}
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://127.0.0.1:8333
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://obs-seaweedfs:8333
+      # Khởi tạo tổ chức, dự án, khóa truy vết và tài khoản quản trị ngay lần chạy đầu, để máy demo không phải mở giao
+      # diện tạo khóa. Để trống thì Langfuse bỏ qua và khóa tạo bằng tay như cũ.
+      LANGFUSE_INIT_ORG_ID: ${CUUNAN_OBS_INIT_ORG_ID:-}
+      LANGFUSE_INIT_ORG_NAME: ${CUUNAN_OBS_INIT_ORG_NAME:-}
+      LANGFUSE_INIT_PROJECT_ID: ${CUUNAN_OBS_INIT_PROJECT_ID:-}
+      LANGFUSE_INIT_PROJECT_NAME: ${CUUNAN_OBS_INIT_PROJECT_NAME:-}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${CUUNAN_OBS_INIT_PUBLIC_KEY:-}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${CUUNAN_OBS_INIT_SECRET_KEY:-}
+      LANGFUSE_INIT_USER_EMAIL: ${CUUNAN_OBS_INIT_USER_EMAIL:-}
+      LANGFUSE_INIT_USER_NAME: ${CUUNAN_OBS_INIT_USER_NAME:-}
+      LANGFUSE_INIT_USER_PASSWORD: ${CUUNAN_OBS_INIT_USER_PASSWORD:-}
     depends_on: &langfuse-dependencies
       obs-postgres:
         condition: service_healthy
@@ -116,7 +127,9 @@ services:
   obs-seaweedfs:
     <<: *observability
     image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
-    command: ["server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data"]
+    # Mặc định SeaweedFS lấy mỗi ổ 30 GB và tự tính số ổ theo đĩa trống, nên máy trống dưới khoảng 210 GB không tạo được
+    # ổ nào và Langfuse ghi vết lỗi 500 ("Not enough data nodes"). Ổ 256 MB, tối đa 40 ổ; ổ chỉ chiếm đĩa khi có dữ liệu.
+    command: ["server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data", "-master.volumeSizeLimitMB=256", "-volume.max=40"]
     ports:
       - "127.0.0.1:8333:8333"
     volumes:
