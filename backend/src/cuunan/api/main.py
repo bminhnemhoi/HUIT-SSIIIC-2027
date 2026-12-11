@@ -264,6 +264,7 @@ def post_message(
         enums.Channel.WEB,
         sender_kind=body.sender_kind,
         phone=body.phone,
+        reported_location=body.location.to_reported() if body.location else None,
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )

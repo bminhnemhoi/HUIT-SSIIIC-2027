@@ -7,8 +7,21 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cuunan.domain.enums import CallbackResult, Priority, SenderKind
-from cuunan.domain.models import Strict
+from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.nlp.normalize import strip_invisible
+
+
+class DeviceLocationIn(BaseModel):
+    """Vị trí từ nút "Gửi vị trí của tôi". Nguồn luôn là ``device``, người gửi không chọn được."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+
+    def to_reported(self) -> ReportedLocation:
+        return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")
 
 
 class MessageIn(BaseModel):
@@ -18,6 +31,7 @@ class MessageIn(BaseModel):
     channel: Literal["web"] = "web"
     sender_kind: SenderKind = SenderKind.KHONG_RO
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
+    location: DeviceLocationIn | None = None
 
     @field_validator("text")
     @classmethod

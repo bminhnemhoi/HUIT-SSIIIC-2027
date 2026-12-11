@@ -45,6 +45,7 @@ from cuunan.domain.models import (
     Location,
     ProposedAction,
     RawMessage,
+    ReportedLocation,
     Team,
     TriageDecision,
 )
@@ -394,6 +395,7 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
     ) -> IngestResult:
         """Đi qua cùng cổng tiếp nhận, xử lý ngay cho trình phát lại và hợp đồng GĐ0."""
@@ -406,6 +408,7 @@ class CommandCenter:
                     sender_kind=sender_kind,
                     phone=phone,
                     source_ref=source_ref,
+                    reported_location=reported_location,
                     idempotency_key=idempotency_key,
                 )
                 if item is not None:
@@ -425,6 +428,7 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
     ) -> IntakeReceipt:
         """Lưu tin và cấp mã trước khi tiến trình nền trích xuất nội dung."""
@@ -436,6 +440,7 @@ class CommandCenter:
                 sender_kind=sender_kind,
                 phone=phone,
                 source_ref=source_ref,
+                reported_location=reported_location,
                 idempotency_key=idempotency_key,
             )
             if item is not None:
@@ -459,6 +464,7 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
     ) -> tuple[IntakeReceipt, IntakeItem | None]:
         """Lưu tin đã che PII và ghi biên nhận dưới khóa kho."""
@@ -505,6 +511,7 @@ class CommandCenter:
             sender_kind=sender_kind,
             contact_ref=contact,
             source_ref=source_ref,
+            reported_location=reported_location,
         )
         receipt = IntakeReceipt(
             ticket_code=self._new_ticket(),

@@ -63,6 +63,15 @@ class Strict(BaseModel):
 # ------------------------------------------------------------------ tiếp nhận
 
 
+class ReportedLocation(Strict):
+    """Vị trí do thiết bị người dân gửi kèm tin (F05 T037). Tọa độ trong nội dung tin do F08 đọc từ văn bản, không qua đây."""
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+    source: Literal["pin", "device"]
+
+
 class RawMessage(Strict):
     """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
 
@@ -76,6 +85,7 @@ class RawMessage(Strict):
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+    reported_location: ReportedLocation | None = None
 
     @field_validator("received_at")
     @classmethod
