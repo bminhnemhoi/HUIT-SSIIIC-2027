@@ -42,7 +42,7 @@ function kairosFlavor(basemaps: typeof Protomaps) {
   };
 }
 
-/** Nền "sổ sách" ban ngày: flavor light của Protomaps đổi sang giấy và mực nâu của Folio. */
+/** Nền "sổ sách" ban ngày: flavor light của Protomaps đổi sang giấy và mực nâu. */
 function kairosLightFlavor(basemaps: typeof Protomaps) {
   return {
     ...basemaps.namedFlavor("light"),

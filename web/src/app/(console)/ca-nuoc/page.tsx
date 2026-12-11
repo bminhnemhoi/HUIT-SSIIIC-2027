@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AtlasView } from "@/components/atlas/atlas-view";
+import { NationalMap } from "@/components/vnmap/national-map";
 
-export const metadata: Metadata = { title: "Atlas cả nước (mô phỏng)" };
+export const metadata: Metadata = { title: "Toàn quốc (mô phỏng)" };
 
-export default function AtlasPage() {
-  return <AtlasView />;
+export default function NationalPage() {
+  return <NationalMap />;
 }

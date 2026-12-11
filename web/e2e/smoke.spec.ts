@@ -77,3 +77,18 @@ test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn t�
   await page.screenshot({ path: "test-results/gui-yeu-cau-mobile.png", fullPage: true });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("Toàn quốc: bấm Đắk Lắk mở ngăn tỉnh có nút sang bàn trực, không gọi ra Internet", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/ca-nuoc");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("cảnh báo lũ");
+  // Ghim chỉ có vị trí thật sau khi bản đồ dựng xong (.ready), nên chờ cờ đó rồi mới bấm nhãn ghim.
+  await page.locator(".home-page.ready").waitFor();
+  await page.locator(".pin-tag").first().click();
+  const cta = page.getByRole("link", { name: /Mở bàn trực Đắk Lắk/ });
+  await expect(cta).toBeVisible();
+  await page.screenshot({ path: "test-results/toan-quoc.png" });
+  await cta.click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});

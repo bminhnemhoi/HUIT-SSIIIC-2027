@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Kairos, hệ thị giác kế thừa Folio "sổ sách" (nguồn chuẩn: design/kairos-ledger/DESIGN.md).
+ * Kairos, hệ thị giác "sổ sách" (nguồn chuẩn: design/kairos-ledger/DESIGN.md).
  * - Tối "phòng trực đêm" là MẶC ĐỊNH của bàn trực: than ấm, chữ kem, một màu nhấn mực tím.
  * - Sáng "sổ sách": <html data-theme="light">, hoặc trang người dân khi máy để chế độ sáng (.theme-auto).
  * - Đỏ / hổ phách / cam / xám DÀNH RIÊNG cho mức ưu tiên. Nút chính là mực tím, không lẫn với cảnh báo.

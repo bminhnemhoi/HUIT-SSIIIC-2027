@@ -8,7 +8,7 @@ function subscribeTheme(cb: () => void) {
   return () => obs.disconnect();
 }
 
-/** true khi bàn trực đang ở chế độ sáng "sổ sách"; mặc định tối như Folio. */
+/** true khi bàn trực đang ở chế độ sáng "sổ sách"; mặc định tối. */
 export function useLightTheme(): boolean {
   return useSyncExternalStore(
     subscribeTheme,
