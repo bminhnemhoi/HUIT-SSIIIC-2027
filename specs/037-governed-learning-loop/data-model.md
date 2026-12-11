@@ -170,7 +170,7 @@ R-02) là `sha256` của bản. `ruleset_version`, `policy_version` nằm ngoài
 
 | Chỗ | Thay đổi | Chủ |
 |---|---|---|
-| `OverrideLabel` | các trường và loại ở mục 2.1 | F13 (Tiến) |
+| `OverrideLabel` | các trường (tùy chọn) và loại ở mục 2.1 | F13 (Tiến) |
 | `ProposedAction.action` | thêm `BAT_BAN_PHAT_HANH`, `QUAY_VE_BAN_PHAT_HANH`, payload `{release_id, site, reason}` | F01 (Minh Ngô) |
 | `DecisionLogEntry` | thêm `release_id: str \| None`; các bản ghi ở mục 7 | F02 (Minh Ngô) |
 | Luật chính sách | luật phát hành mô hình mới (số do chủ F18 cấp), research.md R-15 | F18 (Minh Ngô) |

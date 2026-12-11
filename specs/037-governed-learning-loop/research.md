@@ -101,8 +101,9 @@ ngày 10/12/2026.
 
 - **Quyết định**: F37 thêm vào `OverrideLabel` các trường `source`, `node_id`, `origin_at`, `release_id`, `legal_basis`, `allowed_purposes`,
   `batch_id`, `field`, và các loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA`; mở rộng `status` thành vòng đời ở data-model.md mục 2.1. Trạng thái
-  ban đầu vẫn là `NHAN_VAN_HANH_CHUA_RA` như F13 đặt, nên bộ đánh giá của F24 vẫn từ chối nạp nhãn chưa rà vào tập đóng băng. Chủ F13 đồng ý
-  trước khi gộp (T021).
+  ban đầu vẫn là `NHAN_VAN_HANH_CHUA_RA` như F13 đặt, nên bộ đánh giá của F24 vẫn từ chối nạp nhãn chưa rà vào tập đóng băng. Mọi trường mới là trường tùy chọn, nên
+  kiểm thử GĐ1 của F13 về nhãn không đổi. Chủ F13 đã đồng ý; phía F13 ghi chú ở data-model.md mục 4 trên nhánh `spec/nhap-cho-tien`
+  (Tiến, chủ spec, 11/12; T021).
 - **Lý do**: một mô hình nhãn cho cả F13 (xuất cho đánh giá) và F37 (huấn luyện); hai mô hình cùng tên sẽ lệch.
 
 ## R-06 Che dữ liệu cá nhân và bộ quét độc lập
@@ -370,7 +371,7 @@ ngày 10/12/2026.
 | Q2 | F18: số luật phát hành mô hình; thứ tự kiểm | Chủ F18 (Minh Ngô) | Tên tạm `pol_phat_hanh_mo_hinh` (T094); số ghi khi gộp vào `docs/POLICY.md` |
 | Q3 | F26: vai `hoi_dong_mo_hinh`, `ky_su_ai`, `kiem_nhan`; thao tác `learning.*` | Chủ F26 (Hiếu Ngô) | **Đã trả lời**: chủ F26 nhận ba vai và thao tác `learning.*` với ba điều kiện (ba vai không gắn xã, chỉ `quan_tri` cấp; tài khoản giữ nhiều vai nhưng phiên dùng một vai hiệu lực, ràng buộc "khác người" theo mã người dùng thật; "chỉ huy (đang trực)" là phiên đang dùng vai `chi_huy`, không dùng lịch trực F33). Ghi ở contracts/learning-api.md mục 1 và T020 (Tiến, chủ spec, 11/12) |
 | Q4 | F02: các bản ghi `LABEL:*`, `DATASET:*`, `TRAINING:*`, `MODEL:*`, `DRIFT:*`, `FAIRNESS:*`; trường `release_id` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T019) |
-| Q5 | F13: mở rộng `OverrideLabel` (R-05), loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` | Chủ F13 (Tiến) | Mở rộng theo data-model.md mục 2.1 (T021) |
+| Q5 | F13: mở rộng `OverrideLabel` (R-05), loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` | Chủ F13 (Tiến) | **Đã đồng ý**: mở rộng `OverrideLabel` bằng trường tùy chọn, không phá kiểm thử GĐ1 của F13; phía F13 đã ghi chú ở data-model.md mục 4 (nhánh `spec/nhap-cho-tien`). Ghi ở R-05 và T021 (Tiến, chủ spec, 11/12) |
 | Q6 | Máy huấn luyện tách mạng có GPU: của ai, đặt ở đâu | Minh Ngô, Vai A | Chạy thử trên tập tổng hợp bằng CPU với mô hình 1,7B (T127); lượt thật chờ máy |
 | Q7 | F28: dòng mục đích `cai_thien_mo_hinh` trong DPIA; cờ `--model-card` của bước kiểm | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt" (T003); bộ dựng tập loại mọi nhãn từ dữ liệu thật |
 | Q8 | F24: chỉ mục băm theo tin của tập đóng băng; `e2e_runner.py` nhận bản ghi đè | Chủ F24 (Luân) | F37 tự dựng chỉ mục từ tệp đóng băng (T049); bộ chạy nhận biến `CUUNAN_RELEASE_OVERRIDE` (T065) |
