@@ -1,0 +1,177 @@
+"""F05 T025, T026, T028: bộ nối bot qua máy chủ bot giả lập (AC-F05-12, AC-F05-13, AC-F05-15).
+
+Mọi dữ liệu là tổng hợp. Máy chủ giả lập không mở cổng mạng; đồng hồ và hàm ngủ là giả nên "mất mạng 10 phút" chạy tức thì.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from pydantic import SecretStr
+
+from cuunan.config import OperatingMode, Settings
+from cuunan.domain.enums import Channel
+from cuunan.intake.channels import (
+    AttachmentStore,
+    BotPoller,
+    ChannelGateway,
+    FakeBotAdapter,
+    FakeBotServer,
+    JsonCursorStore,
+    MemoryCursorStore,
+)
+from cuunan.service import CommandCenter
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"anh tong hop"
+OGG = b"OggS" + b"\x00" * 60 + b"OpusHead tin thoai tong hop"
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
+        self.slept: list[float] = []
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += timedelta(seconds=seconds)
+
+
+@pytest.fixture
+def center(settings: Settings, clock) -> CommandCenter:
+    """Bộ nối bot chỉ poll khi có mạng (ONLINE); OFFLINE thì dừng poll, giữ con trỏ."""
+    online = settings.model_copy(update={"mode": OperatingMode.ONLINE, "contact_key": SecretStr("test-key")})
+    return CommandCenter(online, use_configured_client=False, clock=clock)
+
+
+def _gateway(center: CommandCenter, tmp_path: Path, **kw: object) -> ChannelGateway:
+    return ChannelGateway(center, AttachmentStore(tmp_path / "attachments"), **kw)  # pyright: ignore[reportArgumentType]
+
+
+def _telegram(center: CommandCenter) -> list:
+    return [m for m in center.store.messages.values() if m.channel == Channel.TELEGRAM]
+
+
+def test_text_photo_and_pin_become_messages(center, tmp_path):
+    server = FakeBotServer()
+    server.push_text("chat-1", "nha toi o thon 3 xa hoa thinh, nuoc ngap toi mai, 3 nguoi")
+    server.push_photo("chat-2", JPEG, caption="")
+    server.push_pin("chat-3", 12.7012, 108.0533, accuracy_m=15)
+    gateway = _gateway(center, tmp_path)
+    poller = BotPoller(FakeBotAdapter(server), gateway, MemoryCursorStore())
+
+    assert poller.poll_once() == 3
+
+    messages = _telegram(center)
+    assert len(messages) == 3
+    text, photo, pin = sorted(messages, key=lambda m: m.source_ref or "")
+    assert "thon 3" in text.text
+    assert not text.attachments
+    assert len(photo.attachments) == 1
+    assert photo.attachments[0].startswith("image:")
+    assert gateway.forwarded_photos == [(photo.msg_id, photo.attachments[0])]  # chuyển cho F21
+    assert pin.reported_location is not None
+    assert pin.reported_location.source == "pin"
+    assert (pin.reported_location.lat, pin.reported_location.lon) == (12.7012, 108.0533)
+    assert pin.reported_location.accuracy_m == 15
+
+    # Mỗi người gửi nhận mã phiếu qua đúng kênh, đúng cuộc trò chuyện của mình.
+    receipts = {r.msg_id: r.ticket_code for r in center.intake_queue.receipts.values()}
+    by_chat = {chat: msg for chat, msg in server.sent}
+    assert set(by_chat) == {"chat-1", "chat-2", "chat-3"}
+    for chat, msg in zip(("chat-1", "chat-2", "chat-3"), (text, photo, pin), strict=True):
+        assert by_chat[chat].template_id == "TIEP_NHAN"
+        assert by_chat[chat].channel == Channel.TELEGRAM
+        assert receipts[msg.msg_id] in by_chat[chat].body_vi
+    # Mã người dùng của kênh không nằm trong tin đã lưu.
+    assert all("chat-" not in (m.text + str(m.contact_ref)) for m in messages)
+
+
+def test_resume_after_outage_no_gap_no_dup(center, tmp_path):
+    clock = FakeClock()
+    server = FakeBotServer(clock=clock)
+    cursors = JsonCursorStore(tmp_path / "cursor.json")
+    gateway = _gateway(center, tmp_path)
+    adapter = FakeBotAdapter(server)
+    poller = BotPoller(adapter, gateway, cursors, sleep=clock.sleep)
+
+    server.outage(until=clock.now + timedelta(minutes=10))
+    for i in range(7):
+        server.push_text(f"chat-{i}", f"tin so {i}: nuoc dang len o thon {i}")
+    assert poller.run(max_rounds=200, stop_when_idle=True) == 7  # chờ lùi dần qua 10 phút mất mạng rồi lấy đủ
+    assert clock.now - datetime(2025, 11, 19, 21, 0, tzinfo=UTC) >= timedelta(minutes=10)
+    assert max(clock.slept) == 60  # chờ lùi dần tối đa 60 giây
+    assert clock.slept[:4] == [1, 2, 4, 8]
+    assert len(_telegram(center)) == 7
+
+    # Dừng giữa "lưu tin" và "ghi con trỏ": lần chạy sau nhận lại đúng cập nhật đó, cổng bỏ qua bản lặp.
+    server.push_text("chat-7", "tin so 7: con 2 nguoi tren mai")
+    server.push_text("chat-8", "tin so 8: can xuong")
+    cursors.fail_next_save = True
+    with pytest.raises(OSError):
+        poller.poll_once()
+    assert len(_telegram(center)) == 8
+    restarted = BotPoller(adapter, gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep)
+    assert restarted.poll_once() == 2
+    texts = sorted(m.text for m in _telegram(center))
+    assert len(texts) == len(set(texts)) == 9
+    assert len([chat for chat, _ in server.sent if chat == "chat-7"]) == 1  # không gửi mã phiếu hai lần
+
+
+def test_poller_stops_in_offline_mode(settings, clock, tmp_path):
+    offline = CommandCenter(settings, use_configured_client=False, clock=clock)
+    assert offline.settings.mode == OperatingMode.OFFLINE
+    server = FakeBotServer()
+    server.push_text("chat-1", "nuoc ngap")
+    poller = BotPoller(FakeBotAdapter(server), _gateway(offline, tmp_path), MemoryCursorStore())
+    assert poller.run(max_rounds=3) == 0
+    assert server.polls == 0
+    assert not _telegram(offline)
+
+
+def test_voice_note_when_voice_not_approved(center, tmp_path):
+    server = FakeBotServer()
+    server.push_voice("chat-9", OGG)
+    gateway = _gateway(center, tmp_path)
+    BotPoller(FakeBotAdapter(server), gateway, MemoryCursorStore()).poll_once()
+
+    (msg,) = _telegram(center)
+    assert len(msg.attachments) == 1
+    assert msg.attachments[0].startswith("voice:")  # bàn trực thấy tin có đính kèm thoại
+    assert gateway.forwarded_voice == []  # chưa duyệt kênh thoại: không chuyển cho F20
+    templates = [m.template_id for chat, m in server.sent if chat == "chat-9"]
+    assert templates == ["TIEP_NHAN", "XIN_NHAN_CHU"]
+    assert "nhắn chữ" in server.sent[-1][1].body_vi
+
+    approved = _gateway(center, tmp_path, voice_approved=True)
+    server.push_voice("chat-10", OGG + b"khac")
+    BotPoller(FakeBotAdapter(server), approved, MemoryCursorStore()).poll_once()
+    assert len(approved.forwarded_voice) == 1
+    assert [m.template_id for chat, m in server.sent if chat == "chat-10"] == ["TIEP_NHAN"]
+
+
+def test_attachment_limits_do_not_lose_message(center, tmp_path):
+    server = FakeBotServer()
+    server.push_photo("chat-1", b"\xff\xd8\xff" + b"\x00" * (10 * 1024 * 1024), caption="anh nha bi ngap")
+    BotPoller(FakeBotAdapter(server), _gateway(center, tmp_path), MemoryCursorStore()).poll_once()
+    (msg,) = _telegram(center)
+    assert msg.attachments == []  # tệp quá 10 MB bị bỏ, tin vẫn còn
+    assert "anh nha bi ngap" in msg.text
+    actions = [e.action for e in center.ledger]
+    assert "MSG:ATTACHMENT_REJECTED" in actions
+
+
+def test_attachment_store_detects_type_by_content(tmp_path):
+    store = AttachmentStore(tmp_path)
+    jpeg = store.put(JPEG, declared_type="audio/ogg")
+    assert (jpeg.kind, jpeg.mime) == ("image", "image/jpeg")
+    voice = store.put(OGG, declared_type="image/png")
+    assert (voice.kind, voice.mime) == ("voice", "audio/ogg")
+    assert store.put(JPEG).ref == jpeg.ref  # cùng nội dung, cùng tệp
+    assert (tmp_path / jpeg.ref.split(":", 1)[1]).read_bytes() == JPEG
+    unknown = store.put(b"MZ\x90\x00 tep la")
+    assert (unknown.kind, unknown.mime) == ("file", "application/octet-stream")
