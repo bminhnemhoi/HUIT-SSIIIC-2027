@@ -1330,13 +1330,14 @@ class CommandCenter:
             return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
 
     def ticket_status(self, code: str) -> dict[str, Any]:
+        normalized_code = code.strip().upper()
         with self.store.lock:
-            iid = self.store.tickets.get(code.upper())
+            iid = self.store.tickets.get(normalized_code)
             if iid is None:
                 raise NotFoundError(code)
             inc = self.incident(iid)
             return {
-                "ticket_code": code.upper(),
+                "ticket_code": normalized_code,
                 "status_vi": PUBLIC_STATUS_VI[inc.state],
                 "updated_at": inc.last_update_at.isoformat(),
             }

@@ -43,6 +43,56 @@ def test_post_message_and_ticket(client):
     assert "0900000123" not in client.get(f"/api/incidents/{body['incident_id']}").text
 
 
+def test_ticket_reply_has_only_public_fields(client):
+    ticket = client.post("/api/messages", json={"text": MSG_A}).json()["ticket_code"]
+    reply = client.get(f"/api/tickets/{ticket}")
+    assert reply.status_code == 200
+    assert set(reply.json()) == {"ticket_code", "status_vi", "updated_at"}
+
+
+def test_ticket_lookup_normalises_and_404_vi(client):
+    ticket = client.post("/api/messages", json={"text": MSG_A}).json()["ticket_code"]
+    canonical = client.get(f"/api/tickets/{ticket}")
+    normalized = client.get(f"/api/tickets/%20{ticket.lower()}%20")
+    assert normalized.status_code == canonical.status_code == 200
+    assert normalized.json() == canonical.json()
+    missing = client.get("/api/tickets/khong-co")
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "Không tìm thấy mã này"}
+
+
+def test_phone_field_goes_to_vault_only(client):
+    phone = "0900000124"
+    text = "Nước lên tới mái, có người kẹt ở thôn Mỹ Xuân xã Hòa Thịnh."
+    received = client.post("/api/messages", json={"text": text, "phone": phone})
+    assert received.status_code == 201
+    payload = received.json()
+    center = api.app.state.center
+    message = center.store.messages[payload["msg_id"]]
+    assert phone not in message.text
+    assert message.contact_ref is not None
+    assert message.contact_ref != phone
+    assert center.vault._data[message.contact_ref] == phone
+    assert phone not in client.get(f"/api/incidents/{payload['incident_id']}").text
+    assert phone not in client.get("/api/ledger").text
+
+
+def test_ticket_p95_under_5s_offline(client):
+    health = client.get("/health").json()
+    assert health["mode"] == "OFFLINE"
+    assert health["llm_provider"] == "none"
+    elapsed = []
+    for _ in range(20):
+        started = time.perf_counter()
+        response = client.post("/api/messages", json={"text": MSG_A})
+        elapsed.append(time.perf_counter() - started)
+        assert response.status_code == 201
+        assert len(response.json()["ticket_code"]) == 6
+    p95 = sorted(elapsed)[18]
+    print(f"OFFLINE ticket p95: {p95:.3f}s over {len(elapsed)} requests")
+    assert p95 <= 5, f"p95 {p95:.3f}s"
+
+
 def test_citizen_form_masks_a_phone_split_by_an_invisible_character(client):
     """Cổng người dân: SĐT dán kèm ký tự vô hình (nội dung và ô SĐT) không còn trong tin lưu, API hay nhật ký."""
     text = "Cứu với nước lên tới mái ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900\u200b000123"

@@ -250,7 +250,10 @@ def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
 
 @app.get("/api/tickets/{code}")
 def ticket(code: str, center: CenterDep) -> dict[str, Any]:
-    return center.ticket_status(code)
+    try:
+        return center.ticket_status(code)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Không tìm thấy mã này") from None
 
 
 # ------------------------------------------------------------------ bàn trực xã
