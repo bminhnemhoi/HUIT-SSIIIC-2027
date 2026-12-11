@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEMO_RESET_ROLES, REHEARSAL_ROLES, describeResetError } from "@/lib/api/commands";
 import { useDemoReset, useHealth, useReplay, useReplayStart, useReplayStop } from "@/lib/api/queries";
-import { fmtFull } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
@@ -43,78 +42,77 @@ export function ReplayView() {
     );
   };
 
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-5 px-5 py-5">
-        <header>
-          <h1 className="text-lg font-semibold">Diễn tập bằng kịch bản phát lại</h1>
-          <p className="mt-0.5 max-w-[70ch] text-[0.8125rem] text-ink-soft">
-            Trình phát lại bơm tin kêu cứu <strong className="text-ink">tổng hợp</strong> vào cổng tiếp nhận như một kênh thật. Trong
-            lúc phát, đồng hồ hệ thống chạy theo giờ của kịch bản, nên thời gian chờ và cảnh báo quá hạn diễn ra đúng nhịp sự kiện.
-          </p>
-        </header>
+  const clock = s?.scenario_time ? new Date(s.scenario_time) : null;
+  const hhmm = clock
+    ? clock.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" })
+    : "--:--";
+  const day = clock
+    ? clock.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" })
+    : "chưa có giờ kịch bản";
 
-        <section aria-labelledby="status" className="rounded-md border border-rule-strong/60 bg-panel px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="status" className="text-[0.9375rem] font-semibold">
-              Trạng thái
-            </h2>
-            {s?.running ? <Chip tone="info">Đang phát</Chip> : <Chip tone="quiet">Đang dừng</Chip>}
-            {s?.scenario_id && <span className="font-mono text-xs text-ink-soft">{s.scenario_id}</span>}
-          </div>
-          {q.isPending && <div className="mt-3 h-16 animate-pulse rounded-sm bg-secondary" />}
-          {s && (
-            <>
-              <div className="mt-3">
-                <div className="flex justify-between text-xs text-ink-soft tabular">
-                  <span>
-                    Đã phát {s.sent}/{s.total} tin
-                  </span>
-                  <span>{pct}%</span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={s.total}
-                  aria-valuenow={s.sent}
-                  aria-label="Tiến độ phát lại"
-                  className="mt-1 h-2.5 overflow-hidden rounded-[2px] bg-secondary ring-1 ring-rule ring-inset"
-                >
-                  <div className={cn("h-full bg-primary transition-[width] duration-300")} style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-              <dl className="mt-3 grid grid-cols-[9rem_1fr] gap-y-1 text-[0.8125rem]">
-                <dt className="text-ink-soft">Giờ kịch bản</dt>
-                <dd className="tabular">{fmtFull(s.scenario_time)}</dd>
-                <dt className="text-ink-soft">Tốc độ</dt>
-                <dd className="tabular">{s.speed ? `${s.speed}×` : "—"}</dd>
-                <dt className="text-ink-soft">Lỗi khi tiêm tin</dt>
-                <dd className="tabular">{s.errors.length}</dd>
-              </dl>
-              {s.errors.length > 0 && (
-                <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto rounded-sm border border-p1/30 bg-p1-soft px-3 py-2 font-mono text-xs text-p1-ink">
-                  {s.errors.map((e, i) => (
-                    <li key={i}>{e}</li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          <ErrorNotice error={q.error} />
+  return (
+    <div className="pb-6">
+      <div
+        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-[0.8125rem] font-semibold tracking-wide text-[#1a1814] lg:mr-4 lg:ml-0"
+        style={{ background: "repeating-linear-gradient(135deg, #d9a92e 0 14px, #c8961f 14px 28px)" }}
+      >
+        DIỄN TẬP · dữ liệu tổng hợp, không phải tình hình thật
+      </div>
+
+      <div className="mx-auto max-w-3xl space-y-6 px-4 pt-8">
+        <section aria-labelledby="clock" className="text-center">
+          <p className="flex items-center justify-center gap-2 text-xs text-ink-soft">
+            {s?.running ? <Chip tone="info">Đang phát {s.speed ? `${s.speed}×` : ""}</Chip> : <Chip tone="quiet">Đang dừng</Chip>}
+            {s?.scenario_id && <span className="font-mono">{s.scenario_id}</span>}
+          </p>
+          <h1 id="clock" className="sr-only">
+            Giờ kịch bản
+          </h1>
+          <p className="num mt-4 text-[clamp(4.5rem,12vw,8rem)] tracking-tight" aria-live="off">
+            {hhmm}
+          </p>
+          <p className="mt-2 text-[0.9375rem] text-ink-soft first-letter:uppercase">{day}</p>
         </section>
 
-        <form onSubmit={submit} className="space-y-4 rounded-md border border-rule bg-panel px-4 py-4" aria-labelledby="ctl">
-          <h2 id="ctl" className="text-[0.9375rem] font-semibold">
-            Điều khiển
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
+        {q.isPending && <div className="h-16 animate-pulse rounded-3xl bg-secondary" />}
+        {s && (
+          <section aria-label="Tiến độ phát lại" className="glass rounded-3xl px-6 py-5">
+            <div className="flex items-baseline justify-between text-[0.8125rem] text-ink-soft tabular">
+              <span>
+                <span className="num text-[1.5rem] text-ink">{s.sent}</span> / {s.total} tin đã phát
+              </span>
+              <span>{pct}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={s.total}
+              aria-valuenow={s.sent}
+              aria-label="Tiến độ phát lại"
+              className="relative mt-3 h-2 overflow-hidden rounded-full bg-secondary"
+            >
+              <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+            </div>
+            {s.errors.length > 0 && (
+              <ul className="mt-3 max-h-32 space-y-0.5 overflow-y-auto rounded-2xl bg-p1-soft px-3 py-2 font-mono text-xs text-p1-ink">
+                {s.errors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        <ErrorNotice error={q.error} />
+
+        <form onSubmit={submit} className="glass space-y-5 rounded-3xl px-6 py-5" aria-label="Điều khiển phát lại">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <div className="space-y-1.5">
               <Label htmlFor="scn">Kịch bản</Label>
               <select
                 id="scn"
                 value={chosen}
                 onChange={(e) => setScenario(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-panel px-2 text-[0.8125rem] text-ink"
+                className="h-11 w-full rounded-2xl border border-rule-strong bg-panel px-3 font-mono text-[0.8125rem] text-ink"
               >
                 {available.length === 0 && <option value="">Không có kịch bản trong data/scenarios</option>}
                 {available.map((a) => (
@@ -124,28 +122,39 @@ export function ReplayView() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="lim">Giới hạn số tin (để trống = tất cả)</Label>
-              <Input id="lim" type="number" min={1} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} className="h-9" />
+            <div className="space-y-1.5">
+              <Label htmlFor="lim">Số tin tối đa</Label>
+              <Input
+                id="lim"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                placeholder="tất cả"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                className="h-11 rounded-2xl"
+              />
             </div>
           </div>
-          <fieldset className="space-y-1">
-            <legend className="text-sm font-medium">Tốc độ phát (so với nhịp gốc của kịch bản)</legend>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Tốc độ so với nhịp gốc</legend>
             <div className="flex flex-wrap items-center gap-2">
-              {SPEEDS.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={speed === String(v)}
-                  onClick={() => setSpeed(String(v))}
-                  className={cn(
-                    "h-8 rounded-md border px-3 text-[0.8125rem] tabular transition-colors",
-                    speed === String(v) ? "border-primary bg-select font-semibold text-primary" : "border-input bg-panel hover:bg-secondary",
-                  )}
-                >
-                  {v}×
-                </button>
-              ))}
+              <div className="chrome-surface flex rounded-full p-1">
+                {SPEEDS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={speed === String(v)}
+                    onClick={() => setSpeed(String(v))}
+                    className={cn(
+                      "h-9 rounded-full px-4 text-[0.8125rem] tabular transition-colors duration-150",
+                      speed === String(v) ? "bg-ink font-semibold text-background" : "text-ink-soft hover:text-ink",
+                    )}
+                  >
+                    {v}×
+                  </button>
+                ))}
+              </div>
               <Input
                 type="number"
                 min={1}
@@ -153,37 +162,38 @@ export function ReplayView() {
                 value={speed}
                 onChange={(e) => setSpeed(e.target.value)}
                 aria-label="Tốc độ tùy chọn"
-                className="h-8 w-28"
+                className="h-11 w-28 rounded-full"
               />
             </div>
-            <p className="text-xs text-ink-soft">
-              Kịch bản S1 dài 36 giờ: ở 600× mất khoảng 3,6 phút, ở 2000× khoảng 65 giây.
-            </p>
+            <p className="text-xs text-ink-soft">S1 dài 36 giờ: 600× mất khoảng 3,6 phút, 2000× khoảng 65 giây.</p>
           </fieldset>
-          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
             <Button
               type="submit"
+              className="h-12 rounded-full px-6 text-[0.9375rem]"
               disabled={!mayStart || !chosen || s?.running || start.isPending}
               aria-describedby={mayStart ? undefined : "replay-start-why"}
             >
               {start.isPending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlayIcon aria-hidden />}
               Bắt đầu phát
             </Button>
-            <Button type="button" variant="outline" disabled={!s?.running || stop.isPending} onClick={() => stop.mutate()}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 rounded-full px-5"
+              disabled={!s?.running || stop.isPending}
+              onClick={() => stop.mutate()}
+            >
               <SquareIcon aria-hidden /> Dừng
             </Button>
-            {!mayStart && (
-              <p id="replay-start-why" className="flex max-w-[44ch] items-start gap-1.5 text-xs text-ink-soft">
-                <LockIcon className="mt-px size-3.5 shrink-0" aria-hidden />
-                <span>
-                  Chỉ người chỉ huy hoặc quản trị được bắt đầu phát. Bạn đang là {roleLabel(identity.role)}; đổi vai trò
-                  demo ở thanh trên. Vai trò nào cũng dừng được.
-                </span>
-              </p>
-            )}
-            <p className="ml-auto max-w-[44ch] text-xs text-ink-soft">
-              Bàn trực phải trống mới phát lại được; nếu đã có tin (kể cả tin gửi thử ở cổng người dân), bấm “Làm mới
-              dữ liệu demo” bên dưới trước.
+            <p id="replay-start-why" className="min-w-0 flex-1 text-xs text-ink-soft">
+              {!mayStart && (
+                <>
+                  <LockIcon className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
+                  Chỉ chỉ huy hoặc quản trị bắt đầu được; bạn đang là {roleLabel(identity.role)}.{" "}
+                </>
+              )}
+              Bàn trực phải trống mới phát lại được.
             </p>
           </div>
           <ErrorNotice error={start.error ?? stop.error} />
@@ -211,15 +221,13 @@ function DemoReset({ running }: { running: boolean }) {
   ].filter((r): r is string => Boolean(r));
 
   return (
-    <section aria-labelledby="demo-reset" className="space-y-3 rounded-md border border-rule bg-panel px-4 py-4">
+    <section aria-labelledby="demo-reset" className="space-y-3 rounded-3xl border border-dashed border-rule-strong px-6 py-5">
       <div>
         <h2 id="demo-reset" className="text-[0.9375rem] font-semibold">
           Làm mới dữ liệu demo
         </h2>
-        <p className="mt-0.5 max-w-[70ch] text-[0.8125rem] text-ink-soft">
-          Xóa khỏi bộ nhớ mọi sự vụ, tin đã nhận, phương án điều động và hộp thư đi, trả các đội về sẵn sàng. Nhật ký
-          quyết định không bị sửa hay xóa: backend ghi thêm một bản ghi làm mới vào cuối chuỗi, cất tệp nhật ký đó lại
-          rồi mở chuỗi băm mới.
+        <p className="mt-0.5 text-[0.8125rem] text-ink-soft">
+          Xóa sự vụ, tin, phương án và hộp thư đi; đội về sẵn sàng. Nhật ký không bị xóa: chuỗi cũ được cất lại, mở chuỗi mới.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
