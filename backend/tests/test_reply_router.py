@@ -1,0 +1,120 @@
+"""F16 US4: định tuyến câu trả lời của bot giả lập trước luồng tiếp nhận."""
+
+import pytest
+
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from tests.test_center_flow import RELATIVE_P2
+
+S = IncidentState
+PHONE = "0900000104"
+SECOND_REPORT = (
+    "Nhà bà ngoại em ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, "
+    "nước vào nhà, 2 người cần nước uống. Em ở xa không về được."
+)
+
+
+def _report(center, text: str = RELATIVE_P2):
+    return center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=PHONE)
+
+
+def _route(center, clock, text: str, contact_ref: str):
+    return center.reply_router.try_route(text=text, contact_ref=contact_ref, channel=Channel.ZALO, at=clock())
+
+
+def _merges(center) -> list:
+    return [entry for entry in center.ledger if entry.action == "MERGE"]
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "battery"),
+    [
+        ("CON", "con_nguy_hiem", None),
+        ("con nguy hiem", "con_nguy_hiem", None),
+        ("AN TOAN", "an_toan", None),
+        ("an toan roi", "an_toan", None),
+        ("15%", "pin", 15),
+    ],
+)
+@pytest.mark.xfail(strict=True, reason="F16 T024 chưa cài")
+def test_short_reply_routed_not_fused(center, clock, text, kind, battery):
+    report = _report(center)
+    contact = center.store.messages[report.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    inc = center.incident(report.incident_id)
+    assert inc.state == S.STALE
+    incidents = set(center.store.incidents)
+    messages = set(center.store.messages)
+    merges = _merges(center)
+
+    result = _route(center, clock, text, contact)
+    assert result.kind == "ROUTED"
+    assert result.incident_id == inc.incident_id
+    reply = center.store.citizen_replies[result.reply_id]
+    assert (reply.incident_id, reply.contact_ref, reply.channel) == (inc.incident_id, contact, Channel.ZALO)
+    assert (reply.kind, reply.battery_pct) == (kind, battery)
+    assert set(center.store.incidents) == incidents
+    assert set(center.store.messages) == messages
+    assert _merges(center) == merges
+
+
+@pytest.mark.xfail(strict=True, reason="F16 T024 chưa cài")
+def test_new_flood_report_is_not_a_short_reply(center, clock):
+    report = _report(center)
+    contact = center.store.messages[report.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    assert center.incident(report.incident_id).state == S.STALE
+
+    result = _route(center, clock, "nuoc len toi mai roi", contact)
+    assert result.kind == "NOT_A_REPLY"
+
+
+@pytest.mark.xfail(strict=True, reason="F16 T025 chưa cài")
+def test_two_open_incidents_ask_to_choose(center, clock):
+    first = _report(center)
+    second = _report(center, SECOND_REPORT)
+    assert first.incident_id != second.incident_id
+    contact = center.store.messages[first.msg_id].contact_ref
+    assert contact == center.store.messages[second.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    incidents = [center.incident(report.incident_id) for report in (first, second)]
+    assert all(inc.state == S.STALE for inc in incidents)
+    offset = len(center.store.outbox)
+    expected_codes = {first.ticket_code, second.ticket_code}
+
+    result = _route(center, clock, "AN TOAN", contact)
+    assert result.kind == "ASKED_TO_CHOOSE"
+    assert set(result.ticket_codes) == expected_codes
+    [item] = center.store.outbox[offset:]
+    message = getattr(item, "message", item)
+    assert message.template_id == "CHON_MA"
+    assert message.contact_ref == contact
+    assert message.channel == Channel.ZALO
+    assert all(code in message.body_vi for code in expected_codes)
+    assert all(inc.state == S.STALE for inc in incidents)
+
+
+@pytest.mark.xfail(strict=True, reason="F16 T026 chưa cài")
+def test_safe_reply_on_active_goes_to_review(center, clock):
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()  # Hệ thống gửi CON_NGUY_HIEM.
+    center.citizen_reply(report.ticket_code, "con_nguy_hiem")
+    inc = center.incident(report.incident_id)
+    assert inc.state == S.TRIAGED
+    assert inc.incident_id not in center.pending_reviews()
+    before = {evidence.evidence_id for evidence in inc.evidence}
+
+    messages = set(center.store.messages)
+    merges = _merges(center)
+    center.accept("an toan", Channel.ZALO, phone=PHONE)
+    assert set(center.store.messages) == messages
+    assert _merges(center) == merges
+    assert inc.state != S.RESOLVED
+    assert any(
+        evidence.evidence_id not in before and "người dân báo đã an toàn" in evidence.detail.lower()
+        for evidence in inc.evidence
+    )
+    assert inc.incident_id in center.pending_reviews()
