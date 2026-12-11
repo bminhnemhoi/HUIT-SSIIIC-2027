@@ -734,3 +734,116 @@ def test_flag_visible_and_changes_nothing(settings, center, clock):
     view_b = incident_view(center.incident(b), detail=True)
     assert center.incident(b).ticket_code in str(view_a.get("possible_duplicates"))
     assert center.incident(a).ticket_code in str(view_b.get("possible_duplicates"))
+
+
+# ------------------------------------------------------------------ F05 GĐ0: câu xác nhận, ô số riêng, tin lặp
+def test_ack_says_not_a_rescue_confirmation():
+    """AC-F05-01 (F05 T005): tin xác nhận không được đọc như lời hứa cứu hộ."""
+    from cuunan.comms.templates import FOOTER, render
+
+    msg = render("TIEP_NHAN", ticket="ABC234", channel=Channel.WEB, contact_ref=None)
+    assert "Đã ghi nhận, chưa phải xác nhận cứu hộ" in msg.body_vi
+    assert "ABC234" in msg.body_vi
+    assert msg.body_vi.endswith(FOOTER)
+    assert "Đã nhận yêu cầu cứu hộ" not in msg.body_vi
+
+
+def test_phone_field_goes_to_vault_only(center):
+    """AC-F05-03 (F05 T006): số nhập ở ô riêng chỉ nằm trong kho dữ liệu cá nhân."""
+    from cuunan.service.views import incident_view
+
+    text = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh bị ngập tới mái, cần ca nô gấp"
+    r = center.ingest(text, Channel.WEB, phone="0900000124")
+    msg = center.store.messages[r.msg_id]
+    assert "0900000124" not in msg.text
+    assert msg.contact_ref is not None
+    assert msg.contact_ref != "0900000124"
+    assert all("0900000124" not in e.model_dump_json() for e in center.ledger)
+    assert "0900000124" not in str(incident_view(center.incident(r.incident_id), detail=True))
+    assert center.vault.reveal(msg.contact_ref) == "0900000124"
+
+
+def _actions(center, action: str) -> list:
+    return [e for e in center.ledger if e.action == action]
+
+
+def test_repeated_update_creates_one_message(center):
+    """AC-F05-02 (F05 T011): cùng kênh, cùng khóa → một tin, cùng mã phiếu, một bản ghi "tin lặp"."""
+    first = center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-1001")
+    again = center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-1001")
+    assert again == first
+    assert len(center.store.messages) == 1
+    assert len(_actions(center, "MSG:RECEIVED")) == 1
+    dup = _actions(center, "MSG:DUPLICATE")
+    assert len(dup) == 1
+    assert dup[0].payload["msg_id"] == first.msg_id
+    assert "zalo-update-1001" not in dup[0].model_dump_json()  # khóa chỉ ghi dạng băm
+
+
+def test_same_update_id_other_channel_is_new(center):
+    """AC-F05-05 (F05 T011): khóa idempotency gồm cả kênh."""
+    a = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-42")
+    b = center.ingest(MSG_B, Channel.SMS, idempotency_key="update-42")
+    assert a.msg_id != b.msg_id
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_replay_twice_is_not_deduplicated(center):
+    """F05 T011 (khóa hành vi): không có khóa thì phát lại cùng ``source_ref`` hai lần vẫn tạo đủ tin."""
+    center.ingest(MSG_A, Channel.REPLAY, source_ref="S1-0001")
+    center.ingest(MSG_A, Channel.REPLAY, source_ref="S1-0001")
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_idempotency_index_cleared_on_demo_reset(center, commander):
+    """Chỉ mục khóa xóa khi đặt lại kho (hợp đồng intake-gateway): sau làm mới dữ liệu, cùng khóa là tin mới."""
+    center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-7")
+    center.store.reset()
+    center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-7")
+    assert len(center.store.messages) == 1
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_concurrent_same_key_creates_one_message(center):
+    """Hai lần gửi cùng khóa đến cùng lúc (bot gửi lại khi chưa nhận được xác nhận): vẫn một tin, cùng kết quả."""
+    import threading
+
+    results, start = [], threading.Barrier(4)
+
+    def send() -> None:
+        start.wait()
+        results.append(center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-race"))
+
+    threads = [threading.Thread(target=send) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert len(results) == 4
+    assert len({r.msg_id for r in results}) == 1
+    assert len(center.store.messages) == 1
+    assert len(_actions(center, "MSG:DUPLICATE")) == 3
+
+
+def test_same_key_different_text_is_not_suppressed(center):
+    """Khóa do người gửi chọn: trùng khóa mà khác nội dung thì KHÔNG được nuốt tin kêu cứu, cũng không trả mã phiếu
+    của người khác. Tin mới được xử lý như tin thường; nhật ký ghi ``MSG:IDEMPOTENCY_MISMATCH`` (khóa đã băm)."""
+    a = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")
+    b = center.ingest(MSG_B, Channel.ZALO, idempotency_key="update-9")
+    assert b.msg_id != a.msg_id
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+    mismatch = _actions(center, "MSG:IDEMPOTENCY_MISMATCH")
+    assert len(mismatch) == 1
+    assert "update-9" not in mismatch[0].model_dump_json()
+    c = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")  # khóa vẫn thuộc về tin đầu
+    assert c == a
+
+
+def test_same_key_other_phone_is_not_duplicate(center):
+    """Cùng văn bản, cùng khóa nhưng khác số ở ô riêng: hai người khác nhau, hai tin."""
+    a = center.ingest(MSG_B, Channel.WEB, phone="0900000125", idempotency_key="form-key-01")
+    b = center.ingest(MSG_B, Channel.WEB, phone="0900000126", idempotency_key="form-key-01")
+    assert a.msg_id != b.msg_id

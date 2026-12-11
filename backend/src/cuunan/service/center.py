@@ -385,8 +385,12 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        idempotency_key: str | None = None,
     ) -> IngestResult:
         """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
+
+        ``idempotency_key`` (F05 T012): cặp (kênh, khóa) đã gặp thì không tạo tin mới, ghi ``MSG:DUPLICATE`` và trả
+        lại kết quả của lần đầu. Không có khóa thì như cũ: trình phát lại gửi cùng tin hai lần vẫn tạo đủ tin.
 
         1. Dưới khóa kho: che SĐT, lưu tin, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
         2. Ngoài khóa: nút ``extract`` (quy tắc, rồi LLM tới ``llm_timeout_s``). Lệnh của người trực, các truy vấn,
@@ -396,7 +400,35 @@ class CommandCenter:
 
         Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
         """
+        idem = (channel.value, idempotency_key) if idempotency_key else None
+        # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung. Trùng khóa mà khác nội dung thì vẫn nhận như
+        # tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
+        body_sha = hashlib.sha256(f"{text}\x1f{phone or ''}\x1f{sender_kind.value}".encode()).hexdigest()
         with self.store.lock:
+            seen = self.store.idempotency.get(idem) if idem is not None else None
+            if idem is not None and seen is not None:
+                key_sha = hashlib.sha256(idem[1].encode()).hexdigest()[
+                    :16
+                ]  # khóa có thể mang mã người dùng của kênh
+                first = self._await_first_result(idem) if seen[1] == body_sha else None
+                if first is not None:
+                    self.ledger.append(
+                        actor_kind=ActorKind.SYSTEM,
+                        actor_id="cong-tiep-nhan",
+                        action="MSG:DUPLICATE",
+                        payload={"msg_id": first.msg_id, "channel": channel.value, "key_sha256": key_sha},
+                        at=self.now(),
+                    )
+                    return first
+                if seen[1] != body_sha:
+                    self.ledger.append(
+                        actor_kind=ActorKind.SYSTEM,
+                        actor_id="cong-tiep-nhan",
+                        action="MSG:IDEMPOTENCY_MISMATCH",
+                        payload={"first_msg_id": seen[0], "channel": channel.value, "key_sha256": key_sha},
+                        at=self.now(),
+                    )
+                    idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
             # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             redacted, refs = redact_phones(strip_invisible(text), self.vault)
@@ -414,6 +446,8 @@ class CommandCenter:
                 source_ref=source_ref,
             )
             self.store.messages[msg.msg_id] = msg
+            if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
+                self.store.idempotency[idem] = (msg.msg_id, body_sha)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="cong-tiep-nhan",
@@ -440,7 +474,7 @@ class CommandCenter:
                 # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
                 out = graph.invoke(None, {"configurable": {"thread_id": thread}})
                 inc = self.incident(out["incident_id"])
-                return IngestResult(
+                result = IngestResult(
                     msg_id=msg.msg_id,
                     incident_id=inc.incident_id,
                     ticket_code=inc.ticket_code,
@@ -448,12 +482,44 @@ class CommandCenter:
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
                 )
+                if idem is not None:
+                    self.store.ingest_results[msg.msg_id] = result
+                return result
         finally:
             with self._intake_turn:
+                # Lần đầu lỗi giữa chừng: gỡ khóa để lần gửi lại được xử lý như tin mới, không chờ mãi.
+                if (
+                    idem is not None
+                    and msg.msg_id not in self.store.ingest_results
+                    and self.store.idempotency.get(idem, ("",))[0] == msg.msg_id
+                ):
+                    del self.store.idempotency[idem]
                 pending.discard(turn)
                 # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
                 self._extracted.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
+
+    def _await_first_result(self, idem: tuple[str, str]) -> IngestResult | None:
+        """(Đang giữ khóa kho) Chờ lần nhận đầu của cặp (kênh, khóa) xử lý xong và trả kết quả của nó.
+
+        Trả ``None`` khi lần đầu đã lỗi và khóa được gỡ: bên gọi xử lý tin như tin mới. Dữ liệu demo được làm mới
+        trong lúc chờ: ``IntakeSupersededError`` như mọi tin đang xử lý dở.
+        """
+        first_id, boot = self.store.idempotency[idem][0], self.store.boot_id
+
+        def settled() -> bool:
+            return (
+                first_id in self.store.ingest_results
+                or self.store.idempotency.get(idem, ("",))[0] != first_id
+                or self.store.boot_id != boot
+            )
+
+        with self._intake_turn:
+            if not self._intake_turn.wait_for(settled, _ORDER_WAIT_LLM_CALLS * self.settings.llm_timeout_s):
+                raise TimeoutError(f"tin cùng khóa idempotency trên kênh {idem[0]} vẫn đang xử lý")
+            if self.store.boot_id != boot:
+                raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+            return self.store.ingest_results.get(first_id)
 
     def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
         """Chờ (đang giữ ``_intake_turn``) tới khi mọi tin nhận trước ``turn`` đã ghi xong, hoặc dữ liệu được làm mới.
