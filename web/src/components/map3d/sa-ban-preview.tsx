@@ -8,8 +8,12 @@ import { MousePointerClickIcon } from "lucide-react";
 import type { Map as MLMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { MAP_COLORS, graticule } from "@/components/map/geo";
+import { api } from "@/lib/api/client";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
+import type { ZoneCollection } from "./flood-link";
+import { parseCenterParam } from "./preview-params";
 import { SaBanPanel, useSaBan3D } from "./sa-ban-3d";
+import { SaBanDebug } from "./sa-ban-debug";
 
 /** Trung tâm Buôn Ma Thuột. */
 const PREVIEW_CENTER: [number, number] = [108.0383, 12.6667];
@@ -18,6 +22,16 @@ export function SaBanPreview() {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MLMap | null>(null);
   const [lib, setLib] = useState<typeof import("maplibre-gl") | null>(null);
+  const [zones, setZones] = useState<ZoneCollection | null>(null);
+
+  // Lớp vùng ngập tham chiếu từ máy chủ; không có máy chủ thì sa bàn vẫn chạy, chỉ là không tự đặt mực nước.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api<ZoneCollection>("/api/reference/flood-zones", { signal: ctrl.signal })
+      .then(setZones)
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +49,7 @@ export function SaBanPreview() {
             { id: "graticule", type: "line", source: "graticule", paint: { "line-color": "#d3d8cc", "line-width": 1 } },
           ],
         },
-        center: PREVIEW_CENTER,
+        center: parseCenterParam(window.location.search) ?? PREVIEW_CENTER,
         zoom: 14,
         maxZoom: 19,
         maxPitch: 70,
@@ -55,7 +69,7 @@ export function SaBanPreview() {
     };
   }, []);
 
-  const { state, changeKind, changeHazard, close } = useSaBan3D(map, lib, { openOnClick: true });
+  const { state, changeKind, changeHazard, close, readDebug } = useSaBan3D(map, lib, { openOnClick: true, floodZones: zones });
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#eef0ea]">
@@ -66,6 +80,7 @@ export function SaBanPreview() {
           <SaBanPanel state={state} onChangeKind={changeKind} onChangeHazard={changeHazard} onClose={close} />
         </div>
       </div>
+      <SaBanDebug read={readDebug} />
       {state.status === "tat" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/70 bg-background/95 px-4 py-2 text-sm shadow-sm">
           <MousePointerClickIcon className="size-4 text-muted-foreground" aria-hidden />

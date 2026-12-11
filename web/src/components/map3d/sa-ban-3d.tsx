@@ -15,6 +15,7 @@ import { buildScene } from "./build-scene";
 import { FLIGHT_MS, flightOptions } from "./camera";
 import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./classify";
 import { confidenceVi, describeSaBan, realShareVi } from "./describe";
+import { type FloodLink, floodLinkTextVi, linkFlood, type ZoneCollection } from "./flood-link";
 import { generateScene, hashSeed, type Scene } from "./generate";
 import {
   clampHazard,
@@ -28,6 +29,7 @@ import {
   waterLabelVi,
   WATER_STEP_M,
 } from "./hazard";
+import type { DebugReading } from "./debug";
 import { createSaBanLayer, SA_BAN_LAYER_ID, type SaBanLayer } from "./sa-ban-layer";
 import { nextQuality, QUALITY_LEVELS, type QualityLevel } from "./quality";
 import { type GeoFeature, sampleArea } from "./sample";
@@ -56,6 +58,8 @@ export type SaBanState =
       /** Thiên tai đang mô phỏng và câu mô tả kết quả ("33 trong 40 nhà bị ngập..."); rỗng khi không có. */
       hazard: Hazard;
       hazardText: string;
+      /** Kết quả tra điểm nhấn trong lớp vùng ngập tham chiếu; null khi chưa có dữ liệu vùng ngập. */
+      floodLink: FloodLink | null;
     };
 
 export type SaBanOptions = {
@@ -63,6 +67,11 @@ export type SaBanOptions = {
   sourceId?: string;
   /** Bật thì mọi cú nhấn bản đồ mở sa bàn; bản đồ nào đã dùng cú nhấn cho việc khác thì tự gọi `open`. */
   openOnClick?: boolean;
+  /**
+   * Lớp vùng ngập tham chiếu (F40, GeoJSON). Có dữ liệu thì mỗi lần mở sa bàn, mực nước tự đặt theo lớp độ sâu của vùng chứa
+   * điểm nhấn (ngoài vùng thì 0 m); thanh trượt vẫn chỉnh tay được. Không có thì thanh trượt giữ nguyên như cũ.
+   */
+  floodZones?: ZoneCollection | null;
 };
 
 const prefersReducedMotion = () =>
@@ -73,7 +82,7 @@ function querySource(map: MLMap, sourceId: string | undefined, sourceLayer: stri
   return map.querySourceFeatures(sourceId, { sourceLayer }) as unknown as GeoFeature[];
 }
 
-export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") | null, { sourceId, openOnClick = false }: SaBanOptions = {}) {
+export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") | null, { sourceId, openOnClick = false, floodZones = null }: SaBanOptions = {}) {
   const [state, setState] = useState<SaBanState>({ status: "tat" });
   const layerRef = useRef<SaBanLayer | null>(null);
   const tokenRef = useRef(0);
@@ -83,6 +92,11 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const lastRef = useRef<{ center: [number, number]; kind: AreaKind | null } | null>(null);
   const rerenderRef = useRef<(() => void) | null>(null);
   const hazardRef = useRef<Hazard>(NO_HAZARD);
+  const zonesRef = useRef<ZoneCollection | null>(floodZones);
+  const linkRef = useRef<FloodLink | null>(null);
+  useEffect(() => {
+    zonesRef.current = floodZones;
+  }, [floodZones]);
 
   useEffect(() => {
     if (!map || !lib) return;
@@ -90,8 +104,9 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     const token = tokenRef;
     const timers = timersRef;
     const layer = createSaBanLayer(lib.MercatorCoordinate, {
-      // Hoạt cảnh chạy chậm hơn 30 khung/giây thì hạ một mức và dựng lại cảnh đang xem ngay (không chạy lại hoạt cảnh).
-      onRevealFrames: (frameMs) => {
+      // Chậm hơn 30 khung/giây (lúc hoạt cảnh mọc lên hoặc lúc mưa, sóng nước, gió đang chạy) thì hạ một mức và dựng lại
+      // cảnh đang xem ngay, không chạy lại hoạt cảnh.
+      onFrameSample: (frameMs) => {
         const next = nextQuality(qualityRef.current, frameMs);
         if (next === qualityRef.current) return;
         qualityRef.current = next;
@@ -166,6 +181,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         quality,
         textOnly,
         hazard,
+        floodLink: linkRef.current,
         // Nền sa bàn coi là phẳng (chưa có DEM), nên độ cao nền mọi nơi bằng nhau.
         hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, () => 0)),
       });
@@ -185,6 +201,13 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
       // Lớp 3D chưa gắn (thư viện MapLibre chưa nạp xong) thì chưa mở, để bảng không treo ở "Đang bay tới điểm".
       if (!map || !layerRef.current) return;
       const token = ++tokenRef.current;
+      // Điểm mới thì mực nước theo vùng ngập chứa điểm đó; mức mưa bão người dùng đang chọn thì giữ.
+      const link = linkFlood(center, zonesRef.current);
+      linkRef.current = link;
+      if (link !== null) {
+        const water = link.status === "trong_vung" ? (link.waterM ?? hazardRef.current.water) : 0;
+        hazardRef.current = clampHazard({ ...hazardRef.current, water });
+      }
       setState({ status: "dang_bay", center });
       const canvas = map.getCanvas();
       const reduced = prefersReducedMotion();
@@ -239,6 +262,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     tokenRef.current++;
     lastRef.current = null;
     hazardRef.current = NO_HAZARD;
+    linkRef.current = null;
     layerRef.current?.clear();
     setState({ status: "tat" });
     map?.easeTo({ pitch: 0, bearing: 0, duration: prefersReducedMotion() ? 0 : FLIGHT_MS });
@@ -266,7 +290,14 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     return () => window.removeEventListener("keydown", onKey);
   }, [close, state.status]);
 
-  return { state, open, changeKind, changeHazard, close };
+  /** Số đo hiện tại cho hộp `?debug=1`; null khi chưa có cảnh nào được vẽ. */
+  const readDebug = useCallback((): DebugReading | null => {
+    const s = layerRef.current?.stats();
+    if (!s) return null;
+    return { ...s, qualityLabel: QUALITY_LEVELS[qualityRef.current].label };
+  }, []);
+
+  return { state, open, changeKind, changeHazard, close, readDebug };
 }
 
 export function SaBanPanel({
@@ -285,12 +316,14 @@ export function SaBanPanel({
   const waterId = useId();
   const stormId = useId();
   const hazardText = state.status === "san_sang" ? state.hazardText : "";
+  const linkText = state.status === "san_sang" ? floodLinkTextVi(state.floodLink, state.hazard.water) : "";
+  const spoken = [linkText, hazardText].filter((t) => t !== "").join(" ");
   // Kéo thanh trượt đổi giá trị liên tục: chỉ đọc lại cho trình đọc màn hình khi người dùng dừng tay.
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
-    const t = window.setTimeout(() => setAnnounced(hazardText), 600);
+    const t = window.setTimeout(() => setAnnounced(spoken), 600);
     return () => window.clearTimeout(t);
-  }, [hazardText]);
+  }, [spoken]);
   if (state.status === "tat") return null;
   const ready = state.status === "san_sang" ? state : null;
   const confidence = ready && !ready.override && ready.auto.kind !== null ? ready.auto.confidence : null;
@@ -405,12 +438,13 @@ export function SaBanPanel({
                 />
               </div>
             </div>
+            {linkText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{linkText}</p>}
             {ready.hazardText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ready.hazardText}</p>}
           </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
           {ready.quality > 0 && !ready.textOnly && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Chất lượng {QUALITY_LEVELS[ready.quality].label}: tự giảm chi tiết để máy chạy mượt.
+            <p className="mt-1 text-xs text-muted-foreground" role="status">
+              Đã giảm chất lượng đồ họa (mức {QUALITY_LEVELS[ready.quality].label}) để mượt hơn.
             </p>
           )}
           {ready.textOnly && (

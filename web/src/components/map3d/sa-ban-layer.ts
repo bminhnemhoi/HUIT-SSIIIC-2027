@@ -7,6 +7,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from
 import { Camera, DirectionalLight, HemisphereLight, Matrix4, Scene, Vector3, WebGLRenderer } from "three";
 import type { BuiltScene } from "./build-scene";
 import type { Hazard } from "./hazard";
+import { createFrameSampler } from "./quality";
 
 export type SaBanLayer = CustomLayerInterface & {
   /**
@@ -16,14 +17,21 @@ export type SaBanLayer = CustomLayerInterface & {
   show: (input: { center: [number, number]; built: BuiltScene; animate: boolean; motion: boolean }) => void;
   /** Đổi thiên tai của cảnh đang hiện (nhà đổi màu, mặt nước, mưa, gió); không làm gì khi chưa có cảnh. */
   setHazard: (h: Hazard) => void;
+  /** Số đo của khung vừa vẽ, cho hộp `?debug=1`; null khi chưa vẽ khung nào. */
+  stats: () => SaBanStats | null;
   clear: () => void;
 };
+
+export type SaBanStats = { frameMs: number; calls: number; triangles: number; idle: boolean };
 
 export const SA_BAN_LAYER_ID = "sa-ban-3d";
 
 export type SaBanLayerHooks = {
-  /** Thời gian từng khung (ms) trong lúc hoạt cảnh, gửi một lần khi hoạt cảnh xong; dùng để tự hạ mức chất lượng. */
-  onRevealFrames?: (frameMs: number[]) => void;
+  /**
+   * Thời gian từng khung (ms): một lô khi hoạt cảnh mọc lên xong, rồi mỗi lô 30 khung chừng nào mưa, sóng nước hay gió còn
+   * chạy. Dùng để tự hạ mức chất lượng, kể cả khi máy chỉ chậm lại lúc mưa to.
+   */
+  onFrameSample?: (frameMs: number[]) => void;
   /** Không tạo được bộ vẽ three.js trên ngữ cảnh của bản đồ: giao diện chuyển sang mô tả bằng chữ. */
   onError?: (error: unknown) => void;
 };
@@ -31,8 +39,10 @@ export type SaBanLayerHooks = {
 export function createSaBanLayer(mercator: typeof import("maplibre-gl").MercatorCoordinate, hooks: SaBanLayerHooks = {}): SaBanLayer {
   let map: MLMap | null = null;
   let renderer: WebGLRenderer | null = null;
-  let frames: number[] = [];
-  let lastFrame = 0;
+  const sampler = createFrameSampler();
+  let lastRenderAt = 0;
+  let emaMs = 0;
+  let drawn = { calls: 0, triangles: 0 };
   const camera = new Camera();
   const scene = new Scene();
   const local = new Matrix4();
@@ -74,13 +84,19 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
     render(_gl, options: CustomRenderMethodInput) {
       if (!renderer || !current) return;
       const now = performance.now();
+      const gap = now - lastRenderAt;
+      if (lastRenderAt > 0 && gap < 1000) emaMs = emaMs === 0 ? gap : emaMs * 0.9 + gap * 0.1;
+      lastRenderAt = now;
+      // Chỉ đo khi chính cảnh này đang giữ vòng vẽ lại; bản đồ nghỉ rồi vẽ lại sau một lần kéo thanh trượt thì khoảng nghỉ không phải khung chậm.
+      const looping = !current.done || (current.motion && current.built.animating());
+      if (!looping) sampler.reset();
+      const batch = looping ? sampler.push(now) : null;
+      if (batch) hooks.onFrameSample?.(batch);
       if (!current.done) {
-        if (lastFrame > 0) frames.push(now - lastFrame);
-        lastFrame = now;
         current.done = current.built.reveal((now - current.start) / 1000);
-        if (current.done && frames.length > 0) {
-          hooks.onRevealFrames?.(frames);
-          frames = [];
+        if (current.done) {
+          const rest = sampler.flush();
+          if (rest.length > 0) hooks.onFrameSample?.(rest);
         }
       }
       // Mưa, sóng nước và gió chạy theo thời gian kể từ lúc hiện cảnh; giảm chuyển động thì đứng ở khung đầu.
@@ -94,6 +110,7 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       renderer.resetState();
       renderer.render(scene, camera);
+      drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
       if (!current.done || (current.motion && current.built.animating())) map?.triggerRepaint();
     },
     // Bản đồ đổi kiểu (`setStyle`) cũng gọi onRemove: chỉ bỏ bộ vẽ, giữ cảnh để khi lớp được gắn lại thì vẽ tiếp.
@@ -116,14 +133,20 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       else built.finishReveal();
       scene.add(built.group);
       current = { built, start: performance.now(), done: !animate, motion };
-      frames = [];
-      lastFrame = 0;
+      // Dựng cảnh mới là một khung rất dài: không để nó lọt vào mẫu và kéo mức chất lượng xuống oan.
+      sampler.reset();
+      emaMs = 0;
+      lastRenderAt = 0;
       map?.triggerRepaint();
     },
     setHazard(h) {
       if (!current) return;
       current.built.setHazard(h);
       map?.triggerRepaint();
+    },
+    stats() {
+      if (lastRenderAt === 0) return null;
+      return { frameMs: emaMs, calls: drawn.calls, triangles: drawn.triangles, idle: performance.now() - lastRenderAt > 1000 };
     },
     clear,
   };
