@@ -46,16 +46,65 @@ jobs:
           name: replay-s1
           path: backend/replay-s1.json
 
+  pilot-db:
+    # F02 T044 (US4): kho nhật ký trên CSDL thí điểm. Dựng đúng ảnh infra/db (Postgres 17 + PostGIS + pgvector), nạp
+    # infra/db/schema.sql, rồi chạy kiểm thử bằng tài khoản ứng dụng cuunan_app_login. Mật khẩu sinh ngẫu nhiên mỗi lần
+    # chạy và được che trong nhật ký CI.
+    name: kho nhật ký thí điểm (Postgres)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen --extra pilot
+      - name: Dựng CSDL thí điểm và nạp lược đồ
+        shell: bash
+        run: |
+          set -euo pipefail
+          ADMIN_PW=$(openssl rand -hex 16)
+          APP_PW=$(openssl rand -hex 16)
+          echo "::add-mask::$ADMIN_PW"
+          echo "::add-mask::$APP_PW"
+          docker build -t cuunan-db ../infra/db
+          docker run -d --name db -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_DB=cuunan -e POSTGRES_USER=cuunan -e POSTGRES_PASSWORD="$ADMIN_PW" \
+            -v "$PWD/../infra/db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro" cuunan-db
+          # Lược đồ nạp xong (máy chủ khởi động lại, nghe TCP) thì pg_isready qua 127.0.0.1 mới trả lời
+          for _ in $(seq 1 90); do
+            docker exec db pg_isready -h 127.0.0.1 -U cuunan -d cuunan > /dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec db pg_isready -h 127.0.0.1 -U cuunan -d cuunan
+          docker exec db psql -v ON_ERROR_STOP=1 -U cuunan -d cuunan \
+            -c "ALTER ROLE cuunan_app_login PASSWORD '$APP_PW'"
+          echo "CUUNAN_DB_URL=postgresql://cuunan_app_login:$APP_PW@127.0.0.1:5432/cuunan" >> "$GITHUB_ENV"
+          echo "CUUNAN_DB_ADMIN_URL=postgresql://cuunan:$ADMIN_PW@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18)
+        env:
+          CUUNAN_REQUIRE_PILOT: "1"
+        run: uv run pytest -q -o addopts= -rs tests/test_pilot_audit_log.py tests/test_ledger_store.py tests/test_ledger.py tests/test_schema_sql.py
+      - name: Nhật ký CSDL khi lỗi
+        if: failure()
+        run: docker logs db 2>&1 | tail -n 80
+
   licenses:
     name: giấy phép phụ thuộc (ADR-0007)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen --project backend
-      - name: Python — chỉ phụ thuộc sản phẩm
+      # --all-extras: check_licenses.py đọc giấy phép từ gói đã cài, nên nhóm tùy chọn (cloud, pilot) phải được cài thì
+      # mới được kiểm; trước đây chúng bị bỏ qua mà không báo.
+      - run: uv sync --frozen --project backend --all-extras
+      - name: Python — chỉ phụ thuộc sản phẩm (kể cả nhóm tùy chọn)
         run: |
-          uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/req.txt"
+          uv export --project backend --no-dev --all-extras --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/req.txt"
           uv run --project backend python tools/check_licenses.py python --only "$RUNNER_TEMP/req.txt"
       - uses: actions/setup-node@v5
         with:

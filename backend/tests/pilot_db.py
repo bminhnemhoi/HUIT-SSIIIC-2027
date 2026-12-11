@@ -28,6 +28,10 @@ if TYPE_CHECKING:
 APP_URL = os.environ.get("CUUNAN_DB_URL")
 ADMIN_URL = os.environ.get("CUUNAN_DB_ADMIN_URL")
 
+# CI đặt CUUNAN_REQUIRE_PILOT=1 ở bước kiểm thử kho thí điểm: thiếu URL thì hỏng ngay, không lặng lẽ bỏ qua cả bộ.
+if os.environ.get("CUUNAN_REQUIRE_PILOT") == "1" and not (APP_URL and ADMIN_URL):
+    raise RuntimeError("CUUNAN_REQUIRE_PILOT=1 nhưng thiếu CUUNAN_DB_URL hoặc CUUNAN_DB_ADMIN_URL")
+
 requires_pilot = pytest.mark.skipif(
     not (APP_URL and ADMIN_URL), reason="chưa có CSDL thí điểm (đặt CUUNAN_DB_URL và CUUNAN_DB_ADMIN_URL)"
 )
