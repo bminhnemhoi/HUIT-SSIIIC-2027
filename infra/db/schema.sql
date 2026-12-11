@@ -181,7 +181,7 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   text_redacted         text NOT NULL,             -- SĐT đã thay bằng [SĐT]; bản gốc chỉ ở pii
   source_ref            text,                      -- mã tin trong kịch bản phát lại
   extracted             jsonb,                     -- ExtractedRequest đã qua Pydantic + validator
-  transcript            jsonb,                     -- F20: Transcript của tin thoại (không chứa khóa âm thanh thô)
+  transcript            jsonb,                     -- F20: CHỈ bản phiên âm đã che số (như text_redacted); bản thô không lưu, không chứa khóa âm thanh
   extraction_confidence real CHECK (extraction_confidence BETWEEN 0 AND 1),
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
   model_version         text,

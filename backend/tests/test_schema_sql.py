@@ -67,3 +67,11 @@ def test_voice_audio_table_and_transcript_column():
         assert col in table.group(1), col
     assert re.search(r"CREATE TABLE report \(.*?\btranscript\s+jsonb", sql, re.S)
     assert "pii.audio TO cuunan_pii" in sql
+
+
+def test_report_transcript_column_is_redacted_only():
+    """Bản phiên âm lưu ở bảng tin phải là bản đã che số; bản thô không có cột nào để nằm (AC-F20-19)."""
+    sql = SCHEMA.read_text(encoding="utf-8")
+    line = next(ln for ln in sql.splitlines() if re.match(r"\s+transcript\s+jsonb", ln))
+    assert "đã che số" in line
+    assert not re.search(r"transcript_raw|raw_transcript", sql)
