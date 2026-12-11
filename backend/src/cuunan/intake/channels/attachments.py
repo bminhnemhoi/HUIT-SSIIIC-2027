@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,7 @@ MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 MAX_ATTACHMENTS_PER_MESSAGE = 10  # giới hạn ảnh của F21
 
 AttachmentKind = Literal["image", "voice", "file"]
+_STORED_NAME = re.compile(r"[0-9a-f]{64}\.(jpg|png|webp|gif|ogg|amr|m4a|wav|bin)")
 
 
 class AttachmentRejectedError(ValueError):
@@ -77,7 +79,10 @@ class AttachmentStore:
         return StoredAttachment(ref=f"{kind}:{name}", kind=kind, mime=mime, size=len(data), sha256=digest)
 
     def read(self, ref: str) -> bytes:
-        name = ref.split(":", 1)[1]
+        """Đọc tệp theo ``ref``. Tên tệp phải đúng dạng băm do ``put`` sinh, nên không đọc được tệp ngoài kho."""
+        kind, _, name = ref.partition(":")
+        if kind not in {"image", "voice", "file"} or not _STORED_NAME.fullmatch(name):
+            raise AttachmentRejectedError("tham chiếu tệp không hợp lệ")
         if self._root is None:
             return self._memory[name]
         return (self._root / name).read_bytes()

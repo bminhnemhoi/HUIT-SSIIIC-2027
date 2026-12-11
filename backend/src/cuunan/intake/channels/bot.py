@@ -34,6 +34,10 @@ from cuunan.intake.channels.base import (
 )
 
 log = logging.getLogger(__name__)
+# Đường dẫn Bot API chứa token (/bot<token>/...); httpx và httpcore ghi đường dẫn đầy đủ ở mức INFO/DEBUG.
+# Giữ hai logger này ở WARNING để tiến trình bật INFO cũng không làm lộ token ra nhật ký.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 BACKOFF_S = (1, 2, 4, 8, 16, 32, 60)
 TELEGRAM_DOWNLOAD_MAX = 20 * 1024 * 1024  # giới hạn getFile của Bot API
@@ -168,19 +172,31 @@ class TelegramClient(Protocol):
 
 
 class TelegramHttpClient:
-    """Máy khách Bot API thật qua HTTPS. Token chỉ nằm trong bộ nhớ, không ghi nhật ký."""
+    """Máy khách Bot API thật qua HTTPS. Token chỉ nằm trong bộ nhớ; lỗi chỉ mang tên loại lỗi, không mang đường dẫn."""
 
-    def __init__(self, token: SecretStr, *, base_url: str = "https://api.telegram.org") -> None:
+    def __init__(
+        self,
+        token: SecretStr,
+        *,
+        base_url: str = "https://api.telegram.org",
+        transport: Any = None,  # httpx.BaseTransport; kiểm thử truyền MockTransport, không mở mạng
+    ) -> None:
         self._token = token
         self._base = base_url.rstrip("/")
+        self._transport = transport
+
+    def _request(self, method: str, url: str, timeout_s: float, **kwargs: Any) -> Any:
+        import httpx
+
+        with httpx.Client(transport=self._transport, timeout=timeout_s) as client:
+            return client.request(method, url, **kwargs)
 
     def _call(self, method: str, params: dict[str, Any], timeout_s: float) -> Any:
         import httpx
 
         url = f"{self._base}/bot{self._token.get_secret_value()}/{method}"
         try:
-            response = httpx.post(url, json=params, timeout=timeout_s)
-            body = response.json()
+            body = self._request("POST", url, timeout_s, json=params).json()
         except (httpx.TransportError, ValueError) as exc:
             raise ConnectionError(f"Bot API {method}: {type(exc).__name__}") from None
         if not body.get("ok"):
@@ -199,7 +215,7 @@ class TelegramHttpClient:
         info = self._call("getFile", {"file_id": file_id}, 30)
         url = f"{self._base}/file/bot{self._token.get_secret_value()}/{info['file_path']}"
         try:
-            response = httpx.get(url, timeout=60)
+            response = self._request("GET", url, 60)
             response.raise_for_status()
         except httpx.HTTPError as exc:
             raise ConnectionError(f"tải tệp: {type(exc).__name__}") from None
