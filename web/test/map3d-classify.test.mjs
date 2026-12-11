@@ -51,6 +51,7 @@ describe("baseElevation (DSM gồm cả tán cây và nhà)", () => {
   });
   test("không bao giờ thấp hơn mực biển ở vùng thấp", () => {
     assert.ok(baseElevation(3, "rungnui") >= 0);
+    assert.ok(baseElevation(-2, null) >= 0);
   });
   test("không đoán khi chưa biết kiểu: giữ nguyên", () => {
     assert.equal(baseElevation(100, null), 100);

@@ -18,7 +18,14 @@ export type SceneObject = {
   simulated: boolean;
 };
 export type RealBuilding = { x: number; z: number; w: number; d: number; h?: number };
-export type Scene = { kind: AreaKind; objects: SceneObject[]; simulatedShare: number };
+export type Scene = {
+  kind: AreaKind;
+  objects: SceneObject[];
+  /** Tỷ lệ mọi đối tượng (nhà, cây, ruộng) không lấy từ dữ liệu thật. */
+  simulatedShare: number;
+  /** Chỉ tính nhà; `null` khi cảnh không có nhà (rừng núi, phần lớn nông thôn), để giao diện không ghi "100% mô phỏng" sai ý. */
+  buildingSimulatedShare: number | null;
+};
 
 /** Hạt giống từ tọa độ làm tròn tới khoảng 11 m, để nhấn lại cùng chỗ ra cùng cảnh. */
 export function hashSeed(lat: number, lon: number): number {
@@ -80,16 +87,19 @@ function simulatedHeight(kind: AreaKind, rand: () => number): number {
 export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null; seed: number; real?: RealBuilding[] }): Scene {
   if (kind === null) throw new Error("Chưa biết kiểu khu vực: không dựng cảnh");
   const rand = mulberry32(seed);
+  // Chiều cao nhà thật bị thiếu dùng dòng ngẫu nhiên riêng, để số nhà thật nạp dần không xáo trộn phần cây và ruộng sinh thêm.
+  const heightRand = mulberry32(seed ^ 0x9e3779b9);
   const objects: SceneObject[] = [];
   const fromReal: SceneObject[] = real
     .filter((b) => Math.hypot(b.x, b.z) <= RADIUS_M)
+    .slice(0, MAX_OBJECTS)
     .map((b) => ({
       type: "nha_thap" as const,
       x: b.x,
       z: b.z,
       w: b.w,
       d: b.d,
-      h: b.h ?? simulatedHeight(kind, rand),
+      h: b.h ?? simulatedHeight(kind, heightRand),
       rotY: 0,
       simulated: b.h === undefined,
     }));
@@ -121,7 +131,12 @@ export function generateScene({ kind, seed, real = [] }: { kind: AreaKind | null
     }
   }
 
+  const share = (list: SceneObject[]) => list.filter((o) => o.simulated).length / list.length;
   const buildings = objects.filter((o) => BUILDINGS.includes(o.type));
-  const simulatedShare = buildings.length === 0 ? 1 : buildings.filter((b) => b.simulated).length / buildings.length;
-  return { kind, objects, simulatedShare };
+  return {
+    kind,
+    objects,
+    simulatedShare: objects.length === 0 ? 1 : share(objects),
+    buildingSimulatedShare: buildings.length === 0 ? null : share(buildings),
+  };
 }

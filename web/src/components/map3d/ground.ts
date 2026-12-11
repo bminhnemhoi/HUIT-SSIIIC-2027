@@ -12,8 +12,8 @@ export const CANOPY_OFFSET_M: Record<AreaKind, number> = {
   dothi_dong: 5,
 };
 
-/** Độ cao nền (m) từ độ cao DSM; không biết kiểu thì giữ nguyên, không bao giờ xuống dưới mực biển. */
+/** Độ cao nền (m) từ độ cao DSM; không biết kiểu thì không trừ; cả hai nhánh đều không xuống dưới mực biển. */
 export function baseElevation(dsmM: number, kind: AreaKind | null): number {
-  if (kind === null) return dsmM;
+  if (kind === null) return Math.max(0, dsmM);
   return Math.max(0, dsmM - CANOPY_OFFSET_M[kind]);
 }

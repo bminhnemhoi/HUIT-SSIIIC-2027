@@ -58,6 +58,20 @@ describe("generateScene", () => {
     assert.ok(noH.simulated && noH.h > 0);
     assert.ok(s.simulatedShare > 0 && s.simulatedShare < 1);
   });
+  test("rừng không có nhà thì tỷ lệ mô phỏng của nhà là null, không ghi 100% sai ý", () => {
+    const s = generateScene({ kind: "rungnui", seed: 1 });
+    assert.equal(s.buildingSimulatedShare, null);
+    assert.equal(s.simulatedShare, 1);
+  });
+  test("số nhà thật thiếu chiều cao không xáo trộn phần ruộng sinh thêm", () => {
+    const far = (n) => Array.from({ length: n }, (_, i) => ({ x: 150, z: -150 + i * 0.5, w: 1, d: 1 }));
+    const fields = (real) => generateScene({ kind: "nongthon", seed: 21, real }).objects.filter((o) => o.type === "thua_ruong");
+    assert.deepEqual(fields(far(3)), fields(far(40)));
+  });
+  test("nhà thật quá nhiều vẫn bị cắt theo trần đối tượng", () => {
+    const real = Array.from({ length: MAX_OBJECTS + 500 }, (_, i) => ({ x: (i % 60) - 30, z: Math.floor(i / 60) - 30, w: 0.5, d: 0.5, h: 5 }));
+    assert.ok(generateScene({ kind: "dothi_dong", seed: 1, real }).objects.length <= MAX_OBJECTS);
+  });
   test("kiểu không rõ thì ném lỗi, không dựng bừa", () => {
     assert.throws(() => generateScene({ kind: null, seed: 1 }));
   });
