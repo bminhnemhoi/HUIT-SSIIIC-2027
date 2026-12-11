@@ -22,4 +22,21 @@ Mọi điểm cần đăng nhập với vai `truc_xa` hoặc `chi_huy` (F26); kh
 Lỗi: 401 chưa đăng nhập; 403 sai vai (thông báo tiếng Việt); 404 mã hộ, mã ô hoặc sự vụ không có; 409 khi đặt trạng thái
 không hợp lệ (ví dụ `o_lai_an_toan` cho hộ đang có sự vụ mở: trả cảnh báo mâu thuẫn, không ghi).
 
+## Đường ghi của `doi_truong` qua F15
+
+Các điểm trong bảng trên chỉ nhận `truc_xa` và `chi_huy`; `doi_truong` bị từ chối khi gọi thẳng vào chúng (AC-F38-25). Riêng
+việc ghi "đã kiểm tra" từng nhà có một đường thứ hai, do F15 giữ ở `POST /api/cards/{card_id}/households/{household_id}/checked`
+(task-card-api.md mục 4 của F15). Đường này không thêm điểm HTTP nào vào F38; F15 gọi `record_status` của dịch vụ sổ hộ với
+`state = da_kiem_tra`, `source = doi_danh_dau`, `actor_id` là mã đội trưởng, `incident_id` là sự vụ của thẻ (AC-F38-26). Ba ràng buộc:
+
+1. F15 chỉ gọi `record_status` qua giao diện công khai của dịch vụ sổ hộ; không ghi hay sửa sổ, kho hay nhật ký của F38 trực tiếp
+   (AC-F38-26).
+2. Chỉ `doi_truong` của đúng đội được giao sự vụ chứa hộ đó ghi được. Vai khác, đội khác hoặc người của thẻ đã thu hồi bị từ chối:
+   sổ hộ không đổi, nhật ký ghi lý do (sai vai hoặc sai đội), thông báo tiếng Việt (AC-F38-27). `record_status` tự kiểm điều này
+   với nguồn `doi_danh_dau`, không chỉ dựa vào kiểm tra của F15. `chi_huy` không đi đường này, vì đã ghi được qua điểm của F38.
+3. Ghi lặp "đã kiểm tra" cho cùng hộ và cùng thẻ không tạo sự kiện thứ hai; trả trạng thái hiện tại (AC-F38-28; quy tắc ở
+   contracts/check-incident.md mục "Hai đường cùng nguồn `doi_danh_dau`").
+
+Dòng quyền cho `doi_truong` ghi qua đường này là việc nhờ F26; F38 không sửa spec F26.
+
 Mọi trả lời không chứa tên người hay số điện thoại (AC-F38-08).
