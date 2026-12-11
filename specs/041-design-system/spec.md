@@ -17,7 +17,7 @@
 **Trạng thái**: Nháp
 **Chủ spec**: Tiến (theo #2); Tiến chủ trì hướng hình thức
 **Người duyệt**: Hiếu Ngô duyệt chính (theo `06-phan-cong.md` và bình luận của Tiến ở #2); Minh duyệt phần chạm F02, F14, F17, F18
-**Đầu vào**: `docs/FEATURES.md` mục 3 (F41); hiến pháp `.specify/memory/constitution.md` (nguyên tắc VII, XII); `docs/tong-the/03-giao-dien.md` (nguyên tắc chung, danh sách màn S01–S21, mục 5 bản đồ, mục 6 thuật ngữ); luật thiết kế của Tiến (`lamng-design-rule`); Quyết định 18/2021/QĐ-TTg Điều 4 (màu cấp độ rủi ro thiên tai); spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho sa bàn; spec F12, F13, F14 (PR #20) cho bàn trực
+**Đầu vào**: `docs/FEATURES.md` mục 3 (F41); hiến pháp `.specify/memory/constitution.md` (nguyên tắc VII, XII); `docs/tong-the/03-giao-dien.md` (nguyên tắc chung, danh sách màn S01–S21, mục 5 bản đồ, mục 6 thuật ngữ); mục "Luật nền" của `DESIGN.md` (các luật thiết kế của Tiến, chép vào kho ở T086); Quyết định 18/2021/QĐ-TTg Điều 4 (màu cấp độ rủi ro thiên tai); spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho sa bàn; spec F12, F13, F14 (PR #20) cho bàn trực
 
 ## Tóm tắt
 
@@ -63,7 +63,7 @@ ràng buộc đo được.
   hay tài sản trang trí từ kho Folio; màu của thang cấp độ rủi ro chọn theo tên màu của Quyết định 18/2021 và kiểm lại trên nền
   của sản phẩm này. Bản sắc riêng: Folio là "sổ ghi chép thực địa" cho người ủng hộ; sản phẩm này là công cụ làm việc của phòng
   trực, ưu tiên mật độ thông tin và tốc độ đọc.
-- H: Vì sao cấm hộp gợi ý mặc định của trình duyệt? → Đ: Theo luật thiết kế của Tiến (`lamng-design-rule` mục 6): hộp đó không
+- H: Vì sao cấm hộp gợi ý mặc định của trình duyệt? → Đ: Theo mục "Luật nền" của `DESIGN.md` (luật thiết kế của Tiến, chép vào kho ở T086): hộp đó không
   theo chủ đề, không mở được bằng bàn phím, không hiện trên màn cảm ứng và hiện chậm. Gợi ý dùng thành phần gợi ý riêng; mô tả
   cho trình đọc màn hình dùng nhãn trợ năng.
 - H: Atlas có thay bản đồ tác chiến không? → Đ: Không. Atlas là màn tổng quan cả nước và bìa thuyết trình; bàn trực vẫn dùng bản
@@ -342,8 +342,8 @@ chủ đề ngoài trời.
 - **Một thành phần cần màu chưa có token**: thêm token vào tệp gốc và `DESIGN.md` trong cùng PR; không viết thẳng.
 - **Dữ liệu cấp độ rủi ro thiếu cho một tỉnh**: tỉnh mang họa tiết "chưa có dữ liệu" kèm chữ, không để trống, không mang màu của cấp
   nào và không đoán; "chưa có tin báo" không có nghĩa là an toàn (F22, FR-018).
-- **Hai lựa chọn hình thức mâu thuẫn giữa luật thiết kế của Tiến và một thư viện thành phần**: luật của Tiến thắng, chỗ mâu
-  thuẫn ghi vào `DESIGN.md`.
+- **Hai lựa chọn hình thức mâu thuẫn giữa luật trong `DESIGN.md` và một thư viện thành phần**: luật trong `DESIGN.md` thắng; chỗ
+  mâu thuẫn ghi vào mục "Ngoại lệ" của `DESIGN.md`.
 
 ## Yêu cầu (Requirements) *(bắt buộc)*
 
@@ -531,7 +531,8 @@ F41 không sửa `docs/FEATURES.md` (người tích hợp đổi). Các điểm 
 ## Giả định (Assumptions)
 
 - Chủ đề sáng là bộ màu "sổ trực ban" đang có trong mã; chủ đề tối được thiết kế mới, có giá trị riêng.
-- Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 theo cách đã dùng ở dự án Folio `[Mục tiêu]`, riêng cặp P1–P2 là 10 `[Mục tiêu]` (Tiến, chủ spec, 11/12); Tiến có thể nâng ngưỡng khi chốt.
+- Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 `[Mục tiêu]`, riêng cặp P1–P2 là 10 `[Mục tiêu]` (Tiến, chủ spec, 11/12); Tiến có thể nâng ngưỡng khi chốt. Chưa có số đo làm căn cứ: T013 đo trên bộ màu sáng đang có.
+- Các luật thiết kế của Tiến (tối đa hai họ phông, cấm hộp gợi ý mặc định của trình duyệt, luật chuyển động, …) hiện nằm ngoài kho nên người duyệt và giám khảo không đọc được. T086 chép chúng vào mục "Luật nền" của `DESIGN.md`, mỗi luật có ngày; nội dung luật do Tiến viết, người khác và trợ lý AI không tự viết.
 - Mô phỏng mù màu dùng hai dạng đỏ–lục phổ biến nhất (thiếu sắc tố lục và thiếu sắc tố đỏ).
 - Dữ liệu ranh giới 34 tỉnh dựng từ nguồn công khai có giấy phép cho phép dùng lại kèm ghi nguồn; giấy phép được Vai A xác nhận
   trước khi gộp, cùng với cách thể hiện đường biên giới quốc gia, Hoàng Sa và Trường Sa theo Luật Đo đạc và bản đồ 2018 (research.md).

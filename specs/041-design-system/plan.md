@@ -5,8 +5,7 @@
 **Chủ spec**: Tiến (theo #2)
 
 **Đầu vào**: `specs/041-design-system/spec.md`; hiến pháp `.specify/memory/constitution.md`; ADR-0006 (offline-first),
-ADR-0007 (giấy phép); `docs/tong-the/03-giao-dien.md` (màn S01–S21, nguyên tắc chung); luật thiết kế của Tiến
-(`lamng-design-rule`); spec F22 (PR #20) cho thang điểm nguy cơ; spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho độ
+ADR-0007 (giấy phép); `docs/tong-the/03-giao-dien.md` (màn S01–S21, nguyên tắc chung); mục "Luật nền" của `DESIGN.md` (luật thiết kế của Tiến, chép vào kho ở T086); spec F22 (PR #20) cho thang điểm nguy cơ; spec F38 (PR #25) cho trạng thái hộ; spec F40 (PR #30) cho độ
 sâu nước
 
 **Đối chiếu mã**: commit `d2cbf13` ngày 11/12/2026 (gộp #47; cùng commit với mục "Hiện trạng" của spec). Số đếm cũ ở `3b461f6` nằm ở quickstart.md mục 2
@@ -39,7 +38,7 @@ script dựng và bộ kiểm; Python 3.12 cho script dựng atlas (`data/tools/
 
 **Phụ thuộc chính (Primary Dependencies)**: đã có: shadcn (kiểu `radix-nova`), radix-ui, lucide-react, MapLibre GL `^6.21.0`,
 `@protomaps/basemaps` `^5.7.2` (có bộ màu `light`, `dark`), `@fontsource/be-vietnam-pro`, Playwright `^1.65.2`, FastAPI, Pydantic
-v2. Mới (devDependencies của `web/`): culori 4.0.2 cho tương phản, CIEDE2000 và mô phỏng mù màu; `@axe-core/playwright` 4.14.1
+v2. Mới (devDependencies của `web/`): culori 4.0.2 cho tương phản, CIEDE2000 và mô phỏng mù màu; `@axe-core/playwright` 4.14.1 (chờ Vai A duyệt)
 cho quét trợ năng trang mẫu. Mới (nhóm tùy chọn `atlas-build` của `backend/`, không cài lúc chạy): shapely 2.2, pyproj
 
 **Lưu trữ (Storage)**: tệp trong kho: `tokens.json` và hai tệp sinh (`tokens.css`, `tokens.ts`), `DESIGN.md` ở gốc kho,
@@ -69,7 +68,7 @@ Compose); điện thoại người dân cho trang công khai (320–430 điểm 
 
 **Ràng buộc (Constraints)**: không phông, biểu tượng hay token nào tải từ Internet (AG7); nhãn trung thực là thành phần dùng
 chung (AG7, AG8); hộp xác nhận nêu hậu quả và người chịu trách nhiệm (AG3); lựa chọn hình thức chưa chốt không vào token (spec
-mục Clarifications); không đổi hợp đồng nghiệp vụ của tính năng khác; luật thiết kế của Tiến thắng khi mâu thuẫn với thư viện
+mục Clarifications); không đổi hợp đồng nghiệp vụ của tính năng khác; luật trong `DESIGN.md` thắng khi mâu thuẫn với thư viện
 thành phần; giấy phép dữ liệu atlas được Vai A xác nhận trước khi dựng (T001 trước T071)
 
 **Quy mô/Phạm vi (Scale/Scope)**: khoảng 60 tệp trong `web/src/` cần quét; 9 màn nội bộ và công khai hiện có cộng sa bàn (F40),
@@ -103,9 +102,10 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | Gói | Phiên bản | Giấy phép (SPDX) | Lý do | Đã ghi vào `docs/KHAI-BAO-SU-DUNG-AI.md` |
 |---|---|---|---|---|
 | culori | 4.0.2 | MIT | Tương phản WCAG, CIEDE2000, mô phỏng mù màu trong bộ đo màu (devDependencies) | Chưa — T082 |
-| @axe-core/playwright | 4.14.1 | MPL-2.0 | Quét trợ năng trang mẫu trong kiểm thử (devDependencies; bộ kiểm giấy phép quét `--prod` nên không đóng gói) | Chưa — T082 |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | Quét trợ năng trang mẫu trong kiểm thử (devDependencies, không sửa mã; bộ kiểm giấy phép quét `--prod` nên không đóng gói). ADR-0007 xếp MPL-2.0 vào nhóm cần duyệt riêng: chờ Vai A duyệt trong pull request, cùng lượt với `hypothesis` của F34 | Chưa — T082 |
 | shapely | 2.2.0 | BSD-3-Clause | Gộp, làm gọn hình trong script dựng atlas (nhóm `atlas-build`) | Chưa — T082 |
 | pyproj | ghim khi thêm (T070) | MIT | Phép chiếu trong script dựng atlas (nhóm `atlas-build`) | Chưa — T082 |
+| GEOS | đóng kèm wheel của shapely | LGPL-2.1 | Thư viện hình học mà shapely gọi; chỉ dùng lúc dựng atlas (nhóm `atlas-build`), không vào sản phẩm chạy | Chưa — T082 |
 
 Không thêm phụ thuộc lúc chạy cho `web/` hay `backend/`. Hộp thoại cảnh báo của shadcn đã có từ #47 (`web/src/components/ui/alert-dialog.tsx`, dựng trên
 `radix-ui` đã có), không thêm lại. Style Dictionary (Apache-2.0) chỉ thêm ở GĐ2+ (T078). Dữ liệu ranh giới không phải gói; giấy phép do Vai A xác
@@ -125,7 +125,7 @@ nhận ở T001.
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F41 không sinh quyết định nghiệp vụ; bản in hiện neo nhật ký do F17 cấp (bản ghi cuối chuỗi theo F02) mà không ghi thêm bản ghi (`web/e2e/design-print.spec.ts` ca "print is light with log anchor", T042) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Mọi màn mở được khi chặn mạng (`web/e2e/design-offline.spec.ts` ca "no external requests on any route", T057); nhãn nguồn, chế độ, mô phỏng, mục tiêu là thành phần dùng chung có mặt ở mọi đường dẫn (`web/e2e/design-honesty.spec.ts` ca "offline labels on every route", T048); mọi ngưỡng có [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | F41 không xử lý dữ liệu cá nhân; lựa chọn chủ đề nằm ở máy người dùng; trang mẫu không chứa dữ liệu thật (spec mục Dữ liệu cá nhân; `web/e2e/design-gallery.spec.ts` ca "gallery hidden without flag", T049) |
-| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Bốn gói MIT, MPL-2.0 (chỉ kiểm thử), BSD-3-Clause, MIT (bảng trên); `tools/check_licenses.py` trong CI; script dựng atlas từ chối giấy phép dữ liệu ngoài danh sách (`backend/tests/test_atlas_build.py::test_refuses_unlisted_licence`, T066) |
+| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | ĐẠT khi Vai A duyệt `@axe-core/playwright` (MPL-2.0, devDependencies, không sửa mã) theo ADR-0007, cùng lượt với `hypothesis`; chưa duyệt thì chỉ bỏ ca "axe has no violations" (research.md, "Câu hỏi chờ người khác trả lời"). Năm thành phần ở bảng trên: MIT, MPL-2.0 (chỉ kiểm thử), BSD-3-Clause, MIT, LGPL-2.1 (GEOS, kèm wheel shapely, chỉ lúc dựng atlas); `tools/check_licenses.py` trong CI; script dựng atlas từ chối giấy phép dữ liệu ngoài danh sách (`backend/tests/test_atlas_build.py::test_refuses_unlisted_licence`, T066) |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Token, thành phần và atlas do đội viết; không chép mã hay tài sản từ kho Folio (spec mục Clarifications); khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T082) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận AC → kiểm thử trong `specs/041-design-system/tasks.md` phủ 33/33 AC; mỗi phase có "Kiểm thử" trước "Cài đặt" |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Chuỗi dài nhất tiếng Việt có dấu kiểm ở ba khung rộng (`web/e2e/design-gallery.spec.ts` ca "long vietnamese strings", T059); hai họ phông đều đủ dấu (`web/e2e/design-offline.spec.ts` ca "font families at most two", T057); câu chữ thành phần do Vai A duyệt (T056) |

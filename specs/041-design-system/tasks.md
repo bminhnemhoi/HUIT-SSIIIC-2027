@@ -34,9 +34,10 @@ có mã nào của F41 ở commit d2cbf13; việc nào đã có từ #47 hoặc 
 **Mục đích**: giấy phép dữ liệu atlas, phụ thuộc, một phép thử kỹ thuật và hướng hình thức phải có trước khi chốt giá trị token.
 
 - [ ] T001 [GĐ1] [Vai A] [~1h] Đọc nguyên văn giấy phép bộ ranh giới hành chính COD-AB Việt Nam của OCHA, chép câu ghi nguồn bắt buộc, kiểm bộ có hình quần đảo Hoàng Sa và Trường Sa; nếu không có, chọn nguồn thay thế có giấy phép cho phép dùng lại — data/tools/atlas/sources.toml — DoD: mục "Câu hỏi chờ người khác trả lời" của research.md có câu trả lời, người chốt và ngày; `attribution` không còn chỗ trống; Vai A đã kiểm bộ `thanglequoc/vietnamese-provinces-database` (phương án B của R-11) và ghi chọn A hay B; Vai A đã kiểm đường biên giới quốc gia, Hoàng Sa và Trường Sa theo quy định về bản đồ (Luật Đo đạc và bản đồ 2018), không chỉ giấy phép dữ liệu
-- [ ] T002 [GĐ1] [Vai D] [~0.5h] Thêm devDependencies culori và @axe-core/playwright; thêm lệnh `tokens`, `design:check` vào package.json; `dev`, `build` gọi `tokens` trước — web/package.json — DoD: `pnpm install --frozen-lockfile` xanh sau khi cập nhật khóa; `pnpm licenses list --prod --json | python ../tools/check_licenses.py node` xanh
+- [ ] T002 [GĐ1] [Vai D] [~0.5h] Thêm devDependencies culori và @axe-core/playwright (gói này chỉ thêm sau khi Vai A duyệt theo ADR-0007, cùng lượt với `hypothesis`; chưa duyệt thì chỉ thêm culori); thêm lệnh `tokens`, `design:check` vào package.json; `dev`, `build` gọi `tokens` trước — web/package.json — DoD: `pnpm install --frozen-lockfile` xanh sau khi cập nhật khóa; `pnpm licenses list --prod --json | python ../tools/check_licenses.py node` xanh
 - [ ] T003 [GĐ1] [Vai D] [~2h] Phép thử R-05: đổi nền bản đồ giữa bộ màu tối và sáng bằng `setStyle(newBase, { diff: true, transformStyle })` (giữ nguồn và lớp nghiệp vụ của style cũ) khi đang có nguồn sự vụ, đếm yêu cầu tải lại dữ liệu, kiểm khung nhìn và lớp nghiệp vụ còn nguyên, và `updateImage` đổi được màu ảnh canvas — specs/041-design-system/research.md — DoD: R-05 ghi "đạt" hoặc "không đạt" và phương án chọn (`setStyle` có `diff` và `transformStyle` giữ nguồn, lớp nghiệp vụ rồi `updateImage` ảnh canvas, hoặc chỉ `setPaintProperty`)
-- [ ] T004 [GĐ1] [Vai D] [~4h] Tiến chủ trì vòng khám phá 2–3 hướng hình thức dựng trên màn bàn trực thật ở nhánh nháp (màu nhấn, chủ đề tối, họ phông thứ hai, bốn hình ghim, họa tiết vùng im lặng, cách vẽ mặt nước); chụp 390, 768, 1440 điểm ảnh; Tiến chốt — DESIGN.md — DoD: mục "Hướng đã chốt" có các mục `H-NN` kèm người chốt và ngày; mọi lựa chọn chưa chốt nằm ở "Chưa chốt" kèm người quyết
+- [ ] T004 [GĐ1] [Vai D] [~4h] Tiến chủ trì vòng khám phá 2–3 hướng hình thức dựng trên màn bàn trực thật ở nhánh nháp (màu nhấn, chủ đề tối, họ phông thứ hai, bốn hình ghim, họa tiết vùng im lặng, cách vẽ mặt nước); chụp 390, 768, 1440 điểm ảnh; Tiến chốt. Hạn 17/12; quá hạn thì dùng bộ `dark` của Protomaps cộng màu nhấn hiện có, người duyệt F41 chốt tạm, Tiến chỉnh sau — DESIGN.md — DoD: mục "Hướng đã chốt" có các mục `H-NN` kèm người chốt và ngày; mọi lựa chọn chưa chốt nằm ở "Chưa chốt" kèm người quyết
+- [ ] T086 [GĐ1] [Vai D] [~0.5h] Chép các luật thiết kế của Tiến đang dùng (tối đa hai họ phông, cấm hộp gợi ý mặc định của trình duyệt, luật chuyển động, …) vào mục "Luật nền" của `DESIGN.md`, mỗi luật một dòng kèm ngày; việc của chủ F41 (Tiến): người khác và trợ lý AI không tự viết nội dung luật; làm trước T006 vì bộ kiểm dựa vào các luật này — DESIGN.md — DoD: mục "Luật nền" có mỗi luật một dòng kèm ngày, người chốt là Tiến; spec, plan và research dẫn mục này thay cho tên kỹ năng ngoài kho
 
 ---
 
@@ -74,7 +75,7 @@ có mã nào của F41 ở commit d2cbf13; việc nào đã có từ #47 hoặc 
 - [ ] T018 [US1] [GĐ1] [Vai D] [~2h] Mã bản đồ đọc màu từ `tokens.ts` theo chủ đề hiện hành; gỡ hằng `MAP_COLORS` và 9 màu viết thẳng trong bản đồ — web/src/components/map/geo.ts, web/src/components/map/incident-layers.ts, web/src/components/map/incident-map.tsx — DoD: T015 xanh; D-COLOR 0 trong `components/map/`
 - [ ] T019 [US1] [GĐ1] [Vai D] [~3h] Gỡ màu viết thẳng còn lại: `themeColor` đọc từ `tokens.ts`, 5 màu OKLCH và 9 lớp bảng màu mặc định ở thanh trên, lớp `text-white` ở nhãn mức, bộ lọc, thẻ đội, trang công khai — web/src/app/layout.tsx, web/src/components/app-header.tsx — DoD: D-COLOR 0 trên toàn `web/src/`
 - [ ] T020 [US1] [GĐ1] [Vai D] [~3h] Quy 111 cỡ chữ `text-[…rem]` về thang chữ và 15 giá trị điểm ảnh tùy ý về thang khoảng cách, bo góc, độ dày viền (giữ nguyên tệp shadcn khi chỉ đổi lớp) — web/src/components/ — DoD: D-TYPE, D-SPACE, D-RADIUS 0; ảnh chụp ba màn `/`, `/dieu-dong`, `/bao-cao` ở 1440 điểm ảnh trước và sau đặt cạnh nhau trong PR
-- [ ] T021 [US1] [GĐ1] [Vai D] [~3h] Viết `DESIGN.md`: bảng token (tên, giá trị sáng và tối, tỉ lệ tương phản sinh bởi `check-contrast --write-design-md`, chỗ dùng), lý do theo nhóm, luật dùng màu mức ưu tiên, mục "Hướng đã chốt" (từ T004), "Chưa chốt", "Ngoại lệ" (`N-NN`) — DESIGN.md — DoD: T017 xanh; `node scripts/check-design-doc.mjs` mã thoát 0
+- [ ] T021 [US1] [GĐ1] [Vai D] [~3h] Viết phần còn lại của `DESIGN.md` (mục "Luật nền" do T086 chép, giữ nguyên): bảng token (tên, giá trị sáng và tối, tỉ lệ tương phản sinh bởi `check-contrast --write-design-md`, chỗ dùng), lý do theo nhóm, luật dùng màu mức ưu tiên, mục "Hướng đã chốt" (từ T004), "Chưa chốt", "Ngoại lệ" (`N-NN`) — DESIGN.md — DoD: T017 xanh; `node scripts/check-design-doc.mjs` mã thoát 0
 - [ ] T022 [US1] [GĐ1] [Vai E] [~0.5h] Bật trong CI job web: `pnpm tokens --check`, `check-design --rules D-COLOR,D-SPACE,D-TYPE,D-RADIUS`, `check-contrast`, `check-design-doc`, `node --test scripts/` — .github/workflows/ci.yml — DoD: T016 xanh; nhánh thử thêm `#ff0000` vào một thành phần làm CI đỏ và in đúng tệp:dòng; job web chưa chạy Playwright, kiểm thử đầu–cuối của F41 chạy tay trên laptop demo ở OFFLINE (plan.md, mục Kiểm thử)
 
 **Điểm dừng (Checkpoint)**: một nguồn duy nhất cho màu, có `DESIGN.md` và CI gác bốn luật.
@@ -246,9 +247,9 @@ phỏng, đi được bằng bàn phím.
 
 ## Phase 11: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T082 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho F41 và phụ thuộc mới (culori, @axe-core/playwright, shapely, pyproj, phông thứ hai nếu có; GĐ2+: Style Dictionary) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F41 và dòng phụ thuộc kèm giấy phép
+- [ ] T082 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho F41 và phụ thuộc mới (culori, @axe-core/playwright, shapely, pyproj, GEOS kèm wheel shapely, phông thứ hai nếu có; GĐ2+: Style Dictionary) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F41 và dòng phụ thuộc kèm giấy phép
 - [ ] T083 [GĐ1] [Vai E] [~1h] Chạy quickstart ở chế độ ngoại tuyến từ máy sạch, ghi kết quả từng bước — specs/041-design-system/quickstart.md — DoD: mọi bước có kết quả và mã commit
-- [ ] T084 [GĐ1] [Vai D] [~1.5h] Dựng các màn chính ở 390, 768, 1440 × hai chủ đề, rà hình thức theo luật thiết kế của Tiến, sửa chỗ lệch — specs/041-design-system/quickstart.md — DoD: ảnh và danh sách sửa đổi đính trong PR; Tiến duyệt
+- [ ] T084 [GĐ1] [Vai D] [~1.5h] Dựng các màn chính ở 390, 768, 1440 × hai chủ đề, rà hình thức theo mục "Luật nền" của `DESIGN.md`, sửa chỗ lệch — specs/041-design-system/quickstart.md — DoD: ảnh và danh sách sửa đổi đính trong PR; Tiến duyệt
 - [ ] T085 [GĐ1] [Vai D] [~0.5h] Cập nhật mục Hiện trạng của spec theo bằng chứng sau khi xong GĐ1 — specs/041-design-system/spec.md — DoD: mọi AC GĐ1 có bằng chứng tệp:dòng hoặc tên kiểm thử
 
 ---
@@ -269,7 +270,8 @@ Tuần 1 (13–19/12): giấy phép atlas, phép thử, hướng hình thức, t
 - T001 · Vai A · ~1h · giấy phép atlas
 - T002 · Vai D · ~0.5h · phụ thuộc, lệnh
 - T003 · Vai D · ~2h · phép thử đổi nền bản đồ
-- T004 · Vai D · ~4h · vòng khám phá, Tiến chốt
+- T004 · Vai D · ~4h · vòng khám phá, Tiến chốt (hạn 17/12)
+- T086 · Vai D · ~0.5h · chép luật nền vào DESIGN.md (trước T006)
 - T005 · Vai E · ~1h · kiểm thử lệnh dựng (đỏ)
 - T006 · Vai E · ~1.5h · kiểm thử bộ kiểm mã (đỏ)
 - T007 · Vai E · ~1.5h · kiểm thử bộ đo màu (đỏ)
@@ -387,7 +389,7 @@ Không vào tầng 1: việc chỉ làm kiểm tự động phụ hoặc làm đ
 
 | Nhóm | Việc | Giờ | Phục vụ |
 |---|---|---|---|
-| Nền tảng | T002, T003, T004, T005, T006, T007, T009, T010, T011, T012, T013 | 22 | Điều kiện trước; T004 chặn T026, T043 |
+| Nền tảng | T002, T003, T004, T005, T006, T007, T009, T010, T011, T012, T013, T086 | 22,5 | Điều kiện trước; T004 chặn T026, T043; T086 trước T006 |
 | Một nguồn cho màu | T015, T016, T018, T019, T022 | 7 | AC-F41-06, AC-F41-07 (D-COLOR) |
 | Màu mang nghĩa | T023, T024, T025, T026, T027, T028, T029, T030, T031 | 16,25 | F12, F13; AC-F41-02, AC-F41-10 đến AC-F41-13 |
 | Chữ đạt AA | T032 | 0,5 | AC-F41-01 |
@@ -467,7 +469,7 @@ AC-F41-31 sang `[GĐ2+]`.
   được dùng trên màn thật, nhưng T026, T030 dựng được từ danh sách giá trị trong data-model của F38; màn nhật ký của F02 cần có trước
   phần nhật ký của T047.
 - **Phase 1–2**: T004 trước T026, T043, T064 (giá trị tối, màu cấp độ, phông thứ hai chờ Tiến chốt); T003 trước T046; T001 trước
-  T070, T071; T005 trước T010; T006 trước T012; T007 trước T013; T008 trước T014; T009 trước T010, T011.
+  T070, T071; T005 trước T010; T086 trước T006; T006 trước T012; T007 trước T013; T008 trước T014; T009 trước T010, T011.
 - **User Story 1**: T018–T020 cần T011; T021 cần T004 và T013; T022 cần T016 xanh.
 - **User Story 2**: T027, T028 cần T026; T029 trước T031.
 - **User Story 3**: T035 trước T039; T036 cần T043 để ca chủ đề tối xanh.

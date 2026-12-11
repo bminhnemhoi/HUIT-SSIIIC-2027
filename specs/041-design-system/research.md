@@ -184,7 +184,7 @@ kiểm thử không bị chặn và không đóng gói vào sản phẩm; vẫn 
 
 ## R-10 Phông chữ
 
-**Quyết định**: tối đa **hai họ phông đóng gói** (luật thiết kế của Tiến): Be Vietnam Pro (OFL, đã có) cho chữ giao diện; họ thứ
+**Quyết định**: tối đa **hai họ phông đóng gói** (mục "Luật nền" của `DESIGN.md`): Be Vietnam Pro (OFL, đã có) cho chữ giao diện; họ thứ
 hai (phông tiêu đề hoặc phông đơn cách) do Tiến chốt trong mục "Chưa chốt", phải đủ dấu tiếng Việt và có giấy phép OFL. Phông
 đơn cách của hệ thống dùng làm dự phòng, không tải về. Mọi số trong bảng, đồng hồ, mã phiếu dùng `tabular-nums`.
 
@@ -235,7 +235,8 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 
 | Câu hỏi | Ai trả lời | Ảnh hưởng |
 |---|---|---|
-| Hướng hình thức: màu nhấn, họ phông thứ hai, hình bốn ghim, họa tiết, cách vẽ mặt nước | Tiến, sau vòng khám phá (T004) | Giá trị token; không đổi cấu trúc |
+| Hướng hình thức: màu nhấn, họ phông thứ hai, hình bốn ghim, họa tiết, cách vẽ mặt nước | Tiến, sau vòng khám phá (T004), hạn 17/12; quá hạn thì dùng bộ `dark` của Protomaps cộng màu nhấn hiện có, người duyệt F41 chốt tạm, Tiến chỉnh sau | Giá trị token; không đổi cấu trúc; chặn T026, T043, T064 |
+| Vai A duyệt `@axe-core/playwright` (MPL-2.0, devDependencies, không sửa mã) theo ADR-0007, cùng lượt với `hypothesis` của F34. Phương án khi không được duyệt: bỏ ca "axe has no violations" khỏi `design-gallery.spec.ts` (gỡ ca, không dùng `test.skip` để báo cáo vẫn có 0 bỏ qua), ghi trong PR rằng trợ năng chỉ kiểm bằng bộ đo màu tự viết | Vai A | CC-09 của plan.md; T002, T049, T055 |
 | Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn; bộ `thanglequoc` có đa giác cấp tỉnh và hai quần đảo không (phương án B của R-11); đường biên giới quốc gia, Hoàng Sa, Trường Sa thể hiện đúng Luật Đo đạc và bản đồ 2018 | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
 | Vị trí `DESIGN.md`: danh mục ghi "ở gốc `web/`", spec ghi "ở gốc kho" | Chủ F41 (Tiến) quyết sau, phần thiết kế | Đường dẫn trong plan.md, check-design-doc, T021 |
 | Tên chủ đề tối: danh mục "sa bàn chỉ huy đêm lũ", spec "phòng trực đêm" | Chủ F41 (Tiến) quyết sau, phần thiết kế | Chữ trong `DESIGN.md`, `ThemeToggle`, spec |
