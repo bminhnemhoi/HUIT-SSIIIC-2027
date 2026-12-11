@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from cuunan.comms.templates import render
+from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.domain.enums import ActorKind, Channel
 from cuunan.domain.models import CitizenMessage, ProposedAction, ReportedLocation
 from cuunan.intake.channels.attachments import (
@@ -173,6 +173,22 @@ class ChannelGateway:
         if recipient is None:
             return False
         center = self._center
+        if template_id not in APPROVED_TEMPLATES:
+            # Mẫu chờ duyệt (PENDING_TEMPLATES): không gửi cho người dân, kể cả bản giả lập; bàn trực thấy bản ghi.
+            center.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id=_ACTOR,
+                action="MSG:REPLY_SKIPPED",
+                payload={
+                    "msg_id": receipt.msg_id,
+                    "channel": adapter.channel.value,
+                    "template_id": template_id,
+                    "reason": "mau_chua_duyet",
+                    "simulated": adapter.simulated,
+                },
+                at=center.now(),
+            )
+            return False
         with center.store.lock:
             contact_ref = center.store.messages[receipt.msg_id].contact_ref
         message = render(

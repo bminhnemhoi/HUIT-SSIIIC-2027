@@ -21,6 +21,12 @@ APPROVED_TEMPLATES: dict[str, str] = {
     "DOI_DANG_DEN": "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay.",
     "XAC_NHAN_AN_TOAN": "Mã {ticket}: đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
     "CON_NGUY_HIEM": "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại.",
+}
+
+# Mẫu mới do F05 viết, CHỜ Vai A và F16 duyệt câu chữ (rà soát vòng 7, phát hiện 7). Không nằm trong
+# APPROVED_TEMPLATES nên ``render`` và POL-002 đều từ chối: cổng kênh ghi MSG:REPLY_SKIPPED thay vì gửi. Duyệt xong thì
+# chuyển dòng sang APPROVED_TEMPLATES (và bản SMS sang SMS_TEMPLATES).
+PENDING_TEMPLATES: dict[str, str] = {
     # F05 T032 (AC-F05-15): tin thoại khi kênh thoại chưa được duyệt.
     "XIN_NHAN_CHU": "Mã {ticket}: hệ thống chưa nghe được tin thoại, vui lòng nhắn chữ: thôn/xóm, tên xã và số người cần giúp.",
     # F05 Q1: Zalo Bot không giao nội dung tin của tài khoản được bảo vệ (message.unsupported.received)
@@ -34,6 +40,10 @@ SMS_TEMPLATES: dict[str, str] = {
         "Da ghi nhan, chua phai xac nhan cuu ho. Ma theo doi: {ticket}. Can bo xa co the goi lai. "
         "Tin tu dong. Khan cap goi 112."
     ),
+}
+
+# Bản SMS của mẫu chờ duyệt (xem PENDING_TEMPLATES).
+PENDING_SMS_TEMPLATES: dict[str, str] = {
     "XIN_NHAN_CHU": (
         "Ma {ticket}: chua nghe duoc tin thoai, vui long nhan chu: thon/xom, ten xa, so nguoi can giup. "
         "Tin tu dong. Khan cap goi 112."
