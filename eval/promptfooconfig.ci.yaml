@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "Đánh giá CI trên bộ trích xuất quy tắc"
+
+prompts:
+  - "{{text}}"
+
+providers:
+  - id: file://provider.py
+    label: quy-tac
+    config:
+      llm_provider: none
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade.py
+
+tests: file://cases/tiep-nhan.yaml

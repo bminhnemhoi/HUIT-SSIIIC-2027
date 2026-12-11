@@ -87,6 +87,56 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  eval:
+    name: đánh giá trích xuất (quy tắc)
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: '1'
+      PROMPTFOO_DISABLE_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Xác định phạm vi đánh giá
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=true
+          if [[ -n "$BASE_SHA" ]]; then
+            if git diff --quiet "$BASE_SHA"...HEAD -- backend/src/cuunan/extraction/ eval/; then
+              changed=false
+            else
+              status=$?
+              if (( status != 1 )); then exit "$status"; fi
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [[ "$changed" == false ]]; then
+            echo "Bỏ qua đánh giá vì không đổi mã trích xuất hoặc bộ ca."
+          fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v5
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          node-version: 24
+      - name: Chạy bộ ca đánh giá
+        if: steps.scope.outputs.changed == 'true'
+        run: |
+          uv sync --frozen --project backend
+          export PROMPTFOO_PYTHON="$PWD/backend/.venv/bin/python"
+          npx --yes promptfoo@0.127.0 eval --no-cache --no-table -c eval/promptfooconfig.ci.yaml -o eval-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.changed == 'true'
+        with:
+          name: eval-ci
+          path: eval-ci.json
+
   secrets:
     name: quét bí mật (gitleaks)
     runs-on: ubuntu-latest
