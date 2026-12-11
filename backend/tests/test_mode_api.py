@@ -13,7 +13,11 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 
-pytestmark = pytest.mark.xfail(strict=True, reason="chờ F19 T011 đến T016: GET và POST /api/mode, POL-013")
+# `raises=AssertionError`: hiện mọi ca đỏ ở lần kiểm mã trạng thái (đường dẫn chưa có). Lỗi khác trong chính kiểm thử
+# (gõ sai, thiếu fixture) sẽ làm đỏ bộ kiểm chứ không bị coi nhầm là "chưa cài".
+pytestmark = pytest.mark.xfail(
+    strict=True, reason="chờ F19 T011 đến T016: GET và POST /api/mode, POL-013", raises=AssertionError
+)
 
 REASON = "Mạng hội trường đã ổn định, chỉ huy cho đổi chế độ"
 
@@ -79,7 +83,9 @@ def test_desk_officer_can_lower_the_mode(client):
 
 def test_admin_can_raise_and_lower(client):
     assert _post(client, QUAN_TRI, "OFFLINE", "ONLINE").status_code == 200
+    assert _mode(client) == "ONLINE"
     assert _post(client, QUAN_TRI, "ONLINE", "DEGRADED").status_code == 200
+    assert _mode(client) == "DEGRADED"
 
 
 def test_team_lead_cannot_change_the_mode(client):
@@ -110,6 +116,17 @@ def test_same_mode_is_ok_and_leaves_no_record(client):
     assert _entries(client, "MODE:DOI") == []
 
 
+def test_authorization_is_checked_before_the_conflict(client):
+    """Spec mục 5: cổng chính sách trước, so `from_mode` sau. Người không có quyền không biết chế độ hiện tại
+    và không để lại bản ghi xung đột."""
+    assert _post(client, CHI_HUY, "OFFLINE", "DEGRADED").status_code == 200
+    for who in (DOI, TRUC):
+        r = _post(client, who, "OFFLINE", "ONLINE")  # from_mode cũ và muốn nâng
+        assert r.status_code == 403
+        assert "mode" not in r.json()
+    assert _entries(client, "MODE:XUNG_DOT") == []
+
+
 @pytest.mark.parametrize("reason", ["", "ab", "   "])
 def test_short_reason_is_422_and_changes_nothing(client, reason):
     r = _post(client, CHI_HUY, "OFFLINE", "DEGRADED", reason)
@@ -124,4 +141,6 @@ def test_unknown_mode_is_422(client):
 def test_reason_is_masked_before_it_reaches_the_ledger(client):
     r = _post(client, CHI_HUY, "OFFLINE", "DEGRADED", "Gọi anh Ba 0900000123 báo mạng đã ổn định")
     assert r.status_code == 200
+    [changed] = _entries(client, "MODE:DOI")
     assert "0900000123" not in client.get("/api/ledger").text
+    assert "[SĐT]" in changed["payload"]["reason"]  # lý do vẫn được ghi, chỉ che phần nhạy cảm

@@ -11,12 +11,17 @@ import importlib
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import ProposedAction
 
+# `raises` để lỗi trong chính kiểm thử (gõ sai, thiếu import) không bị coi nhầm là "chưa cài": chỉ hai lỗi này là đúng
+# lý do (loại hành động chưa có, hoặc tệp luật chưa có).
 pending = pytest.mark.xfail(
-    strict=True, reason="chờ F19 T012, T013: loại hành động DOI_CHE_DO và luật POL-013"
+    strict=True,
+    reason="chờ F19 T012, T013: loại hành động DOI_CHE_DO và luật POL-013",
+    raises=(ValidationError, ImportError),
 )
 
 HA, NANG, GIU = "ha", "nang", "giu"
@@ -71,7 +76,9 @@ def test_direction_matrix(kind, actor_id, role, direction, expected):
 
 @pending
 @pytest.mark.parametrize(
-    "reason", ["", "  ", "ab", " a "], ids=["rong", "khoang-trang", "ngan", "ngan-co-cach"]
+    "reason",
+    ["", "  ", "ab", " a ", " ab "],
+    ids=["rong", "khoang-trang", "ngan", "ngan-co-cach", "ngan-sau-khi-bo-cach"],
 )
 @pytest.mark.parametrize(
     ("kind", "actor_id", "role"), [(H, "cb-chihuy-01", Role.CHI_HUY), (S, "mode-monitor", None)]
@@ -80,6 +87,16 @@ def test_reason_shorter_than_three_characters_is_blocked_for_everyone(reason, ki
     result = _evaluate(_action(kind, actor_id, role, HA, reason))
     assert result is not None
     assert result.verdict == BLOCK
+
+
+@pending
+@pytest.mark.parametrize(
+    ("kind", "actor_id", "role"), [(H, "cb-chihuy-01", Role.CHI_HUY), (S, "mode-monitor", None)]
+)
+def test_reason_of_exactly_three_characters_is_accepted(kind, actor_id, role):
+    result = _evaluate(_action(kind, actor_id, role, HA, "abc"))
+    assert result is not None
+    assert result.verdict == ALLOW
 
 
 @pending
