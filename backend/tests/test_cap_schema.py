@@ -39,7 +39,7 @@ pytestmark = pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir
 
 @pytest.fixture(scope="module")
 def schema() -> xmlschema.XMLSchema:
-    return xmlschema.XMLSchema(XSD, allow="sandbox")
+    return xmlschema.XMLSchema(str(XSD), base_url=str(XSD.parent), allow="sandbox")
 
 
 def _center(tmp: Path) -> CommandCenter:
