@@ -6,6 +6,7 @@ một sự kiện, 408 là hết giờ chờ; sendMessage ``chat_id``/``text`` 1
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -122,20 +123,23 @@ def test_idle_408_is_not_an_error(center, tmp_path):
     assert not [e for e in center.ledger if e.action == "MSG:CHANNEL_ERROR"]
 
 
-def test_three_outages_no_loss_no_dup(center, tmp_path):
-    """Ba lần ngắt mạng 10 phút; sau mỗi lần Zalo gửi lại một sự kiện cũ. Không thiếu, không trùng."""
+def test_three_outages_no_loss_no_dup(center, tmp_path, capsys):
+    """SC-005: đo ba lần ngắt mạng 10 phút và giao lại tin cũ trên Zalo giả lập."""
     clock = FakeClock()
     server = FakeZaloBotServer(token=TOKEN, clock=clock)
     gateway = _gateway(center, tmp_path)
     sent = 0
+    catch_up_seconds: list[float] = []
     for _ in range(3):
         for _ in range(2):
             server.push_text(f"chat-{sent}", f"tin so {sent}: nuoc len o thon {sent % 5}")
             sent += 1
-        BotPoller(
+        poller = BotPoller(
             FakeZaloAdapter(server), gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep
-        ).run(max_rounds=10, stop_when_idle=True)
-        server.outage(until=clock.now + timedelta(minutes=10))
+        )
+        assert poller.run(max_rounds=10, stop_when_idle=True) == 2
+        network_restored_at = clock.now + timedelta(minutes=10)
+        server.outage(until=network_restored_at)
         for _ in range(4):
             server.push_text(f"chat-{sent}", f"tin so {sent}: mat lien lac o thon {sent % 5}")
             sent += 1
@@ -143,12 +147,35 @@ def test_three_outages_no_loss_no_dup(center, tmp_path):
         restarted = BotPoller(
             FakeZaloAdapter(server), gateway, JsonCursorStore(tmp_path / "cursor.json"), sleep=clock.sleep
         )
-        restarted.run(max_rounds=200, stop_when_idle=True)
-    texts = [m.text for m in _zalo(center)]
-    assert len(texts) == len(set(texts)) == sent == 18
+        assert restarted.run(max_rounds=200, stop_when_idle=True) == 5
+        catch_up_seconds.append((clock.now - network_restored_at).total_seconds())
+    messages = _zalo(center)
+    received_ids = {m.source_ref for m in messages}
+    expected_ids = {f"zalo:{message_id}" for message_id in server.message_ids}
+    assert received_ids == expected_ids
+    assert len(messages) == len(expected_ids) == sent == 18
     receipts = [e for e in center.ledger if e.action == "MSG:REPLY_SENT"]
-    assert len(receipts) == sent  # bản gửi lại không sinh mã phiếu thứ hai
+    assert len(receipts) == len(server.sent) == sent
+    assert {chat for chat, _ in server.sent} == {f"chat-{i}" for i in range(sent)}
     assert max(clock.slept) == 60
+    assert all(0 <= delay <= 60 for delay in catch_up_seconds)
+    with capsys.disabled():
+        print(
+            "SC-005 Zalo",
+            json.dumps(
+                {
+                    "outages": len(catch_up_seconds),
+                    "outage_min": 10,
+                    "unique_updates": sent,
+                    "redelivered_updates": len(catch_up_seconds),
+                    "missing": len(expected_ids - received_ids),
+                    "duplicated": len(messages) - len(received_ids),
+                    "replies_sent": len(server.sent),
+                    "catch_up_s": catch_up_seconds,
+                },
+                sort_keys=True,
+            ),
+        )
 
 
 def test_unsupported_still_gets_receipt_and_guidance(center, tmp_path):

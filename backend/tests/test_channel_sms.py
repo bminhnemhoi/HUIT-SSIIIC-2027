@@ -86,7 +86,9 @@ def test_sms_ref_is_keyed_not_plain_hash(center, tmp_path):
     sms = FakeSmsGateway()
     sms_id = f"{PHONE}-1"
     sms.receive(PHONE, "nuoc ngap thon 8", sms_id=sms_id)
-    BotPoller(SmsAdapter(sms), ChannelGateway(center, AttachmentStore(tmp_path)), MemoryCursorStore()).poll_once()
+    BotPoller(
+        SmsAdapter(sms), ChannelGateway(center, AttachmentStore(tmp_path)), MemoryCursorStore()
+    ).poll_once()
     entries = json.dumps([e.payload for e in center.ledger], ensure_ascii=False)
     assert hashlib.sha256(sms_id.encode()).hexdigest()[:24] not in entries
     (msg,) = [m for m in center.store.messages.values() if m.channel == Channel.SMS]
