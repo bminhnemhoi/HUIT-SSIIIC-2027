@@ -90,6 +90,14 @@ hash      = sha256(canonical).hexdigest()
 | `DEMO_RESET` (có, PR #46) | human, qua POL-011 | `center.py`, hàm `reset_demo` | `incidents`, `messages`, `plans`, `outbox` (số đếm), `role`, `policy`, `boot_id`, `next_boot_id`, `archive` (tên tệp lưu trữ) | — | — |
 | `DEMO_RESET:THAT_BAI` (có, PR #46) | human | `center.py`, hàm `reset_demo` | `role`, `boot_id`, `error` (chỉ tên lớp lỗi, không có thông điệp) | — | — |
 | `LEDGER:CHUOI_MOI` (có, PR #46) | system `nhat-ky` | `ledger.py`, hàm `rotate` | `reason` (`DEMO_RESET`), `by` (dạng `loại:mã:vai`), `boot_id`, `previous_head`, `previous_entries`, `archive` | — | — |
+| `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role` | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`) | — | — |
+| `POLICY_QUEUE:CHO` (có, F18 T043) | system `policy-guardian` | `center.py`, hàm đưa kết quả `HOI_NGUOI` vào hàng chờ | `action_id`, `requested`, `by`, `rules`, `policy_version` | — | — |
+| `POLICY_QUEUE:DA_DUYET`, `POLICY_QUEUE:TU_CHOI` (có, F18 T043) | human `chi_huy` | `center.py`, hàm `decide_pending` | `action_id`, `requested`, `by`, `role`, `note`, `result` | — | — |
+| `REPORT:NHAP` (có, F17) | người lập (`truc_xa`, `chi_huy`, `quan_tri`) | `center.py`, hàm `create_report` | `report_id`, `fingerprint`, `ledger_anchor`, `role`, `cap_identifier`, `cap_status`, `text_source`, `text_model`, `rewrite_reason` | — | — |
+| `REPORT:DUYET` (có, F17) | human `chi_huy` | `center.py`, hàm `approve_report` | `report_id`, `approval_id`, `fingerprint` (dấu vết chỉ huy đã thấy), `role` | bắt buộc | — |
+| `REPORT:SITREP` (có, F17) | human, qua POL-006 | `center.py`, hàm `_record_release` | `audience`, `format` (`sitrep`), `report_id`, `approval_id`, `fingerprint`, `role`, `policy`, `policy_version`, `sha256` của tệp | — | — |
+
+Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 
 Chuyển sang `ESCALATED` là một bản ghi `STATE:…->ESCALATED` do `transition()` ghi, không phải hành động riêng.
 Từ PR #46 (D2 ở `specs/README.md` mục 8.1), hệ thống không tự chuyển sự vụ sang `ESCALATED`: P1 không có đội rảnh sinh một bản ghi
