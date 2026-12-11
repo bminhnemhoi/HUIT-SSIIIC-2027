@@ -110,7 +110,7 @@ export function incidentLayers(): LayerSpecification[] {
         "circle-color": ["get", "color"],
         "circle-radius": DOT_RADIUS,
         "circle-opacity": CLOSED_FADE(0.3),
-        "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, "#ffffff"],
+        "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, MAP_COLORS.cream],
         "circle-stroke-width": DOT_STROKE,
         "circle-stroke-opacity": CLOSED_FADE(0.4),
       },
@@ -134,7 +134,7 @@ export function incidentLayers(): LayerSpecification[] {
       paint: {
         "circle-color": "rgba(0,0,0,0)",
         "circle-radius": SELECT_RING_RADIUS,
-        "circle-stroke-color": "#ffffff",
+        "circle-stroke-color": MAP_COLORS.cream,
         "circle-stroke-width": 5,
       },
     },

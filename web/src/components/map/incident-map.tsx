@@ -38,6 +38,12 @@ import {
 import { MapLegend } from "./map-legend";
 import { SpotList } from "./spot-list";
 
+/** Ranh xã cục bộ trong web/public (không gọi Internet). */
+const COMMUNES_URL = "/geo/dak-lak-communes.geojson";
+
+export type MapInset = { top: number; right: number; bottom: number; left: number };
+const NO_INSET: MapInset = { top: 0, right: 0, bottom: 0, left: 0 };
+
 export interface IncidentMapProps {
   incidents: IncidentView[];
   teams: Team[];
@@ -48,6 +54,8 @@ export interface IncidentMapProps {
   pendingPin: [number, number] | null;
   onPick: (lonLat: [number, number]) => void;
   pinTarget?: string | null;
+  /** Phần bản đồ bị thẻ nổi che (px). Điều khiển, chú giải, thông báo và tâm khi chọn sự vụ tránh phần này. */
+  inset?: MapInset;
 }
 
 const FLOOD_OPACITY: unknown[] = [
@@ -83,6 +91,7 @@ type Spot = { ids: string[]; samePlace: boolean; key: number };
 /** Bản đồ sự vụ: chạy hoàn toàn cục bộ (PMTiles trong public/ hoặc nền trống), không gọi Internet. */
 export function IncidentMap(props: IncidentMapProps) {
   const { incidents, teams, flood, selectedId, pinMode, pendingPin, pinTarget } = props;
+  const inset = props.inset ?? NO_INSET;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -144,6 +153,7 @@ export function IncidentMap(props: IncidentMapProps) {
         cooperativeGestures: false,
       });
       map.touchZoomRotate.disableRotation();
+      map.setPadding(live.current.inset ?? NO_INSET);
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
       mapRef.current = map;
@@ -166,6 +176,7 @@ export function IncidentMap(props: IncidentMapProps) {
           if (c && !m.hasImage(id)) m.addImage(id, clusterIcon(c.count, c.top), { pixelRatio: 2 });
         });
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+        m.fitBounds(DEFAULT_BOUNDS, { duration: 0 });
 
         if (!tiles) {
           m.addSource("graticule", { type: "geojson", data: graticule(MAP_MAX_BOUNDS) });
@@ -179,6 +190,25 @@ export function IncidentMap(props: IncidentMapProps) {
             },
           });
         }
+        // Ranh 102 xã Đắk Lắk (sau sáp nhập) làm "nét mực" của sa bàn: có hình đất cả khi thiếu tệp nền.
+        m.addSource("communes", {
+          type: "geojson",
+          data: COMMUNES_URL,
+          attribution: "Ranh xã: © OpenStreetMap contributors (ODbL)",
+        });
+        if (!tiles) {
+          m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": "#24211c", "fill-opacity": 1 } });
+        }
+        m.addLayer({
+          id: "communes-line",
+          type: "line",
+          source: "communes",
+          paint: {
+            "line-color": "#ede7da",
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.3],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 12, 1.2],
+          },
+        });
         m.addSource("flood", {
           type: "geojson",
           data: empty,
@@ -377,6 +407,15 @@ export function IncidentMap(props: IncidentMapProps) {
     (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
   }, [ready, flood]);
 
+  // Vùng bị thẻ nổi che thay đổi (đổi cỡ màn hình): giữ tâm bản đồ trong phần còn nhìn thấy.
+  const insetKey = `${inset.top},${inset.right},${inset.bottom},${inset.left}`;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    const [top, right, bottom, left] = insetKey.split(",").map(Number);
+    m.setPadding({ top, right, bottom, left });
+  }, [ready, insetKey]);
+
   // Đưa sự vụ đang chọn vào khung nhìn (chỉ khi đổi lựa chọn).
   useEffect(() => {
     const m = mapRef.current;
@@ -399,7 +438,7 @@ export function IncidentMap(props: IncidentMapProps) {
     }
     if (!markerRef.current) {
       const el = document.createElement("div");
-      el.className = "size-5 rounded-full border-[3px] border-ink bg-white shadow-[0_1px_3px_rgb(0_0_0/0.35)]";
+      el.className = "size-5 rounded-full border-[3px] border-background bg-primary shadow-[0_1px_3px_rgb(0_0_0/0.35)]";
       el.setAttribute("aria-label", "Vị trí đang ghim");
       markerRef.current = new ml.Marker({ element: el, draggable: true }).setLngLat(pendingPin).addTo(m);
       markerRef.current.on("dragend", () => {
@@ -412,15 +451,25 @@ export function IncidentMap(props: IncidentMapProps) {
   }, [ready, pendingPin]);
 
   return (
-    <div className={cn("relative h-full w-full bg-[#eef0ea]", pinMode && "map-pin-mode")}>
+    <div
+      className={cn("map-inset relative h-full w-full bg-[#1d1b17]", pinMode && "map-pin-mode")}
+      style={
+        {
+          "--mi-t": `${inset.top}px`,
+          "--mi-r": `${inset.right}px`,
+          "--mi-b": `${inset.bottom}px`,
+          "--mi-l": `${inset.left}px`,
+        } as React.CSSProperties
+      }
+    >
       {/* Không dùng absolute: CSS của MapLibre (ngoài @layer) đặt .maplibregl-map { position: relative }. */}
       <div ref={container} className="h-full w-full" aria-label="Bản đồ sự vụ" role="region" />
 
-      <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[min(26rem,calc(100%-4rem))] flex-col gap-1.5">
+      <div className="pointer-events-none absolute top-[calc(var(--mi-t)+12px)] left-[calc(var(--mi-l)+12px)] z-10 flex max-w-[min(26rem,calc(100%-var(--mi-l)-var(--mi-r)-4rem))] flex-col gap-1.5">
         {pinMode && (
           <p
             role="status"
-            className="flex items-center gap-2 rounded-md border border-ink bg-panel px-3 py-1.5 text-[0.8125rem] font-medium text-ink shadow-[0_2px_8px_rgb(0_0_0/0.18)]"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
           >
             <CrosshairIcon className="size-4 shrink-0" aria-hidden />
             Bấm vào bản đồ để ghim vị trí{pinTarget ? ` cho sự vụ ${pinTarget}` : ""} · Esc để hủy
@@ -429,28 +478,26 @@ export function IncidentMap(props: IncidentMapProps) {
         {/* Khi đang ghim, ẩn các thông báo phụ để người trực chỉ thấy một chỉ dẫn. */}
         {!pinMode && basemap && !basemap.tiles && (
           <p
-            className="pointer-events-auto rounded-md border border-rule-strong/70 bg-panel/95 px-2.5 py-1.5 text-xs text-ink-soft"
-            title="Chạy: node scripts/fetch-tiles.mjs --run (cần CLI pmtiles), xem web/README.md"
+            className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-ink-soft"
           >
-            Chưa có nền bản đồ ngoại tuyến (<span className="font-mono">public/tiles/vn-dak-lak.pmtiles</span>).
-            Đang dùng nền trống có lưới 0,1°.
+            Chưa có nền bản đồ offline, đang dùng ranh xã và lưới 0,1°.
           </p>
         )}
         {!pinMode && missing > 0 && (
-          <p className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-review bg-review-soft px-2.5 py-1.5 text-xs text-review-ink">
+          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {missing} sự vụ chưa có tọa độ nên không hiện trên bản đồ. Xem ở hàng đợi, nhãn “thiếu vị trí”.
           </p>
         )}
         {!pinMode && offMap > 0 && (
-          <p className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-review bg-review-soft px-2.5 py-1.5 text-xs text-review-ink">
+          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
             Xem ở hàng đợi, nhãn “{OUT_OF_AREA_VI}”.
           </p>
         )}
         {error && (
-          <p className="pointer-events-auto rounded-md border border-p1/40 bg-p1-soft px-2.5 py-1.5 text-xs text-p1-ink">
+          <p className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-p1-ink">
             Lỗi bản đồ: {error}
           </p>
         )}
@@ -473,9 +520,8 @@ export function IncidentMap(props: IncidentMapProps) {
       <button
         type="button"
         onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
-        className="absolute top-[4.75rem] right-[10px] grid size-[29px] place-items-center rounded-md border border-rule bg-white text-ink shadow-[0_1px_2px_rgb(0_0_0/0.18)] hover:bg-secondary"
+        className="chrome-surface absolute top-[calc(var(--mi-t)+88px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary"
         aria-label="Xem toàn vùng"
-        title="Xem toàn vùng"
       >
         <ExpandIcon className="size-4" aria-hidden />
       </button>

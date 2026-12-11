@@ -169,6 +169,12 @@ importers:
       '@fontsource/be-vietnam-pro':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/ibm-plex-mono':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/lora':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@protomaps/basemaps':
         specifier: ^5.7.2
         version: 5.7.2
@@ -450,6 +456,12 @@ packages:
 
   '@fontsource/be-vietnam-pro@5.3.1':
     resolution: {integrity: sha512-IRgg84p2LEwImHh9JfPUdBPouFkanusHC5ADv9wabs3jhjwkOmCQuihK1SIksvgTcuP31fttcKV6ghbICE5uvw==}
+
+  '@fontsource/ibm-plex-mono@5.3.2':
+    resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
+
+  '@fontsource/lora@5.3.1':
+    resolution: {integrity: sha512-0hXt42iaD/kCVHxBi5Txxc09vHsaAvOAaaFkVNmEYRcrccfdbYyJjBts2A6HjTuD+2MkThQM3O7UVAoIBR3nXg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4100,6 +4112,10 @@ snapshots:
   '@floating-ui/utils@0.2.12': {}
 
   '@fontsource/be-vietnam-pro@5.3.1': {}
+
+  '@fontsource/ibm-plex-mono@5.3.2': {}
+
+  '@fontsource/lora@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

@@ -67,8 +67,7 @@ export function SpotList({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng danh sách"
-          title="Đóng (Esc)"
+          aria-label="Đóng danh sách (Esc)"
           className="-mr-1 grid size-7 shrink-0 place-items-center rounded-sm text-ink-soft hover:bg-secondary hover:text-ink"
         >
           <XIcon className="size-4" aria-hidden />

@@ -165,10 +165,10 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
             <ConfirmDialog
               title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
               confirmLabel="Xác nhận đã an toàn"
-              confirmClassName="bg-ok text-white hover:bg-ok/90"
+              confirmClassName="bg-ok text-on-solid hover:bg-ok/90"
               onConfirm={sendSafe}
               trigger={
-                <Button className="h-12 bg-ok text-base text-white hover:bg-ok/90" disabled={busy}>
+                <Button className="h-12 bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
                   <CheckCheckIcon aria-hidden /> Đã an toàn
                 </Button>
               }

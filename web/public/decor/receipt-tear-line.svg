@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 28" fill="none" stroke="currentColor" aria-label="Đường xé cuống biên nhận">
+  <defs>
+    <pattern id="perforation-dots" width="12" height="6" patternUnits="userSpaceOnUse">
+      <line x1="1" y1="3" x2="7" y2="3" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.45" stroke-linecap="round"/>
+    </pattern>
+  </defs>
+
+  <!-- Đường rãnh xé đứt nét lặp ngang hai bên -->
+  <rect x="0" y="11" width="96" height="6" fill="url(#perforation-dots)" stroke="none"/>
+  <rect x="264" y="11" width="96" height="6" fill="url(#perforation-dots)" stroke="none"/>
+
+  <!-- Biểu tượng kéo + nhãn giữa cuống phiếu không chồng chữ -->
+  <g transform="translate(104 0)">
+    <path d="M5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6.7 12.8 14 16M6.7 16.2 14 13" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+    <text x="86" y="17" text-anchor="middle" fill="currentColor" stroke="none" opacity="0.76"
+          font-family="var(--font-mono, 'IBM Plex Mono', monospace)" font-size="9" font-weight="500" letter-spacing="0.09em">XÉ Ở ĐÂY · CUỐNG QR</text>
+  </g>
+</svg>

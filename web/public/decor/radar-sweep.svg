@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" aria-label="Tia quét radar 40 độ">
+  <defs>
+    <linearGradient id="radar-sweep-grad" x1="70.0" y1="52.8" x2="160" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3F3A8F" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#3F3A8F" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#3F3A8F" stop-opacity="0.34"/>
+    </linearGradient>
+  </defs>
+  <path d="M160 160 L70.0 52.8 A140 140 0 0 1 160 20 Z" fill="url(#radar-sweep-grad)"/>
+  <line x1="160" y1="160" x2="160" y2="20" stroke="#3F3A8F" stroke-width="1.4" stroke-opacity="0.85" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="2.5" fill="#3F3A8F"/>
+</svg>

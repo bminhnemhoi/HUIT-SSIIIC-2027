@@ -70,7 +70,7 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
   const identity = useIdentity();
 
   return (
-    <section aria-label="Thao tác của người trực" className="border-t-2 border-ink bg-panel px-4 pt-2 pb-3">
+    <section aria-label="Thao tác của người trực" className="border-t border-rule bg-background/30 px-5 pt-3 pb-4">
       <Tabs
         value={current}
         onValueChange={(v) => {

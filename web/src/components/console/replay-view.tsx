@@ -226,7 +226,7 @@ function DemoReset({ running }: { running: boolean }) {
         <ConfirmDialog
           title="Làm mới toàn bộ dữ liệu demo?"
           confirmLabel="Làm mới dữ liệu"
-          confirmClassName="bg-destructive text-white hover:bg-destructive/90"
+          confirmClassName="bg-destructive text-on-solid hover:bg-destructive/90"
           describe={describeResetError}
           onConfirm={() =>
             reset
