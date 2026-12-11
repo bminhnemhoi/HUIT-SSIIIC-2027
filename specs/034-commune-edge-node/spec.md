@@ -300,13 +300,19 @@ quay về bằng tài khoản `chi_huy` và bằng tài khoản vai khác; thu h
 1. **AC-F34-30** — **Given** máy chủ ghi `release.available` và `release.activated` cho xã X, **When** nút ONLINE, **Then** nút tải tệp của
    bản theo địa chỉ băm nội dung, tải từng phần và chỉ khi ONLINE, kiểm chữ ký phát hành và băm, và chỉ bật bản đó khi nhận
    `release.activated`; nút mất mạng ở lại bản đang chạy; chữ ký hoặc băm sai thì không bật, giữ bản cũ và bàn trực báo. Khóa công khai
-   kiểm chữ ký phát hành nằm trong gói cài như một thành phần có băm (AC-F34-23).
+   kiểm chữ ký phát hành nằm trong gói cài như một thành phần có băm (AC-F34-23). Tệp chưa tải xong, chưa kiểm băm hoặc chưa kiểm
+   chữ ký KHÔNG tính là một trong hai bản đang giữ: một lần tải hỏng không được đẩy mất bản dự phòng.
 2. **AC-F34-31** — **Given** nút giữ tối đa hai bản, **When** có lệnh quay về, **Then** lệnh tại chỗ chỉ chạy với tài khoản `chi_huy`
    của xã; khi máy chủ ghi `release.revoked`, nút tự áp dụng nếu bản trước còn trong hai bản đang giữ, và nếu không còn thì giữ nguyên
-   bản đang chạy và báo bàn trực; nút không bao giờ quay tới bản chưa ký.
+   bản đang chạy và báo bàn trực; khi bản bị thu hồi là bản dự phòng đang giữ (không phải bản đang chạy), nút chỉ xóa nó khỏi danh
+   sách hai bản và không đổi gì khác, nên không bao giờ quay tới một bản đã bị thu hồi; nút không bao giờ quay tới bản chưa ký.
 3. **AC-F34-32** — **Given** nút đã quay về tại chỗ, **When** nối lại, **Then** máy chủ nhận `release.rolled_back` (mã nút, mã bản, mã
    người, lý do), ghi nhớ nút nào đang chạy bản nào và hiện thành một cột ở màn "Máy trạm tại xã"; không đổi bản đang bật của máy chủ,
-   không kéo nút khác quay theo, và không tạo xung đột khi hợp nhất.
+   không kéo nút khác quay theo, và không tạo xung đột khi hợp nhất. Sau khi quay về, nút ở trạng thái "giữ tại chỗ": các mục
+   `release.activated` có thứ tự nguồn cấp không mới hơn lần quay về (kể cả khi được gửi lại lúc nối lại) KHÔNG bật lại bản vừa quay
+   khỏi; nút chỉ bỏ giữ khi nhận một `release.activated` mới hơn lần quay về, hoặc khi `chi_huy` của xã gỡ giữ. Màn "Máy trạm tại xã"
+   đánh dấu nút đang chạy một bản đã bị thu hồi (kể cả nút OFFLINE chạy bản đó cho tới khi nối lại), để tỉnh biết xã nào cần gọi hướng
+   dẫn quay về tay.
 
 ---
 
@@ -373,7 +379,8 @@ quay về bằng tài khoản `chi_huy` và bằng tài khoản vai khác; thu h
   phiên bản giao thức không tương thích mà không làm mất sự kiện của nút (AC-F34-27, AC-F34-28, AC-F34-29).
 - **FR-016** [GĐ2+]: Nút PHẢI nhận bản phát hành mô hình đã ký qua nguồn cấp của xã, kiểm chữ ký và băm trước khi bật, chỉ bật khi
   máy chủ báo kích hoạt, giữ hai bản gần nhất và quay về bản trước tại chỗ chỉ với tài khoản `chi_huy` của xã; máy chủ PHẢI ghi nhớ
-  bản đang chạy của từng nút mà không đổi bản đang bật của mình (AC-F34-30, AC-F34-31, AC-F34-32).
+  bản đang chạy của từng nút mà không đổi bản đang bật của mình; sau khi quay về tại chỗ nút PHẢI giữ nguyên bản cho tới khi có
+  lệnh kích hoạt mới hơn hoặc `chi_huy` gỡ giữ (AC-F34-30, AC-F34-31, AC-F34-32).
 
 ### Thực thể chính (Key Entities)
 

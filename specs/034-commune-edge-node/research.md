@@ -138,7 +138,8 @@ hàng đợi tin nhắn riêng).
   - Bản phát hành mô hình của F37 đi xuống qua cùng nguồn cấp bằng ba loại mục `release.available` (mã bản, băm bảng kê, cỡ),
     `release.activated`, `release.revoked`; tệp của bản không nằm trong mục mà đi qua `GET /api/edge/releases/{sha256}`, tải từng phần,
     chỉ chạy khi ONLINE, địa chỉ theo băm nội dung (cùng cách R-12, theo chiều xuống). Nút kiểm chữ ký phát hành và băm, chỉ bật khi nhận
-    `release.activated`, giữ hai bản gần nhất; khóa công khai kiểm chữ ký nằm trong gói cài như một thành phần có băm (R-15).
+    `release.activated`, giữ hai bản gần nhất (bản chưa tải xong hoặc chưa kiểm không tính); sau khi quay về tại chỗ nút "giữ tại chỗ" cho tới
+    `release.activated` mới hơn hoặc `chi_huy` gỡ giữ, để lần đồng bộ sau không bật lại bản vừa gỡ; khóa công khai kiểm chữ ký nằm trong gói cài như một thành phần có băm (R-15).
   - Ghi danh và khôi phục dùng `GET /api/edge/snapshot`: ảnh chụp dữ liệu của xã tại một `feed_seq`, sau đó kéo tiếp từ đó.
   - Dữ liệu trên nút = ảnh chụp đã hợp nhất tới `feed_seq` cộng các sự kiện của nút chưa được xác nhận, áp dụng lại lên trên. Khi một lô
     được xác nhận, nút bỏ phần áp dụng tạm của lô đó và lấy kết quả của máy chủ.

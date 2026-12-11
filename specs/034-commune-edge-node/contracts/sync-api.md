@@ -56,7 +56,7 @@ Nút nhận `status = cach_ly`, hiện "Đồng bộ bị dừng: cần quản t
   tới được) và đẩy ngay.
 - **Kéo**: ONLINE nghe luồng SSE; DEGRADED kéo trang mỗi 10 giây; `410` thì lấy ảnh chụp rồi kéo tiếp.
 - **Dựng lại**: mỗi `batch.result` làm nút bỏ phần áp dụng tạm của các `seq` đã xác nhận và lấy trạng thái từ nguồn cấp (research.md R-08).
-- **Bản phát hành**: khi ONLINE, nút thấy `release.available` thì tải từng phần, kiểm chữ ký và băm (contracts/release-manifest.md mục 4 của F37), giữ tối đa hai bản; chỉ bật khi nhận `release.activated`; `release.revoked` làm nút quay về bản trước nếu còn giữ. Lệnh quay về tại chỗ ghi sự kiện `release.rolled_back` như mọi sự kiện khác của nút.
+- **Bản phát hành**: khi ONLINE, nút thấy `release.available` thì tải từng phần, kiểm chữ ký và băm (contracts/release-manifest.md mục 4 của F37), giữ tối đa hai bản (tệp chưa tải xong hoặc chưa kiểm băm, chữ ký không tính); chỉ bật khi nhận `release.activated`; `release.revoked` làm nút quay về bản trước nếu còn giữ, còn bản bị thu hồi chỉ là bản dự phòng thì chỉ bị xóa khỏi danh sách. Sau khi quay về tại chỗ nút giữ nguyên bản, bỏ qua `release.activated` không mới hơn lần quay về. Lệnh quay về tại chỗ ghi sự kiện `release.rolled_back` như mọi sự kiện khác của nút.
 - **Tệp**: hàng `edge_blob_out` chỉ chạy khi ONLINE, hoặc khi người bấm "Gửi tệp ngay" ở DEGRADED.
 
 ## 5. Chuyển tiếp thao tác của bàn trực khi ONLINE

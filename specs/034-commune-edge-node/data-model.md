@@ -38,6 +38,7 @@ Cùng một phần mềm chạy ở hai vai, chọn bằng `CUUNAN_ROLE`: `serve
 | `revoked_at`, `revoked_by`, `revoke_reason` | | Bắt buộc khi `thu_hoi`; lý do từ 10 ký tự |
 | `software_version`, `protocol_version` | `str`, `int` | Cập nhật ở mỗi nhịp |
 | `running_release` | `str \| None` | Mã bản mô hình nút đang chạy; do nhịp báo, đổi khi nhận `release.rolled_back`; chỉ để hiện, không đổi bản đang bật của máy chủ |
+| `release_hold` | `str \| None` | Mã bản mà nút đã quay khỏi và đang giữ tại chỗ (AC-F34-32); do nhịp báo, rỗng khi nút bỏ giữ; chỉ để hiện |
 | `last_beat_at`, `clock_offset_ms`, `pending_events` | | Do nhịp báo; `pending_events ≥ 0` |
 | `applied_through` | `int ≥ 0` | `seq` cuối đã áp dụng hoặc đã xếp vào hàng xung đột |
 | `event_head_hash`, `ledger_head` | `str`, `{seq, hash}` | Băm cuối đã neo của chuỗi sự kiện và chuỗi nhật ký |
