@@ -8,6 +8,7 @@ chân trang và neo nhật ký luôn do hệ thống ghi.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 
 import pytest
@@ -142,7 +143,7 @@ def test_cloud_writer_goes_through_pol_003(settings, clock, operator, monkeypatc
     def deny(action):
         decision = real_check(action)
         if action.action == "GOI_LLM_DAM_MAY":
-            return decision.model_copy(update={"verdict": Verdict.CHAN})
+            return dataclasses.replace(decision, verdict=Verdict.CHAN)
         return decision
 
     monkeypatch.setattr(center.policy, "check", deny)
@@ -157,3 +158,69 @@ def test_cloud_writer_goes_through_pol_003(settings, clock, operator, monkeypatc
 def test_empty_or_oversized_reply_rejected(settings, clock, operator, bad):
     center = _center(settings, clock, FakeWriter(bad))
     assert center.create_report(operator).text_source == "mau"
+
+
+class _Resp:
+    def __init__(self, data, status=200):
+        self._data, self.status_code = data, status
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import httpx
+
+            raise httpx.HTTPStatusError("lỗi", request=httpx.Request("POST", "http://x"), response=None)  # type: ignore[arg-type]
+
+    def json(self):
+        return self._data
+
+
+def test_ollama_writer_plain_text(monkeypatch):
+    """Bộ viết Ollama gửi /api/chat không kèm lược đồ (văn tự do), nhiệt độ 0; máy chủ ngoài máy này là đám mây."""
+    import httpx
+
+    from cuunan.reports.rewrite import OllamaWriter
+
+    sent = {}
+
+    def post(url, json, timeout, **kw):
+        sent.update(url=url, body=json)
+        return _Resp({"message": {"content": "1. Văn mới."}})
+
+    monkeypatch.setattr(httpx, "post", post)
+    w = OllamaWriter("http://localhost:11434", "qwen3:1.7b")
+    assert w.cloud is False
+    assert w.write("hệ thống", "người dùng") == "1. Văn mới."
+    assert sent["url"].endswith("/api/chat")
+    assert "format" not in sent["body"]
+    assert sent["body"]["options"] == {"temperature": 0}
+    assert OllamaWriter("http://gpu-box:11434", "qwen3:1.7b").cloud is True
+    assert OllamaWriter("http://localhost:11434", "glm-4.6:cloud").cloud is True
+
+
+def test_openai_writer_errors_hide_details(monkeypatch):
+    import httpx
+
+    from cuunan.reports.rewrite import OpenAICompatibleWriter
+
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: _Resp({"choices": []}))
+    w = OpenAICompatibleWriter("https://api.example.test/v1", "sk-bi-mat", "m-nho")
+    assert w.cloud is True
+    with pytest.raises(LlmError) as err:
+        w.write("s", "u")
+    assert "sk-bi-mat" not in str(err.value)
+    assert "example" not in str(err.value)
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: _Resp({"choices": [{"message": {"content": "Văn."}}]}))
+    assert w.write("s", "u") == "Văn."
+
+
+def test_writer_built_only_when_enabled(settings):
+    from cuunan.config import LlmProvider
+    from cuunan.reports.rewrite import OllamaWriter, make_text_writer
+    from cuunan.service import CommandCenter
+
+    assert make_text_writer(settings) is None  # llm_provider = none
+    ollama = settings.model_copy(update={"llm_provider": LlmProvider.OLLAMA})
+    assert isinstance(make_text_writer(ollama), OllamaWriter)
+    assert CommandCenter(ollama).text_writer is None  # chưa bật viết lại: không tạo bộ viết
+    on = ollama.model_copy(update={"sitrep_rewrite_enabled": True})
+    assert isinstance(CommandCenter(on).text_writer, OllamaWriter)

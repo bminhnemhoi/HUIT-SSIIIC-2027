@@ -109,11 +109,14 @@ def sitrep_text(
     mode: str | None = None,
     scenario: str | None = None,
     template: SitrepTemplate | None = None,
+    body: str | None = None,
+    body_label: str | None = None,
 ) -> str:
     """Văn báo cáo nhanh điền từ bảng số theo tệp mô tả mẫu (F17 T024); không truyền thì dùng mẫu tám mục của đội.
 
     ``mode``: chế độ vận hành (F19); ``scenario``: kịch bản đã nạp dữ liệu, ghi rõ không phải tình hình thật (F04, R9).
     Phần đầu (thời điểm, chế độ, nguồn) và neo nhật ký do hệ thống ghi; mẫu không bỏ được các dòng này.
+    ``body``: phần thân đã viết lại và qua bộ kiểm số (reports/rewrite.py), thay các mục của mẫu; đi kèm ``body_label``.
     """
     tpl = template or default_template()
     lines = [tpl.render_title(area), f"Thời điểm: {n['at']}"]
@@ -121,7 +124,10 @@ def sitrep_text(
         lines.append(f"Chế độ vận hành: {mode}")
     if scenario is not None:  # F04, R9: báo cáo lập trong lúc phát lại không được trông như tình hình thật
         lines.append(f"Nguồn: kịch bản tổng hợp {scenario}, không phải tình hình thật.")
-    lines += ["", *tpl.render_sections(n), "", tpl.footer]
+    if body is None:
+        lines += ["", *tpl.render_sections(n), "", tpl.footer]
+    else:  # F17 T026: phần thân do mô hình viết lại, nhãn ngay sau nó (MODEL_TEXT_LABEL)
+        lines += ["", *body.splitlines(), "", body_label or "", tpl.footer]
     if anchor is not None:  # AC-F02-15: neo rời hệ thống cùng bản in; cắt hay viết lại nhật ký sau đó đều lộ
         lines.append(anchor_line_vi(anchor))
     return "\n".join(lines)

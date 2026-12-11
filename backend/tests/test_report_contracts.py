@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 from pydantic import ValidationError
 
+from cuunan.domain.models import MODEL_TEXT_LABEL
 from cuunan.reports import sitrep_numbers
 from tests.conftest import T0
 from tests.report_data import twelve_p1_store
@@ -142,11 +143,35 @@ def test_cap_update_with_reference_ok():
 
 def test_model_text_needs_numbers_from_the_table():
     """R7: văn do mô hình viết chỉ được nhận khi mọi số trong văn có trong bảng số (hoặc giờ của báo cáo)."""
-    ok = _build(text_vi="Hiện có 12 sự vụ P1, 3 chưa có đội.", text_source="mo_hinh")
+    label = f"{MODEL_TEXT_LABEL} (m)."
+    ok = _build(text_vi=f"Hiện có 12 sự vụ P1, 3 chưa có đội.\n{label}", text_source="mo_hinh")
     assert ok.text_source == "mo_hinh"
     with pytest.raises(ValidationError, match="số không có trong bảng số"):
-        _build(text_vi="Hiện có 13 sự vụ P1.", text_source="mo_hinh")
+        _build(text_vi=f"Hiện có 13 sự vụ P1.\n{label}", text_source="mo_hinh")
     _build(text_vi="Hiện có 13 sự vụ P1.", text_source="mau")  # văn mẫu do mã điền, không qua bộ kiểm này
+
+
+def test_model_text_must_carry_the_label():
+    """T026: văn do mô hình viết phải có nhãn; phần được kiểm là phần giữa dòng trống đầu và dòng nhãn cuối."""
+    with pytest.raises(ValidationError, match="phải mang nhãn"):
+        _build(text_vi="Hiện có 12 sự vụ P1.", text_source="mo_hinh")
+    # Phần đầu và chân do hệ thống ghi (giờ, neo #seq) không bị bộ kiểm số tính
+    text = f"BÁO CÁO\nThời điểm: 2026-11-19T07:41:37+07:00\n\n1. Có 12 sự vụ P1.\n2. 3 chưa có đội.\n\n{MODEL_TEXT_LABEL} (m).\nNeo nhật ký: #4471"
+    assert _build(text_vi=text, text_source="mo_hinh").text_source == "mo_hinh"
+
+
+@pytest.mark.parametrize(
+    ("body", "stray"),
+    [
+        ("1. Có 12 sự vụ P1.\n2. 3 chưa có đội.", []),  # số thứ tự đúng dãy không phải số liệu
+        ("1. Có 12 sự vụ P1.\n999. người mắc kẹt.", [999]),  # sai dãy thì vẫn là số
+        ("Có 12 sự vụ, khoảng 1.500 người.", [1500]),  # dấu chấm ngăn nghìn
+    ],
+)
+def test_model_text_numbers(body, stray):
+    from cuunan.domain.models import model_text_numbers
+
+    assert sorted(set(model_text_numbers(body)) - {12, 3}) == stray
 
 
 def test_anchor_needs_time():

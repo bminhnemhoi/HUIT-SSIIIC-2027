@@ -110,6 +110,8 @@ class Settings(BaseSettings):
     # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
     # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
     sitrep_template: Path | None = None
+    # F17 R7: cho mô hình viết lại câu chữ báo cáo nhanh (chỉ ONLINE, DEGRADED; số phải khớp bảng số, lệch là dùng mẫu)
+    sitrep_rewrite_enabled: bool = False
     # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
     # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
     data_synthetic: bool = True

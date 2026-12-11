@@ -98,6 +98,7 @@ from cuunan.reports import (
     sitrep_text,
 )
 from cuunan.reports import service as report_service
+from cuunan.reports.rewrite import TextWriter, make_text_writer, model_label, rewrite_sitrep
 from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
 from cuunan.service.views import incident_view, plan_view
@@ -293,6 +294,7 @@ class CommandCenter:
         client: LlmClient | None = None,
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
+        text_writer: TextWriter | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
@@ -314,6 +316,10 @@ class CommandCenter:
         self.policy = PolicyEngine(self.ledger, clock=self.now, context=StoreContext(lambda: self.store))
         # F17 T024: mẫu báo cáo nhanh nạp một lần lúc khởi động; tệp hỏng hay trỏ khóa không có thì báo lỗi ngay
         self.sitrep_template = load_template(s.sitrep_template) if s.sitrep_template else default_template()
+        # F17 T026: bộ viết lại văn báo cáo nhanh; chỉ tạo khi được bật (tắt thì không mở kết nối nào)
+        self.text_writer = text_writer
+        if text_writer is None and use_configured_client and s.sitrep_rewrite_enabled:
+            self.text_writer = make_text_writer(s)
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
@@ -1536,6 +1542,14 @@ class CommandCenter:
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
+            rewrite = rewrite_sitrep(
+                numbers,
+                self.sitrep_template.render_body(numbers),
+                writer=self.text_writer,
+                mode=self.settings.mode,
+                enabled=self.settings.sitrep_rewrite_enabled,
+                cloud_check=self._cloud_text_check,
+            )
             text = sitrep_text(
                 numbers,
                 area=", ".join(self.settings.operating_provinces),
@@ -1543,6 +1557,8 @@ class CommandCenter:
                 mode=self.settings.mode.value,
                 scenario=self.data_scenario,
                 template=self.sitrep_template,
+                body=rewrite.body,
+                body_label=model_label(rewrite.model) if rewrite.model else None,
             )
             cap, areas = self._draft_cap(
                 incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
@@ -1553,7 +1569,7 @@ class CommandCenter:
                 created_by=actor.actor_id,
                 numbers=numbers,
                 text_vi=text,
-                text_source="mau",
+                text_source="mo_hinh" if rewrite.body is not None else "mau",
                 template_id=self.sitrep_template.template_id,
                 mode=self.settings.mode.value,
                 scenario_source=self.data_scenario,
@@ -1574,11 +1590,26 @@ class CommandCenter:
                     "role": actor.role.value if actor.role else None,
                     "cap_identifier": cap.identifier,
                     "cap_status": cap.status,
+                    "text_source": report.text_source,
+                    "text_model": rewrite.model,
+                    "rewrite_reason": rewrite.reason,
                 },
                 at=now,
             )
             self.store.emit("report", now, {"event": "draft", "report_id": report.report_id})
             return report
+
+    def _cloud_text_check(self, text: str) -> str | None:
+        """POL-003 trước khi gửi văn tổng hợp tới mô hình ngoài máy: lý do chặn, hoặc None nếu được gửi."""
+        decision = self.policy.check(
+            ProposedAction(
+                action="GOI_LLM_DAM_MAY",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="sitrep",
+                payload={"text": text},
+            )
+        )
+        return None if decision.allowed else ("; ".join(decision.reasons_vi) or decision.verdict.value)
 
     def _draft_cap(
         self, incidents: list[Incident], now: datetime, *, approved: bool, note: str | None = None

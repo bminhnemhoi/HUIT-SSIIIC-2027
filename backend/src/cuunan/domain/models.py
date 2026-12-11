@@ -563,6 +563,38 @@ class SitRepNumbers(Strict):
         return values | {at.year, at.month, at.day, at.hour, at.minute}
 
 
+# Nhãn đặt ngay sau phần thân do mô hình viết (F17 R7). Phần do mô hình viết là các dòng sau dòng trống đầu tiên (hết
+# phần đầu do hệ thống ghi: tiêu đề, thời điểm, chế độ, nguồn) tới dòng nhãn cuối cùng.
+MODEL_TEXT_LABEL = "Văn do mô hình viết lại từ bảng số"
+
+
+def model_written_part(text: str) -> str | None:
+    """Phần văn do mô hình viết trong một báo cáo, hoặc None nếu văn không có nhãn."""
+    lines = text.splitlines()
+    marks = [i for i, line in enumerate(lines) if line.startswith(MODEL_TEXT_LABEL)]
+    if not marks:
+        return None
+    end = marks[-1]
+    start = next((i + 1 for i, line in enumerate(lines[:end]) if not line.strip()), 0)
+    return "\n".join(lines[start:end])
+
+
+_ENUMERATOR = re.compile(r"^(\s*)(\d{1,3})[.)]\s+")
+
+
+def model_text_numbers(text: str) -> list[int]:
+    """Số trong văn do mô hình viết, bỏ số thứ tự đầu dòng khi chúng đi đúng dãy 1, 2, 3… (dòng "999. người" vẫn
+    bị tính vì không đúng dãy)."""
+    expected, kept = 1, []
+    for line in text.splitlines():
+        m = _ENUMERATOR.match(line)
+        if m and int(m.group(2)) == expected:
+            line = line[m.end() :]
+            expected += 1
+        kept.append(line)
+    return numbers_in_text("\n".join(kept))
+
+
 def numbers_in_text(text: str) -> list[int]:
     """Các số đứng riêng trong văn (bỏ dấu chấm ngăn nghìn); "P1" không tính là số 1."""
     return [int(m.replace(".", "")) for m in _NUMBER_IN_TEXT.findall(text)]
@@ -687,7 +719,10 @@ class SitRep(Strict):
         if self.ledger_anchor is not None and self.anchor_taken_at is None:
             raise ValueError("có neo nhật ký thì phải có anchor_taken_at")
         if self.text_source == "mo_hinh":
-            extra = sorted(set(numbers_in_text(self.text_vi)) - self.numbers.allowed_numbers())
+            written = model_written_part(self.text_vi)
+            if written is None:
+                raise ValueError(f"văn do mô hình viết phải mang nhãn '{MODEL_TEXT_LABEL}'")
+            extra = sorted(set(model_text_numbers(written)) - self.numbers.allowed_numbers())
             if extra:
                 raise ValueError(f"văn do mô hình viết có số không có trong bảng số: {extra}")
         probing = bool(info.context and info.context.get(_PROBE))

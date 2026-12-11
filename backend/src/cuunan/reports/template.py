@@ -119,6 +119,9 @@ class SitrepTemplate(Strict):
     def render_title(self, area: str) -> str:
         return self.title.replace("{area}", area)
 
+    def render_body(self, numbers: dict[str, Any]) -> str:
+        return "\n".join(self.render_sections(numbers))
+
     def render_sections(self, numbers: dict[str, Any]) -> list[str]:
         """Các dòng mục đã điền số, đánh số 1, 2, 3… theo thứ tự trong tệp."""
         return [f"{k}. {_fill(s.text, numbers)}" for k, s in enumerate(self.sections, start=1)]
