@@ -241,9 +241,9 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
   - `khong_tra_loi`: nếu hộ chưa có sự kiện trạng thái mới hơn `at` của tín hiệu, ghi `HouseholdStatus(state=mat_lien_lac, source=thiet_bi)`
     (nguồn mới của F38); ngược lại chỉ lưu tín hiệu làm bằng chứng. Mỗi thiết bị mỗi đợt tối đa một sự kiện trạng thái; tín hiệu sau gộp vào.
   - **Ràng buộc thêm cho quy tắc "chưa có sự kiện mới hơn" (câu hỏi Q7; ba điều kiện của chủ F38, Hiếu Yuto, commit `88af08b`, nhánh `spec/F38-silent-households`)**:
-    1. Nguồn `thiet_bi` chỉ ghi `mat_lien_lac`, và chỉ khi hộ đang `chua_ro` hoặc `o_lai_an_toan`. Không đổi `da_so_tan` (AC-F38-15), `da_kiem_tra`, và hộ đang có sự vụ mở vẫn giữ `can_ho_tro`.
+    1. Nguồn `thiet_bi` chỉ ghi `mat_lien_lac`, và chỉ khi hộ đang `chua_ro` hoặc `o_lai_an_toan`. Không đổi `da_so_tan` (tiêu chí 15 của F38), `da_kiem_tra`, và hộ đang có sự vụ mở vẫn giữ `can_ho_tro`.
     2. Đăng ký người thân gắn với hộ chỉ khi khóa liên lạc trùng **đúng một** hộ (như FR-011 của F38); không chắc thì không gắn. Hàng rà soát không hiện hộ có người theo dõi hay không.
-    3. "Lần cuối thấy" của người thân là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (AC-F38-08). Nó **không** đổi trạng thái, không vào tập "đã rõ" của độ phủ, và không đặt lại số phút im lặng. Tin kể lại không được làm hộ im lặng tụt xuống hàng rà soát (FR-002).
+    3. "Lần cuối thấy" của người thân là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (tiêu chí 08 của F38). Nó **không** đổi trạng thái, không vào tập "đã rõ" của độ phủ, và không đặt lại số phút im lặng. Tin kể lại không được làm hộ im lặng tụt xuống hàng rà soát (FR-002).
   - `tra_loi_on`: ghi `LastSeen` nguồn `thiet_bi`. `tra_loi_can_giup`: ứng dụng gửi một tin qua cổng F05 như tin của người dùng (kênh web), kèm vị
     trí chỉ khi người dùng bấm cho phép lúc đó.
   - Không có hàm nào trong `companion/device.py` tạo `ProposedAction`; kiểm thử kiến trúc khẳng định gói `companion` không nhập

@@ -85,7 +85,7 @@ RelayEnvelope (truyền giữa máy và lên máy chủ dạng JSON; trường n
 - Phía máy chủ F29 nhận danh sách phong bì kèm yêu cầu đồng bộ của máy đội và chuyển cho bộ nhận của F42 với `carrier_id` là mã `FieldDevice` đã
   ký (T112). Phong bì không phải thao tác của F29 (không số thứ tự, không qua bảng phân loại xung đột), nên chống trùng theo `msg_id` vẫn là việc của F42.
 - Phong bì đã niêm phong nên máy mang không đọc được; tối đa 20 MB, nhường chỗ cho thao tác trạng thái khi hết dung lượng, xóa khi máy bị thu hồi
-  hay đăng xuất (AC-F29-19).
+  hay đăng xuất (tiêu chí 19 của F29).
 
 ## 6. Kiểm thử
 

@@ -213,7 +213,7 @@ lần trong 30 phút; gửi "lần cuối thấy"; cho đợt kết thúc và qu
    hộ nhắn "DS THEO DOI" thì nhận danh sách số đã che (chỉ ba số cuối) của người đang theo dõi.
 4. **AC-F42-19** — **Given** người thân gửi "lần cuối thấy" cho hộ đã đồng ý, **When** lưu, **Then** sổ hộ có một bằng chứng nguồn "người thân" với
    giờ liên lạc cuối, cách liên lạc và phần trăm pin nếu có; mức của sự vụ (nếu có) không đổi và không sự vụ mới nào được tạo.
-   Đó là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (AC-F38-08); nó **không**
+   Đó là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (tiêu chí 08 của F38); nó **không**
    đổi trạng thái, không vào tập "đã rõ" của độ phủ, và không đặt lại số phút im lặng; tin kể lại không được làm hộ im lặng tụt xuống hàng rà
    soát (FR-002 của F38; research.md R-18, điều kiện 3).
 5. **AC-F42-20** — **Given** trạng thái hộ đổi nhiều lần, **When** gửi tin cho người thân, **Then** mỗi tin là một mẫu trạng thái không có vị trí,
