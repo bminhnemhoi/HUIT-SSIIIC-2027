@@ -371,7 +371,7 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
 - F13 — Duyệt: chọn hộ khi gắn không chắc (PR #20).
 - F14 — Điều động: đề xuất và duyệt cho sự vụ kiểm tra (PR #20).
 - F15 — Thẻ nhiệm vụ: người ghi thứ hai của sổ hộ, qua nút "Đã kiểm tra" từng nhà (PR #8, nhánh `spec/F15-team-task-cards`;
-  research R8, `POST /api/cards/{card_id}/households/{household_id}/checked`). Chủ spec F15 và chủ spec F38 đã đồng ý (Tiến,
+  research R8, `POST /api/cards/{card_id}/households/{household_id}/checked`). Chủ spec F38 đã đồng ý trên PR #8 (Tiến,
   chủ spec, 11/12), kèm ba ràng buộc ghi ở FR-014: chỉ gọi `record_status` qua giao diện công khai; chỉ `doi_truong` của
   đúng đội được giao ghi được; ghi lặp cho cùng hộ và cùng thẻ không tạo sự kiện thứ hai.
 - F16 — Phản hồi người dân: "lần cuối thấy" dùng làm bằng chứng cho hộ (PR #24, nhánh `spec/F16-citizen-feedback`).
