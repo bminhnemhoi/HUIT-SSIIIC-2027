@@ -54,6 +54,12 @@ _ALLOWED_KEYS = frozenset(
         "gen_ai.usage.input_tokens",
         "gen_ai.usage.output_tokens",
         "gen_ai.usage.cost",
+        # F25 T013: luồng duyệt và luồng điều động (data-model.md mục 1.2).
+        "cuunan.plan_id",
+        "cuunan.paused_for_human",
+        "cuunan.rerun_after_pause",
+        "cuunan.human_wait_s",
+        "cuunan.decider_role",
     }
 )
 

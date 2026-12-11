@@ -26,6 +26,7 @@ _PATTERNS = (
 _GENERATED_ID = {
     "cuunan.msg_id": re.compile(r"msg-[0-9a-f]{10}"),
     "cuunan.incident_id": re.compile(r"inc-[0-9a-f]{10}"),
+    "cuunan.plan_id": re.compile(r"plan-[0-9a-f]{10}"),
 }
 
 
