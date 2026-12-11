@@ -8,7 +8,6 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
@@ -25,13 +24,13 @@ from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
     MessageIn,
-    MessageOut,
     PriorityIn,
     ReplayIn,
     TeamUpdateIn,
+    TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.intake.worker import IntakeWorker
@@ -139,6 +138,7 @@ async def _forbidden(_: Request, exc: PermissionError) -> Response:
 _VI_ERRORS = {
     "missing": "thiếu trường bắt buộc",
     "string_type": "phải là chuỗi ký tự",
+    "extra_forbidden": "không được gửi trường này",
     "enum": "giá trị không thuộc danh sách cho phép",
     "literal_error": "giá trị không thuộc danh sách cho phép",
     "datetime_parsing": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
@@ -245,7 +245,7 @@ def flood_zones(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=MessageOut, status_code=201)
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -258,17 +258,17 @@ def post_message(
             description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
         ),
     ] = None,
-) -> MessageOut:
-    r = center.ingest(
+) -> TicketReceiptOut:
+    receipt = center.accept(
         body.text,
-        body.channel,
-        body.received_at,
+        enums.Channel.WEB,
         sender_kind=body.sender_kind,
         phone=body.phone,
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
-    return MessageOut(**asdict(r))
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
 
 
 @app.get("/api/tickets/{code}")

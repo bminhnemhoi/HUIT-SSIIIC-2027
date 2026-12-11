@@ -241,8 +241,8 @@ def test_over_http_the_desk_answers_while_a_message_is_extracting(settings, monk
             llm.release.set()
             post.join(10)
         (r,) = sent
-        assert r.status_code == 409
-        assert "làm mới" in r.json()["detail"]
+        assert r.status_code == 201
+        assert client.get(f"/api/tickets/{r.json()['ticket_code']}").status_code == 404
         assert client.get("/api/incidents").json() == []
         assert client.get("/health").json()["ledger_valid"] is True
 

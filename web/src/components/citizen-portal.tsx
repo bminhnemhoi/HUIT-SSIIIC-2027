@@ -5,7 +5,7 @@ import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { MessageOut, SenderKind } from "@/lib/api/types";
+import type { TicketReceipt, SenderKind } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -36,13 +36,13 @@ function RequestForm() {
   const [text, setText] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
-  const [done, setDone] = useState<MessageOut | null>(null);
+  const [done, setDone] = useState<TicketReceipt | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, received_at: null },
+      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null },
       { onSuccess: (r) => setDone(r) },
     );
   };

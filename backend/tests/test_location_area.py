@@ -23,6 +23,7 @@ from cuunan.domain.models import OUT_OF_AREA_VI, Location
 from cuunan.geo import AdminResolver, haversine_m, locate, pluscode
 from cuunan.reports import CAP_NS, build_cap
 from tests.conftest import T0
+from tests.intake_helpers import post_incident
 from tests.test_center_flow import MSG_A
 from tests.test_dispatch import TEAM, _inc
 
@@ -295,12 +296,12 @@ def client(settings, monkeypatch):
 
 
 def test_incident_views_carry_radius_and_area_verdict(client):
-    iid = client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = post_incident(client, MSG_A)["incident_id"]
     loc = client.get(f"/api/incidents/{iid}").json()["location"]
     assert loc["in_area"] is True
     assert loc["uncertainty_m"] > 3_000  # tâm xã: cỡ cả xã dù nhãn là thôn
     assert loc["plus_code"] is None  # tâm xã không có Plus Code: mã sẽ giả vờ chính xác tới 15 m
-    far = client.post("/api/messages", json={"text": HA_NOI}).json()
+    far = post_incident(client, HA_NOI)
     assert far["state"] == "NEED_INFO"
     row = next(r for r in client.get("/api/incidents").json() if r["incident_id"] == far["incident_id"])
     assert (row["location"]["in_area"], row["location"]["uncertainty_m"]) == (False, 50)

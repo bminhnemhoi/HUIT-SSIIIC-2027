@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Priority, SenderKind
+from cuunan.domain.models import Strict
 from cuunan.nlp.normalize import strip_invisible
 
 
 class MessageIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     text: str = Field(min_length=3, max_length=2000)
-    channel: Channel = Channel.WEB
+    channel: Literal["web"] = "web"
     sender_kind: SenderKind = SenderKind.KHONG_RO
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
-    received_at: datetime | None = None  # phải có múi giờ (xem _has_timezone)
 
     @field_validator("text")
     @classmethod
@@ -25,21 +26,11 @@ class MessageIn(BaseModel):
             raise ValueError("nội dung tin phải có ít nhất 3 ký tự, không tính khoảng trắng")
         return v
 
-    @field_validator("received_at")
-    @classmethod
-    def _has_timezone(cls, v: datetime | None) -> datetime | None:
-        if v is not None and v.utcoffset() is None:
-            raise ValueError("thời điểm nhận phải có múi giờ, ví dụ 2025-11-19T21:00:00+07:00")
-        return v
 
-
-class MessageOut(BaseModel):
-    msg_id: str
-    incident_id: str
-    ticket_code: str | None
-    state: str
-    priority: str | None
-    merged: bool
+class TicketReceiptOut(Strict):
+    ticket_code: str
+    ack_vi: str
+    automated: Literal[True] = True
 
 
 class PriorityIn(BaseModel):

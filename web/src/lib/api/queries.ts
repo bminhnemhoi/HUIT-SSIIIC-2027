@@ -16,7 +16,7 @@ import type {
   LedgerVerify,
   LocationIn,
   MessageIn,
-  MessageOut,
+  TicketReceipt,
   Meta,
   OutboxMessage,
   PlanDecision,
@@ -228,7 +228,7 @@ export function useDemoReset() {
 
 export function useSendMessage() {
   return useMutation({
-    mutationFn: (body: MessageIn) => api<MessageOut>("/api/messages", { method: "POST", body }),
+    mutationFn: (body: MessageIn) => api<TicketReceipt>("/api/messages", { method: "POST", body }),
   });
 }
 

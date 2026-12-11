@@ -533,11 +533,6 @@ export interface components {
          * @enum {string}
          */
         CallbackResult: "xac_nhan" | "da_an_toan" | "chua_lien_lac_duoc" | "sai_thong_tin";
-        /**
-         * Channel
-         * @enum {string}
-         */
-        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -559,8 +554,12 @@ export interface components {
         MessageIn: {
             /** Text */
             text: string;
-            /** @default web */
-            channel: components["schemas"]["Channel"];
+            /**
+             * Channel
+             * @default web
+             * @constant
+             */
+            channel: "web";
             /** @default khong_ro */
             sender_kind: components["schemas"]["SenderKind"];
             /**
@@ -568,23 +567,6 @@ export interface components {
              * @description Chỉ lưu trong kho PII; AI không thấy
              */
             phone?: string | null;
-            /** Received At */
-            received_at?: string | null;
-        };
-        /** MessageOut */
-        MessageOut: {
-            /** Msg Id */
-            msg_id: string;
-            /** Incident Id */
-            incident_id: string;
-            /** Ticket Code */
-            ticket_code: string | null;
-            /** State */
-            state: string;
-            /** Priority */
-            priority: string | null;
-            /** Merged */
-            merged: boolean;
         };
         /** PlanDecision */
         PlanDecision: {
@@ -649,6 +631,19 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** TicketReceiptOut */
+        TicketReceiptOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Ack Vi */
+            ack_vi: string;
+            /**
+             * Automated
+             * @default true
+             * @constant
+             */
+            automated: true;
         };
         /** ValidationError */
         ValidationError: {
@@ -758,7 +753,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageOut"];
+                    "application/json": components["schemas"]["TicketReceiptOut"];
                 };
             };
             /** @description Validation Error */
