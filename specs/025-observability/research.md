@@ -152,7 +152,10 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
   - LangGraph **1.3.0** ném `langgraph.errors.GraphInterrupt` khi `interrupt()` chưa có giá trị tiếp tục.
     Bọc nút để ghi cờ rồi ném lại đúng ngoại lệ. Khi tiếp tục bằng `Command(resume=...)` trên cùng `thread_id`,
     khung chạy lại nút từ đầu. `BackgroundExecutor.submit()` chép `ContextVar` bằng `copy_context()` rồi chạy
-    tác vụ trong ngữ cảnh đó trên luồng của executor. T006 kiểm vết cha–con và hai tin đồng thời trên bản đã ghim.
+    tác vụ trong ngữ cảnh đó trên luồng của executor. Chạy thử ngày 11/12/2026 bằng bản từ lockfile:
+    một đồ thị một nút nhận đúng `ContextVar` trong hai lệnh `invoke` đồng thời, và một đồ thị có lưu điểm kiểm
+    dừng rồi tiếp tục trên cùng `thread_id`. Trong ca một nút, hàm chạy ngay trên luồng gọi. T006 vẫn cần kiểm
+    vết cha–con ở luồng tiếp nhận thực tế.
     Tra ngày 11/12/2026: [điểm dừng](https://docs.langchain.com/oss/python/langgraph/interrupts),
     [mã nguồn interrupt](https://github.com/langchain-ai/langgraph/blob/1.3.0/libs/langgraph/langgraph/types.py),
     [executor](https://github.com/langchain-ai/langgraph/blob/1.3.0/libs/langgraph/langgraph/pregel/_executor.py).
