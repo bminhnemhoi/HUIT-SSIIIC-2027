@@ -105,13 +105,13 @@ nhật ký.
 - [ ] T016 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-08 (đỏ): sự vụ `STALE`, người báo trả lời `con_nguy_hiem` thì sự vụ sang `TRIAGED` và có quyết định xếp ưu tiên mới — backend/tests/test_citizen_feedback.py — DoD: test_citizen_danger_reply_requeues_stale đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
 - [ ] T017 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-09 (đỏ): sự vụ `ASSIGNED` nhận `an_toan` thì không đổi trạng thái, có bản ghi `CITIZEN:REPLY`, câu trả về là `SE_GOI_LAI`; mã không có thì ném lỗi không tìm thấy, không sự vụ nào đổi — backend/tests/test_citizen_feedback.py — DoD: test_safe_reply_never_closes_active_incident đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
 - [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử hợp đồng điểm trả lời (đỏ): 200 trả đúng bốn trường `ticket_code`, `status_vi`, `message_vi`, `closed`; 404 câu tiếng Việt; 422 khi `kind` lạ; không cần header danh tính — backend/tests/test_api.py — DoD: test_reply_endpoint_contract đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T021); đánh [x] khi #76 gộp
-- [ ] T019 [P] [US3] [GĐ0] [Vai D] [~1h] Kiểm thử trình duyệt (đỏ): chặn mọi yêu cầu ra ngoài máy; tra một mã có thật thì thấy hai nút "Tôi đã an toàn", "Tôi vẫn còn nguy hiểm"; bấm một nút thì vùng thông báo đọc được câu trả về của máy chủ — web/e2e/citizen-reply.spec.ts — DoD: kiểm thử đỏ khi API chạy
+- [ ] T019 [P] [US3] [GĐ0] [Vai D] [~1h] Kiểm thử trình duyệt (đỏ): chặn mọi yêu cầu ra ngoài máy; tra một mã có thật thì thấy hai nút "Tôi đã an toàn", "Tôi vẫn còn nguy hiểm"; bấm một nút thì vùng thông báo đọc được câu trả về của máy chủ — web/e2e/citizen-reply.spec.ts — DoD: kiểm thử đỏ khi API chạy. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #83 (web/e2e/citizen-reply.spec.ts, xanh với API OFFLINE; viết cùng lúc với giao diện, chưa có lượt đỏ riêng); đánh [x] khi #83 gộp
 
 ### Cài đặt
 
 - [ ] T020 [US3] [GĐ0] [Vai B] [~1.5h] `CommandCenter.citizen_reply(code, kind)` theo bảng ở contracts/ticket-http.md mục 2; tác nhân `Actor(HUMAN, "dan:<mã>", role=None)`; chuyển trạng thái qua `_walk`; `STALE → TRIAGED` gọi xếp lại ưu tiên; thêm bộ câu `REPLY_ACK` — backend/src/cuunan/service/center.py — DoD: T015, T016, T017 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (citizen_reply, REPLY_ACK); đánh [x] khi #76 gộp
 - [ ] T021 [US3] [GĐ0] [Vai B] [~0.5h] Điểm `POST /api/tickets/{code}/reply` với `CitizenReplyIn`, `CitizenReplyOut` — backend/src/cuunan/api/main.py — DoD: T018 xanh; `pnpm gen:api` sinh lại kiểu. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (kèm pnpm gen:api); đánh [x] khi #76 gộp
-- [ ] T022 [US3] [GĐ0] [Vai D] [~1.5h] Hai nút trả lời dưới kết quả tra cứu, cao ≥ 44 px, hiện `message_vi` trong vùng `aria-live`; khi lỗi mạng hiện câu có "112" — web/src/components/citizen-portal.tsx — DoD: T019 xanh; `pnpm lint && pnpm typecheck` sạch
+- [ ] T022 [US3] [GĐ0] [Vai D] [~1.5h] Hai nút trả lời dưới kết quả tra cứu, cao ≥ 44 px, hiện `message_vi` trong vùng `aria-live`; khi lỗi mạng hiện câu có "112" — web/src/components/citizen-portal.tsx — DoD: T019 xanh; `pnpm lint && pnpm typecheck` sạch. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #83 (hai nút cao 48 px, vùng role=status, câu có 112 khi lỗi); đánh [x] khi #83 gộp
 
 **Điểm dừng**: User Story 3 kiểm được độc lập; quickstart.md bước 3 đóng được một phiếu `STALE` từ trang tra cứu.
 
@@ -202,13 +202,13 @@ gửi được.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T049 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-23 (đỏ): bộ mẫu có một mẫu thiếu người duyệt thì cổng chính sách trả `HOI_NGUOI` và hộp thư đi không có tin; mẫu đã duyệt thì bản ghi `OUTBOX` có `template_id` và `template_version` — backend/tests/test_templates.py — DoD: test_unapproved_template_needs_human đỏ
-- [ ] T050 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-24 (đỏ): 11 mã khác nhau trong một phút từ một địa chỉ thì lần thứ 11 trả 429 với câu có "112", điểm trả lời dùng chung giới hạn — backend/tests/test_api.py — DoD: test_ticket_bruteforce_locked đỏ
+- [ ] T050 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-24 (đỏ): 11 mã khác nhau trong một phút từ một địa chỉ thì lần thứ 11 trả 429 với câu có "112", điểm trả lời dùng chung giới hạn — backend/tests/test_api.py — DoD: test_ticket_bruteforce_locked đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (tests/test_ticket_ratelimit.py, đỏ rồi xanh); đánh [x] khi #84 gộp
 
 ### Cài đặt
 
 - [ ] T051 [US7] [GĐ1] [Vai B] [~2h] Tệp bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` và bộ nạp kiểm bằng `MessageTemplate`; `APPROVED_TEMPLATES` đọc từ tệp — backend/src/cuunan/comms/templates.py — DoD: T049 phần nhật ký xanh; T035 vẫn xanh
 - [ ] T052 [US7] [GĐ1] [Vai B] [~1h] POL-002 trả `HOI_NGUOI` cho mẫu thiếu người duyệt (phối hợp chủ F18) — backend/src/cuunan/policy/rules/pol_002_citizen_template.py — DoD: T049 xanh; kiểm thử POL-002 cũ vẫn xanh
-- [ ] T053 [US7] [GĐ1] [Vai B] [~1.5h] Giới hạn theo cửa sổ trượt, khóa là băm địa chỉ người gọi, cho tra cứu và trả lời — backend/src/cuunan/api/ratelimit.py — DoD: T050 xanh
+- [ ] T053 [US7] [GĐ1] [Vai B] [~1.5h] Giới hạn theo cửa sổ trượt, khóa là băm địa chỉ người gọi, cho tra cứu và trả lời — backend/src/cuunan/api/ratelimit.py — DoD: T050 xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (api/ratelimit.py, cửa sổ trượt 60 giây, 10 mã khác nhau, khóa theo băm địa chỉ); đánh [x] khi #84 gộp
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
 
