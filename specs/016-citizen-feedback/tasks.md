@@ -33,7 +33,7 @@ khỏi bị phá khi sửa.
 
 **Mục đích**: chụp số đo trước khi sửa, để so sau khi làm GĐ0.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo trên commit hiện hành, chế độ OFFLINE: cho một sự vụ đi qua duyệt giao đội và đội bấm "Nhận", đếm tin có số phút trước `EN_ROUTE`, có tin `DOI_DANG_DEN` hay không; thử đóng một sự vụ `STALE` từ phía người báo — specs/016-citizen-feedback/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-07 có commit và đủ ba ô; chỉ dùng lệnh ở quickstart.md bước 2
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Đo trên commit hiện hành, chế độ OFFLINE: cho một sự vụ đi qua duyệt giao đội và đội bấm "Nhận", đếm tin có số phút trước `EN_ROUTE`, có tin `DOI_DANG_DEN` hay không; thử đóng một sự vụ `STALE` từ phía người báo — specs/016-citizen-feedback/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-07 có commit và đủ ba ô; chỉ dùng lệnh ở quickstart.md bước 2 — bằng chứng: research.md bảng R-07 dòng "Trước sửa GĐ0 (T001…)" (1914888, 11/12/2026, Hiếu Nguyễn, đoạn đo ở quickstart bước 2 chạy nguyên văn): 1 tin có số phút, có DOI_DANG_DEN, người báo chưa đóng được phiếu STALE
 
 ---
 
@@ -57,14 +57,14 @@ thật.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-01 (khóa hành vi): sau khi đội bấm "Nhận", hộp thư đi có đúng một tin `DOI_DANG_DEN` mang mã phiếu của sự vụ, có dòng tin tự động và "112"; bản ghi `OUTBOX` có giờ cách lần chuyển `EN_ROUTE` ≤ 60 giây trên đồng hồ giả — backend/tests/test_citizen_feedback.py — DoD: test_en_route_message_sent xanh
-- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-05 (đỏ): sau khi chỉ huy duyệt, tin `DA_GIAO_DOI` không có chữ "phút" và không có chữ số nào ngoài mã phiếu; câu trùng với câu đã chốt ở spec mục Clarifications — backend/tests/test_citizen_feedback.py — DoD: test_assigned_message_has_no_eta đỏ
-- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-06 (đỏ): hàm `is_deliverable` trả sai với tin kênh `replay`, đúng với tin kênh `zalo` và `sms` — backend/tests/test_citizen_feedback.py — DoD: test_replay_messages_not_deliverable đỏ
+- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-01 (khóa hành vi): sau khi đội bấm "Nhận", hộp thư đi có đúng một tin `DOI_DANG_DEN` mang mã phiếu của sự vụ, có dòng tin tự động và "112"; bản ghi `OUTBOX` có giờ cách lần chuyển `EN_ROUTE` ≤ 60 giây trên đồng hồ giả — backend/tests/test_citizen_feedback.py — DoD: test_en_route_message_sent xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (test_en_route_message_sent xanh); đánh [x] khi #76 gộp
+- [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-05 (đỏ): sau khi chỉ huy duyệt, tin `DA_GIAO_DOI` không có chữ "phút" và không có chữ số nào ngoài mã phiếu; câu trùng với câu đã chốt ở spec mục Clarifications — backend/tests/test_citizen_feedback.py — DoD: test_assigned_message_has_no_eta đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xfail strict chờ #67); đánh [x] khi #76 gộp
+- [ ] T008 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-06 (đỏ): hàm `is_deliverable` trả sai với tin kênh `replay`, đúng với tin kênh `zalo` và `sms` — backend/tests/test_citizen_feedback.py — DoD: test_replay_messages_not_deliverable đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (đỏ trước T010, nay xanh); đánh [x] khi #76 gộp
 
 ### Cài đặt
 
-- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thay câu chữ mẫu `DA_GIAO_DOI` bằng câu đã chốt ("Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."); làm trong cùng pull request với việc POL-009 của F18 (F18 bỏ khe giờ đến, F16 đưa câu chữ) để không hai người sửa một dòng — backend/src/cuunan/comms/templates.py — DoD: T007 xanh; test_template_slots_enforced cập nhật sang mẫu khác có khe và xanh
-- [ ] T010 [US1] [GĐ0] [Vai B] [~0.5h] Thêm hàm `is_deliverable(msg)`: sai với kênh `replay`; mọi bộ nối kênh sau này phải gọi hàm này trước khi gửi — backend/src/cuunan/comms/delivery.py — DoD: T008 xanh
+- [ ] T009 [US1] [GĐ0] [Vai B] [~0.5h] Thay câu chữ mẫu `DA_GIAO_DOI` bằng câu đã chốt ("Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."); làm trong cùng pull request với việc POL-009 của F18 (F18 bỏ khe giờ đến, F16 đưa câu chữ) để không hai người sửa một dòng — backend/src/cuunan/comms/templates.py — DoD: T007 xanh; test_template_slots_enforced cập nhật sang mẫu khác có khe và xanh. Cập nhật 11/12 (Hiếu Nguyễn): PR #67 (F18 POL-009) đã có đúng câu đã chốt; F16 không sửa dòng này
+- [ ] T010 [US1] [GĐ0] [Vai B] [~0.5h] Thêm hàm `is_deliverable(msg)`: sai với kênh `replay`; mọi bộ nối kênh sau này phải gọi hàm này trước khi gửi — backend/src/cuunan/comms/delivery.py — DoD: T008 xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (comms/delivery.py); đánh [x] khi #76 gộp
 - [ ] T011 [US1] [GĐ0] [Vai E] [~0.5h] Sau khi luật POL-009 của F18 gộp, chạy kiểm thử AC-F16-02 của F18 (`test_eta_before_en_route_blocked`, `test_no_eta_promise_before_en_route`) trên nhánh tích hợp và ghi kết quả vào dòng AC-F16-02 của mục Hiện trạng — specs/016-citizen-feedback/spec.md — DoD: hai kiểm thử xanh; dòng AC-F16-02 có bằng chứng
 
 **Điểm dừng**: User Story 1 kiểm được độc lập; quickstart.md bước 2 cho 0 tin có số phút trước `EN_ROUTE`.
@@ -80,12 +80,12 @@ tiếng Việt.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T012 [P] [US2] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-03 (khóa hành vi): khóa của câu trả lời tra cứu đúng bằng `ticket_code`, `status_vi`, `updated_at`; không có `contact_ref`, `priority`, `location`, `team`, nội dung tin — backend/tests/test_api.py — DoD: test_ticket_reply_has_only_public_fields xanh
-- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-07 (đỏ): mã viết thường có khoảng trắng hai đầu ra đúng sự vụ; mã không có trả 404 với câu "Không tìm thấy mã này" — backend/tests/test_api.py — DoD: test_ticket_lookup_normalises_and_404_vi đỏ
+- [ ] T012 [P] [US2] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-03 (khóa hành vi): khóa của câu trả lời tra cứu đúng bằng `ticket_code`, `status_vi`, `updated_at`; không có `contact_ref`, `priority`, `location`, `team`, nội dung tin — backend/tests/test_api.py — DoD: test_ticket_reply_has_only_public_fields xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh); đánh [x] khi #76 gộp
+- [ ] T013 [P] [US2] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-07 (đỏ): mã viết thường có khoảng trắng hai đầu ra đúng sự vụ; mã không có trả 404 với câu "Không tìm thấy mã này" — backend/tests/test_api.py — DoD: test_ticket_lookup_normalises_and_404_vi đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (đỏ trước T014, nay xanh); đánh [x] khi #76 gộp
 
 ### Cài đặt
 
-- [ ] T014 [US2] [GĐ0] [Vai B] [~0.5h] `ticket_status` cắt khoảng trắng trước khi viết hoa; điểm `GET /api/tickets/{code}` bắt lỗi không tìm thấy và trả câu tiếng Việt, các điểm khác giữ câu chung — backend/src/cuunan/api/main.py — DoD: T012, T013 xanh; test_unknown_incident_404 vẫn xanh
+- [ ] T014 [US2] [GĐ0] [Vai B] [~0.5h] `ticket_status` cắt khoảng trắng trước khi viết hoa; điểm `GET /api/tickets/{code}` bắt lỗi không tìm thấy và trả câu tiếng Việt, các điểm khác giữ câu chung — backend/src/cuunan/api/main.py — DoD: T012, T013 xanh; test_unknown_incident_404 vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (404 "Không tìm thấy mã này"); đánh [x] khi #76 gộp
 
 **Điểm dừng**: User Story 2 kiểm được độc lập.
 
@@ -101,17 +101,17 @@ nhật ký.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~1h] Kiểm thử AC-F16-04 và AC-F16-10 (đỏ): sự vụ báo hộ sang `STALE`, người báo trả lời `an_toan` theo mã phiếu thì sự vụ sang `RESOLVED`; nhật ký có bản ghi `STATE:STALE->RESOLVED` với tác nhân người, mã tác nhân `dan:<mã phiếu>`, lý do "người dân báo an toàn"; hộp thư đi có `XAC_NHAN_AN_TOAN`; chuỗi băm không đứt — backend/tests/test_citizen_feedback.py — DoD: test_citizen_safe_reply_closes_stale đỏ
-- [ ] T016 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-08 (đỏ): sự vụ `STALE`, người báo trả lời `con_nguy_hiem` thì sự vụ sang `TRIAGED` và có quyết định xếp ưu tiên mới — backend/tests/test_citizen_feedback.py — DoD: test_citizen_danger_reply_requeues_stale đỏ
-- [ ] T017 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-09 (đỏ): sự vụ `ASSIGNED` nhận `an_toan` thì không đổi trạng thái, có bản ghi `CITIZEN:REPLY`, câu trả về là `SE_GOI_LAI`; mã không có thì ném lỗi không tìm thấy, không sự vụ nào đổi — backend/tests/test_citizen_feedback.py — DoD: test_safe_reply_never_closes_active_incident đỏ
-- [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử hợp đồng điểm trả lời (đỏ): 200 trả đúng bốn trường `ticket_code`, `status_vi`, `message_vi`, `closed`; 404 câu tiếng Việt; 422 khi `kind` lạ; không cần header danh tính — backend/tests/test_api.py — DoD: test_reply_endpoint_contract đỏ
-- [ ] T019 [P] [US3] [GĐ0] [Vai D] [~1h] Kiểm thử trình duyệt (đỏ): chặn mọi yêu cầu ra ngoài máy; tra một mã có thật thì thấy hai nút "Tôi đã an toàn", "Tôi vẫn còn nguy hiểm"; bấm một nút thì vùng thông báo đọc được câu trả về của máy chủ — web/e2e/citizen-reply.spec.ts — DoD: kiểm thử đỏ khi API chạy
+- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~1h] Kiểm thử AC-F16-04 và AC-F16-10 (đỏ): sự vụ báo hộ sang `STALE`, người báo trả lời `an_toan` theo mã phiếu thì sự vụ sang `RESOLVED`; nhật ký có bản ghi `STATE:STALE->RESOLVED` với tác nhân người, mã tác nhân `dan:<mã phiếu>`, lý do "người dân báo an toàn"; hộp thư đi có `XAC_NHAN_AN_TOAN`; chuỗi băm không đứt — backend/tests/test_citizen_feedback.py — DoD: test_citizen_safe_reply_closes_stale đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
+- [ ] T016 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-08 (đỏ): sự vụ `STALE`, người báo trả lời `con_nguy_hiem` thì sự vụ sang `TRIAGED` và có quyết định xếp ưu tiên mới — backend/tests/test_citizen_feedback.py — DoD: test_citizen_danger_reply_requeues_stale đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
+- [ ] T017 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-09 (đỏ): sự vụ `ASSIGNED` nhận `an_toan` thì không đổi trạng thái, có bản ghi `CITIZEN:REPLY`, câu trả về là `SE_GOI_LAI`; mã không có thì ném lỗi không tìm thấy, không sự vụ nào đổi — backend/tests/test_citizen_feedback.py — DoD: test_safe_reply_never_closes_active_incident đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
+- [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử hợp đồng điểm trả lời (đỏ): 200 trả đúng bốn trường `ticket_code`, `status_vi`, `message_vi`, `closed`; 404 câu tiếng Việt; 422 khi `kind` lạ; không cần header danh tính — backend/tests/test_api.py — DoD: test_reply_endpoint_contract đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T021); đánh [x] khi #76 gộp
+- [ ] T019 [P] [US3] [GĐ0] [Vai D] [~1h] Kiểm thử trình duyệt (đỏ): chặn mọi yêu cầu ra ngoài máy; tra một mã có thật thì thấy hai nút "Tôi đã an toàn", "Tôi vẫn còn nguy hiểm"; bấm một nút thì vùng thông báo đọc được câu trả về của máy chủ — web/e2e/citizen-reply.spec.ts — DoD: kiểm thử đỏ khi API chạy. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #83 (web/e2e/citizen-reply.spec.ts, xanh với API OFFLINE; viết cùng lúc với giao diện, chưa có lượt đỏ riêng); đánh [x] khi #83 gộp
 
 ### Cài đặt
 
-- [ ] T020 [US3] [GĐ0] [Vai B] [~1.5h] `CommandCenter.citizen_reply(code, kind)` theo bảng ở contracts/ticket-http.md mục 2; tác nhân `Actor(HUMAN, "dan:<mã>", role=None)`; chuyển trạng thái qua `_walk`; `STALE → TRIAGED` gọi xếp lại ưu tiên; thêm bộ câu `REPLY_ACK` — backend/src/cuunan/service/center.py — DoD: T015, T016, T017 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh
-- [ ] T021 [US3] [GĐ0] [Vai B] [~0.5h] Điểm `POST /api/tickets/{code}/reply` với `CitizenReplyIn`, `CitizenReplyOut` — backend/src/cuunan/api/main.py — DoD: T018 xanh; `pnpm gen:api` sinh lại kiểu
-- [ ] T022 [US3] [GĐ0] [Vai D] [~1.5h] Hai nút trả lời dưới kết quả tra cứu, cao ≥ 44 px, hiện `message_vi` trong vùng `aria-live`; khi lỗi mạng hiện câu có "112" — web/src/components/citizen-portal.tsx — DoD: T019 xanh; `pnpm lint && pnpm typecheck` sạch
+- [ ] T020 [US3] [GĐ0] [Vai B] [~1.5h] `CommandCenter.citizen_reply(code, kind)` theo bảng ở contracts/ticket-http.md mục 2; tác nhân `Actor(HUMAN, "dan:<mã>", role=None)`; chuyển trạng thái qua `_walk`; `STALE → TRIAGED` gọi xếp lại ưu tiên; thêm bộ câu `REPLY_ACK` — backend/src/cuunan/service/center.py — DoD: T015, T016, T017 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (citizen_reply, REPLY_ACK); đánh [x] khi #76 gộp
+- [ ] T021 [US3] [GĐ0] [Vai B] [~0.5h] Điểm `POST /api/tickets/{code}/reply` với `CitizenReplyIn`, `CitizenReplyOut` — backend/src/cuunan/api/main.py — DoD: T018 xanh; `pnpm gen:api` sinh lại kiểu. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (kèm pnpm gen:api); đánh [x] khi #76 gộp
+- [ ] T022 [US3] [GĐ0] [Vai D] [~1.5h] Hai nút trả lời dưới kết quả tra cứu, cao ≥ 44 px, hiện `message_vi` trong vùng `aria-live`; khi lỗi mạng hiện câu có "112" — web/src/components/citizen-portal.tsx — DoD: T019 xanh; `pnpm lint && pnpm typecheck` sạch. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #83 (hai nút cao 48 px, vùng role=status, câu có 112 khi lỗi); đánh [x] khi #83 gộp
 
 **Điểm dừng**: User Story 3 kiểm được độc lập; quickstart.md bước 3 đóng được một phiếu `STALE` từ trang tra cứu.
 
@@ -126,20 +126,20 @@ báo; thêm tin "đã xác minh" và "đang phân công lại".
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T023 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-11 (đỏ): ba người báo một sự vụ qua bot giả lập bằng ba khóa liên lạc; khi sự vụ sang `EN_ROUTE`, có ba tin, mỗi tin mang mã phiếu của người nhận — backend/tests/test_citizen_feedback.py — DoD: test_each_reporter_gets_own_message đỏ
-- [ ] T024 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-12 (đỏ): sau tin hỏi lại, "CON", "con nguy hiem", "AN TOAN", "an toan roi", "15%" từ cùng khóa được ghi là câu trả lời của sự vụ, không tạo sự vụ mới, không có bản ghi gộp trùng; câu "nuoc len toi mai roi" trả `NOT_A_REPLY` — backend/tests/test_reply_router.py — DoD: test_short_reply_routed_not_fused đỏ
-- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-13 (đỏ): khóa có hai sự vụ mở gửi "AN TOAN" thì nhận mẫu `CHON_MA` có cả hai mã, không sự vụ nào đóng — backend/tests/test_reply_router.py — DoD: test_two_open_incidents_ask_to_choose đỏ
-- [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-14 (đỏ): sự vụ `TRIAGED` nhận "an toan" qua bot thì không đóng, có bằng chứng "người dân báo đã an toàn" và nằm trong hàng chờ duyệt — backend/tests/test_reply_router.py — DoD: test_safe_reply_on_active_goes_to_review đỏ
-- [ ] T027 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-15 và AC-F16-16 (đỏ): sang `CONFIRMED` sau gọi lại thành công thì có tin `DA_XAC_MINH`; sự vụ có ba nguồn mà chưa gọi lại thì không có; đội báo không tiếp cận được thì có tin `PHAN_CONG_LAI` không có số phút — backend/tests/test_citizen_feedback.py — DoD: test_confirmed_and_blocked_messages đỏ
-- [ ] T028 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử (đỏ): một lần đổi trạng thái đi qua nhiều trạng thái trung gian chỉ sinh tin cho trạng thái cuối; gọi lại cùng một lần chuyển hai lần không sinh tin thứ hai — backend/tests/test_citizen_feedback.py — DoD: test_one_message_per_public_transition đỏ
+- [ ] T023 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-11 (đỏ): ba người báo một sự vụ qua bot giả lập bằng ba khóa liên lạc; khi sự vụ sang `EN_ROUTE`, có ba tin, mỗi tin mang mã phiếu của người nhận — backend/tests/test_citizen_feedback.py — DoD: test_each_reporter_gets_own_message đỏ — Cập nhật 11/12 (Hiếu Nguyễn): `test_each_reporter_gets_own_message` ở #94, còn xfail chờ biên nhận F05 và nối notifier ở #97. PR chưa gộp.
+- [ ] T024 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-12 (đỏ): sau tin hỏi lại, "CON", "con nguy hiem", "AN TOAN", "an toan roi", "15%" từ cùng khóa được ghi là câu trả lời của sự vụ, không tạo sự vụ mới, không có bản ghi gộp trùng; câu "nuoc len toi mai roi" trả `NOT_A_REPLY` — backend/tests/test_reply_router.py — DoD: test_short_reply_routed_not_fused đỏ — Cập nhật 11/12 (Hiếu Nguyễn): các biến thể câu ngắn và tin mới ở #94. Định tuyến thành phần đạt ở #97, ca tích hợp còn xfail. PR chưa gộp.
+- [ ] T025 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-13 (đỏ): khóa có hai sự vụ mở gửi "AN TOAN" thì nhận mẫu `CHON_MA` có cả hai mã, không sự vụ nào đóng — backend/tests/test_reply_router.py — DoD: test_two_open_incidents_ask_to_choose đỏ — Cập nhật 11/12 (Hiếu Nguyễn): `test_two_open_incidents_ask_to_choose` ở #94. Luồng chọn mã thành phần đạt ở #97, ca tích hợp còn xfail. PR chưa gộp.
+- [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-14 (đỏ): sự vụ `TRIAGED` nhận "an toan" qua bot thì không đóng, có bằng chứng "người dân báo đã an toàn" và nằm trong hàng chờ duyệt — backend/tests/test_reply_router.py — DoD: test_safe_reply_on_active_goes_to_review đỏ — Cập nhật 11/12 (Hiếu Nguyễn): `test_safe_reply_on_active_goes_to_review` ở #94, còn xfail chờ nối cổng F05 và hàng duyệt ở T033. PR chưa gộp.
+- [ ] T027 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-15 và AC-F16-16 (đỏ): sang `CONFIRMED` sau gọi lại thành công thì có tin `DA_XAC_MINH`; sự vụ có ba nguồn mà chưa gọi lại thì không có; đội báo không tiếp cận được thì có tin `PHAN_CONG_LAI` không có số phút — backend/tests/test_citizen_feedback.py — DoD: test_confirmed_and_blocked_messages đỏ — Cập nhật 11/12 (Hiếu Nguyễn): hai ca xác minh và phân công lại ở #94 còn xfail chờ gọi notifier sau `_walk`. Ca có nhiều nguồn nhưng chưa gọi lại đã đạt. PR chưa gộp.
+- [ ] T028 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử (đỏ): một lần đổi trạng thái đi qua nhiều trạng thái trung gian chỉ sinh tin cho trạng thái cuối; gọi lại cùng một lần chuyển hai lần không sinh tin thứ hai — backend/tests/test_citizen_feedback.py — DoD: test_one_message_per_public_transition đỏ — Cập nhật 11/12 (Hiếu Nguyễn): ca chuyển trạng thái công khai ở #94 còn xfail chờ notifier vào bộ điều phối. Chống xếp trùng được kiểm ở thành phần #97. PR chưa gộp.
 
 ### Cài đặt
 
-- [ ] T029 [US4] [GĐ1] [Vai B] [~3h] `CitizenNotifier` với bảng `STATUS_TEMPLATES`, gọi sau mỗi `_walk`; bỏ các lời gọi gửi tin rải rác trong `center.py` — backend/src/cuunan/comms/notifier.py — DoD: T027, T028 xanh; test_full_rescue_flow xanh
-- [ ] T030 [US4] [GĐ1] [Vai B] [~1h] Thêm mẫu `DA_XAC_MINH`, `PHAN_CONG_LAI`, `DOI_DANG_DEN_ETA` (khe giờ đến, chữ "ước lượng", chỉ ở `EN_ROUTE`), `CHON_MA` — backend/src/cuunan/comms/templates.py — DoD: mỗi mẫu có kiểm thử điền khe; POL-009 cho phép `DOI_DANG_DEN_ETA` chỉ ở `EN_ROUTE`
-- [ ] T031 [US4] [GĐ1] [Vai B] [~2h] Gửi tin cho từng người báo theo biên nhận của F05, mỗi tin mang mã của người đó — backend/src/cuunan/comms/notifier.py — DoD: T023 xanh
-- [ ] T032 [US4] [GĐ1] [Vai B] [~3h] `ReplyRouter`: nhận dạng bằng quy tắc, bảng `reply_prompt`, ghi `CitizenReply`, gửi `CHON_MA` khi nhiều sự vụ — backend/src/cuunan/comms/replies.py — DoD: T024, T025 xanh
-- [ ] T033 [US4] [GĐ1] [Vai B] [~1.5h] Nối `ReplyRouter` vào hàm nhận của cổng F05 trước hàng đợi xử lý; câu "an toàn" tới sự vụ đang xử lý thêm bằng chứng và đưa vào hàng chờ duyệt của F13 — backend/src/cuunan/service/center.py — DoD: T026 xanh; kiểm thử của F05 vẫn xanh
+- [ ] T029 [US4] [GĐ1] [Vai B] [~3h] `CitizenNotifier` với bảng `STATUS_TEMPLATES`, gọi sau mỗi `_walk`; bỏ các lời gọi gửi tin rải rác trong `center.py` — backend/src/cuunan/comms/notifier.py — DoD: T027, T028 xanh; test_full_rescue_flow xanh — Cập nhật 11/12 (Hiếu Nguyễn): #97 thêm `CitizenNotifier` và khóa chống xếp trùng theo lần chuyển. Còn nối sau `_walk` và bỏ gửi rải rác trong `center.py`. PR chưa gộp.
+- [ ] T030 [US4] [GĐ1] [Vai B] [~1h] Thêm mẫu `DA_XAC_MINH`, `PHAN_CONG_LAI`, `DOI_DANG_DEN_ETA` (khe giờ đến, chữ "ước lượng", chỉ ở `EN_ROUTE`), `CHON_MA` — backend/src/cuunan/comms/templates.py — DoD: mỗi mẫu có kiểm thử điền khe; POL-009 cho phép `DOI_DANG_DEN_ETA` chỉ ở `EN_ROUTE` — Cập nhật 11/12 (Hiếu Nguyễn): #97 thêm bốn mẫu trong `feedback_templates.py`, kiểm khe ETA ở `EN_ROUTE`. Còn phê duyệt và nối POL-002/POL-009. PR chưa gộp.
+- [ ] T031 [US4] [GĐ1] [Vai B] [~2h] Gửi tin cho từng người báo theo biên nhận của F05, mỗi tin mang mã của người đó — backend/src/cuunan/comms/notifier.py — DoD: T023 xanh — Cập nhật 11/12 (Hiếu Nguyễn): #97 tạo tin theo từng biên nhận và mã riêng. Còn nối nguồn biên nhận F05 và hộp thư đi của bộ điều phối. PR chưa gộp.
+- [ ] T032 [US4] [GĐ1] [Vai B] [~3h] `ReplyRouter`: nhận dạng bằng quy tắc, bảng `reply_prompt`, ghi `CitizenReply`, gửi `CHON_MA` khi nhiều sự vụ — backend/src/cuunan/comms/replies.py — DoD: T024, T025 xanh — Cập nhật 11/12 (Hiếu Nguyễn): #97 thêm `ReplyRouter`, lưu lần hỏi và câu trả lời trong bộ nhớ, xử lý chọn mã và ghi pin. Còn nối nguồn hỏi và cổng F05 ở T033. PR chưa gộp.
+- [ ] T033 [US4] [GĐ1] [Vai B] [~1.5h] Nối `ReplyRouter` vào hàm nhận của cổng F05 trước hàng đợi xử lý; câu "an toàn" tới sự vụ đang xử lý thêm bằng chứng và đưa vào hàng chờ duyệt của F13 — backend/src/cuunan/service/center.py — DoD: T026 xanh; kiểm thử của F05 vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #99 (nhánh feat/hieu-nguyen-f16-t033, xếp trên nhánh tích hợp nháp integ/hieu-nguyen-gd1 #98): ReplyRouter nối trước hàng đợi F05, CitizenNotifier sau lần chuyển trạng thái công khai; 12 ca xfail của #94 xanh; CI 4/4. Đánh [x] khi #76, #85, #94, #97, #99 gộp
 
 **Điểm dừng**: User Story 4 kiểm được độc lập bằng bot giả lập.
 
@@ -202,13 +202,13 @@ gửi được.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T049 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-23 (đỏ): bộ mẫu có một mẫu thiếu người duyệt thì cổng chính sách trả `HOI_NGUOI` và hộp thư đi không có tin; mẫu đã duyệt thì bản ghi `OUTBOX` có `template_id` và `template_version` — backend/tests/test_templates.py — DoD: test_unapproved_template_needs_human đỏ
-- [ ] T050 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-24 (đỏ): 11 mã khác nhau trong một phút từ một địa chỉ thì lần thứ 11 trả 429 với câu có "112", điểm trả lời dùng chung giới hạn — backend/tests/test_api.py — DoD: test_ticket_bruteforce_locked đỏ
+- [ ] T050 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-24 (đỏ): 11 mã khác nhau trong một phút từ một địa chỉ thì lần thứ 11 trả 429 với câu có "112", điểm trả lời dùng chung giới hạn — backend/tests/test_api.py — DoD: test_ticket_bruteforce_locked đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (tests/test_ticket_ratelimit.py, đỏ rồi xanh); đánh [x] khi #84 gộp
 
 ### Cài đặt
 
 - [ ] T051 [US7] [GĐ1] [Vai B] [~2h] Tệp bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` và bộ nạp kiểm bằng `MessageTemplate`; `APPROVED_TEMPLATES` đọc từ tệp — backend/src/cuunan/comms/templates.py — DoD: T049 phần nhật ký xanh; T035 vẫn xanh
 - [ ] T052 [US7] [GĐ1] [Vai B] [~1h] POL-002 trả `HOI_NGUOI` cho mẫu thiếu người duyệt (phối hợp chủ F18) — backend/src/cuunan/policy/rules/pol_002_citizen_template.py — DoD: T049 xanh; kiểm thử POL-002 cũ vẫn xanh
-- [ ] T053 [US7] [GĐ1] [Vai B] [~1.5h] Giới hạn theo cửa sổ trượt, khóa là băm địa chỉ người gọi, cho tra cứu và trả lời — backend/src/cuunan/api/ratelimit.py — DoD: T050 xanh
+- [ ] T053 [US7] [GĐ1] [Vai B] [~1.5h] Giới hạn theo cửa sổ trượt, khóa là băm địa chỉ người gọi, cho tra cứu và trả lời — backend/src/cuunan/api/ratelimit.py — DoD: T050 xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (api/ratelimit.py, cửa sổ trượt 60 giây, 10 mã khác nhau, khóa theo băm địa chỉ); đánh [x] khi #84 gộp
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
 
