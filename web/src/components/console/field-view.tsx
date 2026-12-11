@@ -51,7 +51,7 @@ export function FieldView() {
   );
 
   return (
-    <div className="h-full overflow-y-auto lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-4 lg:overflow-hidden lg:pr-4 lg:pb-4">
+    <div className="lg:grid lg:h-[calc(100dvh-88px)] lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-4 lg:overflow-hidden lg:pr-4">
       {wide && (
         <div className="order-2 hidden overflow-hidden rounded-3xl border border-rule lg:block">
           <IncidentMap

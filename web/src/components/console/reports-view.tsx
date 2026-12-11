@@ -1,29 +1,51 @@
 "use client";
 
 import { cn } from "cn";
-import { ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
+import { CheckIcon, ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, RefreshCwIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
 import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
-import { fmtDateTime, fmtDuration, fmtFull, shortHash } from "@/lib/format";
+import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
-import { Chip } from "./marks";
+import { Chip, SourceLabel } from "./marks";
 
-/** Báo cáo (F17, F16, F02): sitrep từ số liệu kho, CAP 1.2, hộp thư đi, nhật ký chuỗi băm. */
+/** Báo cáo (F17, F16, F02): tờ sitrep từ số liệu kho + CAP 1.2; sổ nhật ký chuỗi băm và hộp thư tin tự động. */
 export function ReportsView() {
+  const [tab, setTab] = useState<"ledger" | "outbox">("ledger");
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto grid max-w-[90rem] gap-6 px-5 py-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <div className="lg:h-[calc(100dvh-88px)] lg:overflow-hidden">
+      <div className="grid gap-4 px-3 pb-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:pr-4 lg:pl-0">
         <SitrepSection />
-        <OutboxSection />
-        <div className="xl:col-span-2">
-          <LedgerSection />
-        </div>
+        <section className="glass flex min-h-[30rem] flex-col overflow-hidden rounded-3xl lg:min-h-0">
+          <div role="tablist" aria-label="Nhật ký hoặc tin tự động" className="flex gap-1 px-5 pt-4">
+            {(
+              [
+                ["ledger", "Nhật ký quyết định"],
+                ["outbox", "Tin tự động"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={cn(
+                  "h-9 rounded-full px-4 text-[0.8125rem] font-semibold transition-colors duration-150",
+                  tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === "ledger" ? <LedgerSection /> : <OutboxSection />}
+        </section>
       </div>
     </div>
   );
@@ -38,37 +60,43 @@ function NumRow({ k, v, strong }: { k: string; v: React.ReactNode; strong?: bool
   );
 }
 
+/** Toàn bộ số liệu: gấp lại mặc định, mở khi cần đối chiếu. */
 function Numbers({ n }: { n: SitrepNumbers }) {
   const pr: Priority[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3"];
   return (
-    <div className="grid gap-x-6 sm:grid-cols-2">
-      <dl className="text-[0.8125rem]">
-        <NumRow k="Tin đã nhận" v={n.reports_total} />
-        <NumRow k="Sự vụ (sau gộp)" v={n.incidents_total} />
-        <NumRow k="Đang mở" v={n.incidents_open} />
-        <NumRow k="Đã an toàn" v={n.resolved} />
-        <NumRow k="Đã bác bỏ" v={n.rejected} />
-        <NumRow k="Thiếu vị trí" v={n.need_location} />
-        <NumRow k="Đề nghị cấp trên" v={n.escalated} />
-      </dl>
-      <dl className="text-[0.8125rem]">
-        {pr.map((p) => (
-          <NumRow key={p} k={`Đang mở · ${PRIORITY_VI[p]}`} v={n.by_priority[p] ?? 0} />
-        ))}
-        <NumRow k="P1 chưa có đội" v={n.p1_unassigned} strong={n.p1_unassigned > 0} />
-        <NumRow k="P1 chờ lâu nhất" v={fmtDuration(n.oldest_p1_wait_min)} />
-        <NumRow k="Người đang chờ (đã biết số)" v={n.people_waiting_known} />
-        <NumRow k="Đội đang làm nhiệm vụ" v={`${n.teams_busy}/${n.teams_total}`} />
-      </dl>
-      {Object.keys(n.vulnerable).length > 0 && (
-        <p className="mt-2 text-xs text-ink-soft sm:col-span-2">
-          Nhóm dễ tổn thương:{" "}
-          {Object.entries(n.vulnerable)
-            .map(([k, v]) => `${VULNERABLE_VI[k as keyof typeof VULNERABLE_VI] ?? k} ${v}`)
-            .join(" · ")}
-        </p>
-      )}
-    </div>
+    <details className="group">
+      <summary className="cursor-pointer text-[0.8125rem] font-medium text-ink-soft select-none hover:text-ink">
+        Toàn bộ số liệu
+      </summary>
+      <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
+        <dl className="text-[0.8125rem]">
+          <NumRow k="Tin đã nhận" v={n.reports_total} />
+          <NumRow k="Sự vụ (sau gộp)" v={n.incidents_total} />
+          <NumRow k="Đang mở" v={n.incidents_open} />
+          <NumRow k="Đã an toàn" v={n.resolved} />
+          <NumRow k="Đã bác bỏ" v={n.rejected} />
+          <NumRow k="Thiếu vị trí" v={n.need_location} />
+          <NumRow k="Đề nghị cấp trên" v={n.escalated} />
+        </dl>
+        <dl className="text-[0.8125rem]">
+          {pr.map((p) => (
+            <NumRow key={p} k={`Đang mở · ${PRIORITY_VI[p]}`} v={n.by_priority[p] ?? 0} />
+          ))}
+          <NumRow k="P1 chưa có đội" v={n.p1_unassigned} strong={n.p1_unassigned > 0} />
+          <NumRow k="P1 chờ lâu nhất" v={fmtDuration(n.oldest_p1_wait_min)} />
+          <NumRow k="Người đang chờ (đã biết số)" v={n.people_waiting_known} />
+          <NumRow k="Đội đang làm nhiệm vụ" v={`${n.teams_busy}/${n.teams_total}`} />
+        </dl>
+        {Object.keys(n.vulnerable).length > 0 && (
+          <p className="mt-2 text-xs text-ink-soft sm:col-span-2">
+            Nhóm dễ tổn thương:{" "}
+            {Object.entries(n.vulnerable)
+              .map(([k, v]) => `${VULNERABLE_VI[k as keyof typeof VULNERABLE_VI] ?? k} ${v}`)
+              .join(" · ")}
+          </p>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -91,67 +119,78 @@ function SitrepSection() {
       setBusy(false);
     }
   };
+  const n = q.data?.numbers;
+  const big: [string, string, boolean][] = n
+    ? [
+        [String(n.reports_total), "tin đã nhận", false],
+        [String(n.incidents_total), "sự vụ", false],
+        [String(n.by_priority.P1 ?? 0), "P1 đang mở", (n.by_priority.P1 ?? 0) > 0],
+        [String(n.resolved), "đã an toàn", false],
+      ]
+    : [];
   return (
-    <section aria-labelledby="sitrep" className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 id="sitrep" className="text-lg font-semibold">
-            Báo cáo nhanh tình hình
-          </h1>
-          <p className="text-xs text-ink-soft">
-            Số liệu đếm từ kho dữ liệu, không do mô hình ngôn ngữ đếm. Thời điểm: <time className="tabular">{fmtFull(q.data?.numbers.at)}</time>
-          </p>
+    <section aria-labelledby="sitrep" className="paper flex min-w-0 flex-col overflow-hidden rounded-3xl lg:min-h-0">
+      <div className="space-y-5 overflow-y-auto px-6 pt-6 pb-4 lg:px-8">
+        <div className="flex items-center justify-between gap-2">
+          <Chip tone="warn">Bản nháp, chưa gửi</Chip>
+          <span className="flex items-center gap-2 text-xs text-ink-soft">
+            Số liệu đếm từ kho <SourceLabel source="rules" />
+          </span>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => q.refetch()} disabled={q.isFetching}>
-            {q.isFetching && <Loader2Icon className="animate-spin" aria-hidden />}
-            Làm mới
+        <h1 id="sitrep" className="font-display text-[2.25rem] leading-[1.05]">
+          Báo cáo nhanh
+          <br />
+          <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
+        </h1>
+        {q.isPending && <div className="h-40 animate-pulse rounded-2xl bg-secondary" />}
+        {n && (
+          <dl className="flex justify-between gap-4 border-y border-rule py-4">
+            {big.map(([v, l, hot]) => (
+              <div key={l}>
+                <dd className={cn("num text-[2.5rem]", hot && "text-p1-ink")}>{v}</dd>
+                <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
+              </div>
+            ))}
+          </dl>
+        )}
+        {q.data && (
+          <>
+            <pre className="font-sans text-[0.875rem] leading-[1.75] whitespace-pre-wrap text-ink">{q.data.text_vi}</pre>
+            <Numbers n={q.data.numbers} />
+          </>
+        )}
+        <ErrorNotice error={q.error} />
+      </div>
+      <div className="mt-auto space-y-2 border-t border-rule px-6 py-4 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="h-11 rounded-full px-5" onClick={cap} disabled={busy || !canCap} aria-describedby={canCap ? undefined : "cap-role"}>
+            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
+            Tải CAP 1.2
           </Button>
           <Button
             variant="outline"
-            size="sm"
+            className="h-11 rounded-full"
             disabled={!q.data}
             onClick={() => q.data && navigator.clipboard.writeText(q.data.text_vi).then(() => toast.success("Đã sao chép báo cáo"))}
           >
             <ClipboardCopyIcon aria-hidden /> Sao chép
           </Button>
-          <Button size="sm" onClick={cap} disabled={busy || !canCap} aria-describedby={canCap ? undefined : "cap-role"}>
-            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
-            Tải CAP 1.2 (XML)
+          <Button variant="ghost" size="icon" className="size-11 rounded-full" onClick={() => q.refetch()} disabled={q.isFetching} aria-label="Làm mới số liệu">
+            <RefreshCwIcon className={cn(q.isFetching && "animate-spin")} aria-hidden />
           </Button>
         </div>
-      </div>
-      {!canCap && (
-        <p id="cap-role" className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
-          <span>
+        {!canCap && (
+          <p id="cap-role" className="text-xs text-ink-soft">
             <LockIcon className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
-            Chỉ người chỉ huy được tải CAP. Bạn đang là {roleLabel(identity.role)}; đổi vai trò demo ở thanh trên. Backend
-            vẫn là nơi quyết quyền:
-          </span>
-          <button
-            type="button"
-            className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
-            disabled={busy}
-            onClick={cap}
-          >
-            gửi thử với vai trò hiện tại để xem lá chắn chính sách
-          </button>
-        </p>
-      )}
-      <ErrorNotice error={capError} />
-      <ErrorNotice error={q.error} />
-      {q.isPending && <div className="h-64 animate-pulse rounded-md bg-secondary" />}
-      {q.data && (
-        <>
-          <pre className="max-h-[22rem] overflow-auto rounded-md border border-rule bg-panel px-4 py-3 font-sans text-[0.8125rem] leading-relaxed whitespace-pre-wrap text-ink">
-            {q.data.text_vi}
-          </pre>
-          <Numbers n={q.data.numbers} />
-          <p className="text-xs text-ink-soft">
-            Tệp CAP chỉ được tải về máy này; hệ thống không tự gửi cảnh báo ra ngoài. Việc phát hành do người có thẩm quyền.
+            Chỉ chỉ huy tải được CAP; bạn đang là {roleLabel(identity.role)}.{" "}
+            <button type="button" className="font-medium text-primary underline underline-offset-2 disabled:opacity-50" disabled={busy} onClick={cap}>
+              Gửi thử để xem lá chắn chính sách
+            </button>
           </p>
-        </>
-      )}
+        )}
+        <ErrorNotice error={capError} />
+        <p className="text-xs text-ink-soft">Tệp CAP chỉ tải về máy này; hệ thống không tự phát cảnh báo ra ngoài.</p>
+      </div>
     </section>
   );
 }
@@ -162,109 +201,100 @@ function OutboxSection() {
   const rows = [...(q.data ?? [])].reverse();
   const known = new Set((incidents.data ?? []).map((i) => i.ticket_code));
   return (
-    <section aria-labelledby="outbox" className="min-w-0 space-y-3">
-      <div>
-        <h2 id="outbox" className="text-[0.9375rem] font-semibold">
-          Hộp thư đi cho người dân <span className="font-normal text-ink-soft tabular">{rows.length}</span>
-        </h2>
-        <p className="text-xs text-ink-soft">
-          Mọi tin dưới đây do hệ thống soạn từ mẫu đã duyệt và đều ghi rõ là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
-        </p>
-      </div>
+    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-5">
+      <p className="px-1 text-xs text-ink-soft">
+        {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
+      </p>
       <ErrorNotice error={q.error} />
-      {q.data && rows.length === 0 && <p className="text-[0.8125rem] text-ink-soft">Chưa có tin nào được gửi.</p>}
-      <ol className="max-h-[36rem] space-y-2 overflow-y-auto pr-1">
+      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-[0.8125rem] text-ink-soft">Chưa có tin nào được gửi.</p>}
+      <ol className="mt-3 space-y-2">
         {rows.map((m, i) => (
-          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="rounded-md border border-rule bg-panel px-3 py-2 text-[0.8125rem]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Chip tone="info">Tin tự động</Chip>
-              <span className="font-mono font-semibold">{m.ticket_code}</span>
+          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="paper rounded-2xl px-4 py-3 text-[0.8125rem] shadow-none">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono font-semibold tracking-wide">{m.ticket_code}</span>
               <span className="text-ink-soft">{TEMPLATE_VI[m.template_id] ?? m.template_id}</span>
-              <span className="ml-auto text-xs text-ink-soft">
-                {CHANNEL_VI[m.channel] ?? m.channel}
-                {m.contact_ref ? "" : " · không có liên lạc, chỉ tra cứu bằng mã phiếu"}
-              </span>
+              <span className="ml-auto text-xs text-ink-soft">{CHANNEL_VI[m.channel] ?? m.channel}</span>
             </div>
-            <p className="mt-1 whitespace-pre-line text-ink">{m.body_vi}</p>
+            <p className="mt-1.5 whitespace-pre-line text-ink">{m.body_vi}</p>
+            {!m.contact_ref && <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>}
             {!known.has(m.ticket_code) && <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>}
           </li>
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 
+/** Sổ nhật ký: lề đỏ đánh số dòng, mỗi dòng một quyết định. Kiểm tra chuỗi thì dấu tích chạy dọc theo từng dòng. */
 function LedgerSection() {
   const q = useLedger(200);
   const verify = useVerifyLedger();
   const rows = [...(q.data ?? [])].reverse();
   const v = verify.data;
   return (
-    <section aria-labelledby="ledger" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="ledger" className="text-[0.9375rem] font-semibold">
-            Nhật ký quyết định <span className="font-normal text-ink-soft">(200 bản ghi gần nhất)</span>
-          </h2>
-          <p className="text-xs text-ink-soft">
-            Chỉ ghi thêm; mỗi bản ghi chứa băm của bản ghi trước. Sửa một dòng bất kỳ sẽ làm đứt chuỗi.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {v &&
-            (v.valid ? (
-              <Chip tone="ok" className="h-7 px-2 text-[0.8125rem]">
-                <ShieldCheckIcon className="size-4" aria-hidden /> Chuỗi băm hợp lệ · {v.entries} bản ghi · đầu chuỗi{" "}
-                <span className="font-mono">{shortHash(v.head, 12)}</span>
-              </Chip>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-3">
+        <p className="text-xs text-ink-soft">
+          {v ? (
+            v.valid ? (
+              <span className="inline-flex items-center gap-1.5 text-ok-ink">
+                <ShieldCheckIcon className="size-4" aria-hidden /> Chuỗi hợp lệ, {v.entries} dòng · đầu chuỗi{" "}
+                <span className="font-mono">{shortHash(v.head, 10)}</span>
+              </span>
             ) : (
-              <Chip tone="danger" className="h-7 px-2 text-[0.8125rem]">
-                <ShieldXIcon className="size-4" aria-hidden /> Chuỗi băm KHÔNG hợp lệ{v.error ? `: ${v.error}` : ""}
-              </Chip>
-            ))}
-          <Button size="sm" onClick={() => verify.mutate()} disabled={verify.isPending}>
-            {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
-            Kiểm tra chuỗi băm
-          </Button>
-        </div>
+              <span className="inline-flex items-center gap-1.5 text-p1-ink">
+                <ShieldXIcon className="size-4" aria-hidden /> Chuỗi KHÔNG hợp lệ{v.error ? `: ${v.error}` : ""}
+              </span>
+            )
+          ) : (
+            "Chỉ ghi thêm. Mỗi dòng chứa băm của dòng trước; sửa một dòng là đứt chuỗi."
+          )}
+        </p>
+        <Button variant="outline" className="h-9 rounded-full" onClick={() => verify.mutate()} disabled={verify.isPending}>
+          {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
+          Kiểm tra chuỗi
+        </Button>
       </div>
       <ErrorNotice error={verify.error ?? q.error} />
-      <div className="max-h-[32rem] overflow-auto rounded-md border border-rule bg-panel">
-        <table className="w-full text-[0.8125rem]">
-          <thead className="sticky top-0 bg-secondary text-left text-xs text-ink-soft">
-            <tr>
-              <th className="px-3 py-1.5 text-right font-medium">#</th>
-              <th className="px-3 py-1.5 font-medium">Thời điểm</th>
-              <th className="px-3 py-1.5 font-medium">Tác nhân</th>
-              <th className="px-3 py-1.5 font-medium">Hành động</th>
-              <th className="px-3 py-1.5 font-medium">Sự vụ</th>
-              <th className="px-3 py-1.5 font-medium">Băm</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-rule">
-            {rows.map((e) => {
-              const d = describeLedger(e);
-              return (
-                <tr key={e.seq} className={cn(e.action.startsWith("POLICY:") && "bg-p1-soft/50", e.actor_kind === "human" && "bg-select/40")}>
-                  <td className="px-3 py-1 text-right text-ink-soft tabular">{e.seq}</td>
-                  <td className="px-3 py-1 whitespace-nowrap tabular">{fmtDateTime(e.at)}</td>
-                  <td className="px-3 py-1 whitespace-nowrap">
-                    {ACTOR_VI[e.actor_kind]} <span className="font-mono text-xs text-ink-soft">{e.actor_id}</span>
-                  </td>
-                  <td className="px-3 py-1">
-                    <span className="font-medium">{d.title}</span>
-                    {d.detail && <span className="text-ink-soft"> · {d.detail}</span>}
-                  </td>
-                  <td className="px-3 py-1 font-mono text-xs whitespace-nowrap">{e.incident_id ?? "—"}</td>
-                  <td className="px-3 py-1 font-mono text-xs" title={`hash ${e.hash}\nprev ${e.prev_hash}`}>
-                    {shortHash(e.hash)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <ol className="min-h-0 flex-1 overflow-y-auto border-t border-rule">
+        {rows.map((e, i) => {
+          const d = describeLedger(e);
+          const policy = e.action.startsWith("POLICY:");
+          return (
+            <li
+              key={e.seq}
+              className={cn(
+                "grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-rule/70 py-2 pr-5 text-[0.8125rem]",
+                policy && "bg-p1-soft/40",
+                e.actor_kind === "human" && "bg-select/30",
+              )}
+            >
+              <span className="border-r border-p1/40 pr-2 text-right font-mono text-[0.6875rem] text-ink-faint tabular">{e.seq}</span>
+              <time className="font-mono text-xs text-ink-soft tabular">{fmtTime(e.at)}</time>
+              <span className="min-w-0">
+                <span className="font-medium">{d.title}</span>
+                {d.detail && <span className="text-ink-soft"> · {d.detail}</span>}
+                <span className="block truncate text-xs text-ink-faint">
+                  {ACTOR_VI[e.actor_kind]} <span className="font-mono">{e.actor_id}</span>
+                  {e.incident_id && <span className="font-mono"> · {e.incident_id}</span>}
+                </span>
+              </span>
+              <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-ink-faint">
+                {shortHash(e.hash, 6)}
+                <span className="grid size-4 place-items-center" aria-hidden>
+                  {v?.valid && (
+                    <CheckIcon
+                      className="size-3.5 animate-[stamp-check_320ms_cubic-bezier(0.23,1,0.32,1)_both] text-ok"
+                      style={{ animationDelay: `${Math.min(i, 40) * 35}ms` }}
+                    />
+                  )}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="border-t border-rule px-6 py-2 text-xs text-ink-faint">200 dòng gần nhất · {fmtFull(rows[0]?.at)}</p>
+    </div>
   );
 }
