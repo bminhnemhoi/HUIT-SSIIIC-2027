@@ -5,7 +5,11 @@ Không bao giờ đặt khóa bí mật trực tiếp trong mã. Mẫu biến: b
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import secrets
+import tempfile
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -47,6 +51,7 @@ class Settings(BaseSettings):
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
     # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
     ledger_salt: SecretStr = SecretStr("")
+    contact_key: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
@@ -122,6 +127,41 @@ class Settings(BaseSettings):
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
             )
         return self
+
+    @model_validator(mode="after")
+    def _require_contact_key(self) -> Settings:
+        if self.mode == OperatingMode.ONLINE and not self.contact_key.get_secret_value().strip():
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        return self
+
+    def load_contact_key(self) -> bytes:
+        configured = self.contact_key.get_secret_value()
+        if configured.strip():
+            return configured.encode()
+        if self.mode == OperatingMode.ONLINE:
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        path = self.state_dir / "contact.key"
+        try:
+            key = path.read_bytes()
+        except FileNotFoundError:
+            self.state_dir.mkdir(parents=True, exist_ok=True)
+            # Publish complete contents without overwriting the key of a concurrent startup.
+            temporary: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=self.state_dir, delete=False) as file:
+                    temporary = Path(file.name)
+                    file.write(secrets.token_bytes(32))
+                    file.flush()
+                    os.fsync(file.fileno())
+                with contextlib.suppress(FileExistsError):
+                    os.link(temporary, path)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+            key = path.read_bytes()
+        if len(key) != 32:
+            raise ValueError("Tệp contact.key phải chứa đúng 32 byte")
+        return key
 
     @field_validator("cors_origins", mode="before")
     @classmethod

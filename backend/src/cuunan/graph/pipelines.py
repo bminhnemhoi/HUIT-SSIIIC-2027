@@ -79,7 +79,7 @@ def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
         return center.step_triage(_need(state.get("incident_id")))
 
     def notify(state: IntakeState) -> dict[str, Any]:
-        return center.step_notify(_need(state.get("incident_id")), state.get("is_new", False))
+        return center.step_notify(_need(state.get("incident_id")), state.get("is_new", False), state["msg_id"])
 
     g = StateGraph(IntakeState)
     g.add_node("extract", extract)

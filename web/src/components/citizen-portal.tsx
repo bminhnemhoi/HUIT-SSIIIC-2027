@@ -66,9 +66,6 @@ function RequestForm() {
           <li>Lên chỗ cao, giữ pin điện thoại.</li>
           <li>Tình huống thay đổi thì gửi thêm tin.</li>
         </ul>
-        {done.merged && (
-          <p className="text-[0.9375rem] text-ink-soft">Yêu cầu của bạn được gộp với một yêu cầu khác cùng nơi, dùng chung mã theo dõi.</p>
-        )}
         <button
           type="button"
           onClick={() => {

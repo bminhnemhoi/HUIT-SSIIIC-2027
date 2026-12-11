@@ -34,6 +34,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.intake.worker import IntakeWorker
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -73,6 +74,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     center = CommandCenter(settings)
     app.state.center = center
     app.state.runner = ReplayRunner(center)
+    intake = IntakeWorker(center)
+    intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     app.state.ticker = ticker = asyncio.create_task(
         _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
     )
@@ -82,7 +85,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ticker.cancel()
         with suppress(asyncio.CancelledError):
             await ticker
+        intake.stop()
         app.state.runner.stop()
+        await intake_task
 
 
 app = FastAPI(

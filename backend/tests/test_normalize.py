@@ -71,8 +71,8 @@ def test_phone_redaction_formats(raw):
 
 
 def test_same_phone_same_ref_for_dedup():
-    assert phone_hash("0900000123") == phone_hash("+84 900 000 123")
-    assert phone_hash("0900000123") == phone_hash("0084 900 000 123")  # tiền tố quốc tế 00
+    assert phone_hash("0900000123", b"test-key") == phone_hash("+84 900 000 123", b"test-key")
+    assert phone_hash("0900000123", b"test-key") == phone_hash("0084 900 000 123", b"test-key")  # tiền tố quốc tế 00
 
 
 @pytest.mark.parametrize(
