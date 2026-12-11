@@ -32,11 +32,28 @@ export function CitizenPortal() {
 }
 
 const DRAFT_KEY = "ban-truc.citizen-draft";
+type DraftLocation = { lat: number; lon: number; accuracy_m: number | null };
+
 interface Draft {
   key: string;
   text: string;
   phone: string;
   who: string;
+  location?: DraftLocation | null;
+}
+
+function readDraftLocation(place: DraftLocation | null | undefined): DraftLocation | null {
+  if (
+    place &&
+    Number.isFinite(place.lat) &&
+    Math.abs(place.lat) <= 90 &&
+    Number.isFinite(place.lon) &&
+    Math.abs(place.lon) <= 180 &&
+    (place.accuracy_m === null || (Number.isFinite(place.accuracy_m) && place.accuracy_m > 0))
+  ) {
+    return { lat: place.lat, lon: place.lon, accuracy_m: place.accuracy_m };
+  }
+  return null;
 }
 
 function RequestForm() {
@@ -44,9 +61,13 @@ function RequestForm() {
   const [text, setText] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
+  const [done, setDone] = useState<TicketReceipt | null>(null);
+  const [place, setPlace] = useState<DraftLocation | null>(null);
+  const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
+  const locationRequest = useRef(0);
   // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
   const draftKey = useRef<string>("");
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   // Đọc sessionStorage chỉ làm được sau khi gắn vào trình duyệt (tránh lệch khi dựng trước ở máy chủ).
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -58,26 +79,32 @@ function RequestForm() {
         setText(String(d.text ?? "").slice(0, 2000));
         setPhone(String(d.phone ?? "").slice(0, 20));
         if (WHO.some((w) => w.value === d.who)) setWho(d.who as SenderKind);
+        const restoredLocation = readDraftLocation(d.location);
+        if (restoredLocation) {
+          setPlace(restoredLocation);
+          setPlaceState("ok");
+        }
       }
     } catch {
       /* chế độ riêng tư: bỏ qua bản nháp */
     }
     if (!draftKey.current) draftKey.current = crypto.randomUUID();
-    loaded.current = true;
+    setLoaded(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded || done) return;
     try {
-      if (text || phone) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ key: draftKey.current, text, phone, who }));
-      else window.sessionStorage.removeItem(DRAFT_KEY);
+      if (text || phone || place) {
+        const draft: Draft = { key: draftKey.current, text, phone, who, location: place };
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } else {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      }
     } catch {
       /* bỏ qua */
     }
-  }, [text, phone, who]);
-  const [done, setDone] = useState<TicketReceipt | null>(null);
-  const [place, setPlace] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
-  const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
+  }, [done, loaded, text, phone, who, place]);
 
   // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
   const locate = () => {
@@ -85,13 +112,17 @@ function RequestForm() {
       setPlaceState("denied");
       return;
     }
+    const request = ++locationRequest.current;
     setPlaceState("wait");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy_m: Math.round(pos.coords.accuracy) });
+        if (request !== locationRequest.current) return;
+        const { latitude, longitude, accuracy } = pos.coords;
+        setPlace({ lat: latitude, lon: longitude, accuracy_m: accuracy > 0 ? accuracy : null });
         setPlaceState("ok");
       },
       () => {
+        if (request !== locationRequest.current) return;
         setPlace(null);
         setPlaceState("denied");
       },
@@ -101,7 +132,7 @@ function RequestForm() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (text.trim().length < 3) return;
+    if (!loaded || send.isPending || text.trim().length < 3) return;
     send.mutate(
       {
         body: { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, ...(place ? { location: place } : {}) },
@@ -109,6 +140,9 @@ function RequestForm() {
       },
       {
         onSuccess: (r) => {
+          locationRequest.current += 1;
+          setPlace(null);
+          setPlaceState("idle");
           setDone(r);
           draftKey.current = crypto.randomUUID();
           try {
@@ -146,6 +180,7 @@ function RequestForm() {
             setDone(null);
             setText("");
             setPhone("");
+            setWho("khong_ro");
             send.reset();
           }}
           className="h-12 w-full rounded-md border-2 border-ink bg-panel text-[1.0625rem] font-semibold hover:bg-secondary"
@@ -188,14 +223,18 @@ function RequestForm() {
           <button
             type="button"
             onClick={locate}
-            disabled={placeState === "wait"}
+            disabled={!loaded || send.isPending || placeState === "wait"}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-ink bg-panel px-3 text-[1.0625rem] font-semibold hover:bg-secondary disabled:opacity-60"
           >
             {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
             Gửi vị trí của tôi
           </button>
           <p aria-live="polite" className="text-[0.9375rem] text-ink-soft">
-            {placeState === "ok" && place ? `Đã lấy vị trí, độ chính xác khoảng ${place.accuracy_m} m. Vị trí này chỉ để cán bộ tìm đúng nơi.` : null}
+            {placeState === "ok" && place
+              ? place.accuracy_m === null
+                ? "Đã lấy vị trí. Vị trí này chỉ để cán bộ tìm đúng nơi."
+                : `Đã lấy vị trí, độ chính xác khoảng ${Math.ceil(place.accuracy_m)} m. Vị trí này chỉ để cán bộ tìm đúng nơi.`
+              : null}
             {placeState === "denied" ? "Không lấy được vị trí. Bạn vẫn gửi được: hãy ghi thôn, xã và một mốc gần nhà trong ô trên." : null}
             {placeState === "idle" || placeState === "wait" ? "Không bắt buộc. Nếu không gửi vị trí, hãy ghi thôn, xã và một mốc gần nhà." : null}
           </p>
@@ -264,7 +303,7 @@ function RequestForm() {
 
         <button
           type="submit"
-          disabled={send.isPending || text.trim().length < 3}
+          disabled={!loaded || send.isPending || text.trim().length < 3}
           className="flex h-14 w-full items-center justify-center gap-2 rounded-md bg-primary text-lg font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}

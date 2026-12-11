@@ -42,6 +42,58 @@ test.describe("cấp quyền vị trí", () => {
     await expect(page.getByText("Mã theo dõi của bạn")).toBeVisible();
     expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
   });
+
+  test("yêu cầu mới không gửi vị trí của yêu cầu trước", async ({ page }) => {
+    await blockExternal(page);
+    await page.goto("/gui-yeu-cau");
+    const message = page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?");
+    const send = page.getByRole("button", { name: "Gửi yêu cầu", exact: true });
+    await message.fill(TEXT);
+    await page.getByRole("button", { name: "Gửi vị trí của tôi" }).click();
+    await expect(page.getByText(/độ chính xác khoảng 35 m/i)).toBeVisible();
+    await send.click();
+    await page.getByRole("button", { name: "Gửi yêu cầu khác" }).click();
+    await message.fill(TEXT + " (yêu cầu mới)");
+    const posted = page.waitForRequest((r) => r.url().endsWith("/api/messages") && r.method() === "POST");
+    await send.click();
+    expect((await posted).postDataJSON().location).toBeUndefined();
+    await expect(page.getByText("Mã theo dõi của bạn")).toBeVisible();
+  });
+
+  test("tải lại sau khi mất phản hồi vẫn gửi lại cùng vị trí và nhận cùng mã phiếu", async ({ page }) => {
+    await blockExternal(page);
+    const requests: { key?: string; location: unknown; ticket: string }[] = [];
+    await page.route("**/api/messages", async (route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.continue();
+      const response = await route.fetch();
+      const receipt = await response.json();
+      requests.push({
+        key: request.headers()["idempotency-key"],
+        location: request.postDataJSON().location,
+        ticket: receipt.ticket_code,
+      });
+      if (requests.length === 1) return route.abort("connectionreset");
+      return route.fulfill({ response });
+    });
+    await page.goto("/gui-yeu-cau");
+    const message = page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?");
+    const send = page.getByRole("button", { name: "Gửi yêu cầu", exact: true });
+    await message.fill(TEXT + " (mất phản hồi)");
+    await page.getByRole("button", { name: "Gửi vị trí của tôi" }).click();
+    await expect(page.getByText(/độ chính xác khoảng 35 m/i)).toBeVisible();
+    await send.click();
+    await expect(page.getByText("Chưa gửi được.")).toBeVisible();
+
+    await page.reload();
+    await expect(message).toHaveValue(TEXT + " (mất phản hồi)");
+    await send.click();
+    await expect(page.getByText("Mã theo dõi của bạn")).toBeVisible();
+    expect(requests).toHaveLength(2);
+    expect(requests[0].key).toBeTruthy();
+    expect(requests[0].ticket).toMatch(/^[A-Z2-9]{6}$/);
+    expect(requests[1]).toEqual(requests[0]);
+  });
 });
 
 test.describe("từ chối quyền vị trí", () => {
