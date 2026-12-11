@@ -1,6 +1,6 @@
 -- =============================================================================
 -- [Tên dự án] — lược đồ CSDL cho giai đoạn THÍ ĐIỂM (ADR-0005)
--- PostgreSQL 17 + PostGIS 3.5 + pgvector 0.8
+-- PostgreSQL 17 + PostGIS 3 + pgvector (ảnh infra/db/Dockerfile; đã chạy 11/12/2026 với 17.12, PostGIS 3.7.0, pgvector 1.0.0)
 --
 -- Bản demo 12/12 chạy bộ nhớ trong (backend/src/cuunan/store/memory.py). File này là HỢP ĐỒNG
 -- dữ liệu cho GĐ1/GĐ2, khớp với backend/src/cuunan/domain/ (Pydantic) và ERD mục 5.4 của bản mô tả.
