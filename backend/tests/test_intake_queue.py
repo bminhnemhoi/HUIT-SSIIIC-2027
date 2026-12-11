@@ -1,0 +1,216 @@
+from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.service import CommandCenter, NotFoundError
+from tests.test_center_flow import MSG_A, RELATIVE_P2
+from tests.test_intake_concurrency import SLOW, GatedLlm
+
+
+def test_ticket_before_ai_with_slow_model(settings, clock):
+    llm = GatedLlm(gate_on=SLOW)
+    center = CommandCenter(settings, client=llm, clock=clock)
+    first = center.accept(MSG_A, Channel.WEB)
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        running = executor.submit(center.run_once)
+        try:
+            assert llm.entered.wait(5)
+            start = monotonic()
+            pending = [center.accept(MSG_A, Channel.WEB) for _ in range(19)]
+            assert monotonic() - start < 5
+            assert all(r.msg_id in center.store.messages for r in [first, *pending])
+            assert center.ticket_status(first.ticket_code)["status_vi"] == "Đã nhận"
+        finally:
+            llm.release.set()
+        completed = [running.result(timeout=5)]
+    completed.extend(center.run_once() for _ in pending)
+    assert [result.msg_id for result in completed] == [r.msg_id for r in [first, *pending]]
+    assert center.run_once() is None
+
+
+def test_each_reporter_gets_own_ticket_on_merge(center):
+    receipts = [
+        center.accept(MSG_A, Channel.WEB, phone=number)
+        for number in ("0900000123", "0900000124", "0900000125")
+    ]
+    assert len({r.ticket_code for r in receipts}) == 3
+    results = [center.run_once() for _ in receipts]
+    assert len({r.incident_id for r in results}) == 1
+    assert [r.ticket_code for r in results] == [r.ticket_code for r in receipts]
+    assert center.incident(results[0].incident_id).ticket_code == receipts[0].ticket_code
+    assert [center.ticket_status(r.ticket_code)["status_vi"] for r in receipts].count(
+        center.ticket_status(receipts[0].ticket_code)["status_vi"]
+    ) == 3
+
+
+def test_repeated_pending_accept_returns_first_receipt(center):
+    first = center.accept(MSG_A, Channel.WEB, idempotency_key="repeat-123")
+    second = center.accept(MSG_A, Channel.WEB, idempotency_key="repeat-123")
+    assert first == second
+    assert len(center.store.messages) == 1
+    assert center.run_once().ticket_code == first.ticket_code
+    assert center.run_once() is None
+
+
+def test_each_reporter_gets_ack_at_their_own_contact(center):
+    first = center.accept(MSG_A, Channel.WEB, phone="0900000123")
+    second = center.accept(MSG_A, Channel.SMS, phone="0900000124")
+    center.run_once()
+    center.run_once()
+    acks = [m for m in center.store.outbox if m.template_id == "TIEP_NHAN"]
+    assert [(m.ticket_code, m.channel) for m in acks] == [
+        (first.ticket_code, Channel.WEB),
+        (second.ticket_code, Channel.SMS),
+    ]
+    assert [center.vault.reveal(m.contact_ref) for m in acks] == ["0900000123", "0900000124"]
+
+
+def test_reset_removes_pending_receipts(center, commander):
+    old = center.accept(MSG_A, Channel.WEB, idempotency_key="repeat-123")
+    center.reset_demo(commander)
+    with pytest.raises(NotFoundError):
+        center.ticket_status(old.ticket_code)
+    assert center.run_once() is None
+    new = center.accept(MSG_A, Channel.WEB, idempotency_key="repeat-123")
+    assert new.msg_id != old.msg_id
+    assert center.run_once().ticket_code == new.ticket_code
+
+
+def test_failed_background_intake_retries_after_backoff(center, clock, monkeypatch, operator):
+    original = center.step_extract
+    calls = 0
+
+    def fail_once(msg_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("thông tin chẩn đoán riêng")
+        return original(msg_id)
+
+    monkeypatch.setattr(center, "step_extract", fail_once)
+    original_receipt = center.accept(MSG_A, Channel.WEB, idempotency_key="test-retry")
+    assert center.run_once() is None
+    assert center.run_once() is None
+    assert calls == 1
+    assert center.accept(MSG_A, Channel.WEB, idempotency_key="test-retry") == original_receipt
+
+    clock.advance(seconds=1)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == original_receipt.msg_id
+    assert calls == 2
+    assert center.run_once() is None
+    assert [e.action for e in center.ledger].count("MSG:RECEIVED") == 1
+    assert not center.failed_intake(operator)
+
+
+def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, operator):
+    existing = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    calls = 0
+
+    def always_fails(msg_id):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("thông tin chẩn đoán riêng")
+
+    monkeypatch.setattr(center, "step_extract", always_fails)
+    receipt = center.accept(MSG_A, Channel.WEB, idempotency_key="test-failure")
+    clock.advance(hours=7)
+    assert center.run_once() is None
+    assert center.run_once() is None
+    center.tick()
+    assert center.incident(existing.incident_id).state == IncidentState.TRIAGED
+
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    assert calls == 2
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=10)
+    assert center.run_once() is None
+    assert calls == 3
+
+    [entry] = [e for e in center.ledger if e.action == "MSG:PROCESS_FAILED"]
+    assert entry.payload == {"msg_id": receipt.msg_id, "error_type": "RuntimeError", "attempts": 3}
+    [failed] = center.failed_intake(operator)
+    assert failed["msg_id"] == receipt.msg_id
+    assert failed["status_vi"] == "Cần xử lý tay"
+    monkeypatch.setattr(api.app.state, "center", center, raising=False)
+    client = TestClient(api.app)
+    assert client.get("/api/intake/failed").status_code == 401
+    team = {"X-Actor-Id": "doi-thu", "X-Actor-Role": "doi_truong"}
+    assert client.get("/api/intake/failed", headers=team).status_code == 403
+    desk = {"X-Actor-Id": "truc-thu", "X-Actor-Role": "truc_xa"}
+    response = client.get("/api/intake/failed", headers=desk)
+    assert response.status_code == 200
+    [visible] = response.json()
+    assert visible["msg_id"] == receipt.msg_id
+    assert "thông tin chẩn đoán riêng" not in response.text
+    assert center.accept(MSG_A, Channel.WEB, idempotency_key="test-failure") == receipt
+    assert center.run_once() is None
+    assert receipt.msg_id not in center.store.msg_to_incident
+    center.tick()
+    assert center.incident(existing.incident_id).state == IncidentState.STALE
+    assert center.ledger.verify()
+
+
+def test_failed_intake_blocks_i5_only_for_its_incident(center, clock, monkeypatch):
+    affected = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    unrelated = center.ingest(
+        "Nhà ông em ở xã Hòa Xuân Đông huyện Đông Hòa Phú Yên, nước vào nhà, ông cần nước uống và thuốc.",
+        Channel.ZALO,
+        sender_kind=SenderKind.NGUOI_THAN,
+    )
+    assert affected.incident_id != unrelated.incident_id
+
+    def fail_after_fusion(incident_id):
+        assert incident_id == affected.incident_id
+        raise RuntimeError("lỗi khi xếp mức")
+
+    monkeypatch.setattr(center, "step_triage", fail_after_fusion)
+    receipt = center.accept(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    assert center.run_once() is None
+    clock.advance(seconds=2)
+    assert center.run_once() is None
+    assert receipt.msg_id in center.intake_queue.failed
+    assert receipt.msg_id in center.incident(affected.incident_id).report_ids
+
+    clock.advance(hours=7)
+    center.tick()
+
+    assert center.incident(affected.incident_id).state == IncidentState.TRIAGED
+    assert center.incident(unrelated.incident_id).state == IncidentState.STALE
+    assert [m.ticket_code for m in center.store.outbox if m.template_id == "CON_NGUY_HIEM"] == [
+        unrelated.ticket_code
+    ]
+
+
+def test_retry_resumes_after_fusion_without_recording_report_twice(center, clock, monkeypatch):
+    original = center.step_triage
+    calls = 0
+
+    def fail_once(incident_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("lỗi tạm khi xếp mức")
+        return original(incident_id)
+
+    monkeypatch.setattr(center, "step_triage", fail_once)
+    receipt = center.accept(MSG_A, Channel.WEB)
+    assert center.run_once() is None
+    clock.advance(seconds=1)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+    assert center.incident(result.incident_id).report_ids == [receipt.msg_id]
+    assert len([e for e in center.ledger if e.action == "EXTRACT"]) == 1

@@ -1,5 +1,6 @@
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import LlmProvider, OperatingMode
 from cuunan.domain.enums import Channel, Hazard, Priority, ResultSource, Vulnerable, WaterTrend
@@ -422,7 +423,10 @@ def test_online_cloud_call_never_sees_a_raw_phone(settings, raw):
     """ONLINE, LLM đám mây: số dạng lạ từng tới mô hình nguyên văn và không thành contact_ref. Nay cổng tiếp nhận che
     và giữ số để gọi lại; dạng cổng không nhận ("0900/000/127") thì POL-003 chặn, tin đi bằng bộ quy tắc."""
     spy = _CloudSpy()
-    center = CommandCenter(settings.model_copy(update={"mode": OperatingMode.ONLINE}), client=spy)
+    center = CommandCenter(
+        settings.model_copy(update={"mode": OperatingMode.ONLINE, "contact_key": SecretStr("test-key")}),
+        client=spy,
+    )
     r = center.ingest(f"Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên, gọi {raw}", Channel.ZALO)
     assert all(not any(ch.isdigit() for ch in t) for t in spy.seen), spy.seen
     if raw == "0900/000/127":

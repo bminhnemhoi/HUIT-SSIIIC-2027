@@ -5,6 +5,7 @@ import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
 import { qk } from "./keys";
+import type { components } from "./schema";
 import type {
   CallbackIn,
   DispatchPlan,
@@ -16,7 +17,7 @@ import type {
   LedgerVerify,
   LocationIn,
   MessageIn,
-  MessageOut,
+  TicketReceipt,
   Meta,
   OutboxMessage,
   PlanDecision,
@@ -57,6 +58,16 @@ export function useIncidents() {
     queryKey: qk.incidents,
     queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal }),
     refetchInterval: 20000,
+  });
+}
+
+export function useFailedIntake() {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: ["intake", "failed", identity.actorId, identity.role],
+    queryFn: ({ signal }) => api<components["schemas"]["FailedIntakeOut"][]>("/api/intake/failed", { identity, signal }),
+    enabled: identity.role === "truc_xa" || identity.role === "chi_huy",
+    refetchInterval: 5000,
   });
 }
 
@@ -228,7 +239,17 @@ export function useDemoReset() {
 
 export function useSendMessage() {
   return useMutation({
-    mutationFn: (body: MessageIn) => api<MessageOut>("/api/messages", { method: "POST", body }),
+    // F05 T039: cùng một bản nháp luôn mang cùng Idempotency-Key, nên gửi lại sau khi rớt mạng không tạo tin thứ hai.
+    mutationFn: ({ body, idempotencyKey }: { body: MessageIn; idempotencyKey: string }) =>
+      api<TicketReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
+  });
+}
+
+export function useManualCall() {
+  const identity = useIdentity();
+  return useMutation({
+    mutationFn: (body: { text: string; phone: string | null }) =>
+      api<TicketReceipt>("/api/intake/calls", { method: "POST", body, identity }),
   });
 }
 

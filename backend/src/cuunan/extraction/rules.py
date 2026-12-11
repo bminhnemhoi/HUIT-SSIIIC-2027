@@ -499,6 +499,12 @@ def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
     return Hazard.NUOC_DANG in hazards and bool(_CANNOT_SELF_EVACUATE & set(vulnerable))
 
 
+def life_danger(text: str) -> bool:
+    """Tin có dấu hiệu nguy hiểm tính mạng theo luật (F05 T022: chạy trước khi xếp sau tin gửi lặp)."""
+    findings = analyse(text)
+    return _life_danger(findings.hazards, findings.vulnerable)
+
+
 def _clauses(orig: str) -> list[str]:
     """Các vế của tin theo thứ tự (bản NFC chữ thường): cắt ở ranh giới câu rồi ở từ nối."""
     return [c for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) if c.strip()]
