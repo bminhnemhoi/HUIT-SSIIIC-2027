@@ -50,6 +50,29 @@ describe("sampleArea", () => {
     const { features } = sampleArea({ center: CENTER, buildings: [b, structuredClone(b)], landuse: [] });
     assert.equal(features.count, 1);
   });
+  test("một nhà bị cắt làm hai mảnh ở mép ô dữ liệu (cùng id) chỉ tính một nhà, diện tích không cộng chồng", () => {
+    // Nhà 20 × 20 m nằm vắt qua mép ô: hai mảnh 20 × 12 m chồng nhau 4 m do vùng đệm của ô.
+    const left = { ...rect(-10, -10, 2, 10, { height: 9 }), id: 77 };
+    const right = { ...rect(-2, -10, 10, 10, { height: 9 }), id: 77 };
+    const { features, real } = sampleArea({ center: CENTER, buildings: [left, right], landuse: [] });
+    assert.equal(features.count, 1);
+    assert.equal(real.length, 1);
+    const area = features.coverage * Math.PI * RADIUS_M ** 2;
+    assert.ok(Math.abs(area - 400) < 5, `diện tích ${area}`);
+    assert.ok(Math.abs(real[0].w - 20) < 0.1 && Math.abs(real[0].d - 20) < 0.1);
+  });
+  test("vùng đất ở xa ngoài đĩa không làm chậm việc lấy mẫu", () => {
+    // 100 đa giác, mỗi cái 2 000 đỉnh, nằm cách xa 5 km: không lọc theo hộp bao thì tốn hàng trăm triệu phép thử cạnh.
+    const blob = (cx, cz) => ({
+      geometry: { type: "Polygon", coordinates: [Array.from({ length: 2001 }, (_, k) => toLngLat(cx + 50 * Math.cos((k / 2000) * 2 * Math.PI), cz + 50 * Math.sin((k / 2000) * 2 * Math.PI)))] },
+      properties: { kind: "farmland" },
+    });
+    const far = Array.from({ length: 100 }, (_, i) => blob(5000 + i * 120, 5000));
+    const t0 = performance.now();
+    const { features } = sampleArea({ center: CENTER, buildings: [], landuse: far });
+    assert.equal(features.farmShare, 0);
+    assert.ok(performance.now() - t0 < 150, `${performance.now() - t0} ms`);
+  });
   test("tỷ lệ ruộng và rừng theo diện tích phủ trong vùng tròn", () => {
     // Hai nửa đĩa: tây là ruộng, đông là rừng.
     const farm = rect(-210, -210, 0, 210, { kind: "farmland" });

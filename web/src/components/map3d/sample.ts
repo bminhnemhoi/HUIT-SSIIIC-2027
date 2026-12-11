@@ -7,6 +7,8 @@ import { RADIUS_M, type RealBuilding } from "./generate";
 
 type Ring = number[][];
 export type GeoFeature = {
+  /** Mã đối tượng của ô vector (MapLibre trả ở `feature.id`); cùng một nhà bị cắt qua nhiều ô thì cùng mã. */
+  id?: string | number;
   geometry: { type: string; coordinates: unknown };
   properties?: Record<string, unknown> | null;
 };
@@ -48,15 +50,20 @@ function inRing(x: number, z: number, ring: Ring): boolean {
   return inside;
 }
 
-/** Hình chữ nhật bao nhỏ nhất theo hướng một cạnh của vòng ngoài: đủ tốt cho chân nhà, thường gần chữ nhật. */
-function orientedBox(ring: Ring) {
+/**
+ * Hình chữ nhật bao nhỏ nhất theo hướng một cạnh của các vòng ngoài: đủ tốt cho chân nhà, thường gần chữ nhật.
+ * Nhận nhiều vòng để ghép các mảnh của cùng một nhà bị cắt ở mép ô dữ liệu.
+ */
+function orientedBox(rings: Ring[]) {
+  const points = rings.flat();
   let best = { area: Number.POSITIVE_INFINITY, x: 0, z: 0, w: 0, d: 0, theta: 0 };
+  for (const ring of rings)
   for (let i = 0; i + 1 < ring.length; i++) {
     const theta = Math.atan2(ring[i + 1][1] - ring[i][1], ring[i + 1][0] - ring[i][0]);
     const c = Math.cos(theta);
     const s = Math.sin(theta);
     let [u0, u1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const [x, z] of ring) {
+    for (const [x, z] of points) {
       const u = x * c + z * s;
       const v = -x * s + z * c;
       [u0, u1, v0, v1] = [Math.min(u0, u), Math.max(u1, u), Math.min(v0, v), Math.max(v1, v)];
@@ -89,36 +96,59 @@ export function sampleArea({
 }): { features: AreaFeatures; real: RealBuilding[] } {
   const project = localProjector(center);
   const real: RealBuilding[] = [];
-  const seen = new Set<string>();
   let footprint = 0;
   let withHeight = 0;
   let tall = 0;
 
+  // MapLibre trả một nhà thành nhiều mảnh khi nó vắt qua mép ô (có vùng đệm chồng nhau), hoặc trả thêm bản ở ô mức
+  // thu phóng khác. Gom theo mã đối tượng; không có mã thì gom theo vị trí và diện tích của mảnh.
+  const groups = new Map<string, { outers: Ring[]; area: number; h: number | undefined }>();
   for (const f of buildings) {
     const h = heightOf(f.properties);
     for (const poly of polygonsOf(f)) {
       const rings = poly.map((r) => r.map(project));
       if (rings.length === 0 || rings[0].length < 4) continue;
       const area = ringArea(rings[0]) - rings.slice(1).reduce((s, r) => s + ringArea(r), 0);
-      const box = orientedBox(rings[0]);
-      if (Math.hypot(box.x, box.z) > radius || area <= 0) continue;
-      // Cùng một nhà nằm ở hai ô dữ liệu liền nhau thì MapLibre trả hai lần.
-      const key = `${box.x.toFixed(1)}|${box.z.toFixed(1)}|${area.toFixed(0)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      footprint += area;
-      if (h !== undefined) {
-        withHeight++;
-        if (h >= TALL_M) tall++;
+      if (area <= 0) continue;
+      let key: string;
+      if (f.id !== undefined) key = `id:${f.id}`;
+      else {
+        const b = orientedBox([rings[0]]);
+        key = `geo:${b.x.toFixed(1)}|${b.z.toFixed(1)}|${area.toFixed(0)}`;
       }
-      real.push({ x: box.x, z: box.z, w: box.w, d: box.d, h, rotY: -box.theta });
+      const g = groups.get(key);
+      if (!g) groups.set(key, { outers: [rings[0]], area, h });
+      else if (f.id !== undefined) {
+        g.outers.push(rings[0]);
+        g.area += area;
+      }
     }
   }
+  for (const g of groups.values()) {
+    const box = orientedBox(g.outers);
+    if (Math.hypot(box.x, box.z) > radius) continue;
+    // Các mảnh chồng nhau ở vùng đệm: diện tích không vượt quá hộp bao của cả nhà.
+    footprint += Math.min(g.area, box.w * box.d);
+    if (g.h !== undefined) {
+      withHeight++;
+      if (g.h >= TALL_M) tall++;
+    }
+    real.push({ x: box.x, z: box.z, w: box.w, d: box.d, h: g.h, rotY: -box.theta });
+  }
 
+  // Chỉ giữ vùng đất có hộp bao chạm vào vùng lấy mẫu; mỗi điểm thử hộp bao trước rồi mới thử từng cạnh.
   const zones = landuse.flatMap((f) => {
     const kind = String(f.properties?.kind ?? "");
     const type = FARM_KINDS.has(kind) ? "farm" : FOREST_KINDS.has(kind) ? "forest" : null;
-    return type ? polygonsOf(f).map((poly) => ({ type, rings: poly.map((r) => r.map(project)) })) : [];
+    if (!type) return [];
+    return polygonsOf(f).flatMap((poly) => {
+      const rings = poly.map((r) => r.map(project));
+      if (rings.length === 0) return [];
+      let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const [x, z] of rings[0]) [x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)];
+      if (x1 < -radius || x0 > radius || z1 < -radius || z0 > radius) return [];
+      return [{ type, rings, x0, x1, z0, z1 }];
+    });
   });
   let samples = 0;
   let farm = 0;
@@ -127,7 +157,15 @@ export function sampleArea({
     for (let z = -radius + LANDUSE_STEP_M / 2; z < radius; z += LANDUSE_STEP_M) {
       if (Math.hypot(x, z) > radius) continue;
       samples++;
-      const hit = zones.find((zone) => inRing(x, z, zone.rings[0]) && !zone.rings.slice(1).some((hole) => inRing(x, z, hole)));
+      const hit = zones.find(
+        (zone) =>
+          x >= zone.x0 &&
+          x <= zone.x1 &&
+          z >= zone.z0 &&
+          z <= zone.z1 &&
+          inRing(x, z, zone.rings[0]) &&
+          !zone.rings.slice(1).some((hole) => inRing(x, z, hole)),
+      );
       if (hit?.type === "farm") farm++;
       else if (hit?.type === "forest") forest++;
     }

@@ -54,7 +54,7 @@ export type BuiltScene = {
   triangles: number;
   /** Đặt tư thế hoạt cảnh tại `elapsed` giây kể từ lúc hiện; trả `true` khi đã xong hẳn. */
   reveal: (elapsed: number) => boolean;
-  /** Bỏ qua hoạt cảnh (người dùng bật giảm chuyển động, hoặc đổi kiểu liên tiếp). */
+  /** Bỏ qua hoạt cảnh, về ngay trạng thái cuối (người dùng bật giảm chuyển động). */
   finishReveal: () => void;
   /** Giải phóng hình, vật liệu, kết cấu và thể hiện; gọi nhiều lần vẫn an toàn. */
   dispose: () => void;
@@ -334,6 +334,10 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
 
   // Bóng mềm dưới nhà và cây (bóng "nướng sẵn", không bật shadow map): một lần vẽ, rẻ mà cho khối cảm giác đứng trên đất.
   const casters = scene.objects.map((o, idx) => ({ o, idx })).filter(({ o }) => o.type !== "thua_ruong");
+  // Có ruộng thì bóng phải nằm trên mặt ruộng (ruộng đục, vẽ trước, sẽ che bóng nằm dưới nó qua phép thử độ sâu).
+  const hasFields = scene.objects.some((o) => o.type === "thua_ruong");
+  const shadowBase = (x: number, z: number) =>
+    hasFields ? Math.max(at(groundY, x, z), at(surfaceY ?? groundY, x, z) + FIELD_LIFT_M) : at(groundY, x, z);
   const extras: Object3D[] = [];
   if (casters.length > 0) {
     const shadowMap = alphaTexture((u, v) => 1 - smoothstep(0.35, 1, (u ** 4 + v ** 4) ** 0.25));
@@ -346,7 +350,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
       const shift = Math.min(8, o.h * 0.06);
       return {
         x: o.x - shift,
-        y: at(groundY, o.x, o.z) + SHADOW_LIFT_M,
+        y: shadowBase(o.x, o.z) + SHADOW_LIFT_M,
         z: o.z - shift,
         rotY: o.rotY,
         sx: o.w * spread + shift,
@@ -364,8 +368,18 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
   // Đĩa nền: màu đất dịu theo kiểu khu vực, mờ dần ra rìa để sa bàn tan vào bản đồ.
   const groundMap = alphaTexture((u, v) => 1 - smoothstep(0.72, 1, Math.hypot(u, v)));
   textures.add(groundMap);
-  const groundGeometry = new CircleGeometry(RADIUS_M * GROUND_SCALE, 96);
+  // Nền phẳng: đĩa tròn. Nền dốc (hàm DEM): lưới vuông 48 × 48 ô bám độ cao từng đỉnh; kết cấu mờ rìa tròn cắt nó thành đĩa.
+  const sloped = typeof groundY === "function";
+  const groundGeometry = sloped
+    ? new PlaneGeometry(2 * RADIUS_M * GROUND_SCALE, 2 * RADIUS_M * GROUND_SCALE, 48, 48)
+    : new CircleGeometry(RADIUS_M * GROUND_SCALE, 96);
   groundGeometry.rotateX(-Math.PI / 2);
+  if (sloped) {
+    const pos = groundGeometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, at(groundY, pos.getX(i), pos.getZ(i)));
+    pos.needsUpdate = true;
+    groundGeometry.computeVertexNormals();
+  }
   const groundMaterial = new MeshStandardMaterial({
     color: rimColor,
     roughness: 1,
@@ -377,7 +391,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY }: BuildOptions
   });
   const ground = new Mesh(groundGeometry, groundMaterial);
   ground.name = "nen";
-  ground.position.y = at(groundY, 0, 0) + 0.02;
+  ground.position.y = (sloped ? 0 : at(groundY, 0, 0)) + 0.02;
   ground.renderOrder = 1;
   ground.updateMatrix();
   ground.matrixAutoUpdate = false;

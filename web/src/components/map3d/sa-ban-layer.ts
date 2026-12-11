@@ -8,7 +8,7 @@ import { Camera, DirectionalLight, HemisphereLight, Matrix4, Scene, Vector3, Web
 import type { BuiltScene } from "./build-scene";
 
 export type SaBanLayer = CustomLayerInterface & {
-  /** Thay cảnh đang hiện; `animate` false thì hiện ngay (giảm chuyển động hoặc đổi kiểu). */
+  /** Thay cảnh đang hiện; `animate` false thì hiện ngay (người dùng bật giảm chuyển động). */
   show: (input: { center: [number, number]; built: BuiltScene; animate: boolean }) => void;
   clear: () => void;
 };
@@ -50,7 +50,7 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
     render(_gl, options: CustomRenderMethodInput) {
       if (!renderer || !current) return;
       if (!current.done) current.done = current.built.reveal((performance.now() - current.start) / 1000);
-      // Mới vẽ khung đầu sau khi bay xong thì chưa cần nhanh; ma trận chiếu lấy theo khuyến nghị của MapLibre 5+.
+      // Ma trận chiếu theo khuyến nghị của MapLibre 5+ (`defaultProjectionData.mainMatrix`), nhân ma trận mô hình mét → Mercator.
       mvp.fromArray(options.defaultProjectionData.mainMatrix as unknown as number[]);
       camera.projectionMatrix.multiplyMatrices(mvp, local);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -58,8 +58,9 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
       renderer.render(scene, camera);
       if (!current.done) map?.triggerRepaint();
     },
+    // Bản đồ đổi kiểu (`setStyle`) cũng gọi onRemove: chỉ bỏ bộ vẽ, giữ cảnh để khi lớp được gắn lại thì vẽ tiếp.
+    // Giải phóng cảnh là việc của `clear()` (hook gọi khi gỡ).
     onRemove() {
-      clear();
       renderer?.dispose();
       renderer = null;
       map = null;

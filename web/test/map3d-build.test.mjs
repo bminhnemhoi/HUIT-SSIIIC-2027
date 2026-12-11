@@ -103,6 +103,26 @@ describe("buildScene", () => {
     assert.equal(built.drawCalls, built.group.children.length);
     built.dispose();
   });
+  test("nông thôn: bóng mềm nằm trên mặt ruộng, không bị ruộng che mất", () => {
+    const built = buildScene(generateScene({ kind: "nongthon", seed: 3 }), { groundY: 10, surfaceY: 11 });
+    const y = (name) => {
+      const m = new Matrix4();
+      built.group.getObjectByName(name).getMatrixAt(0, m);
+      return new Vector3().setFromMatrixPosition(m).y;
+    };
+    assert.ok(y("bong") > y("ruong"), `bóng ${y("bong")} ≤ ruộng ${y("ruong")}`);
+    built.dispose();
+  });
+  test("đĩa nền bám địa hình dốc thay vì phẳng ở độ cao tâm", () => {
+    const slope = (x) => x * 0.3;
+    const built = buildScene(generateScene({ kind: "dancu_thua", seed: 2 }), { groundY: (x) => slope(x) });
+    const ground = built.group.getObjectByName("nen");
+    const pos = ground.geometry.attributes.position;
+    let worst = 0;
+    for (let i = 0; i < pos.count; i++) worst = Math.max(worst, Math.abs(pos.getY(i) + ground.position.y - slope(pos.getX(i)) - 0.02));
+    assert.ok(worst < 1e-3, `lệch ${worst} m`);
+    built.dispose();
+  });
   test("cùng cảnh ra cùng số tam giác (xác định)", () => {
     const s = generateScene({ kind: "dothi_dong", seed: 9 });
     const a = buildScene(s);

@@ -51,36 +51,50 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const [state, setState] = useState<SaBanState>({ status: "tat" });
   const layerRef = useRef<SaBanLayer | null>(null);
   const tokenRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
     if (!map || !lib) return;
+    // Giữ chính đối tượng ref (không phải giá trị) để lúc dọn dẹp vô hiệu hóa mọi chuyến bay đang chờ.
+    const token = tokenRef;
+    const timers = timersRef;
     const layer = createSaBanLayer(lib.MercatorCoordinate);
-    // `isStyleLoaded()` còn chờ cả nguồn dữ liệu nạp xong, và sự kiện "load" có thể đã qua: cứ thử gắn ngay, chưa được
-    // (kiểu bản đồ chưa đọc xong) thì gắn lại ở lần "styledata" kế tiếp.
+    // `isStyleLoaded()` còn chờ cả nguồn dữ liệu nạp xong, và sự kiện "load" có thể đã qua: cứ thử gắn ngay. Lớp tùy
+    // biến cũng bị bỏ khi bản đồ đổi kiểu (`setStyle`), nên mỗi lần "styledata" đều gắn lại nếu thiếu; cảnh đang hiện
+    // vẫn giữ trong lớp và được vẽ lại.
     const attach = () => {
       try {
         if (!map.getLayer(SA_BAN_LAYER_ID)) map.addLayer(layer);
-        return true;
       } catch {
-        return false;
+        // Kiểu bản đồ chưa đọc xong: thử lại ở lần "styledata" kế tiếp.
       }
     };
-    const retry = () => {
-      if (attach()) map.off("styledata", retry);
-    };
-    if (!attach()) map.on("styledata", retry);
+    attach();
+    map.on("styledata", attach);
     layerRef.current = layer;
     return () => {
-      map.off("styledata", retry);
+      token.current++;
+      for (const t of timers.current) window.clearTimeout(t);
+      timers.current = [];
+      map.off("styledata", attach);
       layerRef.current = null;
-      if (map.getLayer(SA_BAN_LAYER_ID)) map.removeLayer(SA_BAN_LAYER_ID);
+      layer.clear();
+      // Bản đồ có thể đã bị gỡ trước (map.remove() xóa style): khi đó không còn gì để gỡ.
+      try {
+        if (map.getLayer(SA_BAN_LAYER_ID)) map.removeLayer(SA_BAN_LAYER_ID);
+      } catch {
+        // đã gỡ cùng bản đồ
+      }
     };
   }, [map, lib]);
 
   const render = useCallback(
     (center: [number, number], kindOverride: AreaKind | null, animate: boolean) => {
       const layer = layerRef.current;
-      if (!map || !layer) return;
+      if (!map || !layer) {
+        setState({ status: "tat" });
+        return;
+      }
       const buildings = querySource(map, sourceId, "buildings");
       const landuse = [...querySource(map, sourceId, "landuse"), ...querySource(map, sourceId, "landcover")];
       const { features, real } = sampleArea({ center, buildings, landuse });
@@ -96,7 +110,8 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
 
   const open = useCallback(
     (center: [number, number]) => {
-      if (!map) return;
+      // Lớp 3D chưa gắn (thư viện MapLibre chưa nạp xong) thì chưa mở, để bảng không treo ở "Đang bay tới điểm".
+      if (!map || !layerRef.current) return;
       const token = ++tokenRef.current;
       setState({ status: "dang_bay", center });
       const canvas = map.getCanvas();
@@ -114,12 +129,15 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         started = true;
         render(center, null, true);
       };
-      // Sau khi bay xong, đợi ô dữ liệu ở mức thu phóng mới (nhà riêng lẻ có từ z15) rồi mới lấy mẫu.
-      window.setTimeout(() => {
+      // Sau khi bay xong, đợi ô dữ liệu ở mức thu phóng mới (nhà riêng lẻ có từ z15) rồi mới lấy mẫu. Hẹn giờ được hủy
+      // khi gỡ hook, và mọi lệnh gọi bản đồ đều kiểm `token` trước, để không chạm vào bản đồ đã gỡ.
+      const later = (fn: () => void, ms: number) => timersRef.current.push(window.setTimeout(fn, ms));
+      later(() => {
+        if (token !== tokenRef.current) return;
         if (map.areTilesLoaded()) go();
         else {
           map.once("idle", go);
-          window.setTimeout(go, IDLE_TIMEOUT_MS);
+          later(go, IDLE_TIMEOUT_MS);
         }
       }, (reduced ? 0 : FLIGHT_MS) + 20);
     },
@@ -153,7 +171,11 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   useEffect(() => {
     if (state.status === "tat") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Esc dành cho ô nhập, hộp thoại hay danh sách thả xuống khác thì để chúng xử lý, không đóng sa bàn.
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='listbox'], [role='menu']")) return;
+      close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
