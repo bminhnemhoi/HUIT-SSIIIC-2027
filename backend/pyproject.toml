@@ -20,6 +20,10 @@ dependencies = [
 
 [project.optional-dependencies]
 cloud = ["anthropic>=0.60"]    # LLM đám mây cho chế độ ONLINE (tùy chọn)
+obs = [
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "opentelemetry-sdk==1.46.1",
+]
 
 [project.scripts]
 cuunan-api = "cuunan.api.main:run"
@@ -32,6 +36,8 @@ dev = [
   "ruff>=0.16",
   "pyright>=1.1.400",
   "pyyaml>=6.0",
+  "opentelemetry-sdk==1.46.1",
+  "opentelemetry-exporter-otlp-proto-http==1.46.1",
 ]
 
 [build-system]

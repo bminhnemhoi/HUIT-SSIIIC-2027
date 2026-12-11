@@ -17,7 +17,8 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from time import perf_counter
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -73,12 +74,15 @@ from cuunan.intake.models import TICKET_ALPHABET, IntakeReceipt
 from cuunan.intake.queue import IntakeItem, IntakeQueue
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
+from cuunan.obs import Tracing, set_attrs
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE, sort_key, triage
 
+if TYPE_CHECKING:
+    from opentelemetry.trace import Span
 log = logging.getLogger(__name__)
 S = IncidentState
 
@@ -258,6 +262,7 @@ class CommandCenter:
         client: LlmClient | None = None,
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
+        tracing: Tracing | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
@@ -283,6 +288,7 @@ class CommandCenter:
         self._intake_tickets = itertools.count(1)
         self._contact_key = s.load_contact_key()
         self._start_session()
+        self.tracing = tracing if tracing is not None else Tracing(s)
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -558,11 +564,40 @@ class CommandCenter:
         return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem)
 
     def _process_intake(self, item: IntakeItem) -> IngestResult:
+        # Cả ingest đồng bộ và worker của hàng đợi đều chạy qua đây sau khi cấp biên nhận.
+        with self.tracing.span("Tiếp nhận tin", root=True) as span:
+            result = self._process_intake_steps(item, span)
+            if span is not None:
+                set_attrs(
+                    span,
+                    **{
+                        "cuunan.incident_id": result.incident_id,
+                        "cuunan.state": result.state,
+                        "cuunan.priority": result.priority,
+                        "cuunan.is_new": not result.merged,
+                    },
+                )
+            return result
+
+    def _process_intake_steps(self, item: IntakeItem, span: Span | None) -> IngestResult:
         msg_id, boot, turn, idem = item.msg_id, item.boot_id, item.turn, item.idem
+        waiting_since = perf_counter() if span is not None else 0.0
         with self.store.lock:
+            lock_wait_ms = (perf_counter() - waiting_since) * 1000 if span is not None else 0.0
             if self.store.boot_id != boot:
                 raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
             graph, pending = self.intake_graph, self._intake_pending
+            if span is not None:
+                set_attrs(
+                    span,
+                    **{
+                        "cuunan.msg_id": msg_id,
+                        "cuunan.channel": self.store.messages[msg_id].channel.value,
+                        "cuunan.mode": self.settings.mode.value,
+                        "cuunan.scenario_time": self.now().isoformat(),
+                        "cuunan.lock_wait_ms": lock_wait_ms,
+                    },
+                )
         thread = f"msg:{msg_id}"
         try:
             # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
