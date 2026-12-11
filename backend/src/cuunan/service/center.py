@@ -16,6 +16,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError,
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_for
 from cuunan.domain.enums import (
     ActorKind,
@@ -1238,6 +1240,58 @@ class CommandCenter:
             "đóng sự vụ đã đề nghị cấp trên hỗ trợ",
             S.ESCALATED,
         )
+
+    # ------------------------------------------------------------------ chuyển giao (F14 US6, AC-F14-20, FR-018)
+    def _handover_table_path(self) -> Path:
+        return self.settings.data_dir / "reference" / "handover_targets.json"
+
+    def handover_card(self, incident_id: str, actor: Actor) -> dict[str, Any]:
+        """Gợi ý nơi tiếp nhận và lập thẻ chuyển giao. Chỉ đọc: không gửi, không gọi, không ghi nhật ký.
+
+        Bảng được đọc lại mỗi lần, nên sửa bảng (kể cả lần Vai A duyệt) có hiệu lực không cần khởi động lại."""
+        with self.store.lock:
+            self._require_role("incident.handover", actor, incident_id)
+            inc = self.incident(incident_id)
+            return build_card(inc, load_table(self._handover_table_path())).model_dump(mode="json")
+
+    def record_handover(self, incident_id: str, target: str, actor: Actor, note: str = "") -> dict[str, Any]:
+        """Cán bộ đã gọi nơi nhận và bấm "Đã chuyển": ghi ``HANDOVER`` (nơi nhận, người chuyển, thời điểm).
+
+        Sự vụ giữ nguyên trạng thái và tiếp tục được theo dõi tới khi đóng; hệ thống không gửi gì cho nơi nhận. Ghi
+        chú của người bị che số điện thoại trước khi vào nhật ký."""
+        with self.store.lock:
+            self._require_role("incident.handover", actor, incident_id)
+            inc = self.incident(incident_id)
+            table = load_table(self._handover_table_path())
+            chosen = table.get(target)
+            now = self.now()
+            clean_note, _ = redact_phones(strip_invisible(note).strip(), self.vault)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="HANDOVER",
+                incident_id=inc.incident_id,
+                payload={
+                    "target": chosen.target,
+                    "handed_over_by": actor.actor_id,
+                    "role": actor.role.value if actor.role else None,
+                    "table_version": table.version,
+                    "suggested": table.suggest(inc.hazards) is chosen,
+                    "note": clean_note,
+                },
+                at=now,
+            )
+            card = build_card(inc, table).model_copy(
+                update={
+                    "target": chosen.target,
+                    "target_name_vi": chosen.name_vi,
+                    "call": chosen.call,
+                    "handed_over_by": actor.actor_id,
+                    "at": now,
+                }
+            )
+            self._emit(inc)
+            return card.model_dump(mode="json")
 
     def _human_move(
         self,
