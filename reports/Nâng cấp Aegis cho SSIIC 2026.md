@@ -966,7 +966,7 @@ Các đường đi phù hợp với một sản phẩm sinh viên, theo thứ t�
 4. **Trở thành mô-đun của nhà tích hợp lớn** thay vì bán trực tiếp. Viettel đã làm hơn 40 trung tâm điều hành thông minh ([Báo Đầu tư](https://baodautu.vn/bi-quyet-xay-dung-trung-tam-do-thi-thong-minh-cua-viettel-solutions-d226187.html) [S]); Zalo là kênh cảnh báo theo thỏa thuận 2026–2028.
 5. **Đồng hành CSR với nhà mạng.** Viettel, VNPT và MobiFone đã cứu mạng, cho roaming liên mạng và tặng data trong lũ 11/2025 ([Đại biểu Nhân dân](https://daibieunhandan.vn/viettel-dong-hanh-voi-nguoi-dan-vung-thien-tai-10396776.html) [S]). Đây là giả thuyết hợp tác, chưa có cam kết.
 
-**Không viện dẫn Hội Chữ thập đỏ.** Không tìm thấy nguồn nào về hệ thống thông tin hay vai trò điều phối yêu cầu cứu nạn của Hội Chữ thập đỏ, nên hồ sơ không nêu đơn vị này như khách hàng hay nhà tài trợ đã xác định.
+**Hội Chữ thập đỏ chỉ là đối tượng có thể hợp tác, chưa có thỏa thuận.** Không tìm thấy nguồn nào về hệ thống thông tin hay vai trò điều phối yêu cầu cứu nạn của Hội Chữ thập đỏ, nên hồ sơ không nêu đơn vị này như khách hàng, nhà tài trợ hay đối tác đã xác định. Hồ sơ chỉ đề xuất mời Hội làm cố vấn hoặc đối tác thí điểm, chưa liên hệ.
 
 **Quy mô thị trường nên trình bày bằng số đếm, không bằng tiền.**
 

@@ -95,7 +95,7 @@ AI làm phần đọc, gộp, đối chứng và tính toán. Con người phân
 **Đề nghị.** Đội đề nghị năm việc:
 
 1. Hai ban chỉ huy cấp xã đồng ý diễn tập trên bàn và chạy chế độ bóng.
-2. Cố vấn chuyên môn từ lực lượng PTDS, Hội Chữ thập đỏ và ngành khí tượng thủy văn.
+2. Cố vấn chuyên môn từ lực lượng PTDS, Hội Chữ thập đỏ và ngành khí tượng thủy văn. Đây là đề xuất mời. Chưa liên hệ, chưa có thỏa thuận.
 3. Thỏa thuận truy cập dữ liệu nguy cơ (VNDMS, trạm mưa, bản tin thủy văn).
 4. Kinh phí thí điểm qua nhiệm vụ khoa học công nghệ cấp tỉnh hoặc cơ chế thử nghiệm có kiểm soát (sandbox). Phần hạ tầng và AI ước 80–140 triệu đồng một năm cho một tỉnh, chưa gồm nhân sự.
 5. Hội đồng giám khảo đánh giá sản phẩm bằng số đo, không bằng lời hứa.
@@ -227,7 +227,7 @@ Thị trường nên đo bằng số đơn vị trước, vì không có điểm
 | Ban Chỉ huy PTDS cấp xã (đầu cầu) | 3.321 xã; riêng TP.HCM 168 phường, xã, đặc khu [[6]](https://vneconomy.vn/sau-sap-xep-ca-nuoc-co-3-321-don-vi-hanh-chinh-cap-xa-giam-gan-67-don-vi.htm)[[45]](https://www.vietnamplus.vn/tp-ho-chi-minh-du-kien-chi-gan-664-ty-dong-cho-phong-chong-thien-tai-post1117180.vnp) | Bàn trực xã | Ngân sách tỉnh (gói tỉnh) hoặc xã | Hàng đợi đã gộp, đã kiểm chứng; báo cáo nhanh | Thí điểm 2027 |
 | Ban Chỉ huy PTDS cấp tỉnh, bàn 112 tại Bộ CHQS tỉnh | 34 tỉnh, thành | Trung tâm điều hành tỉnh | Ngân sách tỉnh, nhiệm vụ KH&CN | Bức tranh tác chiến chung liên xã; leo thang; điều phối nguồn lực liên xã | Vận hành có giám sát 2027 |
 | Trung tâm 113 hợp nhất (Công an tỉnh) | 34 trung tâm cấp tỉnh từ 2027 [S] | Điều phối viên 113 | Dự án đầu tư của Bộ Công an hoặc tỉnh | Tiền xử lý tin đa kênh; tràn cuộc gọi; xuất có cấu trúc | 2028 |
-| Hội Chữ thập đỏ Việt Nam | Trung ương và các tỉnh hội | Đội ứng phó các cấp, cứu trợ | Ngân sách hội, tài trợ quốc tế | Năm 2025 hội triển khai hoạt động quản lý thảm họa trị giá hơn 1.234 tỷ đồng, hỗ trợ hơn 513.000 người; năm 2026 hội chuyển trọng tâm sang hành động sớm, chuyển đổi số và đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Đối tác thí điểm [Giả định] |
+| Hội Chữ thập đỏ Việt Nam | Trung ương và các tỉnh hội | Đội ứng phó các cấp, cứu trợ | Ngân sách hội, tài trợ quốc tế | Năm 2025 hội triển khai hoạt động quản lý thảm họa trị giá hơn 1.234 tỷ đồng, hỗ trợ hơn 513.000 người; năm 2026 hội chuyển trọng tâm sang hành động sớm, chuyển đổi số và đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) | Đối tác thí điểm có thể mời [Giả định]. Chưa liên hệ, chưa có thỏa thuận |
 | Nhà mạng (CSR, kênh) | Viettel, VNPT, MobiFone | — | Ngân sách trách nhiệm xã hội | Viettel đã dùng 5 drone thực hiện 300 chuyến, chở gần 3 tấn hàng ở Khánh Hòa và dùng điện thoại vệ tinh trong lũ 11/2025 [[47]](https://voh.com.vn/xa-hoi/viettel-bay-drone-cuu-tro-nha-mang-tang-data-giu-lien-lac-cho-ba-con-vung-lu-638654.html) | Hợp tác kênh [Giả định] |
 | Mạng lưới tình nguyện | Hơn 10 đội SOS tự lập; đội Đồng Xuân 18 thành viên, 4 ca nô [[48]](https://baovanhoa.vn/doi-song/dua-cong-nghe-drone-vao-cuu-ho-179986.html)[[49]](https://tuoitre.vn/chuyen-chua-biet-ve-doi-cuu-ho-khan-cap-tu-lap-nghe-co-nguoi-gap-nan-la-phi-di-cuu-100260923162302431.htm) | Đội hiện trường | Không trả tiền (gói Cộng đồng miễn phí) | Thẻ nhiệm vụ thay bài đăng Facebook | Từ Giai đoạn 2 |
 | Nhà tích hợp IOC | Viettel đã làm hơn 40 trung tâm điều hành thông minh [S] [[50]](https://baodautu.vn/bi-quyet-xay-dung-trung-tam-do-thi-thong-minh-cua-viettel-solutions-d226187.html) | — | Hợp đồng tích hợp | Mô-đun xử lý yêu cầu cứu nạn có cấu trúc | 2028 |
@@ -1439,7 +1439,7 @@ Cách gộp vai theo số người: 4 người gộp C với E; 3 người gộp
 | Năng lực | Hình thức | Thời điểm | Lý do |
 |---|---|---|---|
 | Cố vấn nghiệp vụ PTDS (cán bộ ban chỉ huy xã hoặc tỉnh, lực lượng quân sự hoặc công an địa phương) | Cố vấn | GĐ2 | Quy trình thật, trọng số AHP, kịch bản diễn tập |
-| Cố vấn nhân đạo (Hội Chữ thập đỏ) | Cố vấn, đối tác | GĐ2–3 | Tách cứu trợ khỏi cứu nạn; đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) |
+| Cố vấn nhân đạo (Hội Chữ thập đỏ) | Cố vấn, đối tác (đề xuất mời, chưa liên hệ) | GĐ2–3 | Tách cứu trợ khỏi cứu nạn; đội ứng phó trực 24/7 [[46]](https://baoquocte.vn/nam-2026-hoi-chu-thap-do-viet-nam-chuyen-dich-manh-me-tu-ung-pho-bi-dong-sang-chu-dong-phong-ngua-truoc-thien-tai-tham-hoa-385761.html) |
 | Cố vấn khí tượng thủy văn | Cố vấn | GĐ2 | Lớp nguy cơ; đọc bản tin KTTV; thỏa thuận dữ liệu |
 | Cố vấn pháp lý dữ liệu và AI | Cố vấn, dịch vụ | Trước 1/3/2027 | Hồ sơ tự phân loại, DPIA, hợp đồng, sở hữu trí tuệ |
 | Kỹ sư GIS | Tuyển | GĐ2 | Đồ thị đường, đa giác ngập, bản sao số |
