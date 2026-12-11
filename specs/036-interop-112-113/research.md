@@ -143,8 +143,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `interop.*` dưới đây, không có thao tác nội bộ nào (câu hỏi Q4).
   - Phạm vi: `incident.read`, `sitrep.read`, `cap.read`, `referral.write`, `handoff.status.write`, `calls.read_own`, `mcp.tools` (GĐ4).
   - Vùng: danh sách mã xã mới hoặc mã tỉnh; sự vụ, báo cáo, ca chuyển về ngoài vùng thì từ chối với `OUT_OF_AREA`.
-  - Thao tác cho người trong bảng quyền: `interop.partner.manage` (`quan_tri`), `interop.partner.activate` (`chi_huy`, khác người nhập hồ sơ hay người thêm khóa đối tác),
-    `interop.partner.revoke` (`quan_tri`, `chi_huy`), `interop.key.manage` (`quan_tri`), `interop.key.activate` (`chi_huy`),
+  - Thao tác cho người trong bảng quyền: `interop.partner.manage` (`quan_tri`), `interop.partner.activate` (`chi_huy`, hay `chi_huy_tinh` khi máy chủ ở tỉnh; khác người nhập hồ sơ hay người thêm khóa đối tác),
+    `interop.partner.revoke` (`quan_tri`, `chi_huy`), `interop.key.manage` (`quan_tri`), `interop.key.activate` (`chi_huy`, hay `chi_huy_tinh` khi máy chủ ở tỉnh),
     `interop.send.propose` (`truc_xa`, `chi_huy`, `chi_huy_tinh`), `interop.send.approve` (`chi_huy`, `chi_huy_tinh`),
     `interop.volunteer.import` (`truc_xa`, `quan_tri`), `interop.volunteer.source` (`quan_tri`), `interop.calls.read` (`quan_tri`, `chi_huy`).
 - **Lý do**: AC-F36-03, AC-F36-16, AC-F36-29; tác nhân đối tác không bao giờ được duyệt, đổi mức hay đổi trạng thái (AG4, AG5).
@@ -158,7 +158,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
     `fields=` có trường ngoài danh sách thì 403 `FIELD_NOT_ALLOWED`.
   - Bản CAP mang tọa độ từng sự vụ cỡ 1 m và không chiếu lại được sau khi ký: chỉ gửi cho hồ sơ `chinh_xac` có vùng chứa mọi `area` của bản tin
     (POL-019 dòng 6, 7); `cap/latest` chỉ trả bản có mọi `area` trong vùng của đối tác.
-  - Vị trí làm tròn theo hồ sơ: `chinh_xac`, `luoi_100m` (lưới 0,001°), `tam_xa` (tâm xã của F08). Mặc định `luoi_100m` `[Mục tiêu]`.
+  - Vị trí làm tròn theo hồ sơ và theo chiều: `chinh_xac`, `luoi_100m` (lưới 0,001°), `tam_xa` (tâm xã của F08). Chiều kéo (`location_precision_pull`) mặc định `luoi_100m` `[Mục tiêu]`. Chiều thẻ chuyển giao (`location_precision_handoff`) mặc định `chinh_xac` khi thỏa thuận có cơ sở `khan_cap_tinh_mang_suc_khoe`, vì thẻ "nhà sập có người kẹt" làm tròn 100 m thì mất đúng giá trị của thẻ; vị trí chính xác trong thẻ chỉ đi sau người duyệt từng thẻ.
   - Bộ quét SC-002: chạy S1, gọi mọi điểm với từng hồ sơ mẫu, khẳng định không khóa nào ngoài danh sách và không giá trị nào dáng số điện
     thoại, thư điện tử, họ tên theo bộ nhận dạng của `backend/src/cuunan/nlp/` (cùng bộ F33 dùng cho bản tổng quan).
   - `cuunan-interop agreement-template` sinh bảng trường của `docs/lien-thong/mau-thoa-thuan.md` từ danh mục; kiểm thử so tệp đã commit với
@@ -210,14 +210,14 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - `ProposedAction.action` thêm `GUI_DOI_TAC` (F01, câu hỏi Q2). Payload: `partner_id`, `profile_version`, `direction` (`day` hoặc `keo`),
     `content_kind` (`handoff`, `cap`, `sitrep`, `package`, `overview`, `incident_view`, `mcp_tool`), `field_names`, `includes_contact`,
     `approval_id`, `doc_status` (`Actual`, `Exercise`) do bên gọi đặt. Các khóa `profile_status`, `agreement_valid`, `allowed_field_names`,
-    `free_text_field_names`, `allow_contact`, `accepts`, `incident_in_area`, `approver_role`, `adapter_kind` (`real`, `simulator`),
+    `free_text_field_names`, `allow_contact`, `accepts`, `incident_in_area`, `approver_role`, `sensitive_field_names`, `sensitive_ack`, `adapter_kind` (`real`, `simulator`),
     `run_mode`, `key_label` do bộ nạp ngữ cảnh đặt từ kho và ghi đè giá trị bên gọi tự khai (F18 FR-016); `approver_role` lấy từ bản duyệt
     `approval_id`, người duyệt là `Actor` đã xác thực của F26.
   - Luật POL-019 (sổ cấp mã ngày 10/12 của F18; câu hỏi Q3), viết kiểu danh sách cho phép, thứ tự kiểm ở contracts/partner-adapters.md mục 6:
     `CHAN` khi `direction == "day"` và `actor_kind != human`, hay `direction == "keo"` và `actor_kind != partner`; `CHAN` khi hồ sơ
     không hiệu lực, thỏa thuận hết hạn, `content_kind` ngoài `accepts`, sự vụ ngoài vùng; `CHAN` khi có trường ngoài danh sách hay có số
     liên lạc mà thỏa thuận không cho; `CHAN` khi `doc_status = Actual` mà bộ nối là giả lập, chạy ở phòng diễn tập hay khóa không phải
-    `that`; `HOI_NGUOI` khi chiều đẩy chưa có bản duyệt của `chi_huy` hay `chi_huy_tinh` trong kho; `CHO_PHEP` còn lại. Chiều kéo: tác
+    `that`; `HOI_NGUOI` khi chiều đẩy chưa có bản duyệt của `chi_huy` hay `chi_huy_tinh` trong kho, hay có trường nhạy cảm (`vulnerable`, `message_text_redacted`) mà người duyệt chưa đánh dấu cho thẻ đó; `CHO_PHEP` còn lại. Chiều kéo: tác
     nhân `partner` có hồ sơ hiệu lực và phạm vi thì `CHO_PHEP`. Nâng `POLICY_VERSION` khi thêm luật (F18 FR-019).
   - POL-006 vẫn áp cho nội dung báo cáo (`XUAT_BAO_CAO`, `audience = ben_ngoai`) trước khi đóng gói.
 - **Lý do**: AG3; mọi bản gửi và mọi lời đọc đều qua một luật thuần, chạy dưới 1 mili giây.
@@ -287,8 +287,8 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - Dòng thiếu cả nội dung lẫn vị trí: từ chối với lý do. Báo cáo nhập: số dòng nhận, trùng, từ chối và lý do; nhật ký
     `INTEROP:VOLUNTEER_IMPORTED` với băm tệp. Tệp gốc không lưu.
   - `received_at` của tin luôn là giờ máy chủ lúc nhận (theo F05, hàng chờ lấy việc theo `(process_rank, received_at)`); giờ trong tệp vào
-    `source_time`. Dòng nhập hàng loạt có `process_rank = 2` (việc nhờ F05) nên tin trực tiếp luôn được xử lý trước dòng nhập; dòng bản đồ có
-    thể chỉ dùng bộ trích xuất quy tắc, không gọi mô hình. Lọc trước theo `OperatingArea`: dòng ngoài địa bàn bị từ chối `ngoai_dia_ban`
+    `source_time`. Dòng nhập hàng loạt có `process_rank = 2` (việc nhờ F05) nên tin trực tiếp luôn được xử lý trước dòng nhập; dòng bản đồ chỉ
+    dùng bộ trích xuất quy tắc hay mô hình cục bộ, không tới mô hình đám mây (POL-003, việc nhờ F18; nguồn bản đồ không có thỏa thuận chia sẻ nên không có ngoại lệ). Lọc trước theo `OperatingArea`: dòng ngoài địa bàn bị từ chối `ngoai_dia_ban`
     và tính vào báo cáo nhập, không vào hàng "Cần người xem".
   - Đưa vào hàng theo đợt 50 dòng mỗi 10 giây `[Mục tiêu]` (1.000 dòng trong khoảng 3,3 phút theo nhịp đưa vào, chưa tính thời gian trích xuất;
     SC-006 cho 5 phút), để tại mọi lúc chỉ có một đợt nhỏ đứng trước tin trực tiếp của người dân. Cơ chế bảo đảm AC-F36-35 là
@@ -310,7 +310,7 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
   - `POST /interop/v1/referrals` (phạm vi `referral.write`): `partner_ref` (khóa chống trùng), `commune_code`, `text`, `location` (tọa độ hoặc
     địa chỉ, tùy chọn), `caller_phone` (tùy chọn), `partner_received_at`. Trường `priority`, `state`, `team_id` hay khóa lạ thì 422 `FIELD_FORBIDDEN`
     (mô hình cấm trường lạ).
-  - Đi vào `accept()` của F05 với kênh `doi_tac` (F01 thêm giá trị), nhãn nguồn là tên đối tác; số được che như mọi kênh; trả `ticket_code`
+  - Đi vào `accept()` của F05 với kênh `doi_tac` (F01 thêm giá trị), nhãn nguồn là tên đối tác; số được che như mọi kênh; chỉ trích xuất bằng quy tắc hay mô hình cục bộ, trừ khi thỏa thuận có `allow_cloud_extraction` (POL-003, việc nhờ F18; họ tên, địa chỉ do cơ quan khác chuyển tới không được lọt tới mô hình đám mây chỉ vì POL-003 hiện chỉ che số điện thoại và email); trả `ticket_code`
     của biên nhận F05 để đối tác tra trạng thái. Ngoài vùng: 403 `OUT_OF_AREA`. Ghi `INTEROP:REFERRAL_RECEIVED`.
   - Xã có nút biên (F34): máy chủ nhận và chuyển theo đường đồng bộ của F34.
 - **Lý do**: AC-F36-36, AC-F36-37; tích hợp hai chiều mà không để đối tác đặt mức hay trạng thái (AG4, AG5).
@@ -373,3 +373,4 @@ F26 (PR #11), F02 (PR #18), F05 (PR #23), F10 (PR #20), F33 (PR #37), F34 (PR #3
 | Q8 | Mẫu thỏa thuận chia sẻ dữ liệu: duyệt pháp lý; cơ sở pháp lý cho số liên lạc theo Luật Bảo vệ dữ liệu cá nhân 91/2025 | Vai A, tư vấn pháp lý | Mẫu ghi "chưa duyệt pháp lý" (T110); hồ sơ mô phỏng không cho số liên lạc |
 | Q9 | Chứng thư số cho đơn vị vận hành: tổ chức chứng thực, thuật toán, khóa trên thiết bị hay tệp (ký ở máy chỉ huy bằng công cụ của tổ chức cấp chứng thư rồi tải bản đã ký lên, hay dùng HSM đặt ở máy chủ), dịch vụ dấu thời gian | Vai A (cùng Q6 của tổng thể) | Khóa tự cấp nhãn `thi_diem`; bản tin luôn diễn tập (T032) |
 | Q10 | Nguồn bản đồ tình nguyện cụ thể và điều khoản sử dụng | Vai A | Chỉ nguồn tổng hợp của kịch bản S1 (T123) |
+| Q11 | Kết nối trực tiếp hay qua nền tảng tích hợp, chia sẻ dữ liệu cấp tỉnh (LGSP) và cấp quốc gia (NDXP) của tỉnh; VNDMS có nhận EDXL-SitRep không | Vai A (hỏi đơn vị vận hành LGSP của tỉnh và đơn vị vận hành VNDMS, T146) | Giả định mặc định: bộ nối qua LGSP chỉ là một bộ nối khác, `handoff/v1` không đổi (như bộ chuyển đổi của 113, R-01). VNDMS nhận EDXL-SitRep là giả định chưa kiểm chứng; đóng gói và gửi cho VNDMS chỉ chạy với bản giả lập |

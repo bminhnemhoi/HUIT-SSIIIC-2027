@@ -10,7 +10,7 @@
 **Mô-đun**: M6 (Liên thông và tiêu chuẩn)
 **Giai đoạn**: GĐ2+
 **Cỡ**: L
-**Vai phụ trách**: Vai B (giao diện lập trình cho đối tác, xác thực máy với máy, phạm vi, giới hạn tốc độ, sổ lời gọi, ký số, đóng gói, hộp thư đi liên thông, bộ nối từng đối tác, luật gửi đối tác); phối hợp Vai A (mẫu thỏa thuận chia sẻ dữ liệu, cơ sở pháp lý, đầu mối với 112, 113, VNDMS, trung tâm điều hành tỉnh, điều khoản nguồn bản đồ tình nguyện), Vai D (nút gửi điện tử trên thẻ chuyển giao, màn đối tác liên thông, nhãn "mô phỏng"), Vai E (bản giả lập từng đối tác, bộ kiểm thử hợp đồng, tệp bản đồ tình nguyện tổng hợp), Vai C (dòng bản đồ tình nguyện là nguồn gián tiếp trong điểm tin cậy, gộp trùng)
+**Vai phụ trách**: Vai B (giao diện lập trình cho đối tác, xác thực máy với máy, phạm vi, giới hạn tốc độ, sổ lời gọi, ký số, đóng gói, hộp thư đi liên thông, bộ nối từng đối tác, luật gửi đối tác); phối hợp Vai A (mẫu thỏa thuận chia sẻ dữ liệu, cơ sở pháp lý, đầu mối với 112, 113, VNDMS, trung tâm điều hành tỉnh, điều khoản nguồn bản đồ tình nguyện, đưa luồng chia sẻ cho đối tác vào DPIA của F28, hồ sơ đề xuất cấp độ an toàn hệ thống thông tin, hỏi về LGSP/NDXP), Vai D (nút gửi điện tử trên thẻ chuyển giao, màn đối tác liên thông, nhãn "mô phỏng"), Vai E (bản giả lập từng đối tác, bộ kiểm thử hợp đồng, tệp bản đồ tình nguyện tổng hợp), Vai C (dòng bản đồ tình nguyện là nguồn gián tiếp trong điểm tin cậy, gộp trùng)
 **Nhánh spec**: `spec/F36-interop-112-113`
 **Thư mục**: `specs/036-interop-112-113/`
 **Ngày tạo**: 2026-12-10
@@ -53,7 +53,7 @@ tác. F36 không thêm trạng thái sự vụ, không đổi cách xếp mức 
 - H: Thẻ gửi đi có dữ liệu cá nhân không? → Đ: Chỉ các trường có trong thỏa thuận với đối tác đó. Mặc định không có tin gốc và số liên lạc.
   Số liên lạc chỉ đi khi thỏa thuận cho phép, có cơ sở pháp lý "bảo vệ tính mạng, sức khỏe" và người duyệt đánh dấu cho từng thẻ; số lấy
   từ kho dữ liệu cá nhân lúc gửi, bản lưu của thẻ và nhật ký chỉ ghi "có gửi số liên lạc". Mọi đối tác là cơ quan trong nước; không dữ liệu
-  nào đi ra nước ngoài.
+  nào đi ra nước ngoài, và thỏa thuận có điều khoản đối tác không chuyển tiếp ra nước ngoài, không đưa vào dịch vụ AI đặt ở nước ngoài.
 - H: Đối tác xác thực thế nào? → Đ: Mỗi đối tác có cặp khóa riêng và đăng ký khóa công khai với hệ thống. Mỗi lần lấy mã truy cập, đối tác
   ký một lời khẳng định ngắn hạn, dùng một lần. Mã truy cập sống ngắn, chỉ mang phạm vi được cấp và gắn với khóa của bên gọi, nên mã bị lộ
   không dùng được ở máy khác. Không có mật khẩu dùng chung, không có khóa bí mật của đối tác nằm ở phía hệ thống.
@@ -259,11 +259,11 @@ một kỹ sư tự đặt. Luật bảo vệ dữ liệu cá nhân đòi mục 
 **Kịch bản chấp nhận (Acceptance Scenarios)**:
 
 1. **AC-F36-29** — **Given** quản trị nhập hồ sơ đối tác, **When** lưu, **Then** hồ sơ phải có loại đối tác, vùng, phạm vi, danh sách trường,
-   mục đích, cơ sở pháp lý, thời hạn lưu, hiệu lực từ và đến, đầu mối, mã băm của bản thỏa thuận đã ký; thiếu mục nào thì không lưu được;
+   mục đích, cơ sở pháp lý, thời hạn lưu, điều khoản không chuyển tiếp ra nước ngoài và không đưa vào dịch vụ AI đặt ở nước ngoài, hiệu lực từ và đến, đầu mối, mã băm của bản thỏa thuận đã ký; thiếu mục nào thì không lưu được;
    hồ sơ mới ở trạng thái chờ kích hoạt và chưa gọi được gì.
-2. **AC-F36-30** — **Given** hồ sơ chờ kích hoạt, **When** kích hoạt, **Then** chỉ người thứ hai có vai chỉ huy, khác người đã nhập, kích hoạt
+2. **AC-F36-30** — **Given** hồ sơ chờ kích hoạt, **When** kích hoạt, **Then** chỉ người thứ hai có vai chỉ huy của cấp đặt máy chủ (`chi_huy_tinh` khi máy chủ ở tỉnh), khác người đã nhập, kích hoạt
    được; mọi lần đổi phạm vi, trường, vùng hay hiệu lực tạo phiên bản mới cần kích hoạt lại; thu hẹp phạm vi hay trường có hiệu lực ngay,
-   mở rộng chỉ có hiệu lực sau kích hoạt. Thêm khóa đối tác, đổi `delivery_url` hay `adapter`, bật `allow_contact` và đổi `location_precision`
+   mở rộng chỉ có hiệu lực sau kích hoạt. Thêm khóa đối tác, đổi `delivery_url` hay `adapter`, bật `allow_contact` và đổi `location_precision_pull` hay `location_precision_handoff`
    sang mức chính xác hơn đều là mở rộng: cần người thứ hai có vai chỉ huy kích hoạt lại, và khóa mới chưa dùng được trước đó.
 3. **AC-F36-31** — **Given** mẫu thỏa thuận chia sẻ dữ liệu, **When** sinh tài liệu, **Then** mẫu có các mục bắt buộc của hồ sơ, và danh sách
    trường trong mẫu sinh từ cùng danh mục trường mà mã dùng để lọc, nên mẫu và mã không lệch nhau.
@@ -411,7 +411,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 - **FR-018** [GĐ2+]: Bộ nối thật CHỈ ĐƯỢC chạy khi có thỏa thuận hiệu lực, ở bản vận hành và có khóa ký thật (AC-F36-28).
 - **FR-019** [GĐ2+]: Hồ sơ đối tác PHẢI có đủ các mục của thỏa thuận, chỉ có hiệu lực khi người thứ hai có vai chỉ huy kích hoạt, và mọi thay
   đổi tạo phiên bản mới; thu hẹp có hiệu lực ngay; khóa đối tác mới và mọi thay đổi mở rộng (đổi `delivery_url`, `adapter`, `allow_contact`,
-  `location_precision` chính xác hơn) cần người thứ hai kích hoạt (AC-F36-29, AC-F36-30).
+  `location_precision_pull`, `location_precision_handoff` chính xác hơn) cần người thứ hai kích hoạt (AC-F36-29, AC-F36-30).
 - **FR-020** [GĐ2+]: Mẫu thỏa thuận chia sẻ dữ liệu PHẢI có danh sách trường sinh từ cùng danh mục trường mà mã dùng để lọc (AC-F36-31).
 - **FR-021** [GĐ2+]: Mỗi dòng của tệp bản đồ tình nguyện PHẢI thành một tin gốc nguồn "bản đồ tình nguyện" qua cổng tiếp nhận, có chống trùng
   khi nhập lại, từ chối dòng thiếu cả nội dung lẫn vị trí, và chỉ nhập từ nguồn đã ghi điều khoản sử dụng (AC-F36-05, AC-F36-32, AC-F36-33).
@@ -428,7 +428,7 @@ gọi; tìm văn bản tự do của người dân trong kết quả.
 
 - **Hồ sơ đối tác (`PartnerProfile`) (mới)**: mã đối tác, loại (112, 113, VNDMS, trung tâm điều hành tỉnh), vùng, phạm vi, danh sách trường,
   mức làm tròn vị trí, giới hạn tốc độ, phiên bản, trạng thái (chờ kích hoạt, hiệu lực, tạm dừng, thu hồi), người nhập, người kích hoạt.
-- **Thỏa thuận chia sẻ dữ liệu (`DataSharingAgreement`) (mới)**: mục đích, cơ sở pháp lý, danh sách trường, thời hạn lưu, an ninh, trách nhiệm,
+- **Thỏa thuận chia sẻ dữ liệu (`DataSharingAgreement`) (mới)**: mục đích, cơ sở pháp lý, danh sách trường, thời hạn lưu, điều khoản không chuyển ra nước ngoài, an ninh, trách nhiệm,
   hiệu lực, đầu mối hai bên, mã băm của bản đã ký.
 - **Khóa của đối tác (`PartnerKey`) (mới)**: mã khóa, khóa công khai, thuật toán, hiệu lực, trạng thái (hiệu lực, thu hồi).
 - **Mã truy cập (`AccessGrant`) (mới)**: đối tác, mã khóa, phạm vi, phiên bản hồ sơ, giờ cấp, giờ hết hạn, dấu của khóa bên gọi.
@@ -470,14 +470,14 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 | AG3 | Mọi bản gửi ra (thẻ, CAP, gói phân phối) là đề xuất qua luật chính sách và chỉ đi sau người duyệt; đối tác đọc dữ liệu qua thỏa thuận đã được người thứ hai kích hoạt và qua luật ở mỗi lời gọi; gửi có khóa chống trùng | AC-F36-04, AC-F36-21, AC-F36-25, AC-F36-30 |
 | AG4 | Ca chuyển về và dòng bản đồ đi qua sàn P1 như mọi tin; mức nguồn và trạng thái đối tác không hạ hay đổi mức | AC-F36-24, AC-F36-34, AC-F36-37 |
 | AG5 | Không gọi thẳng bước nào: tin ngoài vào qua cổng tiếp nhận và máy trạng thái; trạng thái đối tác không đổi trạng thái sự vụ | AC-F36-24, AC-F36-36 |
-| AG6 | Chỉ trường thỏa thuận; số liên lạc chỉ khi thỏa thuận và người duyệt cho phép, không nằm trong bản lưu hay nhật ký; mọi đối tác trong nước; tệp bản đồ gốc không lưu | AC-F36-16, AC-F36-23, AC-F36-35, AC-F36-39 |
+| AG6 | Chỉ trường thỏa thuận; số liên lạc chỉ khi thỏa thuận và người duyệt cho phép, không nằm trong bản lưu hay nhật ký; mọi đối tác trong nước, không chuyển tiếp ra nước ngoài; tin ngoài vào chỉ trích xuất bằng quy tắc hay mô hình cục bộ trừ khi thỏa thuận cho phép; tệp bản đồ gốc không lưu | AC-F36-16, AC-F36-23, AC-F36-35, AC-F36-39 |
 | AG7 | Ký số, kiểm chữ ký, kiểm lược đồ, xuất tệp và mọi bản giả lập chạy không cần mạng; hộp thư đi giữ việc gửi khi mất mạng | AC-F36-10, AC-F36-14, AC-F36-26 |
 | AG8 | Mọi dữ liệu từ bản giả lập ghi "mô phỏng"; khóa thí điểm luôn kèm trạng thái diễn tập; bộ kiểm thử bản thật ghi "bỏ qua" chứ không ghi "đạt" khi chưa có kết nối; EDXL ghi đúng là đặc tả ủy ban | AC-F36-06, AC-F36-10, AC-F36-26, AC-F36-27 |
 
 ## Vai trò của LLM
 
-- **LLM làm gì**: không có việc mới. Tin bản đồ tình nguyện và ca đối tác chuyển về đi qua trích xuất của F06, F07 như mọi tin (quy tắc hoặc mô
-  hình, có nhãn nguồn).
+- **LLM làm gì**: không có việc mới. Tin bản đồ tình nguyện và ca đối tác chuyển về đi qua trích xuất của F06, F07 như mọi tin, nhưng chỉ bằng quy tắc
+  hoặc mô hình cục bộ (có nhãn nguồn), trừ khi thỏa thuận với đối tác cho phép mô hình đám mây; luật chặn ở POL-003 (việc nhờ F18).
 - **LLM KHÔNG làm gì**: không ký, không đóng gói, không chọn trường gửi, không quyết định gửi, không trả lời đối tác, không đặt mức tin cậy của
   nguồn, không chạy sau máy chủ công cụ cho tác tử của đối tác.
 - **Khi LLM lỗi hoặc chậm**: không ảnh hưởng F36; tin ngoài vào dùng quy tắc của F07 như mọi tin.
@@ -486,7 +486,7 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 
 | Hành động | Ai đề xuất | Ai phê duyệt | Luật chính sách | Ghi nhật ký |
 |---|---|---|---|---|
-| Nhập hồ sơ đối tác, thỏa thuận, khóa của đối tác | `quan_tri` | `chi_huy` khác người nhập (kích hoạt) | — | `INTEROP:PARTNER_REGISTERED`, `INTEROP:PARTNER_ACTIVATED` |
+| Nhập hồ sơ đối tác, thỏa thuận, khóa của đối tác | `quan_tri` | vai chỉ huy của cấp đặt máy chủ (`chi_huy_tinh` khi máy chủ ở tỉnh), khác người nhập (kích hoạt) | — | `INTEROP:PARTNER_REGISTERED`, `INTEROP:PARTNER_ACTIVATED` |
 | Đổi phạm vi, trường, vùng, hiệu lực | `quan_tri` | `chi_huy` khác người nhập; thu hẹp có hiệu lực ngay | — | `INTEROP:PARTNER_VERSIONED` |
 | Tạm dừng, thu hồi đối tác hay khóa của đối tác | `quan_tri` hoặc `chi_huy` | Chính người thu hồi (không chờ) | — | `INTEROP:PARTNER_SUSPENDED`, `INTEROP:PARTNER_REVOKED`, `INTEROP:PARTNER_KEY_REVOKED` |
 | Tạo, xoay, thu hồi khóa ký của đơn vị | `quan_tri` | `chi_huy` | — | `INTEROP:SIGNING_KEY_ADDED`, `INTEROP:SIGNING_KEY_REVOKED` |
@@ -509,14 +509,15 @@ việc gửi liên thông và hồ sơ đối tác có vòng đời riêng (xem 
 
 | Trường | Có phải dữ liệu cá nhân? | Lưu ở đâu | Ai được xem | Gửi ra nước ngoài? |
 |---|---|---|---|---|
-| Trường của thẻ chuyển giao (vị trí, số người, loại nguy hiểm, nhóm dễ tổn thương) | Có khi vị trí đủ chính xác để chỉ một hộ | Kho sự vụ; bản gửi cho đối tác theo thỏa thuận | Bàn trực; đối tác có thỏa thuận | Không |
+| Trường của thẻ chuyển giao (vị trí, số người, loại nguy hiểm) | Có khi vị trí đủ chính xác để chỉ một hộ; vị trí chính xác trong thẻ đi theo cơ sở pháp lý khẩn cấp (`khan_cap_tinh_mang_suc_khoe`) và người duyệt từng thẻ | Kho sự vụ; bản gửi cho đối tác theo thỏa thuận | Bàn trực; đối tác có thỏa thuận | Không |
+| Nhóm dễ tổn thương (`vulnerable`: bệnh nền, khuyết tật, thai phụ, nằm liệt) và văn bản tin đã che số (`message_text_redacted`) | Nhạy cảm (thông tin sức khỏe; văn bản đã che số vẫn có thể còn họ tên, địa chỉ, bệnh tình) | Kho sự vụ; bản gửi cho đối tác chỉ khi thỏa thuận có trường đó và người duyệt đánh dấu riêng cho thẻ đó | Bàn trực; đối tác có thỏa thuận | Không |
 | Số liên lạc trong thẻ | Có | Kho dữ liệu cá nhân; chỉ nằm trong bản gửi, không trong bản lưu hay nhật ký | Đối tác khi thỏa thuận và người duyệt cho phép | Không |
 | Sự vụ đối tác đọc qua giao diện | Theo danh sách trường; mặc định không | Không lưu thêm | Đối tác có phạm vi | Không |
 | Đầu mối của đối tác (họ tên, thư điện tử, số máy) | Có | Hồ sơ đối tác | `quan_tri`, `chi_huy` | Không |
 | Sổ lời gọi | Không (mã đối tác, điểm gọi, mã kết quả, mã băm; không nội dung) | Sổ lời gọi | `quan_tri`, `chi_huy`; đối tác xem dòng của mình | Không |
 | Dòng bản đồ tình nguyện (có thể có họ tên, số) | Có | Tin gốc đã che số; số trong kho dữ liệu cá nhân; tệp gốc không lưu | Bàn trực | Không |
 | Ca đối tác chuyển về (có thể có số người gọi) | Có | Như tin gốc của mọi kênh | Bàn trực | Không |
-| Bản CAP | Có: tọa độ từng sự vụ (cỡ 1 m), số người và mã phiếu | Kho bản tin đã ký | Chỉ gửi cho đối tác có `cap` trong `accepts`, có `location_precision = chinh_xac`, và có vùng chứa mọi `area` của bản tin | Không |
+| Bản CAP | Có: tọa độ từng sự vụ (cỡ 1 m), số người và mã phiếu | Kho bản tin đã ký | Chỉ gửi cho đối tác có `cap` trong `accepts`, có mức vị trí của chiều đó (`location_precision_handoff` khi đẩy, `location_precision_pull` khi kéo) là `chinh_xac`, và có vùng chứa mọi `area` của bản tin | Không |
 | EDXL-SitRep, gói phân phối không có CAP, bản tổng quan quốc gia | Không (F17, F33 bảo đảm) | Kho bản tin đã ký | Đối tác có thỏa thuận | Không |
 
 ## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
@@ -562,7 +563,7 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 - Nhận dữ liệu định vị người gọi hay bản ghi cuộc gọi của tổng đài: cần thỏa thuận riêng, chưa có.
 - Gửi cảnh báo công cộng tới mọi thuê bao qua nhà mạng: không thuộc sản phẩm.
 - Tác tử của các cơ quan trao đổi nhiệm vụ với nhau: phiên bản sau (GĐ5).
-- Nhận dữ liệu khí tượng thủy văn, ngập từ VNDMS: thuộc F10, F22 (câu hỏi Q4); F36 chỉ gửi báo cáo cho VNDMS.
+- Nhận dữ liệu khí tượng thủy văn, ngập từ VNDMS: thuộc F10, F22 (câu hỏi Q4); F36 chỉ gửi báo cáo cho VNDMS (việc VNDMS nhận EDXL-SitRep là giả định chưa kiểm chứng, xem mục Giả định).
 
 ## Giả định (Assumptions)
 
@@ -571,6 +572,9 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 - Đối tác dùng được xác thực bằng khóa bất đối xứng; đối tác chỉ dùng cách khác thì viết bộ nối riêng, giữ nguyên phạm vi, bộ lọc và sổ lời gọi.
 - Tỉnh dựng cổng vào để đối tác với tới máy chủ (F27); máy chủ đặt tại Việt Nam.
 - Nguồn bản đồ tình nguyện cho phép dùng dữ liệu cho cứu nạn, ghi trong hồ sơ nguồn; nguồn không cho phép thì không nhập.
+- Việc VNDMS nhận được báo cáo theo EDXL-SitRep là giả định chưa kiểm chứng; cần hỏi đơn vị vận hành VNDMS (research.md Q11). Trước đó đóng gói và gửi cho VNDMS chỉ chạy với bản giả lập.
+- Hệ thống của các cơ quan thường nối với nhau qua nền tảng tích hợp, chia sẻ dữ liệu cấp tỉnh (LGSP) và cấp quốc gia (NDXP). Giả định mặc định: bộ nối qua LGSP chỉ là một bộ nối khác, `handoff/v1` không đổi (research.md Q11).
+- Mở cổng cho hệ thống bên ngoài cần hồ sơ đề xuất cấp độ an toàn hệ thống thông tin (Nghị định 85/2016/NĐ-CP, TCVN 11930:2017; đề án ghi "cấp độ 3" ở `docs/DE-AN-SAN-PHAM.md`); lập trước khi kích hoạt đối tác thật (T145).
 - Tên sản phẩm đổi theo PR sửa hiến pháp; F36 không tự đổi.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit dace1a6)

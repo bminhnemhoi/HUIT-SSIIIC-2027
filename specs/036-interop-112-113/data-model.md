@@ -40,7 +40,8 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `scopes` | `frozenset[Scope]` | `Scope` ∈ {`incident.read`, `sitrep.read`, `cap.read`, `referral.write`, `handoff.status.write`, `calls.read_own`, `mcp.tools`} |
 | `field_names` | `frozenset[str]` | mỗi tên có trong danh mục trường (mục 6) |
 | `allow_contact` | `bool` | đúng chỉ khi `contact_phone` có trong `field_names` và thỏa thuận có cơ sở `khan_cap_tinh_mang_suc_khoe` |
-| `location_precision` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mặc định `luoi_100m` |
+| `location_precision_pull` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mức vị trí trong trả lời cho đối tác đọc (chiều kéo); mặc định `luoi_100m` |
+| `location_precision_handoff` | `Literal["chinh_xac", "luoi_100m", "tam_xa"]` | mức vị trí trong thẻ chuyển giao (chiều đẩy); mặc định `chinh_xac` khi thỏa thuận có cơ sở `khan_cap_tinh_mang_suc_khoe`, không thì `luoi_100m`; `chinh_xac` chỉ hợp lệ khi thỏa thuận có cơ sở đó (validator). Thẻ "nhà sập có người kẹt" mất giá trị nếu làm tròn 100 m |
 | `accepts` | `frozenset[Literal["handoff", "cap", "sitrep", "overview"]]` | loại nội dung đối tác nhận khi đẩy |
 | `handoff_target_codes` | `list[str]` | mã nơi nhận của `HandoffCard.chosen` (F12) mà hồ sơ này nhận; ví dụ hồ sơ `tong_dai_113` có `["CONG_AN_113"]`; không rỗng khi `accepts` có `handoff`. F12 chưa có mã cho 112, nên hồ sơ `tong_dai_112` chờ mã `TONG_DAI_112` (việc nhờ F12, mục 3). Thẻ có mã không nằm trong hồ sơ hiệu lực nào thì không có nút gửi điện tử (nút gọi vẫn hiện) |
 | `rate_limits` | `dict[Scope, int]` | lần mỗi phút; mặc định đọc 60, ghi 30 `[Mục tiêu]` |
@@ -48,8 +49,8 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `delivery_url` | `HttpUrl \| None` | địa chỉ nhận đẩy của đối tác thật; `https` bắt buộc |
 | `agreement_id` | `str` | thỏa thuận đã ký (2.2) |
 | `created_by`, `created_at` | `str`, `datetime` | `quan_tri` |
-| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | `chi_huy` khác `created_by` |
-| `narrowing` | `bool` | phiên bản này chỉ thu hẹp so với bản trước; tính tự động. Thu hẹp: bớt phạm vi, trường, vùng, loại nội dung nhận (`accepts`), rút ngắn hạn thỏa thuận, tắt `allow_contact`, hạ `location_precision` về mức thô hơn. Mọi thay đổi khác là mở rộng và cần kích hoạt lại: thêm khóa (2.3), đổi `delivery_url` hay `adapter`, bật `allow_contact`, đổi `location_precision` sang mức chính xác hơn, thêm phạm vi, trường, vùng hay loại nhận |
+| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | vai chỉ huy của cấp đặt máy chủ (`chi_huy`; `chi_huy_tinh` khi máy chủ ở tỉnh), khác `created_by` |
+| `narrowing` | `bool` | phiên bản này chỉ thu hẹp so với bản trước; tính tự động. Thu hẹp: bớt phạm vi, trường, vùng, loại nội dung nhận (`accepts`), rút ngắn hạn thỏa thuận, tắt `allow_contact`, hạ `location_precision_pull` hay `location_precision_handoff` về mức thô hơn. Mọi thay đổi khác là mở rộng và cần kích hoạt lại: thêm khóa (2.3), đổi `delivery_url` hay `adapter`, bật `allow_contact`, đổi `location_precision_pull` hay `location_precision_handoff` sang mức chính xác hơn, thêm phạm vi, trường, vùng hay loại nhận |
 
 ### 2.2 `DataSharingAgreement`
 
@@ -61,6 +62,8 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `legal_basis` | `list[Literal["khan_cap_tinh_mang_suc_khoe", "nhiem_vu_co_quan_nha_nuoc", "khong_co_du_lieu_ca_nhan"]]` | ít nhất một; câu chữ chờ duyệt pháp lý (research.md Q8) |
 | `field_names` | `frozenset[str]` | trùng hoặc rộng hơn `PartnerProfile.field_names` của mọi phiên bản dùng thỏa thuận này |
 | `retention_days` | `int` | 1–3.650 |
+| `no_foreign_transfer` | `Literal[True]` | điều khoản bắt buộc: đối tác không chuyển tiếp dữ liệu ra nước ngoài và không đưa vào dịch vụ AI đặt ở nước ngoài (ví dụ tác tử AI của đối tác ở US9); mẫu thỏa thuận có điều khoản này; thiếu thì không lưu |
+| `allow_cloud_extraction` | `bool` | mặc định `false`; `true` chỉ khi thỏa thuận ghi rõ cho phép trích xuất ca đối tác chuyển về bằng mô hình đám mây (mục 3, dòng POL-003); mô hình đám mây vẫn qua POL-003 và luật vùng của F18 |
 | `security_measures`, `responsibilities` | `str` | không rỗng |
 | `effective_from`, `effective_to` | `date` | `effective_to` > `effective_from` |
 | `contacts` | `list[ContactPoint]` | vai, họ tên, thư điện tử, số máy của đầu mối hai bên (dữ liệu cá nhân của cán bộ; chỉ `quan_tri`, `chi_huy` xem) |
@@ -79,7 +82,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `not_before`, `not_after` | `datetime` | tối đa 2 năm `[Mục tiêu]` |
 | `status` | `Literal["cho_kich_hoat", "hieu_luc", "thu_hoi"]` | khóa mới ở `cho_kich_hoat`, chưa dùng được (mục 5.5) |
 | `created_by`, `created_at` | `str`, `datetime` | `quan_tri` thêm khóa |
-| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | `chi_huy` khác `created_by`; ghi `INTEROP:PARTNER_KEY_ACTIVATED` |
+| `activated_by`, `activated_at` | `str \| None`, `datetime \| None` | vai chỉ huy của cấp đặt máy chủ, khác `created_by`; ghi `INTEROP:PARTNER_KEY_ACTIVATED` |
 | `revoked_at`, `revoked_by` | `datetime \| None`, `str \| None` | |
 
 ### 2.4 `AccessGrant` (nội dung mã truy cập, RFC 9068)
@@ -125,7 +128,7 @@ Mọi model dùng Pydantic `extra="forbid"`, `strict=True`. Thời điểm có m
 | `not_before`, `not_after` | `datetime` | đọc từ chứng thư |
 | `status` | `Literal["cho_kich_hoat", "hieu_luc", "het_han", "thu_hoi"]` | đúng một khóa `hieu_luc` mỗi đơn vị tại một lúc |
 | `revoked_at` | `datetime \| None` | |
-| `added_by`, `activated_by` | `str`, `str \| None` | `quan_tri`, rồi `chi_huy` |
+| `added_by`, `activated_by` | `str`, `str \| None` | `quan_tri`, rồi vai chỉ huy của cấp đặt máy chủ |
 
 Khóa riêng không nằm trong model: nằm ở tệp `CUUNAN_INTEROP_SIGNING_KEY_FILE` hay trên thiết bị (research.md R-03).
 
@@ -188,6 +191,7 @@ Thân thẻ trung lập gửi đối tác; định nghĩa đầy đủ, lược 
 | `field_names` | `frozenset[str]` | các khóa thực sự có trong bản gửi |
 | `includes_contact` | `bool` | đúng chỉ khi `allow_contact` của hồ sơ đúng và người duyệt đánh dấu |
 | `contact_ref` | `str \| None` | khóa vào kho dữ liệu cá nhân; không bao giờ chứa số |
+| `sensitive_ack` | `frozenset[str]` | trường nhạy cảm (mục 6) mà người duyệt đã đánh dấu cho thẻ này; mọi trường nhạy cảm của `field_names` phải nằm ở đây thì luật mới cho đi |
 | `state` | `Literal["cho_duyet", "tu_choi_duyet", "da_duyet", "dang_gui", "da_gui", "that_bai"]` | vòng đời ở mục 5.2 |
 | `proposed_by`, `proposed_at` | `str`, `datetime` | `truc_xa`, `chi_huy` |
 | `approved_by`, `approved_role`, `approved_at` | `str \| None`, `Role \| None`, `datetime \| None` | `chi_huy` |
@@ -276,8 +280,9 @@ Hai cột cuối tách hai khái niệm: "Chủ spec" là người giữ spec c�
 | `ProposedAction.action` | thêm `GUI_DOI_TAC`, payload ở research.md R-12 | F01 (Minh Ngô) | Minh Ngô |
 | `EvidenceType` | thêm `ban_do_tinh_nguyen`: `weight` 0, nguồn gián tiếp (`SourceTally.indirect`), khóa là mã nguồn bản đồ, không gắn `is_reshare`, không hạ P1; thêm một dòng vào bảng mục 2 của F10 data-model; kiểm thử `test_volunteer_row_counted_once` (T115) chứng minh dòng bản đồ chỉ vào `SourceTally.indirect` đúng một lần, không vào `excluded`, và không đếm hai lần khi cùng sự vụ có tin trực tiếp hay nhập lại cùng tệp | F01 (Minh Ngô) cho model; F10 (Tiến) cho cách tính | F01: Minh Ngô; F10: Hiếu Ngô |
 | Luật chính sách | POL-019 `GUI_DOI_TAC` (dòng mới ở bảng 1.1 của F18 data-model, khóa ngữ cảnh do bộ nạp đặt), contracts/partner-adapters.md mục 6; nâng `POLICY_VERSION`; thêm dòng vào `docs/POLICY.md` | F18 (Minh Ngô) | Minh Ngô |
+| Luật gọi mô hình đám mây POL-003 (việc nhờ F18) | thêm một dòng: `GOI_LLM_DAM_MAY` với `intake_channel` ∈ {`doi_tac`, `ban_do_tinh_nguyen`} và không `cloud_extraction_allowed` thì `CHAN` (tin rơi về trích xuất bằng quy tắc hoặc mô hình cục bộ, vẫn vào hàng bình thường); bộ nạp đặt `intake_channel` từ kênh của tin và `cloud_extraction_allowed` từ `DataSharingAgreement.allow_cloud_extraction` của đối tác (luôn `false` với `ban_do_tinh_nguyen`, vì nguồn bản đồ không có thỏa thuận chia sẻ). Lý do: POL-003 hiện chỉ che số điện thoại và email, nên họ tên, địa chỉ do cơ quan khác chuyển tới vẫn có thể tới mô hình đám mây. Trong lúc F18 chưa đồng ý, dòng này là giả định của F36 | F18 (Minh Ngô) | Minh Ngô |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) | Minh Ngô |
-| Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08) | F26 (Hiếu Ngô) | Hiếu Ngô |
+| Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08); `chi_huy_tinh` được kích hoạt hồ sơ, khóa đối tác và khóa ký khi máy chủ ở tỉnh (thêm `chi_huy_tinh` nếu F33 chưa thêm) | F26 (Hiếu Ngô) | Hiếu Ngô |
 | Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) | Minh Ngô |
 | Cổng tiếp nhận (việc nhờ F05) | `received_at` luôn là giờ máy chủ; thêm `source_time` cho giờ của nguồn; thêm `process_rank = 2` cho nhập hàng loạt để hàng chờ `(process_rank, received_at)` luôn xử lý tin trực tiếp trước dòng nhập; có thể cho dòng bản đồ chỉ dùng bộ trích xuất quy tắc, không gọi mô hình; khai báo hai kênh mới và F36 trong mục Phụ thuộc | F05 (Tiến) | Hiếu Nguyễn |
 | Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) | Minh Ngô |
@@ -289,6 +294,7 @@ Hai cột cuối tách hai khái niệm: "Chủ spec" là người giữ spec c�
 | Màn báo cáo | nút tải CAP đã ký, tải gói EDXL, gửi cho đối tác | F17 (Hiếu Ngô); giao diện S09, phần F36 làm | Minh Ngô |
 | Danh sách biến bộ nối thật | thêm các biến `CUUNAN_INTEROP_*` ở research.md R-15 | F35 (Tiến) | Luân |
 | Trung tâm tỉnh | nút gửi bản tổng quan cho đối tác cấp quốc gia | F33 (Tiến) | Tiến |
+| Hồ sơ đánh giá tác động DPIA (việc nhờ F28) | đưa luồng chia sẻ dữ liệu cho đối tác (đọc qua giao diện, thẻ chuyển giao, ca chuyển về, bản đồ tình nguyện) vào DPIA; việc của Vai A ở T144 | F28 (Tiến) | Luân |
 | Ca chuyển về cho xã có nút biên | máy chủ nhận, chuyển theo đường đồng bộ | F34 (Tiến) | Hiếu Ngô |
 
 ## 4. Bảng Postgres (kho bền GĐ1 là Postgres theo quyết định F03 ngày 11/12; đợt 1 chạy trên kho trong bộ nhớ hay SQLite)
@@ -325,8 +331,10 @@ Ngoại lệ thu hẹp (narrowing = true): bản mới thay ngay, mã đang dùn
 Thỏa thuận quá effective_to: mọi phiên bản dùng thỏa thuận đó coi như tam_dung (AGREEMENT_EXPIRED).
 ```
 
+Người kích hoạt hồ sơ, khóa đối tác và khóa ký (mọi chỗ ghi `chi_huy` ở các vòng đời và mục 7 của tệp này) là vai chỉ huy của cấp đặt máy chủ: `chi_huy` khi máy chủ ở xã, `chi_huy_tinh` khi máy chủ ở tỉnh. Thỏa thuận với 113 hay với trung tâm tỉnh do cấp tỉnh hoặc Bộ Công an ký, nên chỉ huy xã không thể là người kích hoạt khi máy chủ đặt ở tỉnh.
+
 Khóa mở rộng quyền đọc, nên đi qua cùng cổng hai người như hồ sơ: thêm khóa, đổi `delivery_url` hay `adapter`, bật `allow_contact` hay đổi
-`location_precision` sang mức chính xác hơn đều là mở rộng, tạo phiên bản mới ở `cho_kich_hoat` và chỉ có hiệu lực sau khi người thứ hai kích hoạt.
+`location_precision_pull` hay `location_precision_handoff` sang mức chính xác hơn đều là mở rộng, tạo phiên bản mới ở `cho_kich_hoat` và chỉ có hiệu lực sau khi người thứ hai kích hoạt.
 
 ### 5.2 Thẻ chuyển giao gửi đối tác
 
@@ -365,17 +373,19 @@ Khóa mở rộng quyền đọc, nên đi qua cùng cổng hai người như h�
 | `state` | `Incident.state` | Không | Không | đọc, thẻ, công cụ |
 | `people_count` | `Incident.people_count` | Không | Không | đọc, thẻ, công cụ |
 | `hazards` | `ExtractedRequest.hazards` | Không | Không | đọc, thẻ, công cụ |
-| `vulnerable` | cờ nhóm dễ tổn thương | Nhạy cảm khi kèm vị trí chính xác | Không | đọc, thẻ, công cụ |
+| `vulnerable` | cờ nhóm dễ tổn thương (bệnh nền, khuyết tật, thai phụ, nằm liệt theo `domain/enums.py`) | Nhạy cảm (thông tin sức khỏe, Luật Bảo vệ dữ liệu cá nhân 91/2025) | Không | đọc, thẻ, công cụ |
 | `water_trend` | `ExtractedRequest.water_trend` | Không | Không | đọc, thẻ |
-| `location` | tọa độ làm tròn theo `location_precision` | Có khi `chinh_xac` | Không | đọc, thẻ, công cụ |
+| `location` | tọa độ làm tròn theo `location_precision_pull` (đọc, công cụ) hay `location_precision_handoff` (thẻ) | Có khi `chinh_xac` | Không | đọc, thẻ, công cụ |
 | `location_uncertainty_m`, `location_resolution` | F08 | Không | Không | đọc, thẻ, công cụ |
 | `verification_status`, `credibility` | F10 | Không | Không | đọc, thẻ, công cụ |
 | `has_team` | có lệnh giao đã duyệt | Không | Không | đọc, công cụ |
 | `first_report_at`, `updated_at` | thời điểm | Không | Không | đọc, thẻ, công cụ |
 | `reporter_is_victim` | `ExtractedRequest` | Không | Không | thẻ |
 | `callback_latest` | kết quả gọi lại gần nhất (F10) | Không | Không | thẻ |
-| `message_text_redacted` | văn bản tin đã che số (F05) | Có thể | Có | thẻ (mặc định tắt) |
+| `message_text_redacted` | văn bản tin đã che số (F05) | Nhạy cảm (chỉ che số, vẫn có thể còn họ tên, địa chỉ, bệnh tình) | Có | thẻ (mặc định tắt) |
 | `contact_phone` | kho dữ liệu cá nhân, lấy lúc gửi | Có | Không | thẻ (chỉ khi `allow_contact`) |
+
+Trường nhạy cảm (`vulnerable`, `message_text_redacted`) đi trong thẻ như `contact_phone`: người duyệt phải đánh dấu riêng từng trường cho từng thẻ (`PartnerHandoff.sensitive_ack`); chưa đánh dấu thì POL-019 trả `HOI_NGUOI` (contracts/partner-adapters.md mục 6, dòng 13). Cờ "nhạy cảm" là một cột của danh mục, không viết tay ở chỗ khác.
 
 Trường "văn bản tự do" không bao giờ dùng được cho công cụ của tác tử (research.md R-18). Danh mục là nguồn duy nhất cho bộ chiếu, cho
 luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuận.

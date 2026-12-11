@@ -23,14 +23,14 @@ Khóa bắt buộc luôn có; khóa tùy chọn chỉ có khi tên trường n�
 | `people_count` | tùy chọn | số nguyên hoặc `null` (chưa rõ) | |
 | `hazards`, `vulnerable` | tùy chọn | danh sách mã | mã của F01 (`Hazard`, `Vulnerable`) |
 | `water_trend`, `reporter_is_victim` | tùy chọn | | |
-| `location` | tùy chọn | `{lat, lon, precision, uncertainty_m, resolution}` | đã làm tròn theo hồ sơ |
+| `location` | tùy chọn | `{lat, lon, precision, uncertainty_m, resolution}` | đã làm tròn theo `location_precision_handoff` của hồ sơ |
 | `verification_status`, `credibility`, `callback_latest` | tùy chọn | | |
 | `first_report_at`, `updated_at` | tùy chọn | thời điểm | |
 | `message_text_redacted` | tùy chọn | chuỗi ≤ 2.000 ký tự | số đã che |
 | `contact_phone` | tùy chọn | chuỗi E.164 | chỉ khi `includes_contact`; lấy từ kho dữ liệu cá nhân lúc gửi |
 | `callback` | có | `{status_url}` | `POST /interop/v1/handoffs/{handoff_id}/status` |
 
-Ví dụ (đối tác mô phỏng, hồ sơ không cho số liên lạc):
+Ví dụ (đối tác mô phỏng có cơ sở `khan_cap_tinh_mang_suc_khoe`, nên `location_precision_handoff = chinh_xac`; hồ sơ không cho số liên lạc):
 
 ```json
 {
@@ -39,7 +39,7 @@ Ví dụ (đối tác mô phỏng, hồ sơ không cho số liên lạc):
   "sender": {"unit_id": "ban-truc.dien-tap", "unit_name": "Ban Chỉ huy PTDS xã Hòa Thịnh (mô phỏng)",
              "approved_role": "chi_huy", "approved_at": "2026-12-10T02:43:02+07:00"},
   "incident_id": "inc-0042", "commune_name": "Hòa Thịnh", "priority": "P1", "people_count": 2,
-  "hazards": ["mac_ket"], "location": {"lat": 13.104, "lon": 109.218, "precision": "luoi_100m", "uncertainty_m": 150},
+  "hazards": ["mac_ket"], "location": {"lat": 13.10417, "lon": 109.21836, "precision": "chinh_xac", "uncertainty_m": 30},
   "callback": {"status_url": "http://127.0.0.1:8000/interop/v1/handoffs/hf-20261210-7c1a/status"}
 }
 ```
@@ -75,7 +75,7 @@ build ──► propose ──► interrupt() ──duyệt──► approve ─
   │          │             └──từ chối──► reject (kết thúc)
   │          └── ProposedAction(GUI_DOI_TAC, direction=day, content_kind=handoff) → HOI_NGUOI; ghi INTEROP:HANDOFF_PROPOSED
   └── dựng thân thẻ từ thẻ của F12 và sự vụ, chiếu qua field_names; includes_contact = false
-approve: người duyệt là chi_huy; đặt includes_contact theo ô đánh dấu (chỉ khi allow_contact); kiểm lại luật → CHO_PHEP; ghi INTEROP:HANDOFF_APPROVED
+approve: người duyệt là chi_huy; đặt includes_contact theo ô đánh dấu (chỉ khi allow_contact) và sensitive_ack theo các ô đánh dấu trường nhạy cảm (vulnerable, message_text_redacted); kiểm lại luật → CHO_PHEP; ghi INTEROP:HANDOFF_APPROVED
 enqueue: ghi InteropDelivery cùng giao dịch với bản duyệt
 ```
 

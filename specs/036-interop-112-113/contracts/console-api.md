@@ -13,7 +13,7 @@ Mọi điểm dưới `/api/interop/*` của `cuunan-api`, đòi danh tính và 
 | `POST /api/interop/handoffs/preview` | `interop.send.propose` | Thân `{incident_id, partner_id}` → thân thẻ `handoff/v1` sẽ gửi (không có `contact_phone`, chỉ ghi "sẽ có số liên lạc nếu người duyệt đánh dấu") và danh sách trường kèm nhãn |
 | `POST /api/interop/handoffs` | `interop.send.propose` | Tạo `PartnerHandoff` ở `cho_duyet`, chạy đồ thị tới `interrupt()`; trả `handoff_id`; trùng khóa chống trùng thì trả thẻ đang có |
 | `GET /api/interop/handoffs?state=cho_duyet` | `interop.send.approve` | Hàng chờ duyệt của chỉ huy |
-| `POST /api/interop/handoffs/{id}/approve` | `interop.send.approve` | Thân `{include_contact: bool}`; chạy tiếp đồ thị; 409 khi thẻ không ở `cho_duyet` hay hồ sơ đã đổi phiên bản |
+| `POST /api/interop/handoffs/{id}/approve` | `interop.send.approve` | Thân `{include_contact: bool, sensitive_ack: list[str]}` (trường nhạy cảm người duyệt đánh dấu cho thẻ này); chạy tiếp đồ thị; 409 khi thẻ không ở `cho_duyet` hay hồ sơ đã đổi phiên bản |
 | `POST /api/interop/handoffs/{id}/reject` | `interop.send.approve` | Thân `{reason}`; `tu_choi_duyet` |
 | `GET /api/interop/handoffs/{id}` | `incident.read` | Thẻ, trạng thái gửi, mã tiếp nhận, `statuses`, `data_drift`, `simulated` |
 
@@ -36,7 +36,7 @@ Sự kiện cho bàn trực qua luồng sự kiện hiện có: `handoff.state`,
 |---|---|---|
 | `POST /api/interop/agreements` | `interop.partner.manage` | Lưu `DataSharingAgreement`; thiếu mục bắt buộc thì 422 kèm tên mục |
 | `POST /api/interop/partners` | `interop.partner.manage` | Hồ sơ phiên bản 1 ở `cho_kich_hoat` |
-| `POST /api/interop/partners/{id}/versions` | `interop.partner.manage` | Phiên bản mới; chỉ thu hẹp (data-model.md mục 2.1) thì có hiệu lực ngay, còn lại (đổi `delivery_url`, `adapter`, bật `allow_contact`, đổi `location_precision` chính xác hơn, thêm phạm vi, trường, vùng) ở `cho_kich_hoat` |
+| `POST /api/interop/partners/{id}/versions` | `interop.partner.manage` | Phiên bản mới; chỉ thu hẹp (data-model.md mục 2.1) thì có hiệu lực ngay, còn lại (đổi `delivery_url`, `adapter`, bật `allow_contact`, đổi `location_precision_pull` hay `location_precision_handoff` chính xác hơn, thêm phạm vi, trường, vùng) ở `cho_kich_hoat` |
 | `POST /api/interop/partners/{id}/activate` | `interop.partner.activate` | 403 khi người kích hoạt là người nhập phiên bản |
 | `POST /api/interop/partners/{id}/suspend`, `/resume`, `/revoke` | `interop.partner.revoke` | Có hiệu lực với mã đang dùng trong `REGISTRY_CACHE_S` |
 | `POST /api/interop/partners/{id}/keys`, `DELETE …/keys/{kid}` | `interop.partner.manage`, `interop.partner.revoke` | Thêm khóa (ở `cho_kich_hoat`, chưa dùng được), thu hồi khóa đối tác |

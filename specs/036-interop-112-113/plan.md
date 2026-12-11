@@ -256,8 +256,8 @@ của F01, mọi bản gửi qua `PolicyEngine` của F18. Mỗi chỗ sửa và
 - R-18 Máy chủ công cụ chỉ đọc, dùng lại toàn bộ lớp bảo vệ, GĐ4.
 - R-19 Giao diện trong thẻ chuyển giao, hàng chờ chỉ huy, màn báo cáo, màn quản trị, màn tỉnh.
 - R-20 Hiệu năng, nhóm phụ thuộc tùy chọn, giấy phép.
-- Mười câu hỏi chờ trả lời (chuẩn 113, bốn điểm chạm F01, F18, F26, F02, lược đồ CAP dùng chung với F17, nguồn gián tiếp của F10, duyệt pháp
-  lý mẫu thỏa thuận, chứng thư số, nguồn bản đồ thật), mỗi câu kèm giả định mặc định.
+- Mười một câu hỏi chờ trả lời (chuẩn 113, bốn điểm chạm F01, F18, F26, F02, lược đồ CAP dùng chung với F17, nguồn gián tiếp của F10, duyệt pháp
+  lý mẫu thỏa thuận, chứng thư số, nguồn bản đồ thật, kết nối qua LGSP/NDXP), mỗi câu kèm giả định mặc định.
 - Sau phase này không còn điểm cần làm rõ trong spec và plan.
 
 ## Phase 1: Thiết kế (data-model.md, contracts/, quickstart.md)

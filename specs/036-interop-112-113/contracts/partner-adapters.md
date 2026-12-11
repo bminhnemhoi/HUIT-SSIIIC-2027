@@ -107,8 +107,10 @@ Khóa của `payload`:
 | `allowed_field_names`, `free_text_field_names` | bộ nạp | Tên trường hồ sơ cho phép; trong đó, trường văn bản tự do (theo danh mục trường) |
 | `allow_contact` | bộ nạp | Hồ sơ có cho gửi số liên lạc |
 | `accepts` | bộ nạp | Các `content_kind` hồ sơ nhận |
+| `sensitive_field_names` | bộ nạp | Các tên trường nhạy cảm theo danh mục trường (`vulnerable`, `message_text_redacted`) |
+| `sensitive_ack` | bộ nạp | Các trường nhạy cảm người duyệt đã đánh dấu, lấy từ bản duyệt `approval_id` trong kho; không có bản duyệt thì rỗng |
 | `incident_in_area` | bộ nạp | `bool`: sự vụ (hay báo cáo) nằm trong `area` của hồ sơ; với CAP, đúng khi mọi `area` của bản tin nằm trong vùng của hồ sơ |
-| `location_precision` | bộ nạp | Mức làm tròn vị trí của hồ sơ (`chinh_xac`, `luoi_100m`, `tam_xa`) |
+| `location_precision` | bộ nạp | Mức làm tròn vị trí áp cho hành động này (`chinh_xac`, `luoi_100m`, `tam_xa`): chiều kéo lấy `location_precision_pull`, chiều đẩy lấy `location_precision_handoff` của hồ sơ |
 | `approver_role` | bộ nạp | Vai của người duyệt, lấy từ bản duyệt `approval_id` trong kho; người duyệt là `Actor` đã xác thực của F26. Không có bản duyệt thì rỗng |
 | `adapter_kind` (`real`, `simulator`), `run_mode`, `key_label` | bộ nạp | Từ hồ sơ, cấu hình chạy (F35) và khóa ký đã chọn |
 
@@ -128,17 +130,19 @@ Khóa của `payload`:
 | 10 | `content_kind == "mcp_tool"` và `field_names` có tên thuộc `free_text_field_names` | `CHAN` |
 | 11 | `doc_status == "Actual"` và (`adapter_kind == "simulator"` hoặc `run_mode == "drill"` hoặc `key_label != "that"`) | `CHAN` |
 | 12 | `direction == "day"` và `approver_role` ∉ {`chi_huy`, `chi_huy_tinh`} (kể cả không có bản duyệt) | `HOI_NGUOI` |
-| 13 | còn lại | `CHO_PHEP` |
+| 13 | `direction == "day"` và `field_names` có tên thuộc `sensitive_field_names` mà chưa thuộc `sensitive_ack` | `HOI_NGUOI` |
+| 14 | còn lại | `CHO_PHEP` |
 
-Dòng 6: bản CAP mang tọa độ từng sự vụ cỡ 1 m, bản đã ký không chiếu lại được, nên đối tác chỉ ở mức `luoi_100m` hay `tam_xa` không nhận
+Dòng 6: bản CAP mang tọa độ từng sự vụ cỡ 1 m, bản đã ký không chiếu lại được, nên đối tác chỉ ở mức `luoi_100m` hay `tam_xa` (của chiều đang xét: `location_precision_handoff` khi đẩy, `location_precision_pull` khi kéo) không nhận
 CAP. Gói `package` có nhúng CAP được xét như `cap`. Không muốn vậy thì dựng bản CAP riêng cho đối tác theo mức làm tròn của hồ sơ, và bản
 đó cũng phải được duyệt.
 
 Kiểm thử `backend/tests/policy/test_pol_019_gui_doi_tac.py` có một ca cho mỗi dòng và ca biên cho thứ tự (ví dụ thiếu duyệt và có trường
 lạ thì `CHAN`, không phải `HOI_NGUOI`). Thêm hai ca:
 
-- `actor_kind = partner`, `direction = day` ra `CHAN` (dòng 2); `content_kind = cap` với hồ sơ ở mức `luoi_100m` ra `CHAN` (dòng 6); một loại tác nhân chưa biết cũng ra `CHAN`.
+- `actor_kind = partner`, `direction = day` ra `CHAN` (dòng 2); `content_kind = cap` với hồ sơ có mức vị trí của chiều đó là `luoi_100m` ra `CHAN` (dòng 6); một loại tác nhân chưa biết cũng ra `CHAN`.
 - Payload tự khai `approver_role = chi_huy` mà kho không có bản duyệt cho `approval_id`: bộ nạp ghi đè thành rỗng, kết luận `HOI_NGUOI`.
+- Thẻ có `vulnerable` hay `message_text_redacted` trong `field_names` mà bản duyệt chưa đánh dấu trường đó (`sensitive_ack`): `HOI_NGUOI` (dòng 13); đã đánh dấu đủ: `CHO_PHEP`; payload tự khai `sensitive_ack` bị bộ nạp ghi đè.
 
 POL-019 không thay POL-006: nội dung báo cáo vẫn qua `XUAT_BAO_CAO` và POL-006 trước khi ký và đóng gói (research.md Q3).
 
