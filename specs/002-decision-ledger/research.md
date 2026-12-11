@@ -189,6 +189,7 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
 - **Phương án đã cân nhắc**:
   - Truyền `at` ở mọi nơi gọi: dễ sót, như đã sót ở cổng chính sách.
   - Ép thời điểm đơn điệu trong nhật ký: che mất lỗi đồng hồ thay vì sửa nó.
+- **Cập nhật 11/12/2026 (Vai A): đổi sang "truyền `at` ở mọi nơi gọi" (phương án (b)).** Mã đã làm theo cách này từ PR #46: mọi lời ghi truyền `at=self.now()`, `PolicyEngine` có `clock=self.now`. Rủi ro "dễ sót" ở trên được khóa bằng kiểm thử đọc mã nguồn `test_ledger_clock.py::test_every_ledger_append_passes_system_time`. Không đổi chữ ký `DecisionLedger`, nên không đụng các nhánh đang dùng nó. Hành vi đầu–cuối: `test_replay.py::test_s1_ledger_times_stay_inside_the_scenario_window`.
 
 ## D9. Xuất nhật ký (GĐ1)
 
