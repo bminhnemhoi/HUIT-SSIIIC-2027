@@ -48,7 +48,7 @@ interface MotionWatch {
 
 | Tín hiệu | Điều kiện | Tác dụng |
 |---|---|---|
-| `khong_tra_loi` | đợt đang mở lúc `at`; hộ chưa có sự kiện trạng thái sau `at`; thiết bị chưa ghi trạng thái trong đợt | Ghi `HouseholdStatus(state=mat_lien_lac, source=thiet_bi, at)`, `effect = ghi_trang_thai` |
+| `khong_tra_loi` | đợt đang mở lúc `at`; hộ chưa có sự kiện trạng thái sau `at`; hộ đang `chua_ro` hoặc `o_lai_an_toan` và không có sự vụ mở (research.md R-18, điều kiện 1); thiết bị chưa ghi trạng thái trong đợt | Ghi `HouseholdStatus(state=mat_lien_lac, source=thiet_bi, at)`, `effect = ghi_trang_thai` |
 | `khong_tra_loi` | hộ có sự kiện mới hơn `at` | `effect = chi_bang_chung` |
 | `khong_tra_loi` | thiết bị đã ghi trạng thái trong đợt | `effect = gop` (gộp vào mục rà soát đã có) |
 | `tra_loi_on` | | `LastSeen(source=thiet_bi)` |

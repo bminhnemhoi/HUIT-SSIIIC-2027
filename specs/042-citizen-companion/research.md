@@ -240,6 +240,10 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
   - `POST /api/companion/device/signal`, thân có chữ ký Ed25519 của thiết bị (kiểm bằng `cryptography`, F29 đã thêm).
   - `khong_tra_loi`: nếu hộ chưa có sự kiện trạng thái mới hơn `at` của tín hiệu, ghi `HouseholdStatus(state=mat_lien_lac, source=thiet_bi)`
     (nguồn mới của F38); ngược lại chỉ lưu tín hiệu làm bằng chứng. Mỗi thiết bị mỗi đợt tối đa một sự kiện trạng thái; tín hiệu sau gộp vào.
+  - **Ràng buộc thêm cho quy tắc "chưa có sự kiện mới hơn" (câu hỏi Q7; ba điều kiện của chủ F38, Hiếu Yuto, commit `88af08b`, nhánh `spec/F38-silent-households`)**:
+    1. Nguồn `thiet_bi` chỉ ghi `mat_lien_lac`, và chỉ khi hộ đang `chua_ro` hoặc `o_lai_an_toan`. Không đổi `da_so_tan` (AC-F38-15), `da_kiem_tra`, và hộ đang có sự vụ mở vẫn giữ `can_ho_tro`.
+    2. Đăng ký người thân gắn với hộ chỉ khi khóa liên lạc trùng **đúng một** hộ (như FR-011 của F38); không chắc thì không gắn. Hàng rà soát không hiện hộ có người theo dõi hay không.
+    3. "Lần cuối thấy" của người thân là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (AC-F38-08). Nó **không** đổi trạng thái, không vào tập "đã rõ" của độ phủ, và không đặt lại số phút im lặng. Tin kể lại không được làm hộ im lặng tụt xuống hàng rà soát (FR-002).
   - `tra_loi_on`: ghi `LastSeen` nguồn `thiet_bi`. `tra_loi_can_giup`: ứng dụng gửi một tin qua cổng F05 như tin của người dùng (kênh web), kèm vị
     trí chỉ khi người dùng bấm cho phép lúc đó.
   - Không có hàm nào trong `companion/device.py` tạo `ProposedAction`; kiểm thử kiến trúc khẳng định gói `companion` không nhập
@@ -320,7 +324,7 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
 | Q4 | F05: trường `composed_at`, `update_id` cho kênh web, kênh `relay`, sự kiện `message.accepted` | Chủ F05 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 (T015) | Mở | — |
 | Q5 | F16: trường `companion` của `MessageTemplate`; ba dạng câu trả lời mới; nguồn `nguoi_than`, `thiet_bi` của `LastSeen` | Chủ F16 (Hiếu Nguyễn) | Thêm theo data-model.md mục 3 (T016) | Mở | — |
 | Q6 | F18: số của luật tin đồng hành; thứ tự sau POL-002 | Chủ F18 (Minh Ngô) | Tên tạm `pol_tin_dong_hanh` (T025) | Mở | — |
-| Q7 | F38: nguồn `thiet_bi`; gắn đăng ký người thân với hộ; hiện "lần cuối thấy" nguồn người thân | Chủ F38 (Hiếu Ngô) | Thêm giá trị theo data-model.md mục 3 (T018) | Mở | — |
+| Q7 | F38: nguồn `thiet_bi`; gắn đăng ký người thân với hộ; hiện "lần cuối thấy" nguồn người thân | Chủ F38 (Hiếu Ngô) | Thêm giá trị theo data-model.md mục 3 (T018) | Đã trả lời | F38 nhận, với ba điều kiện của Hiếu Yuto (chép nguyên văn ở R-18; AC-F42-05, AC-F42-17, AC-F42-19; T018): nguồn `thiet_bi` chỉ ghi `mat_lien_lac` khi hộ đang `chua_ro` hoặc `o_lai_an_toan`; gắn đăng ký người thân với hộ chỉ khi khóa liên lạc trùng đúng một hộ; "lần cuối thấy" của người thân là bằng chứng mềm chưa xác minh, không đổi trạng thái. (Tiến, chủ spec, 11/12) |
 | Q8 | F26: vai `duyet_noi_dung`, `y_te`; thao tác `companion.*` | Chủ F26 (Hiếu Ngô) | Dòng quyền theo contracts/companion-api.md (T021) | Đã trả lời | F26 nhận hai vai `duyet_noi_dung`, `y_te` và các thao tác `companion.*` theo contracts/companion-api.md mục 3. "Chỉ mẫu `y_te`" là điều kiện theo loại mẫu, bảng quyền F26 chỉ kiểm theo vai: F42 tự kiểm loại mẫu trong hàm của mình và ghi lý do "loại mẫu" ở `AUTH:TU_CHOI` (T021). (Tiến, chủ spec, 11/12) |
 | Q9 | F02: các bản ghi `COMPANION:*`, `RELATIVE:*`, `DEVICE:*`, `RELAY:*` | Chủ F02 (Minh Ngô) | Bản ghi theo data-model.md mục 7 (T020) | Mở | — |
 | Q10 | F28: hai dòng mục đích trong đánh giá tác động (R-21) | Chủ F28 (Luân), Vai A | Dòng ghi "chưa duyệt"; vòng người thân và ứng dụng chỉ chạy với dữ liệu tổng hợp tới khi duyệt (T005) | Mở | — |

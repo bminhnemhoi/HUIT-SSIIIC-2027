@@ -207,11 +207,15 @@ lần trong 30 phút; gửi "lần cuối thấy"; cho đợt kết thúc và qu
 1. **AC-F42-04** (tiêu chí 4 của danh mục) — **Given** người thân ở xa đăng ký theo dõi một hộ, **When** hộ chưa đồng ý, **Then** người thân không
    nhận thông tin nào về hộ; khi hộ đã đồng ý, người thân chỉ nhận tin trạng thái theo mẫu của đúng hộ đó và gửi được "lần cuối thấy" vào sổ hộ.
 2. **AC-F42-17** — **Given** người thân nhập một số có trong sổ hộ và một số không có, **When** gửi đăng ký, **Then** hai lần nhận cùng một câu trả
-   lời; câu "DONG Y" từ một số khác số đã mời không có tác dụng; mỗi người thân tối đa 5 lần đăng ký mỗi ngày `[Mục tiêu]`.
+   lời; câu "DONG Y" từ một số khác số đã mời không có tác dụng; mỗi người thân tối đa 5 lần đăng ký mỗi ngày `[Mục tiêu]`. Đăng ký gắn với hộ chỉ khi khóa liên lạc trùng **đúng một** hộ (như
+   FR-011 của F38); không chắc thì không gắn. Hàng rà soát không hiện hộ có người theo dõi hay không (research.md R-18, điều kiện 2).
 3. **AC-F42-18** — **Given** hộ trả lời "HUY THEO DOI", **When** xử lý, **Then** mọi đăng ký của hộ thành đã hủy và người thân không nhận thêm tin;
    hộ nhắn "DS THEO DOI" thì nhận danh sách số đã che (chỉ ba số cuối) của người đang theo dõi.
 4. **AC-F42-19** — **Given** người thân gửi "lần cuối thấy" cho hộ đã đồng ý, **When** lưu, **Then** sổ hộ có một bằng chứng nguồn "người thân" với
    giờ liên lạc cuối, cách liên lạc và phần trăm pin nếu có; mức của sự vụ (nếu có) không đổi và không sự vụ mới nào được tạo.
+   Đó là bằng chứng mềm chưa xác minh: chi tiết hộ chỉ hiện giờ và cách liên lạc, ghi "người thân báo", không hiện ghi chú (AC-F38-08); nó **không**
+   đổi trạng thái, không vào tập "đã rõ" của độ phủ, và không đặt lại số phút im lặng; tin kể lại không được làm hộ im lặng tụt xuống hàng rà
+   soát (FR-002 của F38; research.md R-18, điều kiện 3).
 5. **AC-F42-20** — **Given** trạng thái hộ đổi nhiều lần, **When** gửi tin cho người thân, **Then** mỗi tin là một mẫu trạng thái không có vị trí,
    tên đội, giờ đến hay nội dung tin của hộ; các thay đổi trong 30 phút `[Mục tiêu]` gộp một tin.
 6. **AC-F42-21** — **Given** hộ không dùng điện thoại, **When** cán bộ xã ghi đồng ý trực tiếp, **Then** bản ghi có tên cán bộ và lý do; đăng ký hết
@@ -287,7 +291,8 @@ trả lời; tín hiệu đến muộn sau khi hộ đã sơ tán; đếm đề 
 
 1. **AC-F42-05** (tiêu chí 5 của danh mục) — **Given** ứng dụng tùy chọn thấy điện thoại không vận động quá lâu trong một đợt lũ đã kích hoạt,
    **When** người dùng không trả lời câu hỏi lại, **Then** hộ chỉ được đưa vào hàng rà soát với trạng thái "mất liên lạc" cho cán bộ xem; không
-   lệnh điều động nào được tạo.
+   lệnh điều động nào được tạo. Nguồn `thiet_bi` chỉ ghi `mat_lien_lac`, và chỉ khi hộ đang `chua_ro` hoặc `o_lai_an_toan`; không đổi `da_so_tan`,
+   `da_kiem_tra`, và hộ đang có sự vụ mở vẫn giữ `can_ho_tro` (research.md R-18, điều kiện 1).
 2. **AC-F42-27** — **Given** người dùng cài ứng dụng, **When** mở lần đầu, **Then** màn đầu nói rõ mục đích từng quyền (vận động, thông báo, pin)
    trước khi xin; tắt cảm biến được bất kỳ lúc nào; ngoài đợt lũ đã kích hoạt cảm biến không chạy và không gửi tín hiệu; dữ liệu cảm biến thô
    không rời máy.
