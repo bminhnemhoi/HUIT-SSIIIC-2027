@@ -115,7 +115,8 @@ def test_f05_intake_sql_indexes():
     text = SCHEMA.read_text(encoding="utf-8")
     sql = " ".join(re.sub(r"--[^\n]*", "", text).split())
     assert re.search(
-        r"CREATE INDEX \w+ ON intake_inbox \(process_rank, received_at\) WHERE processed_at IS NULL;", sql
+        r"CREATE INDEX \w+ ON intake_inbox \(process_rank, received_at, seq\) WHERE processed_at IS NULL;",
+        sql,
     ), "cần chỉ mục theo thứ tự lấy tin chưa xử lý"
     assert re.search(r"CREATE UNIQUE INDEX \w+ ON intake_receipt \(incident_id\) WHERE is_primary;", sql), (
         "mỗi sự vụ chỉ có một biên nhận chính"
@@ -124,3 +125,23 @@ def test_f05_intake_sql_indexes():
         "cần chỉ mục để dọn khóa cũ"
     )
     assert "GRANT DELETE ON intake_idempotency TO cuunan_app;" in sql
+
+
+def test_f05_inbox_keeps_reported_location_before_extraction():
+    body = _table_definition(SCHEMA.read_text(encoding="utf-8"), "intake_inbox")
+    assert "reported_location jsonb" in body
+    assert "reported_location IS NULL OR" in body
+    for field in ("lat", "lon", "accuracy_m", "source"):
+        assert f"'{field}'" in body
+    assert "IN ('pin', 'device')" in body
+
+
+def test_f05_idempotency_keeps_sha256_request_fingerprint():
+    body = _table_definition(SCHEMA.read_text(encoding="utf-8"), "intake_idempotency")
+    assert "request_fingerprint text NOT NULL" in body
+    assert "request_fingerprint ~ '^[0-9a-f]{64}$'" in body
+
+
+def test_f05_inbox_has_unique_generated_arrival_sequence():
+    body = _table_definition(SCHEMA.read_text(encoding="utf-8"), "intake_inbox")
+    assert "seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE" in body
