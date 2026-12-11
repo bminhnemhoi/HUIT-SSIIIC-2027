@@ -1,0 +1,139 @@
+# Mô hình dữ liệu (Phase 1): F38 — Người không lên tiếng
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) | **Spec**: [spec.md](./spec.md)
+
+Mọi mô hình mới là Pydantic v2 kế thừa `Strict` (`backend/src/cuunan/domain/models.py`), đặt ở gói mới
+`backend/src/cuunan/households/`.
+
+## 1. Hợp đồng đã có mà F38 dùng (của F01)
+
+| Hợp đồng | Trường F38 đọc hoặc ghi | Ghi chú |
+|---|---|---|
+| `Incident` | `incident_id`, `state`, `location`, `triage` | Chỉ đọc; tạo sự vụ kiểm tra qua đường tạo sự vụ chung |
+| `ExtractedRequest` | dựng từ hộ (research.md R-03) | `contact_ref = None`, `source = rules` |
+| `EvidenceItem` | thêm loại "hồ sơ hộ" | Đề nghị chủ F10 thêm giá trị loại bằng chứng |
+| `Vulnerable` | danh sách người yếu thế của hộ | Dùng nguyên enum của F01 |
+
+## 2. Hợp đồng mới
+
+### 2.1 `Household`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `household_id` | `str` | Duy nhất trong xã, dạng `<mã kịch bản hoặc mã xã>-HH-<số>` |
+| `commune_code` | `str` | Mã xã mới |
+| `thon` | `str` | Tên thôn, tổ |
+| `lat`, `lon` | `float \| None` | Cùng có hoặc cùng không; trong hộp giới hạn Việt Nam |
+| `location_resolution` | `Literal["nha", "thon"]` | `nha` bắt buộc có tọa độ |
+| `members` | `int` | 1–50 |
+| `vulnerable` | `list[Vulnerable]` | Không trùng |
+| `cannot_self_move` | `bool` | Người nằm liệt, khuyết tật vận động, trẻ sơ sinh |
+| `lives_alone` | `bool` | Có người già sống một mình |
+| `single_storey` | `bool` | Nhà một tầng |
+| `contact_ref` | `str \| None` | Khóa liên lạc, không phải số thô |
+| `list_source` | `Literal["tong_hop", "di_doi", "bao_tro"]` | GĐ1 chỉ `tong_hop` |
+
+Validator: không trường nào trông như số điện thoại hay tên người (kiểm bằng biểu thức của `nlp/normalize.py`).
+
+### 2.2 `HouseholdState` và `HouseholdStatus`
+
+```text
+HouseholdState = chua_ro | da_so_tan | o_lai_an_toan | can_ho_tro | mat_lien_lac | da_kiem_tra
+StatusSource   = mac_dinh | dan_tra_loi | to_truong | diem_so_tan | doi_danh_dau | su_vu_dong | het_han | can_bo
+```
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `event_id` | `str` | Duy nhất |
+| `household_id` | `str` | |
+| `state` | `HouseholdState` | |
+| `source` | `StatusSource` | |
+| `actor_id` | `str` | Người ghi, hoặc `he-thong` |
+| `at` | `datetime` | Có múi giờ |
+| `expires_at` | `datetime \| None` | Bắt buộc khi `state = o_lai_an_toan`; cấm với trạng thái khác (validator) |
+| `incident_id` | `str \| None` | Bắt buộc khi `state = can_ho_tro` |
+| `episode_id` | `str` | Đợt |
+
+Trạng thái hiện tại = sự kiện mới nhất của hộ trong đợt; nếu đó là `o_lai_an_toan` đã quá `expires_at` thì đọc ra
+`mat_lien_lac` (research.md R-08). Không có sự kiện nào thì `chua_ro`.
+
+Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_ho_tro`, `da_kiem_tra`.
+
+### 2.3 `ReviewRow`
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `household_id`, `thon`, `members` | | |
+| `flags` | `list[str]` | Nhãn tiếng Việt của các cờ |
+| `state` | `Literal["chua_ro", "mat_lien_lac"]` | |
+| `silent_minutes` | `int` | |
+| `reason_vi` | `str` | Ví dụ "Người không tự di chuyển được · nhà một tầng · im lặng 6 giờ 20 phút" |
+| `suggestion` | `Literal["goi_xac_minh", "di_kiem_tra"]` | `goi_xac_minh` khi có khóa liên lạc |
+| `open_check_incident_id` | `str \| None` | Sự vụ kiểm tra đang mở, nếu có |
+
+### 2.4 `Coverage`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `known` | `int` | ≤ `in_flood` |
+| `in_flood` | `int` | ≥ 0 |
+| `ratio` | `float \| None` | `None` khi `in_flood = 0` hoặc chưa có sổ hộ |
+| `has_registry` | `bool` | |
+| `flood_layer_version` | `str` | |
+| `computed_at` | `datetime` | |
+
+### 2.5 `SilenceCell`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `cell_id` | `str` | Mã ô lưới vuông 200 m |
+| `buildings_in_flood` | `int` | ≥ 0 |
+| `located_messages` | `int` | Số tin có vị trí trong khung giờ |
+| `is_silent` | `bool` | `buildings_in_flood ≥ ngưỡng` và `located_messages = 0` |
+| `window_hours` | `int` | |
+| `buildings_source` | `Literal["tong_hop", "that"]` | GĐ1 chỉ `tong_hop` |
+| `computed_at` | `datetime` | |
+
+### 2.6 `HouseholdLink`
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `household_id`, `incident_id` | `str` | |
+| `method` | `Literal["khoang_cach", "khoa_ho", "nguoi_chon", "kiem_tra", "diem_danh"]` | `diem_danh`: sự vụ sinh từ câu "Cần giúp" của điểm danh (F32, PR #26), gắn theo mã hộ |
+| `distance_m` | `float \| None` | |
+| `actor_id` | `str` | |
+| `at` | `datetime` | |
+| `active` | `bool` | `false` khi đã gỡ |
+
+## 3. Bảng lưu trữ (GĐ1, `infra/db/schema.sql`)
+
+| Bảng | Cột chính | Chỉ mục |
+|---|---|---|
+| `household` | các trường của `Household` | Khóa chính `household_id`; `(commune_code, thon)` |
+| `household_status_event` | các trường của `HouseholdStatus` | `(household_id, episode_id, at)`; chỉ chèn, không sửa |
+| `household_link` | các trường của `HouseholdLink` | `(incident_id)`, `(household_id) WHERE active` |
+| `building_cell` | `cell_id`, `buildings`, `source` | Khóa chính `cell_id` |
+| `household_episode` | `episode_id`, `opened_at`, `closed_at`, `closed_by` | |
+
+GĐ1 chạy được bằng kho trong bộ nhớ (`store/memory.py`) nạp từ tệp; bảng Postgres dùng khi bản công khai chạy Postgres (F01,
+F05 cùng thư viện).
+
+## 4. Tệp dữ liệu
+
+| Tệp | Nội dung |
+|---|---|
+| `data/scenarios/S1-dong-dak-lak-2025-11/households.json` | Sổ hộ mẫu S1 (tổng hợp) |
+| `data/scenarios/S1-dong-dak-lak-2025-11/building_cells.json` | Lớp số nhà theo ô (tổng hợp) |
+| `data/tools/gen_households.py` | Script sinh hai tệp trên, hạt giống cố định |
+
+## 5. Bản ghi nhật ký F38 sinh ra (đề nghị chủ F02 thêm vào danh mục)
+
+| Hành động | Khi nào | Payload |
+|---|---|---|
+| `HOUSEHOLD:STATUS` | Mỗi sự kiện trạng thái hộ | `household_id`, `state`, `source`, `expires_at` |
+| `HOUSEHOLD:LINK` | Gắn sự vụ với hộ | `household_id`, `incident_id`, `method`, `distance_m` |
+| `HOUSEHOLD:UNLINK` | Gỡ gắn | `household_id`, `incident_id`, `reason` |
+| `HOUSEHOLD:CHECK_REQUESTED` | Bấm "đi kiểm tra" hoặc "khảo sát vùng" | `target` (mã hộ hoặc mã ô), `incident_id` |
+| `HOUSEHOLD:EPISODE_CLOSED` | Người chỉ huy đóng đợt | `episode_id` |
+
+Không payload nào chứa tên người hay số điện thoại.
