@@ -28,6 +28,8 @@ import type {
   Team,
   TeamUpdateIn,
   TicketStatus,
+  CitizenReplyKind,
+  CitizenReplyOut,
 } from "./types";
 
 export { qk };
@@ -239,6 +241,16 @@ export function useManualCall() {
   return useMutation({
     mutationFn: (body: { text: string; phone: string | null }) =>
       api<TicketReceipt>("/api/intake/calls", { method: "POST", body, identity }),
+  });
+}
+
+export function useCitizenReply() {
+  return useMutation({
+    mutationFn: ({ code, kind }: { code: string; kind: CitizenReplyKind }) =>
+      api<CitizenReplyOut>(`/api/tickets/${encodeURIComponent(code.trim().toUpperCase())}/reply`, {
+        method: "POST",
+        body: { kind },
+      }),
   });
 }
 
