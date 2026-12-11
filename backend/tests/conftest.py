@@ -153,3 +153,30 @@ def operator() -> Actor:
 @pytest.fixture
 def team_lead() -> Actor:
     return Actor(ActorKind.HUMAN, "doi-truong-c", Role.DOI_TRUONG)
+
+
+class SpanSink:
+    """F25 T004: truy vết bật, ghi vào bộ nhận trong bộ nhớ; ``spans()`` trả các đoạn đã đóng."""
+
+    def __init__(self, settings: Settings) -> None:
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        from cuunan.obs import Tracing
+
+        self.settings = settings.model_copy(update={"trace_enabled": True})
+        self.exporter = InMemorySpanExporter()
+        self.tracing = Tracing(self.settings, exporter=self.exporter)
+
+    def center(self, **kwargs: object) -> CommandCenter:
+        return CommandCenter(self.settings, tracing=self.tracing, use_configured_client=False, **kwargs)  # pyright: ignore[reportArgumentType]
+
+    def spans(self) -> list:
+        return list(self.exporter.get_finished_spans())
+
+
+@pytest.fixture
+def span_sink(settings: Settings) -> Iterator[SpanSink]:
+    pytest.importorskip("opentelemetry.sdk")
+    sink = SpanSink(settings)
+    yield sink
+    sink.tracing.shutdown()
