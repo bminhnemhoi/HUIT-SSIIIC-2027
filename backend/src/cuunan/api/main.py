@@ -22,6 +22,7 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
+    CallIn,
     LocationIn,
     MessageIn,
     PriorityIn,
@@ -269,6 +270,14 @@ def post_message(
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+
+
+@app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)
+def post_call(body: CallIn, center: CenterDep, actor: ActorDep) -> TicketReceiptOut:
+    """Cán bộ trực nhập tay một cuộc gọi vào cổng tiếp nhận (F05 T041); chỉ vai ``truc_xa``."""
+    receipt = center.accept_call(body.text, body.phone, actor)
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.HOTLINE, contact_ref=None)
     return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
 
 

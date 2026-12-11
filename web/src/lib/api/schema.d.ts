@@ -78,6 +78,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Call
+         * @description Cán bộ trực nhập tay một cuộc gọi vào cổng tiếp nhận (F05 T041); chỉ vai ``truc_xa``.
+         */
+        post: operations["post_call_api_intake_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{code}": {
         parameters: {
             query?: never;
@@ -519,6 +539,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CallIn
+         * @description Cuộc gọi do cán bộ trực nhập tay (F05 T041). Kênh luôn là hotline; số điện thoại chỉ vào kho PII.
+         */
+        CallIn: {
+            /** Text */
+            text: string;
+            /** Phone */
+            phone?: string | null;
+        };
         /** CallbackIn */
         CallbackIn: {
             result: components["schemas"]["CallbackResult"];
@@ -533,6 +563,18 @@ export interface components {
          * @enum {string}
          */
         CallbackResult: "xac_nhan" | "da_an_toan" | "chua_lien_lac_duoc" | "sai_thong_tin";
+        /**
+         * DeviceLocationIn
+         * @description Vị trí từ nút "Gửi vị trí của tôi". Nguồn luôn là ``device``, người gửi không chọn được.
+         */
+        DeviceLocationIn: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Accuracy M */
+            accuracy_m?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -567,6 +609,7 @@ export interface components {
              * @description Chỉ lưu trong kho PII; AI không thấy
              */
             phone?: string | null;
+            location?: components["schemas"]["DeviceLocationIn"] | null;
         };
         /** PlanDecision */
         PlanDecision: {
@@ -744,6 +787,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketReceiptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_call_api_intake_calls_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallIn"];
             };
         };
         responses: {

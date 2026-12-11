@@ -447,6 +447,22 @@ class CommandCenter:
                 self.intake_queue.pending.append(item)
             return receipt
 
+    def accept_call(self, text: str, phone: str | None, actor: Actor) -> IntakeReceipt:
+        """Cán bộ trực nhập cuộc gọi (F05 T041, AC-F05-20): kênh hotline, tác nhân là người nhập, số vào kho PII."""
+        with self.store.lock:
+            self._require_role("intake.call", actor, None, "nhập cuộc gọi")
+            receipt, item = self._accept(text, Channel.HOTLINE, phone=phone)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CALL:ENTERED",
+                payload={"msg_id": receipt.msg_id, "ticket_code": receipt.ticket_code},
+                at=self.now(),
+            )
+            if item is not None:
+                self.intake_queue.pending.append(item)
+            return receipt
+
     def run_once(self) -> IngestResult | None:
         """Lấy tin đến sớm nhất đang chờ và xử lý qua supervisor."""
         with self.store.lock:

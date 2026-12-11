@@ -41,6 +41,22 @@ class MessageIn(BaseModel):
         return v
 
 
+class CallIn(BaseModel):
+    """Cuộc gọi do cán bộ trực nhập tay (F05 T041). Kênh luôn là hotline; số điện thoại chỉ vào kho PII."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=3, max_length=2000)
+    phone: str | None = Field(default=None, max_length=20)
+
+    @field_validator("text")
+    @classmethod
+    def _has_content(cls, v: str) -> str:
+        if len(strip_invisible(v).strip()) < 3:
+            raise ValueError("nội dung cuộc gọi phải có ít nhất 3 ký tự, không tính khoảng trắng")
+        return v
+
+
 class TicketReceiptOut(Strict):
     ticket_code: str
     ack_vi: str
