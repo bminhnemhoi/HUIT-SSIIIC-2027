@@ -1544,6 +1544,7 @@ class CommandCenter:
                 raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
             self._clock = self._base_clock
             self.store.reset(boot_id)
+            self.tracing.clear_flows()
             self._start_session()
             self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
             return boot_id

@@ -148,6 +148,9 @@ class Tracing:
         self._tracer: Tracer | None = None
         self._queue_filter = None
         self.status = TraceStatus()
+        # Mốc dừng chờ người của luồng duyệt và điều động (obs/flows.py), riêng cho bàn trực này.
+        self.flow_paused: dict[str, float] = {}
+        self.flow_resumed: set[str] = set()
         if not settings.trace_enabled:
             return
         target = _endpoint(settings)
@@ -241,6 +244,11 @@ class Tracing:
         if self._queue_filter is not None:
             release_exporter_logs(self._queue_filter)
             self._queue_filter = None
+
+    def clear_flows(self) -> None:
+        """Bỏ mốc dừng chờ người, dùng khi làm mới dữ liệu demo."""
+        self.flow_paused.clear()
+        self.flow_resumed.clear()
 
     def health(self) -> dict[str, Any]:
         return self.status.as_dict()
