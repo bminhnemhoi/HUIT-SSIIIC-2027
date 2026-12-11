@@ -343,25 +343,52 @@ def _contracts() -> dict[str, tuple[type | None, dict, dict]]:
             },
             {"prev_hash": "khong-phai-bam"},
         ),
-        "SitRep": (getattr(m, "SitRep", None), {}, {}),
-        "CAPAlert": (getattr(m, "CAPAlert", None), {}, {}),
+        "SitRep": (m.SitRep, _sitrep().model_dump(), {"fingerprint": "b" * 64}),
+        "CAPAlert": (m.CAPAlert, _cap_alert(), {"sender": "cuunan@example.com"}),
     }
 
 
+def _cap_alert() -> dict:
+    return {
+        "identifier": "cuunan-20251119T210000",
+        "sender": "ban-truc.dien-tap",
+        "sent": T0,
+        "status": "Exercise",
+        "msg_type": "Alert",
+        "references": [],
+        "area_count": 0,
+        "xml": "<alert/>",
+    }
+
+
+def _sitrep():
+    """F17 data-model mục 2: một bản nháp dựng từ kho trống, dấu vết tính từ nội dung."""
+    from cuunan.domain.models import SitRep
+    from cuunan.reports import sitrep_numbers
+
+    return SitRep.build(
+        report_id="rp-1",
+        created_at=T0,
+        created_by="truc-b",
+        numbers=sitrep_numbers([], [], T0),
+        text_vi="BÁO CÁO NHANH",
+        text_source="mau",
+        template_id="mau-doi",
+        mode="OFFLINE",
+        cap=_cap_alert(),
+    )
+
+
 CONTRACT_NAMES = list(_contracts())
-PENDING_F17 = {"SitRep", "CAPAlert"}
 
 
 def _contract(name: str):
-    cls, valid, wrong = _contracts()[name]
-    if cls is None:
-        pytest.xfail(f"{name} chờ F17 (data-model.md mục 4)")
-    return cls, valid, wrong
+    return _contracts()[name]
 
 
 def test_contract_inventory():
     assert len(CONTRACT_NAMES) == 15
-    assert {n for n, (cls, *_) in _contracts().items() if cls is None} <= PENDING_F17
+    assert all(cls is not None for cls, *_ in _contracts().values())  # SitRep, CAPAlert có từ F17 T004
 
 
 @pytest.mark.parametrize("name", CONTRACT_NAMES)

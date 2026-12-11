@@ -93,7 +93,24 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
     ],
     "POL-006": [
         ("bản nháp nội bộ", _a("XUAT_BAO_CAO", SYS, None, audience="noi_bo"), ALLOW),
-        ("chỉ huy ký gửi ra ngoài", _a("XUAT_BAO_CAO", CHI_HUY, None, audience="cap_tren"), ALLOW),
+        (
+            "chỉ huy gửi ra ngoài bản đã duyệt",
+            _a(
+                "XUAT_BAO_CAO",
+                CHI_HUY,
+                None,
+                audience="cap_tren",
+                approval_id="ap-1",
+                fingerprint="a" * 64,
+                approved_report={"approval_id": "ap-1", "fingerprint": "a" * 64},
+            ),
+            ALLOW,
+        ),
+        (
+            "chỉ huy gửi ra ngoài bản chưa duyệt (F17 T013)",
+            _a("XUAT_BAO_CAO", CHI_HUY, None, audience="cap_tren"),
+            ASK,
+        ),
         ("trực xã xin gửi ra ngoài", _a("XUAT_BAO_CAO", TRUC, None, audience="cap_tren"), ASK),
         (
             "mô hình đề nghị gửi ra ngoài",

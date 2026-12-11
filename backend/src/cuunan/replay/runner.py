@@ -71,6 +71,7 @@ class ReplayRunner:
         for m in scenario.messages[: self.status.total]:
             self._send(scenario, m)
         self.status.running = False
+        self.center.mark_replay(scenario.scenario_id, running=False)
         return self.status
 
     def start(
@@ -114,6 +115,7 @@ class ReplayRunner:
             if thread is None or not thread.is_alive():
                 self.status.running = False
                 self.status.stopping = False
+                self.center.mark_replay(self.status.scenario_id, running=False)
             if first_request:
                 self._record("REPLAY:DUNG", requested_by)
 
@@ -161,6 +163,7 @@ class ReplayRunner:
         self._refuse_backward_clock(scenario)
         self._sim_now = scenario.base_time
         self.center.set_clock(self._clock)
+        self.center.mark_replay(scenario.scenario_id, running=True)  # F17 R5: dữ liệu kịch bản là tổng hợp
         total = len(scenario.messages) if limit is None else min(limit, len(scenario.messages))
         self.status = ReplayStatus(
             scenario.scenario_id, True, 0, total, speed, scenario.base_time.isoformat()
@@ -196,6 +199,7 @@ class ReplayRunner:
             self._send(scenario, m)
         self.status.running = False
         self.status.stopping = False
+        self.center.mark_replay(scenario.scenario_id, running=False)
         self.center.store.emit("replay", self._clock(), {"event": "end", **self.status.__dict__})
 
     def _send(self, scenario: Scenario, m) -> None:  # type: ignore[no-untyped-def]
