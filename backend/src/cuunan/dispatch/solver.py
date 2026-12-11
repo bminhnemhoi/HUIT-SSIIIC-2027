@@ -32,7 +32,7 @@ from datetime import datetime
 from importlib.metadata import version as _pkg_version
 from typing import Any, Literal
 
-from cuunan.dispatch.matrix import RoadTable, TravelTimes, estimate_s
+from cuunan.dispatch.matrix import RoadTable, TravelTimes
 from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
@@ -42,6 +42,8 @@ log = logging.getLogger(__name__)
 
 SERVICE_S = 15 * 60  # thời gian đưa người lên xuồng/xe tại mỗi điểm
 MAX_TASKS = 3  # số sự vụ tối đa một đội nhận trong một phương án
+SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
+DETOUR = 1.4
 MATRIX_NOTE = "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)"
 TIERS: tuple[Priority, ...] = (Priority.P1, Priority.P2)  # thứ tự giải; tầng trên luôn giải trước
 _ELIGIBLE = set(TIERS)
@@ -58,7 +60,12 @@ UNASSIGNED_REASON_VI: dict[UnassignedReason, str] = {
 
 def _travel_s(a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> int:
     """Ước lượng đường chim bay (GĐ0); bảng theo đường đi qua ``TravelTimes`` (``matrix.py``)."""
-    return estimate_s(a, b, mode)
+    km = haversine_m(a[0], a[1], b[0], b[1]) / 1000.0 * DETOUR
+    return int(km / SPEED_KMH[mode] * 3600)
+
+
+def _travel(road: RoadTable | None = None) -> TravelTimes:
+    return TravelTimes(_travel_s, road)
 
 
 def _queued(incidents: list[Incident]) -> list[Incident]:
@@ -163,7 +170,7 @@ def order_for(inc: Incident, team: Team, road: RoadTable | None = None) -> Assig
     lat, lon = inc.location.lat, inc.location.lon
     if lat is None or lon is None:
         raise ValueError(f"sự vụ {inc.incident_id} không có tọa độ dùng được")
-    return _order(inc, team, TravelTimes(road).seconds((team.lat, team.lon), (lat, lon), team.mode) / 60.0)
+    return _order(inc, team, _travel(road).seconds((team.lat, team.lon), (lat, lon), team.mode) / 60.0)
 
 
 def _plan(
@@ -188,7 +195,7 @@ def _plan(
         closures_snapshot=MATRIX_NOTE
         if travel is None or travel.road is None
         else f"{travel.source()} (chua tranh vung ngap)",
-        travel_time_source=(travel or TravelTimes()).source(),
+        travel_time_source=(travel or _travel()).source(),
     )
 
 
@@ -221,7 +228,7 @@ def plan_dispatch(
     s = _screen(queued, free, teams, max_km, skills)
     if not s.jobs:
         return _plan("greedy", "none", queued, [], s.reasons, now)
-    travel = TravelTimes(road)
+    travel = _travel(road)
     try:
         version = f"pyvroom-{_pkg_version('pyvroom')}"
         solver_name: Literal["vroom", "greedy"] = "vroom"
@@ -263,7 +270,7 @@ class _Leg:
 def _solve_vroom(
     jobs: list[Incident], teams: list[Team], reach: dict[str, set[str]], travel: TravelTimes | None = None
 ) -> list[Assignment]:
-    travel = travel or TravelTimes()
+    travel = travel or _travel()
     import numpy as np
 
     points: list[tuple[float, float]] = [(t.lat, t.lon) for t in teams] + [
@@ -384,7 +391,7 @@ def _assign_greedy(
         if not options:
             continue
         dest = (inc.location.lat or 0.0, inc.location.lon or 0.0)
-        tt = travel or TravelTimes()
+        tt = travel or _travel()
         best = min(options, key=lambda t: tt.seconds((t.lat, t.lon), dest, t.mode))
         free.remove(best)
         assignments.append(_order(inc, best, tt.seconds((best.lat, best.lon), dest, best.mode) / 60.0))

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 from pydantic import Field, ValidationError, model_validator
@@ -31,17 +32,11 @@ from cuunan.geo.coords import haversine_m
 
 log = logging.getLogger(__name__)
 
-DETOUR = 1.4
-SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
+# Nhãn của ước lượng GĐ0; công thức (SPEED_KMH, DETOUR) ở solver.py, nơi web/test/eta-basis.test.mjs đọc nó.
 ESTIMATE_SOURCE = "uoc-luong-duong-chim-bay-x1.4"
 
 Point = tuple[float, float]
-
-
-def estimate_s(a: Point, b: Point, mode: TeamMode) -> int:
-    """Ước lượng GĐ0: đường chim bay nhân hệ số đường vòng, chia tốc độ theo phương tiện."""
-    km = haversine_m(a[0], a[1], b[0], b[1]) / 1000.0 * DETOUR
-    return int(km / SPEED_KMH[mode] * 3600)
+Estimate = Callable[[Point, Point, TeamMode], int]
 
 
 class RoadPoint(Strict):
@@ -84,7 +79,8 @@ class RoadTable(Strict):
 class TravelTimes:
     """Thời gian giữa hai điểm cho một lần lập phương án; đếm số cặp phải ước lượng để ghi nhãn trung thực."""
 
-    def __init__(self, road: RoadTable | None = None) -> None:
+    def __init__(self, estimate: Estimate, road: RoadTable | None = None) -> None:
+        self.estimate = estimate
         self.road = road
         self._snap: dict[Point, int | None] = {}
         self.missing_points: set[Point] = set()  # điểm không khớp điểm nào của bảng
@@ -101,14 +97,14 @@ class TravelTimes:
         if a == b:
             return 0
         if self.road is None:
-            return estimate_s(a, b, mode)
+            return self.estimate(a, b, mode)
         if mode not in self.road.seconds:
             self.missing_modes.add(mode)
-            return estimate_s(a, b, mode)
+            return self.estimate(a, b, mode)
         i, j = self._idx(a), self._idx(b)
         if i is None or j is None:
             self.missing_points.update(p for p, k in ((a, i), (b, j)) if k is None)
-            return estimate_s(a, b, mode)
+            return self.estimate(a, b, mode)
         self.road_pairs += 1
         return self.road.seconds[mode][i][j]
 
@@ -131,4 +127,4 @@ def load_road_table(path: Path) -> RoadTable | None:
         return None
 
 
-__all__ = ["ESTIMATE_SOURCE", "RoadTable", "TravelTimes", "estimate_s", "load_road_table"]
+__all__ = ["ESTIMATE_SOURCE", "RoadTable", "TravelTimes", "load_road_table"]
