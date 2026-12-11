@@ -1057,11 +1057,11 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | 3 | Chuẩn hóa địa chỉ cũ→mới bằng `vietnamadminunits`, hiển thị cả hai | Chạy thật, ngoại tuyến | — |
 | 4 | Gộp trùng: khối không gian–thời gian + nhúng + SĐT băm; ví dụ ba người thân báo cùng một hộ | Chạy thật | Ngưỡng đặt tay, chưa hiệu chuẩn |
 | 5 | Chấm ưu tiên: quy tắc + công thức đa tiêu chí + sàn P1, lý do có trích bằng chứng | Chạy thật | Trọng số ban đầu minh họa (mục 6.3) |
-| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập EMSR848 tải sẵn, panel bằng chứng | Chạy thật | — |
-| 7 | Điều động: VROOM đề xuất trên ma trận thời gian tính sẵn; nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Tuyến tránh ngập tính sẵn |
-| 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Chạy thật nếu có sóng | Có phương án dự phòng: tin gõ vào form web |
+| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập minh họa (10 đa giác tổng hợp, không phải ranh ngập thật), panel bằng chứng | Chạy thật | Nói rõ lớp ngập chỉ để minh họa |
+| 7 | Điều động: VROOM đề xuất trên ma trận thời gian ước lượng; nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | ETA ước lượng từ đường chim bay × 1,4; chưa có tuyến tránh ngập |
+| 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Ngoài cam kết trên sân khấu | Demo chạy OFFLINE, mặc định tin gõ vào form web cục bộ; bot để sang GĐ1 |
 | 9 | Sitrep tiếng Việt + xuất CAP 1.2 XML | Chạy thật | Số liệu điền từ CSDL |
-| 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Chạy thật (chậm) | Nói rõ tốc độ cục bộ |
+| 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Ngoài cam kết trên sân khấu | Demo OFFLINE chỉ dùng bộ quy tắc, không gọi mô hình; mô hình cục bộ để sang GĐ1 |
 | 11 | Nhật ký quyết định chỉ ghi thêm (băm nối chuỗi) | Chạy thật | — |
 | 12 | Video dự phòng 3 phút | Quay chiều thứ Sáu | — |
 
