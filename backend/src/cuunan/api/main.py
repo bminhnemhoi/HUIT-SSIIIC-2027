@@ -34,6 +34,7 @@ from cuunan.api.schemas import (
     TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
+from cuunan.comms.replies import RouteResult
 from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import get_settings
 from cuunan.domain import enums
@@ -273,6 +274,8 @@ def post_message(
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
+    if isinstance(receipt, RouteResult):
+        raise RuntimeError("cổng web không định tuyến câu trả lời bot")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
     return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
 
