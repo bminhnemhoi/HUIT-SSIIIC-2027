@@ -191,7 +191,7 @@ thời gian đổi chủ đề; in thử màn báo cáo; mở trang công khai v
 
 1. **AC-F41-18** — **Given** máy chưa từng chọn chủ đề, **When** mở bàn trực, **Then** chủ đề tối hiện ngay từ khung hình đầu
    (không có khung nền sáng nào trước đó); **When** mở trang công khai, **Then** chủ đề theo thiết lập sáng/tối của hệ điều hành,
-   mặc định sáng.
+   mặc định sáng, kể cả khi máy đã chọn chủ đề khác ở bàn trực (lựa chọn ở bàn trực không áp sang trang công khai).
 2. **AC-F41-19** — **Given** người dùng đổi chủ đề, **When** tải lại, **Then** lựa chọn được giữ trên máy; khi không đọc được bộ
    nhớ trình duyệt thì dùng mặc định; việc đổi xong trong ≤ 200 ms `[Mục tiêu]` và bản đồ đổi màu lớp mà không tải lại dữ liệu
    sự vụ.
@@ -333,6 +333,8 @@ chủ đề ngoài trời.
 - **Tên địa danh rất dài, tên có cả tên cũ và tên mới**: xuống dòng theo từ, không cắt dấu; nếu phải rút gọn thì có cách xem đủ.
 - **Màn rất hẹp (dưới 390 điểm ảnh)**: bàn trực không cam kết dùng được; trang công khai vẫn dùng được ở 320 điểm ảnh.
 - **Bộ nhớ trình duyệt bị chặn hoặc đầy**: chủ đề về mặc định, không báo lỗi.
+- **Cùng một máy mở bàn trực và trang công khai** (laptop demo mở cả hai): lựa chọn chủ đề ở bàn trực không áp sang trang công khai;
+  trang công khai luôn theo thiết lập của hệ điều hành.
 - **Đổi chủ đề khi bản đồ đang mở**: chỉ đổi màu lớp, giữ khung nhìn, ca đang chọn và dữ liệu.
 - **In từ chủ đề tối**: bản in vẫn nền trắng chữ mực (AC-F41-21).
 - **Máy không hỗ trợ cách biểu diễn màu mới**: token có giá trị dự phòng tương đương; tương phản kiểm trên giá trị dự phòng.

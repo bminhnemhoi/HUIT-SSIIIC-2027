@@ -43,7 +43,7 @@ v2. Mới (devDependencies của `web/`): culori 4.0.2 cho tương phản, CIEDE
 cho quét trợ năng trang mẫu. Mới (nhóm tùy chọn `atlas-build` của `backend/`, không cài lúc chạy): shapely 2.2, pyproj
 
 **Lưu trữ (Storage)**: tệp trong kho: `tokens.json` và hai tệp sinh (`tokens.css`, `tokens.ts`), `DESIGN.md` ở gốc kho,
-`contrast-pairs.json`, `design-allowlist.json`, `vn34.json`, `SOURCES.md` và `province-risk.json` của atlas. Lựa chọn chủ đề ở `localStorage` của trình duyệt. Không có bảng CSDL mới
+`contrast-pairs.json`, `design-allowlist.json`, `public-paths.json`, `vn34.json`, `SOURCES.md` và `province-risk.json` của atlas. Lựa chọn chủ đề ở `localStorage` của trình duyệt. Không có bảng CSDL mới
 
 **Kiểm thử (Testing)**: `node --test` cho `web/scripts/build-tokens.test.mjs`, `check-design.test.mjs`, `check-contrast.test.mjs`,
 `check-design-doc.test.mjs` (đều mới); Playwright `web/e2e/design-priority.spec.ts`, `design-a11y.spec.ts`,
@@ -86,7 +86,7 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | `web/src/components/ui/alert-dialog.tsx` | Hộp thoại cảnh báo của shadcn (#47) | Đã có, không thêm lại (T051 xong) |
 | `web/src/components/console/confirm-dialog.tsx:37` | `ConfirmDialog`: tiêu điểm đầu ở "Quay lại", bấm ra ngoài không đóng; dùng ở `replay-view.tsx:226`, `field-view.tsx:165` (#47) | Chuyển thành `design/confirm-action.tsx`, giữ API cũ (T052) |
 | `web/src/components/map/map-legend.tsx:52` | `MapLegend` (#47) | Mở rộng thêm thang cấp độ và trạng thái hộ (T030) |
-| `web/src/components/map/basemap.ts:21` | Nền bản đồ, cố định bộ màu sáng (#47) | Nhận tham số bộ màu (T046) |
+| `web/src/components/map/basemap.ts:21` | Nền bản đồ, cố định bộ màu sáng (#47) | Nhận tham số bộ màu, cập nhật `web/test/basemap.test.mjs` (T046) |
 | `web/src/lib/test-hook.ts` | `E2E_MAP_KEY`, móc kiểm thử bản đồ (#49, chưa gộp vào `feat/khung-du-an`) | Dùng lại cho `design-priority.spec.ts` (T024) |
 | `web/e2e/smoke.spec.ts:21-36` | Cách chặn và ghi yêu cầu ra ngoài máy | Dùng lại cho `design-offline.spec.ts` (T057) |
 
@@ -154,6 +154,7 @@ web/src/design/tokens.json                      # (mới) tệp token gốc
 web/src/design/tokens.ts                        # (mới, sinh) hằng màu cho bản đồ
 web/src/design/contrast-pairs.json              # (mới) cặp tương phản
 web/src/design/design-allowlist.json            # (mới) ngoại lệ có lý do
+web/src/design/public-paths.json                # (mới) PUBLIC_PATH_PREFIXES: tiền tố URL của trang công khai
 web/src/design/fixtures/long-strings.ts         # (mới) chuỗi tiếng Việt dài nhất
 web/src/design/atlas/vn34.json, SOURCES.md      # (mới, sinh) atlas đã dựng
 web/src/design/atlas/province-risk.json         # (mới) cấp độ rủi ro mô phỏng theo tỉnh, tệp tĩnh
@@ -191,8 +192,8 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 - R-01 Một tệp token định dạng cộng đồng Design Tokens, script riêng sinh CSS và hằng bản đồ.
 - R-02 Bộ kiểm mã bằng biểu thức chính quy, bảy luật, danh sách ngoại lệ có lý do.
 - R-03 Bộ đo màu dùng culori: tương phản trên dự phòng, CIEDE2000, hai mô phỏng mù màu.
-- R-04 Chủ đề bằng lớp `dark`, đoạn mã chặn trong `<head>`, mặc định theo nhóm đường dẫn; loại next-themes.
-- R-05 Bản đồ đổi nền tối/sáng không tải lại sự vụ; phép thử T003.
+- R-04 Chủ đề bằng lớp `dark`, đoạn mã chặn trong `<head>`, hai khóa `theme.console`, `theme.public`, trang công khai theo tiền tố `PUBLIC_PATH_PREFIXES` và luôn theo hệ điều hành; loại next-themes.
+- R-05 Bản đồ đổi nền tối/sáng bằng `setStyle` với `diff` và `transformStyle` giữ lớp nghiệp vụ, `updateImage` cho ảnh canvas; không tải lại sự vụ; phép thử T003.
 - R-06 Bốn hình ghim vẽ bằng canvas như #47, nhãn "P1" ở mọi mức zoom, ký hiệu và chữ trong hàng đợi, kiểu cho tương phản cưỡng bức.
 - R-07 Bản in đặt lại biến màu, hiện neo nhật ký do F17 cấp lúc tạo báo cáo và thời điểm in ở dòng riêng.
 - R-08 Thành phần dùng chung trên shadcn và Radix đã có.

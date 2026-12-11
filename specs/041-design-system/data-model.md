@@ -142,7 +142,11 @@ liệt kê **tệp được phép** dùng token mức ưu tiên (thành phần n
 
 | Khóa | Giá trị | Nơi lưu | Mặc định khi không có hoặc không đọc được |
 |---|---|---|---|
-| `theme` | `dark`, `light` (GĐ2+: thêm `outdoor`) | `localStorage` của trình duyệt | Màn nội bộ: `dark`; trang công khai: theo `prefers-color-scheme`, không có thì `light` |
+| `theme.console` | `dark`, `light` (GĐ2+: thêm `outdoor`) | `localStorage` của trình duyệt | `dark` |
+| `theme.public` | Chỗ giữ; GĐ1 không ghi, đoạn mã chặn không đọc | `localStorage` của trình duyệt | Theo `prefers-color-scheme`, không có thì `light` |
+
+Trang công khai (đường dẫn bắt đầu bằng một tiền tố trong `PUBLIC_PATH_PREFIXES`, tệp `web/src/design/public-paths.json`) luôn theo
+hệ điều hành, bỏ qua lựa chọn đã lưu ở `theme.console`: cùng một máy mở bàn trực chọn tối và `/gui-yeu-cau` vẫn theo hệ điều hành.
 
 Không phải dữ liệu cá nhân, không gửi về máy chủ (spec mục Dữ liệu cá nhân).
 

@@ -80,10 +80,19 @@ khung tối?
 
 - Chủ đề gắn bằng lớp `dark` trên `<html>`; Tailwind 4 khai báo `@custom-variant dark (&:where(.dark, .dark *));` để các tiện ích
   `dark:` sẵn có của thành phần shadcn chạy theo lớp, không theo hệ điều hành.
-- Một **đoạn mã chặn nhỏ** đặt trong `<head>` của `web/src/app/layout.tsx` (chạy trước khi vẽ): đọc `localStorage["theme"]`
-  trong `try/catch`; nếu không có, đường dẫn thuộc nhóm `(public)` thì theo `prefers-color-scheme`, còn lại là `dark`. Gắn
-  `suppressHydrationWarning` cho `<html>`. `theme-color` của trình duyệt đổi theo.
-- Nút đổi chủ đề ở thanh trên ghi `localStorage` và lớp; đổi màu nền, chữ trong 200 ms, chỉ chuyển động màu.
+- Một **đoạn mã chặn nhỏ** đặt trong `<head>` của `web/src/app/layout.tsx` (chạy trước khi vẽ). Nhóm route `(public)` của Next.js
+  không có trong URL lúc chạy, nên đoạn mã chỉ biết tiền tố URL: hằng `PUBLIC_PATH_PREFIXES` (tệp `web/src/design/public-paths.json`,
+  hiện có `/gui-yeu-cau`) dùng chung cho đoạn mã chặn và cho kiểm thử. Nếu đường dẫn bắt đầu bằng một tiền tố công khai thì **luôn
+  theo `prefers-color-scheme`** (mặc định sáng), bỏ qua mọi lựa chọn đã lưu; còn lại đọc `localStorage["theme.console"]` trong
+  `try/catch`, không có thì `dark`. Gắn `suppressHydrationWarning` cho `<html>`. `theme-color` của trình duyệt đổi theo.
+- **Hai khóa**: `theme.console` (lựa chọn ở bàn trực) và `theme.public` (chỗ giữ, GĐ1 không ghi và đoạn mã chặn không đọc vì trang
+  công khai không có nút đổi chủ đề). Một khóa `theme` dùng chung sẽ áp lựa chọn của bàn trực sang trang người dân trên cùng máy
+  (laptop demo mở cả `/` lẫn `/gui-yeu-cau`), trái ý ở Clarifications: "Trang công khai ... theo thiết lập sáng/tối của máy".
+- **Kiểm thử đường dẫn công khai**: một ca node (`web/scripts/check-design.test.mjs`, ca "public path prefixes cover every (public)
+  page") duyệt `src/app/(public)/**/page.tsx`, đổi mỗi trang thành đường dẫn URL và báo trang nào chưa có trong
+  `PUBLIC_PATH_PREFIXES`. Đã cân nhắc tách hai root layout (không chớp, không cần danh sách) nhưng loại vì đổi cấu trúc `app/` của
+  tính năng khác; có thể làm ở GĐ2+.
+- Nút đổi chủ đề ở thanh trên ghi `localStorage["theme.console"]` và lớp; đổi màu nền, chữ trong 200 ms, chỉ chuyển động màu.
 
 **Lý do**: lựa chọn nằm ở máy (không phải dữ liệu cá nhân); đoạn mã chặn là cách duy nhất không chớp khi trang được dựng tĩnh;
 mặc định khác nhau theo nhóm đường dẫn là điều thư viện có sẵn không hỗ trợ gọn.
@@ -96,10 +105,20 @@ trang); lưu lựa chọn trong cookie để máy chủ dựng đúng lớp (bu�
 **Câu hỏi**: đổi chủ đề mà bản đồ không tải lại dữ liệu sự vụ?
 
 **Quyết định**: nền bản đồ dùng `@protomaps/basemaps` (BSD-3-Clause, bản 5.7.2; đã kiểm mã nguồn có năm bộ màu `LIGHT`, `DARK`,
-`WHITE`, `GRAYSCALE`, `BLACK`). Khi đổi chủ đề: gọi `map.setStyle(style, { diff: true })` với lớp nền dựng từ bộ `dark` hoặc
-`light` và các lớp nghiệp vụ giữ nguyên nguồn dữ liệu; màu các lớp nghiệp vụ (ghim, vùng ngập, vùng im lặng, sa bàn) lấy từ
-`tokens.ts` theo chủ đề và đặt bằng `setPaintProperty`. Nguồn GeoJSON sự vụ không bị xóa nên không tải lại `[S]` về hành vi
-`diff` khi đổi lớp nền; T003 thử trước, nếu không giữ nguồn thì đổi sang chỉ `setPaintProperty` cho từng lớp nền.
+`WHITE`, `GRAYSCALE`, `BLACK`). Các nguồn và lớp nghiệp vụ (`incidents`, `teams`, `flood`, `areas`, `graticule`) được `addSource`,
+`addLayer` sau sự kiện `load` (`incident-map.tsx` của #47), không nằm trong style nền; gọi `setStyle` với style nền mới mà không
+làm gì thêm sẽ gỡ chúng vì style mới không có chúng. Ảnh dấu nhóm, nhãn P1 và biểu tượng đội vẽ bằng canvas, màu nằm cứng trong
+ảnh nên `setPaintProperty` không đổi được. Phương án cụ thể khi đổi chủ đề:
+
+1. `map.setStyle(newBase, { diff: true, transformStyle })` với `newBase` dựng từ bộ `dark` hoặc `light`; `transformStyle: (prev,
+   next) => …` giữ nguồn và lớp nghiệp vụ của `prev` (nối vào `next`), nên nguồn GeoJSON sự vụ không bị xóa và không tải lại.
+2. Sau đó vẽ lại mọi ảnh canvas theo `TOKENS[theme]` bằng `map.updateImage`, và đặt màu các lớp nghiệp vụ (vùng ngập, vùng im
+   lặng, sa bàn) từ `tokens.ts` bằng `setPaintProperty`.
+3. `basemap.ts` hiện gọi cứng `namedFlavor("light")` và sprite `v4/light`: thêm tham số bộ màu (T046 chạm `basemap.ts` và
+   `web/test/basemap.test.mjs`).
+
+`[S]` về hành vi của `diff` với `transformStyle` khi đổi lớp nền; T003 thử trước, nếu không giữ được nguồn thì đổi sang chỉ
+`setPaintProperty` cho từng lớp nền.
 
 **Lý do**: bộ `dark` có sẵn, cùng nguồn ô ngoại tuyến của F12; chỉ đổi kiểu, không đổi dữ liệu.
 

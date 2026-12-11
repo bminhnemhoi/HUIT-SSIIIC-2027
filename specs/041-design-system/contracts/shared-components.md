@@ -54,7 +54,7 @@ Hành vi: tiêu điểm đầu ở nút hủy; Esc là hủy, bấm ra ngoài kh
 |---|---|---|---|
 | `DataState` | `status: "loading" \| "empty" \| "error" \| "ready"`, `skeleton: ReactNode`, `empty: { text, action? }`, `onRetry?: () => void`, `children` | Khung xương hiện sau 150–200 ms và giữ ≥ 300 ms khi đã hiện; vùng có `aria-busy` khi tải; trống có câu hướng dẫn; lỗi có nút "Thử lại" và `role="alert"`; không có chỉ báo xoay toàn màn | AC-F41-24 |
 | `Hint` | `content: ReactNode`, `children: ReactElement` | Dựng trên `Tooltip` đã có; trễ 300 ms; mở khi phần tử nhận tiêu điểm bàn phím; đóng bằng Esc; theo chủ đề | AC-F41-14 |
-| `ThemeToggle` | không có | Nút đổi chủ đề ở thanh trên; ghi `localStorage["theme"]`; nhãn trợ năng "Chủ đề: tối" hoặc "Chủ đề: sáng" | AC-F41-19 |
+| `ThemeToggle` | không có | Nút đổi chủ đề ở thanh trên; ghi `localStorage["theme.console"]`; chỉ có ở màn nội bộ; nhãn trợ năng "Chủ đề: tối" hoặc "Chủ đề: sáng" | AC-F41-19 |
 
 ## 5. Trang mẫu thành phần
 
