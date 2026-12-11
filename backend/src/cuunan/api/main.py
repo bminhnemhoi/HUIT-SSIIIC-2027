@@ -21,6 +21,7 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.schemas import (
     CallbackIn,
     CitizenReplyIn,
@@ -74,6 +75,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     center = CommandCenter(settings)
     app.state.center = center
+    app.state.ticket_limiter = SlidingWindowLimiter()
     app.state.runner = ReplayRunner(center)
     app.state.ticker = ticker = asyncio.create_task(
         _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
@@ -253,9 +255,17 @@ def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
 TICKET_NOT_FOUND_VI = "Không tìm thấy mã này"
 
 
+def _guard_ticket_probe(request: Request, code: str) -> None:
+    """Chặn dò mã phiếu (AC-F16-24): tra và trả lời dùng chung một giới hạn theo địa chỉ người gọi."""
+    host = request.client.host if request.client else "unknown"
+    if not request.app.state.ticket_limiter.allow(host, code.strip().upper()):
+        raise HTTPException(429, LIMIT_MESSAGE_VI)
+
+
 @app.get("/api/tickets/{code}")
-def ticket(code: str, center: CenterDep) -> dict[str, Any]:
+def ticket(code: str, request: Request, center: CenterDep) -> dict[str, Any]:
     """Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07)."""
+    _guard_ticket_probe(request, code)
     try:
         return center.ticket_status(code)
     except NotFoundError:
@@ -263,11 +273,12 @@ def ticket(code: str, center: CenterDep) -> dict[str, Any]:
 
 
 @app.post("/api/tickets/{code}/reply")
-def ticket_reply(code: str, body: CitizenReplyIn, center: CenterDep) -> CitizenReplyOut:
+def ticket_reply(code: str, body: CitizenReplyIn, request: Request, center: CenterDep) -> CitizenReplyOut:
     """Người giữ mã phiếu báo "đã an toàn" hoặc "vẫn còn nguy hiểm" (F16, contracts/ticket-http.md mục 2).
 
     Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
     """
+    _guard_ticket_probe(request, code)
     try:
         return CitizenReplyOut(**center.citizen_reply(code, body.kind))
     except NotFoundError:
