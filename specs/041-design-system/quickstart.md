@@ -33,7 +33,6 @@ Kiểm thử máy chủ (trong `backend/`):
 
 ```bash
 uv sync
-uv run pytest -q tests/test_province_risk.py
 uv sync --extra atlas-build                 # chỉ khi chạy kiểm thử của script dựng atlas
 uv run pytest -q tests/test_atlas_build.py
 uv run pytest -q                            # toàn bộ, gồm thanh an toàn trên S1

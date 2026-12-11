@@ -179,12 +179,26 @@ hai (phông tiêu đề hoặc phông đơn cách) do Tiến chốt trong mục 
   63 tỉnh cũ và hai quần đảo `[S]` về việc bộ này có hình của Hoàng Sa, Trường Sa (Vai A kiểm trước khi gộp); gộp thành 34 đơn vị
   theo Nghị quyết 202/2025/QH15 bằng bảng mã của `thanglequoc/vietnamese-provinces-database` (MIT, đã là phụ thuộc dữ liệu của dự
   án theo `AGENTS.md`). Hoàng Sa gộp vào Đà Nẵng, Trường Sa gộp vào Khánh Hòa.
-- **Công cụ**: script Python `data/tools/atlas/build_atlas.py` dùng shapely (BSD-3-Clause, bản 2.2.0) và pyproj để gộp, chiếu
-  và làm gọn nét; mỗi vòng giữ tối thiểu 4 điểm để không mất đảo nhỏ; danh sách đảo ven bờ phải còn sau làm gọn nằm ở
-  `data/tools/atlas/islands_checklist.json`.
+- **Phương án B, bộ `thanglequoc/vietnamese-provinces-database`** (MIT, đã được duyệt ở `AGENTS.md`, `DE-AN-SAN-PHAM.md` ghi bộ này
+  có đa giác xã mới): nếu bộ có đa giác cấp tỉnh sau sáp nhập thì bỏ được bước gộp 63 → 34 và không phải thêm giấy phép CC BY-IGO.
+  Chưa rõ bộ này có đa giác cấp tỉnh và có hình hai đặc khu Hoàng Sa, Trường Sa hay không `[S]`. **Chọn tạm A (OCHA)**, vì chỉ A
+  đã biết có ranh giới tỉnh `[S]` về hai quần đảo; T001 (Vai A) kiểm B trước: nếu B có đủ 34 tỉnh và hai quần đảo thì chọn B
+  (bớt một bước gộp, bớt một giấy phép), nếu không thì giữ A và dùng B chỉ làm bảng gộp. Kết quả ghi vào bảng "Câu hỏi chờ người
+  khác trả lời" và `sources.toml`.
+- **Công cụ**: script Python `data/tools/atlas/build_atlas.py` dùng shapely (BSD-3-Clause, bản 2.2.0, cần ≥ 2.1) và pyproj. Gộp
+  bằng `shapely.coverage_union` và làm gọn bằng `shapely.coverage_simplify` để giữ ranh giới chung giữa các tỉnh: làm gọn từng
+  tỉnh riêng sẽ để lại khe hở hoặc chồng nét ở ranh giới chung. Chiếu bằng pyproj. Mỗi vòng giữ tối thiểu 4 điểm để không mất đảo
+  nhỏ; danh sách đảo ven bờ phải còn sau làm gọn nằm ở `data/tools/atlas/islands_checklist.json`. GEOS (LGPL-2.1) đóng kèm wheel
+  của shapely, chỉ dùng lúc dựng atlas, không vào sản phẩm chạy (plan.md, bảng giấy phép).
 - **Đầu ra**: `web/src/design/atlas/vn34.json` (đường vẽ đã chiếu cho từng đơn vị, khung nhìn, vị trí nhãn) và
   `web/src/design/atlas/SOURCES.md`; thành phần `Atlas` vẽ bằng SVG nhúng, mỗi tỉnh một hình bấm được. Dung lượng ≤ 400 KB sau nén
-  `[Mục tiêu]`.
+  `[Mục tiêu]`. Tên trong `vn34.json` chỉ dùng tên tiếng Việt: không chứa "Paracel", "Spratly", "South China Sea" (T067). Dưới atlas
+  luôn có dòng "Sơ đồ minh họa, không phải bản đồ chính thức".
+- **Cấp độ rủi ro theo tỉnh**: một tệp JSON tĩnh trong `web/` (`web/src/design/atlas/province-risk.json`), không có điểm đọc ở máy
+  chủ. Quyết định 18/2021/QĐ-TTg phân cấp theo từng loại thiên tai, 5 cấp, không có cấp 0, nên mỗi dòng có `hazard` và `level` 1–5;
+  tỉnh không có dòng hiện họa tiết "chưa có dữ liệu" (data-model.md mục 5). **Đã chọn** tệp tĩnh thay cho điểm đọc `reference` ở máy
+  chủ vì atlas chỉ cần một tệp cho kịch bản mô phỏng, bớt được hợp đồng ở máy chủ và việc nhờ F26 thêm một điểm công khai (Tiến, chủ
+  spec, 11/12).
 
 **Lý do**: giống cách làm đã chạy ở Folio (Tiến thiết kế) nhưng viết lại trong kho này; SVG nhúng không cần nền bản đồ bên thứ
 ba và chạy ngoại tuyến.
@@ -203,7 +217,7 @@ gian làm việc pnpm. Chủ đề "ngoài trời" là nhánh thứ ba trong `to
 | Câu hỏi | Ai trả lời | Ảnh hưởng |
 |---|---|---|
 | Hướng hình thức: màu nhấn, họ phông thứ hai, hình bốn ghim, họa tiết, cách vẽ mặt nước | Tiến, sau vòng khám phá (T004) | Giá trị token; không đổi cấu trúc |
-| Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
+| Bộ COD-AB Việt Nam có hình Hoàng Sa, Trường Sa và câu ghi nguồn nguyên văn; bộ `thanglequoc` có đa giác cấp tỉnh và hai quần đảo không (phương án B của R-11); đường biên giới quốc gia, Hoàng Sa, Trường Sa thể hiện đúng Luật Đo đạc và bản đồ 2018 | Vai A | Chặn T071 nếu không; khi đó lấy hình hai quần đảo từ nguồn khác có giấy phép |
 | F26: cách đưa bước xác thực lại của AC-F26-16 vào `ConfirmAction` (trong `onConfirm` hay thêm prop) | Chủ F26 | Contract `ConfirmAction`; T052, T053 |
 | F35: xác nhận dải "DIỄN TẬP" và nguồn `drill` là phần `[GĐ2+]` của F41 | Chủ F35 | `StatusBand`, token `source-drill` |
 | Ngưỡng khác biệt màu 15 có giữ không | Tiến | Độ chặt của SC-003. **Đã trả lời**: giữ 15, riêng cặp P1–P2 là 10 kèm hình dạng và chữ; T013 đo lại bằng culori, cặp trượt ghi mục `H-NN` (Tiến, chủ spec, 11/12) |

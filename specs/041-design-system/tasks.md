@@ -33,7 +33,7 @@ có mã nào của F41 ở commit d2cbf13; việc nào đã có từ #47 hoặc 
 
 **Mục đích**: giấy phép dữ liệu atlas, phụ thuộc, một phép thử kỹ thuật và hướng hình thức phải có trước khi chốt giá trị token.
 
-- [ ] T001 [GĐ1] [Vai A] [~1h] Đọc nguyên văn giấy phép bộ ranh giới hành chính COD-AB Việt Nam của OCHA, chép câu ghi nguồn bắt buộc, kiểm bộ có hình quần đảo Hoàng Sa và Trường Sa; nếu không có, chọn nguồn thay thế có giấy phép cho phép dùng lại — data/tools/atlas/sources.toml — DoD: mục "Câu hỏi chờ người khác trả lời" của research.md có câu trả lời, người chốt và ngày; `attribution` không còn chỗ trống
+- [ ] T001 [GĐ1] [Vai A] [~1h] Đọc nguyên văn giấy phép bộ ranh giới hành chính COD-AB Việt Nam của OCHA, chép câu ghi nguồn bắt buộc, kiểm bộ có hình quần đảo Hoàng Sa và Trường Sa; nếu không có, chọn nguồn thay thế có giấy phép cho phép dùng lại — data/tools/atlas/sources.toml — DoD: mục "Câu hỏi chờ người khác trả lời" của research.md có câu trả lời, người chốt và ngày; `attribution` không còn chỗ trống; Vai A đã kiểm bộ `thanglequoc/vietnamese-provinces-database` (phương án B của R-11) và ghi chọn A hay B; Vai A đã kiểm đường biên giới quốc gia, Hoàng Sa và Trường Sa theo quy định về bản đồ (Luật Đo đạc và bản đồ 2018), không chỉ giấy phép dữ liệu
 - [ ] T002 [GĐ1] [Vai D] [~0.5h] Thêm devDependencies culori và @axe-core/playwright; thêm lệnh `tokens`, `design:check` vào package.json; `dev`, `build` gọi `tokens` trước — web/package.json — DoD: `pnpm install --frozen-lockfile` xanh sau khi cập nhật khóa; `pnpm licenses list --prod --json | python ../tools/check_licenses.py node` xanh
 - [ ] T003 [GĐ1] [Vai D] [~2h] Phép thử R-05: đổi nền bản đồ giữa bộ màu tối và sáng bằng `setStyle(…, { diff: true })` khi đang có nguồn sự vụ, đếm yêu cầu tải lại dữ liệu và kiểm khung nhìn còn nguyên — specs/041-design-system/research.md — DoD: R-05 ghi "đạt" hoặc "không đạt" và phương án chọn (đổi kiểu có `diff` hoặc chỉ `setPaintProperty`)
 - [ ] T004 [GĐ1] [Vai D] [~4h] Tiến chủ trì vòng khám phá 2–3 hướng hình thức dựng trên màn bàn trực thật ở nhánh nháp (màu nhấn, chủ đề tối, họ phông thứ hai, bốn hình ghim, họa tiết vùng im lặng, cách vẽ mặt nước); chụp 390, 768, 1440 điểm ảnh; Tiến chốt — DESIGN.md — DoD: mục "Hướng đã chốt" có các mục `H-NN` kèm người chốt và ngày; mọi lựa chọn chưa chốt nằm ở "Chưa chốt" kèm người quyết
@@ -96,7 +96,7 @@ chưa rõ không mang màu an toàn; màu mức ưu tiên chỉ dùng cho mức.
 
 ### Cài đặt
 
-- [ ] T026 [US2] [GĐ1] [Vai D] [~2h] Token `risk-1` … `risk-5` theo tên màu QĐ 18/2021 Điều 4, `hazard-1` … `hazard-5` một sắc độ không xanh lá, sáu token trạng thái hộ, bốn token độ sâu, họa tiết vùng im lặng (giá trị theo `H-NN` của T004); bổ sung cặp tương phản — web/src/design/tokens.json — DoD: T023 xanh ở chủ đề sáng
+- [ ] T026 [US2] [GĐ1] [Vai D] [~2h] Token `risk-1` … `risk-5` theo tên màu QĐ 18/2021 Điều 4, `hazard-1` … `hazard-5` một sắc độ không xanh lá, sáu token trạng thái hộ, bốn token độ sâu, họa tiết vùng im lặng và `pattern-no-data` (giá trị theo `H-NN` của T004); bổ sung cặp tương phản — web/src/design/tokens.json — DoD: T023 xanh ở chủ đề sáng
 - [ ] T027 [US2] [GĐ1] [Vai D] [~3h] Thành phần `PriorityMark` (ký hiệu riêng theo mức cộng chữ, gợi ý chữ dài qua `Hint`) thay `PriorityBadge` ở mọi chỗ dùng — web/src/components/design/priority-mark.tsx — DoD: phần hàng đợi của T024 xanh
 - [ ] T028 [US2] [GĐ1] [Vai D] [~3.5h] Bốn hình cho chấm đơn và dấu nhóm (dấu nhóm lấy hình theo mức cao nhất của nhóm), giữ cách vẽ ảnh bằng canvas của #47, cỡ vẫn theo số người, P1 viền dày, không mức nào là hình vuông (hình của đội); giữ lớp `inc-p1-tag` ở mọi mức zoom (không `minzoom`) và gom cụm tới mức zoom tối đa của #47, P1 không bao giờ bị giấu (F12: cụm mang màu của mức cao nhất); lớp ghim đặt `icon-allow-overlap` và `icon-ignore-placement` — web/src/components/design/priority-pin.ts, web/src/components/map/geo.ts, web/src/components/map/incident-layers.ts — DoD: phần bản đồ của T024 xanh; `web/test/map-clusters.test.mjs` và `web/e2e/smoke.spec.ts` vẫn xanh
 - [ ] T029 [US2] [GĐ1] [Vai D] [~2.5h] Token `danger`, `warning`, `success`, `info`, `emergency`; chuyển 28 dòng dùng sai sang token trạng thái (`destructive` thành tên khác của `danger`, `ok` đổi thành `success`); danh sách tệp được phép dùng token mức ở `design-allowlist.json` — web/src/components/, web/src/design/design-allowlist.json — DoD: T025 xanh
@@ -209,17 +209,17 @@ phỏng, đi được bằng bàn phím.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T066 [P] [US7] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử script dựng atlas trên dữ liệu tổng hợp nhỏ (đỏ): gộp đúng theo bảng gộp, đảo nhỏ còn sau làm gọn, dựng hai lần cùng mã kiểm, giấy phép ngoài danh sách làm script dừng — backend/tests/test_atlas_build.py — DoD: test_merge_by_table, test_islands_survive_simplify, test_build_is_reproducible, test_refuses_unlisted_licence đỏ
-- [ ] T067 [P] [US7] [GĐ1] [Vai E] [~1h] Viết kiểm thử tệp atlas đã commit (đỏ: chưa có tệp): đúng 34 tỉnh, 2 quần đảo gắn mã tỉnh Đà Nẵng và Khánh Hòa, nhãn Biển Đông, mọi điểm của danh sách đảo nằm trong một hình, ≤ 400 KB sau nén, có bảng nguồn — backend/tests/test_atlas_build.py — DoD: test_committed_atlas_complete đỏ
-- [ ] T068 [P] [US7] [GĐ1] [Vai B] [~1h] Viết kiểm thử hợp đồng và điểm đọc cấp độ rủi ro theo tỉnh (đỏ) theo contracts/province-risk-api.md — backend/tests/test_province_risk.py — DoD: test_snapshot_validates, test_bad_file_rejected_whole, test_endpoint_none_and_invalid đỏ
-- [ ] T069 [P] [US7] [GĐ1] [Vai D] [~2h] Viết kiểm thử đầu–cuối atlas (đỏ): nhãn Hoàng Sa, Trường Sa, Biển Đông; 34 hình tỉnh; tỉnh có cấp được tô kèm số cấp và nhãn "mô phỏng"; danh sách tỉnh đi bằng Tab, Enter mở; bấm Đắk Lắk mở bàn trực; giảm chuyển động thì không có hiệu ứng vẽ nét; không có yêu cầu ra ngoài máy — web/e2e/atlas.spec.ts — DoD: ca "atlas complete", "risk levels with numbers", "keyboard list", "click opens desk", "reduced motion" đỏ
+- [ ] T067 [P] [US7] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử tệp atlas đã commit (đỏ: chưa có tệp): đúng 34 tỉnh, 2 quần đảo gắn mã tỉnh Đà Nẵng và Khánh Hòa, nhãn Biển Đông, mọi điểm của danh sách đảo nằm trong một hình, ≤ 400 KB sau nén, có bảng nguồn; `vn34.json` không chứa "Paracel", "Spratly", "South China Sea"; `province-risk.json` hợp lệ theo data-model.md mục 5 (mã tỉnh thuộc 34 mã, cấp 1–5 và không có cấp 0, loại thiên tai thuộc danh sách, không trùng cặp) — backend/tests/test_atlas_build.py — DoD: test_committed_atlas_complete, test_no_foreign_sea_names, test_province_risk_file_valid đỏ
+- [x] T068 [P] [US7] [GĐ1] [Vai B] [~1h] Kiểm thử hợp đồng và điểm đọc cấp độ rủi ro theo tỉnh ở máy chủ — backend/tests/test_province_risk.py — bằng chứng: BỎ, không còn điểm đọc ở máy chủ vì atlas đọc một tệp JSON tĩnh trong web; kiểm tệp ở T067, kiểm bộ nạp ở T069 (Tiến, chủ spec, 11/12)
+- [ ] T069 [P] [US7] [GĐ1] [Vai D] [~2h] Viết kiểm thử đầu–cuối atlas (đỏ): nhãn Hoàng Sa, Trường Sa, Biển Đông và dòng "Sơ đồ minh họa, không phải bản đồ chính thức"; 34 hình tỉnh; tỉnh có dòng được tô kèm số cấp, loại thiên tai và nhãn "mô phỏng"; tỉnh không có dòng mang họa tiết `pattern-no-data` kèm chữ "chưa có dữ liệu"; bộ nạp từ chối cả tệp mẫu sai (trả `tu_choi` kèm `reason_vi`, atlas không tô tỉnh nào); danh sách tỉnh đi bằng Tab, Enter mở; bấm Đắk Lắk mở bàn trực; giảm chuyển động thì không có hiệu ứng vẽ nét; không có yêu cầu ra ngoài máy — web/e2e/atlas.spec.ts — DoD: ca "atlas complete", "risk levels with numbers", "no data pattern", "invalid risk file rejected whole", "keyboard list", "click opens desk", "reduced motion" đỏ
 
 ### Cài đặt
 
 - [ ] T070 [US7] [GĐ1] [Vai E] [~1h] Nguồn dựng (từ T001), danh sách tối thiểu 10 đảo ven bờ, nhóm phụ thuộc tùy chọn `atlas-build` (shapely, pyproj) — data/tools/atlas/sources.toml, data/tools/atlas/islands_checklist.json, backend/pyproject.toml — DoD: `uv lock` cập nhật; `python tools/check_licenses.py` xanh
 - [ ] T071 [US7] [GĐ1] [Vai E] [~3.5h] Script dựng atlas: tải và kiểm sha256, gộp 63 thành 34 đơn vị theo bảng, gắn hai quần đảo, chiếu, làm gọn giữ tối thiểu 4 điểm mỗi vòng, xuất `vn34.json` và `SOURCES.md` theo thứ tự cố định — data/tools/atlas/build_atlas.py — DoD: T066 xanh; T067 xanh sau khi commit tệp dựng; không bắt đầu trước khi T001 xong
-- [ ] T072 [US7] [GĐ1] [Vai B] [~2h] Hợp đồng `ProvinceRiskSnapshot`, bộ nạp có kiểm, điểm đọc `GET /api/reference/province-risk` — backend/src/cuunan/geo/province_risk.py, backend/src/cuunan/api/main.py — DoD: T068 xanh; `uv run pyright src` 0 lỗi
-- [ ] T073 [US7] [GĐ1] [Vai E] [~1h] Tệp cấp độ rủi ro theo tỉnh mô phỏng cho S1 (nhãn `mo_phong`, nguồn, thời điểm theo dòng thời gian của kịch bản) — data/scenarios/S1-dong-dak-lak-2025-11/province_risk.json — DoD: `python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11` xanh; ca test_snapshot_validates của T068 xanh trên tệp thật
-- [ ] T074 [US7] [GĐ1] [Vai D] [~3.5h] Màn atlas: vẽ từ `vn34.json`, tô bằng `RiskLevelSwatch`, nhãn quần đảo và Biển Đông, nhãn "mô phỏng", chú giải, danh sách tỉnh dạng văn bản, bấm tỉnh có xã demo mở bàn trực — web/src/app/(console)/ca-nuoc/page.tsx, web/src/components/atlas/ — DoD: ca "atlas complete", "risk levels with numbers", "keyboard list", "click opens desk" của T069 xanh
+- [x] T072 [US7] [GĐ1] [Vai B] [~2h] Hợp đồng `ProvinceRiskSnapshot` và điểm đọc `GET /api/reference/province-risk` ở máy chủ — backend/src/cuunan/api/main.py — bằng chứng: BỎ, đã chọn tệp JSON tĩnh trong web thay cho điểm đọc ở máy chủ nên không đụng backend và không cần F26 thêm điểm công khai (Tiến, chủ spec, 11/12)
+- [ ] T073 [US7] [GĐ1] [Vai E] [~1h] Tệp cấp độ rủi ro theo tỉnh mô phỏng cho S1 (nhãn `mo_phong`, nguồn, thời điểm theo dòng thời gian của kịch bản; mỗi dòng có loại thiên tai và cấp 1–5) và danh sách mã loại thiên tai theo Quyết định 18/2021 — web/src/design/atlas/province-risk.json, web/src/lib/vocab.ts — DoD: ca test_province_risk_file_valid của T067 xanh trên tệp thật; không có dòng cấp 0
+- [ ] T074 [US7] [GĐ1] [Vai D] [~3.5h] Màn atlas: vẽ từ `vn34.json`, tô bằng `RiskLevelSwatch`, nhãn quần đảo và Biển Đông, nhãn "mô phỏng", dòng "Sơ đồ minh họa, không phải bản đồ chính thức", chú giải; bộ nạp `province-risk.ts` trả `ok`, `khong_co` hoặc `tu_choi` kèm `reason_vi` theo contracts/province-risk-data.md; tỉnh không có dòng tô họa tiết `pattern-no-data` kèm chữ; danh sách tỉnh dạng văn bản, bấm tỉnh có xã demo mở bàn trực — web/src/app/(console)/ca-nuoc/page.tsx, web/src/components/atlas/ — DoD: ca "atlas complete", "risk levels with numbers", "no data pattern", "invalid risk file rejected whole", "keyboard list", "click opens desk" của T069 xanh
 - [ ] T075 [US7] [GĐ1] [Vai D] [~1h] Lối vào atlas trên thanh trên; hiệu ứng mở chỉ khi không giảm chuyển động — web/src/components/app-header.tsx, web/src/components/atlas/ — DoD: ca "reduced motion" của T069 xanh; T057 xanh
 
 ---
@@ -281,10 +281,8 @@ Tuần 1 (13–19/12): giấy phép atlas, phép thử, hướng hình thức, t
 - T013 · Vai E · ~2.5h · bộ đo màu
 - T014 · Vai E · ~2h · bộ đồng bộ tài liệu
 - T066 · Vai E · ~1.5h · kiểm thử dựng atlas (đỏ)
-- T068 · Vai B · ~1h · kiểm thử cấp độ rủi ro tỉnh (đỏ)
 - T070 · Vai E · ~1h · nguồn atlas, danh sách đảo
-- T072 · Vai B · ~2h · điểm đọc cấp độ rủi ro tỉnh
-- T073 · Vai E · ~1h · tệp cấp độ rủi ro S1
+- T073 · Vai E · ~1h · tệp cấp độ rủi ro tỉnh S1 (JSON tĩnh trong web)
 
 Tuần 2 (20–26/12): một nguồn duy nhất, màu mang nghĩa, đọc được.
 
@@ -313,7 +311,7 @@ Tuần 2 (20–26/12): một nguồn duy nhất, màu mang nghĩa, đọc đư�
 - T037 · Vai D · ~2h · vùng bấm
 - T038 · Vai D · ~1.5h · tương phản cưỡng bức
 - T039 · Vai E · ~0.25h · CI D-TITLE
-- T067 · Vai E · ~1h · kiểm thử tệp atlas (đỏ)
+- T067 · Vai E · ~1.5h · kiểm thử tệp atlas và tệp cấp độ rủi ro (đỏ)
 - T071 · Vai E · ~3.5h · script dựng atlas
 
 Tuần 3 (27/12–02/01): chủ đề tối, bản in, thành phần trung thực.
@@ -458,7 +456,7 @@ AC-F41-31 sang `[GĐ2+]`.
 | AC-F41-27 | `web/e2e/design-offline.spec.ts` (ca "font families at most two") | T057, T064 |
 | AC-F41-28 | `backend/tests/test_atlas_build.py::test_committed_atlas_complete` | T067, T069, T071, T074 |
 | AC-F41-29 | `backend/tests/test_atlas_build.py::test_build_is_reproducible` | T066, T001, T070, T071 |
-| AC-F41-30 | `web/e2e/atlas.spec.ts` (ca "risk levels with numbers") | T069, T068, T072, T073, T074 |
+| AC-F41-30 | `web/e2e/atlas.spec.ts` (ca "risk levels with numbers") | T069, T067, T073, T074 |
 | AC-F41-31 | `web/e2e/atlas.spec.ts` (ca "reduced motion") | T069, T075 |
 | AC-F41-32 | `web/scripts/token-package.test.mjs` (ca "consumers follow the package") | T076, T078, T079 |
 | AC-F41-33 | `web/scripts/check-contrast.test.mjs` (ca "outdoor theme contrast") | T077, T080 |
@@ -476,15 +474,14 @@ AC-F41-31 sang `[GĐ2+]`.
 - **User Story 4**: T043 cần T004; T046 cần T003, T018.
 - **User Story 5**: T052 dựa trên `alert-dialog.tsx` đã có từ #47 (T051 xong); T053 cần T052 và làm sau khi #49 gộp, vì chạm `incident-actions.tsx`, `dispatch-view.tsx` mà #49 vừa đổi; T055 cần T050, T052, T054.
 - **User Story 6**: T057 xanh hoàn toàn khi có T074; T063 cần T055 (trang mẫu chứa chuỗi dài).
-- **User Story 7**: T071 cần T001, T070; T074 cần T030, T071, T072.
+- **User Story 7**: T071 cần T001, T070; T074 cần T030, T071, T073.
 - **User Story 8**: sau Chung kết; T078 trước T079, T080.
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng vào dòng việc và mục Hiện trạng của spec.
 
 ## Ví dụ chạy song song (Parallel Example)
 
 ```text
-Tuần 1: Vai E làm T005–T008 rồi T012–T014, T066, T070, T073; Vai D làm T002, T003, T009–T011; Tiến làm T004; Vai A làm T001;
-        Vai B làm T068, T072.
+Tuần 1: Vai E làm T005–T008 rồi T012–T014, T066, T070, T073; Vai D làm T002, T003, T009–T011; Tiến làm T004; Vai A làm T001.
 Tuần 2: Vai E làm T015–T017, T023, T025, T032, T033, T022, T031, T039, T067, T071; Vai D làm T018–T021, T024, T026–T030,
         T034–T038.
 Tuần 3: Vai D làm T040, T042–T047, T049–T055; Vai E làm T041, T048; Vai A làm T056.

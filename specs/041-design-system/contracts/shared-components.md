@@ -24,7 +24,7 @@ trạng thái (AC-F41-25).
 | `PriorityMark` | `priority: Priority \| null`, `size?: "sm" \| "lg"` | Ký hiệu riêng theo mức + chữ mức; gợi ý chữ dài qua `Hint` | AC-F41-10, AC-F41-17 |
 | `PRIORITY_PIN` (hằng, không phải thành phần) | — | Định nghĩa bốn hình ghim (ảnh vẽ bằng canvas như #47) và tên ảnh cho lớp ký hiệu của MapLibre; P1 có viền dày và hình khác tròn nhất; không mức nào là hình vuông (hình của đội); nhãn "P1" ở mọi mức zoom, P1 không bao giờ bị giấu | AC-F41-10 |
 | `HouseholdStateMark` | `state: HouseholdState` | Biểu tượng + chữ + màu token `household-*` | AC-F41-12 |
-| `RiskLevelSwatch` | `level: 0 \| 1 \| 2 \| 3 \| 4 \| 5 \| null` | Ô màu `risk-*` có số cấp; `0` và `null` không tô, `null` ghi "chưa có dữ liệu" | AC-F41-11, AC-F41-30 |
+| `RiskLevelSwatch` | `level: 1 \| 2 \| 3 \| 4 \| 5 \| null`, `hazard?: string` | Ô màu `risk-*` có số cấp và loại thiên tai (cấp độ rủi ro tính theo từng loại thiên tai, Quyết định 18/2021); không có cấp 0; `null` là "chưa có dữ liệu": họa tiết `pattern-no-data` kèm chữ, không tô màu cấp nào | AC-F41-11, AC-F41-30 |
 | `MapLegend` | `layers: ("priority" \| "risk" \| "hazard" \| "water" \| "household" \| "silent")[]` | Chú giải dùng đúng các thành phần trên. Mở rộng `MapLegend` đã có ở `web/src/components/map/map-legend.tsx` (#47), không tạo thành phần thứ hai | AC-F41-10, AC-F41-11 |
 
 ## 3. Hành động có hậu quả

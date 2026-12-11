@@ -131,9 +131,11 @@ chụp bản đồ và hàng đợi ở thang xám; đối chiếu bảng màu t
 2. **AC-F41-10** — **Given** bản đồ tác chiến, hàng đợi và chú giải hiển thị ở thang xám, **When** so ca P1 với P2, "Chờ người
    duyệt" và P3, **Then** mỗi mức phân biệt được nhờ hình dạng ghim hoặc ký hiệu và chữ riêng, không chỉ nhờ màu; cặp P1–P2, có ngưỡng
    khác biệt màu thấp hơn các cặp khác (SC-003), dựa vào hình dạng và chữ.
-3. **AC-F41-11** — **Given** thang cấp độ rủi ro, **When** hiển thị, **Then** có 5 cấp theo tên màu của Quyết định 18/2021 Điều 4
-   (xanh dương nhạt, vàng nhạt, da cam, đỏ, tím), số cấp luôn ghi kèm màu, cấp 0 không tô, và hai cấp kề nhau cách nhau ít nhất
-   15 đơn vị khác biệt màu ở mắt thường và ở mô phỏng mù màu đỏ–lục, ở cả hai chủ đề `[Mục tiêu]`.
+3. **AC-F41-11** — **Given** thang cấp độ rủi ro, **When** hiển thị, **Then** có 5 cấp (1 đến 5, không có cấp 0) theo tên màu của
+   Quyết định 18/2021 Điều 4 (xanh dương nhạt, vàng nhạt, da cam, đỏ, tím), số cấp luôn ghi kèm màu, cấp độ luôn ghi kèm loại thiên
+   tai vì Quyết định phân cấp theo từng loại thiên tai, nơi chưa có dữ liệu dùng họa tiết riêng kèm chữ "chưa có dữ liệu" (không để
+   trống, không mang màu của cấp nào), và hai cấp kề nhau cách nhau ít nhất 15 đơn vị khác biệt màu ở mắt thường và ở mô phỏng mù
+   màu đỏ–lục, ở cả hai chủ đề `[Mục tiêu]`.
 4. **AC-F41-12** — **Given** sáu trạng thái hộ của F38 ("chưa rõ", "mất liên lạc", "ở lại an toàn", "đã sơ tán", "cần hỗ trợ",
    "đã kiểm tra"), **When** hiển thị ở hàng rà soát, bản đồ hộ và sa bàn, **Then** mỗi trạng thái có một token màu, một biểu tượng
    và chữ, và "chưa rõ", "mất liên lạc" không dùng họ màu của "ở lại an toàn" hay "đã sơ tán".
@@ -276,7 +278,7 @@ với chuỗi dài nhất ở ba khung rộng.
 **Vai trò người dùng**: giám khảo, cấp trên; người trình bày
 
 Mở đầu phần thuyết trình, màn atlas hiện Việt Nam 34 tỉnh bằng nét mực, có Hoàng Sa, Trường Sa và Biển Đông. Các tỉnh trong kịch
-bản tô theo cấp độ rủi ro kèm số cấp và nhãn "mô phỏng". Người trình bày bấm Đắk Lắk để vào bàn trực của xã demo.
+bản tô theo cấp độ rủi ro của một loại thiên tai, kèm số cấp và nhãn "mô phỏng"; tỉnh chưa có dữ liệu mang họa tiết riêng và chữ "chưa có dữ liệu". Người trình bày bấm Đắk Lắk để vào bàn trực của xã demo.
 
 **Vì sao ưu tiên này**: giám khảo cần thấy tầm nhìn đa cấp trước khi xem một xã; một bản đồ Việt Nam thiếu hai quần đảo là lỗi
 không chấp nhận được.
@@ -287,14 +289,16 @@ bàn phím qua danh sách tỉnh; chặn mạng.
 **Kịch bản chấp nhận (Acceptance Scenarios)**:
 
 1. **AC-F41-28** — **Given** màn atlas, **When** hiển thị, **Then** có đủ 34 đơn vị cấp tỉnh sau sáp nhập, quần đảo Hoàng Sa (thuộc
-   thành phố Đà Nẵng) và quần đảo Trường Sa (thuộc tỉnh Khánh Hòa) có nhãn, nhãn Biển Đông, và mọi đảo ven bờ trong danh sách kiểm
-   vẫn còn sau bước làm gọn nét.
+   thành phố Đà Nẵng) và quần đảo Trường Sa (thuộc tỉnh Khánh Hòa) có nhãn, nhãn Biển Đông, mọi đảo ven bờ trong danh sách kiểm
+   vẫn còn sau bước làm gọn nét, và dưới bản đồ có dòng "Sơ đồ minh họa, không phải bản đồ chính thức".
 2. **AC-F41-29** — **Given** script dựng atlas, **When** chạy hai lần trên cùng đầu vào, **Then** kết quả có cùng mã kiểm, nguồn
    và giấy phép của từng lớp dữ liệu ghi trong tệp nguồn, và màn atlas không dùng nền bản đồ của bên thứ ba, chạy được khi không
    có mạng.
-3. **AC-F41-30** — **Given** dữ liệu cấp độ rủi ro của kịch bản, **When** hiển thị atlas, **Then** mỗi tỉnh có cấp được tô theo
-   thang của AC-F41-11 kèm số cấp và nhãn "mô phỏng"; có danh sách tỉnh dạng văn bản đọc được bằng trình đọc màn hình, đi được
-   bằng bàn phím, và bấm một tỉnh có xã demo thì mở bàn trực của xã đó.
+3. **AC-F41-30** — **Given** dữ liệu cấp độ rủi ro của kịch bản (mỗi dòng có mã tỉnh, loại thiên tai và cấp 1 đến 5), **When** hiển
+   thị atlas, **Then** mỗi tỉnh có dòng được tô theo thang của AC-F41-11 và ghi "cấp độ rủi ro do {loại thiên tai}", kèm số cấp và
+   nhãn "mô phỏng"; tỉnh không có dòng mang họa tiết "chưa có dữ liệu" kèm chữ, không để trống; tệp dữ liệu sai làm từ chối cả
+   tệp, atlas không tô tỉnh nào và hiện lý do; có danh sách tỉnh dạng văn bản đọc được bằng trình đọc màn hình, đi được bằng bàn
+   phím, và bấm một tỉnh có xã demo thì mở bàn trực của xã đó.
 4. **AC-F41-31** — **Given** hệ điều hành bật giảm chuyển động, **When** mở atlas, **Then** bản đồ hiện ngay, không có hiệu ứng nét
    tự vẽ hay phóng to dần.
 
@@ -333,7 +337,8 @@ chủ đề ngoài trời.
 - **In từ chủ đề tối**: bản in vẫn nền trắng chữ mực (AC-F41-21).
 - **Máy không hỗ trợ cách biểu diễn màu mới**: token có giá trị dự phòng tương đương; tương phản kiểm trên giá trị dự phòng.
 - **Một thành phần cần màu chưa có token**: thêm token vào tệp gốc và `DESIGN.md` trong cùng PR; không viết thẳng.
-- **Dữ liệu cấp độ rủi ro thiếu cho một tỉnh**: tỉnh để trống (như cấp 0), không đoán.
+- **Dữ liệu cấp độ rủi ro thiếu cho một tỉnh**: tỉnh mang họa tiết "chưa có dữ liệu" kèm chữ, không để trống, không mang màu của cấp
+  nào và không đoán; "chưa có tin báo" không có nghĩa là an toàn (F22, FR-018).
 - **Hai lựa chọn hình thức mâu thuẫn giữa luật thiết kế của Tiến và một thư viện thành phần**: luật của Tiến thắng, chỗ mâu
   thuẫn ghi vào `DESIGN.md`.
 
@@ -349,8 +354,8 @@ chủ đề ngoài trời.
   AC-F41-26).
 - **FR-004** [GĐ1]: Thang mức ưu tiên PHẢI tách khỏi thang cấp độ rủi ro về màu và về hình thức; mỗi mức ưu tiên PHẢI có hình
   dạng hoặc ký hiệu và chữ riêng (AC-F41-02, AC-F41-10, AC-F41-17).
-- **FR-005** [GĐ1]: Thang cấp độ rủi ro PHẢI theo tên màu của Quyết định 18/2021 Điều 4, luôn ghi số cấp, cấp 0 không tô
-  (AC-F41-11).
+- **FR-005** [GĐ1]: Thang cấp độ rủi ro PHẢI theo tên màu của Quyết định 18/2021 Điều 4, gồm cấp 1 đến 5 (không có cấp 0), luôn
+  ghi số cấp và loại thiên tai; nơi chưa có dữ liệu PHẢI dùng họa tiết riêng kèm chữ "chưa có dữ liệu", không để trống (AC-F41-11).
 - **FR-006** [GĐ1]: Mỗi trạng thái hộ của F38 PHẢI có token màu, biểu tượng và chữ; trạng thái chưa rõ PHẢI không dùng họ màu an
   toàn (AC-F41-12).
 - **FR-007** [GĐ1]: Mọi cặp chữ–nền trong token PHẢI đạt WCAG 2.2 AA ở cả hai chủ đề, kiểm tự động (AC-F41-01).
@@ -371,8 +376,8 @@ chủ đề ngoài trời.
   (AC-F41-05, AC-F41-27).
 - **FR-019** [GĐ1]: Màn atlas PHẢI có 34 đơn vị cấp tỉnh, Hoàng Sa, Trường Sa, Biển Đông và các đảo ven bờ trong danh sách kiểm;
   dựng tái lập từ dữ liệu có giấy phép ghi rõ; không dùng nền bản đồ của bên thứ ba (AC-F41-28, AC-F41-29).
-- **FR-020** [GĐ1]: Atlas PHẢI tô cấp độ rủi ro kèm số cấp và nhãn "mô phỏng", có danh sách tỉnh dạng văn bản đi được bằng bàn
-  phím (AC-F41-30, AC-F41-31).
+- **FR-020** [GĐ1]: Atlas PHẢI tô cấp độ rủi ro kèm số cấp, loại thiên tai và nhãn "mô phỏng", đánh dấu riêng tỉnh chưa có dữ liệu,
+  có danh sách tỉnh dạng văn bản đi được bằng bàn phím (AC-F41-30, AC-F41-31).
 - **FR-021** [GĐ2+]: Token PHẢI có thể đóng thành gói có phiên bản dùng chung cho ứng dụng khác; PHẢI có chủ đề ngoài trời tương
   phản cao (AC-F41-32, AC-F41-33).
 
@@ -383,12 +388,14 @@ chủ đề ngoài trời.
 - **Cặp tương phản (mới)**: token chữ, token nền, chủ đề, tỉ lệ đo được, ngưỡng áp dụng (chữ thường, chữ lớn, thành phần).
 - **Mục "Chưa chốt" (mới)**: câu hỏi, các phương án, người quyết (Tiến), hạn.
 - **Lớp dữ liệu atlas (mới)**: tên lớp, nguồn, giấy phép, câu ghi nguồn, mã kiểm.
-- **Bản cấp độ rủi ro theo tỉnh (mới)**: kịch bản, thời điểm, nguồn, nhãn "mô phỏng", danh sách (mã tỉnh, cấp 0–5). Khác với điểm
-  nguy cơ 0–1 theo xã của F22.
+- **Bản cấp độ rủi ro theo tỉnh (mới)**: kịch bản, thời điểm, nguồn, nhãn "mô phỏng", danh sách (mã tỉnh, loại thiên tai theo
+  Quyết định 18/2021, cấp 1–5). Khác với điểm nguy cơ 0–1 theo xã của F22.
 
 ## Hợp đồng dữ liệu vào/ra
 
-F41 không có hợp đồng dữ liệu nghiệp vụ (theo danh mục). Nó đọc các giá trị liệt kê của tính năng khác để gán hình thức:
+F41 không thêm hợp đồng dữ liệu nghiệp vụ chạy ở máy chủ và không đổi hợp đồng của tính năng khác (theo danh mục). F41 chỉ có một
+tệp dữ liệu mô phỏng tĩnh cho atlas, nằm cạnh mã giao diện, không có điểm đọc ở máy chủ (data-model.md mục 5, contracts/province-risk-data.md). Nó
+đọc các giá trị liệt kê của tính năng khác để gán hình thức:
 
 | Hướng | Hợp đồng | Trường dùng | Kiểm tra ngữ nghĩa |
 |---|---|---|---|
@@ -397,7 +404,7 @@ F41 không có hợp đồng dữ liệu nghiệp vụ (theo danh mục). Nó đ
 | Vào | Chế độ vận hành của F19 | ONLINE, DEGRADED, OFFLINE | Mỗi giá trị có kiểu nhãn riêng ở thanh trên; trạng thái kết nối tới máy chủ (ok, mất) là một trục riêng của trình duyệt, không phải giá trị thứ tư của chế độ |
 | Vào | Hành động đề xuất của F01 | `ProposedAction.action` | Mỗi giá trị do người bấm có hộp xác nhận (AC-F41-23); danh sách đi theo F01, không chép tay |
 | Vào | Trạng thái hộ của F38 | sáu trạng thái | Mỗi giá trị có token màu, biểu tượng, chữ |
-| Vào | Cấp độ rủi ro theo tỉnh của kịch bản (mới, tệp dữ liệu mô phỏng do F41 định nghĩa) | mã tỉnh, cấp 0–5, thời điểm, nguồn | Cấp 0 không tô; 1–5 theo thang của AC-F41-11; tỉnh thiếu dữ liệu để trống |
+| Vào | Cấp độ rủi ro theo tỉnh của kịch bản (mới, tệp dữ liệu mô phỏng tĩnh do F41 định nghĩa) | mã tỉnh, loại thiên tai, cấp 1–5, thời điểm, nguồn | Cấp 1–5 theo thang của AC-F41-11, không có cấp 0; tỉnh không có dòng hiện họa tiết "chưa có dữ liệu"; tệp sai bị từ chối cả tệp (`tu_choi`, `reason_vi`), tệp vắng là `khong_co`, theo tên của F22 |
 | Vào | Điểm nguy cơ theo xã của F22 | điểm 0–1 | Thang một sắc độ riêng, không xanh lá, không trùng thang cấp độ rủi ro hay mức ưu tiên (theo spec F22) |
 | Vào | Lớp độ sâu của vùng ngập và sa bàn (F22, F40) | bốn lớp độ sâu | Mỗi lớp có token màu; đọc được trên nền địa hình sáng và tối |
 | Ra | Tệp token và `DESIGN.md` | mọi token | Đồng bộ hai chiều (AC-F41-08) |
@@ -485,6 +492,8 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - Logo và nhận diện thương hiệu ngoài sản phẩm (slide, áo đội): tên sản phẩm còn chờ PR sửa hiến pháp.
 - Thiết kế từng màn hình: nội dung và hành vi của màn thuộc spec của tính năng đó; F41 chỉ cung cấp token và thành phần dùng chung.
 - Ảnh phong cảnh 34 tỉnh như Folio: không làm, vì sản phẩm là công cụ làm việc của phòng trực.
+- Tính hay công bố cấp độ rủi ro thiên tai: sản phẩm không tự tính hay công bố cấp độ rủi ro thiên tai; GĐ2+ chỉ hiển thị nguyên văn
+  bản tin của cơ quan có thẩm quyền, kèm nguồn và thời điểm. Cấp độ trên atlas ở GĐ1 là dữ liệu mô phỏng có nhãn.
 
 ## Giả định (Assumptions)
 
@@ -492,7 +501,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 - Ngưỡng khác biệt màu 15 đơn vị CIEDE2000 theo cách đã dùng ở dự án Folio `[Mục tiêu]`, riêng cặp P1–P2 là 10 `[Mục tiêu]` (Tiến, chủ spec, 11/12); Tiến có thể nâng ngưỡng khi chốt.
 - Mô phỏng mù màu dùng hai dạng đỏ–lục phổ biến nhất (thiếu sắc tố lục và thiếu sắc tố đỏ).
 - Dữ liệu ranh giới 34 tỉnh dựng từ nguồn công khai có giấy phép cho phép dùng lại kèm ghi nguồn; giấy phép được Vai A xác nhận
-  trước khi gộp (research.md).
+  trước khi gộp, cùng với cách thể hiện đường biên giới quốc gia, Hoàng Sa và Trường Sa theo Luật Đo đạc và bản đồ 2018 (research.md).
 - Trang mẫu thành phần không chứa dữ liệu thật.
 - Tên sản phẩm đổi theo PR sửa hiến pháp; F41 không tự đổi.
 
@@ -529,7 +538,7 @@ F41 không thêm, không đổi trạng thái nghiệp vụ nào; chỉ quy đ�
 | AC-F41-27 | Một phần | Một họ phông `web/src/app/layout.tsx:3-6` cộng phông đơn cách của hệ thống `web/src/app/globals.css:12-13`; chữ số đều cho bảng `web/src/app/globals.css:159-160` | T057, T064 |
 | AC-F41-28 | Chưa | — | T067, T069, T071, T074 |
 | AC-F41-29 | Chưa | — | T066, T001, T070, T071 |
-| AC-F41-30 | Chưa | — | T069, T068, T072, T073, T074 |
+| AC-F41-30 | Chưa | — | T069, T067, T073, T074 |
 | AC-F41-31 | Chưa | — | T069, T075 |
 | AC-F41-32 | Chưa | — | T076, T078, T079 |
 | AC-F41-33 | Chưa | — | T077, T080 |

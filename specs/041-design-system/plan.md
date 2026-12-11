@@ -24,7 +24,7 @@ F41 có bốn phần:
 3. **Thành phần dùng chung** (`web/src/components/design/`): nhãn nguồn, chế độ, mô phỏng, mục tiêu; nhãn và ghim mức ưu tiên
    có hình dạng riêng; hộp xác nhận; bốn trạng thái dữ liệu; gợi ý thay hộp mặc định của trình duyệt; nút đổi chủ đề; trang mẫu.
 4. **Atlas cả nước** (`data/tools/atlas/`, `web/src/app/(console)/ca-nuoc/`): script dựng một lần từ dữ liệu ranh giới có giấy
-   phép ra tệp đường SVG 34 tỉnh có Hoàng Sa, Trường Sa; điểm đọc nhỏ trả cấp độ rủi ro mô phỏng theo tỉnh của kịch bản.
+   phép ra tệp đường SVG 34 tỉnh có Hoàng Sa, Trường Sa; một tệp JSON tĩnh trong `web/` giữ cấp độ rủi ro mô phỏng theo tỉnh (loại thiên tai theo Quyết định 18/2021, cấp 1–5), không có điểm đọc ở máy chủ.
 
 Đối chiếu mã cho thấy việc lớn nhất không phải thêm mới mà là **chuyển mã cũ**: 111 cỡ chữ tùy ý, 26 lớp màu bảng màu mặc định,
 màu bản đồ viết riêng, và 28 dòng dùng màu P1 hay "chờ duyệt" cho lỗi, cảnh báo, nút khẩn cấp (trái với luật ghi ngay trong
@@ -35,7 +35,7 @@ tầng 1 bắt buộc 73,25 giờ, tầng 2 nếu còn giờ 39,5 giờ, tầng 
 ## Bối cảnh kỹ thuật (Technical Context)
 
 **Ngôn ngữ/Phiên bản (Language/Version)**: TypeScript với Next.js 16.5 và React 19.3, Tailwind CSS 4.3 (`web/`); Node có sẵn cho
-script dựng và bộ kiểm; Python 3.12 cho script dựng atlas (`data/tools/atlas/`) và điểm đọc (`backend/`)
+script dựng và bộ kiểm; Python 3.12 cho script dựng atlas (`data/tools/atlas/`) và kiểm thử của nó (`backend/tests/`)
 
 **Phụ thuộc chính (Primary Dependencies)**: đã có: shadcn (kiểu `radix-nova`), radix-ui, lucide-react, MapLibre GL `^6.21.0`,
 `@protomaps/basemaps` `^5.7.2` (có bộ màu `light`, `dark`), `@fontsource/be-vietnam-pro`, Playwright `^1.65.2`, FastAPI, Pydantic
@@ -43,20 +43,19 @@ v2. Mới (devDependencies của `web/`): culori 4.0.2 cho tương phản, CIEDE
 cho quét trợ năng trang mẫu. Mới (nhóm tùy chọn `atlas-build` của `backend/`, không cài lúc chạy): shapely 2.2, pyproj
 
 **Lưu trữ (Storage)**: tệp trong kho: `tokens.json` và hai tệp sinh (`tokens.css`, `tokens.ts`), `DESIGN.md` ở gốc kho,
-`contrast-pairs.json`, `design-allowlist.json`, `vn34.json` và `SOURCES.md` của atlas; `province_risk.json` trong thư mục kịch
-bản. Lựa chọn chủ đề ở `localStorage` của trình duyệt. Không có bảng CSDL mới
+`contrast-pairs.json`, `design-allowlist.json`, `vn34.json`, `SOURCES.md` và `province-risk.json` của atlas. Lựa chọn chủ đề ở `localStorage` của trình duyệt. Không có bảng CSDL mới
 
 **Kiểm thử (Testing)**: `node --test` cho `web/scripts/build-tokens.test.mjs`, `check-design.test.mjs`, `check-contrast.test.mjs`,
 `check-design-doc.test.mjs` (đều mới); Playwright `web/e2e/design-priority.spec.ts`, `design-a11y.spec.ts`,
 `design-theme.spec.ts`, `design-print.spec.ts`, `design-honesty.spec.ts`, `design-gallery.spec.ts`, `design-offline.spec.ts`,
-`atlas.spec.ts` (đều mới); pytest `backend/tests/test_atlas_build.py`, `test_province_risk.py` (mới); hồi quy
+`atlas.spec.ts` (đều mới); pytest `backend/tests/test_atlas_build.py` (mới); hồi quy
 `web/e2e/smoke.spec.ts`. Không cần ca promptfoo vì F41 không dùng LLM
 
 **Nền tảng đích (Target Platform)**: laptop demo chạy OFFLINE (Windows, Linux; Chrome, Edge); VPS bản công khai (Linux, Docker
 Compose); điện thoại người dân cho trang công khai (320–430 điểm ảnh)
 
 **Loại dự án (Project Type)**: ứng dụng web: thư mục `web/src/design/` và `web/src/components/design/` (mới) + script trong
-`web/scripts/` + script dựng atlas `data/tools/atlas/` + một điểm đọc trong `backend/`
+`web/scripts/` + script dựng atlas `data/tools/atlas/` (không đổi mã `backend/`)
 
 **Mục tiêu hiệu năng (Performance Goals)**: đổi chủ đề ≤ 200 ms trên laptop demo [Mục tiêu]; 0 khung nền sáng trước khung tối đầu tiên [Mục tiêu]; tệp atlas ≤ 400 KB sau nén [Mục tiêu]; bộ kiểm hình thức chạy xong toàn `web/src/` trong ≤ 5 giây trên CI [Mục tiêu]
 
@@ -90,7 +89,6 @@ hàng rà soát (F38), atlas; 34 tỉnh và 2 quần đảo
 | `web/src/components/map/basemap.ts:21` | Nền bản đồ, cố định bộ màu sáng (#47) | Nhận tham số bộ màu (T046) |
 | `web/src/lib/test-hook.ts` | `E2E_MAP_KEY`, móc kiểm thử bản đồ (#49, chưa gộp vào `feat/khung-du-an`) | Dùng lại cho `design-priority.spec.ts` (T024) |
 | `web/e2e/smoke.spec.ts:21-36` | Cách chặn và ghi yêu cầu ra ngoài máy | Dùng lại cho `design-offline.spec.ts` (T057) |
-| `backend/src/cuunan/api/main.py:226-231` | Điểm đọc `reference/flood-zones` | Khuôn cho `reference/province-risk` (T072) |
 
 ### Phụ thuộc mới và giấy phép (CC-09)
 
@@ -112,10 +110,10 @@ nhận ở T001.
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
 | CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | F41 không thêm hành động có hậu quả; hộp xác nhận dùng chung buộc nêu hậu quả và người chịu trách nhiệm trước các hành động sẵn có của F13, F14, F17 (`web/e2e/design-gallery.spec.ts` ca "confirm action", T049; `web/e2e/design-honesty.spec.ts` ca "consequential actions confirm", T048) |
-| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | `ProvinceRiskSnapshot` có validator, từ chối cả tệp khi một dòng sai (`backend/tests/test_province_risk.py::test_bad_file_rejected_whole`, T068); tệp token có kiểm cấu trúc trong lệnh dựng (`web/scripts/build-tokens.test.mjs` ca "fails on missing theme value", T005) |
+| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | tệp cấp độ rủi ro theo tỉnh có kiểm cấu trúc, bộ nạp từ chối cả tệp khi một dòng sai (`backend/tests/test_atlas_build.py::test_province_risk_file_valid`, T067; `web/e2e/atlas.spec.ts` ca "invalid risk file rejected whole", T069); tệp token có kiểm cấu trúc trong lệnh dựng (`web/scripts/build-tokens.test.mjs` ca "fails on missing theme value", T005) |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | F41 không chạm trạng thái sự vụ, chỉ quy định cách hiển thị (spec mục Trạng thái nghiệp vụ chạm tới); không có mã gọi `transition()` trong `web/src/components/design/` |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F41 không dùng LLM và không đổi giá trị ưu tiên; chỉ thêm hình dạng và chữ cho mức do F11 quyết (`web/e2e/design-priority.spec.ts` ca "priority readable in grayscale", T024) |
-| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Không có tác dụng phụ ra ngoài; điểm đọc cấp độ rủi ro chỉ đọc tệp (`backend/tests/test_province_risk.py::test_endpoint_none_and_invalid`, T068) |
+| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Không có tác dụng phụ ra ngoài; không có điểm đọc ở máy chủ, atlas chỉ đọc tệp tĩnh (`web/e2e/atlas.spec.ts` ca "risk levels with numbers", T069) |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F41 không sinh quyết định nghiệp vụ; bản in hiện neo nhật ký do F17 cấp (bản ghi cuối chuỗi theo F02) mà không ghi thêm bản ghi (`web/e2e/design-print.spec.ts` ca "print is light with log anchor", T042) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Mọi màn mở được khi chặn mạng (`web/e2e/design-offline.spec.ts` ca "no external requests on any route", T057); nhãn nguồn, chế độ, mô phỏng, mục tiêu là thành phần dùng chung có mặt ở mọi đường dẫn (`web/e2e/design-honesty.spec.ts` ca "offline labels on every route", T048); mọi ngưỡng có [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | F41 không xử lý dữ liệu cá nhân; lựa chọn chủ đề nằm ở máy người dùng; trang mẫu không chứa dữ liệu thật (spec mục Dữ liệu cá nhân; `web/e2e/design-gallery.spec.ts` ca "gallery hidden without flag", T049) |
@@ -137,13 +135,13 @@ specs/041-design-system/
 ├── spec.md
 ├── plan.md            # tệp này
 ├── research.md        # Phase 0: R-01 … R-12, câu hỏi chờ trả lời
-├── data-model.md      # Phase 1: giá trị liệt kê, danh mục token, tệp kiểm, ProvinceRiskSnapshot, tệp atlas
+├── data-model.md      # Phase 1: giá trị liệt kê, danh mục token, tệp kiểm, tệp cấp độ rủi ro theo tỉnh, tệp atlas
 ├── quickstart.md      # Phase 1: lệnh kiểm chứng OFFLINE và bảng kết quả đo
 ├── contracts/
 │   ├── design-tokens.md        # tệp token, lệnh dựng, gói GĐ2+
 │   ├── design-checks.md        # ba bộ kiểm: luật, đầu ra, mã thoát
 │   ├── shared-components.md    # props và hành vi thành phần dùng chung, trang mẫu
-│   └── province-risk-api.md    # điểm đọc cấp độ rủi ro theo tỉnh
+│   └── province-risk-data.md   # tệp dữ liệu cấp độ rủi ro theo tỉnh cho atlas
 ├── checklists/requirements.md
 └── tasks.md
 ```
@@ -158,6 +156,7 @@ web/src/design/contrast-pairs.json              # (mới) cặp tương phản
 web/src/design/design-allowlist.json            # (mới) ngoại lệ có lý do
 web/src/design/fixtures/long-strings.ts         # (mới) chuỗi tiếng Việt dài nhất
 web/src/design/atlas/vn34.json, SOURCES.md      # (mới, sinh) atlas đã dựng
+web/src/design/atlas/province-risk.json         # (mới) cấp độ rủi ro mô phỏng theo tỉnh, tệp tĩnh
 web/src/app/tokens.css                          # (mới, sinh) biến CSS theo chủ đề
 web/src/app/globals.css                         # nhập tokens.css, ánh xạ tiện ích, biến thể dark
 web/src/app/layout.tsx                          # đoạn mã chặn chủ đề, theme-color
@@ -165,13 +164,10 @@ web/src/app/(console)/he-thiet-ke/page.tsx      # (mới) trang mẫu thành ph�
 web/src/app/(console)/ca-nuoc/page.tsx          # (mới) màn atlas S21
 web/src/components/design/                      # (mới) priority-mark, priority-pin, labels, confirm-action (chuyển từ console/confirm-dialog.tsx), data-state, hint,
                                                 #       household-state-mark, risk-level-swatch, theme-toggle, print-meta; map-legend mở rộng ở map/map-legend.tsx
-web/src/components/atlas/                       # (mới) bản đồ SVG, danh sách tỉnh
+web/src/components/atlas/                       # (mới) bản đồ SVG, danh sách tỉnh, bộ nạp province-risk.ts
 web/scripts/build-tokens.mjs, check-design.mjs, check-contrast.mjs, check-design-doc.mjs   # (mới) và tệp .test.mjs
 web/e2e/design-*.spec.ts, atlas.spec.ts         # (mới) kiểm thử đầu–cuối
 data/tools/atlas/build_atlas.py, sources.toml, islands_checklist.json   # (mới)
-data/scenarios/S1-dong-dak-lak-2025-11/province_risk.json             # (mới) dữ liệu mô phỏng
-backend/src/cuunan/geo/province_risk.py         # (mới) hợp đồng và bộ nạp
-backend/src/cuunan/api/main.py                  # điểm đọc reference/province-risk
 .github/workflows/ci.yml                        # bước design:check
 packages/design-tokens/                         # (mới, GĐ2+) gói token có phiên bản
 ```
@@ -202,7 +198,7 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 - R-08 Thành phần dùng chung trên shadcn và Radix đã có.
 - R-09 Trang mẫu có cờ bật, ảnh chuẩn ba khung, axe-core trong kiểm thử.
 - R-10 Tối đa hai họ phông đóng gói, chữ số đều.
-- R-11 Atlas từ ranh giới OCHA gộp 34 đơn vị bằng shapely; đầu ra SVG nhúng.
+- R-11 Atlas từ ranh giới OCHA (phương án B: bộ `thanglequoc` nếu có đa giác tỉnh) gộp 34 đơn vị bằng `shapely.coverage_union`, làm gọn bằng `coverage_simplify`; đầu ra SVG nhúng; cấp độ rủi ro theo tỉnh là tệp JSON tĩnh.
 - R-12 Gói token Style Dictionary và chủ đề ngoài trời ở GĐ2+.
 - Ba câu hỏi chờ trả lời (hướng hình thức, giấy phép và độ đủ của dữ liệu ranh giới, ngưỡng khác biệt màu, đã trả lời 11/12: 15, riêng cặp P1–P2 là 10), mỗi câu có việc trả lời.
 - Sau phase này không còn điểm cần làm rõ trong spec và plan.
@@ -210,9 +206,9 @@ F14, F17; bản in ở màn của F02) là điểm nối nhỏ có việc riêng
 ## Phase 1: Thiết kế (data-model.md, contracts/, quickstart.md)
 
 - **data-model.md**: bảy giá trị liệt kê F41 gán hình thức; cấu trúc tệp token và danh mục khoảng 20 nhóm token; tệp cặp tương
-  phản, tệp ngoại lệ, phép đo khác biệt màu; khóa lựa chọn chủ đề; hợp đồng `ProvinceRiskSnapshot`; tệp nguồn, danh sách đảo và
+  phản, tệp ngoại lệ, phép đo khác biệt màu; khóa lựa chọn chủ đề; tệp cấp độ rủi ro theo tỉnh; tệp nguồn, danh sách đảo và
   tệp atlas đã dựng.
 - **contracts/**: `design-tokens.md` (lệnh, quy tắc dựng, gói GĐ2+), `design-checks.md` (bảy luật, phép đo, đồng bộ tài liệu),
-  `shared-components.md` (props, hành vi, trang mẫu), `province-risk-api.md` (điểm đọc, ba trạng thái trả về).
+  `shared-components.md` (props, hành vi, trang mẫu), `province-risk-data.md` (tệp dữ liệu, ba trạng thái của bộ nạp).
 - **quickstart.md**: lệnh từ `AGENTS.md` mục 8 để chạy kiểm thử của F41 ở OFFLINE, chạy ba bộ kiểm, dựng atlas, thử tay chủ đề và
   bản in, bảng kết quả đo.

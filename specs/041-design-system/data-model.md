@@ -3,8 +3,8 @@
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
 
 F41 không có thực thể nghiệp vụ, không thêm trạng thái sự vụ và không ghi nhật ký quyết định. Dữ liệu của F41 là các tệp cấu
-hình hình thức (token, cặp tương phản, danh sách ngoại lệ), một hợp đồng dữ liệu nhỏ cho cấp độ rủi ro theo tỉnh của kịch bản,
-và tệp atlas đã dựng. Mọi giá trị màu dưới đây là **tên token**; giá trị cụ thể do Tiến chốt trong `DESIGN.md` (spec mục
+hình hình thức (token, cặp tương phản, danh sách ngoại lệ), một tệp dữ liệu mô phỏng tĩnh nhỏ cho cấp độ rủi ro theo tỉnh của kịch
+bản (không có điểm đọc ở máy chủ), và tệp atlas đã dựng. Mọi giá trị màu dưới đây là **tên token**; giá trị cụ thể do Tiến chốt trong `DESIGN.md` (spec mục
 Clarifications), trừ chủ đề sáng đã có trong mã.
 
 ## 1. Giá trị liệt kê đã có mà F41 gán hình thức
@@ -17,7 +17,7 @@ Clarifications), trừ chủ đề sáng đã có trong mã.
 | Trạng thái hộ | `chua_ro`, `mat_lien_lac`, `o_lai_an_toan`, `da_so_tan`, `can_ho_tro`, `da_kiem_tra` | F38 (data-model mục 2.2) |
 | Lớp độ sâu | `duoi_0_5m`, `0_5_1m`, `1_2m`, `tren_2m` | F22 (`data/reference/flood_zones.geojson`), F40 dùng lại |
 | Điểm nguy cơ theo xã | số trong [0, 1] | F22 (`CommuneRiskEntry`) |
-| Cấp độ rủi ro theo tỉnh | số nguyên 0–5 | mục 5 của tệp này (mới) |
+| Cấp độ rủi ro theo tỉnh | loại thiên tai (`hazard`, theo Quyết định 18/2021) và số nguyên 1–5, không có cấp 0 | mục 5 của tệp này (mới) |
 
 Bộ kiểm đồng bộ (T014) đọc danh sách giá trị từ `web/src/lib/vocab.ts` và báo nếu một giá trị thiếu token.
 
@@ -73,12 +73,12 @@ Tên trong bảng là tên tiện ích sinh ra (`bg-<tên>`, `text-<tên>`, …)
 | Khẩn cấp | `emergency`, `emergency-foreground` | Không | Nút "Gọi 112" của trang công khai; không dùng màu P1 |
 | Nguồn kết quả | `source-live`, `source-cached`, `source-rules`; `source-drill` `[GĐ2+]` | Không | Đi với kiểu viền riêng (đặc, liền, gạch) để đọc được ở thang xám; `source-drill` cho dải "DIỄN TẬP" và nguồn `drill` của F35 (`StatusBand`) |
 | Chế độ | `mode-online`, `mode-degraded`, `mode-offline` và `-foreground` | Không | Thanh trên |
-| Cấp độ rủi ro | `risk-1` … `risk-5` và `risk-<n>-ink` | Không | Theo tên màu QĐ 18/2021 Điều 4: xanh dương nhạt, vàng nhạt, da cam, đỏ, tím; cấp 0 không tô |
+| Cấp độ rủi ro | `risk-1` … `risk-5` và `risk-<n>-ink` | Không | Theo tên màu QĐ 18/2021 Điều 4: xanh dương nhạt, vàng nhạt, da cam, đỏ, tím; không có cấp 0; nơi chưa có dữ liệu dùng `pattern-no-data` (họa tiết riêng) kèm chữ "chưa có dữ liệu", không tô màu cấp nào |
 | Điểm nguy cơ xã | `hazard-1` … `hazard-5` | Không | Một sắc độ, không xanh lá (spec F22 FR-002) |
 | Trạng thái hộ | `household-chua-ro`, `household-mat-lien-lac`, `household-o-lai-an-toan`, `household-da-so-tan`, `household-can-ho-tro`, `household-da-kiem-tra` | Không | Hai trạng thái chưa rõ không cùng họ màu với hai trạng thái an toàn (AC-F41-12) |
 | Độ sâu nước | `water-duoi-0-5m`, `water-0-5-1m`, `water-1-2m`, `water-tren-2m`, `water-line` | Một phần (`MAP_COLORS.flood`, `floodLine`) | Dùng cho lớp vùng ngập (F22) và mặt nước sa bàn (F40) |
 | Bản đồ | `map-paper`, `map-grid`, `map-grid-major`, `map-incident-none`, `map-team`, `map-route`, `map-label`, `map-halo` | Một phần (`MAP_COLORS`) | Chỉ xuất ra `tokens.ts` cho bản đồ |
-| Họa tiết | `pattern-silent-stroke`, `pattern-silent-gap`, `pattern-silent-angle` | Không | Ô "vùng im lặng" của F38 tô gạch chéo |
+| Họa tiết | `pattern-silent-stroke`, `pattern-silent-gap`, `pattern-silent-angle`; `pattern-no-data` | Không | Ô "vùng im lặng" của F38 tô gạch chéo; `pattern-no-data` cho tỉnh chưa có dữ liệu trên atlas, khác họa tiết vùng im lặng, luôn đi kèm chữ |
 | Tiêu điểm | `focus-ring`, `focus-ring-width`, `focus-ring-offset` | Một phần (`ring`, 2 px) | Tương phản ≥ 3:1 với nền kề (AC-F41-15) |
 | Chữ | `font-sans`, `font-second`, `font-mono`; `text-xs` 12 px, `text-sm` 13 px, `text-base` 14 px, `text-md` 15 px, `text-lg` 17 px, `text-xl` 20 px, `text-2xl` 24 px, `text-3xl` 30 px; `leading-tight` 1,25, `leading-base` 1,45, `leading-vi-display` 1,3 | Một phần (phông, cỡ gốc 14 px) | 103 cỡ chữ tùy ý trong mã quy về thang này (T020); `font-second` chờ Tiến chốt |
 | Khoảng cách | `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-6` 24, `space-8` 32 (px) | Theo thang mặc định của Tailwind | Bộ kiểm chỉ cho các bậc này |
@@ -146,28 +146,39 @@ liệt kê **tệp được phép** dùng token mức ưu tiên (thành phần n
 
 Không phải dữ liệu cá nhân, không gửi về máy chủ (spec mục Dữ liệu cá nhân).
 
-## 5. Hợp đồng mới `ProvinceRiskSnapshot`
+## 5. Tệp mới `province-risk.json` (cấp độ rủi ro theo tỉnh)
 
 Cấp độ rủi ro thiên tai theo tỉnh của một kịch bản, cho màn atlas (AC-F41-30). Đây là **dữ liệu mô phỏng** đi kèm kịch bản, không
-phải bản tin cảnh báo thật; khác với điểm nguy cơ 0–1 theo xã của F22.
+phải bản tin cảnh báo thật; khác với điểm nguy cơ 0–1 theo xã của F22. Quyết định 18/2021/QĐ-TTg phân cấp độ rủi ro **theo từng
+loại thiên tai**, 5 cấp, không có cấp 0, nên mỗi dòng mang loại thiên tai và cấp chỉ nhận 1–5.
 
-Tệp: `data/scenarios/<kịch bản>/province_risk.json`. Mô hình Pydantic: `backend/src/cuunan/geo/province_risk.py`.
+Tệp: `web/src/design/atlas/province-risk.json`, một tệp tĩnh trong `web/` (chọn thay cho điểm đọc ở máy chủ; Tiến, chủ spec,
+11/12). Không có mô hình Pydantic và không có điểm đọc `GET /api/reference/...`. Khi GĐ2+ có bản tin thật, hợp đồng thuộc F22 hoặc
+F26 và F41 chỉ đọc lại.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `scenario_id` | `str` | Trùng mã kịch bản trong `scenario.json` |
 | `version` | `str` | Khác rỗng |
-| `kind` | `Literal["mo_phong"]` | GĐ1 chỉ có dữ liệu mô phỏng; GĐ2+ thêm `ban_tin` khi có bộ nối bản tin thật |
+| `kind` | `"mo_phong"` | GĐ1 chỉ có dữ liệu mô phỏng; GĐ2+ thêm `ban_tin` khi có bộ nối bản tin thật |
 | `source` | `str` | Ví dụ "tổng hợp của đội theo diễn biến công khai" |
 | `attribution` | `str` | Câu hiện trên giao diện |
-| `data_time` | `datetime` | Có múi giờ |
-| `entries` | `list[ProvinceRiskEntry]` | Mã tỉnh không trùng |
+| `data_time` | `str` (ISO 8601) | Có múi giờ |
+| `entries` | `list` | Cặp (`province_code`, `hazard`) không trùng |
 
-`ProvinceRiskEntry`: `province_code: str` (mã tỉnh sau sáp nhập, thuộc danh sách 34 mã của `vn34.json`), `level: int` (0–5).
-Validator: mã ngoài danh sách hoặc cấp ngoài 0–5 làm từ chối cả tệp (cùng cách của F22). Tỉnh không có dòng nghĩa là "chưa có
-dữ liệu", hiển thị như cấp 0 kèm chữ "chưa có dữ liệu".
+Mỗi dòng của `entries`: `province_code: str` (mã tỉnh sau sáp nhập, thuộc danh sách 34 mã của `vn34.json`), `hazard: str` (loại thiên
+tai theo Quyết định 18/2021; danh sách mã đóng nằm ở `web/src/lib/vocab.ts`, Vai E chốt cùng T073), `level: int` (1–5).
 
-Điểm đọc `GET /api/reference/province-risk`: xem `contracts/province-risk-api.md`.
+Bộ nạp (`web/src/components/atlas/province-risk.ts`, T074) trả một trong ba trạng thái, đặt tên theo F22:
+
+| Trạng thái | Khi nào | Atlas hiển thị |
+|---|---|---|
+| `ok` | Tệp hợp lệ, có ít nhất một dòng | Tỉnh có dòng tô theo `level`, ghi "cấp độ rủi ro do {loại thiên tai}"; tỉnh không có dòng mang họa tiết `pattern-no-data` kèm chữ "chưa có dữ liệu" |
+| `khong_co` | Kịch bản không có tệp hoặc không có dòng | Không tô tỉnh nào; câu "Kịch bản này chưa có cấp độ rủi ro theo tỉnh" |
+| `tu_choi` | Tệp có một dòng sai (mã ngoài danh sách, `level` ngoài 1–5, `hazard` ngoài danh sách, cặp trùng) | Từ chối cả tệp (cùng cách của F22), không tô tỉnh nào, hiện `reason_vi` |
+
+Tỉnh không có dòng nghĩa là "chưa có dữ liệu", không phải "an toàn" và không phải một cấp nào (F22 FR-018: "Chưa có tin báo — không
+có nghĩa là an toàn"). Mỗi lần atlas tô theo một loại thiên tai; kịch bản S1 có một loại. Hợp đồng: `contracts/province-risk-data.md`.
 
 ## 6. Tệp atlas
 
