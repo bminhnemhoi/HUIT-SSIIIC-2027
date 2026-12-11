@@ -21,10 +21,12 @@ from cuunan.intake.channels import (
     ChannelJournal,
     FakeBotAdapter,
     FakeBotServer,
+    FakeSmsGateway,
     FakeZaloAdapter,
     FakeZaloBotServer,
     JsonCursorStore,
     MemoryCursorStore,
+    SmsAdapter,
 )
 from cuunan.service import CommandCenter
 
@@ -111,8 +113,9 @@ def test_restart_before_cursor_saved_keeps_ticket(settings, clock, tmp_path):
     assert len(server.sent) == 1
 
 
-def test_processed_update_is_not_taken_again_after_restart(settings, clock, tmp_path):
-    """Khóa chống trùng sống qua khởi động lại: tin đã xử lý xong mà kênh giao lại thì bỏ qua."""
+def test_processed_update_survives_restart_without_duplicate(settings, clock, tmp_path):
+    """Rà soát vòng 8, phát hiện 2: tin đã xử lý vẫn có trên bàn trực sau khởi động lại (cùng mã phiếu, không gửi
+    lại biên nhận); kênh giao lại cũng không sinh bản thứ hai."""
     server = FakeZaloBotServer(token="1:t")
     message_id = server.push_text("chat-1", "nuoc ngap thon 4, 2 nguoi")
     first = _online(settings, clock)
@@ -120,14 +123,75 @@ def test_processed_update_is_not_taken_again_after_restart(settings, clock, tmp_
     poller.run(max_rounds=3, stop_when_idle=True)
     _drain(first)
     poller.poll_once()  # lượt sau thấy tin đã xử lý xong
+    tickets = _tickets(first)
 
     restarted = _online(settings, clock)
     server.redeliver(message_id)
     BotPoller(FakeZaloAdapter(server), _gateway(restarted, tmp_path), MemoryCursorStore()).run(
         max_rounds=3, stop_when_idle=True
     )
-    assert _messages(restarted, Channel.ZALO) == []
+    _drain(restarted)
+    assert [m.text for m in _messages(restarted, Channel.ZALO)] == ["nuoc ngap thon 4, 2 nguoi"]
+    assert _tickets(restarted) == tickets
+    assert len(restarted.store.incidents) == 1  # sự vụ dựng lại trên bàn trực
     assert len(server.sent) == 1
+
+
+def test_journal_on_disk_has_no_raw_personal_data(settings, clock, tmp_path):
+    """Rà soát vòng 8, phát hiện 1: tệp sổ ghi không chứa văn bản, số hay mã người gửi, tọa độ dạng thô."""
+    phone = "0900000123"
+    server = FakeBotServer()
+    server.push_text("chat-7781", f"nuoc ngap toi mai nha ba Lan, thon 3, goi {phone}")
+    server.push_pin("chat-7781", 16.4637, 107.5909, accuracy_m=12)
+    center = _online(settings, clock)
+    poller = BotPoller(FakeBotAdapter(server), _gateway(center, tmp_path), MemoryCursorStore())
+    poller.poll_once()
+    _drain(center)
+    poller.poll_once()
+    raw = (tmp_path / "channel_journal.json").read_text(encoding="utf-8")
+    for secret in (phone, "ba Lan", "chat-7781", "16.4637", "107.5909"):
+        assert secret not in raw
+    # đọc lại được bằng khóa của máy: khởi động lại vẫn dựng lại đúng tin và vị trí
+    restarted = _online(settings, clock)
+    _gateway(restarted, tmp_path).pump(FakeBotAdapter(server))
+    texts = [m.text for m in _messages(restarted, Channel.TELEGRAM)]
+    assert any("ba Lan" in t for t in texts)
+    pinned = [m for m in _messages(restarted, Channel.TELEGRAM) if m.reported_location is not None]
+    assert pinned[0].reported_location.lat == 16.4637
+
+
+class CrashAfterSendJournal(ChannelJournal):
+    """Giả lập tiến trình dừng sau khi kênh đã nhận tin gửi, trước khi sổ ghi được trạng thái "sent"."""
+
+    crash = True
+
+    def put(self, key, entry):
+        if self.crash and "sent" in entry.get("replies", {}).values():
+            self.crash = False
+            raise OSError("tiến trình dừng ngay sau khi gửi (giả lập)")
+        super().put(key, entry)
+
+
+def test_receipt_resend_window_uses_idempotency_key(settings, clock, tmp_path):
+    """Rà soát vòng 8, phát hiện 4: ghi ý định trước khi gửi; gửi lại sau sự cố mang cùng khóa idempotency (cổng SMS
+    giả lập bỏ bản lặp), sổ cái đánh dấu có thể trùng."""
+    sms = FakeSmsGateway()
+    sms.receive("0900000123", "nuoc ngap thon 9, 3 nguoi")
+    first = _online(settings, clock)
+    journal = CrashAfterSendJournal(tmp_path / "channel_journal.json")
+    gateway = ChannelGateway(first, AttachmentStore(tmp_path / "attachments"), journal=journal)
+    with contextlib.suppress(OSError):
+        BotPoller(SmsAdapter(sms), gateway, MemoryCursorStore()).poll_once()
+    assert len(sms.outbox) == 1
+
+    restarted = _online(settings, clock)
+    BotPoller(SmsAdapter(sms), _gateway(restarted, tmp_path), MemoryCursorStore()).run(
+        max_rounds=3, stop_when_idle=True
+    )
+    assert len(sms.outbox) == 1  # cổng nhận cùng khóa idempotency, không gửi lần hai
+    resent = [e for e in restarted.ledger if e.action == "MSG:REPLY_SENT"]
+    assert resent
+    assert resent[-1].payload["possible_duplicate"] is True
 
 
 def test_failed_receipt_is_retried_once_back(settings, clock, tmp_path):
