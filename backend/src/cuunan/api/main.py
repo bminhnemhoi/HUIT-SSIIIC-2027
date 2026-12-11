@@ -223,6 +223,8 @@ def health(center: CenterDep) -> dict[str, Any]:
         "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
         "flood_layer": center.flood.version,
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
+        # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
+        "tracing": center.tracing.health(),
     }
 
 

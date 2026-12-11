@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import logging
-import re
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from ipaddress import ip_address
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from cuunan.config import OperatingMode, Settings
+from cuunan.obs.export import (
+    EndpointKind,
+    GuardedExporter,
+    TraceState,
+    TraceStatus,
+    quiet_exporter_logs,
+    release_exporter_logs,
+)
+from cuunan.obs.scrub import scrub_attr
 
 if TYPE_CHECKING:
     from opentelemetry.sdk.trace import TracerProvider
@@ -34,19 +43,28 @@ _ALLOWED_KEYS = frozenset(
         "cuunan.lock_wait_ms",
         "cuunan.scenario_time",
         "error.type",
+        # F25 T010, T011: đoạn Tra bộ đệm và Gọi mô hình (data-model.md mục 2).
+        "cuunan.source",
+        "cuunan.escalated",
+        "cuunan.inner_retries",
+        "cuunan.cost_status",
+        "cuunan.price_as_of",
+        "gen_ai.system",
+        "gen_ai.request.model",
+        "gen_ai.usage.input_tokens",
+        "gen_ai.usage.output_tokens",
+        "gen_ai.usage.cost",
+        # F25 T013: luồng duyệt và luồng điều động (data-model.md mục 1.2).
+        "cuunan.plan_id",
+        "cuunan.paused_for_human",
+        "cuunan.rerun_after_pause",
+        "cuunan.human_wait_s",
+        "cuunan.decider_role",
     }
 )
-_PRIVATE_TEXT = re.compile(
-    r"pii://\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<!\w)\+?\d(?:[ .-]?\d){8,}|\d{9,}",
-    re.IGNORECASE,
-)
-_GENERATED_ID = {
-    "cuunan.msg_id": re.compile(r"msg-[0-9a-f]{10}"),
-    "cuunan.incident_id": re.compile(r"inc-[0-9a-f]{10}"),
-}
 
 
-def _endpoint(settings: Settings) -> str | None:
+def _endpoint(settings: Settings) -> tuple[str, EndpointKind] | None:
     try:
         parts = urlsplit(settings.trace_endpoint)
         host = parts.hostname
@@ -62,15 +80,15 @@ def _endpoint(settings: Settings) -> str | None:
         if host == "localhost":
             # Ghim địa chỉ vòng lặp thay vì phân giải tên trong chế độ ngoại tuyến.
             parts = parts._replace(netloc=f"127.0.0.1:{port}" if port else "127.0.0.1")
-            return urlunsplit(parts)
+            return urlunsplit(parts), EndpointKind.MAY_CUC_BO
         try:
             address = ip_address(host)
         except ValueError:
             address = None
         if address is not None and address.is_loopback:
-            return settings.trace_endpoint
+            return settings.trace_endpoint, EndpointKind.MAY_CUC_BO
         if settings.mode != OperatingMode.OFFLINE and host in settings.trace_allowed_hosts:
-            return settings.trace_endpoint
+            return settings.trace_endpoint, EndpointKind.DANH_SACH_CHO_PHEP
     except ValueError:
         return None
     return None
@@ -86,16 +104,59 @@ def _headers(settings: Settings) -> dict[str, str]:
     return headers
 
 
+# Header HTTP chuẩn mà bộ gửi OTLP và requests tự đặt; mọi header khác phải do CUUNAN_TRACE_HEADERS khai.
+_TRANSPORT_HEADERS = frozenset(
+    {
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-encoding",
+        "content-length",
+        "content-type",
+        "user-agent",
+    }
+)
+
+
+def _own_headers_session(own: dict[str, str]) -> Any:
+    """Phiên requests chỉ gửi header của bàn trực.
+
+    Bộ gửi OTLP gộp OTEL_EXPORTER_OTLP_HEADERS và OTEL_EXPORTER_OTLP_TRACES_HEADERS của cả tiến trình vào mỗi
+    lần gửi; khóa dành cho collector khác vì thế có thể đi tới đích của bàn trực. Phiên này bỏ mọi header không
+    nằm trong header chuẩn hay header bàn trực khai, ngay trước khi gửi.
+    """
+    from requests import Session
+
+    allowed = _TRANSPORT_HEADERS | {key.lower() for key in own}
+
+    class _OwnHeadersSession(Session):
+        def send(self, request: Any, **kwargs: Any) -> Any:
+            for key in [k for k in request.headers if k.lower() not in allowed]:
+                del request.headers[key]
+            return super().send(request, **kwargs)
+
+    session = _OwnHeadersSession()
+    session.trust_env = False
+    return session
+
+
 class Tracing:
     """Nguồn vết riêng của một bàn trực, không cài tracer toàn cục."""
 
     def __init__(self, settings: Settings, *, exporter: SpanExporter | None = None) -> None:
         self._provider: TracerProvider | None = None
         self._tracer: Tracer | None = None
+        self._queue_filter = None
+        self.status = TraceStatus()
+        # Mốc dừng chờ người của luồng duyệt và điều động (obs/flows.py), riêng cho bàn trực này.
+        self.flow_paused: dict[str, float] = {}
+        self.flow_resumed: set[str] = set()
         if not settings.trace_enabled:
             return
-        endpoint = _endpoint(settings)
-        if endpoint is None and exporter is None:
+        target = _endpoint(settings)
+        if target is None and exporter is None:
+            # T020: không dựng bộ gửi, không tra DNS, không mở kết nối nào.
+            self.status = TraceStatus(TraceState.TU_CHOI_DICH, EndpointKind.KHONG_HOP_LE)
             log.warning(
                 "đích gửi vết không phải máy cục bộ và không có trong danh sách cho phép; không gửi vết"
             )
@@ -107,19 +168,28 @@ class Tracing:
 
             if exporter is not None:
                 processor = SimpleSpanProcessor(exporter)
+                self.status = TraceStatus(TraceState.DANG_GUI, EndpointKind.MAY_CUC_BO)
             else:
                 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-                from requests import Session
 
-                session = Session()
-                session.trust_env = False
-                transport = OTLPSpanExporter(
-                    endpoint=endpoint, headers=_headers(settings), timeout=2.0, session=session
-                )
+                assert target is not None
+                endpoint, kind = target
+                self.status = TraceStatus(TraceState.DANG_GUI, kind)
+                own = _headers(settings)
+                session = _own_headers_session(own)
+                transport = OTLPSpanExporter(endpoint=endpoint, headers=own, timeout=2.0, session=session)
+                # T021: gửi nền theo lô qua rào chắn; lỗi gửi không bao giờ chạm tới luồng xử lý tin.
+                guarded = GuardedExporter(transport, self.status)
+                session.hooks["response"].append(guarded.record_response)
+                self._queue_filter = quiet_exporter_logs(self.status)
                 processor = BatchSpanProcessor(
-                    transport, max_queue_size=2048, max_export_batch_size=512, schedule_delay_millis=2000
+                    guarded,  # pyright: ignore[reportArgumentType]
+                    max_queue_size=2048,
+                    max_export_batch_size=512,
+                    schedule_delay_millis=2000,
                 )
         except ImportError:
+            self.status = TraceStatus(TraceState.THIEU_GOI)
             log.warning("chưa cài nhóm phụ thuộc obs; không gửi vết")
             return
         except (OSError, ValueError):
@@ -154,22 +224,48 @@ class Tracing:
         finally:
             _current.reset(token)
 
-    def shutdown(self) -> None:
+    def shutdown(self, timeout_s: float = 5.0) -> None:
+        """Đẩy nốt và tắt bộ gửi trong tối đa ``timeout_s`` giây (research R6), kể cả khi dịch vụ truy vết treo."""
         provider, self._provider = self._provider, None
         self._tracer = None
-        if provider is not None:
-            provider.shutdown()
+        if provider is None:
+            return
+
+        def close() -> None:
+            try:
+                provider.force_flush(timeout_millis=int(timeout_s * 1000 / 2))
+                provider.shutdown()
+            except Exception:  # tắt máy không được hỏng vì dịch vụ truy vết
+                log.debug("lỗi khi tắt bộ gửi vết", exc_info=True)
+
+        worker = threading.Thread(target=close, name="cuunan-trace-shutdown", daemon=True)
+        worker.start()
+        worker.join(timeout_s)
+        if self._queue_filter is not None:
+            release_exporter_logs(self._queue_filter)
+            self._queue_filter = None
+
+    def clear_flows(self) -> None:
+        """Bỏ mốc dừng chờ người, dùng khi làm mới dữ liệu demo."""
+        self.flow_paused.clear()
+        self.flow_resumed.clear()
+
+    def health(self) -> dict[str, Any]:
+        return self.status.as_dict()
 
 
 def set_attrs(span: Span | None, **attrs: str | int | float | bool | None) -> None:
     if span is None:
         return
     for key, value in attrs.items():
-        if key in _ALLOWED_KEYS and value is not None:
+        if key not in _ALLOWED_KEYS:
+            tracing = _current.get()
+            if tracing is not None:
+                tracing.status.drop_attr()
+            continue
+        if value is not None:
             if isinstance(value, str):
-                generated = _GENERATED_ID.get(key)
-                if generated is None or not generated.fullmatch(value):
-                    value = _PRIVATE_TEXT.sub("[đã che]", value)
+                value = scrub_attr(key, value)  # F25 T015: obs/scrub.py
             span.set_attribute(key, value)
 
 
