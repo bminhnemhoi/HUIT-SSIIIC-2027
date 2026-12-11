@@ -24,7 +24,7 @@ from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError,
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
-from cuunan.dispatch.solver import UNASSIGNED_REASON_VI
+from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_for
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -40,6 +40,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
+    Assignment,
     CAPAlert,
     CitizenMessage,
     DecisionLogEntry,
@@ -142,6 +143,9 @@ class ReviewDecision(BaseModel):
 class PlanDecision(BaseModel):
     approve: list[str] = Field(default_factory=list)  # incident_id được duyệt; còn lại quay về hàng chờ
     note: str = ""
+    # F14 T020 (AC-F14-03): incident_id → team_id, người chỉ huy đổi đội của lệnh trước khi duyệt. Chỉ cho lệnh được
+    # duyệt; đội phải có thật, sẵn sàng, không bị giữ ở phương án khác còn chờ duyệt (contracts/dispatch-api.md).
+    swaps: dict[str, str] = Field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,6 +349,9 @@ class CommandCenter:
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
         self._plan_threads: dict[str, str] = {}
+        # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
+        # vòng đời với ``_plan_threads``: phương án được quyết thì nhả.
+        self._held_teams: dict[str, dict[str, str]] = {}
         self._propose_requester: dict[str, Actor | None] = {}
         # Hàng chờ HOI_NGUOI (F18 T043): việc sẽ chạy khi người chỉ huy duyệt, và tài liệu đã phát hành theo mục.
         self._pending_run: dict[str, PendingRun] = {}
@@ -1253,7 +1260,11 @@ class CommandCenter:
             and i.triage.category == Priority.P1
             and self._routable(i)
         }
-        teams = list(self.store.teams.values())
+        # F14 T021 (AC-F14-13): đội đang nằm trong một phương án DE_XUAT khác (lệnh hoặc giữ cho P1 chờ người xem lại)
+        # được tính là bận, không phải bị gạt khỏi danh sách: sự vụ chỉ có đội đó trong tầm với mang lý do "thiếu đội".
+        pending = self._reserved_teams()
+        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
+        teams = [t.model_copy(update=busy) if t.team_id in pending else t for t in self.store.teams.values()]
         reserved: dict[str, str] = {}
         # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội, kèm lý do của lần giải thứ nhất
         waiting: dict[str, UnassignedReason] = {}
@@ -1270,7 +1281,6 @@ class CommandCenter:
         # Đội đang giữ được tính là bận (không phải bị gạt khỏi danh sách), để sự vụ chỉ có đội đó trong tầm với mang lý
         # do "thiếu đội", không phải "ngoài tầm với".
         taken = set(reserved.values())
-        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
         plan = plan_dispatch(
             ready, [t.model_copy(update=busy) if t.team_id in taken else t for t in teams], now, max_km=max_km
         )
@@ -1288,6 +1298,7 @@ class CommandCenter:
         self.store.plans[plan.plan_id] = plan
         if plan.assignments:
             self._plan_threads[plan.plan_id] = thread
+            self._held_teams[plan.plan_id] = reserved
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="dieu-dong",
@@ -1363,6 +1374,53 @@ class CommandCenter:
             },
         )
 
+    def _reserved_teams(self, exclude: str | None = None) -> dict[str, str]:
+        """Đội đang được giữ: team_id → plan_id của phương án DE_XUAT còn chờ duyệt (F14 T021, AC-F14-13).
+
+        Gồm đội của mọi lệnh trong phương án và đội giữ cho P1 đang chờ người xem lại. ``exclude``: bỏ một phương án
+        (khi kiểm đổi đội trong chính phương án đó)."""
+        out: dict[str, str] = {}
+        for plan_id in self._plan_threads:
+            plan = self.store.plans.get(plan_id)
+            if plan is None or plan.status != "DE_XUAT" or plan_id == exclude:
+                continue
+            for a in plan.assignments:
+                out.setdefault(a.team_id, plan_id)
+            for team_id in self._held_teams.get(plan_id, {}).values():
+                out.setdefault(team_id, plan_id)
+        return out
+
+    def _check_swaps(self, plan: DispatchPlan, decision: PlanDecision) -> None:
+        """F14 T020 (AC-F14-13): đổi đội không hợp lệ thì từ chối cả quyết định, trước khi đồ thị chạy tiếp.
+
+        Thứ tự kiểm theo contracts/dispatch-api.md bước 4; lỗi là ``ValueError`` (409) với lời tiếng Việt nêu lý do.
+        Đổi sang chính đội đã đề xuất không phải đổi, nên không kiểm."""
+        orders = {a.incident_id: a for a in plan.assignments}
+        others = self._reserved_teams(exclude=plan.plan_id)
+        held_here = {t: iid for iid, t in self._held_teams.get(plan.plan_id, {}).items()}
+        for incident_id, team_id in decision.swaps.items():
+            if incident_id not in orders:
+                raise ValueError(
+                    f"không đổi được đội: sự vụ {incident_id} không có trong phương án {plan.plan_id}"
+                )
+            if team_id == orders[incident_id].team_id:
+                continue
+            if incident_id not in decision.approve:
+                raise ValueError(f"không đổi được đội: chỉ đổi đội cho lệnh được duyệt ({incident_id})")
+            team = self.store.teams.get(team_id)
+            if team is None:
+                raise ValueError(f"không đổi được đội: không có đội {team_id}")
+            if team.status != TeamStatus.SAN_SANG:
+                raise ValueError(f"không đổi được đội: đội {team_id} đang làm nhiệm vụ, chưa sẵn sàng")
+            if team_id in others:
+                raise ValueError(
+                    f"không đổi được đội: đội {team_id} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
+                )
+            if team_id in held_here:
+                raise ValueError(
+                    f"không đổi được đội: đội {team_id} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
+                )
+
     def decide_plan(self, plan_id: str, decision: PlanDecision, actor: Actor) -> dict[str, Any]:
         from langgraph.types import Command
 
@@ -1382,6 +1440,7 @@ class CommandCenter:
                     payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id, "plan_id": plan_id},
                 )
             )
+            self._check_swaps(plan, decision)
             resume = {
                 **decision.model_dump(),
                 "actor_id": actor.actor_id,
@@ -1405,11 +1464,21 @@ class CommandCenter:
         plan = self.store.plans[plan_id]
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
-        d = PlanDecision(approve=payload.get("approve", []), note=payload.get("note", ""))
+        d = PlanDecision(
+            approve=payload.get("approve", []), note=payload.get("note", ""), swaps=payload.get("swaps", {})
+        )
         approved: list[str] = []
+        final: list[Assignment] = []  # các lệnh sau khi người chỉ huy đổi đội (bản đã sửa, AC-F14-03)
+        swapped: dict[str, dict[str, str]] = {}
         applied: set[str] = set()  # mã luật đã cho phép các lệnh giao đội của kế hoạch (AC-F18-15)
-        for a in plan.assignments:
-            inc = self.incident(a.incident_id)
+        for proposed in plan.assignments:
+            inc = self.incident(proposed.incident_id)
+            a = proposed
+            new_team = d.swaps.get(a.incident_id)
+            if new_team is not None and new_team != a.team_id and a.incident_id in d.approve:
+                a = order_for(inc, self.store.teams[new_team])
+                swapped[a.incident_id] = {"from": proposed.team_id, "to": new_team}
+            final.append(a)
             if inc.state != S.PROPOSED:
                 continue
             if a.incident_id in d.approve:
@@ -1445,7 +1514,10 @@ class CommandCenter:
                 )
             self._emit(inc)
         status = "DA_DUYET" if approved else "TU_CHOI"
-        self.store.plans[plan_id] = plan.model_copy(update={"status": status, "approver_id": actor.actor_id})
+        self._held_teams.pop(plan_id, None)
+        self.store.plans[plan_id] = plan.model_copy(
+            update={"status": status, "approver_id": actor.actor_id, "assignments": final}
+        )
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,
             actor_id=actor.actor_id,
@@ -1454,6 +1526,8 @@ class CommandCenter:
                 "plan_id": plan_id,
                 "approved": approved,
                 "note": d.note,
+                "swaps": swapped,  # bản đề xuất nằm ở PLAN:DE_XUAT; đây là phần người chỉ huy sửa
+                "assignments": [a.model_dump(mode="json") for a in final],
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
             },

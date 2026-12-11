@@ -128,6 +128,17 @@ def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
     )
 
 
+def order_for(inc: Incident, team: Team) -> Assignment:
+    """Lệnh một chặng từ căn cứ đội tới sự vụ, khi người chỉ huy đổi đội (F14 T020, AC-F14-03).
+
+    Thời gian theo cùng nguồn ước lượng của bộ giải (``MATRIX_NOTE``), theo phương tiện của đội mới; số người và cảnh
+    báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    lat, lon = inc.location.lat, inc.location.lon
+    if lat is None or lon is None:
+        raise ValueError(f"sự vụ {inc.incident_id} không có tọa độ dùng được")
+    return _order(inc, team, _travel_s((team.lat, team.lon), (lat, lon), team.mode) / 60.0)
+
+
 def _plan(
     solver: Literal["vroom", "greedy"],
     solver_version: str,
