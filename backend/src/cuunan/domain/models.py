@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -789,3 +789,107 @@ class DecisionLogEntry(Strict):
         if self.actor_kind == ActorKind.MODEL and not self.model_version:
             raise ValueError("bản ghi của mô hình phải có model_version (FR-019)")
         return self
+
+
+# ------------------------------------------------------------------ lớp chặn đường (F23 GĐ1, data-model.md mục 1–2)
+
+LonLat = tuple[float, float]  # (kinh độ, vĩ độ) như GeoJSON
+
+
+class ClosurePolygon(Strict):
+    """Một đa giác tuyến đường bộ phải tránh: vùng ngập lưu sẵn, hoặc vùng do người trực vẽ.
+
+    ``reason`` đã qua bộ che dữ liệu cá nhân trước khi lưu, nhưng bộ che chưa bắt số máy bàn và tên người (F06, F18),
+    nên trường này không bao giờ ra API đọc hay nhật ký."""
+
+    closure_id: str = Field(min_length=1)
+    kind: Literal["vung_ngap", "nguoi_ve"]
+    rings: list[list[LonLat]] = Field(min_length=1)  # vòng ngoài trước, lỗ sau
+    source: str = Field(min_length=1)
+    depth_class: str | None = None
+    captured_at: datetime | None = None
+    drawn_by: str | None = None
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def _geometry(self) -> ClosurePolygon:
+        from cuunan.domain.planar import project, ring_self_intersects
+
+        for k, ring in enumerate(self.rings):
+            name = "vòng ngoài" if k == 0 else f"lỗ thứ {k}"
+            if len(ring) < 4:
+                raise ValueError(f"{self.closure_id}: {name} phải có ít nhất 4 điểm (kể cả điểm khép)")
+            if ring[0] != ring[-1]:
+                raise ValueError(f"{self.closure_id}: {name} chưa khép kín (điểm cuối phải trùng điểm đầu)")
+            for lon, lat in ring:
+                if abs(lat) > 90 or lon < 100 <= lat:
+                    raise ValueError(
+                        f"{self.closure_id}: tọa độ ({lon}, {lat}) trông như bị đảo kinh độ và vĩ độ;"
+                        " GeoJSON ghi kinh độ trước"
+                    )
+                if not in_vietnam(lat, lon):
+                    raise ValueError(f"{self.closure_id}: đỉnh ({lon}, {lat}) ngoài lãnh thổ Việt Nam")
+            lat0 = ring[0][1]
+            if ring_self_intersects([project(lat, lon, lat0) for lon, lat in ring]):
+                raise ValueError(f"{self.closure_id}: {name} tự cắt")
+        if self.kind == "nguoi_ve":
+            if not self.drawn_by:
+                raise ValueError(f"{self.closure_id}: vùng chặn do người vẽ phải ghi mã người vẽ")
+            if not self.reason:
+                raise ValueError(f"{self.closure_id}: vùng chặn do người vẽ phải có lý do")
+        return self
+
+
+def closure_content_hash(polygons: Iterable[ClosurePolygon]) -> str:
+    """SHA-256 của JSON chuẩn hóa: sắp theo ``closure_id``, tọa độ làm tròn 6 chữ số, kèm loại, nguồn, cấp độ sâu."""
+    canon = [
+        {
+            "closure_id": p.closure_id,
+            "kind": p.kind,
+            "source": p.source,
+            "depth_class": p.depth_class,
+            "rings": [[[round(lon, 6), round(lat, 6)] for lon, lat in ring] for ring in p.rings],
+        }
+        for p in sorted(polygons, key=lambda p: p.closure_id)
+    ]
+    raw = json.dumps(canon, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+class ClosureLayer(Strict):
+    """Lớp chặn đường đang áp dụng. Bất biến: thay đổi nào cũng sinh lớp mới (``ClosureLayer.build``)."""
+
+    layer_id: str = Field(min_length=1)
+    polygons: tuple[ClosurePolygon, ...] = ()
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    flood_source_version: str = ""
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def _consistent(self) -> ClosureLayer:
+        ids = [p.closure_id for p in self.polygons]
+        if ids != sorted(ids):
+            raise ValueError("lớp chặn phải sắp đa giác theo closure_id")
+        if len(ids) != len(set(ids)):
+            raise ValueError("lớp chặn có closure_id lặp lại")
+        if self.content_hash != closure_content_hash(self.polygons):
+            raise ValueError("content_hash không khớp nội dung lớp chặn (không nhận mã tính từ bên ngoài)")
+        return self
+
+    @classmethod
+    def build(
+        cls,
+        layer_id: str,
+        polygons: Iterable[ClosurePolygon],
+        *,
+        flood_source_version: str = "",
+        created_at: datetime,
+    ) -> ClosureLayer:
+        ordered = tuple(sorted(polygons, key=lambda p: p.closure_id))
+        return cls(
+            layer_id=layer_id,
+            polygons=ordered,
+            content_hash=closure_content_hash(ordered),
+            flood_source_version=flood_source_version,
+            created_at=created_at,
+        )

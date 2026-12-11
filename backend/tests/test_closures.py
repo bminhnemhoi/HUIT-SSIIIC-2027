@@ -16,6 +16,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+
+from cuunan.domain.models import ClosureLayer, ClosurePolygon
+from cuunan.geo.area import OperatingArea
 from cuunan.geo.closures import (
     access_point,
     add_closure,
@@ -24,9 +27,6 @@ from cuunan.geo.closures import (
     layer_from_flood_geojson,
     snapshot,
 )
-
-from cuunan.domain.models import ClosureLayer, ClosurePolygon
-from cuunan.geo.area import OperatingArea
 from cuunan.geo.coords import haversine_m
 
 AT = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
