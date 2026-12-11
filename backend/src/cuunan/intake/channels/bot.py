@@ -23,7 +23,7 @@ from typing import Any, Protocol
 from pydantic import SecretStr
 
 from cuunan.config import OperatingMode
-from cuunan.domain.enums import Channel
+from cuunan.domain.enums import ActorKind, Channel
 from cuunan.domain.models import CitizenMessage, ReportedLocation
 from cuunan.intake.channels.base import (
     AttachmentIn,
@@ -40,6 +40,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 BACKOFF_S = (1, 2, 4, 8, 16, 32, 60)
+CHANNEL_ERROR_AFTER = 3  # lỗi liên tiếp thì ghi sổ cái để bàn trực thấy
 TELEGRAM_DOWNLOAD_MAX = 20 * 1024 * 1024  # giới hạn getFile của Bot API
 
 
@@ -125,6 +126,21 @@ class BotPoller:
             self._adapter.acknowledge(update.update_id)
         return len(updates)
 
+    def _record_error(self, exc: Exception, failures: int) -> None:
+        center = self._gateway.center
+        center.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            action="MSG:CHANNEL_ERROR",
+            payload={
+                "channel": self._adapter.channel.value,
+                "error_type": type(exc).__name__,
+                "consecutive_failures": failures,
+                "simulated": self._adapter.simulated,
+            },
+            at=center.now(),
+        )
+
     def run(
         self,
         stop: threading.Event | None = None,
@@ -143,15 +159,19 @@ class BotPoller:
                 return total
             try:
                 count = self.poll_once()
-            except (ConnectionError, TimeoutError) as exc:
+            except Exception as exc:  # luồng poll không được chết im lặng; con trỏ đứng yên ở tin cuối đã lưu
                 delay = BACKOFF_S[min(failures, len(BACKOFF_S) - 1)]
                 failures += 1
+                network = isinstance(exc, ConnectionError | TimeoutError)
                 log.warning(
-                    "kênh %s mất kết nối (%s), thử lại sau %s giây",
+                    "kênh %s %s (%s), thử lại sau %s giây",
                     self._adapter.channel.value,
-                    type(exc).__name__,
+                    "mất kết nối" if network else "lỗi khi nhận cập nhật",
+                    type(exc).__name__,  # chỉ loại lỗi: thông điệp có thể mang nội dung tin
                     delay,
                 )
+                if failures == CHANNEL_ERROR_AFTER:
+                    self._record_error(exc, failures)
                 self._sleep(delay)
                 continue
             failures = 0
