@@ -16,17 +16,30 @@ import json
 import os
 import tempfile
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 KEEP_DONE = 5000  # số khóa đã xong giữ lại để chống trùng; cũ hơn thì bỏ
+DONE_TTL_S = (
+    72 * 3600
+)  # bản niêm phong của mục đã xong giữ để dựng lại bàn trực sau khởi động lại; quá hạn thì xóa
 
 
 class ChannelJournal:
-    def __init__(self, path: Path | None = None, *, keep_done: int = KEEP_DONE) -> None:
+    def __init__(
+        self,
+        path: Path | None = None,
+        *,
+        keep_done: int = KEEP_DONE,
+        done_ttl_s: float = DONE_TTL_S,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
         self._path = path
         self._keep_done = keep_done
+        self._done_ttl_s = done_ttl_s
+        self._clock = clock
         self._lock = threading.RLock()
         self._entries: dict[str, dict[str, Any]] = self._load()
 
@@ -62,12 +75,18 @@ class ChannelJournal:
     def put(self, key: str, entry: dict[str, Any]) -> None:
         """Ghi một mục và đẩy xuống đĩa trước khi trả về."""
         with self._lock:
-            self._entries[key] = dict(entry)
+            entry = dict(entry)
             if entry.get("status") == "done":
-                self._prune()
+                entry.setdefault("done_at", self._clock())
+            self._entries[key] = entry
+            self._prune()
             self._save()
 
     def _prune(self) -> None:
+        now = self._clock()
+        for e in self._entries.values():
+            if e.get("status") == "done" and "sealed" in e and now - e.get("done_at", now) > self._done_ttl_s:
+                del e["sealed"]  # quá hạn: chỉ còn khóa chống trùng
         done = [k for k, e in self._entries.items() if e.get("status") == "done"]
         for old in done[: max(0, len(done) - self._keep_done)]:
             del self._entries[old]

@@ -189,7 +189,11 @@ class ChannelGateway:
         ref = update_ref(update, self._ref_key)
         jkey = f"{update.channel.value}:{ref}"
         entry = self._journal.get(jkey)
-        if entry is not None and entry.get("status") == "done" and entry.get("boot") == self._boot():
+        if (
+            entry is not None
+            and entry.get("status") == "done"
+            and (entry.get("boot") == self._boot() or "sealed" not in entry)
+        ):
             return None
         if entry is None:
             with self._center.store.lock:  # cổng khác trong cùng phiên đã nhận (khóa chống trùng của phiên)
@@ -202,8 +206,8 @@ class ChannelGateway:
     def pump(self, adapter: ChannelAdapter) -> None:
         """Việc còn treo của kênh này: nhận lại sau khởi động lại, thử lại trả lời và chuyển tiếp, đánh dấu xong."""
         for jkey, entry in self._journal.entries(adapter.channel.value):
-            if entry.get("status") == "done" and entry.get("boot") == self._boot():
-                continue
+            if entry.get("status") == "done" and (entry.get("boot") == self._boot() or "sealed" not in entry):
+                continue  # đã có trên bàn trực phiên này, hoặc quá hạn giữ nội dung
             try:
                 self._advance(jkey, entry, adapter)
             except Exception as exc:  # một mục lỗi không chặn các mục khác; lượt sau thử lại
