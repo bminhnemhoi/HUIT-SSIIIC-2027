@@ -41,6 +41,18 @@ class FakeClock:
         self.now += timedelta(seconds=seconds)
 
 
+class CrashingCursorStore(JsonCursorStore):
+    """Giả lập tiến trình dừng sau khi cổng đã lưu tin nhưng trước khi ghi con trỏ."""
+
+    fail_next_save = False
+
+    def save(self, channel: Channel, update_id: str) -> None:
+        if self.fail_next_save:
+            self.fail_next_save = False
+            raise OSError("tiến trình dừng giữa chừng")
+        super().save(channel, update_id)
+
+
 @pytest.fixture
 def center(settings: Settings, clock) -> CommandCenter:
     """Bộ nối bot chỉ poll khi có mạng (ONLINE); OFFLINE thì dừng poll, giữ con trỏ."""
@@ -81,7 +93,7 @@ def test_text_photo_and_pin_become_messages(center, tmp_path):
 
     # Mỗi người gửi nhận mã phiếu qua đúng kênh, đúng cuộc trò chuyện của mình.
     receipts = {r.msg_id: r.ticket_code for r in center.intake_queue.receipts.values()}
-    by_chat = {chat: msg for chat, msg in server.sent}
+    by_chat = dict(server.sent)
     assert set(by_chat) == {"chat-1", "chat-2", "chat-3"}
     for chat, msg in zip(("chat-1", "chat-2", "chat-3"), (text, photo, pin), strict=True):
         assert by_chat[chat].template_id == "TIEP_NHAN"
@@ -94,7 +106,7 @@ def test_text_photo_and_pin_become_messages(center, tmp_path):
 def test_resume_after_outage_no_gap_no_dup(center, tmp_path):
     clock = FakeClock()
     server = FakeBotServer(clock=clock)
-    cursors = JsonCursorStore(tmp_path / "cursor.json")
+    cursors = CrashingCursorStore(tmp_path / "cursor.json")
     gateway = _gateway(center, tmp_path)
     adapter = FakeBotAdapter(server)
     poller = BotPoller(adapter, gateway, cursors, sleep=clock.sleep)
@@ -131,6 +143,25 @@ def test_poller_stops_in_offline_mode(settings, clock, tmp_path):
     assert poller.run(max_rounds=3) == 0
     assert server.polls == 0
     assert not _telegram(offline)
+
+
+def test_unsupported_update_does_not_skip_unstored_message(center, tmp_path):
+    server = FakeBotServer()
+    server.push_text("chat-1", "nuoc ngap o thon 1")
+    server.push_sticker("chat-2")
+    server.push_text("chat-3", "nuoc ngap o thon 3")
+    cursors = CrashingCursorStore(tmp_path / "cursor.json")
+    adapter = FakeBotAdapter(server)
+    poller = BotPoller(adapter, _gateway(center, tmp_path), cursors)
+
+    cursors.fail_next_save = True
+    with pytest.raises(OSError):
+        poller.poll_once()
+    assert len(_telegram(center)) == 1
+    assert poller.poll_once() == 2
+    assert poller.poll_once() == 0
+    assert [chat for chat, _ in server.sent] == ["chat-1", "chat-3"]
+    assert len(_telegram(center)) == 2
 
 
 def test_voice_note_when_voice_not_approved(center, tmp_path):

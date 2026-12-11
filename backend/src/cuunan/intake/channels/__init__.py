@@ -1,0 +1,40 @@
+"""Bộ nối kênh của cổng tiếp nhận (F05 US4, GĐ1): bot nhắn tin, SMS, cùng bản giả lập."""
+
+from cuunan.intake.channels.attachments import AttachmentRejectedError, AttachmentStore, StoredAttachment
+from cuunan.intake.channels.base import (
+    AttachmentIn,
+    ChannelAdapter,
+    ChannelGateway,
+    ChannelUpdate,
+    SendResult,
+)
+from cuunan.intake.channels.bot import (
+    BotPoller,
+    JsonCursorStore,
+    MemoryCursorStore,
+    TelegramBotAdapter,
+    TelegramHttpClient,
+)
+from cuunan.intake.channels.fake_bot import FakeBotAdapter, FakeBotServer
+from cuunan.intake.channels.fake_sms import FakeSmsGateway
+from cuunan.intake.channels.sms import SmsAdapter
+
+__all__ = [
+    "AttachmentIn",
+    "AttachmentRejectedError",
+    "AttachmentStore",
+    "BotPoller",
+    "ChannelAdapter",
+    "ChannelGateway",
+    "ChannelUpdate",
+    "FakeBotAdapter",
+    "FakeBotServer",
+    "FakeSmsGateway",
+    "JsonCursorStore",
+    "MemoryCursorStore",
+    "SendResult",
+    "SmsAdapter",
+    "StoredAttachment",
+    "TelegramBotAdapter",
+    "TelegramHttpClient",
+]

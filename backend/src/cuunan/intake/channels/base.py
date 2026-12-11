@@ -1,0 +1,216 @@
+"""Cập nhật kênh và cổng nhận cho bộ nối (F05 T029, T032; contracts/channel-adapter.md, data-model.md mục 2.2, 2.3).
+
+``ChannelUpdate`` chưa che số và mang mã người dùng của kênh, nên chỉ sống trong bộ nhớ: không ghi xuống đĩa, nhật ký hay
+hàng đợi. Cổng biến nó thành ``RawMessage`` qua ``CommandCenter.accept`` (che số, idempotency theo mã cập nhật, biên nhận).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Protocol
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from cuunan.comms.templates import render
+from cuunan.domain.enums import ActorKind, Channel
+from cuunan.domain.models import CitizenMessage, ProposedAction, ReportedLocation
+from cuunan.intake.channels.attachments import (
+    MAX_ATTACHMENTS_PER_MESSAGE,
+    AttachmentRejectedError,
+    AttachmentStore,
+    StoredAttachment,
+)
+
+if TYPE_CHECKING:
+    from cuunan.intake.models import IntakeReceipt
+    from cuunan.service.center import CommandCenter
+
+log = logging.getLogger(__name__)
+
+ADAPTER_CHANNELS = frozenset({Channel.ZALO, Channel.TELEGRAM, Channel.SMS})
+_ACTOR = "cong-tiep-nhan"
+
+
+class AttachmentIn(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    data: bytes = Field(repr=False)
+    declared_type: str | None = None  # loại do kênh khai; chỉ tham khảo
+
+
+class ChannelUpdate(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    channel: Channel
+    update_id: str = Field(min_length=1)
+    text: str = Field(default="", repr=False)
+    pinned_location: ReportedLocation | None = None
+    attachments: tuple[AttachmentIn, ...] = Field(default=(), max_length=MAX_ATTACHMENTS_PER_MESSAGE)
+    sender_contact: str | None = Field(default=None, repr=False)  # số hoặc mã người dùng của kênh
+    provider_time: AwareDatetime | None = None  # chỉ tham khảo, không thay giờ máy chủ
+
+    @field_validator("channel")
+    @classmethod
+    def _adapter_channel(cls, value: Channel) -> Channel:
+        if value not in ADAPTER_CHANNELS:
+            raise ValueError("web và hotline đi qua điểm nhận HTTP, không qua bộ nối kênh")
+        return value
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> ChannelUpdate:
+        if not self.text.strip() and self.pinned_location is None and not self.attachments:
+            raise ValueError("cập nhật rỗng: cần văn bản, vị trí ghim hoặc tệp đính kèm")
+        return self
+
+
+class SendResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    ok: bool
+    error: str | None = None  # loại lỗi, không chứa nội dung tin hay số người nhận
+
+
+class ChannelAdapter(Protocol):
+    channel: Channel
+    simulated: bool  # True với bản giả lập; bàn trực hiện nhãn "mô phỏng"
+    needs_internet: bool  # False với SMS qua sóng di động: vẫn nhận khi OFFLINE
+
+    def poll(self, after: str | None, timeout_s: int) -> list[ChannelUpdate]:
+        """Các cập nhật có mã lớn hơn ``after``, theo thứ tự tăng dần. Không tự xác nhận."""
+        ...
+
+    def acknowledge(self, update_id: str) -> None: ...
+
+    def send(self, message: CitizenMessage, recipient: str) -> SendResult:
+        """Gửi một tin đã qua POL-002 tới người gửi của cập nhật (``recipient`` chỉ sống trong bộ nhớ)."""
+        ...
+
+
+class Handoff(Protocol):
+    def __call__(self, msg_id: str, attachment_ref: str) -> None: ...
+
+
+class ChannelGateway:
+    """``accept`` một cập nhật kênh: lưu tệp, lưu tin qua cổng chung, gửi mã phiếu, chuyển ảnh cho F21, thoại cho F20.
+
+    Tin trả lời hiện gửi thẳng qua bộ nối ngay sau khi nhận; khi hàng đợi tin ra của F16 có, chuyển sang đó.
+    """
+
+    def __init__(
+        self,
+        center: CommandCenter,
+        attachments: AttachmentStore,
+        *,
+        voice_approved: bool = False,
+        photo_handoff: Handoff | None = None,
+        voice_handoff: Handoff | None = None,
+    ) -> None:
+        self._center = center
+        self._attachments = attachments
+        self._voice_approved = voice_approved
+        self.forwarded_photos: list[tuple[str, str]] = []
+        self.forwarded_voice: list[tuple[str, str]] = []
+        self._photo_handoff = photo_handoff or (lambda m, r: self.forwarded_photos.append((m, r)))
+        self._voice_handoff = voice_handoff or (lambda m, r: self.forwarded_voice.append((m, r)))
+
+    @property
+    def center(self) -> CommandCenter:
+        return self._center
+
+    def accept(self, update: ChannelUpdate, adapter: ChannelAdapter) -> IntakeReceipt:
+        key = f"update:{update.update_id}"
+        center = self._center
+        with center.store.lock:
+            duplicate = (update.channel.value, key) in center.store.idempotency
+        stored: list[StoredAttachment] = []
+        rejected: list[str] = []
+        if not duplicate:
+            for item in update.attachments:
+                try:
+                    stored.append(self._attachments.put(item.data, declared_type=item.declared_type))
+                except AttachmentRejectedError as exc:  # tệp hỏng không làm mất tin
+                    rejected.append(str(exc))
+        receipt = center.accept(
+            _message_text(update, stored),
+            update.channel,
+            phone=update.sender_contact,
+            source_ref=f"{update.channel.value}:{update.update_id}",
+            reported_location=update.pinned_location,
+            idempotency_key=key,
+            attachments=[a.ref for a in stored],
+        )
+        if duplicate:
+            return receipt  # đã nhận và đã trả lời ở lần trước
+        for reason in rejected:
+            center.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id=_ACTOR,
+                action="MSG:ATTACHMENT_REJECTED",
+                payload={"msg_id": receipt.msg_id, "channel": update.channel.value, "reason": reason},
+                at=center.now(),
+            )
+        recipient = update.sender_contact
+        self._reply(adapter, "TIEP_NHAN", receipt, recipient)
+        for item in stored:
+            if item.kind == "image":
+                self._photo_handoff(receipt.msg_id, item.ref)
+            elif item.kind == "voice":
+                if self._voice_approved:
+                    self._voice_handoff(receipt.msg_id, item.ref)
+                else:
+                    self._reply(adapter, "XIN_NHAN_CHU", receipt, recipient)
+        return receipt
+
+    def _reply(
+        self, adapter: ChannelAdapter, template_id: str, receipt: IntakeReceipt, recipient: str | None
+    ) -> bool:
+        if recipient is None:
+            return False
+        center = self._center
+        with center.store.lock:
+            contact_ref = center.store.messages[receipt.msg_id].contact_ref
+        message = render(
+            template_id, ticket=receipt.ticket_code, channel=adapter.channel, contact_ref=contact_ref
+        )
+        decision = center.policy.check(
+            ProposedAction(
+                action="GUI_TIN_DAN",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id=_ACTOR,
+                payload={"template_id": template_id, "body_vi": message.body_vi},
+            )
+        )
+        if not decision.allowed:
+            return False
+        result = adapter.send(message, recipient)
+        center.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id=_ACTOR,
+            action="MSG:REPLY_SENT" if result.ok else "MSG:REPLY_FAILED",
+            payload={
+                "msg_id": receipt.msg_id,
+                "channel": adapter.channel.value,
+                "template_id": template_id,
+                "simulated": adapter.simulated,
+                "error": result.error,
+            },
+            at=center.now(),
+        )
+        if not result.ok:
+            log.warning(
+                "không gửi được mẫu %s qua kênh %s: %s", template_id, adapter.channel.value, result.error
+            )
+        return result.ok
+
+
+_PLACEHOLDER: dict[str, str] = {"image": "[Ảnh]", "voice": "[Tin thoại]", "file": "[Tệp đính kèm]"}
+
+
+def _message_text(update: ChannelUpdate, stored: list[StoredAttachment]) -> str:
+    """Văn bản của tin; tin chỉ có ghim hay tệp thì ghi nhãn để bàn trực đọc được (tin lưu không được rỗng)."""
+    if update.text.strip():
+        return update.text
+    labels = [_PLACEHOLDER[a.kind] for a in stored]
+    if update.pinned_location is not None:
+        labels.insert(0, "[Vị trí ghim]")
+    return " ".join(dict.fromkeys(labels)) or "[Tệp đính kèm không đọc được]"

@@ -431,6 +431,7 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
+        attachments: list[str] | None = None,
     ) -> IntakeReceipt:
         """Lưu tin và cấp mã trước khi tiến trình nền trích xuất nội dung."""
         with self.store.lock:
@@ -443,6 +444,7 @@ class CommandCenter:
                 source_ref=source_ref,
                 reported_location=reported_location,
                 idempotency_key=idempotency_key,
+                attachments=attachments,
             )
             if item is not None:
                 self.intake_queue.push(item)
@@ -483,6 +485,7 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         idempotency_key: str | None = None,
+        attachments: list[str] | None = None,
     ) -> tuple[IntakeReceipt, IntakeItem | None]:
         """Lưu tin đã che PII và ghi biên nhận dưới khóa kho."""
         idem = (channel.value, idempotency_key) if idempotency_key else None
@@ -529,6 +532,9 @@ class CommandCenter:
             contact_ref=contact,
             source_ref=source_ref,
             reported_location=reported_location,
+            attachments=list(
+                attachments or ()
+            ),  # F05 T029: tham chiếu tệp theo băm nội dung, không có dữ liệu tệp
         )
         receipt = IntakeReceipt(
             ticket_code=self._new_ticket(),
