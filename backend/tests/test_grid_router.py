@@ -8,12 +8,12 @@ Dijkstra trên lưới tổng hợp, bỏ cạnh cắt đa giác bị loại, c�
 from __future__ import annotations
 
 import pytest
-from cuunan.geo.routing import RouteNotFoundError, RouterError, RouterTimeoutError
 
 from cuunan.config import Settings
 from cuunan.domain.models import ClosureLayer, ClosurePolygon
 from cuunan.geo.closures import crosses
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.routing import RouteNotFoundError, RouterError, RouterTimeoutError
 from tests.conftest import T0
 from tests.fakes.grid_router import GridRouter
 
@@ -86,3 +86,24 @@ def test_routing_settings_default_keep_gd0_behaviour(monkeypatch):
     monkeypatch.setenv("CUUNAN_ROUTER", "google")
     with pytest.raises(ValueError):
         Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("url", "ok"),
+    [
+        ("http://127.0.0.1:8002", True),
+        ("http://localhost:8002/", True),
+        ("http://routing:8002", True),  # tên dịch vụ trong docker compose
+        ("http://192.168.1.20:8002", True),
+        ("https://valhalla.example.com", False),
+        ("http://8.8.8.8:8002", False),
+        ("ftp://127.0.0.1", False),
+    ],
+)
+def test_router_url_must_stay_local(monkeypatch, url, ok):
+    monkeypatch.setenv("CUUNAN_ROUTER_URL", url)
+    if ok:
+        assert not Settings(_env_file=None).router_url.endswith("/")
+    else:
+        with pytest.raises(ValueError, match="CUUNAN_ROUTER_URL"):
+            Settings(_env_file=None)
