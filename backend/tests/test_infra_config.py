@@ -186,6 +186,39 @@ def test_images_pinned():
     assert unpinned == []
 
 
+def test_images_pinned_by_digest():
+    refs = _image_refs()
+    for dockerfile in (API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"):
+        syntax = re.search(r"^# syntax=(\S+)", dockerfile.read_text(encoding="utf-8"), re.M)
+        if syntax:
+            refs.append((dockerfile.relative_to(ROOT).as_posix(), syntax[1]))
+    unpinned = [(where, ref) for where, ref in refs if not re.search(r"@sha256:[0-9a-f]{64}$", ref)]
+    assert unpinned == []
+
+
+def test_image_license_table_complete():
+    readme = (INFRA / "README.md").read_text(encoding="utf-8")
+    refs = {ref.partition("@")[0] for _, ref in _image_refs()}
+    assert {ref for ref in refs if f"| `{ref}` |" not in readme} == set()
+
+
+def test_observability_profile_local_and_licensed():
+    services = _services(INFRA / "docker-compose.observability.yml")
+    readme = (INFRA / "README.md").read_text(encoding="utf-8")
+    for service in services.values():
+        assert service["profiles"] == ["observability"]
+        assert service.get("network_mode") != "host"
+        assert all(str(port).startswith("127.0.0.1:") for port in service.get("ports", ()))
+        image, separator, digest = service["image"].partition("@")
+        assert separator
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+        assert "minio" not in image
+        assert not re.search(r"(?:^|/)redis:8", image)
+        assert f"| `{image}` |" in readme
+    assert any(service["image"].startswith("valkey/valkey:") for service in services.values())
+    assert any(service["image"].startswith("chrislusf/seaweedfs:") for service in services.values())
+
+
 # ------------------------------------------------------------------ AC-F27-05: bộ đệm ở vùng ghi được
 def test_api_cache_in_writable_state():
     steps = _dockerfile_steps(API_DOCKERFILE.read_text(encoding="utf-8"))
@@ -224,3 +257,13 @@ def test_required_checks_match_ci_jobs():
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
     assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)
+
+
+def test_pilot_db_job_runs_the_live_schema_suite():
+    steps = _yaml(CI)["jobs"]["pilot-db"]["steps"]
+    startup = next(step["run"] for step in steps if "infra/db" in step.get("run", ""))
+    assert "openssl rand" in startup
+    assert "127.0.0.1::5432" in startup
+    assert "CUUNAN_TEST_DB_URL" in startup
+    suite = next(step["run"] for step in steps if "test_f27_pilot_db.py" in step.get("run", ""))
+    assert "CUUNAN_TEST_DB_URL" in suite

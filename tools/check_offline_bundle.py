@@ -12,11 +12,7 @@ REQUIRED_KINDS = {"image", "tiles", "fonts", "scenario", "config", "script"}
 MODEL_KINDS = {"model", "llm_cache"}
 TEXT_SUFFIXES = {".json", ".jsonl", ".txt", ".md", ".env", ".yml", ".yaml", ".csv", ".sh"}
 PHONE = re.compile(r"(?<!\w)(?:(?:\+?84|0)[ .-]*[35789](?:[ .-]*\d){8}|02(?:[ .-]*\d){9})(?!\w)")
-IMAGE_PIN = re.compile(
-    r"(?:[a-z0-9.-]+(?::[0-9]+)?/)?(?:[a-z0-9][a-z0-9._-]*/)*[a-z0-9][a-z0-9._-]*"
-    r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[a-f0-9]{64})"
-    r"|sha256:[a-f0-9]{64}"
-)
+IMAGE_PIN = re.compile(r"sha256:[a-f0-9]{64}")
 
 
 class BundleError(ValueError):
@@ -136,17 +132,22 @@ def check_bundle(root: Path) -> tuple[int, int]:
     size = 0
     for relative, row in items.items():
         file = root / relative
-        if row["kind"] == "image":
+        kind = row["kind"]
+        if kind == "image":
             pin = row.get("pinned")
-            if not isinstance(pin, str) or not IMAGE_PIN.fullmatch(pin) or pin.casefold().endswith(":latest"):
+            if not isinstance(pin, str) or not IMAGE_PIN.fullmatch(pin):
                 raise BundleError(f"ẢNH CHƯA GHIM {row['name']}")
+        if kind in {"image", "model"}:
+            license_name = row.get("license")
+            if not isinstance(license_name, str) or not license_name.strip():
+                raise BundleError(f"THIẾU GIẤY PHÉP {relative}")
         actual_size = file.stat().st_size
         with file.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if type(row.get("bytes")) is not int or row["bytes"] != actual_size or row.get("sha256") != digest:
             raise BundleError(f"LỆCH {relative}")
         size += actual_size
-        if row["kind"] == "llm_cache" and not data["rules_only"]:
+        if kind == "llm_cache" and not data["rules_only"]:
             cache = json.loads(file.read_text(encoding="utf-8"))
             model = data["llm"]["model"]
             if (

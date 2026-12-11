@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 CHECKER = Path(__file__).resolve().parents[2] / "tools" / "check_offline_bundle.py"
+DIGEST = "sha256:" + "a" * 64
 
 
 def run_check(root):
@@ -21,7 +22,7 @@ def run_check(root):
     )
 
 
-def make_bundle(root, *, rules_only=False, cache_model="qwen3:1.7b", image_pin="cuunan-web:abc1234"):
+def make_bundle(root, *, rules_only=False, cache_model="qwen3:1.7b", image_pin=DIGEST):
     items = []
 
     def add(kind, path, content, **metadata):
@@ -40,8 +41,8 @@ def make_bundle(root, *, rules_only=False, cache_model="qwen3:1.7b", image_pin="
             }
         )
 
-    add("image", "images/cuunan-api.tar", "api", pinned="cuunan-api:abc1234")
-    add("image", "images/cuunan-web.tar", "web", pinned=image_pin)
+    add("image", "images/cuunan-api.tar", "api", pinned=DIGEST, license="PSF-2.0")
+    add("image", "images/cuunan-web.tar", "web", pinned=image_pin, license="MIT")
     add("tiles", "tiles/vn-dak-lak.pmtiles", "tiles")
     add("fonts", "tiles/basemaps-assets/fonts/map.pbf", "fonts")
     add("scenario", "scenario/replay.jsonl", '{"text":"0900000123"}')
@@ -55,8 +56,8 @@ def make_bundle(root, *, rules_only=False, cache_model="qwen3:1.7b", image_pin="
         "items": items,
     }
     if not rules_only:
-        add("image", "images/ollama.tar", "ollama", pinned="ollama/ollama:0.20.0")
-        add("model", "models/ollama-models.tar", "model")
+        add("image", "images/ollama.tar", "ollama", pinned=DIGEST, license="MIT")
+        add("model", "models/ollama-models.tar", "model", license="Apache-2.0")
         add("llm_cache", "cache/llm_cache.json", json.dumps({"key": {"model": cache_model}}))
         manifest["llm"] = {"model": "qwen3:1.7b", "prompt_version": "demo"}
     (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -85,11 +86,25 @@ def test_hash_mismatch_is_named(tmp_path):
     assert "LỆCH images/cuunan-web.tar" in result.stdout
 
 
-def test_latest_tag_rejected(tmp_path):
-    make_bundle(tmp_path, image_pin="cuunan-web:latest")
+@pytest.mark.parametrize("pin", ["cuunan-web:latest", "cuunan-web:abc1234"])
+def test_image_tag_without_digest_rejected(tmp_path, pin):
+    make_bundle(tmp_path, image_pin=pin)
     result = run_check(tmp_path)
     assert result.returncode == 1
     assert "ẢNH CHƯA GHIM cuunan-web" in result.stdout
+
+
+@pytest.mark.parametrize("kind", ["image", "model"])
+def test_image_and_model_license_required(tmp_path, kind):
+    make_bundle(tmp_path)
+    manifest_file = tmp_path / "manifest.json"
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    item = next(item for item in manifest["items"] if item["kind"] == kind)
+    del item["license"]
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+    result = run_check(tmp_path)
+    assert result.returncode == 1
+    assert f"THIẾU GIẤY PHÉP {item['path']}" in result.stdout
 
 
 @pytest.mark.parametrize("path", [".env", "infra/demo.key", "ledger.jsonl", "state/example.txt"])
