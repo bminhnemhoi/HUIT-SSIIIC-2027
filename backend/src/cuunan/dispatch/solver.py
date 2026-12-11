@@ -26,11 +26,13 @@ mục tiêu, nên thứ tự bậc dựa vào việc giải theo tầng, không 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from importlib.metadata import version as _pkg_version
 from typing import Any, Literal
 
+from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
 from cuunan.geo.coords import haversine_m
@@ -51,6 +53,7 @@ UNASSIGNED_REASON_VI: dict[UnassignedReason, str] = {
     UnassignedReason.THIEU_DOI: "thiếu đội",
     UnassignedReason.NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
     UnassignedReason.NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
+    UnassignedReason.THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
 }
 
 
@@ -86,30 +89,55 @@ def _within(team: Team, inc: Incident, max_km: float) -> bool:
     return haversine_m(team.lat, team.lon, lat, lon) <= max_km * 1000.0
 
 
+@dataclass
+class _Screened:
+    jobs: list[Incident]
+    reach: dict[str, set[str]]  # đội được phép nhận từng sự vụ (trong tầm với, đủ kỹ năng, ưu tiên nếu có)
+    reasons: dict[str, UnassignedReason]
+    qualified: dict[str, set[str]]  # chỉ những sự vụ bị ưu tiên thu hẹp: tập đội đủ kỹ năng để nới khi cần
+
+
 def _screen(
-    queued: list[Incident], free: list[Team], roster: list[Team], max_km: float
-) -> tuple[list[Incident], dict[str, set[str]], dict[str, UnassignedReason]]:
-    """Tách sự vụ vào bộ giải (kèm tập đội rảnh trong tầm với) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
+    queued: list[Incident],
+    free: list[Team],
+    roster: list[Team],
+    max_km: float,
+    skills: SkillTable | None = None,
+) -> _Screened:
+    """Tách sự vụ vào bộ giải (kèm tập đội được phép nhận) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
 
     Không còn đội rảnh nào trong tầm với: ``NGOAI_TAM_VOI`` khi không đội nào của danh sách (kể cả đội đang bận) có căn
     cứ trong tầm với, tức là vị trí cần kiểm lại; ngược lại ``THIEU_DOI`` (đội trong tầm với đang bận, hoặc chưa có đội
-    nào)."""
-    jobs: list[Incident] = []
-    reach: dict[str, set[str]] = {}
-    reasons: dict[str, UnassignedReason] = {}
+    nào). Có bảng kỹ năng đã duyệt (GĐ1): có đội rảnh trong tầm với nhưng không đội nào đủ kỹ năng thì
+    ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới."""
+    out = _Screened([], {}, {}, {})
     for inc in queued:
+        iid = inc.incident_id
         if inc.location.in_area is False:
-            reasons[inc.incident_id] = UnassignedReason.NGOAI_DIA_BAN
+            out.reasons[iid] = UnassignedReason.NGOAI_DIA_BAN
             continue
-        near = {t.team_id for t in free if _within(t, inc, max_km)}
-        if near:
-            jobs.append(inc)
-            reach[inc.incident_id] = near
-        elif roster and not any(_within(t, inc, max_km) for t in roster):
-            reasons[inc.incident_id] = UnassignedReason.NGOAI_TAM_VOI
-        else:
-            reasons[inc.incident_id] = UnassignedReason.THIEU_DOI
-    return jobs, reach, reasons
+        near = [t for t in free if _within(t, inc, max_km)]
+        if not near:
+            out.reasons[iid] = (
+                UnassignedReason.NGOAI_TAM_VOI
+                if roster and not any(_within(t, inc, max_km) for t in roster)
+                else UnassignedReason.THIEU_DOI
+            )
+            continue
+        allowed = {t.team_id for t in near}
+        if skills is not None:
+            able = [t for t in near if skills.qualified(t, inc)]
+            if not able:
+                out.reasons[iid] = UnassignedReason.THIEU_KY_NANG
+                continue
+            allowed = {t.team_id for t in able}
+            favoured = {t.team_id for t in able if skills.favoured(t, inc)}
+            if favoured and favoured != allowed:
+                out.qualified[iid] = allowed
+                allowed = favoured
+        out.jobs.append(inc)
+        out.reach[iid] = allowed
+    return out
 
 
 def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
@@ -173,21 +201,43 @@ def _priority(i: Incident) -> int:
 
 
 def plan_dispatch(
-    incidents: list[Incident], teams: list[Team], now: datetime, *, max_km: float = DEFAULT_MAX_KM
+    incidents: list[Incident],
+    teams: list[Team],
+    now: datetime,
+    *,
+    max_km: float = DEFAULT_MAX_KM,
+    skills: SkillTable | None = None,
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
-    nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình)."""
+    nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình).
+    ``skills``: bảng kỹ năng đã duyệt (GĐ1, AC-F14-14); ``None`` thì không xét kỹ năng, như GĐ0."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
-    jobs, reach, reasons = _screen(queued, free, teams, max_km)
-    if not jobs:
-        return _plan("greedy", "none", queued, [], reasons, now)
+    s = _screen(queued, free, teams, max_km, skills)
+    if not s.jobs:
+        return _plan("greedy", "none", queued, [], s.reasons, now)
     try:
         version = f"pyvroom-{_pkg_version('pyvroom')}"
-        return _plan("vroom", version, queued, _solve_vroom(jobs, free, reach), reasons, now)
+        solver_name: Literal["vroom", "greedy"] = "vroom"
+        assignments = _with_relaxed_preferences(lambda r: _solve_vroom(s.jobs, free, r), s)
     except Exception:  # VROOM lỗi thì vẫn phải có phương án: rơi về greedy, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
-        return _plan("greedy", GREEDY_VERSION, queued, _assign_greedy(jobs, free, reach), reasons, now)
+        version, solver_name = GREEDY_VERSION, "greedy"
+        assignments = _with_relaxed_preferences(lambda r: _assign_greedy(s.jobs, free, r), s)
+    return _plan(solver_name, version, queued, assignments, s.reasons, now)
+
+
+def _with_relaxed_preferences(
+    solve: Callable[[dict[str, set[str]]], list[Assignment]], s: _Screened
+) -> list[Assignment]:
+    """Giải với ưu tiên kỹ năng; sự vụ nào vì ưu tiên mà không có đội thì nới về mọi đội đủ kỹ năng và giải lại một lần
+    (AC-F14-14: "được ưu tiên ... khi có đội như vậy", không phải chờ đội đó)."""
+    assignments = solve(s.reach)
+    served = {a.incident_id for a in assignments}
+    starved = {iid: teams for iid, teams in s.qualified.items() if iid not in served}
+    if not starved:
+        return assignments
+    return solve({**s.reach, **starved})
 
 
 @dataclass

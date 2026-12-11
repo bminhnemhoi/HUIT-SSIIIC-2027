@@ -26,6 +26,7 @@ from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.handover import build_card, load_table
+from cuunan.dispatch.skills import load_skill_table
 from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_for
 from cuunan.domain.enums import (
     ActorKind,
@@ -1380,9 +1381,11 @@ class CommandCenter:
         # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội, kèm lý do của lần giải thứ nhất
         waiting: dict[str, UnassignedReason] = {}
         max_km = self.settings.dispatch_max_km  # F14 T010: ngưỡng tầm với từ cấu hình
+        # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None (như GĐ0)
+        skills = load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json")
         if held:
             first = plan_dispatch(
-                ready + [self.incident(iid) for iid in sorted(held)], teams, now, max_km=max_km
+                ready + [self.incident(iid) for iid in sorted(held)], teams, now, max_km=max_km, skills=skills
             )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
             waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
@@ -1393,7 +1396,11 @@ class CommandCenter:
         # do "thiếu đội", không phải "ngoài tầm với".
         taken = set(reserved.values())
         plan = plan_dispatch(
-            ready, [t.model_copy(update=busy) if t.team_id in taken else t for t in teams], now, max_km=max_km
+            ready,
+            [t.model_copy(update=busy) if t.team_id in taken else t for t in teams],
+            now,
+            max_km=max_km,
+            skills=skills,
         )
         plan = plan.model_copy(
             update={
@@ -1424,6 +1431,9 @@ class CommandCenter:
                 "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
                 "matrix": plan.closures_snapshot,
+                "skills_table": skills.version
+                if skills
+                else None,  # F14 T026: phiên bản bảng kỹ năng đã dùng
             },
             at=now,
             inputs_hash=plan_inputs_hash(plan),

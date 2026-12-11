@@ -122,6 +122,8 @@ class UnassignedReason(StrEnum):
 
     THIEU_DOI = "THIEU_DOI"  # có đội trong tầm với nhưng không còn đội rảnh (hoặc đội đã nhận P1 khác)
     NGOAI_DIA_BAN = "NGOAI_DIA_BAN"  # tọa độ ngoài vùng hoạt động (Location.in_area is False)
+    # GĐ1 (AC-F14-14): có đội rảnh trong tầm với nhưng không đội nào có kỹ năng, phương tiện bảng kỹ năng đòi
+    THIEU_KY_NANG = "THIEU_KY_NANG"
     NGOAI_TAM_VOI = "NGOAI_TAM_VOI"  # mọi căn cứ đội cách sự vụ quá ngưỡng tầm với (dispatch_max_km)
 
 

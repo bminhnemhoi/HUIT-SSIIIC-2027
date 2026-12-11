@@ -13,9 +13,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from cuunan.dispatch.skills import SkillTable, load_skill_table
 
 from cuunan.dispatch import plan_dispatch, solver
+from cuunan.dispatch.skills import SkillTable, load_skill_table
 from cuunan.dispatch.solver import UNASSIGNED_REASON_VI
 from cuunan.domain.enums import Channel, Hazard, SenderKind, TeamMode, UnassignedReason, Vulnerable
 from tests.conftest import T0
@@ -189,3 +189,18 @@ def _reject_all(_plan):
     from cuunan.service import PlanDecision
 
     return PlanDecision(approve=[], note="kiểm thử: không duyệt lệnh nào, đề xuất lại")
+
+
+def test_shipped_draft_table_is_valid_unapproved_and_uses_known_skills():
+    """Bản nháp T025 nạp được, chưa duyệt (nên tắt), và mọi tên kỹ năng có ở ít nhất một đội: gõ sai tên là bắt được."""
+    from pathlib import Path
+
+    ref = Path(__file__).resolve().parents[2] / "data" / "reference"
+    table = SkillTable.model_validate(json.loads((ref / "dispatch_skills.json").read_text(encoding="utf-8")))
+    assert not table.approved
+    assert load_skill_table(ref / "dispatch_skills.json") is None
+    known = {
+        s for t in json.loads((ref / "teams.json").read_text(encoding="utf-8"))["teams"] for s in t["skills"]
+    }
+    named = {s for r in table.rules for s in r.require_any + r.prefer_any}
+    assert named <= known, named - known
