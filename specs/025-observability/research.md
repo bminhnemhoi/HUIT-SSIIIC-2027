@@ -3,7 +3,8 @@
 **Ngày**: 2026-12-10 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
 Mỗi mục ghi theo dạng Quyết định / Lý do / Phương án đã cân nhắc. Phần dựa trên tài liệu bên ngoài ghi ngày tra và
-đường dẫn; mọi phiên bản phải tra lại bằng context7 hoặc trang chính thức trước khi viết mã (`CLAUDE.md`), việc T002.
+đường dẫn. Việc T002 đã đối chiếu lại phiên bản, giấy phép và hành vi ở R2, R5, R6, R7 bằng trang chính thức ngày
+11/12/2026; khi nâng phiên bản thì tra lại trước khi viết mã (`CLAUDE.md`).
 Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 
 ## R1. Ghi vết theo chuẩn mở, không gắn mã với một dịch vụ
@@ -11,7 +12,11 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 - **Quyết định**: mã sản phẩm chỉ gọi API của OpenTelemetry (gói `opentelemetry-api`, đã có trong `backend/uv.lock` dưới
   dạng phụ thuộc gián tiếp, phiên bản 1.46.1). SDK (`opentelemetry-sdk`) và bộ gửi OTLP qua HTTP
   (`opentelemetry-exporter-otlp-proto-http`) là nhóm phụ thuộc tùy chọn `obs` trong `backend/pyproject.toml`; không cài
-  nhóm này thì mô-đun truy vết chạy ở chế độ không làm gì (no-op) và không lỗi. Không dùng SDK riêng của Langfuse, không
+  nhóm này thì mô-đun truy vết chạy ở chế độ không làm gì (no-op) và không lỗi. T002 chốt cả hai gói ở bản **1.46.1**,
+  cùng bản với API trong lockfile. Cả hai có SPDX **Apache-2.0** và hỗ trợ Python 3.12–3.13 (tra ngày 11/12/2026:
+  [SDK](https://pypi.org/project/opentelemetry-sdk/1.46.1/),
+  [bộ gửi HTTP/protobuf](https://pypi.org/project/opentelemetry-exporter-otlp-proto-http/1.46.1/)).
+  Không dùng SDK riêng của Langfuse, không
   dùng bộ ghi tự động của LangGraph hay LangChain (callback handler).
 - **Lý do**: (1) đổi dịch vụ truy vết (Langfuse, công cụ nhẹ hơn ở R2, hay dịch vụ trong nước sau này) không phải sửa mã;
   (2) bộ ghi tự động của khung đồ thị ghi cả trạng thái và đầu vào, đầu ra của nút, tức là có thể ghi lý do do cán bộ nhập
@@ -33,10 +38,20 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
   kho đối tượng kiểu S3; tệp compose mẫu dùng MinIO (AGPL) và Redis; máy chạy nên có ít nhất 4 nhân, 16 GiB bộ nhớ, 100 GiB
   đĩa. Máy demo còn chạy mô hình cục bộ, nên cần phương án nhẹ. Vì mã chỉ phát OTLP (R1), đổi công cụ xem chỉ là đổi địa
   chỉ đích.
-- **Thay thành phần có giấy phép cấm** (ADR-0007; đóng gói thuộc F27, việc "hồ sơ quan sát"): Redis 8 → Valkey (BSD-3-Clause);
-  MinIO → kho tương thích S3 chạy cục bộ có giấy phép dễ dãi (ứng viên: SeaweedFS, Apache-2.0; phải xác minh giấy phép và
-  việc Langfuse chạy được với nó ở T002 trước khi F27 đóng gói). ClickHouse (Apache-2.0) và Postgres (PostgreSQL License)
-  chạy như dịch vụ riêng, không nhúng vào mã sản phẩm.
+- **Đường dẫn OTLP** (tra ngày 11/12/2026): khi truyền đích trực tiếp vào bộ gửi dành cho vết, dùng đường dẫn
+  đầy đủ `/api/public/otel/v1/traces`. Với Langfuse v4, đối chiếu cấu hình xác thực và gửi
+  `x-langfuse-ingestion-version: 4` để vết xuất hiện theo thời gian thực. Dùng cổng host khác nếu bàn trực
+  đang chiếm cổng 3000. [Tài liệu OTLP của Langfuse](https://langfuse.com/integrations/native/opentelemetry#opentelemetry-endpoint).
+- **Thay thành phần có giấy phép cấm** (ADR-0007, đóng gói thuộc F27): dùng **Valkey từ bản 8** (BSD-3-Clause)
+  và **SeaweedFS** (Apache-2.0) cho cache/hàng đợi và kho S3. Langfuse hỗ trợ chính thức cả hai. Đặt Valkey ở chế
+  độ `maxmemory-policy=noeviction`. Với SeaweedFS, tạo bucket trước, cấu hình tệp định danh và bật
+  `FORCE_PATH_STYLE` cho sự kiện, media và xuất theo lô. F27 ghim ảnh và chạy thử nhận một lô OTLP, rồi đọc lại
+  vết sau khi khởi động lại. T002 xác nhận tài liệu. Gói Compose của dự án còn chờ chạy thử.
+  ClickHouse (Apache-2.0) và Postgres (PostgreSQL License) chạy như dịch vụ riêng.
+  Tra ngày 11/12/2026: [cache Langfuse](https://langfuse.com/self-hosting/deployment/infrastructure/cache),
+  [kho S3 Langfuse](https://langfuse.com/self-hosting/deployment/infrastructure/blobstorage#seaweedfs),
+  [giấy phép Valkey](https://github.com/valkey-io/valkey/blob/unstable/COPYING),
+  [giấy phép SeaweedFS](https://github.com/seaweedfs/seaweedfs/blob/master/LICENSE).
 - **Phương án đã cân nhắc**: Arize Phoenix (Elastic License 2.0, cấm theo ADR-0007); Opik (báo cáo mô tả dự án mục 7.5 nêu
   là phương án khác; chưa tra giấy phép hiện hành, để GĐ2); dịch vụ truy vết thuê bao ở nước ngoài (loại theo AG6 và
   Clarifications câu 1).
@@ -80,8 +95,8 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
     `ExtractionService._llm_fields` (`backend/src/cuunan/extraction/service.py:161-193`). Máy khách mô hình báo số token qua
     `obs.report_usage(input_tokens, output_tokens)` (biến ngữ cảnh), nên giao diện `LlmClient` và `FakeLlm` trong kiểm thử
     không đổi; máy khách chưa báo thì token là "chưa đo".
-  - Mô hình cục bộ: đọc `prompt_eval_count` và `eval_count` trong phản hồi `/api/chat` không stream (phải tra lại tài liệu
-    API hiện hành ở T002). Mô hình đám mây: đọc `usage.input_tokens`, `usage.output_tokens` của phản hồi `messages.parse`.
+  - Mô hình cục bộ: đọc `prompt_eval_count` và `eval_count` trong phản hồi `/api/chat` không stream (đối chiếu 11/12/2026 với
+    [Ollama POST /api/chat](https://docs.ollama.com/api/chat)). Mô hình đám mây: đọc `usage.input_tokens`, `usage.output_tokens` của phản hồi `messages.parse`.
     Nhà cung cấp tương thích OpenAI mà F07 thêm ở GĐ1: `usage.prompt_tokens`, `usage.completion_tokens`.
   - Chi phí = token × giá trong `data/reference/llm_pricing.json` (mới; mỗi mục có nhà cung cấp, mô hình, giá USD trên một
     triệu token vào và ra, ngày `as_of`, đường dẫn nguồn). Nhà cung cấp cục bộ (`ollama`) luôn 0 kèm trạng thái
@@ -107,7 +122,16 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
     thường") và đặt trạng thái `mat_ket_noi` kèm thời điểm;
   - khi gửi lại được: một dòng `INFO`, trạng thái `dang_gui`;
   - đếm số đoạn bị bỏ (lô gửi lỗi + hàng đợi đầy);
-  - hạ mức nhật ký của bộ gửi OTLP gốc để nó không ghi cảnh báo cho từng lần thử lại (tên logger phải tra ở T002).
+  - Bản 1.46.1 dùng logger `opentelemetry.exporter.otlp.proto.http.trace_exporter` cho lỗi và cảnh báo của bộ
+    gửi. Bộ gửi dùng chung một ngân sách thời gian cho gửi và thử lại. Lỗi kết nối và một số mã HTTP tạm thời có
+    thể được thử lại, với backoff có jitter hoặc `Retry-After` trong thời gian còn lại. Chỉ phát thông báo do
+    `GuardedExporter` quản lý. Kiểm thử riêng phản hồi 3xx: transport gốc không đi theo chuyển hướng, nhưng bộ gửi
+    coi cả 2xx và 3xx là thành công. Chạy thử ngày 11/12/2026 với bộ nhận HTTP cục bộ trả 307: bộ nhận
+    chỉ thấy một POST vào đường dẫn đã cấu hình, nhưng bộ gửi trả `SUCCESS`. Trạng thái `/health` chỉ báo
+    gửi được khi nhận 2xx.
+    Tra ngày 11/12/2026: [logger bộ gửi](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-otlp-proto-http/src/opentelemetry/exporter/otlp/proto/http/trace_exporter/__init__.py),
+    [ngân sách thử lại](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-otlp-common/src/opentelemetry/exporter/otlp/common/http.py),
+    [transport mặc định](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-http-transport/src/opentelemetry/exporter/http/transport/_urllib3.py).
   Tắt máy: `force_flush` rồi `shutdown` với tổng thời gian ≤ 5 giây `[Mục tiêu]`, gọi trong `lifespan` của API và cuối
   `cuunan-replay`.
 - **Lý do**: AC-F25-03, AC-F25-15; hiến pháp nguyên tắc VII (chậm được, không bỏ tin). Bộ xử lý đồng bộ
@@ -128,9 +152,16 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
     với trạng thái OK và `cuunan.paused_for_human = true`, ghi thời điểm vào một bảng nhỏ theo `thread_id`, rồi ném lại. Lần
     chạy lại của cùng nút trên cùng `thread_id` ghi `cuunan.rerun_after_pause = true` và `cuunan.human_wait_s`. Vai người
     quyết lấy từ `resolution` hay `decision` của trạng thái nhưng chỉ đọc khóa vai, không đọc `reason` hay `note`.
-  - Tên lớp ngoại lệ điểm dừng, cách khung đồ thị chạy nút đồng bộ (cùng luồng hay qua bộ thực thi) và việc biến ngữ cảnh
-    có được chép sang luồng của nút hay không phải tra bằng context7 trước khi viết mã (`CLAUDE.md`), việc T002; kiểm thử
-    T006 và T008 bắt lỗi lẫn vết giữa hai tin chạy đồng thời.
+  - LangGraph **1.3.0** ném `langgraph.errors.GraphInterrupt` khi `interrupt()` chưa có giá trị tiếp tục.
+    Bọc nút để ghi cờ rồi ném lại đúng ngoại lệ. Khi tiếp tục bằng `Command(resume=...)` trên cùng `thread_id`,
+    khung chạy lại nút từ đầu. `BackgroundExecutor.submit()` chép `ContextVar` bằng `copy_context()` rồi chạy
+    tác vụ trong ngữ cảnh đó trên luồng của executor. Chạy thử ngày 11/12/2026 bằng bản từ lockfile:
+    một đồ thị một nút nhận đúng `ContextVar` trong hai lệnh `invoke` đồng thời, và một đồ thị có lưu điểm kiểm
+    dừng rồi tiếp tục trên cùng `thread_id`. Trong ca một nút, hàm chạy ngay trên luồng gọi. T006 vẫn cần kiểm
+    vết cha–con ở luồng tiếp nhận thực tế.
+    Tra ngày 11/12/2026: [điểm dừng](https://docs.langchain.com/oss/python/langgraph/interrupts),
+    [mã nguồn interrupt](https://github.com/langchain-ai/langgraph/blob/1.3.0/libs/langgraph/langgraph/types.py),
+    [executor](https://github.com/langchain-ai/langgraph/blob/1.3.0/libs/langgraph/langgraph/pregel/_executor.py).
 - **Lý do**: AC-F25-01, AC-F25-09; F03 có thể đổi bộ lưu điểm kiểm (checkpointer) nhưng tên nút là giao diện ổn định.
 - **Phương án đã cân nhắc**: dò sự kiện chạy của khung đồ thị (stream events) để dựng vết sau khi chạy (mất thời lượng
   thật của nút, khó gắn lần gọi mô hình vào đúng nút).
@@ -141,8 +172,20 @@ Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
 |---|---|---|---|
 | Q1 | Bảng giá chung đặt ở đâu: `data/reference/llm_pricing.json` (sản phẩm đọc được) hay `eval/pricing.yaml` như R12 của F24? | Tiến (chủ F24, F25) | `data/reference/llm_pricing.json`; F24 đọc cùng tệp, không giữ bảng thứ hai |
 | Q2 | Phạm vi đặc tả ước khoảng 34 giờ ở GĐ1, vượt cỡ S (≤ 1 ngày-người) của `docs/FEATURES.md` mục 2. Giữ đủ hay cắt? | Minh và Tiến | Giữ phần lõi (khoảng 28 giờ, gồm US1–US3 trừ hai mục cắt dưới); cắt trước, theo thứ tự: US4 (F24 ghi "chưa đo"), AC-F25-09 (luồng duyệt, điều động), AC-F25-16 (trạng thái ở điểm sức khỏe); đề nghị sửa cỡ F25 thành M ở `docs/FEATURES.md` |
-| Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước" |
+| Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước". **Đã chốt 11/12/2026:** Langfuse trên máy từ 8 GiB, đo lại T003 trên máy đó; Jaeger làm phương án dự phòng |
 | Q4 | Có cho vết rời máy demo (máy chủ trong nước) ở GĐ1 không? | Vai A | Không ở GĐ1; danh sách cho phép để trống |
+
+**T003, 11/12/2026:** [Đã đo: 11/12/2026, VM VirtualBox `Docker-Local` 2 vCPU, 3,8 GiB RAM, không swap; API chạy trên máy dev Windows x64 tại PR #101 `cf1ba57`, nối vào VM qua đường hầm SSH; Ollama 0.40.21 với `qwen3:1.7b`; bộ đệm LLM rỗng để mọi tin gọi mô hình thật; 20 tin đầu của S1, OFFLINE; lấy mẫu `docker stats` và `free -m` mỗi 2–3 giây.]
+
+| Lượt | RAM VM dùng (đỉnh) | RAM còn trống (thấp nhất) | Trình xem: RAM, CPU đỉnh | Ollama: RAM, CPU đỉnh | Vết tới trình xem | Tin xử lý |
+|---|---|---|---|---|---|---|
+| Chờ, chỉ Langfuse v4 (7 container) | 2,6 GiB | 1,2 GiB | web 766 MiB, ClickHouse 585 MiB, worker 462 MiB, còn lại khoảng 150 MiB | chưa nạp mô hình, 402 MiB | không áp dụng | không áp dụng |
+| Langfuse v4 + Ollama + API | 3.865 MiB | 31 MiB | web 1,16 GiB và 103%; ClickHouse 701 MiB; worker 461 MiB | 979 MiB, 85% | 17/20 (3 lô bị Langfuse trả 500 "stream is not readable" khi VM cạn RAM, đoạn bị bỏ có đếm) | 20/20, 0 lỗi, nhật ký hợp lệ |
+| Jaeger (bản chạy gộp, `jaegertracing/jaeger:latest`) + Ollama + API | 2.719 MiB | 1.177 MiB | 13 MiB, 0,2% | 1,99 GiB, 207% | 20/20 (120 đoạn), 0 đoạn bị bỏ | 20/20, 0 lỗi, nhật ký hợp lệ |
+
+Trả lời Q3 trên cấu hình đã đo: máy 4 GiB không chạy nổi Langfuse đầy đủ cùng mô hình cục bộ. RAM cạn tới 31 MiB, trình xem làm rơi 3/20 vết, Ollama bị ép còn khoảng 1 GiB. Jaeger chạy gộp chỉ tốn 13 MiB, giữ đủ vết. Đề xuất cho máy demo Chung kết: dùng Jaeger. Chỉ dùng Langfuse khi máy demo có từ 8 GiB RAM trở lên, và phải đo lại trên chính máy đó. Số đo này lấy trên VM, chưa phải laptop demo. Trưởng nhóm quyết ở Q3.
+
+**Quyết định Q3, 11/12/2026 (Hiếu Nguyễn):** demo Chung kết chạy Langfuse đầy đủ trên máy từ 8 GiB RAM trở lên. Trước Chung kết phải đo lại T003 trên chính máy đó, với cùng kịch bản và cùng mô hình. Nếu số đo vẫn cạn RAM hoặc rơi vết thì dùng Jaeger. Máy 4 GiB không dùng Langfuse.
 
 ## R9. Đo chi phí của truy vết
 
