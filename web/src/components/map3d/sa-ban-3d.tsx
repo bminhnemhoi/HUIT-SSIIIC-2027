@@ -12,6 +12,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildScene } from "./build-scene";
+import { type Dem, localGround, reliefOf, terrainTextVi } from "./dem";
+import { loadS1Dem } from "./dem-loader";
+import { at, type Elevation } from "./elevation";
 import { FLIGHT_MS, flightOptions } from "./camera";
 import { type AreaKind, type AreaResult, classifyArea, KIND_LABEL_VI } from "./classify";
 import { confidenceVi, describeSaBan, realShareVi } from "./describe";
@@ -60,6 +63,9 @@ export type SaBanState =
       hazardText: string;
       /** Kết quả tra điểm nhấn trong lớp vùng ngập tham chiếu; null khi chưa có dữ liệu vùng ngập. */
       floodLink: FloodLink | null;
+      /** Chênh cao (m) trong 200 m quanh điểm nếu có dữ liệu độ cao; null = nền phẳng. Kèm câu ghi nguồn bắt buộc của giấy phép. */
+      reliefM: number | null;
+      demNotice: { notice: string; disclaimer: string } | null;
     };
 
 export type SaBanOptions = {
@@ -94,9 +100,22 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const hazardRef = useRef<Hazard>(NO_HAZARD);
   const zonesRef = useRef<ZoneCollection | null>(floodZones);
   const linkRef = useRef<FloodLink | null>(null);
+  const demRef = useRef<Dem | null>(null);
+  /** Nền của cảnh đang hiện (độ cao tương đối so với điểm nhấn); số 0 là nền phẳng. Dùng để tính số nhà ngập khi kéo thanh trượt. */
+  const groundRef = useRef<Elevation>(0);
   useEffect(() => {
     zonesRef.current = floodZones;
   }, [floodZones]);
+  // Nạp dữ liệu độ cao một lần; chưa nạp xong hoặc lỗi thì sa bàn cứ dùng nền phẳng.
+  useEffect(() => {
+    let alive = true;
+    void loadS1Dem().then((dem) => {
+      if (alive) demRef.current = dem;
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!map || !lib) return;
@@ -163,9 +182,13 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
       const quality = qualityRef.current;
       const textOnly = textOnlyRef.current;
       const hazard = hazardRef.current;
+      const dem = demRef.current;
+      const ground = dem ? localGround(dem, center) : null;
+      groundRef.current = ground ?? 0;
+      const groundAt = (x: number, z: number) => at(groundRef.current, x, z);
       if (textOnly) layer.clear();
       else {
-        const built = buildScene(scene, { quality });
+        const built = buildScene(scene, { quality, groundY: groundRef.current });
         built.setHazard(hazard);
         layer.show({ center, built, animate: animate && !prefersReducedMotion(), motion: !prefersReducedMotion() });
       }
@@ -182,8 +205,9 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
         textOnly,
         hazard,
         floodLink: linkRef.current,
-        // Nền sa bàn coi là phẳng (chưa có DEM), nên độ cao nền mọi nơi bằng nhau.
-        hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, () => 0)),
+        reliefM: ground ? reliefOf(ground, 200) : null,
+        demNotice: ground && dem ? { notice: dem.meta.notice, disclaimer: dem.meta.disclaimer } : null,
+        hazardText: hazardSummaryVi(hazard, floodStats(scene.objects, hazard.water, groundAt)),
       });
     },
     [map, sourceId],
@@ -253,7 +277,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     layerRef.current?.setHazard(hazard);
     setState((s) =>
       s.status === "san_sang"
-        ? { ...s, hazard, hazardText: hazardSummaryVi(hazard, floodStats(s.scene.objects, hazard.water, () => 0)) }
+        ? { ...s, hazard, hazardText: hazardSummaryVi(hazard, floodStats(s.scene.objects, hazard.water, (x, z) => at(groundRef.current, x, z))) }
         : s,
     );
   }, []);
@@ -442,6 +466,12 @@ export function SaBanPanel({
             {ready.hazardText !== "" && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ready.hazardText}</p>}
           </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{terrainTextVi(ready.reliefM)}</p>
+          {ready.demNotice !== null && (
+            <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+              {ready.demNotice.notice}. {ready.demNotice.disclaimer}
+            </p>
+          )}
           {ready.quality > 0 && !ready.textOnly && (
             <p className="mt-1 text-xs text-muted-foreground" role="status">
               Đã giảm chất lượng đồ họa (mức {QUALITY_LEVELS[ready.quality].label}) để mượt hơn.

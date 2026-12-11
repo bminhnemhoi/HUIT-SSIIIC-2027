@@ -1,9 +1,10 @@
 /**
  * Hiệu ứng thiên tai vẽ trên sa bàn: mặt nước dâng và mưa. Hai lần vẽ, đều chạy trên GPU: mưa là các vệt chạy theo thời gian
- * trong shader (không cập nhật mảng đỉnh từng khung), mặt nước là một đĩa mờ rìa có sóng lăn tăn. Không dùng WebGL ở đây
+ * trong shader (không cập nhật mảng đỉnh từng khung), mặt nước là một mặt phẳng ở đúng mực nước, mờ rìa, có sóng lăn tăn; mỗi
+ * đỉnh mang độ cao nền để chỗ đất cao hơn mực nước không bị phủ nước. Không dùng WebGL ở đây
  * nên kiểm thử được trong Node. Đây là hình minh họa, không phải mô hình thủy văn (xem hazard.ts).
  */
-import { BufferAttribute, BufferGeometry, CircleGeometry, Group, LineSegments, Mesh, ShaderMaterial, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, CircleGeometry, Group, LineSegments, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
 import { type Elevation, at } from "./elevation";
 import { RADIUS_M } from "./generate";
 import { type Hazard, NO_HAZARD, STORMS } from "./hazard";
@@ -19,13 +20,15 @@ const RAIN_FALL_MPS = 38;
 const RAIN_LENGTH_M = 4.5;
 /** Cùng tỷ lệ với đĩa nền trong build-scene để rìa nước mờ đúng chỗ rìa nền. */
 const WATER_RADIUS_SCALE = 1.12;
+/** Số ô mỗi chiều của lưới mặt nước trên nền dốc: ô khoảng 7 m, mịn hơn dữ liệu độ cao 30 m nên bờ nước không răng cưa. */
+const WATER_GRID = 64;
 
 /** ShaderMaterial không đổi không gian màu, nên truyền thẳng giá trị sRGB 0..1 (khung hình của MapLibre cũng là sRGB). */
 const srgb = (hex: string) => new Vector3(...hexToRgb(hex).map((v) => v / 255));
 
 export type HazardFx = {
   group: Group;
-  water: Mesh<CircleGeometry, ShaderMaterial>;
+  water: Mesh<BufferGeometry, ShaderMaterial>;
   rain: LineSegments<BufferGeometry, ShaderMaterial>;
   set: (h: Hazard) => void;
   /** Giây kể từ lúc hiện cảnh; chỉ gán thời gian cho shader. */
@@ -43,8 +46,16 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
   const group = new Group();
   group.name = "thien_tai";
 
-  const waterGeometry = new CircleGeometry(RADIUS_M * WATER_RADIUS_SCALE, 96);
+  // Nền phẳng: một đĩa là đủ. Nền dốc: lưới vuông để mỗi đỉnh mang độ cao nền riêng; rìa tròn do shader cắt.
+  const waterRadius = RADIUS_M * WATER_RADIUS_SCALE;
+  const waterGeometry: BufferGeometry =
+    typeof groundY === "function" ? new PlaneGeometry(2 * waterRadius, 2 * waterRadius, WATER_GRID, WATER_GRID) : new CircleGeometry(waterRadius, 96);
   waterGeometry.rotateX(-Math.PI / 2);
+  const wpos = waterGeometry.getAttribute("position");
+  const ground = new Float32Array(wpos.count);
+  // Độ cao nền cùng gốc với mực nước (gốc = nền tại tâm), nên độ sâu tại đỉnh = mực nước - độ cao nền.
+  for (let i = 0; i < wpos.count; i++) ground[i] = at(groundY, wpos.getX(i), wpos.getZ(i)) - datum;
+  waterGeometry.setAttribute("aGround", new BufferAttribute(ground, 1));
   const waterMaterial = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -53,12 +64,17 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
       uColor: { value: srgb(PALETTE_3D.nuoc_mo_phong) },
       uDeep: { value: srgb("#4f86ad") },
       uOpacity: { value: 0.66 },
-      uRadius: { value: RADIUS_M * WATER_RADIUS_SCALE },
+      uRadius: { value: waterRadius },
+      uWater: { value: 0 },
     },
     vertexShader: [
+      "attribute float aGround;",
+      "uniform float uWater;",
       "varying vec2 vXZ;",
+      "varying float vDepth;",
       "void main() {",
       "  vXZ = position.xz;",
+      "  vDepth = uWater - aGround;",
       "  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );",
       "}",
     ].join("\n"),
@@ -69,12 +85,16 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
       "uniform float uOpacity;",
       "uniform float uRadius;",
       "varying vec2 vXZ;",
+      "varying float vDepth;",
       "void main() {",
       "  float edge = 1.0 - smoothstep( 0.84, 1.0, length( vXZ ) / uRadius );",
+      "  float wet = smoothstep( 0.0, 0.3, vDepth );",
+      "  if ( wet <= 0.0 ) discard;",
       "  float w1 = sin( vXZ.x * 0.22 + uTime * 0.8 ) * sin( vXZ.y * 0.19 - uTime * 0.6 );",
       "  float w2 = sin( ( vXZ.x + vXZ.y ) * 0.41 + uTime * 1.3 );",
       "  float shimmer = clamp( 0.5 + 0.28 * w1 + 0.12 * w2, 0.0, 1.0 );",
-      "  gl_FragColor = vec4( mix( uDeep, uColor, shimmer ), uOpacity * edge );",
+      "  vec3 tone = mix( mix( uDeep, uColor, shimmer ), uDeep, 0.5 * smoothstep( 0.3, 3.0, vDepth ) );",
+      "  gl_FragColor = vec4( tone, uOpacity * edge * wet );",
       "}",
     ].join("\n"),
   });
@@ -164,6 +184,7 @@ export function createHazardFx({ groundY = 0, quality = 0, seed = 1 }: { groundY
       const storm = STORMS[h.storm];
       water.visible = h.water > 0;
       water.position.y = datum + h.water + WATER_VISUAL_LIFT_M;
+      waterMaterial.uniforms.uWater.value = h.water;
       const streaks = Math.round(maxStreaks * storm.rain);
       rain.visible = streaks > 0;
       rain.geometry.setDrawRange(0, 2 * streaks);
