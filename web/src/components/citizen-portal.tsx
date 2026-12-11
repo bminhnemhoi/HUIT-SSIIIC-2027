@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
+import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
@@ -37,12 +37,34 @@ function RequestForm() {
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState<TicketReceipt | null>(null);
+  const [place, setPlace] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
+  const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
+
+  // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
+  const locate = () => {
+    if (!("geolocation" in navigator)) {
+      setPlaceState("denied");
+      return;
+    }
+    setPlaceState("wait");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy_m: Math.round(pos.coords.accuracy) });
+        setPlaceState("ok");
+      },
+      () => {
+        setPlace(null);
+        setPlaceState("denied");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null },
+      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, ...(place ? { location: place } : {}) },
       { onSuccess: (r) => setDone(r) },
     );
   };
@@ -108,6 +130,23 @@ function RequestForm() {
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
             className="w-full rounded-md border-2 border-input bg-panel px-3 py-2.5 text-[1.0625rem] leading-relaxed text-ink placeholder:text-ink-soft/80 focus-visible:border-ring"
           />
+        </div>
+
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={locate}
+            disabled={placeState === "wait"}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-ink bg-panel px-3 text-[1.0625rem] font-semibold hover:bg-secondary disabled:opacity-60"
+          >
+            {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
+            Gửi vị trí của tôi
+          </button>
+          <p aria-live="polite" className="text-[0.9375rem] text-ink-soft">
+            {placeState === "ok" && place ? `Đã lấy vị trí, độ chính xác khoảng ${place.accuracy_m} m. Vị trí này chỉ để cán bộ tìm đúng nơi.` : null}
+            {placeState === "denied" ? "Không lấy được vị trí. Bạn vẫn gửi được: hãy ghi thôn, xã và một mốc gần nhà trong ô trên." : null}
+            {placeState === "idle" || placeState === "wait" ? "Không bắt buộc. Nếu không gửi vị trí, hãy ghi thôn, xã và một mốc gần nhà." : null}
+          </p>
         </div>
 
         <fieldset className="space-y-2">
