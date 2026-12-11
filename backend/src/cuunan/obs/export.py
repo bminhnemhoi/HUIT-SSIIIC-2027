@@ -117,6 +117,30 @@ def release_exporter_logs(queue_filter: _QueueFullFilter) -> None:
     logging.getLogger(_QUEUE_LOGGER).removeFilter(queue_filter)
 
 
+def _rejected_spans(response: Any) -> int:
+    """Số đoạn vết đích từ chối trong phản hồi 2xx; đọc lỗi thì coi là 0."""
+    code = getattr(response, "status_code", None)
+    body = getattr(response, "content", b"")
+    if code is None or not 200 <= code < 300 or not body:
+        return 0
+    try:
+        if "json" in str(response.headers.get("Content-Type", "")).lower():
+            import json
+
+            data = json.loads(body)
+            partial = data.get("partialSuccess") or data.get("partial_success") or {}
+            value = partial.get("rejectedSpans", partial.get("rejected_spans", 0))
+        else:
+            from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
+
+            message = ExportTraceServiceResponse()
+            message.ParseFromString(body)
+            value = message.partial_success.rejected_spans
+        return max(int(value), 0)
+    except Exception:  # phản hồi lạ không được làm hỏng bộ gửi
+        return 0
+
+
 class GuardedExporter:
     """Bọc bộ gửi OTLP: không bao giờ ném lỗi, trạng thái chỉ là "đang gửi" khi đích trả 2xx."""
 
@@ -126,13 +150,19 @@ class GuardedExporter:
         self._local = threading.local()
 
     def record_response(self, response: Any, *args: Any, **kwargs: Any) -> None:
-        """Móc phản hồi của phiên HTTP: bộ gửi gốc coi cả 3xx là thành công (research R6)."""
+        """Móc phản hồi của phiên HTTP: bộ gửi gốc coi cả 3xx là thành công (research R6).
+
+        OTLP trả 2xx cả khi đích từ chối một phần lô (``partial_success.rejected_spans``); số đó được tính vào
+        số đoạn vết bị bỏ.
+        """
         self._local.code = getattr(response, "status_code", None)
+        self._local.rejected = _rejected_spans(response)
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
         from opentelemetry.sdk.trace.export import SpanExportResult
 
         self._local.code = None
+        self._local.rejected = 0
         try:
             result = self._inner.export(spans)
         except Exception:  # rào chắn: lỗi gửi vết không được chạm tới xử lý tin
@@ -140,6 +170,9 @@ class GuardedExporter:
         code = getattr(self._local, "code", None)
         ok = result == SpanExportResult.SUCCESS and (code is None or 200 <= code < 300)
         if ok:
+            rejected = min(getattr(self._local, "rejected", 0), len(spans))
+            if rejected:
+                self._status.drop_spans(rejected)
             if self._status.mark_sent():
                 log.info(BACK_MESSAGE)
             return SpanExportResult.SUCCESS
