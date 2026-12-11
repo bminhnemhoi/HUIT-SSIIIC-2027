@@ -27,6 +27,7 @@ import { at, type Elevation } from "./elevation";
 import { type ObjectType, RADIUS_M, type Scene, type SceneObject } from "./generate";
 import { clampHazard, FLOOD_MIX, type FloodClass, floodClass, type Hazard, MAX_SWAY_M, NO_HAZARD, STORMS } from "./hazard";
 import { droughtMix, DROUGHT_3D } from "./drought";
+import { createFlashFloodFx } from "./flash-flood-fx";
 import { clampEvent, type HazardEvent, NO_EVENT } from "./events";
 import { createGroundOverlay } from "./ground-overlay";
 import { createHazardFx } from "./hazard-fx";
@@ -76,6 +77,8 @@ export type BuiltScene = {
    * gọi lúc nào cũng được.
    */
   setEvent: (e: HazardEvent) => void;
+  /** Tắt chuyển động (giảm chuyển động của hệ thống): sự kiện đang chạy hiện sẵn trạng thái ổn định thay vì diễn biến. */
+  setMotion: (on: boolean) => void;
   /** Giây kể từ lúc hiện cảnh, cho mưa, sóng nước và gió; chỉ gán thời gian cho shader. */
   tick: (elapsed: number) => void;
   /** 1 khi trời quang, nhỏ hơn khi bão; lớp bản đồ nhân vào cường độ đèn. */
@@ -601,11 +604,14 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
   };
   const overlay = createGroundOverlay({ groundY });
   fx.group.add(overlay.mesh);
+  const flash = createFlashFloodFx({ groundY });
+  fx.group.add(flash.mesh);
   let event: HazardEvent = NO_EVENT;
   const scratchEvent = new Color();
   const setEvent = (input: HazardEvent) => {
     event = clampEvent(input);
     overlay.set(event);
+    flash.set(event);
     const quaking = event.kind === "dong_dat";
     quake.uShake.value = quaking ? SHAKE_AMPLITUDE[event.level] : 0;
     quake.uCollapse.value = quaking ? COLLAPSE_FRACTION[event.level] : 0;
@@ -619,7 +625,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     }
   };
   const droughtLeaf = new Color(DROUGHT_3D.la);
-  const eventAnimating = () => event.kind === "dong_dat";
+  const eventAnimating = () => event.kind === "dong_dat" || flash.animating();
   const scratch = new Color();
   const setHazard = (input: Hazard) => {
     const h = clampHazard(input);
@@ -642,6 +648,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     wind.uTime.value = elapsed;
     fx.update(elapsed);
     overlay.update(elapsed);
+    flash.update(elapsed);
   };
   setHazard(NO_HAZARD);
 
@@ -678,6 +685,7 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     for (const t of textures) t.dispose();
     fx.dispose();
     overlay.dispose();
+    flash.dispose();
     group.clear();
   };
   return {
@@ -693,7 +701,8 @@ export function buildScene(scene: Scene, { groundY = 0, surfaceY, quality = 0 }:
     lightScale: fx.lightScale,
     animating: () => fx.animating() || eventAnimating(),
     hazardDrawCalls: fx.drawCalls,
-    eventDrawCalls: overlay.drawCalls,
+    eventDrawCalls: overlay.drawCalls + flash.drawCalls,
+    setMotion: flash.setMotion,
     dispose,
   };
 }

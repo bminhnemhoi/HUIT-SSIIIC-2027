@@ -134,6 +134,7 @@ export function createSaBanLayer(mercator: typeof import("maplibre-gl").Mercator
         .multiply(new Matrix4().makeRotationX(Math.PI / 2));
       if (animate) built.reveal(0);
       else built.finishReveal();
+      built.setMotion(motion);
       scene.add(built.group);
       current = { built, start: performance.now(), done: !animate, motion };
       // Dựng cảnh mới là một khung rất dài: không để nó lọt vào mẫu và kéo mức chất lượng xuống oan.

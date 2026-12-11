@@ -15,6 +15,7 @@ import { buildScene } from "./build-scene";
 import { type Dem, localGround, reliefOf, terrainTextVi } from "./dem";
 import { loadS1Dem } from "./dem-loader";
 import { clampEvent, EVENT_KINDS, EVENT_LABEL_VI, type EventKind, type EventStats, eventSummaryVi, type HazardEvent, isEventActive, LEVEL_LABEL_VI, NO_EVENT } from "./events";
+import { flashFloodStats } from "./flash-flood";
 import { landslideStats } from "./landslide";
 import { quakeStats } from "./quake";
 import { at, type Elevation } from "./elevation";
@@ -92,7 +93,10 @@ function eventStatsOf(event: HazardEvent, scene: Scene, ground: Elevation): Even
     const s = landslideStats(scene.objects, ground, event.level);
     return { houses: s.houses, affected: s.atRisk, flat: s.flat, maxSlopeDeg: s.maxSlopeDeg };
   }
-  if (event.kind === "lu_quet") return { flat: typeof ground === "number" };
+  if (event.kind === "lu_quet") {
+    const f = flashFloodStats(scene.objects, ground, event.level);
+    return { houses: f.houses, affected: f.wet, flat: typeof ground === "number" };
+  }
   if (event.kind === "dong_dat") {
     const q = quakeStats(scene.objects, event.level);
     return { houses: q.houses, affected: q.collapsed };

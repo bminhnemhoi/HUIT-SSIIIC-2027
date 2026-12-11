@@ -90,7 +90,8 @@ describe("buildScene.setEvent", () => {
     const { buildScene } = await import("@/components/map3d/build-scene");
     const built = buildScene(scene, { groundY: steepEast });
     const base = built.drawCalls;
-    assert.equal(built.eventDrawCalls, 1);
+    // Lớp phủ nền (sạt lở, hạn hán, động đất) và lớp nước lũ quét: hai lần vẽ, mỗi lần chỉ một lớp hiện.
+    assert.equal(built.eventDrawCalls, 2);
     built.setEvent({ kind: "sat_lo", level: 3 });
     const overlay = built.group.getObjectByName("thien_tai").getObjectByName("nen_phu");
     assert.equal(overlay.visible, true);

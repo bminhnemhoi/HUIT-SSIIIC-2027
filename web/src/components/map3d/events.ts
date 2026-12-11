@@ -47,7 +47,9 @@ export function eventSummaryVi(e: HazardEvent, stats: EventStats): string {
   let body: string;
   switch (e.kind) {
     case "lu_quet":
-      body = `Lũ quét (${lv}): nước đổ từ thượng lưu xuống chỗ trũng, nhanh và mạnh hơn nước dâng thường.${stats.flat ? " Nền quanh điểm này gần như phẳng nên nước loang đều, ít có dòng chảy rõ." : ""}`;
+      body = `Lũ quét (${lv}): nước đổ từ thượng lưu xuống chỗ trũng, nhanh và mạnh hơn nước dâng thường${
+        houses > 0 && stats.affected === 0 ? "; không nhà nào bị nước tràn qua" : of ? `; ${of} bị nước tràn qua` : ""
+      }.${stats.flat ? " Nền quanh điểm này gần như phẳng nên nước loang đều, ít có dòng chảy rõ." : ""}`;
       break;
     case "sat_lo":
       body = stats.flat

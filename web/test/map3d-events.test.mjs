@@ -38,6 +38,9 @@ describe("mô hình sự kiện", () => {
     assert.match(eventSummaryVi({ kind: "chay_rung", level: 2 }, {}), /lan/);
     assert.match(eventSummaryVi({ kind: "han_han", level: 2 }, {}), /nứt/);
     assert.match(eventSummaryVi({ kind: "lu_quet", level: 2 }, {}), /thượng lưu/);
+    const wet = eventSummaryVi({ kind: "lu_quet", level: 3 }, { houses: 40, affected: 9 });
+    assert.match(wet, /9 trong 40 nhà bị nước tràn qua/);
+    assert.match(eventSummaryVi({ kind: "lu_quet", level: 3 }, { houses: 40, affected: 0 }), /không nhà nào bị nước tràn qua/);
   });
 });
 
