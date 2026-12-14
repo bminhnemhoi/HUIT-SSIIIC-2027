@@ -121,6 +121,7 @@ Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Kh�
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
 - **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
+- **H-04** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 15/12/2026 · Thang chữ, khoảng cách, bo góc, bóng và chuyển động theo giá trị đề xuất trong spec F41 (data-model mục 2.2). Mới có trong tệp token, chưa nối vào giao diện.
 
 ## 13. Chưa chốt
 - **N-01** · Người quyết: Lâm Tiến · Logo Kairos.
@@ -192,9 +193,45 @@ Chưa có.
 | `map-paper` | `#1d1b17` | `#1d1b17` | — | Màu nền giấy của sa bàn. |
 | `map-grid` | `#2a2721` | `#2a2721` | — | Màu lưới mảnh của sa bàn. |
 | `map-grid-major` | `#38332c` | `#38332c` | — | Màu lưới chính của sa bàn. |
+| `shadow-raised` | `0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28)` | `none` | — | Bóng cho vật nổi trên mặt bàn: thẻ kính, tờ phiếu, xấp giấy. Chép từ --drop của chủ đề sáng. |
+| `shadow-overlay` | `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` | `none` | — | Bóng cho lớp phủ: hộp chọn và hộp thoại xác nhận. Chép từ bóng đậm nhất đang dùng trong components/ui. |
 <!-- tokens:end -->
 
-## 16. Bảng tương phản
+## 16. Thang chữ, khoảng cách, bo góc, bóng, chuyển động
+Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ đề. Giá trị nằm ở `web/src/design/tokens.json`; bảng dưới do lệnh sinh ra, không sửa tay.
+<!-- scale:start -->
+| Token | Giá trị | Chỗ dùng |
+|---|---|---|
+| `text-ui-xs` | `0.75rem` | chưa dùng |
+| `text-ui-sm` | `0.8125rem` | chưa dùng |
+| `text-ui-base` | `0.875rem` | chưa dùng |
+| `text-ui-md` | `0.9375rem` | chưa dùng |
+| `text-ui-lg` | `1.0625rem` | chưa dùng |
+| `text-ui-xl` | `1.25rem` | chưa dùng |
+| `text-ui-2xl` | `1.5rem` | chưa dùng |
+| `text-ui-3xl` | `1.875rem` | chưa dùng |
+| `leading-tight` | `1.25` | field-view, dispatch-view, incident-detail, citizen-portal |
+| `leading-base` | `1.45` | chưa dùng |
+| `leading-vi-display` | `1.3` | chưa dùng |
+| `space-1` | `4px` | incident-detail, incident-actions, dispatch-view, reports-view |
+| `space-2` | `8px` | incident-detail, dispatch-view, incident-actions, reports-view |
+| `space-3` | `12px` | dispatch-view, queue, atlas-view, replay-view |
+| `space-4` | `16px` | citizen-portal, field-view, reports-view, incident-detail |
+| `space-6` | `24px` | incident-detail, citizen-portal, reports-view, dispatch-view |
+| `space-8` | `32px` | reports-view, queue, replay-view, select |
+| `radius-sm` | `0.45rem` | dispatch-view, province-view, spot-list, tooltip |
+| `radius-md` | `0.6rem` | incident-actions, atlas-view, dispatch-view, error-notice |
+| `radius-lg` | `0.75rem` | incident-detail, button, select, atlas-view |
+| `radius-full` | `999px` | console-shell, citizen-portal, incident-detail, queue |
+| `duration-fast` | `120ms` | vietnam-map |
+| `duration-base` | `160ms` | nút bấm (globals.css) |
+| `duration-slow` | `240ms` | chưa dùng |
+| `duration-theme` | `200ms` | vn-isl-label, incident-detail |
+| `ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | map-controller, vietnam-map |
+| `ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | map-controller, vietnam-map |
+<!-- scale:end -->
+
+## 17. Bảng tương phản
 <!-- contrast:start -->
 | Phép | Chủ đề | Mô phỏng | Số đo | Ngưỡng | Kết quả |
 |---|---|---|---|---|---|

@@ -14,6 +14,18 @@ const TS_OUT = join("src", "design", "tokens.ts");
 const FILE = "tokens.json: ";
 const TS_USAGES = new Set(["map", "sandbox", "atlas"]);
 
+/** $type hợp lệ theo data-model.md mục 2.1. */
+export const ALLOWED_TYPES = new Set([
+  "color",
+  "dimension",
+  "duration",
+  "cubicBezier",
+  "fontFamily",
+  "fontWeight",
+  "number",
+  "shadow",
+]);
+
 /** Một nút là token khi có $value dạng chuỗi. */
 function isToken(node) {
   return node !== null && typeof node === "object" && !Array.isArray(node) && typeof node.$value === "string";
@@ -47,6 +59,9 @@ export function validate(tokens) {
   if (!Array.isArray(themes) || themes.length === 0) {
     return [`${FILE}$themes: thiếu danh sách chủ đề`];
   }
+  if (themes.includes("base")) {
+    errors.push(`${FILE}$themes: "base" là nhánh chung, không phải chủ đề`);
+  }
 
   const perTheme = new Map();
   for (const theme of themes) {
@@ -67,14 +82,28 @@ export function validate(tokens) {
     }
   }
 
+  // Nhánh `base`: token không theo chủ đề (cỡ chữ, khoảng cách, bo góc, chuyển động).
+  const base = new Map();
+  walkTokens(tokens.base ?? {}, [], (token, path) => base.set(path.join("."), token));
+
+  // `requireNote`: nhánh khai một lần nên phải có $description và usage không rỗng.
+  const branches = [
+    ...themes.map((theme) => [theme, perTheme.get(theme), theme === "light"]),
+    ["base", base, true],
+  ];
+
   const leaves = new Map();
-  for (const theme of themes) {
-    for (const [path, token] of perTheme.get(theme)) {
+  for (const [, map, requireNote] of branches) {
+    for (const [path, token] of map) {
       const where = `${FILE}${path}: `;
       const cuunan = token.$extensions?.cuunan ?? {};
       const decision = cuunan.decision;
 
-      if (!token.$type) errors.push(`${where}thiếu "$type"`);
+      if (!token.$type) {
+        errors.push(`${where}thiếu "$type"`);
+      } else if (!ALLOWED_TYPES.has(token.$type)) {
+        errors.push(`${where}"$type" không hợp lệ: ${token.$type} (cho phép: ${[...ALLOWED_TYPES].join(", ")})`);
+      }
       if (!token.$value) errors.push(`${where}thiếu "$value"`);
       if (!decision) {
         errors.push(`${where}thiếu "decision"`);
@@ -84,9 +113,13 @@ export function validate(tokens) {
       if (token.$value && String(token.$value).startsWith("oklch(") && !cuunan.fallback) {
         errors.push(`${where}"$value" là oklch nhưng thiếu "$extensions.cuunan.fallback"`);
       }
-      if (theme === "light") {
+      if (requireNote) {
         if (!token.$description) errors.push(`${where}thiếu "$description"`);
-        if (!Array.isArray(cuunan.usage)) errors.push(`${where}thiếu "usage"`);
+        if (!Array.isArray(cuunan.usage)) {
+          errors.push(`${where}thiếu "usage"`);
+        } else if (cuunan.usage.length === 0) {
+          errors.push(`${where}"usage" rỗng`);
+        }
       }
 
       const leaf = path.split(".").pop();
@@ -116,6 +149,8 @@ export function buildCss(tokens) {
 
   lines.push(":root {");
   for (const [name, token] of themeEntries(tokens.dark)) lines.push(...declaration(name, token));
+  // Nhánh base không theo chủ đề: ghi một lần, không lặp lại ở khối sáng.
+  for (const [name, token] of themeEntries(tokens.base)) lines.push(...declaration(name, token));
   lines.push("}", "");
 
   lines.push(':root[data-theme="light"],', ".theme-light {");

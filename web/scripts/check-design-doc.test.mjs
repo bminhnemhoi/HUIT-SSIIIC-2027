@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measure, renderTable } from './check-contrast.mjs';
-import { checkDoc, tokenTable } from './check-design-doc.mjs';
+import { baseTable, checkDoc, tokenTable } from './check-design-doc.mjs';
 
 const TOKENS_START = '<!-- tokens:start -->';
 const TOKENS_END = '<!-- tokens:end -->';
+const SCALE_START = '<!-- scale:start -->';
+const SCALE_END = '<!-- scale:end -->';
 const CONTRAST_START = '<!-- contrast:start -->';
 const CONTRAST_END = '<!-- contrast:end -->';
 const SCRIPT = fileURLToPath(new URL('./check-design-doc.mjs', import.meta.url));
@@ -62,7 +64,21 @@ function tokensFixture({ decisions = {}, omit = [] } = {}) {
     };
     dark[name] = { $type: 'color', $value: colour(darkValue), $extensions: { cuunan: { decision } } };
   }
-  return { $themes: ['light', 'dark'], light: { color: light }, dark: { color: dark } };
+  return {
+    $themes: ['light', 'dark'],
+    light: { color: light },
+    dark: { color: dark },
+    base: {
+      space: {
+        'space-4': {
+          $type: 'dimension',
+          $value: '16px',
+          $description: 'Nhịp 16.',
+          $extensions: { cuunan: { usage: ['queue'], decision: 'H-01' } },
+        },
+      },
+    },
+  };
 }
 
 const pairsFixture = () => [{ fg: 'p1-ink', bg: 'p1-soft', kind: 'text', themes: ['light', 'dark'] }];
@@ -74,6 +90,10 @@ function buildDoc(tokens, pairs) {
     TOKENS_START,
     tokenTable(tokens, pairs),
     TOKENS_END,
+    '',
+    SCALE_START,
+    baseTable(tokens),
+    SCALE_END,
     '',
     CONTRAST_START,
     renderTable(measure(tokens, pairs)),
@@ -125,6 +145,34 @@ test('extra row in DESIGN.md', () => {
   );
 
   assert.deepEqual(runDoc(doc), ['dòng thừa `khong-co` (không có token)']);
+});
+
+test('base tokens are listed in DESIGN.md', () => {
+  const { tokens, pairs } = base();
+  const doc = buildDoc(tokens, pairs);
+  assert.match(doc, /\| `space-4` \| `16px` \| queue \|/);
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown: doc }), []);
+
+  const missing = doc
+    .split('\n')
+    .filter((line) => !line.startsWith('| `space-4` |'))
+    .join('\n');
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown: missing }), ['thiếu dòng thang `space-4`']);
+
+  const wrongValue = doc.replace('| `space-4` | `16px` |', '| `space-4` | `15px` |');
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown: wrongValue }), [
+    'thang `space-4` sai giá trị: `15px` (cần `16px`)',
+  ]);
+
+  const wrongUsage = doc.replace('| `space-4` | `16px` | queue |', '| `space-4` | `16px` | — |');
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown: wrongUsage }), [
+    'thang `space-4` sai chỗ dùng: `—` (cần `queue`)',
+  ]);
+
+  const withoutScale = doc.replace(SCALE_START, '<!-- scale-missing -->');
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown: withoutScale }), [
+    `thiếu dấu ${SCALE_START}`,
+  ]);
 });
 
 test('value mismatch is reported', () => {
@@ -217,6 +265,10 @@ test('write fills both tables and keeps the rest', () => {
       'cũ',
       TOKENS_END,
       '',
+      SCALE_START,
+      'cũ',
+      SCALE_END,
+      '',
       CONTRAST_START,
       'cũ',
       CONTRAST_END,
@@ -243,6 +295,7 @@ test('write fills both tables and keeps the rest', () => {
     assert.ok(after.includes('# Tài liệu riêng'));
     assert.ok(after.includes('Đoạn giữ nguyên.'));
     assert.ok(after.includes('| `p1-ink` | `#a3262b` | `#f29a92` | 5.75 / 6.86 | Chữ mức P1 trên nền nhẹ cùng mức. |'));
+    assert.ok(after.includes('| `space-4` | `16px` | queue |'));
     assert.ok(after.includes('| p1-ink trên p1-soft | light |'));
     assert.deepEqual(checkDoc({ tokens, pairs, markdown: after }), []);
 

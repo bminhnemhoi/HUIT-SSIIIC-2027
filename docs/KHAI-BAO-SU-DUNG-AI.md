@@ -38,6 +38,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/scripts/build-tokens.mjs`, `check-design.mjs`, `check-contrast.mjs`, `check-design-doc.mjs` cùng kiểm thử, `web/src/design/tokens.json`, `contrast-pairs.json`: công cụ kiểm hình thức F41 T005–T010, T012–T014 | Viết chính | *(điền tên)* | `node --test scripts/`, lint, typecheck |
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `DESIGN.md`: chuyển bản nháp của Lâm Tiến vào kho, sinh bảng token và bảng tương phản | Hỗ trợ | *(điền tên)* | `check-design-doc.mjs` |
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | màu cấp rủi ro 2, 3, 4 và `ok-ink` (F41), phương án do Claude chọn theo số đo, Lâm Tiến giao quyền, chưa xem lại | Hỗ trợ | *(điền tên)* | `check-contrast.mjs` |
+| 15/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/src/design/tokens.json`, `web/scripts/build-tokens.mjs`, `web/scripts/check-design-doc.mjs` cùng kiểm thử, `DESIGN.md`: thang chữ, khoảng cách, bo góc, bóng và chuyển động (F41 T009), chưa nối vào giao diện | Viết chính | *(điền tên)* | `node --test scripts/` 40 ca, `build-tokens --check` thoát 0, `check-design-doc` không thêm lỗi so với trước, `check-contrast` 221 phép đo / 10 trượt, `pnpm lint`, `pnpm typecheck`, `pnpm test` 148 ca |
 
 ## 3. Dữ liệu
 

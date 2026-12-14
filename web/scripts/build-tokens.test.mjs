@@ -34,7 +34,7 @@ function sampleTokens() {
             $type: "color",
             $value: "#3f3a8f",
             $description: "Màu nhấn.",
-            $extensions: { cuunan: { usage: [], decision: "H-01" } },
+            $extensions: { cuunan: { usage: ["queue"], decision: "H-01" } },
           },
         },
         priority: {
@@ -76,6 +76,24 @@ function sampleTokens() {
             $value: "#e0574f",
             $extensions: { cuunan: { decision: "H-01" } },
           },
+        },
+      },
+    },
+    base: {
+      space: {
+        "space-4": {
+          $type: "dimension",
+          $value: "16px",
+          $description: "Nhịp 16.",
+          $extensions: { cuunan: { usage: ["queue"], decision: "H-04" } },
+        },
+      },
+      motion: {
+        "ease-out": {
+          $type: "cubicBezier",
+          $value: "cubic-bezier(0.23, 1, 0.32, 1)",
+          $description: "Đường cong ra nhanh.",
+          $extensions: { cuunan: { usage: ["chưa dùng"], decision: "H-04" } },
         },
       },
     },
@@ -150,6 +168,110 @@ test("decision pointing to open item fails", () => {
   const errors = validate(tokens).join("\n");
   assert.match(errors, /color\.priority\.p1/);
   assert.match(errors, /N-02/);
+});
+
+test("base tokens are emitted once in :root", () => {
+  const tokens = sampleTokens();
+  const css = buildCss(tokens);
+
+  assert.equal((css.match(/--space-4:/g) ?? []).length, 1, "space-4 phải xuất đúng một lần");
+  const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf(':root[data-theme="light"]'));
+  assert.match(rootBlock, /--space-4: 16px;/);
+  assert.match(rootBlock, /--ease-out: cubic-bezier\(0\.23, 1, 0\.32, 1\);/);
+
+  const lightBlock = css.slice(css.indexOf(':root[data-theme="light"]'), css.indexOf("@media"));
+  assert.doesNotMatch(lightBlock, /--space-4:/, "base không lặp lại ở khối sáng");
+
+  const ts = buildTs(tokens);
+  assert.doesNotMatch(ts, /space-4/);
+  assert.doesNotMatch(ts, /ease-out/);
+});
+
+test("fails on empty usage", () => {
+  const light = sampleTokens();
+  light.light.color.accent.primary.$extensions.cuunan.usage = [];
+  assert.match(validate(light).join("\n"), /color\.accent\.primary: "usage" rỗng/);
+
+  const inBase = sampleTokens();
+  inBase.base.space["space-4"].$extensions.cuunan.usage = [];
+  assert.match(validate(inBase).join("\n"), /space\.space-4: "usage" rỗng/);
+});
+
+test("fails on missing description", () => {
+  const tokens = sampleTokens();
+  delete tokens.base.space["space-4"].$description;
+  assert.match(validate(tokens).join("\n"), /space\.space-4: thiếu "\$description"/);
+});
+
+test("fails on unknown type", () => {
+  const tokens = sampleTokens();
+  tokens.base.space["space-4"].$type = "spacing";
+  assert.match(validate(tokens).join("\n"), /space\.space-4: "\$type" không hợp lệ: spacing/);
+});
+
+test("repo token scales match the F41 data model", () => {
+  const tokens = JSON.parse(readFileSync(new URL("src/design/tokens.json", web), "utf8"));
+
+  assert.deepEqual(tokens.$themes, ["light", "dark"]);
+  assert.ok(!tokens.$themes.includes("base"), "base không phải một chủ đề");
+
+  // data-model.md mục 2.2, hàng "Chữ", "Khoảng cách", "Bo góc", "Chuyển động".
+  const expected = {
+    "text-ui-xs": ["0.75rem", "dimension"],
+    "text-ui-sm": ["0.8125rem", "dimension"],
+    "text-ui-base": ["0.875rem", "dimension"],
+    "text-ui-md": ["0.9375rem", "dimension"],
+    "text-ui-lg": ["1.0625rem", "dimension"],
+    "text-ui-xl": ["1.25rem", "dimension"],
+    "text-ui-2xl": ["1.5rem", "dimension"],
+    "text-ui-3xl": ["1.875rem", "dimension"],
+    "leading-tight": ["1.25", "number"],
+    "leading-base": ["1.45", "number"],
+    "leading-vi-display": ["1.3", "number"],
+    "space-1": ["4px", "dimension"],
+    "space-2": ["8px", "dimension"],
+    "space-3": ["12px", "dimension"],
+    "space-4": ["16px", "dimension"],
+    "space-6": ["24px", "dimension"],
+    "space-8": ["32px", "dimension"],
+    // --radius: 0.75rem trong globals.css; công thức ở @theme inline: sm ×0.6, md ×0.8, lg ×1.
+    "radius-sm": ["0.45rem", "dimension"],
+    "radius-md": ["0.6rem", "dimension"],
+    "radius-lg": ["0.75rem", "dimension"],
+    "radius-full": ["999px", "dimension"],
+    "duration-fast": ["120ms", "duration"],
+    "duration-base": ["160ms", "duration"],
+    "duration-slow": ["240ms", "duration"],
+    "duration-theme": ["200ms", "duration"],
+    "ease-out": ["cubic-bezier(0.23, 1, 0.32, 1)", "cubicBezier"],
+    "ease-in-out": ["cubic-bezier(0.77, 0, 0.175, 1)", "cubicBezier"],
+  };
+
+  const actual = {};
+  const walk = (node) => {
+    for (const [key, value] of Object.entries(node)) {
+      if (key.startsWith("$")) continue;
+      if (value && typeof value === "object") {
+        if (typeof value.$value === "string") actual[key] = [value.$value, value.$type];
+        else walk(value);
+      }
+    }
+  };
+  walk(tokens.base ?? {});
+  assert.deepEqual(actual, expected);
+
+  for (const theme of tokens.$themes) {
+    const shadow = tokens[theme].shadow ?? {};
+    assert.deepEqual(Object.keys(shadow).sort(), ["shadow-overlay", "shadow-raised"], `nhóm shadow ${theme}`);
+    for (const name of ["shadow-raised", "shadow-overlay"]) {
+      assert.equal(shadow[name].$type, "shadow", `${name} ${theme}`);
+      assert.ok(String(shadow[name].$value).length > 0, `${name} ${theme} thiếu giá trị`);
+    }
+  }
+  assert.equal(tokens.dark.shadow["shadow-raised"].$value, "none");
+  assert.equal(tokens.dark.shadow["shadow-overlay"].$value, "none");
+  assert.notEqual(tokens.light.shadow["shadow-raised"].$value, "none");
+  assert.notEqual(tokens.light.shadow["shadow-overlay"].$value, "none");
 });
 
 test("repo tokens equal globals.css", () => {

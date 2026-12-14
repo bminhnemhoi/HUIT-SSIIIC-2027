@@ -17,11 +17,16 @@ const DEFAULT_DESIGN = resolve(HERE, '../../DESIGN.md');
 
 const TOKENS_START = '<!-- tokens:start -->';
 const TOKENS_END = '<!-- tokens:end -->';
+const SCALE_START = '<!-- scale:start -->';
+const SCALE_END = '<!-- scale:end -->';
 const CONTRAST_START = '<!-- contrast:start -->';
 const CONTRAST_END = '<!-- contrast:end -->';
 
 const HEADER = '| Token | Sáng | Tối | Tương phản thấp nhất (sáng / tối) | Dùng cho |';
 const SEPARATOR = '|---|---|---|---|---|';
+
+const SCALE_HEADER = '| Token | Giá trị | Chỗ dùng |';
+const SCALE_SEPARATOR = '|---|---|---|';
 
 const SECTION_NAMES = ['Hướng đã chốt', 'Chưa chốt', 'Ngoại lệ'];
 const SECTION_H = 'Hướng đã chốt';
@@ -119,6 +124,21 @@ export function tokenTable(tokens, pairs = []) {
   return [HEADER, SEPARATOR, ...rows].join('\n');
 }
 
+/** Các dòng của bảng thang (nhánh base) dưới dạng dữ liệu, theo thứ tự tokens.json. */
+export function baseTableRows(tokens) {
+  return tokenList(tokens.base ?? {}).map(({ name, token }) => ({
+    name,
+    value: token.$value,
+    usage: Array.isArray(token.$extensions?.cuunan?.usage) ? token.$extensions.cuunan.usage.join(', ') : '',
+  }));
+}
+
+/** Bảng thang chữ, khoảng cách, bo góc, bóng, chuyển động dạng markdown, không kèm dấu bao. */
+export function baseTable(tokens) {
+  const rows = baseTableRows(tokens).map((row) => `| \`${row.name}\` | \`${row.value}\` | ${row.usage} |`);
+  return [SCALE_HEADER, SCALE_SEPARATOR, ...rows].join('\n');
+}
+
 function normalize(text) {
   const lines = text
     .replace(/\r\n/g, '\n')
@@ -156,6 +176,29 @@ function parseTable(body) {
       dark: cells[2]?.replace(/`/g, '').trim() ?? '',
       contrast: cells[3] ?? '',
       description: cells[4] ?? '',
+    });
+  }
+  return rows;
+}
+
+/** Rows of the scale table: name, value, usage. */
+function parseScaleTable(body) {
+  const rows = [];
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith('|')) continue;
+    const cells = line
+      .slice(1, line.endsWith('|') ? -1 : undefined)
+      .split('|')
+      .map((cell) => cell.trim());
+    if (cells[0] === 'Token') continue;
+    if (cells.every((cell) => /^:?-{3,}:?$/.test(cell))) continue;
+    const name = cells[0].replace(/`/g, '').trim();
+    if (!name) continue;
+    rows.push({
+      name,
+      value: (cells[1] ?? '').replace(/`/g, '').trim(),
+      usage: (cells[2] ?? '').trim(),
     });
   }
   return rows;
@@ -205,8 +248,10 @@ export function checkDoc({ tokens, pairs = [], markdown }) {
   const text = String(markdown ?? '');
 
   const tokenBody = sectionBody(text, TOKENS_START, TOKENS_END);
+  const scaleBody = sectionBody(text, SCALE_START, SCALE_END);
   const contrastBody = sectionBody(text, CONTRAST_START, CONTRAST_END);
   if (tokenBody === null) errors.push(`thiếu dấu ${TOKENS_START}`);
+  if (scaleBody === null) errors.push(`thiếu dấu ${SCALE_START}`);
   if (contrastBody === null) errors.push(`thiếu dấu ${CONTRAST_START}`);
 
   if (tokenBody !== null) {
@@ -233,6 +278,26 @@ export function checkDoc({ tokens, pairs = [], markdown }) {
       }
     }
     for (const name of actual.keys()) errors.push(`dòng thừa \`${name}\` (không có token)`);
+  }
+
+  if (scaleBody !== null) {
+    const expected = baseTableRows(tokens);
+    const actual = new Map(parseScaleTable(scaleBody).map((row) => [row.name, row]));
+    for (const row of expected) {
+      const seen = actual.get(row.name);
+      if (!seen) {
+        errors.push(`thiếu dòng thang \`${row.name}\``);
+        continue;
+      }
+      actual.delete(row.name);
+      if (seen.value !== row.value) {
+        errors.push(`thang \`${row.name}\` sai giá trị: \`${seen.value}\` (cần \`${row.value}\`)`);
+      }
+      if (seen.usage !== row.usage) {
+        errors.push(`thang \`${row.name}\` sai chỗ dùng: \`${seen.usage}\` (cần \`${row.usage}\`)`);
+      }
+    }
+    for (const name of actual.keys()) errors.push(`dòng thang thừa \`${name}\` (không có token)`);
   }
 
   if (contrastBody !== null) {
@@ -288,7 +353,7 @@ export function checkDoc({ tokens, pairs = [], markdown }) {
     if (count > 1) errors.push(`mã ${code} bị trùng`);
   }
 
-  const lightTokens = tokenList(tokens.light ?? {});
+  const lightTokens = [...tokenList(tokens.light ?? {}), ...tokenList(tokens.base ?? {})];
   const names = new Set(lightTokens.map(({ name }) => name));
   for (const { name, token } of lightTokens) {
     const decision = token.$extensions?.cuunan?.decision;
@@ -323,6 +388,7 @@ export function fillTables({ tokens, pairs = [], markdown }) {
   const text = String(markdown);
   for (const [start, end] of [
     [TOKENS_START, TOKENS_END],
+    [SCALE_START, SCALE_END],
     [CONTRAST_START, CONTRAST_END],
   ]) {
     const startAt = text.indexOf(start);
@@ -332,7 +398,8 @@ export function fillTables({ tokens, pairs = [], markdown }) {
     }
   }
   const withTokens = fillSection(text, TOKENS_START, TOKENS_END, tokenTable(tokens, pairs));
-  return fillSection(withTokens, CONTRAST_START, CONTRAST_END, renderTable(measure(tokens, pairs)));
+  const withScale = fillSection(withTokens, SCALE_START, SCALE_END, baseTable(tokens));
+  return fillSection(withScale, CONTRAST_START, CONTRAST_END, renderTable(measure(tokens, pairs)));
 }
 
 const USAGE = `Dùng: node scripts/check-design-doc.mjs [--design <tệp>] [--tokens <tệp>] [--pairs <tệp>] [--write]
