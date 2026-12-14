@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
-import type { Identity } from "./client";
 import {
   assessBlind,
   editIncidentFields,
@@ -22,6 +21,7 @@ import {
   stopAutomation,
 } from "./gd1";
 import type { BlindFinalIn, EditFieldsIn, HandoverIn } from "./gd1-types";
+import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
 import type { BlindLevel } from "./types";
 
@@ -29,10 +29,6 @@ import type { BlindLevel } from "./types";
  * Hook cho các API GĐ1 của F12/F13. Đọc có danh tính thì đưa vai và người gọi vào khóa, để đổi vai là đọc lại
  * (backend che đề xuất của máy theo từng người ở chế độ đánh giá độc lập). Mẫu theo `queries.ts`.
  */
-
-function who(identity: Identity): [string, string] {
-  return [identity.role, identity.actorId];
-}
 
 function useInvalidate() {
   const qc = useQueryClient();
@@ -54,7 +50,7 @@ export function useCommunes(q: string) {
 export function useHouseholdReview(page = 1, size = 20) {
   const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.householdReview, ...who(identity), page, size],
+    queryKey: [...qk.householdReview, ...viewerKey(identity), page, size],
     queryFn: ({ signal }) => fetchHouseholdReview(identity, page, size, signal),
     refetchInterval: 20000,
     retry: false,
@@ -65,7 +61,7 @@ export function useHouseholdReview(page = 1, size = 20) {
 export function useHouseholdCoverage() {
   const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.householdCoverage, ...who(identity)],
+    queryKey: [...qk.householdCoverage, ...viewerKey(identity)],
     queryFn: ({ signal }) => fetchHouseholdCoverage(identity, signal),
     refetchInterval: 20000,
     retry: false,
@@ -88,7 +84,7 @@ export function useAutomation() {
 export function useDisagreement(enabled: boolean) {
   const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.disagreement, ...who(identity)],
+    queryKey: [...qk.disagreement, ...viewerKey(identity)],
     queryFn: ({ signal }) => fetchDisagreement(identity, signal),
     enabled,
     retry: false,
@@ -99,7 +95,7 @@ export function useDisagreement(enabled: boolean) {
 export function useHandoverCard(id: string | null) {
   const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.handover(id ?? "none"), ...who(identity)],
+    queryKey: [...qk.handover(id ?? "none"), ...viewerKey(identity)],
     queryFn: ({ signal }) => fetchHandoverCard(identity, id!, signal),
     enabled: Boolean(id),
     retry: false,
