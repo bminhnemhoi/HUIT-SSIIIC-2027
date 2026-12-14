@@ -1,0 +1,36 @@
+[
+  { "fg": "ink", "bg": "background", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink", "bg": "panel", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink", "bg": "card", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink", "bg": "sheet", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "ink-soft", "bg": "background", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink-soft", "bg": "panel", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink-soft", "bg": "card", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink-soft", "bg": "sheet", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "ink-faint", "bg": "background", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink-faint", "bg": "panel", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ink-faint", "bg": "card", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "foreground", "bg": "background", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "primary-foreground", "bg": "primary", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "p1-ink", "bg": "p1-soft", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "review-ink", "bg": "review-soft", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "p2-ink", "bg": "p2-soft", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "p3-ink", "bg": "p3-soft", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "ok-ink", "bg": "ok-soft", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "on-solid", "bg": "p1-solid", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "on-solid", "bg": "p2-solid", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "on-solid", "bg": "p3-solid", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "chrome-foreground", "bg": "chrome", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "chrome-muted", "bg": "chrome", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "ring", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "ring", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "ring", "bg": "card", "kind": "ui", "themes": ["light", "dark"] }
+]
