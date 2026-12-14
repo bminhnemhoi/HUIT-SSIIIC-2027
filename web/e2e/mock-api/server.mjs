@@ -12,8 +12,11 @@ import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
-const BOOT_ID = randomUUID();
+// Đổi khi khởi động lại (POST /__mock/restart), như máy chủ thật: web dựa vào `stream.hello` để nối lại từ 0.
+let bootId = randomUUID();
 const START = Date.now();
+/** Số tin đã nhận từ đầu phiên (mọi tin, kể cả tin gộp), như `messages` của /health thật. */
+let messages = 0;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -63,15 +66,16 @@ function makeIncident(n, text, overrides = {}) {
   };
 }
 
-/** @type {Map<string, any>} */
-const incidents = new Map();
-for (const [i, text] of [
-  [1, "nước lên tới mái, 3 người kẹt ở thôn 2"],
-  [2, "cần thuốc cho người già ở thôn 4"],
-].entries()) {
-  const inc = makeIncident(i + 1, text, i === 1 ? { priority: "P2", urgency: 0.5 } : {});
-  incidents.set(inc.incident_id, inc);
+/** Dữ liệu đầu, dùng lại cho `POST /__mock/reset` ("về dữ liệu đầu"). */
+function initialIncidents() {
+  return [
+    [1, "nước lên tới mái, 3 người kẹt ở thôn 2"],
+    [2, "cần thuốc cho người già ở thôn 4"],
+  ].map(([n, text]) => makeIncident(n, text, n === 1 ? { priority: "P2", urgency: 0.5 } : {}));
 }
+
+/** @type {Map<string, any>} */
+const incidents = new Map(initialIncidents().map((inc) => [inc.incident_id, inc]));
 
 const teams = [
   {
@@ -116,6 +120,35 @@ function emit(event, data) {
   const entry = { seq: ++seq, event, data };
   history.push(entry);
   for (const res of clients) sse(res, entry);
+}
+
+/**
+ * Lối điều khiển CHỈ có ở máy chủ giả (không có ở backend thật), cho F12 T016:
+ * - reset: về dữ liệu đầu, xóa nhật ký và history, seq = 0, GIỮ boot_id (cùng phiên).
+ * - restart: như máy chủ khởi động lại — boot_id mới, seq = 0, history rỗng, thay kho sự vụ, đóng mọi luồng SSE.
+ * - emit: phát một sự kiện SSE; `incident.upserted` thì ghi luôn vào kho như máy chủ thật.
+ */
+function resetState() {
+  incidents.clear();
+  for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
+  ledger.length = 0;
+  history.length = 0;
+  seq = 0;
+  messages = 0;
+}
+
+function restartState(list) {
+  bootId = randomUUID();
+  seq = 0;
+  history.length = 0;
+  messages = 0;
+  incidents.clear();
+  for (const inc of list) {
+    if (inc && typeof inc.incident_id === "string") incidents.set(inc.incident_id, inc);
+  }
+  // Giả máy chủ khởi động lại: mọi kết nối SSE đang mở đứt, web phải tự nối lại.
+  for (const res of clients) res.end();
+  clients.clear();
 }
 
 function ledgerFor(id) {
@@ -176,12 +209,15 @@ const server = createServer(async (req, res) => {
         llm_provider: "none",
         llm_cache_entries: 0,
         incidents: incidents.size,
+        // Như máy chủ thật: số tin đã nhận từ đầu phiên và số thứ tự sự kiện cuối (xem `Health` ở types.ts).
+        messages,
+        last_seq: seq,
         teams: teams.length,
         ledger_entries: ledger.length,
         ledger_valid: true,
         flood_layer: "synthetic",
         now: nowIso(),
-        boot_id: BOOT_ID,
+        boot_id: bootId,
       });
     if (path === "/api/meta")
       return json(res, 200, {
@@ -259,7 +295,7 @@ const server = createServer(async (req, res) => {
         Connection: "keep-alive",
         ...CORS,
       });
-      sse(res, { event: "stream.hello", data: { boot_id: BOOT_ID, last_seq: seq } });
+      sse(res, { event: "stream.hello", data: { boot_id: bootId, last_seq: seq } });
       const since = Number(url.searchParams.get("since") ?? 0) || 0;
       for (const entry of history) if (entry.seq > since) sse(res, entry);
       clients.add(res);
@@ -272,11 +308,34 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (method === "POST" && path === "/__mock/reset") {
+    resetState();
+    return json(res, 200, { ok: true, boot_id: bootId, last_seq: seq });
+  }
+
+  if (method === "POST" && path === "/__mock/restart") {
+    const body = await readBody(req);
+    restartState(Array.isArray(body.incidents) ? body.incidents : []);
+    return json(res, 200, { ok: true, boot_id: bootId, last_seq: seq, incidents: incidents.size });
+  }
+
+  if (method === "POST" && path === "/__mock/emit") {
+    const body = await readBody(req);
+    if (typeof body.event !== "string" || !body.event) return json(res, 422, { detail: "event phải là chuỗi." });
+    const data = body.data ?? null;
+    if (body.event === "incident.upserted" && data && typeof data === "object" && typeof data.incident_id === "string") {
+      incidents.set(data.incident_id, data);
+    }
+    emit(body.event, data);
+    return json(res, 200, { ok: true, last_seq: seq });
+  }
+
   if (method === "POST" && path === "/api/messages") {
     const body = await readBody(req);
     if (typeof body.text !== "string" || !body.text.trim()) {
       return json(res, 422, { detail: [{ loc: ["body", "text"], msg: "Field required" }] });
     }
+    messages += 1;
     const n = incidents.size + 1;
     const inc = makeIncident(n, body.text.slice(0, 80), { urgency: 0.95, first_reported_at: nowIso(), last_update_at: nowIso() });
     incidents.set(inc.incident_id, inc);
@@ -307,5 +366,5 @@ const server = createServer(async (req, res) => {
   return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });
 });
 
-server.listen(PORT, HOST, () => console.log(`[mock-api] http://${HOST}:${PORT} (boot ${BOOT_ID})`));
+server.listen(PORT, HOST, () => console.log(`[mock-api] http://${HOST}:${PORT} (boot ${bootId})`));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(0));
