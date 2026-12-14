@@ -13,6 +13,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 09/12/2026 | Claude Code (Opus 5.5) | Tổng hợp bản mô tả dự án từ 6 ghi chú | `reports/Nâng cấp Aegis cho SSIIC 2026.md` | *(điền tên)* | Phải kiểm 20 mục ở mục 14.2 trước khi đưa lên slide |
 | 09/12/2026 | Claude Code (Opus 5.5) | Tạo bộ khung làm việc cho AI coding agent: `AGENTS.md`, `CLAUDE.md`, hook, skill, cấu hình pre-commit | `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.pre-commit-config.yaml` | *(điền tên)* | Hook đã được kiểm thử |
 | 09/12/2026 | Claude Code (Opus 5.5) | Khởi tạo GitHub Spec Kit v1.4.9; soạn hiến pháp dự án, danh mục tính năng F01–F37 để chia spec, 8 ADR và tổng quan kiến trúc, rút từ đề án và bản mô tả | `.specify/`, `.claude/skills/speckit-*`, `docs/FEATURES.md`, `docs/adr/`, `docs/kien-truc/README.md` | *(điền tên)* | Sơ đồ Mermaid đã kiểm bằng mermaid-cli; con số chưa đo gắn nhãn [Mục tiêu]; trưởng nhóm duyệt từng spec trước khi giao việc |
+| 15/12/2026 | Claude Code (agent deepseek-v4.1-flash) | Đánh dấu việc đã xong của F12, F13 kèm bằng chứng; ghi hợp đồng API, AC-F13-29 và FR-026 cho nút bật/tắt đánh giá độc lập (F13 T056) | `specs/012-operator-console/{tasks.md,quickstart.md}`, `specs/013-human-review-override/{tasks.md,spec.md,contracts/human-review-api.md}` | *(điền tên)* | Chỉ sửa spec; bằng chứng lấy từ lần chạy của người điều phối ngày 15/12/2026 và lần chạy lại của người rà |
 
 ## 2. Mã nguồn
 

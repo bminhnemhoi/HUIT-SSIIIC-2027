@@ -480,7 +480,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
   vẫn kiểm vai trò qua lá chắn chính sách. GĐ1 thay bằng đăng nhập (F26).
 - Lệnh của người chính là quyết định của người đó: đổi mức và ghi gọi lại không cần điểm dừng chờ duyệt thứ
   hai; bác bỏ và duyệt đi qua điểm dừng của luồng duyệt đã có.
-- Phạm vi nút dừng (GĐ1), giả định mặc định chờ Vai A chốt: dừng gọi mô hình, dừng hiển thị và sinh mức đề xuất,
+- Phạm vi nút dừng (GĐ1), đã chốt ngày 11/12/2026 (Lâm Tiến, chủ F13, giao Claude chọn; Claude giữ giả định mặc định; Minh chưa xem lại): dừng gọi mô hình, dừng hiển thị và sinh mức đề xuất,
   dừng sinh phương án điều động; vẫn nhận, lưu, che dữ liệu cá nhân, gửi mẫu tin "đã nhận", trích trường bằng
   quy tắc tất định và gắn cờ dấu hiệu tính mạng theo quy tắc (quy tắc an toàn, không phải đề xuất của mô hình).
   Cán bộ trực hoặc người chỉ huy dừng; chỉ người chỉ huy bật lại.
