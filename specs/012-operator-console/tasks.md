@@ -114,23 +114,23 @@ chính quyết định.
 
 ---
 
-## Phase 5: User Story 3 — Bản đồ ngoại tuyến, khóa trong địa bàn, trung thực về vị trí [GĐ0] (Ưu tiên story: Cao)
+## Phase 5: User Story 3 — Bản đồ ngoại tuyến, mở ra cả nước, trung thực về vị trí [GĐ0] (Ưu tiên story: Cao)
 
-**Mục tiêu**: có nền bản đồ khi rút mạng; khung nhìn khóa trong địa bàn, không lớp ranh giới nào hiện; sự vụ chồng nhau
+**Mục tiêu**: có nền bản đồ khi rút mạng; khung nhìn mở được ra cả nước, có Hoàng Sa và Trường Sa, không lớp ranh giới nào của nền hiện; sự vụ chồng nhau
 gom thành cụm; vòng bất định đúng cỡ với tọa độ tâm xã.
 
 **Kiểm thử độc lập**: `cd web && NEXT_PUBLIC_E2E=1 pnpm test:e2e offline-map.spec.ts` trên máy đã có tệp nền và máy chủ chạy
 
 ### Kiểm thử (viết trước)
 
-- [ ] T028 [P] [US3] [GĐ0] [Vai E] [~2h] Kiểm thử trình duyệt bản đồ với máy chủ thật và mạng ngoài bị chặn, đọc qua móc của T002: ca "nen va lop" (nguồn nền, vùng ngập, sự vụ, đội đều có đối tượng); ca "khoa khung" (kéo ra biển, thu nhỏ hết mức, khung nhìn vẫn trong khung địa bàn cộng lề, không lớp ranh giới, nhãn tên biển hay địa danh đảo nào hiện); ca "gom cum" (phát lại S1, tổng số đếm của cụm, chấm lẻ và "chưa có tọa độ" bằng tổng sự vụ); ca "vong bat dinh"; ca "nhan tong hop" (đỏ khi thiếu tệp nền) — web/e2e/offline-map.spec.ts (mới) — DoD: 0 yêu cầu ra ngoài; đỏ trên mã hiện tại; xanh trên laptop demo sau T001, T032, T033, T034
+- [ ] T028 [P] [US3] [GĐ0] [Vai E] [~2h] Kiểm thử trình duyệt bản đồ với máy chủ thật và mạng ngoài bị chặn, đọc qua móc của T002: ca "nen va lop" (nguồn nền, vùng ngập, sự vụ, đội đều có đối tượng); ca "khung ca nuoc" (thu nhỏ hết mức thấy trọn Việt Nam gồm Hoàng Sa và Trường Sa; phóng tới mức 9 rồi kéo ra từng quần đảo vẫn thấy hình và nhãn tiếng Việt; ngoài vùng chi tiết không hiện nền nước ngoài; không lớp ranh giới quốc gia, ranh giới biển, nhãn tên biển hay địa danh đảo của nền; nút đưa về địa bàn luôn có sẵn); ca "gom cum" (phát lại S1, tổng số đếm của cụm, chấm lẻ và "chưa có tọa độ" bằng tổng sự vụ); ca "vong bat dinh"; ca "nhan tong hop" (đỏ khi thiếu tệp nền) — web/e2e/offline-map.spec.ts (mới) — DoD: 0 yêu cầu ra ngoài; đỏ trên mã hiện tại; xanh trên laptop demo sau T001, T032, T033, T034
 - [ ] T029 [P] [US3] [GĐ1] [Vai B] [~0,5h] Kiểm chi tiết sự vụ ở bàn trực mang uncertainty_m do hàm của F08 tính (F08 T016, T017): tọa độ tâm xã 3000 m, tọa độ người dân gửi hoặc người trực ghim 100 m, không rõ vị trí thì rỗng; F12 không tính lại — backend/tests/test_operator_console.py — DoD: test_console_location_uses_f08_uncertainty xanh sau khi F08 T017 gộp
 - [ ] T030 [US3] [GĐ1] [Vai B] [~0,5h] Kiểm bảng bằng chứng của bàn trực hiện nguồn vùng ngập "dữ liệu tổng hợp" và trọng số 0 do F10 ghi (F10 T006); F12 không sửa tệp sổ bằng chứng — backend/tests/test_operator_console.py — DoD: test_synthetic_flood_evidence_says_synthetic xanh sau khi F10 T006 gộp
 - [ ] T031 [US3] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "ngoai dia ban": sự vụ có tọa độ 21.0285, 105.8542 không được vẽ, bản đồ không bay tới, số "chưa có vị trí dùng được" tăng một (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ trên mã hiện tại, xanh sau T038
 
 ### Cài đặt
 
-- [ ] T032 [US3] [GĐ0] [Vai D] [~1h] Khóa khung nhìn: giới hạn khung bằng khung địa bàn cộng lề 0,3 độ, mức thu nhỏ tối thiểu tính từ khung; tắt các lớp ranh giới, nhãn tên biển và địa danh đảo của nền — web/src/components/map/incident-map.tsx, web/src/lib/config.ts — DoD: ca "khoa khung" của T028 xanh; kiểm tay theo quickstart.md bước 4
+- [ ] T032 [US3] [GĐ0] [Vai D] [~1h] Khung cả nước: giới hạn khung và mức thu nhỏ theo khung cả nước; nền chi tiết chỉ hiện trong vùng chi tiết; hình và nhãn Hoàng Sa, Trường Sa hiện ở mọi mức phóng; tắt các lớp ranh giới, nhãn tên biển và địa danh đảo của nền — web/src/components/map/incident-map.tsx, web/src/lib/config.ts — DoD: ca "khung ca nuoc" của T028 xanh; kiểm tay theo quickstart.md bước 4 — còn mở (14/12, PR #105): hình và nhãn hai quần đảo khi phóng to; tắt lớp của nền
 - [ ] T033 [US3] [GĐ0] [Vai D] [~2h] Gom cụm sự vụ: số đếm trên cụm, màu theo mức cao nhất trong cụm; bấm cụm thì phóng tới mức tách được, hoặc mở danh sách mã phiếu khi các sự vụ trùng một điểm — web/src/components/map/incident-map.tsx, web/src/components/map/geo.ts — DoD: ca "gom cum" của T028 xanh; ô thông tin của chấm lẻ giữ nguyên — bằng chứng: web/test/map-clusters.test.mjs::"mỗi sự vụ là một điểm riêng, kể cả 9 sự vụ trùng tâm xã (không mất sự vụ nào trước khi gom)" (web/test/map-clusters.test.mjs:128), ::"nhóm lấy màu của mức cao nhất còn mở và đếm đúng từng mức; P1 đã đóng không làm đỏ cả nhóm" (web/test/map-clusters.test.mjs:167), ::"chấm đơn và nhóm tách lớp; bấm được cả chấm, nhóm và nhãn P1" (web/test/map-clusters.test.mjs:221), ::"các sự vụ ở chỗ khác nhau: phóng tới mức tách nhóm" (web/test/map-clusters.test.mjs:255), ::"trùng tọa độ: mở danh sách ngay, không phóng to vô ích" (web/test/map-clusters.test.mjs:262), chạy trong CI bằng pnpm test, xanh ở d2cbf13 (thay cho ca "gom cum" của T028 mà DoD ghi; T028 là kiểm thử trình duyệt, chưa viết, vẫn mở); ô thông tin của chấm lẻ giữ mức và mã phiếu như trước, thêm dòng vị trí ước lượng (web/src/components/map/incident-map.tsx:237-243); mã gom cụm ở web/src/components/map/incident-layers.ts:38 (INCIDENT_CLUSTER), web/src/components/map/incident-layers.ts:196 (clusterClickAction), danh sách tại một điểm ở web/src/components/map/spot-list.tsx; commit 7ecfe4c, 2504bdc, 86b141c, gộp ở #47 d2cbf13. Chưa đánh: mã và kiểm thử script đã gộp ở #47, nhưng DoD đòi ca trình duyệt "gom cum" của T028, chưa viết. Kiểm thử script thay cho ca trình duyệt là đổi DoD, chờ Vai A chấp nhận (hoặc sửa DoD) rồi mới đánh
 - [ ] T034 [US3] [GĐ0] [Vai D] [~0,5h] Vòng bất định cỡ cấp xã (3 km) cho mọi tọa độ tâm xã (số nhà, thôn, xã) kèm chú thích "vị trí ước lượng theo tâm xã"; tọa độ người dân gửi hoặc người trực ghim giữ 0,1 km; sửa chú thích "khớp backend" ở bảng bán kính và báo F17 (PR #9) vì bản tin cảnh báo dùng cùng bảng — web/src/lib/vocab.ts, web/src/components/map/geo.ts — DoD: ca "vong bat dinh" của T028 xanh
 - [ ] T036 [US3] [GĐ1] [Vai D] [~0,5h] Bản đồ vẽ vòng theo uncertainty_m của máy chủ, bỏ bảng bán kính ở giao diện — web/src/components/map/geo.ts, web/src/lib/vocab.ts — DoD: ca "vong bat dinh" của T028 vẫn xanh
@@ -261,7 +261,7 @@ Không cắt T001, T032, T033, T012, T017, T019, T021, T054. Việc bị cắt �
 
 Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm vi GĐ0, chờ Vai A duyệt:
 
-- **Đếm và ẩn tọa độ ngoài địa bàn** (AC-F12-15): khóa khung của T032 đã chặn bản đồ bay ra ngoài địa bàn; việc đưa
+- **Đếm và ẩn tọa độ ngoài địa bàn** (AC-F12-15): khung cả nước (14/12) không còn chặn bản đồ ra ngoài địa bàn, nên việc bỏ qua tọa độ ngoài địa bàn phải làm cùng T032; việc đưa
   sự vụ đó về `NEED_INFO` thuộc F08.
 - **Cỡ vòng do máy chủ tính** (phần máy chủ của AC-F12-14): T034 đã sửa phần nhìn thấy ở giao diện.
 - **Kiểm thử trình duyệt với máy chủ giả lập**: cần dựng khung giả lập khoảng 2h. Ở GĐ0, phần nối lại sau khởi động lại
@@ -272,7 +272,7 @@ Khối này đã lùi sang GĐ1 ba phần. Ba phần này là thu hẹp phạm v
 - T019 · Vai B · ~0,5h · giao diện nối lại, làm mới mọi truy vấn
 - T002 · Vai D · ~0,5h · móc kiểm thử bản đồ
 - T028 · Vai E · ~2h · kiểm thử trình duyệt bản đồ ngoại tuyến (đỏ)
-- T032 · Vai D · ~1h · khóa khung nhìn, tắt lớp ranh giới, nhãn tên biển và địa danh đảo
+- T032 · Vai D · ~1h · khung cả nước, nền chi tiết trong vùng chi tiết, tắt lớp ranh giới, nhãn tên biển và địa danh đảo
 - T033 · Vai D · ~2h · gom cụm sự vụ
 - T034 · Vai D · ~0,5h · vòng cỡ cấp xã cho tọa độ tâm xã
 - T014 · Vai E · ~1,5h · kiểm thử trình duyệt trễ, bộ đếm, nhãn quá hạn (đỏ)
@@ -345,7 +345,7 @@ phím tắt, khả năng tiếp cận và chịu tải (User Story 7) trước b
 | AC-F12-09 | `backend/tests/test_operator_console.py::test_detail_has_masked_original_text` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung") | T024, T025, T026, T027 |
 | AC-F12-10 | `backend/tests/test_operator_console.py::test_detail_marks_cited_evidence` (sẽ viết); `web/e2e/operator-console.spec.ts` (ca "bang bang chung") | T024, T025, T026, T027 |
 | AC-F12-11 | `backend/tests/test_api.py::test_post_message_and_ticket` (đã có); `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (đã có, kho tin) | T008 |
-| AC-F12-12 | `web/e2e/offline-map.spec.ts` (ca "khoa khung", sẽ viết); kiểm thử script `web/test/basemap.test.mjs` (khung khóa và nền cắt theo khung, trên `feat/khung-du-an` từ PR #47, d2cbf13; chưa kiểm lớp ranh giới, nhãn tên biển) | T028, T032 |
+| AC-F12-12 | `web/e2e/offline-map.spec.ts` (ca "khung ca nuoc", sẽ viết); kiểm thử script `web/test/basemap.test.mjs` (khung khóa và nền cắt theo khung, trên `feat/khung-du-an` từ PR #47, d2cbf13; chưa kiểm lớp ranh giới, nhãn tên biển) | T028, T032 |
 | AC-F12-13 | `web/e2e/offline-map.spec.ts` (ca "gom cum", sẽ viết); kiểm thử script `web/test/map-clusters.test.mjs` (bằng chứng của T033, trên `feat/khung-du-an` từ PR #47, d2cbf13) | T028, T033 |
 | AC-F12-14 | `web/e2e/offline-map.spec.ts` (ca "vong bat dinh", GĐ0); kiểm thử script `web/test/location.test.mjs` (vòng theo `uncertainty_m`, trên `feat/khung-du-an` từ PR #47, d2cbf13); `backend/tests/test_operator_console.py::test_console_location_uses_f08_uncertainty` (GĐ1) | T028, T029, T034, T036 |
 | AC-F12-15 | `web/e2e/operator-console-mock.spec.ts` (ca "ngoai dia ban", GĐ1) | T031, T038 |
@@ -387,7 +387,7 @@ Sáng 11/12, ba vai cùng lúc:
 
 ## Chiến lược triển khai (Implementation Strategy)
 
-- Bản tối thiểu cho 12/12 gồm: nền bản đồ trên máy demo, khung nhìn khóa, gom cụm, luồng nối lại sau khi khởi động lại
+- Bản tối thiểu cho 12/12 gồm: nền bản đồ trên máy demo, khung nhìn cả nước, gom cụm, luồng nối lại sau khi khởi động lại
   máy chủ, nhãn quá hạn đúng sự thật. Đó là năm điều giám khảo nhìn thấy ngay. Bảng bằng chứng có tin gốc và dấu trích
   là phần thêm điểm tiếp theo, bộ đếm sau cùng.
 - Mỗi lần gộp vào nhánh chính: `uv run pytest -q`, `pnpm lint && pnpm typecheck && pnpm build` phải xanh. Kiểm thử trình

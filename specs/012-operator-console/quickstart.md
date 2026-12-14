@@ -50,11 +50,12 @@ Mở `http://localhost:3000`. Kỳ vọng:
 - bản đồ có nền thật (không có dòng "Chưa có nền bản đồ ngoại tuyến"), lớp vùng ngập có chú giải "dữ liệu tổng hợp";
 - trang `/basemap-status` báo có nền.
 
-## 4. Kiểm tay khóa khung và gom cụm (AC-F12-12, AC-F12-13, AC-F12-14)
+## 4. Kiểm tay khung cả nước và gom cụm (AC-F12-12, AC-F12-13, AC-F12-14)
 
 1. Vào màn Diễn tập, phát lại S1.
-2. Thu nhỏ hết mức, kéo bản đồ ra biển và sang tây. Kỳ vọng: khung nhìn dừng ở mép khung địa bàn cộng lề; không thấy
-   đường ranh giới quốc gia, ranh giới biển hay địa danh đảo.
+2. Thu nhỏ hết mức, kéo bản đồ ra biển và sang tây. Kỳ vọng: thấy trọn Việt Nam kèm nhãn Hoàng Sa, Trường Sa; phóng tới
+   mức 9 rồi kéo ra từng quần đảo vẫn thấy hình và nhãn; không thấy ranh giới quốc gia, ranh giới biển hay nhãn tên
+   biển của nền; bấm nút đưa về địa bàn thì về Đông Đắk Lắk.
 3. Ở mức nhìn trọn địa bàn, các sự vụ chồng nhau hiện thành cụm có số; cụm có P1 mang màu P1. Bấm cụm lớn nhất (các sự
    vụ cùng tâm xã): mở danh sách mã phiếu.
 4. Chọn một sự vụ có độ phân giải "số nhà" hoặc "thôn": vòng bất định cỡ 3 km kèm chú thích "vị trí ước lượng theo tâm

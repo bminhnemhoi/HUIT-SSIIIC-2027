@@ -29,7 +29,7 @@ có vùng ngập, sự vụ và đội. Vùng thứ ba là bảng bằng chứng
 GĐ0 (Vòng Loại 12/12/2026, đóng băng mã 16:00 11/12): ba vùng, cập nhật trực tiếp, nhãn nguồn và nhãn chế độ đã
 chạy. Việc còn lại là các chỗ hở thấy khi đối chiếu mã:
 
-- chưa có tệp nền bản đồ ngoại tuyến nên bản đồ chỉ là lưới trơn, và khung nhìn chưa khóa trong địa bàn;
+- chưa có tệp nền bản đồ ngoại tuyến nên bản đồ chỉ là lưới trơn, và khung nhìn chưa có giới hạn;
 - 49 sự vụ của kịch bản S1 chồng lên 15 điểm mà chưa gom cụm, và vòng bất định vẽ nhỏ hơn thực tế;
 - luồng cập nhật không tự phục hồi khi máy chủ khởi động lại;
 - bảng bằng chứng chưa có tin gốc và chưa chỉ ra bằng chứng nào được lý do trích;
@@ -67,6 +67,14 @@ GĐ1 (Chung kết 08/01/2027) thêm:
   về `NEED_INFO` và hỏi lại người dân thuộc F08; việc chặn ghim ngoài địa bàn thuộc F13. Căn cứ: #13 mục 9
   (khóa khung nhìn trong Đắk Lắk; nền bản đồ mở có rủi ro hiển thị sai chủ quyền Hoàng Sa, Trường Sa; tọa độ ngoài
   địa bàn vẫn được giao đội).
+
+### Phiên 2026-12-14
+
+- H: Bản đồ bàn trực có khóa trong địa bàn không? → Đ: Không. Lâm Tiến (chủ F12) chốt: khung nhìn mở được ra cả nước,
+  gồm trọn Hoàng Sa và Trường Sa. Câu này thay phần khóa khung của phiên 2026-12-10. Phần tọa độ ngoài địa bàn giữ
+  nguyên: không vẽ, không tự bay tới, đếm vào "chưa có vị trí dùng được". Nền chi tiết chỉ có trong vùng chi tiết (tỉnh
+  Đắk Lắk cộng lề); ngoài vùng đó chỉ vẽ ranh tỉnh và hai quần đảo từ dữ liệu của OCHA, Cục Thống kê, không dùng nền
+  nước ngoài. Xác nhận pháp lý của nền bản đồ vẫn chờ Vai A.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
@@ -126,16 +134,16 @@ của máy chủ và trên bàn trực. Không cần bản đồ hay điều đ�
 
 ---
 
-### User Story 3 — Bản đồ ngoại tuyến, khóa trong địa bàn, trung thực về vị trí [GĐ0] (Ưu tiên story: Cao)
+### User Story 3 — Bản đồ ngoại tuyến, mở ra cả nước, trung thực về vị trí [GĐ0] (Ưu tiên story: Cao)
 
 **Vai trò người dùng**: cán bộ trực bàn xã (`truc_xa`), người chỉ huy (`chi_huy`); người điều khiển demo; giám khảo (chỉ xem)
 
 Bản đồ cho người trực thấy sự vụ nằm ở đâu so với vùng ngập và đội. Nền bản đồ và mọi lớp phục vụ từ chính máy demo,
-nên vẫn hiện khi rút mạng. Khung nhìn khóa trong địa bàn vận hành, nên không bao giờ hiện vùng biển, đảo hay ranh giới
-quốc gia từ nguồn bản đồ mở. Sự vụ chồng nhau ở tâm xã được gom thành cụm có số đếm. Vị trí ước lượng có vòng bất định
+nên vẫn hiện khi rút mạng. Khung nhìn mở được ra cả nước, luôn có Hoàng Sa và Trường Sa; nền bản đồ mở chỉ hiện trong vùng chi tiết và
+không bao giờ vẽ ranh giới quốc gia, ranh giới biển hay địa danh đảo của nó. Sự vụ chồng nhau ở tâm xã được gom thành cụm có số đếm. Vị trí ước lượng có vòng bất định
 đúng cỡ, để không ai tưởng một điểm tâm xã là vị trí chính xác của một nhà. Lớp dữ liệu tổng hợp ghi rõ là tổng hợp.
 
-**Vì sao ưu tiên này**: bản đồ nằm trong năm thứ không bao giờ cắt; #13 mục 9 xếp nền bản đồ, khóa khung nhìn và gom
+**Vì sao ưu tiên này**: bản đồ nằm trong năm thứ không bao giờ cắt; #13 mục 9 xếp nền bản đồ, khung nhìn và gom
 cụm vào việc phải xong trước đóng băng mã. Bản đồ chỉ có lưới trơn, hay bản đồ hiện sai chủ quyền, là rủi ro uy tín
 lớn nhất của phần trình diễn.
 
@@ -145,7 +153,7 @@ lớp và đối tượng đang vẽ trên bản đồ. Không cần điều đ�
 **Kịch bản chấp nhận**:
 
 2. **AC-F12-02** — **Given** máy không có mạng, **When** mở bàn trực, **Then** nền bản đồ, lớp ngập và biểu tượng sự vụ vẫn hiển thị, và kiểm thử trình duyệt tự động chặn mạng ngoài không ghi nhận yêu cầu nào ra Internet.
-3. **AC-F12-12** — **Given** bàn trực mở ở địa bàn Đông Đắk Lắk, **When** người dùng thu nhỏ hết mức hoặc kéo bản đồ ra biển hay sang tỉnh khác, **Then** khung nhìn luôn nằm trong khung địa bàn cộng một lề nhỏ, không thu nhỏ được quá mức nhìn trọn khung, và bản đồ không vẽ đường ranh giới quốc gia, ranh giới biển, nhãn tên biển hay địa danh đảo nào.
+3. **AC-F12-12** — **Given** bàn trực mở ở địa bàn Đông Đắk Lắk, **When** người dùng thu nhỏ hết mức, hoặc phóng to rồi kéo bản đồ ra biển hay sang tỉnh khác, **Then** khung nhìn dừng ở khung cả nước, thu nhỏ hết mức thì thấy trọn Việt Nam gồm Hoàng Sa và Trường Sa; ở mọi mức phóng, quần đảo nào nằm trong khung nhìn thì đều có hình và nhãn tiếng Việt; ngoài vùng chi tiết không hiện nền nước ngoài; bản đồ không vẽ đường ranh giới quốc gia, ranh giới biển, nhãn tên biển hay địa danh đảo của nền đó; và nút đưa về địa bàn luôn có sẵn.
 4. **AC-F12-13** — **Given** 49 sự vụ có tọa độ nằm trên 15 điểm khác nhau, trong đó một điểm có 9 sự vụ (như khi phát lại S1), **When** bản đồ hiện ở mức nhìn trọn địa bàn, **Then** các sự vụ chồng nhau hiện thành cụm ghi số lượng, mang màu của mức cao nhất trong cụm; tổng các số đếm và chấm lẻ bằng 49; bấm vào cụm 9 sự vụ cùng một điểm thì mở danh sách 9 mã phiếu để chọn.
 5. **AC-F12-14** — **Given** một sự vụ từ tin "nha so 12 thon 3 xa Hoa Thinh, nuoc ngap" có độ phân giải "số nhà" nhưng tọa độ là tâm xã, và một sự vụ có tọa độ do người trực ghim, **When** bản đồ vẽ hai sự vụ, **Then** sự vụ thứ nhất có vòng bất định cỡ cấp xã (3 km) và chú thích "vị trí ước lượng theo tâm xã", sự vụ thứ hai có vòng 0,1 km; không sự vụ nào có tọa độ tâm xã mà vòng nhỏ hơn cỡ cấp xã.
 6. **AC-F12-15** — **Given** sự vụ có tọa độ 21.0285, 105.8542 (Hà Nội) trong khi địa bàn vận hành là Đông Đắk Lắk, **When** bàn trực hiển thị, **Then** bản đồ không vẽ và không tự bay tới điểm đó, sự vụ được đếm vào "chưa có vị trí dùng được", và dòng hàng đợi của nó mang nhãn "thiếu vị trí".
@@ -312,8 +320,10 @@ nạp 2.000 sự vụ ở nhịp phát lại 60x rồi đo độ trễ tương t
   ẩn sự vụ vì độ tin cậy thấp (AC-F12-08).
 - **FR-009** [GĐ0]: Dữ liệu máy chủ gửi cho bàn trực (danh sách, chi tiết, luồng sự kiện) KHÔNG ĐƯỢC chứa số điện thoại
   thô; bàn trực chỉ biết sự vụ "có liên lạc" hay không (AC-F12-11).
-- **FR-010** [GĐ0]: Khung nhìn bản đồ PHẢI khóa trong khung địa bàn vận hành cộng một lề nhỏ, mức thu nhỏ tối thiểu là
-  mức nhìn trọn khung; bản đồ KHÔNG ĐƯỢC vẽ ranh giới quốc gia, ranh giới biển, nhãn tên biển hay địa danh đảo (AC-F12-12).
+- **FR-010** [GĐ0]: Khung nhìn bản đồ PHẢI mở được ra cả nước, gồm trọn Hoàng Sa và Trường Sa, và dừng ở khung đó. Ở mọi
+  mức phóng, quần đảo nằm trong khung nhìn PHẢI có hình và nhãn tiếng Việt. Ngoài vùng chi tiết, bản đồ KHÔNG ĐƯỢC hiện
+  nền nước ngoài; ở mọi nơi KHÔNG ĐƯỢC vẽ ranh giới quốc gia, ranh giới biển, nhãn tên biển hay địa danh đảo lấy từ nền
+  đó. Nút đưa về địa bàn PHẢI luôn có sẵn (AC-F12-12).
 - **FR-011** [GĐ0]: Bản đồ PHẢI gom các sự vụ chồng nhau thành cụm có số đếm, màu theo mức cao nhất trong cụm; bấm cụm
   thì phóng to, hoặc mở danh sách mã phiếu khi các sự vụ trùng đúng một điểm (AC-F12-13).
 - **FR-012** [GĐ0]: Vòng bất định PHẢI theo nguồn của tọa độ: tọa độ tâm xã dùng cỡ cấp xã, tọa độ người dân gửi hoặc
@@ -555,7 +565,7 @@ Quy tắc chung của mục:
 - **Hàng rà soát hộ (chờ quyết, #13 mục 6.1 và 11)**: mặc định theo phương án (A): ngày 12/12 chỉ trình bày trên
   slide, User Story 5 làm ở GĐ1. Nếu nhóm chọn (B), Vai A phải cắt việc khác của Vai B và Vai D trước 16:00 11/12.
 - **Nguồn nền bản đồ (chờ Vai A xác nhận pháp lý)**: GĐ0 dùng bản cắt theo khung từ dữ liệu bản đồ mở, phục vụ từ máy
-  demo, khóa khung nhìn và không vẽ ranh giới quốc gia, ranh giới biển, địa danh đảo. Dùng nền của dịch vụ bản đồ
+  demo, chỉ hiện trong vùng chi tiết và không vẽ ranh giới quốc gia, ranh giới biển, địa danh đảo của nền đó. Dùng nền của dịch vụ bản đồ
   trong nước qua máy chủ ở ONLINE là bước tiếp theo của nhánh tích hợp bản đồ, không làm ở F12.
 - **Danh tính khi đọc (câu hỏi đang mở ở F26)**: mặc định ở GĐ0 các điểm đọc và luồng sự kiện không đòi danh tính, vì đây là
   máy demo cục bộ. Nếu F26 chọn đòi danh tính, luồng sự kiện phải mang danh tính theo cách trình duyệt cho phép. Việc
@@ -564,12 +574,12 @@ Quy tắc chung của mục:
   commit vào repo.
 - **Vai D đang gánh F08, F12, F13 ở GĐ0**: tasks của F12 đã giao phần máy chủ, phần nối lại luồng và bộ đếm cho Vai B,
   giao phần tải nền và kiểm thử trình duyệt cho Vai E. Vai A phân người cụ thể.
-- **Khung địa bàn GĐ0**: khung Đông Đắk Lắk của kịch bản S1, trùng khung cắt nền. GĐ1 mở ra toàn tỉnh vận hành khi có
-  nền toàn tỉnh.
+- **Khung bản đồ**: khung nhìn mở đầu là Đông Đắk Lắk của kịch bản S1; vùng chi tiết là tỉnh Đắk Lắk cộng lề, trùng khung
+  cắt nền; khung lùi xa nhất là cả nước (phiên 2026-12-14).
 - **Lỗi của tính năng khác**: lỗi "hai P2 vượt một P1" ở bộ giải (F14), lỗi hệ thống tự hạ P1 (F11) và lỗi P1 kẹt ở
   `ESCALATED` (F01, F13) được sửa ở spec của chúng trước 16:00 11/12; F12 chỉ hiển thị đúng kết quả.
-- **Phạm vi GĐ0 bị thu hẹp (chờ Vai A duyệt)**: phần đếm và ẩn tọa độ ngoài địa bàn (AC-F12-15) lùi sang GĐ1, vì khóa
-  khung nhìn ở GĐ0 đã ngăn bản đồ bay ra ngoài địa bàn. Kiểm thử tự động của phần nối lại ở giao diện (AC-F12-05) cũng
+- **Phạm vi GĐ0 bị thu hẹp (chờ Vai A duyệt)**: phần đếm và ẩn tọa độ ngoài địa bàn (AC-F12-15) lùi sang GĐ1. Từ 14/12/2026 khung nhìn mở ra cả nước nên không còn ngăn bản đồ ra ngoài địa bàn; phần này phải làm cùng
+  việc khung bản đồ (T032). Kiểm thử tự động của phần nối lại ở giao diện (AC-F12-05) cũng
   lùi sang GĐ1; ở GĐ0, phần này được kiểm tay theo quickstart.md.
 - **Loại nguy hiểm cho thẻ chuyển giao**: danh mục nguy hiểm của trích xuất (F07) chưa có cháy, sập nhà, an ninh. Ở GĐ1,
   bảng gợi ý chỉ phủ các loại đã có (cấp cứu y tế, thiếu nhu yếu phẩm, nước dâng, mắc kẹt, sạt lở); với loại khác, cán
@@ -591,7 +601,7 @@ Quy tắc chung của mục:
 | AC-F12-09 | Một phần | Che số bằng "[SĐT]" ở cổng tiếp nhận `backend/src/cuunan/nlp/normalize.py:131-139`; tên mới và tên cũ `web/src/components/console/incident-detail.tsx:98-102`; mục "Tin đã gộp" chỉ có trường trích xuất, không có văn bản `backend/src/cuunan/service/views.py:50-66` | T024, T025, T026, T027 |
 | AC-F12-10 | Một phần | Phiên bản bộ luật lấy từ siêu dữ liệu chung, không theo quyết định `web/src/components/console/incident-detail.tsx:324-327`; phiên bản mô hình theo từng tin `web/src/components/console/incident-detail.tsx:254-256`; chưa đánh dấu bằng chứng được trích; bộ xếp mức hiện trích MỌI bằng chứng của sự vụ, hoặc mã giả "ev-none" khi chưa có bằng chứng `backend/src/cuunan/triage/scoring.py:268`, nên trên dữ liệu S1 mọi bằng chứng sẽ mang dấu; kịch bản "trích hai trên ba" được dựng tay trong kiểm thử, việc trích tập con là của F11 | T024, T025, T026, T027 |
 | AC-F12-11 | Đạt | `backend/tests/test_api.py::test_post_message_and_ticket`; chi tiết chỉ trả cờ có liên lạc `backend/src/cuunan/service/views.py:64` | — |
-| AC-F12-12 | Một phần | Chỉ có mức thu nhỏ 7 và phóng to 17, không có giới hạn khung `web/src/components/map/incident-map.tsx:114-125`. Đối chiếu lại trên `feat/khung-du-an` commit d2cbf13 (11/12): PR #47 khóa khung bằng `maxBounds` kinh độ 107,2–109,8°, vĩ độ 11,9–14,0° (tỉnh Đắk Lắk cộng lề khoảng 0,3°) và mức thu nhỏ tối thiểu 7 trong `web/src/lib/config.ts`; nền ngoại tuyến cắt đúng khung này; khung cách Hoàng Sa, Trường Sa ít nhất 1° kinh (kiểm thử script `basemap.test.mjs`). Kiểu nền vẫn dùng đủ lớp của Protomaps "light", chưa tắt lớp ranh giới, nhãn tên biển và địa danh đảo, nên T032 chưa đạt DoD | T028, T032 |
+| AC-F12-12 | Một phần | Chỉ có mức thu nhỏ 7 và phóng to 17, không có giới hạn khung `web/src/components/map/incident-map.tsx:114-125`. Đối chiếu lại trên `feat/khung-du-an` commit d2cbf13 (11/12): PR #47 khóa khung bằng `maxBounds` kinh độ 107,2–109,8°, vĩ độ 11,9–14,0° (tỉnh Đắk Lắk cộng lề khoảng 0,3°) và mức thu nhỏ tối thiểu 7 trong `web/src/lib/config.ts`; nền ngoại tuyến cắt đúng khung này; khung cách Hoàng Sa, Trường Sa ít nhất 1° kinh (kiểm thử script `basemap.test.mjs`). Kiểu nền vẫn dùng đủ lớp của Protomaps "light", chưa tắt lớp ranh giới, nhãn tên biển và địa danh đảo, nên T032 chưa đạt DoD. Đối chiếu trên PR #105 (14/12): khung mở ra cả nước, ngoài vùng chi tiết chỉ vẽ ranh tỉnh và hai quần đảo. Còn thiếu: hình và nhãn hai quần đảo mất khi phóng to (hình mờ hết ở mức 8, nhãn tắt từ mức 7); chưa tắt lớp ranh giới, nhãn tên biển, địa danh đảo của nền | T028, T032 |
 | AC-F12-13 | Một phần | Đối chiếu trên `feat/khung-du-an` commit d2cbf13 (11/12): T033 đã gộp ở PR #47. Sự vụ gom cụm bằng `cluster` của nguồn GeoJSON; dấu nhóm mang số đếm và màu của mức cao nhất còn mở; bấm nhóm thì phóng tới mức tách được, hoặc mở danh sách mã phiếu khi các sự vụ trùng tọa độ; hạng mức và cỡ dấu ở `web/src/components/map/geo.ts`, lớp và hành vi bấm ở `incident-layers.ts` (tệp mới). Kiểm bằng kiểm thử script `map-clusters.test.mjs` chạy trong CI; lần chạy thử S1 77 tin ngày 10/12 ghi trong mô tả PR #47 thấy các cụm. Chưa có ca trình duyệt "gom cum" (T028), nên chưa kiểm tổng số đếm trên dữ liệu S1 ; T033 chờ Vai A chấp nhận kiểm thử script thay cho ca này | T028, T033 |
 | AC-F12-14 | Một phần | Bảng bán kính cố định theo độ phân giải `web/src/lib/vocab.ts:98-104`; chỉ vẽ vòng cho thôn và xã `web/src/components/map/geo.ts:38`, `web/src/components/map/geo.ts:68-74`; tọa độ của "thôn" và "số nhà" vẫn là tâm xã `backend/src/cuunan/geo/locate.py:61-72`; vùng tròn của bản tin cảnh báo dùng cùng bảng bán kính `backend/src/cuunan/reports/cap.py:18-23` (F17, PR #9, không sửa ở F12). Đối chiếu lại trên `feat/khung-du-an` commit d2cbf13 (11/12): PR #47 vẽ vòng theo `uncertainty_m` máy chủ gửi (hợp đồng C2; máy chủ lấy bán kính riêng của từng xã trong `backend/src/cuunan/geo/locate.py`, PR #46), nên số nhà và thôn gắn tâm xã cũng có vòng cỡ xã; bảng bán kính chỉ còn dùng khi máy chủ không gửi trường này (kiểm thử script `location.test.mjs`). Chú thích ghi "Vị trí ước lượng, sai số khoảng … (vòng nét đứt)", khác chữ "vị trí ước lượng theo tâm xã" của T034; ghi chú "khớp backend" ở bảng bán kính còn nguyên; chưa thấy lời báo cho F17 trên PR #9. T034 chưa đạt DoD; cách làm của PR #47 gần với T036 | T028, T034, T029, T036 |
 | AC-F12-15 | Một phần | Sự vụ không tọa độ không được vẽ `web/src/components/map/geo.ts:46-48`; nhãn "thiếu vị trí" `web/src/components/console/queue.tsx:213`, `web/src/components/console/queue.tsx:247`; chưa xét tọa độ ngoài khung | T031, T038 |

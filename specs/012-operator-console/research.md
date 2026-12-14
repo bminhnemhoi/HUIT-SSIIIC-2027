@@ -58,16 +58,16 @@ spec mục "Giả định" và không chặn GĐ0.
   hiện tại, vì tọa độ dưới cấp xã đều là tâm xã.
 - **Đã loại**: (a) lệch điểm ngẫu nhiên: tạo vị trí giả, trái AG8; (b) thư viện gom cụm riêng: thêm gói, trùng chức năng.
 
-## R5. Khóa khung nhìn và rủi ro chủ quyền
+## R5. Khung nhìn và rủi ro chủ quyền
 
 - **Quyết định**:
-  - `maxBounds` bằng khung địa bàn (`DEFAULT_BOUNDS` ở `web/src/lib/config.ts`, trùng khung cắt nền
-    `web/scripts/fetch-tiles.mjs:32`) cộng lề 0,3 độ;
-  - `minZoom` tính từ khung để không thu nhỏ quá mức nhìn trọn khung;
+  - `maxBounds` bằng khung cả nước `VN_VIEW_BOUNDS`; `minZoom` đủ nhỏ để thấy trọn khung đó; nền chi tiết chỉ cắt và
+    chỉ hiện trong `MAP_MAX_BOUNDS`; ngoài đó vẽ ranh tỉnh và hai quần đảo từ dữ liệu OCHA, Cục Thống kê;
   - bỏ khỏi kiểu nền mọi lớp có mã bắt đầu `boundaries`, cùng nhãn tên biển, địa danh đảo và nhãn quốc gia.
-- **Lý do**: #13 mục 9 nêu nền bản đồ mở có thể hiển thị sai chủ quyền Hoàng Sa, Trường Sa. Khóa khung làm hai quần đảo
-  (cách khung hàng trăm km) không bao giờ vào màn hình; bỏ lớp ranh giới tránh đường biên tranh chấp trong khung. Tệp
-  nền chỉ cắt khung này nên không có dữ liệu ngoài khung để lộ ra.
+- **Lý do**: #13 mục 9 nêu nền bản đồ mở có thể hiển thị sai chủ quyền Hoàng Sa, Trường Sa. Lùi ra cả nước mà thiếu hai
+  quần đảo cũng là sai chủ quyền, nên hai quần đảo phải có hình và nhãn ở mọi mức phóng; dữ liệu ranh tỉnh là của ta
+  nên không mang đường tranh chấp của nền nước ngoài.
+- Đã đổi ngày 14/12/2026: trước đó khóa khung trong địa bàn cộng lề 0,3 độ; Lâm Tiến chốt mở cả nước.
 - **Câu hỏi mở cho Vai A**: xác nhận pháp lý của nền dữ liệu mở cho buổi thi; phương án nền của dịch vụ bản đồ trong
   nước qua máy chủ ở ONLINE là bước tiếp theo của nhánh `feat/goong-geo`, không làm ở F12.
 
