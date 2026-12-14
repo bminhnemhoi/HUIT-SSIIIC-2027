@@ -1,0 +1,241 @@
+// Kiểm thử cho bộ quét mã giao diện (F41 T006, T012). Chạy: node --test scripts/check-design.test.mjs
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { scanSource } from "./check-design.mjs";
+
+const SCRIPT = fileURLToPath(new URL("./check-design.mjs", import.meta.url));
+
+const scan = (text, rules, filePath = "src/x.tsx") => scanSource(filePath, text, rules);
+
+const runCli = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+
+test("D-COLOR flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "#c4342c";',
+    'const b = "text-red-500 bg-white";',
+    'const c = "rgba(0,0,0,.4)";',
+    'const d = "#12345";',
+    'const e = "shadow-[0_1px_3px_rgb(0_0_0/0.35)]";',
+    'const ok = "text-foreground bg-card border-border";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-COLOR"]);
+
+  assert.equal(hits.length, 5);
+  assert.deepEqual(hits[0], { rule: "D-COLOR", path: "src/x.tsx", line: 1, col: 12, match: "#c4342c" });
+  assert.deepEqual(
+    hits.slice(1).map((hit) => [hit.line, hit.match]),
+    [
+      [2, "text-red-500"],
+      [2, "bg-white"],
+      [3, "rgba("],
+      [5, "rgb("],
+    ],
+  );
+});
+
+test("D-SPACE flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "p-[3px]";',
+    'const b = "mt-[0.45rem]";',
+    'const c = "gap-[16px] px-[8px]";',
+    'const d = "top-[calc(var(--x)+12px)]";',
+    'const e = "py-1.5 gap-1.5";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-SPACE"]);
+
+  assert.equal(hits.length, 2);
+  assert.deepEqual(hits[0], { rule: "D-SPACE", path: "src/x.tsx", line: 1, col: 12, match: "p-[3px]" });
+  assert.deepEqual(
+    hits.map((hit) => [hit.line, hit.match]),
+    [
+      [1, "p-[3px]"],
+      [2, "mt-[0.45rem]"],
+    ],
+  );
+});
+
+test("D-TYPE flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "text-[1.0625rem]";',
+    'const b = "text-[8px]";',
+    'const ok = "text-sm font-semibold";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-TYPE"]);
+
+  assert.equal(hits.length, 2);
+  assert.deepEqual(hits[0], { rule: "D-TYPE", path: "src/x.tsx", line: 1, col: 12, match: "text-[1.0625rem]" });
+  assert.deepEqual(
+    hits.map((hit) => hit.match),
+    ["text-[1.0625rem]", "text-[8px]"],
+  );
+});
+
+test("D-RADIUS flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "rounded-[2px]";',
+    'const b = "border-[3px] ring-[1.5px]";',
+    'const ok = "rounded-md border border-border";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-RADIUS"]);
+
+  assert.equal(hits.length, 3);
+  assert.deepEqual(hits[0], { rule: "D-RADIUS", path: "src/x.tsx", line: 1, col: 12, match: "rounded-[2px]" });
+  assert.deepEqual(
+    hits.map((hit) => hit.match),
+    ["rounded-[2px]", "border-[3px]", "ring-[1.5px]"],
+  );
+});
+
+test("D-TITLE flags violation and accepts valid code", () => {
+  const text = [
+    "const view = (",
+    "  <div>",
+    "    <button",
+    '      title="Xoá"',
+    "      onClick={() => remove()}",
+    "    >",
+    "      x",
+    "    </button>",
+    '    <Block title="Khối" />',
+    "    <svg><title>Bản đồ</title></svg>",
+    "  </div>",
+    ");",
+  ].join("\n");
+
+  const hits = scan(text, ["D-TITLE"]);
+
+  assert.equal(hits.length, 1);
+  assert.deepEqual(hits[0], { rule: "D-TITLE", path: "src/x.tsx", line: 4, col: 7, match: "title=" });
+});
+
+test("D-MOTION flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "transition-all";',
+    'const b = "transition-[left]";',
+    'const c = "transition-[opacity,transform]";',
+    'const d = "duration-150";',
+    'const e = "ease-[ease-out]";',
+    'const ok = "transition-colors ease-out";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-MOTION"]);
+
+  assert.equal(hits.length, 4);
+  assert.deepEqual(hits[0], { rule: "D-MOTION", path: "src/x.tsx", line: 1, col: 12, match: "transition-all" });
+  assert.deepEqual(
+    hits.map((hit) => hit.match),
+    ["transition-all", "transition-[left]", "duration-150", "ease-[ease-out]"],
+  );
+});
+
+test("D-PRIO flags violation and accepts valid code", () => {
+  const text = [
+    'const a = "text-p1";',
+    'const b = "bg-review-solid";',
+    'const c = "ring-p1/50 text-p2-ink";',
+    'const ok = "text-foreground bg-card text-p1x";',
+  ].join("\n");
+
+  const hits = scan(text, ["D-PRIO"]);
+
+  assert.equal(hits.length, 4);
+  assert.deepEqual(hits[0], { rule: "D-PRIO", path: "src/x.tsx", line: 1, col: 12, match: "text-p1" });
+  assert.deepEqual(
+    hits.map((hit) => [hit.line, hit.match]),
+    [
+      [1, "text-p1"],
+      [2, "bg-review-solid"],
+      [3, "ring-p1/50"],
+      [3, "text-p2-ink"],
+    ],
+  );
+});
+
+test("comments are ignored", () => {
+  const text = [
+    "const a = 1; // #c4342c",
+    "/* text-red-500 */",
+    'const ok = "text-foreground";',
+    "/*",
+    " * #ffffff",
+    " */",
+  ].join("\n");
+
+  assert.deepEqual(scan(text, ["D-COLOR"]), []);
+
+  const urlHits = scan('const u = "https://example.com"; const c = "#c4342c";', ["D-COLOR"]);
+  assert.equal(urlHits.length, 1);
+  assert.equal(urlHits[0].match, "#c4342c");
+});
+
+test("double slash inside a string is not a comment", () => {
+  const hits = scan('const a = "x//y"; const c = "#ff0000";', ["D-COLOR"]);
+
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].match, "#ff0000");
+
+  // Dấu nháy đơn trong chữ JSX tự kết thúc ở cuối dòng, không nuốt các dòng sau.
+  const jsx = ["<p>Dân không sao'</p>", 'const d = "#abcdef";'].join("\n");
+  const jsxHits = scan(jsx, ["D-COLOR"]);
+
+  assert.equal(jsxHits.length, 1);
+  assert.deepEqual([jsxHits[0].line, jsxHits[0].match], [2, "#abcdef"]);
+});
+
+test("issue numbers and anchors are not colours", () => {
+  const text = [
+    "<p>PR #105</p>",
+    '<a href="#add">x</a>',
+    '<a href="/trang#abc">y</a>',
+    'const u = "https://a.vn/#abc";',
+  ].join("\n");
+
+  assert.deepEqual(scan(text, ["D-COLOR"]), []);
+
+  const colours = ['const a = "#fff";', 'const b = className="bg-[#1d1b17]";', 'const c = "1px solid #abcdef";'].join(
+    "\n",
+  );
+  const hits = scan(colours, ["D-COLOR"]);
+
+  assert.deepEqual(
+    hits.map((hit) => hit.match),
+    ["#fff", "#1d1b17", "#abcdef"],
+  );
+});
+
+test("allowlist entry needs a reason", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-design-"));
+  try {
+    mkdirSync(join(dir, "src", "design"), { recursive: true });
+    writeFileSync(
+      join(dir, "src", "design", "design-allowlist.json"),
+      JSON.stringify({ "D-COLOR": [{ path: "src/x.tsx", design_md: "X-01" }] }),
+    );
+    writeFileSync(join(dir, "src", "x.tsx"), 'const a = "#fff";\n');
+
+    const result = runCli(["--root", dir]);
+
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /lý do/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("unknown rule exits 2", () => {
+  const result = runCli(["--rules", "D-NOPE"]);
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /D-NOPE/);
+});
