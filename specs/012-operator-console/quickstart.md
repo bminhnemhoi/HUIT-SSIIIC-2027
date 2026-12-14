@@ -110,7 +110,7 @@ Rút mạng, chạy lại bước 3 đến 7 trên laptop demo bằng bản đã
 
 | Chỉ số | Mục tiêu | Đo được | Ngày, người đo |
 |---|---|---|---|
-| SC-001: số lần ≤ 2 giây trên 10 lần, lần chậm nhất | ≥ 9, ≤ 5 giây | chưa đo | |
+| SC-001: số lần ≤ 2 giây trên 10 lần, lần chậm nhất | ≥ 9, ≤ 5 giây | 30/30 lần ≤ 2 giây (3 lượt × 10), chậm nhất 1454 ms; OFFLINE, máy cá nhân, không LLM, kiểm thử tự động | 15/12/2026 |
 | SC-002: số yêu cầu ra Internet; số lớp có đối tượng | 0; 4 | chưa đo | |
 | SC-004: thời gian nối lại sau khi khởi động lại máy chủ | ≤ 10 giây | chưa đo | |
 | SC-006: số thông báo lỗi bản đồ, số yêu cầu ra Internet khi chạy hết S1 | 0; 0 | chưa đo | |

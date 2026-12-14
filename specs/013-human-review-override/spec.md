@@ -179,6 +179,7 @@ mạng, đọc dữ liệu gửi tới bàn trực trước và sau khi người
 5. **AC-F13-18** — **Given** chế độ đánh giá độc lập đang bật và sự vụ thuộc nhóm "có thể là P1", **When** bàn trực tải hàng đợi, mở chi tiết, đọc nhật ký của sự vụ hoặc nhận cập nhật trực tiếp trước khi cán bộ chọn mức, **Then** dữ liệu gửi tới bàn trực không chứa mức, điểm khẩn cấp hay lý do do hệ thống đề xuất (chỉ có tin gốc đã che, vị trí, bằng chứng), và các sự vụ này đứng đầu hàng đợi trong nhóm "Chờ bạn đánh giá", sắp theo thời gian chờ.
 6. **AC-F13-19** — **Given** cán bộ chọn P2 còn hệ thống đề xuất P1, **When** đề xuất hiện ra, **Then** chỗ bất đồng được tô nổi, cán bộ phải chọn giữ mức của mình (bắt buộc lý do vì đây là hạ P1) hoặc theo đề xuất, và nhật ký ghi cả mức độc lập, mức đề xuất và mức cuối.
 7. **AC-F13-20** — **Given** đề xuất của hệ thống hiện ra sau khi cán bộ chọn mức, **When** hiển thị, **Then** có màu độ tin cậy theo ba bậc và dòng "Độ chính xác nền trên tập đánh giá" lấy từ kết quả đo trên tập giữ riêng kèm ngày đo và cỡ mẫu; khi chưa có số đo thì dòng đó ghi "chưa đo" và không hiện con số nào.
+8. **AC-F13-29** — **Given** chế độ đánh giá độc lập đang tắt và bàn trực đang có sự vụ, **When** người chỉ huy bật chế độ kèm lý do giữa ca trực, **Then** các sự vụ đang có giữ nguyên hiển thị, sự vụ có thể là P1 tạo sau đó bị che đề xuất; vai khác bật hoặc tắt thì bị từ chối; thiếu lý do thì bị từ chối; mỗi lần bật, tắt có một bản ghi nhật ký; khi tắt, mọi sự vụ hiện đủ lại.
 
 ---
 
@@ -324,6 +325,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 - **FR-023**: Từ GĐ1, người PHẢI gộp được hai sự vụ; mức kết quả không thấp hơn mức cao hơn của hai sự vụ; mã phiếu cũ vẫn tra cứu được (AC-F13-27).
 - **FR-024**: Từ GĐ1, mỗi lần sửa của người PHẢI xuất được thành đúng một nhãn vận hành đã che dữ liệu cá nhân, tách khỏi tập kiểm thử đóng băng (AC-F13-28).
 - **FR-025**: Mọi thao tác của F13 PHẢI chạy ở chế độ OFFLINE; thao tác bị chặn thì không đổi gì và hiện thông báo tiếng Việt có dấu (AC-F13-05, AC-F13-08, AC-F13-16, AC-F13-21).
+- **FR-026**: Từ GĐ1, chỉ người chỉ huy được bật hoặc tắt chế độ đánh giá độc lập lúc hệ thống đang chạy, PHẢI ghi lý do, và chế độ chỉ áp cho sự vụ tạo sau khi bật (AC-F13-29).
 
 ### Thực thể chính (Key Entities)
 
@@ -480,7 +482,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
   vẫn kiểm vai trò qua lá chắn chính sách. GĐ1 thay bằng đăng nhập (F26).
 - Lệnh của người chính là quyết định của người đó: đổi mức và ghi gọi lại không cần điểm dừng chờ duyệt thứ
   hai; bác bỏ và duyệt đi qua điểm dừng của luồng duyệt đã có.
-- Phạm vi nút dừng (GĐ1), giả định mặc định chờ Vai A chốt: dừng gọi mô hình, dừng hiển thị và sinh mức đề xuất,
+- Phạm vi nút dừng (GĐ1), đã chốt ngày 11/12/2026 (Lâm Tiến, chủ F13, giao Claude chọn; Claude giữ giả định mặc định; Minh chưa xem lại): dừng gọi mô hình, dừng hiển thị và sinh mức đề xuất,
   dừng sinh phương án điều động; vẫn nhận, lưu, che dữ liệu cá nhân, gửi mẫu tin "đã nhận", trích trường bằng
   quy tắc tất định và gắn cờ dấu hiệu tính mạng theo quy tắc (quy tắc an toàn, không phải đề xuất của mô hình).
   Cán bộ trực hoặc người chỉ huy dừng; chỉ người chỉ huy bật lại.
@@ -537,6 +539,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-26 | Chưa | — | T044, T046, T048 |
 | AC-F13-27 | Chưa | — | T044, T047, T048 |
 | AC-F13-28 | Chưa | — | T049, T050 |
+| AC-F13-29 | Chưa | — | T056 |
 
 Vị trí mã liên quan tới các AC "Chưa" (để người làm tìm nhanh; chưa có phần nào của kịch bản chạy đúng):
 
