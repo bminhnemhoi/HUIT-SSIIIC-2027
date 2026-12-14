@@ -128,7 +128,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 ### Kiểm thử (viết trước)
 
-- [x] T023 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm một đội, hai ca P1: sau đề xuất, ca chưa có đội ở TRIAGED và đổi mức có lý do, ghi gọi lại, ghim vị trí trên ca đó đều chạy, mỗi lệnh một bản ghi mang mã người (đỏ, chờ F01) — backend/tests/test_human_review.py — DoD: test_p1_without_team_stays_actionable_by_human đỏ trên mã hiện tại, xanh khi bản sửa bước đề xuất của F01 vào nhánh; nếu bản sửa trễ quá 16:00 11/12 thì đánh dấu xfail có lý do, không xóa — bằng chứng: backend/tests/test_human_review.py::test_p1_without_team_stays_actionable_by_human; commit 5ec3a2f, PR #109, chưa gộp; đỏ ở bản nền 2739e22
+- [ ] T023 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm một đội, hai ca P1: sau đề xuất, ca chưa có đội ở TRIAGED và đổi mức có lý do, ghi gọi lại, ghim vị trí trên ca đó đều chạy, mỗi lệnh một bản ghi mang mã người (đỏ, chờ F01) — backend/tests/test_human_review.py — DoD: test_p1_without_team_stays_actionable_by_human đỏ trên mã hiện tại, xanh khi bản sửa bước đề xuất của F01 vào nhánh; nếu bản sửa trễ quá 16:00 11/12 thì đánh dấu xfail có lý do, không xóa. Cập nhật 14/12: ca kiểm thử xanh ở PR #109 nhưng chưa chứng minh được đã đỏ trước bản sửa của F01; chờ người phụ trách quyết
 
 **Điểm dừng**: User Story 4 kiểm được độc lập.
 
@@ -190,7 +190,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 ### Kiểm thử (viết trước)
 
-- [x] T040 [US7] [GĐ1] [Vai E] [~1h] Kiểm người chỉ huy trả ESCALATED về TRIAGED và ca có mặt ở lần đề xuất kế tiếp; gọi lại "đã an toàn" đóng ca; truc_xa và tác nhân hệ thống bị chặn (đỏ) — backend/tests/test_human_review.py — DoD: test_commander_returns_escalated_to_commune_queue, test_operator_cannot_return_escalated đỏ trước T041 — bằng chứng: backend/tests/test_human_review.py::test_commander_returns_escalated_to_commune_queue, backend/tests/test_human_review.py::test_operator_cannot_return_escalated; commit 11bc860, PR #109, chưa gộp; đỏ ở bản nền 2739e22
+- [x] T040 [US7] [GĐ1] [Vai E] [~1h] Kiểm người chỉ huy trả ESCALATED về TRIAGED và ca có mặt ở lần đề xuất kế tiếp; gọi lại "đã an toàn" đóng ca; truc_xa và tác nhân hệ thống bị chặn (đỏ) — backend/tests/test_human_review.py — DoD: test_commander_returns_escalated_to_commune_queue, test_operator_cannot_return_escalated đỏ trước T041 — bằng chứng: backend/tests/test_human_review.py::test_commander_returns_escalated_to_commune_queue, backend/tests/test_human_review.py::test_operator_cannot_return_escalated; commit 11bc860, PR #109, chưa gộp; đỏ ở a43f5ef^; hành vi do F01 làm, đã có ở 2739e22
 
 ### Cài đặt
 
