@@ -55,15 +55,28 @@ PERMISSIONS: dict[str, Permission] = {
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
         # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
-        # POL-TBD-RESUME (chỉ chỉ huy), không qua bảng này.
+        # POL-024 (chỉ chỉ huy), không qua bảng này.
         Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
-        # Trả sự vụ ESCALATED về hàng chờ xã (F13 US7): chỉ người chỉ huy, vì chính họ đã đề nghị cấp trên.
-        Permission("incident.escalation_return", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F13"),
         # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
-        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004); ghi nhận chuyển giao là việc của người trực.
+        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
         Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
-        Permission("handoff.record", _DESK, "ghi nhận chuyển giao sự vụ", "F12"),
+        # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
+        Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
+        # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo
+        # thang khi người dân đã an toàn thì người nào của bàn trực, đội hay quản trị cũng làm được (dòng 26).
+        Permission("incident.escalate", (Role.CHI_HUY,), "đề nghị cấp trên hỗ trợ", "F01"),
+        Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
+        Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
+        # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
+        # Thẻ chuyển giao cho 115, 114, 113, UBND xã (F14 FR-018): bàn trực xem gợi ý và bấm "Đã chuyển".
+        Permission("incident.handover", _DESK, "chuyển giao sự vụ cho nơi tiếp nhận", "F14"),
+        Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
+        # Báo cáo nhanh (F17 T033, contracts/report-api.md): bàn trực và quản trị lập, xem, tải bản nội bộ; chỉ chỉ huy
+        # duyệt. Tải ra ngoài còn qua POL-006: chỉ chỉ huy, và chỉ bản đã duyệt khớp dấu vết.
+        Permission("report.draft", (*_DESK, Role.QUAN_TRI), "lập báo cáo nhanh", "F17"),
+        Permission("report.view", (*_DESK, Role.QUAN_TRI), "xem và tải báo cáo nhanh", "F17"),
+        Permission("report.approve", (Role.CHI_HUY,), "duyệt báo cáo gửi ra ngoài", "F17"),
     )
 }
 

@@ -29,9 +29,6 @@ def test_edge_missing_automated_footer_blocked():
 
 
 def test_template_slots_enforced():
-    with pytest.raises(TemplateError):
-        render("DA_GIAO_DOI", ticket="ABC234", channel=Channel.SMS, contact_ref=None)
-    assert (
-        FOOTER
-        in render("DA_GIAO_DOI", ticket="ABC234", channel=Channel.SMS, contact_ref=None, eta=20).body_vi
-    )
+    with pytest.raises(TemplateError):  # "đã giao đội" không còn khe giờ đến (F16, POL-009)
+        render("DA_GIAO_DOI", ticket="ABC234", channel=Channel.SMS, contact_ref=None, eta=20)
+    assert FOOTER in render("DA_GIAO_DOI", ticket="ABC234", channel=Channel.SMS, contact_ref=None).body_vi

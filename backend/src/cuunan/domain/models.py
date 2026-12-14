@@ -7,11 +7,25 @@ Thiết kế theo báo cáo mục 5.4–5.6 và đề án mục 4–5.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from cuunan.domain.enums import (
     ActorKind,
@@ -43,6 +57,9 @@ Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
 OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
 # Nhãn của bằng chứng lấy từ lớp ngập minh họa (đa giác tổng hợp cho demo): hiện ra, nhưng không bao giờ là xác nhận.
 ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
+# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
+# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005). Sàn P1 vẫn giữ nó trên quyết định đã giữ.
+ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 
 
 def new_id(prefix: str) -> str:
@@ -63,17 +80,32 @@ class Strict(BaseModel):
 # ------------------------------------------------------------------ tiếp nhận
 
 
+class ReportedLocation(Strict):
+    """Vị trí người dân tự gửi kèm tin (ghim trên bản đồ hoặc vị trí của thiết bị; F05 data-model mục 2.3).
+
+    Không phải ``Location``: bước định vị (F08) dựng ``Location`` từ nó, đặt bán kính bất định theo ``accuracy_m`` và
+    kiểm vùng hoạt động như mọi tọa độ khác. Đặt trong lõi miền để F05 dùng lại, không định nghĩa lớp thứ hai.
+    """
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+    source: Literal["pin", "device"]
+
+
 class RawMessage(Strict):
     """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
 
     msg_id: str = Field(default_factory=lambda: new_id("msg"))
     channel: Channel
     received_at: datetime
-    text: str = Field(min_length=1, max_length=4000)
+    # F01 T053 (AC-F01-26): giữ nguyên văn tới 10.000 ký tự; phần đưa vào trích xuất do F05 cắt và ghi MSG:TRUNCATED.
+    text: str = Field(min_length=1, max_length=10_000)
     sender_kind: SenderKind = SenderKind.KHONG_RO
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
+    reported_location: ReportedLocation | None = None  # tin cũ và kịch bản S1 không có: vẫn nạp được
 
     @field_validator("received_at")
     @classmethod
@@ -214,13 +246,36 @@ class TriageDecision(Strict):
         return self
 
 
+# AG5 lúc chạy (F01 T040): chỉ ``transition()`` mở cờ này khi đổi trạng thái. ContextVar nên luồng khác không mượn được.
+_STATE_UNLOCKED: ContextVar[bool] = ContextVar("cuunan_state_unlocked", default=False)
+AG5_MESSAGE = "AG5: chỉ hàm chuyển trung tâm được đổi trạng thái (domain/state_machine.transition)"
+
+
+@contextmanager
+def state_unlocked() -> Iterator[None]:
+    """Chỉ dùng trong ``domain/state_machine.py``: cho phép gán ``Incident.state`` trong khối ``with``."""
+    token = _STATE_UNLOCKED.set(True)
+    try:
+        yield
+    finally:
+        _STATE_UNLOCKED.reset(token)
+
+
 class Incident(BaseModel):
     """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        """AG5 (AC-F01-23): ngoài ``transition()`` không ai gán được ``state``; tạo mới và nạp lại từ kho vẫn được."""
+        if name == "state" and not _STATE_UNLOCKED.get():
+            raise AttributeError(AG5_MESSAGE)
+        super().__setattr__(name, value)
+
     incident_id: str = Field(default_factory=lambda: new_id("inc"))
-    state: IncidentState = IncidentState.CLUSTERED
+    state: IncidentState = (
+        IncidentState.RECEIVED
+    )  # F01 T008: sự vụ mới bắt đầu ở RECEIVED, mọi bước sau qua transition()
     report_ids: list[str] = Field(min_length=1)
     requests: list[ExtractedRequest] = Field(default_factory=list, exclude=True)
     location: Location
@@ -249,6 +304,13 @@ class Incident(BaseModel):
     def reported_only_by_relatives(self) -> bool:
         return bool(self.requests) and all(r.reporter_is_victim is False for r in self.requests)
 
+    @model_validator(mode="after")
+    def _timeline(self) -> Incident:
+        # F01 T044 (AC-F01-25): lần cập nhật cuối không thể trước lần báo đầu tiên.
+        if self.last_update_at < self.first_reported_at:
+            raise ValueError("last_update_at không được trước first_reported_at")
+        return self
+
 
 # ------------------------------------------------------------------ nguồn lực & điều động
 
@@ -272,8 +334,8 @@ class Team(Strict):
 
 
 class Assignment(Strict):
-    incident_id: str
-    team_id: str
+    incident_id: str = Field(min_length=1)  # F01 T045: lệnh phải chỉ rõ sự vụ và đội
+    team_id: str = Field(min_length=1)
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
     route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
@@ -291,6 +353,9 @@ class DispatchPlan(Strict):
     solver_version: str
     objective: Literal["thoi_gian_co_trong_so_uu_tien"] = "thoi_gian_co_trong_so_uu_tien"
     closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
+    # F14 T029 (AC-F14-16): nguồn thời gian di chuyển và phiên bản: "bang-theo-duong:<phiên bản>", kèm "+uoc-luong(...)"
+    # khi có điểm hay phương tiện bảng không phủ; không có bảng thì là ước lượng đường chim bay.
+    travel_time_source: str = Field(default="uoc-luong-duong-chim-bay-x1.4", min_length=1)
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
@@ -328,9 +393,33 @@ class CitizenMessage(Strict):
     ticket_code: str = Field(pattern=r"^[A-Z0-9]{6,10}$")
     contact_ref: str | None
     channel: Channel
-    template_id: str
+    template_id: str = Field(
+        pattern=r"^[A-Z][A-Z0-9_]*$"
+    )  # mã mẫu tin đã duyệt (POL-002), không phải chữ tự do
     body_vi: str = Field(max_length=500)
     automated: Literal[True] = True  # Luật AI: tin do máy soạn phải ghi rõ là tự động
+
+    @field_validator("body_vi")
+    @classmethod
+    def _no_raw_phone(cls, v: str) -> str:
+        # F01 T045 (bất biến 6): tin gửi dân chỉ mang mã theo dõi, không bao giờ mang số điện thoại thô.
+        if _RAW_PHONE.search(v):
+            raise ValueError("tin gửi người dân không được chứa số điện thoại")
+        return v
+
+
+_RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
+# Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
+# còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
+_INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
+# Khóa ngữ cảnh bắt buộc theo loại hành động (F18 T034, AC-F18-11): thiếu khóa thì luật không có gì để xét và dễ "mở"
+# (ví dụ POL-006 coi thiếu audience là bản nháp nội bộ). Giá trị None vẫn tính là có khóa.
+_CONTEXT_KEYS: dict[str, tuple[str, ...]] = {
+    "DOI_MUC_UU_TIEN": ("from", "to"),
+    "DAT_TRANG_THAI": ("to",),
+    "GOI_LLM_DAM_MAY": ("text",),
+    "XUAT_BAO_CAO": ("audience",),
+}
 
 
 class ProposedAction(Strict):
@@ -352,15 +441,324 @@ class ProposedAction(Strict):
     incident_id: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _semantic(self) -> ProposedAction:
+        # F01 T044 (AC-F01-25)
+        # Người không có vai vẫn qua được hợp đồng: luật chính sách mới là nơi từ chối họ, để lần chặn có bản ghi.
+        if self.action in _INCIDENT_ACTIONS and not self.incident_id:
+            raise ValueError(f"{self.action} phải có incident_id")
+        if self.action == "GIAO_NHIEM_VU" and not (self.incident_id or self.payload.get("plan_id")):
+            raise ValueError("GIAO_NHIEM_VU phải có incident_id, hoặc plan_id khi xét cả phương án")
+        missing = [k for k in _CONTEXT_KEYS.get(self.action, ()) if k not in self.payload]
+        if missing:
+            raise ValueError(f"{self.action} thiếu khóa ngữ cảnh trong payload: {', '.join(missing)}")
+        return self
+
 
 class PolicyVerdict(Strict):
-    rule_id: str
+    rule_id: str = Field(pattern=r"^POL-\d{3}$")  # F01 T044: mã luật như ở docs/POLICY.md
     verdict: Verdict
-    reason_vi: str
+    reason_vi: str = Field(min_length=1)
+
+
+# F02 D5: quyết định của người ở các điểm I1, I3, I6, AG3, AG4 phải mang approver_id bằng actor_id.
+APPROVER_ACTIONS = frozenset({"PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE", "EXPORT"})
+_APPROVER_TRANSITION = re.compile(r"^STATE:[A-Z_]+->(ASSIGNED|REJECTED)$")
+# F02 D4: bản ghi kế hoạch và đổi mức mang băm đầu vào, để chứng minh thứ được duyệt chính là thứ đã đề xuất.
+INPUTS_HASH_ACTIONS = frozenset({"PLAN:DE_XUAT", "PLAN:DA_DUYET", "PLAN:TU_CHOI", "PRIORITY_OVERRIDE"})
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# Khóa tùy chọn bị bỏ khỏi dạng chuẩn hóa khi giá trị là null (contracts/ledger-canonical-form.md mục 2 bước 3), nên
+# bản ghi không dùng chúng có cùng băm với bản ghi ghi trước khi có trường (D2).
+OPTIONAL_HASH_KEYS = ("approver_id", "inputs_hash", "idempotency_key", "release_id", "locale_pack")
+# Ngữ cảnh khi đọc lại bản ghi đã lưu: chỉ kiểm kiểu, không kiểm ngữ nghĩa. Bản ghi cũ (ghi trước khi có luật D4, D5)
+# vẫn nạp được; chuỗi băm mới là thứ chứng minh bản ghi không bị sửa.
+STORED_ENTRY = {"stored": True}
+
+
+def requires_approver(action: str) -> bool:
+    return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
+
+
+PendingStatus = Literal["CHO", "DA_DUYET", "TU_CHOI"]
+
+
+class PendingPolicyAction(Strict):
+    """Mục của hàng "Chờ người có thẩm quyền" (F18 data-model mục 6, T043): một hành động cổng trả ``HOI_NGUOI``.
+
+    Vòng đời ``CHO → DA_DUYET`` (hành động chạy ngay, đúng một lần) hoặc ``CHO → TU_CHOI`` (hủy); không có chuyển ngược.
+    ``action_id`` là khóa chống lặp, băm từ loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu.
+    """
+
+    action_id: str = Field(pattern=r"^pa-[0-9a-f]{16}(?:-\d+)?$")
+    action: ProposedAction
+    rules: list[PolicyVerdict] = Field(min_length=1)  # các kết luận HOI_NGUOI
+    requested_at: datetime
+    status: PendingStatus = "CHO"
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    note: str = Field(default="", max_length=500)
+    result: dict[str, Any] | None = None  # mô tả kết quả khi đã chạy (ví dụ mã và băm của bản tin đã xuất)
+
+    @property
+    def requested_by(self) -> str:
+        return f"{self.action.actor_kind}:{self.action.actor_id}"
+
+
+# ------------------------------------------------------------------ báo cáo nhanh và CAP (F17 data-model mục 1–3)
+_HEX64_PATTERN = r"^[0-9a-f]{64}$"
+# Tên miền dành cho ví dụ hay kiểm thử (RFC 2606, RFC 6761): người gửi CAP thật không được mang những tên này.
+_PLACEHOLDER_DOMAIN = re.compile(
+    r"(?:^|[@.])(?:example(?:\.(?:com|net|org))?|test|invalid|localhost)$", re.IGNORECASE
+)
+CAP_TOKEN = re.compile(
+    r"^[^\s,<&]+$"
+)  # CAP 1.2: identifier, sender không có khoảng trắng, dấu phẩy, "<", "&"
+
+
+def is_placeholder_sender(value: str) -> bool:
+    """Người gửi mang tên miền dành cho ví dụ hay kiểm thử (dùng chung cho CAPAlert và cấu hình ``cap_sender``)."""
+    return bool(_PLACEHOLDER_DOMAIN.search(value))
+
+
+_CAP_REFERENCE = re.compile(r"^[^\s,<&]+,[^\s,<&]+,\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
+# Số trong văn: chữ số Ả Rập đứng riêng (không dính chữ như "P1"), kể cả có dấu chấm ngăn nghìn (R7).
+_NUMBER_IN_TEXT = re.compile(r"(?<![\w.,])\d{1,3}(?:\.\d{3})+(?![\w])|(?<![\w.,])\d+(?![\w])")
+
+
+class SitRepNumbers(Strict):
+    """Bảng số của báo cáo nhanh (data-model mục 1): đúng các khóa mà ``sitrep_numbers`` trả, đếm từ kho."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    at: AwareDatetime
+    incidents_total: int = Field(ge=0)
+    incidents_open: int = Field(ge=0)
+    resolved: int = Field(ge=0)
+    rejected: int = Field(ge=0)
+    reports_total: int = Field(ge=0)
+    by_priority: dict[str, int]
+    by_state: dict[str, int]
+    by_commune: dict[str, int]
+    people_waiting_known: int = Field(ge=0)
+    vulnerable: dict[str, int]
+    p1_unassigned: int = Field(ge=0)
+    p1_escalated: int = Field(ge=0)
+    oldest_p1_wait_min: int = Field(ge=0)
+    need_location: int = Field(ge=0)
+    escalated: int = Field(ge=0)
+    teams_total: int = Field(ge=0)
+    teams_busy: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> SitRepNumbers:
+        if self.incidents_open > self.incidents_total or self.p1_escalated > self.p1_unassigned:
+            raise ValueError("bảng số tự mâu thuẫn: phần lớn hơn tổng")
+        if self.teams_busy > self.teams_total:
+            raise ValueError("bảng số tự mâu thuẫn: số đội bận lớn hơn tổng số đội")
+        return self
+
+    def allowed_numbers(self) -> set[int]:
+        """Mọi giá trị số của bảng và các thành phần thời điểm: tập số văn do mô hình viết được phép dùng (R7)."""
+        values = {
+            v
+            for k, v in self.model_dump().items()
+            if isinstance(v, int) and not isinstance(v, bool) and k != "at"
+        }
+        for table in (self.by_priority, self.by_state, self.by_commune, self.vulnerable):
+            values |= set(table.values())
+        at = self.at
+        return values | {at.year, at.month, at.day, at.hour, at.minute}
+
+
+# Nhãn đặt ngay sau phần thân do mô hình viết (F17 R7). Phần do mô hình viết là các dòng sau dòng trống đầu tiên (hết
+# phần đầu do hệ thống ghi: tiêu đề, thời điểm, chế độ, nguồn) tới dòng nhãn cuối cùng.
+MODEL_TEXT_LABEL = "Văn do mô hình viết lại từ bảng số"
+
+
+def model_written_part(text: str) -> str | None:
+    """Phần văn do mô hình viết trong một báo cáo, hoặc None nếu văn không có nhãn."""
+    lines = text.splitlines()
+    marks = [i for i, line in enumerate(lines) if line.startswith(MODEL_TEXT_LABEL)]
+    if not marks:
+        return None
+    end = marks[-1]
+    start = next((i + 1 for i, line in enumerate(lines[:end]) if not line.strip()), 0)
+    return "\n".join(lines[start:end])
+
+
+_ENUMERATOR = re.compile(r"^(\s*)(\d{1,3})[.)]\s+")
+
+
+def model_text_numbers(text: str) -> list[int]:
+    """Số trong văn do mô hình viết, bỏ số thứ tự đầu dòng khi chúng đi đúng dãy 1, 2, 3… (dòng "999. người" vẫn
+    bị tính vì không đúng dãy)."""
+    expected, kept = 1, []
+    for line in text.splitlines():
+        m = _ENUMERATOR.match(line)
+        if m and int(m.group(2)) == expected:
+            line = line[m.end() :]
+            expected += 1
+        kept.append(line)
+    return numbers_in_text("\n".join(kept))
+
+
+def numbers_in_text(text: str) -> list[int]:
+    """Các số đứng riêng trong văn (bỏ dấu chấm ngăn nghìn); "P1" không tính là số 1."""
+    return [int(m.replace(".", "")) for m in _NUMBER_IN_TEXT.findall(text)]
+
+
+class LedgerAnchorRef(Strict):
+    """Neo của F02 in trên báo cáo: số thứ tự và băm của bản ghi cuối lúc lập."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    seq: int = Field(ge=0)
+    hash: str = Field(pattern=_HEX64_PATTERN)
+
+
+class CAPAlert(Strict):
+    """Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    identifier: str = Field(min_length=1, pattern=r"^[^\s,<&]+$")
+    sender: str = Field(min_length=1, pattern=r"^[^\s,<&]+$")
+    sent: AwareDatetime
+    status: Literal["Actual", "Exercise", "Test"]
+    msg_type: Literal["Alert", "Update"]
+    references: list[str] = Field(default_factory=list)
+    area_count: int = Field(ge=0)
+    xml: str = Field(min_length=1)
+
+    @field_validator("sender")
+    @classmethod
+    def _no_placeholder(cls, v: str) -> str:
+        if is_placeholder_sender(v):
+            raise ValueError(f"sender '{v}' là tên miền mẫu hoặc kiểm thử, không dùng cho bản CAP")
+        return v
+
+    @model_validator(mode="after")
+    def _lifecycle(self) -> CAPAlert:
+        if self.msg_type == "Update" and not self.references:
+            raise ValueError("CAP Update phải có references trỏ bản trước")
+        if self.msg_type == "Alert" and self.references:
+            raise ValueError("CAP Alert là bản đầu, không có references")
+        bad = [r for r in self.references if not _CAP_REFERENCE.match(r)]
+        if bad:
+            raise ValueError(f"references phải dạng 'sender,identifier,sent': {bad}")
+        return self
+
+    @property
+    def reference(self) -> str:
+        """Chuỗi "sender,identifier,sent" để bản sau trỏ về bản này."""
+        return f"{self.sender},{self.identifier},{self.sent.isoformat(timespec='seconds')}"
+
+
+class ReportApproval(Strict):
+    """Lần người chỉ huy duyệt đúng một bản báo cáo, xác định bằng dấu vết nội dung (data-model mục 3)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    approval_id: str = Field(min_length=1)
+    report_id: str = Field(min_length=1)
+    fingerprint: str = Field(pattern=_HEX64_PATTERN)
+    approver_id: str = Field(min_length=1)
+    approved_at: AwareDatetime
+
+
+_PROBE = "tinh_dau_vet"  # khóa context: SitRep.build đang tính dấu vết, chưa so
+
+# Trường của SitRep đi vào dấu vết: mọi trường đứng trước ``fingerprint`` ở data-model mục 2.
+_SITREP_FINGERPRINT_FIELDS = (
+    "report_id",
+    "created_at",
+    "created_by",
+    "numbers",
+    "text_vi",
+    "text_source",
+    "template_id",
+    "mode",
+    "scenario_source",
+    "ledger_anchor",
+    "anchor_taken_at",
+    "cap",
+)
+
+
+def report_fingerprint(fields: dict[str, Any]) -> str:
+    """SHA-256 của JSON chuẩn hóa (khóa sắp xếp, không khoảng trắng thừa, UTF-8) các trường dấu vết của SitRep."""
+    content = {k: fields[k] for k in _SITREP_FINGERPRINT_FIELDS}
+    canonical = json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+class SitRep(Strict):
+    """Một bản báo cáo nhanh (data-model mục 2). Không sửa được sau khi tạo; số liệu mới thì tạo nháp mới."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    report_id: str = Field(min_length=1)
+    created_at: AwareDatetime
+    created_by: str = Field(min_length=1)
+    numbers: SitRepNumbers
+    text_vi: str = Field(min_length=1)
+    text_source: Literal["mau", "mo_hinh"]
+    template_id: str = Field(min_length=1)
+    mode: Literal["ONLINE", "DEGRADED", "OFFLINE"]
+    scenario_source: str | None = None
+    ledger_anchor: LedgerAnchorRef | None = None
+    anchor_taken_at: AwareDatetime | None = None
+    cap: CAPAlert
+    fingerprint: str = Field(pattern=_HEX64_PATTERN)
+    status: Literal["nhap", "da_duyet"] = "nhap"
+    approval: ReportApproval | None = None
+
+    @classmethod
+    def build(cls, **fields: Any) -> SitRep:
+        """Tạo bản nháp và tính dấu vết từ chính nội dung."""
+        draft = {k: v for k, v in fields.items() if k not in {"fingerprint", "status", "approval"}}
+        # Lượt đầu chỉ để chuẩn hóa trường lồng nhau trước khi băm; lượt sau kiểm đủ, gồm cả dấu vết.
+        probe = cls.model_validate({**draft, "fingerprint": "0" * 64}, context={_PROBE: True})
+        return cls(**draft, fingerprint=report_fingerprint(probe.model_dump(mode="json")))
+
+    @model_validator(mode="after")
+    def _checks(self, info: ValidationInfo) -> SitRep:
+        if self.ledger_anchor is not None and self.anchor_taken_at is None:
+            raise ValueError("có neo nhật ký thì phải có anchor_taken_at")
+        if self.text_source == "mo_hinh":
+            written = model_written_part(self.text_vi)
+            if written is None:
+                raise ValueError(f"văn do mô hình viết phải mang nhãn '{MODEL_TEXT_LABEL}'")
+            extra = sorted(set(model_text_numbers(written)) - self.numbers.allowed_numbers())
+            if extra:
+                raise ValueError(f"văn do mô hình viết có số không có trong bảng số: {extra}")
+        probing = bool(info.context and info.context.get(_PROBE))
+        if not probing and self.fingerprint != report_fingerprint(self.model_dump(mode="json")):
+            raise ValueError("dấu vết nội dung không khớp nội dung báo cáo")
+        if self.status == "da_duyet":
+            if self.approval is None:
+                raise ValueError("bản đã duyệt phải có approval")
+            if self.approval.fingerprint != self.fingerprint or self.approval.report_id != self.report_id:
+                raise ValueError("approval không trỏ đúng bản và dấu vết này")
+        elif self.approval is not None:
+            raise ValueError("bản nháp không mang approval")
+        return self
+
+    def approve(self, approval: ReportApproval) -> SitRep:
+        """Bản đã duyệt của chính bản này; dấu vết người duyệt thấy phải khớp."""
+        if approval.fingerprint != self.fingerprint or approval.report_id != self.report_id:
+            raise ValueError("dấu vết người duyệt thấy khác bản này")
+        return SitRep.model_validate(
+            {**self.model_dump(), "status": "da_duyet", "approval": approval.model_dump()}
+        )
 
 
 class DecisionLogEntry(Strict):
-    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7)."""
+    """Một dòng nhật ký quyết định chuỗi băm (tầng L5, bất biến I7).
+
+    Hợp đồng ở specs/002-decision-ledger/data-model.md mục 1. Trình kiểm tra ngữ nghĩa chạy khi ghi: vi phạm là lỗi
+    lập trình của mã tất định gọi ``append()``, phải lộ ra trong kiểm thử, không phải lỗi dữ liệu của người dùng.
+    """
 
     seq: int = Field(ge=0)
     at: datetime
@@ -371,5 +769,24 @@ class DecisionLogEntry(Strict):
     payload: dict[str, Any] = Field(default_factory=dict)
     ruleset_version: str
     model_version: str | None = None
-    prev_hash: str
-    hash: str
+    approver_id: str | None = None  # người chịu trách nhiệm quyết định (D5); không phải họ tên
+    inputs_hash: str | None = None  # SHA-256 dạng chuẩn hóa của đầu vào quyết định (D4)
+    # Khóa chống lặp của nút có thể chạy lại (D12, GĐ1): duy nhất trong chuỗi; ghi lại cùng khóa trả bản ghi cũ
+    idempotency_key: str | None = None
+    prev_hash: str = Field(pattern=r"^[0-9a-f]{64}$")  # F01 T044: SHA-256 dạng hex thường
+    hash: str = Field(pattern=r"^(?:[0-9a-f]{64})?$")  # rỗng chỉ ở bản nháp trước khi băm (ledger._draft)
+
+    @model_validator(mode="after")
+    def _decision_evidence(self, info: ValidationInfo) -> DecisionLogEntry:
+        if isinstance(info.context, dict) and info.context.get("stored"):
+            return self
+        human_decision = self.actor_kind == ActorKind.HUMAN and requires_approver(self.action)
+        if human_decision and (not self.approver_id or self.approver_id != self.actor_id):
+            raise ValueError(
+                f"{self.action}: quyết định của người phải có approver_id bằng actor_id (F02 D5)"
+            )
+        if self.action in INPUTS_HASH_ACTIONS and not (self.inputs_hash and _HEX64.match(self.inputs_hash)):
+            raise ValueError(f"{self.action}: thiếu inputs_hash 64 ký tự hex của đầu vào quyết định (F02 D4)")
+        if self.actor_kind == ActorKind.MODEL and not self.model_version:
+            raise ValueError("bản ghi của mô hình phải có model_version (FR-019)")
+        return self

@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Đánh giá việc viết lại văn báo cáo nhanh (F17 T026, research R7) trên bảng số TỔNG HỢP (eval/cases/viet-lai-bao-cao.yaml).
+# Chấm: văn cuối không có số ngoài bảng số; văn do mô hình viết không bỏ số bắt buộc và còn đủ mục.
+# Cùng bộ ca chạy trong CI bằng pytest với bộ viết giả (backend/tests/test_eval_sitrep.py).
+#
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/sitrep-rewrite.yaml
+description: "[Tên dự án] — viết lại văn báo cáo nhanh, số phải khớp bảng số"
+
+prompts:
+  - "viet-lai-bao-cao"
+
+providers:
+  - id: file://provider_sitrep.py
+    label: mau (khong LLM)
+    config:
+      llm_provider: none
+  - id: file://provider_sitrep.py
+    label: ollama (cuc bo)
+    config:
+      llm_provider: ollama
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade_sitrep.py
+
+tests:
+  - file://cases/viet-lai-bao-cao.yaml

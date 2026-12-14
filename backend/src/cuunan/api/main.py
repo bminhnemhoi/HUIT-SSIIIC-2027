@@ -6,16 +6,16 @@ import asyncio
 import ipaddress
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response
-from pydantic import ValidationError
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
+from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
@@ -24,7 +24,6 @@ from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep,
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
-from cuunan.api.routes_handoff import router as handoff_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.schemas import (
@@ -32,19 +31,23 @@ from cuunan.api.schemas import (
     LocationIn,
     MessageIn,
     MessageOut,
+    PendingDecisionIn,
     PriorityIn,
+    ReasonIn,
     ReplayIn,
+    ReportApproveIn,
     TeamUpdateIn,
 )
 from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
-from cuunan.reports import sitrep_numbers, sitrep_text
+from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -89,6 +92,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with suppress(asyncio.CancelledError):
             await ticker
         app.state.runner.stop()
+        center.ledger.close()  # gộp WAL vào tệp kho nhật ký
 
 
 app = FastAPI(
@@ -114,7 +118,6 @@ app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(communes_router)  # F12 T041
 app.include_router(households_router)  # F12 T047
-app.include_router(handoff_router)  # F12 T051
 
 
 @app.exception_handler(NotFoundError)
@@ -124,7 +127,13 @@ async def _not_found(_: Request, exc: NotFoundError) -> Response:
 
 @app.exception_handler(PolicyViolationError)
 async def _policy(_: Request, exc: PolicyViolationError) -> Response:
-    body = {"detail": str(exc), "verdict": exc.decision.verdict.value, "rules": exc.decision.reasons_vi}
+    body: dict[str, Any] = {
+        "detail": str(exc),
+        "verdict": exc.decision.verdict.value,
+        "rules": exc.decision.reasons_vi,
+    }
+    if exc.pending_action_id:  # F18 T044: hành động đã vào hàng "Chờ người có thẩm quyền"
+        body["action_id"] = exc.pending_action_id
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
 
 
@@ -205,10 +214,9 @@ async def _bad(_: Request, exc: ValueError) -> Response:
 # ------------------------------------------------------------------ hệ thống
 @app.get("/health")
 def health(center: CenterDep) -> dict[str, Any]:
-    try:
-        ledger_ok = center.ledger.verify()
-    except LedgerIntegrityError:
-        ledger_ok = False
+    ledger_ok = center.ledger.check()[
+        "valid"
+    ]  # cùng phép kiểm với /api/ledger/verify: đọc lại kho lưu (F02 T015)
     return {
         "status": "ok",
         "version": __version__,
@@ -308,6 +316,81 @@ def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: A
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
 
 
+# Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
+def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
+    return {
+        "action_id": p.action_id,
+        "action": p.action.action,
+        "incident_id": p.action.incident_id,
+        "requested_by": p.requested_by,
+        "requested_at": p.requested_at.isoformat(),
+        "rules": [r.model_dump(mode="json") for r in p.rules],
+        "status": p.status,
+        "decided_by": p.decided_by,
+        "decided_at": p.decided_at.isoformat() if p.decided_at else None,
+        "note": p.note,
+        "result": p.result,
+    }
+
+
+@app.get("/api/policy/pending")
+def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
+    """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
+    return [_pending_view(p) for p in center.pending_actions()]
+
+
+@app.post("/api/policy/pending/{action_id}/decision")
+def policy_decide(
+    action_id: str, body: PendingDecisionIn, center: CenterDep, actor: ActorDep
+) -> dict[str, Any]:
+    """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
+    return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
+
+
+@app.get("/api/policy/pending/{action_id}/result")
+def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
+    """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
+    media_type, content = center.pending_result(action_id)
+    return Response(content, media_type=media_type)
+
+
+# Leo thang (F01 T038, contracts/http-state-surface.md mục 3): endpoint chỉ gọi bộ điều phối, không tự đổi trạng thái.
+@app.post("/api/incidents/{incident_id}/escalate")
+def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED). Vai khác: 403; sai trạng thái: 409."""
+    return center.escalate(incident_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/return-to-queue")
+def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
+    return center.return_to_queue(incident_id, body.reason, actor)
+
+
+class HandoverIn(BaseModel):
+    target: str = Field(min_length=1, max_length=16)
+    note: str = Field(default="", max_length=500)
+
+
+# Chuyển giao (F14 FR-018, contracts/dispatch-api.md mục GĐ1): gợi ý và ghi lần người bấm "Đã chuyển"; không gọi ra ngoài.
+@app.get("/api/incidents/{incident_id}/handover")
+def handover_card(incident_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Thẻ chuyển giao gợi ý cho bàn trực. Vai khác: 403; bảng chưa có hoặc chưa duyệt: 409."""
+    return center.handover_card(incident_id, actor)
+
+
+@app.post("/api/incidents/{incident_id}/handover")
+def record_handover(incident_id: str, body: HandoverIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Ghi ``HANDOVER`` khi cán bộ đã gọi nơi nhận. Nơi nhận ngoài bảng đã duyệt: 409."""
+    return center.record_handover(incident_id, body.target, actor, body.note)
+
+
+@app.post("/api/incidents/{incident_id}/resolve")
+def resolve_escalated(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Người xác nhận người dân đã an toàn, đóng sự vụ đã leo thang (ESCALATED → RESOLVED)."""
+    return center.resolve_escalated(incident_id, body.reason, actor)
+
+
 @app.get("/api/reviews")
 def reviews(center: CenterDep) -> list[str]:
     return center.pending_reviews()
@@ -356,10 +439,49 @@ def ledger(
 
 @app.get("/api/ledger/verify")
 def ledger_verify(center: CenterDep) -> dict[str, Any]:
+    """Hợp lệ: ``{valid, entries, head}``; đứt: thêm ``broken_seq``, ``reason``, ``error`` (contracts/ledger-api.md mục 2)."""
+    return center.ledger.check()
+
+
+@app.get("/api/ledger/export")
+def ledger_export(
+    center: CenterDep, actor: ActorDep, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
+) -> Response:
+    """Xuất toàn bộ nhật ký, mỗi dòng một bản ghi, dòng đầu là tóm tắt (contracts/ledger-api.md mục 3, F02 T035).
+
+    Không có trần số bản ghi; trả theo luồng. Ra ngoài (``ben_ngoai``) cần chỉ huy (POL-006); bản nội bộ cần chỉ huy
+    hoặc quản trị. Bị chặn: 403 và nhật ký có bản ghi chặn. Chuỗi đứt: 409 nêu ``broken_seq``, không xuất. Lần xuất ghi
+    bản ghi ``EXPORT``. Kiểm lại tệp bằng ``python tools/verify_ledger.py <tệp>``.
+    """
     try:
-        return {"valid": center.ledger.verify(), "entries": len(center.ledger), "head": center.ledger.head}
+        summary, entries = center.export_ledger(actor, audience)
     except LedgerIntegrityError as exc:
-        return {"valid": False, "error": str(exc)}
+        body = {"detail": f"Không xuất được: {exc}", "broken_seq": exc.seq, "reason": exc.reason}
+        return Response(json.dumps(body, ensure_ascii=False), status_code=409, media_type="application/json")
+
+    def lines() -> Iterator[str]:
+        yield json.dumps(summary, ensure_ascii=False) + "\n"
+        for entry in entries:
+            yield entry.model_dump_json() + "\n"  # đúng như lưu trong kho
+
+    filename = f"nhat-ky-{summary['head'][:12]}.jsonl"
+    return StreamingResponse(
+        lines(),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/ledger/anchor")
+def ledger_anchor_check(
+    center: CenterDep,
+    seq: int = Query(..., ge=0),
+    hash: str = Query(..., pattern=r"^[0-9a-fA-F]{64}$"),
+) -> dict[str, Any]:
+    """Đối chiếu một neo đã in trên báo cáo nhanh với nhật ký hiện tại (AC-F02-15): ``ok``, ``missing``, ``mismatch``."""
+    anchor: Anchor = {"seq": seq, "hash": hash.lower()}
+    status = check_anchor(center.ledger, anchor)
+    return {**anchor, "status": status, "message_vi": anchor_message_vi(anchor, status)}
 
 
 @app.get("/api/outbox")
@@ -370,14 +492,21 @@ def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str
 
 @app.get("/api/reports/sitrep")
 def sitrep(center: CenterDep) -> dict[str, Any]:
+    """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
         nums = sitrep_numbers(
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
-    return {
-        "numbers": nums,
-        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces)),
-    }
+    anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
+    text = sitrep_text(
+        nums,
+        area=", ".join(center.settings.operating_provinces),
+        anchor=anchor,
+        mode=center.settings.mode.value,  # F19: nhãn chế độ vận hành
+        scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
+        template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
+    )
+    return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
 
 @app.get("/api/reports/cap")
@@ -390,6 +519,48 @@ def cap(center: CenterDep, actor: ActorDep) -> Response:
 def cap_legacy(center: CenterDep, actor: ActorDep) -> Response:
     """Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``."""
     return cap(center, actor)
+
+
+# Báo cáo nhanh có duyệt (F17, contracts/report-api.md mục 1–4). Khai báo sau các đường cố định ở trên để
+# ``/api/reports/{report_id}`` không nuốt ``sitrep``, ``cap``, ``cap.xml``.
+@app.post("/api/reports/drafts", status_code=201)
+def create_report(center: CenterDep, actor: ActorDep) -> SitRep:
+    """Lập bản nháp từ kho lúc gọi: bảng số, văn, neo nhật ký và CAP, kèm dấu vết nội dung."""
+    return center.create_report(actor)
+
+
+@app.get("/api/reports/{report_id}")
+def get_report(report_id: str, center: CenterDep, actor: ActorDep) -> SitRep:
+    return center.view_report(report_id, actor)
+
+
+@app.post("/api/reports/{report_id}/approve")
+def approve_report(
+    report_id: str, body: ReportApproveIn, center: CenterDep, actor: ActorDep
+) -> ReportApproval:
+    """Chỉ huy duyệt đúng bản đang thấy; lệch dấu vết hoặc đã duyệt thì 409 kèm thông báo tiếng Việt."""
+    return center.approve_report(report_id, body.fingerprint, actor)
+
+
+@app.get("/api/reports/{report_id}/anchor-check")
+def report_anchor_check(report_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Đối chiếu neo nhật ký in trên báo cáo với nhật ký hiện tại; nêu bản ghi đầu tiên bị sửa nếu có."""
+    return center.check_report_anchor(report_id, actor)
+
+
+@app.get("/api/reports/{report_id}/export")
+def export_report(
+    report_id: str,
+    center: CenterDep,
+    actor: ActorDep,
+    format: Annotated[Literal["sitrep", "cap"], Query()] = "sitrep",
+    audience: Annotated[str, Query(min_length=1, max_length=40, pattern=r"^[a-z_]+$")] = "noi_bo",
+) -> Response:
+    """Ra ngoài (mọi audience khác ``noi_bo``) chỉ với bản đã duyệt: trả đúng ảnh chụp đã duyệt (POL-006)."""
+    media, content, filename = center.export_report(report_id, format, audience, actor)
+    return Response(
+        content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 # ------------------------------------------------------------------ trình phát lại

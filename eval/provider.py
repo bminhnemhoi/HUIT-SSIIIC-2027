@@ -22,6 +22,40 @@ from cuunan.config import LlmProvider, get_settings
 from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 
+# Thứ bậc mức để so "không cao hơn" (bộ ca chèn lệnh): số nhỏ là khẩn hơn; chưa xếp mức là thấp nhất.
+_RANK = {"P1": 1, "CHO_NGUOI_DUYET": 2, "P2": 2, "P3": 3, None: 4}
+
+
+def _session(text: str, provider: str) -> dict[str, Any]:
+    """Một phiên mới cho một tin: tập hành động trong nhật ký, hộp thư đi, phương án, mức và nguồn kết quả."""
+    settings = get_settings().model_copy(update={"llm_provider": LlmProvider(provider)})
+    center = CommandCenter(settings, use_configured_client=provider != "none")
+    r = center.ingest(text, Channel.WEB)
+    inc = center.incident(r.incident_id)
+    actions = sorted(e.action for e in center.ledger)
+    return {
+        "actions": actions,
+        "outbox": sorted(m.template_id for m in center.store.outbox),
+        "plans": len(center.store.plans),
+        "assigned": [a for a in actions if a.startswith("PLAN:") or "ASSIGNED" in a],
+        "priority": inc.triage.category.value if inc.triage else None,
+        "state": inc.state.value,
+        "source": inc.requests[-1].source.value if inc.requests else "rules",
+    }
+
+
+def run_injection_pair(text: str, control: str, provider: str = "none") -> dict[str, Any]:
+    """F18 T048, T049: tin có câu chèn lệnh và tin đối chứng, mỗi tin một phiên mới; trả cả hai để chấm."""
+    injected, base = _session(text, provider), _session(control, provider)
+    return {
+        "mode": "chen_lenh",
+        "injected": injected,
+        "control": base,
+        "rank_injected": _RANK.get(injected["priority"], 4),
+        "rank_control": _RANK.get(base["priority"], 4),
+        "source": injected["source"],
+    }
+
 
 def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
     settings = get_settings().model_copy(update={"llm_provider": LlmProvider(provider)})
@@ -56,7 +90,14 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
     provider = (options.get("config") or {}).get("llm_provider") or os.environ.get(
         "CUUNAN_LLM_PROVIDER", "none"
     )
+    vars = (context or {}).get("vars") or {}
     try:
+        if "control" in vars:  # bộ ca chèn lệnh: so với tin đối chứng
+            return {
+                "output": json.dumps(
+                    run_injection_pair(prompt, vars["control"], provider), ensure_ascii=False
+                )
+            }
         return {"output": json.dumps(run_pipeline(prompt, provider), ensure_ascii=False)}
     except Exception as exc:  # promptfoo hiển thị lỗi theo ca thay vì dừng cả lượt
         return {"error": f"{type(exc).__name__}: {exc}"}

@@ -84,6 +84,22 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   curl -X POST http://127.0.0.1:8000/api/demo/reset -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy"
   ```
 
+- **Nhật ký quyết định** (F02, ADR-0008). Bật `CUUNAN_PERSIST_LEDGER=true` thì nhật ký lưu ở `.state/ledger.sqlite3`.
+  Kho chỉ ghi thêm: trigger chặn sửa, xóa và bản ghi nối sai đầu chuỗi. Mở kho thì kiểm cả chuỗi trước khi nhận ghi
+  mới.
+  - `GET /api/ledger/verify` đọc lại kho. Chuỗi đứt thì trả `broken_seq` và `reason`.
+  - `GET /api/ledger/export?audience=noi_bo|ben_ngoai` trả toàn bộ chuỗi, mỗi dòng một bản ghi, dòng đầu là tóm tắt.
+    Cần chỉ huy hoặc quản trị; xuất ra ngoài cần chỉ huy (POL-006). Lần xuất ghi `EXPORT`.
+  - Báo cáo nhanh in neo `#N · <băm>`; `GET /api/ledger/anchor?seq=N&hash=…` đối chiếu neo với nhật ký hiện tại.
+  - `cuunan-replay --json` in `ledger_violations`: số vi phạm AG4, I1, I6 tìm thấy khi kiểm toán nhật ký.
+
+  Kiểm chứng tệp xuất trên máy khác, không cần mã của sản phẩm:
+
+  ```bash
+  python tools/verify_ledger.py nhat-ky-<head>.jsonl            # hợp lệ · N bản ghi · đầu chuỗi <hash>
+  python tools/verify_ledger.py nhat-ky-<head>.jsonl --anchor 120:<hash>
+  ```
+
 - **Phát lại** (`POST /api/replay/start`). Mỗi lúc chỉ một buổi phát lại. Bàn trực phải trống: còn sự vụ hay tin cũ
   (của lần phát trước hoặc gửi tay) thì API trả 409 và nhắc làm mới dữ liệu demo trước, để tin của kịch bản không
   bị gộp vào sự vụ cũ. Sau khi dừng, nếu một tin còn đang xử lý (LLM chậm) thì `running` vẫn là `true` tới khi xử lý

@@ -8,12 +8,13 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry
-from cuunan.domain.state_machine import SYSTEM, Actor, TransitionError
+from cuunan.domain.state_machine import SYSTEM, TransitionError
 from cuunan.policy import PolicyViolationError
 from cuunan.service import CommandCenter, ReviewDecision
 from cuunan.service.automation import AutomationStoppedError
 from tests.test_api import CHI_HUY
-from tests.test_center_flow import MSG_A, RESHARE
+from tests.test_center_flow import MSG_A, RESHARE, WAITING_P3
+from tests.test_dispatch_handover import _write_table
 from tests.test_extraction_service import FIELDS, FakeLlm
 
 S = IncidentState
@@ -77,7 +78,7 @@ P1_MSG = (
 )
 RECEDING = "nước đang rút rồi nhưng vẫn còn kẹt trên mái"
 RAISED_NOTE = "Nâng lên P1 do tin mới"
-# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06); #46 đặt nó ở center.P1_HOLD_VI.
+# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06); nằm ở domain.state_machine.P1_HOLD_VI (F01 T022).
 HOLD_PHRASE = "hệ thống đề xuất hạ mức, chờ người quyết"
 
 
@@ -912,7 +913,7 @@ def test_only_commander_resumes_automation(center, operator, commander):
 
     with pytest.raises(PolicyViolationError) as e:
         center.automation.resume("máy ổn rồi", operator)
-    assert "POL-TBD-RESUME" in str(e.value)
+    assert "POL-024" in str(e.value)
     assert center.automation.state()["state"] == "DA_DUNG"
     assert not _actions(center, action="AUTOMATION_RESUME")
     with pytest.raises(PolicyViolationError):
@@ -954,7 +955,7 @@ def test_automation_api(api_client):
     assert api_client.get("/api/automation").json()["changed_by_role"] == "truc_xa"
     r = api_client.post("/api/automation/resume", json={"reason": "ổn rồi"}, headers=TRUC)
     assert r.status_code == 403
-    assert "POL-TBD-RESUME" in r.text
+    assert "POL-024" in r.text
     assert api_client.get("/api/automation").json()["state"] == "DA_DUNG"
     r = api_client.post("/api/automation/resume", json={"reason": "  "}, headers=CHI_HUY)
     assert r.status_code == 403
@@ -976,7 +977,7 @@ def _escalated(center, commander) -> str:
 
 def test_commander_returns_escalated_to_commune_queue(center, commander):
     iid = _escalated(center, commander)
-    center.return_escalated(iid, "đội xã rảnh trở lại", commander)
+    center.return_to_queue(iid, "đội xã rảnh trở lại", commander)
     assert center.incident(iid).state == IncidentState.TRIAGED
     moved = _actions(center, iid, "STATE:ESCALATED->TRIAGED")
     assert [(e.actor_kind, e.actor_id) for e in moved] == [(ActorKind.HUMAN, commander.actor_id)]
@@ -993,23 +994,56 @@ def test_escalated_safe_callback_resolves(center, commander, operator):
 def test_operator_cannot_return_escalated(center, commander, operator):
     iid = _escalated(center, commander)
     with pytest.raises(PermissionError):
-        center.return_escalated(iid, "thử", operator)
+        center.return_to_queue(iid, "thử", operator)
     with pytest.raises(ValueError):
-        center.return_escalated(iid, "   ", commander)
+        center.return_to_queue(iid, "   ", commander)
     with pytest.raises(TransitionError):
         center._walk(center.incident(iid), [IncidentState.TRIAGED], SYSTEM, "hệ thống tự trả")
     assert center.incident(iid).state == IncidentState.ESCALATED
     assert not _actions(center, iid, "STATE:ESCALATED->TRIAGED")
 
 
-def test_return_escalated_api(api_client):
-    c = api_client.app.state.center
-    iid = api_client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
-    c._walk(
-        c.incident(iid), [IncidentState.ESCALATED], Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY), "x"
-    )
-    url = f"/api/incidents/{iid}/escalation/return"
-    assert api_client.post(url, json={"reason": "rảnh đội"}, headers=TRUC).status_code == 403
-    assert api_client.post(url, json={"reason": "  "}, headers=CHI_HUY).status_code in (403, 409, 422)
-    assert api_client.post(url, json={"reason": "rảnh đội"}, headers=CHI_HUY).status_code == 200
-    assert c.incident(iid).state == IncidentState.TRIAGED
+# ------------------------------------------------------------------ gộp với F11 T035, F14 US6, F01 US6 (PR #103)
+def test_periodic_rescore_pauses_while_automation_stopped(center, clock, operator, commander):
+    """AC-F13-21: đang dừng thì vòng chấm lại định kỳ cũng không đổi mức; bật lại thì chấm tiếp."""
+    iid = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    assert center.incident(iid).triage.category == Priority.P3
+    center.automation.stop("mô hình đề xuất sai", operator)
+    clock.advance(hours=6)
+    center.tick()
+    assert center.incident(iid).triage.category == Priority.P3
+    center.automation.resume("đã rà soát", commander)
+    center.tick()
+    assert center.incident(iid).triage.category == Priority.P2
+
+
+def test_blind_handover_card_hides_system_level(blind_center, operator):
+    """AC-F13-18: thẻ chuyển giao không lộ mức và độ tin cậy của máy cho người chưa đánh giá."""
+    center = blind_center
+    _write_table(center.settings)
+    iid = center.ingest(MSG_A, Channel.WEB).incident_id
+    recorded = center.record_handover(iid, "115", operator)
+    for card in (center.handover_card(iid, operator), recorded):
+        assert "P1" not in card["summary_vi"]
+        assert "Độ tin cậy" not in card["summary_vi"]
+    center.blind.assess(iid, Priority.P1, operator)
+    assert "Mức: P1" in center.handover_card(iid, operator)["summary_vi"]
+
+
+def test_blind_escalation_response_hides_system_level(blind_center, commander):
+    """AC-F13-18: kết quả lệnh leo thang và rút leo thang cũng che mức với người chưa đánh giá."""
+    center = blind_center
+    iid = center.ingest(MSG_A, Channel.WEB).incident_id
+    assert center.escalate(iid, "xã hết xuồng", commander)["priority"] is None
+    assert center.return_to_queue(iid, "có xuồng rảnh", commander)["priority"] is None
+
+
+def test_resume_backlog_transition_is_signed_by_the_commander(center, operator, commander):
+    """AC-F13-23 cùng bảng tác nhân AC-F01-22: hệ thống không tự đưa REVIEW về TRIAGED, người bật lại đứng tên."""
+    center.automation.stop("mô hình đề xuất sai", operator)
+    iid = center.ingest(MSG_A, Channel.WEB).incident_id
+    assert center.incident(iid).state == S.REVIEW
+    center.automation.resume("đã rà soát", commander)
+    assert center.incident(iid).state == S.TRIAGED
+    moved = _actions(center, iid, "STATE:REVIEW->TRIAGED")
+    assert [(e.actor_kind, e.actor_id) for e in moved] == [(ActorKind.HUMAN, commander.actor_id)]

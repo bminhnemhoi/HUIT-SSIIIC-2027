@@ -1,0 +1,6 @@
+# Báo nhầm của gitleaks, ghi theo dấu vân tay (commit:tệp:luật:dòng), không tắt luật nào.
+# Job "quét bí mật" chạy trên toàn bộ lịch sử mọi nhánh, nên một báo nhầm trên nhánh bất kỳ làm đỏ mọi PR.
+# Mỗi dòng phải kèm lý do; chỉ thêm khi đã xem chuỗi bị bắt và chắc đó không phải bí mật.
+
+# Khóa chống gửi lặp tổng hợp trong kiểm thử F16 (chữ thường, gạch nối, một chữ số), không phải khóa API.
+ff0a00f813769ccd2ea0f74149c5b9f44466780b:backend/tests/test_reply_router.py:generic-api-key:133

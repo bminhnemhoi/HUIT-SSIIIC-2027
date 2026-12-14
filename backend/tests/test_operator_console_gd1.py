@@ -1,6 +1,6 @@
 """F12 — Bàn trực xã, phần máy chủ GĐ1 (tách khỏi test_operator_console.py khi gộp nhánh GĐ0) (``specs/012-operator-console``): chào phiên SSE và danh mục xã có tên cũ.
 
-Kiểm thử hàng rà soát hộ ở ``test_household_review.py``, chuyển giao ở ``test_handoff.py``.
+Kiểm thử hàng rà soát hộ ở ``test_household_review.py``; chuyển giao do F14 làm (``test_dispatch_handover.py``).
 """
 
 from __future__ import annotations

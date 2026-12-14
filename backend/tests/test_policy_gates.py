@@ -8,6 +8,7 @@ from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision
+from tests.report_data import signed_cap
 from tests.test_center_flow import MSG_A
 
 
@@ -32,18 +33,21 @@ def test_cap_export_by_anyone_but_the_commander_is_refused_and_logged(center, cl
     with pytest.raises(PolicyViolationError) as refused:
         center.export_cap(actor)
     assert str(refused.value) == "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"
-    last = list(center.ledger)[-1]
-    assert last.action == "POLICY:HOI_NGUOI"
-    assert last.payload["requested"] == "XUAT_BAO_CAO"
-    assert last.payload["by"] == "human:nguoi-thu"
-    assert last.at == clock.t
+    # Yêu cầu không bị bỏ: nó vào hàng chờ người chỉ huy (F18 T044), dòng POLICY_QUEUE:CHO ngay sau lần hỏi người.
+    asked, queued = list(center.ledger)[-2:]
+    assert asked.action == "POLICY:HOI_NGUOI"
+    assert asked.payload["requested"] == "XUAT_BAO_CAO"
+    assert asked.payload["by"] == "human:nguoi-thu"
+    assert asked.at == clock.t
+    assert queued.action == "POLICY_QUEUE:CHO"
+    assert queued.payload["action_id"] == refused.value.pending_action_id
     assert not [e for e in center.ledger if e.action == "REPORT:XUAT_CAP"]
 
 
 def test_cap_export_by_the_commander_is_logged_with_what_was_released(center, clock, commander):
     a = center.ingest(MSG_A, Channel.ZALO)
     clock.advance(minutes=5)
-    xml = center.export_cap(commander)
+    xml = signed_cap(center, commander)  # F17 T014: ra ngoài chỉ từ bản chỉ huy đã duyệt
     assert "<status>Exercise</status>" in xml
     last = list(center.ledger)[-1]
     assert last.action == "REPORT:XUAT_CAP"

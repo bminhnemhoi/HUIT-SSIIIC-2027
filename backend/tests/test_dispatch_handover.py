@@ -1,0 +1,193 @@
+"""F14 User Story 6 (GĐ1): thẻ chuyển giao cho đúng nơi tiếp nhận (AC-F14-20, FR-018; issue #13 mục 6.5).
+
+Hệ thống gợi ý nơi tiếp nhận theo bảng chuyển đúng nơi đã được Vai A duyệt (``data/reference/handover_targets.json``)
+và lập thẻ gồm vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy, kèm số gọi. Hệ thống KHÔNG tự gọi, không tự
+gửi: thẻ không sinh tin nào trong hộp thư đi và không có bản ghi nào cho tới khi cán bộ bấm "Đã chuyển". Lúc đó nhật
+ký ghi ``HANDOVER`` với nơi nhận, người chuyển, thời điểm; sự vụ vẫn được theo dõi (không đổi trạng thái).
+
+Bảng chưa được duyệt thì không dùng (research.md của F14, câu hỏi 4): thẻ bị từ chối với lời nhắn tiếng Việt.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
+from cuunan.auth.permissions import RoleDeniedError
+from cuunan.domain.enums import Channel, Hazard, IncidentState, SenderKind
+
+S = IncidentState
+PHONE = "0900000456"
+MEDICAL = f"Cứu với, vợ em đau bụng sanh, chảy máu nhiều, nhà ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập tới cửa. SĐT {PHONE}"
+FOOD = "Thôn Phú Thứ xã Tây Hòa cả xóm hết gạo, hết nước uống 2 ngày rồi, nhà em có 5 người"
+TABLE = {
+    "version": "handover-test-1",
+    "source": "issue #13 mục 6.5",
+    "approved_by": "chi-huy-a",
+    "approved_on": "2026-12-11",
+    "targets": [
+        {
+            "target": "115",
+            "name_vi": "Cấp cứu 115",
+            "call": "115",
+            "hazards": ["cap_cuu_y_te"],
+            "note_vi": "Khi cần xe cấp cứu hoặc chuyển viện; ca nhẹ báo trạm y tế xã.",
+        },
+        {
+            "target": "114",
+            "name_vi": "Cứu nạn, cứu hộ 114",
+            "call": "114",
+            "hazards": [],
+            "note_vi": "Cháy, sập nhà.",
+        },
+        {"target": "113", "name_vi": "Công an 113", "call": "113", "hazards": [], "note_vi": "An ninh."},
+        {
+            "target": "UBND_XA",
+            "name_vi": "UBND xã (Mặt trận, Chữ thập đỏ)",
+            "call": "0900000900",
+            "hazards": ["thieu_nhu_yeu_pham"],
+            "note_vi": "Thiếu lương thực, nước; đối chiếu sổ hộ trước.",
+        },
+    ],
+}
+
+
+@pytest.fixture
+def client(settings, monkeypatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def _write_table(settings, table=TABLE):
+    path = settings.data_dir / "reference" / "handover_targets.json"
+    path.write_text(json.dumps(table, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def _ingest(center, text):
+    return center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+
+
+def test_handover_card_never_auto_calls(center, settings, operator):
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    inc = center.incident(iid)
+    assert Hazard.CAP_CUU_Y_TE in inc.hazards
+    outbox, ledger, state = len(center.store.outbox), len(center.ledger), inc.state
+
+    card = center.handover_card(iid, operator)
+
+    assert card["target"] == "115"
+    assert card["call"] == "115"
+    assert card["table_version"] == "handover-test-1"
+    assert card["handed_over_by"] is None
+    assert card["at"] is None
+    summary = card["summary_vi"]
+    for part in ("Hòa Thịnh", "P1", "cấp cứu y tế", "Độ tin cậy", "Bằng chứng"):
+        assert part in summary, part
+    assert PHONE not in json.dumps(card, ensure_ascii=False)  # không lộ số người báo
+    assert not re.search(r"0\d{9}", summary)
+    # không tự gọi, không tự gửi, không ghi gì: chỉ là gợi ý cho người
+    assert len(center.store.outbox) == outbox
+    assert len(center.ledger) == ledger
+    assert center.incident(iid).state == state
+
+
+def test_food_shortage_goes_to_the_commune(center, settings, operator):
+    _write_table(settings)
+    card = center.handover_card(_ingest(center, FOOD), operator)
+    assert card["target"] == "UBND_XA"
+    assert card["call"] == "0900000900"
+
+
+def test_no_matching_need_gives_no_suggestion_but_lists_the_approved_targets(center, settings, operator):
+    """Cháy, sập nhà, an ninh chưa có trong loại nguy hiểm trích xuất được: hệ thống không đoán, người tự chọn nơi."""
+    _write_table(settings)
+    iid = _ingest(center, "Nhà em ở thôn Phú Thứ xã Tây Hòa nước vào sân rồi, chưa sao nhưng lo quá")
+    card = center.handover_card(iid, operator)
+    assert card["target"] is None
+    assert [t["target"] for t in card["targets"]] == ["115", "114", "113", "UBND_XA"]
+
+
+def test_handover_is_logged_when_a_person_confirms(center, settings, clock, operator):
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    state = center.incident(iid).state
+    outbox = len(center.store.outbox)
+
+    card = center.record_handover(iid, "115", operator, note="đã gọi 115, xe xuất phát")
+
+    assert card["handed_over_by"] == operator.actor_id
+    assert card["at"] == clock.t.isoformat()
+    [entry] = [e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]
+    assert entry.actor_id == operator.actor_id
+    assert entry.at == clock.t
+    assert entry.payload["target"] == "115"
+    assert entry.payload["handed_over_by"] == operator.actor_id
+    assert entry.payload["table_version"] == "handover-test-1"
+    assert PHONE not in json.dumps(entry.payload, ensure_ascii=False)
+    assert center.incident(iid).state == state  # vẫn theo dõi tới khi đóng
+    assert len(center.store.outbox) == outbox  # hệ thống không tự gửi cho nơi nhận
+    assert center.ledger.verify()
+
+
+def test_handover_target_must_be_in_the_approved_table(center, settings, operator):
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    n = len(center.ledger)
+    with pytest.raises(ValueError, match="không có trong bảng chuyển đúng nơi"):
+        center.record_handover(iid, "112", operator)
+    assert len(center.ledger) == n
+
+
+def test_unapproved_table_is_not_used(center, settings, operator):
+    _write_table(settings, {**TABLE, "approved_by": None, "approved_on": None})
+    iid = _ingest(center, MEDICAL)
+    n = len(center.ledger)
+    with pytest.raises(ValueError, match="chưa được duyệt"):
+        center.handover_card(iid, operator)
+    with pytest.raises(ValueError, match="chưa được duyệt"):
+        center.record_handover(iid, "115", operator)
+    assert len(center.ledger) == n
+
+
+def test_missing_table_is_refused_in_vietnamese(center, operator):
+    iid = _ingest(center, MEDICAL)
+    with pytest.raises(ValueError, match="chưa có bảng chuyển đúng nơi"):
+        center.handover_card(iid, operator)
+
+
+def test_only_the_desk_hands_over(center, settings, team_lead, commander):
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    with pytest.raises(RoleDeniedError):
+        center.handover_card(iid, team_lead)
+    with pytest.raises(RoleDeniedError):
+        center.record_handover(iid, "115", team_lead)
+    assert not [e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]
+    assert center.record_handover(iid, "115", commander)["handed_over_by"] == commander.actor_id
+
+
+def test_handover_api(client, settings):
+    _write_table(settings)
+    r = client.post("/api/messages", json={"text": MEDICAL, "channel": "zalo", "sender_kind": "nan_nhan"})
+    iid = r.json()["incident_id"]
+    desk = {"X-Actor-Id": "truc-xa-01", "X-Actor-Role": "truc_xa"}
+    team = {"X-Actor-Id": "doi-1", "X-Actor-Role": "doi_truong"}
+
+    assert client.get(f"/api/incidents/{iid}/handover", headers=team).status_code == 403
+    card = client.get(f"/api/incidents/{iid}/handover", headers=desk)
+    assert card.status_code == 200
+    assert card.json()["target"] == "115"
+
+    bad = client.post(f"/api/incidents/{iid}/handover", headers=desk, json={"target": "112"})
+    assert bad.status_code == 409
+    done = client.post(f"/api/incidents/{iid}/handover", headers=desk, json={"target": "115", "note": ""})
+    assert done.status_code == 200
+    assert done.json()["handed_over_by"] == "truc-xa-01"

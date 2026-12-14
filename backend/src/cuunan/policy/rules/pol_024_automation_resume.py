@@ -1,7 +1,6 @@
-"""POL-TBD-RESUME — Bật lại tự động hóa chỉ do người chỉ huy, kèm lý do (F13 US6, AC-F13-23).
+"""POL-024 — Bật lại tự động hóa chỉ do người chỉ huy, kèm lý do (F13 US6, AC-F13-23).
 
-Mã luật TẠM: F18 chưa cấp số POL cho luật này (``docs/POLICY.md``, sổ đăng ký). Khi F18 cấp mã thì đổi ``RULE_ID``,
-tên tệp và dòng trong sổ cùng lúc. Bên gọi đặt lý do vào ``payload["reason"]``.
+Bên gọi đặt lý do vào ``payload["reason"]``.
 Dừng tự động hóa là hướng an toàn nên KHÔNG qua luật này: vai được dừng nằm ở ``auth.permissions`` (``automation.stop``).
 """
 
@@ -9,7 +8,7 @@ from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 from cuunan.nlp.normalize import strip_invisible
 
-RULE_ID = "POL-TBD-RESUME"
+RULE_ID = "POL-024"
 NOT_ALLOWED_VI = "Chỉ người chỉ huy được bật lại tự động hóa"
 
 

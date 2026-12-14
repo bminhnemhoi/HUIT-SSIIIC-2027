@@ -134,7 +134,7 @@ def test_drop_scanner_reports_a_system_downgrade_and_accepts_a_logged_human_one(
     def override(iid: str, to: str, **payload: object) -> None:
         ledger.append(
             actor_kind=ActorKind.HUMAN, actor_id="op-1", action="PRIORITY_OVERRIDE", incident_id=iid,
-            payload={"from": "P1", "to": to, **payload},
+            payload={"from": "P1", "to": to, **payload}, approver_id="op-1", inputs_hash="0" * 64,
         )  # fmt: skip
 
     triage_line("sys", "P1")

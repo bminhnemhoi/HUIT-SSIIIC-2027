@@ -149,8 +149,9 @@ def test_same_contact_ignores_closed_incident():
     from cuunan.domain.enums import IncidentState
 
     d = _dedup()
-    closed = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d)
-    closed.state = IncidentState.RESOLVED
+    closed = _incident("a", "Nhà bà H. ở thôn Mỹ Xuân nước lên", d).model_copy(
+        update={"state": IncidentState.RESOLVED}
+    )
     decision = d.decide(_req("b", contact=SAME), "nuoc len toi mai roi", [closed])
     assert decision.kind == MatchKind.MOI
 

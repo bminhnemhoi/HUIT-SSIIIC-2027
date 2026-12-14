@@ -197,6 +197,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/policy/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Policy Pending
+         * @description Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết.
+         */
+        get: operations["policy_pending_api_policy_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy/pending/{action_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Policy Decide
+         * @description Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404.
+         */
+        post: operations["policy_decide_api_policy_pending__action_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy/pending/{action_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Policy Pending Result
+         * @description Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt.
+         */
+        get: operations["policy_pending_result_api_policy_pending__action_id__result_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escalate
+         * @description Người chỉ huy đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED). Vai khác: 403; sai trạng thái: 409.
+         */
+        post: operations["escalate_api_incidents__incident_id__escalate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/return-to-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return To Queue
+         * @description Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED).
+         */
+        post: operations["return_to_queue_api_incidents__incident_id__return_to_queue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Escalated
+         * @description Người xác nhận người dân đã an toàn, đóng sự vụ đã leo thang (ESCALATED → RESOLVED).
+         */
+        post: operations["resolve_escalated_api_incidents__incident_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reviews": {
         parameters: {
             query?: never;
@@ -323,8 +443,55 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ledger Verify */
+        /**
+         * Ledger Verify
+         * @description Hợp lệ: ``{valid, entries, head}``; đứt: thêm ``broken_seq``, ``reason``, ``error`` (contracts/ledger-api.md mục 2).
+         */
         get: operations["ledger_verify_api_ledger_verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ledger Export
+         * @description Xuất toàn bộ nhật ký, mỗi dòng một bản ghi, dòng đầu là tóm tắt (contracts/ledger-api.md mục 3, F02 T035).
+         *
+         *     Không có trần số bản ghi; trả theo luồng. Ra ngoài (``ben_ngoai``) cần chỉ huy (POL-006); bản nội bộ cần chỉ huy
+         *     hoặc quản trị. Bị chặn: 403 và nhật ký có bản ghi chặn. Chuỗi đứt: 409 nêu ``broken_seq``, không xuất. Lần xuất ghi
+         *     bản ghi ``EXPORT``. Kiểm lại tệp bằng ``python tools/verify_ledger.py <tệp>``.
+         */
+        get: operations["ledger_export_api_ledger_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/anchor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ledger Anchor Check
+         * @description Đối chiếu một neo đã in trên báo cáo nhanh với nhật ký hiện tại (AC-F02-15): ``ok``, ``missing``, ``mismatch``.
+         */
+        get: operations["ledger_anchor_check_api_ledger_anchor_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -357,8 +524,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sitrep */
+        /**
+         * Sitrep
+         * @description Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts.
+         */
         get: operations["sitrep_api_reports_sitrep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/cap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cap
+         * @description CAP 1.2 gửi ra ngoài (hợp đồng C3): chỉ người chỉ huy, qua POL-006, có ghi nhật ký; người khác nhận 403.
+         */
+        get: operations["cap_api_reports_cap_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -374,8 +564,109 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cap */
-        get: operations["cap_api_reports_cap_xml_get"];
+        /**
+         * Cap Legacy
+         * @deprecated
+         * @description Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``.
+         */
+        get: operations["cap_legacy_api_reports_cap_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Report
+         * @description Lập bản nháp từ kho lúc gọi: bảng số, văn, neo nhật ký và CAP, kèm dấu vết nội dung.
+         */
+        post: operations["create_report_api_reports_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Report
+         * @description Chỉ huy duyệt đúng bản đang thấy; lệch dấu vết hoặc đã duyệt thì 409 kèm thông báo tiếng Việt.
+         */
+        post: operations["approve_report_api_reports__report_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/anchor-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Anchor Check
+         * @description Đối chiếu neo nhật ký in trên báo cáo với nhật ký hiện tại; nêu bản ghi đầu tiên bị sửa nếu có.
+         */
+        get: operations["report_anchor_check_api_reports__report_id__anchor_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report
+         * @description Ra ngoài (mọi audience khác ``noi_bo``) chỉ với bản đã duyệt: trả đúng ảnh chụp đã duyệt (POL-006).
+         */
+        get: operations["export_report_api_reports__report_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -410,7 +701,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replay Start */
+        /**
+         * Replay Start
+         * @description Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
+         *     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký.
+         */
         post: operations["replay_start_api_replay_start_post"];
         delete?: never;
         options?: never;
@@ -427,8 +722,34 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replay Stop */
+        /**
+         * Replay Stop
+         * @description Ai cũng dừng được, kể cả khi thiếu header (hướng an toàn); đang chạy thì ghi ``REPLAY:DUNG`` vào nhật ký.
+         */
         post: operations["replay_stop_api_replay_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Reset
+         * @description Làm mới dữ liệu demo (hợp đồng C4): chỉ người chỉ huy hoặc quản trị, qua POL-011 (403 với người khác).
+         *
+         *     Trả 409 khi đang phát lại. Nhật ký cũ được cất nguyên vẹn vào ``ledger-archive/`` sau dòng ``DEMO_RESET``; chuỗi
+         *     mới ghi băm cuối của nó. Luồng SSE đang mở nhận ``stream.reset``; ``boot_id`` trả về là thế hệ dữ liệu mới.
+         */
+        post: operations["demo_reset_api_demo_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,7 +763,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Events */
+        /**
+         * Events
+         * @description Luồng sự kiện SSE, tự phục hồi (hợp đồng C1).
+         *
+         *     Mỗi lần nối, sự kiện đầu tiên là ``stream.hello`` (không có id) với ``{"boot_id", "last_seq"}``. Khi ``since``
+         *     không thuộc thế hệ dữ liệu hiện tại (backend đã khởi động lại, dữ liệu demo đã làm mới, sự kiện đã rơi khỏi bộ
+         *     đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
+         *     ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
+         *     liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+         */
         get: operations["events_api_events_get"];
         put?: never;
         post?: never;
@@ -456,6 +786,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CAPAlert
+         * @description Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5).
+         */
+        CAPAlert: {
+            /** Identifier */
+            identifier: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Sent
+             * Format: date-time
+             */
+            sent: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Actual" | "Exercise" | "Test";
+            /**
+             * Msg Type
+             * @enum {string}
+             */
+            msg_type: "Alert" | "Update";
+            /** References */
+            references?: string[];
+            /** Area Count */
+            area_count: number;
+            /** Xml */
+            xml: string;
+        };
         /** CallbackIn */
         CallbackIn: {
             result: components["schemas"]["CallbackResult"];
@@ -479,6 +840,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LedgerAnchorRef
+         * @description Neo của F02 in trên báo cáo: số thứ tự và băm của bản ghi cuối lúc lập.
+         */
+        LedgerAnchorRef: {
+            /** Seq */
+            seq: number;
+            /** Hash */
+            hash: string;
         };
         /** LocationIn */
         LocationIn: {
@@ -523,6 +894,19 @@ export interface components {
             /** Merged */
             merged: boolean;
         };
+        /**
+         * PendingDecisionIn
+         * @description Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3).
+         */
+        PendingDecisionIn: {
+            /** Approve */
+            approve: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** PlanDecision */
         PlanDecision: {
             /** Approve */
@@ -544,6 +928,14 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * ReasonIn
+         * @description Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc.
+         */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
+        };
         /** ReplayIn */
         ReplayIn: {
             /** Scenario */
@@ -555,6 +947,33 @@ export interface components {
             speed: number;
             /** Limit */
             limit?: number | null;
+        };
+        /**
+         * ReportApproval
+         * @description Lần người chỉ huy duyệt đúng một bản báo cáo, xác định bằng dấu vết nội dung (data-model mục 3).
+         */
+        ReportApproval: {
+            /** Approval Id */
+            approval_id: string;
+            /** Report Id */
+            report_id: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Approver Id */
+            approver_id: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+        };
+        /**
+         * ReportApproveIn
+         * @description Duyệt một bản báo cáo (F17 contracts/report-api.md mục 3): dấu vết nội dung người duyệt đang thấy.
+         */
+        ReportApproveIn: {
+            /** Fingerprint */
+            fingerprint: string;
         };
         /** ReviewDecision */
         ReviewDecision: {
@@ -572,6 +991,104 @@ export interface components {
          * @enum {string}
          */
         SenderKind: "nan_nhan" | "nguoi_than" | "tinh_nguyen" | "khong_ro";
+        /**
+         * SitRep
+         * @description Một bản báo cáo nhanh (data-model mục 2). Không sửa được sau khi tạo; số liệu mới thì tạo nháp mới.
+         */
+        SitRep: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            numbers: components["schemas"]["SitRepNumbers"];
+            /** Text Vi */
+            text_vi: string;
+            /**
+             * Text Source
+             * @enum {string}
+             */
+            text_source: "mau" | "mo_hinh";
+            /** Template Id */
+            template_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ONLINE" | "DEGRADED" | "OFFLINE";
+            /** Scenario Source */
+            scenario_source?: string | null;
+            ledger_anchor?: components["schemas"]["LedgerAnchorRef"] | null;
+            /** Anchor Taken At */
+            anchor_taken_at?: string | null;
+            cap: components["schemas"]["CAPAlert"];
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Status
+             * @default nhap
+             * @enum {string}
+             */
+            status: "nhap" | "da_duyet";
+            approval?: components["schemas"]["ReportApproval"] | null;
+        };
+        /**
+         * SitRepNumbers
+         * @description Bảng số của báo cáo nhanh (data-model mục 1): đúng các khóa mà ``sitrep_numbers`` trả, đếm từ kho.
+         */
+        SitRepNumbers: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Incidents Total */
+            incidents_total: number;
+            /** Incidents Open */
+            incidents_open: number;
+            /** Resolved */
+            resolved: number;
+            /** Rejected */
+            rejected: number;
+            /** Reports Total */
+            reports_total: number;
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /** By State */
+            by_state: {
+                [key: string]: number;
+            };
+            /** By Commune */
+            by_commune: {
+                [key: string]: number;
+            };
+            /** People Waiting Known */
+            people_waiting_known: number;
+            /** Vulnerable */
+            vulnerable: {
+                [key: string]: number;
+            };
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Escalated */
+            p1_escalated: number;
+            /** Oldest P1 Wait Min */
+            oldest_p1_wait_min: number;
+            /** Need Location */
+            need_location: number;
+            /** Escalated */
+            escalated: number;
+            /** Teams Total */
+            teams_total: number;
+            /** Teams Busy */
+            teams_busy: number;
+        };
         /** TeamUpdateIn */
         TeamUpdateIn: {
             /** Incident Id */
@@ -966,6 +1483,234 @@ export interface operations {
             };
         };
     };
+    policy_pending_api_policy_pending_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_decide_api_policy_pending__action_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PendingDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_pending_result_api_policy_pending__action_id__result_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escalate_api_incidents__incident_id__escalate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_to_queue_api_incidents__incident_id__return_to_queue_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_escalated_api_incidents__incident_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reviews_api_reviews_get: {
         parameters: {
             query?: never;
@@ -1011,7 +1756,10 @@ export interface operations {
     propose_api_dispatch_propose_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1026,6 +1774,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1188,6 +1945,74 @@ export interface operations {
             };
         };
     };
+    ledger_export_api_ledger_export_get: {
+        parameters: {
+            query?: {
+                audience?: "noi_bo" | "ben_ngoai";
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ledger_anchor_check_api_ledger_anchor_get: {
+        parameters: {
+            query: {
+                seq: number;
+                hash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     outbox_api_outbox_get: {
         parameters: {
             query?: {
@@ -1243,10 +2068,13 @@ export interface operations {
             };
         };
     };
-    cap_api_reports_cap_xml_get: {
+    cap_api_reports_cap_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1259,6 +2087,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cap_legacy_api_reports_cap_xml_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_api_reports_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitRep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitRep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_report_api_reports__report_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportApproval"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_anchor_check_api_reports__report_id__anchor_check_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_api_reports__report_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "sitrep" | "cap";
+                audience?: string;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1288,7 +2334,10 @@ export interface operations {
     replay_start_api_replay_start_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1323,7 +2372,10 @@ export interface operations {
     replay_stop_api_replay_stop_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1340,12 +2392,56 @@ export interface operations {
                     };
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_reset_api_demo_reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     events_api_events_get: {
         parameters: {
             query?: {
                 since?: number;
+                boot_id?: string | null;
             };
             header?: never;
             path?: never;

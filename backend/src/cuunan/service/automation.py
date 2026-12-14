@@ -6,7 +6,7 @@ Phạm vi đã chốt (giả định mặc định của spec, chủ spec đồn
     đưa sự vụ vào hàng chờ duyệt (hàng đợi thủ công); sự vụ đã có mức giữ nguyên mức, tin mới gộp vào không xếp lại;
 (c) đề xuất điều động bị bỏ qua (``AutomationStoppedError``, API trả 409); phương án đang chờ duyệt không bị hủy.
 Tiếp nhận, che dữ liệu cá nhân và mẫu tin ``TIEP_NHAN`` vẫn chạy: không tin nào bị bỏ.
-Dừng do ``truc_xa`` hoặc ``chi_huy`` (``auth.permissions``); bật lại chỉ ``chi_huy`` qua luật ``POL-TBD-RESUME``.
+Dừng do ``truc_xa`` hoặc ``chi_huy`` (``auth.permissions``); bật lại chỉ ``chi_huy`` qua luật ``POL-024``.
 Công tắc nằm trong bộ nhớ của ``CommandCenter`` và giữ nguyên khi làm mới dữ liệu demo (an toàn: không tự bật lại).
 """
 
@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority
 from cuunan.domain.models import ProposedAction, TriageDecision
-from cuunan.domain.state_machine import SYSTEM, Actor
+from cuunan.domain.state_machine import Actor
 from cuunan.nlp.normalize import strip_invisible
 from cuunan.triage import ILLUSTRATIVE_ZONE_RULE
 
@@ -132,7 +132,7 @@ class AutomationControl:
                 payload={"reason": reason, "role": self._switch.role},
                 at=now,
             )
-            self._retriage_backlog()
+            self._retriage_backlog(actor)
             self._announce(now)
             return self.state()
 
@@ -160,8 +160,11 @@ class AutomationControl:
         )
 
     # ------------------------------------------------------------------ bật lại
-    def _retriage_backlog(self) -> None:
-        """Xếp lại các ca chờ vì dừng. Mức do người đặt (``decided_by`` là người) không mang dấu dừng nên không bị đụng."""
+    def _retriage_backlog(self, actor: Actor) -> None:
+        """Xếp lại các ca chờ vì dừng. Mức do người đặt (``decided_by`` là người) không mang dấu dừng nên không bị đụng.
+
+        Đưa ca về hàng chờ điều động (``REVIEW → TRIAGED``) ghi tên người chỉ huy đã bật lại: bảng tác nhân của F01
+        (AC-F01-22) không cho hệ thống tự làm bước này. Ca máy còn bất định thì ở lại REVIEW chờ người duyệt."""
         c = self._c
         waiting = [i for i in c.store.incidents.values() if is_stop_decision(i.triage)]
         for inc in waiting:
@@ -171,7 +174,7 @@ class AutomationControl:
                 c._walk(
                     inc,
                     [IncidentState.TRIAGED],
-                    SYSTEM,
+                    actor,
                     "tự động hóa bật lại: xếp mức " + inc.triage.category.value,
                 )
                 c._emit(inc)

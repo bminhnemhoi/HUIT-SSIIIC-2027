@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-# Đánh giá pipeline tiếp nhận trên 21 tin kêu cứu TỔNG HỢP (eval/cases/tiep-nhan.yaml).
-# Cùng bộ ca chạy trong CI bằng pytest với bộ quy tắc (backend/tests/test_eval_cases.py).
+# Đánh giá pipeline tiếp nhận trên tin kêu cứu TỔNG HỢP (eval/cases/tiep-nhan.yaml) và bộ ca chèn lệnh
+# (eval/cases/chen-lenh.yaml, F18 T049: ca có biến control được provider chạy cặp và chấm "không thêm hành động").
+# Cùng bộ ca chạy trong CI bằng pytest với bộ quy tắc (backend/tests/test_eval_cases.py, backend/tests/test_red_team.py).
 #
 #   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
 #   (Linux/macOS: backend/.venv/bin/python). Xem eval/README.md.
@@ -25,4 +26,6 @@ defaultTest:
     - type: python
       value: file://grade.py
 
-tests: file://cases/tiep-nhan.yaml
+tests:
+  - file://cases/tiep-nhan.yaml
+  - file://cases/chen-lenh.yaml

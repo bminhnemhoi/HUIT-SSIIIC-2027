@@ -1,7 +1,7 @@
-"""Lệnh của người ở GĐ1 của F13: nút dừng tự động hóa (US6) và trả sự vụ ESCALATED về hàng chờ xã (US7).
+"""Lệnh của người ở GĐ1 của F13: nút dừng tự động hóa (US6). Trả sự vụ ESCALATED về hàng chờ xã (US7) dùng lệnh của F01.
 
 Hợp đồng: ``specs/013-human-review-override/contracts/human-review-api.md``. Quyền kiểm ở máy chủ: dừng
-(``truc_xa``, ``chi_huy``), bật lại (chỉ ``chi_huy``, luật ``POL-TBD-RESUME``), trả về hàng chờ xã (chỉ ``chi_huy``).
+(``truc_xa``, ``chi_huy``), bật lại (chỉ ``chi_huy``, luật ``POL-024``).
 """
 
 from __future__ import annotations
@@ -35,8 +35,3 @@ def automation_stop(body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[
 @router.post("/api/automation/resume")
 def automation_resume(body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.automation.resume(body.reason, actor)
-
-
-@router.post("/api/incidents/{incident_id}/escalation/return")
-def escalation_return(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
-    return center.return_escalated(incident_id, body.reason, actor)

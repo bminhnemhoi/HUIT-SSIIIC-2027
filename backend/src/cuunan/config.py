@@ -43,7 +43,11 @@ class Settings(BaseSettings):
     mode: OperatingMode = OperatingMode.OFFLINE
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
-    persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
+    # Lưu nhật ký quyết định vào kho chỉ ghi thêm .state/ledger.sqlite3 (F02 T016); tệp .state/ledger.jsonl cũ được
+    # nhập một lần khi kho còn rỗng. Tắt: nhật ký chỉ trong bộ nhớ (vẫn cất vào ledger-archive/ khi làm mới demo).
+    persist_ledger: bool = False
+    # NORMAL: không mất giao dịch đã xác nhận khi tiến trình chết (AC-F02-06). FULL: bền cả khi mất điện, ghi chậm hơn.
+    ledger_sync: Literal["NORMAL", "FULL"] = "NORMAL"
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
     # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
     ledger_salt: SecretStr = SecretStr("")
@@ -99,6 +103,18 @@ class Settings(BaseSettings):
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
+    # F17 R5: người gửi và tiền tố mã bản CAP. Mặc định là tên của diễn tập, không phải địa chỉ mẫu example.com; vận
+    # hành thật (Actual) phải đặt tên của đơn vị gửi.
+    cap_sender: str = "ban-truc.dien-tap"
+    cap_identifier_prefix: str = "cuunan"
+    # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
+    # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
+    sitrep_template: Path | None = None
+    # F17 R7: cho mô hình viết lại câu chữ báo cáo nhanh (chỉ ONLINE, DEGRADED; số phải khớp bảng số, lệch là dùng mẫu)
+    sitrep_rewrite_enabled: bool = False
+    # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
+    # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
+    data_synthetic: bool = True
 
     # --- F13 đánh giá độc lập (GĐ1, AC-F13-18): bật thì ca "có thể là P1" không mang đề xuất của máy tới bàn trực
     # cho tới khi người đó chọn mức của mình. Tắt (mặc định) thì mọi đầu ra giữ nguyên.
@@ -126,6 +142,26 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _cap_identity(self) -> Settings:
+        """F17 R5: người gửi CAP không là tên miền mẫu; vận hành thật phải đặt người gửi của đơn vị."""
+        from cuunan.domain.models import CAP_TOKEN, is_placeholder_sender
+
+        if not CAP_TOKEN.match(self.cap_sender) or is_placeholder_sender(self.cap_sender):
+            raise ValueError(
+                f"CUUNAN_CAP_SENDER '{self.cap_sender}' là tên miền mẫu hoặc kiểm thử, hoặc có ký tự CAP cấm"
+            )
+        if not CAP_TOKEN.match(self.cap_identifier_prefix):
+            raise ValueError(
+                "CUUNAN_CAP_IDENTIFIER_PREFIX: identifier CAP không có khoảng trắng, dấu phẩy, '<', '&'"
+            )
+        if self.cap_status == "Actual" and self.cap_sender == type(self).model_fields["cap_sender"].default:
+            raise ValueError(
+                "CUUNAN_CAP_STATUS=Actual cần đặt cap_sender (CUUNAN_CAP_SENDER) của đơn vị gửi, "
+                "không để mặc định diễn tập"
             )
         return self
 
