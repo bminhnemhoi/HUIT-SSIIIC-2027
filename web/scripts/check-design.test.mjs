@@ -174,9 +174,44 @@ test("comments are ignored", () => {
 
   assert.deepEqual(scan(text, ["D-COLOR"]), []);
 
-  const urlHits = scan('const u = "https://example.com/#c4342c";', ["D-COLOR"]);
+  const urlHits = scan('const u = "https://example.com"; const c = "#c4342c";', ["D-COLOR"]);
   assert.equal(urlHits.length, 1);
   assert.equal(urlHits[0].match, "#c4342c");
+});
+
+test("double slash inside a string is not a comment", () => {
+  const hits = scan('const a = "x//y"; const c = "#ff0000";', ["D-COLOR"]);
+
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].match, "#ff0000");
+
+  // Dấu nháy đơn trong chữ JSX tự kết thúc ở cuối dòng, không nuốt các dòng sau.
+  const jsx = ["<p>Dân không sao'</p>", 'const d = "#abcdef";'].join("\n");
+  const jsxHits = scan(jsx, ["D-COLOR"]);
+
+  assert.equal(jsxHits.length, 1);
+  assert.deepEqual([jsxHits[0].line, jsxHits[0].match], [2, "#abcdef"]);
+});
+
+test("issue numbers and anchors are not colours", () => {
+  const text = [
+    "<p>PR #105</p>",
+    '<a href="#add">x</a>',
+    '<a href="/trang#abc">y</a>',
+    'const u = "https://a.vn/#abc";',
+  ].join("\n");
+
+  assert.deepEqual(scan(text, ["D-COLOR"]), []);
+
+  const colours = ['const a = "#fff";', 'const b = className="bg-[#1d1b17]";', 'const c = "1px solid #abcdef";'].join(
+    "\n",
+  );
+  const hits = scan(colours, ["D-COLOR"]);
+
+  assert.deepEqual(
+    hits.map((hit) => hit.match),
+    ["#fff", "#1d1b17", "#abcdef"],
+  );
 });
 
 test("allowlist entry needs a reason", () => {

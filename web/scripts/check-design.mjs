@@ -76,14 +76,35 @@ function eachMatch(re, line, visit) {
   }
 }
 
-// Thay nội dung chú thích bằng dấu cách, giữ nguyên số dòng và cột. `//` ngay sau `:` là địa chỉ web.
-function stripComments(text) {
+// Thay nội dung chú thích bằng dấu cách, giữ nguyên số dòng và cột. Trong `.ts`/`.tsx` chỉ coi `//` và `/*`
+// là chú thích khi nằm ngoài chuỗi `"…"`, `'…'`, `` `…` ``; `"` và `'` tự kết thúc ở cuối dòng. `//` ngay sau
+// `:` là địa chỉ web. Trong `.css` chỉ `/* */` là chú thích.
+function stripComments(text, lang) {
   const blank = (chunk) => chunk.replace(/[^\n]/g, " ");
   let out = "";
   let i = 0;
+  let quote = null;
   while (i < text.length) {
     const char = text[i];
     const next = text[i + 1];
+    if (quote !== null) {
+      if (char === "\\") {
+        out += char + (next ?? "");
+        i += 2;
+        continue;
+      }
+      if (char === quote) quote = null;
+      else if (char === "\n" && quote !== "`") quote = null;
+      out += char;
+      i += 1;
+      continue;
+    }
+    if (lang === "ts" && (char === '"' || char === "'" || char === "`")) {
+      quote = char;
+      out += char;
+      i += 1;
+      continue;
+    }
     if (char === "/" && next === "*") {
       const close = text.indexOf("*/", i + 2);
       const stop = close === -1 ? text.length : close + 2;
@@ -91,7 +112,7 @@ function stripComments(text) {
       i = stop;
       continue;
     }
-    if (char === "/" && next === "/" && !(i > 0 && text[i - 1] === ":")) {
+    if (lang === "ts" && char === "/" && next === "/" && !(i > 0 && text[i - 1] === ":")) {
       const close = text.indexOf("\n", i);
       const stop = close === -1 ? text.length : close;
       out += blank(text.slice(i, stop));
@@ -102,6 +123,61 @@ function stripComments(text) {
     i += 1;
   }
   return out;
+}
+
+// Vị trí các chuỗi trong nguồn đã xóa chú thích; `href` đánh dấu chuỗi là giá trị của `href=`.
+function findStrings(text) {
+  const ranges = [];
+  let quote = null;
+  let start = -1;
+  let href = false;
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    if (quote !== null) {
+      if (char === "\\") {
+        i += 2;
+        continue;
+      }
+      if (char === quote || (char === "\n" && quote !== "`")) {
+        ranges.push({ start, end: i, href });
+        quote = null;
+      }
+      i += 1;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+      start = i;
+      href = /\bhref\s*=\s*\{?\s*$/.test(text.slice(Math.max(0, i - 24), i));
+    }
+    i += 1;
+  }
+  if (quote !== null) ranges.push({ start, end: text.length, href });
+  return ranges;
+}
+
+function stringAt(ranges, index) {
+  let low = 0;
+  let high = ranges.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const range = ranges[mid];
+    if (index <= range.start) high = mid - 1;
+    else if (index >= range.end) low = mid + 1;
+    else return range;
+  }
+  return null;
+}
+
+// Ký tự ngay trước `#` khi màu viết trong chuỗi; `#105`, `#add` ở chữ JSX hay sau `/` không phải màu.
+const HEX_PRECEDERS = new Set(['"', "'", "`", " ", "\t", "[", "(", ",", ":", "_"]);
+
+function isColourHex(strings, text, index) {
+  if (strings === null) return true;
+  const range = stringAt(strings, index);
+  if (range === null || range.href) return false;
+  return HEX_PRECEDERS.has(text[index - 1] ?? "");
 }
 
 // Tìm chỗ kết thúc thẻ JSX/HTML đang mở, bỏ qua `>` nằm trong chuỗi hoặc trong {…}.
@@ -140,7 +216,9 @@ function lineColumn(lineStarts, index) {
  */
 export function scanSource(filePath, text, rules = RULES) {
   const selected = new Set(rules);
-  const stripped = stripComments(text);
+  const lang = filePath.toLowerCase().endsWith(".css") ? "css" : "ts";
+  const stripped = stripComments(text, lang);
+  const strings = lang === "ts" ? findStrings(stripped) : null;
   const lineStarts = [0];
   for (let i = 0; i < stripped.length; i += 1) {
     if (stripped[i] === "\n") lineStarts.push(i + 1);
@@ -156,7 +234,11 @@ export function scanSource(filePath, text, rules = RULES) {
     if (line.length === 0) continue;
 
     if (selected.has("D-COLOR")) {
-      eachMatch(HEX, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
+      eachMatch(HEX, line, (match) => {
+        if (isColourHex(strings, stripped, start + match.index)) {
+          push("D-COLOR", lineNo, match.index + 1, match[0]);
+        }
+      });
       eachMatch(COLOR_FN, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
       eachMatch(TAILWIND_COLOR, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
     }
