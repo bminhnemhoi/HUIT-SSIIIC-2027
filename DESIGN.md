@@ -43,7 +43,7 @@ Giá trị đầy đủ ở bảng token cuối tệp. Tóm tắt:
 
 **Hình ghim bản đồ:** P1 tam giác viền dày (luôn có chữ "P1" ở mọi mức zoom) · Chờ duyệt hình thoi · P2 tròn đặc · P3 tròn rỗng · **Đội là ô vuông** (chỉ đội được dùng hình vuông).
 
-**Luật khoảng cách màu (spec F41):** mọi màu ưu tiên cách mọi cấp rủi ro ΔE2000 ≥ 15; P1 với Chờ duyệt và P1 với P3 ≥ 15; P1 với P2 ≥ 10 kèm khác hình. Áp cho mắt thường và hai dạng mù màu đỏ–lục, ở cả hai chế độ. `--risk-4` và `--p1` còn gần nhau: phải đo.
+**Luật khoảng cách màu (spec F41):** mọi màu ưu tiên cách mọi cấp rủi ro ΔE2000 ≥ 15; P1 với Chờ duyệt và P1 với P3 ≥ 15; P1 với P2 ≥ 10 kèm khác hình. Áp cho mắt thường và hai dạng mù màu đỏ–lục, ở cả hai chế độ. `--risk-4` và `--p1` đã đạt ≥ 15 ở cả hai chế độ; riêng cam cấp 3 vẫn gần vàng "Chờ duyệt" với người mù màu, nên số cấp luôn viết cạnh màu.
 
 **Tương phản:** chữ ≥ 4,5:1, chữ lớn và thành phần giao diện ≥ 3:1, vòng focus ≥ 3:1.
 
@@ -120,11 +120,11 @@ Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Kh�
 ## 12. Hướng đã chốt
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
+- **H-03** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
 
 ## 13. Chưa chốt
 - **N-01** · Người quyết: Lâm Tiến · Logo Kairos.
 - **N-02** · Người quyết: Lâm Tiến · Có dùng PP Neue Montreal cho chữ giao diện không (tệp phông không được đưa lên git công khai).
-- **N-03** · Người quyết: Lâm Tiến · Sắc độ của cấp rủi ro 2, 3, 4: đang quá gần màu mức ưu tiên.
 - **N-04** · Người quyết: Lâm Tiến · Giữ ba họ phông hay rút còn hai như spec F41.
 
 ## 14. Ngoại lệ
@@ -173,14 +173,14 @@ Chưa có.
 | `p3-soft` | `#ebe6dc` | `#2c2925` | — | Nền nhẹ cho mức P3. |
 | `p3-solid` | `#5c574f` | `#a39b8d` | — | Nền đặc cho mức P3. |
 | `ok` | `#00866a` | `#3cc79a` | — | Dấu trạng thái hoàn tất và an toàn. |
-| `ok-ink` | `#007a60` | `#3cc79a` | 4.44 / 6.40 | Chữ trạng thái hoàn tất. |
+| `ok-ink` | `#00785e` | `#3cc79a` | 4.56 / 6.40 | Chữ trạng thái hoàn tất. |
 | `ok-soft` | `#dcefe7` | `#1b3229` | — | Nền nhẹ cho trạng thái hoàn tất. |
 | `destructive` | `#a3262b` | `#e0574f` | — | Màu hành động xóa và lỗi. |
 | `emergency` | `#a8231b` | `#a8231b` | — | Nút gọi 112 đỏ đậm cố định hai chế độ. |
 | `risk-1` | `#6f9fd0` | `#6f9fd0` | — | Cấp rủi ro thiên tai 1, xanh dương nhạt. |
-| `risk-2` | `#d6c16a` | `#d6c16a` | — | Cấp rủi ro thiên tai 2, vàng nhạt. |
-| `risk-3` | `#d4843a` | `#d4843a` | — | Cấp rủi ro thiên tai 3, da cam. |
-| `risk-4` | `#b02e4c` | `#b02e4c` | — | Cấp rủi ro thiên tai 4, đỏ thẫm. |
+| `risk-2` | `#f4efa8` | `#f4efa8` | — | Cấp rủi ro thiên tai 2, vàng nhạt. |
+| `risk-3` | `#f5a57b` | `#f5a57b` | — | Cấp rủi ro thiên tai 3, da cam. |
+| `risk-4` | `#811839` | `#811839` | — | Cấp rủi ro thiên tai 4, đỏ thẫm. |
 | `risk-5` | `#7d4596` | `#7d4596` | — | Cấp rủi ro thiên tai 5, tím. |
 | `map-incident-none` | `#6b655a` | `#6b655a` | — | Dấu sự vụ chưa phân mức ưu tiên. |
 | `map-ink` | `#1a1814` | `#1a1814` | — | Màu chữ và ký hiệu đậm trên sa bàn. |
@@ -232,7 +232,7 @@ Chưa có.
 | p2-ink trên p2-soft | dark | — | 6.51 | 4.5 | đạt |
 | p3-ink trên p3-soft | light | — | 7.64 | 4.5 | đạt |
 | p3-ink trên p3-soft | dark | — | 7.68 | 4.5 | đạt |
-| ok-ink trên ok-soft | light | — | 4.44 | 4.5 | KHÔNG |
+| ok-ink trên ok-soft | light | — | 4.56 | 4.5 | đạt |
 | ok-ink trên ok-soft | dark | — | 6.40 | 4.5 | đạt |
 | on-solid trên p1-solid | light | — | 7.20 | 4.5 | đạt |
 | on-solid trên p1-solid | dark | — | 4.77 | 4.5 | đạt |
@@ -262,75 +262,75 @@ Chưa có.
 | p1 ↔ risk-1 | light | mắt thường | 48.38 | 15 | đạt |
 | p1 ↔ risk-1 | light | thiếu lục | 46.67 | 15 | đạt |
 | p1 ↔ risk-1 | light | thiếu đỏ | 48.45 | 15 | đạt |
-| p1 ↔ risk-2 | light | mắt thường | 48.60 | 15 | đạt |
-| p1 ↔ risk-2 | light | thiếu lục | 38.27 | 15 | đạt |
-| p1 ↔ risk-2 | light | thiếu đỏ | 50.16 | 15 | đạt |
-| p1 ↔ risk-3 | light | mắt thường | 27.90 | 15 | đạt |
-| p1 ↔ risk-3 | light | thiếu lục | 27.06 | 15 | đạt |
-| p1 ↔ risk-3 | light | thiếu đỏ | 29.53 | 15 | đạt |
-| p1 ↔ risk-4 | light | mắt thường | 11.75 | 15 | KHÔNG |
-| p1 ↔ risk-4 | light | thiếu lục | 12.31 | 15 | KHÔNG |
-| p1 ↔ risk-4 | light | thiếu đỏ | 19.46 | 15 | đạt |
+| p1 ↔ risk-2 | light | mắt thường | 56.45 | 15 | đạt |
+| p1 ↔ risk-2 | light | thiếu lục | 46.19 | 15 | đạt |
+| p1 ↔ risk-2 | light | thiếu đỏ | 57.99 | 15 | đạt |
+| p1 ↔ risk-3 | light | mắt thường | 31.90 | 15 | đạt |
+| p1 ↔ risk-3 | light | thiếu lục | 35.38 | 15 | đạt |
+| p1 ↔ risk-3 | light | thiếu đỏ | 42.59 | 15 | đạt |
+| p1 ↔ risk-4 | light | mắt thường | 18.14 | 15 | đạt |
+| p1 ↔ risk-4 | light | thiếu lục | 20.43 | 15 | đạt |
+| p1 ↔ risk-4 | light | thiếu đỏ | 24.42 | 15 | đạt |
 | p1 ↔ risk-5 | light | mắt thường | 32.85 | 15 | đạt |
 | p1 ↔ risk-5 | light | thiếu lục | 40.80 | 15 | đạt |
 | p1 ↔ risk-5 | light | thiếu đỏ | 37.03 | 15 | đạt |
 | review ↔ risk-1 | light | mắt thường | 53.48 | 15 | đạt |
 | review ↔ risk-1 | light | thiếu lục | 51.55 | 15 | đạt |
 | review ↔ risk-1 | light | thiếu đỏ | 48.06 | 15 | đạt |
-| review ↔ risk-2 | light | mắt thường | 8.69 | 15 | KHÔNG |
-| review ↔ risk-2 | light | thiếu lục | 7.10 | 15 | KHÔNG |
-| review ↔ risk-2 | light | thiếu đỏ | 7.69 | 15 | KHÔNG |
-| review ↔ risk-3 | light | mắt thường | 18.21 | 15 | đạt |
-| review ↔ risk-3 | light | thiếu lục | 10.95 | 15 | KHÔNG |
-| review ↔ risk-3 | light | thiếu đỏ | 13.33 | 15 | KHÔNG |
-| review ↔ risk-4 | light | mắt thường | 54.37 | 15 | đạt |
-| review ↔ risk-4 | light | thiếu lục | 44.14 | 15 | đạt |
-| review ↔ risk-4 | light | thiếu đỏ | 56.04 | 15 | đạt |
+| review ↔ risk-2 | light | mắt thường | 19.03 | 15 | đạt |
+| review ↔ risk-2 | light | thiếu lục | 16.04 | 15 | đạt |
+| review ↔ risk-2 | light | thiếu đỏ | 17.90 | 15 | đạt |
+| review ↔ risk-3 | light | mắt thường | 21.80 | 15 | đạt |
+| review ↔ risk-3 | light | thiếu lục | 10.90 | 15 | KHÔNG |
+| review ↔ risk-3 | light | thiếu đỏ | 13.06 | 15 | KHÔNG |
+| review ↔ risk-4 | light | mắt thường | 63.71 | 15 | đạt |
+| review ↔ risk-4 | light | thiếu lục | 59.07 | 15 | đạt |
+| review ↔ risk-4 | light | thiếu đỏ | 63.92 | 15 | đạt |
 | review ↔ risk-5 | light | mắt thường | 66.94 | 15 | đạt |
 | review ↔ risk-5 | light | thiếu lục | 61.82 | 15 | đạt |
 | review ↔ risk-5 | light | thiếu đỏ | 63.04 | 15 | đạt |
 | p2 ↔ risk-1 | light | mắt thường | 44.82 | 15 | đạt |
 | p2 ↔ risk-1 | light | thiếu lục | 47.66 | 15 | đạt |
 | p2 ↔ risk-1 | light | thiếu đỏ | 46.77 | 15 | đạt |
-| p2 ↔ risk-2 | light | mắt thường | 30.22 | 15 | đạt |
-| p2 ↔ risk-2 | light | thiếu lục | 18.88 | 15 | đạt |
-| p2 ↔ risk-2 | light | thiếu đỏ | 24.69 | 15 | đạt |
-| p2 ↔ risk-3 | light | mắt thường | 7.80 | 15 | KHÔNG |
-| p2 ↔ risk-3 | light | thiếu lục | 6.72 | 15 | KHÔNG |
-| p2 ↔ risk-3 | light | thiếu đỏ | 9.01 | 15 | KHÔNG |
-| p2 ↔ risk-4 | light | mắt thường | 30.60 | 15 | đạt |
-| p2 ↔ risk-4 | light | thiếu lục | 27.90 | 15 | đạt |
-| p2 ↔ risk-4 | light | thiếu đỏ | 35.98 | 15 | đạt |
+| p2 ↔ risk-2 | light | mắt thường | 39.48 | 15 | đạt |
+| p2 ↔ risk-2 | light | thiếu lục | 28.70 | 15 | đạt |
+| p2 ↔ risk-2 | light | thiếu đỏ | 34.96 | 15 | đạt |
+| p2 ↔ risk-3 | light | mắt thường | 17.24 | 15 | đạt |
+| p2 ↔ risk-3 | light | thiếu lục | 17.57 | 15 | đạt |
+| p2 ↔ risk-3 | light | thiếu đỏ | 21.29 | 15 | đạt |
+| p2 ↔ risk-4 | light | mắt thường | 37.31 | 15 | đạt |
+| p2 ↔ risk-4 | light | thiếu lục | 37.45 | 15 | đạt |
+| p2 ↔ risk-4 | light | thiếu đỏ | 43.12 | 15 | đạt |
 | p2 ↔ risk-5 | light | mắt thường | 46.91 | 15 | đạt |
 | p2 ↔ risk-5 | light | thiếu lục | 51.39 | 15 | đạt |
 | p2 ↔ risk-5 | light | thiếu đỏ | 50.47 | 15 | đạt |
 | p3 ↔ risk-1 | light | mắt thường | 29.56 | 15 | đạt |
 | p3 ↔ risk-1 | light | thiếu lục | 29.74 | 15 | đạt |
 | p3 ↔ risk-1 | light | thiếu đỏ | 30.36 | 15 | đạt |
-| p3 ↔ risk-2 | light | mắt thường | 34.64 | 15 | đạt |
-| p3 ↔ risk-2 | light | thiếu lục | 35.03 | 15 | đạt |
-| p3 ↔ risk-2 | light | thiếu đỏ | 33.98 | 15 | đạt |
-| p3 ↔ risk-3 | light | mắt thường | 28.25 | 15 | đạt |
-| p3 ↔ risk-3 | light | thiếu lục | 26.90 | 15 | đạt |
-| p3 ↔ risk-3 | light | thiếu đỏ | 22.83 | 15 | đạt |
-| p3 ↔ risk-4 | light | mắt thường | 27.10 | 15 | đạt |
-| p3 ↔ risk-4 | light | thiếu lục | 8.52 | 15 | KHÔNG |
-| p3 ↔ risk-4 | light | thiếu đỏ | 18.80 | 15 | đạt |
+| p3 ↔ risk-2 | light | mắt thường | 41.53 | 15 | đạt |
+| p3 ↔ risk-2 | light | thiếu lục | 41.24 | 15 | đạt |
+| p3 ↔ risk-2 | light | thiếu đỏ | 41.08 | 15 | đạt |
+| p3 ↔ risk-3 | light | mắt thường | 33.36 | 15 | đạt |
+| p3 ↔ risk-3 | light | thiếu lục | 30.92 | 15 | đạt |
+| p3 ↔ risk-3 | light | thiếu đỏ | 26.69 | 15 | đạt |
+| p3 ↔ risk-4 | light | mắt thường | 29.39 | 15 | đạt |
+| p3 ↔ risk-4 | light | thiếu lục | 18.40 | 15 | đạt |
+| p3 ↔ risk-4 | light | thiếu đỏ | 26.96 | 15 | đạt |
 | p3 ↔ risk-5 | light | mắt thường | 29.80 | 15 | đạt |
 | p3 ↔ risk-5 | light | thiếu lục | 26.42 | 15 | đạt |
 | p3 ↔ risk-5 | light | thiếu đỏ | 28.46 | 15 | đạt |
-| risk-1 ↔ risk-2 | light | mắt thường | 49.22 | 15 | đạt |
-| risk-1 ↔ risk-2 | light | thiếu lục | 48.12 | 15 | đạt |
-| risk-1 ↔ risk-2 | light | thiếu đỏ | 44.92 | 15 | đạt |
-| risk-2 ↔ risk-3 | light | mắt thường | 22.49 | 15 | đạt |
-| risk-2 ↔ risk-3 | light | thiếu lục | 12.28 | 15 | KHÔNG |
-| risk-2 ↔ risk-3 | light | thiếu đỏ | 15.94 | 15 | đạt |
-| risk-3 ↔ risk-4 | light | mắt thường | 36.44 | 15 | đạt |
-| risk-3 ↔ risk-4 | light | thiếu lục | 33.68 | 15 | đạt |
-| risk-3 ↔ risk-4 | light | thiếu đỏ | 41.12 | 15 | đạt |
-| risk-4 ↔ risk-5 | light | mắt thường | 23.69 | 15 | đạt |
-| risk-4 ↔ risk-5 | light | thiếu lục | 27.75 | 15 | đạt |
-| risk-4 ↔ risk-5 | light | thiếu đỏ | 16.73 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | mắt thường | 48.87 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | thiếu lục | 48.48 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | thiếu đỏ | 45.27 | 15 | đạt |
+| risk-2 ↔ risk-3 | light | mắt thường | 28.16 | 15 | đạt |
+| risk-2 ↔ risk-3 | light | thiếu lục | 12.14 | 15 | KHÔNG |
+| risk-2 ↔ risk-3 | light | thiếu đỏ | 15.86 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | mắt thường | 50.71 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | thiếu lục | 55.78 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | thiếu đỏ | 57.57 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | mắt thường | 22.71 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | thiếu lục | 23.84 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | thiếu đỏ | 19.77 | 15 | đạt |
 | p1 ↔ p2 | dark | mắt thường | 16.20 | 10 | đạt |
 | p1 ↔ p2 | dark | thiếu lục | 10.55 | 10 | đạt |
 | p1 ↔ p2 | dark | thiếu đỏ | 15.05 | 10 | đạt |
@@ -343,75 +343,75 @@ Chưa có.
 | p1 ↔ risk-1 | dark | mắt thường | 43.84 | 15 | đạt |
 | p1 ↔ risk-1 | dark | thiếu lục | 40.66 | 15 | đạt |
 | p1 ↔ risk-1 | dark | thiếu đỏ | 37.83 | 15 | đạt |
-| p1 ↔ risk-2 | dark | mắt thường | 42.15 | 15 | đạt |
-| p1 ↔ risk-2 | dark | thiếu lục | 22.72 | 15 | đạt |
-| p1 ↔ risk-2 | dark | thiếu đỏ | 32.24 | 15 | đạt |
-| p1 ↔ risk-3 | dark | mắt thường | 21.94 | 15 | đạt |
-| p1 ↔ risk-3 | dark | thiếu lục | 12.73 | 15 | KHÔNG |
-| p1 ↔ risk-3 | dark | thiếu đỏ | 18.89 | 15 | đạt |
-| p1 ↔ risk-4 | dark | mắt thường | 17.47 | 15 | đạt |
-| p1 ↔ risk-4 | dark | thiếu lục | 19.92 | 15 | đạt |
-| p1 ↔ risk-4 | dark | thiếu đỏ | 23.49 | 15 | đạt |
+| p1 ↔ risk-2 | dark | mắt thường | 48.76 | 15 | đạt |
+| p1 ↔ risk-2 | dark | thiếu lục | 30.91 | 15 | đạt |
+| p1 ↔ risk-2 | dark | thiếu đỏ | 40.35 | 15 | đạt |
+| p1 ↔ risk-3 | dark | mắt thường | 21.13 | 15 | đạt |
+| p1 ↔ risk-3 | dark | thiếu lục | 19.24 | 15 | đạt |
+| p1 ↔ risk-3 | dark | thiếu đỏ | 25.51 | 15 | đạt |
+| p1 ↔ risk-4 | dark | mắt thường | 27.29 | 15 | đạt |
+| p1 ↔ risk-4 | dark | thiếu lục | 30.43 | 15 | đạt |
+| p1 ↔ risk-4 | dark | thiếu đỏ | 31.10 | 15 | đạt |
 | p1 ↔ risk-5 | dark | mắt thường | 35.07 | 15 | đạt |
 | p1 ↔ risk-5 | dark | thiếu lục | 42.99 | 15 | đạt |
 | p1 ↔ risk-5 | dark | thiếu đỏ | 36.62 | 15 | đạt |
 | review ↔ risk-1 | dark | mắt thường | 46.27 | 15 | đạt |
 | review ↔ risk-1 | dark | thiếu lục | 50.78 | 15 | đạt |
 | review ↔ risk-1 | dark | thiếu đỏ | 47.46 | 15 | đạt |
-| review ↔ risk-2 | dark | mắt thường | 9.73 | 15 | KHÔNG |
-| review ↔ risk-2 | dark | thiếu lục | 7.21 | 15 | KHÔNG |
-| review ↔ risk-2 | dark | thiếu đỏ | 8.24 | 15 | KHÔNG |
-| review ↔ risk-3 | dark | mắt thường | 16.02 | 15 | đạt |
-| review ↔ risk-3 | dark | thiếu lục | 9.16 | 15 | KHÔNG |
-| review ↔ risk-3 | dark | thiếu đỏ | 11.37 | 15 | KHÔNG |
-| review ↔ risk-4 | dark | mắt thường | 52.12 | 15 | đạt |
-| review ↔ risk-4 | dark | thiếu lục | 42.60 | 15 | đạt |
-| review ↔ risk-4 | dark | thiếu đỏ | 53.62 | 15 | đạt |
+| review ↔ risk-2 | dark | mắt thường | 20.41 | 15 | đạt |
+| review ↔ risk-2 | dark | thiếu lục | 16.86 | 15 | đạt |
+| review ↔ risk-2 | dark | thiếu đỏ | 18.99 | 15 | đạt |
+| review ↔ risk-3 | dark | mắt thường | 20.37 | 15 | đạt |
+| review ↔ risk-3 | dark | thiếu lục | 10.30 | 15 | KHÔNG |
+| review ↔ risk-3 | dark | thiếu đỏ | 12.32 | 15 | KHÔNG |
+| review ↔ risk-4 | dark | mắt thường | 61.19 | 15 | đạt |
+| review ↔ risk-4 | dark | thiếu lục | 56.52 | 15 | đạt |
+| review ↔ risk-4 | dark | thiếu đỏ | 61.29 | 15 | đạt |
 | review ↔ risk-5 | dark | mắt thường | 64.89 | 15 | đạt |
 | review ↔ risk-5 | dark | thiếu lục | 60.62 | 15 | đạt |
 | review ↔ risk-5 | dark | thiếu đỏ | 61.72 | 15 | đạt |
 | p2 ↔ risk-1 | dark | mắt thường | 43.64 | 15 | đạt |
 | p2 ↔ risk-1 | dark | thiếu lục | 46.63 | 15 | đạt |
 | p2 ↔ risk-1 | dark | thiếu đỏ | 44.33 | 15 | đạt |
-| p2 ↔ risk-2 | dark | mắt thường | 28.73 | 15 | đạt |
-| p2 ↔ risk-2 | dark | thiếu lục | 14.95 | 15 | KHÔNG |
-| p2 ↔ risk-2 | dark | thiếu đỏ | 20.24 | 15 | đạt |
-| p2 ↔ risk-3 | dark | mắt thường | 6.41 | 15 | KHÔNG |
-| p2 ↔ risk-3 | dark | thiếu lục | 2.77 | 15 | KHÔNG |
-| p2 ↔ risk-3 | dark | thiếu đỏ | 4.50 | 15 | KHÔNG |
-| p2 ↔ risk-4 | dark | mắt thường | 31.32 | 15 | đạt |
-| p2 ↔ risk-4 | dark | thiếu lục | 30.70 | 15 | đạt |
-| p2 ↔ risk-4 | dark | thiếu đỏ | 37.44 | 15 | đạt |
+| p2 ↔ risk-2 | dark | mắt thường | 37.32 | 15 | đạt |
+| p2 ↔ risk-2 | dark | thiếu lục | 24.79 | 15 | đạt |
+| p2 ↔ risk-2 | dark | thiếu đỏ | 30.49 | 15 | đạt |
+| p2 ↔ risk-3 | dark | mắt thường | 13.30 | 15 | KHÔNG |
+| p2 ↔ risk-3 | dark | thiếu lục | 13.51 | 15 | KHÔNG |
+| p2 ↔ risk-3 | dark | thiếu đỏ | 16.42 | 15 | đạt |
+| p2 ↔ risk-4 | dark | mắt thường | 39.26 | 15 | đạt |
+| p2 ↔ risk-4 | dark | thiếu lục | 40.61 | 15 | đạt |
+| p2 ↔ risk-4 | dark | thiếu đỏ | 44.97 | 15 | đạt |
 | p2 ↔ risk-5 | dark | mắt thường | 47.04 | 15 | đạt |
 | p2 ↔ risk-5 | dark | thiếu lục | 52.38 | 15 | đạt |
 | p2 ↔ risk-5 | dark | thiếu đỏ | 50.54 | 15 | đạt |
 | p3 ↔ risk-1 | dark | mắt thường | 26.90 | 15 | đạt |
 | p3 ↔ risk-1 | dark | thiếu lục | 27.99 | 15 | đạt |
 | p3 ↔ risk-1 | dark | thiếu đỏ | 26.84 | 15 | đạt |
-| p3 ↔ risk-2 | dark | mắt thường | 24.51 | 15 | đạt |
-| p3 ↔ risk-2 | dark | thiếu lục | 24.71 | 15 | đạt |
-| p3 ↔ risk-2 | dark | thiếu đỏ | 24.03 | 15 | đạt |
-| p3 ↔ risk-3 | dark | mắt thường | 21.81 | 15 | đạt |
-| p3 ↔ risk-3 | dark | thiếu lục | 19.40 | 15 | đạt |
-| p3 ↔ risk-3 | dark | thiếu đỏ | 17.61 | 15 | đạt |
-| p3 ↔ risk-4 | dark | mắt thường | 31.97 | 15 | đạt |
-| p3 ↔ risk-4 | dark | thiếu lục | 20.90 | 15 | đạt |
-| p3 ↔ risk-4 | dark | thiếu đỏ | 30.12 | 15 | đạt |
+| p3 ↔ risk-2 | dark | mắt thường | 30.74 | 15 | đạt |
+| p3 ↔ risk-2 | dark | thiếu lục | 30.11 | 15 | đạt |
+| p3 ↔ risk-2 | dark | thiếu đỏ | 30.18 | 15 | đạt |
+| p3 ↔ risk-3 | dark | mắt thường | 24.20 | 15 | đạt |
+| p3 ↔ risk-3 | dark | thiếu lục | 20.13 | 15 | đạt |
+| p3 ↔ risk-3 | dark | thiếu đỏ | 16.06 | 15 | đạt |
+| p3 ↔ risk-4 | dark | mắt thường | 37.29 | 15 | đạt |
+| p3 ↔ risk-4 | dark | thiếu lục | 30.78 | 15 | đạt |
+| p3 ↔ risk-4 | dark | thiếu đỏ | 38.22 | 15 | đạt |
 | p3 ↔ risk-5 | dark | mắt thường | 36.35 | 15 | đạt |
 | p3 ↔ risk-5 | dark | thiếu lục | 33.96 | 15 | đạt |
 | p3 ↔ risk-5 | dark | thiếu đỏ | 35.84 | 15 | đạt |
-| risk-1 ↔ risk-2 | dark | mắt thường | 49.22 | 15 | đạt |
-| risk-1 ↔ risk-2 | dark | thiếu lục | 48.12 | 15 | đạt |
-| risk-1 ↔ risk-2 | dark | thiếu đỏ | 44.92 | 15 | đạt |
-| risk-2 ↔ risk-3 | dark | mắt thường | 22.49 | 15 | đạt |
-| risk-2 ↔ risk-3 | dark | thiếu lục | 12.28 | 15 | KHÔNG |
-| risk-2 ↔ risk-3 | dark | thiếu đỏ | 15.94 | 15 | đạt |
-| risk-3 ↔ risk-4 | dark | mắt thường | 36.44 | 15 | đạt |
-| risk-3 ↔ risk-4 | dark | thiếu lục | 33.68 | 15 | đạt |
-| risk-3 ↔ risk-4 | dark | thiếu đỏ | 41.12 | 15 | đạt |
-| risk-4 ↔ risk-5 | dark | mắt thường | 23.69 | 15 | đạt |
-| risk-4 ↔ risk-5 | dark | thiếu lục | 27.75 | 15 | đạt |
-| risk-4 ↔ risk-5 | dark | thiếu đỏ | 16.73 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | mắt thường | 48.87 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | thiếu lục | 48.48 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | thiếu đỏ | 45.27 | 15 | đạt |
+| risk-2 ↔ risk-3 | dark | mắt thường | 28.16 | 15 | đạt |
+| risk-2 ↔ risk-3 | dark | thiếu lục | 12.14 | 15 | KHÔNG |
+| risk-2 ↔ risk-3 | dark | thiếu đỏ | 15.86 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | mắt thường | 50.71 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | thiếu lục | 55.78 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | thiếu đỏ | 57.57 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | mắt thường | 22.71 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | thiếu lục | 23.84 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | thiếu đỏ | 19.77 | 15 | đạt |
 | background không tuyền sắc | light | — | #f6f2e9 | ≠ #000000, ≠ #ffffff | đạt |
 | panel không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |
 | chrome không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |

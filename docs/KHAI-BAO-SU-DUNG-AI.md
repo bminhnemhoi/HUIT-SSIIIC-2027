@@ -37,6 +37,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 10/12/2026 | Codex | `.github/workflows/ci.yml`: giữ mã lỗi của bước phát lại S1 khi ghi JSON qua `tee` (F27 T021) | Viết chính | *(chờ rà soát)* | Chạy bước Bash với mã thoát 42, và ca thành công vẫn có tệp JSON đọc được |
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/scripts/build-tokens.mjs`, `check-design.mjs`, `check-contrast.mjs`, `check-design-doc.mjs` cùng kiểm thử, `web/src/design/tokens.json`, `contrast-pairs.json`: công cụ kiểm hình thức F41 T005–T010, T012–T014 | Viết chính | *(điền tên)* | `node --test scripts/`, lint, typecheck |
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `DESIGN.md`: chuyển bản nháp của Lâm Tiến vào kho, sinh bảng token và bảng tương phản | Hỗ trợ | *(điền tên)* | `check-design-doc.mjs` |
+| 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | màu cấp rủi ro 2, 3, 4 và `ok-ink` (F41), theo phương án Lâm Tiến chọn | Hỗ trợ | *(điền tên)* | `check-contrast.mjs` |
 
 ## 3. Dữ liệu
 

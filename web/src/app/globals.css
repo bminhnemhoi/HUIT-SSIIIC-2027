@@ -17,9 +17,9 @@
   /* Cấp độ rủi ro thiên tai theo QĐ 18/2021: 1 xanh dương nhạt, 2 vàng nhạt, 3 da cam, 4 đỏ, 5 tím.
      Cấp 4 ngả đỏ thẫm để tách khỏi đỏ P1 (#e0574f). */
   --color-risk-1: #6f9fd0;
-  --color-risk-2: #d6c16a;
-  --color-risk-3: #d4843a;
-  --color-risk-4: #b02e4c;
+  --color-risk-2: #f4efa8;
+  --color-risk-3: #f5a57b;
+  --color-risk-4: #811839;
   --color-risk-5: #7d4596;
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
   --font-display: "Lora", Georgia, "Times New Roman", serif;
@@ -199,7 +199,7 @@
   --p3-soft: #ebe6dc;
   --p3-solid: #5c574f;
   --ok: #00866a;
-  --ok-ink: #007a60;
+  --ok-ink: #00785e;
   --ok-soft: #dcefe7;
   --grain: url("/decor/paper-grain-light.png");
   --glass-bg: rgb(251 248 241 / 0.93);
@@ -252,7 +252,7 @@
     --p3-soft: #ebe6dc;
     --p3-solid: #5c574f;
     --ok: #00866a;
-    --ok-ink: #007a60;
+    --ok-ink: #00785e;
     --ok-soft: #dcefe7;
     --grain: url("/decor/paper-grain-light.png");
     --glass-bg: rgb(251 248 241 / 0.93);
