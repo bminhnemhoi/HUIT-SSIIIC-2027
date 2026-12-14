@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry, Incident, Strict
 from cuunan.domain.state_machine import Actor
+from cuunan.nlp.normalize import strip_invisible
 from cuunan.triage import triage
 
 if TYPE_CHECKING:
@@ -40,6 +41,18 @@ UNMEASURED: dict[str, Any] = {"measured": False, "label_vi": "chưa đo"}
 # Các dòng nhật ký mang mức hay lý do của máy: bỏ khỏi nhật ký gửi tới người chưa đánh giá.
 _LEAKING_ACTIONS = frozenset({"TRIAGE", "PRIORITY_OVERRIDE"})
 _LEAKING_PREFIXES = ("POLICY:", "BLIND_")
+
+
+class BlindSwitch(BaseModel):
+    """Công tắc bật chế độ lúc đang chạy (theo mẫu ``AutomationSwitch``); vòng đời theo ``BlindService``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    on: bool = False
+    changed_by: str | None = None
+    role: str | None = None
+    reason: str | None = None
+    since: datetime | None = None
 
 
 class BlindAssessment(Strict):
@@ -128,11 +141,23 @@ class BlindService:
     def __init__(self, center: CommandCenter) -> None:
         self._c = center
         self._records: dict[tuple[str, str], BlindAssessment] = {}
+        self._switch = BlindSwitch()
+        # Mã sự vụ đã có lúc bật công tắc: bật lúc đang chạy chỉ áp cho sự vụ tạo sau thời điểm này.
+        self._preexisting: frozenset[str] = frozenset()
 
     # ------------------------------------------------------------------ chế độ và tập ca
     @property
     def enabled(self) -> bool:
-        return self._c.settings.blind_assessment
+        return self._c.settings.blind_assessment or self._switch.on
+
+    def applies(self, inc: Incident) -> bool:
+        """Chế độ có che đề xuất của ``inc``: bật bằng cấu hình thì mọi ca; công tắc chỉ ca tạo sau khi bật.
+
+        So tập mã sự vụ đã có lúc bật, không so thời gian: phát lại chạy bằng giờ giả.
+        """
+        if self._c.settings.blind_assessment:
+            return True
+        return self._switch.on and inc.incident_id not in self._preexisting
 
     @staticmethod
     def is_possible_p1(inc: Incident) -> bool:
@@ -151,16 +176,16 @@ class BlindService:
         )
 
     def hides(self, inc: Incident, viewer_id: str | None) -> bool | None:
-        """``None``: chế độ tắt (đầu ra không đổi). ``True``: che đề xuất. ``False``: người xem đã chọn mức."""
+        """``None``: chế độ tắt (đầu ra không đổi). ``True``: che đề xuất. ``False``: ca không bị che."""
         if not self.enabled:
             return None
-        if not self.is_possible_p1(inc):
+        if not self.applies(inc) or not self.is_possible_p1(inc):
             return False
         return viewer_id is None or (inc.incident_id, viewer_id) not in self._records
 
     def masks_interrupt(self, inc: Incident) -> bool:
         """Payload ``interrupt()`` của đồ thị duyệt không gắn với một người: che hết cho ca thuộc tập."""
-        return self.enabled and self.is_possible_p1(inc)
+        return self.applies(inc) and self.is_possible_p1(inc)
 
     def order(self, rows: list[tuple[Incident, bool | None]]) -> list[Incident]:
         """Hàng đợi: nhóm "Chờ bạn đánh giá" lên đầu, sắp theo thời gian chờ (không theo điểm của máy)."""
@@ -208,6 +233,76 @@ class BlindService:
                 out.append(_scrub(e))
         return out
 
+    # ------------------------------------------------------------------ công tắc lúc chạy
+    def mode(self) -> dict[str, Any]:
+        """Trạng thái cho bàn trực: nguồn bật là cấu hình hay công tắc, kèm người bật và lúc bật."""
+        if self._c.settings.blind_assessment:
+            return {"on": True, "since": None, "changed_by_role": None, "source": "cau_hinh"}
+        sw = self._switch
+        if sw.on:
+            return {
+                "on": True,
+                "since": sw.since.isoformat() if sw.since else None,
+                "changed_by_role": sw.role,
+                "source": "cong_tac",
+            }
+        return {"on": False, "since": None, "changed_by_role": None, "source": None}
+
+    def set_mode(self, on: bool, reason: str, actor: Actor) -> dict[str, Any]:
+        """Bật/tắt lúc đang chạy (``blind.mode``: chỉ người chỉ huy).
+
+        Bật thì chụp tập mã sự vụ đang có; ca tạo sau đó mới bị che. Tắt khi cấu hình đang bật là 409: phải đổi cấu
+        hình. Bấm lại cùng trạng thái không ghi thêm bản ghi và không phát lại sự kiện.
+        """
+        c = self._c
+        with c.store.lock:
+            c._require_role("blind.mode", actor, None, "bật/tắt đánh giá độc lập")
+            if not strip_invisible(reason).strip():
+                raise ValueError("phải ghi lý do khi bật/tắt đánh giá độc lập")
+            if on:
+                if self.enabled:
+                    return self.mode()
+                now = c.now()
+                self._preexisting = frozenset(c.store.incidents)
+                self._switch = BlindSwitch(
+                    on=True,
+                    changed_by=actor.actor_id,
+                    role=actor.role.value if actor.role else None,
+                    reason=reason,
+                    since=now,
+                )
+                action = "BLIND_MODE_ON"
+            else:
+                if c.settings.blind_assessment:
+                    raise ValueError(
+                        "chế độ đánh giá độc lập đang bật bằng cấu hình CUUNAN_BLIND_ASSESSMENT; "
+                        "phải đổi cấu hình để tắt"
+                    )
+                if not self._switch.on:
+                    return self.mode()
+                now = c.now()
+                self._switch = BlindSwitch(
+                    on=False,
+                    changed_by=actor.actor_id,
+                    role=actor.role.value if actor.role else None,
+                    reason=reason,
+                    since=now,
+                )
+                action = "BLIND_MODE_OFF"
+            c.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action=action,
+                payload={"reason": reason, "role": self._switch.role},
+                at=now,
+            )
+            self._announce(now)
+            return self.mode()
+
+    def _announce(self, now: datetime) -> None:
+        """SSE phát chung, không kèm lý do (như ``AutomationControl._announce``)."""
+        self._c.store.emit("blind_mode", now, {"on": self._switch.on, "since": now.isoformat()})
+
     # ------------------------------------------------------------------ lệnh
     def assess(self, incident_id: str, priority: Priority, actor: Actor) -> dict[str, Any]:
         """Ghi mức độc lập (``BLIND_ASSESSMENT``) rồi mới trả chi tiết có đề xuất của máy."""
@@ -219,6 +314,8 @@ class BlindService:
             c._require_role("blind.assess", actor, incident_id, "đánh giá độc lập")
             if priority not in _LEVELS:
                 raise ValueError("mức độc lập phải là P1, P2 hoặc P3")
+            if not self.applies(inc):
+                raise ValueError("sự vụ có trước khi bật chế độ; không đánh giá độc lập")
             if not self.is_possible_p1(inc):
                 raise ValueError("sự vụ không thuộc nhóm có thể là P1")
             key = (incident_id, actor.actor_id)
@@ -259,6 +356,8 @@ class BlindService:
             if not self.enabled:
                 raise ValueError("chế độ đánh giá độc lập đang tắt")
             c._require_role("blind.assess", actor, incident_id, "chốt mức đánh giá độc lập")
+            if not self.applies(inc):
+                raise ValueError("sự vụ có trước khi bật chế độ; không chốt đánh giá độc lập")
             rec = self._records.get((incident_id, actor.actor_id))
             if rec is None:
                 raise ValueError("chưa đánh giá độc lập sự vụ này")

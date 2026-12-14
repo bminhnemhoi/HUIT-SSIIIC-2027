@@ -21,6 +21,11 @@ class BlindAssessmentIn(BaseModel):
     priority: Literal["P1", "P2", "P3"]
 
 
+class BlindModeIn(BaseModel):
+    on: bool
+    reason: str = Field(default="", max_length=500)
+
+
 class BlindFinalIn(BaseModel):
     keep: Literal["own", "system"] = Field(
         description="own: giữ mức độc lập của mình; system: theo đề xuất của máy"
@@ -28,6 +33,18 @@ class BlindFinalIn(BaseModel):
     reason: str = Field(
         default="", max_length=500, description="Bắt buộc khi giữ mức thấp hơn P1 của máy (POL-001)"
     )
+
+
+@router.get("/api/blind-assessment/mode")
+def blind_mode(center: CenterDep) -> dict[str, Any]:
+    """Trạng thái chế độ: ``on``, ``since``, ``changed_by_role``, ``source`` (cấu hình hay công tắc). Không cần danh tính."""
+    return center.blind.mode()
+
+
+@router.post("/api/blind-assessment/mode")
+def set_blind_mode(body: BlindModeIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Bật/tắt lúc đang chạy (``blind.mode``: chỉ người chỉ huy). Lý do rỗng hoặc chỉ ký tự vô hình: 409."""
+    return center.blind.set_mode(body.on, body.reason, actor)
 
 
 @router.post("/api/incidents/{incident_id}/blind-assessment")

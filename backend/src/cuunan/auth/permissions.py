@@ -48,6 +48,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
         # F13 đánh giá độc lập: chọn mức trước khi thấy đề xuất của máy; thống kê bất đồng chỉ ở dạng tổng hợp.
         Permission("blind.assess", _DESK, "đánh giá độc lập", "F13"),
+        # Bật/tắt chế độ lúc đang chạy: chỉ người chỉ huy, vì đổi cái bàn trực thấy giữa buổi trực.
+        Permission("blind.mode", (Role.CHI_HUY,), "bật/tắt đánh giá độc lập", "F13"),
         Permission("stats.disagreement", (Role.CHI_HUY, Role.QUAN_TRI), "xem thống kê bất đồng", "F13"),
         # F13 GĐ1: sửa số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (tin gốc không đổi).
         Permission("incident.edit_fields", _DESK, "sửa trường của sự vụ", "F13"),
