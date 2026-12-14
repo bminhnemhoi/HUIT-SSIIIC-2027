@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import {
   AUTOMATION_RESUME_ROLES,
   AUTOMATION_STOP_ROLES,
+  BLIND_MODE_ROLES,
   BLIND_ROLES,
   DISAGREEMENT_ROLES,
   ESCALATION_ROLES,
@@ -16,6 +17,7 @@ import {
   editIncidentFields,
   escalateIncident,
   fetchAutomation,
+  fetchBlindMode,
   fetchCommunes,
   fetchDisagreement,
   fetchHandoverCard,
@@ -27,6 +29,7 @@ import {
   resolveEscalated,
   resumeAutomation,
   returnIncidentToQueue,
+  setBlindMode,
   stopAutomation,
 } from "@/lib/api/gd1";
 import { API_BASE } from "@/lib/config";
@@ -142,6 +145,31 @@ describe("tự động hóa", () => {
     assert.equal(calls[0].method, "POST");
     assert.deepEqual(JSON.parse(calls[0].body), { reason: "đã rà soát xong" });
     assert.equal(calls[0].headers["X-Actor-Id"], "chi-huy-demo");
+  });
+});
+
+describe("chế độ đánh giá độc lập", () => {
+  test("GET /api/blind-assessment/mode không gửi danh tính", async () => {
+    replies.push(() => json(200, { on: true, since: null, changed_by_role: null, source: "cau_hinh" }));
+    const s = await fetchBlindMode();
+    assert.equal(s.on, true);
+    assert.equal(s.source, "cau_hinh");
+    assert.equal(calls[0].url, `${API_BASE}/api/blind-assessment/mode`);
+    assert.equal(calls[0].method, "GET");
+    assert.equal(calls[0].headers["X-Actor-Id"], undefined);
+  });
+
+  test("POST mode gửi {on, reason} và danh tính chỉ huy", async () => {
+    replies.push(() =>
+      json(200, { on: true, since: "2026-12-15T01:00:00Z", changed_by_role: "chi_huy", source: "cong_tac" }),
+    );
+    const s = await setBlindMode(CHI_HUY, true, "thử chế độ");
+    assert.equal(s.source, "cong_tac");
+    assert.equal(calls[0].url, `${API_BASE}/api/blind-assessment/mode`);
+    assert.equal(calls[0].method, "POST");
+    assert.deepEqual(JSON.parse(calls[0].body), { on: true, reason: "thử chế độ" });
+    assert.equal(calls[0].headers["X-Actor-Id"], "chi-huy-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "chi_huy");
   });
 });
 
@@ -281,6 +309,9 @@ describe("bảng vai khớp auth/permissions.py", () => {
   });
   test("đánh giá độc lập cho trực xã và chỉ huy", () => {
     assert.deepEqual([...BLIND_ROLES].sort(), ["chi_huy", "truc_xa"]);
+  });
+  test("bật/tắt chế độ đánh giá độc lập chỉ chỉ huy", () => {
+    assert.deepEqual([...BLIND_MODE_ROLES], ["chi_huy"]);
   });
   test("thống kê bất đồng cho chỉ huy và quản trị", () => {
     assert.deepEqual([...DISAGREEMENT_ROLES].sort(), ["chi_huy", "quan_tri"]);

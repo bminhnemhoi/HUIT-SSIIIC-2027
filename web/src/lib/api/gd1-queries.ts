@@ -7,6 +7,7 @@ import {
   editIncidentFields,
   escalateIncident,
   fetchAutomation,
+  fetchBlindMode,
   fetchCommunes,
   fetchDisagreement,
   fetchHandoverCard,
@@ -18,6 +19,7 @@ import {
   resolveEscalated,
   resumeAutomation,
   returnIncidentToQueue,
+  setBlindMode,
   stopAutomation,
 } from "./gd1";
 import type { BlindFinalIn, EditFieldsIn, HandoverIn } from "./gd1-types";
@@ -77,6 +79,15 @@ export function useAutomation() {
   });
 }
 
+/** Chế độ đánh giá độc lập; đọc lại mỗi 5 giây. Không cần danh tính. */
+export function useBlindMode() {
+  return useQuery({
+    queryKey: qk.blindMode,
+    queryFn: ({ signal }) => fetchBlindMode(signal),
+    refetchInterval: 5000,
+  });
+}
+
 /**
  * Thống kê bất đồng người–máy (chỉ `chi_huy`, `quan_tri`). `enabled = false` khi người xem không có vai, để không
  * gọi ra 403.
@@ -112,6 +123,17 @@ export function useRequestHouseholdCheck() {
     mutationFn: ({ householdId, note }: { householdId: string; note?: string }) =>
       requestHouseholdCheck(identity, householdId, note),
     onSettled: () => invalidate(qk.householdReview, qk.householdCoverage, qk.ledger),
+  });
+}
+
+/** Bật/tắt chế độ đánh giá độc lập; làm mới cả danh sách lẫn chi tiết sự vụ vì phần che đề xuất đổi theo. */
+export function useSetBlindMode() {
+  const identity = useIdentity();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ on, reason }: { on: boolean; reason: string }) => setBlindMode(identity, on, reason),
+    onSettled: () =>
+      invalidate(qk.blindMode, qk.incidents, ["incident"], qk.reviews, qk.ledger),
   });
 }
 

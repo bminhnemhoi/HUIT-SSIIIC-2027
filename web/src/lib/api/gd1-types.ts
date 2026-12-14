@@ -111,6 +111,23 @@ export interface AutomationState {
 
 /* ------------------------------------------------------------------ đánh giá độc lập */
 
+/** `GET/POST /api/blind-assessment/mode` — `service/blind.py:BlindService.mode`. */
+export interface BlindModeState {
+  on: boolean;
+  /** Lúc đổi công tắc; `null` khi bật bằng cấu hình hoặc chưa từng đổi. */
+  since: string | null;
+  /** Vai của người đổi công tắc lần cuối; `null` khi bật bằng cấu hình. */
+  changed_by_role: Role | null;
+  /** `cau_hinh`: bật bằng `CUUNAN_BLIND_ASSESSMENT`; `cong_tac`: bật lúc đang chạy; `null`: đang tắt. */
+  source: "cau_hinh" | "cong_tac" | null;
+}
+
+/** `POST /api/blind-assessment/mode` — `api/routes_blind.py:BlindModeIn`. */
+export interface BlindModeIn {
+  on: boolean;
+  reason: string;
+}
+
 /** `GET /api/stats/disagreement` — `service/blind.py:BlindService.stats`. Chỉ tổng hợp, không theo cán bộ. */
 export interface DisagreementStats {
   /** Cỡ mẫu: số lần đánh giá mà máy có đề xuất để so. */

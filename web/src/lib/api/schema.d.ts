@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/blind-assessment/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blind Mode
+         * @description Trạng thái chế độ: ``on``, ``since``, ``changed_by_role``, ``source`` (cấu hình hay công tắc). Không cần danh tính.
+         */
+        get: operations["blind_mode_api_blind_assessment_mode_get"];
+        put?: never;
+        /**
+         * Set Blind Mode
+         * @description Bật/tắt lúc đang chạy (``blind.mode``: chỉ người chỉ huy). Lý do rỗng hoặc chỉ ký tự vô hình: 409.
+         */
+        post: operations["set_blind_mode_api_blind_assessment_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/blind-assessment": {
         parameters: {
             query?: never;
@@ -1051,6 +1075,16 @@ export interface components {
              */
             reason: string;
         };
+        /** BlindModeIn */
+        BlindModeIn: {
+            /** On */
+            on: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * CAPAlert
          * @description Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5).
@@ -1448,6 +1482,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    blind_mode_api_blind_assessment_mode_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    set_blind_mode_api_blind_assessment_mode_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlindModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     blind_assessment_api_incidents__incident_id__blind_assessment_post: {
         parameters: {
             query?: never;

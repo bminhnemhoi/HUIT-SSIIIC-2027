@@ -16,6 +16,7 @@ export const qk = {
   householdReview: ["households", "review"] as const,
   householdCoverage: ["households", "coverage"] as const,
   automation: ["automation"] as const,
+  blindMode: ["blind-mode"] as const,
   disagreement: ["disagreement"] as const,
   handover: (id: string) => ["handover", id] as const,
 };

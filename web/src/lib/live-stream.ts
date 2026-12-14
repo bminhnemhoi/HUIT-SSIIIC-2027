@@ -154,6 +154,11 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.replay, qk.health);
     });
+    // Bật/tắt đánh giá độc lập đổi phần che đề xuất của máy trên mọi sự vụ đang có, nên đọc lại cả danh sách lẫn chi tiết.
+    source.addEventListener("blind_mode", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.blindMode, qk.incidents, ["incident"]);
+    });
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
       const data = parse<{ kind?: string; incident_id?: string; message_vi?: string }>(e);

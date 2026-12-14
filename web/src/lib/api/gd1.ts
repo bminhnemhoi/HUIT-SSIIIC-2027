@@ -11,6 +11,8 @@ import type {
   AutomationState,
   BlindAssessmentIn,
   BlindFinalIn,
+  BlindModeIn,
+  BlindModeState,
   CheckRequestIn,
   CommuneEntry,
   DisagreementStats,
@@ -38,6 +40,8 @@ export const HANDOVER_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
 export const FIELD_EDIT_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
 /** `blind.assess` (F13): cán bộ trực xã và người chỉ huy. */
 export const BLIND_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
+/** `blind.mode` (F13): chỉ người chỉ huy được bật/tắt chế độ đánh giá độc lập. */
+export const BLIND_MODE_ROLES: readonly Role[] = ["chi_huy"];
 /** `stats.disagreement` (F13): người chỉ huy và quản trị; chỉ trả số tổng hợp. */
 export const DISAGREEMENT_ROLES: readonly Role[] = ["chi_huy", "quan_tri"];
 /** `incident.escalate` và `incident.return_to_queue` (F01): chỉ người chỉ huy. */
@@ -102,6 +106,19 @@ export function stopAutomation(identity: Identity, reason: string): Promise<Auto
 export function resumeAutomation(identity: Identity, reason: string): Promise<AutomationState> {
   const body: AutomationReasonIn = { reason };
   return api<AutomationState>("/api/automation/resume", { method: "POST", body, identity });
+}
+
+/* ------------------------------------------------------------------ chế độ đánh giá độc lập */
+
+/** `GET /api/blind-assessment/mode`. Chỉ đọc, không cần danh tính. */
+export function fetchBlindMode(signal?: AbortSignal): Promise<BlindModeState> {
+  return api<BlindModeState>("/api/blind-assessment/mode", { signal });
+}
+
+/** `POST /api/blind-assessment/mode`: bật/tắt lúc đang chạy, phải ghi lý do (chỉ người chỉ huy). */
+export function setBlindMode(identity: Identity, on: boolean, reason: string): Promise<BlindModeState> {
+  const body: BlindModeIn = { on, reason };
+  return api<BlindModeState>("/api/blind-assessment/mode", { method: "POST", body, identity });
 }
 
 /* ------------------------------------------------------------------ sửa trường và đánh giá độc lập */
