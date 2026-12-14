@@ -165,3 +165,46 @@ def test_detail_without_triage_has_null_decision_fields(center):
     assert d["evidence_ids"] == []
     assert d["ruleset_version"] is None
     assert d["model_version"] is None
+
+
+# ------------------------------------------------------------------ F12 T029: bán kính không chắc chắn trên bàn trực
+def test_console_location_uses_f08_uncertainty(client):
+    """Chi tiết sự vụ trả đúng bán kính của F08: tâm xã ≥ 3000 m, ghim ≤ 100 m, không địa chỉ thì None.
+
+    Bàn trực hiển thị ``uncertainty_m`` của sự vụ, không tự tính lại: tâm xã là cỡ cả xã (hợp đồng C2 ≥ 3 km), còn
+    vị trí người trực ghim là một điểm thật (≤ 100 m). Tin không có địa chỉ nào thì không có bán kính.
+    """
+    center = api.app.state.center
+
+    commune = _post(client, MSG_A)  # chỉ có tên xã: vị trí giải về tâm xã
+    loc = client.get(f"/api/incidents/{commune}").json()["location"]
+    assert loc["uncertainty_m"] >= 3000
+    assert loc["uncertainty_m"] == center.incident(commune).location.uncertainty_m
+
+    pin = {"lat": 12.8896, "lon": 109.257}  # cùng tọa độ mẫu của test_api.py
+    headers = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+    pinned = client.post(f"/api/incidents/{commune}/location", json=pin, headers=headers)
+    assert pinned.status_code == 200
+    assert pinned.json()["location"]["uncertainty_m"] <= 100
+    assert pinned.json()["location"]["uncertainty_m"] == center.incident(commune).location.uncertainty_m
+
+    unknown = _post(client, BABY)  # không có địa chỉ nào
+    assert client.get(f"/api/incidents/{unknown}").json()["location"]["uncertainty_m"] is None
+
+
+# ------------------------------------------------------------------ F12 T030: bằng chứng ngập tổng hợp nói rõ là tổng hợp
+def test_synthetic_flood_evidence_says_synthetic(client):
+    """Vùng ngập của bản demo hiện đúng một bằng chứng, ghi rõ "dữ liệu tổng hợp" và không cộng vào điểm tin cậy C."""
+    from cuunan.fusion.evidence import credibility
+
+    iid = _post(client, MSG_A)  # MSG_A nằm trong vùng ngập tổng hợp của conftest
+    evidence = client.get(f"/api/incidents/{iid}").json()["evidence"]
+    zones = [e for e in evidence if e["type"] == "vung_ngap"]
+    assert len(zones) == 1
+    zone = zones[0]
+    assert zone["illustrative"] is True
+    assert "dữ liệu tổng hợp" in zone["source"]
+
+    inc = api.app.state.center.incident(iid)
+    without = inc.model_copy(update={"evidence": [e for e in inc.evidence if not e.illustrative]})
+    assert credibility(inc)[0] == credibility(without)[0]

@@ -1047,3 +1047,19 @@ def test_resume_backlog_transition_is_signed_by_the_commander(center, operator, 
     assert center.incident(iid).state == S.TRIAGED
     moved = _actions(center, iid, "STATE:REVIEW->TRIAGED")
     assert [(e.actor_kind, e.actor_id) for e in moved] == [(ActorKind.HUMAN, commander.actor_id)]
+
+
+# --- F13 T010: lý do hạ mức có SĐT vẫn che số trong nhật ký, câu lý do còn nguyên. Khóa hành vi.
+RAW_PHONE_REASON = "đã gọi 0900000123, người nhà báo an toàn"
+
+
+def test_reason_phone_not_in_ledger(center, operator):
+    a = center.ingest(MSG_A, Channel.WEB)
+    assert a.priority == Priority.P1.value
+
+    center.set_priority(a.incident_id, Priority.P2, RAW_PHONE_REASON, operator)
+
+    for entry in center.ledger.for_incident(a.incident_id):
+        assert "0900000123" not in entry.model_dump_json()
+    [override] = _actions(center, a.incident_id, "PRIORITY_OVERRIDE")
+    assert "người nhà báo an toàn" in override.payload["reason"]  # che số, không xóa cả câu
