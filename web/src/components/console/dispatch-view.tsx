@@ -17,6 +17,7 @@ import { fmtDateTime, fmtTime } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import {
   canDecide,
+  capacityWarningVi,
   decisionToastVi,
   noOrderSummaryVi,
   planP1Alerts,
@@ -24,6 +25,7 @@ import {
   planStatusVi,
   sendDecision,
   splitPlans,
+  unassignedReasonVi,
 } from "@/lib/plans";
 import { useMedia } from "@/lib/use-media";
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
@@ -344,6 +346,7 @@ function PlanSheet({
           const team = teamById.get(a.team_id);
           const on = picked.has(a.incident_id);
           const stop = stops.get(a.incident_id);
+          const capWarn = capacityWarningVi(a);
           return (
             <li
               key={a.incident_id}
@@ -372,6 +375,12 @@ function PlanSheet({
                 </p>
                 {inc && inc.state !== "PROPOSED" && (
                   <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
+                )}
+                {capWarn && (
+                  <p className="flex items-start gap-1 text-xs font-medium text-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Vượt sức chứa: {capWarn}
+                  </p>
                 )}
               </div>
               <p className="text-right">
@@ -601,7 +610,7 @@ function UnassignedBlock({
           <p className="text-xs text-ink-soft">
             Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau; trạng thái hiện tại ghi cạnh từng mã.
           </p>
-          <IncidentChips ids={plan.unassigned} incById={incById} />
+          <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id)} />
         </section>
       )}
       {alerts.map((a) => (
@@ -622,11 +631,21 @@ function UnassignedBlock({
   );
 }
 
-function IncidentChips({ ids, incById }: { ids: readonly string[]; incById: Map<string, IncidentView> }) {
+function IncidentChips({
+  ids,
+  incById,
+  reasonOf,
+}: {
+  ids: readonly string[];
+  incById: Map<string, IncidentView>;
+  /** Lý do chưa có đội (F14 T014); không có thì không hiện. */
+  reasonOf?: (incidentId: string) => string | null;
+}) {
   return (
     <ul className="mt-1.5 flex flex-wrap gap-1.5">
       {ids.map((id) => {
         const inc = incById.get(id);
+        const reason = reasonOf?.(id);
         return (
           <li key={id}>
             <Link
@@ -636,6 +655,7 @@ function IncidentChips({ ids, incById }: { ids: readonly string[]; incById: Map<
               <PriorityBadge priority={inc?.priority ?? null} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
+              {reason && <span className="text-ink-soft">· {reason}</span>}
             </Link>
           </li>
         );

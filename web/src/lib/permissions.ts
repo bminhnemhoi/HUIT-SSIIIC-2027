@@ -1,0 +1,30 @@
+import type { Role } from "@/lib/api/types";
+
+/**
+ * Vai được thao tác trên một sự vụ ở bàn trực: "Duyệt", "Đổi mức", "Gọi lại", "Ghim vị trí" (F13 T013, ma trận F26).
+ * Chỉ là phần hiển thị, không phải kiểm quyền. Phía máy chủ đã chặn riêng (AC-F13-08 vế 2, AC-F18-07): `/review`,
+ * `/priority`, `/callback`, `/location`, `/dispatch/propose` chỉ nhận hai vai này, vai khác nhận 403 (backend #61).
+ */
+export const PRIORITY_DECIDER_ROLES: ReadonlySet<Role> = new Set<Role>(["truc_xa", "chi_huy"]);
+
+export function canDecidePriority(role: Role | string | null | undefined): boolean {
+  return role != null && PRIORITY_DECIDER_ROLES.has(role as Role);
+}
+
+/** Lời nhắc dưới ô lý do của "Đổi mức" và "Duyệt": lý do vào nhật ký nên không được chứa dữ liệu cá nhân. */
+export const REASON_PII_HINT = "Không ghi họ tên, số điện thoại";
+
+export type ActionTab = "duyet" | "goi-lai" | "ghim" | "doi-muc";
+
+/**
+ * Thẻ mở được với vai hiện tại; thẻ đang chọn không dùng được (sự vụ không chờ duyệt) thì về thẻ mặc định.
+ * Vai ngoài `truc_xa`, `chi_huy` (kể cả `doi_truong`, `quan_tri`) không có thẻ nào: trả null để hiện chế độ chỉ xem.
+ */
+export function visibleTab(
+  wanted: ActionTab,
+  opts: { role: Role | string; pendingReview: boolean; noLocation: boolean },
+): ActionTab | null {
+  if (!canDecidePriority(opts.role)) return null;
+  if (wanted !== "duyet" || opts.pendingReview) return wanted;
+  return opts.noLocation ? "ghim" : "goi-lai";
+}

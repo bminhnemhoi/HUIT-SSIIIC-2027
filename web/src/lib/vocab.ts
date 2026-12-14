@@ -244,6 +244,14 @@ export function stopOrder(
   return out;
 }
 
+/** Nhãn lý do chưa có đội, đúng bảng `UnassignedReason` của F14 data-model. */
+export const UNASSIGNED_REASON_VI: Record<string, string> = {
+  THIEU_DOI: "thiếu đội",
+  NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
+  NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
+  THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
+};
+
 /**
  * Tiêu đề cho các cảnh báo P1 backend phát khi lập phương án điều động (sự kiện `alert` kèm `message_vi`). Dùng chung
  * cho thông báo của luồng SSE và khối cảnh báo trên màn Điều động, để hai nơi gọi cùng một tên.
