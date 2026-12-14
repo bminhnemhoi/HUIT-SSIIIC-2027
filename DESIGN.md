@@ -1,0 +1,422 @@
+# Kairos · DESIGN.md
+
+> Nguồn chuẩn về hình thức của bàn trực. Kế thừa bộ nhận diện "sổ sách" từ một dự án trước của Lâm Tiến, chỉnh cho một bàn chỉ huy cứu nạn.
+> Giá trị màu nằm ở web/src/design/tokens.json; hai bảng cuối tệp do lệnh sinh ra, không sửa tay.
+> Người quyết hướng hình ảnh: Lâm Tiến. Mục "Chưa chốt": không tự quyết.
+
+## 1. Ý tưởng trong một đoạn
+
+Kairos là **sa bàn chỉ huy đêm lũ**. Màn hình là một mặt bàn than ấm. Ở giữa là bản đồ vẽ nét mực, có đường đồng mức mờ và vùng ngập loang màu nước. Thông tin nổi phía trên bằng **tấm kính mờ** (học từ Forecast Center trên motionsites.ai). Khi cần quyết định thì hiện **giấy tờ thật**: phiếu sự vụ xé mép, thẻ lệnh, con dấu "ĐÃ DUYỆT", nhật ký kẻ dòng như sổ cái. Màu chỉ xuất hiện khi mang nghĩa. Mỗi màn chỉ một khoảnh khắc chuyển động, còn lại yên tĩnh.
+
+Thông điệp chạy suốt: **AI đề xuất, con người quyết định.**
+
+## 2. Luật chống "AI slop" (quan trọng nhất)
+
+Lâm Tiến đã chê bản trước vì "rối mắt, rất nhiều chữ, không chuyên nghiệp". Vì vậy:
+
+- **Mỗi màn có một tiêu đề lớn, một hàng tối đa 4 số to, một hành động chính.** Mọi thứ khác ẩn sau một cú bấm.
+- **Không** nhãn chữ in hoa đơn cách ở khắp nơi. Chỉ một nhãn nhỏ ở đầu trang. Nhãn khác viết thường.
+- **Không** chuỗi "A · B · C · D" trong một dòng. Một dòng nói một ý.
+- **Không** chia mọi thứ thành ô đều nhau. Có một vật chính to (bản đồ hoặc tờ phiếu), vật phụ nhỏ hơn rõ rệt.
+- **Không** gradient tím xanh, không phát sáng neon, không biểu tượng trang trí vô nghĩa, không emoji.
+- Thẻ hàng đợi chỉ có: tên nơi, một dòng trạng thái, số phút chờ viết to. Chi tiết vào tờ phiếu.
+- Nút là động từ có kết quả: "Duyệt và điều động", "Giao 3 nhiệm vụ cho 2 đội". Không "Xác nhận", "OK".
+
+## 3. Chế độ sáng và tối
+
+- **Tối "phòng trực đêm" là mặc định** cho bàn trực, điều động, báo cáo, diễn tập. Có nút đổi sáng.
+- **Trang người dân theo cài đặt máy** (thường sáng, ngoài trời dễ đọc).
+- Tờ giấy thật (phiếu sự vụ, thẻ lệnh) **luôn sáng** ở cả hai chế độ: nó là vật nằm trên bàn.
+- Mỗi màu tối có giá trị riêng đã chọn cho nền tối, không đảo màu.
+
+## 4. Màu
+
+Giá trị đầy đủ ở bảng token cuối tệp. Tóm tắt:
+
+| Vai | Tối | Sáng | Luật |
+|---|---|---|---|
+| Mặt bàn | `#1A1814` | `#F6F2E9` | Không đen hay trắng tuyệt đối |
+| Chữ | `#EDE7DA` | `#1F1C17` | |
+| Mực tím (hành động) | `#A9A4F0` | `#3F3A8F` | Màu nhấn duy nhất. Cụm từ nghiêng trong tiêu đề, nút chính, tuyến đường đề xuất |
+| P1 · Chờ duyệt · P2 · P3 | đỏ · hổ phách · cam · xám | | Chỉ trong thành phần ưu tiên. Luôn kèm hình ghim và chữ, không đứng một mình bằng màu |
+| Cấp rủi ro 1–5 | QĐ 18/2021: xanh nhạt, vàng nhạt, cam, đỏ, tím | | Luôn ghi số cấp và loại thiên tai. Thiếu dữ liệu: gạch chéo + "chưa có dữ liệu" |
+
+**Hình ghim bản đồ:** P1 tam giác viền dày (luôn có chữ "P1" ở mọi mức zoom) · Chờ duyệt hình thoi · P2 tròn đặc · P3 tròn rỗng · **Đội là ô vuông** (chỉ đội được dùng hình vuông).
+
+**Luật khoảng cách màu (spec F41):** mọi màu ưu tiên cách mọi cấp rủi ro ΔE2000 ≥ 15; P1 với Chờ duyệt và P1 với P3 ≥ 15; P1 với P2 ≥ 10 kèm khác hình. Áp cho mắt thường và hai dạng mù màu đỏ–lục, ở cả hai chế độ. `--risk-4` và `--p1` còn gần nhau: phải đo.
+
+**Tương phản:** chữ ≥ 4,5:1, chữ lớn và thành phần giao diện ≥ 3:1, vòng focus ≥ 3:1.
+
+## 5. Chữ
+
+| Font | Việc |
+|---|---|
+| **Lora** | Tiêu đề lớn ≥ 32px, số to, mã phiếu. Mỗi tiêu đề có **một cụm nghiêng màu mực tím** ("5 lệnh *chờ chỉ huy duyệt*") |
+| **Be Vietnam Pro** | Mọi chữ giao diện, nút, đoạn văn |
+| **IBM Plex Mono** | Chỉ giờ, tọa độ, mã băm, số dòng nhật ký. Không làm nhãn trang trí |
+
+Cả ba đủ dấu tiếng Việt. Số thay đổi dùng `tabular-nums`. Tiêu đề `text-wrap: balance`. Tên dài nhất phải không bị cắt: "Phường Bình Kiến (thành phố Tuy Hòa cũ)".
+
+## 6. Khoảng cách và hình khối
+
+- Khoảng cách 4 · 8 · 12 · 16 · 24 · 32. Khoảng giữa nhóm lớn hơn khoảng trong nhóm.
+- Bo góc: 16 cho tấm kính và tờ phiếu, 24 cho thanh bên nổi, 999 cho nút và nhãn. Bo lồng nhau: trong = ngoài − padding.
+- Tách khối bằng nét 1px. Bóng chỉ cho vật nổi: thanh bên, menu, và giấy nằm trên bàn.
+
+## 7. Vật trang trí (thư mục web/public/decor/)
+
+| Vật | File | Dùng ở |
+|---|---|---|
+| Vân giấy | `paper-grain-dark.png`, `paper-grain-light.png` | Nền mọi màn, rất nhạt |
+| Mép xé cuống phiếu | `receipt-tear-line.svg` | Mép trên tờ phiếu sự vụ, thẻ lệnh |
+| Con dấu, mặt nạ mực | `stamp-perforated-frame.svg` (chưa đưa vào web), `stamp-ink-mask.png` (chưa đưa vào web), `seal-hai-nguoi-duyet.svg`, `stamp-ca-truc.svg` (chưa đưa vào web) | "ĐÃ DUYỆT" ở điều động; dấu ca trực ở thanh trên |
+| Radar | `radar-dial.svg`, `radar-sweep.svg`, `pin-halo-ring.svg` (chưa đưa vào web) | Quanh ghim P1 đang chọn |
+| Sổ cái | `ledger-lines.svg` (chưa đưa vào web), `divider-ledger.svg` (chưa đưa vào web) | Nhật ký quyết định |
+| Bản đồ | `compass-atlas.svg`, `compass-rose-full.svg` (chưa đưa vào web), `scale-bar.svg` (chưa đưa vào web), `graticule-pattern.svg` (chưa đưa vào web), `map-fill-patterns.svg` (chưa đưa vào web), `neat-line-frame.svg` (chưa đưa vào web) | Góc bản đồ, atlas, mẫu "chưa có dữ liệu" |
+| Vân bảo an | `guilloche-rosette.svg` (chưa đưa vào web), `guilloche-pattern.svg` | Cuống vé mã phiếu người dân, báo cáo in |
+| Thước nước, biểu tượng thiên tai | `flood-gauge.svg` (chưa đưa vào web), `icon-lu.svg` (chưa đưa vào web), `icon-mua-lon.svg` (chưa đưa vào web), `icon-sat-lo.svg` (chưa đưa vào web) | Sa bàn, tỉnh |
+| Băng dính, kẹp giấy | `tape-strip-*.svg` (chưa đưa vào web), `paperclip-top.svg` (chưa đưa vào web) | Tin gốc kẹp vào phiếu bằng chứng (dùng rất ít) |
+
+Trang trí chỉ lấy từ thế giới giấy tờ, bản đồ, văn phòng. Không ảnh người, không ảnh cảnh lũ. Hoa văn nền không bao giờ làm chữ thân bài tụt dưới 4,5:1.
+
+## 8. Bố cục (đã chọn trên Figma)
+
+- **Khung app:** thanh bên **nổi**, bo 24, tách khỏi mép 12px, chỉ icon (có nhãn khi rê chuột), vạch nhỏ bên ngoài đánh dấu mục đang chọn. Thanh trên: tên xã và vai trò bên trái; tìm kiếm, chuông, chế độ vận hành (Online/Offline + `cached`/`live`) bên phải.
+- **S05 Bàn trực:** bản đồ phủ kín nền làm sân khấu. Trái: tiêu đề lớn + một hàng 4 số. Phải: cột 3 thẻ kính hàng đợi (P1 lên đầu, không bộ lọc nào ẩn được P1 đang mở) và tờ phiếu sự vụ đang chọn với **một nút** "Duyệt và điều động".
+- **S07 Điều động:** tiêu đề "5 lệnh *chờ chỉ huy duyệt*", hàng số, đội trong xã dạng ô nhỏ; bản đồ vẽ tuyến đội → sự vụ; cột phải là chồng thẻ lệnh, thẻ đang xét là giấy sáng xé mép với số phút đi rất to. Duyệt xong: con dấu đóng xuống.
+- **S08 Thẻ đội (điện thoại):** một tờ thẻ lớn, 4 nút to (Nhận, Đã tới, Đã an toàn, Không tiếp cận được), ≥ 44px.
+- **S01/S02 Người dân:** hai tab Gửi yêu cầu / Tra mã phiếu; mã phiếu là cuống vé có vân bảo an; 4 bước trạng thái; nút đỏ "Gọi 112" luôn thấy.
+- **S09/S10 Báo cáo và nhật ký:** trái là báo cáo nhanh (tiêu đề, 4 số, một đoạn), phải là sổ cái kẻ dòng có lề đỏ, số dòng, mã băm, dấu tích.
+- **S21 Atlas:** 34 tỉnh nét mực, có Hoàng Sa, Trường Sa, Biển Đông; tô cấp rủi ro; bấm Đắk Lắk zoom vào bàn trực. Chân: "Sơ đồ minh họa, không phải bản đồ chính thức".
+
+Mọi danh sách đủ 4 trạng thái: đang tải (skeleton đúng cỡ), trống (nói cần làm gì), lỗi (cách sửa + thử lại), có dữ liệu.
+
+## 9. Chuyển động (mỗi màn một khoảnh khắc)
+
+| Màn | Khoảnh khắc | Thông số |
+|---|---|---|
+| Bàn trực | Tia quét radar quanh ghim P1 khi có tin mới | 1 vòng / 6 s, tuyến tính; chấm lóe 600 ms |
+| Điều động | Con dấu "ĐÃ DUYỆT" | 500 ms `--ease-out`, phóng 1,6 → 1, nghiêng −8° |
+| Atlas | Nét bản đồ tự vẽ rồi zoom vào tỉnh | vẽ 1,7 s so le; zoom 700 ms `--ease-in-out` |
+| Nhật ký | Dấu tích chạy dọc chuỗi băm khi "Kiểm tra chuỗi" | 40 ms mỗi dòng |
+| Tấm kính | Một vệt sáng lướt qua đúng một lần khi mở trang | 900 ms |
+| Số liệu | Đếm lên lần đầu | 900 ms `--ease-out` |
+
+Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Không xuất hiện từ `scale(0)` (nhỏ nhất 0,95). Nhấn nút `scale(0.97)` 160 ms. `prefers-reduced-motion`: mọi thứ hiện thẳng.
+
+## 10. Bản đồ thật
+
+- Nền: **MapLibre GL + PMTiles ngoại tuyến** (Protomaps, dữ liệu OpenStreetMap), Minh làm ở `web/src/components/map/` (PR #47). Đổi màu kiểu "light" của Protomaps sang token `--map-*` ở trên để ra chất nét mực. Ghi công OSM luôn hiện.
+- **Goong REST V2** (nhánh `feat/goong-geo` của Minh, ADR-0009, chưa merge): gợi ý địa chỉ tới cấp thôn và thời gian đi đường thật. Chỉ bật khi có mạng và có khóa; mặc định tắt. Giao diện phải có chỗ cho nhãn nguồn `local` / `cached` / `live` cạnh thời gian đi và địa chỉ.
+- Khung nhìn mở được ra cả nước, luôn có nhãn Hoàng Sa, Trường Sa; nút đưa về Đắk Lắk luôn có sẵn. Nền chi tiết chỉ có trong Đắk Lắk.
+
+## 11. Bất biến hiển thị (không được phá)
+
+- Chế độ vận hành luôn thấy ở thanh trên. Mọi trường do máy sinh có nhãn `live` / `cached` / `rules`.
+- Dữ liệu tổng hợp ghi "mô phỏng"; con số chưa đo ghi "[Mục tiêu]"; chế độ diễn tập có dải "DIỄN TẬP" trên mọi màn.
+- Chỉ con người hạ được P1; mọi tác dụng ra ngoài đi qua một bước xác nhận (`ConfirmAction`: tiêu đề là động từ + kết quả, focus đầu ở nút Hủy, Esc hủy, bấm ra ngoài không đóng).
+- Chạy OFFLINE: font, icon, bản đồ đều tự host.
+
+## 12. Hướng đã chốt
+- **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
+- **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
+
+## 13. Chưa chốt
+- **N-01** · Người quyết: Lâm Tiến · Logo Kairos.
+- **N-02** · Người quyết: Lâm Tiến · Có dùng PP Neue Montreal cho chữ giao diện không (tệp phông không được đưa lên git công khai).
+- **N-03** · Người quyết: Lâm Tiến · Sắc độ của cấp rủi ro 2, 3, 4: đang quá gần màu mức ưu tiên.
+- **N-04** · Người quyết: Lâm Tiến · Giữ ba họ phông hay rút còn hai như spec F41.
+
+## 14. Ngoại lệ
+Chưa có.
+
+## 15. Bảng token
+<!-- tokens:start -->
+| Token | Sáng | Tối | Tương phản thấp nhất (sáng / tối) | Dùng cho |
+|---|---|---|---|---|
+| `background` | `#f6f2e9` | `#1a1814` | — | Nền mặt bàn sau cùng. |
+| `panel` | `#fbf8f1` | `#211e1a` | — | Nền thanh bên và bộ điều khiển bản đồ. |
+| `card` | `#fffdf8` | `#24211c` | — | Nền thẻ nội dung. |
+| `sheet` | `#fffdf8` | `#2a2621` | — | Nền phiếu sự vụ và tờ báo cáo. |
+| `popover` | `#fffdf8` | `#2a2621` | — | Nền hộp nổi và bảng chọn. |
+| `rule` | `#e2dbcd` | `#3a352e` | — | Đường kẻ nhẹ ngăn các khối. |
+| `rule-strong` | `#b9b1a2` | `#5a544a` | — | Đường kẻ đậm cho ranh giới rõ. |
+| `input` | `#b9b1a2` | `#4a453d` | — | Viền ô nhập liệu. |
+| `chrome` | `#fbf8f1` | `#211e1a` | — | Nền thanh điều hướng và nút tròn. |
+| `chrome-foreground` | `#1f1c17` | `#ede7da` | 16.01 / 13.47 | Chữ trên thanh điều hướng. |
+| `chrome-muted` | `#4a453d` | `#b9b1a2` | 8.96 / 7.80 | Chữ phụ trên thanh điều hướng. |
+| `foreground` | `#1f1c17` | `#ede7da` | 15.20 / 14.39 | Chữ thân bài mặc định. |
+| `ink` | `#1f1c17` | `#ede7da` | 15.20 / 12.19 | Chữ chính và nhãn đậm. |
+| `ink-soft` | `#4a453d` | `#c4bcad` | 8.51 / 7.97 | Chữ phụ và mô tả ngắn. |
+| `ink-faint` | `#6b655a` | `#9a9385` | 5.17 / 5.26 | Chữ mờ cho chú thích nhỏ. |
+| `on-solid` | `#fffdf8` | `#1a1814` | 6.14 / 4.77 | Chữ trên nền đặc có màu ưu tiên. |
+| `primary` | `#3f3a8f` | `#a9a4f0` | — | Màu nhấn mực tím cho hành động chính. |
+| `primary-foreground` | `#fbf8f1` | `#1a1814` | 8.95 / 7.81 | Chữ trên nền màu nhấn. |
+| `select` | `#e6e4f6` | `#2d2a3c` | — | Nền mục đang chọn. |
+| `ring` | `#3f3a8f` | `#bab6f5` | 8.49 / 8.48 | Vòng tiêu điểm bàn phím. |
+| `secondary` | `#ede6d8` | `#2c2822` | — | Nền nút và thẻ phụ. |
+| `muted` | `#ede6d8` | `#2c2822` | — | Nền vùng làm mờ. |
+| `accent` | `#e6e4f6` | `#2e2a35` | — | Nền nhấn nhẹ cho trạng thái chọn. |
+| `p1` | `#b8322b` | `#e0574f` | — | Ghim, nhãn và dòng sự vụ mức P1. Chỉ dùng cho mức ưu tiên. |
+| `p1-ink` | `#a3262b` | `#f29a92` | 5.75 / 6.86 | Chữ mức P1 trên nền nhẹ cùng mức. |
+| `p1-soft` | `#f6dfdb` | `#3a2220` | — | Nền nhẹ cho mức P1. |
+| `p1-solid` | `#a3262b` | `#e0574f` | — | Nền đặc cho mức P1. |
+| `review` | `#ddb02c` | `#d9a92e` | — | Dấu và nhãn ca chờ người duyệt. |
+| `review-ink` | `#7a5900` | `#e8c35a` | 5.45 / 8.11 | Chữ ca chờ duyệt trên nền nhẹ cùng mức. |
+| `review-soft` | `#f6ecc8` | `#352c1a` | — | Nền nhẹ cho ca chờ duyệt. |
+| `p2` | `#cf6a1f` | `#db7535` | — | Ghim, nhãn và dòng sự vụ mức P2. |
+| `p2-ink` | `#9a4a12` | `#ee9a62` | 4.98 / 6.51 | Chữ mức P2 trên nền nhẹ cùng mức. |
+| `p2-soft` | `#f6e2d2` | `#36261b` | — | Nền nhẹ cho mức P2. |
+| `p2-solid` | `#9a4a12` | `#db7535` | — | Nền đặc cho mức P2. |
+| `p3` | `#6e6a63` | `#8f887c` | — | Ghim, nhãn và dòng sự vụ mức P3. |
+| `p3-ink` | `#4a453d` | `#c4bcad` | 7.64 / 7.68 | Chữ mức P3 trên nền nhẹ cùng mức. |
+| `p3-soft` | `#ebe6dc` | `#2c2925` | — | Nền nhẹ cho mức P3. |
+| `p3-solid` | `#5c574f` | `#a39b8d` | — | Nền đặc cho mức P3. |
+| `ok` | `#00866a` | `#3cc79a` | — | Dấu trạng thái hoàn tất và an toàn. |
+| `ok-ink` | `#007a60` | `#3cc79a` | 4.44 / 6.40 | Chữ trạng thái hoàn tất. |
+| `ok-soft` | `#dcefe7` | `#1b3229` | — | Nền nhẹ cho trạng thái hoàn tất. |
+| `destructive` | `#a3262b` | `#e0574f` | — | Màu hành động xóa và lỗi. |
+| `emergency` | `#a8231b` | `#a8231b` | — | Nút gọi 112 đỏ đậm cố định hai chế độ. |
+| `risk-1` | `#6f9fd0` | `#6f9fd0` | — | Cấp rủi ro thiên tai 1, xanh dương nhạt. |
+| `risk-2` | `#d6c16a` | `#d6c16a` | — | Cấp rủi ro thiên tai 2, vàng nhạt. |
+| `risk-3` | `#d4843a` | `#d4843a` | — | Cấp rủi ro thiên tai 3, da cam. |
+| `risk-4` | `#b02e4c` | `#b02e4c` | — | Cấp rủi ro thiên tai 4, đỏ thẫm. |
+| `risk-5` | `#7d4596` | `#7d4596` | — | Cấp rủi ro thiên tai 5, tím. |
+| `map-incident-none` | `#6b655a` | `#6b655a` | — | Dấu sự vụ chưa phân mức ưu tiên. |
+| `map-ink` | `#1a1814` | `#1a1814` | — | Màu chữ và ký hiệu đậm trên sa bàn. |
+| `map-label` | `#ede7da` | `#ede7da` | — | Màu nhãn chữ sáng trên sa bàn. |
+| `map-primary` | `#a9a4f0` | `#a9a4f0` | — | Màu nhấn tuyến và điểm chính trên sa bàn. |
+| `map-route` | `#b9b4ff` | `#b9b4ff` | — | Màu đường điều động trên sa bàn. |
+| `map-flood` | `#5689b0` | `#5689b0` | — | Màu vùng ngập trên sa bàn. |
+| `map-flood-line` | `#7fb0d6` | `#7fb0d6` | — | Màu viền vùng ngập trên sa bàn. |
+| `map-paper` | `#1d1b17` | `#1d1b17` | — | Màu nền giấy của sa bàn. |
+| `map-grid` | `#2a2721` | `#2a2721` | — | Màu lưới mảnh của sa bàn. |
+| `map-grid-major` | `#38332c` | `#38332c` | — | Màu lưới chính của sa bàn. |
+<!-- tokens:end -->
+
+## 16. Bảng tương phản
+<!-- contrast:start -->
+| Phép | Chủ đề | Mô phỏng | Số đo | Ngưỡng | Kết quả |
+|---|---|---|---|---|---|
+| ink trên background | light | — | 15.20 | 4.5 | đạt |
+| ink trên background | dark | — | 14.39 | 4.5 | đạt |
+| ink trên panel | light | — | 16.01 | 4.5 | đạt |
+| ink trên panel | dark | — | 13.47 | 4.5 | đạt |
+| ink trên card | light | — | 16.70 | 4.5 | đạt |
+| ink trên card | dark | — | 13.02 | 4.5 | đạt |
+| ink trên sheet | light | — | 16.70 | 4.5 | đạt |
+| ink trên sheet | dark | — | 12.19 | 4.5 | đạt |
+| ink-soft trên background | light | — | 8.51 | 4.5 | đạt |
+| ink-soft trên background | dark | — | 9.41 | 4.5 | đạt |
+| ink-soft trên panel | light | — | 8.96 | 4.5 | đạt |
+| ink-soft trên panel | dark | — | 8.81 | 4.5 | đạt |
+| ink-soft trên card | light | — | 9.35 | 4.5 | đạt |
+| ink-soft trên card | dark | — | 8.51 | 4.5 | đạt |
+| ink-soft trên sheet | light | — | 9.35 | 4.5 | đạt |
+| ink-soft trên sheet | dark | — | 7.97 | 4.5 | đạt |
+| ink-faint trên background | light | — | 5.17 | 4.5 | đạt |
+| ink-faint trên background | dark | — | 5.81 | 4.5 | đạt |
+| ink-faint trên panel | light | — | 5.45 | 4.5 | đạt |
+| ink-faint trên panel | dark | — | 5.44 | 4.5 | đạt |
+| ink-faint trên card | light | — | 5.68 | 4.5 | đạt |
+| ink-faint trên card | dark | — | 5.26 | 4.5 | đạt |
+| foreground trên background | light | — | 15.20 | 4.5 | đạt |
+| foreground trên background | dark | — | 14.39 | 4.5 | đạt |
+| primary-foreground trên primary | light | — | 8.95 | 4.5 | đạt |
+| primary-foreground trên primary | dark | — | 7.81 | 4.5 | đạt |
+| p1-ink trên p1-soft | light | — | 5.75 | 4.5 | đạt |
+| p1-ink trên p1-soft | dark | — | 6.86 | 4.5 | đạt |
+| review-ink trên review-soft | light | — | 5.45 | 4.5 | đạt |
+| review-ink trên review-soft | dark | — | 8.11 | 4.5 | đạt |
+| p2-ink trên p2-soft | light | — | 4.98 | 4.5 | đạt |
+| p2-ink trên p2-soft | dark | — | 6.51 | 4.5 | đạt |
+| p3-ink trên p3-soft | light | — | 7.64 | 4.5 | đạt |
+| p3-ink trên p3-soft | dark | — | 7.68 | 4.5 | đạt |
+| ok-ink trên ok-soft | light | — | 4.44 | 4.5 | KHÔNG |
+| ok-ink trên ok-soft | dark | — | 6.40 | 4.5 | đạt |
+| on-solid trên p1-solid | light | — | 7.20 | 4.5 | đạt |
+| on-solid trên p1-solid | dark | — | 4.77 | 4.5 | đạt |
+| on-solid trên p2-solid | light | — | 6.14 | 4.5 | đạt |
+| on-solid trên p2-solid | dark | — | 5.58 | 4.5 | đạt |
+| on-solid trên p3-solid | light | — | 7.05 | 4.5 | đạt |
+| on-solid trên p3-solid | dark | — | 6.44 | 4.5 | đạt |
+| chrome-foreground trên chrome | light | — | 16.01 | 4.5 | đạt |
+| chrome-foreground trên chrome | dark | — | 13.47 | 4.5 | đạt |
+| chrome-muted trên chrome | light | — | 8.96 | 4.5 | đạt |
+| chrome-muted trên chrome | dark | — | 7.80 | 4.5 | đạt |
+| ring trên background | light | — | 8.49 | 3 | đạt |
+| ring trên background | dark | — | 9.37 | 3 | đạt |
+| ring trên panel | light | — | 8.95 | 3 | đạt |
+| ring trên panel | dark | — | 8.77 | 3 | đạt |
+| ring trên card | light | — | 9.33 | 3 | đạt |
+| ring trên card | dark | — | 8.48 | 3 | đạt |
+| p1 ↔ p2 | light | mắt thường | 20.89 | 10 | đạt |
+| p1 ↔ p2 | light | thiếu lục | 20.04 | 10 | đạt |
+| p1 ↔ p2 | light | thiếu đỏ | 21.89 | 10 | đạt |
+| p1 ↔ review | light | mắt thường | 46.07 | 15 | đạt |
+| p1 ↔ review | light | thiếu lục | 37.66 | 15 | đạt |
+| p1 ↔ review | light | thiếu đỏ | 46.94 | 15 | đạt |
+| p1 ↔ p3 | light | mắt thường | 26.51 | 15 | đạt |
+| p1 ↔ p3 | light | thiếu lục | 15.25 | 15 | đạt |
+| p1 ↔ p3 | light | thiếu đỏ | 16.15 | 15 | đạt |
+| p1 ↔ risk-1 | light | mắt thường | 48.38 | 15 | đạt |
+| p1 ↔ risk-1 | light | thiếu lục | 46.67 | 15 | đạt |
+| p1 ↔ risk-1 | light | thiếu đỏ | 48.45 | 15 | đạt |
+| p1 ↔ risk-2 | light | mắt thường | 48.60 | 15 | đạt |
+| p1 ↔ risk-2 | light | thiếu lục | 38.27 | 15 | đạt |
+| p1 ↔ risk-2 | light | thiếu đỏ | 50.16 | 15 | đạt |
+| p1 ↔ risk-3 | light | mắt thường | 27.90 | 15 | đạt |
+| p1 ↔ risk-3 | light | thiếu lục | 27.06 | 15 | đạt |
+| p1 ↔ risk-3 | light | thiếu đỏ | 29.53 | 15 | đạt |
+| p1 ↔ risk-4 | light | mắt thường | 11.75 | 15 | KHÔNG |
+| p1 ↔ risk-4 | light | thiếu lục | 12.31 | 15 | KHÔNG |
+| p1 ↔ risk-4 | light | thiếu đỏ | 19.46 | 15 | đạt |
+| p1 ↔ risk-5 | light | mắt thường | 32.85 | 15 | đạt |
+| p1 ↔ risk-5 | light | thiếu lục | 40.80 | 15 | đạt |
+| p1 ↔ risk-5 | light | thiếu đỏ | 37.03 | 15 | đạt |
+| review ↔ risk-1 | light | mắt thường | 53.48 | 15 | đạt |
+| review ↔ risk-1 | light | thiếu lục | 51.55 | 15 | đạt |
+| review ↔ risk-1 | light | thiếu đỏ | 48.06 | 15 | đạt |
+| review ↔ risk-2 | light | mắt thường | 8.69 | 15 | KHÔNG |
+| review ↔ risk-2 | light | thiếu lục | 7.10 | 15 | KHÔNG |
+| review ↔ risk-2 | light | thiếu đỏ | 7.69 | 15 | KHÔNG |
+| review ↔ risk-3 | light | mắt thường | 18.21 | 15 | đạt |
+| review ↔ risk-3 | light | thiếu lục | 10.95 | 15 | KHÔNG |
+| review ↔ risk-3 | light | thiếu đỏ | 13.33 | 15 | KHÔNG |
+| review ↔ risk-4 | light | mắt thường | 54.37 | 15 | đạt |
+| review ↔ risk-4 | light | thiếu lục | 44.14 | 15 | đạt |
+| review ↔ risk-4 | light | thiếu đỏ | 56.04 | 15 | đạt |
+| review ↔ risk-5 | light | mắt thường | 66.94 | 15 | đạt |
+| review ↔ risk-5 | light | thiếu lục | 61.82 | 15 | đạt |
+| review ↔ risk-5 | light | thiếu đỏ | 63.04 | 15 | đạt |
+| p2 ↔ risk-1 | light | mắt thường | 44.82 | 15 | đạt |
+| p2 ↔ risk-1 | light | thiếu lục | 47.66 | 15 | đạt |
+| p2 ↔ risk-1 | light | thiếu đỏ | 46.77 | 15 | đạt |
+| p2 ↔ risk-2 | light | mắt thường | 30.22 | 15 | đạt |
+| p2 ↔ risk-2 | light | thiếu lục | 18.88 | 15 | đạt |
+| p2 ↔ risk-2 | light | thiếu đỏ | 24.69 | 15 | đạt |
+| p2 ↔ risk-3 | light | mắt thường | 7.80 | 15 | KHÔNG |
+| p2 ↔ risk-3 | light | thiếu lục | 6.72 | 15 | KHÔNG |
+| p2 ↔ risk-3 | light | thiếu đỏ | 9.01 | 15 | KHÔNG |
+| p2 ↔ risk-4 | light | mắt thường | 30.60 | 15 | đạt |
+| p2 ↔ risk-4 | light | thiếu lục | 27.90 | 15 | đạt |
+| p2 ↔ risk-4 | light | thiếu đỏ | 35.98 | 15 | đạt |
+| p2 ↔ risk-5 | light | mắt thường | 46.91 | 15 | đạt |
+| p2 ↔ risk-5 | light | thiếu lục | 51.39 | 15 | đạt |
+| p2 ↔ risk-5 | light | thiếu đỏ | 50.47 | 15 | đạt |
+| p3 ↔ risk-1 | light | mắt thường | 29.56 | 15 | đạt |
+| p3 ↔ risk-1 | light | thiếu lục | 29.74 | 15 | đạt |
+| p3 ↔ risk-1 | light | thiếu đỏ | 30.36 | 15 | đạt |
+| p3 ↔ risk-2 | light | mắt thường | 34.64 | 15 | đạt |
+| p3 ↔ risk-2 | light | thiếu lục | 35.03 | 15 | đạt |
+| p3 ↔ risk-2 | light | thiếu đỏ | 33.98 | 15 | đạt |
+| p3 ↔ risk-3 | light | mắt thường | 28.25 | 15 | đạt |
+| p3 ↔ risk-3 | light | thiếu lục | 26.90 | 15 | đạt |
+| p3 ↔ risk-3 | light | thiếu đỏ | 22.83 | 15 | đạt |
+| p3 ↔ risk-4 | light | mắt thường | 27.10 | 15 | đạt |
+| p3 ↔ risk-4 | light | thiếu lục | 8.52 | 15 | KHÔNG |
+| p3 ↔ risk-4 | light | thiếu đỏ | 18.80 | 15 | đạt |
+| p3 ↔ risk-5 | light | mắt thường | 29.80 | 15 | đạt |
+| p3 ↔ risk-5 | light | thiếu lục | 26.42 | 15 | đạt |
+| p3 ↔ risk-5 | light | thiếu đỏ | 28.46 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | mắt thường | 49.22 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | thiếu lục | 48.12 | 15 | đạt |
+| risk-1 ↔ risk-2 | light | thiếu đỏ | 44.92 | 15 | đạt |
+| risk-2 ↔ risk-3 | light | mắt thường | 22.49 | 15 | đạt |
+| risk-2 ↔ risk-3 | light | thiếu lục | 12.28 | 15 | KHÔNG |
+| risk-2 ↔ risk-3 | light | thiếu đỏ | 15.94 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | mắt thường | 36.44 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | thiếu lục | 33.68 | 15 | đạt |
+| risk-3 ↔ risk-4 | light | thiếu đỏ | 41.12 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | mắt thường | 23.69 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | thiếu lục | 27.75 | 15 | đạt |
+| risk-4 ↔ risk-5 | light | thiếu đỏ | 16.73 | 15 | đạt |
+| p1 ↔ p2 | dark | mắt thường | 16.20 | 10 | đạt |
+| p1 ↔ p2 | dark | thiếu lục | 10.55 | 10 | đạt |
+| p1 ↔ p2 | dark | thiếu đỏ | 15.05 | 10 | đạt |
+| p1 ↔ review | dark | mắt thường | 38.17 | 15 | đạt |
+| p1 ↔ review | dark | thiếu lục | 21.55 | 15 | đạt |
+| p1 ↔ review | dark | thiếu đỏ | 29.68 | 15 | đạt |
+| p1 ↔ p3 | dark | mắt thường | 26.40 | 15 | đạt |
+| p1 ↔ p3 | dark | thiếu lục | 12.09 | 15 | KHÔNG |
+| p1 ↔ p3 | dark | thiếu đỏ | 14.24 | 15 | KHÔNG |
+| p1 ↔ risk-1 | dark | mắt thường | 43.84 | 15 | đạt |
+| p1 ↔ risk-1 | dark | thiếu lục | 40.66 | 15 | đạt |
+| p1 ↔ risk-1 | dark | thiếu đỏ | 37.83 | 15 | đạt |
+| p1 ↔ risk-2 | dark | mắt thường | 42.15 | 15 | đạt |
+| p1 ↔ risk-2 | dark | thiếu lục | 22.72 | 15 | đạt |
+| p1 ↔ risk-2 | dark | thiếu đỏ | 32.24 | 15 | đạt |
+| p1 ↔ risk-3 | dark | mắt thường | 21.94 | 15 | đạt |
+| p1 ↔ risk-3 | dark | thiếu lục | 12.73 | 15 | KHÔNG |
+| p1 ↔ risk-3 | dark | thiếu đỏ | 18.89 | 15 | đạt |
+| p1 ↔ risk-4 | dark | mắt thường | 17.47 | 15 | đạt |
+| p1 ↔ risk-4 | dark | thiếu lục | 19.92 | 15 | đạt |
+| p1 ↔ risk-4 | dark | thiếu đỏ | 23.49 | 15 | đạt |
+| p1 ↔ risk-5 | dark | mắt thường | 35.07 | 15 | đạt |
+| p1 ↔ risk-5 | dark | thiếu lục | 42.99 | 15 | đạt |
+| p1 ↔ risk-5 | dark | thiếu đỏ | 36.62 | 15 | đạt |
+| review ↔ risk-1 | dark | mắt thường | 46.27 | 15 | đạt |
+| review ↔ risk-1 | dark | thiếu lục | 50.78 | 15 | đạt |
+| review ↔ risk-1 | dark | thiếu đỏ | 47.46 | 15 | đạt |
+| review ↔ risk-2 | dark | mắt thường | 9.73 | 15 | KHÔNG |
+| review ↔ risk-2 | dark | thiếu lục | 7.21 | 15 | KHÔNG |
+| review ↔ risk-2 | dark | thiếu đỏ | 8.24 | 15 | KHÔNG |
+| review ↔ risk-3 | dark | mắt thường | 16.02 | 15 | đạt |
+| review ↔ risk-3 | dark | thiếu lục | 9.16 | 15 | KHÔNG |
+| review ↔ risk-3 | dark | thiếu đỏ | 11.37 | 15 | KHÔNG |
+| review ↔ risk-4 | dark | mắt thường | 52.12 | 15 | đạt |
+| review ↔ risk-4 | dark | thiếu lục | 42.60 | 15 | đạt |
+| review ↔ risk-4 | dark | thiếu đỏ | 53.62 | 15 | đạt |
+| review ↔ risk-5 | dark | mắt thường | 64.89 | 15 | đạt |
+| review ↔ risk-5 | dark | thiếu lục | 60.62 | 15 | đạt |
+| review ↔ risk-5 | dark | thiếu đỏ | 61.72 | 15 | đạt |
+| p2 ↔ risk-1 | dark | mắt thường | 43.64 | 15 | đạt |
+| p2 ↔ risk-1 | dark | thiếu lục | 46.63 | 15 | đạt |
+| p2 ↔ risk-1 | dark | thiếu đỏ | 44.33 | 15 | đạt |
+| p2 ↔ risk-2 | dark | mắt thường | 28.73 | 15 | đạt |
+| p2 ↔ risk-2 | dark | thiếu lục | 14.95 | 15 | KHÔNG |
+| p2 ↔ risk-2 | dark | thiếu đỏ | 20.24 | 15 | đạt |
+| p2 ↔ risk-3 | dark | mắt thường | 6.41 | 15 | KHÔNG |
+| p2 ↔ risk-3 | dark | thiếu lục | 2.77 | 15 | KHÔNG |
+| p2 ↔ risk-3 | dark | thiếu đỏ | 4.50 | 15 | KHÔNG |
+| p2 ↔ risk-4 | dark | mắt thường | 31.32 | 15 | đạt |
+| p2 ↔ risk-4 | dark | thiếu lục | 30.70 | 15 | đạt |
+| p2 ↔ risk-4 | dark | thiếu đỏ | 37.44 | 15 | đạt |
+| p2 ↔ risk-5 | dark | mắt thường | 47.04 | 15 | đạt |
+| p2 ↔ risk-5 | dark | thiếu lục | 52.38 | 15 | đạt |
+| p2 ↔ risk-5 | dark | thiếu đỏ | 50.54 | 15 | đạt |
+| p3 ↔ risk-1 | dark | mắt thường | 26.90 | 15 | đạt |
+| p3 ↔ risk-1 | dark | thiếu lục | 27.99 | 15 | đạt |
+| p3 ↔ risk-1 | dark | thiếu đỏ | 26.84 | 15 | đạt |
+| p3 ↔ risk-2 | dark | mắt thường | 24.51 | 15 | đạt |
+| p3 ↔ risk-2 | dark | thiếu lục | 24.71 | 15 | đạt |
+| p3 ↔ risk-2 | dark | thiếu đỏ | 24.03 | 15 | đạt |
+| p3 ↔ risk-3 | dark | mắt thường | 21.81 | 15 | đạt |
+| p3 ↔ risk-3 | dark | thiếu lục | 19.40 | 15 | đạt |
+| p3 ↔ risk-3 | dark | thiếu đỏ | 17.61 | 15 | đạt |
+| p3 ↔ risk-4 | dark | mắt thường | 31.97 | 15 | đạt |
+| p3 ↔ risk-4 | dark | thiếu lục | 20.90 | 15 | đạt |
+| p3 ↔ risk-4 | dark | thiếu đỏ | 30.12 | 15 | đạt |
+| p3 ↔ risk-5 | dark | mắt thường | 36.35 | 15 | đạt |
+| p3 ↔ risk-5 | dark | thiếu lục | 33.96 | 15 | đạt |
+| p3 ↔ risk-5 | dark | thiếu đỏ | 35.84 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | mắt thường | 49.22 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | thiếu lục | 48.12 | 15 | đạt |
+| risk-1 ↔ risk-2 | dark | thiếu đỏ | 44.92 | 15 | đạt |
+| risk-2 ↔ risk-3 | dark | mắt thường | 22.49 | 15 | đạt |
+| risk-2 ↔ risk-3 | dark | thiếu lục | 12.28 | 15 | KHÔNG |
+| risk-2 ↔ risk-3 | dark | thiếu đỏ | 15.94 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | mắt thường | 36.44 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | thiếu lục | 33.68 | 15 | đạt |
+| risk-3 ↔ risk-4 | dark | thiếu đỏ | 41.12 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | mắt thường | 23.69 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | thiếu lục | 27.75 | 15 | đạt |
+| risk-4 ↔ risk-5 | dark | thiếu đỏ | 16.73 | 15 | đạt |
+| background không tuyền sắc | light | — | #f6f2e9 | ≠ #000000, ≠ #ffffff | đạt |
+| panel không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |
+| chrome không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |
+| background không tuyền sắc | dark | — | #1a1814 | ≠ #000000, ≠ #ffffff | đạt |
+| panel không tuyền sắc | dark | — | #211e1a | ≠ #000000, ≠ #ffffff | đạt |
+| chrome không tuyền sắc | dark | — | #211e1a | ≠ #000000, ≠ #ffffff | đạt |
+| primary: tối < sáng | light ↔ dark | — | 0.11 < 0.14 | < 0.14 | đạt |
+<!-- contrast:end -->
