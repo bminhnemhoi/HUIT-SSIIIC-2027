@@ -1,0 +1,363 @@
+#!/usr/bin/env node
+/**
+ * Bộ quét mã giao diện (F41 T006, T012): chỉ ra chỗ viết thẳng màu, cỡ chữ, khoảng cách, bo góc, chuyển động,
+ * thuộc tính title và token ưu tiên trong `web/src`. Định nghĩa 7 luật: specs/041-design-system/contracts/
+ * design-checks.md mục 1.
+ *
+ * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>]
+ * Mã thoát: 0 sạch, 1 có vi phạm, 2 cấu hình sai. Không thêm phụ thuộc: chỉ dùng mô-đun `node:`.
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+export const RULES = ["D-COLOR", "D-SPACE", "D-TYPE", "D-RADIUS", "D-TITLE", "D-MOTION", "D-PRIO"];
+
+const MESSAGES = {
+  "D-COLOR": "dùng token thay cho màu viết thẳng",
+  "D-SPACE": "dùng thang 4/8/12/16/24/32 thay cho khoảng cách tùy ý",
+  "D-TYPE": "dùng bậc cỡ chữ trong token thay cho cỡ chữ tùy ý",
+  "D-RADIUS": "dùng token bán kính và độ dày thay cho giá trị tùy ý",
+  "D-TITLE": "dùng nhãn truy cập thay cho thuộc tính title",
+  "D-MOTION": "dùng token chuyển động và chỉ chuyển động thuộc tính rẻ",
+  "D-PRIO": "chỉ tệp được khai báo mới dùng token ưu tiên trực tiếp",
+};
+
+const EXCLUDED = new Set(["src/app/tokens.css", "src/design/tokens.ts", "src/lib/api/schema.d.ts"]);
+const EXTENSIONS = new Set([".ts", ".tsx", ".css"]);
+const VALID_SPACE_PX = [4, 8, 12, 16, 24, 32];
+
+// D-COLOR: màu viết thẳng.
+const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9A-Za-z])/g;
+// Không dùng `\b`: giá trị tùy ý của Tailwind viết `rgb(…)` ngay sau dấu gạch dưới, ví dụ `shadow-[…_rgb(…)]`.
+const COLOR_FN = /(?<![A-Za-z0-9])(?:rgba?|hsl|oklch)\(/g;
+const PALETTE =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const SHADE = "50|[1-9]00|950";
+const TAILWIND_COLOR = new RegExp(
+  `(?<![\\w-])(?:text|bg|border|ring|fill|stroke|from|via|to|outline|shadow|divide|decoration)-(?:white|black|(?:${PALETTE})-(?:${SHADE}))(?![\\w-])`,
+  "g",
+);
+
+// D-SPACE: tiện ích khoảng cách dạng giá trị tùy ý, chỉ giá trị px/rem đơn.
+const SPACING =
+  "px|py|pt|pb|pl|pr|p|mx|my|mt|mb|ml|mr|m|gap-x|gap-y|gap|space-x|space-y|inset-x|inset-y|inset|top|right|bottom|left";
+const SPACE_ARBITRARY = new RegExp(`(?<![\\w-])(?:${SPACING})-\\[(-?[\\d.]+)(px|rem)\\]`, "g");
+
+// D-TYPE: cỡ chữ tùy ý.
+const TYPE_ARBITRARY = /(?<![\w-])text-\[[\d.]+(?:px|rem)\]/g;
+
+// D-RADIUS: bo góc, độ dày viền và vòng tùy ý.
+const RADIUS_ARBITRARY = /(?<![\w-])(?:rounded(?:-[a-z]+)?-\[[^\]]*\]|(?:border|ring)(?:-[a-z]+)?-\[[\d.]+px\])/g;
+
+// D-TITLE: thuộc tính title trên phần tử có tên viết thường, thẻ có thể trải nhiều dòng.
+const TAG_OPEN = /<([a-z][a-zA-Z0-9-]*)/g;
+const TITLE_ATTR = /(?<=[\s{(])title\s*=/g;
+
+// D-MOTION: chuyển động đắt hoặc viết thẳng.
+const TRANSITION_ALL = /(?<![\w-])transition-all(?![\w-])/g;
+const TRANSITION_CSS_ALL = /\btransition\s*:\s*all\b/g;
+const TRANSITION_ARBITRARY = /(?<![\w-])transition-\[([^\]]*)\]/g;
+const DURATION = /(?<![\w-])duration-\d+(?![\w-])/g;
+const EASE_ARBITRARY = /(?<![\w-])ease-\[[^\]]*\]/g;
+const LAYOUT_PROP =
+  /^(?:width|height|min-width|max-width|min-height|max-height|margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|inset(?:-[xy])?|top|right|bottom|left|gap(?:-[xy])?|font-size|line-height)$/;
+
+// D-PRIO: token ưu tiên dùng ngoài tệp được khai báo.
+const PRIORITY = /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|from|to)-(?:p1|p2|p3|review)(?:-(?:ink|soft|solid))?(?:\/\d+)?(?![\w-])/g;
+
+function eachMatch(re, line, visit) {
+  re.lastIndex = 0;
+  let match;
+  while ((match = re.exec(line)) !== null) {
+    visit(match);
+    if (match.index === re.lastIndex) re.lastIndex += 1;
+  }
+}
+
+// Thay nội dung chú thích bằng dấu cách, giữ nguyên số dòng và cột. `//` ngay sau `:` là địa chỉ web.
+function stripComments(text) {
+  const blank = (chunk) => chunk.replace(/[^\n]/g, " ");
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    const next = text[i + 1];
+    if (char === "/" && next === "*") {
+      const close = text.indexOf("*/", i + 2);
+      const stop = close === -1 ? text.length : close + 2;
+      out += blank(text.slice(i, stop));
+      i = stop;
+      continue;
+    }
+    if (char === "/" && next === "/" && !(i > 0 && text[i - 1] === ":")) {
+      const close = text.indexOf("\n", i);
+      const stop = close === -1 ? text.length : close;
+      out += blank(text.slice(i, stop));
+      i = stop;
+      continue;
+    }
+    out += char;
+    i += 1;
+  }
+  return out;
+}
+
+// Tìm chỗ kết thúc thẻ JSX/HTML đang mở, bỏ qua `>` nằm trong chuỗi hoặc trong {…}.
+function findTagEnd(text, from) {
+  let depth = 0;
+  let quote = null;
+  for (let i = from; i < text.length; i += 1) {
+    const char = text[i];
+    if (quote) {
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") quote = char;
+    else if (char === "{") depth += 1;
+    else if (char === "}") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && char === ">") return i;
+    else if (depth === 0 && char === "<") return i;
+  }
+  return -1;
+}
+
+function lineColumn(lineStarts, index) {
+  let low = 0;
+  let high = lineStarts.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (lineStarts[mid] <= index) low = mid;
+    else high = mid - 1;
+  }
+  return { line: low + 1, col: index - lineStarts[low] + 1 };
+}
+
+/**
+ * Quét một nguồn và trả về các vi phạm: {rule, path, line, col, match}.
+ * `path` chỉ để gắn nhãn kết quả; `rules` là mảng mã luật cần chạy.
+ */
+export function scanSource(filePath, text, rules = RULES) {
+  const selected = new Set(rules);
+  const stripped = stripComments(text);
+  const lineStarts = [0];
+  for (let i = 0; i < stripped.length; i += 1) {
+    if (stripped[i] === "\n") lineStarts.push(i + 1);
+  }
+  const hits = [];
+  const push = (rule, line, col, match) => hits.push({ rule, path: filePath, line, col, match });
+
+  for (let index = 0; index < lineStarts.length; index += 1) {
+    const start = lineStarts[index];
+    const stop = index + 1 < lineStarts.length ? lineStarts[index + 1] - 1 : stripped.length;
+    const line = stripped.slice(start, stop);
+    const lineNo = index + 1;
+    if (line.length === 0) continue;
+
+    if (selected.has("D-COLOR")) {
+      eachMatch(HEX, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
+      eachMatch(COLOR_FN, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
+      eachMatch(TAILWIND_COLOR, line, (match) => push("D-COLOR", lineNo, match.index + 1, match[0]));
+    }
+
+    if (selected.has("D-SPACE")) {
+      eachMatch(SPACE_ARBITRARY, line, (match) => {
+        const px = Math.abs(Number(match[1])) * (match[2] === "rem" ? 16 : 1);
+        if (!VALID_SPACE_PX.some((value) => Math.abs(value - px) < 0.001)) {
+          push("D-SPACE", lineNo, match.index + 1, match[0]);
+        }
+      });
+    }
+
+    if (selected.has("D-TYPE")) {
+      eachMatch(TYPE_ARBITRARY, line, (match) => push("D-TYPE", lineNo, match.index + 1, match[0]));
+    }
+
+    if (selected.has("D-RADIUS")) {
+      eachMatch(RADIUS_ARBITRARY, line, (match) => push("D-RADIUS", lineNo, match.index + 1, match[0]));
+    }
+
+    if (selected.has("D-MOTION")) {
+      eachMatch(TRANSITION_ALL, line, (match) => push("D-MOTION", lineNo, match.index + 1, match[0]));
+      eachMatch(TRANSITION_CSS_ALL, line, (match) => push("D-MOTION", lineNo, match.index + 1, match[0].trim()));
+      eachMatch(TRANSITION_ARBITRARY, line, (match) => {
+        const layout = match[1].split(/[,\s_]+/).some((prop) => LAYOUT_PROP.test(prop));
+        if (layout) push("D-MOTION", lineNo, match.index + 1, match[0]);
+      });
+      eachMatch(DURATION, line, (match) => push("D-MOTION", lineNo, match.index + 1, match[0]));
+      eachMatch(EASE_ARBITRARY, line, (match) => push("D-MOTION", lineNo, match.index + 1, match[0]));
+    }
+
+    if (selected.has("D-PRIO")) {
+      eachMatch(PRIORITY, line, (match) => push("D-PRIO", lineNo, match.index + 1, match[0]));
+    }
+  }
+
+  if (selected.has("D-TITLE")) {
+    eachMatch(TAG_OPEN, stripped, (match) => {
+      const nameEnd = match.index + match[0].length;
+      const tagEnd = findTagEnd(stripped, nameEnd);
+      if (tagEnd === -1) return;
+      TITLE_ATTR.lastIndex = nameEnd;
+      const attr = TITLE_ATTR.exec(stripped);
+      if (attr && attr.index < tagEnd) {
+        const where = lineColumn(lineStarts, attr.index);
+        push("D-TITLE", where.line, where.col, attr[0].trim());
+      }
+    });
+  }
+
+  hits.sort((a, b) => a.line - b.line || a.col - b.col);
+  return hits;
+}
+
+function toPosix(value) {
+  return value.replace(/\\/g, "/");
+}
+
+function pathKey(value) {
+  const resolved = path.resolve(value);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+function displayPath(root, file) {
+  const rel = path.relative(path.dirname(root), file);
+  return rel.startsWith("..") || path.isAbsolute(rel) ? toPosix(file) : toPosix(rel);
+}
+
+function die(message) {
+  console.error(`check-design: ${message}`);
+  process.exit(2);
+}
+
+function walk(dir, out) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, out);
+    else if (entry.isFile() && EXTENSIONS.has(path.extname(entry.name))) out.push(full);
+  }
+}
+
+function loadAllowlist(root) {
+  const file = path.join(root, "src", "design", "design-allowlist.json");
+  const result = { color: [], priority: new Set() };
+  if (!existsSync(file)) return result;
+
+  let data;
+  try {
+    data = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    die(`không đọc được ${displayPath(root, file)}: ${error.message}`);
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    die(`${displayPath(root, file)} phải là một đối tượng JSON`);
+  }
+
+  for (const [rule, entries] of Object.entries(data)) {
+    if (!RULES.includes(rule)) die(`danh sách ngoại lệ có mã luật lạ: ${rule}`);
+    if (!Array.isArray(entries)) die(`mục ${rule} của danh sách ngoại lệ phải là một mảng`);
+    for (const entry of entries) {
+      if (entry === null || typeof entry !== "object" || typeof entry.path !== "string" || entry.path === "") {
+        die(`mục ${rule} có dòng ngoại lệ thiếu path`);
+      }
+      const targets = [
+        ...new Set([path.resolve(entry.path), path.resolve(root, entry.path), path.resolve(root, "..", entry.path)]),
+      ];
+      if (!targets.some((target) => existsSync(target))) {
+        die(`ngoại lệ ${rule} trỏ tới tệp không tồn tại: ${entry.path}`);
+      }
+      if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
+        die(`ngoại lệ ${rule} thiếu lý do: ${entry.path}`);
+      }
+      if (rule !== "D-PRIO" && (typeof entry.design_md !== "string" || entry.design_md.trim() === "")) {
+        die(`ngoại lệ ${rule} thiếu design_md: ${entry.path}`);
+      }
+      if (rule === "D-PRIO") {
+        for (const target of targets) result.priority.add(pathKey(target));
+      } else {
+        result.color.push({
+          keys: targets.map(pathKey),
+          lineContains: typeof entry.line_contains === "string" ? entry.line_contains : null,
+        });
+      }
+    }
+  }
+  return result;
+}
+
+function isAllowedColor(hit, sourceLines, entries, fileKey) {
+  const sourceLine = sourceLines[hit.line - 1] ?? "";
+  return entries.some(
+    (entry) =>
+      entry.keys.includes(fileKey) && (entry.lineContains === null || sourceLine.includes(entry.lineContains)),
+  );
+}
+
+function main(argv) {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  let root = path.resolve(here, "..");
+  let rules = RULES;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--rules" || arg.startsWith("--rules=")) {
+      const value = arg === "--rules" ? argv[(i += 1)] : arg.slice("--rules=".length);
+      if (value === undefined) die("--rules cần một danh sách mã luật");
+      const names = value
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean);
+      const unknown = names.filter((name) => !RULES.includes(name));
+      if (unknown.length > 0) die(`mã luật không hợp lệ: ${unknown.join(", ")}`);
+      if (names.length === 0) die("--rules cần ít nhất một mã luật");
+      rules = RULES.filter((rule) => names.includes(rule));
+    } else if (arg === "--root" || arg.startsWith("--root=")) {
+      const value = arg === "--root" ? argv[(i += 1)] : arg.slice("--root=".length);
+      if (value === undefined) die("--root cần một đường dẫn");
+      root = path.resolve(value);
+    } else {
+      die(`tham số không hợp lệ: ${arg}`);
+    }
+  }
+
+  if (!existsSync(root)) die(`không thấy thư mục: ${root}`);
+
+  const allow = loadAllowlist(root);
+  const files = [];
+  walk(path.join(root, "src"), files);
+
+  const counts = Object.fromEntries(rules.map((rule) => [rule, 0]));
+  const violations = [];
+
+  for (const file of files.sort()) {
+    const relPosix = toPosix(path.relative(root, file));
+    if (EXCLUDED.has(relPosix)) continue;
+
+    const text = readFileSync(file, "utf8");
+    const fileKey = pathKey(file);
+    const sourceLines = text.split(/\r?\n/);
+    for (const hit of scanSource(displayPath(root, file), text, rules)) {
+      if (hit.rule === "D-PRIO" && allow.priority.has(fileKey)) continue;
+      if (hit.rule === "D-COLOR" && isAllowedColor(hit, sourceLines, allow.color, fileKey)) continue;
+      violations.push(hit);
+      counts[hit.rule] += 1;
+    }
+  }
+
+  violations.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
+  for (const hit of violations) {
+    console.log(`${hit.rule} ${hit.path}:${hit.line}:${hit.col} "${hit.match}" — ${MESSAGES[hit.rule]}`);
+  }
+  console.log(`Tổng: ${rules.map((rule) => `${rule} ${counts[rule]}`).join(" · ")}`);
+  process.exitCode = violations.length > 0 ? 1 : 0;
+}
+
+const selfPath = path.resolve(fileURLToPath(import.meta.url));
+const entryPath = process.argv[1] === undefined ? "" : path.resolve(process.argv[1]);
+const invokedDirectly =
+  entryPath === selfPath ||
+  (process.platform === "win32" && entryPath.toLowerCase() === selfPath.toLowerCase());
+
+if (invokedDirectly) main(process.argv.slice(2));
