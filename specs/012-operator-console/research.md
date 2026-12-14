@@ -81,6 +81,11 @@ spec mục "Giả định" và không chặn GĐ0.
   trí ước lượng theo tâm xã"; `toa_do` giữ 0,1 km. Máy chủ tính `uncertainty_m` theo nguồn tọa độ ở F08 (T016, T017,
   GĐ0); GĐ1 (T029, T036) bàn trực kiểm trường đó và vẽ theo nó, giao diện bỏ bảng của mình. Khi F08 hoặc nhánh tích hợp bản đồ cho tọa độ thật dưới cấp xã, chỉ cần
   sửa ở máy chủ.
+- **Đổi ngày 15/12/2026** (Claude chốt, Lâm Tiến giao quyền): vòng trên bản đồ vẽ đúng `uncertainty_m` máy chủ gửi; máy
+  chủ tính cỡ từng xã theo diện tích (`backend/src/cuunan/geo/area.py`, `OperatingArea.radius_of`), ghim của người trực
+  30 m, tọa độ trong tin 50 m, Plus Code nửa đường chéo ô tối thiểu 15 m. Lý do: máy chủ đã có diện tích từng xã, vòng
+  3 km nhỏ hơn thực tế ở Hòa Thịnh (7119 m) nên dễ làm người trực tin vị trí chính xác hơn thật; bảng cố định chỉ còn là
+  dự phòng khi máy chủ không gửi.
 - **Đã loại**: giữ bảng theo độ phân giải. Bảng này đúng về nhãn nhưng sai về vị trí, trái AG8.
 
 ## R7. Đưa nguyên văn tin lên bảng bằng chứng

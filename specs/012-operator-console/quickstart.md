@@ -58,8 +58,8 @@ Mở `http://localhost:3000`. Kỳ vọng:
    biển của nền; bấm nút đưa về địa bàn thì về Đông Đắk Lắk.
 3. Ở mức nhìn trọn địa bàn, các sự vụ chồng nhau hiện thành cụm có số; cụm có P1 mang màu P1. Bấm cụm lớn nhất (các sự
    vụ cùng tâm xã): mở danh sách mã phiếu.
-4. Chọn một sự vụ có độ phân giải "số nhà" hoặc "thôn": vòng bất định cỡ 3 km kèm chú thích "vị trí ước lượng theo tâm
-   xã".
+4. Chọn một sự vụ có độ phân giải "số nhà" hoặc "thôn": vòng bất định cỡ cả xã, đúng số máy chủ gửi, kèm chú thích
+   "vị trí ước lượng theo tâm xã".
 
 ## 5. Kiểm tay nối lại sau khi máy chủ khởi động lại (AC-F12-05, bù cho CC-11 ở GĐ0)
 
