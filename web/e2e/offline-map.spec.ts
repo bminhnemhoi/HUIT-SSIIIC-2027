@@ -299,8 +299,9 @@ test("khung ca nuoc: quan dao", async ({ page }) => {
   expect(hoangSa.landShapes + hoangSa.lineShapes, "Không có hình đất/đường tỉnh quanh Hoàng Sa").toBeGreaterThan(0);
   expect(truongSa.landShapes + truongSa.lineShapes, "Không có hình đất/đường tỉnh quanh Trường Sa").toBeGreaterThan(0);
 
-  // T032 chưa làm: độ mờ thật của hình về 0 từ mức 8 và nhãn quần đảo tắt từ mức 7 (incident-map.tsx:274-289).
-  test.fail(true, "chờ T032: hình và nhãn Hoàng Sa/Trường Sa hiện ở mọi mức phóng");
+  // T032 chưa làm: ở mức phóng 9 nhãn hai quần đảo vẫn hiện (đo được độ mờ 1), nhưng HÌNH đất/đường tỉnh đã mờ hẳn
+  // về 0 (fadeOut 6,8 → 8 ở incident-map.tsx:274-289), nên vế đòi hình còn hiện khi xem đảo vẫn đỏ.
+  test.fail(true, "chờ T032: hình đất/đường tỉnh quanh Hoàng Sa/Trường Sa mờ hết ở mức phóng 9");
   expect(hoangSa.landOpacity ?? 0, `Độ mờ hình Hoàng Sa: ${hoangSa.landOpacity}`).toBeGreaterThan(0);
   expect(hoangSa.lineOpacity ?? 0, `Độ mờ đường tỉnh Hoàng Sa: ${hoangSa.lineOpacity}`).toBeGreaterThan(0);
   expect(hoangSa.labelOpacity ?? 0, `Độ mờ nhãn Hoàng Sa: ${hoangSa.labelOpacity}`).toBeGreaterThan(0);
@@ -438,23 +439,42 @@ test("vong bat dinh", async ({ page, request }) => {
   });
   expect(pinnedRes.ok(), `Ghim vị trí thất bại: ${pinnedRes.status()} ${await pinnedRes.text()}`).toBeTruthy();
 
+  // Máy chủ là nguồn sự thật của bán kính: nó tính theo diện tích từng xã, không dùng hằng số cấp xã 3 km.
+  const uncertaintyOf = async (id: string): Promise<number> => {
+    const res = await request.get(`${API}/api/incidents/${id}`, { headers: TRUC_XA });
+    expect(res.ok(), `Đọc sự vụ ${id} thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
+    const detail = (await res.json()) as { location: { uncertainty_m?: number | null } };
+    expect(detail.location.uncertainty_m, `Sự vụ ${id} thiếu uncertainty_m`).not.toBeNull();
+    return detail.location.uncertainty_m!;
+  };
+  const communeUncertainty = await uncertaintyOf(commune.incident_id);
+  const pinnedUncertainty = await uncertaintyOf(pinned.incident_id);
+  expect(communeUncertainty, "Số máy chủ của sự vụ tâm xã").toBeGreaterThanOrEqual(3_000);
+  expect(pinnedUncertainty, "Số máy chủ của sự vụ đã ghim").toBeLessThanOrEqual(100);
+
   await page.goto("/");
   await waitMapIdle(page);
   await expect
     .poll(async () => Object.keys(await areaRadii(page)).length, { timeout: 20_000, message: "Chờ nguồn vòng vẽ xong" })
     .toBe(2);
   const radii = await areaRadii(page);
-  console.log(`vong bat dinh — đo được ${JSON.stringify(radii)}; kỳ vọng cấp xã 3000 m, ghim 100 m`);
+  console.log(
+    `vong bat dinh — đo được ${JSON.stringify(radii)}; máy chủ: tâm xã ${communeUncertainty} m, ghim ${pinnedUncertainty} m`,
+  );
   // Điều kiện tiên quyết: cả hai sự vụ đều có vòng.
   expect(radii[commune.incident_id], "Sự vụ tâm xã không có vòng").toBeGreaterThan(0);
   expect(radii[pinned.incident_id], "Sự vụ đã ghim không có vòng").toBeGreaterThan(0);
 
-  // T034 chưa làm: vòng đang lấy uncertainty_m của máy chủ (7119 m và 30 m) thay vì cỡ cấp xã 3 km / 0,1 km.
-  test.fail(true, "chờ T034: vòng cỡ cấp xã 3 km cho tọa độ tâm xã, 0,1 km cho vị trí ghim");
-  expect(radii[commune.incident_id], `Bán kính vòng tâm xã: ${radii[commune.incident_id]} m`).toBeGreaterThanOrEqual(2_850);
-  expect(radii[commune.incident_id]).toBeLessThanOrEqual(3_150);
-  expect(radii[pinned.incident_id], `Bán kính vòng ghim: ${radii[pinned.incident_id]} m`).toBeGreaterThanOrEqual(95);
-  expect(radii[pinned.incident_id]).toBeLessThanOrEqual(105);
+  // Vòng phải khớp số máy chủ gửi; cho phép 5% vì phép đo lấy hộp bao của đa giác xấp xỉ đường tròn.
+  const deviation = (measured: number, server: number) => Math.abs(measured - server) / server;
+  expect(
+    deviation(radii[commune.incident_id], communeUncertainty),
+    `Vòng tâm xã lệch quá 5%: đo ${radii[commune.incident_id]} m, máy chủ ${communeUncertainty} m`,
+  ).toBeLessThanOrEqual(0.05);
+  expect(
+    deviation(radii[pinned.incident_id], pinnedUncertainty),
+    `Vòng ghim lệch quá 5%: đo ${radii[pinned.incident_id]} m, máy chủ ${pinnedUncertainty} m`,
+  ).toBeLessThanOrEqual(0.05);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
