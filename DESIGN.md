@@ -120,7 +120,7 @@ Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Kh�
 ## 12. Hướng đã chốt
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
-- **H-03** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
+- **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
 
 ## 13. Chưa chốt
 - **N-01** · Người quyết: Lâm Tiến · Logo Kairos.
