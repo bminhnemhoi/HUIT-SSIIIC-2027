@@ -15,17 +15,45 @@ export function viewerKey(identity: Identity) {
   return [identity.role, identity.actorId] as const;
 }
 
-/** Gộp một `incident.upserted` vào hàng đợi đã có. `old` undefined nghĩa là người này chưa đọc hàng đợi. */
+const PRIORITY_RANK: Record<string, number> = { P1: 0, CHO_NGUOI_DUYET: 1, P2: 2, P3: 3 };
+
+function priorityRank(priority: IncidentView["priority"]): number {
+  return priority == null ? 4 : (PRIORITY_RANK[priority] ?? 4);
+}
+
+/**
+ * Thứ tự hàng đợi, phải giống máy chủ: `triage/scoring.py:sort_key` (P1, CHO_NGUOI_DUYET, P2, P3; cùng bậc thì
+ * urgency giảm dần, không có mức thì 4) và `service/blind.py:order` (nhóm còn chờ người đánh giá đứng đầu, theo
+ * giờ báo tăng dần). Bằng nhau thì trả 0: Array.prototype.sort ổn định nên thứ tự đang có được giữ nguyên.
+ */
+export function compareQueue(
+  a: Pick<IncidentView, "priority" | "urgency" | "first_reported_at" | "blind_pending">,
+  b: Pick<IncidentView, "priority" | "urgency" | "first_reported_at" | "blind_pending">,
+): number {
+  const aWaiting = a.blind_pending === true;
+  const bWaiting = b.blind_pending === true;
+  if (aWaiting !== bWaiting) return aWaiting ? -1 : 1;
+  if (aWaiting) return a.first_reported_at.localeCompare(b.first_reported_at);
+  const byPriority = priorityRank(a.priority) - priorityRank(b.priority);
+  if (byPriority !== 0) return byPriority;
+  return (b.urgency ?? 0) - (a.urgency ?? 0);
+}
+
+/**
+ * Gộp một `incident.upserted` vào hàng đợi đã có. `old` undefined nghĩa là người này chưa đọc hàng đợi.
+ * Thêm mới hay thay dòng cũ đều trả mảng MỚI đã sắp bằng `compareQueue`, để sự kiện SSE hiện đúng thứ tự ngay
+ * (F12 T023) thay vì chờ lần đọc lại. Mảng `old` không bị sửa tại chỗ.
+ */
 export function mergeIncident(
   old: IncidentView[] | undefined,
   view: IncidentView,
 ): IncidentView[] | undefined {
   if (!old) return undefined;
   const i = old.findIndex((x) => x.incident_id === view.incident_id);
-  if (i < 0) return [...old, view];
+  if (i < 0) return [...old, view].sort(compareQueue);
   // SSE luôn che (không có danh tính người xem): giữ nguyên bản người này đã được xem, không đè bằng bản che.
   if (view.blind_pending === true && old[i].blind_pending !== true) return old;
   const next = old.slice();
   next[i] = view;
-  return next;
+  return next.sort(compareQueue);
 }
