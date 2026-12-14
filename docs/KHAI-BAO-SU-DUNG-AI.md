@@ -37,6 +37,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 | 10/12/2026 | Codex | `.github/workflows/ci.yml`: giữ mã lỗi của bước phát lại S1 khi ghi JSON qua `tee` (F27 T021) | Viết chính | *(chờ rà soát)* | Chạy bước Bash với mã thoát 42, và ca thành công vẫn có tệp JSON đọc được |
 | 14/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/src/lib/api/gd1*.ts`: kiểu và hook cho API GĐ1 của F12, F13 | Viết chính | *(điền tên)* | `pnpm test` |
 | 15/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/e2e/operator-console.spec.ts`: 4 ca trình duyệt bàn trực của F12 T014, T025 (độ trễ cập nhật, bộ đếm tin vào, gỡ nhãn P1 quá hạn, bảng bằng chứng) | Viết chính | *(điền tên)* | Chạy với backend thật (`uv run cuunan-api`, OFFLINE, `CUUNAN_P1_ESCALATION_MINUTES=1`): 5 ca (4 ca của phiếu, tách thêm ca đếm tin của máy chủ), 4 xanh và 1 `test.fail` chờ T020; 3 lượt liên tiếp kết quả giống nhau, 0 bỏ qua; `smoke.spec.ts` và `human-review.spec.ts` vẫn xanh; `pnpm lint`, `pnpm typecheck` 0 lỗi |
+| 15/12/2026 | Claude Code (DeepSeek V4.1 Flash, worker Orca) | `web/e2e/offline-map.spec.ts`: kiểm thử trình duyệt bản đồ ngoại tuyến của F12 T028 (nền và lớp, khung cả nước, gom cụm, vòng bất định, nhãn tổng hợp) đọc qua móc T002 | Viết chính | *(điền tên)* | Backend thật OFFLINE: 13 ca (8 xanh, 5 `test.fail` chờ T032/T034/AC-F12-16); chạy cả bộ 24 ca ba lượt liên tiếp, kết quả giống nhau, 0 bỏ qua; ca "nen va lop" đỏ khi đổi tên tệp nền; `pnpm lint`, `pnpm typecheck` 0 lỗi |
 
 ## 3. Dữ liệu
 

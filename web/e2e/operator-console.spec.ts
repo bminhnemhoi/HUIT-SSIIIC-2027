@@ -213,6 +213,8 @@ test("go nhan qua han", async ({ page, request }) => {
 
   // Nhãn quá hạn của ĐÚNG sự vụ đó biến mất khỏi hàng đợi (sự vụ đã có đội, không còn quá hạn).
   await expect(row.getByText("Quá hạn", { exact: true })).toBeHidden({ timeout: 20_000 });
+  // Dòng vẫn phải còn: nếu cả dòng biến mất thì phép kiểm "nhãn ẩn" ở trên sẽ xanh một cách vô nghĩa.
+  await expect(row).toBeVisible();
 
   await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
