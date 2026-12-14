@@ -153,6 +153,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 - [ ] T029 [US5] [GĐ1] [Vai C] [~2h] Xuất độ chính xác nền từ bộ đánh giá trên tập giữ riêng của F24 thành tệp có ngày đo và cỡ mẫu; máy chủ đọc tệp này — eval/results/base_accuracy.json (mới), backend/src/cuunan/service/blind.py — DoD: test_base_accuracy_absent_reports_unmeasured xanh; không dùng số đo trên S1
 - [ ] T030 [US5] [GĐ1] [Vai D] [~4h] Giao diện đánh giá độc lập: nhóm đầu hàng đợi, chọn mức trước, hiện đề xuất sau, tô nổi bất đồng, bắt lý do khi giữ mức thấp hơn P1 của máy — web/src/components/console/blind-assessment.tsx (mới), web/src/components/console/queue.tsx — DoD: phần giao diện của T026 xanh; lint, typecheck sạch
 - [ ] T031 [US5] [GĐ1] [Vai D] [~1.5h] Màu độ tin cậy ba bậc và dòng "Độ chính xác nền trên tập đánh giá" hoặc "chưa đo" — web/src/components/console/incident-detail.tsx — DoD: phần độ chính xác nền của T026 xanh
+- [x] T056 [US5] [GĐ1] [Vai B] [~2h] Bật, tắt đánh giá độc lập lúc đang chạy, chỉ áp cho sự vụ tạo sau khi bật — backend/src/cuunan/service/blind.py, backend/src/cuunan/api/routes_blind.py, backend/src/cuunan/auth/permissions.py — DoD: tests/test_blind_switch.py xanh; đầu ra khi chưa từng bật giống hệt trước — bằng chứng: backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible, backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles, backend/tests/test_blind_switch.py::test_mode_never_on_output_unchanged (18 ca xanh, uv run pytest -q tests/test_blind_switch.py thoát 0); commit f730713, PR #109, chưa gộp; đỏ ở af4888f
 
 **Điểm dừng**: User Story 5 chạy được và kiểm được độc lập.
 
@@ -304,6 +305,7 @@ T021 và T022 là phần hiển thị, vì thông báo 409 của máy chủ (F01
 - T025 · Vai E · ~1.5h · tuần 2: kiểm thử mức độc lập, bất đồng, "chưa đo" (đỏ)
 - T027 · Vai B · ~3h · tuần 2: chọn ca có thể là P1 và che đề xuất
 - T028 · Vai B · ~2h · tuần 2: lệnh mức độc lập và thống kê bất đồng
+- T056 · Vai B · ~2h · tuần 2: bật, tắt đánh giá độc lập lúc đang chạy, chỉ áp cho ca tạo sau khi bật
 - T029 · Vai C · ~2h · tuần 2: độ chính xác nền từ tập giữ riêng của F24
 - T030 · Vai D · ~4h · tuần 3: giao diện đánh giá độc lập
 - T031 · Vai D · ~1.5h · tuần 3: màu độ tin cậy và độ chính xác nền
@@ -355,6 +357,7 @@ T021 và T022 là phần hiển thị, vì thông báo 409 của máy chủ (F01
 | AC-F13-26 | `backend/tests/test_human_review.py::test_split_creates_new_ticket_and_blocks_auto_remerge` (sẽ viết) | T044, T046, T048 |
 | AC-F13-27 | `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket` (sẽ viết) | T044, T047, T048 |
 | AC-F13-28 | `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen` (sẽ viết) | T049, T050 |
+| AC-F13-29 | `backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible`, `backend/tests/test_blind_switch.py::test_incident_created_after_switch_is_masked_everywhere`, `backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles`, `backend/tests/test_blind_switch.py::test_blank_or_invisible_reason_is_refused`, `backend/tests/test_blind_switch.py::test_commander_turns_mode_on_and_it_is_logged_and_announced`, `backend/tests/test_blind_switch.py::test_off_reveals_everything_and_keeps_records_and_stats` | T056 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

@@ -62,6 +62,8 @@ và `ledger`.
 |---|---|---|---|---|
 | `POST /api/incidents/{incident_id}/blind-assessment` | `{"priority": "P2"}` (P1, P2 hoặc P3) | `truc_xa`, `chi_huy` | 200: chi tiết có đề xuất của máy (lúc này mới hiện); bản ghi `BLIND_ASSESSMENT` | AC-F13-04, AC-F13-18 |
 | `POST /api/incidents/{incident_id}/blind-assessment/final` | `{"keep": "own", "reason": "..."}` (own hoặc system) | người đã đánh giá | 200; bản ghi `BLIND_REVEAL`; giữ mức thấp hơn P1 của máy thì qua POL-001 | AC-F13-19 |
+| `GET /api/blind-assessment/mode` | — | mọi vai (không cần danh tính) | 200: `{"on": …, "since": …, "changed_by_role": …, "source": …}`, trong đó `source` là `cau_hinh`, `cong_tac` hoặc null | AC-F13-29 |
+| `POST /api/blind-assessment/mode` | `{"on": true, "reason": "..."}` | chỉ `chi_huy` (vai khác: 403, mã thao tác `blind.mode`, đúng một `AUTH:TU_CHOI`) | 200: trạng thái như GET; bản ghi `BLIND_MODE_ON` hoặc `BLIND_MODE_OFF`; 409 khi thiếu lý do hoặc khi tắt mà cấu hình `CUUNAN_BLIND_ASSESSMENT` đang bật | AC-F13-29 |
 | `GET /api/stats/disagreement` | — | `chi_huy`, `quan_tri` | `{"n": …, "agree": …, "rate": …, "human_lower": …, "human_higher": …}`; không có cột theo người | AC-F13-04 |
 | `GET /api/automation` | — | mọi vai | `{"state": "DA_DUNG", "since": …, "changed_by_role": …}` (DANG_CHAY hoặc DA_DUNG) | AC-F13-21 |
 | `POST /api/automation/stop` | `{"reason": "..."}` | `truc_xa`, `chi_huy` | 200; bản ghi `AUTOMATION_STOP`; sự kiện SSE `automation` | AC-F13-21, AC-F13-22 |
@@ -76,3 +78,4 @@ và `ledger`.
 - `incident`: như hiện tại; khi bật đánh giá độc lập, sự kiện của ca có thể là P1 không mang mức, điểm, lý do của
   máy cho tới khi người đó gửi mức độc lập (AC-F13-18).
 - `automation` (GĐ1, mới): `{"state": …, "since": …}`; bàn trực đổi nhãn "Tự động hóa: …" trong ≤ 5 giây [Mục tiêu].
+- `blind_mode` (GĐ1, mới): `{"on": …, "since": …}`; mỗi lần bật hoặc tắt một sự kiện, không kèm lý do (AC-F13-29).
