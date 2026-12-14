@@ -79,6 +79,18 @@ grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l         
 | Mã màu hex 6 chữ số trong `.ts`/`.tsx` (theo dõi) | 17 | 21 | | |
 | Cặp tương phản không đạt ở chủ đề sáng (T013 ghi) | | | | |
 
+Số vi phạm của `node scripts/check-design.mjs` (đủ bảy luật) trên mã ở commit `a528db7`, chạy ngày 14/12/2026:
+
+| Luật | Số vi phạm |
+|---|---:|
+| D-COLOR | 284 |
+| D-SPACE | 15 |
+| D-TYPE | 173 |
+| D-RADIUS | 19 |
+| D-TITLE | 0 |
+| D-MOTION | 30 |
+| D-PRIO | 98 |
+
 ## 3. Thử tay chủ đề, bản in và trang mẫu (laptop demo)
 
 1. Mở cửa sổ ẩn danh, vào `http://127.0.0.1:3000/`: khung đầu đã tối, không chớp trắng.
