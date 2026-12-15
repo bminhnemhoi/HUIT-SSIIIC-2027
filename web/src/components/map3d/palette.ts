@@ -1,20 +1,27 @@
 import { MAP_COLORS } from "@/components/map/geo";
 
-/** Màu cho khối 3D: dịu, ít bão hòa, đủ xa màu mức ưu tiên (kiểm thử canh ΔE). Gốc của màu 2D vẫn là `MAP_COLORS`. */
+/**
+ * Màu cho khối 3D: dịu, ít bão hòa, đủ xa màu mức ưu tiên (kiểm thử canh ΔE). Gốc của màu 2D vẫn là `MAP_COLORS`.
+ *
+ * Khi nối vào giao diện Kairos, P3 đổi từ xám xanh sang xám ấm `#8f887c` nên 8 màu dưới tụt xuống 13 đến 29 so với P3
+ * (ngưỡng 30; mái nhà chỉ cách 13, dễ nhầm với dấu P3). Các màu đã chỉnh nhẹ để cách P3 từ 31 trở lên, giữ nguyên ngưỡng.
+ * Mái nhà chuyển từ nâu nhạt sang nâu sẫm (ngói tối); xanh không dùng vì nhà ngập được tô xanh theo độ sâu. Khi F41 chốt
+ * bảng màu thì kiểm lại ở đây.
+ */
 export const PALETTE_3D = {
   dat_thap: "#dfe3d6",
-  dat_cao: "#cdd3c0",
+  dat_cao: "#d7dfca",
   tuong_nha: "#e8e4d9",
-  mai_nha: "#b8a08e",
-  than_cao_oc: "#cdd5db",
-  kinh_cao_oc: "#b3c8d4",
-  cay_thap: "#8fae88",
-  rung: "#6b8f6e",
-  rung_toi: "#4f7d54",
+  mai_nha: "#4e3930",
+  than_cao_oc: "#d1d9e1",
+  kinh_cao_oc: "#b9d2e0",
+  cay_thap: "#8fbe90",
+  rung: "#518d62",
+  rung_toi: "#497b4e",
   lua: "#a9c487",
-  dat_ruong: "#cbbd9f",
-  ca_phe: "#7a9f72",
-  nuoc_mo_phong: "#a6c6dd",
+  dat_ruong: "#e7d5b1",
+  ca_phe: "#78a772",
+  nuoc_mo_phong: "#a4c6dd",
 } as const;
 
 /**

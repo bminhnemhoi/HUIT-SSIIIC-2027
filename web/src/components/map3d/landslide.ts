@@ -8,8 +8,8 @@ import type { Elevation } from "./elevation";
 import type { EventLevel } from "./events";
 import type { SceneObject } from "./generate";
 
-/** Nâu đất: xa màu mức ưu tiên (đỏ, cam, vàng) và màu ngập (kiểm thử canh ΔE). */
-export const LANDSLIDE_3D = "#6f4e37";
+/** Nâu đất: xa màu mức ưu tiên (đỏ, cam, vàng, xám P3) và màu ngập (kiểm thử canh ΔE). Sẫm hơn bản cũ `#6f4e37` để cách P3 mới từ 31. */
+export const LANDSLIDE_3D = "#674229";
 
 /** Bước lấy chênh cao (m): đúng độ phân giải dữ liệu độ cao, nhỏ hơn thì chỉ đo nhiễu nội suy. */
 export const SLOPE_STEP_M = 30;
