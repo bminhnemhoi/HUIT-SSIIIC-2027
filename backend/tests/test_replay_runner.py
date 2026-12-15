@@ -334,3 +334,35 @@ def test_arrival_snapshot_never_breaks_a_replay(center, data_dir, monkeypatch):
     status = runner.run_sync(sc)
     assert (status.sent, status.errors) == (2, [])
     assert {k: v.level for k, v in runner.arrivals.items()} == {"T-SNAP-0": None, "T-SNAP-1": None}
+
+
+def test_bad_message_is_logged_and_run_continues(settings, monkeypatch, capsys):
+    """F04 T009 (AC-F04-08): tin giữa dài 5000 ký tự làm cổng tiếp nhận báo lỗi; trình phát ghi lỗi kèm mã tin kịch
+    bản, vẫn tiêm tin thứ ba, ``errors`` có đúng một phần tử và lệnh ``cuunan-replay`` trả mã khác 0."""
+    from cuunan.replay import cli
+
+    folder = settings.data_dir / "scenarios" / "T-BAD"
+    folder.mkdir(parents=True)
+    rows = [
+        {"msg_id": "T-BAD-1", "t_offset_s": 0, "channel": "zalo", "text": MSG_A},
+        {"msg_id": "T-BAD-2", "t_offset_s": 60, "channel": "zalo", "text": "a" * 5000},
+        {
+            "msg_id": "T-BAD-3",
+            "t_offset_s": 120,
+            "channel": "zalo",
+            "text": "khu pho 3 phuong 9 tuy hoa het do an",
+        },
+    ]
+    (folder / "messages.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    sc = load_scenario(settings.data_dir, "T-BAD")
+    center = CommandCenter(settings, use_configured_client=False)
+    status = ReplayRunner(center).run_sync(sc)
+    assert status.sent == 3
+    assert len(status.errors) == 1
+    assert status.errors[0].startswith("T-BAD-2: ")
+    assert {m.source_ref for m in center.store.messages.values()} == {"T-BAD-1", "T-BAD-3"}
+
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    assert cli.main(["--scenario", "T-BAD", "--provider", "none", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["replay_errors"] == status.errors
