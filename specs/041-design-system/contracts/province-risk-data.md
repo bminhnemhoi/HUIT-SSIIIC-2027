@@ -17,9 +17,11 @@ Quyết định 18/2021/QĐ-TTg phân cấp theo từng loại thiên tai, 5 c�
   "source": "tổng hợp của đội",
   "attribution": "Cấp độ rủi ro mô phỏng cho kịch bản, không phải bản tin cảnh báo",
   "data_time": "2025-11-19T18:00:00+07:00",
-  "entries": [{ "province_code": "66", "hazard": "lu_ngap_lut", "level": 3 }]
+  "entries": [{ "province_code": "66", "hazard": "lu", "level": 3 }]
 }
 ```
+
+Mã `hazard` lấy từ danh sách trong web/src/lib/vocab.ts (Điều 3 Quyết định 18/2021/QĐ-TTg).
 
 `entries` chỉ có tỉnh có dòng trong tệp; giao diện coi tỉnh vắng mặt là "chưa có dữ liệu" (họa tiết `pattern-no-data` kèm chữ), không
 phải cấp 0 và không phải an toàn. Nguồn hiển thị trên giao diện là `cached` vì tệp lưu sẵn.
