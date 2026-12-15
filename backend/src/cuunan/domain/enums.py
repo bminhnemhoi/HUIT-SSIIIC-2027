@@ -125,6 +125,8 @@ class UnassignedReason(StrEnum):
     # GĐ1 (AC-F14-14): có đội rảnh trong tầm với nhưng không đội nào có kỹ năng, phương tiện bảng kỹ năng đòi
     THIEU_KY_NANG = "THIEU_KY_NANG"
     NGOAI_TAM_VOI = "NGOAI_TAM_VOI"  # mọi căn cứ đội cách sự vụ quá ngưỡng tầm với (dispatch_max_km)
+    # F23 (FR-007, AC-F23-07): có đội rảnh trong tầm với nhưng vùng ngập chặn mọi đường bộ và không ca nô nào rảnh
+    KHONG_TOI_DUOC = "KHONG_TOI_DUOC"
 
 
 class ActorKind(StrEnum):
