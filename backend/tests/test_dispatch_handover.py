@@ -19,7 +19,8 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
-from cuunan.domain.enums import Channel, Hazard, IncidentState, SenderKind
+from cuunan.domain.enums import ActorKind, Channel, Hazard, IncidentState, Role, SenderKind
+from cuunan.domain.state_machine import Actor
 
 S = IncidentState
 PHONE = "0900000456"
@@ -191,3 +192,50 @@ def test_handover_api(client, settings):
     done = client.post(f"/api/incidents/{iid}/handover", headers=desk, json={"target": "115", "note": ""})
     assert done.status_code == 200
     assert done.json()["handed_over_by"] == "truc-xa-01"
+
+
+# ------------------------------------------------------------------ F12 AC-F12-20 (Tiến, #103, 15/12/2026)
+def test_pressing_handed_over_twice_for_the_same_target_logs_once(center, settings, clock, operator):
+    """Bấm "Đã chuyển" hai lần cùng nơi nhận (bấm đúp, mạng chậm bấm lại): đúng một bản ghi; lần sau trả lại thẻ đã
+    ghi, không đổi người chuyển hay thời điểm."""
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    first = center.record_handover(iid, "115", operator, note="đã gọi 115")
+    clock.advance(minutes=2)
+    again = center.record_handover(iid, "115", operator, note="bấm lại")
+    assert again["handed_over_by"] == first["handed_over_by"]
+    assert again["at"] == first["at"]
+    assert len([e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]) == 1
+    # Chuyển thêm sang nơi khác là một việc khác: có bản ghi riêng.
+    center.record_handover(iid, "114", operator, note="nhà sập một phần")
+    assert [e.payload["target"] for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"] == [
+        "115",
+        "114",
+    ]
+    assert center.ledger.verify()
+
+
+def test_handover_keeps_the_priority(center, settings, operator):
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    before = center.incident(iid).triage
+    assert before is not None
+    center.record_handover(iid, "115", operator)
+    after = center.incident(iid).triage
+    assert after is not None
+    assert (after.category, after.urgency) == (before.category, before.urgency)
+    assert not [e for e in center.ledger.for_incident(iid) if e.action.startswith(("TRIAGE", "PRIORITY"))][1:]
+
+
+@pytest.mark.parametrize("kind", [ActorKind.SYSTEM, ActorKind.MODEL])
+def test_a_machine_cannot_record_a_handover(center, settings, kind):
+    """Chỉ người bấm "Đã chuyển": hệ thống hay mô hình gọi lệnh ghi nhận, kể cả khi mang vai bàn trực, đều bị từ chối và
+    chỉ có một bản ghi từ chối, không có bản ghi chuyển giao."""
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    machine = Actor(kind, "tu-dong", Role.TRUC_XA)
+    with pytest.raises(RoleDeniedError):
+        center.record_handover(iid, "115", machine)
+    entries = center.ledger.for_incident(iid)
+    assert not [e for e in entries if e.action == "HANDOVER"]
+    assert len([e for e in entries if e.action == "AUTH:TU_CHOI" and e.actor_id == "tu-dong"]) == 1
