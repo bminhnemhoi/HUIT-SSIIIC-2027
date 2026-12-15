@@ -18,10 +18,6 @@ có mã nào của F41 ở commit d2cbf13; việc nào đã có từ #47 hoặc 
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T020 [P] [US1] [GĐ1] [Vai D] [~1.5h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-```
-
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
   D frontend, GIS và định tuyến; E dữ liệu, QA, trình phát lại.
