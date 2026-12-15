@@ -16,6 +16,9 @@ Hợp đồng gọi script (tên hàm do phiếu A4 chọn, T071 phải theo; sp
 Nguồn 34 mã tỉnh cho ``test_province_risk_file_valid``: ưu tiên ``vn34.json``; khi chưa có thì đọc
 ``web/public/geo/vn-provinces.geojson`` đã commit trong repo (34 hình tỉnh, hai quần đảo có
 ``isArchipelago: true``).
+
+Sáu ca T066/T067 mang ``xfail(strict=True)`` để CI xanh tới khi T071 xong, giống ``test.fail`` ở web/e2e: ca vẫn
+chạy, và khi T071 làm ca xanh thì strict làm pytest báo lỗi để nhắc gỡ dấu.
 """
 
 from __future__ import annotations
@@ -215,6 +218,7 @@ def _hazard_codes() -> set[str]:
 # T066: kiểm thử script dựng trên dữ liệu tổng hợp nhỏ.
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_merge_by_table(tmp_path: Path) -> None:
     build = _load_build()
     out = Path(build(FIXTURES / "sources_ok.toml", tmp_path))
@@ -233,6 +237,7 @@ def test_merge_by_table(tmp_path: Path) -> None:
         )
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_islands_survive_simplify(tmp_path: Path) -> None:
     build = _load_build()
     out = Path(build(FIXTURES / "sources_ok.toml", tmp_path))
@@ -248,6 +253,7 @@ def test_islands_survive_simplify(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_build_is_reproducible(tmp_path: Path) -> None:
     build = _load_build()
     first = Path(build(FIXTURES / "sources_ok.toml", tmp_path / "lan-1"))
@@ -262,6 +268,7 @@ def test_build_is_reproducible(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_refuses_unlisted_licence(tmp_path: Path) -> None:
     build = _load_build()
     out_dir = tmp_path / "ket-qua"
@@ -273,6 +280,7 @@ def test_refuses_unlisted_licence(tmp_path: Path) -> None:
 # T067: kiểm thử tệp atlas và tệp cấp độ rủi ro đã commit.
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_committed_atlas_complete() -> None:
     assert VN34.is_file(), "chờ T071: chưa có web/src/design/atlas/vn34.json"
     doc = _read_json(VN34)
@@ -314,6 +322,7 @@ def test_committed_atlas_complete() -> None:
     assert SOURCES_MD.stat().st_size > 0, "SOURCES.md không được rỗng"
 
 
+@pytest.mark.xfail(strict=True, reason="chờ F41 T071 (script dựng atlas), T071 chờ Vai A duyệt T001")
 def test_no_foreign_sea_names() -> None:
     assert VN34.is_file(), "chờ T071: chưa có web/src/design/atlas/vn34.json"
     text = VN34.read_text(encoding="utf-8").lower()
