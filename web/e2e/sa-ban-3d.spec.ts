@@ -56,6 +56,10 @@ const camera = (page: Page): Promise<Camera> =>
 const isInert = (page: Page) =>
   page.getByRole("listbox", { name: "Danh sách sự vụ" }).evaluate((el) => Boolean(el.closest("[inert]")));
 
+/** Mã phiếu của sự vụ đang mở ở bảng phải (nhãn «Phiếu sự vụ XXXXXX»). */
+const selectedTicket = (page: Page) =>
+  page.locator("aside[aria-label^='Phiếu sự vụ']").first().getAttribute("aria-label");
+
 /** Chờ camera đạt góc nhìn mong muốn (chuyến bay 600 ms) thay vì ngủ cố định. */
 async function expectTilted(page: Page) {
   await expect.poll(async () => (await camera(page)).pitch, { timeout: 8000 }).toBeGreaterThan(SANDBOX_PITCH - 3);
@@ -89,11 +93,20 @@ test("Nút «Mở sa bàn 3D» bay camera tới góc nghiêng và Esc trả về
   await expect(page.getByRole("button", { name: /Mở rộng|Thu lại/ })).toHaveCount(0);
   await page.screenshot({ path: "test-results/sa-ban-3d-mo.png" });
 
+  // Phím tắt của bàn trực không được tác động lên hai bảng bên đang thu lại: M lặng lẽ đổi trạng thái "mở rộng" bị ẩn
+  // (sau Esc hai bảng không hiện lại), J/K đổi sự vụ đang chọn, G bật chế độ ghim.
+  const label = await selectedTicket(page);
+  await page.keyboard.press("m");
+  await page.keyboard.press("j");
+  await page.keyboard.press("g");
+
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Sa bàn 3D" })).toHaveCount(0);
   // Đóng: camera về phẳng, KHÔNG kẹt giữa chừng vì trần thu phóng hay hai bảng bên trả lại quá sớm.
   await expectFlat(page, before.maxZoom);
   await expect.poll(() => isInert(page)).toBe(false);
+  await expect(page.getByRole("button", { name: "Mở rộng" })).toBeVisible();
+  expect(await selectedTicket(page)).toBe(label);
 });
 
 test("Chế độ 3D: bấm một sự vụ vừa chọn vừa mở sa bàn, camera không bị hiệu ứng chọn sự vụ đè", async ({ page, request }) => {
@@ -105,11 +118,11 @@ test("Chế độ 3D: bấm một sự vụ vừa chọn vừa mở sa bàn, cam
 
   // Tìm một sự vụ đứng riêng (không nằm trong dấu nhóm) rồi bấm đúng điểm đó. Lớp biểu tượng truy vấn theo lần bố trí
   // gần nhất, nên sau khi dịch camera phải chờ bố trí xong như người dùng thật.
-  const target = await page.evaluate(async (key) => {
+  const target = await page.evaluate(async ({ key, api }) => {
     const m = (window as unknown as Record<string, any>)[key]; // eslint-disable-line @typescript-eslint/no-explicit-any
     const settle = () => new Promise<void>((res) => setTimeout(res, 450));
     const incidents: { incident_id: string; location: { lat: number | null; lon: number | null } }[] = await (
-      await fetch("http://127.0.0.1:8000/api/incidents", { headers: { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" } })
+      await fetch(`${api}/api/incidents`, { headers: { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" } })
     ).json();
     for (const inc of incidents) {
       const { lat, lon } = inc.location;
@@ -121,7 +134,7 @@ test("Chế độ 3D: bấm một sự vụ vừa chọn vừa mở sa bàn, cam
       if (hits.length === 1 && hits[0].properties.id === inc.incident_id && !hits[0].properties.cluster) return { x: p.x, y: p.y, id: inc.incident_id };
     }
     return null;
-  }, E2E_MAP_KEY);
+  }, { key: E2E_MAP_KEY, api: API });
   test.skip(!target, "Không có sự vụ đứng riêng trên bản đồ để bấm thử.");
 
   const box = await page.locator("canvas.maplibregl-canvas").boundingBox();
@@ -142,4 +155,40 @@ test("Chế độ 3D: bấm một sự vụ vừa chọn vừa mở sa bàn, cam
   const picked = (incident as { incident_id: string; location: { lat: number; lon: number } }[]).find((i) => i.incident_id === target!.id)!;
   expect(Math.abs(center[0] - picked.location.lon)).toBeLessThan(0.002);
   expect(Math.abs(center[1] - picked.location.lat)).toBeLessThan(0.002);
+});
+
+test("Sa bàn mở bằng nút: nhấn lên dấu 2D nằm dưới cảnh không kéo camera ra khỏi cảnh", async ({ page, request }) => {
+  await openDesk(page, request);
+  await page.getByRole("button", { name: /^Mở sa bàn 3D/ }).click();
+  await expectTilted(page);
+  // Điểm sa bàn nằm ngay dưới tâm khung nhìn, nơi dấu sự vụ 2D (hoặc dấu nhóm chứa nó) vẫn đang bấm được.
+  const spot = await page.evaluate((key) => {
+    const m = (window as unknown as Record<string, any>)[key]; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const c = m.getCenter();
+    const p = m.project([c.lng, c.lat]);
+    return { x: p.x, y: p.y, zoom: m.getZoom() };
+  }, E2E_MAP_KEY);
+  const box = await page.locator("canvas.maplibregl-canvas").boundingBox();
+  await page.mouse.click(box!.x + spot.x, box!.y + spot.y);
+  await page.waitForTimeout(900); // dài hơn mọi easeTo của bản đồ (450 đến 700 ms)
+  const after = await camera(page);
+  expect(Math.abs(after.zoom - spot.zoom)).toBeLessThan(0.05);
+  expect(after.pitch).toBeGreaterThan(SANDBOX_PITCH - 3);
+  // Nhóm gồm các sự vụ cùng tâm xã không tách được bằng cách phóng to, nên nhấn vào nó sẽ nổi danh sách «Sự vụ tại vị
+  // trí này» (role=dialog) của bản đồ 2D. Danh sách đó không được nằm đè lên cảnh 3D.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Đổi cỡ cửa sổ qua mốc 1024 px khi sa bàn đang mở không kẹt hai bảng bên ở trạng thái thu", async ({ page, request }) => {
+  await openDesk(page, request);
+  await page.getByRole("button", { name: /^Mở sa bàn 3D/ }).click();
+  await expectTilted(page);
+  await expect.poll(() => isInert(page)).toBe(true);
+  // Dưới 1024 px bố cục khác nên bản đồ bị dựng lại: sa bàn mất, nhưng bàn trực không được còn tưởng nó đang mở.
+  await page.setViewportSize({ width: 900, height: 768 });
+  await page.waitForTimeout(600);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(page.getByRole("region", { name: "Sa bàn 3D" })).toHaveCount(0);
+  await expect.poll(() => isInert(page)).toBe(false);
+  await expect(page.getByRole("button", { name: "Mở rộng" })).toBeVisible();
 });
