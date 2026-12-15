@@ -917,3 +917,65 @@ def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
     assert rescored["trigger"] == "cham_lai_dinh_ky"
     assert set(first) <= set(rescored), set(first) - set(rescored)
     assert set(rescored) - set(first) == {"from", "trigger"}
+
+
+# --- F09 T017, T014 (AC-F09-04, AC-F09-11, AC-F09-14): cờ "có thể trùng" hai chiều, một bản ghi mỗi cặp, không đổi gì.
+FLAG_A = "Cứu với, nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái"
+FLAG_B = "nha ong T. o thon Phuoc My xa Hoa Thinh cung bi ngap roi, cuu voi"
+
+
+def test_same_contact_other_household_flags_both_ways(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000301")
+    inc_a = center.incident(a.incident_id)
+    before = (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id)
+    n = len(center.ledger)
+
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000301")
+
+    assert b.incident_id != a.incident_id  # không gộp
+    inc_b = center.incident(b.incident_id)
+    [to_a] = inc_b.possible_duplicates
+    [to_b] = inc_a.possible_duplicates
+    assert (to_a.incident_id, to_a.ticket_code) == (a.incident_id, inc_a.ticket_code)
+    assert (to_b.incident_id, to_b.ticket_code) == (b.incident_id, inc_b.ticket_code)
+    assert to_a.kind == to_b.kind == "CUNG_SO_KHAC_HO"
+    assert to_a.score == to_b.score
+    assert to_a.msg_id == to_b.msg_id == inc_b.report_ids[0]
+    flags = [e for e in list(center.ledger)[n:] if e.action == "DEDUP_FLAG"]
+    assert len(flags) == 1  # đúng một bản ghi cho một cặp
+    assert flags[0].incident_id == b.incident_id
+    assert flags[0].payload["other_incident_id"] == a.incident_id
+    assert flags[0].payload["kind"] == "CUNG_SO_KHAC_HO"
+    assert "0900000301" not in flags[0].model_dump_json()
+    # cờ không đổi mức, trạng thái hay đội của sự vụ đã có
+    assert (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id) == before
+
+
+def test_flag_not_repeated_for_the_same_pair(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000302")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000302")
+    n = len(center.ledger)
+    center.ingest(FLAG_B + " nhanh len", Channel.ZALO, phone="0900000302")  # tin cập nhật của hộ B
+    inc_a = center.incident(a.incident_id)
+    assert [c.incident_id for c in inc_a.possible_duplicates].count(b.incident_id) == 1
+    pairs = {
+        frozenset((e.incident_id, e.payload["other_incident_id"]))
+        for e in list(center.ledger)[n:]
+        if e.action == "DEDUP_FLAG"
+    }
+    assert frozenset((a.incident_id, b.incident_id)) not in pairs
+
+
+def test_flag_listed_in_queue_and_detail(center):
+    from cuunan.service.views import incident_view
+
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000303")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000303")
+    row = incident_view(center.incident(a.incident_id))
+    assert row["split_from"] is None
+    [flag] = row["possible_duplicates"]
+    assert flag["incident_id"] == b.incident_id
+    assert flag["ticket_code"] == center.incident(b.incident_id).ticket_code
+    assert flag["reasons"]
+    detail = incident_view(center.incident(b.incident_id), detail=True)
+    assert detail["possible_duplicates"][0]["incident_id"] == a.incident_id
