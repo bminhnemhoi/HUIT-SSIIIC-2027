@@ -401,6 +401,22 @@ def remove_closure(
     return center.remove_closure(closure_id, body.reason, actor)
 
 
+# Tuyến tránh ngập (F23 T025, contracts/routing-api.md mục 1 và 5)
+@app.get("/api/routing/status")
+def routing_status(center: CenterDep) -> dict[str, Any]:
+    """Bộ định tuyến và lớp chặn đang dùng; không cần danh tính (không có dữ liệu cá nhân)."""
+    return center.routing_status()
+
+
+@app.get("/api/dispatch/{plan_id}/routes")
+def plan_routes(plan_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Hình học tuyến của phương án cho bản đồ màn điều động: chỉ ``truc_xa`` và ``chi_huy``; không có phương án: 404."""
+    try:
+        return center.plan_routes(plan_id, actor)
+    except KeyError:
+        raise HTTPException(404, f"không có phương án {plan_id}") from None
+
+
 class HandoverIn(BaseModel):
     target: str = Field(min_length=1, max_length=16)
     note: str = Field(default="", max_length=500)
