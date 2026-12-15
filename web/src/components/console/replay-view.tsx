@@ -69,8 +69,11 @@ export function ReplayView() {
   return (
     <div className="pb-6">
       <div
-        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-[0.8125rem] font-semibold tracking-wide text-[#1a1814] lg:mr-4 lg:ml-0"
-        style={{ background: "repeating-linear-gradient(135deg, #d9a92e 0 14px, #c8961f 14px 28px)" }}
+        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-[0.8125rem] font-semibold tracking-wide text-replay-banner-ink lg:mr-4 lg:ml-0"
+        style={{
+          background:
+            "repeating-linear-gradient(135deg, var(--replay-banner-stripe) 0 14px, var(--replay-banner-stripe-deep) 14px 28px)",
+        }}
       >
         DIỄN TẬP · dữ liệu tổng hợp, không phải tình hình thật
       </div>

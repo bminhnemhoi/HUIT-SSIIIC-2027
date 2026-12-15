@@ -113,7 +113,7 @@ export function AtlasView() {
                 {[1, 2, 3, 4, 5].map((l) => (
                   <li
                     key={l}
-                    className="grid h-6 flex-1 place-items-center rounded-md text-[0.6875rem] font-semibold text-[#1a1814]"
+                    className="grid h-6 flex-1 place-items-center rounded-md text-[0.6875rem] font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[l] }}
                   >
                     {l}
@@ -130,7 +130,7 @@ export function AtlasView() {
           <section className="paper rounded-3xl p-5">
             <p className="flex items-center justify-between">
               <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+                className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-atlas-badge-white"
                 style={{ background: "var(--color-risk-4)" }}
               >
                 Cấp 4
@@ -172,7 +172,7 @@ export function AtlasView() {
                   )}
                 >
                   <span
-                    className="grid size-7 shrink-0 place-items-center rounded-lg text-[0.75rem] font-semibold text-[#1a1814]"
+                    className="grid size-7 shrink-0 place-items-center rounded-lg text-[0.75rem] font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[RISK[p.code].level] }}
                   >
                     {RISK[p.code].level}
