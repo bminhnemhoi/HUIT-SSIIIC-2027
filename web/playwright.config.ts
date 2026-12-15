@@ -16,8 +16,8 @@ const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 
 export default defineConfig({
   testDir: "./e2e",
-  // Ba tệp dưới đây cần backend THẬT (tự bỏ qua khi không với tới backend, mà với máy chủ giả thì ca bỏ qua là
-  // lỗi). operator-console-mock.spec.ts thì ngược lại: chỉ có nghĩa khi máy chủ API là máy chủ giả.
+  // Các tệp ở nhánh MOCK dưới đây cần backend THẬT (tự bỏ qua khi không với tới backend, mà với máy chủ giả thì ca bỏ qua là
+  // lỗi). operator-console-mock.spec.ts và household-review.spec.ts thì ngược lại: chỉ có nghĩa khi máy chủ API là máy chủ giả.
   testIgnore: MOCK
     ? [
         "**/offline-map.spec.ts",
@@ -26,7 +26,7 @@ export default defineConfig({
         "**/blind-first.spec.ts",
         "**/kill-switch.spec.ts",
       ]
-    : ["**/operator-console-mock.spec.ts"],
+    : ["**/operator-console-mock.spec.ts", "**/household-review.spec.ts"],
   // Các ca ở chế độ giả dùng CHUNG trạng thái của một máy chủ giả; chạy song song sẽ giẫm lên nhau.
   workers: MOCK ? 1 : undefined,
   timeout: 90_000,

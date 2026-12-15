@@ -9,6 +9,7 @@
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
@@ -129,6 +130,7 @@ function emit(event, data) {
  * - emit: phát một sự kiện SSE; `incident.upserted` thì ghi luôn vào kho như máy chủ thật.
  */
 function resetState() {
+  resetGd1();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -365,6 +367,8 @@ const server = createServer(async (req, res) => {
       merged: false,
     });
   }
+
+  if (await handleGd1(req, res, url, { nowIso }, json)) return;
 
   return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });
 });
