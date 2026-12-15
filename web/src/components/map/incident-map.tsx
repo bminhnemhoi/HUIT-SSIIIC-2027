@@ -175,29 +175,52 @@ export function IncidentMap(props: IncidentMapProps) {
   const mode3dRef = useRef(false);
   const sandboxOpenRef = useRef(false);
   const closeSandboxRef = useRef(sandbox.close);
+  const flySandboxRef = useRef(sandbox.open);
   const openSandboxRef = useRef<(center: [number, number]) => void>(() => {});
+  const [openReq, setOpenReq] = useState<{ center: [number, number]; n: number } | null>(null);
+  const openSeq = useRef(0);
   useEffect(() => {
     mode3dRef.current = mode3d;
     sandboxOpenRef.current = sandboxOpen;
     closeSandboxRef.current = sandbox.close;
+    flySandboxRef.current = sandbox.open;
     openSandboxRef.current = (center) => {
       const m = mapRef.current;
-      if (!m) return;
+      // Cùng điều kiện hook dùng để gắn lớp 3D. Chưa đủ thì không mở: nếu đã thu hai bảng bên mà sa bàn không lên thì
+      // bàn trực kẹt ở chế độ thu.
+      if (!m || !mapObj || !libObj) return;
       // Chuyến bay tính mức thu phóng theo trần của bản đồ, nên nâng trần trước khi mở. Bật xoay và nghiêng bằng chuột
       // (Ctrl hoặc chuột phải kéo) cho tới khi đóng; ở 2D bản đồ vẫn khóa xoay như trước.
       m.setMaxZoom(maxZoomFor(true));
       m.dragRotate.enable();
-      sandbox.open(center);
+      // Báo bàn trực thu hai bảng bên TRƯỚC khi bay, rồi bay ở effect sau effect đặt vùng nhìn thấy (bên dưới). Lý do:
+      // `map.setPadding` chạy `jumpTo`, mà `jumpTo` luôn dừng hoạt cảnh đang chạy. Bay trước thì khi hai bảng thu lại,
+      // `setPadding` cắt chuyến bay ngay lúc mới bắt đầu và camera kẹt ở góc nhìn phẳng.
+      live.current.onSandboxActive?.(true);
+      setOpenReq({ center, n: ++openSeq.current });
     };
   });
-  // Đóng sa bàn thì trả trần thu phóng và khóa xoay như cũ, rồi báo cho bàn trực để hai bảng bên hiện lại.
+  // Đóng sa bàn: để chuyến bay về góc nhìn phẳng chạy hết rồi mới trả trần thu phóng, khóa xoay và hai bảng bên. Trả
+  // sớm thì `setMaxZoom`/`setPadding` (đều qua `jumpTo`) cắt chuyến bay về giữa chừng. Mở lại giữa lúc đó thì hủy việc trả.
   useEffect(() => {
+    if (sandboxOpen) return;
     const m = mapRef.current;
-    if (m && !sandboxOpen) {
-      m.setMaxZoom(maxZoomFor(false));
-      m.dragRotate.disable();
+    const restore = () => {
+      if (sandboxOpenRef.current) return;
+      const live3d = mapRef.current;
+      if (live3d) {
+        live3d.setMaxZoom(maxZoomFor(false));
+        live3d.dragRotate.disable();
+      }
+      live.current.onSandboxActive?.(false);
+    };
+    if (m?.isMoving()) {
+      m.once("moveend", restore);
+      return () => {
+        m.off("moveend", restore);
+      };
     }
-    live.current.onSandboxActive?.(sandboxOpen);
+    restore();
   }, [sandboxOpen]);
   // Bản đồ bị dựng lại (đổi sáng/tối) thì cảnh cũ không còn gắn vào đâu: đóng để bảng không treo.
   useEffect(() => {
@@ -656,18 +679,32 @@ export function IncidentMap(props: IncidentMapProps) {
     const [top, right, bottom, left] = insetKey.split(",").map(Number);
     m.setPadding({ top, right, bottom, left });
   }, [ready, insetKey]);
+  // Bay tới điểm sa bàn. PHẢI khai báo sau effect `insetKey` ở trên: cùng một lần cập nhật, `setPadding` chạy trước
+  // (nó dừng hoạt cảnh), rồi mới bắt đầu chuyến bay.
+  const flightStartedRef = useRef(false);
+  useEffect(() => {
+    if (!openReq) return;
+    flySandboxRef.current(openReq.center);
+    flightStartedRef.current = true;
+  }, [openReq]);
 
   // Đưa sự vụ đang chọn vào khung nhìn (chỉ khi đổi lựa chọn).
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m || !selectedId) return;
     // Sa bàn đang bay tới hoặc đang mở thì camera là của sa bàn: easeTo ở đây sẽ đè lên chuyến bay nghiêng 55° của nó.
-    if (sandboxOpenRef.current) return;
+    // `sandboxOpenRef` chỉ đúng từ lần kết xuất sau; còn nhấn một sự vụ ở chế độ 3D vừa chọn vừa mở sa bàn trong CÙNG
+    // một lần cập nhật, ngay sau effect bay ở trên, nên cần thêm cờ `flightStartedRef` cho đúng lần đó.
+    if (sandboxOpenRef.current || flightStartedRef.current) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
     if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
       m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), SELECT_MIN_ZOOM), duration: 450 });
     }
   }, [ready, selectedId]);
+  // Gỡ cờ sau mỗi lần cập nhật. PHẢI khai báo sau hai effect trên để cờ chỉ có hiệu lực trong đúng lần mở sa bàn.
+  useEffect(() => {
+    flightStartedRef.current = false;
+  });
 
   // Điểm ghim chờ xác nhận: kéo được để chỉnh.
   useEffect(() => {
