@@ -138,6 +138,9 @@ PUBLIC_STATUS_VI: dict[IncidentState, str] = {
 # ------------------------------------------------------------------ lệnh từ con người
 
 
+UNKNOWN_MODEL_VERSION = "khong-ro"  # bản ghi từ chối quyền của một lời gọi mang danh mô hình
+
+
 class ReviewDecision(BaseModel):
     action: Literal["giu_muc", "doi_muc", "bac_bo"]
     priority: Priority | None = None
@@ -469,6 +472,9 @@ class CommandCenter:
                 "reason": "vai",
             },
             at=self.now(),
+            # Bản ghi của mô hình phải có model_version (FR-019). Lời gọi bị từ chối không mang phiên bản mô hình, nên
+            # ghi rõ là không rõ thay vì để chính bản ghi từ chối hỏng thành lỗi 500.
+            model_version=UNKNOWN_MODEL_VERSION if actor.kind == ActorKind.MODEL else None,
         )
         raise RoleDeniedError(op, denial_message(op, action_vi))
 
@@ -1269,6 +1275,30 @@ class CommandCenter:
             inc = self.incident(incident_id)
             table = load_table(self._handover_table_path())
             chosen = table.get(target)
+            # Bấm "Đã chuyển" lại cho cùng nơi nhận (bấm đúp, mạng chậm): đúng một bản ghi (AC-F12-20); trả lại thẻ đã
+            # ghi. Chuyển thêm sang nơi khác là việc khác, có bản ghi riêng.
+            done = next(
+                (
+                    e
+                    for e in self.ledger.for_incident(inc.incident_id)
+                    if e.action == "HANDOVER" and e.payload.get("target") == chosen.target
+                ),
+                None,
+            )
+            if done is not None:
+                return (
+                    build_card(inc, table)
+                    .model_copy(
+                        update={
+                            "target": chosen.target,
+                            "target_name_vi": chosen.name_vi,
+                            "call": chosen.call,
+                            "handed_over_by": done.payload.get("handed_over_by"),
+                            "at": done.at,
+                        }
+                    )
+                    .model_dump(mode="json")
+                )
             now = self.now()
             clean_note, _ = redact_phones(strip_invisible(note).strip(), self.vault)
             self.ledger.append(
