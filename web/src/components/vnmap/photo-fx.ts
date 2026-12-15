@@ -8,6 +8,8 @@
  * WebGL lỗi, máy yếu hay giảm chuyển động: không chạy, ảnh lùi về hiệu ứng A.
  */
 
+import { TOKENS } from "@/design/tokens";
+
 /** Khung một khung hình: hộp ảnh (đã tính trôi chậm) và hộp bao tỉnh, theo pixel CSS của canvas. */
 export type FxFrame = { img: [number, number, number, number]; prov: [number, number, number, number] };
 
@@ -144,7 +146,7 @@ export function createPhotoFx(canvas: HTMLCanvasElement) {
     const ky = h / (box[3] - box[1]);
     x.setTransform(kx, 0, 0, ky, -box[0] * kx, -box[1] * ky);
     const path = new Path2D(shape);
-    x.fillStyle = '#fff';
+    x.fillStyle = TOKENS.dark['vnmap-mask-white'];
     x.fill(path);
     x.globalCompositeOperation = 'destination-out';
     x.lineWidth = (0.024 * w) / kx;

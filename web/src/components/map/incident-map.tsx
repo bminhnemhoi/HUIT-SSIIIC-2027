@@ -1,9 +1,10 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TOKENS } from "@/design/tokens";
 import type { FloodCollection } from "@/lib/api/queries";
 import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
@@ -249,7 +250,12 @@ export function IncidentMap(props: IncidentMapProps) {
             geometry: { type: "Polygon", coordinates: [[[vw, vs], [ve, vs], [ve, vn], [vw, vn], [vw, vs]]] },
           },
         });
-        m.addLayer({ id: "vn-sea", type: "fill", source: "vn-sea", paint: { "fill-color": light ? "#d9e3e6" : "#18232b", "fill-opacity": fadeOut } });
+        m.addLayer({
+          id: "vn-sea",
+          type: "fill",
+          source: "vn-sea",
+          paint: { "fill-color": light ? TOKENS.light["map-sea"] : TOKENS.dark["map-sea"], "fill-opacity": fadeOut },
+        });
         m.addSource("vn-provinces", {
           type: "geojson",
           data: VN_PROVINCES_URL,
@@ -259,14 +265,17 @@ export function IncidentMap(props: IncidentMapProps) {
           id: "vn-provinces-land",
           type: "fill",
           source: "vn-provinces",
-          paint: { "fill-color": light ? "#efe9dc" : "#26231e", "fill-opacity": fadeOut },
+          paint: {
+            "fill-color": light ? TOKENS.light["map-land"] : TOKENS.dark["map-land"],
+            "fill-opacity": fadeOut,
+          },
         });
         m.addLayer({
           id: "vn-provinces-line",
           type: "line",
           source: "vn-provinces",
           paint: {
-            "line-color": light ? "#4a443a" : "#ede7da",
+            "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
             "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.35, 7, 0.25, 8, 0] as unknown as number,
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7, 0.9] as unknown as number,
           },
@@ -295,14 +304,22 @@ export function IncidentMap(props: IncidentMapProps) {
           attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         });
         if (!tiles) {
-          m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": light ? "#efe9dc" : "#24211c", "fill-opacity": 1 } });
+          m.addLayer({
+            id: "communes-land",
+            type: "fill",
+            source: "communes",
+            paint: {
+              "fill-color": light ? TOKENS.light["map-commune-land"] : TOKENS.dark["map-commune-land"],
+              "fill-opacity": 1,
+            },
+          });
         }
         m.addLayer({
           id: "communes-line",
           type: "line",
           source: "communes",
           paint: {
-            "line-color": light ? "#4a443a" : "#ede7da",
+            "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
             "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.3],
             "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 12, 1.2],
           },
@@ -588,7 +605,7 @@ export function IncidentMap(props: IncidentMapProps) {
     }
     if (!markerRef.current) {
       const el = document.createElement("div");
-      el.className = "size-5 rounded-full border-[3px] border-background bg-primary shadow-[0_1px_3px_rgb(0_0_0/0.35)]";
+      el.className = "size-5 rounded-full border-[3px] border-background bg-primary shadow-[var(--shadow-pin)]";
       el.setAttribute("aria-label", "Vị trí đang ghim");
       markerRef.current = new ml.Marker({ element: el, draggable: true }).setLngLat(pendingPin).addTo(m);
       markerRef.current.on("dragend", () => {
@@ -602,7 +619,10 @@ export function IncidentMap(props: IncidentMapProps) {
 
   return (
     <div
-      className={cn("map-inset relative h-full w-full bg-[#1d1b17] [[data-theme=light]_&]:bg-[#ece6d9]", pinMode && "map-pin-mode")}
+      className={cn(
+        "map-inset relative h-full w-full bg-[var(--map-paper)] [[data-theme=light]_&]:bg-[var(--map-paper-light)]",
+        pinMode && "map-pin-mode",
+      )}
       style={
         {
           "--mi-t": `${inset.top}px`,
@@ -619,7 +639,7 @@ export function IncidentMap(props: IncidentMapProps) {
         {pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink"
           >
             <CrosshairIcon className="size-4 shrink-0" aria-hidden />
             Bấm vào bản đồ để ghim vị trí{pinTarget ? ` cho sự vụ ${pinTarget}` : ""} · Esc để hủy
