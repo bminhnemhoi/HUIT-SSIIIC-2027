@@ -10220,8 +10220,8 @@
     }
   ],
   "nguon": {
-    "pnpm_lock_sha256": "76d57b0bad972e6cd97687891bfe852076c1d45689dcbe2bb9191934c1b137bc",
-    "uv_lock_sha256": "4d3401759a128b64f11d5166349e26af7785c811eb0ab04dff353a46f894f7d5"
+    "pnpm_lock_sha256": "311bef477027c1cbf75b08d7899be12ed46112567f532b8b4f7bd2c8048829cf",
+    "uv_lock_sha256": "b22b77be707a274d7ce292caf58110a097d9585f8afb46ce73c537aab13b6f27"
   },
   "tong": {
     "cam": 0,

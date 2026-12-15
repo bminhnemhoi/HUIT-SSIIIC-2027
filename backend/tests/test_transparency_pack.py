@@ -127,6 +127,34 @@ def test_deps_offline_deterministic(tmp_path):
     )
 
 
+def test_crlf_checkout_is_not_drift(tmp_path, capsys):
+    """Bản checkout Windows (core.autocrlf) đổi xuống dòng của tệp khóa: không được báo lệch."""
+    lock = _lock_without_forbidden(tmp_path)
+    _deps(tmp_path / "ra", uv_lock=lock)
+    lock.write_bytes(lock.read_bytes().replace(b"\n", b"\r\n"))
+    capsys.readouterr()
+    tp.main(
+        [
+            "check",
+            "--only",
+            "deps",
+            "--uv-lock",
+            str(lock),
+            "--pnpm-lock",
+            str(FIX / "pnpm-lock.yaml"),
+            "--node-licenses",
+            str(FIX / "node-licenses.json"),
+            "--python-licenses",
+            str(FIX / "python-licenses.json"),
+            "--mapping",
+            str(FIX / "giay-phep-anh-xa.json"),
+            "--out",
+            str(tmp_path / "ra"),
+        ]
+    )
+    assert "LỆCH" not in capsys.readouterr().out
+
+
 def test_unknown_license_not_guessed(tmp_path):
     _deps(tmp_path)
     rows = _rows(tmp_path)
@@ -155,7 +183,7 @@ def _lock_without_forbidden(tmp_path: Path) -> Path:
         '[package.optional-dependencies]\ncloud = [\n    { name = "goi-cloud-cam" },\n]\n', ""
     )
     path = tmp_path / "uv.lock"
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))  # giữ LF như tệp khóa thật, kể cả trên Windows
     return path
 
 

@@ -2,8 +2,8 @@
 
 > Sinh bằng `uv run --project backend python tools/transparency_pack.py deps`; không sửa tay. Kiểm lệch bằng lệnh `check` (F28).
 
-- Tệp khóa Python: `backend/uv.lock`, SHA-256 `4d3401759a128b64f11d5166349e26af7785c811eb0ab04dff353a46f894f7d5`
-- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `76d57b0bad972e6cd97687891bfe852076c1d45689dcbe2bb9191934c1b137bc`
+- Tệp khóa Python: `backend/uv.lock`, SHA-256 `b22b77be707a274d7ce292caf58110a097d9585f8afb46ce73c537aab13b6f27`
+- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `311bef477027c1cbf75b08d7899be12ed46112567f532b8b4f7bd2c8048829cf`
 - Tổng: 83 gói Python, 703 gói Node; cấm 0, cần duyệt 2, chưa xác định 125.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.

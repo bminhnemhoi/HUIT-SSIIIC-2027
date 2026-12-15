@@ -93,7 +93,8 @@ def _rel(path: Path) -> str:
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """Băm nội dung tệp khóa, đổi CRLF về LF: bản checkout trên Windows (core.autocrlf) và CI cho cùng băm."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def _norm(name: str) -> str:
