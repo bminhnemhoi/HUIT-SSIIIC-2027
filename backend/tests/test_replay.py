@@ -141,14 +141,26 @@ def test_s1_dedup_precision_guard():
 
 
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_flags_are_recorded():
+    center, _ = _s1_rules_replay()
+    rows = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
+    assert rows, "phát lại S1 phải có ít nhất một cờ"
+    carrying = {i.incident_id for i in center.store.incidents.values() if i.possible_duplicates}
+    pairs = {frozenset((e.incident_id, e.payload["other_incident_id"])) for e in rows}
+    assert carrying == set().union(*pairs)  # cờ hai chiều: mỗi cặp hiện ở cả hai sự vụ
+    assert len(pairs) == len(rows)  # một bản ghi mỗi cặp
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 @pytest.mark.xfail(
-    strict=True, reason="chờ F09 T003, T017 (Vai B): cờ 'có thể trùng' chưa được lưu và ghi DEDUP_FLAG"
+    strict=True,
+    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 16/12 (F09 T017) 12/59 sự vụ mang cờ (20%), mục tiêu ≤ 15%; "
+    "chỉnh luật cờ là việc Vai C (T011, T013, T037)",
 )
 def test_s1_flag_rate_within_target():
     center, _ = _s1_rules_replay()
-    flagged = {e.incident_id for e in center.ledger if e.action == "DEDUP_FLAG"}
-    assert flagged, "phát lại S1 phải có ít nhất một cờ (đo bằng decide(): 6/59 sự vụ)"
-    assert len(flagged) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10
+    carrying = [i for i in center.store.incidents.values() if i.possible_duplicates]  # cả hai phía của cặp
+    assert len(carrying) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10
 
 
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")

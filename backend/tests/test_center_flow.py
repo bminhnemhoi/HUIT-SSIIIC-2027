@@ -741,10 +741,6 @@ def test_out_of_area_pin_becomes_need_info(center):
 # đổi mức, trạng thái hay đội. Điểm của cặp nằm giữa ngưỡng cờ 0,35 và ngưỡng gộp 0,55.
 BORDER_FIRST = "Cứu với nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái, bà 85 tuổi nằm liệt"
 BORDER_SECOND = "xa Hoa Thinh co ba cu nam liet can ca no"  # điểm 0,45 với tin đầu (đo ngày 10/12)
-WAIT_T017 = pytest.mark.xfail(
-    strict=True,
-    reason="chờ F09 T003, T017 (Vai B): step_fuse chưa lưu cờ 'có thể trùng' và chưa ghi DEDUP_FLAG",
-)
 
 
 def _snapshot(center, iid):
@@ -761,7 +757,6 @@ def _border_pair(center, clock):
     return a.incident_id, b.incident_id, before_a
 
 
-@WAIT_T017
 def test_offline_border_pair_flagged_not_merged(center, clock):
     assert center.settings.mode.value == "OFFLINE"
     a, b, _ = _border_pair(center, clock)
@@ -772,15 +767,14 @@ def test_offline_border_pair_flagged_not_merged(center, clock):
     flags = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
     assert len(flags) == 1
     assert flags[0].incident_id in {a, b}
-    assert b in str(center.incident(a).possible_duplicates)  # type: ignore[attr-defined]
-    assert a in str(center.incident(b).possible_duplicates)  # type: ignore[attr-defined]
+    assert b in str(center.incident(a).possible_duplicates)
+    assert a in str(center.incident(b).possible_duplicates)
 
 
 def _last_msg(center, incident_id):
     return [m for m, i in center.store.msg_to_incident.items() if i == incident_id][-1]
 
 
-@WAIT_T017
 def test_flag_visible_and_changes_nothing(settings, center, clock):
     from cuunan.service import CommandCenter
     from cuunan.service.views import incident_view

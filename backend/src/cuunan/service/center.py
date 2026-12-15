@@ -55,6 +55,7 @@ from cuunan.domain.models import (
     ClosurePolygon,
     DecisionLogEntry,
     DispatchPlan,
+    DuplicateCandidate,
     ExtractedRequest,
     Incident,
     Location,
@@ -93,6 +94,7 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
+from cuunan.fusion.dedup import FlagCandidate, MatchKind
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -639,7 +641,8 @@ class CommandCenter:
         req = self._record_extraction(msg_id)
         msg, now = self.store.messages[msg_id], self.now()
         candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
-        match = self.dedup.best_match(req, msg.text, candidates)
+        decision = self.dedup.decide(req, msg.text, candidates)
+        match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
             inc = self.incident(match.incident_id)
             merge_into(inc, req, now)
@@ -665,9 +668,56 @@ class CommandCenter:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
             is_new = True
         self.dedup.remember(inc.incident_id, msg.text)
+        self._flag_duplicates(inc, decision.candidates, msg_id, now)
         self.store.msg_to_incident[msg_id] = inc.incident_id
         inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
         return {"incident_id": inc.incident_id, "is_new": is_new}
+
+    def _flag_duplicates(
+        self, inc: Incident, candidates: tuple[FlagCandidate, ...], msg_id: str, now: datetime
+    ) -> None:
+        """Cờ "có thể trùng" hai chiều (F09 T017): mỗi cặp một bản ghi DEDUP_FLAG, chỉ một lần cho mỗi cặp.
+
+        Cờ chỉ để người trực xem: không đổi mức, trạng thái hay đội của sự vụ nào (AC-F09-14).
+        """
+        for cand in candidates:
+            other = self.store.incidents.get(cand.incident_id)
+            if other is None or other is inc or other.state == S.RESOLVED:
+                continue
+            if any(c.incident_id == other.incident_id for c in inc.possible_duplicates):
+                continue  # cặp đã có cờ: không gắn lại, không ghi lại
+            if not self.dedup.pair_allowed(inc.incident_id, other.incident_id):
+                continue  # cặp đã được người tách (AC-F09-16)
+            common = {"score": round(cand.score, 4), "reasons": list(cand.reasons), "kind": cand.kind.value}
+            inc.possible_duplicates = [
+                *inc.possible_duplicates,
+                DuplicateCandidate(
+                    incident_id=other.incident_id,
+                    ticket_code=other.ticket_code,
+                    msg_id=msg_id,
+                    flagged_at=now,
+                    **common,
+                ),
+            ]
+            other.possible_duplicates = [
+                *other.possible_duplicates,
+                DuplicateCandidate(
+                    incident_id=inc.incident_id,
+                    ticket_code=inc.ticket_code,
+                    msg_id=msg_id,
+                    flagged_at=now,
+                    **common,
+                ),
+            ]
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="hop-nhat",
+                action="DEDUP_FLAG",
+                incident_id=inc.incident_id,
+                payload={"msg_id": msg_id, "other_incident_id": other.incident_id, **common},
+                at=now,
+            )
+            self._emit(other)
 
     def _after_new_info(self, inc: Incident, req: ExtractedRequest) -> None:
         """Tin mới gắn vào sự vụ cũ có thể mở lại hoặc gỡ chặn nó."""

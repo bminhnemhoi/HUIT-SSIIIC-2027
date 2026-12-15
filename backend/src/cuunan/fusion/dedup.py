@@ -415,6 +415,14 @@ class Deduplicator:
         self.flag_threshold = flag_threshold
         self.admin_names = frozenset(admin_names)  # tên đơn vị hành chính (gấp): không phải tên thôn
         self._profiles: dict[str, _Profile] = {}  # incident_id → hồ sơ văn bản gộp
+        # Cặp sự vụ người đã tách (F09 mục 5): không gộp, không gắn cờ với nhau nữa (AC-F09-16)
+        self._no_reflag: set[frozenset[str]] = set()
+
+    def forbid_pair(self, a: str, b: str) -> None:
+        self._no_reflag.add(frozenset((a, b)))
+
+    def pair_allowed(self, a: str, b: str) -> bool:
+        return frozenset((a, b)) not in self._no_reflag
 
     def remember(self, incident_id: str, text: str) -> None:
         p = self._profiles.setdefault(incident_id, _Profile(set(), set()))
