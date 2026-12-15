@@ -20,7 +20,6 @@ Việc đã có trong mã ở commit f79e2cc nằm ở Phase 2.
 ## Định dạng dòng việc
 
 ```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
 - [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
 ```
 
@@ -110,7 +109,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Kiểm thử (viết trước)
 
 - [x] T020 [P] [US3] [GĐ0] [Vai D] [~0.5h] Kiểm gọi lại "chưa liên lạc được" trên ca P1 chưa gọi lần nào: mức vẫn P1, độ tin cậy không giảm, trạng thái không đổi, không vào hàng chờ duyệt (khóa hành vi) — backend/tests/test_human_review.py — DoD: test_unreachable_callback_keeps_p1 xanh — bằng chứng: backend/tests/test_human_review.py::test_unreachable_callback_keeps_p1; commit 5ec3a2f, PR #109, chưa gộp
-- [ ] T021 [P] [US3] [GĐ1] [Vai D] [~0.5h] Kiểm giao diện ghim điểm 21.0285, 105.8542 khi địa bàn là Đắk Lắk: hiện "Điểm nằm ngoài địa bàn: chọn lại", điểm vẫn hiện, sự vụ không đổi — web/e2e/human-review.spec.ts — DoD: xanh khi kiểm tra vùng ở máy chủ của F01 đã vào nhánh
+- [ ] T021 [P] [US3] [GĐ1] [Vai D] [~0.5h] Kiểm giao diện ghim điểm 21.0285, 105.8542 khi địa bàn là Đắk Lắk: hiện "Điểm nằm ngoài địa bàn: chọn lại", điểm vẫn hiện, sự vụ không đổi — web/e2e/human-review.spec.ts — DoD: xanh khi kiểm tra vùng ở máy chủ của F01 đã vào nhánh — đã viết: web/e2e/human-review.spec.ts::"ghim ngoai dia ban" (:152), test.fail có lý do "chờ F13 T022: báo ghim ngoài địa bàn" (:187); phía máy chủ của F01 đã kiểm trước test.fail: POST /api/incidents/{id}/location trả 409 "Vị trí ngoài địa bàn", mức P1 và vị trí cũ không đổi; bỏ test.fail thì đỏ đúng chỗ ở :197 (chưa có câu "Điểm nằm ngoài địa bàn: chọn lại"); commit 473a089, PR #112, chưa gộp; còn test.fail chờ T022 — còn thiếu: xanh (ca đang test.fail chờ T022)
 
 ### Cài đặt
 
@@ -144,7 +143,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 - [x] T024 [P] [US5] [GĐ1] [Vai E] [~2h] Kiểm khi bật đánh giá độc lập: danh sách, chi tiết, nhật ký trong chi tiết, sự kiện SSE và payload điểm dừng duyệt của ca có thể là P1 không chứa mức, điểm, lý do của máy trước khi người chọn mức (đỏ) — backend/tests/test_human_review.py — DoD: test_blind_view_hides_system_proposal, test_blind_stream_hides_system_proposal đỏ trước T027 — bằng chứng: backend/tests/test_human_review.py::test_blind_view_hides_system_proposal, backend/tests/test_human_review.py::test_blind_stream_hides_system_proposal; commit 91fa6b8, PR #109, chưa gộp; đỏ ở bản nền 2739e22
 - [x] T025 [P] [US5] [GĐ1] [Vai E] [~1.5h] Kiểm ghi mức độc lập, mức đề xuất, mức cuối; thống kê bất đồng có cỡ mẫu; thiếu tệp độ chính xác nền thì trả "chưa đo" (đỏ) — backend/tests/test_human_review.py — DoD: test_blind_assessment_logged_and_disagreement_counted, test_base_accuracy_absent_reports_unmeasured đỏ trước T028, T029 — bằng chứng: backend/tests/test_human_review.py::test_blind_assessment_logged_and_disagreement_counted, backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured; commit 91fa6b8, PR #109, chưa gộp; đỏ ở bản nền 2739e22
-- [ ] T026 [P] [US5] [GĐ1] [Vai E] [~1.5h] Kiểm giao diện: nhóm "Chờ bạn đánh giá" đứng đầu, chọn mức rồi mới hiện đề xuất, bất đồng được tô nổi, dòng độ chính xác nền hoặc "chưa đo" — web/e2e/blind-first.spec.ts (mới) — DoD: xanh sau T030, T031
+- [ ] T026 [P] [US5] [GĐ1] [Vai E] [~1.5h] Kiểm giao diện: nhóm "Chờ bạn đánh giá" đứng đầu, chọn mức rồi mới hiện đề xuất, bất đồng được tô nổi, dòng độ chính xác nền hoặc "chưa đo" — web/e2e/blind-first.spec.ts (mới) — DoD: xanh sau T030, T031 — đã viết: web/e2e/blind-first.spec.ts::"danh gia doc lap" (:65), test.fail có lý do "chờ F13 T030, T031: giao diện đánh giá độc lập" (:89); phía máy chủ đã kiểm trước test.fail (GET /api/incidents với vai truc_xa trả blind_pending true, priority null), tắt chế độ trong afterEach; bỏ test.fail thì đỏ ở listbox "Danh sách sự vụ" không có "Chờ bạn đánh giá"; commit 473a089, PR #112, chưa gộp; còn test.fail chờ T030, T031 — còn thiếu: xanh sau T030, T031
 
 ### Cài đặt
 
@@ -169,7 +168,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 - [x] T032 [P] [US6] [GĐ1] [Vai E] [~2h] Kiểm dừng: nhà cung cấp mô hình giả đếm 0 lời gọi, không mức đề xuất, không phương án mới; tin vẫn lưu, có mã phiếu, che số điện thoại, nhận mẫu TIEP_NHAN, có cờ tính mạng theo quy tắc; có bản ghi dừng (đỏ) — backend/tests/test_human_review.py — DoD: test_kill_switch_stops_llm_and_proposals, test_kill_switch_keeps_intake đỏ trước T036 — bằng chứng: backend/tests/test_human_review.py::test_kill_switch_stops_llm_and_proposals, backend/tests/test_human_review.py::test_kill_switch_keeps_intake; commit 408e285, PR #109, chưa gộp; đỏ ở bản nền 2739e22
 - [x] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm bật lại: truc_xa bị chặn; chi_huy bật lại có lý do; mức do người đặt lúc dừng được giữ; có bản ghi bật lại (đỏ) — backend/tests/test_human_review.py — DoD: test_only_commander_resumes_automation đỏ trước T037, T038 — bằng chứng: backend/tests/test_human_review.py::test_only_commander_resumes_automation; commit 408e285, PR #109, chưa gộp; đỏ ở bản nền 2739e22
-- [ ] T034 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm giao diện: bấm dừng ở một bàn trực thì bàn trực thứ hai hiện "Tự động hóa: ĐÃ DỪNG" trong ≤ 5 giây — web/e2e/kill-switch.spec.ts (mới) — DoD: xanh sau T039
+- [ ] T034 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm giao diện: bấm dừng ở một bàn trực thì bàn trực thứ hai hiện "Tự động hóa: ĐÃ DỪNG" trong ≤ 5 giây — web/e2e/kill-switch.spec.ts (mới) — DoD: xanh sau T039 — đã viết: web/e2e/kill-switch.spec.ts::"nhan da dung o ban truc thu hai" (:67, test.fail có lý do "chờ F13 T039: nhãn trạng thái tự động hóa" :88) và ::"bam dung tren giao dien" (:97, test.fail có lý do "chờ F13 T039: nút dừng tự động hóa" :110), hai ngữ cảnh trình duyệt riêng, chặn mạng ngoài, bật lại tự động hóa bằng API trong beforeEach/afterEach; bỏ test.fail thì đỏ đúng chỗ (không có "Tự động hóa: ĐÃ DỪNG", không có nút "Dừng tự động hóa"); commit 473a089, PR #112, chưa gộp; còn test.fail chờ T039 — còn thiếu: xanh sau T039
 
 ### Cài đặt
 
@@ -244,8 +243,8 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 ## Phase 12: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T051 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho F13 GĐ0: bản nháp spec, plan, tasks và kiểm thử có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F13 ghi công cụ, phần việc, người rà
-- [ ] T052 [GĐ0] [Vai D] [~0.5h] Chạy quickstart.md bước 1–4 trên máy đủ bộ nhớ, sửa cột Hiện trạng của spec theo kết quả thật — specs/013-human-review-override/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/013-human-review-override báo 0 lỗi
+- [x] T051 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho F13 GĐ0: bản nháp spec, plan, tasks và kiểm thử có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F13 ghi công cụ, phần việc, người rà — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md:30; commit trong PR #113, chưa gộp
+- [x] T052 [GĐ0] [Vai D] [~0.5h] Chạy quickstart.md bước 1–4 trên máy đủ bộ nhớ, sửa cột Hiện trạng của spec theo kết quả thật — specs/013-human-review-override/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/013-human-review-override báo 0 lỗi — bằng chứng: specs/013-human-review-override/spec.md mục Hiện trạng (15/12/2026, backend f730713, web 959ccdb), python tools/check_specs.py --strict specs/013-human-review-override 0 lỗi, quickstart bước 1–4 đạt (1829 passed, 20 skipped, 8 xfailed; replay JSON ledger_valid true, ledger_violations 0; ba curl trả 403/200/403; e2e human-review 4 passed); commit trong PR #113, chưa gộp
 - [ ] T053 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho phần GĐ1 của F13 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho đánh giá độc lập, nút dừng, tách, gộp
 - [ ] T054 [GĐ1] [Vai C] [~1.5h] Buổi diễn tập đo SC-004…SC-007 với gợi ý sai cài sẵn; ghi số đo kèm cỡ mẫu, đổi [Mục tiêu] thành [Đã đo: …] khi có — specs/013-human-review-override/quickstart.md — DoD: bảng số đo có ngày, cỡ mẫu, người đo; không công bố số chưa đo
 - [ ] T055 [GĐ1] [Vai D] [~0.5h] Chạy lại quickstart.md đầy đủ trước đóng băng Chung kết và cập nhật Hiện trạng — specs/013-human-review-override/quickstart.md — DoD: mọi AC của GĐ1 có trạng thái kèm bằng chứng; linter 0 lỗi
