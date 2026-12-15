@@ -190,12 +190,12 @@ nhóm chọn chỉ trình bày trên slide thì phase này giữ ở GĐ1; nếu
 
 ### Kiểm thử (viết trước)
 
-- [ ] T049 [P] [US6] [GĐ1] [Vai B] [~1h] Kiểm chuyển giao: gợi ý nơi nhận theo nguy hiểm; ghi nhận chỉ nhận tác nhân là người, đúng một bản ghi HANDOFF:GHI_NHAN kể cả khi bấm hai lần cùng nơi nhận, mức không đổi, hộp thư đi không thêm gì (đỏ) — backend/tests/test_handoff.py (mới) — DoD: test_handoff_suggests_agency_by_hazard, test_handoff_record_is_human_only_and_logged_once đỏ, xanh sau T051
+- [ ] T049 [P] [US6] [GĐ1] [Vai B] [~1h] Kiểm chuyển giao: gợi ý nơi nhận theo nguy hiểm; ghi nhận chỉ nhận tác nhân là người, đúng một bản ghi HANDOFF:GHI_NHAN kể cả khi bấm hai lần cùng nơi nhận, mức không đổi, hộp thư đi không thêm gì (đỏ) — backend/tests/test_dispatch_handover.py của F14 (PR #103); vế → ca: (a) gợi ý nơi nhận theo nguy hiểm: test_handover_card_never_auto_calls, test_food_shortage_goes_to_the_commune; (b) chỉ tác nhân là người: test_only_the_desk_hands_over (chặn vai ngoài bàn trực; chưa có ca riêng cho tác nhân không phải người); (c) đúng một bản ghi: test_handover_is_logged_when_a_person_confirms (một lần bấm; F14 ghi mã HANDOVER, không phải HANDOFF:GHI_NHAN) — vế "bấm hai lần" chưa có kiểm thử ở F14, mã F14 ghi thêm một bản ghi mỗi lần gọi; (d) vế (d) mức không đổi chưa có kiểm thử ở F14 (ca chỉ khẳng định trạng thái); (e) hộp thư đi không thêm gì: test_handover_card_never_auto_calls, test_handover_is_logged_when_a_person_confirms — DoD: các ca trên xanh trên origin/feat/f14-gd1-doi-doi-giu-cho (chưa gộp); thiếu ca ở (c) và (d) nên T049 còn mở
 - [ ] T050 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử trình duyệt với máy chủ giả lập ca "the chuyen giao" (đỏ) — web/e2e/operator-console-mock.spec.ts — DoD: đỏ, xanh sau T052
 
 ### Cài đặt
 
-- [ ] T051 [US6] [GĐ1] [Vai B] [~2h] Bảng luật nơi nhận và lệnh ghi nhận chuyển giao — backend/src/cuunan/service/handoff.py (mới), backend/src/cuunan/api/main.py — DoD: T049 xanh
+- [ ] T051 [US6] [GĐ1] [Vai B] [~2h] Bảng luật nơi nhận và lệnh ghi nhận chuyển giao — dùng lệnh chuyển giao của F14 (PR #103): backend/src/cuunan/api/main.py (GET và POST /api/incidents/{id}/handover, dòng 367-376), backend/src/cuunan/service/center.py (handover_card, record_handover), backend/src/cuunan/dispatch/handover.py (nạp bảng handover_targets.json); F12 không viết lệnh thứ hai — DoD: T049 xanh
 - [ ] T052 [US6] [GĐ1] [Vai D] [~2h] Thẻ chuyển giao trong bảng chi tiết với nút gọi và nút "Đã chuyển" — web/src/components/console/handoff-card.tsx (mới), web/src/components/console/incident-detail.tsx — DoD: T050 xanh
 
 **Điểm dừng**: User Story 6 chạy được và kiểm được độc lập.
