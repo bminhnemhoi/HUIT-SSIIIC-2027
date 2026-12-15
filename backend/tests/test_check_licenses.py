@@ -32,3 +32,21 @@ _spec.loader.exec_module(check_licenses)
 )
 def test_classify(expr, verdict):
     assert check_licenses.classify(expr) == verdict
+
+
+@pytest.mark.parametrize(
+    ("expr", "verdict"),
+    [
+        # Nhãn phân loại PyPI của unidecode: "or later" là một phần tên giấy phép, không phải phép chọn OR của SPDX
+        ("GNU General Public License v2 or later (GPLv2+)", "forbidden"),
+        ("GNU Lesser General Public License v3 or later (LGPLv3+)", "review"),
+        ("GPLv3", "forbidden"),
+        ("LGPLv2+", "review"),
+        ("GPL-2.0-or-later", "forbidden"),
+        ("MIT or GPL-2.0", "forbidden"),  # SPDX chỉ nhận OR viết hoa; chữ thường là văn bản tự do, không đoán
+        ("(MIT OR Apache-2.0)", "ok"),
+        ("MIT/Apache-2.0", "ok"),
+    ],
+)
+def test_or_later_is_not_a_license_choice(expr, verdict):
+    assert check_licenses.classify(expr) == verdict
