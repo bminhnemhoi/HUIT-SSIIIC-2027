@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { MaximizeIcon, PanelsLeftRightIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +39,7 @@ function ShiftSummary({ all, teams, scenario }: { all: IncidentView[]; teams: Te
   return (
     <section aria-label="Tổng quan ca trực" className="glass rounded-3xl p-5">
       <p className="truncate text-xs text-ink-soft">{scenario ? `Phát lại ${scenario}` : "Ca trực hiện tại"}</p>
-      <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
+      <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
         {p1 > 0 ? (
           <>
             {p1} nơi cần cứu
@@ -63,7 +63,7 @@ function ShiftSummary({ all, teams, scenario }: { all: IncidentView[]; teams: Te
       <dl className="mt-4 grid grid-cols-4 gap-2 border-t border-rule pt-4 xl:gap-3">
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
-            <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
             <dt className="mt-1.5 text-[0.6875rem] leading-tight whitespace-nowrap text-ink-soft xl:text-xs">{l}</dt>
           </div>
         ))}
@@ -255,7 +255,7 @@ export function DeskView() {
         onClick={() => setFull((v) => !v)}
         aria-pressed={full}
         className={cn(
-          "chrome-surface fixed bottom-5 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-medium transition-[left] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-secondary",
+          "chrome-surface fixed bottom-5 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-ui-sm font-medium transition-[left] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-secondary",
           full ? "left-1/2" : "left-[calc(396px+(100vw-396px-364px)/2)] max-xl:w-10 max-xl:justify-center max-xl:px-0 xl:left-[calc(452px+(100vw-452px-444px)/2)]",
         )}
       >

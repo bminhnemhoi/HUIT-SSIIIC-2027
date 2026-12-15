@@ -1,7 +1,7 @@
 "use client";
 
 import { CountUp } from "@/lib/count-up";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -56,7 +56,7 @@ export function ProvinceView() {
             <p className="flex items-center gap-2 text-xs text-ink-soft">
               Trung tâm tỉnh Đắk Lắk <SimulatedLabel phase="GĐ2+" />
             </p>
-            <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
+            <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
               {overloaded.length} xã
               <br />
               <em className="text-primary">cần tỉnh hỗ trợ</em>
@@ -70,7 +70,7 @@ export function ProvinceView() {
                 ] as const
               ).map(([v, l]) => (
                 <div key={l}>
-                  <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+                  <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
                   <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
                 </div>
               ))}
@@ -88,8 +88,8 @@ export function ProvinceView() {
                   className={cn("rounded-2xl px-3 py-2.5 transition-colors duration-150", hover === name && "bg-secondary")}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[0.875rem] font-medium">{name}</span>
-                    <span className="num text-[1.25rem]">{l.open}</span>
+                    <span className="truncate text-ui-base font-medium">{name}</span>
+                    <span className="num text-ui-xl">{l.open}</span>
                   </div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-rule">
@@ -134,7 +134,7 @@ export function ProvinceView() {
           </svg>
           {hovered && (
             <figcaption className="chrome-surface pointer-events-none absolute top-3 left-3 rounded-2xl px-4 py-2.5 text-xs">
-              <span className="block text-[0.875rem] font-semibold">{hovered.name}</span>
+              <span className="block text-ui-base font-semibold">{hovered.name}</span>
               {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
             </figcaption>
           )}
@@ -148,7 +148,7 @@ export function ProvinceView() {
           </div>
           <Link
             href="/"
-            className="chrome-surface absolute top-3 right-3 flex h-10 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-medium hover:bg-secondary"
+            className="chrome-surface absolute top-3 right-3 flex h-10 items-center gap-2 rounded-full px-4 text-ui-sm font-medium hover:bg-secondary"
           >
             Về bàn trực xã <ArrowRightIcon className="size-4" aria-hidden />
           </Link>

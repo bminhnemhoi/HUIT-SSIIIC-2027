@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Loader2Icon, LockIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -69,7 +69,7 @@ export function ReplayView() {
   return (
     <div className="pb-6">
       <div
-        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-[0.8125rem] font-semibold tracking-wide text-replay-banner-ink lg:mr-4 lg:ml-0"
+        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-ui-sm font-semibold tracking-wide text-replay-banner-ink lg:mr-4 lg:ml-0"
         style={{
           background:
             "repeating-linear-gradient(135deg, var(--replay-banner-stripe) 0 14px, var(--replay-banner-stripe-deep) 14px 28px)",
@@ -94,15 +94,15 @@ export function ReplayView() {
           <p className="num mt-4 text-[clamp(4.5rem,12vw,8rem)] tracking-tight" aria-live="off">
             {hhmm}
           </p>
-          <p className="mt-2 text-[0.9375rem] text-ink-soft first-letter:uppercase">{day}</p>
+          <p className="mt-2 text-ui-md text-ink-soft first-letter:uppercase">{day}</p>
         </section>
 
         {q.isPending && <div className="h-16 animate-pulse rounded-3xl bg-secondary" />}
         {s && (
           <section aria-label="Tiến độ phát lại" className="glass rounded-3xl px-6 py-5">
-            <div className="flex items-baseline justify-between text-[0.8125rem] text-ink-soft tabular">
+            <div className="flex items-baseline justify-between text-ui-sm text-ink-soft tabular">
               <span>
-                <span className="num text-[1.5rem] text-ink">{s.sent}</span> / {s.total} tin đã phát
+                <span className="num text-ui-2xl text-ink">{s.sent}</span> / {s.total} tin đã phát
               </span>
               <span>{pct}%</span>
             </div>
@@ -135,7 +135,7 @@ export function ReplayView() {
                 id="scn"
                 value={chosen}
                 onChange={(e) => setScenario(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-rule-strong bg-panel px-3 font-mono text-[0.8125rem] text-ink"
+                className="h-11 w-full rounded-2xl border border-rule-strong bg-panel px-3 font-mono text-ui-sm text-ink"
               >
                 {available.length === 0 && <option value="">Không có kịch bản trong data/scenarios</option>}
                 {available.map((a) => (
@@ -170,7 +170,7 @@ export function ReplayView() {
                     aria-pressed={speed === String(v)}
                     onClick={() => setSpeed(String(v))}
                     className={cn(
-                      "h-9 rounded-full px-4 text-[0.8125rem] tabular transition-colors duration-150",
+                      "h-9 rounded-full px-4 text-ui-sm tabular transition-colors duration-150",
                       speed === String(v) ? "bg-ink font-semibold text-background" : "text-ink-soft hover:text-ink",
                     )}
                   >
@@ -193,7 +193,7 @@ export function ReplayView() {
           <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
             <Button
               type="submit"
-              className="h-12 rounded-full px-6 text-[0.9375rem]"
+              className="h-12 rounded-full px-6 text-ui-md"
               disabled={!mayStart || !chosen || s?.running || start.isPending}
               aria-describedby={mayStart ? undefined : "replay-start-why"}
             >
@@ -250,10 +250,10 @@ function DemoReset({ running }: { running: boolean }) {
   return (
     <section aria-labelledby="demo-reset" className="space-y-3 rounded-3xl border border-dashed border-rule-strong px-6 py-5">
       <div>
-        <h2 id="demo-reset" className="text-[0.9375rem] font-semibold">
+        <h2 id="demo-reset" className="text-ui-md font-semibold">
           Làm mới dữ liệu demo
         </h2>
-        <p className="mt-0.5 text-[0.8125rem] text-ink-soft">
+        <p className="mt-0.5 text-ui-sm text-ink-soft">
           Xóa sự vụ, tin, phương án và hộp thư đi; đội về sẵn sàng. Nhật ký không bị xóa: chuỗi cũ được cất lại, mở chuỗi mới.
         </p>
       </div>

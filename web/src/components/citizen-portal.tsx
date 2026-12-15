@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
@@ -36,7 +36,7 @@ export function CitizenPortal() {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cn(
-              "h-11 rounded-full text-[0.9375rem] font-semibold transition-colors duration-150",
+              "h-11 rounded-full text-ui-md font-semibold transition-colors duration-150",
               tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
             )}
           >
@@ -45,7 +45,7 @@ export function CitizenPortal() {
         ))}
       </div>
       {tab === "gui" ? <RequestForm onLookup={() => setTab("tra")} /> : <TicketLookup />}
-      <footer className="space-y-1.5 border-t border-rule pt-4 text-[0.875rem] text-ink-soft">
+      <footer className="space-y-1.5 border-t border-rule pt-4 text-ui-base text-ink-soft">
         <p>
           Kênh hỗ trợ Ban Chỉ huy Phòng thủ dân sự xã, <strong className="text-ink">không thay thế 112 và 113</strong>.
         </p>
@@ -88,7 +88,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     return (
       <section aria-live="polite" className="space-y-5">
         <div>
-          <p className="text-[0.875rem] text-ink-soft">Đã gửi tới bàn trực xã</p>
+          <p className="text-ui-base text-ink-soft">Đã gửi tới bàn trực xã</p>
           <h1 className="mt-1 font-display text-[2rem] leading-[1.1]">
             Đã ghi nhận,
             <br />
@@ -99,22 +99,22 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           {done.ticket_code && (
             <div className="relative px-6 pt-6 pb-5">
               <Guilloche />
-              <p className="relative text-[0.8125rem] text-ink-soft">Mã phiếu của bạn</p>
+              <p className="relative text-ui-sm text-ink-soft">Mã phiếu của bạn</p>
               <p className="relative mt-1 font-mono text-[2.5rem] font-medium tracking-[0.18em]">{done.ticket_code}</p>
-              <p className="relative mt-1 text-[0.875rem] text-ink-soft">Ghi lại mã này để tra trạng thái.</p>
+              <p className="relative mt-1 text-ui-base text-ink-soft">Ghi lại mã này để tra trạng thái.</p>
             </div>
           )}
           <div className="tear mx-6" aria-hidden />
           <div className="space-y-4 px-6 pt-5 pb-6">
             <ol className="grid grid-cols-4 gap-1.5" aria-label="Trạng thái">
               {STEPS.map((s, i) => (
-                <li key={s} className="text-[0.75rem] leading-tight" aria-current={i === 0 ? "step" : undefined}>
+                <li key={s} className="text-ui-xs leading-tight" aria-current={i === 0 ? "step" : undefined}>
                   <span className={cn("mb-1.5 block h-1 rounded-full", i === 0 ? "bg-primary" : "bg-rule")} aria-hidden />
                   <span className={i === 0 ? "font-semibold" : "text-ink-soft"}>{s}</span>
                 </li>
               ))}
             </ol>
-            <p className="rounded-2xl bg-review-soft px-4 py-2.5 text-[0.9375rem] font-semibold text-review-ink">
+            <p className="rounded-2xl bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
               Đây chưa phải xác nhận cứu hộ.
             </p>
             <ul className="space-y-1.5 text-[1rem]">
@@ -123,7 +123,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               <li>Tình hình đổi thì gửi thêm tin.</li>
             </ul>
             {done.merged && (
-              <p className="text-[0.875rem] text-ink-soft">Tin của bạn được gộp với tin khác cùng nơi, dùng chung mã phiếu.</p>
+              <p className="text-ui-base text-ink-soft">Tin của bạn được gộp với tin khác cùng nơi, dùng chung mã phiếu.</p>
             )}
           </div>
         </div>
@@ -131,7 +131,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <button
             type="button"
             onClick={onLookup}
-            className="chrome-surface h-12 rounded-full text-[0.9375rem] font-semibold hover:bg-secondary"
+            className="chrome-surface h-12 rounded-full text-ui-md font-semibold hover:bg-secondary"
           >
             Tra mã phiếu
           </button>
@@ -143,7 +143,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               setPhone("");
               send.reset();
             }}
-            className="chrome-surface h-12 rounded-full text-[0.9375rem] font-semibold hover:bg-secondary"
+            className="chrome-surface h-12 rounded-full text-ui-md font-semibold hover:bg-secondary"
           >
             Gửi tin khác
           </button>
@@ -173,7 +173,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                 onClick={() => addQuick(q)}
                 aria-pressed={text.includes(q)}
                 className={cn(
-                  "h-10 rounded-full border px-3.5 text-[0.875rem] transition-colors duration-150",
+                  "h-10 rounded-full border px-3.5 text-ui-base transition-colors duration-150",
                   text.includes(q) ? "border-primary bg-select text-ink" : "border-rule-strong text-ink hover:bg-secondary",
                 )}
               >
@@ -191,9 +191,9 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
-            className="paper w-full rounded-2xl px-4 py-3 text-[1.0625rem] leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
+            className="paper w-full rounded-2xl px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
           />
-          <p id="msg-hint" className="text-[0.875rem] text-ink-soft">
+          <p id="msg-hint" className="text-ui-base text-ink-soft">
             Ghi thôn, xã (tên cũ cũng được) và số người.
           </p>
         </div>
@@ -235,9 +235,9 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-12 w-full rounded-2xl border border-rule-strong bg-panel px-4 text-[1.0625rem] text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            className="h-12 w-full rounded-2xl border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-ring"
           />
-          <p className="text-[0.875rem] text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
+          <p className="text-ui-base text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
         </div>
 
         {err && (
@@ -254,7 +254,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         <button
           type="submit"
           disabled={send.isPending || text.trim().length < 3}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[1.0625rem] font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
         >
           {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
           Gửi yêu cầu
@@ -308,10 +308,10 @@ function TicketLookup() {
         {lookup.data && (
           <div className="paper relative overflow-hidden rounded-3xl px-6 py-6">
             <Guilloche />
-            <p className="relative font-mono text-[0.9375rem] tracking-[0.18em] text-ink-soft">{lookup.data.ticket_code}</p>
+            <p className="relative font-mono text-ui-md tracking-[0.18em] text-ink-soft">{lookup.data.ticket_code}</p>
             <p className="relative mt-2 font-display text-[1.75rem] leading-tight">{lookup.data.status_vi}</p>
-            <p className="relative mt-2 text-[0.875rem] text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
-            <p className="relative mt-4 text-[0.875rem] text-ink-soft">Hệ thống không hứa giờ đội tới. Nguy hiểm tăng thì gọi 112.</p>
+            <p className="relative mt-2 text-ui-base text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
+            <p className="relative mt-4 text-ui-base text-ink-soft">Hệ thống không hứa giờ đội tới. Nguy hiểm tăng thì gọi 112.</p>
           </div>
         )}
         {lookup.error && (

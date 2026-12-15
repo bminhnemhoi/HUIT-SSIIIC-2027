@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ChevronUpIcon } from "lucide-react";
 import { type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { MAP_COLORS } from "./geo";

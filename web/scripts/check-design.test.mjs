@@ -234,7 +234,7 @@ test("allowlist entry needs a reason", () => {
   }
 });
 
-test("src tree is clean (colour, space, type, radius)", { todo: "chờ F41 T019, T020: còn màu và cỡ viết thẳng ngoài components/map" }, () => {
+test("src tree is clean (colour, space, type, radius)", { todo: "chờ Tiến chọn bậc cho 92 giá trị ngoài thang (F41 T020)" }, () => {
   const result = runCli(["--root", WEB_ROOT, "--rules", "D-COLOR,D-SPACE,D-TYPE,D-RADIUS"]);
 
   assert.equal(result.status, 0, result.stdout.split("\n").slice(-2).join("\n"));

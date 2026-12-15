@@ -1,7 +1,7 @@
 "use client";
 
 import { CountUp } from "@/lib/count-up";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
@@ -73,7 +73,7 @@ export function AtlasView() {
             <p className="flex items-center gap-2 text-xs text-ink-soft">
               Toàn quốc, 21/11/2025 <SimulatedLabel />
             </p>
-            <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
+            <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
               {ranked.length} tỉnh
               <br />
               <em className="text-primary">đang có cảnh báo lũ</em>
@@ -100,7 +100,7 @@ export function AtlasView() {
                 ] as const
               ).map(([v, l]) => (
                 <div key={l}>
-                  <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+                  <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
                   <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
                 </div>
               ))}
@@ -142,7 +142,7 @@ export function AtlasView() {
             </h2>
             <div className="mt-3 flex items-end gap-3">
               <span className="num text-[2.75rem]">24</span>
-              <p className="pb-1.5 text-[0.875rem] leading-snug">
+              <p className="pb-1.5 text-ui-base leading-snug">
                 nơi cần cứu
                 <span className="block text-xs text-ink-soft">
                   từ bàn trực xã, dữ liệu tổng hợp
@@ -151,7 +151,7 @@ export function AtlasView() {
             </div>
             <Link
               href="/"
-              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-[0.9375rem] font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98]"
+              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-ui-md font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98]"
             >
               Mở bàn trực <ArrowRightIcon className="size-4" aria-hidden />
             </Link>
@@ -172,13 +172,13 @@ export function AtlasView() {
                   )}
                 >
                   <span
-                    className="grid size-7 shrink-0 place-items-center rounded-lg text-[0.75rem] font-semibold text-atlas-risk-ink"
+                    className="grid size-7 shrink-0 place-items-center rounded-lg text-ui-xs font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[RISK[p.code].level] }}
                   >
                     {RISK[p.code].level}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[0.875rem] font-medium">
+                    <span className="block text-ui-base font-medium">
                       {p.name}
                     </span>
                     <span className="block truncate text-xs text-ink-soft">

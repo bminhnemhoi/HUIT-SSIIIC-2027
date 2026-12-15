@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useRef, useState } from "react";
 import { CountUp } from "@/lib/count-up";
 import { useEntrance } from "@/lib/motion";
@@ -47,7 +47,7 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
 
   if (!id) {
     return (
-      <aside className="paper flex h-full min-h-[22rem] flex-col justify-end gap-6 rounded-3xl p-6 text-[0.8125rem] text-ink-soft">
+      <aside className="paper flex h-full min-h-[22rem] flex-col justify-end gap-6 rounded-3xl p-6 text-ui-sm text-ink-soft">
         <h2 className="font-display text-[1.75rem] leading-tight text-ink [text-wrap:balance]">Duyệt một sự vụ trong ba bước</h2>
         <ol className="space-y-3">
           {[
@@ -56,7 +56,7 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
             ["Bấm Duyệt", "Bạn quyết định. Mọi thao tác được ghi nhật ký."],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-rule-strong font-display text-[0.9375rem] text-ink tabular">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-rule-strong font-display text-ui-md text-ink tabular">
                 {i + 1}
               </span>
               <span>
@@ -82,7 +82,7 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
   }
   if (q.isError || !q.data) {
     return (
-      <aside className="paper h-full rounded-3xl p-6 text-[0.8125rem] text-ink-soft" role="status">
+      <aside className="paper h-full rounded-3xl p-6 text-ui-sm text-ink-soft" role="status">
         Không tải được chi tiết sự vụ {id}. Kiểm tra backend rồi chọn lại.
       </aside>
     );
@@ -141,7 +141,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
             <span className="num text-[3.5rem] tracking-tight">
               {d.people_count != null ? <CountUp value={d.people_count} /> : "?"}
             </span>
-            <span className="min-w-0 text-[0.8125rem] leading-snug">
+            <span className="min-w-0 text-ui-sm leading-snug">
               <span className="block font-semibold">
                 {d.people_count ? "người cần cứu" : "chưa rõ số người"}
                 {d.hazards.length ? `, ${(HAZARD_VI[d.hazards[0]] ?? d.hazards[0]).toLowerCase()}` : ""}
@@ -180,7 +180,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
             Vì sao mức này
           </h3>
           {reasons.length > 0 ? (
-            <ul className="space-y-1.5 text-[0.875rem] leading-snug">
+            <ul className="space-y-1.5 text-ui-base leading-snug">
               {reasons.map((r) => (
                 <li key={r} className="flex gap-2.5">
                   <span className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-p1" aria-hidden />
@@ -189,10 +189,10 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
               ))}
             </ul>
           ) : (
-            <p className="text-[0.875rem] text-ink-soft">Chưa xếp mức.</p>
+            <p className="text-ui-base text-ink-soft">Chưa xếp mức.</p>
           )}
           {d.override_reason && (
-            <p className="mt-2 text-[0.8125rem]">
+            <p className="mt-2 text-ui-sm">
               <span className="font-semibold">Người duyệt ghi:</span> {d.override_reason}
             </p>
           )}
@@ -228,7 +228,7 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
                 aria-controls={`panel-${t.id}`}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97]",
+                  "flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-ui-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97]",
                   tab === t.id ? "bg-panel text-ink shadow-sm" : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -298,18 +298,18 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
     <>
       <Block title="Vị trí">
         {outOfArea && (
-          <p className="mb-2 flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-[0.8125rem] text-review-ink">
+          <p className="mb-2 flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
             <MapPinXIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             Ngoài tỉnh Đắk Lắk. Gọi lại xác minh trước khi điều động, hoặc “Ghim vị trí”.
           </p>
         )}
         {noLoc ? (
-          <p className="flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-[0.8125rem] text-review-ink">
+          <p className="flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
             <MapPinOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             Chưa có vị trí. Gọi lại rồi “Ghim vị trí” trên bản đồ.
           </p>
         ) : (
-          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-ui-sm">
             <dt className="text-ink-soft">Độ chính xác</dt>
             <dd>
               {RESOLUTION_VI[loc.resolution]} · {fmtNum(loc.confidence)}
@@ -329,7 +329,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
       </Block>
 
       <Block title="Người và nguy hiểm">
-        <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
+        <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-ui-sm">
           <dt className="text-ink-soft">Dễ tổn thương</dt>
           <dd>{d.vulnerable.length ? d.vulnerable.map((v) => VULNERABLE_VI[v] ?? v).join(", ") : "không nêu"}</dd>
           <dt className="text-ink-soft">Nguy hiểm</dt>
@@ -354,7 +354,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
         <Block title={`Bằng chứng · ${d.evidence.length}`}>
           <ol className="divide-y divide-rule overflow-hidden rounded-xl border border-rule">
             {d.evidence.map((e) => (
-              <li key={e.evidence_id} className="px-3 py-2 text-[0.8125rem]">
+              <li key={e.evidence_id} className="px-3 py-2 text-ui-sm">
                 <div className="flex items-baseline gap-2">
                   <span className={cn("font-semibold", e.type === "mau_thuan" && "text-p1-ink")}>{EVIDENCE_VI[e.type] ?? e.type}</span>
                   {e.callback_result && <Chip tone={e.callback_result === "xac_nhan" ? "ok" : "warn"}>{CALLBACK_VI[e.callback_result]}</Chip>}
@@ -372,7 +372,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
       <Block title={`Tin đã gộp · ${d.requests.length}`}>
         <ol className="space-y-1.5">
           {d.requests.map((r) => (
-            <li key={r.report_id} className="rounded-xl border border-rule px-3 py-2 text-[0.8125rem]">
+            <li key={r.report_id} className="rounded-xl border border-rule px-3 py-2 text-ui-sm">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold">{CHANNEL_VI[r.channel] ?? r.channel}</span>
                 <span className="text-ink-soft">{SENDER_VI[r.sender_kind] ?? r.sender_kind}</span>
@@ -424,7 +424,7 @@ function CriteriaSection({ d, meta }: { d: Detail; meta?: Meta }) {
   return (
     <section>
       <p className="mb-2 text-xs text-ink-soft tabular">U = {fmtNum(d.urgency ?? total, 1)} / 100</p>
-      <table className="w-full text-[0.8125rem]">
+      <table className="w-full text-ui-sm">
         <caption className="sr-only">Đóng góp của từng tiêu chí vào điểm khẩn cấp U</caption>
         <thead className="text-xs text-ink-soft">
           <tr>
@@ -471,7 +471,7 @@ function LedgerTimeline({ entries }: { entries: LedgerEntry[] }) {
   return (
     <section>
       {entries.length === 0 ? (
-        <p className="text-[0.8125rem] text-ink-soft">Chưa có bản ghi.</p>
+        <p className="text-ui-sm text-ink-soft">Chưa có bản ghi.</p>
       ) : (
         <ol className="relative space-y-2 border-l border-rule-strong/50 pl-4">
           {entries.map((e) => {
@@ -480,7 +480,7 @@ function LedgerTimeline({ entries }: { entries: LedgerEntry[] }) {
             const human = e.actor_kind === "human";
             const policy = e.action.startsWith("POLICY:");
             return (
-              <li key={e.seq} className="relative text-[0.8125rem]">
+              <li key={e.seq} className="relative text-ui-sm">
                 <span
                   className={cn(
                     "absolute top-0.5 -left-[1.4rem] grid size-4 place-items-center rounded-full border bg-panel",

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 import { buttonVariants } from "@/components/ui/button"
 
@@ -105,7 +105,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn("text-[0.875rem] leading-relaxed text-ink", className)}
+      className={cn("text-ui-base leading-relaxed text-ink", className)}
       {...props}
     />
   )

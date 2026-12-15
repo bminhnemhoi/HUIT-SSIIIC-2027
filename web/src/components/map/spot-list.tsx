@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { PriorityBadge } from "@/components/console/marks";
@@ -54,7 +54,7 @@ export function SpotList({
     >
       <div className="flex items-start gap-2 border-b border-rule px-3 pt-2 pb-2">
         <div className="min-w-0 flex-1">
-          <h3 id="spot-title" className="text-[0.8125rem] font-semibold text-ink">
+          <h3 id="spot-title" className="text-ui-sm font-semibold text-ink">
             {items.length} sự vụ {samePlace ? "cùng một vị trí" : "ở rất gần nhau"}
           </h3>
           <p id="spot-hint" className="mt-0.5 text-xs text-ink-soft">
@@ -90,7 +90,7 @@ export function SpotList({
               >
                 <span className="flex items-center gap-2">
                   <PriorityBadge priority={i.priority} />
-                  <span className="font-mono text-[0.8125rem] font-semibold tracking-wide text-ink">{i.ticket_code ?? "—"}</span>
+                  <span className="font-mono text-ui-sm font-semibold tracking-wide text-ink">{i.ticket_code ?? "—"}</span>
                   <span className={cn("min-w-0 flex-1 truncate text-right text-xs", closed ? "text-ink-soft" : "text-ink")}>
                     {STATE_VI[i.state]}
                   </span>
