@@ -150,8 +150,11 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   useEffect(() => {
     zonesRef.current = floodZones;
   }, [floodZones]);
-  // Nạp dữ liệu độ cao một lần; chưa nạp xong hoặc lỗi thì sa bàn cứ dùng nền phẳng.
+  // Nạp dữ liệu độ cao một lần khi có bản đồ (màn không dùng sa bàn truyền map = null thì không nạp gì); chưa nạp xong
+  // hoặc lỗi thì sa bàn cứ dùng nền phẳng.
+  const hasMap = map !== null;
   useEffect(() => {
+    if (!hasMap) return;
     let alive = true;
     void loadS1Dem().then((dem) => {
       if (alive) demRef.current = dem;
@@ -159,7 +162,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [hasMap]);
 
   useEffect(() => {
     if (!map || !lib) return;
