@@ -28,7 +28,8 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       startEventStream({
-        open: (since) => new EventSource(`${API_BASE}/api/events?since=${since}`),
+        open: (since) =>
+          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`),
         invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
         upsertIncident: (view) =>
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) => mergeIncident(old, view)),

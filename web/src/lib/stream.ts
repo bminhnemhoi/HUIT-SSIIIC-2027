@@ -38,25 +38,26 @@ export type HelloOutcome = "continue" | "resync";
 export class StreamCursor {
   /** Số thứ tự sự kiện cuối đã nhận; gửi lại làm `since` khi nối lại. */
   lastSeq = 0;
+  /** Có vị trí trong dòng sự kiện: kết nối mở với `since=<lastSeq>`, không có thì mở KHÔNG có `since`. */
+  positioned = false;
   /** Phiên backend nhận từ `stream.hello`; đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
   bootId: string | null = null;
   /** Sự kiện có số thứ tự tới mốc này là lịch sử phát lại: cập nhật dữ liệu nhưng không báo động lại. */
   private historyUntil: number | null = null;
-  /** Kết nối tới là lần đầu (hoặc sau khi nối lại từ 0): `last_seq` của nó là ranh giới lịch sử. */
-  private catchingUp = true;
 
   hello(h: StreamHello): HelloOutcome {
     if (this.bootId !== null && this.bootId !== h.bootId) {
-      this.lastSeq = 0;
+      this.positioned = false;
       this.bootId = h.bootId;
       this.historyUntil = null;
-      this.catchingUp = true;
       return "resync";
     }
     this.bootId = h.bootId;
-    if (this.catchingUp) {
+    if (!this.positioned) {
+      // Kết nối mở không có `since`: `stream.hello` cho biết bắt đầu đọc từ đâu; các sự kiện tới mốc này là lịch sử.
+      this.lastSeq = h.lastSeq;
+      this.positioned = true;
       this.historyUntil = h.lastSeq;
-      this.catchingUp = false;
     }
     return "continue";
   }
@@ -64,9 +65,9 @@ export class StreamCursor {
   /** `stream.reset` trên kết nối đang mở: backend phát lại từ 0 ngay trên kết nối này. */
   reset(h: StreamHello): void {
     this.lastSeq = 0;
+    this.positioned = true;
     this.bootId = h.bootId;
     this.historyUntil = h.lastSeq;
-    this.catchingUp = false;
   }
 
   /** Ghi nhận id của một sự kiện; trả số thứ tự, hoặc `null` nếu id không phải số. */
@@ -74,6 +75,7 @@ export class StreamCursor {
     if (!/^\d+$/.test(lastEventId)) return null;
     const seq = Number(lastEventId);
     if (seq > this.lastSeq) this.lastSeq = seq;
+    this.positioned = true;
     return seq;
   }
 

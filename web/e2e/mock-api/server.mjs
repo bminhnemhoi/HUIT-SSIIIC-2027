@@ -289,6 +289,8 @@ const server = createServer(async (req, res) => {
         : json(res, 404, { detail: "Không tìm thấy mã này." });
     }
     if (path === "/api/events") {
+      // Như máy chủ thật (F12 T022): KHÔNG có `since` thì bắt đầu từ số cuối, không phát lại lịch sử; `since` có mặt
+      // (kể cả `since=0`) thì phát lại các sự kiện sau mốc đó.
       res.writeHead(200, {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-store",
@@ -296,7 +298,8 @@ const server = createServer(async (req, res) => {
         ...CORS,
       });
       sse(res, { event: "stream.hello", data: { boot_id: bootId, last_seq: seq } });
-      const since = Number(url.searchParams.get("since") ?? 0) || 0;
+      const rawSince = url.searchParams.get("since");
+      const since = rawSince === null ? seq : Number(rawSince) || 0;
       for (const entry of history) if (entry.seq > since) sse(res, entry);
       clients.add(res);
       const ping = setInterval(() => res.write(": ping\n\n"), 15_000);
