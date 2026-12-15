@@ -1,7 +1,7 @@
 // Kiểm thử cho bộ quét mã giao diện (F41 T006, T012). Chạy: node --test scripts/check-design.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -247,3 +247,42 @@ test("unknown rule exits 2", () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /D-NOPE/);
 });
+
+test(
+  "public path prefixes cover every (public) page",
+  { todo: "chờ F41 T044: chưa có PUBLIC_PATH_PREFIXES" },
+  () => {
+    // Mọi trang dưới src/app/(public) phải bắt đầu bằng một tiền tố trong PUBLIC_PATH_PREFIXES, để đoạn mã chặn
+    // trong <head> biết trang nào luôn theo thiết lập của hệ điều hành (data-model.md mục 4).
+    const publicDir = join(WEB_ROOT, "src", "app", "(public)");
+    const pages = readdirSync(publicDir, { recursive: true })
+      .map(String)
+      .filter((file) => file.split(/[\\/]/).at(-1) === "page.tsx")
+      .map((file) => {
+        const dirs = file.split(/[\\/]/).slice(0, -1).filter((dir) => !(dir.startsWith("(") && dir.endsWith(")")));
+        return dirs.length > 0 ? `/${dirs.join("/")}` : "/";
+      })
+      .sort();
+    assert.ok(pages.length > 0, "không thấy trang nào trong src/app/(public)");
+
+    const srcDir = join(WEB_ROOT, "src");
+    const sourceFiles = readdirSync(srcDir, { recursive: true })
+      .map(String)
+      .filter((file) => /\.(ts|tsx|js|mjs|json)$/.test(file));
+    let foundIn = null;
+    let prefixes = [];
+    for (const file of sourceFiles) {
+      const text = readFileSync(join(srcDir, file), "utf8");
+      if (!text.includes("PUBLIC_PATH_PREFIXES")) continue;
+      foundIn = file;
+      const tail = text.slice(text.indexOf("PUBLIC_PATH_PREFIXES"));
+      prefixes = [...tail.matchAll(/["'`](\/[^"'`\n]*)["'`]/g)].map((match) => match[1]);
+      break;
+    }
+
+    assert.ok(foundIn, `chưa có PUBLIC_PATH_PREFIXES trong web/src; trang công khai: ${pages.join(", ")}`);
+    assert.ok(prefixes.length > 0, `${foundIn}: PUBLIC_PATH_PREFIXES không có tiền tố đường dẫn nào`);
+    const missing = pages.filter((page) => !prefixes.some((prefix) => page.startsWith(prefix)));
+    assert.deepEqual(missing, [], `trang chưa có trong PUBLIC_PATH_PREFIXES: ${missing.join(", ")}`);
+  },
+);
