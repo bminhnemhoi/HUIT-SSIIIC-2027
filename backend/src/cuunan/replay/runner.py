@@ -210,10 +210,13 @@ class ReplayRunner:
         self.status.stopping = False
         self.center.store.emit("replay", self._clock(), {"event": "end", **self.status.__dict__})
 
-    def _snapshot(self, msg_id: str, incident_id: str) -> Arrival:
+    def _snapshot(self, result: object) -> Arrival:
+        """Đọc mức của sự vụ chứa tin vừa xử lý. Không bao giờ ném lỗi: ảnh chụp không được làm hỏng lượt phát."""
+        msg_id = getattr(result, "msg_id", None)  # cổng giả trong kiểm thử có thể trả None
         store = self.center.store
         with store.lock:
-            inc = store.incidents.get(store.msg_to_incident.get(msg_id, incident_id))
+            iid = store.msg_to_incident.get(msg_id) if msg_id else None
+            inc = store.incidents.get(iid or getattr(result, "incident_id", None) or "")
             triage = inc.triage if inc else None
             return Arrival(
                 triage.category.value if triage else None,
@@ -229,7 +232,8 @@ class ReplayRunner:
                 m.text, m.channel, self._sim_now, sender_kind=m.sender_kind, source_ref=m.msg_id
             )
             self.center.tick()
-            self.arrivals[m.msg_id] = self._snapshot(res.msg_id, res.incident_id)
         except Exception as exc:  # một tin lỗi không được làm dừng cả buổi diễn tập
             self.status.errors.append(f"{m.msg_id}: {type(exc).__name__}: {exc}")
+        else:
+            self.arrivals[m.msg_id] = self._snapshot(res)
         self.status.sent += 1
