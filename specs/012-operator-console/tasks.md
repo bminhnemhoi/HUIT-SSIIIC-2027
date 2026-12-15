@@ -23,7 +23,6 @@ description: "Danh sách việc của F12 — Bàn trực xã: hàng đợi, b�
 ## Định dạng dòng việc
 
 ```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
 - [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
 ```
 
