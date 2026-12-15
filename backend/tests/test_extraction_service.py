@@ -468,3 +468,86 @@ def _extract_source(center: CommandCenter, msg_id: str) -> str:
     return next(
         e.payload["source"] for e in center.ledger if e.action == "EXTRACT" and e.payload["msg_id"] == msg_id
     )
+
+
+# ------------------------------------------------------------------ rà #91: bí danh của mô hình đám mây (POL-003)
+def _show(payload, status=200, calls=None):
+    def post(url, json=None, timeout=None, **kw):
+        assert url.endswith("/api/show")
+        if calls is not None:
+            calls.append(json)
+        return httpx.Response(status, json=payload, request=httpx.Request("POST", url))
+
+    return post
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"remote_host": "https://ollama.com:443", "remote_model": "gpt-oss:120b"},
+        {"remote_model": "gpt-oss:120b"},
+        {"remote_host": "https://ollama.com:443"},
+    ],
+)
+def test_ollama_alias_of_a_cloud_model_counts_as_cloud(monkeypatch, payload):
+    """``ollama cp gpt-oss:120b-cloud mo-hinh-cua-em`` tạo một tên trông như mô hình cục bộ, nhưng Ollama vẫn gửi văn bản
+    lên máy chủ của nó. Tên không nói được điều đó; ``/api/show`` thì có (``remote_host``, ``remote_model``)."""
+    monkeypatch.setattr(llm_mod.httpx, "post", _show(payload))
+    assert OllamaClient("http://localhost:11434", "mo-hinh-cua-em").cloud is True
+
+
+def test_a_model_ollama_runs_here_is_local_and_asked_once(monkeypatch):
+    calls: list = []
+    monkeypatch.setattr(
+        llm_mod.httpx, "post", _show({"details": {"family": "qwen3"}, "model_info": {}}, calls=calls)
+    )
+    client = OllamaClient("http://localhost:11434", "qwen3:1.7b")
+    assert client.cloud is False
+    assert client.cloud is False
+    assert calls == [{"model": "qwen3:1.7b"}]
+
+
+def test_ollama_not_running_is_not_cloud_and_is_asked_again(monkeypatch):
+    """Không kết nối được tới Ollama trên máy này: không văn bản nào rời máy (lời gọi trích xuất cũng hỏng), nên không
+    coi là đám mây; lần sau hỏi lại vì Ollama có thể vừa bật."""
+    calls: list = []
+
+    def refused(url, json=None, timeout=None, **kw):
+        calls.append(url)
+        raise httpx.ConnectError("refused", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(llm_mod.httpx, "post", refused)
+    client = OllamaClient("http://localhost:11434", "qwen3:1.7b")
+    assert client.cloud is False
+    assert client.cloud is False
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "post",
+    [
+        _show({"error": "lỗi máy chủ"}, status=500),
+        _show(["không phải một đối tượng"]),
+        lambda url, **kw: (_ for _ in ()).throw(
+            httpx.ReadTimeout("chậm", request=httpx.Request("POST", url))
+        ),
+    ],
+    ids=["500", "sai-dang", "qua-gio"],
+)
+def test_an_unclear_answer_from_ollama_counts_as_cloud(monkeypatch, post):
+    """Ollama trả lời nhưng không rõ mô hình chạy ở đâu: đóng khi lỗi, coi như đám mây (OFFLINE không gọi, chế độ khác
+    qua POL-003)."""
+    monkeypatch.setattr(llm_mod.httpx, "post", post)
+    assert OllamaClient("http://localhost:11434", "qwen3:1.7b").cloud is True
+
+
+def test_model_not_pulled_is_not_cloud(monkeypatch):
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"error": "model not found"}, status=404))
+    assert OllamaClient("http://localhost:11434", "chua-tai").cloud is False
+
+
+def test_report_writer_uses_the_same_check(monkeypatch):
+    from cuunan.reports.rewrite import OllamaWriter
+
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"remote_model": "gpt-oss:120b"}))
+    assert OllamaWriter("http://localhost:11434", "mo-hinh-cua-em").cloud is True
