@@ -54,6 +54,32 @@ export function describeResetError(err: unknown): { title: string; lines: string
  */
 export const REHEARSAL_ROLES: readonly Role[] = ["chi_huy", "quan_tri"];
 
+/**
+ * F04 T015: bước của buổi phát lại như người dùng thấy. Backend giữ `running` đúng cho tới khi luồng phát xử lý xong
+ * tin đang dở, nên sau khi bấm "Dừng" có một khoảng "chưa dừng xong"; trong khoảng đó backend từ chối bắt đầu (409).
+ * Backend báo khoảng này ở `ReplayStatus.stopping` (F04 T014), nên mọi tab đều thấy, kể cả sau khi tải lại trang.
+ */
+export type ReplayPhase = "dang_phat" | "chua_dung_xong" | "da_dung";
+
+export function replayPhase(running: boolean | undefined, stopRequested: boolean): ReplayPhase {
+  if (!running) return "da_dung";
+  return stopRequested ? "chua_dung_xong" : "dang_phat";
+}
+
+/**
+ * 409 khi bắt đầu: backend từ chối trước khi nạp kịch bản, nên bàn trực không có thêm tin nào. Lời của backend đã nói
+ * phải làm gì (chờ dừng hẳn, hoặc làm mới dữ liệu demo), nên web không thêm lời khuyên riêng.
+ */
+export function describeReplayStartError(err: unknown): { title: string; lines: string[] } {
+  if (err instanceof ApiError && err.status === 409) {
+    return {
+      title: "Backend từ chối bắt đầu phát lại",
+      lines: [err.detail, "Bàn trực không đổi: không tin nào được thêm."],
+    };
+  }
+  return describeError(err);
+}
+
 export function startReplay(identity: Identity, body: ReplayIn): Promise<ReplayStatus> {
   return api<ReplayStatus>("/api/replay/start", { method: "POST", body, identity });
 }

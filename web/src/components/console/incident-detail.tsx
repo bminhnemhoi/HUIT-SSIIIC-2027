@@ -10,6 +10,7 @@ import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
+import { decisionProvenance, requestTextVi } from "@/lib/provenance";
 import {
   ACTOR_VI,
   CALLBACK_VI,
@@ -129,6 +130,11 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
           {loc.old_admin && (
             <p data-reveal className="mt-0.5 truncate text-xs text-ink-faint">
               tên cũ: {loc.old_admin}
+            </p>
+          )}
+          {loc.plus_code && (
+            <p data-reveal className="mt-0.5 text-xs whitespace-nowrap text-ink-faint">
+              Plus Code <span className="font-mono">{loc.plus_code}</span>
             </p>
           )}
           <div data-reveal className="mt-4 flex items-center gap-4">
@@ -287,6 +293,7 @@ function reasonLines(main: string): string[] {
 function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOfArea: boolean }) {
   const loc = d.location;
   const uncertainty = uncertaintyMetres(loc);
+  const provenance = decisionProvenance(d);
   return (
     <>
       <Block title="Vị trí">
@@ -332,6 +339,17 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
         </dl>
       </Block>
 
+      {(provenance.rulesetVersion || provenance.modelVersion) && (
+        <p className="text-xs text-ink-soft">
+          Quyết định xếp mức theo bộ luật <span className="font-mono">{provenance.rulesetVersion ?? "chưa rõ"}</span>
+          {provenance.modelVersion && (
+            <>
+              {" "}· mô hình <span className="font-mono">{provenance.modelVersion}</span>
+            </>
+          )}
+        </p>
+      )}
+
       {d.evidence.length > 0 && (
         <Block title={`Bằng chứng · ${d.evidence.length}`}>
           <ol className="divide-y divide-rule overflow-hidden rounded-xl border border-rule">
@@ -340,6 +358,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
                 <div className="flex items-baseline gap-2">
                   <span className={cn("font-semibold", e.type === "mau_thuan" && "text-p1-ink")}>{EVIDENCE_VI[e.type] ?? e.type}</span>
                   {e.callback_result && <Chip tone={e.callback_result === "xac_nhan" ? "ok" : "warn"}>{CALLBACK_VI[e.callback_result]}</Chip>}
+                  {provenance.cited.has(e.evidence_id) && <Chip tone="info">được trích trong lý do</Chip>}
                   <time className="ml-auto shrink-0 text-xs text-ink-soft">{fmtTime(e.at)}</time>
                 </div>
                 <p className="text-ink">{evidenceDetailVi(e)}</p>
@@ -360,6 +379,11 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
                 <SourceLabel source={r.source} />
                 <time className="ml-auto text-xs text-ink-soft">{fmtTime(r.received_at)}</time>
               </div>
+              {requestTextVi(r) && (
+                <blockquote className="mt-1 border-l-2 border-rule-strong pl-2 text-ink" lang="vi">
+                  {requestTextVi(r)}
+                </blockquote>
+              )}
               <div className="mt-1 flex flex-wrap items-center gap-1">
                 {r.missing_fields.length > 0 && <Chip tone="warn">thiếu: {r.missing_fields.map((m) => MISSING_VI[m] ?? m).join(", ")}</Chip>}
                 {r.says_already_safe && (
