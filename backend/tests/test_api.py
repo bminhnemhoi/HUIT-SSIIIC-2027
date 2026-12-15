@@ -535,3 +535,26 @@ def test_split_requires_desk_or_commander_role(client):
         f"/api/incidents/{iid2}/split", json={"report_id": report2, "reason": "khác hộ"}, headers=CHI_HUY
     )
     assert resp.status_code == 200
+
+
+# --- F09 T030 (AC-F09-18): gộp tay qua API: 200, 401, 403, 409; mã phiếu cũ trỏ sang sự vụ giữ lại.
+def test_merge_api_codes(client):
+    from tests.test_center_flow import FLAG_A, FLAG_B
+
+    def post(text):
+        return client.post(
+            "/api/messages", json={"text": text, "channel": "zalo", "phone": "0900000333"}
+        ).json()
+
+    a, b = post(FLAG_A), post(FLAG_B)
+    url = f"/api/incidents/{b['incident_id']}/merge"
+    body = {"absorb_incident_id": a["incident_id"], "reason": "Đã gọi lại: cùng nhà bà H."}
+    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, json=body, headers=DOI).status_code == 403
+    same = {"absorb_incident_id": b["incident_id"], "reason": "cùng hộ"}
+    assert client.post(url, json=same, headers=TRUC).status_code == 409
+    ok = client.post(url, json=body, headers=CHI_HUY)
+    assert ok.status_code == 200
+    assert ok.json()["absorbed"]["state"] == "REJECTED"
+    assert client.post(url, json=body, headers=TRUC).status_code == 409  # đã đóng, không gộp lại được
+    assert client.get(f"/api/tickets/{a['ticket_code']}").json()["merged_into"] == b["ticket_code"]
