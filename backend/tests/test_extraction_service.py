@@ -265,7 +265,10 @@ def test_ollama_cloud_model_or_other_host_counts_as_cloud(url, model):
         ("http://0.0.0.0:11434", "qwen3:1.7b"),
     ],
 )
-def test_ollama_on_this_machine_is_local(url, model):
+def test_ollama_on_this_machine_is_local(url, model, monkeypatch):
+    # Tên và máy cho biết "có thể cục bộ"; Ollama xác nhận mô hình chạy ở đây (rà #91). Không kết nối thật: kiểm thử
+    # không được rời máy (bất biến 7), mà host.docker.internal, ollama chỉ là máy này khi chạy trong compose.
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"details": {"family": "qwen3"}}))
     assert OllamaClient(url, model).cloud is False
 
 
@@ -308,7 +311,8 @@ def test_configured_ollama_cloud_model_is_never_called_offline(settings, monkeyp
     posts: list[str] = []
 
     def fake_post(url, **kwargs):
-        posts.append(kwargs["json"]["model"])
+        if url.endswith("/api/chat"):  # /api/show chỉ hỏi mô hình chạy ở đâu, không mang văn bản
+            posts.append(kwargs["json"]["model"])
         return _OllamaReply()
 
     monkeypatch.setattr(httpx, "post", fake_post)
