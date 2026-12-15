@@ -10,6 +10,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
+import { handleLoad, resetLoad } from "./load-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
@@ -131,6 +132,7 @@ function emit(event, data) {
  */
 function resetState() {
   resetGd1();
+  resetLoad();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -369,6 +371,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
+  if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 
   return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });
 });

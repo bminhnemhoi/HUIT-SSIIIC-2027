@@ -47,6 +47,53 @@ export async function mockEmit(request: APIRequestContext, event: string, data: 
   await postMock(request, "/__mock/emit", { event, data });
 }
 
+/** Số đo của máy chủ giả sau `POST /__mock/burst`, đọc bằng `GET /__mock/load-status` (F12 T064). */
+export interface MockLoadStatus {
+  /** Số sự vụ đang có trong kho của máy chủ giả. */
+  incidents: number;
+  /** Số sự vụ đã nạp bằng `POST /__mock/load`. */
+  loaded: number;
+  /** Lần phát nền còn đang chạy. */
+  running: boolean;
+  /** Số sự kiện đã phát trong lần này. */
+  emitted: number;
+  /** Tổng số sự kiện của lần này. */
+  total: number;
+  /** Sự kiện thứ mấy là sự vụ P1 mới. */
+  p1At: number;
+  /** Giờ máy chủ phát sự vụ P1 mới (ISO); `null` khi chưa phát. */
+  p1EmittedAt: string | null;
+}
+
+/**
+ * Thay kho sự vụ của máy chủ giả bằng `count` sự vụ TỔNG HỢP sinh tất định theo `seed` (F12 T064).
+ * Trả về số sự vụ đã nạp.
+ */
+export async function mockLoad(
+  request: APIRequestContext,
+  body: { count: number; seed?: number },
+): Promise<{ count: number }> {
+  const res = await request.post(`${API}/__mock/load`, { data: body });
+  expect(res.ok(), `Máy chủ giả từ chối /__mock/load: ${res.status()} ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as { count: number };
+}
+
+/** Phát `events` sự kiện `incident.upserted` với nhịp đều; máy chủ trả 202 ngay rồi phát ở nền (F12 T064). */
+export async function mockBurst(
+  request: APIRequestContext,
+  body: { events: number; ratePerSec: number; p1At: number },
+): Promise<void> {
+  const res = await request.post(`${API}/__mock/burst`, { data: body });
+  expect(res.status(), `Máy chủ giả từ chối /__mock/burst: ${await res.text()}`).toBe(202);
+}
+
+/** Trạng thái lần phát nền, gồm mốc máy chủ phát sự vụ P1 mới (F12 T064). */
+export async function mockLoadStatus(request: APIRequestContext): Promise<MockLoadStatus> {
+  const res = await request.get(`${API}/__mock/load-status`);
+  expect(res.ok(), `Máy chủ giả từ chối /__mock/load-status: ${res.status()}`).toBeTruthy();
+  return (await res.json()) as MockLoadStatus;
+}
+
 /** Một `IncidentView` đủ mọi trường bắt buộc của `src/lib/api/types.ts`, dữ liệu tổng hợp. */
 export function makeIncident(id: string, ticket: string, overrides: Partial<IncidentView> = {}): IncidentView {
   const at = new Date(Date.now() - 60_000).toISOString();
