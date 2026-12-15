@@ -81,6 +81,15 @@ class SplitIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class MergeIncidentsIn(BaseModel):
+    """Gộp tay sự vụ ``absorb_incident_id`` vào sự vụ trong đường dẫn (F09 GĐ1, contracts/dedup-api.md)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    absorb_incident_id: str = Field(min_length=1)
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class CallbackIn(BaseModel):
     result: CallbackResult
     note: str = Field(default="", max_length=500)

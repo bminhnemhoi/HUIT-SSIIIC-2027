@@ -417,6 +417,11 @@ class Deduplicator:
         self._profiles: dict[str, _Profile] = {}  # incident_id → hồ sơ văn bản gộp
         # Cặp sự vụ người đã tách (F09 mục 5): không gộp, không gắn cờ với nhau nữa (AC-F09-16)
         self._no_reflag: set[frozenset[str]] = set()
+        self._retired: set[str] = set()  # sự vụ đã bị gộp tay vào sự vụ khác: không nhận tin mới nữa
+
+    def retire(self, incident_id: str) -> None:
+        self._retired.add(incident_id)
+        self._profiles.pop(incident_id, None)
 
     def rebuild(self, incident_id: str, texts: Iterable[str]) -> None:
         """Dựng lại hồ sơ so khớp của sự vụ từ các tin còn lại (sau khi tách một tin, F09 R5)."""
@@ -442,7 +447,7 @@ class Deduplicator:
         return decision.target if decision.kind == MatchKind.GOP else None
 
     def decide(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchDecision:
-        open_ = [i for i in incidents if i.state in _OPEN]
+        open_ = [i for i in incidents if i.state in _OPEN and i.incident_id not in self._retired]
         same = [i for i in open_ if req.contact_ref and req.contact_ref in _contacts(i)]
         new_keys = household_keys(text, self.admin_names)  # một lần cho mọi sự vụ đang mở
         merges: list[MatchResult] = []

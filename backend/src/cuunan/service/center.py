@@ -1324,6 +1324,104 @@ class CommandCenter:
                 "warnings": warnings,
             }
 
+    def merge_incidents(self, kept_id: str, absorb_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người trực gộp tay sự vụ ``absorb_id`` vào ``kept_id`` (F09 GĐ1, AC-F09-18).
+
+        Tin của sự vụ bị gộp dồn về sự vụ giữ lại; mức của sự vụ giữ lại không thấp hơn mức cao nhất của hai sự vụ.
+        Sự vụ bị gộp được chính người đó đóng qua máy trạng thái (research.md R6: REVIEW rồi REJECTED, lý do "đã gộp
+        vào <mã phiếu>"; chờ xác nhận ở F09 T028), mã phiếu cũ vẫn tra được và trỏ sang sự vụ giữ lại. Đảo ngược bằng
+        ``split_report``. Một bản ghi MANUAL_MERGE.
+        """
+        with self.store.lock:
+            kept, absorbed = self.incident(kept_id), self.incident(absorb_id)
+            self._require_role("incident.merge", actor, kept_id, "gộp tay hai sự vụ")
+            reason = reason.strip()
+            if len(reason) < 3:
+                raise ValueError("cần lý do gộp (ít nhất 3 ký tự)")
+            if kept is absorbed:
+                raise ValueError("không gộp một sự vụ vào chính nó")
+            if absorbed.state not in (S.TRIAGED, S.REVIEW):
+                raise ValueError(
+                    f"chỉ gộp được sự vụ đang chờ điều động (TRIAGED hoặc REVIEW); sự vụ "
+                    f"{absorbed.ticket_code or absorb_id} đang ở {absorbed.state.value}"
+                )
+            if kept.state in (S.RESOLVED, S.REJECTED):
+                raise ValueError(f"sự vụ giữ lại đã đóng ({kept.state.value})")
+            closing = f"đã gộp vào {kept.ticket_code}: {reason}"
+            self.policy.enforce(  # POL-005: đóng sự vụ có dấu hiệu tính mạng phải do người có vai, có lý do
+                ProposedAction(
+                    action="DAT_TRANG_THAI",
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    actor_role=actor.role,
+                    incident_id=absorb_id,
+                    payload={
+                        "to": "REJECTED",
+                        "rule_hits": absorbed.triage.rule_hits if absorbed.triage else [],
+                        "reason": closing,
+                    },
+                )
+            )
+            now = self.now()
+            moved = list(absorbed.report_ids)
+            for req in absorbed.requests:
+                merge_into(kept, req, now)
+                self.store.msg_to_incident[req.report_id] = kept_id
+                self.dedup.remember(kept_id, self.store.messages[req.report_id].text)
+            kept.evidence = [
+                *kept.evidence,
+                *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
+            ]
+            # cờ giữa hai sự vụ đã được người xử lý: bỏ ở cả hai phía
+            kept.possible_duplicates = [c for c in kept.possible_duplicates if c.incident_id != absorb_id]
+            absorbed.possible_duplicates = [
+                c for c in absorbed.possible_duplicates if c.incident_id != kept_id
+            ]
+            floor = _higher_priority(kept.triage, absorbed.triage)
+            if floor is not None:  # sàn mức do người gộp đặt: lần xếp lại dưới đây không hạ dưới mức này
+                kept.triage = floor.model_copy(
+                    update={
+                        "incident_id": kept_id,
+                        "decided_by": ActorKind.HUMAN,
+                        "override_reason": f"giữ mức cao nhất khi gộp tay sự vụ {absorbed.ticket_code}: {reason}",
+                    }
+                )
+            self.dedup.retire(absorb_id)
+            self.store.merged_into[absorb_id] = kept_id
+            path = [S.REVIEW, S.REJECTED] if absorbed.state == S.TRIAGED else [S.REJECTED]
+            self._walk(absorbed, path, actor, closing)
+            self._review_open.discard(absorb_id)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="MANUAL_MERGE",
+                incident_id=kept_id,
+                payload={
+                    "absorbed_incident_id": absorb_id,
+                    "absorbed_ticket_code": absorbed.ticket_code,
+                    "moved_report_ids": moved,
+                    "reason": reason,  # F02 che số trong lý do
+                    "role": actor.role.value if actor.role else None,
+                    "priority_floor": floor.category.value if floor else None,
+                },
+                at=now,
+            )
+            self._retriage(kept)
+            self._emit(absorbed)
+            return {
+                "kept": {
+                    "incident_id": kept_id,
+                    "ticket_code": kept.ticket_code,
+                    "report_count": len(kept.report_ids),
+                    "priority": kept.triage.category.value if kept.triage else None,
+                },
+                "absorbed": {
+                    "incident_id": absorb_id,
+                    "ticket_code": absorbed.ticket_code,
+                    "state": absorbed.state.value,
+                },
+            }
+
     def set_location(
         self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
     ) -> dict[str, Any]:
@@ -2771,10 +2869,16 @@ class CommandCenter:
             if iid is None:
                 raise NotFoundError(code)
             inc = self.incident(iid)
+            merged_into = None
+            while inc.incident_id in self.store.merged_into:  # F09 GĐ1: mã phiếu cũ trỏ sang sự vụ giữ lại
+                inc = self.incident(self.store.merged_into[inc.incident_id])
+                merged_into = inc.ticket_code
+            status = PUBLIC_STATUS_VI[inc.state]
             return {
                 "ticket_code": code.upper(),
-                "status_vi": PUBLIC_STATUS_VI[inc.state],
+                "status_vi": f"{status} (đã gộp vào {merged_into})" if merged_into else status,
                 "updated_at": inc.last_update_at.isoformat(),
+                "merged_into": merged_into,
             }
 
 
@@ -2800,3 +2904,15 @@ def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:
     return e.type in (EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.MAU_THUAN) and e.detail.startswith(
         f"Tin {report_id} "
     )
+
+
+_RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
+
+
+def _higher_priority(kept: TriageDecision | None, absorbed: TriageDecision | None) -> TriageDecision | None:
+    """Quyết định của sự vụ bị gộp khi nó xếp cao hơn sự vụ giữ lại (bỏ qua "chờ người duyệt", vốn không phải mức)."""
+    if absorbed is None or absorbed.category == Priority.CHO_NGUOI_DUYET:
+        return None
+    if kept is None or _RANK[absorbed.category] < _RANK[kept.category]:
+        return absorbed
+    return None

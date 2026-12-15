@@ -24,6 +24,7 @@ from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep,
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
+    MergeIncidentsIn,
     MessageIn,
     MessageOut,
     PendingDecisionIn,
@@ -311,6 +312,12 @@ def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: A
 def split(incident_id: str, body: SplitIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Tách một tin khỏi sự vụ sang sự vụ mới có mã phiếu riêng (F09 GĐ0); chỉ truc_xa và chi_huy."""
     return center.split_report(incident_id, body.report_id, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/merge")
+def merge(incident_id: str, body: MergeIncidentsIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Gộp tay một sự vụ vào sự vụ này (F09 GĐ1); chỉ truc_xa và chi_huy; đảo ngược bằng lệnh tách."""
+    return center.merge_incidents(incident_id, body.absorb_incident_id, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/callback")

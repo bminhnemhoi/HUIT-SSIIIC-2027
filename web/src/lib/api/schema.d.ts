@@ -163,6 +163,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split
+         * @description Tách một tin khỏi sự vụ sang sự vụ mới có mã phiếu riêng (F09 GĐ0); chỉ truc_xa và chi_huy.
+         */
+        post: operations["split_api_incidents__incident_id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge
+         * @description Gộp tay một sự vụ vào sự vụ này (F09 GĐ1); chỉ truc_xa và chi_huy; đảo ngược bằng lệnh tách.
+         */
+        post: operations["merge_api_incidents__incident_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/callback": {
         parameters: {
             query?: never;
@@ -1003,6 +1043,16 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * MergeIncidentsIn
+         * @description Gộp tay sự vụ ``absorb_incident_id`` vào sự vụ trong đường dẫn (F09 GĐ1, contracts/dedup-api.md).
+         */
+        MergeIncidentsIn: {
+            /** Absorb Incident Id */
+            absorb_incident_id: string;
+            /** Reason */
+            reason: string;
+        };
         /** MessageIn */
         MessageIn: {
             /** Text */
@@ -1232,6 +1282,16 @@ export interface components {
             teams_total: number;
             /** Teams Busy */
             teams_busy: number;
+        };
+        /**
+         * SplitIn
+         * @description Tách một tin khỏi sự vụ (F09 GĐ0, contracts/dedup-api.md).
+         */
+        SplitIn: {
+            /** Report Id */
+            report_id: string;
+            /** Reason */
+            reason: string;
         };
         /** TeamUpdateIn */
         TeamUpdateIn: {
@@ -1522,6 +1582,86 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PriorityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_api_incidents__incident_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_api_incidents__incident_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIncidentsIn"];
             };
         };
         responses: {

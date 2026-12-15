@@ -47,6 +47,7 @@ PERMISSIONS: dict[str, Permission] = {
         # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
         Permission("incident.split", _DESK, "tách một tin khỏi sự vụ", "F09"),
+        Permission("incident.merge", _DESK, "gộp tay hai sự vụ", "F09"),
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
