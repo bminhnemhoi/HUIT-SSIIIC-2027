@@ -72,6 +72,15 @@ class PriorityIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class SplitIn(BaseModel):
+    """Tách một tin khỏi sự vụ (F09 GĐ0, contracts/dedup-api.md)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    report_id: str = Field(min_length=1)
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class CallbackIn(BaseModel):
     result: CallbackResult
     note: str = Field(default="", max_length=500)

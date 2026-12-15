@@ -36,6 +36,7 @@ from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
     Channel,
+    EvidenceType,
     IncidentState,
     LocationResolution,
     Priority,
@@ -56,6 +57,7 @@ from cuunan.domain.models import (
     DecisionLogEntry,
     DispatchPlan,
     DuplicateCandidate,
+    EvidenceItem,
     ExtractedRequest,
     Incident,
     Location,
@@ -94,7 +96,7 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.fusion.dedup import FlagCandidate, MatchKind
+from cuunan.fusion.dedup import FlagCandidate, MatchKind, rebuild_from_requests
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -1240,6 +1242,87 @@ class CommandCenter:
             else:
                 self._retriage(inc)
             return incident_view(inc, detail=True)
+
+    def split_report(self, incident_id: str, report_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Người trực tách một tin khỏi sự vụ sang sự vụ mới (F09 GĐ0, research.md R5).
+
+        Sự vụ gốc được dựng lại từ các tin còn lại và xếp lại (sàn P1 giữ P1); đang điều động thì giữ vị trí và đội,
+        kèm cảnh báo. Sự vụ mới đi lại các bước tiếp nhận, có mã phiếu mới, được xếp mức và người báo nhận tin "đã
+        nhận yêu cầu". Lịch sử gộp giữ nguyên (nhật ký chỉ ghi thêm); cặp gốc, mới không bị gộp hay gắn cờ lại.
+        """
+        with self.store.lock:
+            origin = self.incident(incident_id)
+            self._require_role("incident.split", actor, incident_id, "tách tin khỏi sự vụ")
+            reason = reason.strip()
+            if len(reason) < 3:
+                raise ValueError("cần lý do tách (ít nhất 3 ký tự)")
+            if report_id not in origin.report_ids:
+                raise ValueError(f"tin {report_id} không thuộc sự vụ {origin.ticket_code or incident_id}")
+            if len(origin.report_ids) < 2:
+                raise ValueError("sự vụ chỉ có một tin, không tách được")
+            now = self.now()
+            moved = next(r for r in origin.requests if r.report_id == report_id)
+            rest = [r for r in origin.requests if r.report_id != report_id]
+            keep_location = origin.state in _DISPATCHING
+            rebuild_from_requests(origin, rest, now, keep_location=keep_location)
+            origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
+            self.dedup.rebuild(origin.incident_id, (self.store.messages[r.report_id].text for r in rest))
+
+            new = new_incident(moved)
+            new.split_from = origin.incident_id
+            new.ticket_code = self._new_ticket()
+            self.store.incidents[new.incident_id] = new
+            self.store.tickets[new.ticket_code] = new.incident_id
+            self.store.msg_to_incident[report_id] = new.incident_id
+            why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
+            # các bước tiếp nhận là của hệ thống (bảng tác nhân); người tách được ghi ở bản ghi SPLIT
+            self._walk(new, [S.NORMALISED], SYSTEM, why)
+            if (place := _needs_place(moved.location)) is not None:
+                self._walk(new, [S.NEED_INFO], SYSTEM, place)
+            else:
+                self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
+            self.dedup.remember(new.incident_id, self.store.messages[report_id].text)
+            self.dedup.forbid_pair(origin.incident_id, new.incident_id)
+            new.evidence = evidence_for_report(new, moved, self.flood, now)
+
+            warnings = (
+                ["Vị trí sự vụ gốc giữ nguyên vì đang điều động; đội và phương án không đổi"]
+                if keep_location
+                else []
+            )
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="SPLIT",
+                incident_id=origin.incident_id,
+                payload={
+                    "report_id": report_id,
+                    "new_incident_id": new.incident_id,
+                    "new_ticket_code": new.ticket_code,
+                    "reason": reason,  # F02 che số trong lý do
+                    "role": actor.role.value if actor.role else None,
+                    "origin_kept_location": keep_location,
+                },
+                at=now,
+            )
+            self._retriage(origin)
+            self._retriage(new)
+            self.step_notify(new.incident_id, is_new=True)
+            return {
+                "origin": {
+                    "incident_id": origin.incident_id,
+                    "ticket_code": origin.ticket_code,
+                    "report_count": len(origin.report_ids),
+                    "priority": origin.triage.category.value if origin.triage else None,
+                },
+                "new": {
+                    "incident_id": new.incident_id,
+                    "ticket_code": new.ticket_code,
+                    "state": new.state.value,
+                    "priority": new.triage.category.value if new.triage else None,
+                },
+                "warnings": warnings,
+            }
 
     def set_location(
         self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
@@ -2706,3 +2789,14 @@ __all__ = [
     "ReviewDecision",
     "make_llm_client",
 ]
+
+
+# Sự vụ đang trong quá trình điều động: tách tin không đổi vị trí và đội của sự vụ gốc (F09 R5)
+_DISPATCHING = frozenset({S.PROPOSED, S.ASSIGNED, S.EN_ROUTE, S.BLOCKED, S.ESCALATED})
+
+
+def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:
+    """Bằng chứng sinh riêng từ một tin (tin báo, tin nói đã an toàn): đi theo tin khi tin bị tách."""
+    return e.type in (EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.MAU_THUAN) and e.detail.startswith(
+        f"Tin {report_id} "
+    )

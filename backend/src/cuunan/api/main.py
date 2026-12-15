@@ -31,6 +31,7 @@ from cuunan.api.schemas import (
     ReasonIn,
     ReplayIn,
     ReportApproveIn,
+    SplitIn,
     TeamUpdateIn,
 )
 from cuunan.auth import RoleDeniedError
@@ -304,6 +305,12 @@ def review(incident_id: str, body: ReviewDecision, center: CenterDep, actor: Act
 @app.post("/api/incidents/{incident_id}/priority")
 def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.set_priority(incident_id, body.priority, body.reason, actor)
+
+
+@app.post("/api/incidents/{incident_id}/split")
+def split(incident_id: str, body: SplitIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Tách một tin khỏi sự vụ sang sự vụ mới có mã phiếu riêng (F09 GĐ0); chỉ truc_xa và chi_huy."""
+    return center.split_report(incident_id, body.report_id, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/callback")

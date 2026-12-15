@@ -418,6 +418,12 @@ class Deduplicator:
         # Cặp sự vụ người đã tách (F09 mục 5): không gộp, không gắn cờ với nhau nữa (AC-F09-16)
         self._no_reflag: set[frozenset[str]] = set()
 
+    def rebuild(self, incident_id: str, texts: Iterable[str]) -> None:
+        """Dựng lại hồ sơ so khớp của sự vụ từ các tin còn lại (sau khi tách một tin, F09 R5)."""
+        self._profiles.pop(incident_id, None)
+        for text in texts:
+            self.remember(incident_id, text)
+
     def forbid_pair(self, a: str, b: str) -> None:
         self._no_reflag.add(frozenset((a, b)))
 
@@ -668,6 +674,28 @@ def merge_into(inc: Incident, req: ExtractedRequest, now: datetime) -> Incident:
     if req.reporter_is_victim:
         inc.last_confirmed_at = now
     return inc
+
+
+def rebuild_from_requests(
+    inc: Incident, reqs: list[ExtractedRequest], now: datetime, *, keep_location: bool
+) -> None:
+    """Dựng lại trường của sự vụ từ các tin còn lại sau khi tách (F09 R5): vị trí tốt nhất, số người lớn nhất, hợp nhóm
+    dễ tổn thương và nguy hiểm. ``keep_location``: sự vụ đang điều động giữ nguyên vị trí đội đang đi tới."""
+    fresh = new_incident(reqs[0])
+    for r in reqs[1:]:
+        merge_into(fresh, r, r.received_at)
+    inc.last_update_at = max(inc.last_update_at, now)
+    inc.first_reported_at = fresh.first_reported_at
+    inc.requests = fresh.requests
+    inc.report_ids = fresh.report_ids
+    if not keep_location:
+        inc.location = fresh.location
+    inc.people_count = fresh.people_count
+    inc.vulnerable = fresh.vulnerable
+    inc.hazards = fresh.hazards
+    inc.water_trend = fresh.water_trend
+    inc.independent_sources = fresh.independent_sources
+    inc.last_confirmed_at = fresh.last_confirmed_at
 
 
 def new_incident(req: ExtractedRequest) -> Incident:
