@@ -917,3 +917,15 @@ def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
     assert rescored["trigger"] == "cham_lai_dinh_ky"
     assert set(first) <= set(rescored), set(first) - set(rescored)
     assert set(rescored) - set(first) == {"from", "trigger"}
+
+
+# --- F06 T030: bản ghi EXTRACT mang phiên bản bộ chuẩn hóa; không thêm bản ghi.
+def test_extract_ledger_records_normaliser_version(center):
+    from cuunan.nlp.normalize import NORMALISER_VERSION
+
+    before = len(center.ledger)
+    center.ingest(MSG_B, Channel.ZALO)
+    extracts = [e for e in list(center.ledger)[before:] if e.action == "EXTRACT"]
+    assert len(extracts) == 1
+    assert extracts[0].payload["normaliser_version"] == NORMALISER_VERSION
+    assert "ba 85 tuoi" not in extracts[0].model_dump_json()  # không chứa văn bản tin
