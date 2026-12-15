@@ -404,3 +404,61 @@ def test_pilot_store_sql_lists_the_columns_in_order():
     assert [c.strip() for c in inserted.group(1).split(",")] == expected
     placeholders = re.findall(r":(\w+)", inserted.group(2))
     assert placeholders == expected
+
+
+# ------------------------------------------------------------------ rà #91 (Tiến, 14/12/2026)
+def test_a_payload_with_a_nul_character_is_stored_and_verified(kit: Kit):
+    """Postgres ``jsonb`` không nhận ký tự NUL (``\\u0000``), SQLite thì nhận. Bản ghi vẫn phải ghi được trên cả hai kho;
+    ``entry_json`` giữ đúng bản đã băm, cột ``payload`` chỉ để truy vấn nên không bị coi là lệch."""
+    ledger = kit.open()
+    entry = ledger.append(
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="kiem-thu",
+        action="TEST:NUL",
+        payload={"note": "trước\x00sau", "list": ["a\x00"]},
+        at=T0,
+    )
+    assert ledger.verify()
+    reopened = kit.open()
+    assert reopened.verify()
+    [stored] = list(reopened)
+    assert stored.hash == entry.hash
+    assert stored.payload == {"note": "trước\x00sau", "list": ["a\x00"]}
+
+
+def test_pilot_store_reconnects_after_the_server_drops_the_connection(pilot_db):
+    """Kho thí điểm dùng một kết nối. Máy chủ cắt kết nối (khởi động lại, mạng chập chờn) thì lần đọc hay ghi sau nối
+    lại một lần rồi chạy tiếp, không mất bản ghi, không ghi trùng."""
+    kit = PostgresKit(pilot_db)
+    ledger = _fill(kit.open(), 3)
+    store = ledger._store
+    pid = store.con.run("SELECT pg_backend_pid()")[0][0]
+    kit._run(ADMIN_URL, "SELECT pg_terminate_backend(:pid)", pid=pid)
+
+    nxt = ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action="TEST:SAU-NOI-LAI")
+    assert nxt.seq == 3
+    assert ledger.verify()
+    assert [e.action for e in kit.open()] == ["TEST:0", "TEST:1", "TEST:2", "TEST:SAU-NOI-LAI"]
+
+
+def test_pilot_store_does_not_write_twice_when_the_connection_drops_after_a_write(pilot_db, monkeypatch):
+    """Mất kết nối ngay sau khi máy chủ đã nhận bản ghi: lần ghi lại gặp đúng bản đó thì coi là đã ghi, không ghi thêm."""
+    from pg8000.exceptions import InterfaceError
+
+    kit = PostgresKit(pilot_db)
+    ledger = _fill(kit.open(), 2)
+    store = ledger._store
+    real_run = store.con.run
+    dropped = {"done": False}
+
+    def run_then_drop(sql: str, **params: Any) -> Any:
+        out = real_run(sql, **params)
+        if sql.startswith("INSERT") and not dropped["done"]:
+            dropped["done"] = True
+            raise InterfaceError("network error")
+        return out
+
+    monkeypatch.setattr(store.con, "run", run_then_drop)
+    entry = ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action="TEST:MOT-LAN")
+    assert entry.seq == 2
+    assert [e.action for e in kit.open()] == ["TEST:0", "TEST:1", "TEST:MOT-LAN"]
