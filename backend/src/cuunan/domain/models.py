@@ -338,11 +338,37 @@ class Assignment(Strict):
     team_id: str = Field(min_length=1)
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
-    route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
+    # F23 T016 (data-model.md mục 3, research.md R5): mã tham chiếu "route:<plan_id>:<incident_id>:<team_id>" tới kho
+    # tuyến, KHÔNG chứa hình học: tọa độ người bị nạn không vào nhật ký (nguyên tắc VI). Hình học lấy qua
+    # GET /api/dispatch/{plan_id}/routes, chỉ cho bàn trực.
+    route_ref: str | None = Field(default=None, pattern=r"^route:[^:\s]+:[^:\s]+:[^:\s]+$")
     # F14 T011 (AC-F14-10): số người thật của sự vụ, không cắt cho vừa sức chứa (None: chưa biết số người). Vượt sức
     # chứa của đội nhận lệnh thì có cảnh báo để người chỉ huy thấy trước khi duyệt; GĐ1 tách thành nhiều lệnh.
     people_total: int | None = Field(default=None, ge=1)
     capacity_warning: str | None = None
+    # F23: thời gian của lệnh lấy từ đâu. tranh_ngap: tuyến đường bộ của bộ định tuyến, đã kiểm lại không cắt lớp chặn;
+    # uoc_luong: đường chim bay (mặc định, như GĐ0); mat_nuoc: ca nô theo đường thẳng trên mặt nước; bang_luu_san:
+    # bảng thời gian theo đường của F14 (chưa tránh vùng ngập).
+    route_source: Literal["tranh_ngap", "uoc_luong", "mat_nuoc", "bang_luu_san"] = "uoc_luong"
+    # Sự vụ nằm trong vùng ngập: tuyến đường bộ dừng ở mép, thời gian chỉ tính chặng đường bộ (research.md R3)
+    access_point_only: bool = False
+    # Ước lượng mà đường thẳng cắt lớp chặn: người chỉ huy thấy thời gian này có thể sai (F23 FR-014)
+    crosses_closure: bool = False
+
+    @model_validator(mode="after")
+    def _route(self) -> Assignment:
+        boat = self.mode == TeamMode.CA_NO
+        if self.route_source == "tranh_ngap" and self.route_ref is None:
+            raise ValueError("lệnh tránh ngập phải có route_ref tới kho tuyến")
+        if boat and self.route_source not in {"mat_nuoc", "uoc_luong"}:
+            raise ValueError("lệnh ca nô chỉ tính theo mặt nước hoặc ước lượng, không theo đường bộ")
+        if self.crosses_closure and self.route_source != "uoc_luong":
+            raise ValueError(
+                "crosses_closure chỉ dành cho lệnh ước lượng: tuyến tránh ngập không được cắt lớp chặn"
+            )
+        if self.access_point_only and boat:
+            raise ValueError("access_point_only chỉ dành cho đội đường bộ: ca nô đi được vào vùng ngập")
+        return self
 
 
 class DispatchPlan(Strict):
@@ -358,6 +384,8 @@ class DispatchPlan(Strict):
     travel_time_source: str = Field(default="uoc-luong-duong-chim-bay-x1.4", min_length=1)
     # F23 T024: lớp chặn đường đổi sau khi lập phương án (chỉ gắn cờ, không tính lại; người chỉ huy nên đề xuất lại)
     closures_changed: bool = False
+    # F23 T016: số cặp đội–sự vụ đường bộ phải dùng ước lượng vì bộ định tuyến không trả lời (data-model.md mục 4)
+    fallback_pairs: int = Field(default=0, ge=0)
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
@@ -382,6 +410,13 @@ class DispatchPlan(Strict):
             )
         if {a.incident_id for a in self.assignments} & set(self.unassigned):
             raise ValueError("không sự vụ nào vừa có lệnh vừa chưa có đội")
+        if (
+            any(a.route_source == "tranh_ngap" for a in self.assignments)
+            and "@" not in self.closures_snapshot
+        ):
+            raise ValueError(
+                "có lệnh tránh ngập thì closures_snapshot phải mang phiên bản lớp chặn (<layer_id>@<băm>)"
+            )
         teams = [a.team_id for a in self.assignments]
         if len(teams) != len(set(teams)) and self.solver == "greedy":
             raise ValueError("phương án greedy không được giao một đội cho hai sự vụ")

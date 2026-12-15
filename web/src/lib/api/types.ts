@@ -191,7 +191,14 @@ export interface Assignment {
   team_id: string;
   mode: TeamMode;
   eta_minutes: number;
+  /** F23: mã tham chiếu `route:<plan_id>:<incident_id>:<team_id>` tới kho tuyến; không chứa hình học. */
   route_ref: string | null;
+  /** F23: nguồn thời gian của lệnh. Backend cũ không gửi (coi như `uoc_luong`). */
+  route_source?: "tranh_ngap" | "uoc_luong" | "mat_nuoc" | "bang_luu_san";
+  /** F23: sự vụ trong vùng ngập, tuyến đường bộ dừng ở mép. */
+  access_point_only?: boolean;
+  /** F23: ước lượng mà đường thẳng cắt vùng chặn: thời gian có thể sai. */
+  crosses_closure?: boolean;
 }
 
 export interface DispatchPlan {
@@ -200,6 +207,8 @@ export interface DispatchPlan {
   solver_version: string;
   objective: string;
   closures_snapshot: string;
+  /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
+  fallback_pairs?: number;
   assignments: Assignment[];
   unassigned: string[];
   /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
