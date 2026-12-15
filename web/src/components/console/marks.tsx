@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { Priority, ResultSource } from "@/lib/api/types";
 import { PRIORITY_LONG_VI, PRIORITY_VI, SOURCE_VI } from "@/lib/vocab";
@@ -67,7 +67,7 @@ export function PriorityBadge({
       aria-label={priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức"}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
-        size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-[0.8125rem]",
+        size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-ui-sm",
         priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
         className,
       )}
@@ -153,7 +153,7 @@ export function Chip({
 export function SectionTitle({ children, count, aside }: { children: ReactNode; count?: number; aside?: ReactNode }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-2">
-      <h3 className="text-[0.8125rem] font-semibold text-ink">
+      <h3 className="text-ui-sm font-semibold text-ink">
         {children}
         {count != null && <span className="ml-1.5 font-normal text-ink-soft tabular">{count}</span>}
       </h3>

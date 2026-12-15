@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -639,7 +639,7 @@ export function IncidentMap(props: IncidentMapProps) {
         {pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink"
           >
             <CrosshairIcon className="size-4 shrink-0" aria-hidden />
             Bấm vào bản đồ để ghim vị trí{pinTarget ? ` cho sự vụ ${pinTarget}` : ""} · Esc để hủy

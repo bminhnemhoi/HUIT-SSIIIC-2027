@@ -1,7 +1,7 @@
 "use client";
 
 import { CountUp } from "@/lib/count-up";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -232,7 +232,7 @@ function PlanSummary({
           "Chưa có phương án chờ duyệt"
         )}
       </p>
-      <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
+      <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
         {plan ? (
           <>
             {plan.assignments.length} lệnh
@@ -250,7 +250,7 @@ function PlanSummary({
       <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
-            <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
             <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
           </div>
         ))}
@@ -276,7 +276,7 @@ function EmptySheet() {
   return (
     <div className="paper rounded-3xl px-6 py-7">
       <p className="font-display text-[1.375rem] leading-tight">Chưa có lệnh nào để duyệt</p>
-      <p className="mt-2 text-[0.8125rem] text-ink-soft">
+      <p className="mt-2 text-ui-sm text-ink-soft">
         Bấm “Đề xuất phương án” để solver ghép đội sẵn sàng với các sự vụ P1, P2 đã xếp mức. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.
       </p>
     </div>
@@ -365,7 +365,7 @@ function PlanSheet({
                 onCheckedChange={(v) => toggle(a.incident_id, v === true)}
               />
               <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate text-[0.9375rem] font-semibold">
+                <p className="flex items-center gap-2 truncate text-ui-md font-semibold">
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
                   <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
                 </p>
@@ -528,7 +528,7 @@ function HistoryCard({
   if (history.length === 0) return null;
   return (
     <section aria-labelledby="hist" className="glass rounded-3xl p-4">
-      <h2 id="hist" className="px-1 text-[0.875rem] font-semibold">
+      <h2 id="hist" className="px-1 text-ui-base font-semibold">
         Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
       </h2>
       <ul className="mt-2 divide-y divide-rule">
@@ -536,7 +536,7 @@ function HistoryCard({
           const status = planStatus(p);
           const label = planStatusVi(p);
           return (
-            <li key={p.plan_id} className="px-1 py-2 text-[0.8125rem]">
+            <li key={p.plan_id} className="px-1 py-2 text-ui-sm">
               <div className="flex items-center gap-2">
                 <time className="font-mono text-xs text-ink-soft tabular">{fmtDateTime(p.created_at)}</time>
                 <span className="ml-auto">
@@ -604,7 +604,7 @@ function UnassignedBlock({
     <div className={cn("space-y-2", className)}>
       {plan.unassigned.length > 0 && (
         <section className="rounded-sm border border-p1/30 bg-p1-soft/60 px-3 py-2">
-          <h3 className="text-[0.8125rem] font-semibold text-p1-ink">
+          <h3 className="text-ui-sm font-semibold text-p1-ink">
             Chưa có đội phù hợp: {plan.unassigned.length} sự vụ
           </h3>
           <p className="text-xs text-ink-soft">
@@ -615,7 +615,7 @@ function UnassignedBlock({
       )}
       {alerts.map((a) => (
         <section key={a.kind} className="rounded-sm border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
-          <h3 className="flex items-start gap-1.5 text-[0.8125rem] font-semibold">
+          <h3 className="flex items-start gap-1.5 text-ui-sm font-semibold">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               Cảnh báo {a.title}:{" "}

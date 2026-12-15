@@ -216,6 +216,31 @@ Chưa có.
 | `glass-edge-base` | `#1f1c17` | `#fff8eb` | — | Màu đục của viền kính và viền mặt nhám; globals.css pha 10% trong suốt. |
 | `highlight-white` | `#ffffff` | `#ffffff` | — | Trắng dùng cho vệt sáng và đường sáng trên mép vật liệu; globals.css pha 4%, 5%, 7%. |
 | `vignette-base` | `#000000` | `#000000` | — | Màu bóng tối ở rìa khung bản đồ; globals.css pha 35% trong suốt. |
+| `vnmap-mask` | `#000000` | `#000000` | — | Đen đặc cho điểm dừng mặt nạ và vùng khoét của canvas; không theo chủ đề. |
+| `vnmap-mask-white` | `#ffffff` | `#ffffff` | — | Trắng đặc cho mặt nạ ảnh tỉnh trong canvas. |
+| `vnmap-on-risk` | `#1a1814` | `#1a1814` | — | Chữ số cấp rủi ro 1–3 trên nền màu cấp của bản đồ toàn quốc. |
+| `vnmap-on-risk-light` | `#f4f0e6` | `#f4f0e6` | — | Chữ số cấp rủi ro 4–5 trên nền màu cấp của bản đồ toàn quốc. |
+| `vnmap-pin-ink` | `#fbf8f1` | `#fbf8f1` | — | Chữ quanh nút ghim vẽ trên ảnh địa hình. |
+| `vnmap-ink` | `#1f1c17` | `#1f1c17` | — | Mực ấm của viền chữ vẽ trên ảnh và bóng đổ các nút bản đồ. |
+| `vnmap-key-stroke` | `#6fa6c8` | `#6fa6c8` | — | Nét ký hiệu thời tiết trong chú giải bản đồ. |
+| `vnmap-key-rain` | `#7fa9cf` | `#7fa9cf` | — | Nét ký hiệu mưa trong chú giải bản đồ. |
+| `vnmap-cloud-dark` | `#dce4f0` | `#dce4f0` | — | Bóng mây trên lớp thời tiết ở chế độ tối. |
+| `vnmap-cloud-light` | `#3a4250` | `#3a4250` | — | Bóng mây trên lớp thời tiết ở chế độ sáng. |
+| `vnmap-wave` | `#96c4e2` | `#96c4e2` | — | Nét sóng ngoài khơi trên lớp thời tiết. |
+| `vnmap-wind-dark` | `#ece4d4` | `#ece4d4` | — | Vệt gió màu giấy ở chế độ tối. |
+| `vnmap-wind-light` | `#787062` | `#787062` | — | Vệt gió màu xám ở chế độ sáng. |
+| `vnmap-wind-gust` | `#f0be5c` | `#f0be5c` | — | Vệt gió giật mạnh; khớp nét chú giải ở vietnam-map.css:161. |
+| `vnmap-rain` | `#d0e6fa` | `#d0e6fa` | — | Vệt mưa trên lớp thời tiết. |
+| `vnmap-halo` | `#ffcd7d` | `#ffcd7d` | — | Vòng quầng mưa to và quầng sáng quanh con trỏ; chú giải pha 45% trong suốt. |
+| `vnmap-glow` | `#f2b65a` | `#f2b65a` | — | Quầng sáng vùng mưa vừa trở lên, vẽ bằng ảnh bóng mờ. |
+| `vnmap-glow-base` | `#f6f2e9` | `#f6f2e9` | — | Màu quầng sáng khi tỉnh chưa có cấp rủi ro. |
+| `atlas-risk-ink` | `#1a1814` | `#1a1814` | — | Số cấp rủi ro trên ô màu trong bảng atlas. |
+| `atlas-badge-white` | `#ffffff` | `#ffffff` | — | Chữ trên nhãn Cấp 4 của atlas. |
+| `public-emergency-ink` | `#ffffff` | `#ffffff` | — | Chữ trên nút gọi 112 của trang người dân. |
+| `replay-banner-ink` | `#1a1814` | `#1a1814` | — | Chữ trên dải chéo báo diễn tập. |
+| `replay-banner-stripe` | `#d9a92e` | `#d9a92e` | — | Vạch vàng của dải chéo báo diễn tập. |
+| `replay-banner-stripe-deep` | `#c8961f` | `#c8961f` | — | Vạch vàng sẫm của dải chéo báo diễn tập. |
+| `overlay-scrim` | `#000000` | `#000000` | — | Lớp phủ tối sau hộp thoại xác nhận. |
 | `shadow-raised` | `0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28)` | `none` | — | Bóng cho vật nổi trên mặt bàn: thẻ kính, tờ phiếu, xấp giấy. Chép từ --drop của chủ đề sáng. |
 | `shadow-overlay` | `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` | `none` | — | Bóng cho lớp phủ: hộp chọn và hộp thoại xác nhận. Chép từ bóng đậm nhất đang dùng trong components/ui. |
 | `shadow-glass-rim` | `inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(31 28 23 / 0.06)` | `inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.45)` | — | Viền sáng và viền tối bên trong mặt kính, chủ đề sáng. |

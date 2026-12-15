@@ -10,8 +10,26 @@
  * trên lưới thô một lần mỗi khi có số mới; mây là vài ảnh vẽ sẵn chỉ dời chỗ; vệt gió gom theo màu và độ mờ thành vài lần
  * stroke. Dừng hẳn khi phóng vào tỉnh, thẻ ẩn, bản đồ ra khỏi màn hình; giảm chuyển động thì không tạo (vietnam-map.tsx).
  */
+import { TOKENS } from '@/design/tokens';
 import type { WaveNow, WeatherPointNow } from './types';
 import { project, WORLD_H, WORLD_W } from './projection';
+
+/** Màu lớp thời tiết đọc từ token (F41 T019), cùng giá trị với mã cũ. */
+const MASK = TOKENS.dark['vnmap-mask'];
+const GLOW_INK = TOKENS.dark['vnmap-glow'];
+const GLOW_BASE = TOKENS.dark['vnmap-glow-base'];
+const WAVE_INK = TOKENS.dark['vnmap-wave'];
+const WIND_DARK = TOKENS.dark['vnmap-wind-dark'];
+const WIND_LIGHT = TOKENS.dark['vnmap-wind-light'];
+const WIND_GUST = TOKENS.dark['vnmap-wind-gust'];
+const RAIN_INK = TOKENS.dark['vnmap-rain'];
+const HALO_INK = TOKENS.dark['vnmap-halo'];
+
+/** Màu token là #rrggbb; canvas nhận thêm alpha bằng 2 số hex cuối (lượng tử 1/255). */
+function tint(hex: string, alpha: number): string {
+  const a = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+  return `${hex}${a.toString(16).padStart(2, '0')}`;
+}
 
 /** Bậc mưa theo cường độ mm/giờ, nhỏ từ 1 (dưới 1 mm/giờ là mưa phùn, lấm tấm, người ở đó thường không thấy mưa nên không vẽ), vừa từ 2,5, to trên 7,6. */
 export function rateTier(mmh: number): 0 | 1 | 2 | 3 {
@@ -44,15 +62,16 @@ function glowSprite(alpha: number): HTMLCanvasElement {
   c.width = c.height = GLOW * 2;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(GLOW, GLOW, 0, GLOW, GLOW, GLOW);
-  grad.addColorStop(0, `rgba(242,182,90,${alpha})`);
-  grad.addColorStop(1, 'rgba(242,182,90,0)');
+  grad.addColorStop(0, GLOW_INK);
+  grad.addColorStop(1, tint(GLOW_INK, 0));
+  g.globalAlpha = alpha;
   g.fillStyle = grad;
   g.fillRect(0, 0, GLOW * 2, GLOW * 2);
   return c;
 }
 
 /** Ảnh bóng mây mềm: vài đốm tròn mờ chồng nhau, vẽ một lần. */
-function cloudSprite(rgb: string, seed: number): HTMLCanvasElement {
+function cloudSprite(ink: string, seed: number): HTMLCanvasElement {
   const S = 128;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -64,8 +83,9 @@ function cloudSprite(rgb: string, seed: number): HTMLCanvasElement {
     const y = S * (0.35 + r() * 0.3);
     const rad = S * (0.18 + r() * 0.16);
     const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-    grad.addColorStop(0, `rgba(${rgb},0.55)`);
-    grad.addColorStop(1, `rgba(${rgb},0)`);
+    grad.addColorStop(0, ink);
+    grad.addColorStop(1, tint(ink, 0));
+    g.globalAlpha = 0.55;
     g.fillStyle = grad;
     g.fillRect(0, 0, S, S);
   }
@@ -85,7 +105,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
   let sprites: { dark: boolean; list: HTMLCanvasElement[] } | null = null;
   const cloudsOf = () => {
     const d = isDark();
-    if (sprites?.dark !== d) sprites = { dark: d, list: [11, 23, 37].map((sd) => cloudSprite(d ? '220,228,240' : '58,66,80', sd)) };
+    if (sprites?.dark !== d) sprites = { dark: d, list: [11, 23, 37].map((sd) => cloudSprite(d ? TOKENS.dark['vnmap-cloud-dark'] : TOKENS.dark['vnmap-cloud-light'], sd)) };
     return sprites.list;
   };
   const land = new Path2D(opts.outline);
@@ -230,21 +250,23 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
   }
 
   // ---- ánh sáng rê chuột ----
-  const light = { x: 0, y: 0, tx: 0, ty: 0, a: 0, to: 0, rgb: '246,242,233', r: 130, world: null as Pt | null };
+  const light = { x: 0, y: 0, tx: 0, ty: 0, a: 0, to: 0, ink: GLOW_BASE as string, r: 130, world: null as Pt | null };
   let selArea: { c: Pt; r: number } | null = null;
   let selLight: { code: string; c: Pt; r: number; lvl: number } | null = null;
-  const rgbCache = new Map<string, string>();
-  function lvlRgb(lvl: number): string {
-    if (!lvl) return '246,242,233';
+  const inkCache = new Map<string, string>();
+  /** Màu cấp rủi ro đọc từ biến --lvl-* (đã trỏ về token), đổi sang #rrggbb cho canvas. */
+  function lvlInk(lvl: number): string {
+    if (!lvl) return GLOW_BASE;
     const key = `${lvl}:${isDark()}`;
-    let v = rgbCache.get(key);
+    let v = inkCache.get(key);
     if (!v) {
       const probe = document.createElement('span');
       probe.style.color = `var(--lvl-${lvl})`;
       opts.root.appendChild(probe);
-      v = (getComputedStyle(probe).color.match(/[\d.]+/g) ?? ['246', '242', '233']).slice(0, 3).join(',');
+      const parts = (getComputedStyle(probe).color.match(/[\d.]+/g) ?? ['246', '242', '233']).slice(0, 3);
+      v = `#${parts.map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
       probe.remove();
-      rgbCache.set(key, v);
+      inkCache.set(key, v);
     }
     return v;
   }
@@ -263,7 +285,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
       light.x = light.tx;
       light.y = light.ty;
     }
-    light.rgb = lvlRgb(Number(prov.dataset.lvl || 0));
+    light.ink = lvlInk(Number(prov.dataset.lvl || 0));
     light.world = null;
     light.r = 130;
     light.to = 1;
@@ -281,7 +303,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
     selLight = code && c ? { code, c, r: r ?? 40, lvl } : null;
     light.to = selLight ? 1 : 0;
     if (selLight) {
-      light.rgb = lvlRgb(selLight.lvl);
+      light.ink = lvlInk(selLight.lvl);
       light.world = selLight.c;
     }
     run();
@@ -391,7 +413,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
 
     // Sóng: vệt cong mảnh nhấp nhô; cao trên 2,5 m thì dày và sáng hơn.
     if (crests.length) {
-      g.strokeStyle = 'rgb(150,196,226)';
+      g.strokeStyle = WAVE_INK;
       for (const big of [false, true]) {
         g.lineWidth = big ? 1.7 : 1.1;
         for (let b = 0; b < 3; b++) {
@@ -446,7 +468,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
       g.lineWidth = small ? 0.9 : 1;
       const dark = isDark();
       for (let c = 0; c < 2; c++) {
-        g.strokeStyle = c ? 'rgb(240,190,92)' : dark ? 'rgb(236,228,212)' : 'rgb(120,112,98)';
+        g.strokeStyle = c ? WIND_GUST : dark ? WIND_DARK : WIND_LIGHT;
         for (let lv = 0; lv < LV; lv++) {
           const s = segs[c * LV + lv]!;
           if (!s.length) continue;
@@ -478,7 +500,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
         g.drawImage(glows[ar.tier as 2 | 3], cx - r, cy - r, r * 2, r * 2);
       }
       g.lineCap = 'round';
-      g.strokeStyle = 'rgb(208,230,250)';
+      g.strokeStyle = RAIN_INK;
       g.lineWidth = 1.1;
       for (const s of storms) {
         const [cx, cy] = v.map(s.c);
@@ -498,7 +520,7 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
         g.stroke();
       }
       g.lineWidth = 1.6;
-      g.strokeStyle = 'rgb(255,205,125)';
+      g.strokeStyle = HALO_INK;
       for (const ar of list) {
         if (ar.tier < 3) continue;
         const [cx, cy] = v.map(ar.c);
@@ -515,9 +537,9 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
       const [x, y] = v.map(selArea.c);
       const R = selArea.r * k * 1.15;
       const cut = g.createRadialGradient(x, y, R * 0.35, x, y, R);
-      cut.addColorStop(0, 'rgba(0,0,0,0.92)');
-      cut.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalAlpha = 1;
+      cut.addColorStop(0, MASK);
+      cut.addColorStop(1, tint(MASK, 0));
+      g.globalAlpha = 0.92;
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = cut;
       g.fillRect(x - R, y - R, 2 * R, 2 * R);
@@ -538,17 +560,17 @@ export function createWeatherFx(canvas: HTMLCanvasElement, opts: { root: HTMLEle
       light.y += (light.ty - light.y) * e;
       const R = light.r;
       const cut = g.createRadialGradient(light.x, light.y, 0, light.x, light.y, R);
-      cut.addColorStop(0, `rgba(0,0,0,${0.85 * light.a})`);
-      cut.addColorStop(0.5, `rgba(0,0,0,${0.55 * light.a})`);
-      cut.addColorStop(1, 'rgba(0,0,0,0)');
+      cut.addColorStop(0, tint(MASK, 0.85 * light.a));
+      cut.addColorStop(0.5, tint(MASK, 0.55 * light.a));
+      cut.addColorStop(1, tint(MASK, 0));
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = cut;
       g.fillRect(light.x - R, light.y - R, 2 * R, 2 * R);
       g.globalCompositeOperation = 'source-over';
       const glow = g.createRadialGradient(light.x, light.y, 0, light.x, light.y, R);
-      glow.addColorStop(0, `rgba(${light.rgb},${0.3 * light.a})`);
-      glow.addColorStop(1, `rgba(${light.rgb},0)`);
+      glow.addColorStop(0, tint(light.ink, 0.3 * light.a));
+      glow.addColorStop(1, tint(light.ink, 0));
       g.fillStyle = glow;
       g.fillRect(light.x - R, light.y - R, 2 * R, 2 * R);
     }

@@ -58,6 +58,13 @@
   --color-chrome-muted: var(--chrome-muted);
   --color-select: var(--select);
   --color-on-solid: var(--on-solid);
+  /* Màu cố định hai chế độ của atlas, trang người dân, dải diễn tập và lớp phủ hộp thoại
+     (tokens.json nhóm atlas/public/replay/overlay, F41 T019). */
+  --color-atlas-risk-ink: var(--atlas-risk-ink);
+  --color-atlas-badge-white: var(--atlas-badge-white);
+  --color-public-emergency-ink: var(--public-emergency-ink);
+  --color-replay-banner-ink: var(--replay-banner-ink);
+  --color-overlay-scrim: var(--overlay-scrim);
 
   --color-p1: var(--p1);
   --color-p1-ink: var(--p1-ink);

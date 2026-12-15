@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { BellRingIcon, KeyboardIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { isOutOfArea } from "@/components/map/geo";
@@ -148,7 +148,7 @@ export function Queue({
     <section aria-labelledby="queue-title" className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between">
-          <h2 id="queue-title" className="text-[0.9375rem] font-semibold">
+          <h2 id="queue-title" className="text-ui-md font-semibold">
             Hàng đợi
           </h2>
           <p className="flex items-center gap-2 text-xs text-ink-soft tabular">
@@ -186,14 +186,14 @@ export function Queue({
               onChange={(e) => onFilters({ ...filters, text: e.target.value })}
               placeholder="Tìm mã, xã, tên cũ"
               aria-label="Tìm theo mã phiếu hoặc địa danh"
-              className="h-8 rounded-full border-rule bg-background/40 pl-8 text-[0.8125rem]"
+              className="h-8 rounded-full border-rule bg-background/40 pl-8 text-ui-sm"
             />
           </div>
           <select
             value={filters.group}
             onChange={(e) => onFilters({ ...filters, group: e.target.value })}
             aria-label="Lọc theo nhóm trạng thái"
-            className="h-8 rounded-full border border-rule bg-background/40 px-3 text-[0.8125rem] text-ink"
+            className="h-8 rounded-full border border-rule bg-background/40 px-3 text-ui-sm text-ink"
           >
             {STATE_GROUPS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -230,18 +230,18 @@ export function Queue({
             </li>
           ))}
         {!loading && error && (
-          <li className="px-3 py-6 text-[0.8125rem] text-ink-soft" role="status">
+          <li className="px-3 py-6 text-ui-sm text-ink-soft" role="status">
             Không tải được hàng đợi. Kiểm tra backend (<span className="font-mono">uv run cuunan-api</span>) đang chạy.
           </li>
         )}
         {!loading && !error && all.length === 0 && (
-          <li className="space-y-1 px-3 py-6 text-[0.8125rem] text-ink-soft">
+          <li className="space-y-1 px-3 py-6 text-ui-sm text-ink-soft">
             <p className="font-medium text-ink">Chưa có tin kêu cứu nào.</p>
             <p>Tin đến từ cổng người dân, bot hoặc trình phát lại. Mở Diễn tập để phát kịch bản S1.</p>
           </li>
         )}
         {!loading && !error && all.length > 0 && rows.length === 0 && (
-          <li className="px-3 py-6 text-[0.8125rem] text-ink-soft">Không có sự vụ khớp bộ lọc.</li>
+          <li className="px-3 py-6 text-ui-sm text-ink-soft">Không có sự vụ khớp bộ lọc.</li>
         )}
         {rows.map((r) => {
           const selected = r.incident_id === selectedId;
@@ -267,7 +267,7 @@ export function Queue({
                 <PriorityGlyph priority={r.priority} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
-                    <span className="truncate text-[0.875rem] font-semibold">{r.location.commune ?? "Chưa rõ xã"}</span>
+                    <span className="truncate text-ui-base font-semibold">{r.location.commune ?? "Chưa rõ xã"}</span>
                     <span className="shrink-0 font-mono text-[0.6875rem] text-ink-faint">{r.ticket_code ?? ""}</span>
                   </span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-soft">
@@ -305,7 +305,7 @@ export function Queue({
           <TooltipTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] text-ink-faint transition-colors hover:bg-secondary hover:text-ink"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-ui-xs text-ink-faint transition-colors hover:bg-secondary hover:text-ink"
             >
               <KeyboardIcon className="size-3.5" aria-hidden />
               Phím tắt

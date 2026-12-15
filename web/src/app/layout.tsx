@@ -13,6 +13,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { PRODUCT_NAME } from "@/lib/config";
+import { TOKENS } from "@/design/tokens";
 
 export const metadata: Metadata = {
   title: { default: `${PRODUCT_NAME} · Bàn trực xã`, template: `%s · ${PRODUCT_NAME}` },
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1a1814",
+  // Màu thanh trình duyệt của bàn trực tối (F41 T019): đọc từ token, cùng giá trị với mã cũ.
+  themeColor: TOKENS.dark["background"],
   colorScheme: "dark light",
 };
 

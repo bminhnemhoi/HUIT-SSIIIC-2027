@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CheckCheckIcon, Loader2Icon, NavigationIcon, OctagonXIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
@@ -99,7 +99,7 @@ export function FieldView() {
                 aria-checked={on}
                 onClick={() => setTeamId(t.team_id)}
                 className={cn(
-                  "flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[0.875rem] whitespace-nowrap transition-colors duration-150",
+                  "flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-ui-base whitespace-nowrap transition-colors duration-150",
                   on ? "border-primary bg-primary text-primary-foreground" : "chrome-surface text-ink hover:bg-secondary",
                 )}
               >
@@ -113,17 +113,17 @@ export function FieldView() {
         </div>
 
         {team && (
-          <p className="text-[0.8125rem] text-ink-soft">
+          <p className="text-ui-sm text-ink-soft">
             {TEAM_MODE_VI[team.mode]}, chở {team.capacity} người · <span className="text-ink">{TEAM_STATUS_VI[team.status]}</span>
           </p>
         )}
 
         {(!team || tasks.length === 0) && (
           <div className="paper rounded-3xl px-5 py-6">
-            <p className="font-display text-[1.25rem] leading-snug">
+            <p className="font-display text-ui-xl leading-snug">
               {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
             </p>
-            <p className="mt-2 text-[0.8125rem] text-ink-soft">
+            <p className="mt-2 text-ui-sm text-ink-soft">
               Nhiệm vụ hiện ở đây sau khi chỉ huy duyệt lệnh ở màn Điều động. Chấm đỏ là đội đang có việc.
             </p>
           </div>
@@ -183,7 +183,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         className="pointer-events-none absolute top-5 right-4 rotate-[-8deg] rounded-md border-2 border-double border-p1/70 px-2 py-0.5 text-center text-p1/80"
         aria-hidden
       >
-        <p className="font-display text-[0.8125rem] leading-none tracking-wide">ĐÃ DUYỆT</p>
+        <p className="font-display text-ui-sm leading-none tracking-wide">ĐÃ DUYỆT</p>
         <p className="mt-0.5 font-mono text-[0.5625rem]">chỉ huy</p>
       </div>
       <div className="px-5 pt-5">
@@ -196,13 +196,13 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
 
         <div className="mt-4 flex items-end gap-3">
           <span className="num text-[3.5rem]">{inc.people_count ?? "?"}</span>
-          <p className="pb-1.5 text-[0.875rem] leading-snug">
+          <p className="pb-1.5 text-ui-base leading-snug">
             {inc.people_count != null ? "người cần đưa ra" : "chưa rõ số người"}
             {vulnerable && <span className="block text-xs text-ink-soft">{vulnerable}</span>}
           </p>
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-[0.8125rem]">
+        <dl className="mt-4 grid grid-cols-2 gap-3 text-ui-sm">
           <div>
             <dt className="text-xs text-ink-soft">Nguy hiểm</dt>
             <dd>
