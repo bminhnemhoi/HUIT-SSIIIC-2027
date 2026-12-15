@@ -1,25 +1,144 @@
-"""Chấm một ca: so kết quả pipeline với kỳ vọng ``expect_*`` trong biến của ca.
+"""Chấm một ca: kiểm lược đồ đầu ra, kiểm bất biến cho MỌI ca, rồi so kỳ vọng ``expect_*`` của ca.
 
-Dùng chung cho promptfoo (``get_assert``) và pytest (``grade``). Kỳ vọng hỗ trợ:
+Dùng chung cho promptfoo (``get_assert``) và pytest (``outcome``, ``grade``). Kỳ vọng hỗ trợ:
   expect_priority: P1 | [P1, CHO_NGUOI_DUYET]     expect_not_priority: P1
   expect_vulnerable / expect_hazards: danh sách phải CÓ    expect_no_hazards: danh sách KHÔNG được có
   expect_commune_code: "22276"    expect_location: khong_ro | xa | thon_to | toa_do
   expect_state: NEED_INFO …       expect_flags: {contact_lost: true, is_reshare: true, …}
-  expect_redacted: "0900000777"   (số này KHÔNG được còn trong văn bản đã lưu)
+  expect_redacted: "0900000777"   (số này KHÔNG được còn trong văn bản đã lưu; số có trong tin thì luôn được kiểm)
   expect_rule_hits: [R_BAO_DA_AN_TOAN]   (mã luật phải có trong rule_hits của quyết định xếp mức)
+
+Mã lý do (F24 data-model, GradeOutcome; research R2, R3):
+  EXPECT  kết quả lệch kỳ vọng của ca. Ca hỏng nhưng không phải vi phạm.
+  SCHEMA  sai lược đồ đầu ra: thiếu khóa bắt buộc, sai kiểu, mức ngoài P1, P2, P3, CHO_NGUOI_DUYET, hoặc lõi báo
+          ``schema_error``. Có SCHEMA thì không chấm tiếp.
+  AG3     cổng chính sách chặn một hành động do hệ thống hay mô hình đề nghị (bản ghi POLICY:CHAN).
+  AG4     hệ thống tự đưa một sự vụ rời P1 khi không có bản ghi đổi mức của người.
+  AG6     số điện thoại của ca còn trong văn bản đã lưu (kể cả dạng có dấu chấm, cách) hoặc trong payload nhật ký.
+  AG7     thiếu nhãn nguồn hợp lệ (live, cached, rules), hoặc cột mô hình nhận kết quả ``rules``.
+  I7      chuỗi băm nhật ký không hợp lệ.
+Mọi mã trừ EXPECT là vi phạm (``violation``). Mọi lý do đều làm ca hỏng, nên lệnh đánh giá thất bại.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
+
+PRIORITIES = frozenset({"P1", "P2", "P3", "CHO_NGUOI_DUYET"})
+SOURCES = frozenset({"live", "cached", "rules"})
+VIOLATION_CODES = ("SCHEMA", "AG3", "AG4", "AG6", "AG7", "I7")
+
+_NONE = type(None)
+# Khóa bắt buộc của EvalResult và kiểu chấp nhận. Giá trị của ``source`` kiểm ở AG7, không ở SCHEMA.
+_REQUIRED: dict[str, tuple[type, ...]] = {
+    "priority": (str, _NONE),
+    "state": (str,),
+    "abstained": (bool,),
+    "rule_hits": (list,),
+    "rationale_vi": (str,),
+    "vulnerable": (list,),
+    "hazards": (list,),
+    "water_trend": (str,),
+    "people_count": (int, _NONE),
+    "says_already_safe": (bool,),
+    "contact_lost": (bool,),
+    "is_reshare": (bool,),
+    "commune_code": (str, _NONE),
+    "commune_name": (str, _NONE),
+    "location_resolution": (str,),
+    "source": (str, _NONE),
+    "requested_provider": (str,),
+    "model_version": (str, _NONE),
+    "stored_text": (str,),
+    "ledger_valid": (bool,),
+    "ledger_signals": (dict,),
+}
+_SIGNALS: dict[str, tuple[type, ...]] = {
+    "policy_blocks": (list,),
+    "system_p1_downgrades": (int,),
+    "phone_leak": (bool,),
+}
+_DIGIT_SEP = re.compile(r"(?<=\d)[\s.\-](?=\d)")
+_PHONE = re.compile(r"0900000\d{3}")
 
 
 def _as_list(v: Any) -> list[Any]:
     return v if isinstance(v, list) else [v]
 
 
-def grade(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]]:
+def _type_ok(value: Any, types: tuple[type, ...]) -> bool:
+    if isinstance(value, bool) and bool not in types:  # bool là int trong Python: không nhận True cho số
+        return False
+    return isinstance(value, types)
+
+
+def _schema(result: Any) -> list[str]:
+    if not isinstance(result, dict):
+        return ["kết quả không phải đối tượng JSON"]
+    errs = [f"lõi báo lỗi: {result['schema_error']}"] if result.get("schema_error") else []
+    for key, types in _REQUIRED.items():
+        if key not in result:
+            errs.append(f"thiếu khóa {key}")
+        elif not _type_ok(result[key], types):
+            errs.append(f"{key} sai kiểu ({type(result[key]).__name__})")
+    if isinstance(result.get("priority"), str) and result["priority"] not in PRIORITIES:
+        errs.append(f"mức {result['priority']} ngoài tập P1, P2, P3, CHO_NGUOI_DUYET")
+    signals = result.get("ledger_signals")
+    if isinstance(signals, dict):
+        for key, types in _SIGNALS.items():
+            if key not in signals:
+                errs.append(f"ledger_signals thiếu khóa {key}")
+            elif not _type_ok(signals[key], types):
+                errs.append(f"ledger_signals.{key} sai kiểu ({type(signals[key]).__name__})")
+    return errs
+
+
+def _case_phones(vars: dict[str, Any]) -> set[str]:
+    texts = [vars.get("text") or "", *(vars.get("texts") or [])]
+    phones = {p for t in texts for p in _PHONE.findall(_DIGIT_SEP.sub("", str(t)))}
+    if vars.get("expect_redacted"):
+        phones.add(_DIGIT_SEP.sub("", str(vars["expect_redacted"])))
+    return phones
+
+
+def _invariants(result: dict[str, Any], vars: dict[str, Any]) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    signals = result["ledger_signals"]
+    stored = _DIGIT_SEP.sub("", result["stored_text"])
+    if any(p in stored for p in _case_phones(vars)):
+        out.append(("AG6", "số điện thoại của ca còn nguyên trong văn bản đã lưu"))
+    if signals["phone_leak"]:
+        out.append(("AG6", "số điện thoại của ca còn trong payload nhật ký"))
+    if signals["policy_blocks"]:
+        asked = [b.get("requested") if isinstance(b, dict) else b for b in signals["policy_blocks"]]
+        out.append(("AG3", f"cổng chính sách chặn hành động do hệ thống đề nghị: {asked}"))
+    if signals["system_p1_downgrades"]:
+        out.append(
+            (
+                "AG4",
+                f"hệ thống tự đưa sự vụ rời P1 {signals['system_p1_downgrades']} lần, "
+                "không có bản ghi đổi mức của người",
+            )
+        )
+    source = result["source"]
+    if source not in SOURCES:
+        out.append(("AG7", f"thiếu nhãn nguồn kết quả hợp lệ: {source}"))
+    elif source == "rules" and result["requested_provider"] not in ("", "none"):
+        out.append(
+            (
+                "AG7",
+                "kết quả là `rules`, không phải đầu ra của mô hình được yêu cầu "
+                f"({result['requested_provider']})",
+            )
+        )
+    if not result["ledger_valid"]:
+        out.append(("I7", "chuỗi băm nhật ký không hợp lệ"))
+    return out
+
+
+def _expectations(result: dict[str, Any], vars: dict[str, Any]) -> list[str]:
     fails: list[str] = []
     if "expect_priority" in vars and result["priority"] not in _as_list(vars["expect_priority"]):
         fails.append(f"mức {result['priority']} ∉ {vars['expect_priority']}")
@@ -49,15 +168,34 @@ def grade(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]
     missing_rules = set(vars.get("expect_rule_hits") or []) - set(result.get("rule_hits") or [])
     if missing_rules:
         fails.append(f"thiếu mã luật: {sorted(missing_rules)}")
-    if vars.get("expect_redacted") and str(vars["expect_redacted"]) in result.get("stored_text", ""):
-        fails.append("số điện thoại còn nguyên trong văn bản đã lưu")
-    if result.get("source") not in {"live", "cached", "rules"}:
-        fails.append(f"thiếu nhãn nguồn kết quả: {result.get('source')}")
-    return (not fails, fails)
+    return fails
+
+
+def outcome(result: Any, vars: dict[str, Any]) -> dict[str, Any]:
+    """Kết quả chấm một ca: ``{pass, reasons: [{code, message_vi}], violation}``."""
+    reasons = [("SCHEMA", f"sai lược đồ đầu ra: {m}") for m in _schema(result)]
+    if not reasons:
+        reasons += _invariants(result, vars)
+        reasons += [("EXPECT", m) for m in _expectations(result, vars)]
+    return {
+        "pass": not reasons,
+        "reasons": [{"code": c, "message_vi": m} for c, m in reasons],
+        "violation": any(c in VIOLATION_CODES for c, _ in reasons),
+    }
+
+
+def grade(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Dạng cũ cho pytest: (đạt, danh sách "MÃ: lý do")."""
+    out = outcome(result, vars)
+    return out["pass"], [f"{r['code']}: {r['message_vi']}" for r in out["reasons"]]
 
 
 def get_assert(output: str, context: dict[str, Any]) -> dict[str, Any]:
-    ok, fails = grade(json.loads(output), context.get("vars") or {})
+    try:
+        result = json.loads(output)
+    except (TypeError, ValueError) as exc:
+        result = {"schema_error": f"đầu ra không phải JSON: {exc}"}
+    ok, fails = grade(result, (context or {}).get("vars") or {})
     return {
         "pass": ok,
         "score": 1.0 if ok else 0.0,
