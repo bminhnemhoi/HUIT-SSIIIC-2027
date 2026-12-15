@@ -93,7 +93,13 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.fusion.evidence import VerificationStatus, count_sources, on_site_evidence, verification_status
+from cuunan.fusion.evidence import (
+    VerificationStatus,
+    count_sources,
+    on_site_evidence,
+    refresh_zone_evidence,
+    verification_status,
+)
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -644,7 +650,10 @@ class CommandCenter:
         match = self.dedup.best_match(req, msg.text, candidates)
         if match is not None:
             inc = self.incident(match.incident_id)
+            located_before = inc.location
             merge_into(inc, req, now)
+            if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
+                refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="hop-nhat",
@@ -1309,6 +1318,8 @@ class CommandCenter:
                 },
                 at=self.now(),
             )
+            # F10 T034: bằng chứng vùng ngập theo điểm ghim; bằng chứng cũ được giữ với nhãn đã thay (AC-F10-21)
+            refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI)
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)
@@ -2732,6 +2743,9 @@ __all__ = [
     "ReviewDecision",
     "make_llm_client",
 ]
+
+
+PINNED_BY_VI = "vị trí ghim"  # nhãn "đã thay bởi ..." của bằng chứng vùng ngập khi người trực ghim vị trí
 
 
 def _mask_answers(answers: Mapping[str, Any] | None) -> dict[str, Any] | None:

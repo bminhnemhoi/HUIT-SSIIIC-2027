@@ -206,6 +206,9 @@ class EvidenceItem(Strict):
     # Dữ liệu minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào C, không phải nguồn độc lập
     # hay xác nhận.
     illustrative: bool = False
+    # F10 GĐ1 (AC-F10-21): bằng chứng vùng ngập dựng từ vị trí cũ, đã thay khi vị trí đổi (ví dụ "vị trí ghim"). Giữ
+    # lại để truy vết, không xóa; không tính vào C, không kích hoạt luật tính mạng.
+    superseded_by: str | None = None
 
     @model_validator(mode="after")
     def _callback_consistency(self) -> EvidenceItem:
@@ -213,7 +216,14 @@ class EvidenceItem(Strict):
             raise ValueError("chỉ bằng chứng loại goi_lai mới có callback_result, và bắt buộc phải có")
         if self.illustrative and (self.type == EvidenceType.GOI_LAI or self.weight != 0.0):
             raise ValueError("bằng chứng minh họa không phải kết quả gọi lại và không có trọng số")
+        if self.superseded_by is not None and self.weight != 0.0:
+            raise ValueError("bằng chứng đã bị thay không có trọng số")
         return self
+
+    @property
+    def active(self) -> bool:
+        """Còn hiệu lực: chưa bị thay."""
+        return self.superseded_by is None
 
 
 class TriageDecision(Strict):

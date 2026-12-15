@@ -74,7 +74,7 @@ LifeRule = tuple[str, Callable[[Incident], bool], str]
 
 
 def _in_flood_zone(i: Incident) -> bool:
-    return any(e.type == EvidenceType.VUNG_NGAP for e in i.evidence)
+    return any(e.type == EvidenceType.VUNG_NGAP and e.active for e in i.evidence)  # bỏ bằng chứng đã bị thay
 
 
 def _exposed(i: Incident) -> bool:

@@ -129,7 +129,7 @@ def evidence_for_report(
     if (
         loc.lat is not None
         and loc.lon is not None
-        and not any(e.type == EvidenceType.VUNG_NGAP for e in inc.evidence)
+        and not any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence)
     ):
         zone = flood.zone_at(loc.lat, loc.lon)
         if zone is not None:
@@ -156,20 +156,62 @@ def evidence_for_report(
     return out
 
 
-def _zone_evidence(zone: FloodZone, layer_version: str, now: datetime) -> EvidenceItem:
+def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:
+    """Vị trí sự vụ vừa đổi (ghim tay, tin gộp có vị trí tốt hơn): dựng lại bằng chứng vùng ngập (F10 GĐ1, AC-F10-21).
+
+    Bằng chứng vùng ngập còn hiệu lực mà không còn khớp vị trí mới được giữ lại với nhãn "đã thay bởi ``by_vi``" và
+    trọng số 0, không bị xóa. Vị trí mới nằm trong một vùng thì thêm bằng chứng cho vùng đó. Vị trí mới ở ngoài vùng phủ
+    của lớp thì không sinh bằng chứng phủ định nào (AC-F10-16). Trả ``True`` khi sổ có thay đổi. Không ghi nhật ký:
+    lệnh gọi hàm này ghi bản ghi của chính nó.
+    """
+    loc = inc.location
+    zone = flood.zone_at(loc.lat, loc.lon) if loc.lat is not None and loc.lon is not None else None
+    fresh = _zone_evidence(zone, flood.version, now, by_vi) if zone is not None else None
+    changed = False
+    kept: list[EvidenceItem] = []
+    for e in inc.evidence:
+        if e.type == EvidenceType.VUNG_NGAP and e.active:
+            if fresh is not None and _same_zone(e, fresh):
+                fresh = None  # vị trí mới vẫn ở đúng vùng đó: giữ nguyên bằng chứng cũ
+            else:
+                e = e.model_copy(
+                    update={
+                        "superseded_by": by_vi,
+                        "weight": 0.0,
+                        "detail": f"{e.detail} [đã thay bởi {by_vi}]",
+                    }
+                )
+                changed = True
+        kept.append(e)
+    if fresh is not None:
+        kept.append(fresh)
+        changed = True
+    if changed:
+        inc.evidence = kept
+    return changed
+
+
+def _same_zone(old: EvidenceItem, fresh: EvidenceItem) -> bool:
+    """Cùng vùng của cùng phiên bản lớp: so nguồn và phần mô tả trước ghi chú "theo ..." về nguồn vị trí."""
+    return old.source == fresh.source and old.detail.split(" — ")[0] == fresh.detail.split(" — ")[0]
+
+
+def _zone_evidence(zone: FloodZone, layer_version: str, now: datetime, located_by: str = "") -> EvidenceItem:
     depth = zone.depth_label or zone.depth_class or "không rõ độ sâu"
+    suffix = f" — theo {located_by}" if located_by else ""
     if zone.illustrative:
         return EvidenceItem(
             type=EvidenceType.VUNG_NGAP,
             detail=f"{ILLUSTRATIVE_FLOOD_VI}: vị trí nằm trong đa giác {zone.zone_id} (độ sâu giả định {depth})."
-            " Không phải quan trắc nên không tính vào độ tin cậy, không phải nguồn độc lập hay xác nhận.",
+            " Không phải quan trắc nên không tính vào độ tin cậy, không phải nguồn độc lập hay xác nhận."
+            + suffix,
             source=f"{ILLUSTRATIVE_FLOOD_VI} [{layer_version}]",
             at=now,
             illustrative=True,
         )
     return EvidenceItem(
         type=EvidenceType.VUNG_NGAP,
-        detail=f"Vị trí nằm trong vùng ngập {zone.zone_id} ({depth})",
+        detail=f"Vị trí nằm trong vùng ngập {zone.zone_id} ({depth})" + suffix,
         source=f"lớp ngập {zone.source} [{layer_version}]",
         at=now,
     )
@@ -201,7 +243,8 @@ def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> Evidenc
 
 
 def credibility(inc: Incident) -> tuple[float, dict[str, float]]:
-    ev = [e for e in inc.evidence if not e.illustrative]  # dữ liệu minh họa không bao giờ cộng vào C
+    # dữ liệu minh họa và bằng chứng đã bị thay (F10 GĐ1) không bao giờ cộng vào C
+    ev = [e for e in inc.evidence if not e.illustrative and e.active]
     n_sources = inc.independent_sources
     indep = 0.0 if n_sources <= 1 else (0.6 if n_sources == 2 else 1.0)
     hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP for e in ev) else 0.0
