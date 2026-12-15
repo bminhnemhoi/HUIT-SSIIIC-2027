@@ -165,12 +165,20 @@ def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
 def order_for(inc: Incident, team: Team, road: RoadTable | None = None) -> Assignment:
     """Lệnh một chặng từ căn cứ đội tới sự vụ, khi người chỉ huy đổi đội (F14 T020, AC-F14-03).
 
-    Thời gian theo cùng nguồn ước lượng của bộ giải (``MATRIX_NOTE``), theo phương tiện của đội mới; số người và cảnh
-    báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    Thời gian theo cùng nguồn của bộ giải (bảng theo đường nếu có và phủ cặp điểm, không thì ước lượng), theo phương
+    tiện của đội mới; số người và cảnh báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    return order_with_source(inc, team, road)[0]
+
+
+def order_with_source(inc: Incident, team: Team, road: RoadTable | None = None) -> tuple[Assignment, bool]:
+    """Như ``order_for``, kèm cờ: thời gian của lệnh là ước lượng (không có bảng, hoặc bảng không phủ cặp điểm này)."""
     lat, lon = inc.location.lat, inc.location.lon
     if lat is None or lon is None:
         raise ValueError(f"sự vụ {inc.incident_id} không có tọa độ dùng được")
-    return _order(inc, team, _travel(road).seconds((team.lat, team.lon), (lat, lon), team.mode) / 60.0)
+    travel = _travel(road)
+    seconds = travel.seconds((team.lat, team.lon), (lat, lon), team.mode)
+    estimated = road is None or bool(travel.missing_points or travel.missing_modes)
+    return _order(inc, team, seconds / 60.0), estimated
 
 
 def _plan(

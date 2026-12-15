@@ -28,7 +28,7 @@ from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
 from cuunan.dispatch.skills import load_skill_table
-from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_for
+from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_with_source
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -1518,9 +1518,21 @@ class CommandCenter:
                 continue
             for a in plan.assignments:
                 out.setdefault(a.team_id, plan_id)
-            for team_id in self._held_teams.get(plan_id, {}).values():
+            for team_id in self._still_held(plan_id).values():
                 out.setdefault(team_id, plan_id)
         return out
+
+    def _still_held(self, plan_id: str) -> dict[str, str]:
+        """Đội giữ cho P1 của một phương án (incident_id → team_id), chỉ khi P1 đó còn chờ người xem lại.
+
+        P1 rời REVIEW (xem xong, đổi mức, bác bỏ) thì đội được nhả ngay, không chờ phương án được quyết: lần đề xuất
+        sau giao đội đó cho chính P1 ấy, hoặc người chỉ huy đổi sang được (lỗi 1 Tiến tìm ở #103)."""
+        held = self._held_teams.get(plan_id, {})
+        return {
+            iid: team_id
+            for iid, team_id in held.items()
+            if (inc := self.store.incidents.get(iid)) is not None and inc.state == S.REVIEW
+        }
 
     def _check_swaps(self, plan: DispatchPlan, decision: PlanDecision) -> None:
         """F14 T020 (AC-F14-13): đổi đội không hợp lệ thì từ chối cả quyết định, trước khi đồ thị chạy tiếp.
@@ -1529,7 +1541,14 @@ class CommandCenter:
         Đổi sang chính đội đã đề xuất không phải đổi, nên không kiểm."""
         orders = {a.incident_id: a for a in plan.assignments}
         others = self._reserved_teams(exclude=plan.plan_id)
-        held_here = {t: iid for iid, t in self._held_teams.get(plan.plan_id, {}).items()}
+        held_here = {t: iid for iid, t in self._still_held(plan.plan_id).items()}
+        # Đội của mọi lệnh sẽ được duyệt, sau khi đổi: đổi sang đội đã có lệnh được duyệt khác thì từ chối, vì lệnh sau
+        # khi đổi chỉ tính một chặng từ căn cứ (lỗi 2 ở #103). Đổi chéo vẫn được: mỗi đội vẫn một lệnh.
+        final = {
+            a.incident_id: decision.swaps.get(a.incident_id, a.team_id)
+            for a in plan.assignments
+            if a.incident_id in decision.approve
+        }
         for incident_id, team_id in decision.swaps.items():
             if incident_id not in orders:
                 raise ValueError(
@@ -1551,6 +1570,12 @@ class CommandCenter:
             if team_id in held_here:
                 raise ValueError(
                     f"không đổi được đội: đội {team_id} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
+                )
+            clash = sorted(iid for iid, t in final.items() if t == team_id and iid != incident_id)
+            if clash:
+                raise ValueError(
+                    f"không đổi được đội: đội {team_id} đã có lệnh khác được duyệt trong phương án này "
+                    f"(sự vụ {', '.join(clash)}); đổi chéo hoặc bỏ duyệt lệnh kia trước"
                 )
 
     def decide_plan(self, plan_id: str, decision: PlanDecision, actor: Actor) -> dict[str, Any]:
@@ -1602,13 +1627,16 @@ class CommandCenter:
         approved: list[str] = []
         final: list[Assignment] = []  # các lệnh sau khi người chỉ huy đổi đội (bản đã sửa, AC-F14-03)
         swapped: dict[str, dict[str, str]] = {}
+        road = self._road_table()
+        estimated = 0  # số lệnh sau khi đổi có thời gian ước lượng (AC-F14-12: không ghi "theo đường" cho số ước lượng)
         applied: set[str] = set()  # mã luật đã cho phép các lệnh giao đội của kế hoạch (AC-F18-15)
         for proposed in plan.assignments:
             inc = self.incident(proposed.incident_id)
             a = proposed
             new_team = d.swaps.get(a.incident_id)
             if new_team is not None and new_team != a.team_id and a.incident_id in d.approve:
-                a = order_for(inc, self.store.teams[new_team], self._road_table())
+                a, by_estimate = order_with_source(inc, self.store.teams[new_team], road)
+                estimated += by_estimate
                 swapped[a.incident_id] = {"from": proposed.team_id, "to": new_team}
             final.append(a)
             if inc.state != S.PROPOSED:
@@ -1647,8 +1675,16 @@ class CommandCenter:
             self._emit(inc)
         status = "DA_DUYET" if approved else "TU_CHOI"
         self._held_teams.pop(plan_id, None)
+        source = plan.travel_time_source
+        if estimated and source.startswith("bang-theo-duong:"):
+            source = f"{source}+doi-doi-uoc-luong({estimated} lenh)"
         self.store.plans[plan_id] = plan.model_copy(
-            update={"status": status, "approver_id": actor.actor_id, "assignments": final}
+            update={
+                "status": status,
+                "approver_id": actor.actor_id,
+                "assignments": final,
+                "travel_time_source": source,
+            }
         )
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,
@@ -1660,6 +1696,7 @@ class CommandCenter:
                 "note": d.note,
                 "swaps": swapped,  # bản đề xuất nằm ở PLAN:DE_XUAT; đây là phần người chỉ huy sửa
                 "assignments": [a.model_dump(mode="json") for a in final],
+                "travel_time_source": source,
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
             },
