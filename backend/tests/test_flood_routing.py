@@ -100,3 +100,202 @@ def test_a_flood_avoiding_order_needs_a_versioned_closure_layer():
 def test_fallback_pairs_is_never_negative():
     with pytest.raises(ValidationError):
         DispatchPlan(solver="vroom", solver_version="x", assignments=[], created_at=T0, fallback_pairs=-1)
+
+
+# ------------------------------------------------------------------ bộ giải có tuyến tránh ngập (T009–T012, T015, T017)
+# Địa hình tổng hợp: căn cứ đội ở tây, sự vụ ở đông; một "bức tường" ngập cắt ngang đường thẳng nhưng chừa lối vòng
+# phía bắc và nam. Không phải đường thật: mạng đường là lưới của bộ định tuyến giả lập.
+WALL = [[109.09, 12.97], [109.11, 12.97], [109.11, 13.03], [109.09, 13.03], [109.09, 12.97]]
+POCKET = [
+    [109.14, 12.99],
+    [109.16, 12.99],
+    [109.16, 13.01],
+    [109.14, 13.01],
+    [109.14, 12.99],
+]  # bao quanh sự vụ
+BASE = (13.00, 109.05)
+
+
+def _layer(*rings, layer_id="lop-chan-kiem-thu"):
+    from cuunan.domain.models import ClosureLayer, ClosurePolygon
+
+    polys = [
+        ClosurePolygon(
+            closure_id=f"cl-{k:02d}", kind="vung_ngap", rings=[[tuple(p) for p in r]], source="tong-hop"
+        )
+        for k, r in enumerate(rings)
+    ]
+    return ClosureLayer.build(layer_id, polys, created_at=T0)
+
+
+def _road(team_id="xe-1", lat=BASE[0], lon=BASE[1]):
+    from cuunan.domain.models import Team
+
+    return Team(team_id=team_id, name="Xe", mode=TeamMode.DUONG_BO, capacity=8, lat=lat, lon=lon)
+
+
+def _boat(team_id="ca-no-1", lat=BASE[0], lon=BASE[1]):
+    from cuunan.domain.models import Team
+
+    return Team(team_id=team_id, name="Ca nô", mode=TeamMode.CA_NO, capacity=8, lat=lat, lon=lon)
+
+
+def _solve(incs, teams, layer, router=None):
+    from cuunan.dispatch.flood import prefetch_routes
+
+    from cuunan.dispatch import plan_dispatch
+    from tests.fakes.grid_router import GridRouter
+
+    router = router or GridRouter()
+    flood = prefetch_routes(router, layer, teams, incs)
+    return plan_dispatch(incs, teams, T0, flood=flood), flood
+
+
+def _p(cat, lat, lon):
+    from tests.test_dispatch import _inc
+
+    return _inc(cat, lat, lon)
+
+
+def test_route_avoids_flood_polygon():
+    from cuunan.dispatch.routes import build_routes
+
+    from cuunan.geo.closures import crosses, snapshot
+
+    layer = _layer(WALL)
+    inc = _p("P1", 13.00, 109.15)
+    plan, flood = _solve([inc], [_road()], layer)
+    [a] = plan.assignments
+    assert a.route_source == "tranh_ngap"
+    assert a.route_ref == f"route:{plan.plan_id}:{inc.incident_id}:xe-1"
+    assert plan.closures_snapshot == snapshot(layer)
+    assert crosses(layer, [BASE, (13.00, 109.15)])  # đường thẳng cắt vùng ngập...
+    [route] = build_routes(plan, flood)
+    assert not crosses(layer, [(lat, lon) for lon, lat in route.coords])  # ...tuyến của lệnh thì không
+    assert route.geometry_hash
+    assert route.route_ref == a.route_ref
+    assert a.eta_minutes == pytest.approx(route.duration_s / 60.0, abs=0.1)
+
+
+def test_incident_inside_polygon_stops_at_edge():
+    from cuunan.dispatch.routes import build_routes
+
+    from cuunan.geo.closures import containing, crosses
+
+    layer = _layer(POCKET)
+    inc = _p("P1", 13.00, 109.15)
+    plan, flood = _solve([inc], [_road()], layer)
+    [a] = plan.assignments
+    assert (a.route_source, a.access_point_only) == ("tranh_ngap", True)
+    [route] = build_routes(plan, flood)
+    end_lon, end_lat = route.coords[-1]
+    assert containing(layer, end_lat, end_lon) is None  # dừng ở mép, ngoài vùng ngập
+    assert not crosses(layer, [(lat, lon) for lon, lat in route.coords])
+    assert "chặng cuối cần đường thủy" in route.label_vi
+
+
+def test_unreachable_p1_stays_p1_with_reason():
+    from cuunan.domain.enums import Priority, UnassignedReason
+
+    # Căn cứ đội đường bộ nằm trong vùng ngập: mọi cặp của đội là "không tới được bằng đường bộ" (research.md R3).
+    layer = _layer([[109.03, 12.98], [109.07, 12.98], [109.07, 13.02], [109.03, 13.02], [109.03, 12.98]])
+    inc = _p("P1", 13.00, 109.15)
+    plan, flood = _solve([inc], [_road()], layer)
+    assert plan.assignments == []
+    assert plan.unassigned_reasons[inc.incident_id] == UnassignedReason.KHONG_TOI_DUOC
+    assert inc.triage.category == Priority.P1
+    assert flood.fallback_pairs == 0
+    assert plan.fallback_pairs == 0
+
+
+def test_no_route_found_is_unreachable_not_estimated():
+    from cuunan.domain.enums import UnassignedReason
+    from cuunan.geo.routing import RouteNotFoundError
+
+    class NoRoad:
+        name = "khong-co-duong"
+        calls = 0
+
+        def route(self, origin, dest, *, exclude):
+            self.calls += 1
+            raise RouteNotFoundError("không có đường")
+
+    inc = _p("P1", 13.00, 109.15)
+    plan, flood = _solve([inc], [_road()], _layer(WALL), router=NoRoad())
+    assert plan.assignments == []
+    assert flood.fallback_pairs == 0
+    assert plan.unassigned_reasons[inc.incident_id] == UnassignedReason.KHONG_TOI_DUOC
+
+
+def test_boat_goes_on_water_and_keeps_its_estimate():
+    from cuunan.dispatch import plan_dispatch
+
+    inc = _p("P1", 13.00, 109.15)
+    plain = plan_dispatch([inc], [_boat()], T0)
+    plan, _ = _solve([inc], [_boat()], _layer(WALL))
+    [a] = plan.assignments
+    assert a.route_source == "mat_nuoc"
+    assert not a.access_point_only
+    assert a.eta_minutes == plain.assignments[0].eta_minutes
+
+
+def test_routed_road_team_takes_one_stop_per_plan():
+    a, b = _p("P1", 13.00, 109.15), _p("P1", 13.001, 109.151)
+    plan, _ = _solve([a, b], [_road()], _layer(WALL))
+    assert len(plan.assignments) == 1  # chặng nối tiếp giữa hai sự vụ chưa có tuyến tránh ngập
+    assert len(plan.unassigned) == 1
+
+
+def test_routes_deterministic_without_llm():
+    from cuunan.dispatch.routes import build_routes
+
+    incs = [_p("P1", 13.00, 109.15), _p("P2", 13.05, 109.13)]
+    teams = [_road(), _road("xe-2", 12.95, 109.05), _boat()]
+    layer = _layer(WALL, POCKET)
+    one, f1 = _solve(incs, teams, layer)
+    two, f2 = _solve(incs, teams, layer)
+
+    def shape(plan, flood):
+        hashes = {(r.incident_id, r.team_id): r.geometry_hash for r in build_routes(plan, flood)}
+        orders = sorted((a.incident_id, a.team_id, a.eta_minutes, a.route_source) for a in plan.assignments)
+        return plan.closures_snapshot, orders, hashes
+
+    assert shape(one, f1) == shape(two, f2)
+
+
+def test_field_input_location_routed_at_hamlet_resolution():
+    """Tin thực địa đã định vị mức thôn: tuyến tới đúng tọa độ đã giải, độ phân giải giữ nguyên trên sự vụ."""
+    from cuunan.dispatch.routes import build_routes
+
+    from cuunan.domain.enums import LocationResolution
+    from cuunan.geo.closures import crosses
+
+    inc = _p("P1", 13.00, 109.15)
+    inc.location = inc.location.model_copy(update={"resolution": LocationResolution.THON_TO})
+    layer = _layer(WALL)
+    plan, flood = _solve([inc], [_road()], layer)
+    [route] = build_routes(plan, flood)
+    assert route.coords[-1] == pytest.approx((109.15, 13.00), abs=0.003)  # nút lưới gần nhất
+    assert not crosses(layer, [(lat, lon) for lon, lat in route.coords])
+    assert inc.location.resolution == LocationResolution.THON_TO
+
+
+def test_resolve_records_new_closures_snapshot():
+    from cuunan.geo.closures import snapshot
+
+    inc = _p("P1", 13.00, 109.15)
+    old_layer, new_layer = _layer(WALL), _layer(WALL, POCKET)
+    old, _ = _solve([inc], [_road()], old_layer)
+    new, _ = _solve([inc], [_road()], new_layer)
+    assert old.closures_snapshot == snapshot(old_layer) != new.closures_snapshot == snapshot(new_layer)
+    assert new.assignments[0].access_point_only
+    assert not old.assignments[0].access_point_only
+
+
+def test_without_a_router_the_plan_is_the_gd0_estimate():
+    from cuunan.dispatch import plan_dispatch
+    from cuunan.dispatch.solver import MATRIX_NOTE
+
+    plan = plan_dispatch([_p("P1", 13.00, 109.15)], [_road()], T0, flood=None)
+    assert plan.closures_snapshot == MATRIX_NOTE
+    assert all(a.route_ref is None and a.route_source == "uoc_luong" for a in plan.assignments)
