@@ -1387,7 +1387,7 @@ class CommandCenter:
                     }
                 )
             self.dedup.retire(absorb_id)
-            self.store.merged_into[absorb_id] = kept_id
+            absorbed.merged_into = kept_id
             path = [S.REVIEW, S.REJECTED] if absorbed.state == S.TRIAGED else [S.REJECTED]
             self._walk(absorbed, path, actor, closing)
             self._review_open.discard(absorb_id)
@@ -2870,8 +2870,8 @@ class CommandCenter:
                 raise NotFoundError(code)
             inc = self.incident(iid)
             merged_into = None
-            while inc.incident_id in self.store.merged_into:  # F09 GĐ1: mã phiếu cũ trỏ sang sự vụ giữ lại
-                inc = self.incident(self.store.merged_into[inc.incident_id])
+            while inc.merged_into is not None:  # F09 GĐ1: mã phiếu cũ trỏ sang sự vụ giữ lại
+                inc = self.incident(inc.merged_into)
                 merged_into = inc.ticket_code
             status = PUBLIC_STATUS_VI[inc.state]
             return {

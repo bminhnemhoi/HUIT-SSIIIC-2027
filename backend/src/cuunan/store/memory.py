@@ -60,7 +60,6 @@ class MemoryStore:
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
-    merged_into: dict[str, str] = field(default_factory=dict)  # sự vụ bị gộp tay → sự vụ giữ lại (F09 GĐ1)
     outbox: list[CitizenMessage] = field(default_factory=list)
     alerts_sent: set[str] = field(default_factory=set)
     boot_id: str = field(default_factory=new_boot_id)

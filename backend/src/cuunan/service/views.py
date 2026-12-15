@@ -64,6 +64,7 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
         # F09: cờ "có thể trùng" (mã phiếu sự vụ kia, điểm, loại, lý do) và sự vụ gốc khi tin được tách ra
         "possible_duplicates": [c.model_dump(mode="json") for c in i.possible_duplicates],
         "split_from": i.split_from,
+        "merged_into": i.merged_into,
         "first_reported_at": i.first_reported_at.isoformat(),
         "last_update_at": i.last_update_at.isoformat(),
     }

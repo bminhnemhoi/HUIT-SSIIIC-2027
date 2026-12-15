@@ -316,6 +316,8 @@ class Incident(BaseModel):
     # F09 GĐ0: cờ "có thể trùng" tới sự vụ khác (mỗi sự vụ kia tối đa một cờ); sự vụ sinh ra khi tách tin từ sự vụ nào
     possible_duplicates: list[DuplicateCandidate] = Field(default_factory=list)
     split_from: str | None = None
+    # F13 data-model (GĐ1): sự vụ giữ lại khi người gộp tay sự vụ này vào đó; mã phiếu cũ tra ra sự vụ đó
+    merged_into: str | None = None
 
     @property
     def has_successful_callback(self) -> bool:
@@ -341,6 +343,8 @@ class Incident(BaseModel):
             raise ValueError("mỗi sự vụ kia chỉ có một cờ có thể trùng")
         if self.split_from == self.incident_id:
             raise ValueError("split_from không được là chính sự vụ")
+        if self.merged_into == self.incident_id:
+            raise ValueError("merged_into không được là chính sự vụ")
         return self
 
 

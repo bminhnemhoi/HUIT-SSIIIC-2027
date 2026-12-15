@@ -142,10 +142,13 @@ CREATE TABLE incident (
   first_reported_at   timestamptz NOT NULL,
   last_update_at      timestamptz NOT NULL,
   last_confirmed_at   timestamptz,
-  -- F09: cờ "có thể trùng" (danh sách DuplicateCandidate, hai chiều) và sự vụ gốc khi tin được tách ra
+  -- F09: cờ "có thể trùng" (danh sách DuplicateCandidate, hai chiều), sự vụ gốc khi tin được tách ra và sự vụ giữ
+  -- lại khi sự vụ này bị người gộp tay vào đó (F13 data-model)
   possible_duplicates jsonb NOT NULL DEFAULT '[]',
   split_from          text REFERENCES incident,
+  merged_into         text REFERENCES incident,
   CONSTRAINT incident_not_split_from_itself CHECK (split_from IS NULL OR split_from <> incident_id),
+  CONSTRAINT incident_not_merged_into_itself CHECK (merged_into IS NULL OR merged_into <> incident_id),
   -- Location validator: không rõ vị trí thì không được có tọa độ
   CONSTRAINT incident_unknown_has_no_point CHECK (location_resolution <> 'khong_ro' OR point IS NULL),
   -- I1 (phần dữ liệu): đã giao/đang đi thì phải có đội
