@@ -32,6 +32,22 @@ Khóa mới: xem `data-model.md` mục 5. GĐ0 bắt buộc có `scenario`, `dat
  "messages": 77, "...": "..."}
 ```
 
+Khóa GĐ1 đã có (PR #115, chưa gộp; F24 đọc được):
+
+- `scoring`: `"at_arrival"` khi lệnh có ảnh chụp mức sau từng tin (`cuunan-replay` luôn có), `"final_state"` khi gọi
+  `evaluate(center, scenario)` không kèm ảnh chụp. Khi `at_arrival`, các khóa mức ở gốc bảng (`p1_recall`,
+  `p1_precision`, `p1_missed`, `p1_undertriage_rate`, `urgency_accuracy`, `abstained_rate`,
+  `true_downgraded_as_suspect`) chấm theo mức của sự vụ ngay sau từng tin; `final_state` là cùng các khóa đó chấm
+  theo trạng thái cuối. `incident_p1_*` luôn theo trạng thái cuối.
+- `p1_undertriage_rate`: tin nhãn P1 mà hệ thống không xếp P1 (kể cả chuyển người duyệt) trên số tin nhãn P1.
+- `field_f1`: `vulnerable`, `hazards` (micro-F1 theo nhãn); `people_count`, `water_trend`, `reporter_is_victim`,
+  `ward_code` (kiểu điền khe: sai giá trị tính cả FP và FN; `khong_ro` coi như không điền); `null` khi không có gì
+  để chấm.
+- `true_downgraded_as_suspect`: `{count, msg_ids}`, ca thật xếp thấp hơn nhãn (nhãn P1 mà không P1; nhãn P2 mà P3)
+  trong khi tin là chia sẻ lại, báo đã an toàn, hoặc sự vụ có độ tin cậy dưới 0,25. Mục tiêu 0 là `[Mục tiêu]`.
+- `unlabeled_msg_ids`, `not_injected_msg_ids`: mã tin kịch bản thiếu nhãn; mã có trong tin hay nhãn mà không được
+  tiêm (kể cả do `--limit`).
+
 Quy tắc trình bày: mọi con số trích từ bảng chỉ số có `dataset_role = phat_trien` phải đi kèm câu `warning` trên
 slide và trong báo cáo (AC-F04-12, SC-004).
 
