@@ -176,6 +176,7 @@ export function IncidentMap(props: IncidentMapProps) {
   const sandboxOpenRef = useRef(false);
   const closeSandboxRef = useRef(sandbox.close);
   const flySandboxRef = useRef(sandbox.open);
+  const popupRef = useRef<Popup | null>(null);
   const openSandboxRef = useRef<(center: [number, number]) => void>(() => {});
   const [openReq, setOpenReq] = useState<{ center: [number, number]; n: number } | null>(null);
   const openSeq = useRef(0);
@@ -207,8 +208,10 @@ export function IncidentMap(props: IncidentMapProps) {
       // `map.setPadding` chạy `jumpTo`, mà `jumpTo` luôn dừng hoạt cảnh đang chạy. Bay trước thì khi hai bảng thu lại,
       // `setPadding` cắt chuyến bay ngay lúc mới bắt đầu và camera kẹt ở góc nhìn phẳng.
       live.current.onSandboxActive?.(true);
-      // Danh sách điểm (nhóm vừa mở) là lớp phủ của bản đồ 2D, không được còn nằm đè lên cảnh 3D.
+      // Danh sách điểm (nhóm vừa mở) và chú thích di chuột là lớp phủ của bản đồ 2D, không được còn nằm đè lên cảnh 3D.
+      // Người trực thường rê chuột lên dấu rồi mới nhấn nên chú thích đã hiện sẵn; `quiet()` chỉ chặn cái mới.
       setSpot(null);
+      popupRef.current?.remove();
       setOpenReq({ center, n: ++openSeq.current });
     };
   });
@@ -476,6 +479,7 @@ export function IncidentMap(props: IncidentMapProps) {
         for (const layer of incidentLayers()) m.addLayer(layer);
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
+        popupRef.current = popup;
         // Sa bàn 3D mở thì các đối tượng 2D nằm dưới cảnh 3D: không hiện chú thích hay con trỏ "bấm được" cho thứ người
         // trực không còn thấy.
         const quiet = () => {
@@ -624,6 +628,7 @@ export function IncidentMap(props: IncidentMapProps) {
       markerRef.current = null;
       map?.remove();
       mapRef.current = null;
+      popupRef.current = null;
       setReady(false);
       setMapObj(null);
       setLibObj(null);

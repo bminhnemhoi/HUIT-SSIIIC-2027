@@ -141,6 +141,9 @@ test("Chế độ 3D: bấm một sự vụ vừa chọn vừa mở sa bàn, cam
   await page.mouse.click(box!.x + target!.x, box!.y + target!.y);
   await expect(page.getByRole("region", { name: "Sa bàn 3D" })).toBeVisible();
   await expectTilted(page);
+  // Con trỏ vừa rê lên dấu đó nên chú thích 2D («P1 · mã phiếu») đã hiện trước khi sa bàn mở: phải được gỡ khi sa bàn
+  // mở, chứ không nằm lại trên cảnh 3D cho tới lần di chuột kế tiếp.
+  await expect(page.locator(".maplibregl-popup")).toHaveCount(0);
   // Chuyến bay kết thúc đúng tại sự vụ vừa bấm, không phải tại sự vụ chọn trước đó.
   const center = await page.evaluate(
     (key) => {
