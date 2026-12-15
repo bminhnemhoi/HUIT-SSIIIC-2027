@@ -273,7 +273,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
   const open = useCallback(
     (center: [number, number]) => {
       // Lớp 3D chưa gắn (thư viện MapLibre chưa nạp xong) thì chưa mở, để bảng không treo ở "Đang bay tới điểm".
-      if (!map || !layerRef.current) return;
+      if (!map || !layerRef.current) return false;
       // Lần nạp đầu lỗi hoặc chưa xong thì thử lại ngay: chuyến bay còn vài trăm mili giây, thường kịp trước khi dựng cảnh.
       if (!demRef.current)
         void loadS1Dem().then((dem) => {
@@ -314,6 +314,7 @@ export function useSaBan3D(map: MLMap | null, lib: typeof import("maplibre-gl") 
           later(go, IDLE_TIMEOUT_MS);
         }
       }, (reduced ? 0 : FLIGHT_MS) + 20);
+      return true;
     },
     [map, render],
   );

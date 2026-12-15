@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
@@ -179,6 +179,16 @@ export function IncidentMap(props: IncidentMapProps) {
   const openSandboxRef = useRef<(center: [number, number]) => void>(() => {});
   const [openReq, setOpenReq] = useState<{ center: [number, number]; n: number } | null>(null);
   const openSeq = useRef(0);
+  // Trả trần thu phóng, khóa xoay và báo bàn trực hiện lại hai bảng bên. Chỉ dùng ref nên hàm ổn định.
+  const releaseSandbox = useCallback(() => {
+    if (sandboxOpenRef.current) return; // mở lại giữa chừng thì không trả
+    const m = mapRef.current;
+    if (m) {
+      m.setMaxZoom(maxZoomFor(false));
+      m.dragRotate.disable();
+    }
+    live.current.onSandboxActive?.(false);
+  }, []);
   useEffect(() => {
     mode3dRef.current = mode3d;
     sandboxOpenRef.current = sandboxOpen;
@@ -197,6 +207,8 @@ export function IncidentMap(props: IncidentMapProps) {
       // `map.setPadding` chạy `jumpTo`, mà `jumpTo` luôn dừng hoạt cảnh đang chạy. Bay trước thì khi hai bảng thu lại,
       // `setPadding` cắt chuyến bay ngay lúc mới bắt đầu và camera kẹt ở góc nhìn phẳng.
       live.current.onSandboxActive?.(true);
+      // Danh sách điểm (nhóm vừa mở) là lớp phủ của bản đồ 2D, không được còn nằm đè lên cảnh 3D.
+      setSpot(null);
       setOpenReq({ center, n: ++openSeq.current });
     };
   });
@@ -205,23 +217,22 @@ export function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     if (sandboxOpen) return;
     const m = mapRef.current;
-    const restore = () => {
-      if (sandboxOpenRef.current) return;
-      const live3d = mapRef.current;
-      if (live3d) {
-        live3d.setMaxZoom(maxZoomFor(false));
-        live3d.dragRotate.disable();
-      }
-      live.current.onSandboxActive?.(false);
-    };
     if (m?.isMoving()) {
-      m.once("moveend", restore);
+      m.once("moveend", releaseSandbox);
       return () => {
-        m.off("moveend", restore);
+        m.off("moveend", releaseSandbox);
       };
     }
-    restore();
-  }, [sandboxOpen]);
+    releaseSandbox();
+  }, [sandboxOpen, releaseSandbox]);
+  // Bản đồ bị gỡ khi sa bàn đang mở (đổi cỡ cửa sổ qua mốc 1024 px thì bố cục khác, bản đồ dựng lại): cảnh mất theo,
+  // nên phải báo bàn trực, nếu không hai bảng bên kẹt ở trạng thái thu và không còn nút nào để mở lại.
+  useEffect(
+    () => () => {
+      live.current.onSandboxActive?.(false);
+    },
+    [],
+  );
   // Bản đồ bị dựng lại (đổi sáng/tối) thì cảnh cũ không còn gắn vào đâu: đóng để bảng không treo.
   useEffect(() => {
     if (!mapObj && sandboxOpenRef.current) closeSandboxRef.current();
@@ -563,10 +574,12 @@ export function IncidentMap(props: IncidentMapProps) {
           // Một đối tượng không phải nhóm mà cũng không có mã sự vụ thì bỏ qua, như trước.
           if (f && !f.properties.cluster && !f.properties.id) return;
           const hit: MapHit = !f ? null : f.properties.cluster ? { kind: "cluster" } : { kind: "incident", id: String(f.properties.id) };
-          const action = mapClickAction({ pinMode, mode3d: mode3dRef.current, hit });
+          const action = mapClickAction({ pinMode, mode3d: mode3dRef.current, sandboxOpen: sandboxOpenRef.current, hit });
           switch (action.kind) {
             case "pick":
               live.current.onPick([Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))]);
+              return;
+            case "ignore":
               return;
             case "close_spot":
               setSpot(null);
@@ -692,9 +705,13 @@ export function IncidentMap(props: IncidentMapProps) {
   const flightStartedRef = useRef(false);
   useEffect(() => {
     if (!openReq) return;
-    flySandboxRef.current(openReq.center);
+    // Hook không mở được (lớp 3D chưa gắn) thì trả lại hai bảng bên và trần thu phóng ngay, không để bàn trực kẹt.
+    if (!flySandboxRef.current(openReq.center)) {
+      releaseSandbox();
+      return;
+    }
     flightStartedRef.current = true;
-  }, [openReq]);
+  }, [openReq, releaseSandbox]);
 
   // Đưa sự vụ đang chọn vào khung nhìn (chỉ khi đổi lựa chọn).
   useEffect(() => {

@@ -65,6 +65,20 @@ describe("mapClickAction", () => {
   test("đang ghim vị trí thì nhấn nhóm cũng chỉ là chọn điểm ghim", () => {
     for (const mode3d of [false, true]) assert.deepEqual(mapClickAction({ pinMode: true, mode3d, hit: cluster }), { kind: "pick" });
   });
+  // Sa bàn mở bằng nút ở phiếu sự vụ (chưa bật chế độ 3D): các dấu 2D vẫn nằm DƯỚI cảnh 3D và vẫn bấm được. Nếu xử lý như
+  // 2D thì `openCluster` gọi easeTo đổi tâm và mức thu phóng, kéo camera ra khỏi cảnh đang dựng.
+  test("sa bàn đang mở mà chưa bật chế độ 3D: mọi cú nhấn lên lớp 2D bị bỏ qua", () => {
+    for (const hit of [null, incident, cluster]) {
+      assert.deepEqual(mapClickAction({ pinMode: false, mode3d: false, sandboxOpen: true, hit }), { kind: "ignore" });
+    }
+  });
+  test("sa bàn đang mở ở chế độ 3D: nhấn vẫn dời sa bàn tới điểm mới", () => {
+    assert.deepEqual(mapClickAction({ pinMode: false, mode3d: true, sandboxOpen: true, hit: null }), { kind: "open_sandbox_here" });
+    assert.deepEqual(mapClickAction({ pinMode: false, mode3d: true, sandboxOpen: true, hit: cluster }), { kind: "open_sandbox_at_cluster" });
+  });
+  test("không truyền sandboxOpen thì coi như sa bàn đóng (giữ hành vi cũ)", () => {
+    assert.deepEqual(mapClickAction({ pinMode: false, mode3d: false, hit: cluster }), { kind: "open_cluster" });
+  });
 });
 
 describe("maxZoomFor", () => {

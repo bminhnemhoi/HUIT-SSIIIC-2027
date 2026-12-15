@@ -27,6 +27,7 @@ export type MapHit = { kind: "incident"; id: string } | { kind: "cluster" } | nu
 
 export type MapClickAction =
   | { kind: "pick" }
+  | { kind: "ignore" }
   | { kind: "close_spot" }
   | { kind: "open_cluster" }
   | { kind: "open_sandbox_at_cluster" }
@@ -39,8 +40,22 @@ export type MapClickAction =
  * tâm nhóm. Trường hợp cuối là chính yếu với dữ liệu thật: sự vụ dồn tụ nên gần như mọi lần nhấn trúng một nhóm. Muốn
  * xem danh sách các sự vụ trong nhóm thì tắt chế độ 3D.
  */
-export function mapClickAction({ pinMode, mode3d, hit }: { pinMode: boolean; mode3d: boolean; hit: MapHit }): MapClickAction {
+export function mapClickAction({
+  pinMode,
+  mode3d,
+  sandboxOpen = false,
+  hit,
+}: {
+  pinMode: boolean;
+  mode3d: boolean;
+  /** Sa bàn đang bay tới hoặc đang mở. Mặc định đóng, để lời gọi cũ giữ nguyên hành vi. */
+  sandboxOpen?: boolean;
+  hit: MapHit;
+}): MapClickAction {
   if (pinMode) return { kind: "pick" };
+  // Sa bàn mở bằng nút ở phiếu sự vụ (chưa bật chế độ 3D): các dấu 2D nằm dưới cảnh 3D nhưng vẫn bấm được, và xử lý như
+  // 2D (nhất là mở nhóm bằng easeTo) sẽ kéo camera ra khỏi cảnh. Muốn dời sa bàn thì bật chế độ 3D.
+  if (sandboxOpen && !mode3d) return { kind: "ignore" };
   if (hit?.kind === "cluster") return mode3d ? { kind: "open_sandbox_at_cluster" } : { kind: "open_cluster" };
   if (hit?.kind === "incident") return { kind: "select", id: hit.id, openSandbox: mode3d };
   return mode3d ? { kind: "open_sandbox_here" } : { kind: "close_spot" };

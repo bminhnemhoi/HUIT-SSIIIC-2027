@@ -96,7 +96,15 @@ export function DeskView() {
   const sandboxSeq = useRef(0);
   const openSandbox = useCallback((center: [number, number]) => {
     sandboxSeq.current += 1;
+    // Đang chờ bấm bản đồ để ghim thì thôi: trong sa bàn cú bấm không còn là chọn điểm ghim.
+    setPinActive(false);
     setSandboxReq({ center, key: sandboxSeq.current });
+  }, []);
+  // Bản đồ báo sa bàn mở hay đóng. Yêu cầu mở chỉ có nghĩa khi sa bàn đang mở: để lại thì bản đồ dựng lại (đổi cỡ cửa sổ qua
+  // mốc 1024 px làm bố cục khác) sẽ thấy yêu cầu cũ "chưa xử lý" và tự mở lại sa bàn.
+  const onSandboxActive = useCallback((active: boolean) => {
+    setSandboxOn(active);
+    if (!active) setSandboxReq(null);
   }, []);
   const wideFull = full || sandboxOn;
   const searchRef = useRef<HTMLInputElement>(null);
@@ -128,9 +136,9 @@ export function DeskView() {
   }, []);
 
   // Phím tắt: J/K (và ↑/↓ khi đang ở hàng đợi) chuyển sự vụ, / tìm, G ghim vị trí, Esc hủy.
-  const state = useRef({ rows, selectedId: shownId, pinActive, pendingPin });
+  const state = useRef({ rows, selectedId: shownId, pinActive, pendingPin, sandboxOn });
   useEffect(() => {
-    state.current = { rows, selectedId: shownId, pinActive, pendingPin };
+    state.current = { rows, selectedId: shownId, pinActive, pendingPin, sandboxOn };
   });
   useEffect(() => {
     const move = (delta: number) => {
@@ -148,6 +156,9 @@ export function DeskView() {
         cancelPin();
         return;
       }
+      // Sa bàn mở thì hai bảng bên đã thu lại (inert) và không còn nút «Mở rộng»: phím tắt chỉ có thể tác động ngầm lên
+      // những thứ người trực không thấy (M đổi trạng thái «mở rộng» bị ẩn, J/K đổi sự vụ, G bật chế độ ghim).
+      if (state.current.sandboxOn) return;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const inQueue = Boolean(target?.closest("[role='listbox']"));
@@ -189,7 +200,7 @@ export function DeskView() {
       inset={wide ? (wideFull ? FULL_INSET : roomy ? DESK_INSET : DESK_INSET_MD) : NO_INSET}
       sandbox3d
       sandboxRequest={sandboxReq}
-      onSandboxActive={setSandboxOn}
+      onSandboxActive={onSandboxActive}
     />
   );
   const queue = (
