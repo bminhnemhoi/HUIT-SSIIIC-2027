@@ -165,12 +165,20 @@ def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
 def order_for(inc: Incident, team: Team, road: RoadTable | None = None) -> Assignment:
     """Lệnh một chặng từ căn cứ đội tới sự vụ, khi người chỉ huy đổi đội (F14 T020, AC-F14-03).
 
-    Thời gian theo cùng nguồn ước lượng của bộ giải (``MATRIX_NOTE``), theo phương tiện của đội mới; số người và cảnh
-    báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    Thời gian theo cùng nguồn của bộ giải (bảng theo đường nếu có và phủ cặp điểm, không thì ước lượng), theo phương
+    tiện của đội mới; số người và cảnh báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    return order_with_source(inc, team, road)[0]
+
+
+def order_with_source(inc: Incident, team: Team, road: RoadTable | None = None) -> tuple[Assignment, bool]:
+    """Như ``order_for``, kèm cờ: thời gian của lệnh là ước lượng (không có bảng, hoặc bảng không phủ cặp điểm này)."""
     lat, lon = inc.location.lat, inc.location.lon
     if lat is None or lon is None:
         raise ValueError(f"sự vụ {inc.incident_id} không có tọa độ dùng được")
-    return _order(inc, team, _travel(road).seconds((team.lat, team.lon), (lat, lon), team.mode) / 60.0)
+    travel = _travel(road)
+    seconds = travel.seconds((team.lat, team.lon), (lat, lon), team.mode)
+    estimated = road is None or bool(travel.missing_points or travel.missing_modes)
+    return _order(inc, team, seconds / 60.0), estimated
 
 
 def _plan(
@@ -243,14 +251,34 @@ def plan_dispatch(
 def _with_relaxed_preferences(
     solve: Callable[[dict[str, set[str]]], list[Assignment]], s: _Screened
 ) -> list[Assignment]:
-    """Giải với ưu tiên kỹ năng; sự vụ nào vì ưu tiên mà không có đội thì nới về mọi đội đủ kỹ năng và giải lại một lần
-    (AC-F14-14: "được ưu tiên ... khi có đội như vậy", không phải chờ đội đó)."""
-    assignments = solve(s.reach)
-    served = {a.incident_id for a in assignments}
-    starved = {iid: teams for iid, teams in s.qualified.items() if iid not in served}
-    if not starved:
-        return assignments
-    return solve({**s.reach, **starved})
+    """Giải với ưu tiên kỹ năng; ưu tiên không bao giờ được làm sự vụ nào mất đội (AC-F14-14: "được ưu tiên ... khi có
+    đội như vậy", không phải chờ đội đó).
+
+    Có sự vụ không được phục vụ thì giải thêm hai lần: nới ưu tiên cho riêng các sự vụ đó, và bỏ hẳn ưu tiên cho mọi
+    sự vụ. Lần nới riêng không đủ khi chính ưu tiên của sự vụ KHÁC chiếm đội duy nhất mà sự vụ thiếu đội cần (ca của
+    Tiến ở #103: ca y tế ưu tiên đội X, ca sạt lở bắt buộc X, đội Y không kỹ năng ngồi không). Giữ phương án phục vụ
+    nhiều P1 hơn, rồi P2, rồi P3; hòa thì giữ phương án còn tôn trọng ưu tiên."""
+    first = solve(s.reach)
+    candidates = [first]
+    starved = {iid: teams for iid, teams in s.qualified.items() if iid not in _served(first)}
+    if not starved and _served(first) >= set(s.reach):
+        return first
+    if starved:
+        candidates.append(solve({**s.reach, **starved}))
+    if s.qualified:
+        candidates.append(solve({**s.reach, **s.qualified}))
+    tiers = {i.incident_id: _tier(i) for i in s.jobs}
+
+    def coverage(assignments: list[Assignment]) -> tuple[int, ...]:
+        served = _served(assignments)
+        return tuple(sum(1 for iid in served if tiers.get(iid) == k) for k in range(len(TIERS)))
+
+    # max() giữ phần tử đầu khi hòa: thứ tự ứng viên là từ tôn trọng ưu tiên nhiều nhất tới ít nhất.
+    return max(candidates, key=coverage)
+
+
+def _served(assignments: list[Assignment]) -> set[str]:
+    return {a.incident_id for a in assignments}
 
 
 @dataclass
@@ -382,17 +410,32 @@ def _assign_greedy(
     reach: dict[str, set[str]] | None,
     travel: TravelTimes | None = None,
 ) -> list[Assignment]:
-    """Phương án dự phòng "đội gần nhất còn rảnh": P1 trước mọi P2, mỗi đội một việc, chỉ đội trong tầm với."""
+    """Phương án dự phòng "đội gần nhất còn rảnh": P1 trước mọi P2, mỗi đội một việc, chỉ đội trong tầm với.
+
+    Đội gần nhất mà lại là đội duy nhất còn lại của một sự vụ cùng tầng chưa xét thì nhường, nếu sự vụ đang xét còn đội
+    khác: nhìn trước một bước để sự vụ U cao hơn không lấy mất đội của sự vụ chỉ có một lựa chọn (ca #103)."""
     order = sorted(jobs, key=lambda i: (_tier(i), -_priority(i)))  # P1 luôn trước mọi P2
     free = list(teams)
     assignments: list[Assignment] = []
-    for inc in order:
-        options = [t for t in free if reach is None or t.team_id in reach.get(inc.incident_id, set())]
+
+    def options_of(inc: Incident) -> list[Team]:
+        return [t for t in free if reach is None or t.team_id in reach.get(inc.incident_id, set())]
+
+    for k, inc in enumerate(order):
+        options = options_of(inc)
         if not options:
             continue
         dest = (inc.location.lat or 0.0, inc.location.lon or 0.0)
         tt = travel or _travel()
-        best = min(options, key=lambda t: tt.seconds((t.lat, t.lon), dest, t.mode))
+        sole: set[str] = set()
+        for later in order[k + 1 :]:
+            if _tier(later) != _tier(inc):
+                break
+            left = options_of(later)
+            if len(left) == 1:
+                sole.add(left[0].team_id)
+        spare = [t for t in options if t.team_id not in sole] or options
+        best = min(spare, key=lambda t: tt.seconds((t.lat, t.lon), dest, t.mode))
         free.remove(best)
         assignments.append(_order(inc, best, tt.seconds((best.lat, best.lon), dest, best.mode) / 60.0))
     return assignments
