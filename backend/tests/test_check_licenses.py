@@ -50,3 +50,43 @@ def test_classify(expr, verdict):
 )
 def test_or_later_is_not_a_license_choice(expr, verdict):
     assert check_licenses.classify(expr) == verdict
+
+
+class _FakeMetadata:
+    """Siêu dữ liệu gói tối thiểu cho ``_python_license`` (không cần gói thật)."""
+
+    def __init__(self, fields: dict[str, str]):
+        self._fields = fields
+
+    def get(self, key, default=None):
+        return self._fields.get(key, default)
+
+    def get_all(self, key):
+        return None
+
+
+class _FakeDist:
+    def __init__(self, fields: dict[str, str]):
+        self.metadata = _FakeMetadata(fields)
+
+
+# F27 T050: Boost (BSL-1.0) không phải Business Source; văn bản giấy phép tự do không có mã thì phải có người đọc.
+@pytest.mark.parametrize(
+    ("expr", "verdict"),
+    [
+        ("BSL-1.0", "ok"),
+        ("Copyright (c) 2020 Tác giả tổng hợp", "review"),
+        ("MIT AND GPL-2.0", "forbidden"),
+        ("BUSL-1.1", "forbidden"),
+        ("Business Source License 1.1", "forbidden"),
+    ],
+)
+def test_classify_boost_and_free_text(expr, verdict):
+    assert check_licenses.classify(expr) == verdict
+
+
+def test_multiline_free_text_license_field_is_review():
+    dist = _FakeDist(
+        {"License": "Copyright (c) 2020 Tác giả tổng hợp\n\nPermission is granted to use this file."}
+    )
+    assert check_licenses.classify(check_licenses._python_license(dist)) == "review"
