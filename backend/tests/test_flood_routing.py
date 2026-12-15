@@ -141,9 +141,8 @@ def _boat(team_id="ca-no-1", lat=BASE[0], lon=BASE[1]):
 
 
 def _solve(incs, teams, layer, router=None):
-    from cuunan.dispatch.flood import prefetch_routes
-
     from cuunan.dispatch import plan_dispatch
+    from cuunan.dispatch.flood import prefetch_routes
     from tests.fakes.grid_router import GridRouter
 
     router = router or GridRouter()
@@ -159,7 +158,6 @@ def _p(cat, lat, lon):
 
 def test_route_avoids_flood_polygon():
     from cuunan.dispatch.routes import build_routes
-
     from cuunan.geo.closures import crosses, snapshot
 
     layer = _layer(WALL)
@@ -179,7 +177,6 @@ def test_route_avoids_flood_polygon():
 
 def test_incident_inside_polygon_stops_at_edge():
     from cuunan.dispatch.routes import build_routes
-
     from cuunan.geo.closures import containing, crosses
 
     layer = _layer(POCKET)
@@ -266,7 +263,6 @@ def test_routes_deterministic_without_llm():
 def test_field_input_location_routed_at_hamlet_resolution():
     """Tin thực địa đã định vị mức thôn: tuyến tới đúng tọa độ đã giải, độ phân giải giữ nguyên trên sự vụ."""
     from cuunan.dispatch.routes import build_routes
-
     from cuunan.domain.enums import LocationResolution
     from cuunan.geo.closures import crosses
 
