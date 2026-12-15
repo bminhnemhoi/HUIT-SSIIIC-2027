@@ -62,6 +62,7 @@ from cuunan.domain.models import (
     ProposedAction,
     RawMessage,
     ReportApproval,
+    ReportedLocation,
     SitRep,
     Team,
     TriageDecision,
@@ -505,6 +506,7 @@ class CommandCenter:
         sender_kind: SenderKind = SenderKind.KHONG_RO,
         phone: str | None = None,
         source_ref: str | None = None,
+        reported_location: ReportedLocation | None = None,
     ) -> IngestResult:
         """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
 
@@ -532,6 +534,7 @@ class CommandCenter:
                 sender_kind=sender_kind,
                 contact_ref=contact,
                 source_ref=source_ref,
+                reported_location=reported_location,  # F08 AC-F08-25: ghim hay vị trí thiết bị kèm tin
             )
             self.store.messages[msg.msg_id] = msg
             self.ledger.append(

@@ -154,7 +154,7 @@ class ExtractionService:
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
-            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            loc = locate(msg.text, self._resolver, hint=fields.address_text, reported=msg.reported_location)
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
                 "vulnerable": fields.vulnerable,
@@ -169,7 +169,7 @@ class ExtractionService:
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
-            loc = locate(msg.text, self._resolver)
+            loc = locate(msg.text, self._resolver, reported=msg.reported_location)
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
                 "reporter_is_victim": rules.reporter_is_victim,
@@ -217,7 +217,7 @@ class ExtractionService:
         return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver)
+        loc = locate(msg.text, self._resolver, reported=msg.reported_location)
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,
