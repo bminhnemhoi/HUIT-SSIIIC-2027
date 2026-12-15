@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { scanSource } from "./check-design.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-design.mjs", import.meta.url));
+const WEB_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const scan = (text, rules, filePath = "src/x.tsx") => scanSource(filePath, text, rules);
 
@@ -231,6 +232,13 @@ test("allowlist entry needs a reason", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("src tree is clean (colour, space, type, radius)", { todo: "chờ F41 T019, T020: còn màu và cỡ viết thẳng ngoài components/map" }, () => {
+  const result = runCli(["--root", WEB_ROOT, "--rules", "D-COLOR,D-SPACE,D-TYPE,D-RADIUS"]);
+
+  assert.equal(result.status, 0, result.stdout.split("\n").slice(-2).join("\n"));
+  assert.match(result.stdout, /Tổng: D-COLOR 0 · D-SPACE 0 · D-TYPE 0 · D-RADIUS 0/);
 });
 
 test("unknown rule exits 2", () => {

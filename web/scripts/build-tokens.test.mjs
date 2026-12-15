@@ -1,11 +1,18 @@
 // Kiểm thử lệnh dựng token: dựng CSS/TS, tính tất định, luật kiểm và khớp với mã đang có.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { buildCss, buildTs, validate } from "./build-tokens.mjs";
+import { scanSource } from "./check-design.mjs";
 
 const web = new URL("..", import.meta.url);
+const BUILD = fileURLToPath(new URL("./build-tokens.mjs", import.meta.url));
 
 /** Bộ token tổng hợp nhỏ: đủ hai chủ đề, một màu oklch có fallback, một token không dùng cho bản đồ. */
 function sampleTokens() {
@@ -260,10 +267,12 @@ test("repo token scales match the F41 data model", () => {
   walk(tokens.base ?? {});
   assert.deepEqual(actual, expected);
 
+  // Bốn bóng vật liệu (kính, đổ, mặt nhám, ghim) thêm ở F41 T011/T018, cùng kiểu với hai bóng đã có.
+  const SHADOWS = ["shadow-control", "shadow-drop", "shadow-glass-rim", "shadow-overlay", "shadow-pin", "shadow-raised"];
   for (const theme of tokens.$themes) {
     const shadow = tokens[theme].shadow ?? {};
-    assert.deepEqual(Object.keys(shadow).sort(), ["shadow-overlay", "shadow-raised"], `nhóm shadow ${theme}`);
-    for (const name of ["shadow-raised", "shadow-overlay"]) {
+    assert.deepEqual(Object.keys(shadow).sort(), SHADOWS, `nhóm shadow ${theme}`);
+    for (const name of SHADOWS) {
       assert.equal(shadow[name].$type, "shadow", `${name} ${theme}`);
       assert.ok(String(shadow[name].$value).length > 0, `${name} ${theme} thiếu giá trị`);
     }
@@ -295,40 +304,76 @@ test("repo tokens equal globals.css", () => {
   }
 });
 
-test("map tokens equal MAP_COLORS", () => {
+test("one value drives css and map", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tokens-one-value-"));
+  try {
+    // Chép tệp token thật sang thư mục tạm rồi đổi hai màu đi cả CSS lẫn bản đồ.
+    const tokens = JSON.parse(readFileSync(new URL("src/design/tokens.json", web), "utf8"));
+    for (const theme of tokens.$themes) {
+      tokens[theme].color.priority.p1.$value = "#010203";
+      tokens[theme].color.map["map-primary"].$value = "#040506";
+    }
+    mkdirSync(join(dir, "src", "design"), { recursive: true });
+    writeFileSync(join(dir, "src", "design", "tokens.json"), `${JSON.stringify(tokens, null, 2)}\n`);
+
+    const built = spawnSync(process.execPath, [BUILD, "--root", dir], { encoding: "utf8" });
+    assert.equal(built.status, 0, built.stderr);
+
+    const css = readFileSync(join(dir, "src", "app", "tokens.css"), "utf8");
+    const ts = readFileSync(join(dir, "src", "design", "tokens.ts"), "utf8");
+    const darkBlock = css.slice(0, css.indexOf(':root[data-theme="light"]'));
+    const lightBlock = css.slice(css.indexOf(':root[data-theme="light"]'), css.indexOf("@media"));
+    for (const [block, theme] of [
+      [darkBlock, "tối"],
+      [lightBlock, "sáng"],
+    ]) {
+      assert.match(block, /--p1: #010203;/, `tokens.css ${theme} phải mang giá trị mới`);
+      assert.match(block, /--map-primary: #040506;/, `tokens.css ${theme} phải mang giá trị mới`);
+    }
+    assert.equal(ts.match(/"p1": "#010203"/g)?.length, 2, "tokens.ts phải mang giá trị mới ở cả hai chủ đề");
+    assert.equal(ts.match(/"map-primary": "#040506"/g)?.length, 2, "tokens.ts phải mang giá trị mới ở cả hai chủ đề");
+
+    // Bản đồ đọc đúng tệp đó: không còn màu hex/rgb/hsl/oklch viết thẳng trong components/map.
+    const mapDir = fileURLToPath(new URL("src/components/map", web));
+    const hits = readdirSync(mapDir)
+      .filter((name) => /\.(ts|tsx)$/.test(name))
+      .flatMap((name) => scanSource(`src/components/map/${name}`, readFileSync(join(mapDir, name), "utf8"), ["D-COLOR"]));
+    assert.deepEqual(
+      hits.map((hit) => `${hit.path}:${hit.line}:${hit.col} ${hit.match}`),
+      [],
+      "components/map phải đọc màu từ token, không viết thẳng",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("map colours come from the token source", () => {
   const src = readFileSync(new URL("src/components/map/geo.ts", web), "utf8");
   const tokens = JSON.parse(readFileSync(new URL("src/design/tokens.json", web), "utf8"));
 
   const body = src.match(/MAP_COLORS\s*=\s*\{([\s\S]*?)\}\s*as const/);
   assert.ok(body, "thiếu MAP_COLORS trong geo.ts");
-  const colors = {};
-  for (const match of body[1].matchAll(/(\w+)\s*:\s*"(#[0-9a-fA-F]{6})"/g)) {
-    colors[match[1]] = match[2];
-  }
-  assert.equal(Object.keys(colors).length, 14, "MAP_COLORS phải có 14 màu");
+  const entries = [...body[1].matchAll(/(\w+)\s*:\s*TOKENS\.(\w+)\["([\w-]+)"\]/g)].map((match) => [
+    match[1],
+    match[2],
+    match[3],
+  ]);
+  assert.equal(entries.length, 14, "MAP_COLORS phải có 14 màu trỏ về token");
 
-  const mapNames = {
-    none: "map-incident-none",
-    ink: "map-ink",
-    cream: "map-label",
-    primary: "map-primary",
-    route: "map-route",
-    flood: "map-flood",
-    floodLine: "map-flood-line",
-    paper: "map-paper",
-    grid: "map-grid",
-    gridMajor: "map-grid-major",
-  };
-  const dark = leafMap(tokens.dark);
-  const light = leafMap(tokens.light);
-  for (const [key, name] of Object.entries(mapNames)) {
-    assert.ok(dark[name] && light[name], `tokens.json thiếu token map ${name}`);
-    assert.equal(dark[name].$value, colors[key], `map tối ${name}`);
-    assert.equal(light[name].$value, colors[key], `map sáng ${name}`);
+  const perTheme = new Map(tokens.$themes.map((theme) => [theme, leafMap(tokens[theme])]));
+  for (const [key, theme, name] of entries) {
+    assert.ok(perTheme.has(theme), `MAP_COLORS.${key} trỏ tới chủ đề lạ "${theme}"`);
+    for (const [branch, leaves] of perTheme) {
+      const token = leaves[name];
+      assert.ok(token, `tokens.json thiếu token \`${name}\` ở chủ đề ${branch} (MAP_COLORS.${key})`);
+      assert.equal(token.$type, "color", `token \`${name}\` phải là màu`);
+    }
   }
 
+  // Mức ưu tiên dùng đúng token nhóm priority, không phải một bản màu chép tay.
   const priority = { P1: "p1", CHO_NGUOI_DUYET: "review", P2: "p2", P3: "p3" };
   for (const [key, name] of Object.entries(priority)) {
-    assert.equal(dark[name].$value, colors[key], `mức tối ${name}`);
+    assert.ok(entries.some(([entryKey, entryTheme, entryName]) => entryKey === key && entryTheme === "dark" && entryName === name));
   }
 });
