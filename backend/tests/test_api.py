@@ -505,3 +505,33 @@ def test_ledger_export_refuses_a_broken_chain(settings, monkeypatch, ledger_with
 
 def test_ledger_export_needs_an_identity(client):
     assert client.get("/api/ledger/export").status_code == 401
+
+
+# --- F09 T020 (AC-F09-17): chỉ bàn trực và người chỉ huy được tách tin.
+def _merged_incident(client, phone_a, phone_b):
+    from tests.test_center_flow import MSG_A, MSG_B
+
+    a = client.post("/api/messages", json={"text": MSG_A, "channel": "web", "phone": phone_a}).json()
+    b = client.post("/api/messages", json={"text": MSG_B, "channel": "zalo", "phone": phone_b}).json()
+    assert a["incident_id"] == b["incident_id"]
+    detail = client.get(f"/api/incidents/{a['incident_id']}").json()
+    return a["incident_id"], detail["requests"][1]["report_id"]
+
+
+def test_split_requires_desk_or_commander_role(client):
+    iid, report = _merged_incident(client, "0900000321", "0900000322")
+    body = {"report_id": report, "reason": "Gọi lại: đây là nhà bên cạnh, khác hộ"}
+    assert client.post(f"/api/incidents/{iid}/split", json=body).status_code == 401
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=DOI).status_code == 403
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=QUAN_TRI).status_code == 403
+    short = client.post(f"/api/incidents/{iid}/split", json={**body, "reason": "x"}, headers=TRUC)
+    assert short.status_code == 422
+    ok = client.post(f"/api/incidents/{iid}/split", json=body, headers=TRUC)
+    assert ok.status_code == 200
+    assert ok.json()["new"]["ticket_code"]
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=TRUC).status_code == 409  # lặp lại
+    iid2, report2 = _merged_incident(client, "0900000323", "0900000324")
+    resp = client.post(
+        f"/api/incidents/{iid2}/split", json={"report_id": report2, "reason": "khác hộ"}, headers=CHI_HUY
+    )
+    assert resp.status_code == 200

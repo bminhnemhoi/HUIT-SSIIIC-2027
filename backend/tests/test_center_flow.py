@@ -973,3 +973,91 @@ def test_flag_listed_in_queue_and_detail(center):
     assert flag["reasons"]
     detail = incident_view(center.incident(b.incident_id), detail=True)
     assert detail["possible_duplicates"][0]["incident_id"] == a.incident_id
+
+
+# --- F09 T019 (AC-F09-03, AC-F09-15, AC-F09-16, AC-F09-17): tách một tin khỏi sự vụ.
+def _merged_pair(center, phone_a="0900000311", phone_b="0900000312"):
+    a = center.ingest(MSG_A, Channel.WEB, phone=phone_a)
+    b = center.ingest(MSG_B, Channel.ZALO, phone=phone_b)
+    assert b.incident_id == a.incident_id  # cùng hộ: đã gộp
+    inc = center.incident(a.incident_id)
+    return inc, inc.report_ids[0], inc.report_ids[1]
+
+
+def test_split_moves_report_keeps_merge_history(center, operator):
+    origin, first, second = _merged_pair(center)
+    merges = [e.seq for e in center.ledger if e.action == "MERGE"]
+    n = len(center.ledger)
+
+    out = center.split_report(origin.incident_id, second, "Gọi lại: đây là nhà bên cạnh, khác hộ", operator)
+
+    new = center.incident(out["new"]["incident_id"])
+    assert origin.report_ids == [first]
+    assert new.report_ids == [second]
+    assert new.split_from == origin.incident_id
+    assert new.ticket_code != origin.ticket_code
+    assert out["new"]["ticket_code"] == new.ticket_code
+    assert out["origin"] == {
+        "incident_id": origin.incident_id,
+        "ticket_code": origin.ticket_code,
+        "report_count": 1,
+        "priority": origin.triage.category.value,
+    }
+    assert out["warnings"] == []
+    assert center.store.msg_to_incident[second] == new.incident_id
+    assert [e.seq for e in center.ledger if e.action == "MERGE"] == merges  # lịch sử gộp giữ nguyên
+    [split] = [e for e in list(center.ledger)[n:] if e.action == "SPLIT"]
+    assert split.incident_id == origin.incident_id
+    assert split.actor_id == operator.actor_id
+    assert split.payload["report_id"] == second
+    assert split.payload["new_incident_id"] == new.incident_id
+    assert split.payload["new_ticket_code"] == new.ticket_code
+    assert split.payload["role"] == "truc_xa"
+    assert split.payload["origin_kept_location"] is False
+
+
+def test_split_keeps_p1_on_origin_and_sends_new_ticket(center, operator):
+    origin, first, _ = _merged_pair(center)
+    assert origin.triage.category == Priority.P1
+    out = center.split_report(origin.incident_id, first, "Gọi lại: tin này là của hộ khác", operator)
+    assert origin.triage.category == Priority.P1  # chỉ người đổi mức có lý do mới hạ được
+    new = center.incident(out["new"]["incident_id"])
+    assert new.triage is not None  # sự vụ mới được xếp mức riêng
+    assert new.state in {S.TRIAGED, S.REVIEW, S.NEED_INFO}
+    acks = [
+        m for m in center.store.outbox if m.template_id == "TIEP_NHAN" and m.ticket_code == new.ticket_code
+    ]
+    assert len(acks) == 1  # người báo tin bị tách nhận mã phiếu mới
+    assert acks[0].contact_ref == new.requests[0].contact_ref
+
+
+def test_split_prevents_remerge_and_reflag(center, operator):
+    origin, _, second = _merged_pair(center)
+    out = center.split_report(origin.incident_id, second, "Gọi lại: khác hộ", operator)
+    new_id = out["new"]["incident_id"]
+    again = center.ingest(MSG_B, Channel.ZALO, phone="0900000312")  # chỉ giống tin đã tách
+    assert again.incident_id == new_id
+    pair = {origin.incident_id, new_id}
+    assert not any(
+        e.action == "DEDUP_FLAG" and {e.incident_id, e.payload["other_incident_id"]} == pair
+        for e in center.ledger
+    )
+    assert all(c.incident_id != new_id for c in center.incident(origin.incident_id).possible_duplicates)
+
+
+def test_split_rejects_invalid_requests(center, operator):
+    origin, _, second = _merged_pair(center)
+    single = center.ingest("Cứu với nhà ông Tư thôn Phú Thứ xã Hòa Thịnh nước vào nhà", Channel.WEB)
+    n = len(center.ledger)
+    with pytest.raises(ValueError, match="lý do"):
+        center.split_report(origin.incident_id, second, "  ", operator)
+    with pytest.raises(ValueError, match="một tin"):
+        center.split_report(
+            single.incident_id, center.incident(single.incident_id).report_ids[0], "khác hộ", operator
+        )
+    with pytest.raises(ValueError, match="không thuộc"):
+        center.split_report(origin.incident_id, "msg-khong-co", "khác hộ", operator)
+    assert len(center.ledger) == n  # bị từ chối thì không đổi gì
+    center.split_report(origin.incident_id, second, "khác hộ", operator)
+    with pytest.raises(ValueError, match="không thuộc"):  # tách lặp lại cùng một tin
+        center.split_report(origin.incident_id, second, "khác hộ", operator)
