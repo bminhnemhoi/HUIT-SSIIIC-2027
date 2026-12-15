@@ -88,7 +88,12 @@ class LlmError(RuntimeError):
 
 class LlmClient(Protocol):
     provider: str
-    cloud: bool  # True: văn bản rời khỏi máy này → OFFLINE không gọi, chế độ khác phải qua POL-003
+
+    @property
+    def cloud(
+        self,
+    ) -> bool:  # True: văn bản rời khỏi máy này → OFFLINE không gọi, chế độ khác phải qua POL-003
+        ...
 
     def model_for(self, large: bool) -> str: ...
 
@@ -120,7 +125,64 @@ def _this_machine(url: str) -> bool:
     return ip.is_loopback or ip.is_unspecified  # IP mạng riêng vẫn là máy khác: văn bản rời máy
 
 
-class OllamaClient:
+def _served_remotely(url: str, model: str, timeout_s: float) -> bool | None:
+    """Hỏi ``/api/show`` của Ollama trên máy này xem mô hình có chạy ở máy chủ khác không (rà #91, POL-003).
+
+    Mô hình đám mây của Ollama, kể cả bí danh tạo bằng ``ollama cp`` (tên trông như mô hình cục bộ), có ``remote_host``
+    hoặc ``remote_model`` trong câu trả lời. Trả về:
+
+    - ``True``: chạy ở nơi khác, hoặc câu trả lời không rõ (lỗi máy chủ, sai dạng, quá giờ): đóng khi lỗi;
+    - ``False``: Ollama xác nhận chạy ở đây, hoặc chưa tải mô hình (404: lời gọi trích xuất cũng hỏng, không gì rời máy);
+    - ``None``: không kết nối được tới Ollama. Không gì rời máy; lần sau hỏi lại vì Ollama có thể vừa bật.
+    """
+    try:
+        resp = httpx.post(f"{url}/api/show", json={"model": model}, timeout=min(timeout_s, 5.0))
+    except httpx.ConnectError:
+        return None
+    except httpx.HTTPError:
+        return True
+    if getattr(resp, "status_code", None) == 404:
+        return False
+    try:
+        resp.raise_for_status()
+        info = resp.json()
+    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
+        return True
+    if not isinstance(info, dict):
+        return True
+    return bool(info.get("remote_host") or info.get("remote_model"))
+
+
+class OllamaLocality:
+    """Thuộc tính ``cloud`` của một máy khách Ollama: văn bản có rời máy này không.
+
+    Tên mô hình mang nhãn ``cloud`` hoặc URL trỏ sang máy khác thì biết ngay. Còn lại, hỏi Ollama một lần
+    (``_served_remotely``) và nhớ kết quả. Gán ``cloud`` (kiểm thử, cấu hình) thì không hỏi nữa."""
+
+    _url: str
+    _timeout: float
+    _cloud: bool | None
+
+    def _init_locality(self, url: str, model: str, timeout_s: float) -> None:
+        self._locality_model = model
+        self._cloud = True if (_cloud_model(model) or not _this_machine(url)) else None
+
+    @property
+    def cloud(self) -> bool:
+        if self._cloud is not None:
+            return self._cloud
+        remote = _served_remotely(self._url, self._locality_model, self._timeout)
+        if remote is None:
+            return False
+        self._cloud = remote
+        return remote
+
+    @cloud.setter
+    def cloud(self, value: bool) -> None:
+        self._cloud = value
+
+
+class OllamaClient(OllamaLocality):
     """Gọi ``/api/chat`` với ``format`` = JSON Schema (structured outputs của Ollama)."""
 
     provider = "ollama"
@@ -129,7 +191,7 @@ class OllamaClient:
         self._url = url.rstrip("/")
         self._model = model
         self._timeout = timeout_s
-        self.cloud = _cloud_model(model) or not _this_machine(self._url)
+        self._init_locality(self._url, model, timeout_s)
 
     def model_for(self, large: bool) -> str:
         return self._model  # máy demo chỉ có một mô hình cục bộ

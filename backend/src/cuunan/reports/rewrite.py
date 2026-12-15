@@ -25,7 +25,7 @@ from pydantic import SecretStr
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.models import MODEL_TEXT_LABEL, SitRepNumbers, model_text_numbers
-from cuunan.extraction.llm import LlmError, _chat_completions_url, _cloud_model, _this_machine
+from cuunan.extraction.llm import LlmError, OllamaLocality, _chat_completions_url
 
 log = logging.getLogger(__name__)
 
@@ -47,7 +47,9 @@ class TextWriter(Protocol):
 
     provider: str
     model: str
-    cloud: bool
+
+    @property
+    def cloud(self) -> bool: ...
 
     def write(self, system: str, user: str) -> str: ...
 
@@ -123,14 +125,14 @@ def model_label(model: str) -> str:
     return f"{MODEL_TEXT_LABEL} ({model}); mọi số đã đối chiếu với bảng số."
 
 
-class OllamaWriter:
+class OllamaWriter(OllamaLocality):
     provider = "ollama"
 
     def __init__(self, url: str, model: str, timeout_s: float = 60.0) -> None:
         self._url = url.rstrip("/")
         self.model = model
         self._timeout = timeout_s
-        self.cloud = _cloud_model(model) or not _this_machine(self._url)
+        self._init_locality(self._url, model, timeout_s)
 
     def write(self, system: str, user: str) -> str:
         body = {
