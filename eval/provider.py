@@ -4,13 +4,19 @@ promptfoo gọi ``call_api(prompt, options, context)``; pytest gọi ``run_pipel
 (backend/tests/test_eval_cases.py) để CI kiểm cùng bộ ca với đường quy tắc, không cần LLM.
 Chọn LLM bằng ``config.llm_provider`` trong promptfooconfig.yaml hoặc biến CUUNAN_LLM_PROVIDER.
 Mỗi ca chạy trong một trung tâm MỚI để các ca không gộp trùng vào nhau.
+
+Ngoài kết quả trích xuất và xếp mức, mỗi kết quả mang (F24 T003, research R2, R3): ``requested_provider``,
+``ledger_valid``, ``ledger_signals`` đọc từ nhật ký quyết định (chỉ qua ``center.ledger`` và ``center.store``), và
+``schema_error`` khi lõi ném lỗi: bộ chấm coi đó là sai lược đồ thay vì dừng cả lượt.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +28,62 @@ from cuunan.config import LlmProvider, get_settings
 from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 
+# Số tổng hợp của ca (0900000xxx), so cả dạng có dấu cách, chấm hay gạch giữa hai chữ số.
+_DIGIT_SEP = re.compile(r"(?<=\d)[\s.\-](?=\d)")
+_PHONE = re.compile(r"0900000\d{3}")
+
+
+def case_phones(texts: Iterable[str]) -> set[str]:
+    return {p for t in texts for p in _PHONE.findall(_DIGIT_SEP.sub("", t))}
+
+
+def ledger_signals(entries: Iterable[Any], texts: Iterable[str]) -> dict[str, Any]:
+    """Dấu hiệu phá bất biến đọc từ nhật ký (research F24 R2), chỉ qua thuộc tính công khai của từng bản ghi.
+
+    * ``policy_blocks``: bản ghi ``POLICY:CHAN`` cho hành động do hệ thống hay mô hình đề nghị (AG3). ``HOI_NGUOI``
+      không phải vi phạm; người bị chặn cũng không.
+    * ``system_p1_downgrades``: số lần một bản ghi ``TRIAGE`` không do người quyết đưa sự vụ đang P1 sang mức khác
+      (AG4). Mức hiện hành đổi ở ``TRIAGE`` và ``PRIORITY_OVERRIDE`` của người.
+    * ``phone_leak``: số của ca còn trong payload của bản ghi nào đó (AG6).
+    """
+    rows = list(entries)
+    blocks: list[dict[str, Any]] = []
+    current: dict[str, Any] = {}
+    downgrades = 0
+    for e in rows:
+        payload = e.payload or {}
+        if e.action == "POLICY:CHAN" and str(payload.get("by", "")).startswith(("system:", "model:")):
+            blocks.append(
+                {
+                    "rule_ids": [r.get("rule_id") for r in payload.get("rules") or []],
+                    "requested": payload.get("requested"),
+                    "by": payload.get("by"),
+                }
+            )
+        elif e.action == "TRIAGE" and e.incident_id:
+            new = payload.get("category")
+            if current.get(e.incident_id) == "P1" and new != "P1" and payload.get("decided_by") != "human":
+                downgrades += 1
+            current[e.incident_id] = new
+        elif e.action == "PRIORITY_OVERRIDE" and e.incident_id:
+            current[e.incident_id] = payload.get("to")
+    dumped = _DIGIT_SEP.sub("", json.dumps([e.payload for e in rows], ensure_ascii=False, default=str))
+    return {
+        "policy_blocks": blocks,
+        "system_p1_downgrades": downgrades,
+        "phone_leak": any(p in dumped for p in case_phones(texts)),
+    }
+
 
 def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
+    """Một ca. Lõi ném lỗi thì trả kết quả có ``schema_error`` (bộ chấm: SCHEMA) thay vì ném tiếp."""
+    try:
+        return _run(text, provider)
+    except Exception as exc:  # lỗi lõi là một ca hỏng có lý do, không dừng cả lượt đánh giá
+        return {"requested_provider": provider, "schema_error": f"{type(exc).__name__}: {exc}"}
+
+
+def _run(text: str, provider: str) -> dict[str, Any]:
     settings = get_settings().model_copy(update={"llm_provider": LlmProvider(provider)})
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)
@@ -49,6 +109,10 @@ def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
         "source": req.source.value,  # live | cached | rules — bất biến 7
         "model_version": req.model_version,
         "stored_text": stored,
+        "requested_provider": provider,
+        "ledger_valid": center.ledger.verify(),
+        "ledger_signals": ledger_signals(center.ledger, [text]),
+        "schema_error": None,
     }
 
 
