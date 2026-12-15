@@ -16,6 +16,7 @@
   "jitter_km_max": 1.5,
   "jitter_seed": 20251120,
   "label_review_status": "CHUA_RA_SOAT",
+  "dataset_role": "phat_trien",
   "communes": [
     {
       "admin_old": "xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",
