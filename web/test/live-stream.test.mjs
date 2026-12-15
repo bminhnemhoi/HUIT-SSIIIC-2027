@@ -81,9 +81,30 @@ beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_0
 afterEach(() => mock.timers.reset());
 
 describe("lần nối đầu", () => {
-  test("đọc từ 0; cảnh báo cũ (tới last_seq của stream.hello) được ghi nhận nhưng không báo động lại", () => {
+  test("first connection opens without since and refreshes after hello", () => {
     const h = harness();
-    assert.equal(h.src.since, 0);
+    assert.equal(h.src.since, null);
+    h.src.open();
+    assert.deepEqual(h.invalidated, []);
+    h.src.emit("stream.hello", hello("b1", 4));
+    assert.deepEqual(h.invalidated, [ALL], "hello cho biết vị trí thì mới đọc lại mọi truy vấn");
+    h.stop();
+  });
+
+  test("reconnect after a drop keeps since", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 10));
+    h.src.emit("outbox", {}, 12);
+    h.src.fail();
+    mock.timers.tick(3000);
+    assert.equal(h.src.since, 12);
+    h.stop();
+  });
+
+  test("mở không có since; cảnh báo cũ (tới last_seq của stream.hello) được ghi nhận nhưng không báo động lại", () => {
+    const h = harness();
+    assert.equal(h.src.since, null);
     h.src.open();
     h.src.emit("stream.hello", hello("b1", 2));
     h.src.emit("alert", alert("a"), 2);
@@ -137,6 +158,8 @@ describe("lần nối đầu", () => {
     const h = harness();
     h.src.open();
     h.src.emit("stream.hello", hello("b1", 0));
+    // `hello` trên kết nối chưa có vị trí đã đọc lại mọi truy vấn; ở đây chỉ xét các sự kiện sau đó.
+    h.invalidated.length = 0;
     h.src.emit("incident.upserted", p1("a"), 1);
     h.src.emit("incident.upserted", p1("b"), 2);
     assert.equal(h.invalidated.length, 0);
@@ -175,7 +198,7 @@ describe("backend khởi động lại", () => {
     assert.deepEqual(h.invalidated, [ALL]);
     mock.timers.tick(0);
     assert.equal(h.sources.length, 3);
-    assert.equal(h.src.since, 0);
+    assert.equal(h.src.since, null);
 
     h.src.open();
     h.src.emit("stream.hello", hello("b2", 5));

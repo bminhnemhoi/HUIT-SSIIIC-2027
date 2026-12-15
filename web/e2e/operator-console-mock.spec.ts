@@ -89,3 +89,27 @@ test("thu tu ngay khi co su kien", async ({ page, request }) => {
   await expect(queue.getByRole("option").first()).toHaveAttribute("data-id", "inc-urgent", { timeout: 2_000 });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("ket noi dau khong phat lai lich su", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  // Ghi lại mọi yêu cầu tới luồng sự kiện để kiểm `since` có mặt hay không.
+  const streamUrls: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/events") streamUrls.push(req.url());
+  });
+
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByLabel("Trạng thái hệ thống")).toContainText("Luồng trực tiếp đang mở");
+
+  // Kết nối đầu không có `since`: máy chủ bắt đầu từ số cuối, không phát lại cả bộ đệm lịch sử.
+  expect(streamUrls.length).toBeGreaterThan(0);
+  expect(streamUrls[0]).not.toContain("since=");
+
+  // Khởi động lại máy chủ: web nối lại; yêu cầu định vị lại sau đó cũng không có `since`.
+  await mockRestart(request, [makeIncident("inc-restart-1", "MOCKR1", { urgency: 0.99 })]);
+  await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 10_000 });
+  await expect.poll(() => streamUrls.at(-1) ?? "").not.toContain("since=");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
