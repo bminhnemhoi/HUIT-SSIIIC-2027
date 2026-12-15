@@ -47,3 +47,9 @@ export const VN_MIN_ZOOM = 4.2;
 /** Ranh giới 34 tỉnh và hai quần đảo (COD-AB Việt Nam của OCHA, Cục Thống kê, CC BY-IGO 3.0). */
 export const VN_PROVINCES_URL = "/geo/vn-provinces.geojson";
 export const MAP_MAX_ZOOM = 17;
+/**
+ * Trần thu phóng riêng khi sa bàn 3D đang mở (khung 17 làm sa bàn trông nhỏ). Tiến và Hiếu đề xuất 18 đến 19, nhưng đây là
+ * cấu hình bản đồ của Minh nên chờ Minh xác nhận (#41): tới lúc đó giữ bằng trần thường để hành vi không đổi. Nâng lên chỉ
+ * cần sửa số này.
+ */
+export const SA_BAN_MAX_ZOOM = MAP_MAX_ZOOM;
