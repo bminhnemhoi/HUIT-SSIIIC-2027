@@ -465,8 +465,16 @@ export function IncidentMap(props: IncidentMapProps) {
         for (const layer of incidentLayers()) m.addLayer(layer);
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
+        // Sa bàn 3D mở thì các đối tượng 2D nằm dưới cảnh 3D: không hiện chú thích hay con trỏ "bấm được" cho thứ người
+        // trực không còn thấy.
+        const quiet = () => {
+          if (!sandboxOpenRef.current) return false;
+          popup.remove();
+          m.getCanvas().style.cursor = "";
+          return true;
+        };
         m.on("mousemove", CLICKABLE_LAYERS, (e) => {
-          if (live.current.pinMode) return;
+          if (live.current.pinMode || quiet()) return;
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
           if (!f) return;
@@ -495,7 +503,7 @@ export function IncidentMap(props: IncidentMapProps) {
           popup.remove();
         });
         m.on("mousemove", "teams", (e) => {
-          if (live.current.pinMode) return;
+          if (live.current.pinMode || quiet()) return;
           const f = e.features?.[0];
           if (!f) return;
           const p = f.properties as { name: string; busy: boolean };
@@ -506,7 +514,7 @@ export function IncidentMap(props: IncidentMapProps) {
         });
         m.on("mouseleave", "teams", () => popup.remove());
         m.on("mousemove", "flood-fill", (e) => {
-          if (live.current.pinMode || m.queryRenderedFeatures(e.point, { layers: [...CLICKABLE_LAYERS, "teams"] }).length) {
+          if (live.current.pinMode || quiet() || m.queryRenderedFeatures(e.point, { layers: [...CLICKABLE_LAYERS, "teams"] }).length) {
             return;
           }
           const f = e.features?.[0];
