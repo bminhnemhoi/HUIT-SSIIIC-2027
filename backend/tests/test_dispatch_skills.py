@@ -147,6 +147,46 @@ def test_preference_never_leaves_an_incident_without_a_team():
     assert plan.unassigned == []
 
 
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_preference_never_costs_another_p1_its_team(monkeypatch, fallback):
+    """Ca của Tiến ở #103 (AC-F14-14): X có sơ cấp cứu và xử lý sạt lở, Y không có kỹ năng nào, mỗi đội chở 3. Ca y tế
+    chỉ ưu tiên sơ cấp cứu, ca sạt lở bắt buộc X. Ưu tiên không được làm ca sạt lở mất đội trong khi Y ngồi không."""
+    if fallback:
+        monkeypatch.setattr(
+            solver, "_solve_vroom", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("giả lập"))
+        )
+    x = TEAM.model_copy(
+        update={
+            "team_id": "x",
+            "mode": TeamMode.DUONG_BO,
+            "capacity": 3,
+            "skills": ["so_cap_cuu", "xu_ly_sat_lo"],
+        }
+    )
+    y = TEAM.model_copy(update={"team_id": "y", "mode": TeamMode.DUONG_BO, "capacity": 3, "skills": []})
+    medical = _case("P1", 12.951, 109.271, [H.CAP_CUU_Y_TE])
+    slide = _case("P1", 12.952, 109.272, [H.SAT_LO])
+    plan = plan_dispatch([medical, slide], [x, y], T0, skills=SKILLS)
+    assert plan.unassigned == []
+    assert _team(plan, slide) == "x"
+    assert _team(plan, medical) == "y"
+
+
+def test_preference_still_wins_when_it_costs_nothing():
+    """Đối chứng: đủ đội cho cả hai thì ca y tế vẫn nhận đội có sơ cấp cứu."""
+    x = TEAM.model_copy(
+        update={"team_id": "x", "mode": TeamMode.DUONG_BO, "capacity": 3, "skills": ["so_cap_cuu"]}
+    )
+    y = TEAM.model_copy(update={"team_id": "y", "mode": TeamMode.DUONG_BO, "capacity": 3, "skills": []})
+    z = LANDSLIDE.model_copy(update={"capacity": 3})
+    medical = _case("P1", 12.951, 109.271, [H.CAP_CUU_Y_TE])
+    slide = _case("P1", 12.952, 109.272, [H.SAT_LO])
+    plan = plan_dispatch([medical, slide], [x, y, z], T0, skills=SKILLS)
+    assert plan.unassigned == []
+    assert _team(plan, medical) == "x"
+    assert _team(plan, slide) == "sat-lo"
+
+
 def test_without_an_approved_table_the_solver_is_unchanged():
     slide = _case("P1", 12.951, 109.271, [H.SAT_LO])
     plan = plan_dispatch([slide], [BOAT], T0)  # GĐ0: không xét kỹ năng
