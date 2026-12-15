@@ -59,6 +59,9 @@ class Settings(BaseSettings):
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
+    # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
+    # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
+    callback_answers_required: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"

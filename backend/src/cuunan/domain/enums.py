@@ -94,6 +94,9 @@ class EvidenceType(StrEnum):
     ANH = "anh"
     DOI_HIEN_TRUONG = "doi_hien_truong"  # đội cứu hộ báo về
     MAU_THUAN = "mau_thuan"  # tin mới mâu thuẫn (ví dụ "đã được cứu")
+    NGUOI_TAI_CHO = (
+        "nguoi_tai_cho"  # F10 GĐ1: tổ trưởng, trưởng thôn xác nhận; nguồn trực tiếp, không phải gọi lại
+    )
 
 
 class CallbackResult(StrEnum):

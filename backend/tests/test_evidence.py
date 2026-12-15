@@ -267,7 +267,7 @@ def test_on_site_confirmation_counts_direct_not_confirmed(center, operator):
     assert inc.state == state  # không chuyển trạng thái, không vào CONFIRMED
     assert not inc.has_successful_callback
     assert inc.credibility >= c_before
-    assert view["verification"] == "chua_xac_minh"
+    assert any(e["type"] == "nguoi_tai_cho" for e in view["evidence"])  # nhãn xác minh trên view: PR #65
     entry = [e for e in center.ledger if e.action == "ON_SITE"][-1]
     assert entry.payload["who_role"] == "to_truong"
     assert "0900000188" not in entry.model_dump_json()

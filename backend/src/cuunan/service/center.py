@@ -14,7 +14,7 @@ import json
 import logging
 import secrets
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -93,12 +93,14 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
+from cuunan.fusion.evidence import VerificationStatus, count_sources, on_site_evidence, verification_status
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
+from cuunan.ledger.redact import redact_free_text
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
@@ -1135,19 +1137,33 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ gọi lại & ghim vị trí
     def record_callback(
-        self, incident_id: str, result: CallbackResult, note: str, actor: Actor
+        self,
+        incident_id: str,
+        result: CallbackResult,
+        note: str,
+        actor: Actor,
+        answers: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """Ghi một lần gọi lại. ``answers``: bốn câu cố định (F10 GĐ1: ``who``, ``where``, ``people``, ``danger``, đã
+        kiểm ở lược đồ API); chữ tự do trong đó được che bằng hàm của F02 trước khi vào sổ bằng chứng và nhật ký."""
         with self.store.lock:
             inc = self.incident(incident_id)
             self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
-            inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
+            masked = _mask_answers(answers)
+            inc.evidence = [
+                *inc.evidence,
+                callback_evidence(result, actor.actor_id, note, now, _answers_vi(masked)),
+            ]
+            payload: dict[str, Any] = {"result": result.value, "note": note}
+            if masked is not None:
+                payload["answers"] = masked
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
                 action="CALLBACK",
                 incident_id=incident_id,
-                payload={"result": result.value, "note": note},
+                payload=payload,
                 at=now,
             )
             if result == CallbackResult.XAC_NHAN:
@@ -1190,6 +1206,66 @@ class CommandCenter:
             else:
                 self._retriage(inc)
             return incident_view(inc, detail=True)
+
+    def record_on_site(self, incident_id: str, who_role: str, note: str, actor: Actor) -> dict[str, Any]:
+        """Xác nhận của người tại chỗ (F10 GĐ1, ``nguoi_tai_cho``): cộng một nguồn trực tiếp rồi xếp lại.
+
+        Không phải gọi lại: không đổi nhãn xác minh, không chuyển trạng thái, không mở đường tới CONFIRMED (I2).
+        """
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            self._require_role("incident.review", actor, incident_id, "ghi xác nhận tại chỗ")
+            now = self.now()
+            inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
+            inc.independent_sources = count_sources(inc)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="ON_SITE",
+                incident_id=incident_id,
+                payload={"who_role": who_role, "note": note},  # F02 che ghi chú
+                at=now,
+            )
+            if inc.state == S.RESOLVED:
+                inc.credibility, _ = credibility(inc)
+                self._emit(inc)
+            else:
+                self._retriage(inc)
+            return incident_view(inc, detail=True)
+
+    def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
+        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
+
+        Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags`` (cờ số từng báo sai, F10 T043) chưa có: luôn rỗng.
+        """
+        with self.store.lock:
+            self._require_role("callback_queue.view", actor, None)
+            now = self.now()
+            rows = []
+            for inc in self.store.incidents.values():
+                if (
+                    inc.state in (S.RESOLVED, S.REJECTED)
+                    or verification_status(inc) != VerificationStatus.CHUA_XAC_MINH
+                ):
+                    continue
+                waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
+                rows.append(
+                    (
+                        sort_key(inc)[0],
+                        inc.credibility,
+                        -waiting,
+                        inc.incident_id,
+                        {
+                            "incident_id": inc.incident_id,
+                            "priority": inc.triage.category.value if inc.triage else None,
+                            "credibility": inc.credibility,
+                            "waiting_minutes": waiting,
+                            "verification": VerificationStatus.CHUA_XAC_MINH.value,
+                            "flags": [],
+                        },
+                    )
+                )
+            return [row[-1] for row in sorted(rows, key=lambda r: r[:4])]
 
     def set_location(
         self, incident_id: str, lat: float, lon: float, actor: Actor, note: str = ""
@@ -2656,3 +2732,19 @@ __all__ = [
     "ReviewDecision",
     "make_llm_client",
 ]
+
+
+def _mask_answers(answers: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Bốn câu trả lời với chữ tự do đã che số, tên, tọa độ (F02), cho sổ bằng chứng và nhật ký."""
+    if answers is None:
+        return None
+    return {k: redact_free_text(v) if isinstance(v, str) else v for k, v in answers.items()}
+
+
+def _answers_vi(answers: Mapping[str, Any] | None) -> str:
+    if not answers:
+        return ""
+    return (
+        f"Ai: {answers['who']}; Ở đâu: {answers['where']}; {answers['people']} người; "
+        f"Nguy hiểm: {answers['danger']}"
+    )

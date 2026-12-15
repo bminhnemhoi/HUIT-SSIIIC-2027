@@ -72,8 +72,26 @@ class PriorityIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class CallbackAnswers(BaseModel):
+    """Bốn câu cố định của lần gọi lại (F10 GĐ1, data-model mục 7): ai, ở đâu, bao nhiêu người, nguy hiểm gì."""
+
+    who: str = Field(min_length=1, max_length=200)
+    where: str = Field(min_length=1, max_length=200)
+    people: int = Field(ge=1, le=500)
+    danger: str = Field(min_length=1, max_length=200)
+
+
 class CallbackIn(BaseModel):
     result: CallbackResult
+    note: str = Field(default="", max_length=500)
+    # Bắt buộc với xác nhận, sai thông tin khi ``callback_answers_required`` bật (main.py trả 422 kèm loc answers)
+    answers: CallbackAnswers | None = None
+
+
+class OnSiteIn(BaseModel):
+    """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái."""
+
+    who_role: Literal["to_truong", "truong_thon"]
     note: str = Field(default="", max_length=500)
 
 

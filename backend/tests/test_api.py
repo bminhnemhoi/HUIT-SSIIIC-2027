@@ -566,7 +566,7 @@ def test_callback_queue_order(client):
     queue = client.get("/api/callback-queue", headers=TRUC).json()
     assert {q["incident_id"] for q in queue} == set(ids)
     keys = [(q["priority"], q["credibility"], -q["waiting_minutes"]) for q in queue]
-    rank = {"P1": 0, "P2": 1, "P3": 2, "P4": 3, None: 9}
+    rank = {"P1": 0, "CHO_NGUOI_DUYET": 1, "P2": 2, "P3": 3, None: 4}  # như sort_key của F11
     assert [(rank[p], c, w) for p, c, w in keys] == sorted((rank[p], c, w) for p, c, w in keys)
     for q in queue:
         assert q["verification"] == "chua_xac_minh"

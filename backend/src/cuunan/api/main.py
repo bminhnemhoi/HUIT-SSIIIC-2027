@@ -26,6 +26,7 @@ from cuunan.api.schemas import (
     LocationIn,
     MessageIn,
     MessageOut,
+    OnSiteIn,
     PendingDecisionIn,
     PriorityIn,
     ReasonIn,
@@ -38,6 +39,7 @@ from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
+from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.geo.closures import ClosureRejectedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -245,6 +247,7 @@ def meta() -> dict[str, Any]:
         "roles": [r.value for r in enums.Role],
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
+        "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai
         "criteria_vi": CRITERIA_VI,
         "templates": APPROVED_TEMPLATES,
     }
@@ -308,7 +311,33 @@ def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: A
 
 @app.post("/api/incidents/{incident_id}/callback")
 def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
-    return center.record_callback(incident_id, body.result, body.note, actor)
+    needs_answers = body.result in (enums.CallbackResult.XAC_NHAN, enums.CallbackResult.SAI_THONG_TIN)
+    if needs_answers and body.answers is None and center.settings.callback_answers_required:
+        raise HTTPException(
+            422,
+            [
+                {
+                    "loc": ["body", "answers"],
+                    "msg": "cần đủ bốn câu trả lời (ai, ở đâu, bao nhiêu người, nguy hiểm gì) khi xác nhận hoặc "
+                    "báo sai thông tin",
+                    "type": "missing",
+                }
+            ],
+        )
+    answers = body.answers.model_dump() if body.answers else None
+    return center.record_callback(incident_id, body.result, body.note, actor, answers)
+
+
+@app.post("/api/incidents/{incident_id}/on-site")
+def on_site(incident_id: str, body: OnSiteIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp; không đổi nhãn xác minh, không chuyển trạng thái."""
+    return center.record_on_site(incident_id, body.who_role, body.note, actor)
+
+
+@app.get("/api/callback-queue")
+def callback_queue(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
+    """Danh sách cần gọi lại (F10 GĐ1) cho bàn trực và chỉ huy; không đổi ``/api/incidents``."""
+    return center.callback_queue(actor)
 
 
 @app.post("/api/incidents/{incident_id}/location")
