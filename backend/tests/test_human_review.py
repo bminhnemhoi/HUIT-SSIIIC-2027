@@ -139,3 +139,60 @@ def test_floor_hold_then_human_downgrade(center, operator):
     before = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "TRIAGE" and e.seq < o.seq]
     assert before
     assert {e.payload["category"] for e in before} == {"P1"}
+
+
+# ------------------------------------------------------------------ F13 US8 (T044): tách, gộp tay của F09
+def test_split_creates_new_ticket_and_blocks_auto_remerge(center, operator):
+    """AC-F13-26: người trực thấy một sự vụ gộp nhầm hai hộ; tách ra mã phiếu mới, hệ thống không ghép lại cặp này."""
+    from tests.test_center_flow import MSG_A, MSG_B
+
+    a = center.ingest(MSG_A, Channel.WEB, phone="0900000341")
+    b = center.ingest(MSG_B, Channel.ZALO, phone="0900000342")
+    assert a.incident_id == b.incident_id
+    origin = center.incident(a.incident_id)
+    old_ticket = origin.ticket_code
+    n = len(center.ledger)
+
+    out = center.split_report(origin.incident_id, b.msg_id, "Hai hộ khác nhau, đã gọi lại xác nhận", operator)
+
+    new = center.incident(out["new"]["incident_id"])
+    assert new.ticket_code
+    assert new.ticket_code != old_ticket
+    assert new.report_ids == [b.msg_id]
+    assert origin.ticket_code == old_ticket
+    assert new.triage is not None  # cả hai được xếp lại
+    assert origin.triage is not None
+    [row] = [e for e in list(center.ledger)[n:] if e.action == "SPLIT"]
+    assert (row.payload["report_id"], row.actor_id) == (b.msg_id, operator.actor_id)
+    center.ingest(
+        MSG_B, Channel.ZALO, phone="0900000343"
+    )  # tin nhắc lại: vào một sự vụ, không ghép lại cặp đã tách
+    center.tick()
+    assert new.state not in (S.REJECTED, S.RESOLVED)
+    assert new.report_ids[0] == b.msg_id
+    assert b.msg_id not in origin.report_ids
+    assert all(c.incident_id != new.incident_id for c in origin.possible_duplicates)
+    assert all(c.incident_id != origin.incident_id for c in new.possible_duplicates)
+
+
+def test_merge_keeps_higher_priority_and_old_ticket(center, operator):
+    """AC-F13-27: gộp hai sự vụ cùng hộ; mức không thấp hơn; nguồn rời hàng đợi, mang "đã gộp vào"; mã cũ tra ra đích."""
+    from tests.test_center_flow import FLAG_A, FLAG_B
+
+    rank = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
+    src = center.incident(center.ingest(FLAG_A, Channel.ZALO, phone="0900000344").incident_id)
+    dst = center.incident(center.ingest(FLAG_B, Channel.ZALO, phone="0900000344").incident_id)
+    higher = min(src.triage.category, dst.triage.category, key=rank.__getitem__)
+    reports = [*dst.report_ids, *src.report_ids]
+    n = len(center.ledger)
+
+    center.merge_incidents(dst.incident_id, src.incident_id, "Cùng một hộ, đã gọi lại", operator)
+
+    assert sorted(dst.report_ids) == sorted(reports)
+    assert rank[dst.triage.category] <= rank[higher]
+    assert src.merged_into == dst.incident_id
+    [row] = [v for v in center.queue() if v["incident_id"] == src.incident_id]
+    assert row["state"] == "REJECTED"  # đã đóng: rời hàng đợi việc cần làm
+    assert row["merged_into"] == dst.incident_id  # ghi chú "đã gộp vào" ở danh sách và chi tiết
+    assert center.ticket_status(src.ticket_code)["merged_into"] == dst.ticket_code
+    assert [e.action for e in list(center.ledger)[n:]].count("MANUAL_MERGE") == 1
