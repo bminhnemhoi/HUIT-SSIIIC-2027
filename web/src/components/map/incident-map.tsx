@@ -543,6 +543,12 @@ export function IncidentMap(props: IncidentMapProps) {
             case "open_cluster":
               if (f) void openCluster(f);
               return;
+            case "open_sandbox_at_cluster":
+              if (f) {
+                setSpot(null);
+                openSandboxRef.current((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+              }
+              return;
             case "select": {
               live.current.onSelect(action.id);
               if (!action.openSandbox) return;

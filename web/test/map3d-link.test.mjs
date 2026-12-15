@@ -54,8 +54,16 @@ describe("mapClickAction", () => {
   test("3D: nhấn chỗ trống mở sa bàn tại điểm nhấn", () => {
     assert.deepEqual(mapClickAction({ pinMode: false, mode3d: true, hit: null }), { kind: "open_sandbox_here" });
   });
-  test("nhấn dấu nhóm luôn mở nhóm (phóng to hoặc danh sách), ở cả 2D lẫn 3D", () => {
-    for (const mode3d of [false, true]) assert.deepEqual(mapClickAction({ pinMode: false, mode3d, hit: cluster }), { kind: "open_cluster" });
+  test("2D: nhấn dấu nhóm mở nhóm (phóng to hoặc danh sách), như trước khi có sa bàn", () => {
+    assert.deepEqual(mapClickAction({ pinMode: false, mode3d: false, hit: cluster }), { kind: "open_cluster" });
+  });
+  // Dữ liệu S1 dồn tụ: gần như mọi sự vụ nằm trong một dấu nhóm (3 đến 9 sự vụ), kể cả ở mức phóng 16,5 sát trần 17.
+  // Nếu nhấn nhóm ở 3D chỉ mở danh sách thì chế độ 3D hầu như không bao giờ mở được sa bàn trên dữ liệu thật.
+  test("3D: nhấn dấu nhóm mở sa bàn tại tâm nhóm", () => {
+    assert.deepEqual(mapClickAction({ pinMode: false, mode3d: true, hit: cluster }), { kind: "open_sandbox_at_cluster" });
+  });
+  test("đang ghim vị trí thì nhấn nhóm cũng chỉ là chọn điểm ghim", () => {
+    for (const mode3d of [false, true]) assert.deepEqual(mapClickAction({ pinMode: true, mode3d, hit: cluster }), { kind: "pick" });
   });
 });
 

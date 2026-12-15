@@ -29,16 +29,19 @@ export type MapClickAction =
   | { kind: "pick" }
   | { kind: "close_spot" }
   | { kind: "open_cluster" }
+  | { kind: "open_sandbox_at_cluster" }
   | { kind: "select"; id: string; openSandbox: boolean }
   | { kind: "open_sandbox_here" };
 
 /**
  * Cú nhấn bản đồ làm gì. Thứ tự ưu tiên: đang ghim vị trí, rồi dấu nhóm, rồi sự vụ, rồi chỗ trống.
- * Ở 3D, nhấn sự vụ vừa chọn vừa mở sa bàn tại đó, nhấn chỗ trống mở sa bàn tại điểm nhấn.
+ * Ở 3D, nhấn sự vụ vừa chọn vừa mở sa bàn tại đó, nhấn chỗ trống mở sa bàn tại điểm nhấn, nhấn dấu nhóm mở sa bàn tại
+ * tâm nhóm. Trường hợp cuối là chính yếu với dữ liệu thật: sự vụ dồn tụ nên gần như mọi lần nhấn trúng một nhóm. Muốn
+ * xem danh sách các sự vụ trong nhóm thì tắt chế độ 3D.
  */
 export function mapClickAction({ pinMode, mode3d, hit }: { pinMode: boolean; mode3d: boolean; hit: MapHit }): MapClickAction {
   if (pinMode) return { kind: "pick" };
-  if (hit?.kind === "cluster") return { kind: "open_cluster" };
+  if (hit?.kind === "cluster") return mode3d ? { kind: "open_sandbox_at_cluster" } : { kind: "open_cluster" };
   if (hit?.kind === "incident") return { kind: "select", id: hit.id, openSandbox: mode3d };
   return mode3d ? { kind: "open_sandbox_here" } : { kind: "close_spot" };
 }
