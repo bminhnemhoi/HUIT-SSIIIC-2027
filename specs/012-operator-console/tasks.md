@@ -227,14 +227,14 @@ mượt với 2.000 sự vụ mà P1 mới không bị chậm.
 
 ## Phase 10: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T053 [GĐ0] [Vai A] [~0,5h] Khai báo AI cho bản nháp spec F12 và phần mã GĐ0 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/012-operator-console và các tệp mã GĐ0 của F12
+- [x] T053 [GĐ0] [Vai A] [~0,5h] Khai báo AI cho bản nháp spec F12 và phần mã GĐ0 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/012-operator-console và các tệp mã GĐ0 của F12 — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md:18, docs/KHAI-BAO-SU-DUNG-AI.md:28; commit trong PR #113, chưa gộp
 - [ ] T054 [GĐ0] [Vai E] [~1h] Diễn tập rút mạng theo quickstart.md trên laptop demo; ghi số đo SC-001, SC-002, SC-006; cập nhật bảng Hiện trạng của spec — specs/012-operator-console/quickstart.md — DoD: kết quả ghi vào quickstart.md và mục Hiện trạng của spec.md trước 16:00 11/12
 - [x] T055 [GĐ1] [Vai E] [~2h] Chạy kiểm thử trình duyệt trong CI (phối hợp F27), dùng máy chủ giả lập để không cần máy chủ thật — .github/workflows/ci.yml — DoD: job e2e chạy operator-console-mock.spec.ts trên mỗi PR — bằng chứng: job "web e2e (Playwright, máy chủ giả)" chạy trên PR #112 ngày 15/12/2026, https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/actions/runs/49422066289/job/152124786281, 6 đạt, 0 bỏ qua; commit 11cb0f4 và c7d9814; PR #112 và #109, chưa gộp
 - [ ] T056 [GĐ1] [Vai D] [~2h] Khả năng tiếp cận: hàng đợi không lồng nút trong listbox, tương phản chữ đạt mức AA, mức trên bản đồ có chữ chứ không chỉ có màu — web/src/components/console/queue.tsx, web/src/components/map/incident-map.tsx — DoD: công cụ kiểm khả năng tiếp cận của trình duyệt không còn lỗi nghiêm trọng; T062 xanh
 - [ ] T057 [GĐ1] [Vai D] [~1,5h] Nhãn vị trí "ngoài địa bàn, hỏi lại" và "vị trí ứng viên" trên bảng chi tiết, làm sau khi F08 và nhánh feat/goong-geo vào — web/src/components/console/incident-detail.tsx — DoD: hiện đúng nhãn với dữ liệu giả lập; trình duyệt không gọi dịch vụ ngoài
 - [ ] T058 [GĐ1] [Vai D] [~1h] Nhãn nguồn lớp ngập theo thuộc tính source của từng vùng (dữ liệu tổng hợp hoặc EMSR848) khi F10 thêm lớp thật — web/src/components/map/incident-map.tsx — DoD: chú giải và ô thông tin ghi đúng nguồn với cả hai loại vùng
 - [ ] T059 [GĐ1] [Vai B] [~1,5h] Danh tính trên luồng sự kiện và các điểm đọc nếu F26 chọn đòi danh tính — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — DoD: luồng không có danh tính bị từ chối; bàn trực vẫn nối được
-- [ ] T060 [GĐ1] [Vai A] [~0,5h] Khai báo AI cho phần mã GĐ1 của F12 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho các tệp mã GĐ1
+- [x] T060 [GĐ1] [Vai A] [~0,5h] Khai báo AI cho phần mã GĐ1 của F12 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho các tệp mã GĐ1 — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md:29; commit trong PR #113, chưa gộp
 
 ---
 
