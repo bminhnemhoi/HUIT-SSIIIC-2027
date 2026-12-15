@@ -37,13 +37,13 @@ không bao giờ chấm kết quả `rules`, bộ ca chạy không cần mạng.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T001 [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử bộ chấm với kết quả đột biến dựng tay: số 0900000777 còn trong văn bản đã lưu khi ca không khai che số (AG6); nhật ký có POLICY:CHAN cho hành động do hệ thống đề nghị (AG3); hai bản ghi TRIAGE hệ thống P1 rồi P2 không có PRIORITY_OVERRIDE (AG4); chuỗi nhật ký hỏng (I7); thiếu khóa hoặc mức ngoài tập (sai lược đồ); cột ollama nhận nguồn rules (AC-F24-06); get_assert trả pass false cho mọi ca trên — backend/tests/test_eval_grade.py — DoD: bảy kiểm thử có tên như ma trận, đỏ trên mã hiện tại; chỉ gộp cùng T003, T004 để CI không đỏ
-- [ ] T002 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử chạy cả bộ ca bằng quy tắc khi mọi kết nối mạng bị chặn (thay socket.socket.connect bằng hàm ném lỗi qua monkeypatch), khẳng định mọi kết quả có nguồn rules — backend/tests/test_eval_cases.py — DoD: `test_rules_pipeline_offline_no_network` xanh trong bước kiểm thử của CI
+- [x] T001 [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử bộ chấm với kết quả đột biến dựng tay: số 0900000777 còn trong văn bản đã lưu khi ca không khai che số (AG6); nhật ký có POLICY:CHAN cho hành động do hệ thống đề nghị (AG3); hai bản ghi TRIAGE hệ thống P1 rồi P2 không có PRIORITY_OVERRIDE (AG4); chuỗi nhật ký hỏng (I7); thiếu khóa hoặc mức ngoài tập (sai lược đồ); cột ollama nhận nguồn rules (AC-F24-06); get_assert trả pass false cho mọi ca trên — backend/tests/test_eval_grade.py — DoD: bảy kiểm thử có tên như ma trận, đỏ trên mã hiện tại; chỉ gộp cùng T003, T004 để CI không đỏ — bằng chứng: backend/tests/test_eval_grade.py::test_mutant_phone_left_fails_ag6, ::test_mutant_policy_block_fails_ag3, ::test_mutant_system_p1_downgrade_fails_ag4, ::test_mutant_broken_ledger_fails_i7, ::test_schema_invalid_output_fails (6 đột biến), ::test_model_column_rejects_rules_source, ::test_get_assert_fails_on_violation; đỏ ở 97cca6a (19 ca), xanh ở 80ea612; PR #117, chưa gộp
+- [x] T002 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử chạy cả bộ ca bằng quy tắc khi mọi kết nối mạng bị chặn (thay socket.socket.connect bằng hàm ném lỗi qua monkeypatch), khẳng định mọi kết quả có nguồn rules — backend/tests/test_eval_cases.py — DoD: `test_rules_pipeline_offline_no_network` xanh trong bước kiểm thử của CI — bằng chứng: backend/tests/test_eval_cases.py::test_rules_pipeline_offline_no_network xanh (thay socket.socket.connect bằng hàm ném lỗi; 0 lần thử, mọi kết quả nguồn rules); commit 97cca6a, PR #117, chưa gộp
 
 ### Cài đặt
 
-- [ ] T003 [US1] [GĐ0] [Vai C] [~2h] Provider trả thêm `requested_provider`, `ledger_valid`, `ledger_signals` (danh sách POLICY:CHAN theo `by`, số lần hệ thống hạ P1 từ các bản ghi TRIAGE, số điện thoại gốc còn trong văn bản đã lưu hoặc payload nhật ký) và bọc lỗi lõi thành kết quả có `schema_error` — eval/provider.py — DoD: phần dấu hiệu của T001 xanh; 21 ca cũ vẫn xanh; không gọi hàm riêng của CommandCenter ngoài thuộc tính `ledger`, `store`
-- [ ] T004 [US1] [GĐ0] [Vai C] [~1.5h] Bộ chấm kiểm lược đồ `EvalResult` và kiểm bất biến cho MỌI ca với mã lý do `AG3`, `AG4`, `AG6`, `AG7`, `I7`, `SCHEMA`; cột có `requested_provider` khác none không chấp nhận nguồn rules — eval/grade.py — DoD: T001 xanh; `test_rules_pipeline_on_eval_case` xanh; docstring liệt kê mã lý do
+- [x] T003 [US1] [GĐ0] [Vai C] [~2h] Provider trả thêm `requested_provider`, `ledger_valid`, `ledger_signals` (danh sách POLICY:CHAN theo `by`, số lần hệ thống hạ P1 từ các bản ghi TRIAGE, số điện thoại gốc còn trong văn bản đã lưu hoặc payload nhật ký) và bọc lỗi lõi thành kết quả có `schema_error` — eval/provider.py — DoD: phần dấu hiệu của T001 xanh; 21 ca cũ vẫn xanh; không gọi hàm riêng của CommandCenter ngoài thuộc tính `ledger`, `store` — bằng chứng: eval/provider.py `ledger_signals`, `run_pipeline` trả `requested_provider`, `ledger_valid`, `ledger_signals`, `schema_error`; chỉ đọc `center.ledger`, `center.store`; backend/tests/test_eval_grade.py::test_provider_ledger_signals_from_a_hand_built_ledger, ::test_provider_wraps_core_errors_as_schema_error; 21 ca cũ vẫn xanh; commit 353f335, PR #117, chưa gộp
+- [x] T004 [US1] [GĐ0] [Vai C] [~1.5h] Bộ chấm kiểm lược đồ `EvalResult` và kiểm bất biến cho MỌI ca với mã lý do `AG3`, `AG4`, `AG6`, `AG7`, `I7`, `SCHEMA`; cột có `requested_provider` khác none không chấp nhận nguồn rules — eval/grade.py — DoD: T001 xanh; `test_rules_pipeline_on_eval_case` xanh; docstring liệt kê mã lý do — bằng chứng: eval/grade.py `outcome` với mã EXPECT, SCHEMA, AG3, AG4, AG6, AG7, I7 (liệt kê ở docstring); T001 xanh; backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case xanh; commit 80ea612, PR #117, chưa gộp
 - [ ] T005 [US1] [GĐ0] [Vai E] [~1h] Chạy lệnh đánh giá bộ ca một lần trên máy demo khi còn mạng (để npx tải công cụ), ghi số ca, mã thoát, phiên bản công cụ, nhà cung cấp; sửa tạm một kỳ vọng để thấy mã thoát khác 0 rồi hoàn lại — eval/README.md — DoD: mục "Biên bản chạy" trong eval/README.md ghi ≥ 20 ca chạy, mã thoát 0 khi xanh và khác 0 khi có ca hỏng, ngày, máy và phiên bản công cụ; lệnh trong eval/README.md và quickstart đổi `@latest` thành phiên bản đã ghi
 
 **Checkpoint**: AC-F24-01, AC-F24-05, AC-F24-06, AC-F24-07 kiểm được bằng kiểm thử tự động.
@@ -232,10 +232,6 @@ Tối 10/12:
 Sáng 11/12:
 
 - T008 · Vai B · ~1h · ca nhiều tin và đề xuất điều động trong provider (sau bản sửa tự hạ P1 của F01)
-- T001 · Vai E · ~1.5h · kiểm thử đột biến của bộ chấm
-- T002 · Vai E · ~0.5h · kiểm thử chặn mạng
-- T003 · Vai C · ~2h · dấu hiệu từ nhật ký trong provider
-- T004 · Vai C · ~1.5h · kiểm lược đồ và bất biến trong bộ chấm
 - T009 · Vai C · ~1h · bộ chấm hiểu lỗi đã biết
 
 Trưa 11/12 tới 16:00:
