@@ -20,12 +20,12 @@ from importlib import metadata
 from pathlib import Path
 
 FORBIDDEN = re.compile(
-    r"\b(A?GPL|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|BSL-1|Business Source|Elastic|"
+    r"\b(A?GPL(?:v\d)?|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|BSL-1|Business Source|Elastic|"
     r"RSAL|Commons Clause|NonCommercial|Non-Commercial|NC|ND)\b",
     re.IGNORECASE,
 )
 NEEDS_REVIEW = re.compile(
-    r"\b(LGPL|Lesser General Public|MPL|Mozilla Public|EPL|Eclipse Public)\b",
+    r"\b(LGPL(?:v\d)?|Lesser General Public|MPL|Mozilla Public|EPL|Eclipse Public)\b",
     re.IGNORECASE,
 )
 # Ngoại lệ đã duyệt: tên gói → lý do (ghi cả vào docs/KHAI-BAO-SU-DUNG-AI.md)
@@ -36,7 +36,8 @@ def classify(expr: str) -> str:
     """'ok' | 'review' | 'forbidden' | 'unknown' cho một chuỗi giấy phép/biểu thức SPDX."""
     if not expr.strip() or expr.strip().upper() in {"UNKNOWN", "NONE"}:
         return "unknown"
-    branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"), flags=re.IGNORECASE)
+    # Chỉ "OR" viết hoa là phép chọn của SPDX; "or later" trong nhãn PyPI ("GPL v2 or later") là tên giấy phép.
+    branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"))
     verdicts = []
     for b in branches:
         if FORBIDDEN.search(b) and not NEEDS_REVIEW.search(b):
