@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import type { IncidentLocation } from "../src/lib/api/types";
 import { blockExternal, makeIncident, mockEmit, mockReset, mockRestart } from "./fixtures/console";
 
 /**
@@ -111,5 +112,205 @@ test("ket noi dau khong phat lai lich su", async ({ page, request }) => {
   await mockRestart(request, [makeIncident("inc-restart-1", "MOCKR1", { urgency: 0.99 })]);
   await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 10_000 });
   await expect.poll(() => streamUrls.at(-1) ?? "").not.toContain("since=");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+/* ------------------------------------------------------------------ GĐ1: chờ giao diện (T031, T039, T061) */
+
+/** Móc bản đồ T002 (`window.__cuunanMap`, chỉ gắn khi `NEXT_PUBLIC_E2E=1`). */
+interface MapProbe {
+  isStyleLoaded(): boolean;
+  isMoving(): boolean;
+  getCenter(): { lat: number; lng: number };
+  getSource(id: string): { serialize?: () => { data?: unknown } } | undefined;
+}
+
+type HookWindow = Window & { __cuunanMap?: MapProbe };
+
+async function waitMapSettled(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const m = (window as unknown as HookWindow).__cuunanMap;
+          return Boolean(m?.isStyleLoaded() && !m.isMoving());
+        }),
+      { timeout: 45_000, message: "Chờ bản đồ dựng xong" },
+    )
+    .toBe(true);
+}
+
+async function mapCenter(page: Page): Promise<{ lat: number; lng: number }> {
+  return page.evaluate(() => {
+    const c = (window as unknown as HookWindow).__cuunanMap!.getCenter();
+    return { lat: c.lat, lng: c.lng };
+  });
+}
+
+/** Nguồn "incidents" có đúng điểm này không; đọc qua `serialize()` như ca "vong bat dinh" của offline-map. */
+async function mapHasPoint(page: Page, lat: number, lon: number): Promise<boolean> {
+  return page.evaluate(
+    ([la, lo]) => {
+      type Feature = { geometry: { coordinates: number[] } };
+      const m = (window as unknown as HookWindow).__cuunanMap!;
+      const src = m.getSource("incidents") as { serialize?: () => { data?: { features?: Feature[] } } } | undefined;
+      const features = src?.serialize?.().data?.features ?? [];
+      return features.some(
+        (f) => Math.abs(f.geometry.coordinates[1] - la) < 1e-6 && Math.abs(f.geometry.coordinates[0] - lo) < 1e-6,
+      );
+    },
+    [lat, lon] as const,
+  );
+}
+
+/** Vị trí tổng hợp; `commune` rỗng để dựng sự vụ chưa gán xã (AC-F12-17). */
+function locationAt(commune: string | null): IncidentLocation {
+  return {
+    lat: 13.02,
+    lon: 109.2,
+    resolution: "xa",
+    confidence: 0.7,
+    commune,
+    commune_code: null,
+    province: "Đắk Lắk",
+    old_admin: null,
+    uncertainty_m: 3_000,
+    in_area: true,
+  };
+}
+
+test("ngoai dia ban", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await waitMapSettled(page);
+
+  // AC-F12-15: tọa độ Hà Nội trong khi địa bàn vận hành là Đông Đắk Lắk.
+  const point = { lat: 21.0285, lon: 105.8542 };
+  const label = page.getByText(/chưa có vị trí dùng được/i);
+  const beforeCount = await label.count();
+  const centerBefore = await mapCenter(page);
+
+  await mockEmit(
+    request,
+    "incident.upserted",
+    makeIncident("inc-ngoai-dia-ban", "MOCKHN", {
+      urgency: 0.1,
+      location: { ...locationAt("Hà Nội"), ...point, province: "Hà Nội", resolution: "so_nha", in_area: false },
+    }),
+  );
+
+  // Phần đã có: sự vụ vẫn có mặt ở hàng đợi, và bản đồ không tự bay tới tọa độ đó.
+  await expect(page.locator('[data-id="inc-ngoai-dia-ban"]')).toBeVisible();
+  await waitMapSettled(page);
+  expect(await mapCenter(page), "Bản đồ tự bay tới tọa độ ngoài địa bàn").toEqual(centerBefore);
+
+  test.fail(true, "chờ T038: bỏ qua tọa độ ngoài địa bàn");
+  // Điểm Hà Nội không được đưa vào nguồn dữ liệu bản đồ.
+  await expect
+    .poll(() => mapHasPoint(page, point.lat, point.lon), { timeout: 10_000, message: "Chờ nguồn sự vụ cập nhật" })
+    .toBe(false);
+  // Đếm vào "chưa có vị trí dùng được": tăng đúng một chỗ so với trước khi có sự vụ.
+  await expect(label).toHaveCount(beforeCount + 1);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("loc nhieu xa", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+
+  // AC-F12-17: ba xã và một sự vụ chưa gán xã (chỉ có tọa độ).
+  await mockEmit(request, "incident.upserted", makeIncident("inc-xa-thinh", "MOCKXA1", { location: locationAt("Hòa Thịnh") }));
+  await mockEmit(request, "incident.upserted", makeIncident("inc-xa-my", "MOCKXA2", { location: locationAt("Hòa Mỹ") }));
+  await mockEmit(request, "incident.upserted", makeIncident("inc-xa-son", "MOCKXA3", { location: locationAt("Sơn Thành") }));
+  await mockEmit(
+    request,
+    "incident.upserted",
+    makeIncident("inc-chua-ro-xa", "MOCKXA0", { location: { ...locationAt(null), lat: 13.05, lon: 109.15 } }),
+  );
+
+  // Phần đã có: cả bốn sự vụ đều có mặt ở hàng đợi trước khi lọc.
+  for (const id of ["inc-xa-thinh", "inc-xa-my", "inc-xa-son", "inc-chua-ro-xa"]) {
+    await expect(page.locator(`[data-id="${id}"]`)).toBeVisible();
+  }
+
+  test.fail(true, "chờ T042: ô chọn nhiều xã");
+  // Chọn hai xã trong ô chọn xã.
+  const filter = page.getByRole("combobox", { name: /xã/i });
+  await expect(filter, "Ô chọn xã của bộ lọc nhiều xã").toBeVisible();
+  await filter.click();
+  await filter.fill("hoa my");
+  await page.getByRole("option", { name: /Xã Hòa Mỹ/ }).first().click();
+  await filter.fill("son thanh");
+  await page.getByRole("option", { name: /Xã Sơn Thành/ }).first().click();
+
+  // Gõ tên cũ không dấu thì thấy gợi ý tên xã mới tương ứng.
+  await filter.fill("hoa thinh");
+  await expect(page.getByRole("option", { name: /Xã Hòa Thịnh/ }).first()).toBeVisible();
+  await filter.fill("");
+
+  // Sự vụ chưa gán xã vẫn hiện trong nhóm "Chưa rõ xã", không bị bộ lọc ẩn.
+  await expect(page.locator('[data-id="inc-chua-ro-xa"]')).toBeVisible();
+  await expect(page.getByText("Chưa rõ xã", { exact: true }).first()).toBeVisible();
+
+  // Tải lại trang vẫn giữ hai xã đã chọn: chỉ còn hai xã đó cộng nhóm "Chưa rõ xã".
+  await page.reload();
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await expect(queue.getByRole("option")).toHaveCount(3);
+  await expect(page.locator('[data-id="inc-xa-my"]')).toBeVisible();
+  await expect(page.locator('[data-id="inc-xa-son"]')).toBeVisible();
+  await expect(page.locator('[data-id="inc-xa-thinh"]')).toBeHidden();
+  await expect(page.locator('[data-id="inc-chua-ro-xa"]')).toBeVisible();
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("phim tat", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  // Ba sự vụ; ZZZ3 nằm ngoài bộ lọc để chứng minh J/K đi theo thứ tự ĐANG HIỂN THỊ.
+  await mockRestart(request, [
+    makeIncident("inc-phim-1", "PHT1", { urgency: 0.9 }),
+    makeIncident("inc-phim-2", "PHT2", { urgency: 0.8 }),
+    makeIncident("inc-phim-3", "ZZZ3", { urgency: 0.7 }),
+  ]);
+  const external = await blockExternal(page);
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await expect(queue.getByRole("option")).toHaveCount(3);
+
+  const search = page.getByLabel("Tìm theo mã phiếu hoặc địa danh");
+  await search.fill("PHT");
+  await expect(queue.getByRole("option")).toHaveCount(2);
+  await queue.getByRole("option").first().getByRole("button").click();
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
+
+  // Phần đã có (AC-F12-21): J/K theo danh sách đang lọc, "/" vào ô tìm, gõ trong ô nhập không chuyển dòng.
+  await page.keyboard.press("j");
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-2");
+  await page.keyboard.press("k");
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await search.fill("");
+  await page.keyboard.type("j");
+  await expect(search).toHaveValue("j");
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
+
+  // Dựng chỗ đã có cho bảng phím tắt: bỏ lọc, chọn dòng đầu, tiêu điểm ở nút của dòng.
+  await search.fill("");
+  const firstRow = queue.getByRole("option").first().getByRole("button");
+  await firstRow.click();
+  await expect(firstRow).toBeFocused();
+
+  test.fail(true, 'chờ T063: bảng phím tắt mở bằng "?"');
+  await page.keyboard.press("Shift+Slash");
+  const help = page.getByRole("dialog", { name: /Phím tắt/ });
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("chuyển sự vụ");
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(firstRow).toBeFocused();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
