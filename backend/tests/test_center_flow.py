@@ -917,3 +917,27 @@ def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
     assert rescored["trigger"] == "cham_lai_dinh_ky"
     assert set(first) <= set(rescored), set(first) - set(rescored)
     assert set(rescored) - set(first) == {"from", "trigger"}
+
+
+# --- F10 GĐ1 (T038, T049): số từng báo sai và ghi chú gọi lại trong nhật ký.
+@pytest.mark.xfail(strict=True, reason="chờ cờ số từng báo sai (F10 T043, Vai C)")
+def test_number_with_false_history_flagged_not_blocked(center, operator):
+    first = center.ingest("Cứu nước lên tới mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000201", Channel.SMS)
+    center.record_callback(first.incident_id, CallbackResult.SAI_THONG_TIN, "không có ai kẹt", operator)
+    again = center.ingest("Cứu, nước lên tới mái ở thôn Phú Thứ xã Hòa Đồng, gọi 0900000201", Channel.SMS)
+    inc = center.incident(again.incident_id)
+    view = center.incident_view(again.incident_id) if hasattr(center, "incident_view") else {}
+    assert inc.state != S.REJECTED
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1  # mức không đổi
+    assert "so_tung_bao_sai" in view.get("flags", [])
+
+
+def test_callback_note_masked_in_ledger(center, operator):
+    r = center.ingest(MSG_B, Channel.ZALO)
+    center.record_callback(
+        r.incident_id, CallbackResult.CHUA_LIEN_LAC_DUOC, "gọi 0900000199 không ai nghe", operator
+    )
+    entry = [e for e in center.ledger if e.action == "CALLBACK"][-1]
+    assert "0900000199" not in entry.model_dump_json()
+    assert "[SĐT]" in entry.payload["note"]
