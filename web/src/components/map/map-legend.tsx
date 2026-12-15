@@ -139,7 +139,10 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
           <li className="flex items-center gap-1.5">
             <span
               className="inline-block h-3 w-4 shrink-0 border"
-              style={{ background: "rgb(86 137 176 / 0.35)", borderColor: MAP_COLORS.floodLine }}
+              style={{
+                background: `color-mix(in srgb, ${MAP_COLORS.flood} 35%, transparent)`,
+                borderColor: MAP_COLORS.floodLine,
+              }}
               aria-hidden
             />
             Vùng ngập (mô phỏng)

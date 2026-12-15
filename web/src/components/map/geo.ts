@@ -1,25 +1,29 @@
+import { TOKENS } from "@/design/tokens";
 import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
 import type { IncidentLocation, IncidentView, Priority, Team } from "@/lib/api/types";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { fmtMetres } from "@/lib/format";
 import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
 
-/** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token tối --p1, --review, --p2, --p3. Sa bàn luôn tối. */
+/**
+ * Màu dấu trên bản đồ, đọc từ tệp token (src/design/tokens.json → tokens.ts). MapLibre nhận màu dạng chuỗi CSS nên
+ * dùng thẳng giá trị token. Sa bàn giữ bảng màu tối kể cả khi bàn trực chuyển sang "sổ sách" (F41 T018).
+ */
 export const MAP_COLORS = {
-  P1: "#e0574f",
-  CHO_NGUOI_DUYET: "#d9a92e",
-  P2: "#db7535",
-  P3: "#8f887c",
-  none: "#6b655a",
-  ink: "#1a1814",
-  cream: "#ede7da",
-  primary: "#a9a4f0",
-  route: "#b9b4ff",
-  flood: "#5689b0",
-  floodLine: "#7fb0d6",
-  paper: "#1d1b17",
-  grid: "#2a2721",
-  gridMajor: "#38332c",
+  P1: TOKENS.dark["p1"],
+  CHO_NGUOI_DUYET: TOKENS.dark["review"],
+  P2: TOKENS.dark["p2"],
+  P3: TOKENS.dark["p3"],
+  none: TOKENS.dark["map-incident-none"],
+  ink: TOKENS.dark["map-ink"],
+  cream: TOKENS.dark["map-label"],
+  primary: TOKENS.dark["map-primary"],
+  route: TOKENS.dark["map-route"],
+  flood: TOKENS.dark["map-flood"],
+  floodLine: TOKENS.dark["map-flood-line"],
+  paper: TOKENS.dark["map-paper"],
+  grid: TOKENS.dark["map-grid"],
+  gridMajor: TOKENS.dark["map-grid-major"],
 } as const;
 
 export function priorityColor(p: Priority | null): string {

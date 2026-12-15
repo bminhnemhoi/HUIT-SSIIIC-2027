@@ -193,8 +193,35 @@ Chưa có.
 | `map-paper` | `#1d1b17` | `#1d1b17` | — | Màu nền giấy của sa bàn. |
 | `map-grid` | `#2a2721` | `#2a2721` | — | Màu lưới mảnh của sa bàn. |
 | `map-grid-major` | `#38332c` | `#38332c` | — | Màu lưới chính của sa bàn. |
+| `map-base-earth` | `#efe9dc` | `#211e1a` | — | Nền đất của bản đồ nền chi tiết, chủ đề sáng. |
+| `map-base-water` | `#cfdbe0` | `#1d2a33` | — | Nền nước của bản đồ nền chi tiết, chủ đề sáng. |
+| `map-base-buildings` | `#e2dbcc` | `#2b2721` | — | Nền nhà của bản đồ nền chi tiết, chủ đề sáng. |
+| `map-base-boundaries` | `#9a9182` | `#6b655a` | — | Ranh giới hành chính của bản đồ nền, chủ đề sáng. |
+| `map-base-park` | `#e6e6d6` | `#1f231d` | — | Nền công viên của bản đồ nền, chủ đề sáng. |
+| `map-base-park-alt` | `#e3e5d3` | `#20261f` | — | Nền công viên xen kẽ của bản đồ nền, chủ đề sáng. |
+| `map-base-wood` | `#e4e5d4` | `#20241e` | — | Nền rừng của bản đồ nền, chủ đề sáng. |
+| `map-base-minor` | `#ddd5c5` | `#36322b` | — | Đường nhỏ của bản đồ nền, chủ đề sáng. |
+| `map-base-minor-alt` | `#e4ddcf` | `#2f2b25` | — | Đường nhỏ xen kẽ của bản đồ nền, chủ đề sáng. |
+| `map-base-major` | `#d2c8b5` | `#4a443a` | — | Đường chính của bản đồ nền, chủ đề sáng. |
+| `map-base-highway` | `#c6b9a1` | `#5a5347` | — | Đường cao tốc của bản đồ nền, chủ đề sáng. |
+| `map-base-city-label` | `#4a443a` | `#b9b1a2` | — | Nhãn tên thành phố của bản đồ nền, chủ đề sáng. |
+| `map-base-subplace-label` | `#6b655a` | `#8f887c` | — | Nhãn tên xã phường của bản đồ nền, chủ đề sáng. |
+| `map-base-ocean-label` | `#4f6f84` | `#6f8ea3` | — | Nhãn tên biển của bản đồ nền, chủ đề sáng. |
+| `map-paper-light` | `#ece6d9` | `#ece6d9` | — | Nền giấy của sa bàn khi bàn trực ở chế độ sáng. |
+| `map-sea` | `#d9e3e6` | `#18232b` | — | Biển phủ khung nhìn cả nước, chủ đề sáng. |
+| `map-land` | `#efe9dc` | `#26231e` | — | Đất 34 tỉnh của OCHA ở tầm cả nước, chủ đề sáng. |
+| `map-commune-land` | `#efe9dc` | `#24211c` | — | Nền xã Đắk Lắk khi chưa có tệp nền bản đồ, chủ đề sáng. |
+| `map-boundary-line` | `#4a443a` | `#ede7da` | — | Nét ranh tỉnh và ranh xã vẽ trên sa bàn, chủ đề sáng. |
+| `glass-base` | `#fbf8f1` | `#161411` | — | Màu nền đục của kính khói; globals.css pha độ trong bằng color-mix 93%. |
+| `glass-edge-base` | `#1f1c17` | `#fff8eb` | — | Màu đục của viền kính và viền mặt nhám; globals.css pha 10% trong suốt. |
+| `highlight-white` | `#ffffff` | `#ffffff` | — | Trắng dùng cho vệt sáng và đường sáng trên mép vật liệu; globals.css pha 4%, 5%, 7%. |
+| `vignette-base` | `#000000` | `#000000` | — | Màu bóng tối ở rìa khung bản đồ; globals.css pha 35% trong suốt. |
 | `shadow-raised` | `0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28)` | `none` | — | Bóng cho vật nổi trên mặt bàn: thẻ kính, tờ phiếu, xấp giấy. Chép từ --drop của chủ đề sáng. |
 | `shadow-overlay` | `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` | `none` | — | Bóng cho lớp phủ: hộp chọn và hộp thoại xác nhận. Chép từ bóng đậm nhất đang dùng trong components/ui. |
+| `shadow-glass-rim` | `inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(31 28 23 / 0.06)` | `inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.45)` | — | Viền sáng và viền tối bên trong mặt kính, chủ đề sáng. |
+| `shadow-drop` | `0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28)` | `0 1px 2px rgb(0 0 0 / 0.35), 0 22px 44px -18px rgb(0 0 0 / 0.7)` | — | Bóng đổ của thẻ kính và tờ phiếu, chủ đề sáng. Giá trị trùng shadow-raised nhưng nhánh tối khác nên giữ token riêng. |
+| `shadow-control` | `0 1px 2px rgb(0 0 0 / 0.4)` | `0 1px 2px rgb(0 0 0 / 0.4)` | — | Bóng nhẹ dưới mặt nhám và nút điều khiển bản đồ. |
+| `shadow-pin` | `0 1px 3px rgb(0 0 0 / 0.35)` | `0 1px 3px rgb(0 0 0 / 0.35)` | — | Bóng dưới điểm ghim vị trí đang chờ xác nhận. |
 <!-- tokens:end -->
 
 ## 16. Thang chữ, khoảng cách, bo góc, bóng, chuyển động
