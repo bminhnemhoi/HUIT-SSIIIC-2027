@@ -34,7 +34,7 @@ Mỗi tin có tối đa một mục `mo`; thêm lần nữa thì cập nhật `a
 |---|---|---|
 | Tiếp nhận | `msg_id`, `source`, `incident_id`, `is_new`, `state` | `msg:<msg_id>` |
 | Duyệt | `incident_id`, `resolution` | `review:<incident_id>` |
-| Điều động | `thread`, `plan_id`, `has_assignments`, `decision` | `dispatch:<…>`, lưu cùng `DispatchPlan` ở GĐ1 |
+| Điều động | `thread`, `plan_id`, `has_assignments`, `decision` | `dispatch:<…>`, lưu ở phần `plan_threads` của kho bền |
 
 Không trường nào chứa văn bản tin hay số điện thoại (CC-08); `resolution` và `decision` chỉ có mã người, vai, danh sách
 mã sự vụ, ghi chú do người gõ.
@@ -44,12 +44,23 @@ mã sự vụ, ghi chú do người gõ.
 | Tệp | Nội dung | Ghi chú |
 |---|---|---|
 | `<state_dir>/checkpoints.sqlite` | Điểm lưu LangGraph (`SqliteSaver`) | Ba đồ thị dùng chung, phân biệt bằng mã luồng |
-| `<state_dir>/store.sqlite` | Bảng `messages`, `incidents`, `plans`, `teams`, `tickets`, `outbox`, `needs_review`, `idempotency` | Mỗi dòng: cột khóa + cột `doc` là JSON của hợp đồng |
-| `<state_dir>/vault.sqlite` | Kho dữ liệu cá nhân (`contact_ref` → số) | Tệp riêng; không vào bản sao lưu kịch bản hay tệp xuất |
-| `<state_dir>/ledger.jsonl` | Nhật ký (đã có, `persist_ledger`) | Kho SQLite của nhật ký nếu F02 chuyển, theo F02 |
+| `<state_dir>/store.sqlite` | Một bảng `state(part, key, doc)`, khóa chính `(part, key)` | `part` là tên phần ở bảng dưới; `doc` là JSON của hợp đồng; thứ tự thêm giữ theo `rowid`; `PRAGMA user_version` là phiên bản lược đồ |
+| `<state_dir>/vault.sqlite` | Kho dữ liệu cá nhân (`pii://…` → số điện thoại, tọa độ của ảnh) và muối tự sinh | Tệp riêng, không mã hóa; lệnh đặt lại và làm mới dữ liệu demo xóa nó, không lưu trữ |
+| `<state_dir>/ledger.sqlite3` | Nhật ký quyết định (`persist_ledger`, F02) | Bắt buộc bật khi `store_backend=sqlite` |
 
-Bảng `plans` thêm cột `thread_id` để dựng lại `_plan_threads`. Bảng `idempotency(key TEXT PRIMARY KEY, at, result)` dùng
-cho `_send` (R5); bản ghi nhật ký dùng khóa của F02-T045.
+Các phần của `store.sqlite`:
+
+| Phần | Nội dung |
+|---|---|
+| `messages`, `incidents`, `incident_requests`, `plans`, `teams`, `tickets`, `outbox`, `cards`, `reports`, `pending`, `needs_review`, `idempotency`, `alerts_sent`, `msg_to_incident`, `active_card_ids` | Các bảng của `MemoryStore`. `incident_requests` là `Incident.requests`, trường khai `exclude=True` nên không có trong JSON của sự vụ |
+| `plan_threads`, `held_teams`, `provenance`, `model_only`, `human_set`, `citizen_safe_at`, `ingest_results`, `pending_docs`, `report_areas`, `cap_status_reasons`, `blind_records`, `image_*`, `households`, `household_*` | Trạng thái phiên nằm ngoài các bảng, do `service/durable.py` đăng ký |
+| `session` | Mã phiên, chỗ nhật ký đã tới lúc ghi, giờ kịch bản, công tắc dừng tự động hóa, chế độ đánh giá độc lập, bản CAP gần nhất, phương án hỏng điểm lưu |
+
+Suy lại từ kho, không lưu: bản trích xuất theo tin (`_requests`), bộ nhớ của bộ gộp trùng, `_review_open` (mọi sự vụ ở
+`REVIEW`). Không lưu: lớp tuyến đường (`routes`, F23 R5), sự kiện SSE, vết chạy F19.
+
+Quy tắc ghi: một lần giữ khóa kho là một giao dịch. Chống lặp của `_send` dùng khóa trên bản ghi `OUTBOX` của nhật ký
+(F02-T045), không có bảng riêng.
 
 ## 4. Khóa chống lặp
 
@@ -69,6 +80,8 @@ cho `_send` (R5); bản ghi nhật ký dùng khóa của F02-T045.
 | `NEEDS_REVIEW:CHAY_LAI` (GĐ1) | người bấm | `item_id`, `msg_id`, `new_item_id`, `role`; sự vụ ở trường `incident_id` của bản ghi | chạy lại |
 | `ALERT:P1_QUA_HAN` (đã có, F01) | hệ thống | theo F01 | tác vụ định kỳ |
 
+| `STORE:KHOI_PHUC` (GĐ1) | hệ thống | mã phiên trước và sau, số đếm, `undone_from_seq`, `undone_entries`, `missing_entries`, `flagged_incidents` | mỗi lần dựng lại phiên từ kho bền |
+
 Không bản ghi nào chứa văn bản tin; chỉ mã.
 
 ## 6. Khóa cấu hình mới (`backend/src/cuunan/config.py`)
@@ -77,5 +90,5 @@ Không bản ghi nào chứa văn bản tin; chỉ mã.
 |---|---|---|
 | `checkpoint_backend` | `memory` | `sqlite` cho demo và thí điểm (GĐ1) |
 | `store_backend` | `memory` | `sqlite` cho demo và thí điểm (GĐ1) |
-| `periodic_check_seconds` | `30` | [Mục tiêu]; 0 thì tắt |
+| `tick_interval_s` | `30` | [Mục tiêu]; 0 thì tắt. Khóa có từ T015; tên dự kiến `periodic_check_seconds` không dùng |
 | `extract_max_retries` | `2` | Theo tiêu chí gốc; F07-T041 đọc khóa này |
