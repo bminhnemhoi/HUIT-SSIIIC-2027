@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { mergeIncident } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
@@ -27,18 +28,18 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       startEventStream({
-        open: (since) => new EventSource(`${API_BASE}/api/events?since=${since}`),
+        open: (since) =>
+          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`),
         invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
         upsertIncident: (view) =>
-          qc.setQueryData<IncidentView[]>(qk.incidents, (old) => {
-            if (!old) return old;
-            const i = old.findIndex((x) => x.incident_id === view.incident_id);
-            if (i < 0) return [...old, view];
-            const next = old.slice();
-            next[i] = view;
-            return next;
-          }),
-        findIncident: (id) => qc.getQueryData<IncidentView[]>(qk.incidents)?.find((x) => x.incident_id === id),
+          qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) => mergeIncident(old, view)),
+        findIncident: (id) => {
+          for (const [, rows] of qc.getQueriesData<IncidentView[]>({ queryKey: qk.incidents })) {
+            const hit = rows?.find((x) => x.incident_id === id);
+            if (hit) return hit;
+          }
+          return undefined;
+        },
         setStatus,
         updateOverdue: setOverdue,
         warn: (title, description) => toast.warning(title, { description }),

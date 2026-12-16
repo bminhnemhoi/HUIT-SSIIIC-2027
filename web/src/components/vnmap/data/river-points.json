@@ -1,0 +1,22 @@
+[
+  { "id": "hong-ha-noi", "name": "Sông Hồng (Hà Nội)", "lat": 21.04, "lon": 105.81 },
+  { "id": "da-hoa-binh", "name": "Sông Đà (Hòa Bình)", "lat": 20.82, "lon": 105.33 },
+  { "id": "thao-phu-tho", "name": "Sông Thao (Phú Thọ)", "lat": 21.3, "lon": 105.32 },
+  { "id": "lo-tuyen-quang", "name": "Sông Lô (Tuyên Quang)", "lat": 21.82, "lon": 105.21 },
+  { "id": "thai-binh-pha-lai", "name": "Sông Thái Bình (Phả Lại)", "lat": 21.07, "lon": 106.25 },
+  { "id": "ma-thanh-hoa", "name": "Sông Mã (Thanh Hóa)", "lat": 19.85, "lon": 105.77 },
+  { "id": "ca-nam-dan", "name": "Sông Cả (Nam Đàn)", "lat": 18.6, "lon": 105.55 },
+  { "id": "gianh-quang-binh", "name": "Sông Gianh (Quảng Bình)", "lat": 17.7, "lon": 106.45 },
+  { "id": "thach-han-quang-tri", "name": "Sông Thạch Hãn (Quảng Trị)", "lat": 16.75, "lon": 107.19 },
+  { "id": "huong-hue", "name": "Sông Hương (Huế)", "lat": 16.51, "lon": 107.52 },
+  { "id": "vu-gia-ai-nghia", "name": "Sông Vu Gia (Ái Nghĩa)", "lat": 15.88, "lon": 108.12 },
+  { "id": "thu-bon-cau-lau", "name": "Sông Thu Bồn (Câu Lâu)", "lat": 15.89, "lon": 108.2 },
+  { "id": "tra-khuc-quang-ngai", "name": "Sông Trà Khúc (Quảng Ngãi)", "lat": 15.13, "lon": 108.8 },
+  { "id": "kon-binh-dinh", "name": "Sông Kôn (Bình Định)", "lat": 13.87, "lon": 109.1 },
+  { "id": "ba-tuy-hoa", "name": "Sông Ba (Tuy Hòa)", "lat": 13.07, "lon": 109.28 },
+  { "id": "cai-nha-trang", "name": "Sông Cái (Nha Trang)", "lat": 12.27, "lon": 109.05 },
+  { "id": "dong-nai-bien-hoa", "name": "Sông Đồng Nai (Biên Hòa)", "lat": 11, "lon": 106.82 },
+  { "id": "sai-gon-thu-dau-mot", "name": "Sông Sài Gòn (Thủ Dầu Một)", "lat": 10.98, "lon": 106.64 },
+  { "id": "tien-tan-chau", "name": "Sông Tiền (Tân Châu)", "lat": 10.8, "lon": 105.22 },
+  { "id": "hau-can-tho", "name": "Sông Hậu (Cần Thơ)", "lat": 10, "lon": 105.75 }
+]

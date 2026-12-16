@@ -21,8 +21,8 @@ export interface EventSourceLike {
 }
 
 export interface StreamDeps {
-  /** Mở `GET /api/events?since=<since>`. */
-  open(since: number): EventSourceLike;
+  /** Mở `GET /api/events?since=<since>`; `null` là kết nối không có `since`, bắt đầu từ số cuối. */
+  open(since: number | null): EventSourceLike;
   /** Làm mới truy vấn theo khóa; không có khóa thì làm mới mọi truy vấn. */
   invalidate(key?: QueryKey): void;
   /** Cập nhật ngay dòng sự vụ trong bộ đệm hàng đợi, không chờ đọc lại. */
@@ -102,7 +102,7 @@ export function startEventStream(deps: StreamDeps): () => void {
   function connect() {
     if (disposed) return;
     deps.setStatus("connecting");
-    const source = deps.open(cursor.lastSeq);
+    const source = deps.open(cursor.positioned ? cursor.lastSeq : null);
     es = source;
     source.onopen = () => {
       openedAt = Date.now();
@@ -113,8 +113,16 @@ export function startEventStream(deps: StreamDeps): () => void {
     };
     source.addEventListener("stream.hello", (e) => {
       const h = parseStreamHello(e.data as string);
-      if (!h || cursor.hello(h) === "continue") return;
-      // Backend đã khởi động lại: since cũ không còn nghĩa. Nối lại từ 0 (ngay, trừ khi vừa làm thế).
+      if (!h) return;
+      const wasUnpositioned = !cursor.positioned;
+      if (cursor.hello(h) === "continue") {
+        // Kết nối mở KHÔNG có `since`: giờ mới biết vị trí, đọc lại mọi truy vấn để không lỡ sự kiện nào giữa lần
+        // đọc ban đầu và luồng. Kết nối đã có `since` không cần đọc lại chỉ vì `hello`.
+        if (wasUnpositioned) refreshAll();
+        return;
+      }
+      // Backend đã khởi động lại: since cũ không còn nghĩa. Con trỏ hết vị trí nên lần nối lại mở không có `since`
+      // (ngay, trừ khi vừa làm thế).
       forgetLocalState();
       source.close();
       es = null;
@@ -126,7 +134,10 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.addEventListener("stream.reset", (e) => {
       const h = parseStreamHello(e.data as string);
       if (h) cursor.reset(h);
-      else cursor.lastSeq = 0;
+      else {
+        cursor.lastSeq = 0;
+        cursor.positioned = true;
+      }
       forgetLocalState();
     });
     source.addEventListener("incident.upserted", (e) => {
@@ -153,6 +164,11 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.addEventListener("replay", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.replay, qk.health);
+    });
+    // Bật/tắt đánh giá độc lập đổi phần che đề xuất của máy trên mọi sự vụ đang có, nên đọc lại cả danh sách lẫn chi tiết.
+    source.addEventListener("blind_mode", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.blindMode, qk.incidents, ["incident"]);
     });
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);

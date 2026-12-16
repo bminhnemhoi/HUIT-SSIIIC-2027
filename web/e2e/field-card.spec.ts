@@ -41,8 +41,13 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
     localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ actorId: "field-e2e-lead", role: "doi_truong" }));
   });
   await page.goto("/doi");
-  await page.getByLabel("Đội của bạn").selectOption(incident.assigned_team_id);
-  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: incident.ticket_code }) });
+  // Nút chọn đội hiện tên ngắn: bỏ "(TỔNG HỢP)" và "mô phỏng …" như `shortName` trong field-view.tsx.
+  const teams = (await (await request.get(`${api}/api/teams`)).json()) as { team_id: string; name: string }[];
+  const team = teams.find((t) => t.team_id === incident.assigned_team_id);
+  expect(team).toBeTruthy();
+  const shown = team!.name.replace(/\s*\(TỔNG HỢP\)/i, "").replace(/\s*mô phỏng.*$/i, "").trim();
+  await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: shown }).first().click();
+  const card = page.getByRole("article", { name: `Nhiệm vụ ${incident.ticket_code}` });
   await card.getByRole("button", { name: "Nhận nhiệm vụ, lên đường" }).click();
   await card.getByRole("button", { name: "Đã tới", exact: true }).click();
   await expect(card.getByText("Giờ tới", { exact: true })).toBeVisible();
@@ -50,7 +55,7 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
   await page.goto("/");
   await page.getByRole("listbox", { name: "Danh sách sự vụ" })
     .getByRole("button", { name: new RegExp(incident.ticket_code) }).click();
-  const detail = page.getByRole("complementary", { name: `Chi tiết sự vụ ${incident.ticket_code}` });
+  const detail = page.getByRole("complementary", { name: `Phiếu sự vụ ${incident.ticket_code}` });
   await expect(detail.getByText(/Đội tới lúc \d{2}:\d{2}/)).toBeVisible();
   expect(external).toEqual([]);
 });

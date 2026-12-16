@@ -1,0 +1,611 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type { Map as MLMap } from "maplibre-gl";
+
+/**
+ * F12 T028: kiểm thử trình duyệt bản đồ ngoại tuyến của bàn trực, chạy với MÁY CHỦ THẬT.
+ * Đọc bản đồ qua móc T002 (`window.__cuunanMap`, chỉ gắn khi NEXT_PUBLIC_E2E=1).
+ * Cần backend đang chạy (`uv run cuunan-api`); không với tới thì bỏ qua như smoke.spec.ts.
+ *
+ * Vế còn thiếu của giao diện theo tasks.md (T032, T034) được đánh `test.fail` kèm chú thích; mọi phép kiểm
+ * dựng dữ liệu và các vế đã có đặt TRƯỚC `test.fail` để lỗi thật không bị coi là lỗi mong đợi.
+ * Mọi tin đều TỔNG HỢP. Không dùng chờ cứng: mọi chỗ chờ đều là chờ trạng thái bản đồ/dữ liệu ổn định.
+ */
+declare global {
+  interface Window {
+    __cuunanMap?: MLMap;
+  }
+}
+
+const API = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+const CHI_HUY = { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" };
+const TRUC_XA = { "X-Actor-Id": "truc-xa-demo", "X-Actor-Role": "truc_xa" };
+
+/** Khung nhìn mặc định của bàn trực (web/src/lib/config.ts DEFAULT_BOUNDS). */
+const DESK_BOUNDS: [[number, number], [number, number]] = [
+  [108.6, 12.6],
+  [109.5, 13.8],
+];
+/** Hai điểm đại diện cho hai quần đảo (web/src/components/map/incident-map.tsx). */
+const HOANG_SA: [number, number] = [112.25, 16.55];
+const TRUONG_SA: [number, number] = [114, 9.5];
+
+let backendUp = false;
+
+test.beforeAll(async ({ request }) => {
+  try {
+    const res = await request.get(`${API}/health`, { timeout: 3000 });
+    backendUp = res.ok();
+  } catch {
+    backendUp = false;
+  }
+});
+
+test.beforeEach(() => {
+  test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua kiểm thử bản đồ.`);
+});
+
+/** Chặn VÀ ghi lại mọi yêu cầu ra ngoài máy (demo phải chạy OFFLINE, F12 tiêu chí 2). Chép từ smoke.spec.ts. */
+async function blockExternal(page: Page): Promise<string[]> {
+  const external: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === "data:" || url.protocol === "blob:" || LOCAL_HOSTS.has(url.hostname)) {
+      return route.continue();
+    }
+    external.push(url.href);
+    return route.abort("blockedbyclient");
+  });
+  return external;
+}
+
+interface MessageOut {
+  incident_id: string;
+  ticket_code: string | null;
+  merged: boolean;
+}
+
+async function resetDemo(request: APIRequestContext): Promise<void> {
+  await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
+  const res = await request.post(`${API}/api/demo/reset`, { headers: CHI_HUY });
+  expect(res.ok(), `Làm mới dữ liệu demo thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
+}
+
+async function sendMessage(request: APIRequestContext, text: string, headers: Record<string, string> = {}): Promise<MessageOut> {
+  const res = await request.post(`${API}/api/messages`, { data: { text }, headers });
+  expect(res.ok(), `Gửi tin thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as MessageOut;
+}
+
+/** Chờ bản đồ dựng xong style, tải xong ô và không còn chuyển động khung nhìn. */
+async function waitMapIdle(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const m = window.__cuunanMap;
+          return m !== undefined && m.isStyleLoaded() && m.areTilesLoaded() && m.loaded();
+        }),
+      { timeout: 45_000, message: "Chờ bản đồ tải xong" },
+    )
+    .toBe(true);
+}
+
+async function jumpTo(page: Page, center: [number, number], zoom: number): Promise<void> {
+  await page.evaluate(
+    ([c, z]) => window.__cuunanMap!.jumpTo({ center: c as [number, number], zoom: z as number }),
+    [center, zoom] as const,
+  );
+  await waitMapIdle(page);
+}
+
+interface RenderedCounts {
+  clustered: number;
+  singles: number;
+  clusters: number;
+}
+
+/** Đếm sự vụ đang vẽ: tổng số trong các nhãn nhóm + số chấm lẻ, bỏ trùng theo mã nhóm/mã sự vụ. */
+async function renderedIncidentCounts(page: Page): Promise<RenderedCounts> {
+  return page.evaluate(() => {
+    const m = window.__cuunanMap!;
+    const seenClusters = new Set<number>();
+    const seenSingles = new Set<string>();
+    let clustered = 0;
+    let singles = 0;
+    for (const f of m.queryRenderedFeatures({ layers: ["inc-clusters", "inc-points"] })) {
+      const p = f.properties as Record<string, unknown>;
+      if (p.cluster) {
+        const id = Number(p.cluster_id);
+        if (!seenClusters.has(id)) {
+          seenClusters.add(id);
+          clustered += Number(p.point_count);
+        }
+      } else {
+        const id = String(p.id ?? "");
+        if (id && !seenSingles.has(id)) {
+          seenSingles.add(id);
+          singles += 1;
+        }
+      }
+    }
+    return { clustered, singles, clusters: seenClusters.size };
+  });
+}
+
+/** Bán kính thật của vòng trong nguồn "areas", đo từ hộp bao của đa giác (m). */
+async function areaRadii(page: Page): Promise<Record<string, number>> {
+  return page.evaluate(() => {
+    type Area = { properties?: { id?: string } | null; geometry: { coordinates: number[][][] } };
+    const src = window.__cuunanMap!.getSource("areas") as unknown as {
+      serialize?: () => { data?: { features?: Area[] } };
+    };
+    const feats = src.serialize?.().data?.features ?? [];
+    const out: Record<string, number> = {};
+    for (const f of feats) {
+      const id = f.properties?.id;
+      if (!id || id in out) continue;
+      const ring = f.geometry.coordinates[0] ?? [];
+      if (!ring.length) continue;
+      const lons = ring.map((p) => p[0]);
+      const lats = ring.map((p) => p[1]);
+      const latMid = (Math.min(...lats) + Math.max(...lats)) / 2;
+      const radiusLat = ((Math.max(...lats) - Math.min(...lats)) / 2) * 110_574;
+      const radiusLon = ((Math.max(...lons) - Math.min(...lons)) / 2) * 111_320 * Math.cos((latMid * Math.PI) / 180);
+      out[id] = Math.round(Math.max(radiusLat, radiusLon));
+    }
+    return out;
+  });
+}
+
+test("nen va lop", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await resetDemo(request);
+  const external = await blockExternal(page);
+  const posted = await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
+  expect(posted.merged).toBe(false);
+  await page.goto("/");
+  await waitMapIdle(page);
+
+  const state = await page.evaluate(() => {
+    const m = window.__cuunanMap!;
+    const rendered = m.queryRenderedFeatures();
+    const bySource: Record<string, number> = {};
+    for (const f of rendered) bySource[f.source] = (bySource[f.source] ?? 0) + 1;
+    const style = m.getStyle();
+    const basemapLayer = style.layers.find((l) => "source" in l && l.source === "protomaps");
+    return {
+      hasBasemapSource: Boolean(m.getSource("protomaps")),
+      basemapLoaded: m.isSourceLoaded("protomaps"),
+      basemapLayer: basemapLayer?.id ?? null,
+      protomaps: bySource.protomaps ?? 0,
+      flood: bySource.flood ?? 0,
+      teams: bySource.teams ?? 0,
+      incidents: bySource.incidents ?? 0,
+      objectsOnCanvas: rendered.length,
+    };
+  });
+  console.log(`nen va lop — ${JSON.stringify(state)}`);
+
+  // Nguồn nền pmtiles đã tải và có đối tượng vẽ trên khung nhìn.
+  expect(state.hasBasemapSource, "Thiếu nguồn nền pmtiles").toBe(true);
+  expect(state.basemapLoaded, "Nguồn nền pmtiles chưa tải xong").toBe(true);
+  expect(state.protomaps, "Không có đối tượng nền pmtiles nào được vẽ").toBeGreaterThan(0);
+  // Ba nguồn dữ liệu của bàn trực đều có ít nhất một đối tượng được vẽ.
+  expect(state.flood, "Không có vùng ngập nào được vẽ").toBeGreaterThan(0);
+  expect(state.teams, "Không có đội nào được vẽ").toBeGreaterThan(0);
+  expect(state.incidents, "Không có sự vụ nào được vẽ").toBeGreaterThan(0);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("khung ca nuoc: thu nho", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  await jumpTo(page, [111.4, 14.6], 0);
+  // jumpTo với zoom 0 bị khung khóa kéo về mức thu nhỏ nhất của bản đồ.
+  const view = await page.evaluate(() => {
+    const m = window.__cuunanMap!;
+    const b = m.getBounds();
+    return {
+      zoom: m.getZoom(),
+      minZoom: m.getMinZoom(),
+      west: b.getWest(),
+      east: b.getEast(),
+      south: b.getSouth(),
+      north: b.getNorth(),
+      hoangSa: b.contains([112.25, 16.55] as never),
+      truongSa: b.contains([114, 9.5] as never),
+    };
+  });
+  console.log(`khung ca nuoc: thu nho — ${JSON.stringify(view)}`);
+  // jumpTo zoom 0 bị khung khóa kéo về mức xa nhất mà khung nhìn còn nằm trong VN_VIEW_BOUNDS (≈4,88).
+  expect(view.zoom).toBeLessThan(5);
+  expect(view.hoangSa, `Khung nhìn không chứa Hoàng Sa: ${JSON.stringify(view)}`).toBe(true);
+  expect(view.truongSa, `Khung nhìn không chứa Trường Sa: ${JSON.stringify(view)}`).toBe(true);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("khung ca nuoc: quan dao", async ({ page }) => {
+  test.setTimeout(120_000);
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+
+  /** Đo hình vẽ và nhãn của một quần đảo ở mức phóng 9. */
+  async function island(center: [number, number], label: string) {
+    await jumpTo(page, center, 9);
+    // Nhãn HTML đổi độ mờ có chuyển tiếp 200 ms; MapLibre còn đặt opacity thẳng vào style của marker đang
+    // trong khung nhìn. Chờ hai lần đọc liên tiếp bằng nhau rồi mới đo, để không rơi vào giữa chuyển tiếp.
+    let previous: number[] | null = null;
+    await expect
+      .poll(
+        async () => {
+          const ops = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>(".vn-isl-label")].map((e) =>
+              Number.parseFloat(getComputedStyle(e).opacity),
+            ),
+          );
+          const stable =
+            previous !== null &&
+            ops.length === 2 &&
+            ops.every((v, i) => Math.abs(v - previous![i]) < 0.01);
+          previous = ops;
+          return stable;
+        },
+        { timeout: 5_000, message: "Chờ độ mờ nhãn quần đảo ổn định" },
+      )
+      .toBe(true);
+    return page.evaluate((text) => {
+      const m = window.__cuunanMap!;
+      // Đánh giá biểu thức độ mờ đang dùng của lớp đất/đường tỉnh tại mức phóng hiện tại.
+      const evalAt = (expr: unknown, zoom: number): number | null => {
+        if (typeof expr === "number") return expr;
+        if (!Array.isArray(expr) || expr[0] !== "interpolate") return null;
+        const stops = expr.slice(3) as number[];
+        if (stops.length < 2) return null;
+        if (zoom <= stops[0]) return stops[1];
+        for (let i = 0; i + 3 < stops.length; i += 2) {
+          const z1 = stops[i];
+          const v1 = stops[i + 1];
+          const z2 = stops[i + 2];
+          const v2 = stops[i + 3];
+          if (zoom >= z1 && zoom <= z2) return v1 + ((v2 - v1) * (zoom - z1)) / (z2 - z1);
+        }
+        return stops[stops.length - 1];
+      };
+      const labelEl = [...document.querySelectorAll<HTMLElement>(".vn-isl-label")].find((e) =>
+        (e.textContent ?? "").includes(text),
+      );
+      return {
+        zoom: m.getZoom(),
+        landShapes: m.queryRenderedFeatures({ layers: ["vn-provinces-land"] }).length,
+        lineShapes: m.queryRenderedFeatures({ layers: ["vn-provinces-line"] }).length,
+        landOpacity: evalAt(m.getPaintProperty("vn-provinces-land", "fill-opacity"), m.getZoom()),
+        lineOpacity: evalAt(m.getPaintProperty("vn-provinces-line", "line-opacity"), m.getZoom()),
+        labelFound: Boolean(labelEl),
+        labelOpacity: labelEl ? Number.parseFloat(getComputedStyle(labelEl).opacity) : null,
+        labelShow: labelEl?.dataset.show ?? null,
+      };
+    }, label);
+  }
+
+  const hoangSa = await island(HOANG_SA, "Hoàng Sa");
+  const truongSa = await island(TRUONG_SA, "Trường Sa");
+  console.log(`khung ca nuoc: quan dao — Hoàng Sa ${JSON.stringify(hoangSa)}; Trường Sa ${JSON.stringify(truongSa)}`);
+
+  // Điều kiện tiên quyết: hai nhãn HTML có mặt và hai lớp đất/đường tỉnh vẫn trả đối tượng cho vùng đảo.
+  expect(hoangSa.labelFound && truongSa.labelFound, "Thiếu nhãn quần đảo trong DOM").toBe(true);
+  expect(hoangSa.landShapes + hoangSa.lineShapes, "Không có hình đất/đường tỉnh quanh Hoàng Sa").toBeGreaterThan(0);
+  expect(truongSa.landShapes + truongSa.lineShapes, "Không có hình đất/đường tỉnh quanh Trường Sa").toBeGreaterThan(0);
+
+  // T032 chưa làm: ở mức phóng 9 nhãn hai quần đảo vẫn hiện (đo được độ mờ 1), nhưng HÌNH đất/đường tỉnh đã mờ hẳn
+  // về 0 (fadeOut 6,8 → 8 ở incident-map.tsx:274-289), nên vế đòi hình còn hiện khi xem đảo vẫn đỏ.
+  test.fail(true, "chờ T032: hình đất/đường tỉnh quanh Hoàng Sa/Trường Sa mờ hết ở mức phóng 9");
+  expect(hoangSa.landOpacity ?? 0, `Độ mờ hình Hoàng Sa: ${hoangSa.landOpacity}`).toBeGreaterThan(0);
+  expect(hoangSa.lineOpacity ?? 0, `Độ mờ đường tỉnh Hoàng Sa: ${hoangSa.lineOpacity}`).toBeGreaterThan(0);
+  expect(hoangSa.labelOpacity ?? 0, `Độ mờ nhãn Hoàng Sa: ${hoangSa.labelOpacity}`).toBeGreaterThan(0);
+  expect(truongSa.labelOpacity ?? 0, `Độ mờ nhãn Trường Sa: ${truongSa.labelOpacity}`).toBeGreaterThan(0);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("khung ca nuoc: nen ngoai vung", async ({ page }) => {
+  test.setTimeout(120_000);
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+
+  const countBasemap = () =>
+    page.evaluate(() => {
+      const m = window.__cuunanMap!;
+      return m.queryRenderedFeatures().filter((f) => f.source === "protomaps").length;
+    });
+
+  // Trong vùng chi tiết (Đắk Lắk) nền pmtiles phải có đối tượng, để phép kiểm dưới đây có nghĩa.
+  await jumpTo(page, [109.18, 13.05], 9);
+  await expect.poll(countBasemap, { timeout: 20_000, message: "Chờ nền chi tiết vẽ xong" }).toBeGreaterThan(0);
+  const inArea = await countBasemap();
+  await jumpTo(page, HOANG_SA, 9);
+  const atHoangSa = await countBasemap();
+  await jumpTo(page, TRUONG_SA, 9);
+  const atTruongSa = await countBasemap();
+  console.log(`khung ca nuoc: nen ngoai vung — trong vùng ${inArea}; Hoàng Sa ${atHoangSa}; Trường Sa ${atTruongSa}`);
+
+  expect(inArea, "Nền chi tiết không vẽ gì trong vùng chi tiết").toBeGreaterThan(0);
+  expect(atHoangSa, "Nền nước ngoài bị vẽ ở Hoàng Sa").toBe(0);
+  expect(atTruongSa, "Nền nước ngoài bị vẽ ở Trường Sa").toBe(0);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("khung ca nuoc: lop ranh gioi", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  const ids = await page.evaluate(() => {
+    const style = window.__cuunanMap!.getStyle();
+    const basemapLayers = style.layers.filter((l) => "source" in l && l.source === "protomaps").map((l) => l.id);
+    // Lớp của nền vẽ ranh giới (quốc gia/hành chính), tên biển và địa danh đảo.
+    const forbidden = basemapLayers.filter((id) => /^boundaries|ocean|island/i.test(id) || id === "places_country");
+    return { basemapLayers: basemapLayers.length, forbidden };
+  });
+  console.log(`khung ca nuoc: lop ranh gioi — ${JSON.stringify(ids)}`);
+  expect(ids.basemapLayers, "Không có lớp nền nào để kiểm").toBeGreaterThan(0);
+
+  // T032 chưa làm: nền vẫn vẽ ranh giới quốc gia/hành chính, tên biển và địa danh đảo
+  // (incident-map.tsx:236-238 chỉ đổi khoảng phóng, không tắt lớp).
+  test.fail(true, "chờ T032: tắt lớp ranh giới, nhãn tên biển và địa danh đảo của nền");
+  expect(ids.forbidden, `Lớp nền còn lại: ${ids.forbidden.join(", ")}`).toEqual([]);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("khung ca nuoc: nut ve dia ban", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  const button = page.getByRole("button", { name: "Xem toàn vùng" });
+  await expect(button).toBeVisible();
+
+  await jumpTo(page, HOANG_SA, 9);
+  await button.click();
+  await waitMapIdle(page);
+  const view = await page.evaluate((bounds) => {
+    const m = window.__cuunanMap!;
+    const b = m.getBounds();
+    return {
+      zoom: m.getZoom(),
+      contains: bounds.every(([lon, lat]) => b.contains([lon, lat] as never)),
+    };
+  }, [DESK_BOUNDS[0], DESK_BOUNDS[1]]);
+  console.log(`khung ca nuoc: nut ve dia ban — ${JSON.stringify(view)}`);
+  expect(view.contains, "Bấm nút không đưa về khung địa bàn").toBe(true);
+  expect(view.zoom).toBeGreaterThan(6);
+  await expect(button).toBeVisible();
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("gom cum", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await resetDemo(request);
+  const external = await blockExternal(page);
+  // Phát lại S1 rồi dừng hẳn: dữ liệu cụm phải khớp đúng số sự vụ máy chủ đang có, không viết cứng 49.
+  const started = await request.post(`${API}/api/replay/start`, { headers: CHI_HUY, data: { speed: 20_000 } });
+  expect(started.ok(), `Bắt đầu phát lại thất bại: ${started.status()} ${await started.text()}`).toBeTruthy();
+  await expect
+    .poll(async () => ((await (await request.get(`${API}/api/replay`)).json()) as { running: boolean }).running, {
+      timeout: 90_000,
+      message: "Chờ phát lại S1 xong",
+    })
+    .toBe(false);
+
+  const incidents = (await (await request.get(`${API}/api/incidents`)).json()) as {
+    location: { lat: number | null };
+  }[];
+  const total = incidents.length;
+  const noCoords = incidents.filter((i) => i.location.lat == null).length;
+  expect(total, "Phát lại không tạo sự vụ nào").toBeGreaterThan(0);
+
+  await page.goto("/");
+  await waitMapIdle(page);
+  // Mức nhìn trọn địa bàn: nút "Xem toàn vùng" dùng đúng khung mặc định của bàn trực.
+  await page.getByRole("button", { name: "Xem toàn vùng" }).click();
+  await waitMapIdle(page);
+
+  await expect
+    .poll(
+      async () => {
+        const c = await renderedIncidentCounts(page);
+        return c.clustered + c.singles + noCoords === total;
+      },
+      { timeout: 30_000, message: "Chờ cụm, chấm lẻ và sự vụ chưa có tọa độ đếm đủ" },
+    )
+    .toBe(true);
+  const counts = await renderedIncidentCounts(page);
+  console.log(
+    `gom cum — tổng ${total}; nhóm ${counts.clusters} mang ${counts.clustered} sự vụ; chấm lẻ ${counts.singles}; chưa có tọa độ ${noCoords}`,
+  );
+  expect(counts.clustered + counts.singles + noCoords).toBe(total);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("vong bat dinh", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await resetDemo(request);
+  const external = await blockExternal(page);
+  const commune = await sendMessage(request, "nha so 12 thon 3 xa Hoa Thinh, nuoc ngap");
+  const pinned = await sendMessage(request, "Mot nguoi bi thuong o cho xa Hoa My, can cuu");
+  const pinnedRes = await request.post(`${API}/api/incidents/${pinned.incident_id}/location`, {
+    headers: TRUC_XA,
+    data: { lat: 12.9, lon: 109.27, note: "ghim thu (TỔNG HỢP)" },
+  });
+  expect(pinnedRes.ok(), `Ghim vị trí thất bại: ${pinnedRes.status()} ${await pinnedRes.text()}`).toBeTruthy();
+
+  // Máy chủ là nguồn sự thật của bán kính: nó tính theo diện tích từng xã, không dùng hằng số cấp xã 3 km.
+  const uncertaintyOf = async (id: string): Promise<number> => {
+    const res = await request.get(`${API}/api/incidents/${id}`, { headers: TRUC_XA });
+    expect(res.ok(), `Đọc sự vụ ${id} thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
+    const detail = (await res.json()) as { location: { uncertainty_m?: number | null } };
+    expect(detail.location.uncertainty_m, `Sự vụ ${id} thiếu uncertainty_m`).not.toBeNull();
+    return detail.location.uncertainty_m!;
+  };
+  const communeUncertainty = await uncertaintyOf(commune.incident_id);
+  const pinnedUncertainty = await uncertaintyOf(pinned.incident_id);
+  expect(communeUncertainty, "Số máy chủ của sự vụ tâm xã").toBeGreaterThanOrEqual(3_000);
+  expect(pinnedUncertainty, "Số máy chủ của sự vụ đã ghim").toBeLessThanOrEqual(100);
+
+  await page.goto("/");
+  await waitMapIdle(page);
+  await expect
+    .poll(async () => Object.keys(await areaRadii(page)).length, { timeout: 20_000, message: "Chờ nguồn vòng vẽ xong" })
+    .toBe(2);
+  const radii = await areaRadii(page);
+  console.log(
+    `vong bat dinh — đo được ${JSON.stringify(radii)}; máy chủ: tâm xã ${communeUncertainty} m, ghim ${pinnedUncertainty} m`,
+  );
+  // Điều kiện tiên quyết: cả hai sự vụ đều có vòng.
+  expect(radii[commune.incident_id], "Sự vụ tâm xã không có vòng").toBeGreaterThan(0);
+  expect(radii[pinned.incident_id], "Sự vụ đã ghim không có vòng").toBeGreaterThan(0);
+
+  // Vòng phải khớp số máy chủ gửi; cho phép 5% vì phép đo lấy hộp bao của đa giác xấp xỉ đường tròn.
+  const deviation = (measured: number, server: number) => Math.abs(measured - server) / server;
+  expect(
+    deviation(radii[commune.incident_id], communeUncertainty),
+    `Vòng tâm xã lệch quá 5%: đo ${radii[commune.incident_id]} m, máy chủ ${communeUncertainty} m`,
+  ).toBeLessThanOrEqual(0.05);
+  expect(
+    deviation(radii[pinned.incident_id], pinnedUncertainty),
+    `Vòng ghim lệch quá 5%: đo ${radii[pinned.incident_id]} m, máy chủ ${pinnedUncertainty} m`,
+  ).toBeLessThanOrEqual(0.05);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("vong bat dinh: chu thich", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await resetDemo(request);
+  const external = await blockExternal(page);
+  const commune = await sendMessage(request, "nha so 12 thon 3 xa Hoa Thinh, nuoc ngap");
+  expect(commune.ticket_code).toBeTruthy();
+  await page.goto("/");
+  await waitMapIdle(page);
+  // Phóng đủ gần để sự vụ là một chấm lẻ, rồi rê chuột lên đúng tọa độ của nó.
+  await jumpTo(page, [109.259364, 12.877373], 14);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const m = window.__cuunanMap!;
+          const f = m.queryRenderedFeatures({ layers: ["inc-points"] });
+          return f.length;
+        }),
+      { timeout: 20_000, message: "Chờ chấm sự vụ hiện ra" },
+    )
+    .toBeGreaterThan(0);
+
+  const pt = await page.evaluate(() => window.__cuunanMap!.project([109.259364, 12.877373]));
+  const box = await page.locator("canvas.maplibregl-canvas").boundingBox();
+  const popup = page.locator(".maplibregl-popup-content");
+  await page.mouse.move(box!.x + pt.x - 1, box!.y + pt.y - 1);
+  await page.mouse.move(box!.x + pt.x, box!.y + pt.y);
+  await expect(popup).toContainText(commune.ticket_code!, { timeout: 10_000 });
+  const text = await popup.innerText();
+  console.log(`vong bat dinh: chu thich — ô thông tin: ${JSON.stringify(text)}`);
+  // Điều kiện tiên quyết: ô thông tin mở đúng sự vụ và đã có một câu về vòng ước lượng.
+  expect(text).toContain("ước lượng");
+
+  // T034 chưa làm: chú thích đang là "Vị trí ước lượng, sai số khoảng …, (vòng nét đứt)" (geo.ts:107-115),
+  // chưa nói vị trí ước lượng theo tâm xã như AC-F12-14.
+  test.fail(true, "chờ T034: chú thích 'vị trí ước lượng theo tâm xã'");
+  expect(text).toContain("vị trí ước lượng theo tâm xã");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nhan tong hop: chu giai", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  const button = page.getByRole("button", { name: /Chú giải/ });
+  await expect(button).toBeVisible();
+  if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+  const panel = page.locator(".legend-pop");
+  await expect(panel).toBeVisible();
+  const text = await panel.innerText();
+  console.log(`nhan tong hop: chu giai — ${JSON.stringify(text)}`);
+  // Điều kiện tiên quyết: chú giải có mục vùng ngập.
+  expect(text).toContain("Vùng ngập");
+
+  // Chú giải đang ghi "Vùng ngập (mô phỏng)", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
+  test.fail(true, "chờ AC-F12-16: chú giải ghi 'dữ liệu tổng hợp'");
+  expect(text).toContain("dữ liệu tổng hợp");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nhan tong hop: dong nguon ban do", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  const attribution = page.locator(".maplibregl-ctrl-attrib");
+  await expect(attribution).toBeVisible();
+  const text = await attribution.innerText();
+  console.log(`nhan tong hop: dong nguon ban do — ${JSON.stringify(text)}`);
+  // Điều kiện tiên quyết: dòng ghi công đã có nguồn lớp ngập.
+  expect(text).toContain("Ngập");
+
+  // Dòng ghi công đang là "Ngập: mô phỏng", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
+  test.fail(true, "chờ AC-F12-16: dòng ghi nguồn bản đồ ghi 'dữ liệu tổng hợp'");
+  expect(text).toContain("dữ liệu tổng hợp");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nhan tong hop: o thong tin", async ({ page }) => {
+  test.setTimeout(120_000);
+  const external = await blockExternal(page);
+  await page.goto("/");
+  await waitMapIdle(page);
+  // Chọn một điểm nằm trong vùng ngập mà không có sự vụ/đội nào đè lên, rồi rê chuột tới đó.
+  const hit = await page.evaluate(() => {
+    const m = window.__cuunanMap!;
+    const blockers = ["inc-p1-tag", "inc-clusters", "inc-points", "teams"];
+    for (const f of m.queryRenderedFeatures({ layers: ["flood-fill"] })) {
+      const ring = (f.geometry as GeoJSON.Polygon).coordinates[0] ?? [];
+      if (!ring.length) continue;
+      const lon = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+      const lat = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+      const p = m.project([lon, lat]);
+      if (p.x < 0 || p.y < 0 || p.x > m.getContainer().clientWidth || p.y > m.getContainer().clientHeight) continue;
+      if (m.queryRenderedFeatures([p.x, p.y], { layers: blockers }).length) continue;
+      if (!m.queryRenderedFeatures([p.x, p.y], { layers: ["flood-fill"] }).length) continue;
+      // Thẻ nổi của bàn trực che một phần bản đồ: con trỏ phải chạm đúng canvas mới có mousemove của bản đồ.
+      if (document.elementFromPoint(p.x, p.y)?.tagName !== "CANVAS") continue;
+      return { x: p.x, y: p.y };
+    }
+    return null;
+  });
+  expect(hit, "Không tìm được điểm nào chỉ có vùng ngập dưới con trỏ").not.toBeNull();
+  const box = await page.locator("canvas.maplibregl-canvas").boundingBox();
+  const popup = page.locator(".maplibregl-popup-content");
+  await page.mouse.move(box!.x + hit!.x - 1, box!.y + hit!.y - 1);
+  await page.mouse.move(box!.x + hit!.x, box!.y + hit!.y);
+  await expect(popup).toContainText("Vùng ngập", { timeout: 10_000 });
+  const text = await popup.innerText();
+  console.log(`nhan tong hop: o thong tin — ${JSON.stringify(text)}`);
+  expect(text).toContain("dữ liệu tổng hợp");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nhan tong hop: dong nguon bang chung", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await resetDemo(request);
+  const external = await blockExternal(page);
+  const posted = await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
+  expect(posted.merged).toBe(false);
+  await page.goto(`/?id=${encodeURIComponent(posted.incident_id)}`);
+  await waitMapIdle(page);
+  const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("tab", { name: /Bằng chứng/ }).click();
+  const evidence = panel.getByRole("tabpanel");
+  // Dòng nguồn của bằng chứng vùng ngập (backend c1-kiemthu ghi "Vùng ngập minh họa (dữ liệu tổng hợp) [flood_zones.geojson:10]").
+  const source = evidence.getByText(/Vùng ngập minh họa \(dữ liệu tổng hợp\)/).first();
+  await expect(source).toBeVisible();
+  console.log(`nhan tong hop: dong nguon bang chung — ${JSON.stringify(await source.innerText())}`);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
