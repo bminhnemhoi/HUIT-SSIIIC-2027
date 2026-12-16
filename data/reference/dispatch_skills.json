@@ -1,0 +1,51 @@
+{
+  "version": "skills-2026.12.12-nhap",
+  "source": "F14 T025, AC-F14-14. Tên kỹ năng theo data/reference/teams.json (đội tổng hợp). Bản nháp chờ Vai A duyệt.",
+  "approved_by": null,
+  "approved_on": null,
+  "rules": [
+    {
+      "when_hazards": ["nuoc_dang", "mac_ket"],
+      "require_any": ["cuu_nan_duong_thuy"],
+      "note_vi": "Nước dâng và có người mắc kẹt (nước tới ngực, tới mái): chỉ đội có phương tiện đường thủy."
+    },
+    {
+      "when_hazards": ["nuoc_dang"],
+      "require_any": ["cuu_nan_duong_thuy", "xe_loi_nuoc"],
+      "note_vi": "Nước dâng chưa mắc kẹt: ca nô hoặc xe lội nước."
+    },
+    {
+      "when_hazards": ["mac_ket"],
+      "note_vi": "Mắc kẹt chưa rõ vì nước hay sạt lở: không đòi kỹ năng riêng, các quy tắc tổ hợp ở trên và dưới quyết."
+    },
+    {
+      "when_hazards": ["sat_lo"],
+      "require_any": ["xu_ly_sat_lo"],
+      "note_vi": "Sạt lở: chỉ đội có kỹ năng xử lý sạt lở."
+    },
+    {
+      "when_hazards": ["cap_cuu_y_te"],
+      "prefer_any": ["so_cap_cuu"],
+      "note_vi": "Cấp cứu y tế: ưu tiên đội có sơ cấp cứu; thẻ chuyển giao gợi ý 115."
+    },
+    {
+      "when_hazards": ["thieu_nhu_yeu_pham"],
+      "prefer_any": ["tiep_te"],
+      "note_vi": "Thiếu lương thực, nước: ưu tiên đội tiếp tế."
+    },
+    {
+      "when_hazards": ["khac"],
+      "note_vi": "Loại khác: không đòi kỹ năng riêng."
+    },
+    {
+      "when_vulnerable": ["tre_so_sinh"],
+      "prefer_any": ["so_cap_cuu", "cham_soc_tre_so_sinh"],
+      "note_vi": "Có trẻ sơ sinh: ưu tiên đội có sơ cấp cứu hoặc chăm sóc trẻ sơ sinh."
+    },
+    {
+      "when_vulnerable": ["nam_liet"],
+      "prefer_any": ["so_cap_cuu", "van_chuyen_nguoi_benh"],
+      "note_vi": "Có người nằm liệt: ưu tiên đội có sơ cấp cứu hoặc vận chuyển người bệnh."
+    }
+  ]
+}

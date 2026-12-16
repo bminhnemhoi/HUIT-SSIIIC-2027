@@ -26,21 +26,24 @@ mục tiêu, nên thứ tự bậc dựa vào việc giải theo tầng, không 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from importlib.metadata import version as _pkg_version
 from typing import Any, Literal
 
+from cuunan.dispatch.matrix import RoadTable, TravelTimes
+from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
 from cuunan.geo.coords import haversine_m
 
 log = logging.getLogger(__name__)
 
-SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
-DETOUR = 1.4
 SERVICE_S = 15 * 60  # thời gian đưa người lên xuồng/xe tại mỗi điểm
 MAX_TASKS = 3  # số sự vụ tối đa một đội nhận trong một phương án
+SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
+DETOUR = 1.4
 MATRIX_NOTE = "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)"
 TIERS: tuple[Priority, ...] = (Priority.P1, Priority.P2)  # thứ tự giải; tầng trên luôn giải trước
 _ELIGIBLE = set(TIERS)
@@ -51,12 +54,18 @@ UNASSIGNED_REASON_VI: dict[UnassignedReason, str] = {
     UnassignedReason.THIEU_DOI: "thiếu đội",
     UnassignedReason.NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
     UnassignedReason.NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
+    UnassignedReason.THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
 }
 
 
 def _travel_s(a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> int:
+    """Ước lượng đường chim bay (GĐ0); bảng theo đường đi qua ``TravelTimes`` (``matrix.py``)."""
     km = haversine_m(a[0], a[1], b[0], b[1]) / 1000.0 * DETOUR
     return int(km / SPEED_KMH[mode] * 3600)
+
+
+def _travel(road: RoadTable | None = None) -> TravelTimes:
+    return TravelTimes(_travel_s, road)
 
 
 def _queued(incidents: list[Incident]) -> list[Incident]:
@@ -86,30 +95,55 @@ def _within(team: Team, inc: Incident, max_km: float) -> bool:
     return haversine_m(team.lat, team.lon, lat, lon) <= max_km * 1000.0
 
 
+@dataclass
+class _Screened:
+    jobs: list[Incident]
+    reach: dict[str, set[str]]  # đội được phép nhận từng sự vụ (trong tầm với, đủ kỹ năng, ưu tiên nếu có)
+    reasons: dict[str, UnassignedReason]
+    qualified: dict[str, set[str]]  # chỉ những sự vụ bị ưu tiên thu hẹp: tập đội đủ kỹ năng để nới khi cần
+
+
 def _screen(
-    queued: list[Incident], free: list[Team], roster: list[Team], max_km: float
-) -> tuple[list[Incident], dict[str, set[str]], dict[str, UnassignedReason]]:
-    """Tách sự vụ vào bộ giải (kèm tập đội rảnh trong tầm với) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
+    queued: list[Incident],
+    free: list[Team],
+    roster: list[Team],
+    max_km: float,
+    skills: SkillTable | None = None,
+) -> _Screened:
+    """Tách sự vụ vào bộ giải (kèm tập đội được phép nhận) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
 
     Không còn đội rảnh nào trong tầm với: ``NGOAI_TAM_VOI`` khi không đội nào của danh sách (kể cả đội đang bận) có căn
     cứ trong tầm với, tức là vị trí cần kiểm lại; ngược lại ``THIEU_DOI`` (đội trong tầm với đang bận, hoặc chưa có đội
-    nào)."""
-    jobs: list[Incident] = []
-    reach: dict[str, set[str]] = {}
-    reasons: dict[str, UnassignedReason] = {}
+    nào). Có bảng kỹ năng đã duyệt (GĐ1): có đội rảnh trong tầm với nhưng không đội nào đủ kỹ năng thì
+    ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới."""
+    out = _Screened([], {}, {}, {})
     for inc in queued:
+        iid = inc.incident_id
         if inc.location.in_area is False:
-            reasons[inc.incident_id] = UnassignedReason.NGOAI_DIA_BAN
+            out.reasons[iid] = UnassignedReason.NGOAI_DIA_BAN
             continue
-        near = {t.team_id for t in free if _within(t, inc, max_km)}
-        if near:
-            jobs.append(inc)
-            reach[inc.incident_id] = near
-        elif roster and not any(_within(t, inc, max_km) for t in roster):
-            reasons[inc.incident_id] = UnassignedReason.NGOAI_TAM_VOI
-        else:
-            reasons[inc.incident_id] = UnassignedReason.THIEU_DOI
-    return jobs, reach, reasons
+        near = [t for t in free if _within(t, inc, max_km)]
+        if not near:
+            out.reasons[iid] = (
+                UnassignedReason.NGOAI_TAM_VOI
+                if roster and not any(_within(t, inc, max_km) for t in roster)
+                else UnassignedReason.THIEU_DOI
+            )
+            continue
+        allowed = {t.team_id for t in near}
+        if skills is not None:
+            able = [t for t in near if skills.qualified(t, inc)]
+            if not able:
+                out.reasons[iid] = UnassignedReason.THIEU_KY_NANG
+                continue
+            allowed = {t.team_id for t in able}
+            favoured = {t.team_id for t in able if skills.favoured(t, inc)}
+            if favoured and favoured != allowed:
+                out.qualified[iid] = allowed
+                allowed = favoured
+        out.jobs.append(inc)
+        out.reach[iid] = allowed
+    return out
 
 
 def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
@@ -128,6 +162,25 @@ def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
     )
 
 
+def order_for(inc: Incident, team: Team, road: RoadTable | None = None) -> Assignment:
+    """Lệnh một chặng từ căn cứ đội tới sự vụ, khi người chỉ huy đổi đội (F14 T020, AC-F14-03).
+
+    Thời gian theo cùng nguồn của bộ giải (bảng theo đường nếu có và phủ cặp điểm, không thì ước lượng), theo phương
+    tiện của đội mới; số người và cảnh báo sức chứa tính lại cho đội mới. Không giữ số của đội cũ."""
+    return order_with_source(inc, team, road)[0]
+
+
+def order_with_source(inc: Incident, team: Team, road: RoadTable | None = None) -> tuple[Assignment, bool]:
+    """Như ``order_for``, kèm cờ: thời gian của lệnh là ước lượng (không có bảng, hoặc bảng không phủ cặp điểm này)."""
+    lat, lon = inc.location.lat, inc.location.lon
+    if lat is None or lon is None:
+        raise ValueError(f"sự vụ {inc.incident_id} không có tọa độ dùng được")
+    travel = _travel(road)
+    seconds = travel.seconds((team.lat, team.lon), (lat, lon), team.mode)
+    estimated = road is None or bool(travel.missing_points or travel.missing_modes)
+    return _order(inc, team, seconds / 60.0), estimated
+
+
 def _plan(
     solver: Literal["vroom", "greedy"],
     solver_version: str,
@@ -135,6 +188,7 @@ def _plan(
     assignments: list[Assignment],
     reasons: dict[str, UnassignedReason],
     now: datetime,
+    travel: TravelTimes | None = None,
 ) -> DispatchPlan:
     """Sự vụ trong hàng chờ mà không có lệnh: lý do đã sàng, hoặc ``THIEU_DOI`` (đội trong tầm với đã nhận việc khác)."""
     served = {a.incident_id for a in assignments}
@@ -146,7 +200,10 @@ def _plan(
         unassigned=unassigned,
         unassigned_reasons={iid: reasons.get(iid, UnassignedReason.THIEU_DOI) for iid in unassigned},
         created_at=now,
-        closures_snapshot=MATRIX_NOTE,
+        closures_snapshot=MATRIX_NOTE
+        if travel is None or travel.road is None
+        else f"{travel.source()} (chua tranh vung ngap)",
+        travel_time_source=(travel or _travel()).source(),
     )
 
 
@@ -162,21 +219,66 @@ def _priority(i: Incident) -> int:
 
 
 def plan_dispatch(
-    incidents: list[Incident], teams: list[Team], now: datetime, *, max_km: float = DEFAULT_MAX_KM
+    incidents: list[Incident],
+    teams: list[Team],
+    now: datetime,
+    *,
+    max_km: float = DEFAULT_MAX_KM,
+    skills: SkillTable | None = None,
+    road: RoadTable | None = None,
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
-    nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình)."""
+    nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình).
+    ``skills``: bảng kỹ năng đã duyệt (GĐ1, AC-F14-14); ``None`` thì không xét kỹ năng, như GĐ0. ``road``: bảng thời
+    gian theo đường (GĐ1, AC-F14-16); ``None`` hay điểm bảng không phủ thì ước lượng, và nhãn nguồn nói rõ."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
-    jobs, reach, reasons = _screen(queued, free, teams, max_km)
-    if not jobs:
-        return _plan("greedy", "none", queued, [], reasons, now)
+    s = _screen(queued, free, teams, max_km, skills)
+    if not s.jobs:
+        return _plan("greedy", "none", queued, [], s.reasons, now)
+    travel = _travel(road)
     try:
         version = f"pyvroom-{_pkg_version('pyvroom')}"
-        return _plan("vroom", version, queued, _solve_vroom(jobs, free, reach), reasons, now)
+        solver_name: Literal["vroom", "greedy"] = "vroom"
+        assignments = _with_relaxed_preferences(lambda r: _solve_vroom(s.jobs, free, r, travel), s)
     except Exception:  # VROOM lỗi thì vẫn phải có phương án: rơi về greedy, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
-        return _plan("greedy", GREEDY_VERSION, queued, _assign_greedy(jobs, free, reach), reasons, now)
+        version, solver_name = GREEDY_VERSION, "greedy"
+        assignments = _with_relaxed_preferences(lambda r: _assign_greedy(s.jobs, free, r, travel), s)
+    return _plan(solver_name, version, queued, assignments, s.reasons, now, travel)
+
+
+def _with_relaxed_preferences(
+    solve: Callable[[dict[str, set[str]]], list[Assignment]], s: _Screened
+) -> list[Assignment]:
+    """Giải với ưu tiên kỹ năng; ưu tiên không bao giờ được làm sự vụ nào mất đội (AC-F14-14: "được ưu tiên ... khi có
+    đội như vậy", không phải chờ đội đó).
+
+    Có sự vụ không được phục vụ thì giải thêm hai lần: nới ưu tiên cho riêng các sự vụ đó, và bỏ hẳn ưu tiên cho mọi
+    sự vụ. Lần nới riêng không đủ khi chính ưu tiên của sự vụ KHÁC chiếm đội duy nhất mà sự vụ thiếu đội cần (ca của
+    Tiến ở #103: ca y tế ưu tiên đội X, ca sạt lở bắt buộc X, đội Y không kỹ năng ngồi không). Giữ phương án phục vụ
+    nhiều P1 hơn, rồi P2, rồi P3; hòa thì giữ phương án còn tôn trọng ưu tiên."""
+    first = solve(s.reach)
+    candidates = [first]
+    starved = {iid: teams for iid, teams in s.qualified.items() if iid not in _served(first)}
+    if not starved and _served(first) >= set(s.reach):
+        return first
+    if starved:
+        candidates.append(solve({**s.reach, **starved}))
+    if s.qualified:
+        candidates.append(solve({**s.reach, **s.qualified}))
+    tiers = {i.incident_id: _tier(i) for i in s.jobs}
+
+    def coverage(assignments: list[Assignment]) -> tuple[int, ...]:
+        served = _served(assignments)
+        return tuple(sum(1 for iid in served if tiers.get(iid) == k) for k in range(len(TIERS)))
+
+    # max() giữ phần tử đầu khi hòa: thứ tự ứng viên là từ tôn trọng ưu tiên nhiều nhất tới ít nhất.
+    return max(candidates, key=coverage)
+
+
+def _served(assignments: list[Assignment]) -> set[str]:
+    return {a.incident_id for a in assignments}
 
 
 @dataclass
@@ -193,7 +295,10 @@ class _Leg:
         return self.tasks < MAX_TASKS and self.load < self.team.capacity
 
 
-def _solve_vroom(jobs: list[Incident], teams: list[Team], reach: dict[str, set[str]]) -> list[Assignment]:
+def _solve_vroom(
+    jobs: list[Incident], teams: list[Team], reach: dict[str, set[str]], travel: TravelTimes | None = None
+) -> list[Assignment]:
+    travel = travel or _travel()
     import numpy as np
 
     points: list[tuple[float, float]] = [(t.lat, t.lon) for t in teams] + [
@@ -203,7 +308,7 @@ def _solve_vroom(jobs: list[Incident], teams: list[Team], reach: dict[str, set[s
     # dtype C "unsigned int": trên Windows numpy "uint32" mang mã kiểu 'L' và bị pybind11 từ chối
     # ("Incompatible buffer format"). Mỗi tầng dựng _vroom.Matrix mới từ mảng này (xem _solve_tier).
     matrices = {
-        mode: np.asarray([[_travel_s(a, b, mode) for b in points] for a in points], dtype=np.uintc)
+        mode: np.asarray([[travel.seconds(a, b, mode) for b in points] for a in points], dtype=np.uintc)
         for mode in sorted({t.mode for t in teams})
     }
     # Sự vụ đông hơn mọi đội vẫn được xét: coi như lấp đầy một đội (đội quay lại chở tiếp). Lệnh vẫn ghi số người thật
@@ -300,20 +405,39 @@ def _solve_tier(
 
 
 def _assign_greedy(
-    jobs: list[Incident], teams: list[Team], reach: dict[str, set[str]] | None
+    jobs: list[Incident],
+    teams: list[Team],
+    reach: dict[str, set[str]] | None,
+    travel: TravelTimes | None = None,
 ) -> list[Assignment]:
-    """Phương án dự phòng "đội gần nhất còn rảnh": P1 trước mọi P2, mỗi đội một việc, chỉ đội trong tầm với."""
+    """Phương án dự phòng "đội gần nhất còn rảnh": P1 trước mọi P2, mỗi đội một việc, chỉ đội trong tầm với.
+
+    Đội gần nhất mà lại là đội duy nhất còn lại của một sự vụ cùng tầng chưa xét thì nhường, nếu sự vụ đang xét còn đội
+    khác: nhìn trước một bước để sự vụ U cao hơn không lấy mất đội của sự vụ chỉ có một lựa chọn (ca #103)."""
     order = sorted(jobs, key=lambda i: (_tier(i), -_priority(i)))  # P1 luôn trước mọi P2
     free = list(teams)
     assignments: list[Assignment] = []
-    for inc in order:
-        options = [t for t in free if reach is None or t.team_id in reach.get(inc.incident_id, set())]
+
+    def options_of(inc: Incident) -> list[Team]:
+        return [t for t in free if reach is None or t.team_id in reach.get(inc.incident_id, set())]
+
+    for k, inc in enumerate(order):
+        options = options_of(inc)
         if not options:
             continue
         dest = (inc.location.lat or 0.0, inc.location.lon or 0.0)
-        best = min(options, key=lambda t: _travel_s((t.lat, t.lon), dest, t.mode))
+        tt = travel or _travel()
+        sole: set[str] = set()
+        for later in order[k + 1 :]:
+            if _tier(later) != _tier(inc):
+                break
+            left = options_of(later)
+            if len(left) == 1:
+                sole.add(left[0].team_id)
+        spare = [t for t in options if t.team_id not in sole] or options
+        best = min(spare, key=lambda t: tt.seconds((t.lat, t.lon), dest, t.mode))
         free.remove(best)
-        assignments.append(_order(inc, best, _travel_s((best.lat, best.lon), dest, best.mode) / 60.0))
+        assignments.append(_order(inc, best, tt.seconds((best.lat, best.lon), dest, best.mode) / 60.0))
     return assignments
 
 

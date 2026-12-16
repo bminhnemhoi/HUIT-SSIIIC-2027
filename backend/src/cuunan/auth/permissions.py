@@ -57,6 +57,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
         Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
         # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
+        # Thẻ chuyển giao cho 115, 114, 113, UBND xã (F14 FR-018): bàn trực xem gợi ý và bấm "Đã chuyển".
+        Permission("incident.handover", _DESK, "chuyển giao sự vụ cho nơi tiếp nhận", "F14"),
         Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
         # Báo cáo nhanh (F17 T033, contracts/report-api.md): bàn trực và quản trị lập, xem, tải bản nội bộ; chỉ chỉ huy
         # duyệt. Tải ra ngoài còn qua POL-006: chỉ chỉ huy, và chỉ bản đã duyệt khớp dấu vết.

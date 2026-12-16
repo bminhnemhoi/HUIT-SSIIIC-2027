@@ -353,6 +353,9 @@ class DispatchPlan(Strict):
     solver_version: str
     objective: Literal["thoi_gian_co_trong_so_uu_tien"] = "thoi_gian_co_trong_so_uu_tien"
     closures_snapshot: str = "none"  # phiên bản lớp đường ngập đã dùng
+    # F14 T029 (AC-F14-16): nguồn thời gian di chuyển và phiên bản: "bang-theo-duong:<phiên bản>", kèm "+uoc-luong(...)"
+    # khi có điểm hay phương tiện bảng không phủ; không có bảng thì là ước lượng đường chim bay.
+    travel_time_source: str = Field(default="uoc-luong-duong-chim-bay-x1.4", min_length=1)
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
