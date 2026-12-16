@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     trace_endpoint: str = "http://127.0.0.1:3035/api/public/otel/v1/traces"
     trace_allowed_hosts: list[str] = Field(default_factory=list)
     trace_headers: SecretStr | None = None
+    # Bảng giá có ngày (F25 T012): chi phí = token đo được × giá; mô hình không có trong bảng thì chi phí là chưa đo.
+    llm_pricing_path: Path = REPO_ROOT / "data" / "reference" / "llm_pricing.json"
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE

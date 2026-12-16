@@ -13,6 +13,8 @@ import json
 import sys
 
 from cuunan.config import LlmProvider, get_settings
+from cuunan.obs import pricing
+from cuunan.obs.usage import counting
 from cuunan.replay.evaluate import evaluate
 from cuunan.replay.runner import ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario
@@ -35,17 +37,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.scenario not in list_scenarios(s.data_dir):
         print(f"Không thấy kịch bản '{args.scenario}'. Có: {list_scenarios(s.data_dir)}", file=sys.stderr)
         return 2
+    try:
+        prices = pricing.configure(s.llm_pricing_path)
+    except (OSError, pricing.PriceTableError) as exc:
+        print(f"Bảng giá {s.llm_pricing_path} không dùng được: {exc}", file=sys.stderr)
+        return 2
     settings = s.model_copy(update={"llm_provider": LlmProvider(args.provider)})
     center = CommandCenter(settings)
     try:
         scenario = load_scenario(s.data_dir, args.scenario)
-        status = ReplayRunner(center).run_sync(scenario, args.limit)
+        with counting() as usage:  # F25 T024: đếm trong tiến trình, có cả khi truy vết tắt
+            status = ReplayRunner(center).run_sync(scenario, args.limit)
     finally:
         center.tracing.shutdown()
     report = evaluate(center, scenario)
     report["replay_errors"] = status.errors
     report["llm_provider"] = center.llm_provider
     report["llm_cache_entries"] = len(center.cache)
+    report["llm_usage"] = usage.table(prices.version if prices else None)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

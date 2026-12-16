@@ -327,7 +327,8 @@ class OpenAICompatibleClient:
         try:
             resp = httpx.post(self._url, json=body, headers=headers, timeout=self._timeout)
             resp.raise_for_status()
-            message = resp.json()["choices"][0]["message"]
+            payload = resp.json()
+            message = payload["choices"][0]["message"]
             if not isinstance(message, dict):
                 raise _RetryableLlmError("openai: phản hồi không đúng định dạng (message)")
             if message.get("refusal"):
@@ -335,7 +336,11 @@ class OpenAICompatibleClient:
             content = message.get("content")
             if not isinstance(content, str):
                 raise _RetryableLlmError("openai: phản hồi không có nội dung")
-            return LlmFields.model_validate_json(content)
+            fields = LlmFields.model_validate_json(content)
+            usage = payload.get("usage")
+            if isinstance(usage, dict):
+                report_usage(usage.get("prompt_tokens"), usage.get("completion_tokens"))
+            return fields
         except LlmError:
             raise
         except httpx.HTTPStatusError as exc:
