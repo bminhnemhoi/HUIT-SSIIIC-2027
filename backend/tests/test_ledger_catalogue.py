@@ -64,6 +64,9 @@ CATALOGUE = frozenset(
         "REPORT:NHAP",  # F17: bản nháp báo cáo nhanh
         "REPORT:DUYET",  # F17: chỉ huy duyệt đúng dấu vết
         "REPORT:SITREP",  # F17: xuất văn báo cáo nhanh
+        "DEDUP_FLAG",  # F09 T017: cờ "có thể trùng", một bản ghi mỗi cặp
+        "SPLIT",  # F09 T023: người tách một tin khỏi sự vụ
+        "MANUAL_MERGE",  # F09 T029 (GĐ1): người gộp tay hai sự vụ
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")

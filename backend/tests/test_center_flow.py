@@ -741,10 +741,6 @@ def test_out_of_area_pin_becomes_need_info(center):
 # đổi mức, trạng thái hay đội. Điểm của cặp nằm giữa ngưỡng cờ 0,35 và ngưỡng gộp 0,55.
 BORDER_FIRST = "Cứu với nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái, bà 85 tuổi nằm liệt"
 BORDER_SECOND = "xa Hoa Thinh co ba cu nam liet can ca no"  # điểm 0,45 với tin đầu (đo ngày 10/12)
-WAIT_T017 = pytest.mark.xfail(
-    strict=True,
-    reason="chờ F09 T003, T017 (Vai B): step_fuse chưa lưu cờ 'có thể trùng' và chưa ghi DEDUP_FLAG",
-)
 
 
 def _snapshot(center, iid):
@@ -761,7 +757,6 @@ def _border_pair(center, clock):
     return a.incident_id, b.incident_id, before_a
 
 
-@WAIT_T017
 def test_offline_border_pair_flagged_not_merged(center, clock):
     assert center.settings.mode.value == "OFFLINE"
     a, b, _ = _border_pair(center, clock)
@@ -772,15 +767,14 @@ def test_offline_border_pair_flagged_not_merged(center, clock):
     flags = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
     assert len(flags) == 1
     assert flags[0].incident_id in {a, b}
-    assert b in str(center.incident(a).possible_duplicates)  # type: ignore[attr-defined]
-    assert a in str(center.incident(b).possible_duplicates)  # type: ignore[attr-defined]
+    assert b in str(center.incident(a).possible_duplicates)
+    assert a in str(center.incident(b).possible_duplicates)
 
 
 def _last_msg(center, incident_id):
     return [m for m, i in center.store.msg_to_incident.items() if i == incident_id][-1]
 
 
-@WAIT_T017
 def test_flag_visible_and_changes_nothing(settings, center, clock):
     from cuunan.service import CommandCenter
     from cuunan.service.views import incident_view
@@ -1114,3 +1108,153 @@ def test_pin_precise_point_in_the_same_zone_makes_it_count(center, operator):
     assert new.superseded_by is None
     assert new.weight == pytest.approx(0.20)
     assert inc.credibility == pytest.approx(c_before + 0.20)
+
+
+# --- F09 T017, T014 (AC-F09-04, AC-F09-11, AC-F09-14): cờ "có thể trùng" hai chiều, một bản ghi mỗi cặp, không đổi gì.
+FLAG_A = "Cứu với, nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái"
+FLAG_B = "nha ong T. o thon Phuoc My xa Hoa Thinh cung bi ngap roi, cuu voi"
+
+
+def test_same_contact_other_household_flags_both_ways(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000301")
+    inc_a = center.incident(a.incident_id)
+    before = (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id)
+    n = len(center.ledger)
+
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000301")
+
+    assert b.incident_id != a.incident_id  # không gộp
+    inc_b = center.incident(b.incident_id)
+    [to_a] = inc_b.possible_duplicates
+    [to_b] = inc_a.possible_duplicates
+    assert (to_a.incident_id, to_a.ticket_code) == (a.incident_id, inc_a.ticket_code)
+    assert (to_b.incident_id, to_b.ticket_code) == (b.incident_id, inc_b.ticket_code)
+    assert to_a.kind == to_b.kind == "CUNG_SO_KHAC_HO"
+    assert to_a.score == to_b.score
+    assert to_a.msg_id == to_b.msg_id == inc_b.report_ids[0]
+    flags = [e for e in list(center.ledger)[n:] if e.action == "DEDUP_FLAG"]
+    assert len(flags) == 1  # đúng một bản ghi cho một cặp
+    assert flags[0].incident_id == b.incident_id
+    assert flags[0].payload["other_incident_id"] == a.incident_id
+    assert flags[0].payload["kind"] == "CUNG_SO_KHAC_HO"
+    assert "0900000301" not in flags[0].model_dump_json()
+    # cờ không đổi mức, trạng thái hay đội của sự vụ đã có
+    assert (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id) == before
+
+
+def test_flag_not_repeated_for_the_same_pair(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000302")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000302")
+    n = len(center.ledger)
+    center.ingest(FLAG_B + " nhanh len", Channel.ZALO, phone="0900000302")  # tin cập nhật của hộ B
+    inc_a = center.incident(a.incident_id)
+    assert [c.incident_id for c in inc_a.possible_duplicates].count(b.incident_id) == 1
+    pairs = {
+        frozenset((e.incident_id, e.payload["other_incident_id"]))
+        for e in list(center.ledger)[n:]
+        if e.action == "DEDUP_FLAG"
+    }
+    assert frozenset((a.incident_id, b.incident_id)) not in pairs
+
+
+def test_flag_listed_in_queue_and_detail(center):
+    from cuunan.service.views import incident_view
+
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000303")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000303")
+    row = incident_view(center.incident(a.incident_id))
+    assert row["split_from"] is None
+    [flag] = row["possible_duplicates"]
+    assert flag["incident_id"] == b.incident_id
+    assert flag["ticket_code"] == center.incident(b.incident_id).ticket_code
+    assert flag["reasons"]
+    detail = incident_view(center.incident(b.incident_id), detail=True)
+    assert detail["possible_duplicates"][0]["incident_id"] == a.incident_id
+
+
+# --- F09 T019 (AC-F09-03, AC-F09-15, AC-F09-16, AC-F09-17): tách một tin khỏi sự vụ.
+def _merged_pair(center, phone_a="0900000311", phone_b="0900000312"):
+    a = center.ingest(MSG_A, Channel.WEB, phone=phone_a)
+    b = center.ingest(MSG_B, Channel.ZALO, phone=phone_b)
+    assert b.incident_id == a.incident_id  # cùng hộ: đã gộp
+    inc = center.incident(a.incident_id)
+    return inc, inc.report_ids[0], inc.report_ids[1]
+
+
+def test_split_moves_report_keeps_merge_history(center, operator):
+    origin, first, second = _merged_pair(center)
+    merges = [e.seq for e in center.ledger if e.action == "MERGE"]
+    n = len(center.ledger)
+
+    out = center.split_report(origin.incident_id, second, "Gọi lại: đây là nhà bên cạnh, khác hộ", operator)
+
+    new = center.incident(out["new"]["incident_id"])
+    assert origin.report_ids == [first]
+    assert new.report_ids == [second]
+    assert new.split_from == origin.incident_id
+    assert new.ticket_code != origin.ticket_code
+    assert out["new"]["ticket_code"] == new.ticket_code
+    assert out["origin"] == {
+        "incident_id": origin.incident_id,
+        "ticket_code": origin.ticket_code,
+        "report_count": 1,
+        "priority": origin.triage.category.value,
+    }
+    assert out["warnings"] == []
+    assert center.store.msg_to_incident[second] == new.incident_id
+    assert [e.seq for e in center.ledger if e.action == "MERGE"] == merges  # lịch sử gộp giữ nguyên
+    [split] = [e for e in list(center.ledger)[n:] if e.action == "SPLIT"]
+    assert split.incident_id == origin.incident_id
+    assert split.actor_id == operator.actor_id
+    assert split.payload["report_id"] == second
+    assert split.payload["new_incident_id"] == new.incident_id
+    assert split.payload["new_ticket_code"] == new.ticket_code
+    assert split.payload["role"] == "truc_xa"
+    assert split.payload["origin_kept_location"] is False
+
+
+def test_split_keeps_p1_on_origin_and_sends_new_ticket(center, operator):
+    origin, first, _ = _merged_pair(center)
+    assert origin.triage.category == Priority.P1
+    out = center.split_report(origin.incident_id, first, "Gọi lại: tin này là của hộ khác", operator)
+    assert origin.triage.category == Priority.P1  # chỉ người đổi mức có lý do mới hạ được
+    new = center.incident(out["new"]["incident_id"])
+    assert new.triage is not None  # sự vụ mới được xếp mức riêng
+    assert new.state in {S.TRIAGED, S.REVIEW, S.NEED_INFO}
+    acks = [
+        m for m in center.store.outbox if m.template_id == "TIEP_NHAN" and m.ticket_code == new.ticket_code
+    ]
+    assert len(acks) == 1  # người báo tin bị tách nhận mã phiếu mới
+    assert acks[0].contact_ref == new.requests[0].contact_ref
+
+
+def test_split_prevents_remerge_and_reflag(center, operator):
+    origin, _, second = _merged_pair(center)
+    out = center.split_report(origin.incident_id, second, "Gọi lại: khác hộ", operator)
+    new_id = out["new"]["incident_id"]
+    again = center.ingest(MSG_B, Channel.ZALO, phone="0900000312")  # chỉ giống tin đã tách
+    assert again.incident_id == new_id
+    pair = {origin.incident_id, new_id}
+    assert not any(
+        e.action == "DEDUP_FLAG" and {e.incident_id, e.payload["other_incident_id"]} == pair
+        for e in center.ledger
+    )
+    assert all(c.incident_id != new_id for c in center.incident(origin.incident_id).possible_duplicates)
+
+
+def test_split_rejects_invalid_requests(center, operator):
+    origin, _, second = _merged_pair(center)
+    single = center.ingest("Cứu với nhà ông Tư thôn Phú Thứ xã Hòa Thịnh nước vào nhà", Channel.WEB)
+    n = len(center.ledger)
+    with pytest.raises(ValueError, match="lý do"):
+        center.split_report(origin.incident_id, second, "  ", operator)
+    with pytest.raises(ValueError, match="một tin"):
+        center.split_report(
+            single.incident_id, center.incident(single.incident_id).report_ids[0], "khác hộ", operator
+        )
+    with pytest.raises(ValueError, match="không thuộc"):
+        center.split_report(origin.incident_id, "msg-khong-co", "khác hộ", operator)
+    assert len(center.ledger) == n  # bị từ chối thì không đổi gì
+    center.split_report(origin.incident_id, second, "khác hộ", operator)
+    with pytest.raises(ValueError, match="không thuộc"):  # tách lặp lại cùng một tin
+        center.split_report(origin.incident_id, second, "khác hộ", operator)

@@ -275,6 +275,27 @@ def state_unlocked() -> Iterator[None]:
         _STATE_UNLOCKED.reset(token)
 
 
+class DuplicateCandidate(Strict):
+    """Cờ "có thể trùng" (F09 GĐ0): sự vụ kia, điểm, lý do. Người trực quyết; cờ không đổi mức, trạng thái hay đội.
+
+    Cờ luôn hai chiều: sự vụ A có cờ tới B thì B có cờ tới A (bộ điều phối gắn cả hai).
+    """
+
+    incident_id: str = Field(min_length=1)
+    ticket_code: str | None = None  # mã phiếu của sự vụ kia, để bàn trực hiện
+    score: Score01
+    reasons: list[str] = Field(min_length=1)
+    kind: Literal["VUNG_BIEN", "KHAC_NGUOI", "CUNG_SO_KHAC_HO"]
+    msg_id: str = Field(min_length=1)  # tin làm phát sinh cờ
+    flagged_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _reasons_readable(self) -> DuplicateCandidate:
+        if any(not r.strip() for r in self.reasons):
+            raise ValueError("lý do gắn cờ không được rỗng")
+        return self
+
+
 class Incident(BaseModel):
     """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
 
@@ -306,6 +327,11 @@ class Incident(BaseModel):
     triage: TriageDecision | None = None
     assigned_team_id: str | None = None
     ticket_code: str | None = None
+    # F09 GĐ0: cờ "có thể trùng" tới sự vụ khác (mỗi sự vụ kia tối đa một cờ); sự vụ sinh ra khi tách tin từ sự vụ nào
+    possible_duplicates: list[DuplicateCandidate] = Field(default_factory=list)
+    split_from: str | None = None
+    # F13 data-model (GĐ1): sự vụ giữ lại khi người gộp tay sự vụ này vào đó; mã phiếu cũ tra ra sự vụ đó
+    merged_into: str | None = None
 
     @property
     def has_successful_callback(self) -> bool:
@@ -323,6 +349,16 @@ class Incident(BaseModel):
         # F01 T044 (AC-F01-25): lần cập nhật cuối không thể trước lần báo đầu tiên.
         if self.last_update_at < self.first_reported_at:
             raise ValueError("last_update_at không được trước first_reported_at")
+        # F09 T003: cờ không trỏ chính sự vụ, mỗi sự vụ kia một cờ; sự vụ không tách từ chính nó
+        others = [c.incident_id for c in self.possible_duplicates]
+        if self.incident_id in others:
+            raise ValueError("cờ có thể trùng không được trỏ chính sự vụ")
+        if len(set(others)) != len(others):
+            raise ValueError("mỗi sự vụ kia chỉ có một cờ có thể trùng")
+        if self.split_from == self.incident_id:
+            raise ValueError("split_from không được là chính sự vụ")
+        if self.merged_into == self.incident_id:
+            raise ValueError("merged_into không được là chính sự vụ")
         return self
 
 

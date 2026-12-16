@@ -532,3 +532,69 @@ def test_proposed_action_requires_context_keys(action, payload, missing):
         incident_id="inc-1",
         payload={**payload, missing: None},
     )
+
+
+# --- F09 T002: cờ "có thể trùng" (DuplicateCandidate) và hai trường mới của Incident (data-model F09 mục 1).
+def _candidate(**kw):
+    from cuunan.domain.models import DuplicateCandidate
+
+    base = {
+        "incident_id": "inc-khac",
+        "ticket_code": "K7QH2M",
+        "score": 0.5,
+        "reasons": ["cùng thôn Mỹ Xuân"],
+        "kind": "VUNG_BIEN",
+        "msg_id": "msg-1",
+        "flagged_at": T0,
+    }
+    return DuplicateCandidate(**{**base, **kw})
+
+
+def _incident_with(**kw):
+    from cuunan.domain.models import Incident
+
+    return Incident(
+        incident_id="inc-nay",
+        report_ids=["r1"],
+        location=Location(),
+        first_reported_at=T0,
+        last_update_at=T0,
+        **kw,
+    )
+
+
+class TestDuplicateCandidate:
+    def test_valid_candidate_and_defaults(self):
+        inc = _incident_with()
+        assert inc.possible_duplicates == []
+        assert inc.split_from is None
+        inc = _incident_with(possible_duplicates=[_candidate()], split_from="inc-goc")
+        assert inc.possible_duplicates[0].kind == "VUNG_BIEN"
+
+    @pytest.mark.parametrize(
+        "wrong",
+        [
+            {"score": 1.2},
+            {"score": -0.1},
+            {"reasons": []},
+            {"reasons": ["  "]},
+            {"kind": "KHAC"},
+            {"flagged_at": datetime(2025, 11, 19, 21, 0)},  # thiếu múi giờ
+            {"incident_id": ""},
+        ],
+    )
+    def test_candidate_rejects_wrong_meaning(self, wrong):
+        with pytest.raises(ValidationError):
+            _candidate(**wrong)
+
+    def test_flag_never_points_to_itself(self):
+        with pytest.raises(ValidationError, match="chính sự vụ"):
+            _incident_with(possible_duplicates=[_candidate(incident_id="inc-nay")])
+
+    def test_one_flag_per_other_incident(self):
+        with pytest.raises(ValidationError, match="một cờ"):
+            _incident_with(possible_duplicates=[_candidate(), _candidate(score=0.4)])
+
+    def test_split_from_is_not_itself(self):
+        with pytest.raises(ValidationError, match="split_from"):
+            _incident_with(split_from="inc-nay")

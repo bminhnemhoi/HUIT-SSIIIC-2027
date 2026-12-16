@@ -633,3 +633,56 @@ def test_meta_exposes_credibility_weights(client):
         "goi_lai": 0.3,
         "mau_thuan": 0.3,
     }
+
+
+# --- F09 T020 (AC-F09-17): chỉ bàn trực và người chỉ huy được tách tin.
+def _merged_incident(client, phone_a, phone_b):
+    from tests.test_center_flow import MSG_A, MSG_B
+
+    a = client.post("/api/messages", json={"text": MSG_A, "channel": "web", "phone": phone_a}).json()
+    b = client.post("/api/messages", json={"text": MSG_B, "channel": "zalo", "phone": phone_b}).json()
+    assert a["incident_id"] == b["incident_id"]
+    detail = client.get(f"/api/incidents/{a['incident_id']}").json()
+    return a["incident_id"], detail["requests"][1]["report_id"]
+
+
+def test_split_requires_desk_or_commander_role(client):
+    iid, report = _merged_incident(client, "0900000321", "0900000322")
+    body = {"report_id": report, "reason": "Gọi lại: đây là nhà bên cạnh, khác hộ"}
+    assert client.post(f"/api/incidents/{iid}/split", json=body).status_code == 401
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=DOI).status_code == 403
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=QUAN_TRI).status_code == 403
+    short = client.post(f"/api/incidents/{iid}/split", json={**body, "reason": "x"}, headers=TRUC)
+    assert short.status_code == 422
+    ok = client.post(f"/api/incidents/{iid}/split", json=body, headers=TRUC)
+    assert ok.status_code == 200
+    assert ok.json()["new"]["ticket_code"]
+    assert client.post(f"/api/incidents/{iid}/split", json=body, headers=TRUC).status_code == 409  # lặp lại
+    iid2, report2 = _merged_incident(client, "0900000323", "0900000324")
+    resp = client.post(
+        f"/api/incidents/{iid2}/split", json={"report_id": report2, "reason": "khác hộ"}, headers=CHI_HUY
+    )
+    assert resp.status_code == 200
+
+
+# --- F09 T030 (AC-F09-18): gộp tay qua API: 200, 401, 403, 409; mã phiếu cũ trỏ sang sự vụ giữ lại.
+def test_merge_api_codes(client):
+    from tests.test_center_flow import FLAG_A, FLAG_B
+
+    def post(text):
+        return client.post(
+            "/api/messages", json={"text": text, "channel": "zalo", "phone": "0900000333"}
+        ).json()
+
+    a, b = post(FLAG_A), post(FLAG_B)
+    url = f"/api/incidents/{b['incident_id']}/merge"
+    body = {"absorb_incident_id": a["incident_id"], "reason": "Đã gọi lại: cùng nhà bà H."}
+    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, json=body, headers=DOI).status_code == 403
+    same = {"absorb_incident_id": b["incident_id"], "reason": "cùng hộ"}
+    assert client.post(url, json=same, headers=TRUC).status_code == 409
+    ok = client.post(url, json=body, headers=CHI_HUY)
+    assert ok.status_code == 200
+    assert ok.json()["absorbed"]["state"] == "REJECTED"
+    assert client.post(url, json=body, headers=TRUC).status_code == 409  # đã đóng, không gộp lại được
+    assert client.get(f"/api/tickets/{a['ticket_code']}").json()["merged_into"] == b["ticket_code"]
