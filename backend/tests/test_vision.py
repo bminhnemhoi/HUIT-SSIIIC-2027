@@ -12,14 +12,6 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from cuunan.extraction.vision import (
-    FakeVisionClient,
-    OllamaVisionClient,
-    VisionCache,
-    VisionError,
-    describe_image,
-    make_vision_client,
-)
 from PIL import Image
 
 from cuunan.config import Settings
@@ -30,6 +22,14 @@ from cuunan.extraction.image_models import (
     TriState,
     VisionFields,
     WaterLevel,
+)
+from cuunan.extraction.vision import (
+    FakeVisionClient,
+    OllamaVisionClient,
+    VisionCache,
+    VisionError,
+    describe_image,
+    make_vision_client,
 )
 
 AT = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)

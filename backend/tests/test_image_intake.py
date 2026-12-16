@@ -11,13 +11,13 @@ import io
 import random
 
 import pytest
-from cuunan.service.images import ImageUpload
 from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
 from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient, VisionError
 from cuunan.service import CommandCenter
+from cuunan.service.images import ImageUpload
 
 AC_F21_04 = "cuu voi nha e o thon 2 Hoa Thinh, Tay Hoa nuoc toi mai roi, 2 me con dang tren mai, e gui hinh"
 NO_TRAPPED = "Nhà em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước đang lên ngoài sân."
