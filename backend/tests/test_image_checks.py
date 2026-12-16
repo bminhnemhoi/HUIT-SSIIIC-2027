@@ -1,0 +1,124 @@
+"""Luật đối chiếu ảnh (F21 T020, T021, T023; AC-F21-08 … AC-F21-11). Viết thay Vai C (Minh, 16/12/2026)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from cuunan.domain.enums import Channel
+from cuunan.extraction.image_models import ImageFlagKind, TriState, WaterLevel
+from cuunan.extraction.vision import FakeVisionClient
+from cuunan.fusion.image_checks import IMAGE_RULES, capture_flag
+from cuunan.service import CommandCenter
+from cuunan.service.images import ImageUpload
+from tests.test_image_intake import AC_F21_04, jpeg_b64, roof
+
+HAMLET_2 = "Cứu với, nhà em ở thôn 2 xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước tới mái, 2 mẹ con trên mái. SĐT 0900000101"
+MY_XUAN = "Cứu với, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước tới mái, 2 người trên mái. SĐT 0900000102"
+# Xã khác: bộ gộp theo văn bản và vị trí không gộp hai tin này, nên kiểm thử chỉ đo phần của ảnh (AC-F21-09)
+PHU_THU = (
+    "Cứu với, nước ngập tới mái, hai ông bà 80 tuổi kẹt trên gác ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa"
+)
+
+
+@pytest.fixture
+def img_settings(settings, tmp_path):
+    return settings.model_copy(update={"media_dir": tmp_path / "media", "vision_cache": tmp_path / "v.json"})
+
+
+def make(img_settings, clock, n=6):
+    client = FakeVisionClient([roof() for _ in range(n)])
+    return CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+
+
+def kinds(center, incident_id):
+    return [f.kind for f in center.images.flags(incident_id=incident_id)]
+
+
+def test_old_duplicate_image_flagged_as_possible_repost(img_settings, clock):
+    center = make(img_settings, clock)
+    data = jpeg_b64(7)
+    a = center.ingest(HAMLET_2, Channel.ZALO, images=[ImageUpload("image/jpeg", data)])
+    clock.advance(hours=30)
+    b = center.ingest(MY_XUAN, Channel.ZALO, images=[ImageUpload("image/jpeg", data)])
+    assert a.incident_id != b.incident_id
+    flags = center.images.flags(incident_id=b.incident_id)
+    repost = [f for f in flags if f.kind is ImageFlagKind.CO_THE_DANG_LAI]
+    assert len(repost) == 1
+    assert repost[0].related_incident_id == a.incident_id
+    assert repost[0].hamming == 0
+    assert "trùng ảnh của sự vụ" in repost[0].reason_vi
+    assert center.incident(b.incident_id).state.value != "REJECTED"
+    assert b.priority == "P1"
+
+
+def test_same_image_two_hamlets_not_merged_linked_both_ways(img_settings, clock):
+    center = make(img_settings, clock)
+    data = jpeg_b64(8)
+    a = center.ingest(HAMLET_2, Channel.ZALO, phone="0900000101", images=[ImageUpload("image/jpeg", data)])
+    clock.advance(minutes=20)
+    b = center.ingest(PHU_THU, Channel.ZALO, phone="0900000102", images=[ImageUpload("image/jpeg", data)])
+    assert a.incident_id != b.incident_id
+    assert ImageFlagKind.TRUNG_ANH_SU_VU_KHAC in kinds(center, a.incident_id)
+    assert ImageFlagKind.TRUNG_ANH_SU_VU_KHAC in kinds(center, b.incident_id)
+    fa = next(
+        f
+        for f in center.images.flags(incident_id=a.incident_id)
+        if f.kind is ImageFlagKind.TRUNG_ANH_SU_VU_KHAC
+    )
+    assert fa.related_incident_id == b.incident_id
+    assert center.incident(a.incident_id).independent_sources == 1
+    assert center.incident(b.incident_id).independent_sources == 1
+
+
+def test_capture_time_before_event_flagged(img_settings, clock):
+    first = datetime(2025, 11, 19, 21, 0).astimezone()
+    flag = capture_flag(first - timedelta(days=400), first)
+    assert flag is not None
+    assert flag.kind is ImageFlagKind.ANH_CHUP_TRUOC_SU_VU
+    assert capture_flag(first - timedelta(hours=2), first) is None
+    assert capture_flag(None, first) is None
+
+
+def test_image_contradicting_text_flagged(img_settings, clock):
+    dry = roof(
+        water_level=WaterLevel.KHONG_THAY_NUOC,
+        people_visible=0,
+        on_roof=TriState.KHONG,
+        scene_vi="Sân nhà khô, không thấy người.",
+        confidence=0.9,
+    )
+    client = FakeVisionClient([dry])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    r = center.ingest(MY_XUAN, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64(9))])
+    mismatches = [
+        f for f in center.images.flags(incident_id=r.incident_id) if f.kind is ImageFlagKind.KHONG_KHOP_LOI_KE
+    ]
+    assert len(mismatches) == 2  # IMG-R1 (ngập tới mái) và IMG-R2 (2 người)
+    assert r.priority == "P1"
+    rule_ids = sorted(e.payload["rule_id"] for e in center.ledger if e.action == "IMAGE:FLAG")
+    assert rule_ids == ["IMG-R1", "IMG-R2"]
+
+
+def test_two_images_same_message_disagree(img_settings, clock):
+    dry = roof(
+        water_level=WaterLevel.KHONG_THAY_NUOC,
+        on_roof=TriState.KHONG,
+        people_visible=None,
+        scene_vi="Sân khô.",
+    )
+    client = FakeVisionClient([roof(), dry])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    r = center.ingest(
+        AC_F21_04,
+        Channel.ZALO,
+        images=[ImageUpload("image/jpeg", jpeg_b64(10)), ImageUpload("image/jpeg", jpeg_b64(11))],
+    )
+    assert ImageFlagKind.ANH_CUNG_TIN_KHONG_KHOP in kinds(center, r.incident_id)
+
+
+def test_rule_table_is_public_and_vietnamese():
+    ids = {r["rule_id"] for r in IMAGE_RULES}
+    assert {"IMG-R1", "IMG-R2", "IMG-R3", "IMG-L1", "IMG-D1", "IMG-D2", "IMG-T1"} <= ids
+    assert all(r["when_vi"] for r in IMAGE_RULES)

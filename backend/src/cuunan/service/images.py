@@ -299,6 +299,8 @@ class ImageService:
                 self.status[image_id] = "da_mo_ta"  # cùng tệp đã được mô tả trong sự vụ này: không sinh thêm
             for draft, origin in drafts:
                 self._add_flag(inc, image_id, draft, origin, now)
+                if draft.kind is ImageFlagKind.TRUNG_ANH_SU_VU_KHAC:
+                    self._link_back(inc, draft, now)  # AC-F21-09: liên kết hiện ở cả hai sự vụ
             self._emit_image(inc.incident_id, image_id)
         if same_message_conflict(levels):
             first = next(i for i in image_ids if i in self.observations)
@@ -312,6 +314,26 @@ class ImageService:
         if new_evidence:
             # Bằng chứng trọng số 0: không gọi credibility() hay _retriage (AC-F21-04)
             inc.evidence = [*inc.evidence, *new_evidence]
+
+    def _link_back(self, inc: Incident, d: FlagDraft, now: datetime) -> None:
+        other = self._center.store.incidents.get(d.related_incident_id or "")
+        if other is None or d.matched_image_id is None:
+            return
+        already = any(
+            f.incident_id == other.incident_id
+            and f.kind is ImageFlagKind.TRUNG_ANH_SU_VU_KHAC
+            and f.related_incident_id == inc.incident_id
+            for f in self._flags.values()
+        )
+        if not already:
+            back = FlagDraft(
+                ImageFlagKind.TRUNG_ANH_SU_VU_KHAC,
+                "IMG-D2",
+                related_incident_id=inc.incident_id,
+                hamming=d.hamming,
+                incident_ref=inc.ticket_code or inc.incident_id,
+            )
+            self._add_flag(other, d.matched_image_id, back, ResultSource.RULES, now)
 
     def _problem(self, att: ImageAttachment) -> ImageFlagKind | None:
         if att.mime == "khac":

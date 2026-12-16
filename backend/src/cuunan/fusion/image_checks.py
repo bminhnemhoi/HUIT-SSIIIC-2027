@@ -44,6 +44,7 @@ class FlagDraft:
     hamming: int | None = None
     incident_ref: str = ""
     day: str = ""
+    matched_image_id: str | None = None  # ảnh trùng của sự vụ kia (IMG-D1, IMG-D2)
 
 
 IMAGE_RULES: tuple[dict[str, str], ...] = (
@@ -168,6 +169,7 @@ def duplicate_flag(
             detail=f"trùng ảnh của sự vụ {ref} lúc {at}",
             related_incident_id=other.incident_id,
             hamming=hit[1],
+            matched_image_id=hit[0],
         )
     return FlagDraft(
         ImageFlagKind.TRUNG_ANH_SU_VU_KHAC,
@@ -175,4 +177,5 @@ def duplicate_flag(
         related_incident_id=other.incident_id,
         hamming=hit[1],
         incident_ref=ref,
+        matched_image_id=hit[0],
     )
