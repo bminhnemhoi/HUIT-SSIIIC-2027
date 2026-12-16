@@ -1,10 +1,4 @@
 import type { Metadata, Viewport } from "next";
-// Phông Be Vietnam Pro (OFL) đóng gói cục bộ từ @fontsource: không gọi CDN khi chạy (demo OFFLINE).
-import "@fontsource/be-vietnam-pro/400.css";
-import "@fontsource/be-vietnam-pro/500.css";
-import "@fontsource/be-vietnam-pro/600.css";
-import "@fontsource/be-vietnam-pro/700.css";
-import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { PRODUCT_NAME } from "@/lib/config";
 
