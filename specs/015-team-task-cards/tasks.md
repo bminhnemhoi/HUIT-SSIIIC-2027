@@ -62,7 +62,7 @@ ghi "chưa có", cập nhật khi sự vụ đổi.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T009 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa ba nút: Nhận sang EN_ROUTE; Đã đưa ra an toàn sang RESOLVED và đội về sẵn sàng; Không tiếp cận được kèm ghi chú sang BLOCKED rồi TRIAGED, bỏ đội được giao, đội về sẵn sàng, ghi chú có trong lý do của bản ghi chuyển trạng thái — backend/tests/test_team_buttons.py — DoD: test_accept_resolve_block_paths xanh trên mã hiện tại
+- [ ] T009 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa ba nút: Nhận sang EN_ROUTE; Đã đưa ra an toàn sang RESOLVED và đội về sẵn sàng; Không tiếp cận được kèm ghi chú sang BLOCKED rồi TRIAGED, bỏ đội được giao, đội về sẵn sàng, ghi chú có trong lý do của bản ghi chuyển trạng thái — backend/tests/test_team_buttons.py — DoD: test_accept_resolve_block_paths xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_accept_resolve_block_paths, 3 nhánh, xanh trên 1914888); đánh [x] khi #78 gộp
 - [ ] T010 [P] [US2] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-07: "Đã tới" chỉ hợp lệ ở EN_ROUTE, ghi `arrived_at` một lần và bản ghi TEAM:DA_TOI, không đổi trạng thái — backend/tests/test_team_arrived.py — DoD: test_arrived_records_time_without_state_change đỏ
 - [ ] T011 [P] [US2] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-10: bấm nút sai lúc trả 409 với thông báo tiếng Việt và dữ liệu không đổi; chạm đúp chỉ ghi một lần — backend/tests/test_team_button_errors.py — DoD: test_wrong_state_message_vi và test_double_tap_once đỏ
 
@@ -83,7 +83,7 @@ khác và đội cũ không xem được.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa: danh sách, chi tiết sự vụ và danh sách nhiệm vụ của mọi đội không chứa số điện thoại hay địa chỉ thô, với mọi vai — backend/tests/test_contact_visibility.py — DoD: test_other_team_never_sees_contact xanh trên mã hiện tại
+- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa: danh sách, chi tiết sự vụ và danh sách nhiệm vụ của mọi đội không chứa số điện thoại hay địa chỉ thô, với mọi vai — backend/tests/test_contact_visibility.py — DoD: test_other_team_never_sees_contact xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_other_team_never_sees_contact, mọi vai; GĐ0 chưa có điểm nhiệm vụ riêng nên kiểm /api/teams và /api/dispatch/plans); đánh [x] khi #78 gộp
 - [ ] T016 [P] [US3] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử xem số của đội được giao: đội trưởng đúng đội ở ASSIGNED hoặc EN_ROUTE xem được, có bản ghi CONTACT:XEM chỉ mang `contact_ref`; đội khác và đội cũ sau phân công lại bị từ chối (AC-F15-03, AC-F15-12) — backend/tests/test_contact_assigned_team.py — DoD: test_assigned_team_sees_contact và test_old_team_loses_contact đỏ
 - [ ] T017 [P] [US3] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-11: đội trưởng đội B bấm Nhận cho việc của đội A bị 403 và nhật ký có AUTH:TU_CHOI — backend/tests/test_team_scope_buttons.py — DoD: test_other_team_leader_cannot_accept đỏ
 
@@ -104,7 +104,7 @@ luật do F18 làm ở GĐ0 (F18-T021, F18-T023); F15 khóa thời điểm gửi
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T021 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F15-15: sau khi đội bấm Nhận, hộp thư đi có đúng một tin DOI_DANG_DEN kết thúc bằng dòng tin tự động; trước khi bấm Nhận không có tin này — backend/tests/test_team_citizen_messages.py — DoD: test_on_the_way_only_after_accept xanh trên mã hiện tại
+- [ ] T021 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F15-15: sau khi đội bấm Nhận, hộp thư đi có đúng một tin DOI_DANG_DEN kết thúc bằng dòng tin tự động; trước khi bấm Nhận không có tin này — backend/tests/test_team_citizen_messages.py — DoD: test_on_the_way_only_after_accept xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_on_the_way_only_after_accept xanh trên 1914888); đánh [x] khi #78 gộp
 
 ### Cài đặt
 
@@ -152,7 +152,7 @@ kênh nhắn tin thật.
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F15 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F15 ghi phần trợ lý AI soạn và vai đã rà soát
-- [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/015-team-task-cards/quickstart.md — DoD: bước 1 và 2 đạt
+- [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/015-team-task-cards/quickstart.md — DoD: bước 1 và 2 đạt. Cập nhật 11/12 (Hiếu Nguyễn): bước 1 đạt trên nhánh #78 (54 passed, 2 xfailed); bước 2 là thao tác tay trên giao diện khi rút mạng, chưa chạy
 - [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 3 và 6 — specs/015-team-task-cards/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F15 vào bảng quyền của F26 — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
 - [ ] T034 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt trang hiện trường: đủ trường của thẻ, nút "Đã tới", nút "Xem số", danh sách hộ, nhãn "mô phỏng" — web/e2e/field-card.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
