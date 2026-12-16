@@ -1,0 +1,122 @@
+# Mô hình dữ liệu (Phase 1): F16 — Phản hồi người dân
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) | **Spec**: [spec.md](./spec.md)
+
+Mọi mô hình mới là Pydantic v2 kế thừa `Strict` (`backend/src/cuunan/domain/models.py`), đặt ở `backend/src/cuunan/comms/`
+vì đây là bàn giao nội bộ của phần truyền thông, không phải hợp đồng của hiến pháp nguyên tắc II.
+
+## 1. Hợp đồng đã có mà F16 dùng (của F01)
+
+| Hợp đồng | Trường F16 đọc hoặc ghi | Ghi chú |
+|---|---|---|
+| `Incident` | `state`, `ticket_code`, `requests[].contact_ref`, `requests[].channel`, `last_update_at` | Chỉ đọc; đổi trạng thái qua `transition()` |
+| `CitizenMessage` | `ticket_code`, `contact_ref`, `channel`, `template_id`, `body_vi`, `automated` | F16 tạo; GĐ1 thêm `template_version` (cần chủ F01 đồng ý, xem mục 6) |
+| `ProposedAction` | `action = GUI_TIN_DAN`, `payload` | GĐ0 payload thêm `incident_state` và `template_slots` (F18-T023) |
+
+## 2. Hợp đồng mới
+
+### 2.1 `CitizenReplyIn` (mới), GĐ0 — thân yêu cầu của `POST /api/tickets/{code}/reply`
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `kind` | `Literal["an_toan", "con_nguy_hiem"]` | Bắt buộc |
+
+### 2.2 `CitizenReplyOut` (mới), GĐ0
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `ticket_code` | `str` | Mã đã chuẩn hóa (viết hoa, bỏ khoảng trắng) |
+| `status_vi` | `str` | Trạng thái công khai sau khi xử lý |
+| `message_vi` | `str` | Một trong các câu đã duyệt ở `REPLY_ACK` (mục 4) |
+| `closed` | `bool` | `true` khi sự vụ vừa sang `RESOLVED` |
+
+Không có trường nào khác (AC-F16-03 áp dụng cho cả câu trả lời này).
+
+### 2.3 `CitizenReply` (mới), GĐ1 — câu trả lời đã nhận dạng
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `reply_id` | `str` | Duy nhất |
+| `incident_id` | `str \| None` | `None` khi khóa có nhiều sự vụ mở (đang chờ chọn mã) |
+| `contact_ref` | `str \| None` | Khóa liên lạc, không phải số thô |
+| `ticket_code` | `str \| None` | Có khi trả lời qua trang tra cứu |
+| `kind` | `Literal["an_toan", "con_nguy_hiem", "pin", "chon_ma"]` | |
+| `battery_pct` | `int \| None` | 0–100; bắt buộc khi `kind = "pin"`, cấm với loại khác (validator) |
+| `chosen_ticket` | `str \| None` | Bắt buộc khi `kind = "chon_ma"` |
+| `channel` | `Channel` | |
+| `received_at` | `datetime` | Có múi giờ (validator `_tz_aware` của F01) |
+
+### 2.4 `MessageTemplate` (mới), GĐ1
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | `str` | Chữ hoa, gạch dưới |
+| `version` | `int` | ≥ 1, tăng mỗi lần đổi câu |
+| `body_vi` | `str` | Có dấu; khe dạng `{ten}` |
+| `sms` | `str` | Không dấu (validator: chỉ ký tự ASCII in được), gồm `{ticket}` và "112" |
+| `slots` | `list[str]` | Bằng tập khe trong `body_vi` và trong `sms` (validator) |
+| `allowed_states` | `list[IncidentState]` | Mẫu có khe `eta` chỉ được chứa `EN_ROUTE` (validator, cùng ý với POL-009) |
+| `approved_by` | `str \| None` | `None` thì POL-002 trả `HOI_NGUOI` |
+| `approved_on` | `date \| None` | Bắt buộc khi có `approved_by` |
+
+Validator phụ: với giá trị khe dài nhất đã khai báo (mã phiếu 6 ký tự, `eta` 3 chữ số), `sms` sau khi điền ≤ 160 ký tự.
+
+### 2.5 `LastSeen` (mới), GĐ1
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `incident_id` | `str` | Khóa chính |
+| `at` | `datetime` | Có múi giờ |
+| `battery_pct` | `int \| None` | 0–100 |
+| `lat`, `lon` | `float \| None` | Cả hai cùng có hoặc cùng không (validator); trong hộp giới hạn Việt Nam |
+| `source` | `Literal["tra_loi_pin", "ghim_vi_tri", "tin_moi"]` | |
+
+### 2.6 `OutboundItem` (mới), GĐ1 — một dòng của hàng đợi tin ra
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `item_id` | `str` | |
+| `idempotency_key` | `str` | Băm SHA-256 của (khóa liên lạc, mã sự vụ, mã mẫu, số thứ tự trạng thái); duy nhất |
+| `message` | `CitizenMessage` | |
+| `status` | `Literal["cho_gui", "dang_gui", "da_gui", "chua_gui_duoc"]` | |
+| `attempts` | `int` | 0–5 |
+| `next_attempt_at` | `datetime` | |
+| `fallback_used` | `bool` | Đã chuyển sang SMS |
+
+## 3. Bảng lưu trữ (GĐ1, `infra/db/schema.sql`)
+
+| Bảng | Cột chính | Chỉ mục |
+|---|---|---|
+| `citizen_outbox` | `item_id`, `idempotency_key`, `incident_id`, `contact_ref`, `channel`, `template_id`, `template_version`, `body`, `status`, `attempts`, `next_attempt_at` | Duy nhất `idempotency_key`; `(status, next_attempt_at)` cho tiến trình gửi |
+| `citizen_reply` | các trường của `CitizenReply` | `(contact_ref, received_at)` |
+| `incident_last_seen` | các trường của `LastSeen` | Khóa chính `incident_id` |
+| `reply_prompt` | `incident_id`, `contact_ref`, `template_id`, `sent_at` | `(contact_ref, sent_at)`: biết hệ thống vừa hỏi ai, để định tuyến câu trả lời |
+
+Không bảng nào chứa số điện thoại thô.
+
+## 4. Câu trả lời trên trang tra cứu (`REPLY_ACK`, GĐ0)
+
+| Khóa | Câu |
+|---|---|
+| `DA_GHI_AN_TOAN` | "Đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại." |
+| `DA_DUA_LAI_HANG_DOI` | "Đã ghi nhận bạn vẫn còn nguy hiểm. Yêu cầu đã được đưa lại vào hàng chờ cứu hộ. Khẩn cấp gọi 112." |
+| `SE_GOI_LAI` | "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận." |
+| `DANG_XU_LY` | "Đã ghi nhận. Cán bộ xã đang xử lý yêu cầu của bạn. Khẩn cấp gọi 112." |
+| `DA_AN_TOAN_TRUOC` | "Đã ghi nhận bạn an toàn trước đó." |
+
+Đặt cạnh `APPROVED_TEMPLATES` trong `backend/src/cuunan/comms/templates.py`; cùng quy trình duyệt.
+
+## 5. Bản ghi nhật ký F16 sinh ra
+
+| Hành động | Khi nào | Payload | Mới? |
+|---|---|---|---|
+| `OUTBOX` | Mỗi tin vào hộp thư đi | `template_id`; GĐ1 thêm `template_version`, `channel` | Đã có |
+| `STATE:STALE->RESOLVED` | Người dân báo an toàn | `reason = "người dân báo an toàn"`, tác nhân `dan:<mã>` | Đã có (dạng chung) |
+| `STATE:STALE->TRIAGED` | Người dân báo còn nguy hiểm | `reason = "người dân báo còn nguy hiểm"` | Đã có (dạng chung) |
+| `CITIZEN:REPLY` | Mọi câu trả lời không đổi trạng thái | `kind`, `incident_state`; không ghi nguyên văn | Mới, đề nghị chủ F02 thêm vào danh mục |
+| `OUTBOX:FAILED` | Hết lượt thử, không còn kênh dự phòng (GĐ1) | `template_id`, `attempts` | Mới (GĐ1) |
+
+## 6. Thay đổi đề xuất cho hợp đồng của F01 (chờ chủ F01)
+
+- `CitizenMessage.template_version: int | None = None` (GĐ1) để nhật ký và hộp thư đi biết bản câu chữ đã gửi. Mặc định
+  `None` nên không phá mã hiện có.
