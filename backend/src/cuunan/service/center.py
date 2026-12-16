@@ -358,7 +358,7 @@ class CommandCenter:
         self.resolver = AdminResolver(
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
-        self.flood = FloodLayer.load(ref / "flood_zones.geojson")
+        self.flood = FloodLayer.load(s.flood_layer_file or ref / "flood_zones.geojson")
         self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
