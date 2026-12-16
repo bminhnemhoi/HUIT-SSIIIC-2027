@@ -1,11 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CountUp } from "@/lib/count-up";
 import { useEntrance } from "@/lib/motion";
-import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
+import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
 import { isOutOfArea } from "@/components/map/geo";
+import { sandboxTargetOf } from "@/components/map3d/link";
+import { Button } from "@/components/ui/button";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
@@ -34,14 +36,20 @@ import {
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
+/** Mở sa bàn 3D mô phỏng tại một điểm (#41). Chỉ để xem nên không gắn với vai nào. */
+export interface SandboxControl {
+  open: (center: [number, number]) => void;
+}
+
 interface Props {
   id: string | null;
   now: string | undefined;
   pin: PinControl;
+  sandbox: SandboxControl;
   overdue: boolean;
 }
 
-export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
+export function IncidentDetailPanel({ id, now, pin, sandbox, overdue }: Props) {
   const q = useIncident(id);
   const meta = useMeta();
 
@@ -87,13 +95,29 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
       </aside>
     );
   }
-  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} overdue={overdue} />;
+  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} />;
 }
 
 type Tab = "ly-do" | "bang-chung" | "nhat-ky";
 
-function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; now?: string; pin: PinControl; overdue: boolean }) {
+function DetailBody({
+  d,
+  meta,
+  now,
+  pin,
+  sandbox,
+  overdue,
+}: {
+  d: Detail;
+  meta?: Meta;
+  now?: string;
+  pin: PinControl;
+  sandbox: SandboxControl;
+  overdue: boolean;
+}) {
   const [tab, setTab] = useState<Tab>("ly-do");
+  const sandboxTarget = sandboxTargetOf(d.location);
+  const sandboxWhy = useId();
   const root = useRef<HTMLElement>(null);
   useEntrance(root, [d.incident_id]);
   const closed = d.state === "RESOLVED" || d.state === "REJECTED";
@@ -137,6 +161,26 @@ function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; no
               Plus Code <span className="font-mono">{loc.plus_code}</span>
             </p>
           )}
+          <div data-reveal className="mt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!sandboxTarget.ok}
+              aria-describedby={sandboxTarget.ok ? undefined : sandboxWhy}
+              title="Cảnh 3D mô phỏng quanh điểm này, chỉ để xem"
+              onClick={() => {
+                if (sandboxTarget.ok) sandbox.open(sandboxTarget.center);
+              }}
+            >
+              <BoxIcon aria-hidden /> Mở sa bàn 3D
+            </Button>
+            {!sandboxTarget.ok && (
+              <p id={sandboxWhy} className="mt-1 text-xs text-ink-faint">
+                {sandboxTarget.reason}
+              </p>
+            )}
+          </div>
           <div data-reveal className="mt-4 flex items-center gap-4">
             <span className="num text-[3.5rem] tracking-tight">
               {d.people_count != null ? <CountUp value={d.people_count} /> : "?"}

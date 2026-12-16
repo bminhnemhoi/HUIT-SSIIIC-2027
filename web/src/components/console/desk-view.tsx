@@ -90,6 +90,23 @@ export function DeskView() {
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [pendingPin, setPendingPin] = useState<[number, number] | null>(null);
+  // Sa bàn 3D (#41): bản đồ báo khi sa bàn mở, lúc đó thu hai bảng bên như chế độ "Mở rộng" để cảnh có chỗ.
+  const [sandboxOn, setSandboxOn] = useState(false);
+  const [sandboxReq, setSandboxReq] = useState<{ center: [number, number]; key: number } | null>(null);
+  const sandboxSeq = useRef(0);
+  const openSandbox = useCallback((center: [number, number]) => {
+    sandboxSeq.current += 1;
+    // Đang chờ bấm bản đồ để ghim thì thôi: trong sa bàn cú bấm không còn là chọn điểm ghim.
+    setPinActive(false);
+    setSandboxReq({ center, key: sandboxSeq.current });
+  }, []);
+  // Bản đồ báo sa bàn mở hay đóng. Yêu cầu mở chỉ có nghĩa khi sa bàn đang mở: để lại thì bản đồ dựng lại (đổi cỡ cửa sổ qua
+  // mốc 1024 px làm bố cục khác) sẽ thấy yêu cầu cũ "chưa xử lý" và tự mở lại sa bàn.
+  const onSandboxActive = useCallback((active: boolean) => {
+    setSandboxOn(active);
+    if (!active) setSandboxReq(null);
+  }, []);
+  const wideFull = full || sandboxOn;
   const searchRef = useRef<HTMLInputElement>(null);
 
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
@@ -119,9 +136,9 @@ export function DeskView() {
   }, []);
 
   // Phím tắt: J/K (và ↑/↓ khi đang ở hàng đợi) chuyển sự vụ, / tìm, G ghim vị trí, Esc hủy.
-  const state = useRef({ rows, selectedId: shownId, pinActive, pendingPin });
+  const state = useRef({ rows, selectedId: shownId, pinActive, pendingPin, sandboxOn });
   useEffect(() => {
-    state.current = { rows, selectedId: shownId, pinActive, pendingPin };
+    state.current = { rows, selectedId: shownId, pinActive, pendingPin, sandboxOn };
   });
   useEffect(() => {
     const move = (delta: number) => {
@@ -139,6 +156,9 @@ export function DeskView() {
         cancelPin();
         return;
       }
+      // Sa bàn mở thì hai bảng bên đã thu lại (inert) và không còn nút «Mở rộng»: phím tắt chỉ có thể tác động ngầm lên
+      // những thứ người trực không thấy (M đổi trạng thái «mở rộng» bị ẩn, J/K đổi sự vụ, G bật chế độ ghim).
+      if (state.current.sandboxOn) return;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const inQueue = Boolean(target?.closest("[role='listbox']"));
@@ -177,7 +197,10 @@ export function DeskView() {
       pendingPin={pendingPin}
       onPick={pick}
       pinTarget={selected?.ticket_code ?? null}
-      inset={wide ? (full ? FULL_INSET : roomy ? DESK_INSET : DESK_INSET_MD) : NO_INSET}
+      inset={wide ? (wideFull ? FULL_INSET : roomy ? DESK_INSET : DESK_INSET_MD) : NO_INSET}
+      sandbox3d
+      sandboxRequest={sandboxReq}
+      onSandboxActive={onSandboxActive}
     />
   );
   const queue = (
@@ -211,6 +234,7 @@ export function DeskView() {
         },
         cancel: cancelPin,
       }}
+      sandbox={{ open: openSandbox }}
     />
   );
   const summary = <ShiftSummary all={all} teams={teams.data ?? []} scenario={replay.data?.scenario_id} />;
@@ -234,9 +258,9 @@ export function DeskView() {
       <div
         className={cn(
           "fixed top-[72px] bottom-4 left-[88px] z-20 flex w-[18.5rem] flex-col gap-3 xl:w-[22rem] transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
-          full && "pointer-events-none -translate-x-[calc(100%+7rem)] opacity-0",
+          wideFull && "pointer-events-none -translate-x-[calc(100%+7rem)] opacity-0",
         )}
-        inert={full}
+        inert={wideFull}
       >
         {summary}
         <div className="glass min-h-0 flex-1 overflow-hidden rounded-3xl">{queue}</div>
@@ -244,27 +268,30 @@ export function DeskView() {
       <div
         className={cn(
           "fixed top-[72px] right-4 bottom-4 z-20 w-[21rem] xl:w-[26rem] transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
-          full && "pointer-events-none translate-x-[calc(100%+2rem)] opacity-0",
+          wideFull && "pointer-events-none translate-x-[calc(100%+2rem)] opacity-0",
         )}
-        inert={full}
+        inert={wideFull}
       >
         {detail}
       </div>
-      <button
-        type="button"
-        onClick={() => setFull((v) => !v)}
-        aria-pressed={full}
-        className={cn(
-          "chrome-surface fixed bottom-5 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-medium transition-[left] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-secondary",
-          full ? "left-1/2" : "left-[calc(396px+(100vw-396px-364px)/2)] max-xl:w-10 max-xl:justify-center max-xl:px-0 xl:left-[calc(452px+(100vw-452px-444px)/2)]",
-        )}
-      >
-        {full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
-        <span className={cn(!full && "max-xl:sr-only")}>{full ? "Thu lại" : "Mở rộng"}</span>
-        <span className={cn(!full && "max-xl:hidden")}>
-          <Kbd>M</Kbd>
-        </span>
-      </button>
+      {/* Khi sa bàn đang mở, bảng sa bàn thay chỗ hai bảng bên nên nút "Mở rộng" không còn tác dụng. */}
+      {!sandboxOn && (
+        <button
+          type="button"
+          onClick={() => setFull((v) => !v)}
+          aria-pressed={full}
+          className={cn(
+            "chrome-surface fixed bottom-5 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-medium transition-[left] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-secondary",
+            full ? "left-1/2" : "left-[calc(396px+(100vw-396px-364px)/2)] max-xl:w-10 max-xl:justify-center max-xl:px-0 xl:left-[calc(452px+(100vw-452px-444px)/2)]",
+          )}
+        >
+          {full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
+          <span className={cn(!full && "max-xl:sr-only")}>{full ? "Thu lại" : "Mở rộng"}</span>
+          <span className={cn(!full && "max-xl:hidden")}>
+            <Kbd>M</Kbd>
+          </span>
+        </button>
+      )}
     </>
   );
 }
