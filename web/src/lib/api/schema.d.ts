@@ -4,6 +4,245 @@
  */
 
 export interface paths {
+    "/api/blind-assessment/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Blind Mode
+         * @description Trạng thái chế độ: ``on``, ``since``, ``changed_by_role``, ``source`` (cấu hình hay công tắc). Không cần danh tính.
+         */
+        get: operations["blind_mode_api_blind_assessment_mode_get"];
+        put?: never;
+        /**
+         * Set Blind Mode
+         * @description Bật/tắt lúc đang chạy (``blind.mode``: chỉ người chỉ huy). Lý do rỗng hoặc chỉ ký tự vô hình: 409.
+         */
+        post: operations["set_blind_mode_api_blind_assessment_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/blind-assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Blind Assessment
+         * @description Ghi mức độc lập; trả chi tiết có đề xuất của máy (lúc này mới hiện) và khối ``blind``.
+         */
+        post: operations["blind_assessment_api_incidents__incident_id__blind_assessment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/blind-assessment/final": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Blind Final
+         * @description Chốt mức cuối: giữ mức của mình hoặc theo máy; ghi ``BLIND_REVEAL``.
+         */
+        post: operations["blind_final_api_incidents__incident_id__blind_assessment_final_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats/disagreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disagreement
+         * @description Bất đồng người–máy, chỉ tổng hợp kèm cỡ mẫu ``n``; không có cột theo cán bộ. Có ``base_accuracy`` hoặc "chưa đo".
+         */
+        get: operations["disagreement_api_stats_disagreement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Fields
+         * @description Sửa số người, nhóm dễ tổn thương, loại nguy hiểm của sự vụ; tin gốc không đổi. Trả chi tiết sau khi xếp lại.
+         */
+        patch: operations["edit_fields_api_incidents__incident_id__fields_patch"];
+        trace?: never;
+    };
+    "/api/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automation State */
+        get: operations["automation_state_api_automation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Automation Stop */
+        post: operations["automation_stop_api_automation_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Automation Resume */
+        post: operations["automation_resume_api_automation_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference/communes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Communes
+         * @description Mọi xã/phường MỚI trong địa bàn, mỗi xã kèm các tên cũ đã gộp. ``q``: lọc theo tên mới hoặc cũ, không dấu.
+         *
+         *     Dữ liệu đơn vị hành chính chạy cục bộ; không có thông tin người dân. Chưa đòi danh tính (như các điểm đọc
+         *     ``/api/reference/*`` khác ở GĐ0).
+         */
+        get: operations["communes_api_reference_communes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/households/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review
+         * @description Hộ trong vùng ngập chưa rõ tình trạng hoặc mất liên lạc, xếp theo thứ tự rà soát. ``total`` là số hộ cả hàng.
+         */
+        get: operations["review_api_households_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/households/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coverage
+         * @description ``known`` hộ đã rõ tình trạng trên ``in_flood`` hộ trong vùng ngập; ``ratio`` rỗng khi chưa có hộ trong vùng.
+         */
+        get: operations["coverage_api_households_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/households/{household_id}/check-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Request
+         * @description "Đề nghị cử người kiểm tra": chỉ tạo đề nghị ``CHO_CHI_HUY``. Gọi lại khi đề nghị còn chờ thì trả đề nghị đó
+         *     (``created: false``). Không tạo sự vụ; người chỉ huy giao nhiệm vụ theo luồng F14 (POL-004).
+         */
+        post: operations["check_request_api_households__household_id__check_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -30,7 +269,7 @@ export interface paths {
         };
         /**
          * Meta
-         * @description Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức (minh bạch).
+         * @description Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức và ngưỡng xếp mức đang chạy (minh bạch).
          */
         get: operations["meta_api_meta_get"];
         put?: never;
@@ -50,9 +289,32 @@ export interface paths {
         };
         /**
          * Flood Zones
-         * @description Lớp vùng ngập đang dùng làm bằng chứng (GeoJSON). Bản demo là dữ liệu TỔNG HỢP.
+         * @description Lớp vùng ngập đang dùng làm bằng chứng (GeoJSON), đúng tệp bộ điều phối đã nạp. Bản demo là dữ liệu TỔNG HỢP.
          */
         get: operations["flood_zones_api_reference_flood_zones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference/commune-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Commune Risk
+         * @description Lớp nguy cơ theo xã (F22, contracts/commune-risk-api.md): tệp lưu sẵn qua bộ nạp có kiểm, luôn ``cached``.
+         *
+         *     Lớp không dùng được vẫn trả 200 với ``layer.status`` (``tu_choi`` kèm lý do, hoặc ``khong_co``) để bàn trực chạy
+         *     tiếp. Đọc không ghi nhật ký, không đổi sự vụ. GeoJSON thô nên không có trong OpenAPI (như vùng ngập).
+         */
+        get: operations["commune_risk_api_reference_commune_risk_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -85,10 +347,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ticket */
+        /**
+         * Ticket
+         * @description Tra cứu công khai theo mã phiếu: đúng ba trường (AC-F16-03); mã lạ trả câu tiếng Việt (AC-F16-07).
+         */
         get: operations["ticket_api_tickets__code__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{code}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticket Reply
+         * @description Người giữ mã phiếu báo "đã an toàn" hoặc "vẫn còn nguy hiểm" (F16, contracts/ticket-http.md mục 2).
+         *
+         *     Công khai như điểm tra cứu, không cần header danh tính: tác nhân ghi vào nhật ký là ``dan:<mã phiếu>``.
+         */
+        post: operations["ticket_reply_api_tickets__code__reply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1088,6 +1375,9 @@ export interface paths {
          *     đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
          *     ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
          *     liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+         *
+         *     Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
+         *     các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
          */
         get: operations["events_api_events_get"];
         put?: never;
@@ -1102,6 +1392,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BlindAssessmentIn */
+        BlindAssessmentIn: {
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3";
+        };
+        /** BlindFinalIn */
+        BlindFinalIn: {
+            /**
+             * Keep
+             * @description own: giữ mức độc lập của mình; system: theo đề xuất của máy
+             * @enum {string}
+             */
+            keep: "own" | "system";
+            /**
+             * Reason
+             * @description Bắt buộc khi giữ mức thấp hơn P1 của máy (POL-001)
+             * @default
+             */
+            reason: string;
+        };
+        /** BlindModeIn */
+        BlindModeIn: {
+            /** On */
+            on: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * CAPAlert
          * @description Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5).
@@ -1167,6 +1490,39 @@ export interface components {
          * @enum {string}
          */
         Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+        /** CheckRequestIn */
+        CheckRequestIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * CitizenReplyIn
+         * @description F16 (data-model.md 2.1): người giữ mã phiếu trả lời trên trang tra cứu.
+         */
+        CitizenReplyIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "an_toan" | "con_nguy_hiem";
+        };
+        /**
+         * CitizenReplyOut
+         * @description F16 (data-model.md 2.2): đúng bốn trường; không lộ gì ngoài trạng thái công khai (AC-F16-03).
+         */
+        CitizenReplyOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Status Vi */
+            status_vi: string;
+            /** Message Vi */
+            message_vi: string;
+            /** Closed */
+            closed: boolean;
+        };
         /** ClosureIn */
         ClosureIn: {
             /** Polygon */
@@ -1176,6 +1532,26 @@ export interface components {
         };
         /** ClosureRemoveIn */
         ClosureRemoveIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** EditFieldsIn */
+        EditFieldsIn: {
+            /**
+             * People Count
+             * @description số người đúng theo người trực
+             */
+            people_count?: number | null;
+            /**
+             * Vulnerable
+             * @description THAY cả danh sách nhóm dễ tổn thương
+             */
+            vulnerable?: components["schemas"]["Vulnerable"][] | null;
+            /**
+             * Hazards
+             * @description THAY cả danh sách loại nguy hiểm
+             */
+            hazards?: components["schemas"]["Hazard"][] | null;
             /** Reason */
             reason: string;
         };
@@ -1213,6 +1589,11 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * Hazard
+         * @enum {string}
+         */
+        Hazard: "nuoc_dang" | "mac_ket" | "sat_lo" | "cap_cuu_y_te" | "thieu_nhu_yeu_pham" | "khac";
         /**
          * ImageIn
          * @description Một ảnh kèm tin (F21 contracts/image-api.md). ``mime`` chỉ để tham khảo: định dạng đọc theo nội dung tệp.
@@ -1344,14 +1725,6 @@ export interface components {
         /** PriorityIn */
         PriorityIn: {
             priority: components["schemas"]["Priority"];
-            /** Reason */
-            reason: string;
-        };
-        /**
-         * ReasonIn
-         * @description Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc.
-         */
-        ReasonIn: {
             /** Reason */
             reason: string;
         };
@@ -1529,20 +1902,20 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** @enum {string} */
+        TeamActionStatus: "nhan" | "da_toi" | "da_an_toan" | "khong_tiep_can";
         /** TeamUpdateIn */
         TeamUpdateIn: {
             /** Incident Id */
             incident_id: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "nhan" | "da_an_toan" | "khong_tiep_can";
+            status: components["schemas"]["TeamActionStatus"];
             /**
              * Note
              * @default
              */
             note: string;
+            /** Client Action Id */
+            client_action_id?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1557,6 +1930,24 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * Vulnerable
+         * @enum {string}
+         */
+        Vulnerable: "tre_so_sinh" | "tre_em" | "nguoi_gia" | "thai_phu" | "khuyet_tat" | "benh_nen" | "nam_liet";
+        /** ReasonIn */
+        cuunan__api__routes_human_override__ReasonIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ReasonIn
+         * @description Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc.
+         */
+        cuunan__api__schemas__ReasonIn: {
+            /** Reason */
+            reason: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1566,6 +1957,462 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    blind_mode_api_blind_assessment_mode_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    set_blind_mode_api_blind_assessment_mode_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlindModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blind_assessment_api_incidents__incident_id__blind_assessment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlindAssessmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blind_final_api_incidents__incident_id__blind_assessment_final_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlindFinalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disagreement_api_stats_disagreement_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_fields_api_incidents__incident_id__fields_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditFieldsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    automation_state_api_automation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    automation_stop_api_automation_stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["cuunan__api__routes_human_override__ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    automation_resume_api_automation_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["cuunan__api__routes_human_override__ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    communes_api_reference_communes_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_households_review_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coverage_api_households_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_request_api_households__household_id__check_request_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CheckRequestIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -1630,10 +2477,33 @@ export interface operations {
             };
         };
     };
-    post_message_api_messages_post: {
+    commune_risk_api_reference_commune_risk_get: {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    post_message_api_messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1696,13 +2566,51 @@ export interface operations {
             };
         };
     };
+    ticket_reply_api_tickets__code__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitizenReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenReplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     incidents_api_incidents_get: {
         parameters: {
             query?: {
                 state?: string | null;
                 priority?: string | null;
             };
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1733,7 +2641,10 @@ export interface operations {
     incident_api_incidents__incident_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path: {
                 incident_id: string;
             };
@@ -2310,7 +3221,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["cuunan__api__schemas__ReasonIn"];
             };
         };
         responses: {
@@ -2350,7 +3261,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["cuunan__api__schemas__ReasonIn"];
             };
         };
         responses: {
@@ -2622,7 +3533,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["cuunan__api__schemas__ReasonIn"];
             };
         };
         responses: {
@@ -2832,7 +3743,10 @@ export interface operations {
                 incident_id?: string | null;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3483,7 +4397,7 @@ export interface operations {
     events_api_events_get: {
         parameters: {
             query?: {
-                since?: number;
+                since?: number | null;
                 boot_id?: string | null;
             };
             header?: never;
