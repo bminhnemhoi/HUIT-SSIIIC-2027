@@ -3228,8 +3228,9 @@ class CommandCenter:
             return {"flag": flag_view(flag), "hint_vi": REVIEW_HINT_VI}
 
     def ticket_status(self, code: str) -> dict[str, Any]:
+        normalized_code = code.strip().upper()
         with self.store.lock:
-            iid = self.store.tickets.get(code.upper())
+            iid = self.store.tickets.get(normalized_code)
             if iid is None:
                 raise NotFoundError(code)
             inc = self.incident(iid)
@@ -3239,7 +3240,7 @@ class CommandCenter:
                 merged_into = inc.ticket_code
             status = PUBLIC_STATUS_VI[inc.state]
             return {
-                "ticket_code": code.upper(),
+                "ticket_code": normalized_code,
                 "status_vi": f"{status} (đã gộp vào {merged_into})" if merged_into else status,
                 "updated_at": inc.last_update_at.isoformat(),
                 "merged_into": merged_into,

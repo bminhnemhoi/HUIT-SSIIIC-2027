@@ -50,7 +50,7 @@ function RequestForm() {
   if (done) {
     return (
       <section aria-live="polite" className="space-y-4 rounded-md border-2 border-ink bg-panel px-5 py-5">
-        <h1 className="text-xl font-semibold">Đã ghi nhận yêu cầu</h1>
+        <h1 className="text-xl font-semibold">Đã ghi nhận, chưa phải xác nhận cứu hộ</h1>
         {done.ticket_code ? (
           <div>
             <p className="text-[0.9375rem] text-ink-soft">Mã theo dõi của bạn</p>
@@ -58,8 +58,8 @@ function RequestForm() {
             <p className="mt-1 text-[0.9375rem] text-ink-soft">Ghi lại mã này để tra cứu trạng thái ở dưới.</p>
           </div>
         ) : null}
-        <p className="rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] font-semibold text-review-ink">
-          Đây CHƯA phải xác nhận cứu hộ.
+        <p className="text-[0.9375rem] text-ink-soft">
+          Tin tự động. <a href="tel:112" className="font-semibold underline">Khẩn cấp gọi 112</a>.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[1.0625rem]">
           <li>Giữ máy, cán bộ xã có thể gọi lại.</li>

@@ -15,6 +15,9 @@ test.beforeAll(async ({ request }) => {
 });
 
 test.beforeEach(() => {
+  if (process.env.CUUNAN_E2E_REQUIRE_BACKEND === "1") {
+    expect(backendUp, `Backend phải sẵn sàng ở ${API}`).toBe(true);
+  }
   test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua kiểm thử khói.`);
 });
 
@@ -72,5 +75,27 @@ test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn t�
   await expect(page.getByText("Không tìm thấy mã này")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/gui-yeu-cau-mobile.png", fullPage: true });
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("Cổng người dân nhận tin OFFLINE và hiển thị câu xác nhận an toàn", async ({ page, request }) => {
+  const health = await request.get(`${API}/health`);
+  expect(await health.json()).toMatchObject({ mode: "OFFLINE", llm_provider: "none" });
+  const external = await blockExternal(page);
+  await page.goto("/gui-yeu-cau");
+  await page.getByLabel("Bạn đang ở đâu, chuyện gì đang xảy ra?").fill(
+    "Kiểm thử: nhà bị ngập ở thôn Mỹ Xuân xã Hòa Thịnh, có người kẹt trên mái.",
+  );
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.url() === `${API}/api/messages` && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click(),
+  ]);
+  expect(response.status()).toBe(201);
+  const { ticket_code } = await response.json();
+  expect(ticket_code).toMatch(/^[A-Z0-9]{6}$/);
+  await expect(page.getByText(ticket_code, { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã ghi nhận, chưa phải xác nhận cứu hộ", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Tin tự động\.\s*Khẩn cấp gọi 112\./)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Khẩn cấp gọi 112" })).toHaveAttribute("href", "tel:112");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
