@@ -20,6 +20,9 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
   an toàn nhưng xét như có cả hai loại tin (chờ người gọi lại, không tự P3).
 * **Lời kêu cứu** — tin chưa an toàn có lời kêu cứu ("cứu với", "SOS", "help") mà không luật tính mạng nào kích hoạt
   thì chờ người gọi lại (``R_KEU_CUU``), không bao giờ tự xếp P2/P3: thêm tên xã vào "cứu với" không được làm hạ mức.
+* **Giá trị chỉ do mô hình** (F07 AC-F07-21) — mô hình nhỏ có thể bịa "trẻ sơ sinh" cho tin không nhắc trẻ con. Giá trị
+  luật không thấy và tin không có từ nào làm căn cứ thì không được một mình dựng P1: luật tính mạng chỉ đứng được nhờ
+  nó thì chờ người duyệt (``R_CHI_DO_MO_HINH``), không bao giờ tự P2/P3; điểm U cũng không tính nó (bất biến 2).
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
 * **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
   dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
@@ -29,7 +32,7 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime
 
 from cuunan import RULESET_VERSION
@@ -47,6 +50,7 @@ from cuunan.domain.models import (
     ILLUSTRATIVE_ZONE_RULE,
     OUT_OF_AREA_VI,
     CommuneRiskScore,
+    ExtractedRequest,
     Incident,
     TriageDecision,
 )
@@ -69,9 +73,12 @@ HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ t
 # U ≥ θ1 mà không có luật tính mạng: vùng "gần P1", người trực xem (F11, AC-F11-03). Không bắt đầu bằng R_TINH_MANG
 # nên không bao giờ là căn cứ của P1.
 HIGH_URGENCY_RULE = "R_U_VUOT_NGUONG"
+# Luật tính mạng chỉ đứng được nhờ giá trị mô hình đọc ra mà tin không có căn cứ (F07 AC-F07-21).
+MODEL_ONLY_RULE = "R_CHI_DO_MO_HINH"
 WAIT_SATURATE_MIN = 360.0
 # mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
-TRIAGE_MODEL_VERSION = "mcda-v3"
+# mcda-v4: giá trị chỉ do mô hình, không có căn cứ trong tin, không dựng được P1 và không vào điểm U (F07 T044).
+TRIAGE_MODEL_VERSION = "mcda-v4"
 
 H, V = Hazard, Vulnerable
 
@@ -160,6 +167,51 @@ def _active_view(i: Incident) -> Incident | None:
     return i.model_copy(update={"requests": active, "hazards": hazards, "vulnerable": vulnerable})
 
 
+def _without_unsupported(i: Incident, unsupported: Mapping[str, Collection[str]]) -> Incident:
+    """Sự vụ khi bỏ các giá trị ``trường:giá trị`` không có căn cứ, theo từng tin (``report_id``).
+
+    Chỉ bỏ một giá trị của sự vụ khi MỌI tin nêu nó đều không có căn cứ: một tin có căn cứ là đủ, và giá trị do người
+    sửa tay (không tin nào nêu) luôn được giữ.
+    """
+    if not any(unsupported.get(r.report_id) for r in i.requests):
+        return i
+
+    def kept[T](name: str, values: list[T], said: Callable[[ExtractedRequest], list[T]]) -> list[T]:
+        out = []
+        for v in values:
+            by = [r for r in i.requests if v in said(r)]
+            if not by or any(f"{name}:{v}" not in unsupported.get(r.report_id, ()) for r in by):
+                out.append(v)
+        return out
+
+    requests = []
+    for r in i.requests:
+        bad = unsupported.get(r.report_id, ())
+        requests.append(
+            r.model_copy(
+                update={
+                    "vulnerable": [v for v in r.vulnerable if f"vulnerable:{v}" not in bad],
+                    "hazards": [h for h in r.hazards if f"hazards:{h}" not in bad] or [H.KHAC],
+                    "water_trend": WaterTrend.KHONG_RO
+                    if f"water_trend:{r.water_trend}" in bad
+                    else r.water_trend,
+                    "contact_lost": r.contact_lost and "contact_lost:true" not in bad,
+                }
+            )
+        )
+    trends = [r.water_trend for r in requests if r.water_trend != WaterTrend.KHONG_RO]
+    stated = [r.water_trend for r in i.requests if r.water_trend != WaterTrend.KHONG_RO]
+    from_reports = bool(stated) and i.water_trend == stated[-1]
+    return i.model_copy(
+        update={
+            "requests": requests,
+            "vulnerable": kept("vulnerable", i.vulnerable, lambda r: r.vulnerable),
+            "hazards": kept("hazards", i.hazards, lambda r: r.hazards) or [H.KHAC],
+            "water_trend": (trends[-1] if trends else WaterTrend.KHONG_RO) if from_reports else i.water_trend,
+        }
+    )
+
+
 def _life(i: Incident) -> float:
     hz = set(i.hazards)
     if hz & {H.MAC_KET, H.CAP_CUU_Y_TE, H.SAT_LO}:
@@ -232,10 +284,17 @@ def triage(
     commune_risk: CommuneRiskScore | None = None,
     theta1: float = TRIAGE_THETA1_DEFAULT,
     theta2: float = TRIAGE_THETA2_DEFAULT,
+    unsupported: Mapping[str, Collection[str]] | None = None,
 ) -> TriageDecision:
     """``commune_risk`` (F22, tùy chọn): điểm nguy cơ của xã. Trong hạn thì R = max(R theo xu hướng nước, điểm xã);
     ngoài hạn thì R như cũ và lý do ghi "lớp nguy cơ ngoài thời hạn, không dùng". Không đổi tiêu chí khác, luật tính
-    mạng, độ tin cậy hay bằng chứng (contracts/commune-risk-function.md mục 4)."""
+    mạng, độ tin cậy hay bằng chứng (contracts/commune-risk-function.md mục 4).
+
+    ``unsupported`` (F07 T044, tùy chọn): mã tin → các giá trị ``trường:giá trị`` chỉ do mô hình, không có căn cứ trong
+    tin."""
+    claimed_view = _active_view(i)
+    claimed = [why for _, cond, why in LIFE_RULES if claimed_view is not None and cond(claimed_view)]
+    i = _without_unsupported(i, unsupported or {})
     crit = criteria(i, now)
     crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
     u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
@@ -243,6 +302,9 @@ def triage(
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
     reasons = [why for code, _, why in LIFE_RULES if code in hits]
     extra: list[str] = []
+    model_only_basis = bool(claimed) and not hits
+    if model_only_basis:
+        extra.append(MODEL_ONLY_RULE)
     illustrative_basis = view is not None and _rests_on_illustrative_zone(view, hits)
     if illustrative_basis:
         extra.append(ILLUSTRATIVE_ZONE_RULE)
@@ -281,6 +343,12 @@ def triage(
         why_abstain = "tin chia sẻ lại, chưa rõ nguồn và thời điểm (có thể là tin cũ hoặc video dựng)"
     elif hits:
         category = Priority.P1  # sàn P1: không bao giờ hạ tự động, kể cả khi có tin "đã an toàn"
+    elif model_only_basis:
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        why_abstain = (
+            f"chỉ mô hình đọc ra dấu hiệu tính mạng ({'; '.join(claimed)}), tin không có từ nào làm căn cứ,"
+            " cần gọi lại hỏi rõ"
+        )
     elif safe_only:
         category = Priority.P3
     elif (

@@ -25,7 +25,6 @@ from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry, Incident, Strict
 from cuunan.domain.state_machine import Actor
 from cuunan.nlp.normalize import strip_invisible
-from cuunan.triage import triage
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -402,11 +401,9 @@ class BlindService:
             return None
         category = t.category
         if t.decided_by == ActorKind.HUMAN:
-            category = triage(
-                inc,
-                self._c.now(),
-                abstain_below_confidence=self._c.settings.abstain_below_extraction_confidence,
-            ).category
+            category = self._c._score(inc, self._c.now())[
+                0
+            ].category  # cùng ngưỡng và lớp nguy cơ như lần xếp mức
         return category if category in _LEVELS else None
 
     # ------------------------------------------------------------------ thống kê

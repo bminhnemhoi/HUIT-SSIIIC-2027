@@ -10,7 +10,7 @@ from cuunan.extraction.llm import (
     OpenAICompatibleClient,
 )
 from cuunan.extraction.rules import RuleFindings, analyse
-from cuunan.extraction.service import ExtractionOutcome, ExtractionService
+from cuunan.extraction.service import ExtractionOutcome, ExtractionService, Origin
 
 __all__ = [
     "AnthropicClient",
@@ -22,6 +22,7 @@ __all__ = [
     "LlmFields",
     "OllamaClient",
     "OpenAICompatibleClient",
+    "Origin",
     "RuleFindings",
     "analyse",
 ]

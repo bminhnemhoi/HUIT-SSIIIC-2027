@@ -38,14 +38,17 @@ def triage(
     abstain_below_confidence: float,
     theta1: float = 65.0,      # (mới) U ≥ θ1 mà không có luật tính mạng → CHO_NGUOI_DUYET
     theta2: float = 40.0,      # (mới) thay P2_MIN_U
+    unsupported: Mapping[str, Collection[str]] | None = None,  # (GĐ1, F07 T044) mã tin → giá trị chỉ do mô hình
 ) -> TriageDecision: ...
-TRIAGE_MODEL_VERSION = "mcda-v3"
+TRIAGE_MODEL_VERSION = "mcda-v4"
 ```
 
 - Tiền điều kiện: `0 <= theta2 < theta1 <= 100`; sai thì `ValueError` với thông báo tiếng Việt.
 - Hậu điều kiện thêm:
   - không luật tính mạng, không thuộc nhánh tin đã an toàn hay bất định, U ≥ θ1 → `category = CHO_NGUOI_DUYET`,
     `abstained = true`, `rule_hits` có `R_U_VUOT_NGUONG`, lý do có cụm "xem xét P1" (AC-F11-03);
+  - luật tính mạng chỉ kích hoạt khi tính cả giá trị trong `unsupported` → `category = CHO_NGUOI_DUYET`, `abstained = true`,
+    `rule_hits` có `R_CHI_DO_MO_HINH`, không có mã `R_TINH_MANG_*`; không truyền `unsupported` thì kết quả như cũ (F07 T044);
   - U ≥ θ2 → P2, ngược lại P3, ở nhánh cuối (AC-F11-08);
   - P1 và C < 0,25 → lý do có cụm "xác minh song song" (AC-F11-05);
   - mức, U và `rule_hits` không phụ thuộc văn bản tự do; hai tin cùng giá trị trường cho kết quả giống hệt (AC-F11-02).

@@ -584,3 +584,133 @@ def test_report_writer_uses_the_same_check(monkeypatch):
 
     monkeypatch.setattr(llm_mod.httpx, "post", _show({"remote_model": "gpt-oss:120b"}))
     assert OllamaWriter("http://localhost:11434", "mo-hinh-cua-em").cloud is True
+
+
+# --- F07 T040 (AC-F07-21, AC-F07-22): giá trị chỉ do mô hình và đoạn địa chỉ phải có căn cứ trong tin --------------------
+ADULTS = "nha co 3 nguoi lon, nuoc len toi dau goi"
+INVENTED = LlmFields(
+    reporter_is_victim=True,
+    people_count=3,
+    vulnerable=[Vulnerable.TRE_SO_SINH],
+    hazards=[Hazard.NUOC_DANG],
+    water_trend=WaterTrend.DANG_LEN,
+    says_already_safe=False,
+    address_text=None,
+    confidence=0.9,
+)
+
+
+def _center_with(settings, fields) -> CommandCenter:
+    return CommandCenter(settings, client=FakeLlm(fields))
+
+
+def test_model_only_value_flagged(settings):
+    """Mô hình gắn "trẻ sơ sinh" cho tin chỉ có người lớn: giá trị được giữ nhưng bị đánh dấu, và mỗi trường có nguồn."""
+    out = ExtractionService(settings, RESOLVER, FakeLlm(INVENTED), JsonCache(None)).extract(_msg(ADULTS))
+    assert Vulnerable.TRE_SO_SINH in out.request.vulnerable
+    assert out.model_only == ("vulnerable:tre_so_sinh",)
+    assert out.provenance["vulnerable"] == "mo_hinh"
+    assert out.provenance["hazards"] == "ca_hai"
+    assert out.provenance["says_already_safe"] == "ca_hai"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha co 2 be duoi 1 tuoi, nuoc len toi dau goi",
+        "vợ em mới đẻ, nước lên tới đầu gối",
+        "can sua bim gap, nuoc len toi dau goi",
+        "we have a 6 months old, water rising",
+    ],
+)
+def test_loose_wording_is_enough_ground(settings, text):
+    """Luật có thể không nhận ra cách nói này, nhưng tin có nhắc: giá trị của mô hình không bị đánh dấu."""
+    out = ExtractionService(settings, RESOLVER, FakeLlm(INVENTED), JsonCache(None)).extract(_msg(text))
+    assert "vulnerable:tre_so_sinh" not in out.model_only
+
+
+def test_invented_danger_waits_for_a_human_instead_of_becoming_p1(settings):
+    center = _center_with(settings, INVENTED)
+    inc = center.incident(center.ingest(ADULTS, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET  # không P1 vì mô hình, cũng không tự P2/P3
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert not [h for h in inc.triage.rule_hits if h.startswith("R_TINH_MANG")]
+    assert "gọi lại" in inc.triage.rationale_vi
+    assert center.incident_detail(inc.incident_id)["model_only"] == ["vulnerable:tre_so_sinh"]
+    payload = next(e for e in center.ledger if e.action == "EXTRACT").payload
+    assert payload["model_only"] == ["vulnerable:tre_so_sinh"]
+    assert payload["provenance"]["vulnerable"] == "mo_hinh"
+
+
+def test_rule_danger_keeps_p1_next_to_an_invented_one(settings):
+    """Sàn P1 của luật không đổi: "kẹt trên mái, nước đang lên" vẫn P1 dù mô hình bịa thêm."""
+    center = _center_with(settings, INVENTED)
+    inc = center.incident(center.ingest(LIFE_TEXT, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
+
+
+def test_a_human_who_confirms_the_group_makes_it_count(settings, operator):
+    """Người trực gọi lại, xác nhận có trẻ sơ sinh: từ đó là giá trị của người và luật tính mạng áp dụng như thường."""
+    center = _center_with(settings, INVENTED)
+    iid = center.ingest(ADULTS, Channel.ZALO).incident_id
+    center.fields.edit(
+        iid,
+        operator,
+        "gọi lại: có cháu 2 tháng và người già",
+        vulnerable=[Vulnerable.TRE_SO_SINH, Vulnerable.NGUOI_GIA],
+    )
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert center.incident_detail(iid)["model_only"] == []
+
+
+def test_a_value_set_by_a_human_survives_a_later_invented_claim(settings, operator):
+    """Người trực đặt "trẻ sơ sinh" trước; tin sau của cùng hộ chỉ có mô hình nêu: giá trị của người không bị bỏ theo."""
+    llm = FakeLlm(INVENTED.model_copy(update={"vulnerable": []}))
+    center = CommandCenter(settings, client=llm)
+    text = "nha toi o thon 2 xa hoa dong, co 3 nguoi lon, nuoc len toi dau goi"
+    iid = center.ingest(text, Channel.ZALO, phone="0900000811").incident_id
+    center.fields.edit(
+        iid,
+        operator,
+        "gọi lại: có cháu 2 tháng, bà cụ",
+        vulnerable=[Vulnerable.TRE_SO_SINH, Vulnerable.NGUOI_GIA],
+    )
+    llm.fields = INVENTED
+    again = center.ingest(text + ", van con cho", Channel.ZALO, phone="0900000811")
+    assert again.incident_id == iid
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert center.incident_detail(iid)["model_only"] == []
+
+
+def test_detail_shows_where_each_field_came_from(settings):
+    """Hợp đồng api-health-and-detail: mỗi tin có ``provenance`` là danh sách trường, nguồn và dấu chỉ do mô hình."""
+    center = _center_with(settings, INVENTED)
+    iid = center.ingest(ADULTS, Channel.ZALO).incident_id
+    [row] = center.incident_detail(iid)["requests"]
+    by_field = {p["field"]: p for p in row["provenance"]}
+    assert by_field["vulnerable"] == {"field": "vulnerable", "origin": "mo_hinh", "model_only": True}
+    assert by_field["hazards"] == {"field": "hazards", "origin": "ca_hai", "model_only": False}
+
+
+def test_ungrounded_address_hint_dropped(settings):
+    """Mô hình chép "Hòa Mỹ Đông" trong khi tin nói Hòa Đồng: bỏ đoạn đó, giải vị trí từ chính văn bản tin."""
+    text = "cuu voi nha toi o thon 2 xa hoa dong, nuoc ngap toi nguc"
+    wrong = INVENTED.model_copy(update={"address_text": "xã Hòa Mỹ Đông, huyện Tây Hòa"})
+    svc = ExtractionService(settings, RESOLVER, FakeLlm(wrong), JsonCache(None))
+    out = svc.extract(_msg(text))
+    plain = ExtractionService(settings, RESOLVER).extract(_msg(text))
+    assert out.address_hint_dropped
+    assert out.request.location.commune_code == plain.request.location.commune_code
+    copied = INVENTED.model_copy(update={"address_text": "Thôn 2, xã Hòa Đồng"})  # thêm dấu không phải là bịa
+    assert (
+        not ExtractionService(settings, RESOLVER, FakeLlm(copied), JsonCache(None))
+        .extract(_msg(text))
+        .address_hint_dropped
+    )

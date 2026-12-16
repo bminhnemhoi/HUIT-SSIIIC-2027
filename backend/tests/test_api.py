@@ -866,7 +866,7 @@ def test_meta_exposes_triage_thresholds(settings, monkeypatch):
         "theta2": 35.0,
         "abstain_below_extraction_confidence": running.abstain_below_extraction_confidence,
     }
-    assert meta["triage_model_version"] == "mcda-v3"
+    assert meta["triage_model_version"] == "mcda-v4"
 
 
 # --- F10 T007, T009 (AC-F10-07, AC-F10-08): nhãn xác minh có mặt ở hàng đợi và chi tiết, trong mọi bước xử lý.
