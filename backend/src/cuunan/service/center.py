@@ -128,6 +128,7 @@ from cuunan.nlp.normalize import (
     looks_like_phone,
     redact_phones,
     strip_invisible,
+    to_nfc_clean,
 )
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
@@ -629,7 +630,7 @@ class CommandCenter:
                 inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now(), idempotency_key=key
             )
 
-    def _require_role(
+    def check_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
     ) -> None:
         """Ma trận quyền của máy chủ (F26, F13 FR-005): sai vai thì ghi đúng một ``AUTH:TU_CHOI`` rồi ném lỗi (API: 403).
@@ -734,13 +735,13 @@ class CommandCenter:
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
-            # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
+            # Đưa về NFC và bỏ ký tự vô hình TRƯỚC khi che (F06 AC-F06-09): "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             if (
                 repeat and images and not stored
             ):  # lần đầu đã lỗi và khóa đã gỡ: đây là tin mới, lưu ảnh (hiếm)
                 stored = image_service.store_uploads(images, msg_id=msg_id, received_at=at)
-            redacted, refs = redact_phones(strip_invisible(text), self.vault)
+            redacted, refs = redact_phones(to_nfc_clean(text), self.vault)
             # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
             # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
             contact = (
@@ -1368,7 +1369,7 @@ class CommandCenter:
             item = self.store.pending.get(action_id)
             if item is None:
                 raise NotFoundError(action_id)
-            self._require_role(
+            self.check_role(
                 "policy.decide", actor, item.action.incident_id, "duyệt hành động chờ người có thẩm quyền"
             )
             if item.status != "CHO":
@@ -1440,7 +1441,7 @@ class CommandCenter:
             if actor.kind != ActorKind.HUMAN:
                 raise PermissionError("chỉ con người được duyệt")
             self._precheck_review(inc, decision, actor)
-            self._require_role("incident.review", actor, incident_id, "duyệt sự vụ")
+            self.check_role("incident.review", actor, incident_id, "duyệt sự vụ")
             resume = {
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
@@ -1558,7 +1559,7 @@ class CommandCenter:
                 raise ValueError("sự vụ chưa được xếp mức")
             # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
             self._check_priority_change(inc, priority, reason, actor)
-            self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
+            self.check_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
             if priority == inc.triage.category and inc.triage.decided_by == ActorKind.HUMAN:
                 # Đổi sang đúng mức người đã đặt là không làm gì: từ chối, không bản ghi. Người xác nhận mức
                 # do máy đặt (P1 giữ sàn) vẫn được: việc đó chuyển quyết định sang người (F01 test_p1_floor).
@@ -1580,7 +1581,7 @@ class CommandCenter:
         kiểm ở lược đồ API); chữ tự do trong đó được che bằng hàm của F02 trước khi vào sổ bằng chứng và nhật ký."""
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
+            self.check_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
             masked = _mask_answers(answers)
             inc.evidence = [
@@ -1647,7 +1648,7 @@ class CommandCenter:
         """
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role("incident.review", actor, incident_id, "ghi xác nhận tại chỗ")
+            self.check_role("incident.review", actor, incident_id, "ghi xác nhận tại chỗ")
             now = self.now()
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
@@ -1672,7 +1673,7 @@ class CommandCenter:
         Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags`` (cờ số từng báo sai, F10 T043) chưa có: luôn rỗng.
         """
         with self.store.lock:
-            self._require_role("callback_queue.view", actor, None)
+            self.check_role("callback_queue.view", actor, None)
             now = self.now()
             rows = []
             for inc in self.store.incidents.values():
@@ -1712,7 +1713,7 @@ class CommandCenter:
         """
         with self.store.lock:
             origin = self.incident(incident_id)
-            self._require_role("incident.split", actor, incident_id, "tách tin khỏi sự vụ")
+            self.check_role("incident.split", actor, incident_id, "tách tin khỏi sự vụ")
             reason = reason.strip()
             if len(reason) < 3:
                 raise ValueError("cần lý do tách (ít nhất 3 ký tự)")
@@ -1794,7 +1795,7 @@ class CommandCenter:
         """
         with self.store.lock:
             kept, absorbed = self.incident(kept_id), self.incident(absorb_id)
-            self._require_role("incident.merge", actor, kept_id, "gộp tay hai sự vụ")
+            self.check_role("incident.merge", actor, kept_id, "gộp tay hai sự vụ")
             reason = reason.strip()
             if len(reason) < 3:
                 raise ValueError("cần lý do gộp (ít nhất 3 ký tự)")
@@ -1887,7 +1888,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role("incident.review", actor, incident_id, "ghim vị trí")
+            self.check_role("incident.review", actor, incident_id, "ghim vị trí")
             in_area = self.resolver.area.contains(lat, lon)
             if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
                 area = ", ".join(self.settings.operating_provinces)
@@ -1971,7 +1972,7 @@ class CommandCenter:
 
         Bảng được đọc lại mỗi lần, nên sửa bảng (kể cả lần Vai A duyệt) có hiệu lực không cần khởi động lại."""
         with self.store.lock:
-            self._require_role("incident.handover", actor, incident_id)
+            self.check_role("incident.handover", actor, incident_id)
             inc = self.incident(incident_id)
             hide = bool(self.blind.hides(inc, actor.actor_id))
             table = load_table(self._handover_table_path())
@@ -1983,7 +1984,7 @@ class CommandCenter:
         Sự vụ giữ nguyên trạng thái và tiếp tục được theo dõi tới khi đóng; hệ thống không gửi gì cho nơi nhận. Ghi
         chú của người bị che số điện thoại trước khi vào nhật ký."""
         with self.store.lock:
-            self._require_role("incident.handover", actor, incident_id)
+            self.check_role("incident.handover", actor, incident_id)
             inc = self.incident(incident_id)
             table = load_table(self._handover_table_path())
             chosen = table.get(target)
@@ -2142,7 +2143,7 @@ class CommandCenter:
     def add_closure(self, ring: list[list[float]], reason: str, actor: Actor) -> dict[str, Any]:
         """Người trực hoặc người chỉ huy thêm vùng chặn đường. Cùng đa giác đã có thì trả mã cũ, không ghi gì."""
         with self.store.lock:
-            self._require_role("closure.edit", actor, None)
+            self.check_role("closure.edit", actor, None)
             clean, _ = redact_phones(strip_invisible(reason).strip(), self.vault)
             if not clean:
                 raise ClosureRejectedError("vùng chặn đường phải có lý do")
@@ -2205,7 +2206,7 @@ class CommandCenter:
     def remove_closure(self, closure_id: str, reason: str, actor: Actor) -> dict[str, Any]:
         """Gỡ vùng chặn do người vẽ. Vùng ngập lưu sẵn chỉ đổi khi thay lớp dữ liệu (409)."""
         with self.store.lock:
-            self._require_role("closure.edit", actor, None)
+            self.check_role("closure.edit", actor, None)
             target = next((p for p in self.closures.polygons if p.closure_id == closure_id), None)
             if target is None:
                 raise NotFoundError(closure_id)
@@ -2254,7 +2255,7 @@ class CommandCenter:
         không đổi; sai vai còn có đúng một bản ghi ``AUTH:TU_CHOI``."""
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role(op, actor, incident_id, action_vi)
+            self.check_role(op, actor, incident_id, action_vi)
             if not reason.strip():
                 raise ValueError(f"cần ghi lý do để {action_vi}")
             if only_from is not None and inc.state != only_from:
@@ -2276,7 +2277,7 @@ class CommandCenter:
         ``None`` là hệ thống tự chạy bộ giải, như trước."""
         if requested_by is not None:
             with self.store.lock:
-                self._require_role("plan.propose", requested_by)
+                self.check_role("plan.propose", requested_by)
         flood = self._prefetch_routes()  # F23 R11: chờ bộ định tuyến NGOÀI khóa kho
         with self.store.lock:
             self.automation.require_running()  # nút dừng: không sinh phương án mới (F13 AC-F13-21)
@@ -2516,7 +2517,7 @@ class CommandCenter:
         """``GET /api/dispatch/{plan_id}/routes`` (contracts/routing-api.md mục 5): chỉ bàn trực. Chỉ trả tuyến của lệnh
         còn trong phương án (đổi đội thì tuyến của đội cũ không còn). Không có phương án: ``KeyError``."""
         with self.store.lock:
-            self._require_role("routes.view", actor, None)
+            self.check_role("routes.view", actor, None)
             plan = self.store.plans[plan_id]
             live = {a.route_ref for a in plan.assignments if a.route_ref is not None}
             routes = [r for r in self.store.routes.get(plan_id, []) if r.route_ref in live]
@@ -2632,6 +2633,9 @@ class CommandCenter:
                     payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id, "plan_id": plan_id},
                 )
             )
+            # Sau luật POL-004 (người không phải chỉ huy vẫn bị chặn bằng POLICY:CHAN như trước): bảng quyền là nơi duy nhất
+            # nói ai được duyệt, nên đổi dòng `plan.decide` thì hành vi đổi theo, không chỉ phụ thuộc vào luật cứng.
+            self.check_role("plan.decide", actor)
             self._check_swaps(plan, decision)
             resume = {
                 **decision.model_dump(),
@@ -2791,7 +2795,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
-            self._require_role("team.update", actor, incident_id)
+            self.check_role("team.update", actor, incident_id)
             now = time.monotonic()
             recent = self._recent_team_actions
             while recent and now - next(iter(recent.values()))[0] >= _TEAM_ACTION_RETRY_SECONDS:
@@ -2870,7 +2874,7 @@ class CommandCenter:
         (cấu hình, dữ liệu thật, không phát lại) xét ngay lúc lập. Ghi ``REPORT:NHAP`` chỉ với mã, dấu vết và neo.
         """
         with self.store.lock:
-            self._require_role("report.draft", actor, action_vi="lập báo cáo nhanh")
+            self.check_role("report.draft", actor, action_vi="lập báo cáo nhanh")
             now = self.now()
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
@@ -3002,7 +3006,7 @@ class CommandCenter:
         with self.store.lock:
             report = self.get_report(report_id)
             if actor is not None:
-                self._require_role("report.view", actor, action_vi="đối chiếu neo nhật ký của báo cáo")
+                self.check_role("report.view", actor, action_vi="đối chiếu neo nhật ký của báo cáo")
             anchor: Anchor | None = (
                 {"seq": report.ledger_anchor.seq, "hash": report.ledger_anchor.hash}
                 if report.ledger_anchor
@@ -3022,7 +3026,7 @@ class CommandCenter:
         """Xem một bản (contracts mục 2): vai của bàn trực hoặc quản trị; giao diện ghi "nháp nội bộ" hay "đã duyệt"."""
         with self.store.lock:
             report = self.get_report(report_id)
-            self._require_role("report.view", actor, action_vi="xem báo cáo nhanh")
+            self.check_role("report.view", actor, action_vi="xem báo cáo nhanh")
             return report
 
     def approve_report(self, report_id: str, fingerprint: str, actor: Actor) -> ReportApproval:
@@ -3033,7 +3037,7 @@ class CommandCenter:
         """
         with self.store.lock:
             report = self.get_report(report_id)
-            self._require_role("report.approve", actor, action_vi="duyệt báo cáo gửi ra ngoài")
+            self.check_role("report.approve", actor, action_vi="duyệt báo cáo gửi ra ngoài")
             if report.status == "da_duyet":
                 raise ReportConflictError(report_service.already_approved_vi(report))
             if fingerprint != report.fingerprint:
@@ -3101,7 +3105,7 @@ class CommandCenter:
                     payload=request,
                 )
             )
-            self._require_role("report.view", actor, action_vi="tải báo cáo nhanh")
+            self.check_role("report.view", actor, action_vi="tải báo cáo nhanh")
             content = report_service.body(report, fmt)
             filename = report_service.export_filename(report, fmt, audience)
             if audience != report_service.INTERNAL:
@@ -3239,7 +3243,7 @@ class CommandCenter:
                     payload=request,
                 )
             )
-            self._require_role("ledger.export", actor)
+            self.check_role("ledger.export", actor)
             entries = self.ledger.verified_snapshot()
             now = self.now()
             head = entries[-1].hash if entries else self.ledger.head

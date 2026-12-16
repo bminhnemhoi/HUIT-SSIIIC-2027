@@ -26,9 +26,16 @@ PHONE_SEP = r"[\s.\-\u2800\u20e3]"
 # khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), hoặc khung phím số của emoji. Không nhận
 # "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
 PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3})"
-# Đầu số: "0", hoặc mã nước 84 viết "84", "+84", "0084", kể cả "+84 (0) 900 …"
-_PHONE_HEAD = rf"(?:(?:\+|00)?84(?:{PHONE_GAP}?\(0\))?|0){PHONE_GAP}?"
-PHONE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}[35789](?:{PHONE_GAP}?\d){{8}}\u20e3?(?!\d)")
+# Chữ số trong SĐT: chấp nhận chữ O/o gõ nhầm thay số 0 khi đứng cạnh chữ số hoặc O/o khác ("O900000123", "09OO000123"),
+# không bắt chữ "o" đứng riêng của tiếng Việt. Ranh giới đầu (?<!\d)(?<!\d\.) cho phép số dính sau chữ ("sdt0900000123",
+# "gọi0900000123") hay sau viết tắt có dấu chấm ("lh.0900000123") nhưng không đụng phần thập phân dài của tọa độ
+# ("12.0900000123"). Riêng đầu số gõ bằng chữ O thì trước nó không được là chữ cái ("tao900000123" không phải SĐT).
+_PHONE_BOUNDARY = r"(?<!\d)(?<!\d\.)"
+_LETTER_O_HEAD = r"(?<![A-Za-zÀ-ỹ])[Oo]"
+_PHONE_DIGIT = r"(?:\d|(?<=[\dOo])[Oo]|[Oo](?=[\dOo]))"
+# Đầu số: "0"/"O", hoặc mã nước 84 viết "84", "+84", "0084", kể cả "+84 (0) 900 …"
+_PHONE_HEAD = rf"(?:(?:\+|00)?84(?:{PHONE_GAP}?\([0Oo]\))?|0|{_LETTER_O_HEAD}){PHONE_GAP}?"
+PHONE = re.compile(rf"{_PHONE_BOUNDARY}{_PHONE_HEAD}[35789](?:{PHONE_GAP}?{_PHONE_DIGIT}){{8}}\u20e3?(?!\d)")
 _PHONE = PHONE  # tên cũ
 # Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
 # tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
@@ -84,9 +91,14 @@ def strip_invisible(text: str) -> str:
     return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
 
 
+def to_nfc_clean(text: str) -> str:
+    """Đưa văn bản về dạng tổ hợp sẵn NFC và bỏ ký tự vô hình (F06 T012, AC-F06-09)."""
+    return unicodedata.normalize("NFC", strip_invisible(text))
+
+
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
-    text = strip_invisible(text).replace("Đ", "D").replace("đ", "d")
+    text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
     decomposed = unicodedata.normalize("NFD", text)
     no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return _SPACE.sub(" ", no_marks.lower()).strip()
@@ -215,6 +227,8 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 
 def canonical_phone(raw: str) -> str:
+    if re.search(r"\d", raw):
+        raw = re.sub(r"(?<=[\dOo])[Oo]|[Oo](?=[\dOo])", "0", raw)
     digits = re.sub(r"\D", "", raw)
     if digits.startswith("00"):  # tiền tố quốc tế "00": "0084 900 000 123" là "+84 900 000 123"
         digits = digits[2:]
@@ -301,7 +315,163 @@ def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
     return LANDLINE.sub(_sub, PHONE.sub(_sub, text)), refs
 
 
-# Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, 024.3825.1234, +84 24 3825 1234). Đặt một lần ở đây,
-# cùng chỗ với mẫu di động ``PHONE``: cổng tiếp nhận (``redact_phones``, F05), POL-003 và nhật ký (F02) dùng chung. Đầu
-# số và khoảng giữa các chữ số theo cùng luật với số di động (``PHONE_GAP``).
-LANDLINE = re.compile(rf"(?<![\d.]){_PHONE_HEAD}2\d(?:{PHONE_GAP}?\d){{7,8}}\u20e3?(?!\d)")
+# Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, (0257) 3823-456, 024.3825.1234, +84 24 3825 1234).
+# Đặt một lần ở đây, cùng chỗ với mẫu di động ``PHONE``: cổng tiếp nhận (``redact_phones``, F05), POL-003 và nhật ký
+# (F02) dùng chung. Đầu số và khoảng giữa các chữ số theo cùng luật với số di động (``PHONE_GAP``).
+LANDLINE = re.compile(
+    rf"{_PHONE_BOUNDARY}(?:"
+    rf"\([0Oo]{PHONE_GAP}?2\d{PHONE_GAP}?\d\){PHONE_GAP}?{_PHONE_DIGIT}(?:{PHONE_GAP}?{_PHONE_DIGIT}){{6}}"
+    rf"|\([0Oo]{PHONE_GAP}?2\d\){PHONE_GAP}?{_PHONE_DIGIT}(?:{PHONE_GAP}?{_PHONE_DIGIT}){{6,7}}"
+    rf"|{_PHONE_HEAD}2\d(?:{PHONE_GAP}?{_PHONE_DIGIT}){{7,8}}"
+    rf")\u20e3?(?!\d)"
+)
+
+
+# ------------------------------------------------------------------ che tên cho bản gửi ra ngoài (F06 T019, AC-F06-13)
+# Bộ từ nhận diện tên thống nhất với ``pii_patterns.py`` (nhánh feat/goong-geo): danh xưng có dấu và không dấu, từ
+# không phải tên (giữ cụm thân tộc như "bà ngoại", "bà con", "ông bà"), họ phổ biến và tên đệm "Văn"/"Thị".
+NAME_MASK = "[TÊN]"
+_HONORIFICS_VI = frozenset(
+    unicodedata.normalize("NFC", w)
+    for w in ("ông", "bà", "anh", "chị", "em", "cô", "chú", "bác", "cháu", "cụ", "dì", "mợ", "thím", "cậu")
+)
+_HONORIFICS_PLAIN = frozenset(fold(w) for w in _HONORIFICS_VI)
+_DIACRITIC_HONORIFICS = _HONORIFICS_VI - {"anh", "em"}
+_NOT_A_NAME = frozenset(
+    unicodedata.normalize("NFC", w)
+    for w in (
+        "con", "nội", "ngoại", "già", "cả", "ấy", "đó", "này", "kia", "ta", "nó", "mình", "và", "với",
+        "ở", "tại", "bị", "đã", "đang", "cần", "kẹt", "lão", "bà", "ông", "cụ", "cháu", "chủ", "hàng",
+        "xóm", "cũng", "thì", "mà", "đi", "về", "lên", "xuống", "không", "có", "được", "phải", "nhà",
+        "mẹ", "bầu", "bé", "em", "chị", "anh", "ý", "giáo", "mấy", "nào", "đâu", "gì", "trong", "ngoài",
+        "trên", "dưới", "thôn", "buôn", "ấp", "làng", "khu", "tổ", "xã", "phường", "huyện", "tỉnh",
+        "thị", "đường", "số", "người", "tôi", "tui", "chúng", "gọi", "nhờ", "ơi", "ạ",
+    )
+)  # fmt: skip
+_NOT_A_NAME_ASCII = frozenset(fold(w) for w in _NOT_A_NAME)
+_SURNAMES = frozenset(
+    unicodedata.normalize("NFC", w)
+    for w in (
+        "nguyễn", "trần", "lê", "phạm", "hoàng", "huỳnh", "phan", "vũ", "võ", "đặng", "bùi", "đỗ",
+        "hồ", "ngô", "dương", "lý",
+    )
+)  # fmt: skip
+_SURNAMES_ASCII = frozenset(fold(w) for w in _SURNAMES)
+_MIDDLE_NAMES = frozenset({"văn", "thị"})
+_MIDDLE_NAMES_ASCII = frozenset({"van", "thi"})
+_STREET_WORDS = frozenset(
+    {"đường", "phố", "đ", "hẻm", "ngõ", "kiệt", "duong", "pho", "d", "hem", "ngo", "kiet", "khu", "ql"}
+)
+_WORD_TOKEN = re.compile(r"\w+", re.UNICODE)
+_MAX_NAME_WORDS = 4
+
+
+def _is_name_token(honorific: str, token: str) -> bool:
+    if not token[:1].isalpha():
+        return False
+    low = unicodedata.normalize("NFC", token.lower())
+    not_name = _NOT_A_NAME_ASCII if not has_diacritics(low) else _NOT_A_NAME
+    if low in not_name:
+        return False
+    if token[0].isupper():
+        return True
+    h_nfc = unicodedata.normalize("NFC", honorific.lower())
+    return h_nfc in _DIACRITIC_HONORIFICS
+
+
+def _is_full_name_at(words: list[re.Match[str]], text: str, i: int) -> int:
+    """Trả về chỉ số kết thúc (exclusive) nếu ``words[i:]`` là họ + tên đệm + tên, ngược lại 0."""
+    if i + 2 >= len(words):
+        return 0
+    a, b, c = words[i], words[i + 1], words[i + 2]
+    if not (text[a.end() : b.start()].isspace() and text[b.end() : c.start()].isspace()):
+        return 0
+    if not c.group()[:1].isalpha():
+        return 0
+    sa = unicodedata.normalize("NFC", a.group().lower())
+    sb = unicodedata.normalize("NFC", b.group().lower())
+    surname = sa in _SURNAMES or (not has_diacritics(sa) and sa in _SURNAMES_ASCII)
+    middle = sb in _MIDDLE_NAMES or (not has_diacritics(sb) and sb in _MIDDLE_NAMES_ASCII)
+    if not (surname and middle):
+        return 0
+    if fold(sb) == "thi" and fold(c.group()) in {"tran", "xa"}:
+        return 0
+    if i > 0 and text[words[i - 1].end() : a.start()].isspace():
+        prev = unicodedata.normalize("NFC", words[i - 1].group().lower())
+        if prev in _STREET_WORDS:
+            return 0
+    end_idx = i + 3
+    if (
+        end_idx < len(words)
+        and text[words[end_idx - 1].end() : words[end_idx].start()].isspace()
+        and words[end_idx].group()[0].isupper()
+        and unicodedata.normalize("NFC", words[end_idx].group().lower()) not in _NOT_A_NAME
+    ):
+        end_idx += 1
+    return end_idx
+
+
+def mask_for_external(text: str) -> str:
+    """Che cụm "danh xưng + tên riêng" và họ tên đầy đủ thành ``[TÊN]`` trước khi gửi tới mô hình bên ngoài.
+
+    Giữ nguyên cụm thân tộc ("bà ngoại", "bà con", "ông bà"), số đếm ("ba nguoi") và tên đường
+    ("đường Nguyễn Thị Minh Khai"). Hàm thuần, gọi hai lần cho cùng kết quả (AC-F06-13).
+    """
+    s = to_nfc_clean(text)
+    words = list(_WORD_TOKEN.finditer(s))
+    spans: list[tuple[int, int]] = []
+    i = 0
+    while i < len(words):
+        w = words[i]
+        # Không đụng bên trong dấu ngoặc vuông đã che ("[SĐT]", "[TÊN]")
+        if w.start() > 0 and s[w.start() - 1] == "[":
+            i += 1
+            continue
+        if is_title(w.group(), _HONORIFICS_VI, _HONORIFICS_PLAIN):
+            j = i + 1
+            if (
+                j < len(words)
+                and s[words[j - 1].end() : words[j].start()].isspace()
+                and _is_name_token(w.group(), words[j].group())
+            ):
+                j += 1
+                while (
+                    j < len(words)
+                    and j - i <= _MAX_NAME_WORDS
+                    and s[words[j - 1].end() : words[j].start()].isspace()
+                    and words[j].group()[0].isupper()
+                    and unicodedata.normalize("NFC", words[j].group().lower()) not in _NOT_A_NAME
+                ):
+                    j += 1
+                span_end = words[j - 1].end()
+                # Tên viết tắt một chữ cái kèm dấu chấm ("chi H."): gộp cả dấu chấm vào "[TÊN]"
+                if len(words[j - 1].group()) == 1 and span_end < len(s) and s[span_end] == ".":
+                    span_end += 1
+                spans.append((w.start(), span_end))
+                i = j
+                continue
+        full_end = _is_full_name_at(words, s, i)
+        if full_end:
+            spans.append((w.start(), words[full_end - 1].end()))
+            i = full_end
+            continue
+        i += 1
+    for start, end in reversed(spans):
+        s = s[:start] + NAME_MASK + s[end:]
+    return s
+
+
+# ------------------------------------------------------------------ dấu vân tay văn bản (F06 T034, AC-F06-18)
+_PHONE_TAG = re.compile(r"\[s(?:đ|d)t\]", re.IGNORECASE)
+
+
+def fingerprint(text: str) -> str:
+    """Dấu vân tay 16 ký tự hex từ dạng so khớp sau khi bỏ dấu che SĐT và gộp khoảng trắng.
+
+    Hai tin chỉ khác dấu, hoa thường, khoảng trắng, dấu câu, teencode hay số điện thoại (đã che) cho cùng dấu vân
+    tay; khác số người hay tên thôn cho dấu vân tay khác nhau. F06 chỉ tính dấu vân tay; F10 dùng để đếm nguồn.
+    """
+    cleaned = _PHONE_TAG.sub(" ", to_nfc_clean(text))
+    cleaned = LANDLINE.sub(" ", PHONE.sub(" ", cleaned))
+    norm = " ".join(normalize_for_match(cleaned).split())
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]

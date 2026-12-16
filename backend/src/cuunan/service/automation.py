@@ -80,7 +80,7 @@ class AutomationControl:
     def stop(self, reason: str, actor: Actor) -> dict[str, Any]:
         c = self._c
         with c.store.lock:
-            c._require_role("automation.stop", actor, None, "dừng tự động hóa")
+            c.check_role("automation.stop", actor, None, "dừng tự động hóa")
             if not strip_invisible(reason).strip():
                 raise ValueError("phải ghi lý do khi dừng tự động hóa")
             if self.stopped:

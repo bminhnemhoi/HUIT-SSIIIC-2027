@@ -252,7 +252,7 @@ class HouseholdService:
 
     # ------------------------------------------------------------------ cho API (có kiểm vai)
     def review_page(self, actor: Actor, page: int, size: int) -> dict[str, Any]:
-        self._c._require_role("household.view", actor)
+        self._c.check_role("household.view", actor)
         rows = self.review_queue()
         start = (page - 1) * size
         return {
@@ -262,7 +262,7 @@ class HouseholdService:
         }
 
     def coverage_view(self, actor: Actor) -> dict[str, Any]:
-        self._c._require_role("household.view", actor)
+        self._c.check_role("household.view", actor)
         return self.coverage().model_dump(mode="json")
 
     # ------------------------------------------------------------------ đề nghị cử người kiểm tra
@@ -273,7 +273,7 @@ class HouseholdService:
         ``chi_huy`` giao được, qua POL-004.
         """
         with self._c.store.lock:
-            self._c._require_role("household.check_request", actor, None, "đề nghị cử người kiểm tra")
+            self._c.check_role("household.check_request", actor, None, "đề nghị cử người kiểm tra")
             self._household(household_id)
             for existing in self._requests.values():
                 if existing.household_id == household_id:

@@ -391,3 +391,102 @@ def test_missing_datasheet_is_reported(tmp_path):
 def test_exit_code_is_the_smallest_failure(codes):
     nonzero = [c for c in codes if c]
     assert tp.worst(codes) == (min(nonzero) if nonzero else 0)
+
+
+# ------------------------------------------------------------------ thẻ mô hình (F28 T021, T022 — Vai C)
+def _write_report(
+    root: Path,
+    run_id: str,
+    *,
+    mode: str = "ket-qua",
+    dataset_role: str = "giu-rieng",
+    file_hash: str = "a" * 64,
+    value: float = 0.96,
+) -> str:
+    run_dir = root / "eval" / "results" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    report = {
+        "mode": mode,
+        "summary": {
+            "dataset_role": dataset_role,
+            "files": {"eval/cases/giu-rieng-01.yaml": file_hash},
+        },
+        "metrics": {"p1_recall": {"value": value}},
+    }
+    (run_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+    return f"eval/results/{run_id}/report.json#p1_recall"
+
+
+def test_model_card_numbers_sourced(tmp_path, capsys):
+    frozen = tmp_path / "eval" / "FROZEN.md"
+    frozen.parent.mkdir(parents=True, exist_ok=True)
+    good_hash = "a" * 64
+    frozen.write_text(
+        "| Tệp | sha256 | Ngày | Vai duyệt | Ghi chú |\n"
+        "|---|---|---|---|---|\n"
+        f"| eval/cases/giu-rieng-01.yaml | {good_hash} | 16/12/2026 | Vai A | mẫu |\n",
+        encoding="utf-8",
+    )
+
+    src_dev = _write_report(tmp_path, "r-dev", dataset_role="phat-trien", file_hash=good_hash)
+    src_exp = _write_report(tmp_path, "r-exp", mode="kham-pha", file_hash=good_hash)
+    src_bad_hash = _write_report(tmp_path, "r-hash", file_hash="b" * 64)
+    src_val = _write_report(tmp_path, "r-val", file_hash=good_hash, value=0.92)
+    src_ok = _write_report(tmp_path, "r-ok", file_hash=good_hash, value=0.96)
+
+    card_ok = (
+        "# Thẻ mô hình\n\n"
+        "## Bảng chỉ số\n\n"
+        "| Thành phần | Chỉ số | Giá trị | Nguồn | Nhãn |\n"
+        "|---|---|---|---|---|\n"
+        "| Xếp mức | incident_p1_recall | ≥ 95% |  | [Mục tiêu] |\n"
+        f"| Xếp mức | incident_p1_recall | 0.96 | `{src_ok}` | [Đã đo] |\n"
+    )
+    assert tp.model_card_problems(card_ok, root=tmp_path) == []
+
+    card_bad = (
+        "# Thẻ mô hình\n\n"
+        "## Bảng chỉ số\n\n"
+        "| Thành phần | Chỉ số | Giá trị | Nguồn | Nhãn |\n"
+        "|---|---|---|---|---|\n"
+        "| Xếp mức | p1_recall | 95% |  | chưa có nhãn mục tiêu |\n"
+        f"| Xếp mức | p1_recall | 0.96 | `{src_dev}` | [Đã đo] |\n"
+        f"| Xếp mức | p1_recall | 0.96 | `{src_exp}` | [Đã đo] |\n"
+        f"| Xếp mức | p1_recall | 0.96 | `{src_bad_hash}` | [Đã đo] |\n"
+        f"| Xếp mức | p1_recall | 0.99 | `{src_val}` | [Đã đo] |\n"
+    )
+    problems = tp.model_card_problems(card_bad, root=tmp_path)
+    assert len(problems) == 5
+    for p in problems:
+        assert p.startswith("THẺ MÔ HÌNH dòng "), p
+
+    # Kiểm lệnh check --only model-card thoát mã 6 khi thẻ có lỗi
+    out_dir = tmp_path / "minh-bach"
+    out_dir.mkdir()
+    (out_dir / "the-mo-hinh.md").write_text(card_bad, encoding="utf-8")
+    code = tp.main(
+        [
+            "check",
+            "--only",
+            "model-card",
+            "--out",
+            str(out_dir),
+            "--uv-lock",
+            str(FIX / "uv.lock"),
+            "--pnpm-lock",
+            str(FIX / "pnpm-lock.yaml"),
+        ]
+    )
+    assert code == 6
+    assert "THẺ MÔ HÌNH dòng" in capsys.readouterr().out
+
+
+def test_model_card_sections():
+    card_path = ROOT / "docs" / "minh-bach" / "the-mo-hinh.md"
+    assert card_path.exists(), "chưa có docs/minh-bach/the-mo-hinh.md (F28 T025)"
+    text = card_path.read_text(encoding="utf-8")
+    assert tp.model_card_section_problems(text) == []
+    assert tp.model_card_problems(text, root=ROOT) == []
+    assert "chưa dùng" in text.lower()
+    assert "chỉ ở online" in text.lower()
+    assert "phien-ban.md" in text

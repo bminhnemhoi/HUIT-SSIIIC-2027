@@ -6,12 +6,13 @@ Hợp đồng: ``specs/013-human-review-override/contracts/human-review-api.md``
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from cuunan.api.deps import ActorDep, CenterDep
+from cuunan.api.deps import ActorDep, CenterDep, require
+from cuunan.domain.state_machine import Actor
 
 router = APIRouter()
 
@@ -28,7 +29,11 @@ def automation_state(center: CenterDep) -> dict[str, Any]:
 
 
 @router.post("/api/automation/stop")
-def automation_stop(body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def automation_stop(
+    body: ReasonIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("automation.stop", enforce="service"))],
+) -> dict[str, Any]:
     return center.automation.stop(body.reason, actor)
 
 

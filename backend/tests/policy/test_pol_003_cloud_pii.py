@@ -83,7 +83,7 @@ def test_coordinates_are_not_phones():
 
 # --- F18 T031 (AC-F18-16): số máy bàn đầu 02, số viết chữ "O" thay số 0, danh xưng kèm tên riêng thì CHAN; văn đã che
 # thì CHO_PHEP. Chỉ số tổng hợp. Ngày 11/12/2026 đo trên mã hiện tại: máy bàn đã bị chặn; chữ "O" và danh xưng kèm tên
-# còn lọt. Hai phần đó chờ T038, tức là dùng mô-đun mẫu dùng chung ``policy/pii_patterns.py`` của PR #16 (feat/goong-geo)
+# còn lọt. Chữ "O" đã chặn từ #134 (F06 T014); danh xưng kèm tên chờ T038, tức là dùng mô-đun mẫu dùng chung ``policy/pii_patterns.py`` của PR #16 (feat/goong-geo)
 # sau khi nhánh đó gộp, để không định nghĩa mẫu lần hai. Khi T038 xong, xfail strict sẽ đỏ và nhắc bỏ đánh dấu.
 _T038 = pytest.mark.xfail(strict=True, reason="T038: chờ policy/pii_patterns.py của PR #16 gộp")
 
@@ -93,7 +93,6 @@ def test_landline_o_for_zero_and_names_blocked(text):
     assert evaluate(_a(text)).verdict == Verdict.CHAN
 
 
-@_T038
 @pytest.mark.parametrize("text", ["goi O900000123", "so O9OO OOO 123 nha"])
 def test_phone_written_with_letter_o_blocked(text):
     assert evaluate(_a(text)).verdict == Verdict.CHAN

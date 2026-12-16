@@ -278,7 +278,7 @@ SPEC_MATRIX: dict[str, set[Role]] = {
     "report.release": {Role.CHI_HUY},
     "mode.lower": {Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI},
     "mode.raise": {Role.CHI_HUY, Role.QUAN_TRI},
-    "replay.control": {Role.QUAN_TRI},
+    "replay.control": {Role.CHI_HUY, Role.QUAN_TRI},  # quyết định của Vai A 16/12/2026 (F04 AC-F04-23)
     "team.read": _ALL,
     "review.read": _ALL,
     "plan.read": _ALL,

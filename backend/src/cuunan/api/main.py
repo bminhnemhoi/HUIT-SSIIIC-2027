@@ -20,7 +20,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
@@ -51,6 +51,7 @@ from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
+from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import FlagStatus, ImageFlagKind, WaterLevel
 from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.fusion.image_checks import IMAGE_RULES
@@ -478,29 +479,54 @@ def review_image_flag(flag_id: str, body: FlagReviewIn, center: CenterDep, actor
 
 
 @app.post("/api/incidents/{incident_id}/review")
-def review(incident_id: str, body: ReviewDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def review(
+    incident_id: str,
+    body: ReviewDecision,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     return center.review(incident_id, body, actor)
 
 
 @app.post("/api/incidents/{incident_id}/priority")
-def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def set_priority(
+    incident_id: str,
+    body: PriorityIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     return center.set_priority(incident_id, body.priority, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/split")
-def split(incident_id: str, body: SplitIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def split(
+    incident_id: str,
+    body: SplitIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.split", enforce="service"))],
+) -> dict[str, Any]:
     """Tách một tin khỏi sự vụ sang sự vụ mới có mã phiếu riêng (F09 GĐ0); chỉ truc_xa và chi_huy."""
     return center.split_report(incident_id, body.report_id, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/merge")
-def merge(incident_id: str, body: MergeIncidentsIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def merge(
+    incident_id: str,
+    body: MergeIncidentsIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.merge", enforce="service"))],
+) -> dict[str, Any]:
     """Gộp tay một sự vụ vào sự vụ này (F09 GĐ1); chỉ truc_xa và chi_huy; đảo ngược bằng lệnh tách."""
     return center.merge_incidents(incident_id, body.absorb_incident_id, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/callback")
-def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def callback(
+    incident_id: str,
+    body: CallbackIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     needs_answers = body.result in (enums.CallbackResult.XAC_NHAN, enums.CallbackResult.SAI_THONG_TIN)
     if needs_answers and body.answers is None and center.settings.callback_answers_required:
         raise HTTPException(
@@ -519,7 +545,12 @@ def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: Actor
 
 
 @app.post("/api/incidents/{incident_id}/on-site")
-def on_site(incident_id: str, body: OnSiteIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def on_site(
+    incident_id: str,
+    body: OnSiteIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp; không đổi nhãn xác minh, không chuyển trạng thái."""
     return center.record_on_site(incident_id, body.who_role, body.note, actor)
 
@@ -531,7 +562,12 @@ def callback_queue(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/incidents/{incident_id}/location")
-def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def set_location(
+    incident_id: str,
+    body: LocationIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
 
 
@@ -560,7 +596,10 @@ def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
 
 @app.post("/api/policy/pending/{action_id}/decision")
 def policy_decide(
-    action_id: str, body: PendingDecisionIn, center: CenterDep, actor: ActorDep
+    action_id: str,
+    body: PendingDecisionIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("policy.decide", enforce="service"))],
 ) -> dict[str, Any]:
     """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
     return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
@@ -575,13 +614,23 @@ def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) ->
 
 # Leo thang (F01 T038, contracts/http-state-surface.md mục 3): endpoint chỉ gọi bộ điều phối, không tự đổi trạng thái.
 @app.post("/api/incidents/{incident_id}/escalate")
-def escalate(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def escalate(
+    incident_id: str,
+    body: ReasonIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.escalate", enforce="service"))],
+) -> dict[str, Any]:
     """Người chỉ huy đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED). Vai khác: 403; sai trạng thái: 409."""
     return center.escalate(incident_id, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/return-to-queue")
-def return_to_queue(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def return_to_queue(
+    incident_id: str,
+    body: ReasonIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.return_to_queue", enforce="service"))],
+) -> dict[str, Any]:
     """Người chỉ huy trả sự vụ đã leo thang về hàng chờ xã (ESCALATED → TRIAGED)."""
     return center.return_to_queue(incident_id, body.reason, actor)
 
@@ -602,7 +651,11 @@ def closures(center: CenterDep) -> dict[str, Any]:
 
 
 @app.post("/api/closures")
-def add_closure(body: ClosureIn, center: CenterDep, actor: ActorDep) -> Response:
+def add_closure(
+    body: ClosureIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("closure.edit", enforce="service"))],
+) -> Response:
     """201 khi thêm vùng mới; 200 khi đúng đa giác đó đã có (không sinh phiên bản mới)."""
     out = center.add_closure(body.polygon, body.reason, actor)
     created = out.pop("created")
@@ -615,7 +668,10 @@ def add_closure(body: ClosureIn, center: CenterDep, actor: ActorDep) -> Response
 
 @app.delete("/api/closures/{closure_id}")
 def remove_closure(
-    closure_id: str, body: ClosureRemoveIn, center: CenterDep, actor: ActorDep
+    closure_id: str,
+    body: ClosureRemoveIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("closure.edit", enforce="service"))],
 ) -> dict[str, Any]:
     return center.remove_closure(closure_id, body.reason, actor)
 
@@ -649,13 +705,23 @@ def handover_card(incident_id: str, center: CenterDep, actor: ActorDep) -> dict[
 
 
 @app.post("/api/incidents/{incident_id}/handover")
-def record_handover(incident_id: str, body: HandoverIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def record_handover(
+    incident_id: str,
+    body: HandoverIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.handover", enforce="service"))],
+) -> dict[str, Any]:
     """Ghi ``HANDOVER`` khi cán bộ đã gọi nơi nhận. Nơi nhận ngoài bảng đã duyệt: 409."""
     return center.record_handover(incident_id, body.target, actor, body.note)
 
 
 @app.post("/api/incidents/{incident_id}/resolve")
-def resolve_escalated(incident_id: str, body: ReasonIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def resolve_escalated(
+    incident_id: str,
+    body: ReasonIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.resolve", enforce="service"))],
+) -> dict[str, Any]:
     """Người xác nhận người dân đã an toàn, đóng sự vụ đã leo thang (ESCALATED → RESOLVED)."""
     return center.resolve_escalated(incident_id, body.reason, actor)
 
@@ -673,7 +739,7 @@ def teams(center: CenterDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/dispatch/propose")
-def propose(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.propose"))]) -> dict[str, Any]:
     return center.propose_dispatch(actor)
 
 
@@ -684,12 +750,22 @@ def plans(center: CenterDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
-def decide(plan_id: str, body: PlanDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def decide(
+    plan_id: str,
+    body: PlanDecision,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("plan.decide", enforce="service"))],
+) -> dict[str, Any]:
     return center.decide_plan(plan_id, body, actor)
 
 
 @app.post("/api/teams/{team_id}/status")
-def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def team_status(
+    team_id: str,
+    body: TeamUpdateIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("team.update", enforce="service"))],
+) -> dict[str, Any]:
     return center.team_update(
         team_id, body.incident_id, body.status, actor, body.note, client_action_id=body.client_action_id
     )
@@ -795,7 +871,9 @@ def cap_legacy(center: CenterDep, actor: ActorDep) -> Response:
 # Báo cáo nhanh có duyệt (F17, contracts/report-api.md mục 1–4). Khai báo sau các đường cố định ở trên để
 # ``/api/reports/{report_id}`` không nuốt ``sitrep``, ``cap``, ``cap.xml``.
 @app.post("/api/reports/drafts", status_code=201)
-def create_report(center: CenterDep, actor: ActorDep) -> SitRep:
+def create_report(
+    center: CenterDep, actor: Annotated[Actor, Depends(require("report.draft", enforce="service"))]
+) -> SitRep:
     """Lập bản nháp từ kho lúc gọi: bảng số, văn, neo nhật ký và CAP, kèm dấu vết nội dung."""
     return center.create_report(actor)
 
@@ -807,7 +885,10 @@ def get_report(report_id: str, center: CenterDep, actor: ActorDep) -> SitRep:
 
 @app.post("/api/reports/{report_id}/approve")
 def approve_report(
-    report_id: str, body: ReportApproveIn, center: CenterDep, actor: ActorDep
+    report_id: str,
+    body: ReportApproveIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("report.approve", enforce="service"))],
 ) -> ReportApproval:
     """Chỉ huy duyệt đúng bản đang thấy; lệch dấu vết hoặc đã duyệt thì 409 kèm thông báo tiếng Việt."""
     return center.approve_report(report_id, body.fingerprint, actor)
