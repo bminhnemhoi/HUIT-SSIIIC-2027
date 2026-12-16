@@ -1,0 +1,161 @@
+# Nghiên cứu (Phase 0): F25 — Quan sát và truy vết
+
+**Ngày**: 2026-12-10 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
+
+Mỗi mục ghi theo dạng Quyết định / Lý do / Phương án đã cân nhắc. Phần dựa trên tài liệu bên ngoài ghi ngày tra và
+đường dẫn; mọi phiên bản phải tra lại bằng context7 hoặc trang chính thức trước khi viết mã (`CLAUDE.md`), việc T002.
+Không có số đo nào trong tệp này: mọi ngưỡng là `[Mục tiêu]`.
+
+## R1. Ghi vết theo chuẩn mở, không gắn mã với một dịch vụ
+
+- **Quyết định**: mã sản phẩm chỉ gọi API của OpenTelemetry (gói `opentelemetry-api`, đã có trong `backend/uv.lock` dưới
+  dạng phụ thuộc gián tiếp, phiên bản 1.46.1). SDK (`opentelemetry-sdk`) và bộ gửi OTLP qua HTTP
+  (`opentelemetry-exporter-otlp-proto-http`) là nhóm phụ thuộc tùy chọn `obs` trong `backend/pyproject.toml`; không cài
+  nhóm này thì mô-đun truy vết chạy ở chế độ không làm gì (no-op) và không lỗi. Không dùng SDK riêng của Langfuse, không
+  dùng bộ ghi tự động của LangGraph hay LangChain (callback handler).
+- **Lý do**: (1) đổi dịch vụ truy vết (Langfuse, công cụ nhẹ hơn ở R2, hay dịch vụ trong nước sau này) không phải sửa mã;
+  (2) bộ ghi tự động của khung đồ thị ghi cả trạng thái và đầu vào, đầu ra của nút, tức là có thể ghi lý do do cán bộ nhập
+  và cụm địa chỉ, trái với danh sách thuộc tính cho phép (R4); (3) API của OpenTelemetry khi chưa cấu hình SDK là no-op
+  theo thiết kế, đúng yêu cầu "mặc định tắt".
+- **Phương án đã cân nhắc**: SDK Python của Langfuse (giấy phép MIT, dựng trên OpenTelemetry, thêm một phụ thuộc và gắn
+  mã với một nhà cung cấp); callback của LangChain cho Langfuse (ghi nội dung tự động, loại); chỉ ghi tệp JSONL tự viết
+  (không có công cụ xem cho demo, loại).
+
+## R2. Dịch vụ truy vết và công cụ xem vết
+
+- **Quyết định**: dịch vụ chính là Langfuse tự cài đặt (theo `AGENTS.md` mục 6, ADR-0007 và báo cáo mô tả dự án mục 7:
+  "Arize Phoenix → Langfuse"). Langfuse nhận OTLP qua HTTP (JSON hoặc protobuf, chưa nhận gRPC) ở đường dẫn
+  `/api/public/otel` (tra ngày 10/12/2026: <https://langfuse.com/integrations/native/opentelemetry>). Phương án nhẹ cho máy
+  demo: một công cụ xem vết nhận OTLP, chạy một tiến trình, giấy phép Apache-2.0 (ứng viên: Jaeger bản chạy gộp), chỉ dùng
+  nếu T003 cho thấy máy demo không chạy nổi Langfuse cùng mô hình cục bộ.
+- **Lý do**: theo trang tự cài đặt (tra ngày 10/12/2026: <https://langfuse.com/self-hosting> và
+  <https://langfuse.com/self-hosting/deployment/docker-compose>), Langfuse cần Postgres, ClickHouse, Redis hoặc Valkey và
+  kho đối tượng kiểu S3; tệp compose mẫu dùng MinIO (AGPL) và Redis; máy chạy nên có ít nhất 4 nhân, 16 GiB bộ nhớ, 100 GiB
+  đĩa. Máy demo còn chạy mô hình cục bộ, nên cần phương án nhẹ. Vì mã chỉ phát OTLP (R1), đổi công cụ xem chỉ là đổi địa
+  chỉ đích.
+- **Thay thành phần có giấy phép cấm** (ADR-0007; đóng gói thuộc F27, việc "hồ sơ quan sát"): Redis 8 → Valkey (BSD-3-Clause);
+  MinIO → kho tương thích S3 chạy cục bộ có giấy phép dễ dãi (ứng viên: SeaweedFS, Apache-2.0; phải xác minh giấy phép và
+  việc Langfuse chạy được với nó ở T002 trước khi F27 đóng gói). ClickHouse (Apache-2.0) và Postgres (PostgreSQL License)
+  chạy như dịch vụ riêng, không nhúng vào mã sản phẩm.
+- **Phương án đã cân nhắc**: Arize Phoenix (Elastic License 2.0, cấm theo ADR-0007); Opik (báo cáo mô tả dự án mục 7.5 nêu
+  là phương án khác; chưa tra giấy phép hiện hành, để GĐ2); dịch vụ truy vết thuê bao ở nước ngoài (loại theo AG6 và
+  Clarifications câu 1).
+
+## R3. Đích gửi vết và danh sách cho phép
+
+- **Quyết định**: cấu hình mới trong `backend/src/cuunan/config.py`: `trace_enabled: bool = False`,
+  `trace_endpoint: str = "http://127.0.0.1:3000/api/public/otel"`, `trace_allowed_hosts: list[str] = []`,
+  `trace_headers: SecretStr | None = None` (tiêu đề xác thực, chỉ đặt trong `.env`, không bao giờ ghi ra nhật ký hay
+  `/health`). Lúc khởi động, mô-đun truy vết phân tích máy của `trace_endpoint` **không tra DNS**:
+  - máy cục bộ = `localhost`, `127.0.0.0/8`, `::1`;
+  - ở OFFLINE chỉ chấp nhận máy cục bộ;
+  - ở ONLINE và DEGRADED chấp nhận máy cục bộ hoặc tên máy khớp đúng một mục của `trace_allowed_hosts`;
+  - đích khác: không dựng bộ gửi, không mở kết nối, ghi đúng một cảnh báo, trạng thái truy vết là `tu_choi_dich`.
+- **Lý do**: AG6, hiến pháp nguyên tắc VIII; thêm một máy ngoài máy cục bộ là chuyển dữ liệu cho bên khác, cần Vai A duyệt
+  (Clarifications câu 1). Không tra DNS để kiểm thử OFFLINE không mở kết nối nào và để tên máy không bị đánh tráo.
+- **Phương án đã cân nhắc**: biểu diễn việc gửi vết thành `ProposedAction` qua cổng chính sách (F18). Loại cho GĐ1: kiểm
+  từng lô vết qua cổng chính sách tốn công và mỗi verdict khác "cho phép" sẽ ghi vào nhật ký quyết định, làm vết xen vào
+  nhật ký (trái AC-F25-13). Nếu GĐ2 cho vết rời máy, F18 thêm một luật kiểm cấu hình lúc khởi động.
+
+## R4. Danh sách thuộc tính cho phép và bộ lọc
+
+- **Quyết định**: mọi thuộc tính đi qua một hàm duy nhất `obs.set_attrs(span, **attrs)`:
+  - khóa phải thuộc `ALLOWED_KEYS` (danh sách ở `data-model.md`); khóa khác bị bỏ và tăng bộ đếm `obs.dropped_attrs`
+    (kiểm thử khẳng định bằng 0 trên S1);
+  - giá trị chuỗi qua `obs/scrub.py`: thay mọi dãy có dáng số điện thoại (di động `0|+84|84` + đầu 3, 5, 7, 8, 9 + 8 chữ
+    số; máy bàn `02` + 9 chữ số; có dấu cách, chấm, gạch nối giữa các nhóm), mọi dãy từ 9 chữ số liền trở lên, mọi email và
+    mọi chuỗi bắt đầu bằng `pii://` bằng `[đã che]`;
+  - lỗi chỉ ghi `error.type` (tên lớp ngoại lệ, ví dụ `TimeoutException`) và trạng thái lỗi của đoạn; KHÔNG gọi
+    `record_exception` (thông điệp và vết ngăn xếp có thể chứa đầu ra mô hình, xem lỗi kiểm schema).
+- **Lý do**: bộ che ở cổng tiếp nhận (`backend/src/cuunan/nlp/normalize.py:14`) chỉ nhận số di động; khóa liên hệ là băm
+  SHA-256 cắt 16 ký tự không muối của số (`backend/src/cuunan/nlp/normalize.py:102-104`), đoán ngược được bằng thử hết
+  dải số. Danh sách cho phép chặn từ gốc; bộ lọc là lớp phòng thủ thứ hai.
+- **Phương án đã cân nhắc**: bộ xử lý đoạn ở bước gửi để lọc lại (đoạn đã đóng là bất biến trong SDK, phải dựng lại đối
+  tượng; để làm lớp thứ ba nếu kiểm thử cho thấy cần); dùng bộ che của F06 (chưa có số máy bàn và họ tên, loại).
+
+## R5. Số token và chi phí
+
+- **Quyết định**:
+  - Mỗi lần gọi mô hình chạy trong `with obs.model_call(provider, model, large=...) as call:` đặt ở
+    `ExtractionService._llm_fields` (`backend/src/cuunan/extraction/service.py:161-193`). Máy khách mô hình báo số token qua
+    `obs.report_usage(input_tokens, output_tokens)` (biến ngữ cảnh), nên giao diện `LlmClient` và `FakeLlm` trong kiểm thử
+    không đổi; máy khách chưa báo thì token là "chưa đo".
+  - Mô hình cục bộ: đọc `prompt_eval_count` và `eval_count` trong phản hồi `/api/chat` không stream (phải tra lại tài liệu
+    API hiện hành ở T002). Mô hình đám mây: đọc `usage.input_tokens`, `usage.output_tokens` của phản hồi `messages.parse`.
+    Nhà cung cấp tương thích OpenAI mà F07 thêm ở GĐ1: `usage.prompt_tokens`, `usage.completion_tokens`.
+  - Chi phí = token × giá trong `data/reference/llm_pricing.json` (mới; mỗi mục có nhà cung cấp, mô hình, giá USD trên một
+    triệu token vào và ra, ngày `as_of`, đường dẫn nguồn). Nhà cung cấp cục bộ (`ollama`) luôn 0 kèm trạng thái
+    `mo_hinh_cuc_bo`. Thiếu token hoặc thiếu giá: trạng thái `chua_do`, không có số.
+  - Thuộc tính gửi đi theo quy ước GenAI của OpenTelemetry mà Langfuse đọc được: `gen_ai.system`, `gen_ai.request.model`,
+    `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cost` (Langfuse ánh xạ `gen_ai.usage.cost`
+    thành khóa `total` của chi phí, theo trang tra ngày 10/12/2026); thêm `cuunan.cost_status` và `cuunan.price_as_of`.
+    Đặt chi phí tường minh để Langfuse không tự suy chi phí từ bảng giá riêng của nó.
+- **Lý do**: AG8; khớp quyết định R12 của F24 (chi phí chỉ từ token đo được × bảng giá có ngày). Bảng giá đặt ở `data/`
+  vì mã sản phẩm không được phụ thuộc `eval/` (nơi chứa dữ liệu NC theo ADR-0007); xem câu hỏi Q1 ở R8.
+- **Phương án đã cân nhắc**: đổi `LlmClient.extract` trả thêm số token (phá giao diện của F07 và mọi kiểm thử dùng
+  `FakeLlm`); ước lượng token từ độ dài văn bản (trái AG8, loại); để Langfuse tự tính chi phí (không có khi dùng công cụ
+  xem nhẹ, và F24 cần số khi dịch vụ truy vết tắt).
+- **Biết trước**: máy khách đám mây đặt `max_retries=2` (`backend/src/cuunan/extraction/llm.py:109`); thư viện tự thử lại
+  bên trong, chỉ phản hồi cuối có số token. Đoạn ghi `cuunan.inner_retries = "khong_do_duoc"`.
+
+## R6. Gửi nền, lỗi gửi và tắt máy
+
+- **Quyết định**: dùng `BatchSpanProcessor` của SDK với hàng đợi giới hạn (2.048 đoạn), lô 512, chu kỳ 2 giây, thời gian chờ
+  gửi 2 giây `[Mục tiêu]`. Bọc bộ gửi OTLP trong `GuardedExporter` (`obs/export.py`, mới):
+  - bắt mọi ngoại lệ và kết quả "thất bại", không bao giờ ném lên;
+  - lần thất bại đầu tiên: ghi đúng một `WARNING` ("không gửi được vết tới dịch vụ truy vết; xử lý tin vẫn chạy bình
+    thường") và đặt trạng thái `mat_ket_noi` kèm thời điểm;
+  - khi gửi lại được: một dòng `INFO`, trạng thái `dang_gui`;
+  - đếm số đoạn bị bỏ (lô gửi lỗi + hàng đợi đầy);
+  - hạ mức nhật ký của bộ gửi OTLP gốc để nó không ghi cảnh báo cho từng lần thử lại (tên logger phải tra ở T002).
+  Tắt máy: `force_flush` rồi `shutdown` với tổng thời gian ≤ 5 giây `[Mục tiêu]`, gọi trong `lifespan` của API và cuối
+  `cuunan-replay`.
+- **Lý do**: AC-F25-03, AC-F25-15; hiến pháp nguyên tắc VII (chậm được, không bỏ tin). Bộ xử lý đồng bộ
+  (`SimpleSpanProcessor`) gửi ngay trên luồng xử lý tin, nên dịch vụ treo sẽ chặn tin.
+- **Phương án đã cân nhắc**: tự viết hàng đợi và luồng gửi (lặp lại SDK); gửi vào tệp rồi đồng bộ sau (thêm một kho chứa
+  dữ liệu vận hành, để GĐ2 nếu cần).
+
+## R7. Bọc nút đồ thị, điểm dừng và luồng
+
+- **Quyết định**:
+  - `obs.traced_node(code, name_vi)` bọc hàm nút khi đăng ký trong `backend/src/cuunan/graph/pipelines.py` (tên mã nút
+    giữ nguyên: `extract`, `fuse`, `triage`, `notify`, `ask`, `apply`, `propose`, `await_approval`).
+  - Gốc vết của luồng tiếp nhận mở trong `CommandCenter.ingest` (`backend/src/cuunan/service/center.py:203-250`) quanh lời gọi
+    `intake_graph.invoke`, ghi `cuunan.msg_id`, `cuunan.channel`, `cuunan.mode`, `cuunan.lock_wait_ms` (thời gian chờ khóa kho
+    đo quanh `with self.store.lock`), `cuunan.scenario_time` (giờ của đồng hồ hệ thống, khác đồng hồ thật khi phát lại), sau
+    khi chạy thì thêm `cuunan.incident_id`, `cuunan.is_new`, `cuunan.state`, `cuunan.priority`.
+  - Điểm dừng: khi nút gọi điểm dừng, khung đồ thị ném một ngoại lệ đặc biệt; `traced_node` bắt đúng loại đó, đóng đoạn
+    với trạng thái OK và `cuunan.paused_for_human = true`, ghi thời điểm vào một bảng nhỏ theo `thread_id`, rồi ném lại. Lần
+    chạy lại của cùng nút trên cùng `thread_id` ghi `cuunan.rerun_after_pause = true` và `cuunan.human_wait_s`. Vai người
+    quyết lấy từ `resolution` hay `decision` của trạng thái nhưng chỉ đọc khóa vai, không đọc `reason` hay `note`.
+  - Tên lớp ngoại lệ điểm dừng, cách khung đồ thị chạy nút đồng bộ (cùng luồng hay qua bộ thực thi) và việc biến ngữ cảnh
+    có được chép sang luồng của nút hay không phải tra bằng context7 trước khi viết mã (`CLAUDE.md`), việc T002; kiểm thử
+    T006 và T008 bắt lỗi lẫn vết giữa hai tin chạy đồng thời.
+- **Lý do**: AC-F25-01, AC-F25-09; F03 có thể đổi bộ lưu điểm kiểm (checkpointer) nhưng tên nút là giao diện ổn định.
+- **Phương án đã cân nhắc**: dò sự kiện chạy của khung đồ thị (stream events) để dựng vết sau khi chạy (mất thời lượng
+  thật của nút, khó gắn lần gọi mô hình vào đúng nút).
+
+## R8. Câu hỏi mở cho trưởng nhóm (giả định mặc định đang dùng)
+
+| Mã | Câu hỏi | Người quyết | Giả định mặc định |
+|---|---|---|---|
+| Q1 | Bảng giá chung đặt ở đâu: `data/reference/llm_pricing.json` (sản phẩm đọc được) hay `eval/pricing.yaml` như R12 của F24? | Tiến (chủ F24, F25) | `data/reference/llm_pricing.json`; F24 đọc cùng tệp, không giữ bảng thứ hai |
+| Q2 | Phạm vi đặc tả ước khoảng 34 giờ ở GĐ1, vượt cỡ S (≤ 1 ngày-người) của `docs/FEATURES.md` mục 2. Giữ đủ hay cắt? | Minh và Tiến | Giữ phần lõi (khoảng 28 giờ, gồm US1–US3 trừ hai mục cắt dưới); cắt trước, theo thứ tự: US4 (F24 ghi "chưa đo"), AC-F25-09 (luồng duyệt, điều động), AC-F25-16 (trạng thái ở điểm sức khỏe); đề nghị sửa cỡ F25 thành M ở `docs/FEATURES.md` |
+| Q3 | Máy demo Chung kết có chạy nổi dịch vụ truy vết đầy đủ cùng mô hình cục bộ không; nếu không thì dùng công cụ xem nhẹ hay video? | Cả nhóm, sau số đo T003 | Đo ở T003; không đủ thì dùng công cụ xem nhẹ (R2), vẫn không được thì video có nhãn "ghi hình trước" |
+| Q4 | Có cho vết rời máy demo (máy chủ trong nước) ở GĐ1 không? | Vai A | Không ở GĐ1; danh sách cho phép để trống |
+
+## R9. Đo chi phí của truy vết
+
+- **Quyết định**: so thời gian xử lý trung vị mỗi tin khi phát lại S1 (77 tin, chỉ quy tắc) giữa ba cấu hình: tắt; bật với
+  bộ nhận vết trong bộ nhớ; bật với đích là một cổng treo (nhận kết nối, không trả lời). Ngưỡng tăng ≤ 5% `[Mục tiêu]`.
+  Kiểm thử T017 dùng ngưỡng nới hơn để không chập chờn trên CI; số đo thật ghi ở quickstart (T027) với nhãn
+  `[Đã đo: ngày, máy, lệnh]`.
+- **Lý do**: AC-F25-15, SC-004; AG8.
+
+## R10. Đối chiếu hội tụ (speckit-converge) ngày 10/12/2026
+
+Đọc mã theo phạm vi của plan (đồ thị, trung tâm điều phối, dịch vụ trích xuất, máy khách mô hình, cấu hình, API, trình
+phát lại). Kết quả: toàn bộ phạm vi F25 là `missing` (chưa có truy vết nào); ba chỗ `partial` đã ghi ở mục Hiện trạng
+của spec (che số di động ở cổng tiếp nhận; bản ghi nhật ký `EXTRACT` có lỗi mô hình; điểm sức khỏe chưa có trạng thái truy
+vết); không có chỗ `contradicts` hay `unrequested`. Mọi khoảng trống đã có việc trong tasks.md, nên không nối thêm phase
+"Convergence".

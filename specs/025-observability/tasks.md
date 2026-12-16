@@ -1,0 +1,248 @@
+---
+description: "Danh sách việc của F25 — Quan sát và truy vết (bản nháp cho Tiến)"
+---
+
+# Tasks: F25 — Quan sát và truy vết
+
+**Đầu vào (Input)**: `specs/025-observability/` gồm spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+**Kiểm thử (Tests)**: BẮT BUỘC (hiến pháp nguyên tắc XI, cổng CC-11). Kiểm thử viết TRƯỚC, phải đỏ trước khi cài đặt.
+
+**Tổ chức (Organization)**: mỗi User Story của spec là một phase; trong phase, mục "### Kiểm thử" đứng trước "### Cài đặt".
+F25 chỉ có phạm vi GĐ1 (`docs/FEATURES.md` mục 2), nên mọi story là [GĐ1]; khối GĐ0 chỉ có T001.
+
+## Định dạng dòng việc
+
+```text
+- [ ] T012 [P] [US1] [GĐ1] [Vai B] [~2h] <mô tả> — <đường dẫn> — DoD: <điều kiện kiểm được>
+- [x] T001 [GĐ0] [Vai A] [~0.5h] <mô tả> — <đường dẫn> — bằng chứng: <tệp, tên kiểm thử hoặc commit>
+```
+
+- Mã việc: chữ `T` và ba chữ số, duy nhất, tăng dần theo thứ tự làm; không đánh lại số.
+- `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
+- `[USn]`: bắt buộc cho việc trong phase của User Story n.
+- `[Vai X]`: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và định
+  tuyến; E dữ liệu, QA, trình phát lại. Không ghi tên người.
+- `[~Nh]`: ước lượng giờ, N > 0 và N ≤ 4.
+
+## Phase 1: Chuẩn bị (Setup)
+
+**Mục đích**: chặn việc trình bày truy vết như đã có ở Vòng Loại; tra tài liệu hiện hành và đo máy demo trước khi viết mã.
+
+- [ ] T001 [GĐ0] [Vai A] [~0.5h] Rà lời thoại demo Vòng Loại và slide để không câu nào nói vết theo từng yêu cầu hay chi phí đo thật đã có; nếu nhắc thì ghi rõ là việc của Chung kết (AG8) — specs/025-observability/spec.md — DoD: lời thoại và slide nộp 12/12 không có câu khẳng định truy vết đã chạy; Vai A xác nhận khi duyệt bản slide nộp
+- [ ] T002 [GĐ1] [Vai B] [~1h] Tra tài liệu hiện hành bằng context7 và trang chính thức cho ba điểm còn mở ở research: lớp ngoại lệ điểm dừng và cách chạy nút của LangGraph, trường số token của API Ollama, logger và cơ chế thử lại của bộ gửi OTLP; chốt phiên bản và giấy phép hai gói mới và thành phần thay MinIO, Redis 8 rồi chuyển cho việc hồ sơ quan sát của F27 — specs/025-observability/research.md — DoD: R2, R5, R6, R7 có ngày tra và đường dẫn mới; không còn chữ "phải tra" trong research.md
+- [ ] T003 [GĐ1] [Vai E] [~1h] Đo bộ nhớ và CPU của máy demo khi chạy dịch vụ truy vết cùng mô hình cục bộ và API; nếu không đủ thì thử công cụ xem nhẹ — specs/025-observability/research.md — DoD: bảng số đo có nhãn [Đã đo: ngày, máy]; trả lời được câu Q3 ở R8
+
+---
+
+## Phase 2: Nền tảng (Foundational)
+
+**Mục đích**: đồ gá kiểm thử và khung mô-đun truy vết mà cả bốn story dùng. Không story nào bắt đầu trước khi xong phase này.
+
+- [ ] T004 [GĐ1] [Vai B] [~1h] Đồ gá kiểm thử: fixture span_sink bật truy vết với bộ nhận trong bộ nhớ và trả danh sách đoạn đã đóng; hàm quét mọi thuộc tính của mọi đoạn tìm dãy có dáng số điện thoại, email, khóa liên hệ; máy khách mô hình giả báo số token cố định — backend/tests/conftest.py — DoD: fixture dùng được ở mọi tệp kiểm thử F25; hàm quét có kiểm thử tự kiểm với ba chuỗi bẩn và một chuỗi sạch
+- [ ] T005 [GĐ1] [Vai B] [~2h] Khung gói obs: cấu hình trace_enabled, trace_endpoint, trace_allowed_hosts, trace_headers, llm_pricing_path; chế độ no-op mặc định; API nội bộ traced_node, model_call, report_usage, set_attrs với danh sách khóa cho phép; nhóm phụ thuộc tùy chọn obs — backend/src/cuunan/obs/tracing.py (mới) — DoD: backend/tests/test_obs_tracing.py::test_tracing_disabled_by_default_is_noop viết trước, đỏ rồi xanh; opentelemetry-sdk có trong nhóm dev của backend/pyproject.toml để CI (uv sync --frozen) chạy kiểm thử F25 thay vì bỏ qua; không cài nhóm obs vẫn import được (kiểm bằng giả lập thiếu mô-đun); ruff và pyright sạch
+
+---
+
+## Phase 3: User Story 1 — Xem vết đầu–cuối của một tin, kèm token và chi phí [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: mỗi tin có một vết đủ bước, mỗi lần gọi mô hình có token và chi phí đo thật, luồng duyệt và điều động có đoạn
+cho từng nút.
+
+**Kiểm thử độc lập**: chạy tin qua `CommandCenter` với fixture span_sink và máy khách mô hình giả; không cần dịch vụ truy vết.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T006 [P] [US1] [GĐ1] [Vai B] [~2h] Viết kiểm thử AC-F25-01, AC-F25-04, AC-F25-05, AC-F25-08: gốc và bốn đoạn theo thứ tự; tin thực địa không dấu tên cũ với mô hình cục bộ giả có token và chi phí 0; bộ đệm trúng và chỉ quy tắc; lỗi mô hình chỉ ghi loại lỗi; hai tin chạy đồng thời không lẫn đoạn — backend/tests/test_obs_tracing.py (mới) — DoD: test_intake_trace_has_root_and_four_nodes, test_field_message_trace_local_model_cost_zero, test_cached_and_rules_traces, test_model_error_span_records_class_only đỏ trên mã hiện tại
+- [ ] T007 [P] [US1] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F25-06, AC-F25-07: lên mô hình lớn có hai đoạn và tổng chi phí; thiếu token hoặc thiếu giá thì chưa đo và gốc chưa đủ; bảng giá thiếu ngày hay nguồn bị từ chối — backend/tests/test_obs_cost.py (mới) — DoD: test_escalation_two_model_spans_cost_sum, test_missing_usage_or_price_is_chua_do, test_price_table_requires_as_of_and_source đỏ
+- [ ] T008 [P] [US1] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F25-09: sự vụ P1 qua luồng duyệt và điều động có đoạn từng nút, cờ dừng chờ người, cờ chạy lại sau điểm dừng, thời gian chờ, chỉ vai người quyết; không có lý do hay mã người dùng trong vết — backend/tests/test_obs_tracing.py — DoD: test_review_dispatch_traces_mark_resume_and_role_only đỏ
+
+### Cài đặt
+
+- [ ] T009 [US1] [GĐ1] [Vai B] [~2h] Mở gốc vết trong ingest (mã tin, kênh, chế độ, giờ kịch bản, thời gian chờ khóa kho; sau khi chạy thêm mã sự vụ, gộp hay mới, trạng thái, mức) và bọc bốn nút tiếp nhận bằng traced_node — backend/src/cuunan/service/center.py, backend/src/cuunan/graph/pipelines.py — DoD: phần cây đoạn của T006 xanh; test_center_flow.py vẫn xanh
+- [ ] T010 [US1] [GĐ1] [Vai B] [~2h] Đoạn Tra bộ đệm và Gọi mô hình trong dịch vụ trích xuất, nhãn nguồn live, cached, rules, đoạn lỗi chỉ ghi error.type — backend/src/cuunan/extraction/service.py — DoD: phần bộ đệm, quy tắc và lỗi của T006 xanh; test_extraction_service.py vẫn xanh với FakeLlm cũ
+- [ ] T011 [US1] [GĐ1] [Vai B] [~1.5h] Đọc số token từ phản hồi của mô hình cục bộ và mô hình đám mây rồi báo qua report_usage; ghi cờ không đo được lần thử lại bên trong; nhà cung cấp tương thích OpenAI của F07 báo cùng cách khi được thêm — backend/src/cuunan/extraction/llm.py — DoD: phần token của T006 và T007 xanh; giao diện LlmClient không đổi
+- [ ] T012 [US1] [GĐ1] [Vai C] [~1h] Bảng giá có ngày và hàm tính chi phí: mô hình cục bộ 0 kèm mo_hinh_cuc_bo, thiếu token hoặc giá là chua_do, tổng ở gốc là chua_du khi còn lần chưa đo — data/reference/llm_pricing.json (mới), backend/src/cuunan/obs/pricing.py (mới) — DoD: T007 xanh; bảng giá qua lược đồ contracts/llm-pricing.schema.json
+- [ ] T013 [US1] [GĐ1] [Vai B] [~1.5h] Bọc nút luồng duyệt và luồng điều động; bắt ngoại lệ điểm dừng để đóng đoạn với cờ dừng chờ người; ghi chạy lại và thời gian chờ theo thread; chỉ đọc khóa vai của quyết định — backend/src/cuunan/graph/pipelines.py — DoD: T008 xanh; test_review_flow_human_decides và test_full_rescue_flow vẫn xanh
+
+**Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 4: User Story 2 — Vết không mang dữ liệu cá nhân và không rời khỏi máy được phép [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: không dạng số điện thoại, email, khóa liên hệ, nội dung tin hay địa chỉ nào vào được vết.
+
+**Kiểm thử độc lập**: gửi bộ tin tổng hợp chứa số ở nhiều dạng và phát lại S1 với fixture span_sink, quét mọi thuộc tính.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T014 [P] [US2] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử AC-F25-02, AC-F25-10, AC-F25-11: số 0900000123 không có trong vết; các dạng 0900 000 123, +84 900 000 125, email @example.com, số máy bàn 11 chữ số đầu 02 dựng trong kiểm thử, khóa liên hệ đều không có; trên S1 mọi khóa thuộc danh sách cho phép và bộ đếm thuộc tính bị bỏ bằng 0 — backend/tests/test_obs_privacy.py (mới) — DoD: test_trace_has_no_phone_number, test_trace_scrubs_all_phone_forms_email_contact_ref, test_s1_trace_attributes_allowlisted đỏ
+
+### Cài đặt
+
+- [ ] T015 [US2] [GĐ1] [Vai B] [~2h] Bộ lọc giá trị chuỗi (di động, máy bàn, có hoặc không mã quốc gia, dãy từ 9 chữ số, email, chuỗi pii://) và chặn khóa ngoài danh sách cho phép trong set_attrs — backend/src/cuunan/obs/scrub.py (mới) — DoD: T014 xanh; không gọi record_exception ở đâu trong gói obs
+- [ ] T016 [US2] [GĐ1] [Vai E] [~0.5h] Phát lại S1 với mô hình cục bộ và truy vết bật tới máy cục bộ, quét toàn bộ vết bằng hàm quét của T004 — specs/025-observability/quickstart.md — DoD: số dãy tìm thấy ghi vào bảng mục 6 của quickstart với nhãn [Đã đo: ngày, lệnh]; bằng 0 thì SC-002 đạt
+
+**Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 5: User Story 3 — Truy vết tắt, hỏng hay chậm không làm hỏng xử lý tin [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: mặc định tắt; đích không hợp lệ thì không gửi; dịch vụ tắt, treo hay đầy thì xử lý tin như cũ và chỉ một cảnh báo.
+
+**Kiểm thử độc lập**: phát lại S1 với đích là cổng không có dịch vụ, cổng treo, đích ngoài danh sách; so kết quả bật và tắt.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T017 [P] [US3] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử AC-F25-03, AC-F25-12, AC-F25-14, AC-F25-15: dịch vụ không chạy thì không lỗi và đúng một cảnh báo; đích ngoài danh sách thì không mở kết nối và một cảnh báo; OFFLINE tắt thì không mở socket nào (chặn socket trong kiểm thử); OFFLINE với đích cục bộ thì vẫn ghi; dịch vụ treo thì thời gian xử lý trong ngưỡng nới cho CI và tắt máy trong hạn — backend/tests/test_obs_export.py (mới) — DoD: test_trace_service_down_pipeline_ok_one_warning, test_disallowed_endpoint_sends_nothing_one_warning, test_offline_disabled_opens_no_socket, test_offline_local_endpoint_allowed, test_hung_trace_service_bounded_overhead_and_shutdown đỏ
+- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F25-13: phát lại S1 hai lần trên cùng đồng hồ kịch bản, bật và tắt truy vết; so mức, trạng thái theo mã tin trong kịch bản, dãy hành động và số bản ghi nhật ký — backend/tests/test_obs_replay.py (mới) — DoD: test_s1_same_outcome_with_and_without_tracing chạy được; đỏ khi cố ý cho truy vết ghi một bản ghi nhật ký
+- [ ] T019 [P] [US3] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F25-16: khối tracing ở /health cho ba trạng thái tắt, đang gửi, mất kết nối; không có chuỗi khóa thử trong phản hồi — backend/tests/test_api.py — DoD: test_health_reports_tracing_state đỏ; test_health_and_meta vẫn xanh
+
+### Cài đặt
+
+- [ ] T020 [US3] [GĐ1] [Vai B] [~1.5h] Kiểm đích lúc khởi động không tra DNS: máy cục bộ, hoặc ở ONLINE và DEGRADED tên máy khớp danh sách cho phép; OFFLINE chỉ máy cục bộ; đích khác thì không dựng bộ gửi, trạng thái tu_choi_dich, một cảnh báo; thiếu nhóm obs thì thieu_goi — backend/src/cuunan/obs/tracing.py — DoD: phần đích và OFFLINE của T017 xanh
+- [ ] T021 [US3] [GĐ1] [Vai B] [~2h] GuardedExporter: gửi nền theo lô có hàng đợi giới hạn, thời gian chờ ngắn, nuốt mọi lỗi, cảnh báo một lần và một dòng thông tin khi gửi lại được, đếm đoạn bỏ, hạ mức nhật ký của bộ gửi gốc; dựng và tắt có hạn giờ trong lifespan của API và cuối lệnh phát lại — backend/src/cuunan/obs/export.py (mới) — DoD: phần dịch vụ tắt và treo của T017 xanh; T018 xanh
+- [ ] T022 [US3] [GĐ1] [Vai B] [~0.5h] Thêm khối tracing vào /health theo contracts/health-tracing.md — backend/src/cuunan/api/main.py — DoD: T019 xanh
+
+**Điểm dừng**: User Story 3 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 6: User Story 4 — Tổng hợp token và chi phí theo lượt chạy cho bộ đánh giá [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: kết quả `cuunan-replay --json` có bảng `llm_usage` đo thật, có cả khi dịch vụ truy vết tắt; F24 đọc bảng này.
+
+**Kiểm thử độc lập**: phát lại kịch bản nhỏ với máy khách mô hình giả báo token cố định, đọc khóa `llm_usage`.
+
+### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
+
+- [ ] T023 [US4] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F25-17: bảng theo nhà cung cấp và mô hình có số lần gọi, chưa đo, lỗi, tổng token, chi phí, ngày bảng giá, số tin bộ đệm và chỉ quy tắc; khớp contracts/replay-llm-usage.schema.json; truy vết tắt vẫn có số — backend/tests/test_obs_replay.py — DoD: test_replay_json_has_llm_usage_table đỏ
+
+### Cài đặt
+
+- [ ] T024 [US4] [GĐ1] [Vai C] [~1.5h] Bộ đếm LlmUsage trong tiến trình theo lượt chạy và khóa llm_usage trong kết quả phát lại dạng máy đọc — backend/src/cuunan/obs/usage.py (mới), backend/src/cuunan/replay/cli.py — DoD: T023 xanh; báo người làm F24 dùng khóa này cho việc chi phí trên 1.000 yêu cầu
+
+**Điểm dừng**: User Story 4 chạy và kiểm thử được độc lập.
+
+---
+
+## Phase 7: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
+
+- [ ] T025 [GĐ1] [Vai B] [~0.5h] Thêm biến CUUNAN_TRACE_ENABLED, CUUNAN_TRACE_ENDPOINT, CUUNAN_TRACE_ALLOWED_HOSTS, CUUNAN_LLM_PRICING_PATH vào mẫu cấu hình, mặc định tắt; CUUNAN_TRACE_HEADERS chỉ ở dạng chú thích không có giá trị — backend/env.example — DoD: không có khóa thật; pre-commit (gitleaks) sạch
+- [ ] T026 [GĐ1] [Vai A] [~0.5h] Khai báo dùng AI cho F25 và ghi hai gói mới, dịch vụ truy vết và thành phần phụ trợ kèm phiên bản, SPDX, lý do — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F25 ở mục 2 và mục 4; tools/check_licenses.py không báo gói cấm
+- [ ] T027 [GĐ1] [Vai E] [~1h] Chạy quickstart ở chế độ OFFLINE: tắt truy vết, bật tới máy cục bộ, dịch vụ tắt, đích không hợp lệ; đo SC-001, SC-003, SC-004 — specs/025-observability/quickstart.md — DoD: bảng mục 6 có số [Đã đo: ngày, máy, lệnh] hoặc ghi rõ chưa đạt kèm lý do
+- [ ] T028 [GĐ1] [Vai E] [~1h] Diễn tập bước 9 demo Chung kết: giám khảo giả gửi tin, người điều khiển mở vết của tin đó; ghi thời gian cho SC-006; nếu máy không chạy nổi dịch vụ truy vết thì dùng công cụ xem nhẹ hoặc quay video có nhãn ghi hình trước — specs/025-observability/quickstart.md — DoD: biên bản diễn tập có thời gian đo và công cụ đã dùng
+- [ ] T029 [GĐ1] [Vai B] [~0.5h] Cập nhật mục Hiện trạng của spec, ma trận dưới đây và bản đồ mô-đun có dòng obs — specs/025-observability/spec.md, docs/kien-truc/README.md — DoD: mỗi AC đã làm có bằng chứng là kiểm thử đang tồn tại; python tools/check_specs.py --strict specs/025-observability báo 0 lỗi
+
+---
+
+## Lịch theo mốc
+
+### Trước 16:00 11/12 (GĐ0, đóng băng mã)
+
+F25 không có phạm vi GĐ0 (`docs/FEATURES.md` mục 2), nên khối này chỉ có một việc 0,5 giờ của Vai A để giữ AG8 ở Vòng
+Loại. Không viết mã truy vết trước giờ đóng băng. Ba lỗi an toàn phải sửa trước 16:00 11/12 không thuộc F25 và không được
+sửa ở đây: bước xếp lại tự hạ P1 (F11); P1 kẹt sau `ESCALATED` (F01, F13); hai P2 chiếm chỗ một P1 trong bộ giải điều động
+(F14). Lỗi giữ khóa kho khi gọi mô hình thuộc F03, F07; lỗi che thiếu số máy bàn và họ tên thuộc F06, F18.
+
+- T001 · Vai A · ~0.5h · rà lời thoại và slide Vòng Loại, không nói truy vết đã có
+
+### GĐ1 (13/12 → 07/01)
+
+Theo kế hoạch bốn tuần ở báo cáo mô tả dự án mục 10.2: tuần 2 (20–26/12) làm T002–T022; tuần 3 (27/12–2/1) làm T023,
+T024 cùng việc đo chi phí thật và cập nhật bảng giá; tuần 4 (3–7/1) diễn tập T028 trước giờ đóng băng mã 5/1.
+
+- T002 · Vai B · ~1h · tra tài liệu hiện hành, chốt phiên bản và giấy phép
+- T003 · Vai E · ~1h · đo bộ nhớ máy demo với dịch vụ truy vết
+- T004 · Vai B · ~1h · đồ gá span_sink và hàm quét
+- T005 · Vai B · ~2h · khung gói obs, no-op mặc định
+- T006 · Vai B · ~2h · kiểm thử cây vết, tin thực địa, bộ đệm, lỗi
+- T007 · Vai C · ~1h · kiểm thử token và chi phí
+- T008 · Vai B · ~1h · kiểm thử luồng duyệt và điều động
+- T009 · Vai B · ~2h · gốc vết trong ingest, bọc nút tiếp nhận
+- T010 · Vai B · ~2h · đoạn bộ đệm, gọi mô hình, lỗi
+- T011 · Vai B · ~1.5h · đọc số token từ phản hồi
+- T012 · Vai C · ~1h · bảng giá và hàm chi phí
+- T013 · Vai B · ~1.5h · bọc nút duyệt và điều động
+- T014 · Vai B · ~1.5h · kiểm thử dữ liệu cá nhân trong vết
+- T015 · Vai B · ~2h · bộ lọc và danh sách khóa cho phép
+- T016 · Vai E · ~0.5h · quét vết S1, đo SC-002
+- T017 · Vai B · ~1.5h · kiểm thử đích, OFFLINE, dịch vụ tắt và treo
+- T018 · Vai E · ~1h · kiểm thử S1 bật và tắt truy vết cho cùng kết quả
+- T019 · Vai B · ~0.5h · kiểm thử khối tracing ở /health
+- T020 · Vai B · ~1.5h · kiểm đích lúc khởi động
+- T021 · Vai B · ~2h · GuardedExporter, cảnh báo một lần
+- T022 · Vai B · ~0.5h · khối tracing ở /health
+- T023 · Vai C · ~1h · kiểm thử bảng llm_usage
+- T024 · Vai C · ~1.5h · bộ đếm và llm_usage trong phát lại
+- T025 · Vai B · ~0.5h · biến mẫu trong env.example
+- T026 · Vai A · ~0.5h · khai báo AI và phụ thuộc
+- T027 · Vai E · ~1h · chạy quickstart OFFLINE, đo SC
+- T028 · Vai E · ~1h · diễn tập bước 9 demo Chung kết
+- T029 · Vai B · ~0.5h · cập nhật Hiện trạng, ma trận, bản đồ mô-đun
+
+Tổng GĐ1: 34 giờ (Vai B 24,5; Vai C 4,5; Vai E 4,5; Vai A 0,5), vượt cỡ S (≤ 1 ngày-người) của `docs/FEATURES.md` mục 2.
+Nếu trưởng nhóm giữ cỡ S hoặc thiếu người, cắt theo thứ tự (research R8, Q2): US4 (T023, T024; F24 ghi "chưa đo"); luồng
+duyệt và điều động (T008, T013); trạng thái ở điểm sức khỏe (T019, T022). Phần còn lại khoảng 28 giờ.
+
+## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
+
+| AC-ID | Kiểm thử | Task |
+|---|---|---|
+| AC-F25-01 | `backend/tests/test_obs_tracing.py::test_intake_trace_has_root_and_four_nodes` (sẽ viết) | T006, T009, T010 |
+| AC-F25-02 | `backend/tests/test_obs_privacy.py::test_trace_has_no_phone_number` (sẽ viết); nền đã có: `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` | T014, T015 |
+| AC-F25-03 | `backend/tests/test_obs_export.py::test_trace_service_down_pipeline_ok_one_warning` (sẽ viết) | T017, T021 |
+| AC-F25-04 | `backend/tests/test_obs_tracing.py::test_field_message_trace_local_model_cost_zero` (sẽ viết) | T006, T009, T010, T011, T012 |
+| AC-F25-05 | `backend/tests/test_obs_tracing.py::test_cached_and_rules_traces` (sẽ viết) | T006, T010 |
+| AC-F25-06 | `backend/tests/test_obs_cost.py::test_escalation_two_model_spans_cost_sum` (sẽ viết) | T007, T011, T012 |
+| AC-F25-07 | `backend/tests/test_obs_cost.py::test_missing_usage_or_price_is_chua_do` (sẽ viết) | T007, T012 |
+| AC-F25-08 | `backend/tests/test_obs_tracing.py::test_model_error_span_records_class_only` (sẽ viết); nền đã có: `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` | T006, T010 |
+| AC-F25-09 | `backend/tests/test_obs_tracing.py::test_review_dispatch_traces_mark_resume_and_role_only` (sẽ viết) | T008, T013 |
+| AC-F25-10 | `backend/tests/test_obs_privacy.py::test_trace_scrubs_all_phone_forms_email_contact_ref` (sẽ viết) | T014, T015 |
+| AC-F25-11 | `backend/tests/test_obs_privacy.py::test_s1_trace_attributes_allowlisted` (sẽ viết) | T014, T015, T016 |
+| AC-F25-12 | `backend/tests/test_obs_export.py::test_disallowed_endpoint_sends_nothing_one_warning` (sẽ viết) | T017, T020 |
+| AC-F25-13 | `backend/tests/test_obs_replay.py::test_s1_same_outcome_with_and_without_tracing` (sẽ viết) | T018, T009 |
+| AC-F25-14 | `backend/tests/test_obs_export.py::test_offline_disabled_opens_no_socket`, `backend/tests/test_obs_export.py::test_offline_local_endpoint_allowed` (sẽ viết) | T017, T020 |
+| AC-F25-15 | `backend/tests/test_obs_export.py::test_hung_trace_service_bounded_overhead_and_shutdown` (sẽ viết) | T017, T021 |
+| AC-F25-16 | `backend/tests/test_api.py::test_health_reports_tracing_state` (sẽ viết); nền đã có: `backend/tests/test_api.py::test_health_and_meta` | T019, T022 |
+| AC-F25-17 | `backend/tests/test_obs_replay.py::test_replay_json_has_llm_usage_table` (sẽ viết) | T023, T024 |
+
+## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
+
+- **Phase 1–2**: T002 trước mọi việc viết mã (tra tài liệu); T004, T005 chặn mọi story. T003 song song với T004, T005.
+- **User Story 1**: cần F07 giữ vị trí gọi mô hình ở `ExtractionService._llm_fields` và F03 giữ tên nút; nếu F03 (PR #7) đổi
+  cách dựng đồ thị (bộ lưu điểm kiểm bền), T009 và T013 bọc lại theo tên nút mới. Nhà cung cấp tương thích OpenAI của F07
+  (GĐ1) báo token theo T011.
+- **User Story 2**: cần T005 (set_attrs). Không phụ thuộc bộ che của F06, F18.
+- **User Story 3**: cần T005; T021 cần T020. T018 cần T009 và T010 để có vết thật khi bật.
+- **User Story 4**: cần T011, T012. Việc chi phí của F24 cần T024; dịch vụ truy vết trong gói demo là việc hồ sơ quan sát
+  của F27, cần kết quả T002.
+- **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng.
+
+## Ví dụ chạy song song (Parallel Example)
+
+```text
+Sau T005: T006 (test_obs_tracing.py), T007 (test_obs_cost.py), T014 (test_obs_privacy.py), T017 (test_obs_export.py)
+khác tệp, chạy cùng lúc được. T012 (bảng giá, Vai C) song song với T009, T010 (Vai B).
+```
+
+## Chiến lược triển khai (Implementation Strategy)
+
+1. Trước 16:00 11/12: chỉ T001. Không đụng mã.
+2. Tuần 2 của GĐ1: T002 → T005, rồi US1 (MVP: vết thấy được trên một tin), US2 (an toàn dữ liệu) trước khi bật truy vết
+   với dữ liệu nào, US3 (không làm hỏng xử lý tin).
+3. Tuần 3: US4 cùng việc đo chi phí thật của F24; cập nhật bảng giá sau 1/1/2027.
+4. Tuần 4: T027, T028, T029 trước đóng băng mã 5/1.
+5. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+
+## Ghi chú (Notes)
+
+- Không đổi số của việc đã có; việc mới nối tiếp số lớn nhất.
+- Mỗi việc thuộc đúng một vai; người cụ thể do trưởng nhóm (Vai A) phân sau.
+- Đối chiếu hội tụ (speckit-converge) ngày 10/12/2026: mọi khoảng trống giữa spec, plan và mã đã có việc ở trên (research
+  R10), nên không nối thêm phase "Convergence".
+- Chạy `python tools/check_specs.py --strict specs/025-observability` trước khi mở pull request.
