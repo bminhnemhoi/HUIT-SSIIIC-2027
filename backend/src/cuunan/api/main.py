@@ -258,6 +258,18 @@ def flood_zones(center: CenterDep) -> Response:
     return Response(body, media_type="application/geo+json")
 
 
+@app.get("/api/reference/commune-risk")
+def commune_risk(center: CenterDep) -> Response:
+    """Lớp nguy cơ theo xã (F22, contracts/commune-risk-api.md): tệp lưu sẵn qua bộ nạp có kiểm, luôn ``cached``.
+
+    Lớp không dùng được vẫn trả 200 với ``layer.status`` (``tu_choi`` kèm lý do, hoặc ``khong_co``) để bàn trực chạy
+    tiếp. Đọc không ghi nhật ký, không đổi sự vụ. GeoJSON thô nên không có trong OpenAPI (như vùng ngập).
+    """
+    return Response(
+        json.dumps(center.risk_layer_view(), ensure_ascii=False), media_type="application/geo+json"
+    )
+
+
 # ------------------------------------------------------------------ tiếp nhận (người dân)
 @app.post("/api/messages", response_model=MessageOut, status_code=201)
 def post_message(body: MessageIn, center: CenterDep) -> MessageOut:

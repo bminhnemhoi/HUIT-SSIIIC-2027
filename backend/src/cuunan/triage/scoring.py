@@ -45,10 +45,12 @@ from cuunan.domain.models import (
     ILLUSTRATIVE_FLOOD_VI,
     ILLUSTRATIVE_ZONE_RULE,
     OUT_OF_AREA_VI,
+    CommuneRiskScore,
     Incident,
     TriageDecision,
 )
 from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
+from cuunan.triage.commune_risk import worsening_with_risk
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -175,7 +177,7 @@ def _vulnerable(i: Incident) -> float:
 
 
 def _worsening(i: Incident) -> float:
-    # GĐ0: theo xu hướng nước trong tin. GĐ1: thay bằng CommuneRiskScore từ dự báo (đề án mục 5.1).
+    # Theo xu hướng nước trong tin. F22: ``triage`` lấy max với điểm nguy cơ của xã khi được truyền vào.
     return {WaterTrend.DANG_LEN: 1.0, WaterTrend.DUNG: 0.4, WaterTrend.DANG_RUT: 0.1}.get(i.water_trend, 0.5)
 
 
@@ -223,8 +225,13 @@ def triage(
     now: datetime,
     *,
     abstain_below_confidence: float,
+    commune_risk: CommuneRiskScore | None = None,
 ) -> TriageDecision:
+    """``commune_risk`` (F22, tùy chọn): điểm nguy cơ của xã. Trong hạn thì R = max(R theo xu hướng nước, điểm xã);
+    ngoài hạn thì R như cũ và lý do ghi "lớp nguy cơ ngoài thời hạn, không dùng". Không đổi tiêu chí khác, luật tính
+    mạng, độ tin cậy hay bằng chứng (contracts/commune-risk-function.md mục 4)."""
     crit = criteria(i, now)
+    crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
     u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
     view = _active_view(i)
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
@@ -323,6 +330,13 @@ def triage(
     # Sau các dòng vị trí: lý do bị cắt ở 800 ký tự, dòng này không được đẩy dòng ngoài địa bàn ra ngoài.
     if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
         lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
+    if commune_risk is not None and r_source == "diem_xa":
+        lines.append(
+            f"Nguy cơ xấu đi {_vi(commune_risk.score)} theo lớp nguy cơ xã (phiên bản {commune_risk.snapshot_version},"
+            f" dữ liệu {commune_risk.data_time:%d/%m/%Y %H:%M})."
+        )
+    elif r_source == "ngoai_thoi_han":
+        lines.append("Lớp nguy cơ ngoài thời hạn, không dùng.")
 
     return TriageDecision(
         incident_id=i.incident_id,
@@ -336,8 +350,12 @@ def triage(
         rationale_vi=" ".join(lines)[:800],
         evidence_ids=[e.evidence_id for e in i.evidence] or ["ev-none"],
         ruleset_version=RULESET_VERSION,
-        model_version=TRIAGE_MODEL_VERSION,
+        model_version=TRIAGE_MODEL_VERSION + ("+cr" if r_source == "diem_xa" else ""),
     )
+
+
+def _vi(x: float) -> str:
+    return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def sort_key(i: Incident) -> tuple[int, float]:

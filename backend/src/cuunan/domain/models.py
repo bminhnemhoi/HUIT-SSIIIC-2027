@@ -930,3 +930,90 @@ class ClosureLayer(Strict):
             flood_source_version=flood_source_version,
             created_at=created_at,
         )
+
+
+# ------------------------------------------------------------------ F22: lớp nguy cơ theo xã
+CommuneRiskKind = Literal["minh_hoa", "da_tinh"]
+RiskPKind = Literal["tap_du_bao", "xap_xi"]
+
+
+class CommuneRiskEntry(Strict):
+    """Một xã trong lớp nguy cơ (F22 data-model mục 1). Lớp minh họa mang ``level``; lớp đã tính mang p, e."""
+
+    commune_code: str = Field(pattern=r"^\d{5}$")
+    commune_name: str = Field(min_length=1)
+    old_names: list[str] = Field(default_factory=list)
+    lat: float
+    lon: float
+    level: Score01 | None = None
+    p: Score01 | None = None
+    p_kind: RiskPKind | None = None
+    e: Score01 | None = None
+    no_data: bool = False
+
+    @model_validator(mode="after")
+    def _semantic(self) -> CommuneRiskEntry:
+        if not in_vietnam(self.lat, self.lon):
+            raise ValueError(f"xã {self.commune_code}: tâm xã ngoài lãnh thổ Việt Nam")
+        return self
+
+
+class CommuneRiskSnapshot(Strict):
+    """Một lớp nguy cơ đã nạp (F22 data-model mục 2). ``content_hash`` do bộ nạp tính, không đọc từ tệp."""
+
+    version: str = Field(min_length=1)
+    kind: CommuneRiskKind
+    source: str = Field(min_length=1)
+    license: str = Field(min_length=1)
+    attribution: str = Field(min_length=1)
+    data_time: AwareDatetime
+    valid_from: AwareDatetime
+    valid_to: AwareDatetime
+    province: str = Field(min_length=1)
+    content_hash: str = ""
+    entries: list[CommuneRiskEntry] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _semantic(self) -> CommuneRiskSnapshot:
+        if self.valid_from >= self.valid_to:
+            raise ValueError("valid_from phải trước valid_to")
+        seen: set[str] = set()
+        for e in self.entries:
+            if e.commune_code in seen:
+                raise ValueError(f"mã xã {e.commune_code} trùng trong lớp")
+            seen.add(e.commune_code)
+            computed = (e.p, e.p_kind, e.e)
+            if self.kind == "minh_hoa":
+                if e.level is None or any(v is not None for v in computed) or e.no_data:
+                    raise ValueError(f"xã {e.commune_code}: lớp minh họa chỉ mang mức minh họa (level)")
+            elif e.level is not None:
+                raise ValueError(f"xã {e.commune_code}: lớp đã tính không mang mức minh họa")
+            elif e.no_data and any(v is not None for v in computed):
+                raise ValueError(f"xã {e.commune_code}: 'chưa có dữ liệu' thì không có p, e")
+            elif not e.no_data and any(v is None for v in computed):
+                raise ValueError(f"xã {e.commune_code}: lớp đã tính cần đủ p, p_kind, e, hoặc no_data")
+        return self
+
+
+class CommuneRiskScore(Strict):
+    """Điểm nguy cơ của một xã lúc đọc (F22 data-model mục 3): ``score = min(1, p × e × (1 + n))``."""
+
+    commune_code: str
+    p: Score01
+    p_kind: RiskPKind
+    e: Score01
+    n: int = Field(ge=0)
+    raw: float = Field(ge=0.0)
+    score: Score01
+    capped: bool
+    snapshot_version: str
+    data_time: AwareDatetime
+    in_validity: bool
+    computed_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _semantic(self) -> CommuneRiskScore:
+        raw = self.p * self.e * (1 + self.n)
+        if abs(self.raw - raw) > 1e-9 or abs(self.score - min(1.0, raw)) > 1e-9 or self.capped != (raw > 1.0):
+            raise ValueError("điểm xã không khớp công thức min(1, p × e × (1 + n))")
+        return self

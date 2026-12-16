@@ -12,15 +12,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from cuunan.geo.risk_layer import band_of, load_risk_layer
-from cuunan.triage.commune_risk import count_open, score_for
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from cuunan.api import main as api
 from cuunan.domain.enums import Channel, IncidentState, Priority, WaterTrend
 from cuunan.domain.models import CommuneRiskEntry, CommuneRiskScore, CommuneRiskSnapshot
+from cuunan.geo.risk_layer import band_of, load_risk_layer
 from cuunan.service import CommandCenter
+from cuunan.triage.commune_risk import count_open, score_for
 from cuunan.triage.scoring import triage
 from tests.conftest import TZ, Clock
 
@@ -287,7 +287,7 @@ def test_expired_snapshot_falls_back_to_water_trend(center):
     assert risk.in_validity is False
     d = triage(inc, later, abstain_below_confidence=0.0, commune_risk=risk)
     assert d.criteria["R"] == 0.1
-    assert "lớp nguy cơ ngoài thời hạn, không dùng" in d.rationale_vi
+    assert "lớp nguy cơ ngoài thời hạn, không dùng" in d.rationale_vi.lower()
 
 
 def test_risk_drop_never_lowers_p1(center):
@@ -349,7 +349,8 @@ def test_triage_ledger_records_risk_source(settings, computed_layer):
     )  # fmt: skip
     assert row_on.payload["r_source"] == "diem_xa"
     assert row_on.payload["risk_snapshot"] == "kiem-thu-2026.12.16"
-    assert row_on.payload["commune_score"] == pytest.approx(0.8)
+    # n đếm cả chính sự vụ đang chấm (đã vào kho, đang mở): 0,8 × 1,0 × (1 + 1) = 1,6, chặn ở 1
+    assert row_on.payload["commune_score"] == 1.0
     assert row_on.payload["urgency"] > row_off.payload["urgency"]
 
 
@@ -460,7 +461,7 @@ def test_layer_uses_polygons_when_boundaries_present(client_for, computed_layer,
 def test_online_mode_reads_cached_file_only(client_for, settings, computed_layer, monkeypatch):
     import socket
 
-    from cuunan.domain.enums import OperatingMode
+    from cuunan.config import OperatingMode
 
     def no_network(*a, **k):
         raise AssertionError("lớp nguy cơ không được mở kết nối mạng")
