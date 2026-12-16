@@ -103,18 +103,24 @@ def _need(value: str | None) -> str:
 def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     def ask(state: ReviewState) -> ReviewState:
         inc = center.incident(state["incident_id"])
+        # Đánh giá độc lập (F13 AC-F13-18): payload không gắn với một người nên không mang đề xuất của máy.
+        shown = inc.triage is not None and not center.blind.masks_interrupt(inc)
         answer = interrupt(
             {
                 "kind": "review",
                 "incident_id": inc.incident_id,
-                "priority": inc.triage.category.value if inc.triage else None,
-                "rationale_vi": inc.triage.rationale_vi if inc.triage else None,
+                "priority": inc.triage.category.value if inc.triage and shown else None,
+                "rationale_vi": inc.triage.rationale_vi if inc.triage and shown else None,
             }
         )
         return {"incident_id": state["incident_id"], "resolution": answer}
 
     def apply(state: ReviewState) -> ReviewState:
-        center.apply_review(state["incident_id"], state.get("resolution") or {})
+        # Khóa chống lặp (F02 D12): luồng review:<id>, nút apply, lần duyệt; nút chạy lại không ghi trùng.
+        resolution = state.get("resolution") or {}
+        iid = state["incident_id"]
+        key = f"review:{iid}:apply:{resolution['round']}" if "round" in resolution else None
+        center.apply_review(iid, resolution, idempotency_key=key)
         return {"incident_id": state["incident_id"]}
 
     g = StateGraph(ReviewState)
@@ -140,7 +146,10 @@ def build_dispatch_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
         return {"thread": state["thread"], "decision": answer}
 
     def apply(state: DispatchState) -> DispatchState:
-        center.apply_plan_decision(_need(state.get("plan_id")), state.get("decision") or {})
+        plan_id = _need(state.get("plan_id"))
+        # Khóa chống lặp (F02 D12): mỗi kế hoạch có luồng riêng và chỉ được quyết một lần.
+        key = f"{state['thread']}:apply:{plan_id}"
+        center.apply_plan_decision(plan_id, state.get("decision") or {}, idempotency_key=key)
         return {"thread": state["thread"]}
 
     def route(state: DispatchState) -> str:

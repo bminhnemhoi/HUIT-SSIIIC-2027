@@ -6,6 +6,8 @@ from typing import Any
 
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.fusion.evidence import VERIFICATION_LABEL_VI, verification_status
+from cuunan.service.blind import mask_proposal
 
 # F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
 # bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
@@ -22,9 +24,12 @@ def is_precise(loc: Location) -> bool:
     )
 
 
-def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
+def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | None = None) -> dict[str, Any]:
+    """``hide_proposal``: ``None`` khi chế độ đánh giá độc lập tắt (đầu ra không đổi, không thêm trường);
+    ``True`` che mức, điểm, lý do của máy (F13 AC-F13-18); ``False`` cho người đã chọn mức của mình."""
     t = i.triage
     loc = i.location
+    verification = verification_status(i)  # F10: nhãn tính từ sổ bằng chứng, không ai đặt tay
     view: dict[str, Any] = {
         "incident_id": i.incident_id,
         "ticket_code": i.ticket_code,
@@ -32,6 +37,8 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
         "priority": t.category.value if t else None,
         "urgency": t.urgency if t else None,
         "credibility": i.credibility,
+        "verification": verification.value,
+        "verification_vi": VERIFICATION_LABEL_VI[verification],
         "actionability": t.actionability if t else None,
         "abstained": t.abstained if t else None,
         "decided_by": t.decided_by.value if t else None,
@@ -61,6 +68,11 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
         # Nhãn trung thực (bất biến 7): kết quả trích xuất đến từ đâu
         "result_sources": sorted({r.source.value for r in i.requests}),
         "assigned_team_id": i.assigned_team_id,
+        # F09: cờ "có thể trùng" (mã phiếu sự vụ kia, điểm, loại, lý do) và sự vụ gốc khi tin được tách ra
+        "possible_duplicates": [c.model_dump(mode="json") for c in i.possible_duplicates],
+        "split_from": i.split_from,
+        "merged_into": i.merged_into,
+        "arrived_at": i.arrived_at.isoformat() if i.arrived_at else None,
         "first_reported_at": i.first_reported_at.isoformat(),
         "last_update_at": i.last_update_at.isoformat(),
     }
@@ -86,6 +98,10 @@ def incident_view(i: Incident, *, detail: bool = False) -> dict[str, Any]:
             for r in i.requests
         ]
         view["override_reason"] = t.override_reason if t else None
+    if hide_proposal is not None:
+        view["blind_pending"] = hide_proposal
+        if hide_proposal:
+            mask_proposal(view)
     return view
 
 

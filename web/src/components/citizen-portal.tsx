@@ -4,8 +4,8 @@ import { cn } from "cn";
 import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiError, describeError } from "@/lib/api/client";
-import { useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { MessageOut, SenderKind } from "@/lib/api/types";
+import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
+import type { CitizenReplyKind, MessageOut, SenderKind } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -50,7 +50,7 @@ function RequestForm() {
   if (done) {
     return (
       <section aria-live="polite" className="space-y-4 rounded-md border-2 border-ink bg-panel px-5 py-5">
-        <h1 className="text-xl font-semibold">Đã ghi nhận yêu cầu</h1>
+        <h1 className="text-xl font-semibold">Đã ghi nhận, chưa phải xác nhận cứu hộ</h1>
         {done.ticket_code ? (
           <div>
             <p className="text-[0.9375rem] text-ink-soft">Mã theo dõi của bạn</p>
@@ -58,8 +58,8 @@ function RequestForm() {
             <p className="mt-1 text-[0.9375rem] text-ink-soft">Ghi lại mã này để tra cứu trạng thái ở dưới.</p>
           </div>
         ) : null}
-        <p className="rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] font-semibold text-review-ink">
-          Đây CHƯA phải xác nhận cứu hộ.
+        <p className="text-[0.9375rem] text-ink-soft">
+          Tin tự động. <a href="tel:112" className="font-semibold underline">Khẩn cấp gọi 112</a>.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[1.0625rem]">
           <li>Giữ máy, cán bộ xã có thể gọi lại.</li>
@@ -181,11 +181,16 @@ function RequestForm() {
 
 function TicketLookup() {
   const lookup = useTicketLookup();
+  const reply = useCitizenReply();
   const [code, setCode] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (code.trim().length < 4) return;
+    reply.reset();
     lookup.mutate(code);
+  };
+  const answer = (kind: CitizenReplyKind) => {
+    if (lookup.data) reply.mutate({ code: lookup.data.ticket_code, kind });
   };
   const notFound = lookup.error instanceof ApiError && lookup.error.status === 404;
   return (
@@ -223,6 +228,34 @@ function TicketLookup() {
             <p className="font-mono text-[0.9375rem] text-ink-soft">{lookup.data.ticket_code}</p>
             <p className="text-xl font-semibold">{lookup.data.status_vi}</p>
             <p className="text-[0.9375rem] text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => answer("an_toan")}
+                disabled={reply.isPending}
+                className="min-h-12 rounded-md border-2 border-ink bg-panel px-3 text-[1.0625rem] font-semibold hover:bg-secondary disabled:opacity-60"
+              >
+                Tôi đã an toàn
+              </button>
+              <button
+                type="button"
+                onClick={() => answer("con_nguy_hiem")}
+                disabled={reply.isPending}
+                className="min-h-12 rounded-md border-2 border-p1 bg-p1-soft px-3 text-[1.0625rem] font-semibold text-p1-ink hover:opacity-90 disabled:opacity-60"
+              >
+                Tôi vẫn còn nguy hiểm
+              </button>
+            </div>
+            {reply.data && (
+              <p role="status" className="mt-3 rounded-md bg-review-soft px-3 py-2 text-[1.0625rem] text-review-ink">
+                {reply.data.message_vi}
+              </p>
+            )}
+            {reply.error && (
+              <p role="alert" className="mt-3 rounded-md border-2 border-p1 bg-p1-soft px-3 py-2 text-[1.0625rem] text-p1-ink">
+                Không gửi được câu trả lời. Hãy gọi 112 nếu khẩn cấp.
+              </p>
+            )}
           </div>
         )}
         {lookup.error && (

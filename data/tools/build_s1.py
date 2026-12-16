@@ -33,6 +33,10 @@ from datetime import datetime, timedelta, timezone
 from importlib.metadata import version
 from pathlib import Path
 
+from cuunan.geo.ascii_fold import install as _install_ascii_fold
+
+_install_ascii_fold()  # vietnamadminunits không dùng Unidecode (GPL, ADR-0007)
+
 from vietnamadminunits import convert_address, parse_address
 
 sys.dont_write_bytecode = True  # keep data/tools free of __pycache__

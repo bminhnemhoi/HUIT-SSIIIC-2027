@@ -1,0 +1,81 @@
+"""API diễn tập GĐ1 (F04 US6): tạm dừng, chạy tiếp, tua, và trạng thái có độ trễ (AC-F04-20, 21, 23, 25).
+
+Các lệnh mới theo cùng luật vai trò với ``/api/replay/start``: người xưng vai trò phải là chỉ huy hoặc quản trị. Lần bị
+từ chối được ghi nhật ký ``REPLAY:TU_CHOI`` (AC-F04-23). Việc thu hẹp về riêng ``quan_tri`` (T046) chờ Vai A quyết.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from tests.test_api import CHI_HUY, QUAN_TRI, _slow_scenario, client  # noqa: F401  (fixture)
+
+TRUC_XA = {"X-Actor-Id": "truc-xa-b", "X-Actor-Role": "truc_xa"}
+
+
+@pytest.fixture
+def running(client, data_dir):  # noqa: F811
+    body = _slow_scenario(data_dir)
+    assert client.post("/api/replay/start", json=body, headers=CHI_HUY).status_code == 200
+    yield body
+    client.post("/api/replay/stop", headers=CHI_HUY)
+
+
+def test_status_has_pause_and_lag_fields(client):  # noqa: F811
+    st = client.get("/api/replay").json()
+    assert {"paused", "max_lag_s", "late_count"} <= st.keys()
+
+
+def test_pause_resume_through_the_api(client, running):  # noqa: F811
+    r = client.post("/api/replay/pause", headers=QUAN_TRI)
+    assert r.status_code == 200
+    assert r.json()["paused"] is True
+    r = client.post("/api/replay/resume", headers=QUAN_TRI)
+    assert r.status_code == 200
+    assert r.json()["paused"] is False
+    actions = [e["action"] for e in client.get("/api/ledger").json()]
+    assert "REPLAY:TAM_DUNG" in actions
+    assert "REPLAY:CHAY_TIEP" in actions
+
+
+def test_control_without_a_running_replay_is_a_conflict(client):  # noqa: F811
+    for path in ("pause", "resume"):
+        assert client.post(f"/api/replay/{path}", headers=CHI_HUY).status_code == 409
+    to = datetime(2025, 11, 20, 4, 0).isoformat() + "+07:00"
+    assert client.post("/api/replay/seek", json={"to": to}, headers=CHI_HUY).status_code == 409
+
+
+def test_seek_forward_and_refuse_backward(client, running):  # noqa: F811
+    st = client.get("/api/replay").json()
+    base = datetime.fromisoformat(st["scenario_time"])
+    ahead = (base + timedelta(hours=1, minutes=30)).isoformat()
+    r = client.post("/api/replay/seek", json={"to": ahead}, headers=CHI_HUY)
+    assert r.status_code == 200
+    back = (base + timedelta(minutes=10)).isoformat()
+    r = client.post("/api/replay/seek", json={"to": back}, headers=CHI_HUY)
+    assert r.status_code == 409
+    assert "tua lùi" in r.json()["detail"]
+
+
+def test_seek_needs_a_timezone(client, running):  # noqa: F811
+    r = client.post("/api/replay/seek", json={"to": "2025-11-20T04:00:00"}, headers=CHI_HUY)
+    assert r.status_code == 422
+
+
+@pytest.mark.parametrize("path", ["start", "pause", "resume", "seek"])
+def test_denied_control_is_logged(client, data_dir, path):  # noqa: F811
+    body = (
+        _slow_scenario(data_dir)
+        if path == "start"
+        else {"to": "2025-11-20T04:00:00+07:00"}
+        if path == "seek"
+        else None
+    )
+    r = client.post(f"/api/replay/{path}", json=body, headers=TRUC_XA)
+    assert r.status_code == 403
+    denied = [e for e in client.get("/api/ledger").json() if e["action"] == "REPLAY:TU_CHOI"]
+    assert len(denied) == 1
+    assert denied[0]["payload"]["command"] == path
+    assert denied[0]["payload"]["role"] == "truc_xa"

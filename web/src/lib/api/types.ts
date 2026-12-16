@@ -113,6 +113,7 @@ export interface IncidentView {
   independent_sources: number;
   result_sources: ResultSource[];
   assigned_team_id: string | null;
+  arrived_at?: string | null;
   first_reported_at: string;
   last_update_at: string;
 }
@@ -154,6 +155,12 @@ export interface LedgerEntry {
   payload: Record<string, unknown>;
   ruleset_version: string;
   model_version: string | null;
+  /** Người chịu trách nhiệm quyết định của người (F02 D5); `null` ở bản ghi của hệ thống. */
+  approver_id?: string | null;
+  /** SHA-256 dạng chuẩn hóa của đầu vào quyết định: kế hoạch được duyệt, mức bị ghi đè (F02 D4). */
+  inputs_hash?: string | null;
+  /** Khóa chống lặp của nút áp dụng có thể chạy lại (F02 D12). */
+  idempotency_key?: string | null;
   prev_hash: string;
   hash: string;
 }
@@ -185,7 +192,14 @@ export interface Assignment {
   team_id: string;
   mode: TeamMode;
   eta_minutes: number;
+  /** F23: mã tham chiếu `route:<plan_id>:<incident_id>:<team_id>` tới kho tuyến; không chứa hình học. */
   route_ref: string | null;
+  /** F23: nguồn thời gian của lệnh. Backend cũ không gửi (coi như `uoc_luong`). */
+  route_source?: "tranh_ngap" | "uoc_luong" | "mat_nuoc" | "bang_luu_san";
+  /** F23: sự vụ trong vùng ngập, tuyến đường bộ dừng ở mép. */
+  access_point_only?: boolean;
+  /** F23: ước lượng mà đường thẳng cắt vùng chặn: thời gian có thể sai. */
+  crosses_closure?: boolean;
 }
 
 export interface DispatchPlan {
@@ -194,6 +208,8 @@ export interface DispatchPlan {
   solver_version: string;
   objective: string;
   closures_snapshot: string;
+  /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
+  fallback_pairs?: number;
   assignments: Assignment[];
   unassigned: string[];
   /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
@@ -287,6 +303,9 @@ export interface LedgerVerify {
   entries?: number;
   head?: string;
   error?: string;
+  /** Số thứ tự đứt đầu tiên khi `valid` là `false` (F02 T015, contracts/ledger-api.md mục 2). */
+  broken_seq?: number;
+  reason?: "seq_gap" | "prev_mismatch" | "hash_mismatch" | "column_mismatch" | "parse_error";
 }
 
 export interface TicketStatus {
@@ -294,6 +313,15 @@ export interface TicketStatus {
   status_vi: string;
   updated_at: string;
 }
+
+/** Trả lời của người báo theo mã phiếu (F16, POST /api/tickets/{code}/reply). */
+export interface CitizenReplyOut {
+  ticket_code: string;
+  status_vi: string;
+  message_vi: string;
+  closed: boolean;
+}
+export type CitizenReplyKind = "an_toan" | "con_nguy_hiem";
 
 export interface FloodZoneProps {
   zone_id: string;

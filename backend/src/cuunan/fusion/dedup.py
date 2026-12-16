@@ -40,7 +40,7 @@ from enum import StrEnum
 
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
-from cuunan.fusion.evidence import count_independent_sources
+from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.geo.coords import haversine_m
 from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, tokens
 
@@ -415,6 +415,25 @@ class Deduplicator:
         self.flag_threshold = flag_threshold
         self.admin_names = frozenset(admin_names)  # tên đơn vị hành chính (gấp): không phải tên thôn
         self._profiles: dict[str, _Profile] = {}  # incident_id → hồ sơ văn bản gộp
+        # Cặp sự vụ người đã tách (F09 mục 5): không gộp, không gắn cờ với nhau nữa (AC-F09-16)
+        self._no_reflag: set[frozenset[str]] = set()
+        self._retired: set[str] = set()  # sự vụ đã bị gộp tay vào sự vụ khác: không nhận tin mới nữa
+
+    def retire(self, incident_id: str) -> None:
+        self._retired.add(incident_id)
+        self._profiles.pop(incident_id, None)
+
+    def rebuild(self, incident_id: str, texts: Iterable[str]) -> None:
+        """Dựng lại hồ sơ so khớp của sự vụ từ các tin còn lại (sau khi tách một tin, F09 R5)."""
+        self._profiles.pop(incident_id, None)
+        for text in texts:
+            self.remember(incident_id, text)
+
+    def forbid_pair(self, a: str, b: str) -> None:
+        self._no_reflag.add(frozenset((a, b)))
+
+    def pair_allowed(self, a: str, b: str) -> bool:
+        return frozenset((a, b)) not in self._no_reflag
 
     def remember(self, incident_id: str, text: str) -> None:
         p = self._profiles.setdefault(incident_id, _Profile(set(), set()))
@@ -428,7 +447,7 @@ class Deduplicator:
         return decision.target if decision.kind == MatchKind.GOP else None
 
     def decide(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchDecision:
-        open_ = [i for i in incidents if i.state in _OPEN]
+        open_ = [i for i in incidents if i.state in _OPEN and i.incident_id not in self._retired]
         same = [i for i in open_ if req.contact_ref and req.contact_ref in _contacts(i)]
         new_keys = household_keys(text, self.admin_names)  # một lần cho mọi sự vụ đang mở
         merges: list[MatchResult] = []
@@ -655,11 +674,33 @@ def merge_into(inc: Incident, req: ExtractedRequest, now: datetime) -> Incident:
     inc.hazards = list(dict.fromkeys([*inc.hazards, *req.hazards]))
     if req.water_trend.value != "khong_ro":
         inc.water_trend = req.water_trend
-    inc.independent_sources = count_independent_sources(inc.requests)
+    inc.independent_sources = count_sources(inc)  # giữ cả người xác nhận tại hiện trường (F10 GĐ1)
     inc.last_update_at = max(inc.last_update_at, now)
     if req.reporter_is_victim:
         inc.last_confirmed_at = now
     return inc
+
+
+def rebuild_from_requests(
+    inc: Incident, reqs: list[ExtractedRequest], now: datetime, *, keep_location: bool
+) -> None:
+    """Dựng lại trường của sự vụ từ các tin còn lại sau khi tách (F09 R5): vị trí tốt nhất, số người lớn nhất, hợp nhóm
+    dễ tổn thương và nguy hiểm. ``keep_location``: sự vụ đang điều động giữ nguyên vị trí đội đang đi tới."""
+    fresh = new_incident(reqs[0])
+    for r in reqs[1:]:
+        merge_into(fresh, r, r.received_at)
+    inc.last_update_at = max(inc.last_update_at, now)
+    inc.first_reported_at = fresh.first_reported_at
+    inc.requests = fresh.requests
+    inc.report_ids = fresh.report_ids
+    if not keep_location:
+        inc.location = fresh.location
+    inc.people_count = fresh.people_count
+    inc.vulnerable = fresh.vulnerable
+    inc.hazards = fresh.hazards
+    inc.water_trend = fresh.water_trend
+    inc.independent_sources = fresh.independent_sources
+    inc.last_confirmed_at = fresh.last_confirmed_at
 
 
 def new_incident(req: ExtractedRequest) -> Incident:
@@ -675,7 +716,6 @@ def new_incident(req: ExtractedRequest) -> Incident:
         first_reported_at=req.received_at,
         last_update_at=req.received_at,
         last_confirmed_at=req.received_at if req.reporter_is_victim else None,
-        state=IncidentState.CLUSTERED,
     )
 
 

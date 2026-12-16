@@ -33,6 +33,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from cuunan import RULESET_VERSION
+from cuunan.config import TRIAGE_THETA1_DEFAULT, TRIAGE_THETA2_DEFAULT
 from cuunan.domain.enums import (
     EvidenceType,
     Hazard,
@@ -41,8 +42,16 @@ from cuunan.domain.enums import (
     Vulnerable,
     WaterTrend,
 )
-from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, OUT_OF_AREA_VI, Incident, TriageDecision
+from cuunan.domain.models import (
+    ILLUSTRATIVE_FLOOD_VI,
+    ILLUSTRATIVE_ZONE_RULE,
+    OUT_OF_AREA_VI,
+    CommuneRiskScore,
+    Incident,
+    TriageDecision,
+)
 from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
+from cuunan.triage.commune_risk import worsening_with_risk
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -53,16 +62,16 @@ CRITERIA_VI = {
     "N": "số người",
     "I": "mức cô lập",
 }
-P2_MIN_U = 40.0
 # Dưới ngưỡng này độ tin cậy C bị coi là thấp: ca không có luật tính mạng thì chờ người duyệt; ca P1 vẫn giữ P1
 # và lý do yêu cầu xác minh song song (issue #13 mục 6.2). C không bao giờ dùng để loại hay hạ một ca P1.
 LOW_CREDIBILITY = 0.25
-# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
-# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005).
-ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ thể: người trực gọi lại
+# U ≥ θ1 mà không có luật tính mạng: vùng "gần P1", người trực xem (F11, AC-F11-03). Không bắt đầu bằng R_TINH_MANG
+# nên không bao giờ là căn cứ của P1.
+HIGH_URGENCY_RULE = "R_U_VUOT_NGUONG"
 WAIT_SATURATE_MIN = 360.0
-TRIAGE_MODEL_VERSION = "mcda-v2"
+# mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
+TRIAGE_MODEL_VERSION = "mcda-v3"
 
 H, V = Hazard, Vulnerable
 
@@ -71,7 +80,7 @@ LifeRule = tuple[str, Callable[[Incident], bool], str]
 
 
 def _in_flood_zone(i: Incident) -> bool:
-    return any(e.type == EvidenceType.VUNG_NGAP for e in i.evidence)
+    return any(e.type == EvidenceType.VUNG_NGAP and e.active for e in i.evidence)  # bỏ bằng chứng đã bị thay
 
 
 def _exposed(i: Incident) -> bool:
@@ -172,7 +181,7 @@ def _vulnerable(i: Incident) -> float:
 
 
 def _worsening(i: Incident) -> float:
-    # GĐ0: theo xu hướng nước trong tin. GĐ1: thay bằng CommuneRiskScore từ dự báo (đề án mục 5.1).
+    # Theo xu hướng nước trong tin. F22: ``triage`` lấy max với điểm nguy cơ của xã khi được truyền vào.
     return {WaterTrend.DANG_LEN: 1.0, WaterTrend.DUNG: 0.4, WaterTrend.DANG_RUT: 0.1}.get(i.water_trend, 0.5)
 
 
@@ -220,8 +229,15 @@ def triage(
     now: datetime,
     *,
     abstain_below_confidence: float,
+    commune_risk: CommuneRiskScore | None = None,
+    theta1: float = TRIAGE_THETA1_DEFAULT,
+    theta2: float = TRIAGE_THETA2_DEFAULT,
 ) -> TriageDecision:
+    """``commune_risk`` (F22, tùy chọn): điểm nguy cơ của xã. Trong hạn thì R = max(R theo xu hướng nước, điểm xã);
+    ngoài hạn thì R như cũ và lý do ghi "lớp nguy cơ ngoài thời hạn, không dùng". Không đổi tiêu chí khác, luật tính
+    mạng, độ tin cậy hay bằng chứng (contracts/commune-risk-function.md mục 4)."""
     crit = criteria(i, now)
+    crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
     u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
     view = _active_view(i)
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
@@ -290,10 +306,15 @@ def triage(
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(HELP_CRY_RULE)
         why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
+    elif u >= theta1:
+        # sau sàn P1, nhánh "đã an toàn" và các nhánh bất định; U đúng bằng θ1 cũng chờ người
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(HIGH_URGENCY_RULE)
+        why_abstain = f"U cao (từ θ1 = {theta1:g} trở lên) nhưng không có luật tính mạng, xem xét P1"
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     else:
-        category = Priority.P2 if u >= P2_MIN_U else Priority.P3
+        category = Priority.P2 if u >= theta2 else Priority.P3
 
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
@@ -320,6 +341,13 @@ def triage(
     # Sau các dòng vị trí: lý do bị cắt ở 800 ký tự, dòng này không được đẩy dòng ngoài địa bàn ra ngoài.
     if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
         lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")
+    if commune_risk is not None and r_source == "diem_xa":
+        lines.append(
+            f"Nguy cơ xấu đi {_vi(commune_risk.score)} theo lớp nguy cơ xã (phiên bản {commune_risk.snapshot_version},"
+            f" dữ liệu {commune_risk.data_time:%d/%m/%Y %H:%M})."
+        )
+    elif r_source == "ngoai_thoi_han":
+        lines.append("Lớp nguy cơ ngoài thời hạn, không dùng.")
 
     return TriageDecision(
         incident_id=i.incident_id,
@@ -333,8 +361,12 @@ def triage(
         rationale_vi=" ".join(lines)[:800],
         evidence_ids=[e.evidence_id for e in i.evidence] or ["ev-none"],
         ruleset_version=RULESET_VERSION,
-        model_version=TRIAGE_MODEL_VERSION,
+        model_version=TRIAGE_MODEL_VERSION + ("+cr" if r_source == "diem_xa" else ""),
     )
+
+
+def _vi(x: float) -> str:
+    return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def sort_key(i: Incident) -> tuple[int, float]:

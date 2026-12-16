@@ -26,6 +26,12 @@ class OperatingMode(StrEnum):
     OFFLINE = "OFFLINE"  # chỉ mô hình cục bộ (Ollama) + bộ đệm + quy tắc
 
 
+# F11: ngưỡng xếp mức khi không có luật tính mạng. U ≥ θ1 thì chờ người (gợi ý xem xét P1), U ≥ θ2 thì P2, dưới θ2
+# thì P3. Giá trị khởi đầu minh họa, hiệu chuẩn theo địa bàn ở GĐ1. Đổi mặc định thì đổi TRIAGE_MODEL_VERSION.
+TRIAGE_THETA1_DEFAULT = 65.0
+TRIAGE_THETA2_DEFAULT = 40.0
+
+
 class LlmProvider(StrEnum):
     NONE = "none"  # chỉ dùng bộ trích xuất quy tắc (kiểm thử, demo không mô hình)
     OLLAMA = "ollama"
@@ -43,18 +49,48 @@ class Settings(BaseSettings):
     mode: OperatingMode = OperatingMode.OFFLINE
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
-    persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
+    # Lưu nhật ký quyết định vào kho chỉ ghi thêm .state/ledger.sqlite3 (F02 T016); tệp .state/ledger.jsonl cũ được
+    # nhập một lần khi kho còn rỗng. Tắt: nhật ký chỉ trong bộ nhớ (vẫn cất vào ledger-archive/ khi làm mới demo).
+    persist_ledger: bool = False
+    # NORMAL: không mất giao dịch đã xác nhận khi tiến trình chết (AC-F02-06). FULL: bền cả khi mất điện, ghi chậm hơn.
+    ledger_sync: Literal["NORMAL", "FULL"] = "NORMAL"
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
     # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
     ledger_salt: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
+    # F21 (research R-04): ảnh đã xóa EXIF, đặt tên theo sha256, không commit. Giới hạn là [Mục tiêu], chỉnh được.
+    media_dir: Path = REPO_ROOT / "backend" / ".data" / "media"
+    image_max_bytes: int = (
+        10 * 1024 * 1024
+    )  # mỗi ảnh sau giải mã base64; lớn hơn thì giữ, gắn cờ, không mô tả
+    max_images: int = 10  # mỗi tin nhận tối đa
+    described_images: int = 3  # chỉ mô tả bấy nhiêu ảnh đầu của một tin
+    # Mô tả ảnh bằng mô hình CỤC BỘ (F21 contracts/vision-output.md). Mặc định tắt: ảnh vẫn được nhận, lưu và gắn cờ
+    # "chưa mô tả được"; bật bằng CUUNAN_VISION_PROVIDER=ollama khi máy demo đã kéo mô hình đọc ảnh về.
+    vision_provider: Literal["none", "ollama"] = "none"
+    vision_url: str | None = None  # trống: dùng ollama_url. Chỉ nhận máy này hoặc tên khai ở local_hosts
+    # Tên máy khai thêm là "máy này" cho bộ đọc ảnh, ví dụ máy GPU trong phòng chỉ huy (CUUNAN_LOCAL_HOSTS=gpu-box,…)
+    local_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    vision_model: str = "gemma4:e4b"
+    vision_timeout_s: float = Field(default=60.0, gt=0)  # [Mục tiêu]
+    vision_max_retries: int = Field(default=2, ge=0, le=2)  # AC-F21-06: tối đa 1 lần gọi và 2 lần thử lại
+    # Bộ đệm mô tả ảnh: chỉ khóa băm và trường quan sát, không chứa ảnh (dữ liệu tổng hợp, không PII)
+    vision_cache: Path = REPO_ROOT / "data" / "cache" / "vision_cache.json"
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
+    # F07 AC-F07-15: khai báo rõ rằng dữ liệu đi qua mô hình ĐẶT Ở NƯỚC NGOÀI (anthropic, openai) chỉ là dữ liệu tổng
+    # hợp (phát lại, đánh giá). Chưa khai báo thì không tạo nhà cung cấp đó, hệ thống chạy bằng quy tắc và ghi lý do.
+    # Bỏ cờ này khi bộ che họ tên của F06 (T019, T020) đã gộp. CLI phát lại và bộ đánh giá tự khai báo.
+    cloud_llm_synthetic_only: bool = False
+
+    # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
+    # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
+    callback_answers_required: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"
@@ -87,6 +123,13 @@ class Settings(BaseSettings):
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
+    # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
+    # commune_risk_static.json, lớp này chỉ để vẽ). Điểm xã vào bộ chấm chỉ khi bật cờ; tắt cho tới khi phần chia tầng
+    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029).
+    commune_risk_file: Path | None = None
+    commune_risk_in_triage: bool = False
+    triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
+    triage_theta2: float = TRIAGE_THETA2_DEFAULT
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
     tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
@@ -96,9 +139,41 @@ class Settings(BaseSettings):
     # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".
     dispatch_max_km: float = Field(default=80.0, gt=0)
 
+    # --- Định tuyến tránh vùng ngập (F23 GĐ1). Mặc định ``none``: bộ giải dùng ước lượng như GĐ0, nhãn "ước lượng,
+    # chưa tránh vùng ngập". ``valhalla``: dịch vụ định tuyến chạy cục bộ (profile routing của infra/docker-compose).
+    router: Literal["none", "valhalla"] = "none"
+    # Chỉ dịch vụ trong máy hoặc trong mạng nội bộ của compose: định tuyến không bao giờ gọi ra Internet (F23).
+    router_url: str = "http://127.0.0.1:8002"
+    router_timeout_s: float = Field(default=3.0, gt=0, le=60)
+    # Tuyến được coi là cắt vùng chặn khi đi cách mép đa giác không quá chừng này (m) (data-model F23, crosses).
+    closure_tolerance_m: float = Field(default=5.0, ge=0, le=100)
+    # Ca nô tính theo mặt nước, đường chim bay, không hệ số đường vòng (F23 US3); 12 km/h khớp ước lượng GĐ0.
+    boat_speed_kmh: float = Field(default=12.0, gt=0, le=80)
+
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
+    # F17 R5: người gửi và tiền tố mã bản CAP. Mặc định là tên của diễn tập, không phải địa chỉ mẫu example.com; vận
+    # hành thật (Actual) phải đặt tên của đơn vị gửi.
+    cap_sender: str = "ban-truc.dien-tap"
+    cap_identifier_prefix: str = "cuunan"
+    # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
+    # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
+    sitrep_template: Path | None = None
+    # F17 R7: cho mô hình viết lại câu chữ báo cáo nhanh (chỉ ONLINE, DEGRADED; số phải khớp bảng số, lệch là dùng mẫu)
+    sitrep_rewrite_enabled: bool = False
+    # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
+    # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
+    data_synthetic: bool = True
+    # F10 T031: tệp lớp ngập làm bằng chứng (lớp quan trắc lưu sẵn, ví dụ EMSR848). Trống: lớp minh họa của kịch bản,
+    # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
+    flood_layer_file: Path | None = None
+
+    # --- F13 đánh giá độc lập (GĐ1, AC-F13-18): bật thì ca "có thể là P1" không mang đề xuất của máy tới bàn trực
+    # cho tới khi người đó chọn mức của mình. Tắt (mặc định) thì mọi đầu ra giữ nguyên.
+    blind_assessment: bool = False
+    # Độ chính xác nền đo trên tập giữ riêng của F24 (AC-F13-20); thiếu hoặc hỏng thì báo "chưa đo".
+    base_accuracy_path: Path = REPO_ROOT / "eval" / "results" / "base_accuracy.json"
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
@@ -120,6 +195,83 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _cap_identity(self) -> Settings:
+        """F17 R5: người gửi CAP không là tên miền mẫu; vận hành thật phải đặt người gửi của đơn vị."""
+        from cuunan.domain.models import CAP_TOKEN, is_placeholder_sender
+
+        if not CAP_TOKEN.match(self.cap_sender) or is_placeholder_sender(self.cap_sender):
+            raise ValueError(
+                f"CUUNAN_CAP_SENDER '{self.cap_sender}' là tên miền mẫu hoặc kiểm thử, hoặc có ký tự CAP cấm"
+            )
+        if not CAP_TOKEN.match(self.cap_identifier_prefix):
+            raise ValueError(
+                "CUUNAN_CAP_IDENTIFIER_PREFIX: identifier CAP không có khoảng trắng, dấu phẩy, '<', '&'"
+            )
+        if self.cap_status == "Actual" and self.cap_sender == type(self).model_fields["cap_sender"].default:
+            raise ValueError(
+                "CUUNAN_CAP_STATUS=Actual cần đặt cap_sender (CUUNAN_CAP_SENDER) của đơn vị gửi, "
+                "không để mặc định diễn tập"
+            )
+        return self
+
+    @field_validator("router_url")
+    @classmethod
+    def _router_is_local(cls, value: str) -> str:
+        """Dịch vụ định tuyến phải ở trong máy hoặc mạng nội bộ: loopback, IP riêng, hoặc tên dịch vụ compose (không
+        có dấu chấm). Tên miền công khai bị từ chối để định tuyến không gửi tọa độ sự vụ ra Internet."""
+        import ipaddress
+
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        if parts.scheme not in {"http", "https"} or not host:
+            raise ValueError(f"CUUNAN_ROUTER_URL: '{value}' không phải địa chỉ http://<máy>:<cổng>")
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            local = host == "localhost" or "." not in host
+        else:
+            local = ip.is_loopback or ip.is_private
+        if not local:
+            raise ValueError(
+                f"CUUNAN_ROUTER_URL: '{host}' không phải máy cục bộ hay mạng nội bộ; định tuyến không gọi ra Internet"
+            )
+        return value.rstrip("/")
+
+    @field_validator("local_hosts", mode="before")
+    @classmethod
+    def _parse_hosts(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [h.strip().lower() for h in value.split(",") if h.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _vision_is_local(self) -> Settings:
+        """Ảnh chứa dữ liệu cá nhân không che được: bộ đọc ảnh chỉ gọi máy này (contracts/vision-output.md)."""
+        if self.vision_url is None:
+            return self
+        host = (urlsplit(self.vision_url).hostname or "").lower()
+        allowed = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama", *self.local_hosts}
+        if host not in allowed:
+            raise ValueError(
+                f"CUUNAN_VISION_URL: '{host}' không phải máy cục bộ; ảnh chỉ được mô tả bằng mô hình trên máy này "
+                "(khai thêm tên máy ở CUUNAN_LOCAL_HOSTS)"
+            )
+        return self
+
+    def vision_endpoint(self) -> str:
+        return (self.vision_url or self.ollama_url).rstrip("/")
+
+    @model_validator(mode="after")
+    def _triage_thresholds_in_order(self) -> Settings:
+        """θ1, θ2 sai thì từ chối khởi động, không âm thầm dùng giá trị mặc định (F11, AC-F11-08)."""
+        if not 0 <= self.triage_theta2 < self.triage_theta1 <= 100:
+            raise ValueError(
+                "Ngưỡng xếp mức sai: cần 0 ≤ CUUNAN_TRIAGE_THETA2 "
+                f"({self.triage_theta2}) < CUUNAN_TRIAGE_THETA1 ({self.triage_theta1}) ≤ 100"
             )
         return self
 

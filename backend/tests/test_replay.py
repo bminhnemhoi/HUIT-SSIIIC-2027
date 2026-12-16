@@ -141,14 +141,26 @@ def test_s1_dedup_precision_guard():
 
 
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_flags_are_recorded():
+    center, _ = _s1_rules_replay()
+    rows = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
+    assert rows, "phát lại S1 phải có ít nhất một cờ"
+    carrying = {i.incident_id for i in center.store.incidents.values() if i.possible_duplicates}
+    pairs = {frozenset((e.incident_id, e.payload["other_incident_id"])) for e in rows}
+    assert carrying == set().union(*pairs)  # cờ hai chiều: mỗi cặp hiện ở cả hai sự vụ
+    assert len(pairs) == len(rows)  # một bản ghi mỗi cặp
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 @pytest.mark.xfail(
-    strict=True, reason="chờ F09 T003, T017 (Vai B): cờ 'có thể trùng' chưa được lưu và ghi DEDUP_FLAG"
+    strict=True,
+    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 16/12 (F09 T017) 12/59 sự vụ mang cờ (20%), mục tiêu ≤ 15%; "
+    "chỉnh luật cờ là việc Vai C (T011, T013, T037)",
 )
 def test_s1_flag_rate_within_target():
     center, _ = _s1_rules_replay()
-    flagged = {e.incident_id for e in center.ledger if e.action == "DEDUP_FLAG"}
-    assert flagged, "phát lại S1 phải có ít nhất một cờ (đo bằng decide(): 6/59 sự vụ)"
-    assert len(flagged) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10
+    carrying = [i for i in center.store.incidents.values() if i.possible_duplicates]  # cả hai phía của cặp
+    assert len(carrying) <= 0.15 * len(center.store.incidents)  # [Mục tiêu] của AC-F09-10
 
 
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
@@ -180,3 +192,84 @@ def test_s1_ledger_times_stay_inside_the_scenario_window():
     assert times == sorted(times), "thời điểm trong nhật ký đi lùi"
     assert entries[-1].action == "POLICY:CHAN"
     assert center.ledger.verify()
+
+
+# --- F10 T005 (AC-F10-05, AC-F10-06): lớp ngập tổng hợp của S1 không cộng điểm cho sự vụ nào.
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_no_credit_from_synthetic_flood_layer():
+    center, _info = _s1_rules_replay()
+    flood_evidence = [
+        (inc.incident_id, e)
+        for inc in center.store.incidents.values()
+        for e in inc.evidence
+        if e.type.value == "vung_ngap"
+    ]
+    assert flood_evidence, "S1 phải có sự vụ nằm trong lớp ngập minh họa, nếu không phép kiểm này vô nghĩa"
+    assert all(e.illustrative and e.weight == 0 for _, e in flood_evidence)
+    triage_rows = [e for e in center.ledger if e.action == "TRIAGE"]
+    assert triage_rows
+    assert all(e.payload["credibility_parts"]["khop_hiem_hoa"] == 0.0 for e in triage_rows)
+
+
+# --- F04 T016 (AC-F04-12): bảng chỉ số tự ghi vai trò tập và trạng thái rà nhãn
+DEV_WARNING = "Số trên tập phát triển, nhãn chưa rà; không dùng làm kết quả"
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_report_states_dataset_role_and_label_review():
+    _, out = _s1_rules_replay()
+    report = out["report"]
+    assert report["scenario"] == S1
+    assert report["dataset_role"] == "phat_trien"
+    assert report["label_review_status"] == "CHUA_RA_SOAT"
+    assert report["warning"] == DEV_WARNING
+
+
+def test_report_without_declared_role_counts_as_development_set(settings):
+    _write_scenario(settings.data_dir)  # scenario.json chỉ có giờ gốc
+    center = CommandCenter(settings, use_configured_client=False)
+    scenario = load_scenario(settings.data_dir, "T1")
+    ReplayRunner(center).run_sync(scenario)
+    report = evaluate(center, scenario)
+    assert (report["scenario"], report["dataset_role"]) == ("T1", "phat_trien")
+    assert report["label_review_status"] == "CHUA_RA_SOAT"
+    assert report["warning"] == DEV_WARNING
+
+
+def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(settings):
+    _write_scenario(settings.data_dir)
+    meta = settings.data_dir / "scenarios" / "T1" / "scenario.json"
+    center = CommandCenter(settings, use_configured_client=False)
+    ReplayRunner(center).run_sync(load_scenario(settings.data_dir, "T1"))
+    cases = {
+        ("giu_rieng", "DA_RA_SOAT"): None,
+        ("giu_rieng", "CHUA_RA_SOAT"): "Nhãn chưa rà; không dùng làm kết quả",
+        ("phat_trien", "DA_RA_SOAT"): "Số trên tập phát triển; không dùng làm kết quả",
+        (
+            "la_lung",
+            "DA_RA_SOAT",
+        ): "Số trên tập phát triển; không dùng làm kết quả",  # vai lạ: coi là phát triển
+    }
+    for (role, review), warning in cases.items():
+        meta.write_text(
+            json.dumps(
+                {
+                    "base_time": "2025-11-19T18:00:00+07:00",
+                    "dataset_role": role,
+                    "label_review_status": review,
+                }
+            ),
+            encoding="utf-8",
+        )
+        report = evaluate(center, load_scenario(settings.data_dir, "T1"))
+        assert report["warning"] == warning, (role, review)
+        assert report["dataset_role"] in {"phat_trien", "hieu_chuan", "giu_rieng"}
+
+
+# --- F04 T017 (AC-F04-14): phát hết S1 bằng bộ quy tắc, hệ thống không tự đưa sự vụ nào rời P1
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_replay_has_no_system_p1_downgrade():
+    center, _ = _s1_rules_replay()
+    entries = list(center.ledger)
+    assert any(e.action == "TRIAGE" and e.payload.get("category") == "P1" for e in entries)
+    assert p1_drops_without_human(entries) == []

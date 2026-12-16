@@ -5,25 +5,39 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind, TeamActionStatus
+from cuunan.extraction.image_models import FlagConclusion
 from cuunan.nlp.normalize import strip_invisible
 
 
+class ImageIn(BaseModel):
+    """Một ảnh kèm tin (F21 contracts/image-api.md). ``mime`` chỉ để tham khảo: định dạng đọc theo nội dung tệp."""
+
+    mime: str = Field(max_length=100)
+    data_b64: str = Field(min_length=1)
+
+
 class MessageIn(BaseModel):
-    text: str = Field(min_length=3, max_length=2000)
+    # Được rỗng khi có ít nhất một ảnh: cổng ghi "[Tin chỉ có ảnh]" (F21 data-model mục 8)
+    text: str = Field(default="", max_length=2000)
     channel: Channel = Channel.WEB
     sender_kind: SenderKind = SenderKind.KHONG_RO
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
     received_at: datetime | None = None  # phải có múi giờ (xem _has_timezone)
+    # Nhận tối đa 10 ảnh; 3 ảnh đầu được mô tả [Mục tiêu]
+    images: list[ImageIn] = Field(default_factory=list, max_length=10)
 
-    @field_validator("text")
-    @classmethod
-    def _has_content(cls, v: str) -> str:
-        if len(strip_invisible(v).strip()) < 3:
-            raise ValueError("nội dung tin phải có ít nhất 3 ký tự, không tính khoảng trắng")
-        return v
+    @model_validator(mode="after")
+    def _has_content(self) -> MessageIn:
+        if self.images and not strip_invisible(self.text).strip():
+            return self
+        if len(strip_invisible(self.text).strip()) < 3:
+            raise ValueError(
+                "nội dung tin phải có ít nhất 3 ký tự, không tính khoảng trắng, hoặc kèm ít nhất một ảnh"
+            )
+        return self
 
     @field_validator("received_at")
     @classmethod
@@ -40,6 +54,41 @@ class MessageOut(BaseModel):
     state: str
     priority: str | None
     merged: bool
+    image_ids: list[str] = Field(default_factory=list)
+
+
+class FlagReviewIn(BaseModel):
+    """Kết luận của người cho một cờ ảnh (F21). Ghi chú được che số điện thoại trước khi lưu."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    conclusion: FlagConclusion
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ReportApproveIn(BaseModel):
+    """Duyệt một bản báo cáo (F17 contracts/report-api.md mục 3): dấu vết nội dung người duyệt đang thấy."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class PendingDecisionIn(BaseModel):
+    """Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    approve: bool
+    note: str = Field(default="", max_length=500)
+
+
+class ReasonIn(BaseModel):
+    """Thân của leo thang, trả về hàng chờ, đóng (F01 contracts/http-state-surface.md mục 3): lý do bắt buộc."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class PriorityIn(BaseModel):
@@ -47,8 +96,44 @@ class PriorityIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class CallbackAnswers(BaseModel):
+    """Bốn câu cố định của lần gọi lại (F10 GĐ1, data-model mục 7): ai, ở đâu, bao nhiêu người, nguy hiểm gì."""
+
+    who: str = Field(min_length=1, max_length=200)
+    where: str = Field(min_length=1, max_length=200)
+    people: int = Field(ge=1, le=500)
+    danger: str = Field(min_length=1, max_length=200)
+
+
+class SplitIn(BaseModel):
+    """Tách một tin khỏi sự vụ (F09 GĐ0, contracts/dedup-api.md)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    report_id: str = Field(min_length=1)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class MergeIncidentsIn(BaseModel):
+    """Gộp tay sự vụ ``absorb_incident_id`` vào sự vụ trong đường dẫn (F09 GĐ1, contracts/dedup-api.md)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    absorb_incident_id: str = Field(min_length=1)
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class CallbackIn(BaseModel):
     result: CallbackResult
+    note: str = Field(default="", max_length=500)
+    # Bắt buộc với xác nhận, sai thông tin khi ``callback_answers_required`` bật (main.py trả 422 kèm loc answers)
+    answers: CallbackAnswers | None = None
+
+
+class OnSiteIn(BaseModel):
+    """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái."""
+
+    who_role: Literal["to_truong", "truong_thon"]
     note: str = Field(default="", max_length=500)
 
 
@@ -60,11 +145,35 @@ class LocationIn(BaseModel):
 
 class TeamUpdateIn(BaseModel):
     incident_id: str
-    status: Literal["nhan", "da_an_toan", "khong_tiep_can"]
+    status: TeamActionStatus
     note: str = Field(default="", max_length=300)
+    client_action_id: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 class ReplayIn(BaseModel):
     scenario: str | None = None
     speed: float = Field(default=600.0, gt=0, le=100_000)
     limit: int | None = Field(default=None, ge=1)
+
+
+class ReplaySeekIn(BaseModel):
+    """Tua tới một mốc giờ kịch bản (F04 AC-F04-21). Phải có múi giờ, để không nhầm giờ máy với giờ kịch bản."""
+
+    to: AwareDatetime
+
+
+class CitizenReplyIn(BaseModel):
+    """F16 (data-model.md 2.1): người giữ mã phiếu trả lời trên trang tra cứu."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["an_toan", "con_nguy_hiem"]
+
+
+class CitizenReplyOut(BaseModel):
+    """F16 (data-model.md 2.2): đúng bốn trường; không lộ gì ngoài trạng thái công khai (AC-F16-03)."""
+
+    model_config = ConfigDict(extra="forbid")
+    ticket_code: str
+    status_vi: str
+    message_vi: str
+    closed: bool

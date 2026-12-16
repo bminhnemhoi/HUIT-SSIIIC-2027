@@ -62,12 +62,26 @@ OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
 REHEARSAL_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
 
 
-def get_rehearsal_operator(actor: OptionalActorDep) -> Actor:
+CenterDep = Annotated[CommandCenter, Depends(get_center)]
+
+
+def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: CenterDep) -> Actor:
+    """Người điều khiển diễn tập (bắt đầu, tạm dừng, chạy tiếp, tua). Lần bị từ chối ghi ``REPLAY:TU_CHOI`` kèm lệnh
+    và vai trò đã xưng (F04 AC-F04-23), để buổi diễn tập có dấu vết ai đã thử điều khiển."""
     if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
+        center.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action="REPLAY:TU_CHOI",
+            payload={
+                "command": request.url.path.rstrip("/").rsplit("/", 1)[-1],
+                "role": actor.role.value if actor.role else None,
+            },
+            at=center.now(),
+        )
         raise HTTPException(403, "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
     return actor
 
 
-CenterDep = Annotated[CommandCenter, Depends(get_center)]
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
 RehearsalDep = Annotated[Actor, Depends(get_rehearsal_operator)]

@@ -504,6 +504,9 @@ def validate_reference(ref: Path, errors: list[str], info: list[str]) -> list[di
 
 def cross_check_admin(labels: list[dict], errors: list[str], info: list[str]) -> None:
     try:
+        from cuunan.geo.ascii_fold import install  # type: ignore
+
+        install()  # vietnamadminunits không dùng Unidecode (GPL, ADR-0007)
         from vietnamadminunits import convert_address  # type: ignore
     except ImportError:
         info.append("vietnamadminunits chưa cài: bỏ qua đối chiếu admin_old -> admin_new")

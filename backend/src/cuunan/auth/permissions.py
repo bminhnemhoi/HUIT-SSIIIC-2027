@@ -46,9 +46,46 @@ PERMISSIONS: dict[str, Permission] = {
     for p in (
         # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
+        Permission("incident.split", _DESK, "tách một tin khỏi sự vụ", "F09"),
+        Permission("incident.merge", _DESK, "gộp tay hai sự vụ", "F09"),
+        # F13 đánh giá độc lập: chọn mức trước khi thấy đề xuất của máy; thống kê bất đồng chỉ ở dạng tổng hợp.
+        Permission("blind.assess", _DESK, "đánh giá độc lập", "F13"),
+        # Bật/tắt chế độ lúc đang chạy: chỉ người chỉ huy, vì đổi cái bàn trực thấy giữa buổi trực.
+        Permission("blind.mode", (Role.CHI_HUY,), "bật/tắt đánh giá độc lập", "F13"),
+        Permission("stats.disagreement", (Role.CHI_HUY, Role.QUAN_TRI), "xem thống kê bất đồng", "F13"),
+        # F13 GĐ1: sửa số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (tin gốc không đổi).
+        Permission("incident.edit_fields", _DESK, "sửa trường của sự vụ", "F13"),
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
+        # POL-024 (chỉ chỉ huy), không qua bảng này.
+        Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
+        # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
+        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
+        Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
+        Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
+        # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
+        Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
+        # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo
+        # thang khi người dân đã an toàn thì người nào của bàn trực, đội hay quản trị cũng làm được (dòng 26).
+        Permission("incident.escalate", (Role.CHI_HUY,), "đề nghị cấp trên hỗ trợ", "F01"),
+        Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
+        Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
+        # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
+        # Thẻ chuyển giao cho 115, 114, 113, UBND xã (F14 FR-018): bàn trực xem gợi ý và bấm "Đã chuyển".
+        Permission("incident.handover", _DESK, "chuyển giao sự vụ cho nơi tiếp nhận", "F14"),
+        # Vùng chặn đường do người vẽ (F23 US4): thêm và gỡ; đội nhận tuyến qua thẻ nhiệm vụ, không vẽ.
+        Permission("closure.edit", _DESK, "vẽ hoặc gỡ vùng chặn đường", "F23"),
+        # Hình học tuyến của phương án (F23 T025): chỉ bàn trực; đội nhận tuyến qua thẻ nhiệm vụ sau khi duyệt.
+        Permission("routes.view", _DESK, "xem tuyến của phương án điều động", "F23"),
+        Permission("callback_queue.view", _DESK, "xem danh sách cần gọi lại", "F10"),
+        Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
+        # Báo cáo nhanh (F17 T033, contracts/report-api.md): bàn trực và quản trị lập, xem, tải bản nội bộ; chỉ chỉ huy
+        # duyệt. Tải ra ngoài còn qua POL-006: chỉ chỉ huy, và chỉ bản đã duyệt khớp dấu vết.
+        Permission("report.draft", (*_DESK, Role.QUAN_TRI), "lập báo cáo nhanh", "F17"),
+        Permission("report.view", (*_DESK, Role.QUAN_TRI), "xem và tải báo cáo nhanh", "F17"),
+        Permission("report.approve", (Role.CHI_HUY,), "duyệt báo cáo gửi ra ngoài", "F17"),
     )
 }
 

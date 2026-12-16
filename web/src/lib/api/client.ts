@@ -49,13 +49,13 @@ async function toApiError(res: Response): Promise<ApiError> {
   const type = res.headers.get("content-type") ?? "";
   if (type.includes("json")) {
     try {
-      const body = (await res.json()) as { detail?: unknown; verdict?: string; rules?: string[] };
+      const body = (await res.json()) as { detail?: unknown; message_vi?: string; verdict?: string; rules?: string[] };
       if (Array.isArray(body.detail)) {
         const items = body.detail as ValidationItem[];
         const fields = items.map((d) => `${(d.loc ?? []).filter((p) => p !== "body").join(".")}: ${d.msg ?? ""}`);
         return new ApiError(res.status, "Dữ liệu nhập chưa hợp lệ.", { fields });
       }
-      return new ApiError(res.status, String(body.detail ?? res.statusText), {
+      return new ApiError(res.status, String(body.message_vi ?? body.detail ?? res.statusText), {
         verdict: body.verdict,
         rules: body.rules,
       });

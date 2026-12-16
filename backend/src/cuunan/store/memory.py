@@ -9,9 +9,21 @@ import threading
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from cuunan.domain.models import CitizenMessage, DispatchPlan, Incident, RawMessage, Team
+from cuunan.cards.builder import TaskCard
+from cuunan.domain.models import (
+    CitizenMessage,
+    DispatchPlan,
+    Incident,
+    PendingPolicyAction,
+    RawMessage,
+    SitRep,
+    Team,
+)
+
+if TYPE_CHECKING:
+    from cuunan.dispatch.routes import RouteGeometry
 
 
 def new_boot_id() -> str:
@@ -44,9 +56,20 @@ class MemoryStore:
     incidents: dict[str, Incident] = field(default_factory=dict)
     teams: dict[str, Team] = field(default_factory=dict)
     plans: dict[str, DispatchPlan] = field(default_factory=dict)
+    # F23 (research.md R5): hình học tuyến theo phương án; chỉ ở bộ nhớ, không vào nhật ký hay tệp trạng thái
+    routes: dict[str, list[RouteGeometry]] = field(default_factory=dict)
+    pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
+    reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
+    cards: dict[str, TaskCard] = field(default_factory=dict)
+    active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
     alerts_sent: set[str] = field(default_factory=set)
+    # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
+    # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
+    # hai tin. Băm nội dung: trùng khóa mà khác nội dung thì không phải tin lặp.
+    idempotency: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
+    ingest_results: dict[str, Any] = field(default_factory=dict)  # msg_id → IngestResult
     boot_id: str = field(default_factory=new_boot_id)
     _events: deque[Event] = field(default_factory=lambda: deque(maxlen=5000))
     _seq: int = 0
@@ -98,7 +121,14 @@ class MemoryStore:
                 self.incidents,
                 self.teams,
                 self.plans,
+                self.routes,
+                self.pending,
+                self.reports,
+                self.cards,
+                self.active_card_ids,
                 self.tickets,
+                self.idempotency,
+                self.ingest_results,
             ):
                 table.clear()
             self.outbox.clear()

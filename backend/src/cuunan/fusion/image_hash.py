@@ -1,0 +1,103 @@
+"""Dấu vân tay ảnh 64 bit để tìm ảnh đăng lại (F21 T012; research.md R-05).
+
+Cách tính (pHash cổ điển):
+
+1. Ảnh xám 32×32 qua Pillow (lọc LANCZOS).
+2. DCT-II hai chiều bằng Python thuần, chỉ tính khối 8×8 tần số thấp.
+3. So từng hệ số với trung vị của 64 hệ số (bỏ hệ số DC khi tính trung vị): lớn hơn thì bit 1.
+
+Không dùng thư viện tính toán ngoài Pillow để giữ phụ thuộc gọn. Dấu vân tay là số nguyên không dấu 0 … 2⁶⁴−1; khoảng cách là số bit khác nhau
+(Hamming). Đây là gợi ý cho người xem, không phải kết luận: hai ảnh gần nhau chỉ sinh cờ "có thể là ảnh đăng lại".
+
+pHash cổ điển chịu được nén lại, đổi cỡ và chèn chữ, nhưng không chịu được cắt viền (cắt 10% mỗi cạnh cho khoảng cách
+khoảng 20 trên ảnh thử). Vì thế mỗi ảnh có thêm hai dấu vân tay phụ của phần giữa ảnh (90% và 80% mỗi chiều), và
+``match_distance`` lấy khoảng cách nhỏ nhất giữa dấu chính của ảnh này với mọi dấu của ảnh kia. Dấu chính là thứ lưu
+vào ``ImageAttachment.fingerprint`` và cột ``media.phash``; dấu phụ tính lại được từ tệp. Giới hạn đã biết: cắt lệch
+một bên (ví dụ chỉ cắt 10% bên trái) vẫn có thể vượt ngưỡng.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+from collections.abc import Mapping, Sequence
+
+from PIL import Image, ImageOps
+
+SIZE = 32
+LOW = 8
+CENTER_SCALES = (0.9, 0.8)
+_COS = [[math.cos((2 * x + 1) * u * math.pi / (2 * SIZE)) for x in range(SIZE)] for u in range(LOW)]
+
+
+def fingerprint(data: bytes | Image.Image) -> int:
+    """Dấu vân tay 64 bit của một ảnh (byte của tệp ảnh hoặc ảnh Pillow đã mở)."""
+    return _phash(_open(data))
+
+
+def fingerprints(data: bytes | Image.Image) -> tuple[int, ...]:
+    """Dấu chính, rồi dấu của phần giữa ảnh theo ``CENTER_SCALES``."""
+    img = _open(data)
+    w, h = img.size
+    out = [_phash(img)]
+    for scale in CENTER_SCALES:
+        dx, dy = round(w * (1 - scale) / 2), round(h * (1 - scale) / 2)
+        out.append(_phash(img.crop((dx, dy, w - dx, h - dy))))
+    return tuple(out)
+
+
+def match_distance(a: Sequence[int], b: Sequence[int]) -> int:
+    """Khoảng cách giữa hai ảnh theo bộ dấu của ``fingerprints``: dấu chính của bên này với mọi dấu của bên kia."""
+    return min([hamming(a[0], y) for y in b] + [hamming(x, b[0]) for x in a])
+
+
+def _open(data: bytes | Image.Image) -> Image.Image:
+    img = data if isinstance(data, Image.Image) else Image.open(io.BytesIO(data))
+    if img.format == "JPEG":
+        img.draft("L", (SIZE * 8, SIZE * 8))  # giải mã JPEG ở cỡ nhỏ: dấu chỉ cần ảnh 32×32
+    return ImageOps.exif_transpose(img).convert("L")
+
+
+def _phash(gray_img: Image.Image) -> int:
+    gray = gray_img.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    px = list(gray.tobytes())
+    rows = [px[r * SIZE : (r + 1) * SIZE] for r in range(SIZE)]
+    # DCT theo hàng: mỗi hàng chỉ giữ LOW hệ số đầu
+    row_dct = [[sum(c * v for c, v in zip(_COS[u], row, strict=True)) for u in range(LOW)] for row in rows]
+    # DCT theo cột trên LOW cột đó
+    coeffs = [sum(_COS[v][y] * row_dct[y][u] for y in range(SIZE)) for v in range(LOW) for u in range(LOW)]
+    ac = sorted(coeffs[1:])
+    median = (ac[len(ac) // 2 - 1] + ac[len(ac) // 2]) / 2
+    bits = 0
+    for c in coeffs:
+        bits = (bits << 1) | (1 if c > median else 0)
+    return bits
+
+
+def hamming(a: int, b: int) -> int:
+    return (a ^ b).bit_count()
+
+
+def nearest(
+    probe: Sequence[int], known: Mapping[str, Sequence[int]], *, max_distance: int
+) -> tuple[str, int] | None:
+    """Ảnh gần nhất trong ``known`` (mã ảnh → bộ dấu của ``fingerprints``) với khoảng cách ≤ ``max_distance``.
+
+    Quét tuyến tính (T022): đủ nhanh cho vài nghìn ảnh của một đợt thiên tai. Cùng khoảng cách thì lấy mã nhỏ hơn
+    để kết quả tất định.
+    """
+    best: tuple[str, int] | None = None
+    for key in sorted(known):
+        d = match_distance(probe, known[key])
+        if d <= max_distance and (best is None or d < best[1]):
+            best = (key, d)
+    return best
+
+
+def to_signed(value: int) -> int:
+    """Đổi dấu vân tay không dấu sang ``bigint`` của Postgres (bù hai), như ghi chú ở ``infra/db/schema.sql``."""
+    return value - (1 << 64) if value >= (1 << 63) else value
+
+
+def from_signed(value: int) -> int:
+    return value + (1 << 64) if value < 0 else value

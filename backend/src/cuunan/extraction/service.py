@@ -146,15 +146,18 @@ class ExtractionService:
         self._cache = cache if cache is not None else JsonCache(None)
         self._policy = policy or PolicyEngine()
 
-    def extract(self, msg: RawMessage) -> ExtractionOutcome:
-        """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này)."""
+    def extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
+        """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này).
+
+        ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
         rules = analyse(msg.text)
-        fields, source, model, err, escalated = self._llm_fields(msg)
+        no_llm = (None, ResultSource.RULES, RULES_VERSION, None, False)
+        fields, source, model, err, escalated = no_llm if rules_only else self._llm_fields(msg)
         disagreements: tuple[str, ...] = ()
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
-            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            loc = locate(msg.text, self._resolver, hint=fields.address_text, reported=msg.reported_location)
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
                 "vulnerable": fields.vulnerable,
@@ -169,7 +172,7 @@ class ExtractionService:
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
-            loc = locate(msg.text, self._resolver)
+            loc = locate(msg.text, self._resolver, reported=msg.reported_location)
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
                 "reporter_is_victim": rules.reporter_is_victim,
@@ -217,7 +220,7 @@ class ExtractionService:
         return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver)
+        loc = locate(msg.text, self._resolver, reported=msg.reported_location)
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,
@@ -250,8 +253,9 @@ class ExtractionService:
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
-        if client.provider != "ollama" or client.cloud:
+        # Cục bộ hay không theo chính client (F07 T029: theo địa chỉ máy chủ, không theo tên nhà cung cấp): Ollama trên
+        # máy này là cục bộ; mô hình :cloud, máy chủ khác, và mọi nhà cung cấp đám mây (luôn ``cloud=True``) thì không.
+        if client.cloud:
             if self._s.mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
                 return None, ResultSource.RULES, RULES_VERSION, offline, False

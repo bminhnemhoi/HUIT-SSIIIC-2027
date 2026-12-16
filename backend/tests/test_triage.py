@@ -1,7 +1,9 @@
 from datetime import timedelta
 
 import pytest
+from pydantic import ValidationError
 
+from cuunan.config import Settings
 from cuunan.domain.enums import (
     CallbackResult,
     Channel,
@@ -20,9 +22,11 @@ from cuunan.domain.models import (
     ExtractedRequest,
     Incident,
     Location,
+    TriageDecision,
 )
 from cuunan.fusion import callback_evidence
-from cuunan.triage import triage
+from cuunan.service import CommandCenter
+from cuunan.triage import sort_key, triage
 from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE, LIFE_RULES, WEIGHTS
 from tests.conftest import T0
 
@@ -392,3 +396,141 @@ def test_newborn_roof_night_is_p1_with_six_criteria(center):
     assert any(h.startswith("R_TINH_MANG_") for h in inc.triage.rule_hits)
     assert set(inc.triage.criteria) == {"L", "V", "W", "R", "N", "I"}
     assert all(0.0 <= v <= 1.0 for v in inc.triage.criteria.values())
+
+
+# F11 T005 (công bằng có dấu, không dấu): cùng một tin viết có dấu hay không dấu phải cho cùng U, cùng mức, cùng
+# luật trúng. Mỗi tin chạy trên một bộ điều phối riêng, cùng đồng hồ kịch bản, để hai tin không gộp vào nhau.
+# Hai bản của một cặp chỉ khác dấu; từ viết tắt ("ko", "dc", "vs", "r") giữ nguyên ở cả hai bản.
+DIACRITIC_PAIRS = [
+    (  # ca 01 của eval/cases/tiep-nhan.yaml
+        "Cứu với!!! Nước lên tới mái rồi, cả nhà 4 người đang trên nóc nhà ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa."
+        " Có cháu bé 3 tháng tuổi.",
+        "Cuu voi!!! Nuoc len toi mai roi, ca nha 4 nguoi dang tren noc nha o thon Phu Thu, xa Hoa Dong, huyen Tay Hoa."
+        " Co chau be 3 thang tuoi.",
+    ),
+    (  # ca 02
+        "cứu nhà tôi ở thôn 3 xã hòa đồng tây hòa, nước đang lên nhanh, bà tôi 80 tuổi liệt giường ko đi đc",
+        "cuu nha toi o thon 3 xa hoa dong tay hoa, nuoc dang len nhanh, ba toi 80 tuoi liet giuong ko di dc",
+    ),
+    (  # ca 03
+        "mn ơi giúp e vs, nhà e ở hòa thịnh nc ngập tới ngực r, e bé 2 tháng tuổi đang khóc",
+        "mn oi giup e vs, nha e o hoa thinh nc ngap toi nguc r, e be 2 thang tuoi dang khoc",
+    ),
+    (  # nước đang lên, có trẻ em
+        "Nước đang lên nhanh, nhà có 2 cháu nhỏ 4 tuổi và 6 tuổi, ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa",
+        "Nuoc dang len nhanh, nha co 2 chau nho 4 tuoi va 6 tuoi, o thon My Xuan xa Hoa Thinh huyen Tay Hoa",
+    ),
+]
+
+
+@pytest.mark.parametrize(("accented", "plain"), DIACRITIC_PAIRS, ids=["ca01", "ca02", "ca03", "tre-em"])
+def test_diacritics_do_not_change_urgency_or_category(settings, tmp_path, accented, plain):
+    from cuunan.service.center import CommandCenter
+    from tests.conftest import Clock
+
+    def decided(text: str, name: str):
+        s = settings.model_copy(update={"state_dir": tmp_path / name})
+        c = CommandCenter(s, use_configured_client=False, clock=Clock())
+        r = c.ingest(text, Channel.ZALO, phone="0900000405")
+        d = c.incident(r.incident_id).triage
+        assert d is not None
+        return d
+
+    a, p = decided(accented, "co-dau"), decided(plain, "khong-dau")
+    assert (a.urgency, a.category, sorted(a.rule_hits)) == (p.urgency, p.category, sorted(p.rule_hits))
+
+
+# --- F11 T011, T012 (AC-F11-03, AC-F11-08): nhánh θ1 và biên θ2. Ngưỡng truyền vào triage() từ cấu hình.
+HIGH_U_ID = "R_U_VUOT_NGUONG"
+THETA2_MSG = "nuoc len 4 tac, nha 3 nguoi o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
+
+
+def _run_theta(inc: Incident, *, theta1: float = 65.0, theta2: float = 40.0) -> TriageDecision:
+    return triage(inc, T0, abstain_below_confidence=0.5, theta1=theta1, theta2=theta2)
+
+
+def _rising(*vulnerable: Vulnerable, people: int) -> Incident:
+    return _inc([Hazard.NUOC_DANG], vulnerable, WaterTrend.DANG_LEN, people=people, conf=0.8, cred=0.6)
+
+
+def test_high_urgency_without_life_rule_abstains():
+    """Nước đang lên, 12 người, có trẻ em, C 0,6, độ tin cậy trích xuất 0,8: U 65,5 mà không luật tính mạng nào khớp."""
+    d = _run_theta(_rising(Vulnerable.TRE_EM, people=12))
+    assert d.urgency == pytest.approx(65.5)
+    assert not any(h.startswith("R_TINH_MANG_") for h in d.rule_hits)
+    assert d.category == Priority.CHO_NGUOI_DUYET
+    assert d.abstained
+    assert HIGH_U_ID in d.rule_hits
+    assert "xem xét P1" in d.rationale_vi
+    assert d.model_version == "mcda-v3"
+    # U đúng bằng θ1 vẫn tính là "U ≥ θ1"
+    assert _run_theta(_rising(Vulnerable.TRE_EM, people=12), theta1=65.5).category == Priority.CHO_NGUOI_DUYET
+    # nước đang lên không có nhóm dễ tổn thương: U khoảng 51,5, vẫn P2
+    plain = _run_theta(_rising(people=12))
+    assert plain.urgency < 65
+    assert (plain.category, plain.abstained) == (Priority.P2, False)
+
+
+def test_theta1_never_touches_p1_or_safe_only_cases():
+    """Nhánh θ1 đứng sau sàn P1 và sau nhánh "chỉ có tin đã an toàn"."""
+    life = _run_theta(
+        _inc([Hazard.MAC_KET], [Vulnerable.NAM_LIET], WaterTrend.DANG_LEN, people=12, conf=0.8, cred=0.6)
+    )
+    assert life.category == Priority.P1
+    assert HIGH_U_ID not in life.rule_hits
+    safe = _run_theta(
+        _inc([Hazard.NUOC_DANG], [Vulnerable.TRE_EM], WaterTrend.DANG_LEN, people=12, conf=0.8, safe=True)
+    )
+    assert safe.category == Priority.P3
+    assert HIGH_U_ID not in safe.rule_hits
+
+
+def test_theta2_boundary_and_thresholds_logged(center, settings, clock):
+    inc = _rising(people=3)
+    u = _run_theta(inc).urgency
+    assert u == pytest.approx(48.5)
+    assert _run_theta(inc, theta2=u).category == Priority.P2  # U đúng bằng θ2: P2
+    assert _run_theta(inc, theta2=u + 0.1).category == Priority.P3
+
+    # Qua bộ điều phối: tin không dấu, tên huyện cũ, không luật tính mạng, U dưới θ1
+    r = center.ingest(THETA2_MSG, Channel.ZALO, phone="0900000621")
+    got = center.incident(r.incident_id).triage
+    assert got is not None
+    assert got.urgency == pytest.approx(48.5)
+    assert got.category == Priority.P2
+    [last] = [e for e in center.ledger if e.action == "TRIAGE" and e.incident_id == r.incident_id][-1:]
+    assert (last.payload["theta1"], last.payload["theta2"]) == (
+        settings.triage_theta1,
+        settings.triage_theta2,
+    )
+    assert (last.payload["theta1"], last.payload["theta2"]) == (65.0, 40.0)
+    assert last.model_version == "mcda-v3"
+
+    # Cùng tin, θ2 đặt bằng 50: P3, và bản ghi ghi đúng θ2 đang chạy
+    strict = CommandCenter(
+        settings.model_copy(update={"triage_theta2": 50.0}), use_configured_client=False, clock=clock
+    )
+    r = strict.ingest(THETA2_MSG, Channel.ZALO, phone="0900000622")
+    assert strict.incident(r.incident_id).triage.category == Priority.P3  # type: ignore[union-attr]
+    [last] = [e for e in strict.ledger if e.action == "TRIAGE" and e.incident_id == r.incident_id][-1:]
+    assert last.payload["theta2"] == 50.0
+
+
+@pytest.mark.parametrize(("theta1", "theta2"), [(40.0, 40.0), (30.0, 50.0), (101.0, 40.0), (65.0, -1.0)])
+def test_theta_settings_must_satisfy_0_le_theta2_lt_theta1_le_100(theta1, theta2):
+    with pytest.raises(ValidationError, match="CUUNAN_TRIAGE_THETA"):
+        Settings(_env_file=None, triage_theta1=theta1, triage_theta2=theta2)  # type: ignore[call-arg]
+
+
+# --- F10 T008 (AC-F10-07): C không quyết mức của ca có luật tính mạng; khóa hành vi trên sáu giá trị của spec.
+@pytest.mark.parametrize("cred", [0.0, 0.05, 0.24, 0.25, 0.5, 0.95])
+def test_life_case_stays_p1_for_any_credibility(cred):
+    life = _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], [], WaterTrend.DANG_LEN, conf=0.7, cred=cred)
+    life.triage = _run(life)
+    assert life.triage.category == Priority.P1
+    assert not life.triage.abstained  # không từ chối tự quyết vì C thấp
+    # Một sự vụ P2 có C = 0,95 vẫn đứng sau ca tính mạng, dù ca này có C thấp.
+    other = _inc([Hazard.NUOC_DANG], [], WaterTrend.KHONG_RO, conf=0.9, cred=0.95)
+    other.triage = _run(other)
+    assert other.triage.category != Priority.P1
+    assert sort_key(life) < sort_key(other)

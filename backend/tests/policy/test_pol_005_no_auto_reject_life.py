@@ -13,6 +13,7 @@ def _a(kind, hits=(), reason=REASON):
         actor_kind=kind,
         actor_id="u",
         actor_role=Role.TRUC_XA if kind == ActorKind.HUMAN else None,
+        incident_id="inc-1",
         payload={"to": "REJECTED", "rule_hits": list(hits), "reason": reason},
     )
 
@@ -38,6 +39,7 @@ def _human(role, hits=(), reason=REASON):
         actor_kind=ActorKind.HUMAN,
         actor_id="u",
         actor_role=role,
+        incident_id="inc-1",
         payload={"to": "REJECTED", "rule_hits": list(hits), "reason": reason},
     )
 
@@ -67,6 +69,7 @@ def test_only_operator_or_commander_may_reject():
             actor_kind=kind,
             actor_id="m",
             actor_role=Role.CHI_HUY,
+            incident_id="inc-1",
             payload={"to": "REJECTED", "rule_hits": []},
         )
         assert evaluate(model_claims_role).verdict == Verdict.CHAN
