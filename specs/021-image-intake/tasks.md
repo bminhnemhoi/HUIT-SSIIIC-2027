@@ -177,7 +177,7 @@ chặn bàn trực.
 
 ## Phase 8: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T041 [GĐ1] [Vai B] [~2h] Thêm cột phash, captured_at, geo_ref, position vào bảng media; thêm bảng image_observation, image_flag theo data-model.md mục 9; phối hợp chủ F01 — infra/db/schema.sql — DoD: backend/tests/test_schema_sql.py xanh; không đổi kiểu evidence_type
+- [ ] T041 [GĐ1] [Vai B] [~2h] Thêm cột phash, captured_at, geo_ref, position vào bảng media; thêm bảng image_observation, image_flag theo data-model.md mục 9; phối hợp chủ F01 — infra/db/schema.sql — DoD: backend/tests/test_schema_sql.py xanh; không đổi kiểu evidence_type Cập nhật 16/12 (Minh): làm ở PR #130 (df71c3e); giá trị viết bằng CHECK trên text, chưa thành ENUM vì chờ T008; chờ chủ F01 rà.
 - [ ] T042 [GĐ1] [Vai A] [~1h] Khai báo AI cho mã F21, mô hình đọc ảnh và công cụ tạo ảnh tổng hợp; ghi mô hình đọc ảnh vào thẻ mô hình của gói minh bạch (F28) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1 của F21; python tools/check_licenses.py sạch
 - [ ] T043 [GĐ1] [Vai E] [~1.5h] Chạy quickstart.md bước 1, 2, 3, 5 trên máy đủ bộ nhớ ở OFFLINE; đo SC-001 trên bộ ảnh phát triển; sửa cột Hiện trạng của spec theo kết quả thật — specs/021-image-intake/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/021-image-intake báo 0 lỗi
 
