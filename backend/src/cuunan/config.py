@@ -60,6 +60,17 @@ class Settings(BaseSettings):
     )  # mỗi ảnh sau giải mã base64; lớn hơn thì giữ, gắn cờ, không mô tả
     max_images: int = 10  # mỗi tin nhận tối đa
     described_images: int = 3  # chỉ mô tả bấy nhiêu ảnh đầu của một tin
+    # Mô tả ảnh bằng mô hình CỤC BỘ (F21 contracts/vision-output.md). Mặc định tắt: ảnh vẫn được nhận, lưu và gắn cờ
+    # "chưa mô tả được"; bật bằng CUUNAN_VISION_PROVIDER=ollama khi máy demo đã kéo mô hình đọc ảnh về.
+    vision_provider: Literal["none", "ollama"] = "none"
+    vision_url: str | None = None  # trống: dùng ollama_url. Chỉ nhận máy này hoặc tên khai ở local_hosts
+    # Tên máy khai thêm là "máy này" cho bộ đọc ảnh, ví dụ máy GPU trong phòng chỉ huy (CUUNAN_LOCAL_HOSTS=gpu-box,…)
+    local_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    vision_model: str = "gemma4:e4b"
+    vision_timeout_s: float = Field(default=60.0, gt=0)  # [Mục tiêu]
+    vision_max_retries: int = Field(default=2, ge=0, le=2)  # AC-F21-06: tối đa 1 lần gọi và 2 lần thử lại
+    # Bộ đệm mô tả ảnh: chỉ khóa băm và trường quan sát, không chứa ảnh (dữ liệu tổng hợp, không PII)
+    vision_cache: Path = REPO_ROOT / "data" / "cache" / "vision_cache.json"
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None
@@ -199,6 +210,30 @@ class Settings(BaseSettings):
                 f"CUUNAN_ROUTER_URL: '{host}' không phải máy cục bộ hay mạng nội bộ; định tuyến không gọi ra Internet"
             )
         return value.rstrip("/")
+
+    @field_validator("local_hosts", mode="before")
+    @classmethod
+    def _parse_hosts(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [h.strip().lower() for h in value.split(",") if h.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _vision_is_local(self) -> Settings:
+        """Ảnh chứa dữ liệu cá nhân không che được: bộ đọc ảnh chỉ gọi máy này (contracts/vision-output.md)."""
+        if self.vision_url is None:
+            return self
+        host = (urlsplit(self.vision_url).hostname or "").lower()
+        allowed = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama", *self.local_hosts}
+        if host not in allowed:
+            raise ValueError(
+                f"CUUNAN_VISION_URL: '{host}' không phải máy cục bộ; ảnh chỉ được mô tả bằng mô hình trên máy này "
+                "(khai thêm tên máy ở CUUNAN_LOCAL_HOSTS)"
+            )
+        return self
+
+    def vision_endpoint(self) -> str:
+        return (self.vision_url or self.ollama_url).rstrip("/")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
