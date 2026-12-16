@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from cuunan import RULESET_VERSION
-from cuunan.config import LlmProvider, get_settings
+from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
 from cuunan.replay.runner import ReplayRunner
@@ -93,7 +93,11 @@ def main(argv: list[str] | None = None) -> int:
     # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     scenario = load_scenario(s.data_dir, args.scenario)
     settings = settings_for(s, scenario).model_copy(
-        update={"llm_provider": LlmProvider(args.provider), "cloud_llm_synthetic_only": True}
+        update={
+            "llm_provider": LlmProvider(args.provider),
+            "cloud_llm_synthetic_only": True,
+            **(EPHEMERAL_STATE if s.store_backend == "sqlite" else {}),
+        }
     )
     center = CommandCenter(settings)
     runner = ReplayRunner(center)

@@ -125,7 +125,6 @@ from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
 from cuunan.nlp.normalize import (
     NORMALISER_VERSION,
-    PiiVault,
     looks_like_phone,
     redact_phones,
     strip_invisible,
@@ -151,11 +150,14 @@ from cuunan.reports.template import default_template, load_template
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
 from cuunan.service.console_detail import enrich_detail
+from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
-from cuunan.service.images import IMAGE_ONLY_TEXT, ImageUpload
+from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.views import incident_view, plan_view
-from cuunan.store import MemoryStore, new_boot_id
+from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
+from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open_checkpointer
+from cuunan.store.media import VN_TZ
 from cuunan.triage import sort_key, triage
 from cuunan.triage.commune_risk import count_open, score_for
 
@@ -225,9 +227,21 @@ class IngestResult:
     image_ids: tuple[str, ...] = ()
 
 
-# Việc chạy khi người chỉ huy duyệt một mục của hàng chờ HOI_NGUOI: nhận người duyệt và action_id, trả mô tả kết quả
-# (ghi vào mục và nhật ký) và tài liệu đã phát hành nếu có, dạng (media type, nội dung).
-PendingRun = Callable[[Actor, str], tuple[dict[str, Any], tuple[str, str] | None]]
+# Phương án có điểm lưu không đọc được (F03 FR-011): không bước nào được chạy tiếp từ một trạng thái phải đoán.
+PLAN_BROKEN_VI = (
+    "Không đọc lại được điểm lưu của phương án này sau khi khởi động lại, nên không duyệt được. "
+    "Không duyệt lệnh nào để trả sự vụ về hàng chờ, rồi đề xuất phương án mới."
+)
+
+
+class PlanDecidedError(ValueError):
+    """Phương án đã có quyết định (F03 AC-F03-11): người quyết sau nhận 409, không có tác dụng phụ thứ hai."""
+
+    code = "PLAN:DA_CO_QUYET_DINH"
+
+    def __init__(self, at: datetime | None) -> None:
+        when = f" lúc {at.astimezone(VN_TZ):%H:%M}" if at is not None else ""
+        super().__init__(f"Phương án này đã có quyết định{when}: kế hoạch không còn chờ duyệt.")
 
 
 class NotFoundError(KeyError):
@@ -326,6 +340,11 @@ def plan_inputs_hash(plan: DispatchPlan) -> str:
     return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
 
 
+def _latest_contact(inc: Incident) -> str | None:
+    """Khóa liên lạc mới nhất của sự vụ (``pii://contact/…``), không phải số thô."""
+    return next((r.contact_ref for r in reversed(inc.requests) if r.contact_ref), None)
+
+
 def _actor_ref(actor: Actor | None) -> str | None:
     return None if actor is None else f"{actor.kind}:{actor.actor_id}:{actor.role}"
 
@@ -416,13 +435,22 @@ class CommandCenter:
         )
         self.vision_cache = VisionCache(s.vision_cache)
         self._image_mode: Literal["sync", "thread"] = image_mode
-        self.store = MemoryStore()
+        self._closing = threading.Event()  # ứng dụng đang tắt: việc nền dừng ở điểm kế tiếp
+        # F03 T016, T017: kho và điểm lưu theo cấu hình; bản bền được nạp lại ở ``_start_session`` và ``recover``
+        self.store = open_store(s)
+        self.checkpointer = open_checkpointer(
+            s.checkpoint_backend, s.state_dir / CHECKPOINT_FILE, sync=s.ledger_sync
+        )
+        self.durable = SessionKeeper(self)
+        self.durable.admit()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
         self.automation = AutomationControl(self)  # nút dừng tự động hóa (F13 US6)
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
-        self._start_session()
+        with self.store.lock:  # kho bền: cả lần dựng lại là một giao dịch
+            self._start_session()
+            self.durable.recover()
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -435,8 +463,9 @@ class CommandCenter:
 
         self._recent_team_actions: OrderedDict[TeamActionKey, tuple[float, dict[str, Any]]] = OrderedDict()
         s = self.settings
-        self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
-        from cuunan.service.images import ImageService
+        if (old_vault := getattr(self, "vault", None)) is not None:
+            old_vault.close()
+        self.vault = open_vault(s, wipe=not self.store.restored)  # phiên mới không giữ dữ liệu cá nhân cũ
         from cuunan.store.media import MediaStore
 
         old_images = getattr(self, "images", None)
@@ -493,14 +522,17 @@ class CommandCenter:
         self._propose_flood: dict[str, FloodRouting | None] = {}
         self.router: Router | None = self._configured_router()
         self._router_last: FloodRouting | None = None
-        # Hàng chờ HOI_NGUOI (F18 T043): việc sẽ chạy khi người chỉ huy duyệt, và tài liệu đã phát hành theo mục.
-        self._pending_run: dict[str, PendingRun] = {}
-        self._pending_docs: dict[str, tuple[str, str]] = {}
+        self._pending_docs: dict[
+            str, tuple[str, str]
+        ] = {}  # F18 T043: tài liệu đã phát hành theo mục đã duyệt
+        # F03 FR-011: phương án có điểm lưu không đọc được; chỉ được từ chối (trả sự vụ về hàng chờ), không được duyệt
+        self._broken_plans: set[str] = set()
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
-        self.intake_graph = build_intake_graph(self)
-        self.review_graph = build_review_graph(self)
-        self.dispatch_graph = build_dispatch_graph(self)
+        self.durable.attach()
+        self.intake_graph = build_intake_graph(self, self.checkpointer)
+        self.review_graph = build_review_graph(self, self.checkpointer)
+        self.dispatch_graph = build_dispatch_graph(self, self.checkpointer)
 
     # ------------------------------------------------------------------ tiện ích
     def now(self) -> datetime:
@@ -543,7 +575,9 @@ class CommandCenter:
         for t in items:
             t = {aliases.get(k, k): v for k, v in t.items()}
             team = Team.model_validate({k: t[k] for k in Team.model_fields if k in t})
-            self.store.teams[team.team_id] = team
+            self.store.teams.setdefault(
+                team.team_id, team
+            )  # kho bền: đội đã có giữ tình trạng của phiên trước
 
     def incident(self, incident_id: str) -> Incident:
         try:
@@ -803,6 +837,19 @@ class CommandCenter:
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             turn = next(self._intake_tickets)
             pending.add(turn)
+        return self._run_intake(msg, idem, turn, pending, boot, graph, image_service)
+
+    def _run_intake(
+        self,
+        msg: RawMessage,
+        idem: tuple[str, str] | None,
+        turn: int,
+        pending: set[int],
+        boot: str,
+        graph: Any,
+        image_service: ImageService,
+    ) -> IngestResult:
+        """Chặng 2 và 3 của ``ingest`` cho một tin đã nằm trong kho (tin vừa nhận, hoặc tin dở dang của lần chạy trước)."""
         thread = f"msg:{msg.msg_id}"
         try:
             # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
@@ -821,7 +868,7 @@ class CommandCenter:
                     state=inc.state.value,
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
-                    image_ids=tuple(a.image_id for a in stored),
+                    image_ids=tuple(msg.attachments),
                 )
                 if idem is not None:
                     self.store.ingest_results[msg.msg_id] = result
@@ -839,9 +886,47 @@ class CommandCenter:
                 self._extracted.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
         # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
-        if stored and image_service is self.images:
+        if msg.attachments and image_service is self.images:
             image_service.submit(result.msg_id, result.incident_id)
         return result
+
+    def resume_interrupted(self) -> int:
+        """Làm nốt việc mà lần chạy trước bỏ dở, theo thứ tự nhận tin (F03 FR-009); trả số tin đã xử lý.
+
+        Tin đã lưu mà chưa có sự vụ (tiến trình tắt lúc mô hình đang đọc) chạy lại từ bước trích xuất: bước đó không có
+        tác dụng phụ. Tin nào vẫn lỗi thì vào hàng "Cần người xem", không bị bỏ im lặng. Ảnh chưa mô tả được xếp lại.
+        Gọi ngoài khóa kho, từ luồng nền của ứng dụng: lời gọi mô hình có thể lâu.
+        """
+        with self.store.lock:
+            boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
+            image_service = self.images
+            waiting = [m for m in self.store.messages.values() if m.msg_id not in self.store.msg_to_incident]
+            jobs = [(msg, next(self._intake_tickets)) for msg in waiting]
+            pending.update(turn for _, turn in jobs)
+            keys = {first[0]: key for key, first in self.store.idempotency.items()}
+        done = 0
+        for i, (msg, turn) in enumerate(jobs):
+            if self._closing.is_set():
+                with self._intake_turn:  # tắt giữa chừng: các tin còn lại chờ lần khởi động sau
+                    pending.difference_update(t for _, t in jobs[i:])
+                    self._intake_turn.notify_all()
+                break
+            self.checkpointer.delete_thread(f"msg:{msg.msg_id}")
+            try:
+                self._run_intake(msg, keys.get(msg.msg_id), turn, pending, boot, graph, image_service)
+                with self.store.lock:
+                    self.needs_review.settle_lost(msg.msg_id)
+                done += 1
+            except IntakeSupersededError:
+                return done  # dữ liệu demo vừa được làm mới: các tin này không còn
+            except Exception:
+                log.exception("chạy lại tin dở dang %s lỗi", msg.msg_id)
+                with self.store.lock:
+                    if self.store.boot_id == boot:
+                        self.needs_review.flag_lost(msg.msg_id)
+        if not self._closing.is_set() and image_service is self.images:
+            image_service.resume()
+        return done
 
     def _await_first_result(self, idem: tuple[str, str]) -> IngestResult | None:
         """(Đang giữ khóa kho) Chờ lần nhận đầu của cặp (kênh, khóa) xử lý xong và trả kết quả của nó.
@@ -1316,13 +1401,19 @@ class CommandCenter:
         return {}
 
     # ------------------------------------------------------------------ tin cho người dân
-    def _send(self, template_id: str, inc: Incident, **slots: object) -> bool:
-        if not inc.ticket_code:
+    def _send(self, template_id: str, inc: Incident, *, once: str | None = None, **slots: object) -> bool:
+        """``once``: khóa chống lặp của tin (F03 T018); khóa đã có trong nhật ký thì tin đã gửi, không gửi nữa."""
+        if not inc.ticket_code or (once is not None and self.ledger.find(once) is not None):
             return False
-        contact = next((r.contact_ref for r in reversed(inc.requests) if r.contact_ref), None)
         channel = inc.requests[0].channel if inc.requests else Channel.WEB
         try:
-            msg = render(template_id, ticket=inc.ticket_code, channel=channel, contact_ref=contact, **slots)
+            msg = render(
+                template_id,
+                ticket=inc.ticket_code,
+                channel=channel,
+                contact_ref=_latest_contact(inc),
+                **slots,
+            )
         except TemplateError:
             log.exception("mẫu tin lỗi")
             return False
@@ -1340,28 +1431,23 @@ class CommandCenter:
             },
         )
         decision = self.policy.check(action)
-        incident_id, has_contact = inc.incident_id, contact is not None
         if decision.verdict == Verdict.HOI_NGUOI:
             # T044: tin cần người duyệt không bị bỏ; vào hàng chờ, gửi đúng một lần khi người chỉ huy duyệt.
-            def deliver(approver: Actor, action_id: str) -> tuple[dict[str, Any], None]:
-                extra = {"pending_action_id": action_id, "approved_by": approver.actor_id}
-                self._deliver(msg, incident_id, has_contact, decision, extra)
-                return {"template_id": template_id}, None
-
-            self._ask_human(action, decision, deliver)
+            self._ask_human(action, decision)
             return False
         if not decision.allowed:
             return False
-        self._deliver(msg, incident_id, has_contact, decision)
+        self._deliver(msg, inc.incident_id, decision, once=once)
         return True
 
     def _deliver(
         self,
         msg: CitizenMessage,
         incident_id: str,
-        has_contact: bool,
         decision: PolicyDecision,
         extra: dict[str, Any] | None = None,
+        *,
+        once: str | None = None,
     ) -> None:
         """Đưa tin vào hộp thư đi và ghi ``OUTBOX`` kèm dấu vết của cổng (AC-F18-15)."""
         self.store.outbox.append(msg)
@@ -1372,16 +1458,17 @@ class CommandCenter:
             incident_id=incident_id,
             payload={
                 "template_id": msg.template_id,
-                "has_contact": has_contact,
+                "has_contact": msg.contact_ref is not None,
                 **decision.trace,
                 **(extra or {}),
             },
             at=self.now(),
+            idempotency_key=once,
         )
         self.store.emit("outbox", self.now(), {"incident_id": incident_id, **msg.model_dump(mode="json")})
 
     # ------------------------------------------------------------------ hàng chờ hỏi người (F18 US5)
-    def _ask_human(self, action: ProposedAction, decision: PolicyDecision, run: PendingRun) -> str:
+    def _ask_human(self, action: ProposedAction, decision: PolicyDecision) -> str:
         """Đưa hành động ``HOI_NGUOI`` vào hàng "Chờ người có thẩm quyền"; trả ``action_id`` (F18 T043, T044).
 
         Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu thì trả lại mục đang chờ,
@@ -1409,7 +1496,6 @@ class CommandCenter:
             requested_at=now,
         )
         self.store.pending[action_id] = item
-        self._pending_run[action_id] = run
         rules = [v.model_dump(mode="json") for v in item.rules]
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
@@ -1452,10 +1538,9 @@ class CommandCenter:
                 raise ValueError(f"mục {action_id} không còn chờ quyết định ({item.status})")
             result: dict[str, Any] | None = None
             if approve:
-                result, document = self._pending_run[action_id](actor, action_id)
+                result, document = self._run_pending(item, actor)
                 if document is not None:
                     self._pending_docs[action_id] = document
-            self._pending_run.pop(action_id, None)
             now = self.now()
             status: Literal["DA_DUYET", "TU_CHOI"] = "DA_DUYET" if approve else "TU_CHOI"
             item = item.model_copy(
@@ -1486,6 +1571,33 @@ class CommandCenter:
             )
             self.store.emit("policy.decided", now, {"action_id": action_id, "status": status})
             return item
+
+    def _run_pending(
+        self, item: PendingPolicyAction, approver: Actor
+    ) -> tuple[dict[str, Any], tuple[str, str] | None]:
+        """Chạy hành động của một mục vừa được duyệt, dựng từ chính mục đó: mục nạp lại sau khi khởi động chạy y như vậy.
+
+        Trả mô tả kết quả (ghi vào mục và nhật ký) và tài liệu đã phát hành nếu có, dạng (media type, nội dung).
+        """
+        action, payload = item.action, item.action.payload
+        if action.action == "XUAT_BAO_CAO":
+            extra = {"requested_by": item.requested_by, "pending_action_id": item.action_id}
+            xml, meta = self._release_cap(approver, extra)
+            return meta, ("application/xml", xml)
+        if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
+            inc = self.incident(action.incident_id)
+            msg = CitizenMessage(
+                ticket_code=inc.ticket_code or "",
+                contact_ref=_latest_contact(inc),
+                channel=inc.requests[0].channel if inc.requests else Channel.WEB,
+                template_id=payload["template_id"],
+                body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
+            )
+            extra = {"pending_action_id": item.action_id, "approved_by": approver.actor_id}
+            asked = PolicyDecision(Verdict.HOI_NGUOI, tuple(item.rules))
+            self._deliver(msg, inc.incident_id, asked, extra)
+            return {"template_id": msg.template_id}, None
+        raise ValueError(f"chưa có cách chạy hành động {action.action} từ hàng chờ")
 
     def pending_result(self, action_id: str) -> tuple[str, str]:
         """Tài liệu do một mục đã duyệt phát hành, dạng (media type, nội dung); không có thì ``NotFoundError``."""
@@ -2698,6 +2810,8 @@ class CommandCenter:
             plan = self.store.plans.get(plan_id)
             if plan is None:
                 raise NotFoundError(plan_id)
+            if plan.status in {"DA_DUYET", "TU_CHOI"}:
+                raise PlanDecidedError(self._decided_at(plan_id))
             if plan.status != "DE_XUAT" or plan_id not in self._plan_threads:
                 raise ValueError("kế hoạch không còn chờ duyệt")
             # Kiểm quyền TRƯỚC khi tiếp tục đồ thị: sai quyền thì đồ thị vẫn đứng chờ ở interrupt().
@@ -2713,16 +2827,37 @@ class CommandCenter:
             # Sau luật POL-004 (người không phải chỉ huy vẫn bị chặn bằng POLICY:CHAN như trước): bảng quyền là nơi duy nhất
             # nói ai được duyệt, nên đổi dòng `plan.decide` thì hành vi đổi theo, không chỉ phụ thuộc vào luật cứng.
             self.check_role("plan.decide", actor)
+            if plan_id in self._broken_plans and decision.approve:
+                raise ValueError(PLAN_BROKEN_VI)
             self._check_swaps(plan, decision)
             resume = {
                 **decision.model_dump(),
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
-            self.dispatch_graph.invoke(
-                Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
-            )
+            try:
+                self.dispatch_graph.invoke(
+                    Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
+                )
+            except Exception:
+                # Nút áp dụng lỗi giữa chừng: phương án còn chờ thì mở lại luồng, để người chỉ huy trả được sự vụ về hàng
+                # chờ; nếu không, sự vụ P1 kẹt ở PROPOSED và không phương án nào nhận nó nữa.
+                if self.store.plans[plan_id].status == "DE_XUAT":
+                    self.durable.reopen_plan(plan_id)
+                raise
+            self._broken_plans.discard(plan_id)
             return plan_view(self.store.plans[plan_id])
+
+    def _decided_at(self, plan_id: str) -> datetime | None:
+        """Thời điểm phương án được quyết, theo nhật ký."""
+        return next(
+            (
+                e.at
+                for e in reversed(list(self.ledger))
+                if e.action in {"PLAN:DA_DUYET", "PLAN:TU_CHOI"} and e.payload.get("plan_id") == plan_id
+            ),
+            None,
+        )
 
     def apply_plan_decision(
         self, plan_id: str, payload: dict[str, Any], idempotency_key: str | None = None
@@ -2751,6 +2886,7 @@ class CommandCenter:
         road = None if routed_plan else self._road_table()
         estimated = 0  # số lệnh sau khi đổi có thời gian ước lượng (AC-F14-12: không ghi "theo đường" cho số ước lượng)
         applied: set[str] = set()  # mã luật đã cho phép các lệnh giao đội của kế hoạch (AC-F18-15)
+        thread = idempotency_key.partition(":apply:")[0] if idempotency_key is not None else None
         for proposed in plan.assignments:
             inc = self.incident(proposed.incident_id)
             a = proposed
@@ -2790,7 +2926,9 @@ class CommandCenter:
                     self.store.teams[a.team_id] = team.model_copy(
                         update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
                     )
-                self._send("DA_GIAO_DOI", inc)
+                self._send(
+                    "DA_GIAO_DOI", inc, once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}" if thread else None
+                )
                 approved.append(a.incident_id)
             else:  # không duyệt → quay lại hàng chờ, chờ phương án khác
                 self._walk(
@@ -3276,13 +3414,7 @@ class CommandCenter:
                 return self._export_report(latest.report_id, "cap", "cap_tren", actor)[1]
             if decision.verdict != Verdict.HOI_NGUOI:
                 raise PolicyViolationError(decision)  # CHAN: mô hình đề nghị gửi ra ngoài
-            by = f"{actor.kind}:{actor.actor_id}"
-
-            def release(approver: Actor, action_id: str) -> tuple[dict[str, Any], tuple[str, str]]:
-                xml, meta = self._release_cap(approver, {"requested_by": by, "pending_action_id": action_id})
-                return meta, ("application/xml", xml)
-
-            raise PolicyViolationError(decision, pending_action_id=self._ask_human(action, decision, release))
+            raise PolicyViolationError(decision, pending_action_id=self._ask_human(action, decision))
 
     def _release_cap(
         self, approver: Actor, extra: dict[str, Any] | None = None
@@ -3437,9 +3569,23 @@ class CommandCenter:
                 raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
             self._clock = self._base_clock
             self.store.reset(boot_id)
+            self.checkpointer = clear_checkpoints(self.checkpointer)
             self._start_session()
             self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
             return boot_id
+
+    def close(self) -> None:
+        """Tắt bàn trực: dừng việc nền, ghi nốt rồi nhả mọi tệp trạng thái (kho, kho PII, điểm lưu, nhật ký)."""
+        self.stop_background()
+        self.images.stop()
+        self.store.close()
+        self.vault.close()
+        close_checkpointer(self.checkpointer)
+        self.ledger.close()  # gộp WAL vào tệp kho nhật ký
+
+    def stop_background(self) -> None:
+        """Bảo ``resume_interrupted`` dừng trước tin kế tiếp."""
+        self._closing.set()
 
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:

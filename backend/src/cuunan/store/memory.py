@@ -1,5 +1,8 @@
-"""Kho dữ liệu trong bộ nhớ cho GĐ0 (demo, kiểm thử). Giao diện giữ ổn định để thay bằng
-Postgres + PostGIS + pgvector ở GĐ1 (ADR-0005; lược đồ ở ``infra/db/schema.sql``).
+"""Kho dữ liệu trong bộ nhớ: bản mặc định cho kiểm thử và phát lại, và là giao diện kho của ADR-0005.
+
+Bản bền một tệp (``store/sqlite.py``, F03 T017) kế thừa lớp này nên có đúng các bảng và hàm dưới đây; bộ kiểm thử hợp đồng
+``tests/store/test_store_contract.py`` chạy trên cả hai. Postgres + PostGIS + pgvector dành cho thí điểm
+(``infra/db/schema.sql``).
 """
 
 from __future__ import annotations
@@ -7,9 +10,10 @@ from __future__ import annotations
 import secrets
 import threading
 from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from cuunan.cards.builder import TaskCard
 from cuunan.domain.models import (
@@ -52,6 +56,7 @@ class StreamBatch:
 
 @dataclass
 class MemoryStore:
+    durable: ClassVar[bool] = False  # dữ liệu còn sau khi tiến trình tắt
     messages: dict[str, RawMessage] = field(default_factory=dict)
     msg_to_incident: dict[str, str] = field(default_factory=dict)
     incidents: dict[str, Incident] = field(default_factory=dict)
@@ -80,6 +85,35 @@ class MemoryStore:
     # Thứ tự khóa luôn là ``lock`` rồi mới tới ``_events_lock``.
     _events_lock: threading.Lock = field(default_factory=threading.Lock)
     lock: threading.RLock = field(default_factory=threading.RLock)
+    restored: bool = False  # kho bền vừa mở có dữ liệu của phiên trước
+    write_ok: bool = True  # lần ghi xuống đĩa gần nhất thành công (kho bộ nhớ: luôn đúng)
+
+    def attach(
+        self,
+        name: str,
+        kind: Any,
+        live: Callable[[], Mapping[Any, Any]],
+        restore: Callable[[dict[Any, Any]], object],
+        *,
+        mutable: bool = False,
+        pair: bool = False,
+    ) -> None:
+        """Đăng ký một phần trạng thái phiên nằm ngoài các bảng của kho, để kho bền lưu nó cùng giao dịch.
+
+        ``live`` trả ánh xạ đang dùng; ``restore`` nhận các dòng của phiên trước, chỉ được gọi khi có. ``kind`` là kiểu
+        của giá trị (Pydantic đọc được), ``mutable``: giá trị bị sửa tại chỗ, ``pair``: khóa là cặp chuỗi. Kho bộ nhớ
+        không giữ gì qua lần khởi động nên bỏ qua.
+        """
+
+    def peek(self, name: str) -> dict[str, Any]:
+        """Dòng đã lưu của một phần chưa đăng ký, dạng JSON thô. Kho bộ nhớ: không có."""
+        return {}
+
+    def commit(self) -> None:
+        """Ghi mọi thay đổi xuống đĩa. Kho bền tự gọi khi nhả khóa kho; kho bộ nhớ không làm gì."""
+
+    def close(self, *, commit: bool = True) -> None:
+        """Đóng kho. Dữ liệu trong bộ nhớ vẫn đọc được."""
 
     def emit(self, kind: str, at: datetime, data: dict[str, Any]) -> Event:
         with self._events_lock:

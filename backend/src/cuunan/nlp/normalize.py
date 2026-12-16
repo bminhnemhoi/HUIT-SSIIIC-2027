@@ -254,7 +254,7 @@ def phone_hash(phone: str) -> str:
 
 
 class PiiVault:
-    """Kho PII tách riêng (bất biến 6). Bản MVP giữ trong bộ nhớ; GĐ1 chuyển sang kho mã hóa.
+    """Kho PII tách riêng (bất biến 6). Bản này giữ trong bộ nhớ; bản bền ở tệp riêng là ``store/vault.py`` (F03 T017).
 
     Các bước AI chỉ nhận ``contact_ref`` dạng ``pii://contact/<băm>``; chỉ bàn trực và đội
     được giao mới tra ra số thật qua ``reveal()`` (có ghi nhật ký ở tầng API).
@@ -283,9 +283,15 @@ class PiiVault:
 
     def store(self, phone: str) -> str:
         ref = f"pii://contact/{phone_hash(phone)}"
-        with self._lock:
-            self._data[ref] = canonical_phone(phone)
+        self._put(ref, canonical_phone(phone))
         return ref
+
+    def _put(self, ref: str, value: str) -> None:
+        with self._lock:
+            self._data[ref] = value
+
+    def close(self) -> None:
+        """Nhả tệp của kho (bản bền). Bản bộ nhớ không có gì để nhả."""
 
     def reveal(self, ref: str) -> str | None:
         return self._data.get(ref)
@@ -296,8 +302,7 @@ class PiiVault:
         Bản ghi ảnh, nhật ký và mô hình chỉ thấy khóa; ``reveal_geo`` dành cho bàn trực khi cán bộ bấm xem.
         """
         ref = f"pii://geo/{self.location_hash(lat, lon)}"
-        with self._lock:
-            self._data[ref] = f"{lat:.6f},{lon:.6f}"
+        self._put(ref, f"{lat:.6f},{lon:.6f}")
         return ref
 
     def reveal_geo(self, ref: str) -> tuple[float, float] | None:
