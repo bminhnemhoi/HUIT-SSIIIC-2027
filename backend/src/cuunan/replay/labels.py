@@ -8,12 +8,13 @@ Bản ghi nhật ký            ``kind``       ``system_value``                 
 ``PRIORITY_OVERRIDE``      ``DOI_MUC``    mức cũ (``from``)                           mức người chọn
 ``STATE:REVIEW->REJECTED`` ``BAC_BO``     ``REVIEW`` (máy chờ người xem)              ``REJECTED``
 ``EDIT_FIELDS``            ``SUA_TRUONG`` giá trị cũ, ``field`` nêu trường            giá trị mới
-``SPLIT``                  ``TACH``       sự vụ gốc (``from_incident``)               các tin chuyển đi
-``MERGE``                  ``GOP``        sự vụ nguồn                                 sự vụ đích
+``SPLIT``                  ``TACH``       sự vụ gốc                                   tin được tách ra
+``MANUAL_MERGE``           ``GOP``        sự vụ bị gộp                                sự vụ giữ lại
 =========================  =============  ==========================================  ==================
 
 Một lần sửa nhiều trường ghi nhiều bản ghi ``EDIT_FIELDS`` (mỗi trường một bản ghi), nên ra nhiều dòng nhãn: đúng một
-dòng cho mỗi bản ghi. Nhãn mang phiên bản bộ quy tắc của bản ghi và phiên bản mô hình của lần máy đề xuất gần nhất
+dòng cho mỗi bản ghi. Gộp tay đóng sự vụ bị gộp qua ``REVIEW->REJECTED``; bước đó là một phần của lệnh gộp, không phải
+người trực bác bỏ tin, nên không ra nhãn ``BAC_BO``. Nhãn mang phiên bản bộ quy tắc của bản ghi và phiên bản mô hình của lần máy đề xuất gần nhất
 trên cùng sự vụ. Lý do đã che (số điện thoại, tọa độ, tên); mã người là mã, không họ tên. Mọi dòng ở trạng thái
 ``NHAN_VAN_HANH_CHUA_RA``: chưa ai rà, nên bộ đánh giá KHÔNG nạp tập này làm nhãn vàng của tập kiểm thử đóng băng
 (``reject_operating_labels``; ``load_scenario`` gọi nó). Tệp chỉ dùng nội bộ, không ra ngoài hệ thống (bất biến 6).
@@ -90,9 +91,9 @@ def _fields(e: DecisionLogEntry) -> tuple[Kind, str | None, Any, Any] | None:
         if e.action == "EDIT_FIELDS":
             return "SUA_TRUONG", str(p["field"]), p["from"], p["to"]
         if e.action == "SPLIT":
-            return "TACH", None, p["from_incident"], p["request_ids"]
-        if e.action == "MERGE":
-            return "GOP", None, p["source"], p["target"]
+            return "TACH", None, e.incident_id, p["report_id"]
+        if e.action == "MANUAL_MERGE":
+            return "GOP", None, p["absorbed_incident_id"], e.incident_id
     except KeyError:
         log.warning("bản ghi %s (seq %d) thiếu trường, bỏ qua khi xuất nhãn", e.action, e.seq)
     return None
@@ -100,6 +101,8 @@ def _fields(e: DecisionLogEntry) -> tuple[Kind, str | None, Any, Any] | None:
 
 def export_override_labels(entries: Iterable[DecisionLogEntry]) -> list[OverrideLabel]:
     """Nhãn vận hành từ các bản ghi của người, theo thứ tự nhật ký; bản ghi của hệ thống hay thiếu trường bị bỏ qua."""
+    entries = list(entries)
+    absorbed = {e.payload.get("absorbed_incident_id") for e in entries if e.action == "MANUAL_MERGE"}
     labels: list[OverrideLabel] = []
     model_of: dict[str | None, str] = {}  # mô hình của lần máy xử lý gần nhất trên từng sự vụ
     for e in entries:
@@ -108,6 +111,8 @@ def export_override_labels(entries: Iterable[DecisionLogEntry]) -> list[Override
         if e.actor_kind != ActorKind.HUMAN or (f := _fields(e)) is None:
             continue
         kind, field, system, human = f
+        if kind == "BAC_BO" and e.incident_id in absorbed:
+            continue
         reason = e.payload.get("reason")
         labels.append(
             OverrideLabel(
