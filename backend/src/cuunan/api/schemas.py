@@ -159,3 +159,20 @@ class ReplaySeekIn(BaseModel):
     """Tua tới một mốc giờ kịch bản (F04 AC-F04-21). Phải có múi giờ, để không nhầm giờ máy với giờ kịch bản."""
 
     to: AwareDatetime
+
+
+class CitizenReplyIn(BaseModel):
+    """F16 (data-model.md 2.1): người giữ mã phiếu trả lời trên trang tra cứu."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["an_toan", "con_nguy_hiem"]
+
+
+class CitizenReplyOut(BaseModel):
+    """F16 (data-model.md 2.2): đúng bốn trường; không lộ gì ngoài trạng thái công khai (AC-F16-03)."""
+
+    model_config = ConfigDict(extra="forbid")
+    ticket_code: str
+    status_vi: str
+    message_vi: str
+    closed: bool

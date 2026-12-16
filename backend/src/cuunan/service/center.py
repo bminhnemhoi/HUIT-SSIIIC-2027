@@ -23,7 +23,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
-from cuunan.comms.templates import TemplateError, render
+from cuunan.comms.templates import REPLY_ACK, TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.flood import FloodRouting, prefetch_routes
@@ -444,6 +444,9 @@ class CommandCenter:
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
+        # F16 x F01: người giữ mã phiếu báo "đã an toàn" (sự vụ → thời điểm báo). Không tự đóng sự vụ; danh sách gọi
+        # lại hiện cờ này để người trực gọi xác nhận rồi đóng (quyết định của Vai A ngày 16/12/2026).
+        self._citizen_safe_at: dict[str, datetime] = {}
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
@@ -1558,6 +1561,7 @@ class CommandCenter:
                 if path:
                     self._review_open.discard(incident_id)
                     self._walk(inc, path, actor, "gọi lại: người dân đã an toàn")
+                    self._citizen_safe_at.pop(incident_id, None)
                     self._send("XAC_NHAN_AN_TOAN", inc)
             elif result == CallbackResult.SAI_THONG_TIN and inc.state == S.TRIAGED:
                 self._walk(inc, [S.REVIEW], actor, "gọi lại: thông tin sai, cần duyệt")
@@ -1604,9 +1608,10 @@ class CommandCenter:
             now = self.now()
             rows = []
             for inc in self.store.incidents.values():
-                if (
-                    inc.state in (S.RESOLVED, S.REJECTED)
-                    or verification_status(inc) != VerificationStatus.CHUA_XAC_MINH
+                safe_at = self._citizen_safe_at.get(inc.incident_id)
+                status = verification_status(inc)
+                if inc.state in (S.RESOLVED, S.REJECTED) or (
+                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
@@ -1621,8 +1626,10 @@ class CommandCenter:
                             "priority": inc.triage.category.value if inc.triage else None,
                             "credibility": inc.credibility,
                             "waiting_minutes": waiting,
-                            "verification": VerificationStatus.CHUA_XAC_MINH.value,
+                            "verification": status.value,
                             "flags": [],
+                            # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
+                            "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
                         },
                     )
                 )
@@ -3306,23 +3313,85 @@ class CommandCenter:
             )
             return {"flag": flag_view(flag), "hint_vi": REVIEW_HINT_VI}
 
+    def _ticket_incident(self, code: str) -> tuple[str, Incident, str | None]:
+        """Mã phiếu → (mã đã chuẩn hóa, sự vụ đang giữ, mã phiếu sự vụ giữ lại nếu phiếu này đã bị gộp).
+
+        Cắt khoảng trắng TRƯỚC khi viết hoa (AC-F16-07): mã dán từ tin nhắn hay dính dấu cách. Mã phiếu cũ của sự vụ đã
+        gộp trỏ sang sự vụ giữ lại (F09 GĐ1).
+        """
+        norm = code.strip().upper()
+        iid = self.store.tickets.get(norm)
+        if iid is None:
+            raise NotFoundError(norm)
+        inc = self.incident(iid)
+        merged_into = None
+        while inc.merged_into is not None:
+            inc = self.incident(inc.merged_into)
+            merged_into = inc.ticket_code
+        return norm, inc, merged_into
+
     def ticket_status(self, code: str) -> dict[str, Any]:
-        normalized_code = code.strip().upper()
         with self.store.lock:
-            iid = self.store.tickets.get(normalized_code)
-            if iid is None:
-                raise NotFoundError(code)
-            inc = self.incident(iid)
-            merged_into = None
-            while inc.merged_into is not None:  # F09 GĐ1: mã phiếu cũ trỏ sang sự vụ giữ lại
-                inc = self.incident(inc.merged_into)
-                merged_into = inc.ticket_code
+            norm, inc, merged_into = self._ticket_incident(code)
             status = PUBLIC_STATUS_VI[inc.state]
             return {
-                "ticket_code": normalized_code,
+                "ticket_code": norm,
                 "status_vi": f"{status} (đã gộp vào {merged_into})" if merged_into else status,
                 "updated_at": inc.last_update_at.isoformat(),
                 "merged_into": merged_into,
+            }
+
+    def citizen_reply(self, code: str, kind: Literal["an_toan", "con_nguy_hiem"]) -> dict[str, Any]:
+        """Người giữ mã phiếu trả lời "Tôi đã an toàn" / "Tôi vẫn còn nguy hiểm" (F16 GĐ0, contracts/ticket-http.md mục 2).
+
+        Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
+        Chỉ sự vụ ``STALE`` mới đổi trạng thái: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà
+        (spec mục Clarifications). Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        """
+        with self.store.lock:
+            norm, inc, merged_into = self._ticket_incident(code)
+            actor = Actor(ActorKind.HUMAN, f"dan:{norm}", role=None)
+            now = self.now()
+            before = inc.state
+            if before == S.STALE and kind == "con_nguy_hiem":
+                # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
+                # STALE ngay ở nhịp tick kế tiếp. Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ
+                # thống chuyển theo lời báo; bản ghi CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
+                self._citizen_safe_at.pop(inc.incident_id, None)
+                inc.last_confirmed_at = now
+                self._walk(inc, [S.TRIAGED], SYSTEM, "người dân báo vẫn còn nguy hiểm")
+                ack = "DA_DUA_LAI_HANG_DOI"
+            elif before == S.RESOLVED:
+                ack = "DA_AN_TOAN_TRUOC" if kind == "an_toan" else "DANG_XU_LY"
+            elif kind == "an_toan":
+                # Không tự đóng, kể cả khi STALE: ai biết mã phiếu cũng bấm được, và sự vụ đã gộp còn tin của người
+                # khác. Người trực gọi lại xác nhận rồi đóng qua kết quả gọi lại "đã an toàn" (F10).
+                self._citizen_safe_at.setdefault(inc.incident_id, now)
+                ack = "SE_GOI_LAI"
+            else:
+                ack = "DANG_XU_LY"
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CITIZEN:REPLY",
+                incident_id=inc.incident_id,
+                payload={
+                    "kind": kind,
+                    "state": before.value,
+                    "ack": ack,
+                    "via_merged_ticket": merged_into is not None,
+                },
+                at=now,
+            )
+            if before == S.STALE and kind == "con_nguy_hiem":
+                self._retriage(inc)
+            elif inc.state != before:
+                self._emit(inc)
+            return {
+                "ticket_code": norm,
+                "status_vi": PUBLIC_STATUS_VI[inc.state],
+                "message_vi": REPLY_ACK[ack],
+                "closed": inc.state == S.RESOLVED and before != S.RESOLVED,
             }
 
 
