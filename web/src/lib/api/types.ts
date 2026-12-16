@@ -95,6 +95,31 @@ export interface IncidentLocation {
   precise?: boolean | null;
 }
 
+/** Mức của con người trong đánh giá độc lập (F13); `CHO_NGUOI_DUYET` không phải một mức. */
+export type BlindLevel = "P1" | "P2" | "P3";
+
+/**
+ * Độ chính xác nền (`eval/results/base_accuracy.json`). Khi chưa đo, backend không gửi con số nào (AC-F13-20).
+ * Xem `service/blind.py:load_base_accuracy`.
+ */
+export type BaseAccuracy =
+  | { measured: false; label_vi: string }
+  | { measured: true; accuracy: number; measured_on: string; n: number };
+
+/**
+ * Khối `blind` trong chi tiết sự vụ, chỉ có khi người xem đã đánh giá độc lập (F13 T).
+ * Xem `service/blind.py:BlindService.decorate`.
+ */
+export interface IncidentBlind {
+  independent: BlindLevel;
+  /** Đề xuất của máy, chỉ hiện sau khi người đã chọn mức của mình. */
+  system_proposal: BlindLevel | null;
+  final: BlindLevel | null;
+  /** `null` khi máy chưa có đề xuất để so. */
+  agree: boolean | null;
+  base_accuracy: BaseAccuracy;
+}
+
 /** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
 export interface IncidentView {
   incident_id: string;
@@ -120,6 +145,11 @@ export interface IncidentView {
   arrived_at?: string | null;
   first_reported_at: string;
   last_update_at: string;
+  /**
+   * F13 đánh giá độc lập: `true` khi chế độ đang bật và người xem chưa chọn mức, nên mức/điểm/lý do của máy bị che.
+   * Backend cũ không gửi.
+   */
+  blind_pending?: boolean;
 }
 
 export interface EvidenceItem {
@@ -130,6 +160,8 @@ export interface EvidenceItem {
   at: string;
   callback_result: CallbackResult | null;
   weight: number;
+  /** Bằng chứng minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào điểm tin cậy. */
+  illustrative?: boolean;
 }
 
 /** Một tin đã gộp vào sự vụ (bản trích xuất, không chứa SĐT). */
@@ -184,6 +216,8 @@ export interface IncidentDetail extends IncidentView {
   /** Phiên bản bộ luật và mô hình của quyết định (F12 T026). Backend cũ không gửi. */
   ruleset_version?: string | null;
   model_version?: string | null;
+  /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
+  blind?: IncidentBlind | null;
 }
 
 export interface Team {
@@ -247,9 +281,13 @@ export interface Health {
   llm_provider: string;
   llm_cache_entries: number;
   incidents: number;
+  /** Mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018). Backend cũ không gửi. */
+  messages?: number;
   teams: number;
   ledger_entries: number;
   ledger_valid: boolean;
+  /** Số thứ tự sự kiện cuối, như trong `stream.hello` (hợp đồng C1). Backend cũ không gửi. */
+  last_seq?: number;
   flood_layer: string;
   /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
   now?: string;

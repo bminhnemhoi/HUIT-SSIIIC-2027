@@ -32,6 +32,35 @@ describe("đọc dữ liệu stream.hello / stream.reset", () => {
 });
 
 describe("con trỏ luồng", () => {
+  test("cursor starts unpositioned and hello positions it at last_seq", () => {
+    const c = new StreamCursor();
+    assert.equal(c.positioned, false);
+    assert.equal(c.hello(hello("b1", 12)), "continue");
+    assert.equal(c.positioned, true);
+    assert.equal(c.lastSeq, 12);
+  });
+
+  test("resync after a new boot id makes the cursor unpositioned again", () => {
+    const c = new StreamCursor();
+    c.hello(hello("b1", 10));
+    c.track("300");
+    assert.equal(c.hello(hello("b2", 5)), "resync");
+    assert.equal(c.positioned, false);
+    // Lần nối lại mở không có since; `stream.hello` của phiên mới định vị lại con trỏ.
+    assert.equal(c.hello(hello("b2", 5)), "continue");
+    assert.equal(c.positioned, true);
+    assert.equal(c.lastSeq, 5);
+  });
+
+  test("a tracked event id positions the cursor", () => {
+    const c = new StreamCursor();
+    assert.equal(c.track("4"), 4);
+    assert.equal(c.positioned, true);
+    assert.equal(c.lastSeq, 4);
+    assert.equal(c.track("abc"), null);
+    assert.equal(c.lastSeq, 4);
+  });
+
   test("chỉ tiến lên theo id sự kiện; bỏ qua id rỗng hoặc không phải số", () => {
     const c = new StreamCursor();
     assert.equal(c.track("5"), 5);
@@ -71,9 +100,9 @@ describe("con trỏ luồng", () => {
     const c = new StreamCursor();
     c.hello(hello("b1", 10));
     c.track("300");
-    // Backend mới mới phát 5 sự kiện: since=300 sẽ không bao giờ nhận được gì nếu không nối lại từ 0.
+    // Backend mới mới phát 5 sự kiện: since=300 sẽ không bao giờ nhận được gì nếu không nối lại từ đầu.
     assert.equal(c.hello(hello("b2", 5)), "resync");
-    assert.equal(c.lastSeq, 0);
+    assert.equal(c.positioned, false);
     assert.equal(c.bootId, "b2");
     assert.equal(c.hello(hello("b2", 7)), "continue");
     assert.equal(c.isHistory(7), true);

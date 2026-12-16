@@ -12,4 +12,11 @@ export const qk = {
   sitrep: ["sitrep"] as const,
   replay: ["replay"] as const,
   flood: ["flood-zones"] as const,
+  communes: ["communes"] as const,
+  householdReview: ["households", "review"] as const,
+  householdCoverage: ["households", "coverage"] as const,
+  automation: ["automation"] as const,
+  blindMode: ["blind-mode"] as const,
+  disagreement: ["disagreement"] as const,
+  handover: (id: string) => ["handover", id] as const,
 };

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
+import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
 import type {
   CallbackIn,
@@ -53,19 +54,25 @@ export function useMeta() {
   });
 }
 
-/** Hàng đợi, đã sắp theo thứ tự của backend (P1 → chờ duyệt → P2 → P3, rồi U giảm dần). */
+/**
+ * Hàng đợi, đã sắp theo thứ tự của backend (P1 → chờ duyệt → P2 → P3, rồi U giảm dần). Gửi kèm danh tính vì backend
+ * che đề xuất của máy theo từng người ở chế độ đánh giá độc lập.
+ */
 export function useIncidents() {
+  const identity = useIdentity();
   return useQuery({
-    queryKey: qk.incidents,
-    queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal }),
+    queryKey: [...qk.incidents, ...viewerKey(identity)],
+    queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal, identity }),
     refetchInterval: 20000,
   });
 }
 
 export function useIncident(id: string | null) {
+  const identity = useIdentity();
   return useQuery({
-    queryKey: qk.incident(id ?? "none"),
-    queryFn: ({ signal }) => api<IncidentDetail>(`/api/incidents/${encodeURIComponent(id!)}`, { signal }),
+    queryKey: [...qk.incident(id ?? "none"), ...viewerKey(identity)],
+    queryFn: ({ signal }) =>
+      api<IncidentDetail>(`/api/incidents/${encodeURIComponent(id!)}`, { signal, identity }),
     enabled: Boolean(id),
   });
 }
@@ -100,10 +107,12 @@ export function useOutbox(limit = 100) {
   });
 }
 
+/** Nhật ký, đọc theo danh tính: backend ẩn dòng mang mức/lý do của máy với người chưa đánh giá độc lập. */
 export function useLedger(limit = 200) {
+  const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.ledger, limit],
-    queryFn: ({ signal }) => api<LedgerEntry[]>(`/api/ledger?limit=${limit}`, { signal }),
+    queryKey: [...qk.ledger, limit, ...viewerKey(identity)],
+    queryFn: ({ signal }) => api<LedgerEntry[]>(`/api/ledger?limit=${limit}`, { signal, identity }),
   });
 }
 

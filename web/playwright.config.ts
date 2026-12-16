@@ -16,6 +16,19 @@ const MOCK_PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 
 export default defineConfig({
   testDir: "./e2e",
+  // Các tệp ở nhánh MOCK dưới đây cần backend THẬT (tự bỏ qua khi không với tới backend, mà với máy chủ giả thì ca bỏ qua là
+  // lỗi). operator-console-mock.spec.ts và household-review.spec.ts thì ngược lại: chỉ có nghĩa khi máy chủ API là máy chủ giả.
+  testIgnore: MOCK
+    ? [
+        "**/offline-map.spec.ts",
+        "**/operator-console.spec.ts",
+        "**/human-review.spec.ts",
+        "**/blind-first.spec.ts",
+        "**/kill-switch.spec.ts",
+      ]
+    : ["**/operator-console-mock.spec.ts", "**/household-review.spec.ts"],
+  // Các ca ở chế độ giả dùng CHUNG trạng thái của một máy chủ giả; chạy song song sẽ giẫm lên nhau.
+  workers: MOCK ? 1 : undefined,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: 0,
@@ -51,8 +64,9 @@ export default defineConfig({
       : []),
     {
       command: process.env.CI ? "pnpm start" : "pnpm dev",
-      // Móc kiểm thử bản đồ (F12 T002) chỉ bật cho máy chủ dev do Playwright tự dựng; bản build của CI không có móc, và
-      // máy đang chạy sẵn (reuseExistingServer) thì phải tự đặt NEXT_PUBLIC_E2E=1.
+      // Móc kiểm thử bản đồ (F12 T002) chỉ bật cho máy chủ dev do Playwright tự dựng; reuseExistingServer dùng lại máy
+      // đang chạy thì máy đó phải tự đặt NEXT_PUBLIC_E2E=1. Với `pnpm start`, biến NEXT_PUBLIC_* đã được chốt lúc
+      // build, nên CI đặt NEXT_PUBLIC_E2E=1 ở bước `pnpm build` (ci.yml).
       env: { NEXT_PUBLIC_E2E: "1" },
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: !process.env.CI,
