@@ -67,6 +67,9 @@ CATALOGUE = frozenset(
         "DEDUP_FLAG",  # F09 T017: cờ "có thể trùng", một bản ghi mỗi cặp
         "SPLIT",  # F09 T023: người tách một tin khỏi sự vụ
         "MANUAL_MERGE",  # F09 T029 (GĐ1): người gộp tay hai sự vụ
+        "CARD:TAO",  # F15 GĐ1 (#87): thẻ nhiệm vụ tạo khi chỉ huy duyệt
+        "CARD:CAP_NHAT",  # F15 GĐ1: thẻ đổi nội dung, tăng phiên bản
+        "CARD:THU_HOI",  # F15 GĐ1: thẻ thu hồi khi đổi đội hay sự vụ xong
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")

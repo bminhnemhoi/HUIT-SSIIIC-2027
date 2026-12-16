@@ -50,7 +50,12 @@ def test_ticket_lookup_has_no_personal_data(client):
     r = client.get(f"/api/tickets/{posted['ticket_code']}")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"ticket_code", "status_vi", "updated_at"}
+    assert set(body) == {
+        "ticket_code",
+        "status_vi",
+        "updated_at",
+        "merged_into",
+    }  # merged_into: mã phiếu công khai (F09 GĐ1)
     text = r.text
     for secret in (PHONE, "Mỹ Xuân", "Hòa Thịnh", "85 tuổi"):
         assert secret in MSG_A, f"{secret!r} phải có trong tin gửi, nếu không kiểm tra này vô nghĩa"

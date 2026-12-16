@@ -48,8 +48,8 @@ def test_schema_applies_on_real_db(run_schema_sql):
 def test_audit_log_rejects_update_on_real_db(run_schema_sql, operation, statement):
     run_schema_sql(
         f"""
-        INSERT INTO audit_log (seq, at, actor_kind, actor_id, action, ruleset_version, prev_hash, hash)
-          VALUES (0, now(), 'system', 'fixture', 'fixture', 'test', repeat('0', 64), repeat('a', 64));
+        INSERT INTO audit_log (seq, at, actor_kind, actor_id, action, ruleset_version, prev_hash, hash, entry_json)
+          VALUES (0, now(), 'system', 'fixture', 'fixture', 'test', repeat('0', 64), repeat('a', 64), '{{}}');
         DO $$
         BEGIN
           {statement};

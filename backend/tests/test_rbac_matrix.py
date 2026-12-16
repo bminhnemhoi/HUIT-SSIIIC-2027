@@ -316,7 +316,15 @@ def test_every_cell(op: str, role: Role, expected: bool):
 
 
 def test_permission_rows_present_today_match_the_spec_roles():
-    """Dòng nào đã có trong mã thì tập vai phải bằng đúng dòng của spec (không thừa, không thiếu vai)."""
+    """Dòng nào đã có trong mã thì tập vai phải bằng đúng dòng của spec (không thừa, không thiếu vai).
+
+    Thao tác của tính năng khác (F09 tách gộp, F12 sổ hộ, F13 đánh giá độc lập, F14, F17, F23...) do spec của chính
+    tính năng đó quy định và ghi mã spec ở ``Permission.spec``; bảng của F26 chỉ phủ các thao tác của nó.
+    """
     for op, perm in PERMISSIONS.items():
-        assert op in SPEC_MATRIX, f"{op} có trong mã nhưng không có trong bảng quyền của spec"
+        if op not in SPEC_MATRIX:
+            missing = f"{op} có trong mã nhưng không có trong bảng quyền của spec"
+            assert perm.spec, missing
+            assert perm.spec != "F26", missing
+            continue
         assert set(perm.roles) == SPEC_MATRIX[op], op

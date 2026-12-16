@@ -49,7 +49,9 @@ def _replay(
 
     snapshots: list[ReplaySnapshot] = []
 
-    def capture(center: CommandCenter, scenario: Scenario) -> dict[str, int]:
+    def capture(
+        center: CommandCenter, scenario: Scenario, **_: object
+    ) -> dict[str, int]:  # arrivals= của F04
         if after_replay is not None:
             after_replay(center)
         outcomes = {}
