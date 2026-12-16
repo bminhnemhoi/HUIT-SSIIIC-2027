@@ -59,6 +59,15 @@ POLL_S = 0.05
 _BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:")
 
 
+@dataclass(frozen=True, slots=True)
+class Arrival:
+    """Ảnh chụp sự vụ chứa một tin, ngay sau khi tin đó được xử lý (F04 T025): bộ chấm dùng để chấm mức lúc tin đến."""
+
+    level: str | None  # mức của sự vụ (``Priority``), ``None`` khi chưa xếp
+    abstained: bool = False
+    credibility: float = 0.0
+
+
 class ReplayConflictError(RuntimeError):
     """Lệnh điều khiển diễn tập không làm được lúc này (API trả 409); thông điệp nói cần làm gì."""
 
@@ -91,6 +100,8 @@ class ReplayRunner:
         self._seek_target = self._base_time
         self._seek_from = 0
         self._seek_by: Actor | None = None
+        # Mức của sự vụ ngay sau từng tin, theo mã tin kịch bản (F04 T025). Làm mới ở mỗi lượt phát.
+        self.arrivals: dict[str, Arrival] = {}
 
     def _busy(self) -> bool:
         """Còn luồng phát lại: đang chạy, hoặc đã được bảo dừng nhưng còn xử lý nốt một tin."""
@@ -271,6 +282,7 @@ class ReplayRunner:
         with self._sched:
             self._paused, self._seek_offset = False, None
             self._anchor_offset, self._anchor_t = 0.0, self._mono()
+        self.arrivals = {}
         self.center.set_clock(self._clock)
         self.center.mark_replay(scenario.scenario_id, running=True)  # F17 R5: dữ liệu kịch bản là tổng hợp
         total = len(scenario.messages) if limit is None else min(limit, len(scenario.messages))
@@ -365,14 +377,30 @@ class ReplayRunner:
         if lag_s > LATE_S:
             self.status.late_count += 1
 
+    def _snapshot(self, result: object) -> Arrival:
+        """Đọc mức của sự vụ chứa tin vừa xử lý. Không bao giờ ném lỗi: ảnh chụp không được làm hỏng lượt phát."""
+        msg_id = getattr(result, "msg_id", None)  # cổng giả trong kiểm thử có thể trả None
+        store = self.center.store
+        with store.lock:
+            iid = store.msg_to_incident.get(msg_id) if msg_id else None
+            inc = store.incidents.get(iid or getattr(result, "incident_id", None) or "")
+            triage = inc.triage if inc else None
+            return Arrival(
+                triage.category.value if triage else None,
+                bool(triage and triage.abstained),
+                inc.credibility if inc else 0.0,
+            )
+
     def _send(self, scenario: Scenario, m) -> None:  # type: ignore[no-untyped-def]
         self._sim_now = scenario.at(m)
         self.status.scenario_time = self._sim_now.isoformat()
         try:
-            self.center.ingest(
+            res = self.center.ingest(
                 m.text, m.channel, self._sim_now, sender_kind=m.sender_kind, source_ref=m.msg_id
             )
             self.center.tick()
         except Exception as exc:  # một tin lỗi không được làm dừng cả buổi diễn tập
             self.status.errors.append(f"{m.msg_id}: {type(exc).__name__}: {exc}")
+        else:
+            self.arrivals[m.msg_id] = self._snapshot(res)
         self.status.sent += 1

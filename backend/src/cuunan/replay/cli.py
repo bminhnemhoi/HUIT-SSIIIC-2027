@@ -41,8 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     center = CommandCenter(settings)
     scenario = load_scenario(s.data_dir, args.scenario)
-    status = ReplayRunner(center).run_sync(scenario, args.limit)
-    report = evaluate(center, scenario)
+    runner = ReplayRunner(center)
+    status = runner.run_sync(scenario, args.limit)
+    report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
     report["llm_provider"] = center.llm_provider
     report["llm_cache_entries"] = len(center.cache)

@@ -209,3 +209,67 @@ def test_s1_no_credit_from_synthetic_flood_layer():
     triage_rows = [e for e in center.ledger if e.action == "TRIAGE"]
     assert triage_rows
     assert all(e.payload["credibility_parts"]["khop_hiem_hoa"] == 0.0 for e in triage_rows)
+
+
+# --- F04 T016 (AC-F04-12): bảng chỉ số tự ghi vai trò tập và trạng thái rà nhãn
+DEV_WARNING = "Số trên tập phát triển, nhãn chưa rà; không dùng làm kết quả"
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_report_states_dataset_role_and_label_review():
+    _, out = _s1_rules_replay()
+    report = out["report"]
+    assert report["scenario"] == S1
+    assert report["dataset_role"] == "phat_trien"
+    assert report["label_review_status"] == "CHUA_RA_SOAT"
+    assert report["warning"] == DEV_WARNING
+
+
+def test_report_without_declared_role_counts_as_development_set(settings):
+    _write_scenario(settings.data_dir)  # scenario.json chỉ có giờ gốc
+    center = CommandCenter(settings, use_configured_client=False)
+    scenario = load_scenario(settings.data_dir, "T1")
+    ReplayRunner(center).run_sync(scenario)
+    report = evaluate(center, scenario)
+    assert (report["scenario"], report["dataset_role"]) == ("T1", "phat_trien")
+    assert report["label_review_status"] == "CHUA_RA_SOAT"
+    assert report["warning"] == DEV_WARNING
+
+
+def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(settings):
+    _write_scenario(settings.data_dir)
+    meta = settings.data_dir / "scenarios" / "T1" / "scenario.json"
+    center = CommandCenter(settings, use_configured_client=False)
+    ReplayRunner(center).run_sync(load_scenario(settings.data_dir, "T1"))
+    cases = {
+        ("giu_rieng", "DA_RA_SOAT"): None,
+        ("giu_rieng", "CHUA_RA_SOAT"): "Nhãn chưa rà; không dùng làm kết quả",
+        ("phat_trien", "DA_RA_SOAT"): "Số trên tập phát triển; không dùng làm kết quả",
+        (
+            "la_lung",
+            "DA_RA_SOAT",
+        ): "Số trên tập phát triển; không dùng làm kết quả",  # vai lạ: coi là phát triển
+    }
+    for (role, review), warning in cases.items():
+        meta.write_text(
+            json.dumps(
+                {
+                    "base_time": "2025-11-19T18:00:00+07:00",
+                    "dataset_role": role,
+                    "label_review_status": review,
+                }
+            ),
+            encoding="utf-8",
+        )
+        report = evaluate(center, load_scenario(settings.data_dir, "T1"))
+        assert report["warning"] == warning, (role, review)
+        assert report["dataset_role"] in {"phat_trien", "hieu_chuan", "giu_rieng"}
+
+
+# --- F04 T017 (AC-F04-14): phát hết S1 bằng bộ quy tắc, hệ thống không tự đưa sự vụ nào rời P1
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_replay_has_no_system_p1_downgrade():
+    center, _ = _s1_rules_replay()
+    entries = list(center.ledger)
+    assert any(e.action == "TRIAGE" and e.payload.get("category") == "P1" for e in entries)
+    assert p1_drops_without_human(entries) == []

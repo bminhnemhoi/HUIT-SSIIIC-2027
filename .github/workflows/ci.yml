@@ -36,6 +36,19 @@ jobs:
           uv run ruff format --check . ../eval ../tools
       - name: Kiểu (pyright)
         run: uv run pyright src
+      # F04 T020 (AC-F04-13): mọi thư mục kịch bản qua bộ kiểm (định dạng, chỉ PII tổng hợp, một nhãn mỗi tin, phân bố).
+      # Bộ kiểm chỉ dùng thư viện chuẩn nên chạy bằng python3 của máy, không cần môi trường uv.
+      - name: Bộ kiểm kịch bản (mọi thư mục trong data/scenarios)
+        shell: bash
+        run: |
+          status=0
+          for d in ../data/scenarios/*/; do
+            [ -f "${d}messages.jsonl" ] || continue
+            echo "::group::${d}"
+            python3 ../data/tools/check_scenario.py "$d" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
         run: uv run pytest -q --cov=cuunan --cov-report=term-missing:skip-covered
       - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
