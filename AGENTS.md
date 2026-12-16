@@ -139,6 +139,8 @@ Toàn repo (chạy ở gốc):
 ```bash
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
 python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
+python tools/check_specs.py                # kiểm cấu trúc specs/ (docs/FEATURES.md mục 5); thư mục nháp (chỉ có spec.md) chỉ báo lỗi ở luật cứng, còn lại là cảnh báo
+python tools/check_specs.py --strict       # kiểm mọi thư mục như gói đầy đủ (spec, plan, tasks): mọi luật là lỗi
 docker compose -f infra/docker-compose.yml --profile web up --build
 pre-commit run --all-files                # gitleaks + ruff
 ```
