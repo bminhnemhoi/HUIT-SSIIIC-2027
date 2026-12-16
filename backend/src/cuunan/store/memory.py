@@ -9,7 +9,7 @@ import threading
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from cuunan.domain.models import (
     CitizenMessage,
@@ -20,6 +20,9 @@ from cuunan.domain.models import (
     SitRep,
     Team,
 )
+
+if TYPE_CHECKING:
+    from cuunan.dispatch.routes import RouteGeometry
 
 
 def new_boot_id() -> str:
@@ -52,6 +55,8 @@ class MemoryStore:
     incidents: dict[str, Incident] = field(default_factory=dict)
     teams: dict[str, Team] = field(default_factory=dict)
     plans: dict[str, DispatchPlan] = field(default_factory=dict)
+    # F23 (research.md R5): hình học tuyến theo phương án; chỉ ở bộ nhớ, không vào nhật ký hay tệp trạng thái
+    routes: dict[str, list[RouteGeometry]] = field(default_factory=dict)
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
@@ -108,6 +113,7 @@ class MemoryStore:
                 self.incidents,
                 self.teams,
                 self.plans,
+                self.routes,
                 self.pending,
                 self.reports,
                 self.tickets,

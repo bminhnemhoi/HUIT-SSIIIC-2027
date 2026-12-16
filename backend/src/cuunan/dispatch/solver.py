@@ -30,13 +30,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from importlib.metadata import version as _pkg_version
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from cuunan.dispatch.matrix import RoadTable, TravelTimes
 from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
-from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team
+from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team, new_id
 from cuunan.geo.coords import haversine_m
+
+if TYPE_CHECKING:
+    from cuunan.dispatch.flood import FloodRouting
 
 log = logging.getLogger(__name__)
 
@@ -49,12 +52,15 @@ TIERS: tuple[Priority, ...] = (Priority.P1, Priority.P2)  # thứ tự giải; t
 _ELIGIBLE = set(TIERS)
 DEFAULT_MAX_KM = 80.0  # [Mục tiêu] ngưỡng tầm với (AC-F14-06); cấu hình: CUUNAN_DISPATCH_MAX_KM
 GREEDY_VERSION = "greedy-v1"
+# F23: phương tiện đi theo tuyến đường bộ của bộ định tuyến. Ca nô đi mặt nước; đội đi bộ giữ ước lượng (GĐ1).
+ROUTED_MODES = frozenset({TeamMode.DUONG_BO})
 # Nhãn trên giao diện (data-model F14); câu chữ là một phần hợp đồng với bàn trực.
 UNASSIGNED_REASON_VI: dict[UnassignedReason, str] = {
     UnassignedReason.THIEU_DOI: "thiếu đội",
     UnassignedReason.NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
     UnassignedReason.NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
     UnassignedReason.THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
+    UnassignedReason.KHONG_TOI_DUOC: "không đội nào tới được",
 }
 
 
@@ -66,6 +72,26 @@ def _travel_s(a: tuple[float, float], b: tuple[float, float], mode: TeamMode) ->
 
 def _travel(road: RoadTable | None = None) -> TravelTimes:
     return TravelTimes(_travel_s, road)
+
+
+class _RoutedTimes(TravelTimes):
+    """Thời gian khi có tuyến tránh ngập (F23): chặng căn cứ → sự vụ của đội đường bộ lấy từ tuyến (hoặc ước lượng dự
+    phòng của chính cặp đó); mọi chặng khác là ước lượng như GĐ0. Không dùng bảng theo đường của F14: bảng đó chưa
+    tránh vùng ngập."""
+
+    def __init__(
+        self, table: dict[tuple[tuple[float, float], tuple[float, float], TeamMode], int], label: str
+    ) -> None:
+        super().__init__(_travel_s)
+        self.table = table
+        self.label = label
+
+    def seconds(self, a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> int:
+        hit = self.table.get((a, b, mode))
+        return hit if hit is not None else super().seconds(a, b, mode)
+
+    def source(self) -> str:
+        return self.label
 
 
 def _queued(incidents: list[Incident]) -> list[Incident]:
@@ -109,13 +135,16 @@ def _screen(
     roster: list[Team],
     max_km: float,
     skills: SkillTable | None = None,
+    blocked: frozenset[tuple[str, str]] = frozenset(),
 ) -> _Screened:
     """Tách sự vụ vào bộ giải (kèm tập đội được phép nhận) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
 
     Không còn đội rảnh nào trong tầm với: ``NGOAI_TAM_VOI`` khi không đội nào của danh sách (kể cả đội đang bận) có căn
     cứ trong tầm với, tức là vị trí cần kiểm lại; ngược lại ``THIEU_DOI`` (đội trong tầm với đang bận, hoặc chưa có đội
     nào). Có bảng kỹ năng đã duyệt (GĐ1): có đội rảnh trong tầm với nhưng không đội nào đủ kỹ năng thì
-    ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới."""
+    ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới.
+    ``blocked``: cặp (đội, sự vụ) không tới được vì vùng ngập (F23); có đội rảnh trong tầm với mà mọi cặp đều bị chặn
+    thì ``KHONG_TOI_DUOC``."""
     out = _Screened([], {}, {}, {})
     for inc in queued:
         iid = inc.incident_id
@@ -130,6 +159,11 @@ def _screen(
                 else UnassignedReason.THIEU_DOI
             )
             continue
+        open_road = [t for t in near if (t.team_id, iid) not in blocked]
+        if not open_road:
+            out.reasons[iid] = UnassignedReason.KHONG_TOI_DUOC
+            continue
+        near = open_road
         allowed = {t.team_id for t in near}
         if skills is not None:
             able = [t for t in near if skills.qualified(t, inc)]
@@ -189,10 +223,13 @@ def _plan(
     reasons: dict[str, UnassignedReason],
     now: datetime,
     travel: TravelTimes | None = None,
+    flood: FloodRouting | None = None,
 ) -> DispatchPlan:
     """Sự vụ trong hàng chờ mà không có lệnh: lý do đã sàng, hoặc ``THIEU_DOI`` (đội trong tầm với đã nhận việc khác)."""
     served = {a.incident_id for a in assignments}
     unassigned = [i.incident_id for i in queued if i.incident_id not in served]
+    if flood is not None:
+        return _flood_plan(solver, solver_version, queued, assignments, unassigned, reasons, now, flood)
     return DispatchPlan(
         solver=solver,
         solver_version=solver_version,
@@ -204,6 +241,56 @@ def _plan(
         if travel is None or travel.road is None
         else f"{travel.source()} (chua tranh vung ngap)",
         travel_time_source=(travel or _travel()).source(),
+    )
+
+
+def _flood_plan(
+    solver: Literal["vroom", "greedy"],
+    solver_version: str,
+    queued: list[Incident],
+    assignments: list[Assignment],
+    unassigned: list[str],
+    reasons: dict[str, UnassignedReason],
+    now: datetime,
+    flood: FloodRouting,
+) -> DispatchPlan:
+    """Phương án có lớp chặn (F23 T015, T017, T031): mỗi lệnh mang ``route_ref``, nguồn thời gian và cờ của nó."""
+    plan_id = new_id("plan")
+    where = {i.incident_id: (i.location.lat or 0.0, i.location.lon or 0.0) for i in queued}
+    orders: list[Assignment] = []
+    missing = (
+        0  # lệnh đường bộ không có chặng đã hỏi (sự vụ tới sau lúc chụp): ước lượng, đếm vào fallback_pairs
+    )
+    for a in assignments:
+        fields = a.model_dump()
+        fields["route_ref"] = f"route:{plan_id}:{a.incident_id}:{a.team_id}"
+        leg = flood.legs.get((a.team_id, a.incident_id)) if a.mode in ROUTED_MODES else None
+        if a.mode == TeamMode.CA_NO:
+            fields["route_source"] = "mat_nuoc"
+        elif leg is not None:
+            fields |= {
+                "route_source": leg.source,
+                "access_point_only": leg.access_point_only,
+                "crosses_closure": leg.crosses_closure,
+            }
+        else:
+            missing += a.mode in ROUTED_MODES
+            start = flood.points.get(a.team_id)
+            fields["crosses_closure"] = start is not None and flood.straight_crosses(
+                start, where[a.incident_id]
+            )
+        orders.append(Assignment(**fields))
+    return DispatchPlan(
+        plan_id=plan_id,
+        solver=solver,
+        solver_version=solver_version,
+        assignments=orders,
+        unassigned=unassigned,
+        unassigned_reasons={iid: reasons.get(iid, UnassignedReason.THIEU_DOI) for iid in unassigned},
+        created_at=now,
+        closures_snapshot=flood.snapshot,
+        travel_time_source=flood.label(),
+        fallback_pairs=flood.fallback_pairs + missing,
     )
 
 
@@ -226,26 +313,44 @@ def plan_dispatch(
     max_km: float = DEFAULT_MAX_KM,
     skills: SkillTable | None = None,
     road: RoadTable | None = None,
+    flood: FloodRouting | None = None,
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
     nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình).
     ``skills``: bảng kỹ năng đã duyệt (GĐ1, AC-F14-14); ``None`` thì không xét kỹ năng, như GĐ0. ``road``: bảng thời
-    gian theo đường (GĐ1, AC-F14-16); ``None`` hay điểm bảng không phủ thì ước lượng, và nhãn nguồn nói rõ."""
+    gian theo đường (GĐ1, AC-F14-16); ``None`` hay điểm bảng không phủ thì ước lượng, và nhãn nguồn nói rõ.
+    ``flood``: tuyến tránh ngập đã hỏi trước, ngoài khóa kho (F23, ``dispatch.flood.prefetch_routes``); ``None`` thì
+    như GĐ0. Có tuyến thì bảng theo đường bị bỏ qua (bảng chưa tránh vùng ngập) và mỗi đội đường bộ nhận một điểm."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
-    s = _screen(queued, free, teams, max_km, skills)
+    blocked = flood.unreachable if flood is not None else frozenset()
+    s = _screen(queued, free, teams, max_km, skills, blocked)
     if not s.jobs:
-        return _plan("greedy", "none", queued, [], s.reasons, now)
-    travel = _travel(road)
+        return _plan("greedy", "none", queued, [], s.reasons, now, flood=flood)
+    travel = _travel(road) if flood is None else _routed_times(flood, free, s.jobs)
+    single = (
+        frozenset(t.team_id for t in free if t.mode in ROUTED_MODES) if flood is not None else frozenset()
+    )
     try:
         version = f"pyvroom-{_pkg_version('pyvroom')}"
         solver_name: Literal["vroom", "greedy"] = "vroom"
-        assignments = _with_relaxed_preferences(lambda r: _solve_vroom(s.jobs, free, r, travel), s)
+        assignments = _with_relaxed_preferences(lambda r: _solve_vroom(s.jobs, free, r, travel, single), s)
     except Exception:  # VROOM lỗi thì vẫn phải có phương án: rơi về greedy, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
         version, solver_name = GREEDY_VERSION, "greedy"
         assignments = _with_relaxed_preferences(lambda r: _assign_greedy(s.jobs, free, r, travel), s)
-    return _plan(solver_name, version, queued, assignments, s.reasons, now, travel)
+    return _plan(solver_name, version, queued, assignments, s.reasons, now, travel, flood)
+
+
+def _routed_times(flood: FloodRouting, teams: list[Team], jobs: list[Incident]) -> TravelTimes:
+    by_id = {t.team_id: t for t in teams}
+    at = {i.incident_id: (i.location.lat or 0.0, i.location.lon or 0.0) for i in jobs}
+    table = {
+        ((team.lat, team.lon), at[iid], team.mode): leg.seconds
+        for (tid, iid), leg in flood.legs.items()
+        if (team := by_id.get(tid)) is not None and iid in at
+    }
+    return _RoutedTimes(table, flood.label())
 
 
 def _with_relaxed_preferences(
@@ -290,13 +395,20 @@ class _Leg:
     free_at_s: int = 0  # giây kể từ lúc đề xuất tới khi đội xong việc cuối
     load: int = 0  # số người đã nhận lên
     tasks: int = 0
+    limit: int = (
+        MAX_TASKS  # F23: đội đường bộ có tuyến tránh ngập nhận một điểm (chặng nối tiếp chưa định tuyến)
+    )
 
     def has_room(self) -> bool:
-        return self.tasks < MAX_TASKS and self.load < self.team.capacity
+        return self.tasks < self.limit and self.load < self.team.capacity
 
 
 def _solve_vroom(
-    jobs: list[Incident], teams: list[Team], reach: dict[str, set[str]], travel: TravelTimes | None = None
+    jobs: list[Incident],
+    teams: list[Team],
+    reach: dict[str, set[str]],
+    travel: TravelTimes | None = None,
+    single: frozenset[str] = frozenset(),
 ) -> list[Assignment]:
     travel = travel or _travel()
     import numpy as np
@@ -318,7 +430,7 @@ def _solve_vroom(
     cap = {
         inc.incident_id: max(t.capacity for t in teams if t.team_id in reach[inc.incident_id]) for inc in jobs
     }
-    legs = [_Leg(team=t, at=k) for k, t in enumerate(teams)]
+    legs = [_Leg(team=t, at=k, limit=1 if t.team_id in single else MAX_TASKS) for k, t in enumerate(teams)]
     assignments: list[Assignment] = []
     for tier in range(len(TIERS)):
         open_legs = [leg for leg in legs if leg.has_room()]
@@ -362,7 +474,7 @@ def _solve_tier(
                 skills={
                     j for j, (_, inc) in enumerate(tier_jobs) if leg.team.team_id in reach[inc.incident_id]
                 },
-                max_tasks=MAX_TASKS - leg.tasks,
+                max_tasks=leg.limit - leg.tasks,
                 description=leg.team.team_id,
             )
         )

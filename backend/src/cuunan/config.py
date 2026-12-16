@@ -100,6 +100,17 @@ class Settings(BaseSettings):
     # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".
     dispatch_max_km: float = Field(default=80.0, gt=0)
 
+    # --- Định tuyến tránh vùng ngập (F23 GĐ1). Mặc định ``none``: bộ giải dùng ước lượng như GĐ0, nhãn "ước lượng,
+    # chưa tránh vùng ngập". ``valhalla``: dịch vụ định tuyến chạy cục bộ (profile routing của infra/docker-compose).
+    router: Literal["none", "valhalla"] = "none"
+    # Chỉ dịch vụ trong máy hoặc trong mạng nội bộ của compose: định tuyến không bao giờ gọi ra Internet (F23).
+    router_url: str = "http://127.0.0.1:8002"
+    router_timeout_s: float = Field(default=3.0, gt=0, le=60)
+    # Tuyến được coi là cắt vùng chặn khi đi cách mép đa giác không quá chừng này (m) (data-model F23, crosses).
+    closure_tolerance_m: float = Field(default=5.0, ge=0, le=100)
+    # Ca nô tính theo mặt nước, đường chim bay, không hệ số đường vòng (F23 US3); 12 km/h khớp ước lượng GĐ0.
+    boat_speed_kmh: float = Field(default=12.0, gt=0, le=80)
+
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
@@ -158,6 +169,29 @@ class Settings(BaseSettings):
                 "không để mặc định diễn tập"
             )
         return self
+
+    @field_validator("router_url")
+    @classmethod
+    def _router_is_local(cls, value: str) -> str:
+        """Dịch vụ định tuyến phải ở trong máy hoặc mạng nội bộ: loopback, IP riêng, hoặc tên dịch vụ compose (không
+        có dấu chấm). Tên miền công khai bị từ chối để định tuyến không gửi tọa độ sự vụ ra Internet."""
+        import ipaddress
+
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        if parts.scheme not in {"http", "https"} or not host:
+            raise ValueError(f"CUUNAN_ROUTER_URL: '{value}' không phải địa chỉ http://<máy>:<cổng>")
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            local = host == "localhost" or "." not in host
+        else:
+            local = ip.is_loopback or ip.is_private
+        if not local:
+            raise ValueError(
+                f"CUUNAN_ROUTER_URL: '{host}' không phải máy cục bộ hay mạng nội bộ; định tuyến không gọi ra Internet"
+            )
+        return value.rstrip("/")
 
     @field_validator("cors_origins", mode="before")
     @classmethod

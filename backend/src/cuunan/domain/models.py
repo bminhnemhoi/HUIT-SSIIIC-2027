@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -338,11 +338,37 @@ class Assignment(Strict):
     team_id: str = Field(min_length=1)
     mode: TeamMode
     eta_minutes: float = Field(gt=0)
-    route_ref: str | None = None  # GeoJSON lộ trình (GĐ1: đã tránh đa giác ngập)
+    # F23 T016 (data-model.md mục 3, research.md R5): mã tham chiếu "route:<plan_id>:<incident_id>:<team_id>" tới kho
+    # tuyến, KHÔNG chứa hình học: tọa độ người bị nạn không vào nhật ký (nguyên tắc VI). Hình học lấy qua
+    # GET /api/dispatch/{plan_id}/routes, chỉ cho bàn trực.
+    route_ref: str | None = Field(default=None, pattern=r"^route:[^:\s]+:[^:\s]+:[^:\s]+$")
     # F14 T011 (AC-F14-10): số người thật của sự vụ, không cắt cho vừa sức chứa (None: chưa biết số người). Vượt sức
     # chứa của đội nhận lệnh thì có cảnh báo để người chỉ huy thấy trước khi duyệt; GĐ1 tách thành nhiều lệnh.
     people_total: int | None = Field(default=None, ge=1)
     capacity_warning: str | None = None
+    # F23: thời gian của lệnh lấy từ đâu. tranh_ngap: tuyến đường bộ của bộ định tuyến, đã kiểm lại không cắt lớp chặn;
+    # uoc_luong: đường chim bay (mặc định, như GĐ0); mat_nuoc: ca nô theo đường thẳng trên mặt nước; bang_luu_san:
+    # bảng thời gian theo đường của F14 (chưa tránh vùng ngập).
+    route_source: Literal["tranh_ngap", "uoc_luong", "mat_nuoc", "bang_luu_san"] = "uoc_luong"
+    # Sự vụ nằm trong vùng ngập: tuyến đường bộ dừng ở mép, thời gian chỉ tính chặng đường bộ (research.md R3)
+    access_point_only: bool = False
+    # Ước lượng mà đường thẳng cắt lớp chặn: người chỉ huy thấy thời gian này có thể sai (F23 FR-014)
+    crosses_closure: bool = False
+
+    @model_validator(mode="after")
+    def _route(self) -> Assignment:
+        boat = self.mode == TeamMode.CA_NO
+        if self.route_source == "tranh_ngap" and self.route_ref is None:
+            raise ValueError("lệnh tránh ngập phải có route_ref tới kho tuyến")
+        if boat and self.route_source not in {"mat_nuoc", "uoc_luong"}:
+            raise ValueError("lệnh ca nô chỉ tính theo mặt nước hoặc ước lượng, không theo đường bộ")
+        if self.crosses_closure and self.route_source != "uoc_luong":
+            raise ValueError(
+                "crosses_closure chỉ dành cho lệnh ước lượng: tuyến tránh ngập không được cắt lớp chặn"
+            )
+        if self.access_point_only and boat:
+            raise ValueError("access_point_only chỉ dành cho đội đường bộ: ca nô đi được vào vùng ngập")
+        return self
 
 
 class DispatchPlan(Strict):
@@ -356,6 +382,10 @@ class DispatchPlan(Strict):
     # F14 T029 (AC-F14-16): nguồn thời gian di chuyển và phiên bản: "bang-theo-duong:<phiên bản>", kèm "+uoc-luong(...)"
     # khi có điểm hay phương tiện bảng không phủ; không có bảng thì là ước lượng đường chim bay.
     travel_time_source: str = Field(default="uoc-luong-duong-chim-bay-x1.4", min_length=1)
+    # F23 T024: lớp chặn đường đổi sau khi lập phương án (chỉ gắn cờ, không tính lại; người chỉ huy nên đề xuất lại)
+    closures_changed: bool = False
+    # F23 T016: số cặp đội–sự vụ đường bộ phải dùng ước lượng vì bộ định tuyến không trả lời (data-model.md mục 4)
+    fallback_pairs: int = Field(default=0, ge=0)
     assignments: list[Assignment]
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
@@ -380,6 +410,13 @@ class DispatchPlan(Strict):
             )
         if {a.incident_id for a in self.assignments} & set(self.unassigned):
             raise ValueError("không sự vụ nào vừa có lệnh vừa chưa có đội")
+        if (
+            any(a.route_source == "tranh_ngap" for a in self.assignments)
+            and "@" not in self.closures_snapshot
+        ):
+            raise ValueError(
+                "có lệnh tránh ngập thì closures_snapshot phải mang phiên bản lớp chặn (<layer_id>@<băm>)"
+            )
         teams = [a.team_id for a in self.assignments]
         if len(teams) != len(set(teams)) and self.solver == "greedy":
             raise ValueError("phương án greedy không được giao một đội cho hai sự vụ")
@@ -789,3 +826,107 @@ class DecisionLogEntry(Strict):
         if self.actor_kind == ActorKind.MODEL and not self.model_version:
             raise ValueError("bản ghi của mô hình phải có model_version (FR-019)")
         return self
+
+
+# ------------------------------------------------------------------ lớp chặn đường (F23 GĐ1, data-model.md mục 1–2)
+
+LonLat = tuple[float, float]  # (kinh độ, vĩ độ) như GeoJSON
+
+
+class ClosurePolygon(Strict):
+    """Một đa giác tuyến đường bộ phải tránh: vùng ngập lưu sẵn, hoặc vùng do người trực vẽ.
+
+    ``reason`` đã qua bộ che dữ liệu cá nhân trước khi lưu, nhưng bộ che chưa bắt số máy bàn và tên người (F06, F18),
+    nên trường này không bao giờ ra API đọc hay nhật ký."""
+
+    closure_id: str = Field(min_length=1)
+    kind: Literal["vung_ngap", "nguoi_ve"]
+    rings: list[list[LonLat]] = Field(min_length=1)  # vòng ngoài trước, lỗ sau
+    source: str = Field(min_length=1)
+    depth_class: str | None = None
+    captured_at: datetime | None = None
+    drawn_by: str | None = None
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def _geometry(self) -> ClosurePolygon:
+        from cuunan.domain.planar import project, ring_self_intersects
+
+        for k, ring in enumerate(self.rings):
+            name = "vòng ngoài" if k == 0 else f"lỗ thứ {k}"
+            if len(ring) < 4:
+                raise ValueError(f"{self.closure_id}: {name} phải có ít nhất 4 điểm (kể cả điểm khép)")
+            if ring[0] != ring[-1]:
+                raise ValueError(f"{self.closure_id}: {name} chưa khép kín (điểm cuối phải trùng điểm đầu)")
+            for lon, lat in ring:
+                if abs(lat) > 90 or lon < 100 <= lat:
+                    raise ValueError(
+                        f"{self.closure_id}: tọa độ ({lon}, {lat}) trông như bị đảo kinh độ và vĩ độ;"
+                        " GeoJSON ghi kinh độ trước"
+                    )
+                if not in_vietnam(lat, lon):
+                    raise ValueError(f"{self.closure_id}: đỉnh ({lon}, {lat}) ngoài lãnh thổ Việt Nam")
+            lat0 = ring[0][1]
+            if ring_self_intersects([project(lat, lon, lat0) for lon, lat in ring]):
+                raise ValueError(f"{self.closure_id}: {name} tự cắt")
+        if self.kind == "nguoi_ve":
+            if not self.drawn_by:
+                raise ValueError(f"{self.closure_id}: vùng chặn do người vẽ phải ghi mã người vẽ")
+            if not self.reason:
+                raise ValueError(f"{self.closure_id}: vùng chặn do người vẽ phải có lý do")
+        return self
+
+
+def closure_content_hash(polygons: Iterable[ClosurePolygon]) -> str:
+    """SHA-256 của JSON chuẩn hóa: sắp theo ``closure_id``, tọa độ làm tròn 6 chữ số, kèm loại, nguồn, cấp độ sâu."""
+    canon = [
+        {
+            "closure_id": p.closure_id,
+            "kind": p.kind,
+            "source": p.source,
+            "depth_class": p.depth_class,
+            "rings": [[[round(lon, 6), round(lat, 6)] for lon, lat in ring] for ring in p.rings],
+        }
+        for p in sorted(polygons, key=lambda p: p.closure_id)
+    ]
+    raw = json.dumps(canon, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+class ClosureLayer(Strict):
+    """Lớp chặn đường đang áp dụng. Bất biến: thay đổi nào cũng sinh lớp mới (``ClosureLayer.build``)."""
+
+    layer_id: str = Field(min_length=1)
+    polygons: tuple[ClosurePolygon, ...] = ()
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    flood_source_version: str = ""
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def _consistent(self) -> ClosureLayer:
+        ids = [p.closure_id for p in self.polygons]
+        if ids != sorted(ids):
+            raise ValueError("lớp chặn phải sắp đa giác theo closure_id")
+        if len(ids) != len(set(ids)):
+            raise ValueError("lớp chặn có closure_id lặp lại")
+        if self.content_hash != closure_content_hash(self.polygons):
+            raise ValueError("content_hash không khớp nội dung lớp chặn (không nhận mã tính từ bên ngoài)")
+        return self
+
+    @classmethod
+    def build(
+        cls,
+        layer_id: str,
+        polygons: Iterable[ClosurePolygon],
+        *,
+        flood_source_version: str = "",
+        created_at: datetime,
+    ) -> ClosureLayer:
+        ordered = tuple(sorted(polygons, key=lambda p: p.closure_id))
+        return cls(
+            layer_id=layer_id,
+            polygons=ordered,
+            content_hash=closure_content_hash(ordered),
+            flood_source_version=flood_source_version,
+            created_at=created_at,
+        )

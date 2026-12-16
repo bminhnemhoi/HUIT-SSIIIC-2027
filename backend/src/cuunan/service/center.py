@@ -8,6 +8,7 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import itertools
 import json
 import logging
@@ -19,16 +20,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
 from cuunan.comms.templates import TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.flood import FloodRouting, prefetch_routes
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
+from cuunan.dispatch.routes import build_routes, feature_collection
 from cuunan.dispatch.skills import load_skill_table
-from cuunan.dispatch.solver import UNASSIGNED_REASON_VI, order_with_source
+from cuunan.dispatch.solver import ROUTED_MODES, UNASSIGNED_REASON_VI, order_with_source
 from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
@@ -38,6 +41,7 @@ from cuunan.domain.enums import (
     Priority,
     Role,
     SenderKind,
+    TeamMode,
     TeamStatus,
     UnassignedReason,
     Verdict,
@@ -47,6 +51,8 @@ from cuunan.domain.models import (
     Assignment,
     CAPAlert,
     CitizenMessage,
+    ClosureLayer,
+    ClosurePolygon,
     DecisionLogEntry,
     DispatchPlan,
     ExtractedRequest,
@@ -88,6 +94,10 @@ from cuunan.fusion import (
     new_incident,
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
+from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
+from cuunan.geo.closures import add_closure as add_closure_to_layer
+from cuunan.geo.closures import snapshot as closures_snapshot
+from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
@@ -112,6 +122,8 @@ from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
 
 log = logging.getLogger(__name__)
+
+CLOSURE_LAYER_ID = "lop-chan"  # F23: lớp chặn đường của địa bàn (vùng ngập lưu sẵn cộng vùng do người vẽ)
 S = IncidentState
 _TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -326,6 +338,7 @@ class CommandCenter:
         self.llm_provider = llm.provider if llm is not None else "none"
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
+        self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
@@ -369,6 +382,10 @@ class CommandCenter:
         # vòng đời với ``_plan_threads``: phương án được quyết thì nhả.
         self._held_teams: dict[str, dict[str, str]] = {}
         self._propose_requester: dict[str, Actor | None] = {}
+        # F23: tuyến tránh ngập hỏi trước, ngoài khóa kho, cho từng lượt đề xuất (theo thread của đồ thị điều động)
+        self._propose_flood: dict[str, FloodRouting | None] = {}
+        self.router: Router | None = self._configured_router()
+        self._router_last: FloodRouting | None = None
         # Hàng chờ HOI_NGUOI (F18 T043): việc sẽ chạy khi người chỉ huy duyệt, và tài liệu đã phát hành theo mục.
         self._pending_run: dict[str, PendingRun] = {}
         self._pending_docs: dict[str, tuple[str, str]] = {}
@@ -1328,6 +1345,205 @@ class CommandCenter:
             self._emit(inc)
             return card.model_dump(mode="json")
 
+    # ------------------------------------------------------------------ vùng chặn đường (F23 US4, routing-api mục 2–4)
+    def _closures_file(self) -> Path:
+        return self.settings.state_dir / "closures.jsonl"
+
+    def _load_closures(self) -> None:
+        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn, rồi phát lại tệp vùng do người vẽ (chỉ nối thêm, lý do đã che).
+
+        Tệp hỏng ở bất kỳ dòng nào thì không dùng vùng người vẽ nào (``closures_restored = False``, màn điều động báo
+        chưa khôi phục): lớp đang dùng chỉ là vùng ngập lưu sẵn, và ``closures_snapshot`` nói đúng lớp đó."""
+        now = self.now()
+        flood_path = self.settings.data_dir / "reference" / "flood_zones.geojson"
+        try:
+            fc = (
+                json.loads(flood_path.read_text(encoding="utf-8"))
+                if flood_path.is_file()
+                else {"features": []}
+            )
+            base = layer_from_flood_geojson(fc, CLOSURE_LAYER_ID, created_at=now)
+        except (ValueError, KeyError, TypeError):
+            log.exception("lớp vùng ngập không dựng được thành lớp chặn: %s", flood_path)
+            base = ClosureLayer.build(CLOSURE_LAYER_ID, [], created_at=now)
+        self.closures, self.closures_restored = base, True
+        path = self._closures_file()
+        if not path.is_file():
+            return
+        drawn: dict[str, ClosurePolygon] = {}
+        try:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                if rec["op"] == "THEM":
+                    poly = ClosurePolygon.model_validate(rec["polygon"])
+                    drawn[poly.closure_id] = poly
+                elif rec["op"] == "GO":
+                    drawn.pop(rec["closure_id"])
+                else:
+                    raise ValueError(f"thao tác lạ {rec['op']!r}")
+            layer = ClosureLayer.build(
+                CLOSURE_LAYER_ID,
+                [*base.polygons, *drawn.values()],
+                flood_source_version=base.flood_source_version,
+                created_at=now,
+            )
+        except (ValueError, KeyError, TypeError):
+            log.exception("không khôi phục được vùng chặn do người vẽ từ %s", path)
+            self.closures_restored = False
+            return
+        self.closures = layer
+
+    def _persist_closure(self, record: dict[str, Any]) -> None:
+        path = self._closures_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            fh.flush()
+
+    def _flag_pending_plans(self) -> list[str]:
+        flagged: list[str] = []
+        for plan_id, plan in list(self.store.plans.items()):
+            if plan.status == "DE_XUAT":
+                self.store.plans[plan_id] = plan.model_copy(update={"closures_changed": True})
+                flagged.append(plan_id)
+        return flagged
+
+    def _closures_changed(self, flagged: list[str], now: datetime) -> None:
+        self.store.emit(
+            "closures.changed",
+            now,
+            {"closures_snapshot": closures_snapshot(self.closures), "pending_plans_flagged": flagged},
+        )
+
+    def closures_view(self) -> dict[str, Any]:
+        """``GET /api/reference/closures``: GeoJSON, không có ``reason`` hay ``drawn_by``."""
+        layer = self.closures
+        return {
+            "type": "FeatureCollection",
+            "layer_id": layer.layer_id,
+            "content_hash": layer.content_hash,
+            "closures_snapshot": closures_snapshot(layer),
+            "restored": self.closures_restored,
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "closure_id": p.closure_id,
+                        "kind": p.kind,
+                        "source": p.source,
+                        "depth_class": p.depth_class,
+                        "captured_at": p.captured_at.isoformat() if p.captured_at else None,
+                        "label_vi": "Vùng chặn do người vẽ" if p.kind == "nguoi_ve" else "Vùng ngập lưu sẵn",
+                    },
+                    "geometry": {"type": "Polygon", "coordinates": [[list(v) for v in r] for r in p.rings]},
+                }
+                for p in layer.polygons
+            ],
+        }
+
+    def add_closure(self, ring: list[list[float]], reason: str, actor: Actor) -> dict[str, Any]:
+        """Người trực hoặc người chỉ huy thêm vùng chặn đường. Cùng đa giác đã có thì trả mã cũ, không ghi gì."""
+        with self.store.lock:
+            self._require_role("closure.edit", actor, None)
+            clean, _ = redact_phones(strip_invisible(reason).strip(), self.vault)
+            if not clean:
+                raise ClosureRejectedError("vùng chặn đường phải có lý do")
+            try:
+                points = [(float(x), float(y)) for x, y in ring]
+            except (TypeError, ValueError):
+                raise ClosureRejectedError("đa giác phải là danh sách cặp [kinh độ, vĩ độ]") from None
+            canon = json.dumps([[round(x, 6), round(y, 6)] for x, y in points], separators=(",", ":"))
+            closure_id = "cl-" + hashlib.sha256(canon.encode()).hexdigest()[:10]
+            if any(p.closure_id == closure_id for p in self.closures.polygons):
+                return {
+                    "created": False,
+                    "closure_id": closure_id,
+                    "closures_snapshot": closures_snapshot(self.closures),
+                    "pending_plans_flagged": [],
+                }
+            now = self.now()
+            try:
+                poly = ClosurePolygon(
+                    closure_id=closure_id,
+                    kind="nguoi_ve",
+                    rings=[points],
+                    source="nguoi_ve",
+                    captured_at=now,
+                    drawn_by=actor.actor_id,
+                    reason=clean,
+                )
+            except ValidationError as exc:
+                raise ClosureRejectedError(
+                    "; ".join(e["msg"].removeprefix("Value error, ") for e in exc.errors())
+                ) from None
+            layer = add_closure_to_layer(self.closures, poly, self.resolver.area, created_at=now)
+            self._persist_closure(
+                {"op": "THEM", "at": now.isoformat(), "polygon": poly.model_dump(mode="json")}
+            )
+            self.closures = layer
+            flagged = self._flag_pending_plans()
+            snap = closures_snapshot(layer)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CLOSURE:THEM",
+                payload={
+                    "closure_id": closure_id,
+                    "closures_snapshot": snap,
+                    "reason_hash": hashlib.sha256(clean.encode("utf-8")).hexdigest(),
+                    "vertices": len(points),
+                    "pending_plans_flagged": flagged,
+                },
+                at=now,
+            )
+            self._closures_changed(flagged, now)
+            return {
+                "created": True,
+                "closure_id": closure_id,
+                "closures_snapshot": snap,
+                "pending_plans_flagged": flagged,
+            }
+
+    def remove_closure(self, closure_id: str, reason: str, actor: Actor) -> dict[str, Any]:
+        """Gỡ vùng chặn do người vẽ. Vùng ngập lưu sẵn chỉ đổi khi thay lớp dữ liệu (409)."""
+        with self.store.lock:
+            self._require_role("closure.edit", actor, None)
+            target = next((p for p in self.closures.polygons if p.closure_id == closure_id), None)
+            if target is None:
+                raise NotFoundError(closure_id)
+            if target.kind != "nguoi_ve":
+                raise ValueError("vùng ngập lưu sẵn chỉ đổi khi thay lớp dữ liệu")
+            clean, _ = redact_phones(strip_invisible(reason).strip(), self.vault)
+            if not clean:
+                raise ClosureRejectedError("gỡ vùng chặn đường phải có lý do")
+            now = self.now()
+            layer = ClosureLayer.build(
+                self.closures.layer_id,
+                [p for p in self.closures.polygons if p.closure_id != closure_id],
+                flood_source_version=self.closures.flood_source_version,
+                created_at=now,
+            )
+            self._persist_closure({"op": "GO", "at": now.isoformat(), "closure_id": closure_id})
+            self.closures = layer
+            flagged = self._flag_pending_plans()
+            snap = closures_snapshot(layer)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CLOSURE:GO",
+                payload={
+                    "closure_id": closure_id,
+                    "closures_snapshot": snap,
+                    "reason_hash": hashlib.sha256(clean.encode("utf-8")).hexdigest(),
+                    "pending_plans_flagged": flagged,
+                },
+                at=now,
+            )
+            self._closures_changed(flagged, now)
+            return {"closure_id": closure_id, "closures_snapshot": snap, "pending_plans_flagged": flagged}
+
     def _human_move(
         self,
         incident_id: str,
@@ -1362,16 +1578,55 @@ class CommandCenter:
 
         ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất) và phải là cán bộ trực hoặc người chỉ huy (F26);
         ``None`` là hệ thống tự chạy bộ giải, như trước."""
-        with self.store.lock:
-            if requested_by is not None:
+        if requested_by is not None:
+            with self.store.lock:
                 self._require_role("plan.propose", requested_by)
+        flood = self._prefetch_routes()  # F23 R11: chờ bộ định tuyến NGOÀI khóa kho
+        with self.store.lock:
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
+            self._propose_flood[thread] = flood
             try:
                 out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
             finally:
                 self._propose_requester.pop(thread, None)
+                self._propose_flood.pop(thread, None)
             return plan_view(self.store.plans[out["plan_id"]])
+
+    def _configured_router(self) -> Router | None:
+        """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
+        chưa có thì không có bộ định tuyến và phương án như GĐ0; nhãn trên màn điều động vẫn nói đúng."""
+        if self.settings.router == "none":
+            return None
+        try:
+            module = importlib.import_module("cuunan.geo.valhalla")
+            return module.ValhallaRouter(self.settings.router_url, timeout_s=self.settings.router_timeout_s)
+        except (ImportError, AttributeError):
+            log.warning(
+                "CUUNAN_ROUTER=%s nhưng chưa có bộ nối dịch vụ định tuyến; dùng ước lượng",
+                self.settings.router,
+            )
+            return None
+
+    def _prefetch_routes(self) -> FloodRouting | None:
+        """Chụp đội, sự vụ và lớp chặn dưới khóa, rồi hỏi bộ định tuyến ngoài khóa (F23 R11)."""
+        router = self.router
+        if router is None:
+            return None
+        with self.store.lock:
+            teams = list(self.store.teams.values())
+            incidents = [i.model_copy() for i in self.store.incidents.values()]
+            layer = self.closures
+        flood = prefetch_routes(
+            router,
+            layer,
+            teams,
+            incidents,
+            max_km=self.settings.dispatch_max_km,
+            tolerance_m=self.settings.closure_tolerance_m,
+        )
+        self._router_last = flood
+        return flood
 
     def _routable(self, inc: Incident) -> bool:
         """POL-010 (F18 T035): đã qua bước kiểm chứng là đã có điểm tin cậy (quyết định xếp mức) và sổ bằng chứng."""
@@ -1415,6 +1670,7 @@ class CommandCenter:
         # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None (như GĐ0)
         skills = load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json")
         road = self._road_table()  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
+        flood = self._propose_flood.get(thread)  # F23: tuyến tránh ngập đã hỏi trước; None thì như GĐ0
         if held:
             first = plan_dispatch(
                 ready + [self.incident(iid) for iid in sorted(held)],
@@ -1423,6 +1679,7 @@ class CommandCenter:
                 max_km=max_km,
                 skills=skills,
                 road=road,
+                flood=flood,
             )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
             waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
@@ -1439,6 +1696,7 @@ class CommandCenter:
             max_km=max_km,
             skills=skills,
             road=road,
+            flood=flood,
         )
         plan = plan.model_copy(
             update={
@@ -1447,8 +1705,13 @@ class CommandCenter:
                 "held_for_review": list(reserved),
                 # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
                 "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
+                # F23 FR-004: lớp chặn đổi trong lúc chờ bộ định tuyến; phương án vẫn dùng phiên bản đã chụp
+                "closures_changed": flood is not None
+                and flood.layer.content_hash != self.closures.content_hash,
             }
         )
+        routes = build_routes(plan, flood) if flood is not None else []
+        self.store.routes[plan.plan_id] = routes
         for a in plan.assignments:
             self._walk(self.incident(a.incident_id), [S.PROPOSED], SYSTEM, f"solver đề xuất đội {a.team_id}")
         self.store.plans[plan.plan_id] = plan
@@ -1472,6 +1735,10 @@ class CommandCenter:
                 # F14 T026, T029: phiên bản bảng kỹ năng đã dùng; nguồn và phiên bản thời gian di chuyển
                 "skills_table": skills.version if skills else None,
                 "travel_time_source": plan.travel_time_source,
+                # F23 (research.md R5): phiên bản lớp chặn, và chỉ mã tuyến với băm hình học, không tọa độ
+                "closures_snapshot": plan.closures_snapshot,
+                "fallback_pairs": plan.fallback_pairs,
+                "routes": {r.route_ref: r.geometry_hash for r in routes},
             },
             at=now,
             inputs_hash=plan_inputs_hash(plan),
@@ -1532,6 +1799,47 @@ class CommandCenter:
                 "message_vi": f"{P1_NO_TEAM_VI} Lý do: {UNASSIGNED_REASON_VI[reason]}.",
             },
         )
+
+    def _unrouted_swap(self, a: Assignment, inc: Incident) -> Assignment:
+        """Lệnh sau khi đổi đội trong phương án có tuyến (F23): chưa có tuyến cho đội mới, nên thời gian là ước lượng,
+        không mang ``route_ref`` của đội cũ, và cờ cắt vùng chặn tính trên lớp đang dùng."""
+        fields = a.model_dump() | {"route_ref": None, "access_point_only": False}
+        if a.mode == TeamMode.CA_NO:
+            fields |= {"route_source": "mat_nuoc", "crosses_closure": False}
+        else:
+            team = self.store.teams[a.team_id]
+            line = [(team.lat, team.lon), (inc.location.lat or 0.0, inc.location.lon or 0.0)]
+            fields |= {
+                "route_source": "uoc_luong",
+                "crosses_closure": crosses(self.closures, line, self.settings.closure_tolerance_m),
+            }
+        return Assignment(**fields)
+
+    def plan_routes(self, plan_id: str, actor: Actor) -> dict[str, Any]:
+        """``GET /api/dispatch/{plan_id}/routes`` (contracts/routing-api.md mục 5): chỉ bàn trực. Chỉ trả tuyến của lệnh
+        còn trong phương án (đổi đội thì tuyến của đội cũ không còn). Không có phương án: ``KeyError``."""
+        with self.store.lock:
+            self._require_role("routes.view", actor, None)
+            plan = self.store.plans[plan_id]
+            live = {a.route_ref for a in plan.assignments if a.route_ref is not None}
+            routes = [r for r in self.store.routes.get(plan_id, []) if r.route_ref in live]
+            return feature_collection(plan, routes)
+
+    def routing_status(self) -> dict[str, Any]:
+        """``GET /api/routing/status`` (contracts/routing-api.md mục 1). ``reachable`` theo lần hỏi gần nhất: chưa hỏi
+        lần nào thì coi là tới được nếu đã cấu hình; không gọi mạng ở đây."""
+        last = self._router_last
+        with self.store.lock:
+            layer = self.closures
+        return {
+            "router": self.settings.router if self.router is not None else "none",
+            "reachable": self.router is not None and not (last is not None and last.router_down),
+            "graph_version": last.router_source if last is not None else None,
+            "closures_snapshot": closures_snapshot(layer),
+            "closures_count": len(layer.polygons),
+            "mode": self.settings.mode.value,
+            "source_label": "live",
+        }
 
     def _road_table(self) -> RoadTable | None:
         return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
@@ -1657,7 +1965,10 @@ class CommandCenter:
         approved: list[str] = []
         final: list[Assignment] = []  # các lệnh sau khi người chỉ huy đổi đội (bản đã sửa, AC-F14-03)
         swapped: dict[str, dict[str, str]] = {}
-        road = self._road_table()
+        routed_plan = any(
+            x.route_ref is not None for x in plan.assignments
+        )  # F23: bảng theo đường chưa tránh ngập
+        road = None if routed_plan else self._road_table()
         estimated = 0  # số lệnh sau khi đổi có thời gian ước lượng (AC-F14-12: không ghi "theo đường" cho số ước lượng)
         applied: set[str] = set()  # mã luật đã cho phép các lệnh giao đội của kế hoạch (AC-F18-15)
         for proposed in plan.assignments:
@@ -1666,6 +1977,8 @@ class CommandCenter:
             new_team = d.swaps.get(a.incident_id)
             if new_team is not None and new_team != a.team_id and a.incident_id in d.approve:
                 a, by_estimate = order_with_source(inc, self.store.teams[new_team], road)
+                if routed_plan:
+                    a, by_estimate = self._unrouted_swap(a, inc), a.mode in ROUTED_MODES
                 estimated += by_estimate
                 swapped[a.incident_id] = {"from": proposed.team_id, "to": new_team}
             final.append(a)
@@ -1706,7 +2019,7 @@ class CommandCenter:
         status = "DA_DUYET" if approved else "TU_CHOI"
         self._held_teams.pop(plan_id, None)
         source = plan.travel_time_source
-        if estimated and source.startswith("bang-theo-duong:"):
+        if estimated and (source.startswith("bang-theo-duong:") or routed_plan):
             source = f"{source}+doi-doi-uoc-luong({estimated} lenh)"
         self.store.plans[plan_id] = plan.model_copy(
             update={
