@@ -277,3 +277,131 @@ def test_on_site_confirmation_counts_direct_not_confirmed(center, operator):
     # Tin mới gộp vào sau đó không làm mất nguồn tại chỗ
     center.ingest("Nhà bà ngoại ở thôn Mỹ Xuân xã Hòa Thịnh nước tới mái, bà 85 tuổi liệt", Channel.SMS)
     assert center.incident(r.incident_id).independent_sources >= sources + 1
+
+
+# --- F10 T026 (AC-F10-16, US6): lớp ngập quan trắc lưu sẵn có nguồn cấp, thời điểm ảnh, vùng phủ. Vai B viết thay Vai E.
+OBS_RING = [[109.2, 12.8], [109.3, 12.8], [109.3, 12.95], [109.2, 12.95], [109.2, 12.8]]
+INSIDE = (12.89, 109.25)  # trong đa giác OBS_RING
+COVER_SMALL = [[109.0, 13.0], [109.1, 13.0], [109.1, 13.1], [109.0, 13.1], [109.0, 13.0]]  # không chứa INSIDE
+
+
+def _observed_file(tmp_path, *, coverage=None, source_type="quan_trac", name="obs.geojson"):
+    props = {
+        "zone_id": "EMSR848-01",
+        "source": "copernicus_ems_emsr848",
+        "depth_class": "1_2m",
+        "provider": "Copernicus EMS (EMSR848, sản phẩm 2098)",
+        "captured_at": "2025-11-20T22:36:00+07:00",
+        "attribution": "Chứa thông tin Copernicus Emergency Management Service",
+    }
+    if source_type is not None:
+        props["source_type"] = source_type
+    gj = {
+        "type": "FeatureCollection",
+        "depth_classes": {"1_2m": "1 đến 2 m"},
+        "features": [
+            {
+                "type": "Feature",
+                "properties": props,
+                "geometry": {"type": "Polygon", "coordinates": [OBS_RING]},
+            }
+        ],
+    }
+    if coverage is not None:
+        gj["coverage"] = {"type": "Polygon", "coordinates": [coverage]}
+    p = tmp_path / name
+    p.write_text(json.dumps(gj, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def _precise_inc(resolution=None):
+    from cuunan.domain.enums import LocationResolution
+
+    inc = _inc([Hazard.KHAC], [Vulnerable.NGUOI_GIA])
+    req = inc.requests[0]
+    loc = req.location.model_copy(
+        update={"lat": INSIDE[0], "lon": INSIDE[1], "resolution": resolution or LocationResolution.TOA_DO}
+    )
+    req = req.model_copy(update={"location": loc})
+    return inc.model_copy(update={"requests": [req], "location": loc}), req
+
+
+def test_observed_flood_layer_evidence_names_cached_source(tmp_path):
+    layer = FloodLayer.load(_observed_file(tmp_path, coverage=OBS_RING))
+    inc, req = _precise_inc()
+    ev = evidence_for_report(inc, req, layer, T0)
+    [zone] = [e for e in ev if e.type == EvidenceType.VUNG_NGAP]
+    assert zone.illustrative is False
+    assert "bản lưu" in zone.source
+    assert "Copernicus EMS" in zone.source
+    assert "20/11/2025 22:36" in zone.source  # thời điểm ảnh, không phải thời điểm nạp
+    assert "Copernicus Emergency Management Service" in zone.detail  # câu ghi công
+    assert zone.weight == pytest.approx(W_HAZARD)
+    _, parts = credibility(inc.model_copy(update={"evidence": ev}))
+    assert parts["khop_hiem_hoa"] == 1.0
+
+
+def test_outside_layer_coverage_no_flood_evidence(tmp_path):
+    layer = FloodLayer.load(_observed_file(tmp_path, coverage=COVER_SMALL))
+    inc, req = _precise_inc()
+    ev = evidence_for_report(inc, req, layer, T0)
+    assert [e for e in ev if e.type == EvidenceType.VUNG_NGAP] == []  # ngoài vùng phủ: không kết luận gì
+    assert {e.type for e in ev} <= {EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.NHAT_QUAN_NOI_TAI}
+    assert not any("không ngập" in e.detail for e in ev)  # không có bằng chứng phủ định
+    assert layer.zone_at(*INSIDE) is None
+
+
+@pytest.mark.parametrize("resolution", ["xa", "thon_to"])
+def test_approximate_location_zone_evidence_recorded_not_counted(tmp_path, resolution):
+    from cuunan.domain.enums import LocationResolution
+
+    layer = FloodLayer.load(_observed_file(tmp_path))
+    inc, req = _precise_inc(LocationResolution(resolution))
+    ev = evidence_for_report(inc, req, layer, T0)
+    [zone] = [e for e in ev if e.type == EvidenceType.VUNG_NGAP]
+    assert "theo vị trí gần đúng" in zone.detail
+    assert zone.weight == 0.0
+    _, parts = credibility(inc.model_copy(update={"evidence": ev}))
+    assert parts["khop_hiem_hoa"] == 0.0  # chặn tự xác nhận bằng tâm xã
+
+
+def test_flood_layer_reads_provider_time_coverage_and_kind(tmp_path):
+    layer = FloodLayer.load(_observed_file(tmp_path, coverage=OBS_RING))
+    [z] = layer.zones
+    assert (z.source_type, z.provider) == ("quan_trac", "Copernicus EMS (EMSR848, sản phẩm 2098)")
+    assert z.captured_at is not None
+    assert z.captured_at.isoformat() == "2025-11-20T22:36:00+07:00"
+    assert layer.coverage
+    assert layer.kind == "quan_trac"
+    assert FloodLayer.load(tmp_path / "khong-co.geojson").kind == "khong_co"
+    assert _layer(tmp_path, "minh_hoa_tong_hop").kind == "minh_hoa"
+
+
+def test_declared_non_observed_source_type_is_never_counted(tmp_path):
+    layer = FloodLayer.load(_observed_file(tmp_path, source_type="tong_hop"))
+    inc, req = _precise_inc()
+    [zone] = [e for e in evidence_for_report(inc, req, layer, T0) if e.type == EvidenceType.VUNG_NGAP]
+    assert zone.illustrative is True
+    assert zone.weight == 0.0
+
+
+def test_settings_choose_the_flood_layer_and_health_reports_its_kind(settings, tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from cuunan.api import main as api
+    from cuunan.service import CommandCenter
+
+    path = _observed_file(tmp_path, coverage=OBS_RING, name="lop-quan-trac.geojson")
+    s = settings.model_copy(update={"flood_layer_file": path})
+    assert CommandCenter(s).flood.kind == "quan_trac"
+    monkeypatch.setattr(api, "get_settings", lambda: s)
+    with TestClient(api.app) as client:
+        health = client.get("/health").json()
+        assert health["flood_layer_kind"] == "quan_trac"
+        assert health["flood_layer"].startswith("lop-quan-trac.geojson")
+        served = client.get("/api/reference/flood-zones").json()
+        assert served["features"][0]["properties"]["zone_id"] == "EMSR848-01"  # bản đồ vẽ đúng lớp đang dùng
+
+
+def test_default_layer_is_the_illustrative_one(center):
+    assert center.flood.kind == "minh_hoa"
