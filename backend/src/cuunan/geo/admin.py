@@ -195,6 +195,8 @@ class AdminResolver:
                     (old_key,),
                 )
                 for r in rows:
+                    if r["ward"] is None:
+                        continue  # huyện đảo cũ không chia xã (Lý Sơn, Côn Đảo…): đặc khu mới ở bảng dưới có đủ tọa độ
                     old_full = f"{r['ward']}, {r['district']}, {r['province']}"
                     conv = _safe(convert_address, old_full)
                     if not _complete(conv) or not self._in_scope(conv.province):
@@ -360,7 +362,8 @@ class AdminResolver:
                     ward_code=str(conv.ward_code),
                     lat=float(conv.latitude),
                     lon=float(conv.longitude),
-                    old_text=f"{old.ward}, {old.district}, {old.province}" if old is not None else None,
+                    # huyện đảo cũ không chia xã nên ``old.ward`` trống
+                    old_text=", ".join(filter(None, (old.ward, old.district, old.province))) if old else None,
                     method="convert",
                     score=score,
                 )
