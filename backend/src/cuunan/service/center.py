@@ -350,7 +350,7 @@ class CommandCenter:
         for to in path:
             transition(inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now())
 
-    def _require_role(
+    def check_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
     ) -> None:
         """Ma trận quyền của máy chủ (F26, F13 FR-005): sai vai thì ghi đúng một ``AUTH:TU_CHOI`` rồi ném lỗi (API: 403).
@@ -702,7 +702,7 @@ class CommandCenter:
             if actor.kind != ActorKind.HUMAN:
                 raise PermissionError("chỉ con người được duyệt")
             self._precheck_review(inc, decision, actor)
-            self._require_role("incident.review", actor, incident_id, "duyệt sự vụ")
+            self.check_role("incident.review", actor, incident_id, "duyệt sự vụ")
             resume = {
                 "decision": decision.model_dump(mode="json"),
                 "actor_id": actor.actor_id,
@@ -803,7 +803,7 @@ class CommandCenter:
                 raise ValueError("sự vụ chưa được xếp mức")
             # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
             self._check_priority_change(inc, priority, reason, actor)
-            self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
+            self.check_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
             return incident_view(inc, detail=True)
@@ -814,7 +814,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
+            self.check_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
             inc.evidence = [*inc.evidence, callback_evidence(result, actor.actor_id, note, now)]
             self.ledger.append(
@@ -857,7 +857,7 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
-            self._require_role("incident.review", actor, incident_id, "ghim vị trí")
+            self.check_role("incident.review", actor, incident_id, "ghim vị trí")
             in_area = self.resolver.area.contains(lat, lon)
             if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
                 area = ", ".join(self.settings.operating_provinces)
@@ -907,7 +907,7 @@ class CommandCenter:
         ``None`` là hệ thống tự chạy bộ giải, như trước."""
         with self.store.lock:
             if requested_by is not None:
-                self._require_role("plan.propose", requested_by)
+                self.check_role("plan.propose", requested_by)
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             try:
@@ -1127,7 +1127,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
-            self._require_role("team.update", actor, incident_id)
+            self.check_role("team.update", actor, incident_id)
             if inc.assigned_team_id != team_id:
                 raise ValueError("đội này không được giao sự vụ này")
             team = self.store.teams.get(team_id)

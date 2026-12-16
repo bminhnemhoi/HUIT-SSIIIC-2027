@@ -9,9 +9,9 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
@@ -20,7 +20,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
 from cuunan.api.schemas import (
     CallbackIn,
     LocationIn,
@@ -34,6 +34,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.domain.state_machine import Actor
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -278,22 +279,42 @@ def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
 
 
 @app.post("/api/incidents/{incident_id}/review")
-def review(incident_id: str, body: ReviewDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def review(
+    incident_id: str,
+    body: ReviewDecision,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     return center.review(incident_id, body, actor)
 
 
 @app.post("/api/incidents/{incident_id}/priority")
-def set_priority(incident_id: str, body: PriorityIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def set_priority(
+    incident_id: str,
+    body: PriorityIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
     return center.set_priority(incident_id, body.priority, body.reason, actor)
 
 
 @app.post("/api/incidents/{incident_id}/callback")
-def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def callback(
+    incident_id: str,
+    body: CallbackIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", action_vi="ghi kết quả gọi lại"))],
+) -> dict[str, Any]:
     return center.record_callback(incident_id, body.result, body.note, actor)
 
 
 @app.post("/api/incidents/{incident_id}/location")
-def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def set_location(
+    incident_id: str,
+    body: LocationIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", action_vi="ghim vị trí"))],
+) -> dict[str, Any]:
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
 
 
@@ -310,7 +331,7 @@ def teams(center: CenterDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/dispatch/propose")
-def propose(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.propose"))]) -> dict[str, Any]:
     return center.propose_dispatch(actor)
 
 
@@ -321,12 +342,22 @@ def plans(center: CenterDep) -> list[dict[str, Any]]:
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
-def decide(plan_id: str, body: PlanDecision, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def decide(
+    plan_id: str,
+    body: PlanDecision,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("plan.decide", enforce="service"))],
+) -> dict[str, Any]:
     return center.decide_plan(plan_id, body, actor)
 
 
 @app.post("/api/teams/{team_id}/status")
-def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def team_status(
+    team_id: str,
+    body: TeamUpdateIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("team.update", enforce="service"))],
+) -> dict[str, Any]:
     return center.team_update(team_id, body.incident_id, body.status, actor, body.note)
 
 

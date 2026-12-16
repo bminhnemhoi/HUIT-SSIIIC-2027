@@ -16,6 +16,7 @@ thông báo "Cần vai … để …" và mã thao tác (``contracts/auth-api.md
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
@@ -31,24 +32,52 @@ ROLE_VI: dict[Role, str] = {
 }
 
 
+# Phạm vi của một dòng quyền (data-model mục 1): ``doi_minh`` chỉ áp cho ``doi_truong`` (đội của mình), ``xa_minh`` áp cho mọi vai
+# khi đăng nhập thật (T016, T022). Ở chế độ demo chưa có xã hay đội của người dùng, nên phạm vi mới là dữ liệu mô tả.
+Scope = Literal["tat_ca", "doi_minh", "xa_minh"]
+
+
 @dataclass(frozen=True, slots=True)
 class Permission:
     op: str
     roles: tuple[Role, ...]  # thứ tự cố định để thông báo và nhật ký ổn định
     label_vi: str
     spec: str
+    scope: Scope = "tat_ca"
 
 
 _DESK = (Role.TRUC_XA, Role.CHI_HUY)
+_ALL = (Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG, Role.QUAN_TRI)
+_NO_TEAM = (Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI)
+_COMMANDER_ADMIN = (Role.CHI_HUY, Role.QUAN_TRI)
 
+# Các dòng theo `specs/026-auth-rbac/data-model.md` mục 1. Thứ tự vai trong mỗi dòng theo thứ tự của enum `Role`.
 PERMISSIONS: dict[str, Permission] = {
     p.op: p
     for p in (
+        Permission("incident.read", _ALL, "xem sự vụ", "F26", "xa_minh"),  # doi_truong: chỉ đội mình (T010)
         # Duyệt sự vụ cần xem, đổi mức (hạ P1 và bác bỏ còn qua POL-001, POL-005), gọi lại người dân, ghim vị trí.
-        Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
-        Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
+        Permission("incident.review", _DESK, "duyệt sự vụ", "F13", "xa_minh"),
+        Permission("incident.escalate", (Role.CHI_HUY,), "nâng mức khẩn cấp của sự vụ", "F01", "xa_minh"),
+        Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14", "xa_minh"),
+        Permission("plan.decide", (Role.CHI_HUY,), "duyệt phương án điều động", "F14", "xa_minh"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
-        Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        Permission(
+            "team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01", "doi_minh"
+        ),
+        Permission("ledger.read", _NO_TEAM, "xem nhật ký", "F02"),
+        Permission("outbox.read", _NO_TEAM, "xem hộp thư đi", "F26"),
+        Permission("ledger.verify_export", _COMMANDER_ADMIN, "kiểm chứng hoặc xuất nhật ký", "F02"),
+        Permission("report.draft", _NO_TEAM, "tạo nháp báo cáo", "F17", "xa_minh"),
+        Permission("report.release", (Role.CHI_HUY,), "phát hành báo cáo", "F17", "xa_minh"),
+        Permission("mode.lower", _NO_TEAM, "hạ chế độ vận hành", "F19"),
+        Permission("mode.raise", _COMMANDER_ADMIN, "nâng chế độ vận hành", "F19"),
+        Permission("replay.control", (Role.QUAN_TRI,), "điều khiển phát lại", "F04"),
+        Permission("team.read", _ALL, "xem đội", "F26", "xa_minh"),
+        Permission("review.read", _ALL, "xem hàng chờ duyệt", "F26", "xa_minh"),
+        Permission("plan.read", _ALL, "xem phương án điều động", "F26", "xa_minh"),
+        Permission("replay.read", _ALL, "xem trạng thái phát lại", "F26"),
+        Permission("events.read", _ALL, "nghe luồng sự kiện", "F26", "xa_minh"),
     )
 }
 

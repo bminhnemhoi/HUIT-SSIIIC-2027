@@ -60,3 +60,30 @@ def test_every_route_is_public_or_guarded():
         f"{m} {p}" for (m, p), r in _routes().items() if (m, p) not in PUBLIC_NOW | EXEMPT and not _guards(r)
     )
     assert not unguarded, "điểm chưa công khai và chưa gắn require(op): " + "; ".join(unguarded)
+
+
+# Điểm ghi (POST) không đi qua `require(op)` vì có cổng riêng đã có kiểm thử riêng: phát lại và đặt lại demo dùng
+# `RehearsalDep` / POL-011 (F04, C4), tin của người dân là điểm công khai.
+WRITE_EXEMPT = {
+    ("POST", "/api/replay/start"),
+    ("POST", "/api/replay/stop"),
+    ("POST", "/api/demo/reset"),
+}
+
+
+def test_every_write_route_is_guarded_by_require():
+    """F26 T004: mọi điểm ghi cần vai đều có phụ thuộc `require(op)`; ngoại lệ chỉ là các điểm có cổng riêng ở trên."""
+    unguarded = sorted(
+        f"{m} {p}"
+        for (m, p), r in _routes().items()
+        if m == "POST" and (m, p) not in PUBLIC_NOW | WRITE_EXEMPT and not _guards(r)
+    )
+    assert not unguarded, "điểm ghi chưa gắn require(op): " + "; ".join(unguarded)
+
+
+def test_require_rejects_an_unknown_operation_at_import_time():
+    """Gõ sai mã thao tác thì lỗi ngay khi nạp mô-đun, không đợi tới lần gọi đầu tiên (và không lặng lẽ cho qua)."""
+    from cuunan.api.deps import require
+
+    with pytest.raises(KeyError):
+        require("khong.co")

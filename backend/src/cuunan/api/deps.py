@@ -6,10 +6,12 @@ vẫn được cổng chính sách kiểm, nên chỉ ``chi_huy`` mới duyệt 
 
 from __future__ import annotations
 
-from typing import Annotated
+from collections.abc import Callable
+from typing import Annotated, Literal
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from cuunan.auth.permissions import PERMISSIONS
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay.runner import ReplayRunner
@@ -69,5 +71,31 @@ def get_rehearsal_operator(actor: OptionalActorDep) -> Actor:
 
 
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
+
+
+def require(
+    op: str, *, action_vi: str | None = None, enforce: Literal["here", "service"] = "here"
+) -> Callable[..., Actor]:
+    """Phụ thuộc của một điểm vào cần vai (F26 T003, T004): trả ``Actor`` khi người gọi có vai trong dòng ``op`` của
+    ``PERMISSIONS``. Thiếu danh tính thì 401 (như ``get_actor``); sai vai thì ghi một ``AUTH:TU_CHOI`` rồi trả 403
+    "Cần vai … để …" kèm mã thao tác.
+
+    ``enforce="service"`` dành cho điểm vào mà lớp dịch vụ phải xét luật riêng TRƯỚC khi xét vai, hoặc cần dữ liệu trong
+    thân yêu cầu để ghi nhật ký: hạ P1 và bác bỏ (POL-001, POL-005: lần chặn phải là ``POLICY:CHAN``, AC-F13-08,
+    AC-F18-07), duyệt điều động (POL-004), cập nhật đội (nhật ký từ chối mang mã sự vụ trong thân). Khi đó phụ thuộc chỉ
+    đòi danh tính và đánh dấu điểm vào là có kiểm vai; ``CommandCenter.check_role`` vẫn là nơi từ chối, nên lời gọi
+    trong máy (phát lại, đồ thị) cũng không vượt được ma trận.
+    """
+    if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
+        raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")
+
+    def dependency(request: Request, center: CenterDep, actor: ActorDep) -> Actor:
+        if enforce == "here":
+            center.check_role(op, actor, request.path_params.get("incident_id"), action_vi)
+        return actor
+
+    return dependency
+
+
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
 RehearsalDep = Annotated[Actor, Depends(get_rehearsal_operator)]
