@@ -86,6 +86,7 @@ from cuunan.extraction import (
     OllamaClient,
     OpenAICompatibleClient,
 )
+from cuunan.extraction.image_models import FlagConclusion
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
 from cuunan.fusion import (
     Deduplicator,
@@ -187,6 +188,7 @@ class IngestResult:
     state: str
     priority: str | None
     merged: bool
+    image_ids: tuple[str, ...] = ()
 
 
 # Việc chạy khi người chỉ huy duyệt một mục của hàng chờ HOI_NGUOI: nhận người duyệt và action_id, trả mô tả kết quả
@@ -609,6 +611,7 @@ class CommandCenter:
                     state=inc.state.value,
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
+                    image_ids=tuple(a.image_id for a in stored),
                 )
         finally:
             with self._intake_turn:
@@ -2676,7 +2679,49 @@ class CommandCenter:
     # ném RuntimeError (HTTP 500), hoặc trả về sự vụ đang sửa dở. Bên đọc nhận bản dựng xong, không giữ tham chiếu.
     def queue(self) -> list[dict[str, Any]]:
         with self.store.lock:
-            return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+            rows = []
+            for i in sorted(self.store.incidents.values(), key=sort_key):
+                row = incident_view(i)
+                row["image_count"], row["open_image_flags"] = self.images.counts(i.incident_id)  # F21
+                rows.append(row)
+            return rows
+
+    # ------------------------------------------------------------------ F21: ảnh
+    def set_image_mode(self, mode: Literal["sync", "thread"]) -> None:
+        """``thread``: mô tả ảnh ở luồng nền (API); ``sync``: trước khi ``ingest`` trả về (kiểm thử, phát lại)."""
+        self._image_mode = mode
+        self.images.mode = mode
+
+    IMAGE_ROLES = (Role.TRUC_XA, Role.CHI_HUY)
+
+    def require_image_role(self, actor: Actor) -> None:
+        """F21 tự kiểm vai cho tới khi F26 thay bằng đăng nhập và phân quyền (contracts/image-api.md)."""
+        if actor.role not in self.IMAGE_ROLES:
+            raise RoleDeniedError("image", "vai này không được xem ảnh")
+
+    def review_image_flag(
+        self, flag_id: str, conclusion: FlagConclusion, note: str | None, actor: Actor
+    ) -> dict[str, Any]:
+        """Ghi kết luận cờ ảnh. Không gọi review(), set_priority() hay transition(): mức, trạng thái, C không đổi."""
+        from cuunan.service.images import REVIEW_HINT_VI, flag_view
+
+        self.require_image_role(actor)
+        role = actor.role
+        assert role is not None  # require_image_role đã kiểm
+        with self.store.lock:
+            try:
+                self.images.flag(flag_id)
+            except KeyError:
+                raise NotFoundError(flag_id) from None
+            flag = self.images.review_flag(
+                flag_id,
+                conclusion,
+                note,
+                actor_id=actor.actor_id,
+                role=role,
+                redact=lambda t: redact_phones(strip_invisible(t), self.vault)[0],
+            )
+            return {"flag": flag_view(flag), "hint_vi": REVIEW_HINT_VI}
 
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:

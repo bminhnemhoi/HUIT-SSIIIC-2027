@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
@@ -23,6 +23,7 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
 from cuunan.api.schemas import (
     CallbackIn,
+    FlagReviewIn,
     LocationIn,
     MessageIn,
     MessageOut,
@@ -38,6 +39,8 @@ from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
+from cuunan.extraction.image_models import FlagStatus, ImageFlagKind, WaterLevel
+from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -51,6 +54,7 @@ from cuunan.service.center import (
     PlanDecision,
     ReviewDecision,
 )
+from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import incident_view, plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
@@ -75,7 +79,9 @@ async def _tick_forever(center: CommandCenter, interval_s: float) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    # F21: mô tả ảnh chạy ở luồng nền để mã phiếu trả về ngay, không chờ mô hình đọc ảnh
     center = CommandCenter(settings)
+    center.set_image_mode("thread")
     app.state.center = center
     app.state.runner = ReplayRunner(center)
     app.state.ticker = ticker = asyncio.create_task(
@@ -88,6 +94,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with suppress(asyncio.CancelledError):
             await ticker
         app.state.runner.stop()
+        center.images.stop()
         center.ledger.close()  # gộp WAL vào tệp kho nhật ký
 
 
@@ -247,6 +254,10 @@ def meta() -> dict[str, Any]:
         "urgency_weights": WEIGHTS,
         "criteria_vi": CRITERIA_VI,
         "templates": APPROVED_TEMPLATES,
+        # F21: bảng luật đối chiếu ảnh công khai (research.md R-07), mức nước và loại cờ ảnh
+        "image_rules": list(IMAGE_RULES),
+        "water_levels": [w.value for w in WaterLevel],
+        "image_flag_kinds": [k.value for k in ImageFlagKind],
     }
 
 
@@ -259,10 +270,31 @@ def flood_zones(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=MessageOut, status_code=201)
+# F21: thân yêu cầu lớn hơn mức này thì trả 413 và không tạo tin (chống lạm dụng) [Mục tiêu]. Form web chặn ảnh quá cỡ
+# trước, và nếu vẫn nhận 413 thì gửi lại phần chữ không kèm ảnh.
+MAX_MESSAGE_BODY = 40 * 1024 * 1024
+
+
+def _body_not_too_large(request: Request) -> None:
+    try:
+        size = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        size = 0
+    if size > MAX_MESSAGE_BODY:
+        raise HTTPException(413, "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh")
+
+
+@app.post(
+    "/api/messages", response_model=MessageOut, status_code=201, dependencies=[Depends(_body_not_too_large)]
+)
 def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
     r = center.ingest(
-        body.text, body.channel, body.received_at, sender_kind=body.sender_kind, phone=body.phone
+        body.text,
+        body.channel,
+        body.received_at,
+        sender_kind=body.sender_kind,
+        phone=body.phone,
+        images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
     )
     return MessageOut(**asdict(r))
 
@@ -291,9 +323,57 @@ def incidents(
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
     with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
         view = incident_view(center.incident(incident_id), detail=True)
+        view["images"] = center.images.view(
+            incident_id
+        )  # F21: ảnh, quan sát, cờ; không có tọa độ hay đường dẫn tệp
         view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
         view["pending_review"] = incident_id in center.pending_reviews()
         return view
+
+
+# ------------------------------------------------------------------ F21: ảnh kèm tin (contracts/image-api.md)
+_MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@app.get("/api/media/{image_id}")
+def media(image_id: str, center: CenterDep, actor: ActorDep) -> Response:
+    """Byte ảnh ĐÃ xóa EXIF. Bản gốc không được lưu, nên không có điểm cuối nào trả ảnh gốc."""
+    center.require_image_role(actor)
+    att = center.images.attachments.get(image_id)
+    if att is None:
+        raise HTTPException(404, "không có ảnh này")
+    if att.mime not in _MEDIA_TYPES:
+        body = {
+            "detail": "ảnh có định dạng chưa đọc được",
+            "reason_vi": "Định dạng ảnh chưa đọc được, cần người xem",
+        }
+        return Response(json.dumps(body, ensure_ascii=False), status_code=415, media_type="application/json")
+    try:
+        data = center.images.media.path_of(att.stored_ref).read_bytes()
+    except OSError:
+        raise HTTPException(404, "tệp ảnh không còn trong kho") from None
+    return Response(data, media_type=att.mime, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/image-flags")
+def image_flags(
+    center: CenterDep,
+    actor: ActorDep,
+    status: FlagStatus = FlagStatus.MO,
+    incident_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Hàng "Cần người xem" tạm cho ảnh: cờ dấu hiệu tính mạng đứng đầu, cùng loại thì cờ cũ trước."""
+    center.require_image_role(actor)
+    with center.store.lock:
+        return [flag_view(f) for f in center.images.flags(status=status, incident_id=incident_id)]
+
+
+@app.post("/api/image-flags/{flag_id}/review")
+def review_image_flag(flag_id: str, body: FlagReviewIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    try:
+        return center.review_image_flag(flag_id, body.conclusion, body.note, actor)
+    except FlagClosedError as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 @app.post("/api/incidents/{incident_id}/review")
