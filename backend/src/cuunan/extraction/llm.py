@@ -82,8 +82,26 @@ def prompt_fingerprint() -> str:
     return _fingerprint(SYSTEM_PROMPT, LlmFields)
 
 
+# Lỗi của riêng một tin (F03 data-model mục 1): tin đó cần người xem. Trùng giá trị với ``NeedsReviewReason``.
+LlmFault = Literal["sai_cau_truc", "sai_nghia", "het_thoi_gian", "loi_mo_hinh"]
+
+
 class LlmError(RuntimeError):
-    pass
+    """``fault``: mô hình đã nhận tin này mà không cho ra kết quả dùng được (F07 T041). ``None``: lỗi hạ tầng hoặc cấu
+    hình (máy chủ tắt, sai khóa), không nói gì về tin; mọi tin đều gặp nên không đưa từng tin vào hàng "Cần người xem".
+
+    ``attempts``: số lượt máy khách đã tự gọi, để dịch vụ không nhân số lần thử lại."""
+
+    def __init__(self, message: str, *, fault: LlmFault | None = None, attempts: int = 1) -> None:
+        super().__init__(message)
+        self.fault: LlmFault | None = fault
+        self.attempts = attempts
+
+
+def _timed_out(exc: BaseException) -> LlmFault | None:
+    """Kết nối được mà chờ câu trả lời quá giờ là lỗi của tin; không kết nối được là máy chủ tắt."""
+    waiting = isinstance(exc, httpx.TimeoutException) and not isinstance(exc, httpx.ConnectTimeout)
+    return "het_thoi_gian" if waiting else None
 
 
 class LlmClient(Protocol):
@@ -97,7 +115,9 @@ class LlmClient(Protocol):
 
     def model_for(self, large: bool) -> str: ...
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields: ...
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
+        """``attempt`` > 0: lượt thử lại thứ mấy (dịch vụ chỉ truyền khi thử lại)."""
+        ...
 
 
 # Máy chủ Ollama được coi là "trên máy này": tên máy cục bộ, host của Docker (compose gọi Ollama của máy demo qua
@@ -196,21 +216,25 @@ class OllamaClient(OllamaLocality):
     def model_for(self, large: bool) -> str:
         return self._model  # máy demo chỉ có một mô hình cục bộ
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
+        # Nhiệt độ 0 trả lại y hệt đầu ra hỏng: lượt thử lại dùng nhiệt độ thấp và hạt giống riêng, vẫn lặp lại được.
+        options = {"temperature": 0.3, "seed": attempt} if attempt else {"temperature": 0}
         body = {
             "model": self._model,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}],
             "format": LlmFields.model_json_schema(),
             "stream": False,
             "think": False,
-            "options": {"temperature": 0},
+            "options": options,
         }
         try:
             resp = httpx.post(f"{self._url}/api/chat", json=body, timeout=self._timeout)
             resp.raise_for_status()
             return LlmFields.model_validate_json(resp.json()["message"]["content"])
-        except (httpx.HTTPError, KeyError, ValueError) as exc:
-            raise LlmError(f"ollama: {exc}") from exc
+        except httpx.HTTPError as exc:
+            raise LlmError(f"ollama: {exc}", fault=_timed_out(exc)) from exc
+        except (KeyError, TypeError, ValueError) as exc:
+            raise LlmError(f"ollama: {exc}", fault="sai_cau_truc") from exc
 
 
 class AnthropicClient:
@@ -231,7 +255,7 @@ class AnthropicClient:
     def model_for(self, large: bool) -> str:
         return self._large if large else self._small
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         a = self._anthropic
         try:
             resp = self._client.messages.parse(
@@ -243,10 +267,12 @@ class AnthropicClient:
                 output_format=LlmFields,
             )
         except (a.APIStatusError, a.APIConnectionError) as exc:
-            raise LlmError(f"anthropic: {exc}") from exc
+            late = isinstance(exc, a.APITimeoutError)
+            raise LlmError(f"anthropic: {exc}", fault="het_thoi_gian" if late else None) from exc
         if resp.stop_reason == "refusal" or resp.parsed_output is None:
             # Không dùng fallback mô hình phía máy chủ: phương án dự phòng của hệ thống là bộ quy tắc.
-            raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})")
+            fault: LlmFault = "loi_mo_hinh" if resp.stop_reason == "refusal" else "sai_cau_truc"
+            raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})", fault=fault)
         return resp.parsed_output
 
 
@@ -367,15 +393,19 @@ class OpenAICompatibleClient:
             # đến từ bộ đệm (khóa gồm nhà cung cấp, mô hình, phiên bản lời nhắc, văn bản), không từ nhiệt độ.
         }
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         body = self._request(text, large)
-        for attempt in range(_OPENAI_ATTEMPTS - 1):
+        for tried in range(_OPENAI_ATTEMPTS - 1):
             try:
                 return self._attempt(body)
             except _RetryableLlmError as exc:
-                log.warning("%s (lượt %d/%d), thử lại", exc, attempt + 1, _OPENAI_ATTEMPTS)
-                _sleep(_RETRY_BACKOFF_S[attempt])
-        return self._attempt(body)  # lượt cuối: lỗi đi thẳng ra, dịch vụ rơi về bộ quy tắc
+                log.warning("%s (lượt %d/%d), thử lại", exc, tried + 1, _OPENAI_ATTEMPTS)
+                _sleep(_RETRY_BACKOFF_S[tried])
+        try:
+            return self._attempt(body)
+        except LlmError as exc:  # lượt cuối: lỗi đi thẳng ra, dịch vụ rơi về bộ quy tắc và không thử lại nữa
+            exc.attempts = _OPENAI_ATTEMPTS
+            raise
 
     def _attempt(self, body: dict[str, Any]) -> LlmFields:
         headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
@@ -384,12 +414,14 @@ class OpenAICompatibleClient:
             resp.raise_for_status()
             message = resp.json()["choices"][0]["message"]
             if not isinstance(message, dict):
-                raise _RetryableLlmError("openai: phản hồi không đúng định dạng (message)")
+                raise _RetryableLlmError(
+                    "openai: phản hồi không đúng định dạng (message)", fault="sai_cau_truc"
+                )
             if message.get("refusal"):
-                raise LlmError("openai: mô hình từ chối trả lời")
+                raise LlmError("openai: mô hình từ chối trả lời", fault="loi_mo_hinh")
             content = message.get("content")
             if not isinstance(content, str):
-                raise _RetryableLlmError("openai: phản hồi không có nội dung")
+                raise _RetryableLlmError("openai: phản hồi không có nội dung", fault="sai_cau_truc")
             return LlmFields.model_validate_json(content)
         except LlmError:
             raise
@@ -398,11 +430,17 @@ class OpenAICompatibleClient:
             error = _RetryableLlmError if status in _RETRY_STATUS or status >= 500 else LlmError
             raise error(f"openai: HTTP {status}") from exc
         except httpx.HTTPError as exc:
-            raise _RetryableLlmError(f"openai: lỗi kết nối ({type(exc).__name__})") from exc
+            raise _RetryableLlmError(
+                f"openai: lỗi kết nối ({type(exc).__name__})", fault=_timed_out(exc)
+            ) from exc
         except ValidationError as exc:
-            raise _RetryableLlmError(f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)") from exc
+            raise _RetryableLlmError(
+                f"openai: đầu ra sai lược đồ ({exc.error_count()} lỗi)", fault="sai_cau_truc"
+            ) from exc
         except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
-            raise _RetryableLlmError(f"openai: phản hồi không đúng định dạng ({type(exc).__name__})") from exc
+            raise _RetryableLlmError(
+                f"openai: phản hồi không đúng định dạng ({type(exc).__name__})", fault="sai_cau_truc"
+            ) from exc
 
 
 class JsonCache:

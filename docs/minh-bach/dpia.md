@@ -239,6 +239,16 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `MessageOut.priority` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.state` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `NeedsReviewItem.attempts` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.created_at` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.incident_id` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.item_id` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.msg_id` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.priority_at_flag` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.reason` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.replaced_by` | không phải cá nhân |  |  |  |  |  |  |
+| `NeedsReviewItem.rerun_by` | cá nhân | truy vết ai thao tác hoặc phê duyệt | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | chỉ huy, quản trị | không |
+| `NeedsReviewItem.status` | không phải cá nhân |  |  |  |  |  |  |
 | `OnSiteIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `OnSiteIn.who_role` | không phải cá nhân |  |  |  |  |  |  |
 | `PendingDecisionIn.approve` | không phải cá nhân |  |  |  |  |  |  |

@@ -49,9 +49,10 @@ liên lạc thì ghi `missing_fields`; nạn nhân không thể vừa mắc kẹ
 | `llm_error` | str hoặc None | đã có | lý do rơi về quy tắc |
 | `escalated` | bool | đã có | đã chuyển lên mô hình lớn |
 | `disagreements` (mới) | list[str] | GĐ0 | tên trường mà giá trị mô hình bị thay bằng giá trị quy tắc, ví dụ `says_already_safe`, `water_trend` |
-| `attempts` (mới) | int | GĐ1 | số lần gọi mô hình (1 + số lần thử lại, tối đa 3) |
-| `needs_review` (mới) | bool | GĐ1 | tín hiệu "cần người xem" cho supervisor (phương án C) |
-| `review_reason` (mới) | str hoặc None | GĐ1 | lý do tiếng Việt có dấu |
+| `attempts` (mới) | int | GĐ1, đã cài (T041) | số lần gọi mô hình (1 + số lần thử lại, tối đa 3; thêm 1 khi chuyển lên mô hình lớn); 0 khi không gọi |
+| `needs_review` (mới) | bool (thuộc tính) | GĐ1, đã cài (T041) | tín hiệu "cần người xem" cho supervisor (phương án C) |
+| `review_reason` (mới) | mã lý do hoặc None | GĐ1, đã cài (T041) | `sai_cau_truc`, `sai_nghia`, `het_thoi_gian`, `loi_mo_hinh`; câu tiếng Việt do F03 dựng (`service/needs_review.py`) |
+| `rejected` (mới) | tuple[(lượt, mã)] | GĐ1, đã cài (T041) | các lượt bị validator loại, mỗi lượt một bản ghi `EXTRACT:LOAI` |
 | `provenance` (mới) | dict[str, `origin`] | GĐ1, đã cài (T044) | tên trường → nguồn, cho tám trường mà cả quy tắc lẫn mô hình đều đọc (`reporter_is_victim`, `people_count`, `vulnerable`, `hazards`, `water_trend`, `says_already_safe`, `contact_lost`, `is_reshare`); vị trí do công cụ giải, không có nguồn "mô hình" |
 | `model_only` (mới) | tuple[str] | GĐ1, đã cài (T044) | các giá trị `trường:giá trị` (ví dụ `vulnerable:tre_so_sinh`) chỉ do mô hình mà tin không có từ nào làm căn cứ |
 | `address_hint_dropped` (mới) | bool | GĐ1, đã cài (T046) | đoạn địa chỉ của mô hình bị bỏ vì có tên riêng không nằm trong tin |
@@ -85,7 +86,7 @@ Khóa: sha256 hex của `provider|model|PROMPT_VERSION|fingerprint|text` (thêm 
 |---|---|---|
 | `msg_id`, `source`, `confidence`, `missing`, `llm_error`, `escalated` | có (`backend/src/cuunan/service/center.py:257-271`) | — |
 | `disagreements` | — | GĐ0 (T018) |
-| `attempts`, `needs_review` | — | GĐ1 (T041) |
+| `attempts`, `needs_review` | có | GĐ1 (T041) |
 | `provenance` (chỉ tên trường và nguồn), `model_only` (chỉ mã giá trị) | có | GĐ1 (T044) |
 | `address_hint_dropped` | có | GĐ1 (T046) |
 

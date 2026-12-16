@@ -151,8 +151,9 @@ from cuunan.reports.template import default_template, load_template
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
 from cuunan.service.console_detail import enrich_detail
-from cuunan.service.fields import FieldEditService
+from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageUpload
+from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
@@ -480,6 +481,7 @@ class CommandCenter:
         # lại hiện cờ này để người trực gọi xác nhận rồi đóng (quyết định của Vai A ngày 16/12/2026).
         self._citizen_safe_at: dict[str, datetime] = {}
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
+        self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -604,6 +606,7 @@ class CommandCenter:
         shown = {f"vulnerable:{v}" for v in inc.vulnerable} | {f"hazards:{h}" for h in inc.hazards}
         shown |= {f"water_trend:{inc.water_trend}", "contact_lost:true"}
         view["model_only"] = sorted({c for cs in self._unsupported(inc).values() for c in cs} & shown)
+        view["needs_review"] = self.needs_review.mark(inc)  # F03: tin mô hình đọc hỏng, cần người xem tin gốc
         for row in view.get("requests", []):
             claims = {c.partition(":")[0] for c in self._model_only.get(row["report_id"], ())}
             row["provenance"] = [
@@ -650,6 +653,8 @@ class CommandCenter:
             transition(
                 inc, to, actor=actor, ledger=self.ledger, reason=reason, at=self.now(), idempotency_key=key
             )
+        if inc.state in CLOSED:
+            self.needs_review.close_for(inc)
 
     def check_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -880,6 +885,13 @@ class CommandCenter:
                 limit,
             )
 
+    DISPATCHING = frozenset({S.PROPOSED, S.ASSIGNED, S.EN_ROUTE, S.BLOCKED, S.ESCALATED})
+
+    @staticmethod
+    def own_evidence(report_id: str) -> Callable[[EvidenceItem], bool]:
+        """Bằng chứng sinh riêng từ một tin (``_evidence_of_report``)."""
+        return lambda e: _evidence_of_report(e, report_id)
+
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
     def step_extract(self, msg_id: str) -> dict[str, Any]:
         """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
@@ -901,10 +913,19 @@ class CommandCenter:
         """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
         outcome = self._extracted.pop(msg_id)
         req = outcome.request
+        for attempt, fault in outcome.rejected:  # AC-F03-08: mỗi lần validator loại một đầu ra, chỉ ghi mã
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="validator",
+                action="EXTRACT:LOAI",
+                payload={"msg_id": msg_id, "reason": fault, "attempt": attempt},
+                at=self.now(),
+            )
+        if outcome.review_reason is not None:
+            self.needs_review.note(msg_id, outcome.review_reason, min(outcome.attempts - 1, 2))
         self._requests[msg_id] = req
         self._provenance[msg_id] = outcome.provenance
-        if outcome.model_only:
-            self._model_only[msg_id] = outcome.model_only
+        self._model_only[msg_id] = outcome.model_only  # ghi cả khi rỗng: chạy lại thì thay kết quả cũ
         self.ledger.append(
             actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
             actor_id="intake",
@@ -916,6 +937,8 @@ class CommandCenter:
                 "missing": req.missing_fields,
                 "llm_error": outcome.llm_error,
                 "escalated": outcome.escalated,
+                "attempts": outcome.attempts,  # F07 T041: số lần gọi mô hình, gồm cả các lượt thử lại
+                "needs_review": outcome.needs_review,
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
                 # F07 T044, T046: nguồn từng trường, giá trị chỉ do mô hình, và đoạn địa chỉ bị bỏ (chỉ mã, không văn bản)
@@ -932,6 +955,14 @@ class CommandCenter:
     def step_fuse(self, msg_id: str) -> dict[str, Any]:
         req = self._record_extraction(msg_id)
         msg, now = self.store.messages[msg_id], self.now()
+        if (
+            known := self.store.msg_to_incident.get(msg_id)
+        ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
+            inc = self.incident(known)
+            self.needs_review.replace_report(inc, req, now)
+            if inc.state == S.NEED_INFO:
+                self._after_new_info(inc, req)
+            return {"incident_id": inc.incident_id, "is_new": False}
         candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
         decision = self.dedup.decide(req, msg.text, candidates)
         match = decision.target if decision.kind == MatchKind.GOP else None
@@ -1023,9 +1054,11 @@ class CommandCenter:
         elif inc.state == S.STALE and not req.says_already_safe:
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới: còn nguy hiểm")
 
-    def step_triage(self, incident_id: str) -> dict[str, Any]:
+    def step_triage(self, incident_id: str, msg_id: str | None = None) -> dict[str, Any]:
         inc = self.incident(incident_id)
         self._retriage(inc)
+        if msg_id is not None:
+            self.needs_review.flag(inc, msg_id)
         return {"state": inc.state.value}
 
     def _score(self, inc: Incident, now: datetime) -> tuple[TriageDecision, dict[str, float], dict[str, Any]]:
@@ -1553,6 +1586,7 @@ class CommandCenter:
         role = Role(payload["role"]) if payload.get("role") else None
         actor = Actor(ActorKind.HUMAN, payload["actor_id"], role)
         self._review_open.discard(incident_id)
+        self.needs_review.close_for(inc)  # người trực đã xem sự vụ
         if d.action == "bac_bo":
             self._walk(inc, [S.REJECTED], actor, d.reason, idempotency_key)
         else:
@@ -3615,7 +3649,7 @@ def _answers_vi(answers: Mapping[str, Any] | None) -> str:
 
 
 # Sự vụ đang trong quá trình điều động: tách tin không đổi vị trí và đội của sự vụ gốc (F09 R5)
-_DISPATCHING = frozenset({S.PROPOSED, S.ASSIGNED, S.EN_ROUTE, S.BLOCKED, S.ESCALATED})
+_DISPATCHING = CommandCenter.DISPATCHING
 
 
 def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:

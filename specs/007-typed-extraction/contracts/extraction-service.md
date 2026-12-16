@@ -19,7 +19,12 @@ def extract(self, msg: RawMessage) -> ExtractionOutcome: ...
   - `live`: mô hình vừa trả lời và qua validator;
   - `rules`: không có client, OFFLINE với nhà cung cấp nước ngoài, POL-003 chặn, mô hình lỗi, hoặc validator chặn.
 - Khi có kết quả mô hình: hợp nhất theo bảng R-01 của `research.md` (GĐ0, T017); `disagreements` liệt kê trường bị thay.
-- GĐ1: đầu ra sai được thử lại tối đa 2 lần; hết lượt thì `request` là kết quả quy tắc, `needs_review=True`, `attempts=3`.
+- GĐ1 (đã cài, T041): đầu ra sai cấu trúc hoặc tự mâu thuẫn được thử lại tối đa `extract_max_retries` lần (mặc định 2);
+  hết lượt thì `request` là kết quả quy tắc, `needs_review=True`, `review_reason` là mã lý do, `attempts=3`, `rejected` liệt
+  kê từng lượt bị loại. Quá giờ và mô hình từ chối: không thử lại, vẫn `needs_review=True`.
+- Lỗi hạ tầng hoặc cấu hình (máy chủ tắt, sai khóa, HTTP lỗi) không nói gì về tin: `needs_review=False`, chạy bằng quy tắc như
+  OFFLINE. Máy khách phân loại qua `LlmError.fault`; `LlmError.attempts` là số lượt máy khách đã tự gọi.
+- "Tự mâu thuẫn": chính người gặp nạn viết mà vừa "đã an toàn" vừa "đang mắc kẹt"; hoặc số người ngoài 0 đến 500.
 
 ## Thứ tự xử lý
 

@@ -12,14 +12,16 @@ uv run cuunan-replay [--scenario <mã>] [--limit N] [--provider none|ollama|…]
 - Phát kịch bản bằng `run_sync` (không chờ theo nhịp), rồi chấm và in bảng chỉ số.
 - Mã thoát: `0` khi không có lỗi tiêm; `1` khi có ít nhất một lỗi tiêm (`replay_errors` khác rỗng); `2` khi không
   thấy kịch bản. Sau T014: lời từ chối kho đã dùng không xảy ra vì mỗi lần chạy lệnh là một trung tâm mới.
-- `--warm-cache` đang khai mà không dùng; làm nóng bộ đệm bằng `--provider ollama` (xem `research.md` R8).
+- `--warm-cache` (F07 T047): bắt buộc có `--provider` khác `none` (mã thoát `2`); sau khi phát, còn tin nào không có kết quả của
+  mô hình thì báo số tin và mã thoát `1`, để biết bộ đệm cho demo offline chưa đủ.
 
 ## Bảng chỉ số (`--json`)
 
 Khóa hiện có (giữ nguyên tên vì CI và slide đang đọc): `messages`, `incidents_system`, `incidents_gold`,
 `p1_recall`, `p1_precision`, `p1_missed`, `incident_p1_recall`, `incident_p1_precision`, `incident_p1_missed`,
 `urgency_accuracy`, `abstained_rate`, `dedup_pairwise` (`precision`, `recall`, `f1`), `location_commune_accuracy`,
-`location_resolved_rate`, `vulnerable_micro`, `stale_flag_recall`, `extraction_sources`, `ledger_entries`,
+`location_resolved_rate`, `vulnerable_micro`, `stale_flag_recall`, `extraction_sources`, `escalation_rate` (F07 T042),
+`needs_review_rate`, `ledger_entries`,
 `ledger_valid`; CLI thêm `replay_errors`, `llm_provider`, `llm_cache_entries`.
 
 Khóa mới: xem `data-model.md` mục 5. GĐ0 bắt buộc có `scenario`, `dataset_role`, `label_review_status`, `warning`

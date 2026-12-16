@@ -9,8 +9,8 @@ vào mới có dòng trong bảng quyền của F26 (T030). Thông báo tiếng 
 
 Tham số: `reason` (một trong các lý do ở data-model.md mục 1, tùy chọn), `status` (mặc định `mo`).
 
-Trả danh sách `{item_id, msg_id, incident_id, reason, reason_vi, attempts, priority_at_flag, status, created_at,
-text_redacted}`, mới nhất trước. `text_redacted` là văn bản tin đã che số (`RawMessage.text`), không có số điện thoại.
+Trả danh sách `{item_id, msg_id, incident_id, ticket_code, reason, reason_vi, attempts, priority_at_flag, status, created_at,
+text_redacted}`, mới nhất trước. `priority_at_flag` là null khi người xem chưa chọn mức ở chế độ đánh giá độc lập (F13). `text_redacted` là văn bản tin đã che số (`RawMessage.text`), không có số điện thoại.
 
 Quyền: `truc_xa`, `chi_huy`, `quan_tri`. Vai khác: 403, ghi `AUTH:TU_CHOI` theo F26.
 
@@ -24,9 +24,13 @@ tạo sự vụ thứ hai.
 | 200 | chạy lại xong | `{item_id, status: "da_chay_lai", new_item_id | null, incident_id}`; `new_item_id` có khi vẫn lỗi; ghi `NEEDS_REVIEW:CHAY_LAI` |
 | 403 | vai không được phép | theo F26 |
 | 404 | không có mục | "Không tìm thấy mục cần xem." |
-| 409 | mục không còn `mo` | "Mục này đã được chạy lại hoặc đã đóng." |
+| 409 | mục không còn `mo`, hoặc đang được chạy lại | "Mục này đã được chạy lại hoặc đã đóng." |
+| 409 | đang dừng tự động hóa (F13 US6) | "Đang dừng tự động hóa: không gọi mô hình, chưa chạy lại được." |
 
 Quyền: `truc_xa`, `chi_huy`.
+
+Chạy lại dựng lại sự vụ từ các tin, giữ trường người trực đã sửa và vị trí đã ghim; không gửi lại tin cho người dân; sàn P1 giữ
+nguyên. Chi tiết và danh sách sự vụ có `needs_review`: `{item_id, reason, reason_vi}` của mục còn mở, hoặc null.
 
 ## 3. `POST /api/dispatch/{plan_id}/decision` (đã có; GĐ1 đổi thông báo)
 

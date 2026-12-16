@@ -41,7 +41,7 @@ class RulesAsModel:
     def model_for(self, large: bool) -> str:
         return self.model
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         self.calls += 1
         r = analyse(text)
         return LlmFields(
@@ -59,7 +59,7 @@ class RulesAsModel:
 
 
 class MustNotCall(RulesAsModel):
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         self.calls += 1
         raise LlmError("demo OFFLINE không được gọi mô hình")
 
@@ -163,3 +163,56 @@ def test_s1_replay_all_cached_offline(network_guard: NetworkGuard, rules_only_re
     assert all(r.model_version for r in center._requests.values())
     assert report["p1_recall"] >= rules_only_report["p1_recall"]
     assert network_guard.attempts == []
+
+
+@needs_s1
+def test_warm_cache_flag_requires_provider(tmp_path, monkeypatch, capsys):
+    """F07 T047: cờ từng khai mà không có tác dụng. Nay thiếu mô hình thì từ chối, còn tin chưa có kết quả thì mã thoát 1."""
+    from cuunan.replay import cli
+
+    monkeypatch.setenv("CUUNAN_LLM_CACHE_PATH", str(tmp_path / "c.json"))
+    get_settings.cache_clear()
+    try:
+        assert cli.main(["--warm-cache", "--provider", "none"]) == 2
+        assert "--provider" in capsys.readouterr().err
+
+        def build(client):
+            return lambda settings: CommandCenter(settings, client=client)
+
+        monkeypatch.setattr(cli, "CommandCenter", build(RulesAsModel("m")))
+        args = ["--warm-cache", "--provider", "ollama", "--limit", "3"]
+        assert cli.main(args) == 0
+        assert len(JsonCache(tmp_path / "c.json")) == 3
+        monkeypatch.setattr(cli, "CommandCenter", build(MustNotCall("khac")))
+        assert cli.main(args) == 1
+        assert "3/3 tin" in capsys.readouterr().err
+    finally:
+        get_settings.cache_clear()
+
+
+class UnsureSmallModel(RulesAsModel):
+    """Mô hình nhỏ không chắc: ở ONLINE mọi tin chuyển lên mô hình lớn."""
+
+    def model_for(self, large: bool) -> str:
+        return "lon" if large else "nho"
+
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
+        fields = super().extract(text, large=large, attempt=attempt)
+        return fields if large else fields.model_copy(update={"confidence": 0.2})
+
+
+@needs_s1
+@pytest.mark.parametrize(
+    ("mode", "rate"),
+    [(OperatingMode.ONLINE, 1.0), (OperatingMode.DEGRADED, 0.0), (OperatingMode.OFFLINE, 0.0)],
+)
+def test_escalates_to_large_only_online(tmp_path, mode, rate):
+    """F07 T038, T042 (AC-F07-19): chỉ ONLINE mới chuyển lên mô hình lớn, mỗi tin đúng một lần; báo cáo có tỷ lệ."""
+    s = _offline_settings(tmp_path / "c.json", "nho").model_copy(update={"mode": mode})
+    client = UnsureSmallModel("nho")
+    center = CommandCenter(s, client=client)
+    scenario = load_scenario(s.data_dir, S1)
+    ReplayRunner(center).run_sync(scenario, 4)
+    assert client.calls == (8 if rate else 4)
+    assert evaluate(center, scenario)["escalation_rate"] == rate
+    assert {r.model_version for r in center._requests.values()} == {"lon" if rate else "nho"}

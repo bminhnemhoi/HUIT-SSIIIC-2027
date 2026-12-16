@@ -37,6 +37,9 @@ CATALOGUE = frozenset(
     {
         "MSG:RECEIVED",
         "EXTRACT",
+        "EXTRACT:LOAI",
+        "NEEDS_REVIEW:THEM",
+        "NEEDS_REVIEW:CHAY_LAI",
         "MERGE",
         "TRIAGE",
         "OUTBOX",
