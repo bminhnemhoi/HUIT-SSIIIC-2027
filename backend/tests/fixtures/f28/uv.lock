@@ -1,0 +1,56 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[[package]]
+name = "cuunan"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "goi-san-pham" },
+    { name = "goi-van-ban-tu-do" },
+]
+
+[package.optional-dependencies]
+cloud = [
+    { name = "goi-cloud-cam" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "goi-phat-trien" },
+]
+
+[[package]]
+name = "goi-san-pham"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "goi-chi-linux", marker = "sys_platform == 'linux'" },
+    { name = "goi-gian-tiep" },
+]
+
+[[package]]
+name = "goi-chi-linux"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "goi-gian-tiep"
+version = "3.1.4"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "goi-van-ban-tu-do"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "goi-cloud-cam"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "goi-phat-trien"
+version = "8.0.0"
+source = { registry = "https://pypi.org/simple" }
