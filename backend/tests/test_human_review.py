@@ -13,7 +13,7 @@ from cuunan.policy import PolicyViolationError
 from cuunan.service import CommandCenter, ReviewDecision
 from cuunan.service.automation import AutomationStoppedError
 from tests.test_api import CHI_HUY
-from tests.test_center_flow import MSG_A, RESHARE, WAITING_P3
+from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, RESHARE, WAITING_P3
 from tests.test_dispatch_handover import _write_table
 from tests.test_extraction_service import FIELDS, FakeLlm
 
@@ -213,8 +213,6 @@ def test_split_creates_new_ticket_and_blocks_auto_remerge(center, operator):
 
 def test_merge_keeps_higher_priority_and_old_ticket(center, operator):
     """AC-F13-27: gộp hai sự vụ cùng hộ; mức không thấp hơn; nguồn rời hàng đợi, mang "đã gộp vào"; mã cũ tra ra đích."""
-    from tests.test_center_flow import FLAG_A, FLAG_B
-
     rank = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
     src = center.incident(center.ingest(FLAG_A, Channel.ZALO, phone="0900000344").incident_id)
     dst = center.incident(center.ingest(FLAG_B, Channel.ZALO, phone="0900000344").incident_id)
@@ -765,7 +763,7 @@ def test_edit_fields_endpoint(api_client):
 
 
 # --- F13 T049 (AC-F13-28): xuất nhãn vận hành từ nhật ký: mỗi lần sửa đúng một dòng, đã che, chưa rà, không vào tập
-# đóng băng. SPLIT và MERGE chưa có lệnh (chờ F09): dựng bản ghi bằng tay đúng dạng data-model.md.
+# đóng băng. Mọi bản ghi do lệnh thật của bộ điều phối ghi ra, không dựng tay.
 def test_override_labels_export_masked_and_not_frozen(center, operator, tmp_path, data_dir):
     from cuunan.domain.enums import Vulnerable
     from cuunan.replay.labels import (
@@ -794,34 +792,24 @@ def test_override_labels_export_masked_and_not_frozen(center, operator, tmp_path
             ReviewDecision(action="bac_bo", reason="gọi lại: tin sai, không có ai kẹt"),
             operator,
         )
-    # tách, gộp: dựng bản ghi tay
-    center.ledger.append(
-        actor_kind=ActorKind.HUMAN,
-        actor_id=operator.actor_id,
-        action="SPLIT",
-        incident_id=a.incident_id,
-        payload={
-            "from_incident": a.incident_id,
-            "request_ids": ["msg-1", "msg-2"],
-            "reason": "hai hộ khác nhau, 0987654321",
-        },
-    )
-    center.ledger.append(
-        actor_kind=ActorKind.HUMAN,
-        actor_id=operator.actor_id,
-        action="MERGE",
-        incident_id=b.incident_id,
-        payload={"source": a.incident_id, "target": b.incident_id, "reason": "cùng một hộ"},
-    )
+    # gộp tay hai sự vụ rồi tách một tin ra lại, bằng lệnh thật
+    d = center.ingest(FLAG_A, Channel.ZALO, phone="0900000913")
+    e = center.ingest(FLAG_B, Channel.ZALO, phone="0900000913")
+    center.merge_incidents(e.incident_id, d.incident_id, "gọi lại 0987654321: cùng một hộ", operator)
+    center.split_report(e.incident_id, d.msg_id, "gọi lại 0987654321: hai hộ khác nhau", operator)
 
     entries = list(center.ledger)
     labels = export_override_labels(entries)
-    human_actions = ("PRIORITY_OVERRIDE", "EDIT_FIELDS", "SPLIT", "MERGE")
-    expected = [  # MERGE của hệ thống (gộp trùng tự động) không phải việc của người
-        e
-        for e in entries
-        if e.actor_kind == ActorKind.HUMAN
-        and (e.action in human_actions or e.action == "STATE:REVIEW->REJECTED")
+    human_actions = ("PRIORITY_OVERRIDE", "EDIT_FIELDS", "SPLIT", "MANUAL_MERGE")
+    expected = [
+        x
+        for x in entries
+        if x.actor_kind == ActorKind.HUMAN
+        and (
+            x.action in human_actions
+            # bước đóng sự vụ bị gộp là một phần của lệnh gộp, không phải người trực bác bỏ tin
+            or (x.action == "STATE:REVIEW->REJECTED" and x.incident_id != d.incident_id)
+        )
     ]
     assert len(labels) == len(expected) >= 6
     assert [lb.ledger_seq for lb in labels] == [
@@ -835,6 +823,9 @@ def test_override_labels_export_masked_and_not_frozen(center, operator, tmp_path
     by_kind = {lb.kind: lb for lb in labels}
     assert (by_kind["DOI_MUC"].system_value, by_kind["DOI_MUC"].human_value) == ("P3", "P1")
     assert by_kind["DOI_MUC"].model_version  # phiên bản mô hình của dòng máy đề xuất trước đó
+    assert (by_kind["GOP"].system_value, by_kind["GOP"].human_value) == (d.incident_id, e.incident_id)
+    assert (by_kind["TACH"].system_value, by_kind["TACH"].human_value) == (e.incident_id, d.msg_id)
+    assert [lb.incident_id for lb in labels if lb.kind == "BAC_BO"] == [c.incident_id]
     edits = {lb.field: lb for lb in labels if lb.kind == "SUA_TRUONG"}
     assert (edits["people_count"].system_value, edits["people_count"].human_value) == ("6", "5")
     assert edits["vulnerable"].human_value == "nguoi_gia"

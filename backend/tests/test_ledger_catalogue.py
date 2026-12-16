@@ -14,6 +14,7 @@ data-model.md: thêm hay bỏ một dòng ở đó mà không sửa ở đây th
 
 from __future__ import annotations
 
+import ast
 import re
 from itertools import combinations
 from pathlib import Path
@@ -27,6 +28,7 @@ from cuunan.service import PlanDecision
 from tests.report_data import signed_cap
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 
+SRC = Path(__file__).resolve().parents[1] / "src" / "cuunan"
 DATA_MODEL = Path(__file__).resolve().parents[2] / "specs" / "002-decision-ledger" / "data-model.md"
 
 # Mục 3: tên đầy đủ do F02 cấp cho hành động GĐ0, GĐ1. Năm tên cuối có ở mã trước khi vào data-model; nhánh spec F02
@@ -70,6 +72,32 @@ CATALOGUE = frozenset(
         "CARD:TAO",  # F15 GĐ1 (#87): thẻ nhiệm vụ tạo khi chỉ huy duyệt
         "CARD:CAP_NHAT",  # F15 GĐ1: thẻ đổi nội dung, tăng phiên bản
         "CARD:THU_HOI",  # F15 GĐ1: thẻ thu hồi khi đổi đội hay sự vụ xong
+        # bổ sung 17/12/2026 theo lượt quét tĩnh toàn bộ mã (test_every_action_in_the_code_is_catalogued)
+        "MSG:DUPLICATE",
+        "MSG:IDEMPOTENCY_MISMATCH",
+        "EDIT_FIELDS",
+        "AUTOMATION_STOP",
+        "AUTOMATION_RESUME",
+        "BLIND_MODE_ON",
+        "BLIND_MODE_OFF",
+        "BLIND_ASSESSMENT",
+        "BLIND_REVEAL",
+        "ON_SITE",
+        "HANDOVER",
+        "TEAM:DA_TOI",
+        "CITIZEN:REPLY",
+        "CLOSURE:THEM",
+        "CLOSURE:GO",
+        "HOUSEHOLD:STATUS",
+        "HOUSEHOLD:KIEM_TRA_DE_NGHI",
+        "IMAGE:RECEIVED",
+        "IMAGE:DESCRIBED",
+        "IMAGE:FLAG",
+        "IMAGE:FLAG_REVIEWED",
+        "RISK_SNAPSHOT_LOADED",
+        "RISK_SNAPSHOT_REJECTED",
+        "REPLAY:TUA",
+        "REPLAY:TU_CHOI",
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")
@@ -174,6 +202,68 @@ def test_reserved_prefixes_match_data_model():
         "chỉ ở data-model": names - CATALOGUE,
         "chỉ ở kiểm thử": CATALOGUE - names,
     }
+
+
+def _written_actions() -> dict[str, list[str]]:
+    """Mọi tên hành động mà mã nguồn ghi vào nhật ký, đọc tĩnh: ``…ledger.append(action=…)`` và ``rotate``.
+
+    Tên là biến thì lấy mọi chuỗi gán cho biến đó trong cùng tệp; tên ghép (f-string) thì trả mẫu có ``*``.
+    """
+    out: dict[str, list[str]] = {}
+    for path in sorted(SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        assigned: dict[str, set[str]] = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    pairs = (
+                        zip(target.elts, node.value.elts, strict=True)
+                        if isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple)
+                        else [(target, node.value)]
+                    )
+                    for t, v in pairs:
+                        if (
+                            isinstance(t, ast.Name)
+                            and isinstance(v, ast.Constant)
+                            and isinstance(v.value, str)
+                        ):
+                            assigned.setdefault(t.id, set()).add(v.value)
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            if node.func.attr not in {"append", "rotate"}:
+                continue
+            value = next((k.value for k in node.keywords if k.arg == "action"), None)
+            if value is None:
+                continue
+            where = f"{path.relative_to(SRC)}:{node.lineno}"
+            if isinstance(value, ast.Constant):
+                names = {str(value.value)}
+            elif isinstance(value, ast.JoinedStr):
+                parts = [str(v.value) if isinstance(v, ast.Constant) else "*" for v in value.values]
+                names = {"".join(parts)}
+            elif isinstance(value, ast.Name):
+                names = assigned.get(value.id) or {f"?{value.id}"}
+            else:
+                names = {f"?{ast.unparse(value)}"}
+            for name in names:
+                out.setdefault(name, []).append(where)
+    return out
+
+
+def test_every_action_in_the_code_is_catalogued():
+    """Đọc mã nguồn thay vì chờ một kịch bản chạy tới: hành động hiếm (ảnh, đánh giá mù, vùng cấm) cũng bị kiểm."""
+    written = _written_actions()
+    assert len(written) > 40, "lượt quét không thấy chỗ ghi nhật ký; mẫu nhận ra lệnh ghi đã đổi"
+    # tên do hàm ghi chung nhận qua tham số: giá trị truyền vào được kiểm ở ``test_every_logged_action_is_catalogued``
+    passed_in = {"?action", "?DENIAL_ACTION"}
+    known = {"STATE:*->*", "POLICY:*", "PLAN:*", "POLICY_QUEUE:*"}
+    missing = {
+        name: where
+        for name, where in written.items()
+        if name not in passed_in and name not in known and not _catalogued(name)
+    }
+    assert missing == {}, "thêm vào mục 3 của specs/002-decision-ledger/data-model.md và CATALOGUE"
 
 
 def _manual_session(center, clock, commander, operator) -> set[str]:
