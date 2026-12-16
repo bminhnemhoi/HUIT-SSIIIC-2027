@@ -1377,19 +1377,15 @@ S1 và S2 chưa gặp ngập đô thị, nên S4 thêm các quy ước sau. Đâ
 
 ## 7. File kèm theo
 
-| File | Nội dung | Hệ thống có tự nạp không |
+| File | Nội dung | Cách hệ thống dùng |
 |---|---|---|
-| `households.json` | Sổ hộ tổng hợp (F12) | Chỉ khi `CUUNAN_SCENARIO={SCN_ID}` |
-| `reference/flood_zones.geojson` | Vùng ngập minh họa, `source = minh_hoa_tong_hop` | Làm bằng chứng khi đặt `CUUNAN_FLOOD_LAYER_FILE` |
-| `reference/teams.json` | {len(TEAMS)} đội cứu hộ tổng hợp | **Không**: hệ thống chỉ đọc `data/reference/teams.json` (đội của S1) |
-| `reference/admin_aliases.csv` | Biến thể tên cũ | **Không**: hệ thống chỉ đọc `data/reference/admin_aliases.csv` |
+| `households.json` | Sổ hộ tổng hợp (F12) | Nạp theo mã kịch bản đang phát |
+| `reference/flood_zones.geojson` | Vùng ngập minh họa, `source = minh_hoa_tong_hop` | Làm bằng chứng, không tính vào độ tin cậy |
+| `reference/teams.json` | {len(TEAMS)} đội cứu hộ tổng hợp | Dùng để đề xuất phân công |
+| `reference/admin_aliases.csv` | Biến thể tên cũ | Dùng khi tìm xã, phường |
 
-Địa bàn mặc định của hệ thống là Đắk Lắk. Muốn phát lại S4 đúng địa bàn thì đặt `CUUNAN_OPERATING_PROVINCES='["Hà Nội"]'` và
-`CUUNAN_AREA_HINT_OLD_PROVINCES='["Hà Nội"]'`. Nếu không, mọi địa chỉ của S4 bị coi là ngoài địa bàn và số đo vị trí, gộp trùng không có ý
-nghĩa.
-
-`CUUNAN_FLOOD_LAYER_FILE` trong `suggested_env` là đường dẫn tính từ gốc repo. Hệ thống hiểu đường dẫn tương đối theo **thư mục đang
-chạy**, nên khi chạy trong `backend/` phải đổi sang đường dẫn tuyệt đối (hoặc thêm `../`).
+`cuunan-replay --scenario {SCN_ID}` tự lấy tỉnh, tỉnh cũ gợi ý và vùng ngập từ `suggested_env` của `scenario.json`, và lấy đội cùng tên cũ từ
+`reference/`. API cũng vậy khi khởi động với `CUUNAN_SCENARIO={SCN_ID}`. Biến môi trường đặt rõ thì thắng.
 
 ## 8. Giới hạn
 

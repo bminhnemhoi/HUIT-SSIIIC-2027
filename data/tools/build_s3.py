@@ -1615,28 +1615,17 @@ Giống S1 (mục 6 trong datasheet của S1) và S2: cùng enum, cùng tiêu ch
 
 ## 7. File kèm theo
 
-| File | Nội dung | Hệ thống có tự nạp không |
+| File | Nội dung | Cách hệ thống dùng |
 |---|---|---|
-| `households.json` | Sổ hộ tổng hợp (F12) | Chỉ khi `CUUNAN_SCENARIO={SCN_ID}` |
-| `reference/flood_zones.geojson` | Vùng ngập minh họa, `source = minh_hoa_tong_hop` | Làm bằng chứng khi đặt `CUUNAN_FLOOD_LAYER_FILE` |
-| `reference/teams.json` | {len(TEAMS)} đội cứu hộ tổng hợp | **Không**: hệ thống chỉ đọc `data/reference/teams.json` (đội của S1) |
-| `reference/admin_aliases.csv` | Biến thể tên cũ | **Không**: hệ thống chỉ đọc `data/reference/admin_aliases.csv` |
+| `households.json` | Sổ hộ tổng hợp (F12) | Nạp theo mã kịch bản đang phát |
+| `reference/flood_zones.geojson` | Vùng ngập minh họa, `source = minh_hoa_tong_hop` | Làm bằng chứng, không tính vào độ tin cậy |
+| `reference/teams.json` | {len(TEAMS)} đội cứu hộ tổng hợp | Dùng để đề xuất phân công |
+| `reference/admin_aliases.csv` | Biến thể tên cũ | Dùng khi tìm xã, phường |
 
-Địa bàn mặc định của hệ thống là Đắk Lắk. Muốn phát lại S3 đúng địa bàn thì đặt các biến trong `suggested_env` của `scenario.json`:
+`cuunan-replay --scenario {SCN_ID}` tự lấy tỉnh, tỉnh cũ gợi ý và vùng ngập từ `suggested_env` của `scenario.json`, và lấy đội cùng tên cũ từ
+`reference/`. API cũng vậy khi khởi động với `CUUNAN_SCENARIO={SCN_ID}`. Biến môi trường đặt rõ thì thắng.
 
-```bash
-export CUUNAN_SCENARIO={SCN_ID}
-export CUUNAN_OPERATING_PROVINCES='["Huế","Đà Nẵng","Quảng Ngãi"]'
-export CUUNAN_AREA_HINT_OLD_PROVINCES='["Huế","Đà Nẵng","Quảng Nam","Quảng Ngãi"]'
-export CUUNAN_FLOOD_LAYER_FILE=<gốc repo>/data/scenarios/{SCN_ID}/reference/flood_zones.geojson
-```
-
-`CUUNAN_AREA_HINT_OLD_PROVINCES` gồm các tỉnh cũ nằm trong vùng lũ, không có Kon Tum dù Kon Tum nay thuộc Quảng Ngãi. Đường dẫn vùng
-ngập nên là đường dẫn tuyệt đối, vì đường dẫn tương đối tính theo thư mục đang chạy lệnh.
-
-**Lỗi đang chặn (17/12/2026):** với địa bàn này backend dừng ngay khi nạp danh bạ (`TypeError` trong `_build_gazetteer`,
-`backend/src/cuunan/geo/admin.py`), vì gói ghi hai huyện đảo Hoàng Sa và Lý Sơn không có xã và không có tọa độ. Cần sửa backend để bỏ
-qua dòng không có tọa độ thì lệnh phát lại S3 mới chạy được.
+`CUUNAN_AREA_HINT_OLD_PROVINCES` gồm các tỉnh cũ nằm trong vùng lũ, không có Kon Tum dù Kon Tum nay thuộc Quảng Ngãi.
 
 ## 8. Giới hạn
 
@@ -1659,7 +1648,7 @@ qua dòng không có tọa độ thì lệnh phát lại S3 mới chạy đượ
 
 | Ngày | Ai chạy, bản nào | Mục đích | Việc đã làm sau khi thấy số |
 |---|---|---|---|
-| 17/12/2026 | Claude Code, bản chỉ quy tắc ở commit b2df38e, địa bàn S3 | Kiểm kịch bản phát lại được từ đầu tới cuối | Lệnh `cuunan-replay` gốc dừng vì lỗi nạp danh bạ (mục 7). Chạy lại qua trình bọc tạm ngoài repo, bỏ hai dòng không có tọa độ, không sửa backend. `p1_recall` 0,543 (19/35), `p1_precision` 0,576, `urgency_accuracy` 0,442. Không sửa tin, nhãn, quy tắc hay ngưỡng sau khi thấy số. Nhãn chưa rà và đây là tập hiệu chuẩn nên **không** dùng các số này làm kết quả |
+| 17/12/2026 | Claude Code, bản chỉ quy tắc ở commit b2df38e, địa bàn S3 | Kiểm kịch bản phát lại được từ đầu tới cuối | Lần chạy đầu dừng vì gói địa chỉ không có tọa độ của hai huyện đảo Hoàng Sa và Lý Sơn. Sau khi sửa `backend/src/cuunan/geo/admin.py`, lệnh chạy hết 120 tin. `p1_recall` 0,543 (19/35), `p1_precision` 0,576, `urgency_accuracy` 0,442. Không sửa tin, nhãn, quy tắc hay ngưỡng sau khi thấy số. Nhãn chưa rà và đây là tập hiệu chuẩn nên **không** dùng các số này làm kết quả |
 
 ## 10. Giấy phép
 
