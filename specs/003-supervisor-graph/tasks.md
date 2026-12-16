@@ -64,8 +64,8 @@ thử, ghi việc loại vào nhật ký (phương án C, làm rõ 1).
 
 ### Cài đặt
 
-- [ ] T007 [US2] [GĐ1] [Vai B] [~2h] Supervisor đọc tín hiệu "cần người xem" của F07 (F07-T041): thêm mục `NeedsReviewItem`, chuyển `TRIAGED → REVIEW` cho sự vụ chưa là P1, ghi chú cho P1, ghi NEEDS_REVIEW:THEM và EXTRACT:LOAI — backend/src/cuunan/service/center.py — DoD: T004, T005 xanh; test_ledger_has_one_entry_per_transition xanh
-- [ ] T008 [US2] [GĐ1] [Vai B] [~1h] Thêm `GET /api/needs-review` theo contracts/needs-review-api.md — backend/src/cuunan/api/main.py — DoD: T006 xanh
+- [x] T007 [US2] [GĐ1] [Vai B] [~2h] Supervisor đọc tín hiệu "cần người xem" của F07 (F07-T041): thêm mục `NeedsReviewItem`, chuyển `TRIAGED → REVIEW` cho sự vụ chưa là P1, ghi chú cho P1, ghi NEEDS_REVIEW:THEM và EXTRACT:LOAI — backend/src/cuunan/service/center.py — DoD: T004, T005 xanh; test_ledger_has_one_entry_per_transition xanh — bằng chứng: backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T008 [US2] [GĐ1] [Vai B] [~1h] Thêm `GET /api/needs-review` theo contracts/needs-review-api.md — backend/src/cuunan/api/main.py — DoD: T006 xanh — bằng chứng: backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 
@@ -108,7 +108,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 ### Cài đặt
 
-- [ ] T022 [US4] [GĐ1] [Vai B] [~1.5h] Thêm lọc theo lý do và `POST /api/needs-review/{item_id}/rerun` (chạy lại luồng tiếp nhận với mã luồng mới, giữ tin gốc) — backend/src/cuunan/api/main.py — DoD: T020, T021 xanh
+- [x] T022 [US4] [GĐ1] [Vai B] [~1.5h] Thêm lọc theo lý do và `POST /api/needs-review/{item_id}/rerun` (chạy lại luồng tiếp nhận với mã luồng mới, giữ tin gốc) — backend/src/cuunan/api/main.py — DoD: T020, T021 xanh — bằng chứng: backend/tests/test_needs_review_api.py::test_filter_by_reason, backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T023 [US4] [GĐ1] [Vai D] [~2h] Màn "Cần người xem" trên bàn trực: danh sách, lý do, số lần thử, lọc, nút chạy lại — web/src/components/console/needs-review-view.tsx — DoD: kiểm thử trình duyệt ở T026 xanh
 
 ---
@@ -135,7 +135,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 - [ ] T027 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F03 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F03 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T028 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/003-supervisor-graph/quickstart.md — DoD: bước 1 và 2 đạt
 - [ ] T029 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 2, 3 và 4 — specs/003-supervisor-graph/quickstart.md — DoD: bước 3 đến 5 đạt
-- [ ] T030 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F03 vào bảng quyền của F26 (xem hàng: `truc_xa`, `chi_huy`, `quan_tri`; chạy lại: `truc_xa`, `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
+- [x] T030 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F03 vào bảng quyền của F26 (xem hàng: `truc_xa`, `chi_huy`, `quan_tri`; chạy lại: `truc_xa`, `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh — bằng chứng: backend/src/cuunan/auth/permissions.py:102; backend/tests/test_rbac_routes.py; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T031 [GĐ1] [Vai A] [~0.25h] Khi T016 gộp, báo chủ F28 đổi dòng khai báo điểm lưu SQLite cho khớp mã (F28-T001, F28-T002) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: kiểm thử đối chiếu khai báo của F28 xanh
 
 ---

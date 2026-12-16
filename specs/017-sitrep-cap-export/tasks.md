@@ -39,14 +39,14 @@ với bàn trực, câu chữ đúng khi kho trống.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T001 [P] [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử khóa số liệu: kho 12 P1 đang mở trong đó 3 chưa có đội, mọi khóa của bảng số khớp phép đếm độc lập trong kiểm thử; kho trống cho mọi số bằng 0; hai lần tạo cách nhau một lần đổi kho cho số khác nhau và thời điểm khác nhau — backend/tests/test_sitrep_numbers.py — DoD: test_every_number_matches_store, test_empty_store_numbers_zero, test_numbers_at_creation_time xanh trên mã hiện tại
+- [x] T001 [P] [US1] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử khóa số liệu: kho 12 P1 đang mở trong đó 3 chưa có đội, mọi khóa của bảng số khớp phép đếm độc lập trong kiểm thử; kho trống cho mọi số bằng 0; hai lần tạo cách nhau một lần đổi kho cho số khác nhau và thời điểm khác nhau — backend/tests/test_sitrep_numbers.py — DoD: test_every_number_matches_store, test_empty_store_numbers_zero, test_numbers_at_creation_time xanh trên mã hiện tại — bằng chứng: backend/tests/test_sitrep_numbers.py::test_empty_store_numbers_zero (ae26508), backend/tests/test_sitrep_numbers.py::test_every_number_matches_store (ae26508), backend/tests/test_sitrep_numbers.py::test_numbers_at_creation_time (ae26508); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T002 [P] [US1] [GĐ1] [Vai E] [~1h] Viết kiểm thử P1 ở `ESCALATED` được tính là "P1 chưa có đội" cùng tập với bàn trực (F12), và câu chữ sitrep khi kho trống không có câu cụt như "Theo xã/phường: ." — backend/tests/test_sitrep_numbers.py — DoD: test_p1_unassigned_includes_escalated và test_empty_store_text_complete đỏ
 - [ ] T003 [P] [US1] [GĐ1] [Vai B] [~1h] Viết kiểm thử hợp đồng `SitRep`, `CAPAlert`: cấm trường lạ, dấu vết nội dung ổn định khi tạo lại từ cùng dữ liệu, đổi một số thì dấu vết đổi — backend/tests/test_report_contracts.py — DoD: test_fingerprint_stable và test_fingerprint_changes_with_numbers đỏ
 
 ### Cài đặt
 
-- [ ] T004 [US1] [GĐ1] [Vai B] [~2h] Thêm hợp đồng `SitRep`, `CAPAlert` và hàm dấu vết nội dung (SHA-256 của JSON chuẩn hóa) theo data-model.md mục 1 đến 3 — backend/src/cuunan/domain/models.py — DoD: T003 xanh; kiểm thử kiểm kê hợp đồng của F01 (F01-T043) không còn chờ F17
-- [ ] T005 [US1] [GĐ1] [Vai B] [~1h] Sửa `sitrep_numbers` và `sitrep_text`: P1 ở `ESCALATED` tính vào "P1 chưa có đội", danh sách rỗng ghi "chưa có", thêm nhãn chế độ (F19) và nhãn "kịch bản tổng hợp" khi đang phát lại (F04) — backend/src/cuunan/reports/sitrep.py — DoD: T001, T002 xanh
+- [x] T004 [US1] [GĐ1] [Vai B] [~2h] Thêm hợp đồng `SitRep`, `CAPAlert` và hàm dấu vết nội dung (SHA-256 của JSON chuẩn hóa) theo data-model.md mục 1 đến 3 — backend/src/cuunan/domain/models.py — DoD: T003 xanh; kiểm thử kiểm kê hợp đồng của F01 (F01-T043) không còn chờ F17 — bằng chứng: backend/tests/test_report_contracts.py::test_fingerprint_changes_with_numbers, backend/tests/test_report_contracts.py::test_fingerprint_stable; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T005 [US1] [GĐ1] [Vai B] [~1h] Sửa `sitrep_numbers` và `sitrep_text`: P1 ở `ESCALATED` tính vào "P1 chưa có đội", danh sách rỗng ghi "chưa có", thêm nhãn chế độ (F19) và nhãn "kịch bản tổng hợp" khi đang phát lại (F04) — backend/src/cuunan/reports/sitrep.py — DoD: T001, T002 xanh — bằng chứng: backend/tests/test_sitrep_numbers.py::test_empty_store_numbers_zero, backend/tests/test_sitrep_numbers.py::test_empty_store_text_complete, backend/tests/test_sitrep_numbers.py::test_every_number_matches_store, backend/tests/test_sitrep_numbers.py::test_numbers_at_creation_time, backend/tests/test_sitrep_numbers.py::test_p1_unassigned_includes_escalated; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 **Điểm dừng**: sitrep có kiểu, số khớp kho, đếm cùng tập với bàn trực.
 
@@ -61,7 +61,7 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T006 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử cấu trúc CAP bằng thư viện chuẩn: đủ phần tử bắt buộc của `alert` và `info` theo đúng thứ tự của CAP 1.2, giá trị thuộc danh sách cho phép, `language = vi-VN`, `scope = Restricted` có `restriction`, `sent` có múi giờ, `status = Exercise` khi dữ liệu tổng hợp — backend/tests/test_cap_structure.py — DoD: test_cap_required_elements_in_order và test_cap_language_scope_status xanh trên mã hiện tại
+- [x] T006 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử cấu trúc CAP bằng thư viện chuẩn: đủ phần tử bắt buộc của `alert` và `info` theo đúng thứ tự của CAP 1.2, giá trị thuộc danh sách cho phép, `language = vi-VN`, `scope = Restricted` có `restriction`, `sent` có múi giờ, `status = Exercise` khi dữ liệu tổng hợp — backend/tests/test_cap_structure.py — DoD: test_cap_required_elements_in_order và test_cap_language_scope_status xanh trên mã hiện tại — bằng chứng: backend/tests/test_cap_structure.py::test_cap_language_scope_status (ae26508), backend/tests/test_cap_structure.py::test_cap_required_elements_in_order (ae26508); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T007 [P] [US2] [GĐ1] [Vai E] [~1h] Viết kiểm thử mọi tệp CAP sinh từ kịch bản S1 hợp lệ với lược đồ CAP 1.2 chính thức của OASIS — backend/tests/test_cap_schema.py — DoD: test_every_s1_cap_valid_against_oasis_xsd đỏ vì chưa có bộ kiểm lược đồ
 - [ ] T008 [P] [US2] [GĐ1] [Vai E] [~2h] Viết kiểm thử duyệt và xuất: chưa duyệt thì xuất ra ngoài trả HOI_NGUOI, không tệp, có bản ghi lần thử; cán bộ trực bấm duyệt bị chặn; số liệu đổi thì phải duyệt lại và bản cũ chỉ xuất đúng nội dung cũ; mỗi lần duyệt đúng một bản ghi REPORT:DUYET có dấu vết nội dung; hai người cùng duyệt chỉ một lần có hiệu lực — backend/tests/test_report_approval.py — DoD: test_external_export_needs_approved_version, test_operator_cannot_approve, test_changed_numbers_need_reapproval, test_one_ledger_entry_per_approval, test_double_approve_one_effective đỏ
 - [ ] T009 [P] [US2] [GĐ1] [Vai E] [~1h] Viết kiểm thử vòng đời CAP: bản đầu `Alert`, bản sau `Update` có `references` trỏ đúng bản trước; `sender` không chứa địa chỉ mẫu; `Actual` chỉ khi cấu hình vận hành thật, dữ liệu không tổng hợp, không đang phát lại và có bản đã duyệt — backend/tests/test_cap_lifecycle.py — DoD: test_first_alert_then_update_with_references, test_sender_not_placeholder, test_actual_only_when_real_and_approved đỏ
@@ -69,11 +69,11 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 ### Cài đặt
 
 - [ ] T010 [US2] [GĐ0] [Vai E] [~0.5h] Sau khi F18-T024 gộp, chạy kiểm thử của F18-T022 và ghi bằng chứng AC-F17-03, AC-F17-07, AC-F17-08 vào mục Hiện trạng — specs/017-sitrep-cap-export/spec.md — DoD: ba dòng trỏ tới test_cap_export_is_for_the_commander_only xanh
-- [ ] T011 [US2] [GĐ1] [Vai B] [~1.5h] Thêm phụ thuộc kiểm thử `xmlschema` (MIT) và chép lược đồ CAP 1.2 của OASIS kèm thông báo bản quyền vào dữ liệu kiểm thử, kiểm hoàn toàn ngoại tuyến — backend/pyproject.toml — DoD: T007 xanh; test_check_licenses.py xanh; bảng CC-09 của plan.md có dòng này
-- [ ] T012 [US2] [GĐ1] [Vai B] [~3h] Dịch vụ báo cáo: tạo nháp (ảnh chụp bảng số, văn, neo), duyệt một bản cụ thể bằng dấu vết nội dung, xuất đúng ảnh chụp đã duyệt; ghi REPORT:NHAP, REPORT:DUYET, REPORT:SITREP, REPORT:XUAT_CAP — backend/src/cuunan/reports/service.py — DoD: T008 xanh
+- [x] T011 [US2] [GĐ1] [Vai B] [~1.5h] Thêm phụ thuộc kiểm thử `xmlschema` (MIT) và chép lược đồ CAP 1.2 của OASIS kèm thông báo bản quyền vào dữ liệu kiểm thử, kiểm hoàn toàn ngoại tuyến — backend/pyproject.toml — DoD: T007 xanh; test_check_licenses.py xanh; bảng CC-09 của plan.md có dòng này — bằng chứng: backend/tests/test_cap_schema.py::test_every_s1_cap_valid_against_oasis_xsd; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T012 [US2] [GĐ1] [Vai B] [~3h] Dịch vụ báo cáo: tạo nháp (ảnh chụp bảng số, văn, neo), duyệt một bản cụ thể bằng dấu vết nội dung, xuất đúng ảnh chụp đã duyệt; ghi REPORT:NHAP, REPORT:DUYET, REPORT:SITREP, REPORT:XUAT_CAP — backend/src/cuunan/reports/service.py — DoD: T008 xanh — bằng chứng: backend/tests/test_report_approval.py::test_changed_numbers_need_reapproval, backend/tests/test_report_approval.py::test_double_approve_one_effective, backend/tests/test_report_approval.py::test_external_export_needs_approved_version, backend/tests/test_report_approval.py::test_one_ledger_entry_per_approval, backend/tests/test_report_approval.py::test_operator_cannot_approve; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T013 [US2] [GĐ1] [Vai B] [~1h] Mở rộng POL-006: xuất ra ngoài (mọi `audience` khác `noi_bo`, không so bằng `ben_ngoai`) cần `approval_id` và dấu vết khớp bản đã duyệt, thiếu thì HOI_NGUOI; phối hợp chủ spec F18 vì luật thuộc F18 — backend/src/cuunan/policy/rules/pol_006_report_release.py — DoD: test_pol_006_report_release.py thêm ca thiếu duyệt và ca lệch dấu vết; POLICY_VERSION nâng; chủ spec F18 đồng ý trên PR
-- [ ] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; test_cap_export_is_for_the_commander_only của F18-T022 sửa để chỉ huy duyệt một bản trước khi tải, cùng thay đổi với T013
-- [ ] T015 [US2] [GĐ1] [Vai B] [~1.5h] Vòng đời `msgType` và `references`, khóa cấu hình `cap_sender`, `cap_identifier_prefix`, chặn `Actual` khi dữ liệu tổng hợp hoặc đang phát lại — backend/src/cuunan/reports/cap.py — DoD: T009 xanh
+- [x] T014 [US2] [GĐ1] [Vai B] [~1.5h] Thêm các điểm vào theo contracts/report-api.md; `GET /api/reports/sitrep` giữ là bản xem nội bộ — backend/src/cuunan/api/main.py — DoD: T008 phần API xanh; test_cap_export_is_for_the_commander_only của F18-T022 sửa để chỉ huy duyệt một bản trước khi tải, cùng thay đổi với T013 — bằng chứng: backend/tests/test_api.py::test_cap_export_is_for_the_commander_only (4c0c4b2); xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T015 [US2] [GĐ1] [Vai B] [~1.5h] Vòng đời `msgType` và `references`, khóa cấu hình `cap_sender`, `cap_identifier_prefix`, chặn `Actual` khi dữ liệu tổng hợp hoặc đang phát lại — backend/src/cuunan/reports/cap.py — DoD: T009 xanh — bằng chứng: backend/tests/test_cap_lifecycle.py::test_actual_only_when_real_and_approved, backend/tests/test_cap_lifecycle.py::test_first_alert_then_update_with_references, backend/tests/test_cap_lifecycle.py::test_sender_not_placeholder; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T016 [US2] [GĐ1] [Vai D] [~2h] Màn báo cáo ghi "nháp nội bộ" hoặc "đã duyệt", nhãn chế độ, nút duyệt cho chỉ huy, nút xuất bản đã duyệt, thông báo tiếng Việt khi bị chặn — web/src/components/console/reports-view.tsx — DoD: kiểm thử trình duyệt ở T029 xanh
 
 ---
@@ -87,14 +87,14 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T017 [P] [US3] [GĐ0] [Vai E] [~1h] Viết kiểm thử quét sitrep và CAP sau S1 cùng một tin có số điện thoại và họ tên: không có số điện thoại (biểu thức của nlp/normalize.py), không có họ tên trong tin, không có đoạn nguyên văn dài từ 20 ký tự trở lên của tin gốc — backend/tests/test_report_privacy.py — DoD: test_no_personal_data_in_sitrep_or_cap xanh trên mã hiện tại
+- [x] T017 [P] [US3] [GĐ0] [Vai E] [~1h] Viết kiểm thử quét sitrep và CAP sau S1 cùng một tin có số điện thoại và họ tên: không có số điện thoại (biểu thức của nlp/normalize.py), không có họ tên trong tin, không có đoạn nguyên văn dài từ 20 ký tự trở lên của tin gốc — backend/tests/test_report_privacy.py — DoD: test_no_personal_data_in_sitrep_or_cap xanh trên mã hiện tại — bằng chứng: backend/tests/test_report_privacy.py::test_no_personal_data_in_sitrep_or_cap (ae26508); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử bán kính `circle` của mỗi vùng CAP bằng `uncertainty_m()` của F08 đổi ra km, và phạm vi là `Restricted` — backend/tests/test_cap_structure.py — DoD: test_cap_radius_from_location_uncertainty đỏ cho tới T020
 - [ ] T019 [P] [US3] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử mỗi `area` có một `polygon` 32 đỉnh, khép kín, ngoại tiếp vòng bất định, cùng `circle` — backend/tests/test_cap_structure.py — DoD: test_area_has_polygon_and_circle đỏ
 
 ### Cài đặt
 
-- [ ] T020 [US3] [GĐ0] [Vai B] [~0.5h] Đối chiếu commit vòng CAP trên nhánh sửa lỗi GĐ0 (README của bộ spec mục 4.2) với DoD: bán kính lấy từ `uncertainty_m()` thay bảng cố định — backend/src/cuunan/reports/cap.py — DoD: T018 xanh; test_reports_and_ledger xanh; cần F08-T016
-- [ ] T021 [US3] [GĐ1] [Vai B] [~1h] Thêm `polygon` 32 đỉnh ngoại tiếp vòng bất định vào mỗi `area`; không đưa lớp vùng ngập minh họa vào bản xuất — backend/src/cuunan/reports/cap.py — DoD: T019 và T007 xanh
+- [x] T020 [US3] [GĐ0] [Vai B] [~0.5h] Đối chiếu commit vòng CAP trên nhánh sửa lỗi GĐ0 (README của bộ spec mục 4.2) với DoD: bán kính lấy từ `uncertainty_m()` thay bảng cố định — backend/src/cuunan/reports/cap.py — DoD: T018 xanh; test_reports_and_ledger xanh; cần F08-T016 — bằng chứng: backend/tests/test_api.py::test_reports_and_ledger (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T021 [US3] [GĐ1] [Vai B] [~1h] Thêm `polygon` 32 đỉnh ngoại tiếp vòng bất định vào mỗi `area`; không đưa lớp vùng ngập minh họa vào bản xuất — backend/src/cuunan/reports/cap.py — DoD: T019 và T007 xanh — bằng chứng: backend/tests/test_cap_structure.py::test_area_has_polygon_and_circle, backend/tests/test_cap_schema.py::test_every_s1_cap_valid_against_oasis_xsd; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 
@@ -111,7 +111,7 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 ### Cài đặt
 
 - [ ] T023 [US4] [GĐ1] [Vai A] [~1h] Xin mẫu báo cáo nhanh thật qua phỏng vấn người thực hành (issue #3), ghi bảng đối chiếu mục vào research.md mục R6; chưa có mẫu trước 07/01 thì ghi lý do và giữ AC-F17-13 "Chưa" — specs/017-sitrep-cap-export/research.md — DoD: bảng đối chiếu hoặc ghi chú lý do có trên PR
-- [ ] T024 [US4] [GĐ1] [Vai B] [~2h] Dựng sitrep theo tệp mô tả mẫu (mục, thứ tự, câu chữ cố định); mẫu của đội là tệp mặc định — backend/src/cuunan/reports/sitrep.py — DoD: T022 xanh; T001 vẫn xanh
+- [x] T024 [US4] [GĐ1] [Vai B] [~2h] Dựng sitrep theo tệp mô tả mẫu (mục, thứ tự, câu chữ cố định); mẫu của đội là tệp mặc định — backend/src/cuunan/reports/sitrep.py — DoD: T022 xanh; T001 vẫn xanh — bằng chứng: backend/tests/test_sitrep_numbers.py::test_empty_store_numbers_zero, backend/tests/test_sitrep_numbers.py::test_every_number_matches_store, backend/tests/test_sitrep_numbers.py::test_numbers_at_creation_time, backend/tests/test_sitrep_template.py::test_sections_follow_template; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 
@@ -127,7 +127,7 @@ dung, xuất đúng bản đã duyệt, kiểm theo lược đồ OASIS, vòng �
 
 ### Cài đặt
 
-- [ ] T026 [US5] [GĐ1] [Vai C] [~2.5h] Viết lại văn sitrep bằng bộ gọi mô hình của F07, chỉ gửi bảng số tổng hợp (không dữ liệu cá nhân), chỉ ở ONLINE hoặc DEGRADED; bộ kiểm số so mọi số trong văn với bảng số — backend/src/cuunan/reports/rewrite.py — DoD: T025 xanh; POL-003 cho phép lời gọi vì không có dữ liệu cá nhân
+- [x] T026 [US5] [GĐ1] [Vai C] [~2.5h] Viết lại văn sitrep bằng bộ gọi mô hình của F07, chỉ gửi bảng số tổng hợp (không dữ liệu cá nhân), chỉ ở ONLINE hoặc DEGRADED; bộ kiểm số so mọi số trong văn với bảng số — backend/src/cuunan/reports/rewrite.py — DoD: T025 xanh; POL-003 cho phép lời gọi vì không có dữ liệu cá nhân — bằng chứng: backend/tests/test_sitrep_rewrite.py::test_offline_uses_template, backend/tests/test_sitrep_rewrite.py::test_rewrite_labelled, backend/tests/test_sitrep_rewrite.py::test_wrong_number_rejected; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 
@@ -144,7 +144,7 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 
 ### Cài đặt
 
-- [ ] T028 [US6] [GĐ1] [Vai B] [~1.5h] Đưa neo của F02 vào `SitRep` và vào dấu vết duyệt; CAP ghi neo trong phần tử `note`; điểm đối chiếu trả kết quả `check_anchor` của F02 cùng dòng đầu tiên bị sửa từ kiểm chứng chuỗi — backend/src/cuunan/reports/service.py — DoD: T027 xanh; cần F02-T039
+- [x] T028 [US6] [GĐ1] [Vai B] [~1.5h] Đưa neo của F02 vào `SitRep` và vào dấu vết duyệt; CAP ghi neo trong phần tử `note`; điểm đối chiếu trả kết quả `check_anchor` của F02 cùng dòng đầu tiên bị sửa từ kiểm chứng chuỗi — backend/src/cuunan/reports/service.py — DoD: T027 xanh; cần F02-T039 — bằng chứng: backend/tests/test_report_anchor.py::test_report_prints_anchor_and_time, backend/tests/test_report_anchor.py::test_tampered_ledger_reports_first_bad_entry; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 

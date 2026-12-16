@@ -44,10 +44,10 @@ ghi "chưa có", cập nhật khi sự vụ đổi.
 
 ### Cài đặt
 
-- [ ] T004 [US1] [GĐ1] [Vai B] [~2.5h] Tạo hợp đồng `TaskCard` và hàm dựng thẻ từ sự vụ, phân công, vị trí, kết quả xếp mức; Plus Code sinh bằng `geo/pluscode.encode` khi có tọa độ; trường thiếu ghi "chưa có" — backend/src/cuunan/cards/builder.py — DoD: phần dựng thẻ của T001 xanh; kiểm thử hợp đồng có ca thiếu tọa độ
-- [ ] T005 [US1] [GĐ1] [Vai B] [~1.5h] Sinh thẻ trong `apply_plan_decision` ngay sau khi GIAO_NHIEM_VU được phép, khóa chống lặp băm từ phương án, sự vụ và đội; ghi CARD:TAO; phát sự kiện card.upserted — backend/src/cuunan/service/center.py — DoD: T001, T002 xanh
-- [ ] T006 [US1] [GĐ1] [Vai B] [~1h] Cập nhật thẻ khi sự vụ đổi vị trí, số người, nhóm dễ tổn thương; thu hồi thẻ khi phân công lại, ghi CARD:THU_HOI — backend/src/cuunan/cards/builder.py — DoD: T003 xanh
-- [ ] T007 [US1] [GĐ1] [Vai B] [~1h] Thêm `GET /api/teams/{team_id}/cards` theo contracts/task-card-api.md — backend/src/cuunan/api/main.py — DoD: T001 phần API xanh; điểm vào có dòng trong bảng quyền của F26
+- [x] T004 [US1] [GĐ1] [Vai B] [~2.5h] Tạo hợp đồng `TaskCard` và hàm dựng thẻ từ sự vụ, phân công, vị trí, kết quả xếp mức; Plus Code sinh bằng `geo/pluscode.encode` khi có tọa độ; trường thiếu ghi "chưa có" — backend/src/cuunan/cards/builder.py — DoD: phần dựng thẻ của T001 xanh; kiểm thử hợp đồng có ca thiếu tọa độ — bằng chứng: backend/tests/test_task_cards.py::test_card_created_once_after_approval, backend/tests/test_task_cards.py::test_no_card_when_blocked; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T005 [US1] [GĐ1] [Vai B] [~1.5h] Sinh thẻ trong `apply_plan_decision` ngay sau khi GIAO_NHIEM_VU được phép, khóa chống lặp băm từ phương án, sự vụ và đội; ghi CARD:TAO; phát sự kiện card.upserted — backend/src/cuunan/service/center.py — DoD: T001, T002 xanh — bằng chứng: backend/tests/test_task_cards.py::test_card_created_once_after_approval, backend/tests/test_task_cards.py::test_no_card_when_blocked, backend/tests/test_task_card_idempotency.py::test_rerun_keeps_one_card; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T006 [US1] [GĐ1] [Vai B] [~1h] Cập nhật thẻ khi sự vụ đổi vị trí, số người, nhóm dễ tổn thương; thu hồi thẻ khi phân công lại, ghi CARD:THU_HOI — backend/src/cuunan/cards/builder.py — DoD: T003 xanh — bằng chứng: backend/tests/test_task_card_updates.py::test_card_shows_changed_fields; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T007 [US1] [GĐ1] [Vai B] [~1h] Thêm `GET /api/teams/{team_id}/cards` theo contracts/task-card-api.md — backend/src/cuunan/api/main.py — DoD: T001 phần API xanh; điểm vào có dòng trong bảng quyền của F26 — bằng chứng: backend/tests/test_task_cards.py::test_card_created_once_after_approval, backend/tests/test_task_cards.py::test_no_card_when_blocked; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T008 [US1] [GĐ1] [Vai D] [~2h] Trang hiện trường hiện đủ trường của thẻ, ghi "chưa có tọa độ" khi thiếu, đánh dấu phần vừa đổi — web/src/components/console/field-view.tsx — DoD: chuỗi tiếng Việt có dấu; kiểm thử trình duyệt ở T034 xanh
 
 **Điểm dừng**: thẻ có thật, một lần, cập nhật được.
@@ -62,14 +62,14 @@ ghi "chưa có", cập nhật khi sự vụ đổi.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T009 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa ba nút: Nhận sang EN_ROUTE; Đã đưa ra an toàn sang RESOLVED và đội về sẵn sàng; Không tiếp cận được kèm ghi chú sang BLOCKED rồi TRIAGED, bỏ đội được giao, đội về sẵn sàng, ghi chú có trong lý do của bản ghi chuyển trạng thái — backend/tests/test_team_buttons.py — DoD: test_accept_resolve_block_paths xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_accept_resolve_block_paths, 3 nhánh, xanh trên 1914888); đánh [x] khi #78 gộp
+- [x] T009 [P] [US2] [GĐ0] [Vai E] [~1h] Viết kiểm thử khóa ba nút: Nhận sang EN_ROUTE; Đã đưa ra an toàn sang RESOLVED và đội về sẵn sàng; Không tiếp cận được kèm ghi chú sang BLOCKED rồi TRIAGED, bỏ đội được giao, đội về sẵn sàng, ghi chú có trong lý do của bản ghi chuyển trạng thái — backend/tests/test_team_buttons.py — DoD: test_accept_resolve_block_paths xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_accept_resolve_block_paths, 3 nhánh, xanh trên 1914888) — bằng chứng: backend/tests/test_team_buttons.py::test_accept_resolve_block_paths (118568e); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T010 [P] [US2] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-07: "Đã tới" chỉ hợp lệ ở EN_ROUTE, ghi `arrived_at` một lần và bản ghi TEAM:DA_TOI, không đổi trạng thái — backend/tests/test_team_arrived.py — DoD: test_arrived_records_time_without_state_change đỏ
 - [ ] T011 [P] [US2] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-10: bấm nút sai lúc trả 409 với thông báo tiếng Việt và dữ liệu không đổi; chạm đúp chỉ ghi một lần — backend/tests/test_team_button_errors.py — DoD: test_wrong_state_message_vi và test_double_tap_once đỏ
 
 ### Cài đặt
 
-- [ ] T012 [US2] [GĐ1] [Vai B] [~1.5h] Thêm giá trị `da_toi` cho thao tác đội và trường `arrived_at` của sự vụ; sửa kiểm thử hợp đồng trong cùng thay đổi (nguyên tắc II) — backend/src/cuunan/service/center.py — DoD: T010 xanh; bảng chuyển của F01 không đổi
-- [ ] T013 [US2] [GĐ1] [Vai B] [~1h] Đổi lỗi chuyển trạng thái của thao tác đội thành thông báo tiếng Việt ngắn, nêu việc cần làm; bỏ qua lần bấm trùng trong cửa sổ ngắn — backend/src/cuunan/api/main.py — DoD: T011 xanh
+- [x] T012 [US2] [GĐ1] [Vai B] [~1.5h] Thêm giá trị `da_toi` cho thao tác đội và trường `arrived_at` của sự vụ; sửa kiểm thử hợp đồng trong cùng thay đổi (nguyên tắc II) — backend/src/cuunan/service/center.py — DoD: T010 xanh; bảng chuyển của F01 không đổi — bằng chứng: backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T013 [US2] [GĐ1] [Vai B] [~1h] Đổi lỗi chuyển trạng thái của thao tác đội thành thông báo tiếng Việt ngắn, nêu việc cần làm; bỏ qua lần bấm trùng trong cửa sổ ngắn — backend/src/cuunan/api/main.py — DoD: T011 xanh — bằng chứng: backend/tests/test_team_arrived.py::test_double_tap_once, backend/tests/test_team_arrived.py::test_wrong_state_message_vi; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T014 [US2] [GĐ1] [Vai D] [~1h] Thêm nút "Đã tới" trên trang hiện trường; bàn trực thấy giờ tới — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
 
 ---
@@ -83,7 +83,7 @@ khác và đội cũ không xem được.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa: danh sách, chi tiết sự vụ và danh sách nhiệm vụ của mọi đội không chứa số điện thoại hay địa chỉ thô, với mọi vai — backend/tests/test_contact_visibility.py — DoD: test_other_team_never_sees_contact xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_other_team_never_sees_contact, mọi vai; GĐ0 chưa có điểm nhiệm vụ riêng nên kiểm /api/teams và /api/dispatch/plans); đánh [x] khi #78 gộp
+- [x] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử khóa: danh sách, chi tiết sự vụ và danh sách nhiệm vụ của mọi đội không chứa số điện thoại hay địa chỉ thô, với mọi vai — backend/tests/test_contact_visibility.py — DoD: test_other_team_never_sees_contact xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_other_team_never_sees_contact, mọi vai; GĐ0 chưa có điểm nhiệm vụ riêng nên kiểm /api/teams và /api/dispatch/plans) — bằng chứng: backend/tests/test_contact_visibility.py::test_other_team_never_sees_contact (118568e); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T016 [P] [US3] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử xem số của đội được giao: đội trưởng đúng đội ở ASSIGNED hoặc EN_ROUTE xem được, có bản ghi CONTACT:XEM chỉ mang `contact_ref`; đội khác và đội cũ sau phân công lại bị từ chối (AC-F15-03, AC-F15-12) — backend/tests/test_contact_assigned_team.py — DoD: test_assigned_team_sees_contact và test_old_team_loses_contact đỏ
 - [ ] T017 [P] [US3] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F15-11: đội trưởng đội B bấm Nhận cho việc của đội A bị 403 và nhật ký có AUTH:TU_CHOI — backend/tests/test_team_scope_buttons.py — DoD: test_other_team_leader_cannot_accept đỏ
 
@@ -104,7 +104,7 @@ luật do F18 làm ở GĐ0 (F18-T021, F18-T023); F15 khóa thời điểm gửi
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T021 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F15-15: sau khi đội bấm Nhận, hộp thư đi có đúng một tin DOI_DANG_DEN kết thúc bằng dòng tin tự động; trước khi bấm Nhận không có tin này — backend/tests/test_team_citizen_messages.py — DoD: test_on_the_way_only_after_accept xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_on_the_way_only_after_accept xanh trên 1914888); đánh [x] khi #78 gộp
+- [x] T021 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết kiểm thử AC-F15-15: sau khi đội bấm Nhận, hộp thư đi có đúng một tin DOI_DANG_DEN kết thúc bằng dòng tin tự động; trước khi bấm Nhận không có tin này — backend/tests/test_team_citizen_messages.py — DoD: test_on_the_way_only_after_accept xanh trên mã hiện tại. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #78 (test_on_the_way_only_after_accept xanh trên 1914888) — bằng chứng: backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept (118568e); xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ### Cài đặt
 
