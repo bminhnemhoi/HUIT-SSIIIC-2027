@@ -11,7 +11,15 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from cuunan.domain.models import CitizenMessage, DispatchPlan, Incident, PendingPolicyAction, RawMessage, Team
+from cuunan.domain.models import (
+    CitizenMessage,
+    DispatchPlan,
+    Incident,
+    PendingPolicyAction,
+    RawMessage,
+    SitRep,
+    Team,
+)
 
 
 def new_boot_id() -> str:
@@ -45,6 +53,7 @@ class MemoryStore:
     teams: dict[str, Team] = field(default_factory=dict)
     plans: dict[str, DispatchPlan] = field(default_factory=dict)
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
+    reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
     alerts_sent: set[str] = field(default_factory=set)
@@ -100,6 +109,7 @@ class MemoryStore:
                 self.teams,
                 self.plans,
                 self.pending,
+                self.reports,
                 self.tickets,
             ):
                 table.clear()

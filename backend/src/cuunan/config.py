@@ -103,6 +103,18 @@ class Settings(BaseSettings):
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
+    # F17 R5: người gửi và tiền tố mã bản CAP. Mặc định là tên của diễn tập, không phải địa chỉ mẫu example.com; vận
+    # hành thật (Actual) phải đặt tên của đơn vị gửi.
+    cap_sender: str = "ban-truc.dien-tap"
+    cap_identifier_prefix: str = "cuunan"
+    # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
+    # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
+    sitrep_template: Path | None = None
+    # F17 R7: cho mô hình viết lại câu chữ báo cáo nhanh (chỉ ONLINE, DEGRADED; số phải khớp bảng số, lệch là dùng mẫu)
+    sitrep_rewrite_enabled: bool = False
+    # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
+    # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
+    data_synthetic: bool = True
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
@@ -124,6 +136,26 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"CUUNAN_DEDUP_FLAG_THRESHOLD ({self.dedup_flag_threshold}) phải ≤ "
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _cap_identity(self) -> Settings:
+        """F17 R5: người gửi CAP không là tên miền mẫu; vận hành thật phải đặt người gửi của đơn vị."""
+        from cuunan.domain.models import CAP_TOKEN, is_placeholder_sender
+
+        if not CAP_TOKEN.match(self.cap_sender) or is_placeholder_sender(self.cap_sender):
+            raise ValueError(
+                f"CUUNAN_CAP_SENDER '{self.cap_sender}' là tên miền mẫu hoặc kiểm thử, hoặc có ký tự CAP cấm"
+            )
+        if not CAP_TOKEN.match(self.cap_identifier_prefix):
+            raise ValueError(
+                "CUUNAN_CAP_IDENTIFIER_PREFIX: identifier CAP không có khoảng trắng, dấu phẩy, '<', '&'"
+            )
+        if self.cap_status == "Actual" and self.cap_sender == type(self).model_fields["cap_sender"].default:
+            raise ValueError(
+                "CUUNAN_CAP_STATUS=Actual cần đặt cap_sender (CUUNAN_CAP_SENDER) của đơn vị gửi, "
+                "không để mặc định diễn tập"
             )
         return self
 

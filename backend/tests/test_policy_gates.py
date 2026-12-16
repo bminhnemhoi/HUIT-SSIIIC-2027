@@ -8,6 +8,7 @@ from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision
+from tests.report_data import signed_cap
 from tests.test_center_flow import MSG_A
 
 
@@ -46,7 +47,7 @@ def test_cap_export_by_anyone_but_the_commander_is_refused_and_logged(center, cl
 def test_cap_export_by_the_commander_is_logged_with_what_was_released(center, clock, commander):
     a = center.ingest(MSG_A, Channel.ZALO)
     clock.advance(minutes=5)
-    xml = center.export_cap(commander)
+    xml = signed_cap(center, commander)  # F17 T014: ra ngoài chỉ từ bản chỉ huy đã duyệt
     assert "<status>Exercise</status>" in xml
     last = list(center.ledger)[-1]
     assert last.action == "REPORT:XUAT_CAP"

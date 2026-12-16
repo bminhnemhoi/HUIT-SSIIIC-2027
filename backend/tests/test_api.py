@@ -93,6 +93,7 @@ def test_reports_and_ledger(client):
     s = client.get("/api/reports/sitrep").json()
     assert s["numbers"]["by_priority"]["P1"] == 1
     assert "BÁO CÁO NHANH" in s["text_vi"]
+    _sign_draft(client)
     root = ET.fromstring(client.get("/api/reports/cap", headers=CHI_HUY).content)
     assert root.tag == f"{{{CAP_NS}}}alert"
     assert root.findtext(f"{{{CAP_NS}}}status") == "Exercise"  # dữ liệu tổng hợp: không phát "Actual"
@@ -100,9 +101,25 @@ def test_reports_and_ledger(client):
     assert client.get("/api/ledger/verify").json()["valid"] is True
 
 
+def _sign_draft(client) -> dict:
+    """F17 contracts/report-api.md: cán bộ trực lập nháp, chỉ huy duyệt đúng dấu vết; trả bản nháp đã lập."""
+    draft = client.post("/api/reports/drafts", headers=TRUC).json()
+    approved = client.post(
+        f"/api/reports/{draft['report_id']}/approve",
+        json={"fingerprint": draft["fingerprint"]},
+        headers=CHI_HUY,
+    )
+    assert approved.status_code == 200
+    return draft
+
+
 @pytest.mark.parametrize("path", ["/api/reports/cap", "/api/reports/cap.xml"])
 def test_cap_export_is_for_the_commander_only(client, path):
-    """Hợp đồng C3: có danh tính, chỉ người chỉ huy, qua POL-006, ghi nhật ký. Đường cũ .xml chặn y hệt."""
+    """Hợp đồng C3: có danh tính, chỉ người chỉ huy, qua POL-006, ghi nhật ký. Đường cũ .xml chặn y hệt.
+
+    F17 T014 (contracts mục 0): lối tắt cho bản đã duyệt mới nhất. Chưa có bản nào được duyệt thì kể cả chỉ huy cũng
+    nhận 403 ``HOI_NGUOI``, không có tệp; chỉ huy duyệt một bản rồi mới tải được, và tải đúng bản đó.
+    """
     client.post("/api/messages", json={"text": MSG_A})
     assert client.get(path).status_code == 401
     for who in (TRUC, DOI):
@@ -110,12 +127,18 @@ def test_cap_export_is_for_the_commander_only(client, path):
         assert r.status_code == 403
         assert r.json()["detail"] == "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"
         assert r.json()["verdict"] == "HOI_NGUOI"
+    unsigned = client.get(path, headers=CHI_HUY)
+    assert unsigned.status_code == 403
+    assert unsigned.json()["verdict"] == "HOI_NGUOI"
+    assert "chưa được chỉ huy duyệt" in unsigned.json()["detail"]
+    draft = _sign_draft(client)
     ok = client.get(path, headers=CHI_HUY)
     assert ok.status_code == 200
     assert ok.headers["content-type"].startswith("application/xml")
     assert ET.fromstring(ok.content).tag == f"{{{CAP_NS}}}alert"
+    assert ok.text == draft["cap"]["xml"]
     actions = [e["action"] for e in client.get("/api/ledger").json()]
-    assert actions.count("POLICY:HOI_NGUOI") == 2
+    assert actions.count("POLICY:HOI_NGUOI") == 3
     assert actions[-1] == "REPORT:XUAT_CAP"
 
 

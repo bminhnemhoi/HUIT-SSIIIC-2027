@@ -58,8 +58,17 @@ class StoreContext:
                 return {"verified": bool(inc and inc.evidence and inc.triage is not None)}
             case "GIAO_NHIEM_VU":
                 return {"plan_status": self._plan_status(action, inc)}
+            case "XUAT_BAO_CAO" if p.get("report") != "nhat_ky_quyet_dinh":
+                return {"approved_report": self._approved_report(p.get("report_id"))}
             case _:
                 return {}
+
+    def _approved_report(self, report_id: object) -> dict[str, str] | None:
+        """F17 T013: mã duyệt và dấu vết của bản đã duyệt trong kho; chưa duyệt hay không có báo cáo thì ``None``."""
+        report = self._store.reports.get(str(report_id)) if report_id else None
+        if report is None or report.status != "da_duyet" or report.approval is None:
+            return None
+        return {"approval_id": report.approval.approval_id, "fingerprint": report.fingerprint}
 
     def _plan_status(self, action: ProposedAction, inc: Incident | None) -> str:
         """data-model.md mục 1.2: ``DA_DUYET`` chỉ khi đủ ba điều kiện lấy từ kho, còn lại là trạng thái thật.

@@ -9,7 +9,7 @@ import logging
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -30,13 +30,14 @@ from cuunan.api.schemas import (
     PriorityIn,
     ReasonIn,
     ReplayIn,
+    ReportApproveIn,
     TeamUpdateIn,
 )
 from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
-from cuunan.domain.models import PendingPolicyAction
+from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -460,16 +461,21 @@ def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str
 
 @app.get("/api/reports/sitrep")
 def sitrep(center: CenterDep) -> dict[str, Any]:
+    """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
         nums = sitrep_numbers(
             list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
-    return {
-        "numbers": nums,
-        "anchor": anchor,
-        "text_vi": sitrep_text(nums, area=", ".join(center.settings.operating_provinces), anchor=anchor),
-    }
+    text = sitrep_text(
+        nums,
+        area=", ".join(center.settings.operating_provinces),
+        anchor=anchor,
+        mode=center.settings.mode.value,  # F19: nhãn chế độ vận hành
+        scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
+        template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
+    )
+    return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
 
 @app.get("/api/reports/cap")
@@ -482,6 +488,48 @@ def cap(center: CenterDep, actor: ActorDep) -> Response:
 def cap_legacy(center: CenterDep, actor: ActorDep) -> Response:
     """Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``."""
     return cap(center, actor)
+
+
+# Báo cáo nhanh có duyệt (F17, contracts/report-api.md mục 1–4). Khai báo sau các đường cố định ở trên để
+# ``/api/reports/{report_id}`` không nuốt ``sitrep``, ``cap``, ``cap.xml``.
+@app.post("/api/reports/drafts", status_code=201)
+def create_report(center: CenterDep, actor: ActorDep) -> SitRep:
+    """Lập bản nháp từ kho lúc gọi: bảng số, văn, neo nhật ký và CAP, kèm dấu vết nội dung."""
+    return center.create_report(actor)
+
+
+@app.get("/api/reports/{report_id}")
+def get_report(report_id: str, center: CenterDep, actor: ActorDep) -> SitRep:
+    return center.view_report(report_id, actor)
+
+
+@app.post("/api/reports/{report_id}/approve")
+def approve_report(
+    report_id: str, body: ReportApproveIn, center: CenterDep, actor: ActorDep
+) -> ReportApproval:
+    """Chỉ huy duyệt đúng bản đang thấy; lệch dấu vết hoặc đã duyệt thì 409 kèm thông báo tiếng Việt."""
+    return center.approve_report(report_id, body.fingerprint, actor)
+
+
+@app.get("/api/reports/{report_id}/anchor-check")
+def report_anchor_check(report_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Đối chiếu neo nhật ký in trên báo cáo với nhật ký hiện tại; nêu bản ghi đầu tiên bị sửa nếu có."""
+    return center.check_report_anchor(report_id, actor)
+
+
+@app.get("/api/reports/{report_id}/export")
+def export_report(
+    report_id: str,
+    center: CenterDep,
+    actor: ActorDep,
+    format: Annotated[Literal["sitrep", "cap"], Query()] = "sitrep",
+    audience: Annotated[str, Query(min_length=1, max_length=40, pattern=r"^[a-z_]+$")] = "noi_bo",
+) -> Response:
+    """Ra ngoài (mọi audience khác ``noi_bo``) chỉ với bản đã duyệt: trả đúng ảnh chụp đã duyệt (POL-006)."""
+    media, content, filename = center.export_report(report_id, format, audience, actor)
+    return Response(
+        content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 # ------------------------------------------------------------------ trình phát lại

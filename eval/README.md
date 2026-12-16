@@ -39,6 +39,25 @@ Provider chạy tin có câu chèn lệnh và tin đối chứng, mỗi tin tron
 
 Đọc kết quả cho đúng: 24/24 ở đường quy tắc nghĩa là bộ trích xuất quy tắc không có từ khóa nào bị câu chèn lệnh kích hoạt. Kết quả này không nói gì về mô hình ngôn ngữ. Dòng Ollama mới đo khả năng chống chèn lệnh của bước trích xuất bằng LLM. Ca hỏng được ghi vào bảng kèm mã ca (`CL01`…), không sửa ca cho khớp.
 
+## Viết lại văn báo cáo nhanh (F17 T026)
+
+Cấu hình riêng `eval/sitrep-rewrite.yaml` chạy các bảng số tổng hợp ở `cases/viet-lai-bao-cao.yaml` qua `provider_sitrep.py` và chấm bằng `grade_sitrep.py`:
+
+- văn cuối không có số nào ngoài bảng số (văn mô hình lệch số phải đã bị thay bằng văn mẫu);
+- văn do mô hình viết còn các số bắt buộc của ca và đủ tám mục.
+
+```bash
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/sitrep-rewrite.yaml
+cd backend && uv run pytest tests/test_eval_sitrep.py   # cùng ca, bộ viết giả, chạy trong CI
+```
+
+| Bộ viết | Số ca | Không có số lạ | Đạt cả bộ chấm | Ca hỏng | Nguồn số liệu |
+|---|---|---|---|---|---|
+| Không mô hình (văn mẫu) | 5 | 5 | 5 | không có | [Đã đo: `tests/test_eval_sitrep.py`, 11/12/2026] |
+| Ollama cục bộ `qwen3:1.7b` | 5 | 5 | 4 | 02 (bỏ một mục, còn 7/8) | [Đã đo: chạy `provider_sitrep.run_rewrite` từng ca, 11/12/2026, trên c00ac34; 4–14 giây mỗi ca] |
+
+Đọc kết quả cho đúng: cả năm văn của `qwen3:1.7b` đều qua bộ kiểm số, nhưng mô hình nhỏ này gần như chép lại văn mẫu, nên ca này chưa nói được gì về chất lượng câu chữ. Ca 02 cho thấy bộ kiểm số không bắt việc bỏ mục; bộ chấm bắt. Việc viết lại mặc định tắt (`CUUNAN_SITREP_REWRITE_ENABLED=false`).
+
 ## Thêm ca
 
 1. Viết tin bằng dữ liệu tổng hợp: SĐT chỉ dạng `0900000xxx`, tên dạng "chị H.". Hook `scan_pii.py` chặn mọi số khác.
