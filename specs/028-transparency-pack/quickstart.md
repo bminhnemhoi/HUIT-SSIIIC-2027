@@ -1,0 +1,72 @@
+# Hướng dẫn kiểm chứng nhanh (Quickstart): F28 — Gói minh bạch và tuân thủ
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+Lệnh lấy theo `AGENTS.md` mục 8 và `.github/workflows/ci.yml` (job `licenses`). Trên Windows đặt `PYTHONIOENCODING=utf-8`.
+Các bước 3–5 cần mã GĐ1 (`tools/transparency_pack.py`, mới); ở commit f79e2cc chỉ chạy được bước 1, 2 và 6.
+
+## 1. Kiểm thử backend (gồm kiểm thử của gói)
+
+```bash
+cd backend
+uv sync --extra cloud            # cần nhóm cloud để đọc giấy phép của anthropic, jiter, docstring-parser
+uv run pytest -q
+uv run pytest -q tests/test_khai_bao.py tests/test_transparency_pack.py tests/test_check_licenses.py
+uv run ruff check --fix . && uv run ruff format .
+uv run pyright src
+```
+
+Kỳ vọng: mọi kiểm thử xanh; `tests/test_khai_bao.py` đỏ trên khai báo cũ, xanh sau T002 (GĐ0).
+
+## 2. Kiểm giấy phép như CI (có sẵn)
+
+```bash
+# ở gốc repo
+uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > /tmp/req.txt
+uv run --project backend python tools/check_licenses.py python --only /tmp/req.txt
+cd web && pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
+```
+
+Kỳ vọng: 0 gói cấm. Lưu ý: lệnh xuất không có `--extra cloud`, nên nhóm tùy chọn chưa được kiểm; T017 thêm bước này.
+
+## 3. Sinh bảng phụ thuộc khi chặn mạng (GĐ1)
+
+```bash
+cd web && pnpm licenses list --json > ../backend/.state/node-licenses.json && cd ..
+# ngắt mạng (tắt Wi-Fi) rồi chạy:
+uv run --project backend python tools/transparency_pack.py deps --node-licenses backend/.state/node-licenses.json
+git diff --stat docs/minh-bach/
+uv run --project backend python tools/transparency_pack.py deps --node-licenses backend/.state/node-licenses.json
+git diff --stat docs/minh-bach/   # lần hai không đổi byte nào (SC-004)
+```
+
+## 4. Sinh bảng phiên bản từ một lượt phát lại S1 (GĐ1)
+
+```bash
+cd backend
+CUUNAN_PERSIST_LEDGER=true uv run cuunan-replay --json
+cd ..
+uv run --project backend python tools/transparency_pack.py versions --ledger backend/.state/ledger.jsonl
+grep -c "0900000" docs/minh-bach/phien-ban.md   # kỳ vọng 0: không chép tải trọng
+```
+
+## 5. Chạy mọi bước kiểm của gói (GĐ1)
+
+```bash
+uv run --project backend python tools/transparency_pack.py check
+```
+
+Kỳ vọng: mã thoát 0. Đỏ thì đọc dòng lỗi theo `contracts/transparency-pack-cli.md`.
+
+## 6. Kiểm cấu trúc spec
+
+```bash
+python tools/check_specs.py --strict specs/028-transparency-pack
+```
+
+## 7. Rà tay trước khi nộp gói (Vai A)
+
+- Đọc `docs/minh-bach/README.md`: mỗi phần có trạng thái "có", "bản nháp" hay "chưa có" khớp thực tế.
+- Đọc mục "Rủi ro mở" của DPIA: mọi rủi ro "đóng" có kiểm thử xanh.
+- Đối chiếu mọi văn bản pháp luật có mức chắc chắn; văn bản thứ cấp không được viết như đã đọc bản gốc.
+- Ghi biên bản rà (ngày, vai, phần đã rà) vào cuối `docs/minh-bach/README.md`.

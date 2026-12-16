@@ -1,7 +1,9 @@
 # Runbook demo Vòng Loại 12/12/2026
 
 > Tài liệu nội bộ của đội. Dùng cho phần demo trực tiếp khoảng 2 phút (slide 6 trong khung 7–10 phút,
-> `03-goi-y-chuan-bi.md` mục 4). Giám khảo có thể tự gõ tin.
+> `03-goi-y-chuan-bi.md` mục 4). Giám khảo đọc một tin cầu cứu, Người thao tác gõ đúng từng chữ; giám khảo muốn tự
+> gõ thì mời làm ở phần hỏi đáp. Mục 4.2 khớp lời thoại slide 6 (`trinh-bay/kich-ban-noi.md`, nhánh
+> `docs/ho-so-vong-loai`); lời thoại gọi Người thao tác là "Người demo".
 >
 > - Demo chạy trên **một laptop, OFFLINE, chỉ dùng bộ quy tắc** (không gọi mô hình ngôn ngữ). Khởi động bằng `uv` và
 >   `pnpm`, **không dùng Docker**: ảnh Docker chưa từng được build và chạy trên máy thật.
@@ -20,14 +22,19 @@
 | Cổng người dân | http://127.0.0.1:3000/gui-yeu-cau, mở ở cửa sổ hẹp như điện thoại |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại lệnh. Trang tự nối lại sau khoảng 3 giây |
 | Dữ liệu rối | Diễn tập → Dừng → **Làm mới dữ liệu demo** |
-| Quá 30 giây chưa phục hồi | Chiếu video dự phòng `demo-du-phong-12-12.webm` |
+| Quá 30 giây chưa phục hồi | Mở video dự phòng `demo-du-phong-12-12.webm`, tua tới **00:06** (chỗ bắt đầu phát lại) |
 
 ## 1. Phân vai
 
-- **Người thao tác:** chỉ bấm, không nói dài. Thuộc đường demo ở mục 4.
-- **Người trình bày:** nói theo cột "câu gợi ý", mời giám khảo gõ tin, trả lời câu hỏi về giới hạn (mục 7).
-- **Người trực máy:** nhìn hai cửa sổ terminal và đồng hồ. Giữ USB và video dự phòng. Khi có sự cố thì làm theo
-  mục 6 và báo hiệu chuyển sang video nếu quá 30 giây.
+- **Người thao tác:** chỉ bấm và gõ, không nói dài. Gõ đúng từng chữ tin giám khảo đọc. Thuộc đường demo ở mục 4.
+  Khi có sự cố thì thử phục hồi tối đa 30 giây theo mục 6; quá 30 giây thì mở video dự phòng và tua tới 00:06
+  (mục 8). Cách chia này theo lời thoại slide 6.
+- **Người trình bày:** nói theo cột "câu gợi ý", mời giám khảo đọc một tin, trả lời câu hỏi về giới hạn (mục 7).
+- **Người trực máy:** nhìn hai cửa sổ terminal và đồng hồ. Giữ USB và video dự phòng. Khi có sự cố thì đếm 30 giây
+  và báo hiệu chuyển sang video.
+- **Chưa thống nhất:** `trinh-bay/phan-vai.md` (nhánh `docs/ho-so-vong-loai`) giao việc mở video cho người giữ giờ,
+  trên laptop dự phòng đã dừng sẵn ở 00:06. Đội chốt một cách ở buổi diễn tập rồi sửa runbook, lời thoại và phiếu
+  phân vai trong cùng một lần.
 
 ## 2. Tối trước (11/12, sau khi chốt mã)
 
@@ -185,28 +192,36 @@ Trong Git Bash, lệnh tương đương là:
      muộn hơn giờ gốc của kịch bản (2025), nên **Bắt đầu phát** sẽ báo 409 "đồng hồ lùi" cho tới khi làm mới lại.
      Đổi vai trò, chuyển tab và xem bản đồ thì không ghi gì.
 4. Cửa sổ trình duyệt chính mở bốn tab theo thứ tự: Bàn trực, Diễn tập, Điều động, Báo cáo. Cửa sổ thứ hai hẹp
-   khoảng 420 px, đặt bên phải, mở http://127.0.0.1:3000/gui-yeu-cau. Cửa sổ này dành cho giám khảo.
+   khoảng 420 px, đặt bên phải, mở http://127.0.0.1:3000/gui-yeu-cau. Người thao tác gõ tin của giám khảo ở cửa sổ này.
 5. Thanh trạng thái phải ghi **OFFLINE** và **Cập nhật trực tiếp**.
 6. Ở Bàn trực, để chú giải bản đồ **thu gọn** cho bản đồ rộng chỗ: nếu đang mở thì bấm nút **Chú giải** ở góc trái
    dưới. Trình duyệt nhớ lựa chọn này tới khi đóng tab; khi giám khảo hỏi ký hiệu thì bấm nút để mở.
 
 ### 4.2. Bấm giờ
 
+Mở demo (trước 0:00), Người trình bày nói: "Sản phẩm chạy trên một laptop, OFFLINE, chỉ bằng bộ quy tắc, không
+gọi mô hình ngôn ngữ. Toàn bộ dữ liệu là tổng hợp."
+
 | Thời điểm | Màn | Thao tác | Câu gợi ý |
 |---|---|---|---|
 | 0:00–0:10 | Diễn tập | Bấm **Bắt đầu phát** | "Đây là 77 tin kêu cứu **tổng hợp**, dựng theo diễn biến lũ Đông Đắk Lắk 19–21/11/2025. Phát nhanh 2000 lần, 36 giờ còn khoảng một phút." |
-| 0:10–0:45 | Bàn trực | Hàng đợi tự đầy, P1 nổi lên đầu. Bấm một sự vụ P1 để mở chi tiết | "Mỗi tin được trích xuất, gộp trùng rồi xếp mức. P1 chỉ do luật tính mạng đặt, đây là các luật đã khớp. Nhãn `rules` nghĩa là kết quả từ bộ quy tắc. Vòng nét đứt là sai số vị trí thật: tin chỉ nêu xã thì vòng to cỡ xã." |
-| 0:45–1:15 | Cổng người dân, rồi Bàn trực | Mời giám khảo gõ một tin và bấm **Gửi yêu cầu**, màn hình hiện mã theo dõi. Quay về Bàn trực: tin mới hiện sau 1–2 giây. Mở sự vụ đó | "Tin của thầy/cô đi đúng đường của tin từ Zalo, SMS hay tổng đài. Mức ưu tiên kèm lý do; người trực duyệt hoặc sửa." |
-| 1:15–1:45 | Điều động | Bấm **Đề xuất phương án**, chỉ vào các lệnh và dòng giải thích ETA, rồi bấm **Phê duyệt … lệnh** | "Bộ giải phân công P1 trước P2. ETA là ước lượng đường chim bay nhân 1,4. Máy chỉ đề xuất; chỉ người chỉ huy được phê duyệt, vai trò khác bấm sẽ bị luật POL-004 chặn." |
-| 1:45–2:00 | Báo cáo | Bấm **Kiểm tra chuỗi băm** | "Mọi quyết định, của máy hay của người, đều vào nhật ký chỉ ghi thêm, nối chuỗi băm. Sửa một dòng là chuỗi báo gãy." |
+| 0:10–0:45 | Bàn trực | Hàng đợi tự đầy, P1 nổi lên đầu. Bấm một sự vụ P1 để mở chi tiết | "Mỗi tin được trích xuất, gộp trùng rồi xếp mức. P1 chỉ do luật tính mạng đặt; đây là các luật đã khớp. Nhãn `rules` nghĩa là kết quả từ bộ quy tắc. Vòng nét đứt là sai số vị trí thật: tin chỉ nêu xã thì vòng to cỡ xã." |
+| 0:45–1:15 | Cổng người dân, rồi Bàn trực | Giám khảo đọc một tin; Người thao tác gõ đúng từng chữ và bấm **Gửi yêu cầu**, màn hình hiện mã theo dõi. Quay về Bàn trực: tin mới hiện sau 1–2 giây. Mở sự vụ đó | "Xin mời thầy cô đọc một tin cầu cứu, bạn demo sẽ gõ đúng từng chữ; viết không dấu hay dùng tên xã cũ đều được. Xin đừng dùng tên thật hay số điện thoại thật." Sau khi mở sự vụ: "Tin của thầy cô đi cùng đường xử lý với 77 tin vừa phát. Mức ưu tiên kèm lý do; người trực duyệt hoặc sửa." |
+| 1:15–1:45 | Điều động | Bấm **Đề xuất phương án**, chỉ vào các lệnh và dòng giải thích ETA, rồi bấm **Phê duyệt … lệnh** | "Bộ giải phân công P1 trước P2. ETA là ước lượng đường chim bay nhân 1,4, chỉ để tham khảo. Máy chỉ đề xuất; chỉ người chỉ huy được phê duyệt, vai trò khác bấm sẽ bị luật POL-004 chặn." |
+| 1:45–2:00 | Báo cáo | Bấm **Kiểm tra chuỗi băm** | "Mọi quyết định, của máy hay của người, đều vào nhật ký chỉ ghi thêm, nối chuỗi băm. Sửa một dòng giữa chuỗi là chuỗi báo gãy." |
 
-Ở 2000×, phát lại xong khoảng 65 giây sau khi bấm, tức trước bước Điều động. Muốn cho thấy lá chắn chính sách
+Đừng nói tin của giám khảo "đi đúng đường của tin từ Zalo, SMS hay tổng đài": bản 12/12 chỉ có form web và trình phát
+lại, các kênh kia mới ở mức thiết kế. Ở 2000×, phát lại xong khoảng 65 giây sau khi bấm, tức trước bước Điều động. Muốn cho thấy lá chắn chính sách
 (403 POL-004 khi Cán bộ trực xã bấm phê duyệt) thì để dành cho phần hỏi đáp, đừng chen vào 2 phút.
 
-### 4.3. Khi giám khảo tự gõ tin
+### 4.3. Tin của giám khảo
 
-- Trước khi giám khảo gõ, nói: "Xin thầy/cô đừng nhập tên thật hay số điện thoại thật. Ô số điện thoại có thể để
-  trống". Nếu cần số cho đủ luồng thì dùng số tổng hợp dạng `0900000xxx`.
+- **Mặc định Người thao tác gõ** tin giám khảo đọc: giám khảo không phải rời chỗ, khung 30 giây đủ dùng. Giám khảo
+  muốn tự gõ thì mời làm ở phần hỏi đáp; khi đó nói trước: "Xin thầy/cô đừng nhập tên thật hay số điện thoại thật. Ô
+  số điện thoại có thể để trống". Nếu cần số cho đủ luồng thì dùng số tổng hợp dạng `0900000xxx`.
+- **Nếu giám khảo không đọc tin nào:** Người thao tác gõ tin mẫu không dấu, dùng tên xã cũ
+  `nuoc len toi mai roi, nha co 3 nguoi va 1 em be 6 thang, xa Hoa My Dong, cuu voi`, mở sự vụ rồi chỉ vào dòng
+  "Tên cũ người dân dùng" trong chi tiết sự vụ ở Bàn trực.
 - Nếu giám khảo cần gợi ý, đưa thẻ có hai tin đã thử:
   - `Nước lên tới mái rồi, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt, cứu với`
   - `nuoc len toi mai roi, nha co 3 nguoi va 1 em be 6 thang, xa Hoa My Dong, cuu voi` (không dấu; tên xã cũ được
@@ -227,7 +242,7 @@ bị gộp vào tin phát lại. **Thử lại trên bản đã gộp** tối 11
 | Tin hỗn hợp: "Hàng xóm đã an toàn rồi, nhưng nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh còn 3 người trên mái nhà, nước vẫn lên" | P1. Khớp cả luật tính mạng lẫn luật "có tin báo đã an toàn"; lý do ghi giữ P1 cho tới khi người trực gọi lại xác nhận | "Câu 'đã an toàn' không xóa được nguy hiểm của người còn kẹt. Máy giữ P1, người trực gọi lại để chốt." |
 
 Hai lỗi đã biết của bản trước (tin hỗn hợp bị xếp P3, tin "nước tới cổ" chỉ được P2) đã được sửa ở nhánh an toàn và
-thử lại như trên. Bộ quy tắc vẫn có thể xếp sai một tin chưa gặp. Nếu giám khảo gõ ra một tin như vậy, nói thẳng đây
+thử lại như trên. Bộ quy tắc vẫn có thể xếp sai một tin chưa gặp. Nếu tin của giám khảo bị xếp như vậy, nói thẳng đây
 là lý do mức máy đề xuất luôn có người xem lại. Bấm **Đổi mức**, chọn mức đúng, ghi lý do; thao tác này vào nhật ký.
 
 ### 4.4. Bảng bấm giờ diễn tập
@@ -361,6 +376,9 @@ tối 11/12 lưu đè đúng tên này, để người trực máy chỉ phải 
   6. Báo cáo, thấy kết quả kiểm chuỗi băm.
 - [ ] Lưu video và ảnh ở ba nơi: màn hình nền laptop demo, USB, và laptop của một thành viên khác. Mở thử video một lần
       khi ngắt mạng để chắc trình phát chạy được.
-- [ ] Quy tắc chuyển: sự cố quá 30 giây thì chuyển ngay. Câu nói: "Máy vừa gặp sự cố, xin phép chiếu bản quay tối qua,
-      cùng đúng luồng này." Video không thay cho phần giám khảo tự gõ tin. Còn thời gian ở phần hỏi đáp thì mời giám
-      khảo thử lại trên máy.
+- [ ] Quy tắc chuyển: sự cố quá 30 giây thì chuyển ngay. Người thao tác mở `demo-du-phong-12-12.webm` (video không
+      tiếng) và tua tới **00:06**, chỗ bắt đầu phát lại, để phần chiếu còn khoảng 2:01. Người trình bày nói: "Máy demo
+      đang trục trặc. Để giữ đúng thời gian của Hội đồng, đội chuyển sang video dự phòng dài 2 phút 07 giây, quay tự
+      động ngày 10/12 trên cùng đường demo, cũng OFFLINE và chỉ bộ quy tắc. Nếu máy chạy lại, đội xin mời thầy cô tự
+      gõ tin trong phần hỏi đáp." Video không thay cho phần tin của giám khảo; mốc thời gian để nói kèm nằm ở
+      `README.txt` cạnh video. Nếu video được quay lại tối 11/12 thì kiểm lại mốc 00:06 và độ dài trong câu nói.
