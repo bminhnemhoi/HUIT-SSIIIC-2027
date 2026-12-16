@@ -426,7 +426,10 @@ def incidents(
 
 @app.get("/api/incidents/{incident_id}")
 def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
-    return center.incident_detail(incident_id, viewer.actor_id)
+    # Nguyên văn tin (đã che số) chỉ cho bàn trực; vai đội hay quản trị không thấy địa chỉ thô (F15 FR-006, AC-F15-03).
+    # Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ.
+    desk = viewer.role is None or viewer.role in (enums.Role.TRUC_XA, enums.Role.CHI_HUY)
+    return center.incident_detail(incident_id, viewer.actor_id, show_text=desk)
 
 
 # ------------------------------------------------------------------ F21: ảnh kèm tin (contracts/image-api.md)

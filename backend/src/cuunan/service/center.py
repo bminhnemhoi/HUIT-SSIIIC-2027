@@ -590,12 +590,16 @@ class CommandCenter:
         view = incident_view(inc, detail=detail, hide_proposal=hide)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
-    def incident_detail(self, incident_id: str, viewer: str | None = None) -> dict[str, Any]:
+    def incident_detail(
+        self, incident_id: str, viewer: str | None = None, *, show_text: bool = True
+    ) -> dict[str, Any]:
         """Chi tiết sự vụ kèm nhật ký và cờ chờ duyệt (``GET /api/incidents/{id}``), đã che theo người xem."""
         with self.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
             inc = self.incident(incident_id)
             # F12 T026: văn bản đã che từng tin, evidence_ids, ruleset_version, model_version.
-            view = enrich_detail(self._view(inc, detail=True, viewer=viewer), inc, self.store.messages)
+            view = enrich_detail(
+                self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
+            )
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
             view["ledger"] = [e.model_dump(mode="json") for e in entries]
             view["pending_review"] = incident_id in self.pending_reviews()

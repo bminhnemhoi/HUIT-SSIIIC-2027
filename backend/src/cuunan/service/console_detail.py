@@ -19,9 +19,16 @@ def mask_phones(text: str) -> str:
     return LANDLINE.sub(PHONE_MASK, PHONE.sub(PHONE_MASK, strip_invisible(text)))
 
 
-def enrich_detail(view: dict[str, Any], inc: Incident, messages: Mapping[str, RawMessage]) -> dict[str, Any]:
-    """Thêm văn bản đã che của từng tin, ``evidence_ids``, ``ruleset_version``, ``model_version`` vào chi tiết."""
+def enrich_detail(
+    view: dict[str, Any], inc: Incident, messages: Mapping[str, RawMessage], *, show_text: bool = True
+) -> dict[str, Any]:
+    """Thêm văn bản đã che của từng tin, ``evidence_ids``, ``ruleset_version``, ``model_version`` vào chi tiết.
+
+    ``show_text=False``: không thêm văn bản tin. Nguyên văn (kể cả địa chỉ) chỉ cho bàn trực (F15 FR-006, AC-F15-03).
+    """
     for row in view.get("requests", []):
+        if not show_text:
+            continue
         msg = messages.get(row["report_id"])
         row["text"] = mask_phones(msg.text) if msg is not None else ""
     t = inc.triage

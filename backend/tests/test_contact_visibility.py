@@ -12,6 +12,7 @@ from tests.test_center_flow import MSG_A
 
 PHONE_DIGITS = "900000123"  # số trong MSG_A, dạng bỏ số 0 đầu để bắt cả +84
 RAW_ADDRESS = "thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên"  # địa chỉ thô nguyên văn trong tin
+DESK_ROLES = {Role.TRUC_XA.value, Role.CHI_HUY.value}  # "bàn trực" của FR-006
 
 
 @pytest.mark.parametrize("role", [r.value for r in Role])
@@ -35,4 +36,6 @@ def test_other_team_never_sees_contact(client, role):  # noqa: F811
     for name, r in reads.items():
         assert r.status_code == 200, name
         assert PHONE_DIGITS not in r.text, f"{name} lộ số điện thoại cho vai {role}"
+        if name == "chi tiết sự vụ" and role in DESK_ROLES:
+            continue  # bàn trực đọc nguyên văn tin đã che số (F12 T026); địa chỉ thô là thông tin nghiệp vụ của họ
         assert RAW_ADDRESS not in r.text, f"{name} lộ địa chỉ thô cho vai {role}"
