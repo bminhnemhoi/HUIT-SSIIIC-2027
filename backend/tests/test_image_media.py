@@ -11,10 +11,10 @@ import io
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from cuunan.store.media import MediaStore
 from PIL import Image
 
 from cuunan.nlp.normalize import PiiVault
+from cuunan.store.media import MediaStore
 
 VN = timezone(timedelta(hours=7))
 RECEIVED = datetime(2025, 11, 20, 7, 0, tzinfo=VN)
@@ -162,3 +162,18 @@ def test_image_without_metadata_has_no_geo_or_time(store):
     assert (img.geo_ref, img.captured_at, img.captured_at_invalid) == (None, None, False)
     assert img.problem is None
     assert img.describable is True
+
+
+def test_webp_is_rotated_and_stripped(store, vault):
+    exif = Image.Exif()
+    exif[0x0112] = 8
+    g = exif.get_ifd(0x8825)
+    g[1], g[2], g[3], g[4] = "N", (10.0, 0.0, 0.0), "E", (106.0, 30.0, 0.0)
+    buf = io.BytesIO()
+    Image.new("RGB", (12, 7), (1, 2, 3)).save(buf, "WEBP", exif=exif.tobytes(), icc_profile=FAKE_ICC)
+    img = _put(store, buf.getvalue(), mime="image/webp")
+    assert (img.mime, img.width, img.height) == ("image/webp", 7, 12)
+    assert vault.reveal_geo(img.geo_ref or "") == pytest.approx((10.0, 106.5))
+    with Image.open(store.path_of(img)) as saved:
+        assert len(saved.getexif()) == 0
+        assert "icc_profile" not in saved.info

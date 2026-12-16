@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     ledger_salt: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
+    # F21 (research R-04): ảnh đã xóa EXIF, đặt tên theo sha256, không commit. Giới hạn là [Mục tiêu], chỉnh được.
+    media_dir: Path = REPO_ROOT / "backend" / ".data" / "media"
+    image_max_bytes: int = (
+        10 * 1024 * 1024
+    )  # mỗi ảnh sau giải mã base64; lớn hơn thì giữ, gắn cờ, không mô tả
+    max_images: int = 10  # mỗi tin nhận tối đa
+    described_images: int = 3  # chỉ mô tả bấy nhiêu ảnh đầu của một tin
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None

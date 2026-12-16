@@ -268,6 +268,23 @@ class PiiVault:
     def reveal(self, ref: str) -> str | None:
         return self._data.get(ref)
 
+    def store_geo(self, lat: float, lon: float) -> str:
+        """Tọa độ ghi trong ảnh (GPS của EXIF, F21 R-06): chỉ là gợi ý, cất ở đây dạng ``pii://geo/<băm có muối>``.
+
+        Bản ghi ảnh, nhật ký và mô hình chỉ thấy khóa; ``reveal_geo`` dành cho bàn trực khi cán bộ bấm xem.
+        """
+        ref = f"pii://geo/{self.location_hash(lat, lon)}"
+        with self._lock:
+            self._data[ref] = f"{lat:.6f},{lon:.6f}"
+        return ref
+
+    def reveal_geo(self, ref: str) -> tuple[float, float] | None:
+        raw = self._data.get(ref) if ref.startswith("pii://geo/") else None
+        if raw is None:
+            return None
+        lat, lon = raw.split(",")
+        return float(lat), float(lon)
+
     def __len__(self) -> int:
         return len(self._data)
 
