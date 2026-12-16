@@ -99,7 +99,13 @@ from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
-from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
+from cuunan.nlp.normalize import (
+    NORMALISER_VERSION,
+    PiiVault,
+    looks_like_phone,
+    redact_phones,
+    strip_invisible,
+)
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
 from cuunan.reports import (
@@ -336,6 +342,8 @@ class CommandCenter:
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
+        # F07 T009: mô hình đang ghim của bộ khách (mô hình nhỏ chạy trước), hiện ở /health; None khi chỉ dùng quy tắc
+        self.llm_model: str | None = llm.model_for(large=False) if llm is not None else None
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
@@ -629,6 +637,7 @@ class CommandCenter:
                 "escalated": outcome.escalated,
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
+                "normaliser_version": NORMALISER_VERSION,  # F06 T035: bộ chuẩn hóa tiếng Việt đã dùng
             },
             model_version=req.model_version,
             at=self.now(),

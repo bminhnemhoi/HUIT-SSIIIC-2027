@@ -505,3 +505,46 @@ def test_ledger_export_refuses_a_broken_chain(settings, monkeypatch, ledger_with
 
 def test_ledger_export_needs_an_identity(client):
     assert client.get("/api/ledger/export").status_code == 401
+
+
+# --- F07 T006 (AC-F07-08): nhãn nguồn, mã mô hình trên chi tiết sự vụ; mô hình đang ghim trên tình trạng hệ thống.
+def test_incident_detail_has_source_and_model_version(client):
+    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["incident_id"]
+    detail = client.get(f"/api/incidents/{iid}").json()
+    assert detail["result_sources"] == ["rules"]
+    req = detail["requests"][0]
+    assert req["source"] == "rules"
+    assert req["model_version"].startswith("rules-extractor-")
+
+
+def test_health_shows_pinned_model(client, settings, monkeypatch):
+    assert client.get("/health").json()["llm_model"] is None  # llm_provider = none
+    settings.llm_provider = "ollama"
+    settings.ollama_model = "gemma4:e4b"
+    with TestClient(api.app) as other:  # dựng lại trung tâm với bộ khách Ollama (không gọi mạng khi dựng)
+        health = other.get("/health").json()
+    assert health["llm_provider"] == "ollama"
+    assert health["llm_model"] == "gemma4:e4b"
+
+
+# --- F06 T030 (AC-F06-17): văn bản tin đã che trong chi tiết sự vụ.
+def test_incident_detail_shows_original_text(client):
+    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["incident_id"]
+    detail = client.get(f"/api/incidents/{iid}")
+    req = detail.json()["requests"][0]
+    assert req["text"].startswith("Cứu với nước lên tới mái rồi")
+    assert "[SĐT]" in req["text"]
+    assert "0900000123" not in detail.text
+    listing = client.get("/api/incidents").json()  # danh sách không mang văn bản tin
+    assert all("text" not in r for i in listing for r in i.get("requests", []))
+
+
+@pytest.mark.xfail(strict=True, reason="chờ hợp đồng NormalizedText và hàm normalise (F06 T031, Vai C)")
+def test_incident_detail_shows_original_and_normalised(client):
+    text = "Nha toi o thon 2 xa Hoa Thinh, nuoc len toi mai, co ba ngoai 80t"
+    iid = client.post("/api/messages", json={"text": text, "channel": "web"}).json()["incident_id"]
+    req = client.get(f"/api/incidents/{iid}").json()["requests"][0]
+    assert req["text"] == text
+    phrases = req["normalised"]["key_phrases"]
+    assert any(p["restored"] == "nước lên tới mái" for p in phrases)
+    assert req["normalised"]["source"] == "rules"

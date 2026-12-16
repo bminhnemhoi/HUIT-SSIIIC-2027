@@ -221,6 +221,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "version": __version__,
         "mode": center.settings.mode.value,
         "llm_provider": center.llm_provider,
+        "llm_model": center.llm_model,  # F07 T009: mô hình đang ghim; None khi chỉ dùng quy tắc
         "llm_cache_entries": len(center.cache),
         "incidents": len(center.store.incidents),
         "teams": len(center.store.teams),
@@ -291,6 +292,10 @@ def incidents(
 def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
     with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
         view = incident_view(center.incident(incident_id), detail=True)
+        # F06 T035: văn bản tin đã che số (RawMessage.text) cạnh từng tin, chỉ ở chi tiết, không ở danh sách hay SSE
+        for req in view["requests"]:
+            msg = center.store.messages.get(req["report_id"])
+            req["text"] = msg.text if msg is not None else None
         view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
         view["pending_review"] = incident_id in center.pending_reviews()
         return view
