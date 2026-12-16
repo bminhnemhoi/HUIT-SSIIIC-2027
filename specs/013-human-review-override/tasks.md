@@ -210,13 +210,13 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Kiểm thử (viết trước)
 
 - [ ] T043 [P] [US8] [GĐ1] [Vai E] [~1.5h] Kiểm sửa số người và nhóm dễ tổn thương: xếp lại theo giá trị mới, tin gốc không đổi, bản ghi có giá trị cũ, mới, lý do, mã người; sự vụ P1 không bị hạ (đỏ) — backend/tests/test_human_review.py — DoD: test_edit_fields_logged_and_p1_kept đỏ trước T045
-- [ ] T044 [P] [US8] [GĐ1] [Vai E] [~1h] Kiểm AC-F13-26 và AC-F13-27 trên lệnh tách và gộp tay của F09 (T023, T029): tách ra mã phiếu mới và không tự gộp lại; gộp giữ mức cao hơn và mã phiếu cũ tra cứu ra sự vụ đích (đỏ) — backend/tests/test_human_review.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge, test_merge_keeps_higher_priority_and_old_ticket đỏ trước T046, T047
+- [ ] T044 [P] [US8] [GĐ1] [Vai E] [~1h] Kiểm AC-F13-26 và AC-F13-27 trên lệnh tách và gộp tay của F09 (T023, T029): tách ra mã phiếu mới và không tự gộp lại; gộp giữ mức cao hơn và mã phiếu cũ tra cứu ra sự vụ đích (đỏ) — backend/tests/test_human_review.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge, test_merge_keeps_higher_priority_and_old_ticket đỏ trước T046, T047 Cập nhật 16/12 (Minh): Vai B viết thay ở PR #125 để T046, T047 có kiểm; mời Vai E rà.
 
 ### Cài đặt
 
 - [ ] T045 [US8] [GĐ1] [Vai B] [~3h] Lệnh sửa trường số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (không sửa tin gốc), bản ghi EDIT_FIELDS, xếp lại có giữ sàn P1 — backend/src/cuunan/service/center.py, backend/src/cuunan/api/main.py — DoD: T043 xanh
-- [ ] T046 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-26 vào lệnh tách của F09 (T023, T024); chỉ bổ sung phần F13 còn thiếu, không viết lệnh tách thứ hai — backend/src/cuunan/service/center.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge xanh; test_dedup.py vẫn xanh
-- [ ] T047 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-27 vào lệnh gộp tay của F09 (T029, T030) theo cách đóng sự vụ bị gộp mà F09 T028 chốt; không viết lệnh gộp thứ hai — backend/src/cuunan/service/center.py — DoD: test_merge_keeps_higher_priority_and_old_ticket xanh
+- [ ] T046 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-26 vào lệnh tách của F09 (T023, T024); chỉ bổ sung phần F13 còn thiếu, không viết lệnh tách thứ hai — backend/src/cuunan/service/center.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge xanh; test_dedup.py vẫn xanh Cập nhật 16/12 (Minh): PR #125; lệnh tách của F09 đã đủ AC-F13-26, không thêm lệnh.
+- [ ] T047 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-27 vào lệnh gộp tay của F09 (T029, T030) theo cách đóng sự vụ bị gộp mà F09 T028 chốt; không viết lệnh gộp thứ hai — backend/src/cuunan/service/center.py — DoD: test_merge_keeps_higher_priority_and_old_ticket xanh Cập nhật 16/12 (Minh): PR #125 thêm Incident.merged_into theo data-model F13; đường đóng theo R6, chờ F09 T028.
 - [ ] T048 [US8] [GĐ1] [Vai D] [~1.5h] Giao diện sửa trường có ô lý do và lời nhắc dữ liệu cá nhân; nút tách và nút gộp dùng của F09 (T025, T031), không làm nút thứ hai — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5
 
 **Điểm dừng**: User Story 8 chạy được và kiểm được độc lập.
