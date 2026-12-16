@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
@@ -330,7 +330,19 @@ def _body_not_too_large(request: Request) -> None:
 @app.post(
     "/api/messages", response_model=MessageOut, status_code=201, dependencies=[Depends(_body_not_too_large)]
 )
-def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
+def post_message(
+    body: MessageIn,
+    center: CenterDep,
+    idempotency_key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            min_length=8,
+            max_length=128,
+            description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
+        ),
+    ] = None,
+) -> MessageOut:
     r = center.ingest(
         body.text,
         body.channel,
@@ -338,6 +350,8 @@ def post_message(body: MessageIn, center: CenterDep) -> MessageOut:
         sender_kind=body.sender_kind,
         phone=body.phone,
         images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
+        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
     )
     return MessageOut(**asdict(r))
 

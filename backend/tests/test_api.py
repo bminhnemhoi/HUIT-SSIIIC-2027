@@ -51,7 +51,8 @@ def test_ticket_reply_has_only_public_fields(client):
     ticket = client.post("/api/messages", json={"text": MSG_A}).json()["ticket_code"]
     reply = client.get(f"/api/tickets/{ticket}")
     assert reply.status_code == 200
-    assert set(reply.json()) == {"ticket_code", "status_vi", "updated_at"}
+    # merged_into (F09 GĐ1): mã phiếu sự vụ giữ lại khi phiếu này đã bị gộp; null khi chưa gộp. Cũng là mã công khai.
+    assert set(reply.json()) == {"ticket_code", "status_vi", "updated_at", "merged_into"}
 
 
 def test_ticket_lookup_normalises_and_404_vi(client):
@@ -903,3 +904,57 @@ def test_verification_mark_after_confirmed_callback(client):
     wrong = client.get(f"/api/incidents/{iid}").json()
     assert wrong["verification"] == "goi_lai_bao_sai"
     assert wrong["verification_vi"] == "gọi lại báo sai thông tin"
+
+
+# ------------------------------------------------------------------ F05 GĐ0: thời gian trả mã phiếu, tin lặp
+def test_ticket_p95_under_5s_offline_20_sends(client, settings):
+    """AC-F05-01 phần thời gian (F05 T007, khóa hành vi): 20 lần gửi, OFFLINE, bộ quy tắc, p95 ≤ 5 giây."""
+    assert settings.mode.value == "OFFLINE"
+    assert settings.llm_provider.value == "none"
+    durations = []
+    for i in range(20):
+        t0 = time.perf_counter()
+        r = client.post("/api/messages", json={"text": f"{MSG_A} (lần {i})", "channel": "web"})
+        durations.append(time.perf_counter() - t0)
+        assert r.status_code == 201
+        assert len(r.json()["ticket_code"]) == 6
+    p95 = sorted(durations)[18]  # 19/20 lần nhanh hơn hoặc bằng
+    assert p95 <= 5.0, f"p95 = {p95:.3f} s"
+
+
+def test_idempotency_header_returns_first_result(client):
+    """AC-F05-02 qua HTTP (F05 T011): cùng ``Idempotency-Key`` → 201 với đúng thân trả lời của lần đầu."""
+    h = {"Idempotency-Key": "web-form-2f9c1a77"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    again = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h)
+    assert first.status_code == again.status_code == 201
+    assert again.json() == first.json()
+    assert len(client.get("/api/ledger", headers=CHI_HUY).json()) >= 1
+    short = client.post(
+        "/api/messages", json={"text": MSG_A, "channel": "web"}, headers={"Idempotency-Key": "abc"}
+    )
+    assert short.status_code == 422  # 8–128 ký tự (contracts/intake-http.md)
+
+
+def test_idempotency_header_other_body_is_new_message(client):
+    """Điểm công khai: trùng ``Idempotency-Key`` mà khác nội dung → tin mới, không lộ mã phiếu của người gửi trước."""
+    h = {"Idempotency-Key": "web-form-shared-key"}
+    first = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}, headers=h).json()
+    other = client.post(
+        "/api/messages",
+        json={"text": "Nhà tôi ở thôn 3 xã Hòa Thịnh ngập tới cổ, 2 người già", "channel": "web"},
+        headers=h,
+    ).json()
+    assert other["msg_id"] != first["msg_id"]
+
+
+def test_http_key_does_not_collide_with_adapter_key(client):
+    """Khóa gửi qua HTTP nằm ở vùng tên riêng: không trùng được ``update_id`` mà bộ nối Zalo đưa vào cổng."""
+    from cuunan.domain.enums import Channel
+
+    center = client.app.state.center
+    via_bot = center.ingest(MSG_A, Channel.ZALO, idempotency_key="1234567890")
+    via_http = client.post(
+        "/api/messages", json={"text": MSG_A, "channel": "zalo"}, headers={"Idempotency-Key": "1234567890"}
+    ).json()
+    assert via_http["msg_id"] != via_bot.msg_id
