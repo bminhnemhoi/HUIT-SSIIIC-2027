@@ -111,7 +111,8 @@ Không bảng nào chứa số điện thoại thô.
 | Hành động | Khi nào | Payload | Mới? |
 |---|---|---|---|
 | `OUTBOX` | Mỗi tin vào hộp thư đi | `template_id`; GĐ1 thêm `template_version`, `channel` | Đã có |
-| `STATE:STALE->RESOLVED` | Người dân báo an toàn | `reason = "người dân báo an toàn"`, tác nhân `dan:<mã>` | Đã có (dạng chung) |
+| `CITIZEN:REPLY` | Người dân trả lời theo mã phiếu | tác nhân `dan:<mã>`, `ack` (ví dụ `SE_GOI_LAI`) | Đã có |
+| `STATE:STALE->RESOLVED` | Cán bộ trực gọi lại, xác nhận an toàn | tác nhân là cán bộ trực | Đã có (dạng chung) |
 | `STATE:STALE->TRIAGED` | Người dân báo còn nguy hiểm | `reason = "người dân báo còn nguy hiểm"` | Đã có (dạng chung) |
 | `CITIZEN:REPLY` | Mọi câu trả lời không đổi trạng thái | `kind`, `incident_state`; không ghi nguyên văn | Mới, đề nghị chủ F02 thêm vào danh mục |
 | `OUTBOX:FAILED` | Hết lượt thử, không còn kênh dự phòng (GĐ1) | `template_id`, `attempts` | Mới (GĐ1) |

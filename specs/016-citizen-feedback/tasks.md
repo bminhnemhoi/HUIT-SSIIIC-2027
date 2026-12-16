@@ -101,7 +101,7 @@ nhật ký.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~1h] Kiểm thử AC-F16-04 và AC-F16-10 (đỏ): sự vụ báo hộ sang `STALE`, người báo trả lời `an_toan` theo mã phiếu thì sự vụ sang `RESOLVED`; nhật ký có bản ghi `STATE:STALE->RESOLVED` với tác nhân người, mã tác nhân `dan:<mã phiếu>`, lý do "người dân báo an toàn"; hộp thư đi có `XAC_NHAN_AN_TOAN`; chuỗi băm không đứt — backend/tests/test_citizen_feedback.py — DoD: test_citizen_safe_reply_closes_stale đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
+- [x] T015 [P] [US3] [GĐ0] [Vai E] [~1h] Kiểm thử AC-F16-04 và AC-F16-10 (đỏ): sự vụ báo hộ sang `STALE`, người báo trả lời `an_toan` theo mã phiếu thì sự vụ sang `RESOLVED`; nhật ký có bản ghi `STATE:STALE->RESOLVED` với tác nhân người, mã tác nhân `dan:<mã phiếu>`, lý do "người dân báo an toàn"; hộp thư đi có `XAC_NHAN_AN_TOAN`; chuỗi băm không đứt — backend/tests/test_citizen_feedback.py — DoD: test_citizen_safe_reply_closes_stale đỏ — bằng chứng: backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback (tên và kỳ vọng đổi theo quyết định Vai A 16/12/2026: người dân báo, cán bộ trực đóng); PR #76, đã gộp
 - [ ] T016 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-08 (đỏ): sự vụ `STALE`, người báo trả lời `con_nguy_hiem` thì sự vụ sang `TRIAGED` và có quyết định xếp ưu tiên mới — backend/tests/test_citizen_feedback.py — DoD: test_citizen_danger_reply_requeues_stale đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
 - [ ] T017 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử AC-F16-09 (đỏ): sự vụ `ASSIGNED` nhận `an_toan` thì không đổi trạng thái, có bản ghi `CITIZEN:REPLY`, câu trả về là `SE_GOI_LAI`; mã không có thì ném lỗi không tìm thấy, không sự vụ nào đổi — backend/tests/test_citizen_feedback.py — DoD: test_safe_reply_never_closes_active_incident đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T020); đánh [x] khi #76 gộp
 - [ ] T018 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm thử hợp đồng điểm trả lời (đỏ): 200 trả đúng bốn trường `ticket_code`, `status_vi`, `message_vi`, `closed`; 404 câu tiếng Việt; 422 khi `kind` lạ; không cần header danh tính — backend/tests/test_api.py — DoD: test_reply_endpoint_contract đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (xanh sau T021); đánh [x] khi #76 gộp
@@ -109,7 +109,7 @@ nhật ký.
 
 ### Cài đặt
 
-- [ ] T020 [US3] [GĐ0] [Vai B] [~1.5h] `CommandCenter.citizen_reply(code, kind)` theo bảng ở contracts/ticket-http.md mục 2; tác nhân `Actor(HUMAN, "dan:<mã>", role=None)`; chuyển trạng thái qua `_walk`; `STALE → TRIAGED` gọi xếp lại ưu tiên; thêm bộ câu `REPLY_ACK` — backend/src/cuunan/service/center.py — DoD: T015, T016, T017 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (citizen_reply, REPLY_ACK); đánh [x] khi #76 gộp
+- [x] T020 [US3] [GĐ0] [Vai B] [~1.5h] `CommandCenter.citizen_reply(code, kind)` theo bảng ở contracts/ticket-http.md mục 2; tác nhân `Actor(HUMAN, "dan:<mã>", role=None)`; chuyển trạng thái qua `_walk`; `STALE → TRIAGED` gọi xếp lại ưu tiên; thêm bộ câu `REPLY_ACK` — backend/src/cuunan/service/center.py — DoD: T015, T016, T017 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh — bằng chứng: `citizen_reply` trong backend/src/cuunan/service/center.py; PR #76, sửa theo quyết định Vai A 16/12/2026 ở PR #137, đã gộp
 - [ ] T021 [US3] [GĐ0] [Vai B] [~0.5h] Điểm `POST /api/tickets/{code}/reply` với `CitizenReplyIn`, `CitizenReplyOut` — backend/src/cuunan/api/main.py — DoD: T018 xanh; `pnpm gen:api` sinh lại kiểu. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #76 (kèm pnpm gen:api); đánh [x] khi #76 gộp
 - [ ] T022 [US3] [GĐ0] [Vai D] [~1.5h] Hai nút trả lời dưới kết quả tra cứu, cao ≥ 44 px, hiện `message_vi` trong vùng `aria-live`; khi lỗi mạng hiện câu có "112" — web/src/components/citizen-portal.tsx — DoD: T019 xanh; `pnpm lint && pnpm typecheck` sạch. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #83 (hai nút cao 48 px, vùng role=status, câu có 112 khi lỗi); đánh [x] khi #83 gộp
 
@@ -308,13 +308,13 @@ Tuần 4 (03–07/01): hướng dẫn chờ, pin, bộ mẫu, chặn dò mã, đ
 | AC-F16-01 | `backend/tests/test_citizen_feedback.py::test_en_route_message_sent` | T006 |
 | AC-F16-02 | `backend/tests/test_center_flow.py::test_no_eta_promise_before_en_route`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked` (cả hai do F18 viết) | T009, T011 |
 | AC-F16-03 | `backend/tests/test_api.py::test_ticket_reply_has_only_public_fields` | T012, T014 |
-| AC-F16-04 | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_closes_stale` | T015, T020 |
+| AC-F16-04 | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-05 | `backend/tests/test_citizen_feedback.py::test_assigned_message_has_no_eta` | T007, T009 |
 | AC-F16-06 | `backend/tests/test_citizen_feedback.py::test_replay_messages_not_deliverable` | T008, T010 |
 | AC-F16-07 | `backend/tests/test_api.py::test_ticket_lookup_normalises_and_404_vi` | T013, T014 |
 | AC-F16-08 | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
 | AC-F16-09 | `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`; `backend/tests/test_api.py::test_reply_endpoint_contract`; `web/e2e/citizen-reply.spec.ts` | T017, T018, T019, T020, T021, T022 |
-| AC-F16-10 | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_closes_stale` | T015, T020 |
+| AC-F16-10 | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message` | T023, T031 |
 | AC-F16-12 | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused` | T024, T032, T033 |
 | AC-F16-13 | `backend/tests/test_reply_router.py::test_two_open_incidents_ask_to_choose` | T025, T032 |

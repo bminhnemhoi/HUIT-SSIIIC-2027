@@ -6,7 +6,7 @@
   spec F02; không đổi phương án đã chọn (F02 T047)
 - **Người quyết định:** Trưởng nhóm; Backend/điều phối
 - **Liên quan:** hiến pháp nguyên tắc I, VI, VIII; ADR-0005; đề án mục 4.3, 4.6 (I7), 5.2 (L5), 7.3; báo cáo mục 5.6;
-  spec F02 `specs/002-decision-ledger/` (nhánh `spec/F02-decision-ledger`, PR #18, chưa gộp)
+  spec F02 `specs/002-decision-ledger/` (PR #18)
 
 ## Bối cảnh và vấn đề
 

@@ -557,9 +557,9 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 | AC-F09-08 | Chưa | — | T009, T011 |
 | AC-F09-09 | Chưa | — | T009, T011 |
 | AC-F09-10 | Một phần | Chỉ số gộp theo cặp có ở `backend/src/cuunan/replay/evaluate.py:78-89` và `backend/src/cuunan/replay/evaluate.py:130`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chỉ chặn recall P1, không chặn chỉ số gộp | T010, T011 |
-| AC-F09-11 | Chưa | — | T012, T013 |
-| AC-F09-12 | Một phần | Cùng số liên lạc luôn gộp với điểm 1,0, kể cả khác xã: `backend/src/cuunan/fusion/dedup.py:151-154`; `backend/tests/test_dedup.py::test_same_contact_always_merges` khẳng định hành vi đó, nên phải đổi theo luật mới | T012, T013 |
-| AC-F09-13 | Chưa | — | T012, T013 |
+| AC-F09-11 | Đạt | `backend/tests/test_dedup.py::test_same_contact_different_household_flagged`, `backend/tests/test_dedup.py::test_same_contact_no_shared_key_flagged` | T012, T013 |
+| AC-F09-12 | Đạt | Luật cũ (cùng số liên lạc luôn gộp với điểm 1,0) đã bỏ ở T013. Tin cập nhật chỉ gộp khi số đó có đúng một sự vụ còn mở: `backend/tests/test_dedup.py::test_same_contact_update_merges_single_open`; cùng số nhưng khác xã thì gắn cờ, không gộp: `backend/tests/test_dedup.py::test_same_contact_different_commune_flagged_not_merged` | T012, T013 |
+| AC-F09-13 | Đạt | `backend/tests/test_dedup.py::test_same_contact_two_open_incidents_flags_all` | T012, T013 |
 | AC-F09-14 | Chưa | — | T014, T015, T017, T018 |
 | AC-F09-15 | Chưa | — | T019, T023 |
 | AC-F09-16 | Chưa | — | T019, T022, T023 |
@@ -573,8 +573,8 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 
 Ghi chú đối chiếu:
 
-- AC-F09-11 ngược với mã hiện tại: `backend/tests/test_dedup.py::test_same_contact_always_merges` khẳng định tin cùng
-  số ở xã khác, câu chữ khác hẳn vẫn được gộp; T012 đổi kiểm thử này.
+- Bản 10/12/2026 gộp mọi tin cùng số, kể cả khác xã và khác câu chữ, ngược với AC-F09-11. T012, T013 đã đổi kiểm thử và
+  luật; đối chiếu lại ngày 17/12/2026 trên `feat/khung-du-an`.
 - Phiên đối chiếu độc lập ngày 10/12/2026 tái hiện hai lỗi gộp nhầm: "Nhà ông T." với "Nhà anh K." cùng thôn Mỹ Xuân
   (khóa người khác nhau không chặn gộp), và hai tin ở thôn Phú Thứ, thôn Phước Mỹ cùng xã Hòa Thịnh bị gộp thành một
   sự vụ. Lõi điều phối chưa có hàm tách hay gộp tay, chưa có điểm cuối, bàn trực chưa có nút.

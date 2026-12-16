@@ -50,8 +50,8 @@ GĐ1 (Chung kết 08/01/2027) thêm:
 ### Phiên 2026-12-10
 
 - H: Ai được đóng phiếu bằng câu "đã an toàn"? → Đ: Chỉ người báo của chính sự vụ đó: người giữ mã phiếu (trang tra cứu)
-  hoặc người gửi từ khóa liên lạc đã báo sự vụ (bot, SMS, GĐ1). Chỉ khi sự vụ đang ở `STALE` thì câu trả lời đóng thẳng
-  sang `RESOLVED`, đúng bảng chuyển của F01 (`STALE → RESOLVED`, tác nhân là người, "người dân báo an toàn"). Ở trạng thái
+  hoặc người gửi từ khóa liên lạc đã báo sự vụ (bot, SMS, GĐ1). Bản 10/12 cho câu trả lời đóng thẳng sự vụ đang ở `STALE`;
+  từ 16/12/2026 (quyết định Vai A) lời báo chỉ đưa sự vụ vào danh sách gọi lại, cán bộ trực xác nhận rồi mới đóng. Ở trạng thái
   khác, câu "đã an toàn" không tự đóng: GĐ1 ghi thành bằng chứng và đưa sự vụ vào hàng chờ duyệt để cán bộ gọi lại. Lý do:
   một sự vụ đang được xử lý có thể còn người khác kẹt cùng nhà; đóng nhầm là bỏ sót người.
 - H: Ở GĐ0, người dân trả lời bằng đường nào? → Đ: Bằng hai nút trên trang tra cứu mã ("Tôi đã an toàn", "Tôi vẫn còn
@@ -119,10 +119,10 @@ cần trả lời được, để đội không chạy tới một nơi đã kh�
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F16-04** (tiêu chí 4) — **Given** sự vụ ở `STALE`, **When** người báo trả lời "an toàn", **Then** sự vụ chuyển sang `RESOLVED`.
+1. **AC-F16-04** (tiêu chí 4) — **Given** sự vụ ở `STALE`, **When** người báo trả lời "an toàn", **Then** sự vụ vẫn ở `STALE`, hiện trong danh sách gọi lại với cờ "người dân báo an toàn" và người báo được biết cán bộ xã sẽ gọi lại; sự vụ chỉ sang `RESOLVED` khi cán bộ trực gọi lại và xác nhận (quyết định Vai A 16/12/2026: người dân báo, cán bộ trực đóng).
 2. **AC-F16-08** — **Given** sự vụ ở `STALE`, **When** người báo trả lời "vẫn còn nguy hiểm", **Then** sự vụ quay lại `TRIAGED` và vào lại hàng đợi với mức ưu tiên được xếp lại.
 3. **AC-F16-09** — **Given** một câu trả lời "an toàn" gửi kèm mã không có, hoặc tới sự vụ không ở `STALE`, **When** hệ thống xử lý, **Then** không sự vụ nào bị đóng; người dân nhận câu "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận" khi sự vụ đang được xử lý, hoặc "Không tìm thấy mã này" khi mã không có.
-4. **AC-F16-10** — **Given** người báo đóng phiếu bằng câu "an toàn", **When** sự vụ sang `RESOLVED`, **Then** nhật ký có bản ghi chuyển trạng thái với tác nhân là người dân theo mã phiếu, người báo nhận mẫu "đã ghi nhận bạn an toàn", và bàn trực thấy lý do "người dân báo an toàn".
+4. **AC-F16-10** — **Given** người báo đã trả lời "an toàn" và cán bộ trực gọi lại xác nhận, **When** sự vụ sang `RESOLVED`, **Then** nhật ký có bản ghi lời báo với tác nhân là người dân theo mã phiếu và bản ghi chuyển trạng thái với tác nhân là cán bộ trực, và người báo nhận mẫu "đã ghi nhận bạn an toàn".
 
 ---
 
@@ -234,8 +234,9 @@ tra cứu mở công khai nên phải chặn người thử hàng loạt mã.
 - **FR-004** [GĐ0]: Tra cứu mã phiếu PHẢI chỉ trả mã, trạng thái công khai tiếng Việt và giờ cập nhật; PHẢI chấp nhận mã viết
   thường và khoảng trắng hai đầu (AC-F16-03, AC-F16-07).
 - **FR-005** [GĐ0]: Người giữ mã phiếu PHẢI trả lời được "an toàn" hoặc "còn nguy hiểm" từ trang tra cứu. Ở `STALE`, "an
-  toàn" đóng sang `RESOLVED` và "còn nguy hiểm" đưa về `TRIAGED`, đều qua hàm chuyển trung tâm với tác nhân là người dân
-  theo mã phiếu; ở trạng thái khác, không sự vụ nào bị đóng (AC-F16-04, AC-F16-08, AC-F16-09, AC-F16-10).
+  toàn" được ghi vào nhật ký với tác nhân là người dân theo mã phiếu và đưa sự vụ vào danh sách gọi lại, cán bộ trực xác
+  nhận thì mới sang `RESOLVED`; "còn nguy hiểm" đưa về `TRIAGED` qua hàm chuyển trung tâm. Câu trả lời của người dân không
+  tự đóng sự vụ nào (AC-F16-04, AC-F16-08, AC-F16-09, AC-F16-10).
 - **FR-006** [GĐ1]: Câu trả lời ngắn từ khóa liên lạc có sự vụ đang mở PHẢI được định tuyến về sự vụ đó, không qua bước gộp
   trùng; khi khóa có nhiều sự vụ mở, PHẢI hỏi lại thay vì đoán (AC-F16-12, AC-F16-13).
 - **FR-007** [GĐ1]: Mỗi người báo PHẢI nhận tin trạng thái qua kênh của mình với mã phiếu của mình (AC-F16-11).
@@ -278,7 +279,7 @@ tra cứu mở công khai nên phải chặn người thử hàng loạt mã.
 
 | Từ | Sang | Ai được làm | Ghi chú |
 |---|---|---|---|
-| `STALE` | `RESOLVED` | người dân giữ mã phiếu hoặc khóa liên lạc của người báo | Câu trả lời "an toàn" (AC-F16-04); đúng bảng chuyển của F01 |
+| `STALE` | `RESOLVED` | cán bộ trực hoặc người chỉ huy, sau khi gọi lại | Người dân trả lời "an toàn" chỉ đưa sự vụ vào danh sách gọi lại (AC-F16-04); đúng bảng chuyển của F01 |
 | `STALE` | `TRIAGED` | người dân giữ mã phiếu hoặc khóa liên lạc của người báo | Câu trả lời "còn nguy hiểm" (AC-F16-08) |
 
 F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ đọc trạng thái do F01, F13, F14, F15 đổi.
@@ -305,7 +306,8 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | Hành động | Ai đề xuất | Ai phê duyệt | Luật chính sách | Ghi nhật ký |
 |---|---|---|---|---|
 | Gửi tin trạng thái cho người dân | hệ thống | Không cần, mẫu đã duyệt sẵn (Vai A duyệt bộ mẫu) | POL-002, POL-009 | `OUTBOX` |
-| Đóng phiếu khi người dân báo an toàn (`STALE` → `RESOLVED`) | người dân | Chính người báo (giữ mã hoặc khóa liên lạc) | — | `STATE` với tác nhân người dân |
+| Báo an toàn ở `STALE` | người dân | Chính người báo (giữ mã hoặc khóa liên lạc) | — | `CITIZEN:REPLY` với tác nhân người dân |
+| Đóng phiếu sau khi gọi lại (`STALE` → `RESOLVED`) | cán bộ trực, người chỉ huy | — | — | `STATE` với tác nhân cán bộ |
 | Mở lại sự vụ khi người dân báo còn nguy hiểm (`STALE` → `TRIAGED`) | người dân | Chính người báo | — | `STATE` với tác nhân người dân |
 | Đổi câu chữ một mẫu tin (GĐ1) | người viết mẫu | Vai A | POL-002 | Phiên bản mẫu trong tệp dữ liệu và trong `OUTBOX` |
 
@@ -378,13 +380,13 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | AC-F16-01 | Một phần | Đội bấm "Nhận" thì gửi `DOI_DANG_DEN` `backend/src/cuunan/service/center.py:742-743`; `backend/tests/test_center_flow.py::test_full_rescue_flow` chỉ kiểm có `DA_GIAO_DOI`, chưa kiểm `DOI_DANG_DEN` | T006 |
 | AC-F16-02 | Chưa | `DA_GIAO_DOI` có khe giờ đến và được gửi khi `ASSIGNED` `backend/src/cuunan/comms/templates.py:19`, `backend/src/cuunan/service/center.py:707`; POL-002 không kiểm khe `backend/src/cuunan/policy/rules/pol_002_citizen_template.py:13-28` | T009, T011 |
 | AC-F16-03 | Một phần | Tra cứu trả 3 trường `backend/src/cuunan/service/center.py:786-795`; `backend/tests/test_api.py::test_post_message_and_ticket` chỉ kiểm có `status_vi` | T012, T014 |
-| AC-F16-04 | Chưa | Tin mới nói "đã an toàn" tới sự vụ `STALE` không làm gì `backend/src/cuunan/service/center.py:314`; chưa có điểm trả lời theo mã phiếu | T015, T020 |
+| AC-F16-04 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-05 | Chưa | Như AC-F16-02 | T007, T009 |
 | AC-F16-06 | Một phần | Kênh của tin ra lấy theo tin đầu `backend/src/cuunan/service/center.py:381`; chưa có bộ nối thật nên chưa có chỗ chặn và chưa có kiểm thử | T008, T010 |
 | AC-F16-07 | Một phần | Mã được viết hoa trước khi tra `backend/src/cuunan/service/center.py:787`; thông báo 404 là "không tìm thấy: <mã>" `backend/src/cuunan/api/main.py:64-66`; trang web hiện câu tiếng Việt `web/src/components/citizen-portal.tsx:229`; chưa cắt khoảng trắng ở máy chủ | T013, T014 |
-| AC-F16-08 | Một phần | Tin mới không nói an toàn đưa `STALE` về `TRIAGED` `backend/src/cuunan/service/center.py:314-315`; chưa có điểm trả lời theo mã | T016, T020 |
+| AC-F16-08 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
 | AC-F16-09 | Chưa | — | T017, T018, T019, T020, T021, T022 |
-| AC-F16-10 | Chưa | — | T015, T020 |
+| AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | Chưa | Chỉ người báo sau cùng nhận tin `backend/src/cuunan/service/center.py:380` | T023, T031 |
 | AC-F16-12 | Chưa | — | T024, T032, T033 |
 | AC-F16-13 | Chưa | — | T025, T032 |

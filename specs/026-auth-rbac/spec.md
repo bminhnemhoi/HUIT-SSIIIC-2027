@@ -157,7 +157,7 @@ Danh sách sự vụ có vị trí chi tiết, nhật ký, hộp thư đi và b�
 
 1. **AC-F26-08** — **Given** yêu cầu không có danh tính, **When** gọi danh sách sự vụ, chi tiết sự vụ, nhật ký, hộp thư đi, báo cáo, danh sách đội hoặc luồng sự kiện, **Then** bị từ chối 401. Áp dụng từ GĐ1 (làm rõ 1).
 2. **AC-F26-09** — **Given** điểm vào dành cho người dân (nhận tin, tra cứu theo mã phiếu) và kiểm tra tình trạng máy chủ, **When** gọi không kèm danh tính, **Then** vẫn dùng được, vì người dân không có tài khoản; tra cứu theo mã phiếu không trả dữ liệu cá nhân.
-3. **AC-F26-10** — **Given** việc bắt đầu hoặc dừng phát lại kịch bản (thao tác vận hành), **When** gọi không kèm danh tính hoặc bằng vai trò không phải quản trị, **Then** bị từ chối.
+3. **AC-F26-10** — **Given** việc bắt đầu hoặc dừng phát lại kịch bản (thao tác vận hành), **When** gọi không kèm danh tính hoặc bằng vai trò không phải chỉ huy hay quản trị, **Then** bị từ chối (quyết định Vai A 16/12/2026). Hiện mã mới từ chối theo vai khi bắt đầu, tạm dừng, chạy tiếp và tua; nút dừng là hướng an toàn nên ai cũng bấm được, và lời gọi không kèm danh tính còn được cho qua tới khi có đăng nhập.
 4. **AC-F26-11** — **Given** vai trò đội trưởng, **When** xem danh sách sự vụ, **Then** chỉ thấy sự vụ được giao cho đội của mình và chỉ thấy số liên lạc của những sự vụ đó (khớp F15).
 
 ---
@@ -383,7 +383,7 @@ Tính năng không dùng LLM.
 | AC-F26-07 | Chưa | — | T005 |
 | AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện ở F12-T059 |
 | AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
-| AC-F26-10 | Chưa | `backend/src/cuunan/api/main.py:278,288` (bắt đầu và dừng phát lại không đòi danh tính) | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
+| AC-F26-10 | Một phần | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`, `backend/tests/test_api.py::test_replay_controls_check_a_given_identity_and_are_logged`; chưa chặn lời gọi không kèm danh tính: `backend/tests/test_api.py::test_replay_controls_without_identity_still_work_and_are_logged_as_unknown` | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
 | AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
 | AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
 | AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |

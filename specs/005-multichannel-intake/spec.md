@@ -403,7 +403,7 @@ F05 không đổi trạng thái sự vụ nào. Tin cổng giao cho bộ điều
 | AC-F05-15 | Chưa | — | T028, T032 |
 | AC-F05-16 | Chưa | Form chưa có nút gửi vị trí `web/src/components/citizen-portal.tsx` | T033, T037, T038 |
 | AC-F05-17 | Một phần | F08 đọc đường dẫn có `q=` `backend/tests/test_geo.py::test_find_coordinates_ignores_out_of_vn`; chưa có kiểm thử đi qua cổng (che số rồi định vị) | T034, T037 |
-| AC-F05-18 | Một phần | Lựa chọn "Tôi báo giúp người thân" `web/src/components/citizen-portal.tsx:13`; phía cổng: `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale` (I5 trên tin người thân); chưa có kiểm thử đi qua điểm nhận | T035 |
+| AC-F05-18 | Một phần | Lựa chọn "Tôi báo giúp người thân" `web/src/components/citizen-portal.tsx:13`; phía cổng: `backend/tests/test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`, `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued` (I5 trên tin người thân); chưa có kiểm thử đi qua điểm nhận | T035 |
 | AC-F05-19 | Chưa | — | T036, T039 |
 | AC-F05-20 | Chưa | — | T040, T041, T042 |
 | AC-F05-21 | Chưa | Băm SHA-256 không khóa `backend/src/cuunan/nlp/normalize.py:102-104` | T018, T024 |

@@ -25,7 +25,7 @@ RouteResult:
    hoặc mẫu số `^(pin\s*)?(\d{1,3})\s*%?$` với số trong 0–100. Câu dài hơn 40 ký tự không bao giờ là câu trả lời.
 2. `try_route` chỉ nhận khi `contact_ref` có ít nhất một dòng `reply_prompt` trong 24 giờ cho sự vụ chưa `RESOLVED`.
 3. Một sự vụ khớp: ghi `CitizenReply`, rồi
-   - `an_toan`: ở `STALE` thì `STALE → RESOLVED`; khác thì thêm bằng chứng "người dân báo đã an toàn" và đưa vào hàng chờ
+   - `an_toan`: ở `STALE` thì ghi lời báo và đưa vào danh sách gọi lại, không tự đóng; khác thì thêm bằng chứng "người dân báo đã an toàn" và đưa vào hàng chờ
      duyệt của F13.
    - `con_nguy_hiem`: ở `STALE` thì `STALE → TRIAGED`; khác thì chỉ ghi.
    - `pin`: ghi `LastSeen`; không đổi trạng thái, không đổi ưu tiên.

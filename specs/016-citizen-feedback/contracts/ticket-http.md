@@ -29,7 +29,7 @@ Thân yêu cầu (`CitizenReplyIn`):
 
 | Trạng thái sự vụ | `kind` | Kết quả | `message_vi` | `closed` |
 |---|---|---|---|---|
-| `STALE` | `an_toan` | `STALE → RESOLVED`, gửi `XAC_NHAN_AN_TOAN` | `DA_GHI_AN_TOAN` | `true` |
+| `STALE` | `an_toan` | Không đổi trạng thái; vào danh sách gọi lại với cờ người dân báo an toàn | `SE_GOI_LAI` | `false` |
 | `STALE` | `con_nguy_hiem` | `STALE → TRIAGED`, xếp lại ưu tiên | `DA_DUA_LAI_HANG_DOI` | `false` |
 | `RESOLVED` | `an_toan` | Không đổi | `DA_AN_TOAN_TRUOC` | `false` |
 | `RESOLVED` | `con_nguy_hiem` | Không đổi; GĐ1 đưa câu vào cổng như tin mới có liên kết sự vụ cũ | `DANG_XU_LY` | `false` |

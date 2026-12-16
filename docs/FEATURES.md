@@ -1269,45 +1269,45 @@ hoặc ngược lại.
 
 | ID | Thư mục spec | Vai phụ trách | Người phụ trách | Trạng thái spec |
 |---|---|---|---|---|
-| F01 | `specs/001-domain-state-machine/` | Vai B | | Chưa tạo |
-| F02 | `specs/002-decision-ledger/` | Vai B | | Chưa tạo |
-| F03 | `specs/003-supervisor-graph/` | Vai B | | Chưa tạo |
-| F04 | `specs/004-replay-simulator/` | Vai E | | Chưa tạo |
-| F05 | `specs/005-multichannel-intake/` | Vai B | | Chưa tạo |
-| F06 | `specs/006-vi-text-normalise/` | Vai C | | Chưa tạo |
-| F07 | `specs/007-typed-extraction/` | Vai C | | Chưa tạo |
-| F08 | `specs/008-admin-unit-location/` | Vai D | | Chưa tạo |
-| F09 | `specs/009-dedup-clustering/` | Vai C | | Chưa tạo |
-| F10 | `specs/010-evidence-credibility/` | Vai C | | Chưa tạo |
-| F11 | `specs/011-triage-scoring/` | Vai C | | Chưa tạo |
-| F12 | `specs/012-operator-console/` | Vai D | | Chưa tạo |
-| F13 | `specs/013-human-review-override/` | Vai D | | Chưa tạo |
-| F14 | `specs/014-dispatch-proposal/` | Vai B | | Chưa tạo |
-| F15 | `specs/015-team-task-cards/` | Vai B | | Chưa tạo |
-| F16 | `specs/016-citizen-feedback/` | Vai B | | Chưa tạo |
-| F17 | `specs/017-sitrep-cap-export/` | Vai B | | Chưa tạo |
-| F18 | `specs/018-policy-guardian/` | Vai B | | Chưa tạo |
-| F19 | `specs/019-operating-modes/` | Vai B | | Chưa tạo |
-| F20 | `specs/020-voice-intake/` | Vai C | | Chưa tạo |
-| F21 | `specs/021-image-intake/` | Vai C | | Chưa tạo |
-| F22 | `specs/022-commune-risk-layer/` | Vai E | | Chưa tạo |
-| F23 | `specs/023-flood-aware-routing/` | Vai D | | Chưa tạo |
-| F24 | `specs/024-eval-harness/` | Vai C | | Chưa tạo |
-| F25 | `specs/025-observability/` | Vai B | | Chưa tạo |
-| F26 | `specs/026-auth-rbac/` | Vai B | | Chưa tạo |
-| F27 | `specs/027-deploy-ci/` | Vai E | | Chưa tạo |
-| F28 | `specs/028-transparency-pack/` | Vai A | | Chưa tạo |
-| F29 | `specs/029-field-app-offline/` | Vai D | | Chưa tạo |
-| F30 | `specs/030-zalo-oa-sms/` | Vai B | | Chưa tạo |
-| F31 | `specs/031-overflow-voicebot/` | Vai C | | Chưa tạo |
-| F32 | `specs/032-safety-check-in/` | Vai B | | Chưa tạo |
-| F33 | `specs/033-province-command/` | Vai D | | Chưa tạo |
-| F34 | `specs/034-commune-edge-node/` | Vai B | | Chưa tạo |
-| F35 | `specs/035-tabletop-drills/` | Vai E | | Chưa tạo |
-| F36 | `specs/036-interop-112-113/` | Vai B | | Chưa tạo |
-| F37 | `specs/037-governed-learning-loop/` | Vai C | | Chưa tạo |
-| F38 | `specs/038-silent-households/` | Vai D | | Chưa tạo |
-| F40 | `specs/040-flood-sandbox-3d/` | Vai D | | Chưa tạo |
-| F41 | `specs/041-design-system/` | Vai D | | Chưa tạo |
-| F42 | `specs/042-citizen-companion/` | Vai C | | Chưa tạo |
-| F43 | `specs/043-asean-localisation/` | Vai A | | Chưa tạo |
+| F01 | `specs/001-domain-state-machine/` | Vai B | | Nháp |
+| F02 | `specs/002-decision-ledger/` | Vai B | | Nháp |
+| F03 | `specs/003-supervisor-graph/` | Vai B | | Nháp |
+| F04 | `specs/004-replay-simulator/` | Vai E | | Nháp |
+| F05 | `specs/005-multichannel-intake/` | Vai B | | Nháp |
+| F06 | `specs/006-vi-text-normalise/` | Vai C | | Nháp |
+| F07 | `specs/007-typed-extraction/` | Vai C | | Nháp |
+| F08 | `specs/008-admin-unit-location/` | Vai D | | Nháp |
+| F09 | `specs/009-dedup-clustering/` | Vai C | | Nháp |
+| F10 | `specs/010-evidence-credibility/` | Vai C | | Nháp |
+| F11 | `specs/011-triage-scoring/` | Vai C | | Nháp |
+| F12 | `specs/012-operator-console/` | Vai D | | Nháp |
+| F13 | `specs/013-human-review-override/` | Vai D | | Nháp |
+| F14 | `specs/014-dispatch-proposal/` | Vai B | | Nháp |
+| F15 | `specs/015-team-task-cards/` | Vai B | | Nháp |
+| F16 | `specs/016-citizen-feedback/` | Vai B | | Nháp |
+| F17 | `specs/017-sitrep-cap-export/` | Vai B | | Nháp |
+| F18 | `specs/018-policy-guardian/` | Vai B | | Nháp |
+| F19 | `specs/019-operating-modes/` | Vai B | | Nháp |
+| F20 | `specs/020-voice-intake/` | Vai C | | Nháp |
+| F21 | `specs/021-image-intake/` | Vai C | | Nháp |
+| F22 | `specs/022-commune-risk-layer/` | Vai E | | Nháp |
+| F23 | `specs/023-flood-aware-routing/` | Vai D | | Nháp |
+| F24 | `specs/024-eval-harness/` | Vai C | | Nháp |
+| F25 | `specs/025-observability/` | Vai B | | Nháp |
+| F26 | `specs/026-auth-rbac/` | Vai B | | Nháp |
+| F27 | `specs/027-deploy-ci/` | Vai E | | Nháp |
+| F28 | `specs/028-transparency-pack/` | Vai A | | Nháp |
+| F29 | `specs/029-field-app-offline/` | Vai D | | Nháp |
+| F30 | `specs/030-zalo-oa-sms/` | Vai B | | Nháp |
+| F31 | `specs/031-overflow-voicebot/` | Vai C | | Nháp |
+| F32 | `specs/032-safety-check-in/` | Vai B | | Nháp |
+| F33 | `specs/033-province-command/` | Vai D | | Nháp |
+| F34 | `specs/034-commune-edge-node/` | Vai B | | Nháp |
+| F35 | `specs/035-tabletop-drills/` | Vai E | | Nháp |
+| F36 | `specs/036-interop-112-113/` | Vai B | | Nháp |
+| F37 | `specs/037-governed-learning-loop/` | Vai C | | Nháp |
+| F38 | `specs/038-silent-households/` | Vai D | | Nháp |
+| F40 | `specs/040-flood-sandbox-3d/` | Vai D | | Nháp |
+| F41 | `specs/041-design-system/` | Vai D | | Nháp |
+| F42 | `specs/042-citizen-companion/` | Vai C | | Nháp |
+| F43 | `specs/043-asean-localisation/` | Vai A | | Nháp |

@@ -44,7 +44,7 @@ nhóm (Vai A) phân sau.
 ### Cài đặt
 
 - [x] T003 [US1] [GĐ1] [Vai B] [~2.5h] Tạo bảng quyền `PERMISSIONS` (thao tác sang tập vai và phạm vi), hàm `is_allowed` và phụ thuộc `require(op)` ghi AUTH:TU_CHOI rồi trả 403 tiếng Việt — backend/src/cuunan/auth/permissions.py — DoD: phần hàm của T002 xanh — bằng chứng: backend/src/cuunan/auth/permissions.py và backend/src/cuunan/api/deps.py::require (PR #138, 18688ec và sửa rà mã): đủ 19 thao tác, test_every_cell xanh hết (không còn xfail), test_require_rejects_an_unknown_operation_at_import_time và test_guarded_write_routes_need_identity_and_name_the_op_on_refusal xanh; ruff, pyright src, pytest toàn bộ xanh
-- [x] T004 [US1] [GĐ1] [Vai B] [~2h] Gắn `require(op)` vào mọi thao tác ghi, bỏ `_TEAM_UPDATE_ROLES` trùng lặp, giữ POL-001, POL-004, POL-005 chạy sau lớp vai — backend/src/cuunan/api/main.py — DoD: T002 xanh hết; test_actions_need_identity_and_role vẫn xanh — bằng chứng: backend/src/cuunan/api/main.py (PR #138): 7 điểm ghi có require(op), test_every_write_route_is_guarded_by_require xanh (đỏ khi gỡ require khỏi /location, thử tay); test_actions_need_identity_and_role và các ca POL-001, POL-004, POL-005 vẫn xanh. Lệch có chủ ý: hạ P1, bác bỏ, duyệt điều động, cập nhật đội, gọi lại, ghim vị trí dùng enforce="service" để luật chính sách vẫn chạy trước (AC-F13-08, AC-F18-07) và sự vụ không có vẫn 404; check_role của dịch vụ là nơi từ chối. Không còn _TEAM_UPDATE_ROLES trong mã
+- [x] T004 [US1] [GĐ1] [Vai B] [~2h] Gắn `require(op)` vào mọi thao tác ghi, bỏ `_TEAM_UPDATE_ROLES` trùng lặp, giữ POL-001, POL-004, POL-005 chạy sau lớp vai — backend/src/cuunan/api/main.py — DoD: T002 xanh hết; test_actions_need_identity_and_role vẫn xanh — bằng chứng: backend/src/cuunan/api/main.py (PR #138): 7 điểm ghi có require(op), test_every_write_route_is_guarded_by_require xanh (đỏ khi gỡ require khỏi /location, thử tay); test_actions_need_identity_and_role và các ca POL-001, POL-004, POL-005 vẫn xanh. Lệch có chủ ý: hạ P1, bác bỏ, duyệt điều động, cập nhật đội, gọi lại, ghim vị trí dùng enforce="service" để luật chính sách vẫn chạy trước (tiêu chí 08 của spec F13, tiêu chí 07 của spec F18) và sự vụ không có vẫn 404; check_role của dịch vụ là nơi từ chối. Không còn _TEAM_UPDATE_ROLES trong mã
 
 **Điểm dừng**: GĐ0 có kiểm thử khóa; GĐ1 có một bảng quyền duy nhất.
 
@@ -190,7 +190,7 @@ nhóm (Vai A) phân sau.
 | AC-F26-07 | `backend/tests/test_ledger_actors.py::test_s1_scan_no_human_action_as_system` | T005 |
 | AC-F26-08 | `backend/tests/test_rbac_routes.py::test_every_route_is_public_or_guarded` | T006, T009 |
 | AC-F26-09 | `backend/tests/test_rbac_public.py::test_ticket_lookup_has_no_personal_data` | T007, T009 |
-| AC-F26-10 | `backend/tests/test_api.py::test_replay_control_requires_admin_role` | T006 |
+| AC-F26-10 | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged` | T006 |
 | AC-F26-11 | `backend/tests/test_rbac_team_scope.py::test_team_leader_sees_only_own_team` | T008, T010 |
 | AC-F26-12 | `backend/tests/test_rbac_admin.py::test_admin_cannot_approve_downgrade_reject`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_only_operator_or_commander_may_downgrade` | T011 |
 | AC-F26-13 | `backend/tests/test_rbac_admin.py::test_admin_operations_logged_with_user_id` | T011, T013 |

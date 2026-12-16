@@ -408,4 +408,4 @@ không tính là bằng chứng "Đạt".
 | AC-F11-12 | Chưa | — | T025, T026, T027, T029 |
 | AC-F11-13 | Chưa | — | T024, T028 |
 | AC-F11-14 | Chưa | — | T030, T031 |
-| AC-F11-15 | Một phần | U tăng theo thời gian chờ khi chấm: `backend/tests/test_triage.py::test_waiting_time_raises_urgency`; vòng kiểm tra định kỳ không chấm lại, chỉ cảnh báo P1 và chuyển `STALE` (`backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale`) | T034, T035 |
+| AC-F11-15 | Một phần | U tăng theo thời gian chờ khi chấm: `backend/tests/test_triage.py::test_waiting_time_raises_urgency`; vòng kiểm tra định kỳ chấm lại theo thời gian chờ và chỉ nâng, không tự hạ mức: `backend/tests/test_center_flow.py::test_tick_rescores_waiting_time_only_upward`, `backend/tests/test_center_flow.py::test_tick_rescoring_never_lowers_the_level` | T034, T035 |
