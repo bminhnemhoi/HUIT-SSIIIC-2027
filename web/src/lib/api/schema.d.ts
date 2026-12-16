@@ -129,6 +129,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media
+         * @description Byte ảnh ĐÃ xóa EXIF. Bản gốc không được lưu, nên không có điểm cuối nào trả ảnh gốc.
+         */
+        get: operations["media_api_media__image_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image Flags
+         * @description Hàng "Cần người xem" tạm cho ảnh: cờ dấu hiệu tính mạng đứng đầu, cùng loại thì cờ cũ trước.
+         */
+        get: operations["image_flags_api_image_flags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-flags/{flag_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Image Flag */
+        post: operations["review_image_flag_api_image_flags__flag_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/review": {
         parameters: {
             query?: never;
@@ -1122,6 +1179,25 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * FlagConclusion
+         * @enum {string}
+         */
+        FlagConclusion: "dung_hien_truong" | "anh_cu_hoac_noi_khac" | "khong_ket_luan_duoc";
+        /**
+         * FlagReviewIn
+         * @description Kết luận của người cho một cờ ảnh (F21). Ghi chú được che số điện thoại trước khi lưu.
+         */
+        FlagReviewIn: {
+            conclusion: components["schemas"]["FlagConclusion"];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * FlagStatus
+         * @enum {string}
+         */
+        FlagStatus: "mo" | "da_ket_luan";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1136,6 +1212,16 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /**
+         * ImageIn
+         * @description Một ảnh kèm tin (F21 contracts/image-api.md). ``mime`` chỉ để tham khảo: định dạng đọc theo nội dung tệp.
+         */
+        ImageIn: {
+            /** Mime */
+            mime: string;
+            /** Data B64 */
+            data_b64: string;
         };
         /**
          * LedgerAnchorRef
@@ -1171,7 +1257,10 @@ export interface components {
         };
         /** MessageIn */
         MessageIn: {
-            /** Text */
+            /**
+             * Text
+             * @default
+             */
             text: string;
             /** @default web */
             channel: components["schemas"]["Channel"];
@@ -1184,6 +1273,8 @@ export interface components {
             phone?: string | null;
             /** Received At */
             received_at?: string | null;
+            /** Images */
+            images?: components["schemas"]["ImageIn"][];
         };
         /** MessageOut */
         MessageOut: {
@@ -1199,6 +1290,8 @@ export interface components {
             priority: string | null;
             /** Merged */
             merged: boolean;
+            /** Image Ids */
+            image_ids?: string[];
         };
         /**
          * OnSiteIn
@@ -1647,6 +1740,117 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_api_media__image_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_flags_api_image_flags_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["FlagStatus"];
+                incident_id?: string | null;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_image_flag_api_image_flags__flag_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagReviewIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

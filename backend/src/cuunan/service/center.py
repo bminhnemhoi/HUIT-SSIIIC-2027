@@ -14,7 +14,7 @@ import json
 import logging
 import secrets
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -70,6 +70,7 @@ from cuunan.domain.models import (
     SitRep,
     Team,
     TriageDecision,
+    new_id,
 )
 from cuunan.domain.state_machine import (
     SYSTEM,
@@ -90,6 +91,8 @@ from cuunan.extraction import (
     OllamaClient,
     OpenAICompatibleClient,
 )
+from cuunan.extraction.image_models import FlagConclusion
+from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
 from cuunan.fusion import (
     Deduplicator,
     callback_evidence,
@@ -138,6 +141,7 @@ from cuunan.reports import service as report_service
 from cuunan.reports.rewrite import TextWriter, make_text_writer, model_label, rewrite_sitrep
 from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
+from cuunan.service.images import IMAGE_ONLY_TEXT, ImageUpload
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
@@ -206,6 +210,7 @@ class IngestResult:
     state: str
     priority: str | None
     merged: bool
+    image_ids: tuple[str, ...] = ()
 
 
 # Việc chạy khi người chỉ huy duyệt một mục của hàng chờ HOI_NGUOI: nhận người duyệt và action_id, trả mô tả kết quả
@@ -334,6 +339,8 @@ class CommandCenter:
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
         text_writer: TextWriter | None = None,
+        vision_client: VisionClient | None = None,
+        image_mode: Literal["sync", "thread"] = "sync",
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
@@ -370,6 +377,14 @@ class CommandCenter:
         # F07 T009: mô hình đang ghim của bộ khách (mô hình nhỏ chạy trước), hiện ở /health; None khi chỉ dùng quy tắc
         self.llm_model: str | None = llm.model_for(large=False) if llm is not None else None
         self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
+        # F21: mô tả ảnh chỉ bằng mô hình cục bộ; bộ đệm mô tả dùng chung các phiên như bộ đệm LLM
+        self.vision_client = (
+            vision_client
+            if vision_client is not None
+            else (make_vision_client(s) if use_configured_client else None)
+        )
+        self.vision_cache = VisionCache(s.vision_cache)
+        self._image_mode: Literal["sync", "thread"] = image_mode
         self.store = MemoryStore()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
@@ -387,6 +402,19 @@ class CommandCenter:
 
         s = self.settings
         self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
+        from cuunan.service.images import ImageService
+        from cuunan.store.media import MediaStore
+
+        old_images = getattr(self, "images", None)
+        if old_images is not None:
+            old_images.stop()
+        self.images = ImageService(
+            self,
+            MediaStore(s.media_dir, self.vault, max_bytes=s.image_max_bytes, described=s.described_images),
+            self.vision_client,
+            self.vision_cache,
+            mode=self._image_mode,
+        )
         self.dedup = Deduplicator(
             s.dedup_radius_m,
             s.dedup_window_min,
@@ -539,6 +567,7 @@ class CommandCenter:
         phone: str | None = None,
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
+        images: Sequence[ImageUpload] = (),
     ) -> IngestResult:
         """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
 
@@ -549,7 +578,18 @@ class CommandCenter:
            gộp trùng và mốc thời gian của sự vụ giống hệt như xử lý lần lượt từng tin.
 
         Dữ liệu demo được làm mới giữa chừng thì tin bị bỏ: ``IntakeSupersededError``.
+
+        Ảnh (F21): lưu và xóa EXIF TRƯỚC khi lấy khóa; ghi ``IMAGE:RECEIVED`` cùng lúc lưu tin; mô tả sau khi sự vụ đã
+        được xếp mức từ văn bản, ngoài khóa. Tin chỉ có ảnh ghi văn bản "[Tin chỉ có ảnh]".
         """
+        if not strip_invisible(text).strip():
+            if not images:
+                raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
+            text = IMAGE_ONLY_TEXT
+        msg_id = new_id("msg")
+        at = received_at or self.now()
+        image_service = self.images
+        stored = image_service.store_uploads(images, msg_id=msg_id, received_at=at) if images else []
         with self.store.lock:
             # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
@@ -560,8 +600,10 @@ class CommandCenter:
                 self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
             )
             msg = RawMessage(
+                msg_id=msg_id,
+                attachments=[a.image_id for a in stored],
                 channel=channel,
-                received_at=received_at or self.now(),
+                received_at=at,
                 text=redacted,
                 sender_kind=sender_kind,
                 contact_ref=contact,
@@ -581,6 +623,8 @@ class CommandCenter:
                 },
                 at=self.now(),
             )
+            if stored and image_service is self.images:
+                image_service.record_received(stored, self.now())
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             turn = next(self._intake_tickets)
             pending.add(turn)
@@ -595,13 +639,14 @@ class CommandCenter:
                 # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
                 out = graph.invoke(None, {"configurable": {"thread_id": thread}})
                 inc = self.incident(out["incident_id"])
-                return IngestResult(
+                result = IngestResult(
                     msg_id=msg.msg_id,
                     incident_id=inc.incident_id,
                     ticket_code=inc.ticket_code,
                     state=inc.state.value,
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
+                    image_ids=tuple(a.image_id for a in stored),
                 )
         finally:
             with self._intake_turn:
@@ -609,6 +654,10 @@ class CommandCenter:
                 # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
                 self._extracted.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
+        # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
+        if stored and image_service is self.images:
+            image_service.submit(result.msg_id, result.incident_id)
+        return result
 
     def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
         """Chờ (đang giữ ``_intake_turn``) tới khi mọi tin nhận trước ``turn`` đã ghi xong, hoặc dữ liệu được làm mới.
@@ -3070,7 +3119,49 @@ class CommandCenter:
     # ném RuntimeError (HTTP 500), hoặc trả về sự vụ đang sửa dở. Bên đọc nhận bản dựng xong, không giữ tham chiếu.
     def queue(self) -> list[dict[str, Any]]:
         with self.store.lock:
-            return [incident_view(i) for i in sorted(self.store.incidents.values(), key=sort_key)]
+            rows = []
+            for i in sorted(self.store.incidents.values(), key=sort_key):
+                row = incident_view(i)
+                row["image_count"], row["open_image_flags"] = self.images.counts(i.incident_id)  # F21
+                rows.append(row)
+            return rows
+
+    # ------------------------------------------------------------------ F21: ảnh
+    def set_image_mode(self, mode: Literal["sync", "thread"]) -> None:
+        """``thread``: mô tả ảnh ở luồng nền (API); ``sync``: trước khi ``ingest`` trả về (kiểm thử, phát lại)."""
+        self._image_mode = mode
+        self.images.mode = mode
+
+    IMAGE_ROLES = (Role.TRUC_XA, Role.CHI_HUY)
+
+    def require_image_role(self, actor: Actor) -> None:
+        """F21 tự kiểm vai cho tới khi F26 thay bằng đăng nhập và phân quyền (contracts/image-api.md)."""
+        if actor.role not in self.IMAGE_ROLES:
+            raise RoleDeniedError("image", "vai này không được xem ảnh")
+
+    def review_image_flag(
+        self, flag_id: str, conclusion: FlagConclusion, note: str | None, actor: Actor
+    ) -> dict[str, Any]:
+        """Ghi kết luận cờ ảnh. Không gọi review(), set_priority() hay transition(): mức, trạng thái, C không đổi."""
+        from cuunan.service.images import REVIEW_HINT_VI, flag_view
+
+        self.require_image_role(actor)
+        role = actor.role
+        assert role is not None  # require_image_role đã kiểm
+        with self.store.lock:
+            try:
+                self.images.flag(flag_id)
+            except KeyError:
+                raise NotFoundError(flag_id) from None
+            flag = self.images.review_flag(
+                flag_id,
+                conclusion,
+                note,
+                actor_id=actor.actor_id,
+                role=role,
+                redact=lambda t: redact_phones(strip_invisible(t), self.vault)[0],
+            )
+            return {"flag": flag_view(flag), "hint_vi": REVIEW_HINT_VI}
 
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
