@@ -99,6 +99,9 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("closure.edit", _DESK, "vẽ hoặc gỡ vùng chặn đường", "F23"),
         # Hình học tuyến của phương án (F23 T025): chỉ bàn trực; đội nhận tuyến qua thẻ nhiệm vụ sau khi duyệt.
         Permission("routes.view", _DESK, "xem tuyến của phương án điều động", "F23"),
+        # Hàng "Cần người xem" (F03 contracts/needs-review-api.md): quản trị xem được, chạy lại là việc của bàn trực.
+        Permission("needs_review.read", _NO_TEAM, "xem hàng cần người xem", "F03"),
+        Permission("needs_review.rerun", _DESK, "chạy lại một tin cần người xem", "F03"),
         Permission("callback_queue.view", _DESK, "xem danh sách cần gọi lại", "F10"),
         Permission("policy.decide", (Role.CHI_HUY,), "duyệt hành động chờ người có thẩm quyền", "F18"),
         # Báo cáo nhanh (F17 T033, contracts/report-api.md): bàn trực và quản trị lập, xem, tải bản nội bộ; chỉ chỉ huy

@@ -29,7 +29,7 @@ class BrokenLlm:
     def model_for(self, large: bool) -> str:
         return "fake-small"
 
-    def extract(self, text: str, *, large: bool = False):
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0):
         self.calls += 1
         raise self.error
 
@@ -40,7 +40,11 @@ def _extract_entries(center: CommandCenter):
 
 @pytest.mark.parametrize(
     "error",
-    [LlmError("ollama: ValidationError (1 lỗi)"), ValueError("not json"), KeyError("hazards")],
+    [
+        LlmError("ollama: ValidationError (1 lỗi)", fault="sai_cau_truc"),
+        ValueError("not json"),
+        KeyError("hazards"),
+    ],
     ids=["llm_error", "value_error", "key_error"],
 )
 def test_invalid_llm_output_never_stored(settings, error):
@@ -51,7 +55,7 @@ def test_invalid_llm_output_never_stored(settings, error):
         assert center.incident(r.incident_id).triage is not None
     entries = _extract_entries(center)
     assert len(entries) == 3
-    assert llm.calls == 3
+    assert llm.calls == 9  # mỗi tin: một lần đầu và hai lần thử lại (F07 T041)
     for e in entries:
         assert e.payload["source"] == ResultSource.RULES.value
         assert e.payload["llm_error"]
@@ -67,7 +71,7 @@ class ContradictoryLlm(BrokenLlm):
     def __init__(self) -> None:
         super().__init__(LlmError("không dùng"))
 
-    def extract(self, text: str, *, large: bool = False) -> LlmFields:
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         self.calls += 1
         return LlmFields(
             reporter_is_victim=True,

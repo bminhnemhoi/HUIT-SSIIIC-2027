@@ -70,7 +70,10 @@ hash      = sha256(canonical).hexdigest()
 | `action` | Tác nhân | Nơi ghi | `payload` (sau thay đổi) | `approver_id` | `inputs_hash` |
 |---|---|---|---|---|---|
 | `MSG:RECEIVED` | system `cong-tiep-nhan` | `backend/src/cuunan/service/center.py:226-237` | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng) | — | — |
-| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version` | — | — |
+| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version` | — | — |
+| `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
+| `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
+| `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
 | `MERGE` | system `hop-nhat` | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
 | `STATE:A->B` | theo tác nhân của chuyển | `backend/src/cuunan/domain/state_machine.py:74-97` | `reason` (đã che), `role` | bắt buộc khi B là `ASSIGNED` hoặc `REJECTED` | — |
 | `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by` | — | — |

@@ -23,6 +23,9 @@ thuộc F01.
 
 Validator: `reason = diem_luu_hong` thì `attempts = 0`; `status = da_chay_lai` thì bắt buộc `rerun_by`.
 
+Mục sang `da_dong` khi người trực duyệt sự vụ, hoặc khi sự vụ đóng (`RESOLVED`, `REJECTED`). Máy chủ mô hình tắt không tạo mục:
+khi đó mọi tin đều chạy bằng quy tắc. Sự vụ có mức do người đặt không bị đưa lại sang `REVIEW`, chỉ có mục.
+
 Mỗi tin có tối đa một mục `mo`; thêm lần nữa thì cập nhật `attempts` và `reason`, không thêm mục.
 
 ## 2. Trạng thái đồ thị (giữ nguyên, chỉ mang mã)
@@ -62,8 +65,8 @@ cho `_send` (R5); bản ghi nhật ký dùng khóa của F02-T045.
 |---|---|---|---|
 | `EXTRACT` (đã có) | mô hình hoặc hệ thống | thêm `attempts` (GĐ1) | mỗi lần trích xuất |
 | `EXTRACT:LOAI` (GĐ1) | hệ thống | `msg_id`, `reason`, `attempt` | mỗi lần validator loại một đầu ra |
-| `NEEDS_REVIEW:THEM` (GĐ1) | hệ thống | `item_id`, `msg_id`, `incident_id`, `reason`, `attempts` | thêm mục |
-| `NEEDS_REVIEW:CHAY_LAI` (GĐ1) | người bấm | `item_id`, `new_item_id` hoặc `incident_id` | chạy lại |
+| `NEEDS_REVIEW:THEM` (GĐ1) | hệ thống | `item_id`, `msg_id`, `reason`, `attempts`; sự vụ ở trường `incident_id` của bản ghi | thêm mục |
+| `NEEDS_REVIEW:CHAY_LAI` (GĐ1) | người bấm | `item_id`, `msg_id`, `new_item_id`, `role`; sự vụ ở trường `incident_id` của bản ghi | chạy lại |
 | `ALERT:P1_QUA_HAN` (đã có, F01) | hệ thống | theo F01 | tác vụ định kỳ |
 
 Không bản ghi nào chứa văn bản tin; chỉ mã.
