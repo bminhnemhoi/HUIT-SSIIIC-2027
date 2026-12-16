@@ -66,7 +66,7 @@ from cuunan.service.center import (
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
-from cuunan.triage import CRITERIA_VI, WEIGHTS
+from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
 log = logging.getLogger(__name__)
 
@@ -259,8 +259,9 @@ def health(center: CenterDep) -> dict[str, Any]:
 
 
 @app.get("/api/meta")
-def meta() -> dict[str, Any]:
-    """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức (minh bạch)."""
+def meta(center: CenterDep) -> dict[str, Any]:
+    """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức và ngưỡng xếp mức đang chạy (minh bạch)."""
+    s = center.settings
     return {
         "ruleset_version": RULESET_VERSION,
         "policy_version": POLICY_VERSION,
@@ -273,6 +274,12 @@ def meta() -> dict[str, Any]:
         "urgency_weights": WEIGHTS,
         "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai
         "criteria_vi": CRITERIA_VI,
+        "triage_thresholds": {
+            "theta1": s.triage_theta1,
+            "theta2": s.triage_theta2,
+            "abstain_below_extraction_confidence": s.abstain_below_extraction_confidence,
+        },
+        "triage_model_version": TRIAGE_MODEL_VERSION,
         "templates": APPROVED_TEMPLATES,
         # F21: bảng luật đối chiếu ảnh công khai (research.md R-07), mức nước và loại cờ ảnh
         "image_rules": list(IMAGE_RULES),

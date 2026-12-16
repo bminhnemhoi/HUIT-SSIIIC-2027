@@ -865,6 +865,8 @@ class CommandCenter:
             now,
             abstain_below_confidence=self.settings.abstain_below_extraction_confidence,
             commune_risk=risk,
+            theta1=self.settings.triage_theta1,
+            theta2=self.settings.triage_theta2,
         )
         if risk is not None:
             if computed.model_version.endswith("+cr"):
@@ -961,6 +963,9 @@ class CommandCenter:
             "rule_hits": decision.rule_hits,
             "abstained": decision.abstained,
             "decided_by": decision.decided_by.value,
+            # ngưỡng đang chạy, cùng ruleset/model_version, để đọc lại được vì sao ra mức này (F11 FR-006)
+            "theta1": self.settings.triage_theta1,
+            "theta2": self.settings.triage_theta2,
             **risk,  # F22: risk_snapshot, commune_score, r_source
         }
 

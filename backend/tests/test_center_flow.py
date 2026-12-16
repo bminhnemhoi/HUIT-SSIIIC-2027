@@ -1258,3 +1258,41 @@ def test_split_rejects_invalid_requests(center, operator):
     center.split_report(origin.incident_id, second, "khác hộ", operator)
     with pytest.raises(ValueError, match="không thuộc"):  # tách lặp lại cùng một tin
         center.split_report(origin.incident_id, second, "khác hộ", operator)
+
+
+# --- F11 T011 (AC-F11-03): U ≥ θ1 mà không có luật tính mạng thì người trực xem, không tự xếp P2.
+HIGH_U_MSG = "nuoc dang len nhanh, nha 12 nguoi co 4 dua nho o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
+P2_MSG = "nuoc len 4 tac, nha 3 nguoi o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
+
+
+def test_high_urgency_message_goes_to_review(center):
+    r = center.ingest(HIGH_U_MSG, Channel.WEB, phone="0900000631")
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.urgency >= center.settings.triage_theta1
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert "R_U_VUOT_NGUONG" in inc.triage.rule_hits
+    assert "xem xét P1" in inc.triage.rationale_vi
+    assert inc.state == IncidentState.REVIEW
+    assert r.incident_id in center.pending_reviews()
+
+
+def test_proposed_p2_crossing_theta1_keeps_its_state_and_team(center, commander):
+    """Sự vụ đã vào phương án: mức hiển thị đổi sang chờ người, trạng thái giữ nguyên, không bị rút đội."""
+    first = center.ingest(P2_MSG, Channel.ZALO, phone="0900000632")
+    assert center.incident(first.incident_id).triage.category == Priority.P2
+    plan = center.propose_dispatch(commander)
+    [a] = [a for a in plan["assignments"] if a["incident_id"] == first.incident_id]
+    assert center.incident(first.incident_id).state == IncidentState.PROPOSED
+
+    more = center.ingest(HIGH_U_MSG, Channel.ZALO, phone="0900000632")
+    assert more.incident_id == first.incident_id
+    inc = center.incident(first.incident_id)
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert "R_U_VUOT_NGUONG" in inc.triage.rule_hits
+    assert inc.state == IncidentState.PROPOSED
+    assert first.incident_id not in center.pending_reviews()
+    decided = center.decide_plan(plan["plan_id"], PlanDecision(approve=[first.incident_id]), commander)
+    assert decided["status"] == "DA_DUYET"
+    assert center.incident(first.incident_id).state == IncidentState.ASSIGNED
+    assert center.incident(first.incident_id).assigned_team_id == a["team_id"]

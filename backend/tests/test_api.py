@@ -802,3 +802,17 @@ def test_flag_review_requires_role_and_logs_once(image_client):
     assert c.get("/api/image-flags", headers=TRUC).json() == [
         f for f in c.get("/api/image-flags", headers=TRUC).json() if f["status"] == "mo"
     ]
+
+
+def test_meta_exposes_triage_thresholds(settings, monkeypatch):
+    """F11 T013 (AC-F11-08): ngưỡng và phiên bản mô hình chấm đọc từ cấu hình đang chạy, không viết cứng."""
+    running = settings.model_copy(update={"triage_theta1": 70.0, "triage_theta2": 35.0})
+    monkeypatch.setattr(api, "get_settings", lambda: running)
+    with TestClient(api.app) as c:
+        meta = c.get("/api/meta").json()
+    assert meta["triage_thresholds"] == {
+        "theta1": 70.0,
+        "theta2": 35.0,
+        "abstain_below_extraction_confidence": running.abstain_below_extraction_confidence,
+    }
+    assert meta["triage_model_version"] == "mcda-v3"
