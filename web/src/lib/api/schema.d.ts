@@ -831,6 +831,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/replay/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Pause
+         * @description Tạm dừng (F04 AC-F04-20): không tin nào được tiêm, giờ kịch bản đứng yên. 409 khi không có lượt phát nào.
+         */
+        post: operations["replay_pause_api_replay_pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replay/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Resume
+         * @description Chạy tiếp từ đúng giờ kịch bản lúc dừng. 409 khi không có lượt phát nào.
+         */
+        post: operations["replay_resume_api_replay_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replay/seek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Seek
+         * @description Tua tới một mốc giờ kịch bản (F04 AC-F04-21): tin trước mốc được tiêm ngay theo thứ tự, ghi ``REPLAY:TUA``.
+         *     409 khi tua lùi hoặc không có lượt phát nào.
+         */
+        post: operations["replay_seek_api_replay_seek_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/replay/stop": {
         parameters: {
             query?: never;
@@ -1091,6 +1152,17 @@ export interface components {
             speed: number;
             /** Limit */
             limit?: number | null;
+        };
+        /**
+         * ReplaySeekIn
+         * @description Tua tới một mốc giờ kịch bản (F04 AC-F04-21). Phải có múi giờ, để không nhầm giờ máy với giờ kịch bản.
+         */
+        ReplaySeekIn: {
+            /**
+             * To
+             * Format: date-time
+             */
+            to: string;
         };
         /**
          * ReportApproval
@@ -2720,6 +2792,112 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReplayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_pause_api_replay_pause_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_resume_api_replay_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_seek_api_replay_seek_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaySeekIn"];
             };
         };
         responses: {

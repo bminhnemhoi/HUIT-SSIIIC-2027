@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
 from cuunan.nlp.normalize import strip_invisible
@@ -93,3 +93,9 @@ class ReplayIn(BaseModel):
     scenario: str | None = None
     speed: float = Field(default=600.0, gt=0, le=100_000)
     limit: int | None = Field(default=None, ge=1)
+
+
+class ReplaySeekIn(BaseModel):
+    """Tua tới một mốc giờ kịch bản (F04 AC-F04-21). Phải có múi giờ, để không nhầm giờ máy với giờ kịch bản."""
+
+    to: AwareDatetime

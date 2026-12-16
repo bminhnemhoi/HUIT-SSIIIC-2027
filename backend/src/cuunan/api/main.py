@@ -30,6 +30,7 @@ from cuunan.api.schemas import (
     PriorityIn,
     ReasonIn,
     ReplayIn,
+    ReplaySeekIn,
     ReportApproveIn,
     TeamUpdateIn,
 )
@@ -623,6 +624,37 @@ def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: Re
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn
+        raise HTTPException(409, str(exc)) from None
+    return runner.status.__dict__
+
+
+@app.post("/api/replay/pause")
+def replay_pause(runner: RunnerDep, actor: RehearsalDep) -> dict[str, Any]:
+    """Tạm dừng (F04 AC-F04-20): không tin nào được tiêm, giờ kịch bản đứng yên. 409 khi không có lượt phát nào."""
+    try:
+        runner.pause(actor)
+    except ReplayConflictError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return runner.status.__dict__
+
+
+@app.post("/api/replay/resume")
+def replay_resume(runner: RunnerDep, actor: RehearsalDep) -> dict[str, Any]:
+    """Chạy tiếp từ đúng giờ kịch bản lúc dừng. 409 khi không có lượt phát nào."""
+    try:
+        runner.resume(actor)
+    except ReplayConflictError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return runner.status.__dict__
+
+
+@app.post("/api/replay/seek")
+def replay_seek(body: ReplaySeekIn, runner: RunnerDep, actor: RehearsalDep) -> dict[str, Any]:
+    """Tua tới một mốc giờ kịch bản (F04 AC-F04-21): tin trước mốc được tiêm ngay theo thứ tự, ghi ``REPLAY:TUA``.
+    409 khi tua lùi hoặc không có lượt phát nào."""
+    try:
+        runner.seek(body.to, actor)
+    except ReplayConflictError as exc:
         raise HTTPException(409, str(exc)) from None
     return runner.status.__dict__
 
