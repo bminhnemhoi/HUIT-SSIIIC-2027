@@ -76,7 +76,7 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 | sse-starlette | 3.7.1 | BSD-3-Clause | Đẩy sự kiện thời gian thực cho bàn trực | SSE đơn giản hơn WebSocket, đi qua proxy dễ |
 | pydantic, pydantic-settings | 2.14.4, 2.16.4 | MIT | Schema mọi dữ liệu, cấu hình `CUUNAN_*` | Bất biến 1: đầu ra LLM phải qua schema |
 | httpx | 0.29.0 | BSD-3-Clause | Gọi Ollama | Có timeout, có client đồng bộ |
-| vietnamadminunits | 1.0.4 | MIT | `backend/src/cuunan/geo/admin.py` | Đổi địa chỉ cũ (63 tỉnh) sang mới (34 tỉnh), mã xã, tâm xã |
+| vietnamadminunits | 1.0.4 | MIT | `backend/src/cuunan/geo/admin.py` | Đổi địa chỉ cũ (63 tỉnh) sang mới (34 tỉnh), mã xã, tâm xã. Phụ thuộc Unidecode (GPLv2+) của gói bị loại bằng `exclude-dependencies` của uv; bỏ dấu dùng `cuunan/geo/ascii_fold.py` của dự án (ADR-0007, 17/12/2026) |
 | pyvroom | 1.15.2 | BSD-2-Clause | `backend/src/cuunan/dispatch/solver.py` | Bộ giải định tuyến/phân công VROOM |
 | Pillow | 13.0.0 | MIT-CMU | `backend/src/cuunan/store/media.py` (F21) | Đọc ảnh JPEG, PNG, WebP người dân gửi; áp xoay và xóa EXIF, ICC trước mọi bước AI; đọc GPS và giờ chụp để tách vào kho dữ liệu cá nhân. Không có thư viện chuẩn nào làm được; `tools/check_licenses.py` xếp `ok`. Thêm ngày 16/12/2026, chờ Minh duyệt |
 | anthropic (tùy chọn, `--extra cloud`) | 2.18.0 | MIT | `backend/src/cuunan/extraction/llm.py` | LLM đám mây cho chế độ ONLINE; văn bản đã che SĐT (POL-003) |

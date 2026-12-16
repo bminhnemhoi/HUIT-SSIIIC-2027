@@ -19,6 +19,11 @@ dependencies = [
   "pillow>=11",                # MIT-CMU — F21: đọc ảnh JPEG, PNG, WebP; xóa EXIF; GPS và giờ chụp
 ]
 
+[tool.uv]
+# Unidecode (GPLv2+) chỉ được vietnamadminunits dùng để bỏ dấu; ADR-0007 cấm GPL trong sản phẩm. Thay bằng
+# cuunan.geo.ascii_fold (cho kết quả giống hệt trên tên đơn vị hành chính và tin kịch bản, xem test_ascii_fold.py).
+exclude-dependencies = ["unidecode"]
+
 [project.optional-dependencies]
 cloud = ["anthropic>=0.60"]    # LLM đám mây cho chế độ ONLINE (tùy chọn)
 pilot = ["pg8000>=1.31"]       # BSD-3-Clause; kho nhật ký trên CSDL thí điểm Postgres (F02 T043), bản demo không cần

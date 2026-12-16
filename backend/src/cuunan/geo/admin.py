@@ -30,12 +30,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol, TypeGuard
 
-import vietnamadminunits
-from vietnamadminunits import convert_address, parse_address
-from vietnamadminunits.converter import converter_2025 as _vau_converter
-from vietnamadminunits.parser import utils as _vau_utils
+from cuunan.geo.ascii_fold import install as _install_ascii_fold
 
-from cuunan.nlp.normalize import fold
+_install_ascii_fold()  # trước khi nạp vietnamadminunits: không dùng Unidecode (GPL, ADR-0007)
+
+import vietnamadminunits  # noqa: E402
+from vietnamadminunits import convert_address, parse_address  # noqa: E402
+from vietnamadminunits.converter import converter_2025 as _vau_converter  # noqa: E402
+from vietnamadminunits.parser import utils as _vau_utils  # noqa: E402
+
+from cuunan.nlp.normalize import fold  # noqa: E402
 
 
 def _no_online_geocode(address: object) -> None:

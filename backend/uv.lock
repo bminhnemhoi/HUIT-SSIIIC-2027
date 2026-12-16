@@ -7,6 +7,9 @@ resolution-markers = [
     "sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+excludes = ["unidecode"]
+
 [[package]]
 name = "aiosqlite"
 version = "0.22.1"
@@ -1262,15 +1265,6 @@ wheels = [
 ]
 
 [[package]]
-name = "unidecode"
-version = "1.4.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/94/7d/a8a765761bbc0c836e397a2e48d498305a865b70a8600fd7a942e85dcf63/Unidecode-1.4.0.tar.gz", hash = "sha256:ce35985008338b676573023acc382d62c264f307c8f7963733405add37ea2b23", size = 200149, upload-time = "2025-04-24T08:45:03.798Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/b7/559f59d57d18b44c6d1250d2eeaa676e028b9c527431f5d0736478a73ba1/Unidecode-1.4.0-py3-none-any.whl", hash = "sha256:c3c7606c27503ad8d501270406e345ddb480a7b5f38827eafe4fa82a137f0021", size = 235837, upload-time = "2025-04-24T08:45:01.609Z" },
-]
-
-[[package]]
 name = "urllib3"
 version = "2.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1356,7 +1350,6 @@ dependencies = [
     { name = "geopy" },
     { name = "shapely" },
     { name = "tqdm" },
-    { name = "unidecode" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6e/ce/69bd8f43fea385cfa8935641f899dd20583e559c8fb3b1bdb9288519f71a/vietnamadminunits-1.0.4-py3-none-any.whl", hash = "sha256:737ee3662e877290386c1c45ed4d71f2e5fae34ab6fb9c64bfb4cb74b216ea35", size = 1941018, upload-time = "2025-10-08T15:35:32.53Z" },
