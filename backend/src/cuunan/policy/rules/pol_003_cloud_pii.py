@@ -1,4 +1,8 @@
-"""POL-003 — Không gửi SĐT/email chưa che tới LLM đám mây (bất biến 6).
+"""POL-003 — Không gửi SĐT/email chưa che, và không gửi ảnh, tới LLM đám mây (bất biến 6).
+
+Ảnh người dân gửi (F21, FR-013) chỉ được mô tả bằng mô hình trên chính máy này: đề nghị gọi mô hình đặt ở nước ngoài mà
+mang ảnh (danh sách ``images``, mã ảnh ``image_ids``, hay ảnh nhúng ``data:image/`` trong văn bản) luôn bị chặn, kể cả
+khi chữ đã che. Ảnh có thể lộ mặt người, biển số nhà, số điện thoại viết trên tường mà bộ che chữ không thấy.
 
 Căn cứ: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15; NĐ 356/2025 (chuyển dữ liệu ra nước ngoài).
 """
@@ -16,6 +20,8 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 # "05/11/2025 09:30" cũng bị chặn: chặn nhầm chỉ làm tin đó đi bằng bộ quy tắc, còn lọt thì SĐT ra nước ngoài.
 # Tọa độ ("12.8896, 109.2570") không mở đầu bằng 0 hay 84 nên không bị chặn.
 _DIGIT_RUN = re.compile(r"(?<![\w.])\(?(?:\+|00)?(?:84|0)(?:[^\w\n]{0,3}\d){8}")
+_INLINE_IMAGE = re.compile(r"data:image/", re.IGNORECASE)
+_IMAGE_KEYS = ("images", "image_ids")
 
 
 def _has_contact(text: str) -> bool:
@@ -27,6 +33,12 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return None
     # "0900\u200b000123", "0900\ufe0f000123", "0900\u2800000123" vẫn là SĐT
     text = strip_invisible(str(action.payload.get("text", "")))
+    if any(action.payload.get(k) for k in _IMAGE_KEYS) or _INLINE_IMAGE.search(text):
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Đề nghị gửi ảnh tới LLM đám mây: ảnh chỉ được mô tả bằng mô hình trên máy này",
+        )
     if _has_contact(text):
         return PolicyVerdict(
             rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Nội dung gửi LLM đám mây còn SĐT/email chưa che"

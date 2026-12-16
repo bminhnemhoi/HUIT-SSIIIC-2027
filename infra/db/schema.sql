@@ -196,8 +196,15 @@ CREATE TABLE media (
   uri            text NOT NULL,
   sha256         char(64) NOT NULL,
   exif_stripped  boolean NOT NULL DEFAULT false,   -- bỏ EXIF/GPS trước khi lưu hoặc gửi đi
-  created_at     timestamptz NOT NULL DEFAULT now()
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  -- F21 GĐ1 (data-model mục 2, mục 9). phash: dấu vân tay 64 bit, lưu theo bù hai (ứng dụng đổi số không dấu
+  -- 0 … 2^64−1 sang bigint và ngược lại). geo_ref: chỉ khóa tới kho dữ liệu cá nhân, không bao giờ là tọa độ thô.
+  phash          bigint,
+  captured_at    timestamptz,
+  geo_ref        text CHECK (geo_ref IS NULL OR geo_ref LIKE 'pii://geo/%'),
+  position       smallint CHECK (position BETWEEN 0 AND 9)
 );
+CREATE INDEX media_sha256_idx ON media (sha256);   -- chống trùng tệp và tìm ảnh đăng lại
 
 -- -----------------------------------------------------------------------------
 -- 7. Bằng chứng và quyết định triage
@@ -214,6 +221,57 @@ CREATE TABLE evidence (
   actor_id         text,
   CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL))
 );
+
+-- Bản quan sát của mô hình đọc ảnh CỤC BỘ (F21 data-model mục 3, 4). Không có nguồn rules: quy tắc không "nhìn" ảnh.
+-- Mỗi quan sát sinh đúng một bằng chứng loại anh, trọng số 0.
+CREATE TABLE image_observation (
+  media_id           text PRIMARY KEY REFERENCES media,
+  evidence_id        text NOT NULL UNIQUE REFERENCES evidence,
+  water_level        text NOT NULL CHECK (water_level IN ('khong_thay_nuoc', 'duoi_dau_goi', 'ngang_hong',
+                       'ngang_nguc_tro_len', 'ngap_toi_mai', 'khong_ro')),
+  people_visible     smallint CHECK (people_visible BETWEEN 0 AND 50),   -- NULL: không rõ
+  on_roof            text NOT NULL CHECK (on_roof IN ('co', 'khong', 'khong_ro')),
+  boat_visible       text NOT NULL CHECK (boat_visible IN ('co', 'khong', 'khong_ro')),
+  structural_damage  text NOT NULL CHECK (structural_damage IN ('co', 'khong', 'khong_ro')),
+  repost_signs       text[] NOT NULL DEFAULT '{}' CHECK (
+                       cardinality(repost_signs) <= 5
+                       AND repost_signs <@ ARRAY['khung_chup_man_hinh', 'chu_chen', 'bieu_trung_chen',
+                         'vien_hoac_ghep_anh', 'dau_thoi_gian_chen']::text[]),
+  scene_vi           text NOT NULL CHECK (char_length(scene_vi) BETWEEN 1 AND 300),
+  confidence         real NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+  source             result_source NOT NULL CHECK (source <> 'rules'),
+  model_version      text NOT NULL,
+  prompt_version     text NOT NULL,
+  described_at       timestamptz NOT NULL,
+  -- "không thấy người" mà lại "có người trên mái" là đầu ra tự mâu thuẫn (validator VisionFields)
+  CONSTRAINT image_observation_roof_needs_people CHECK (NOT (people_visible = 0 AND on_roof = 'co'))
+);
+
+-- Cờ ảnh cần người xem (F21 data-model mục 5). Không có cột mức, điểm khẩn cấp, trạng thái sự vụ hay C (FR-016).
+CREATE TABLE image_flag (
+  flag_id              text PRIMARY KEY,
+  media_id             text NOT NULL REFERENCES media,
+  incident_id          text NOT NULL REFERENCES incident,
+  kind                 text NOT NULL CHECK (kind IN ('co_the_dang_lai', 'trung_anh_su_vu_khac', 'anh_chup_truoc_su_vu',
+                         'khong_khop_loi_ke', 'anh_cung_tin_khong_khop', 'dau_hieu_tinh_mang_trong_anh',
+                         'chua_mo_ta_duoc', 'dinh_dang_khong_doc_duoc', 'anh_vuot_co')),
+  reason_vi            text NOT NULL CHECK (char_length(reason_vi) BETWEEN 1 AND 300),
+  origin               result_source NOT NULL,   -- rules cho cờ tất định; live/cached cho dấu đăng lại do mô hình thấy
+  related_incident_id  text REFERENCES incident,
+  hamming              smallint CHECK (hamming BETWEEN 0 AND 64),
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  status               text NOT NULL DEFAULT 'mo' CHECK (status IN ('mo', 'da_ket_luan')),
+  conclusion           text CHECK (conclusion IN ('dung_hien_truong', 'anh_cu_hoac_noi_khac', 'khong_ket_luan_duoc')),
+  note                 text CHECK (char_length(note) <= 500),   -- đã che số điện thoại trước khi lưu
+  reviewed_by          text,
+  reviewed_role        app_role CHECK (reviewed_role IN ('truc_xa', 'chi_huy')),
+  CONSTRAINT image_flag_conclusion_iff_closed CHECK ((status = 'da_ket_luan') = (conclusion IS NOT NULL)),
+  CONSTRAINT image_flag_closed_needs_reviewer CHECK (
+    status <> 'da_ket_luan' OR (reviewed_by IS NOT NULL AND reviewed_role IS NOT NULL)),
+  CONSTRAINT image_flag_duplicate_names_incident CHECK (
+    kind <> 'trung_anh_su_vu_khac' OR related_incident_id IS NOT NULL)
+);
+CREATE INDEX image_flag_open_idx ON image_flag (status, kind, created_at);
 CREATE INDEX evidence_incident_idx ON evidence (incident_id);
 
 CREATE TABLE triage_decision (
