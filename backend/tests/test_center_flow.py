@@ -1003,3 +1003,93 @@ def test_callback_note_masked_in_ledger(center, operator):
     entry = [e for e in center.ledger if e.action == "CALLBACK"][-1]
     assert "0900000199" not in entry.model_dump_json()
     assert "[SĐT]" in entry.payload["note"]
+
+
+# --- F10 T028 (AC-F10-21): ghim vị trí dựng lại bằng chứng vùng ngập; bằng chứng cũ được thay, không bị xóa.
+PIN = (12.889, 109.257)
+
+
+def _observed_layer(*, around_pin: bool):
+    """Lớp ngập quan trắc thử: phủ cả vùng trừ một lỗ quanh điểm ghim, hoặc chỉ một ô quanh điểm ghim."""
+    from cuunan.geo.coords import FloodLayer, FloodZone
+
+    lat, lon = PIN
+    pin_box = (
+        (lon - 0.01, lat - 0.01),
+        (lon + 0.01, lat - 0.01),
+        (lon + 0.01, lat + 0.01),
+        (lon - 0.01, lat + 0.01),
+    )
+    pin_box = (*pin_box, pin_box[0])
+    if around_pin:
+        polygons = ((pin_box,),)
+    else:
+        outer = ((100.0, 5.0), (115.0, 5.0), (115.0, 25.0), (100.0, 25.0), (100.0, 5.0))
+        polygons = ((outer, pin_box),)
+    return FloodLayer([FloodZone("Z-thu", "quan_trac_thu", "1_2m", polygons, "1 đến 2 m")], "thu:1")
+
+
+def _zone_items(inc):
+    return [e for e in inc.evidence if e.type == "vung_ngap"]
+
+
+def test_pin_location_refreshes_flood_evidence(center, operator):
+    center.flood = _observed_layer(around_pin=False)
+    r = center.ingest(MSG_B, Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    [old] = _zone_items(inc)
+    assert old.superseded_by is None
+    assert not old.illustrative
+    assert inc.triage.category == Priority.P1
+    c_before = inc.credibility
+    before = len(center.ledger)
+
+    center.set_location(r.incident_id, *PIN, operator)  # điểm ghim nằm trong lỗ: ngoài mọi vùng ngập
+
+    [replaced] = _zone_items(inc)  # không thêm bằng chứng vùng ngập nào, bằng chứng cũ vẫn còn
+    assert replaced.evidence_id == old.evidence_id
+    assert replaced.superseded_by == "vị trí ghim"
+    assert replaced.weight == 0.0
+    assert "đã thay bởi vị trí ghim" in replaced.detail
+    assert inc.credibility == pytest.approx(c_before - 0.20)  # khớp hiểm họa không còn tính
+    assert inc.triage.category == Priority.P1  # I3: không tự hạ khi bằng chứng cũ bị thay
+    actions = [e.action for e in list(center.ledger)[before:]]
+    assert actions.count("SET_LOCATION") == 1
+    assert not any("EVIDENCE" in a for a in actions)
+
+    center.set_location(r.incident_id, *PIN, operator)  # ghim lại cùng điểm: không thay thêm, không sinh mới
+    assert [e.evidence_id for e in _zone_items(inc)] == [old.evidence_id]
+
+
+def test_pin_into_flood_zone_adds_evidence(center, operator):
+    center.flood = _observed_layer(around_pin=True)
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    assert r.state == "NEED_INFO"
+    assert _zone_items(inc) == []
+    c_before = inc.credibility
+
+    center.set_location(r.incident_id, *PIN, operator)
+
+    [new] = _zone_items(inc)
+    assert new.superseded_by is None
+    assert "Z-thu" in new.detail
+    assert "vị trí ghim" in new.detail
+    assert inc.credibility > c_before
+
+
+def test_merge_with_better_location_refreshes_flood_evidence(center):
+    center.flood = _observed_layer(around_pin=True)
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    assert _zone_items(inc) == []  # tâm xã nằm ngoài ô ngập thử
+    lat, lon = PIN
+    center.ingest(
+        f"cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh, tọa độ {lat}, {lon}",
+        Channel.SMS,
+    )
+    assert len(inc.requests) == 2  # tin sau gộp vào sự vụ
+    assert (inc.location.lat, inc.location.lon) == (lat, lon)  # và mang vị trí tốt hơn
+    [zone] = _zone_items(inc)
+    assert zone.superseded_by is None
+    assert "vị trí tốt hơn từ tin" in zone.detail

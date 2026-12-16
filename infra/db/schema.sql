@@ -220,7 +220,9 @@ CREATE TABLE evidence (
   callback_result  callback_result,
   weight           real NOT NULL DEFAULT 0 CHECK (weight BETWEEN -1 AND 1),
   actor_id         text,
-  CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL))
+  superseded_by    text,  -- F10 GĐ1: bằng chứng vùng ngập đã thay khi vị trí đổi; giữ để truy vết, trọng số 0
+  CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL)),
+  CONSTRAINT evidence_superseded_no_weight CHECK (superseded_by IS NULL OR weight = 0)
 );
 
 -- Bản quan sát của mô hình đọc ảnh CỤC BỘ (F21 data-model mục 3, 4). Không có nguồn rules: quy tắc không "nhìn" ảnh.
