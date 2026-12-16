@@ -117,8 +117,27 @@ làm gì thêm sẽ gỡ chúng vì style mới không có chúng. Ảnh dấu n
 3. `basemap.ts` hiện gọi cứng `namedFlavor("light")` và sprite `v4/light`: thêm tham số bộ màu (T046 chạm `basemap.ts` và
    `web/test/basemap.test.mjs`).
 
-`[S]` về hành vi của `diff` với `transformStyle` khi đổi lớp nền; T003 thử trước, nếu không giữ được nguồn thì đổi sang chỉ
-`setPaintProperty` cho từng lớp nền.
+**Kết quả T003 (15/12/2026, máy cá nhân, OFFLINE)**: phép thử `spikes/r05-setstyle.spec.ts` chạy trong `web/` với máy
+chủ giả (`web/e2e/mock-api/server.mjs`, dữ liệu tổng hợp, không mạng), 2 lượt; mỗi lượt đổi tối → sáng → tối và đo lại
+sau `idle`. Số đo hai lượt trùng nhau:
+
+| Số đo | Trước (nền tối) | Sang nền sáng | Về nền tối ban đầu |
+|---|---|---|---|
+| Nguồn nghiệp vụ | 9: `vn-sea`, `vn-provinces`, `communes`, `flood`, `areas`, `routes`, `teams`, `incidents`, `selected` | 9, y hệt | 9, y hệt |
+| Lớp nghiệp vụ | 17 (các nguồn trên, gồm `inc-*`, `flood-*`, `teams`, `routes*`, …) | 17, y hệt | 17, y hệt |
+| Feature của nguồn `incidents` | 2 (`serialize()` và `querySourceFeatures()`) | 2 | 2 |
+| Khung nhìn | 109.2°E, 13.07°N, zoom 11, bearing 0 | y hệt | y hệt |
+| Ảnh canvas | `team-ready`, `team-busy`, `p1-tag`, `cluster:2:5` | y hệt | y hệt |
+| Yêu cầu API sự vụ/đội/ngập/SSE | — | 0 | 0 |
+| Yêu cầu tệp `.pmtiles` | — | 0 | 0 |
+
+`updateImage("team-ready", ImageData 30×30 màu khác)` không lỗi, `hasImage("team-ready")` vẫn đúng. Ảnh canvas thêm bằng
+`addImage` sống qua `setStyle`, nên vẽ lại màu bằng `updateImage` được.
+
+**R-05: đạt.** **Phương án chọn:** `setStyle(newBase, { diff: true, transformStyle })` giữ nguồn và lớp nghiệp vụ của
+style cũ, rồi `updateImage` ảnh canvas theo `TOKENS[theme]` và `setPaintProperty` cho lớp nghiệp vụ. Nhánh dự phòng chỉ
+`setPaintProperty` cho lớp nền không cần chạy. Ghi chú: phép thử dựng nền sáng bằng `namedFlavor("light")` trần (71 lớp
+nền) còn nền Kairos hiện tại có 57 lớp; cơ chế giữ dữ liệu mới là điều được đo, T046 sẽ dựng cả hai bộ qua `basemap.ts`.
 
 **Lý do**: bộ `dark` có sẵn, cùng nguồn ô ngoại tuyến của F12; chỉ đổi kiểu, không đổi dữ liệu.
 
