@@ -973,7 +973,8 @@ def _zone_items(inc):
 
 def test_pin_location_refreshes_flood_evidence(center, operator):
     center.flood = _observed_layer(around_pin=False)
-    r = center.ingest(MSG_B, Channel.ZALO)
+    # tin có tọa độ (F10 GĐ1: chỉ vị trí cấp tọa độ hoặc số nhà mới được tính khớp hiểm họa), ngoài lỗ quanh điểm ghim
+    r = center.ingest(f"{MSG_B}. Toa do 12.951, 109.301", Channel.ZALO)
     inc = center.incident(r.incident_id)
     [old] = _zone_items(inc)
     assert old.superseded_by is None
@@ -1031,3 +1032,23 @@ def test_merge_with_better_location_refreshes_flood_evidence(center):
     [zone] = _zone_items(inc)
     assert zone.superseded_by is None
     assert "vị trí tốt hơn từ tin" in zone.detail
+
+
+def test_pin_precise_point_in_the_same_zone_makes_it_count(center, operator):
+    """F10 T031: tâm thôn trong vùng chỉ được ghi; ghim đúng điểm trong cùng vùng thì bằng chứng được thay và tính."""
+    center.flood = _observed_layer(around_pin=False)
+    r = center.ingest(MSG_B, Channel.ZALO)  # thôn Mỹ Xuân: vị trí gần đúng
+    inc = center.incident(r.incident_id)
+    [approx] = _zone_items(inc)
+    assert approx.weight == 0.0
+    assert "theo vị trí gần đúng" in approx.detail
+    c_before = inc.credibility
+
+    center.set_location(r.incident_id, 12.951, 109.301, operator)  # vẫn trong vùng Z-thu, ngoài lỗ
+
+    old, new = _zone_items(inc)
+    assert old.evidence_id == approx.evidence_id
+    assert old.superseded_by == "vị trí ghim"
+    assert new.superseded_by is None
+    assert new.weight == pytest.approx(0.20)
+    assert inc.credibility == pytest.approx(c_before + 0.20)

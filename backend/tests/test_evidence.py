@@ -82,7 +82,10 @@ def test_illustrative_zone_adds_nothing_to_credibility(tmp_path, source):
 
 
 def test_observed_zone_still_counts_as_hazard_match(tmp_path):
-    inc, ev, zone = _with_zone_evidence(tmp_path, "copernicus_ems")
+    # F10 GĐ1: chỉ vị trí cấp tọa độ hoặc số nhà mới được tính (cấp xã: xem test_approximate_location_...)
+    inc, req = _precise_inc()
+    ev = evidence_for_report(inc, req, _layer(tmp_path, "copernicus_ems"), T0)
+    [zone] = [e for e in ev if e.type == EvidenceType.VUNG_NGAP]
     assert zone.illustrative is False
     assert ILLUSTRATIVE_FLOOD_VI not in zone.detail
     without = inc.model_copy(update={"evidence": [e for e in ev if e.type != EvidenceType.VUNG_NGAP]})

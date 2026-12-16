@@ -129,6 +129,9 @@ class Settings(BaseSettings):
     # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
     # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
     data_synthetic: bool = True
+    # F10 T031: tệp lớp ngập làm bằng chứng (lớp quan trắc lưu sẵn, ví dụ EMSR848). Trống: lớp minh họa của kịch bản,
+    # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
+    flood_layer_file: Path | None = None
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"

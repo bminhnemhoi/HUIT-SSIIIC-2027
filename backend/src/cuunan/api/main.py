@@ -230,6 +230,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "ledger_valid": ledger_ok,
         "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
         "flood_layer": center.flood.version,
+        "flood_layer_kind": center.flood.kind,  # F10 T031: quan_trac, minh_hoa hay khong_co
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
     }
 
@@ -255,9 +256,13 @@ def meta() -> dict[str, Any]:
 
 @app.get("/api/reference/flood-zones")
 def flood_zones(center: CenterDep) -> Response:
-    """Lớp vùng ngập đang dùng làm bằng chứng (GeoJSON). Bản demo là dữ liệu TỔNG HỢP."""
-    path = center.settings.data_dir / "reference" / "flood_zones.geojson"
-    body = path.read_text(encoding="utf-8") if path.exists() else '{"type":"FeatureCollection","features":[]}'
+    """Lớp vùng ngập đang dùng làm bằng chứng (GeoJSON), đúng tệp bộ điều phối đã nạp. Bản demo là dữ liệu TỔNG HỢP."""
+    path = center.flood.path
+    body = (
+        path.read_text(encoding="utf-8")
+        if path is not None and path.exists()
+        else '{"type":"FeatureCollection","features":[]}'
+    )
     return Response(body, media_type="application/geo+json")
 
 
