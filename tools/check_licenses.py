@@ -49,12 +49,14 @@ def classify(expr: str) -> str:
     branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"))
     verdicts = []
     for b in branches:
-        if FORBIDDEN.search(b) and not NEEDS_REVIEW.search(b):
+        if FORBIDDEN.search(b):
             verdicts.append("forbidden")
         elif NEEDS_REVIEW.search(b) or not KNOWN_OK.search(b):
             verdicts.append("review")
         else:
-            verdicts.append("ok")
+            terms = re.split(r"\s+AND\s+", b, flags=re.IGNORECASE)
+            # AND: mọi thành phần đều phải là giấy phép cho phép đã biết (F27 #89)
+            verdicts.append("ok" if all(KNOWN_OK.search(t) for t in terms) else "review")
     for v in ("ok", "review"):
         if v in verdicts:
             return v
