@@ -17,7 +17,9 @@ from cuunan.service import PlanDecision, ReviewDecision
 from tests.test_center_flow import MSG_A, RESHARE
 
 S = IncidentState
-PHONE_SHAPE = re.compile(r"(?<!\d)0\d{9}(?!\d)")
+# Dáng SĐT đứng riêng (giữa dấu cách, dấu câu, ngoặc kép). Không tính dãy số nằm trong một mã hex (plan_id, mã băm):
+# trước đây "…0513023433…" trong mã ngẫu nhiên làm kiểm thử đỏ ngẫu nhiên (CI của PR #130, 16/12/2026).
+PHONE_SHAPE = re.compile(r"(?<![0-9A-Za-z])0\d{9}(?![0-9A-Za-z])")
 
 
 def _canonical_hash(obj: object) -> str:
