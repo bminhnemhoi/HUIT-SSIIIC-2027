@@ -7,6 +7,9 @@ vì nhắc lại bối cảnh.
 > Tên sản phẩm: đội đề xuất đặt là **Aegis** (quyết định của Tiến, 10/12/2026). Việc đổi tên phải qua pull
 > request sửa hiến pháp theo mục *Quản trị*, vì hiến pháp nguyên tắc X và `tools/check_specs.py` đang cấm
 > chữ này. Cho tới khi PR đó được duyệt, mọi tài liệu giữ nguyên placeholder `[Tên dự án]`.
+>
+> Cập nhật 17/12/2026: chưa có PR sửa hiến pháp nào được duyệt. `AGENTS.md` mục 2 vẫn cấm dùng chữ này trong tên sản
+> phẩm, tên mô-đun và giao diện; đề xuất trên chỉ là ghi chép, không áp dụng.
 
 ## Thứ tự đọc
 

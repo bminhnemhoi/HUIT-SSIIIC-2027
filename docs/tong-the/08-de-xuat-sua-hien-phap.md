@@ -6,6 +6,9 @@ thuận. Chưa sửa hiến pháp thật cho tới khi PR đó được duyệt.
 
 ## Sửa đổi 1: tên sản phẩm là Aegis
 
+> **Chưa được duyệt, không áp dụng** (đối chiếu 17/12/2026). `AGENTS.md` mục 2 và hiến pháp vẫn cấm dùng chữ này trong tên
+> sản phẩm. Phần dưới chỉ giữ lại làm lịch sử thảo luận.
+
 **Hiện trạng.** Lời mở đầu và nguyên tắc X cấm chữ "Aegis"; `AGENTS.md` mục 1, 2 nhắc lại; `tools/check_specs.py`
 chặn chữ này bằng `BANNED_RE`.
 
