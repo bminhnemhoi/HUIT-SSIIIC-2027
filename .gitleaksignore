@@ -3,4 +3,5 @@
 # Mỗi dòng phải kèm lý do; chỉ thêm khi đã xem chuỗi bị bắt và chắc đó không phải bí mật.
 
 # Khóa chống gửi lặp tổng hợp trong kiểm thử F16 (chữ thường, gạch nối, một chữ số), không phải khóa API.
+# Báo nhầm: khóa chống gửi lặp tổng hợp trong kiểm thử bot (commit ff0a00f, nhánh F16 T033). Job quét bí mật duyệt lịch sử của mọi nhánh nên PR này cũng gặp.
 ff0a00f813769ccd2ea0f74149c5b9f44466780b:backend/tests/test_reply_router.py:generic-api-key:133

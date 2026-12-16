@@ -59,14 +59,11 @@ theo giọng Bắc, Trung, Nam trên tập 50–100 ghi âm có văn bản đồ
   trích xuất không? → Đ: Không. GĐ0 chỉ bỏ, khi so khớp quy tắc, các chú thích của bản ghi trong một danh sách đóng: dòng đầu
   "Bản ghi cuộc gọi", dòng "[Cuộc gọi bị ngắt …]", "[Cuộc gọi kết thúc …]", và năm dấu nhiễu "(ngắt quãng)", "(tiếng ồn)",
   "(nhiễu)", "(mất tín hiệu)", "(tín hiệu chập chờn)". Văn bản lưu không đổi. Lời tổng đài viên được giữ, vì bỏ đi có thể
-  mất thông tin khi người gọi chỉ đáp "Có". Hệ quả đã biết: câu hỏi "có ai bị thương không" mà người gọi đáp "không" vẫn
-  làm bộ quy tắc gắn "cấp cứu y tế" (2 trong 8 bản ghi: S1-0030, S1-0046). Lỗi này không làm mất P1 nào, nhưng không vô hại:
-  S1-0046 (nhãn P3, chỉ xin ghi tên nhận gạo) bị đẩy lên P1 giả, và bảng bằng chứng của sự vụ đó trích chữ "cấp cứu" từ câu
-  hỏi của tổng đài viên. GĐ0 chấp nhận vì lỗi lệch về phía an toàn và người trực hạ được có lý do; người điều khiển demo
-  không mở sự vụ của S1-0046 làm ví dụ. Có kéo bản sửa đọc theo lượt lời (khoảng 2 giờ) vào GĐ0 hay không do trưởng nhóm
-  quyết (`research.md`, câu hỏi 5); mặc định là không. GĐ1 thêm cách đọc theo lượt lời: câu hỏi của tổng đài viên chỉ được
-  tính khi người gọi xác nhận. Căn cứ: đọc thử bộ quy tắc trên 77 tin S1 ngoài kho mã ngày 10/12/2026 (mục Hiện trạng):
-  danh sách đóng chỉ đổi kết quả của S1-0008 và S1-0022.
+  mất thông tin khi người gọi chỉ đáp "Có". Lượt đọc thử ngoài kho mã ngày 10/12 ghi nhận nguy cơ bộ quy tắc gắn cấp cứu y tế
+  từ câu hỏi của tổng đài viên. Khi kiểm chứng lại bằng trình phát S1 ngày 11/12, cả bản demo `1914888` và PR #81
+  (`ee1a8cb`) đều xếp sự vụ S1-0046 là P3 và không gắn `cap_cuu_y_te` cho tin đó. Xem kết quả T010 trong
+  [quickstart](./quickstart.md#kết-quả-kiểm-chứng-ngày-11122026). GĐ1 thêm cách đọc theo lượt lời để chỉ tính câu hỏi của
+  tổng đài viên khi người gọi xác nhận.
 - H: Mô tả người nói như "NG (giọng người lớn tuổi)" có nằm trong danh sách đóng không? → Đ: Không. Đọc thử ngày 10/12 cho
   thấy nhóm người già của S1-0043, và do đó P1 của nó, hiện chỉ đến từ chính mô tả này: lời "cứu bà với", "chân bà yếu" không
   được bộ quy tắc hiểu là người già. Bỏ mô tả đó ở GĐ0 sẽ làm S1-0043 mất P1. Ở GĐ1, bộ nhận dạng thật không sinh mô tả

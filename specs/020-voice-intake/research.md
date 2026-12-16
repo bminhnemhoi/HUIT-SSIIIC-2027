@@ -154,3 +154,7 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 5. S1-0046 (nhãn P3, chỉ xin gạo) đang thành P1 giả vì "cấp cứu y tế" lấy từ câu hỏi của tổng đài viên; GĐ0 có kéo bản sửa
    đọc theo lượt lời (R10, khoảng 2 giờ của Vai C) lên trước 16:00 11/12 không? Mặc định: không; lỗi lệch về phía an toàn,
    người điều khiển demo không mở sự vụ đó làm ví dụ, và ghi vào PR của T010.
+
+   **Đối chiếu ngày 11/12.** Cảnh báo trên xuất phát từ lượt đọc thử ngoài kho mã. Phát lại S1 bằng bộ quy tắc ở cả
+   `1914888` và `ee1a8cb` cho S1-0046 ở P3, tin có `nuoc_dang` và không có `cap_cuu_y_te`. T020 vẫn giữ ca
+   kiểm thử theo lượt lời. Xem kết quả T010 trong [quickstart](./quickstart.md#kết-quả-kiểm-chứng-ngày-11122026).
