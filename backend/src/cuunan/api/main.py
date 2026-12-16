@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
@@ -66,6 +66,7 @@ from cuunan.service.center import (
     NotFoundError,
     PlanDecision,
     ReviewDecision,
+    TeamActionError,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
@@ -166,6 +167,11 @@ async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
         json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=403, media_type="application/json"
     )
+
+
+@app.exception_handler(TeamActionError)
+async def _team_action_error(_: Request, exc: TeamActionError) -> Response:
+    return JSONResponse({"code": exc.code, "message_vi": str(exc)}, status_code=exc.status_code)
 
 
 # Lỗi kiểm tra dữ liệu: nêu trường và lý do bằng tiếng Việt, KHÔNG lặp lại giá trị đã gửi (tin có thể chứa SĐT, địa chỉ).
@@ -681,7 +687,9 @@ def decide(plan_id: str, body: PlanDecision, center: CenterDep, actor: ActorDep)
 
 @app.post("/api/teams/{team_id}/status")
 def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
-    return center.team_update(team_id, body.incident_id, body.status, actor, body.note)
+    return center.team_update(
+        team_id, body.incident_id, body.status, actor, body.note, client_action_id=body.client_action_id
+    )
 
 
 # ------------------------------------------------------------------ nhật ký, báo cáo, hộp thư đi

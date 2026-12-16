@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind, TeamActionStatus
 from cuunan.extraction.image_models import FlagConclusion
 from cuunan.nlp.normalize import strip_invisible
 
@@ -145,8 +145,9 @@ class LocationIn(BaseModel):
 
 class TeamUpdateIn(BaseModel):
     incident_id: str
-    status: Literal["nhan", "da_an_toan", "khong_tiep_can"]
+    status: TeamActionStatus
     note: str = Field(default="", max_length=300)
+    client_action_id: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 class ReplayIn(BaseModel):

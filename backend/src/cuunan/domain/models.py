@@ -332,6 +332,7 @@ class Incident(BaseModel):
     split_from: str | None = None
     # F13 data-model (GĐ1): sự vụ giữ lại khi người gộp tay sự vụ này vào đó; mã phiếu cũ tra ra sự vụ đó
     merged_into: str | None = None
+    arrived_at: AwareDatetime | None = None
 
     @property
     def has_successful_callback(self) -> bool:

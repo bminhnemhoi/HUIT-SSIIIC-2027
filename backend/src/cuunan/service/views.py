@@ -72,6 +72,7 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
         "possible_duplicates": [c.model_dump(mode="json") for c in i.possible_duplicates],
         "split_from": i.split_from,
         "merged_into": i.merged_into,
+        "arrived_at": i.arrived_at.isoformat() if i.arrived_at else None,
         "first_reported_at": i.first_reported_at.isoformat(),
         "last_update_at": i.last_update_at.isoformat(),
     }

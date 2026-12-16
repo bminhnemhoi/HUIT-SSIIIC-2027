@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from cuunan.cards.builder import TaskCard
 from cuunan.domain.models import (
     CitizenMessage,
     DispatchPlan,
@@ -59,6 +60,8 @@ class MemoryStore:
     routes: dict[str, list[RouteGeometry]] = field(default_factory=dict)
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
+    cards: dict[str, TaskCard] = field(default_factory=dict)
+    active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
     alerts_sent: set[str] = field(default_factory=set)
@@ -121,6 +124,8 @@ class MemoryStore:
                 self.routes,
                 self.pending,
                 self.reports,
+                self.cards,
+                self.active_card_ids,
                 self.tickets,
                 self.idempotency,
                 self.ingest_results,
