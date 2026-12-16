@@ -5,11 +5,11 @@
 ## Giao thức
 
 - OTLP qua HTTP (protobuf), một yêu cầu `POST` cho mỗi lô, tới `CUUNAN_TRACE_ENDPOINT` + `/v1/traces`.
-  Langfuse tự cài đặt nhận ở `/api/public/otel` (tra ngày 10/12/2026; phải tra lại ở T002). Công cụ xem nhẹ (R2) nhận ở
-  cổng OTLP HTTP của nó; chỉ đổi biến môi trường.
-- Lưu ý khi cài (kiểm lại ở T002): bộ gửi OTLP qua HTTP chỉ tự nối `/v1/traces` khi địa chỉ đến từ biến môi trường chuẩn
-  của OpenTelemetry; khi mã truyền địa chỉ trực tiếp cho bộ gửi thì địa chỉ được dùng nguyên văn. `obs/tracing.py` phải tự
-  nối `/v1/traces` vào `CUUNAN_TRACE_ENDPOINT` và kiểm thử T017 khẳng định đường dẫn cuối cùng.
+  Với Langfuse, cấu hình URL gốc kết thúc bằng `/api/public/otel`. Công cụ xem nhẹ nhận ở cổng OTLP HTTP của
+  nó. F25 nối `/v1/traces` vào URL gốc rồi truyền URL đầy đủ cho bộ gửi. Khi nhận địa chỉ qua tham số
+  `endpoint`, OpenTelemetry 1.46.1 dùng nguyên văn. T017 kiểm đường dẫn cuối trên yêu cầu loopback.
+  Tra ngày 11/12/2026: [đích OTLP Langfuse](https://langfuse.com/integrations/native/opentelemetry#opentelemetry-endpoint),
+  [bộ gửi OTLP/HTTP](https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.1/exporter/opentelemetry-exporter-otlp-proto-http/src/opentelemetry/exporter/otlp/proto/http/trace_exporter/__init__.py).
 - Tiêu đề xác thực lấy nguyên từ `CUUNAN_TRACE_HEADERS` (bí mật, chỉ ở `backend/.env`).
 - Gửi nền theo lô, hàng đợi tối đa 2.048 đoạn, thời gian chờ mỗi lô 2 giây `[Mục tiêu]` (research R6).
 - Chỉ gửi khi đích qua kiểm tra lúc khởi động (research R3): máy cục bộ; hoặc ở ONLINE, DEGRADED, máy có tên trong
