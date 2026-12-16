@@ -355,6 +355,9 @@ def evaluate(
     if n == 0:
         return {**header, "messages": 0, **coverage}
 
+    extracts = [e.payload for e in center.ledger if e.action == "EXTRACT"]
+    escalated = sum(1 for p in extracts if p.get("escalated"))
+    need_look = sum(1 for p in extracts if p.get("needs_review"))
     at_arrival = arrivals is not None
     snaps = arrivals or {}
     final = [_judged(sid, g, inc, req, None, at_arrival=False) for sid, g, inc, req in rows]
@@ -436,6 +439,9 @@ def evaluate(
         "stale_flag_recall": round(stale_flag / len(stale), 3) if stale else None,
         **coverage,
         "extraction_sources": dict(by_source),
+        # F07 T042 (AC-F07-19): tỷ lệ tin chuyển lên mô hình lớn; mục tiêu khoảng 15% [Mục tiêu]. 0 khi không gọi mô hình
+        "escalation_rate": round(escalated / len(extracts), 3) if extracts else 0.0,
+        "needs_review_rate": round(need_look / len(extracts), 3) if extracts else 0.0,
         "ledger_entries": len(center.ledger),
         "ledger_valid": center.ledger.check()["valid"],
         "ledger_violations": len(audit(center.ledger)),  # AG4, I1, I6 (F02 T038); mục tiêu 0 là [Mục tiêu]

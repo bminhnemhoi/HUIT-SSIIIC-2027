@@ -1,13 +1,9 @@
 """API hàng "Cần người xem" (F03 T006, T020, T021; AC-F03-09, AC-F03-13, AC-F03-14), theo
 `specs/003-supervisor-graph/contracts/needs-review-api.md`.
 
-`GET /api/needs-review` và `POST /api/needs-review/{item_id}/rerun` chưa có (F03 T007, T008, T022), nên mọi ca là xfail
-strict với `raises=AssertionError`: khi API xong chúng XPASS và bộ kiểm đỏ để nhắc gỡ dấu. Mô hình hỏng được gài qua
-`CommandCenter(settings, client=...)` bằng máy khách giả cục bộ.
-
-Giả định cần T007 xác nhận: ba loại lỗi dùng ở đây là cấu trúc sai (`LlmError` "ValidationError"), sai nghĩa (đầu ra
-mâu thuẫn) và hết thời gian (`LlmError` "timed out", đúng câu lỗi mà máy khách Ollama hiện ném) ứng với lý do
-`sai_cau_truc`, `sai_nghia`, `het_thoi_gian` của data-model mục 1.
+Viết trước mã (c2cca7f, xfail strict), xanh từ F03 T007, T008, T022. Mô hình hỏng được gài qua `CommandCenter(settings,
+client=...)` bằng máy khách giả cục bộ. Ba loại lỗi: cấu trúc sai, sai nghĩa (đầu ra mâu thuẫn) và hết thời gian; loại đi
+theo `LlmError.fault`, ứng với lý do `sai_cau_truc`, `sai_nghia`, `het_thoi_gian` của data-model mục 1.
 """
 
 from __future__ import annotations
@@ -23,14 +19,8 @@ from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 from tests.test_center_flow import MSG_A
 from tests.test_needs_review import BrokenLlm, ContradictoryLlm
 
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="chờ F03 T007, T008, T022: GET /api/needs-review và rerun",
-    raises=AssertionError,
-)
-
-STRUCTURE = LlmError("ollama: ValidationError (1 lỗi)")
-TIMEOUT = LlmError("ollama: timed out")
+STRUCTURE = LlmError("ollama: ValidationError (1 lỗi)", fault="sai_cau_truc")
+TIMEOUT = LlmError("ollama: timed out", fault="het_thoi_gian")
 
 # Ba tin ở ba xã khác nhau (đã kiểm: ba sự vụ riêng, không bị gộp), nhãn trong ngoặc để máy khách giả chọn loại lỗi.
 TEXT_STRUCTURE = MSG_A
@@ -86,7 +76,7 @@ class ByMarkerLlm(BrokenLlm):
         super().__init__(STRUCTURE)
         self._contradictory = ContradictoryLlm()
 
-    def extract(self, text: str, *, large: bool = False):
+    def extract(self, text: str, *, large: bool = False, attempt: int = 0):
         self.calls += 1
         if "(hai)" in text:
             return self._contradictory.extract(text, large=large)

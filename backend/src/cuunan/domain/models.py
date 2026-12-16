@@ -592,6 +592,32 @@ class PendingPolicyAction(Strict):
         return f"{self.action.actor_kind}:{self.action.actor_id}"
 
 
+NeedsReviewReason = Literal["sai_cau_truc", "sai_nghia", "het_thoi_gian", "loi_mo_hinh", "diem_luu_hong"]
+
+
+class NeedsReviewItem(Strict):
+    """Mục của hàng "Cần người xem" (F03 data-model mục 1). Chỉ mang mã; văn bản tin nằm ở kho tin."""
+
+    item_id: str = Field(default_factory=lambda: new_id("nr"))
+    msg_id: str
+    incident_id: str | None
+    reason: NeedsReviewReason
+    attempts: int = Field(ge=0, le=2)  # số lần THỬ LẠI đã làm
+    priority_at_flag: Priority | None = None
+    status: Literal["mo", "da_chay_lai", "da_dong"] = "mo"
+    created_at: datetime
+    replaced_by: str | None = None  # item_id mới sau khi chạy lại
+    rerun_by: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> NeedsReviewItem:
+        if self.reason == "diem_luu_hong" and self.attempts:
+            raise ValueError("điểm lưu hỏng không có lần thử lại")
+        if self.status == "da_chay_lai" and not self.rerun_by:
+            raise ValueError("mục đã chạy lại phải có người bấm")
+        return self
+
+
 # ------------------------------------------------------------------ báo cáo nhanh và CAP (F17 data-model mục 1–3)
 _HEX64_PATTERN = r"^[0-9a-f]{64}$"
 # Tên miền dành cho ví dụ hay kiểm thử (RFC 2606, RFC 6761): người gửi CAP thật không được mang những tên này.

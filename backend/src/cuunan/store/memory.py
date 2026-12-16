@@ -16,6 +16,7 @@ from cuunan.domain.models import (
     CitizenMessage,
     DispatchPlan,
     Incident,
+    NeedsReviewItem,
     PendingPolicyAction,
     RawMessage,
     SitRep,
@@ -59,6 +60,7 @@ class MemoryStore:
     # F23 (research.md R5): hình học tuyến theo phương án; chỉ ở bộ nhớ, không vào nhật ký hay tệp trạng thái
     routes: dict[str, list[RouteGeometry]] = field(default_factory=dict)
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
+    needs_review: dict[str, NeedsReviewItem] = field(default_factory=dict)  # hàng "Cần người xem" (F03 T007)
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     cards: dict[str, TaskCard] = field(default_factory=dict)
     active_card_ids: dict[str, str] = field(default_factory=dict)
@@ -123,6 +125,7 @@ class MemoryStore:
                 self.plans,
                 self.routes,
                 self.pending,
+                self.needs_review,
                 self.reports,
                 self.cards,
                 self.active_card_ids,

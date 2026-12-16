@@ -332,7 +332,7 @@ tắc XI).
 
 | Mã | Bất biến | Nơi thực thi |
 |---|---|---|
-| AG1 | Không đầu ra LLM nào rời hệ thống hay ghi CSDL khi chưa qua schema và validator ngữ nghĩa | `domain/models.py` (mô hình nghiêm ngặt, validator); `extraction/` (thử lại có giới hạn: máy khách tương thích OpenAI tối đa hai lần, Anthropic qua SDK; hết lượt thì rơi về bộ quy tắc; ca bất định thì triage từ chối tự quyết, sự vụ vào hàng "Cần người xem"); `graph/` |
+| AG1 | Không đầu ra LLM nào rời hệ thống hay ghi CSDL khi chưa qua schema và validator ngữ nghĩa | `domain/models.py` (mô hình nghiêm ngặt, validator); `extraction/` (thử lại tối đa hai lần khi đầu ra sai cấu trúc hoặc tự mâu thuẫn; hết lượt thì dùng bộ quy tắc và tin vào hàng "Cần người xem", `service/needs_review.py`); `graph/` |
 | AG2 | LLM không quyết định ưu tiên cuối cùng hay phân công | `triage/`, `dispatch/`; `extraction/` chỉ trả `ExtractedRequest` |
 | AG3 | Tác dụng phụ đặt sau `interrupt()` hoặc dùng mẫu đã duyệt, và đi qua policy-as-code | `graph/` (thứ tự nút, khóa idempotency), `policy/`, worker kênh trong `api/`; xuất CAP qua POL-006 trong `CommandCenter.export_cap` |
 | AG4 | Chỉ con người được hạ P1; mọi lần ghi đè được ghi nhật ký | I3 ở trên; `ledger/` |

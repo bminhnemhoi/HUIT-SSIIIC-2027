@@ -18,7 +18,7 @@ from cuunan.config import OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable, WaterTrend
 from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage
 from cuunan.extraction.grounding import address_grounded, ungrounded
-from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
+from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFault, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
@@ -33,6 +33,7 @@ RULES_VERSION = f"rules-extractor-v1+{NORMALISER_VERSION}"
 
 
 Origin = Literal["quy_tac", "mo_hinh", "ca_hai"]
+MAX_COUNT = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,9 +48,48 @@ class ExtractionOutcome:
     # có từ nào làm căn cứ. Giá trị vẫn nằm trong phiếu; bộ chấm không coi chúng là căn cứ đủ của P1.
     provenance: dict[str, Origin] = field(default_factory=dict)
     model_only: tuple[str, ...] = ()
-    address_hint_dropped: bool = (
-        False  # F07 T046 (AC-F07-22): đoạn địa chỉ mô hình chép ra không có trong tin
-    )
+    # F07 T046 (AC-F07-22): đoạn địa chỉ mô hình chép ra không có trong tin
+    address_hint_dropped: bool = False
+    # F07 T041 (AC-F07-18), F03 phương án C: số lần đã gọi mô hình, lý do tin này cần người xem (``None``: không cần; kết
+    # quả quy tắc vẫn dùng được), và các lượt bị validator loại (số thứ tự lượt, lý do).
+    attempts: int = 0
+    review_reason: LlmFault | None = None
+    rejected: tuple[tuple[int, LlmFault], ...] = ()
+
+    @property
+    def needs_review(self) -> bool:
+        return self.review_reason is not None
+
+
+@dataclass(frozen=True, slots=True)
+class _ModelRun:
+    """Kết quả phần gọi mô hình của một tin."""
+
+    fields: LlmFields | None = None
+    source: ResultSource = ResultSource.RULES
+    model: str = RULES_VERSION
+    error: str | None = None
+    escalated: bool = False
+    attempts: int = 0
+    fault: LlmFault | None = None
+    rejected: tuple[tuple[int, LlmFault], ...] = ()
+
+
+# Lượt sau có thể khác: chỉ thử lại hai loại này. Máy chủ tắt hay quá giờ thì không, để không nhân thời gian chờ (R-05).
+_WORTH_RETRY: frozenset[LlmFault] = frozenset({"sai_cau_truc", "sai_nghia"})
+
+
+def semantic_fault(fields: LlmFields) -> str | None:
+    """Đầu ra đúng lược đồ nhưng tự mâu thuẫn (F03 AC-F03-08): lý do tiếng Việt, ``None`` nếu dùng được.
+
+    Chỉ loại điều không thể cùng đúng. Người báo hộ có thể nói "mẹ đã an toàn, bố còn kẹt", nên chỉ xét khi chính người
+    gặp nạn viết. Vị trí và mức không nằm trong ``LlmFields`` nên mô hình không khẳng định được.
+    """
+    if fields.reporter_is_victim and fields.says_already_safe and Hazard.MAC_KET in fields.hazards:
+        return "chính người viết vừa đã an toàn vừa đang mắc kẹt"
+    if fields.people_count is not None and not 0 <= fields.people_count <= MAX_COUNT:
+        return "số người không hợp lý"
+    return None
 
 
 def _origin(final: Any, model: Any, rule: Any) -> Origin:
@@ -109,7 +149,7 @@ _TREND_DANGER = (WaterTrend.DANG_LEN, WaterTrend.KHONG_RO, WaterTrend.DUNG, Wate
 
 
 def _valid_count(n: int | None) -> int | None:
-    return n if n is not None and 1 <= n <= 500 else None
+    return n if n is not None and 1 <= n <= MAX_COUNT else None
 
 
 def _merge_safe_direction(fields: LlmFields, rules: RuleFindings) -> tuple[dict[str, Any], tuple[str, ...]]:
@@ -188,8 +228,8 @@ class ExtractionService:
 
         ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
         rules = analyse(msg.text)
-        no_llm = (None, ResultSource.RULES, RULES_VERSION, None, False)
-        fields, source, model, err, escalated = no_llm if rules_only else self._llm_fields(msg)
+        run = _ModelRun() if rules_only else self._llm_fields(msg)
+        fields, source, model = run.fields, run.source, run.model
         disagreements: tuple[str, ...] = ()
         provenance: dict[str, Origin] = dict.fromkeys(_TRACED, "quy_tac")
         model_only: tuple[str, ...] = ()
@@ -279,12 +319,15 @@ class ExtractionService:
             )
         return ExtractionOutcome(
             req,
-            llm_error=err,
-            escalated=escalated,
+            llm_error=run.error,
+            escalated=run.escalated,
             disagreements=disagreements,
             provenance=provenance,
             model_only=model_only,
             address_hint_dropped=hint_dropped,
+            attempts=run.attempts,
+            review_reason=run.fault,
+            rejected=run.rejected,
         )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
@@ -312,10 +355,10 @@ class ExtractionService:
             model_version=RULES_VERSION,
         )
 
-    def _llm_fields(self, msg: RawMessage) -> tuple[LlmFields | None, ResultSource, str, str | None, bool]:
+    def _llm_fields(self, msg: RawMessage) -> _ModelRun:
         client = self._client
         if client is None:
-            return None, ResultSource.RULES, RULES_VERSION, None, False
+            return _ModelRun()
         # Cục bộ hay không theo chính client (F07 T029: theo địa chỉ máy chủ, không theo tên nhà cung cấp): Ollama trên
         # máy này là cục bộ; mô hình :cloud, máy chủ khác, và mọi nhà cung cấp đám mây (luôn ``cloud=True``) thì không.
         # Che tên người trước POL-003 và trước khi tính khóa bộ đệm (F06 T020, AC-F06-13); văn bản lưu không đổi.
@@ -325,11 +368,11 @@ class ExtractionService:
         key = self._cache.key(client.provider, small, payload_text)
         hit = self._cache.get(key)
         if hit is not None:
-            return hit[0], ResultSource.CACHED, hit[1], None, False
+            return _ModelRun(hit[0], ResultSource.CACHED, hit[1])
         if is_cloud:
             if self._s.mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
-                return None, ResultSource.RULES, RULES_VERSION, offline, False
+                return _ModelRun(error=offline)
             decision = self._policy.check(
                 ProposedAction(
                     action="GOI_LLM_DAM_MAY",
@@ -339,21 +382,55 @@ class ExtractionService:
                 )
             )
             if not decision.allowed:
-                return None, ResultSource.RULES, RULES_VERSION, "; ".join(decision.reasons_vi), False
-        try:
-            fields = client.extract(payload_text)
-            model, escalated = small, False
-            if fields.confidence < self._s.escalate_below_confidence and self._s.mode == OperatingMode.ONLINE:
-                large = client.model_for(large=True)
-                if large != small:
-                    fields, model, escalated = client.extract(payload_text, large=True), large, True
-        except LlmError as exc:
-            log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
-            return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False
-        except Exception as exc:
-            # Máy khách gặp lỗi nó không tự đổi thành LlmError (phản hồi có hình dạng lạ, lỗi thư viện): vẫn rơi về bộ
-            # quy tắc, không để tin bị mất giữa đường. Bản ghi EXTRACT chỉ có loại lỗi; vết lỗi đầy đủ ở log tiến trình.
-            log.exception("máy khách LLM %s lỗi ngoài dự kiến, dùng bộ quy tắc", client.provider)
-            return None, ResultSource.RULES, RULES_VERSION, f"{client.provider}: {type(exc).__name__}", False
-        self._cache.put(key, fields, model)
-        return fields, ResultSource.LIVE, model, None, escalated
+                return _ModelRun(error="; ".join(decision.reasons_vi))
+        run = self._ask(client, payload_text, small)
+        if run.fields is not None:
+            self._cache.put(key, run.fields, run.model)
+        return run
+
+    def _ask(self, client: LlmClient, text: str, small: str) -> _ModelRun:
+        """Gọi mô hình, thử lại tối đa ``extract_max_retries`` lần khi đầu ra sai cấu trúc hoặc sai nghĩa (F07 T041).
+
+        Hết lượt thì kết quả rỗng kèm lý do; dịch vụ dùng bộ quy tắc và bàn trực đưa tin vào hàng "Cần người xem"."""
+        calls, large_tried = 0, False
+        rejected: list[tuple[int, LlmFault]] = []
+        while True:
+            fault: LlmFault | None = None
+            error: str | None
+            try:
+                # Chỉ truyền ``attempt`` khi thử lại: lời gọi đầu giữ nguyên hình dạng
+                calls += 1
+                fields = client.extract(text) if calls == 1 else client.extract(text, attempt=calls - 1)
+                model, escalated = small, False
+                error = semantic_fault(fields)
+                if error is None and self._should_escalate(fields, client, small):
+                    calls, large_tried = calls + 1, True
+                    fields, model, escalated = client.extract(text, large=True), client.model_for(True), True
+                    error = semantic_fault(fields)
+                if error is None:
+                    return _ModelRun(
+                        fields, ResultSource.LIVE, model, None, escalated, calls, None, tuple(rejected)
+                    )
+                fault = "sai_nghia"
+                error = f"{client.provider}: đầu ra sai nghĩa ({error})"
+            except LlmError as exc:
+                log.warning("LLM lỗi (lượt %d): %s", calls, exc)  # chi tiết chỉ ở log tiến trình
+                calls += exc.attempts - 1
+                fault, error = exc.fault, _llm_error_summary(exc)
+            except Exception as exc:
+                # Máy khách gặp lỗi nó không tự đổi thành LlmError (phản hồi có hình dạng lạ, lỗi thư viện): vẫn rơi về
+                # bộ quy tắc, không để tin bị mất giữa đường. Bản ghi EXTRACT chỉ có loại lỗi; vết lỗi đầy đủ ở log
+                # tiến trình.
+                log.exception("máy khách LLM %s lỗi ngoài dự kiến", client.provider)
+                if isinstance(exc, (ValueError, LookupError)):  # gồm ValidationError của pydantic, JSON cụt
+                    fault = "sai_cau_truc"
+                error = f"{client.provider}: {type(exc).__name__}"
+            if fault is not None and fault in _WORTH_RETRY:
+                rejected.append((calls, fault))
+                if calls <= self._s.extract_max_retries and not large_tried:  # mô hình lớn chỉ gọi một lần
+                    continue
+            return _ModelRun(error=error, attempts=calls, fault=fault, rejected=tuple(rejected))
+
+    def _should_escalate(self, fields: LlmFields, client: LlmClient, small: str) -> bool:
+        low = fields.confidence < self._s.escalate_below_confidence
+        return low and self._s.mode == OperatingMode.ONLINE and client.model_for(large=True) != small

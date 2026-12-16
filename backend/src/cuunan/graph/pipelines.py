@@ -76,7 +76,7 @@ def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
         return center.step_fuse(state["msg_id"])
 
     def triage(state: IntakeState) -> dict[str, Any]:
-        return center.step_triage(_need(state.get("incident_id")))
+        return center.step_triage(_need(state.get("incident_id")), state["msg_id"])
 
     def notify(state: IntakeState) -> dict[str, Any]:
         return center.step_notify(_need(state.get("incident_id")), state.get("is_new", False))

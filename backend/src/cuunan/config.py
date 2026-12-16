@@ -106,6 +106,8 @@ class Settings(BaseSettings):
     openai_response_format: Literal["json_schema", "json_object"] = "json_schema"
     escalate_below_confidence: float = Field(default=0.6, ge=0, le=1)
     llm_timeout_s: float = 60.0
+    # F03 data-model mục 6, F07 T041: số lần thử lại khi đầu ra của mô hình sai cấu trúc hoặc sai nghĩa
+    extract_max_retries: int = Field(default=2, ge=0, le=2)
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])

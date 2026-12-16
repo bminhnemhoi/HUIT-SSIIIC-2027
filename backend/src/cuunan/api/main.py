@@ -27,6 +27,7 @@ from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
+from cuunan.api.routes_needs_review import router as needs_review_router
 from cuunan.api.schemas import (
     CallbackIn,
     CitizenReplyIn,
@@ -122,6 +123,7 @@ app = FastAPI(
 )
 app.include_router(blind_router)
 app.include_router(fields_router)
+app.include_router(needs_review_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):

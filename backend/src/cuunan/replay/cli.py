@@ -69,7 +69,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--scenario", default=s.scenario)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--provider", choices=[p.value for p in LlmProvider], default=s.llm_provider.value)
-    ap.add_argument("--warm-cache", action="store_true", help="gọi LLM thật và lưu bộ đệm cho demo offline")
+    ap.add_argument(
+        "--warm-cache",
+        action="store_true",
+        help="làm nóng bộ đệm cho demo offline: bắt buộc có --provider, mã thoát 1 nếu còn tin chưa có kết quả",
+    )
     ap.add_argument("--queue", action="store_true", help="in hàng đợi sau khi chạy")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
     ap.add_argument(
@@ -79,6 +83,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.scenario not in list_scenarios(s.data_dir):
         print(f"Không thấy kịch bản '{args.scenario}'. Có: {list_scenarios(s.data_dir)}", file=sys.stderr)
+        return 2
+    if args.warm_cache and args.provider == LlmProvider.NONE.value:
+        print(
+            "--warm-cache cần mô hình để có gì mà lưu: thêm --provider, ví dụ --provider ollama.",
+            file=sys.stderr,
+        )
         return 2
     # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     scenario = load_scenario(s.data_dir, args.scenario)
@@ -124,6 +134,15 @@ def main(argv: list[str] | None = None) -> int:
                 f"{row['priority'] or '-':16} {row['state']:11} U={row['urgency'] or 0:5.1f} "
                 f"{(loc['commune'] or '?'):22} {row['reports']} tin  {row['ticket_code']}"
             )
+    if args.warm_cache:
+        missing = report.get("extraction_sources", {}).get("rules", 0)
+        if missing:
+            print(
+                f"Bộ đệm chưa đủ: {missing}/{report['messages']} tin không có kết quả của mô hình"
+                f" (demo offline sẽ dùng bộ quy tắc cho các tin này). Tệp: {settings.llm_cache_path}",
+                file=sys.stderr,
+            )
+            return 1
     return 1 if status.errors else 0
 
 
