@@ -9,8 +9,8 @@ Cách dùng (từ gốc repo):
   uv run --project backend python tools/transparency_pack.py build
 
 Mã thoát: 0 đạt; 1 gói cấm ở nhóm sản phẩm hay tùy chọn; 2 gói cần duyệt hay chưa xác định thiếu lý do đã duyệt;
-3 không đọc được tệp đầu vào; 4 nhật ký đứt chuỗi; 5 bảng phụ thuộc lệch tệp khóa; 6 thẻ mô hình (Vai C, F28 T024,
-chưa có); 7 DPIA; 8 datasheet. Lệnh ``check`` và ``build`` in mọi lỗi rồi thoát bằng mã nhỏ nhất khác 0.
+3 không đọc được tệp đầu vào; 4 nhật ký đứt chuỗi; 5 bảng phụ thuộc lệch tệp khóa; 6 thẻ mô hình (F28 T024);
+7 DPIA; 8 datasheet. Lệnh ``check`` và ``build`` in mọi lỗi rồi thoát bằng mã nhỏ nhất khác 0.
 
 Quy tắc: không gọi mạng, không gọi tiến trình con; giấy phép Python đọc từ siêu dữ liệu gói đã cài (hoặc tệp
 ``--python-licenses`` cho kiểm thử), giấy phép Node đọc từ đầu ra ``pnpm licenses list --json`` đã lưu; không đoán mã
@@ -925,6 +925,203 @@ def datasheet_problems(root: Path) -> list[str]:
     return problems
 
 
+# ---------------------------------------------------------------------------------------------- thẻ mô hình (F28 T024)
+MODEL_CARD_SECTIONS: dict[str, str] = {
+    "Thành phần": r"thành phần",
+    "Mục đích dùng": r"mục đích",
+    "Cách dùng ngoài phạm vi": r"ngoài phạm vi",
+    "Mô hình thật đã dùng": r"mô hình thật|mô hình đã dùng",
+    "Bảng chỉ số": r"bảng chỉ số|chỉ số",
+    "Giới hạn": r"giới hạn",
+    "Ca hỏng đã biết": r"ca hỏng đã biết|lỗi đã biết",
+    "Phiên bản": r"phiên bản",
+}
+MODEL_CARD_COMPONENTS: tuple[tuple[str, str], ...] = (
+    ("bộ trích xuất quy tắc", r"quy tắc"),
+    ("mô hình ngôn ngữ cục bộ", r"cục bộ|ollama"),
+    ("mô hình đám mây", r"đám mây"),
+    ("công thức xếp mức", r"xếp mức|đa tiêu chí|triage"),
+    ("bộ giải điều động", r"điều động|vroom|bộ giải"),
+    ("bộ luật chính sách", r"chính sách|policy"),
+)
+_FROZEN_ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([0-9a-fA-F]{64})\s*\|")
+_METRIC_SOURCE_RE = re.compile(r"^`?([^`#]+?\.json)#([^`#\s]+)`?$")
+_FEATURE_ID_RE = re.compile(r"\bF\d{2}\b")
+
+
+def _load_frozen_hashes(root: Path) -> dict[str, str]:
+    frozen = root / "eval" / "FROZEN.md"
+    if not frozen.exists():
+        return {}
+    out: dict[str, str] = {}
+    for line in frozen.read_text(encoding="utf-8").splitlines():
+        m = _FROZEN_ROW_RE.match(line.strip())
+        if m:
+            out[m.group(1).strip()] = m.group(2).lower()
+    return out
+
+
+def _parse_float(raw: str) -> float | None:
+    s = raw.strip().replace("%", "").replace(",", ".")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _lookup_metric_value(report: dict[str, Any], name: str) -> Any:
+    metrics = report.get("metrics")
+    if isinstance(metrics, dict) and name in metrics:
+        entry = metrics[name]
+        if isinstance(entry, dict) and "value" in entry:
+            return entry["value"]
+        return entry
+    return report.get(name)
+
+
+def model_card_section_problems(text: str) -> list[str]:
+    """Kiểm đủ các mục bắt buộc, đủ 6 thành phần và ≥ 3 ca hỏng đã biết kèm mã tính năng (F28 T022, T025)."""
+    problems: list[str] = []
+    headings = [m.group(2) for m in re.finditer(r"(?m)^(#+)\s+(.*)$", text)]
+    joined_heads = "\n".join(headings)
+    for label, pattern in MODEL_CARD_SECTIONS.items():
+        if not re.search(pattern, joined_heads, re.IGNORECASE):
+            problems.append(f"THẺ MÔ HÌNH: thiếu mục bắt buộc '{label}'")
+    low = text.lower()
+    for comp_name, pattern in MODEL_CARD_COMPONENTS:
+        if not re.search(pattern, low):
+            problems.append(f"THẺ MÔ HÌNH: thiếu thành phần '{comp_name}'")
+    if "chưa dùng" not in low:
+        problems.append("THẺ MÔ HÌNH: thiếu ghi chú 'chưa dùng' cho mô hình chưa kéo/chưa dùng")
+    if "chỉ ở online" not in low:
+        problems.append("THẺ MÔ HÌNH: mô hình đám mây phải ghi rõ 'chỉ ở ONLINE'")
+    # Đếm số ca hỏng đã biết có mã tính năng (F01..F43) trong mục Ca hỏng đã biết
+    fail_sec = re.search(r"(?is)^##+\s+.*ca hỏng đã biết.*?(?=^##+\s+|\Z)", text, re.MULTILINE)
+    if fail_sec:
+        fail_lines = [
+            ln
+            for ln in fail_sec.group(0).splitlines()
+            if (ln.strip().startswith(("-", "*")) or ln.strip().startswith("|"))
+            and not ln.strip().startswith("|---")
+            and _FEATURE_ID_RE.search(ln)
+        ]
+        if len(fail_lines) < 3:
+            problems.append("THẺ MÔ HÌNH: mục Ca hỏng đã biết phải có ít nhất 3 ca kèm mã tính năng sửa")
+    return problems
+
+
+def model_card_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Kiểm bảng chỉ số của thẻ mô hình theo data-model.md mục 4 (mã thoát 6 khi lỗi)."""
+    problems: list[str] = []
+    lines = text.splitlines()
+    frozen_hashes = _load_frozen_hashes(root)
+
+    in_metrics = False
+    seen_header = False
+    for lineno, raw_line in enumerate(lines, start=1):
+        stripped = raw_line.strip()
+        if stripped.startswith("#"):
+            in_metrics = bool(re.search(r"bảng chỉ số|chỉ số", stripped, re.IGNORECASE))
+            seen_header = False
+            continue
+        if not in_metrics:
+            continue
+        if not stripped.startswith("|"):
+            if seen_header:
+                in_metrics = False
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if len(cells) < 5:
+            continue
+        if all(re.fullmatch(r":?-+:?", c) for c in cells):
+            seen_header = True
+            continue
+        if cells[0].lower() == "thành phần":
+            continue
+        if not seen_header:
+            continue
+
+        _, _, value_str, source_str, label_str = cells[:5]
+        clean_src = source_str.strip().strip("`")
+        if not clean_src or clean_src in {"—", "-"}:
+            if "[Mục tiêu]" not in label_str:
+                problems.append(f"THẺ MÔ HÌNH dòng {lineno}: số không có nguồn bắt buộc gắn nhãn [Mục tiêu]")
+            continue
+
+        m = _METRIC_SOURCE_RE.match(source_str)
+        if not m:
+            problems.append(
+                f"THẺ MÔ HÌNH dòng {lineno}: nguồn '{clean_src}' không đúng dạng report.json#<chỉ số>"
+            )
+            continue
+        rel_report, metric_name = m.group(1), m.group(2)
+        report_path = root / rel_report
+        if not report_path.exists():
+            problems.append(f"THẺ MÔ HÌNH dòng {lineno}: không tìm thấy tệp nguồn '{rel_report}'")
+            continue
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            problems.append(f"THẺ MÔ HÌNH dòng {lineno}: không đọc được '{rel_report}' ({exc})")
+            continue
+
+        mode = str(report.get("mode", "")).strip()
+        summary = report.get("summary")
+        if not isinstance(summary, dict):
+            sib = report_path.with_name("summary.json")
+            summary = json.loads(sib.read_text(encoding="utf-8")) if sib.exists() else {}
+        role = str(summary.get("dataset_role", "")).strip()
+
+        if role == "phat-trien":
+            problems.append(f"THẺ MÔ HÌNH dòng {lineno}: cấm dùng số đo trên tập phát triển ('phat-trien')")
+            continue
+        if mode != "ket-qua":
+            problems.append(
+                f"THẺ MÔ HÌNH dòng {lineno}: nguồn ở chế độ '{mode or 'không rõ'}', phải là 'ket-qua'"
+            )
+            continue
+        if role not in {"giu-rieng", "hieu-chuan"}:
+            problems.append(
+                f"THẺ MÔ HÌNH dòng {lineno}: vai trò tập '{role}' không thuộc giu-rieng/hieu-chuan"
+            )
+            continue
+
+        files = summary.get("files") if isinstance(summary, dict) else None
+        if not isinstance(files, dict) or not files:
+            problems.append(f"THẺ MÔ HÌNH dòng {lineno}: nguồn thiếu danh sách băm summary.files")
+            continue
+        hash_bad = False
+        for rel_file, digest in files.items():
+            expected_digest = frozen_hashes.get(str(rel_file))
+            if expected_digest is None or str(digest).lower() != expected_digest:
+                problems.append(f"THẺ MÔ HÌNH dòng {lineno}: băm của '{rel_file}' không khớp eval/FROZEN.md")
+                hash_bad = True
+                break
+        if hash_bad:
+            continue
+
+        actual_val = _lookup_metric_value(report, metric_name)
+        if actual_val is None:
+            problems.append(
+                f"THẺ MÔ HÌNH dòng {lineno}: không thấy chỉ số '{metric_name}' trong '{rel_report}'"
+            )
+            continue
+        card_num = _parse_float(value_str)
+        actual_num = (
+            float(actual_val) if isinstance(actual_val, int | float) else _parse_float(str(actual_val))
+        )
+        if card_num is not None and actual_num is not None:
+            # Chấp nhận dạng tỷ lệ (0.96) hoặc phần trăm (96%) khớp giá trị nguồn
+            matches = abs(card_num - actual_num) <= 1e-4 or (
+                "%" in value_str and abs(card_num / 100.0 - actual_num) <= 1e-4
+            )
+            if not matches:
+                problems.append(f"THẺ MÔ HÌNH dòng {lineno}: giá trị '{value_str}' lệch nguồn ({actual_val})")
+        elif value_str.strip() != str(actual_val).strip():
+            problems.append(f"THẺ MÔ HÌNH dòng {lineno}: giá trị '{value_str}' lệch nguồn ({actual_val})")
+    return problems
+
+
 # ---------------------------------------------------------------------------------------------- lệnh check, build
 def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -> int:
     codes: list[int] = []
@@ -939,6 +1136,19 @@ def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -
         for code, message in problems:
             _say(message)
             codes.append(code)
+    if only in {"all", "model-card"}:
+        card = out / "the-mo-hinh.md"
+        eval_root = out.parent if (out.parent / "eval").exists() else root
+        if not card.exists():
+            found_mc = [f"THẺ MÔ HÌNH: chưa có {_rel(card)}"]
+        else:
+            mc_text = card.read_text(encoding="utf-8")
+            found_mc = model_card_problems(mc_text, root=eval_root)
+            if only == "all":
+                found_mc += model_card_section_problems(mc_text)
+        for message in found_mc:
+            _say(message)
+            codes.append(MODEL_CARD)
     if only in {"all", "dpia"}:
         dpia = out / "dpia.md"
         if not dpia.exists():
@@ -973,7 +1183,9 @@ def _parser() -> argparse.ArgumentParser:
         if name in {"versions", "build"}:
             p.add_argument("--ledger", type=Path, help="nhật ký JSONL (bản lưu trữ hoặc bản xuất)")
         if name == "check":
-            p.add_argument("--only", choices=("all", "deps", "dpia", "datasheet"), default="all")
+            p.add_argument(
+                "--only", choices=("all", "deps", "model-card", "dpia", "datasheet"), default="all"
+            )
     return parser
 
 
