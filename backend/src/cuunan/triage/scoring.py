@@ -75,10 +75,12 @@ HELP_CRY_RULE = "R_KEU_CUU"  # kêu cứu mà chưa nhận ra nguy hiểm cụ t
 HIGH_URGENCY_RULE = "R_U_VUOT_NGUONG"
 # Luật tính mạng chỉ đứng được nhờ giá trị mô hình đọc ra mà tin không có căn cứ (F07 AC-F07-21).
 MODEL_ONLY_RULE = "R_CHI_DO_MO_HINH"
+SAFE_BUT_NEEDS_RULE = "R_AN_TOAN_CON_THIEU"
 WAIT_SATURATE_MIN = 360.0
 # mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
 # mcda-v4: giá trị chỉ do mô hình, không có căn cứ trong tin, không dựng được P1 và không vào điểm U (F07 T044).
-TRIAGE_MODEL_VERSION = "mcda-v4"
+# mcda-v5: người khó tự sơ tán đã an toàn mà còn thiếu thuốc men, đồ dùng thì P2, trước đây luôn P3.
+TRIAGE_MODEL_VERSION = "mcda-v5"
 
 H, V = Hazard, Vulnerable
 
@@ -350,7 +352,12 @@ def triage(
             " cần gọi lại hỏi rõ"
         )
     elif safe_only:
-        category = Priority.P3
+        # người già, trẻ sơ sinh, người bệnh đã tới chỗ an toàn mà còn thiếu thuốc, sữa: vẫn phải có người ghé, không để
+        # chìm cuối hàng P3
+        still_needs = H.THIEU_NHU_YEU_PHAM in i.hazards and bool(_CANNOT_SELF_EVACUATE & set(i.vulnerable))
+        category = Priority.P2 if still_needs else Priority.P3
+        if still_needs:
+            extra.append(SAFE_BUT_NEEDS_RULE)
     elif (
         contradiction
         or min_conf < abstain_below_confidence
@@ -394,6 +401,10 @@ def triage(
         )
     if abstained:
         lines.append(f"Hệ thống không tự quyết: {why_abstain}. Cần người trực xem.")
+    elif SAFE_BUT_NEEDS_RULE in extra:
+        lines.append(
+            "Đã tới chỗ an toàn nhưng người yếu còn thiếu thuốc men hoặc đồ dùng: xếp P2 để có người ghé."
+        )
     elif safe_only:
         lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
     elif contradiction and hits:

@@ -103,6 +103,18 @@ Mọi biến thể cắt bỏ chạy bằng `Settings.model_copy(update=...)` ho
 
 ## 7. Nhật ký thay đổi
 
+### 7.1 Các lần đo thăm dò đã chạy trên tập giữ riêng
+
+S2 và S4 chưa đóng băng và nhãn chưa được hai người rà, nên mọi số dưới đây là `kham-pha`, không phải kết quả. Ghi lại để
+biết tập này đã bị nhìn bao nhiêu lần. Người chỉnh quy tắc chỉ nhận số gộp, không đọc tin và không đọc mã tin sai.
+
+| Ngày | Phiên bản luật | Cấu hình | S2: P1 recall / precision | S4: P1 recall / precision | Việc làm sau khi đo |
+|---|---|---|---|---|---|
+| 17/12/2026 | `rules-2026.12.11` | chỉ quy tắc | 0,71 (22/31) / không ghi | 0,33 (10/30) / không ghi | Chỉnh quy tắc bằng S1 và S3 |
+| 17/12/2026 | bản nháp của `rules-2026.12.17` | chỉ quy tắc | 0,77 (24/31) / 0,52 | 0,47 (14/30) / 0,56 | Thêm từ vựng cấp cứu phổ thông (danh mục lý do gọi 115), không rút từ S2, S4 |
+
+### 7.2 Thay đổi chỉ số, ngưỡng, cách lọc mẫu
+
 Mọi thay đổi về định nghĩa chỉ số, ngưỡng hoặc cách lọc mẫu **sau lần chạy đầu trên tập giữ riêng** phải ghi một dòng tại bảng dưới. Bất kỳ chỉ số nào có cột `Sau lần chạy đầu = Có` sẽ tự động mang nhãn `kham-pha` khi kiểm bằng `eval/freeze.py`.
 
 | Ngày | Chỉ số ảnh hưởng | Lý do | Sau lần chạy đầu |
