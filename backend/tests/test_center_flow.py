@@ -170,6 +170,66 @@ def test_human_cannot_be_silently_overridden_downward(center, operator):
     assert overrides[0].payload["from"] == "P1"
 
 
+def test_priority_override_ledger_records_actor_levels_reason(center, operator):
+    """AC-F01-15 (F01 T050): người truc_xa hạ P1 xuống P2 kèm lý do; bản ghi PRIORITY_OVERRIDE ghi đủ ai, từ đâu, tới đâu,
+    vì sao và với vai trò gì, nên người rà soát không phải đoán."""
+    from cuunan.domain.enums import ActorKind
+
+    r = center.ingest(MSG_A, Channel.ZALO)
+    assert r.priority == Priority.P1.value
+    reason = "gọi lại: cả nhà đã lên nhà văn hóa thôn, không còn kẹt"
+    center.set_priority(r.incident_id, Priority.P2, reason, operator)
+    overrides = [e for e in center.ledger.for_incident(r.incident_id) if e.action == "PRIORITY_OVERRIDE"]
+    assert len(overrides) == 1
+    entry = overrides[0]
+    assert entry.actor_kind == ActorKind.HUMAN
+    assert entry.actor_id == operator.actor_id
+    assert entry.approver_id == operator.actor_id
+    assert entry.payload["from"] == "P1"
+    assert entry.payload["to"] == "P2"
+    assert entry.payload["reason"] == reason
+    assert entry.payload["role"] == "truc_xa"
+    assert "POL-001" in entry.payload["policy"]  # luật đã cho phép, và phiên bản bộ luật lúc đó (AC-F18-15)
+    assert entry.payload["policy_version"]
+    assert center.incident(r.incident_id).triage.category == Priority.P2
+    assert center.ledger.verify()
+
+
+# Tin P1 thứ hai ở xã khác, để có hai sự vụ riêng (không gộp với MSG_A).
+MSG_OTHER_P1 = (
+    "Cứu với, nước ngập tới mái, hai ông bà 80 tuổi kẹt trên gác ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa"
+)
+
+
+def test_p1_overdue_alert_fires_once(center, clock, commander):
+    """AC-F01-16 (F01 T025): P1 ở TRIAGED quá T phút có đúng một cảnh báo và một bản ghi ALERT:P1_QUA_HAN, lần kiểm sau
+    không cảnh báo lại; P1 đã ASSIGNED không cảnh báo. T đọc từ Settings (p1_escalation_minutes)."""
+    waiting = center.ingest(MSG_A, Channel.ZALO)
+    served = center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    assert waiting.incident_id != served.incident_id
+    assert served.priority == Priority.P1.value
+    plan = center.propose_dispatch(commander)
+    assert served.incident_id in [a["incident_id"] for a in plan["assignments"]]
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[served.incident_id]), commander)
+    assert center.incident(served.incident_id).state == S.ASSIGNED
+    assert center.incident(waiting.incident_id).state != S.ASSIGNED
+
+    t = center.settings.p1_escalation_minutes
+    clock.advance(minutes=t - 1)
+    assert center.tick() == []  # chưa quá T
+    clock.advance(minutes=2)
+    assert center.tick() == [waiting.incident_id]
+    clock.advance(minutes=30)
+    assert center.tick() == []  # lần kiểm sau: không cảnh báo lại
+
+    def alerts(incident_id: str) -> int:
+        return [e.action for e in center.ledger.for_incident(incident_id)].count("ALERT:P1_QUA_HAN")
+
+    assert alerts(waiting.incident_id) == 1
+    assert alerts(served.incident_id) == 0
+    assert center.ledger.verify()
+
+
 def test_callback_confirms_then_safe_resolves(center, operator):
     r = center.ingest(MSG_B, Channel.ZALO)
     center.record_callback(r.incident_id, CallbackResult.XAC_NHAN, "còn kẹt", operator)

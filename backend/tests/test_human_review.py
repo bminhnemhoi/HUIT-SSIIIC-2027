@@ -66,7 +66,7 @@ P1_MSG = (
 )
 RECEDING = "nước đang rút rồi nhưng vẫn còn kẹt trên mái"
 RAISED_NOTE = "Nâng lên P1 do tin mới"
-# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06); #46 đặt nó ở center.P1_HOLD_VI.
+# Câu bắt buộc của F01 khi hệ thống giữ sàn P1 (AC-F01-14, AC-F18-06); nằm ở domain.state_machine.P1_HOLD_VI (F01 T022).
 HOLD_PHRASE = "hệ thống đề xuất hạ mức, chờ người quyết"
 
 

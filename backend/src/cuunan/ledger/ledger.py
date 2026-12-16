@@ -19,11 +19,14 @@ from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
-from cuunan.ledger.store import SqliteLedgerStore, SyncMode, is_store_path
+from cuunan.ledger.store import LedgerConflictError, LedgerStore, SqliteLedgerStore, SyncMode, is_store_path
 
 # Phiên bản dạng chuẩn hóa (contracts/ledger-canonical-form.md); đổi băm của bản ghi đã có thì phải tăng, kèm ADR.
 CANONICAL_VERSION = "1"
 GENESIS = "0" * 64
+# Số lần ghi lại khi kho dùng chung từ chối vì tiến trình khác vừa ghi trước (F02 AC-F02-18); mỗi lần thua là một lần
+# tiến trình khác đã ghi được, nên không thể kẹt mãi khi số tiến trình hữu hạn.
+CONFLICT_RETRIES = 50
 
 # Loại lỗi toàn vẹn (specs/002-decision-ledger/data-model.md mục 6); ``column_mismatch`` chỉ có ở kho SQLite.
 BreakReason = Literal["seq_gap", "prev_mismatch", "hash_mismatch", "column_mismatch", "parse_error"]
@@ -89,21 +92,33 @@ class DecisionLedger:
     """Nhật ký trong bộ nhớ, tùy chọn lưu bền để giữ qua các lần chạy.
 
     ``path`` đuôi ``.sqlite3`` dùng kho chỉ ghi thêm có trigger (F02 T016); đuôi khác là tệp JSONL ghi thêm (GĐ0 cũ, và
-    là định dạng của tệp lưu trữ khi xoay chuỗi). ``legacy`` là tệp JSONL cũ, nhập một lần vào kho còn rỗng. Mở kho là
-    kiểm cả chuỗi trước khi nhận ghi mới (AC-F02-06): chuỗi đứt thì từ chối, báo số thứ tự đứt.
+    là định dạng của tệp lưu trữ khi xoay chuỗi). ``store`` là một kho đã mở sẵn, ví dụ kho thí điểm Postgres
+    (``cuunan.store.ledger_pg``, F02 T043). ``legacy`` là tệp JSONL cũ, nhập một lần vào kho còn rỗng. Mở kho là kiểm cả
+    chuỗi trước khi nhận ghi mới (AC-F02-06): chuỗi đứt thì từ chối, báo số thứ tự đứt.
+
+    Kho dùng chung (``store.shared``): tiến trình khác có thể ghi xen vào. Bản ghi bị kho từ chối vì lý do đó thì nhật ký
+    đọc lại các bản ghi mới rồi ghi lại ở số kế tiếp; khi kiểm chứng, bản ghi mới của tiến trình khác được nhận nếu phần
+    đầu chuỗi khớp đúng bản trong bộ nhớ.
     """
 
     def __init__(
-        self, path: Path | None = None, *, legacy: Path | None = None, sync: SyncMode = "NORMAL"
+        self,
+        path: Path | None = None,
+        *,
+        store: LedgerStore | None = None,
+        legacy: Path | None = None,
+        sync: SyncMode = "NORMAL",
     ) -> None:
         self._entries: list[DecisionLogEntry] = []
         self._keys: dict[str, int] = {}  # idempotency_key → seq của chuỗi hiện tại (D12)
         self._lock = threading.Lock()
         self._path: Path | None = None
-        self._store: SqliteLedgerStore | None = None
+        self._store: LedgerStore | None = None
         self._sync: SyncMode = sync
-        if path is not None and is_store_path(path):
-            self._store = SqliteLedgerStore(path, sync=sync)
+        if store is None and path is not None and is_store_path(path):
+            store = SqliteLedgerStore(path, sync=sync)
+        if store is not None:
+            self._store = store
             try:
                 self._import_legacy(legacy)
                 lines = self._store.lines()
@@ -222,20 +237,45 @@ class DecisionLedger:
         idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
         """Ghi một dòng; bên gọi đang giữ ``_lock``. Trình kiểm tra ngữ nghĩa của bản ghi chạy ở đây (F02 D4, D5)."""
-        entry = self._draft(
-            actor_kind,
-            actor_id,
-            action,
-            incident_id,
-            payload,
-            model_version,
-            at,
-            approver_id,
-            inputs_hash,
-            idempotency_key,
-        )
-        self._commit(entry)
-        return entry
+        for attempt in range(CONFLICT_RETRIES):
+            entry = self._draft(
+                actor_kind,
+                actor_id,
+                action,
+                incident_id,
+                payload,
+                model_version,
+                at,
+                approver_id,
+                inputs_hash,
+                idempotency_key,
+            )
+            try:
+                self._commit(entry)
+            except LedgerConflictError:
+                if self._store is None or not self._store.shared or attempt == CONFLICT_RETRIES - 1:
+                    raise
+                self._catch_up()  # tiến trình khác vừa ghi: đọc bản ghi mới rồi ghi lại ở số kế tiếp
+                if idempotency_key is not None and (seq := self._keys.get(idempotency_key)) is not None:
+                    return self._entries[seq]  # tiến trình khác đã ghi đúng quyết định này (D12)
+                continue
+            return entry
+        raise AssertionError("không tới được")  # vòng lặp luôn trả về hoặc ném lỗi
+
+    def _catch_up(self) -> None:
+        """Kho dùng chung: kiểm cả chuỗi trong kho, rồi thêm vào bộ nhớ các bản ghi tiến trình khác đã ghi sau lần đọc
+        trước; bên gọi giữ ``_lock``. Phần đầu chuỗi trong kho phải trùng từng băm với bản trong bộ nhớ."""
+        assert self._store is not None
+        stored = self._store_hashes()
+        for i, kept in enumerate(self._entries):
+            if i >= len(stored):
+                raise LedgerIntegrityError(len(stored), "seq_gap", "kho thiếu bản ghi đã ghi")
+            if stored[i] != kept.hash:
+                raise LedgerIntegrityError(i, "hash_mismatch", "kho khác bản đã ghi")
+        lines = self._store.lines()
+        for line in lines[len(self._entries) :]:
+            self._entries.append(DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY))
+        self._index_keys()
 
     def _draft(
         self,
@@ -306,6 +346,10 @@ class DecisionLedger:
         khác mở) thì ném lỗi và chuỗi đang dùng không đổi, không có dòng khép chuỗi cho một lần xoay chưa xảy ra.
         """
         with self._lock:
+            if self._store is not None and not isinstance(self._store, SqliteLedgerStore):
+                raise NotImplementedError(
+                    "xoay chuỗi chuyển tệp kho đi; kho thí điểm dùng chung không hỗ trợ"
+                )
             if archive.exists():
                 raise FileExistsError(archive)
             archive.parent.mkdir(parents=True, exist_ok=True)
@@ -351,7 +395,7 @@ class DecisionLedger:
         Thứ tự giữ đúng bảo đảm của bản JSONL: bước có thể lỗi (chuyển tệp kho) đi trước mọi dòng mới; dòng khép chuỗi
         chỉ vào kho đã niêm và tệp ``archive``; lỗi ở bất kỳ bước nào thì trả mọi thứ về như trước khi gọi.
         """
-        assert self._store is not None
+        assert isinstance(self._store, SqliteLedgerStore)
         live = self._store.path
         sealed = archive.with_suffix(".sqlite3")
         if sealed.exists():
@@ -448,6 +492,9 @@ class DecisionLedger:
 
     def _verify_locked(self) -> bool:
         memory = self._verify_memory()
+        if self._store is not None and self._store.shared:
+            self._catch_up()  # bản ghi của tiến trình khác không phải bản ghi lạ; phần đầu phải khớp bộ nhớ
+            return True
         if self._store is not None:
             stored = self._store_hashes()
         elif self._path is not None and self._path.exists():

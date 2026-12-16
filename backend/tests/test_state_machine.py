@@ -213,9 +213,8 @@ def test_only_commander_escalates():
     assert inc.state == S.ESCALATED
 
 
-# --- F01 T020 (AC-F01-14, AC-F18-06): sàn P1. Bản chốt D1 ở #46 không có hàm thuần keep_p1_floor: quyết định có giữ
-# hay không nằm ở CommandCenter._retriage (P1 cũ, mức tính lại khác P1 thì giữ, dù P1 do ai đặt), còn hàm thuần
-# _hold_p1 dựng quyết định được giữ. Các dòng "khi nào giữ" của bảng data-model 2.4 được khóa ở mức luồng:
+# --- F01 T020, T022 (AC-F01-14, AC-F18-06): sàn P1 là hàm thuần keep_p1_floor của lõi miền (data-model 2.4), kiểm ở
+# test_keep_p1_floor_unit cuối tệp. CommandCenter._retriage gọi nó; ở mức luồng sàn P1 còn được khóa ở
 # test_center_flow::test_system_retriage_cannot_downgrade_p1, test_human_review (F13 T008, T009) và test_p1_floor.
 def _triage(category: Priority, **kw) -> TriageDecision:
     base = {
@@ -233,39 +232,6 @@ def _triage(category: Priority, **kw) -> TriageDecision:
         "model_version": "m",
     }
     return TriageDecision(**{**base, **kw})
-
-
-def test_hold_p1_unit():
-    from cuunan.service.center import P1_HOLD_VI, _hold_p1
-
-    p1 = _p1()
-    # Hệ thống đề xuất hạ mức: giữ P1 và luật tính mạng cũ, nhận số đo mới, ghi câu đề xuất và mức tính lại.
-    for proposed, shown in (
-        (_triage(Priority.P2), "P2"),
-        (_triage(Priority.P3, rule_hits=["R_BAO_DA_AN_TOAN"]), "P3"),
-        (_triage(Priority.CHO_NGUOI_DUYET), "chờ người duyệt"),
-    ):
-        kept = _hold_p1(p1, proposed)
-        assert kept.category == Priority.P1
-        assert not kept.abstained
-        assert kept.decided_by == ActorKind.SYSTEM
-        assert kept.rule_hits == [*p1.rule_hits, *proposed.rule_hits]
-        assert kept.urgency == proposed.urgency
-        assert kept.credibility == proposed.credibility
-        assert kept.actionability == proposed.actionability
-        assert kept.criteria == proposed.criteria
-        assert kept.evidence_ids == proposed.evidence_ids
-        assert P1_HOLD_VI in kept.rationale_vi
-        assert f"tính lại ra {shown}" in kept.rationale_vi
-        assert kept.rationale_vi.endswith(proposed.rationale_vi)
-        TriageDecision.model_validate(kept.model_dump())
-    # P1 do người đặt: giữ cả người đã quyết và lý do của người.
-    by_human = p1.model_copy(update={"decided_by": ActorKind.HUMAN, "override_reason": "gọi lại: còn kẹt"})
-    kept = _hold_p1(by_human, _triage(Priority.P3))
-    assert kept.category == Priority.P1
-    assert kept.decided_by == ActorKind.HUMAN
-    assert "người trực đã quyết: gọi lại: còn kẹt" in kept.rationale_vi
-    assert p1.urgency == 90  # quyết định cũ không bị sửa tại chỗ
 
 
 # ------------------------------------------------------------------ F01 T004, T005: chỉ hàm chuyển đổi trạng thái
@@ -464,3 +430,66 @@ def test_escalated_has_human_exits():
     )
     assert closed.state == S.RESOLVED
     assert [e.action for e in ledger] == ["STATE:ESCALATED->TRIAGED", "STATE:ESCALATED->RESOLVED"]
+
+
+def test_keep_p1_floor_unit():
+    """F01 T020 (AC-F01-14, data-model mục 2.4): sàn P1 là hàm thuần của lõi miền, ra ``(quyết định, có giữ không)``."""
+    from cuunan.domain.state_machine import P1_HOLD_VI, keep_p1_floor
+
+    p1 = _p1()
+    # Bốn dòng đầu của bảng: không giữ, trả nguyên quyết định mới.
+    for old, new in (
+        (None, _triage(Priority.P2)),
+        (_triage(Priority.P2), _triage(Priority.P3)),
+        (p1, _triage(Priority.P1, rule_hits=["R_TINH_MANG_Y"])),
+        (
+            p1,
+            _triage(Priority.P2).model_copy(
+                update={"decided_by": ActorKind.HUMAN, "override_reason": "gọi lại"}
+            ),
+        ),
+    ):
+        decision, kept = keep_p1_floor(old, new)
+        assert kept is False
+        assert decision is new
+    # Dòng cuối: hệ thống đề xuất hạ mức. Giữ P1 và luật tính mạng cũ, nhận số đo mới, ghi câu đề xuất và mức tính lại.
+    for proposed, shown in (
+        (_triage(Priority.P2), "P2"),
+        (_triage(Priority.P3, rule_hits=["R_BAO_DA_AN_TOAN"]), "P3"),
+        (_triage(Priority.CHO_NGUOI_DUYET), "chờ người duyệt"),
+    ):
+        held, kept = keep_p1_floor(p1, proposed)
+        assert kept is True
+        assert held.category == Priority.P1
+        assert not held.abstained
+        assert held.decided_by == ActorKind.SYSTEM
+        assert held.rule_hits == [*p1.rule_hits, *proposed.rule_hits]
+        assert held.urgency == proposed.urgency
+        assert held.credibility == proposed.credibility
+        assert held.actionability == proposed.actionability
+        assert held.criteria == proposed.criteria
+        assert held.evidence_ids == proposed.evidence_ids
+        assert P1_HOLD_VI == "hệ thống đề xuất hạ mức, chờ người quyết"
+        assert P1_HOLD_VI in held.rationale_vi
+        assert f"tính lại ra {shown}" in held.rationale_vi
+        assert held.rationale_vi.endswith(proposed.rationale_vi)
+        TriageDecision.model_validate(held.model_dump())
+    # P1 do người đặt: giữ cả người đã quyết và lý do của người.
+    by_human = p1.model_copy(update={"decided_by": ActorKind.HUMAN, "override_reason": "gọi lại: còn kẹt"})
+    held, kept = keep_p1_floor(by_human, _triage(Priority.P3))
+    assert kept is True
+    assert held.category == Priority.P1
+    assert held.decided_by == ActorKind.HUMAN
+    assert "người trực đã quyết: gọi lại: còn kẹt" in held.rationale_vi
+    assert p1.urgency == 90  # quyết định cũ không bị sửa tại chỗ
+
+
+def test_keep_p1_floor_rejects_an_invalid_copy():
+    """Bản sao quyết định được kiểm lại bằng model_validate (T022): lý do cộng câu giữ P1 quá 800 ký tự thì bị cắt."""
+    from cuunan.domain.state_machine import keep_p1_floor
+
+    long_reason = "x" * 790  # cộng câu giữ P1 thì quá 800
+    held, kept = keep_p1_floor(_p1(), _triage(Priority.P3, rationale_vi=long_reason))
+    assert kept is True
+    assert len(held.rationale_vi) <= 800
+    TriageDecision.model_validate(held.model_dump())

@@ -57,6 +57,9 @@ Score01 = Annotated[float, Field(ge=0.0, le=1.0)]
 OUT_OF_AREA_VI = "Vị trí ngoài địa bàn — cần xác minh"
 # Nhãn của bằng chứng lấy từ lớp ngập minh họa (đa giác tổng hợp cho demo): hiện ra, nhưng không bao giờ là xác nhận.
 ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
+# Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
+# tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005). Sàn P1 vẫn giữ nó trên quyết định đã giữ.
+ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
 
 
 def new_id(prefix: str) -> str:

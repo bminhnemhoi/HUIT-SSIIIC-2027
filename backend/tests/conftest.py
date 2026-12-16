@@ -17,6 +17,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.ledger import DecisionLedger
 from cuunan.service import CommandCenter
 from tests.netguard import NetworkGuard
+from tests.pilot_db import pilot_db  # noqa: F401  (fixture CSDL thí điểm, F02 US4)
 
 TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 21, 0, tzinfo=TZ)
