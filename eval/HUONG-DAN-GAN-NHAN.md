@@ -1,0 +1,51 @@
+# Hướng dẫn gán nhãn kịch bản
+
+Bạn đọc từng tin trong phiếu và điền ba cột: `muc`, `trung_voi`, `tin_sai_hoac_cu`. Cả bộ khoảng 110 tin.
+
+**Làm một mình.** Đừng hỏi người rà thứ hai, đừng mở `labels.jsonl`, `datasheet.md` hay kết quả của hệ thống trước khi cả hai đã nộp phiếu. Nếu hai người trao đổi với nhau thì số đo độ đồng thuận không còn nghĩa.
+
+## Cách điền
+
+| Cột | Điền gì |
+|---|---|
+| `muc` | `P1`, `P2` hoặc `P3`. Không để trống |
+| `trung_voi` | Mã của một tin **đến trước** nói về cùng một hộ hoặc cùng một vụ. Không trùng thì để trống |
+| `tin_sai_hoac_cu` | `x` nếu tin là tin đồn, tin giả, hoặc việc đã xong mà vẫn được đăng lại. Không thì để trống |
+| `ghi_chu` | Lý do khi bạn phân vân. Không bắt buộc, nhưng giúp người quyết sau này |
+
+Đọc theo thứ tự từ trên xuống, vì tin sau có thể nói tiếp tin trước.
+
+## Chọn mức
+
+Hỏi: **nếu không ai tới trong một giờ nữa, có người chết không?**
+
+- **P1, nguy hiểm tính mạng ngay.**
+  - Người ở trên mái, bị nước cuốn, nhà sập hoặc sạt lở vùi người.
+  - Nước đã tới chỗ trú cao nhất.
+  - Nhà không có chỗ cao mà có người nằm liệt, trẻ dưới 12 tháng hoặc người từ 80 tuổi.
+  - Cấp cứu y tế: chuyển dạ, khó thở, chảy máu nhiều, bất tỉnh.
+- **P2, cần giúp trong vài giờ.**
+  - Bị kẹt nhưng còn gác, tầng hai hoặc chỗ trú tạm, nước đứng hoặc lên chậm.
+  - Người già, trẻ nhỏ, người bệnh chưa nguy cấp; bệnh cần thuốc.
+  - Mất liên lạc với người trong vùng ngập.
+  - Tin báo người gặp nạn nhưng thiếu thông tin, phải hỏi lại.
+- **P3, không khẩn cấp.**
+  - Xin nhu yếu phẩm khi đã an toàn, hỏi đáp, báo tình hình.
+  - Báo đã an toàn và không cần gì thêm.
+  - Tin sai hoặc tin cũ.
+
+Chấm theo **những gì có tại lúc tin đến**, gồm chính tin đó và các tin trước của cùng hộ. Đừng hạ mức vì tin sau cho biết mọi chuyện ổn.
+
+Đã tới chỗ an toàn nhưng vẫn cần thuốc hoặc y tế thì là P2, không phải P3.
+
+Nếu thật sự không chọn được giữa hai mức, chọn mức cao hơn và ghi lý do vào `ghi_chu`.
+
+## Trùng hay không
+
+- **Trùng:** cùng một hộ hoặc cùng một vụ, dù người khác báo, kênh khác hoặc số người lệch nhau. Cập nhật tình hình của hộ đã báo cũng là trùng.
+- **Không trùng:** hai hộ khác nhau, dù cùng thôn, cùng đường và cùng kiểu kêu cứu.
+- Không đủ căn cứ để nói là một hộ thì coi là không trùng và ghi vào `ghi_chu`.
+
+## Sau khi nộp
+
+Người tổ chức chạy `eval/label_sheet.py so`. Lệnh tính Cohen's kappa cho `muc` và cho câu hỏi trùng hay không, rồi xuất các chỗ lệch để người thứ ba quyết. Nếu kappa dưới 0,6 `[Mục tiêu]`, đội sửa hướng dẫn này và gán lại trước khi đóng băng tập.

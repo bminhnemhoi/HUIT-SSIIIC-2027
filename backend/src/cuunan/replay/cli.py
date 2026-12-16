@@ -3,20 +3,62 @@
 Ví dụ:
     uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11
     uv run cuunan-replay --provider ollama --warm-cache     # gọi Ollama, ghi bộ đệm cho demo offline
+    uv run cuunan-replay --rows luot-s1.json                # ghi thêm từng tin (mã, mức) cho eval/metrics.py
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
+import shutil
+import subprocess
 import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
+from cuunan import RULESET_VERSION
 from cuunan.config import LlmProvider, get_settings
-from cuunan.replay.evaluate import evaluate
+from cuunan.policy.engine import POLICY_VERSION
+from cuunan.replay.evaluate import evaluate, message_rows
 from cuunan.replay.runner import ReplayRunner
-from cuunan.replay.scenario import list_scenarios, load_scenario
+from cuunan.replay.scenario import list_scenarios, load_scenario, settings_for
 from cuunan.service.center import CommandCenter
+
+SCENARIO_FILES = ("scenario.json", "messages.jsonl", "labels.jsonl")
+
+
+def _commit(root: Path) -> str | None:
+    """Mã commit đang chạy, thêm ``-dirty`` khi có tệp theo dõi đã sửa; ``None`` khi không có git (bản đóng gói)."""
+    git = shutil.which("git")
+    if git is None:
+        return None
+    try:
+        r = subprocess.run(  # noqa: S603  (tham số cố định, không có đầu vào của người dùng)
+            [git, "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
+def _digests(data_dir: Path, scenario_id: str) -> dict[str, str]:
+    """SHA-256 của các tệp kịch bản theo xuống dòng LF, để cùng một commit cho cùng băm trên Windows và Linux."""
+    folder = data_dir / "scenarios" / scenario_id
+    return {
+        f"data/scenarios/{scenario_id}/{name}": hashlib.sha256(
+            (folder / name).read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
+        for name in SCENARIO_FILES
+        if (folder / name).exists()
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,23 +72,45 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--warm-cache", action="store_true", help="gọi LLM thật và lưu bộ đệm cho demo offline")
     ap.add_argument("--queue", action="store_true", help="in hàng đợi sau khi chạy")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
+    ap.add_argument(
+        "--rows", type=Path, default=None, help="ghi kết quả kèm từng tin (mã, mức) cho eval/metrics.py"
+    )
     args = ap.parse_args(argv)
 
     if args.scenario not in list_scenarios(s.data_dir):
         print(f"Không thấy kịch bản '{args.scenario}'. Có: {list_scenarios(s.data_dir)}", file=sys.stderr)
         return 2
     # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
-    settings = s.model_copy(
+    scenario = load_scenario(s.data_dir, args.scenario)
+    settings = settings_for(s, scenario).model_copy(
         update={"llm_provider": LlmProvider(args.provider), "cloud_llm_synthetic_only": True}
     )
     center = CommandCenter(settings)
-    scenario = load_scenario(s.data_dir, args.scenario)
     runner = ReplayRunner(center)
+    started, t0 = datetime.now(UTC), time.perf_counter()
     status = runner.run_sync(scenario, args.limit)
+    duration_s = time.perf_counter() - t0
     report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
     report["llm_provider"] = center.llm_provider
     report["llm_cache_entries"] = len(center.cache)
+    if args.rows is not None:
+        run: dict[str, Any] = {
+            "started_at": started.isoformat(timespec="seconds"),
+            "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "duration_s": round(duration_s, 3),
+            "git_commit": _commit(s.data_dir),
+            "ruleset_version": RULESET_VERSION,
+            "policy_version": POLICY_VERSION,
+            "model_versions": sorted({e.model_version for e in center.ledger if e.model_version}),
+            "requested_provider": args.provider,
+            "mode": settings.mode.value,
+            "limit": args.limit,
+            "files": _digests(s.data_dir, args.scenario),
+        }
+        payload = {**report, "run": run, "rows": message_rows(center, scenario, runner.arrivals)}
+        args.rows.parent.mkdir(parents=True, exist_ok=True)
+        args.rows.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

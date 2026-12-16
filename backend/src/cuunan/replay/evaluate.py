@@ -233,6 +233,52 @@ def _judged(
     )
 
 
+def message_rows(
+    center: CommandCenter, scenario: Scenario, arrivals: Mapping[str, Arrival] | None = None
+) -> list[dict[str, Any]]:
+    """Một dòng cho mỗi tin có nhãn, theo thứ tự đến: mã và mức, KHÔNG có văn bản tin hay ghi chú của người gán nhãn.
+
+    Đầu vào của script chỉ số F24 (``eval/metrics.py``), nơi cần từng tin để lấy mẫu lại theo sự vụ. ``level`` là mức
+    lúc tin đến (thiếu ảnh chụp thì là mức cuối); ``system_cluster`` là mã tin đầu tiên của sự vụ do hệ thống gộp
+    (mã sự vụ sinh ngẫu nhiên mỗi lượt nên không dùng); ``queue_rank`` là chỗ của sự vụ trong hàng đợi sau tin cuối.
+    """
+    src_to_msg = {m.source_ref: m.msg_id for m in center.store.messages.values() if m.source_ref}
+    ranks = {r["incident_id"]: i for i, r in enumerate(center.queue())}
+    snaps = arrivals or {}
+    first_of: dict[str, str] = {}
+    out: list[dict[str, Any]] = []
+    for order, m in enumerate(scenario.messages):
+        gold, mid = scenario.labels.get(m.msg_id), src_to_msg.get(m.msg_id)
+        if gold is None or mid is None:
+            continue
+        iid = center.store.msg_to_incident.get(mid)
+        inc = center.store.incidents.get(iid) if iid else None
+        j = _judged(
+            m.msg_id,
+            gold,
+            inc,
+            center._requests.get(mid),
+            snaps.get(m.msg_id),
+            at_arrival=arrivals is not None,
+        )
+        out.append(
+            {
+                "msg_id": m.msg_id,
+                "order": order,
+                "gold_incident": gold.get("incident_id") or m.msg_id,
+                "gold_urgency": gold.get("urgency"),
+                "gold_false_or_stale": bool(gold.get("is_false_or_stale")),
+                "level": j.level,
+                "abstained": j.abstained,
+                "suspect": j.suspect,
+                "system_cluster": first_of.setdefault(iid, m.msg_id) if iid else None,
+                "final_level": inc.triage.category.value if inc and inc.triage else None,
+                "queue_rank": ranks.get(iid) if iid else None,
+            }
+        )
+    return out
+
+
 def _priority_block(items: list[Judged]) -> dict[str, Any]:
     return {**priority_metrics(items), "true_downgraded_as_suspect": downgraded_as_suspect(items)}
 

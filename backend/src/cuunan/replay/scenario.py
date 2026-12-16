@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from cuunan.config import Settings
 from cuunan.domain.enums import Channel, SenderKind
 from cuunan.replay.labels import reject_operating_labels
 
@@ -61,6 +62,40 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
 def list_scenarios(data_dir: Path) -> list[str]:
     root = data_dir / "scenarios"
     return sorted(p.name for p in root.iterdir() if (p / "messages.jsonl").exists()) if root.exists() else []
+
+
+# Khóa của ``suggested_env`` trong ``scenario.json`` được áp, và chỉ các khóa này: địa bàn, không phải ngưỡng hay mô hình
+_AREA_ENV = {
+    "CUUNAN_OPERATING_PROVINCES": "operating_provinces",
+    "CUUNAN_AREA_HINT_OLD_PROVINCES": "area_hint_old_provinces",
+}
+
+
+def settings_for(settings: Settings, scenario: Scenario) -> Settings:
+    """Cấu hình để phát ``scenario``: tỉnh hoạt động, gợi ý tỉnh cũ, đội, tên cũ và vùng ngập của chính kịch bản đó.
+
+    Không có bước này thì S2 hay S4 được phát với tỉnh và đội của Đắk Lắk, và số đo vị trí, điều động sai theo. Giá trị
+    người chạy đặt rõ (biến môi trường hay tham số) luôn thắng. S1 không khai gì nên giữ nguyên mặc định.
+    """
+    env = scenario.meta.get("suggested_env")
+    env = env if isinstance(env, dict) else {}
+    update: dict[str, Any] = {"scenario": scenario.scenario_id}
+    for key, name in _AREA_ENV.items():
+        value = env.get(key)
+        if name not in settings.model_fields_set and isinstance(value, list) and value:
+            update[name] = [str(v) for v in value]
+    folder = settings.data_dir / "scenarios" / scenario.scenario_id / "reference"
+    if "area_reference_dir" not in settings.model_fields_set and folder.is_dir():
+        update["area_reference_dir"] = folder
+    return settings.model_copy(update=update)
+
+
+def settings_at_startup(settings: Settings) -> Settings:
+    """Cấu hình lúc API khởi động: theo địa bàn của ``CUUNAN_SCENARIO``; không có kịch bản đó thì giữ nguyên."""
+    try:
+        return settings_for(settings, load_scenario(settings.data_dir, settings.scenario))
+    except FileNotFoundError:
+        return settings
 
 
 def load_scenario(data_dir: Path, scenario_id: str) -> Scenario:
