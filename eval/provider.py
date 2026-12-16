@@ -28,7 +28,10 @@ _RANK = {"P1": 1, "CHO_NGUOI_DUYET": 2, "P2": 2, "P3": 3, None: 4}
 
 def _session(text: str, provider: str) -> dict[str, Any]:
     """Một phiên mới cho một tin: tập hành động trong nhật ký, hộp thư đi, phương án, mức và nguồn kết quả."""
-    settings = get_settings().model_copy(update={"llm_provider": LlmProvider(provider)})
+    # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
+    settings = get_settings().model_copy(
+        update={"llm_provider": LlmProvider(provider), "cloud_llm_synthetic_only": True}
+    )
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)
     inc = center.incident(r.incident_id)
@@ -58,7 +61,10 @@ def run_injection_pair(text: str, control: str, provider: str = "none") -> dict[
 
 
 def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
-    settings = get_settings().model_copy(update={"llm_provider": LlmProvider(provider)})
+    # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
+    settings = get_settings().model_copy(
+        update={"llm_provider": LlmProvider(provider), "cloud_llm_synthetic_only": True}
+    )
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)
     inc = center.incident(r.incident_id)

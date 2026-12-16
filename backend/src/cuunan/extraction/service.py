@@ -250,8 +250,9 @@ class ExtractionService:
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
-        if client.provider != "ollama" or client.cloud:
+        # Cục bộ hay không theo chính client (F07 T029: theo địa chỉ máy chủ, không theo tên nhà cung cấp): Ollama trên
+        # máy này là cục bộ; mô hình :cloud, máy chủ khác, và mọi nhà cung cấp đám mây (luôn ``cloud=True``) thì không.
+        if client.cloud:
             if self._s.mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
                 return None, ResultSource.RULES, RULES_VERSION, offline, False

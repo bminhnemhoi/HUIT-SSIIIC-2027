@@ -35,7 +35,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.scenario not in list_scenarios(s.data_dir):
         print(f"Không thấy kịch bản '{args.scenario}'. Có: {list_scenarios(s.data_dir)}", file=sys.stderr)
         return 2
-    settings = s.model_copy(update={"llm_provider": LlmProvider(args.provider)})
+    # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
+    settings = s.model_copy(
+        update={"llm_provider": LlmProvider(args.provider), "cloud_llm_synthetic_only": True}
+    )
     center = CommandCenter(settings)
     scenario = load_scenario(s.data_dir, args.scenario)
     status = ReplayRunner(center).run_sync(scenario, args.limit)

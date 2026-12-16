@@ -94,6 +94,7 @@ def test_unexpected_client_error_still_falls_back_to_rules(settings):
 def test_cloud_llm_not_called_offline(settings):
     llm = FakeLlm(FIELDS)
     llm.provider = "anthropic"
+    llm.cloud = True  # cục bộ hay không theo chính client (F07 T029), như AnthropicClient thật
     s = settings.model_copy(update={"mode": OperatingMode.OFFLINE, "llm_provider": LlmProvider.ANTHROPIC})
     out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(_msg())
     assert llm.calls == 0
@@ -103,6 +104,7 @@ def test_cloud_llm_not_called_offline(settings):
 def test_cloud_llm_used_online_after_policy(settings):
     llm = FakeLlm(FIELDS)
     llm.provider = "anthropic"
+    llm.cloud = True
     s = settings.model_copy(update={"mode": OperatingMode.ONLINE})
     out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(
         _msg("goi [SĐT] nha o Hoa Thinh Tay Hoa")
