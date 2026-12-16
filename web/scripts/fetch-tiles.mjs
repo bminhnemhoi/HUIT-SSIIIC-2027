@@ -44,7 +44,7 @@ const out = join(webDir, "public", "tiles", "vn-dak-lak.pmtiles");
 
 const extract = ["extract", source, out, `--bbox=${BBOX}`, `--maxzoom=${MAXZOOM}`];
 const ASSETS_TGZ = "https://github.com/protomaps/basemaps-assets/archive/refs/heads/main.tar.gz";
-// Chỉ lấy những gì kiểu "light" có nhãn tiếng Việt cần (src/components/map/basemap.ts): ba phông Noto Sans (OFL,
+// Chỉ lấy những gì kiểu nền (flavor "dark" của Kairos) có nhãn tiếng Việt cần (src/components/map/basemap.ts): ba phông Noto Sans (OFL,
 // kèm OFL.txt), sprite v4 (MIT, từ tangrams/icons) và README ghi giấy phép. Kiểm thử test/basemap.test.mjs đối
 // chiếu danh sách này với kiểu bản đồ.
 // Gói basemaps-assets chỉ dẫn link tới giấy phép MIT của sprite; MIT đòi kèm văn bản giấy phép theo mọi bản sao, nên

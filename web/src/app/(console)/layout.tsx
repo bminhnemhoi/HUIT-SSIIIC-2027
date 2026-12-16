@@ -1,13 +1,10 @@
-import { AppHeader } from "@/components/app-header";
 import { ConsoleProviders } from "@/components/providers";
+import { ConsoleShell } from "@/components/shell/console-shell";
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
     <ConsoleProviders>
-      <div className="flex h-dvh flex-col">
-        <AppHeader />
-        <main className="min-h-0 flex-1">{children}</main>
-      </div>
+      <ConsoleShell>{children}</ConsoleShell>
     </ConsoleProviders>
   );
 }

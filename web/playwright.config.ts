@@ -51,6 +51,9 @@ export default defineConfig({
       : []),
     {
       command: process.env.CI ? "pnpm start" : "pnpm dev",
+      // Móc kiểm thử bản đồ (F12 T002) chỉ bật cho máy chủ dev do Playwright tự dựng; bản build của CI không có móc, và
+      // máy đang chạy sẵn (reuseExistingServer) thì phải tự đặt NEXT_PUBLIC_E2E=1.
+      env: { NEXT_PUBLIC_E2E: "1" },
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

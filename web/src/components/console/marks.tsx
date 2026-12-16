@@ -4,13 +4,54 @@ import type { Priority, ResultSource } from "@/lib/api/types";
 import { PRIORITY_LONG_VI, PRIORITY_VI, SOURCE_VI } from "@/lib/vocab";
 
 const PRIORITY_STYLE: Record<Priority, string> = {
-  P1: "bg-p1-ink text-white border-p1-ink",
+  P1: "bg-p1-solid text-on-solid border-p1-solid",
   CHO_NGUOI_DUYET: "bg-review-soft text-review-ink border-review",
-  P2: "bg-p2-ink text-white border-p2-ink",
-  P3: "bg-p3-ink text-white border-p3-ink",
+  P2: "bg-p2-solid text-on-solid border-p2-solid",
+  P3: "bg-p3-soft text-p3-ink border-p3",
 };
 
-/** Nhãn mức ưu tiên. Màu chỉ dùng cho mức, không dùng trang trí. */
+/**
+ * Ký hiệu mức, khác nhau bằng HÌNH chứ không chỉ màu (F41): P1 tam giác, Chờ duyệt thoi, P2 tròn đặc,
+ * P3 tròn rỗng, chưa xếp gạch ngang. Ô vuông dành riêng cho đội.
+ */
+export function PriorityGlyph({ priority, size = 12, className }: { priority: Priority | null; size?: number; className?: string }) {
+  const s = size;
+  const common = { width: s, height: s, viewBox: "0 0 12 12", className: cn("shrink-0", className), "aria-hidden": true } as const;
+  switch (priority) {
+    case "P1":
+      return (
+        <svg {...common}>
+          <path d="M6 0.8L11.4 11H0.6Z" fill="var(--p1)" />
+        </svg>
+      );
+    case "CHO_NGUOI_DUYET":
+      return (
+        <svg {...common}>
+          <path d="M6 0.6L11.4 6L6 11.4L0.6 6Z" fill="var(--review)" />
+        </svg>
+      );
+    case "P2":
+      return (
+        <svg {...common}>
+          <circle cx="6" cy="6" r="5" fill="var(--p2)" />
+        </svg>
+      );
+    case "P3":
+      return (
+        <svg {...common}>
+          <circle cx="6" cy="6" r="4.2" fill="none" stroke="var(--p3)" strokeWidth="1.8" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...common}>
+          <path d="M1.5 6H10.5" stroke="var(--ink-faint)" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
+/** Nhãn mức ưu tiên dạng viên: ký hiệu hình + chữ. Màu chỉ dùng cho mức, không dùng trang trí. */
 export function PriorityBadge({
   priority,
   size = "sm",
@@ -23,33 +64,37 @@ export function PriorityBadge({
   const text = priority ? PRIORITY_VI[priority] : "Chưa xếp";
   return (
     <span
-      title={priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức"}
+      aria-label={priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức"}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-sm border font-semibold tracking-tight whitespace-nowrap",
-        size === "sm" ? "h-5 min-w-7 px-1.5 text-xs" : "h-7 min-w-10 px-2 text-sm",
+        "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
+        size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-[0.8125rem]",
         priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
         className,
       )}
     >
+      {priority === "P1" && (
+        <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
+          <path d="M6 0.8L11.4 11H0.6Z" fill="currentColor" />
+        </svg>
+      )}
       {text}
     </span>
   );
 }
 
 const SOURCE_STYLE: Record<ResultSource, string> = {
-  live: "bg-ink text-panel border-ink",
-  cached: "border-ink-soft text-ink",
-  rules: "border-dashed border-ink-soft text-ink",
+  live: "bg-ok-soft text-ok-ink border-ok-ink",
+  cached: "border-ink-faint text-ink-soft",
+  rules: "border-dashed border-primary text-primary",
 };
 
 /** Nhãn trung thực về nguồn kết quả (bất biến 7): live / cached / rules. */
 export function SourceLabel({ source }: { source: ResultSource }) {
   return (
     <span
-      title={SOURCE_VI[source]}
       aria-label={`Nguồn kết quả: ${SOURCE_VI[source]}`}
       className={cn(
-        "inline-flex h-5 items-center rounded-sm border px-1 font-mono text-xs leading-none",
+        "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-[0.6875rem] leading-none",
         SOURCE_STYLE[source],
       )}
     >
@@ -92,14 +137,14 @@ export function Chip({
 }) {
   return (
     <span
-      title={title}
       className={cn(
-        "inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-xs leading-none whitespace-nowrap",
+        "inline-flex h-5 items-center gap-1 rounded-full border px-2 text-xs leading-none whitespace-nowrap",
         CHIP_STYLE[tone],
         className,
       )}
     >
       {children}
+      {title && <span className="sr-only">. {title}</span>}
     </span>
   );
 }
@@ -132,7 +177,7 @@ export function Meter({ value, tone = "ink", label }: { value: number; tone?: "i
       <span
         className={cn(
           "absolute inset-y-0 left-0",
-          tone === "primary" ? "bg-primary" : tone === "p1" ? "bg-p1-ink" : "bg-ink",
+          tone === "primary" ? "bg-primary" : tone === "p1" ? "bg-p1-solid" : "bg-ink",
         )}
         style={{ width: `${pct}%` }}
       />

@@ -34,7 +34,8 @@ test("Tra mã thật, bấm 'Tôi vẫn còn nguy hiểm' thì đọc được c
   expect(ticket).toBeTruthy();
 
   await page.goto("/gui-yeu-cau");
-  await page.getByRole("textbox", { name: "Mã theo dõi" }).fill(ticket.toLowerCase());
+  await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
+  await page.getByRole("textbox", { name: "Mã phiếu" }).fill(ticket.toLowerCase());
   await page.getByRole("button", { name: "Tra cứu" }).click();
   const safe = page.getByRole("button", { name: "Tôi đã an toàn" });
   const danger = page.getByRole("button", { name: "Tôi vẫn còn nguy hiểm" });

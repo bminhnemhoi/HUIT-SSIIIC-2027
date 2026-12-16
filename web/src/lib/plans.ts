@@ -1,5 +1,22 @@
-import type { DispatchPlan, IncidentView, Priority } from "@/lib/api/types";
-import { ALERT_TITLE_VI } from "@/lib/vocab";
+import type { Assignment, DispatchPlan, IncidentView, Priority } from "@/lib/api/types";
+import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
+
+/**
+ * Lý do một sự vụ chưa có đội (F14 T014), đọc từ `unassigned_reasons` của phương án (F14 T013). Lý do là của lúc lập
+ * phương án, nên web không suy từ trạng thái hiện tại của sự vụ (ví dụ `in_area`): thiếu trường thì không hiện lý do.
+ * Mã lạ thì hiện nguyên mã thay vì bỏ trống.
+ */
+export function unassignedReasonVi(plan: Pick<DispatchPlan, "unassigned_reasons">, incidentId: string): string | null {
+  const code = plan.unassigned_reasons?.[incidentId];
+  if (typeof code === "string" && code) return UNASSIGNED_REASON_VI[code] ?? code;
+  return null;
+}
+
+/** Cảnh báo vượt sức chứa của một lệnh (F14 T014); rỗng, toàn khoảng trắng hay sai kiểu thì không có. */
+export function capacityWarningVi(a: Pick<Assignment, "capacity_warning">): string | null {
+  const w = a.capacity_warning;
+  return typeof w === "string" && w.trim() ? w.trim() : null;
+}
 
 /**
  * Phương án điều động trên màn Điều động (hợp đồng C7).
