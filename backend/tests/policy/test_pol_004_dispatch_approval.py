@@ -9,6 +9,7 @@ def _a(kind=ActorKind.HUMAN, role=Role.CHI_HUY, status="DA_DUYET", approver="chi
         actor_kind=kind,
         actor_id="u",
         actor_role=role,
+        incident_id="inc-1",
         payload={"plan_status": status, "approver_id": approver},
     )
 

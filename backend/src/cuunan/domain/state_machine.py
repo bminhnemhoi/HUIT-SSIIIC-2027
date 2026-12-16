@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
-from cuunan.domain.models import Incident
+from cuunan.domain.models import Incident, state_unlocked
 from cuunan.ledger import DecisionLedger
 
 S = IncidentState
@@ -30,14 +30,72 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
     S.EN_ROUTE: frozenset({S.RESOLVED, S.BLOCKED}),
     S.BLOCKED: frozenset({S.TRIAGED}),
     # Đề nghị cấp trên hỗ trợ không phải ngõ cụt: có đội xã rảnh thì vẫn đề xuất, người dân đã an
-    # toàn thì người đóng sự vụ.
-    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED}),
+    # toàn thì người đóng sự vụ, người chỉ huy rút đề nghị thì sự vụ về hàng chờ xã (F01 T036, D3).
+    S.ESCALATED: frozenset({S.ASSIGNED, S.PROPOSED, S.RESOLVED, S.TRIAGED}),
     S.STALE: frozenset({S.TRIAGED, S.RESOLVED}),
     S.REJECTED: frozenset({S.TRIAGED}),
     S.RESOLVED: frozenset(),
 }
 
 TERMINAL = frozenset({S.RESOLVED})
+
+# Bảng tác nhân được phép cho từng chuyển (F01 T039, FR-014, data-model.md mục 2.1 cột "GĐ1"). "he_thong": tác nhân hệ
+# thống; "nguoi": người với bất kỳ vai trò nào của bàn trực, đội hay quản trị; một ``Role``: người có đúng vai đó. Tác
+# nhân mô hình không có ở dòng nào: mô hình chỉ đề xuất, không bao giờ tự chuyển trạng thái.
+SYSTEM_ACTOR, ANY_HUMAN = "he_thong", "nguoi"
+_DESK = frozenset({Role.TRUC_XA, Role.CHI_HUY})
+_FIELD = frozenset({Role.DOI_TRUONG, Role.CHI_HUY})
+_CMD = frozenset({Role.CHI_HUY})
+_SYS, _HUM, _BOTH = frozenset({SYSTEM_ACTOR}), frozenset({ANY_HUMAN}), frozenset({SYSTEM_ACTOR, ANY_HUMAN})
+
+ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[str | Role]] = {
+    (S.RECEIVED, S.NORMALISED): _SYS,
+    (S.NORMALISED, S.NEED_INFO): _SYS,
+    (S.NEED_INFO, S.NORMALISED): _BOTH,
+    (S.NORMALISED, S.CLUSTERED): _BOTH,
+    (S.CLUSTERED, S.UNCONFIRMED): _BOTH,
+    (S.UNCONFIRMED, S.CONFIRMED): _HUM,
+    (S.UNCONFIRMED, S.TRIAGED): _BOTH,
+    (S.CONFIRMED, S.TRIAGED): _SYS,
+    (S.TRIAGED, S.REVIEW): _BOTH,
+    (S.REVIEW, S.TRIAGED): _HUM,
+    (S.REVIEW, S.REJECTED): _DESK,
+    (S.TRIAGED, S.PROPOSED): _SYS,
+    (S.PROPOSED, S.ASSIGNED): _CMD,
+    (S.PROPOSED, S.TRIAGED): _CMD,
+    (S.ASSIGNED, S.EN_ROUTE): _FIELD,
+    (S.EN_ROUTE, S.RESOLVED): _FIELD,
+    (S.EN_ROUTE, S.BLOCKED): _FIELD,
+    (S.BLOCKED, S.TRIAGED): _BOTH,
+    (S.TRIAGED, S.ESCALATED): _CMD,
+    (S.ESCALATED, S.ASSIGNED): _CMD,
+    (S.TRIAGED, S.STALE): _BOTH,
+    (S.STALE, S.TRIAGED): _BOTH,
+    (S.STALE, S.RESOLVED): _HUM,
+    (S.REJECTED, S.TRIAGED): _SYS,
+    (S.ESCALATED, S.PROPOSED): _SYS,
+    (S.ESCALATED, S.RESOLVED): _HUM,
+    (S.ESCALATED, S.TRIAGED): _CMD,  # dòng 27 (T036): người chỉ huy trả sự vụ về hàng chờ xã
+}
+_HUMAN_ROLES = frozenset(Role)
+
+
+def actor_may(src: IncidentState, dst: IncidentState, actor: Actor) -> bool:
+    """Tác nhân có nằm trong bảng ``ALLOWED_ACTORS`` của chuyển ``src → dst`` không."""
+    allowed = ALLOWED_ACTORS[(src, dst)]
+    if actor.kind == ActorKind.SYSTEM:
+        return SYSTEM_ACTOR in allowed
+    if actor.kind != ActorKind.HUMAN or actor.role not in _HUMAN_ROLES:
+        return False
+    return ANY_HUMAN in allowed or actor.role in allowed
+
+
+def _allowed_vi(src: IncidentState, dst: IncidentState) -> str:
+    parts = sorted(
+        f"người {a.value}" if isinstance(a, Role) else "hệ thống" if a == SYSTEM_ACTOR else "người"
+        for a in ALLOWED_ACTORS[(src, dst)]
+    )
+    return ", ".join(parts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +135,13 @@ def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> Non
         raise TransitionError("I4: chỉ người chỉ huy mới đề nghị cấp trên hỗ trợ; hệ thống chỉ cảnh báo")
     if incident.state == S.ESCALATED and to == S.RESOLVED and actor.kind != ActorKind.HUMAN:
         raise TransitionError("chỉ con người mới đóng sự vụ đã đề nghị cấp trên hỗ trợ")
+    # FR-014 (AC-F01-22): sau các bất biến có mã riêng ở trên, bảng tác nhân chặn mọi cặp còn lại.
+    if not actor_may(incident.state, to, actor):
+        who = actor.kind.value + (f" {actor.role.value}" if actor.role else "")
+        raise TransitionError(
+            f"bảng tác nhân: {who} không được chuyển {incident.state} → {to}; "
+            f"được phép: {_allowed_vi(incident.state, to)}"
+        )
 
 
 def transition(
@@ -87,13 +152,39 @@ def transition(
     ledger: DecisionLedger,
     reason: str,
     at: datetime | None = None,
+    idempotency_key: str | None = None,
 ) -> Incident:
-    """Chuyển trạng thái + ghi đúng một dòng nhật ký (I7). Trả về chính sự vụ đã cập nhật."""
+    """Chuyển trạng thái + ghi đúng một dòng nhật ký (I7). Trả về chính sự vụ đã cập nhật.
+
+    ``idempotency_key``: khóa chống lặp của nút có thể chạy lại (F02 D12), do bên gọi đặt trên bước cuối của nút.
+    """
     check_invariants(incident, to, actor)
-    prev = incident.state
-    incident.state = to
-    if at is not None:
-        incident.last_update_at = at
+    prev, prev_updated = incident.state, incident.last_update_at
+    with state_unlocked():
+        incident.state = to
+        if at is not None:
+            incident.last_update_at = at
+    try:
+        _record(incident, prev, to, actor, ledger, reason, at, idempotency_key)
+    except BaseException:
+        # AC-F01-24: không có chuyển nào thành công mà thiếu bản ghi. Trả sự vụ về như trước rồi báo lỗi lên bên gọi.
+        with state_unlocked():
+            incident.state = prev
+            incident.last_update_at = prev_updated
+        raise
+    return incident
+
+
+def _record(
+    incident: Incident,
+    prev: IncidentState,
+    to: IncidentState,
+    actor: Actor,
+    ledger: DecisionLedger,
+    reason: str,
+    at: datetime | None,
+    idempotency_key: str | None,
+) -> None:
     ledger.append(
         actor_kind=actor.kind,
         actor_id=actor.actor_id,
@@ -101,8 +192,10 @@ def transition(
         incident_id=incident.incident_id,
         payload={"reason": reason, "role": actor.role.value if actor.role else None},
         at=at,
+        # F02 T025 (D5): bước do người quyết mang người chịu trách nhiệm; bắt buộc với ->ASSIGNED và ->REJECTED
+        approver_id=actor.actor_id if actor.kind == ActorKind.HUMAN else None,
+        idempotency_key=idempotency_key,
     )
-    return incident
 
 
 # ------------------------------------------------------------------ bất biến theo thời gian

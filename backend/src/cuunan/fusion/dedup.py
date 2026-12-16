@@ -675,7 +675,6 @@ def new_incident(req: ExtractedRequest) -> Incident:
         first_reported_at=req.received_at,
         last_update_at=req.received_at,
         last_confirmed_at=req.received_at if req.reporter_is_victim else None,
-        state=IncidentState.CLUSTERED,
     )
 
 

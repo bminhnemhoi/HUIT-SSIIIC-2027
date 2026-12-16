@@ -169,6 +169,7 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   received_at           timestamptz NOT NULL,
   text_redacted         text NOT NULL,             -- SĐT đã thay bằng [SĐT]; bản gốc chỉ ở pii
   source_ref            text,                      -- mã tin trong kịch bản phát lại
+  reported_location     jsonb,                     -- ReportedLocation người dân tự gửi (ghim/thiết bị), F01 T053
   extracted             jsonb,                     -- ExtractedRequest đã qua Pydantic + validator
   extraction_confidence real CHECK (extraction_confidence BETWEEN 0 AND 1),
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
