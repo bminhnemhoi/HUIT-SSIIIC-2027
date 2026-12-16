@@ -135,6 +135,8 @@ class Location(Strict):
     # False: tọa độ nằm ngoài địa bàn hoạt động, nên không đề xuất điều đội mà chờ người xác minh.
     # None: chưa có tọa độ, hoặc không có dữ liệu địa bàn để kiểm.
     in_area: bool | None = None
+    # F08 data-model mục 9: độ chính xác (m) do thiết bị báo kèm vị trí người dân gửi; khi có, đó là bán kính bất định.
+    accuracy_m: int | None = Field(default=None, ge=1, le=5000)
 
     @model_validator(mode="after")
     def _semantic(self) -> Location:
@@ -146,6 +148,8 @@ class Location(Strict):
             raise ValueError("đã có tọa độ thì độ phân giải không thể là 'khong_ro'")
         if self.lat is None and (self.uncertainty_m is not None or self.in_area is not None):
             raise ValueError("chưa có tọa độ thì không có bán kính bất định hay kết quả kiểm địa bàn")
+        if self.accuracy_m is not None and (self.lat is None or self.resolution != LocationResolution.TOA_DO):
+            raise ValueError("độ chính xác thiết bị chỉ đi kèm tọa độ do thiết bị hoặc ghim gửi")
         return self
 
     @property
