@@ -87,3 +87,65 @@ def test_require_rejects_an_unknown_operation_at_import_time():
 
     with pytest.raises(KeyError):
         require("khong.co")
+
+
+# ---- Hành vi của `require` (kiểm thử không chỉ xem có gắn phụ thuộc) ---------------------------------------------------
+def _client(settings, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    return TestClient(api.app)
+
+
+def test_guarded_write_routes_need_identity_and_name_the_op_on_refusal(settings, monkeypatch):
+    from tests.test_api import DOI, TRUC
+    from tests.test_center_flow import MSG_A
+
+    with _client(settings, monkeypatch) as c:
+        iid = c.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+        assert c.post("/api/dispatch/propose").status_code == 401  # thiếu danh tính
+        r = c.post("/api/dispatch/propose", headers=DOI)  # enforce="here"
+        assert r.status_code == 403
+        assert r.json()["op"] == "plan.propose"
+        assert [e["action"] for e in c.get("/api/ledger").json()].count("AUTH:TU_CHOI") == 1
+        # enforce="service": dịch vụ phải thật sự từ chối, kể cả khi gỡ dấu trên điểm vào.
+        for path, body in (
+            (f"/api/incidents/{iid}/callback", {"result": "xac_nhan"}),
+            (f"/api/incidents/{iid}/location", {"lat": 12.889, "lon": 109.257}),
+        ):
+            r = c.post(path, json=body, headers=DOI)
+            assert r.status_code == 403, path
+            assert r.json()["op"] == "incident.review", path
+        plan = c.post("/api/dispatch/propose", headers=TRUC).json()
+        r = c.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=TRUC)
+        assert r.status_code == 403
+
+
+def test_wrong_role_on_an_unknown_incident_is_404_and_not_logged(settings, monkeypatch):
+    """Sự vụ không tồn tại thì 404 như trước, và nhật ký không nhận mã sự vụ chưa kiểm chứng (tránh làm phình nhật ký)."""
+    from tests.test_api import DOI
+
+    with _client(settings, monkeypatch) as c:
+        seen = len(c.get("/api/ledger", params={"limit": 5000}).json())
+        r = c.post("/api/incidents/khong-co-sv/callback", json={"result": "xac_nhan"}, headers=DOI)
+        assert r.status_code == 404
+        assert len(c.get("/api/ledger", params={"limit": 5000}).json()) == seen
+
+
+def test_plan_decide_row_of_the_table_is_what_decides(settings, monkeypatch):
+    """`plan.decide` được kiểm thật: bỏ vai chỉ huy khỏi dòng thì chỉ huy cũng bị từ chối bằng AUTH:TU_CHOI."""
+    from dataclasses import replace
+
+    from cuunan.auth import permissions
+    from cuunan.domain.enums import Role
+    from tests.test_api import CHI_HUY, TRUC
+    from tests.test_center_flow import MSG_A
+
+    with _client(settings, monkeypatch) as c:
+        iid = c.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+        plan = c.post("/api/dispatch/propose", headers=TRUC).json()
+        row = permissions.PERMISSIONS["plan.decide"]
+        monkeypatch.setitem(permissions.PERMISSIONS, "plan.decide", replace(row, roles=(Role.QUAN_TRI,)))
+        r = c.post(f"/api/dispatch/{plan['plan_id']}/decision", json={"approve": [iid]}, headers=CHI_HUY)
+        assert r.status_code == 403
+        assert r.json()["op"] == "plan.decide"

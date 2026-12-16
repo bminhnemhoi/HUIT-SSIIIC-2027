@@ -83,8 +83,10 @@ def require(
     ``enforce="service"`` dành cho điểm vào mà lớp dịch vụ phải xét luật riêng TRƯỚC khi xét vai, hoặc cần dữ liệu trong
     thân yêu cầu để ghi nhật ký: hạ P1 và bác bỏ (POL-001, POL-005: lần chặn phải là ``POLICY:CHAN``, AC-F13-08,
     AC-F18-07), duyệt điều động (POL-004), cập nhật đội (nhật ký từ chối mang mã sự vụ trong thân). Khi đó phụ thuộc chỉ
-    đòi danh tính và đánh dấu điểm vào là có kiểm vai; ``CommandCenter.check_role`` vẫn là nơi từ chối, nên lời gọi
-    trong máy (phát lại, đồ thị) cũng không vượt được ma trận.
+    đòi danh tính và đánh dấu điểm vào là có kiểm vai; ``CommandCenter.check_role`` vẫn là nơi từ chối (mỗi phương thức
+    dịch vụ tương ứng PHẢI gọi nó, có test hành vi ở ``test_rbac_routes.py``), nên lời gọi trong máy (phát lại, đồ thị)
+    cũng không vượt được ma trận. Điểm vào có sự vụ trong đường dẫn dùng ``"service"`` để sự vụ không tồn tại vẫn là 404
+    và nhật ký không nhận mã sự vụ chưa kiểm chứng; ``"here"`` hiện dành cho điểm không có đối tượng nào để tra.
     """
     if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
         raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")

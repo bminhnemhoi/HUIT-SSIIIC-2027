@@ -303,7 +303,7 @@ def callback(
     incident_id: str,
     body: CallbackIn,
     center: CenterDep,
-    actor: Annotated[Actor, Depends(require("incident.review", action_vi="ghi kết quả gọi lại"))],
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
 ) -> dict[str, Any]:
     return center.record_callback(incident_id, body.result, body.note, actor)
 
@@ -313,7 +313,7 @@ def set_location(
     incident_id: str,
     body: LocationIn,
     center: CenterDep,
-    actor: Annotated[Actor, Depends(require("incident.review", action_vi="ghim vị trí"))],
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
 ) -> dict[str, Any]:
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
 

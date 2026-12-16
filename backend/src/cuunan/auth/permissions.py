@@ -51,7 +51,12 @@ _ALL = (Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG, Role.QUAN_TRI)
 _NO_TEAM = (Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI)
 _COMMANDER_ADMIN = (Role.CHI_HUY, Role.QUAN_TRI)
 
-# Các dòng theo `specs/026-auth-rbac/data-model.md` mục 1. Thứ tự vai trong mỗi dòng theo thứ tự của enum `Role`.
+# Các dòng theo `specs/026-auth-rbac/data-model.md` mục 1. Hai chỗ lệch có chủ ý so với spec: `roles` là tuple (thứ tự cố định cho
+# thông báo) chứ không phải frozenset, và `scope` là một giá trị cho cả dòng; riêng `incident.read` và các dòng "như incident.read"
+# thì `doi_truong` bị giới hạn theo ĐỘI (T010), phần đó do bộ lọc của T010 làm, không nằm ở trường này.
+# CHƯA ÁP DỤNG: chỉ `incident.review`, `plan.propose`, `plan.decide`, `team.update` được kiểm ở máy chủ hôm nay. Các dòng còn lại là
+# dữ liệu cho T009 (điểm đọc), F17, F19, F04; đọc bảng này không có nghĩa các điểm đó đã bị hạn chế.
+# Thứ tự vai trong mỗi dòng theo thứ tự của enum `Role`. Thứ tự vai trong mỗi dòng theo thứ tự của enum `Role`.
 PERMISSIONS: dict[str, Permission] = {
     p.op: p
     for p in (
@@ -76,7 +81,7 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("team.read", _ALL, "xem đội", "F26", "xa_minh"),
         Permission("review.read", _ALL, "xem hàng chờ duyệt", "F26", "xa_minh"),
         Permission("plan.read", _ALL, "xem phương án điều động", "F26", "xa_minh"),
-        Permission("replay.read", _ALL, "xem trạng thái phát lại", "F26"),
+        Permission("replay.read", _ALL, "xem trạng thái phát lại", "F26", "xa_minh"),
         Permission("events.read", _ALL, "nghe luồng sự kiện", "F26", "xa_minh"),
     )
 }

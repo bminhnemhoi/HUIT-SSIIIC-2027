@@ -1054,6 +1054,9 @@ class CommandCenter:
                     payload={"plan_status": "DA_DUYET", "approver_id": actor.actor_id},
                 )
             )
+            # Sau luật POL-004 (người không phải chỉ huy vẫn bị chặn bằng POLICY:CHAN như trước): bảng quyền là nơi duy nhất
+            # nói ai được duyệt, nên đổi dòng `plan.decide` thì hành vi đổi theo, không chỉ phụ thuộc vào luật cứng.
+            self.check_role("plan.decide", actor)
             resume = {
                 **decision.model_dump(),
                 "actor_id": actor.actor_id,
