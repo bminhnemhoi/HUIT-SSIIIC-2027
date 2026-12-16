@@ -27,7 +27,7 @@ function makeIncident(n, text, overrides = {}) {
   const at = new Date(START - (10 - n) * 60_000).toISOString();
   return {
     incident_id: `inc-mock-${n}`,
-    ticket_code: `MOCK0${n}`,
+    ticket_code: `MOCK${String(n).padStart(2, "0")}`,
     state: "TRIAGED",
     priority: "P1",
     urgency: 0.9 - n * 0.05,
@@ -57,6 +57,7 @@ function makeIncident(n, text, overrides = {}) {
     independent_sources: 1,
     result_sources: ["rules"],
     assigned_team_id: null,
+    arrived_at: null,
     first_reported_at: at,
     last_update_at: at,
     ...overrides,
@@ -102,6 +103,13 @@ const floodZones = {
 };
 
 const ledger = [];
+/** @type {Map<string, any>} phương án điều động (F14): DE_XUAT → DA_DUYET */
+const plans = new Map();
+// Câu trả lời đã duyệt sẵn, chép từ backend/src/cuunan/comms/templates.py (F16).
+const REPLY_VI = {
+  SE_GOI_LAI: "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
+  DANG_XU_LY: "Đã ghi nhận. Cán bộ xã đang xử lý yêu cầu của bạn. Khẩn cấp gọi 112.",
+};
 let seq = 0;
 /** @type {{ seq: number, event: string, data: unknown }[]} */
 const history = [];
@@ -246,7 +254,7 @@ const server = createServer(async (req, res) => {
       });
     const t = path.match(/^\/api\/tickets\/([^/]+)$/);
     if (t) {
-      const code = decodeURIComponent(t[1]);
+      const code = decodeURIComponent(t[1]).trim().toUpperCase(); // backend chuẩn hóa mã như vậy (F16)
       const inc = [...incidents.values()].find((i) => i.ticket_code === code);
       return inc
         ? json(res, 200, { ticket_code: code, status_vi: "Đã nhận", updated_at: inc.last_update_at })
@@ -272,6 +280,62 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (method === "POST") {
+    // F16: người dân trả lời theo mã phiếu. Sự vụ đang mở: "đã an toàn" không đóng, chờ cán bộ gọi lại.
+    const reply = path.match(/^\/api\/tickets\/([^/]+)\/reply$/);
+    if (reply) {
+      const code = decodeURIComponent(reply[1]).trim().toUpperCase();
+      const inc = [...incidents.values()].find((i) => i.ticket_code === code);
+      if (!inc) return json(res, 404, { detail: "Không tìm thấy mã này." });
+      const body = await readBody(req);
+      if (body.kind !== "an_toan" && body.kind !== "con_nguy_hiem") {
+        return json(res, 422, { detail: [{ loc: ["body", "kind"], msg: "Input should be 'an_toan' or 'con_nguy_hiem'" }] });
+      }
+      const message = body.kind === "an_toan" ? REPLY_VI.SE_GOI_LAI : REPLY_VI.DANG_XU_LY;
+      return json(res, 200, { ticket_code: code, status_vi: "Đã nhận", message_vi: message, closed: false });
+    }
+    // F14: đề xuất phân công mọi sự vụ đang chờ cho đội đầu tiên; chỉ huy duyệt từng sự vụ.
+    if (path === "/api/dispatch/propose") {
+      const plan_id = `plan-mock-${plans.size + 1}`;
+      const assignments = [...incidents.values()]
+        .filter((i) => i.state === "TRIAGED")
+        .map((i) => ({ incident_id: i.incident_id, team_id: teams[0].team_id }));
+      const plan = { plan_id, status: "DE_XUAT", created_at: nowIso(), assignments };
+      plans.set(plan_id, plan);
+      return json(res, 200, plan);
+    }
+    const decision = path.match(/^\/api\/dispatch\/([^/]+)\/decision$/);
+    if (decision) {
+      const plan = plans.get(decodeURIComponent(decision[1]));
+      if (!plan) return json(res, 404, { detail: "Không tìm thấy phương án." });
+      const body = await readBody(req);
+      for (const a of plan.assignments) {
+        const inc = incidents.get(a.incident_id);
+        if (!inc || !(body.approve ?? []).includes(a.incident_id)) continue;
+        Object.assign(inc, { state: "ASSIGNED", assigned_team_id: a.team_id, last_update_at: nowIso() });
+        emit("incident.upserted", inc);
+      }
+      plan.status = "DA_DUYET";
+      return json(res, 200, plan);
+    }
+    // F15: đội bấm Nhận (ASSIGNED → EN_ROUTE), Đã tới (ghi giờ tới), Đã an toàn (RESOLVED).
+    const team = path.match(/^\/api\/teams\/([^/]+)\/status$/);
+    if (team) {
+      const body = await readBody(req);
+      const inc = incidents.get(body.incident_id);
+      if (!inc || inc.assigned_team_id !== decodeURIComponent(team[1])) {
+        return json(res, 409, { detail: "Sự vụ không giao cho đội này." });
+      }
+      if (body.status === "nhan" && inc.state === "ASSIGNED") inc.state = "EN_ROUTE";
+      else if (body.status === "da_toi" && inc.state === "EN_ROUTE" && !inc.arrived_at) inc.arrived_at = nowIso();
+      else if (body.status === "da_an_toan" && inc.state === "EN_ROUTE") inc.state = "RESOLVED";
+      else return json(res, 409, { detail: "Thao tác không đúng bước." });
+      inc.last_update_at = nowIso();
+      emit("incident.upserted", inc);
+      return json(res, 200, detail(inc));
+    }
+  }
+
   if (method === "POST" && path === "/api/messages") {
     const body = await readBody(req);
     if (typeof body.text !== "string" || !body.text.trim()) {
@@ -294,7 +358,7 @@ const server = createServer(async (req, res) => {
       hash: "1".repeat(64),
     });
     emit("incident.upserted", inc);
-    return json(res, 200, {
+    return json(res, 201, {
       msg_id: randomUUID(),
       incident_id: inc.incident_id,
       ticket_code: inc.ticket_code,
