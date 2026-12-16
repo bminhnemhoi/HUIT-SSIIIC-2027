@@ -1,0 +1,10 @@
+# Bảng khai vai trò của các tệp ca đánh giá (F24, specs/024-eval-harness/data-model.md, CaseFileManifest;
+# spec nằm trên nhánh spec/nhap-cho-tien, PR #20, chưa gộp).
+# role: phat-trien (đã dùng để chỉnh quy tắc), hieu-chuan (chỉ để hiệu chuẩn ngưỡng) hoặc giu-rieng (đóng băng, không ai
+# chỉnh quy tắc theo nó). Tệp ca không có dòng ở đây thì coi là phat-trien.
+# Tệp loi-da-biet.yaml (F24 T006) chưa có; thêm dòng của nó cùng lúc với tệp.
+- file: tiep-nhan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"

@@ -1057,8 +1057,8 @@ Các nghĩa vụ pháp lý trở thành **sản phẩm bàn giao**, không phả
 | 3 | Chuẩn hóa địa chỉ cũ→mới bằng `vietnamadminunits`, hiển thị cả hai | Chạy thật, ngoại tuyến | — |
 | 4 | Gộp trùng: khối không gian–thời gian + nhúng + SĐT băm; ví dụ ba người thân báo cùng một hộ | Chạy thật | Ngưỡng đặt tay, chưa hiệu chuẩn |
 | 5 | Chấm ưu tiên: quy tắc + công thức đa tiêu chí + sàn P1, lý do có trích bằng chứng | Chạy thật | Trọng số ban đầu minh họa (mục 6.3) |
-| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp ngập EMSR848 tải sẵn, panel bằng chứng | Chạy thật | — |
-| 7 | Điều động: VROOM đề xuất trên ma trận thời gian **ước lượng** (đường chim bay ×1,4, chưa tính đường ngập); nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Thời gian tới nơi là ước tính. Tuyến tránh ngập **dời sang GĐ1** (F23, Valhalla `exclude_polygons`) [Mục tiêu Chung kết]; ghi chú thêm ngày 11/12/2026, F23 T003 |
+| 6 | Bàn trực: hàng đợi, bản đồ MapLibre + PMTiles cục bộ, lớp vùng ngập minh họa tổng hợp (`data/reference/flood_zones.geojson`, `minh_hoa_tong_hop`; chưa tải EMSR848), panel bằng chứng | Chạy thật | Vùng ngập là dữ liệu tổng hợp, không cộng vào độ tin cậy |
+| 7 | Điều động: VROOM đề xuất trên ma trận thời gian ước lượng (đường chim bay × 1,4 chia tốc độ giả định); nút duyệt (LangGraph `interrupt()`); thẻ nhiệm vụ | Chạy thật | Tuyến tránh ngập tính sẵn: **dời sang GĐ1** (F23), là [Mục tiêu] Chung kết. Bản 12/12 chưa có ma trận đường thật và chưa tránh vùng ngập |
 | 8 | Kênh sống: bot Telegram hoặc Zalo Bot chạy long polling qua điểm phát 4G; giám khảo nhắn một tin | Chạy thật nếu có sóng | Có phương án dự phòng: tin gõ vào form web |
 | 9 | Sitrep tiếng Việt + xuất CAP 1.2 XML | Chạy thật | Số liệu điền từ CSDL |
 | 10 | Công tắc OFFLINE: rút mạng, chạy `gemma4:e4b` qua Ollama cho một tin | Chạy thật (chậm) | Nói rõ tốc độ cục bộ |
