@@ -48,12 +48,14 @@ Quy tắc: `text` chỉ có ở chi tiết; không bao giờ có chuỗi số đ
 | Trường | Trạng thái | Ghi chú |
 |---|---|---|
 | `lat`, `lon`, `resolution`, `confidence`, `commune`, `commune_code`, `province`, `old_admin` | đã có | |
-| `uncertainty_m` | **mới (F08 T016, T017, GĐ0; F12 chỉ đọc)** | `toa_do` 100; `so_nha`, `thon_to`, `xa` 3000 khi tọa độ là tâm xã; `khong_ro` rỗng |
+| `uncertainty_m` | **mới (F08 T016, T017, GĐ0; F12 chỉ đọc)** | `so_nha`, `thon_to`, `xa` theo diện tích từng xã khi tọa độ là tâm xã; `toa_do` 50 (trong tin) hoặc 30 (người trực ghim); Plus Code nửa đường chéo ô, tối thiểu 15 m; `khong_ro` rỗng |
 
-Ở GĐ0, giao diện tự suy cỡ vòng từ `resolution` (T034): mọi độ phân giải dưới `toa_do` có vòng 3 km.
+Ở GĐ0, giao diện tự suy cỡ vòng từ `resolution` (T034): mọi độ phân giải dưới `toa_do` có vòng 3 km (từ 15/12/2026 chỉ là dự phòng khi máy chủ không gửi uncertainty_m).
 
-Khung địa bàn GĐ0 là `[[108.6, 12.6], [109.5, 13.8]]` (`web/src/lib/config.ts`, trùng khung cắt nền), lề khóa 0,3 độ.
-Tọa độ ngoài khung không được vẽ (T038, GĐ1).
+Khung cả nước là `VN_VIEW_BOUNDS`, kinh độ 100,5–119,5°, vĩ độ 5,5–24,2°, với `VN_MIN_ZOOM` 4,2; khung nhìn dừng ở đó.
+Vùng chi tiết là `MAP_MAX_BOUNDS`, kinh độ 107,2–109,8°, vĩ độ 11,9–14,0° (tỉnh Đắk Lắk cộng lề); nền ngoại tuyến chỉ
+cắt đúng khung này và chỉ hiện từ mức phóng 7. Khung nhìn mở đầu là `[[108.6, 12.6], [109.5, 13.8]]`
+(`web/src/lib/config.ts`). Tọa độ ngoài vùng chi tiết không được vẽ (T038, GĐ1).
 
 ## 4. Khóa xếp hàng đợi (đã có)
 

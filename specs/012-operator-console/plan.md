@@ -27,7 +27,7 @@ Khung bàn trực đã chạy ở commit f79e2cc:
 Việc GĐ0 (trước 16:00 11/12) là bịt các chỗ hở giám khảo nhìn thấy ngay:
 
 - tải tệp PMTiles khung Đông Đắk Lắk;
-- khóa `maxBounds`, tắt lớp ranh giới của nền Protomaps;
+- khung cả nước cho `maxBounds`, nền chi tiết chỉ trong vùng chi tiết, tắt lớp ranh giới của nền Protomaps;
 - gom cụm sự vụ bằng `cluster` của nguồn GeoJSON;
 - vòng cỡ cấp xã cho tọa độ tâm xã;
 - sửa luồng không nối lại sau khi máy chủ khởi động lại (`events_since` trả từ đầu khi `since` vượt số cuối; giao diện
@@ -146,7 +146,7 @@ backend/tests/test_handoff.py                      # (mới, GĐ1)
 web/src/lib/events.tsx                             # nối lại làm mới truy vấn; gỡ nhãn quá hạn (GĐ0); mã phiên, sắp lại ngay (GĐ1)
 web/src/lib/config.ts                              # khung địa bàn và lề khóa (GĐ0)
 web/src/lib/vocab.ts                               # vòng cỡ cấp xã cho tọa độ tâm xã (GĐ0)
-web/src/components/map/incident-map.tsx            # maxBounds, tắt lớp ranh giới, gom cụm, móc kiểm thử (GĐ0)
+web/src/components/map/incident-map.tsx            # maxBounds cả nước, nền chi tiết trong vùng chi tiết, tắt lớp ranh giới, gom cụm, móc kiểm thử (GĐ0)
 web/src/components/map/geo.ts                      # vòng theo nguồn tọa độ (GĐ0); bỏ tọa độ ngoài khung (GĐ1)
 web/src/components/console/queue.tsx               # bộ đếm, đếm quá hạn đúng (GĐ0)
 web/src/components/console/incident-detail.tsx     # tin gốc, dấu trích, phiên bản của quyết định (GĐ0)
@@ -198,8 +198,8 @@ demo (nhanh viết, đúng điều kiện demo); GĐ1 thêm máy chủ giả l�
 - R2 Đo trễ AC-F12-01 → Playwright với máy chủ thật, OFFLINE, trích xuất bằng quy tắc, mốc là lúc `POST /api/messages` trả về.
 - R3 Thứ tự sau cập nhật trực tiếp → GĐ0 dựa vào lần tải lại sau 0,4 giây; GĐ1 sắp lại ngay ở giao diện bằng cùng khóa.
 - R4 Gom cụm → `cluster` của nguồn GeoJSON MapLibre, `clusterProperties` lấy hạng mức nhỏ nhất; cụm trùng điểm mở danh sách.
-- R5 Khóa khung và chủ quyền → `maxBounds` bằng khung địa bàn cộng lề 0,3 độ, `minZoom` tính từ khung, bỏ lớp
-  `boundaries*` và nhãn biển, nhãn quốc gia của nền.
+- R5 Khung cả nước và chủ quyền → `maxBounds` bằng khung cả nước `VN_VIEW_BOUNDS`, `minZoom` đủ nhỏ để thấy trọn khung,
+  nền chi tiết chỉ trong `MAP_MAX_BOUNDS`, bỏ lớp `boundaries*` và nhãn biển, nhãn quốc gia của nền.
 - R6 Vòng bất định → GĐ0 ở giao diện theo độ phân giải (mọi độ phân giải dưới `toa_do` là tâm xã); GĐ1 máy chủ tính `uncertainty_m`.
 - R7 Văn bản tin ở chi tiết → lấy `store.messages[report_id].text` (đã che số ở cổng tiếp nhận), chỉ ở chi tiết.
 - R8 Bộ đếm → `messages` ở `/health` cộng đếm sự vụ từ danh sách.
@@ -214,8 +214,8 @@ demo (nhanh viết, đúng điều kiện demo); GĐ1 thêm máy chủ giả l�
 
 - **data-model.md**: dòng hàng đợi, chi tiết sự vụ (trường mới `text`, `evidence_ids`, `ruleset_version`,
   `model_version`), vị trí (`uncertainty_m` ở GĐ1), sự kiện SSE và sự kiện chào phiên, tình trạng hệ thống (`messages`),
-  khóa xếp hàng đợi, quy tắc gom cụm và khóa khung; hợp đồng GĐ1 `HouseholdStatus`, `HandoffCard`.
+  khóa xếp hàng đợi, quy tắc gom cụm và khung cả nước, nền chi tiết chỉ trong vùng chi tiết; hợp đồng GĐ1 `HouseholdStatus`, `HandoffCard`.
 - **contracts/**: `operator-console-api.md` gồm các điểm đọc GĐ0 đã có và trường mới, luồng `/api/events` (loại sự kiện,
   hành vi khi `since` vượt số cuối), điểm đọc GĐ1 cho danh mục xã, hàng rà soát hộ, độ phủ, chuyển giao.
-- **quickstart.md**: lệnh pytest, tải nền, chạy máy chủ và bàn trực OFFLINE, Playwright, kiểm tay khóa khung và nối lại,
+- **quickstart.md**: lệnh pytest, tải nền, chạy máy chủ và bàn trực OFFLINE, Playwright, kiểm tay khung cả nước và nối lại,
   diễn tập rút mạng, lệnh kiểm cấu trúc spec.
