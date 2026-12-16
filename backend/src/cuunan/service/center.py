@@ -236,6 +236,14 @@ def make_llm_client(s: Settings) -> LlmClient | None:
                     s.ollama_url,
                 )
             return ollama
+        if s.llm_provider in (LlmProvider.ANTHROPIC, LlmProvider.OPENAI) and not s.cloud_llm_synthetic_only:
+            # F07 AC-F07-15: tên người dân chưa được che trước lời gọi ra nước ngoài (chờ F06 T019, T020)
+            log.warning(
+                "không tạo nhà cung cấp mô hình nước ngoài %s: chưa khai báo chỉ dùng dữ liệu tổng hợp "
+                "(đặt CUUNAN_CLOUD_LLM_SYNTHETIC_ONLY=true cho phát lại, đánh giá); dùng bộ quy tắc",
+                s.llm_provider.value,
+            )
+            return None
         if s.llm_provider == LlmProvider.ANTHROPIC:
             return AnthropicClient(s.anthropic_model_small, s.anthropic_model_large, s.llm_timeout_s)
         if s.llm_provider == LlmProvider.OPENAI:

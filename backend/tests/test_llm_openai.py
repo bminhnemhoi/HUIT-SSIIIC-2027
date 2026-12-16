@@ -160,6 +160,7 @@ def test_make_llm_client_builds_openai_client(settings):
         openai_model_small="m",
         openai_base_url=BASE,
         data_dir=settings.data_dir,
+        cloud_llm_synthetic_only=True,  # F07 AC-F07-15
     )
     client = make_llm_client(s)
     assert isinstance(client, OpenAICompatibleClient)
@@ -294,6 +295,7 @@ def test_offline_center_never_calls_openai_even_on_this_machine(
             "openai_api_key": SecretStr(KEY),
             "openai_model_small": "mo-hinh-nho",
             "openai_base_url": base_url,
+            "cloud_llm_synthetic_only": True,  # F07 AC-F07-15: có nhà cung cấp, để kiểm chặn ở OFFLINE
         }
     )
     assert s.mode == OperatingMode.OFFLINE

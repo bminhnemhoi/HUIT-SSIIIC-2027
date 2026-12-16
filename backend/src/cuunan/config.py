@@ -66,6 +66,10 @@ class Settings(BaseSettings):
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
+    # F07 AC-F07-15: khai báo rõ rằng dữ liệu đi qua mô hình ĐẶT Ở NƯỚC NGOÀI (anthropic, openai) chỉ là dữ liệu tổng
+    # hợp (phát lại, đánh giá). Chưa khai báo thì không tạo nhà cung cấp đó, hệ thống chạy bằng quy tắc và ghi lý do.
+    # Bỏ cờ này khi bộ che họ tên của F06 (T019, T020) đã gộp. CLI phát lại và bộ đánh giá tự khai báo.
+    cloud_llm_synthetic_only: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"
