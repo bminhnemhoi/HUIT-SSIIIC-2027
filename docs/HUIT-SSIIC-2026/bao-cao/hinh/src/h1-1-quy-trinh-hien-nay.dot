@@ -1,0 +1,58 @@
+// Hình 1.1 — Quy trình tiếp nhận và xử lý tin cứu nạn hiện nay (dựng lại từ báo chí [3, 6, 15, 16]).
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,462,342", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F3F3F3 P 4 0.0 322.0 462.0 322.0 462.0 264.0 0.0 264.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 322.0 68.0 322.0 68.0 264.0 0.0 264.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#FFFFFF P 4 0.0 264.0 462.0 264.0 462.0 198.0 0.0 198.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 264.0 68.0 264.0 68.0 198.0 0.0 198.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F3F3F3 P 4 0.0 198.0 462.0 198.0 462.0 138.0 0.0 138.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 198.0 68.0 198.0 68.0 138.0 0.0 138.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#FFFFFF P 4 0.0 138.0 462.0 138.0 462.0 76.0 0.0 76.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 138.0 68.0 138.0 68.0 76.0 0.0 76.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#F3F3F3 P 4 0.0 76.0 462.0 76.0 462.0 26.0 0.0 26.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F C 7 -#E4E4E4 P 4 0.0 76.0 68.0 76.0 68.0 26.0 0.0 26.0 S 5 -solid S 17 -setlinewidth(0.7) c 7 -#7F7F7F L 2 372.0 322.0 372.0 26.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#222222 L 2 104.0 268.0 290.0 268.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#222222 L 2 104.0 202.0 290.0 202.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  lane0 [pos="34.0,293.0!", label=<<B>Người dân,<BR/>người thân</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lane1 [pos="34.0,231.0!", label=<<B>Kênh tự phát</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lane2 [pos="34.0,168.0!", label=<<B>Cán bộ<BR/>trực xã</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lane3 [pos="34.0,107.0!", label=<<B>Người chỉ huy<BR/>và lực lượng<BR/>tại chỗ</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  lane4 [pos="34.0,51.0!", label=<<B>Cấp trên</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hdr_note [pos="417.0,332.0!", label=<<B>Điểm nghẽn</B>>, fontsize="10.5", fontcolor="#C0392B", shape="plaintext", style="", margin="0", width="0", height="0"];
+  hdr_proc [pos="220.0,332.0!", label=<<B>Các bước xử lý</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  foot [pos="231.0,13.0!", label=<<I>Dựng lại từ báo chí [3, 6, 15, 16], không phải quan sát trực tiếp.</I>>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  s1 [pos="132.0,293.0!", label=<<B>1.</B> Gửi tin cầu cứu<BR/><FONT POINT-SIZE="10">gọi, nhắn tin, đăng bài</FONT>>, fontsize="11", fillcolor="white"];
+  ch1 [pos="104.0,231.0!", label=<Điện thoại<BR/>cán bộ>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
+  ch2 [pos="166.0,231.0!", label=<Trang mạng<BR/>xã hội>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
+  ch3 [pos="228.0,231.0!", label=<Nhóm<BR/>Zalo>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
+  ch4 [pos="290.0,231.0!", label=<Bản đồ<BR/>tình nguyện>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
+  s2 [pos="124.0,168.0!", label=<<B>2.</B> Ghi chép thủ công<BR/><FONT POINT-SIZE="10">sổ, bảng tính,<BR/>nhóm chat</FONT>>, fontsize="11", fillcolor="white"];
+  s3 [pos="246.0,168.0!", label=<<B>3.</B> Gọi lại xác minh<BR/><FONT POINT-SIZE="10">khi gọi được</FONT>>, fontsize="11", fillcolor="white"];
+  s4 [pos="246.0,107.0!", label=<<B>4.</B> Điều lực lượng<BR/><FONT POINT-SIZE="10">qua điện thoại</FONT>>, fontsize="11", fillcolor="white"];
+  s5 [pos="334.0,107.0!", label=<<B>5.</B> Tổng hợp<BR/><FONT POINT-SIZE="10">báo cáo</FONT>>, fontsize="11", fillcolor="white"];
+  r [pos="334.0,51.0!", label=<Nhận báo cáo<BR/><FONT POINT-SIZE="10">bằng văn bản<BR/>hoặc điện thoại</FONT>>, fontsize="11", fillcolor="white"];
+  w_s1 [pos="132.0,268.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  s1 -> w_s1 [arrowhead="none"];
+  wa0 [pos="104.0,268.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wa0 -> ch1;
+  wb0 [pos="104.0,202.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  ch1 -> wb0 [arrowhead="none"];
+  wa1 [pos="166.0,268.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wa1 -> ch2;
+  wb1 [pos="166.0,202.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  ch2 -> wb1 [arrowhead="none"];
+  wa2 [pos="228.0,268.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wa2 -> ch3;
+  wb2 [pos="228.0,202.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  ch3 -> wb2 [arrowhead="none"];
+  wa3 [pos="290.0,268.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  wa3 -> ch4;
+  wb3 [pos="290.0,202.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  ch4 -> wb3 [arrowhead="none"];
+  w_s2 [pos="124.0,202.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  w_s2 -> s2;
+  s2 -> s3;
+  s3 -> s4;
+  s4 -> s5;
+  s5 -> r;
+  ba [pos="197.0,301.0!", label=<<B>A</B>>, shape="circle", fixedsize="true", width="0.22", height="0.22", style="filled", fillcolor="#C0392B", color="#C0392B", fontcolor="white", fontsize="9.5"];
+  bb [pos="334.0,244.0!", label=<<B>B</B>>, shape="circle", fixedsize="true", width="0.22", height="0.22", style="filled", fillcolor="#C0392B", color="#C0392B", fontcolor="white", fontsize="9.5"];
+  bc [pos="188.0,183.0!", label=<<B>C</B>>, shape="circle", fixedsize="true", width="0.22", height="0.22", style="filled", fillcolor="#C0392B", color="#C0392B", fontcolor="white", fontsize="9.5"];
+  bd [pos="184.0,111.0!", label=<<B>D</B>>, shape="circle", fixedsize="true", width="0.22", height="0.22", style="filled", fillcolor="#C0392B", color="#C0392B", fontcolor="white", fontsize="9.5"];
+  na [pos="417.0,293.0!", label="A. Thiếu vị trí,\ldùng tên xã cũ\l", shape="note", color="#C0392B", penwidth="1.1", fontsize="10", style="filled", fillcolor="white", width="1.12", margin="0.04,0.03"];
+  nb [pos="417.0,231.0!", label="B. Tin cũ đã an\ltoàn vẫn được\lđăng lại\l", shape="note", color="#C0392B", penwidth="1.1", fontsize="10", style="filled", fillcolor="white", width="1.12", margin="0.04,0.03"];
+  nc [pos="417.0,168.0!", label="C. Một hộ được\lnhiều người báo\lnhiều lần\l", shape="note", color="#C0392B", penwidth="1.1", fontsize="10", style="filled", fillcolor="white", width="1.12", margin="0.04,0.03"];
+  nd [pos="417.0,107.0!", label="D. Không biết ai\lđã nhận; quyết\lđịnh không\lđược ghi lại\l", shape="note", color="#C0392B", penwidth="1.1", fontsize="10", style="filled", fillcolor="white", width="1.12", margin="0.04,0.03"];
+}
