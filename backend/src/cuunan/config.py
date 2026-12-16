@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     # hợp (phát lại, đánh giá). Chưa khai báo thì không tạo nhà cung cấp đó, hệ thống chạy bằng quy tắc và ghi lý do.
     # Bỏ cờ này khi bộ che họ tên của F06 (T019, T020) đã gộp. CLI phát lại và bộ đánh giá tự khai báo.
     cloud_llm_synthetic_only: bool = False
+
+    # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
+    # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
+    callback_answers_required: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"

@@ -180,6 +180,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/on-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * On Site
+         * @description Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp; không đổi nhãn xác minh, không chuyển trạng thái.
+         */
+        post: operations["on_site_api_incidents__incident_id__on_site_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/callback-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Callback Queue
+         * @description Danh sách cần gọi lại (F10 GĐ1) cho bàn trực và chỉ huy; không đổi ``/api/incidents``.
+         */
+        get: operations["callback_queue_api_callback_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/location": {
         parameters: {
             query?: never;
@@ -996,6 +1036,20 @@ export interface components {
             /** Xml */
             xml: string;
         };
+        /**
+         * CallbackAnswers
+         * @description Bốn câu cố định của lần gọi lại (F10 GĐ1, data-model mục 7): ai, ở đâu, bao nhiêu người, nguy hiểm gì.
+         */
+        CallbackAnswers: {
+            /** Who */
+            who: string;
+            /** Where */
+            where: string;
+            /** People */
+            people: number;
+            /** Danger */
+            danger: string;
+        };
         /** CallbackIn */
         CallbackIn: {
             result: components["schemas"]["CallbackResult"];
@@ -1004,6 +1058,7 @@ export interface components {
              * @default
              */
             note: string;
+            answers?: components["schemas"]["CallbackAnswers"] | null;
         };
         /**
          * CallbackResult
@@ -1094,6 +1149,22 @@ export interface components {
             priority: string | null;
             /** Merged */
             merged: boolean;
+        };
+        /**
+         * OnSiteIn
+         * @description Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái.
+         */
+        OnSiteIn: {
+            /**
+             * Who Role
+             * @enum {string}
+             */
+            who_role: "to_truong" | "truong_thon";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * PendingDecisionIn
@@ -1646,6 +1717,80 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    on_site_api_incidents__incident_id__on_site_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnSiteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    callback_queue_api_callback_queue_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */

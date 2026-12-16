@@ -34,7 +34,8 @@ CREATE TYPE incident_state AS ENUM (
   'PROPOSED', 'ASSIGNED', 'EN_ROUTE', 'BLOCKED', 'ESCALATED', 'STALE', 'REJECTED', 'RESOLVED'
 );
 CREATE TYPE evidence_type AS ENUM (
-  'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan'
+  'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan',
+  'nguoi_tai_cho'
 );
 CREATE TYPE callback_result AS ENUM ('xac_nhan', 'da_an_toan', 'chua_lien_lac_duoc', 'sai_thong_tin');
 CREATE TYPE team_mode AS ENUM ('duong_bo', 'ca_no', 'di_bo');

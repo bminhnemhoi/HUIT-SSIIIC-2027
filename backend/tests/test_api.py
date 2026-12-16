@@ -14,7 +14,7 @@ from cuunan.domain.enums import ActorKind
 from cuunan.geo import pluscode
 from cuunan.ledger import verify_lines
 from cuunan.reports import CAP_NS
-from tests.test_center_flow import MSG_A
+from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
 TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
@@ -548,3 +548,88 @@ def test_incident_detail_shows_original_and_normalised(client):
     phrases = req["normalised"]["key_phrases"]
     assert any(p["restored"] == "nước lên tới mái" for p in phrases)
     assert req["normalised"]["source"] == "rules"
+
+
+# --- F10 GĐ1 US7 (T036, T039, T048): bốn câu gọi lại, danh sách cần gọi lại, trọng số C công khai.
+ANSWERS = {
+    "who": "hai ông bà già",
+    "where": "cạnh chợ Hòa Thịnh, gọi 0900000177",
+    "people": 2,
+    "danger": "nước tới mái",
+}
+
+
+def _ledger_rows(action: str) -> list[dict]:
+    return [e.model_dump(mode="json") for e in api.app.state.center.ledger if e.action == action]
+
+
+def test_callback_with_four_questions(client, settings):
+    settings.callback_answers_required = True  # GĐ1: bật khi ô bốn câu của bàn trực (F10 T041) đã có
+    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["incident_id"]
+    url = f"/api/incidents/{iid}/callback"
+    for result in ("xac_nhan", "sai_thong_tin"):  # bắt buộc với xác nhận, sai thông tin
+        r = client.post(url, json={"result": result}, headers=TRUC)
+        assert r.status_code == 422
+        assert r.json()["detail"][0]["loc"] == ["body", "answers"]
+    assert client.post(url, json={"result": "chua_lien_lac_duoc"}, headers=TRUC).status_code == 200
+    bad = {**ANSWERS, "people": 0}  # 1–500 người
+    assert client.post(url, json={"result": "xac_nhan", "answers": bad}, headers=TRUC).status_code == 422
+    r = client.post(url, json={"result": "xac_nhan", "answers": ANSWERS}, headers=TRUC)
+    assert r.status_code == 200
+    confirmed = [e for e in r.json()["evidence"] if e["callback_result"] == "xac_nhan"]
+    assert len(confirmed) == 1
+    assert "cạnh chợ Hòa Thịnh" in confirmed[0]["detail"]
+    assert "2 người" in confirmed[0]["detail"]
+    assert "nước tới mái" in confirmed[0]["detail"]
+    entry = _ledger_rows("CALLBACK")[-1]
+    assert entry["payload"]["answers"]["people"] == 2
+    assert "cạnh chợ Hòa Thịnh" in entry["payload"]["answers"]["where"]
+    for body in (client.get("/api/ledger").text, client.get(f"/api/incidents/{iid}").text):
+        assert "0900000177" not in body  # số trong câu trả lời bị che (F02) ở nhật ký và ở chi tiết
+
+
+def test_callback_answers_optional_until_console_ships(client):
+    """Mặc định chưa bắt buộc: bàn trực GĐ0 vẫn ghi được gọi lại không kèm bốn câu tới khi F10 T041 có giao diện."""
+    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "web"}).json()["incident_id"]
+    r = client.post(f"/api/incidents/{iid}/callback", json={"result": "xac_nhan"}, headers=TRUC)
+    assert r.status_code == 200
+
+
+MSG_P2 = "Nhà tui ở thôn 2 xã Hòa Mỹ nước vô nhà, có 4 người, chưa nguy hiểm"
+
+
+def test_callback_queue_order(client):
+    ids = [
+        client.post("/api/messages", json={"text": text, "channel": "web"}).json()["incident_id"]
+        for text in (MSG_P2, MSG_A, MSG_OTHER_P1)
+    ]
+    main_order = [i["incident_id"] for i in client.get("/api/incidents").json()]
+    assert client.get("/api/callback-queue").status_code == 401
+    assert client.get("/api/callback-queue", headers=DOI).status_code == 403
+    queue = client.get("/api/callback-queue", headers=TRUC).json()
+    assert {q["incident_id"] for q in queue} == set(ids)
+    keys = [(q["priority"], q["credibility"], -q["waiting_minutes"]) for q in queue]
+    rank = {"P1": 0, "CHO_NGUOI_DUYET": 1, "P2": 2, "P3": 3, None: 4}  # như sort_key của F11
+    assert [(rank[p], c, w) for p, c, w in keys] == sorted((rank[p], c, w) for p, c, w in keys)
+    for q in queue:
+        assert q["verification"] == "chua_xac_minh"
+        assert q["flags"] == []
+    # Danh sách này chỉ đọc: thứ tự danh sách sự vụ chính không đổi vì nó
+    assert [i["incident_id"] for i in client.get("/api/incidents").json()] == main_order
+    # Sự vụ đã xác minh bằng gọi lại rời danh sách
+    client.post(
+        f"/api/incidents/{ids[1]}/callback", json={"result": "xac_nhan", "answers": ANSWERS}, headers=TRUC
+    )
+    assert ids[1] not in {q["incident_id"] for q in client.get("/api/callback-queue", headers=CHI_HUY).json()}
+
+
+def test_meta_exposes_credibility_weights(client):
+    meta = client.get("/api/meta").json()
+    assert meta["credibility_weights"] == {
+        "base": 0.2,
+        "nguon_doc_lap": 0.3,
+        "khop_hiem_hoa": 0.2,
+        "nhat_quan": 0.15,
+        "goi_lai": 0.3,
+        "mau_thuan": 0.3,
+    }

@@ -22,6 +22,18 @@ from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedR
 from cuunan.geo.coords import FloodLayer, FloodZone
 
 W_BASE, W_INDEP, W_HAZARD, W_CONSIST, W_CALLBACK, W_CONTRA = 0.20, 0.30, 0.20, 0.15, 0.30, 0.30
+# Công khai ở /api/meta (F10 T048): đúng các hằng số công thức dùng, không chép tay
+CREDIBILITY_WEIGHTS: dict[str, float] = {
+    "base": W_BASE,
+    "nguon_doc_lap": W_INDEP,
+    "khop_hiem_hoa": W_HAZARD,
+    "nhat_quan": W_CONSIST,
+    "goi_lai": W_CALLBACK,
+    "mau_thuan": W_CONTRA,
+}
+# Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
+DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
+ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
 
 
@@ -89,6 +101,17 @@ def count_independent_sources(requests: Iterable[ExtractedRequest]) -> int:
     return len({r.contact_ref or r.report_id for r in requests if not r.is_reshare})
 
 
+def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
+    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
+    nhiều lần vẫn là một nguồn."""
+    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+
+
+def count_sources(inc: Incident) -> int:
+    """Nguồn độc lập của sự vụ: người báo tin (bỏ tin chia sẻ lại) cộng người xác nhận tại hiện trường."""
+    return count_independent_sources(inc.requests) + count_direct_observers(inc.evidence)
+
+
 def evidence_for_report(
     inc: Incident, req: ExtractedRequest, flood: FloodLayer, now: datetime
 ) -> list[EvidenceItem]:
@@ -152,13 +175,28 @@ def _zone_evidence(zone: FloodZone, layer_version: str, now: datetime) -> Eviden
     )
 
 
-def callback_evidence(result: CallbackResult, by: str, note: str, at: datetime) -> EvidenceItem:
+def callback_evidence(
+    result: CallbackResult, by: str, note: str, at: datetime, answers_vi: str = ""
+) -> EvidenceItem:
+    """``answers_vi``: bốn câu trả lời đã che (F10 GĐ1), ghi trước ghi chú."""
+    detail = "; ".join(part for part in (answers_vi, note) if part)
     return EvidenceItem(
         type=EvidenceType.GOI_LAI,
-        detail=note or result.value,
+        detail=detail or result.value,
         source=f"gọi lại bởi {by}",
         at=at,
         callback_result=result,
+    )
+
+
+def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> EvidenceItem:
+    """Xác nhận của người tại chỗ: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
+    role = ON_SITE_ROLE_VI.get(who_role, who_role)
+    return EvidenceItem(
+        type=EvidenceType.NGUOI_TAI_CHO,
+        detail=f"Xác nhận tại chỗ của {role}" + (f": {note}" if note else ""),
+        source=f"{role} (ghi bởi {by})",
+        at=at,
     )
 
 

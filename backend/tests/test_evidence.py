@@ -249,3 +249,31 @@ def test_report_evidence_marks_reshare():
     inc = new_incident(_req("a"))
     [report, *_] = evidence_for_report(inc, req, FloodLayer([], "test"), T0)
     assert "chia sẻ lại, không tính là nguồn độc lập" in report.detail
+
+
+# --- F10 GĐ1 US7 (T037): xác nhận của người tại chỗ là một nguồn trực tiếp, không phải xác minh (I2).
+def test_on_site_confirmation_counts_direct_not_confirmed(center, operator):
+    r = center.ingest(
+        "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, có bà 85 tuổi nằm liệt",
+        Channel.ZALO,
+    )
+    before = center.incident(r.incident_id)
+    sources, state, c_before = before.independent_sources, before.state, before.credibility
+    view = center.record_on_site(r.incident_id, "to_truong", "đã thấy nước tới mái, gọi 0900000188", operator)
+    inc = center.incident(r.incident_id)
+    assert inc.independent_sources == sources + 1
+    assert [e.type for e in inc.evidence].count(EvidenceType.NGUOI_TAI_CHO) == 1
+    assert verification_status(inc) == V.CHUA_XAC_MINH  # không đổi nhãn
+    assert inc.state == state  # không chuyển trạng thái, không vào CONFIRMED
+    assert not inc.has_successful_callback
+    assert inc.credibility >= c_before
+    assert any(e["type"] == "nguoi_tai_cho" for e in view["evidence"])  # nhãn xác minh trên view: PR #65
+    entry = [e for e in center.ledger if e.action == "ON_SITE"][-1]
+    assert entry.payload["who_role"] == "to_truong"
+    assert "0900000188" not in entry.model_dump_json()
+    # Cùng người tại chỗ xác nhận lần nữa: vẫn một nguồn
+    center.record_on_site(r.incident_id, "to_truong", "nước vẫn lên", operator)
+    assert center.incident(r.incident_id).independent_sources == sources + 1
+    # Tin mới gộp vào sau đó không làm mất nguồn tại chỗ
+    center.ingest("Nhà bà ngoại ở thôn Mỹ Xuân xã Hòa Thịnh nước tới mái, bà 85 tuổi liệt", Channel.SMS)
+    assert center.incident(r.incident_id).independent_sources >= sources + 1
