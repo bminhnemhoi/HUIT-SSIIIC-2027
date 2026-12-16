@@ -102,6 +102,27 @@ hash      = sha256(canonical).hexdigest()
 | `CARD:TAO` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `apply_plan_decision` | `card_id`, `idempotency_key`, `plan_id`, `team_id`, `approver_id` | — | — |
 | `CARD:CAP_NHAT` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `version`, `changed_fields` | — | — |
 | `CARD:THU_HOI` (có, F15) | người đổi phân công, hoặc system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `reason` | — | — |
+| `MSG:DUPLICATE` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `msg_id` của tin đầu, `channel`, `key_hash` (HMAC có khóa, quy tắc 3) | — | — |
+| `MSG:IDEMPOTENCY_MISMATCH` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `first_msg_id`, `channel`, `key_hash` (HMAC có khóa) | — | — |
+| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`; một bản ghi cho mỗi trường | — | — |
+| `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
+| `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |
+| `BLIND_ASSESSMENT` (có, F13 GĐ1) | human | `service/blind.py`, ghi trước khi đề xuất rời máy chủ | `independent` (mức người tự chấm), `role` | — | — |
+| `BLIND_REVEAL` (có, F13 GĐ1) | human | `service/blind.py`, hàm `finalize` | `system_proposal`, `final`, `agree` | — | — |
+| `ON_SITE` (có, F13 GĐ1) | human hoặc đội | `center.py`, hàm ghi xác nhận tại chỗ | `who_role`, `note` (đã che) | — | — |
+| `HANDOVER` (có, F12) | human | `center.py`, hàm bàn giao sự vụ | `target`, `handed_over_by`, `role`, `table_version`, `suggested`, `note` (đã che) | — | — |
+| `TEAM:DA_TOI` (có, F15 GĐ1) | đội cứu hộ | `center.py`, hàm nhận nút bấm của đội | `team_id`, `arrived_at` | — | — |
+| `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; không có nội dung tin | — | — |
+| `CLOSURE:THEM`, `CLOSURE:GO` (có, F14) | human | `center.py`, hàm thêm và gỡ vùng cấm đường | `closure_id`, `closures_snapshot`, `reason_hash`, `pending_plans_flagged`; `CLOSURE:THEM` có thêm `vertices` | — | — |
+| `HOUSEHOLD:STATUS` (có, F12) | human; hết hạn thì system | `service/households.py` | mã hộ, trạng thái, `source`, `expires_at`, `incident_id`; không địa chỉ, không họ tên | — | — |
+| `HOUSEHOLD:KIEM_TRA_DE_NGHI` (có, F12) | human | `service/households.py` | `request_id`, `household_id`, `decider_role`, `note` (đã che) | — | — |
+| `IMAGE:RECEIVED` (có, F21) | system `cong-tiep-nhan` | `service/images.py` | `image_id`, `msg_id`, `sha256` và dấu vân tay của ảnh, `mime`, `size_bytes`, cờ `has_captured_at`, `has_geo`; không tọa độ | — | — |
+| `IMAGE:DESCRIBED` (có, F21) | model `doc-anh` | `service/images.py` | `image_id`, `evidence_id`, các nhãn quan sát, `scene_sha256` (không ghi câu mô tả), `source`, `attempts` | — | — |
+| `IMAGE:FLAG` (có, F21) | system `doi-chieu-anh` | `service/images.py` | `flag_id`, `image_id`, `kind`, `origin`, `related_incident_id`, `hamming`, `rule_id` | — | — |
+| `IMAGE:FLAG_REVIEWED` (có, F21) | human | `service/images.py` | `flag_id`, `conclusion`, `note_sha256`, `role` | — | — |
+| `RISK_SNAPSHOT_LOADED`, `RISK_SNAPSHOT_REJECTED` (có, F22) | system `risk_layer` | `center.py`, hàm nạp lớp nguy cơ theo xã | bản nạp được: `version`, số xã, `source`, `license`; bản bị từ chối: `version`, `reason` | — | — |
+| `REPLAY:TUA` (có, F04) | người bấm | `replay/runner.py` | `scenario_id`, `to`, `injected`, `role` | — | — |
+| `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 

@@ -713,16 +713,14 @@ class CommandCenter:
         with self.store.lock:
             seen = self.store.idempotency.get(idem) if idem is not None else None
             if idem is not None and seen is not None:
-                key_sha = hashlib.sha256(idem[1].encode()).hexdigest()[
-                    :16
-                ]  # khóa có thể mang mã người dùng của kênh
+                key_hash = self.vault.identifier_hash(idem[1])  # khóa có thể mang mã người dùng của kênh
                 first = self._await_first_result(idem) if seen[1] == body_sha else None
                 if first is not None:
                     self.ledger.append(
                         actor_kind=ActorKind.SYSTEM,
                         actor_id="cong-tiep-nhan",
                         action="MSG:DUPLICATE",
-                        payload={"msg_id": first.msg_id, "channel": channel.value, "key_sha256": key_sha},
+                        payload={"msg_id": first.msg_id, "channel": channel.value, "key_hash": key_hash},
                         at=self.now(),
                     )
                     return first
@@ -731,7 +729,7 @@ class CommandCenter:
                         actor_kind=ActorKind.SYSTEM,
                         actor_id="cong-tiep-nhan",
                         action="MSG:IDEMPOTENCY_MISMATCH",
-                        payload={"first_msg_id": seen[0], "channel": channel.value, "key_sha256": key_sha},
+                        payload={"first_msg_id": seen[0], "channel": channel.value, "key_hash": key_hash},
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu

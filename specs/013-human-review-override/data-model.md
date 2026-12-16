@@ -97,8 +97,9 @@ GĐ1 của F13 không đổi.
 | `merged_into` | mã sự vụ đích khi bị người gộp; mọi chỗ đọc sự vụ mở bỏ qua sự vụ này |
 | `split_from` | mã sự vụ gốc khi được người tách; bước gộp trùng không ghép lại cặp này |
 
-Bản ghi nhật ký mới: `EDIT_FIELDS` {field, from, to, reason}, `SPLIT` {from_incident, request_ids, reason},
-`MERGE` {source, target, reason}.
+Bản ghi nhật ký mới: `EDIT_FIELDS` {field, from, to, reason}. Tách và gộp dùng `SPLIT` và `MANUAL_MERGE` của F09, trường theo
+`specs/002-decision-ledger/data-model.md` mục 3; `MERGE` là bước gộp tự động của hệ thống, không phải việc của người. Bộ xuất nhãn đọc
+hai bản ghi này từ mã đang chạy (sửa ngày 17/12/2026: trước đó nó đọc tên trường của bản thiết kế nên bỏ sót mọi lần tách và gộp).
 
 ## 5. Tập "ca có thể là P1" (GĐ1)
 

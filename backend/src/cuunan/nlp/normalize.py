@@ -7,6 +7,7 @@ câu. Mọi so khớp quy tắc làm trên dạng "gấp" (folded): chữ thư�
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -272,6 +273,13 @@ class PiiVault:
         """
         point = f"{lat:.5f},{lon:.5f}".encode()
         return hashlib.sha256(self._salt + point).hexdigest()[:16]
+
+    def identifier_hash(self, value: str) -> str:
+        """HMAC-SHA-256 có khóa của một định danh ngoài (mã người dùng của kênh…), cho nhật ký (F02 mục 3.2 quy tắc 3).
+
+        SHA-256 trần dò ngược được khi không gian giá trị nhỏ, như số điện thoại.
+        """
+        return hmac.new(self._salt, value.encode(), hashlib.sha256).hexdigest()[:16]
 
     def store(self, phone: str) -> str:
         ref = f"pii://contact/{phone_hash(phone)}"
