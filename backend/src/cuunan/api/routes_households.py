@@ -7,12 +7,13 @@ khóa liên lạc.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from cuunan.api.deps import ActorDep, CenterDep
+from cuunan.api.deps import ActorDep, CenterDep, require
+from cuunan.domain.state_machine import Actor
 
 router = APIRouter(tags=["rà soát hộ"])
 
@@ -42,7 +43,10 @@ def coverage(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
 
 @router.post("/api/households/{household_id}/check-request")
 def check_request(
-    household_id: str, center: CenterDep, actor: ActorDep, body: CheckRequestIn | None = None
+    household_id: str,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.check_request", enforce="service"))],
+    body: CheckRequestIn | None = None,
 ) -> dict[str, Any]:
     """ "Đề nghị cử người kiểm tra": chỉ tạo đề nghị ``CHO_CHI_HUY``. Gọi lại khi đề nghị còn chờ thì trả đề nghị đó
     (``created: false``). Không tạo sự vụ; người chỉ huy giao nhiệm vụ theo luồng F14 (POL-004)."""

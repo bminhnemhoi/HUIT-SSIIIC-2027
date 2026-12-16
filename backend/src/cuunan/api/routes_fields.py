@@ -7,13 +7,14 @@ Router riêng để không đụng ``main.py``. Danh tính demo như mọi lện
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from cuunan.api.deps import ActorDep, CenterDep
+from cuunan.api.deps import CenterDep, require
 from cuunan.domain.enums import Hazard, Vulnerable
+from cuunan.domain.state_machine import Actor
 
 router = APIRouter(tags=["sua-truong"])
 
@@ -28,7 +29,12 @@ class EditFieldsIn(BaseModel):
 
 
 @router.patch("/api/incidents/{incident_id}/fields")
-def edit_fields(incident_id: str, body: EditFieldsIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def edit_fields(
+    incident_id: str,
+    body: EditFieldsIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.edit_fields", enforce="service"))],
+) -> dict[str, Any]:
     """Sửa số người, nhóm dễ tổn thương, loại nguy hiểm của sự vụ; tin gốc không đổi. Trả chi tiết sau khi xếp lại."""
     return center.fields.edit(
         incident_id,

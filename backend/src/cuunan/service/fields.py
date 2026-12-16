@@ -47,7 +47,7 @@ class FieldEditService:
         c = self._c
         with c.store.lock:
             inc = c.incident(incident_id)
-            c._require_role(OP, actor, incident_id, "sửa trường của sự vụ")
+            c.check_role(OP, actor, incident_id, "sửa trường của sự vụ")
             if inc.state in CLOSED:
                 raise ValueError(f"sự vụ đã đóng ({inc.state.value}), không sửa trường được")
             if not strip_invisible(reason).strip():

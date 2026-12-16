@@ -6,13 +6,14 @@ Router riêng để không đụng ``main.py``. Danh tính demo như mọi lện
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from cuunan.api.deps import ActorDep, CenterDep
+from cuunan.api.deps import ActorDep, CenterDep, require
 from cuunan.domain.enums import Priority
+from cuunan.domain.state_machine import Actor
 
 router = APIRouter(tags=["danh-gia-doc-lap"])
 
@@ -42,21 +43,33 @@ def blind_mode(center: CenterDep) -> dict[str, Any]:
 
 
 @router.post("/api/blind-assessment/mode")
-def set_blind_mode(body: BlindModeIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def set_blind_mode(
+    body: BlindModeIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("blind.mode", enforce="service"))],
+) -> dict[str, Any]:
     """Bật/tắt lúc đang chạy (``blind.mode``: chỉ người chỉ huy). Lý do rỗng hoặc chỉ ký tự vô hình: 409."""
     return center.blind.set_mode(body.on, body.reason, actor)
 
 
 @router.post("/api/incidents/{incident_id}/blind-assessment")
 def blind_assessment(
-    incident_id: str, body: BlindAssessmentIn, center: CenterDep, actor: ActorDep
+    incident_id: str,
+    body: BlindAssessmentIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("blind.assess", enforce="service"))],
 ) -> dict[str, Any]:
     """Ghi mức độc lập; trả chi tiết có đề xuất của máy (lúc này mới hiện) và khối ``blind``."""
     return center.blind.assess(incident_id, Priority(body.priority), actor)
 
 
 @router.post("/api/incidents/{incident_id}/blind-assessment/final")
-def blind_final(incident_id: str, body: BlindFinalIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+def blind_final(
+    incident_id: str,
+    body: BlindFinalIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("blind.assess", enforce="service"))],
+) -> dict[str, Any]:
     """Chốt mức cuối: giữ mức của mình hoặc theo máy; ghi ``BLIND_REVEAL``."""
     return center.blind.finalize(incident_id, body.keep, body.reason, actor)
 
@@ -64,5 +77,5 @@ def blind_final(incident_id: str, body: BlindFinalIn, center: CenterDep, actor: 
 @router.get("/api/stats/disagreement")
 def disagreement(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Bất đồng người–máy, chỉ tổng hợp kèm cỡ mẫu ``n``; không có cột theo cán bộ. Có ``base_accuracy`` hoặc "chưa đo"."""
-    center._require_role("stats.disagreement", actor, None, "xem thống kê bất đồng")
+    center.check_role("stats.disagreement", actor, None, "xem thống kê bất đồng")
     return center.blind.stats()

@@ -256,7 +256,7 @@ class BlindService:
         """
         c = self._c
         with c.store.lock:
-            c._require_role("blind.mode", actor, None, "bật/tắt đánh giá độc lập")
+            c.check_role("blind.mode", actor, None, "bật/tắt đánh giá độc lập")
             if not strip_invisible(reason).strip():
                 raise ValueError("phải ghi lý do khi bật/tắt đánh giá độc lập")
             if on:
@@ -311,7 +311,7 @@ class BlindService:
             inc = c.incident(incident_id)
             if not self.enabled:
                 raise ValueError("chế độ đánh giá độc lập đang tắt")
-            c._require_role("blind.assess", actor, incident_id, "đánh giá độc lập")
+            c.check_role("blind.assess", actor, incident_id, "đánh giá độc lập")
             if priority not in _LEVELS:
                 raise ValueError("mức độc lập phải là P1, P2 hoặc P3")
             if not self.applies(inc):
@@ -322,7 +322,7 @@ class BlindService:
             if key in self._records:
                 raise ValueError("đã đánh giá độc lập sự vụ này; không đánh giá lại sau khi thấy đề xuất")
             now = c.now()
-            assert actor.role is not None  # _require_role đã loại người không có vai
+            assert actor.role is not None  # check_role đã loại người không có vai
             # Ghi nhật ký TRƯỚC khi đề xuất rời máy chủ: mức độc lập không thể bị sửa theo đề xuất.
             c.ledger.append(
                 actor_kind=ActorKind.HUMAN,
@@ -355,7 +355,7 @@ class BlindService:
             inc = c.incident(incident_id)
             if not self.enabled:
                 raise ValueError("chế độ đánh giá độc lập đang tắt")
-            c._require_role("blind.assess", actor, incident_id, "chốt mức đánh giá độc lập")
+            c.check_role("blind.assess", actor, incident_id, "chốt mức đánh giá độc lập")
             if not self.applies(inc):
                 raise ValueError("sự vụ có trước khi bật chế độ; không chốt đánh giá độc lập")
             rec = self._records.get((incident_id, actor.actor_id))
