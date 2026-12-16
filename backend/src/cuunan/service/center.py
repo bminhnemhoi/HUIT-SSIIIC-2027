@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -95,6 +95,7 @@ from cuunan.extraction import (
     LlmError,
     OllamaClient,
     OpenAICompatibleClient,
+    Origin,
 )
 from cuunan.extraction.image_models import FlagConclusion
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
@@ -468,6 +469,11 @@ class CommandCenter:
         self.replay_running = False
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
+        # F07 T044: mã tin → giá trị chỉ do mô hình, không có căn cứ trong tin (``vulnerable:tre_so_sinh``)
+        self._model_only: dict[str, tuple[str, ...]] = {}
+        self._provenance: dict[str, dict[str, Origin]] = {}  # mã tin → nguồn từng trường (chi tiết sự vụ)
+        # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
+        self._human_set: dict[str, set[str]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
         # F16 x F01: người giữ mã phiếu báo "đã an toàn" (sự vụ → thời điểm báo). Không tự đóng sự vụ; danh sách gọi
@@ -594,6 +600,16 @@ class CommandCenter:
         """Biểu diễn gửi tới bàn trực; che đề xuất của máy khi chế độ đánh giá độc lập bật và ``viewer`` chưa chọn mức."""
         hide = self.blind.hides(inc, viewer)
         view = incident_view(inc, detail=detail, hide_proposal=hide)
+        # F07 AC-F07-21: giá trị chỉ do mô hình đọc ra, tin không có căn cứ: người trực gọi lại kiểm
+        shown = {f"vulnerable:{v}" for v in inc.vulnerable} | {f"hazards:{h}" for h in inc.hazards}
+        shown |= {f"water_trend:{inc.water_trend}", "contact_lost:true"}
+        view["model_only"] = sorted({c for cs in self._unsupported(inc).values() for c in cs} & shown)
+        for row in view.get("requests", []):
+            claims = {c.partition(":")[0] for c in self._model_only.get(row["report_id"], ())}
+            row["provenance"] = [
+                {"field": name, "origin": origin, "model_only": name in claims}
+                for name, origin in self._provenance.get(row["report_id"], {}).items()
+            ]
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -886,6 +902,9 @@ class CommandCenter:
         outcome = self._extracted.pop(msg_id)
         req = outcome.request
         self._requests[msg_id] = req
+        self._provenance[msg_id] = outcome.provenance
+        if outcome.model_only:
+            self._model_only[msg_id] = outcome.model_only
         self.ledger.append(
             actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
             actor_id="intake",
@@ -899,6 +918,10 @@ class CommandCenter:
                 "escalated": outcome.escalated,
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
+                # F07 T044, T046: nguồn từng trường, giá trị chỉ do mô hình, và đoạn địa chỉ bị bỏ (chỉ mã, không văn bản)
+                "provenance": outcome.provenance,
+                "model_only": list(outcome.model_only),
+                "address_hint_dropped": outcome.address_hint_dropped,
                 "normaliser_version": NORMALISER_VERSION,  # F06 T035: bộ chuẩn hóa tiếng Việt đã dùng
             },
             model_version=req.model_version,
@@ -1021,6 +1044,7 @@ class CommandCenter:
             commune_risk=risk,
             theta1=self.settings.triage_theta1,
             theta2=self.settings.triage_theta2,
+            unsupported=self._unsupported(inc),
         )
         if risk is not None:
             if computed.model_version.endswith("+cr"):
@@ -1033,6 +1057,21 @@ class CommandCenter:
             "r_source": r_source,
         }
         return computed, parts, risk_info
+
+    def _unsupported(self, inc: Incident) -> dict[str, tuple[str, ...]]:
+        """Mã tin → giá trị chỉ do mô hình, không có căn cứ trong tin, mà người trực chưa tự đặt (F07 T044)."""
+        confirmed = {c for rid in inc.report_ids for c in self._human_set.get(rid, ())}
+        left = {
+            rid: tuple(c for c in self._model_only.get(rid, ()) if c not in confirmed)
+            for rid in inc.report_ids
+        }
+        return {rid: claims for rid, claims in left.items() if claims}
+
+    def confirm_claims(self, inc: Incident, field: str, values: Collection[str]) -> None:
+        """Người trực đã tự đặt ``field``: các giá trị này là của người, kể cả khi tin sau chỉ có mô hình nêu chúng."""
+        for rid in inc.report_ids:
+            kept = {c for c in self._human_set.get(rid, ()) if c.partition(":")[0] != field}
+            self._human_set[rid] = kept | {f"{field}:{v}" for v in values}
 
     def _commune_risk(self, inc: Incident, now: datetime) -> tuple[CommuneRiskScore | None, str]:
         """Điểm xã cho bộ chấm (F22 T019) và nguồn R khi không có điểm. Cờ tắt thì không đọc lớp."""

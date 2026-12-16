@@ -67,6 +67,8 @@ class FieldEditService:
 
             for field, (_, new) in changes.items():
                 setattr(inc, field, new)
+                if isinstance(new, list):
+                    c.confirm_claims(inc, field, new)
             for field, (old, new) in changes.items():
                 c.ledger.append(
                     actor_kind=ActorKind.HUMAN,

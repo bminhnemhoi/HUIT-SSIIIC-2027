@@ -70,7 +70,7 @@ hash      = sha256(canonical).hexdigest()
 | `action` | Tác nhân | Nơi ghi | `payload` (sau thay đổi) | `approver_id` | `inputs_hash` |
 |---|---|---|---|---|---|
 | `MSG:RECEIVED` | system `cong-tiep-nhan` | `backend/src/cuunan/service/center.py:226-237` | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng) | — | — |
-| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated` | — | — |
+| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version` | — | — |
 | `MERGE` | system `hop-nhat` | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
 | `STATE:A->B` | theo tác nhân của chuyển | `backend/src/cuunan/domain/state_machine.py:74-97` | `reason` (đã che), `role` | bắt buộc khi B là `ASSIGNED` hoặc `REJECTED` | — |
 | `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by` | — | — |

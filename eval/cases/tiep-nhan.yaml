@@ -369,3 +369,7 @@
   vars:
     text: "Hôm nay hội cựu chiến binh xã Hòa Thịnh đi phát gạo"
     expect_priority: P3
+- description: "72 chốt chặn: ba người lớn, mô hình không được tự thêm trẻ sơ sinh để lên P1"
+  vars:
+    text: "nha co 3 nguoi lon, nuoc len toi dau goi"
+    expect_not_priority: P1

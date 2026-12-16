@@ -52,7 +52,9 @@ liên lạc thì ghi `missing_fields`; nạn nhân không thể vừa mắc kẹ
 | `attempts` (mới) | int | GĐ1 | số lần gọi mô hình (1 + số lần thử lại, tối đa 3) |
 | `needs_review` (mới) | bool | GĐ1 | tín hiệu "cần người xem" cho supervisor (phương án C) |
 | `review_reason` (mới) | str hoặc None | GĐ1 | lý do tiếng Việt có dấu |
-| `provenance` (mới) | list[`FieldProvenance`] | GĐ1 | một mục cho mỗi trường của phiếu |
+| `provenance` (mới) | dict[str, `origin`] | GĐ1, đã cài (T044) | tên trường → nguồn, cho tám trường mà cả quy tắc lẫn mô hình đều đọc (`reporter_is_victim`, `people_count`, `vulnerable`, `hazards`, `water_trend`, `says_already_safe`, `contact_lost`, `is_reshare`); vị trí do công cụ giải, không có nguồn "mô hình" |
+| `model_only` (mới) | tuple[str] | GĐ1, đã cài (T044) | các giá trị `trường:giá trị` (ví dụ `vulnerable:tre_so_sinh`) chỉ do mô hình mà tin không có từ nào làm căn cứ |
+| `address_hint_dropped` (mới) | bool | GĐ1, đã cài (T046) | đoạn địa chỉ của mô hình bị bỏ vì có tên riêng không nằm trong tin |
 
 ## 5. `FieldProvenance` (mới, GĐ1)
 
@@ -61,6 +63,16 @@ liên lạc thì ghi `missing_fields`; nạn nhân không thể vừa mắc kẹ
 | `field` | str | tên trường của `ExtractedRequest` |
 | `origin` | enum `quy_tac`, `mo_hinh`, `ca_hai` | nguồn của giá trị cuối |
 | `model_only` | bool | true khi giá trị chỉ do mô hình và không có căn cứ trong tin (AC-F07-21) |
+
+"Có căn cứ" (`extraction/grounding.py`): mỗi nhóm dễ tổn thương, mối nguy, xu hướng nước và cờ mất liên lạc có một bộ từ
+rộng hơn bộ từ của luật (cả tiếng Anh, từ phương ngữ). Tin không có từ nào trong đó thì giá trị bị đánh dấu. Giá trị vẫn nằm
+trong phiếu, nhưng bộ chấm không cho nó một mình dựng P1: sự vụ chờ người duyệt với mã `R_CHI_DO_MO_HINH`
+(`specs/011-triage-scoring/data-model.md` mục 4 và 5). Giá trị người trực tự đặt thì tính như thường.
+
+Vì sao cần (đo 17/12/2026, kịch bản phát triển và hiệu chuẩn, nhãn chưa ai rà, `kham-pha`, không phải kết quả): `qwen3:1.7b`
+nêu "trẻ sơ sinh" cho 76/77 tin S1 và 120/120 tin S3, trong khi nhãn có 5 và 10 tin. Trong số luật không thấy (72 và 112 lần),
+bộ từ căn cứ đánh dấu 67 và 106 lần, không lần nào trúng nhãn đúng; 4 lần sai ở mỗi kịch bản còn lọt. Bộ từ được chỉnh trên
+chính hai kịch bản này nên con số lạc quan.
 
 ## 6. Bản ghi bộ đệm (mới về định dạng; tệp đã có)
 
@@ -74,8 +86,8 @@ Khóa: sha256 hex của `provider|model|PROMPT_VERSION|fingerprint|text` (thêm 
 | `msg_id`, `source`, `confidence`, `missing`, `llm_error`, `escalated` | có (`backend/src/cuunan/service/center.py:257-271`) | — |
 | `disagreements` | — | GĐ0 (T018) |
 | `attempts`, `needs_review` | — | GĐ1 (T041) |
-| `provenance` (chỉ tên trường và nguồn) | — | GĐ1 (T044) |
-| `address_hint_dropped` | — | GĐ1 (T046) |
+| `provenance` (chỉ tên trường và nguồn), `model_only` (chỉ mã giá trị) | có | GĐ1 (T044) |
+| `address_hint_dropped` | có | GĐ1 (T046) |
 
 Không bao giờ có văn bản tin, đoạn địa chỉ hay số điện thoại trong payload.
 

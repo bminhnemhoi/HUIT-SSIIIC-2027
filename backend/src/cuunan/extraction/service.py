@@ -8,8 +8,8 @@ quy tắc, KHÔNG làm mất tin.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 import httpx
 from pydantic import ValidationError
@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from cuunan.config import OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable, WaterTrend
 from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage
+from cuunan.extraction.grounding import address_grounded, ungrounded
 from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
@@ -31,6 +32,9 @@ log = logging.getLogger(__name__)
 RULES_VERSION = f"rules-extractor-v1+{NORMALISER_VERSION}"
 
 
+Origin = Literal["quy_tac", "mo_hinh", "ca_hai"]
+
+
 @dataclass(frozen=True, slots=True)
 class ExtractionOutcome:
     request: ExtractedRequest
@@ -39,6 +43,38 @@ class ExtractionOutcome:
     # Tên trường mà mô hình và quy tắc bất đồng (giá trị mô hình bị thay, hoặc hai bên khác nhau ở trường giữ
     # giá trị mô hình). Ghi vào bản ghi EXTRACT để người duyệt thấy; không chứa văn bản tin.
     disagreements: tuple[str, ...] = ()
+    # F07 T044 (AC-F07-21): nguồn của từng trường, và các giá trị ``trường:giá trị`` chỉ do mô hình đọc ra mà tin không
+    # có từ nào làm căn cứ. Giá trị vẫn nằm trong phiếu; bộ chấm không coi chúng là căn cứ đủ của P1.
+    provenance: dict[str, Origin] = field(default_factory=dict)
+    model_only: tuple[str, ...] = ()
+    address_hint_dropped: bool = (
+        False  # F07 T046 (AC-F07-22): đoạn địa chỉ mô hình chép ra không có trong tin
+    )
+
+
+def _origin(final: Any, model: Any, rule: Any) -> Origin:
+    """Giá trị cuối có mặt ở bên nào. Danh sách thì tính theo phần tử."""
+    if isinstance(final, list):
+        in_model, in_rule = bool(set(final) & set(model)), bool(set(final) & set(rule))
+        if not final:
+            in_model, in_rule = not model, not rule
+    else:
+        in_model, in_rule = final == model, final == rule
+    if in_model and in_rule:
+        return "ca_hai"
+    return "mo_hinh" if in_model else "quy_tac"
+
+
+_TRACED = (
+    "reporter_is_victim",
+    "people_count",
+    "vulnerable",
+    "hazards",
+    "water_trend",
+    "says_already_safe",
+    "contact_lost",
+    "is_reshare",
+)
 
 
 def _rule_confidence(f: RuleFindings, loc: Location) -> float:
@@ -155,13 +191,20 @@ class ExtractionService:
         no_llm = (None, ResultSource.RULES, RULES_VERSION, None, False)
         fields, source, model, err, escalated = no_llm if rules_only else self._llm_fields(msg)
         disagreements: tuple[str, ...] = ()
+        provenance: dict[str, Origin] = dict.fromkeys(_TRACED, "quy_tac")
+        model_only: tuple[str, ...] = ()
+        hint_dropped = False
         if fields is not None:
+            said = fields
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
+            hint = fields.address_text
+            if hint and not address_grounded(hint, msg.text):
+                hint, hint_dropped = None, True
             loc = locate(
                 msg.text,
                 self._resolver,
-                hint=fields.address_text or address_hint(msg.text),
+                hint=hint or address_hint(msg.text),
                 reported=msg.reported_location,
             )
             data = {
@@ -177,6 +220,15 @@ class ExtractionService:
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
+            provenance = {k: _origin(data[k], getattr(said, k), getattr(rules, k)) for k in _TRACED}
+            model_only = ungrounded(
+                data["vulnerable"],
+                data["hazards"],
+                data["water_trend"],
+                data["contact_lost"],
+                rules,
+                msg.text,
+            )
         else:
             loc = locate(
                 msg.text, self._resolver, hint=address_hint(msg.text), reported=msg.reported_location
@@ -225,7 +277,15 @@ class ExtractionService:
             return ExtractionOutcome(
                 self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi"
             )
-        return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
+        return ExtractionOutcome(
+            req,
+            llm_error=err,
+            escalated=escalated,
+            disagreements=disagreements,
+            provenance=provenance,
+            model_only=model_only,
+            address_hint_dropped=hint_dropped,
+        )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
         loc = locate(msg.text, self._resolver, hint=address_hint(msg.text), reported=msg.reported_location)

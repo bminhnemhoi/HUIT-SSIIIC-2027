@@ -19,7 +19,7 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
 | `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.09`), không đổi ở GĐ0 |
-| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)** |
+| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
 
@@ -74,6 +74,7 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | `R_THIEU_VI_TRI` | Không rõ vị trí |
 | `R_CHI_NHU_YEU_PHAM` | Chỉ thiếu nhu yếu phẩm |
 | `R_U_VUOT_NGUONG` | **(GĐ0, mới)** U ≥ θ1 mà không có luật tính mạng |
+| `R_CHI_DO_MO_HINH` | **(GĐ1, F07 T044)** Luật tính mạng chỉ đứng được nhờ giá trị mô hình đọc ra mà tin không có căn cứ |
 | `R_CONFORMAL_NHIEU_MUC` | **(GĐ1, mới)** Tập dự đoán có từ hai mức trở lên |
 
 ## 5. Thứ tự nhánh quyết định
@@ -82,6 +83,8 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 1. hits và mọi tin còn hiệu lực là tin chia sẻ lại      → CHO_NGUOI_DUYET, abstained
 2. hits                                                 → P1
+2b. hits chỉ có khi tính cả giá trị chỉ do mô hình,
+    không có căn cứ trong tin (F07 T044)                → CHO_NGUOI_DUYET, abstained, R_CHI_DO_MO_HINH
 3. mọi tin đều báo đã an toàn                           → P3
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained

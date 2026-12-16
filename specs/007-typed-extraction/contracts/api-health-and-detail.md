@@ -17,7 +17,8 @@ Thêm (T009):
 
 Đã có ở mức sự vụ: `result_sources` (danh sách nhãn nguồn). Đã có ở mỗi phần tử `requests[]`: `source`, `model_version`,
 `extraction_confidence`, `missing_fields`. GĐ1 thêm `provenance` (danh sách `{field, origin, model_only}`) cho mỗi phần tử
-(T044, hiển thị ở T045).
+(T044, đã có; hiển thị ở T045). Ở mức sự vụ, cả danh sách lẫn chi tiết có `model_only`: các giá trị đang hiện mà chỉ mô hình
+nêu, tin không có căn cứ và người trực chưa tự đặt, dạng `["vulnerable:tre_so_sinh"]`; rỗng khi không có.
 
 ## Bản ghi nhật ký `EXTRACT`
 
