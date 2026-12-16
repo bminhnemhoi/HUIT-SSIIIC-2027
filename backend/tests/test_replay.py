@@ -1,15 +1,19 @@
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
-from cuunan.config import get_settings
+from cuunan.config import LlmProvider, Settings, get_settings
 from cuunan.domain.enums import Priority
 from cuunan.domain.state_machine import SYSTEM
 from cuunan.policy import PolicyViolationError
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
+from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
 from tests.test_p1_floor import p1_drops_without_human
+
+DATA = Path(__file__).resolve().parents[2] / "data"
 
 
 def _write_scenario(data_dir):
@@ -273,3 +277,20 @@ def test_s1_replay_has_no_system_p1_downgrade():
     entries = list(center.ledger)
     assert any(e.action == "TRIAGE" and e.payload.get("category") == "P1" for e in entries)
     assert p1_drops_without_human(entries) == []
+
+
+@pytest.mark.parametrize(
+    "scenario_id", sorted(p.parent.name for p in (DATA / "scenarios").glob("S*/scenario.json"))
+)
+def test_every_shipped_scenario_starts_in_its_own_area(scenario_id):
+    """Mỗi kịch bản có sẵn phải nạp được với tỉnh, đội và vùng ngập của nó, và phải xử lý được tin đầu tiên.
+
+    S3 từng làm sập hệ thống lúc khởi động vì hai huyện đảo không có tọa độ trong gói địa chỉ.
+    """
+    base = Settings(data_dir=DATA, llm_provider=LlmProvider.NONE)
+    scenario = load_scenario(DATA, scenario_id)
+    center = CommandCenter(settings_for(base, scenario))
+    assert center.resolver.area.boxes, "không dựng được khung địa bàn"
+    assert center.store.teams
+    first = scenario.messages[0]
+    assert center.ingest(first.text, first.channel, received_at=scenario.base_time).incident_id

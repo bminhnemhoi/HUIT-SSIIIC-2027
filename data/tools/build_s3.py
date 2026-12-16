@@ -1654,7 +1654,7 @@ Giống S1 (mục 6 trong datasheet của S1) và S2: cùng enum, cùng tiêu ch
 
 Dữ liệu tổng hợp của đội [Tên dự án], phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Tên, mã và tọa độ
 đơn vị hành chính lấy từ `vietnamadminunits` {PKG_VERSION} (MIT). Nguồn ở mục 2 chỉ được trích dữ kiện, không chép nội dung; ấn phẩm
-của AHA Centre có giấy phép riêng (CC BY-NC-ND) nên không sao chép vào đây.
+của AHA Centre có giấy phép riêng, không cho sửa hay dùng trong sản phẩm, nên **không** có trong thư mục này.
 
 ## 11. Tái tạo
 

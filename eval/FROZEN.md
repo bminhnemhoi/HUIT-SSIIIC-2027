@@ -4,4 +4,4 @@ Mọi tập giữ riêng, tệp nhãn và giao thức phải nằm trong bảng 
 
 | Tệp | sha256 | Ngày | Vai duyệt | Ghi chú |
 |---|---|---|---|---|
-| eval/PROTOCOL.md | ce3ab8dfa89153dc921c413d539f3db0b131b3ec4e9a0152e6c77be771bb876d | 17/12/2026 | chờ Vai A duyệt (T022) | Giao thức đánh giá GĐ1, bản nháp 17/12/2026: thêm p1_to_human_rate, p1_precision, p1_in_first_n, khoảng Wilson |
+| eval/PROTOCOL.md | b2e0f74c0d581b9c7dcf0726681982e64cac2b52ea114331954cb67852087ab6 | 17/12/2026 | chờ Vai A duyệt (T022) | Giao thức đánh giá GĐ1, bản nháp 17/12/2026: thêm chỉ số báo kèm, khoảng Wilson và vai trò của S2, S3, S4 |
