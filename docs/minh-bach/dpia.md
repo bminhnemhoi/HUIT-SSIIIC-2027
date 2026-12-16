@@ -51,6 +51,11 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `CAPAlert.sent` | không phải cá nhân |  |  |  |  |  |  |
 | `CAPAlert.status` | không phải cá nhân |  |  |  |  |  |  |
 | `CAPAlert.xml` | không phải cá nhân |  |  |  |  |  |  |
+| `CallbackAnswers.danger` | cá nhân nhạy cảm | kết quả gọi lại có cấu trúc (F10 GĐ1): nguy hiểm đang gặp, có thể có thương tích, sức khỏe | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định giữ bản đã che số, tên, tọa độ | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `CallbackAnswers.people` | cá nhân | kết quả gọi lại có cấu trúc (F10 GĐ1): số người cần cứu | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định giữ bản đã che số, tên, tọa độ | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `CallbackAnswers.where` | cá nhân | kết quả gọi lại có cấu trúc (F10 GĐ1): nơi ở theo lời người được gọi | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định giữ bản đã che số, tên, tọa độ | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `CallbackAnswers.who` | cá nhân | kết quả gọi lại có cấu trúc (F10 GĐ1): ai đang cần cứu (có thể có họ tên) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định giữ bản đã che số, tên, tọa độ | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `CallbackIn.answers` | cá nhân | kết quả gọi lại có cấu trúc (F10 GĐ1): bốn câu hỏi cố định | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định giữ bản đã che số, tên, tọa độ | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `CallbackIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `CallbackIn.result` | cá nhân | bằng chứng kiểm chứng, gồm kết quả gọi lại | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `CitizenMessage.automated` | không phải cá nhân |  |  |  |  |  |  |
@@ -59,6 +64,11 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `CitizenMessage.contact_ref` | cá nhân | trỏ tới số liên lạc mà không mang số thô (bút danh) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `CitizenMessage.template_id` | không phải cá nhân |  |  |  |  |  |  |
 | `CitizenMessage.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `CitizenReplyIn.kind` | cá nhân | người dân tự báo còn nguy hiểm hay đã an toàn qua mã phiếu (F16) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký quyết định (`CITIZEN:REPLY`) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `CitizenReplyOut.closed` | không phải cá nhân |  |  |  |  |  |  |
+| `CitizenReplyOut.message_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `CitizenReplyOut.status_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `CitizenReplyOut.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `ClosureLayer.content_hash` | không phải cá nhân |  |  |  |  |  |  |
 | `ClosureLayer.created_at` | không phải cá nhân |  |  |  |  |  |  |
 | `ClosureLayer.flood_source_version` | không phải cá nhân |  |  |  |  |  |  |
@@ -72,6 +82,39 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `ClosurePolygon.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `ClosurePolygon.rings` | không phải cá nhân |  |  |  |  |  |  |
 | `ClosurePolygon.source` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.commune_code` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.commune_name` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.e` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.lat` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.level` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.lon` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.no_data` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.old_names` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.p` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskEntry.p_kind` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.capped` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.commune_code` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.computed_at` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.data_time` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.e` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.in_validity` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.n` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.p` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.p_kind` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.raw` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.score` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskScore.snapshot_version` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.attribution` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.content_hash` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.data_time` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.entries` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.kind` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.license` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.province` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.source` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.valid_from` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.valid_to` | không phải cá nhân |  |  |  |  |  |  |
+| `CommuneRiskSnapshot.version` | không phải cá nhân |  |  |  |  |  |  |
 | `DecisionLogEntry.action` | không phải cá nhân |  |  |  |  |  |  |
 | `DecisionLogEntry.actor_id` | cá nhân | truy vết ai thao tác hoặc phê duyệt | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | chỉ huy, quản trị | không |
 | `DecisionLogEntry.actor_kind` | không phải cá nhân |  |  |  |  |  |  |
@@ -101,12 +144,20 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `DispatchPlan.travel_time_source` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.unassigned` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.unassigned_reasons` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.flagged_at` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.incident_id` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.kind` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.msg_id` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.reasons` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.score` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `EvidenceItem.at` | không phải cá nhân |  |  |  |  |  |  |
 | `EvidenceItem.callback_result` | cá nhân | bằng chứng kiểm chứng, gồm kết quả gọi lại | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `EvidenceItem.detail` | cá nhân | bằng chứng kiểm chứng, gồm kết quả gọi lại | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `EvidenceItem.evidence_id` | không phải cá nhân |  |  |  |  |  |  |
 | `EvidenceItem.illustrative` | không phải cá nhân |  |  |  |  |  |  |
 | `EvidenceItem.source` | không phải cá nhân |  |  |  |  |  |  |
+| `EvidenceItem.superseded_by` | không phải cá nhân |  |  |  |  |  |  |
 | `EvidenceItem.type` | không phải cá nhân |  |  |  |  |  |  |
 | `EvidenceItem.weight` | không phải cá nhân |  |  |  |  |  |  |
 | `ExtractedRequest.asks_for_help` | cá nhân | đánh giá tình huống của người báo tin để xếp ưu tiên | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
@@ -129,6 +180,11 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `ExtractedRequest.source` | không phải cá nhân |  |  |  |  |  |  |
 | `ExtractedRequest.vulnerable` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ExtractedRequest.water_trend` | không phải cá nhân |  |  |  |  |  |  |
+| `FlagReviewIn.conclusion` | không phải cá nhân |  |  |  |  |  |  |
+| `FlagReviewIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `ImageIn.data_b64` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md; tệp ảnh còn trên đĩa tới khi đặt lại phiên | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
+| `ImageIn.mime` | không phải cá nhân |  |  |  |  |  |  |
+| `Incident.arrived_at` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.assigned_team_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.credibility` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.evidence` | cá nhân | bằng chứng kiểm chứng, gồm kết quả gọi lại | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
@@ -139,9 +195,12 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `Incident.last_confirmed_at` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.last_update_at` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.location` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
+| `Incident.merged_into` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.people_count` | cá nhân | số người cần cứu của một hộ | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
+| `Incident.possible_duplicates` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.report_ids` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.requests` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `Incident.split_from` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.state` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
 | `Incident.triage` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
@@ -149,6 +208,7 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `Incident.water_trend` | không phải cá nhân |  |  |  |  |  |  |
 | `LedgerAnchorRef.hash` | không phải cá nhân |  |  |  |  |  |  |
 | `LedgerAnchorRef.seq` | không phải cá nhân |  |  |  |  |  |  |
+| `Location.accuracy_m` | không phải cá nhân |  |  |  |  |  |  |
 | `Location.commune_code` | cá nhân | địa bàn xã của sự vụ | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Location.commune_name` | cá nhân | địa bàn xã của sự vụ | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Location.confidence` | không phải cá nhân |  |  |  |  |  |  |
@@ -164,17 +224,23 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `LocationIn.lat` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `LocationIn.lon` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `LocationIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `MergeIncidentsIn.absorb_incident_id` | không phải cá nhân |  |  |  |  |  |  |
+| `MergeIncidentsIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `MessageIn.channel` | không phải cá nhân |  |  |  |  |  |  |
+| `MessageIn.images` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md; tệp ảnh còn trên đĩa tới khi đặt lại phiên | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
 | `MessageIn.phone` | cá nhân | liên lạc lại người báo tin; gộp trùng theo số đã băm | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho dữ liệu cá nhân (PiiVault; bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, đội được giao (tra số có ghi nhật ký) | không |
 | `MessageIn.received_at` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageIn.sender_kind` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageIn.text` | cá nhân nhạy cảm | trích xuất yêu cầu cứu nạn từ tin gốc | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho tin gốc (bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | văn bản đã che số và tên tới mô hình đám mây chỉ ở ONLINE, qua POL-003 |
+| `MessageOut.image_ids` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.merged` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.msg_id` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.priority` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.state` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageOut.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `OnSiteIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `OnSiteIn.who_role` | không phải cá nhân |  |  |  |  |  |  |
 | `PendingDecisionIn.approve` | không phải cá nhân |  |  |  |  |  |  |
 | `PendingDecisionIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `PendingPolicyAction.action` | cá nhân | tải trọng của thao tác; có thể chứa chữ tự do | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | chỉ huy, quản trị | không |
@@ -214,6 +280,7 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `ReplayIn.limit` | không phải cá nhân |  |  |  |  |  |  |
 | `ReplayIn.scenario` | không phải cá nhân |  |  |  |  |  |  |
 | `ReplayIn.speed` | không phải cá nhân |  |  |  |  |  |  |
+| `ReplaySeekIn.to` | không phải cá nhân |  |  |  |  |  |  |
 | `ReportApproval.approval_id` | không phải cá nhân |  |  |  |  |  |  |
 | `ReportApproval.approved_at` | không phải cá nhân |  |  |  |  |  |  |
 | `ReportApproval.approver_id` | cá nhân | truy vết ai thao tác hoặc phê duyệt | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | chỉ huy, quản trị | không |
@@ -260,6 +327,8 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `SitRepNumbers.teams_busy` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRepNumbers.teams_total` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRepNumbers.vulnerable` | không phải cá nhân |  |  |  |  |  |  |
+| `SplitIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `SplitIn.report_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Team.capacity` | không phải cá nhân |  |  |  |  |  |  |
 | `Team.lat` | không phải cá nhân |  |  |  |  |  |  |
 | `Team.lon` | không phải cá nhân |  |  |  |  |  |  |
@@ -269,6 +338,7 @@ bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 | `Team.status` | không phải cá nhân |  |  |  |  |  |  |
 | `Team.synthetic` | không phải cá nhân |  |  |  |  |  |  |
 | `Team.team_id` | không phải cá nhân |  |  |  |  |  |  |
+| `TeamUpdateIn.client_action_id` | không phải cá nhân |  |  |  |  |  |  |
 | `TeamUpdateIn.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `TeamUpdateIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `TeamUpdateIn.status` | không phải cá nhân |  |  |  |  |  |  |
@@ -298,6 +368,7 @@ chạy trên dữ liệu tổng hợp. Lệnh `check` dò mọi mô-đun của `
 | Mô hình cục bộ (Ollama) | `cuunan/extraction/llm.py`, `cuunan/reports/rewrite.py` | mọi chế độ khi đặt `CUUNAN_LLM_PROVIDER=ollama` | máy chạy hệ thống; máy chủ khác hoặc mô hình đuôi đám mây được coi là đám mây | văn bản tin đã che số; số liệu báo cáo tổng hợp | `OllamaLocality` xếp máy chủ khác vào nhóm đám mây, khi đó đi qua POL-003 | `backend/tests/test_extraction_service.py::test_ollama_cloud_model_or_other_host_counts_as_cloud` | 0 |
 | Mô hình đám mây (Anthropic) | `cuunan/extraction/llm.py`, `cuunan/reports/rewrite.py` | chỉ ONLINE hoặc DEGRADED, cần `uv sync --extra cloud` | máy chủ của nhà cung cấp ở nước ngoài [chưa xác minh vùng] | văn bản tin đã che số, tên; số liệu báo cáo tổng hợp | OFFLINE không gọi; POL-003 chặn văn bản còn số, thư điện tử, họ tên; chỉ dữ liệu tổng hợp tới khi có thỏa thuận xử lý dữ liệu | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`, `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` | 0 |
 | Cổng tương thích OpenAI | `cuunan/extraction/llm.py`, `cuunan/reports/rewrite.py` | chỉ ONLINE hoặc DEGRADED, khi đặt `base_url` | theo `base_url`, luôn coi là đám mây | văn bản tin đã che số, tên; số liệu báo cáo tổng hợp | luôn coi là đám mây (OFFLINE không gọi, chế độ khác qua POL-003); rủi ro mở R5 | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` | 0 |
+| Mô hình nhìn cục bộ (Ollama, mô tả ảnh F21) | `cuunan/extraction/vision.py` | mọi chế độ khi bật mô tả ảnh | chỉ máy chạy hệ thống hoặc máy cục bộ khai trong `local_hosts`; địa chỉ khác và mô hình đuôi đám mây bị từ chối khi khởi tạo | ảnh đã xóa EXIF, thu nhỏ | không có bản gọi mô hình đám mây cho ảnh; ONLINE vẫn chỉ gọi mô hình cục bộ | `backend/tests/test_vision.py::test_no_cloud_vision_client_exists`, `backend/tests/test_vision.py::test_non_local_vision_url_rejected_by_settings`, `backend/tests/test_image_offline.py::test_image_never_sent_to_cloud_online` | 0 |
 | Lỗi HTTP của các kênh trên | `cuunan/extraction/service.py` | không tự gọi mạng; chỉ nhập `httpx` để nhận diện lỗi HTTP | không có | không có | không áp dụng | không áp dụng | 0 |
 | Vết chạy của LangGraph (thư viện `langsmith`, gián tiếp) | `cuunan/graph/pipelines.py` | tắt mặc định; chỉ bật khi môi trường đặt `LANGSMITH_TRACING=true`; OFFLINE tắt hẳn bất kể biến môi trường | máy chủ của nhà cung cấp ở nước ngoài | vết chạy của đồ thị (có thể chứa trạng thái sự vụ) | `disable_remote_tracing()` khi khởi động ở OFFLINE; dự án không dùng dịch vụ này | `backend/tests/test_offline_network.py::test_offline_center_turns_off_langsmith_tracing_set_in_the_environment` | 0 |
 
