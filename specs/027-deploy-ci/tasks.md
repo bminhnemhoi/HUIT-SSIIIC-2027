@@ -162,12 +162,12 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T060 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử cấu hình hồ sơ quan sát: mọi dịch vụ chỉ mở cổng 127.0.0.1, ảnh ghim, có dòng giấy phép trong bảng hạ tầng, không ảnh nào thuộc danh sách không dùng của ADR-0007 (MinIO, Redis 8) — backend/tests/test_infra_config.py — DoD: test_observability_profile_local_and_licensed đỏ (chưa có tệp) Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (test_observability_profile_local_and_licensed); chờ gộp, Vai B không làm trùng.
-- [ ] T061 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử lược đồ trên CSDL thật qua psql khi có CUUNAN_TEST_DB_URL: nạp schema.sql không lỗi; UPDATE, DELETE, TRUNCATE trên audit_log bị từ chối; chuyển sự vụ sang ASSIGNED khi chưa có phân công duyệt bị trigger chặn — backend/tests/test_schema_sql.py — DoD: test_schema_applies_on_real_db, test_audit_log_rejects_update_on_real_db, test_assignment_requires_approval_on_real_db bỏ qua cục bộ, đỏ hoặc xanh trong job pilot-db
+- [ ] T061 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử lược đồ trên CSDL thật qua psql khi có CUUNAN_TEST_DB_URL: nạp schema.sql không lỗi; UPDATE, DELETE, TRUNCATE trên audit_log bị từ chối; chuyển sự vụ sang ASSIGNED khi chưa có phân công duyệt bị trigger chặn — backend/tests/test_schema_sql.py — DoD: test_schema_applies_on_real_db, test_audit_log_rejects_update_on_real_db, test_assignment_requires_approval_on_real_db bỏ qua cục bộ, đỏ hoặc xanh trong job pilot-db Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (backend/tests/test_f27_pilot_db.py, ba kiểm thử); chờ gộp.
 
 ### Cài đặt
 
 - [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0 Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (infra/docker-compose.observability.yml); chờ gộp, Vai B không làm trùng.
-- [ ] T063 [US6] [GĐ1] [Vai B] [~2h] Job pilot-db dựng PostGIS tạm có pgvector, mật khẩu sinh ngẫu nhiên trong job, chạy kiểm thử lược đồ — .github/workflows/ci.yml — DoD: T061 chạy (không bỏ qua) và xanh trong CI; actionlint 0 lỗi
+- [ ] T063 [US6] [GĐ1] [Vai B] [~2h] Job pilot-db dựng PostGIS tạm có pgvector, mật khẩu sinh ngẫu nhiên trong job, chạy kiểm thử lược đồ — .github/workflows/ci.yml — DoD: T061 chạy (không bỏ qua) và xanh trong CI; actionlint 0 lỗi Cập nhật 16/12 (Minh): job pilot-db đã có trong CI từ F02 T044 (dựng infra/db, mật khẩu ngẫu nhiên); PR #89 thêm kiểm thử lược đồ; chờ gộp.
 
 ---
 
