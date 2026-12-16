@@ -44,9 +44,14 @@ cd backend
 uv run cuunan-api            # http://127.0.0.1:8000
 ```
 
-Ở cửa sổ khác (thay `<ID>` bằng mã một sự vụ P1 lấy từ `GET /api/incidents`):
+Kho trong bộ nhớ của `cuunan-api` bắt đầu rỗng (`/health` báo `incidents: 0`), nên gửi trước một tin tổng hợp để có
+sự vụ P1. Ở cửa sổ khác (thay `<ID>` bằng mã ở trường `incident_id` của kết quả, hoặc lấy từ `GET /api/incidents`):
 
 ```bash
+# Tạo một sự vụ P1 tổng hợp (kho mới rỗng)
+curl -s -X POST http://127.0.0.1:8000/api/messages \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Cuu voi, ong em kho tho lam, nuoc dang len nhanh, nha o thon Phu Thu xa Tay Hoa","channel":"zalo","sender_kind":"nan_nhan"}'
 # Hạ P1 với lý do toàn khoảng trắng → 403, "rules" có POL-001
 curl -s -X POST http://127.0.0.1:8000/api/incidents/<ID>/priority \
   -H "X-Actor-Id: truc-xa-b" -H "X-Actor-Role: truc_xa" -H "Content-Type: application/json" \
@@ -68,6 +73,10 @@ cd web
 pnpm install && pnpm dev     # http://localhost:3000, cần API ở bước 3
 pnpm test:e2e human-review   # AC-F13-05, 08, 09 (GĐ0); AC-F13-12, 16 (GĐ1)
 ```
+
+`human-review.spec.ts` nằm trên nhánh PR #112 (`feat/f12-f13-gd1-web-api`, commit 959ccdb) cho tới khi gộp; bản
+checkout từ main chỉ có `smoke.spec.ts`. Playwright tự bật `pnpm dev` ở cổng 3000 (dùng lại tiến trình đang chạy nếu
+có), nên không cần mở thêm cửa sổ cho `pnpm dev`. Ca AC-F13-16 còn là `test.fail` (chờ T021, T022).
 
 Kiểm tay: đổi vai trò demo sang đội trưởng thì thẻ "Đổi mức" và "Duyệt" biến mất; ô lý do có lời nhắc "Không ghi họ
 tên, số điện thoại"; gõ lý do toàn khoảng trắng thì nút gửi bị tắt.
