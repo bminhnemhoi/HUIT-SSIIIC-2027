@@ -22,9 +22,9 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-
 from cuunan.domain.enums import ActorKind
 from cuunan.ledger import DecisionLedger
+
 from tests.conftest import T0
 
 ROOT = Path(__file__).resolve().parents[2]
