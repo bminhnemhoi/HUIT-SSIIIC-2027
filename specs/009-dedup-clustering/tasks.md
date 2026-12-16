@@ -30,7 +30,7 @@ tách cụm (US5). Số thứ tự phase theo số story, không phải thứ t�
 
 ### Kiểm thử (viết trước)
 
-- [ ] T004 [US1] [GĐ0] [Vai C] [~1h] Viết test_unaccented_old_district_merge_names_hamlet: đưa đúng hai tin của AC-F09-05 qua lõi, khẳng định cùng sự vụ và lý do của bản ghi MERGE có khóa thôn Mỹ Xuân (kiểm thử có sẵn test_full_rescue_flow không kiểm lý do; lý do hiện chỉ có tuổi 85 vì khóa thôn của hai tin là thon my xuan và thon my xuan hoa) — backend/tests/test_center_flow.py — DoD: kiểm thử đỏ với mã hiện tại vì thiếu khóa thôn trong lý do, xanh sau T011
+- [x] T004 [US1] [GĐ0] [Vai C] [~1h] Viết test_unaccented_old_district_merge_names_hamlet: đưa đúng hai tin của AC-F09-05 qua lõi, khẳng định cùng sự vụ và lý do của bản ghi MERGE có khóa thôn Mỹ Xuân (kiểm thử có sẵn test_full_rescue_flow không kiểm lý do; lý do hiện chỉ có tuổi 85 vì khóa thôn của hai tin là thon my xuan và thon my xuan hoa) — backend/tests/test_center_flow.py — DoD: kiểm thử đỏ với mã hiện tại vì thiếu khóa thôn trong lý do, xanh sau T011 — bằng chứng: backend/tests/test_center_flow.py::test_unaccented_old_district_merge_names_hamlet; kiểm thử vào cùng commit 0768066 với mã; chạy lại trên mã của commit cha (0768066^): đỏ; xanh trên `1914888`; PR #27, đã gộp `ece166c`
 - [ ] T005 [P] [US1] [GĐ0] [Vai E] [~1h] Viết test_three_relatives_three_phones_one_incident: ba tin tổng hợp về nhà bà H. thôn Mỹ Xuân từ ba số 0900000101, 0900000102, 0900000103 trong 2 giờ, một tin không dấu (AC-F09-01) — backend/tests/test_center_flow.py — DoD: kiểm thử xanh; khẳng định một sự vụ, ba report_ids, hai bản ghi MERGE
 - [ ] T006 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết test_merge_into_rejected_reopens_with_one_merge_record: người bác bỏ sự vụ, tin mới cùng hộ không nói đã an toàn được gộp vào (AC-F09-06) — backend/tests/test_center_flow.py — DoD: kiểm thử xanh; đúng một bản ghi REJECTED → TRIAGED và một bản ghi MERGE có msg_id, score, reasons; ledger.verify() đúng
 - [ ] T007 [P] [US1] [GĐ0] [Vai E] [~0.5h] Viết test_merge_with_falling_water_keeps_p1: sự vụ P1 có người già nằm liệt, gộp tin "nuoc dang rut roi nhung van con ket tren mai" (AC-F09-07) — backend/tests/test_center_flow.py — DoD: kiểm thử có trong repo và khẳng định nhóm dễ tổn thương, loại nguy hiểm không mất; nếu nó đỏ chỉ vì mức P1 bị xếp lại tự hạ thì đánh dấu xfail strict kèm lý do trỏ T022, T023 của specs/001-domain-state-machine (bỏ xfail khi bản sửa đó vào); nếu xanh ngay thì giữ xanh, không đánh xfail
@@ -49,12 +49,12 @@ tách cụm (US5). Số thứ tự phase theo số story, không phải thứ t�
 
 ### Kiểm thử (viết trước)
 
-- [ ] T009 [P] [US2] [GĐ0] [Vai C] [~1h] Viết test_two_households_same_hamlet_not_merged, test_two_named_people_same_hamlet_flagged_not_merged (ông T. và anh K. thôn Mỹ Xuân), test_different_hamlets_same_commune_never_merge (thôn Phú Thứ và thôn Phước Mỹ, không cờ), test_hamlet_prefix_variants_still_match (thon My Xuan, Hoa Thinh và thôn Mỹ Xuân xã Hòa Thịnh) — backend/tests/test_dedup.py — DoD: bốn kiểm thử chạy; ba kiểm thử đầu đỏ với mã hiện tại; các kiểm thử cũ của tệp vẫn xanh
+- [x] T009 [P] [US2] [GĐ0] [Vai C] [~1h] Viết test_two_households_same_hamlet_not_merged, test_two_named_people_same_hamlet_flagged_not_merged (ông T. và anh K. thôn Mỹ Xuân), test_different_hamlets_same_commune_never_merge (thôn Phú Thứ và thôn Phước Mỹ, không cờ), test_hamlet_prefix_variants_still_match (thon My Xuan, Hoa Thinh và thôn Mỹ Xuân xã Hòa Thịnh) — backend/tests/test_dedup.py — DoD: bốn kiểm thử chạy; ba kiểm thử đầu đỏ với mã hiện tại; các kiểm thử cũ của tệp vẫn xanh — bằng chứng: backend/tests/test_dedup.py::test_two_households_same_hamlet_not_merged, ::test_two_named_people_same_hamlet_flagged_not_merged, ::test_different_hamlets_same_commune_never_merge, ::test_hamlet_prefix_variants_still_match; kiểm thử vào cùng commit 0768066 với mã; chạy lại trên mã của commit cha (0768066^): đỏ cả bốn (DoD đòi ba ca đầu; ca thứ tư cũng đỏ vì mã cũ không ghép thôn trùng tiền tố); xanh trên `1914888`; PR #27, đã gộp `ece166c`
 - [ ] T010 [P] [US2] [GĐ0] [Vai E] [~1h] Viết test_s1_dedup_precision_guard: phát lại S1 bằng bộ quy tắc, precision gộp ≥ 0,958, S1-0053, S1-0064, S1-0072, S1-0074 không bị gộp vào sự vụ của hộ khác, số sự vụ có cờ ≤ 15% (AC-F09-10) — backend/tests/test_replay.py — DoD: kiểm thử chạy trong `uv run pytest -q`; phần đếm cờ được bật sau T017
 
 ### Cài đặt
 
-- [ ] T011 [US2] [GĐ0] [Vai C] [~2h] Thêm luật mâu thuẫn khóa hộ theo research.md R2 và data-model.md mục 4: hai khóa thôn trùng tiền tố theo từ là một khóa chung (cộng điểm, nêu trong lý do), thôn khác tên và thôn số khác số là chặn cứng, khác người được nêu là mâu thuẫn mềm trả về ứng viên cờ loại KHAC_NGUOI với lý do nêu hai người — backend/src/cuunan/fusion/dedup.py — DoD: T004, T009 xanh; T010 xanh phần precision; test_dedup.py và test_center_flow.py cũ xanh; S1 không giảm precision
+- [x] T011 [US2] [GĐ0] [Vai C] [~2h] Thêm luật mâu thuẫn khóa hộ theo research.md R2 và data-model.md mục 4: hai khóa thôn trùng tiền tố theo từ là một khóa chung (cộng điểm, nêu trong lý do), thôn khác tên và thôn số khác số là chặn cứng, khác người được nêu là mâu thuẫn mềm trả về ứng viên cờ loại KHAC_NGUOI với lý do nêu hai người — backend/src/cuunan/fusion/dedup.py — DoD: T004, T009 xanh; T010 xanh phần precision; test_dedup.py và test_center_flow.py cũ xanh; S1 không giảm precision — bằng chứng: backend/src/cuunan/fusion/dedup.py luật mâu thuẫn khóa hộ; T004, T009 và T010 (backend/tests/test_replay.py::test_s1_dedup_precision_guard) xanh trên `1914888`; precision gộp S1 0,958 không đổi; commit 0768066 (ec278ca, 5928b19, e41fc25 sửa sau rà soát); PR #27, đã gộp `ece166c`
 
 **Điểm kiểm**: AC-F09-08, AC-F09-09, AC-F09-10 xanh; lỗi gộp nhầm đã tái hiện không còn.
 
@@ -66,11 +66,11 @@ tách cụm (US5). Số thứ tự phase theo số story, không phải thứ t�
 
 ### Kiểm thử (viết trước)
 
-- [ ] T012 [US3] [GĐ0] [Vai C] [~1h] Viết test_same_contact_different_household_flagged, test_same_contact_no_shared_key_flagged (cùng số, cùng xã, tin trước chỉ nêu bà H., tin sau chỉ nêu thôn Phước Mỹ, không chung khóa nào), test_same_contact_update_merges_single_open, test_same_contact_two_open_incidents_flags_all; thay test_same_contact_always_merges bằng kiểm thử mới vì hành vi cũ trái issue #13 mục 6.2 — backend/tests/test_dedup.py — DoD: bốn kiểm thử mới đỏ với mã hiện tại; không còn kiểm thử khẳng định cùng số khác xã vẫn gộp
+- [x] T012 [US3] [GĐ0] [Vai C] [~1h] Viết test_same_contact_different_household_flagged, test_same_contact_no_shared_key_flagged (cùng số, cùng xã, tin trước chỉ nêu bà H., tin sau chỉ nêu thôn Phước Mỹ, không chung khóa nào), test_same_contact_update_merges_single_open, test_same_contact_two_open_incidents_flags_all; thay test_same_contact_always_merges bằng kiểm thử mới vì hành vi cũ trái issue #13 mục 6.2 — backend/tests/test_dedup.py — DoD: bốn kiểm thử mới đỏ với mã hiện tại; không còn kiểm thử khẳng định cùng số khác xã vẫn gộp — bằng chứng: backend/tests/test_dedup.py::test_same_contact_different_household_flagged, ::test_same_contact_no_shared_key_flagged, ::test_same_contact_update_merges_single_open, ::test_same_contact_two_open_incidents_flags_all, thay test_same_contact_always_merges; kiểm thử vào cùng commit 5872f42 với mã; chạy lại trên mã của commit cha (5872f42^): tệp không nạp được vì thiếu `FlagKind`, `MatchKind` (đỏ do lỗi nạp, không phải do khẳng định); không còn kiểm thử khẳng định cùng số khác xã vẫn gộp; xanh trên `1914888`; PR #27, đã gộp `ece166c`
 
 ### Cài đặt
 
-- [ ] T013 [US3] [GĐ0] [Vai C] [~1.5h] Đổi luật cùng số liên lạc theo research.md R3 và thứ tự xét ở data-model.md mục 2: bỏ điểm 1,0 vô điều kiện, chỉ gộp khi có bằng chứng dương (khóa hộ chung không mâu thuẫn, hoặc hai tọa độ chính xác trong bán kính) hoặc là tin cập nhật khi số đó có đúng một sự vụ còn mở; còn lại trả ứng viên cờ loại CUNG_SO_KHAC_HO, kể cả cặp khác xã — backend/src/cuunan/fusion/dedup.py — DoD: T012 xanh; test_full_rescue_flow vẫn xanh; T010 vẫn xanh
+- [x] T013 [US3] [GĐ0] [Vai C] [~1.5h] Đổi luật cùng số liên lạc theo research.md R3 và thứ tự xét ở data-model.md mục 2: bỏ điểm 1,0 vô điều kiện, chỉ gộp khi có bằng chứng dương (khóa hộ chung không mâu thuẫn, hoặc hai tọa độ chính xác trong bán kính) hoặc là tin cập nhật khi số đó có đúng một sự vụ còn mở; còn lại trả ứng viên cờ loại CUNG_SO_KHAC_HO, kể cả cặp khác xã — backend/src/cuunan/fusion/dedup.py — DoD: T012 xanh; test_full_rescue_flow vẫn xanh; T010 vẫn xanh — bằng chứng: backend/src/cuunan/fusion/dedup.py luật cùng số theo R3; T012, test_full_rescue_flow, test_s1_dedup_precision_guard xanh trên `1914888`; commit 5872f42; PR #27, đã gộp `ece166c`
 
 **Điểm kiểm**: AC-F09-11, AC-F09-12, AC-F09-13 xanh.
 
@@ -88,7 +88,7 @@ bản ghi nhật ký, hiện trên bàn trực, không đổi mức hay trạng 
 
 ### Cài đặt
 
-- [ ] T016 [US4] [GĐ0] [Vai C] [~1h] Thêm ngưỡng cờ dedup_flag_threshold 0,35 và MatchDecision (GOP, CO, MOI) theo data-model.md mục 2; thêm biến CUUNAN_DEDUP_FLAG_THRESHOLD vào env.example — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/config.py, backend/env.example — DoD: kiểm thử bộ gộp cho ba loại quyết định xanh; T009, T012 vẫn xanh
+- [x] T016 [US4] [GĐ0] [Vai C] [~1h] Thêm ngưỡng cờ dedup_flag_threshold 0,35 và MatchDecision (GOP, CO, MOI) theo data-model.md mục 2; thêm biến CUUNAN_DEDUP_FLAG_THRESHOLD vào env.example — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/config.py, backend/env.example — DoD: kiểm thử bộ gộp cho ba loại quyết định xanh; T009, T012 vẫn xanh — bằng chứng: `dedup_flag_threshold` 0,35 và `MatchKind` GOP, CO, MOI ở backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/config.py; `CUUNAN_DEDUP_FLAG_THRESHOLD=0.35` ở backend/env.example; test_borderline_score_is_flagged_not_merged (CO), test_low_score_is_new_without_flag (MOI), test_flag_threshold_must_be_below_merge_threshold và các ca GOP xanh; T009, T012 xanh trên `1914888`; commit 0768066 (906325d kiểm ngưỡng trong Settings); PR #27, đã gộp `ece166c`
 - [ ] T017 [US4] [GĐ0] [Vai B] [~1h] Trong step_fuse: quyết định CO thì tạo sự vụ mới, gắn DuplicateCandidate hai chiều, ghi đúng một bản ghi DEDUP_FLAG mỗi cặp; incident_view và hàng đợi trả possible_duplicates kèm mã phiếu — backend/src/cuunan/service/center.py, backend/src/cuunan/service/views.py — DoD: T014 xanh; T010 xanh cả phần đếm cờ; `uv run pytest -q` xanh Cập nhật 16/12 (Minh): làm ở PR #125 (7d09c28 đỏ, e9a9760). Tỉ lệ cờ S1 đo được 12/59 sự vụ (20%), trên mục tiêu 15% của AC-F09-10; test_s1_flag_rate_within_target giữ xfail kèm số đo.
 - [ ] T018 [US4] [GĐ0] [Vai D] [~1h] Hiện nhãn "có thể trùng" ở hàng đợi và mục cờ ở chi tiết sự vụ (mã phiếu sự vụ kia bấm được, điểm, lý do); thêm nhãn nhật ký DEDUP_FLAG; sinh lại kiểu bằng `pnpm gen:api` — web/src/components/console/incident-detail.tsx, web/src/components/console/queue.tsx, web/src/lib/vocab.ts — DoD: T015 xanh; `pnpm lint && pnpm typecheck` sạch
 
@@ -202,10 +202,7 @@ lại bằng danh tính đội trưởng.
 **Tối 10/12: lỗi gộp nhầm và hợp đồng**
 
 - T001 · Vai E · ~0.5h · đo lại mức nền gộp trên S1
-- T009 · Vai C · ~1h · kiểm thử hai hộ cùng thôn, hai thôn cùng xã, biến thể tên thôn
-- T004 · Vai C · ~1h · kiểm thử lý do gộp có khóa thôn với tin không dấu
 - T010 · Vai E · ~1h · chặn hồi quy chỉ số gộp trên S1
-- T011 · Vai C · ~2h · luật mâu thuẫn khóa hộ
 - T002 · Vai B · ~0.5h · kiểm thử hợp đồng cờ
 - T003 · Vai B · ~1h · hợp đồng cờ và trường mới của sự vụ
 - T005 · Vai E · ~1h · kiểm thử ba người thân ba số
@@ -214,11 +211,8 @@ lại bằng danh tính đội trưởng.
 
 **Sáng 11/12 (tới 12:00): cùng số liên lạc và cờ vùng biên**
 
-- T012 · Vai C · ~1h · kiểm thử luật cùng số
-- T013 · Vai C · ~1.5h · luật cùng số liên lạc
 - T014 · Vai E · ~1h · kiểm thử cặp vùng biên ở OFFLINE
 - T015 · Vai D · ~0.5h · kịch bản Playwright cho nhãn cờ
-- T016 · Vai C · ~1h · ngưỡng cờ và quyết định ba loại
 - T017 · Vai B · ~1h · cờ hai chiều trong luồng tiếp nhận
 - T018 · Vai D · ~1h · nhãn "có thể trùng" trên bàn trực
 - T019 · Vai B · ~1h · kiểm thử lệnh tách ở lõi

@@ -48,7 +48,7 @@ và cho thành phần gọi lại của C (US3). Hàm nằm trong mô-đun của
 băng.
 
 - [ ] T002 [GĐ0] [Vai E] [~0.5h] Kiểm hàm nhãn xác minh: chưa gọi lại cho chua_xac_minh; xác nhận cho da_xac_minh; xác nhận rồi chưa liên lạc được vẫn da_xac_minh; xác nhận rồi sai thông tin cho goi_lai_bao_sai; đã an toàn cho da_an_toan (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback đỏ trước T003
-- [ ] T003 [GĐ0] [Vai C] [~1h] Thêm kiểu VerificationStatus, hàm latest_informative_callback và verification_status (bỏ qua kết quả chưa liên lạc được, xét theo thời điểm ghi), kèm nhãn tiếng Việt — backend/src/cuunan/fusion/evidence.py — DoD: T002 xanh; uv run pyright src 0 lỗi; không sửa backend/src/cuunan/domain/
+- [x] T003 [GĐ0] [Vai C] [~1h] Thêm kiểu VerificationStatus, hàm latest_informative_callback và verification_status (bỏ qua kết quả chưa liên lạc được, xét theo thời điểm ghi), kèm nhãn tiếng Việt — backend/src/cuunan/fusion/evidence.py — DoD: T002 xanh; uv run pyright src 0 lỗi; không sửa backend/src/cuunan/domain/ — bằng chứng: backend/src/cuunan/fusion/evidence.py có `VerificationStatus`, `latest_informative_callback`, `verification_status`; T002 (backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback) xanh trên `1914888`, tệp kiểm thử không nạp được trên mã f7a1ae6^; pyright 0 lỗi ở CI của `1914888`; không sửa domain/; commit f7a1ae6; PR #27, đã gộp `ece166c`
 
 **Điểm dừng**: US2 và US3 dùng được hàm nhãn xác minh.
 
@@ -111,7 +111,7 @@ băng.
 ### Cài đặt
 
 - [x] T016 [US3] [GĐ0] [Vai B] [~1h] Chặn vào CONFIRMED khi chưa có bằng chứng gọi lại xác nhận ở hàm chuyển trung tâm; C không tham gia điều kiện — backend/src/cuunan/domain/state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback
-- [ ] T017 [US3] [GĐ0] [Vai C] [~0.5h] Thành phần gọi lại của credibility() dùng latest_informative_callback của T003 thay cho lần gọi cuối — backend/src/cuunan/fusion/evidence.py — DoD: T015 xanh; backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves vẫn xanh
+- [x] T017 [US3] [GĐ0] [Vai C] [~0.5h] Thành phần gọi lại của credibility() dùng latest_informative_callback của T003 thay cho lần gọi cuối — backend/src/cuunan/fusion/evidence.py — DoD: T015 xanh; backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves vẫn xanh — bằng chứng: `credibility()` dùng `latest_informative_callback`; T015 (test_unreachable_after_confirmed_keeps_credibility) và test_callback_confirms_then_safe_resolves xanh trên `1914888`; commit f7a1ae6; PR #27, đã gộp `ece166c`
 - [ ] T018 [US3] [GĐ0] [Vai D] [~0.5h] Sửa lời nhắc cạnh ô ghi kết quả gọi lại thành: Chỉ kết quả còn nguy hiểm mới đánh dấu sự vụ là đã xác minh bằng gọi lại — web/src/components/console/incident-actions.tsx — DoD: không còn cụm chuyển sự vụ sang Đã xác minh; pnpm typecheck xanh
 
 **Điểm dừng**: tiêu chí 2 và 3 của danh mục có kiểm thử; gọi lại trong luồng thật cho nhãn đúng.
@@ -131,7 +131,7 @@ GĐ1.
 
 ### Cài đặt
 
-- [ ] T020 [US4] [GĐ0] [Vai C] [~0.5h] Thêm hàm count_independent_sources (bỏ tin is_reshare, khóa theo contact_ref hoặc report_id) và gọi hàm này ở dòng đếm nguồn của merge_into và khi new_incident tạo sự vụ; bằng chứng tin báo của tin chia sẻ lại ghi không tính là nguồn độc lập — backend/src/cuunan/fusion/evidence.py, backend/src/cuunan/fusion/dedup.py — DoD: T019 xanh; backend/tests/test_dedup.py::test_merge_keeps_best_location_and_union_of_groups vẫn xanh; không sửa hàm _score (của F09 T011, T013)
+- [x] T020 [US4] [GĐ0] [Vai C] [~0.5h] Thêm hàm count_independent_sources (bỏ tin is_reshare, khóa theo contact_ref hoặc report_id) và gọi hàm này ở dòng đếm nguồn của merge_into và khi new_incident tạo sự vụ; bằng chứng tin báo của tin chia sẻ lại ghi không tính là nguồn độc lập — backend/src/cuunan/fusion/evidence.py, backend/src/cuunan/fusion/dedup.py — DoD: T019 xanh; backend/tests/test_dedup.py::test_merge_keeps_best_location_and_union_of_groups vẫn xanh; không sửa hàm _score (của F09 T011, T013) — bằng chứng: `count_independent_sources` ở backend/src/cuunan/fusion/evidence.py, gọi trong `merge_into` và `new_incident` (dedup.py); T019 (test_reshare_not_counted_as_independent_source) và test_merge_keeps_best_location_and_union_of_groups xanh trên `1914888`; không sửa `_score`; commit f7a1ae6 (365db24 cho phép 0 nguồn ở CSDL); PR #27, đã gộp `ece166c`
 
 **Điểm dừng**: hết khối GĐ0.
 
@@ -242,7 +242,6 @@ Không cắt T001, T004, T005, T006, T010, T011, T018. Việc bị cắt đổi 
 - T005 · Vai E · ~1h · kiểm thử phát lại S1 không cộng điểm từ lớp tổng hợp (đỏ)
 - T006 · Vai C · ~1.5h · lớp tổng hợp có nguồn tiếng Việt, trọng số 0, không tính vào C
 - T002 · Vai E · ~0.5h · kiểm thử hàm nhãn xác minh (đỏ)
-- T003 · Vai C · ~1h · hàm nhãn xác minh và lần gọi lại có thông tin gần nhất
 - T007 · Vai B · ~0.5h · kiểm thử hàng đợi có nhãn chưa xác minh (đỏ)
 - T009 · Vai B · ~0.5h · kiểm thử nhãn sau gọi lại (đỏ)
 - T010 · Vai B · ~0.5h · trường verification trong incident_view
@@ -252,9 +251,7 @@ Không cắt T001, T004, T005, T006, T010, T011, T018. Việc bị cắt đổi 
 - T008 · Vai E · ~0.5h · kiểm thử quét C giữ P1 (khóa hành vi)
 - T013 · Vai B · ~1h · kiểm thử gọi lại trước bước xếp mức (khóa hành vi)
 - T015 · Vai E · ~0.5h · kiểm thử chưa liên lạc được không xóa xác nhận (đỏ)
-- T017 · Vai C · ~0.5h · thành phần gọi lại theo lần có thông tin gần nhất
 - T019 · Vai E · ~0.5h · kiểm thử tin chia sẻ lại không là nguồn (đỏ)
-- T020 · Vai C · ~0.5h · hàm đếm nguồn bỏ tin chia sẻ lại
 - T046 · Vai A · ~0.5h · khai báo AI
 - T047 · Vai E · ~0.5h · chạy quickstart OFFLINE và cập nhật Hiện trạng
 

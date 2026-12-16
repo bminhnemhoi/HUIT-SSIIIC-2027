@@ -63,13 +63,13 @@ mức; C thấp không làm rơi P1; lần xếp lại không hạ P1.
 - [x] T003 [US1] [GĐ0] [Vai B] [~0.5h] Kiểm ca tính mạng thiếu vị trí vẫn P1, vào NEED_INFO, nhận mẫu xác nhận rồi mẫu hỏi vị trí — backend/tests/test_center_flow.py — bằng chứng: backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1
 - [ ] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm toàn luồng ở OFFLINE với tin tổng hợp "Nước lên tới mái rồi, trời tối không thấy đường, cả nhà 4 người trên nóc nhà ở thôn Phú Thứ, xã Hòa Đồng, có cháu bé 3 tháng tuổi": category P1, rule_hits có mã bắt đầu R_TINH_MANG_, criteria có đúng sáu khóa L, V, W, R, N, I và mỗi giá trị trong khoảng 0 đến 1 (khóa hành vi) — backend/tests/test_triage.py — DoD: test_newborn_roof_night_is_p1_with_six_criteria xanh
 - [ ] T005 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm công bằng: bốn cặp tin có dấu và không dấu (ca 01, 02, 03 của eval/cases/tiep-nhan.yaml và một tin nước đang lên có trẻ em), cùng đồng hồ kịch bản, cho cùng U, cùng category, cùng rule_hits; cặp nào lệch do trích xuất thì ghi lỗi cho F06, F07 và đánh dấu xfail có lý do, không bù trong F11 — backend/tests/test_triage.py — DoD: test_diacritics_do_not_change_urgency_or_category xanh, hoặc xfail có lý do trỏ tới lỗi trích xuất
-- [ ] T006 [P] [US1] [GĐ0] [Vai C] [~0.5h] Kiểm P1 có C bằng 0,05: category P1, abstained false, lý do có cụm "xác minh song song" (đỏ) — backend/tests/test_triage.py — DoD: test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification đỏ trước T008
+- [x] T006 [P] [US1] [GĐ0] [Vai C] [~0.5h] Kiểm P1 có C bằng 0,05: category P1, abstained false, lý do có cụm "xác minh song song" (đỏ) — backend/tests/test_triage.py — DoD: test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification đỏ trước T008 — bằng chứng: backend/tests/test_triage.py::test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification; kiểm thử vào cùng commit 3a33090 với mã; chạy lại trên mã của commit cha (3a33090^): đỏ; xanh trên `1914888`; PR #27, đã gộp `ece166c`
 
 ### Cài đặt
 
 - [x] T007 [US1] [GĐ0] [Vai C] [~3h] Bảy luật tính mạng, sáu tiêu chí, công thức U, tính khả thi A tách khỏi U, lý do theo mẫu, thứ tự hàng đợi không dùng A — backend/src/cuunan/triage/scoring.py — bằng chứng: backend/tests/test_triage.py::test_weights_sum_to_one, backend/tests/test_triage.py::test_life_rules_have_unique_codes_with_prefix, backend/tests/test_triage.py::test_rationale_cites_formula_and_location_level, backend/tests/test_triage.py::test_waiting_time_raises_urgency
-- [ ] T008 [US1] [GĐ0] [Vai C] [~0.5h] Thêm hằng LOW_CREDIBILITY bằng 0,25 dùng chung cho nhánh từ chối và câu "Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng)" khi P1 có C dưới ngưỡng; lý do vẫn tối đa 800 ký tự — backend/src/cuunan/triage/scoring.py — DoD: T006 xanh; test_triage.py và test_eval_cases.py vẫn xanh
-- [ ] T009 [US1] [GĐ0] [Vai C] [~0.5h] Kiểm lại bản sửa giữ sàn P1 khi xếp lại của F01 và F18 sau khi gộp: chạy hai kiểm thử của hai spec đó, rà câu lý do tiếng Việt "hệ thống đề xuất hạ mức, chờ người quyết", cập nhật dòng AC-F11-06 ở mục Hiện trạng — specs/011-triage-scoring/spec.md — DoD: backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1 và backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1 xanh; lúc 12:00 11/12 nếu phần của F01 (T022, T023 của specs/001-domain-state-machine) chưa gộp thì báo Vai A ngay để giao lại người làm theo đúng thiết kế ở specs/001-domain-state-machine/research.md mục R-05, vì lỗi này phải sửa trước giờ đóng băng; chỉ khi Vai A chấp nhận để lỗi lại thì dòng AC-F11-06 ghi "Chưa" kèm lý do và kịch bản demo tránh luồng xếp lại P1
+- [x] T008 [US1] [GĐ0] [Vai C] [~0.5h] Thêm hằng LOW_CREDIBILITY bằng 0,25 dùng chung cho nhánh từ chối và câu "Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng)" khi P1 có C dưới ngưỡng; lý do vẫn tối đa 800 ký tự — backend/src/cuunan/triage/scoring.py — DoD: T006 xanh; test_triage.py và test_eval_cases.py vẫn xanh — bằng chứng: `LOW_CREDIBILITY = 0.25` ở backend/src/cuunan/triage/scoring.py; T006 xanh, lý do ≤ 800 ký tự; test_triage.py, test_eval_cases.py xanh trên `1914888`; commit 3a33090; PR #27, đã gộp `ece166c`
+- [x] T009 [US1] [GĐ0] [Vai C] [~0.5h] Kiểm lại bản sửa giữ sàn P1 khi xếp lại của F01 và F18 sau khi gộp: chạy hai kiểm thử của hai spec đó, rà câu lý do tiếng Việt "hệ thống đề xuất hạ mức, chờ người quyết", cập nhật dòng AC-F11-06 ở mục Hiện trạng — specs/011-triage-scoring/spec.md — DoD: backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1 và backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1 xanh; lúc 12:00 11/12 nếu phần của F01 (T022, T023 của specs/001-domain-state-machine) chưa gộp thì báo Vai A ngay để giao lại người làm theo đúng thiết kế ở specs/001-domain-state-machine/research.md mục R-05, vì lỗi này phải sửa trước giờ đóng băng; chỉ khi Vai A chấp nhận để lỗi lại thì dòng AC-F11-06 ghi "Chưa" kèm lý do và kịch bản demo tránh luồng xếp lại P1 — bằng chứng: backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1 và ::test_system_retriage_cannot_downgrade_p1 xanh trên `1914888`, lý do dùng `P1_HOLD_VI` (“hệ thống đề xuất hạ mức, chờ người quyết”); phần F01 T022, T023 gộp ở PR #46 (`756a361`) trước đóng băng; dòng AC-F11-06 ở ma trận đã ghi hiện trạng, đổi Đạt khi nhánh spec cập nhật lên `feat/khung-du-an`
 
 **Điểm dừng**: User Story 1 chạy độc lập; các ca P1 của demo có lý do đủ sáu tiêu chí.
 
@@ -201,7 +201,6 @@ chỉ thiếu câu nhắc xác minh song song), rồi T005 (fairness ở mức t
 cắt T009, T011, T015, T012, T016, T017, T036. Nếu tới 12:00 11/12 bản sửa của F01 chưa gộp thì Vai A giao lại người làm (T009); không được để lỗi tự hạ P1 tới giờ đóng băng mà không có quyết định của Vai A.
 Việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối.
 
-- T009 · Vai C · ~0.5h · kiểm lại bản sửa giữ sàn P1 của F01 và F18 ngay khi gộp; 12:00 chưa gộp thì báo Vai A
 - T001 · Vai E · ~0.5h · đo S1 và bộ ca tiếp nhận trước θ1
 - T011 · Vai E · ~1h · kiểm thử nhánh θ1, kể cả sự vụ đã đề xuất (đỏ)
 - T012 · Vai E · ~0.5h · kiểm thử biên θ2 và ghi ngưỡng (đỏ)
@@ -211,8 +210,6 @@ Việc bị cắt đổi nhãn sang [GĐ1] và chuyển khối.
 - T017 · Vai E · ~1h · đo lại sau θ1, báo Vai A nếu tỷ lệ chuyển cho người tăng mạnh
 - T004 · Vai E · ~0.5h · kiểm thử ca mái nhà, ban đêm, trẻ sơ sinh (khóa hành vi)
 - T005 · Vai E · ~0.5h · kiểm thử công bằng có dấu, không dấu ở mức U
-- T006 · Vai C · ~0.5h · kiểm thử câu xác minh song song (đỏ)
-- T008 · Vai C · ~0.5h · câu xác minh song song cho P1 có C thấp
 - T036 · Vai C · ~0.5h · khai báo AI
 - T037 · Vai E · ~0.5h · chạy quickstart OFFLINE và cập nhật Hiện trạng
 

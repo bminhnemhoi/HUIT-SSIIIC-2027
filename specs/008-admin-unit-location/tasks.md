@@ -83,7 +83,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 
 - [ ] T013 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết test_uncertainty_follows_coordinate_source theo bảng ở data-model.md mục 3: khong_ro cho None; toa_do cho 100; so_nha, thon_to, xa ở tâm xã cho ít nhất 3000 và is_precise sai với bán kính 800; thêm khẳng định bất biến "độ phân giải khác toa_do thì tọa độ trùng tâm xã" cho ba tin mẫu qua locate() (AC-F08-17, AC-F08-18) — backend/tests/test_geo.py — DoD: kiểm thử đỏ trên mã hiện tại vì chưa có backend/src/cuunan/geo/precision.py
 - [ ] T014 [P] [US4] [GĐ0] [Vai E] [~0.5h] Viết test_incident_view_has_precision_and_plus_code: gửi tin có đường link ?q=12.889,109.257 và tin "nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai" qua POST /api/messages, đọc GET /api/incidents/{id}: khối location có plus_code, uncertainty_m (100 và ít nhất 3000), precise (đúng và sai) (AC-F08-08, AC-F08-17, AC-F08-18) — backend/tests/test_api.py — DoD: kiểm thử đỏ trên mã hiện tại vì views.py:25-34 thiếu ba khóa. Chưa đánh: kiểm thử vào cùng commit 82cea1b với mã nên chưa từng đỏ trước; như F18 T022 và quy ước ở #40 (F01 T007, F12 T012), Vai A quyết. Kiểm thử có và xanh ở 1914888: test_api.py::test_incident_view_has_precision_and_plus_code (:323), gộp ở PR #61 f77f49d
-- [ ] T015 [P] [US4] [GĐ0] [Vai C] [~0.5h] Viết test_centroid_house_numbers_not_near: hai ExtractedRequest so_nha cùng tâm xã 22276 ("so nha 12 thon My Xuan" và "so nha 40 thon Phu Thu"), khác số liên lạc; best_match không có lý do "cách nhau" và điểm không có phần cộng khoảng cách (AC-F08-19) — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trên mã hiện tại (dedup.py:25 coi so_nha là chính xác, lý do "cách nhau 0 m"); viết cùng lúc với kiểm thử của F09 cho luật khóa hộ để không trùng ca
+- [x] T015 [P] [US4] [GĐ0] [Vai C] [~0.5h] Viết test_centroid_house_numbers_not_near: hai ExtractedRequest so_nha cùng tâm xã 22276 ("so nha 12 thon My Xuan" và "so nha 40 thon Phu Thu"), khác số liên lạc; best_match không có lý do "cách nhau" và điểm không có phần cộng khoảng cách (AC-F08-19) — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trên mã hiện tại (dedup.py:25 coi so_nha là chính xác, lý do "cách nhau 0 m"); viết cùng lúc với kiểm thử của F09 cho luật khóa hộ để không trùng ca — bằng chứng: backend/tests/test_dedup.py::test_centroid_house_numbers_not_near; kiểm thử vào cùng commit 5ea0de7 với mã; chạy lại trên mã của commit cha (5ea0de7^): đỏ; xanh trên `1914888`; PR #27, đã gộp `ece166c`
 
 ### Cài đặt
 
@@ -171,7 +171,6 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - T035 · Vai E · ~0.5h · kiểm thử tin chỉ có tên huyện không mang mã xã
 - T036 · Vai C · ~0.5h · vị trí không rõ không mang mã xã đoán
 - T012 · Vai D · ~1h · sửa bẫy tên tỉnh trùng tên phường
-- T015 · Vai C · ~0.5h · kiểm thử hai số nhà cùng tâm xã không "gần nhau"
 - T013 · Vai E · ~0.5h · kiểm thử bán kính theo nguồn tọa độ
 - T016 · Vai D · ~1h · hàm bán kính bất định và cờ chính xác
 
