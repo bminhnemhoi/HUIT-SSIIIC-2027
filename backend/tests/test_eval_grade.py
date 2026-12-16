@@ -188,6 +188,7 @@ def test_provider_ledger_signals_from_a_hand_built_ledger():
             action=action,
             incident_id=inc,
             payload=payload,
+            inputs_hash="0" * 64 if kind == ActorKind.HUMAN else None,  # F02 D4
             approver_id=approver,
         )
 
