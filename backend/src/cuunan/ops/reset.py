@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import re
 import shutil
+import sqlite3
 import sys
+import tempfile
 from collections.abc import Sequence
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -27,7 +29,8 @@ from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import LedgerIntegrityError
 
 KEEP = frozenset({"cache", "archive"})
-LEDGER = "ledger.jsonl"
+LEDGER = "ledger.jsonl"  # nhật ký tệp của GĐ0 (và tệp cũ được nhập vào kho lúc khởi động, F02 D3)
+SQLITE_LEDGER = "ledger.sqlite3"  # kho nhật ký hiện hành (F02 T043): kiểm trên bản sao, không mở tệp gốc
 
 
 class ArchiveError(OSError):
@@ -45,13 +48,22 @@ def session_items(state_dir: Path) -> list[Path]:
     return sorted(p for p in state_dir.iterdir() if p.name not in KEEP)
 
 
+def ledger_path(state_dir: Path) -> Path:
+    """Nhật ký của phiên: kho SQLite nếu có, không thì tệp JSONL."""
+    sqlite_path = state_dir / SQLITE_LEDGER
+    return sqlite_path if sqlite_path.is_file() else state_dir / LEDGER
+
+
 def ledger_check(path: Path) -> tuple[int, str]:
     """(số bản ghi, kết quả kiểm chuỗi): ``hop_le``, ``dut_tai_dong_<n>``, ``dong_hong_<n>`` hoặc ``khong_co``.
 
-    ``n`` đếm dòng từ 1 trong tệp. Không bao giờ ném lỗi: tệp hỏng vẫn được lưu trữ nguyên.
+    ``n`` đếm từ 1 (dòng của tệp JSONL, bản ghi của kho SQLite). Không bao giờ ném lỗi và không sửa tệp: tệp hỏng vẫn
+    được lưu trữ nguyên.
     """
     if not path.is_file():
         return 0, "khong_co"
+    if path.suffix == ".sqlite3":
+        return _sqlite_check(path)
     rows = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
     for i, line in enumerate(rows, start=1):
         try:
@@ -61,9 +73,35 @@ def ledger_check(path: Path) -> tuple[int, str]:
     try:
         DecisionLedger(path)  # hàm khởi tạo tự gọi verify()
     except LedgerIntegrityError as exc:
-        m = re.search(r"dòng (\d+)", str(exc))
-        return len(rows), f"dut_tai_dong_{int(m.group(1)) + 1}" if m else "dut"
+        return len(rows), f"dut_tai_dong_{exc.seq + 1}"
     return len(rows), "hop_le"
+
+
+def _sqlite_check(path: Path) -> tuple[int, str]:
+    """Kiểm kho SQLite trên một bản sao tạm (kèm -wal nếu có), để kho gốc giữ nguyên từng byte khi chuyển."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / path.name
+        for suffix in ("", "-wal"):
+            src = path.with_name(path.name + suffix)
+            if src.is_file():
+                shutil.copy2(src, copy.with_name(copy.name + suffix))
+        try:
+            with closing(sqlite3.connect(copy)) as db:  # "with" của sqlite3 chỉ commit, không đóng tệp
+                rows = int(db.execute("SELECT count(*) FROM decision_log").fetchone()[0])
+        except sqlite3.Error:
+            return 0, "dong_hong_1"
+        ledger: DecisionLedger | None = None
+        try:
+            ledger = DecisionLedger(copy)  # hàm khởi tạo tự gọi verify()
+        except LedgerIntegrityError as exc:
+            kind = "dong_hong" if exc.reason == "parse_error" else "dut_tai_dong"
+            return rows, f"{kind}_{exc.seq + 1}"
+        except (ValidationError, ValueError, sqlite3.Error):
+            return rows, "dong_hong"
+        finally:
+            if ledger is not None:
+                ledger.close()
+        return rows, "hop_le"
 
 
 def _new_archive(state_dir: Path, now: datetime) -> Path:
@@ -97,7 +135,7 @@ def archive_session(state_dir: Path, *, now: datetime) -> Path:
     những tệp đã chuyển.
     """
     items = session_items(state_dir)
-    entries, chain = ledger_check(state_dir / LEDGER)
+    entries, chain = ledger_check(ledger_path(state_dir))
     dest = _new_archive(state_dir, now)
     try:
         for item in items:
@@ -136,7 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ArchiveError as exc:
         print(f"{exc}. Những tệp đã chuyển nằm ở {exc.archive}", file=sys.stderr)
         return 1
-    entries, chain = ledger_check(dest / LEDGER)
+    entries, chain = ledger_check(ledger_path(dest))
     print(f"Đã lưu trữ phiên vào {dest} ({entries} bản ghi nhật ký, kiểm chuỗi: {chain})")
     return 0
 

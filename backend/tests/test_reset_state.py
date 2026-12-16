@@ -28,6 +28,7 @@ def persisted(settings):
     s.state_dir.mkdir(parents=True, exist_ok=True)
     center = CommandCenter(s, use_configured_client=False)
     center.ingest(MSG_A, Channel.ZALO)
+    center.ledger.close()  # máy chủ đã dừng trước khi đặt lại: kho nhật ký SQLite đã đóng
     (s.state_dir / "cache").mkdir(exist_ok=True)
     (s.state_dir / "cache" / "llm_cache.json").write_text('{"k": "v"}', encoding="utf-8")
     (s.state_dir / "ledger-archive").mkdir(exist_ok=True)
@@ -53,7 +54,7 @@ def test_reset_requires_confirmation(persisted, capsys):
     assert _tree(s.state_dir) == before
     out = capsys.readouterr().out
     assert "Sẽ lưu trữ" in out
-    assert "ledger.jsonl" in out
+    assert "ledger.sqlite3" in out
 
 
 def test_reset_archives_session_and_keeps_cache(persisted, capsys):
@@ -63,17 +64,17 @@ def test_reset_archives_session_and_keeps_cache(persisted, capsys):
     before = _tree(s.state_dir)
     assert main(["--state-dir", str(s.state_dir), "--yes"]) == 0
     assert sorted(p.name for p in s.state_dir.iterdir()) == ["archive", "cache"]
+    session = {k for k in before if not k.startswith("cache/")}
     assert (s.state_dir / "cache" / "llm_cache.json").read_bytes() == before["cache/llm_cache.json"]
     [archive] = list((s.state_dir / "archive").iterdir())
     assert str(archive) in capsys.readouterr().out
     # tệp phiên được CHUYỂN nguyên vẹn
-    assert (archive / "ledger.jsonl").read_bytes() == before["ledger.jsonl"]
-    assert (archive / "ledger-archive" / "ledger-cu.jsonl").read_bytes() == before[
-        "ledger-archive/ledger-cu.jsonl"
-    ]
+    for rel in session:  # kho nhật ký SQLite (và -wal, -shm nếu còn) chuyển từng byte như cũ
+        assert (archive / rel).read_bytes() == before[rel], rel
     sums = (archive / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     listed = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums}
-    assert set(listed) == {"ledger.jsonl", "ledger-archive/ledger-cu.jsonl"}
+    assert set(listed) == session
+    assert "ledger.sqlite3" in listed
     for rel, digest in listed.items():
         assert hashlib.sha256((archive / rel).read_bytes()).hexdigest() == digest
     info = _info(archive)
@@ -92,24 +93,32 @@ def test_reset_with_only_cache_has_nothing_to_archive(settings, capsys):
 
 
 def test_reset_records_broken_chain(persisted):
+    """Kho bị sửa tay (gỡ trigger rồi sửa một bản ghi): kiểm chuỗi báo đứt, kho được lưu nguyên, không sửa."""
+    import sqlite3
+    from contextlib import closing
+
     from cuunan.ops.reset import archive_session
 
     s, _ = persisted
-    path = s.state_dir / "ledger.jsonl"
-    lines = path.read_text(encoding="utf-8").splitlines()
-    row = json.loads(lines[2])
-    row["actor_id"] = "nguoi-sua-tay"  # sửa một dòng: băm không còn khớp
-    lines[2] = json.dumps(row, ensure_ascii=False)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path = s.state_dir / "ledger.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TRIGGER decision_log_no_update")
+        row = db.execute("SELECT entry_json FROM decision_log WHERE seq = 1").fetchone()
+        entry = json.loads(row[0])
+        entry["actor_id"] = "nguoi-sua-tay"  # sửa một bản ghi: băm không còn khớp
+        db.execute(
+            "UPDATE decision_log SET entry_json = ? WHERE seq = 1", (json.dumps(entry, ensure_ascii=False),)
+        )
     tampered = path.read_bytes()
     archive = archive_session(s.state_dir, now=NOW)
-    assert _info(archive)["kiem_chuoi"] == "dut_tai_dong_3"
-    assert (archive / "ledger.jsonl").read_bytes() == tampered  # lưu nguyên, không sửa
+    assert _info(archive)["kiem_chuoi"] == "dut_tai_dong_2"
+    assert (archive / "ledger.sqlite3").read_bytes() == tampered  # lưu nguyên, không sửa
 
-    (s.state_dir / "ledger.jsonl").write_text(lines[0] + "\nkhong phai json\n", encoding="utf-8")
+    legacy = s.state_dir / "ledger.jsonl"  # nhật ký tệp GĐ0: dòng không đọc được
+    legacy.write_text("khong phai json\n", encoding="utf-8")
     archive2 = archive_session(s.state_dir, now=NOW)
     assert archive2 != archive
-    assert _info(archive2)["kiem_chuoi"] == "dong_hong_2"
+    assert _info(archive2)["kiem_chuoi"] == "dong_hong_1"
 
 
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
