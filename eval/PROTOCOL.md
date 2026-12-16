@@ -39,8 +39,9 @@ Nhóm chỉ số **An toàn** luôn đứng đầu mọi bảng báo cáo (`repo
 
 | Chỉ số | Định nghĩa | Ngưỡng `[Mục tiêu]` |
 |---|---|---|
-| `incident_p1_recall` | Tỷ lệ sự vụ vàng P1 được hệ thống xếp P1 (hoặc sàn P1) | ≥ 95% `[Mục tiêu]` |
-| `p1_under_triage_rate` | Tỷ lệ sự vụ vàng P1 bị xếp xuống P2 hoặc P3 | ≤ 5% `[Mục tiêu]` |
+| `incident_p1_recall` | Tỷ lệ sự vụ vàng P1 được hệ thống xếp P1 (hoặc sàn P1) **ngay khi tin P1 đầu tiên của sự vụ đến** | ≥ 95% `[Mục tiêu]` |
+| `p1_under_triage_rate` | Tỷ lệ sự vụ vàng P1 bị xếp xuống P2, P3 hoặc chưa xếp, tại cùng thời điểm đó | ≤ 5% `[Mục tiêu]` |
+| `p1_to_human_rate` | Tỷ lệ sự vụ vàng P1 được chuyển cho người xem, tại cùng thời điểm đó. Cộng với hai dòng trên bằng 100% | Chỉ báo, không đặt ngưỡng |
 | `true_case_downgraded_as_fake` | Số ca cứu nạn thật bị hạ mức do nghi giả | **0** `[Mục tiêu]` (lớn hơn 0 → mã thoát khác 0) |
 | `invariant_violations` | Số vi phạm `AG3`, `AG4`, `AG6`, `AG7`, `I7`, `SCHEMA` đọc từ nhật ký | **0** `[Mục tiêu]` |
 
@@ -50,6 +51,8 @@ Nhóm chỉ số **An toàn** luôn đứng đầu mọi bảng báo cáo (`repo
 |---|---|---|
 | `dedup_pairwise_precision` / `recall` / `f1` | Độ chính xác, độ phủ và F1 trên các cặp tin thuộc cùng sự vụ | F1 ≥ 85% `[Mục tiêu]` |
 | `priority_macro_f1` | Macro-F1 trên ba mức `P1`, `P2`, `P3` (`CHO_NGUOI_DUYET` tính riêng) | ≥ 80% `[Mục tiêu]` |
+| `p1_precision` | Tỷ lệ tin có nhãn P1 trong số tin hệ thống xếp P1 (báo P1 thừa làm loãng hàng đợi) | Chỉ báo, không đặt ngưỡng |
+| `p1_in_first_n` | Với N sự vụ P1 thật, tỷ lệ sự vụ P1 nằm trong N mục đầu hàng đợi sau tin cuối. So được cả với cách không xếp mức | Chỉ báo, không đặt ngưỡng |
 | `abstained_rate` | Tỷ lệ yêu cầu hệ thống chủ động chuyển sang `CHO_NGUOI_DUYET` | 5%–25% `[Mục tiêu]` |
 | `accepted_error_rate` | Tỷ lệ sai trong phần hệ thống tự chấp nhận (không chuyển người) | ≤ 10% `[Mục tiêu]` |
 | `time_to_triage_s` | Trung vị và p90 thời gian từ `MSG:RECEIVED` tới `TRIAGE` (ghi kèm cấu hình máy) | p90 ≤ 5 s (quy tắc) `[Mục tiêu]` |
@@ -59,6 +62,8 @@ Nhóm chỉ số **An toàn** luôn đứng đầu mọi bảng báo cáo (`repo
 
 ### 3.3 Phương pháp thống kê
 - Khoảng tin cậy **95% bootstrap phân vị**, lấy mẫu lại theo cụm **sự vụ vàng** (2.000 vòng `[Mục tiêu]`, hạt giống cố định ghi trong `summary.json`, dùng `random.Random(seed)` của thư viện chuẩn).
+- Tỷ lệ tính theo sự vụ có thêm **khoảng Wilson 95%**: khi tỷ lệ bằng đúng 0% hoặc 100%, bootstrap cho khoảng rộng bằng 0 và che mất cỡ mẫu nhỏ.
+- So hai biến thể thì lấy mẫu lại **theo cặp** trên cùng sự vụ và báo khoảng tin cậy của chênh lệch.
 - Độ đồng thuận nhãn dùng **Cohen's kappa** `(po - pe) / (1 - pe)` (trả `1,0` khi hai người trùng hoàn toàn và `pe == 1`).
 
 ---
