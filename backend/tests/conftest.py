@@ -129,6 +129,9 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         state_dir=tmp_path / ".state",
         llm_cache_path=tmp_path / "cache" / "llm.json",
         operating_provinces=["Đắk Lắk"],
+        # F21: ảnh và bộ đệm mô tả ảnh của kiểm thử nằm trong thư mục tạm, không ghi vào backend/.data của repo
+        media_dir=tmp_path / "media",
+        vision_cache=tmp_path / "cache" / "vision.json",
     )
 
 

@@ -505,3 +505,119 @@ def test_ledger_export_refuses_a_broken_chain(settings, monkeypatch, ledger_with
 
 def test_ledger_export_needs_an_identity(client):
     assert client.get("/api/ledger/export").status_code == 401
+
+
+# ------------------------------------------------------------------ F21: ảnh kèm tin (T030; contracts/image-api.md)
+@pytest.fixture
+def image_client(settings, monkeypatch):
+    """API với bộ mô tả ảnh giả (không cần Ollama). Viết thay Vai B/C (Minh, 16/12/2026)."""
+    from cuunan.extraction.vision import FakeVisionClient
+    from cuunan.service import center as center_mod
+    from tests.test_image_intake import roof
+
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        center_mod, "make_vision_client", lambda s: FakeVisionClient([roof() for _ in range(5)])
+    )
+    with TestClient(api.app) as c:
+        yield c
+
+
+def _wait_images(client):
+    assert client.app.state.center.images.idle.wait(10)
+
+
+def test_image_upload_and_detail_view(image_client):
+    from tests.test_image_intake import AC_F21_04, jpeg_b64
+
+    c = image_client
+    r = c.post(
+        "/api/messages",
+        json={
+            "text": AC_F21_04,
+            "channel": "web",
+            "images": [{"mime": "image/jpeg", "data_b64": jpeg_b64(3)}],
+        },
+    )
+    assert r.status_code == 201
+    body = r.json()
+    assert body["priority"] == "P1"
+    assert len(body["image_ids"]) == 1
+    _wait_images(c)
+    detail = c.get(f"/api/incidents/{body['incident_id']}").json()
+    (img,) = detail["images"]
+    assert img["status"] == "da_mo_ta"
+    assert img["observation"]["water_level"] == "ngap_toi_mai"
+    assert img["observation"]["disclaimer_vi"] == "Mô tả do máy tạo, có thể sai"
+    assert img["observation"]["source"] == "live"
+    assert img["captured_at_vi"] == "không rõ thời điểm chụp"
+    assert img["geo_hint_vi"] is None
+    assert "stored_ref" not in json.dumps(detail)
+    assert any(e["type"] == "anh" and e["weight"] == 0 for e in detail["evidence"])
+    row = next(x for x in c.get("/api/incidents").json() if x["incident_id"] == body["incident_id"])
+    assert row["image_count"] == 1
+    ticket = c.get(f"/api/tickets/{body['ticket_code']}").json()
+    assert "image" not in json.dumps(ticket)
+    media = c.get(f"/api/media/{img['image_id']}", headers=TRUC)
+    assert media.status_code == 200
+    assert media.headers["content-type"] == "image/jpeg"
+    assert media.headers["cache-control"] == "no-store"
+    assert c.get(f"/api/media/{img['image_id']}", headers=DOI).status_code == 403
+    assert c.get(f"/api/media/{img['image_id']}").status_code == 401
+    assert c.get("/api/media/img_khongco", headers=TRUC).status_code == 404
+    meta = c.get("/api/meta").json()
+    assert {r["rule_id"] for r in meta["image_rules"]} >= {"IMG-R1", "IMG-L1"}
+
+
+def test_image_only_message_and_limits(image_client):
+    from tests.test_image_intake import jpeg_b64
+
+    c = image_client
+    r = c.post(
+        "/api/messages", json={"text": "", "images": [{"mime": "image/jpeg", "data_b64": jpeg_b64(4)}]}
+    )
+    assert r.status_code == 201
+    assert r.json()["state"] == "NEED_INFO"
+    assert c.post("/api/messages", json={"text": ""}).status_code == 422
+    many = [{"mime": "image/jpeg", "data_b64": "eA=="}] * 11
+    assert c.post("/api/messages", json={"text": "cuu voi", "images": many}).status_code == 422
+    bad = c.post(
+        "/api/messages", json={"text": "cuu voi nha toi", "images": [{"mime": "image/png", "data_b64": "!!"}]}
+    )
+    assert bad.status_code == 201  # ảnh hỏng không làm hỏng lời kêu cứu
+
+
+def test_flag_review_requires_role_and_logs_once(image_client):
+    from tests.test_image_intake import NO_TRAPPED, jpeg_b64
+
+    c = image_client
+    body = c.post(
+        "/api/messages",
+        json={"text": NO_TRAPPED, "images": [{"mime": "image/jpeg", "data_b64": jpeg_b64(5)}]},
+    ).json()
+    _wait_images(c)
+    flags = c.get("/api/image-flags", params={"incident_id": body["incident_id"]}, headers=TRUC).json()
+    assert flags[0]["kind"] == "dau_hieu_tinh_mang_trong_anh"
+    flag_id = flags[0]["flag_id"]
+    before = c.get(f"/api/incidents/{body['incident_id']}").json()
+    review = {"conclusion": "dung_hien_truong", "note": "Đã gọi lại số 0900000123, đúng nhà"}
+    assert c.post(f"/api/image-flags/{flag_id}/review", json=review).status_code == 401
+    assert c.post(f"/api/image-flags/{flag_id}/review", json=review, headers=DOI).status_code == 403
+    ok = c.post(f"/api/image-flags/{flag_id}/review", json=review, headers=TRUC)
+    assert ok.status_code == 200
+    out = ok.json()
+    assert out["flag"]["status"] == "da_ket_luan"
+    assert "0900000123" not in out["flag"]["note"]
+    assert "[SĐT]" in out["flag"]["note"]
+    assert "dùng thao tác duyệt" in out["hint_vi"]
+    again = c.post(f"/api/image-flags/{flag_id}/review", json=review, headers=TRUC)
+    assert again.status_code == 409
+    after = c.get(f"/api/incidents/{body['incident_id']}").json()
+    for key in ("priority", "state", "credibility", "independent_sources"):
+        assert after[key] == before[key]
+    reviewed = [e for e in after["ledger"] if e["action"] == "IMAGE:FLAG_REVIEWED"]
+    assert len(reviewed) == 1
+    assert "0900000123" not in json.dumps(after["ledger"])
+    assert c.get("/api/image-flags", headers=TRUC).json() == [
+        f for f in c.get("/api/image-flags", headers=TRUC).json() if f["status"] == "mo"
+    ]
