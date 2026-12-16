@@ -13,6 +13,9 @@ _NC_OR_UNCLEAR = re.compile(
 )
 
 
+_SKIP_DIRS = frozenset({".venv", "node_modules", ".next", "__pycache__", ".git", ".pytest_cache"})
+
+
 def _find_disallowed_nc_files(repo_root: Path) -> list[str]:
     """Quét mọi tệp NGUON.md / LICENSE* / datasheet.md ngoài eval/ để chặn dữ liệu NC (AGENTS mục 5)."""
     hits: list[str] = []
@@ -21,6 +24,8 @@ def _find_disallowed_nc_files(repo_root: Path) -> list[str]:
         if not base.exists():
             continue
         for path in base.rglob("*"):
+            if any(part in _SKIP_DIRS for part in path.parts):
+                continue
             if not path.is_file():
                 continue
             name_low = path.name.lower()

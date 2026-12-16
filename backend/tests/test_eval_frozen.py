@@ -50,7 +50,9 @@ def test_unregistered_file_is_exploratory(tmp_path):
     case_file = tmp_path / "chua-dang-ky.yaml"
     case_file.write_text("- id: X01\n", encoding="utf-8")
     ledger = tmp_path / "FROZEN.md"
-    ledger.write_text("| Tệp | sha256 | Ngày | Vai duyệt | Ghi chú |\n|---|---|---|---|---|\n", encoding="utf-8")
+    ledger.write_text(
+        "| Tệp | sha256 | Ngày | Vai duyệt | Ghi chú |\n|---|---|---|---|---|\n", encoding="utf-8"
+    )
 
     with pytest.raises(FreezeError):
         verify(case_file, mode="ket-qua", frozen_path=ledger, root=tmp_path)
