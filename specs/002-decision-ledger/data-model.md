@@ -96,6 +96,12 @@ hash      = sha256(canonical).hexdigest()
 | `REPORT:NHAP` (có, F17) | người lập (`truc_xa`, `chi_huy`, `quan_tri`) | `center.py`, hàm `create_report` | `report_id`, `fingerprint`, `ledger_anchor`, `role`, `cap_identifier`, `cap_status`, `text_source`, `text_model`, `rewrite_reason` | — | — |
 | `REPORT:DUYET` (có, F17) | human `chi_huy` | `center.py`, hàm `approve_report` | `report_id`, `approval_id`, `fingerprint` (dấu vết chỉ huy đã thấy), `role` | bắt buộc | — |
 | `REPORT:SITREP` (có, F17) | human, qua POL-006 | `center.py`, hàm `_record_release` | `audience`, `format` (`sitrep`), `report_id`, `approval_id`, `fingerprint`, `role`, `policy`, `policy_version`, `sha256` của tệp | — | — |
+| `DEDUP_FLAG` (có, F09 T017) | system `hop-nhat` | `center.py`, hàm `_flag_duplicates` | `msg_id`, `other_incident_id`, `score`, `reasons`, `kind`; một bản ghi cho mỗi cặp | — | — |
+| `SPLIT` (có, F09 T023) | human | `center.py`, hàm `split_report` | `report_id`, `new_incident_id`, `new_ticket_code`, `reason` (đã che), `role`, `origin_kept_location` | — | — |
+| `MANUAL_MERGE` (có, F09 T029) | human | `center.py`, hàm `merge_incidents` | `absorbed_incident_id`, `absorbed_ticket_code`, `moved_report_ids`, `reason` (đã che), `role`, `priority_floor` | — | — |
+| `CARD:TAO` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `apply_plan_decision` | `card_id`, `idempotency_key`, `plan_id`, `team_id`, `approver_id` | — | — |
+| `CARD:CAP_NHAT` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `version`, `changed_fields` | — | — |
+| `CARD:THU_HOI` (có, F15) | người đổi phân công, hoặc system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `reason` | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 
