@@ -21,8 +21,8 @@
 | Vai trò (`role`) | Đường dẫn | Mục đích | Quyền xem & chỉnh |
 |---|---|---|---|
 | `phat-trien` | `data/scenarios/S1-dong-dak-lak-2025-11/`, `eval/cases/tiep-nhan.yaml`, `eval/cases/loi-da-biet.yaml` | Chỉnh quy tắc, phát triển lời nhắc, hồi quy CI. **Cấm công bố như kết quả giữ riêng.** | Cả đội |
-| `hieu-chuan` | Tập con hiệu chuẩn (khai trong `eval/cases/manifest.yaml` khi tạo) | Chọn ngưỡng tự động từ chối / chuyển người duyệt | Cả đội (ghi lại trước khi chốt) |
-| `giu-rieng` | `eval/cases/giu-rieng-01.yaml` (≥ 25 ca, xã Đắk Lắk ngoài S1), `eval/cases/giu-rieng-02.yaml` (≥ 25 ca, gồm một tỉnh khác), kịch bản S2 đóng băng của F04 | Đo kết quả chính thức cho báo cáo Chung kết | **Vai E** viết; **Vai D** gán nhãn độc lập thứ hai; **Vai A** giải bất đồng và duyệt đóng băng. **Vai C và người chỉnh quy tắc/lời nhắc KHÔNG xem trước khi đóng băng.** |
+| `hieu-chuan` | `data/scenarios/S3-lu-mien-trung-2025-10/`; tập con hiệu chuẩn khác (khai trong `eval/cases/manifest.yaml` khi tạo) | Chỉnh quy tắc, chọn ngưỡng tự động từ chối / chuyển người duyệt. **Cấm công bố như kết quả giữ riêng.** | Cả đội (ghi lại trước khi chốt) |
+| `giu-rieng` | `eval/cases/giu-rieng-01.yaml` (≥ 25 ca, xã Đắk Lắk ngoài S1), `eval/cases/giu-rieng-02.yaml` (≥ 25 ca, gồm một tỉnh khác); kịch bản `data/scenarios/S2-yagi-bac-bo-2024-09/` và `data/scenarios/S4-ngap-ha-noi-2025-09/` sau khi hai người rà nhãn và đóng băng | Đo kết quả chính thức cho báo cáo Chung kết | **Vai E** viết; **Vai D** gán nhãn độc lập thứ hai; **Vai A** giải bất đồng và duyệt đóng băng. **Vai C và người chỉnh quy tắc/lời nhắc KHÔNG xem trước khi đóng băng.** |
 
 ### Quy tắc đóng băng
 1. Trước lần chạy đầu ở chế độ `ket-qua`, mọi tệp tập giữ riêng, tệp nhãn vàng và chính tệp `eval/PROTOCOL.md` này phải được tính SHA-256 bằng `python eval/freeze.py --add ...` và ghi vào `eval/FROZEN.md` với sự duyệt của Vai A (T022).

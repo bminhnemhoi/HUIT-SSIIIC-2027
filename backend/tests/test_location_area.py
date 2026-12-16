@@ -42,6 +42,29 @@ def resolver() -> AdminResolver:
 
 
 @pytest.mark.parametrize(
+    ("province", "text", "ward"),
+    [
+        ("Quảng Ngãi", "đảo Lý Sơn nước ngập, cần giúp", "Đặc khu Lý Sơn"),
+        ("Đà Nẵng", "đặc khu Hoàng Sa", "Đặc khu Hoàng Sa"),
+        ("Hồ Chí Minh", "ở Côn Đảo cần giúp", "Đặc khu Côn Đảo"),
+        ("Quảng Trị", "đặc khu Cồn Cỏ", "Đặc khu Cồn Cỏ"),
+        ("Hải Phòng", "huyện đảo Bạch Long Vĩ, Hải Phòng", "Đặc khu Bạch Long Vĩ"),
+    ],
+)
+def test_provinces_with_an_island_district_without_communes_load(province, text, ward):
+    """Năm huyện đảo cũ không chia xã: gói địa chỉ không có tên xã và tọa độ, trước đây làm sập lúc khởi động."""
+    match = AdminResolver([province]).resolve(text)
+    assert match is not None
+    assert match.ward == ward
+
+
+def test_old_name_of_an_island_district_has_no_blank_part():
+    match = AdminResolver(["Quảng Ngãi"]).resolve("huyện Lý Sơn, Quảng Ngãi")
+    assert match is not None
+    assert match.old_text == "Huyện Lý Sơn, Tỉnh Quảng Ngãi"
+
+
+@pytest.mark.parametrize(
     ("name", "lat", "lon"),
     [
         ("Hòa Thịnh", *HOA_THINH),

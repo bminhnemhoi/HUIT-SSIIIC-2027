@@ -14,8 +14,11 @@ data/
 │   │   │                          reporter_is_victim, ward_code, tags)
 │   │   ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
 │   │   └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
-│   └── S2-yagi-bac-bo-2024-09/    lũ sau bão Yagi 9–11/9/2024 (Yên Bái, Bảo Yên, Hà Nội), 109 tin; tập GIỮ RIÊNG,
-│                                  không dùng để chỉnh quy tắc; có households.json và reference/ riêng của địa bàn
+│   ├── S2-yagi-bac-bo-2024-09/    lũ sau bão Yagi 9–11/9/2024 (Yên Bái, Bảo Yên, Hà Nội), 109 tin; tập GIỮ RIÊNG,
+│   │                              không dùng để chỉnh quy tắc; có households.json và reference/ riêng của địa bàn
+│   ├── S3-lu-mien-trung-2025-10/  lũ Huế, Đà Nẵng, Quảng Nam cũ, Quảng Ngãi 26/10–5/11/2025, 120 tin; tập HIỆU CHUẨN:
+│   │                              được dùng để chỉnh quy tắc và ngưỡng, không báo cáo như số giữ riêng
+│   └── S4-ngap-ha-noi-2025-09/    ngập đô thị Hà Nội sau bão Bualoi 30/9–1/10/2025, 108 tin; tập GIỮ RIÊNG
 ├── reference/
 │   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
 │   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
@@ -24,6 +27,8 @@ data/
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
     ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2
+    ├── build_s3.py                sinh S3, tất định (seed 20251027); --check còn tìm câu trùng với S1, S2
+    ├── build_s4.py                sinh S4, tất định (seed 20250930)
     └── check_scenario.py          kiểm tra định dạng, PII, thẻ, reference, phân bố; chỉ dùng thư viện chuẩn
 ```
 
@@ -50,7 +55,9 @@ uv run --no-project --with vietnamadminunits python data/tools/check_scenario.py
 
 `check_scenario.py` cũng chạy được bằng `python` thường; khi đó nó bỏ qua bước đối chiếu với `vietnamadminunits`. Mã thoát 0 nghĩa là không có lỗi và mọi phân bố nằm trong mục tiêu của skill.
 
-Kịch bản ngoài địa bàn S1 khai khối `check` trong `scenario.json` (`bbox`, `old_name_patterns`, `phases`) và đường dẫn `reference` riêng; thiếu khối này thì bộ kiểm dùng địa bàn Phú Yên cũ. Phát lại S2 đúng địa bàn cần các biến ở `suggested_env` của `scenario.json` đó.
+Kịch bản ngoài địa bàn S1 khai khối `check` trong `scenario.json` (`bbox`, `old_name_patterns`, `phases`) và đường dẫn `reference` riêng; thiếu khối này thì bộ kiểm dùng địa bàn Phú Yên cũ. `cuunan-replay --scenario <mã>` tự lấy địa bàn từ `suggested_env` và `reference/` của kịch bản.
+
+**Ai chỉnh quy tắc, ngưỡng hay lời nhắc thì không mở tin và nhãn của S2, S4.** Xem vai trò từng tập ở `eval/PROTOCOL.md` mục 2. Sinh lại S2–S4 bằng `backend/.venv/Scripts/python.exe data/tools/build_s3.py` (cần venv của backend).
 
 ## Thêm kịch bản mới
 
