@@ -408,3 +408,16 @@ def test_settings_choose_the_flood_layer_and_health_reports_its_kind(settings, t
 
 def test_default_layer_is_the_illustrative_one(center):
     assert center.flood.kind == "minh_hoa"
+
+
+def test_synthetic_flood_zone_labelled_and_not_counted(center):
+    """AC-F10-05: tin không dấu rơi vào vùng ngập tổng hợp của conftest (Z-TEST-1): bằng chứng vùng ngập có nhãn
+    minh họa bằng tiếng Việt, không tính vào C, thành phần khớp hiểm họa bằng 0."""
+    r = center.ingest("nuoc len toi mai roi, nha o thon My Xuan, Hoa Thinh, Tay Hoa co 3 nguoi", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    [zone] = [e for e in inc.evidence if e.type == EvidenceType.VUNG_NGAP]
+    assert zone.illustrative
+    assert "minh họa" in zone.source
+    assert "dữ liệu tổng hợp" in zone.source
+    assert zone.weight == 0
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0

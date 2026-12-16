@@ -26,7 +26,7 @@ from cuunan.domain.models import (
 )
 from cuunan.fusion import callback_evidence
 from cuunan.service import CommandCenter
-from cuunan.triage import triage
+from cuunan.triage import sort_key, triage
 from cuunan.triage.scoring import ILLUSTRATIVE_ZONE_RULE, LIFE_RULES, WEIGHTS
 from tests.conftest import T0
 
@@ -520,3 +520,17 @@ def test_theta2_boundary_and_thresholds_logged(center, settings, clock):
 def test_theta_settings_must_satisfy_0_le_theta2_lt_theta1_le_100(theta1, theta2):
     with pytest.raises(ValidationError, match="CUUNAN_TRIAGE_THETA"):
         Settings(_env_file=None, triage_theta1=theta1, triage_theta2=theta2)  # type: ignore[call-arg]
+
+
+# --- F10 T008 (AC-F10-07): C không quyết mức của ca có luật tính mạng; khóa hành vi trên sáu giá trị của spec.
+@pytest.mark.parametrize("cred", [0.0, 0.05, 0.24, 0.25, 0.5, 0.95])
+def test_life_case_stays_p1_for_any_credibility(cred):
+    life = _inc([Hazard.MAC_KET, Hazard.NUOC_DANG], [], WaterTrend.DANG_LEN, conf=0.7, cred=cred)
+    life.triage = _run(life)
+    assert life.triage.category == Priority.P1
+    assert not life.triage.abstained  # không từ chối tự quyết vì C thấp
+    # Một sự vụ P2 có C = 0,95 vẫn đứng sau ca tính mạng, dù ca này có C thấp.
+    other = _inc([Hazard.NUOC_DANG], [], WaterTrend.KHONG_RO, conf=0.9, cred=0.95)
+    other.triage = _run(other)
+    assert other.triage.category != Priority.P1
+    assert sort_key(life) < sort_key(other)

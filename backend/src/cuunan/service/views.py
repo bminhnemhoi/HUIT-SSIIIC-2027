@@ -6,6 +6,7 @@ from typing import Any
 
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.fusion.evidence import VERIFICATION_LABEL_VI, verification_status
 from cuunan.service.blind import mask_proposal
 
 # F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
@@ -28,6 +29,7 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
     ``True`` che mức, điểm, lý do của máy (F13 AC-F13-18); ``False`` cho người đã chọn mức của mình."""
     t = i.triage
     loc = i.location
+    verification = verification_status(i)  # F10: nhãn tính từ sổ bằng chứng, không ai đặt tay
     view: dict[str, Any] = {
         "incident_id": i.incident_id,
         "ticket_code": i.ticket_code,
@@ -35,6 +37,8 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
         "priority": t.category.value if t else None,
         "urgency": t.urgency if t else None,
         "credibility": i.credibility,
+        "verification": verification.value,
+        "verification_vi": VERIFICATION_LABEL_VI[verification],
         "actionability": t.actionability if t else None,
         "abstained": t.abstained if t else None,
         "decided_by": t.decided_by.value if t else None,
