@@ -254,7 +254,7 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
 3. **AC-F04-22** — **Given** lượt phát vừa xong, tin cuối ở 05:20 ngày 21/11/2025 giờ kịch bản, **When** 10 phút thời
    gian thực trôi qua, **Then** đồng hồ hệ thống chỉ 05:30 cùng ngày: chạy tiếp 1x từ giờ kịch bản cuối, không đứng
    yên và không nhảy về giờ thật.
-4. **AC-F04-23** — **Given** người gọi không có vai `quan_tri`, hoặc hệ thống không ở chế độ diễn tập (kho có dữ liệu
+4. **AC-F04-23** — **Given** người gọi không có vai `chi_huy` hay `quan_tri` (Vai A chốt 16/12/2026), hoặc hệ thống không ở chế độ diễn tập (kho có dữ liệu
    không phải tổng hợp), **When** yêu cầu bắt đầu, tạm dừng, tua hay dừng phát lại, **Then** yêu cầu bị từ chối và
    nhật ký ghi lần từ chối kèm vai trò người gọi.
 5. **AC-F04-24** — **Given** một phiên diễn tập đã phát xong, **When** quản trị viên mở phiên diễn tập mới, **Then**
@@ -350,7 +350,7 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
 - **FR-021**: (GĐ1) Trình phát PHẢI tua tới một mốc giờ kịch bản bằng cách tiêm ngay mọi tin trước mốc theo thứ tự;
   KHÔNG ĐƯỢC bỏ tin; tua lùi bị từ chối (AC-F04-21)
 - **FR-022**: (GĐ1) Sau khi phát xong, đồng hồ hệ thống PHẢI chạy tiếp 1x từ giờ kịch bản cuối (AC-F04-22)
-- **FR-023**: (GĐ1) Lệnh điều khiển phát lại PHẢI đòi vai `quan_tri` và chế độ diễn tập; lần từ chối được ghi nhật
+- **FR-023**: (GĐ1) Lệnh điều khiển phát lại PHẢI đòi vai `chi_huy` hoặc `quan_tri` và chế độ diễn tập; lần từ chối được ghi nhật
   ký (AC-F04-23)
 - **FR-024**: (GĐ1) Hệ thống PHẢI mở được phiên diễn tập mới: lưu trữ nhật ký cũ còn kiểm chứng được, kho trống, số
   thứ tự sự kiện không quay về 0 (AC-F04-24)
@@ -479,7 +479,7 @@ tổng hợp vào kho, nên ở thí điểm phải được giới hạn như m
   trên nhật ký sau phát S1 ở GĐ1 (tiêu chí số 16 của F02), bộ chấm dùng lại khi có.
 - F11 — Xếp ưu tiên: sửa lỗi xếp lại tự hạ P1; AC-F04-14 là thanh hồi quy trên S1.
 - F24 — Bộ khung đánh giá: dùng bộ chấm và tập giữ riêng S2; TTO, baseline người, pass^5 thuộc F24.
-- F26 — Xác thực và phân quyền (PR #11): vai `quan_tri` cho lệnh điều khiển phát lại (AC-F04-23).
+- F26 — Xác thực và phân quyền (PR #11): vai `chi_huy` hoặc `quan_tri` cho lệnh điều khiển phát lại (AC-F04-23).
 - F12 — Bàn trực: màn Diễn tập, nối lại luồng sự kiện sau khi máy chủ khởi động lại.
 - F15 — Thẻ nhiệm vụ cho đội (PR #8): thẻ sinh từ sự vụ phát lại phải mang nhãn diễn tập; F04 không gửi thẻ, việc
   gửi vẫn chờ người chỉ huy duyệt.
