@@ -43,8 +43,8 @@ nhóm (Vai A) phân sau.
 
 ### Cài đặt
 
-- [ ] T003 [US1] [GĐ1] [Vai B] [~2.5h] Tạo bảng quyền `PERMISSIONS` (thao tác sang tập vai và phạm vi), hàm `is_allowed` và phụ thuộc `require(op)` ghi AUTH:TU_CHOI rồi trả 403 tiếng Việt — backend/src/cuunan/auth/permissions.py — DoD: phần hàm của T002 xanh
-- [ ] T004 [US1] [GĐ1] [Vai B] [~2h] Gắn `require(op)` vào mọi thao tác ghi, bỏ `_TEAM_UPDATE_ROLES` trùng lặp, giữ POL-001, POL-004, POL-005 chạy sau lớp vai — backend/src/cuunan/api/main.py — DoD: T002 xanh hết; test_actions_need_identity_and_role vẫn xanh
+- [x] T003 [US1] [GĐ1] [Vai B] [~2.5h] Tạo bảng quyền `PERMISSIONS` (thao tác sang tập vai và phạm vi), hàm `is_allowed` và phụ thuộc `require(op)` ghi AUTH:TU_CHOI rồi trả 403 tiếng Việt — backend/src/cuunan/auth/permissions.py — DoD: phần hàm của T002 xanh — bằng chứng: backend/src/cuunan/auth/permissions.py và backend/src/cuunan/api/deps.py::require (PR #138, 18688ec và sửa rà mã): đủ 19 thao tác, test_every_cell xanh hết (không còn xfail), test_require_rejects_an_unknown_operation_at_import_time và test_guarded_write_routes_need_identity_and_name_the_op_on_refusal xanh; ruff, pyright src, pytest toàn bộ xanh
+- [x] T004 [US1] [GĐ1] [Vai B] [~2h] Gắn `require(op)` vào mọi thao tác ghi, bỏ `_TEAM_UPDATE_ROLES` trùng lặp, giữ POL-001, POL-004, POL-005 chạy sau lớp vai — backend/src/cuunan/api/main.py — DoD: T002 xanh hết; test_actions_need_identity_and_role vẫn xanh — bằng chứng: backend/src/cuunan/api/main.py (PR #138): 7 điểm ghi có require(op), test_every_write_route_is_guarded_by_require xanh (đỏ khi gỡ require khỏi /location, thử tay); test_actions_need_identity_and_role và các ca POL-001, POL-004, POL-005 vẫn xanh. Lệch có chủ ý: hạ P1, bác bỏ, duyệt điều động, cập nhật đội, gọi lại, ghim vị trí dùng enforce="service" để luật chính sách vẫn chạy trước (AC-F13-08, AC-F18-07) và sự vụ không có vẫn 404; check_role của dịch vụ là nơi từ chối. Không còn _TEAM_UPDATE_ROLES trong mã
 
 **Điểm dừng**: GĐ0 có kiểm thử khóa; GĐ1 có một bảng quyền duy nhất.
 
