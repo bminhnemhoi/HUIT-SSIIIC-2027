@@ -123,13 +123,13 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [ ] T040 [P] [US4] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử lệnh kiểm gói trên thư mục giả: gói đủ thì qua; thiếu mục nêu đúng tên; lệch mã băm nêu đường dẫn; ảnh thẻ latest bị chặn; .env, *.key, ledger.jsonl, thư mục state bị chặn; số điện thoại ngoài dải 0900000xxx bị chặn; bộ đệm có model khác llm.model bị chặn; gói rules_only thiếu mô hình vẫn qua — backend/tests/test_offline_bundle.py (mới) — DoD: test_complete_bundle_passes, test_missing_item_is_named, test_hash_mismatch_is_named, test_latest_tag_rejected, test_secret_and_state_files_rejected, test_real_looking_phone_rejected, test_cache_model_mismatch_rejected, test_rules_only_bundle_passes đỏ (chưa có công cụ)
-- [ ] T041 [P] [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử ghim ảnh theo digest và bảng giấy phép ảnh: mọi image và FROM trong tệp khởi động, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile có @sha256; bảng giấy phép hạ tầng có dòng cho từng ảnh — backend/tests/test_infra_config.py — DoD: test_images_pinned_by_digest, test_image_license_table_complete đỏ
+- [ ] T041 [P] [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử ghim ảnh theo digest và bảng giấy phép ảnh: mọi image và FROM trong tệp khởi động, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile có @sha256; bảng giấy phép hạ tầng có dòng cho từng ảnh — backend/tests/test_infra_config.py — DoD: test_images_pinned_by_digest, test_image_license_table_complete đỏ Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (test_images_pinned_by_digest, test_image_license_table_complete); chờ gộp, Vai B không làm trùng.
 
 ### Cài đặt
 
 - [ ] T042 [US4] [GĐ1] [Vai E] [~2h] Lệnh kiểm gói bằng thư viện chuẩn theo data-model.md mục 2 và lệnh dựng gói ghi manifest.json theo contracts/bundle-manifest.schema.json — tools/check_offline_bundle.py (mới), infra/offline/build-bundle.sh — DoD: T040 xanh; thông điệp tiếng Việt có dấu
 - [ ] T043 [US4] [GĐ1] [Vai E] [~0.5h] Lệnh khởi động gọi lệnh kiểm gói trước khi nạp (dùng sha256sum khi máy không có Python) — infra/offline/start.sh — DoD: sửa một byte trong images/cuunan-web.tar thì start.sh dừng và nêu đúng tệp
-- [ ] T044 [US4] [GĐ1] [Vai B] [~2h] Ghim mọi ảnh nền và ảnh dịch vụ theo digest; sinh bảng giấy phép ảnh nền và dịch vụ hạ tầng — infra/docker-compose.yml, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile, infra/README.md — DoD: T041 xanh; dựng lại gói hai lần cho cùng digest ảnh nền
+- [ ] T044 [US4] [GĐ1] [Vai B] [~2h] Ghim mọi ảnh nền và ảnh dịch vụ theo digest; sinh bảng giấy phép ảnh nền và dịch vụ hạ tầng — infra/docker-compose.yml, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile, infra/README.md — DoD: T041 xanh; dựng lại gói hai lần cho cùng digest ảnh nền Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (68586e2; digest khớp registry ngày 16/12); chờ gộp, Vai B không làm trùng.
 - [ ] T045 [US4] [GĐ1] [Vai A] [~0.5h] Duyệt bảng giấy phép ảnh và dịch vụ (PostGIS GPL chạy như dịch vụ tách rời, Ollama MIT, thành phần của hồ sơ quan sát) — infra/README.md — DoD: bảng ghi người duyệt (vai) và ngày; không thành phần nhóm cấm nhúng vào mã sản phẩm
 
 ---
@@ -161,12 +161,12 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T060 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử cấu hình hồ sơ quan sát: mọi dịch vụ chỉ mở cổng 127.0.0.1, ảnh ghim, có dòng giấy phép trong bảng hạ tầng, không ảnh nào thuộc danh sách không dùng của ADR-0007 (MinIO, Redis 8) — backend/tests/test_infra_config.py — DoD: test_observability_profile_local_and_licensed đỏ (chưa có tệp)
+- [ ] T060 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử cấu hình hồ sơ quan sát: mọi dịch vụ chỉ mở cổng 127.0.0.1, ảnh ghim, có dòng giấy phép trong bảng hạ tầng, không ảnh nào thuộc danh sách không dùng của ADR-0007 (MinIO, Redis 8) — backend/tests/test_infra_config.py — DoD: test_observability_profile_local_and_licensed đỏ (chưa có tệp) Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (test_observability_profile_local_and_licensed); chờ gộp, Vai B không làm trùng.
 - [ ] T061 [P] [US6] [GĐ1] [Vai B] [~1h] Viết kiểm thử lược đồ trên CSDL thật qua psql khi có CUUNAN_TEST_DB_URL: nạp schema.sql không lỗi; UPDATE, DELETE, TRUNCATE trên audit_log bị từ chối; chuyển sự vụ sang ASSIGNED khi chưa có phân công duyệt bị trigger chặn — backend/tests/test_schema_sql.py — DoD: test_schema_applies_on_real_db, test_audit_log_rejects_update_on_real_db, test_assignment_requires_approval_on_real_db bỏ qua cục bộ, đỏ hoặc xanh trong job pilot-db
 
 ### Cài đặt
 
-- [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0
+- [ ] T062 [US6] [GĐ1] [Vai B] [~3h] Thêm hồ sơ quan sát theo lựa chọn của F25, thay kho đối tượng AGPL và Redis 8 bằng thành phần giấy phép dễ dãi; tra tài liệu hiện hành trước khi viết — infra/docker-compose.observability.yml (mới) — DoD: T060 xanh; tắt hồ sơ thì bàn trực chạy như GĐ0 Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (infra/docker-compose.observability.yml); chờ gộp, Vai B không làm trùng.
 - [ ] T063 [US6] [GĐ1] [Vai B] [~2h] Job pilot-db dựng PostGIS tạm có pgvector, mật khẩu sinh ngẫu nhiên trong job, chạy kiểm thử lược đồ — .github/workflows/ci.yml — DoD: T061 chạy (không bỏ qua) và xanh trong CI; actionlint 0 lỗi
 
 ---
