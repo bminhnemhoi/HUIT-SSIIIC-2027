@@ -21,7 +21,8 @@ from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
-from cuunan.nlp.normalize import NORMALISER_VERSION
+from cuunan.nlp.address import address_hint
+from cuunan.nlp.normalize import NORMALISER_VERSION, mask_for_external
 from cuunan.policy import PolicyEngine
 
 log = logging.getLogger(__name__)
@@ -154,7 +155,7 @@ class ExtractionService:
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
-            loc = locate(msg.text, self._resolver, hint=fields.address_text)
+            loc = locate(msg.text, self._resolver, hint=fields.address_text or address_hint(msg.text))
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
                 "vulnerable": fields.vulnerable,
@@ -169,7 +170,7 @@ class ExtractionService:
                 "extraction_confidence": round(fields.confidence, 2),
             }
         else:
-            loc = locate(msg.text, self._resolver)
+            loc = locate(msg.text, self._resolver, hint=address_hint(msg.text))
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
                 "reporter_is_victim": rules.reporter_is_victim,
@@ -217,7 +218,7 @@ class ExtractionService:
         return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver)
+        loc = locate(msg.text, self._resolver, hint=address_hint(msg.text))
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,
@@ -245,13 +246,16 @@ class ExtractionService:
         client = self._client
         if client is None:
             return None, ResultSource.RULES, RULES_VERSION, None, False
+        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
+        # Che tên người trước POL-003 và trước khi tính khóa bộ đệm (F06 T020, AC-F06-13); văn bản lưu không đổi.
+        is_cloud = client.provider != "ollama" or client.cloud
+        payload_text = mask_for_external(msg.text) if is_cloud else msg.text
         small = client.model_for(large=False)
-        key = self._cache.key(client.provider, small, msg.text)
+        key = self._cache.key(client.provider, small, payload_text)
         hit = self._cache.get(key)
         if hit is not None:
             return hit[0], ResultSource.CACHED, hit[1], None, False
-        # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
-        if client.provider != "ollama" or client.cloud:
+        if is_cloud:
             if self._s.mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
                 return None, ResultSource.RULES, RULES_VERSION, offline, False
@@ -260,18 +264,18 @@ class ExtractionService:
                     action="GOI_LLM_DAM_MAY",
                     actor_kind=ActorKind.SYSTEM,
                     actor_id="intake",
-                    payload={"text": msg.text},
+                    payload={"text": payload_text},
                 )
             )
             if not decision.allowed:
                 return None, ResultSource.RULES, RULES_VERSION, "; ".join(decision.reasons_vi), False
         try:
-            fields = client.extract(msg.text)
+            fields = client.extract(payload_text)
             model, escalated = small, False
             if fields.confidence < self._s.escalate_below_confidence and self._s.mode == OperatingMode.ONLINE:
                 large = client.model_for(large=True)
                 if large != small:
-                    fields, model, escalated = client.extract(msg.text, large=True), large, True
+                    fields, model, escalated = client.extract(payload_text, large=True), large, True
         except LlmError as exc:
             log.warning("LLM lỗi, dùng bộ quy tắc: %s", exc)  # chi tiết chỉ ở log tiến trình
             return None, ResultSource.RULES, RULES_VERSION, _llm_error_summary(exc), False

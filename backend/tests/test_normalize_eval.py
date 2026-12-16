@@ -38,12 +38,7 @@ def test_word_accuracy_alignment():
 
 
 def test_frozen_set_hash_checked(tmp_path):
-    yaml_text = (
-        '- id: N01\n'
-        '  input: "nha co 4 nguoi"\n'
-        '  reference: "Nhà có 4 người"\n'
-        '  tags: [khong_dau]\n'
-    )
+    yaml_text = '- id: N01\n  input: "nha co 4 nguoi"\n  reference: "Nhà có 4 người"\n  tags: [khong_dau]\n'
     pair_file, readme = _write_pair_set(tmp_path, yaml_text, sha_override="0" * 64)
     with pytest.raises(ValueError, match="đóng băng"):
         evaluate_pairs(pair_file, readme)
@@ -51,15 +46,15 @@ def test_frozen_set_hash_checked(tmp_path):
 
 def test_report_lists_failures_and_version(tmp_path):
     yaml_text = (
-        '- id: N01\n'
+        "- id: N01\n"
         '  input: "nha co 4 nguoi, ba ngoai 80t"\n'
         '  reference: "Nhà có 4 người, bà ngoại 80 tuổi"\n'
-        '  tags: [khong_dau, tuoi_viet_tat]\n'
+        "  tags: [khong_dau, tuoi_viet_tat]\n"
         '  key_phrases: ["bà ngoại 80 tuổi"]\n'
-        '- id: N02\n'
+        "- id: N02\n"
         '  input: "cuuuuu voi nha ngap"\n'
         '  reference: "Cứu với nhà ngập"\n'
-        '  tags: [chu_keo_dai]\n'
+        "  tags: [chu_keo_dai]\n"
     )
     pair_file, readme = _write_pair_set(tmp_path, yaml_text)
     report = evaluate_pairs(pair_file, readme)
