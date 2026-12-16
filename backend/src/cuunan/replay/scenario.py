@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from cuunan.domain.enums import Channel, SenderKind
+from cuunan.replay.labels import reject_operating_labels
 
 CHANNEL_MAP = {
     "zalo": Channel.ZALO,
@@ -81,5 +82,7 @@ def load_scenario(data_dir: Path, scenario_id: str) -> Scenario:
         for r in _jsonl(folder / "messages.jsonl")
     ]
     msgs.sort(key=lambda m: (m.t_offset_s, m.msg_id))
-    labels = {r["msg_id"]: r for r in _jsonl(folder / "labels.jsonl")}
+    rows = _jsonl(folder / "labels.jsonl")
+    reject_operating_labels(rows)  # F13 AC-F13-28: nhãn vận hành chưa rà không vào tập đóng băng
+    labels = {r["msg_id"]: r for r in rows}
     return Scenario(scenario_id, base, msgs, labels, meta)

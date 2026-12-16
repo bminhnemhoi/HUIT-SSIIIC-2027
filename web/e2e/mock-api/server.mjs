@@ -1,0 +1,311 @@
+/**
+ * Máy chủ API GIẢ cho kiểm thử trình duyệt trong CI (F12 T055): không cần backend Python, không cần mạng.
+ * Chỉ dùng thư viện chuẩn của Node. Trả dữ liệu TỔNG HỢP (số điện thoại không có, tọa độ trong Đắk Lắk) đúng
+ * dạng mà `src/lib/api/types.ts` mô tả; luồng SSE `/api/events` gửi `stream.hello` rồi sự kiện `incident.upserted`
+ * cho mỗi tin nhận qua `POST /api/messages`.
+ *
+ * Chạy: `node e2e/mock-api/server.mjs` (cổng 8000, đổi bằng MOCK_API_PORT). `GET /__mock` trả dấu nhận diện
+ * để cấu hình Playwright biết đây là máy chủ giả, không phải backend thật.
+ */
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+
+const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
+const HOST = "127.0.0.1";
+const BOOT_ID = randomUUID();
+const START = Date.now();
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+
+const nowIso = () => new Date().toISOString();
+
+function makeIncident(n, text, overrides = {}) {
+  const at = new Date(START - (10 - n) * 60_000).toISOString();
+  return {
+    incident_id: `inc-mock-${n}`,
+    ticket_code: `MOCK0${n}`,
+    state: "TRIAGED",
+    priority: "P1",
+    urgency: 0.9 - n * 0.05,
+    credibility: 0.8,
+    actionability: 0.7,
+    abstained: false,
+    decided_by: "system",
+    rule_hits: ["R-TINH-MANG-01"],
+    rationale_vi: `Tin tổng hợp: ${text}`,
+    location: {
+      lat: 13.05 + n * 0.01,
+      lon: 109.18 + n * 0.01,
+      resolution: "thon_to",
+      confidence: 0.8,
+      commune: "Hòa Thịnh",
+      commune_code: null,
+      province: "Đắk Lắk",
+      old_admin: "Hòa Thịnh, Tây Hòa, Phú Yên",
+      uncertainty_m: 50,
+      in_area: true,
+    },
+    people_count: 3,
+    vulnerable: [],
+    hazards: ["nuoc_dang"],
+    water_trend: "dang_len",
+    reports: 1,
+    independent_sources: 1,
+    result_sources: ["rules"],
+    assigned_team_id: null,
+    first_reported_at: at,
+    last_update_at: at,
+    ...overrides,
+  };
+}
+
+/** @type {Map<string, any>} */
+const incidents = new Map();
+for (const [i, text] of [
+  [1, "nước lên tới mái, 3 người kẹt ở thôn 2"],
+  [2, "cần thuốc cho người già ở thôn 4"],
+].entries()) {
+  const inc = makeIncident(i + 1, text, i === 1 ? { priority: "P2", urgency: 0.5 } : {});
+  incidents.set(inc.incident_id, inc);
+}
+
+const teams = [
+  {
+    team_id: "team-mock-1",
+    name: "Đội xuồng mẫu 1",
+    mode: "ca_no",
+    capacity: 6,
+    skills: ["cuu_nan"],
+    lat: 13.06,
+    lon: 109.2,
+    status: "san_sang",
+    synthetic: true,
+  },
+];
+
+const floodZones = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: { zone_id: "mock-zone-1", source: "synthetic", depth_class: "gt_1m", note: "Dữ liệu tổng hợp" },
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[109.15, 13.0], [109.25, 13.0], [109.25, 13.1], [109.15, 13.1], [109.15, 13.0]]],
+      },
+    },
+  ],
+};
+
+const ledger = [];
+let seq = 0;
+/** @type {{ seq: number, event: string, data: unknown }[]} */
+const history = [];
+/** @type {Set<import("node:http").ServerResponse>} */
+const clients = new Set();
+
+function sse(res, { seq: id, event, data }) {
+  res.write(`${id === undefined ? "" : `id: ${id}\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function emit(event, data) {
+  const entry = { seq: ++seq, event, data };
+  history.push(entry);
+  for (const res of clients) sse(res, entry);
+}
+
+function ledgerFor(id) {
+  return ledger.filter((e) => e.incident_id === id);
+}
+
+function detail(inc) {
+  return {
+    ...inc,
+    criteria: { tinh_mang: 0.9, thoi_gian: 0.6 },
+    evidence: [],
+    requests: [],
+    override_reason: null,
+    ledger: ledgerFor(inc.incident_id),
+    pending_review: inc.state === "REVIEW",
+  };
+}
+
+function ordered() {
+  const rank = { P1: 0, CHO_NGUOI_DUYET: 1, P2: 2, P3: 3 };
+  return [...incidents.values()].sort(
+    (a, b) => (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) || (b.urgency ?? 0) - (a.urgency ?? 0),
+  );
+}
+
+function json(res, status, body, extra = {}) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS, ...extra });
+  res.end(JSON.stringify(body));
+}
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
+  const path = url.pathname;
+  const method = req.method ?? "GET";
+
+  if (method === "OPTIONS") {
+    res.writeHead(204, CORS);
+    return res.end();
+  }
+
+  if (method === "GET") {
+    if (path === "/__mock") return json(res, 200, { mock: true });
+    if (path === "/health")
+      return json(res, 200, {
+        status: "ok",
+        version: "mock",
+        mode: "OFFLINE",
+        llm_provider: "none",
+        llm_cache_entries: 0,
+        incidents: incidents.size,
+        teams: teams.length,
+        ledger_entries: ledger.length,
+        ledger_valid: true,
+        flood_layer: "synthetic",
+        now: nowIso(),
+        boot_id: BOOT_ID,
+      });
+    if (path === "/api/meta")
+      return json(res, 200, {
+        ruleset_version: "mock",
+        policy_version: "mock",
+        states: ["RECEIVED", "TRIAGED", "REVIEW", "ASSIGNED", "RESOLVED"],
+        priorities: ["P1", "P2", "P3", "CHO_NGUOI_DUYET"],
+        hazards: ["nuoc_dang", "mac_ket", "sat_lo", "cap_cuu_y_te", "thieu_nhu_yeu_pham", "khac"],
+        vulnerable: ["tre_so_sinh", "tre_em", "nguoi_gia", "thai_phu", "khuyet_tat", "benh_nen", "nam_liet"],
+        roles: ["truc_xa", "chi_huy", "doi_truong", "quan_tri"],
+        callback_results: [],
+        urgency_weights: {},
+        criteria_vi: { tinh_mang: "Nguy cơ tính mạng", thoi_gian: "Thời gian chờ" },
+        templates: {},
+      });
+    if (path === "/api/incidents") return json(res, 200, ordered());
+    const m = path.match(/^\/api\/incidents\/([^/]+)$/);
+    if (m) {
+      const inc = incidents.get(decodeURIComponent(m[1]));
+      return inc ? json(res, 200, detail(inc)) : json(res, 404, { detail: "Không tìm thấy sự vụ." });
+    }
+    if (path === "/api/reviews") return json(res, 200, []);
+    if (path === "/api/teams") return json(res, 200, teams);
+    if (path === "/api/dispatch/plans") return json(res, 200, []);
+    if (path === "/api/outbox") return json(res, 200, []);
+    if (path === "/api/ledger") return json(res, 200, ledger);
+    if (path === "/api/ledger/verify") return json(res, 200, { valid: true, entries: ledger.length });
+    if (path === "/api/replay")
+      return json(res, 200, {
+        scenario_id: null,
+        running: false,
+        sent: 0,
+        total: 0,
+        speed: 1,
+        scenario_time: null,
+        errors: [],
+        available: [],
+      });
+    if (path === "/api/reference/flood-zones") return json(res, 200, floodZones);
+    if (path === "/api/reports/sitrep")
+      return json(res, 200, {
+        numbers: {
+          at: nowIso(),
+          incidents_total: incidents.size,
+          incidents_open: incidents.size,
+          resolved: 0,
+          rejected: 0,
+          reports_total: incidents.size,
+          by_priority: {},
+          by_state: {},
+          by_commune: {},
+          people_waiting_known: 0,
+          vulnerable: {},
+          p1_unassigned: 0,
+          oldest_p1_wait_min: 0,
+          need_location: 0,
+          escalated: 0,
+          teams_total: teams.length,
+          teams_busy: 0,
+        },
+        text_vi: "Báo cáo tổng hợp (máy chủ giả).",
+      });
+    const t = path.match(/^\/api\/tickets\/([^/]+)$/);
+    if (t) {
+      const code = decodeURIComponent(t[1]);
+      const inc = [...incidents.values()].find((i) => i.ticket_code === code);
+      return inc
+        ? json(res, 200, { ticket_code: code, status_vi: "Đã nhận", updated_at: inc.last_update_at })
+        : json(res, 404, { detail: "Không tìm thấy mã này." });
+    }
+    if (path === "/api/events") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+        ...CORS,
+      });
+      sse(res, { event: "stream.hello", data: { boot_id: BOOT_ID, last_seq: seq } });
+      const since = Number(url.searchParams.get("since") ?? 0) || 0;
+      for (const entry of history) if (entry.seq > since) sse(res, entry);
+      clients.add(res);
+      const ping = setInterval(() => res.write(": ping\n\n"), 15_000);
+      req.on("close", () => {
+        clearInterval(ping);
+        clients.delete(res);
+      });
+      return;
+    }
+  }
+
+  if (method === "POST" && path === "/api/messages") {
+    const body = await readBody(req);
+    if (typeof body.text !== "string" || !body.text.trim()) {
+      return json(res, 422, { detail: [{ loc: ["body", "text"], msg: "Field required" }] });
+    }
+    const n = incidents.size + 1;
+    const inc = makeIncident(n, body.text.slice(0, 80), { urgency: 0.95, first_reported_at: nowIso(), last_update_at: nowIso() });
+    incidents.set(inc.incident_id, inc);
+    ledger.push({
+      seq: ledger.length + 1,
+      at: nowIso(),
+      actor_kind: "system",
+      actor_id: "mock",
+      action: "incident.triaged",
+      incident_id: inc.incident_id,
+      payload: {},
+      ruleset_version: "mock",
+      model_version: null,
+      prev_hash: "0".repeat(64),
+      hash: "1".repeat(64),
+    });
+    emit("incident.upserted", inc);
+    return json(res, 200, {
+      msg_id: randomUUID(),
+      incident_id: inc.incident_id,
+      ticket_code: inc.ticket_code,
+      state: inc.state,
+      priority: inc.priority,
+      merged: false,
+    });
+  }
+
+  return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });
+});
+
+server.listen(PORT, HOST, () => console.log(`[mock-api] http://${HOST}:${PORT} (boot ${BOOT_ID})`));
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(0));

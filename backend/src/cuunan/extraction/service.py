@@ -146,10 +146,13 @@ class ExtractionService:
         self._cache = cache if cache is not None else JsonCache(None)
         self._policy = policy or PolicyEngine()
 
-    def extract(self, msg: RawMessage) -> ExtractionOutcome:
-        """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này)."""
+    def extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
+        """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này).
+
+        ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
         rules = analyse(msg.text)
-        fields, source, model, err, escalated = self._llm_fields(msg)
+        no_llm = (None, ResultSource.RULES, RULES_VERSION, None, False)
+        fields, source, model, err, escalated = no_llm if rules_only else self._llm_fields(msg)
         disagreements: tuple[str, ...] = ()
         if fields is not None:
             fields = _merge_safety_net(fields, rules)

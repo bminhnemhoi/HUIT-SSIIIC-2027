@@ -161,6 +161,12 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     flood_layer_file: Path | None = None
 
+    # --- F13 đánh giá độc lập (GĐ1, AC-F13-18): bật thì ca "có thể là P1" không mang đề xuất của máy tới bàn trực
+    # cho tới khi người đó chọn mức của mình. Tắt (mặc định) thì mọi đầu ra giữ nguyên.
+    blind_assessment: bool = False
+    # Độ chính xác nền đo trên tập giữ riêng của F24 (AC-F13-20); thiếu hoặc hỏng thì báo "chưa đo".
+    base_accuracy_path: Path = REPO_ROOT / "eval" / "results" / "base_accuracy.json"
+
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
 

@@ -21,6 +21,11 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep
+from cuunan.api.routes_blind import router as blind_router
+from cuunan.api.routes_communes import router as communes_router
+from cuunan.api.routes_fields import router as fields_router
+from cuunan.api.routes_households import router as households_router
+from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.schemas import (
     CallbackIn,
     FlagReviewIn,
@@ -60,7 +65,7 @@ from cuunan.service.center import (
     ReviewDecision,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
-from cuunan.service.views import incident_view, plan_view
+from cuunan.service.views import plan_view
 from cuunan.triage import CRITERIA_VI, WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -109,6 +114,8 @@ app = FastAPI(
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,
 )
+app.include_router(blind_router)
+app.include_router(fields_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):
@@ -121,6 +128,9 @@ class _ConfiguredCORS(CORSMiddleware):
 
 
 app.add_middleware(_ConfiguredCORS)
+app.include_router(human_override_router)
+app.include_router(communes_router)  # F12 T041
+app.include_router(households_router)  # F12 T047
 
 
 @app.exception_handler(NotFoundError)
@@ -236,10 +246,12 @@ def health(center: CenterDep) -> dict[str, Any]:
         "llm_model": center.llm_model,  # F07 T009: mô hình đang ghim; None khi chỉ dùng quy tắc
         "llm_cache_entries": len(center.cache),
         "incidents": len(center.store.incidents),
+        "messages": len(center.store.messages),  # mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018)
         "teams": len(center.store.teams),
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
         "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
+        "last_seq": center.store.last_seq,  # số thứ tự sự kiện cuối, như trong stream.hello
         "flood_layer": center.flood.version,
         "flood_layer_kind": center.flood.kind,  # F10 T031: quan_trac, minh_hoa hay khong_co
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
@@ -332,10 +344,11 @@ def ticket(code: str, center: CenterDep) -> dict[str, Any]:
 @app.get("/api/incidents")
 def incidents(
     center: CenterDep,
+    viewer: OptionalActorDep,
     state: str | None = None,
     priority: str | None = None,
 ) -> list[dict[str, Any]]:
-    rows = center.queue()
+    rows = center.queue(viewer.actor_id)
     if state:
         rows = [r for r in rows if r["state"] == state]
     if priority:
@@ -344,19 +357,8 @@ def incidents(
 
 
 @app.get("/api/incidents/{incident_id}")
-def incident(incident_id: str, center: CenterDep) -> dict[str, Any]:
-    with center.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
-        view = incident_view(center.incident(incident_id), detail=True)
-        # F06 T035: văn bản tin đã che số (RawMessage.text) cạnh từng tin, chỉ ở chi tiết, không ở danh sách hay SSE
-        for req in view["requests"]:
-            msg = center.store.messages.get(req["report_id"])
-            req["text"] = msg.text if msg is not None else None
-        view["images"] = center.images.view(
-            incident_id
-        )  # F21: ảnh, quan sát, cờ; không có tọa độ hay đường dẫn tệp
-        view["ledger"] = [e.model_dump(mode="json") for e in center.ledger.for_incident(incident_id)]
-        view["pending_review"] = incident_id in center.pending_reviews()
-        return view
+def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
+    return center.incident_detail(incident_id, viewer.actor_id)
 
 
 # ------------------------------------------------------------------ F21: ảnh kèm tin (contracts/image-api.md)
@@ -623,9 +625,13 @@ def team_status(team_id: str, body: TeamUpdateIn, center: CenterDep, actor: Acto
 # ------------------------------------------------------------------ nhật ký, báo cáo, hộp thư đi
 @app.get("/api/ledger")
 def ledger(
-    center: CenterDep, incident_id: str | None = None, limit: int = Query(200, le=5000)
+    center: CenterDep,
+    viewer: OptionalActorDep,
+    incident_id: str | None = None,
+    limit: int = Query(200, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
     return [e.model_dump(mode="json") for e in entries[-limit:]]
 
 
@@ -840,7 +846,7 @@ def _sse(kind: str, data: dict[str, Any], seq: int | None = None) -> dict[str, s
 async def events(
     request: Request,
     center: CenterDep,
-    since: int = Query(0, ge=0),
+    since: int | None = Query(None, ge=0),
     boot_id: str | None = Query(None, max_length=64),
 ) -> EventSourceResponse:
     """Luồng sự kiện SSE, tự phục hồi (hợp đồng C1).
@@ -850,8 +856,13 @@ async def events(
     đệm) hoặc ``boot_id`` (tùy chọn, lấy từ ``stream.hello`` trước đó) khác thế hệ hiện tại, backend gửi
     ``stream.reset`` (không có id, cùng dữ liệu) rồi phát lại từ 0. Luồng đang mở cũng nhận ``stream.reset`` khi dữ
     liệu demo được làm mới. Đọc bộ đệm không chờ khóa kho, nên một lời gọi LLM chậm không làm đứng luồng.
+
+    Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
+    các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
     """
     store = center.store
+    if since is None:
+        since = store.last_seq
 
     async def gen() -> AsyncIterator[dict[str, str]]:
         batch = store.stream(since, boot_id)

@@ -141,6 +141,10 @@ from cuunan.reports import service as report_service
 from cuunan.reports.rewrite import TextWriter, make_text_writer, model_label, rewrite_sitrep
 from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
+from cuunan.service.automation import AutomationControl, is_stop_decision
+from cuunan.service.blind import BlindService
+from cuunan.service.console_detail import enrich_detail
+from cuunan.service.fields import FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageUpload
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
@@ -387,6 +391,7 @@ class CommandCenter:
         self._image_mode: Literal["sync", "thread"] = image_mode
         self.store = MemoryStore()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
+        self.automation = AutomationControl(self)  # nút dừng tự động hóa (F13 US6)
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
@@ -399,6 +404,7 @@ class CommandCenter:
         Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
         """
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+        from cuunan.service.households import HouseholdService
 
         s = self.settings
         self.vault = PiiVault(salt=s.ledger_salt.get_secret_value().encode() or None)
@@ -438,6 +444,8 @@ class CommandCenter:
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         self._review_open: set[str] = set()
+        self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
+        self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
         # vòng đời với ``_plan_threads``: phương án được quyết thì nhả.
@@ -451,6 +459,7 @@ class CommandCenter:
         self._pending_run: dict[str, PendingRun] = {}
         self._pending_docs: dict[str, tuple[str, str]] = {}
         self.load_teams()
+        self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.intake_graph = build_intake_graph(self)
         self.review_graph = build_review_graph(self)
         self.dispatch_graph = build_dispatch_graph(self)
@@ -505,7 +514,28 @@ class CommandCenter:
             raise NotFoundError(incident_id) from None
 
     def _emit(self, inc: Incident) -> None:
-        self.store.emit("incident.upserted", self.now(), incident_view(inc))
+        # SSE phát chung cho mọi người xem nên không có danh tính: ca còn che thì che (F13 AC-F13-18).
+        self.store.emit("incident.upserted", self.now(), self._view(inc))
+
+    def _view(self, inc: Incident, *, detail: bool = False, viewer: str | None = None) -> dict[str, Any]:
+        """Biểu diễn gửi tới bàn trực; che đề xuất của máy khi chế độ đánh giá độc lập bật và ``viewer`` chưa chọn mức."""
+        hide = self.blind.hides(inc, viewer)
+        view = incident_view(inc, detail=detail, hide_proposal=hide)
+        return view if hide is None else self.blind.decorate(view, inc, viewer)
+
+    def incident_detail(self, incident_id: str, viewer: str | None = None) -> dict[str, Any]:
+        """Chi tiết sự vụ kèm nhật ký và cờ chờ duyệt (``GET /api/incidents/{id}``), đã che theo người xem."""
+        with self.store.lock:  # sự vụ, nhật ký và hàng duyệt của cùng một thời điểm
+            inc = self.incident(incident_id)
+            # F12 T026: văn bản đã che từng tin, evidence_ids, ruleset_version, model_version.
+            view = enrich_detail(self._view(inc, detail=True, viewer=viewer), inc, self.store.messages)
+            entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
+            view["ledger"] = [e.model_dump(mode="json") for e in entries]
+            view["pending_review"] = incident_id in self.pending_reviews()
+            view["images"] = self.images.view(
+                incident_id
+            )  # F21: ảnh, quan sát, cờ; không có tọa độ hay đường dẫn tệp
+            return view
 
     def _new_ticket(self) -> str:
         while True:
@@ -691,7 +721,9 @@ class CommandCenter:
         msg = self.store.messages.get(msg_id)
         if msg is None:
             return {}
-        outcome = self.extraction.extract(msg)
+        # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
+        stopped = self.automation.stopped
+        outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
         self._extracted[msg_id] = outcome
         return {"source": outcome.request.source.value}
 
@@ -934,14 +966,24 @@ class CommandCenter:
 
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
+        if self.automation.stopped and inc.triage is not None and not is_stop_decision(inc.triage):
+            self._emit(
+                inc
+            )  # tự động hóa đang dừng: sự vụ đã có mức giữ nguyên mức, tin mới không xếp lại (F13 R7)
+            return
         computed, parts, risk = self._score(inc, now)
         decision, old = computed, inc.triage
-        if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
+        if self.automation.stopped:
+            decision = self.automation.stopped_decision(old, computed) or computed
+        elif old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
             # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
             self._block_system_downgrade(inc, computed)
             decision, _ = keep_p1_floor(old, computed)
         elif old is not None and old.decided_by == ActorKind.HUMAN:
-            if decision.category == Priority.P1 and old.category != Priority.P1:
+            # ``old.rule_hits`` là tập luật lúc người quyết (nhánh giữ bên dưới không làm mới nó): chỉ luật tính mạng
+            # MỚI so với tập đó mới nâng mức của người lên P1 (AC-F13-06, FR-003).
+            new_life = {h for h in computed.rule_hits if h.startswith("R_TINH_MANG")} - set(old.rule_hits)
+            if decision.category == Priority.P1 and old.category != Priority.P1 and new_life:
                 note = " Nâng lên P1 do tin mới (người trực đã xếp mức thấp hơn)."
                 decision = decision.model_copy(update={"rationale_vi": (decision.rationale_vi + note)[:800]})
             else:  # giữ quyết định của người, chỉ làm mới số liệu
@@ -988,7 +1030,8 @@ class CommandCenter:
         """
         old = inc.triage
         if (
-            inc.state != S.TRIAGED
+            self.automation.stopped  # đang dừng tự động hóa: sự vụ đã có mức giữ nguyên mức (F13 R7)
+            or inc.state != S.TRIAGED
             or old is None
             or old.decided_by == ActorKind.HUMAN
             or old.category == Priority.P1
@@ -1253,7 +1296,7 @@ class CommandCenter:
             self.review_graph.invoke(
                 Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
             )
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
         if d.action == "bac_bo":
@@ -1282,7 +1325,7 @@ class CommandCenter:
         if new is None or new == Priority.CHO_NGUOI_DUYET:
             raise ValueError("người duyệt phải chọn P1, P2 hoặc P3")
         old = inc.triage.category if inc.triage else None
-        return self.policy.enforce(
+        allowed = self.policy.enforce(
             ProposedAction(
                 action="DOI_MUC_UU_TIEN",
                 actor_kind=actor.kind,
@@ -1292,6 +1335,10 @@ class CommandCenter:
                 payload={"from": old.value if old else None, "to": new.value, "reason": reason},
             )
         )
+        # Sau cổng, để lý do hạ P1 bị POL-001 chặn (403); mọi lần đổi mức khác cũng không được để lý do rỗng (AC-F13-11).
+        if not strip_invisible(reason).strip():
+            raise ValueError("phải ghi lý do khi đổi mức ưu tiên")
+        return allowed
 
     def apply_review(
         self, incident_id: str, payload: dict[str, Any], idempotency_key: str | None = None
@@ -1357,9 +1404,13 @@ class CommandCenter:
             # POL-001 trước: hạ P1 sai vai là lần chặn của lá chắn (một POLICY:CHAN), không phải lần từ chối vai.
             self._check_priority_change(inc, priority, reason, actor)
             self._require_role("incident.review", actor, incident_id, "đổi mức ưu tiên")
+            if priority == inc.triage.category and inc.triage.decided_by == ActorKind.HUMAN:
+                # Đổi sang đúng mức người đã đặt là không làm gì: từ chối, không bản ghi. Người xác nhận mức
+                # do máy đặt (P1 giữ sàn) vẫn được: việc đó chuyển quyết định sang người (F01 test_p1_floor).
+                raise ValueError(f"sự vụ đã ở mức {priority.value} do người quyết, không có gì để đổi")
             self._human_priority(inc, priority, reason, actor)
             self._emit(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     # ------------------------------------------------------------------ gọi lại & ghim vị trí
     def record_callback(
@@ -1431,7 +1482,7 @@ class CommandCenter:
                 self._emit(inc)
             else:
                 self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def record_on_site(self, incident_id: str, who_role: str, note: str, actor: Actor) -> dict[str, Any]:
         """Xác nhận của người tại chỗ (F10 GĐ1, ``nguoi_tai_cho``): cộng một nguồn trực tiếp rồi xếp lại.
@@ -1719,7 +1770,7 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     # ------------------------------------------------------------------ leo thang (F01 US6, AC-F01-10, AC-F01-21)
     def escalate(self, incident_id: str, reason: str, actor: Actor) -> dict[str, Any]:
@@ -1763,7 +1814,9 @@ class CommandCenter:
         with self.store.lock:
             self._require_role("incident.handover", actor, incident_id)
             inc = self.incident(incident_id)
-            return build_card(inc, load_table(self._handover_table_path())).model_dump(mode="json")
+            hide = bool(self.blind.hides(inc, actor.actor_id))
+            table = load_table(self._handover_table_path())
+            return build_card(inc, table, hide_proposal=hide).model_dump(mode="json")
 
     def record_handover(self, incident_id: str, target: str, actor: Actor, note: str = "") -> dict[str, Any]:
         """Cán bộ đã gọi nơi nhận và bấm "Đã chuyển": ghi ``HANDOVER`` (nơi nhận, người chuyển, thời điểm).
@@ -1816,7 +1869,8 @@ class CommandCenter:
                 },
                 at=now,
             )
-            card = build_card(inc, table).model_copy(
+            hide = bool(self.blind.hides(inc, actor.actor_id))
+            card = build_card(inc, table, hide_proposal=hide).model_copy(
                 update={
                     "target": chosen.target,
                     "target_name_vi": chosen.name_vi,
@@ -2053,7 +2107,7 @@ class CommandCenter:
                 self._review_open.discard(incident_id)
                 inc.credibility, _ = credibility(inc)
             self._emit(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     # ------------------------------------------------------------------ điều động
     def propose_dispatch(self, requested_by: Actor | None = None) -> dict[str, Any]:
@@ -2066,6 +2120,7 @@ class CommandCenter:
                 self._require_role("plan.propose", requested_by)
         flood = self._prefetch_routes()  # F23 R11: chờ bộ định tuyến NGOÀI khóa kho
         with self.store.lock:
+            self.automation.require_running()  # nút dừng: không sinh phương án mới (F13 AC-F13-21)
             thread = f"dispatch:{secrets.token_hex(5)}"
             self._propose_requester[thread] = requested_by
             self._propose_flood[thread] = flood
@@ -2563,7 +2618,7 @@ class CommandCenter:
             if status != "nhan" and team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
             self._emit(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def _team_tasks(self, team_id: str) -> list[str]:
         """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""
@@ -3117,11 +3172,15 @@ class CommandCenter:
     # ------------------------------------------------------------------ truy vấn
     # Đọc kho luôn dưới khóa: luồng khác (phát lại, I4/I5, lệnh của người) đang thêm phần tử thì duyệt dict sẽ
     # ném RuntimeError (HTTP 500), hoặc trả về sự vụ đang sửa dở. Bên đọc nhận bản dựng xong, không giữ tham chiếu.
-    def queue(self) -> list[dict[str, Any]]:
+    def queue(self, viewer: str | None = None) -> list[dict[str, Any]]:
         with self.store.lock:
+            ordered = sorted(self.store.incidents.values(), key=sort_key)
+            hides = [(i, self.blind.hides(i, viewer)) for i in ordered]
+            if self.blind.enabled:  # nhóm "Chờ bạn đánh giá" lên đầu, sắp theo thời gian chờ (AC-F13-18)
+                ordered = self.blind.order(hides)
             rows = []
-            for i in sorted(self.store.incidents.values(), key=sort_key):
-                row = incident_view(i)
+            for i in ordered:
+                row = self._view(i, viewer=viewer)
                 row["image_count"], row["open_image_flags"] = self.images.counts(i.incident_id)  # F21
                 rows.append(row)
             return rows

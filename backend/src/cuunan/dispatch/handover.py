@@ -117,8 +117,10 @@ def load_table(path: Path) -> HandoverTable:
     return table
 
 
-def summary_vi(inc: Incident) -> str:
-    """Vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy; chỉ từ trường có cấu trúc."""
+def summary_vi(inc: Incident, *, hide_proposal: bool = False) -> str:
+    """Vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy; chỉ từ trường có cấu trúc.
+
+    ``hide_proposal``: bỏ mức và độ tin cậy của máy với người chưa đánh giá độc lập (F13 AC-F13-18)."""
     loc = inc.location
     place = ", ".join(p for p in (loc.commune_name, loc.province_name) if p) or "chưa rõ xã"
     if loc.old_admin_text:
@@ -133,20 +135,22 @@ def summary_vi(inc: Incident) -> str:
     level = inc.triage.category.value if inc.triage else "chưa xếp mức"
     hazards = ", ".join(HAZARD_VI[h] for h in inc.hazards) or "chưa rõ loại nguy hiểm"
     evidence = ", ".join(f"{e.type.value} {e.evidence_id}" for e in inc.evidence) or "chưa có"
+    if hide_proposal:
+        return f"Vị trí: {place}. Số người: {people}. Nguy hiểm: {hazards}. Bằng chứng: {evidence}."
     return (
         f"Vị trí: {place}. Số người: {people}. Mức: {level}; nguy hiểm: {hazards}. "
         f"Bằng chứng: {evidence}. Độ tin cậy: {inc.credibility:.2f}."
     )
 
 
-def build_card(inc: Incident, table: HandoverTable) -> HandoverCard:
+def build_card(inc: Incident, table: HandoverTable, *, hide_proposal: bool = False) -> HandoverCard:
     target = table.suggest(inc.hazards)
     return HandoverCard(
         incident_id=inc.incident_id,
         target=target.target if target else None,
         target_name_vi=target.name_vi if target else None,
         call=target.call if target else None,
-        summary_vi=summary_vi(inc),
+        summary_vi=summary_vi(inc, hide_proposal=hide_proposal),
         targets=table.targets,
         table_version=table.version,
     )

@@ -48,9 +48,23 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("incident.review", _DESK, "duyệt sự vụ", "F13"),
         Permission("incident.split", _DESK, "tách một tin khỏi sự vụ", "F09"),
         Permission("incident.merge", _DESK, "gộp tay hai sự vụ", "F09"),
+        # F13 đánh giá độc lập: chọn mức trước khi thấy đề xuất của máy; thống kê bất đồng chỉ ở dạng tổng hợp.
+        Permission("blind.assess", _DESK, "đánh giá độc lập", "F13"),
+        # Bật/tắt chế độ lúc đang chạy: chỉ người chỉ huy, vì đổi cái bàn trực thấy giữa buổi trực.
+        Permission("blind.mode", (Role.CHI_HUY,), "bật/tắt đánh giá độc lập", "F13"),
+        Permission("stats.disagreement", (Role.CHI_HUY, Role.QUAN_TRI), "xem thống kê bất đồng", "F13"),
+        # F13 GĐ1: sửa số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (tin gốc không đổi).
+        Permission("incident.edit_fields", _DESK, "sửa trường của sự vụ", "F13"),
         Permission("plan.propose", _DESK, "đề xuất phương án điều động", "F14"),
         # Đội bấm Nhận, Đã an toàn, Không tiếp cận được (ASSIGNED → EN_ROUTE → RESOLVED, hoặc BLOCKED).
         Permission("team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01"),
+        # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
+        # POL-024 (chỉ chỉ huy), không qua bảng này.
+        Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
+        # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
+        # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
+        Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
+        Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
         Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
         # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo

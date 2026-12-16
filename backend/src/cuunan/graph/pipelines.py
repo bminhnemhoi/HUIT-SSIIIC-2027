@@ -103,12 +103,14 @@ def _need(value: str | None) -> str:
 def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     def ask(state: ReviewState) -> ReviewState:
         inc = center.incident(state["incident_id"])
+        # Đánh giá độc lập (F13 AC-F13-18): payload không gắn với một người nên không mang đề xuất của máy.
+        shown = inc.triage is not None and not center.blind.masks_interrupt(inc)
         answer = interrupt(
             {
                 "kind": "review",
                 "incident_id": inc.incident_id,
-                "priority": inc.triage.category.value if inc.triage else None,
-                "rationale_vi": inc.triage.rationale_vi if inc.triage else None,
+                "priority": inc.triage.category.value if inc.triage and shown else None,
+                "rationale_vi": inc.triage.rationale_vi if inc.triage and shown else None,
             }
         )
         return {"incident_id": state["incident_id"], "resolution": answer}

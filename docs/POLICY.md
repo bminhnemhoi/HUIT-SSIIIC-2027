@@ -8,7 +8,9 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 - **Dấu vết của kết quả cho phép (AC-F18-15, F18 T037):** `CHO_PHEP` không sinh bản ghi `POLICY:*` riêng. Thay vào đó, bản ghi của chính hành động (`OUTBOX`, `PLAN:DA_DUYET` hay `PLAN:TU_CHOI`, `PRIORITY_OVERRIDE`, `REPORT:XUAT_CAP`, `EXPORT`, `DEMO_RESET`) mang `policy` (mã các luật đã áp dụng) và `policy_version`.
 - **Đóng khi lỗi (AC-F18-11, F18 T034):** luật ném lỗi thì cổng coi là `CHAN` mang mã của chính luật đó, có bản ghi như mọi lần chặn. `ProposedAction` thiếu khóa ngữ cảnh bắt buộc bị từ chối ngay khi tạo: `DOI_MUC_UU_TIEN` cần `from` và `to`, `DAT_TRANG_THAI` cần `to`, `GOI_LLM_DAM_MAY` cần `text`, `XUAT_BAO_CAO` cần `audience`. Trước đây thiếu `audience` thì POL-006 coi là bản nháp nội bộ và cho qua.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
-- **Phiên bản hiện tại:** `policy-2026.12.16.1` (16/12/2026: POL-003 chặn mọi đề nghị gửi ảnh tới LLM đám mây, F21 T027. 11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
+- **Phiên bản hiện tại:** `policy-2026.12.16.2` (16/12/2026: gộp hai nhánh cùng nâng phiên bản — `policy-2026.12.14.1` thêm POL-024 của F13, `policy-2026.12.16.1` cho POL-003 chặn mọi đề nghị gửi ảnh tới LLM đám mây của F21 T027; bộ luật gộp mang phiên bản mới, hai dấu cũ giữ nguyên trong `POLICY_FINGERPRINTS`).
+  - Ghi chú trước khi gộp, nhánh F21: `policy-2026.12.16.1` (16/12/2026: POL-003 chặn mọi đề nghị gửi ảnh tới LLM đám mây, F21 T027. 11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
+  - Ghi chú trước khi gộp, nhánh F12/F13: `policy-2026.12.14.1` (14/12/2026: thêm POL-024 của F13; trước đó, `policy-2026.12.11.x`: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
   `truc_xa`, `chi_huy`; `.2` coi lý do toàn khoảng trắng hoặc ký tự vô hình là không có lý do ở POL-001, và bắt POL-005
   đòi lý do không rỗng khi bác bỏ; `.3` thêm POL-008 và nhánh `CHAN` của POL-006 cho mô hình; `.4` thêm POL-009; `.5` thêm POL-010 và cho POL-004 bỏ qua bước đề xuất; `.6` thêm bộ nạp ngữ cảnh; `.7` cho POL-006 đòi bản đã duyệt khớp dấu vết khi gửi báo cáo ra ngoài, F17 T013), xem
   `POLICY_VERSION`. Mỗi lần thêm, sửa hay đổi mã một luật phải
@@ -30,6 +32,7 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 | POL-009 | `GUI_TIN_DAN` có khe `eta` | Sự vụ chưa ở `EN_ROUTE` (kể cả trạng thái không rõ) → `CHAN` "Không hứa giờ đến khi đội chưa lên đường": tin không vào hộp thư đi. Ở `EN_ROUTE` → `CHO_PHEP` (giờ đến là ước lượng). Tin không có khe giờ đến thì luật không áp dụng. `_send` đưa tên các khe và trạng thái sự vụ vào `payload`. Mẫu `DA_GIAO_DOI` không còn khe giờ đến, câu chữ theo F16: "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại." | Hứa giờ đến khi đội chưa nhận nhiệm vụ làm người dân bỏ chỗ trú hoặc mất niềm tin (F16 FR-002) | 11/12/2026 |
 | POL-010 | `GIAO_NHIEM_VU` với `stage == "de_xuat"` | `verified` đúng bằng `True` → `CHO_PHEP` "Sự vụ đã qua bước kiểm chứng". Còn lại → `CHAN` "Sự vụ chưa qua bước kiểm chứng, chưa đưa vào phương án điều động": sự vụ không vào bộ giải và vẫn ở hàng đợi. `step_propose` hỏi cổng cho từng sự vụ trước khi giải; đã qua kiểm chứng nghĩa là có quyết định xếp mức (điểm tin cậy) và sổ bằng chứng, kể cả kết quả "chưa xác minh". | Sự vụ thiếu sổ bằng chứng có thể là bản trùng hoặc tin chưa kiểm; đưa vào bộ giải sẽ chiếm đội của ca thật (AC-F18-12) | 11/12/2026 |
 | POL-011 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
+| POL-024 | `BAT_LAI_TU_DONG_HOA` | Bật lại tự động hóa sau nút dừng (F13 AC-F13-23): hệ thống, mô hình, hoặc người không phải chỉ huy (`truc_xa`, đội trưởng, quản trị, không vai) → `CHAN` "Chỉ người chỉ huy được bật lại tự động hóa". Người chỉ huy không ghi lý do (rỗng, toàn khoảng trắng hay ký tự vô hình) → `CHAN`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/automation/resume`: vai khác nhận 403 kèm mã luật. Dừng là hướng an toàn nên không qua luật này (vai dừng: `truc_xa`, `chi_huy`, bảng `auth.permissions`). | Con người luôn can thiệp được (nguyên tắc I); chỉ người chỉ huy trao lại quyền cho máy | 11/12/2026 |
 
 Cạnh lớp luật này có bảng quyền "vai trò × thao tác" của máy chủ (`backend/src/cuunan/auth/permissions.py`, ma trận
 của spec F26 và F13). Bảng xét vai của người gọi, không xét nội dung hành động, và không thay luật nào ở trên. Từ
@@ -49,7 +52,7 @@ Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) ch�
 ## Sổ đăng ký mã luật
 
 Tệp này là nơi đăng ký mã luật (quyết định D4, 10/12/2026). Mỗi mã chỉ thuộc một luật; mã đã giữ chỗ hay đã bỏ
-không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-012**, và ghi vào bảng này cùng lúc với bảng
+không được dùng lại. Luật mới lấy số trống tiếp theo, hiện là **POL-025** (POL-012 đến POL-023 đã giữ chỗ cho các spec khác, xem sổ trên nhánh `spec/F18-policy-guardian`), và ghi vào bảng này cùng lúc với bảng
 luật ở trên.
 
 | Mã | Luật | Trạng thái |
@@ -65,3 +68,4 @@ luật ở trên.
 | POL-009 | Không hứa giờ đến trước khi đội lên đường | Đang dùng: `pol_009_no_eta_before_en_route.py` |
 | POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Đang dùng: `pol_010_route_only_verified.py` |
 | POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` |
+| POL-024 | Bật lại tự động hóa chỉ do người chỉ huy, phải ghi lý do | Đang dùng: `pol_024_automation_resume.py` |
