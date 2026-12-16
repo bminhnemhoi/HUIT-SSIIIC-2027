@@ -26,6 +26,7 @@ from cuunan.api.schemas import (
     LocationIn,
     MessageIn,
     MessageOut,
+    PendingDecisionIn,
     PriorityIn,
     ReasonIn,
     ReplayIn,
@@ -35,6 +36,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.domain.models import PendingPolicyAction
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
@@ -114,7 +116,13 @@ async def _not_found(_: Request, exc: NotFoundError) -> Response:
 
 @app.exception_handler(PolicyViolationError)
 async def _policy(_: Request, exc: PolicyViolationError) -> Response:
-    body = {"detail": str(exc), "verdict": exc.decision.verdict.value, "rules": exc.decision.reasons_vi}
+    body: dict[str, Any] = {
+        "detail": str(exc),
+        "verdict": exc.decision.verdict.value,
+        "rules": exc.decision.reasons_vi,
+    }
+    if exc.pending_action_id:  # F18 T044: hành động đã vào hàng "Chờ người có thẩm quyền"
+        body["action_id"] = exc.pending_action_id
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
 
 
@@ -296,6 +304,44 @@ def callback(incident_id: str, body: CallbackIn, center: CenterDep, actor: Actor
 @app.post("/api/incidents/{incident_id}/location")
 def set_location(incident_id: str, body: LocationIn, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
+
+
+# Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
+def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
+    return {
+        "action_id": p.action_id,
+        "action": p.action.action,
+        "incident_id": p.action.incident_id,
+        "requested_by": p.requested_by,
+        "requested_at": p.requested_at.isoformat(),
+        "rules": [r.model_dump(mode="json") for r in p.rules],
+        "status": p.status,
+        "decided_by": p.decided_by,
+        "decided_at": p.decided_at.isoformat() if p.decided_at else None,
+        "note": p.note,
+        "result": p.result,
+    }
+
+
+@app.get("/api/policy/pending")
+def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
+    """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
+    return [_pending_view(p) for p in center.pending_actions()]
+
+
+@app.post("/api/policy/pending/{action_id}/decision")
+def policy_decide(
+    action_id: str, body: PendingDecisionIn, center: CenterDep, actor: ActorDep
+) -> dict[str, Any]:
+    """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
+    return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
+
+
+@app.get("/api/policy/pending/{action_id}/result")
+def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
+    """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
+    media_type, content = center.pending_result(action_id)
+    return Response(content, media_type=media_type)
 
 
 # Leo thang (F01 T038, contracts/http-state-surface.md mục 3): endpoint chỉ gọi bộ điều phối, không tự đổi trạng thái.

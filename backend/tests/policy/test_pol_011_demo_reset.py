@@ -44,7 +44,9 @@ def test_edge_unknown_data_status_counts_as_real():
 
 
 def test_other_actions_are_not_concerned():
-    other = ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.SYSTEM, actor_id="s")
+    other = ProposedAction(
+        action="XUAT_BAO_CAO", actor_kind=ActorKind.SYSTEM, actor_id="s", payload={"audience": "noi_bo"}
+    )
     assert evaluate(other) is None
 
 

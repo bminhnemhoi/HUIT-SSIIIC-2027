@@ -1,0 +1,82 @@
+"""Bộ nạp ngữ cảnh của cổng chính sách (F18 T036, AC-F18-14, FR-016).
+
+Cổng của ``CommandCenter`` không tin khóa ngữ cảnh do bên gọi tự khai. Trước khi chạy luật, ``StoreContext`` đặt lại các
+khóa ở cột "Nạp từ kho" của data-model.md mục 1.1 bằng giá trị đọc từ kho, ghi đè giá trị bên gọi gửi. Không tìm thấy
+dữ liệu trong kho thì khóa nhận giá trị "đóng" (``None``, ``False``, ``[]`` hoặc ``"KHONG_CO"``), và luật không bao
+giờ cho qua khi thiếu căn cứ (FR-014). Chữ ký của các luật không đổi: luật vẫn chỉ đọc ``action.payload``.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from cuunan.domain.models import Incident, ProposedAction
+    from cuunan.store.memory import MemoryStore
+
+PENDING_PLAN = "DE_XUAT"
+NO_PLAN = "KHONG_CO"
+
+
+class StoreContext:
+    """Gọi được như một hàm: nhận hành động, trả bản sao có khóa ngữ cảnh lấy từ kho. Chỉ đọc kho, không ghi."""
+
+    def __init__(self, store: Callable[[], MemoryStore]) -> None:
+        self._get_store = store  # hàm trả kho hiện tại: kho có thể được tạo sau cổng
+
+    @property
+    def _store(self) -> MemoryStore:
+        return self._get_store()
+
+    def __call__(self, action: ProposedAction) -> ProposedAction:
+        loaded = self._load(action)
+        if not loaded:
+            return action
+        return action.model_copy(update={"payload": {**action.payload, **loaded}})
+
+    def _incident(self, action: ProposedAction) -> Incident | None:
+        return self._store.incidents.get(action.incident_id) if action.incident_id else None
+
+    def _load(self, action: ProposedAction) -> dict[str, Any]:
+        inc = self._incident(action)
+        p = action.payload
+        match action.action:
+            case "GUI_TIN_DAN":
+                return {"incident_state": inc.state.value if inc else None}
+            case "DOI_MUC_UU_TIEN":
+                return {"from": inc.triage.category.value if inc and inc.triage else None}
+            case "DAT_TRANG_THAI":
+                loaded: dict[str, Any] = {
+                    "rule_hits": list(inc.triage.rule_hits) if inc and inc.triage else []
+                }
+                if p.get("to") == "CONFIRMED":
+                    loaded["has_successful_callback"] = bool(inc and inc.has_successful_callback)
+                return loaded
+            case "GIAO_NHIEM_VU" if p.get("stage") == "de_xuat":
+                return {"verified": bool(inc and inc.evidence and inc.triage is not None)}
+            case "GIAO_NHIEM_VU":
+                return {"plan_status": self._plan_status(action, inc)}
+            case _:
+                return {}
+
+    def _plan_status(self, action: ProposedAction, inc: Incident | None) -> str:
+        """data-model.md mục 1.2: ``DA_DUYET`` chỉ khi đủ ba điều kiện lấy từ kho, còn lại là trạng thái thật.
+
+        1. phương án ``plan_id`` có trong kho và đang chờ duyệt;
+        2. nếu hành động nhắm một sự vụ: sự vụ nằm trong phương án đó và đang ở ``PROPOSED``;
+        3. ``approver_id`` trùng người đang thao tác.
+        """
+        plan = self._store.plans.get(str(action.payload.get("plan_id") or ""))
+        if plan is None:
+            return NO_PLAN
+        if plan.status != PENDING_PLAN:
+            return plan.status
+        if action.incident_id is not None:
+            in_plan = any(a.incident_id == action.incident_id for a in plan.assignments)
+            if not in_plan or inc is None or inc.state.value != "PROPOSED":
+                return NO_PLAN
+        if action.payload.get("approver_id") != action.actor_id:
+            return PENDING_PLAN
+        return "DA_DUYET"

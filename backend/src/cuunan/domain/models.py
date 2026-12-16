@@ -396,6 +396,14 @@ _RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
 # Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
 # còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
 _INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
+# Khóa ngữ cảnh bắt buộc theo loại hành động (F18 T034, AC-F18-11): thiếu khóa thì luật không có gì để xét và dễ "mở"
+# (ví dụ POL-006 coi thiếu audience là bản nháp nội bộ). Giá trị None vẫn tính là có khóa.
+_CONTEXT_KEYS: dict[str, tuple[str, ...]] = {
+    "DOI_MUC_UU_TIEN": ("from", "to"),
+    "DAT_TRANG_THAI": ("to",),
+    "GOI_LLM_DAM_MAY": ("text",),
+    "XUAT_BAO_CAO": ("audience",),
+}
 
 
 class ProposedAction(Strict):
@@ -424,6 +432,9 @@ class ProposedAction(Strict):
             raise ValueError(f"{self.action} phải có incident_id")
         if self.action == "GIAO_NHIEM_VU" and not (self.incident_id or self.payload.get("plan_id")):
             raise ValueError("GIAO_NHIEM_VU phải có incident_id, hoặc plan_id khi xét cả phương án")
+        missing = [k for k in _CONTEXT_KEYS.get(self.action, ()) if k not in self.payload]
+        if missing:
+            raise ValueError(f"{self.action} thiếu khóa ngữ cảnh trong payload: {', '.join(missing)}")
         return self
 
 
@@ -449,6 +460,31 @@ STORED_ENTRY = {"stored": True}
 
 def requires_approver(action: str) -> bool:
     return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
+
+
+PendingStatus = Literal["CHO", "DA_DUYET", "TU_CHOI"]
+
+
+class PendingPolicyAction(Strict):
+    """Mục của hàng "Chờ người có thẩm quyền" (F18 data-model mục 6, T043): một hành động cổng trả ``HOI_NGUOI``.
+
+    Vòng đời ``CHO → DA_DUYET`` (hành động chạy ngay, đúng một lần) hoặc ``CHO → TU_CHOI`` (hủy); không có chuyển ngược.
+    ``action_id`` là khóa chống lặp, băm từ loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu.
+    """
+
+    action_id: str = Field(pattern=r"^pa-[0-9a-f]{16}(?:-\d+)?$")
+    action: ProposedAction
+    rules: list[PolicyVerdict] = Field(min_length=1)  # các kết luận HOI_NGUOI
+    requested_at: datetime
+    status: PendingStatus = "CHO"
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    note: str = Field(default="", max_length=500)
+    result: dict[str, Any] | None = None  # mô tả kết quả khi đã chạy (ví dụ mã và băm của bản tin đã xuất)
+
+    @property
+    def requested_by(self) -> str:
+        return f"{self.action.actor_kind}:{self.action.actor_id}"
 
 
 class DecisionLogEntry(Strict):

@@ -20,3 +20,11 @@ def test_external_needs_commander():
 
 def test_edge_operator_cannot_release_externally():
     assert evaluate(_a("cap_tren", ActorKind.HUMAN, Role.TRUC_XA)).verdict == Verdict.HOI_NGUOI
+
+
+def test_model_cannot_release_externally():
+    """F18 T014 (AC-F18-10): mô hình đề nghị gửi ra ngoài là CHAN, kể cả khi tự xưng vai chỉ huy."""
+    for audience in ("cap_tren", "ben_ngoai"):
+        assert evaluate(_a(audience, ActorKind.MODEL)).verdict == Verdict.CHAN
+        assert evaluate(_a(audience, ActorKind.MODEL, Role.CHI_HUY)).verdict == Verdict.CHAN
+    assert evaluate(_a("noi_bo", ActorKind.MODEL)).verdict == Verdict.CHO_PHEP  # bản nháp nội bộ vẫn được
