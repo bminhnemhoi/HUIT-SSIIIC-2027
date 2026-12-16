@@ -113,3 +113,32 @@ def test_honorific_with_name_blocked(text):
 )
 def test_masked_names_and_kinship_words_allowed(text):
     assert evaluate(_a(text)).verdict == Verdict.CHO_PHEP
+
+
+# --- F21 T026 (AC-F21-12, FR-013): ảnh người dân không bao giờ đi tới mô hình đặt ở nước ngoài, kể cả khi đã che chữ.
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"text": "goi [SĐT] nhe", "images": ["aGluaA=="]},  # danh sách ảnh base64 đi kèm văn bản đã che
+        {"text": "anh hien truong: data:image/jpeg;base64,/9j/4AAQ"},  # ảnh nhúng trong chuỗi
+        {"text": "xem anh", "image_ids": ["img_0001"]},  # mã ảnh trong kho: tra ra được byte ảnh
+        {"text": "DATA:IMAGE/PNG;BASE64,iVBORw0K"},
+    ],
+)
+def test_cloud_call_with_image_blocked(payload):
+    action = ProposedAction(
+        action="GOI_LLM_DAM_MAY", actor_kind=ActorKind.SYSTEM, actor_id="s", payload=payload
+    )
+    verdict = evaluate(action)
+    assert verdict.verdict == Verdict.CHAN
+    assert "ảnh" in verdict.reason_vi
+
+
+def test_empty_image_list_is_not_an_image():
+    action = ProposedAction(
+        action="GOI_LLM_DAM_MAY",
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="s",
+        payload={"text": "goi [SĐT] nhe", "images": [], "image_ids": []},
+    )
+    assert evaluate(action).verdict == Verdict.CHO_PHEP
