@@ -49,6 +49,13 @@ def test_household_keys():
     assert {"thon:thon my xuan", "nguoi:ba h", "tuoi:85", "moc:cho"} <= keys
 
 
+def test_household_keys_read_both_ages_and_baby_months():
+    assert {"tuoi:83", "tuoi:79"} <= household_keys("Ba má em 83 với 79 tuổi ở Duy Tân")
+    assert {"tuoi:3", "tuoi:8"} <= household_keys("hai đứa nhỏ 3 tuổi với 8 tuổi")
+    assert "tuoi:9thang" in household_keys("có bé 9 tháng")
+    assert not {k for k in household_keys("nước ngập cả 9 tháng nay") if k.startswith("tuoi:")}
+
+
 def test_household_keys_variants_and_no_junk():
     assert "thon:khu pho 4" in household_keys("Vo con toi o KP4 Hoa Hiep Trung")
     assert "thon:khu pho 4" in household_keys("Khu phố 4 Hòa Hiệp Trung")
@@ -334,6 +341,63 @@ def test_low_score_is_new_without_flag():
     d = _dedup()
     first = _seen(d, "a", "sat lo dat sau nha", commune="22276")
     assert d.decide(_req("b"), "het do an hai ngay roi", [first]).kind == MatchKind.MOI
+
+
+OLD = "Cu ong 92 tuoi nam mot cho, nuoc me giuong, nha chi co dan ba"
+
+
+def _wide():
+    """Cửa sổ gộp 3 giờ, cửa sổ cờ 7 ngày, như quan hệ giữa hai cửa sổ ở cấu hình mặc định."""
+    return Deduplicator(radius_m=800, window_min=180, threshold=0.45, flag_window_min=7 * 1440)
+
+
+def test_old_post_shared_again_is_flagged_never_merged():
+    """Bài cũ đăng lại hai ngày sau, khi cụ đã được đưa đi: người trực phải thấy sự vụ cũ, máy không tự gộp."""
+    d = _wide()
+    first = _seen(d, "a", OLD, vulnerable=[Vulnerable.NGUOI_GIA])
+    late = _req("b", at=T0 + timedelta(hours=46), vulnerable=[Vulnerable.NGUOI_GIA])
+    decision = d.decide(late, "SOS cu ong 92 tuoi nam mot cho, nuoc sap toi giuong, nha toan dan ba", [first])
+    assert decision.kind == MatchKind.CO
+    flag = decision.candidates[0]
+    assert flag.score >= d.threshold  # đủ điểm gộp, chỉ vì quá cửa sổ nên để người quyết
+    assert "tin trước cách 46 giờ" in flag.reasons
+    assert d.best_match(late, OLD, [first]) is None
+
+
+def test_outside_the_flag_window_is_ignored():
+    d = _wide()
+    first = _seen(d, "a", OLD)
+    assert d.decide(_req("b", at=T0 + timedelta(days=8)), OLD, [first]).kind == MatchKind.MOI
+
+
+def test_flag_window_defaults_to_the_merge_window():
+    d = _dedup()
+    first = _seen(d, "a", OLD)
+    assert d.decide(_req("b", at=T0 + timedelta(hours=46)), OLD, [first]).kind == MatchKind.MOI
+
+
+def test_follow_up_message_is_flagged_to_one_incident():
+    """ "Hồi sáng có nhắn đó": tin tự nói là báo tiếp. Chỉ gắn cờ tới một sự vụ khớp nhất cùng xã, không gộp."""
+    d = _wide()
+    near = _seen(d, "a", "suoi sau vuon len map me hang rao nha chua ngap", people=4)
+    other = _seen(d, "c", "het gao may ngay nay xin it mi tom voi nuoc", people=4)
+    far = _seen(d, "e", "suoi tran vao vuon nha chua ngap", people=4, commune="22285")
+    text = "suoi tran vo bep roi, nha em hoi sang co nhan do"
+    decision = d.decide(_req("b", people=4, at=T0 + timedelta(hours=2)), text, [near, other, far])
+    assert decision.kind == MatchKind.CO
+    assert [c.incident_id for c in decision.candidates] == [near.incident_id]
+    assert "tin nói là báo tiếp" in decision.candidates[0].reasons
+    plain = d.decide(_req("f", people=4), text.replace("hoi sang co nhan do", "o day"), [near, other, far])
+    assert plain.kind == MatchKind.MOI
+
+
+def test_follow_up_bonus_never_merges():
+    d = _wide()
+    first = _seen(d, "a", "nha ngap toi san", people=4)
+    req = _req("b", people=4).model_copy(update={"says_already_safe": True})
+    decision = d.decide(req, "nha ngap toi san hom qua, nay an toan roi", [first])
+    assert decision.kind == MatchKind.CO
+    assert decision.target is None
 
 
 def test_flag_threshold_must_be_below_merge_threshold():

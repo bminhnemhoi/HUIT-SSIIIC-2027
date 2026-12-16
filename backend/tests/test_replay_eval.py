@@ -15,6 +15,7 @@ from cuunan.replay.evaluate import (
     FIELDS,
     Judged,
     downgraded_as_suspect,
+    duplicate_handling,
     field_f1,
     pairwise_dedup,
     priority_metrics,
@@ -269,6 +270,33 @@ def test_field_f1_known_answers_on_eight_messages():
     assert pm["urgency_accuracy"] == 0.625
     assert pm["abstained_rate"] == 0.125
     assert pairwise_dedup(EIGHT) == {"precision": 0.5, "recall": 0.5, "f1": 0.5}
+
+
+def test_duplicate_handling_counts_flags_the_pairwise_score_hides():
+    """Bốn tin trùng: một gộp, một gắn cờ, hai trôi mất; một cờ nối hai hộ khác nhau là cờ sai."""
+
+    def row(mid: str, gold: str, system: str) -> Judged:
+        return Judged(mid, _gold("P2", gold), {}, level="P2", incident_id=system)
+
+    rows = [
+        row("a", "G1", "S1"),
+        row("b", "G1", "S1"),  # gộp đúng
+        row("c", "G1", "S2"),  # để riêng, có cờ tới S1
+        row("d", "G2", "S3"),
+        row("e", "G2", "S4"),  # để riêng, không cờ
+        row("f", "G2", "S5"),  # để riêng, cờ chỉ tới hộ khác
+    ]
+    flagged = {frozenset(("S1", "S2")), frozenset(("S5", "S1"))}
+    assert duplicate_handling(rows, flagged) == {
+        "duplicates": 4,
+        "merged": 1,
+        "flagged": 1,
+        "missed": 2,
+        "surfaced_rate": 0.5,
+        "flags": 2,
+        "false_flags": 1,
+    }
+    assert duplicate_handling([row("a", "G1", "S1")], set())["surfaced_rate"] is None
 
 
 def test_field_f1_skips_fields_the_gold_label_does_not_carry():

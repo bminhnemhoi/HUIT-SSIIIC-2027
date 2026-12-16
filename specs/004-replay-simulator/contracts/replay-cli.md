@@ -18,7 +18,8 @@ uv run cuunan-replay [--scenario <mã>] [--limit N] [--provider none|ollama|…]
 
 Khóa hiện có (giữ nguyên tên vì CI và slide đang đọc): `messages`, `incidents_system`, `incidents_gold`,
 `p1_recall`, `p1_precision`, `p1_missed`, `incident_p1_recall`, `incident_p1_precision`, `incident_p1_missed`,
-`urgency_accuracy`, `abstained_rate`, `dedup_pairwise` (`precision`, `recall`, `f1`), `location_commune_accuracy`,
+`urgency_accuracy`, `abstained_rate`, `dedup_pairwise` (`precision`, `recall`, `f1`),
+`duplicate_handling` (số tin trùng đã gộp, chỉ gắn cờ, trôi mất; số cờ và cờ sai), `location_commune_accuracy`,
 `location_resolved_rate`, `vulnerable_micro`, `stale_flag_recall`, `extraction_sources`, `ledger_entries`,
 `ledger_valid`; CLI thêm `replay_errors`, `llm_provider`, `llm_cache_entries`.
 

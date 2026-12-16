@@ -19,7 +19,7 @@ Bảng chỉ số chỉ chứa mã tin kịch bản và số, không chứa văn
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Any
@@ -144,6 +144,53 @@ def pairwise_dedup(items: Iterable[Judged]) -> dict[str, float]:
         fp += s and not g
         fn += g and not s
     return _prf(tp, fp, fn)
+
+
+def duplicate_handling(
+    items: Iterable[Judged], flagged: Collection[frozenset[str]]
+) -> dict[str, int | float | None]:
+    """Số phận của mỗi tin trùng: đã gộp, chỉ gắn cờ cho người trực, hay không có dấu hiệu nào.
+
+    Tin trùng là tin có ít nhất một tin ĐẾN TRƯỚC cùng sự vụ vàng. ``flagged``: các cặp sự vụ hệ thống đã gắn cờ. Độ phủ
+    theo cặp (``pairwise_dedup``) không cho thấy cờ, trong khi F09 cố ý để ca không chắc cho người quyết.
+    ``false_flags``: cặp cờ mà hai bên không chung sự vụ vàng nào.
+    """
+    rows = list(items)
+    seen: dict[str, list[str | None]] = {}
+    merged = only_flagged = missed = 0
+    truth: dict[str, set[str]] = {}
+    for r in rows:
+        gold = r.gold.get("incident_id") or r.msg_id
+        if r.incident_id:
+            truth.setdefault(r.incident_id, set()).add(gold)
+        before = seen.setdefault(gold, [])
+        if before:
+            if r.incident_id in before:
+                merged += 1
+            elif any(frozenset((r.incident_id or "", b or "")) in flagged for b in before):
+                only_flagged += 1
+            else:
+                missed += 1
+        before.append(r.incident_id)
+    wrong = sum(1 for pair in flagged if not set.intersection(*(truth.get(i, set()) for i in pair)))
+    total = merged + only_flagged + missed
+    return {
+        "duplicates": total,
+        "merged": merged,
+        "flagged": only_flagged,
+        "missed": missed,
+        "surfaced_rate": round((merged + only_flagged) / total, 3) if total else None,
+        "flags": len(flagged),
+        "false_flags": wrong,
+    }
+
+
+def _flagged_pairs(center: CommandCenter) -> set[frozenset[str]]:
+    return {
+        frozenset((e.incident_id, str(e.payload["other_incident_id"])))
+        for e in center.ledger
+        if e.action == "DEDUP_FLAG" and e.incident_id
+    }
 
 
 def _lower_than_gold(gold: str | None, level: str | None) -> bool:
@@ -381,6 +428,7 @@ def evaluate(
         "true_downgraded_as_suspect": main["true_downgraded_as_suspect"],
         "final_state": _priority_block(final),
         "dedup_pairwise": pairwise_dedup(final),
+        "duplicate_handling": duplicate_handling(final, _flagged_pairs(center)),
         "field_f1": field_f1(final),
         "location_commune_accuracy": round(loc_hit / len(with_gold_loc), 3) if with_gold_loc else None,
         "location_resolved_rate": round(resolved / n, 3),

@@ -453,6 +453,7 @@ class CommandCenter:
             s.dedup_window_min,
             s.dedup_text_threshold,
             flag_threshold=s.dedup_flag_threshold,
+            flag_window_min=s.dedup_flag_window_min,
             admin_names=self.resolver.admin_names,
         )
         # F17 R5: đợt CAP của phiên (bản đầu Alert, bản sau Update trỏ bản trước) và nguồn dữ liệu đang nạp

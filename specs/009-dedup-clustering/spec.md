@@ -304,7 +304,8 @@ sai cấu trúc, hoặc không trả lời.
   yêu cầu" thứ hai.
 - Tin báo cả nhóm hộ (danh sách sơ tán, "khoảng 20 hộ") và tin của một hộ: bị trừ điểm, không gộp vào nhau.
 - Số người lệch nhiều (2 người và 9 người): bị trừ điểm.
-- Tin từ một số khác đến sau cửa sổ thời gian: không so với sự vụ cũ.
+- Tin từ một số khác đến sau cửa sổ gộp (24 giờ) nhưng trong cửa sổ cờ (7 ngày): không bao giờ tự gộp, chỉ gắn cờ kèm
+  khoảng cách thời gian, để người trực nhận ra bài cũ đăng lại. Sau cửa sổ cờ: không so với sự vụ cũ.
 - Khởi động lại tiến trình ở GĐ0: hồ sơ so khớp và cờ trong bộ nhớ bị mất; GĐ1 dựng lại từ kho lưu bền.
 - GĐ1, mất mạng giữa lúc phân xử cặp biên hoặc mô hình trả sai cấu trúc: giữ cờ, không gộp, không chặn tin.
 
