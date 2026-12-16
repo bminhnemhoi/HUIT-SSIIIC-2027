@@ -8,6 +8,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+from pydantic import ValidationError
+
+from cuunan.domain.enums import ResultSource, Role
 from cuunan.extraction.image_models import (
     FLAG_ORDER,
     FlagConclusion,
@@ -22,9 +25,6 @@ from cuunan.extraction.image_models import (
     WaterLevel,
     flag_reason,
 )
-from pydantic import ValidationError
-
-from cuunan.domain.enums import ResultSource, Role
 
 AT = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
 

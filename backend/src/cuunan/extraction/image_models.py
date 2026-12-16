@@ -79,6 +79,13 @@ WATER_LEVEL_VI = {
     WaterLevel.KHONG_RO: "không rõ",
 }
 TRI_STATE_VI = {TriState.CO: "có", TriState.KHONG: "không", TriState.KHONG_RO: "không rõ"}
+REPOST_SIGN_VI = {
+    RepostSign.KHUNG_CHUP_MAN_HINH: "khung chụp màn hình",
+    RepostSign.CHU_CHEN: "chữ chèn",
+    RepostSign.BIEU_TRUNG_CHEN: "biểu trưng chèn",
+    RepostSign.VIEN_HOAC_GHEP_ANH: "viền hoặc ảnh ghép",
+    RepostSign.DAU_THOI_GIAN_CHEN: "dấu thời gian chèn",
+}
 
 # Thứ tự trong danh sách cờ mở (data-model mục 5): dấu hiệu tính mạng đứng đầu; cùng loại thì cờ cũ trước.
 FLAG_ORDER: tuple[ImageFlagKind, ...] = (
