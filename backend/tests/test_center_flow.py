@@ -15,7 +15,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.nlp.normalize import fold
 from cuunan.policy import PolicyViolationError
-from cuunan.service import PlanDecision, ReviewDecision
+from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 
 S = IncidentState
 MSG_A = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt. SĐT 0900000123"
@@ -917,3 +917,53 @@ def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
     assert rescored["trigger"] == "cham_lai_dinh_ky"
     assert set(first) <= set(rescored), set(first) - set(rescored)
     assert set(rescored) - set(first) == {"from", "trigger"}
+
+
+# --- F07 T039 (AC-F07-20): bàn trực không đứng chờ mô hình. Khóa hành vi đã có từ audit r4 (bước trích xuất chạy ngoài
+# khóa kho, F07 T043); kiểm thử này đo thêm luồng sự kiện và một lệnh duyệt thật, không chỉ hàng đợi.
+def test_console_not_blocked_by_slow_llm(settings, clock, operator):
+    import threading
+    import time
+
+    from cuunan.extraction import LlmError
+    from tests.test_intake_concurrency import SLOW, GatedLlm, Ingest
+
+    class SlowOnA(GatedLlm):
+        """Tin A gặp mô hình chậm (đứng trong lời gọi tới khi được thả, ≤ 5 s); tin khác: mô hình lỗi, dùng quy tắc."""
+
+        def extract(self, text, *, large=False):
+            if SLOW not in text:
+                raise LlmError("mô hình giả chỉ trả lời tin A")
+            return super().extract(text, large=large)
+
+    llm = SlowOnA(gate_on=SLOW)
+    center = CommandCenter(settings, client=llm, clock=clock)
+    other = center.ingest(RESHARE, Channel.ZALO)  # sự vụ đang chờ người duyệt, không đi qua cổng chậm
+    assert center.incident(other.incident_id).state == S.REVIEW
+    seq = center.store.events_since(0)[-1].seq
+    slow = Ingest(center, MSG_A)
+    slow.start()
+    try:
+        assert llm.entered.wait(5)
+        threading.Timer(5.0, llm.release.set).start()  # mô hình trả lời sau 5 giây nếu kiểm thử chưa thả sớm
+
+        t0 = time.monotonic()
+        center.store.events_since(seq)
+        center.review(
+            other.incident_id,
+            ReviewDecision(action="doi_muc", priority=Priority.P3, reason="video cũ, đã xác minh"),
+            operator,
+        )
+        events = center.store.events_since(seq)
+        elapsed = time.monotonic() - t0
+
+        assert elapsed <= 1.0, f"bàn trực chờ mô hình {elapsed:.2f} s"
+        assert center.incident(other.incident_id).state == S.TRIAGED
+        assert events, "luồng cập nhật nhận được thay đổi của lệnh duyệt trong lúc mô hình còn chạy"
+        assert slow.is_alive()  # tin A vẫn đang trích xuất: hai việc thật sự chạy cùng lúc
+    finally:
+        llm.release.set()
+        slow.join(10)
+    assert slow.error is None
+    assert slow.result is not None
+    assert center.ledger.verify()
