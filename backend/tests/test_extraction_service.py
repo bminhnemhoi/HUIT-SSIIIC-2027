@@ -111,6 +111,33 @@ def test_cloud_llm_used_online_after_policy(settings):
     assert out.request.source == ResultSource.LIVE
 
 
+# --- F06 T018 (AC-F06-13): bản gửi tới mô hình đám mây không còn tên người, RawMessage không đổi.
+@pytest.mark.parametrize(("provider", "cloud"), [("anthropic", True), ("ollama", True)])
+def test_cloud_payload_has_no_names(settings, provider, cloud):
+    seen: list[str] = []
+
+    class CapturingLlm(FakeLlm):
+        def extract(self, text, *, large=False):
+            seen.append(text)
+            return super().extract(text, large=large)
+
+    llm = CapturingLlm(FIELDS)
+    llm.provider = provider
+    llm.cloud = cloud
+    s = settings.model_copy(update={"mode": OperatingMode.ONLINE})
+    original = "nha bà Lan va anh Tuấn o xa Hoa Thinh, co bà ngoại 80t, chi H. goi [SĐT]"
+    msg = _msg(original)
+    out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(msg)
+    assert out.request.source == ResultSource.LIVE
+    assert len(seen) == 1
+    assert "Lan" not in seen[0]
+    assert "Tuấn" not in seen[0]
+    assert "H." not in seen[0]
+    assert "[TÊN]" in seen[0]
+    assert "bà ngoại" in seen[0]
+    assert msg.text == original
+
+
 # --- F07 T003 (AC-F07-06): khóa bộ đệm đổi theo nội dung lời nhắc và lược đồ, không chỉ theo số phiên bản.
 # Ai sửa SYSTEM_PROMPT hoặc LlmFields thì phải nâng PROMPT_VERSION và ghim dấu vân tay mới vào bảng dưới,
 # nếu không kiểm thử ghim đỏ. Nhờ vậy bộ đệm S1 cũ không bị trả với nhãn ``cached`` cho lời nhắc mới.
