@@ -8,12 +8,14 @@
 data/
 ├── README.md
 ├── scenarios/
-│   └── S1-dong-dak-lak-2025-11/   Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025
-│       ├── messages.jsonl         77 tin kêu cứu, sắp theo t_offset_s (giây từ mốc gốc)
-│       ├── labels.jsonl           nhãn vàng, khóa theo msg_id (định dạng skill + hazards, water_trend,
-│       │                          reporter_is_victim, ward_code, tags)
-│       ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
-│       └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
+│   ├── S1-dong-dak-lak-2025-11/   Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025
+│   │   ├── messages.jsonl         77 tin kêu cứu, sắp theo t_offset_s (giây từ mốc gốc)
+│   │   ├── labels.jsonl           nhãn vàng, khóa theo msg_id (định dạng skill + hazards, water_trend,
+│   │   │                          reporter_is_victim, ward_code, tags)
+│   │   ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
+│   │   └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
+│   └── S2-yagi-bac-bo-2024-09/    lũ sau bão Yagi 9–11/9/2024 (Yên Bái, Bảo Yên, Hà Nội), 109 tin; tập GIỮ RIÊNG,
+│                                  không dùng để chỉnh quy tắc; có households.json và reference/ riêng của địa bàn
 ├── reference/
 │   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
 │   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
@@ -21,6 +23,7 @@ data/
 │   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
+    ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2
     └── check_scenario.py          kiểm tra định dạng, PII, thẻ, reference, phân bố; chỉ dùng thư viện chuẩn
 ```
 
@@ -46,6 +49,8 @@ uv run --no-project --with vietnamadminunits python data/tools/check_scenario.py
 ```
 
 `check_scenario.py` cũng chạy được bằng `python` thường; khi đó nó bỏ qua bước đối chiếu với `vietnamadminunits`. Mã thoát 0 nghĩa là không có lỗi và mọi phân bố nằm trong mục tiêu của skill.
+
+Kịch bản ngoài địa bàn S1 khai khối `check` trong `scenario.json` (`bbox`, `old_name_patterns`, `phases`) và đường dẫn `reference` riêng; thiếu khối này thì bộ kiểm dùng địa bàn Phú Yên cũ. Phát lại S2 đúng địa bàn cần các biến ở `suggested_env` của `scenario.json` đó.
 
 ## Thêm kịch bản mới
 
