@@ -16,6 +16,7 @@ dependencies = [
   "langgraph-checkpoint-sqlite>=3.0",
   "vietnamadminunits>=1.0.4",  # MIT — địa chỉ 63→34 tỉnh, ward_code, tọa độ tâm xã
   "pyvroom>=1.14",             # BSD-2 — bộ giải phân công VROOM
+  "pillow>=11",                # MIT-CMU — F21: đọc ảnh JPEG, PNG, WebP; xóa EXIF; GPS và giờ chụp
 ]
 
 [project.optional-dependencies]

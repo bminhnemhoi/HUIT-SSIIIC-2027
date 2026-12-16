@@ -58,6 +58,7 @@ Chính sách: không dùng phụ thuộc AGPL, GPL, SSPL, Elastic hay phi thươ
 | httpx | 0.29.0 | BSD-3-Clause | Gọi Ollama | Có timeout, có client đồng bộ |
 | vietnamadminunits | 1.0.4 | MIT | `backend/src/cuunan/geo/admin.py` | Đổi địa chỉ cũ (63 tỉnh) sang mới (34 tỉnh), mã xã, tâm xã |
 | pyvroom | 1.15.2 | BSD-2-Clause | `backend/src/cuunan/dispatch/solver.py` | Bộ giải định tuyến/phân công VROOM |
+| Pillow | 13.0.0 | MIT-CMU | `backend/src/cuunan/store/media.py` (F21) | Đọc ảnh JPEG, PNG, WebP người dân gửi; áp xoay và xóa EXIF, ICC trước mọi bước AI; đọc GPS và giờ chụp để tách vào kho dữ liệu cá nhân. Không có thư viện chuẩn nào làm được; `tools/check_licenses.py` xếp `ok`. Thêm ngày 16/12/2026, chờ Minh duyệt |
 | anthropic (tùy chọn, `--extra cloud`) | 2.18.0 | MIT | `backend/src/cuunan/extraction/llm.py` | LLM đám mây cho chế độ ONLINE; văn bản đã che SĐT (POL-003) |
 | pg8000 (tùy chọn, `--extra pilot`) | 1.31.8 | BSD-3-Clause | `backend/src/cuunan/store/ledger_pg.py` | Kho nhật ký quyết định trên CSDL thí điểm Postgres (F02 T043); thuần Python, không cần thư viện C. Bản demo không cài |
 | xmlschema (chỉ phát triển, `dev`) | 4.3.2 | MIT | `backend/tests/` | Kiểm tệp CAP 1.2 theo lược đồ XSD chính thức của OASIS (F17 T011); không đi vào sản phẩm |
