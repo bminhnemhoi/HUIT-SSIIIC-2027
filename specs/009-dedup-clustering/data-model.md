@@ -64,7 +64,8 @@ Cờ luôn hai chiều: khi gắn cờ A với B, cả A và B đều có một 
 
 Thứ tự xét cho một tin mới với từng sự vụ đang mở:
 
-1. Sự vụ đã đóng (`RESOLVED`) hoặc nằm ngoài cửa sổ thời gian (trừ cùng số liên lạc) thì bỏ qua.
+1. Sự vụ đã đóng (`RESOLVED`) hoặc nằm ngoài cửa sổ cờ `dedup_flag_window_min` (trừ cùng số liên lạc) thì bỏ qua. Quá cửa
+   sổ gộp `dedup_window_min` mà còn trong cửa sổ cờ thì chỉ có thể là ứng viên cờ, lý do ghi "tin trước cách N giờ".
 2. Cặp nằm trong danh sách không gắn cờ lại sau khi tách (mục 5) thì bỏ qua: không gộp, không gắn cờ.
 3. Cùng số liên lạc: áp luật R3 và dừng ở đây cho cặp này. Bước này đứng trước chặn cứng, nên cặp cùng số mà khác
    xã, khác thôn hay xa hơn bán kính thành ứng viên cờ `CUNG_SO_KHAC_HO` thay vì bị bỏ qua (AC-F09-11).
@@ -72,7 +73,8 @@ Thứ tự xét cho một tin mới với từng sự vụ đang mở:
    theo R2. Chặn cứng thì không gộp và không gắn cờ.
 5. Tính điểm như hiện có (mục 3); hai khóa thôn trùng tiền tố theo từ được tính là một khóa chung.
 6. Điểm ≥ ngưỡng gộp và không có mâu thuẫn mềm thì là ứng viên gộp; điểm ≥ ngưỡng gộp mà có mâu thuẫn mềm, hoặc
-   ngưỡng cờ ≤ điểm < ngưỡng gộp, thì là ứng viên cờ.
+   ngưỡng cờ ≤ điểm < ngưỡng gộp, thì là ứng viên cờ. Tin tự nói là báo tiếp ("hồi sáng có nhắn", "báo lại") hoặc báo đã
+   an toàn, cùng xã với sự vụ, được cộng 0,15 điểm chỉ để xét cờ, và chỉ gắn cờ tới một sự vụ khớp nhất.
 7. Có ứng viên gộp thì `GOP` vào ứng viên điểm cao nhất; nếu không có mà có ứng viên cờ thì `CO`; còn lại `MOI`.
 
 ## 3. Điểm gộp

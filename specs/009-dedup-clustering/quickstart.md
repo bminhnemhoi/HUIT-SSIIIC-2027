@@ -40,7 +40,7 @@ sửa giữ sàn P1 khi xếp lại của F01 (`specs/001-domain-state-machine/t
 uv run cuunan-replay --json
 ```
 
-Đọc khóa `dedup_pairwise` (precision, recall, F1), `incidents_system` và `incidents_gold`. Mức trước khi sửa là
+Đọc khóa `dedup_pairwise` (precision, recall, F1), `duplicate_handling` (tin trùng đã gộp, đã gắn cờ, trôi mất), `incidents_system` và `incidents_gold`. Mức trước khi sửa là
 precision 0,958, recall 0,59, F1 0,73 (research.md). Sau GĐ0, precision không được thấp hơn 0,958.
 
 ## 4. Thử lệnh tách bằng ba danh tính (trong `backend/`)

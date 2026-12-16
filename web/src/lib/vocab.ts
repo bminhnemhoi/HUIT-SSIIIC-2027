@@ -320,6 +320,7 @@ export const RULE_VI: Record<string, string> = {
   R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP: "tính mạng: mất liên lạc với người khó tự sơ tán trong vùng nước",
   R_KEU_CUU: "kêu cứu nhưng chưa rõ nguy hiểm cụ thể: người trực gọi lại",
   R_BAO_DA_AN_TOAN: "có tin báo đã an toàn",
+  R_AN_TOAN_CON_THIEU: "đã an toàn nhưng người yếu còn thiếu thuốc men hoặc đồ dùng",
   R_TIN_LAN_TRUYEN: "chỉ có tin chia sẻ lại, chưa có tin báo trực tiếp",
   R_THIEU_VI_TRI: "thiếu vị trí",
   R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",

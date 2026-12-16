@@ -116,6 +116,31 @@ def test_p1_kept_when_someone_says_already_safe():
     assert "gọi lại" in d.rationale_vi
 
 
+def _safe(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> Incident:
+    inc = _inc(hazards, vulnerable)
+    inc.requests[0].says_already_safe = True
+    return inc
+
+
+def test_frail_person_safe_but_short_of_medicine_is_p2():
+    """Đã tới chỗ an toàn nhưng người yếu còn thiếu thuốc men, đồ dùng: P2 để có người ghé, không chìm cuối hàng P3."""
+    needs = _run(_safe([Hazard.THIEU_NHU_YEU_PHAM], [Vulnerable.NGUOI_GIA]))
+    assert (needs.category, needs.abstained) == (Priority.P2, False)
+    assert "R_AN_TOAN_CON_THIEU" in needs.rule_hits
+    assert "xếp P2 để có người ghé" in needs.rationale_vi
+
+
+@pytest.mark.parametrize(
+    ("hazards", "vulnerable"),
+    [([Hazard.THIEU_NHU_YEU_PHAM], []), ([Hazard.KHAC], [Vulnerable.NGUOI_GIA])],
+    ids=["nguoi-khoe-xin-do-an", "nguoi-gia-khong-thieu-gi"],
+)
+def test_other_safe_reports_stay_p3(hazards, vulnerable):
+    d = _run(_safe(hazards, vulnerable))
+    assert d.category == Priority.P3
+    assert "R_AN_TOAN_CON_THIEU" not in d.rule_hits
+
+
 def test_single_already_safe_report_is_p3_not_dispatched():
     d = _run(_inc([Hazard.NUOC_DANG], [Vulnerable.NGUOI_GIA], WaterTrend.DANG_LEN, safe=True))
     assert d.category == Priority.P3
@@ -462,7 +487,7 @@ def test_high_urgency_without_life_rule_abstains():
     assert d.abstained
     assert HIGH_U_ID in d.rule_hits
     assert "xem xét P1" in d.rationale_vi
-    assert d.model_version == "mcda-v4"
+    assert d.model_version == "mcda-v5"
     # U đúng bằng θ1 vẫn tính là "U ≥ θ1"
     assert _run_theta(_rising(Vulnerable.TRE_EM, people=12), theta1=65.5).category == Priority.CHO_NGUOI_DUYET
     # nước đang lên không có nhóm dễ tổn thương: U khoảng 51,5, vẫn P2
@@ -504,7 +529,7 @@ def test_theta2_boundary_and_thresholds_logged(center, settings, clock):
         settings.triage_theta2,
     )
     assert (last.payload["theta1"], last.payload["theta2"]) == (65.0, 40.0)
-    assert last.model_version == "mcda-v4"
+    assert last.model_version == "mcda-v5"
 
     # Cùng tin, θ2 đặt bằng 50: P3, và bản ghi ghi đúng θ2 đang chạy
     strict = CommandCenter(
