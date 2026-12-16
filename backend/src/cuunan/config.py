@@ -91,6 +91,11 @@ class Settings(BaseSettings):
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
+    # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
+    # commune_risk_static.json, lớp này chỉ để vẽ). Điểm xã vào bộ chấm chỉ khi bật cờ; tắt cho tới khi phần chia tầng
+    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029).
+    commune_risk_file: Path | None = None
+    commune_risk_in_triage: bool = False
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
     tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)

@@ -53,6 +53,7 @@ from cuunan.domain.models import (
     CitizenMessage,
     ClosureLayer,
     ClosurePolygon,
+    CommuneRiskScore,
     DecisionLogEntry,
     DispatchPlan,
     ExtractedRequest,
@@ -98,6 +99,7 @@ from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
+from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
 from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.nlp.normalize import (
@@ -127,6 +129,7 @@ from cuunan.reports.template import default_template, load_template
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import MemoryStore, new_boot_id
 from cuunan.triage import sort_key, triage
+from cuunan.triage.commune_risk import count_open, score_for
 
 log = logging.getLogger(__name__)
 
@@ -340,6 +343,7 @@ class CommandCenter:
             s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
         )
         self.flood = FloodLayer.load(ref / "flood_zones.geojson")
+        self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
@@ -695,16 +699,107 @@ class CommandCenter:
         self._retriage(inc)
         return {"state": inc.state.value}
 
-    def _score(self, inc: Incident, now: datetime) -> tuple[TriageDecision, dict[str, Any]]:
+    def _score(self, inc: Incident, now: datetime) -> tuple[TriageDecision, dict[str, float], dict[str, Any]]:
         """Chỗ duy nhất gọi bộ chấm: lần xếp mức lúc nhận tin và vòng chấm lại định kỳ dùng cùng cấu hình (θ, ngưỡng
-        bất định), để hai đường không lệch nhau khi cấu hình đổi (Luân rà #103)."""
-        inc.credibility, parts = credibility(inc)
-        computed = triage(
-            inc, now, abstain_below_confidence=self.settings.abstain_below_extraction_confidence
-        )
-        return computed, parts
+        bất định), để hai đường không lệch nhau khi cấu hình đổi (Luân rà #103).
 
-    def _triage_payload(self, decision: TriageDecision, parts: dict[str, Any]) -> dict[str, Any]:
+        Trả (quyết định, thành phần độ tin cậy, nguồn R của F22: ``risk_snapshot``, ``commune_score``, ``r_source``);
+        ``_triage_payload`` đưa ba trường của F22 vào bản ghi TRIAGE, không thêm bản ghi.
+        """
+        inc.credibility, parts = credibility(inc)
+        risk, r_source = self._commune_risk(inc, now)
+        computed = triage(
+            inc,
+            now,
+            abstain_below_confidence=self.settings.abstain_below_extraction_confidence,
+            commune_risk=risk,
+        )
+        if risk is not None:
+            if computed.model_version.endswith("+cr"):
+                r_source = "diem_xa"
+            else:
+                r_source = "xu_huong_nuoc" if risk.in_validity else "ngoai_thoi_han"
+        risk_info = {
+            "risk_snapshot": risk.snapshot_version if risk else None,
+            "commune_score": risk.score if risk else None,
+            "r_source": r_source,
+        }
+        return computed, parts, risk_info
+
+    def _commune_risk(self, inc: Incident, now: datetime) -> tuple[CommuneRiskScore | None, str]:
+        """Điểm xã cho bộ chấm (F22 T019) và nguồn R khi không có điểm. Cờ tắt thì không đọc lớp."""
+        if not self.settings.commune_risk_in_triage:
+            return None, "tat"
+        code = inc.location.commune_code
+        if code is None:
+            return None, "chua_ro_xa"
+        snap = self.risk_layer.snapshot
+        if snap is None:
+            return None, "chua_co_du_lieu"
+        risk = score_for(snap, code, count_open(self.store.incidents.values(), code), now)
+        return risk, "chua_co_du_lieu"
+
+    def _load_risk_layer(self, ref: Path) -> RiskLayerResult:
+        """Nạp lớp nguy cơ (F22 T014). Lớp đã tính: một bản ghi RISK_SNAPSHOT_LOADED hoặc RISK_SNAPSHOT_REJECTED; cùng
+        phiên bản mà khác băm so với lần nạp trước trong nhật ký thì từ chối. Lớp minh họa không ghi gì (AC-F22-05)."""
+        computed_path = self.settings.commune_risk_file or ref / "commune_risk_s1.json"
+        path = computed_path if computed_path.exists() else ref / "commune_risk_static.json"
+        res = load_risk_layer(path, self.resolver.area.commune_radius_m.keys())
+        snap = res.snapshot
+        if path != computed_path or (snap is not None and snap.kind != "da_tinh"):
+            return res
+        if snap is not None:
+            earlier = {
+                e.payload.get("content_hash")
+                for e in self.ledger
+                if e.action == "RISK_SNAPSHOT_LOADED" and e.payload.get("version") == snap.version
+            }
+            if earlier and snap.content_hash not in earlier:
+                res = RiskLayerResult(
+                    "tu_choi",
+                    reason_vi=f"phiên bản {snap.version} đã nạp trước đây với nội dung khác: đặt phiên bản mới",
+                    version=snap.version,
+                )
+        snap = res.snapshot
+        if snap is not None:
+            payload: dict[str, Any] = {
+                "version": snap.version,
+                "kind": snap.kind,
+                "content_hash": snap.content_hash,
+                "data_time": snap.data_time.isoformat(),
+                "valid_from": snap.valid_from.isoformat(),
+                "valid_to": snap.valid_to.isoformat(),
+                "communes_scored": sum(1 for e in snap.entries if not e.no_data),
+                "communes_no_data": sum(1 for e in snap.entries if e.no_data),
+                "source": snap.source,
+                "license": snap.license,
+            }
+            action = "RISK_SNAPSHOT_LOADED"
+        else:
+            payload, action = {"version": res.version, "reason": res.reason_vi}, "RISK_SNAPSHOT_REJECTED"
+            log.warning("lớp nguy cơ %s bị từ chối: %s", path.name, res.reason_vi)
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM, actor_id="risk_layer", action=action, payload=payload, at=self.now()
+        )
+        return res
+
+    def risk_layer_view(self) -> dict[str, Any]:
+        """GeoJSON của lớp nguy cơ cho bàn trực (F22 T007, T015, T024): n đếm lúc gọi, đồng hồ của bộ điều phối."""
+        with self.store.lock:
+            incidents = list(self.store.incidents.values())
+            now = self.now()
+        boundaries = load_boundaries(self.settings.data_dir / "reference" / "communes.geojson")
+        return layer_geojson(
+            self.risk_layer,
+            now,
+            open_count=lambda code: count_open(incidents, code),
+            score=score_for,
+            boundaries=boundaries,
+        )
+
+    def _triage_payload(
+        self, decision: TriageDecision, parts: dict[str, float], risk: dict[str, Any]
+    ) -> dict[str, Any]:
         """Trường chung của mọi dòng ``TRIAGE`` (FR-006: đọc lại được vì sao ra mức này)."""
         return {
             "category": decision.category.value,
@@ -714,11 +809,12 @@ class CommandCenter:
             "rule_hits": decision.rule_hits,
             "abstained": decision.abstained,
             "decided_by": decision.decided_by.value,
+            **risk,  # F22: risk_snapshot, commune_score, r_source
         }
 
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
-        computed, parts = self._score(inc, now)
+        computed, parts, risk = self._score(inc, now)
         decision, old = computed, inc.triage
         if old is not None and old.category == Priority.P1 and computed.category != Priority.P1:
             # P1 do ai đặt cũng vậy: đề nghị hạ của hệ thống bị cổng chặn, sự vụ giữ P1 và giữ trạng thái
@@ -739,7 +835,7 @@ class CommandCenter:
                 )
         held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
-        payload = self._triage_payload(decision, parts)
+        payload = self._triage_payload(decision, parts, risk)
         if held_p1:
             payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
@@ -778,7 +874,7 @@ class CommandCenter:
             or old.category == Priority.P1
         ):
             return
-        computed, parts = self._score(inc, now)
+        computed, parts, risk = self._score(inc, now)
         if _RESCORE_RANK[computed.category] <= _RESCORE_RANK[old.category]:
             return
         inc.triage = computed
@@ -788,7 +884,7 @@ class CommandCenter:
             action="TRIAGE",
             incident_id=inc.incident_id,
             payload={
-                **self._triage_payload(computed, parts),
+                **self._triage_payload(computed, parts, risk),
                 "from": old.category.value,
                 "trigger": "cham_lai_dinh_ky",
             },
