@@ -10,6 +10,11 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
 | `promptfooconfig.yaml` | So hai nhà cung cấp trên cùng bộ ca: chỉ quy tắc và Ollama cục bộ |
+| `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
+| `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
+| `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
+| `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
+| `PROTOCOL.md`, `FROZEN.md`, `freeze.py`, `stats.py`, `run_summary.py` | Giao thức, sổ đóng băng, kappa, bản tóm tắt lượt chạy |
 
 ## Chạy
 
@@ -21,6 +26,35 @@ cd backend && uv run pytest -q tests/test_eval_cases.py
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml   # Windows
 PROMPTFOO_PYTHON=backend/.venv/bin/python npx promptfoo@latest eval -c eval/promptfooconfig.yaml           # Linux/macOS
 npx promptfoo@latest view
+```
+
+## Bảng chỉ số, đường cơ sở và cắt bỏ (F24 US5, US8)
+
+Mọi lệnh chạy ở gốc repo. Trên Linux/macOS, Python của venv là `backend/.venv/bin/python`.
+
+```bash
+PY=backend/.venv/Scripts/python.exe
+# 1. Phát lại và ghi từng tin (chỉ mã và mức, không có văn bản tin)
+(cd backend && uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --provider none --rows ../eval/results/s1/luot.json)
+# 2. Thời gian xử lý bằng giờ máy (không bắt buộc)
+$PY eval/timing.py --scenario S1-dong-dak-lak-2025-11 --out eval/results/s1/thoi-gian.json
+# 3. Bảng chỉ số: summary.json, report.json, report.md
+$PY eval/metrics.py --mode kham-pha --replay eval/results/s1/luot.json --timing eval/results/s1/thoi-gian.json --out eval/results/s1
+# 4. So với đường cơ sở và cắt bỏ; thêm --llm khi Ollama đang chạy
+$PY eval/compare.py --mode kham-pha --replay eval/results/s1/luot.json --out eval/results/s1
+```
+
+`cuunan-replay` tự lấy tỉnh, đội, tên cũ và vùng ngập của kịch bản đang phát (`suggested_env` và thư mục `reference/` của kịch bản). Biến môi trường đặt rõ thì thắng.
+
+Chế độ `ket-qua` chỉ chạy khi đủ bốn điều: tập giữ riêng, nhãn đã rà (`DA_RA_SOAT`), phát đủ tin, và băm của kịch bản lẫn `PROTOCOL.md` khớp `FROZEN.md`. Thiếu một điều thì lệnh từ chối với mã thoát 2. Chế độ `kham-pha` luôn chạy, và bảng mang nhãn "không phải kết quả".
+
+`metrics.py` trả mã thoát 1 khi có ca thật bị xếp thấp hơn nhãn trong lúc hệ thống đang nghi ngờ tin đó.
+
+## Rà nhãn bằng hai người (F24 US4)
+
+```bash
+$PY eval/label_sheet.py phieu --scenario <mã> --out <thư mục ngoài repo>
+$PY eval/label_sheet.py so --scenario <mã> --a nguoi-1.csv --b nguoi-2.csv --out <thư mục>
 ```
 
 ## Bộ ca chèn lệnh (F18 AC-F18-20)

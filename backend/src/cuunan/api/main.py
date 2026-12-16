@@ -59,7 +59,7 @@ from cuunan.geo.closures import ClosureRejectedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
-from cuunan.replay.scenario import list_scenarios, load_scenario
+from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
 from cuunan.service.center import (
     CommandCenter,
@@ -93,7 +93,7 @@ async def _tick_forever(center: CommandCenter, interval_s: float) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    settings = get_settings()
+    settings = settings_at_startup(get_settings())
     # F21: mô tả ảnh chạy ở luồng nền để mã phiếu trả về ngay, không chờ mô hình đọc ảnh
     center = CommandCenter(settings)
     center.set_image_mode("thread")

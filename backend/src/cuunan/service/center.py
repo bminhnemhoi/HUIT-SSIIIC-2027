@@ -391,9 +391,14 @@ class CommandCenter:
         if text_writer is None and use_configured_client and s.sitrep_rewrite_enabled:
             self.text_writer = make_text_writer(s)
         self.resolver = AdminResolver(
-            s.operating_provinces, ref / "admin_aliases.csv", area_hint=s.area_hint_old_provinces
+            s.operating_provinces,
+            s.reference_file("admin_aliases.csv"),
+            area_hint=s.area_hint_old_provinces,
         )
-        self.flood = FloodLayer.load(s.flood_layer_file or ref / "flood_zones.geojson")
+        if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
+            # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
+            log.warning("không thấy tệp lớp ngập đã cấu hình: %s", s.flood_layer_file)
+        self.flood = FloodLayer.load(s.flood_layer_file or s.reference_file("flood_zones.geojson"))
         self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
@@ -516,7 +521,7 @@ class CommandCenter:
         return identifier
 
     def load_teams(self) -> None:
-        path = self.settings.data_dir / "reference" / "teams.json"
+        path = self.settings.reference_file("teams.json")
         if not path.exists():
             return
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -2052,7 +2057,7 @@ class CommandCenter:
         Tệp hỏng ở bất kỳ dòng nào thì không dùng vùng người vẽ nào (``closures_restored = False``, màn điều động báo
         chưa khôi phục): lớp đang dùng chỉ là vùng ngập lưu sẵn, và ``closures_snapshot`` nói đúng lớp đó."""
         now = self.now()
-        flood_path = self.settings.data_dir / "reference" / "flood_zones.geojson"
+        flood_path = self.settings.reference_file("flood_zones.geojson")
         try:
             fc = (
                 json.loads(flood_path.read_text(encoding="utf-8"))
