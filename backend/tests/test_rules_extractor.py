@@ -84,6 +84,28 @@ def test_diacritics_do_not_change_findings():
     assert (a.hazards, a.vulnerable, a.water_trend) == (b.hazards, b.vulnerable, b.water_trend)
 
 
+# --- F06 T011 (AC-F06-09): nhiễu thực địa (dấu tổ hợp NFD, ký tự vô hình, emoji, toàn chữ hoa).
+def test_noisy_input_gives_same_findings():
+    import unicodedata
+
+    clean_text = "Cứu với, nhà có 4 người, bà ngoại 80 tuổi nằm liệt, nước đang lên tới mái"
+    clean = analyse(clean_text)
+    variants = [
+        unicodedata.normalize("NFD", clean_text),
+        "Cứu\u200b với, nhà có 4 ng\u2060ười, bà ng\ufeffoại 80 tuổi nằm l\u00adiệt, nước đang lên tới m\u200bái",
+        f"🆘🌊 {clean_text} 🙏",
+        clean_text.upper(),
+    ]
+    for noisy in variants:
+        got = analyse(noisy)
+        assert (got.hazards, got.vulnerable, got.water_trend, got.people_count) == (
+            clean.hazards,
+            clean.vulnerable,
+            clean.water_trend,
+            clean.people_count,
+        )
+
+
 # ---- lỗi thật tìm thấy khi chạy kịch bản S1 (giữ để không tái phát)
 
 

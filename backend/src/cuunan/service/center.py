@@ -128,6 +128,7 @@ from cuunan.nlp.normalize import (
     looks_like_phone,
     redact_phones,
     strip_invisible,
+    to_nfc_clean,
 )
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
@@ -734,13 +735,13 @@ class CommandCenter:
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
-            # Bỏ ký tự vô hình TRƯỚC khi che: "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
+            # Đưa về NFC và bỏ ký tự vô hình TRƯỚC khi che (F06 AC-F06-09): "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             if (
                 repeat and images and not stored
             ):  # lần đầu đã lỗi và khóa đã gỡ: đây là tin mới, lưu ảnh (hiếm)
                 stored = image_service.store_uploads(images, msg_id=msg_id, received_at=at)
-            redacted, refs = redact_phones(strip_invisible(text), self.vault)
+            redacted, refs = redact_phones(to_nfc_clean(text), self.vault)
             # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
             # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
             contact = (

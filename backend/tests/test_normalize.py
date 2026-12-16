@@ -262,3 +262,161 @@ def test_rules_model_version_names_the_normaliser():
     from cuunan.nlp.normalize import NORMALISER_VERSION
 
     assert RULES_VERSION.endswith("+" + NORMALISER_VERSION)
+
+
+# --- F06 T011/T012 (AC-F06-09): NFC + bỏ ký tự vô hình.
+def test_to_nfc_clean_composes_and_strips_invisible():
+    from cuunan.nlp.normalize import to_nfc_clean
+
+    raw = unicodedata.normalize("NFD", "Cứu\u200b với Hòa\u2060 Thịnh\ufeff")
+    cleaned = to_nfc_clean(raw)
+    assert cleaned == "Cứu với Hòa Thịnh"
+    assert unicodedata.is_normalized("NFC", cleaned)
+
+
+# --- F06 T013 (AC-F06-11): số máy bàn 02 (11 chữ số), chữ O thay số 0, số dính sau dấu chấm ("lh.").
+def test_landline_letter_o_and_dotted_prefix_are_masked():
+    # Ghép số máy bàn tổng hợp trong mã kiểm thử (11 chữ số, đầu 0257)
+    ll_compact = "0257" + "3823" + "456"
+    ll_spaced = "0257" + " " + "3823" + " " + "456"
+    ll_parens = "(0257) " + "3823" + "-" + "456"
+    cases = [
+        (f"goi so ban {ll_compact} gap", ll_compact),
+        (f"so ban {ll_spaced} o xa", ll_compact),
+        (f"so ban {ll_parens} o xa", ll_compact),
+        ("goi O900000123 giup em", "0900000123"),
+        ("goi o900 000 123 giup em", "0900000123"),
+        ("goi 09OO000123 giup em", "0900000123"),
+        ("lh.0900000123 gap lam", "0900000123"),
+        (f"sdt.{ll_compact} gap", ll_compact),
+        # Số dính liền chữ (gõ vội, không dấu cách) vẫn phải che
+        ("sdt0900000123 gap", "0900000123"),
+        ("gọi0900000123 gấp", "0900000123"),
+        ("zalo84900000123", "0900000123"),
+        (f"so{ll_compact}", ll_compact),
+    ]
+    for sample, expected in cases:
+        vault = PiiVault()
+        masked, refs = redact_phones(sample, vault)
+        assert "[SĐT]" in masked, sample
+        assert len(refs) == 1, sample
+        assert vault.reveal(refs[0]) == expected, sample
+
+
+# --- F06 T014 (AC-F06-12): không che nhầm tọa độ, Plus Code, mã phiếu, tuổi, số người, mực nước.
+@pytest.mark.parametrize(
+    "sample",
+    [
+        "toa do 12.8896, 109.2570",
+        "toa do chinh xac 108.84912345, 12.0900000123",
+        "ma plus code 7P2X8X2V+QH va 8X2V+QH",
+        "ma phieu YC-20251119-001 va S1-0047",
+        "nha co 5 nguoi, ba 85 tuoi, nuoc cao 1.5m",
+    ],
+)
+def test_coordinates_plus_codes_and_quantities_are_not_phones(sample):
+    vault = PiiVault()
+    masked, refs = redact_phones(sample, vault)
+    assert masked == sample
+    assert refs == []
+
+
+# --- F06 T017 (AC-F06-13): che tên người chỉ trong bản gửi ra ngoài, giữ cụm thân tộc, gọi 2 lần như nhau.
+def test_names_masked_only_in_external_payload():
+    from cuunan.nlp.normalize import mask_for_external
+
+    masked = mask_for_external("nha bà Lan, anh Tuấn va chi H. dang bi ngap")
+    assert "Lan" not in masked
+    assert "Tuấn" not in masked
+    assert "H." not in masked
+    assert masked.count("[TÊN]") == 3
+
+    full_name_masked = mask_for_external("nha ông Nguyễn Văn An o đường Nguyễn Thị Minh Khai")
+    assert "Nguyễn Văn An" not in full_name_masked
+    assert "[TÊN]" in full_name_masked
+    assert "đường Nguyễn Thị Minh Khai" in full_name_masked
+
+    for keep in (
+        "nha co bà ngoại 80 tuoi",
+        "bà con oi cuu voi",
+        "ông bà dang mac ket",
+        "ba nguoi dang tren mai",
+    ):
+        assert mask_for_external(keep) == keep
+
+    # Idempotent: gọi hai lần cho cùng kết quả
+    assert mask_for_external(masked) == masked
+
+
+# --- F06 T026 (AC-F06-17): hợp đồng NormalizedText và validator.
+def test_normalized_text_contract_validators():
+    from pydantic import ValidationError
+
+    from cuunan.domain.enums import ResultSource
+    from cuunan.nlp.schema import KeyPhrase, NormalizedText, normalise
+
+    nfd = unicodedata.normalize("NFD", "nhà có ba bau 8 thang, nước lên tới mái")
+    nt = normalise(nfd)
+    assert isinstance(nt, NormalizedText)
+    assert nt.original == unicodedata.normalize("NFC", nfd)
+    assert not has_diacritics(nt.match_form)
+    assert nt.source == ResultSource.RULES
+    assert len(nt.fingerprint) == 16
+    assert all(ch in "0123456789abcdef" for ch in nt.fingerprint)
+    assert nt.normaliser_version.startswith("vi-norm-")
+    for kp in nt.key_phrases:
+        assert 0 <= kp.start < kp.end <= len(nt.original)
+        assert kp.surface == nt.original[kp.start : kp.end]
+
+    with pytest.raises(ValidationError):
+        NormalizedText(**nt.model_dump(), extra_field="khong-hop-le")  # type: ignore[call-arg]
+
+    with pytest.raises(ValidationError):
+        KeyPhrase(start=0, end=5, surface="ba to", restored="bà bầu", group="nhom_de_ton_thuong")
+
+
+# --- F06 T027 (AC-F06-15): khôi phục dấu cụm từ khóa trong từ điển đóng, giữ chữ nhập nhằng.
+def test_keyword_restoration_with_ambiguity_guard():
+    from cuunan.nlp.schema import normalise
+
+    raw = "nha co ba bau 8 thang, nuoc len toi mai, ba toi bi liet"
+    nt = normalise(raw)
+    restored = [kp.restored for kp in nt.key_phrases]
+    assert "bà bầu 8 tháng" in restored
+    assert "nước lên tới mái" in restored
+    assert "liệt" in restored
+    # Không đoán dấu cho "ba toi"
+    for kp in nt.key_phrases:
+        assert kp.surface == raw[kp.start : kp.end]
+        assert "ba toi" not in kp.surface.lower()
+
+
+# --- F06 T028 (AC-F06-16): tách đoạn địa chỉ, giữ nguyên tên cũ, gắn cờ tên hành chính cũ.
+def test_address_segment_keeps_old_admin_names():
+    from cuunan.nlp.schema import normalise
+
+    raw = "nha e o thon 3 xa hoa dong huyen tay hoa, nuoc dang len"
+    nt = normalise(raw)
+    assert nt.address_segments
+    seg = nt.address_segments[0]
+    assert seg.text == "thon 3 xa hoa dong huyen tay hoa"
+    assert seg.text == raw[seg.start : seg.end]
+    assert seg.levels.get("thon")
+    assert seg.levels.get("xa")
+    assert seg.levels.get("huyen")
+    assert seg.has_old_admin_word is True
+    assert "tay hoa" in seg.levels["huyen"].lower()
+
+
+# --- F06 T029 (AC-F06-18): dấu vân tay giống nhau khi chỉ khác dấu/hoa/khoảng trắng/teencode/SĐT.
+def test_fingerprint_same_text_variants():
+    from cuunan.nlp import fingerprint
+
+    a = fingerprint("Nhà có 4 người ở thôn 2, ko liên lạc đc! [SĐT]")
+    b = fingerprint("nha  co   4 nguoi o thon 2 khong lien lac duoc")
+    c = fingerprint("nha co 5 nguoi o thon 2 khong lien lac duoc")
+    d = fingerprint("nha co 4 nguoi o thon 3 khong lien lac duoc")
+    assert len(a) == 16
+    assert a == b
+    assert a != c
+    assert a != d
