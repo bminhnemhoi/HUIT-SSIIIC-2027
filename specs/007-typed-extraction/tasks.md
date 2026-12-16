@@ -102,7 +102,7 @@ làm mất P1 (lỗi an toàn, làm đầu tiên).
 
 - [x] T021 [US3] [GĐ0] [Vai B] [~1h] Kiểm thử không gọi nhà cung cấp nước ngoài khi OFFLINE — backend/tests/test_extraction_service.py — bằng chứng: backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline
 - [x] T022 [US3] [GĐ0] [Vai B] [~0.5h] Kiểm thử POL-003 chặn số di động chưa che và cho qua văn bản đã che — backend/tests/policy/test_pol_003_cloud_pii.py — bằng chứng: backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked, backend/tests/policy/test_pol_003_cloud_pii.py::test_masked_text_allowed
-- [ ] T023 [US3] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F07-14 bắt văn bản gửi tới client nước ngoài qua cả luồng tiếp nhận và ca văn bản còn số bị POL-003 chặn — backend/tests/test_llm_providers.py (mới) — DoD: test_cloud_payload_has_no_phone_digits và test_unmasked_text_blocked_falls_back_to_rules xanh trên mã hiện tại (khóa hành vi đã có); không cần gói đám mây tùy chọn
+- [ ] T023 [US3] [GĐ0] [Vai B] [~1h] Viết kiểm thử AC-F07-14 bắt văn bản gửi tới client nước ngoài qua cả luồng tiếp nhận và ca văn bản còn số bị POL-003 chặn — backend/tests/test_llm_providers.py (mới) — DoD: test_cloud_payload_has_no_phone_digits và test_unmasked_text_blocked_falls_back_to_rules xanh trên mã hiện tại (khóa hành vi đã có); không cần gói đám mây tùy chọn Cập nhật 16/12 (Minh): làm ở PR #128 (test_cloud_payload_has_no_phone_digits, test_unmasked_text_blocked_falls_back_to_rules xanh trên mã hiện có).
 
 ### Cài đặt
 
@@ -118,16 +118,16 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T024 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-03 nội dung gửi đi không chứa họ tên và số điện thoại, bắt ở lớp vận chuyển giả lập — backend/tests/test_llm_providers.py — DoD: test_cloud_payload_has_no_name_or_phone đỏ cho tới khi có T027
-- [ ] T025 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-15 nhà cung cấp tương thích OpenAI đi qua che, POL-003, OFFLINE, bộ đệm và chỉ tạo khi có cờ dữ liệu tổng hợp — backend/tests/test_llm_providers.py — DoD: test_openai_compatible_requires_synthetic_flag, test_openai_compatible_blocked_offline, test_cloud_parse_error_falls_back_to_rules đỏ
-- [ ] T026 [US4] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F07-16 địa chỉ máy chủ không phải máy hay mạng nội bộ bị coi là nước ngoài — backend/tests/test_llm_providers.py — DoD: test_non_local_endpoint_treated_as_foreign đỏ
+- [ ] T024 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-03 nội dung gửi đi không chứa họ tên và số điện thoại, bắt ở lớp vận chuyển giả lập — backend/tests/test_llm_providers.py — DoD: test_cloud_payload_has_no_name_or_phone đỏ cho tới khi có T027 Cập nhật 16/12 (Minh): chưa làm, chờ bộ che tên F06 T019/T020; trong lúc chờ, PR #128 chặn nhà cung cấp nước ngoài khi chưa khai báo dữ liệu tổng hợp.
+- [ ] T025 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-15 nhà cung cấp tương thích OpenAI đi qua che, POL-003, OFFLINE, bộ đệm và chỉ tạo khi có cờ dữ liệu tổng hợp — backend/tests/test_llm_providers.py — DoD: test_openai_compatible_requires_synthetic_flag, test_openai_compatible_blocked_offline, test_cloud_parse_error_falls_back_to_rules đỏ Cập nhật 16/12 (Minh): làm ở PR #128, đỏ ở 4d9c5e7.
+- [ ] T026 [US4] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F07-16 địa chỉ máy chủ không phải máy hay mạng nội bộ bị coi là nước ngoài — backend/tests/test_llm_providers.py — DoD: test_non_local_endpoint_treated_as_foreign đỏ Cập nhật 16/12 (Minh): làm ở PR #128.
 
 ### Cài đặt
 
 - [ ] T027 [US4] [GĐ1] [Vai B] [~1.5h] Gọi bộ che họ tên của F06 trước lời gọi ra nước ngoài và trước POL-003 — backend/src/cuunan/extraction/service.py — DoD: T024 xanh; phụ thuộc bộ che tên của F06 (User Story 4 của spec F06)
-- [ ] T028 [US4] [GĐ1] [Vai B] [~3h] Thêm client tương thích OpenAI bằng httpx với đầu ra có cấu trúc, mặc định tắt, chỉ tạo khi có cờ dữ liệu tổng hợp — backend/src/cuunan/extraction/llm.py — DoD: T025 phần nhà cung cấp xanh; thêm cấu hình ở backend/src/cuunan/config.py; không thêm gói mới
-- [ ] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh
-- [ ] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh
+- [ ] T028 [US4] [GĐ1] [Vai B] [~3h] Thêm client tương thích OpenAI bằng httpx với đầu ra có cấu trúc, mặc định tắt, chỉ tạo khi có cờ dữ liệu tổng hợp — backend/src/cuunan/extraction/llm.py — DoD: T025 phần nhà cung cấp xanh; thêm cấu hình ở backend/src/cuunan/config.py; không thêm gói mới Cập nhật 16/12 (Minh): client tương thích OpenAI đã có từ trước; PR #128 thêm cờ cloud_llm_synthetic_only.
+- [ ] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh Cập nhật 16/12 (Minh): làm ở PR #128 (theo client.cloud); test_cloud_llm_not_called_offline vẫn xanh.
+- [ ] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh Cập nhật 16/12 (Minh): đã có trong mã; PR #128 khóa bằng test_cloud_parse_error_falls_back_to_rules.
 - [ ] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới
 
 ---
