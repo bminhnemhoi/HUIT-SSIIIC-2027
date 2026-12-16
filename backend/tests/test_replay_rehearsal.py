@@ -61,18 +61,33 @@ def wait_until(cond, timeout=5.0):
     return False
 
 
-def _runner(center, mono):
-    return ReplayRunner(center, monotonic=mono)
+@pytest.fixture
+def runners():
+    """Mọi trình phát tạo trong kiểm thử được dừng ở cuối, để không để luồng phát nào sống sang kiểm thử khác."""
+    made: list[ReplayRunner] = []
+    yield made
+    for r in made:
+        r.stop()
+
+
+@pytest.fixture
+def make_runner(center, runners):
+    def make(mono):
+        r = ReplayRunner(center, monotonic=mono, stop_timeout_s=2.0)
+        runners.append(r)
+        return r
+
+    return make
 
 
 # ------------------------------------------------------------------ AC-F04-20
-def test_pause_resume_no_duplicate_no_loss(center, data_dir, monkeypatch):
+def test_pause_resume_no_duplicate_no_loss(center, data_dir, monkeypatch, make_runner):
     mono = FakeMono()
     rec = Recorder()
     monkeypatch.setattr(center, "ingest", rec)
     monkeypatch.setattr(center, "tick", lambda: [])
     sc = scenario(data_dir, [0, 600, 1200, 1800])  # mỗi 10 phút kịch bản = 10 giây thực ở 60x
-    runner = _runner(center, mono)
+    runner = make_runner(mono)
     runner.start(sc, speed=60, requested_by=CHI_HUY)
     assert wait_until(lambda: len(rec.sent) == 1)
     mono.advance(5)  # nửa đường tới tin 2
@@ -95,8 +110,8 @@ def test_pause_resume_no_duplicate_no_loss(center, data_dir, monkeypatch):
     assert actions[:3] == ["REPLAY:BAT_DAU", "REPLAY:TAM_DUNG", "REPLAY:CHAY_TIEP"]
 
 
-def test_pause_and_resume_need_a_running_replay(center, data_dir):
-    runner = _runner(center, FakeMono())
+def test_pause_and_resume_need_a_running_replay(center, data_dir, make_runner):
+    runner = make_runner(FakeMono())
     with pytest.raises(ReplayConflictError):
         runner.pause(CHI_HUY)
     with pytest.raises(ReplayConflictError):
@@ -104,14 +119,14 @@ def test_pause_and_resume_need_a_running_replay(center, data_dir):
 
 
 # ------------------------------------------------------------------ AC-F04-21
-def test_seek_forward_injects_skipped_messages_in_order(center, data_dir, monkeypatch):
+def test_seek_forward_injects_skipped_messages_in_order(center, data_dir, monkeypatch, make_runner):
     mono = FakeMono()
     rec = Recorder()
     monkeypatch.setattr(center, "ingest", rec)
     monkeypatch.setattr(center, "tick", lambda: [])
     hours = [0, 2, 4, 6, 7.5, 9]  # từ giờ gốc của kịch bản
     sc = scenario(data_dir, [int(h * 3600) for h in hours])
-    runner = _runner(center, mono)
+    runner = make_runner(mono)
     runner.start(sc, speed=60, requested_by=CHI_HUY)
     assert wait_until(lambda: len(rec.sent) == 1)
     runner.pause(CHI_HUY)
@@ -119,7 +134,7 @@ def test_seek_forward_injects_skipped_messages_in_order(center, data_dir, monkey
     runner.seek(target, CHI_HUY)
     assert wait_until(lambda: len(rec.sent) == 4)  # tin ở giờ 2, 4, 6 được tiêm ngay, theo thứ tự
     assert rec.sent == ["T-CONTROL-0", "T-CONTROL-1", "T-CONTROL-2", "T-CONTROL-3"]
-    assert center.now() == target
+    assert wait_until(lambda: center.now() == target)  # đồng hồ đặt ở mốc sau khi tiêm xong
     assert runner.status.paused  # tua khi đang dừng: vẫn dừng
     with pytest.raises(ReplayConflictError, match="tua lùi"):
         runner.seek(sc.base_time + timedelta(hours=5), CHI_HUY)
@@ -132,13 +147,13 @@ def test_seek_forward_injects_skipped_messages_in_order(center, data_dir, monkey
 
 
 # ------------------------------------------------------------------ AC-F04-22
-def test_clock_keeps_running_after_end(center, data_dir, monkeypatch):
+def test_clock_keeps_running_after_end(center, data_dir, monkeypatch, make_runner):
     mono = FakeMono()
     rec = Recorder()
     monkeypatch.setattr(center, "ingest", rec)
     monkeypatch.setattr(center, "tick", lambda: [])
     sc = scenario(data_dir, [0, 60])
-    runner = _runner(center, mono)
+    runner = make_runner(mono)
     runner.start(sc, speed=60, requested_by=CHI_HUY)
     mono.advance(1.01)
     assert wait_until(lambda: not runner.status.running)
@@ -169,13 +184,13 @@ def test_new_session_archives_previous_ledger(center, data_dir):
 
 
 # ------------------------------------------------------------------ AC-F04-25
-def test_status_reports_max_lag_when_gate_is_slow(center, data_dir, monkeypatch):
+def test_status_reports_max_lag_when_gate_is_slow(center, data_dir, monkeypatch, make_runner):
     mono = FakeMono()
     rec = Recorder(mono, delay_s=5.0)  # mỗi tin mất 5 giây (thời gian giả)
     monkeypatch.setattr(center, "ingest", rec)
     monkeypatch.setattr(center, "tick", lambda: [])
     sc = scenario(data_dir, [0, 600, 1200, 1800])  # 1 giây thực giữa hai tin ở 600x
-    runner = _runner(center, mono)
+    runner = make_runner(mono)
     runner.start(sc, speed=600, requested_by=CHI_HUY)
     assert wait_until(lambda: not runner.status.running)
     assert rec.sent == [f"T-CONTROL-{i}" for i in range(4)]  # không bỏ, không đảo

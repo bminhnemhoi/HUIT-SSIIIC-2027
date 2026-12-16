@@ -2565,7 +2565,13 @@ class CommandCenter:
                     actor_kind=ActorKind.SYSTEM,
                     actor_id="nhat-ky",
                     action="LEDGER:CHUOI_MOI",
-                    payload={"reason": "DEMO_RESET", "by": _actor_ref(actor), "boot_id": boot_id},
+                    # F04 AC-F04-24: bản ghi đầu của phiên mới ghi mã phiên cũ, để nối hai chuỗi khi kiểm toán
+                    payload={
+                        "reason": "DEMO_RESET",
+                        "by": _actor_ref(actor),
+                        "boot_id": boot_id,
+                        "previous_boot_id": old_boot,
+                    },
                     at=self._base_clock(),
                 )
             except OSError as exc:
