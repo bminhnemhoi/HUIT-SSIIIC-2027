@@ -1,7 +1,8 @@
 """Kiểm giấy phép phụ thuộc SẢN PHẨM theo ADR-0007 — thoát mã 1 khi gặp giấy phép bị cấm.
 
-Bị cấm (nhúng vào mã): AGPL, GPL, SSPL, BUSL/BSL, Elastic, RSAL, Commons Clause, mọi NC/ND.
-Cần duyệt riêng (chỉ cảnh báo): LGPL, MPL, EPL, và gói không khai báo giấy phép.
+Bị cấm (nhúng vào mã): AGPL, GPL, SSPL, BUSL (Business Source), Elastic, RSAL, Commons Clause, mọi NC/ND.
+Cần duyệt riêng (chỉ cảnh báo): LGPL, MPL, EPL, gói không khai báo giấy phép, và gói chỉ có văn bản giấy phép tự do
+không nhận ra giấy phép nào (không đoán). BSL-1.0 là Boost Software License (cho phép), khác BUSL.
 Biểu thức "A OR B" được chấp nhận nếu có ít nhất một nhánh hợp lệ (ta chọn nhánh đó).
 
 Cách dùng (từ gốc repo):
@@ -20,12 +21,20 @@ from importlib import metadata
 from pathlib import Path
 
 FORBIDDEN = re.compile(
-    r"\b(A?GPL|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|BSL-1|Business Source|Elastic|"
+    r"\b(A?GPL(?:v\d)?|GNU (Affero )?General Public|SSPL|Server Side Public|BUSL|Business Source|Elastic|"
     r"RSAL|Commons Clause|NonCommercial|Non-Commercial|NC|ND)\b",
     re.IGNORECASE,
 )
 NEEDS_REVIEW = re.compile(
-    r"\b(LGPL|Lesser General Public|MPL|Mozilla Public|EPL|Eclipse Public)\b",
+    r"\b(LGPL(?:v\d)?|Lesser General Public|MPL|Mozilla Public|EPL|Eclipse Public)\b",
+    re.IGNORECASE,
+)
+# Giấy phép cho phép đã biết (mã SPDX hoặc nhãn PyPI). Nhánh không khớp mẫu nào ở cả ba danh sách là văn bản tự do:
+# xếp "cần xem" để người đọc văn bản, không coi là được phép (F27 T052).
+KNOWN_OK = re.compile(
+    r"\b(MIT|0BSD|BSD|Apache|ISC|PSF|Python Software Foundation|Python-2\.0|Zlib|CC0|CC-BY-\d|Creative Commons "
+    r"Attribution|BlueOak|OFL|SIL Open Font|Unlicense|BSL-1\.0|Boost Software|Public Domain|HPND|Historical Permission|"
+    r"X11|WTFPL|Unicode|Artistic|CC-PDDC)\b",
     re.IGNORECASE,
 )
 # Ngoại lệ đã duyệt: tên gói → lý do (ghi cả vào docs/KHAI-BAO-SU-DUNG-AI.md)
@@ -36,12 +45,13 @@ def classify(expr: str) -> str:
     """'ok' | 'review' | 'forbidden' | 'unknown' cho một chuỗi giấy phép/biểu thức SPDX."""
     if not expr.strip() or expr.strip().upper() in {"UNKNOWN", "NONE"}:
         return "unknown"
-    branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"), flags=re.IGNORECASE)
+    # Chỉ "OR" viết hoa là phép chọn của SPDX; "or later" trong nhãn PyPI ("GPL v2 or later") là tên giấy phép.
+    branches = re.split(r"\s+OR\s+|\s*/\s*|\s*\|\s*", expr.strip().strip("()"))
     verdicts = []
     for b in branches:
         if FORBIDDEN.search(b) and not NEEDS_REVIEW.search(b):
             verdicts.append("forbidden")
-        elif NEEDS_REVIEW.search(b):
+        elif NEEDS_REVIEW.search(b) or not KNOWN_OK.search(b):
             verdicts.append("review")
         else:
             verdicts.append("ok")
