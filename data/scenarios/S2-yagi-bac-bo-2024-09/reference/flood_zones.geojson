@@ -1,0 +1,1129 @@
+{
+ "type": "FeatureCollection",
+ "name": "S2 synthetic flood zones",
+ "description": "synthetic, illustrative only (source=minh_hoa_tong_hop). Vùng ngập minh họa cho S2: không phải quan trắc, không tính vào độ tin cậy. Copernicus EMSR754 không có vùng bản đồ cho Lào Cai, Yên Bái.",
+ "generated_by": "data/tools/build_s2.py",
+ "seed": 20240910,
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-01",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "phường Hồng Hà, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Yên Bái, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.88367,
+       21.69784
+      ],
+      [
+       104.88214,
+       21.70111
+      ],
+      [
+       104.88091,
+       21.70342
+      ],
+      [
+       104.87556,
+       21.70329
+      ],
+      [
+       104.87274,
+       21.70168
+      ],
+      [
+       104.8705,
+       21.69994
+      ],
+      [
+       104.86954,
+       21.69784
+      ],
+      [
+       104.86968,
+       21.69526
+      ],
+      [
+       104.87284,
+       21.69137
+      ],
+      [
+       104.87651,
+       21.69235
+      ],
+      [
+       104.87975,
+       21.69135
+      ],
+      [
+       104.8813,
+       21.69553
+      ],
+      [
+       104.88367,
+       21.69784
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-02",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Nguyễn Thái Học, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Yên Bái, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.88283,
+       21.71019
+      ],
+      [
+       104.88134,
+       21.71252
+      ],
+      [
+       104.88055,
+       21.71594
+      ],
+      [
+       104.87687,
+       21.71466
+      ],
+      [
+       104.8748,
+       21.71408
+      ],
+      [
+       104.87189,
+       21.713
+      ],
+      [
+       104.87262,
+       21.71081
+      ],
+      [
+       104.8734,
+       21.70782
+      ],
+      [
+       104.87408,
+       21.70658
+      ],
+      [
+       104.8781,
+       21.70532
+      ],
+      [
+       104.88111,
+       21.70586
+      ],
+      [
+       104.88264,
+       21.70809
+      ],
+      [
+       104.88283,
+       21.71019
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-03",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Yên Ninh, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Yên Bái, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.87772,
+       21.70699
+      ],
+      [
+       104.87624,
+       21.70936
+      ],
+      [
+       104.87462,
+       21.71287
+      ],
+      [
+       104.8725,
+       21.7122
+      ],
+      [
+       104.87017,
+       21.71076
+      ],
+      [
+       104.86635,
+       21.71032
+      ],
+      [
+       104.86654,
+       21.70659
+      ],
+      [
+       104.86841,
+       21.70501
+      ],
+      [
+       104.87018,
+       21.70287
+      ],
+      [
+       104.87258,
+       21.70325
+      ],
+      [
+       104.87377,
+       21.70304
+      ],
+      [
+       104.87736,
+       21.70436
+      ],
+      [
+       104.87772,
+       21.70699
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-04",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Hợp Minh, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Âu Lâu, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.87023,
+       21.68668
+      ],
+      [
+       104.86962,
+       21.69025
+      ],
+      [
+       104.86803,
+       21.69197
+      ],
+      [
+       104.86251,
+       21.6927
+      ],
+      [
+       104.86005,
+       21.69265
+      ],
+      [
+       104.8569,
+       21.68875
+      ],
+      [
+       104.85399,
+       21.68463
+      ],
+      [
+       104.85516,
+       21.68284
+      ],
+      [
+       104.85708,
+       21.67869
+      ],
+      [
+       104.86214,
+       21.67923
+      ],
+      [
+       104.86663,
+       21.68093
+      ],
+      [
+       104.86932,
+       21.68234
+      ],
+      [
+       104.87023,
+       21.68668
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-05",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Giới Phiên, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Âu Lâu, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.89916,
+       21.69157
+      ],
+      [
+       104.89779,
+       21.69798
+      ],
+      [
+       104.89335,
+       21.69874
+      ],
+      [
+       104.88833,
+       21.70164
+      ],
+      [
+       104.88449,
+       21.70323
+      ],
+      [
+       104.87959,
+       21.69713
+      ],
+      [
+       104.87839,
+       21.69346
+      ],
+      [
+       104.87956,
+       21.68771
+      ],
+      [
+       104.88414,
+       21.68322
+      ],
+      [
+       104.88877,
+       21.68047
+      ],
+      [
+       104.8936,
+       21.68262
+      ],
+      [
+       104.8974,
+       21.68622
+      ],
+      [
+       104.89916,
+       21.69157
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-06",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Âu Lâu, thành phố Yên Bái, tỉnh Yên Bái",
+    "new_unit": "phường Âu Lâu, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.84976,
+       21.70066
+      ],
+      [
+       104.84949,
+       21.70666
+      ],
+      [
+       104.84444,
+       21.71108
+      ],
+      [
+       104.84007,
+       21.71253
+      ],
+      [
+       104.83354,
+       21.70922
+      ],
+      [
+       104.83067,
+       21.70481
+      ],
+      [
+       104.82572,
+       21.7024
+      ],
+      [
+       104.82991,
+       21.69732
+      ],
+      [
+       104.83261,
+       21.69155
+      ],
+      [
+       104.83779,
+       21.69182
+      ],
+      [
+       104.84333,
+       21.69012
+      ],
+      [
+       104.84723,
+       21.69481
+      ],
+      [
+       104.84976,
+       21.70066
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-07",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "thị trấn Cổ Phúc, huyện Trấn Yên, tỉnh Yên Bái",
+    "new_unit": "xã Trấn Yên, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.82996,
+       21.76169
+      ],
+      [
+       104.82952,
+       21.76947
+      ],
+      [
+       104.82398,
+       21.77297
+      ],
+      [
+       104.81789,
+       21.772
+      ],
+      [
+       104.81304,
+       21.77089
+      ],
+      [
+       104.80947,
+       21.76863
+      ],
+      [
+       104.80659,
+       21.76374
+      ],
+      [
+       104.8115,
+       21.75886
+      ],
+      [
+       104.81242,
+       21.75383
+      ],
+      [
+       104.81807,
+       21.75384
+      ],
+      [
+       104.82529,
+       21.75181
+      ],
+      [
+       104.83,
+       21.75564
+      ],
+      [
+       104.82996,
+       21.76169
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-08",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Báo Đáp, huyện Trấn Yên, tỉnh Yên Bái",
+    "new_unit": "xã Trấn Yên, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.78428,
+       21.82275
+      ],
+      [
+       104.78169,
+       21.83087
+      ],
+      [
+       104.77436,
+       21.83167
+      ],
+      [
+       104.76838,
+       21.83629
+      ],
+      [
+       104.7623,
+       21.83603
+      ],
+      [
+       104.75745,
+       21.83029
+      ],
+      [
+       104.75629,
+       21.82118
+      ],
+      [
+       104.75775,
+       21.81784
+      ],
+      [
+       104.76212,
+       21.81072
+      ],
+      [
+       104.76884,
+       21.81215
+      ],
+      [
+       104.77742,
+       21.81238
+      ],
+      [
+       104.78063,
+       21.81417
+      ],
+      [
+       104.78428,
+       21.82275
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-09",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "thị trấn Mậu A, huyện Văn Yên, tỉnh Yên Bái",
+    "new_unit": "xã Mậu A, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.70675,
+       21.87912
+      ],
+      [
+       104.70583,
+       21.88286
+      ],
+      [
+       104.70325,
+       21.88899
+      ],
+      [
+       104.69851,
+       21.8907
+      ],
+      [
+       104.69158,
+       21.88844
+      ],
+      [
+       104.68702,
+       21.88485
+      ],
+      [
+       104.68443,
+       21.87696
+      ],
+      [
+       104.69008,
+       21.87358
+      ],
+      [
+       104.69036,
+       21.87049
+      ],
+      [
+       104.69712,
+       21.86826
+      ],
+      [
+       104.70019,
+       21.87122
+      ],
+      [
+       104.70557,
+       21.87184
+      ],
+      [
+       104.70675,
+       21.87912
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-10",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Yên Hợp, huyện Văn Yên, tỉnh Yên Bái",
+    "new_unit": "xã Xuân Ái, tỉnh Lào Cai",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       104.71079,
+       21.85116
+      ],
+      [
+       104.71065,
+       21.85683
+      ],
+      [
+       104.70712,
+       21.86153
+      ],
+      [
+       104.69986,
+       21.86775
+      ],
+      [
+       104.69167,
+       21.86306
+      ],
+      [
+       104.6847,
+       21.85941
+      ],
+      [
+       104.68206,
+       21.84957
+      ],
+      [
+       104.68661,
+       21.84454
+      ],
+      [
+       104.69299,
+       21.83657
+      ],
+      [
+       104.69787,
+       21.84085
+      ],
+      [
+       104.70804,
+       21.8397
+      ],
+      [
+       104.71141,
+       21.84603
+      ],
+      [
+       104.71079,
+       21.85116
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-11",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Phúc Tân, quận Hoàn Kiếm, thành phố Hà Nội",
+    "new_unit": "phường Hồng Hà, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.86229,
+       21.0371
+      ],
+      [
+       105.86057,
+       21.03869
+      ],
+      [
+       105.8592,
+       21.04042
+      ],
+      [
+       105.85639,
+       21.04144
+      ],
+      [
+       105.85416,
+       21.041
+      ],
+      [
+       105.85371,
+       21.0386
+      ],
+      [
+       105.85281,
+       21.03698
+      ],
+      [
+       105.85328,
+       21.0352
+      ],
+      [
+       105.85528,
+       21.03359
+      ],
+      [
+       105.85631,
+       21.03286
+      ],
+      [
+       105.85918,
+       21.03459
+      ],
+      [
+       105.86013,
+       21.03562
+      ],
+      [
+       105.86229,
+       21.0371
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-12",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Chương Dương, quận Hoàn Kiếm, thành phố Hà Nội",
+    "new_unit": "phường Hồng Hà, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.86571,
+       21.02645
+      ],
+      [
+       105.86551,
+       21.02897
+      ],
+      [
+       105.86493,
+       21.03082
+      ],
+      [
+       105.86186,
+       21.03148
+      ],
+      [
+       105.85983,
+       21.0304
+      ],
+      [
+       105.85868,
+       21.02878
+      ],
+      [
+       105.85775,
+       21.02674
+      ],
+      [
+       105.85904,
+       21.02459
+      ],
+      [
+       105.86026,
+       21.02307
+      ],
+      [
+       105.86183,
+       21.02136
+      ],
+      [
+       105.86462,
+       21.02318
+      ],
+      [
+       105.86538,
+       21.02467
+      ],
+      [
+       105.86571,
+       21.02645
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-13",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Trung Giã, huyện Sóc Sơn, thành phố Hà Nội",
+    "new_unit": "xã Trung Giã, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.88799,
+       21.31619
+      ],
+      [
+       105.885,
+       21.32271
+      ],
+      [
+       105.87853,
+       21.3281
+      ],
+      [
+       105.87404,
+       21.32609
+      ],
+      [
+       105.86518,
+       21.32647
+      ],
+      [
+       105.86212,
+       21.3195
+      ],
+      [
+       105.85929,
+       21.31507
+      ],
+      [
+       105.86087,
+       21.30961
+      ],
+      [
+       105.86459,
+       21.30498
+      ],
+      [
+       105.87246,
+       21.30381
+      ],
+      [
+       105.87973,
+       21.30645
+      ],
+      [
+       105.88223,
+       21.30897
+      ],
+      [
+       105.88799,
+       21.31619
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-14",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Tân Hưng, huyện Sóc Sơn, thành phố Hà Nội",
+    "new_unit": "xã Đa Phúc, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.91771,
+       21.29327
+      ],
+      [
+       105.91511,
+       21.30272
+      ],
+      [
+       105.90958,
+       21.3038
+      ],
+      [
+       105.90406,
+       21.30705
+      ],
+      [
+       105.89575,
+       21.30425
+      ],
+      [
+       105.89321,
+       21.29936
+      ],
+      [
+       105.88991,
+       21.29428
+      ],
+      [
+       105.8912,
+       21.28993
+      ],
+      [
+       105.8939,
+       21.28447
+      ],
+      [
+       105.90145,
+       21.28427
+      ],
+      [
+       105.90955,
+       21.28408
+      ],
+      [
+       105.91308,
+       21.28794
+      ],
+      [
+       105.91771,
+       21.29327
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-15",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Việt Long, huyện Sóc Sơn, thành phố Hà Nội",
+    "new_unit": "xã Đa Phúc, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.93275,
+       21.2475
+      ],
+      [
+       105.93309,
+       21.25205
+      ],
+      [
+       105.92805,
+       21.25753
+      ],
+      [
+       105.91917,
+       21.25792
+      ],
+      [
+       105.91461,
+       21.25919
+      ],
+      [
+       105.90593,
+       21.25236
+      ],
+      [
+       105.90585,
+       21.24708
+      ],
+      [
+       105.91189,
+       21.24186
+      ],
+      [
+       105.91324,
+       21.23647
+      ],
+      [
+       105.92163,
+       21.23622
+      ],
+      [
+       105.9251,
+       21.23861
+      ],
+      [
+       105.93009,
+       21.24007
+      ],
+      [
+       105.93275,
+       21.2475
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S2-FZ-16",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Xuân Giang, huyện Sóc Sơn, thành phố Hà Nội",
+    "new_unit": "xã Đa Phúc, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.909,
+       21.24864
+      ],
+      [
+       105.90639,
+       21.2556
+      ],
+      [
+       105.90309,
+       21.25831
+      ],
+      [
+       105.89665,
+       21.25921
+      ],
+      [
+       105.88723,
+       21.26076
+      ],
+      [
+       105.88724,
+       21.25415
+      ],
+      [
+       105.88468,
+       21.2493
+      ],
+      [
+       105.88432,
+       21.2414
+      ],
+      [
+       105.89022,
+       21.24168
+      ],
+      [
+       105.89851,
+       21.23661
+      ],
+      [
+       105.90377,
+       21.23838
+      ],
+      [
+       105.9082,
+       21.2448
+      ],
+      [
+       105.909,
+       21.24864
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
