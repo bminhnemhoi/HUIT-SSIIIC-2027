@@ -62,6 +62,9 @@ CATALOGUE = frozenset(
         "DEMO_RESET:THAT_BAI",
         "LEDGER:CHUOI_MOI",
         "STORE:KHOI_PHUC",  # F03 T017: dựng lại phiên trước từ kho bền
+        "MODE:KHOI_DONG",  # F19: chế độ lúc khởi động, đổi chế độ và lần đổi bị lệch
+        "MODE:DOI",
+        "MODE:XUNG_DOT",
         # có ở mã, bổ sung vào mục 3 cùng T051
         "AUTH:TU_CHOI",  # F26: sai vai
         "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ

@@ -123,6 +123,7 @@ from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundarie
 from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
+from cuunan.modes import ModeService, ModeState
 from cuunan.nlp.normalize import (
     NORMALISER_VERSION,
     looks_like_phone,
@@ -390,9 +391,7 @@ class CommandCenter:
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
-            from cuunan.graph import disable_remote_tracing
-
-            disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
+            self._disable_remote_tracing()
         ref = s.data_dir / "reference"
         self._base_clock = clock or (lambda: datetime.now(UTC))
         self._clock = self._base_clock
@@ -427,7 +426,12 @@ class CommandCenter:
         self.llm_provider = llm.provider if llm is not None else "none"
         # F07 T009: mô hình đang ghim của bộ khách (mô hình nhỏ chạy trước), hiện ở /health; None khi chỉ dùng quy tắc
         self.llm_model: str | None = llm.model_for(large=False) if llm is not None else None
-        self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
+        # Chế độ vận hành lúc chạy (F19): một nguồn duy nhất, mọi nơi đọc ``self.mode``. Không lưu bền: khởi động lại
+        # luôn về chế độ cấu hình (AC-F19-10).
+        self.mode_state = ModeState(s.mode, self._base_clock())
+        self.extraction = ExtractionService(
+            s, self.resolver, llm, self.cache, self.policy, mode=lambda: self.mode
+        )
         # F21: mô tả ảnh chỉ bằng mô hình cục bộ; bộ đệm mô tả dùng chung các phiên như bộ đệm LLM
         self.vision_client = (
             vision_client
@@ -442,6 +446,15 @@ class CommandCenter:
         self.checkpointer = open_checkpointer(
             s.checkpoint_backend, s.state_dir / CHECKPOINT_FILE, sync=s.ledger_sync
         )
+        self.modes = ModeService(
+            self.mode_state,
+            self.policy,
+            self.ledger,
+            self.store,
+            self.now,
+            note=self.mode_note,
+            on_offline=self._disable_remote_tracing,
+        )
         self.durable = SessionKeeper(self)
         self.durable.admit()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
@@ -452,6 +465,24 @@ class CommandCenter:
         with self.store.lock:  # kho bền: cả lần dựng lại là một giao dịch
             self._start_session()
             self.durable.recover()
+            self.modes.record_startup(self.mode_note())
+
+    @staticmethod
+    def _disable_remote_tracing() -> None:
+        from cuunan.graph import disable_remote_tracing
+
+        disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
+
+    @property
+    def mode(self) -> OperatingMode:
+        """Chế độ đang có hiệu lực. ``settings.mode`` chỉ là chế độ lúc khởi động."""
+        return self.mode_state.mode
+
+    def mode_note(self) -> str:
+        """Ghi chú khi chế độ yêu cầu mô hình đám mây mà không có (trường hợp biên của spec F19)."""
+        if self.mode != OperatingMode.OFFLINE and not self.extraction.has_cloud_client:
+            return "không có mô hình đám mây"
+        return ""
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -1030,6 +1061,7 @@ class CommandCenter:
                 "needs_review": outcome.needs_review,
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
+                "mode": outcome.mode,  # chế độ đã dùng cho tin này (F19 T016)
                 # F07 T044, T046: nguồn từng trường, giá trị chỉ do mô hình, và đoạn địa chỉ bị bỏ (chỉ mã, không văn bản)
                 "provenance": outcome.provenance,
                 "model_only": list(outcome.model_only),
@@ -2742,7 +2774,7 @@ class CommandCenter:
             "graph_version": last.router_source if last is not None else None,
             "closures_snapshot": closures_snapshot(layer),
             "closures_count": len(layer.polygons),
-            "mode": self.settings.mode.value,
+            "mode": self.mode.value,
             "source_label": "live",
         }
 
@@ -3118,7 +3150,7 @@ class CommandCenter:
                 numbers,
                 self.sitrep_template.render_body(numbers),
                 writer=self.text_writer,
-                mode=self.settings.mode,
+                mode=self.mode,
                 enabled=self.settings.sitrep_rewrite_enabled,
                 cloud_check=self._cloud_text_check,
             )
@@ -3126,7 +3158,7 @@ class CommandCenter:
                 numbers,
                 area=", ".join(self.settings.operating_provinces),
                 anchor=anchor,
-                mode=self.settings.mode.value,
+                mode=self.mode.value,
                 scenario=self.data_scenario,
                 template=self.sitrep_template,
                 body=rewrite.body,
@@ -3143,7 +3175,7 @@ class CommandCenter:
                 text_vi=text,
                 text_source="mo_hinh" if rewrite.body is not None else "mau",
                 template_id=self.sitrep_template.template_id,
-                mode=self.settings.mode.value,
+                mode=self.mode.value,
                 scenario_source=self.data_scenario,
                 ledger_anchor=anchor,
                 anchor_taken_at=now if anchor is not None else None,

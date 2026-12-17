@@ -115,7 +115,9 @@ def test_start_refused_on_used_store_or_backward_clock(settings, data_dir):
     # giờ gốc 19/11/2025 của kịch bản. Phát lại sẽ làm thời điểm trong nhật ký lùi: từ chối, không đổi gì.
     restarted = CommandCenter(persisted, use_configured_client=False, clock=Clock(live_at()))
     assert not restarted.store.messages
-    assert len(restarted.ledger) == before[0]
+    # Khởi động lại chỉ thêm đúng một dòng MODE:KHOI_DONG (F19), không có gì khác.
+    assert len(restarted.ledger) == before[0] + 1
+    assert list(restarted.ledger)[-1].action == "MODE:KHOI_DONG"
     before = _snapshot(restarted)
     runner = ReplayRunner(restarted)
     for attempt in (lambda: runner.start(sc, speed=1, requested_by=CHI_HUY), lambda: runner.run_sync(sc)):

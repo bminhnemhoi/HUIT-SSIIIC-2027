@@ -165,6 +165,23 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
         ("dữ liệu thật", _a("LAM_MOI_DU_LIEU_DEMO", CHI_HUY, None, data_status="Actual"), BLOCK),
         ("trực xã xin làm mới", _a("LAM_MOI_DU_LIEU_DEMO", TRUC, None, data_status="Exercise"), ASK),
     ],
+    "POL-013": [
+        (
+            "trực xã hạ chế độ",
+            _a("DOI_CHE_DO", TRUC, None, direction="ha", reason="mất mạng"),
+            ALLOW,
+        ),
+        (
+            "trực xã nâng chế độ",
+            _a("DOI_CHE_DO", TRUC, None, direction="nang", reason="có mạng lại"),
+            BLOCK,
+        ),
+        (
+            "mô hình đổi chế độ",
+            _a("DOI_CHE_DO", MODEL, None, direction="ha", reason="mất mạng"),
+            BLOCK,
+        ),
+    ],
     "POL-024": [
         ("chỉ huy bật lại có lý do", _a("BAT_LAI_TU_DONG_HOA", CHI_HUY, None, reason="đã rà soát"), ALLOW),
         ("trực xã bật lại", _a("BAT_LAI_TU_DONG_HOA", TRUC, None, reason="đã rà soát"), BLOCK),
