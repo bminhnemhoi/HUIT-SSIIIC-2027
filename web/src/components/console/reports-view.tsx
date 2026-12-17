@@ -1,7 +1,16 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CheckIcon, ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, RefreshCwIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ClipboardCopyIcon,
+  FileDownIcon,
+  Loader2Icon,
+  LockIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  ShieldXIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,35 +27,34 @@ import { Chip, SourceLabel } from "./marks";
 export function ReportsView() {
   const [tab, setTab] = useState<"ledger" | "outbox">("ledger");
   return (
-    <div className="lg:h-[calc(100dvh-88px)] lg:overflow-hidden">
-      <div className="grid gap-4 px-3 pb-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:pr-4 lg:pl-0">
-        <SitrepSection />
-        <section className="glass flex min-h-[30rem] flex-col overflow-hidden rounded-3xl lg:min-h-0">
-          <div role="tablist" aria-label="Nhật ký hoặc tin tự động" className="flex gap-1 px-5 pt-4">
-            {(
-              [
-                ["ledger", "Nhật ký quyết định"],
-                ["outbox", "Tin tự động"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={cn(
-                  "h-9 rounded-full px-4 text-ui-sm font-semibold transition-colors duration-150",
-                  tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === "ledger" ? <LedgerSection /> : <OutboxSection />}
-        </section>
-      </div>
+    // H-06: trang phẳng hai cột, ngăn bằng một đường kẻ, cao theo nội dung (không thẻ, không khung cao hết màn).
+    <div className="grid items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:divide-x lg:divide-rule">
+      <SitrepSection />
+      <section className="flex min-w-0 flex-col border-t border-rule lg:border-t-0">
+        <div role="tablist" aria-label="Nhật ký hoặc tin tự động" className="flex border-b border-rule px-3">
+          {(
+            [
+              ["ledger", "Nhật ký quyết định"],
+              ["outbox", "Tin tự động"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={cn(
+                "-mb-px h-11 border-b-2 px-4 text-ui-sm font-semibold transition-colors duration-150",
+                tab === k ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "ledger" ? <LedgerSection /> : <OutboxSection />}
+      </section>
     </div>
   );
 }
@@ -129,25 +137,23 @@ function SitrepSection() {
       ]
     : [];
   return (
-    <section aria-labelledby="sitrep" className="paper flex min-w-0 flex-col overflow-hidden rounded-3xl lg:min-h-0">
-      <div className="space-y-5 overflow-y-auto px-6 pt-6 pb-4 lg:px-8">
+    <section aria-labelledby="sitrep" className="flex min-w-0 flex-col">
+      <div className="space-y-5 px-6 pt-6 pb-4 lg:px-8">
         <div className="flex items-center justify-between gap-2">
           <Chip tone="warn">Bản nháp, chưa gửi</Chip>
           <span className="flex items-center gap-2 text-xs text-ink-soft">
             Số liệu đếm từ kho <SourceLabel source="rules" />
           </span>
         </div>
-        <h1 id="sitrep" className="font-display text-[2.25rem] leading-[1.05]">
-          Báo cáo nhanh
-          <br />
-          <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
+        <h1 id="sitrep" className="font-display text-ui-2xl leading-tight">
+          Báo cáo nhanh <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
         </h1>
-        {q.isPending && <div className="h-40 animate-pulse rounded-2xl bg-secondary" />}
+        {q.isPending && <div className="h-40 animate-pulse rounded-control bg-secondary" />}
         {n && (
           <dl className="flex justify-between gap-4 border-y border-rule py-4">
             {big.map(([v, l, hot]) => (
               <div key={l}>
-                <dd className={cn("num text-[2.5rem]", hot && "text-p1-ink")}>{v}</dd>
+                <dd className={cn("num text-ui-2xl", hot && "text-p1-ink")}>{v}</dd>
                 <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
               </div>
             ))}
@@ -161,21 +167,35 @@ function SitrepSection() {
         )}
         <ErrorNotice error={q.error} />
       </div>
-      <div className="mt-auto space-y-2 border-t border-rule px-6 py-4 lg:px-8">
+      <div className="space-y-2 border-t border-rule px-6 py-4 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <Button className="h-11 rounded-full px-5" onClick={cap} disabled={busy || !canCap} aria-describedby={canCap ? undefined : "cap-role"}>
+          <Button
+            className="h-10 px-5"
+            onClick={cap}
+            disabled={busy || !canCap}
+            aria-describedby={canCap ? undefined : "cap-role"}
+          >
             {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
             Tải CAP 1.2
           </Button>
           <Button
             variant="outline"
-            className="h-11 rounded-full"
+            className="h-10"
             disabled={!q.data}
-            onClick={() => q.data && navigator.clipboard.writeText(q.data.text_vi).then(() => toast.success("Đã sao chép báo cáo"))}
+            onClick={() =>
+              q.data && navigator.clipboard.writeText(q.data.text_vi).then(() => toast.success("Đã sao chép báo cáo"))
+            }
           >
             <ClipboardCopyIcon aria-hidden /> Sao chép
           </Button>
-          <Button variant="ghost" size="icon" className="size-11 rounded-full" onClick={() => q.refetch()} disabled={q.isFetching} aria-label="Làm mới số liệu">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            onClick={() => q.refetch()}
+            disabled={q.isFetching}
+            aria-label="Làm mới số liệu"
+          >
             <RefreshCwIcon className={cn(q.isFetching && "animate-spin")} aria-hidden />
           </Button>
         </div>
@@ -183,7 +203,12 @@ function SitrepSection() {
           <p id="cap-role" className="text-xs text-ink-soft">
             <LockIcon className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
             Chỉ chỉ huy tải được CAP; bạn đang là {roleLabel(identity.role)}.{" "}
-            <button type="button" className="font-medium text-primary underline underline-offset-2 disabled:opacity-50" disabled={busy} onClick={cap}>
+            <button
+              type="button"
+              className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
+              disabled={busy}
+              onClick={cap}
+            >
               Gửi thử để xem lá chắn chính sách
             </button>
           </p>
@@ -201,23 +226,27 @@ function OutboxSection() {
   const rows = [...(q.data ?? [])].reverse();
   const known = new Set((incidents.data ?? []).map((i) => i.ticket_code));
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-5">
+    <div className="px-5 pt-3 pb-5">
       <p className="px-1 text-xs text-ink-soft">
         {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
       </p>
       <ErrorNotice error={q.error} />
       {q.data && rows.length === 0 && <p className="mt-3 px-1 text-ui-sm text-ink-soft">Chưa có tin nào được gửi.</p>}
-      <ol className="mt-3 space-y-2">
+      <ol className="mt-3 divide-y divide-rule border-y border-rule">
         {rows.map((m, i) => (
-          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="paper rounded-2xl px-4 py-3 text-ui-sm shadow-none">
+          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="px-1 py-3 text-ui-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono font-semibold tracking-wide">{m.ticket_code}</span>
               <span className="text-ink-soft">{TEMPLATE_VI[m.template_id] ?? m.template_id}</span>
               <span className="ml-auto text-xs text-ink-soft">{CHANNEL_VI[m.channel] ?? m.channel}</span>
             </div>
             <p className="mt-1.5 whitespace-pre-line text-ink">{m.body_vi}</p>
-            {!m.contact_ref && <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>}
-            {!known.has(m.ticket_code) && <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>}
+            {!m.contact_ref && (
+              <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>
+            )}
+            {!known.has(m.ticket_code) && (
+              <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>
+            )}
           </li>
         ))}
       </ol>
@@ -232,7 +261,7 @@ function LedgerSection() {
   const rows = [...(q.data ?? [])].reverse();
   const v = verify.data;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-3">
         <p className="text-xs text-ink-soft">
           {v ? (
@@ -250,13 +279,13 @@ function LedgerSection() {
             "Chỉ ghi thêm. Mỗi dòng chứa băm của dòng trước; sửa một dòng là đứt chuỗi."
           )}
         </p>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => verify.mutate()} disabled={verify.isPending}>
+        <Button variant="outline" className="h-9" onClick={() => verify.mutate()} disabled={verify.isPending}>
           {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
           Kiểm tra chuỗi
         </Button>
       </div>
       <ErrorNotice error={verify.error ?? q.error} />
-      <ol className="min-h-0 flex-1 overflow-y-auto border-t border-rule">
+      <ol className="border-t border-rule">
         {rows.map((e, i) => {
           const d = describeLedger(e);
           const policy = e.action.startsWith("POLICY:");
@@ -269,7 +298,9 @@ function LedgerSection() {
                 e.actor_kind === "human" && "bg-select/30",
               )}
             >
-              <span className="border-r border-p1/40 pr-2 text-right font-mono text-[0.6875rem] text-ink-faint tabular">{e.seq}</span>
+              <span className="border-r border-p1/40 pr-2 text-right font-mono text-[0.6875rem] text-ink-faint tabular">
+                {e.seq}
+              </span>
               <time className="font-mono text-xs text-ink-soft tabular">{fmtTime(e.at)}</time>
               <span className="min-w-0">
                 <span className="font-medium">{d.title}</span>
@@ -294,7 +325,10 @@ function LedgerSection() {
           );
         })}
       </ol>
-      <p className="border-t border-rule px-6 py-2 text-xs text-ink-faint">200 dòng gần nhất · {fmtFull(rows[0]?.at)}</p>
+      {rows.length === 0 && !q.isPending && (
+        <p className="px-6 py-4 text-ui-sm text-ink-soft">Chưa có dòng nhật ký nào.</p>
+      )}
+      <p className="px-6 py-2 text-xs text-ink-faint">200 dòng gần nhất · {fmtFull(rows[0]?.at)}</p>
     </div>
   );
 }
