@@ -136,6 +136,7 @@ def _screen(
     max_km: float,
     skills: SkillTable | None = None,
     blocked: frozenset[tuple[str, str]] = frozenset(),
+    failed: frozenset[tuple[str, str]] = frozenset(),
 ) -> _Screened:
     """Tách sự vụ vào bộ giải (kèm tập đội được phép nhận) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
 
@@ -144,7 +145,8 @@ def _screen(
     nào). Có bảng kỹ năng đã duyệt (GĐ1): có đội rảnh trong tầm với nhưng không đội nào đủ kỹ năng thì
     ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới.
     ``blocked``: cặp (đội, sự vụ) không tới được vì vùng ngập (F23); có đội rảnh trong tầm với mà mọi cặp đều bị chặn
-    thì ``KHONG_TOI_DUOC``."""
+    thì ``KHONG_TOI_DUOC``. ``failed``: cặp (đội, sự vụ) mà đội đã đi và báo không tiếp cận được; đội đó nhường đội khác
+    đủ điều kiện, và chỉ được xét lại khi nới ưu tiên."""
     out = _Screened([], {}, {}, {})
     for inc in queued:
         iid = inc.incident_id
@@ -164,19 +166,17 @@ def _screen(
             out.reasons[iid] = UnassignedReason.KHONG_TOI_DUOC
             continue
         near = open_road
-        allowed = {t.team_id for t in near}
+        able = near if skills is None else [t for t in near if skills.qualified(t, inc)]
+        if not able:
+            out.reasons[iid] = UnassignedReason.THIEU_KY_NANG
+            continue
+        first = [t for t in able if (t.team_id, iid) not in failed] or able
         if skills is not None:
-            able = [t for t in near if skills.qualified(t, inc)]
-            if not able:
-                out.reasons[iid] = UnassignedReason.THIEU_KY_NANG
-                continue
-            allowed = {t.team_id for t in able}
-            favoured = {t.team_id for t in able if skills.favoured(t, inc)}
-            if favoured and favoured != allowed:
-                out.qualified[iid] = allowed
-                allowed = favoured
+            first = [t for t in first if skills.favoured(t, inc)] or first
+        if len(first) < len(able):
+            out.qualified[iid] = {t.team_id for t in able}
         out.jobs.append(inc)
-        out.reach[iid] = allowed
+        out.reach[iid] = {t.team_id for t in first}
     return out
 
 
@@ -314,17 +314,19 @@ def plan_dispatch(
     skills: SkillTable | None = None,
     road: RoadTable | None = None,
     flood: FloodRouting | None = None,
+    failed: frozenset[tuple[str, str]] = frozenset(),
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
     nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình).
     ``skills``: bảng kỹ năng đã duyệt (GĐ1, AC-F14-14); ``None`` thì không xét kỹ năng, như GĐ0. ``road``: bảng thời
     gian theo đường (GĐ1, AC-F14-16); ``None`` hay điểm bảng không phủ thì ước lượng, và nhãn nguồn nói rõ.
     ``flood``: tuyến tránh ngập đã hỏi trước, ngoài khóa kho (F23, ``dispatch.flood.prefetch_routes``); ``None`` thì
-    như GĐ0. Có tuyến thì bảng theo đường bị bỏ qua (bảng chưa tránh vùng ngập) và mỗi đội đường bộ nhận một điểm."""
+    như GĐ0. Có tuyến thì bảng theo đường bị bỏ qua (bảng chưa tránh vùng ngập) và mỗi đội đường bộ nhận một điểm.
+    ``failed``: cặp (đội, sự vụ) đội đã báo không tiếp cận được: ưu tiên đội khác, không có thì vẫn đề xuất đội cũ."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
     blocked = flood.unreachable if flood is not None else frozenset()
-    s = _screen(queued, free, teams, max_km, skills, blocked)
+    s = _screen(queued, free, teams, max_km, skills, blocked, failed)
     if not s.jobs:
         return _plan("greedy", "none", queued, [], s.reasons, now, flood=flood)
     travel = _travel(road) if flood is None else _routed_times(flood, free, s.jobs)
@@ -356,7 +358,7 @@ def _routed_times(flood: FloodRouting, teams: list[Team], jobs: list[Incident]) 
 def _with_relaxed_preferences(
     solve: Callable[[dict[str, set[str]]], list[Assignment]], s: _Screened
 ) -> list[Assignment]:
-    """Giải với ưu tiên kỹ năng; ưu tiên không bao giờ được làm sự vụ nào mất đội (AC-F14-14: "được ưu tiên ... khi có
+    """Giải với ưu tiên (kỹ năng, đội chưa từng báo không tới được); ưu tiên không bao giờ được làm sự vụ nào mất đội (AC-F14-14: "được ưu tiên ... khi có
     đội như vậy", không phải chờ đội đó).
 
     Có sự vụ không được phục vụ thì giải thêm hai lần: nới ưu tiên cho riêng các sự vụ đó, và bỏ hẳn ưu tiên cho mọi

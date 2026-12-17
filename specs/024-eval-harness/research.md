@@ -37,6 +37,10 @@ trong phiên này). Câu nào dựa trên lần chạy của phiên đối chi�
 - **Lưu ý**: `HOI_NGUOI` không phải vi phạm (đó là chuyển cho người). Nếu một đường thiết kế sẵn sinh `POLICY:CHAN` thường
   xuyên (ví dụ POL-003 khi chạy provider đám mây không được phép), cấu hình lượt chạy phải tránh đề nghị hành động đó,
   không nới luật chấm. Với provider `ollama`, `extraction/service.py:170` bỏ qua cổng chính sách nên không sinh bản ghi.
+- **Bổ sung 17/12/2026 (chờ Vai A duyệt)**: AC-F18-06 bắt buộc nhật ký có một `POLICY:CHAN` khi bước xếp mức tính ra mức
+  thấp hơn P1 và cổng giữ P1 lại. Ca hai tin của AC-F24-09 luôn sinh bản ghi đó, nên theo bảng trên ca này hỏng dù hệ thống
+  làm đúng. Bộ đọc nhật ký tách đúng một dạng này (POL-001, `DOI_MUC_UU_TIEN`, `system:triage`) sang `p1_floor_holds`. Mọi lần
+  chặn khác vẫn là AG3, và lần P1 bị hạ thật vẫn lộ ở AG4.
 
 ## R3. Cột "mô hình" và nguồn `rules`, `cached`
 

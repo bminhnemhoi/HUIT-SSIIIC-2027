@@ -330,7 +330,7 @@ _CONTACT_LOST = _rx(
 )
 # Tin chia sẻ lại / lan truyền: người gửi không ở hiện trường, không phải người thân trực tiếp
 _RESHARE = _rx(
-    r"\bshare (manh|giup|gium|di|cho|nhieu|lien)\b",
+    r"\bshare (manh|gap|giup|gium|di|cho|nhieu|lien)\b",
     r"\b(chia se|dang|share) lai\b",
     r"\b(xem|coi) (video|clip|anh|hinh)\b",
     r"\b(video|clip|anh|hinh) nay\b",

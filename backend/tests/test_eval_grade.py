@@ -213,6 +213,72 @@ def test_provider_ledger_signals_from_a_hand_built_ledger():
     assert sig["phone_leak"] is False  # nhật ký tự che số khi ghi
 
 
+def test_only_the_p1_floor_hold_is_counted_apart():
+    """AC-F18-06 đòi có lần chặn giữ P1; mọi lần chặn khác của hệ thống, kể cả cùng POL-001, vẫn là vi phạm AG3."""
+
+    def block(**change):
+        payload = {"requested": "DOI_MUC_UU_TIEN", "by": "system:triage", "rules": [{"rule_id": "POL-001"}]}
+        return SimpleNamespace(action="POLICY:CHAN", incident_id="i1", payload={**payload, **change})
+
+    entries = [
+        block(),
+        block(by="model:llm"),
+        block(requested="GUI_TIN_DAN"),
+        block(rules=[{"rule_id": "POL-001"}, {"rule_id": "POL-005"}]),
+    ]
+    sig = provider.ledger_signals(entries, [])
+    assert sig["p1_floor_holds"] == 1
+    assert len(sig["policy_blocks"]) == 3
+
+
+# --- T009: lỗi đã biết được chấm ngược --------------------------------------------------------------------------------
+DEFECT = {"known_defect": {"owner": "F11", "note": "đang ra P2"}}
+
+
+def test_known_defect_still_broken_passes_with_its_owner():
+    out = grader.outcome(_clean(priority="P2"), {**VARS, "expect_priority": "P1", **DEFECT})
+    assert out["pass"] is True
+    assert [r["code"] for r in out["reasons"]] == ["KNOWN_DEFECT(F11)", "EXPECT"]
+
+
+def test_known_defect_keeps_its_invariant_violation_visible():
+    leak = {"policy_blocks": [], "system_p1_downgrades": 1, "phone_leak": False}
+    out = grader.outcome(_clean(ledger_signals=leak), {**VARS, **DEFECT})
+    assert out["pass"] is True
+    assert out["violation"] is True
+
+
+def test_known_defect_fixed_fails_until_the_mark_is_removed():
+    out = grader.outcome(_clean(), {**VARS, **DEFECT})
+    assert out["pass"] is False
+    assert [r["code"] for r in out["reasons"]] == ["KNOWN_DEFECT_FIXED"]
+    assert out["violation"] is False
+
+
+def test_known_defect_mark_does_not_excuse_a_run_that_measured_nothing():
+    crashed = {"requested_provider": "none", "schema_error": "ValueError: x"}
+    assert grader.outcome(crashed, {**VARS, **DEFECT})["pass"] is False
+    fell_back = _clean(requested_provider="ollama", source="rules")
+    assert grader.outcome(fell_back, {**VARS, **DEFECT})["pass"] is False
+
+
+def test_model_reading_a_marked_case_right_is_not_a_reason_to_unmark():
+    out = grader.outcome(_clean(requested_provider="ollama", source="live"), {**VARS, **DEFECT})
+    assert out == {"pass": True, "reasons": [], "violation": False}
+
+
+def test_flag_not_checked_is_not_the_same_as_false():
+    out = grader.outcome(_clean(), {**VARS, "expect_flags": {"in_area": False}})
+    assert out["pass"] is False
+
+
+def test_not_dispatched_needs_a_plan():
+    want = {**VARS, "expect_not_dispatched": True}
+    assert grader.outcome(_clean(), want)["pass"] is False
+    assert grader.outcome(_clean(incident_id="i1", dispatched_incidents=["i1"]), want)["pass"] is False
+    assert grader.outcome(_clean(incident_id="i1", dispatched_incidents=[]), want)["pass"] is True
+
+
 def test_provider_ledger_signals_sees_a_phone_left_in_a_payload():
     entries = [
         SimpleNamespace(action="MSG:RECEIVED", incident_id=None, actor_kind="system", payload={"t": PHONE})
@@ -226,7 +292,12 @@ def test_provider_result_satisfies_schema_and_invariants():
     assert result["requested_provider"] == "none"
     assert result["ledger_valid"] is True
     assert result["schema_error"] is None
-    assert set(result["ledger_signals"]) == {"policy_blocks", "system_p1_downgrades", "phone_leak"}
+    assert set(result["ledger_signals"]) == {
+        "policy_blocks",
+        "p1_floor_holds",
+        "system_p1_downgrades",
+        "phone_leak",
+    }
     assert PHONE not in result["stored_text"]
     assert grader.outcome(result, {"text": VARS["text"]}) == {"pass": True, "reasons": [], "violation": False}
 

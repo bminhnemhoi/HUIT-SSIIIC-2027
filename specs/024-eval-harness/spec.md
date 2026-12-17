@@ -624,6 +624,12 @@ Ghi chú đối chiếu:
   P3 (luật "đã an toàn"); "nước tới cổ, 2 ông bà già không leo lên được" ra P2 không luật nào, cả bản có dấu và không dấu;
   "share gap: 3 nguoi tren mai nha…" không bị nhận là chia sẻ lại. Câu trong AC-F24-08 dựa trên lần chạy này; T006 chạy lại
   từng ca trước khi gắn dấu "lỗi đã biết".
+- 17/12/2026, chạy lại năm ca trên `feat/khung-du-an` (6047edb) bằng bộ quy tắc: bốn ca đã đúng sẵn, ca "share gap" được sửa
+  cùng lúc thêm tệp ca, nên năm ca chạy không dấu. Ba lỗi phân loại thừa mới thấy (phủ định, giả định, chuyện năm ngoái) mang
+  dấu "lỗi đã biết" của F06.
+- AC-F24-10 đòi "độ phân giải vị trí không phải tọa độ", nhưng quyết định D7 của F01 giữ độ phân giải là `toa_do` và đánh dấu
+  ngoài địa bàn bằng `in_area = false`. Ca chạy kiểm `NEED_INFO`, `in_area` và không có trong đề xuất. Đề nghị Vai A sửa câu
+  chữ của kịch bản.
 - Không có mã nào ghi số token của lời gọi mô hình (`backend/src/cuunan/extraction/llm.py` không đọc phần dùng token), nên
   chi phí hiện là "chưa đo".
 - Nhãn S1 chưa có người rà và chưa có kappa (`data/scenarios/S1-dong-dak-lak-2025-11/datasheet.md:200`).

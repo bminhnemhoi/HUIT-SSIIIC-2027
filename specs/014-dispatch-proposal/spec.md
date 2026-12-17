@@ -262,7 +262,8 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   giữa hai phương án, nên quy trình demo chỉ để một phương án chờ duyệt mỗi lúc. GĐ1 thêm việc giữ chỗ đội
   (AC-F14-13).
 - **Đội báo "Không tiếp cận được"**: sự vụ qua `BLOCKED` về `TRIAGED` (F15) và được xét lại ở lần đề xuất sau.
-  Đội chỉ rảnh lại khi không còn nhiệm vụ mở (AC-F14-09).
+  Đội chỉ rảnh lại khi không còn nhiệm vụ mở (AC-F14-09). Lần đề xuất sau ưu tiên đội khác cho sự vụ đó; không còn đội
+  nào khác đủ điều kiện thì vẫn đề xuất đội cũ, vì một xã có thể chỉ có một đội (bổ sung 17/12/2026, chờ Vai A duyệt).
 - **Người chỉ huy không duyệt lệnh nào**: phương án thành `TU_CHOI`, mọi sự vụ của phương án về hàng chờ, có
   ghi chú của người chỉ huy trong nhật ký.
 - **Sự vụ đổi mức hoặc gộp thêm tin trong lúc phương án chờ duyệt**: lệnh vẫn dựa trên bản đề xuất. Người chỉ

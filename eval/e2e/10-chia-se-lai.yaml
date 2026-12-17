@@ -1,0 +1,15 @@
+# Bài chia sẻ lại chưa xác minh: người trực xem, xếp P1, rồi mới điều động.
+id: chia-se-lai
+title: Tin chia sẻ lại qua tay người trực
+steps:
+  - ingest:
+      as: A
+      text: "share gap giup: nha 4 nguoi ket tren mai o thon My Xuan xa Hoa Thinh, nuoc dang len, ai co thuyen giup voi 0900000314"
+      expect: {is_reshare: true, hazards: [mac_ket], priority: [P1, CHO_NGUOI_DUYET]}
+  - callback: {incident: A, result: xac_nhan, reason: "đã gọi, đúng là còn 4 người trên mái"}
+  - review: {incident: A, action: doi_muc, priority: P1, reason: "gọi lại xác nhận còn kẹt"}
+    optional: true
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true}

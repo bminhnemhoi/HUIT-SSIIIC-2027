@@ -117,6 +117,35 @@ def test_resume_after_restart_side_effect_once(start, operator, commander):
     assert center.ledger.verify()
 
 
+def test_a_team_that_could_not_get_through_is_remembered_after_restart(start, operator, commander, team_lead):
+    """Đội báo không tiếp cận được, tắt máy, mở lại: lần đề xuất sau vẫn ưu tiên đội khác. Hết đội khác thì đề xuất lại
+    đúng đội đó và nhật ký ghi rõ."""
+    center = start()
+    incident_id = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    plan_id, approve = propose(center, operator)
+    center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    first = center.incident(incident_id).assigned_team_id
+    assert first is not None
+    center.team_update(first, incident_id, "nhan", team_lead)
+    center.team_update(first, incident_id, "khong_tiep_can", team_lead, note="cầu tràn bị cuốn")
+    assert center.store.teams[first].status == TeamStatus.SAN_SANG
+
+    center = start()
+    again = center.propose_dispatch(operator)
+    assert [a["incident_id"] for a in again["assignments"]] == [incident_id]
+    assert again["assignments"][0]["team_id"] != first
+    assert [e for e in center.ledger if e.action == "PLAN:DE_XUAT"][-1].payload["same_team_again"] == []
+
+    center.decide_plan(again["plan_id"], PlanDecision(approve=[]), commander)
+    for team_id, team in list(center.store.teams.items()):
+        if team_id != first:
+            center.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.DANG_LAM_NHIEM_VU})
+    last = center.propose_dispatch(operator)
+    assert [(a["incident_id"], a["team_id"]) for a in last["assignments"]] == [(incident_id, first)]
+    entry = [e for e in center.ledger if e.action == "PLAN:DE_XUAT"][-1]
+    assert entry.payload["same_team_again"] == [incident_id]
+
+
 def test_resumed_review_accepts_the_decision_once(start, operator):
     """Sự vụ đang hỏi người ở REVIEW: mở lại vẫn hỏi đúng câu đó, và quyết định của người còn sau lần tắt kế tiếp."""
     incident_id = start().ingest(RESHARE, Channel.ZALO).incident_id
