@@ -14,7 +14,7 @@ Trả từ vựng cho giao diện. Phần của F11:
 
 | Khóa | Kiểu | Ví dụ |
 |---|---|---|
-| `ruleset_version` | chuỗi | `rules-2026.12.17` |
+| `ruleset_version` | chuỗi | `rules-2026.12.17.1` |
 | `priorities` | danh sách | `["P1", "P2", "P3", "CHO_NGUOI_DUYET"]` |
 | `urgency_weights` | đối tượng | `{"L": 0.3, "V": 0.2, "W": 0.15, "R": 0.15, "N": 0.1, "I": 0.1}` |
 | `criteria_vi` | đối tượng | tên tiếng Việt của sáu tiêu chí |

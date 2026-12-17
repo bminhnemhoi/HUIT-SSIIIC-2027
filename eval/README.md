@@ -5,6 +5,8 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | File | Vai trò |
 |---|---|
 | `cases/tiep-nhan.yaml` | 78 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3 |
+| `cases/loi-da-biet.yaml` | Các lỗi an toàn từng thấy trên tin thực địa (F24 US2). Ca có `known_defect` **phải đang hỏng**: hết hỏng thì pytest và lệnh đánh giá đỏ cho tới khi gỡ dấu. Ca không dấu là lỗi đã sửa, giữ để không tái phát. Ngày 17/12/2026: 8 ca, 3 ca còn dấu, cả ba là phân loại thừa (phủ định, giả định, chuyện năm ngoái) |
+| `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
@@ -22,10 +24,13 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 # CI và máy dev: chỉ quy tắc, không LLM (backend/tests/test_eval_cases.py)
 cd backend && uv run pytest -q tests/test_eval_cases.py
 
-# promptfoo, ở gốc repo (Ollama phải đang chạy nếu giữ provider ollama)
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml   # Windows
-PROMPTFOO_PYTHON=backend/.venv/bin/python npx promptfoo@latest eval -c eval/promptfooconfig.yaml           # Linux/macOS
-npx promptfoo@latest view
+# Mọi tệp ca bằng một lệnh, không cần mạng, có bản tóm tắt (ở gốc repo; Linux/macOS: backend/.venv/bin/python)
+backend/.venv/Scripts/python.exe eval/run_cases.py --out eval/results/bo-ca
+
+# promptfoo, ở gốc repo (Ollama phải đang chạy nếu giữ provider ollama); cùng phiên bản với CI
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # Windows
+PROMPTFOO_PYTHON=backend/.venv/bin/python npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml           # Linux/macOS
+npx promptfoo@0.127.0 view
 ```
 
 ## Bảng chỉ số, đường cơ sở và cắt bỏ (F24 US5, US8)
@@ -100,6 +105,7 @@ cd backend && uv run pytest tests/test_eval_sitrep.py   # cùng ca, bộ viết 
 1. Viết tin bằng dữ liệu tổng hợp: SĐT chỉ dạng `0900000xxx`, tên dạng "chị H.". Hook `scan_pii.py` chặn mọi số khác.
 2. Lấy mã xã kỳ vọng từ `vietnamadminunits` (mã **mới** sau 01/07/2025), không đoán.
 3. Ghi kỳ vọng tối thiểu cần kiểm. Ví dụ `expect_not_priority: P1` cho tin chỉ xin nhu yếu phẩm, thay vì ép một mức cụ thể.
-4. Chạy pytest ở trên. Một ca mới thất bại nghĩa là đã tìm được lỗi; sửa mã, **không sửa kỳ vọng cho khớp**, trừ khi kỳ vọng sai.
+4. Lỗi chưa sửa được ngay thì thêm vào `cases/loi-da-biet.yaml` với `known_defect: {owner: Fxx, note: …}`, không bỏ ca và không hạ kỳ vọng. Người sửa xong gỡ dấu.
+5. Chạy pytest ở trên. Một ca mới thất bại nghĩa là đã tìm được lỗi; sửa mã, **không sửa kỳ vọng cho khớp**, trừ khi kỳ vọng sai.
 
 Dữ liệu CC BY-NC-SA (CrisisMMD, HumAID…) nếu dùng thì chỉ được nằm trong `eval/` (AGENTS.md mục 5).

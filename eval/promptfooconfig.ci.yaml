@@ -2,7 +2,7 @@
 description: "Đánh giá CI trên bộ trích xuất quy tắc"
 
 prompts:
-  - "{{text}}"
+  - "{{ text or texts }}"
 
 providers:
   - id: file://provider.py
@@ -18,4 +18,6 @@ defaultTest:
     - type: python
       value: file://grade.py
 
-tests: file://cases/tiep-nhan.yaml
+tests:
+  - file://cases/tiep-nhan.yaml
+  - file://cases/loi-da-biet.yaml

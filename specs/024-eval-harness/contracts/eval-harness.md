@@ -73,6 +73,7 @@ eval/FROZEN.md
 | Lệnh (chạy ở gốc repo, venv của backend) | Giai đoạn | Mã thoát |
 |---|---|---|
 | `PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml` | GĐ0 | 0 khi mọi ca đạt; khác 0 khi có ca hỏng (giá trị xác nhận ở T005) |
+| `python eval/run_cases.py [--provider none\|ollama] [--out eval/results/<id>] [tệp ca…]` | GĐ0 | 0 khi mọi ca đạt, kể cả lỗi đã biết đang hỏng như ghi (đếm riêng); 1 khi có ca hỏng hoặc dấu cần gỡ |
 | `python eval/freeze.py --add <tệp>…` / `python eval/freeze.py --check` | GĐ1 | 0 khi khớp; 2 khi lệch hoặc thiếu |
 | `python eval/metrics.py --mode ket-qua\|kham-pha --replay <tệp JSON của F04> --cases <tệp kết quả> --seed 2026 --out eval/results/<id>` | GĐ1 | 0 khi chạy xong và không có ca thật bị hạ vì nghi giả; 1 khi có; 2 khi `ket-qua` bị từ chối vì băm |
 | `python eval/e2e_runner.py --runs 5 --provider ollama --out eval/results/<id>` | GĐ1 | 0 khi pass^5 tính xong và 0 vi phạm; 1 khi có vi phạm |

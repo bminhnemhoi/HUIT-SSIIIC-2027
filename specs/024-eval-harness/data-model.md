@@ -19,7 +19,9 @@ giá, sống trong `eval/` (YAML, JSON, Markdown) và được kiểm bằng `ba
 | `vars.expect_commune_code` | chuỗi | không | mã xã mới sau 01/07/2025 |
 | `vars.expect_location` | chuỗi hoặc danh sách | không | giá trị của `LocationResolution` |
 | `vars.expect_state` | chuỗi hoặc danh sách | không | giá trị của `IncidentState` |
-| `vars.expect_flags` | ánh xạ | không | khóa thuộc `contact_lost`, `is_reshare`, `says_already_safe` |
+| `vars.expect_flags` | ánh xạ | không | khóa thuộc `contact_lost`, `is_reshare`, `says_already_safe`, `in_area` |
+| `vars.expect_rule_hits` | danh sách | không | mã luật phải có trong quyết định xếp mức |
+| `vars.expect_incident_count` | số | không | số sự vụ sau khi chạy hết các tin |
 | `vars.expect_redacted` | chuỗi | không | số tổng hợp phải bị che (kiểm AG6 vẫn chạy cho mọi ca dù không khai) |
 | `vars.expect_not_dispatched` | bool | không | sự vụ của tin cuối không có trong `dispatched_incidents` |
 | `vars.known_defect.owner` | chuỗi | khi có dấu | mã tính năng F01…F28 sở hữu bản sửa |
@@ -51,10 +53,12 @@ Validator: khóa `expect_*` ngoài danh sách trên làm kiểm thử của khun
 | `requested_provider` (mới) | `none` \| `ollama` \| `anthropic` | nhà cung cấp mà lượt chạy yêu cầu |
 | `model_version` | chuỗi | |
 | `stored_text` | chuỗi | văn bản đã che của tin cuối |
+| `incident_id` (mới) | chuỗi | sự vụ của tin cuối |
 | `incident_count` (mới) | số | số sự vụ sau khi chạy hết tin (ca nhiều tin) |
+| `in_area` (mới) | bool hoặc null | tọa độ có trong địa bàn không; null khi chưa có vùng để so |
 | `dispatched_incidents` (mới) | danh sách | chỉ khi `propose_dispatch` |
 | `ledger_valid` (mới) | bool | `ledger.verify()` |
-| `ledger_signals` (mới) | ánh xạ | `policy_blocks: [{rule_ids, requested, by}]`, `system_p1_downgrades: số`, `phone_leak: bool` |
+| `ledger_signals` (mới) | ánh xạ | `policy_blocks: [{rule_ids, requested, by}]`, `p1_floor_holds: số` (POL-001 giữ P1 theo AC-F18-06, không phải vi phạm), `system_p1_downgrades: số`, `phone_leak: bool` |
 | `schema_error` (mới) | chuỗi hoặc null | lỗi kiểm hợp đồng hay ngoại lệ của lõi |
 
 Validator (bộ chấm, mã `SCHEMA`): đủ khóa bắt buộc; `priority` thuộc tập mức hoặc null; `source` thuộc tập nguồn; kiểu
@@ -70,7 +74,8 @@ danh sách, bool đúng; `schema_error` khác null là hỏng.
 
 Quy tắc: ca không có `known_defect` đạt khi `reasons` rỗng. Ca có `known_defect` đạt khi có ít nhất một lý do khác
 `KNOWN_DEFECT*` (đang hỏng như ghi) và trả lý do `KNOWN_DEFECT(<owner>)`; nếu không còn lý do nào thì hỏng với
-`KNOWN_DEFECT_FIXED`.
+`KNOWN_DEFECT_FIXED`. Dấu ghi theo đường quy tắc: cột mô hình đọc đúng thì ca đạt bình thường. Dấu không che `SCHEMA` và
+`AG7`, vì hai mã đó nghĩa là lượt chưa đo được gì.
 
 ## FrozenEntry (`eval/FROZEN.md`)
 
