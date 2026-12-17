@@ -73,6 +73,7 @@ WRITE_EXEMPT = {
     ("POST", "/api/replay/stop"),
     ("POST", "/api/demo/reset"),
     ("POST", "/api/automation/resume"),
+    ("POST", "/api/mode"),  # F19: quyền theo hướng đổi, cổng riêng là POL-013
     ("POST", "/api/image-flags/{flag_id}/review"),
     (
         "POST",
