@@ -628,7 +628,9 @@ Ghi chú đối chiếu:
   từng ca trước khi gắn dấu "lỗi đã biết".
 - 17/12/2026, chạy lại năm ca trên `feat/khung-du-an` (6047edb) bằng bộ quy tắc: bốn ca đã đúng sẵn, ca "share gap" được sửa
   cùng lúc thêm tệp ca, nên năm ca chạy không dấu. Ba lỗi phân loại thừa mới thấy (phủ định, giả định, chuyện năm ngoái) mang
-  dấu "lỗi đã biết" của F06.
+  dấu "lỗi đã biết" của F06. Cùng ngày, #156 sửa cả ba ở bộ quy tắc `rules-2026.12.17.2` và gỡ dấu: `eval/run_cases.py` cho
+  110/110 ca đạt, 0 lỗi đã biết; chỉ số phát lại S1, S3 không đổi; chốt chặn ở
+  `backend/tests/test_rules_extractor.py::test_people_on_the_roof_stay_trapped` (sáu câu vẫn phải là mắc kẹt).
 - AC-F24-10 từng đòi "độ phân giải vị trí không phải tọa độ", trái quyết định D7 của F01 (giữ `toa_do`, đánh dấu ngoài địa
   bàn bằng `in_area = false`). Ngày 17/12/2026 Vai A chọn sửa câu tiêu chí, giữ mã; ca chạy kiểm `NEED_INFO`, `in_area` và
   không có trong đề xuất.
