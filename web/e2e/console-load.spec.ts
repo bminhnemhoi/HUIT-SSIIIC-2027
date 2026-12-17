@@ -239,9 +239,8 @@ test("chiu tai", async ({ page, request }, testInfo) => {
 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  // 6. Hiệu năng. Đo hiện trạng đã đỏ (P1 mới hiện 2 491/2 220 ms > 2 000 ms, INP cuộn 256 ms, J/K 680 ms):
-  // danh sách ảo (T065) và gộp sự kiện theo khung hình (T066) làm sau theo số đo này.
-  test.fail(true, "chờ F12 T065/T066 (ảo hóa hàng đợi, gộp sự kiện theo khung hình)");
+  // 6. Hiệu năng (AC-F12-23): danh sách ảo (F12 T065) và gộp sự kiện theo khung hình (F12 T066) phải giữ
+  // P1 mới hiện ≤ 2 000 ms và INP/long task ≤ 200 ms trong lúc sự kiện đang về.
   expect(p1Ms, `Dòng LOADP1 hiện sau ${p1Ms} ms kể từ lúc máy chủ phát`).toBeLessThanOrEqual(P1_BUDGET_MS);
   for (const m of measurements) {
     expect(m.maxEvent, `INP ước lượng khi ${m.group}`).toBeLessThanOrEqual(BUDGET_MS);
