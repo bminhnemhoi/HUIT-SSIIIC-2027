@@ -379,7 +379,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           type: "line",
           source: "areas",
           paint: live.current.deskControls
-            ? { "line-color": MAP_COLORS.cream, "line-width": 1.5, "line-dasharray": [2, 2], "line-opacity": 0.85 }
+            ? { "line-color": MAP_COLORS.cream, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 1 }
             : { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
         });
         m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });
@@ -664,7 +664,15 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     if (!ready || !m || !selectedId) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
     if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
-      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), SELECT_MIN_ZOOM), duration: 450 });
+      // Bàn trực: vị trí ước lượng thì phóng đủ gần để vòng sai số (bán kính thật) rộng khoảng 32px, tối đa mức 15.
+      const f = incidentFeatures([inc]).points.features[0];
+      const r = Number(f?.properties?.radius_m ?? 0);
+      const ringZoom =
+        live.current.deskControls && r >= ESTIMATE_RING_MIN_M
+          ? Math.min(15, Math.log2((156543 * Math.cos((inc.location.lat * Math.PI) / 180) * 32) / r))
+          : 0;
+      const zoom = Math.max(m.getZoom(), SELECT_MIN_ZOOM, ringZoom);
+      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom, duration: 450 });
     }
   }, [ready, selectedId]);
 

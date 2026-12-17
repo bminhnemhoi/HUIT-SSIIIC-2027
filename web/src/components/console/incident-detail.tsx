@@ -172,7 +172,11 @@ function DetailBody({
           <span className="num shrink-0 text-[2.875rem]">{d.people_count ?? "?"}</span>
           <div className="min-w-0 text-ui-base leading-snug">
             <p className="font-semibold">{need}</p>
-            {message && <p className="mt-0.5 line-clamp-2 text-ink-soft [text-wrap:pretty]">{message}</p>}
+            {message ? (
+              <p className="mt-0.5 line-clamp-2 text-ink-soft [text-wrap:pretty]">{message}</p>
+            ) : (
+              <p className="mt-0.5 text-ink-faint">Tin không kèm nội dung chữ</p>
+            )}
           </div>
         </div>
         {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
