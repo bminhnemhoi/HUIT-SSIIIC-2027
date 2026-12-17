@@ -357,6 +357,7 @@ def _actor_ref(actor: Actor | None) -> str | None:
 # Bảng chuyển, dòng 19: hệ thống không tự đề nghị cấp trên hỗ trợ thay người chỉ huy, chỉ cảnh báo.
 # P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
 # GĐ0 chưa có lệnh API đưa sự vụ vào ESCALATED, nên lời nhắc nói rõ việc đề nghị cấp trên làm ngoài hệ thống.
+CARD_NOT_REACHED_VI = "đội báo không tiếp cận được"
 P1_NO_TEAM_VI = (
     "P1 chưa có đội phù hợp trong phương án này. Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất"
     " sau. Chỉ huy cân nhắc đề nghị cấp trên hỗ trợ qua kênh chỉ huy (điện thoại, văn bản), ngoài hệ thống:"
@@ -585,7 +586,7 @@ class CommandCenter:
         except KeyError:
             raise NotFoundError(incident_id) from None
 
-    def _emit(self, inc: Incident, actor: Actor | None = None) -> None:
+    def _emit(self, inc: Incident, actor: Actor | None = None, revoke_reason: str | None = None) -> None:
         # SSE phát chung cho mọi người xem nên không có danh tính: ca còn che thì che (F13 AC-F13-18).
         self.store.emit("incident.upserted", self.now(), self._view(inc))
         card_id = self.store.active_card_ids.get(inc.incident_id)
@@ -594,7 +595,9 @@ class CommandCenter:
         card = self.store.cards[card_id]
         now = self.now()
         if inc.assigned_team_id != card.team_id or inc.state not in _TEAM_BUSY_STATES:
-            reason = "đã xong" if inc.state == S.RESOLVED else "chuyển đội hoặc phân công lại"
+            reason = revoke_reason or (
+                "đã xong" if inc.state == S.RESOLVED else "chuyển đội hoặc phân công lại"
+            )
             self.store.cards[card_id] = revoke_card(card, reason, now)
             del self.store.active_card_ids[inc.incident_id]
             self.ledger.append(
@@ -2495,6 +2498,14 @@ class CommandCenter:
             )
             return None
 
+    def _not_reached(self) -> frozenset[tuple[str, str]]:
+        """Cặp (đội, sự vụ) mà đội đã đi và báo không tiếp cận được, đọc từ thẻ nhiệm vụ đã thu hồi."""
+        return frozenset(
+            (c.team_id, c.incident_id)
+            for c in self.store.cards.values()
+            if c.revoked_reason == CARD_NOT_REACHED_VI
+        )
+
     def _prefetch_routes(self) -> FloodRouting | None:
         """Chụp đội, sự vụ và lớp chặn dưới khóa, rồi hỏi bộ định tuyến ngoài khóa (F23 R11)."""
         router = self.router
@@ -2557,6 +2568,7 @@ class CommandCenter:
         # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None (như GĐ0)
         skills = load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json")
         road = self._road_table()  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
+        failed = self._not_reached()
         flood = self._propose_flood.get(thread)  # F23: tuyến tránh ngập đã hỏi trước; None thì như GĐ0
         if held:
             first = plan_dispatch(
@@ -2567,6 +2579,7 @@ class CommandCenter:
                 skills=skills,
                 road=road,
                 flood=flood,
+                failed=failed,
             )
             reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
             waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
@@ -2584,6 +2597,7 @@ class CommandCenter:
             skills=skills,
             road=road,
             flood=flood,
+            failed=failed,
         )
         plan = plan.model_copy(
             update={
@@ -2618,6 +2632,10 @@ class CommandCenter:
                 "unassigned": plan.unassigned,
                 "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
+                # đội từng báo không tiếp cận được mà vẫn phải đề xuất lại vì không còn đội nào khác
+                "same_team_again": [
+                    a.incident_id for a in plan.assignments if (a.team_id, a.incident_id) in failed
+                ],
                 "matrix": plan.closures_snapshot,
                 # F14 T026, T029: phiên bản bảng kỹ năng đã dùng; nguồn và phiên bản thời gian di chuyển
                 "skills_table": skills.version if skills else None,
@@ -3027,6 +3045,7 @@ class CommandCenter:
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             team = self.store.teams.get(team_id)
+            revoked: str | None = None
             if status == "nhan":
                 if inc.state != S.ASSIGNED:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, "Đội đã nhận nhiệm vụ này.")
@@ -3061,9 +3080,10 @@ class CommandCenter:
                 self._walk(inc, [S.BLOCKED, S.TRIAGED], actor, note)
                 inc.assigned_team_id = None
                 inc.arrived_at = None
+                revoked = CARD_NOT_REACHED_VI  # thẻ giữ cặp đội–sự vụ này cho lần đề xuất sau
             if team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
-            self._emit(inc, actor)
+            self._emit(inc, actor, revoked)
             result = self._view(inc, detail=True, viewer=actor.actor_id)
             if client_action_id is not None:
                 if len(recent) >= _TEAM_ACTION_CACHE_SIZE:

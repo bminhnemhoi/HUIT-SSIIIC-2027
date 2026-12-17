@@ -104,6 +104,6 @@ Vùng hoạt động không có khóa cấu hình riêng: F14 đọc `OperatingA
 
 | `action` | Trường trong `payload` | Thay đổi |
 |---|---|---|
-| `PLAN:DE_XUAT` | `requested_by`, `solver`, `assignments`, `unassigned`, `matrix` | thêm `unassigned_reasons` (GĐ0); `travel_time_source` (GĐ1) |
+| `PLAN:DE_XUAT` | `requested_by`, `solver`, `assignments`, `unassigned`, `matrix` | thêm `unassigned_reasons` (GĐ0); `travel_time_source` (GĐ1); `same_team_again`: sự vụ phải giao lại cho chính đội đã báo không tiếp cận được (GĐ1) |
 | `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | `approved`, `note` | thêm `swaps` và bản đề xuất gốc (GĐ1) |
 | `HANDOVER` (mới, GĐ1) | `incident_id`, `target`, `handed_over_by` | |
