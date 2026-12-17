@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from cuunan.modes.monitor import MONITOR_ID, http_probe
 
 from cuunan.config import OperatingMode as M
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.modes import ModeChangeRequest
+from cuunan.modes.monitor import MONITOR_ID, http_probe
 from cuunan.service.center import CommandCenter
 
 CHI_HUY = Actor(ActorKind.HUMAN, "cb-chihuy-01", Role.CHI_HUY)
