@@ -13,6 +13,7 @@ from cuunan.api import main as api
 from cuunan.domain.enums import ActorKind
 from cuunan.geo import pluscode
 from cuunan.ledger import verify_lines
+from cuunan.nlp.normalize import NORMALISER_VERSION
 from cuunan.reports import CAP_NS
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 
@@ -590,15 +591,27 @@ def test_incident_detail_shows_original_text(client):
     assert all("text" not in r for i in listing for r in i.get("requests", []))
 
 
-@pytest.mark.xfail(strict=True, reason="chờ hợp đồng NormalizedText và hàm normalise (F06 T031, Vai C)")
-def test_incident_detail_shows_original_and_normalised(client):
-    text = "Nha toi o thon 2 xa Hoa Thinh, nuoc len toi mai, co ba ngoai 80t"
+@pytest.mark.parametrize("lead", ["", "  "], ids=["sat-le", "co-khoang-trang-dau"])
+def test_incident_detail_shows_original_and_normalised(client, lead):
+    """F06 T030, AC-F06-17: văn bản gốc đã che số đặt cạnh cụm đã khôi phục dấu; vị trí trỏ đúng vào văn bản đang hiện."""
+    text = lead + "Nha toi o thon 2 xa Hoa Thinh, nuoc len toi mai, co ba ngoai 80t, goi 0900000123"
     iid = client.post("/api/messages", json={"text": text, "channel": "web"}).json()["incident_id"]
-    req = client.get(f"/api/incidents/{iid}").json()["requests"][0]
-    assert req["text"] == text
-    phrases = req["normalised"]["key_phrases"]
-    assert any(p["restored"] == "nước lên tới mái" for p in phrases)
-    assert req["normalised"]["source"] == "rules"
+    detail = client.get(f"/api/incidents/{iid}")
+    req = detail.json()["requests"][0]
+    assert req["text"] == text.strip().replace(
+        "0900000123", "[SĐT]"
+    )  # cổng tiếp nhận cắt khoảng trắng hai đầu
+    norm = req["normalised"]
+    assert (norm["source"], norm["normaliser_version"]) == ("rules", NORMALISER_VERSION)
+    assert any(p["restored"] == "nước lên tới mái" for p in norm["key_phrases"])
+    for part in norm["key_phrases"]:
+        assert req["text"][part["start"] : part["end"]] == part["surface"]
+    for seg in norm["address_segments"]:
+        assert req["text"][seg["start"] : seg["end"]] == seg["text"]
+    assert norm["address_segments"]
+    assert "0900000123" not in detail.text
+    listing = client.get("/api/incidents").json()  # danh sách không mang văn bản hay bản chuẩn hóa
+    assert all("normalised" not in r for i in listing for r in i.get("requests", []))
 
 
 # --- F10 GĐ1 US7 (T036, T039, T048): bốn câu gọi lại, danh sách cần gọi lại, trọng số C công khai.
