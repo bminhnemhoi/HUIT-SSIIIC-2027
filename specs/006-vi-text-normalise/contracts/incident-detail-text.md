@@ -38,6 +38,8 @@ Quy tắc:
 - `text` là `RawMessage.text` nguyên văn (đã che số, chưa che tên). Không bao giờ là bản chuẩn hóa.
 - `normalised` tính bằng `cuunan.nlp.normalise` lúc dựng chi tiết; `source` luôn `rules` (nhãn nguồn, hiến pháp nguyên tắc
   VII).
+- `start`, `end` trỏ vào chính `text` trả về: `text[start:end] == surface` (cụm từ khóa) và `== text` (đoạn địa chỉ).
+  Bộ chuẩn hóa lỗi thì `normalised` là `null`; chi tiết sự vụ vẫn trả về và `text` vẫn có (ghi ngày 17/12/2026, T035).
 - Danh sách sự vụ (`GET /api/incidents`, `detail=False`) và sự kiện SSE KHÔNG thêm `text` (giữ gọn, giảm lộ dữ liệu).
 - Quyền xem: như chi tiết sự vụ hiện nay; khi F26 có phân quyền, chỉ `truc_xa`, `chi_huy` thấy `text`. API chỉ nghe
   `127.0.0.1` ở GĐ0.
