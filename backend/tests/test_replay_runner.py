@@ -403,7 +403,7 @@ def test_paced_cli_replay_reports_lag(settings, monkeypatch, capsys):
     monkeypatch.setattr(cli, "get_settings", lambda: settings)
     assert cli.main(["--scenario", "T-PACE", "--provider", "none", "--json", "--speed", "600"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["messages"] == 3  # không bỏ tin nào
+    assert report["not_injected_msg_ids"] == []  # không bỏ tin nào
     lag = report["replay_lag"]
     assert (lag["speed"], lag["late_threshold_s"], lag["late_count"]) == (600, 1.0, 2)
     assert 2.0 < lag["max_lag_s"] < 5.0
