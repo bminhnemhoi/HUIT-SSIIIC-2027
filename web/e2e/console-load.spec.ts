@@ -239,12 +239,92 @@ test("chiu tai", async ({ page, request }, testInfo) => {
 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  // 6. Hiệu năng. Đo hiện trạng đã đỏ (P1 mới hiện 2 491/2 220 ms > 2 000 ms, INP cuộn 256 ms, J/K 680 ms):
-  // danh sách ảo (T065) và gộp sự kiện theo khung hình (T066) làm sau theo số đo này.
-  test.fail(true, "chờ F12 T065/T066 (ảo hóa hàng đợi, gộp sự kiện theo khung hình)");
+  // 6. Hiệu năng (AC-F12-23): danh sách ảo (F12 T065) và gộp sự kiện theo khung hình (F12 T066) phải giữ
+  // P1 mới hiện ≤ 2 000 ms và INP/long task ≤ 200 ms trong lúc sự kiện đang về.
   expect(p1Ms, `Dòng LOADP1 hiện sau ${p1Ms} ms kể từ lúc máy chủ phát`).toBeLessThanOrEqual(P1_BUDGET_MS);
   for (const m of measurements) {
     expect(m.maxEvent, `INP ước lượng khi ${m.group}`).toBeLessThanOrEqual(BUDGET_MS);
     expect(m.longestTask, `Long task dài nhất khi ${m.group}`).toBeLessThanOrEqual(BUDGET_MS);
   }
+});
+
+/** Hộp của dòng đang chọn so với hộp của hàng đợi; `inside` đúng khi dòng nằm trọn trong hàng đợi, sai số 1 px. */
+interface SelectedRowFit {
+  inside: boolean;
+  rowTop: number;
+  rowBottom: number;
+  rowLeft: number;
+  rowRight: number;
+  listTop: number;
+  listBottom: number;
+  listLeft: number;
+  listRight: number;
+}
+
+async function selectedRowFit(page: Page): Promise<SelectedRowFit> {
+  return page.evaluate(() => {
+    const list = document.querySelector<HTMLElement>('[role="listbox"][aria-label="Danh sách sự vụ"]');
+    const row = list?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+    if (!list || !row) {
+      return {
+        inside: false,
+        rowTop: NaN,
+        rowBottom: NaN,
+        rowLeft: NaN,
+        rowRight: NaN,
+        listTop: NaN,
+        listBottom: NaN,
+        listLeft: NaN,
+        listRight: NaN,
+      };
+    }
+    const r = row.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    const tol = 1;
+    return {
+      inside:
+        r.top >= l.top - tol && r.bottom <= l.bottom + tol && r.left >= l.left - tol && r.right <= l.right + tol,
+      rowTop: Math.round(r.top * 10) / 10,
+      rowBottom: Math.round(r.bottom * 10) / 10,
+      rowLeft: Math.round(r.left * 10) / 10,
+      rowRight: Math.round(r.right * 10) / 10,
+      listTop: Math.round(l.top * 10) / 10,
+      listBottom: Math.round(l.bottom * 10) / 10,
+      listLeft: Math.round(l.left * 10) / 10,
+      listRight: Math.round(l.right * 10) / 10,
+    };
+  });
+}
+
+/**
+ * F12 T065: bấm J/K thì hàng đợi phải tự cuộn để dòng đang chọn nằm trọn trong khung hàng đợi. Ca này KHÔNG
+ * gọi `mockBurst`: chỉ 2 000 sự vụ tĩnh, tiêu điểm ở nút của dòng đầu, bấm "j" 40 lần rồi "k" 40 lần.
+ */
+test("hang doi cuon theo dong dang chon", async ({ page, request }) => {
+  test.setTimeout(120_000);
+
+  const loaded = await mockLoad(request, { count: COUNT, seed: 1 });
+  expect(loaded.count, "Số sự vụ máy chủ giả đã nạp").toBe(COUNT);
+
+  const external = await blockExternal(page);
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  await expect(page.locator('[role="option"]'), "Hàng đợi phải có dòng").not.toHaveCount(0);
+  await expect
+    .poll(() => displayedCounts(page), { timeout: 30_000, message: "Hàng đợi đã nạp đủ 2 000 sự vụ" })
+    .toEqual({ rows: COUNT, all: COUNT });
+
+  await page.locator('[role="option"] button').first().focus();
+  for (let i = 0; i < 40; i += 1) await page.keyboard.press("j");
+  await expect
+    .poll(() => selectedRowFit(page), { timeout: 5_000, message: "Sau 40 lần J, dòng đang chọn phải nằm trọn trong hàng đợi" })
+    .toMatchObject({ inside: true });
+
+  for (let i = 0; i < 40; i += 1) await page.keyboard.press("k");
+  await expect
+    .poll(() => selectedRowFit(page), { timeout: 5_000, message: "Sau 40 lần K, dòng đang chọn phải nằm trọn trong hàng đợi" })
+    .toMatchObject({ inside: true });
+
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

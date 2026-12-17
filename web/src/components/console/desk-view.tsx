@@ -3,13 +3,14 @@
 import { cn } from "@/lib/utils";
 import { MaximizeIcon, PanelsLeftRightIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { useFloodZones, useHealth, useIncidents, useReplay, useReviews, useTeams } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { useEventStream } from "@/lib/events";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
+import { useThrottledValue } from "@/lib/use-throttled-value";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { CountUp } from "@/lib/count-up";
 import { IncidentDetailPanel } from "./incident-detail";
@@ -25,17 +26,24 @@ const FULL_INSET: MapInset = { top: 72, right: 16, bottom: 64, left: 88 };
 
 /** Thẻ tổng quan ca trực: một câu lớn và bốn con số, không thêm gì khác. */
 function ShiftSummary({ all, teams, scenario }: { all: IncidentView[]; teams: Team[]; scenario?: string | null }) {
-  const open = all.filter((i) => !CLOSED_STATES.includes(i.state));
-  const p1 = open.filter((i) => i.priority === "P1").length;
-  const reports = all.reduce((s, i) => s + i.reports, 0);
-  const busy = teams.filter((t) => t.status === "dang_lam_nhiem_vu").length;
-  const safe = all.filter((i) => i.state === "RESOLVED").reduce((s, i) => s + (i.people_count ?? 0), 0);
-  const stats: [string, string][] = [
-    [String(reports), "tin nhận"],
-    [String(open.length), "sự vụ mở"],
-    [teams.length ? `${busy}/${teams.length}` : "0", "đội đang đi"],
-    [String(safe), "đã an toàn"],
-  ];
+  // Chỉ đếm lại khi dữ liệu đổi: đổi sự vụ đang chọn (J/K) không phải quét lại 2 000 dòng.
+  const open = useMemo(() => all.filter((i) => !CLOSED_STATES.includes(i.state)), [all]);
+  const p1 = useMemo(() => open.filter((i) => i.priority === "P1").length, [open]);
+  const reports = useMemo(() => all.reduce((s, i) => s + i.reports, 0), [all]);
+  const busy = useMemo(() => teams.filter((t) => t.status === "dang_lam_nhiem_vu").length, [teams]);
+  const safe = useMemo(
+    () => all.filter((i) => i.state === "RESOLVED").reduce((s, i) => s + (i.people_count ?? 0), 0),
+    [all],
+  );
+  const stats = useMemo<[string, string][]>(
+    () => [
+      [String(reports), "tin nhận"],
+      [String(open.length), "sự vụ mở"],
+      [teams.length ? `${busy}/${teams.length}` : "0", "đội đang đi"],
+      [String(safe), "đã an toàn"],
+    ],
+    [reports, open, teams, busy, safe],
+  );
   return (
     <section aria-label="Tổng quan ca trực" className="glass rounded-3xl p-5">
       <p className="truncate text-xs text-ink-soft">{scenario ? `Phát lại ${scenario}` : "Ca trực hiện tại"}</p>
@@ -94,13 +102,19 @@ export function DeskView() {
 
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
   const rows = useMemo(() => applyFilters(all, filters), [all, filters]);
+  // Chỉ bản đồ dùng bản tiết lưu (tối đa 4 lần/giây): sự kiện dồn về từng khung thì bản đồ không dựng lại GeoJSON
+  // 2 000 điểm mỗi khung. Hàng đợi, tổng quan và phiếu chi tiết vẫn dùng `all` ngay.
+  const mapIncidents = useThrottledValue(all, 250);
   const pendingSet = useMemo(() => new Set(reviews.data ?? []), [reviews.data]);
   // Cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại nếu đội báo không tiếp cận được (lib/overdue.ts).
   const overdueSet = useMemo(() => activeOverdueIds(overdue, all), [overdue, all]);
   const now = health.data?.now;
   // Máy tính: chưa chọn gì thì mở sẵn sự vụ đứng đầu hàng đợi (khẩn cấp nhất), để phiếu không trống.
   const shownId = selectedId ?? (wide && rows.length ? rows[0].incident_id : null);
-  const selected = all.find((i) => i.incident_id === shownId) ?? null;
+  // Hàng đợi nhận `shownId` ngay; bản đồ và phiếu chi tiết vẽ sau bằng giá trị hoãn. Bấm J/K liên tiếp thì phần nặng
+  // (dựng lại 2 000 điểm bản đồ, tải phiếu) chỉ chạy một lần cho sự vụ dừng lại, không chạy cho mỗi lần bấm.
+  const deferredId = useDeferredValue(shownId);
+  const selected = all.find((i) => i.incident_id === deferredId) ?? null;
 
   const cancelPin = useCallback(() => {
     setPinActive(false);
@@ -117,6 +131,15 @@ export function DeskView() {
     setPendingPin(p);
     setPinActive(false);
   }, []);
+  const startPin = useCallback(() => {
+    setPendingPin(null);
+    setPinActive(true);
+  }, []);
+  // Đối tượng này được truyền nguyên xuống phiếu chi tiết; giữ ổn định để `memo` của phiếu có tác dụng.
+  const pinControl = useMemo(
+    () => ({ active: pinActive, pending: pendingPin, start: startPin, cancel: cancelPin }),
+    [pinActive, pendingPin, startPin, cancelPin],
+  );
 
   // Phím tắt: J/K (và ↑/↓ khi đang ở hàng đợi) chuyển sự vụ, / tìm, G ghim vị trí, Esc hủy.
   const state = useRef({ rows, selectedId: shownId, pinActive, pendingPin });
@@ -168,10 +191,10 @@ export function DeskView() {
 
   const map = (
     <IncidentMap
-      incidents={all}
+      incidents={mapIncidents}
       teams={teams.data ?? []}
       flood={flood.data}
-      selectedId={shownId}
+      selectedId={deferredId}
       onSelect={select}
       pinMode={pinActive}
       pendingPin={pendingPin}
@@ -198,19 +221,11 @@ export function DeskView() {
   );
   const detail = (
     <IncidentDetailPanel
-      key={shownId ?? "none"}
-      id={shownId}
+      key={deferredId ?? "none"}
+      id={deferredId}
       now={now}
-      overdue={shownId ? overdueSet.has(shownId) : false}
-      pin={{
-        active: pinActive,
-        pending: pendingPin,
-        start: () => {
-          setPendingPin(null);
-          setPinActive(true);
-        },
-        cancel: cancelPin,
-      }}
+      overdue={deferredId ? overdueSet.has(deferredId) : false}
+      pin={pinControl}
     />
   );
   const summary = <ShiftSummary all={all} teams={teams.data ?? []} scenario={replay.data?.scenario_id} />;

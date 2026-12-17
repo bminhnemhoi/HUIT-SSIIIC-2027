@@ -1,8 +1,9 @@
 "use client";
 
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
 import { BellRingIcon, KeyboardIcon, SearchIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { isOutOfArea } from "@/components/map/geo";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -22,6 +23,11 @@ export interface QueueFilters {
 export const DEFAULT_FILTERS: QueueFilters = { priorities: [], group: "open", text: "" };
 
 const PRIORITY_ORDER: PriorityFilter[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3", "none"];
+
+/** Chiều cao một dòng đo ở 1440×900; `measureElement` chỉnh lại khi phông chữ hoặc bề rộng đổi. */
+const ROW_HEIGHT_PX = 59;
+/** Số dòng vẽ thêm ngoài khung nhìn, đủ để cuộn nhanh không thấy khoảng trắng. */
+const OVERSCAN = 8;
 const PRIORITY_FILTER_STYLE: Record<PriorityFilter, string> = {
   P1: "data-[on=true]:bg-p1-solid data-[on=true]:border-p1-solid data-[on=true]:text-on-solid",
   CHO_NGUOI_DUYET: "data-[on=true]:bg-review-soft data-[on=true]:border-review data-[on=true]:text-review-ink",
@@ -91,6 +97,105 @@ function WaitText({ min }: { min: number | null }) {
   );
 }
 
+interface QueueRowProps {
+  row: IncidentView;
+  index: number;
+  start: number;
+  count: number;
+  selected: boolean;
+  now: string | undefined;
+  pending: Set<string>;
+  overdue: Set<string>;
+  sharedSources: string[] | null;
+  onSelect: (id: string) => void;
+  measureElement: (node: HTMLElement | null) => void;
+}
+
+/** Một dòng hàng đợi. `memo`: bấm J/K chỉ vẽ lại dòng vừa chọn và dòng vừa bỏ chọn, không vẽ lại cả dải đang thấy. */
+const QueueRow = memo(function QueueRow({
+  row: r,
+  index,
+  start,
+  count,
+  selected,
+  now,
+  pending,
+  overdue,
+  sharedSources,
+  onSelect,
+  measureElement,
+}: QueueRowProps) {
+  const closed = CLOSED_STATES.includes(r.state);
+  const wait = closed ? null : minutesBetween(r.first_reported_at, now);
+  const noLoc = r.location.resolution === "khong_ro" || r.location.lat == null;
+  const outOfArea = isOutOfArea(r.location);
+  const f = closed
+    ? null
+    : flag(r, { pending: pending.has(r.incident_id), overdue: overdue.has(r.incident_id), outOfArea, noLoc });
+  const late = wait != null && wait >= 60 && r.priority === "P1";
+  return (
+    <li
+      ref={measureElement}
+      data-index={index}
+      id={`q-${r.incident_id}`}
+      role="option"
+      aria-selected={selected}
+      aria-setsize={count}
+      aria-posinset={index + 1}
+      data-id={r.incident_id}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        transform: `translateY(${start}px)`,
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => onSelect(r.incident_id)}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left outline-offset-[-2px] transition-colors duration-150",
+          selected ? "bg-select ring-1 ring-primary/60 ring-inset" : "hover:bg-secondary/70",
+          closed && "opacity-60",
+        )}
+      >
+        <PriorityGlyph priority={r.priority} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            <span className="truncate text-[0.875rem] font-semibold">{r.location.commune ?? "Chưa rõ xã"}</span>
+            <span className="shrink-0 font-mono text-[0.6875rem] text-ink-faint">{r.ticket_code ?? ""}</span>
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-soft">
+            {f && (
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-1.5 py-px text-[0.6875rem] font-medium",
+                  f.tone === "danger"
+                    ? "bg-p1-soft text-p1-ink"
+                    : f.tone === "warn"
+                      ? "bg-review-soft text-review-ink"
+                      : "bg-primary/12 text-primary",
+                )}
+              >
+                {f.text}
+              </span>
+            )}
+            <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
+            {!sharedSources && <SourceLabels sources={r.result_sources} />}
+          </span>
+        </span>
+        {!closed && (
+          <span className="shrink-0 text-right">
+            <span className={cn("num block text-[1.375rem]", late && "text-p1-ink")}><WaitText min={wait} /></span>
+            <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
+          </span>
+        )}
+      </button>
+    </li>
+  );
+});
+
 interface QueueProps {
   rows: IncidentView[];
   all: IncidentView[];
@@ -106,7 +211,7 @@ interface QueueProps {
   searchRef: React.RefObject<HTMLInputElement | null>;
 }
 
-export function Queue({
+export const Queue = memo(function Queue({
   rows,
   all,
   loading,
@@ -121,19 +226,54 @@ export function Queue({
   searchRef,
 }: QueueProps) {
   const listRef = useRef<HTMLUListElement>(null);
+  // Phép đếm trên toàn danh sách chỉ chạy khi dữ liệu/bộ lọc đổi: bấm J/K chỉ đổi `selectedId`, không đếm lại 2 000 dòng.
+  const selectedIndex = useMemo(
+    () => (selectedId ? rows.findIndex((r) => r.incident_id === selectedId) : -1),
+    [rows, selectedId],
+  );
+
+  // Danh sách ảo (F12 T065): 2 000 dòng vẫn chỉ vẽ phần đang thấy. Dòng đang chọn luôn nằm trong dải vẽ để
+  // `aria-activedescendant` trỏ tới phần tử có thật. Dòng đầu danh sách cũng luôn có mặt để sự vụ P1 mới chen lên
+  // đầu thành phần tử thật ngay, kể cả khi người trực đang cuộn ở giữa hàng đợi.
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => ROW_HEIGHT_PX,
+    overscan: OVERSCAN,
+    // `<ul>` có py-2 (8px trên + 8px dưới) nằm trong chiều cao cuộn mà `getSize()` đo được. Trừ 16px ở mép cuối để
+    // `scrollToIndex` đặt dòng sát mép vào trong vùng nội dung thật, không bị phần đệm dưới che mất mấy pixel.
+    scrollPaddingEnd: 16,
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      const extra = [0, selectedIndex].filter((i) => i >= 0 && i < rows.length && !indexes.includes(i));
+      if (!extra.length) return indexes;
+      return [...indexes, ...extra].sort((a, b) => a - b);
+    },
+  });
+  const selectedIndexRef = useRef(selectedIndex);
+  selectedIndexRef.current = selectedIndex;
 
   useEffect(() => {
     if (!selectedId) return;
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selectedId)}"]`);
-    el?.scrollIntoView({ block: "nearest" });
-  }, [selectedId]);
+    const index = selectedIndexRef.current;
+    if (index < 0) return;
+    // Dải đang thấy (range), KHÔNG gồm overscan và không gồm dòng đang chọn do rangeExtractor luôn thêm vào:
+    // dòng nằm giữa dải thì không cuộn; dòng ngoài dải (hoặc ở sát mép, chưa trọn trong khung) thì cuộn tới.
+    const range = virtualizer.range;
+    if (range && index > range.startIndex && index < range.endIndex) return;
+    virtualizer.scrollToIndex(index, { align: "auto" });
+  }, [selectedId, virtualizer]);
 
-  const open = all.filter((r) => !CLOSED_STATES.includes(r.state));
-  const counts = PRIORITY_ORDER.map((p) => ({
-    p,
-    n: open.filter((r) => (r.priority ?? "none") === p).length,
-  }));
-  const overdueOpen = open.filter((r) => overdue.has(r.incident_id)).length;
+  const open = useMemo(() => all.filter((r) => !CLOSED_STATES.includes(r.state)), [all]);
+  const counts = useMemo(
+    () =>
+      PRIORITY_ORDER.map((p) => ({
+        p,
+        n: open.filter((r) => (r.priority ?? "none") === p).length,
+      })),
+    [open],
+  );
+  const overdueOpen = useMemo(() => open.filter((r) => overdue.has(r.incident_id)).length, [open, overdue]);
 
   const toggle = (p: PriorityFilter) => {
     const on = filters.priorities.includes(p);
@@ -141,8 +281,10 @@ export function Queue({
   };
 
   // Mọi dòng cùng nguồn (thường gặp: chỉ bộ luật) thì ghi nhãn nguồn một lần ở đầu hàng đợi, không lặp từng dòng.
-  const sourceKeys = new Set(rows.map((r) => r.result_sources.join("+")));
-  const sharedSources = sourceKeys.size === 1 && rows.length ? rows[0].result_sources : null;
+  const sharedSources = useMemo(() => {
+    const keys = new Set(rows.map((r) => r.result_sources.join("+")));
+    return keys.size === 1 && rows.length ? rows[0].result_sources : null;
+  }, [rows]);
 
   return (
     <section aria-labelledby="queue-title" className="flex h-full min-h-0 flex-col">
@@ -243,62 +385,29 @@ export function Queue({
         {!loading && !error && all.length > 0 && rows.length === 0 && (
           <li className="px-3 py-6 text-ui-sm text-ink-soft">Không có sự vụ khớp bộ lọc.</li>
         )}
-        {rows.map((r) => {
-          const selected = r.incident_id === selectedId;
-          const closed = CLOSED_STATES.includes(r.state);
-          const wait = closed ? null : minutesBetween(r.first_reported_at, now);
-          const noLoc = r.location.resolution === "khong_ro" || r.location.lat == null;
-          const outOfArea = isOutOfArea(r.location);
-          const f = closed
-            ? null
-            : flag(r, { pending: pending.has(r.incident_id), overdue: overdue.has(r.incident_id), outOfArea, noLoc });
-          const late = wait != null && wait >= 60 && r.priority === "P1";
-          return (
-            <li key={r.incident_id} id={`q-${r.incident_id}`} role="option" aria-selected={selected} data-id={r.incident_id}>
-              <button
-                type="button"
-                onClick={() => onSelect(r.incident_id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left outline-offset-[-2px] transition-colors duration-150",
-                  selected ? "bg-select ring-1 ring-primary/60 ring-inset" : "hover:bg-secondary/70",
-                  closed && "opacity-60",
-                )}
-              >
-                <PriorityGlyph priority={r.priority} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2">
-                    <span className="truncate text-ui-base font-semibold">{r.location.commune ?? "Chưa rõ xã"}</span>
-                    <span className="shrink-0 font-mono text-[0.6875rem] text-ink-faint">{r.ticket_code ?? ""}</span>
-                  </span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-soft">
-                    {f && (
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-1.5 py-px text-[0.6875rem] font-medium",
-                          f.tone === "danger"
-                            ? "bg-p1-soft text-p1-ink"
-                            : f.tone === "warn"
-                              ? "bg-review-soft text-review-ink"
-                              : "bg-primary/12 text-primary",
-                        )}
-                      >
-                        {f.text}
-                      </span>
-                    )}
-                    <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
-                    {!sharedSources && <SourceLabels sources={r.result_sources} />}
-                  </span>
-                </span>
-                {!closed && (
-                  <span className="shrink-0 text-right">
-                    <span className={cn("num block text-[1.375rem]", late && "text-p1-ink")}><WaitText min={wait} /></span>
-                    <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
+        {rows.length > 0 && (
+          <div role="presentation" style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+            {virtualizer.getVirtualItems().map((item) => {
+              const r = rows[item.index];
+              return (
+                <QueueRow
+                  key={r.incident_id}
+                  row={r}
+                  index={item.index}
+                  start={item.start}
+                  count={rows.length}
+                  selected={r.incident_id === selectedId}
+                  now={now}
+                  pending={pending}
+                  overdue={overdue}
+                  sharedSources={sharedSources}
+                  onSelect={onSelect}
+                  measureElement={virtualizer.measureElement}
+                />
+              );
+            })}
+          </div>
+        )}
       </ul>
       <div className="flex justify-end border-t border-rule px-3 py-1.5 max-xl:hidden">
         <Tooltip>
@@ -322,7 +431,7 @@ export function Queue({
       </div>
     </section>
   );
-}
+});
 
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
