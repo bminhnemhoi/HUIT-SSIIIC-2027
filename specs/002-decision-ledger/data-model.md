@@ -93,6 +93,7 @@ hash      = sha256(canonical).hexdigest()
 | `DEMO_RESET` (có, PR #46) | human, qua POL-011 | `center.py`, hàm `reset_demo` | `incidents`, `messages`, `plans`, `outbox` (số đếm), `role`, `policy`, `boot_id`, `next_boot_id`, `archive` (tên tệp lưu trữ) | — | — |
 | `DEMO_RESET:THAT_BAI` (có, PR #46) | human | `center.py`, hàm `reset_demo` | `role`, `boot_id`, `error` (chỉ tên lớp lỗi, không có thông điệp) | — | — |
 | `LEDGER:CHUOI_MOI` (có, PR #46) | system `nhat-ky` | `ledger.py`, hàm `rotate` | `reason` (`DEMO_RESET`), `by` (dạng `loại:mã:vai`), `boot_id`, `previous_head`, `previous_entries`, `archive` | — | — |
+| `STORE:KHOI_PHUC` (có, F03 T017) | system `supervisor` | `backend/src/cuunan/service/durable.py`, hàm `recover` | `previous_boot_id`, `boot_id`, số đếm `incidents`, `messages`, `unfinished_messages` (tin nhận rồi chưa có sự vụ), `plans_waiting`, `reviews_waiting`; `undone_from_seq`, `undone_entries` (bản ghi của thao tác chưa kịp vào kho), `missing_entries`, `flagged_incidents` | — | — |
 | `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role` | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`) | — | — |
 | `POLICY_QUEUE:CHO` (có, F18 T043) | system `policy-guardian` | `center.py`, hàm đưa kết quả `HOI_NGUOI` vào hàng chờ | `action_id`, `requested`, `by`, `rules`, `policy_version` | — | — |
 | `POLICY_QUEUE:DA_DUYET`, `POLICY_QUEUE:TU_CHOI` (có, F18 T043) | human `chi_huy` | `center.py`, hàm `decide_pending` | `action_id`, `requested`, `by`, `role`, `note`, `result` | — | — |

@@ -287,7 +287,8 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
   ký không lùi.
 - Đội gửi tin thử qua form trước khi phát: lượt phát bị từ chối vì đồng hồ sẽ lùi (AC-F04-11); quy trình demo ghi
   "khởi động lại máy chủ, phát lại trước, tin trực tiếp sau".
-- Máy chủ khởi động lại giữa buổi: kho bộ nhớ mất, coi như phiên mới; bàn trực phải tải lại để nhận lại luồng sự
+- Máy chủ khởi động lại giữa buổi: kho bộ nhớ mất, coi như phiên mới (kho bền của F03 T017 thì phiên và giờ kịch bản
+  còn nguyên, lượt phát dở không tự chạy tiếp); bàn trực phải tải lại để nhận lại luồng sự
   kiện (lỗi nối lại thuộc F12).
 - Máy chủ bật chế độ ghi nhật ký ra tệp: khởi động lại không làm sạch nhật ký nên lượt phát vẫn bị từ chối
   (AC-F04-11); quy trình demo giữ chế độ mặc định không ghi tệp, lời từ chối nhắc điều này.

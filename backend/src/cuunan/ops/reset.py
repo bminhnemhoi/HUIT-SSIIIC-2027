@@ -4,6 +4,8 @@ Hợp đồng: ``specs/027-deploy-ci/contracts/cli-offline-bundle.md``; bố c�
 
 - Giữ ``cache/`` (bộ đệm mô hình) và ``archive/`` (các lượt trước). Mọi thứ khác trong thư mục trạng thái là tệp phiên.
 - Không xóa gì: nhật ký là bằng chứng, kể cả khi chuỗi băm đứt. Lượt sau mở nhật ký rỗng, ``verify()`` đúng.
+- Ngoại lệ duy nhất là kho dữ liệu cá nhân (``vault.sqlite``, số điện thoại thật): xóa hẳn, không đưa vào kho lưu trữ (bất
+  biến 6; F03 data-model mục 3). Kho sự vụ được cất chỉ còn khóa ``pii://…``.
 - Không ``--yes`` thì chỉ in danh sách sẽ chuyển và thoát 2.
 
 Chạy: ``python -m cuunan.ops.reset [--state-dir <dir>] [--yes]`` (trong vùng chứa api: ``infra/offline/reset.sh``).
@@ -27,9 +29,11 @@ from pydantic import ValidationError
 from cuunan.domain.models import DecisionLogEntry
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import LedgerIntegrityError
+from cuunan.store import VAULT_FILE
 
 KEEP = frozenset({"cache", "archive"})
 LEDGER = "ledger.jsonl"  # nhật ký tệp của GĐ0 (và tệp cũ được nhập vào kho lúc khởi động, F02 D3)
+PERSONAL = frozenset({VAULT_FILE, f"{VAULT_FILE}-wal", f"{VAULT_FILE}-shm"})  # xóa, không lưu trữ
 SQLITE_LEDGER = "ledger.sqlite3"  # kho nhật ký hiện hành (F02 T043): kiểm trên bản sao, không mở tệp gốc
 
 
@@ -45,7 +49,12 @@ def session_items(state_dir: Path) -> list[Path]:
     """Tệp, thư mục phiên: mọi thứ ở cấp đầu của thư mục trạng thái trừ ``cache/`` và ``archive/``."""
     if not state_dir.is_dir():
         return []
-    return sorted(p for p in state_dir.iterdir() if p.name not in KEEP)
+    return sorted(p for p in state_dir.iterdir() if p.name not in KEEP and p.name not in PERSONAL)
+
+
+def personal_items(state_dir: Path) -> list[Path]:
+    """Tệp của kho dữ liệu cá nhân: bị xóa khi đặt lại."""
+    return sorted(p for name in PERSONAL if (p := state_dir / name).is_file())
 
 
 def ledger_path(state_dir: Path) -> Path:
@@ -143,6 +152,11 @@ def archive_session(state_dir: Path, *, now: datetime) -> Path:
                 shutil.move(str(item), str(dest / item.name))
             except OSError as exc:
                 raise ArchiveError(item, dest, exc) from exc
+        for item in personal_items(state_dir):
+            try:
+                item.unlink()
+            except OSError as exc:
+                raise ArchiveError(item, dest, exc) from exc
     finally:
         _write_manifests(dest, now, entries, chain)
     return dest
@@ -161,12 +175,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.state_dir = get_settings().state_dir
     state_dir: Path = args.state_dir
     items = session_items(state_dir)
+    personal = personal_items(state_dir)
     if not args.yes:
         listed = ", ".join(p.name for p in items) or "(không có tệp phiên)"
         print(f"Sẽ lưu trữ: {listed}")
+        if personal:
+            print(f"Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): {', '.join(p.name for p in personal)}")
         print("Chưa đổi gì. Chạy lại với --yes để xác nhận.")
         return 2
-    if not items:
+    if not items and not personal:
         print("Không có gì để lưu trữ")
         return 0
     try:

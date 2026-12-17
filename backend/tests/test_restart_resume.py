@@ -1,0 +1,511 @@
+"""Tắt ngang rồi mở lại: phiên còn nguyên, tác dụng phụ xảy ra đúng một lần (F03 T011, T012, T014; AC-F03-03, AC-F03-10,
+FR-008, FR-009, FR-011).
+
+"Tắt ngang" ở đây là ``kill``: không lần ghi nốt nào. Một ca cuối làm thật với tiến trình con và ``os._exit``.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+from collections import Counter
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from cuunan.api import main as api
+from cuunan.config import Settings, get_settings
+from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role, SenderKind, TeamStatus
+from cuunan.domain.state_machine import Actor
+from cuunan.extraction.image_models import TriState, VisionFields, WaterLevel
+from cuunan.extraction.vision import FakeVisionClient
+from cuunan.replay import ReplayRunner, load_scenario
+from cuunan.replay.scenario import settings_for
+from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
+from cuunan.service.durable import RESTORE_ACTION, StateMismatchError
+from cuunan.service.images import ImageUpload
+from tests.durable_tools import durable, kill, snapshot
+from tests.test_api import CHI_HUY, TRUC
+from tests.test_center_flow import MSG_A, MSG_OTHER_P1, RESHARE
+from tests.test_image_intake import AC_F21_04, jpeg_b64
+from tests.test_replay import _write_scenario
+
+S1 = "S1-dong-dak-lak-2025-11"
+SCENE = VisionFields(
+    water_level=WaterLevel.KHONG_RO,
+    on_roof=TriState.KHONG_RO,
+    boat_visible=TriState.KHONG_RO,
+    structural_damage=TriState.KHONG_RO,
+    scene_vi="ảnh mờ",
+    confidence=0.2,
+)
+
+
+@pytest.fixture
+def start(settings, clock):
+    """Mở bàn trực trên cùng thư mục trạng thái; bản mở trước bị tắt ngang."""
+    opened: list[CommandCenter] = []
+
+    def open_again(**kw) -> CommandCenter:
+        if opened and opened[-1].store._db is not None:  # type: ignore[attr-defined]
+            kill(opened[-1])
+        opened.append(CommandCenter(durable(settings), use_configured_client=False, clock=clock, **kw))
+        return opened[-1]
+
+    yield open_again
+    if opened:
+        kill(opened[-1])
+
+
+def actions(center: CommandCenter) -> list[str]:
+    return [e.action for e in center.ledger]
+
+
+def empty(center: CommandCenter) -> bool:
+    store = center.store
+    return not any((store.messages, store.incidents, store.plans, store.outbox, store.tickets))
+
+
+def restore_entry(center: CommandCenter) -> dict:
+    [entry] = [e for e in center.ledger if e.action == RESTORE_ACTION][-1:]
+    return entry.payload
+
+
+def propose(center: CommandCenter, operator: Actor) -> tuple[str, list[str]]:
+    plan = center.propose_dispatch(operator)
+    return plan["plan_id"], [a["incident_id"] for a in plan["assignments"]]
+
+
+@pytest.mark.parametrize("missing", [{"persist_ledger": False}, {"checkpoint_backend": "memory"}])
+def test_a_durable_store_needs_its_ledger_and_checkpoints(settings, missing):
+    with pytest.raises(ValidationError, match="CUUNAN_STORE_BACKEND=sqlite cần kèm"):
+        durable(settings, **missing)
+
+
+# ------------------------------------------------------------------ AC-F03-03
+def test_resume_after_restart_side_effect_once(start, operator, commander):
+    """AC-F03-03: phương án đang chờ duyệt, tắt máy, mở lại, duyệt: đúng một lệnh giao và một tin cho mỗi sự vụ."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    center.ingest(MSG_OTHER_P1, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan_id, approve = propose(center, operator)
+    before, plan = snapshot(center), center.store.plans[plan_id]
+    assert approve
+
+    center = start()
+    assert snapshot(center) == before  # sự vụ, tin, phương án, đội, phiếu, hộp thư đi…
+    assert center.store.plans[plan_id] == plan
+    assert not center.store.needs_review
+
+    center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    center = start()
+    for incident_id in approve:
+        inc = center.incident(incident_id)
+        assert inc.state == IncidentState.ASSIGNED
+        assert inc.assigned_team_id is not None
+        assert center.store.teams[inc.assigned_team_id].status != TeamStatus.SAN_SANG
+    done = Counter(actions(center))
+    assert done["STATE:PROPOSED->ASSIGNED"] == len(approve)
+    assert done["PLAN:DA_DUYET"] == 1
+    assert sum(m.template_id == "DA_GIAO_DOI" for m in center.store.outbox) == len(approve)
+    with pytest.raises(ValueError, match="đã có quyết định lúc"):
+        center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    assert center.ledger.verify()
+
+
+def test_resumed_review_accepts_the_decision_once(start, operator):
+    """Sự vụ đang hỏi người ở REVIEW: mở lại vẫn hỏi đúng câu đó, và quyết định của người còn sau lần tắt kế tiếp."""
+    incident_id = start().ingest(RESHARE, Channel.ZALO).incident_id
+    center = start()
+    assert incident_id in center.pending_reviews()
+    assert not center.store.needs_review
+    raised = ReviewDecision(action="doi_muc", priority=Priority.P1, reason="đã gọi lại, còn kẹt trên mái")
+    center.review(incident_id, raised, operator)
+    inc = start().incident(incident_id)
+    assert inc.state == IncidentState.TRIAGED
+    assert inc.triage is not None
+    assert (inc.triage.category, inc.triage.decided_by) == (Priority.P1, "human")
+
+
+# ------------------------------------------------------------------ AC-F03-10
+def test_apply_rerun_is_idempotent(start, operator, commander, monkeypatch):
+    """AC-F03-10: tiến trình chết sau khi nút áp dụng đã ghi nhật ký mà kho và điểm lưu chưa kịp ghi.
+
+    Mở lại: sự vụ về trước lệnh duyệt (chưa ai được báo là đã giao), người trực thấy nó ở hàng cần xem, phương án chỉ được
+    trả về hàng chờ. Đề xuất và duyệt lại thì mỗi sự vụ có đúng một đội và người dân có đúng một tin.
+    """
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan_id, approve = propose(center, operator)
+    center.store.lock.acquire()  # giữ khóa ngoài: lệnh duyệt chạy hết nhưng chưa có lần ghi kho nào
+    center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    cut = len(center.ledger)
+
+    center = start()
+    inc = center.incident(r.incident_id)
+    assert inc.state == IncidentState.PROPOSED
+    assert not any(m.template_id == "DA_GIAO_DOI" for m in center.store.outbox)
+    assert all(t.status == TeamStatus.SAN_SANG for t in center.store.teams.values())
+    told = restore_entry(center)
+    assert told["undone_entries"] > 0
+    assert told["undone_from_seq"] + told["undone_entries"] == cut
+    [item] = center.store.needs_review.values()
+    assert (item.incident_id, item.reason) == (r.incident_id, "diem_luu_hong")
+
+    with pytest.raises(ValueError, match="không duyệt được"):
+        center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    center.decide_plan(plan_id, PlanDecision(), commander)
+    again, approve = propose(center, operator)
+    center.decide_plan(again, PlanDecision(approve=approve), commander)
+    assert center.incident(r.incident_id).state == IncidentState.ASSIGNED
+    assert sum(m.template_id == "DA_GIAO_DOI" for m in center.store.outbox) == 1
+    assert center.ledger.verify()
+
+
+def test_running_the_apply_node_twice_changes_nothing(start, operator, commander):
+    """Chính nút áp dụng bị gọi lại với cùng khóa (LangGraph chạy lại nút sau ``interrupt()``)."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan_id, approve = propose(center, operator)
+    thread = center._plan_threads[plan_id]
+    center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    ledger, outbox = len(center.ledger), len(center.store.outbox)
+    key = f"{thread}:apply:{plan_id}"
+    assert center.ledger.find(key) is not None
+    center.apply_plan_decision(plan_id, {"approve": approve}, idempotency_key=key)
+    inc = center.incident(approve[0])
+    assert center._send("DA_GIAO_DOI", inc, once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}") is False
+    assert (len(center.ledger), len(center.store.outbox)) == (ledger, outbox)
+
+
+def test_a_failing_apply_leaves_a_plan_the_commander_can_return(start, operator, commander, monkeypatch):
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan_id, approve = propose(center, operator)
+
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("lỗi giả lập")
+
+    monkeypatch.setattr(center, "apply_plan_decision", broken)
+    with pytest.raises(RuntimeError, match="lỗi giả lập"):
+        center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    monkeypatch.undo()
+    center.decide_plan(plan_id, PlanDecision(), commander)
+    assert center.incident(r.incident_id).state == IncidentState.TRIAGED
+
+
+# ------------------------------------------------------------------ FR-009: không bỏ tin
+def test_a_message_cut_off_during_extraction_is_finished_after_restart(start, monkeypatch):
+    center = start()
+    first = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+
+    def power_cut(*_: object, **__: object) -> None:
+        kill(center)
+        raise SystemExit
+
+    monkeypatch.setattr(center, "step_extract", power_cut)
+    with pytest.raises(BaseException):  # noqa: B017  (tiến trình đã chết: lỗi nào cũng được)
+        center.ingest(MSG_OTHER_P1, Channel.SMS, idempotency_key="gui-lai", phone="0900000777")
+
+    center = start()
+    [lost] = [m for m in center.store.messages if m not in center.store.msg_to_incident]
+    assert restore_entry(center)["unfinished_messages"] == 1
+    assert center.resume_interrupted() == 1
+    assert center.resume_interrupted() == 0
+    inc = center.incident(center.store.msg_to_incident[lost])
+    assert inc.incident_id != first.incident_id
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    # người gửi bấm gửi lại với cùng khóa: nhận đúng kết quả của tin cũ, không sinh sự vụ thứ hai
+    again = center.ingest(MSG_OTHER_P1, Channel.SMS, idempotency_key="gui-lai", phone="0900000777")
+    assert again.incident_id == inc.incident_id
+    assert len(center.store.incidents) == 2
+    contact = center.store.messages[lost].contact_ref
+    assert contact is not None
+    assert center.vault.reveal(contact) == "0900000777"
+
+
+def test_a_message_that_fails_again_goes_to_a_person(start, monkeypatch):
+    center = start()
+    monkeypatch.setattr(center, "step_extract", lambda *_, **__: (_ for _ in ()).throw(SystemExit()))
+    with pytest.raises(BaseException):  # noqa: B017
+        center.ingest(MSG_A, Channel.ZALO)
+    center = start()
+    monkeypatch.setattr(
+        center, "step_extract", lambda *_, **__: (_ for _ in ()).throw(RuntimeError("vẫn lỗi"))
+    )
+    assert center.resume_interrupted() == 0
+    [item] = center.store.needs_review.values()
+    assert (item.incident_id, item.reason) == (None, "diem_luu_hong")
+    assert len(center.store.messages) == 1
+    [row] = center.needs_review.rows("truc-xa-b")
+    assert "thôn Mỹ Xuân" in row["text_redacted"]
+    assert row["incident_id"] is None
+
+    center = start()  # lần mở sau chạy được: mục tự đóng, sự vụ P1 vào hàng chờ điều đội
+    assert center.resume_interrupted() == 1
+    assert [i.status for i in center.store.needs_review.values()] == ["da_dong"]
+    [inc] = center.store.incidents.values()
+    assert inc.state == IncidentState.TRIAGED
+
+
+def test_images_waiting_for_a_description_are_taken_up_again(start, monkeypatch):
+    center = start()
+    monkeypatch.setattr(center.images, "submit", lambda *_: None)  # chết trước khi mô tả
+    r = center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert set(center.images.status.values()) == {"cho_mo_ta"}
+    center = start(vision_client=FakeVisionClient([SCENE]))
+    assert len(center.images.attachments) == 1
+    center.resume_interrupted()
+    assert "cho_mo_ta" not in center.images.status.values()
+    assert center.store.msg_to_incident[r.msg_id] == r.incident_id
+
+
+# ------------------------------------------------------------------ FR-011: không đoán
+def test_corrupt_checkpoint_goes_to_needs_review(start, operator, commander):
+    """Tệp điểm lưu hỏng hẳn: bàn trực vẫn mở, tệp cũ được cất, sự vụ đang chờ vào hàng "Cần người xem"."""
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan_id, approve = propose(center, operator)
+    kill(center)
+    path = center.settings.state_dir / "checkpoints.sqlite"
+    for suffix in ("-wal", "-shm"):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
+    path.write_bytes(b"\0 hong " * 2000)
+
+    center = start()
+    assert list(path.parent.glob("checkpoints.sqlite.hong-*"))
+    [item] = center.store.needs_review.values()
+    assert (item.incident_id, item.reason) == (r.incident_id, "diem_luu_hong")
+    assert center.incident(r.incident_id).state == IncidentState.PROPOSED  # không tự đổi trạng thái
+    with pytest.raises(ValueError, match="không duyệt được"):
+        center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+
+    center = start()  # tắt lần nữa: phương án vẫn chỉ được trả về, không thêm mục thứ hai
+    assert len(center.store.needs_review) == 1
+    center.decide_plan(plan_id, PlanDecision(), commander)
+    assert center.incident(r.incident_id).state == IncidentState.TRIAGED
+
+
+def test_a_lost_review_checkpoint_asks_again(start, operator):
+    center = start()
+    incident_id = center.ingest(RESHARE, Channel.ZALO).incident_id
+    center.checkpointer.delete_thread(f"review:{incident_id}")
+    center = start()
+    assert [i.reason for i in center.store.needs_review.values()] == ["diem_luu_hong"]
+    assert incident_id in center.pending_reviews()
+    choice = ReviewDecision(action="doi_muc", priority=Priority.P3, reason="đã đọc lại tin gốc")
+    center.review(incident_id, choice, operator)
+    assert center.incident(incident_id).state == IncidentState.TRIAGED
+
+
+def test_a_replaced_ledger_is_refused(start):
+    """Kho còn mà nhật ký bị thay: sự vụ sẽ không có dấu vết quyết định, nên bàn trực không tự mở tiếp."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO)
+    kill(center)
+    for path in center.settings.state_dir.glob("ledger.sqlite3*"):
+        path.unlink()
+    with pytest.raises(StateMismatchError, match=r"cuunan\.ops\.reset"):
+        CommandCenter(center.settings, use_configured_client=False)
+
+
+# ------------------------------------------------------------------ trạng thái an toàn và làm mới
+def test_the_automation_stop_stays_on_after_restart(start, commander):
+    """Khởi động lại không phải là cách bật lại tự động hóa: chỉ người chỉ huy bật (POL-024)."""
+    center = start()
+    center.automation.stop("đề xuất sai liên tiếp", commander)
+    center = start()
+    assert center.automation.stopped
+    with pytest.raises(Exception, match="dừng"):
+        center.propose_dispatch(commander)
+
+
+def test_demo_reset_clears_the_disk(start, settings):
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO)  # có số 0900000123
+    boss = Actor(ActorKind.HUMAN, "quan-tri-d", Role.QUAN_TRI)
+    center.reset_demo(boss)
+    assert len(center.vault) == 0
+    center = start()
+    assert empty(center)
+    kill(center)
+    for name in ("store.sqlite", "vault.sqlite"):
+        for path in center.settings.state_dir.glob(f"{name}*"):
+            assert b"0900000123" not in path.read_bytes()
+
+
+def test_a_reset_cut_short_is_completed_at_startup(start, monkeypatch):
+    """Nhật ký đã mở chuỗi mới mà kho chưa kịp xóa: lần khởi động sau xóa nốt, không dựng lại dữ liệu vừa bị bỏ."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO)
+
+    def power_cut(*_: object) -> None:
+        raise SystemExit
+
+    monkeypatch.setattr(center.store, "reset", power_cut)
+    center.store.lock.acquire()
+    with pytest.raises(SystemExit):
+        center.reset_demo(Actor(ActorKind.HUMAN, "quan-tri-d", Role.QUAN_TRI))
+    center = start()
+    assert empty(center)
+    assert len(center.vault) == 0
+    assert actions(center)[0] == "LEDGER:CHUOI_MOI"
+
+
+# ------------------------------------------------------------------ S1: khởi động lại không đổi kết quả
+def _play(center_at, scenario, clock, restart_every: int | None) -> CommandCenter:
+    center = center_at()
+    for i, m in enumerate(scenario.messages):
+        if restart_every and i and i % restart_every == 0:
+            center = center_at()
+        clock.t = scenario.at(m)
+        center.ingest(m.text, m.channel, sender_kind=m.sender_kind, source_ref=m.msg_id)
+        center.tick()
+    return center
+
+
+def _outcome(center: CommandCenter) -> tuple[dict, list[str], Counter]:
+    """Kết quả không phụ thuộc mã ngẫu nhiên: nhóm tin theo sự vụ, trạng thái và mức; trình tự nhật ký; tin gửi dân."""
+    ref = {m.msg_id: m.source_ref for m in center.store.messages.values()}
+    groups = {
+        frozenset(ref[r] for r in inc.report_ids): (
+            inc.state,
+            inc.triage.category if inc.triage else None,
+            round(inc.credibility, 6),
+            inc.people_count,
+        )
+        for inc in center.store.incidents.values()
+    }
+    log = [a for a in actions(center) if a != RESTORE_ACTION]
+    return groups, log, Counter(m.template_id for m in center.store.outbox)
+
+
+@pytest.mark.skipif(not (get_settings().data_dir / "scenarios" / S1).is_dir(), reason="chưa có S1")
+def test_restarts_during_s1_do_not_change_the_outcome(tmp_path, clock):
+    """Phát S1 một mạch và phát S1 với bảy lần tắt ngang cho cùng sự vụ, mức, gộp trùng, nhật ký và tin gửi dân."""
+    base = get_settings()
+    scenario = load_scenario(base.data_dir, S1)
+    plain = settings_for(base, scenario).model_dump() | {
+        "llm_provider": "none",
+        "llm_cache_path": tmp_path / "llm.json",
+        "media_dir": tmp_path / "media",
+        "vision_cache": tmp_path / "vision.json",
+    }
+    opened: list[CommandCenter] = []
+
+    def restarting() -> CommandCenter:
+        if opened:
+            expected = snapshot(opened[-1])
+            kill(opened[-1])
+        settings = durable(Settings.model_validate(plain | {"state_dir": tmp_path / "ben"}))
+        opened.append(CommandCenter(settings, use_configured_client=False, clock=clock))
+        if len(opened) > 1:
+            assert snapshot(opened[-1]) == expected
+        return opened[-1]
+
+    def steady() -> CommandCenter:
+        settings = Settings.model_validate(
+            plain
+            | {"state_dir": tmp_path / "thuong", "store_backend": "memory", "checkpoint_backend": "memory"}
+            | {"persist_ledger": False}
+        )
+        return CommandCenter(settings, use_configured_client=False, clock=clock)
+
+    once = _outcome(_play(steady, scenario, clock, None))
+    cut = _outcome(_play(restarting, scenario, clock, 10))
+    assert len(opened) >= 7
+    assert cut[0] == once[0]
+    assert cut[1] == once[1]
+    assert cut[2] == once[2]
+    assert opened[-1].ledger.verify()
+    kill(opened[-1])
+
+
+def test_the_scenario_clock_continues_after_restart(settings):
+    """Dữ liệu phát lại mang giờ năm 2025. Mở lại mà theo giờ máy thì mọi P1 thành "quá hạn" ngay."""
+    _write_scenario(settings.data_dir)
+    scenario = load_scenario(settings.data_dir, "T1")
+    center = CommandCenter(durable(settings), use_configured_client=False)
+    ReplayRunner(center).run_sync(scenario)
+    ended = center.now()
+    alerts = actions(center).count("ALERT:P1_QUA_HAN")
+    kill(center)
+    center = CommandCenter(durable(settings), use_configured_client=False)
+    try:
+        assert center.data_scenario == "T1"
+        assert timedelta(0) <= center.now() - ended + timedelta(seconds=6) < timedelta(minutes=2)
+        center.tick()
+        assert actions(center).count("ALERT:P1_QUA_HAN") == alerts
+    finally:
+        kill(center)
+
+
+# ------------------------------------------------------------------ qua API và tiến trình thật
+def test_periodic_tick_while_plan_waiting(settings, monkeypatch):
+    """AC-F03-15, I4: một phương án đang chờ duyệt không chặn tác vụ định kỳ; mở lại ứng dụng thì vẫn vậy."""
+    fast = durable(settings, tick_interval_s=0.05)
+    monkeypatch.setattr(api, "get_settings", lambda: fast)
+    with TestClient(api.app) as client:
+        client.post("/api/messages", json={"text": MSG_A, "channel": "web"})
+        plan = client.post("/api/dispatch/propose", headers=TRUC).json()
+        ticks: list[float] = []
+        center = client.app.state.center  # type: ignore[attr-defined]
+        real = center.tick
+        monkeypatch.setattr(center, "tick", lambda: (ticks.append(time.monotonic()), real())[1])
+        deadline = time.monotonic() + 10
+        while len(ticks) < 3 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(ticks) >= 3
+        health = client.get("/health").json()
+        assert (health["store_durable"], health["store_write_ok"]) == (True, True)
+    with TestClient(api.app) as client:  # tắt đúng cách rồi mở lại
+        approve = [a["incident_id"] for a in plan["assignments"]]
+        url = f"/api/dispatch/{plan['plan_id']}/decision"
+        assert client.post(url, json={"approve": approve}, headers=CHI_HUY).status_code == 200
+        second = client.post(url, json={"approve": approve}, headers=CHI_HUY)
+        assert second.status_code == 409
+        assert second.json()["code"] == "PLAN:DA_CO_QUYET_DINH"
+
+
+_CHILD = """
+import os, sys
+from cuunan.config import Settings
+from cuunan.domain.enums import ActorKind, Channel, Role
+from cuunan.domain.state_machine import Actor
+from cuunan.service import CommandCenter
+
+center = CommandCenter(Settings.model_validate_json(sys.stdin.read()), use_configured_client=False)
+r = center.ingest(sys.argv[1], Channel.ZALO)
+plan = center.propose_dispatch(Actor(ActorKind.HUMAN, "truc-xa-b", Role.TRUC_XA))
+print(r.incident_id, plan["plan_id"], flush=True)
+os._exit(9)
+"""
+
+
+def test_a_killed_process_is_resumed_by_the_next_one(settings, commander):
+    """Tiến trình thật chết bằng ``os._exit`` (không ``finally``, không ``atexit``); tiến trình này duyệt tiếp."""
+    made = durable(settings)
+    child = subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", _CHILD, MSG_A],
+        input=made.model_dump_json(),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        cwd=Path(__file__).resolve().parents[1],
+        check=False,
+    )
+    assert child.returncode == 9, child.stderr
+    incident_id, plan_id = child.stdout.split()[-2:]
+    center = CommandCenter(made, use_configured_client=False)
+    try:
+        center.decide_plan(plan_id, PlanDecision(approve=[incident_id]), commander)
+        assert center.incident(incident_id).state == IncidentState.ASSIGNED
+        assert Counter(actions(center))["STATE:PROPOSED->ASSIGNED"] == 1
+    finally:
+        center.close()

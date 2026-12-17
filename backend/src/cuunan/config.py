@@ -31,6 +31,14 @@ class OperatingMode(StrEnum):
 TRIAGE_THETA1_DEFAULT = 65.0
 TRIAGE_THETA2_DEFAULT = 40.0
 
+# Lượt đo, đánh giá và phát lại bằng dòng lệnh chạy trên bộ nhớ, dù biến môi trường bật kho bền: chúng không được đọc hay
+# ghi dữ liệu của bàn trực (F03 research R4). Dùng: ``settings.model_copy(update={**EPHEMERAL_STATE, …})``.
+EPHEMERAL_STATE: dict[str, object] = {
+    "store_backend": "memory",
+    "checkpoint_backend": "memory",
+    "persist_ledger": False,
+}
+
 
 class LlmProvider(StrEnum):
     NONE = "none"  # chỉ dùng bộ trích xuất quy tắc (kiểm thử, demo không mô hình)
@@ -54,8 +62,14 @@ class Settings(BaseSettings):
     persist_ledger: bool = False
     # NORMAL: không mất giao dịch đã xác nhận khi tiến trình chết (AC-F02-06). FULL: bền cả khi mất điện, ghi chậm hơn.
     ledger_sync: Literal["NORMAL", "FULL"] = "NORMAL"
+    # F03 T016, T017: kho và điểm lưu còn sau khi tiến trình tắt (``<state_dir>/store.sqlite``, ``vault.sqlite``,
+    # ``checkpoints.sqlite``). ``memory`` là mặc định cho kiểm thử và phát lại; máy trực dùng ``sqlite`` cho cả hai, kèm
+    # ``persist_ledger``: kho bền mà nhật ký mất thì sự vụ không còn dấu vết quyết định.
+    store_backend: Literal["memory", "sqlite"] = "memory"
+    checkpoint_backend: Literal["memory", "sqlite"] = "memory"
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
-    # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
+    # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động);
+    # với ``store_backend=sqlite`` thì muối tự sinh nằm trong ``vault.sqlite`` và giữ qua lần khởi động.
     ledger_salt: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
@@ -136,7 +150,8 @@ class Settings(BaseSettings):
     triage_theta2: float = TRIAGE_THETA2_DEFAULT
     p1_escalation_minutes: int = 30  # bất biến I4
     stale_after_hours: float = 6.0  # bất biến I5
-    tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
+    # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
+    tick_interval_s: float = Field(default=30.0, ge=0)
 
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
@@ -286,6 +301,17 @@ class Settings(BaseSettings):
 
     def vision_endpoint(self) -> str:
         return (self.vision_url or self.ollama_url).rstrip("/")
+
+    @model_validator(mode="after")
+    def _durable_parts_go_together(self) -> Settings:
+        """Kho bền cần cả điểm lưu bền và nhật ký bền; thiếu một phần thì lần khởi động sau không dựng lại được phiên."""
+        if self.store_backend == "sqlite" and not (
+            self.checkpoint_backend == "sqlite" and self.persist_ledger
+        ):
+            raise ValueError(
+                "CUUNAN_STORE_BACKEND=sqlite cần kèm CUUNAN_CHECKPOINT_BACKEND=sqlite và CUUNAN_PERSIST_LEDGER=true"
+            )
+        return self
 
     @model_validator(mode="after")
     def _triage_thresholds_in_order(self) -> Settings:

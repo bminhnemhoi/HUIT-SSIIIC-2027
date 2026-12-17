@@ -100,6 +100,20 @@ không cần mạng vừa chứng minh pipeline không gọi mạng khi máy có
   python tools/verify_ledger.py nhat-ky-<head>.jsonl --anchor 120:<hash>
   ```
 
+- **Lưu bền** (F03 T016, T017; ADR-0005). `CUUNAN_STORE_BACKEND=sqlite` và `CUUNAN_CHECKPOINT_BACKEND=sqlite` (cần
+  `CUUNAN_PERSIST_LEDGER=true`) thì tắt ngang rồi mở lại, phiên còn nguyên: tin, sự vụ, phương án đang chờ duyệt, tình
+  trạng đội, hộp thư đi, công tắc dừng tự động hóa. Mặc định trong mã là `memory` (kiểm thử, `cuunan-replay`, `eval/`);
+  `env.example` và tệp compose bật `sqlite`.
+  - Một lần giữ khóa kho là một giao dịch: chết giữa một thao tác thì kho ở đúng trạng thái trước thao tác. Bản ghi nhật
+    ký của thao tác dở được đếm trong `STORE:KHOI_PHUC`, và sự vụ liên quan vào hàng "Cần người xem".
+  - Tin đã nhận mà chưa kịp dựng sự vụ được chạy lại ngay khi mở máy chủ, theo thứ tự nhận.
+  - Phương án có điểm lưu không đọc được chỉ được **không duyệt** (trả sự vụ về hàng chờ), rồi đề xuất lại.
+  - Nhật ký bị thay hay bị xóa trong khi kho còn: máy chủ từ chối khởi động và nêu cách xử lý, không dựng sự vụ thiếu
+    dấu vết quyết định.
+  - Một thư mục trạng thái chỉ phục vụ một tiến trình. `/health` có `store_durable`, `store_write_ok` (`false`: đĩa
+    không ghi được, dữ liệu mới chỉ còn trong bộ nhớ).
+  - `vault.sqlite` có số điện thoại thật và không mã hóa. `python -m cuunan.ops.reset` xóa tệp này, không lưu trữ.
+
 - **Phát lại** (`POST /api/replay/start`). Mỗi lúc chỉ một buổi phát lại. Bàn trực phải trống: còn sự vụ hay tin cũ
   (của lần phát trước hoặc gửi tay) thì API trả 409 và nhắc làm mới dữ liệu demo trước, để tin của kịch bản không
   bị gộp vào sự vụ cũ. Sau khi dừng, nếu một tin còn đang xử lý (LLM chậm) thì `running` vẫn là `true` tới khi xử lý

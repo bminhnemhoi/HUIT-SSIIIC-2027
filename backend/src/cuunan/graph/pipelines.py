@@ -7,7 +7,8 @@
 * ``dispatch``: propose → (có phương án?) —interrupt()→ apply (một luồng cho mỗi kế hoạch).
 
 Mọi tác dụng phụ ra ngoài (giao đội, bác bỏ, hạ mức) chỉ chạy ở nút SAU ``interrupt()``
-(bất biến 3). Checkpointer mặc định trong bộ nhớ (GĐ0); SQLite/Postgres ở GĐ1 (ADR-0005).
+(bất biến 3). Ba đồ thị dùng chung một nơi giữ điểm lưu, phân biệt bằng mã luồng (``msg:``, ``review:``, ``dispatch:``);
+bộ nhớ hay SQLite do ``store/checkpoints.py`` chọn theo cấu hình (F03 T016, ADR-0005).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Any, Required, TypedDict
 
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
@@ -68,7 +69,7 @@ def disable_remote_tracing() -> None:
     run_trees.configure(enabled=False)
 
 
-def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+def build_intake_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
     def extract(state: IntakeState) -> dict[str, Any]:
         return center.step_extract(state["msg_id"])
 
@@ -91,7 +92,7 @@ def build_intake_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     g.add_edge("fuse", "triage")
     g.add_edge("triage", "notify")
     g.add_edge("notify", END)
-    return g.compile(checkpointer=InMemorySaver(), interrupt_after=["extract"], name="intake")
+    return g.compile(checkpointer=saver, interrupt_after=["extract"], name="intake")
 
 
 def _need(value: str | None) -> str:
@@ -100,7 +101,7 @@ def _need(value: str | None) -> str:
     return value
 
 
-def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+def build_review_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
     def ask(state: ReviewState) -> ReviewState:
         inc = center.incident(state["incident_id"])
         # Đánh giá độc lập (F13 AC-F13-18): payload không gắn với một người nên không mang đề xuất của máy.
@@ -129,10 +130,10 @@ def build_review_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     g.add_edge(START, "ask")
     g.add_edge("ask", "apply")
     g.add_edge("apply", END)
-    return g.compile(checkpointer=InMemorySaver(), name="review")
+    return g.compile(checkpointer=saver, name="review")
 
 
-def build_dispatch_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
+def build_dispatch_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
     def propose(state: DispatchState) -> DispatchState:
         plan_id = center.step_propose(state["thread"])
         return {
@@ -163,4 +164,4 @@ def build_dispatch_graph(center: CommandCenter):  # type: ignore[no-untyped-def]
     g.add_conditional_edges("propose", route, ["await_approval", END])
     g.add_edge("await_approval", "apply")
     g.add_edge("apply", END)
-    return g.compile(checkpointer=InMemorySaver(), name="dispatch")
+    return g.compile(checkpointer=saver, name="dispatch")

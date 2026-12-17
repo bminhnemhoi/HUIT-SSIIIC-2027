@@ -31,6 +31,13 @@ cộng dòng `PiiVault.so_that` cho số thật trong kho dữ liệu cá nhân.
 người dân, vị trí, chữ tự do, tình trạng sức khỏe, định danh cán bộ là dữ liệu cá nhân; mã nội bộ, trạng thái, phiên
 bản, số liệu tổng hợp không phải. Vai A rà từng dòng.
 
+Cột "Nơi lưu" và "Thời hạn lưu" ghi "bộ nhớ ở GĐ0". Từ 17/12/2026 (F03 T017), khi bật `CUUNAN_STORE_BACKEND=sqlite`, các
+kho đó còn nằm trên đĩa ở thư mục trạng thái của máy trực và **không mất khi tắt máy chủ**: kho tin gốc và kho sự vụ ở
+`store.sqlite` (văn bản đã che số điện thoại, có thể còn tên và địa chỉ), kho dữ liệu cá nhân ở tệp riêng `vault.sqlite`
+(số điện thoại thật). Hai tệp chỉ chủ tệp đọc được (Windows theo quyền của thư mục), ghi đè dòng bị xóa, và **không mã
+hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa khi làm mới dữ liệu demo; lệnh `cuunan.ops.reset` xóa
+`vault.sqlite`, còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên.
+
 | Hợp đồng.trường | Loại | Mục đích | Cơ sở pháp lý | Nơi lưu | Thời hạn lưu | Ai được xem | Ra khỏi hệ thống |
 |---|---|---|---|---|---|---|---|
 | `Assignment.access_point_only` | không phải cá nhân |  |  |  |  |  |  |
@@ -392,7 +399,7 @@ Rủi ro chỉ ghi "đóng" khi kiểm thử ở cột 4 có trong repo và Vai 
 |---|---|---|---|---|
 | R1 | Số máy bàn và họ tên trong tin có thể lọt qua bộ che (ví dụ tin không dấu "goi chi Lan so 0257 3823 456"). Đã có che số máy bàn và chặn họ tên kèm đại từ xưng hô ở POL-003; bộ che tên đầy đủ của F06 chưa có | F06, F18 | `backend/tests/test_normalize.py::test_landline_is_masked_and_kept_for_callback_at_intake`, `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` (một phần) | mở |
 | R2 | Ghi chú tự do khi gọi lại, khi duyệt phương án, lý do tự do khi đổi mức, tọa độ khi ghim vị trí đi vào nhật ký quyết định. Đã che số, tên, tọa độ trong chữ tự do và băm có muối tọa độ ghim; cần Vai A rà phạm vi | F02 | `backend/tests/test_ledger_redaction.py::test_phone_in_center_flow_never_reaches_ledger`, `backend/tests/test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` | mở |
-| R3 | Kho dữ liệu cá nhân trong bộ nhớ không xóa theo hạn; số thật chỉ mất khi tắt máy chủ | F05 (kho dữ liệu cá nhân, đang làm), F26 (quyền xem số thật) | chưa có | mở |
+| R3 | Kho dữ liệu cá nhân không xóa theo hạn. Bản bộ nhớ: số thật mất khi tắt máy chủ. Bản bền (`vault.sqlite`, F03 T017): số thật ở lại trên đĩa, không mã hóa, tới khi làm mới dữ liệu hoặc chạy lệnh đặt lại; bản lưu trữ `archive/` vẫn giữ văn bản tin đã che số | F05 (kho dữ liệu cá nhân, đang làm), F26 (quyền xem số thật) | chưa có | mở |
 | R4 | Nhật ký quyết định chỉ ghi thêm nên không xóa được từng bản ghi; thời hạn lưu và cách ẩn danh khi hết hạn chưa chốt | F02, F28 T043 | chưa có | mở |
 | R5 | Cổng tương thích OpenAI được dựng cả khi dữ liệu không được đánh dấu tổng hợp | F07 T028 | chưa có | mở |
 | R6 | Đọc và luồng sự kiện (`/api/incidents`, `/api/events`) chưa đòi định danh ở GĐ1 | F26, F12 T059 | chưa có | mở |

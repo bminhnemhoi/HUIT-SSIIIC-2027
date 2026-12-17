@@ -15,6 +15,7 @@ from cuunan.config import get_settings
 from cuunan.domain.enums import Channel
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
+from tests.durable_tools import durable
 from tests.test_center_flow import MSG_A
 
 NOW = datetime(2026, 12, 12, 7, 30, tzinfo=UTC)
@@ -81,6 +82,30 @@ def test_reset_archives_session_and_keeps_cache(persisted, capsys):
     assert info["so_ban_ghi_nhat_ky"] == str(entries)
     assert info["kiem_chuoi"] == "hop_le"
     assert info["thoi_diem"]
+
+
+def test_reset_deletes_the_phone_vault_and_archives_the_rest(settings, capsys):
+    """F03 T017, bất biến 6: số điện thoại thật không vào kho lưu trữ; phiên sau mở ra rỗng, không báo lệch nhật ký."""
+    from cuunan.ops.reset import main
+
+    s = durable(settings)
+    center = CommandCenter(s, use_configured_client=False)
+    center.ingest(MSG_A, Channel.ZALO)  # có số 0900000123
+    center.close()
+    assert b"0900000123" in (s.state_dir / "vault.sqlite").read_bytes()
+    assert main(["--state-dir", str(s.state_dir)]) == 2
+    assert "Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): vault.sqlite" in capsys.readouterr().out
+
+    assert main(["--state-dir", str(s.state_dir), "--yes"]) == 0
+    [archive] = list((s.state_dir / "archive").iterdir())
+    kept = {p.name for p in archive.iterdir()}
+    assert {"store.sqlite", "ledger.sqlite3", "checkpoints.sqlite"} <= kept
+    assert all(b"0900000123" not in p.read_bytes() for p in s.state_dir.rglob("*") if p.is_file())
+    assert not list(s.state_dir.rglob("vault.sqlite*"))
+
+    center = CommandCenter(s, use_configured_client=False)
+    assert not center.store.messages
+    center.close()
 
 
 def test_reset_with_only_cache_has_nothing_to_archive(settings, capsys):

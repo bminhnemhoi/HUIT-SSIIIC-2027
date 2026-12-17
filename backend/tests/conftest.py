@@ -128,6 +128,9 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         data_dir=data_dir,
         state_dir=tmp_path / ".state",
         llm_cache_path=tmp_path / "cache" / "llm.json",
+        # F03 T016: kiểm thử chạy trên kho bộ nhớ dù máy dev đặt CUUNAN_STORE_BACKEND=sqlite; bản bền có kiểm thử riêng
+        store_backend="memory",
+        checkpoint_backend="memory",
         operating_provinces=["Đắk Lắk"],
         # F21: ảnh và bộ đệm mô tả ảnh của kiểm thử nằm trong thư mục tạm, không ghi vào backend/.data của repo
         media_dir=tmp_path / "media",
