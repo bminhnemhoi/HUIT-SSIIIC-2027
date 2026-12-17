@@ -208,7 +208,7 @@ def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, 
     if event == "confirmed":
         # Dừng đồ thị ở UNCONFIRMED để gọi lại diễn ra trước khi hệ thống xếp mức.
         with monkeypatch.context() as patch:
-            patch.setattr(center, "step_triage", lambda _incident_id: {})
+            patch.setattr(center, "step_triage", lambda _incident_id, _msg_id=None: {})
             report = center.ingest(MSG_A, Channel.ZALO)
         iid = report.incident_id
         assert center.incident(iid).state == S.UNCONFIRMED
@@ -225,7 +225,7 @@ def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, 
         team_id = center.incident(iid).assigned_team_id
         center.team_update(team_id, iid, "nhan", team_lead)
         offset = len(center.store.outbox)
-        center.team_update(team_id, iid, "khong_tiep_can", team_lead)
+        center.team_update(team_id, iid, "khong_tiep_can", team_lead, note="cầu tràn bị cuốn")
         assert center.incident(iid).state == S.TRIAGED
         assert any(entry.action == "STATE:EN_ROUTE->BLOCKED" for entry in center.ledger.for_incident(iid))
         template = "PHAN_CONG_LAI"
