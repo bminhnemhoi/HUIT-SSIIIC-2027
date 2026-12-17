@@ -1,7 +1,8 @@
 """API diễn tập GĐ1 (F04 US6): tạm dừng, chạy tiếp, tua, và trạng thái có độ trễ (AC-F04-20, 21, 23, 25).
 
 Các lệnh mới theo cùng luật vai trò với ``/api/replay/start``: người xưng vai trò phải là chỉ huy hoặc quản trị. Lần bị
-từ chối được ghi nhật ký ``REPLAY:TU_CHOI`` (AC-F04-23). Việc thu hẹp về riêng ``quan_tri`` (T046) chờ Vai A quyết.
+từ chối được ghi nhật ký ``REPLAY:TU_CHOI`` (AC-F04-23). Vai A chốt 16/12: giữ ``chi_huy`` và ``quan_tri``, không thu
+hẹp về riêng ``quan_tri``. Ngoài chế độ diễn tập thì đúng vai cũng bị từ chối (T046, cuối tệp).
 """
 
 from __future__ import annotations

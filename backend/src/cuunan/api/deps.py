@@ -68,9 +68,14 @@ CenterDep = Annotated[CommandCenter, Depends(get_center)]
 
 
 def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: CenterDep) -> Actor:
-    """Người điều khiển diễn tập (bắt đầu, tạm dừng, chạy tiếp, tua). Lần bị từ chối ghi ``REPLAY:TU_CHOI`` kèm lệnh
-    và vai trò đã xưng (F04 AC-F04-23), để buổi diễn tập có dấu vết ai đã thử điều khiển."""
-    if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
+    """Người điều khiển diễn tập (bắt đầu, tạm dừng, chạy tiếp, tua). Lần bị từ chối ghi ``REPLAY:TU_CHOI`` kèm lệnh,
+    vai trò đã xưng và lý do (F04 AC-F04-23), để buổi diễn tập có dấu vết ai đã thử điều khiển.
+
+    Hai lý do từ chối, xét theo thứ tự: ``sai_vai`` (người xưng vai không phải chỉ huy hay quản trị) và
+    ``khong_phai_dien_tap`` (hệ thống không ở chế độ diễn tập, ``CommandCenter.rehearsal_mode``): khi vận hành thật,
+    phát lại sẽ bơm tin tổng hợp vào cùng kho với tin thật, nên đúng vai cũng không được."""
+
+    def refuse(reason: str, detail: str) -> HTTPException:
         center.ledger.append(
             actor_kind=actor.kind,
             actor_id=actor.actor_id,
@@ -78,10 +83,19 @@ def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: Ce
             payload={
                 "command": request.url.path.rstrip("/").rsplit("/", 1)[-1],
                 "role": actor.role.value if actor.role else None,
+                "reason": reason,
             },
             at=center.now(),
         )
-        raise HTTPException(403, "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
+        return HTTPException(403, detail)
+
+    if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
+        raise refuse("sai_vai", "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
+    if not center.rehearsal_mode:
+        raise refuse(
+            "khong_phai_dien_tap",
+            "hệ thống không ở chế độ diễn tập (đang vận hành với dữ liệu thật): không được điều khiển phát lại",
+        )
     return actor
 
 
