@@ -10,6 +10,7 @@ import type { IncidentView, Team } from "@/lib/api/types";
 import { useEventStream } from "@/lib/events";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
+import { useThrottledValue } from "@/lib/use-throttled-value";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { CountUp } from "@/lib/count-up";
 import { IncidentDetailPanel } from "./incident-detail";
@@ -101,6 +102,9 @@ export function DeskView() {
 
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
   const rows = useMemo(() => applyFilters(all, filters), [all, filters]);
+  // Chỉ bản đồ dùng bản tiết lưu (tối đa 4 lần/giây): sự kiện dồn về từng khung thì bản đồ không dựng lại GeoJSON
+  // 2 000 điểm mỗi khung. Hàng đợi, tổng quan và phiếu chi tiết vẫn dùng `all` ngay.
+  const mapIncidents = useThrottledValue(all, 250);
   const pendingSet = useMemo(() => new Set(reviews.data ?? []), [reviews.data]);
   // Cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại nếu đội báo không tiếp cận được (lib/overdue.ts).
   const overdueSet = useMemo(() => activeOverdueIds(overdue, all), [overdue, all]);
@@ -187,7 +191,7 @@ export function DeskView() {
 
   const map = (
     <IncidentMap
-      incidents={all}
+      incidents={mapIncidents}
       teams={teams.data ?? []}
       flood={flood.data}
       selectedId={deferredId}

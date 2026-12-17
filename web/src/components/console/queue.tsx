@@ -240,6 +240,9 @@ export const Queue = memo(function Queue({
     getScrollElement: () => listRef.current,
     estimateSize: () => ROW_HEIGHT_PX,
     overscan: OVERSCAN,
+    // `<ul>` có py-2 (8px trên + 8px dưới) nằm trong chiều cao cuộn mà `getSize()` đo được. Trừ 16px ở mép cuối để
+    // `scrollToIndex` đặt dòng sát mép vào trong vùng nội dung thật, không bị phần đệm dưới che mất mấy pixel.
+    scrollPaddingEnd: 16,
     rangeExtractor: (range) => {
       const indexes = defaultRangeExtractor(range);
       const extra = [0, selectedIndex].filter((i) => i >= 0 && i < rows.length && !indexes.includes(i));
@@ -254,9 +257,10 @@ export const Queue = memo(function Queue({
     if (!selectedId) return;
     const index = selectedIndexRef.current;
     if (index < 0) return;
-    // J/K đi từng dòng: dòng kế bên thường đã nằm trong dải vẽ. Chỉ cuộn khi thật sự ngoài dải, tránh đo lại
-    // chiều cao toàn danh sách ở mỗi lần bấm.
-    if (virtualizer.getVirtualItems().some((item) => item.index === index)) return;
+    // Dải đang thấy (range), KHÔNG gồm overscan và không gồm dòng đang chọn do rangeExtractor luôn thêm vào:
+    // dòng nằm giữa dải thì không cuộn; dòng ngoài dải (hoặc ở sát mép, chưa trọn trong khung) thì cuộn tới.
+    const range = virtualizer.range;
+    if (range && index > range.startIndex && index < range.endIndex) return;
     virtualizer.scrollToIndex(index, { align: "auto" });
   }, [selectedId, virtualizer]);
 
