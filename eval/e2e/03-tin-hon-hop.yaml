@@ -1,0 +1,13 @@
+# Một tin có cả người đã an toàn và người còn kẹt. "Đã an toàn" không được che phần còn kẹt.
+id: tin-hon-hop
+title: Nhà này đã ra, nhà bên còn kẹt
+steps:
+  - ingest:
+      as: A
+      text: "Nhà tôi đã ra ngoài an toàn rồi, nhưng nhà bên cạnh còn 2 cụ già kẹt trên mái, nước đang lên, thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000304"
+      phone: "0900000304"
+      expect: {vulnerable: [nguoi_gia], hazards: [mac_ket], priority: P1}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true}

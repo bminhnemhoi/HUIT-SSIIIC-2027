@@ -152,7 +152,7 @@ def _case_phones(vars: dict[str, Any]) -> set[str]:
     return phones
 
 
-def _invariants(result: dict[str, Any], vars: dict[str, Any]) -> list[tuple[str, str]]:
+def invariants(result: dict[str, Any], vars: dict[str, Any]) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     signals = result["ledger_signals"]
     stored = _DIGIT_SEP.sub("", result["stored_text"])
@@ -252,7 +252,7 @@ def plain_outcome(result: Any, vars: dict[str, Any]) -> dict[str, Any]:
     """Chấm thẳng, không xét dấu lỗi đã biết."""
     reasons = [("SCHEMA", f"sai lược đồ đầu ra: {m}") for m in _schema(result)]
     if not reasons:
-        reasons += _invariants(result, vars)
+        reasons += invariants(result, vars)
         reasons += [("EXPECT", m) for m in _expectations(result, vars)]
     return {
         "pass": not reasons,

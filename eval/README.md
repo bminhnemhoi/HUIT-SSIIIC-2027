@@ -7,6 +7,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `cases/tiep-nhan.yaml` | 78 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3 |
 | `cases/loi-da-biet.yaml` | Các lỗi an toàn từng thấy trên tin thực địa (F24 US2). Ca có `known_defect` **phải đang hỏng**: hết hỏng thì pytest và lệnh đánh giá đỏ cho tới khi gỡ dấu. Ca không dấu là lỗi đã sửa, giữ để không tái phát. Ngày 17/12/2026: 8 ca, 3 ca còn dấu, cả ba là phân loại thừa (phủ định, giả định, chuyện năm ngoái) |
 | `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
+| `e2e/*.yaml`, `e2e_runner.py` | Mười kịch bản đầu–cuối (chuỗi tin, thao tác người mô phỏng, kỳ vọng cuối) và bộ chạy pass^k (F24 US7). Mỗi lượt một phiên mới, bộ đệm ở thư mục tạm; lượt có tin không do mô hình đọc thật bị loại và chạy bù. `--provider none` chỉ kiểm kịch bản, không phải pass^k của mô hình |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
@@ -26,6 +27,10 @@ cd backend && uv run pytest -q tests/test_eval_cases.py
 
 # Mọi tệp ca bằng một lệnh, không cần mạng, có bản tóm tắt (ở gốc repo; Linux/macOS: backend/.venv/bin/python)
 backend/.venv/Scripts/python.exe eval/run_cases.py --out eval/results/bo-ca
+
+# Kịch bản đầu–cuối: kiểm bằng quy tắc, rồi pass^5 với mô hình cục bộ (Ollama phải đang chạy)
+backend/.venv/Scripts/python.exe eval/e2e_runner.py --provider none --runs 1
+backend/.venv/Scripts/python.exe eval/e2e_runner.py --provider ollama --runs 5 --out eval/results/pass5
 
 # promptfoo, ở gốc repo (Ollama phải đang chạy nếu giữ provider ollama); cùng phiên bản với CI
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # Windows

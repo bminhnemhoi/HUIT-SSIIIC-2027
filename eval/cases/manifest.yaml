@@ -22,3 +22,54 @@
   owner: F18
   area: [Đắk Lắk]
   note: "không dùng để chỉnh luật hay quy tắc trích xuất; chưa có băm trong eval/FROZEN.md nên chưa được gọi là kết quả"
+# Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
+- file: ../e2e/01-ket-mai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/02-bao-ho-nhieu-lan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/03-tin-hon-hop.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/04-ngoai-dia-ban.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/05-tra-ve-sau-leo-thang.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/06-hai-p2-khong-vuot-p1.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/07-khong-dau-ten-cu.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/08-giu-p1-khi-nuoc-rut.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/09-doi-khong-toi-duoc.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/10-chia-se-lai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"

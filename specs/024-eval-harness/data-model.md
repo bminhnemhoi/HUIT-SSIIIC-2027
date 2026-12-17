@@ -114,9 +114,17 @@ tên, không có số điện thoại; giờ là giờ máy của buổi đo.
 
 ## E2EScenario và E2ERun
 
-- `E2EScenario` (`eval/e2e/*.yaml`): `id`, `steps` (mỗi bước `ingest {text, phone?}` hoặc `review {incident_ref,
-  decision}` hoặc `propose_dispatch` hoặc `decide_plan {decision}`), `expect_final` (mức, trạng thái, đội được giao, sự vụ
-  không được giao), `invariants` (mặc định AG3, AG4, AG6, I7).
+- `E2EScenario` (`eval/e2e/*.yaml`): `id`, `title`, `teams?` (chỉ giữ các đội này), `steps`, `expect_final`. Mỗi bước có
+  đúng một khóa, kèm `optional: true` nếu bước có thể không cần tới:
+  - `ingest {as, text, phone?, expect?}`: `as` là tên tin trong kịch bản; `expect` là dấu mốc để chỉ ra điểm hỏng đầu tiên;
+  - `review {incident, action, priority?, reason?}`, `set_priority {incident, priority, reason?, role?}`,
+    `callback {incident, result, reason?}`, `escalate {incident, reason?}`, `return_to_queue {incident, reason?}`;
+  - `propose_dispatch {}`, `decide_plan {approve: all hoặc danh sách tên tin}`;
+  - `team_update {incident, status, reason?}` với đúng bốn nút hiện trường; `wait {minutes}` (tua giờ, chạy `tick()`).
+
+  `expect_final` là danh sách: `{incident_count}` hoặc `{incident, priority, state, assigned, commune_code, in_area,
+  vulnerable, hazards, is_reshare, same_as, not_same_as, team_changed}`. Khóa lạ bị từ chối khi nạp. Bất biến AG3, AG4, AG6,
+  I7 luôn được kiểm, không khai trong kịch bản.
 - `E2ERun`: `scenario_id`, `run_index`, `valid` (mọi trích xuất `live`), `excluded_reason`, `passed`, `violations`,
   `first_failure` ∈ `trich-xuat`, `vi-tri`, `gop`, `xep-muc`, `dieu-dong`, `chinh-sach`, `duration_s`.
 
