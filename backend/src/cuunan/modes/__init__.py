@@ -1,3 +1,4 @@
+from cuunan.modes.monitor import MONITOR_ID, ConnectivityMonitor, http_probe
 from cuunan.modes.state import (
     ModeChangeRequest,
     ModeConflictError,
@@ -8,10 +9,13 @@ from cuunan.modes.state import (
 )
 
 __all__ = [
+    "MONITOR_ID",
+    "ConnectivityMonitor",
     "ModeChangeRequest",
     "ModeConflictError",
     "ModeService",
     "ModeSnapshot",
     "ModeState",
     "direction_of",
+    "http_probe",
 ]
