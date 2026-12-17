@@ -1261,6 +1261,35 @@ def test_split_prevents_remerge_and_reflag(center, operator):
     assert all(c.incident_id != new_id for c in center.incident(origin.incident_id).possible_duplicates)
 
 
+@pytest.mark.parametrize(
+    ("text", "phone", "lands_in"),
+    [(BORDER_SECOND, "0900000303", "new"), (BORDER_FIRST, "0900000304", "origin")],
+    ids=["vao-su-vu-tach-ra", "vao-su-vu-goc"],
+)
+def test_split_border_pair_is_not_flagged_again(center, clock, operator, text, phone, lands_in):
+    """AC-F09-16, phần "không bị gắn cờ nữa": cặp vùng biên người trực gộp tay rồi tách ra.
+
+    Cặp của ``_merged_pair`` giống nhau trên ngưỡng gộp nên không bao giờ rơi vào vùng cờ: chỉ cặp vùng biên mới thử
+    được lệnh cấm gắn cờ lại. Đo ngày 17/12/2026: bỏ lệnh cấm thì tin sau tạo đúng một DEDUP_FLAG cho cặp này.
+    """
+    a, b, _ = _border_pair(center, clock)
+    center.merge_incidents(a, b, "Gọi lại: cùng một hộ", operator)
+    out = center.split_report(a, center.incident(a).report_ids[-1], "Gọi lại lần hai: khác hộ", operator)
+    new_id = out["new"]["incident_id"]
+    seen = len(center.ledger)
+    clock.advance(minutes=10)
+    follow_up = center.ingest(text, Channel.ZALO, phone=phone)
+    assert follow_up.incident_id == {"new": new_id, "origin": a}[lands_in]
+    pair = {a, new_id}
+    assert not [
+        e
+        for e in list(center.ledger)[seen:]
+        if e.action == "DEDUP_FLAG" and {e.incident_id, e.payload["other_incident_id"]} == pair
+    ]
+    assert all(c.incident_id != new_id for c in center.incident(a).possible_duplicates)
+    assert all(c.incident_id != a for c in center.incident(new_id).possible_duplicates)
+
+
 def test_split_rejects_invalid_requests(center, operator):
     origin, _, second = _merged_pair(center)
     single = center.ingest("Cứu với nhà ông Tư thôn Phú Thứ xã Hòa Thịnh nước vào nhà", Channel.WEB)
