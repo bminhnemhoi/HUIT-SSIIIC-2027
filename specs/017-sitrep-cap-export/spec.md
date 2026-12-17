@@ -294,12 +294,12 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 |---|---|---|---|
 | AC-F17-01 | Một phần | `backend/src/cuunan/reports/sitrep.py:19`; `backend/tests/test_api.py::test_reports_and_ledger` (mới kiểm số P1) | T001 khóa số liệu (GĐ0); T002, T005 đếm P1 ở `ESCALATED` (GĐ1) |
 | AC-F17-02 | Một phần | `backend/src/cuunan/reports/cap.py:67,89`; `backend/tests/test_api.py::test_reports_and_ledger` | T006 kiểm cấu trúc (GĐ0); T007, T011 kiểm theo lược đồ OASIS; T021 thêm `polygon` (GĐ1) |
-| AC-F17-03 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_external_needs_commander`; `backend/src/cuunan/api/main.py:247-270` (hai điểm xuất chưa gọi POL-006) | F18-T022, F18-T024 (GĐ0), T010 ghi bằng chứng; T008, T012, T013 duyệt bản cụ thể (GĐ1) |
+| AC-F17-03 | Đạt | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (chưa có bản duyệt thì `GET /api/reports/cap` trả 403 `HOI_NGUOI` qua POL-006); `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` | — |
 | AC-F17-04 | Một phần | `backend/src/cuunan/reports/sitrep.py:19` | T001 số liệu (GĐ0); T002, T005 câu chữ khi kho trống (GĐ1) |
 | AC-F17-05 | Một phần | `backend/src/cuunan/reports/sitrep.py:34` (có thời điểm tạo) | T001 |
 | AC-F17-06 | Chưa | — | T025, T026 (GĐ1) |
-| AC-F17-07 | Chưa | — | F18-T022, F18-T024 (GĐ0); T008, T012 (GĐ1) |
-| AC-F17-08 | Một phần | `backend/tests/policy/test_pol_006_report_release.py::test_edge_operator_cannot_release_externally` (luật có, chưa nối) | F18-T022 (GĐ0); T008, T012 (GĐ1) |
+| AC-F17-07 | Đạt | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (không có tệp, nhật ký có `POLICY:HOI_NGUOI` cho từng lần thử); `backend/tests/test_report_approval.py::test_external_export_needs_approved_version` | — |
+| AC-F17-08 | Đạt | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (cán bộ trực, đội trưởng nhận 403); `backend/tests/test_report_approval.py::test_operator_cannot_approve` (bấm duyệt bị chặn, nhật ký có `AUTH:TU_CHOI`) | — |
 | AC-F17-09 | Chưa | — | T008, T012 (GĐ1) |
 | AC-F17-10 | Chưa | — | T008, T012 (GĐ1) |
 | AC-F17-11 | Một phần | `backend/src/cuunan/reports/cap.py:87` (mô tả vùng chỉ có mức, xã, số người, mã phiếu) | T017 |
