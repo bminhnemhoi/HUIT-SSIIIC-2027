@@ -90,7 +90,8 @@ backend/                  Python 3.12, quản lý bằng uv (pyproject.toml, uv.
     fusion/               gộp trùng minh bạch (khóa hộ, khoảng cách, thời gian, văn bản)
     triage/               luật tính mạng (sàn P1) + điểm đa tiêu chí + từ chối → người duyệt
     dispatch/             đề xuất phân công bằng VROOM (pyvroom); fallback tham lam
-    policy/               policy-as-code POL-001…006 và POL-011 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
+    policy/               policy-as-code POL-001…006, POL-011 và POL-013 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
+    modes/                chế độ vận hành lúc chạy (ModeState, ModeService đổi chế độ qua POL-013)
     ledger/               nhật ký quyết định chuỗi băm SHA-256
     graph/                3 đồ thị LangGraph: tiếp nhận, duyệt, điều động (interrupt())
     service/              CommandCenter: điều phối các bước, nạp đội và vùng ngập
