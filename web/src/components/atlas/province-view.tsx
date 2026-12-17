@@ -6,6 +6,8 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useIncidents } from "@/lib/api/queries";
+import { useMedia } from "@/lib/use-media";
+import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { DAK_LAK_COMMUNES } from "./shapes";
 import { SimulatedLabel } from "./simulated";
@@ -25,6 +27,7 @@ function loadFill(n: number, max: number): { fill: string; opacity: number } {
 export function ProvinceView() {
   const incidents = useIncidents();
   const [hover, setHover] = useState<string | null>(null);
+  const narrow = useMedia(NARROW_QUERY);
 
   const load = useMemo(() => {
     const m = new Map<string, Load>();
@@ -49,43 +52,101 @@ export function ProvinceView() {
   const hovered = hover ? { name: hover, ...(load.get(hover) ?? EMPTY) } : null;
 
   return (
-    <div className="px-3 pb-24 lg:h-[calc(100dvh-88px)] lg:overflow-hidden lg:pr-4 lg:pb-0 lg:pl-0">
-      <div className="grid gap-4 lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 lg:min-h-0">
-          <section className="glass rounded-3xl p-5">
-            <p className="flex items-center gap-2 text-xs text-ink-soft">
-              Trung tâm tỉnh Đắk Lắk <SimulatedLabel phase="GĐ2+" />
-            </p>
-            <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
-              {overloaded.length} xã
-              <br />
-              <em className="text-primary">cần tỉnh hỗ trợ</em>
-            </h1>
-            <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
-              {(
-                [
-                  [String(load.size), "xã có sự vụ"],
-                  [String(totalOpen), "sự vụ mở"],
-                  [String(noCommune), "chưa rõ xã"],
-                ] as const
-              ).map(([v, l]) => (
-                <div key={l}>
-                  <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
-                  <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-3 text-xs text-ink-soft">Số liệu đếm thật từ bàn trực xã. Luồng tỉnh nhận hỗ trợ là bản mô phỏng.</p>
-          </section>
+    <>
+      <figure className={cn("fixed z-0 m-0", narrow ? "inset-x-0 top-11 bottom-[calc(46dvh+52px)]" : "inset-y-0 right-0 left-14")}>
+        <svg
+          viewBox="-300 20 1270 960"
+          className={cn("h-full w-full", !narrow && "pl-[348px]")}
+          role="img"
+          aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở"
+        >
+          {DAK_LAK_COMMUNES.map((c, i) => {
+            const l = load.get(c.name);
+            const f = loadFill(l?.open ?? 0, max);
+            const over = (l?.p1NoTeam ?? 0) >= OVERLOAD_P1;
+            return (
+              <path
+                key={c.name}
+                d={c.d}
+                pathLength={1}
+                vectorEffect="non-scaling-stroke"
+                onMouseEnter={() => setHover(c.name)}
+                onMouseLeave={() => setHover(null)}
+                className="[stroke-dasharray:1] transition-[fill-opacity] duration-150 motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
+                style={{
+                  animationDelay: `${(i % 16) * 40}ms`,
+                  fill: hover === c.name && !l ? "var(--ink)" : f.fill,
+                  fillOpacity: hover === c.name ? Math.max(0.12, f.opacity + 0.1) : f.opacity,
+                  stroke: over ? "var(--color-p1)" : "var(--ink-soft)",
+                  strokeOpacity: over ? 1 : 0.45,
+                  strokeWidth: over ? 2 : 0.7,
+                }}
+              />
+            );
+          })}
+        </svg>
+        {hovered && (
+          <figcaption
+            className={cn(
+              "pointer-events-none absolute top-14 rounded-control border border-rule bg-panel px-4 py-2.5 text-xs",
+              narrow ? "left-3" : "left-[364px]",
+            )}
+          >
+            <span className="block text-ui-base font-semibold">{hovered.name}</span>
+            {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
+          </figcaption>
+        )}
+        <div className={cn("absolute right-3 flex items-center gap-3 text-[0.6875rem] text-ink-soft", narrow ? "top-3" : "bottom-3")}>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-12 rounded-full bg-gradient-to-r from-risk-3/20 to-risk-3" aria-hidden /> ít → nhiều sự vụ
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-3 border-2 border-p1" aria-hidden /> quá tải
+          </span>
+        </div>
+        <p className={cn("absolute bottom-3 text-[0.6875rem] text-ink-faint", narrow ? "left-3" : "left-[360px]")}>
+          Ranh xã: © OpenStreetMap contributors (ODbL).
+        </p>
+      </figure>
 
-          <section className="glass min-h-0 flex-1 overflow-y-auto rounded-3xl p-2" aria-label="Xã theo tải">
+      <div className={cn(DOCK_RIGHT, narrow ? "left-0" : DOCK_RIGHT_WIDE)}>
+        <StatusCluster strip />
+      </div>
+
+      <div className={cn(DOCK_LEFT, narrow ? DOCK_SHEET : DOCK_LEFT_WIDE)}>
+        <section className="shrink-0 px-5 pt-4 pb-4">
+          <p className="flex items-center gap-2 text-xs text-ink-soft">
+            Trung tâm tỉnh Đắk Lắk <SimulatedLabel phase="GĐ2+" />
+          </p>
+          <h1 className="mt-1 font-display text-ui-xl leading-tight">
+            {overloaded.length} xã <em className="text-primary">cần tỉnh hỗ trợ</em>
+          </h1>
+          <dl className="mt-3 flex justify-between gap-3 border-t border-rule pt-3">
+            {(
+              [
+                [String(load.size), "xã có sự vụ"],
+                [String(totalOpen), "sự vụ mở"],
+                [String(noCommune), "chưa rõ xã"],
+              ] as const
+            ).map(([v, l]) => (
+              <div key={l}>
+                <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+                <dt className="mt-1 text-xs text-ink-soft">{l}</dt>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-ink-soft">Số liệu đếm thật từ bàn trực xã. Luồng tỉnh nhận hỗ trợ là bản mô phỏng.</p>
+        </section>
+
+        {ranked.length > 0 && (
+          <section className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule p-2" aria-label="Xã theo tải">
             <ul>
               {ranked.map(([name, l]) => (
                 <li
                   key={name}
                   onMouseEnter={() => setHover(name)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn("rounded-2xl px-3 py-2.5 transition-colors duration-150", hover === name && "bg-secondary")}
+                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-150", hover === name && "bg-secondary")}
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-ui-base font-medium">{name}</span>
@@ -103,58 +164,15 @@ export function ProvinceView() {
               ))}
             </ul>
           </section>
-        </div>
+        )}
 
-        <figure className="relative min-h-[34rem] lg:min-h-0">
-          <svg viewBox="-300 20 1270 960" className="h-full w-full" role="img" aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở">
-            {DAK_LAK_COMMUNES.map((c, i) => {
-              const l = load.get(c.name);
-              const f = loadFill(l?.open ?? 0, max);
-              const over = (l?.p1NoTeam ?? 0) >= OVERLOAD_P1;
-              return (
-                <path
-                  key={c.name}
-                  d={c.d}
-                  pathLength={1}
-                  vectorEffect="non-scaling-stroke"
-                  onMouseEnter={() => setHover(c.name)}
-                  onMouseLeave={() => setHover(null)}
-                  className="[stroke-dasharray:1] transition-[fill-opacity] duration-150 motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
-                  style={{
-                    animationDelay: `${(i % 16) * 40}ms`,
-                    fill: hover === c.name && !l ? "var(--ink)" : f.fill,
-                    fillOpacity: hover === c.name ? Math.max(0.12, f.opacity + 0.1) : f.opacity,
-                    stroke: over ? "var(--color-p1)" : "var(--ink-soft)",
-                    strokeOpacity: over ? 1 : 0.45,
-                    strokeWidth: over ? 2 : 0.7,
-                  }}
-                />
-              );
-            })}
-          </svg>
-          {hovered && (
-            <figcaption className="chrome-surface pointer-events-none absolute top-3 left-3 rounded-2xl px-4 py-2.5 text-xs">
-              <span className="block text-ui-base font-semibold">{hovered.name}</span>
-              {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
-            </figcaption>
-          )}
-          <div className="absolute right-3 bottom-3 flex items-center gap-3 text-[0.6875rem] text-ink-soft">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-12 rounded-full bg-gradient-to-r from-risk-3/20 to-risk-3" aria-hidden /> ít → nhiều sự vụ
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm border-2 border-p1" aria-hidden /> quá tải
-            </span>
-          </div>
-          <Link
-            href="/"
-            className="chrome-surface absolute top-3 right-3 flex h-10 items-center gap-2 rounded-full px-4 text-ui-sm font-medium hover:bg-secondary"
-          >
-            Về bàn trực xã <ArrowRightIcon className="size-4" aria-hidden />
-          </Link>
-          <p className="absolute bottom-3 left-3 text-[0.6875rem] text-ink-faint">Ranh xã: © OpenStreetMap contributors (ODbL).</p>
-        </figure>
+        <Link
+          href="/"
+          className="flex shrink-0 items-center justify-between gap-2 border-t border-rule px-5 py-3 text-ui-sm font-medium hover:bg-secondary"
+        >
+          Về bàn trực xã <ArrowRightIcon className="size-4" aria-hidden />
+        </Link>
       </div>
-    </div>
+    </>
   );
 }

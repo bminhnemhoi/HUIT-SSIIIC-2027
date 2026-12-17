@@ -7,7 +7,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <PublicProviders>
       <div className="theme-auto desk-surface min-h-dvh text-base text-ink">
-        <header className="sticky top-0 z-30 border-b border-rule bg-background/90 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-rule bg-background">
           <div className="mx-auto flex max-w-[28rem] items-center justify-between gap-3 px-4 py-2.5">
             <p className="flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-full border border-rule-strong font-display text-ui-lg italic" aria-hidden>

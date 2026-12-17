@@ -101,13 +101,15 @@
   --duration-slow: var(--duration-slow);
   --duration-theme: var(--duration-theme);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* H-06: toàn ứng dụng chỉ có ba bậc bo góc. Mọi lớp rounded-sm…4xl cũ (kể cả của shadcn) gom về bậc nút 8 px;
+   * góc khung 18 px chỉ dùng khi gọi rõ rounded-*-frame (góc thả tự do trên bản đồ). */
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-control);
+  --radius-3xl: var(--radius-control);
+  --radius-4xl: var(--radius-control);
   --radius-frame: var(--radius-frame);
   --radius-control: var(--radius-control);
 }
@@ -220,74 +222,26 @@
 
 /* ---------- Chất liệu ---------- */
 @layer components {
-  /* Kính khói: chỉ cho thẻ nổi trên bản đồ. Gần như đục để chữ rõ, vẫn thấy bản đồ mờ phía sau. */
-  .glass {
-    background:
-      linear-gradient(180deg, var(--glass-sheen), transparent 30%),
-      var(--glass-tint);
-    backdrop-filter: blur(18px) saturate(110%);
-    -webkit-backdrop-filter: blur(18px) saturate(110%);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--shadow-glass-rim), var(--shadow-drop);
-  }
-  /* Mặt nhám: thanh bên, nút tròn, viên trạng thái, điều khiển bản đồ. */
-  .chrome-surface {
-    background: var(--panel);
-    border: 1px solid var(--glass-edge);
-    box-shadow: inset 0 1px 0 var(--chrome-highlight), var(--shadow-control);
-  }
-  /* Giấy bìa có vân: phiếu sự vụ, lệnh điều động, tờ báo cáo, thẻ nhiệm vụ. */
+  /* H-06 (tối giản): không kính mờ, vân giấy, bóng đổ, mép xé hay chuyển màu. Các lớp chất liệu cũ vẫn giữ tên để
+   * mã cũ không vỡ, nhưng đều thành mặt phẳng: nền panel, viền mảnh. */
+  .glass,
+  .chrome-surface,
   .paper {
-    background-color: var(--sheet);
-    background-image: var(--grain);
-    background-size: 256px;
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-    box-shadow: inset 0 1px 0 var(--paper-highlight), var(--shadow-drop);
+    background: var(--panel);
+    border: 1px solid var(--rule);
   }
-  /* Tờ phiếu có hai tờ lót lệch xuống dưới: nhìn ra một xấp giấy, có chiều sâu mà không cần bóng mờ lớn. */
   .paper-stack {
-    box-shadow:
-      inset 0 1px 0 var(--paper-highlight),
-      0 7px 0 -3px color-mix(in srgb, var(--sheet) 82%, var(--background)),
-      0 7px 0 -2px color-mix(in srgb, var(--ink) 10%, transparent),
-      0 14px 0 -7px color-mix(in srgb, var(--sheet) 64%, var(--background)),
-      0 14px 0 -6px color-mix(in srgb, var(--ink) 7%, transparent),
-      var(--shadow-drop);
+    box-shadow: none;
   }
-  /* Viền tối quanh bản đồ + dải tối phía trên để chữ ngữ cảnh không lẫn với nhãn bản đồ. */
   .map-vignette {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--background) 92%, transparent) 0, transparent 76px),
-      radial-gradient(120% 80% at 50% 50%, transparent 55%, var(--vignette));
+    background: none;
   }
-  /* Nền mặt bàn có vân giấy. */
   .desk-surface {
     background-color: var(--background);
-    background-image: var(--grain);
-    background-size: 256px;
   }
-  /* Đường xé cuống phiếu: hai khấc tròn hai bên + đường chấm. */
   .tear {
-    position: relative;
     height: 1px;
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--ink) 28%, transparent) 50%, transparent 50%);
-    background-size: 8px 1px;
-  }
-  .tear::before,
-  .tear::after {
-    content: "";
-    position: absolute;
-    top: -8px;
-    width: 16px;
-    height: 16px;
-    border-radius: 999px;
-    background: var(--background);
-  }
-  .tear::before {
-    left: -25px;
-  }
-  .tear::after {
-    right: -25px;
+    background: var(--rule);
   }
   .font-display {
     font-family: var(--font-display);
@@ -367,8 +321,8 @@
 .maplibregl-ctrl-group {
   background: var(--panel) !important;
   border: 1px solid var(--glass-edge);
-  border-radius: 999px !important;
-  box-shadow: var(--shadow-control) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
   overflow: hidden;
 }
 .maplibregl-ctrl-group button {
@@ -406,7 +360,7 @@
 .maplibregl-popup-content {
   background: var(--popover);
   color: var(--ink);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .map-pin-mode .maplibregl-canvas-container.maplibregl-interactive {
   cursor: crosshair;

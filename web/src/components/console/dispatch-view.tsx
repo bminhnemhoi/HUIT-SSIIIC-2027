@@ -2,7 +2,7 @@
 
 import { CountUp } from "@/lib/count-up";
 import { cn } from "@/lib/utils";
-import { Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
+import { ChevronDownIcon, Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -28,13 +28,15 @@ import {
   unassignedReasonVi,
 } from "@/lib/plans";
 import { useMedia } from "@/lib/use-media";
+import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
 
 /** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
-const DISPATCH_INSET: MapInset = { top: 72, right: 460, bottom: 80, left: 452 };
-const NO_INSET: MapInset = { top: 0, right: 0, bottom: 0, left: 0 };
+/** Phần bản đồ bị khối dính mép che (H-06): khối trái 348 px, cột phải 400 px khi có tờ lệnh, thanh nút đáy 40 px. */
+const insetFor = (narrow: boolean, sheet: boolean): MapInset =>
+  narrow ? { top: 0, right: 0, bottom: 0, left: 0 } : { top: 0, right: sheet ? 400 : 0, bottom: 40, left: 348 };
 
 /** Điều động (F14): solver đề xuất, chỉ người chỉ huy phê duyệt từng lệnh (I1). Bản đồ vẽ tuyến đề xuất. */
 export function DispatchView() {
@@ -43,7 +45,7 @@ export function DispatchView() {
   const teams = useTeams();
   const flood = useFloodZones();
   const propose = useProposeDispatch();
-  const wide = useMedia("(min-width: 1024px)");
+  const narrow = useMedia(NARROW_QUERY);
   const [focus, setFocus] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<string, Set<string>>>({});
   const [stamp, setStamp] = useState<number | null>(null);
@@ -139,36 +141,48 @@ export function DispatchView() {
       pinMode={false}
       pendingPin={null}
       onPick={() => {}}
-      inset={wide ? DISPATCH_INSET : NO_INSET}
+      inset={insetFor(narrow, Boolean(plan))}
       routes={routes}
+      deskControls
     />
   );
 
-  if (!wide) {
+  const teamLine = <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />;
+
+  if (narrow) {
     return (
-      <div className="flex flex-col gap-3 px-3 pb-6">
-        {summary}
-        <ErrorNotice error={propose.error} />
-        <div className="h-[46vh] overflow-hidden rounded-3xl border border-rule">{map}</div>
-        {sheet}
-        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
-        {historyCard}
-      </div>
+      <>
+        <div className="fixed inset-x-0 top-11 bottom-13 z-0">{map}</div>
+        <div className={cn(DOCK_RIGHT, "left-0")}>
+          <StatusCluster strip />
+        </div>
+        <div className={cn(DOCK_LEFT, DOCK_SHEET, "max-h-[62dvh] overflow-y-auto")}>
+          {summary}
+          <ErrorNotice error={propose.error} />
+          {sheet ?? <EmptySheet />}
+          {teamLine}
+          {historyCard}
+        </div>
+        {stamp != null && <ApprovedStamp count={stamp} />}
+      </>
     );
   }
 
   return (
     <>
-      <div className="fixed inset-0 z-0">{map}</div>
-      <div className="map-vignette pointer-events-none fixed inset-0 z-10" aria-hidden />
-      <div className="fixed top-[72px] bottom-[84px] left-[88px] z-20 flex w-[22rem] flex-col gap-3">
-        {summary}
-        <ErrorNotice error={propose.error} />
-        <div className="min-h-0 flex-1 overflow-y-auto">{historyCard}</div>
+      <div className="fixed inset-y-0 right-0 left-14 z-0">{map}</div>
+      <div className={cn(DOCK_LEFT, DOCK_LEFT_WIDE)}>
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          {summary}
+          <ErrorNotice error={propose.error} />
+          {!plan && <EmptySheet />}
+          {teamLine}
+          {historyCard}
+        </div>
       </div>
-      <div className="fixed top-[72px] right-4 bottom-4 z-20 w-[27rem] overflow-y-auto pb-1">{sheet ?? <EmptySheet />}</div>
-      <div className="fixed bottom-4 left-[88px] right-[460px] z-20">
-        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
+      <div className={cn(DOCK_RIGHT, DOCK_RIGHT_WIDE)}>
+        <StatusCluster strip />
+        {sheet && <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule">{sheet}</div>}
       </div>
       {stamp != null && <ApprovedStamp count={stamp} />}
     </>
@@ -221,29 +235,21 @@ function PlanSummary({
     ];
   }
   return (
-    <section aria-label="Tóm tắt điều động" className="glass rounded-3xl p-5">
-      <p className="flex items-center gap-2 text-xs text-ink-soft">
+    <section aria-label="Tóm tắt điều động" className="px-5 pt-4 pb-5">
+      {plan && (
+        <p className="mb-1 flex items-center gap-2 text-xs text-ink-soft">
+          Máy đề xuất lúc <time className="tabular">{fmtTime(plan.created_at)}</time>
+          <SourceLabel source="rules" />
+        </p>
+      )}
+      <h1 className="font-display text-ui-xl leading-tight [text-wrap:balance]">
         {plan ? (
           <>
-            Máy đề xuất lúc <time className="tabular">{fmtTime(plan.created_at)}</time>
-            <SourceLabel source="rules" />
-          </>
-        ) : (
-          "Chưa có phương án chờ duyệt"
-        )}
-      </p>
-      <h1 className="mt-1.5 font-display text-ui-3xl leading-[1.1]">
-        {plan ? (
-          <>
-            {plan.assignments.length} lệnh
-            <br />
-            <em className="text-primary">chờ chỉ huy duyệt</em>
+            {plan.assignments.length} lệnh <em className="text-primary">chờ chỉ huy duyệt</em>
           </>
         ) : (
           <>
-            {ready.length} sự vụ
-            <br />
-            <em className="text-primary">chờ phân công</em>
+            {ready.length} sự vụ <em className="text-primary">chờ phân công</em>
           </>
         )}
       </h1>
@@ -257,7 +263,7 @@ function PlanSummary({
       </dl>
       {!plan && (
         <>
-          <Button className="mt-4 h-10 w-full rounded-full" onClick={onPropose} disabled={proposing}>
+          <Button className="mt-4 h-10 w-full" onClick={onPropose} disabled={proposing}>
             {proposing ? <Loader2Icon className="animate-spin" aria-hidden /> : <RouteIcon aria-hidden />}
             Đề xuất phương án
           </Button>
@@ -274,8 +280,8 @@ function PlanSummary({
 
 function EmptySheet() {
   return (
-    <div className="paper rounded-3xl px-6 py-7">
-      <p className="font-display text-[1.375rem] leading-tight">Chưa có lệnh nào để duyệt</p>
+    <div className="border-t border-rule px-5 py-4">
+      <p className="text-ui-base font-semibold">Chưa có lệnh nào để duyệt</p>
       <p className="mt-2 text-ui-sm text-ink-soft">
         Bấm “Đề xuất phương án” để solver ghép đội sẵn sàng với các sự vụ P1, P2 đã xếp mức. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.
       </p>
@@ -327,7 +333,7 @@ function PlanSheet({
   };
 
   return (
-    <article className="paper rounded-3xl" aria-labelledby={`plan-${plan.plan_id}`}>
+    <article aria-labelledby={`plan-${plan.plan_id}`}>
       <header className="flex items-start justify-between gap-3 px-6 pt-5">
         <div>
           <p className="text-xs text-ink-soft">
@@ -469,8 +475,8 @@ function ApprovedStamp({ count }: { count: number }) {
 /** Dải đội ở đáy màn: mỗi đội một chấm trạng thái, ô vuông là ký hiệu đội như trên bản đồ. */
 function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentView[] }) {
   return (
-    <section aria-label="Lực lượng" className="chrome-surface flex items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5">
-      <span className="shrink-0 px-3 text-xs text-ink-soft">Đội</span>
+    <section aria-label="Lực lượng" className="flex items-center gap-1 overflow-x-auto border-t border-rule px-3 py-2">
+      <span className="shrink-0 px-2 text-xs text-ink-soft">Đội</span>
       {teams.map((t) => {
         const task = incidents.find((i) => i.assigned_team_id === t.team_id && ["ASSIGNED", "EN_ROUTE"].includes(i.state));
         return (
@@ -478,7 +484,7 @@ function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentVie
             <TooltipTrigger asChild>
               <span
                 tabIndex={0}
-                className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs whitespace-nowrap hover:bg-secondary"
+                className="flex shrink-0 items-center gap-2 rounded-control px-2.5 py-1.5 text-xs whitespace-nowrap hover:bg-secondary"
               >
                 <span className="size-2 border border-ink/70 bg-ink/80" aria-hidden />
                 {shortTeam(t.name)}
@@ -526,12 +532,16 @@ function HistoryCard({
   latestEmptyId: string | null;
 }) {
   if (history.length === 0) return null;
+  // Thu gọn sẵn (H-06); mở sẵn khi lần đề xuất gần nhất không có lệnh, để thấy ngay vì sao.
   return (
-    <section aria-labelledby="hist" className="glass rounded-3xl p-4">
-      <h2 id="hist" className="px-1 text-ui-base font-semibold">
-        Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
-      </h2>
-      <ul className="mt-2 divide-y divide-rule">
+    <details aria-labelledby="hist" className="group border-t border-rule" open={latestEmptyId != null}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 hover:bg-secondary [&::-webkit-details-marker]:hidden">
+        <h2 id="hist" className="text-ui-sm font-semibold">
+          Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
+        </h2>
+        <ChevronDownIcon className="ml-auto size-4 text-ink-soft transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <ul className="divide-y divide-rule px-4 pb-2">
         {history.map((p) => {
           const status = planStatus(p);
           const label = planStatusVi(p);
@@ -559,7 +569,7 @@ function HistoryCard({
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }
 

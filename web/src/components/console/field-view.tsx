@@ -12,6 +12,7 @@ import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { useMedia } from "@/lib/use-media";
+import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { HAZARD_VI, RESOLUTION_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
@@ -36,7 +37,7 @@ export function FieldView() {
   const withTasks = new Set((incidents.data ?? []).filter((i) => i.assigned_team_id && ACTIVE.includes(i.state)).map((i) => i.assigned_team_id));
   const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
   const flood = useFloodZones();
-  const wide = useMedia("(min-width: 1024px)");
+  const narrow = useMedia(NARROW_QUERY);
 
   const routes = useMemo<MapRoute[]>(
     () =>
@@ -51,99 +52,97 @@ export function FieldView() {
   );
 
   return (
-    <div className="lg:grid lg:h-[calc(100dvh-88px)] lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-4 lg:overflow-hidden lg:pr-4">
-      {wide && (
-        <div className="order-2 hidden overflow-hidden rounded-3xl border border-rule lg:block">
-          <IncidentMap
-            incidents={tasks}
-            teams={team ? [team] : list}
-            flood={flood.data}
-            selectedId={null}
-            onSelect={() => {}}
-            pinMode={false}
-            pendingPin={null}
-            onPick={() => {}}
-            routes={routes}
-            fitTo={team ? [[team.lon, team.lat], ...routes.map((r) => r.to)] : undefined}
-          />
-        </div>
-      )}
-      <div className="mx-auto w-full max-w-[26rem] space-y-4 px-4 pt-3 pb-24 lg:overflow-y-auto lg:pt-6 lg:pb-6">
-        <header>
-          <p className="text-xs text-ink-soft">Thẻ nhiệm vụ</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight">
-            {team ? (
-              <>
-                {tasks.length} nhiệm vụ
-                <br />
-                <em className="text-primary">{tasks.length ? "đang chờ đội" : "lúc này"}</em>
-              </>
-            ) : (
-              <>
-                Bạn thuộc
-                <br />
-                <em className="text-primary">đội nào?</em>
-              </>
-            )}
-          </h1>
-        </header>
-
-        <div role="radiogroup" aria-label="Đội của bạn" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {list.map((t) => {
-            const on = t.team_id === teamId;
-            return (
-              <button
-                key={t.team_id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => setTeamId(t.team_id)}
-                className={cn(
-                  "flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-ui-base whitespace-nowrap transition-colors duration-150",
-                  on ? "border-primary bg-primary text-primary-foreground" : "chrome-surface text-ink hover:bg-secondary",
-                )}
-              >
-                {shortName(t.name)}
-                {withTasks.has(t.team_id) && (
-                  <span className={cn("size-1.5 rounded-full", on ? "bg-primary-foreground" : "bg-p1")} aria-label="có nhiệm vụ" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {team && (
-          <p className="text-ui-sm text-ink-soft">
-            {TEAM_MODE_VI[team.mode]}, chở {team.capacity} người · <span className="text-ink">{TEAM_STATUS_VI[team.status]}</span>
-          </p>
-        )}
-
-        {(!team || tasks.length === 0) && (
-          <div className="paper rounded-3xl px-5 py-6">
-            <p className="font-display text-ui-xl leading-snug">
-              {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
-            </p>
-            <p className="mt-2 text-ui-sm text-ink-soft">
-              Nhiệm vụ hiện ở đây sau khi chỉ huy duyệt lệnh ở màn Điều động. Chấm đỏ là đội đang có việc.
-            </p>
-          </div>
-        )}
-
-        <ul className="space-y-4">
-          {tasks.map((i) => (
-            <li key={i.incident_id}>
-              <TaskCard inc={i} teamId={teamId} now={health.data?.now} />
-            </li>
-          ))}
-        </ul>
-
-        {team && !canAct && (
-          <p className="text-xs text-ink-soft">
-            Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. Đổi vai trò demo ở góc trên.
-          </p>
-        )}
+    <>
+      <div className={cn("fixed z-0", narrow ? "inset-x-0 top-11 bottom-13" : "inset-y-0 right-0 left-14")}>
+        <IncidentMap
+          incidents={tasks}
+          teams={team ? [team] : list}
+          flood={flood.data}
+          selectedId={null}
+          onSelect={() => {}}
+          pinMode={false}
+          pendingPin={null}
+          onPick={() => {}}
+          routes={routes}
+          fitTo={team ? [[team.lon, team.lat], ...routes.map((r) => r.to)] : undefined}
+          inset={narrow ? undefined : { top: 0, right: 0, bottom: 40, left: 348 }}
+          deskControls
+        />
       </div>
-    </div>
+      <div className={cn(DOCK_RIGHT, narrow ? "left-0" : DOCK_RIGHT_WIDE)}>
+        <StatusCluster strip />
+      </div>
+      <div className={cn(DOCK_LEFT, narrow ? cn(DOCK_SHEET, "max-h-[62dvh]") : DOCK_LEFT_WIDE)}>
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <header className="px-5 pt-4 pb-3">
+            <h1 className="font-display text-ui-xl leading-tight [text-wrap:balance]">
+              {team ? (
+                <>
+                  {tasks.length} nhiệm vụ <em className="text-primary">{tasks.length ? "đang chờ đội" : "lúc này"}</em>
+                </>
+              ) : (
+                <>
+                  Bạn thuộc <em className="text-primary">đội nào?</em>
+                </>
+              )}
+            </h1>
+          </header>
+
+          <div role="radiogroup" aria-label="Đội của bạn" className="flex gap-1.5 overflow-x-auto border-y border-rule px-4 py-2">
+            {list.map((t) => {
+              const on = t.team_id === teamId;
+              return (
+                <button
+                  key={t.team_id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setTeamId(t.team_id)}
+                  className={cn(
+                    "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-ui-sm whitespace-nowrap transition-colors duration-150",
+                    on ? "border-primary/50 bg-select font-semibold text-primary" : "border-rule text-ink hover:bg-secondary",
+                  )}
+                >
+                  {shortName(t.name)}
+                  {withTasks.has(t.team_id) && <span className="size-1.5 rounded-full bg-p1" aria-label="có nhiệm vụ" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {team && (
+            <p className="px-5 pt-3 text-ui-sm text-ink-soft">
+              {TEAM_MODE_VI[team.mode]}, chở {team.capacity} người · <span className="text-ink">{TEAM_STATUS_VI[team.status]}</span>
+            </p>
+          )}
+
+          {(!team || tasks.length === 0) && (
+            <div className="px-5 py-4">
+              <p className="text-ui-base font-semibold">
+                {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
+              </p>
+              <p className="mt-1 text-ui-sm text-ink-soft">
+                Nhiệm vụ hiện ở đây sau khi chỉ huy duyệt lệnh ở màn Điều động. Chấm đỏ là đội đang có việc.
+              </p>
+            </div>
+          )}
+
+          <ul className="mt-3">
+            {tasks.map((i) => (
+              <li key={i.incident_id}>
+                <TaskCard inc={i} teamId={teamId} now={health.data?.now} />
+              </li>
+            ))}
+          </ul>
+
+          {team && !canAct && (
+            <p className="px-5 pb-4 text-xs text-ink-soft">
+              Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. Đổi vai trò demo ở góc trên.
+            </p>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -178,24 +177,18 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
   const vulnerable = inc.vulnerable.map((v) => VULNERABLE_VI[v]).join(", ");
   const coarse = loc.resolution === "xa" || loc.resolution === "thon_to";
   return (
-    <article className="paper relative overflow-hidden rounded-3xl" aria-label={`Nhiệm vụ ${inc.ticket_code}`}>
-      <div
-        className="pointer-events-none absolute top-5 right-4 rotate-[-8deg] rounded-md border-2 border-double border-p1/70 px-2 py-0.5 text-center text-p1/80"
-        aria-hidden
-      >
-        <p className="font-display text-ui-sm leading-none tracking-wide">ĐÃ DUYỆT</p>
-        <p className="mt-0.5 font-mono text-[0.5625rem]">chỉ huy</p>
-      </div>
-      <div className="px-5 pt-5">
+    <article className="border-t border-rule" aria-label={`Nhiệm vụ ${inc.ticket_code}`}>
+      <div className="px-5 pt-4">
         <p className="flex items-center gap-2 text-xs text-ink-soft">
           <PriorityBadge priority={inc.priority} />
           <span className="font-mono tracking-wide">{inc.ticket_code}</span>
+          <span className="ml-auto">Chỉ huy đã duyệt</span>
         </p>
-        <h2 className="mt-2 pr-20 font-display text-[1.625rem] leading-tight text-balance">{loc.commune ?? "Chưa rõ xã"}</h2>
+        <h2 className="mt-2 font-display text-ui-xl leading-tight text-balance">{loc.commune ?? "Chưa rõ xã"}</h2>
         {loc.old_admin && <p className="mt-0.5 text-xs text-ink-soft">Tên cũ: {loc.old_admin}</p>}
 
         <div className="mt-4 flex items-end gap-3">
-          <span className="num text-[3.5rem]">{inc.people_count ?? "?"}</span>
+          <span className="num text-[2.75rem]">{inc.people_count ?? "?"}</span>
           <p className="pb-1.5 text-ui-base leading-snug">
             {inc.people_count != null ? "người cần đưa ra" : "chưa rõ số người"}
             {vulnerable && <span className="block text-xs text-ink-soft">{vulnerable}</span>}
@@ -230,9 +223,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         </dl>
       </div>
 
-      <div className="tear mx-5 mt-5" aria-hidden />
-
-      <div className="space-y-3 px-5 pt-4 pb-5">
+      <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
         <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
           {STEPS.map((s, i) => (
             <li key={s.key} className="text-center text-[0.6875rem]" aria-current={i === step ? "step" : undefined}>
@@ -250,7 +241,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
           className="h-11 text-base"
         />
         {inc.state === "ASSIGNED" && (
-          <Button className="h-14 w-full rounded-full text-base" disabled={busy} onClick={() => send("nhan")}>
+          <Button className="h-12 w-full text-base" disabled={busy} onClick={() => send("nhan")}>
             {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <NavigationIcon aria-hidden />}
             Nhận nhiệm vụ, lên đường
           </Button>
@@ -263,7 +254,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
               confirmClassName="bg-ok text-on-solid hover:bg-ok/90"
               onConfirm={sendSafe}
               trigger={
-                <Button className="h-14 w-full rounded-full bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
+                <Button className="h-12 w-full bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
                   <CheckCheckIcon aria-hidden /> Mọi người đã an toàn
                 </Button>
               }
@@ -280,7 +271,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
             </ConfirmDialog>
             <Button
               variant="outline"
-              className="h-12 w-full rounded-full border-p1/60 text-base text-p1-ink hover:bg-p1-soft"
+              className="h-11 w-full border-p1/60 text-base text-p1-ink hover:bg-p1-soft"
               disabled={busy}
               onClick={() => send("khong_tiep_can")}
             >

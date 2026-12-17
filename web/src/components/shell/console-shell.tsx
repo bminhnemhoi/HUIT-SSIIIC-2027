@@ -399,20 +399,33 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
   );
 }
 
+/**
+ * Khối dính mép dùng chung (H-05, H-06). Cột phải: dải trạng thái 44 px ở trên, nội dung bên dưới, bo góc dưới trái.
+ * Khối trái: sát thanh icon, bo góc dưới phải. Màn hẹp (≤ 860 px): khối trái thành tấm ở nửa dưới, bo hai góc trên.
+ */
+export const DOCK_RIGHT = "fixed top-0 right-0 z-30 flex flex-col overflow-hidden border-b border-rule bg-panel";
+export const DOCK_RIGHT_WIDE = "max-h-[calc(100dvh-56px)] w-[400px] rounded-bl-frame border-l max-[1180px]:w-[372px]";
+export const DOCK_LEFT = "fixed z-20 flex flex-col overflow-hidden border-rule bg-panel";
+export const DOCK_LEFT_WIDE =
+  "top-0 left-14 max-h-[calc(100dvh-44px)] w-[348px] rounded-br-frame border-r border-b max-[1180px]:w-[300px]";
+export const DOCK_SHEET = "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t";
+
+/** Các màn có bản đồ phủ kín: tự dựng cột phải (có dải trạng thái) như Bàn trực. */
+const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh"];
+
+/** Màn không có bản đồ: dải trạng thái dính mép trên phải; tên màn chỉ cho trình đọc màn hình. */
 function TopBar({ pathname }: { pathname: string }) {
   const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k)) ?? "";
   return (
-    <>
-      {/* Dải mờ nền phía trên: nhãn bản đồ không lọt ra sau tiêu đề và cụm trạng thái. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-background/90 via-background/55 to-transparent"
-      />
-      <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-start justify-between gap-3 min-[861px]:left-[72px]">
-        <p className="pointer-events-auto min-w-0 truncate text-ui-sm font-semibold max-sm:hidden">{CONTEXT[key] ?? PRODUCT_NAME}</p>
-        <StatusCluster />
-      </header>
-    </>
+    <header
+      className={cn(
+        DOCK_RIGHT,
+        "w-[400px] rounded-bl-frame border-l max-[1180px]:w-[372px] max-[860px]:left-0 max-[860px]:w-auto max-[860px]:rounded-none max-[860px]:border-l-0",
+      )}
+    >
+      <p className="sr-only">{CONTEXT[key] ?? PRODUCT_NAME}</p>
+      <StatusCluster strip />
+    </header>
   );
 }
 
@@ -423,16 +436,17 @@ function TopBar({ pathname }: { pathname: string }) {
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const desk = pathname === "/";
+  const fullMap = MAP_ROUTES.some((r) => (r === "/" ? pathname === "/" : isActive(pathname, r)));
   const main = useRef<HTMLElement>(null);
   const keys = useShortcutHelp(desk);
   usePageEntrance(main, pathname);
   return (
-    <div className={cn("relative min-h-dvh", desk ? "bg-background" : "desk-surface")}>
+    <div className="relative min-h-dvh bg-background">
       <SideRail pathname={pathname} onKeys={desk ? keys.toggle : undefined} keysOpen={keys.open} />
-      {!desk && <TopBar pathname={pathname} />}
+      {!fullMap && <TopBar pathname={pathname} />}
       <main
         ref={main}
-        className={cn("min-h-dvh", desk ? "min-[861px]:pl-14" : "pt-[72px] pb-24 min-[861px]:pb-4 min-[861px]:pl-[72px]")}
+        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pt-11 pb-24 min-[861px]:pb-0 min-[861px]:pl-14")}
       >
         {children}
       </main>

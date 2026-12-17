@@ -795,16 +795,18 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
                 <Icon className="size-4" aria-hidden />
               </button>
             ))}
-            <button
-              type="button"
-              aria-pressed={Boolean(props.full)}
-              onClick={props.onToggleFull}
-              className={cn(DESK_CTL, "px-3.5 max-[860px]:hidden")}
-            >
-              {props.full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
-              {props.full ? "Hiện các khối" : "Mở rộng"}
-              <kbd className="font-sans text-xs font-semibold text-ink-soft">M</kbd>
-            </button>
+            {props.onToggleFull && (
+              <button
+                type="button"
+                aria-pressed={Boolean(props.full)}
+                onClick={props.onToggleFull}
+                className={cn(DESK_CTL, "px-3.5 max-[860px]:hidden")}
+              >
+                {props.full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
+                {props.full ? "Hiện các khối" : "Mở rộng"}
+                <kbd className="font-sans text-xs font-semibold text-ink-soft">M</kbd>
+              </button>
+            )}
             <button
               type="button"
               aria-expanded={legendOpen}
