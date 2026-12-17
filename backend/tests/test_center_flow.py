@@ -123,7 +123,15 @@ def test_phone_typed_as_keycap_emoji_digits_is_still_masked(center):
     )
     stored = [m.text for m in center.store.messages.values()]
     assert all("[SĐT] nha" in t and _digits(t) == "" for t in stored)
-    assert all("000123" not in _digits(e.model_dump_json()) for e in center.ledger)
+
+    # Chỉ bỏ phần đuôi emoji phím số rồi tìm số: ghép mọi chữ số của bản ghi (mã băm, mã định danh ngẫu nhiên) từng làm
+    # kiểm thử chập chờn khoảng 1 lần trên 200 vì dãy "000123" tình cờ xuất hiện.
+    def unkeycap(text: str) -> str:
+        for mark in ("\ufe0f", "\u20e3", "\\ufe0f", "\\u20e3"):
+            text = text.replace(mark, "")
+        return text
+
+    assert all("000123" not in unkeycap(e.model_dump_json()) for e in center.ledger)
     assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000123")
 
 
