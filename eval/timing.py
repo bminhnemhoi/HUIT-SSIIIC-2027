@@ -26,7 +26,7 @@ for _p in (str(ROOT), str(ROOT / "backend" / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from cuunan.config import LlmProvider, get_settings  # noqa: E402
+from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings  # noqa: E402
 from cuunan.domain.models import DecisionLogEntry  # noqa: E402
 from cuunan.replay.scenario import load_scenario, settings_for  # noqa: E402
 from cuunan.service.center import CommandCenter  # noqa: E402
@@ -65,7 +65,7 @@ def measure(scenario_id: str, provider: str = "none") -> dict[str, Any]:
                 "llm_provider": LlmProvider(provider),
                 "cloud_llm_synthetic_only": True,
                 "llm_cache_path": Path(tmp) / "llm_cache.json",
-                "persist_ledger": False,
+                **EPHEMERAL_STATE,
             }
         )
         center = CommandCenter(settings, use_configured_client=provider != "none")

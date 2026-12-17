@@ -66,6 +66,7 @@ from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
     NotFoundError,
+    PlanDecidedError,
     PlanDecision,
     ReviewDecision,
     TeamActionError,
@@ -101,18 +102,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.center = center
     app.state.ticket_limiter = SlidingWindowLimiter()
     app.state.runner = ReplayRunner(center)
-    app.state.ticker = ticker = asyncio.create_task(
-        _tick_forever(center, settings.tick_interval_s), name="cuunan-tick"
+    app.state.ticker = ticker = (
+        asyncio.create_task(_tick_forever(center, settings.tick_interval_s), name="cuunan-tick")
+        if settings.tick_interval_s > 0
+        else None
     )
+    # F03 FR-009: tin mà lần chạy trước nhận rồi chưa kịp dựng sự vụ. Ở luồng riêng vì có thể phải gọi mô hình.
+    resuming = asyncio.create_task(asyncio.to_thread(center.resume_interrupted), name="cuunan-resume")
     try:
         yield
     finally:
-        ticker.cancel()
-        with suppress(asyncio.CancelledError):
-            await ticker
+        if ticker is not None:
+            ticker.cancel()
+            with suppress(asyncio.CancelledError):
+                await ticker
+        center.stop_background()
+        try:
+            await resuming
+        except Exception:
+            log.exception("chạy lại các tin dở dang lỗi")
         app.state.runner.stop()
-        center.images.stop()
-        center.ledger.close()  # gộp WAL vào tệp kho nhật ký
+        center.close()
 
 
 app = FastAPI(
@@ -170,6 +180,12 @@ async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
         json.dumps({"detail": str(exc)}, ensure_ascii=False), status_code=403, media_type="application/json"
     )
+
+
+@app.exception_handler(PlanDecidedError)
+async def _plan_decided(_: Request, exc: PlanDecidedError) -> Response:
+    """F03 AC-F03-11 (contracts/needs-review-api.md mục 3): người quyết sau biết phương án đã có quyết định lúc nào."""
+    return JSONResponse({"code": exc.code, "message_vi": str(exc), "detail": str(exc)}, status_code=409)
 
 
 @app.exception_handler(TeamActionError)
@@ -263,6 +279,8 @@ def health(center: CenterDep) -> dict[str, Any]:
         "teams": len(center.store.teams),
         "ledger_entries": len(center.ledger),
         "ledger_valid": ledger_ok,
+        "store_durable": center.store.durable,  # F03 T017: dữ liệu còn sau khi tắt máy
+        "store_write_ok": center.store.write_ok,  # False: đĩa không ghi được, dữ liệu mới chỉ còn trong bộ nhớ
         "boot_id": center.store.boot_id,  # thế hệ dữ liệu, như trong stream.hello (hợp đồng C1)
         "last_seq": center.store.last_seq,  # số thứ tự sự kiện cuối, như trong stream.hello
         "flood_layer": center.flood.version,

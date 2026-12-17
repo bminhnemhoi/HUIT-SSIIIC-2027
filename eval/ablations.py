@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from cuunan.config import LlmProvider, get_settings
+from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
 from cuunan.dispatch import solver
 from cuunan.domain.models import Assignment, Incident, Team
 from cuunan.replay.evaluate import message_rows
@@ -111,7 +111,7 @@ def run_variant(
                 "cloud_llm_synthetic_only": True,
                 "llm_cache_path": Path(tmp) / "llm_cache.json",
                 "state_dir": Path(tmp) / "state",
-                "persist_ledger": False,
+                **EPHEMERAL_STATE,
             }
         )
         center = CommandCenter(settings, use_configured_client=provider != "none")

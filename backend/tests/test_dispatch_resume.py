@@ -104,11 +104,6 @@ def test_concurrent_approvals_only_one_takes_effect(center: CommandCenter, opera
     assert center.ledger.verify()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="chờ F03 T018: quyết định thứ hai trả 409 theo hợp đồng needs-review-api.md mục 3",
-    raises=AssertionError,
-)
 def test_concurrent_approvals_one_effective(settings, monkeypatch):
     """F03 T013 qua API: hai chỉ huy cùng duyệt, một người nhận 200, người sau nhận 409 với `code` và `message_vi`
     theo hợp đồng ("Phương án này đã có quyết định lúc {giờ:phút}.")."""

@@ -36,29 +36,32 @@ nguyên. Chi tiết và danh sách sự vụ có `needs_review`: `{item_id, reas
 
 | Mã | Khi nào | Thân trả về |
 |---|---|---|
-| 409 | phương án đã có quyết định (người thứ hai, hoặc gửi lại) | `{"code": "PLAN:DA_CO_QUYET_DINH", "message_vi": "Phương án này đã có quyết định lúc {giờ:phút}."}`; không tác dụng phụ |
+| 409 | phương án đã có quyết định (người thứ hai, hoặc gửi lại) | `{"code": "PLAN:DA_CO_QUYET_DINH", "message_vi": "Phương án này đã có quyết định lúc {giờ:phút}: kế hoạch không còn chờ duyệt.", "detail": …}` (`detail` bằng `message_vi`, cho web hiện có); giờ Việt Nam; không tác dụng phụ |
+| 409 | điểm lưu của phương án không đọc lại được sau khi khởi động, và lệnh có duyệt ít nhất một sự vụ | `{"detail": "…không duyệt được…"}`; gửi `approve: []` để trả sự vụ về hàng chờ |
 
-## 4. Giao diện kho (`backend/src/cuunan/store/base.py`, GĐ1)
+## 4. Giao diện kho (`backend/src/cuunan/store/`, GĐ1)
+
+`MemoryStore` là giao diện: các bảng, `lock`, `emit`, `events_since`, `reset`. `SqliteStore(MemoryStore)` đọc và ghi trên
+bộ nhớ y như vậy, thêm bản chép xuống đĩa. Không có `base.py` riêng: hai bản dùng chung mã nên không thể lệch nhau.
 
 ```text
-class Store(Protocol):
-    lock: RLock
-    messages, incidents, plans, teams, tickets: MutableMapping[str, Model]
-    outbox: Sequence[CitizenMessage]; def append_outbox(msg) -> None
-    needs_review: MutableMapping[str, NeedsReviewItem]
-    def remember(key: str, result: dict) -> bool        # False khi khóa đã có (chống lặp, R5)
-    def emit(kind, at, data) -> Event; def events_since(seq) -> list[Event]
+durable: bool                                   # dữ liệu còn sau khi tắt
+restored: bool                                  # vừa nạp lại phiên trước
+write_ok: bool                                  # lần ghi đĩa gần nhất có được không
+attach(name, kind, live, restore, *, mutable, pair)   # trạng thái phiên ngoài các bảng, đi cùng giao dịch
+peek(name), commit(), close(commit=True)
 ```
 
-`MemoryStore` hiện có thỏa giao diện sau khi thêm `needs_review` và `remember`; `SqliteStore` ghi qua `sqlite3` với
-`journal_mode=WAL`. Bộ kiểm thử hợp đồng chung `backend/tests/store/test_store_contract.py` chạy trên cả hai bản.
+Khóa kho (`CommitLock`) chép thay đổi ngay trước khi nhả ở lớp ngoài cùng: không chỗ ghi nào phải gọi "lưu". `sqlite3` mở
+với `journal_mode=WAL`, `locking_mode=EXCLUSIVE`, `secure_delete=ON`. Bộ kiểm thử hợp đồng chung
+`backend/tests/store/test_store_contract.py` chạy trên cả hai bản.
 
-## 5. Chọn điểm lưu (`backend/src/cuunan/graph/pipelines.py`, GĐ1)
+## 5. Chọn điểm lưu (`backend/src/cuunan/store/checkpoints.py`, GĐ1)
 
 ```text
-def make_checkpointer(settings) -> BaseCheckpointSaver
+def open_checkpointer(backend, path, *, sync) -> BaseCheckpointSaver
     # memory  → InMemorySaver()
-    # sqlite  → SqliteSaver(sqlite3.connect(state_dir / "checkpoints.sqlite", check_same_thread=False))
+    # sqlite  → SqliteSaver trên <state_dir>/checkpoints.sqlite; tệp hỏng được cất sang tên khác, mở tệp mới
 ```
 
-Ba hàm `build_*_graph` nhận checkpointer từ đối số thay vì tự tạo `InMemorySaver`.
+Ở `store/` chứ không ở `graph/`, vì chỉ lớp lưu trữ được nhập `sqlite3` (ADR-0005). Ba hàm `build_*_graph` nhận checkpointer từ đối số thay vì tự tạo `InMemorySaver`.

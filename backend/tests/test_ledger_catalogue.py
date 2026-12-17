@@ -61,6 +61,7 @@ CATALOGUE = frozenset(
         "DEMO_RESET",
         "DEMO_RESET:THAT_BAI",
         "LEDGER:CHUOI_MOI",
+        "STORE:KHOI_PHUC",  # F03 T017: dựng lại phiên trước từ kho bền
         # có ở mã, bổ sung vào mục 3 cùng T051
         "AUTH:TU_CHOI",  # F26: sai vai
         "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ

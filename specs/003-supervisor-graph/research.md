@@ -60,8 +60,9 @@ Lý do gồm `sai_cau_truc`, `sai_nghia`, `het_thoi_gian`, `loi_mo_hinh`, `diem_
 
 ## R4. Lưu bền: SQLite theo ADR-0005
 
-**Quyết định**: GĐ1 thêm giao diện kho `store/base.py` và bản `store/sqlite.py`. Mỗi bảng giữ JSON của hợp đồng Pydantic
-cùng các cột khóa để tìm (mã, trạng thái, thời điểm). Điểm lưu dùng `SqliteSaver` của `langgraph-checkpoint-sqlite`, tệp
+**Quyết định**: GĐ1 thêm bản `store/sqlite.py`, kế thừa `MemoryStore` và chép thay đổi xuống đĩa khi nhả khóa kho (sửa
+17/12/2026 khi làm T017: bản đầu dự kiến giao diện `store/base.py` riêng và cột khóa để tìm; kho vài trăm sự vụ tìm trong
+bộ nhớ nên không cần). Mỗi dòng giữ JSON của hợp đồng Pydantic. Điểm lưu dùng `SqliteSaver` của `langgraph-checkpoint-sqlite`, tệp
 riêng. Kho dữ liệu cá nhân ở tệp riêng để không lẫn vào bản sao lưu hay tệp xuất. Cấu hình `store_backend`,
 `checkpoint_backend`: `memory` (mặc định cho kiểm thử và trình phát lại) hoặc `sqlite`.
 
@@ -92,12 +93,18 @@ và điểm lưu (hiến pháp nguyên tắc V).
 
 ## R6. Dựng lại luồng đang chờ; điểm lưu hỏng
 
-**Quyết định**: khi khởi động với kho SQLite, bàn trực dựng lại `_plan_threads` từ các phương án `DE_XUAT` (mã luồng lưu
-cùng phương án) và `_review_open` từ các sự vụ `REVIEW`. Đọc điểm lưu của một luồng lỗi thì không đoán: thêm mục
-`diem_luu_hong` vào hàng "Cần người xem", phương án giữ `DE_XUAT`, chỉ huy lập phương án mới.
+**Quyết định**: khi khởi động với kho SQLite, bàn trực dựng lại `_plan_threads` từ phần `plan_threads` của kho và
+`_review_open` từ các sự vụ `REVIEW`. Đọc điểm lưu của một luồng lỗi thì không đoán: sự vụ liên quan vào hàng "Cần người
+xem" với lý do `diem_luu_hong`, phương án giữ `DE_XUAT` nhưng chỉ được trả về hàng chờ (`PROPOSED → TRIAGED` là quyền của
+người chỉ huy, hệ thống không tự lùi trạng thái), rồi chỉ huy lập phương án mới.
 
-Tin gốc đã lưu mà chưa có sự vụ (tiến trình chết giữa luồng tiếp nhận) thì chạy tiếp luồng `msg:<msg_id>` từ điểm lưu.
-Từ GĐ1, việc này thuộc tiến trình nền của F05, nếu F05 có.
+Ba tệp ghi theo thứ tự nhật ký, điểm lưu, kho. Chết giữa một thao tác thì nhật ký đi trước kho; thao tác đó chưa trả lời
+cho ai và chưa gửi gì ra ngoài, nên kho ở trạng thái trước thao tác là trạng thái đúng. Bàn trực so đầu nhật ký lúc ghi
+kho với nhật ký hiện tại: phần dôi ra là thao tác dở, được đếm trong `STORE:KHOI_PHUC`, sự vụ có tên ở đó vào hàng cần xem.
+
+Tin gốc đã lưu mà chưa có sự vụ (tiến trình chết giữa luồng tiếp nhận) thì chạy lại luồng `msg:<msg_id>` từ bước trích
+xuất, theo thứ tự nhận: bước đó không có tác dụng phụ, và kết quả trích xuất không nằm trong điểm lưu (CC-08). Tin chạy lại
+vẫn lỗi thì vào hàng "Cần người xem".
 
 **Lý do**: FR-009, FR-011; trường hợp biên 1 và 3.
 

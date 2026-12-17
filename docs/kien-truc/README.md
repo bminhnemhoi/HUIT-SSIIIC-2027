@@ -379,11 +379,12 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   xong. Lỗi thì không có gì bị xóa, đồng hồ giữ nguyên, chuỗi đang dùng ghi `DEMO_RESET:THAT_BAI` và API trả 409.
 - Luồng SSE đọc bộ đệm sự kiện bằng khóa riêng, không chờ khóa kho. Mỗi lần nối có `stream.hello`; client có vị
   trí không thuộc thế hệ dữ liệu hiện tại nhận `stream.reset` rồi được phát lại từ 0 (hợp đồng C1).
-- Checkpointer của LangGraph ở GĐ0 nằm trong bộ nhớ (`InMemorySaver`): tiếp tục được sau `interrupt()` trong cùng
-  tiến trình, nhưng không qua được lần tắt tiến trình. Checkpointer SQLite, `thread_id` gắn với sự vụ, là việc của F03
-  ở GĐ1.
-- Nhật ký quyết định ở GĐ0 nằm trong bộ nhớ, ghi thêm ra tệp JSONL khi bật `CUUNAN_PERSIST_LEDGER`. Bảng nhật ký có
-  trigger chặn UPDATE và DELETE mới có trong lược đồ Postgres (`infra/db/schema.sql`, ADR-0008), chưa được mã dùng.
+- Kho và checkpointer của LangGraph có hai bản (F03 T016, T017): bộ nhớ cho kiểm thử, phát lại, đánh giá; SQLite cho
+  máy trực (`CUUNAN_STORE_BACKEND`, `CUUNAN_CHECKPOINT_BACKEND`). Với bản SQLite, tiến trình tắt ngang trong lúc chờ
+  người chỉ huy duyệt thì lần mở sau duyệt tiếp được, tác dụng phụ xảy ra đúng một lần
+  (`backend/tests/test_restart_resume.py`). Thao tác bị cắt ngang không tự chạy tiếp: sự vụ vào hàng "Cần người xem".
+- Nhật ký quyết định nằm trong bộ nhớ, hoặc ở kho SQLite chỉ ghi thêm `ledger.sqlite3` khi bật `CUUNAN_PERSIST_LEDGER`
+  (trigger chặn UPDATE và DELETE, ADR-0008). Kho bền bắt buộc bật nhật ký bền.
 
 ## 9. Quy ước khi mở rộng
 

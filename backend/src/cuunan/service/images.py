@@ -212,6 +212,18 @@ class ImageService:
         if self._queue is not None:
             self._queue.put(None)
 
+    def resume(self) -> None:
+        """Xếp lại việc mô tả các ảnh còn "chờ mô tả" của lần chạy trước (kho bền, F03 FR-009)."""
+        with self._center.store.lock:
+            jobs = [
+                (msg_id, incident_id)
+                for msg_id, ids in self._by_msg.items()
+                if any(self.status.get(i) == "cho_mo_ta" for i in ids)
+                and (incident_id := self._center.store.msg_to_incident.get(msg_id)) is not None
+            ]
+        for msg_id, incident_id in jobs:
+            self.submit(msg_id, incident_id)
+
     def process(self, msg_id: str, incident_id: str) -> None:
         """Mô tả ảnh NGOÀI khóa kho, rồi ghi kết quả dưới khóa. Không đổi mức hay trạng thái của sự vụ."""
         center = self._center

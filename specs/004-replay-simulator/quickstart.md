@@ -102,4 +102,5 @@ Mong đợi: Playwright xanh (GĐ1 thêm `web/e2e/dien-tap.spec.ts`); `check_spe
 2. Phát S1 ở tốc độ trình diễn đã chốt (mặc định đề xuất 600x: khoảng 57 tin trong khung demo 2 phút; ở 60x chỉ
    có 3 tin), xem câu hỏi mở số 2 ở mục Giả định của spec.
 3. Tin trực tiếp của giám khảo gửi sau khi đã bắt đầu phát; tin đó nhận giờ của đồng hồ kịch bản.
-4. Muốn phát lại từ đầu: khởi động lại `cuunan-api` và tải lại bàn trực.
+4. Muốn phát lại từ đầu: bấm "Làm mới dữ liệu demo". Khởi động lại `cuunan-api` chỉ cho phiên sạch khi
+   `CUUNAN_STORE_BACKEND=memory` và `CUUNAN_PERSIST_LEDGER=false`.

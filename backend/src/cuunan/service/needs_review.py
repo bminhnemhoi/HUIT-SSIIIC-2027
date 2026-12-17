@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority
-from cuunan.domain.models import ExtractedRequest, Incident, NeedsReviewItem, NeedsReviewReason
+from cuunan.domain.models import ExtractedRequest, Incident, NeedsReviewItem, NeedsReviewReason, new_id
 from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.fusion.dedup import rebuild_from_requests
 from cuunan.fusion.evidence import evidence_for_report, refresh_zone_evidence
@@ -27,6 +27,10 @@ if TYPE_CHECKING:
 READ_OP = "needs_review.read"
 RERUN_OP = "needs_review.rerun"
 _RERUN_VI = "chạy lại một tin cần người xem"
+_REVIEW_WHY_MODEL = "mô hình trả kết quả hỏng: cần người xem tin gốc"
+_REVIEW_WHY: dict[NeedsReviewReason, str] = {
+    "diem_luu_hong": "không đọc lại được bước đang chờ sau khi khởi động lại: cần người xem"
+}
 
 
 def reason_vi(reason: NeedsReviewReason, attempts: int) -> str:
@@ -36,7 +40,7 @@ def reason_vi(reason: NeedsReviewReason, attempts: int) -> str:
         "sai_nghia": f"Mô hình trả kết quả tự mâu thuẫn{times}; đã dùng bộ quy tắc",
         "het_thoi_gian": "Mô hình không trả lời kịp; đã dùng bộ quy tắc",
         "loi_mo_hinh": "Mô hình từ chối đọc tin này; đã dùng bộ quy tắc",
-        "diem_luu_hong": "Không đọc lại được bước đang chờ của sự vụ; cần người kiểm",
+        "diem_luu_hong": "Hệ thống dừng đột ngột, không dựng lại được bước đang chờ; cần người kiểm",
     }[reason]
 
 
@@ -45,7 +49,6 @@ class NeedsReviewService:
         self._c = center
         self._waiting: dict[str, tuple[NeedsReviewReason, int]] = {}  # tin vừa trích xuất hỏng, chờ xếp mức
         self._running: set[str] = set()  # mục đang chạy lại
-        self._runs = 0
 
     # ------------------------------------------------------------------ từ luồng tiếp nhận (đang giữ khóa kho)
     def note(self, msg_id: str, reason: NeedsReviewReason, attempts: int) -> None:
@@ -70,7 +73,7 @@ class NeedsReviewService:
             )
             c.store.needs_review[item.item_id] = item
         else:
-            item.reason, item.attempts = reason, attempts
+            item.reason, item.attempts, item.incident_id = reason, attempts, inc.incident_id
         c.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="supervisor",
@@ -81,10 +84,45 @@ class NeedsReviewService:
         )
         by_human = inc.triage is not None and inc.triage.decided_by == ActorKind.HUMAN
         if level != Priority.P1 and inc.state == IncidentState.TRIAGED and not by_human:
-            c._walk(inc, [IncidentState.REVIEW], SYSTEM, "mô hình trả kết quả hỏng: cần người xem tin gốc")
+            c._walk(inc, [IncidentState.REVIEW], SYSTEM, _REVIEW_WHY.get(reason, _REVIEW_WHY_MODEL))
             c._open_review(inc)
         c._emit(inc)
         return item
+
+    def flag_checkpoint(self, inc: Incident) -> NeedsReviewItem | None:
+        """F03 FR-011: điểm lưu của luồng đang chờ không đọc được. Không đoán trạng thái: sự vụ vào hàng cần xem."""
+        if not inc.report_ids:
+            return None
+        msg_id = inc.report_ids[-1]
+        self._waiting[msg_id] = ("diem_luu_hong", 0)
+        return self.flag(inc, msg_id)
+
+    def flag_lost(self, msg_id: str) -> None:
+        """Tin dở dang của lần chạy trước mà chạy lại vẫn lỗi: tin còn trong kho, chưa có sự vụ, cần người đọc."""
+        if self.open_item(msg_id) is not None:
+            return
+        c = self._c
+        item = NeedsReviewItem(
+            msg_id=msg_id,
+            incident_id=None,
+            reason="diem_luu_hong",
+            attempts=0,
+            priority_at_flag=None,
+            created_at=c.now(),
+        )
+        c.store.needs_review[item.item_id] = item
+        c.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="supervisor",
+            action="NEEDS_REVIEW:THEM",
+            payload={"item_id": item.item_id, "msg_id": msg_id, "reason": item.reason, "attempts": 0},
+            at=c.now(),
+        )
+
+    def settle_lost(self, msg_id: str) -> None:
+        """Lần khởi động sau chạy lại được tin đó: không còn gì chờ người. Mục mà lần chạy lại vừa gắn lý do mới thì giữ."""
+        if (item := self.open_item(msg_id)) is not None and item.incident_id is None:
+            item.status = "da_dong"
 
     def open_item(self, msg_id: str) -> NeedsReviewItem | None:
         items = self._c.store.needs_review.values()
@@ -161,9 +199,8 @@ class NeedsReviewService:
             if c.automation.stopped:
                 raise ValueError("Đang dừng tự động hóa: không gọi mô hình, chưa chạy lại được.")
             self._running.add(item_id)
-            self._runs += 1
             boot, graph = c.store.boot_id, c.intake_graph
-            config: RunnableConfig = {"configurable": {"thread_id": f"msg:{item.msg_id}:r{self._runs}"}}
+            config: RunnableConfig = {"configurable": {"thread_id": f"msg:{item.msg_id}:{new_id('r')}"}}
         try:
             graph.invoke({"msg_id": item.msg_id}, config)
             with c.store.lock:

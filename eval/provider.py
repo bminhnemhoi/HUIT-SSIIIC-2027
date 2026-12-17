@@ -24,7 +24,7 @@ _SRC = Path(__file__).resolve().parents[1] / "backend" / "src"
 if str(_SRC) not in sys.path:  # chạy bằng python ngoài venv backend
     sys.path.insert(0, str(_SRC))
 
-from cuunan.config import LlmProvider, get_settings
+from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
 from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 
@@ -36,7 +36,11 @@ def _session(text: str, provider: str) -> dict[str, Any]:
     """Một phiên mới cho một tin: tập hành động trong nhật ký, hộp thư đi, phương án, mức và nguồn kết quả."""
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     settings = get_settings().model_copy(
-        update={"llm_provider": LlmProvider(provider), "cloud_llm_synthetic_only": True}
+        update={
+            **EPHEMERAL_STATE,
+            "llm_provider": LlmProvider(provider),
+            "cloud_llm_synthetic_only": True,
+        }
     )
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)
@@ -124,7 +128,11 @@ def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
 def _run(text: str, provider: str) -> dict[str, Any]:
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     settings = get_settings().model_copy(
-        update={"llm_provider": LlmProvider(provider), "cloud_llm_synthetic_only": True}
+        update={
+            **EPHEMERAL_STATE,
+            "llm_provider": LlmProvider(provider),
+            "cloud_llm_synthetic_only": True,
+        }
     )
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)

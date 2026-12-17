@@ -19,6 +19,9 @@ services:
       CUUNAN_OLLAMA_URL: ${CUUNAN_OLLAMA_URL:-http://host.docker.internal:11434}
       CUUNAN_OLLAMA_MODEL: ${CUUNAN_OLLAMA_MODEL:-qwen3:1.7b}
       CUUNAN_PERSIST_LEDGER: "true"
+      # F03: vùng chứa khởi động lại thì tin, sự vụ và phương án đang chờ duyệt còn nguyên (vùng lưu api-state)
+      CUUNAN_STORE_BACKEND: ${CUUNAN_STORE_BACKEND:-sqlite}
+      CUUNAN_CHECKPOINT_BACKEND: ${CUUNAN_CHECKPOINT_BACKEND:-sqlite}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
