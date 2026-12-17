@@ -347,6 +347,30 @@ _NEGATED = re.compile(
     rf"{_SYMPTOM}( (hay|hoac|va)( bi)? {_SYMPTOM})*\b"
 )
 _HEDGED = re.compile(r"\b(lo|neu|phong khi|so|nhu)( \w+){0,3} (chuyen da|sanh|sinh|vo oi)\b")
+# F06, ca lỗi đã biết ngày 17/12 (eval/cases/loi-da-biet.yaml). Ba dạng câu nói tới mái nhà mà không ai đang ở đó:
+# - phủ định có từ chỉ mức: "chưa phải lên mái", "không cần lên mái", "nước chưa tới mái". Không nhận "không lên mái
+#   được", "không leo lên mái": đó là người kẹt trong nhà, nguy hiểm hơn;
+# - giả định: "nếu đêm nay nước lên tới mái thì...". Vế giả định dừng ở "thì", "sẽ" hay ở từ cầu cứu, nên "nếu không
+#   ai cứu thì cả nhà trên mái chết mất" vẫn giữ vế sau;
+# - chuyện đã qua: "hồi năm ngoái nước lên tới mái". Dạng gấp không còn dấu câu, nên vế quá khứ dừng sau tám từ hoặc ở
+#   từ chỉ hiện tại ("nay", "bây giờ", "đang", "vẫn", "lại"...): "năm ngoái lụt rồi nay lại ngập tới mái" vẫn là P1.
+_NOT_YET_ROOF = re.compile(
+    r"\b(khong|chua|chang)(( (can|phai|den muc|toi muc|den noi|toi noi))+ (len|tren|toi|den)"
+    r"| (toi|den|ngap toi|ngap den|len toi|len den)) (mai|noc)\b"
+)
+_HYPOTHETICAL = re.compile(
+    r"\b(neu|gia su|phong khi|trong truong hop)(?: (?!(thi|se|cuu|giup|dang)\b)\w+){1,8}"
+)
+_PAST = re.compile(
+    r"\b(nam ngoai|nam truoc|nam roi|nam (19|20)\d\d|hoi (do|truoc)|lan truoc|dot truoc|tran lu truoc)"
+    r"(?: (?!(nay|bay gio|hien|gio|dang|van|con|lai|cuu|giup)\b)\w+){0,8}"
+)
+
+
+def _not_happening_now(t: str) -> str:
+    """Xóa các vế không nói về nguy hiểm đang xảy ra (phủ định mức, giả định, chuyện đã qua) trước khi dò nguy hiểm."""
+    return _PAST.sub(" ", _HYPOTHETICAL.sub(" ", _NOT_YET_ROOF.sub(" ", t)))
+
 
 _RELATIVE = _rx(
     r"\b(nha|gia dinh|ba con|ho hang) (cua )?(ba|me|ong|bo|cha|chi|anh|em|co|di|chu|bac|cau|mo|thim|ba noi|ba ngoai|ong noi|ong ngoai|ban) (toi|em|minh|tui|chau|con)\b",
@@ -558,7 +582,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
-    t_hz = _HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t)))
+    t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if _DIACRITIC_DEEP.search(orig):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
