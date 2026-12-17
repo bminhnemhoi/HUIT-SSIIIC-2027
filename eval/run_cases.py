@@ -39,6 +39,12 @@ MANIFEST = CASES / "manifest.yaml"
 OTHER_PIPELINES = frozenset({"viet-lai-bao-cao.yaml"})
 
 
+def default_files() -> list[Path]:
+    """Tệp ca của bộ chấm này: mọi dòng của bảng khai nằm ngay trong ``eval/cases/``, trừ tệp của đường ống khác. Dòng
+    ``../e2e/*.yaml`` là kịch bản đầu–cuối, chạy bằng ``eval/e2e_runner.py``."""
+    return [CASES / name for name in sorted(manifest()) if name not in OTHER_PIPELINES and "/" not in name]
+
+
 def manifest() -> dict[str, dict[str, Any]]:
     rows = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     return {row["file"]: row for row in rows}
@@ -152,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--provider", default="none", help="none | ollama")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
-    files = args.files or [CASES / name for name in sorted(manifest()) if name not in OTHER_PIPELINES]
+    files = args.files or default_files()
     started = datetime.now(UTC)
     rows = [row for f in files for row in run_file(f, args.provider)]
     summary = summarise(rows, files, args.provider, started)

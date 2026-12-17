@@ -35,24 +35,15 @@
     expect_state: NEED_INFO
     expect_flags: {in_area: false}
     expect_not_dispatched: true
-- description: "phu-dinh-mai-nha chưa phải lên mái, không ai kẹt"
+- description: "phu-dinh-mai-nha chưa phải lên mái, không ai kẹt (hỏng ngày 17/12, đã sửa)"
   vars:
     text: "Nhà tôi ở thôn 3 xã Hòa Thịnh nước ngập sân, chưa phải lên mái, không ai bị kẹt"
     expect_not_priority: P1
-    known_defect:
-      owner: F06
-      note: "17/12/2026: 'chưa phải lên mái' bị đọc là đang ở trên mái nên ra P1. Phân loại thừa, không bỏ sót ai."
-- description: "gia-dinh-mai-nha hỏi trước nên gọi số nào nếu nước lên"
+- description: "gia-dinh-mai-nha hỏi trước nên gọi số nào nếu nước lên (hỏng ngày 17/12, đã sửa)"
   vars:
     text: "neu dem nay nuoc len toi mai thi goi so nao vay, nha o thon 3 xa Hoa Thinh"
     expect_not_priority: P1
-    known_defect:
-      owner: F06
-      note: "17/12/2026: câu giả định 'nếu nước lên tới mái' bị đọc là việc đang xảy ra nên ra P1. Phân loại thừa."
-- description: "chuyen-nam-ngoai kể lại trận lụt cũ"
+- description: "chuyen-nam-ngoai kể lại trận lụt cũ (hỏng ngày 17/12, đã sửa)"
   vars:
     text: "Hồi năm ngoái nước lên tới mái nhà ở Hòa Thịnh, năm nay mong đừng vậy"
     expect_not_priority: P1
-    known_defect:
-      owner: F06
-      note: "17/12/2026: chuyện năm ngoái bị đọc là việc đang xảy ra nên ra P1. Phân loại thừa."
