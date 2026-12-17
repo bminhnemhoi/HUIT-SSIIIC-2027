@@ -79,3 +79,47 @@ def test_denied_control_is_logged(client, data_dir, path):  # noqa: F811
     assert len(denied) == 1
     assert denied[0]["payload"]["command"] == path
     assert denied[0]["payload"]["role"] == "truc_xa"
+
+
+# --- AC-F04-23, vế "không ở chế độ diễn tập" (T046): kho có dữ liệu thật thì đúng vai vẫn bị từ chối.
+# Hai cách hệ thống tự khai là vận hành thật: dữ liệu không phải tổng hợp, hoặc CAP ở trạng thái Actual (như POL-011).
+NOT_REHEARSAL = {
+    "du-lieu-that": {"data_synthetic": False},
+    "cap-actual": {"cap_status": "Actual", "cap_sender": "ban-chi-huy.xa-thu"},
+}
+
+
+@pytest.fixture(params=sorted(NOT_REHEARSAL))
+def live_client(request, settings, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from cuunan.api import main as api
+
+    live = settings.model_copy(update=NOT_REHEARSAL[request.param])
+    monkeypatch.setattr(api, "get_settings", lambda: live)
+    with TestClient(api.app) as c:
+        yield c
+
+
+@pytest.mark.parametrize("path", ["start", "pause", "resume", "seek"])
+def test_control_outside_rehearsal_is_refused_and_logged(live_client, data_dir, path):
+    body = (
+        _slow_scenario(data_dir)
+        if path == "start"
+        else {"to": "2025-11-20T04:00:00+07:00"}
+        if path == "seek"
+        else None
+    )
+    r = live_client.post(f"/api/replay/{path}", json=body, headers=CHI_HUY)
+    assert r.status_code == 403
+    assert "diễn tập" in r.json()["detail"]
+    denied = [e for e in live_client.get("/api/ledger").json() if e["action"] == "REPLAY:TU_CHOI"]
+    assert len(denied) == 1
+    assert denied[0]["payload"] == {"command": path, "role": "chi_huy", "reason": "khong_phai_dien_tap"}
+    assert live_client.get("/api/replay").json()["running"] is False
+
+
+def test_stop_outside_rehearsal_is_never_refused(live_client):
+    """Dừng là hướng an toàn: không bị từ chối vì danh tính hay chế độ (ngoài diễn tập cũng không có lượt nào chạy)."""
+    assert live_client.post("/api/replay/stop", headers=CHI_HUY).status_code == 200
+    assert not [e for e in live_client.get("/api/ledger").json() if e["action"] == "REPLAY:TU_CHOI"]
