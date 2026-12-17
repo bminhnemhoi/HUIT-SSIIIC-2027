@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CrosshairIcon, Loader2Icon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -47,7 +47,7 @@ function NativeSelect({
       value={value}
       required={required}
       onChange={(e) => onChange(e.target.value)}
-      className="h-8 w-full rounded-md border border-input bg-panel px-2 text-[0.8125rem] text-ink"
+      className="h-8 w-full rounded-md border border-input bg-panel px-2 text-ui-sm text-ink"
     >
       {children}
     </select>
@@ -99,17 +99,17 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
         <div className="flex items-center justify-between gap-2">
           <TabsList className="h-8 bg-secondary">
             {showReview && (
-              <TabsTrigger value="duyet" className="text-[0.8125rem] data-[state=active]:text-review-ink">
+              <TabsTrigger value="duyet" className="text-ui-sm data-[state=active]:text-review-ink">
                 Duyệt
               </TabsTrigger>
             )}
-            <TabsTrigger value="goi-lai" className="text-[0.8125rem]">
+            <TabsTrigger value="goi-lai" className="text-ui-sm">
               Gọi lại
             </TabsTrigger>
-            <TabsTrigger value="ghim" className="text-[0.8125rem]">
+            <TabsTrigger value="ghim" className="text-ui-sm">
               Ghim vị trí
             </TabsTrigger>
-            <TabsTrigger value="doi-muc" className="text-[0.8125rem]">
+            <TabsTrigger value="doi-muc" className="text-ui-sm">
               Đổi mức
             </TabsTrigger>
           </TabsList>
@@ -224,7 +224,7 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
   if (!p) {
     return (
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.8125rem] font-medium">Bấm vào bản đồ để đặt điểm. Kéo điểm để chỉnh.</p>
+        <p className="text-ui-sm font-medium">Bấm vào bản đồ để đặt điểm. Kéo điểm để chỉnh.</p>
         <Button type="button" size="sm" variant="ghost" onClick={pin.cancel}>
           Hủy
         </Button>
@@ -310,7 +310,7 @@ function PriorityForm({ detail }: { detail: IncidentDetail }) {
             maxLength={500}
             rows={2}
             onChange={(e) => setReason(e.target.value)}
-            className="min-h-8 text-[0.8125rem]"
+            className="min-h-8 text-ui-sm"
           />
           <p id="pr-reason-hint" className="text-xs text-ink-soft">
             {REASON_PII_HINT}
@@ -361,13 +361,13 @@ function ReviewForm({ detail }: { detail: IncidentDetail }) {
   return (
     <form onSubmit={submit} className="space-y-2">
       <RadioGroup value={action} onValueChange={(v) => setAction(v as ReviewAction)} className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Quyết định duyệt">
-        <label className={cn("flex items-center gap-1.5 text-[0.8125rem]", !canKeep && "opacity-50")}>
+        <label className={cn("flex items-center gap-1.5 text-ui-sm", !canKeep && "opacity-50")}>
           <RadioGroupItem value="giu_muc" disabled={!canKeep} /> Giữ mức {canKeep ? detail.priority : ""}
         </label>
-        <label className="flex items-center gap-1.5 text-[0.8125rem]">
+        <label className="flex items-center gap-1.5 text-ui-sm">
           <RadioGroupItem value="doi_muc" /> Chọn mức khác
         </label>
-        <label className="flex items-center gap-1.5 text-[0.8125rem]">
+        <label className="flex items-center gap-1.5 text-ui-sm">
           <RadioGroupItem value="bac_bo" /> Bác bỏ
         </label>
       </RadioGroup>
@@ -403,7 +403,7 @@ function ReviewForm({ detail }: { detail: IncidentDetail }) {
             maxLength={500}
             rows={2}
             onChange={(e) => setReason(e.target.value)}
-            className="min-h-8 text-[0.8125rem]"
+            className="min-h-8 text-ui-sm"
           />
           <p id="rv-reason-hint" className="text-xs text-ink-soft">
             {REASON_PII_HINT}

@@ -13,7 +13,7 @@ export function ErrorNotice({ error, describe = describeError }: { error: unknow
   return (
     <div
       role="alert"
-      className="mt-2 rounded-md border border-p1/40 bg-p1-soft px-3 py-2 text-[0.8125rem] text-p1-ink"
+      className="mt-2 rounded-md border border-p1/40 bg-p1-soft px-3 py-2 text-ui-sm text-p1-ink"
     >
       <p className="flex items-center gap-1.5 font-semibold">
         <Icon className="size-4 shrink-0" aria-hidden />

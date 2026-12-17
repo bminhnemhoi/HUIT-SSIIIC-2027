@@ -71,6 +71,39 @@ export const HAZARD_VI: Record<Hazard, string> = {
   khac: "khác",
 };
 
+/**
+ * Mã loại thiên tai theo Quyết định 18/2021/QĐ-TTg Điều 3 (22 loại; các mục trùng như sạt lở đất do mưa lũ và do
+ * hạn hán gộp một mã). Dùng cho trường `hazard` của `web/src/design/atlas/province-risk.json`; mã tiếng Việt không
+ * dấu, nhãn là chữ hiện trên giao diện. Khác `HAZARD_VI` ở trên: đó là loại sự vụ của bàn trực, không phải loại
+ * thiên tai phân cấp rủi ro.
+ */
+export const HAZARD_CODES = {
+  bao: "bão",
+  ap_thap_nhiet_doi: "áp thấp nhiệt đới",
+  mua_lon: "mưa lớn",
+  lu: "lũ",
+  ngap_lut: "ngập lụt",
+  lu_quet: "lũ quét",
+  sat_lo_dat: "sạt lở đất",
+  sut_lun_dat: "sụt lún đất",
+  nang_nong: "nắng nóng",
+  han_han: "hạn hán",
+  xam_nhap_man: "xâm nhập mặn",
+  gio_manh_bien: "gió mạnh trên biển",
+  suong_mu: "sương mù",
+  nuoc_dang: "nước dâng",
+  loc: "lốc",
+  set: "sét",
+  mua_da: "mưa đá",
+  ret_hai: "rét hại",
+  suong_muoi: "sương muối",
+  chay_rung: "cháy rừng",
+  dong_dat: "động đất",
+  song_than: "sóng thần",
+} as const;
+
+export type HazardCode = keyof typeof HAZARD_CODES;
+
 export const VULNERABLE_VI: Record<Vulnerable, string> = {
   tre_so_sinh: "trẻ sơ sinh",
   tre_em: "trẻ em",

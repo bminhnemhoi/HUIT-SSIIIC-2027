@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   CircleAlertIcon,
   FileTextIcon,
@@ -193,7 +193,7 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
         <span
           tabIndex={0}
           className={cn(
-            "inline-flex h-full items-center gap-2 px-3.5 text-[0.8125rem] outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
+            "inline-flex h-full items-center gap-2 px-3.5 text-ui-sm outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
             className,
           )}
         >
@@ -262,7 +262,7 @@ function StatusCluster() {
         <Pill
           hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
         >
-          <time className="font-mono text-[0.8125rem] tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
+          <time className="font-mono text-ui-sm tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
           {scenario && <span className="text-ink-faint max-sm:hidden">kịch bản</span>}
         </Pill>
       </div>
@@ -270,7 +270,7 @@ function StatusCluster() {
         <SelectTrigger
           size="sm"
           aria-label="Vai trò demo"
-          className="chrome-surface h-9! min-w-0 rounded-full border-0 px-3 text-[0.8125rem] text-ink"
+          className="chrome-surface h-9! min-w-0 rounded-full border-0 px-3 text-ui-sm text-ink"
         >
           <SelectValue />
         </SelectTrigger>
@@ -299,7 +299,7 @@ function TopBar({ pathname }: { pathname: string }) {
     <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-start justify-between gap-3 md:left-[88px]">
       <div className="pointer-events-auto min-w-0 leading-tight max-sm:hidden">
         <p className="text-xs text-ink-soft">{CONTEXT[key] ?? PRODUCT_NAME}</p>
-        <p className="truncate text-[0.8125rem] font-semibold">
+        <p className="truncate text-ui-sm font-semibold">
           {roleLabel(identity.role)}
           <span className="font-normal text-ink-faint"> · danh tính demo</span>
         </p>

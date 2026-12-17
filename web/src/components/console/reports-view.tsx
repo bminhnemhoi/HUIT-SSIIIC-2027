@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CheckIcon, ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, RefreshCwIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ export function ReportsView() {
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
                 className={cn(
-                  "h-9 rounded-full px-4 text-[0.8125rem] font-semibold transition-colors duration-150",
+                  "h-9 rounded-full px-4 text-ui-sm font-semibold transition-colors duration-150",
                   tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -65,11 +65,11 @@ function Numbers({ n }: { n: SitrepNumbers }) {
   const pr: Priority[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3"];
   return (
     <details className="group">
-      <summary className="cursor-pointer text-[0.8125rem] font-medium text-ink-soft select-none hover:text-ink">
+      <summary className="cursor-pointer text-ui-sm font-medium text-ink-soft select-none hover:text-ink">
         Toàn bộ số liệu
       </summary>
       <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
-        <dl className="text-[0.8125rem]">
+        <dl className="text-ui-sm">
           <NumRow k="Tin đã nhận" v={n.reports_total} />
           <NumRow k="Sự vụ (sau gộp)" v={n.incidents_total} />
           <NumRow k="Đang mở" v={n.incidents_open} />
@@ -78,7 +78,7 @@ function Numbers({ n }: { n: SitrepNumbers }) {
           <NumRow k="Thiếu vị trí" v={n.need_location} />
           <NumRow k="Đề nghị cấp trên" v={n.escalated} />
         </dl>
-        <dl className="text-[0.8125rem]">
+        <dl className="text-ui-sm">
           {pr.map((p) => (
             <NumRow key={p} k={`Đang mở · ${PRIORITY_VI[p]}`} v={n.by_priority[p] ?? 0} />
           ))}
@@ -155,7 +155,7 @@ function SitrepSection() {
         )}
         {q.data && (
           <>
-            <pre className="font-sans text-[0.875rem] leading-[1.75] whitespace-pre-wrap text-ink">{q.data.text_vi}</pre>
+            <pre className="font-sans text-ui-base leading-[1.75] whitespace-pre-wrap text-ink">{q.data.text_vi}</pre>
             <Numbers n={q.data.numbers} />
           </>
         )}
@@ -206,10 +206,10 @@ function OutboxSection() {
         {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
       </p>
       <ErrorNotice error={q.error} />
-      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-[0.8125rem] text-ink-soft">Chưa có tin nào được gửi.</p>}
+      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-ui-sm text-ink-soft">Chưa có tin nào được gửi.</p>}
       <ol className="mt-3 space-y-2">
         {rows.map((m, i) => (
-          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="paper rounded-2xl px-4 py-3 text-[0.8125rem] shadow-none">
+          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="paper rounded-2xl px-4 py-3 text-ui-sm shadow-none">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono font-semibold tracking-wide">{m.ticket_code}</span>
               <span className="text-ink-soft">{TEMPLATE_VI[m.template_id] ?? m.template_id}</span>
@@ -264,7 +264,7 @@ function LedgerSection() {
             <li
               key={e.seq}
               className={cn(
-                "grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-rule/70 py-2 pr-5 text-[0.8125rem]",
+                "grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-rule/70 py-2 pr-5 text-ui-sm",
                 policy && "bg-p1-soft/40",
                 e.actor_kind === "human" && "bg-select/30",
               )}

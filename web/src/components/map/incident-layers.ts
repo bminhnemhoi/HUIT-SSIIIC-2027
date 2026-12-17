@@ -132,7 +132,7 @@ export function incidentLayers(): LayerSpecification[] {
       type: "circle",
       source: SELECTED_SOURCE,
       paint: {
-        "circle-color": "rgba(0,0,0,0)",
+        "circle-color": "transparent",
         "circle-radius": SELECT_RING_RADIUS,
         "circle-stroke-color": MAP_COLORS.cream,
         "circle-stroke-width": 5,
@@ -143,7 +143,7 @@ export function incidentLayers(): LayerSpecification[] {
       type: "circle",
       source: SELECTED_SOURCE,
       paint: {
-        "circle-color": "rgba(0,0,0,0)",
+        "circle-color": "transparent",
         "circle-radius": SELECT_RING_RADIUS + 1.25,
         "circle-stroke-color": MAP_COLORS.ink,
         "circle-stroke-width": 2.5,

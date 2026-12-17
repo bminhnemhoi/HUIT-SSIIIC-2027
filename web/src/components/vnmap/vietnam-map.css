@@ -14,7 +14,7 @@
   --v-ok: var(--ok);
   --warn-text: var(--review-ink);
   --lvl-1: var(--color-risk-1); --lvl-2: var(--color-risk-2); --lvl-3: var(--color-risk-3); --lvl-4: var(--color-risk-4); --lvl-5: var(--color-risk-5);
-  --on-lvl-1: #1a1814; --on-lvl-2: #1a1814; --on-lvl-3: #1a1814; --on-lvl-4: #f4f0e6; --on-lvl-5: #f4f0e6;
+  --on-lvl-1: var(--vnmap-on-risk); --on-lvl-2: var(--vnmap-on-risk); --on-lvl-3: var(--vnmap-on-risk); --on-lvl-4: var(--vnmap-on-risk-light); --on-lvl-5: var(--vnmap-on-risk-light);
   --fs-12: 0.75rem; --fs-13: 0.8125rem; --fs-15: 0.9375rem; --fs-16: 1rem; --fs-20: 1.25rem; --fs-24: 1.5rem; --fs-32: 2rem;
   --sp-4: 4px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px; --sp-24: 24px; --sp-32: 32px;
   --r-2: 2px; --r-4: 4px; --r-8: 8px; --r-pill: 999px;
@@ -135,9 +135,9 @@
 .home-page .wx-fo { pointer-events: none; overflow: hidden; }
 .home-page .weather-fx {
   display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 600ms ease-out;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 94%, transparent), linear-gradient(180deg, transparent 0, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--vnmap-mask) 14%, var(--vnmap-mask) 94%, transparent), linear-gradient(180deg, transparent 0, var(--vnmap-mask) 6%, var(--vnmap-mask) 94%, transparent);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 94%, transparent), linear-gradient(180deg, transparent 0, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent 0, var(--vnmap-mask) 14%, var(--vnmap-mask) 94%, transparent), linear-gradient(180deg, transparent 0, var(--vnmap-mask) 6%, var(--vnmap-mask) 94%, transparent);
   mask-composite: intersect;
 }
 .home-page .weather-fx.on { opacity: 1; }
@@ -153,12 +153,12 @@
 .home-page .wx-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-12); }
 .home-page .wx-key span { display: inline-flex; align-items: center; gap: var(--sp-4); white-space: nowrap; }
 .home-page .wx-key svg { width: 16px; height: 10px; fill: none; stroke-width: 1.4; stroke-linecap: round; overflow: visible; }
-.home-page .wx-key svg { stroke: #6FA6C8; }
+.home-page .wx-key svg { stroke: var(--vnmap-key-stroke); }
 .home-page .wx-key .k-wind svg { stroke: var(--ink-2); stroke-width: 1; }
-.home-page .wx-key .k-rain svg { stroke: #7FA9CF; }
+.home-page .wx-key .k-rain svg { stroke: var(--vnmap-key-rain); }
 /* Cùng màu với lớp vẽ trên canvas (weather-fx.ts): quầng mưa vừa trở lên, hạt gió giật mạnh. */
-.home-page .wx-key .k-glow svg { stroke: none; fill: rgb(255 205 125 / 0.45); filter: blur(1.5px); }
-.home-page .wx-key .k-gust svg { stroke: rgb(240 190 92); stroke-width: 1; }
+.home-page .wx-key .k-glow svg { stroke: none; fill: color-mix(in srgb, var(--vnmap-halo) 45%, transparent); filter: blur(1.5px); }
+.home-page .wx-key .k-gust svg { stroke: var(--vnmap-wind-gust); stroke-width: 1; }
 /* Bản tối: hạ sáng ảnh 12% đồng đều; bản sáng giữ màu thật. */
 :root:not([data-theme="light"]) .home-page .is-photo { filter: brightness(0.88); }
 .home-page.zoomed .prov:not(.is-sel) { fill-opacity: 0.35; }
@@ -175,8 +175,8 @@
 .home-page .badge text { font: 600 11px var(--font-mono); fill: var(--ink); font-variant-numeric: tabular-nums; }
 .home-page .pin-text { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; display: none; pointer-events: none; overflow: visible; transform: translate(-50%, -50%); }
 /* Chữ quanh nút "+" nằm trên ảnh địa hình nên ghim màu giấy viền mực như bản mẫu, cả hai chế độ. */
-.home-page .pin-text text { font: 600 11px var(--font-mono); letter-spacing: 0.06em; fill: #FBF8F1; paint-order: stroke; stroke: rgba(31, 28, 23, 0.75); stroke-width: 3.5px; }
-.home-page .pin-text { filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)); } /* đọc được trên mọi ảnh */
+.home-page .pin-text text { font: 600 11px var(--font-mono); letter-spacing: 0.06em; fill: var(--vnmap-pin-ink); paint-order: stroke; stroke: color-mix(in srgb, var(--vnmap-ink) 75%, transparent); stroke-width: 3.5px; }
+.home-page .pin-text { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--vnmap-mask) 55%, transparent)); } /* đọc được trên mọi ảnh */
 .home-page.zoomed .pin-text { display: block; animation: home-ring-spin 40s linear infinite; }
 @keyframes home-ring-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .home-page .sat-credit { display: none; margin-left: var(--sp-8); }
@@ -211,7 +211,7 @@
   min-height: 32px; padding: 4px 10px 4px 4px;
   border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--paper);
   font: 500 var(--fs-13)/1 var(--font-mono); white-space: nowrap; color: var(--ink);
-  box-shadow: 0 6px 16px -10px rgba(31, 28, 23, 0.45);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--vnmap-ink) 45%, transparent);
   transition: opacity 200ms ease-out, background-color 160ms ease-out;
 }
 .home-page .pin-tag i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -226,7 +226,7 @@
 .home-page .pin-ring {
   position: absolute; left: -16px; top: -16px; display: grid; place-items: center; width: 32px; height: 32px; /* nhỏ lại để không che ảnh tỉnh (01/12) */
   border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink);
-  box-shadow: 0 6px 18px -8px rgba(31, 28, 23, 0.35);
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--vnmap-ink) 35%, transparent);
   opacity: 0; transform: scale(0.6); pointer-events: none;
   transition: opacity 200ms ease-out, transform 260ms var(--ease-out);
 }
@@ -244,7 +244,7 @@
   min-height: 40px; padding: 8px 16px 8px 12px;
   border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--paper); color: var(--ink);
   font: 600 var(--fs-15)/1 var(--font-sans); cursor: pointer;
-  box-shadow: 0 10px 24px -14px rgba(31, 28, 23, 0.5);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--vnmap-ink) 50%, transparent);
   transition: transform 160ms var(--ease-out), background-color 160ms ease-out;
 }
 .home-page .recenter svg { width: 18px; height: 18px; }
@@ -315,7 +315,7 @@
   display: flex; flex-direction: column;
   width: min(400px, 34vw);
   border: 1px solid var(--rule); border-radius: var(--r-8); background: var(--paper);
-  box-shadow: 0 24px 48px -24px rgba(31, 28, 23, 0.35), 0 2px 8px rgba(31, 28, 23, 0.06);
+  box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--vnmap-ink) 35%, transparent), 0 2px 8px color-mix(in srgb, var(--vnmap-ink) 6%, transparent);
   transform: translateX(calc(100% + 48px)); visibility: hidden;
   transition: transform 420ms var(--ease-drawer), visibility 0s linear 420ms;
 }
@@ -416,7 +416,7 @@
     padding: 0 0 calc(8px + var(--pill-clear));
     /* Chỉ viền trên: viền hai bên trong Safari đứt ngang ở đáy, lộ mối nối với vùng sau thanh địa chỉ. */
     border: 0; border-top: 1px solid var(--rule); border-radius: 16px 16px 0 0; background: var(--paper);
-    box-shadow: 0 -12px 32px -16px rgba(31, 28, 23, 0.3);
+    box-shadow: 0 -12px 32px -16px color-mix(in srgb, var(--vnmap-ink) 30%, transparent);
     touch-action: none; overflow: hidden;
     transition: height 380ms var(--ease-drawer), opacity 200ms ease-out;
   }
@@ -447,9 +447,9 @@
   .home-page .zone-chips::-webkit-scrollbar { display: none; }
   .home-page .zones.expanded .zone-chips { display: none; }
   /* Gợi ý còn vuốt được: mép đang còn chip mờ dần. */
-  .home-page .zone-chips.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
-  .home-page .zone-chips.more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px); }
-  .home-page .zone-chips.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  .home-page .zone-chips.more-r { -webkit-mask-image: linear-gradient(90deg, var(--vnmap-mask) calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, var(--vnmap-mask) calc(100% - 40px), transparent); }
+  .home-page .zone-chips.more-l { -webkit-mask-image: linear-gradient(90deg, transparent, var(--vnmap-mask) 40px); mask-image: linear-gradient(90deg, transparent, var(--vnmap-mask) 40px); }
+  .home-page .zone-chips.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, var(--vnmap-mask) 40px, var(--vnmap-mask) calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, var(--vnmap-mask) 40px, var(--vnmap-mask) calc(100% - 40px), transparent); }
   .home-page .zone-chips li { display: flex; flex: none; }
   .home-page .zone-chips .chips-empty { flex: 1 1 auto; min-width: 0; align-items: center; min-height: 40px; font: 400 var(--fs-12)/1.35 var(--font-mono); color: var(--ink-2); text-wrap: pretty; }
   .home-page .chip {
