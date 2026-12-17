@@ -485,8 +485,8 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-15 | Chưa | — | T025, T028, T030 |
 | AC-F07-16 | Chưa | — | T026, T029 |
 | AC-F07-17 | Chưa | — | T032, T035, T036 |
-| AC-F07-18 | Một phần | `backend/src/cuunan/extraction/service.py:190-191` (lỗi thì về quy tắc, không thử lại); `backend/src/cuunan/service/center.py:257-271` (bản ghi trích xuất có lỗi mô hình) | T037, T041 |
-| AC-F07-19 | Một phần | `backend/src/cuunan/extraction/service.py:186-189` (chỉ ONLINE); `backend/src/cuunan/extraction/llm.py:78-79` (mô hình cục bộ chỉ có một nên không chuyển); `backend/src/cuunan/config.py:51`; chưa có kiểm thử | T038, T042 |
+| AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |
+| AC-F07-19 | Đạt | `backend/tests/test_llm_cache_s1.py::test_escalates_to_large_only_online` (báo cáo phát lại có tỷ lệ; mức 15% là `[Mục tiêu]`, chưa đo với mô hình thật) | — |
 | AC-F07-20 | Chưa | — | T020, T039, T043 |
-| AC-F07-21 | Chưa | — | T040, T044, T045 |
-| AC-F07-22 | Chưa | — | T040, T046 |
+| AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
+| AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |

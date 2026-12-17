@@ -64,8 +64,8 @@ thử, ghi việc loại vào nhật ký (phương án C, làm rõ 1).
 
 ### Cài đặt
 
-- [ ] T007 [US2] [GĐ1] [Vai B] [~2h] Supervisor đọc tín hiệu "cần người xem" của F07 (F07-T041): thêm mục `NeedsReviewItem`, chuyển `TRIAGED → REVIEW` cho sự vụ chưa là P1, ghi chú cho P1, ghi NEEDS_REVIEW:THEM và EXTRACT:LOAI — backend/src/cuunan/service/center.py — DoD: T004, T005 xanh; test_ledger_has_one_entry_per_transition xanh
-- [ ] T008 [US2] [GĐ1] [Vai B] [~1h] Thêm `GET /api/needs-review` theo contracts/needs-review-api.md — backend/src/cuunan/api/main.py — DoD: T006 xanh
+- [x] T007 [US2] [GĐ1] [Vai B] [~2h] Supervisor đọc tín hiệu "cần người xem" của F07 (F07-T041): thêm mục `NeedsReviewItem`, chuyển `TRIAGED → REVIEW` cho sự vụ chưa là P1, ghi chú cho P1, ghi NEEDS_REVIEW:THEM và EXTRACT:LOAI — backend/src/cuunan/service/center.py — DoD: T004, T005 xanh; test_ledger_has_one_entry_per_transition xanh — bằng chứng: backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T008 [US2] [GĐ1] [Vai B] [~1h] Thêm `GET /api/needs-review` theo contracts/needs-review-api.md — backend/src/cuunan/api/main.py — DoD: T006 xanh — bằng chứng: backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 ---
 
@@ -88,10 +88,10 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 ### Cài đặt
 
 - [x] T015 [US3] [GĐ0] [Vai B] [~0.5h] Đối chiếu commit tác vụ định kỳ gọi tick khi không phát lại trên nhánh sửa lỗi GĐ0 (README của bộ spec mục 4.2, ghi theo F01-T025) với DoD — backend/src/cuunan/api/main.py — DoD: T010 xanh; trình phát lại vẫn gọi tick như cũ; chưa gộp trước đóng băng thì chuyển T010, T015 sang GĐ1 — bằng chứng: T010 xanh trên feat/khung-du-an: lifespan của backend/src/cuunan/api/main.py gọi tick theo chu kỳ, trình phát lại vẫn gọi tick (test_replay_runner_still_ticks_after_each_message, PR #64)
-- [ ] T016 [US3] [GĐ1] [Vai B] [~2h] Thêm hàm chọn điểm lưu theo cấu hình `checkpoint_backend` (`memory` mặc định cho kiểm thử và phát lại, `sqlite` cho demo và thí điểm) ở `<state_dir>/checkpoints.sqlite`; mã luồng đang chờ (`_plan_threads`, `_review_open`) dựng lại từ kho khi khởi động — backend/src/cuunan/graph/pipelines.py — DoD: phần điểm lưu của T011 xanh
-- [ ] T017 [US3] [GĐ1] [Vai B] [~4h] Bản SQLite của giao diện kho theo ADR-0005 (tin gốc, sự vụ, phương án, đội, phiếu, hộp thư đi, hàng "Cần người xem"), mỗi dòng là JSON của hợp đồng; kho dữ liệu cá nhân ở tệp riêng; một bộ kiểm thử hợp đồng chung chạy trên bản bộ nhớ và bản SQLite — backend/src/cuunan/store/sqlite.py — DoD: T011 xanh; bộ kiểm thử hợp đồng chung xanh cho cả hai bản
-- [ ] T018 [US3] [GĐ1] [Vai B] [~2h] Nút áp dụng truyền khóa chống lặp dạng "{thread_id}:{node}:{plan_id hoặc incident_id}" cho nhật ký (F02-T045); `apply_plan_decision` và `_send` bỏ qua tác dụng phụ đã có khóa; quyết định thứ hai trả 409 tiếng Việt — backend/src/cuunan/service/center.py — DoD: T012, T013 xanh; cần F02-T045
-- [ ] T019 [US3] [GĐ1] [Vai B] [~1h] Tác vụ định kỳ chạy trong vòng đời ứng dụng, giữ khóa kho ngắn, không chờ luồng đang dừng; điểm lưu không đọc được thì thêm mục "Cần người xem" với lý do `diem_luu_hong` — backend/src/cuunan/api/main.py — DoD: T014 xanh
+- [x] T016 [US3] [GĐ1] [Vai B] [~2h] Thêm hàm chọn điểm lưu theo cấu hình `checkpoint_backend` (`memory` mặc định cho kiểm thử và phát lại, `sqlite` cho demo và thí điểm) ở `<state_dir>/checkpoints.sqlite`; mã luồng đang chờ (`_plan_threads`, `_review_open`) dựng lại từ kho khi khởi động — backend/src/cuunan/graph/pipelines.py — DoD: phần điểm lưu của T011 xanh — bằng chứng: backend/src/cuunan/store/checkpoints.py; backend/tests/test_restart_resume.py::test_resume_after_restart_side_effect_once (de503b6); xanh trên CI của PR #150 (6047edb)
+- [x] T017 [US3] [GĐ1] [Vai B] [~4h] Bản SQLite của giao diện kho theo ADR-0005 (tin gốc, sự vụ, phương án, đội, phiếu, hộp thư đi, hàng "Cần người xem"), mỗi dòng là JSON của hợp đồng; kho dữ liệu cá nhân ở tệp riêng; một bộ kiểm thử hợp đồng chung chạy trên bản bộ nhớ và bản SQLite — backend/src/cuunan/store/sqlite.py — DoD: T011 xanh; bộ kiểm thử hợp đồng chung xanh cho cả hai bản — bằng chứng: backend/src/cuunan/store/sqlite.py, store/vault.py; backend/tests/store/test_store_contract.py chạy trên cả hai bản (de503b6, 80de81c); xanh trên CI của PR #150 (6047edb)
+- [x] T018 [US3] [GĐ1] [Vai B] [~2h] Nút áp dụng truyền khóa chống lặp dạng "{thread_id}:{node}:{plan_id hoặc incident_id}" cho nhật ký (F02-T045); `apply_plan_decision` và `_send` bỏ qua tác dụng phụ đã có khóa; quyết định thứ hai trả 409 tiếng Việt — backend/src/cuunan/service/center.py — DoD: T012, T013 xanh; cần F02-T045 — bằng chứng: backend/tests/test_restart_resume.py::test_apply_rerun_is_idempotent, backend/tests/test_dispatch_resume.py::test_concurrent_approvals_one_effective (de503b6); xanh trên CI của PR #150 (6047edb)
+- [x] T019 [US3] [GĐ1] [Vai B] [~1h] Tác vụ định kỳ chạy trong vòng đời ứng dụng, giữ khóa kho ngắn, không chờ luồng đang dừng; điểm lưu không đọc được thì thêm mục "Cần người xem" với lý do `diem_luu_hong` — backend/src/cuunan/api/main.py — DoD: T014 xanh — bằng chứng: backend/tests/test_restart_resume.py::test_periodic_tick_while_plan_waiting, test_corrupt_checkpoint_goes_to_needs_review (de503b6); xanh trên CI của PR #150 (6047edb)
 
 ---
 
@@ -108,7 +108,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 ### Cài đặt
 
-- [ ] T022 [US4] [GĐ1] [Vai B] [~1.5h] Thêm lọc theo lý do và `POST /api/needs-review/{item_id}/rerun` (chạy lại luồng tiếp nhận với mã luồng mới, giữ tin gốc) — backend/src/cuunan/api/main.py — DoD: T020, T021 xanh
+- [x] T022 [US4] [GĐ1] [Vai B] [~1.5h] Thêm lọc theo lý do và `POST /api/needs-review/{item_id}/rerun` (chạy lại luồng tiếp nhận với mã luồng mới, giữ tin gốc) — backend/src/cuunan/api/main.py — DoD: T020, T021 xanh — bằng chứng: backend/tests/test_needs_review_api.py::test_filter_by_reason, backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T023 [US4] [GĐ1] [Vai D] [~2h] Màn "Cần người xem" trên bàn trực: danh sách, lý do, số lần thử, lọc, nút chạy lại — web/src/components/console/needs-review-view.tsx — DoD: kiểm thử trình duyệt ở T026 xanh
 
 ---
@@ -135,8 +135,8 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 - [ ] T027 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F03 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F03 ghi phần trợ lý AI soạn và vai đã rà soát
 - [ ] T028 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/003-supervisor-graph/quickstart.md — DoD: bước 1 và 2 đạt
 - [ ] T029 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 2, 3 và 4 — specs/003-supervisor-graph/quickstart.md — DoD: bước 3 đến 5 đạt
-- [ ] T030 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F03 vào bảng quyền của F26 (xem hàng: `truc_xa`, `chi_huy`, `quan_tri`; chạy lại: `truc_xa`, `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
-- [ ] T031 [GĐ1] [Vai A] [~0.25h] Khi T016 gộp, báo chủ F28 đổi dòng khai báo điểm lưu SQLite cho khớp mã (F28-T001, F28-T002) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: kiểm thử đối chiếu khai báo của F28 xanh
+- [x] T030 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F03 vào bảng quyền của F26 (xem hàng: `truc_xa`, `chi_huy`, `quan_tri`; chạy lại: `truc_xa`, `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh — bằng chứng: backend/src/cuunan/auth/permissions.py:102; backend/tests/test_rbac_routes.py; xanh trên CI của feat/khung-du-an ở 9a32c5b
+- [x] T031 [GĐ1] [Vai A] [~0.25h] Khi T016 gộp, báo chủ F28 đổi dòng khai báo điểm lưu SQLite cho khớp mã (F28-T001, F28-T002) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: kiểm thử đối chiếu khai báo của F28 xanh — bằng chứng: dòng langgraph-checkpoint-sqlite trong docs/KHAI-BAO-SU-DUNG-AI.md (7a43059), backend/tests/test_transparency_pack.py; xanh trên CI của PR #150 (6047edb)
 
 ---
 

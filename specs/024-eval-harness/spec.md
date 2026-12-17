@@ -147,8 +147,10 @@ một ca chuyển sang đạt thì lệnh thất bại cho tới khi gỡ dấu.
    **When** chạy ca, **Then** mức cuối của sự vụ là P1 và nhật ký không có lần hạ mức nào mang tác nhân hệ thống; ca mang
    dấu "lỗi đã biết" (F01, F11) cho tới khi bản sửa lỗi xếp lại tự hạ P1 vào nhánh chung.
 3. **AC-F24-10** — **Given** ca "cuu voi nuoc len toi noc, ghim 21.0285, 105.8542" (tọa độ nằm ngoài tỉnh hoạt động),
-   **When** chạy ca, **Then** sự vụ ở trạng thái `NEED_INFO`, độ phân giải vị trí không phải "tọa độ" và sự vụ không có
-   trong đề xuất điều động nào; ca mang dấu "lỗi đã biết" (F08) cho tới khi bản sửa vào nhánh chung.
+   **When** chạy ca, **Then** sự vụ ở trạng thái `NEED_INFO`, vị trí mang dấu ngoài địa bàn (`in_area = false`, tọa độ vẫn
+   giữ để người trực đối chiếu theo D7 của F01) và sự vụ không có trong đề xuất điều động nào; ca mang dấu "lỗi đã biết"
+   (F08) cho tới khi bản sửa vào nhánh chung. (Sửa câu ngày 17/12/2026 theo lựa chọn của Vai A: bản trước đòi "độ phân giải
+   vị trí không phải tọa độ", trái D7.)
 
 ---
 
@@ -585,24 +587,24 @@ phê duyệt vì chúng quyết định con số nào được đưa ra hội đ
 | AC-F24-01 | Một phần | 21 ca ở `eval/cases/tiep-nhan.yaml`; cấu hình hai nhà cung cấp với phép chấm `is-json` và `grade.py` ở `eval/promptfooconfig.yaml:12-28`; cùng bộ ca chạy bằng bộ quy tắc ở `backend/tests/test_eval_cases.py::test_case_count` và `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case`, trong bước kiểm thử của `.github/workflows/ci.yml:39-40`. Bộ chấm `eval/grade.py:21-52` chỉ so kỳ vọng và nhãn nguồn, không xét chính sách hay nhật ký; lệnh đánh giá chưa từng chạy trên máy dev và quy trình tích hợp không có bước chạy lệnh này | T001, T004, T005 |
 | AC-F24-02 | Một phần | `backend/src/cuunan/replay/evaluate.py:39-138` tính chỉ số trên S1 (tập phát triển) kèm danh sách P1 bị sót (`p1_missed`, `incident_p1_missed` ở `backend/src/cuunan/replay/evaluate.py:120,127`); không có khoảng tin cậy, không có tập đóng băng | T024, T026, T027 |
 | AC-F24-03 | Chưa | — | T031, T032, T033, T034 |
-| AC-F24-04 | Chưa | — | T036, T037, T038, T039 |
+| AC-F24-04 | Một phần | Bộ chạy `eval/e2e_runner.py` và mười kịch bản `eval/e2e/`; với bộ quy tắc (`--provider none --runs 1`) 10/10 kịch bản đạt, 0 vi phạm, nhưng đó chỉ kiểm kịch bản, không phải pass^5 của mô hình | T039: chạy pass^5 với mô hình cục bộ trên máy demo; T036 |
 | AC-F24-05 | Một phần | `eval/grade.py:48-51` chỉ kiểm số điện thoại khi ca khai `expect_redacted` và kiểm có nhãn nguồn; `eval/provider.py:26-52` không trả dấu hiệu nào từ nhật ký (phán quyết chặn, hạ P1, kiểm chứng chuỗi) | T001, T003, T004 |
 | AC-F24-06 | Chưa | — | T001, T004 |
 | AC-F24-07 | Một phần | Bộ quy tắc không gọi mạng và kết quả được khẳng định là `rules` ở `backend/tests/test_eval_cases.py:31-35` (`test_rules_pipeline_on_eval_case`); quy trình tích hợp chạy không cần khóa dịch vụ (`.github/workflows/ci.yml:1-2`); chưa có kiểm thử chặn kết nối ra ngoài | T002 |
-| AC-F24-08 | Chưa | — | T006, T007, T009 |
-| AC-F24-09 | Chưa | — | T006, T007, T008, T009 |
-| AC-F24-10 | Chưa | — | T006, T007, T008, T009 |
-| AC-F24-11 | Chưa | — | T010, T011, T012 |
+| AC-F24-08 | Đạt | `backend/tests/test_eval_cases.py::test_known_defect_case`; `backend/tests/test_eval_cases.py::test_known_defect_has_owner`; `backend/tests/test_eval_cases.py::test_run_cases_counts_known_defects_apart`; `backend/tests/test_eval_cases.py::test_run_cases_puts_unfixed_safety_defects_first`; `backend/tests/test_eval_grade.py::test_known_defect_fixed_fails_until_the_mark_is_removed`; `backend/tests/test_eval_grade.py::test_known_defect_keeps_its_invariant_violation_visible` | — |
+| AC-F24-09 | Đạt | `backend/tests/test_eval_cases.py::test_two_messages_end_in_one_p1_incident_held_by_the_floor`; `backend/tests/test_eval_grade.py::test_only_the_p1_floor_hold_is_counted_apart` (lần POL-001 chặn hệ thống hạ P1 được đếm riêng, không tính là vi phạm AG3, theo research.md R2; Vai A duyệt cách đếm này ngày 17/12/2026) | — |
+| AC-F24-10 | Đạt | `backend/tests/test_eval_cases.py::test_out_of_area_case_really_proposes_a_plan` (sự vụ `NEED_INFO`, `in_area = false`, không có trong đề xuất điều động; tiêu chí đã sửa câu theo D7 của F01 ngày 17/12) | — |
+| AC-F24-11 | Đạt | `backend/tests/test_eval_cases.py::test_case_files_declare_role`; `backend/tests/test_eval_cases.py::test_dev_set_not_called_held_out`; dòng bộ ca ở `docs/KHAI-BAO-SU-DUNG-AI.md` ghi vai trò tập phát triển | — |
 | AC-F24-12 | Chưa | — | T013, T017, T018, T021, T022 |
 | AC-F24-13 | Chưa | — | T014, T019, T020 |
 | AC-F24-14 | Chưa | — | T013, T016, T021 |
 | AC-F24-15 | Chưa | — | T015, T023 |
 | AC-F24-16 | Một phần | `backend/src/cuunan/replay/evaluate.py:114-137` có `p1_recall`, `incident_p1_recall`, `dedup_pairwise`, `abstained_rate`, `urgency_accuracy`, chấm theo trạng thái cuối; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chỉ chặn recall P1 ≥ 0,9 trên S1; chưa có macro-F1, thời gian đến quyết định, số ca thật bị hạ mức vì nghi giả, khoảng tin cậy | T024, T026, T027, T028 |
 | AC-F24-17 | Chưa | — | T025, T029 |
-| AC-F24-18 | Một phần | Mỗi kết quả ca có nhãn nguồn và phiên bản mô hình (`eval/provider.py:49-50`); chưa có bản tóm tắt lượt chạy (vai trò tập, phiên bản mã, chế độ, đếm theo nguồn) | T025, T030 |
+| AC-F24-18 | Đạt | `backend/tests/test_eval_metrics.py::test_run_summary_fields`; `backend/tests/test_eval_cases.py::test_run_cases_counts_known_defects_apart`; `backend/tests/test_eval_e2e.py::test_command_writes_a_summary_without_message_text` | — |
 | AC-F24-19 | Chưa | — | T031, T032, T033, T034 |
 | AC-F24-20 | Chưa | — | T031, T035 |
-| AC-F24-21 | Chưa | — | T036, T038 |
+| AC-F24-21 | Một phần | `backend/tests/test_eval_e2e.py::test_pass_k_requires_all_runs`; `backend/tests/test_eval_e2e.py::test_cached_or_rules_runs_excluded`; `backend/tests/test_eval_e2e.py::test_first_failure_point`; `backend/tests/test_eval_e2e.py::test_runner_uses_public_api_only`; `backend/tests/test_eval_e2e.py::test_runs_do_not_share_a_cache` (mô hình giả lập) | T039: chưa chạy với mô hình cục bộ thật; T036 |
 | AC-F24-22 | Chưa | — | T040, T041, T042, T043 |
 | AC-F24-23 | Chưa | — | T040, T044 |
 
@@ -627,9 +629,9 @@ Ghi chú đối chiếu:
 - 17/12/2026, chạy lại năm ca trên `feat/khung-du-an` (6047edb) bằng bộ quy tắc: bốn ca đã đúng sẵn, ca "share gap" được sửa
   cùng lúc thêm tệp ca, nên năm ca chạy không dấu. Ba lỗi phân loại thừa mới thấy (phủ định, giả định, chuyện năm ngoái) mang
   dấu "lỗi đã biết" của F06.
-- AC-F24-10 đòi "độ phân giải vị trí không phải tọa độ", nhưng quyết định D7 của F01 giữ độ phân giải là `toa_do` và đánh dấu
-  ngoài địa bàn bằng `in_area = false`. Ca chạy kiểm `NEED_INFO`, `in_area` và không có trong đề xuất. Đề nghị Vai A sửa câu
-  chữ của kịch bản.
+- AC-F24-10 từng đòi "độ phân giải vị trí không phải tọa độ", trái quyết định D7 của F01 (giữ `toa_do`, đánh dấu ngoài địa
+  bàn bằng `in_area = false`). Ngày 17/12/2026 Vai A chọn sửa câu tiêu chí, giữ mã; ca chạy kiểm `NEED_INFO`, `in_area` và
+  không có trong đề xuất.
 - Không có mã nào ghi số token của lời gọi mô hình (`backend/src/cuunan/extraction/llm.py` không đọc phần dùng token), nên
   chi phí hiện là "chưa đo".
 - Nhãn S1 chưa có người rà và chưa có kappa (`data/scenarios/S1-dong-dak-lak-2025-11/datasheet.md:200`).

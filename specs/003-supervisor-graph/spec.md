@@ -279,20 +279,20 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F03-01 | Đạt | `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/src/cuunan/service/center.py:198` | — |
-| AC-F03-02 | Một phần | `backend/src/cuunan/extraction/service.py:130-136` (validator chặn thì rơi về quy tắc, ghi lỗi); `backend/src/cuunan/extraction/service.py:191` | T003 khóa GĐ0; T004, T007 thử lại và hàng "Cần người xem" (GĐ1) |
-| AC-F03-03 | Chưa | `backend/src/cuunan/graph/pipelines.py:66,98,129` (cả ba luồng lưu điểm trạng thái trong bộ nhớ) | T011, T016, T017 (GĐ1) |
+| AC-F03-02 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_needs_review.py::test_p1_keeps_place_with_note` | — |
+| AC-F03-03 | Đạt | `backend/tests/test_restart_resume.py::test_resume_after_restart_side_effect_once`; `backend/tests/test_restart_resume.py::test_a_killed_process_is_resumed_by_the_next_one`; `backend/tests/test_restart_resume.py::test_restarts_during_s1_do_not_change_the_outcome`; cần `CUUNAN_STORE_BACKEND=sqlite` và `CUUNAN_CHECKPOINT_BACKEND=sqlite` | — |
 | AC-F03-04 | Chưa | — | T024, T025 đo ở buổi diễn tập rút mạng |
 | AC-F03-05 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` (tin thứ hai được gộp) | T001 |
 | AC-F03-06 | Đạt | `backend/tests/test_state_machine.py::test_illegal_transition_rejected`; `backend/src/cuunan/domain/state_machine.py:61` | — |
 | AC-F03-07 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` | — |
-| AC-F03-08 | Một phần | `backend/src/cuunan/extraction/service.py:130-136` | T005, T007 (GĐ1) |
-| AC-F03-09 | Chưa | — | T006, T008 (GĐ1) |
-| AC-F03-10 | Chưa | — | T012, T018 (GĐ1) |
-| AC-F03-11 | Một phần | `backend/src/cuunan/service/center.py:653-654` (quyết định thứ hai bị từ chối "kế hoạch không còn chờ duyệt") | T009 khóa GĐ0; T013, T018 thông báo "đã có quyết định" (GĐ1) |
+| AC-F03-08 | Đạt | `backend/tests/test_needs_review.py::test_semantic_rejection_logged` | — |
+| AC-F03-09 | Một phần | `backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-10 | Đạt | `backend/tests/test_restart_resume.py::test_apply_rerun_is_idempotent`; `backend/tests/test_restart_resume.py::test_running_the_apply_node_twice_changes_nothing` | — |
+| AC-F03-11 | Đạt | `backend/tests/test_dispatch_resume.py::test_concurrent_approvals_one_effective`; `backend/tests/test_dispatch_resume.py::test_second_decision_rejected_no_side_effect` | — |
 | AC-F03-12 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, sự vụ vẫn `PROPOSED`); `backend/tests/test_api.py::test_actions_need_identity_and_role` | — |
-| AC-F03-13 | Chưa | — | T020, T022, T023 (GĐ1) |
-| AC-F03-14 | Chưa | — | T021, T022 (GĐ1) |
-| AC-F03-15 | Một phần | `backend/src/cuunan/replay/runner.py:89` (chỉ trình phát lại gọi `tick`); `backend/tests/test_state_machine.py::test_i4_p1_overdue` | T010, T015 (GĐ0, mã ứng viên); T014, T019 khi luồng đang chờ duyệt (GĐ1) |
+| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-14 | Đạt | `backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor`; `backend/tests/test_needs_review.py::test_rerun_updates_the_incident_and_keeps_what_the_operator_set` | — |
+| AC-F03-15 | Đạt | `backend/tests/test_periodic_checks.py::test_periodic_tick_without_replay`; `backend/tests/test_restart_resume.py::test_periodic_tick_while_plan_waiting` | — |
 
 ### Đối chiếu chi tiết
 
