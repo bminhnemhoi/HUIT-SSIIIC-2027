@@ -306,7 +306,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 |---|---|---|---|
 | AC-F19-01 | Một phần | `backend/tests/test_replay.py::test_s1_scenario_safety_bar`; `backend/tests/conftest.py:79` | T001: chạy S1 dưới fixture chặn kết nối ra ngoài |
 | AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | T004, T005: kiểm thử mô hình cục bộ và đo trên laptop demo |
-| AC-F19-03 | Chưa | — | T018, T020 (GĐ1) |
+| AC-F19-03 | Đạt | `backend/tests/test_mode_monitor.py::test_three_failures_downgrade_to_offline`; `backend/tests/test_mode_monitor.py::test_a_probe_that_raises_counts_as_a_failure` (ba lần lỗi liên tiếp thì hạ về OFFLINE, nhật ký `MODE:DOI` loại `tu_dong`, tác nhân `system:mode-monitor`) | — |
 | AC-F19-04 | Một phần | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:171` | T001: kiểm thử cả S1 với kết nối ra ngoài bị chặn |
 | AC-F19-05 | Một phần | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | T002: khóa việc rơi về bộ quy tắc và bản ghi EXTRACT có lý do; rơi về mô hình cục bộ ở T024 (GĐ1) |
 | AC-F19-06 | Một phần | `backend/tests/test_mode_api.py::test_commander_changes_mode_with_exactly_one_ledger_entry`; `backend/tests/test_mode_state.py::test_a_change_logs_one_entry_with_the_masked_reason_and_emits_one_event` (nhật ký một bản ghi, sự kiện `mode.changed`) | T010, T017: công tắc và nhãn chế độ cập nhật ≤ 2 giây trên giao diện (Vai D) |
@@ -317,7 +317,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 | AC-F19-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | — |
 | AC-F19-12 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached` | — |
 | AC-F19-13 | Chưa | — | T003 |
-| AC-F19-14 | Chưa | — | T018, T020 (GĐ1) |
+| AC-F19-14 | Một phần | `backend/tests/test_mode_monitor.py::test_flapping_no_oscillation_no_auto_upgrade`; `backend/tests/test_mode_monitor.py::test_suggestion_is_withdrawn_when_the_network_drops_again_and_cleared_by_a_change`; `backend/tests/test_mode_monitor.py::test_mode_view_shows_the_suggestion` (không đổi liên tục, không tự nâng, chỉ đề nghị nâng sau khoảng ổn định) | T019, T021: banner đề nghị và nút người xác nhận nâng trên giao diện (Vai D) |
 | AC-F19-15 | Chưa | — | T019, T021 (GĐ1) |
 | AC-F19-16 | Chưa | `backend/src/cuunan/extraction/service.py:186` (DEGRADED chỉ là "không phải ONLINE") | T023, T024 (GĐ1) |
 | AC-F19-17 | Chưa | — | T026, T027 (GĐ1, sau khi gộp `feat/goong-geo`); trên nhánh khung dự án chưa có lời gọi nào tới dịch vụ bên thứ ba |

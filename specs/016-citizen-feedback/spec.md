@@ -378,7 +378,7 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F16-01 | Một phần | Đội bấm "Nhận" thì gửi `DOI_DANG_DEN` `backend/src/cuunan/service/center.py:742-743`; `backend/tests/test_center_flow.py::test_full_rescue_flow` chỉ kiểm có `DA_GIAO_DOI`, chưa kiểm `DOI_DANG_DEN` | T006 |
-| AC-F16-02 | Chưa | `DA_GIAO_DOI` có khe giờ đến và được gửi khi `ASSIGNED` `backend/src/cuunan/comms/templates.py:19`, `backend/src/cuunan/service/center.py:707`; POL-002 không kiểm khe `backend/src/cuunan/policy/rules/pol_002_citizen_template.py:13-28` | T009, T011 |
+| AC-F16-02 | Đạt | POL-009 chặn tin có khe giờ đến khi sự vụ chưa `EN_ROUTE` và ghi `POLICY:CHAN`: `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; tin `DA_GIAO_DOI` lúc `ASSIGNED` không có số phút, đội bấm "Nhận" mới có `DOI_DANG_DEN`: `::test_no_eta_promise_before_en_route` (xanh trên fe1e9d8, 17/12) | — |
 | AC-F16-03 | Một phần | Tra cứu trả 3 trường `backend/src/cuunan/service/center.py:786-795`; `backend/tests/test_api.py::test_post_message_and_ticket` chỉ kiểm có `status_vi` | T012, T014 |
 | AC-F16-04 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-05 | Chưa | Như AC-F16-02 | T007, T009 |

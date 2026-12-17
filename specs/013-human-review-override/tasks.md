@@ -127,7 +127,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T023 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm một đội, hai ca P1: sau đề xuất, ca chưa có đội ở TRIAGED và đổi mức có lý do, ghi gọi lại, ghim vị trí trên ca đó đều chạy, mỗi lệnh một bản ghi mang mã người (đỏ, chờ F01) — backend/tests/test_human_review.py — DoD: test_p1_without_team_stays_actionable_by_human đỏ trên mã hiện tại, xanh khi bản sửa bước đề xuất của F01 vào nhánh; nếu bản sửa trễ quá 16:00 11/12 thì đánh dấu xfail có lý do, không xóa. Cập nhật 14/12: ca kiểm thử xanh ở PR #109 nhưng chưa chứng minh được đã đỏ trước bản sửa của F01; chờ người phụ trách quyết
+- [x] T023 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm một đội, hai ca P1: sau đề xuất, ca chưa có đội ở TRIAGED và đổi mức có lý do, ghi gọi lại, ghim vị trí trên ca đó đều chạy, mỗi lệnh một bản ghi mang mã người (đỏ, chờ F01) — backend/tests/test_human_review.py — DoD: test_p1_without_team_stays_actionable_by_human đỏ trên mã hiện tại, xanh khi bản sửa bước đề xuất của F01 vào nhánh; nếu bản sửa trễ quá 16:00 11/12 thì đánh dấu xfail có lý do, không xóa. Cập nhật 14/12: ca kiểm thử xanh ở PR #109 nhưng chưa chứng minh được đã đỏ trước bản sửa của F01; chờ người phụ trách quyết — bằng chứng: không chứng minh được đỏ trước bản sửa của F01 (ghi chú 14/12), nên áp quy tắc đánh dấu ngày 17/12; xanh trên nhánh chung (67355f0); thử làm hỏng ngày 17/12, không commit: P1 chưa có đội bị đưa theo phương án sang PROPOSED (lỗi an toàn 2 cũ), người trực không thao tác được (ở service/center.py) thì `tests/test_human_review.py::test_p1_without_team_stays_actionable_by_human` đỏ (quy tắc đánh dấu của Vai A ngày 17/12)
 
 **Điểm dừng**: User Story 4 kiểm được độc lập.
 
