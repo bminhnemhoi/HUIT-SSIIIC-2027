@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     )
 
     mode: OperatingMode = OperatingMode.OFFLINE
+    # F19 US4, research R7: bộ theo dõi kết nối. Không có địa chỉ dò thì không dò gì (mặc định; demo chạy OFFLINE).
+    mode_probe_url: str | None = None
+    mode_probe_interval_s: float = Field(default=15.0, gt=0)  # [Mục tiêu]
+    mode_probe_timeout_s: float = Field(default=5.0, gt=0)
+    mode_probe_failures: int = Field(default=3, ge=1)  # AC-F19-03
+    mode_upgrade_stable_min: float = Field(default=10.0, ge=0)  # [Mục tiêu] AC-F19-14
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
     # Lưu nhật ký quyết định vào kho chỉ ghi thêm .state/ledger.sqlite3 (F02 T016); tệp .state/ledger.jsonl cũ được
@@ -254,6 +260,18 @@ class Settings(BaseSettings):
         if self.area_reference_dir is not None and (local := self.area_reference_dir / name).exists():
             return local
         return self.data_dir / "reference" / name
+
+    @field_validator("mode_probe_url")
+    @classmethod
+    def _probe_is_http(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        parts = urlsplit(value.strip())
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            raise ValueError(f"CUUNAN_MODE_PROBE_URL: '{value}' không phải địa chỉ http(s)://<máy>/<đường>")
+        if parts.username or parts.password or parts.query:
+            raise ValueError("CUUNAN_MODE_PROBE_URL: lời dò không mang tên đăng nhập, mật khẩu hay tham số")
+        return value.strip()
 
     @field_validator("router_url")
     @classmethod
