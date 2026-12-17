@@ -4,7 +4,7 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 
 - **Kết quả:** `CHO_PHEP`, `HOI_NGUOI` (cần người duyệt) hoặc `CHAN`. Khi nhiều luật cùng áp dụng: `CHAN` thắng `HOI_NGUOI`, `HOI_NGUOI` thắng `CHO_PHEP`. Không luật nào áp dụng thì `CHO_PHEP`.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
-- **Phiên bản hiện tại:** `policy-2026.12.11.2` (11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
+- **Phiên bản hiện tại:** `policy-2026.12.17.1` (17/12/2026: thêm POL-013 đổi chế độ vận hành. 11/12/2026: `.1` cho POL-001 và POL-005 chỉ nhận danh sách đóng
   `truc_xa`, `chi_huy`; `.2` coi lý do toàn khoảng trắng hoặc ký tự vô hình là không có lý do ở POL-001, và bắt POL-005
   đòi lý do không rỗng khi bác bỏ), xem `POLICY_VERSION`. Mỗi lần thêm, sửa hay đổi mã một luật phải
   nâng phiên bản (FR-019, AC-F18-18 của spec F18). `policy-2026.12.10` đã gắn với bộ luật trước lần đổi số D4 và
@@ -21,6 +21,7 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 | POL-005 | `DAT_TRANG_THAI` → `REJECTED` | Hệ thống hoặc mô hình tự loại sự vụ → `CHAN`, nhất là khi có dấu hiệu nguy hiểm tính mạng. Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ, ở mọi mức; người khác (đội trưởng, quản trị, người không có vai, vai thêm sau) → `CHAN` với lý do "Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ sự vụ" (AC-F18-07, từ `policy-2026.12.11.1`). Hai vai này bác bỏ mà lý do rỗng, toàn khoảng trắng hoặc toàn ký tự vô hình → `CHAN` "Bác bỏ sự vụ phải ghi lý do" (AC-F18-07 "có lý do không rỗng", từ `policy-2026.12.11.2`); bên gọi đặt lý do vào `payload["reason"]`. | Bất biến I3, I6: độ tin cậy thấp không phải lý do bỏ ca nguy hiểm tính mạng | 09/12/2026 |
 | POL-006 | `XUAT_BAO_CAO` | Bản nháp nội bộ → `CHO_PHEP`. Gửi ra ngoài mà không phải chỉ huy → `HOI_NGUOI`. Xuất CAP 1.2 (`GET /api/reports/cap`) là gửi ra ngoài: người khác chỉ huy nhận 403; bản được xuất ghi `REPORT:XUAT_CAP` kèm danh sách sự vụ và băm SHA-256 của tệp. | Số liệu báo cáo lên cấp trên mang trách nhiệm pháp lý của Ban Chỉ huy | 09/12/2026 |
 | POL-011 | `LAM_MOI_DU_LIEU_DEMO` | Dữ liệu không ở trạng thái diễn tập (`CUUNAN_CAP_STATUS` khác `Exercise`, `Test`) → `CHAN`, kể cả với chỉ huy. Hệ thống hoặc mô hình → `CHAN`. Con người không phải chỉ huy hoặc quản trị → `HOI_NGUOI`. Còn lại → `CHO_PHEP`. Gọi qua `POST /api/demo/reset`: người không đủ quyền nhận 403; lần làm mới được phép ghi `DEMO_RESET` vào cuối chuỗi nhật ký, cất chuỗi vào `ledger-archive/` rồi mở chuỗi mới ghi băm cuối của chuỗi cũ. | Làm mới xóa cả bức tranh tình huống; khi vận hành thật đó là mất dấu người đang chờ cứu. Nhật ký không bị xóa (bất biến I7) | 10/12/2026 |
+| POL-013 | `DOI_CHE_DO` | Đổi chế độ vận hành theo hướng: hạ (ONLINE → DEGRADED → OFFLINE) cho cán bộ trực, chỉ huy, quản trị và bộ theo dõi kết nối (`mode-monitor`); nâng chỉ cho chỉ huy hoặc quản trị. Đội trưởng, người không có vai, mô hình và hệ thống khác → `CHAN`. Lý do ngắn hơn 3 ký tự sau khi bỏ khoảng trắng và ký tự vô hình → `CHAN` với mọi tác nhân. | Nguyên tắc AG3, AG6; spec F19 (`specs/019-operating-modes/data-model.md` mục 4) | 17/12/2026 |
 
 Cạnh lớp luật này có bảng quyền "vai trò × thao tác" của máy chủ (`backend/src/cuunan/auth/permissions.py`, ma trận
 của spec F26 và F13). Bảng xét vai của người gọi, không xét nội dung hành động, và không thay luật nào ở trên. Từ
@@ -56,3 +57,4 @@ luật ở trên.
 | POL-009 | Không hứa giờ đến trước khi đội lên đường | Giữ chỗ: spec F18, GĐ0 |
 | POL-010 | Chỉ định tuyến sự vụ đã qua kiểm chứng | Giữ chỗ: spec F18, GĐ1 |
 | POL-011 | Làm mới dữ liệu demo chỉ khi diễn tập, do chỉ huy hoặc quản trị | Đang dùng: `pol_011_demo_reset.py` |
+| POL-013 | Đổi chế độ vận hành theo hướng: hạ cho cán bộ trực trở lên, nâng chỉ chỉ huy hoặc quản trị | Đang dùng: `pol_013_mode_change.py` |

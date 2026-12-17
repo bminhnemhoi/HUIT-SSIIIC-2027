@@ -40,7 +40,12 @@ class ReplayStatus:
 
 
 # Dòng sổ sách không mang giờ của dữ liệu: không tính khi xét đồng hồ lùi (xem docstring của mô-đun).
-_BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:")
+_BOOKKEEPING_PREFIXES = (
+    "LEDGER:",
+    "DEMO_RESET",
+    "REPLAY:",
+    "MODE:",
+)  # MODE:* là đổi chế độ, không phải dữ liệu tình huống
 
 
 class ReplayConflictError(RuntimeError):

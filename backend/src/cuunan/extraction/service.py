@@ -8,6 +8,7 @@ quy tắc, KHÔNG làm mất tin.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -38,6 +39,9 @@ class ExtractionOutcome:
     # Tên trường mà mô hình và quy tắc bất đồng (giá trị mô hình bị thay, hoặc hai bên khác nhau ở trường giữ
     # giá trị mô hình). Ghi vào bản ghi EXTRACT để người duyệt thấy; không chứa văn bản tin.
     disagreements: tuple[str, ...] = ()
+    # Chế độ vận hành đã dùng cho tin này (F19 T016): đọc một lần đầu tin, nên đổi chế độ giữa chừng không làm một tin
+    # đi nửa đường này nửa đường kia, và nhật ký ghi đúng chế độ đã áp dụng.
+    mode: str = ""
 
 
 def _rule_confidence(f: RuleFindings, loc: Location) -> float:
@@ -137,8 +141,11 @@ class ExtractionService:
         client: LlmClient | None = None,
         cache: JsonCache | None = None,
         policy: PolicyEngine | None = None,
+        mode: Callable[[], OperatingMode] | None = None,
     ) -> None:
         self._s = settings
+        # Chế độ lúc chạy (F19 T011): mỗi tin đọc lại, nên đổi chế độ có hiệu lực ngay ở tin kế tiếp. Mặc định là cấu hình.
+        self._mode = mode or (lambda: settings.mode)
         self._resolver = resolver
         self._client = client
         # ``is not None``, không dùng ``or``: JsonCache có __len__ nên bộ đệm rỗng là falsy và sẽ bị thay
@@ -146,10 +153,16 @@ class ExtractionService:
         self._cache = cache if cache is not None else JsonCache(None)
         self._policy = policy or PolicyEngine()
 
+    @property
+    def has_cloud_client(self) -> bool:
+        c = self._client
+        return c is not None and (c.provider != "ollama" or bool(c.cloud))
+
     def extract(self, msg: RawMessage) -> ExtractionOutcome:
         """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này)."""
         rules = analyse(msg.text)
-        fields, source, model, err, escalated = self._llm_fields(msg)
+        mode = self._mode()
+        fields, source, model, err, escalated = self._llm_fields(msg, mode)
         disagreements: tuple[str, ...] = ()
         if fields is not None:
             fields = _merge_safety_net(fields, rules)
@@ -212,9 +225,11 @@ class ExtractionService:
             # Đầu ra LLM vượt schema hợp lệ nhưng sai nghĩa → dùng quy tắc, ghi lỗi để soát lại
             log.warning("validator chặn đầu ra %s: %s", model, exc.errors()[:2])
             return ExtractionOutcome(
-                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi"
+                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi", mode=mode.value
             )
-        return ExtractionOutcome(req, llm_error=err, escalated=escalated, disagreements=disagreements)
+        return ExtractionOutcome(
+            req, llm_error=err, escalated=escalated, disagreements=disagreements, mode=mode.value
+        )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
         loc = locate(msg.text, self._resolver)
@@ -241,7 +256,9 @@ class ExtractionService:
             model_version=RULES_VERSION,
         )
 
-    def _llm_fields(self, msg: RawMessage) -> tuple[LlmFields | None, ResultSource, str, str | None, bool]:
+    def _llm_fields(
+        self, msg: RawMessage, mode: OperatingMode
+    ) -> tuple[LlmFields | None, ResultSource, str, str | None, bool]:
         client = self._client
         if client is None:
             return None, ResultSource.RULES, RULES_VERSION, None, False
@@ -252,7 +269,7 @@ class ExtractionService:
             return hit[0], ResultSource.CACHED, hit[1], None, False
         # Chỉ Ollama trên chính máy này là cục bộ; nhà cung cấp khác, mô hình :cloud, máy chủ khác là đám mây.
         if client.provider != "ollama" or client.cloud:
-            if self._s.mode == OperatingMode.OFFLINE:
+            if mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
                 return None, ResultSource.RULES, RULES_VERSION, offline, False
             decision = self._policy.check(
@@ -268,7 +285,7 @@ class ExtractionService:
         try:
             fields = client.extract(msg.text)
             model, escalated = small, False
-            if fields.confidence < self._s.escalate_below_confidence and self._s.mode == OperatingMode.ONLINE:
+            if fields.confidence < self._s.escalate_below_confidence and mode == OperatingMode.ONLINE:
                 large = client.model_for(large=True)
                 if large != small:
                     fields, model, escalated = client.extract(msg.text, large=True), large, True

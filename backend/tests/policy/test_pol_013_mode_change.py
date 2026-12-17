@@ -11,18 +11,9 @@ import importlib
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import ProposedAction
-
-# `raises` để lỗi trong chính kiểm thử (gõ sai, thiếu import) không bị coi nhầm là "chưa cài": chỉ hai lỗi này là đúng
-# lý do (loại hành động chưa có, hoặc tệp luật chưa có).
-pending = pytest.mark.xfail(
-    strict=True,
-    reason="chờ F19 T012, T013: loại hành động DOI_CHE_DO và luật POL-013",
-    raises=(ValidationError, ImportError),
-)
 
 HA, NANG, GIU = "ha", "nang", "giu"
 H, S, M = ActorKind.HUMAN, ActorKind.SYSTEM, ActorKind.MODEL
@@ -66,7 +57,6 @@ CASES = [
 ]
 
 
-@pending
 @pytest.mark.parametrize(("kind", "actor_id", "role", "direction", "expected"), CASES)
 def test_direction_matrix(kind, actor_id, role, direction, expected):
     result = _evaluate(_action(kind, actor_id, role, direction, "Mạng hội trường đã ổn định"))
@@ -74,7 +64,6 @@ def test_direction_matrix(kind, actor_id, role, direction, expected):
     assert result.verdict == expected
 
 
-@pending
 @pytest.mark.parametrize(
     "reason",
     ["", "  ", "ab", " a ", " ab "],
@@ -89,7 +78,6 @@ def test_reason_shorter_than_three_characters_is_blocked_for_everyone(reason, ki
     assert result.verdict == BLOCK
 
 
-@pending
 @pytest.mark.parametrize(
     ("kind", "actor_id", "role"), [(H, "cb-chihuy-01", Role.CHI_HUY), (S, "mode-monitor", None)]
 )
@@ -99,7 +87,6 @@ def test_reason_of_exactly_three_characters_is_accepted(kind, actor_id, role):
     assert result.verdict == ALLOW
 
 
-@pending
 def test_refusal_is_vietnamese_and_names_who_may_raise():
     result = _evaluate(_action(H, "cb-truc-01", Role.TRUC_XA, NANG, "Mạng hội trường đã ổn định"))
     assert result is not None
@@ -107,7 +94,6 @@ def test_refusal_is_vietnamese_and_names_who_may_raise():
     assert "quản trị" in result.reason_vi.lower()
 
 
-@pending
 def test_other_actions_are_not_judged():
     other = ProposedAction(
         action="GIAO_NHIEM_VU",

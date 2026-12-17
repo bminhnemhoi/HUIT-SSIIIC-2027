@@ -172,7 +172,12 @@ def test_s1_ledger_times_stay_inside_the_scenario_window():
     with pytest.raises(PolicyViolationError):
         center.set_priority(p1.incident_id, Priority.P3, "hệ thống tự hạ", SYSTEM)
     assert center.incident(p1.incident_id).triage.category == Priority.P1
-    entries = list(center.ledger)
+    # Trừ dòng MODE:KHOI_DONG (F19): ghi lúc máy khởi động, theo giờ máy, trước khi đồng hồ kịch bản bật; nó ghi chế độ
+    # đang chạy chứ không phải dữ liệu tình huống, như các dòng sổ sách LEDGER:*.
+    boot = [e for e in center.ledger if e.action == "MODE:KHOI_DONG"]
+    assert len(boot) == 1
+    assert boot[0].seq == 0
+    entries = [e for e in center.ledger if e.action != "MODE:KHOI_DONG"]
     assert entries
     outside = [(e.seq, e.action, e.at.isoformat()) for e in entries if not start <= e.at <= end]
     assert outside == [], outside[:5]

@@ -68,6 +68,7 @@ from cuunan.fusion import (
 )
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.ledger import DecisionLedger
+from cuunan.modes import ModeService, ModeState
 from cuunan.nlp.normalize import PiiVault, looks_like_phone, redact_phones, strip_invisible
 from cuunan.policy import PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.reports import build_cap, cap_incidents
@@ -258,9 +259,7 @@ class CommandCenter:
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
-            from cuunan.graph import disable_remote_tracing
-
-            disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
+            self._disable_remote_tracing()
         ref = s.data_dir / "reference"
         self._base_clock = clock or (lambda: datetime.now(UTC))
         self._clock = self._base_clock
@@ -273,12 +272,39 @@ class CommandCenter:
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
-        self.extraction = ExtractionService(s, self.resolver, llm, self.cache, self.policy)
         self.store = MemoryStore()
+        # Chế độ vận hành lúc chạy (F19): một nguồn duy nhất, trích xuất đọc lại ở mỗi tin.
+        self.mode_state = ModeState(s.mode, self._base_clock())
+        self.modes = ModeService(
+            self.mode_state,
+            self.policy,
+            self.ledger,
+            self.store,
+            self.now,
+            note=self.mode_note,
+            on_offline=self._disable_remote_tracing,
+        )
+        self.extraction = ExtractionService(
+            s, self.resolver, llm, self.cache, self.policy, mode=lambda: self.mode_state.mode
+        )
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
         self._start_session()
+        self.modes.record_startup(self.mode_note())
+
+    @staticmethod
+    def _disable_remote_tracing() -> None:
+        from cuunan.graph import disable_remote_tracing
+
+        disable_remote_tracing()  # không vết chạy nào rời máy, kể cả khi môi trường bật LangSmith
+
+    def mode_note(self) -> str:
+        """Ghi chú khi chế độ yêu cầu mô hình đám mây mà không có (trường hợp biên của spec F19)."""
+        cloud = self.extraction.has_cloud_client
+        if self.mode_state.mode != OperatingMode.OFFLINE and not cloud:
+            return "không có mô hình đám mây"
+        return ""
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -509,6 +535,7 @@ class CommandCenter:
                 "escalated": outcome.escalated,
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
+                "mode": outcome.mode,  # chế độ đã dùng cho tin này (F19 T016)
             },
             model_version=req.model_version,
             at=self.now(),
