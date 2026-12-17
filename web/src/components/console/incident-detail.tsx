@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { CountUp } from "@/lib/count-up";
 import { useEntrance } from "@/lib/motion";
 import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
@@ -41,7 +41,7 @@ interface Props {
   overdue: boolean;
 }
 
-export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
+export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
   const q = useIncident(id);
   const meta = useMeta();
 
@@ -88,7 +88,7 @@ export function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
     );
   }
   return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} overdue={overdue} />;
-}
+});
 
 type Tab = "ly-do" | "bang-chung" | "nhat-ky";
 

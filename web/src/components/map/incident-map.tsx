@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { FloodCollection } from "@/lib/api/queries";
 import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
@@ -123,7 +123,7 @@ let protocolReady = false;
 type Spot = { ids: string[]; samePlace: boolean; key: number };
 
 /** Bản đồ sự vụ: chạy hoàn toàn cục bộ (PMTiles trong public/ hoặc nền trống), không gọi Internet. */
-export function IncidentMap(props: IncidentMapProps) {
+export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const { incidents, teams, flood, selectedId, pinMode, pendingPin, pinTarget } = props;
   const inset = props.inset ?? NO_INSET;
   const container = useRef<HTMLDivElement>(null);
@@ -679,4 +679,4 @@ export function IncidentMap(props: IncidentMapProps) {
       <MapLegend mapBox={container} ready={ready} />
     </div>
   );
-}
+});
