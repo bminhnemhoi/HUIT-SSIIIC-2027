@@ -95,6 +95,19 @@ async def _tick_forever(center: CommandCenter, interval_s: float) -> None:
             log.exception("tác vụ định kỳ I4/I5 lỗi; thử lại ở lượt sau")
 
 
+async def _probe_forever(center: CommandCenter, interval_s: float) -> None:
+    """F19 US4: một nhịp dò kết nối mỗi ``interval_s`` giây, ở luồng riêng vì lời dò chờ mạng tới hết giờ."""
+    while True:
+        await asyncio.sleep(interval_s)
+        monitor = center.monitor
+        if monitor is None:
+            continue
+        try:
+            await asyncio.to_thread(monitor.step)
+        except Exception:
+            log.exception("nhịp dò kết nối lỗi; thử lại ở nhịp sau")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = settings_at_startup(get_settings())
@@ -109,15 +122,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.tick_interval_s > 0
         else None
     )
+    app.state.prober = prober = (
+        asyncio.create_task(_probe_forever(center, settings.mode_probe_interval_s), name="cuunan-mode-probe")
+        if center.monitor is not None
+        else None
+    )
     # F03 FR-009: tin mà lần chạy trước nhận rồi chưa kịp dựng sự vụ. Ở luồng riêng vì có thể phải gọi mô hình.
     resuming = asyncio.create_task(asyncio.to_thread(center.resume_interrupted), name="cuunan-resume")
     try:
         yield
     finally:
-        if ticker is not None:
-            ticker.cancel()
-            with suppress(asyncio.CancelledError):
-                await ticker
+        for task in (ticker, prober):
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
         center.stop_background()
         try:
             await resuming

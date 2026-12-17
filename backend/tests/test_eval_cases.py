@@ -192,6 +192,14 @@ def test_run_cases_counts_known_defects_apart(tmp_path, capsys):
     assert "Hòa Thịnh" not in rows  # tệp kết quả không mang văn bản tin
 
 
+def test_run_cases_default_files_are_case_files():
+    """Không tham số thì chạy mọi tệp ca của bảng khai, không đụng kịch bản đầu–cuối (bảng khai có cả dòng ``../e2e/``)."""
+    files = run_cases.default_files()
+    assert {f.name for f in files} >= {"tiep-nhan.yaml", "loi-da-biet.yaml"}
+    assert all(f.parent == EVAL / "cases" and f.is_file() for f in files)
+    assert "viet-lai-bao-cao.yaml" not in {f.name for f in files}
+
+
 def test_run_cases_puts_unfixed_safety_defects_first():
     def row(case: str, code: str, violation: bool) -> dict:  # type: ignore[type-arg]
         mark = {"code": f"KNOWN_DEFECT({code})", "message_vi": "ghi chú"}

@@ -549,3 +549,34 @@ def test_english_emergency_vocabulary():
 def test_zero_width_characters_do_not_hide_hazards():
     f = analyse("k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh")
     assert {Hazard.MAC_KET, Hazard.NUOC_DANG} <= set(f.hazards)
+
+
+# F06, ba ca lỗi đã biết ngày 17/12: câu nói tới mái nhà mà không ai đang ở trên đó không làm ra "mắc kẹt".
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tôi ở thôn 3 xã Hòa Thịnh nước ngập sân, chưa phải lên mái, không ai bị kẹt",
+        "neu dem nay nuoc len toi mai thi goi so nao vay, nha o thon 3 xa Hoa Thinh",
+        "Hồi năm ngoái nước lên tới mái nhà ở Hòa Thịnh, năm nay mong đừng vậy",
+        "nuoc chua toi mai, ca nha van o duoi",
+    ],
+    ids=["chua-phai-len-mai", "gia-dinh", "nam-ngoai", "chua-toi-mai"],
+)
+def test_roof_mentioned_but_nobody_on_it(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+# Chốt chặn của cùng lần sửa: các câu này vẫn là người đang kẹt, không được mất "mắc kẹt".
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nam ngoai lut roi nay lai ngap toi mai cuu voi",
+        "neu khong ai cuu thi ca nha tren mai chet mat",
+        "nuoc len khong len mai duoc ong ba gia",
+        "khong ai giup dang tren mai",
+        "Nhà tôi nước chưa tới mái nhưng ông 85 tuổi bị kẹt trong nhà",
+        "giống năm ngoái, nước lên tới mái rồi, cả nhà đang trên mái",
+    ],
+)
+def test_people_on_the_roof_stay_trapped(text):
+    assert Hazard.MAC_KET in analyse(text).hazards

@@ -49,6 +49,18 @@ data: {"mode": "ONLINE", "from_mode": "OFFLINE", "changed_at": "…", "changed_b
 
 Phát một lần cho mỗi lần đổi thành công, cả tay lẫn tự động.
 
+## Sự kiện `mode.suggestion` trên `GET /api/events` (User Story 4, thêm khi cài đặt T020)
+
+```text
+event: mode.suggestion
+data: {"upgrade_suggested": true, "mode": "OFFLINE"}
+```
+
+Phát mỗi khi cờ `upgrade_suggested` lật: bật khi bộ theo dõi đã hạ về OFFLINE và mọi lời dò từ lần lỗi cuối tới nay
+đều thành công trong `mode_upgrade_stable_min` phút; tắt khi một lời dò lại lỗi trước khi người bấm nâng. Một lần đổi
+chế độ bất kỳ tự tắt cờ, và sự kiện `mode.changed` của lần đổi đó là đủ, không có thêm `mode.suggestion`. Sự kiện không
+đổi chế độ và không ghi nhật ký; người chỉ huy hoặc quản trị vẫn phải gửi `POST /api/mode` để nâng.
+
 ## Trường mới ở `GET /health`
 
 | Trường | Kiểu | Ghi chú |
