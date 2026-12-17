@@ -309,11 +309,11 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 | AC-F19-03 | Chưa | — | T018, T020 (GĐ1) |
 | AC-F19-04 | Một phần | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:171` | T001: kiểm thử cả S1 với kết nối ra ngoài bị chặn |
 | AC-F19-05 | Một phần | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | T002: khóa việc rơi về bộ quy tắc và bản ghi EXTRACT có lý do; rơi về mô hình cục bộ ở T024 (GĐ1) |
-| AC-F19-06 | Chưa | `backend/src/cuunan/config.py:38` (chế độ chỉ đọc từ cấu hình khi khởi động) | T008, T015, T016, T017 (GĐ1) |
-| AC-F19-07 | Chưa | — | T007, T013 (GĐ1) |
-| AC-F19-08 | Chưa | — | T009, T011 (GĐ1) |
-| AC-F19-09 | Chưa | — | T006, T008 (GĐ1) |
-| AC-F19-10 | Đạt | `backend/tests/test_api.py::test_health_and_meta` (chế độ OFFLINE khi khởi động); `backend/src/cuunan/config.py:38` | — |
+| AC-F19-06 | Một phần | `backend/tests/test_mode_api.py::test_commander_changes_mode_with_exactly_one_ledger_entry`; `backend/tests/test_mode_state.py::test_a_change_logs_one_entry_with_the_masked_reason_and_emits_one_event` (nhật ký một bản ghi, sự kiện `mode.changed`) | T010, T017: công tắc và nhãn chế độ cập nhật ≤ 2 giây trên giao diện (Vai D) |
+| AC-F19-07 | Đạt | `backend/tests/policy/test_pol_013_mode_change.py::test_direction_matrix`; `backend/tests/test_mode_api.py::test_desk_officer_cannot_raise_the_mode`; `backend/tests/test_mode_api.py::test_team_lead_cannot_change_the_mode`; `backend/tests/test_mode_state.py::test_refused_change_is_logged_by_the_gate_and_changes_nothing` | — |
+| AC-F19-08 | Đạt | `backend/tests/test_mode_inflight.py::test_switch_to_offline_keeps_pending`; `backend/tests/test_mode_inflight.py::test_no_new_cloud_call_leaves_after_the_switch`; `backend/tests/test_mode_inflight.py::test_reports_follow_the_running_mode` | — |
+| AC-F19-09 | Đạt | `backend/tests/test_mode_state.py::test_concurrent_switches_exactly_one_wins`; `backend/tests/test_mode_state.py::test_concurrent_transitions_are_logged_in_the_order_they_happened`; `backend/tests/test_mode_api.py::test_stale_from_mode_is_a_conflict_and_is_recorded` | — |
+| AC-F19-10 | Đạt | `backend/tests/test_restart_resume.py::test_mode_returns_to_the_configured_one_after_restart`; `backend/tests/test_mode_state.py::test_startup_writes_exactly_one_startup_entry_and_a_restart_returns_to_config` | — |
 | AC-F19-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | — |
 | AC-F19-12 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached` | — |
 | AC-F19-13 | Chưa | — | T003 |

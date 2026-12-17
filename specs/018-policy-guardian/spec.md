@@ -458,7 +458,7 @@ trống kế tiếp: **POL-024**.
 | POL-010 | Chỉ đưa vào phương án điều động sự vụ đã qua bước kiểm chứng | `GIAO_NHIEM_VU` ở bước đề xuất | F18 (T035) | GĐ1 | Giữ chỗ: spec F18 |
 | POL-011 | Làm mới dữ liệu demo chỉ khi dữ liệu là diễn tập, do người chỉ huy hoặc quản trị | `LAM_MOI_DU_LIEU_DEMO` | Nhánh sửa GĐ0 (PR #46), hợp đồng C4; F27 T031, T032 bọc cùng hàm (quyết định D6) | GĐ0 | Đang dùng |
 | POL-012 | Tin điểm danh an toàn chỉ gửi khi người chỉ huy đã duyệt đợt điểm danh | `GUI_TIN_DAN` loại điểm danh | F32 (PR #26) | GĐ1 | Giữ chỗ: spec F32 |
-| POL-013 | Quyền đổi chế độ vận hành theo hướng hạ hay nâng chế độ | `DOI_CHE_DO` (mới) | F19 (PR #10) | GĐ1 | Giữ chỗ: spec F19; số tạm nay được xác nhận |
+| POL-013 | Quyền đổi chế độ vận hành theo hướng hạ hay nâng chế độ | `DOI_CHE_DO` | F19 (PR #10) | GĐ1 | Đang dùng: `pol_013_mode_change.py` (#151, gộp qua #153 ngày 17/12) |
 | POL-014 | Tin SMS trả lời đội chỉ dùng ba mẫu cố định và chỉ tới số đã đăng ký của đội | `GUI_TIN_DOI` (mới) | F29 (PR #34, T068) | GĐ2+ | Cấp ngày 10/12 |
 | POL-015 | Gửi người dân qua tuyến tin mẫu ZBS chỉ khi mẫu đã duyệt khớp phiên bản mẫu của F16, đủ tham số, trong khung giờ | `GUI_TIN_DAN` tuyến `zbs` | F30 (PR #35, T029) | GĐ2+ | Cấp ngày 10/12 |
 | POL-016 | Voicebot chỉ phát câu có trong kịch bản đã duyệt, chỗ điền nằm trong danh sách cho phép | `PHAT_CAU_THOAI` (mới) | F31 (PR #36, T053) | GĐ2+ | Cấp ngày 10/12 |
