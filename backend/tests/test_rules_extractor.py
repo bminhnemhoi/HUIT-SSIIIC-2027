@@ -162,6 +162,7 @@ def test_contact_lost_and_reshare_flags():
     assert analyse("Từ tối qua tới giờ không liên lạc được với mẹ").contact_lost
     assert analyse("gọi hoài không ai bắt máy").contact_lost
     assert analyse("Mọi người xem video này nè, share mạnh để đội cứu hộ thấy").is_reshare
+    assert analyse("share gap: 3 nguoi tren mai nha o Hoa Thinh, nuoc dang len").is_reshare  # AC-F24-08
     assert not analyse("Nhà tui ở thôn 2 nước lên").is_reshare
 
 

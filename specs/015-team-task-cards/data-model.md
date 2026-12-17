@@ -54,7 +54,7 @@ Thao tác hợp lệ theo trạng thái sự vụ:
 | `nhan` | `ASSIGNED` | sang `EN_ROUTE`, gửi `DOI_DANG_DEN` |
 | `da_toi` | `EN_ROUTE`, chưa có `arrived_at` | ghi `arrived_at`, không đổi trạng thái |
 | `da_an_toan` | `EN_ROUTE` | sang `RESOLVED`, đội về `san_sang`, thẻ thu hồi với lý do "đã xong" |
-| `khong_tiep_can` | `EN_ROUTE` | sang `BLOCKED` rồi `TRIAGED`, bỏ `assigned_team_id`, đội về `san_sang`, thẻ thu hồi |
+| `khong_tiep_can` | `EN_ROUTE` | sang `BLOCKED` rồi `TRIAGED`, bỏ `assigned_team_id`, đội về `san_sang`, thẻ thu hồi với lý do "đội báo không tiếp cận được" (F14 đọc lý do này để ưu tiên đội khác) |
 
 Sai trạng thái: 409, thông báo tiếng Việt theo contracts/task-card-api.md, dữ liệu không đổi.
 

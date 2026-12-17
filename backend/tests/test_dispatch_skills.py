@@ -244,3 +244,45 @@ def test_shipped_draft_table_is_valid_unapproved_and_uses_known_skills():
     }
     named = {s for r in table.rules for s in r.require_any + r.prefer_any}
     assert named <= known, named - known
+
+
+# --- Đội vừa báo "Không tiếp cận được" xếp sau đội khác, không bị loại (F14, trường hợp biên) ----------------------------
+def test_team_that_could_not_get_through_yields_to_another_team():
+    house = _case("P1", 12.951, 109.271, [H.NUOC_DANG, H.MAC_KET])
+    far = BOAT.model_copy(update={"team_id": "ca-no-xa", "lat": BOAT.lat + 0.05})
+    assert _team(plan_dispatch([house], [BOAT, far], T0), house) == BOAT.team_id
+    failed = frozenset({(BOAT.team_id, house.incident_id)})
+    assert _team(plan_dispatch([house], [BOAT, far], T0, failed=failed), house) == "ca-no-xa"
+
+
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_the_only_team_is_still_proposed_after_it_could_not_get_through(monkeypatch, fallback):
+    """Một xã có thể chỉ có một đội: loại hẳn đội đó là bỏ mặc người kẹt."""
+    if fallback:
+        monkeypatch.setattr(
+            solver, "_solve_vroom", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("giả lập"))
+        )
+    house = _case("P1", 12.951, 109.271, [H.NUOC_DANG, H.MAC_KET])
+    failed = frozenset({(BOAT.team_id, house.incident_id)})
+    plan = plan_dispatch([house], [BOAT], T0, failed=failed)
+    assert _team(plan, house) == BOAT.team_id
+    assert plan.unassigned == []
+
+
+def test_yielding_never_costs_another_p1_its_team():
+    """Đội X không tới được nhà A. Đội Y chỉ chở nổi một nhà. Nhà B vẫn phải có đội, kể cả khi A phải giao lại cho X."""
+    a = _case("P1", 12.951, 109.271, [H.NUOC_DANG, H.MAC_KET], people=4)
+    b = _case("P1", 12.952, 109.272, [H.NUOC_DANG, H.MAC_KET], people=4)
+    x = BOAT.model_copy(update={"team_id": "x", "capacity": 4})
+    y = BOAT.model_copy(update={"team_id": "y", "capacity": 4, "lat": BOAT.lat + 0.02})
+    plan = plan_dispatch([a, b], [x, y], T0, failed=frozenset({("x", a.incident_id)}))
+    assert plan.unassigned == []
+    assert (_team(plan, a), _team(plan, b)) == ("y", "x")
+
+
+def test_failed_team_yields_before_skill_preference():
+    """Đội có kỹ năng ưu tiên vừa không tới được: nhường đội đủ kỹ năng khác, không giữ ưu tiên cho đội đã hỏng."""
+    newborn = _case("P1", 12.951, 109.271, [H.NUOC_DANG, H.MAC_KET], [V.TRE_SO_SINH])
+    failed = frozenset({(MEDIC_BOAT.team_id, newborn.incident_id)})
+    plan = plan_dispatch([newborn], [BOAT, MEDIC_BOAT], T0, skills=SKILLS, failed=failed)
+    assert _team(plan, newborn) == BOAT.team_id

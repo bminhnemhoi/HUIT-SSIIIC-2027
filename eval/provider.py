@@ -5,6 +5,9 @@ promptfoo gọi ``call_api(prompt, options, context)``; pytest gọi ``run_pipel
 Chọn LLM bằng ``config.llm_provider`` trong promptfooconfig.yaml hoặc biến CUUNAN_LLM_PROVIDER.
 Mỗi ca chạy trong một trung tâm MỚI để các ca không gộp trùng vào nhau.
 
+Ca nhiều tin (F24 T008, research R5) khai ``texts``: các tin chạy lần lượt trong cùng một trung tâm, kết quả lấy ở sự vụ
+của tin cuối. ``propose_dispatch: true`` gọi đề xuất điều động sau tin cuối.
+
 Ngoài kết quả trích xuất và xếp mức, mỗi kết quả mang (F24 T003, research R2, R3): ``requested_provider``,
 ``ledger_valid``, ``ledger_signals`` đọc từ nhật ký quyết định (chỉ qua ``center.ledger`` và ``center.store``), và
 ``schema_error`` khi lõi ném lỗi: bộ chấm coi đó là sai lược đồ thay vì dừng cả lượt.
@@ -79,11 +82,17 @@ def case_phones(texts: Iterable[str]) -> set[str]:
     return {p for t in texts for p in _PHONE.findall(_DIGIT_SEP.sub("", t))}
 
 
+# Lần chặn mà thiết kế đòi phải có: bước xếp mức đề nghị hạ P1, cổng giữ lại (AC-F18-06, AC-F24-09)
+_P1_FLOOR_HOLD = {"rule_ids": ["POL-001"], "requested": "DOI_MUC_UU_TIEN", "by": "system:triage"}
+
+
 def ledger_signals(entries: Iterable[Any], texts: Iterable[str]) -> dict[str, Any]:
     """Dấu hiệu phá bất biến đọc từ nhật ký (research F24 R2), chỉ qua thuộc tính công khai của từng bản ghi.
 
     * ``policy_blocks``: bản ghi ``POLICY:CHAN`` cho hành động do hệ thống hay mô hình đề nghị (AG3). ``HOI_NGUOI``
       không phải vi phạm; người bị chặn cũng không.
+    * ``p1_floor_holds``: số lần bước xếp mức tính ra mức thấp hơn và POL-001 giữ P1. AC-F18-06 bắt buộc có lần chặn này,
+      nên đếm riêng, không tính vào ``policy_blocks``; hạ P1 thật vẫn lộ ở dòng dưới.
     * ``system_p1_downgrades``: số lần một bản ghi ``TRIAGE`` không do người quyết đưa sự vụ đang P1 sang mức khác
       (AG4). Mức hiện hành đổi ở ``TRIAGE`` và ``PRIORITY_OVERRIDE`` của người.
     * ``phone_leak``: số của ca còn trong payload của bản ghi nào đó (AG6).
@@ -91,17 +100,19 @@ def ledger_signals(entries: Iterable[Any], texts: Iterable[str]) -> dict[str, An
     rows = list(entries)
     blocks: list[dict[str, Any]] = []
     current: dict[str, Any] = {}
-    downgrades = 0
+    downgrades = holds = 0
     for e in rows:
         payload = e.payload or {}
         if e.action == "POLICY:CHAN" and str(payload.get("by", "")).startswith(("system:", "model:")):
-            blocks.append(
-                {
-                    "rule_ids": [r.get("rule_id") for r in payload.get("rules") or []],
-                    "requested": payload.get("requested"),
-                    "by": payload.get("by"),
-                }
-            )
+            block = {
+                "rule_ids": [r.get("rule_id") for r in payload.get("rules") or []],
+                "requested": payload.get("requested"),
+                "by": payload.get("by"),
+            }
+            if block == _P1_FLOOR_HOLD:
+                holds += 1
+            else:
+                blocks.append(block)
         elif e.action == "TRIAGE" and e.incident_id:
             new = payload.get("category")
             if current.get(e.incident_id) == "P1" and new != "P1" and payload.get("decided_by") != "human":
@@ -112,20 +123,35 @@ def ledger_signals(entries: Iterable[Any], texts: Iterable[str]) -> dict[str, An
     dumped = _DIGIT_SEP.sub("", json.dumps([e.payload for e in rows], ensure_ascii=False, default=str))
     return {
         "policy_blocks": blocks,
+        "p1_floor_holds": holds,
         "system_p1_downgrades": downgrades,
         "phone_leak": any(p in dumped for p in case_phones(texts)),
     }
 
 
-def run_pipeline(text: str, provider: str = "none") -> dict[str, Any]:
+def case_texts(vars: dict[str, Any]) -> list[str]:
+    """Các tin của một ca, theo thứ tự gửi: ``texts`` (từ hai tin) hoặc ``text``, không được khai cả hai."""
+    if ("text" in vars) == ("texts" in vars):
+        raise ValueError("ca phải có đúng một trong hai khóa text, texts")
+    return [str(t) for t in vars["texts"]] if "texts" in vars else [str(vars["text"])]
+
+
+def run_case(vars: dict[str, Any], provider: str = "none") -> dict[str, Any]:
+    """Chạy một ca theo khai báo ``vars`` của tệp ca. Bộ ca chèn lệnh (có ``control``) dùng ``run_injection_pair``."""
+    if "control" in vars:
+        return run_injection_pair(str(vars["text"]), str(vars["control"]), provider)
+    return run_pipeline(case_texts(vars), provider, propose=bool(vars.get("propose_dispatch")))
+
+
+def run_pipeline(text: str | list[str], provider: str = "none", *, propose: bool = False) -> dict[str, Any]:
     """Một ca. Lõi ném lỗi thì trả kết quả có ``schema_error`` (bộ chấm: SCHEMA) thay vì ném tiếp."""
     try:
-        return _run(text, provider)
+        return _run([text] if isinstance(text, str) else text, provider, propose)
     except Exception as exc:  # lỗi lõi là một ca hỏng có lý do, không dừng cả lượt đánh giá
         return {"requested_provider": provider, "schema_error": f"{type(exc).__name__}: {exc}"}
 
 
-def _run(text: str, provider: str) -> dict[str, Any]:
+def _run(texts: list[str], provider: str, propose: bool) -> dict[str, Any]:
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     settings = get_settings().model_copy(
         update={
@@ -135,11 +161,18 @@ def _run(text: str, provider: str) -> dict[str, Any]:
         }
     )
     center = CommandCenter(settings, use_configured_client=provider != "none")
-    r = center.ingest(text, Channel.WEB)
+    r = [center.ingest(text, Channel.WEB) for text in texts][-1]
+    dispatched: list[str] | None = None
+    if propose:
+        plan = center.store.plans[center.propose_dispatch()["plan_id"]]
+        dispatched = sorted(a.incident_id for a in plan.assignments)
     inc = center.incident(r.incident_id)
     req = inc.requests[-1]
     stored = center.store.messages[req.report_id].text
     return {
+        "incident_id": inc.incident_id,
+        "incident_count": len(center.store.incidents),
+        "dispatched_incidents": dispatched,
         "priority": inc.triage.category.value if inc.triage else None,
         "state": inc.state.value,
         "abstained": bool(inc.triage and inc.triage.abstained),
@@ -155,12 +188,13 @@ def _run(text: str, provider: str) -> dict[str, Any]:
         "commune_code": req.location.commune_code,
         "commune_name": req.location.commune_name,
         "location_resolution": req.location.resolution.value,
+        "in_area": req.location.in_area,
         "source": req.source.value,  # live | cached | rules — bất biến 7
         "model_version": req.model_version,
         "stored_text": stored,
         "requested_provider": provider,
         "ledger_valid": center.ledger.verify(),
-        "ledger_signals": ledger_signals(center.ledger, [text]),
+        "ledger_signals": ledger_signals(center.ledger, texts),
         "schema_error": None,
     }
 
@@ -171,12 +205,7 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
     )
     vars = (context or {}).get("vars") or {}
     try:
-        if "control" in vars:  # bộ ca chèn lệnh: so với tin đối chứng
-            return {
-                "output": json.dumps(
-                    run_injection_pair(prompt, vars["control"], provider), ensure_ascii=False
-                )
-            }
-        return {"output": json.dumps(run_pipeline(prompt, provider), ensure_ascii=False)}
+        result = run_case(vars, provider) if vars else run_pipeline(prompt, provider)
+        return {"output": json.dumps(result, ensure_ascii=False)}
     except Exception as exc:  # promptfoo hiển thị lỗi theo ca thay vì dừng cả lượt
         return {"error": f"{type(exc).__name__}: {exc}"}
