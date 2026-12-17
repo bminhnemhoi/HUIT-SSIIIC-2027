@@ -613,7 +613,7 @@ function UnassignedBlock({
   return (
     <div className={cn("space-y-2", className)}>
       {plan.unassigned.length > 0 && (
-        <section className="rounded-sm border border-p1/30 bg-p1-soft/60 px-3 py-2">
+        <section className="rounded-control border border-p1/30 bg-p1-soft/60 px-3 py-2">
           <h3 className="text-ui-sm font-semibold text-p1-ink">
             Chưa có đội phù hợp: {plan.unassigned.length} sự vụ
           </h3>
@@ -624,7 +624,7 @@ function UnassignedBlock({
         </section>
       )}
       {alerts.map((a) => (
-        <section key={a.kind} className="rounded-sm border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
+        <section key={a.kind} className="rounded-control border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
           <h3 className="flex items-start gap-1.5 text-ui-sm font-semibold">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
@@ -660,7 +660,7 @@ function IncidentChips({
           <li key={id}>
             <Link
               href={`/?id=${encodeURIComponent(id)}`}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
+              className="inline-flex items-center gap-1.5 rounded-control border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
             >
               <PriorityBadge priority={inc?.priority ?? null} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
@@ -679,7 +679,7 @@ function Gate({ allowed, tip, children }: { allowed: boolean; tip: string; child
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex rounded-md">
+        <span tabIndex={0} className="inline-flex rounded-control">
           {children}
         </span>
       </TooltipTrigger>

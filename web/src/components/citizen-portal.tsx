@@ -95,7 +95,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             <em className="text-primary">giữ máy bên mình</em>
           </h1>
         </div>
-        <div className="paper relative overflow-hidden rounded-3xl">
+        <div className="paper relative overflow-hidden rounded-frame">
           {done.ticket_code && (
             <div className="relative px-6 pt-6 pb-5">
               <Guilloche />
@@ -114,7 +114,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                 </li>
               ))}
             </ol>
-            <p className="rounded-2xl bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
+            <p className="rounded-control bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
               Đây chưa phải xác nhận cứu hộ.
             </p>
             <ul className="space-y-1.5 text-[1rem]">
@@ -191,7 +191,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
-            className="paper w-full rounded-2xl px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
+            className="paper w-full rounded-control px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
           />
           <p id="msg-hint" className="text-ui-base text-ink-soft">
             Ghi thôn, xã (tên cũ cũng được) và số người.
@@ -205,7 +205,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               <label
                 key={w.value}
                 className={cn(
-                  "flex h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-[1rem] transition-colors duration-150",
+                  "flex h-12 cursor-pointer items-center gap-3 rounded-control border px-4 text-[1rem] transition-colors duration-150",
                   who === w.value ? "border-primary bg-select font-semibold" : "border-rule-strong hover:bg-secondary",
                 )}
               >
@@ -235,13 +235,13 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-12 w-full rounded-2xl border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            className="h-12 w-full rounded-control border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-ring"
           />
           <p className="text-ui-base text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
         </div>
 
         {err && (
-          <div role="alert" className="rounded-2xl border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
+          <div role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
             <p className="font-semibold">Chưa gửi được.</p>
             <p>
               {send.error instanceof ApiError && send.error.status === 422
@@ -293,7 +293,7 @@ function TicketLookup() {
           autoComplete="off"
           spellCheck={false}
           placeholder="VD: AT2S7S"
-          className="h-14 min-w-0 flex-1 rounded-2xl border border-rule-strong bg-panel px-4 font-mono text-[1.375rem] tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-14 min-w-0 flex-1 rounded-control border border-rule-strong bg-panel px-4 font-mono text-[1.375rem] tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-ring"
         />
         <button
           type="submit"
@@ -306,7 +306,7 @@ function TicketLookup() {
       </form>
       <div aria-live="polite">
         {lookup.data && (
-          <div className="paper relative overflow-hidden rounded-3xl px-6 py-6">
+          <div className="paper relative overflow-hidden rounded-frame px-6 py-6">
             <Guilloche />
             <p className="relative font-mono text-ui-md tracking-[0.18em] text-ink-soft">{lookup.data.ticket_code}</p>
             <p className="relative mt-2 font-display text-[1.75rem] leading-tight">{lookup.data.status_vi}</p>
@@ -315,7 +315,7 @@ function TicketLookup() {
           </div>
         )}
         {lookup.error && (
-          <p role="alert" className="rounded-2xl border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
+          <p role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
             {notFound ? "Không tìm thấy mã này. Kiểm tra lại từng ký tự." : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
           </p>
         )}

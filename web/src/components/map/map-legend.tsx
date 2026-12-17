@@ -95,7 +95,7 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
       <div
         id={panelId}
         hidden={!open}
-        className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-2xl px-3.5 py-3"
+        className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-frame px-3.5 py-3"
       >
         <LegendList />
       </div>

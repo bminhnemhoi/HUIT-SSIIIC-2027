@@ -69,7 +69,7 @@ export function AtlasView() {
     <div ref={root} className="relative px-3 pb-24 lg:h-[calc(100dvh-88px)] lg:overflow-hidden lg:pr-4 lg:pb-0 lg:pl-0">
       <div className="grid gap-4 lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 lg:min-h-0">
-          <section className="glass rounded-3xl p-5">
+          <section className="glass rounded-frame p-5">
             <p className="flex items-center gap-2 text-xs text-ink-soft">
               Toàn quốc, 21/11/2025 <SimulatedLabel />
             </p>
@@ -113,7 +113,7 @@ export function AtlasView() {
                 {[1, 2, 3, 4, 5].map((l) => (
                   <li
                     key={l}
-                    className="grid h-6 flex-1 place-items-center rounded-md text-[0.6875rem] font-semibold text-atlas-risk-ink"
+                    className="grid h-6 flex-1 place-items-center rounded-control text-[0.6875rem] font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[l] }}
                   >
                     {l}
@@ -127,7 +127,7 @@ export function AtlasView() {
             </div>
           </section>
 
-          <section className="paper rounded-3xl p-5">
+          <section className="paper rounded-frame p-5">
             <p className="flex items-center justify-between">
               <span
                 className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-atlas-badge-white"
@@ -157,7 +157,7 @@ export function AtlasView() {
             </Link>
           </section>
           <section
-            className="glass min-h-0 flex-1 overflow-y-auto rounded-3xl p-2"
+            className="glass min-h-0 flex-1 overflow-y-auto rounded-frame p-2"
             aria-label="Tỉnh có cảnh báo"
           >
             <ul>
@@ -167,12 +167,12 @@ export function AtlasView() {
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
                   className={cn(
-                    "flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-150",
+                    "flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-150",
                     hover === p.code && "bg-secondary",
                   )}
                 >
                   <span
-                    className="grid size-7 shrink-0 place-items-center rounded-lg text-ui-xs font-semibold text-atlas-risk-ink"
+                    className="grid size-7 shrink-0 place-items-center rounded-control text-ui-xs font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[RISK[p.code].level] }}
                   >
                     {RISK[p.code].level}
