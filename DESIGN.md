@@ -61,6 +61,7 @@ Cả ba đủ dấu tiếng Việt. Số thay đổi dùng `tabular-nums`. Tiêu
 
 - Khoảng cách 4 · 8 · 12 · 16 · 24 · 32. Khoảng giữa nhóm lớn hơn khoảng trong nhóm.
 - Bo góc: 16 cho tấm kính và tờ phiếu, 24 cho thanh bên nổi, 999 cho nút và nhãn. Bo lồng nhau: trong = ngoài − padding.
+- Bàn trực và thanh icon (H-05) chỉ dùng ba bậc: `radius-frame` 18 px cho góc thả tự do trên bản đồ của khối dính mép (góc dính mép để vuông), `radius-control` 8 px cho nút, ô nhập, dòng danh sách, icon và mục menu, `radius-full` cho nhãn mức, chip, chấm trạng thái và điểm sự vụ. Nút nối liền nhau chỉ bo hai đầu ngoài. Tab, dải trạng thái, vùng ngập và đường kẻ để vuông.
 - Tách khối bằng nét 1px. Bóng chỉ cho vật nổi: thanh bên, menu, và giấy nằm trên bàn.
 
 ## 7. Vật trang trí (thư mục web/public/decor/)
@@ -81,8 +82,9 @@ Trang trí chỉ lấy từ thế giới giấy tờ, bản đồ, văn phòng. 
 
 ## 8. Bố cục (đã chọn trên Figma)
 
-- **Khung app:** thanh bên **nổi**, bo 24, tách khỏi mép 12px, chỉ icon (có nhãn khi rê chuột), vạch nhỏ bên ngoài đánh dấu mục đang chọn. Thanh trên: tên xã và vai trò bên trái; tìm kiếm, chuông, chế độ vận hành (Online/Offline + `cached`/`live`) bên phải.
-- **S05 Bàn trực:** bản đồ phủ kín nền làm sân khấu. Trái: tiêu đề lớn + một hàng 4 số. Phải: cột 3 thẻ kính hàng đợi (P1 lên đầu, không bộ lọc nào ẩn được P1 đang mở) và tờ phiếu sự vụ đang chọn với **một nút** "Duyệt và điều động".
+- **Khung app:** (đã thay bằng H-05: thanh icon rộng 56 px dính mép trái, cao hết màn, vuông; từ 860 px trở xuống nằm ở đáy) thanh bên **nổi**, bo 24, tách khỏi mép 12px, chỉ icon (có nhãn khi rê chuột), vạch nhỏ bên ngoài đánh dấu mục đang chọn. Thanh trên: tên xã và vai trò bên trái; tìm kiếm, chuông, chế độ vận hành (Online/Offline + `cached`/`live`) bên phải.
+- **S05 Bàn trực (H-05, thay mô tả cũ ngay sau):** bản đồ phủ hết phần bên phải thanh icon. Hàng đợi dính góc trên trái (348 px, cao vừa nội dung), trạng thái và chi tiết dính góc trên phải (400 px), thanh nút bản đồ dính góc dưới phải; thước tỉ lệ và dòng nguồn ở góc dưới trái không bị che. Không kính mờ, không vân giấy, không mép xé, không bóng đổ. Mẫu: `docs/design/ban-truc-xa-layout-v3.html`.
+- **S05 Bàn trực (bản cũ):** bản đồ phủ kín nền làm sân khấu. Trái: tiêu đề lớn + một hàng 4 số. Phải: cột 3 thẻ kính hàng đợi (P1 lên đầu, không bộ lọc nào ẩn được P1 đang mở) và tờ phiếu sự vụ đang chọn với **một nút** "Duyệt và điều động".
 - **S07 Điều động:** tiêu đề "5 lệnh *chờ chỉ huy duyệt*", hàng số, đội trong xã dạng ô nhỏ; bản đồ vẽ tuyến đội → sự vụ; cột phải là chồng thẻ lệnh, thẻ đang xét là giấy sáng xé mép với số phút đi rất to. Duyệt xong: con dấu đóng xuống.
 - **S08 Thẻ đội (điện thoại):** một tờ thẻ lớn, 4 nút to (Nhận, Đã tới, Đã an toàn, Không tiếp cận được), ≥ 44px.
 - **S01/S02 Người dân:** hai tab Gửi yêu cầu / Tra mã phiếu; mã phiếu là cuống vé có vân bảo an; 4 bước trạng thái; nút đỏ "Gọi 112" luôn thấy.
@@ -121,6 +123,7 @@ Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Kh�
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
 - **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
+- **H-05** · Người chốt: Lâm Tiến · Ngày: 18/12/2026 · Sắp lại Bàn trực theo `docs/design/ban-truc-xa-layout-v3.html`: khối dính mép, cao vừa nội dung, ba bậc bo góc `radius-frame` 18 px, `radius-control` 8 px, `radius-full`; bỏ kính mờ, vân giấy và mép xé ở Bàn trực và thanh icon. Các màn khác giữ nguyên tới khi làm lại.
 - **H-04** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 15/12/2026 · Thang chữ, khoảng cách, bo góc, bóng và chuyển động theo giá trị đề xuất trong spec F41 (data-model mục 2.2). Mới có trong tệp token, chưa nối vào giao diện.
 
 ## 13. Chưa chốt

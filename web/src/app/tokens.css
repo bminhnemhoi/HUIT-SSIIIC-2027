@@ -133,6 +133,8 @@
   --radius-sm: 0.45rem;
   --radius-md: 0.6rem;
   --radius-lg: 0.75rem;
+  --radius-frame: 18px;
+  --radius-control: 8px;
   --radius-full: 999px;
   --duration-fast: 120ms;
   --duration-base: 160ms;
