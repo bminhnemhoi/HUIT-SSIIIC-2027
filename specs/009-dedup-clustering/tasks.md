@@ -103,7 +103,7 @@ lại bằng danh tính đội trưởng.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T019 [P] [US5] [GĐ0] [Vai B] [~1h] Viết test_split_moves_report_keeps_merge_history, test_split_keeps_p1_on_origin_and_sends_new_ticket, test_split_prevents_remerge_and_reflag, test_split_rejects_invalid_requests (thiếu lý do, sự vụ một tin, tách lặp, tin không thuộc sự vụ) — backend/tests/test_split.py — DoD: tệp mới chạy và đỏ trước T022, T023; mỗi kiểm thử kiểm đúng một bản ghi SPLIT và ledger.verify() Cập nhật 16/12 (Minh): bốn kiểm thử ở PR #125, đỏ ở db8f188.
+- [x] T019 [P] [US5] [GĐ0] [Vai B] [~1h] Viết test_split_moves_report_keeps_merge_history, test_split_keeps_p1_on_origin_and_sends_new_ticket, test_split_prevents_remerge_and_reflag, test_split_rejects_invalid_requests (thiếu lý do, sự vụ một tin, tách lặp, tin không thuộc sự vụ) — backend/tests/test_split.py — DoD: tệp mới chạy và đỏ trước T022, T023; mỗi kiểm thử kiểm đúng một bản ghi SPLIT và ledger.verify() Cập nhật 16/12 (Minh): bốn kiểm thử ở PR #125, đỏ ở db8f188. — bằng chứng: đỏ trước ở db8f188 (chưa có `split_report`), còn thử làm hỏng thêm; bốn kiểm thử nằm ở `backend/tests/test_center_flow.py`, không ở tệp test_split.py tác vụ nêu; ca "không gắn cờ lại" thêm ở #160 vì ca cũ không bắt được khi bỏ lệnh cấm; xanh trên nhánh chung (f31542d); thử làm hỏng ngày 17/12, không commit: sự vụ tách ra không ghi sự vụ gốc (ở service/center.py) thì `tests/test_center_flow.py::test_split_moves_report_keeps_merge_history` đỏ; người báo tin bị tách không nhận mã phiếu mới (ở service/center.py) thì `tests/test_center_flow.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` đỏ; cho tách sự vụ chỉ có một tin (ở service/center.py) thì `tests/test_center_flow.py::test_split_rejects_invalid_requests` đỏ; tách xong không cấm gắn cờ lại cặp sự vụ (ở service/center.py) thì `tests/test_center_flow.py::test_split_border_pair_is_not_flagged_again` đỏ (quy tắc đánh dấu của Vai A ngày 17/12)
 - [x] T020 [P] [US5] [GĐ0] [Vai B] [~0.5h] Viết test_split_requires_desk_or_commander_role: 401 không danh tính, 403 doi_truong và quan_tri, 200 truc_xa và chi_huy — backend/tests/test_api.py — DoD: kiểm thử đỏ trước T024 — bằng chứng: ở PR #125, đỏ ở db8f188. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T021 [P] [US5] [GĐ0] [Vai D] [~0.5h] Thêm vào kịch bản Playwright bước bấm "Tách khỏi sự vụ", nhập lý do, thấy mã phiếu mới — web/e2e/dedup.spec.ts — DoD: kịch bản đỏ trước T025
 
@@ -285,7 +285,7 @@ Mốc kiểm lúc 12:00 11/12:
 |---|---|---|
 | AC-F09-01 | `backend/tests/test_center_flow.py::test_three_relatives_three_phones_one_incident` | T005 |
 | AC-F09-02 | `backend/tests/test_dedup.py::test_two_households_same_hamlet_not_merged`; `backend/tests/test_replay.py::test_dedup_baselines_reported` | T009, T011, T036, T038 |
-| AC-F09-03 | `backend/tests/test_split.py::test_split_moves_report_keeps_merge_history`; `web/e2e/dedup.spec.ts` | T019, T023, T024, T025 |
+| AC-F09-03 | `backend/tests/test_center_flow.py::test_split_moves_report_keeps_merge_history`; `web/e2e/dedup.spec.ts` | T019, T023, T024, T025 |
 | AC-F09-04 | `backend/tests/test_center_flow.py::test_offline_border_pair_flagged_not_merged` | T014, T016, T017 |
 | AC-F09-05 | `backend/tests/test_center_flow.py::test_unaccented_old_district_merge_names_hamlet`; `backend/tests/test_center_flow.py::test_full_rescue_flow`; `backend/tests/test_dedup.py::test_hamlet_prefix_variants_still_match` | T004, T011 |
 | AC-F09-06 | `backend/tests/test_center_flow.py::test_merge_into_rejected_reopens_with_one_merge_record` | T006, T008 |
@@ -297,9 +297,9 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F09-12 | `backend/tests/test_dedup.py::test_same_contact_update_merges_single_open` | T012, T013 |
 | AC-F09-13 | `backend/tests/test_dedup.py::test_same_contact_two_open_incidents_flags_all` | T012, T013 |
 | AC-F09-14 | `backend/tests/test_center_flow.py::test_flag_visible_and_changes_nothing`; `web/e2e/dedup.spec.ts` | T014, T015, T017, T018 |
-| AC-F09-15 | `backend/tests/test_split.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` | T019, T023 |
-| AC-F09-16 | `backend/tests/test_split.py::test_split_prevents_remerge_and_reflag` | T019, T022, T023 |
-| AC-F09-17 | `backend/tests/test_api.py::test_split_requires_desk_or_commander_role`; `backend/tests/test_split.py::test_split_rejects_invalid_requests` | T019, T020, T024 |
+| AC-F09-15 | `backend/tests/test_center_flow.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` | T019, T023 |
+| AC-F09-16 | `backend/tests/test_center_flow.py::test_split_prevents_remerge_and_reflag`; `backend/tests/test_center_flow.py::test_split_border_pair_is_not_flagged_again` | T019, T022, T023 |
+| AC-F09-17 | `backend/tests/test_api.py::test_split_requires_desk_or_commander_role`; `backend/tests/test_center_flow.py::test_split_rejects_invalid_requests` | T019, T020, T024 |
 | AC-F09-18 | `backend/tests/test_merge_manual.py::test_manual_merge_keeps_highest_priority_and_is_reversible`; `web/e2e/dedup.spec.ts` | T026, T027, T029, T030, T031 |
 | AC-F09-19 | `backend/tests/test_replay.py::test_dedup_baselines_reported` | T032, T034, T036, T038 |
 | AC-F09-20 | `backend/tests/test_dedup.py::test_diacritics_invariance` | T035, T037 |
