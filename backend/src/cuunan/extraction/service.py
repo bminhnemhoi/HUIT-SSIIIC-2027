@@ -8,6 +8,7 @@ quy tắc, KHÔNG làm mất tin.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -55,6 +56,9 @@ class ExtractionOutcome:
     attempts: int = 0
     review_reason: LlmFault | None = None
     rejected: tuple[tuple[int, LlmFault], ...] = ()
+    # Chế độ vận hành đã dùng cho tin này (F19 T016): đọc một lần đầu tin, nên đổi chế độ giữa chừng không làm một tin
+    # đi nửa đường này nửa đường kia, và nhật ký ghi đúng chế độ đã áp dụng.
+    mode: str = ""
 
     @property
     def needs_review(self) -> bool:
@@ -214,8 +218,11 @@ class ExtractionService:
         client: LlmClient | None = None,
         cache: JsonCache | None = None,
         policy: PolicyEngine | None = None,
+        mode: Callable[[], OperatingMode] | None = None,
     ) -> None:
         self._s = settings
+        # Chế độ lúc chạy (F19 T011): mỗi tin đọc lại, nên đổi chế độ có hiệu lực ngay ở tin kế tiếp. Mặc định là cấu hình.
+        self._mode = mode or (lambda: settings.mode)
         self._resolver = resolver
         self._client = client
         # ``is not None``, không dùng ``or``: JsonCache có __len__ nên bộ đệm rỗng là falsy và sẽ bị thay
@@ -223,12 +230,17 @@ class ExtractionService:
         self._cache = cache if cache is not None else JsonCache(None)
         self._policy = policy or PolicyEngine()
 
+    @property
+    def has_cloud_client(self) -> bool:
+        return self._client is not None and bool(self._client.cloud)
+
     def extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
         """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này).
 
         ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
         rules = analyse(msg.text)
-        run = _ModelRun() if rules_only else self._llm_fields(msg)
+        mode = self._mode()
+        run = _ModelRun() if rules_only else self._llm_fields(msg, mode)
         fields, source, model = run.fields, run.source, run.model
         disagreements: tuple[str, ...] = ()
         provenance: dict[str, Origin] = dict.fromkeys(_TRACED, "quy_tac")
@@ -315,7 +327,7 @@ class ExtractionService:
             # Đầu ra LLM vượt schema hợp lệ nhưng sai nghĩa → dùng quy tắc, ghi lỗi để soát lại
             log.warning("validator chặn đầu ra %s: %s", model, exc.errors()[:2])
             return ExtractionOutcome(
-                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi"
+                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi", mode=mode.value
             )
         return ExtractionOutcome(
             req,
@@ -328,6 +340,7 @@ class ExtractionService:
             attempts=run.attempts,
             review_reason=run.fault,
             rejected=run.rejected,
+            mode=mode.value,
         )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
@@ -355,7 +368,7 @@ class ExtractionService:
             model_version=RULES_VERSION,
         )
 
-    def _llm_fields(self, msg: RawMessage) -> _ModelRun:
+    def _llm_fields(self, msg: RawMessage, mode: OperatingMode) -> _ModelRun:
         client = self._client
         if client is None:
             return _ModelRun()
@@ -370,7 +383,7 @@ class ExtractionService:
         if hit is not None:
             return _ModelRun(hit[0], ResultSource.CACHED, hit[1])
         if is_cloud:
-            if self._s.mode == OperatingMode.OFFLINE:
+            if mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
                 return _ModelRun(error=offline)
             decision = self._policy.check(
@@ -383,15 +396,18 @@ class ExtractionService:
             )
             if not decision.allowed:
                 return _ModelRun(error="; ".join(decision.reasons_vi))
-        run = self._ask(client, payload_text, small)
+        run = self._ask(client, payload_text, small, mode)
         if run.fields is not None:
             self._cache.put(key, run.fields, run.model)
         return run
 
-    def _ask(self, client: LlmClient, text: str, small: str) -> _ModelRun:
+    def _ask(self, client: LlmClient, text: str, small: str, mode: OperatingMode) -> _ModelRun:
         """Gọi mô hình, thử lại tối đa ``extract_max_retries`` lần khi đầu ra sai cấu trúc hoặc sai nghĩa (F07 T041).
 
-        Hết lượt thì kết quả rỗng kèm lý do; dịch vụ dùng bộ quy tắc và bàn trực đưa tin vào hàng "Cần người xem"."""
+        Hết lượt thì kết quả rỗng kèm lý do; dịch vụ dùng bộ quy tắc và bàn trực đưa tin vào hàng "Cần người xem".
+
+        Lời gọi đã đi thì chờ nốt. Hạ xuống OFFLINE giữa chừng thì không có thêm lời gọi đám mây nào cho tin này (thử lại
+        hay chuyển lên mô hình lớn): OFFLINE nghĩa là văn bản thôi rời máy, kể từ lúc đổi (F19 AC-F19-08)."""
         calls, large_tried = 0, False
         rejected: list[tuple[int, LlmFault]] = []
         while True:
@@ -403,7 +419,7 @@ class ExtractionService:
                 fields = client.extract(text) if calls == 1 else client.extract(text, attempt=calls - 1)
                 model, escalated = small, False
                 error = semantic_fault(fields)
-                if error is None and self._should_escalate(fields, client, small):
+                if error is None and self._should_escalate(fields, client, small, mode):
                     calls, large_tried = calls + 1, True
                     fields, model, escalated = client.extract(text, large=True), client.model_for(True), True
                     error = semantic_fault(fields)
@@ -427,10 +443,18 @@ class ExtractionService:
                 error = f"{client.provider}: {type(exc).__name__}"
             if fault is not None and fault in _WORTH_RETRY:
                 rejected.append((calls, fault))
-                if calls <= self._s.extract_max_retries and not large_tried:  # mô hình lớn chỉ gọi một lần
+                again = (
+                    calls <= self._s.extract_max_retries and not large_tried
+                )  # mô hình lớn chỉ gọi một lần
+                if again and not self._cut_off(client):
                     continue
             return _ModelRun(error=error, attempts=calls, fault=fault, rejected=tuple(rejected))
 
-    def _should_escalate(self, fields: LlmFields, client: LlmClient, small: str) -> bool:
+    def _should_escalate(self, fields: LlmFields, client: LlmClient, small: str, mode: OperatingMode) -> bool:
         low = fields.confidence < self._s.escalate_below_confidence
-        return low and self._s.mode == OperatingMode.ONLINE and client.model_for(large=True) != small
+        if not low or mode != OperatingMode.ONLINE or self._cut_off(client):
+            return False
+        return client.model_for(large=True) != small
+
+    def _cut_off(self, client: LlmClient) -> bool:
+        return bool(client.cloud) and self._mode() == OperatingMode.OFFLINE

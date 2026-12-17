@@ -1,7 +1,6 @@
 """API đổi chế độ vận hành (F19 T008, AC-F19-06, AC-F19-07, AC-F19-09), theo `contracts/mode-api.md`.
 
-`GET /api/mode` và `POST /api/mode` chưa có (F19 T011 đến T016), nên mọi ca là xfail strict: khi API xong chúng XPASS
-và bộ kiểm đỏ để nhắc gỡ dấu. Chỉ dùng HTTP công khai và nhật ký, không phụ thuộc cách cài đặt bên trong. Kiểm thử
+`GET /api/mode` và `POST /api/mode` đã có (F19 T011 đến T016). Chỉ dùng HTTP công khai và nhật ký, không phụ thuộc cách cài đặt bên trong. Kiểm thử
 sự kiện `mode.changed` trên luồng SSE nằm ở bước giao diện (T010).
 """
 
@@ -12,12 +11,6 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
-
-# `raises=AssertionError`: hiện mọi ca đỏ ở lần kiểm mã trạng thái (đường dẫn chưa có). Lỗi khác trong chính kiểm thử
-# (gõ sai, thiếu fixture) sẽ làm đỏ bộ kiểm chứ không bị coi nhầm là "chưa cài".
-pytestmark = pytest.mark.xfail(
-    strict=True, reason="chờ F19 T011 đến T016: GET và POST /api/mode, POL-013", raises=AssertionError
-)
 
 REASON = "Mạng hội trường đã ổn định, chỉ huy cho đổi chế độ"
 

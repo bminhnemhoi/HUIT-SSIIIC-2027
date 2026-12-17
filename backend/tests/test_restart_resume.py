@@ -18,11 +18,12 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from cuunan.api import main as api
-from cuunan.config import Settings, get_settings
+from cuunan.config import OperatingMode, Settings, get_settings
 from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role, SenderKind, TeamStatus
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import TriState, VisionFields, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient
+from cuunan.modes import ModeChangeRequest
 from cuunan.replay import ReplayRunner, load_scenario
 from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
@@ -354,6 +355,25 @@ def test_the_automation_stop_stays_on_after_restart(start, commander):
         center.propose_dispatch(commander)
 
 
+def test_mode_returns_to_the_configured_one_after_restart(start, commander):
+    """AC-F19-10: khởi động lại thì về chế độ cấu hình. Lần đổi trước đó vẫn ở nhật ký và không bị coi là thao tác dở."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    assert center.mode == OperatingMode.OFFLINE
+    switch = ModeChangeRequest(
+        from_mode=OperatingMode.OFFLINE, to_mode=OperatingMode.DEGRADED, reason="có mạng lại"
+    )
+    center.modes.change(switch, commander)
+    assert center.mode == OperatingMode.DEGRADED
+    center = start()
+    assert center.mode == OperatingMode.OFFLINE
+    entry = restore_entry(center)
+    assert (entry["undone_entries"], entry["flagged_incidents"]) == (0, [])
+    assert actions(center).count("MODE:KHOI_DONG") == 2
+    assert actions(center).count("MODE:DOI") == 1
+    assert center.ledger.verify()
+
+
 def test_demo_reset_clears_the_disk(start, settings):
     center = start()
     center.ingest(MSG_A, Channel.ZALO)  # có số 0900000123
@@ -410,7 +430,9 @@ def _outcome(center: CommandCenter) -> tuple[dict, list[str], Counter]:
         )
         for inc in center.store.incidents.values()
     }
-    log = [a for a in actions(center) if a != RESTORE_ACTION]
+    log = [
+        a for a in actions(center) if a not in {RESTORE_ACTION, "MODE:KHOI_DONG"}
+    ]  # mỗi lần mở máy một dòng
     return groups, log, Counter(m.template_id for m in center.store.outbox)
 
 

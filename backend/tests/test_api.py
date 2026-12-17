@@ -449,7 +449,7 @@ def test_ledger_verify_pinpoints_a_file_edit_without_restart(settings, monkeypat
     with TestClient(api.app) as c:
         assert c.get("/api/ledger/verify").json() == {
             "valid": True,
-            "entries": 100,
+            "entries": 101,  # 100 bản ghi cũ và dòng MODE:KHOI_DONG của lần khởi động này (F19)
             "head": api.app.state.center.ledger.head,
         }
         with closing(sqlite3.connect(path)) as db, db:

@@ -94,6 +94,9 @@ hash      = sha256(canonical).hexdigest()
 | `DEMO_RESET:THAT_BAI` (có, PR #46) | human | `center.py`, hàm `reset_demo` | `role`, `boot_id`, `error` (chỉ tên lớp lỗi, không có thông điệp) | — | — |
 | `LEDGER:CHUOI_MOI` (có, PR #46) | system `nhat-ky` | `ledger.py`, hàm `rotate` | `reason` (`DEMO_RESET`), `by` (dạng `loại:mã:vai`), `boot_id`, `previous_head`, `previous_entries`, `archive` | — | — |
 | `STORE:KHOI_PHUC` (có, F03 T017) | system `supervisor` | `backend/src/cuunan/service/durable.py`, hàm `recover` | `previous_boot_id`, `boot_id`, số đếm `incidents`, `messages`, `unfinished_messages` (tin nhận rồi chưa có sự vụ), `plans_waiting`, `reviews_waiting`; `undone_from_seq`, `undone_entries` (bản ghi của thao tác chưa kịp vào kho), `missing_entries`, `flagged_incidents` | — | — |
+| `MODE:KHOI_DONG` (có, F19) | system `khoi-dong` | `backend/src/cuunan/modes/state.py`, hàm `record_startup` | `mode`, `mode_note`; theo giờ máy, mỗi lần khởi động một dòng | — | — |
+| `MODE:DOI` (có, F19) | human, hoặc system `mode-monitor`, qua POL-013 | `modes/state.py`, hàm `change` | `from_mode`, `to_mode`, `kind` (`tay`, `tu_dong`), `reason` (đã che) | — | — |
+| `MODE:XUNG_DOT` (có, F19) | người đổi | `modes/state.py`, hàm `change` | `from_mode` (bên gọi tưởng là), `current_mode`, `to_mode` | — | — |
 | `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role` | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`) | — | — |
 | `POLICY_QUEUE:CHO` (có, F18 T043) | system `policy-guardian` | `center.py`, hàm đưa kết quả `HOI_NGUOI` vào hàng chờ | `action_id`, `requested`, `by`, `rules`, `policy_version` | — | — |
 | `POLICY_QUEUE:DA_DUYET`, `POLICY_QUEUE:TU_CHOI` (có, F18 T043) | human `chi_huy` | `center.py`, hàm `decide_pending` | `action_id`, `requested`, `by`, `role`, `note`, `result` | — | — |
@@ -446,7 +449,6 @@ như mục 3.2; tính năng đề nghị tự ghi và tự kiểm thử bản gh
 |---|---|---|---|---|
 | F05 Tiếp nhận đa kênh | #23 | GĐ0 (`MSG:DUPLICATE`, F05-T012), GĐ1 | `MSG:DUPLICATE`, `MSG:TRUNCATED`, `MSG:FLAGGED_FLOOD` | Khóa chống trùng và khóa liên lạc ghi băm có khóa (quy tắc 3); không ghi văn bản bị cắt |
 | F17 Báo cáo tình hình, CAP | #9 | GĐ0, GĐ1 | `REPORT:SITREP`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:DA_DUYET`, `REPORT:DAU_VET_LECH`, `REPORT:CAP` | Mã đã gộp ghi `REPORT:XUAT_CAP` (mục 3), nên `REPORT:CAP` đổi theo; `audience` theo cách của F18 (`noi_bo` là nội bộ, giá trị khác là ra ngoài) |
-| F19 Chế độ vận hành | #10 | GĐ1 | `MODE:DOI`, `MODE:XUNG_DOT`, `MODE:KHOI_DONG` | Lý do đổi chế độ dưới khóa `reason` (quy tắc 1); tác nhân `mode-monitor` là system |
 | F16 Phản hồi người dân | #24 | GĐ1 | `CITIZEN:REPLY`, `OUTBOX:FAILED` | Không ghi nội dung tin hay số nhận (quy tắc 2, 3); lỗi gửi là mã lỗi (quy tắc 8) |
 | F38 Hộ chưa lên tiếng | #25 | GĐ1 | `HOUSEHOLD:LINK`, `HOUSEHOLD:UNLINK`, `HOUSEHOLD:STATUS`, `HOUSEHOLD:CHECK_REQUESTED`, `HOUSEHOLD:EPISODE_CLOSED` | Hộ chỉ nhắc bằng mã nội bộ; không địa chỉ, không họ tên chủ hộ |
 | F32 Điểm danh an toàn | #26 | GĐ1 | `CHECKIN:DRAFT`, `CHECKIN:APPROVED`, `CHECKIN:SENT`, `CHECKIN:REPLY`, `CHECKIN:CANCELLED`, `CHECKIN:CLOSED`, `CHECKIN:SIMULATOR` | Người duyệt đợt vào `approver_id` (quy tắc 5); câu trả lời của dân không vào nhật ký |
@@ -455,6 +457,7 @@ như mục 3.2; tính năng đề nghị tự ghi và tự kiểm thử bản gh
 Bản ghi của F37 (#51) có ở bảng này ngày 10/12; ngày 11/12 đã nhận vào mục 3.2 theo dạng chủ F02 sửa (mã `vong-hoc`,
 bỏ `phase`, thêm `MODEL:ACTIVATION_FAILED`, `MODEL:NODE_APPLIED`), kèm trường `release_id` ở mục 3.5. F42 (#52) và F43
 (#57) cũng nhận thẳng vào mục 3.2 theo dạng đã sửa; gói của ba PR sửa mục 7 cho khớp trước khi việc ghi bản ghi gộp.
+Ba loại `MODE:*` của F19 (#10) vào thẳng mục 3 ngày 17/12 khi mã được gộp (#151).
 Các loại trong bảng này chưa giữ tiền tố ở mục 3.4.
 
 ### 3.4 Sổ tiền tố đã giữ chỗ
