@@ -137,6 +137,9 @@ description: "Mẫu danh sách việc (tasks) của dự án [Tên dự án]"
 1. Làm hết khối "Trước 16:00 11/12" theo thứ tự, mỗi việc ≤ 4h, commit nhỏ.
 2. Sau 12/12: làm khối GĐ1 theo kế hoạch bốn tuần (báo cáo mục 10.2).
 3. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
+4. Việc kiểm thử có DoD "đỏ trước" mà kiểm thử vào cùng lúc hoặc sau mã (quyết định của Vai A ngày 17/12/2026): chỉ tick khi
+   kiểm thử xanh trên nhánh chung **và** một lần cố ý làm hỏng đúng hành vi đó làm nó đỏ. Bằng chứng ghi "không đỏ trước",
+   chỗ đã làm hỏng và kết quả đỏ; bản làm hỏng không được commit.
 
 ## Ghi chú (Notes)
 

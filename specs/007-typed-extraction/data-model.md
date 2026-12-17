@@ -70,6 +70,10 @@ rộng hơn bộ từ của luật (cả tiếng Anh, từ phương ngữ). Tin 
 trong phiếu, nhưng bộ chấm không cho nó một mình dựng P1: sự vụ chờ người duyệt với mã `R_CHI_DO_MO_HINH`
 (`specs/011-triage-scoring/data-model.md` mục 4 và 5). Giá trị người trực tự đặt thì tính như thường.
 
+Quyết định 17/12/2026 của Vai A: giữ cách này (sự vụ chờ người), không đổi sang cách bỏ hẳn giá trị chỉ do mô hình. Đo bằng
+`qwen3:1.7b` trên S3 (tập phát triển): cách này để 60/120 tin chờ người và 1 tin P1 theo nhãn rơi khỏi P1; cách bỏ hẳn chỉ
+để 18/120 tin chờ nhưng 10 tin P1 rơi xuống P2 hoặc P3. Số tin chờ sẽ giảm khi đổi sang mô hình tốt hơn.
+
 Vì sao cần (đo 17/12/2026, kịch bản phát triển và hiệu chuẩn, nhãn chưa ai rà, `kham-pha`, không phải kết quả): `qwen3:1.7b`
 nêu "trẻ sơ sinh" cho 76/77 tin S1 và 120/120 tin S3, trong khi nhãn có 5 và 10 tin. Trong số luật không thấy (72 và 112 lần),
 bộ từ căn cứ đánh dấu 67 và 106 lần, không lần nào trúng nhãn đúng; 4 lần sai ở mỗi kịch bản còn lọt. Bộ từ được chỉnh trên

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Literal
 
@@ -91,6 +91,15 @@ class ModeState:
     @property
     def mode(self) -> OperatingMode:
         return self.get().mode
+
+    def set_upgrade_suggested(self, seen: ModeSnapshot, value: bool) -> bool:
+        """Bật hoặc tắt đề nghị nâng (F19 US4) nếu chế độ chưa đổi kể từ bản chụp ``seen``. Mọi lần đổi chế độ tạo bản chụp
+        mới với cờ tắt, nên đề nghị cũ không sống sót qua một lần đổi. Trả ``True`` khi cờ thật sự lật."""
+        with self._lock:
+            if self._snap is not seen or self._snap.upgrade_suggested == value:
+                return False
+            self._snap = replace(self._snap, upgrade_suggested=value)
+            return True
 
     def compare_and_set(
         self, from_mode: OperatingMode, to_mode: OperatingMode, by: str, reason: str, kind: Kind, at: datetime

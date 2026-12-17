@@ -96,6 +96,7 @@ chế độ của bản ghi `MODE:KHOI_DONG` hoặc `MODE:DOI` gần nhất trư
 |---|---|---|---|
 | `mode_probe_url` | `str \| None` | `None` (không dò) | User Story 4 |
 | `mode_probe_interval_s` | `float` | 15 [Mục tiêu] | User Story 4 |
+| `mode_probe_timeout_s` | `float` | 5 | User Story 4: lời dò quá thời gian này là một lần lỗi (thêm khi cài đặt T020) |
 | `mode_probe_failures` | `int` | 3 | User Story 4 (AC-F19-03) |
 | `mode_upgrade_stable_min` | `float` | 10 [Mục tiêu] | User Story 4 (AC-F19-14) |
 | `degraded_cloud_max_chars` | `int` | 280 [Mục tiêu] | User Story 5 |

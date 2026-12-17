@@ -123,7 +123,7 @@ from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundarie
 from cuunan.geo.routing import Router
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
-from cuunan.modes import ModeService, ModeState
+from cuunan.modes import ConnectivityMonitor, ModeService, ModeState, http_probe
 from cuunan.nlp.normalize import (
     NORMALISER_VERSION,
     looks_like_phone,
@@ -455,6 +455,10 @@ class CommandCenter:
             note=self.mode_note,
             on_offline=self._disable_remote_tracing,
         )
+        # F19 US4: bộ theo dõi kết nối, chỉ khi có địa chỉ dò. Vòng dò định kỳ do API chạy (``api/main.py``).
+        self.monitor: ConnectivityMonitor | None = None
+        if s.mode_probe_url:
+            self.connect_monitor(http_probe(s.mode_probe_url, s.mode_probe_timeout_s))
         self.durable = SessionKeeper(self)
         self.durable.admit()
         self._load_closures()  # F23 T043: vùng ngập lưu sẵn cộng vùng chặn do người vẽ đã ghi ở tệp trạng thái
@@ -477,6 +481,33 @@ class CommandCenter:
     def mode(self) -> OperatingMode:
         """Chế độ đang có hiệu lực. ``settings.mode`` chỉ là chế độ lúc khởi động."""
         return self.mode_state.mode
+
+    def connect_monitor(
+        self,
+        probe: Callable[[], bool],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        failures: int | None = None,
+        stable_s: float | None = None,
+    ) -> ConnectivityMonitor:
+        """Gắn bộ theo dõi kết nối với một hàm dò (luật A5: kiểm thử và bản mô phỏng mất mạng truyền hàm dò giả)."""
+        s = self.settings
+        self.monitor = ConnectivityMonitor(
+            self.modes,
+            self.mode_state,
+            probe,
+            clock=clock,
+            failures=s.mode_probe_failures if failures is None else failures,
+            stable_s=s.mode_upgrade_stable_min * 60 if stable_s is None else stable_s,
+            on_suggestion=self._mode_suggestion,
+        )
+        return self.monitor
+
+    def _mode_suggestion(self, value: bool) -> None:
+        with self.store.lock:
+            self.store.emit(
+                "mode.suggestion", self.now(), {"upgrade_suggested": value, "mode": self.mode.value}
+            )
 
     def mode_note(self) -> str:
         """Ghi chú khi chế độ yêu cầu mô hình đám mây mà không có (trường hợp biên của spec F19)."""
