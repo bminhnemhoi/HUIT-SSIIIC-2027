@@ -58,7 +58,9 @@ from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
 from cuunan.ledger import LedgerIntegrityError
+from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
+from cuunan.policy.rules import pol_013_mode_change
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
@@ -175,6 +177,12 @@ async def _role_denied(_: Request, exc: RoleDeniedError) -> Response:
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
 
 
+@app.exception_handler(ModeConflictError)
+async def _mode_conflict(_: Request, exc: ModeConflictError) -> Response:
+    body = {"detail": str(exc), "mode": exc.current.value}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=409, media_type="application/json")
+
+
 @app.exception_handler(PermissionError)
 async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
@@ -270,7 +278,9 @@ def health(center: CenterDep) -> dict[str, Any]:
     return {
         "status": "ok",
         "version": __version__,
-        "mode": center.settings.mode.value,
+        "mode": center.mode_state.mode.value,  # chế độ lúc chạy (F19), không phải chỉ chế độ cấu hình
+        "mode_note": center.mode_note(),
+        "mode_changed_at": center.mode_state.get().changed_at.isoformat(),
         "llm_provider": center.llm_provider,
         "llm_model": center.llm_model,  # F07 T009: mô hình đang ghim; None khi chỉ dùng quy tắc
         "llm_cache_entries": len(center.cache),
@@ -287,6 +297,37 @@ def health(center: CenterDep) -> dict[str, Any]:
         "flood_layer_kind": center.flood.kind,  # F10 T031: quan_trac, minh_hoa hay khong_co
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
     }
+
+
+def _mode_view(center: CommandCenter) -> dict[str, Any]:
+    snap = center.mode_state.get()
+    return {
+        "mode": snap.mode.value,
+        "mode_note": center.mode_note(),
+        "changed_at": snap.changed_at.isoformat(),
+        "changed_by": snap.changed_by,
+        "kind": snap.kind,
+        "reason": snap.reason,
+        "upgrade_suggested": snap.upgrade_suggested,
+        # Cho giao diện biết hiện công tắc với vai nào; quyền thật vẫn do POL-013 quyết ở POST.
+        "allowed": {
+            "ha": [r.value for r in enums.Role if r in pol_013_mode_change.LOWER_ROLES],
+            "nang": [r.value for r in enums.Role if r in pol_013_mode_change.RAISE_ROLES],
+        },
+    }
+
+
+@app.get("/api/mode")
+def get_mode(center: CenterDep) -> dict[str, Any]:
+    """Chế độ vận hành hiện tại. Công khai: mọi màn hình đều hiện nhãn chế độ (F19, ``contracts/mode-api.md``)."""
+    return _mode_view(center)
+
+
+@app.post("/api/mode")
+def change_mode(body: ModeChangeRequest, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Đổi chế độ theo kiểu so rồi đặt: POL-013 trước (403), lệch ``from_mode`` thì 409 và ghi ``MODE:XUNG_DOT``."""
+    center.modes.change(body, actor)
+    return _mode_view(center)
 
 
 @app.get("/api/meta")
@@ -869,7 +910,7 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
         nums,
         area=", ".join(center.settings.operating_provinces),
         anchor=anchor,
-        mode=center.settings.mode.value,  # F19: nhãn chế độ vận hành
+        mode=center.mode.value,  # F19: nhãn chế độ vận hành
         scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
         template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
     )
