@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   HexagonIcon,
   HistoryIcon,
+  KeyboardIcon,
   MegaphoneIcon,
   MoonIcon,
   RadarIcon,
@@ -17,17 +18,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePageEntrance } from "@/lib/motion";
 import { useLightTheme } from "@/lib/console-theme";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHealth, useReplay } from "@/lib/api/queries";
 import type { Role } from "@/lib/api/types";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
-import { DEMO_ROLES, roleLabel, setIdentity, useIdentity } from "@/lib/identity";
+import { DEMO_ROLES, setIdentity, useIdentity } from "@/lib/identity";
 
 type NavItem = { href: string; label: string; short: string; icon: typeof RadarIcon; mobile?: boolean };
 
@@ -41,13 +42,15 @@ const NAV: NavItem[] = [
   { href: "/tinh", label: "Trung tâm tỉnh (mô phỏng)", short: "Tỉnh", icon: HexagonIcon },
 ];
 
+/** Từ 860 px trở xuống thanh icon nằm ở đáy (H-05). Giữ đúng một mốc cho cả khung và Bàn trực. */
+export const NARROW_QUERY = "(max-width: 860px)";
+
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/** Ngữ cảnh của từng màn, hiện ở góc trên trái thay cho thanh tiêu đề dày. */
+/** Ngữ cảnh của từng màn, hiện ở góc trên trái (trừ Bàn trực: ở đó bản đồ và hàng đợi đã nói đủ). */
 const CONTEXT: Record<string, string> = {
-  "/": "Bàn trực xã",
   "/dieu-dong": "Điều động",
   "/doi": "Hiện trường",
   "/bao-cao": "Báo cáo",
@@ -72,80 +75,164 @@ function useConsoleTheme() {
   return { light, toggle };
 }
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = item.icon;
+const RAIL_BUTTON =
+  "grid size-10 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink";
+
+function RailTip({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          href={item.href}
-          aria-label={item.label}
-          aria-current={active ? "page" : undefined}
-          className={cn(
-            "relative grid size-10 place-items-center rounded-full transition-[background-color,color] duration-150",
-            active ? "bg-ink text-background" : "text-ink-soft hover:bg-secondary hover:text-ink",
-          )}
-        >
-          {active && <span className="absolute top-1/2 -left-[13px] h-5 w-[3px] -translate-y-1/2 rounded-full bg-ink" aria-hidden />}
-          <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right">{item.label}</TooltipContent>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   );
 }
 
-function SideRail({ pathname }: { pathname: string }) {
+function RailLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <RailTip label={item.label}>
+      <Link
+        href={item.href}
+        aria-label={item.label}
+        aria-current={active ? "page" : undefined}
+        className={cn(RAIL_BUTTON, active && "bg-ink text-background hover:bg-ink hover:text-background")}
+      >
+        <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+      </Link>
+    </RailTip>
+  );
+}
+
+const SHORTCUTS: [string, string][] = [
+  ["↑ ↓ hoặc J K", "chuyển sự vụ"],
+  ["/", "tìm mã, xã, tên cũ"],
+  ["G", "ghim vị trí"],
+  ["M", "ẩn hoặc hiện các khối"],
+  ["Esc", "lùi một bước"],
+  ["?", "mở bảng này"],
+];
+
+/** Bảng phím tắt của Bàn trực (F12 T063): mở bằng icon cuối thanh icon hoặc phím "?", Esc đóng và trả tiêu điểm. */
+function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) panel.current?.focus();
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      ref={panel}
+      role="dialog"
+      aria-label="Phím tắt"
+      tabIndex={-1}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onClose();
+      }}
+      className="fixed bottom-2 left-16 z-50 w-64 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink outline-none max-[860px]:bottom-16 max-[860px]:left-2"
+    >
+      <p className="mb-2 font-semibold">Phím tắt</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        {SHORTCUTS.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="font-semibold whitespace-nowrap tabular">{k}</dt>
+            <dd className="text-ink-soft">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function useShortcutHelp(enabled: boolean) {
+  const [open, setOpen] = useState(false);
+  const back = useRef<HTMLElement | null>(null);
+  const show = () => {
+    back.current = document.activeElement as HTMLElement | null;
+    setOpen(true);
+  };
+  const close = () => {
+    setOpen(false);
+    back.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!enabled) return;
+    // Pha bắt (capture): khi bảng đang mở, Esc chỉ đóng bảng, không lùi bước ở Bàn trực.
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setOpen((v) => {
+          if (!v) back.current = document.activeElement as HTMLElement | null;
+          return !v;
+        });
+      } else if (e.key === "Escape" && open) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setOpen(false);
+        back.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [enabled, open]);
+  return { open, show, close, toggle: () => (open ? close() : show()) };
+}
+
+function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: () => void; keysOpen: boolean }) {
   const { light, toggle } = useConsoleTheme();
   return (
     <nav
       aria-label="Màn hình"
-      className="chrome-surface fixed top-4 bottom-4 left-4 z-40 hidden w-14 flex-col items-center rounded-[28px] py-3 md:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-14 flex-col items-center border-r border-rule bg-panel py-2 min-[861px]:flex"
     >
       <Link
         href="/"
         aria-label={`${PRODUCT_NAME}, về bàn trực`}
-        className="grid size-10 place-items-center rounded-full border border-rule-strong font-display text-lg text-ink italic"
+        className="mb-3 grid size-9 place-items-center rounded-full border border-rule-strong font-display text-lg text-ink"
       >
         {PRODUCT_NAME.startsWith("[") ? "K" : PRODUCT_NAME.slice(0, 1)}
       </Link>
-      <div className="mt-6 flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-1">
         {NAV.slice(0, 5).map((n) => (
           <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
         ))}
-        <span className="my-1 h-px w-6 bg-rule" aria-hidden />
+        <span className="my-2 h-px w-6 bg-rule-strong" aria-hidden />
         {NAV.slice(5).map((n) => (
           <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
         ))}
       </div>
-      <div className="mt-auto flex flex-col items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <a
-              href="/gui-yeu-cau"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Mở cổng người dân trong thẻ mới"
-              className="grid size-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
-            >
-              <MegaphoneIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-            </a>
-          </TooltipTrigger>
-          <TooltipContent side="right">Cổng người dân</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        {onKeys && (
+          <RailTip label="Phím tắt (?)">
             <button
               type="button"
-              onClick={toggle}
-              aria-label={light ? "Chuyển sang chế độ tối" : "Chuyển sang chế độ sáng"}
-              className="grid size-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onKeys}
+              aria-label="Phím tắt"
+              aria-expanded={keysOpen}
+              className={cn(RAIL_BUTTON, keysOpen && "bg-secondary text-ink")}
             >
-              {light ? <MoonIcon className="size-[18px]" strokeWidth={1.75} aria-hidden /> : <SunIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />}
+              <KeyboardIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />
             </button>
-          </TooltipTrigger>
-          <TooltipContent side="right">{light ? "Chế độ tối" : "Chế độ sáng"}</TooltipContent>
-        </Tooltip>
+          </RailTip>
+        )}
+        <RailTip label="Cổng người dân">
+          <a href="/gui-yeu-cau" target="_blank" rel="noreferrer" aria-label="Mở cổng người dân trong thẻ mới" className={RAIL_BUTTON}>
+            <MegaphoneIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+          </a>
+        </RailTip>
+        <RailTip label={light ? "Chế độ tối" : "Chế độ sáng"}>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={light ? "Chuyển sang chế độ tối" : "Chuyển sang chế độ sáng"}
+            className={RAIL_BUTTON}
+          >
+            {light ? <MoonIcon className="size-[18px]" strokeWidth={1.75} aria-hidden /> : <SunIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />}
+          </button>
+        </RailTip>
       </div>
     </nav>
   );
@@ -155,7 +242,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Màn hình"
-      className="chrome-surface fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-[22px] p-1 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid h-13 grid-cols-5 gap-1 border-t border-rule bg-panel px-2 py-1 min-[861px]:hidden"
     >
       {NAV.filter((n) => n.mobile).map((n) => {
         const Icon = n.icon;
@@ -166,7 +253,7 @@ function BottomNav({ pathname }: { pathname: string }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[0.6875rem] font-medium transition-colors",
+              "flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium transition-colors",
               active ? "bg-ink text-background" : "text-ink-soft",
             )}
           >
@@ -193,7 +280,7 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
         <span
           tabIndex={0}
           className={cn(
-            "inline-flex h-full items-center gap-2 px-3.5 text-ui-sm outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
+            "inline-flex h-full items-center gap-2 px-3 text-ui-sm whitespace-nowrap outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
             className,
           )}
         >
@@ -207,8 +294,11 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
   );
 }
 
-/** Trạng thái luôn hiện (bất biến 7): chế độ, nguồn kết quả, nhật ký, luồng trực tiếp, giờ hệ thống. */
-function StatusCluster() {
+/**
+ * Trạng thái luôn hiện (bất biến 7): chế độ, nhật ký, giờ hệ thống và menu tài khoản.
+ * `strip`: dải phẳng cao 44 px, dính đầu khối chi tiết của Bàn trực (H-05). Mặc định: viên nổi ở thanh trên các màn khác.
+ */
+export function StatusCluster({ strip = false }: { strip?: boolean }) {
   const health = useHealth();
   const replay = useReplay();
   const { status } = useEventStream();
@@ -217,110 +307,137 @@ function StatusCluster() {
   const apiDown = health.isError;
   const scenario = replay.data?.scenario_id;
   const modeLabel = apiDown ? "Mất kết nối" : h?.mode === "ONLINE" ? "Trực tuyến" : h?.mode === "DEGRADED" ? "Suy giảm" : h?.mode === "OFFLINE" ? "Offline" : "…";
-  const modeDot = apiDown ? "bg-destructive" : h?.mode === "ONLINE" ? "bg-ok" : h?.mode === "DEGRADED" ? "bg-review" : "bg-review";
+  const modeDot = apiDown ? "bg-destructive" : h?.mode === "ONLINE" ? "bg-ok" : "bg-review";
   const streamOk = status === "open";
 
-  return (
-    <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label="Trạng thái hệ thống">
-      <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">
-        <Pill
-          hint={
-            <>
-              Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
-              {streamOk ? "Đang nhận cập nhật trực tiếp." : "Mất luồng cập nhật, đang nối lại."}
-            </>
-          }
-          className={cn(apiDown && "text-p1-ink")}
-        >
-          <span className="relative grid size-2.5 place-items-center" aria-hidden>
-            {streamOk && <span className={cn("absolute inset-0 animate-ping rounded-full opacity-60", modeDot)} />}
-            <span className={cn("relative size-2 rounded-full", modeDot)} />
-          </span>
-          <span className="font-medium">{modeLabel}</span>
-          <span className="sr-only">
-            {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
-          </span>
-        </Pill>
-        <Pill
-          hint={
-            !h || apiDown
-              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-              : h.ledger_valid === false
-                ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
-                : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
-          }
-          className="max-lg:hidden"
-        >
-          {h?.ledger_valid === false ? (
-            <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
-          ) : (
-            <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
-          )}
-          <span className="tabular">{h?.ledger_entries ?? "—"}</span>
-          <span className="text-ink-faint">nhật ký</span>
-        </Pill>
-        <Pill
-          hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
-        >
-          <time className="font-mono text-ui-sm tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
-          {scenario && <span className="text-ink-faint max-sm:hidden">kịch bản</span>}
-        </Pill>
-      </div>
-      <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
-        <SelectTrigger
-          size="sm"
-          aria-label="Vai trò demo"
-          className="chrome-surface h-9! min-w-0 rounded-full border-0 px-3 text-ui-sm text-ink"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="end">
+  const pills = (
+    <>
+      <Pill
+        hint={
+          <>
+            Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
+            {streamOk ? "Đang nhận cập nhật trực tiếp." : "Mất luồng cập nhật, đang nối lại."}
+          </>
+        }
+        className={cn(apiDown && "text-p1-ink")}
+      >
+        <span className="relative grid size-2.5 place-items-center" aria-hidden>
+          {streamOk && <span className={cn("absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden", modeDot)} />}
+          <span className={cn("relative size-2 rounded-full", modeDot)} />
+        </span>
+        <span className="font-semibold">{modeLabel}</span>
+        <span className="sr-only">
+          {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
+        </span>
+      </Pill>
+      <Pill
+        hint={
+          !h || apiDown
+            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
+            : h.ledger_valid === false
+              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+              : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
+        }
+        className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
+      >
+        {h?.ledger_valid === false ? (
+          <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+        ) : (
+          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+        )}
+        <span>
+          <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
+        </span>
+      </Pill>
+      <Pill
+        hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
+      >
+        <time className="font-mono text-ui-sm tabular">{h?.now ? fmtTime(h.now) : "--:--"}</time>
+        {scenario && <span className="text-ink-faint max-sm:hidden">kịch bản</span>}
+      </Pill>
+    </>
+  );
+
+  const account = (
+    <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
+      <SelectTrigger
+        size="sm"
+        aria-label="Vai trò demo"
+        className={cn(
+          "min-w-0 border-0 text-ui-sm font-semibold text-ink shadow-none",
+          strip ? "ml-auto h-full! rounded-none bg-transparent px-3 hover:bg-secondary" : "chrome-surface h-9! rounded-full px-3",
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        <SelectGroup>
+          <SelectLabel>Danh tính demo</SelectLabel>
           {DEMO_ROLES.map((r) => (
             <SelectItem key={r.role} value={r.role}>
               {r.label}
             </SelectItem>
           ))}
-        </SelectContent>
-      </Select>
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+
+  if (strip) {
+    return (
+      <div className="flex h-11 shrink-0 items-stretch divide-x divide-rule" role="group" aria-label="Trạng thái hệ thống">
+        {pills}
+        {account}
+      </div>
+    );
+  }
+  return (
+    <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label="Trạng thái hệ thống">
+      <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">{pills}</div>
+      {account}
     </div>
   );
 }
 
 function TopBar({ pathname }: { pathname: string }) {
-  const identity = useIdentity();
-  const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k) && k !== "/") ?? (pathname === "/" ? "/" : "");
+  const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k)) ?? "";
   return (
     <>
-    {/* Dải mờ nền phía trên: nhãn bản đồ không lọt ra sau tiêu đề và cụm trạng thái. */}
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-background/90 via-background/55 to-transparent"
-    />
-    <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-start justify-between gap-3 md:left-[88px]">
-      <div className="pointer-events-auto min-w-0 leading-tight max-sm:hidden">
-        <p className="text-xs text-ink-soft">{CONTEXT[key] ?? PRODUCT_NAME}</p>
-        <p className="truncate text-ui-sm font-semibold">
-          {roleLabel(identity.role)}
-          <span className="font-normal text-ink-faint"> · danh tính demo</span>
-        </p>
-      </div>
-      <StatusCluster />
-    </header>
+      {/* Dải mờ nền phía trên: nhãn bản đồ không lọt ra sau tiêu đề và cụm trạng thái. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-background/90 via-background/55 to-transparent"
+      />
+      <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-start justify-between gap-3 min-[861px]:left-[72px]">
+        <p className="pointer-events-auto min-w-0 truncate text-ui-sm font-semibold max-sm:hidden">{CONTEXT[key] ?? PRODUCT_NAME}</p>
+        <StatusCluster />
+      </header>
     </>
   );
 }
 
-/** Khung bàn trực Kairos: thanh bên nổi (máy tính), thanh dưới (điện thoại), cụm trạng thái nổi phía trên. */
+/**
+ * Khung bàn trực: thanh icon dính mép trái (máy tính) hoặc dính đáy (≤ 860 px). Bàn trực tự dựng dải trạng thái trong
+ * khối chi tiết; các màn khác dùng thanh trên nổi.
+ */
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const desk = pathname === "/";
   const main = useRef<HTMLElement>(null);
+  const keys = useShortcutHelp(desk);
   usePageEntrance(main, pathname);
   return (
-    <div className="desk-surface relative min-h-dvh">
-      <SideRail pathname={pathname} />
-      <TopBar pathname={pathname} />
-      <main ref={main} className="min-h-dvh pt-[72px] pb-24 md:pb-4 md:pl-[88px]">{children}</main>
+    <div className={cn("relative min-h-dvh", desk ? "bg-background" : "desk-surface")}>
+      <SideRail pathname={pathname} onKeys={desk ? keys.toggle : undefined} keysOpen={keys.open} />
+      {!desk && <TopBar pathname={pathname} />}
+      <main
+        ref={main}
+        className={cn("min-h-dvh", desk ? "min-[861px]:pl-14" : "pt-[72px] pb-24 min-[861px]:pb-4 min-[861px]:pl-[72px]")}
+      >
+        {children}
+      </main>
       <BottomNav pathname={pathname} />
+      <ShortcutHelp open={keys.open} onClose={keys.close} />
     </div>
   );
 }

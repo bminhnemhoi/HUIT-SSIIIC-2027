@@ -108,6 +108,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-frame: var(--radius-frame);
+  --radius-control: var(--radius-control);
 }
 
 /* ---------- Tối "phòng trực đêm" (mặc định) ----------
@@ -422,6 +424,48 @@
 .map-inset .maplibregl-ctrl-bottom-left {
   bottom: var(--mi-b);
   left: var(--mi-l);
+}
+
+/* Bàn trực (H-05): thước tỉ lệ và dòng nguồn nằm một hàng ở góc dưới trái, không khối nào che; chữ đủ đậm để đọc trọn.
+ * Từ 860 px trở xuống chúng lên góc trên trái (nửa dưới màn là tấm hàng đợi). */
+.map-inset.desk-map .maplibregl-ctrl-bottom-left {
+  bottom: 0;
+  left: 0;
+  right: 420px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 0 8px 12px;
+}
+.desk-map .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
+  margin: 0;
+  float: none;
+}
+.desk-map .maplibregl-ctrl-attrib {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.desk-map .maplibregl-ctrl-attrib-inner {
+  opacity: 1;
+}
+.desk-map .maplibregl-ctrl-scale {
+  background: transparent !important;
+}
+@media (max-width: 860px) {
+  .map-inset.desk-map .maplibregl-ctrl-bottom-left {
+    top: 0;
+    bottom: auto;
+    right: auto;
+    max-width: min(280px, calc(100% - 24px));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    /* Nằm ngay dưới thanh nút bản đồ (cao 40 px ở góc trên phải) để không chui xuống dưới nó. */
+    padding: 52px 0 0 12px;
+  }
+  .desk-map .maplibregl-ctrl-attrib {
+    font-size: 10.5px;
+  }
 }
 
 /* Danh sách cụm bật ra từ góc nút bản đồ; nội dung tab hiện nhẹ khi đổi tab. */

@@ -2,18 +2,12 @@
 
 import { cn } from "@/lib/utils";
 import { CrosshairIcon, Loader2Icon } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
-import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
+import { canDecidePriority, REASON_PII_HINT, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Kbd } from "./queue";
@@ -27,59 +21,135 @@ export interface PinControl {
 
 const LEVELS: Priority[] = ["P1", "P2", "P3"];
 const CALLBACKS: CallbackResult[] = ["xac_nhan", "da_an_toan", "chua_lien_lac_duoc", "sai_thong_tin"];
+/** Chữ ngắn trên nút kết quả gọi lại; nhật ký vẫn ghi câu đầy đủ của `CALLBACK_VI`. */
+const CALLBACK_SHORT: Record<CallbackResult, string> = {
+  xac_nhan: "Còn nguy hiểm",
+  da_an_toan: "Đã an toàn",
+  chua_lien_lac_duoc: "Chưa gọi được",
+  sai_thong_tin: "Tin sai",
+};
 
-function NativeSelect({
-  id,
+const ACTION_LABEL: Record<ActionTab, string> = { "goi-lai": "Gọi lại", ghim: "Ghim vị trí", "doi-muc": "Đổi mức", duyet: "Duyệt" };
+
+/** Nút chính, đặc màu mực tím. Mỗi lúc chỉ một nút như vậy trên khối chi tiết. */
+const SOLID =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint";
+const QUIET =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-secondary px-4 font-semibold text-ink transition-colors hover:bg-muted";
+const FIELD =
+  "w-full rounded-control border border-input bg-background px-3 text-ui-base text-ink outline-none placeholder:text-ink-faint focus-visible:border-primary";
+const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
+
+/**
+ * Nút nối liền nhau dạng radio (chọn một): chỉ bo hai đầu ngoài, chỗ nối để vuông. `cols` = 2 xếp lưới 2×2 (bốn
+ * lựa chọn trong khối 372–400 px), khi đó bo bốn góc ngoài của lưới.
+ */
+function Segmented<T extends string>({
+  name,
+  legend,
+  options,
   value,
   onChange,
-  children,
-  required,
+  cols,
 }: {
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  children: ReactNode;
-  required?: boolean;
+  name: string;
+  legend: string;
+  options: { value: T; label: ReactNode; disabled?: boolean }[];
+  value: T | "";
+  onChange: (v: T) => void;
+  cols?: 2;
 }) {
+  const n = options.length;
   return (
-    <select
-      id={id}
-      value={value}
-      required={required}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-8 w-full rounded-md border border-input bg-panel px-2 text-ui-sm text-ink"
+    <fieldset>
+      <legend className={LABEL}>{legend}</legend>
+      <div className={cn("grid", cols === 2 ? "grid-cols-2" : "auto-cols-fr grid-flow-col")}>
+        {options.map((o, i) => {
+          const corner =
+            cols === 2
+              ? [i === 0 && "rounded-tl-control", i === 1 && "rounded-tr-control", i === n - 2 && "rounded-bl-control", i === n - 1 && "rounded-br-control"]
+              : [i === 0 && "rounded-l-control", i === n - 1 && "rounded-r-control"];
+          const edge = cols === 2 ? [i % 2 === 1 && "-ml-px", i >= 2 && "-mt-px"] : [i > 0 && "-ml-px"];
+          return (
+            <label
+              key={o.value}
+              className={cn(
+                "relative flex h-10 cursor-pointer items-center justify-center border border-rule-strong px-2 text-center text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary",
+                "has-checked:z-10 has-checked:border-ink has-checked:bg-ink has-checked:font-semibold has-checked:text-background",
+                "has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                "has-disabled:cursor-not-allowed has-disabled:text-ink-faint has-disabled:hover:bg-transparent",
+                ...corner,
+                ...edge,
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={o.value}
+                checked={value === o.value}
+                disabled={o.disabled}
+                onChange={() => onChange(o.value)}
+                className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
+              />
+              {o.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function Submit({ pending, children, disabled, joined }: { pending: boolean; children: ReactNode; disabled?: boolean; joined?: boolean }) {
+  return (
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      className={cn(SOLID, "shrink-0 whitespace-nowrap", joined && "rounded-l-none")}
     >
+      {pending && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
       {children}
-    </select>
+    </button>
   );
 }
 
-function Submit({ pending, children, disabled }: { pending: boolean; children: ReactNode; disabled?: boolean }) {
-  return (
-    <Button type="submit" size="sm" disabled={pending || disabled} className="min-w-28">
-      {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-      {children}
-    </Button>
-  );
-}
-
-export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: PinControl }) {
-  const noLoc = detail.location.lat == null || detail.location.resolution === "khong_ro";
-  const [tab, setTab] = useState<ActionTab>(detail.pending_review ? "duyet" : noLoc ? "ghim" : "goi-lai");
-  const pinning = pin.active || pin.pending != null;
+/**
+ * Ba nút thao tác (Gọi lại, Ghim vị trí, Đổi mức; sự vụ chờ duyệt thì "Duyệt" thay "Đổi mức") và form của nút đang
+ * mở. Form chỉ bung khi bấm, mỗi lúc một form. Khi form mở, nút của nó chuyển nền tím nhạt để nút gửi trong form là
+ * nút chính duy nhất.
+ */
+export function IncidentActions({
+  detail,
+  pin,
+  open,
+  onOpen,
+}: {
+  detail: IncidentDetail;
+  pin: PinControl;
+  open: ActionTab | null;
+  onOpen: (tab: ActionTab | null) => void;
+}) {
   const identity = useIdentity();
-  // F13 T013, ma trận F26: bốn thao tác (Duyệt, Gọi lại, Ghim vị trí, Đổi mức) chỉ dành cho cán bộ trực xã và người
-  // chỉ huy, đúng với máy chủ (vai khác nhận 403); vai khác chỉ xem.
+  // F13 T013, ma trận F26: bốn thao tác chỉ dành cho cán bộ trực xã và người chỉ huy, đúng với máy chủ (vai khác nhận
+  // 403); vai khác chỉ xem.
   const mayDecide = canDecidePriority(identity.role);
-  const showReview = detail.pending_review && mayDecide;
-  const current = pinning
-    ? "ghim"
-    : visibleTab(tab, { role: identity.role, pendingReview: detail.pending_review, noLocation: noLoc });
+  const review = detail.pending_review;
+  const pinning = pin.active || pin.pending != null;
+  const current: ActionTab | null = pinning ? "ghim" : open === "duyet" && !review ? null : open;
+  // Form nằm trên hàng nút (như file mẫu), nên khi người trực mở form thì đưa con trỏ vào ô đầu tiên của form: dùng
+  // bàn phím không phải Tab vòng lên. Bấm chuột thì không thấy viền con trỏ (chỉ hiện với bàn phím).
+  const panelRef = useRef<HTMLDivElement>(null);
+  const focusForm = useRef(false);
+  useEffect(() => {
+    if (!current || !focusForm.current) return;
+    focusForm.current = false;
+    panelRef.current?.querySelector<HTMLElement>("input:not(:disabled), select, textarea, button:not(:disabled)")?.focus();
+  }, [current]);
 
-  if (!mayDecide || current === null) {
+  if (!mayDecide) {
     return (
-      <section aria-label="Thao tác của người trực" className="border-t border-rule bg-background/30 px-5 pt-3 pb-4">
-        <p className="text-sm text-ink-soft">
+      <section aria-label="Thao tác của người trực" className="shrink-0 border-t border-rule px-5 py-4">
+        <p className="text-ui-sm text-ink-soft">
           Vai trò {roleLabel(identity.role)} chỉ xem sự vụ. Duyệt, gọi lại, ghim vị trí và đổi mức dành cho cán bộ trực xã
           và người chỉ huy.
         </p>
@@ -87,55 +157,60 @@ export function IncidentActions({ detail, pin }: { detail: IncidentDetail; pin: 
     );
   }
 
+  const tabs: ActionTab[] = review ? ["goi-lai", "ghim", "duyet"] : ["goi-lai", "ghim", "doi-muc"];
+  const primary: ActionTab = review ? "duyet" : "goi-lai";
+  const toggle = (t: ActionTab) => {
+    if (current === t) {
+      if (t === "ghim") pin.cancel();
+      onOpen(null);
+      return;
+    }
+    if (pinning) pin.cancel();
+    focusForm.current = true;
+    onOpen(t);
+    if (t === "ghim") pin.start();
+  };
+
   return (
-    <section aria-label="Thao tác của người trực" className="border-t border-rule bg-background/30 px-5 pt-3 pb-4">
-      <Tabs
-        value={current}
-        onValueChange={(v) => {
-          if (v !== "ghim" && pinning) pin.cancel();
-          setTab(v as ActionTab);
-        }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <TabsList className="h-8 bg-secondary">
-            {showReview && (
-              <TabsTrigger value="duyet" className="text-ui-sm data-[state=active]:text-review-ink">
-                Duyệt
-              </TabsTrigger>
-            )}
-            <TabsTrigger value="goi-lai" className="text-ui-sm">
-              Gọi lại
-            </TabsTrigger>
-            <TabsTrigger value="ghim" className="text-ui-sm">
-              Ghim vị trí
-            </TabsTrigger>
-            <TabsTrigger value="doi-muc" className="text-ui-sm">
-              Đổi mức
-            </TabsTrigger>
-          </TabsList>
+    <section aria-label="Thao tác của người trực" className="shrink-0">
+      {current && (
+        <div ref={panelRef} id={`act-${current}`} role="tabpanel" aria-labelledby={`act-tab-${current}`} className="border-t border-rule px-5 pt-4">
+          {current === "goi-lai" && <CallbackForm id={detail.incident_id} done={() => onOpen(null)} />}
+          {current === "ghim" && <LocationForm detail={detail} pin={pin} done={() => onOpen(null)} />}
+          {current === "doi-muc" && <PriorityForm detail={detail} done={() => onOpen(null)} />}
+          {current === "duyet" && <ReviewForm detail={detail} done={() => onOpen(null)} />}
         </div>
-        {showReview && (
-          <TabsContent value="duyet" className="pt-2.5">
-            <ReviewForm detail={detail} />
-          </TabsContent>
-        )}
-        <TabsContent value="goi-lai" className="pt-2.5">
-          <CallbackForm id={detail.incident_id} />
-        </TabsContent>
-        <TabsContent value="ghim" className="pt-2.5">
-          <LocationForm detail={detail} pin={pin} />
-        </TabsContent>
-        <TabsContent value="doi-muc" className="pt-2.5">
-          <PriorityForm detail={detail} />
-        </TabsContent>
-      </Tabs>
+      )}
+      <div role="tablist" aria-label="Thao tác" className={cn("grid grid-cols-3 gap-2 px-5 pt-4 pb-5", !current && "border-t border-rule")}>
+        {tabs.map((t) => {
+          const on = current === t;
+          return (
+            <button
+              key={t}
+              id={`act-tab-${t}`}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-controls={on ? `act-${t}` : undefined}
+              onClick={() => toggle(t)}
+              className={cn(
+                on ? "inline-flex h-10 items-center justify-center rounded-control bg-select font-semibold text-primary" : current === null && t === primary ? SOLID : QUIET,
+                "px-2",
+              )}
+            >
+              {ACTION_LABEL[t]}
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }
 
-function CallbackForm({ id }: { id: string }) {
+function CallbackForm({ id, done }: { id: string; done: () => void }) {
   const m = useCallbackAction();
   const [result, setResult] = useState<CallbackResult | "">("");
+  // Ghi chú giữ nguyên khi đổi lựa chọn kết quả (hai trạng thái riêng).
   const [note, setNote] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -146,41 +221,41 @@ function CallbackForm({ id }: { id: string }) {
         onSuccess: () => {
           toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] });
           setNote("");
+          setResult("");
+          done();
         },
       },
     );
   };
   return (
-    <form onSubmit={submit} className="space-y-2">
-      <div className="grid grid-cols-[1fr_1.2fr] gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="cb-result" className="text-xs">
-            Kết quả gọi lại
-          </Label>
-          <NativeSelect id="cb-result" value={result} onChange={(v) => setResult(v as CallbackResult)} required>
-            <option value="" disabled>
-              Chọn kết quả…
-            </option>
-            {CALLBACKS.map((c) => (
-              <option key={c} value={c}>
-                {CALLBACK_VI[c]}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="cb-note" className="text-xs">
-            Ghi chú (không ghi số điện thoại)
-          </Label>
-          <Input id="cb-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="h-8" />
+    <form onSubmit={submit} className="space-y-3">
+      <Segmented
+        name="cb-result"
+        legend="Kết quả gọi lại"
+        cols={2}
+        value={result}
+        onChange={setResult}
+        options={CALLBACKS.map((c) => ({ value: c, label: CALLBACK_SHORT[c] }))}
+      />
+      <div>
+        <label htmlFor="cb-note" className={LABEL}>
+          Ghi chú (không ghi số điện thoại)
+        </label>
+        <div className="flex">
+          <input
+            id="cb-note"
+            value={note}
+            maxLength={500}
+            autoComplete="off"
+            onChange={(e) => setNote(e.target.value)}
+            className={cn(FIELD, "h-10 min-w-0 flex-1 rounded-r-none border-r-0")}
+          />
+          <Submit pending={m.isPending} disabled={!result} joined>
+            Ghi kết quả
+          </Submit>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
-        <Submit pending={m.isPending} disabled={!result}>
-          Ghi kết quả
-        </Submit>
-      </div>
+      <p className="text-ui-sm text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
       <ErrorNotice error={m.error} />
     </form>
   );
@@ -190,7 +265,7 @@ function inVietnam(lat: number, lon: number) {
   return lat >= 8 && lat <= 23.5 && lon >= 102 && lon <= 110.5;
 }
 
-function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl }) {
+function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinControl; done: () => void }) {
   const m = useLocationAction();
   const [note, setNote] = useState("");
   const p = pin.pending;
@@ -205,53 +280,58 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
           toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });
           pin.cancel();
           setNote("");
+          done();
         },
       },
     );
   };
   if (!pin.active && !p) {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-ink-soft">
-          Ghim điểm chính xác sau khi gọi lại xác nhận. Vị trí ghim tay có độ phân giải “tọa độ”.
-        </p>
-        <Button type="button" size="sm" variant="outline" onClick={pin.start}>
-          <CrosshairIcon aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
-        </Button>
+      <div className="flex items-center justify-between gap-3 pb-1">
+        <p className="text-ui-sm text-ink-soft">Ghim điểm chính xác sau khi gọi lại xác nhận.</p>
+        <button type="button" onClick={pin.start} className={QUIET}>
+          <CrosshairIcon className="size-4" aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
+        </button>
       </div>
     );
   }
   if (!p) {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-ui-sm font-medium">Bấm vào bản đồ để đặt điểm. Kéo điểm để chỉnh.</p>
-        <Button type="button" size="sm" variant="ghost" onClick={pin.cancel}>
-          Hủy
-        </Button>
-      </div>
+      <p className="flex items-center gap-2 pb-1 text-ui-base font-medium" role="status">
+        <CrosshairIcon className="size-4 shrink-0 text-primary" aria-hidden />
+        Bấm vào bản đồ để đặt điểm. Esc để bỏ.
+      </p>
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-2">
-      <div className="grid grid-cols-[auto_1fr] items-end gap-2">
-        <div className="space-y-1">
-          <p className="text-xs text-ink-soft">Điểm đã chọn</p>
-          <p className={cn("h-8 rounded-md border border-rule px-2 font-mono text-xs leading-8", outside && "border-p1 text-p1-ink")}>
+    <form onSubmit={submit} className="space-y-3">
+      <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+        <div>
+          <p className={LABEL}>Điểm đã chọn</p>
+          <p className={cn("h-10 rounded-control border border-rule px-3 font-mono text-xs leading-10", outside && "border-p1 text-p1-ink")}>
             {p[1].toFixed(5)}, {p[0].toFixed(5)}
           </p>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="loc-note" className="text-xs">
+        <div>
+          <label htmlFor="loc-note" className={LABEL}>
             Mốc nhận diện (tùy chọn)
-          </Label>
-          <Input id="loc-note" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className="h-8" placeholder="ví dụ: nhà mái tôn xanh cạnh trạm bơm" />
+          </label>
+          <input
+            id="loc-note"
+            value={note}
+            maxLength={200}
+            autoComplete="off"
+            onChange={(e) => setNote(e.target.value)}
+            className={cn(FIELD, "h-10")}
+            placeholder="nhà mái tôn xanh cạnh trạm bơm"
+          />
         </div>
       </div>
-      {outside && <p className="text-xs text-p1-ink">Điểm nằm ngoài lãnh thổ Việt Nam: chọn lại.</p>}
+      {outside && <p className="text-ui-sm text-p1-ink">Điểm nằm ngoài lãnh thổ Việt Nam: chọn lại.</p>}
       <div className="flex justify-end gap-2">
-        <Button type="button" size="sm" variant="ghost" onClick={pin.cancel}>
-          Hủy
-        </Button>
+        <button type="button" onClick={pin.cancel} className={QUIET}>
+          Bỏ điểm
+        </button>
         <Submit pending={m.isPending} disabled={outside}>
           Xác nhận vị trí
         </Submit>
@@ -261,7 +341,31 @@ function LocationForm({ detail, pin }: { detail: IncidentDetail; pin: PinControl
   );
 }
 
-function PriorityForm({ detail }: { detail: IncidentDetail }) {
+function ReasonField({ id, value, onChange, label }: { id: string; value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        aria-describedby={`${id}-hint`}
+        required
+        minLength={3}
+        maxLength={500}
+        rows={2}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(FIELD, "min-h-16 py-2")}
+      />
+      <p id={`${id}-hint`} className="mt-1 text-xs text-ink-soft">
+        {REASON_PII_HINT}
+      </p>
+    </div>
+  );
+}
+
+function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
   const m = usePriorityAction();
   const [priority, setPriority] = useState<Priority | "">("");
   const [reason, setReason] = useState("");
@@ -275,56 +379,29 @@ function PriorityForm({ detail }: { detail: IncidentDetail }) {
         onSuccess: () => {
           toast.success(`Đã đổi mức sang ${priority}`);
           setReason("");
+          done();
         },
       },
     );
   };
   return (
-    <form onSubmit={submit} className="space-y-2">
-      <div className="grid grid-cols-[8rem_1fr] gap-2">
-        <div className="space-y-1">
-          <Label htmlFor="pr-level" className="text-xs">
-            Mức mới
-          </Label>
-          <NativeSelect id="pr-level" value={priority} onChange={(v) => setPriority(v as Priority)} required>
-            <option value="" disabled>
-              Chọn…
-            </option>
-            {LEVELS.map((p) => (
-              <option key={p} value={p} disabled={p === detail.priority}>
-                {p}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="pr-reason" className="text-xs">
-            Lý do (bắt buộc)
-          </Label>
-          <Textarea
-            id="pr-reason"
-            value={reason}
-            aria-describedby="pr-reason-hint"
-            required
-            minLength={3}
-            maxLength={500}
-            rows={2}
-            onChange={(e) => setReason(e.target.value)}
-            className="min-h-8 text-ui-sm"
-          />
-          <p id="pr-reason-hint" className="text-xs text-ink-soft">
-            {REASON_PII_HINT}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className={cn("text-xs", lowering ? "font-medium text-p1-ink" : "text-ink-soft")}>
-          {lowering
-            ? "Hạ mức P1: chỉ người được làm, phải có lý do, ghi nhật ký với danh tính của bạn."
-            : priority
-              ? PRIORITY_LONG_VI[priority]
-              : "Mọi lần đổi mức đều ghi nhật ký."}
-        </p>
+    <form onSubmit={submit} className="space-y-3">
+      <Segmented
+        name="pr-level"
+        legend="Mức mới"
+        value={priority}
+        onChange={setPriority}
+        options={LEVELS.map((p) => ({ value: p, label: p, disabled: p === detail.priority }))}
+      />
+      <ReasonField id="pr-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} />
+      <p className={cn("text-ui-sm", lowering ? "font-medium text-p1-ink" : "text-ink-soft")}>
+        {lowering
+          ? "Hạ mức P1: chỉ người được làm, phải có lý do, ghi nhật ký với danh tính của bạn."
+          : priority
+            ? PRIORITY_LONG_VI[priority]
+            : "Mọi lần đổi mức đều ghi nhật ký."}
+      </p>
+      <div className="flex justify-end">
         <Submit pending={m.isPending} disabled={!priority || reason.trim().length < 3}>
           Đổi mức
         </Submit>
@@ -334,7 +411,7 @@ function PriorityForm({ detail }: { detail: IncidentDetail }) {
   );
 }
 
-function ReviewForm({ detail }: { detail: IncidentDetail }) {
+function ReviewForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
   const m = useReviewAction();
   const canKeep = detail.priority != null && detail.priority !== "CHO_NGUOI_DUYET";
   const [action, setAction] = useState<ReviewAction>(canKeep ? "giu_muc" : "doi_muc");
@@ -354,62 +431,34 @@ function ReviewForm({ detail }: { detail: IncidentDetail }) {
         onSuccess: () => {
           toast.success(action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên");
           setReason("");
+          done();
         },
       },
     );
   };
   return (
-    <form onSubmit={submit} className="space-y-2">
-      <RadioGroup value={action} onValueChange={(v) => setAction(v as ReviewAction)} className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Quyết định duyệt">
-        <label className={cn("flex items-center gap-1.5 text-ui-sm", !canKeep && "opacity-50")}>
-          <RadioGroupItem value="giu_muc" disabled={!canKeep} /> Giữ mức {canKeep ? detail.priority : ""}
-        </label>
-        <label className="flex items-center gap-1.5 text-ui-sm">
-          <RadioGroupItem value="doi_muc" /> Chọn mức khác
-        </label>
-        <label className="flex items-center gap-1.5 text-ui-sm">
-          <RadioGroupItem value="bac_bo" /> Bác bỏ
-        </label>
-      </RadioGroup>
-      {!canKeep && <p className="text-xs text-ink-soft">Hệ thống chưa tự xếp mức: người duyệt chọn P1, P2 hoặc P3.</p>}
-      <div className={cn("grid gap-2", needPriority ? "grid-cols-[8rem_1fr]" : "grid-cols-1")}>
-        {needPriority && (
-          <div className="space-y-1">
-            <Label htmlFor="rv-level" className="text-xs">
-              Mức
-            </Label>
-            <NativeSelect id="rv-level" value={priority} onChange={(v) => setPriority(v as Priority)} required>
-              <option value="" disabled>
-                Chọn…
-              </option>
-              {LEVELS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-        )}
-        <div className="space-y-1">
-          <Label htmlFor="rv-reason" className="text-xs">
-            Lý do (bắt buộc{action === "bac_bo" ? "; chỉ người được bác bỏ, tin mới mâu thuẫn sẽ mở lại sự vụ" : ""})
-          </Label>
-          <Textarea
-            id="rv-reason"
-            value={reason}
-            aria-describedby="rv-reason-hint"
-            required
-            minLength={3}
-            maxLength={500}
-            rows={2}
-            onChange={(e) => setReason(e.target.value)}
-            className="min-h-8 text-ui-sm"
-          />
-          <p id="rv-reason-hint" className="text-xs text-ink-soft">
-            {REASON_PII_HINT}
-          </p>
-        </div>
-      </div>
+    <form onSubmit={submit} className="space-y-3">
+      <Segmented
+        name="rv-action"
+        legend="Quyết định duyệt"
+        value={action}
+        onChange={setAction}
+        options={[
+          { value: "giu_muc", label: `Giữ mức${canKeep ? ` ${detail.priority}` : ""}`, disabled: !canKeep },
+          { value: "doi_muc", label: "Mức khác" },
+          { value: "bac_bo", label: "Bác bỏ" },
+        ]}
+      />
+      {!canKeep && <p className="text-ui-sm text-ink-soft">Hệ thống chưa tự xếp mức: người duyệt chọn P1, P2 hoặc P3.</p>}
+      {needPriority && (
+        <Segmented name="rv-level" legend="Mức" value={priority} onChange={setPriority} options={LEVELS.map((p) => ({ value: p, label: p }))} />
+      )}
+      <ReasonField
+        id="rv-reason"
+        label={`Lý do (bắt buộc${action === "bac_bo" ? "; chỉ người được bác bỏ, tin mới mâu thuẫn sẽ mở lại sự vụ" : ""})`}
+        value={reason}
+        onChange={setReason}
+      />
       <div className="flex justify-end">
         <Submit pending={m.isPending} disabled={!valid}>
           {action === "bac_bo" ? "Bác bỏ" : "Duyệt"}

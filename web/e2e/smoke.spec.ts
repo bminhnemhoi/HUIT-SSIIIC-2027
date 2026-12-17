@@ -55,6 +55,8 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
   await expect(queue.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("j");
+  // H-05: ba tab Lý do, Bằng chứng, Nhật ký mặc định đóng; bấm Lý do mới thấy phần "Vì sao mức này".
+  await page.getByRole("tab", { name: /^Lý do/ }).click();
   await expect(page.getByRole("heading", { name: "Vì sao mức này" })).toBeVisible();
   await page.getByRole("tab", { name: /Nhật ký/ }).click();
   await expect(page.getByRole("tabpanel", { name: "Nhật ký" })).toBeVisible();

@@ -186,7 +186,7 @@ test("consequential actions confirm", async ({ page, request }) => {
   const actions = page.getByRole("region", { name: "Thao tác của người trực" });
   await expect(actions).toBeVisible();
   await actions.getByRole("tab", { name: "Đổi mức" }).click();
-  await actions.getByLabel("Mức mới").selectOption("P2");
+  await actions.getByRole("radio", { name: "P2", exact: true }).check();
   await actions.getByLabel("Lý do (bắt buộc)").fill("Kiểm thử: đã gọi lại xác nhận");
   const lower = actions.getByRole("button", { name: "Đổi mức" });
   await expect(lower).toBeVisible();
@@ -246,7 +246,7 @@ test("consequential actions confirm", async ({ page, request }) => {
   await openIncident(page, p1Id);
   const lowerActions = page.getByRole("region", { name: "Thao tác của người trực" });
   await lowerActions.getByRole("tab", { name: "Đổi mức" }).click();
-  await lowerActions.getByLabel("Mức mới").selectOption("P2");
+  await lowerActions.getByRole("radio", { name: "P2", exact: true }).check();
   await lowerActions.getByLabel("Lý do (bắt buộc)").fill("Kiểm thử: đã gọi lại xác nhận");
   await expectConfirmation(lowerActions.getByRole("button", { name: "Đổi mức" }));
 

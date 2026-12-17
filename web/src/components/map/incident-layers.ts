@@ -13,11 +13,15 @@ import { MAP_COLORS, MARKER_KEYS, MARKER_RANK, type MarkerKey, clusterDiameter, 
 
 export const INCIDENT_SOURCE = "incidents";
 export const SELECTED_SOURCE = "selected";
+/** Điểm đang được rê chuột ở hàng đợi hoặc trên bản đồ (Bàn trực). */
+export const HOVER_SOURCE = "hovered";
 export const P1_TAG_IMAGE = "p1-tag";
 const CLUSTER_IMAGE = "cluster:";
 
 /** Lớp bấm được, lớp trên cùng trước (thứ tự của `queryRenderedFeatures`). */
 export const CLICKABLE_LAYERS = ["inc-p1-tag", "inc-clusters", "inc-points"];
+/** Như trên, cộng chấm đang chọn đã tách khỏi cụm (chỉ có khi `detachSelected`). */
+export const CLICKABLE_LAYERS_DETACHED = ["inc-selected-tag", "inc-selected-dot", ...CLICKABLE_LAYERS];
 
 /**
  * Bán kính vòng chọn (px): bao trọn cả dấu nhóm lớn nhất. Vòng đặt ở tọa độ thật của sự vụ, còn dấu nhóm nằm ở
@@ -85,8 +89,48 @@ const TAG_OFFSET = [
 const SINGLE: FilterSpecification = ["!", ["has", "point_count"]];
 const CLOSED_FADE = (closed: number) => ["case", ["get", "closed"], closed, 1] as ExpressionSpecification;
 
-/** Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, vòng chọn, nhãn P1. */
-export function incidentLayers(): LayerSpecification[] {
+/**
+ * Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, vòng chọn, nhãn P1.
+ *
+ * `detachSelected` (Bàn trực, H-05): sự vụ đang chọn đã bị lấy khỏi nguồn gom cụm và nằm trong `SELECTED_SOURCE` với
+ * đủ thuộc tính, nên nó được vẽ thành chấm riêng có viền kem sát chấm, không bao giờ đè lên một dấu nhóm. Thêm vòng
+ * sáng của điểm đang được rê chuột (`HOVER_SOURCE`).
+ */
+export function incidentLayers({ detachSelected = false }: { detachSelected?: boolean } = {}): LayerSpecification[] {
+  const ringRadius = detachSelected ? (["+", DOT_RADIUS, 6] as ExpressionSpecification) : SELECT_RING_RADIUS;
+  const detached: LayerSpecification[] = detachSelected
+    ? [
+        {
+          id: "inc-hover",
+          type: "circle",
+          source: HOVER_SOURCE,
+          paint: {
+            "circle-color": "transparent",
+            "circle-radius": ["+", DOT_RADIUS, 5] as ExpressionSpecification,
+            "circle-stroke-color": MAP_COLORS.cream,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-opacity": 0.7,
+          },
+        },
+        {
+          id: "inc-selected-dot-halo",
+          type: "circle",
+          source: SELECTED_SOURCE,
+          paint: { "circle-color": MAP_COLORS.ink, "circle-radius": ["+", DOT_RADIUS, DOT_STROKE, HALO] as ExpressionSpecification },
+        },
+        {
+          id: "inc-selected-dot",
+          type: "circle",
+          source: SELECTED_SOURCE,
+          paint: {
+            "circle-color": ["get", "color"],
+            "circle-radius": DOT_RADIUS,
+            "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, MAP_COLORS.cream],
+            "circle-stroke-width": DOT_STROKE,
+          },
+        },
+      ]
+    : [];
   return [
     {
       id: "inc-halo",
@@ -133,9 +177,9 @@ export function incidentLayers(): LayerSpecification[] {
       source: SELECTED_SOURCE,
       paint: {
         "circle-color": "transparent",
-        "circle-radius": SELECT_RING_RADIUS,
+        "circle-radius": ringRadius,
         "circle-stroke-color": MAP_COLORS.cream,
-        "circle-stroke-width": 5,
+        "circle-stroke-width": detachSelected ? 2.5 : 5,
       },
     },
     {
@@ -144,11 +188,12 @@ export function incidentLayers(): LayerSpecification[] {
       source: SELECTED_SOURCE,
       paint: {
         "circle-color": "transparent",
-        "circle-radius": SELECT_RING_RADIUS + 1.25,
+        "circle-radius": detachSelected ? (["+", DOT_RADIUS, 7.25] as ExpressionSpecification) : SELECT_RING_RADIUS + 1.25,
         "circle-stroke-color": MAP_COLORS.ink,
-        "circle-stroke-width": 2.5,
+        "circle-stroke-width": detachSelected ? 1.5 : 2.5,
       },
     },
+    ...detached,
     {
       id: "inc-p1-tag",
       type: "symbol",
@@ -164,6 +209,23 @@ export function incidentLayers(): LayerSpecification[] {
         "icon-ignore-placement": true,
       },
     },
+    ...(detachSelected
+      ? ([
+          {
+            id: "inc-selected-tag",
+            type: "symbol",
+            source: SELECTED_SOURCE,
+            filter: ["==", ["get", "rank"], MARKER_RANK.P1],
+            layout: {
+              "icon-image": P1_TAG_IMAGE,
+              "icon-anchor": "bottom-left",
+              "icon-offset": TAG_OFFSET,
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+            },
+          },
+        ] satisfies LayerSpecification[])
+      : []),
   ];
 }
 

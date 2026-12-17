@@ -280,6 +280,8 @@ test("phim tat", async ({ page, request }) => {
   await expect(queue).toHaveAttribute("aria-busy", "false");
   await expect(queue.getByRole("option")).toHaveCount(3);
 
+  // Ô tìm mở bằng kính lúp ở hàng chip (H-05).
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
   const search = page.getByLabel("Tìm theo mã phiếu hoặc địa danh");
   await search.fill("PHT");
   await expect(queue.getByRole("option")).toHaveCount(2);
@@ -304,7 +306,6 @@ test("phim tat", async ({ page, request }) => {
   await firstRow.click();
   await expect(firstRow).toBeFocused();
 
-  test.fail(true, 'chờ T063: bảng phím tắt mở bằng "?"');
   await page.keyboard.press("Shift+Slash");
   const help = page.getByRole("dialog", { name: /Phím tắt/ });
   await expect(help).toBeVisible();

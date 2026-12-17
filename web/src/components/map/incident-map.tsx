@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
+import { CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { TOKENS } from "@/design/tokens";
@@ -15,6 +15,7 @@ import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
   type LocationHintProps,
   MAP_COLORS,
+  circlePolygon,
   clusterIcon,
   graticule,
   inMapArea,
@@ -27,6 +28,8 @@ import {
 } from "./geo";
 import {
   CLICKABLE_LAYERS,
+  CLICKABLE_LAYERS_DETACHED,
+  HOVER_SOURCE,
   INCIDENT_CLUSTER,
   INCIDENT_SOURCE,
   P1_TAG_IMAGE,
@@ -38,7 +41,7 @@ import {
   orderSpot,
   parseClusterImage,
 } from "./incident-layers";
-import { MapLegend } from "./map-legend";
+import { LegendList, MapLegend } from "./map-legend";
 import { SpotList } from "./spot-list";
 
 /** Ranh xã cục bộ trong web/public (không gọi Internet). */
@@ -63,7 +66,24 @@ export interface IncidentMapProps {
   routes?: MapRoute[];
   /** Các điểm cần nằm trong khung nhìn (màn Thẻ đội): khi đổi thì bản đồ bay tới khung bao. */
   fitTo?: [number, number][];
+  /**
+   * Bàn trực (H-05): thanh nút dính góc dưới phải (phóng to, thu nhỏ, xem toàn vùng, mở rộng, chú giải), thước tỉ lệ
+   * và dòng nguồn ở góc dưới trái, sự vụ đang chọn tách khỏi cụm, vòng sai số chỉ cho sự vụ đang chọn.
+   */
+  deskControls?: boolean;
+  /** Bàn trực: các khối đang ẩn (phím M). */
+  full?: boolean;
+  onToggleFull?: () => void;
+  /** Bàn trực: sự vụ đang được rê chuột ở hàng đợi hoặc trên bản đồ. */
+  hoverId?: string | null;
+  onHover?: (id: string | null) => void;
 }
+
+const DESK_CTL =
+  "flex min-w-10 items-center justify-center gap-2 border-l border-rule transition-colors first:border-l-0 hover:bg-secondary aria-pressed:bg-secondary";
+
+/** Vòng sai số chỉ vẽ khi vị trí là ước lượng (từ địa danh); ghim tay hoặc tọa độ đo thì không vẽ. */
+const ESTIMATE_RING_MIN_M = 250;
 
 export type MapRoute = { id: string; from: [number, number]; to: [number, number]; on: boolean; focus: boolean };
 
@@ -183,7 +203,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         // Lùi xa nhất là cả nước (VN_VIEW_BOUNDS); nền chi tiết chỉ có trong Đắk Lắk, phần còn lại là ranh tỉnh OCHA.
         maxBounds: VN_VIEW_BOUNDS,
         renderWorldCopies: false,
-        attributionControl: { compact: false },
+        attributionControl: live.current.deskControls ? false : { compact: false },
         maxZoom: MAP_MAX_ZOOM,
         minZoom: VN_MIN_ZOOM,
         dragRotate: false,
@@ -192,8 +212,14 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       });
       map.touchZoomRotate.disableRotation();
       map.setPadding(live.current.inset ?? NO_INSET);
-      map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-      map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
+      if (live.current.deskControls) {
+        // Thước và nguồn nằm chung góc dưới trái, không khối nào che (xem .desk-map trong globals.css).
+        map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 100 }), "bottom-left");
+        map.addControl(new ml.AttributionControl({ compact: false }), "bottom-left");
+      } else {
+        map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
+      }
       mapRef.current = map;
       detachTestHook = attachTestHook(window, E2E_MAP_KEY, map, E2E_HOOKS);
 
@@ -276,7 +302,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           source: "vn-provinces",
           paint: {
             "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.35, 7, 0.25, 8, 0] as unknown as number,
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.25, 7, 0.16, 8, 0] as unknown as number,
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7, 0.9] as unknown as number,
           },
         });
@@ -320,7 +346,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           source: "communes",
           paint: {
             "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.3],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.08, 11, 0.18],
             "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 12, 1.2],
           },
         });
@@ -352,7 +378,9 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           id: "areas-line",
           type: "line",
           source: "areas",
-          paint: { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
+          paint: live.current.deskControls
+            ? { "line-color": MAP_COLORS.cream, "line-width": 1.5, "line-dasharray": [2, 2], "line-opacity": 0.85 }
+            : { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
         });
         m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });
         m.addLayer({
@@ -392,14 +420,23 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         });
         m.addSource(INCIDENT_SOURCE, { type: "geojson", data: empty, ...INCIDENT_CLUSTER });
         m.addSource(SELECTED_SOURCE, { type: "geojson", data: empty });
-        for (const layer of incidentLayers()) m.addLayer(layer);
+        m.addSource(HOVER_SOURCE, { type: "geojson", data: empty });
+        for (const layer of incidentLayers({ detachSelected: Boolean(live.current.deskControls) })) m.addLayer(layer);
+        const clickable = live.current.deskControls ? CLICKABLE_LAYERS_DETACHED : CLICKABLE_LAYERS;
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
-        m.on("mousemove", CLICKABLE_LAYERS, (e) => {
+        let hovered: string | null = null;
+        const setHovered = (id: string | null) => {
+          if (hovered === id) return;
+          hovered = id;
+          live.current.onHover?.(id);
+        };
+        m.on("mousemove", clickable, (e) => {
           if (live.current.pinMode) return;
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
           if (!f) return;
+          setHovered(f.properties.cluster ? null : ((f.properties.id as string | undefined) ?? null));
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
           const strong = document.createElement("strong");
@@ -420,8 +457,9 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
-        m.on("mouseleave", CLICKABLE_LAYERS, () => {
+        m.on("mouseleave", clickable, () => {
           m.getCanvas().style.cursor = "";
+          setHovered(null);
           popup.remove();
         });
         m.on("mousemove", "teams", (e) => {
@@ -436,7 +474,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         });
         m.on("mouseleave", "teams", () => popup.remove());
         m.on("mousemove", "flood-fill", (e) => {
-          if (live.current.pinMode || m.queryRenderedFeatures(e.point, { layers: [...CLICKABLE_LAYERS, "teams"] }).length) {
+          if (live.current.pinMode || m.queryRenderedFeatures(e.point, { layers: [...clickable, "teams"] }).length) {
             return;
           }
           const f = e.features?.[0];
@@ -484,7 +522,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             live.current.onPick([Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))]);
             return;
           }
-          const f = m.queryRenderedFeatures(e.point, { layers: CLICKABLE_LAYERS })[0];
+          const f = m.queryRenderedFeatures(e.point, { layers: clickable })[0];
           if (!f) {
             setSpot(null);
             return;
@@ -513,8 +551,45 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     // Đổi sáng/tối thì dựng lại bản đồ; các lớp dữ liệu tự nạp lại khi "ready" bật trở lại.
   }, [light]);
 
-  const features = useMemo(() => incidentFeatures(incidents), [incidents]);
-  const selection = useMemo(() => selectedFeature(incidents, selectedId), [incidents, selectedId]);
+  const deskControls = Boolean(props.deskControls);
+  const all = useMemo(() => incidentFeatures(incidents), [incidents]);
+  // Bàn trực: sự vụ đang chọn tách khỏi nguồn gom cụm (vẽ riêng ở SELECTED_SOURCE), và chỉ nó có vòng sai số.
+  const features = useMemo(() => {
+    if (!deskControls) return all;
+    const sel = all.points.features.find((f) => f.id === selectedId);
+    const radius = Number(sel?.properties?.radius_m ?? 0);
+    const [lon, lat] = (sel?.geometry.coordinates ?? [0, 0]) as [number, number];
+    return {
+      points: { ...all.points, features: all.points.features.filter((f) => f.id !== selectedId) },
+      areas: {
+        type: "FeatureCollection" as const,
+        features:
+          sel && radius >= ESTIMATE_RING_MIN_M
+            ? [{ type: "Feature" as const, geometry: circlePolygon(lon, lat, radius / 1000), properties: { id: selectedId } }]
+            : [],
+      },
+    };
+  }, [all, deskControls, selectedId]);
+  const selection = useMemo(
+    () =>
+      deskControls
+        ? { type: "FeatureCollection" as const, features: all.points.features.filter((f) => f.id === selectedId) }
+        : selectedFeature(incidents, selectedId),
+    [all, deskControls, incidents, selectedId],
+  );
+  const hoverId = props.hoverId ?? null;
+  const hovering = useMemo(
+    () => ({ type: "FeatureCollection" as const, features: all.points.features.filter((f) => f.id === hoverId && f.id !== selectedId) }),
+    [all, hoverId, selectedId],
+  );
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m || !deskControls) return;
+    (m.getSource(HOVER_SOURCE) as GeoJSONSource | undefined)?.setData(hovering);
+  }, [ready, deskControls, hovering]);
+  const [legendOpen, setLegendOpen] = useState(false);
+  // Thông báo nổi trên bản đồ: Bàn trực dùng nền phẳng (H-05, không kính mờ).
+  const note = deskControls ? "border border-rule bg-panel" : "glass";
   const spotItems = useMemo(() => (spot ? orderSpot(spot.ids, incidents) : []), [spot, incidents]);
   const missing = useMemo(() => incidents.filter((i) => i.location.lat == null).length, [incidents]);
   // Bản đồ khóa trong tỉnh: điểm ngoài khung không thể hiện ra, nên phải báo thay vì lặng lẽ giấu đi.
@@ -621,6 +696,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     <div
       className={cn(
         "map-inset relative h-full w-full bg-[var(--map-paper)] [[data-theme=light]_&]:bg-[var(--map-paper-light)]",
+        deskControls && "desk-map",
         pinMode && "map-pin-mode",
       )}
       style={
@@ -639,7 +715,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         {pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink"
+            className={cn(note, "flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink")}
           >
             <CrosshairIcon className="size-4 shrink-0" aria-hidden />
             Bấm vào bản đồ để ghim vị trí{pinTarget ? ` cho sự vụ ${pinTarget}` : ""} · Esc để hủy
@@ -648,26 +724,26 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         {/* Khi đang ghim, ẩn các thông báo phụ để người trực chỉ thấy một chỉ dẫn. */}
         {!pinMode && basemap && !basemap.tiles && (
           <p
-            className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-ink-soft"
+            className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-ink-soft")}
           >
             Chưa có nền bản đồ offline, đang dùng ranh xã và lưới 0,1°.
           </p>
         )}
         {!pinMode && missing > 0 && (
-          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
+          <p className={cn(note, "pointer-events-auto flex items-center gap-1.5 rounded-control px-3 py-2 text-xs text-review-ink")}>
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {missing} sự vụ chưa có tọa độ, chỉ xem được ở hàng đợi.
           </p>
         )}
         {!pinMode && offMap > 0 && (
-          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
+          <p className={cn(note, "pointer-events-auto flex items-center gap-1.5 rounded-control px-3 py-2 text-xs text-review-ink")}>
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
             {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
             Xem ở hàng đợi, nhãn “{OUT_OF_AREA_VI}”.
           </p>
         )}
         {error && (
-          <p className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-p1-ink">
+          <p className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-p1-ink")}>
             Lỗi bản đồ: {error}
           </p>
         )}
@@ -687,16 +763,72 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         />
       )}
 
-      <button
-        type="button"
-        onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
-        className="chrome-surface absolute top-[calc(var(--mi-t)+88px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary"
-        aria-label="Xem toàn vùng"
-      >
-        <ExpandIcon className="size-4" aria-hidden />
-      </button>
-
-      <MapLegend mapBox={container} ready={ready} />
+      {deskControls ? (
+        <>
+          {legendOpen && (
+            <div
+              id="desk-legend"
+              className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
+            >
+              <LegendList />
+            </div>
+          )}
+          <div
+            role="toolbar"
+            aria-label="Điều khiển bản đồ"
+            className={cn(
+              "absolute right-0 bottom-0 z-10 flex h-10 overflow-hidden border-t border-l border-rule bg-panel text-ui-sm text-ink",
+              "max-[860px]:top-0 max-[860px]:bottom-auto max-[860px]:border-t-0 max-[860px]:border-b",
+              legendOpen ? "max-[860px]:rounded-bl-none" : "rounded-tl-frame max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame",
+            )}
+          >
+            {[
+              { label: "Phóng to", icon: PlusIcon, run: () => mapRef.current?.zoomIn({ duration: 250 }) },
+              { label: "Thu nhỏ", icon: MinusIcon, run: () => mapRef.current?.zoomOut({ duration: 250 }) },
+              {
+                label: "Xem toàn vùng",
+                icon: ExpandIcon,
+                run: () => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 }),
+              },
+            ].map(({ label, icon: Icon, run }) => (
+              <button key={label} type="button" aria-label={label} onClick={run} className={DESK_CTL}>
+                <Icon className="size-4" aria-hidden />
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={Boolean(props.full)}
+              onClick={props.onToggleFull}
+              className={cn(DESK_CTL, "px-3.5 max-[860px]:hidden")}
+            >
+              {props.full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
+              {props.full ? "Hiện các khối" : "Mở rộng"}
+              <kbd className="font-sans text-xs font-semibold text-ink-soft">M</kbd>
+            </button>
+            <button
+              type="button"
+              aria-expanded={legendOpen}
+              aria-controls="desk-legend"
+              onClick={() => setLegendOpen((v) => !v)}
+              className={cn(DESK_CTL, "px-3.5", legendOpen && "bg-secondary")}
+            >
+              Chú giải
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
+            className="chrome-surface absolute top-[calc(var(--mi-t)+88px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary"
+            aria-label="Xem toàn vùng"
+          >
+            <ExpandIcon className="size-4" aria-hidden />
+          </button>
+          <MapLegend mapBox={container} ready={ready} />
+        </>
+      )}
     </div>
   );
 });

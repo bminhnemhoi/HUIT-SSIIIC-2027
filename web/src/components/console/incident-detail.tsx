@@ -1,14 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { memo, useRef, useState } from "react";
-import { CountUp } from "@/lib/count-up";
-import { useEntrance } from "@/lib/motion";
-import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon } from "lucide-react";
+import { memo } from "react";
+import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { isOutOfArea } from "@/components/map/geo";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
+import type { ActionTab } from "@/lib/permissions";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
 import { decisionProvenance, requestTextVi } from "@/lib/provenance";
 import {
@@ -34,246 +33,255 @@ import {
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
+/** Tab xem (Lý do, Bằng chứng, Nhật ký). Cùng với `ActionTab` thành "phần đang mở" của khối chi tiết: mỗi lúc một. */
+export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
+export type DetailPart = InfoTab | ActionTab;
+const INFO_TABS: InfoTab[] = ["ly-do", "bang-chung", "nhat-ky"];
+export const isInfoTab = (p: DetailPart | null): p is InfoTab => p != null && (INFO_TABS as string[]).includes(p);
+
 interface Props {
   id: string | null;
   now: string | undefined;
   pin: PinControl;
   overdue: boolean;
+  /** Phần đang mở (một tab hoặc một form), do Bàn trực giữ để Esc lùi từng bước và đổi sự vụ thì đóng hết. */
+  part: DetailPart | null;
+  onPart: (p: DetailPart | null) => void;
+  onClose: () => void;
 }
 
-export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, overdue }: Props) {
+/** Khối chi tiết của Bàn trực (H-05). Không chọn sự vụ thì không vẽ gì: khối chỉ còn dải trạng thái. */
+export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, overdue, part, onPart, onClose }: Props) {
   const q = useIncident(id);
   const meta = useMeta();
 
-  if (!id) {
-    return (
-      <aside className="paper flex h-full min-h-[22rem] flex-col justify-end gap-6 rounded-3xl p-6 text-ui-sm text-ink-soft">
-        <h2 className="font-display text-[1.75rem] leading-tight text-ink [text-wrap:balance]">Duyệt một sự vụ trong ba bước</h2>
-        <ol className="space-y-3">
-          {[
-            ["Chọn nơi cần cứu", "Bấm một dòng ở hàng đợi hoặc một ghim trên bản đồ."],
-            ["Xem lý do", "Phiếu ghi vì sao máy xếp mức này, kèm bằng chứng."],
-            ["Bấm Duyệt", "Bạn quyết định. Mọi thao tác được ghi nhật ký."],
-          ].map(([t, d], i) => (
-            <li key={t} className="flex gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-rule-strong font-display text-ui-md text-ink tabular">
-                {i + 1}
-              </span>
-              <span>
-                <span className="block font-semibold text-ink">{t}</span>
-                <span className="block text-ink-soft [text-wrap:pretty]">{d}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </aside>
-    );
-  }
-
+  if (!id) return null;
   if (q.isPending) {
     return (
-      <aside className="paper h-full space-y-4 rounded-3xl p-6" aria-busy>
-        <div className="h-5 w-24 animate-pulse rounded-full bg-secondary" />
-        <div className="h-8 w-2/3 animate-pulse rounded-lg bg-secondary" />
-        <div className="h-16 w-1/2 animate-pulse rounded-lg bg-secondary" />
-        <div className="h-24 animate-pulse rounded-lg bg-secondary" />
-      </aside>
+      <div className="space-y-4 border-t border-rule px-5 py-5" aria-busy>
+        <div className="h-5 w-24 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+        <div className="h-7 w-2/3 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+        <div className="h-12 w-1/2 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+      </div>
     );
   }
   if (q.isError || !q.data) {
     return (
-      <aside className="paper h-full rounded-3xl p-6 text-ui-sm text-ink-soft" role="status">
-        Không tải được chi tiết sự vụ {id}. Kiểm tra backend rồi chọn lại.
-      </aside>
+      <div className="flex items-start justify-between gap-3 border-t border-rule px-5 py-4 text-ui-sm text-ink-soft" role="status">
+        <p>Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.</p>
+        <CloseButton onClose={onClose} />
+      </div>
     );
   }
-  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} overdue={overdue} />;
+  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} overdue={overdue} part={part} onPart={onPart} onClose={onClose} />;
 });
 
-type Tab = "ly-do" | "bang-chung" | "nhat-ky";
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Đóng chi tiết (Esc)"
+      className="-my-1 grid size-8 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+    >
+      <XIcon className="size-4" aria-hidden />
+    </button>
+  );
+}
 
-function DetailBody({ d, meta, now, pin, overdue }: { d: Detail; meta?: Meta; now?: string; pin: PinControl; overdue: boolean }) {
-  const [tab, setTab] = useState<Tab>("ly-do");
-  const root = useRef<HTMLElement>(null);
-  useEntrance(root, [d.incident_id]);
+const TAB_LABEL: Record<InfoTab, string> = { "ly-do": "Lý do", "bang-chung": "Bằng chứng", "nhat-ky": "Nhật ký" };
+
+function DetailBody({
+  d,
+  meta,
+  now,
+  pin,
+  overdue,
+  part,
+  onPart,
+  onClose,
+}: {
+  d: Detail;
+  meta?: Meta;
+  now?: string;
+  pin: PinControl;
+  overdue: boolean;
+  part: DetailPart | null;
+  onPart: (p: DetailPart | null) => void;
+  onClose: () => void;
+}) {
   const closed = d.state === "RESOLVED" || d.state === "REJECTED";
   const wait = minutesBetween(d.first_reported_at, now);
   const loc = d.location;
   const noLoc = loc.lat == null || loc.resolution === "khong_ro";
   const outOfArea = isOutOfArea(loc);
-  const why = splitRationale(d.rationale_vi);
-  const reasons = reasonLines(why.main);
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "ly-do", label: "Lý do" },
-    { id: "bang-chung", label: "Bằng chứng", count: d.evidence.length + d.requests.length },
-    { id: "nhat-ky", label: "Nhật ký", count: d.ledger.length },
-  ];
+  const tab = isInfoTab(part) ? part : null;
+  const counts: Record<InfoTab, number | null> = {
+    "ly-do": null,
+    "bang-chung": d.evidence.length + d.requests.length,
+    "nhat-ky": d.ledger.length,
+  };
+  const message = d.requests.map((r) => requestTextVi(r)).find(Boolean) ?? null;
+  const need = [
+    d.people_count ? "người cần cứu" : "chưa rõ số người",
+    d.hazards.length ? (HAZARD_VI[d.hazards[0]] ?? d.hazards[0]).toLowerCase() : null,
+    ...d.vulnerable.map((v) => (VULNERABLE_VI[v] ?? v).toLowerCase()),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  // Nhãn nguồn lưu sẵn / trực tiếp luôn hiện (bất biến 7). Nguồn "bộ quy tắc" nói ở tab Lý do.
+  const sources = d.result_sources.filter((s) => s !== "rules");
+  const flags = [
+    overdue && !closed && <Chip key="od" tone="danger">Quá hạn chưa có đội</Chip>,
+    d.pending_review && <Chip key="pr" tone="warn">Chờ người duyệt</Chip>,
+    outOfArea && (
+      <Chip key="oa" tone="warn">
+        <MapPinXIcon className="size-3" aria-hidden /> {OUT_OF_AREA_VI}
+      </Chip>
+    ),
+    noLoc && !outOfArea && (
+      <Chip key="nl" tone="warn">
+        <MapPinOffIcon className="size-3" aria-hidden /> Thiếu vị trí
+      </Chip>
+    ),
+    d.reports > 1 && <Chip key="rp" tone="quiet">{d.reports} tin gộp</Chip>,
+  ].filter(Boolean);
 
   return (
-    <aside
-      ref={root}
-      className="paper paper-stack flex h-full min-h-0 flex-col overflow-hidden rounded-3xl"
-      aria-label={`Phiếu sự vụ ${d.ticket_code ?? d.incident_id}`}
-    >
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-        <header className="px-6 pt-5 pb-4">
-          <div data-reveal className="flex items-center gap-2">
-            <PriorityBadge priority={d.priority} />
-            <span className="truncate text-xs text-ink-soft">{STATE_VI[d.state]}</span>
-            <span className={cn("ml-auto shrink-0 text-xs tabular", !closed && d.priority === "P1" ? "text-p1-ink" : "text-ink-soft")}>
-              {closed ? "đã đóng" : `chờ ${fmtDuration(wait)}`}
-            </span>
-          </div>
-          <h2 data-reveal className="mt-3 font-display text-[1.625rem] leading-tight">
-            {loc.commune ?? "Chưa rõ xã"}
-          </h2>
-          {loc.old_admin && (
-            <p data-reveal className="mt-0.5 truncate text-xs text-ink-faint">
-              tên cũ: {loc.old_admin}
-            </p>
-          )}
-          {loc.plus_code && (
-            <p data-reveal className="mt-0.5 text-xs whitespace-nowrap text-ink-faint">
-              Plus Code <span className="font-mono">{loc.plus_code}</span>
-            </p>
-          )}
-          <div data-reveal className="mt-4 flex items-center gap-4">
-            <span className="num text-[3.5rem] tracking-tight">
-              {d.people_count != null ? <CountUp value={d.people_count} /> : "?"}
-            </span>
-            <span className="min-w-0 text-ui-sm leading-snug">
-              <span className="block font-semibold">
-                {d.people_count ? "người cần cứu" : "chưa rõ số người"}
-                {d.hazards.length ? `, ${(HAZARD_VI[d.hazards[0]] ?? d.hazards[0]).toLowerCase()}` : ""}
-              </span>
-              {d.vulnerable.length > 0 && (
-                <span className="block truncate text-ink-soft">
-                  {d.vulnerable.map((v) => (VULNERABLE_VI[v] ?? v).toLowerCase()).join(", ")}
-                </span>
-              )}
-            </span>
-          </div>
-          <div data-reveal className="mt-4 flex flex-wrap items-center gap-1.5">
-            {overdue && !closed && <Chip tone="danger">Quá hạn chưa có đội</Chip>}
-            {d.pending_review && <Chip tone="warn">Chờ người duyệt</Chip>}
-            {outOfArea && (
-              <Chip tone="warn">
-                <MapPinXIcon className="size-3" aria-hidden /> {OUT_OF_AREA_VI}
-              </Chip>
-            )}
-            {noLoc && !outOfArea && (
-              <Chip tone="warn">
-                <MapPinOffIcon className="size-3" aria-hidden /> Thiếu vị trí
-              </Chip>
-            )}
-            <span className="ml-auto flex items-center gap-2 text-xs text-ink-soft tabular">
-              {d.reports > 1 ? `${d.reports} tin gộp` : "1 tin"}
-              <SourceLabels sources={d.result_sources} />
-            </span>
-          </div>
-        </header>
+    <aside className="flex min-h-0 flex-auto flex-col border-t border-rule" aria-label={`Phiếu sự vụ ${d.ticket_code ?? d.incident_id}`}>
+      <div className="min-h-0 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain">
+        <div className="flex items-center gap-3 pt-4 pr-3 pl-5 text-ui-sm text-ink-soft">
+          <PriorityBadge priority={d.priority} />
+          <span className="truncate">{STATE_VI[d.state]}</span>
+          {sources.length > 0 && <SourceLabels sources={sources} />}
+          <span className={cn("ml-auto shrink-0 tabular", !closed && d.priority === "P1" && "text-p1-ink")}>
+            {closed ? "đã đóng" : `chờ ${fmtDuration(wait)}`}
+          </span>
+          <CloseButton onClose={onClose} />
+        </div>
 
-        <div className="tear mx-6" aria-hidden />
-
-        <section data-reveal className="px-6 pt-4" aria-labelledby="why-title">
-          <h3 id="why-title" className="sr-only">
-            Vì sao mức này
-          </h3>
-          {reasons.length > 0 ? (
-            <ul className="space-y-1.5 text-ui-base leading-snug">
-              {reasons.map((r) => (
-                <li key={r} className="flex gap-2.5">
-                  <span className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-p1" aria-hidden />
-                  {r}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-ui-base text-ink-soft">Chưa xếp mức.</p>
-          )}
-          {d.override_reason && (
-            <p className="mt-2 text-ui-sm">
-              <span className="font-semibold">Người duyệt ghi:</span> {d.override_reason}
-            </p>
-          )}
-          {d.urgency != null && (
-            <div className="mt-4 flex items-center gap-3">
-              <span className="text-xs text-ink-soft">Khẩn cấp</span>
-              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                <span
-                  data-bar
-                  className="absolute inset-y-0 left-0 origin-left rounded-full bg-gradient-to-r from-p2 to-p1"
-                  style={{ width: `${Math.min(100, Math.max(0, d.urgency))}%` }}
-                />
-              </span>
-              <span className="num text-[1.125rem] tabular" aria-label={`Điểm khẩn cấp ${fmtNum(d.urgency, 0)} trên 100`}>
-                {fmtNum(d.urgency, 0)}
-              </span>
-            </div>
-          )}
-          <p className="mt-1.5 text-[0.6875rem] text-ink-faint">
-            {d.decided_by === "human" ? "Mức do người quyết." : "Bộ luật xếp mức, máy không tự quyết."}
+        <div className="px-5 pt-3">
+          <h2 className="font-display text-ui-3xl leading-tight [text-wrap:balance]">{loc.commune ?? "Chưa rõ xã"}</h2>
+          <p className="mt-1 text-ui-sm text-ink-soft [text-wrap:pretty]">
+            {d.ticket_code ?? d.incident_id}
+            {loc.old_admin ? `, tên cũ ${loc.old_admin}` : ""}
           </p>
-        </section>
+        </div>
 
-        <div data-reveal className="sticky top-0 z-10 mt-4 bg-sheet/95 px-5 pt-1 pb-2 backdrop-blur-sm" role="tablist" aria-label="Chi tiết phiếu">
-          <div className="flex gap-1 rounded-full bg-background/40 p-1">
-            {tabs.map((t) => (
+        <div className="flex items-center gap-4 px-5 pt-4 pb-4">
+          <span className="num shrink-0 text-[2.875rem]">{d.people_count ?? "?"}</span>
+          <div className="min-w-0 text-ui-base leading-snug">
+            <p className="font-semibold">{need}</p>
+            {message && <p className="mt-0.5 line-clamp-2 text-ink-soft [text-wrap:pretty]">{message}</p>}
+          </div>
+        </div>
+        {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
+
+        <div role="tablist" aria-label="Chi tiết phiếu" className="grid grid-cols-3 border-t border-rule">
+          {INFO_TABS.map((t, i) => {
+            const on = tab === t;
+            return (
               <button
-                key={t.id}
+                key={t}
                 type="button"
                 role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls={`panel-${t.id}`}
-                onClick={() => setTab(t.id)}
+                id={`tab-${t}`}
+                aria-selected={on}
+                aria-controls={on ? `panel-${t}` : undefined}
+                onClick={() => onPart(on ? null : t)}
                 className={cn(
-                  "flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-ui-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97]",
-                  tab === t.id ? "bg-panel text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                  "h-11 text-ui-base transition-colors",
+                  i > 0 && "border-l border-rule",
+                  on ? "bg-secondary font-semibold text-ink" : "text-ink-soft hover:bg-secondary/60 hover:text-ink",
                 )}
               >
-                {t.label}
-                {t.count != null && t.count > 0 && <span className="text-xs text-ink-faint tabular">{t.count}</span>}
+                {TAB_LABEL[t]}
+                {counts[t] ? <span className="ml-1.5 tabular">{counts[t]}</span> : null}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="tab-panel space-y-5 px-6 pt-2 pb-6">
-          {tab === "ly-do" && (
-            <>
-              {d.rule_hits.length > 0 && (
-                <Block title="Luật đã kích hoạt">
-                  <ul className="flex flex-wrap gap-1" aria-label="Luật đã kích hoạt">
-                    {d.rule_hits.map((r) => (
-                      <li key={r}>
-                        <Chip tone={r.startsWith("R_TINH_MANG") ? "danger" : "neutral"} title={ruleLabel(r)}>
-                          <span className="font-mono">{r}</span>
-                        </Chip>
-                      </li>
-                    ))}
-                  </ul>
-                  {d.priority && <p className="mt-2 text-xs text-ink-soft">{PRIORITY_LONG_VI[d.priority]}</p>}
-                </Block>
-              )}
-              <Block title="Điểm theo tiêu chí">
-                <CriteriaSection d={d} meta={meta} />
-              </Block>
-            </>
-          )}
-          {tab === "bang-chung" && <EvidenceTab d={d} noLoc={noLoc} outOfArea={outOfArea} />}
-          {tab === "nhat-ky" && <LedgerTimeline entries={d.ledger} />}
-        </div>
+        {tab && (
+          <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-5 bg-secondary px-5 pt-4 pb-5">
+            {tab === "ly-do" && <ReasonTab d={d} meta={meta} />}
+            {tab === "bang-chung" && <EvidenceTab d={d} noLoc={noLoc} outOfArea={outOfArea} />}
+            {tab === "nhat-ky" && <LedgerTimeline entries={d.ledger} />}
+          </div>
+        )}
       </div>
-      <IncidentActions detail={d} pin={pin} />
+      <IncidentActions
+        detail={d}
+        pin={pin}
+        open={tab ? null : (part as ActionTab | null)}
+        onOpen={(t) => onPart(t)}
+      />
     </aside>
+  );
+}
+
+/** Tab Lý do: vì sao mức này, thanh khẩn cấp cạnh bảng điểm, luật đã kích hoạt (tên tiếng Việt) và nguồn quyết định. */
+function ReasonTab({ d, meta }: { d: Detail; meta?: Meta }) {
+  const why = splitRationale(d.rationale_vi);
+  const reasons = reasonLines(why.main);
+  return (
+    <>
+      <section aria-labelledby="why-title">
+        <h3 id="why-title" className="sr-only">
+          Vì sao mức này
+        </h3>
+        {reasons.length > 0 ? (
+          <ul className="space-y-1.5 text-ui-base leading-snug">
+            {reasons.map((r) => (
+              <li key={r} className="flex gap-2.5">
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-p1" aria-hidden />
+                {r}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ui-base text-ink-soft">Chưa xếp mức.</p>
+        )}
+        {d.override_reason && (
+          <p className="mt-2 text-ui-sm">
+            <span className="font-semibold">Người duyệt ghi:</span> {d.override_reason}
+          </p>
+        )}
+      </section>
+      <Block title="Điểm theo tiêu chí">
+        {d.urgency != null && (
+          <div className="mb-3 flex items-center gap-3">
+            <span className="text-ui-sm text-ink-soft">Khẩn cấp</span>
+            <Meter value={Math.min(1, Math.max(0, d.urgency / 100))} tone="p1" label={`Điểm khẩn cấp ${fmtNum(d.urgency, 0)} trên 100`} />
+            <span className="num text-ui-lg tabular">{fmtNum(d.urgency, 0)}</span>
+          </div>
+        )}
+        <CriteriaSection d={d} meta={meta} />
+      </Block>
+      {d.rule_hits.length > 0 && (
+        <Block title="Luật đã kích hoạt">
+          <ul className="flex flex-wrap gap-1" aria-label="Luật đã kích hoạt">
+            {d.rule_hits.map((r) => (
+              <li key={r}>
+                <Chip tone={r.startsWith("R_TINH_MANG") || r.startsWith("R-TINH-MANG") ? "danger" : "neutral"}>{ruleLabel(r)}</Chip>
+              </li>
+            ))}
+          </ul>
+          {d.priority && <p className="mt-2 text-ui-sm text-ink-soft">{PRIORITY_LONG_VI[d.priority]}</p>}
+        </Block>
+      )}
+      <p className="flex flex-wrap items-center gap-2 text-ui-sm text-ink-soft">
+        <SourceLabels sources={d.result_sources} />
+        {d.decided_by === "human" ? "Mức do người quyết." : "Bộ luật xếp mức, máy không tự quyết."}
+      </p>
+    </>
   );
 }
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-xs font-semibold text-ink-soft">{title}</h3>
+      <h3 className="mb-2 text-ui-sm font-semibold text-ink-soft">{title}</h3>
       {children}
     </section>
   );
@@ -298,13 +306,13 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
     <>
       <Block title="Vị trí">
         {outOfArea && (
-          <p className="mb-2 flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
+          <p className="mb-2 flex items-start gap-1.5 rounded-control border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
             <MapPinXIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             Ngoài tỉnh Đắk Lắk. Gọi lại xác minh trước khi điều động, hoặc “Ghim vị trí”.
           </p>
         )}
         {noLoc ? (
-          <p className="flex items-start gap-1.5 rounded-lg border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
+          <p className="flex items-start gap-1.5 rounded-control border border-review bg-review-soft px-2.5 py-2 text-ui-sm text-review-ink">
             <MapPinOffIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             Chưa có vị trí. Gọi lại rồi “Ghim vị trí” trên bản đồ.
           </p>
@@ -314,6 +322,12 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
             <dd>
               {RESOLUTION_VI[loc.resolution]} · {fmtNum(loc.confidence)}
             </dd>
+            {loc.plus_code && (
+              <>
+                <dt className="text-ink-soft">Plus Code</dt>
+                <dd className="font-mono text-xs leading-5">{loc.plus_code}</dd>
+              </>
+            )}
             <dt className="text-ink-soft">Tọa độ</dt>
             <dd className="font-mono text-xs leading-5">
               {loc.lat?.toFixed(5)}, {loc.lon?.toFixed(5)}
@@ -352,7 +366,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
 
       {d.evidence.length > 0 && (
         <Block title={`Bằng chứng · ${d.evidence.length}`}>
-          <ol className="divide-y divide-rule overflow-hidden rounded-xl border border-rule">
+          <ol className="divide-y divide-rule overflow-hidden rounded-control border border-rule">
             {d.evidence.map((e) => (
               <li key={e.evidence_id} className="px-3 py-2 text-ui-sm">
                 <div className="flex items-baseline gap-2">
@@ -372,7 +386,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
       <Block title={`Tin đã gộp · ${d.requests.length}`}>
         <ol className="space-y-1.5">
           {d.requests.map((r) => (
-            <li key={r.report_id} className="rounded-xl border border-rule px-3 py-2 text-ui-sm">
+            <li key={r.report_id} className="rounded-control border border-rule px-3 py-2 text-ui-sm">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold">{CHANNEL_VI[r.channel] ?? r.channel}</span>
                 <span className="text-ink-soft">{SENDER_VI[r.sender_kind] ?? r.sender_kind}</span>
@@ -441,7 +455,6 @@ function CriteriaSection({ d, meta }: { d: Detail; meta?: Meta }) {
             return (
               <tr key={k}>
                 <th scope="row" className="py-0.5 text-left font-normal">
-                  <span className="mr-1.5 font-mono text-xs text-ink-soft">{k}</span>
                   {names[k] ?? k}
                 </th>
                 <td className="py-0.5 text-right text-ink-soft tabular">×{fmtNum(w)}</td>

@@ -60,9 +60,8 @@ test.describe("Duyệt và đổi mức theo vai", () => {
     const panel = actions.getByRole("tabpanel");
     await expect(panel.getByText("Không ghi họ tên, số điện thoại")).toBeVisible();
     // Chọn mức khác mức hiện tại của sự vụ đầu hàng đợi (mức hiện tại bị `disabled`).
-    const level = panel.getByLabel("Mức mới");
-    const target = await level.locator("option:not([disabled])").first().getAttribute("value");
-    await level.selectOption(target!);
+    // "Mức mới" là nhóm nút chọn một (radio); mức hiện tại bị `disabled`.
+    await panel.getByRole("group", { name: "Mức mới" }).getByRole("radio", { disabled: false }).first().check();
     const reason = panel.getByLabel("Lý do (bắt buộc)");
     await reason.fill("     ");
     await expect(panel.getByRole("button", { name: "Đổi mức" })).toBeDisabled();

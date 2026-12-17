@@ -172,7 +172,7 @@ export function Meter({ value, tone = "ink", label }: { value: number; tone?: "i
       aria-valuemax={1}
       aria-valuenow={Number(value.toFixed(2))}
       aria-label={label}
-      className="relative block h-2 w-full overflow-hidden rounded-[2px] bg-secondary ring-1 ring-rule ring-inset"
+      className="relative block h-1.5 w-full overflow-hidden rounded-full bg-rule-strong/60"
     >
       <span
         className={cn(

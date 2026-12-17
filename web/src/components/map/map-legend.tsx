@@ -33,7 +33,7 @@ function Dot({ color, ring }: { color: string; ring?: string }) {
 function P1Tag() {
   return (
     <span
-      className="inline-grid h-3.5 shrink-0 place-items-center rounded-[3px] px-1 text-[0.5625rem] leading-none font-bold text-on-solid"
+      className="inline-grid h-3.5 shrink-0 place-items-center rounded-full px-1 text-[0.5625rem] leading-none font-bold text-on-solid"
       style={{ background: MAP_COLORS.P1 }}
       aria-hidden
     >
@@ -97,61 +97,70 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
         hidden={!open}
         className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-2xl px-3.5 py-3"
       >
-        <p className="mb-1.5 text-[0.6875rem] font-semibold text-ink-faint">Mức ưu tiên</p>
-        <ul className="flex flex-wrap gap-x-3 gap-y-1.5 leading-4">
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.P1} />
-            <P1Tag />
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.P2} /> P2
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.P3} /> P3
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ duyệt
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
-          </li>
-        </ul>
-        <p className="mt-2.5 mb-1.5 border-t border-rule pt-2 text-[0.6875rem] font-semibold text-ink-faint">Trên bản đồ</p>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 leading-4">
-          <li className="flex items-center gap-1.5">
-            <span className="inline-block size-3 shrink-0 border-2 border-background bg-ink outline-1 outline-ink" aria-hidden />
-            Đội cứu hộ
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span
-              className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-panel text-[0.625rem] leading-none font-bold text-ink"
-              style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
-              aria-hidden
-            >
-              9
-            </span>
-            Nhóm sự vụ
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
-            Vị trí ước lượng
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span
-              className="inline-block h-3 w-4 shrink-0 border"
-              style={{
-                background: `color-mix(in srgb, ${MAP_COLORS.flood} 35%, transparent)`,
-                borderColor: MAP_COLORS.floodLine,
-              }}
-              aria-hidden
-            />
-            Vùng ngập (mô phỏng)
-          </li>
-        </ul>
-        <p className="mt-2 text-[0.6875rem] leading-snug text-ink-faint">
-          Chấm to = nhiều người. Bấm nhóm để phóng to hoặc xem danh sách. Vòng nét đứt là sai số vị trí.
-        </p>
+        <LegendList />
       </div>
     </div>
+  );
+}
+
+/** Nội dung chú giải (đủ các mục), dùng chung cho chú giải nổi và bảng chú giải ở thanh nút của Bàn trực. */
+export function LegendList() {
+  return (
+    <>
+      <p className="mb-1.5 text-[0.6875rem] font-semibold text-ink-faint">Mức ưu tiên</p>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1.5 leading-4">
+        <li className="flex items-center gap-1.5">
+          <Dot color={MAP_COLORS.P1} />
+          <P1Tag />
+        </li>
+        <li className="flex items-center gap-1.5">
+          <Dot color={MAP_COLORS.P2} /> P2
+        </li>
+        <li className="flex items-center gap-1.5">
+          <Dot color={MAP_COLORS.P3} /> P3
+        </li>
+        <li className="flex items-center gap-1.5">
+          <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ duyệt
+        </li>
+        <li className="flex items-center gap-1.5">
+          <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
+        </li>
+      </ul>
+      <p className="mt-2.5 mb-1.5 border-t border-rule pt-2 text-[0.6875rem] font-semibold text-ink-faint">Trên bản đồ</p>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 leading-4">
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block size-3 shrink-0 border-2 border-background bg-ink outline-1 outline-ink" aria-hidden />
+          Đội cứu hộ
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-panel text-[0.625rem] leading-none font-bold text-ink"
+            style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
+            aria-hidden
+          >
+            9
+          </span>
+          Nhóm sự vụ
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
+          Vị trí ước lượng
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-3 w-4 shrink-0 border"
+            style={{
+              background: `color-mix(in srgb, ${MAP_COLORS.flood} 35%, transparent)`,
+              borderColor: MAP_COLORS.floodLine,
+            }}
+            aria-hidden
+          />
+          Vùng ngập (mô phỏng)
+        </li>
+      </ul>
+      <p className="mt-2 text-[0.6875rem] leading-snug text-ink-faint">
+        Chấm to = nhiều người. Bấm nhóm để phóng to hoặc xem danh sách. Vòng nét đứt là sai số vị trí.
+      </p>
+    </>
   );
 }
