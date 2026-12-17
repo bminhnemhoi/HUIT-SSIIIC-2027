@@ -162,7 +162,9 @@ def test_replay_after_reset_starts_clean(persisted):
         }
     )
     center = CommandCenter(real, use_configured_client=False)
-    assert len(center.ledger) == 0
+    assert [e.action for e in center.ledger] == [
+        "MODE:KHOI_DONG"
+    ]  # chỉ dòng chế độ của lần khởi động này (F19)
     assert center.ledger.verify()
     status = ReplayRunner(center).run_sync(load_scenario(real.data_dir, S1), limit=10)
     assert status.sent == 10
