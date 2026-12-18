@@ -69,15 +69,17 @@ def test_only_assigned_team_leader_can_mark(center, commander, team_lead):
     with pytest.raises(RoleDeniedError):
         center.households.mark_checked_by_team("H-0007", iid, team, truc)
     assert center.households.current_state("H-0007") == S.CAN_HO_TRO  # sổ hộ không đổi
-    denials = [e for e in center.ledger if e.action in {"HOUSEHOLD:MARK_DENIED", "AUTH:TU_CHOI"}]
-    assert len(denials) == 2
-    assert any(e.payload.get("reason") == "sai_doi" for e in denials)
+    denials = [e for e in center.ledger if e.action == "AUTH:TU_CHOI"]
+    assert [e.payload["reason"] for e in denials] == ["pham_vi_doi", "vai"]  # sai đội rồi sai vai (F26)
+    assert denials[0].payload["chi_tiet"] == "sai_doi"
     # Thẻ bị thu hồi (đội không còn được giao): cũng bị từ chối
     center.team_update(team, iid, "nhan", team_lead)
     center.team_update(team, iid, "khong_tiep_can", team_lead, "nước chảy xiết")
     with pytest.raises(TeamActionError):
         center.households.mark_checked_by_team("H-0007", iid, team, team_lead)
     assert center.households.current_state("H-0007") == S.CAN_HO_TRO
+    last = [e for e in center.ledger if e.action == "AUTH:TU_CHOI"][-1]
+    assert last.payload["chi_tiet"] == "the_thu_hoi"
 
 
 def test_repeat_mark_adds_no_second_event(center, commander, team_lead):
@@ -87,3 +89,34 @@ def test_repeat_mark_adds_no_second_event(center, commander, team_lead):
     again = center.households.mark_checked_by_team("H-0007", iid, team, team_lead)
     assert again.event_id == first.event_id
     assert len(_status_entries(center)) == count
+
+
+def test_mark_after_close_returns_current_state(center, commander, team_lead):
+    """Đường A đến trước (contracts/check-incident.md ý 3): sự vụ đã đóng, đội trưởng bấm sau thì nhận trạng thái hiện tại."""
+    iid, team = _assigned(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_update(team, iid, "da_an_toan", team_lead)
+    closed = center.households.history("H-0007")[-1]
+    count = len(_status_entries(center))
+    again = center.households.mark_checked_by_team("H-0007", iid, team, team_lead)
+    assert again.event_id == closed.event_id
+    assert len(_status_entries(center)) == count
+    assert [e for e in center.ledger if e.action == "AUTH:TU_CHOI"] == []
+
+
+def test_record_status_keys_team_check_by_household_and_incident(center, clock):
+    """Ý 1 của hợp đồng: ``record_status`` tự giữ khóa (mã hộ, mã sự vụ) cho ``da_kiem_tra`` nguồn ``doi_danh_dau``."""
+    svc = load(center, hh("H-0007", at=(12.8800, 109.2400)))
+    first = svc.record_status(
+        "H-0007", S.DA_KIEM_TRA, StatusSource.DOI_DANH_DAU, "doi-c", clock(), incident_id="inc-1"
+    )
+    count = len(_status_entries(center))
+    again = svc.record_status(
+        "H-0007", S.DA_KIEM_TRA, StatusSource.DOI_DANH_DAU, "doi-c", clock(), incident_id="inc-1"
+    )
+    assert again.event_id == first.event_id
+    assert len(_status_entries(center)) == count
+    other = svc.record_status(
+        "H-0007", S.DA_KIEM_TRA, StatusSource.DOI_DANH_DAU, "doi-c", clock(), incident_id="inc-2"
+    )
+    assert other.event_id != first.event_id  # sự vụ khác là khóa khác

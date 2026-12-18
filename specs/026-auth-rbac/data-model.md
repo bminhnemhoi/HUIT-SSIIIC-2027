@@ -94,7 +94,7 @@ còn trong tài khoản thì 401.
 
 | `action` | Tác nhân | `payload` | Khi nào |
 |---|---|---|---|
-| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` ("vai", "phạm vi đội", "phạm vi xã") | `require` từ chối |
+| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` ("vai", "phạm vi đội", "phạm vi xã"); phạm vi đội có mã `pham_vi_doi` và `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
 | `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan` | mỗi lần sai mật khẩu |
 | `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id`, `het_khoa_luc` | đủ số lần sai |
 | `AUTH:XAC_THUC_LAI` (GĐ1) | người | `plan_id` | cấp mã xác thực lại |

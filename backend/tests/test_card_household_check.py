@@ -60,7 +60,7 @@ def test_team_marks_household_checked(client, commander):
         "doi-truong-c",
         iid,
     )
-    assert last.at == center.now()
+    assert abs((center.now() - last.at).total_seconds()) < 5  # giờ bấm (đồng hồ của máy chủ)
     assert "H-0007" not in [row.household_id for row in center.households.review_queue()]
     (entry,) = [
         e for e in center.ledger if e.action == "HOUSEHOLD:STATUS" and e.payload["state"] == "da_kiem_tra"
@@ -80,7 +80,8 @@ def test_other_team_cannot_mark(client, commander):
     other = next(t for t in center.store.teams if t != team)
     r = client.post(f"/api/cards/{card}/households/H-0007/checked", json={"team_id": other}, headers=DOI)
     assert r.status_code == 403
-    assert "đội khác" in r.json()["detail"]
+    assert r.json()["code"] == "HOUSEHOLD:SAI_DOI"
+    assert "đội khác" in r.json()["message_vi"]
     assert center.households.current_state("H-0007") == HouseholdState.CAN_HO_TRO
     (denied,) = [e for e in center.ledger if e.action == "AUTH:TU_CHOI"]
     assert denied.payload["reason"] == "pham_vi_doi"
@@ -100,3 +101,19 @@ def test_other_team_cannot_mark(client, commander):
         ).status_code
         == 404
     )
+
+
+def test_revoked_card_cannot_mark(client, commander, team_lead):
+    """Thẻ đã thu hồi (đội báo không tiếp cận được, sự vụ giao lại) không đánh dấu được, kể cả khi giao lại cùng đội."""
+    card, team, iid = _card(commander)
+    center = api.app.state.center
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "nước chảy xiết")
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    new_team = center.incident(iid).assigned_team_id
+    assert center.store.active_card_ids[iid] != card
+    r = client.post(f"/api/cards/{card}/households/H-0007/checked", json={"team_id": new_team}, headers=DOI)
+    assert r.status_code == 403
+    assert [e.payload["chi_tiet"] for e in center.ledger if e.action == "AUTH:TU_CHOI"] == ["the_thu_hoi"]
+    assert center.households.current_state("H-0007") == HouseholdState.CAN_HO_TRO

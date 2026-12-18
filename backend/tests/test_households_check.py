@@ -87,11 +87,15 @@ def test_check_incident_priority_from_rules(center):
     assert created
     inc = center.incident(iid)
     assert inc.triage is not None
-    assert inc.triage.priority == Priority.P1
+    assert inc.triage.category == Priority.P1
     assert "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP" in inc.triage.rule_hits
     # Nhãn "kiểm tra hộ" và trỏ về hộ
     view = center.incident_detail(iid, TRUC_ACTOR.actor_id)
     assert view["household_check"] == {"household_id": "H-0001", "label_vi": "Kiểm tra hộ"}
+    (row,) = [
+        r for r in center.queue(TRUC_ACTOR.actor_id) if r["incident_id"] == iid
+    ]  # nhãn có cả trên hàng đợi
+    assert row["household_check"] == {"household_id": "H-0001", "label_vi": "Kiểm tra hộ"}
     (link,) = center.households.links_for(iid)
     assert (link.household_id, link.method, link.active) == ("H-0001", "kiem_tra", True)
 

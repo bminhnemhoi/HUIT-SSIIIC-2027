@@ -31,6 +31,15 @@ def _assign(center, iid, commander) -> str:
     return team
 
 
+def _reject(center, iid, commander, reason) -> None:
+    """Đường bác bỏ thật: gọi lại báo thông tin sai đưa sự vụ vào hàng duyệt, người chỉ huy bác bỏ."""
+    if center.incident(iid).state != IncidentState.REVIEW:
+        center.record_callback(
+            iid, CallbackResult.SAI_THONG_TIN, "người nghe máy nói không có ai kẹt", TRUC_ACTOR
+        )
+    center.review(iid, ReviewDecision(action="bac_bo", reason=reason), commander)
+
+
 def test_household_follows_linked_incident(center, commander, team_lead, clock):
     svc = load(
         center,
@@ -55,9 +64,7 @@ def test_household_follows_linked_incident(center, commander, team_lead, clock):
     assert last.expires_at is not None
     assert last.expires_at > clock()  # hạn hiệu lực mới
 
-    center.review(
-        rejected, ReviewDecision(action="bac_bo", reason="tin trùng, đã xác minh không có người"), commander
-    )
+    _reject(center, rejected, commander, "tin trùng, đã xác minh không có người")
     assert center.incident(rejected).state == IncidentState.REJECTED
     last = svc.history("H-BAC")[-1]
     assert (last.state, last.source) == (S.CHUA_RO, StatusSource.SU_VU_DONG)
@@ -87,9 +94,7 @@ def test_rejected_incident_keeps_card_checked_state(center, commander, team_lead
     center.team_update(team, iid, "nhan", team_lead)
     svc.mark_checked_by_team("H-0007", iid, team, team_lead)
     center.team_update(team, iid, "khong_tiep_can", team_lead, "đường ngập sâu")
-    center.review(
-        iid, ReviewDecision(action="bac_bo", reason="đội đã kiểm tra tận nơi, không còn ai"), commander
-    )
+    _reject(center, iid, commander, "đội đã kiểm tra tận nơi, không còn ai")
     assert center.incident(iid).state == IncidentState.REJECTED
     seven = svc.history("H-0007")[-1]
     assert (seven.state, seven.source) == (S.DA_KIEM_TRA, StatusSource.DOI_DANH_DAU)

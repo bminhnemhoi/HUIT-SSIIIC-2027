@@ -38,6 +38,9 @@ class StatusSource(StrEnum):
     SU_VU_DONG = "su_vu_dong"
     HET_HAN = "het_han"  # hệ thống đặt MAT_LIEN_LAC khi "ở lại, an toàn" hết hạn
     CAN_BO = "can_bo"
+    # F38 US3, US7: một sự vụ mở được gắn với hộ (tin sát nhà, cán bộ chọn tay, hoặc sự vụ kiểm tra). Không phải lần liên
+    # lạc với hộ: người báo có thể ở xa, và mở sự vụ kiểm tra là việc của cán bộ chứ không phải tin từ hộ.
+    SU_VU_MO = "su_vu_mo"
 
 
 # "Đã rõ" cho độ phủ (F38 data-model 2.2). "Ở lại, an toàn" chỉ tính khi còn hạn: hạn được áp lúc đọc.
@@ -51,8 +54,10 @@ KNOWN_STATES = frozenset(
 )
 # Vào hàng rà soát: trong vùng ngập mà xã chưa biết tình trạng.
 REVIEW_STATES = frozenset({HouseholdState.CHUA_RO, HouseholdState.MAT_LIEN_LAC})
-# Nguồn là một lần LIÊN LẠC thật với hộ (cập nhật "lần liên lạc cuối"); mặc định và hết hạn thì không.
-CONTACT_SOURCES = frozenset(set(StatusSource) - {StatusSource.MAC_DINH, StatusSource.HET_HAN})
+# Nguồn là một lần LIÊN LẠC thật với hộ (cập nhật "lần liên lạc cuối"); mặc định, hết hạn và gắn sự vụ thì không.
+CONTACT_SOURCES = frozenset(
+    set(StatusSource) - {StatusSource.MAC_DINH, StatusSource.HET_HAN, StatusSource.SU_VU_MO}
+)
 
 
 def _no_phone(value: str | None) -> str | None:

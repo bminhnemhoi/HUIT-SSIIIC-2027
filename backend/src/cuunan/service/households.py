@@ -25,7 +25,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cuunan.domain.enums import ActorKind
+from cuunan.auth.permissions import DENIAL_ACTION
+from cuunan.domain.enums import ActorKind, IncidentState, LocationResolution, Role
 from cuunan.domain.households import (
     CONTACT_SOURCES,
     KNOWN_STATES,
@@ -34,20 +35,30 @@ from cuunan.domain.households import (
     Coverage,
     Episode,
     Household,
+    HouseholdLink,
     HouseholdState,
     HouseholdStatus,
+    LinkMethod,
     ReviewRow,
     StatusSource,
 )
 from cuunan.domain.state_machine import Actor
+from cuunan.geo import pluscode
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.grid import Cell, cell_of, cells_within
-from cuunan.service.center import NotFoundError
+from cuunan.service.center import NotFoundError, TeamActionError
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
 SAFE_STAY_VALID_FOR = timedelta(hours=6)  # [Mục tiêu] hạn mặc định của "ở lại, an toàn" (#13 mục 6.1)
+LINK_RADIUS_M = 100.0  # [Mục tiêu] F38 R-04: bán kính gắn sự vụ với hộ (Q2, chờ Vai A hỏi cán bộ xã)
+CANDIDATE_RADIUS_M = 1_000.0  # hộ gần nhất đưa người chọn khi không gắn chắc được
+MAX_CANDIDATES = 5
+# Độ phân giải đủ gần để gắn theo khoảng cách (R-04: "đến nhà hoặc tọa độ")
+_LINKABLE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
+_CLOSED_INCIDENT = frozenset({IncidentState.RESOLVED, IncidentState.REJECTED})
+_TEAM_ON_TASK = frozenset({IncidentState.ASSIGNED, IncidentState.EN_ROUTE})
 SYSTEM_ACTOR_ID = "he-thong"
 
 _FLAG_LABELS = (
@@ -89,6 +100,9 @@ class HouseholdService:
         self._episodes: dict[str, Episode] = {}  # mọi đợt, đợt đang mở là đợt chưa có closed_at
         self._flood_key: tuple[int, str] | None = None  # lớp ngập đã dùng để tính _in_flood
         self._grid: dict[Cell, list[str]] = {}  # ô lưới 200 m → mã hộ có tọa độ trong ô
+        self._links: list[HouseholdLink] = []  # chỉ ghi thêm; gỡ gắn thì thay bản ghi bằng bản active=False
+        # Sự kiện ngay trước lần gắn (mã hộ, mã sự vụ) → sự kiện đó (None: hộ chưa có sự kiện), để gỡ gắn khôi phục được
+        self._before_link: dict[tuple[str, str], HouseholdStatus | None] = {}
         self._open_episode(1)
         s = center.settings
         path = s.data_dir / "scenarios" / s.scenario / "households.json"
@@ -112,6 +126,8 @@ class HouseholdService:
                     self._grid.setdefault(cell_of(h.lat, h.lon), []).append(h.household_id)
             self._events.clear()
             self._requests.clear()
+            self._links.clear()
+            self._before_link.clear()
             self._episodes.clear()
             self._open_episode(1)
 
@@ -146,6 +162,11 @@ class HouseholdService:
             self._flood_key = key
         return self._in_flood
 
+    def household(self, household_id: str) -> Household:
+        """Hộ theo mã; hộ lạ thì ``NotFoundError``."""
+        with self._c.store.lock:
+            return self._household(household_id)
+
     def _household(self, household_id: str) -> Household:
         try:
             return self._households[household_id]
@@ -170,6 +191,7 @@ class HouseholdService:
         *,
         expires_at: datetime | None = None,
         incident_id: str | None = None,
+        actor_kind: ActorKind | None = None,
     ) -> HouseholdStatus:
         """Ghi một sự kiện trạng thái (chỉ ghi thêm) và một dòng ``HOUSEHOLD:STATUS`` vào nhật ký.
 
@@ -179,6 +201,15 @@ class HouseholdService:
             expires_at = at + SAFE_STAY_VALID_FOR
         with self._c.store.lock:
             self._household(household_id)
+            if (
+                state == HouseholdState.DA_KIEM_TRA
+                and source == StatusSource.DOI_DANH_DAU
+                and incident_id is not None
+            ):
+                # contracts/check-incident.md "Hai đường cùng nguồn doi_danh_dau", ý 1: khóa (mã hộ, mã sự vụ)
+                done = self._team_checked(household_id, incident_id)
+                if done is not None:
+                    return done
             st = HouseholdStatus(
                 household_id=household_id,
                 state=state,
@@ -198,8 +229,10 @@ class HouseholdService:
             }
             if incident_id:
                 payload["incident_id"] = incident_id
+            if actor_kind is None:
+                actor_kind = ActorKind.SYSTEM if source == StatusSource.HET_HAN else ActorKind.HUMAN
             self._c.ledger.append(
-                actor_kind=ActorKind.SYSTEM if source == StatusSource.HET_HAN else ActorKind.HUMAN,
+                actor_kind=actor_kind,
                 actor_id=actor_id,
                 action="HOUSEHOLD:STATUS",
                 incident_id=incident_id,
@@ -465,3 +498,373 @@ class HouseholdService:
     def pending_requests(self) -> list[CheckRequest]:
         with self._c.store.lock:
             return list(self._requests.values())
+
+    # ------------------------------------------------------------------ gắn sự vụ với hộ (F38 US7, R-04)
+    def links_for(self, incident_id: str) -> list[HouseholdLink]:
+        """Các liên kết còn hiệu lực của một sự vụ, theo thứ tự gắn."""
+        with self._c.store.lock:
+            return [lk for lk in self._links if lk.incident_id == incident_id and lk.active]
+
+    def check_label(self, incident_id: str) -> dict[str, str] | None:
+        """Nhãn "Kiểm tra hộ" của sự vụ kiểm tra (AC-F38-11), hoặc None với sự vụ thường."""
+        with self._c.store.lock:
+            check = next(
+                (
+                    lk
+                    for lk in self._links
+                    if lk.incident_id == incident_id and lk.method == "kiem_tra" and lk.active
+                ),
+                None,
+            )
+            return (
+                {"household_id": check.household_id, "label_vi": "Kiểm tra hộ"} if check is not None else None
+            )
+
+    def _active_link(self, household_id: str, incident_id: str) -> HouseholdLink | None:
+        return next(
+            (
+                lk
+                for lk in self._links
+                if lk.household_id == household_id and lk.incident_id == incident_id and lk.active
+            ),
+            None,
+        )
+
+    def open_check_incident(self, household_id: str) -> str | None:
+        """Sự vụ kiểm tra đang mở của hộ (liên kết ``kiem_tra`` còn hiệu lực, sự vụ chưa đóng), nếu có."""
+        with self._c.store.lock:
+            for lk in reversed(self._links):
+                if lk.household_id == household_id and lk.method == "kiem_tra" and lk.active:
+                    inc = self._c.store.incidents.get(lk.incident_id)
+                    if inc is not None and inc.state not in _CLOSED_INCIDENT:
+                        return lk.incident_id
+            return None
+
+    def link(
+        self,
+        household_id: str,
+        incident_id: str,
+        method: LinkMethod,
+        actor_id: str,
+        *,
+        actor_kind: ActorKind = ActorKind.HUMAN,
+        distance_m: float | None = None,
+    ) -> HouseholdLink:
+        """Gắn sự vụ với hộ: một bản ghi ``HOUSEHOLD:LINK`` và hộ sang "cần hỗ trợ" kèm mã sự vụ (AC-F38-14).
+
+        Đã gắn rồi thì trả liên kết cũ, không ghi gì thêm. Nhật ký chỉ có mã hộ, mã sự vụ, cách gắn và khoảng cách; không
+        tọa độ (AC-F02-10)."""
+        with self._c.store.lock:
+            self._household(household_id)
+            existing = self._active_link(household_id, incident_id)
+            if existing is not None:
+                return existing
+            now = self._c.now()
+            lk = HouseholdLink(
+                household_id=household_id,
+                incident_id=incident_id,
+                method=method,
+                distance_m=round(distance_m, 1) if distance_m is not None else None,
+                actor_id=actor_id,
+                at=now,
+            )
+            self._before_link[(household_id, incident_id)] = self._latest(household_id)
+            self._links.append(lk)
+            self._c.ledger.append(
+                actor_kind=actor_kind,
+                actor_id=actor_id,
+                action="HOUSEHOLD:LINK",
+                incident_id=incident_id,
+                payload={
+                    "household_id": household_id,
+                    "incident_id": incident_id,
+                    "method": method,
+                    "distance_m": lk.distance_m,
+                },
+                at=now,
+            )
+            self.record_status(
+                household_id,
+                HouseholdState.CAN_HO_TRO,
+                StatusSource.SU_VU_MO,
+                actor_id,
+                now,
+                incident_id=incident_id,
+                actor_kind=actor_kind,
+            )
+            return lk
+
+    def auto_link(self, incident_id: str) -> HouseholdLink | None:
+        """Gắn tự động khi sự vụ có vị trí đến nhà hoặc tọa độ: chỉ khi đúng MỘT hộ trong bán kính (R-04, AC-F38-20).
+
+        Không có hộ, hoặc có hai hộ trở lên, thì không gắn: bàn trực chọn trong danh sách ứng viên (AC-F38-21). Sự vụ đã
+        có liên kết thì không gắn thêm."""
+        with self._c.store.lock:
+            inc = self._c.store.incidents.get(incident_id)
+            if inc is None or inc.state in _CLOSED_INCIDENT or self.links_for(incident_id):
+                return None
+            loc = inc.location
+            if loc.lat is None or loc.lon is None or loc.resolution not in _LINKABLE or loc.in_area is False:
+                return None
+            near = self.nearby(loc.lat, loc.lon, LINK_RADIUS_M)
+            if len(near) != 1:
+                return None
+            h, d = near[0]
+            return self.link(
+                h.household_id,
+                incident_id,
+                "khoang_cach",
+                "he-thong",
+                actor_kind=ActorKind.SYSTEM,
+                distance_m=d,
+            )
+
+    def candidates(self, incident_id: str, actor: Actor) -> list[dict[str, Any]]:
+        """Tối đa năm hộ gần nhất để bàn trực chọn khi không gắn chắc được (AC-F38-21). Không tọa độ, không danh tính."""
+        self._c.check_role("household.view", actor, incident_id)
+        with self._c.store.lock:
+            loc = self._c.incident(incident_id).location
+            if loc.lat is None or loc.lon is None:
+                return []
+            near = self.nearby(loc.lat, loc.lon, CANDIDATE_RADIUS_M)[:MAX_CANDIDATES]
+            return [
+                {"household_id": h.household_id, "thon": h.thon, "distance_m": round(d, 1)} for h, d in near
+            ]
+
+    def link_manual(self, incident_id: str, household_id: str, actor: Actor) -> HouseholdLink:
+        """Bàn trực chọn hộ cho sự vụ (cách gắn ``nguoi_chon``, AC-F38-21)."""
+        with self._c.store.lock:
+            self._c.check_role("household.link", actor, incident_id, "gắn sự vụ với hộ")
+            inc = self._c.incident(incident_id)
+            if inc.state in _CLOSED_INCIDENT:
+                raise ValueError("sự vụ đã đóng, không gắn thêm hộ")
+            return self.link(household_id, incident_id, "nguoi_chon", actor.actor_id, actor_kind=actor.kind)
+
+    def unlink(self, incident_id: str, household_id: str, actor: Actor, reason: str) -> HouseholdState:
+        """Gỡ gắn: hộ về trạng thái ngay trước lần gắn, một bản ghi ``HOUSEHOLD:UNLINK`` kèm lý do (AC-F38-22)."""
+        with self._c.store.lock:
+            self._c.check_role("household.link", actor, incident_id, "gỡ gắn sự vụ với hộ")
+            lk = self._active_link(household_id, incident_id)
+            if lk is None:
+                raise NotFoundError(f"{household_id} không gắn với {incident_id}")
+            self._links[self._links.index(lk)] = lk.model_copy(update={"active": False})
+            now = self._c.now()
+            self._c.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="HOUSEHOLD:UNLINK",
+                incident_id=incident_id,
+                payload={"household_id": household_id, "incident_id": incident_id, "reason": reason},
+                at=now,
+            )
+            before = self._before_link.pop((household_id, incident_id), None)
+            if before is None:
+                self.record_status(
+                    household_id, HouseholdState.CHUA_RO, StatusSource.CAN_BO, actor.actor_id, now
+                )
+            else:
+                self.record_status(
+                    household_id,
+                    before.state,
+                    StatusSource.CAN_BO,
+                    actor.actor_id,
+                    now,
+                    expires_at=before.expires_at,
+                    incident_id=before.incident_id,
+                )
+            return self._effective(household_id, now)
+
+    def card_scope(self, incident_id: str) -> list[dict[str, Any]]:
+        """Hộ trong phạm vi một thẻ nhiệm vụ (F15 T028): hộ gắn với sự vụ của thẻ, kèm Plus Code để đội tìm nhà.
+
+        Chỉ mã hộ, thôn, số người, cờ không tự di chuyển được, Plus Code và việc đội đã đánh dấu chưa; không tọa độ thô,
+        không danh tính."""
+        with self._c.store.lock:
+            rows = []
+            for lk in self.links_for(incident_id):
+                h = self._household(lk.household_id)
+                code = pluscode.encode(h.lat, h.lon) if h.lat is not None and h.lon is not None else None
+                rows.append(
+                    {
+                        "household_id": h.household_id,
+                        "thon": h.thon,
+                        "members": h.members,
+                        "cannot_self_move": h.cannot_self_move,
+                        "plus_code": code,
+                        "state": self._effective(h.household_id, self._c.now()).value,
+                        "checked": self._team_checked(h.household_id, incident_id) is not None,
+                    }
+                )
+            return rows
+
+    def move_links(self, from_id: str, to_id: str, actor: Actor) -> list[HouseholdLink]:
+        """Người trực gộp tay ``from_id`` vào ``to_id``: liên kết hộ đi theo các tin, không đóng theo sự vụ bị gộp.
+
+        Gọi TRƯỚC khi sự vụ bị gộp sang ``REJECTED``, để bước đồng bộ khi đóng không đưa hộ về "chưa rõ". Mỗi liên kết
+        dời là một ``HOUSEHOLD:LINK`` mới có ``from_incident_id``; hộ đang "cần hỗ trợ" theo sự vụ cũ thì trỏ sang sự vụ
+        được giữ."""
+        with self._c.store.lock:
+            now = self._c.now()
+            moved: list[HouseholdLink] = []
+            for lk in self.links_for(from_id):
+                self._links[self._links.index(lk)] = lk.model_copy(update={"active": False})
+                before = self._before_link.pop((lk.household_id, from_id), None)
+                if self._active_link(lk.household_id, to_id) is not None:
+                    continue
+                new = lk.model_copy(update={"incident_id": to_id, "actor_id": actor.actor_id, "at": now})
+                self._links.append(new)
+                self._before_link[(lk.household_id, to_id)] = before
+                self._c.ledger.append(
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    action="HOUSEHOLD:LINK",
+                    incident_id=to_id,
+                    payload={
+                        "household_id": lk.household_id,
+                        "incident_id": to_id,
+                        "method": lk.method,
+                        "distance_m": lk.distance_m,
+                        "from_incident_id": from_id,
+                    },
+                    at=now,
+                )
+                latest = self._latest(lk.household_id)
+                if (
+                    latest is not None
+                    and latest.state == HouseholdState.CAN_HO_TRO
+                    and latest.incident_id == from_id
+                ):
+                    self.record_status(
+                        lk.household_id,
+                        HouseholdState.CAN_HO_TRO,
+                        StatusSource.SU_VU_MO,
+                        actor.actor_id,
+                        now,
+                        incident_id=to_id,
+                        actor_kind=actor.kind,
+                    )
+                moved.append(new)
+            return moved
+
+    # ------------------------------------------------------------------ hộ theo sự vụ (F38 US3, US4)
+    def on_incident_closed(self, incident_id: str, actor: Actor) -> None:
+        """Sự vụ gắn với hộ vừa đóng (contracts/check-incident.md, AC-F38-13, AC-F38-14, AC-F38-28, AC-F38-29).
+
+        * ``RESOLVED`` do đội trưởng báo: "đã kiểm tra", nguồn ``doi_danh_dau``.
+        * ``RESOLVED`` theo đường khác (gọi lại, người dân báo an toàn): "ở lại, an toàn" với hạn mới, nguồn
+          ``su_vu_dong``.
+        * ``REJECTED``: "chưa rõ", nguồn ``su_vu_dong``.
+
+        Hộ đã có dấu "đã kiểm tra" của đội cho đúng sự vụ này giữ nguyên, không thêm sự kiện: dấu thực địa không bị
+        đảo ngược."""
+        with self._c.store.lock:
+            inc = self._c.store.incidents.get(incident_id)
+            if inc is None or inc.state not in _CLOSED_INCIDENT:
+                return
+            now = self._c.now()
+            for lk in self.links_for(incident_id):
+                hid = lk.household_id
+                if self._team_checked(hid, incident_id):
+                    continue
+                kind = actor.kind
+                if inc.state == IncidentState.REJECTED:
+                    self.record_status(
+                        hid,
+                        HouseholdState.CHUA_RO,
+                        StatusSource.SU_VU_DONG,
+                        actor.actor_id,
+                        now,
+                        actor_kind=kind,
+                    )
+                elif actor.role == Role.DOI_TRUONG:
+                    self.record_status(
+                        hid,
+                        HouseholdState.DA_KIEM_TRA,
+                        StatusSource.DOI_DANH_DAU,
+                        actor.actor_id,
+                        now,
+                        incident_id=incident_id,
+                        actor_kind=kind,
+                    )
+                else:
+                    self.record_status(
+                        hid,
+                        HouseholdState.O_LAI_AN_TOAN,
+                        StatusSource.SU_VU_DONG,
+                        actor.actor_id,
+                        now,
+                        actor_kind=kind,
+                    )
+
+    def _team_checked(self, household_id: str, incident_id: str) -> HouseholdStatus | None:
+        latest = self._latest(household_id)
+        if (
+            latest is not None
+            and latest.state == HouseholdState.DA_KIEM_TRA
+            and latest.source == StatusSource.DOI_DANH_DAU
+            and latest.incident_id == incident_id
+        ):
+            return latest
+        return None
+
+    def mark_checked_by_team(
+        self,
+        household_id: str,
+        incident_id: str,
+        team_id: str,
+        actor: Actor,
+        *,
+        card_team_id: str | None = None,
+        card_revoked: bool = False,
+    ) -> HouseholdStatus:
+        """Đường ghi của F15 (nút "Đã kiểm tra" từng nhà trên thẻ): F38 T055, AC-F38-26, AC-F38-27, AC-F38-28.
+
+        Chỉ ``doi_truong`` của đúng đội đang được giao sự vụ chứa hộ ghi được (``team_id`` là đội của người bấm; đi qua thẻ
+        thì đội của thẻ cũng phải trùng). Sai vai: ``RoleDeniedError``. Sai đội, thẻ đã thu hồi hay hộ không thuộc sự vụ:
+        ``TeamActionError`` kèm đúng một bản ghi ``AUTH:TU_CHOI`` lý do ``pham_vi_doi`` (F26) và ``chi_tiet``; sổ hộ không
+        đổi. Ghi lặp cho cùng hộ và sự vụ trả sự kiện cũ, không ghi thêm."""
+        with self._c.store.lock:
+            self._c.check_role("household.mark_checked", actor, incident_id, "đánh dấu đã kiểm tra hộ")
+            self._household(household_id)
+            inc = self._c.incident(incident_id)
+            own = inc.assigned_team_id == team_id and card_team_id in (None, team_id)
+            done = self._team_checked(household_id, incident_id)
+            if done is not None and own and not card_revoked:
+                return done  # ý 3, 4: đường A đến trước hoặc bấm lặp: trả trạng thái hiện tại, không ghi thêm
+            reason: str | None = None
+            msg = ""
+            if card_revoked or inc.assigned_team_id is None or inc.state not in _TEAM_ON_TASK:
+                reason, msg = "the_thu_hoi", "Nhiệm vụ này đã kết thúc hoặc đã chuyển đội khác."
+            elif not own:
+                reason, msg = "sai_doi", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần."
+            elif self._active_link(household_id, incident_id) is None:
+                reason, msg = (
+                    "ho_khong_thuoc_su_vu",
+                    "Hộ này không thuộc nhiệm vụ của đội. Liên hệ bàn trực nếu cần.",
+                )
+            if reason is not None:
+                self._c.ledger.append(
+                    actor_kind=actor.kind,
+                    actor_id=actor.actor_id,
+                    action=DENIAL_ACTION,
+                    incident_id=incident_id,
+                    payload={
+                        "op": "household.mark_checked",
+                        "role": actor.role.value if actor.role else None,
+                        "required_roles": [Role.DOI_TRUONG.value],
+                        "reason": "pham_vi_doi",
+                        "chi_tiet": reason,
+                        "household_id": household_id,
+                        "team_id": team_id,
+                    },
+                    at=self._c.now(),
+                )
+                raise TeamActionError("HOUSEHOLD:" + reason.upper(), msg, 403)
+            return self.record_status(
+                household_id,
+                HouseholdState.DA_KIEM_TRA,
+                StatusSource.DOI_DANH_DAU,
+                actor.actor_id,
+                self._c.now(),
+                incident_id=incident_id,
+            )

@@ -560,3 +560,25 @@ def test_a_killed_process_is_resumed_by_the_next_one(settings, commander):
         assert Counter(actions(center))["STATE:PROPOSED->ASSIGNED"] == 1
     finally:
         center.close()
+
+
+def test_household_links_survive_restart(start):
+    """F38: liên kết hộ–sự vụ và trạng thái trước lần gắn còn nguyên sau khi tắt ngang; gỡ gắn vẫn khôi phục đúng."""
+    from cuunan.domain.households import HouseholdState
+    from cuunan.domain.models import ReportedLocation
+    from tests.test_household_review import hh, load
+
+    center = start()
+    load(center, hh("GAN", at=(12.89036, 109.2600)))
+    r = center.ingest(
+        MSG_A,
+        Channel.WEB,
+        reported_location=ReportedLocation(lat=12.8900, lon=109.2600, accuracy_m=10, source="pin"),
+    )
+    assert [lk.household_id for lk in center.households.links_for(r.incident_id)] == ["GAN"]
+    center = start()
+    (link,) = center.households.links_for(r.incident_id)
+    assert (link.household_id, link.method) == ("GAN", "khoang_cach")
+    assert center.households.current_state("GAN") == HouseholdState.CAN_HO_TRO
+    truc = Actor(ActorKind.HUMAN, "truc-xa-b", Role.TRUC_XA)
+    assert center.households.unlink(r.incident_id, "GAN", truc, "ghép nhầm nhà bên") == HouseholdState.CHUA_RO

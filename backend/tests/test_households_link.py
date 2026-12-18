@@ -72,3 +72,27 @@ def test_unlink_restores_previous_state(center, clock):
     assert entry.payload["household_id"] == "GAN"
     assert entry.payload["incident_id"] == iid
     assert entry.payload["reason"] == "ghép nhầm: tin của nhà bên cạnh"
+
+
+def test_manual_merge_moves_household_link(center):
+    """Gộp tay: hộ đi theo tin sang sự vụ được giữ, không bị đưa về "chưa rõ" khi sự vụ bị gộp đóng."""
+    svc = load(center, hh("H-A", at=(12.8800, 109.2400)), hh("H-B", at=(12.9000, 109.2800)))
+    kept = _pinned(center, 12.8800, 109.2400)
+    absorbed = _pinned(center, 12.9000, 109.2800)
+    center.merge_incidents(kept, absorbed, "gọi lại: cùng một gia đình báo hai địa chỉ", TRUC_ACTOR)
+    assert {lk.household_id for lk in svc.links_for(kept)} == {"H-A", "H-B"}
+    assert svc.links_for(absorbed) == []
+    last = svc.history("H-B")[-1]
+    assert (last.state, last.incident_id) == (S.CAN_HO_TRO, kept)
+    moved = [e for e in _links(center, "HOUSEHOLD:LINK") if e.payload.get("from_incident_id") == absorbed]
+    assert [e.payload["household_id"] for e in moved] == ["H-B"]
+
+
+def test_repin_links_household(center):
+    """Tin không có vị trí: chưa gắn; cán bộ ghim vị trí sát một hộ thì sự vụ được gắn (T042)."""
+    svc = load(center, hh("GAN", at=(12.89036, 109.2600)))
+    r = center.ingest("Cứu với, nhà tôi ngập sâu, có hai ông bà già", Channel.WEB)
+    assert svc.links_for(r.incident_id) == []
+    center.set_location(r.incident_id, 12.8900, 109.2600, TRUC_ACTOR)
+    (link,) = svc.links_for(r.incident_id)
+    assert (link.household_id, link.method) == ("GAN", "khoang_cach")

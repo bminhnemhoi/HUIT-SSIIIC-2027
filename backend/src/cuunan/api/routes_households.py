@@ -64,6 +64,90 @@ def close_episode(
     return {"episode_id": closed, "next_episode_id": center.households.episode.episode_id}
 
 
+@router.post("/api/households/{household_id}/check")
+def check_household(
+    household_id: str,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.check", enforce="service"))],
+    body: CheckRequestIn | None = None,
+) -> dict[str, Any]:
+    """Nút "Đi kiểm tra" (F38 AC-F38-03, AC-F38-12): tạo sự vụ kiểm tra qua máy trạng thái và bộ quy tắc; gọi lại khi sự vụ
+    còn mở thì trả sự vụ đó (``created: false``). Không gửi tin, không tạo lệnh điều đội."""
+    incident_id, created = center.create_check_incident(household_id, actor, body.note if body else "")
+    return {"incident_id": incident_id, "created": created}
+
+
+class LinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    household_id: str = Field(min_length=1, max_length=64)
+
+
+class UnlinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=3, max_length=200)
+
+
+class CardCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    team_id: str = Field(min_length=1, max_length=64)  # đội của người bấm; GĐ1 lấy từ phiên đăng nhập (F26)
+
+
+@router.get("/api/cards/{card_id}/households")
+def card_households(
+    card_id: str,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.mark_checked", enforce="service"))],
+    team_id: Annotated[str, Query(min_length=1, max_length=64)],
+) -> list[dict[str, Any]]:
+    """Hộ trong phạm vi thẻ nhiệm vụ (F15 T028): mã hộ, thôn, Plus Code, đội đã đánh dấu chưa."""
+    return center.card_households(card_id, team_id, actor)
+
+
+@router.post("/api/cards/{card_id}/households/{household_id}/checked")
+def card_household_checked(
+    card_id: str,
+    household_id: str,
+    body: CardCheckIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.mark_checked", enforce="service"))],
+) -> dict[str, Any]:
+    """Đội trưởng đánh dấu một hộ "đã kiểm tra" (F15 AC-F15-18, AC-F15-19; F38 AC-F38-26..28). Bấm lặp trả sự kiện cũ."""
+    return center.mark_household_from_card(card_id, household_id, body.team_id, actor).model_dump(mode="json")
+
+
+@router.get("/api/incidents/{incident_id}/household-candidates")
+def household_candidates(incident_id: str, center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
+    """Tối đa năm hộ gần nhất để chọn khi không gắn chắc được (F38 AC-F38-21): mã hộ, thôn, khoảng cách."""
+    return center.households.candidates(incident_id, actor)
+
+
+@router.post("/api/incidents/{incident_id}/household-link")
+def link_household(
+    incident_id: str,
+    body: LinkIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.link", enforce="service"))],
+) -> dict[str, Any]:
+    """Bàn trực chọn hộ cho sự vụ (F38 AC-F38-21, cách gắn ``nguoi_chon``)."""
+    return center.households.link_manual(incident_id, body.household_id, actor).model_dump(mode="json")
+
+
+@router.delete("/api/incidents/{incident_id}/household-link/{household_id}")
+def unlink_household(
+    incident_id: str,
+    household_id: str,
+    body: UnlinkIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.link", enforce="service"))],
+) -> dict[str, Any]:
+    """Gỡ gắn: hộ về trạng thái trước lần gắn (F38 AC-F38-22)."""
+    restored = center.households.unlink(incident_id, household_id, actor, body.reason)
+    return {"restored_state": restored.value}
+
+
 @router.post("/api/households/{household_id}/check-request")
 def check_request(
     household_id: str,
