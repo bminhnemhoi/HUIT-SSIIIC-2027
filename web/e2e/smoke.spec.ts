@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { API, blockExternal } from "./helpers";
+import { API, blockExternal, postMessage } from "./helpers";
 
 let backendUp = false;
 
@@ -158,14 +158,10 @@ test("Cổng người dân gợi ý xã từ danh bạ cục bộ và gửi yêu
 
 test("Ghim vị trí: tìm ứng viên vị trí ở chế độ cục bộ, người trực xác nhận mới đặt", async ({ page, request }) => {
   const external = await blockExternal(page);
-  const posted = await request.post(`${API}/api/messages`, {
-    data: {
-      text: "Kiểm thử khói: nhà ngập nửa mét, 2 người cần sơ tán, có cụ già",
-      address: "thôn Mỹ Xuân, xã Hòa Thịnh",
-    },
+  const { incident_id: id } = await postMessage(request, {
+    text: "Kiểm thử khói: nhà ngập nửa mét, 2 người cần sơ tán, có cụ già",
+    address: "thôn Mỹ Xuân, xã Hòa Thịnh",
   });
-  expect(posted.ok()).toBeTruthy();
-  const { incident_id: id } = (await posted.json()) as { incident_id: string };
   const geo = (await (await request.get(`${API}/api/geo/status`)).json()) as { active: boolean; provider: string };
 
   await page.goto(`/?id=${encodeURIComponent(id)}`);
