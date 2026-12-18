@@ -163,6 +163,31 @@ def test_clock_keeps_running_after_end(center, data_dir, monkeypatch, make_runne
     assert center.now() == last + timedelta(minutes=10)
 
 
+def test_periodic_tick_sees_the_clock_after_the_end(center, data_dir, make_runner):
+    """F04 T045: tác vụ định kỳ của F03 (I4) dùng đồng hồ chạy tiếp sau tin cuối, nên một P1 chưa có đội vẫn được
+    báo quá hạn khi buổi diễn tập đã phát hết tin."""
+    mono = FakeMono()
+    sc = scenario(data_dir, [0])
+    runner = make_runner(mono)
+    runner.start(sc, speed=60, requested_by=CHI_HUY)
+    assert wait_until(lambda: not runner.status.running)
+    (inc,) = center.store.incidents.values()
+    assert inc.triage is not None
+    assert inc.triage.category.value == "P1"
+
+    def overdue_alerts():
+        return [e for e in center.ledger if e.action == "ALERT:P1_QUA_HAN"]
+
+    center.tick()
+    assert not overdue_alerts()  # vừa phát xong: chưa quá hạn
+    minutes = center.settings.p1_escalation_minutes
+    mono.advance(minutes * 60 + 60)  # quá T phút thực sau tin cuối
+    center.tick()
+    (alert,) = overdue_alerts()
+    assert alert.incident_id == inc.incident_id
+    assert alert.at == sc.base_time + timedelta(minutes=minutes + 1)
+
+
 # ------------------------------------------------------------------ AC-F04-24
 def test_new_session_archives_previous_ledger(center, data_dir):
     runner = ReplayRunner(center)
