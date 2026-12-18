@@ -53,7 +53,9 @@ def _category(center: CommandCenter, msg_id: str) -> Priority:
 
 
 def test_s1_has_exactly_eight_call_transcripts(s1):
-    calls = [m.msg_id for m in s1.messages if m.channel == Channel.HOTLINE]
+    calls = [
+        m.msg_id for m in s1.messages if m.origin_channel == Channel.HOTLINE
+    ]  # kênh gốc trong tệp kịch bản
     assert tuple(calls) == CALL_IDS
     assert all(HEADER in _by_id(s1)[i].text for i in CALL_IDS)
 
