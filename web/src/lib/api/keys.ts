@@ -19,4 +19,8 @@ export const qk = {
   blindMode: ["blind-mode"] as const,
   disagreement: ["disagreement"] as const,
   handover: (id: string) => ["handover", id] as const,
+  geoStatus: ["geo", "status"] as const,
+  geoSuggest: (q: string, live: boolean, limit: number) => ["geo", "suggest", q, live, limit] as const,
+  geoPlace: (ref: string) => ["geo", "place", ref] as const,
+  locationCandidates: (id: string) => ["location-candidates", id] as const,
 };

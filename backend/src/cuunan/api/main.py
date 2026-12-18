@@ -33,6 +33,10 @@ from cuunan.api.schemas import (
     CitizenReplyIn,
     CitizenReplyOut,
     FlagReviewIn,
+    GeoCandidateOut,
+    GeoStatusOut,
+    GeoSuggestOut,
+    LocationCandidatesOut,
     LocationIn,
     MergeIncidentsIn,
     MessageIn,
@@ -48,15 +52,19 @@ from cuunan.api.schemas import (
     TeamUpdateIn,
 )
 from cuunan.auth import RoleDeniedError
+from cuunan.auth.permissions import is_allowed
 from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.config import get_settings
 from cuunan.domain import enums
+from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import FlagStatus, ImageFlagKind, WaterLevel
 from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
+from cuunan.geo.online import GoongError
+from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -202,6 +210,19 @@ async def _mode_conflict(_: Request, exc: ModeConflictError) -> Response:
     return Response(json.dumps(body, ensure_ascii=False), status_code=409, media_type="application/json")
 
 
+@app.exception_handler(GeoUnavailableError)
+async def _geo_unavailable(_: Request, exc: GeoUnavailableError) -> Response:
+    body = {"detail": str(exc), "code": "GEO_UNAVAILABLE"}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
+@app.exception_handler(GoongError)
+async def _goong(_: Request, exc: GoongError) -> Response:
+    # GoongError không chứa URL/khóa; vẫn chỉ trả mã + câu tiếng Việt
+    body = {"detail": exc.message_vi, "code": exc.code}
+    return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
 @app.exception_handler(PermissionError)
 async def _forbidden(_: Request, exc: PermissionError) -> Response:
     return Response(
@@ -294,6 +315,7 @@ def health(center: CenterDep) -> dict[str, Any]:
     ledger_ok = center.ledger.check()[
         "valid"
     ]  # cùng phép kiểm với /api/ledger/verify: đọc lại kho lưu (F02 T015)
+    geo = center.geo.status()
     return {
         "status": "ok",
         "version": __version__,
@@ -315,6 +337,14 @@ def health(center: CenterDep) -> dict[str, Any]:
         "flood_layer": center.flood.version,
         "flood_layer_kind": center.flood.kind,  # F10 T031: quan_trac, minh_hoa hay khong_co
         "now": center.now().isoformat(),  # đồng hồ hệ thống (giờ kịch bản khi đang phát lại)
+        "geo": {  # không bao giờ chứa khóa
+            "provider": geo.provider,
+            "active": geo.active,
+            "reason": geo.reason_vi,
+            "quota_remaining": geo.quota_remaining,
+            "calls_today": geo.calls_today,
+            "cache_entries": geo.cache_entries,
+        },
     }
 
 
@@ -443,6 +473,7 @@ def post_message(
         images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
+        address=body.address,
     )
     return MessageOut(**asdict(r))
 
@@ -648,7 +679,33 @@ def set_location(
     center: CenterDep,
     actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
 ) -> dict[str, Any]:
-    return center.set_location(incident_id, body.lat, body.lon, actor, body.note)
+    return center.set_location(
+        incident_id,
+        body.lat,
+        body.lon,
+        actor,
+        body.note,
+        source=body.source,
+        provider=body.provider,
+        label=body.label,
+        place_ref=body.place_ref,
+        resolution=LocationResolution(body.resolution) if body.resolution else None,
+    )
+
+
+@app.post("/api/incidents/{incident_id}/location-candidates", response_model=LocationCandidatesOut)
+def location_candidates(
+    incident_id: str,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("incident.review", enforce="service"))],
+) -> dict[str, Any]:
+    """Ứng viên vị trí: tâm xã (danh bạ cục bộ) + thôn/xóm từ Goong hoặc bộ đệm khi được phép.
+
+    POST vì có tác dụng phụ: có thể tốn lượt Goong và luôn ghi một dòng ``GEO:CANDIDATES`` vào nhật ký
+    (người yêu cầu, băm truy vấn, nguồn, số kết quả). Chỉ gửi thẻ địa danh (tên thôn, xã, tỉnh) ra
+    ngoài, không gửi nguyên văn tin. Cùng vai với ghim vị trí (``incident.review``); dịch vụ kiểm vai.
+    """
+    return center.location_candidates(incident_id, actor)
 
 
 # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
@@ -809,6 +866,52 @@ def resolve_escalated(
 @app.get("/api/reviews")
 def reviews(center: CenterDep) -> list[str]:
     return center.pending_reviews()
+
+
+# ------------------------------------------------------------------ vị trí trực tuyến (Goong)
+@app.get("/api/geo/status", response_model=GeoStatusOut)
+def geo_status(center: CenterDep) -> dict[str, Any]:
+    """Nhà cung cấp, có đang gọi trực tiếp được không (và vì sao), hạn mức, bộ đệm. Không chứa khóa."""
+    return center.geo.status().to_dict()
+
+
+@app.get("/api/geo/suggest", response_model=GeoSuggestOut)
+def geo_suggest(
+    center: CenterDep,
+    actor: OptionalActorDep,
+    q: str = Query(min_length=2, max_length=120),
+    limit: int = Query(8, ge=1, le=15),
+    live: bool = Query(
+        False,
+        description="true = thêm gợi ý Goong (khi được phép); cần X-Actor-Id / X-Actor-Role của cán bộ trực xã "
+        "hoặc người chỉ huy (thao tác geo.live)",
+    ),
+) -> dict[str, Any]:
+    """Gợi ý địa danh: xã/phường cũ và mới (cục bộ, nhận chữ không dấu) + thôn/xóm từ Goong khi được phép.
+
+    Mặc định chỉ danh bạ cục bộ. Gợi ý Goong chỉ dành cho bàn trực (vai trong dòng ``geo.live`` của ma trận quyền):
+    thiếu danh tính hay sai vai thì trả gợi ý cục bộ kèm ``note_vi`` giải thích, không báo lỗi (ô địa chỉ không bao giờ
+    bị chặn). Cổng người dân luôn gọi ``live=false``.
+    """
+    operator_only = live and not is_allowed("geo.live", actor)
+    r = center.geo.suggest(q, limit, live=live and not operator_only)
+    note = f"{OPERATOR_ONLY_VI}: chỉ gợi ý từ danh bạ cục bộ" if operator_only else r.note_vi
+    return {"q": q, "items": [s.to_dict() for s in r.items], "live_used": r.live_used, "note_vi": note}
+
+
+@app.get("/api/geo/place", response_model=GeoCandidateOut)
+def geo_place(
+    center: CenterDep, actor: OptionalActorDep, ref: str = Query(min_length=7, max_length=600)
+) -> dict[str, Any]:
+    """Tọa độ của một gợi ý: ``local:<mã xã>[:<tên-xã-cũ>]`` hoặc ``goong:<place_id>``.
+
+    404 nếu không thấy, mã sai dạng hoặc ngoài địa bàn; 503 nếu cần gọi Goong mà đang không được phép,
+    không gọi được, hoặc người gọi không có vai trong dòng ``geo.live`` (khi đó chỉ trả được từ bộ đệm).
+    """
+    cand = center.geo.place(ref, live=is_allowed("geo.live", actor))
+    if cand is None:
+        raise NotFoundError(ref[:80])
+    return cand.to_dict()
 
 
 # ------------------------------------------------------------------ điều động

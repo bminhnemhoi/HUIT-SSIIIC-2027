@@ -106,6 +106,8 @@ class RawMessage(Strict):
     attachments: list[str] = Field(default_factory=list)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
     reported_location: ReportedLocation | None = None  # tin cũ và kịch bản S1 không có: vẫn nạp được
+    # Ô "địa chỉ" người dân tự gõ trên biểu mẫu (đã che SĐT): gợi ý ưu tiên cho bước giải vị trí
+    address_hint: str | None = Field(default=None, max_length=200)
 
     @field_validator("received_at")
     @classmethod
@@ -523,6 +525,7 @@ class ProposedAction(Strict):
         "LAM_MOI_DU_LIEU_DEMO",
         "BAT_LAI_TU_DONG_HOA",
         "DOI_CHE_DO",
+        "GOI_DICH_VU_BAN_DO",
     ]
     actor_kind: ActorKind
     actor_id: str

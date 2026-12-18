@@ -3,6 +3,8 @@
 import { cn } from "cn";
 import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { AddressCombobox } from "@/components/address-combobox";
+import { composeAddress } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
 import type { CitizenReplyKind, MessageOut, SenderKind } from "@/lib/api/types";
@@ -70,6 +72,7 @@ const STEPS = ["Đã ghi nhận", "Đã xác minh", "Đội đang tới", "An to
 function RequestForm({ onLookup }: { onLookup: () => void }) {
   const send = useSendMessage();
   const [text, setText] = useState("");
+  const [address, setAddress] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState<MessageOut | null>(null);
@@ -78,7 +81,14 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
-      { text: text.trim(), channel: "web", sender_kind: who, phone: phone.trim() || null, received_at: null },
+      {
+        text: text.trim(),
+        channel: "web",
+        sender_kind: who,
+        phone: phone.trim() || null,
+        received_at: null,
+        address: address.trim().slice(0, 200) || null,
+      },
       { onSuccess: (r) => setDone(r) },
     );
   };
@@ -147,6 +157,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             onClick={() => {
               setDone(null);
               setText("");
+              setAddress("");
               setPhone("");
               send.reset();
             }}
@@ -203,6 +214,25 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <p id="msg-hint" className="text-[0.875rem] text-ink-soft">
             Ghi thôn, xã (tên cũ cũng được) và số người.
           </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="addr" className="block text-[1.0625rem] font-semibold">
+            Thôn/xóm, xã (tên cũ cũng được)
+          </label>
+          <p id="addr-hint" className="text-[0.9375rem] text-ink-soft">
+            Không bắt buộc. Gõ vài chữ, không dấu cũng được, rồi chọn đúng xã trong danh sách nếu có.
+          </p>
+          <AddressCombobox
+            id="addr"
+            value={address}
+            onChange={setAddress}
+            onPick={(s) => setAddress(composeAddress(address, s))}
+            live={false}
+            describedBy="addr-hint"
+            placeholder="Ví dụ: thôn Mỹ Xuân, xã Hòa Thịnh"
+            maxLength={200}
+          />
         </div>
 
         <fieldset className="space-y-2">

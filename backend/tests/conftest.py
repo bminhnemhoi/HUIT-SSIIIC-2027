@@ -122,7 +122,9 @@ def data_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(data_dir: Path, tmp_path: Path) -> Settings:
+    # _env_file=None + giá trị tường minh: kiểm thử không bao giờ đọc backend/.env (có thể chứa khóa thật)
     return Settings(
+        _env_file=None,
         mode=OperatingMode.OFFLINE,
         llm_provider=LlmProvider.NONE,
         data_dir=data_dir,
@@ -135,6 +137,10 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         # F21: ảnh và bộ đệm mô tả ảnh của kiểm thử nằm trong thư mục tạm, không ghi vào backend/.data của repo
         media_dir=tmp_path / "media",
         vision_cache=tmp_path / "cache" / "vision.json",
+        geo_provider="none",
+        goong_api_key=None,
+        geo_cache_path=None,
+        routing_provider="haversine",
     )
 
 

@@ -121,6 +121,11 @@ _TRACED = (
 )
 
 
+def _locate_text(msg: RawMessage) -> str:
+    """Tin + ô địa chỉ (nếu có): tọa độ, Plus Code hay tên thôn gõ ở ô địa chỉ cũng được dùng."""
+    return f"{msg.text}\n{msg.address_hint}" if msg.address_hint else msg.text
+
+
 def _rule_confidence(f: RuleFindings, loc: Location) -> float:
     c = 0.4
     c += 0.15 if loc.lat is not None else 0.0
@@ -251,12 +256,13 @@ class ExtractionService:
             fields = _merge_safety_net(fields, rules)
             safe_direction, disagreements = _merge_safe_direction(fields, rules)
             hint = fields.address_text
-            if hint and not address_grounded(hint, msg.text):
+            # Ô địa chỉ người dân tự gõ (#16) cũng là căn cứ: mô hình chép địa chỉ từ ô đó thì không bị coi là bịa.
+            if hint and not address_grounded(hint, _locate_text(msg)):
                 hint, hint_dropped = None, True
             loc = locate(
-                msg.text,
+                _locate_text(msg),
                 self._resolver,
-                hint=hint or address_hint(msg.text),
+                hint=msg.address_hint or hint or address_hint(msg.text),
                 reported=msg.reported_location,
             )
             data = {
@@ -283,7 +289,10 @@ class ExtractionService:
             )
         else:
             loc = locate(
-                msg.text, self._resolver, hint=address_hint(msg.text), reported=msg.reported_location
+                _locate_text(msg),
+                self._resolver,
+                hint=msg.address_hint or address_hint(msg.text),
+                reported=msg.reported_location,
             )
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
@@ -344,7 +353,12 @@ class ExtractionService:
         )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
-        loc = locate(msg.text, self._resolver, hint=address_hint(msg.text), reported=msg.reported_location)
+        loc = locate(
+            _locate_text(msg),
+            self._resolver,
+            hint=msg.address_hint or address_hint(msg.text),
+            reported=msg.reported_location,
+        )
         return ExtractedRequest(
             report_id=msg.msg_id,
             channel=msg.channel,

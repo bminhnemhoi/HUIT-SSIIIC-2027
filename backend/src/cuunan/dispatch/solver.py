@@ -37,6 +37,15 @@ from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Team, new_id
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.matrix import (
+    MatrixRequest,
+    PrefetchedMatrix,
+    closures_text,
+    fallback_note,
+    haversine_note,
+    matrix_needs,
+    point_key,
+)
 
 if TYPE_CHECKING:
     from cuunan.dispatch.flood import FloodRouting
@@ -92,6 +101,89 @@ class _RoutedTimes(TravelTimes):
 
     def source(self) -> str:
         return self.label
+
+
+class _MatrixTimes(TravelTimes):
+    """Ma trận Goong đã lấy sẵn ngoài khóa kho (#16, ADR-0009): chỉ đội đường bộ. Phương tiện nào Goong không phủ đủ ô bộ
+    giải cần (sự vụ tới sau lúc chụp) hay đã rơi về ước lượng lúc lấy thì cả phương tiện đó dùng bảng theo đường hoặc
+    ước lượng như trước, kèm lý do; cặp Goong không tìm được đường thì riêng cặp đó ước lượng. Goong chưa tính vùng
+    ngập: khi có tuyến tránh ngập (F23) bộ giải dùng ``_RoutedTimes``, không dùng lớp này."""
+
+    def __init__(
+        self,
+        tables: dict[TeamMode, dict[tuple[tuple[float, float], tuple[float, float]], int | None]],
+        notes: dict[TeamMode, str],
+        road: RoadTable | None,
+    ) -> None:
+        super().__init__(_travel_s, road)
+        self.tables = tables
+        self.notes = notes
+        self.goong_pairs = 0
+
+    def seconds(self, a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> int:
+        if a == b:
+            return 0
+        table = self.tables.get(mode)
+        if table is not None:
+            hit = table.get((point_key(a), point_key(b)))
+            if hit is not None:
+                self.goong_pairs += 1
+                return hit
+        return super().seconds(a, b, mode)
+
+    def source(self) -> str:
+        rest = super().source()
+        if not self.tables:
+            return rest
+        return f"goong-ma-tran:{','.join(m.value for m in sorted(self.tables))}+{rest}"
+
+    def closures(self) -> str:
+        """``closures_snapshot`` theo từng phương tiện (dạng của ``geo.matrix.closures_text``, web đọc được)."""
+        return closures_text(self.notes)
+
+
+def _matrix_times(
+    pre: PrefetchedMatrix, road: RoadTable | None, teams: list[Team], jobs: list[Incident]
+) -> _MatrixTimes:
+    """Ô Goong dùng được cho bài toán này: phương tiện nào thiếu ô thì bỏ cả phương tiện (không trộn hai nguồn trong
+    cùng một phương tiện, để thứ tự ETA giữa các đội cùng loại không lệch theo nguồn)."""
+    points = [(t.lat, t.lon) for t in teams] + [(i.location.lat or 0.0, i.location.lon or 0.0) for i in jobs]
+    keys = [point_key(p) for p in points]
+    tables: dict[TeamMode, dict[tuple[tuple[float, float], tuple[float, float]], int | None]] = {}
+    notes: dict[TeamMode, str] = {}
+    other = f"bảng theo đường {road.version} (điểm ngoài bảng thì ước lượng)" if road is not None else None
+    for mode, (rows, cols) in matrix_needs([t.mode for t in teams], len(jobs)).items():
+        res = pre.results.get(mode)
+        if res is None or res.table is None:
+            notes[mode] = res.note if res is not None else (other or haversine_note(mode))
+            continue
+        needed = {(keys[i], keys[j]) for i in rows for j in cols if keys[i] != keys[j]}
+        if not needed <= res.table.keys():
+            notes[mode] = fallback_note(mode, "danh sách điểm đổi trong lúc lấy ma trận")
+            continue
+        tables[mode], notes[mode] = res.table, res.note
+    return _MatrixTimes(tables, notes, road)
+
+
+def matrix_request(
+    incidents: list[Incident], teams: list[Team], *, max_km: float = DEFAULT_MAX_KM
+) -> MatrixRequest | None:
+    """Bài toán ma trận Goong chụp dưới khóa kho (#16): đội rảnh trước, sự vụ sau, như ``plan_dispatch`` dựng điểm.
+
+    Chỉ sự vụ trong hàng chờ, trong địa bàn và trong tầm với của ít nhất một đội rảnh: sự vụ khác không vào bộ giải nên
+    không đáng tốn lượt gọi. Thừa vài ô (sự vụ bị sàng vì kỹ năng, vùng ngập) không sao vì bộ giải tra từng cặp."""
+    free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
+    jobs = [
+        i
+        for i in _queued(incidents)
+        if i.location.in_area is not False and any(_within(t, i, max_km) for t in free)
+    ]
+    if not jobs or not free:
+        return None
+    points = tuple((t.lat, t.lon) for t in free) + tuple(
+        (i.location.lat or 0.0, i.location.lon or 0.0) for i in jobs
+    )
+    return MatrixRequest(points, matrix_needs([t.mode for t in free], len(jobs)))
 
 
 def _queued(incidents: list[Incident]) -> list[Incident]:
@@ -237,7 +329,9 @@ def _plan(
         unassigned=unassigned,
         unassigned_reasons={iid: reasons.get(iid, UnassignedReason.THIEU_DOI) for iid in unassigned},
         created_at=now,
-        closures_snapshot=MATRIX_NOTE
+        closures_snapshot=travel.closures()
+        if isinstance(travel, _MatrixTimes)
+        else MATRIX_NOTE
         if travel is None or travel.road is None
         else f"{travel.source()} (chua tranh vung ngap)",
         travel_time_source=(travel or _travel()).source(),
@@ -314,6 +408,7 @@ def plan_dispatch(
     skills: SkillTable | None = None,
     road: RoadTable | None = None,
     flood: FloodRouting | None = None,
+    matrix: PrefetchedMatrix | None = None,
     failed: frozenset[tuple[str, str]] = frozenset(),
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
@@ -322,6 +417,8 @@ def plan_dispatch(
     gian theo đường (GĐ1, AC-F14-16); ``None`` hay điểm bảng không phủ thì ước lượng, và nhãn nguồn nói rõ.
     ``flood``: tuyến tránh ngập đã hỏi trước, ngoài khóa kho (F23, ``dispatch.flood.prefetch_routes``); ``None`` thì
     như GĐ0. Có tuyến thì bảng theo đường bị bỏ qua (bảng chưa tránh vùng ngập) và mỗi đội đường bộ nhận một điểm.
+    ``matrix``: ma trận Goong đã lấy sẵn ngoài khóa kho (#16, ``CUUNAN_ROUTING_PROVIDER=goong``); có tuyến tránh ngập
+    thì bỏ qua. Phương tiện Goong không phủ thì như không có ``matrix``.
     ``failed``: cặp (đội, sự vụ) đội đã báo không tiếp cận được: ưu tiên đội khác, không có thì vẫn đề xuất đội cũ."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
@@ -329,7 +426,12 @@ def plan_dispatch(
     s = _screen(queued, free, teams, max_km, skills, blocked, failed)
     if not s.jobs:
         return _plan("greedy", "none", queued, [], s.reasons, now, flood=flood)
-    travel = _travel(road) if flood is None else _routed_times(flood, free, s.jobs)
+    if flood is not None:
+        travel = _routed_times(flood, free, s.jobs)
+    elif matrix is not None:
+        travel = _matrix_times(matrix, road, free, s.jobs)
+    else:
+        travel = _travel(road)
     single = (
         frozenset(t.team_id for t in free if t.mode in ROUTED_MODES) if flood is not None else frozenset()
     )

@@ -10,6 +10,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
+import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
@@ -231,6 +232,7 @@ const server = createServer(async (req, res) => {
         flood_layer: "synthetic",
         now: nowIso(),
         boot_id: bootId,
+        geo: healthGeo(),
       });
     if (path === "/api/meta")
       return json(res, 200, {
@@ -436,6 +438,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
+  if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 
   return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });

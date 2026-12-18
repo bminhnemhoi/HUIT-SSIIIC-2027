@@ -99,6 +99,9 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("closure.edit", _DESK, "vẽ hoặc gỡ vùng chặn đường", "F23"),
         # Hình học tuyến của phương án (F23 T025): chỉ bàn trực; đội nhận tuyến qua thẻ nhiệm vụ sau khi duyệt.
         Permission("routes.view", _DESK, "xem tuyến của phương án điều động", "F23"),
+        # Gợi ý địa chỉ và tọa độ địa điểm từ Goong (#16, ADR-0009): tốn hạn mức và gửi truy vấn ra ngoài nên chỉ bàn
+        # trực; thiếu vai thì API trả gợi ý cục bộ, không 403 (ô địa chỉ không bao giờ bị chặn).
+        Permission("geo.live", _DESK, "tìm địa chỉ trực tuyến (Goong)", "F08"),
         # Hàng "Cần người xem" (F03 contracts/needs-review-api.md): quản trị xem được, chạy lại là việc của bàn trực.
         Permission("needs_review.read", _NO_TEAM, "xem hàng cần người xem", "F03"),
         Permission("needs_review.rerun", _DESK, "chạy lại một tin cần người xem", "F03"),

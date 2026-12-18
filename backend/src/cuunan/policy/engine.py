@@ -3,7 +3,9 @@
 Thứ tự ưu tiên khi nhiều luật cùng áp dụng: CHAN > HOI_NGUOI > CHO_PHEP. Hành động mà
 không luật nào áp dụng thì mặc định CHO_PHEP (luật được viết theo kiểu liệt kê điều cấm).
 Mọi verdict khác CHO_PHEP đều được ghi vào nhật ký quyết định, theo đồng hồ của hệ thống (giờ kịch bản
-khi đang phát lại) để không lẫn giờ máy giữa các dòng khác.
+khi đang phát lại) để không lẫn giờ máy giữa các dòng khác. Ngoại lệ duy nhất là khi bên gọi xin ``record=False``:
+chỉ dùng cho thao tác không gắn sự vụ, lặp theo phím gõ và bị chặn thì không có gì rời hệ thống (ô gợi ý
+địa chỉ). Bên gọi khi đó tự đếm số lần bị chặn (metrics của GeoService).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from cuunan.policy.rules import (
     pol_004_dispatch_approval,
     pol_005_no_auto_reject_life,
     pol_006_report_release,
+    pol_007_geo_service_pii,
     pol_008_confirmed_needs_callback,
     pol_009_no_eta_before_en_route,
     pol_010_route_only_verified,
@@ -45,6 +48,7 @@ RULES: tuple[Rule, ...] = (
     pol_004_dispatch_approval.evaluate,
     pol_005_no_auto_reject_life.evaluate,
     pol_006_report_release.evaluate,
+    pol_007_geo_service_pii.evaluate,
     pol_008_confirmed_needs_callback.evaluate,
     pol_009_no_eta_before_en_route.evaluate,
     pol_010_route_only_verified.evaluate,
@@ -52,7 +56,7 @@ RULES: tuple[Rule, ...] = (
     pol_013_mode_change.evaluate,
     pol_024_automation_resume.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.17.1"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.18.1"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 # Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
 # tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
 POLICY_FINGERPRINTS: dict[str, str] = {
@@ -64,6 +68,7 @@ POLICY_FINGERPRINTS: dict[str, str] = {
     "policy-2026.12.16.1": "48e403efcb01ba8041b8f3d77d75bc828f8f22341f313a2bb8d7d234f7f8cead",
     "policy-2026.12.16.2": "f17fc7d80fb7efa5e6ad11c6cd7f0e4ce7b2736668587c4e54bc6aadbbd8c88a",
     "policy-2026.12.17.1": "4e428787444f5fbbea321879a059db7a51b74b13393ac4324aca7eb9b8b0cd15",
+    "policy-2026.12.18.1": "8c0fed3c4a12aa0ddb54913a3bf25e8edacb0daa7e656e1587c261b62b3d871b",
 }
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
@@ -173,14 +178,14 @@ class PolicyEngine:
         )
         return loaded, overridden, None
 
-    def check(self, action: ProposedAction) -> PolicyDecision:
+    def check(self, action: ProposedAction, *, record: bool = True) -> PolicyDecision:
         action, overridden, failed = self._with_context(action)
         verdicts = tuple(v for rule in self._rules if (v := _run(rule, action)) is not None)
         if failed is not None:
             verdicts = (*verdicts, failed)
         final = max((v.verdict for v in verdicts), key=_RANK.__getitem__, default=Verdict.CHO_PHEP)
         decision = PolicyDecision(final, verdicts)
-        if final != Verdict.CHO_PHEP and self._ledger is not None:
+        if final != Verdict.CHO_PHEP and record and self._ledger is not None:
             self._ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="policy-guardian",

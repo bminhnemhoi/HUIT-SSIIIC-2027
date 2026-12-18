@@ -410,7 +410,30 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
       const to = asText(p.to);
       const change = from && to ? `${res(from)} → ${res(to)}` : res(to || from);
       const commune = p.commune_code ? `mã xã ${asText(p.commune_code)}` : "";
+      if (p.source === "goi_y_dia_chi") {
+        // Cán bộ chọn một ứng viên của dịch vụ địa chỉ (#16): ghi nguồn, vẫn không hiện tọa độ.
+        const who = p.provider === "goong" ? "Goong" : p.provider === "local" ? "danh bạ cục bộ" : asText(p.provider);
+        return {
+          title: "Đặt vị trí theo gợi ý địa chỉ",
+          detail: [change, commune, who && `nguồn ${who}`].filter(Boolean).join(" · "),
+        };
+      }
       return { title: "Ghim vị trí", detail: [change, commune].filter(Boolean).join(" · ") };
+    }
+    case "GEO:CANDIDATES": {
+      const sources = Array.isArray(p.sources) ? (p.sources as string[]) : [];
+      const named = sources.map((s) => ({ live: "trực tiếp", cached: "bộ đệm", local: "cục bộ" })[s] ?? s);
+      const live = Number(p.live_calls ?? 0);
+      return {
+        title: "Tìm ứng viên vị trí",
+        detail: [
+          `${asText(p.result_count)} ứng viên`,
+          named.length ? `nguồn ${named.join(", ")}` : "",
+          live ? `${live} lượt gọi Goong` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
     }
     case "OUTBOX":
       return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };

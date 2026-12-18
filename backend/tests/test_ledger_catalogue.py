@@ -105,6 +105,7 @@ CATALOGUE = frozenset(
         "RISK_SNAPSHOT_REJECTED",
         "REPLAY:TUA",
         "REPLAY:TU_CHOI",
+        "GEO:CANDIDATES",  # #16 (Goong, gộp 18/12/2026): người trực xin ứng viên vị trí cho một sự vụ
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")
