@@ -236,6 +236,45 @@ def test_cost_unmeasured_shows_chua_do():
     assert paid["value"] == pytest.approx(150)  # (1 + 0,5) USD cho 10 tin
 
 
+def _llm_usage(status: str, total: float | None, *, unmeasured: int = 0) -> dict:
+    """Bảng ``llm_usage`` của ``cuunan-replay --json`` (specs/025-observability/contracts/replay-llm-usage.schema.json)."""
+    row = {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "calls": 10,
+        "calls_unmeasured": unmeasured,
+        "calls_failed": 0,
+        "input_tokens": 4000,
+        "output_tokens": 800,
+        "cost_usd": total,
+        "cost_status": "chua_du" if total is None else "do_duoc",
+        "price_as_of": "2026-12-11",
+    }
+    return {
+        "price_table_version": "2026-12-11",
+        "messages": 10,
+        "messages_cached": 0,
+        "messages_rules_only": 0,
+        "cost_status": status,
+        "total_cost_usd": total,
+        "models": [row],
+    }
+
+
+def test_cost_reads_the_llm_usage_table_of_the_run():
+    """F25 T024: chi phí trên 1.000 yêu cầu lấy từ bảng ``llm_usage`` đo thật của lượt phát lại."""
+    run = {"requested_provider": "anthropic", "duration_s": 9}
+    paid = mx.cost(run, 10, _llm_usage("do_duoc", 0.25))
+    assert paid["value"] == pytest.approx(25)  # 0,25 USD cho 10 tin
+    assert paid["unit"] == "USD/1.000 yêu cầu"
+    assert "2026-12-11" in paid["note_vi"]
+    partial = mx.cost(run, 10, _llm_usage("chua_du", None, unmeasured=3))
+    assert partial["value"] == "chưa đo"  # còn lần gọi chưa đo: không cộng một phần thành tổng
+    assert "3" in partial["note_vi"]
+    rules = mx.cost(run, 10, _llm_usage("khong_goi_mo_hinh", 0.0) | {"models": []})
+    assert rules["value"] == 0
+
+
 def test_run_summary_fields():
     run = {
         "started_at": "2026-12-17T01:00:00+00:00",

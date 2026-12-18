@@ -381,11 +381,19 @@ def failing_cases(table: Table) -> list[dict[str, Any]]:
     return [entry for _, _, entry in sorted(out, key=lambda x: (x[0], x[1], x[2]["reason"]))]
 
 
-def cost(run: Mapping[str, Any], n_messages: int) -> dict[str, Any]:
-    """Chi phí trên 1.000 yêu cầu (AC-F24-17). Không có số token thật thì "chưa đo", không ước lượng."""
+def cost(
+    run: Mapping[str, Any], n_messages: int, llm_usage: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """Chi phí trên 1.000 yêu cầu (AC-F24-17). Không có số token thật thì "chưa đo", không ước lượng.
+
+    ``llm_usage`` là bảng dùng mô hình đo thật của lượt phát lại (F25 T024,
+    specs/025-observability/contracts/replay-llm-usage.schema.json); có bảng thì lấy tổng ở đó.
+    """
     provider = run.get("requested_provider")
     seconds = run.get("duration_s")
     per_request = round(seconds / n_messages, 4) if seconds and n_messages else NOT_MEASURED
+    if llm_usage is not None and provider not in ("none", "ollama"):
+        return _cost_from_llm_usage(llm_usage, n_messages, per_request)
     if provider in ("none", "ollama"):
         note = "không gọi mô hình" if provider == "none" else "mô hình chạy trên máy của đội"
         return {
@@ -408,6 +416,36 @@ def cost(run: Mapping[str, Any], n_messages: int) -> dict[str, Any]:
         "unit": "đồng/1.000 yêu cầu",
         "machine_s_per_request": per_request,
         "note_vi": "lượt chạy không ghi số token",
+    }
+
+
+def _cost_from_llm_usage(usage: Mapping[str, Any], n_messages: int, per_request: Any) -> dict[str, Any]:
+    status, total = usage.get("cost_status"), usage.get("total_cost_usd")
+    dates = sorted({m["price_as_of"] for m in usage.get("models", []) if m.get("price_as_of")})
+    if status == "khong_goi_mo_hinh":
+        return {
+            "value": 0,
+            "unit": "USD/1.000 yêu cầu",
+            "machine_s_per_request": per_request,
+            "note_vi": "không gọi mô hình (bảng llm_usage của lượt chạy)",
+        }
+    if status in ("do_duoc", "mo_hinh_cuc_bo") and isinstance(total, int | float) and n_messages:
+        when = f"bảng giá ngày {', '.join(dates)}" if dates else "mô hình chạy trên máy của đội"
+        return {
+            "value": round(total / n_messages * 1000, 4),
+            "unit": "USD/1.000 yêu cầu",
+            "machine_s_per_request": per_request,
+            "note_vi": f"{when} (bảng llm_usage của lượt chạy)",
+        }
+    unmeasured = sum(int(m.get("calls_unmeasured") or 0) for m in usage.get("models", []))
+    return {
+        "value": NOT_MEASURED,
+        "unit": "USD/1.000 yêu cầu",
+        "machine_s_per_request": per_request,
+        "note_vi": (
+            f"còn lần gọi mô hình chưa có chi phí (thiếu số token: {unmeasured} lần, hoặc mô hình thiếu trong bảng giá);"
+            " không cộng một phần thành tổng"
+        ),
     }
 
 
@@ -507,7 +545,7 @@ def build_report(
         "safety": list(SAFETY),
         "utility": [m.name for m in METRICS if m.group == "utility"],
         "metrics": ordered,
-        "cost": cost(run, n),
+        "cost": cost(run, n, replay.get("llm_usage")),
         "failing_cases": failing,
         "exit_code": 1 if fake != NOT_MEASURED and fake > 0 else 0,
     }
