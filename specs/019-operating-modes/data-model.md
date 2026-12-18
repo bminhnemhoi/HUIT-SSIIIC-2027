@@ -99,7 +99,8 @@ chế độ của bản ghi `MODE:KHOI_DONG` hoặc `MODE:DOI` gần nhất trư
 | `mode_probe_timeout_s` | `float` | 5 | User Story 4: lời dò quá thời gian này là một lần lỗi (thêm khi cài đặt T020) |
 | `mode_probe_failures` | `int` | 3 | User Story 4 (AC-F19-03) |
 | `mode_upgrade_stable_min` | `float` | 10 [Mục tiêu] | User Story 4 (AC-F19-14) |
-| `degraded_cloud_max_chars` | `int` | 280 [Mục tiêu] | User Story 5 |
+| `degraded_cloud_max_chars` | `int` | 280 [Đã đo: 18/12/2026, chọn từ phân bố độ dài S1 đến S4, research.md R6] | User Story 5 |
+| `degraded_local_model` | `str \| None` | `None` (không có mô hình cục bộ: tin dài ở DEGRADED dùng bộ quy tắc) | User Story 5 (T024) |
 
 `mode` giữ nguyên mặc định OFFLINE và chỉ còn nghĩa là chế độ khi khởi động.
 

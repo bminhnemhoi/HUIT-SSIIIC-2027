@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 import httpx
@@ -59,6 +59,8 @@ class ExtractionOutcome:
     # Chế độ vận hành đã dùng cho tin này (F19 T016): đọc một lần đầu tin, nên đổi chế độ giữa chừng không làm một tin
     # đi nửa đường này nửa đường kia, và nhật ký ghi đúng chế độ đã áp dụng.
     mode: str = ""
+    # F19 T024 (AC-F19-16): đường trích xuất ở DEGRADED (``dam_may_nho``, ``cuc_bo``, ``quy_tac``); rỗng ở chế độ khác
+    route: str = ""
 
     @property
     def needs_review(self) -> bool:
@@ -77,6 +79,11 @@ class _ModelRun:
     attempts: int = 0
     fault: LlmFault | None = None
     rejected: tuple[tuple[int, LlmFault], ...] = ()
+    route: str = ""
+
+
+# F19 T024: đường trích xuất ở DEGRADED
+ROUTE_CLOUD, ROUTE_LOCAL, ROUTE_RULES = "dam_may_nho", "cuc_bo", "quy_tac"
 
 
 # Lượt sau có thể khác: chỉ thử lại hai loại này. Máy chủ tắt hay quá giờ thì không, để không nhân thời gian chờ (R-05).
@@ -224,12 +231,16 @@ class ExtractionService:
         cache: JsonCache | None = None,
         policy: PolicyEngine | None = None,
         mode: Callable[[], OperatingMode] | None = None,
+        local_client: LlmClient | None = None,
     ) -> None:
         self._s = settings
         # Chế độ lúc chạy (F19 T011): mỗi tin đọc lại, nên đổi chế độ có hiệu lực ngay ở tin kế tiếp. Mặc định là cấu hình.
         self._mode = mode or (lambda: settings.mode)
         self._resolver = resolver
         self._client = client
+        # F19 T024: mô hình cục bộ cho tin dài ở DEGRADED khi ``client`` là đám mây. Cục bộ hay không xét lúc dùng
+        # (``cloud`` của Ollama có thể phải hỏi máy chủ một lần), không xét lúc dựng.
+        self._local = local_client
         # ``is not None``, không dùng ``or``: JsonCache có __len__ nên bộ đệm rỗng là falsy và sẽ bị thay
         # bằng bộ đệm trong bộ nhớ, khiến lần làm nóng đầu tiên không bao giờ ghi ra tệp.
         self._cache = cache if cache is not None else JsonCache(None)
@@ -246,6 +257,8 @@ class ExtractionService:
         rules = analyse(msg.text)
         mode = self._mode()
         run = _ModelRun() if rules_only else self._llm_fields(msg, mode)
+        if rules_only and mode == OperatingMode.DEGRADED:
+            run = replace(run, route=ROUTE_RULES)
         fields, source, model = run.fields, run.source, run.model
         disagreements: tuple[str, ...] = ()
         provenance: dict[str, Origin] = dict.fromkeys(_TRACED, "quy_tac")
@@ -336,7 +349,10 @@ class ExtractionService:
             # Đầu ra LLM vượt schema hợp lệ nhưng sai nghĩa → dùng quy tắc, ghi lỗi để soát lại
             log.warning("validator chặn đầu ra %s: %s", model, exc.errors()[:2])
             return ExtractionOutcome(
-                self._rules_only(msg, rules), llm_error=f"validator: {exc.error_count()} lỗi", mode=mode.value
+                self._rules_only(msg, rules),
+                llm_error=f"validator: {exc.error_count()} lỗi",
+                mode=mode.value,
+                route=run.route,
             )
         return ExtractionOutcome(
             req,
@@ -350,6 +366,7 @@ class ExtractionService:
             review_reason=run.fault,
             rejected=run.rejected,
             mode=mode.value,
+            route=run.route,
         )
 
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
@@ -382,10 +399,36 @@ class ExtractionService:
             model_version=RULES_VERSION,
         )
 
-    def _llm_fields(self, msg: RawMessage, mode: OperatingMode) -> _ModelRun:
+    def _route(self, msg: RawMessage, mode: OperatingMode) -> tuple[LlmClient | None, str, str | None]:
+        """F19 T024 (AC-F19-16, research.md R6): chọn máy khách cho một tin. Trả (máy khách, đường, lý do khi không gọi).
+
+        Chỉ DEGRADED phân đường, và chỉ khi máy khách chính là đám mây: tin đã che (đúng văn bản sẽ gửi đi) không dài quá
+        ``degraded_cloud_max_chars`` thì ra đám mây nhỏ; dài hơn thì mô hình cục bộ; không có mô hình thật sự cục bộ thì
+        bộ quy tắc. Quy tắc tất định chọn đường, không phải mô hình (CC-04). Chế độ khác: máy khách chính, như trước."""
         client = self._client
+        if mode != OperatingMode.DEGRADED:
+            return client, "", None
         if client is None:
-            return _ModelRun()
+            return None, ROUTE_RULES, None
+        if not client.cloud:
+            return client, ROUTE_LOCAL, None
+        limit = self._s.degraded_cloud_max_chars
+        size = len(mask_for_external(msg.text))
+        if size <= limit:
+            return client, ROUTE_CLOUD, None
+        local = self._local
+        if local is not None and not local.cloud:
+            return local, ROUTE_LOCAL, None
+        why = f"degraded: tin dài {size} ký tự, quá ngưỡng {limit} cho đám mây; không có mô hình cục bộ: dùng bộ quy tắc"
+        return None, ROUTE_RULES, why
+
+    def _llm_fields(self, msg: RawMessage, mode: OperatingMode) -> _ModelRun:
+        client, route, why = self._route(msg, mode)
+        if client is None:
+            return _ModelRun(error=why, route=route)
+        return replace(self._call(client, msg, mode), route=route)
+
+    def _call(self, client: LlmClient, msg: RawMessage, mode: OperatingMode) -> _ModelRun:
         # Cục bộ hay không theo chính client (F07 T029: theo địa chỉ máy chủ, không theo tên nhà cung cấp): Ollama trên
         # máy này là cục bộ; mô hình :cloud, máy chủ khác, và mọi nhà cung cấp đám mây (luôn ``cloud=True``) thì không.
         # Che tên người trước POL-003 và trước khi tính khóa bộ đệm (F06 T020, AC-F06-13); văn bản lưu không đổi.

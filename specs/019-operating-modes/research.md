@@ -80,6 +80,24 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
 - **Phụ thuộc**: cần hai máy khách cùng lúc. PR #28 thêm nhà cung cấp tương thích OpenAI cho F07; nhà cung cấp đó cũng
   được coi là đám mây.
 - **Đã loại**: phân đường theo độ tin cậy của mô hình nhỏ: phải gọi đám mây trước mới biết, tốn băng thông 4G.
+- **Số đo chọn ngưỡng (T025, 18/12/2026)**: độ dài tin sau khi che như cổng tiếp nhận (số điện thoại thành `[SĐT]`, rồi
+  `mask_for_external`), đo trên bốn kịch bản tổng hợp trong `data/scenarios/`. [Đã đo: dữ liệu tổng hợp, chưa phải tin
+  thật; S1 đã dùng để chỉnh quy tắc.]
+
+  | Kịch bản | Số tin | Trung vị | p90 | p95 | Lớn nhất | ≤ 240 | ≤ 280 | ≤ 320 |
+  |---|---|---|---|---|---|---|---|---|
+  | S1 Đông Đắk Lắk 11/2025 | 77 | 166 | 311 | 427 | 457 | 87% | 90% | 91% |
+  | S2 Yagi Bắc Bộ 9/2024 | 109 | 147 | 200 | 317 | 427 | 94% | 94% | 96% |
+  | S3 lũ miền Trung 10/2025 | 120 | 167 | 213 | 438 | 557 | 92% | 92% | 92% |
+  | S4 ngập Hà Nội 9/2025 | 108 | 158 | 215 | 418 | 532 | 94% | 94% | 94% |
+  | Cả bốn | 414 | 161 | 220 | 389 | 557 | 92% | 93% | 94% |
+
+  Phân bố có một khoảng trống: từ 240 tới 320 ký tự gần như không có tin nào. Cả 29 tin dài hơn 280 ký tự đều là bản
+  ghi tổng đài (29 trên 30 bản ghi). Không có tin Zalo, SMS hay web nào vượt ngưỡng. Vì vậy giữ ngưỡng **280**:
+  - tin nhắn của người dân đi đám mây nhỏ;
+  - bản ghi tổng đài dài, vốn tốn băng thông 4G nhất, ở lại máy.
+
+  `degraded_cloud_max_chars` mặc định đúng số này. Chọn lại khi có tin thật của thí điểm.
 
 ## R7. Tự hạ chế độ và nâng lại
 
