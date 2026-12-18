@@ -323,6 +323,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/households/status:bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Status
+         * @description Điểm sơ tán nhập danh sách mã hộ đã có mặt (AC-F38-24): ``updated`` và ``unknown_ids`` (mã không có trong sổ).
+         */
+        post: operations["bulk_status_api_households_status_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/households/{household_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Status
+         * @description Bàn trực ghi tình trạng một hộ (AC-F38-23, AC-F38-25); 409 khi mâu thuẫn với sự vụ mở.
+         */
+        post: operations["write_status_api_households__household_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/silence-cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Silence Cells
+         * @description Tầng vùng im lặng (AC-F38-06): ô trong vùng ngập dạng GeoJSON, kèm nguồn số nhà ("tổng hợp" ở GĐ1).
+         */
+        get: operations["silence_cells_api_silence_cells_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/silence-cells/{cell_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Survey Cell
+         * @description "Đề nghị khảo sát vùng" (AC-F38-19): sự vụ kiểm tra ở tâm ô; ô đã có sự vụ mở thì ``created: false``.
+         */
+        post: operations["survey_cell_api_silence_cells__cell_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{card_id}/households": {
         parameters: {
             query?: never;
@@ -1741,6 +1821,28 @@ export interface components {
              */
             reason: string;
         };
+        /** BulkStatusIn */
+        BulkStatusIn: {
+            /** Household Ids */
+            household_ids: string[];
+            /**
+             * State
+             * @default da_so_tan
+             * @constant
+             */
+            state: "da_so_tan";
+            /**
+             * Source
+             * @default diem_so_tan
+             * @constant
+             */
+            source: "diem_so_tan";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /**
          * CAPAlert
          * @description Bản CAP 1.2 dựng cùng báo cáo (data-model mục 3, research R5).
@@ -2005,6 +2107,11 @@ export interface components {
          * @enum {string}
          */
         Hazard: "nuoc_dang" | "mac_ket" | "sat_lo" | "cap_cuu_y_te" | "thieu_nhu_yeu_pham" | "khac";
+        /**
+         * HouseholdState
+         * @enum {string}
+         */
+        HouseholdState: "chua_ro" | "da_so_tan" | "o_lai_an_toan" | "can_ho_tro" | "mat_lien_lac" | "da_kiem_tra";
         /**
          * ImageIn
          * @description Một ảnh kèm tin (F21 contracts/image-api.md). ``mime`` chỉ để tham khảo: định dạng đọc theo nội dung tệp.
@@ -2378,6 +2485,21 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** StatusIn */
+        StatusIn: {
+            state: components["schemas"]["HouseholdState"];
+            source: components["schemas"]["StatusSource"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * StatusSource
+         * @enum {string}
+         */
+        StatusSource: "mac_dinh" | "dan_tra_loi" | "to_truong" | "diem_so_tan" | "doi_danh_dau" | "su_vu_dong" | "het_han" | "can_bo" | "su_vu_mo";
         /** SuggestionOut */
         SuggestionOut: {
             /** Label */
@@ -3036,6 +3158,158 @@ export interface operations {
             };
             path: {
                 household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CheckRequestIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_status_api_households_status_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_status_api_households__household_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    silence_cells_api_silence_cells_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    survey_cell_api_silence_cells__cell_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                cell_id: string;
             };
             cookie?: never;
         };

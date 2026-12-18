@@ -153,3 +153,47 @@ def test_close_after_card_mark_adds_no_second_event(center, commander, team_lead
     assert len([e for e in center.ledger if e.action == "HOUSEHOLD:STATUS"]) == marks
     last = center.households.history("H-0001")[-1]
     assert (last.state, last.source, last.incident_id) == (S.DA_KIEM_TRA, StatusSource.DOI_DANH_DAU, iid)
+
+
+def test_survey_cell_creates_area_check(client):
+    """AC-F38-19: khảo sát một vùng im lặng tạo sự vụ kiểm tra ở tâm ô, độ phân giải cấp vùng, qua cùng cổng như AC-F38-03."""
+    from cuunan.geo.grid import cell_center, cell_id, cell_of
+
+    center = api.app.state.center
+    cell = cell_of(12.8800, 109.2500)
+    center.silence.load_cells({cell_id(cell): 35}, source="tong_hop")
+    r = client.post(
+        f"/api/silence-cells/{cell_id(cell)}/check", headers=TRUC, json={"note": "cả xóm chưa ai báo"}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["created"] is True
+    iid = r.json()["incident_id"]
+    inc = center.incident(iid)
+    assert _moves(center, iid)[:3] == [
+        "STATE:RECEIVED->NORMALISED",
+        "STATE:NORMALISED->CLUSTERED",
+        "STATE:CLUSTERED->UNCONFIRMED",
+    ]
+    assert inc.triage is not None
+    lat, lon = cell_center(cell)
+    assert (round(inc.location.lat, 6), round(inc.location.lon, 6)) == (round(lat, 6), round(lon, 6))
+    assert inc.location.resolution.value == "thon_to"  # cấp vùng, không phải nhà
+    (req,) = [e for e in center.ledger if e.action == "HOUSEHOLD:CHECK_REQUESTED"]
+    assert req.payload["target"] == cell_id(cell)
+    assert center.store.outbox == []
+    (row,) = [x for x in center.queue("truc-b") if x["incident_id"] == iid]
+    assert row["area_check"] == {"cell_id": cell_id(cell), "label_vi": "Khảo sát vùng"}
+    again = client.post(f"/api/silence-cells/{cell_id(cell)}/check", headers=TRUC, json={"note": "bấm lại"})
+    assert again.json() == {"incident_id": iid, "created": False}
+    assert client.post("/api/silence-cells/g200:1:1/check", headers=TRUC, json={}).status_code == 404
+
+
+def test_review_row_points_to_open_check(center):
+    """Hộ có sự vụ kiểm tra đang mở rồi tổ trưởng báo mất liên lạc: dòng rà soát trỏ sự vụ đó, không mời tạo sự vụ mới."""
+    _lost(center)
+    iid, _ = center.create_check_incident("H-0001", TRUC_ACTOR)
+    center.households.write_status(
+        "H-0001", S.MAT_LIEN_LAC, StatusSource.TO_TRUONG, TRUC_ACTOR, "tổ trưởng gọi không được"
+    )
+    (row,) = center.households.review_queue()
+    assert row.open_check_incident_id == iid

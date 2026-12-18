@@ -31,7 +31,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 **Mục đích**: dữ liệu mẫu và các ngưỡng phải có trước mọi kiểm thử.
 
-- [ ] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo
+- [x] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_s1_building_layer_matches_grid (`data/tools/gen_households.py` sinh thêm `building_cells.json`: 3.273 ô, hạt giống riêng nên `households.json` không đổi; các hộ dựng sẵn ở #6 đã có từ F12 T045)
 - [ ] T002 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (phương án A hay B), Q2 (hạn, bán kính, ngưỡng) và Q4 (loại lưới) ở research.md, ghi người chốt và ngày — specs/038-silent-households/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định"
 
 ---
@@ -164,13 +164,13 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-06 (đỏ): một ô 35 nhà trong vùng ngập không có tin có vị trí trong 6 giờ được đánh dấu im lặng kèm số nhà và thời điểm; ô có một tin thì không; tính tầng vùng không tạo sự vụ hay tin nào — backend/tests/test_households_silence.py — DoD: test_silent_cell_flagged_no_action đỏ
+- [x] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-06 (đỏ): một ô 35 nhà trong vùng ngập không có tin có vị trí trong 6 giờ được đánh dấu im lặng kèm số nhà và thời điểm; ô có một tin thì không; tính tầng vùng không tạo sự vụ hay tin nào — backend/tests/test_households_silence.py — DoD: test_silent_cell_flagged_no_action đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action
 - [ ] T034 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F38-18 (đỏ): chặn mạng ngoài; bật tầng hộ thì điểm có màu theo trạng thái; thu nhỏ cả xã thì có cụm nhưng hộ mất liên lạc có người không tự di chuyển được vẫn là điểm riêng; bật tầng vùng thì ô im lặng có nhãn "tổng hợp" — web/e2e/silence-map.spec.ts — DoD: kiểm thử đỏ khi API chạy
-- [ ] T035 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-19 (đỏ): khảo sát một ô im lặng tạo sự vụ kiểm tra ở tâm ô với độ phân giải vùng, đi qua cùng các cổng như T017 — backend/tests/test_households_check.py — DoD: test_survey_cell_creates_area_check đỏ
+- [x] T035 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-19 (đỏ): khảo sát một ô im lặng tạo sự vụ kiểm tra ở tâm ô với độ phân giải vùng, đi qua cùng các cổng như T017 — backend/tests/test_households_check.py — DoD: test_survey_cell_creates_area_check đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_check.py::test_survey_cell_creates_area_check
 
 ### Cài đặt
 
-- [ ] T036 [US6] [GĐ1] [Vai B] [~2h] Tầng vùng: lưới vuông 200 m, đếm tin có vị trí trong khung giờ, ngưỡng cấu hình; điểm `GET /api/silence-cells` và `POST /api/silence-cells/{cell_id}/check` — backend/src/cuunan/households/silence.py — DoD: T033, T035 xanh
+- [x] T036 [US6] [GĐ1] [Vai B] [~2h] Tầng vùng: lưới vuông 200 m, đếm tin có vị trí trong khung giờ, ngưỡng cấu hình; điểm `GET /api/silence-cells` và `POST /api/silence-cells/{cell_id}/check` — backend/src/cuunan/households/silence.py — DoD: T033, T035 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action, backend/tests/test_households_check.py::test_survey_cell_creates_area_check (mã ở `backend/src/cuunan/service/silence.py` và `CommandCenter.create_area_check`)
 - [ ] T037 [US6] [GĐ1] [Vai D] [~3h] Lớp "vùng im lặng" (ô tô gạch chéo theo hệ thiết kế F41) và "tầng hộ" (điểm theo trạng thái), nút bật tắt, chú giải, nhãn nguồn — web/src/components/map/silence-layers.tsx — DoD: phần hiển thị của T034 xanh
 - [ ] T038 [US6] [GĐ1] [Vai D] [~1.5h] Gom cụm có ngoại lệ cho hộ mất liên lạc không tự di chuyển được; cửa sổ ô có nút "đề nghị khảo sát vùng" — web/src/components/map/silence-layers.tsx — DoD: T034 xanh; `pnpm lint && pnpm typecheck` sạch
 
@@ -208,13 +208,13 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T045 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-23 (đỏ): cán bộ trực ghi "tổ trưởng gọi được, ở lại an toàn"; hộ ở `o_lai_an_toan` nguồn `to_truong`, người ghi là cán bộ, hạn 6 giờ — backend/tests/test_households_api.py — DoD: test_record_status_from_team_leader đỏ
-- [ ] T046 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-24 (đỏ): danh sách 5 mã hộ, một mã không có; 4 hộ sang `da_so_tan` nguồn `diem_so_tan`, mã sai được trả trong `unknown_ids` — backend/tests/test_households_api.py — DoD: test_bulk_evacuation_reports_unknown_ids đỏ
-- [ ] T047 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-25 (đỏ): vai `doi_truong` hoặc không đăng nhập ghi trạng thái hộ bị từ chối với thông báo tiếng Việt, sổ hộ không đổi — backend/tests/test_households_api.py — DoD: test_status_write_requires_role đỏ
+- [x] T045 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-23 (đỏ): cán bộ trực ghi "tổ trưởng gọi được, ở lại an toàn"; hộ ở `o_lai_an_toan` nguồn `to_truong`, người ghi là cán bộ, hạn 6 giờ — backend/tests/test_households_api.py — DoD: test_record_status_from_team_leader đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_record_status_from_team_leader
+- [x] T046 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-24 (đỏ): danh sách 5 mã hộ, một mã không có; 4 hộ sang `da_so_tan` nguồn `diem_so_tan`, mã sai được trả trong `unknown_ids` — backend/tests/test_households_api.py — DoD: test_bulk_evacuation_reports_unknown_ids đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids
+- [x] T047 [P] [US8] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-25 (đỏ): vai `doi_truong` hoặc không đăng nhập ghi trạng thái hộ bị từ chối với thông báo tiếng Việt, sổ hộ không đổi — backend/tests/test_households_api.py — DoD: test_status_write_requires_role đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_status_write_requires_role
 
 ### Cài đặt
 
-- [ ] T048 [US8] [GĐ1] [Vai B] [~1.5h] Điểm ghi trạng thái một hộ và theo danh sách; trả 409 khi ghi "ở lại, an toàn" cho hộ đang có sự vụ mở — backend/src/cuunan/api/households.py — DoD: T045, T046, T047 xanh
+- [x] T048 [US8] [GĐ1] [Vai B] [~1.5h] Điểm ghi trạng thái một hộ và theo danh sách; trả 409 khi ghi "ở lại, an toàn" cho hộ đang có sự vụ mở — backend/src/cuunan/api/households.py — DoD: T045, T046, T047 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_record_status_from_team_leader, backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids, backend/tests/test_households_api.py::test_status_write_requires_role, backend/tests/test_households_api.py::test_safe_stay_conflicts_with_open_incident (điểm ở `backend/src/cuunan/api/routes_households.py`)
 - [ ] T049 [US8] [GĐ1] [Vai D] [~2h] Biểu mẫu ghi tình trạng hộ (một hộ, dán danh sách mã) trong thẻ rà soát của bàn trực (phối hợp chủ F12) — web/src/components/console/household-status-form.tsx — DoD: kiểm thử giao diện ghi được và thấy dòng rời hàng rà soát; `pnpm lint && pnpm typecheck` sạch
 
 **Điểm dừng**: User Story 8 kiểm được độc lập.
@@ -223,8 +223,8 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ## Phase 11: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T050 [GĐ1] [Vai E] [~1h] Đo SC-005 trên 2.000 hộ và 500 ô tổng hợp: hàng rà soát, độ phủ, tầng vùng ≤ 1 giây trên laptop demo — backend/tests/test_households_perf.py — DoD: test_review_coverage_silence_under_1s xanh hoặc số đo thật ghi vào research.md kèm commit
-- [ ] T051 [GĐ1] [Vai E] [~1h] Kịch bản demo S1 có sổ hộ: phát lại, ghi thứ tự hàng rà soát và độ phủ theo mốc giờ, kiểm SC-006 — specs/038-silent-households/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ
+- [x] T050 [GĐ1] [Vai E] [~1h] Đo SC-005 trên 2.000 hộ và 500 ô tổng hợp: hàng rà soát, độ phủ, tầng vùng ≤ 1 giây trên laptop demo — backend/tests/test_households_perf.py — DoD: test_review_coverage_silence_under_1s xanh hoặc số đo thật ghi vào research.md kèm commit — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_perf.py::test_review_coverage_silence_under_1s (số đo ở research.md mục "Số đo")
+- [x] T051 [GĐ1] [Vai E] [~1h] Kịch bản demo S1 có sổ hộ: phát lại, ghi thứ tự hàng rà soát và độ phủ theo mốc giờ, kiểm SC-006 — specs/038-silent-households/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_s1_replay.py::test_s1_lost_household_tops_review_before_any_report (bảng ở quickstart.md bước 4; SC-006 chưa đạt, ghi rõ)
 - [ ] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa
 - [ ] T053 [GĐ1] [Vai B] [~0.5h] Khai báo AI cho F38 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F38; không thêm phụ thuộc mới
 

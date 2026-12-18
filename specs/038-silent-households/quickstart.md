@@ -67,9 +67,25 @@ PY
 
 Ghi kết quả vào bảng dưới cùng mã commit (`git rev-parse --short HEAD`). Bước nào chưa đạt thì ghi rõ, không sửa số.
 
+Kết quả 18/12/2026, commit dde81ce (Claude, Minh chưa rà). Chạy bằng mã, không qua giao diện: bàn trực dựng từ dữ liệu
+thật của repo, đồng hồ đặt theo giờ kịch bản như trình phát lại, 77 tin S1, chỉ bộ quy tắc, không mạng
+(`uv run pytest -q tests/test_households_s1_replay.py -s`). Bước 1 đến 7 trên giao diện chưa chạy (giao diện F38 là việc
+của Vai D).
+
 | Mốc giờ phát lại | Hộ đứng đầu hàng rà soát | Độ phủ | Ghi chú |
 |---|---|---|---|
-| (điền khi chạy T051) | | | |
+| +0 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 2 giờ | 50% (46/92 hộ trong vùng ngập đã rõ tình trạng) | 46 hộ trong hàng |
+| +1 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 3 giờ | 50% (46/92 hộ trong vùng ngập đã rõ tình trạng) | 46 hộ trong hàng |
+| +3 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 5 giờ | 37% (34/92 hộ trong vùng ngập đã rõ tình trạng) | 58 hộ trong hàng |
+| +6 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 8 giờ | 25% (23/92 hộ trong vùng ngập đã rõ tình trạng) | 69 hộ trong hàng |
+| +12 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 14 giờ | 25% (23/92 hộ trong vùng ngập đã rõ tình trạng) | 69 hộ trong hàng |
+| +24 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 26 giờ | 25% (23/92 hộ trong vùng ngập đã rõ tình trạng) | 69 hộ trong hàng |
+
+- Độ phủ giảm từ 50% xuống 25% trong 6 giờ đầu vì các hộ "ở lại, an toàn" trước mốc gốc hết hạn và sang "mất liên lạc";
+  tin S1 không có điểm ghim, nên không sự vụ nào tự gắn với hộ (gắn cần vị trí đến nhà hoặc tọa độ).
+- **SC-006 chưa đạt.** S1-HH-0013 (người không tự di chuyển được) sang "mất liên lạc" lúc +2 giờ 54 phút, nhưng thứ tự R-02
+  xếp cờ trước trạng thái nên S1-HH-0001 "chưa rõ" (có thêm cờ nhà một tầng) luôn đứng trên. Ca kiểm thử SC-006 giữ ở dạng
+  `xfail` chặt cho tới khi Vai A chọn cách xử lý (research.md Q6).
 
 ## 5. Đo hiệu năng (T050)
 

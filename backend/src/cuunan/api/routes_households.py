@@ -7,13 +7,15 @@ khóa liên lạc.
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cuunan.api.deps import ActorDep, CenterDep, require
+from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.state_machine import Actor
+from cuunan.service.households import MANUAL_SOURCES
 
 router = APIRouter(tags=["rà soát hộ"])
 
@@ -87,6 +89,78 @@ class UnlinkIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(min_length=3, max_length=200)
+
+
+class StatusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    state: HouseholdState
+    source: StatusSource
+    note: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def _manual_pair(self) -> StatusIn:
+        if self.source not in MANUAL_SOURCES.get(self.state, frozenset()):
+            allowed = (
+                ", ".join(sorted(s.value for s in MANUAL_SOURCES.get(self.state, frozenset()))) or "không có"
+            )
+            raise ValueError(
+                f"không ghi tay được trạng thái {self.state.value} với nguồn {self.source.value} (nguồn được ghi: "
+                f'{allowed}). "Cần hỗ trợ" đi qua "Đi kiểm tra"; "đã kiểm tra" do đội ghi trên thẻ.'
+            )
+        return self
+
+
+class BulkStatusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    household_ids: list[str] = Field(min_length=1, max_length=1000)
+    state: Literal["da_so_tan"] = "da_so_tan"
+    source: Literal["diem_so_tan"] = "diem_so_tan"
+    note: str = Field(default="", max_length=200)
+
+
+@router.post("/api/households/status:bulk")
+def bulk_status(
+    body: BulkStatusIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.status", enforce="service"))],
+) -> dict[str, list[str]]:
+    """Điểm sơ tán nhập danh sách mã hộ đã có mặt (AC-F38-24): ``updated`` và ``unknown_ids`` (mã không có trong sổ)."""
+    return center.households.bulk_status(
+        body.household_ids, HouseholdState(body.state), StatusSource(body.source), actor, body.note
+    )
+
+
+@router.post("/api/households/{household_id}/status")
+def write_status(
+    household_id: str,
+    body: StatusIn,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.status", enforce="service"))],
+) -> dict[str, Any]:
+    """Bàn trực ghi tình trạng một hộ (AC-F38-23, AC-F38-25); 409 khi mâu thuẫn với sự vụ mở."""
+    return center.households.write_status(household_id, body.state, body.source, actor, body.note).model_dump(
+        mode="json"
+    )
+
+
+@router.get("/api/silence-cells")
+def silence_cells(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Tầng vùng im lặng (AC-F38-06): ô trong vùng ngập dạng GeoJSON, kèm nguồn số nhà ("tổng hợp" ở GĐ1)."""
+    return center.silence.geojson(actor)
+
+
+@router.post("/api/silence-cells/{cell_id}/check")
+def survey_cell(
+    cell_id: str,
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.check", enforce="service"))],
+    body: CheckRequestIn | None = None,
+) -> dict[str, Any]:
+    """ "Đề nghị khảo sát vùng" (AC-F38-19): sự vụ kiểm tra ở tâm ô; ô đã có sự vụ mở thì ``created: false``."""
+    incident_id, created = center.create_area_check(cell_id, actor, body.note if body else "")
+    return {"incident_id": incident_id, "created": created}
 
 
 class CardCheckIn(BaseModel):

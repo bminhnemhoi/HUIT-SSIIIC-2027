@@ -150,6 +150,9 @@ US3, US4, US7 và đường thẻ (cập nhật 18/12/2026, Claude, Minh chưa r
 - Điểm chạm mới trong `service/center.py`: `_walk` gọi `households.on_incident_closed` khi sự vụ sang `RESOLVED` hoặc
   `REJECTED`; `step_fuse` và `set_location` gọi `households.auto_link`; `merge_incidents` gọi `households.move_links` trước
   khi đóng sự vụ bị gộp; `_view` thêm nhãn `household_check`. Gộp và tách tin chấp nhận yêu cầu không có tin gốc (sự vụ kiểm tra).
+- US6: tầng vùng ở `service/silence.py` (`SilenceLayer`, thuộc tính `CommandCenter.silence`, chỉ đọc); khảo sát vùng là
+  `CommandCenter.create_area_check`, cùng đường tạo `_open_check` với sự vụ kiểm tra hộ. US8: `HouseholdService.write_status`
+  và `bulk_status`, điểm ở `api/routes_households.py`.
 - Đường thẻ của F15: `CommandCenter.mark_household_from_card` và `card_households`, điểm `/api/cards/...` ở
   `api/routes_households.py`; mã `cards/` không nhập dịch vụ sổ hộ (kiểm bằng `test_card_mark_uses_record_status_only`).
 
