@@ -96,7 +96,10 @@ def test_cache_hit_has_lookup_span_and_no_model_call(span_sink, monkeypatch):
     center.ingest(TEXT, Channel.WEB)
     spans = span_sink.spans()
     assert len(calls) == 1
-    assert len(_by_name(spans, "Tra bộ đệm")) == 1
+    (lookup,) = _by_name(spans, "Tra bộ đệm")
+    assert (
+        dict(lookup.attributes or {})["cuunan.source"] == "cached"
+    )  # AC-F25-05: đoạn Tra bộ đệm nhãn cached
     assert not _by_name(spans, "Gọi mô hình")
     (extract,) = _by_name(spans, "Trích xuất")
     assert dict(extract.attributes or {})["cuunan.source"] == "cached"
