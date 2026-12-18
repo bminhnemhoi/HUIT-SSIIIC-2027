@@ -148,6 +148,7 @@ from cuunan.nlp.normalize import (
     to_nfc_clean,
 )
 from cuunan.obs import Tracing, set_attrs
+from cuunan.obs.usage import collecting, root_cost_attrs
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
 from cuunan.reports import (
@@ -1303,7 +1304,7 @@ class CommandCenter:
 
         ``queued``: tin của tiến trình nền. Lỗi thì không ném ra mà hẹn thử lại, hết lượt thì vào hàng "Cần xử lý tay";
         trả ``None`` (F05 T022). Đường ``ingest`` vẫn ném lỗi cho bên gọi như cũ."""
-        with self.tracing.span("Tiếp nhận tin", root=True) as span:
+        with self.tracing.span("Tiếp nhận tin", root=True) as span, collecting() as model_calls:
             waiting_since = time.perf_counter()
             with self.store.lock:
                 if self.store.boot_id != item.boot_id:
@@ -1332,6 +1333,7 @@ class CommandCenter:
                     "cuunan.state": result.state,
                     "cuunan.priority": result.priority,
                     "cuunan.is_new": not result.merged,
+                    **root_cost_attrs(model_calls),  # tổng chi phí của tin (AC-F25-06, AC-F25-07)
                 },
             )
             return result

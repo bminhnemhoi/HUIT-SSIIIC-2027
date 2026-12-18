@@ -48,6 +48,7 @@ _ALLOWED_KEYS = frozenset(
         "cuunan.escalated",
         "cuunan.inner_retries",
         "cuunan.cost_status",
+        "cuunan.calls_unmeasured",
         "cuunan.price_as_of",
         "gen_ai.system",
         "gen_ai.request.model",

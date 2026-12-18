@@ -184,6 +184,35 @@ def _active_counters() -> list[UsageCounter]:
 
 
 _call: ContextVar[LlmUsage | None] = ContextVar("cuunan_llm_call", default=None)
+_message_calls: ContextVar[list[LlmUsage] | None] = ContextVar("cuunan_message_llm_calls", default=None)
+
+
+@contextmanager
+def collecting() -> Iterator[list[LlmUsage]]:
+    """Gom các lần gọi mô hình của một tin (khối gốc vết "Tiếp nhận tin") để ghi tổng lên gốc (AC-F25-06, AC-F25-07)."""
+    calls: list[LlmUsage] = []
+    token = _message_calls.set(calls)
+    try:
+        yield calls
+    finally:
+        _message_calls.reset(token)
+
+
+def root_cost_attrs(calls: Iterable[LlmUsage]) -> dict[str, str | int | float]:
+    """Thuộc tính chi phí của gốc vết (data-model.md mục 2).
+
+    Không gọi mô hình: chi phí 0, không có trạng thái. Còn lần gọi chưa có chi phí (thiếu token hay thiếu giá):
+    ``chua_du`` kèm số lần đó và không có tổng, không cộng một phần thành tổng (AG8). Còn lại: tổng các lần gọi.
+    """
+    calls = list(calls)
+    if not calls:
+        return {"gen_ai.usage.cost": 0.0, "cuunan.calls_unmeasured": 0}
+    unmeasured = sum(c.cost_status == "chua_do" for c in calls)
+    if unmeasured:
+        return {"cuunan.cost_status": "chua_du", "cuunan.calls_unmeasured": unmeasured}
+    status = "mo_hinh_cuc_bo" if all(c.local for c in calls) else "do_duoc"
+    total = sum(c.cost_usd or 0.0 for c in calls)
+    return {"cuunan.cost_status": status, "gen_ai.usage.cost": total, "cuunan.calls_unmeasured": 0}
 
 
 def report_usage(input_tokens: Any, output_tokens: Any) -> None:
@@ -236,6 +265,8 @@ def _measured(usage: LlmUsage) -> Iterator[None]:
         usage.finish()
         for counter in _active_counters():
             counter.record_call(usage)
+        if (message_calls := _message_calls.get()) is not None:
+            message_calls.append(usage)
 
 
 @contextmanager

@@ -387,12 +387,12 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | AC-F16-08 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
 | AC-F16-09 | Chưa | — | T017, T018, T019, T020, T021, T022 |
 | AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
-| AC-F16-11 | Chưa | Chỉ người báo sau cùng nhận tin `backend/src/cuunan/service/center.py:380` | T023, T031 |
-| AC-F16-12 | Chưa | — | T024, T032, T033 |
-| AC-F16-13 | Chưa | — | T025, T032 |
-| AC-F16-14 | Chưa | — | T026, T033 |
-| AC-F16-15 | Chưa | Chưa có mẫu "đã xác minh" `backend/src/cuunan/comms/templates.py:16-23` | T027, T029, T030 |
-| AC-F16-16 | Chưa | `BLOCKED` không gửi tin `backend/src/cuunan/service/center.py:746-748` | T027, T029, T030 |
+| AC-F16-11 | Đạt | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message`; mã của từng người báo giữ qua khởi động lại: `backend/tests/test_restart_resume.py::test_reporters_keep_their_ticket_codes_after_a_restart` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-12 | Đạt | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused`; `backend/tests/test_reply_router.py::test_new_flood_report_is_not_a_short_reply` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-13 | Một phần | `backend/tests/test_reply_router.py::test_two_open_incidents_ask_to_choose` (kiểm thử duyệt tạm mẫu `CHON_MA`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `CHON_MA` (T056); tới lúc đó cổng chính sách không cho gửi, bộ định tuyến báo lỗi để bộ nối kênh giữ tin và gửi lại |
+| AC-F16-14 | Đạt | `backend/tests/test_reply_router.py::test_safe_reply_on_active_goes_to_review`; `backend/tests/test_reply_router.py::test_safe_reply_while_team_en_route_flags_a_callback` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-15 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; `backend/tests/test_citizen_feedback.py::test_multiple_sources_without_callback_do_not_send_confirmed` (kiểm thử duyệt tạm mẫu `DA_XAC_MINH`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `DA_XAC_MINH` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
+| AC-F16-16 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; mẫu không có số phút: `backend/tests/test_feedback_templates.py::test_status_templates_fill_only_the_ticket` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `PHAN_CONG_LAI` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
 | AC-F16-17 | Chưa | Hộp thư đi là danh sách trong bộ nhớ, không có thử lại `backend/src/cuunan/service/center.py:398` | T028, T034, T037, T038, T039 |
 | AC-F16-18 | Chưa | — | T035, T040 |
 | AC-F16-19 | Chưa | — | T036, T038, T041, T042 |
