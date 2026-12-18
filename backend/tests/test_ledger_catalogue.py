@@ -97,6 +97,7 @@ CATALOGUE = frozenset(
         "CLOSURE:GO",
         "HOUSEHOLD:STATUS",
         "HOUSEHOLD:KIEM_TRA_DE_NGHI",
+        "HOUSEHOLD:EPISODE_CLOSED",  # F38 T028 (AC-F38-15), 18/12/2026
         "IMAGE:RECEIVED",
         "IMAGE:DESCRIBED",
         "IMAGE:FLAG",

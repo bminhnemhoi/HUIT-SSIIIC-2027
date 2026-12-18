@@ -105,6 +105,21 @@ Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_
 | `at` | `datetime` | |
 | `active` | `bool` | `false` khi đã gỡ |
 
+### 2.7 `Episode` (thêm khi cài đặt, 18/12/2026)
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `episode_id` | `str` | Dạng `EP-<số>`, tăng dần |
+| `opened_at` | `datetime` | Có múi giờ |
+| `closed_at`, `closed_by` | `datetime \| None`, `str \| None` | Đặt khi người chỉ huy đóng đợt |
+
+Đợt đang mở là đợt chưa có `closed_at`. Trạng thái hộ chỉ tính từ sự kiện của đợt đang mở; đóng đợt mở `EP-<số + 1>`.
+
+Bổ sung khi cài đặt: `Coverage.label_vi` (câu cho ô độ phủ: "60% (60/100 hộ trong vùng ngập đã rõ tình trạng)", "Chưa có sổ
+hộ", "Chưa có hộ nào trong vùng ngập"); `ReviewRow.open_check_incident_id` (sự vụ kiểm tra đang mở, US3). Mã ô lưới:
+`g200:<chỉ số vĩ>:<chỉ số kinh>` trên lưới cố định theo độ, cạnh 200 m theo vĩ độ và 200 m theo kinh độ ở vĩ 16°
+(`backend/src/cuunan/geo/grid.py`).
+
 ## 3. Bảng lưu trữ (GĐ1, `infra/db/schema.sql`)
 
 | Bảng | Cột chính | Chỉ mục |

@@ -19,7 +19,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 ## Định dạng dòng việc
 
 ```text
-- [ ] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
+- [x] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13 (xanh ngay; cố ý đảo hai khóa đầu của thứ tự thì đỏ)
 ```
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
@@ -40,10 +40,10 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 **Mục đích**: hợp đồng và kho sổ hộ dùng chung cho mọi story.
 
-- [ ] T003 [P] [GĐ1] [Vai E] [~1h] Viết kiểm thử hợp đồng: `Household` từ chối tọa độ ngoài Việt Nam, độ phân giải `nha` thiếu tọa độ, chuỗi trông như số điện thoại; `HouseholdStatus` bắt buộc hạn với `o_lai_an_toan`, cấm hạn với trạng thái khác, bắt buộc sự vụ với `can_ho_tro` (đỏ) — backend/tests/test_households_models.py — DoD: test_household_contracts_validate đỏ
-- [ ] T004 [GĐ1] [Vai B] [~2h] Hợp đồng `Household`, `HouseholdState`, `StatusSource`, `HouseholdStatus`, `ReviewRow`, `Coverage`, `SilenceCell`, `HouseholdLink` — backend/src/cuunan/households/models.py — DoD: T003 xanh; pyright 0 lỗi
-- [ ] T005 [P] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử nạp sổ hộ S1: đủ số hộ, đợt mở, mọi hộ đọc ra `chua_ro` (đỏ) — backend/tests/test_households_registry.py — DoD: test_registry_loads_s1 đỏ
-- [ ] T006 [GĐ1] [Vai B] [~2h] Kho sổ hộ bản bộ nhớ: nạp tệp, đợt, chỉ mục lưới theo ô 200 m, nạp cùng kịch bản khi phát lại — backend/src/cuunan/households/registry.py — DoD: T005 xanh; `CommandCenter` có thuộc tính `households`
+- [x] T003 [P] [GĐ1] [Vai E] [~1h] Viết kiểm thử hợp đồng: `Household` từ chối tọa độ ngoài Việt Nam, độ phân giải `nha` thiếu tọa độ, chuỗi trông như số điện thoại; `HouseholdStatus` bắt buộc hạn với `o_lai_an_toan`, cấm hạn với trạng thái khác, bắt buộc sự vụ với `can_ho_tro` (đỏ) — backend/tests/test_households_models.py — DoD: test_household_contracts_validate đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_models.py::test_household_contracts_validate; backend/tests/test_households_models.py::test_link_and_silence_cell_contracts
+- [x] T004 [GĐ1] [Vai B] [~2h] Hợp đồng `Household`, `HouseholdState`, `StatusSource`, `HouseholdStatus`, `ReviewRow`, `Coverage`, `SilenceCell`, `HouseholdLink` — backend/src/cuunan/households/models.py — DoD: T003 xanh; pyright 0 lỗi — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_models.py::test_household_contracts_validate (hợp đồng ở `backend/src/cuunan/domain/households.py`, do F12 dựng, F38 thêm hộp Việt Nam, `Episode`, `HouseholdLink`, `SilenceCell`, `Coverage.label_vi`)
+- [x] T005 [P] [GĐ1] [Vai E] [~0.5h] Viết kiểm thử nạp sổ hộ S1: đủ số hộ, đợt mở, mọi hộ đọc ra `chua_ro` (đỏ) — backend/tests/test_households_registry.py — DoD: test_registry_loads_s1 đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_registry.py::test_registry_loads_s1
+- [x] T006 [GĐ1] [Vai B] [~2h] Kho sổ hộ bản bộ nhớ: nạp tệp, đợt, chỉ mục lưới theo ô 200 m, nạp cùng kịch bản khi phát lại — backend/src/cuunan/households/registry.py — DoD: T005 xanh; `CommandCenter` có thuộc tính `households` — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_registry.py::test_registry_loads_s1; backend/tests/test_households_registry.py::test_grid_index_finds_households_within_radius; backend/tests/test_household_review.py::test_registry_loads_from_the_scenario_file (kho ở `backend/src/cuunan/service/households.py`)
 
 ---
 
@@ -55,14 +55,14 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T007 [P] [US1] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-01 (đỏ): sổ hộ S1 với lớp ngập S1 và không tin nào, mọi hộ trong vùng ngập ở `chua_ro`, hàng rà soát chứa đủ các hộ đó, tập "đã rõ" rỗng — backend/tests/test_households_status.py — DoD: test_silent_household_is_unknown_not_safe đỏ
-- [ ] T008 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-07 (đỏ): ghi ba sự kiện cho một hộ, lịch sử giữ đủ ba theo thứ tự, mỗi sự kiện có nguồn, người ghi, thời điểm; nhật ký có ba bản ghi `HOUSEHOLD:STATUS` và chuỗi băm không đứt — backend/tests/test_households_status.py — DoD: test_status_event_append_only_and_logged đỏ
-- [ ] T009 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-08 (đỏ): trả lời của điểm hàng rà soát và điểm bản đồ hộ không có khóa nào ngoài danh sách cho phép, không có chuỗi trông như số điện thoại — backend/tests/test_households_api.py — DoD: test_household_views_hide_identity đỏ
+- [x] T007 [P] [US1] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-01 (đỏ): sổ hộ S1 với lớp ngập S1 và không tin nào, mọi hộ trong vùng ngập ở `chua_ro`, hàng rà soát chứa đủ các hộ đó, tập "đã rõ" rỗng — backend/tests/test_households_status.py — DoD: test_silent_household_is_unknown_not_safe đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_silent_household_is_unknown_not_safe (xanh ngay trên mã F12; cố ý cho hộ không sự kiện đọc ra 'ở lại, an toàn' thì đỏ)
+- [x] T008 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-07 (đỏ): ghi ba sự kiện cho một hộ, lịch sử giữ đủ ba theo thứ tự, mỗi sự kiện có nguồn, người ghi, thời điểm; nhật ký có ba bản ghi `HOUSEHOLD:STATUS` và chuỗi băm không đứt — backend/tests/test_households_status.py — DoD: test_status_event_append_only_and_logged đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_status_event_append_only_and_logged
+- [x] T009 [P] [US1] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-08 (đỏ): trả lời của điểm hàng rà soát và điểm bản đồ hộ không có khóa nào ngoài danh sách cho phép, không có chuỗi trông như số điện thoại — backend/tests/test_households_api.py — DoD: test_household_views_hide_identity đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_household_views_hide_identity
 
 ### Cài đặt
 
-- [ ] T010 [US1] [GĐ1] [Vai B] [~2h] Sổ trạng thái: `record_status`, `current_state` áp hạn khi đọc, tập "đã rõ" — backend/src/cuunan/households/status.py — DoD: T007, phần sổ của T008 xanh
-- [ ] T011 [US1] [GĐ1] [Vai B] [~1h] Ghi `HOUSEHOLD:STATUS` vào nhật ký cho mọi sự kiện, qua `CommandCenter` để dùng chung khóa và đồng hồ — backend/src/cuunan/service/center.py — DoD: T008 xanh; test_ledger_has_one_entry_per_transition vẫn xanh
+- [x] T010 [US1] [GĐ1] [Vai B] [~2h] Sổ trạng thái: `record_status`, `current_state` áp hạn khi đọc, tập "đã rõ" — backend/src/cuunan/households/status.py — DoD: T007, phần sổ của T008 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_silent_household_is_unknown_not_safe; backend/tests/test_households_status.py::test_status_event_append_only_and_logged (`record_status`, `current_state`, tập 'đã rõ' ở `backend/src/cuunan/service/households.py`)
+- [x] T011 [US1] [GĐ1] [Vai B] [~1h] Ghi `HOUSEHOLD:STATUS` vào nhật ký cho mọi sự kiện, qua `CommandCenter` để dùng chung khóa và đồng hồ — backend/src/cuunan/service/center.py — DoD: T008 xanh; test_ledger_has_one_entry_per_transition vẫn xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_status_event_append_only_and_logged (ghi qua `CommandCenter.ledger` cùng khóa kho và đồng hồ hệ thống)
 
 **Điểm dừng**: User Story 1 kiểm được độc lập.
 
@@ -76,14 +76,14 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T012 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-02 (đỏ): sau khi nạp sổ hộ, điểm hàng đợi sự vụ không có dòng nào của hộ, điểm hàng rà soát không có sự vụ nào — backend/tests/test_households_api.py — DoD: test_review_queue_separate_from_incidents đỏ
-- [ ] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-09 (đỏ): bốn hộ A, B, C, D như kịch bản ra đúng thứ tự A, B, C, D; hai hộ bằng nhau xếp theo mã; mười lần tính cho cùng kết quả — backend/tests/test_households_review.py — DoD: test_review_order_matches_issue_13 đỏ
-- [ ] T014 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-10 (đỏ): mỗi dòng có lý do tiếng Việt, gợi ý `goi_xac_minh` khi có khóa liên lạc và `di_kiem_tra` khi không; tính hàng rà soát không thêm gì vào hộp thư đi hay danh sách đề xuất điều động — backend/tests/test_households_review.py — DoD: test_review_row_has_reason_and_suggestion_only đỏ
+- [x] T012 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-02 (đỏ): sau khi nạp sổ hộ, điểm hàng đợi sự vụ không có dòng nào của hộ, điểm hàng rà soát không có sự vụ nào — backend/tests/test_households_api.py — DoD: test_review_queue_separate_from_incidents đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_review_queue_separate_from_incidents (xanh ngay; cố ý cho điểm `/api/incidents` trả thêm dòng hộ thì đỏ)
+- [x] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-09 (đỏ): bốn hộ A, B, C, D như kịch bản ra đúng thứ tự A, B, C, D; hai hộ bằng nhau xếp theo mã; mười lần tính cho cùng kết quả — backend/tests/test_households_review.py — DoD: test_review_order_matches_issue_13 đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13 (xanh ngay; cố ý đảo hai khóa đầu của thứ tự thì đỏ)
+- [x] T014 [P] [US2] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-10 (đỏ): mỗi dòng có lý do tiếng Việt, gợi ý `goi_xac_minh` khi có khóa liên lạc và `di_kiem_tra` khi không; tính hàng rà soát không thêm gì vào hộp thư đi hay danh sách đề xuất điều động — backend/tests/test_households_review.py — DoD: test_review_row_has_reason_and_suggestion_only đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_row_has_reason_and_suggestion_only (xanh ngay; cố ý luôn gợi ý 'đi kiểm tra' thì đỏ)
 
 ### Cài đặt
 
-- [ ] T015 [US2] [GĐ1] [Vai B] [~2h] Hàng rà soát: lọc hộ trong vùng ngập ở `chua_ro` hoặc `mat_lien_lac`, khóa xếp research.md R-02, lý do, gợi ý, phân trang — backend/src/cuunan/households/review.py — DoD: T013, T014 xanh
-- [ ] T016 [US2] [GĐ1] [Vai B] [~1.5h] Điểm `GET /api/households/review` và `GET /api/households/map` có kiểm vai, chỉ trả trường cho phép — backend/src/cuunan/api/households.py — DoD: T009, T012 xanh; `pnpm gen:api` sinh lại kiểu
+- [x] T015 [US2] [GĐ1] [Vai B] [~2h] Hàng rà soát: lọc hộ trong vùng ngập ở `chua_ro` hoặc `mat_lien_lac`, khóa xếp research.md R-02, lý do, gợi ý, phân trang — backend/src/cuunan/households/review.py — DoD: T013, T014 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13; backend/tests/test_households_review.py::test_review_row_has_reason_and_suggestion_only
+- [x] T016 [US2] [GĐ1] [Vai B] [~1.5h] Điểm `GET /api/households/review` và `GET /api/households/map` có kiểm vai, chỉ trả trường cho phép — backend/src/cuunan/api/households.py — DoD: T009, T012 xanh; `pnpm gen:api` sinh lại kiểu — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_household_views_hide_identity; backend/tests/test_households_api.py::test_review_queue_separate_from_incidents (kiểu TypeScript sinh lại ở `web/src/lib/api/schema.d.ts`)
 
 **Điểm dừng**: User Story 2 kiểm được độc lập; F12 dựng được thẻ "Rà soát hộ" trên điểm này.
 
@@ -122,13 +122,13 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T024 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-04 (đỏ): hộ `o_lai_an_toan` lúc 18:00 hạn 6 giờ; tua đồng hồ tới 00:01 và chạy `tick`: có sự kiện `het_han`, hộ ở `mat_lien_lac` và vào hàng rà soát; đọc trước khi `tick` chạy cũng ra `mat_lien_lac` — backend/tests/test_households_status.py — DoD: test_safe_expires_to_lost_contact đỏ
+- [x] T024 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-04 (đỏ): hộ `o_lai_an_toan` lúc 18:00 hạn 6 giờ; tua đồng hồ tới 00:01 và chạy `tick`: có sự kiện `het_han`, hộ ở `mat_lien_lac` và vào hàng rà soát; đọc trước khi `tick` chạy cũng ra `mat_lien_lac` — backend/tests/test_households_status.py — DoD: test_safe_expires_to_lost_contact đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_safe_expires_to_lost_contact
 - [ ] T025 [P] [US4] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-14 (đỏ): gắn sự vụ thì `can_ho_tro`; đóng do đội thì `da_kiem_tra`; đóng do gọi lại an toàn thì `o_lai_an_toan` có hạn mới; bác bỏ thì `chua_ro`, trừ hộ đã `da_kiem_tra` nguồn `doi_danh_dau` cùng sự vụ thì giữ nguyên, không sự kiện mới (AC-F38-29: H-0007 đã có dấu, H-0009 chưa, sự vụ bị bác bỏ, chỉ H-0009 về `chua_ro`); thêm (AC-F38-28): đóng sự vụ khi hộ đã `da_kiem_tra` từ thẻ của F15 cùng sự vụ thì hộ giữ `da_kiem_tra`, không có sự kiện thứ hai — backend/tests/test_households_sync.py — DoD: test_household_follows_linked_incident, test_close_keeps_card_checked_state và test_rejected_incident_keeps_card_checked_state đỏ
-- [ ] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-15 (đỏ): hộ `da_so_tan` không hết hạn sau 24 giờ; người chỉ huy đóng đợt thì đợt mới mọi hộ về `chua_ro`, lịch sử đợt cũ còn — backend/tests/test_households_status.py — DoD: test_evacuated_does_not_expire_in_episode đỏ
+- [x] T026 [P] [US4] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-15 (đỏ): hộ `da_so_tan` không hết hạn sau 24 giờ; người chỉ huy đóng đợt thì đợt mới mọi hộ về `chua_ro`, lịch sử đợt cũ còn — backend/tests/test_households_status.py — DoD: test_evacuated_does_not_expire_in_episode đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_evacuated_does_not_expire_in_episode
 
 ### Cài đặt
 
-- [ ] T027 [US4] [GĐ1] [Vai B] [~1h] Hết hạn trong `tick`: ghi sự kiện `het_han` cho hộ quá hạn — backend/src/cuunan/service/center.py — DoD: T024 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh
+- [x] T027 [US4] [GĐ1] [Vai B] [~1h] Hết hạn trong `tick`: ghi sự kiện `het_han` cho hộ quá hạn — backend/src/cuunan/service/center.py — DoD: T024 xanh; test_tick_raises_p1_alert_and_stale vẫn xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_status.py::test_safe_expires_to_lost_contact
 - [ ] T028 [US4] [GĐ1] [Vai B] [~1.5h] Ánh xạ cách đóng sự vụ sang trạng thái hộ (bác bỏ chỉ đưa về `chua_ro` hộ chưa có `da_kiem_tra` nguồn `doi_danh_dau` cùng sự vụ, AC-F38-29); đóng đợt và điểm `POST /api/households/episode:close` chỉ cho `chi_huy` — backend/src/cuunan/households/sync.py — DoD: T025, T026 xanh
 
 **Điểm dừng**: User Story 4 kiểm được độc lập.
@@ -143,13 +143,13 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T029 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-05 (đỏ): 100 hộ trong vùng ngập, 60 hộ ở các trạng thái đã rõ; kết quả 60, 100, 0,6 và thời điểm tính — backend/tests/test_households_coverage.py — DoD: test_coverage_counts_known_over_in_flood đỏ
-- [ ] T030 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-16 (đỏ): mở rộng lớp ngập thì mẫu số tăng, hộ mới vào vùng ở `chua_ro`, tỉ lệ ≤ 1, phiên bản lớp ngập đổi — backend/tests/test_households_coverage.py — DoD: test_coverage_recomputes_on_flood_change đỏ
-- [ ] T031 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-17 (đỏ): không nạp sổ hộ thì `has_registry` sai và `ratio` rỗng — backend/tests/test_households_coverage.py — DoD: test_coverage_without_registry đỏ
+- [x] T029 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-05 (đỏ): 100 hộ trong vùng ngập, 60 hộ ở các trạng thái đã rõ; kết quả 60, 100, 0,6 và thời điểm tính — backend/tests/test_households_coverage.py — DoD: test_coverage_counts_known_over_in_flood đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood
+- [x] T030 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-16 (đỏ): mở rộng lớp ngập thì mẫu số tăng, hộ mới vào vùng ở `chua_ro`, tỉ lệ ≤ 1, phiên bản lớp ngập đổi — backend/tests/test_households_coverage.py — DoD: test_coverage_recomputes_on_flood_change đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change
+- [x] T031 [P] [US5] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-17 (đỏ): không nạp sổ hộ thì `has_registry` sai và `ratio` rỗng — backend/tests/test_households_coverage.py — DoD: test_coverage_without_registry đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_coverage.py::test_coverage_without_registry
 
 ### Cài đặt
 
-- [ ] T032 [US5] [GĐ1] [Vai B] [~1.5h] Tính độ phủ theo research.md R-06 và điểm `GET /api/households/coverage` — backend/src/cuunan/households/coverage.py — DoD: T029, T030, T031 xanh
+- [x] T032 [US5] [GĐ1] [Vai B] [~1.5h] Tính độ phủ theo research.md R-06 và điểm `GET /api/households/coverage` — backend/src/cuunan/households/coverage.py — DoD: T029, T030, T031 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood; backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change; backend/tests/test_households_coverage.py::test_coverage_without_registry
 
 **Điểm dừng**: User Story 5 kiểm được độc lập; F12 dựng ô độ phủ trên điểm này.
 

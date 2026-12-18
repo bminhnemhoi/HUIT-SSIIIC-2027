@@ -407,25 +407,27 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit c100e01)
 
+Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, độ phủ và đề nghị kiểm tra đã có từ F12 (T043, T046, T047, ở `backend/src/cuunan/domain/households.py` và `backend/src/cuunan/service/households.py`, không phải gói `households/` như plan.md dự kiến). F38 xây tiếp trên đó: hộp giới hạn Việt Nam, đợt, lịch sử, sự kiện hết hạn trong `tick`, chỉ mục lưới 200 m (`backend/src/cuunan/geo/grid.py`), độ phủ tính lại khi lớp ngập đổi, điểm bản đồ hộ, đóng đợt.
+
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F38-01 | Chưa | Chưa có sổ hộ; lớp vùng ngập tổng hợp có sẵn `data/reference/flood_zones.geojson` | T007, T010 |
-| AC-F38-02 | Chưa | — | T012, T016 |
+| AC-F38-01 | Đạt | `backend/tests/test_households_status.py::test_silent_household_is_unknown_not_safe` (18/12/2026) | — |
+| AC-F38-02 | Đạt | `backend/tests/test_households_api.py::test_review_queue_separate_from_incidents` (18/12/2026) | — |
 | AC-F38-03 | Chưa | Sự vụ chỉ sinh từ tin nhắn: `ingest` ở `backend/src/cuunan/service/center.py:203-250` rồi nhánh tạo sự vụ mới của `step_fuse` ở `backend/src/cuunan/service/center.py:291-302` | T017, T021 |
-| AC-F38-04 | Chưa | — | T024, T027 |
-| AC-F38-05 | Chưa | — | T029, T032 |
+| AC-F38-04 | Đạt | `backend/tests/test_households_status.py::test_safe_expires_to_lost_contact` (18/12/2026) | — |
+| AC-F38-05 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood` (18/12/2026) | — |
 | AC-F38-06 | Chưa | — | T033, T036 |
-| AC-F38-07 | Chưa | — | T008, T010, T011 |
-| AC-F38-08 | Chưa | — | T009, T016 |
-| AC-F38-09 | Chưa | — | T013, T015 |
-| AC-F38-10 | Chưa | — | T014, T015 |
+| AC-F38-07 | Đạt | `backend/tests/test_households_status.py::test_status_event_append_only_and_logged` (18/12/2026) | — |
+| AC-F38-08 | Đạt | `backend/tests/test_households_api.py::test_household_views_hide_identity` (18/12/2026) | — |
+| AC-F38-09 | Đạt | `backend/tests/test_households_review.py::test_review_order_matches_issue_13` (18/12/2026) | — |
+| AC-F38-10 | Đạt | `backend/tests/test_households_review.py::test_review_row_has_reason_and_suggestion_only` (18/12/2026) | — |
 | AC-F38-11 | Chưa | Luật mất liên lạc với người khó tự sơ tán trong vùng nước đã có `backend/src/cuunan/triage/scoring.py:106-110`; chưa có sự vụ không xuất phát từ tin nhắn | T018, T021, T022 |
 | AC-F38-12 | Chưa | — | T019, T021 |
 | AC-F38-13 | Chưa | — | T020, T023 |
 | AC-F38-14 | Chưa | — | T025, T028 |
-| AC-F38-15 | Chưa | — | T026, T028 |
-| AC-F38-16 | Chưa | — | T030, T032 |
-| AC-F38-17 | Chưa | — | T031, T032 |
+| AC-F38-15 | Đạt | `backend/tests/test_households_status.py::test_evacuated_does_not_expire_in_episode` (18/12/2026) | — |
+| AC-F38-16 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change` (18/12/2026) | — |
+| AC-F38-17 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_without_registry` (18/12/2026) | — |
 | AC-F38-18 | Chưa | — | T034, T037, T038 |
 | AC-F38-19 | Chưa | — | T035, T036, T038 |
 | AC-F38-20 | Chưa | — | T039, T042 |

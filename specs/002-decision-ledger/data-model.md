@@ -123,6 +123,7 @@ hash      = sha256(canonical).hexdigest()
 | `CLOSURE:THEM`, `CLOSURE:GO` (có, F14) | human | `center.py`, hàm thêm và gỡ vùng cấm đường | `closure_id`, `closures_snapshot`, `reason_hash`, `pending_plans_flagged`; `CLOSURE:THEM` có thêm `vertices` | — | — |
 | `HOUSEHOLD:STATUS` (có, F12) | human; hết hạn thì system | `service/households.py` | mã hộ, trạng thái, `source`, `expires_at`, `incident_id`; không địa chỉ, không họ tên | — | — |
 | `HOUSEHOLD:KIEM_TRA_DE_NGHI` (có, F12) | human | `service/households.py` | `request_id`, `household_id`, `decider_role`, `note` (đã che) | — | — |
+| `HOUSEHOLD:EPISODE_CLOSED` (có, F38) | human (`chi_huy`) | `service/households.py` | `episode_id`, `next_episode_id`, `note` | — | — |
 | `IMAGE:RECEIVED` (có, F21) | system `cong-tiep-nhan` | `service/images.py` | `image_id`, `msg_id`, `sha256` và dấu vân tay của ảnh, `mime`, `size_bytes`, cờ `has_captured_at`, `has_geo`; không tọa độ | — | — |
 | `IMAGE:DESCRIBED` (có, F21) | model `doc-anh` | `service/images.py` | `image_id`, `evidence_id`, các nhãn quan sát, `scene_sha256` (không ghi câu mô tả), `source`, `attempts` | — | — |
 | `IMAGE:FLAG` (có, F21) | system `doi-chieu-anh` | `service/images.py` | `flag_id`, `image_id`, `kind`, `origin`, `related_incident_id`, `hamming`, `rule_id` | — | — |
