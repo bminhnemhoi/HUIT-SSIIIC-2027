@@ -25,6 +25,8 @@ import {
   planStatusVi,
   sendDecision,
   splitPlans,
+  splitSummaryVi,
+  supportOf,
   unassignedReasonVi,
 } from "@/lib/plans";
 import { describeTravelSource } from "@/lib/travel-source";
@@ -353,6 +355,9 @@ function PlanSheet({
           const on = picked.has(a.incident_id);
           const stop = stops.get(a.incident_id);
           const capWarn = capacityWarningVi(a);
+          // F14 T027: sự vụ tách cho nhiều đội: đội hỗ trợ đi cùng lệnh này, duyệt chung một ô.
+          const support = supportOf(plan, a.incident_id);
+          const split = splitSummaryVi(a, support);
           return (
             <li
               key={a.incident_id}
@@ -381,6 +386,19 @@ function PlanSheet({
                 </p>
                 {inc && inc.state !== "PROPOSED" && (
                   <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
+                )}
+                {split && (
+                  <div className="mt-0.5 text-xs text-ink-soft">
+                    <p className="font-medium text-ink">{split}</p>
+                    <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
+                      {support.map((s) => (
+                        <li key={s.teamId} className="truncate">
+                          Hỗ trợ: {teamById.get(s.teamId)?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? s.teamId}
+                          {s.carried !== null && ` · chở ${s.carried} người`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
@@ -493,7 +511,12 @@ function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentVie
     <section aria-label="Lực lượng" className="chrome-surface flex items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5">
       <span className="shrink-0 px-3 text-xs text-ink-soft">Đội</span>
       {teams.map((t) => {
-        const task = incidents.find((i) => i.assigned_team_id === t.team_id && ["ASSIGNED", "EN_ROUTE"].includes(i.state));
+        // F14 T027: đội hỗ trợ cũng đang có việc
+        const task = incidents.find(
+          (i) =>
+            (i.assigned_team_id === t.team_id || i.support_team_ids?.includes(t.team_id)) &&
+            ["ASSIGNED", "EN_ROUTE"].includes(i.state),
+        );
         return (
           <Tooltip key={t.team_id}>
             <TooltipTrigger asChild>

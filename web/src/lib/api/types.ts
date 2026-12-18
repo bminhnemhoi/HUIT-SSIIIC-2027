@@ -151,6 +151,8 @@ export interface IncidentView {
   independent_sources: number;
   result_sources: ResultSource[];
   assigned_team_id: string | null;
+  /** F14 T027: đội hỗ trợ đã được duyệt đi cùng đội chính. Backend cũ không gửi. */
+  support_team_ids?: string[];
   arrived_at?: string | null;
   first_reported_at: string;
   last_update_at: string;
@@ -258,6 +260,8 @@ export interface Assignment {
   people_total?: number | null;
   /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
   capacity_warning?: string | null;
+  /** F14 T027: số người đội của lệnh này chở khi sự vụ được tách cho nhiều đội; null: đội nhận cả sự vụ. */
+  people_carried?: number | null;
 }
 
 /** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
@@ -272,6 +276,8 @@ export interface DispatchPlan {
   /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
   fallback_pairs?: number;
   assignments: Assignment[];
+  /** F14 T027 (AC-F14-15): lệnh của đội hỗ trợ cho sự vụ đông hơn sức chứa đội chính. Backend cũ không gửi. */
+  support_assignments?: Assignment[];
   unassigned: string[];
   /** Lý do cho từng sự vụ trong `unassigned`, cùng tập khóa (F14 T013, GĐ0). Backend cũ không gửi. */
   unassigned_reasons?: Record<string, UnassignedReason>;

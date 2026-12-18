@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { capacityWarningVi, unassignedReasonVi } from "../src/lib/plans.ts";
+import { capacityWarningVi, splitSummaryVi, supportOf, unassignedReasonVi } from "../src/lib/plans.ts";
 import { UNASSIGNED_REASON_VI } from "../src/lib/vocab.ts";
 
 describe("lý do chưa có đội (F14 T014)", () => {
@@ -44,5 +44,39 @@ describe("cảnh báo vượt sức chứa (F14 T014)", () => {
     for (const v of [undefined, null, "", "   ", 20]) {
       assert.equal(capacityWarningVi({ capacity_warning: v }), null, String(v));
     }
+  });
+});
+
+describe("đội hỗ trợ của sự vụ tách (F14 T027)", () => {
+  const plan = {
+    support_assignments: [
+      { incident_id: "inc-a", team_id: "doi-12", people_carried: 12 },
+      { incident_id: "inc-a", team_id: "doi-8", people_carried: 8 },
+      { incident_id: "inc-b", team_id: "doi-5", people_carried: 5 },
+    ],
+  };
+
+  it("chỉ lấy đội hỗ trợ của đúng sự vụ, giữ thứ tự backend gửi", () => {
+    assert.deepEqual(supportOf(plan, "inc-a"), [
+      { teamId: "doi-12", carried: 12 },
+      { teamId: "doi-8", carried: 8 },
+    ]);
+    assert.deepEqual(supportOf(plan, "inc-c"), []);
+  });
+
+  it("backend cũ không gửi danh sách thì không có đội hỗ trợ", () => {
+    assert.deepEqual(supportOf({}, "inc-a"), []);
+    assert.deepEqual(supportOf({ support_assignments: null }, "inc-a"), []);
+  });
+
+  it("câu tóm tắt nêu số đội, số người đội chính và đội hỗ trợ chở", () => {
+    assert.equal(
+      splitSummaryVi({ people_carried: 20, people_total: 60 }, supportOf(plan, "inc-a")),
+      "Tách cho 3 đội: đội này chở 20, đội hỗ trợ chở 20 (60 người)",
+    );
+  });
+
+  it("không tách thì không có câu tóm tắt", () => {
+    assert.equal(splitSummaryVi({ people_carried: null, people_total: 15 }, []), null);
   });
 });

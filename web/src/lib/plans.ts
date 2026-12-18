@@ -18,6 +18,44 @@ export function capacityWarningVi(a: Pick<Assignment, "capacity_warning">): stri
   return typeof w === "string" && w.trim() ? w.trim() : null;
 }
 
+/** Một đội hỗ trợ của một sự vụ đã tách (F14 T027): tên đội như thanh đội hiển thị, số người đội đó chở. */
+export interface SupportLine {
+  teamId: string;
+  carried: number | null;
+}
+
+/** Các đội hỗ trợ của một sự vụ trong phương án, theo thứ tự backend gửi (đội tới sớm hơn trước). */
+export function supportOf(plan: Pick<DispatchPlan, "support_assignments">, incidentId: string): SupportLine[] {
+  const list = Array.isArray(plan.support_assignments) ? plan.support_assignments : [];
+  return list
+    .filter((s) => s && s.incident_id === incidentId && typeof s.team_id === "string" && s.team_id)
+    .map((s) => ({
+      teamId: s.team_id,
+      carried: typeof s.people_carried === "number" && s.people_carried > 0 ? s.people_carried : null,
+    }));
+}
+
+/**
+ * Câu tóm tắt việc tách trên dòng lệnh chính, ví dụ "Tách cho 3 đội: đội này chở 20, đội hỗ trợ chở 20 (60 người)".
+ * Không có đội hỗ trợ thì null.
+ */
+export function splitSummaryVi(
+  main: Pick<Assignment, "people_carried" | "people_total">,
+  support: SupportLine[],
+): string | null {
+  if (support.length === 0) return null;
+  const own = typeof main.people_carried === "number" ? main.people_carried : null;
+  const helped = support.every((s) => s.carried !== null)
+    ? support.reduce((n, s) => n + (s.carried ?? 0), 0)
+    : null;
+  const total = typeof main.people_total === "number" ? ` (${main.people_total} người)` : "";
+  const parts = [
+    own !== null ? `đội này chở ${own}` : null,
+    helped !== null ? `đội hỗ trợ chở ${helped}` : null,
+  ].filter(Boolean);
+  return `Tách cho ${support.length + 1} đội${parts.length ? `: ${parts.join(", ")}` : ""}${total}`;
+}
+
 /**
  * Phương án điều động trên màn Điều động (hợp đồng C7).
  *

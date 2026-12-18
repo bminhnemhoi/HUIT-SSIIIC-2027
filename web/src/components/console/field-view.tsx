@@ -39,7 +39,17 @@ export function FieldView() {
     () => (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state)),
     [incidents.data, teamId],
   );
-  const withTasks = new Set((incidents.data ?? []).filter((i) => i.assigned_team_id && ACTIVE.includes(i.state)).map((i) => i.assigned_team_id));
+  // F14 T027: sự vụ tách cho nhiều đội. Đội hỗ trợ thấy việc mình đi cùng, nhưng tiến độ do đội chính báo.
+  const helping = useMemo(
+    () => (incidents.data ?? []).filter((i) => i.support_team_ids?.includes(teamId) && ACTIVE.includes(i.state)),
+    [incidents.data, teamId],
+  );
+  const withTasks = new Set(
+    (incidents.data ?? [])
+      .filter((i) => ACTIVE.includes(i.state))
+      .flatMap((i) => [i.assigned_team_id, ...(i.support_team_ids ?? [])])
+      .filter(Boolean),
+  );
   const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
   const flood = useFloodZones();
   const wide = useMedia("(min-width: 1024px)");
@@ -124,7 +134,7 @@ export function FieldView() {
           </p>
         )}
 
-        {(!team || tasks.length === 0) && (
+        {(!team || tasks.length + helping.length === 0) && (
           <div className="paper rounded-3xl px-5 py-6">
             <p className="font-display text-[1.25rem] leading-snug">
               {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
@@ -142,6 +152,33 @@ export function FieldView() {
             </li>
           ))}
         </ul>
+
+        {helping.length > 0 && (
+          <section aria-label="Đi hỗ trợ đội khác" className="space-y-2">
+            <h2 className="text-[0.9375rem] font-semibold">Đi hỗ trợ · {helping.length}</h2>
+            <ul className="space-y-2">
+              {helping.map((i) => {
+                const lead = list.find((t) => t.team_id === i.assigned_team_id);
+                return (
+                  <li key={i.incident_id} className="paper rounded-2xl px-4 py-3 text-[0.8125rem]">
+                    <p className="flex items-center gap-2 font-semibold">
+                      <PriorityBadge priority={i.priority} />
+                      <span className="font-mono">{i.ticket_code}</span>
+                      <span className="truncate text-ink-soft">{i.location.commune ?? ""}</span>
+                    </p>
+                    <p className="mt-1 text-ink-soft">
+                      {i.people_count != null ? `${i.people_count} người` : "chưa rõ số người"} · đội chính{" "}
+                      <span className="text-ink">{lead ? shortName(lead.name) : (i.assigned_team_id ?? "—")}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      Tiến độ (Nhận, Đã an toàn) do đội chính báo. Đội rảnh lại khi đội chính báo xong.
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         {team && !canAct && (
           <p className="text-xs text-ink-soft">
