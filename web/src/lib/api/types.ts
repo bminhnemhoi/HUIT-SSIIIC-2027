@@ -275,6 +275,10 @@ export interface DispatchPlan {
   closures_snapshot: string;
   /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
   fallback_pairs?: number;
+  /** F23 T024: lớp chặn đường đổi sau khi lập phương án; người chỉ huy nên đề xuất lại. Backend cũ không gửi. */
+  closures_changed?: boolean;
+  /** F14 T029, F23: nguồn thời gian, ví dụ `tranh-ngap:<bộ định tuyến>` hay `uoc-luong-duong-chim-bay-x1.4`. */
+  travel_time_source?: string;
   assignments: Assignment[];
   /** F14 T027 (AC-F14-15): lệnh của đội hỗ trợ cho sự vụ đông hơn sức chứa đội chính. Backend cũ không gửi. */
   support_assignments?: Assignment[];

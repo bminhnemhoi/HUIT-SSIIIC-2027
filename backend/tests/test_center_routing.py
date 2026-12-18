@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 
 import httpx
@@ -28,7 +29,12 @@ GOONG_ROUTING = {
 }
 
 
-def _center(settings, clock, handler, **overrides) -> CommandCenter:
+def _center(settings, clock, handler, *, keep_flood: bool = False, **overrides) -> CommandCenter:
+    """Trung tâm dùng ma trận Goong giả. Lớp chặn rỗng, trừ khi ``keep_flood``: F23 T032 (AC-F23-14) cấm đội đường bộ
+    dùng Goong khi lớp chặn có vùng ngập, nên các kiểm thử về Goong ở đây chạy trên lớp rỗng."""
+    if not keep_flood:
+        flood = settings.data_dir / "reference" / "flood_zones.geojson"
+        flood.write_text(json.dumps({"type": "FeatureCollection", "features": []}), encoding="utf-8")
     s = settings.model_copy(update={**GOONG_ROUTING, **overrides})
     center = CommandCenter(
         s, use_configured_client=False, clock=clock, geo_transport=httpx.MockTransport(handler)

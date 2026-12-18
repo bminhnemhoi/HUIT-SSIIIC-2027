@@ -120,7 +120,7 @@ from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_
 from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.geo.locate import GPS_UNCERTAINTY_M
-from cuunan.geo.matrix import GoongMatrix, PrefetchedMatrix
+from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, closures_block_online
 from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, HAMLET_M, STREET_M
 from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
 from cuunan.geo.routing import Router
@@ -2765,10 +2765,14 @@ class CommandCenter:
         """Chụp bài toán dưới khóa kho, gọi Goong ngoài khóa (#16). ``None``: solver dùng bảng theo đường hoặc ước lượng.
 
         Bài toán gồm mọi sự vụ ``step_propose`` có thể đưa vào bộ giải (chờ điều động và P1 chờ người xem lại); thừa vài
-        ô không sao vì solver tra từng cặp điểm."""
+        ô không sao vì solver tra từng cặp điểm.
+
+        F23 T032 (AC-F23-14): lớp chặn có đa giác trong vùng hoạt động thì đội đường bộ không dùng Goong (Goong không
+        tránh vùng ngập): không gọi mạng, nhãn nói lý do. Lớp chụp cùng lúc với bài toán."""
         if self.routing is None:
             return None
         with self.store.lock:
+            blocked = CLOSURES_REASON if closures_block_online(self.closures, self.resolver.area) else None
             candidates = [
                 i
                 for i in self.store.incidents.values()
@@ -2781,7 +2785,7 @@ class CommandCenter:
             req = matrix_request(
                 candidates, list(self.store.teams.values()), max_km=self.settings.dispatch_max_km
             )
-        return self.routing.prefetch(req) if req is not None else None
+        return self.routing.prefetch(req, blocked_reason=blocked) if req is not None else None
 
     def _routable(self, inc: Incident) -> bool:
         """POL-010 (F18 T035): đã qua bước kiểm chứng là đã có điểm tin cậy (quyết định xếp mức) và sổ bằng chứng."""

@@ -9,6 +9,9 @@
   dùng đường chim bay, số cặp như vậy ghi trong ghi chú.
 * ``PrefetchedMatrix``: kết quả ``GoongMatrix.prefetch`` lấy sẵn NGOÀI khóa kho; solver đọc trong
   khóa mà không gọi mạng.
+* F23 T032 (AC-F23-14, FR-015): Goong không tránh vùng ngập. Lớp chặn có đa giác trong vùng hoạt động
+  (``closures_block_online``) thì đội đường bộ không dùng Goong: ước lượng đường chim bay, không gọi mạng, nhãn
+  nói lý do. Chỉ khi lớp chặn rỗng mới dùng Goong, và nhãn vẫn ghi "chưa tính vùng ngập".
 
 Ma trận luôn vuông theo danh sách điểm ``points`` (đội trước, sự vụ sau). ``rows``/``cols`` cho biết
 những ô solver THỰC SỰ dùng (đội cùng phương tiện + sự vụ → sự vụ): nguồn đắt tiền chỉ cần tính các ô
@@ -28,6 +31,8 @@ from cuunan.domain.enums import TeamMode
 from cuunan.geo.coords import haversine_m
 
 if TYPE_CHECKING:
+    from cuunan.domain.models import ClosureLayer
+    from cuunan.geo.area import OperatingArea
     from cuunan.geo.service import GeoService, GeoUnavailableError
 
 log = logging.getLogger(__name__)
@@ -52,6 +57,8 @@ CHUNK = 10
 MAX_CALLS_PER_PLAN = 10  # trần lượt gọi ma trận cho MỘT lần đề xuất (trong trần ngày của GeoService)
 MIN_INTERVAL_S = 0.25  # Goong giới hạn khoảng 5 lượt/giây: giãn các lượt gọi liên tiếp
 COORD_DECIMALS = 4
+# F23 T032: lý do ghi vào nhãn khi lớp chặn có vùng ngập, nên đội đường bộ không dùng Goong
+CLOSURES_REASON = "lớp chặn có vùng ngập trong vùng hoạt động, Goong chưa tránh vùng ngập"
 
 
 def travel_s(a: Point, b: Point, mode: TeamMode) -> int:
@@ -76,6 +83,25 @@ def closures_text(notes: dict[TeamMode, str]) -> str:
     """
     parts = [f"{m.value}: {notes[m]}" for m in TeamMode if m in notes]
     return SEPARATOR.join([*parts, FLOOD_NOTE])
+
+
+def closures_block_online(layer: ClosureLayer, area: OperatingArea) -> bool:
+    """F23 T032 (AC-F23-14, FR-015): lớp chặn có đa giác giao vùng hoạt động thì đội đường bộ không được dùng nguồn
+    thời gian trực tuyến, vì nguồn đó không tránh vùng ngập.
+
+    Xét giao bằng khung bao của đa giác với khung địa bàn: thô nhưng chỉ sai theo hướng an toàn (đa giác sát biên
+    ngoài tỉnh cũng chặn). Không có dữ liệu địa bàn thì không kiểm được, nên mọi đa giác đều chặn."""
+    if not layer.polygons:
+        return False
+    if not area.boxes:
+        return True
+    for poly in layer.polygons:
+        lons = [lon for ring in poly.rings for lon, _ in ring]
+        lats = [lat for ring in poly.rings for _, lat in ring]
+        lat0, lon0, lat1, lon1 = min(lats), min(lons), max(lats), max(lons)
+        if any(lat0 <= b[2] and b[0] <= lat1 and lon0 <= b[3] and b[1] <= lon1 for b in area.boxes):
+            return True
+    return False
 
 
 def matrix_needs(modes: Sequence[TeamMode], n_jobs: int) -> dict[TeamMode, tuple[list[int], list[int]]]:
@@ -259,10 +285,18 @@ class GoongMatrix:
         res = self.compute(points, mode, rows=rows, cols=cols)
         return res.matrix, res.note
 
-    def prefetch(self, req: MatrixRequest) -> PrefetchedMatrix:
-        """Lấy sẵn mọi phương tiện của bài toán (gọi NGOÀI khóa kho). Không bao giờ ném lỗi."""
+    def prefetch(self, req: MatrixRequest, *, blocked_reason: str | None = None) -> PrefetchedMatrix:
+        """Lấy sẵn mọi phương tiện của bài toán (gọi NGOÀI khóa kho). Không bao giờ ném lỗi.
+
+        ``blocked_reason`` (F23 T032): có lý do thì phương tiện dùng Goong rơi về đường chim bay ngay, không gọi mạng,
+        và nhãn ghi lý do đó; bên gọi đặt khi ``closures_block_online``."""
         results: dict[TeamMode, ModeResult] = {}
         for mode, (rows, cols) in req.needs.items():
+            if blocked_reason is not None and mode in GOONG_VEHICLE:
+                log.info("ma trận %s dùng đường chim bay: %s", mode.value, blocked_reason)
+                base = HaversineMatrix().durations_s(req.points, mode)[0]
+                results[mode] = ModeResult(base, fallback_note(mode, blocked_reason))
+                continue
             try:
                 results[mode] = self.compute(req.points, mode, rows=rows, cols=cols)
             except Exception:  # lỗi bất ngờ: phương tiện này dùng đường chim bay, kế hoạch vẫn ra

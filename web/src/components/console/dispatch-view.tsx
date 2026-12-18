@@ -27,6 +27,9 @@ import {
   splitPlans,
   splitSummaryVi,
   supportOf,
+  floodAware,
+  floodNotesVi,
+  routeNoteVi,
   unassignedReasonVi,
 } from "@/lib/plans";
 import { describeTravelSource } from "@/lib/travel-source";
@@ -312,6 +315,9 @@ function PlanSheet({
   const isChief = identity.role === "chi_huy";
   const etaBasis = etaBasisVi(plan.closures_snapshot);
   // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
+  // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
+  const aware = floodAware(plan);
+  const floodNotes = floodNotesVi(plan);
   const travel =
     !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
       ? describeTravelSource(plan.closures_snapshot)
@@ -358,6 +364,7 @@ function PlanSheet({
           // F14 T027: sự vụ tách cho nhiều đội: đội hỗ trợ đi cùng lệnh này, duyệt chung một ô.
           const support = supportOf(plan, a.incident_id);
           const split = splitSummaryVi(a, support);
+          const route = routeNoteVi(a, aware);
           return (
             <li
               key={a.incident_id}
@@ -406,6 +413,12 @@ function PlanSheet({
                     Vượt sức chứa: {capWarn}
                   </p>
                 )}
+                {route && (
+                  <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
+                    {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
+                    {route.text}
+                  </p>
+                )}
               </div>
               <p className="text-right">
                 <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
@@ -439,6 +452,14 @@ function PlanSheet({
               </div>
             ))}
           </dl>
+        )}
+
+        {floodNotes.length > 0 && (
+          <ul aria-label="Lớp chặn đường" className="space-y-0.5 pl-5.5 text-xs font-medium text-ink">
+            {floodNotes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
         )}
 
         <UnassignedBlock plan={plan} incById={incById} />
