@@ -16,6 +16,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `objective` | Literal | | GĐ0 đổi ý nghĩa thành "ưu tiên theo bậc" (research.md, quyết định 1); giá trị chuỗi có thể giữ để không vỡ hợp đồng |
 | `closures_snapshot` | str | | GĐ0: mang ghi chú nguồn thời gian (`MATRIX_NOTE`); GĐ1: phiên bản lớp ngập (F23) |
 | `assignments` | list[`Assignment`] | | |
+| `support_assignments` **(mới, GĐ1, T027)** | list[`Assignment`] | mỗi lệnh trỏ tới sự vụ đã có lệnh chính; đội hỗ trợ không có lệnh nào khác trong phương án | đội hỗ trợ của sự vụ đông hơn sức chứa đội chính (AC-F14-15) |
 | `unassigned` | list[str] | | mã sự vụ chưa có đội |
 | `unassigned_reasons` **(mới, GĐ0)** | dict[str, `UnassignedReason`] | khóa trùng đúng tập `unassigned` | lý do cho từng sự vụ |
 | `travel_time_source` **(mới, GĐ1)** | str | không rỗng | ví dụ `uoc-luong-duong-chim-bay-x1.4`, `bang-theo-duong:s1-2026.12` |
@@ -28,6 +29,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 - Đã có: `DA_DUYET` hoặc `TU_CHOI` phải có `approver_id`; phương án `greedy` không giao một đội cho hai sự vụ.
 - Mới (GĐ0): tập khóa của `unassigned_reasons` bằng tập `unassigned`; không sự vụ nào vừa có lệnh vừa chưa có đội.
 - Mới (GĐ1): một đội không có tổng số người chở vượt sức chứa nhân số chuyến.
+- Mới (GĐ1, T027): lệnh hỗ trợ chỉ trỏ tới sự vụ đã có lệnh chính; mỗi đội hỗ trợ một lệnh, không trùng đội của lệnh chính.
 
 ## UnassignedReason (mới, GĐ0, enum ở `enums.py`)
 
@@ -46,8 +48,14 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `eta_minutes` | float | > 0 | luôn hiển thị là "ước tính" |
 | `route_ref` | str \| None | | GĐ1, F23 |
 | `people_total` **(mới, GĐ0)** | int \| None | ≥ 1 | số người thật của sự vụ, không cắt |
-| `people_carried` **(mới, GĐ1)** | int | 1 ≤ giá trị ≤ `capacity` của đội | khi tách sự vụ thành nhiều lệnh |
+| `people_carried` **(mới, GĐ1, T027)** | int \| None | ≥ 1, ≤ `people_total`; bộ giải giữ ≤ `capacity` của đội | chỉ có khi sự vụ được tách (lệnh chính và mọi lệnh hỗ trợ); `None`: đội nhận cả sự vụ |
 | `capacity_warning` **(mới, GĐ0)** | str \| None | | ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" |
+
+## Incident (F01, thêm một trường cho T027)
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `support_team_ids` **(mới, GĐ1)** | list[str] | đội hỗ trợ đã được duyệt cùng lệnh chính. Lệnh chính (`assigned_team_id`) vẫn là lệnh duy nhất chạy máy trạng thái; đội hỗ trợ bận khi sự vụ ở `ASSIGNED`, `EN_ROUTE`, `BLOCKED` và rảnh lại cùng lệnh chính. Về hàng chờ thì xóa; đã an toàn thì giữ để biết ai đã đi |
 
 ## PlanDecision (đã có, `service/center.py:86-88`, kế thừa `BaseModel`)
 

@@ -316,16 +316,21 @@ def _plan(
     now: datetime,
     travel: TravelTimes | None = None,
     flood: FloodRouting | None = None,
+    support: list[Assignment] | None = None,
 ) -> DispatchPlan:
-    """Sự vụ trong hàng chờ mà không có lệnh: lý do đã sàng, hoặc ``THIEU_DOI`` (đội trong tầm với đã nhận việc khác)."""
+    """Sự vụ trong hàng chờ mà không có lệnh: lý do đã sàng, hoặc ``THIEU_DOI`` (đội trong tầm với đã nhận việc khác).
+    ``support``: lệnh của đội hỗ trợ khi sự vụ được tách (``_support``, AC-F14-15)."""
     served = {a.incident_id for a in assignments}
     unassigned = [i.incident_id for i in queued if i.incident_id not in served]
     if flood is not None:
-        return _flood_plan(solver, solver_version, queued, assignments, unassigned, reasons, now, flood)
+        return _flood_plan(
+            solver, solver_version, queued, assignments, unassigned, reasons, now, flood, support or []
+        )
     return DispatchPlan(
         solver=solver,
         solver_version=solver_version,
         assignments=assignments,
+        support_assignments=support or [],
         unassigned=unassigned,
         unassigned_reasons={iid: reasons.get(iid, UnassignedReason.THIEU_DOI) for iid in unassigned},
         created_at=now,
@@ -347,15 +352,18 @@ def _flood_plan(
     reasons: dict[str, UnassignedReason],
     now: datetime,
     flood: FloodRouting,
+    support: list[Assignment],
 ) -> DispatchPlan:
-    """Phương án có lớp chặn (F23 T015, T017, T031): mỗi lệnh mang ``route_ref``, nguồn thời gian và cờ của nó."""
+    """Phương án có lớp chặn (F23 T015, T017, T031): mỗi lệnh (chính hay hỗ trợ) mang ``route_ref``, nguồn thời gian
+    và cờ của nó."""
     plan_id = new_id("plan")
     where = {i.incident_id: (i.location.lat or 0.0, i.location.lon or 0.0) for i in queued}
     orders: list[Assignment] = []
+    helpers: list[Assignment] = []
     missing = (
         0  # lệnh đường bộ không có chặng đã hỏi (sự vụ tới sau lúc chụp): ước lượng, đếm vào fallback_pairs
     )
-    for a in assignments:
+    for a, out in [(a, orders) for a in assignments] + [(a, helpers) for a in support]:
         fields = a.model_dump()
         fields["route_ref"] = f"route:{plan_id}:{a.incident_id}:{a.team_id}"
         leg = flood.legs.get((a.team_id, a.incident_id)) if a.mode in ROUTED_MODES else None
@@ -373,12 +381,13 @@ def _flood_plan(
             fields["crosses_closure"] = start is not None and flood.straight_crosses(
                 start, where[a.incident_id]
             )
-        orders.append(Assignment(**fields))
+        out.append(Assignment(**fields))
     return DispatchPlan(
         plan_id=plan_id,
         solver=solver,
         solver_version=solver_version,
         assignments=orders,
+        support_assignments=helpers,
         unassigned=unassigned,
         unassigned_reasons={iid: reasons.get(iid, UnassignedReason.THIEU_DOI) for iid in unassigned},
         created_at=now,
@@ -443,7 +452,82 @@ def plan_dispatch(
         log.exception("VROOM lỗi, dùng phương án greedy")
         version, solver_name = GREEDY_VERSION, "greedy"
         assignments = _with_relaxed_preferences(lambda r: _assign_greedy(s.jobs, free, r, travel), s)
-    return _plan(solver_name, version, queued, assignments, s.reasons, now, travel, flood)
+    assignments, support = _support(assignments, s, free, travel, failed)
+    return _plan(solver_name, version, queued, assignments, s.reasons, now, travel, flood, support)
+
+
+def _support(
+    assignments: list[Assignment],
+    s: _Screened,
+    free: list[Team],
+    travel: TravelTimes,
+    failed: frozenset[tuple[str, str]] = frozenset(),
+) -> tuple[list[Assignment], list[Assignment]]:
+    """F14 T027 (AC-F14-15, thiết kế Vai A duyệt 18/12/2026): tách sự vụ đông hơn sức chứa của đội chính.
+
+    Chạy SAU khi bộ giải đã giao đội cho mọi sự vụ nó giao được, nên P1 luôn có đội trước khi sự vụ nào được tách.
+    Đội hỗ trợ chỉ lấy từ đội rảnh chưa có lệnh nào trong phương án, được phép nhận sự vụ đó (trong tầm với, không bị
+    vùng ngập chặn, đủ kỹ năng nếu có bảng đã duyệt), chưa từng báo không tới được sự vụ đó, và không nằm trong tầm với
+    của một P1 còn chưa có đội. Sự vụ xét theo tầng rồi U; đội theo thời gian tới sớm nhất; dừng khi đủ chỗ cho mọi
+    người hoặc hết đội. Mỗi lệnh ghi số người đội đó chở; còn thiếu thì lệnh chính ghi rõ phần thiếu. Không đội hỗ trợ
+    nào thì lệnh giữ nguyên cảnh báo GĐ0 (AC-F14-10). Trả về (lệnh chính đã cập nhật, lệnh hỗ trợ)."""
+    jobs = {i.incident_id: i for i in s.jobs}
+    by_team = {t.team_id: t for t in free}
+    served = _served(assignments)
+    used = {a.team_id for a in assignments}
+    guarded: set[str] = set()  # đội với tới một P1 còn chưa có đội: để dành, không đem đi hỗ trợ
+    for iid, inc in jobs.items():
+        if _tier(inc) == 0 and iid not in served:
+            guarded |= s.qualified.get(iid, s.reach.get(iid, set()))
+    spare = [t for t in free if t.team_id not in used and t.team_id not in guarded]
+    main = list(assignments)
+    support: list[Assignment] = []
+    order = sorted(
+        (k for k, a in enumerate(assignments) if a.incident_id in jobs),
+        key=lambda k: (
+            _tier(jobs[assignments[k].incident_id]),
+            -_priority(jobs[assignments[k].incident_id]),
+            k,
+        ),
+    )
+    for k in order:
+        a = assignments[k]
+        inc, team, people = jobs[a.incident_id], by_team.get(a.team_id), a.people_total
+        if team is None or people is None or people <= team.capacity:
+            continue
+        iid = a.incident_id
+        allowed = s.qualified.get(iid, s.reach.get(iid, set()))
+        dest = (inc.location.lat or 0.0, inc.location.lon or 0.0)
+        eta = {
+            t.team_id: travel.seconds((t.lat, t.lon), dest, t.mode)
+            for t in spare
+            if t.team_id in allowed and (t.team_id, iid) not in failed
+        }
+        left = people - team.capacity
+        picked: list[tuple[Team, int]] = []
+        for t in sorted((t for t in spare if t.team_id in eta), key=lambda t: (eta[t.team_id], t.team_id)):
+            if left <= 0:
+                break
+            carried = min(t.capacity, left)
+            picked.append((t, carried))
+            left -= carried
+        if not picked:
+            continue
+        taken = {t.team_id for t, _ in picked}
+        spare = [t for t in spare if t.team_id not in taken]
+        warning = (
+            None
+            if left <= 0
+            else f"còn thiếu {left} người: {people} người, {1 + len(picked)} đội chở {people - left}"
+        )
+        main[k] = a.model_copy(update={"people_carried": team.capacity, "capacity_warning": warning})
+        support += [
+            _order(inc, t, eta[t.team_id] / 60.0).model_copy(
+                update={"people_carried": carried, "capacity_warning": None}
+            )
+            for t, carried in picked
+        ]
+    return main, support
 
 
 def _routed_times(flood: FloodRouting, teams: list[Team], jobs: list[Incident]) -> TravelTimes:

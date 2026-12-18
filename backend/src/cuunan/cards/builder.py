@@ -43,6 +43,10 @@ class TaskCard(BaseModel):
     approver_id: str
     approved_at: AwareDatetime
     households: list[str] = Field(default_factory=list)
+    # F14 T027 (AC-F14-15): sự vụ tách cho nhiều đội. Thẻ thuộc đội chính; đội hỗ trợ không có thẻ riêng ở GĐ1, nên thẻ
+    # ghi số người đội chính chở và các đội hỗ trợ (mã đội, số người) để đội trưởng phối hợp.
+    people_carried: int | None = None
+    support_teams: list[tuple[str, int | None]] = Field(default_factory=list)
     changed_fields: list[str] = Field(default_factory=list)
     channel_delivered: bool | None = None
     channel_simulated: bool = False
@@ -103,7 +107,12 @@ def _incident_fields(inc: Incident) -> dict:
 
 
 def build_card(
-    inc: Incident, assignment: Assignment, plan_id: str, approver_id: str, now: datetime
+    inc: Incident,
+    assignment: Assignment,
+    plan_id: str,
+    approver_id: str,
+    now: datetime,
+    support: list[Assignment] | None = None,
 ) -> TaskCard:
     key = hashlib.sha256(json.dumps([plan_id, inc.incident_id, assignment.team_id]).encode()).hexdigest()
     return TaskCard(
@@ -119,6 +128,8 @@ def build_card(
         approved_at=now,
         created_at=now,
         updated_at=now,
+        people_carried=assignment.people_carried,
+        support_teams=[(s.team_id, s.people_carried) for s in support or []],
         **_incident_fields(inc),
     )
 

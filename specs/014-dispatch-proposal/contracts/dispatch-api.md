@@ -23,8 +23,9 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
   "assignments": [
     {"incident_id": "inc-1111111111", "team_id": "doi-ca-no-1", "mode": "ca_no", "eta_minutes": 18.0,
-     "route_ref": null, "people_total": 8, "capacity_warning": null}
+     "route_ref": null, "people_total": 8, "capacity_warning": null, "people_carried": null}
   ],
+  "support_assignments": [],
   "unassigned": ["inc-2222222222", "inc-3333333333"],
   "unassigned_reasons": {"inc-2222222222": "THIEU_DOI", "inc-3333333333": "NGOAI_DIA_BAN"},
   "status": "DE_XUAT",
@@ -59,12 +60,15 @@ danh tính.
   2. Phương án còn `DE_XUAT` và luồng còn chờ, nếu không trả 409 "kế hoạch không còn chờ duyệt".
   3. POL-004 với vai trò người gửi, nếu sai quyền trả 403. Luồng vẫn đứng chờ, và không tác dụng phụ nào xảy ra.
   4. GĐ1: mỗi đội trong `swaps` có thật, `SAN_SANG`, không bị giữ ở phương án khác, nếu không trả 409 kèm lý do tiếng
-     Việt.
+     Việt. Đổi đội cho sự vụ đã tách cho nhiều đội (có lệnh trong `support_assignments`), hoặc đổi sang đội đang là
+     đội hỗ trợ của một lệnh được duyệt trong cùng phương án, cũng trả 409 (T027, Vai A duyệt 18/12/2026).
 - **200**: `DispatchPlan` với `status` là `DA_DUYET` (có ít nhất một lệnh được duyệt) hoặc `TU_CHOI`, kèm
   `approver_id`.
 - **Tác dụng**:
   - lệnh được duyệt: sự vụ sang `ASSIGNED`, đội sang `DANG_LAM_NHIEM_VU`, tin `DA_GIAO_DOI` vào hộp thư đi (câu chữ do
     F16 và F18 chốt);
+  - GĐ1 (T027): đội hỗ trợ của lệnh được duyệt cũng sang `DANG_LAM_NHIEM_VU` và vào `Incident.support_team_ids`;
+    `PLAN:DE_XUAT` và `PLAN:DA_DUYET` ghi thêm `support_assignments`;
   - lệnh còn lại về `TRIAGED`;
   - nhật ký ghi `STATE:*` cho mỗi chuyển và `PLAN:DA_DUYET` hoặc `PLAN:TU_CHOI`.
 - **Gửi lặp**: lần sau trả 409. Không giao đội lần hai, không thêm tin (AC-F14-11).

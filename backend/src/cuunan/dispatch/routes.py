@@ -76,9 +76,10 @@ def _label(source: str, access: bool, crossing: bool) -> str:
 
 
 def build_routes(plan: DispatchPlan, flood: FloodRouting) -> list[RouteGeometry]:
-    """Hình học cho mọi lệnh có ``route_ref``. Lệnh thiếu vị trí lúc chụp thì không có hình học (bản đồ bỏ qua)."""
+    """Hình học cho mọi lệnh có ``route_ref``, kể cả lệnh của đội hỗ trợ (F14 T027). Lệnh thiếu vị trí lúc chụp thì
+    không có hình học (bản đồ bỏ qua)."""
     out: list[RouteGeometry] = []
-    for a in plan.assignments:
+    for a in [*plan.assignments, *plan.support_assignments]:
         if a.route_ref is None:
             continue
         leg = flood.legs.get((a.team_id, a.incident_id)) if a.mode in ROUTED_MODES else None

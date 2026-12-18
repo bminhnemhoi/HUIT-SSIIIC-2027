@@ -323,7 +323,7 @@ F01 không đổi lược đồ nhật ký (T059).
 | 6 | `TriageDecision` | `TriageDecision` (164) | có | luật tính mạng, lý do của người, từ chối tự quyết (182-191) | — |
 | 7 | `Team` | `Team` (233) | có | tọa độ trong lãnh thổ (244-248) | thêm kiểm thử sai nghĩa |
 | 8 | `Assignment` | `Assignment` (251) | có | chưa (chỉ ràng buộc cấu trúc `eta_minutes > 0`) | mã đội và mã sự vụ không rỗng; phương tiện khớp loại phương tiện của đội (kiểm cùng `DispatchPlan`) |
-| 9 | `DispatchPlan` | `DispatchPlan` (259) | có | người duyệt khi đã quyết, phương án dự phòng không giao trùng đội (273-280) | — |
+| 9 | `DispatchPlan` | `DispatchPlan` (259) | có | người duyệt khi đã quyết, phương án dự phòng không giao trùng đội (273-280); F14 T027: lệnh hỗ trợ chỉ trỏ tới sự vụ có lệnh chính, đội hỗ trợ không trùng nhau và không trùng đội của lệnh chính | — |
 | 10 | `CitizenMessage` | `CitizenMessage` (286) | có | chưa | có mã mẫu tin đã duyệt; không có số điện thoại thô |
 | 11 | `ProposedAction` | `ProposedAction` (295) | có | chưa | `GIAO_NHIEM_VU`, `DOI_MUC_UU_TIEN`, `DAT_TRANG_THAI` phải có `incident_id`; tác nhân người phải có `actor_role` |
 | 12 | `PolicyVerdict` | `PolicyVerdict` (313) | có | chưa | `rule_id` có dạng `POL-` và ba chữ số; `reason_vi` không rỗng |

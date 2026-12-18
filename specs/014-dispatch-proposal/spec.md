@@ -263,7 +263,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   (AC-F14-13).
 - **Đội báo "Không tiếp cận được"**: sự vụ qua `BLOCKED` về `TRIAGED` (F15) và được xét lại ở lần đề xuất sau.
   Đội chỉ rảnh lại khi không còn nhiệm vụ mở (AC-F14-09). Lần đề xuất sau ưu tiên đội khác cho sự vụ đó; không còn đội
-  nào khác đủ điều kiện thì vẫn đề xuất đội cũ, vì một xã có thể chỉ có một đội (bổ sung 17/12/2026, chờ Vai A duyệt).
+  nào khác đủ điều kiện thì vẫn đề xuất đội cũ, vì một xã có thể chỉ có một đội (bổ sung 17/12/2026, Vai A duyệt 18/12/2026).
 - **Người chỉ huy không duyệt lệnh nào**: phương án thành `TU_CHOI`, mọi sự vụ của phương án về hàng chờ, có
   ghi chú của người chỉ huy trong nhật ký.
 - **Sự vụ đổi mức hoặc gộp thêm tin trong lúc phương án chờ duyệt**: lệnh vẫn dựa trên bản đề xuất. Người chỉ
@@ -293,7 +293,9 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   khoảng cách tối đa cấu hình (AC-F14-06).
 - **FR-006**: Đội còn sự vụ ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` KHÔNG ĐƯỢC tính là sẵn sàng (AC-F14-09).
 - **FR-007**: Hệ thống KHÔNG ĐƯỢC cắt bớt số người của sự vụ cho vừa sức chứa. Khi số người vượt sức chứa của
-  đội nhận lệnh, phương án PHẢI ghi cảnh báo (GĐ0) hoặc tách thành nhiều lệnh (GĐ1) (AC-F14-10, AC-F14-15).
+  đội nhận lệnh, phương án PHẢI ghi cảnh báo (GĐ0) hoặc tách thành nhiều lệnh (GĐ1) (AC-F14-10, AC-F14-15). Cách tách
+  ở GĐ1 do Vai A duyệt ngày 18/12/2026: một lệnh chính chạy máy trạng thái, các đội thêm là đội hỗ trợ ghi số người
+  mỗi đội chở; đổi đội cho sự vụ đã tách bị từ chối ở GĐ1 (research.md, quyết định 3).
 - **FR-008**: Phương án PHẢI ghi nguồn thời gian di chuyển (ước lượng hay bảng theo đường, kèm phiên bản). Giao
   diện PHẢI hiển thị đúng nguồn đó, và mọi thời gian tới nơi PHẢI ghi là ước tính (AC-F14-12, AC-F14-16).
 - **FR-009**: Luồng điều động PHẢI dừng chờ người ở mỗi phương án có lệnh. Chỉ người có vai trò `chi_huy` được
@@ -532,7 +534,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | AC-F14-12 | Một phần | Ghi chú nguồn trung thực `backend/src/cuunan/dispatch/solver.py:25`, ghi vào `PLAN:DE_XUAT` (`backend/src/cuunan/service/center.py:637`); giao diện ghi sai "ma trận tính sẵn" ở `web/src/components/console/dispatch-view.tsx:192`. Đối chiếu lại trên `feat/khung-du-an` commit d2cbf13 (11/12): PR #47 thay nhãn bằng câu dựng từ mã `closures_snapshot` của phương án ("Ước tính theo đường chim bay × 1,4 (bù cho đường vòng) …; chưa tính đường ngập hay đường bị chia cắt", hàm `etaBasisVi` trong `web/src/lib/vocab.ts`); grep "ma trận tính sẵn" trong `web/src` không còn kết quả; kiểm thử script `eta-basis.test.mjs` giữ câu này khớp hằng số của bộ giải. T017 còn kiểm tay quickstart.md bước 5 | T016, T017, T019 |
 | AC-F14-13 | Chưa | — | T018, T021 |
 | AC-F14-14 | Chưa | — | T023, T025, T026 |
-| AC-F14-15 | Chưa | — | T023, T027 |
+| AC-F14-15 | Đạt | `backend/tests/test_dispatch_skills.py::test_large_household_split_across_teams`, `backend/tests/test_dispatch_split.py` | T023, T027 |
 | AC-F14-16 | Một phần | Chỉ có nhánh ước lượng: `backend/src/cuunan/dispatch/solver.py:22-31`; chưa có bảng thời gian theo đường | T024, T028, T029 |
 | AC-F14-17 | Chưa | — | T030, T031, T032, T034 |
 | AC-F14-18 | Chưa | — | T030, T033 |

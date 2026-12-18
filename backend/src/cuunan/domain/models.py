@@ -328,6 +328,9 @@ class Incident(BaseModel):
     last_confirmed_at: datetime | None = None
     triage: TriageDecision | None = None
     assigned_team_id: str | None = None
+    # F14 T027 (AC-F14-15): đội hỗ trợ đã được duyệt đi cùng đội chính; nhả cùng lệnh chính. Về hàng chờ thì xóa (lần đề
+    # xuất sau tách lại), đã an toàn thì giữ để biết ai đã đi.
+    support_team_ids: list[str] = Field(default_factory=list)
     ticket_code: str | None = None
     # F09 GĐ0: cờ "có thể trùng" tới sự vụ khác (mỗi sự vụ kia tối đa một cờ); sự vụ sinh ra khi tách tin từ sự vụ nào
     possible_duplicates: list[DuplicateCandidate] = Field(default_factory=list)
@@ -399,6 +402,9 @@ class Assignment(Strict):
     # chứa của đội nhận lệnh thì có cảnh báo để người chỉ huy thấy trước khi duyệt; GĐ1 tách thành nhiều lệnh.
     people_total: int | None = Field(default=None, ge=1)
     capacity_warning: str | None = None
+    # F14 T027 (AC-F14-15, thiết kế Vai A duyệt 18/12/2026): số người đội của lệnh này chở khi sự vụ được tách cho nhiều
+    # đội (lệnh chính và mọi lệnh hỗ trợ); None: sự vụ không tách, đội nhận cả sự vụ.
+    people_carried: int | None = Field(default=None, ge=1)
     # F23: thời gian của lệnh lấy từ đâu. tranh_ngap: tuyến đường bộ của bộ định tuyến, đã kiểm lại không cắt lớp chặn;
     # uoc_luong: đường chim bay (mặc định, như GĐ0); mat_nuoc: ca nô theo đường thẳng trên mặt nước; bang_luu_san:
     # bảng thời gian theo đường của F14 (chưa tránh vùng ngập).
@@ -421,6 +427,10 @@ class Assignment(Strict):
             )
         if self.access_point_only and boat:
             raise ValueError("access_point_only chỉ dành cho đội đường bộ: ca nô đi được vào vùng ngập")
+        if self.people_carried is not None and (
+            self.people_total is None or self.people_carried > self.people_total
+        ):
+            raise ValueError("people_carried chỉ có khi biết số người, và không vượt số người của sự vụ")
         return self
 
 
@@ -440,6 +450,10 @@ class DispatchPlan(Strict):
     # F23 T016: số cặp đội–sự vụ đường bộ phải dùng ước lượng vì bộ định tuyến không trả lời (data-model.md mục 4)
     fallback_pairs: int = Field(default=0, ge=0)
     assignments: list[Assignment]
+    # F14 T027 (AC-F14-15): lệnh của đội hỗ trợ cho sự vụ đông hơn sức chứa của đội chính. Mỗi lệnh hỗ trợ trỏ tới một sự
+    # vụ đã có lệnh chính trong ``assignments``; đội hỗ trợ không có lệnh nào khác trong phương án. Chỉ lệnh chính chạy
+    # máy trạng thái; đội hỗ trợ được giao, giữ và nhả cùng lệnh chính.
+    support_assignments: list[Assignment] = Field(default_factory=list)
     unassigned: list[str] = Field(default_factory=list)  # sự vụ chưa có đội: ở lại hàng chờ, P1 có cảnh báo
     # F14 T010 (AC-F14-04, AC-F14-06): đúng một lý do cho mỗi sự vụ trong ``unassigned`` (khóa trùng đúng tập đó)
     unassigned_reasons: dict[str, UnassignedReason] = Field(default_factory=dict)
@@ -463,6 +477,13 @@ class DispatchPlan(Strict):
             )
         if {a.incident_id for a in self.assignments} & set(self.unassigned):
             raise ValueError("không sự vụ nào vừa có lệnh vừa chưa có đội")
+        main_ids = {a.incident_id for a in self.assignments}
+        main_teams = {a.team_id for a in self.assignments}
+        support_teams = [s.team_id for s in self.support_assignments]
+        if any(s.incident_id not in main_ids for s in self.support_assignments):
+            raise ValueError("lệnh hỗ trợ phải trỏ tới sự vụ đã có lệnh chính trong phương án")
+        if len(set(support_teams)) != len(support_teams) or main_teams & set(support_teams):
+            raise ValueError("đội hỗ trợ chỉ nhận một lệnh hỗ trợ và không có lệnh chính nào trong phương án")
         if (
             any(a.route_source == "tranh_ngap" for a in self.assignments)
             and "@" not in self.closures_snapshot
