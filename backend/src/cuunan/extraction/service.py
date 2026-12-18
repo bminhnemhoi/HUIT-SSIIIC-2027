@@ -25,6 +25,7 @@ from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
 from cuunan.nlp.address import address_hint
 from cuunan.nlp.normalize import NORMALISER_VERSION, mask_for_external
+from cuunan.obs.usage import cache_lookup, mark, model_call
 from cuunan.policy import PolicyEngine
 
 log = logging.getLogger(__name__)
@@ -255,6 +256,11 @@ class ExtractionService:
         """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này).
 
         ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
+        outcome = self._extract(msg, rules_only=rules_only)
+        mark(**{"cuunan.source": outcome.request.source.value})  # F25 T010: nhãn nguồn trên đoạn Trích xuất
+        return outcome
+
+    def _extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
         rules = analyse(msg.text)
         mode = self._mode()
         run = _ModelRun() if rules_only else self._llm_fields(msg, mode)
@@ -439,7 +445,8 @@ class ExtractionService:
         key = self._cache.key(client.provider, small, payload_text)
         hit = self._cache.get(key)
         if hit is not None:
-            return _ModelRun(hit[0], ResultSource.CACHED, hit[1])
+            with cache_lookup():  # F25 T010: đoạn Tra bộ đệm chỉ có khi trúng
+                return _ModelRun(hit[0], ResultSource.CACHED, hit[1])
         if is_cloud:
             if mode == OperatingMode.OFFLINE:
                 offline = f"offline: không gọi LLM đám mây ({small})"
@@ -468,18 +475,24 @@ class ExtractionService:
         hay chuyển lên mô hình lớn): OFFLINE nghĩa là văn bản thôi rời máy, kể từ lúc đổi (F19 AC-F19-08)."""
         calls, large_tried = 0, False
         rejected: list[tuple[int, LlmFault]] = []
+        local = client.provider == "ollama" and not client.cloud  # chỉ Ollama trên máy này là cục bộ (F25)
         while True:
             fault: LlmFault | None = None
             error: str | None
             try:
                 # Chỉ truyền ``attempt`` khi thử lại: lời gọi đầu giữ nguyên hình dạng
                 calls += 1
-                fields = client.extract(text) if calls == 1 else client.extract(text, attempt=calls - 1)
+                with model_call(
+                    client.provider, small, local=local
+                ):  # F25 T011: token và chi phí từng lần gọi
+                    fields = client.extract(text) if calls == 1 else client.extract(text, attempt=calls - 1)
                 model, escalated = small, False
                 error = semantic_fault(fields)
                 if error is None and self._should_escalate(fields, client, small, mode):
                     calls, large_tried = calls + 1, True
-                    fields, model, escalated = client.extract(text, large=True), client.model_for(True), True
+                    model, escalated = client.model_for(True), True
+                    with model_call(client.provider, model, local=local, escalated=True):
+                        fields = client.extract(text, large=True)
                     error = semantic_fault(fields)
                 if error is None:
                     return _ModelRun(

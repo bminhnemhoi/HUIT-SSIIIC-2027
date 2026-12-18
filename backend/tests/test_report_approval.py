@@ -15,6 +15,7 @@ from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.policy.engine import PolicyViolationError
+from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A, MSG_B
 
 
@@ -189,7 +190,7 @@ def test_queued_export_signs_a_report(center, operator, commander):
 def test_report_api_flow(client):
     from tests.test_api import CHI_HUY, DOI, TRUC
 
-    client.post("/api/messages", json={"text": MSG_A})
+    submit(client, {"text": MSG_A})
     assert client.post("/api/reports/drafts", headers=DOI).status_code == 403
     created = client.post("/api/reports/drafts", headers=TRUC)
     assert created.status_code == 201

@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from tests.intake_helpers import settle
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
 FIELD = "nuoc len toi mai roi, 3 nguoi ket tren noc nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
@@ -50,8 +51,8 @@ def test_field_message_after_replay_reaches_queue_offline(client, real_data):
 
     r = client.post("/api/messages", json={"text": FIELD, "channel": "web"})
     assert r.status_code == 201, r.text
-    incident_id = r.json()["incident_id"]
-    assert r.json()["ticket_code"]
+    assert set(r.json()) == {"ticket_code", "ack_vi", "automated"}  # F05 GĐ1: chỉ biên nhận
+    incident_id = settle(client, r.json()["ticket_code"])["incident_id"]
 
     queue = {i["incident_id"] for i in client.get("/api/incidents").json()}
     assert incident_id in queue

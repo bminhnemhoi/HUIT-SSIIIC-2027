@@ -23,6 +23,7 @@ from cuunan.domain.enums import Channel, Role, TeamMode, TeamStatus
 from cuunan.domain.state_machine import Actor
 from cuunan.service import PlanDecision
 from tests.fakes.grid_router import GridRouter
+from tests.intake_helpers import deliver
 from tests.test_center_flow import MSG_A
 
 # Vùng chặn thứ hai, tổng hợp, trong địa bàn và xa sự vụ của MSG_A
@@ -158,7 +159,7 @@ def _h(role: Role, actor="nguoi-1"):
 
 
 def test_routes_api_roles_and_missing_plan(client):
-    client.post("/api/messages", json={"text": MSG_A, "channel": "zalo"})
+    deliver(client, MSG_A, "zalo")
     plan = client.post("/api/dispatch/propose", headers=_h(Role.CHI_HUY)).json()
     url = f"/api/dispatch/{plan['plan_id']}/routes"
     body = client.get(url, headers=_h(Role.TRUC_XA)).json()

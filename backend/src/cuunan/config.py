@@ -5,7 +5,11 @@ Không bao giờ đặt khóa bí mật trực tiếp trong mã. Mẫu biến: b
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import secrets
+import tempfile
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -81,6 +85,7 @@ class Settings(BaseSettings):
     # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động);
     # với ``store_backend=sqlite`` thì muối tự sinh nằm trong ``vault.sqlite`` và giữ qua lần khởi động.
     ledger_salt: SecretStr = SecretStr("")
+    contact_key: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
     # F21 (research R-04): ảnh đã xóa EXIF, đặt tên theo sha256, không commit. Giới hạn là [Mục tiêu], chỉnh được.
@@ -104,6 +109,14 @@ class Settings(BaseSettings):
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None
+
+    # Truy vết tắt mặc định. Khóa chỉ được nạp từ môi trường hoặc .env.
+    trace_enabled: bool = False
+    trace_endpoint: str = "http://127.0.0.1:3035/api/public/otel/v1/traces"
+    trace_allowed_hosts: list[str] = Field(default_factory=list)
+    trace_headers: SecretStr | None = None
+    # Bảng giá có ngày (F25 T012): chi phí = token đo được × giá; mô hình không có trong bảng thì chi phí là chưa đo.
+    llm_pricing_path: Path = REPO_ROOT / "data" / "reference" / "llm_pricing.json"
 
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
@@ -143,6 +156,15 @@ class Settings(BaseSettings):
     # "vùng im lặng". Cả hai là [Mục tiêu] (research.md Q2, chờ Vai A hỏi cán bộ xã).
     silence_min_buildings: int = Field(default=30, ge=1)
     silence_window_hours: int = Field(default=6, ge=1, le=72)
+
+    # --- Cổng tiếp nhận (F05 T022): tin dài và tin dồn
+    intake_extract_max_chars: int = Field(
+        default=2000, ge=200
+    )  # trích xuất chỉ nhận chừng này ký tự đầu; bản lưu giữ nguyên
+    intake_flood_window_s: float = Field(default=60.0, gt=0)
+    intake_flood_max: int = Field(
+        default=10, ge=1
+    )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
@@ -384,6 +406,41 @@ class Settings(BaseSettings):
                 f"({self.triage_theta2}) < CUUNAN_TRIAGE_THETA1 ({self.triage_theta1}) ≤ 100"
             )
         return self
+
+    @model_validator(mode="after")
+    def _require_contact_key(self) -> Settings:
+        if self.mode == OperatingMode.ONLINE and not self.contact_key.get_secret_value().strip():
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        return self
+
+    def load_contact_key(self) -> bytes:
+        configured = self.contact_key.get_secret_value()
+        if configured.strip():
+            return configured.encode()
+        if self.mode == OperatingMode.ONLINE:
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        path = self.state_dir / "contact.key"
+        try:
+            key = path.read_bytes()
+        except FileNotFoundError:
+            self.state_dir.mkdir(parents=True, exist_ok=True)
+            # Publish complete contents without overwriting the key of a concurrent startup.
+            temporary: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=self.state_dir, delete=False) as file:
+                    temporary = Path(file.name)
+                    file.write(secrets.token_bytes(32))
+                    file.flush()
+                    os.fsync(file.fileno())
+                with contextlib.suppress(FileExistsError):
+                    os.link(temporary, path)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+            key = path.read_bytes()
+        if len(key) != 32:
+            raise ValueError("Tệp contact.key phải chứa đúng 32 byte")
+        return key
 
     @field_validator("cors_origins", mode="before")
     @classmethod

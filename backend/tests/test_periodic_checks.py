@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.replay import ReplayRunner, load_scenario
+from tests.intake_helpers import deliver
 from tests.test_center_flow import MSG_A
 from tests.test_replay import _write_scenario
 
@@ -26,10 +27,10 @@ def _alert_count(client: TestClient, incident_id: str) -> int:
 def test_periodic_tick_without_replay(settings, monkeypatch):
     fast = settings.model_copy(update={"tick_interval_s": 0.05})
     monkeypatch.setattr(api, "get_settings", lambda: fast)
-    two_hours_ago = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    two_hours_ago = datetime.now(UTC) - timedelta(hours=2)
     with TestClient(api.app) as client:
-        posted = client.post("/api/messages", json={"text": MSG_A, "received_at": two_hours_ago}).json()
-        iid = posted["incident_id"]
+        # Giờ nhận đặt sẵn là việc của bộ nối kênh và trình phát lại: form web không gửi được (F05 GĐ1)
+        iid = deliver(client, MSG_A, "web", received_at=two_hours_ago)["incident_id"]
         deadline = time.monotonic() + 10
         while _alert_count(client, iid) == 0 and time.monotonic() < deadline:
             time.sleep(0.05)

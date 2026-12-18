@@ -725,6 +725,8 @@ MUST_BE_SENSITIVE = {
     "ReportedLocation.lon",
     "LocationIn.lat",
     "LocationIn.lon",
+    "DeviceLocationIn.lat",  # F05 T037: nút "Gửi vị trí của tôi"
+    "DeviceLocationIn.lon",
     "ExtractedRequest.vulnerable",
     "ExtractedRequest.hazards",
     "Incident.vulnerable",
@@ -733,6 +735,8 @@ MUST_BE_SENSITIVE = {
 # Số điện thoại thô và mọi ô chữ tự do: có thể mang dữ liệu cá nhân, không được ghi "không phải cá nhân"
 MUST_BE_PERSONAL = {
     "MessageIn.phone",
+    "CallIn.phone",  # F05 T041: cán bộ trực nhập tay cuộc gọi
+    "CallIn.text",
     "PiiVault.so_that",
     "MessageIn.text",
     "RawMessage.text",

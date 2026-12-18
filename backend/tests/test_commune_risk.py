@@ -23,6 +23,7 @@ from cuunan.service import CommandCenter
 from cuunan.triage.commune_risk import count_open, score_for
 from cuunan.triage.scoring import triage
 from tests.conftest import TZ, Clock
+from tests.intake_helpers import deliver
 
 REPO = Path(__file__).resolve().parents[2]
 STATIC = REPO / "data" / "reference" / "commune_risk_static.json"
@@ -425,7 +426,7 @@ def test_missing_layer_is_khong_co(client_for):
 
 def test_computed_layer_exposes_components(client_for, computed_layer):
     with client_for() as client:
-        client.post("/api/messages", json={"text": LIFE, "channel": "zalo", "phone": "0900000366"})
+        deliver(client, LIFE, "zalo", phone="0900000366")
         body = client.get("/api/reference/commune-risk").json()
     assert body["layer"]["kind"] == "da_tinh"
     assert body["layer"]["in_validity"] is True  # đồng hồ đặt trong khoảng hiệu lực

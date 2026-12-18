@@ -15,6 +15,7 @@ from cuunan.api import main as api
 from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 from cuunan.service.center import PlanDecision
+from tests.intake_helpers import submit
 from tests.test_api import CHI_HUY, TRUC
 from tests.test_center_flow import MSG_A
 
@@ -109,7 +110,7 @@ def test_concurrent_approvals_one_effective(settings, monkeypatch):
     theo hợp đồng ("Phương án này đã có quyết định lúc {giờ:phút}.")."""
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as client:
-        client.post("/api/messages", json={"text": MSG_A, "channel": "web"})
+        submit(client, {"text": MSG_A})
         plan = client.post("/api/dispatch/propose", headers=TRUC).json()
         approve = [a["incident_id"] for a in plan["assignments"]]
         barrier = threading.Barrier(2)

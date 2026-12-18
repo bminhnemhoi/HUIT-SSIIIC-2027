@@ -8,7 +8,6 @@ import json
 import logging
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
-from dataclasses import asdict
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -31,6 +30,7 @@ from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_needs_review import router as needs_review_router
 from cuunan.api.schemas import (
     CallbackIn,
+    CallIn,
     CitizenReplyIn,
     CitizenReplyOut,
     FlagReviewIn,
@@ -41,7 +41,6 @@ from cuunan.api.schemas import (
     LocationIn,
     MergeIncidentsIn,
     MessageIn,
-    MessageOut,
     OnSiteIn,
     PendingDecisionIn,
     PriorityIn,
@@ -51,10 +50,11 @@ from cuunan.api.schemas import (
     ReportApproveIn,
     SplitIn,
     TeamUpdateIn,
+    TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
 from cuunan.auth.permissions import is_allowed
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import get_settings
 from cuunan.domain import enums
 from cuunan.domain.enums import LocationResolution
@@ -66,6 +66,7 @@ from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
 from cuunan.geo.online import GoongError
 from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
+from cuunan.intake.worker import IntakeWorker
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -138,6 +139,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     # F03 FR-009: tin mà lần chạy trước nhận rồi chưa kịp dựng sự vụ. Ở luồng riêng vì có thể phải gọi mô hình.
     resuming = asyncio.create_task(asyncio.to_thread(center.resume_interrupted), name="cuunan-resume")
+    # F05 GĐ1: form người dân nhận biên nhận ngay; tiến trình này xử lý hàng chờ theo thứ tự nhận
+    intake = IntakeWorker(center)
+    intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     try:
         yield
     finally:
@@ -146,13 +150,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+        intake.stop()
         center.stop_background()
         try:
             await resuming
         except Exception:
             log.exception("chạy lại các tin dở dang lỗi")
         app.state.runner.stop()
-        center.close()
+        try:
+            await (
+                intake_task
+            )  # xong tin đang xử lý dở; tin còn trong hàng chạy lại ở lần khởi động sau (kho bền)
+        finally:
+            await asyncio.to_thread(center.tracing.shutdown)
+            center.close()
 
 
 app = FastAPI(
@@ -247,6 +258,7 @@ async def _team_action_error(_: Request, exc: TeamActionError) -> Response:
 _VI_ERRORS = {
     "missing": "thiếu trường bắt buộc",
     "string_type": "phải là chuỗi ký tự",
+    "extra_forbidden": "không được gửi trường này",
     "enum": "giá trị không thuộc danh sách cho phép",
     "literal_error": "giá trị không thuộc danh sách cho phép",
     "datetime_parsing": "không đọc được thời điểm, dùng dạng 2025-11-19T21:00:00+07:00",
@@ -347,6 +359,8 @@ def health(center: CenterDep) -> dict[str, Any]:
             "calls_today": geo.calls_today,
             "cache_entries": geo.cache_entries,
         },
+        # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
+        "tracing": center.tracing.health(),
     }
 
 
@@ -451,7 +465,10 @@ def _body_not_too_large(request: Request) -> None:
 
 
 @app.post(
-    "/api/messages", response_model=MessageOut, status_code=201, dependencies=[Depends(_body_not_too_large)]
+    "/api/messages",
+    response_model=TicketReceiptOut,
+    status_code=201,
+    dependencies=[Depends(_body_not_too_large)],
 )
 def post_message(
     body: MessageIn,
@@ -465,19 +482,33 @@ def post_message(
             description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
         ),
     ] = None,
-) -> MessageOut:
-    r = center.ingest(
+) -> TicketReceiptOut:
+    receipt = center.accept(
         body.text,
-        body.channel,
-        body.received_at,
+        enums.Channel.WEB,
         sender_kind=body.sender_kind,
         phone=body.phone,
         images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
+        reported_location=body.location.to_reported() if body.location else None,  # nút "Gửi vị trí" (T037)
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
         address=body.address,
     )
-    return MessageOut(**asdict(r))
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+
+
+@app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)
+def post_call(
+    body: CallIn,
+    center: CenterDep,
+    # F26: điểm ghi có kiểm vai; ``accept_call`` tự gọi ``check_role`` nên lời gọi trong máy cũng không vượt được
+    actor: Annotated[Actor, Depends(require("intake.call", enforce="service"))],
+) -> TicketReceiptOut:
+    """Cán bộ trực nhập tay một cuộc gọi vào cổng tiếp nhận (F05 T041); chỉ vai ``truc_xa``."""
+    receipt = center.accept_call(body.text, body.phone, actor)
+    ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.HOTLINE, contact_ref=None)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
 
 
 TICKET_NOT_FOUND_VI = "Không tìm thấy mã này"

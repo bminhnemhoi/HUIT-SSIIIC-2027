@@ -41,11 +41,9 @@ def _replay(
         llm_cache_path=state_dir / "llm-cache.json",
         llm_provider=LlmProvider.NONE,
         mode=OperatingMode.OFFLINE,
+        trace_enabled=trace_enabled,
+        trace_endpoint=TRACE_ENDPOINT,
     )
-    if "trace_enabled" in Settings.model_fields:
-        settings = settings.model_copy(
-            update={"trace_enabled": trace_enabled, "trace_endpoint": TRACE_ENDPOINT}
-        )
 
     snapshots: list[ReplaySnapshot] = []
 
@@ -84,14 +82,7 @@ def _assert_same_outcome(disabled: ReplaySnapshot, enabled: ReplaySnapshot) -> N
     assert enabled.actions == disabled.actions
 
 
-@pytest.mark.xfail(
-    "trace_enabled" not in Settings.model_fields,
-    raises=AssertionError,
-    strict=True,
-    reason="F25 T005 chưa có cấu hình bật/tắt truy vết",
-)
 def test_s1_same_outcome_with_and_without_tracing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    assert "trace_enabled" in Settings.model_fields
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.trace.export import SpanExportResult
 
@@ -105,7 +96,7 @@ def test_s1_same_outcome_with_and_without_tracing(monkeypatch: pytest.MonkeyPatc
     disabled = _replay(monkeypatch, tmp_path / "disabled")
     assert not span_names
     enabled = _replay(monkeypatch, tmp_path / "enabled", trace_enabled=True)
-    assert "Tiếp nhận tin" in span_names
+    assert span_names.count("Tiếp nhận tin") == 77
     _assert_same_outcome(disabled, enabled)
 
 

@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A
 from tests.test_event_stream import SseEvent, read_stream
 
@@ -30,7 +31,7 @@ def client(settings, monkeypatch) -> Iterator[TestClient]:
 # ------------------------------------------------------------------ T015: chào phiên SSE
 def test_event_stream_hello_has_boot_id(client):
     """AC-F12-05: sự kiện đầu mỗi kết nối mang mã phiên máy chủ và số thứ tự cuối, khớp ``/health``."""
-    client.post("/api/messages", json={"text": MSG_A})
+    submit(client, {"text": MSG_A})
     health = client.get("/health").json()
     got = read_stream(client, "/api/events", lambda ev: len(ev) >= 1)
     hello = got[0]
@@ -42,7 +43,7 @@ def test_event_stream_hello_has_boot_id(client):
 
 def test_first_connection_without_since_does_not_replay_history(client):
     """Kết nối không có ``since`` bắt đầu từ số cuối: chỉ nhận sự kiện xảy ra SAU lúc nối, không phát lại lịch sử."""
-    client.post("/api/messages", json={"text": MSG_A})
+    submit(client, {"text": MSG_A})
     last = client.get("/health").json()["last_seq"]
     fired = threading.Event()
 
@@ -61,7 +62,7 @@ def test_first_connection_without_since_does_not_replay_history(client):
 
 def test_explicit_since_zero_still_replays_the_buffer(client):
     """Khóa hành vi của hợp đồng C1: ``since=0`` tường minh là "chưa có gì", nhận cả bộ đệm."""
-    client.post("/api/messages", json={"text": MSG_A})
+    submit(client, {"text": MSG_A})
     got = read_stream(client, "/api/events?since=0", lambda ev: len(ev) >= 2)
     assert [e["event"] for e in got][:2] == ["stream.hello", "incident.upserted"]
     assert got[1]["id"] == "1"

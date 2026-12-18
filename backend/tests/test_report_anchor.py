@@ -14,6 +14,7 @@ import pytest
 from cuunan.domain.enums import Channel
 from cuunan.reports import CAP_NS
 from cuunan.reports.sitrep import anchor_line_vi
+from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A, MSG_B
 
 Q = f"{{{CAP_NS}}}"
@@ -87,7 +88,7 @@ def test_anchor_check_api(settings, monkeypatch):
 
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as client:
-        client.post("/api/messages", json={"text": MSG_A})
+        submit(client, {"text": MSG_A})
         rid = client.post("/api/reports/drafts", headers=TRUC).json()["report_id"]
         ok = client.get(f"/api/reports/{rid}/anchor-check", headers=TRUC)
         assert ok.status_code == 200

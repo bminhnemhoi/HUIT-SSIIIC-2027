@@ -78,6 +78,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission(
             "team.update", (Role.CHI_HUY, Role.DOI_TRUONG), "cập nhật trạng thái đội", "F01", "doi_minh"
         ),
+        # Cán bộ trực nhập cuộc gọi vào cổng tiếp nhận (F05 T041, AC-F05-20).
+        Permission("intake.call", (Role.TRUC_XA,), "nhập cuộc gọi", "F05"),
         # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
         # POL-024 (chỉ chỉ huy), không qua bảng này.
         Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),

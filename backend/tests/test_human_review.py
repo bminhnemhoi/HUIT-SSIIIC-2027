@@ -12,6 +12,7 @@ from cuunan.domain.state_machine import SYSTEM, TransitionError
 from cuunan.policy import PolicyViolationError
 from cuunan.service import CommandCenter, ReviewDecision
 from cuunan.service.automation import AutomationStoppedError
+from tests.intake_helpers import submit
 from tests.test_api import CHI_HUY
 from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, RESHARE, WAITING_P3
 from tests.test_dispatch_handover import _write_table
@@ -271,7 +272,7 @@ def api_client(settings, monkeypatch):
 
 @pytest.mark.parametrize("reason", ["   ", "\u200b\u200b\u200b"])
 def test_priority_blank_reason_returns_policy_403(api_client, reason):
-    iid = api_client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = submit(api_client, {"text": MSG_A})["incident_id"]
     r = api_client.post(
         f"/api/incidents/{iid}/priority", json={"priority": "P2", "reason": reason}, headers=TRUC
     )
@@ -341,7 +342,7 @@ def test_set_same_priority_refused(center, operator, api_client):
         center.set_priority(a.incident_id, Priority.P2, "gọi lại: vẫn ở nhà hàng xóm", operator)
     assert len(list(center.ledger)) == seen
     # Qua API: 409.
-    iid = api_client.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+    iid = submit(api_client, {"text": MSG_A})["incident_id"]
     body = {"priority": "P2", "reason": "gọi lại: đã sang nhà hàng xóm"}
     assert api_client.post(f"/api/incidents/{iid}/priority", json=body, headers=TRUC).status_code == 200
     assert api_client.post(f"/api/incidents/{iid}/priority", json=body, headers=TRUC).status_code == 409
@@ -500,9 +501,7 @@ def test_blind_view_hides_system_proposal(blind_center, blind_api):
     assert center.incident_detail(plain, "truc-xa-b")["priority"] is not None
 
     # qua API: danh sách, chi tiết, nhật ký chung
-    iid = blind_api.post("/api/messages", json={"text": BLIND_P1_A, "phone": "0900000303"}).json()[
-        "incident_id"
-    ]
+    iid = submit(blind_api, {"text": BLIND_P1_A, "phone": "0900000303"})["incident_id"]
     api_rows = blind_api.get("/api/incidents").json()
     assert api_rows[0]["incident_id"] == iid
     _assert_no_proposal(api_rows[0])
@@ -602,9 +601,7 @@ def test_blind_assessment_logged_and_disagreement_counted(blind_center, operator
 
 
 def test_blind_endpoints_roles_and_stats(blind_api):
-    iid = blind_api.post("/api/messages", json={"text": BLIND_P1_A, "phone": "0900000308"}).json()[
-        "incident_id"
-    ]
+    iid = submit(blind_api, {"text": BLIND_P1_A, "phone": "0900000308"})["incident_id"]
     path = f"/api/incidents/{iid}/blind-assessment"
     doi_truong = {"X-Actor-Id": "doi-truong-c", "X-Actor-Role": "doi_truong"}
     assert blind_api.post(path, json={"priority": "P2"}, headers=doi_truong).status_code == 403
@@ -623,7 +620,7 @@ def test_blind_endpoints_roles_and_stats(blind_api):
 def test_blind_endpoints_refused_when_mode_off(settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as c:
-        iid = c.post("/api/messages", json={"text": BLIND_P1_A}).json()["incident_id"]
+        iid = submit(c, {"text": BLIND_P1_A})["incident_id"]
         r = c.post(f"/api/incidents/{iid}/blind-assessment", json={"priority": "P2"}, headers=TRUC)
         assert r.status_code == 409
 
@@ -743,7 +740,7 @@ def test_edit_fields_reason_masked_in_ledger(center, operator):
 
 
 def test_edit_fields_endpoint(api_client):
-    iid = api_client.post("/api/messages", json={"text": TWO_PEOPLE}).json()["incident_id"]
+    iid = submit(api_client, {"text": TWO_PEOPLE})["incident_id"]
     path = f"/api/incidents/{iid}/fields"
     body = {"people_count": 5, "vulnerable": ["nguoi_gia"], "reason": EDIT_REASON}
     doi_truong = {"X-Actor-Id": "doi-truong-c", "X-Actor-Role": "doi_truong"}

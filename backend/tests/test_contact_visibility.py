@@ -7,6 +7,7 @@ cả đội không được giao.
 import pytest
 
 from cuunan.domain.enums import Role
+from tests.intake_helpers import deliver
 from tests.test_api import client  # noqa: F401  (fixture)
 from tests.test_center_flow import MSG_A
 
@@ -17,7 +18,7 @@ DESK_ROLES = {Role.TRUC_XA.value, Role.CHI_HUY.value}  # "bàn trực" của FR-
 
 @pytest.mark.parametrize("role", [r.value for r in Role])
 def test_other_team_never_sees_contact(client, role):  # noqa: F811
-    posted = client.post("/api/messages", json={"text": MSG_A, "channel": "zalo"}).json()
+    posted = deliver(client, MSG_A, "zalo")
     cmd = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
     plan = client.post(
         "/api/dispatch/propose", headers={"X-Actor-Id": "truc-xa-b", "X-Actor-Role": "truc_xa"}

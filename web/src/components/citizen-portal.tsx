@@ -1,13 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressCombobox } from "@/components/address-combobox";
 import { composeAddress } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { CitizenReplyKind, MessageOut, SenderKind } from "@/lib/api/types";
+import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
 
 const WHO: { value: SenderKind; label: string }[] = [
@@ -69,27 +69,105 @@ function Guilloche() {
 
 const STEPS = ["Đã ghi nhận", "Đã xác minh", "Đội đang tới", "An toàn"];
 
+const DRAFT_KEY = "ban-truc.citizen-draft";
+interface Draft {
+  key: string;
+  text: string;
+  address: string;
+  phone: string;
+  who: string;
+}
+
 function RequestForm({ onLookup }: { onLookup: () => void }) {
   const send = useSendMessage();
   const [text, setText] = useState("");
   const [address, setAddress] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
-  const [done, setDone] = useState<MessageOut | null>(null);
+  // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
+  const draftKey = useRef<string>("");
+  const loaded = useRef(false);
+  // Đọc sessionStorage chỉ làm được sau khi gắn vào trình duyệt (tránh lệch khi dựng trước ở máy chủ).
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      const d = raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+      if (d && typeof d.key === "string" && d.key) {
+        draftKey.current = d.key;
+        setText(String(d.text ?? "").slice(0, 2000));
+        setAddress(String(d.address ?? "").slice(0, 200));
+        setPhone(String(d.phone ?? "").slice(0, 20));
+        if (WHO.some((w) => w.value === d.who)) setWho(d.who as SenderKind);
+      }
+    } catch {
+      /* chế độ riêng tư: bỏ qua bản nháp */
+    }
+    if (!draftKey.current) draftKey.current = crypto.randomUUID();
+    loaded.current = true;
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      if (text || address || phone) {
+        const draft: Draft = { key: draftKey.current, text, address, phone, who };
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } else window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+  }, [text, address, phone, who]);
+  const [done, setDone] = useState<TicketReceipt | null>(null);
+  const [place, setPlace] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
+  const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
+
+  // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
+  const locate = () => {
+    if (!("geolocation" in navigator)) {
+      setPlaceState("denied");
+      return;
+    }
+    setPlaceState("wait");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy_m: Math.round(pos.coords.accuracy) });
+        setPlaceState("ok");
+      },
+      () => {
+        setPlace(null);
+        setPlaceState("denied");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim().length < 3) return;
     send.mutate(
       {
-        text: text.trim(),
-        channel: "web",
-        sender_kind: who,
-        phone: phone.trim() || null,
-        received_at: null,
-        address: address.trim().slice(0, 200) || null,
+        body: {
+          text: text.trim(),
+          channel: "web",
+          sender_kind: who,
+          phone: phone.trim() || null,
+          address: address.trim().slice(0, 200) || null,
+          ...(place ? { location: place } : {}),
+        },
+        idempotencyKey: draftKey.current,
       },
-      { onSuccess: (r) => setDone(r) },
+      {
+        onSuccess: (r) => {
+          setDone(r);
+          draftKey.current = crypto.randomUUID();
+          try {
+            window.sessionStorage.removeItem(DRAFT_KEY);
+          } catch {
+            /* bỏ qua */
+          }
+        },
+      },
     );
   };
   const addQuick = (q: string) => setText((t) => (t.includes(q) ? t : t.trim() ? `${t.trim()}. ${q}` : q));
@@ -139,9 +217,6 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               <li>Cán bộ xã có thể gọi lại cho bạn.</li>
               <li>Tình hình đổi thì gửi thêm tin.</li>
             </ul>
-            {done.merged && (
-              <p className="text-[0.875rem] text-ink-soft">Tin của bạn được gộp với tin khác cùng nơi, dùng chung mã phiếu.</p>
-            )}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -235,6 +310,23 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           />
         </div>
 
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={locate}
+            disabled={placeState === "wait"}
+            className="chrome-surface flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold hover:bg-secondary disabled:opacity-60"
+          >
+            {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
+            Gửi vị trí của tôi
+          </button>
+          <p aria-live="polite" className="text-[0.875rem] text-ink-soft">
+            {placeState === "ok" && place ? `Đã lấy vị trí, độ chính xác khoảng ${place.accuracy_m} m. Vị trí này chỉ để cán bộ tìm đúng nơi.` : null}
+            {placeState === "denied" ? "Không lấy được vị trí. Bạn vẫn gửi được: hãy ghi thôn, xã và một mốc gần nhà trong ô trên." : null}
+            {placeState === "idle" || placeState === "wait" ? "Không bắt buộc. Nếu không gửi vị trí, hãy ghi thôn, xã và một mốc gần nhà." : null}
+          </p>
+        </div>
+
         <fieldset className="space-y-2">
           <legend className="text-[1rem] font-semibold">Bạn là ai?</legend>
           <div className="grid gap-2">
@@ -283,8 +375,16 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             <p>
               {send.error instanceof ApiError && send.error.status === 422
                 ? "Nội dung chưa hợp lệ, hãy viết rõ hơn."
-                : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
+                : "Không kết nối được hệ thống. Nội dung của bạn vẫn còn. Hãy gọi 112 nếu khẩn cấp."}
             </p>
+            {!(send.error instanceof ApiError && send.error.status === 422) && (
+              <button
+                type="submit"
+                className="mt-2 h-12 w-full rounded-full border border-p1-ink bg-panel font-semibold"
+              >
+                Gửi lại
+              </button>
+            )}
           </div>
         )}
 

@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from cuunan.domain.enums import (
     CallbackResult,
-    Channel,
     LocationResolution,
     Priority,
     SenderKind,
     TeamActionStatus,
 )
+from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.extraction.image_models import FlagConclusion
 from cuunan.nlp.normalize import strip_invisible
 
@@ -26,13 +26,33 @@ class ImageIn(BaseModel):
     data_b64: str = Field(min_length=1)
 
 
+class DeviceLocationIn(BaseModel):
+    """Vị trí từ nút "Gửi vị trí của tôi" (F05 T037). Nguồn luôn là ``device``, người gửi không chọn được."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0)
+
+    def to_reported(self) -> ReportedLocation:
+        return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")
+
+
 class MessageIn(BaseModel):
-    # Được rỗng khi có ít nhất một ảnh: cổng ghi "[Tin chỉ có ảnh]" (F21 data-model mục 8)
-    text: str = Field(default="", max_length=2000)
-    channel: Channel = Channel.WEB
+    """Form người dân (F05 GĐ1, contracts/intake-http.md mục 1): chỉ kênh web, giờ nhận do hệ thống đặt.
+
+    Bộ nối kênh (Zalo, SMS) và trình phát lại không đi qua đây: chúng gọi thẳng cổng tiếp nhận trong máy chủ.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Được rỗng khi có ít nhất một ảnh: cổng ghi "[Tin chỉ có ảnh]" (F21 data-model mục 8). Tin dài hơn ngưỡng trích
+    # xuất vẫn được lưu nguyên văn, chỉ phần đầu vào trích xuất (AC-F05-09).
+    text: str = Field(default="", max_length=10_000)
+    channel: Literal["web"] = "web"
     sender_kind: SenderKind = SenderKind.KHONG_RO
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
-    received_at: datetime | None = None  # phải có múi giờ (xem _has_timezone)
     # Nhận tối đa 10 ảnh; 3 ảnh đầu được mô tả [Mục tiêu]
     images: list[ImageIn] = Field(default_factory=list, max_length=10)
     address: str | None = Field(
@@ -41,6 +61,18 @@ class MessageIn(BaseModel):
         description="Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ "
         "dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.",
     )
+    location: DeviceLocationIn | None = None  # nút "Gửi vị trí của tôi" (F05 T037)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _web_form_only(cls, data: Any) -> Any:
+        """Câu lỗi riêng cho hai trường GĐ0 đã bỏ (contracts/intake-http.md mục 1), thay câu chung "không được gửi"."""
+        if isinstance(data, dict):
+            if "received_at" in data:
+                raise ValueError("Giờ nhận do hệ thống đặt")
+            if data.get("channel", "web") != "web":
+                raise ValueError("Form người dân chỉ gửi được qua kênh web")
+        return data
 
     @model_validator(mode="after")
     def _has_content(self) -> MessageIn:
@@ -52,22 +84,21 @@ class MessageIn(BaseModel):
             )
         return self
 
-    @field_validator("received_at")
+
+class CallIn(BaseModel):
+    """Cuộc gọi do cán bộ trực nhập tay (F05 T041). Kênh luôn là hotline; số điện thoại chỉ vào kho PII."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=3, max_length=2000)
+    phone: str | None = Field(default=None, max_length=20)
+
+    @field_validator("text")
     @classmethod
-    def _has_timezone(cls, v: datetime | None) -> datetime | None:
-        if v is not None and v.utcoffset() is None:
-            raise ValueError("thời điểm nhận phải có múi giờ, ví dụ 2025-11-19T21:00:00+07:00")
+    def _has_content(cls, v: str) -> str:
+        if len(strip_invisible(v).strip()) < 3:
+            raise ValueError("nội dung cuộc gọi phải có ít nhất 3 ký tự, không tính khoảng trắng")
         return v
-
-
-class MessageOut(BaseModel):
-    msg_id: str
-    incident_id: str
-    ticket_code: str | None
-    state: str
-    priority: str | None
-    merged: bool
-    image_ids: list[str] = Field(default_factory=list)
 
 
 class FlagReviewIn(BaseModel):
@@ -102,6 +133,12 @@ class ReasonIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     reason: str = Field(min_length=1, max_length=500)
+
+
+class TicketReceiptOut(Strict):
+    ticket_code: str
+    ack_vi: str
+    automated: Literal[True] = True
 
 
 class PriorityIn(BaseModel):

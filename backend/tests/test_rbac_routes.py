@@ -12,6 +12,7 @@ import pytest
 from fastapi.routing import APIRoute
 
 from cuunan.api import main as api
+from tests.intake_helpers import submit
 from tests.test_rbac_public import SPEC_PUBLIC_ROUTES
 
 # Điểm có sẵn trong ứng dụng hôm nay mà F26 data-model mục 1 liệt kê là công khai (trừ đăng nhập, chỉ có từ GĐ1).
@@ -115,7 +116,7 @@ def test_guarded_write_routes_need_identity_and_name_the_op_on_refusal(settings,
     from tests.test_center_flow import MSG_A
 
     with _client(settings, monkeypatch) as c:
-        iid = c.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+        iid = submit(c, {"text": MSG_A})["incident_id"]
         assert c.post("/api/dispatch/propose").status_code == 401  # thiếu danh tính
         r = c.post("/api/dispatch/propose", headers=DOI)  # enforce="here"
         assert r.status_code == 403
@@ -155,7 +156,7 @@ def test_plan_decide_row_of_the_table_is_what_decides(settings, monkeypatch):
     from tests.test_center_flow import MSG_A
 
     with _client(settings, monkeypatch) as c:
-        iid = c.post("/api/messages", json={"text": MSG_A}).json()["incident_id"]
+        iid = submit(c, {"text": MSG_A})["incident_id"]
         plan = c.post("/api/dispatch/propose", headers=TRUC).json()
         row = permissions.PERMISSIONS["plan.decide"]
         monkeypatch.setitem(permissions.PERMISSIONS, "plan.decide", replace(row, roles=(Role.QUAN_TRI,)))

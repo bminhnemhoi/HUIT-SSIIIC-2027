@@ -20,6 +20,9 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from cuunan.obs import traced_node
+from cuunan.obs.flows import flow_node
+
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
@@ -70,17 +73,23 @@ def disable_remote_tracing() -> None:
 
 
 def build_intake_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
+    @traced_node("extract", "Trích xuất")
     def extract(state: IntakeState) -> dict[str, Any]:
         return center.step_extract(state["msg_id"])
 
+    @traced_node("fuse", "Gộp")
     def fuse(state: IntakeState) -> dict[str, Any]:
         return center.step_fuse(state["msg_id"])
 
+    @traced_node("triage", "Xếp mức")
     def triage(state: IntakeState) -> dict[str, Any]:
         return center.step_triage(_need(state.get("incident_id")), state["msg_id"])
 
+    @traced_node("notify", "Phản hồi")
     def notify(state: IntakeState) -> dict[str, Any]:
-        return center.step_notify(_need(state.get("incident_id")), state.get("is_new", False))
+        return center.step_notify(
+            _need(state.get("incident_id")), state.get("is_new", False), state["msg_id"]
+        )
 
     g = StateGraph(IntakeState)
     g.add_node("extract", extract)
@@ -102,6 +111,10 @@ def _need(value: str | None) -> str:
 
 
 def build_review_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
+    def review_thread(state: ReviewState) -> str:
+        return f"review:{state['incident_id']}"
+
+    @flow_node("ask", "Hỏi người duyệt", review_thread, human=True)
     def ask(state: ReviewState) -> ReviewState:
         inc = center.incident(state["incident_id"])
         # Đánh giá độc lập (F13 AC-F13-18): payload không gắn với một người nên không mang đề xuất của máy.
@@ -116,6 +129,7 @@ def build_review_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]): 
         )
         return {"incident_id": state["incident_id"], "resolution": answer}
 
+    @flow_node("apply", "Áp quyết định", review_thread, decision_key="resolution")
     def apply(state: ReviewState) -> ReviewState:
         # Khóa chống lặp (F02 D12): luồng review:<id>, nút apply, lần duyệt; nút chạy lại không ghi trùng.
         resolution = state.get("resolution") or {}
@@ -134,6 +148,10 @@ def build_review_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]): 
 
 
 def build_dispatch_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any]):  # type: ignore[no-untyped-def]
+    def dispatch_thread(state: DispatchState) -> str:
+        return state["thread"]
+
+    @flow_node("propose", "Đề xuất phương án", dispatch_thread)
     def propose(state: DispatchState) -> DispatchState:
         plan_id = center.step_propose(state["thread"])
         return {
@@ -142,10 +160,12 @@ def build_dispatch_graph(center: CommandCenter, saver: BaseCheckpointSaver[Any])
             "has_assignments": bool(center.store.plans[plan_id].assignments),
         }
 
+    @flow_node("await_approval", "Chờ người chỉ huy duyệt", dispatch_thread, human=True)
     def await_approval(state: DispatchState) -> DispatchState:
         answer = interrupt({"kind": "dispatch_approval", "plan_id": state.get("plan_id")})
         return {"thread": state["thread"], "decision": answer}
 
+    @flow_node("apply", "Áp quyết định", dispatch_thread, decision_key="decision")
     def apply(state: DispatchState) -> DispatchState:
         plan_id = _need(state.get("plan_id"))
         # Khóa chống lặp (F02 D12): mỗi kế hoạch có luồng riêng và chỉ được quyết một lần.

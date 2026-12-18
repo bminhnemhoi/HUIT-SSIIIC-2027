@@ -16,6 +16,7 @@ from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import Channel, SenderKind
 from cuunan.policy import PolicyViolationError
+from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
@@ -122,7 +123,7 @@ def client(settings, monkeypatch) -> Iterator[TestClient]:
 
 
 def test_pending_api(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    submit(client, {"text": MSG_A})
     assert client.get("/api/policy/pending").status_code == 401
     r = client.get("/api/reports/cap", headers=TRUC)
     assert r.status_code == 403

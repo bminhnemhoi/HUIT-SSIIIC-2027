@@ -29,6 +29,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+from cuunan.obs.usage import report_usage
 
 log = logging.getLogger(__name__)
 
@@ -230,7 +231,11 @@ class OllamaClient(OllamaLocality):
         try:
             resp = httpx.post(f"{self._url}/api/chat", json=body, timeout=self._timeout)
             resp.raise_for_status()
-            return LlmFields.model_validate_json(resp.json()["message"]["content"])
+            data = resp.json()
+            fields = LlmFields.model_validate_json(data["message"]["content"])
+            # F25 T011: số token của Ollama /api/chat không stream (research R5).
+            report_usage(data.get("prompt_eval_count"), data.get("eval_count"))
+            return fields
         except httpx.HTTPError as exc:
             raise LlmError(f"ollama: {exc}", fault=_timed_out(exc)) from exc
         except (KeyError, TypeError, ValueError) as exc:
@@ -273,6 +278,8 @@ class AnthropicClient:
             # Không dùng fallback mô hình phía máy chủ: phương án dự phòng của hệ thống là bộ quy tắc.
             fault: LlmFault = "loi_mo_hinh" if resp.stop_reason == "refusal" else "sai_cau_truc"
             raise LlmError(f"anthropic: không có đầu ra hợp lệ (stop_reason={resp.stop_reason})", fault=fault)
+        usage = getattr(resp, "usage", None)
+        report_usage(getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))  # F25 T011
         return resp.parsed_output
 
 
@@ -412,7 +419,8 @@ class OpenAICompatibleClient:
         try:
             resp = httpx.post(self._url, json=body, headers=headers, timeout=self._timeout)
             resp.raise_for_status()
-            message = resp.json()["choices"][0]["message"]
+            payload = resp.json()
+            message = payload["choices"][0]["message"]
             if not isinstance(message, dict):
                 raise _RetryableLlmError(
                     "openai: phản hồi không đúng định dạng (message)", fault="sai_cau_truc"
@@ -422,7 +430,11 @@ class OpenAICompatibleClient:
             content = message.get("content")
             if not isinstance(content, str):
                 raise _RetryableLlmError("openai: phản hồi không có nội dung", fault="sai_cau_truc")
-            return LlmFields.model_validate_json(content)
+            fields = LlmFields.model_validate_json(content)
+            usage = payload.get("usage")
+            if isinstance(usage, dict):
+                report_usage(usage.get("prompt_tokens"), usage.get("completion_tokens"))
+            return fields
         except LlmError:
             raise
         except httpx.HTTPStatusError as exc:

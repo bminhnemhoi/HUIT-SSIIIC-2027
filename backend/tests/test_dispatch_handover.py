@@ -21,6 +21,7 @@ from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import ActorKind, Channel, Hazard, IncidentState, Role, SenderKind
 from cuunan.domain.state_machine import Actor
+from tests.intake_helpers import deliver
 
 S = IncidentState
 PHONE = "0900000456"
@@ -177,8 +178,7 @@ def test_only_the_desk_hands_over(center, settings, team_lead, commander):
 
 def test_handover_api(client, settings):
     _write_table(settings)
-    r = client.post("/api/messages", json={"text": MEDICAL, "channel": "zalo", "sender_kind": "nan_nhan"})
-    iid = r.json()["incident_id"]
+    iid = deliver(client, MEDICAL, "zalo", sender_kind="nan_nhan")["incident_id"]
     desk = {"X-Actor-Id": "truc-xa-01", "X-Actor-Role": "truc_xa"}
     team = {"X-Actor-Id": "doi-1", "X-Actor-Role": "doi_truong"}
 

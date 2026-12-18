@@ -34,6 +34,7 @@ class SqliteVault(PiiVault):
         *,
         wipe: bool = False,
         sync: Literal["NORMAL", "FULL"] = "NORMAL",
+        contact_key: bytes | None = None,
     ) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         self._db: sqlite3.Connection | None = open_private_db(path, sync=sync)
@@ -41,7 +42,7 @@ class SqliteVault(PiiVault):
         if wipe:
             self._db.executescript("DELETE FROM vault; DELETE FROM salt;")  # secure_delete ghi đè dòng bị xóa
             self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        super().__init__(salt or self._own_salt())
+        super().__init__(salt or self._own_salt(), contact_key=contact_key)
         self._data.update(self._db.execute("SELECT ref, value FROM vault"))
 
     def _own_salt(self) -> bytes:

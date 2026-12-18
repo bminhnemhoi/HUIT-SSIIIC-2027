@@ -111,6 +111,9 @@ hash      = sha256(canonical).hexdigest()
 | `CARD:THU_HOI` (có, F15) | người đổi phân công, hoặc system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `reason` | — | — |
 | `MSG:DUPLICATE` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `msg_id` của tin đầu, `channel`, `key_hash` (HMAC có khóa, quy tắc 3) | — | — |
 | `MSG:IDEMPOTENCY_MISMATCH` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `first_msg_id`, `channel`, `key_hash` (HMAC có khóa) | — | — |
+| `MSG:TRUNCATED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_note_truncation` | `msg_id`, `chars` (độ dài bản lưu), `kept` (số ký tự vào trích xuất); không ghi văn bản | — | — |
+| `MSG:FLAGGED_FLOOD` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_flag_flood` | `msg_id`, `count` (số tin trong cửa sổ), `window_s`; không ghi mã liên lạc | — | — |
+| `CALL:ENTERED` (có, F05 GĐ1) | human `truc_xa` | `center.py`, hàm `accept_call` | `msg_id`, `ticket_code`; số người gọi chỉ vào kho dữ liệu cá nhân | — | — |
 | `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`; một bản ghi cho mỗi trường | — | — |
 | `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |

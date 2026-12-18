@@ -21,6 +21,7 @@ from cuunan.geo import get_resolver, locate
 from cuunan.geo.admin import convert_address
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
+from tests.intake_helpers import wait_for_incident
 from tests.netguard import NetworkGuard, is_local_host
 
 # Chuỗi địa chỉ thư viện gửi cho ArcGIS khi phát lại S1 (bằng chứng của lần tích hợp trước)
@@ -254,6 +255,7 @@ def test_portal_message_through_the_api_makes_no_outbound_connection(
             json={"text": S1_0063, "channel": "web", "sender_kind": "tinh_nguyen", "phone": "0900000412"},
         )
         assert r.status_code == 201, r.text
+        wait_for_incident(client, r.json()["ticket_code"])
     assert network_guard.attempts == []
 
 

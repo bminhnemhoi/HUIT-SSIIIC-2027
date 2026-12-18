@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { MaximizeIcon, PanelsLeftRightIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { useFloodZones, useHealth, useIncidents, useReplay, useReviews, useTeams } from "@/lib/api/queries";
 import type { IncidentView, Team } from "@/lib/api/types";
@@ -89,6 +90,7 @@ export function DeskView() {
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   const [pendingPin, setPendingPin] = useState<[number, number] | null>(null);
   // Sa bàn 3D (#41): bản đồ báo khi sa bàn mở, lúc đó thu hai bảng bên như chế độ "Mở rộng" để cảnh có chỗ.
   const [sandboxOn, setSandboxOn] = useState(false);
@@ -173,6 +175,9 @@ export function DeskView() {
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setFull((v) => !v);
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        setCallOpen(true);
       } else if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
@@ -238,16 +243,21 @@ export function DeskView() {
     />
   );
   const summary = <ShiftSummary all={all} teams={teams.data ?? []} scenario={replay.data?.scenario_id} />;
+  // F05 T041: phím C mở hộp nhập tay cuộc gọi (cán bộ trực)
+  const callDialog = <ManualCallDialog open={callOpen} onOpenChange={setCallOpen} />;
 
   if (!wide) {
     // Màn hẹp: xếp dọc, bản đồ giữa tổng quan và hàng đợi.
     return (
-      <div className="flex flex-col gap-3 px-3">
-        {summary}
-        <div className="h-[52vh] overflow-hidden rounded-3xl border border-rule">{map}</div>
-        <div className="glass max-h-[70vh] overflow-hidden rounded-3xl">{queue}</div>
-        <div className="overflow-hidden rounded-3xl">{detail}</div>
-      </div>
+      <>
+        <div className="flex flex-col gap-3 px-3">
+          {summary}
+          <div className="h-[52vh] overflow-hidden rounded-3xl border border-rule">{map}</div>
+          <div className="glass max-h-[70vh] overflow-hidden rounded-3xl">{queue}</div>
+          <div className="overflow-hidden rounded-3xl">{detail}</div>
+        </div>
+        {callDialog}
+      </>
     );
   }
 
@@ -292,6 +302,7 @@ export function DeskView() {
           </span>
         </button>
       )}
+      {callDialog}
     </>
   );
 }
