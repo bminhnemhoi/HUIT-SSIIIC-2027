@@ -88,8 +88,8 @@ class CheckInTemplate:
     approved_at: str | None = None
 
 
-# Câu chữ đề nghị ở data-model.md mục 5, chờ Vai A duyệt cùng từ khóa trả lời (research.md Q3). Chưa có người duyệt nên
-# mọi đợt dừng ở bước duyệt với "Mẫu tin chưa được duyệt" cho tới khi Vai A ghi tên và ngày duyệt vào đây.
+# Câu chữ ở data-model.md mục 5. Vai A duyệt nguyên văn ngày 19/12/2026 cùng ngưỡng và từ khóa trả lời (research.md Q2,
+# Q3). Đổi câu chữ thì nâng ``version`` và để trống người duyệt cho tới khi Vai A duyệt lại: POL-002 so cả phiên bản.
 CHECKIN_TEMPLATES: dict[str, CheckInTemplate] = {
     "DIEM_DANH": CheckInTemplate(
         template_id="DIEM_DANH",
@@ -102,6 +102,8 @@ CHECKIN_TEMPLATES: dict[str, CheckInTemplate] = {
             "{xa} diem danh an toan vi {su_kien}. Tra loi 1=On, 2=Can giup, 3=Da so tan. Han {han} phut. "
             + CHECKIN_SMS_FOOTER
         ),
+        approved_by="vai_a",
+        approved_at="2026-12-19",
     ),
 }
 

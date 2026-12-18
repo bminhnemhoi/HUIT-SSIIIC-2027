@@ -154,7 +154,7 @@ tách; không tự gộp vì liên kết cũ có thể chỉ là gắn theo kho�
 |---|---|
 | `body_vi` | "Xã {xa} đang điểm danh an toàn vì {su_kien}. Trả lời 1 nếu Ổn, 2 nếu Cần giúp, 3 nếu Đã sơ tán. Hạn trả lời {han}." + dòng tin tự động |
 | `sms` | "Xa {xa} diem danh an toan vi {su_kien}. Tra loi 1=On, 2=Can giup, 3=Da so tan. Han {han}. Tin tu dong. Khan cap goi 112." |
-| Bản trong mã (18/12/2026) | `backend/src/cuunan/comms/templates.py`, `CHECKIN_TEMPLATES["DIEM_DANH"]` phiên bản `2026.12.18.1`: khe `{xa}` là tên đầy đủ ("Xã Hòa Thịnh"), `{han}` là số phút. `approved_by` để trống cho tới khi Vai A duyệt: tới lúc đó mọi đợt dừng ở bước duyệt với "Mẫu tin chưa được duyệt" (POL-002, AC-F32-10) |
+| Bản trong mã (18/12/2026) | `backend/src/cuunan/comms/templates.py`, `CHECKIN_TEMPLATES["DIEM_DANH"]` phiên bản `2026.12.18.1`: khe `{xa}` là tên đầy đủ ("Xã Hòa Thịnh"), `{han}` là số phút. Vai A duyệt nguyên văn ngày 19/12/2026 (`approved_by = "vai_a"`). Đổi câu chữ thì nâng phiên bản và để trống người duyệt: mọi đợt dừng ở bước duyệt với "Mẫu tin chưa được duyệt" cho tới khi duyệt lại (POL-002, AC-F32-10) |
 | Khe `su_kien` | "mưa lũ", "bão", "sạt lở", "triều cường", "ngập" (bản SMS bỏ dấu) |
 
 Bản SMS dài nhất khi điền khe dài nhất thử ở commit `3b461f6`: 148 ký tự (tên xã 24 ký tự, "trieu cuong", hạn dạng giờ và

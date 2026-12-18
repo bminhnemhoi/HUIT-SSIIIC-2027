@@ -19,11 +19,14 @@ from tests.test_checkin_rounds import CMD, TRUC_ACTOR, entries, go_online, homes
 REPLIES = Path(__file__).resolve().parents[2] / "data" / "reference" / "checkin_sim_replies.json"
 
 
+N_SIM = 120  # đủ nhiều để chắc chắn có câu trùng giờ đến (độ trễ 60–900 giây): thứ tự giữa chúng cũng phải cố định
+
+
 def _run(settings, seed: int) -> tuple[list[tuple[str, str]], CommandCenter]:
     clock = Clock(T0)
     center = CommandCenter(settings, use_configured_client=False, clock=clock)
-    rid = sent(center, homes(40))
-    assert center.checkin.start_simulator(rid, TRUC_ACTOR, seed=seed) == 40
+    rid = sent(center, homes(N_SIM))
+    assert center.checkin.start_simulator(rid, TRUC_ACTOR, seed=seed) == N_SIM
     clock.advance(minutes=20)
     center.tick()
     replies = entries(center, "CHECKIN:REPLY")

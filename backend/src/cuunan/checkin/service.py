@@ -933,10 +933,12 @@ class CheckInService:
             ]
             now = self._c.now()
             plan = plan_replies(delivered, seed, now, load_sentences(self._data_dirs()))
-            for p in plan:
+            for n, p in enumerate(plan):  # kế hoạch đã sắp theo (giờ đến, mã hộ)
                 t = self._targets[(round_id, p.household_id)]
                 s = ScheduledReply(
-                    reply_id=new_id("sim"),
+                    # Mã theo thứ tự kế hoạch, không ngẫu nhiên: ``tick`` xếp câu trùng giờ đến theo mã này, nên cùng hạt
+                    # giống cho cùng thứ tự trên mọi máy (AC-F32-23).
+                    reply_id=f"sim-{round_id}-{n:04d}",
                     round_id=round_id,
                     contact_ref=t.contact_ref,
                     text=p.text,

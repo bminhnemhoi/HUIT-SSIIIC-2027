@@ -107,6 +107,13 @@ def test_checkin_contracts_validate():
         )
 
 
+def test_shipped_template_approved_by_vai_a():
+    """AC-F32-10: câu chữ ``DIEM_DANH`` được Vai A duyệt nguyên văn ngày 19/12/2026 (research.md Q3); đổi câu chữ phải nâng
+    phiên bản và để trống người duyệt cho tới khi duyệt lại."""
+    tpl = CHECKIN_TEMPLATES["DIEM_DANH"]
+    assert (tpl.approved_by, tpl.approved_at, tpl.version) == ("vai_a", "2026-12-19", "2026.12.18.1")
+
+
 def test_sms_fits_with_longest_slots():
     """Bản SMS ASCII ≤ 160 ký tự, có "112" và dòng tin tự động, khi điền khe dài nhất (data-model.md mục 5)."""
     tpl = CHECKIN_TEMPLATES["DIEM_DANH"]

@@ -31,7 +31,7 @@ có mã nào của F32 ở commit 3b461f6, nên không có việc `[x]`.
 
 **Mục đích**: các câu hỏi mở và dữ liệu tổng hợp phải có trước kiểm thử.
 
-- [ ] T001 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (số luật), Q2 (thời hạn, cửa sổ trả lời muộn), Q3 (từ khóa, câu chữ mẫu `DIEM_DANH`) ở research.md, ghi người chốt và ngày — specs/032-safety-check-in/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định"
+- [x] T001 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (số luật), Q2 (thời hạn, cửa sổ trả lời muộn), Q3 (từ khóa, câu chữ mẫu `DIEM_DANH`) ở research.md, ghi người chốt và ngày — specs/032-safety-check-in/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định" — Cập nhật 19/12 (Minh duyệt; Claude ghi) — bằng chứng: specs/032-safety-check-in/research.md bảng câu hỏi (Q1 POL-012; Q2, Q3 giữ mặc định, câu chữ duyệt nguyên văn); `backend/tests/test_checkin_models.py::test_shipped_template_approved_by_vai_a`
 - [x] T002 [GĐ1] [Vai E] [~1h] Danh sách câu "trả lời khác" tổng hợp (có dấu, không dấu, viết tắt) cho bộ giả lập, không có tên hay số thật — data/reference/checkin_sim_replies.json — DoD: ≥ 30 câu; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_simulator.py::test_sim_replies_are_synthetic` (32 câu tổng hợp, có dấu và không dấu)
 
 ---

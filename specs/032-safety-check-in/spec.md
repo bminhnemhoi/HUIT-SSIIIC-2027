@@ -416,7 +416,7 @@ duyệt chưa giao tin có thể sang đã hủy (data-model.md).
 | AC-F32-07 | Đạt | `backend/tests/test_checkin_rounds.py::test_shared_contact_skipped` | — |
 | AC-F32-08 | Đạt | `backend/tests/test_checkin_rounds.py::test_open_incident_and_other_round_skipped` | — |
 | AC-F32-09 | Đạt | `backend/tests/test_checkin_rounds.py::test_replay_never_reaches_real_connector`, `backend/tests/test_checkin_rounds.py::test_exercise_never_reaches_real_connector` | — |
-| AC-F32-10 | Đạt | `backend/tests/test_checkin_rounds.py::test_unapproved_template_blocks_round`, `backend/tests/test_checkin_rounds.py::test_draft_rejects_unknown_kind_and_empty_registry` | T001: Vai A duyệt câu chữ mẫu `DIEM_DANH` (Q3) để đợt thật gửi được |
+| AC-F32-10 | Đạt | `backend/tests/test_checkin_rounds.py::test_unapproved_template_blocks_round`, `backend/tests/test_checkin_rounds.py::test_draft_rejects_unknown_kind_and_empty_registry`, `backend/tests/test_checkin_models.py::test_shipped_template_approved_by_vai_a` (Vai A duyệt câu chữ 19/12/2026) | — |
 | AC-F32-11 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_uses_household_facts` | — |
 | AC-F32-12 | Đạt | `backend/tests/test_checkin_replies.py::test_free_text_reply_goes_to_intake` | — |
 | AC-F32-13 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_merges_with_relative_report` (cờ `CUNG_HO`) | — |
@@ -437,8 +437,8 @@ Ghi chú đối chiếu:
 - Đối chiếu 18/12/2026 (Claude, Minh chưa rà) trên commit 8b91df3 của nhánh `feat/f32-diem-danh`: phần máy chủ của mọi
   story đã có ở `backend/src/cuunan/checkin/`, `backend/src/cuunan/api/checkins.py` và luật POL-012
   (`backend/src/cuunan/policy/rules/pol_012_checkin_approval.py`). Ba AC còn "Một phần" vì thiếu giao diện (T044, T045, T040).
-  Mẫu `DIEM_DANH` để trống người duyệt: tới khi Vai A duyệt câu chữ (T001, Q3), đợt thật dừng ở bước duyệt với "Mẫu tin chưa
-  được duyệt"; kiểm thử duyệt mẫu trong phạm vi từng kiểm thử (đồ gá `checkin_template`).
+  Mẫu `DIEM_DANH` được Vai A duyệt nguyên văn ngày 19/12/2026 cùng ngưỡng và từ khóa (T001, Q2, Q3).
+  Kiểm thử cố định mẫu đã duyệt bằng đồ gá `checkin_template`.
 - Lần đối chiếu trước (10/12/2026, commit 3b461f6): chưa có mã nào về điểm danh hay sổ hộ; mọi AC là "Chưa".
 - `ProposedAction` hiện có hành động `GUI_TIN_DAN` (`backend/src/cuunan/domain/models.py:295-310`); F32 dùng lại hành động này
   với loại "điểm danh" trong payload, không thêm hành động mới vào hợp đồng của F01.

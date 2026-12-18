@@ -115,14 +115,15 @@ cho hộ trong các ô đó; đếm liên hệ dùng chung bằng một bảng �
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định |
 |---|---|---|---|
 | Q1 | Số chính thức của luật "điểm danh cần người chỉ huy" | Chủ F18 (sổ `docs/POLICY.md`) | **Đã chốt**: POL-012 (sổ mã luật của `docs/POLICY.md` giữ số này cho F32; dùng từ `policy-2026.12.18.2`) |
-| Q2 | Thời hạn mặc định, cửa sổ trả lời muộn | Vai A, sau khi hỏi cán bộ xã | 60 phút (30/60/120), 24 giờ |
-| Q3 | Danh sách từ khóa và câu chữ mẫu `DIEM_DANH` | Vai A (duyệt cùng bộ mẫu của F16) | Như spec mục Giả định và data-model.md mục 5 |
+| Q2 | Thời hạn mặc định, cửa sổ trả lời muộn | Vai A, sau khi hỏi cán bộ xã | **Đã chốt 19/12/2026 (Minh, Vai A): giữ mặc định** 60 phút (30/60/120), 24 giờ |
+| Q3 | Danh sách từ khóa và câu chữ mẫu `DIEM_DANH` | Vai A (duyệt cùng bộ mẫu của F16) | **Đã chốt 19/12/2026 (Minh, Vai A)**: giữ từ khóa mặc định (1, on, ok, van on; 2, can giup, cuu, giup; 3, da so tan, so tan roi); duyệt nguyên văn câu chữ phiên bản `2026.12.18.1` |
 | Q4 | Chủ F01, F05 có muốn trường gợi ý hộ trong tin thay cho bảng liên kết? | Minh (F01), Tiến (F05) | Không; dùng `checkin_message_link` |
 | Q5 | Cách gắn mới `diem_danh` trong `HouseholdLink` của F38 | Tiến (F38) | **Đã có** trong `LinkMethod` của F38; F32 dùng từ 18/12/2026 |
 
-Q2, Q3 chưa có người chốt: mã đang dùng giả định mặc định ở bảng trên. Mẫu `DIEM_DANH` để trống người duyệt, nên tới khi Vai
-A duyệt câu chữ thì mọi đợt dừng ở bước duyệt với "Mẫu tin chưa được duyệt" (đúng AC-F32-10); kiểm thử dùng đồ gá
-`checkin_template` để duyệt mẫu trong phạm vi một kiểm thử.
+Q2, Q3 chốt ngày 19/12/2026: mẫu `DIEM_DANH` ghi người duyệt `vai_a`, ngày `2026-12-19`
+(`backend/tests/test_checkin_models.py::test_shipped_template_approved_by_vai_a`). Đổi câu chữ thì nâng phiên bản và để
+trống người duyệt: POL-002 trả "hỏi người" cho tới khi duyệt lại (AC-F32-10). Đồ gá `checkin_template` cố định mẫu đã duyệt
+trong phạm vi một kiểm thử để kiểm thử không phụ thuộc lần duyệt thật.
 
 ## Ghi chú cài đặt (18/12/2026, Claude, Minh chưa rà)
 

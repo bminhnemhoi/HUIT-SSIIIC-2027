@@ -190,7 +190,7 @@ def ledger_with() -> Callable[..., DecisionLedger]:
 
 @pytest.fixture
 def checkin_template(monkeypatch: pytest.MonkeyPatch):
-    """F32: mẫu ``DIEM_DANH`` được duyệt trong phạm vi một kiểm thử. Câu chữ thật chờ Vai A duyệt (research.md Q3)."""
+    """F32: mẫu ``DIEM_DANH`` đã duyệt, cố định trong phạm vi một kiểm thử (kiểm thử không phụ thuộc người duyệt thật)."""
     from dataclasses import replace
 
     from cuunan.comms import templates
