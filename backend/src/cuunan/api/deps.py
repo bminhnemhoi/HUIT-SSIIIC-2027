@@ -61,7 +61,9 @@ OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
 # huy hoặc quản trị. Bản web GĐ0 chưa gửi danh tính trên nút phát lại, nên thiếu header vẫn được và nhật ký ghi
 # ``khong-ro-danh-tinh`` (header GĐ0 là tự khai, không phải xác thực; GĐ1 bắt buộc đăng nhập). Dừng phát lại là hướng
 # an toàn: không bao giờ bị từ chối vì danh tính.
-REHEARSAL_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
+# Đọc từ dòng ``replay.control`` của ma trận quyền (F26) để chỉ có một nguồn: Vai A quyết 16/12/2026 là chỉ huy và
+# quản trị (F04 AC-F04-23).
+REHEARSAL_ROLES = frozenset(PERMISSIONS["replay.control"].roles)
 
 
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
