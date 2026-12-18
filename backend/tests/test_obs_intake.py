@@ -1,5 +1,7 @@
 """F25 T009: one trace covers both parts of the intake graph."""
 
+import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -11,6 +13,7 @@ from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 
 MESSAGE = "Cứu với, nước ngập tới mái ở Hòa Thịnh, ba người mắc kẹt. SĐT 0900000123"
+OTHER = "Cháy lớn ở chợ xã Sơn Hòa, nhiều người mắc kẹt trong quán"
 NODES = ["Trích xuất", "Gộp", "Xếp mức", "Phản hồi"]
 
 
@@ -106,3 +109,27 @@ def test_offline_rejects_external_trace_endpoint(settings, caplog):
     finally:
         center.tracing.shutdown()
     assert caplog.text.count("đích gửi vết không phải máy cục bộ") == 1
+
+
+def test_two_messages_at_once_keep_separate_traces(span_sink):
+    """F25 T006: hai tin xử lý cùng lúc ở hai luồng không lẫn đoạn; mỗi vết có một gốc và đủ bốn bước của chính tin đó."""
+    center = span_sink.center()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with center.store.lock:  # giữ kho để cả hai tin mở gốc vết rồi cùng chờ, chắc chắn chồng lên nhau
+            pending = [pool.submit(center.ingest, text, Channel.REPLAY) for text in (MESSAGE, OTHER)]
+            time.sleep(0.3)
+        results = [f.result(timeout=30) for f in pending]
+    assert all(r is not None for r in results)
+    spans = span_sink.spans()
+    traces: dict[int, list] = defaultdict(list)
+    for span in spans:
+        traces[span.context.trace_id].append(span)
+    roots = [s for s in spans if s.name == "Tiếp nhận tin"]
+    assert len(roots) == 2
+    assert len(traces) == 2
+    assert {r.attributes["cuunan.msg_id"] for r in roots} == {r.msg_id for r in results if r is not None}
+    for root in roots:
+        children = [
+            s for s in traces[root.context.trace_id] if s.parent and s.parent.span_id == root.context.span_id
+        ]
+        assert [s.name for s in children] == NODES
