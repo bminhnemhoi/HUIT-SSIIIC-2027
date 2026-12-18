@@ -124,6 +124,9 @@ hash      = sha256(canonical).hexdigest()
 | `HOUSEHOLD:STATUS` (có, F12) | human; hết hạn thì system | `service/households.py` | mã hộ, trạng thái, `source`, `expires_at`, `incident_id`; không địa chỉ, không họ tên | — | — |
 | `HOUSEHOLD:KIEM_TRA_DE_NGHI` (có, F12) | human | `service/households.py` | `request_id`, `household_id`, `decider_role`, `note` (đã che) | — | — |
 | `HOUSEHOLD:EPISODE_CLOSED` (có, F38) | human (`chi_huy`) | `service/households.py` | `episode_id`, `next_episode_id`, `note` | — | — |
+| `HOUSEHOLD:CHECK_REQUESTED` (có, F38) | human (bàn trực) | `service/center.py` (`create_check_incident`) | `target` (mã hộ), `incident_id`, `note` (đã che) | — | — |
+| `HOUSEHOLD:LINK` (có, F38) | system (`khoang_cach`); human (`nguoi_chon`, `kiem_tra`, gộp tay) | `service/households.py` | `household_id`, `incident_id`, `method`, `distance_m`; khi gộp tay thêm `from_incident_id`; không tọa độ | — | — |
+| `HOUSEHOLD:UNLINK` (có, F38) | human (bàn trực) | `service/households.py` | `household_id`, `incident_id`, `reason` (đã che) | — | — |
 | `IMAGE:RECEIVED` (có, F21) | system `cong-tiep-nhan` | `service/images.py` | `image_id`, `msg_id`, `sha256` và dấu vân tay của ảnh, `mime`, `size_bytes`, cờ `has_captured_at`, `has_geo`; không tọa độ | — | — |
 | `IMAGE:DESCRIBED` (có, F21) | model `doc-anh` | `service/images.py` | `image_id`, `evidence_id`, các nhãn quan sát, `scene_sha256` (không ghi câu mô tả), `source`, `attempts` | — | — |
 | `IMAGE:FLAG` (có, F21) | system `doi-chieu-anh` | `service/images.py` | `flag_id`, `image_id`, `kind`, `origin`, `related_incident_id`, `hamming`, `rule_id` | — | — |

@@ -142,6 +142,17 @@ thuộc tính `CommandCenter.households`), cùng router `backend/src/cuunan/api/
 thay vì tạo gói `households/`; lưới 200 m dùng chung ở `backend/src/cuunan/geo/grid.py`. Phép kiểm của F12 "mô-đun sổ hộ không
 có đường tạo sự vụ" vẫn giữ: sự vụ kiểm tra (US3) đi qua `CommandCenter`, đúng như R-03.
 
+US3, US4, US7 và đường thẻ (cập nhật 18/12/2026, Claude, Minh chưa rà):
+
+- `CommandCenter.create_check_incident` không tách nhánh tạo sự vụ của `step_fuse` mà dùng lại đúng các khối của nhánh đó
+  (`new_incident`, `_walk` do hệ thống đi, bằng chứng vùng ngập `evidence_for_report`, `_retriage`), bỏ bước gộp trùng. Lý do:
+  nhánh của `step_fuse` gắn chặt với tin nhắn (mã tin, bộ đệm trích xuất, gộp trùng), tách ra sẽ đụng nhiều kiểm thử F01, F05.
+- Điểm chạm mới trong `service/center.py`: `_walk` gọi `households.on_incident_closed` khi sự vụ sang `RESOLVED` hoặc
+  `REJECTED`; `step_fuse` và `set_location` gọi `households.auto_link`; `merge_incidents` gọi `households.move_links` trước
+  khi đóng sự vụ bị gộp; `_view` thêm nhãn `household_check`. Gộp và tách tin chấp nhận yêu cầu không có tin gốc (sự vụ kiểm tra).
+- Đường thẻ của F15: `CommandCenter.mark_household_from_card` và `card_households`, điểm `/api/cards/...` ở
+  `api/routes_households.py`; mã `cards/` không nhập dịch vụ sổ hộ (kiểm bằng `test_card_mark_uses_record_status_only`).
+
 **Quyết định cấu trúc**: gom toàn bộ logic hộ vào một gói riêng `households/`, vì đây là một vòng đời khác máy trạng thái
 sự vụ (research.md R-01) và một người có thể nhận trọn. `service/center.py` chỉ thêm ba điểm chạm: thuộc tính `households`,
 ghi nhật ký qua cùng khóa và đồng hồ, hết hạn trong `tick`. Sự vụ kiểm tra không có hàm tạo sự vụ riêng mà đi đường chung,

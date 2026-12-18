@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from cuunan.domain.enums import ActorKind, IncidentState
-from cuunan.domain.households import CheckRequest, Episode, Household, HouseholdStatus
+from cuunan.domain.households import CheckRequest, Episode, Household, HouseholdLink, HouseholdStatus
 from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
@@ -134,6 +134,20 @@ class SessionKeeper:
         keep("household_requests", CheckRequest, lambda: hh._requests, hh._requests.update)
         # F38: đợt của sổ hộ; nạp sau sổ (nạp sổ mở lại EP-1), nên đợt đã lưu thay đợt mặc định
         keep("household_episodes", Episode, lambda: hh._episodes, hh._episodes.update)
+        # F38 US7: liên kết hộ–sự vụ theo thứ tự gắn (bản ghi bất biến, gỡ gắn thay bằng bản active=False)
+        keep(
+            "household_links",
+            HouseholdLink,
+            lambda: {f"{i:07d}": lk for i, lk in enumerate(hh._links)},
+            lambda rows: hh._links.extend(rows[k] for k in sorted(rows)),
+        )
+        keep(
+            "household_before_link",
+            HouseholdStatus | None,
+            lambda: hh._before_link,
+            hh._before_link.update,
+            pair=True,
+        )
 
     def _session(self) -> dict[str, Any]:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""

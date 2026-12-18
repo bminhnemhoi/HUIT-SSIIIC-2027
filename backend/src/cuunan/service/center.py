@@ -41,9 +41,11 @@ from cuunan.domain.enums import (
     CallbackResult,
     Channel,
     EvidenceType,
+    Hazard,
     IncidentState,
     LocationResolution,
     Priority,
+    ResultSource,
     Role,
     SenderKind,
     TeamActionStatus,
@@ -52,6 +54,7 @@ from cuunan.domain.enums import (
     UnassignedReason,
     Verdict,
 )
+from cuunan.domain.households import HouseholdState, HouseholdStatus
 from cuunan.domain.models import (
     OUT_OF_AREA_VI,
     Assignment,
@@ -773,6 +776,8 @@ class CommandCenter:
                 {"field": name, "origin": origin, "model_only": name in claims}
                 for name, origin in self._provenance.get(row["report_id"], {}).items()
             ]
+        # F38 AC-F38-11: sự vụ kiểm tra mang nhãn "Kiểm tra hộ" trên hàng đợi và trỏ về hộ (chỉ mã hộ, không danh tính)
+        view["household_check"] = self.households.check_label(inc.incident_id)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -788,6 +793,10 @@ class CommandCenter:
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
             view["ledger"] = [e.model_dump(mode="json") for e in entries]
             view["pending_review"] = incident_id in self.pending_reviews()
+            view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
+                {"household_id": lk.household_id, "method": lk.method, "distance_m": lk.distance_m}
+                for lk in self.households.links_for(incident_id)
+            ]
             view["images"] = self.images.view(
                 incident_id
             )  # F21: ảnh, quan sát, cờ; không có tọa độ hay đường dẫn tệp
@@ -815,6 +824,9 @@ class CommandCenter:
             )
         if inc.state in CLOSED:
             self.needs_review.close_for(inc)
+        if inc.state in (S.RESOLVED, S.REJECTED):
+            # F38 US3, US4: hộ gắn với sự vụ đổi trạng thái theo cách sự vụ đóng (contracts/check-incident.md)
+            self.households.on_incident_closed(inc.incident_id, actor)
 
     def check_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -1223,7 +1235,113 @@ class CommandCenter:
         self._flag_duplicates(inc, decision.candidates, msg_id, now)
         self.store.msg_to_incident[msg_id] = inc.incident_id
         inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
+        self.households.auto_link(inc.incident_id)  # F38 R-04: chỉ gắn khi đúng một hộ trong bán kính
         return {"incident_id": inc.incident_id, "is_new": is_new}
+
+    def _card(self, card_id: str) -> TaskCard:
+        card = self.store.cards.get(card_id)
+        if card is None:
+            raise NotFoundError(f"không có thẻ nhiệm vụ {card_id}")
+        return card
+
+    def card_households(self, card_id: str, team_id: str, actor: Actor) -> list[dict[str, Any]]:
+        """F15 T028: hộ trong phạm vi thẻ (theo liên kết hộ của F38), chỉ cho đội trưởng của đội cầm thẻ."""
+        with self.store.lock:
+            self.check_role("household.mark_checked", actor, None, "xem hộ trên thẻ nhiệm vụ")
+            card = self._card(card_id)
+            if card.team_id != team_id:
+                raise TeamActionError(
+                    "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
+                )
+            return self.households.card_scope(card.incident_id)
+
+    def mark_household_from_card(
+        self, card_id: str, household_id: str, team_id: str, actor: Actor
+    ) -> HouseholdStatus:
+        """Nút "Đã kiểm tra" từng nhà trên thẻ (F15 T028, AC-F15-18, AC-F15-19): gọi dịch vụ sổ hộ của F38, không tự ghi
+        sổ. Thẻ đã thu hồi hay của đội khác thì bị từ chối như đội khác (contracts/check-incident.md đường B)."""
+        with self.store.lock:
+            card = self._card(card_id)
+            return self.households.mark_checked_by_team(
+                household_id,
+                card.incident_id,
+                team_id,
+                actor,
+                card_team_id=card.team_id,
+                card_revoked=card.status == "thu_hoi",
+            )
+
+    def create_check_incident(self, household_id: str, actor: Actor, note: str = "") -> tuple[str, bool]:
+        """Nút "Đi kiểm tra" một hộ (F38 US3, R-03, contracts/check-incident.md): tạo một sự vụ kiểm tra, trả (mã, mới tạo?).
+
+        Yêu cầu dựng từ dữ kiện của hộ (vị trí nhà, người yếu thế, số người, "mất liên lạc"), không qua mô hình và không
+        qua gộp trùng; sự vụ đi đúng ``RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED`` rồi bộ quy tắc F11 xếp mức như
+        mọi sự vụ. Không gửi tin cho người dân (không có khóa liên lạc), không tạo đề xuất điều động: điều động đi theo F14
+        và chỉ có lệnh khi người chỉ huy duyệt. Hộ đã có sự vụ kiểm tra đang mở thì trả sự vụ đó (AC-F38-12).
+        """
+        with self.store.lock:
+            self.check_role("household.check", actor, None, "đi kiểm tra hộ")
+            hh = self.households
+            household = hh.household(household_id)
+            open_id = hh.open_check_incident(household_id)
+            if open_id is not None:
+                return open_id, False
+            now = self.now()
+            state = hh.current_state(household_id, now)
+            lat, lon = household.lat, household.lon
+            in_flood = lat is not None and lon is not None and self.flood.zone_at(lat, lon) is not None
+            located = lat is not None and lon is not None
+            loc = Location(
+                raw_text=f"Hộ {household_id}, {household.thon} (theo sổ hộ)",
+                lat=lat,
+                lon=lon,
+                plus_code=pluscode.encode(lat, lon) if lat is not None and lon is not None else None,
+                commune_code=household.commune_code,
+                resolution=LocationResolution.SO_NHA if located else LocationResolution.THON_TO,
+                confidence=0.9 if located else 0.5,
+                uncertainty_m=30.0 if located else None,
+                in_area=self.resolver.area.contains(lat, lon)
+                if lat is not None and lon is not None
+                else None,
+            )
+            req = ExtractedRequest(
+                report_id=new_id("kiem-tra"),
+                channel=Channel.HOTLINE,  # chờ F01 thêm kênh ``ra_soat`` (F38 Q3); bảng liên kết nhận ra sự vụ kiểm tra
+                received_at=now,
+                people_count=household.members,
+                vulnerable=list(household.vulnerable),
+                hazards=[Hazard.NUOC_DANG] if in_flood else [Hazard.KHAC],
+                contact_lost=state == HouseholdState.MAT_LIEN_LAC,
+                contact_ref=None,
+                location=loc,
+                extraction_confidence=1.0,
+                source=ResultSource.RULES,
+                model_version="so-ho-f38",
+            )
+            inc = new_incident(req)
+            inc.ticket_code = self._new_ticket()
+            self.store.incidents[inc.incident_id] = inc
+            self.store.tickets[inc.ticket_code] = inc.incident_id
+            # Các bước tiếp nhận là của hệ thống (bảng tác nhân); người yêu cầu nằm ở HOUSEHOLD:CHECK_REQUESTED
+            self._walk(inc, [S.NORMALISED], SYSTEM, "sự vụ kiểm tra hộ từ hàng rà soát")
+            if (why := _needs_place(loc)) is not None:
+                self._walk(inc, [S.NEED_INFO], SYSTEM, why)
+            else:
+                self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ kiểm tra hộ, chưa xác minh")
+            inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="HOUSEHOLD:CHECK_REQUESTED",
+                incident_id=inc.incident_id,
+                payload={"target": household_id, "incident_id": inc.incident_id, "note": note},
+                at=now,
+            )
+            hh.link(household_id, inc.incident_id, "kiem_tra", actor.actor_id, actor_kind=actor.kind)
+            if inc.state == S.UNCONFIRMED:
+                self._retriage(inc)
+            self._emit(inc)
+            return inc.incident_id, True
 
     def _flag_duplicates(
         self, inc: Incident, candidates: tuple[FlagCandidate, ...], msg_id: str, now: datetime
@@ -2056,7 +2174,11 @@ class CommandCenter:
             keep_location = origin.state in _DISPATCHING
             rebuild_from_requests(origin, rest, now, keep_location=keep_location)
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
-            self.dedup.rebuild(origin.incident_id, (self.store.messages[r.report_id].text for r in rest))
+            # Sự vụ kiểm tra hộ (F38) có yêu cầu không xuất phát từ tin nhắn: không có văn bản để gộp trùng
+            self.dedup.rebuild(
+                origin.incident_id,
+                (m.text for r in rest if (m := self.store.messages.get(r.report_id)) is not None),
+            )
 
             new = new_incident(moved)
             new.split_from = origin.incident_id
@@ -2071,7 +2193,8 @@ class CommandCenter:
                 self._walk(new, [S.NEED_INFO], SYSTEM, place)
             else:
                 self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
-            self.dedup.remember(new.incident_id, self.store.messages[report_id].text)
+            if (split_msg := self.store.messages.get(report_id)) is not None:
+                self.dedup.remember(new.incident_id, split_msg.text)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
 
@@ -2157,7 +2280,10 @@ class CommandCenter:
             for req in absorbed.requests:
                 merge_into(kept, req, now)
                 self.store.msg_to_incident[req.report_id] = kept_id
-                self.dedup.remember(kept_id, self.store.messages[req.report_id].text)
+                if (
+                    absorbed_msg := self.store.messages.get(req.report_id)
+                ) is not None:  # F38: sự vụ kiểm tra
+                    self.dedup.remember(kept_id, absorbed_msg.text)
             kept.evidence = [
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
@@ -2178,6 +2304,9 @@ class CommandCenter:
                 )
             self.dedup.retire(absorb_id)
             absorbed.merged_into = kept_id
+            self.households.move_links(
+                absorb_id, kept_id, actor
+            )  # F38: hộ đi theo tin, trước khi sự vụ cũ đóng
             path = [S.REVIEW, S.REJECTED] if absorbed.state == S.TRIAGED else [S.REJECTED]
             self._walk(absorbed, path, actor, closing)
             self._review_open.discard(absorb_id)
@@ -2300,6 +2429,7 @@ class CommandCenter:
             )
             # F10 T034: bằng chứng vùng ngập theo điểm ghim; bằng chứng cũ được giữ với nhãn đã thay (AC-F10-21)
             refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI)
+            self.households.auto_link(incident_id)  # F38 R-04: vị trí mới có thể khớp đúng một hộ
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)

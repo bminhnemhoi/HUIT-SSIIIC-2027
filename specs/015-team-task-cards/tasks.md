@@ -140,11 +140,11 @@ kênh nhắn tin thật.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T027 [P] [US6] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F15-18 và AC-F15-19: đội được giao đánh dấu một hộ trong phạm vi thì sổ hộ có trạng thái `da_kiem_tra`, nguồn `doi_danh_dau`, mã người, giờ, sự vụ; hàng rà soát của F38 không còn hộ đó; đội khác bị 403 và có AUTH:TU_CHOI — backend/tests/test_card_household_check.py — DoD: test_team_marks_household_checked và test_other_team_cannot_mark đỏ
+- [x] T027 [P] [US6] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F15-18 và AC-F15-19: đội được giao đánh dấu một hộ trong phạm vi thì sổ hộ có trạng thái `da_kiem_tra`, nguồn `doi_danh_dau`, mã người, giờ, sự vụ; hàng rà soát của F38 không còn hộ đó; đội khác bị 403 và có AUTH:TU_CHOI — backend/tests/test_card_household_check.py — DoD: test_team_marks_household_checked và test_other_team_cannot_mark đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_card_household_check.py::test_team_marks_household_checked, backend/tests/test_card_household_check.py::test_other_team_cannot_mark
 
 ### Cài đặt
 
-- [ ] T028 [US6] [GĐ1] [Vai C] [~2h] Thêm `POST /api/cards/{card_id}/households/{household_id}/checked`, gọi dịch vụ sổ hộ của F38 với nguồn `doi_danh_dau`; thẻ liệt kê hộ trong phạm vi nhiệm vụ theo liên kết hộ của F38 — backend/src/cuunan/cards/households.py — DoD: T027 xanh; nhật ký chỉ có mã hộ
+- [x] T028 [US6] [GĐ1] [Vai C] [~2h] Thêm `POST /api/cards/{card_id}/households/{household_id}/checked`, gọi dịch vụ sổ hộ của F38 với nguồn `doi_danh_dau`; thẻ liệt kê hộ trong phạm vi nhiệm vụ theo liên kết hộ của F38 — backend/src/cuunan/cards/households.py — DoD: T027 xanh; nhật ký chỉ có mã hộ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_card_household_check.py::test_team_marks_household_checked (điểm ở `backend/src/cuunan/api/routes_households.py` gọi `CommandCenter.mark_household_from_card`; mã thẻ không nhập dịch vụ sổ hộ)
 - [ ] T029 [US6] [GĐ1] [Vai D] [~1.5h] Thẻ hiện danh sách hộ và nút "Đã kiểm tra" từng hộ — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
 
 ---

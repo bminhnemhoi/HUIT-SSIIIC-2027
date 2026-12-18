@@ -39,8 +39,15 @@ Validator: không trường nào trông như số điện thoại hay tên ngư�
 
 ```text
 HouseholdState = chua_ro | da_so_tan | o_lai_an_toan | can_ho_tro | mat_lien_lac | da_kiem_tra
-StatusSource   = mac_dinh | dan_tra_loi | to_truong | diem_so_tan | doi_danh_dau | su_vu_dong | het_han | can_bo
+StatusSource   = mac_dinh | dan_tra_loi | to_truong | diem_so_tan | doi_danh_dau | su_vu_dong | het_han | can_bo | su_vu_mo
 ```
+
+`su_vu_mo` (thêm khi cài đặt, 18/12/2026): hộ sang `can_ho_tro` vì một sự vụ mở được gắn với hộ (gắn theo khoảng cách,
+cán bộ chọn, sự vụ kiểm tra, dời liên kết khi gộp tay). Nguồn này không phải một lần liên lạc với hộ nên không cập nhật
+"lần liên lạc cuối" (người báo có thể ở xa).
+
+Khóa chống ghi lặp (contracts/check-incident.md, ý 1): `record_status` với `da_kiem_tra` nguồn `doi_danh_dau` và một
+`incident_id` mà sự kiện mới nhất của hộ đã là đúng bộ ba đó thì trả sự kiện cũ, không ghi gì thêm.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
@@ -105,6 +112,11 @@ Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_
 | `at` | `datetime` | |
 | `active` | `bool` | `false` khi đã gỡ |
 
+Cài đặt (18/12/2026): liên kết là bản ghi bất biến, chỉ ghi thêm; gỡ gắn thay bản ghi bằng bản `active = false`. Kèm mỗi
+liên kết còn hiệu lực, dịch vụ giữ sự kiện trạng thái ngay trước lần gắn để gỡ gắn khôi phục đúng (AC-F38-22). Cả hai được
+lưu bền (`household_links`, `household_before_link` trong `service/durable.py`). Gộp tay hai sự vụ dời liên kết sang sự vụ
+được giữ trước khi sự vụ bị gộp sang `REJECTED`; bản ghi `HOUSEHOLD:LINK` khi dời có thêm `from_incident_id`.
+
 ### 2.7 `Episode` (thêm khi cài đặt, 18/12/2026)
 
 | Trường | Kiểu | Ràng buộc |
@@ -148,7 +160,8 @@ F05 cùng thư viện).
 | `HOUSEHOLD:STATUS` | Mỗi sự kiện trạng thái hộ | `household_id`, `state`, `source`, `expires_at` |
 | `HOUSEHOLD:LINK` | Gắn sự vụ với hộ | `household_id`, `incident_id`, `method`, `distance_m` |
 | `HOUSEHOLD:UNLINK` | Gỡ gắn | `household_id`, `incident_id`, `reason` |
-| `HOUSEHOLD:CHECK_REQUESTED` | Bấm "đi kiểm tra" hoặc "khảo sát vùng" | `target` (mã hộ hoặc mã ô), `incident_id` |
+| `HOUSEHOLD:CHECK_REQUESTED` | Bấm "đi kiểm tra" hoặc "khảo sát vùng" | `target` (mã hộ hoặc mã ô), `incident_id`, `note` (đã che) |
+| `AUTH:TU_CHOI` (của F26) | Nút "Đã kiểm tra" trên thẻ bị từ chối vì sai đội, thẻ đã thu hồi hay hộ ngoài nhiệm vụ | `op`, `role`, `required_roles`, `reason = pham_vi_doi`, `chi_tiet`, `household_id`, `team_id` |
 | `HOUSEHOLD:EPISODE_CLOSED` | Người chỉ huy đóng đợt | `episode_id` |
 
 Không payload nào chứa tên người hay số điện thoại.
