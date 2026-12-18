@@ -120,7 +120,7 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("report.release", (Role.CHI_HUY,), "phát hành báo cáo", "F17", "xa_minh"),
         Permission("mode.lower", _NO_TEAM, "hạ chế độ vận hành", "F19"),
         Permission("mode.raise", _COMMANDER_ADMIN, "nâng chế độ vận hành", "F19"),
-        # Chỉ huy và quản trị: quyết định của Vai A ngày 16/12/2026 (F04 AC-F04-23); khớp ``REHEARSAL_ROLES``.
+        # Chỉ huy và quản trị: quyết định của Vai A ngày 16/12/2026 (F04 AC-F04-23); ``REHEARSAL_ROLES`` đọc dòng này.
         Permission("replay.control", _COMMANDER_ADMIN, "điều khiển phát lại", "F04"),
         Permission("team.read", _ALL, "xem đội", "F26", "xa_minh"),
         Permission("review.read", _ALL, "xem hàng chờ duyệt", "F26", "xa_minh"),
