@@ -70,8 +70,8 @@ def test_any_desk_person_closes_an_escalated_incident_once_people_are_safe(cente
     center.escalate(iid, "đề nghị huyện hỗ trợ", commander)
     view = center.resolve_escalated(iid, "huyện đã đưa người ra, gọi lại xác nhận an toàn", operator)
     assert view["state"] == S.RESOLVED.value
-    entry = center.ledger.last()
-    assert entry is not None
+    # F16 T029: sau bước đóng còn bản ghi OUTBOX của tin "đã an toàn" cho người báo
+    entry = next(e for e in reversed(list(center.ledger)) if e.action.startswith("STATE:"))
     assert (entry.action, entry.payload["role"]) == ("STATE:ESCALATED->RESOLVED", "truc_xa")
 
 

@@ -19,7 +19,16 @@ from pydantic import ValidationError
 
 from cuunan.api import main as api
 from cuunan.config import OperatingMode, Settings, get_settings
-from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role, SenderKind, TeamStatus
+from cuunan.domain.enums import (
+    ActorKind,
+    CallbackResult,
+    Channel,
+    IncidentState,
+    Priority,
+    Role,
+    SenderKind,
+    TeamStatus,
+)
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import TriState, VisionFields, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient
@@ -32,7 +41,7 @@ from cuunan.service.images import ImageUpload
 from tests.durable_tools import durable, kill, snapshot
 from tests.intake_helpers import submit
 from tests.test_api import CHI_HUY, TRUC
-from tests.test_center_flow import MSG_A, MSG_OTHER_P1, RESHARE
+from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1, RESHARE
 from tests.test_image_intake import AC_F21_04, jpeg_b64
 from tests.test_replay import _write_scenario
 
@@ -209,8 +218,29 @@ def test_running_the_apply_node_twice_changes_nothing(start, operator, commander
     assert center.ledger.find(key) is not None
     center.apply_plan_decision(plan_id, {"approve": approve}, idempotency_key=key)
     inc = center.incident(approve[0])
-    assert center._send("DA_GIAO_DOI", inc, once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}") is False
+    # F16 T029: tin "đã giao đội" đi theo lần chuyển; khóa của lần chuyển gắn với thread nên nút chạy lại không gửi nữa
+    sent = [e for e in center.ledger if e.action == "OUTBOX" and e.payload["template_id"] == "DA_GIAO_DOI"]
+    assert len(sent) == 1
+    once = f"{thread}:DA_GIAO_DOI:{inc.incident_id}"
+    assert center.notifier.on_transition(inc, IncidentState.PROPOSED, IncidentState.ASSIGNED, once) == []
     assert (len(center.ledger), len(center.store.outbox)) == (ledger, outbox)
+
+
+def test_reporters_keep_their_ticket_codes_after_a_restart(start, operator):
+    """F05 GĐ1, F16 T031: mỗi tin có mã phiếu riêng; biên nhận chỉ sống trong phiên, nên sau khi khởi động lại mã của
+    từng người báo được lấy lại từ nhật ký bền. Tin báo trạng thái sau đó mang đúng mã người đó đã nhận."""
+    center = start()
+    first = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000201")
+    second = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000202")
+    assert second.incident_id == first.incident_id
+    assert second.ticket_code != first.ticket_code
+    again = start()
+    codes = {again._receipt_for(r.msg_id).ticket_code for r in (first, second)}
+    assert codes == {first.ticket_code, second.ticket_code}
+    seen = len(again.store.outbox)
+    again.record_callback(first.incident_id, CallbackResult.DA_AN_TOAN, "Tổng hợp: đã được đưa đi.", operator)
+    sent = again.store.outbox[seen:]
+    assert {m.ticket_code for m in sent if m.template_id == "XAC_NHAN_AN_TOAN"} == codes
 
 
 def test_a_failing_apply_leaves_a_plan_the_commander_can_return(start, operator, commander, monkeypatch):
