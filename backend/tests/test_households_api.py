@@ -9,8 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from cuunan.domain.enums import Channel
+from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.households import HouseholdState, StatusSource
+from cuunan.domain.state_machine import Actor
 from cuunan.nlp.normalize import PHONE
 from tests.test_api import TRUC
 from tests.test_household_review import OUT, hh
@@ -29,6 +30,7 @@ REVIEW_KEYS = {
     "open_check_incident_id",
 }
 MAP_KEYS = {"household_id", "thon", "members", "state", "cannot_self_move", "location_resolution"}
+TRUC_ACTOR_B = Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA)
 P1_TEXT = "Cứu với nước ngập tới mái ở thôn Mỹ Phú xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi liệt"
 
 
@@ -108,3 +110,81 @@ def test_review_queue_separate_from_incidents(client):
     review = client.get("/api/households/review", headers=TRUC).json()
     assert {r["household_id"] for r in review["rows"]} == {"A", "B"}
     assert not ({r["household_id"] for r in review["rows"]} & incident_ids)
+
+
+# ------------------------------------------------------------------ F38 US8: ghi trạng thái hộ (AC-F38-23..25)
+def _registry(center, *ids: str):
+    center.households.load([hh(i) for i in ids])
+    return center.households
+
+
+def test_record_status_from_team_leader(client):
+    svc = _registry(api.app.state.center, "H-1")
+    r = client.post(
+        "/api/households/H-1/status",
+        headers=TRUC,
+        json={"state": "o_lai_an_toan", "source": "to_truong", "note": "tổ trưởng gọi được"},
+    )
+    assert r.status_code == 200, r.text
+    ev = svc.history("H-1")[-1]
+    assert (ev.state, ev.source, ev.actor_id) == (
+        HouseholdState.O_LAI_AN_TOAN,
+        StatusSource.TO_TRUONG,
+        "truc-b",
+    )
+    assert ev.expires_at == ev.at + timedelta(hours=6)
+    assert r.json()["event_id"] == ev.event_id
+
+
+def test_bulk_evacuation_reports_unknown_ids(client):
+    svc = _registry(api.app.state.center, "H-1", "H-2", "H-3", "H-4")
+    r = client.post(
+        "/api/households/status:bulk",
+        headers=TRUC,
+        json={
+            "household_ids": ["H-1", "H-2", "H-KHONG-CO", "H-3", "H-4"],
+            "state": "da_so_tan",
+            "source": "diem_so_tan",
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert sorted(body["updated"]) == ["H-1", "H-2", "H-3", "H-4"]
+    assert body["unknown_ids"] == ["H-KHONG-CO"]
+    for hid in ("H-1", "H-2", "H-3", "H-4"):
+        ev = svc.history(hid)[-1]
+        assert (ev.state, ev.source) == (HouseholdState.DA_SO_TAN, StatusSource.DIEM_SO_TAN)
+
+
+def test_status_write_requires_role(client):
+    svc = _registry(api.app.state.center, "H-1")
+    doi = {"X-Actor-Id": "doi-c", "X-Actor-Role": "doi_truong"}
+    body = {"state": "da_so_tan", "source": "diem_so_tan", "note": ""}
+    denied = client.post("/api/households/H-1/status", headers=doi, json=body)
+    assert denied.status_code == 403
+    assert "không" in denied.json()["detail"].lower()  # thông báo tiếng Việt
+    assert client.post("/api/households/H-1/status", json=body).status_code == 401
+    bulk = {"household_ids": ["H-1"], "state": "da_so_tan", "source": "diem_so_tan"}
+    assert client.post("/api/households/status:bulk", headers=doi, json=bulk).status_code == 403
+    assert svc.history("H-1") == []
+
+
+def test_safe_stay_conflicts_with_open_incident(client):
+    center = api.app.state.center
+    svc = _registry(center, "H-1")
+    iid, _ = center.create_check_incident("H-1", TRUC_ACTOR_B)
+    events = len(svc.history("H-1"))
+    r = client.post(
+        "/api/households/H-1/status",
+        headers=TRUC,
+        json={"state": "o_lai_an_toan", "source": "to_truong", "note": ""},
+    )
+    assert r.status_code == 409
+    assert iid in r.json()["detail"]
+    assert len(svc.history("H-1")) == events
+    # Ghi sai cặp trạng thái và nguồn: 422 kèm lý do, sổ không đổi
+    bad = client.post(
+        "/api/households/H-1/status", headers=TRUC, json={"state": "da_kiem_tra", "source": "can_bo"}
+    )
+    assert bad.status_code == 422
+    assert len(svc.history("H-1")) == events

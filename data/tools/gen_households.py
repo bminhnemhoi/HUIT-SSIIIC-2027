@@ -9,6 +9,11 @@ số giả dạng 0900000xxx (số giả không được ghi ra tệp). Hộ đ�
 ``data/reference/flood_zones.geojson`` (phần lớn trong vùng, một phần ngoài), kèm vài hộ dựng sẵn ở xã Hòa Thịnh để kịch
 bản demo có ví dụ: cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh, hộ im lặng lâu nhất.
 
+Script cũng sinh ``building_cells.json``: lớp số nhà TỔNG HỢP theo ô lưới vuông 200 m (F38 T001, research R-05) cho tầng
+"vùng im lặng". Mỗi vùng ngập có vài cụm dân cư dựng theo hạt giống; mật độ giảm dần ra ruộng; ô có hộ trong sổ không ít
+nhà hơn số hộ đó. Lưới phải trùng ``backend/src/cuunan/geo/grid.py`` (kiểm thử đối chiếu). Số nhà là ``[Mục tiêu]`` cho dữ
+liệu mẫu, không phải số đo; nhãn nguồn ``tong_hop``.
+
 ``initial_status`` là trạng thái ban đầu tại mốc gốc của kịch bản. Một số hộ "ở lại, an toàn" báo lúc 0,5 đến 5 giờ trước
 mốc gốc, nên hạn 6 giờ của họ rơi vào những giờ đầu của buổi phát lại và hộ chuyển sang "mất liên lạc" (AC-F12-19).
 Tỉ lệ cờ theo F38 research R-07, đều là ``[Mục tiêu]`` cho dữ liệu mẫu, không phải số đo.
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import random
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -30,6 +36,14 @@ HOUSEHOLDS_IN_ZONE = {"S1-FZ-01": 20}  # xã Hòa Thịnh có nhiều hộ nhấ
 DEFAULT_IN_ZONE = 8
 OUTSIDE_PER_ZONE = 4
 SAFE_STAY_HOURS = 6
+# Lưới vuông 200 m: trùng backend/src/cuunan/geo/grid.py
+CELL_M = 200.0
+DLAT = CELL_M / 111_320.0
+DLON = CELL_M / (111_320.0 * math.cos(math.radians(16.0)))
+CELL_MARGIN = 2  # số vòng ô quanh hộp bao của vùng ngập: lớp ngập đổi thì vẫn có số nhà ở rìa
+VILLAGES_PER_ZONE = (3, 5)
+VILLAGE_PEAK = (35, 60)  # số nhà ở ô trung tâm cụm dân cư
+VILLAGE_RADIUS_M = (350.0, 650.0)
 
 
 def point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
@@ -66,8 +80,12 @@ def main() -> None:
 
     def add(zone: dict, lon: float, lat: float, in_flood: bool, **fixed: object) -> dict:
         n = len(households) + 1
-        centre_lon = sum(p[0] for p in zone["geometry"]["coordinates"][0]) / len(zone["geometry"]["coordinates"][0])
-        centre_lat = sum(p[1] for p in zone["geometry"]["coordinates"][0]) / len(zone["geometry"]["coordinates"][0])
+        centre_lon = sum(p[0] for p in zone["geometry"]["coordinates"][0]) / len(
+            zone["geometry"]["coordinates"][0]
+        )
+        centre_lat = sum(p[1] for p in zone["geometry"]["coordinates"][0]) / len(
+            zone["geometry"]["coordinates"][0]
+        )
         thon = f"Thôn {1 + (lon > centre_lon) + 2 * (lat > centre_lat)}"  # 4 thôn theo góc phần tư quanh tâm vùng
         alone = rng.random() < 0.08
         bedridden = rng.random() < 0.05
@@ -148,7 +166,9 @@ def main() -> None:
 
     for zone in zones:
         total = HOUSEHOLDS_IN_ZONE.get(zone["properties"]["zone_id"], DEFAULT_IN_ZONE)
-        inside = len([h for h in households if h["commune_code"] == ward_code[zone["properties"]["new_unit"]]])
+        inside = len(
+            [h for h in households if h["commune_code"] == ward_code[zone["properties"]["new_unit"]]]
+        )
         for _ in range(total - inside):
             lon, lat = random_point_in(zone)
             add(zone, lon, lat, True)
@@ -193,6 +213,61 @@ def main() -> None:
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     json.loads(out.read_text(encoding="utf-8"))  # đọc lại được
     print(f"{out.relative_to(ROOT)}: {len(households)} hộ, {len(statuses)} trạng thái ban đầu")
+    write_building_cells(scenario, zones, households)
+
+
+def write_building_cells(scenario: dict, zones: list[dict], households: list[dict]) -> None:
+    """Lớp số nhà theo ô (F38 T001): hạt giống riêng, để sổ hộ ở trên không đổi khi lớp này đổi."""
+    rng = random.Random(SEED + 1)
+    counts: dict[tuple[int, int], int] = {}
+    for zone in zones:
+        ring = zone["geometry"]["coordinates"][0]
+        lons, lats = [p[0] for p in ring], [p[1] for p in ring]
+        villages = []
+        for _ in range(rng.randint(*VILLAGES_PER_ZONE)):
+            while True:  # tâm cụm dân cư nằm trong vùng ngập
+                lon, lat = rng.uniform(min(lons), max(lons)), rng.uniform(min(lats), max(lats))
+                if point_in_ring(lon, lat, ring):
+                    break
+            villages.append((lat, lon, rng.randint(*VILLAGE_PEAK), rng.uniform(*VILLAGE_RADIUS_M)))
+        i0, i1 = math.floor(min(lats) / DLAT) - CELL_MARGIN, math.floor(max(lats) / DLAT) + CELL_MARGIN
+        j0, j1 = math.floor(min(lons) / DLON) - CELL_MARGIN, math.floor(max(lons) / DLON) + CELL_MARGIN
+        for i in range(i0, i1 + 1):
+            for j in range(j0, j1 + 1):
+                clat, clon = (i + 0.5) * DLAT, (j + 0.5) * DLON
+                density = 0.0
+                for vlat, vlon, peak, radius in villages:
+                    d = math.hypot(
+                        (clat - vlat) * 111_320.0, (clon - vlon) * 111_320.0 * math.cos(math.radians(clat))
+                    )
+                    density += peak * math.exp(-((d / radius) ** 2))
+                n = round(density + rng.uniform(-0.15, 0.15) * density) + (rng.random() < 0.35) * rng.randint(
+                    1, 3
+                )
+                if n > 0:
+                    counts[(i, j)] = max(counts.get((i, j), 0), n)
+    for h in households:  # ô có hộ trong sổ có ít nhất ngần ấy nhà
+        if h.get("lat") is not None and h.get("lon") is not None:
+            cell = (math.floor(h["lat"] / DLAT), math.floor(h["lon"] / DLON))
+            counts[cell] = max(counts.get(cell, 0), sum(1 for o in households if o.get("lat") is not None
+                                                        and (math.floor(o["lat"] / DLAT), math.floor(o["lon"] / DLON)) == cell))  # fmt: skip
+    header = {
+        "scenario_id": scenario["scenario_id"],
+        "synthetic": True,
+        "source": "tong_hop",
+        "cell_m": CELL_M,
+        "generated_by": "data/tools/gen_households.py",
+        "seed": SEED + 1,
+        "note": "Lớp số nhà TỔNG HỢP theo ô lưới vuông 200 m cho tầng vùng im lặng (F38). Số nhà là [Mục tiêu] cho dữ liệu "
+        "mẫu, không phải số đo; không gắn với nhà thật nào.",
+    }
+    rows = [{"cell_id": f"g200:{i}:{j}", "buildings": n} for (i, j), n in sorted(counts.items())]
+    out = SCENARIO / "building_cells.json"
+    body = json.dumps(header, ensure_ascii=False, indent=1)[:-2].rstrip()
+    body += ',\n "cells": [\n' + ",\n".join("  " + json.dumps(r) for r in rows) + "\n ]\n}\n"
+    out.write_text(body, encoding="utf-8", newline="\n")
+    json.loads(out.read_text(encoding="utf-8"))
+    print(f"{out.relative_to(ROOT)}: {len(rows)} ô, {sum(r['buildings'] for r in rows)} nhà")
 
 
 if __name__ == "__main__":
