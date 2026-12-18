@@ -28,6 +28,8 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `route_ref`, `eta_minutes` | `str \| None`, `float` | `Assignment` | Chỉ cho đội; không bao giờ vào tin gửi người dân |
 | `has_contact` | `bool` | có `contact_ref` trong các yêu cầu của sự vụ | Thẻ không mang số; số lấy qua điểm vào xem số (mục 5) |
 | `approver_id` | `str` | `DispatchPlan.approver_id` | |
+| `people_carried` (F14 T027) | `int \| None` | `Assignment.people_carried` của lệnh chính | Chỉ có khi sự vụ được tách cho nhiều đội |
+| `support_teams` (F14 T027) | `list[tuple[str, int \| None]]` | `DispatchPlan.support_assignments` của cùng sự vụ: (mã đội, số người đội đó chở) | GĐ1 đội hỗ trợ không có thẻ riêng; thẻ của đội chính ghi để đội trưởng phối hợp (Vai A duyệt 18/12/2026) |
 | `approved_at` | `datetime` | thời điểm của bản ghi `PLAN:DA_DUYET` | |
 | `households` | `list[str]` | mã hộ F38 liên kết với sự vụ | Rỗng khi F38 chưa có |
 | `changed_fields` | `list[str]` | so với phiên bản trước | Rỗng ở `version = 1` |

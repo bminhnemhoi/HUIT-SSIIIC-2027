@@ -46,6 +46,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `Assignment.eta_minutes` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.mode` | không phải cá nhân |  |  |  |  |  |  |
+| `Assignment.people_carried` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.people_total` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.route_ref` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.route_source` | không phải cá nhân |  |  |  |  |  |  |
@@ -148,6 +149,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `DispatchPlan.solver` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.solver_version` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.status` | không phải cá nhân |  |  |  |  |  |  |
+| `DispatchPlan.support_assignments` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.travel_time_source` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.unassigned` | không phải cá nhân |  |  |  |  |  |  |
 | `DispatchPlan.unassigned_reasons` | không phải cá nhân |  |  |  |  |  |  |
@@ -242,6 +244,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `Incident.requests` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Incident.split_from` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.state` | không phải cá nhân |  |  |  |  |  |  |
+| `Incident.support_team_ids` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
 | `Incident.triage` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Incident.vulnerable` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |

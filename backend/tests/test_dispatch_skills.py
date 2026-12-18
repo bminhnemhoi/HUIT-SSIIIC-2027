@@ -366,3 +366,26 @@ def test_without_a_spare_team_the_gd0_warning_stays():
     plan = plan_dispatch([big], [T20], T0)
     assert plan.support_assignments == []
     assert plan.assignments[0].capacity_warning == "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20"
+
+
+def test_split_keeps_every_team_an_unserved_p1_could_use():
+    """Lưới an toàn của ``_support``: P1 còn chưa có đội thì mọi đội với tới nó được để dành, không đem đi hỗ trợ."""
+    big = _inc("P1", 12.951, 109.271, people=60)
+    waiting = _inc("P1", 12.96, 109.28, people=2)
+    screened = solver._Screened(
+        jobs=[big, waiting],
+        reach={big.incident_id: {"doi-20", "doi-12", "doi-8"}, waiting.incident_id: {"doi-12"}},
+        reasons={},
+        qualified={},
+    )
+    main = solver._order(big, T20, 5.0)
+    [kept], support = solver._support([main], screened, [T20, T12, T8], solver._travel())
+    assert [s.team_id for s in support] == ["doi-8"]
+    assert kept.capacity_warning == "còn thiếu 32 người: 60 người, 2 đội chở 28"
+
+
+def test_team_that_could_not_get_through_is_not_sent_as_support():
+    big = _inc("P1", 12.951, 109.271, people=60)
+    failed = frozenset({("doi-12", big.incident_id)})
+    plan = plan_dispatch([big], [T20, T12, T8], T0, failed=failed)
+    assert [s.team_id for s in plan.support_assignments] == ["doi-8"]
