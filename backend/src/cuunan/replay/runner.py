@@ -212,6 +212,13 @@ class ReplayRunner:
             )
             self._thread.start()
 
+    def wait(self, timeout: float | None = None) -> bool:
+        """Chờ luồng phát của ``start`` chạy hết (``cuunan-replay --speed``). Trả ``True`` khi luồng đã ngừng."""
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout)
+        return thread is None or not thread.is_alive()
+
     def stop(self, requested_by: Actor | None = None) -> None:
         """Bảo luồng phát dừng trước tin kế tiếp và chờ tối đa ``stop_timeout_s``.
 

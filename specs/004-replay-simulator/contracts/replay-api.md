@@ -42,8 +42,16 @@ Sau T014, kho bị từ chối không đổi: không tin nào được tiêm, kh
 
 ## GĐ1 (mới)
 
-Mọi lệnh dưới đây và cả `start`, `stop` đòi vai `quan_tri` (F26) và chế độ diễn tập; từ chối thì trả 403 và ghi một
-bản ghi nhật ký từ chối kèm vai người gọi (AC-F04-23).
+Mọi lệnh dưới đây và cả `start` đòi vai `chi_huy` hoặc `quan_tri` (Vai A chốt 16/12/2026) và chế độ diễn tập; từ chối
+thì trả 403 và ghi một bản ghi `REPLAY:TU_CHOI` với `payload` = `{command, role, reason}` (AC-F04-23). `reason` là
+`sai_vai` hoặc `khong_phai_dien_tap`, xét theo thứ tự đó.
+
+Chế độ diễn tập (`CommandCenter.rehearsal_mode`, cập nhật 17/12): dữ liệu trong kho là tổng hợp
+(`CUUNAN_DATA_SYNTHETIC`, hoặc đã nạp một kịch bản phát lại) **và** `CUUNAN_CAP_STATUS` không phải `Actual`. Một trong
+hai tự khai là vận hành thật thì không phải diễn tập, như POL-011 với lệnh làm mới dữ liệu.
+
+`stop` không bao giờ bị từ chối, vì dừng là hướng an toàn. Ngoài chế độ diễn tập cũng không có lượt phát nào đang chạy
+để dừng.
 
 | Lệnh | Thân | Kết quả |
 |---|---|---|

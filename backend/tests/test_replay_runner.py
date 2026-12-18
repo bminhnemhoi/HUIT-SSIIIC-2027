@@ -375,3 +375,45 @@ def test_bad_message_is_logged_and_run_continues(settings, monkeypatch, capsys):
     assert cli.main(["--scenario", "T-BAD", "--provider", "none", "--json"]) == 1
     report = json.loads(capsys.readouterr().out)
     assert report["replay_errors"] == status.errors
+
+
+def _pace_scenario(settings) -> None:
+    folder = settings.data_dir / "scenarios" / "T-PACE"
+    folder.mkdir(parents=True)
+    rows = [
+        {"msg_id": f"T-PACE-{i}", "t_offset_s": i * 60, "channel": "zalo", "text": MSG_A} for i in range(3)
+    ]
+    (folder / "messages.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    (folder / "labels.jsonl").write_text("", encoding="utf-8")
+
+
+def test_paced_cli_replay_reports_lag(settings, monkeypatch, capsys):
+    """F04 T048 (AC-F04-25): ``--speed`` phát theo nhịp kịch bản; bảng chỉ số ghi độ trễ lớn nhất và số tin trễ quá 1
+    giây. Ở 600x ba tin cách nhau 0,1 giây thực, mỗi tin mất 1,3 giây: tin 2 trễ khoảng 1,2 giây, tin 3 khoảng 2,4."""
+    from cuunan.replay import cli
+
+    _pace_scenario(settings)
+    real = CommandCenter.ingest
+
+    def slow(self, *a, **k):
+        time.sleep(1.3)
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(CommandCenter, "ingest", slow)
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    assert cli.main(["--scenario", "T-PACE", "--provider", "none", "--json", "--speed", "600"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["not_injected_msg_ids"] == []  # không bỏ tin nào
+    lag = report["replay_lag"]
+    assert (lag["speed"], lag["late_threshold_s"], lag["late_count"]) == (600, 1.0, 2)
+    assert 2.0 < lag["max_lag_s"] < 5.0
+
+
+def test_unpaced_cli_replay_has_no_lag_block(settings, monkeypatch, capsys):
+    """Không có ``--speed`` thì không phát theo nhịp nên không đo độ trễ: không ghi số 0 như thể đã đo."""
+    from cuunan.replay import cli
+
+    _pace_scenario(settings)
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    assert cli.main(["--scenario", "T-PACE", "--provider", "none", "--json"]) == 0
+    assert "replay_lag" not in json.loads(capsys.readouterr().out)

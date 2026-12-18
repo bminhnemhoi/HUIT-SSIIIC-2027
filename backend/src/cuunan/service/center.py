@@ -646,6 +646,13 @@ class CommandCenter:
         """Dữ liệu trong kho là tổng hợp: cấu hình khai báo như vậy, hoặc có kịch bản phát lại đã nạp."""
         return self.settings.data_synthetic or self.data_scenario is not None
 
+    @property
+    def rehearsal_mode(self) -> bool:
+        """Chế độ diễn tập (F04 AC-F04-23): dữ liệu trong kho là tổng hợp VÀ CAP không ở trạng thái ``Actual``.
+
+        Một trong hai tự khai là vận hành thật thì không phải diễn tập, như POL-011 (không rõ thì coi là thật)."""
+        return self.data_synthetic and self.settings.cap_status != "Actual"
+
     def _cap_identifier(self, now: datetime) -> str:
         """Mã bản CAP: tiền tố cấu hình và giờ lập; trùng mã đã dùng trong phiên thì thêm số thứ tự."""
         base = f"{self.settings.cap_identifier_prefix}-{now.strftime('%Y%m%dT%H%M%S')}"
