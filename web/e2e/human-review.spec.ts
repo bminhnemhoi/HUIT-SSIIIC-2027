@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { postMessage } from "./helpers";
+
 /**
  * F13 T011: thẻ "Đổi mức" và "Duyệt" chỉ dành cho cán bộ trực xã và người chỉ huy (T013).
  * Cần backend đang chạy (`cd backend && uv run cuunan-api`); không với tới thì bỏ qua như smoke.spec.ts.
@@ -153,11 +155,11 @@ test.describe("Ghim điểm ngoài địa bàn (F13 GĐ1)", () => {
     const external = await blockExternal(page);
 
     // Tin TỔNG HỢP trong địa bàn Đắk Lắk (không có số điện thoại).
-    const posted = await request.post(`${API}/api/messages`, {
-      data: { text: "Kiểm thử ghim: nước ngập tới ngực, 2 người kẹt trong nhà ở thôn 3 xã Hòa Thịnh, Đắk Lắk" },
-    });
-    expect(posted.ok(), `Gửi tin thất bại: ${posted.status()} ${await posted.text()}`).toBeTruthy();
-    const { incident_id } = (await posted.json()) as { incident_id: string };
+    const { incident_id } = await postMessage(
+      request,
+      { text: "Kiểm thử ghim: nước ngập tới ngực, 2 người kẹt trong nhà ở thôn 3 xã Hòa Thịnh, Đắk Lắk" },
+      { api: API },
+    );
 
     const readIncident = async () => {
       const res = await request.get(`${API}/api/incidents/${incident_id}`, { headers: TRUC_XA_HEADERS });

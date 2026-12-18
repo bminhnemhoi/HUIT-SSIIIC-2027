@@ -20,10 +20,12 @@ let bootId = randomUUID();
 const START = Date.now();
 /** Số tin đã nhận từ đầu phiên (mọi tin, kể cả tin gộp), như `messages` của /health thật. */
 let messages = 0;
+// F05 GĐ1: Idempotency-Key → biên nhận của lần nhận đầu (gửi lại sau khi rớt mạng không tạo tin thứ hai)
+const receipts = new Map();
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -149,6 +151,7 @@ function resetState() {
   history.length = 0;
   seq = 0;
   messages = 0;
+  receipts.clear();
 }
 
 function restartState(list) {
@@ -404,10 +407,22 @@ const server = createServer(async (req, res) => {
     return json(res, 200, { ok: true, last_seq: seq });
   }
 
-  if (method === "POST" && path === "/api/messages") {
+  if (method === "POST" && (path === "/api/messages" || path === "/api/intake/calls")) {
+    // F05 GĐ1 (contracts/intake-http.md): form người dân chỉ qua kênh web, giờ nhận do hệ thống đặt; trả biên nhận.
+    // Cuộc gọi do cán bộ trực nhập tay (F05 T041) cũng trả biên nhận như vậy.
     const body = await readBody(req);
     if (typeof body.text !== "string" || !body.text.trim()) {
       return json(res, 422, { detail: [{ loc: ["body", "text"], msg: "Field required" }] });
+    }
+    if (path === "/api/messages" && "received_at" in body) {
+      return json(res, 422, { detail: [{ loc: ["body"], msg: "Giờ nhận do hệ thống đặt" }] });
+    }
+    if (path === "/api/messages" && body.channel !== undefined && body.channel !== "web") {
+      return json(res, 422, { detail: [{ loc: ["body"], msg: "Form người dân chỉ gửi được qua kênh web" }] });
+    }
+    const key = req.headers["idempotency-key"];
+    if (path === "/api/messages" && typeof key === "string" && receipts.has(key)) {
+      return json(res, 201, receipts.get(key));
     }
     messages += 1;
     const n = incidents.size + 1;
@@ -427,14 +442,13 @@ const server = createServer(async (req, res) => {
       hash: "1".repeat(64),
     });
     emit("incident.upserted", inc);
-    return json(res, 201, {
-      msg_id: randomUUID(),
-      incident_id: inc.incident_id,
+    const receipt = {
       ticket_code: inc.ticket_code,
-      state: inc.state,
-      priority: inc.priority,
-      merged: false,
-    });
+      ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
+      automated: true,
+    };
+    if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
+    return json(res, 201, receipt);
   }
 
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
