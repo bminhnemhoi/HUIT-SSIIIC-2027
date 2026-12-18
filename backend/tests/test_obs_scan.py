@@ -19,7 +19,12 @@ def test_scan_finds_dirty_strings(dirty, pattern):
 
 
 def test_scan_passes_clean_string():
-    assert find_private("Thôn 2 xã Hòa Thịnh, 3 người, msg-a123456789, inc-0123456789, 18,33 ms") == []
+    assert (
+        find_private(
+            "Thôn 2 xã Hòa Thịnh, 3 người, msg-a123456789, inc-0123456789, plan-1234567890, 18,33 ms"
+        )
+        == []
+    )
 
 
 def test_scan_catches_plus84_and_landline():

@@ -40,21 +40,29 @@ def _free_port() -> int:
 class _Collector:
     """Dịch vụ truy vết giả: ghi đường dẫn mỗi POST; có thể trả mã khác hoặc treo."""
 
-    def __init__(self, status: int = 200, hang: Event | None = None) -> None:
+    def __init__(
+        self, status: int = 200, hang: Event | None = None, body: bytes = b"", content_type: str = ""
+    ) -> None:
         paths: list[str] = []
+        header_names: set[str] = set()
         self.paths = paths
+        self.header_names = header_names
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 self.rfile.read(int(self.headers.get("Content-Length", "0")))
                 paths.append(self.path)
+                header_names.update(k.lower() for k in self.headers)
                 if hang is not None:
                     hang.wait(10)
                 self.send_response(status)
                 if status in (301, 302, 307, 308):
                     self.send_header("Location", "http://127.0.0.1:9/khac")
-                self.send_header("Content-Length", "0")
+                if content_type:
+                    self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
+                self.wfile.write(body)
 
             def log_message(self, format: str, *args: object) -> None:
                 return
@@ -116,6 +124,48 @@ def test_local_collector_receives_traces_offline(settings):
         assert set(collector.paths) == {"/api/public/otel/v1/traces"}
         assert center.tracing.health()["state"] == TraceState.DANG_GUI
         assert center.tracing.health()["dropped_spans"] == 0
+    finally:
+        collector.close()
+
+
+def test_env_otlp_headers_never_sent(settings, monkeypatch):
+    # Khóa của collector khác đặt cho cả tiến trình không được gửi kèm tới đích của bàn trực.
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "x-khoa-khac=bi-mat-1")
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_TRACES_HEADERS", "x-khoa-vet=bi-mat-2")
+    collector = _Collector()
+    try:
+        center = _center(settings, collector.url, trace_headers=SecretStr("Authorization=Basic%20abc"))
+        _ingest_all(center)
+        center.tracing.shutdown()
+        assert collector.paths
+        assert "authorization" in collector.header_names
+        assert not collector.header_names & {"x-khoa-khac", "x-khoa-vet"}
+    finally:
+        collector.close()
+
+
+def _partial_body(kind: str, rejected: int) -> tuple[bytes, str]:
+    if kind == "json":
+        return (b'{"partialSuccess": {"rejectedSpans": "%d"}}' % rejected, "application/json")
+    from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
+
+    message = ExportTraceServiceResponse()
+    message.partial_success.rejected_spans = rejected
+    return (message.SerializeToString(), "application/x-protobuf")
+
+
+@pytest.mark.parametrize("kind", ["protobuf", "json"])
+def test_partial_success_rejected_spans_are_counted(settings, kind):
+    body, content_type = _partial_body(kind, 2)
+    collector = _Collector(body=body, content_type=content_type)
+    try:
+        center = _center(settings, collector.url)
+        _ingest_all(center)
+        center.tracing.shutdown()
+        assert collector.paths
+        state = center.tracing.health()
+        assert state["state"] == TraceState.DANG_GUI
+        assert state["dropped_spans"] == 2 * len(collector.paths)
     finally:
         collector.close()
 

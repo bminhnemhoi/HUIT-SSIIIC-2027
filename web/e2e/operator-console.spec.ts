@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
+import { type PostedMessage, postMessage } from "./helpers";
+
 /**
  * F12 T014, T025: kiểm thử trình duyệt cho bàn trực xã, chạy với MÁY CHỦ THẬT.
  * Cần backend đang chạy (`uv run cuunan-api`); không với tới thì bỏ qua như smoke.spec.ts.
@@ -45,12 +47,6 @@ async function blockExternal(page: Page): Promise<string[]> {
   return external;
 }
 
-interface MessageOut {
-  incident_id: string;
-  ticket_code: string | null;
-  merged: boolean;
-}
-
 /** Dừng buổi phát lại còn sót (nếu có) rồi làm mới dữ liệu demo, để mỗi ca tự lo dữ liệu của mình. */
 async function resetDemo(request: APIRequestContext): Promise<void> {
   await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
@@ -58,10 +54,9 @@ async function resetDemo(request: APIRequestContext): Promise<void> {
   expect(res.ok(), `Làm mới dữ liệu demo thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
 }
 
-async function sendMessage(request: APIRequestContext, text: string): Promise<MessageOut> {
-  const res = await request.post(`${API}/api/messages`, { data: { text } });
-  expect(res.ok(), `Gửi tin thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()) as MessageOut;
+/** Gửi tin rồi chờ tới khi tin có sự vụ, mới hay gộp (F05 GĐ1: phản hồi chỉ là biên nhận). */
+async function sendMessage(request: APIRequestContext, text: string): Promise<PostedMessage> {
+  return postMessage(request, { text }, { api: API });
 }
 
 /** 10 tin đến 10 xã khác nhau, đủ xa để bộ gộp trùng không gộp (không số điện thoại, không cùng hộ). */
@@ -95,12 +90,13 @@ test("tre cap nhat", async ({ page, request }) => {
     const posted = await request.post(`${API}/api/messages`, { data: { text } });
     const startedAt = Date.now();
     expect(posted.ok(), `Gửi tin thất bại: ${posted.status()} ${await posted.text()}`).toBeTruthy();
-    const body = (await posted.json()) as MessageOut;
-    expect(body.merged, `Tin bị gộp nhầm: ${text}`).toBe(false);
+    // F05 GĐ1: phản hồi là biên nhận; độ trễ đo từ lúc có biên nhận tới lúc dòng mang mã này hiện ở hàng đợi
+    // (sự vụ mới mang mã của tin đầu, nên thấy dòng mang mã này cũng là bằng chứng tin không bị gộp nhầm).
+    const body = (await posted.json()) as { ticket_code: string };
     expect(body.ticket_code, `Không có mã phiếu cho: ${text}`).toBeTruthy();
-    tickets.add(body.ticket_code!);
+    tickets.add(body.ticket_code);
     // Hàng đợi cuộn được: đưa dòng vào khung nhìn trước khi kết luận không thấy.
-    const row = queue.getByText(body.ticket_code!, { exact: true }).first();
+    const row = queue.getByText(body.ticket_code, { exact: true }).first();
     await row.scrollIntoViewIfNeeded();
     await expect(row).toBeVisible();
     measured.push(Date.now() - startedAt);

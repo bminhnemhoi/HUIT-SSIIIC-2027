@@ -68,7 +68,7 @@ async function resetDemo(request: APIRequestContext): Promise<void> {
   expect(res.ok(), `Làm mới dữ liệu demo thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
 }
 
-/** Gửi tin rồi chờ sự vụ MỚI mang mã phiếu của tin (F05 GĐ1: phản hồi chỉ là biên nhận). */
+/** Gửi tin rồi chờ tới khi tin có sự vụ (F05 GĐ1: phản hồi chỉ là biên nhận). */
 async function sendMessage(request: APIRequestContext, text: string, headers: Record<string, string> = {}): Promise<PostedMessage> {
   return postMessage(request, { text }, { api: API, headers });
 }
@@ -158,8 +158,8 @@ test("nen va lop", async ({ page, request }) => {
   test.setTimeout(120_000);
   await resetDemo(request);
   const external = await blockExternal(page);
-  // sendMessage chỉ trả về khi đã có sự vụ MỚI mang mã phiếu của tin (không gộp)
-  await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
+  const posted = await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
+  expect(posted.merged).toBe(false);
   await page.goto("/");
   await waitMapIdle(page);
 
@@ -592,7 +592,7 @@ test("nhan tong hop: dong nguon bang chung", async ({ page, request }) => {
   await resetDemo(request);
   const external = await blockExternal(page);
   const posted = await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
-  // sendMessage chỉ trả về khi đã có sự vụ MỚI mang mã phiếu của tin (không gộp)
+  expect(posted.merged).toBe(false);
   await page.goto(`/?id=${encodeURIComponent(posted.incident_id)}`);
   await waitMapIdle(page);
   const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });

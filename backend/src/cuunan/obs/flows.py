@@ -16,8 +16,6 @@ from typing import Any
 
 from cuunan.obs.tracing import _current, set_attrs
 
-_paused_at: dict[str, float] = {}
-_resumed: set[str] = set()
 _lock = threading.Lock()
 
 
@@ -60,17 +58,17 @@ def flow_node[**P, R](
                     if not (human and _is_pause(error)):
                         raise
                     with _lock:
-                        _paused_at[thread] = time.monotonic()
+                        tracing.flow_paused[thread] = time.monotonic()
                     set_attrs(span, **{"cuunan.paused_for_human": True})
                     paused = error
                 else:
                     with _lock:
-                        started = _paused_at.pop(thread, None) if human else None
+                        started = tracing.flow_paused.pop(thread, None) if human else None
                         if started is not None:
-                            _resumed.add(thread)
-                        rerun = thread in _resumed
+                            tracing.flow_resumed.add(thread)
+                        rerun = thread in tracing.flow_resumed
                         if not human and decision_key is not None:
-                            _resumed.discard(thread)
+                            tracing.flow_resumed.discard(thread)
                     if human:
                         set_attrs(span, **{"cuunan.paused_for_human": False})
                     if rerun:

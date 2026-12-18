@@ -91,6 +91,22 @@ def test_dispatch_flow_pause_then_rerun(span_sink, commander):
     assert scan_spans(spans) == []
 
 
+def test_pause_marks_are_per_desk_and_cleared_on_demo_reset(span_sink, commander):
+    from cuunan.obs import Tracing
+    from tests.conftest import SpanSink
+
+    center = span_sink.center()
+    other = SpanSink(span_sink.settings)
+    center.ingest(RESHARE, Channel.ZALO)
+    assert center.tracing.flow_paused
+    assert not other.tracing.flow_paused
+    assert isinstance(other.tracing, Tracing)
+    other.tracing.shutdown()
+    center.reset_demo(commander)
+    assert not center.tracing.flow_paused
+    assert not center.tracing.flow_resumed
+
+
 def test_flows_untraced_when_tracing_off(center, operator):
     r = center.ingest(RESHARE, Channel.ZALO)
     center.review(r.incident_id, ReviewDecision(action="bac_bo", reason=REASON), operator)
