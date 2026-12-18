@@ -1,8 +1,8 @@
 {
-  "version": "handover-2026.12.11-nhap",
+  "version": "handover-2026.12.19",
   "source": "issue #13 mục 6.5 (Chuyển đến đúng nơi); F14 T038. Số của UBND xã là số tổng hợp cho demo.",
-  "approved_by": null,
-  "approved_on": null,
+  "approved_by": "vai_a",
+  "approved_on": "2026-12-19",
   "targets": [
     {
       "target": "115",

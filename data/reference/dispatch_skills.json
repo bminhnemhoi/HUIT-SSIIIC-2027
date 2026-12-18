@@ -1,8 +1,8 @@
 {
-  "version": "skills-2026.12.12-nhap",
-  "source": "F14 T025, AC-F14-14. Tên kỹ năng theo data/reference/teams.json (đội tổng hợp). Bản nháp chờ Vai A duyệt.",
-  "approved_by": null,
-  "approved_on": null,
+  "version": "skills-2026.12.19",
+  "source": "F14 T025, AC-F14-14. Tên kỹ năng theo data/reference/teams.json (đội tổng hợp). Vai A duyệt ngày 19/12/2026.",
+  "approved_by": "vai_a",
+  "approved_on": "2026-12-19",
   "rules": [
     {
       "when_hazards": ["nuoc_dang", "mac_ket"],

@@ -537,7 +537,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-24 | Chưa | — | T040, T041, T042 |
 | AC-F13-25 | Chưa | — | T043, T045, T048 |
 | AC-F13-26 | Chưa | — | T044, T046, T048 |
-| AC-F13-27 | Chưa | — | T044, T047, T048 |
+| AC-F13-27 | Một phần | Backend đủ: `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket` (đích chứa mọi tin, mức không thấp hơn, nguồn rời hàng đợi mang "đã gộp vào", mã phiếu cũ tra ra đích, một bản ghi `MANUAL_MERGE`); còn thiếu nút gộp ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T048 |
 | AC-F13-28 | Chưa | — | T049, T050 |
 | AC-F13-29 | Chưa | — | T056 |
 

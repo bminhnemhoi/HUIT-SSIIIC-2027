@@ -143,8 +143,8 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
 
 ## R-07. Giá trị mặc định của T (I4) — câu hỏi mở cho trưởng nhóm
 
-- **Quyết định tạm**: giữ `p1_escalation_minutes = 30` (`backend/src/cuunan/config.py:68`) cho GĐ0. Mọi kiểm
-  thử mới đọc giá trị từ `Settings`, không ghi số cứng.
+- **Quyết định (Vai A chốt ngày 19/12/2026, T027)**: `p1_escalation_minutes = 30` (`backend/src/cuunan/config.py`)
+  cho cả GĐ0 và GĐ1. Mọi kiểm thử đọc giá trị từ `Settings`, không ghi số cứng.
 - **Lý do**: Kịch bản demo đã tập với 30 phút; đổi ngay trước giờ đóng băng làm lệch dòng thời gian cảnh báo
   khi phát lại S1. Đề án và tài liệu kiến trúc (mục 6, dòng I4) ghi mặc định 10 phút [Mục tiêu].
 - **Phương án đã cân nhắc**: 10 phút ngay ở GĐ0 (cảnh báo dày khi phát lại tăng tốc); cấu hình theo xã (để

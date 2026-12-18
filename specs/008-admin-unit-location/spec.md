@@ -499,7 +499,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-22 | Chưa | — | T025, T026, T027 |
 | AC-F08-23 | Chưa | — | T025, T028 |
 | AC-F08-24 | Chưa | — | T025, T027 |
-| AC-F08-25 | Chưa | — | T025, T029 |
+| AC-F08-25 | Đạt | `backend/tests/test_geo_boundaries.py::test_device_accuracy_sets_uncertainty` (độ chính xác 350 m cho độ phân giải tọa độ và bán kính 350 m); hợp đồng `Location.accuracy_m` chủ F01 duyệt 19/12/2026 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

@@ -565,7 +565,7 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 | AC-F09-15 | Đạt | Cập nhật 17/12: sự vụ gốc giữ P1 khi tin mang dấu hiệu tính mạng bị tách, người báo tin bị tách nhận mã phiếu mới: `backend/tests/test_center_flow.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` | — |
 | AC-F09-16 | Đạt | Cập nhật 17/12: tin mới chỉ giống tin đã tách vào sự vụ mới, không gộp lại: `backend/tests/test_center_flow.py::test_split_prevents_remerge_and_reflag`; cặp vùng biên gộp tay rồi tách không bị gắn cờ lại: `backend/tests/test_center_flow.py::test_split_border_pair_is_not_flagged_again` (#160) | — |
 | AC-F09-17 | Chưa | — | T019, T020, T024 |
-| AC-F09-18 | Chưa | — | T026, T027, T029, T030, T031 |
+| AC-F09-18 | Một phần | Backend đủ: `backend/tests/test_merge_manual.py::test_manual_merge_keeps_highest_priority_and_is_reversible` (cờ có thể trùng, dời tin, mức cao nhất, đóng `REVIEW → REJECTED` do chính người gộp, mã phiếu cũ tra ra sự vụ giữ lại, một bản ghi `MANUAL_MERGE`, tách đảo ngược được), `backend/tests/test_merge_manual.py::test_manual_merge_rejects_dispatching_or_wrong_role`, `backend/tests/test_api.py::test_merge_api_codes`; còn thiếu nút "Gộp vào sự vụ này" ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T031 |
 | AC-F09-19 | Một phần | Precision, recall, F1 gộp theo cặp và số sự vụ của hệ thống so với số sự vụ vàng: `backend/src/cuunan/replay/evaluate.py:78-89`, `backend/src/cuunan/replay/evaluate.py:115-117`; chưa có kịch bản giữ riêng, hệ số đồng thuận hay hai cách làm cơ sở | T032, T034, T036, T038 |
 | AC-F09-20 | Chưa | — | T035, T037 |
 | AC-F09-21 | Chưa | — | T039, T043 |
