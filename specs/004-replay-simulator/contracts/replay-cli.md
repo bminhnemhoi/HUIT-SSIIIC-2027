@@ -6,10 +6,12 @@
 ## Lệnh
 
 ```bash
-uv run cuunan-replay [--scenario <mã>] [--limit N] [--provider none|ollama|…] [--queue] [--json]
+uv run cuunan-replay [--scenario <mã>] [--limit N] [--provider none|ollama|…] [--speed X] [--queue] [--json]
 ```
 
 - Phát kịch bản bằng `run_sync` (không chờ theo nhịp), rồi chấm và in bảng chỉ số.
+- `--speed X` (F04 T048, thêm 17/12): phát theo nhịp kịch bản ở tốc độ `X` (> 0, ví dụ 600) bằng luồng phát của
+  diễn tập, chờ phát hết rồi chấm. Dùng để đo AC-F04-25 khi mô hình chạy trực tiếp chậm hơn nhịp tin.
 - Mã thoát: `0` khi không có lỗi tiêm; `1` khi có ít nhất một lỗi tiêm (`replay_errors` khác rỗng); `2` khi không
   thấy kịch bản. Sau T014: lời từ chối kho đã dùng không xảy ra vì mỗi lần chạy lệnh là một trung tâm mới.
 - `--warm-cache` (F07 T047): bắt buộc có `--provider` khác `none` (mã thoát `2`); sau khi phát, còn tin nào không có kết quả của
@@ -50,6 +52,9 @@ Khóa GĐ1 đã có (PR #115, chưa gộp; F24 đọc được):
   trong khi tin là chia sẻ lại, báo đã an toàn, hoặc sự vụ có độ tin cậy dưới 0,25. Mục tiêu 0 là `[Mục tiêu]`.
 - `unlabeled_msg_ids`, `not_injected_msg_ids`: mã tin kịch bản thiếu nhãn; mã có trong tin hay nhãn mà không được
   tiêm (kể cả do `--limit`).
+- `replay_lag` (chỉ khi có `--speed`, thêm 17/12): `{speed, max_lag_s, late_count, late_threshold_s}`. `max_lag_s` là
+  độ trễ lớn nhất so với lịch, tính bằng giây thực. `late_count` là số tin trễ quá `late_threshold_s` = 1 giây
+  `[Mục tiêu]` (AC-F04-25). Không có `--speed` thì không có khóa này, vì lượt phát ngay không có lịch để so.
 
 Quy tắc trình bày: mọi con số trích từ bảng chỉ số có `dataset_role = phat_trien` phải đi kèm câu `warning` trên
 slide và trong báo cáo (AC-F04-12, SC-004).

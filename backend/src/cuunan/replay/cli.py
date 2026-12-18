@@ -24,7 +24,7 @@ from cuunan import RULESET_VERSION
 from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
-from cuunan.replay.runner import ReplayRunner
+from cuunan.replay.runner import LATE_S, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_for
 from cuunan.service.center import CommandCenter
 
@@ -61,6 +61,13 @@ def _digests(data_dir: Path, scenario_id: str) -> dict[str, str]:
     }
 
 
+def _positive(text: str) -> float:
+    value = float(text)
+    if not value > 0:
+        raise argparse.ArgumentTypeError("tốc độ phải lớn hơn 0")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):  # Windows: bảng mã mặc định không in được tiếng Việt
         sys.stdout.reconfigure(encoding="utf-8")
@@ -73,6 +80,13 @@ def main(argv: list[str] | None = None) -> int:
         "--warm-cache",
         action="store_true",
         help="làm nóng bộ đệm cho demo offline: bắt buộc có --provider, mã thoát 1 nếu còn tin chưa có kết quả",
+    )
+    ap.add_argument(
+        "--speed",
+        type=_positive,
+        default=None,
+        help="phát theo nhịp kịch bản ở tốc độ này (ví dụ 600) và ghi độ trễ so với lịch vào bảng chỉ số (AC-F04-25);"
+        " bỏ trống thì phát hết ngay, không đo độ trễ",
     )
     ap.add_argument("--queue", action="store_true", help="in hàng đợi sau khi chạy")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
@@ -102,10 +116,23 @@ def main(argv: list[str] | None = None) -> int:
     center = CommandCenter(settings)
     runner = ReplayRunner(center)
     started, t0 = datetime.now(UTC), time.perf_counter()
-    status = runner.run_sync(scenario, args.limit)
+    if args.speed is None:
+        status = runner.run_sync(scenario, args.limit)
+    else:
+        runner.start(scenario, speed=args.speed, limit=args.limit)
+        runner.wait()
+        status = runner.status
     duration_s = time.perf_counter() - t0
     report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
+    # Chỉ lượt phát theo nhịp mới có lịch để so; lượt phát ngay không ghi số 0 như thể đã đo.
+    if args.speed is not None:
+        report["replay_lag"] = {
+            "speed": args.speed,
+            "max_lag_s": status.max_lag_s,
+            "late_count": status.late_count,
+            "late_threshold_s": LATE_S,  # [Mục tiêu] của AC-F04-25
+        }
     report["llm_provider"] = center.llm_provider
     report["llm_cache_entries"] = len(center.cache)
     if args.rows is not None:
