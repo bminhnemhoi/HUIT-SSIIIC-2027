@@ -118,6 +118,38 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
             BLOCK,
         ),
     ],
+    "POL-007": [
+        (
+            "gợi ý địa danh ở ONLINE",
+            _a(
+                "GOI_DICH_VU_BAN_DO", SYS, None, kind="suggest", mode="ONLINE", query="thôn Mỹ Xuân Hòa Thịnh"
+            ),
+            ALLOW,
+        ),
+        (
+            "truy vấn còn SĐT",
+            _a("GOI_DICH_VU_BAN_DO", SYS, None, kind="suggest", mode="ONLINE", query="0900000123 Hòa Thịnh"),
+            BLOCK,
+        ),
+        (
+            "chế độ OFFLINE",
+            _a("GOI_DICH_VU_BAN_DO", SYS, None, kind="suggest", mode="OFFLINE", query="Hòa Thịnh"),
+            BLOCK,
+        ),
+        (
+            "ma trận mang tọa độ khi cấu hình chưa cho phép",
+            _a(
+                "GOI_DICH_VU_BAN_DO",
+                SYS,
+                None,
+                kind="matrix",
+                mode="ONLINE",
+                query="ma trận 3×4 car",
+                has_coords=True,
+            ),
+            BLOCK,
+        ),
+    ],
     "POL-008": [
         (
             "đã có gọi lại xác nhận",

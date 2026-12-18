@@ -24,9 +24,10 @@ NORMALISER_VERSION = "vi-norm-2026.12.11"
 # U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
 PHONE_SEP = r"[\s.\-\u2800\u20e3]"
 # Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", "." hay "," có
-# khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), hoặc khung phím số của emoji. Không nhận
+# khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), dấu ")" đóng đầu số ("(090) 0000123",
+# "(+84) 900000123", gộp từ #16), hoặc khung phím số của emoji. Không nhận
 # "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
-PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3})"
+PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3}|\)[\s\u2800]{0,3})"
 # Chữ số trong SĐT: chấp nhận chữ O/o gõ nhầm thay số 0 khi đứng cạnh chữ số hoặc O/o khác ("O900000123", "09OO000123"),
 # không bắt chữ "o" đứng riêng của tiếng Việt. Ranh giới đầu (?<!\d)(?<!\d\.) cho phép số dính sau chữ ("sdt0900000123",
 # "gọi0900000123") hay sau viết tắt có dấu chấm ("lh.0900000123") nhưng không đụng phần thập phân dài của tọa độ
@@ -35,7 +36,7 @@ _PHONE_BOUNDARY = r"(?<!\d)(?<!\d\.)"
 _LETTER_O_HEAD = r"(?<![A-Za-zÀ-ỹ])[Oo]"
 _PHONE_DIGIT = r"(?:\d|(?<=[\dOo])[Oo]|[Oo](?=[\dOo]))"
 # Đầu số: "0"/"O", hoặc mã nước 84 viết "84", "+84", "0084", kể cả "+84 (0) 900 …"
-_PHONE_HEAD = rf"(?:(?:\+|00)?84(?:{PHONE_GAP}?\([0Oo]\))?|0|{_LETTER_O_HEAD}){PHONE_GAP}?"
+_PHONE_HEAD = rf"(?:\(?(?:\+|00)?84\)?(?:{PHONE_GAP}?\([0Oo]\))?|\(?0|{_LETTER_O_HEAD}){PHONE_GAP}?"
 PHONE = re.compile(rf"{_PHONE_BOUNDARY}{_PHONE_HEAD}[35789](?:{PHONE_GAP}?{_PHONE_DIGIT}){{8}}\u20e3?(?!\d)")
 _PHONE = PHONE  # tên cũ
 # Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ

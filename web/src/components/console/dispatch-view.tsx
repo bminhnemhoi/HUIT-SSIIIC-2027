@@ -27,6 +27,7 @@ import {
   splitPlans,
   unassignedReasonVi,
 } from "@/lib/plans";
+import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
@@ -308,6 +309,11 @@ function PlanSheet({
   const [note, setNote] = useState("");
   const isChief = identity.role === "chi_huy";
   const etaBasis = etaBasisVi(plan.closures_snapshot);
+  // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
+  const travel =
+    !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
+      ? describeTravelSource(plan.closures_snapshot)
+      : null;
   const stops = stopOrder(plan.assignments);
 
   // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
@@ -398,9 +404,24 @@ function PlanSheet({
         <p className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
           <span>
-            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."} Hỏi đội trước khi duyệt.
+            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."}
+            {travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
           </span>
         </p>
+        {travel && (
+          <dl
+            aria-label="Nguồn thời gian di chuyển theo phương tiện"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 pl-5.5 text-xs text-ink-soft"
+            title={travel.raw}
+          >
+            {travel.lines.map((l) => (
+              <div key={`${l.label}-${l.text}`} className="contents">
+                <dt className="font-semibold text-ink">{l.label}</dt>
+                <dd>{l.text}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         <UnassignedBlock plan={plan} incById={incById} />
 

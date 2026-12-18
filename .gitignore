@@ -24,4 +24,8 @@ data/cache/.*.tmp
 data/cache/*.corrupt
 data/cache/*.corrupt.*
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 .ruff_cache/

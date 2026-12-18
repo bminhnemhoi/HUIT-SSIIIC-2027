@@ -80,7 +80,7 @@ hash      = sha256(canonical).hexdigest()
 | `OUTBOX` | system `truyen-thong` | `center.py:399-406` | `template_id`, `has_contact` (có/không, không ghi số) | — | — |
 | `PRIORITY_OVERRIDE` | human | `center.py:504-516` | `from`, `to`, `reason` (đã che), `role` | bắt buộc | băm của `TriageDecision` bị ghi đè |
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |
-| `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_code`, `loc_hash` (D7). Trước thay đổi là `lat`, `lon`, `from` | — | — |
+| `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
 | `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix` | — | băm kế hoạch (D4) |
 | `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
@@ -130,6 +130,7 @@ hash      = sha256(canonical).hexdigest()
 | `RISK_SNAPSHOT_LOADED`, `RISK_SNAPSHOT_REJECTED` (có, F22) | system `risk_layer` | `center.py`, hàm nạp lớp nguy cơ theo xã | bản nạp được: `version`, số xã, `source`, `license`; bản bị từ chối: `version`, `reason` | — | — |
 | `REPLAY:TUA` (có, F04) | người bấm | `replay/runner.py` | `scenario_id`, `to`, `injected`, `role` | — | — |
 | `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
+| `GEO:CANDIDATES` (có, #16 Goong, gộp 18/12/2026) | human (người yêu cầu) | `backend/src/cuunan/service/center.py`, hàm `location_candidates` | `kind`, `requested_by`, `service`, `provider`, `sources`, `query_sha256` (băm truy vấn, không ghi truy vấn), `result_count`, `live_calls`, `cache_hits` | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 

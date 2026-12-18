@@ -35,6 +35,7 @@ Các dòng của F26 (theo ma trận ở spec):
 | `mode.raise` (F19) | `chi_huy`, `quan_tri` | `tat_ca` |
 | `replay.control` (F04) | `chi_huy`, `quan_tri` (quyết định Vai A 16/12/2026) | `tat_ca` |
 | `team.read`, `review.read`, `plan.read`, `replay.read`, `events.read` | bốn vai | như `incident.read` |
+| `geo.live` (F08, gộp từ #16 ngày 18/12/2026): gợi ý địa chỉ gọi Goong trực tiếp; thiếu vai thì `/api/geo/suggest` chỉ trả danh bạ cục bộ, `/api/geo/place` chỉ đọc cục bộ và bộ đệm | `truc_xa`, `chi_huy` | `tat_ca` |
 
 Spec F32, F38, F40 thêm dòng theo hợp đồng điểm vào của họ khi làm điểm vào.
 

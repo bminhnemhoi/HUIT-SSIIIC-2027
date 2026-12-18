@@ -65,17 +65,25 @@ def test_plan_without_flood_routing_says_so(center, commander):
 
 
 def test_live_matrix_plan_still_says_flood_not_routed():
-    """Khi có cổng ma trận (nhánh feat/goong-geo): nguồn ngoài cho thời gian đường bộ, vẫn chưa tránh vùng ngập."""
-    matrix_mod = pytest.importorskip(
-        "cuunan.geo.matrix", reason="cổng ma trận chưa gộp (nhánh feat/goong-geo)"
-    )
-
-    class FakeLive:
-        def durations_s(self, points, mode, *, rows=None, cols=None):
-            values, _ = matrix_mod.HaversineMatrix().durations_s(points, mode, rows=rows, cols=cols)
-            return values, "nguồn thử (live)"
+    """Khi có ma trận Goong (#16, gộp 18/12/2026): nguồn ngoài cho thời gian đường bộ, vẫn chưa tránh vùng ngập."""
+    from cuunan.dispatch.solver import matrix_request
+    from cuunan.geo.matrix import ModeResult, PrefetchedMatrix, point_key, travel_s
 
     teams = [TEAM, TEAM.model_copy(update={"team_id": "t2", "mode": TeamMode.DUONG_BO})]
-    plan = plan_dispatch([_inc("P1", 12.89, 109.25)], teams, T0, matrix=FakeLive())  # pyright: ignore[reportCallIssue]
+    incidents = [_inc("P1", 12.89, 109.25)]
+    req = matrix_request(incidents, teams)
+    assert req is not None
+    rows, cols = req.needs[TeamMode.DUONG_BO]
+    table: dict = {
+        (point_key(req.points[i]), point_key(req.points[j])): travel_s(
+            req.points[i], req.points[j], TeamMode.DUONG_BO
+        )
+        for i in rows
+        for j in cols
+        if point_key(req.points[i]) != point_key(req.points[j])
+    }
+    live = PrefetchedMatrix({TeamMode.DUONG_BO: ModeResult([], "Goong car (live)", table, live_calls=1)})
+    plan = plan_dispatch(incidents, teams, T0, matrix=live)
     assert plan.assignments
+    assert plan.travel_time_source.startswith("goong-ma-tran:duong_bo")
     assert says_flood_not_routed(plan.closures_snapshot), plan.closures_snapshot
