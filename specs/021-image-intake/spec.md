@@ -482,7 +482,7 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-F21-09 | Chưa | — | T021, T022, T024 |
 | AC-F21-10 | Chưa | — | T021, T023 |
 | AC-F21-11 | Chưa | — | T021, T023 |
-| AC-F21-12 | Một phần | OFFLINE không gọi mô hình đám mây: `backend/src/cuunan/extraction/service.py:170-172`, `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; luật che dữ liệu cá nhân chỉ kiểm chữ: `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:16-26`, `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; chưa có luật cho ảnh; mô hình hậu tố đám mây lọt qua chặn (`backend/src/cuunan/extraction/service.py:170`) | T026, T027, T029 |
+| AC-F21-12 | Đạt | `backend/tests/test_image_offline.py::test_image_never_sent_to_cloud_online` (ONLINE có mô hình đám mây cho văn bản: ảnh chỉ tới mô hình cục bộ, không byte ảnh nào trong lời gọi đám mây), `backend/tests/policy/test_pol_003_cloud_pii.py::test_cloud_call_with_image_blocked` (đề nghị mang ảnh bị chặn), `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` (lần chặn vào nhật ký), `backend/tests/test_image_offline.py::test_cloud_suffixed_vision_model_rejected` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F21-13 | Chưa | — | T025, T028 |
 | AC-F21-14 | Một phần | Bàn trực đã hiện sổ bằng chứng, có nhãn loại "Ảnh": `web/src/lib/vocab.ts:128`, `web/src/components/console/incident-detail.tsx:198-217`. Chưa có ảnh, bản quan sát hay cờ | T030, T031, T032, T033 |
 | AC-F21-15 | Chưa | — | T030, T032 |

@@ -88,7 +88,8 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   trình điều động thì lệnh gộp bị từ chối.
 - **Lý do**: không cần thêm trạng thái mới vào máy 16 trạng thái; `REJECTED` mở lại được theo I6 nếu có tin mới.
 - **Bị loại**: thêm trạng thái `MERGED` (đổi máy trạng thái, việc của F01); xóa sự vụ (mất dấu vết).
-- **Chờ xác nhận**: chủ F01 (Q3).
+- **Đã xác nhận ngày 19/12/2026** (Minh, Vai A và chủ F01; T028): một phương án duy nhất là đường trên. F13 không cài
+  lệnh gộp thứ hai mà nối vào `merge_incidents` của F09 (F13 T047), trường `Incident.merged_into` giữ ghi chú "đã gộp vào".
 
 ## R7 — So khớp theo nghĩa (GĐ1)
 
@@ -124,7 +125,7 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   gợi ý" nếu số đo trên S2 cho thấy precision giảm.
 - **Q3** Cách đóng sự vụ bị gộp tay (R6), và spec nào cài lệnh tách, gộp tay: bản nháp F13 (User Story 8,
   AC-F13-26, AC-F13-27) cũng mô tả hai lệnh này, với trường "đã gộp vào" và không chuyển trạng thái. Mặc định:
-  `REVIEW → REJECTED` do người; chờ chủ F01 và chủ F13 (T028). Phần "spec nào cài lệnh" đã chốt khi tích hợp ngày
+  `REVIEW → REJECTED` do người; **đã xác nhận 19/12/2026** (R6, T028). Phần "spec nào cài lệnh" đã chốt khi tích hợp ngày
   10/12: lệnh tách và gộp tay chỉ cài ở F09, F13 nối và kiểm theo AC của mình.
 - **Q4** Gắn sự vụ với sổ trạng thái hộ (issue #13 mục 6.1, đang chờ quyết). Mặc định: không thuộc F09; khóa hộ
   của F09 dùng lại được.

@@ -1,7 +1,7 @@
 """F09 T026 (AC-F09-18): gộp tay hai sự vụ mang cờ "có thể trùng"; đảo ngược được bằng lệnh tách.
 
-Đường đóng sự vụ bị gộp theo research.md R6 (TRIAGED → REVIEW → REJECTED do chính người gộp). R6 còn chờ chủ F01 và
-F13 xác nhận (F09 T028); nếu đổi, chỉ sửa ca khẳng định đường chuyển trạng thái ở đây.
+Đường đóng sự vụ bị gộp theo research.md R6 (TRIAGED → REVIEW → REJECTED do chính người gộp), xác nhận ngày 19/12/2026
+(F09 T028).
 """
 
 import pytest

@@ -428,7 +428,7 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 | AC-F22-03 | Chưa | — | T004, T005, T006, T007, T008 |
 | AC-F22-04 | Chưa | — | T005, T008, T009 |
 | AC-F22-05 | Chưa | — | T004, T007 |
-| AC-F22-06 | Chưa | — | T002, T003, T004, T007, T009 |
+| AC-F22-06 | Một phần | Backend đủ: `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (điểm đọc trả `tu_choi` kèm lý do, không vẽ một phần); còn thiếu dòng báo ở bàn trực (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T009 |
 | AC-F22-07 | Chưa | — | T010, T014 |
 | AC-F22-08 | Chưa | — | T010, T013, T014 |
 | AC-F22-09 | Một phần | Định nghĩa "đang mở" và đếm sự vụ mở theo tên xã đã có ở báo cáo tình hình `backend/src/cuunan/reports/sitrep.py:16-22`; chưa đếm theo mã xã, chưa loại sự vụ chỉ gồm tin chia sẻ lại | T010, T014 |

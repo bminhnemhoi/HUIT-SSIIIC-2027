@@ -128,7 +128,7 @@ chuyển sang GĐ1, là việc tái cấu trúc không đổi hành vi.
 ### Cài đặt
 
 - [x] T026 [US4] [GĐ0] [Vai B] [~1h] Vòng kiểm tra định kỳ gọi p1_overdue và should_go_stale, chống cảnh báo lặp bằng alerts_sent — backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued, ::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen (merge 756a361; thay test_tick_raises_p1_alert_and_stale ở commit acac208, PR #46)
-- [ ] T027 [US4] [GĐ1] [Vai B] [~0.5h] Đặt giá trị mặc định của T theo quyết định của Vai A (research.md R-07) — backend/src/cuunan/config.py — DoD: giá trị và ngày duyệt ghi ở research.md; kiểm thử không chứa số phút cứng
+- [x] T027 [US4] [GĐ1] [Vai B] [~0.5h] Đặt giá trị mặc định của T theo quyết định của Vai A (research.md R-07) — backend/src/cuunan/config.py — DoD: giá trị và ngày duyệt ghi ở research.md; kiểm thử không chứa số phút cứng — Cập nhật 19/12 (Minh duyệt; Claude ghi) — bằng chứng: `backend/src/cuunan/config.py` `p1_escalation_minutes = 30`; specs/001-domain-state-machine/research.md R-07; kiểm thử đọc T từ `Settings`: `backend/tests/test_state_machine.py::test_i4_p1_overdue`, `backend/tests/test_center_flow.py`, `backend/tests/test_p1_no_team.py`
 
 **Điểm dừng**: User Story 4 chạy và kiểm thử được độc lập.
 

@@ -137,7 +137,8 @@ cắt thì đây là phương án khẩn.
    điểm dừng chờ duyệt", và nút duyệt từng lệnh đã có.
 3. Ngưỡng tầm với `dispatch_max_km`. Mặc định: 80 km `[Mục tiêu]`, cấu hình được.
 4. Bảng ánh xạ kỹ năng và bảng chuyển đúng nơi (115, 114, 113, UBND xã) cần Vai A duyệt. Mặc định: không dùng cho tới
-   khi được duyệt.
+   khi được duyệt. **Vai A duyệt cả hai bảng ngày 19/12/2026** (`approved_by` vai_a): bộ giải và thẻ chuyển giao dùng
+   từ phiên bản `skills-2026.12.19` và `handover-2026.12.19`.
 5. Sổ trạng thái hộ và hàng rà soát của issue #13 mục 6.1 (đang chờ quyết). Mặc định: không đưa vào phương án điều
    động, là hàng riêng.
 6. Ma trận thời gian trực tuyến với dữ liệu thật cần hợp đồng xử lý dữ liệu. Mặc định: tắt; demo chỉ dùng dữ liệu tổng

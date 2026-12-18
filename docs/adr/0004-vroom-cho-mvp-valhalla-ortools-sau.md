@@ -78,7 +78,7 @@ cho GĐ1 trở đi?
 | 5b. GraphHopper | `areas` trong custom model; Apache-2.0 | Thêm một thành phần Java |
 | 5c. openrouteservice | Có `avoid_polygons` | GPL-3.0, bị cấm trong sản phẩm |
 
-## Ghi chú triển khai (16/12/2026, F14 T044, chờ Vai A duyệt)
+## Ghi chú triển khai (16/12/2026, F14 T044, Vai A duyệt ngày 19/12/2026)
 
 Phần "Quyết định" ở trên là ý định ngày 09/12. Mã đã đi khác ở ba điểm sau; ghi lại để lời trình bày không nói quá
 những gì hệ thống làm.

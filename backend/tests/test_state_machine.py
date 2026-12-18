@@ -107,29 +107,32 @@ def _p1() -> TriageDecision:
     )
 
 
-def test_i4_p1_overdue():
+def test_i4_p1_overdue(settings):
+    t = settings.p1_escalation_minutes  # Vai A chốt 30 phút (research.md R-07); kiểm thử không ghi số cứng
     inc = _inc(S.TRIAGED, triage=_p1())
-    assert not p1_overdue(inc, T0 + timedelta(minutes=29), 30)
-    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    assert not p1_overdue(inc, T0 + timedelta(minutes=t - 1), t)
+    assert p1_overdue(inc, T0 + timedelta(minutes=t + 1), t)
     assigned = inc.model_copy(
         update={"state": S.ASSIGNED}
     )  # dựng dữ liệu, không phải chuyển trạng thái (AG5)
-    assert not p1_overdue(assigned, T0 + timedelta(hours=5), 30)
+    assert not p1_overdue(assigned, T0 + timedelta(minutes=10 * t), t)
 
 
-def test_i4_escalated_p1_is_still_without_a_team():
+def test_i4_escalated_p1_is_still_without_a_team(settings):
     # Đề nghị cấp trên hỗ trợ chưa phải là có đội: P1 ở ESCALATED vẫn tính quá hạn.
+    t = settings.p1_escalation_minutes
     inc = _inc(S.ESCALATED, triage=_p1())
-    assert p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    assert p1_overdue(inc, T0 + timedelta(minutes=t + 1), t)
 
 
-def test_i4_a_p1_a_human_rejected_is_not_overdue():
+def test_i4_a_p1_a_human_rejected_is_not_overdue(settings):
     """Rà soát r6: người trực đã bác bỏ P1 thì không cảnh báo quá hạn (báo cáo nhanh cũng đếm 0); tin mới mâu thuẫn
     mở lại sự vụ về TRIAGED (I6) thì nó lại tính quá hạn."""
+    t = settings.p1_escalation_minutes
     inc = _inc(S.REJECTED, triage=_p1())
-    assert not p1_overdue(inc, T0 + timedelta(minutes=31), 30)
+    assert not p1_overdue(inc, T0 + timedelta(minutes=t + 1), t)
     reopened = inc.model_copy(update={"state": S.TRIAGED})
-    assert p1_overdue(reopened, T0 + timedelta(minutes=31), 30)
+    assert p1_overdue(reopened, T0 + timedelta(minutes=t + 1), t)
 
 
 def test_only_a_commander_escalates_and_only_a_human_closes_an_escalation():

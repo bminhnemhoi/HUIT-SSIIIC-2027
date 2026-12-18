@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from cuunan.config import get_settings
+from cuunan.dispatch.skills import load_skill_table
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
@@ -97,6 +98,18 @@ def test_gd0_slice_no_p1_stuck(three_runs):
         triage = center.incident(iid).triage
         return triage.category if triage else None
 
+    # Từ 19/12/2026 bảng kỹ năng đã duyệt: P1 "nước ngập tới mái" chỉ đội có ca nô cứu được. Một đội sơ cấp cứu nhận P2
+    # trong khi P1 đó thiếu đội là đúng; sai khi đội nhận P2 lại đủ kỹ năng cho P1 đang thiếu đội. Kiểm theo kỹ năng thôi
+    # (không xét tầm với, đường ngập), nên chặt hơn bộ giải: không bao giờ bỏ sót một lần P2 chiếm chỗ P1.
+    skills = load_skill_table(center.settings.data_dir / "reference" / "dispatch_skills.json")
     p1_left = [i for i in plan["unassigned"] if category(i) == Priority.P1]
-    p2_served = [a["incident_id"] for a in plan["assignments"] if category(a["incident_id"]) == Priority.P2]
-    assert not (p1_left and p2_served), f"P1 chưa có đội {p1_left} trong khi P2 có đội {p2_served}"
+    p2_teams = {a["team_id"] for a in plan["assignments"] if category(a["incident_id"]) == Priority.P2}
+
+    def could_serve(team_id: str, iid: str) -> bool:
+        return skills is None or skills.qualified(center.store.teams[team_id], center.incident(iid))
+
+    taken = sorted((i, t) for i in p1_left for t in p2_teams if could_serve(t, i))
+    assert taken == [], f"P1 chưa có đội trong khi đội đủ kỹ năng cho nó nhận P2: {taken}"
+    assert all(
+        plan["unassigned_reasons"][i] == "THIEU_DOI" for i in p1_left
+    )  # đội đủ kỹ năng đều đã kín việc
