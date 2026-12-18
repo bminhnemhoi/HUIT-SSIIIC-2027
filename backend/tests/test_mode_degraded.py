@@ -101,12 +101,13 @@ def test_a_local_client_that_runs_remotely_is_not_local(settings):
 
 def test_length_is_measured_on_the_masked_text(settings):
     """Số điện thoại đã thành ``[SĐT]`` ở cổng tiếp nhận: ngưỡng tính trên văn bản đã che, đúng văn bản sẽ gửi đi."""
-    phone_heavy = SHORT + " gọi 0900000123 hoặc 0900000124"
-    assert len(phone_heavy) > LIMIT
+    phone_heavy = SHORT + " gọi " + ", ".join(f"09000001{i:02d}" for i in range(4))
+    assert len(phone_heavy) > LIMIT  # văn bản gốc vượt ngưỡng
     center, cloud, near = _center(settings)
     center.ingest(phone_heavy, Channel.ZALO)
-    assert len(cloud.calls) == 1
-    assert "0900000123" not in cloud.calls[0][0]
+    assert len(cloud.calls) == 1  # văn bản đã che (bốn số thành [SĐT]) không vượt ngưỡng
+    assert len(cloud.calls[0][0]) <= LIMIT
+    assert "0900000100" not in cloud.calls[0][0]
     assert near is not None
     assert near.calls == []
 

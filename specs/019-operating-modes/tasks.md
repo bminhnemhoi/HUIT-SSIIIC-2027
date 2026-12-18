@@ -123,12 +123,12 @@ nhật ký mỗi lần đổi; nhãn trên mọi màn hình cập nhật ngay.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T023 [P] [US5] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F19-16: ở DEGRADED, tin không dài hơn ngưỡng gọi máy khách đám mây nhỏ, tin dài hơn gọi máy khách cục bộ, không có máy khách cục bộ thì rules; không leo mô hình lớn; nhãn nguồn đúng — backend/tests/test_mode_degraded.py — DoD: test_degraded_routes_by_length đỏ vì DEGRADED chưa phân đường
+- [x] T023 [P] [US5] [GĐ1] [Vai C] [~1h] Viết kiểm thử AC-F19-16: ở DEGRADED, tin không dài hơn ngưỡng gọi máy khách đám mây nhỏ, tin dài hơn gọi máy khách cục bộ, không có máy khách cục bộ thì rules; không leo mô hình lớn; nhãn nguồn đúng — backend/tests/test_mode_degraded.py — DoD: test_degraded_routes_by_length đỏ vì DEGRADED chưa phân đường — Cập nhật 18/12 (Claude, Minh chưa rà): đỏ trước ở 4c76b18 (`CommandCenter` chưa có `local_client`); thêm ca máy khách cục bộ chạy ở máy khác, ca ngưỡng tính trên văn bản đã che, ca ONLINE và OFFLINE giữ như cũ; kiểm bằng cố ý bỏ so ngưỡng thì ba ca phân đường đỏ — bằng chứng: backend/tests/test_mode_degraded.py::test_degraded_routes_by_length; backend/tests/test_mode_degraded.py::test_degraded_long_message_without_local_model_uses_rules
 
 ### Cài đặt
 
-- [ ] T024 [US5] [GĐ1] [Vai C] [~2.5h] Tạo hai máy khách (đám mây và cục bộ) và phân đường theo độ dài ở DEGRADED, giữ nguyên POL-003 và bộ đệm — backend/src/cuunan/extraction/service.py — DoD: T023 xanh; các kiểm thử trích xuất cũ xanh; nhà cung cấp tương thích của PR #28 được coi là đám mây
-- [ ] T025 [US5] [GĐ1] [Vai E] [~2h] Đo phân bố độ dài tin của S1 và S2, chọn ngưỡng, ghi số đo và lý do vào mục R6 — specs/019-operating-modes/research.md — DoD: ngưỡng có số đo; cấu hình `degraded_cloud_max_chars` dùng đúng số đó
+- [x] T024 [US5] [GĐ1] [Vai C] [~2.5h] Tạo hai máy khách (đám mây và cục bộ) và phân đường theo độ dài ở DEGRADED, giữ nguyên POL-003 và bộ đệm — backend/src/cuunan/extraction/service.py — DoD: T023 xanh; các kiểm thử trích xuất cũ xanh; nhà cung cấp tương thích của PR #28 được coi là đám mây — Cập nhật 18/12 (Claude, Minh chưa rà): `ExtractionService._route` (tất định, đo trên văn bản đã che); máy khách cục bộ thứ hai `make_degraded_local_client` từ `CUUNAN_DEGRADED_LOCAL_MODEL` ở `ollama_url`, xét cục bộ lúc dùng; POL-003 và bộ đệm giữ nguyên; bản ghi EXTRACT có khóa `route` (`dam_may_nho`, `cuc_bo`, `quy_tac`) chỉ ở DEGRADED — bằng chứng: backend/tests/test_mode_degraded.py::test_a_local_client_that_runs_remotely_is_not_local; backend/tests/test_mode_degraded.py::test_online_ignores_length_and_may_escalate
+- [x] T025 [US5] [GĐ1] [Vai E] [~2h] Đo phân bố độ dài tin của S1 và S2, chọn ngưỡng, ghi số đo và lý do vào mục R6 — specs/019-operating-modes/research.md — DoD: ngưỡng có số đo; cấu hình `degraded_cloud_max_chars` dùng đúng số đó — Cập nhật 18/12 (Claude, Minh chưa rà): đo trên S1 đến S4 (414 tin tổng hợp), bảng và lý do ở research.md R6; giữ 280 vì cả 29 tin dài hơn 280 ký tự đều là bản ghi tổng đài; `degraded_cloud_max_chars` mặc định 280 — bằng chứng: specs/019-operating-modes/research.md
 
 ---
 
