@@ -18,6 +18,73 @@ export function capacityWarningVi(a: Pick<Assignment, "capacity_warning">): stri
   return typeof w === "string" && w.trim() ? w.trim() : null;
 }
 
+/** Câu nguồn tuyến của một lệnh (F23 T031). `warn`: thời gian có thể sai, cần hỏi đội. */
+export interface RouteNote {
+  text: string;
+  warn: boolean;
+}
+
+const NOT_APPLIED = "chưa áp dụng vùng ngập";
+
+/**
+ * Phương án có xét lớp chặn đường (F23): có tuyến tránh ngập, có cặp phải ước lượng, hoặc ghi chú lớp chặn là
+ * phiên bản lớp (`lop@băm`) hay "chưa áp dụng vùng ngập: <lý do>". Phương án GĐ0 thì không.
+ */
+export function floodAware(
+  plan: Pick<DispatchPlan, "assignments" | "closures_snapshot" | "fallback_pairs">,
+): boolean {
+  const snap = plan.closures_snapshot ?? "";
+  return (
+    snap.startsWith(NOT_APPLIED) ||
+    /@[0-9a-f]{12}$/.test(snap) ||
+    (plan.fallback_pairs ?? 0) > 0 ||
+    plan.assignments.some((a) => a.route_source === "tranh_ngap")
+  );
+}
+
+/**
+ * Nguồn tuyến của một lệnh. Phương án GĐ0 (mọi lệnh là ước lượng, câu chung đã nói) thì chỉ có câu khi đường thẳng
+ * cắt vùng chặn; phương án có xét lớp chặn thì lệnh ước lượng ghi rõ "ước lượng, chưa tránh vùng ngập".
+ */
+export function routeNoteVi(
+  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "mode">,
+  aware: boolean,
+): RouteNote | null {
+  const cross = a.crosses_closure === true;
+  switch (a.route_source) {
+    case "tranh_ngap":
+      return a.access_point_only
+        ? { text: "Tuyến tránh ngập, dừng ở mép vùng ngập; chặng cuối phải đi đường thủy", warn: true }
+        : { text: "Tuyến tránh ngập", warn: false };
+    case "mat_nuoc":
+      return { text: "Ca nô theo mặt nước, ước lượng đường chim bay", warn: false };
+    case "bang_luu_san":
+      return { text: "Thời gian theo bảng đường lưu sẵn, chưa tránh vùng ngập", warn: cross };
+    default:
+      // câu cờ theo AC-F23-13
+      if (cross) return { text: "Ước lượng, chưa tránh vùng ngập: đường thẳng cắt vùng ngập, kiểm với đội", warn: true };
+      return aware ? { text: "Ước lượng, chưa tránh vùng ngập", warn: false } : null;
+  }
+}
+
+/**
+ * Câu chung về lớp chặn của phương án (F23 T031, T024): vì sao chưa áp dụng vùng ngập, bao nhiêu cặp phải ước lượng,
+ * và lớp chặn đã đổi sau khi lập phương án.
+ */
+export function floodNotesVi(
+  plan: Pick<DispatchPlan, "closures_snapshot" | "fallback_pairs" | "closures_changed">,
+): string[] {
+  const out: string[] = [];
+  const snap = (plan.closures_snapshot ?? "").trim();
+  if (snap.startsWith(NOT_APPLIED + ": ")) {
+    out.push(`Chưa áp dụng vùng ngập: ${snap.slice(NOT_APPLIED.length + 2)}.`);
+  }
+  const n = plan.fallback_pairs ?? 0;
+  if (n > 0) out.push(`${n} cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời kịp.`);
+  if (plan.closures_changed) out.push("Lớp chặn đường đã đổi sau khi lập phương án, nên đề xuất lại.");
+  return out;
+}
+
 /** Một đội hỗ trợ của một sự vụ đã tách (F14 T027): tên đội như thanh đội hiển thị, số người đội đó chở. */
 export interface SupportLine {
   teamId: string;
