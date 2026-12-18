@@ -540,7 +540,7 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-18 | Chưa | — | T037, T042 |
 | AC-F10-19 | Chưa | — | T038, T043 |
 | AC-F10-20 | Chưa | — | T039, T044, T045 |
-| AC-F10-21 | Chưa | — | T028, T034 |
+| AC-F10-21 | Đạt | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (ghim ra ngoài vùng ngập: bằng chứng cũ "đã thay bởi vị trí ghim", trọng số 0, C giảm, P1 giữ), `backend/tests/test_center_flow.py::test_pin_into_flood_zone_adds_evidence` (thiếu vị trí, ghim vào vùng ngập: có bằng chứng mới) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu (có trích đường dẫn và tên mã):
 

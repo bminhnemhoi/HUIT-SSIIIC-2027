@@ -239,3 +239,15 @@ def test_a_machine_cannot_record_a_handover(center, settings, kind):
     entries = center.ledger.for_incident(iid)
     assert not [e for e in entries if e.action == "HANDOVER"]
     assert len([e for e in entries if e.action == "AUTH:TU_CHOI" and e.actor_id == "tu-dong"]) == 1
+
+
+def test_shipped_table_is_approved_and_lists_the_emergency_numbers():
+    """Bảng ``data/reference/handover_targets.json`` được Vai A duyệt ngày 19/12/2026 nên nạp được (không bị từ chối vì
+    chưa duyệt), và có đủ ba số khẩn cấp quốc gia mà thẻ chuyển giao gợi ý."""
+    from pathlib import Path
+
+    from cuunan.dispatch.handover import load_table
+
+    table = load_table(Path(__file__).resolve().parents[2] / "data" / "reference" / "handover_targets.json")
+    assert (table.approved_by, str(table.approved_on)) == ("vai_a", "2026-12-19")
+    assert {"113", "114", "115"} <= {t.call for t in table.targets}

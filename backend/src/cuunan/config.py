@@ -191,7 +191,7 @@ class Settings(BaseSettings):
     commune_risk_in_triage: bool = False
     triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
     triage_theta2: float = TRIAGE_THETA2_DEFAULT
-    p1_escalation_minutes: int = 30  # bất biến I4
+    p1_escalation_minutes: int = 30  # bất biến I4; Vai A chốt 30 phút ngày 19/12/2026 (F01 research R-07)
     stale_after_hours: float = 6.0  # bất biến I5
     # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
     tick_interval_s: float = Field(default=30.0, ge=0)

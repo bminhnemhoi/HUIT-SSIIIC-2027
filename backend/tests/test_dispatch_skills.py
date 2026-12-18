@@ -231,14 +231,16 @@ def _reject_all(_plan):
     return PlanDecision(approve=[], note="kiểm thử: không duyệt lệnh nào, đề xuất lại")
 
 
-def test_shipped_draft_table_is_valid_unapproved_and_uses_known_skills():
-    """Bản nháp T025 nạp được, chưa duyệt (nên tắt), và mọi tên kỹ năng có ở ít nhất một đội: gõ sai tên là bắt được."""
+def test_shipped_table_is_approved_and_uses_known_skills():
+    """Bảng T025 nạp được, Vai A đã duyệt ngày 19/12/2026 (nên bộ giải dùng), và mọi tên kỹ năng có ở ít nhất một đội:
+    gõ sai tên là bắt được."""
     from pathlib import Path
 
     ref = Path(__file__).resolve().parents[2] / "data" / "reference"
     table = SkillTable.model_validate(json.loads((ref / "dispatch_skills.json").read_text(encoding="utf-8")))
-    assert not table.approved
-    assert load_skill_table(ref / "dispatch_skills.json") is None
+    assert table.approved
+    assert (table.approved_by, str(table.approved_on)) == ("vai_a", "2026-12-19")
+    assert load_skill_table(ref / "dispatch_skills.json") == table
     known = {
         s for t in json.loads((ref / "teams.json").read_text(encoding="utf-8"))["teams"] for s in t["skills"]
     }
