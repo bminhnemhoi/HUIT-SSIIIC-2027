@@ -94,6 +94,13 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("household.status", _DESK, "ghi tình trạng hộ", "F38"),
         # F38 T055: nút "Đã kiểm tra" từng nhà trên thẻ của F15; đội đúng nhiệm vụ do dịch vụ sổ hộ tự kiểm
         Permission("household.mark_checked", (Role.DOI_TRUONG,), "đánh dấu đã kiểm tra hộ", "F38"),
+        # F32: cán bộ trực soạn và theo dõi đợt điểm danh; chỉ người chỉ huy duyệt, hủy, đóng (R-01 lớp 2, AC-F32-05)
+        Permission("checkin.draft", _DESK, "soạn đợt điểm danh", "F32"),
+        Permission("checkin.view", _DESK, "xem đợt điểm danh", "F32"),
+        Permission("checkin.approve", (Role.CHI_HUY,), "duyệt đợt điểm danh", "F32"),
+        Permission("checkin.cancel", (Role.CHI_HUY,), "hủy đợt điểm danh", "F32"),
+        Permission("checkin.close", (Role.CHI_HUY,), "đóng đợt điểm danh", "F32"),
+        Permission("checkin.simulator", _DESK, "bật bộ giả lập trả lời", "F32"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
         Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
         # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo

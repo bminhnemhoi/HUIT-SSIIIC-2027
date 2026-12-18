@@ -186,3 +186,15 @@ def ledger_with() -> Callable[..., DecisionLedger]:
         return ledger
 
     return build
+
+
+@pytest.fixture
+def checkin_template(monkeypatch: pytest.MonkeyPatch):
+    """F32: mẫu ``DIEM_DANH`` đã duyệt, cố định trong phạm vi một kiểm thử (kiểm thử không phụ thuộc người duyệt thật)."""
+    from dataclasses import replace
+
+    from cuunan.comms import templates
+
+    tpl = replace(templates.CHECKIN_TEMPLATES["DIEM_DANH"], approved_by="kiem-thu", approved_at="2026-12-18")
+    monkeypatch.setitem(templates.CHECKIN_TEMPLATES, "DIEM_DANH", tpl)
+    return tpl

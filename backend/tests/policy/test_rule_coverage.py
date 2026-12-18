@@ -197,6 +197,50 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
         ("dữ liệu thật", _a("LAM_MOI_DU_LIEU_DEMO", CHI_HUY, None, data_status="Actual"), BLOCK),
         ("trực xã xin làm mới", _a("LAM_MOI_DU_LIEU_DEMO", TRUC, None, data_status="Exercise"), ASK),
     ],
+    "POL-012": [
+        (
+            "đợt đã duyệt bởi chỉ huy",
+            _a(
+                "GUI_TIN_DAN",
+                SYS,
+                None,
+                kind="diem_danh",
+                round_id="DDABCDEF",
+                approver_id="chi-huy-a",
+                approver_role="chi_huy",
+                round_state="da_duyet",
+            ),
+            ALLOW,
+        ),
+        (
+            "người duyệt là trực xã",
+            _a(
+                "GUI_TIN_DAN",
+                SYS,
+                None,
+                kind="diem_danh",
+                round_id="DDABCDEF",
+                approver_id="truc-b",
+                approver_role="truc_xa",
+                round_state="da_duyet",
+            ),
+            BLOCK,
+        ),
+        (
+            "đợt còn là nháp",
+            _a(
+                "GUI_TIN_DAN",
+                SYS,
+                None,
+                kind="diem_danh",
+                round_id="DDABCDEF",
+                approver_id="chi-huy-a",
+                approver_role="chi_huy",
+                round_state="nhap",
+            ),
+            BLOCK,
+        ),
+    ],
     "POL-013": [
         (
             "trực xã hạ chế độ",

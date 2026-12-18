@@ -401,6 +401,89 @@ CREATE TABLE notification (
 );
 
 -- -----------------------------------------------------------------------------
+-- 9b. Điểm danh an toàn (F32, specs/032-safety-check-in/data-model.md mục 3). Lúc chạy dùng kho SQLite của
+--     backend/src/cuunan/store/sqlite.py; các bảng này là hợp đồng lưu trữ khi F27 bật Postgres. Không cột nào chứa số
+--     điện thoại thô, tên người hay nguyên văn câu trả lời; mã hộ trỏ về sổ hộ của F38 (bảng hộ thêm cùng đợt với F38).
+-- -----------------------------------------------------------------------------
+CREATE TABLE checkin_round (
+  round_id           text PRIMARY KEY CHECK (round_id ~ '^DD[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'),
+  commune_code       text NOT NULL,
+  area               jsonb NOT NULL,                -- AreaSpec: đa giác [[kinh, vĩ], ...] hoặc danh sách thôn
+  event_kind         text NOT NULL CHECK (event_kind IN ('mua_lu', 'bao', 'sat_lo', 'trieu_cuong', 'ngap')),
+  template_id        text NOT NULL,
+  template_version   text NOT NULL,
+  deadline_minutes   smallint NOT NULL CHECK (deadline_minutes IN (30, 60, 120)),
+  created_by         text NOT NULL,
+  approved_by        text,
+  approved_role      app_role,
+  state              text NOT NULL CHECK (state IN ('nhap', 'da_duyet', 'dang_cho', 'da_dong', 'da_huy')),
+  created_at         timestamptz NOT NULL,
+  approved_at        timestamptz,
+  first_delivered_at timestamptz,
+  closed_at          timestamptz,
+  close_reason       text CHECK (close_reason IN ('het_han', 'chi_huy_dong')),
+  simulated          boolean NOT NULL,
+  approval_hash      char(64),
+  close_hash         char(64),
+  -- POL-012 ở tầng lưu trữ: đợt đã duyệt luôn có người duyệt vai chỉ huy (AC-F32-01)
+  CHECK (state NOT IN ('da_duyet', 'dang_cho', 'da_dong')
+         OR (approved_by IS NOT NULL AND approved_role = 'chi_huy' AND approved_at IS NOT NULL)),
+  CHECK (state <> 'dang_cho' OR first_delivered_at IS NOT NULL),
+  CHECK ((state = 'da_dong') = (close_reason IS NOT NULL))
+);
+CREATE INDEX checkin_round_commune_state ON checkin_round (commune_code, state);
+
+CREATE TABLE checkin_target (
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  contact_ref    text NOT NULL,                     -- khóa liên lạc của sổ hộ, không phải số thô
+  send_status    text NOT NULL DEFAULT 'cho_gui'
+                 CHECK (send_status IN ('cho_gui', 'da_gui', 'chua_gui_duoc', 'da_huy')),
+  delivered_at   timestamptz,
+  result         text NOT NULL DEFAULT 'chua_tra_loi'
+                 CHECK (result IN ('chua_tra_loi', 'on', 'can_giup', 'da_so_tan', 'tra_loi_khac')),
+  replied_at     timestamptz,
+  late           boolean NOT NULL DEFAULT false,
+  msg_id         text,
+  PRIMARY KEY (round_id, household_id)
+);
+CREATE INDEX checkin_target_contact ON checkin_target (contact_ref);
+
+CREATE TABLE checkin_reply (
+  reply_id       text PRIMARY KEY,
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  result         text NOT NULL CHECK (result IN ('on', 'can_giup', 'da_so_tan', 'tra_loi_khac')),
+  channel        channel NOT NULL,
+  at             timestamptz NOT NULL,
+  late           boolean NOT NULL,
+  simulated      boolean NOT NULL,
+  msg_id         text,                              -- tin của cổng ("Cần giúp", câu khác); nguyên văn ở bảng report
+  FOREIGN KEY (round_id, household_id) REFERENCES checkin_target
+);
+CREATE INDEX checkin_reply_round_household_at ON checkin_reply (round_id, household_id, at);
+
+CREATE TABLE checkin_outbox (                     -- hàng đợi tin của đợt; khóa chống gửi trùng của R-03
+  key            char(64) PRIMARY KEY,              -- sha256(liên hệ | đợt | mẫu | 0)
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  message        jsonb NOT NULL,                    -- CheckInMessage: hai dạng của tin, khóa liên lạc, không số thô
+  status         text NOT NULL DEFAULT 'cho_gui' CHECK (status IN ('cho_gui', 'da_gui', 'chua_gui_duoc', 'da_huy')),
+  simulated      boolean NOT NULL,
+  attempts       smallint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  delivered_at   timestamptz,
+  FOREIGN KEY (round_id, household_id) REFERENCES checkin_target
+);
+CREATE INDEX checkin_outbox_pending ON checkin_outbox (status) WHERE status = 'cho_gui';
+
+CREATE TABLE checkin_message_link (               -- R-05: tin của cổng sinh từ câu trả lời điểm danh
+  msg_id         text PRIMARY KEY,
+  household_id   text NOT NULL,
+  round_id       text NOT NULL REFERENCES checkin_round,
+  incident_id    text
+);
+
+-- -----------------------------------------------------------------------------
 -- 10. Nhật ký quyết định — chỉ ghi thêm, băm nối chuỗi (ledger/ledger.py)
 -- -----------------------------------------------------------------------------
 CREATE TABLE audit_log (

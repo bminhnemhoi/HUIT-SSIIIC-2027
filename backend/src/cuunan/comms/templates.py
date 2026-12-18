@@ -7,9 +7,15 @@ bằng dòng ghi rõ là tin tự động (Luật AI 134/2025: minh bạch nội
 from __future__ import annotations
 
 import string
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from cuunan.domain.enums import Channel
 from cuunan.domain.models import CitizenMessage
+from cuunan.geo.ascii_fold import ascii_fold
+
+if TYPE_CHECKING:
+    from cuunan.checkin.models import CheckInMessage
 
 FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự án]. Khẩn cấp gọi 112.)"
 
@@ -55,4 +61,77 @@ def render(
     body = tpl.format(ticket=ticket, **slots) + "\n" + FOOTER
     return CitizenMessage(
         ticket_code=ticket, contact_ref=contact_ref, channel=channel, template_id=template_id, body_vi=body
+    )
+
+
+# ------------------------------------------------------------------ F32: tin điểm danh an toàn (data-model.md mục 5)
+# Loại sự kiện đã duyệt cho khe ``su_kien`` (AC-F32-10): mã → chữ trong tin. Bản SMS bỏ dấu.
+CHECKIN_EVENTS: dict[str, str] = {
+    "mua_lu": "mưa lũ",
+    "bao": "bão",
+    "sat_lo": "sạt lở",
+    "trieu_cuong": "triều cường",
+    "ngap": "ngập",
+}
+CHECKIN_SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
+
+
+@dataclass(frozen=True, slots=True)
+class CheckInTemplate:
+    """Mẫu tin điểm danh hai dạng. ``approved_by`` rỗng thì POL-002 trả "hỏi người": đợt không gửi được (AC-F32-10)."""
+
+    template_id: str
+    version: str
+    body_vi: str
+    sms: str
+    approved_by: str | None = None
+    approved_at: str | None = None
+
+
+# Câu chữ ở data-model.md mục 5. Vai A duyệt nguyên văn ngày 19/12/2026 cùng ngưỡng và từ khóa trả lời (research.md Q2,
+# Q3). Đổi câu chữ thì nâng ``version`` và để trống người duyệt cho tới khi Vai A duyệt lại: POL-002 so cả phiên bản.
+CHECKIN_TEMPLATES: dict[str, CheckInTemplate] = {
+    "DIEM_DANH": CheckInTemplate(
+        template_id="DIEM_DANH",
+        version="2026.12.18.1",
+        body_vi=(
+            "{xa} đang điểm danh an toàn vì {su_kien}. Trả lời 1 nếu Ổn, 2 nếu Cần giúp, 3 nếu Đã sơ tán. "
+            "Hạn trả lời: trong {han} phút."
+        ),
+        sms=(
+            "{xa} diem danh an toan vi {su_kien}. Tra loi 1=On, 2=Can giup, 3=Da so tan. Han {han} phut. "
+            + CHECKIN_SMS_FOOTER
+        ),
+        approved_by="vai_a",
+        approved_at="2026-12-19",
+    ),
+}
+
+
+def render_checkin(
+    tpl: CheckInTemplate,
+    *,
+    round_id: str,
+    contact_ref: str,
+    channel: Channel,
+    commune_name: str,
+    event_kind: str,
+    deadline_minutes: int,
+) -> CheckInMessage:
+    """Điền khe của mẫu điểm danh: tên xã, loại sự kiện đã duyệt, thời hạn. Loại sự kiện lạ thì ``TemplateError``."""
+    from cuunan.checkin.models import CheckInMessage
+
+    if event_kind not in CHECKIN_EVENTS:
+        raise TemplateError(f"loại sự kiện {event_kind} không thuộc danh sách đã duyệt")
+    event = CHECKIN_EVENTS[event_kind]
+    body = tpl.body_vi.format(xa=commune_name, su_kien=event, han=deadline_minutes) + "\n" + FOOTER
+    sms = tpl.sms.format(xa=ascii_fold(commune_name), su_kien=ascii_fold(event), han=deadline_minutes)
+    return CheckInMessage(
+        round_code=round_id,
+        contact_ref=contact_ref,
+        channel=channel,
+        template_id=tpl.template_id,
+        template_version=tpl.version,
+        body_vi=body,
+        sms=sms,
     )

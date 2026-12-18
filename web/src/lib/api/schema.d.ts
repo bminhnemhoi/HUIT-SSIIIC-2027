@@ -524,6 +524,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rounds
+         * @description Mọi đợt, cũ trước, kèm trạng thái bằng chữ, nhãn mô phỏng và số theo kết quả.
+         */
+        get: operations["rounds_api_checkins_get"];
+        put?: never;
+        /**
+         * Draft
+         * @description Lưu nháp một đợt (cán bộ trực hoặc người chỉ huy). Chưa có danh sách nhận tin, chưa gửi gì.
+         */
+        post: operations["draft_api_checkins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_checkins__round_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description Năm nhóm hộ của vùng (AC-F32-06) và hai dạng của tin, để người chỉ huy xem trước khi duyệt.
+         */
+        get: operations["preview_api_checkins__round_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Người chỉ huy duyệt (AC-F32-05). ``round`` là đợt lúc duyệt; tin được giao ngay sau đó (bộ nối giả lập, hoặc kênh
+         *     thật khi có mạng), xem trạng thái mới ở ``GET /api/checkins/{round_id}``.
+         */
+        post: operations["approve_api_checkins__round_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel
+         * @description Hủy đợt chưa giao tin nào (AC-F32-21); đợt đã giao tin thì 409, chỉ đóng được.
+         */
+        post: operations["cancel_api_checkins__round_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}:close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description Người chỉ huy đóng sớm một đợt đang chờ trả lời.
+         */
+        post: operations["close_api_checkins__round_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description Bản tổng kết của đợt đã đóng (AC-F32-22); đợt chưa đóng thì 409.
+         */
+        get: operations["summary_api_checkins__round_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/{round_id}/simulator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulator
+         * @description Bật bộ giả lập trả lời cho một đợt mô phỏng đang chờ (AC-F32-23); đợt có kênh thật thì 409 (AC-F32-24).
+         */
+        post: operations["simulator_api_checkins__round_id__simulator_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1788,6 +1950,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AreaSpec
+         * @description Vùng điểm danh: đa giác ``[[kinh, vĩ], ...]`` (thứ tự GeoJSON, vòng khép kín) hoặc danh sách thôn.
+         */
+        AreaSpec: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "polygon" | "thon";
+            /** Polygon */
+            polygon?: number[][] | null;
+            /** Thon */
+            thon?: string[] | null;
+        };
         /** BlindAssessmentIn */
         BlindAssessmentIn: {
             /**
@@ -1903,6 +2080,11 @@ export interface components {
          * @enum {string}
          */
         CallbackResult: "xac_nhan" | "da_an_toan" | "chua_lien_lac_duoc" | "sai_thong_tin";
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+        };
         /** CardCheckIn */
         CardCheckIn: {
             /** Team Id */
@@ -1913,6 +2095,78 @@ export interface components {
          * @enum {string}
          */
         Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+        /** CheckInPreview */
+        CheckInPreview: {
+            /** In Area */
+            in_area: number;
+            /** Recipients */
+            recipients: string[];
+            /** Shared Contact */
+            shared_contact: string[];
+            /** No Contact */
+            no_contact: string[];
+            /** Open Incident */
+            open_incident: string[];
+            /** Other Round */
+            other_round: string[];
+            /** Body Vi */
+            body_vi: string;
+            /** Sms */
+            sms: string;
+            /** Deadline Minutes */
+            deadline_minutes: number;
+        };
+        /** CheckInRound */
+        CheckInRound: {
+            /** Round Id */
+            round_id: string;
+            /** Commune Code */
+            commune_code: string;
+            area: components["schemas"]["AreaSpec"];
+            /**
+             * Event Kind
+             * @enum {string}
+             */
+            event_kind: "mua_lu" | "bao" | "sat_lo" | "trieu_cuong" | "ngap";
+            /** Template Id */
+            template_id: string;
+            /** Template Version */
+            template_version: string;
+            /**
+             * Deadline Minutes
+             * @enum {integer}
+             */
+            deadline_minutes: 30 | 60 | 120;
+            /** Created By */
+            created_by: string;
+            /** Approved By */
+            approved_by?: string | null;
+            approved_role?: components["schemas"]["Role"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "nhap" | "da_duyet" | "dang_cho" | "da_dong" | "da_huy";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Approved At */
+            approved_at?: string | null;
+            /** First Delivered At */
+            first_delivered_at?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Close Reason */
+            close_reason?: ("het_han" | "chi_huy_dong") | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Approval Hash */
+            approval_hash?: string | null;
+            /** Close Hash */
+            close_hash?: string | null;
+        };
         /** CheckRequestIn */
         CheckRequestIn: {
             /**
@@ -1957,6 +2211,20 @@ export interface components {
         ClosureRemoveIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * DraftIn
+         * @description Vùng, loại sự kiện và thời hạn được dịch vụ kiểm (400 kèm lý do tiếng Việt), không phải lớp HTTP (422).
+         */
+        DraftIn: {
+            /** Area */
+            area: {
+                [key: string]: unknown;
+            };
+            /** Event Kind */
+            event_kind: string;
+            /** Deadline Minutes */
+            deadline_minutes: number;
         };
         /** EditFieldsIn */
         EditFieldsIn: {
@@ -2373,10 +2641,20 @@ export interface components {
             reason: string;
         };
         /**
+         * Role
+         * @enum {string}
+         */
+        Role: "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
+        /**
          * SenderKind
          * @enum {string}
          */
         SenderKind: "nan_nhan" | "nguoi_than" | "tinh_nguyen" | "khong_ro";
+        /** SimulatorIn */
+        SimulatorIn: {
+            /** Seed */
+            seed: number;
+        };
         /**
          * SitRep
          * @description Một bản báo cáo nhanh (data-model mục 2). Không sửa được sau khi tạo; số liệu mới thì tạo nháp mới.
@@ -3563,6 +3841,330 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rounds_api_checkins_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_api_checkins_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_checkins__round_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_checkins__round_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_checkins__round_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_checkins__round_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_api_checkins__round_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_checkins__round_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulator_api_checkins__round_id__simulator_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
                     };
                 };
             };

@@ -403,38 +403,42 @@ duyệt chưa giao tin có thể sang đã hủy (data-model.md).
 - Tỉ lệ mặc định của bộ giả lập trả lời là giả định để diễn tập, không phải số liệu thật, và gắn nhãn "mô phỏng".
 - Tên sản phẩm đổi theo PR sửa hiến pháp; F32 không tự đổi.
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit 3b461f6)
+## Hiện trạng (đối chiếu mã ngày 18/12/2026, commit 8b91df3)
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F32-01 | Chưa | Chưa có đợt điểm danh; luật duyệt điều động POL-004 là mẫu để viết luật mới `backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py` | T009, T013 |
-| AC-F32-02 | Chưa | Mẫu đã duyệt và dòng tin tự động có sẵn `backend/src/cuunan/comms/templates.py:14-23`; luật mẫu `backend/src/cuunan/policy/rules/pol_002_citizen_template.py:13-28` | T015, T020 |
-| AC-F32-03 | Chưa | — | T022, T026 |
-| AC-F32-04 | Chưa | — | T035, T038, T039 |
-| AC-F32-05 | Chưa | — | T010, T013, T014 |
-| AC-F32-06 | Chưa | — | T011, T012 |
-| AC-F32-07 | Chưa | — | T016, T012 |
-| AC-F32-08 | Chưa | — | T017, T012 |
-| AC-F32-09 | Chưa | — | T018, T021 |
-| AC-F32-10 | Chưa | — | T019, T006, T008, T013 |
-| AC-F32-11 | Chưa | Luật mất liên lạc với người khó tự sơ tán đã có `backend/src/cuunan/triage/scoring.py:106-110` | T023, T027, T028 |
-| AC-F32-12 | Chưa | — | T024, T026 |
-| AC-F32-13 | Chưa | — | T025, T028 |
-| AC-F32-14 | Chưa | — | T029, T033 |
-| AC-F32-15 | Chưa | — | T030, T033 |
-| AC-F32-16 | Chưa | — | T031, T033 |
-| AC-F32-17 | Chưa | — | T032, T034 |
-| AC-F32-18 | Chưa | — | T036, T038 |
-| AC-F32-19 | Chưa | — | T037, T038 |
-| AC-F32-20 | Chưa | — | T040, T043, T044, T045 |
-| AC-F32-21 | Chưa | — | T041, T043 |
-| AC-F32-22 | Chưa | — | T042, T043 |
-| AC-F32-23 | Chưa | — | T046, T048 |
-| AC-F32-24 | Chưa | — | T047, T048 |
+| AC-F32-01 | Đạt | `backend/tests/test_checkin_rounds.py::test_no_round_without_commander`, `backend/tests/test_checkin_rounds.py::test_only_http_drafts_rounds`, `backend/tests/policy/test_pol_012_checkin_approval.py::test_checkin_needs_commander` | — |
+| AC-F32-02 | Đạt | `backend/tests/test_checkin_rounds.py::test_each_contact_gets_one_message` (200 hộ, dừng sau 80 tin, tắt ngang rồi chạy lại) | — |
+| AC-F32-03 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_becomes_linked_message`; p95 đo ở research.md mục Số đo | — |
+| AC-F32-04 | Đạt | `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety` | — |
+| AC-F32-05 | Đạt | `backend/tests/test_checkin_rounds.py::test_only_commander_approves`, `backend/tests/test_checkin_api.py::test_checkin_http_flow` (403 qua HTTP) | — |
+| AC-F32-06 | Một phần | Máy chủ: `backend/tests/test_checkin_rounds.py::test_preview_counts_five_kinds`, `backend/tests/test_checkin_rounds.py::test_preview_polygon_area` | Giao diện bản xem trước T044 |
+| AC-F32-07 | Đạt | `backend/tests/test_checkin_rounds.py::test_shared_contact_skipped` | — |
+| AC-F32-08 | Đạt | `backend/tests/test_checkin_rounds.py::test_open_incident_and_other_round_skipped` | — |
+| AC-F32-09 | Đạt | `backend/tests/test_checkin_rounds.py::test_replay_never_reaches_real_connector`, `backend/tests/test_checkin_rounds.py::test_exercise_never_reaches_real_connector` | — |
+| AC-F32-10 | Đạt | `backend/tests/test_checkin_rounds.py::test_unapproved_template_blocks_round`, `backend/tests/test_checkin_rounds.py::test_draft_rejects_unknown_kind_and_empty_registry`, `backend/tests/test_checkin_models.py::test_shipped_template_approved_by_vai_a` (Vai A duyệt câu chữ 19/12/2026) | — |
+| AC-F32-11 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_uses_household_facts` | — |
+| AC-F32-12 | Đạt | `backend/tests/test_checkin_replies.py::test_free_text_reply_goes_to_intake` | — |
+| AC-F32-13 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_merges_with_relative_report` (cờ `CUNG_HO`) | — |
+| AC-F32-14 | Đạt | `backend/tests/test_checkin_replies.py::test_ok_reply_records_safe_stay` | — |
+| AC-F32-15 | Đạt | `backend/tests/test_checkin_replies.py::test_evacuated_reply_records_evacuated` | — |
+| AC-F32-16 | Đạt | `backend/tests/test_checkin_replies.py::test_ok_reply_with_open_incident_goes_to_review` | — |
+| AC-F32-17 | Đạt | `backend/tests/test_checkin_replies.py::test_later_reply_wins` | — |
+| AC-F32-18 | Đạt | `backend/tests/test_checkin_rounds.py::test_evacuated_silent_household_unchanged` | — |
+| AC-F32-19 | Đạt | `backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery` | — |
+| AC-F32-20 | Một phần | Máy chủ: sự kiện SSE `checkin` và số đếm (`backend/tests/test_checkin_rounds.py::test_summary_after_close`) | Khung điểm danh T044, kiểm thử trình duyệt T040 |
+| AC-F32-21 | Đạt | `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules`, `backend/tests/test_checkin_api.py::test_checkin_http_errors` | — |
+| AC-F32-22 | Một phần | Máy chủ: `backend/tests/test_checkin_rounds.py::test_summary_after_close` (số, danh sách, mã băm, không khóa liên lạc hay số điện thoại) | Màn tổng kết trên bàn trực T044 |
+| AC-F32-23 | Đạt | `backend/tests/test_checkin_simulator.py::test_simulator_is_deterministic`, `backend/tests/test_checkin_simulator.py::test_simulator_http` | — |
+| AC-F32-24 | Đạt | `backend/tests/test_checkin_simulator.py::test_simulator_refuses_real_channel` | — |
 
 Ghi chú đối chiếu:
 
-- Đọc mã ở `backend/` và `web/` của commit 3b461f6 (nền của nhánh `docs/tong-the`). Không có mã nào về điểm danh hay sổ hộ;
-  mọi AC là "Chưa".
+- Đối chiếu 18/12/2026 (Claude, Minh chưa rà) trên commit 8b91df3 của nhánh `feat/f32-diem-danh`: phần máy chủ của mọi
+  story đã có ở `backend/src/cuunan/checkin/`, `backend/src/cuunan/api/checkins.py` và luật POL-012
+  (`backend/src/cuunan/policy/rules/pol_012_checkin_approval.py`). Ba AC còn "Một phần" vì thiếu giao diện (T044, T045, T040).
+  Mẫu `DIEM_DANH` được Vai A duyệt nguyên văn ngày 19/12/2026 cùng ngưỡng và từ khóa (T001, Q2, Q3).
+  Kiểm thử cố định mẫu đã duyệt bằng đồ gá `checkin_template`.
+- Lần đối chiếu trước (10/12/2026, commit 3b461f6): chưa có mã nào về điểm danh hay sổ hộ; mọi AC là "Chưa".
 - `ProposedAction` hiện có hành động `GUI_TIN_DAN` (`backend/src/cuunan/domain/models.py:295-310`); F32 dùng lại hành động này
   với loại "điểm danh" trong payload, không thêm hành động mới vào hợp đồng của F01.

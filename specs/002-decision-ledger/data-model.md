@@ -127,6 +127,13 @@ hash      = sha256(canonical).hexdigest()
 | `HOUSEHOLD:CHECK_REQUESTED` (có, F38) | human (bàn trực) | `service/center.py` (`create_check_incident`) | `target` (mã hộ), `incident_id`, `note` (đã che) | — | — |
 | `HOUSEHOLD:LINK` (có, F38) | system (`khoang_cach`); human (`nguoi_chon`, `kiem_tra`, gộp tay) | `service/households.py` | `household_id`, `incident_id`, `method`, `distance_m`; khi gộp tay thêm `from_incident_id`; không tọa độ | — | — |
 | `HOUSEHOLD:UNLINK` (có, F38) | human (bàn trực) | `service/households.py` | `household_id`, `incident_id`, `reason` (đã che) | — | — |
+| `CHECKIN:DRAFT` (có, F32) | human (bàn trực) | `checkin/service.py` | `round_id`, `area_kind`, `area_size`, `event_kind`, `deadline_minutes`, `in_area`; không đa giác, không tên thôn | — | — |
+| `CHECKIN:APPROVED` (có, F32) | human (`chi_huy`) | `checkin/service.py` | `round_id`, `approver_id`, `approver_role`, `recipients`, `template_version` | `approver_id` | — |
+| `CHECKIN:SENT` (có, F32) | system `diem-danh` | `checkin/service.py` | `round_id`, `simulated`; một lần cho mỗi đợt, lúc tin đầu tiên được giao | — | — |
+| `CHECKIN:REPLY` (có, F32) | system `diem-danh` | `checkin/service.py` | `round_id`, `household_id`, `result`, `channel`, `late`, `simulated`; không nguyên văn, không khóa liên lạc | — | — |
+| `CHECKIN:CANCELLED` (có, F32) | human (`chi_huy`) | `checkin/service.py` | `round_id`, `actor_id`, `reason` (đã che) | — | — |
+| `CHECKIN:CLOSED` (có, F32) | system `diem-danh` (hết hạn); human (`chi_huy`, đóng sớm) | `checkin/service.py` | `round_id`, `close_reason`, `counts` | — | — |
+| `CHECKIN:SIMULATOR` (có, F32) | human (bàn trực) | `checkin/service.py` | `round_id`, `seed`, `households`, `replies` | — | — |
 | `IMAGE:RECEIVED` (có, F21) | system `cong-tiep-nhan` | `service/images.py` | `image_id`, `msg_id`, `sha256` và dấu vân tay của ảnh, `mime`, `size_bytes`, cờ `has_captured_at`, `has_geo`; không tọa độ | — | — |
 | `IMAGE:DESCRIBED` (có, F21) | model `doc-anh` | `service/images.py` | `image_id`, `evidence_id`, các nhãn quan sát, `scene_sha256` (không ghi câu mô tả), `source`, `attempts` | — | — |
 | `IMAGE:FLAG` (có, F21) | system `doi-chieu-anh` | `service/images.py` | `flag_id`, `image_id`, `kind`, `origin`, `related_incident_id`, `hamming`, `rule_id` | — | — |

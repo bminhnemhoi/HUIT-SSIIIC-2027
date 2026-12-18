@@ -238,6 +238,8 @@ class MatchKind(StrEnum):
 
 class FlagKind(StrEnum):
     CUNG_SO_KHAC_HO = "CUNG_SO_KHAC_HO"  # cùng số liên lạc nhưng không có bằng chứng cùng hộ
+    # F32 AC-F32-13: câu trả lời điểm danh của một hộ, trong khi hộ đó đã gắn với một sự vụ mở khác (người thân báo trước)
+    CUNG_HO = "CUNG_HO"
     KHAC_NGUOI = "KHAC_NGUOI"  # đủ điểm gộp nhưng hai tin nêu hai người khác nhau (mâu thuẫn mềm, R2)
     VUNG_BIEN = "VUNG_BIEN"  # ngưỡng cờ ≤ điểm < ngưỡng gộp
 

@@ -30,7 +30,7 @@ vào sổ của F38. Một luật mới của F18 chặn mọi tin điểm danh 
 
 **Kiểm thử (Testing)**: pytest `backend/tests/test_checkin_models.py`, `test_checkin_rounds.py`, `test_checkin_replies.py`,
 `test_checkin_api.py`, `test_checkin_simulator.py`, `test_checkin_perf.py`, `tests/policy/test_pol_012_checkin_approval.py`
-(đều mới); Playwright `web/e2e/checkin.spec.ts` (mới); hồi quy `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale`,
+(đều mới); Playwright `web/e2e/checkin.spec.ts` (mới); hồi quy `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`,
 `backend/tests/policy/test_pol_002_citizen_template.py`, `backend/tests/test_replay.py::test_s1_scenario_safety_bar`. Không cần ca
 promptfoo vì F32 không dùng LLM
 
@@ -70,14 +70,14 @@ máy cục bộ (AG7); không đổi hợp đồng `ProposedAction`, `RawMessage
 
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
-| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Chỉ `chi_huy` duyệt gửi (`backend/tests/test_checkin_rounds.py::test_only_commander_can_approve`, T010); không đường tự kích hoạt (`backend/tests/test_checkin_rounds.py::test_no_round_without_human_activation`, T009); tin theo mẫu đã duyệt |
+| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Chỉ `chi_huy` duyệt gửi (`backend/tests/test_checkin_rounds.py::test_only_commander_approves`, T010); không đường tự kích hoạt (`backend/tests/test_checkin_rounds.py::test_no_round_without_commander`, `backend/tests/test_checkin_rounds.py::test_only_http_drafts_rounds`, T009); tin theo mẫu đã duyệt |
 | CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | `AreaSpec`, `CheckInRound`, `CheckInTarget`, `CheckInReply`, `CheckInPreview`, `CheckInMessage` có validator (data-model.md mục 2) ở `backend/src/cuunan/checkin/models.py`; `backend/tests/test_checkin_models.py::test_checkin_contracts_validate` (T003) |
-| CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | F32 không chuyển trạng thái sự vụ trực tiếp; "Cần giúp" đi qua cổng và đồ thị tiếp nhận như mọi tin (`backend/tests/test_checkin_replies.py::test_help_reply_uses_household_hint_and_rules`, T023); vòng đời đợt có hàm chuyển riêng `_move` (T007) |
+| CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | F32 không chuyển trạng thái sự vụ trực tiếp; "Cần giúp" đi qua cổng và đồ thị tiếp nhận như mọi tin (`backend/tests/test_checkin_replies.py::test_need_help_uses_household_facts`, T023); vòng đời đợt một chiều theo bảng `can_move` (`backend/tests/test_checkin_models.py::test_round_lifecycle_one_way`) |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F32 không dùng LLM; mức của sự vụ "Cần giúp" do bộ quy tắc của F11 (T023); gợi ý hộ chỉ điền trường trống, không đặt mức (data-model.md mục 4) |
-| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Mỗi tin qua luật mới và POL-002 (`backend/tests/policy/test_pol_012_checkin_approval.py::test_checkin_needs_commander`, T005); gửi sau bước người chỉ huy duyệt; khóa chống gửi trùng theo đợt (`backend/tests/test_checkin_rounds.py::test_one_message_per_household_through_policy`, T015) |
-| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | `CHECKIN:*` mỗi việc một bản ghi (data-model.md mục 6); `backend/tests/test_checkin_replies.py::test_later_reply_wins_all_logged` (T032) kiểm mỗi câu trả lời một bản ghi |
-| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Soạn, duyệt, bộ giả lập chạy trên máy; kênh thật chờ mạng, thời hạn chưa chạy (`backend/tests/test_checkin_rounds.py::test_deadline_starts_at_first_delivery`, T037); nhãn "mô phỏng" (`web/e2e/checkin.spec.ts`, T040); mọi ngưỡng có [Mục tiêu] |
-| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ khóa liên lạc trong đợt và nhật ký; `CHECKIN:REPLY` không có nguyên văn; bản tổng kết không lộ danh tính (`backend/tests/test_checkin_api.py::test_summary_has_no_identity`, T042) |
+| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Mỗi tin qua luật mới và POL-002 (`backend/tests/policy/test_pol_012_checkin_approval.py::test_checkin_needs_commander`, T005); gửi sau bước người chỉ huy duyệt; khóa chống gửi trùng theo đợt (`backend/tests/test_checkin_rounds.py::test_each_contact_gets_one_message`, T015) |
+| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | `CHECKIN:*` mỗi việc một bản ghi (data-model.md mục 6); `backend/tests/test_checkin_replies.py::test_later_reply_wins` (T032) kiểm mỗi câu trả lời một bản ghi |
+| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Soạn, duyệt, bộ giả lập chạy trên máy; kênh thật chờ mạng, thời hạn chưa chạy (`backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery`, T037); nhãn "mô phỏng" (`web/e2e/checkin.spec.ts`, T040); mọi ngưỡng có [Mục tiêu] |
+| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ khóa liên lạc trong đợt và nhật ký; `CHECKIN:REPLY` không có nguyên văn; bản tổng kết không lộ danh tính (`backend/tests/test_checkin_rounds.py::test_summary_after_close`, T042) |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` trong CI |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Mã, câu chữ mẫu và câu trả lời tổng hợp do đội viết; khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T052) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận AC → kiểm thử trong `specs/032-safety-check-in/tasks.md` phủ 24/24 AC; mỗi phase có "Kiểm thử" trước "Cài đặt" |
@@ -129,6 +129,24 @@ web/src/components/console/checkin-panel.tsx   # (mới) khung điểm danh
 web/src/components/map/area-draw.tsx           # (mới) vẽ vùng
 web/e2e/checkin.spec.ts                        # (mới)
 ```
+
+**Bố cục thật (18/12/2026, Claude, Minh chưa rà)**: khác cây trên ở các điểm sau, hành vi giữ nguyên.
+
+- `checkin/service.py` gộp phần dự kiến cho `rounds.py` và `hints.py` (soạn, xem trước, duyệt, gửi, hủy, đóng, tổng kết,
+  `apply_household_hint`, `link_incident`); `checkin/replies.py` chỉ có `parse_checkin_reply`, định tuyến nằm ở
+  `CheckInService.receive`. Thêm `checkin/connectors.py` (giao thức bộ nối kênh và bộ nối giả lập).
+- `CheckInMessage` đặt ở `checkin/models.py`: `comms/` chưa có `models.py`, `outbound.py` hay `replies.py`. Hàng đợi tin ra
+  của F16 hiện chỉ là danh sách `store.outbox` không thử lại, nên F32 có hàng đợi riêng của đợt (`OutboxItem`, khóa chống gửi
+  trùng của R-03, thử lại 3 lần rồi "chưa gửi được"); mỗi tin vẫn có một `OUTBOX` mang dấu vết của cổng chính sách.
+- Định tuyến câu trả lời: bộ định tuyến của F16 (`ReplyRouter`) chưa nối vào `CommandCenter` (PR #99 còn nháp), nên bộ nối
+  kênh gọi `CommandCenter.receive(text, channel, at, contact_ref=...)`. Khi PR #99 vào, hai bên phải thống nhất "câu hỏi gần
+  nhất" của một liên hệ (research.md R-04).
+- Mã F38 nằm ở `service/households.py` (không có thư mục `households/`): thêm `open_incident`, `open_incidents` và lý do
+  "không trả lời điểm danh lúc HH:MM" ở `review_queue`. Cách gắn `diem_danh` đã có trong `LinkMethod` của F38.
+- Điểm nối với `service/center.py`: `ingest` nhận `contact_ref` và `on_stored`; `_record_extraction` gọi
+  `apply_household_hint` trước khi ghi `EXTRACT`; `step_fuse` gắn hộ theo `diem_danh` và cờ "cùng hộ" (`CUNG_HO`, AC-F32-13);
+  `tick` gọi `CheckInService.tick` ngoài khóa kho; `note_citizen_safe` cho AC-F32-16.
+- R-09: không cần chỉ mục lưới; vòng lặp thẳng trên 2.000 hộ mất 2 ms (research.md mục Số đo).
 
 **Quyết định cấu trúc**: gói riêng `checkin/` vì đợt điểm danh có vòng đời riêng và một người nhận trọn được. Những chỗ chạm
 tệp của tính năng khác (hàng đợi tin ra và định tuyến của F16, gắn hộ và hàng rà soát của F38, điểm sau trích xuất của F03 và

@@ -33,7 +33,8 @@ log = logging.getLogger(__name__)
 RULES_VERSION = f"rules-extractor-v1+{NORMALISER_VERSION}"
 
 
-Origin = Literal["quy_tac", "mo_hinh", "ca_hai"]
+# "so_ho" (F32 R-05): trường còn trống được điền từ sổ hộ khi tin là câu trả lời điểm danh của một hộ
+Origin = Literal["quy_tac", "mo_hinh", "ca_hai", "so_ho"]
 MAX_COUNT = 500
 
 

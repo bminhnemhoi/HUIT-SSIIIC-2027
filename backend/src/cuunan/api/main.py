@@ -20,6 +20,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
+from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_blind import router as blind_router
@@ -178,6 +179,7 @@ app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(communes_router)  # F12 T041
 app.include_router(households_router)  # F12 T047
+app.include_router(checkins_router)  # F32
 
 
 @app.exception_handler(NotFoundError)
