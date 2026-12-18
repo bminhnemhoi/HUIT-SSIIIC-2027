@@ -70,6 +70,19 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 - **GĐ1.**
   - Sau khi mọi P1 đã có đội, sự vụ vượt sức chứa được tách thành các việc con, mỗi việc không vượt sức chứa.
   - Phần còn thiếu ghi vào lý do.
+  - Cách tách do Vai A duyệt ngày 18/12/2026 (T027, "lệnh chính + đội hỗ trợ"):
+    - Một lệnh chính chạy máy trạng thái: `assigned_team_id`, thẻ nhiệm vụ, nút Nhận và Đã an toàn của đội chính.
+    - Đội thêm là đội hỗ trợ, nằm ở danh sách riêng `support_assignments`. Mỗi lệnh, chính hay hỗ trợ, ghi
+      `people_carried`.
+    - Đội hỗ trợ chỉ lấy từ đội rảnh chưa có lệnh nào trong phương án, phải được phép nhận sự vụ (tầm với, vùng ngập,
+      kỹ năng), chưa từng báo không tới được sự vụ đó, và không nằm trong tầm với của một P1 còn thiếu đội.
+    - Thứ tự xét: sự vụ theo bậc rồi U; đội theo thời gian tới sớm nhất. Dừng khi đủ chỗ hoặc hết đội. Còn thiếu thì
+      lệnh chính ghi "còn thiếu N người: … người, K đội chở …".
+    - Đội hỗ trợ được giữ khi phương án chờ duyệt, bận cùng lệnh chính, và rảnh lại khi lệnh chính kết thúc hoặc sự vụ
+      về hàng chờ.
+    - Đội hỗ trợ không bấm được nút tiến độ của lệnh chính. GĐ1 chưa có thẻ riêng cho đội hỗ trợ; thẻ của đội chính
+      ghi các đội hỗ trợ và số người mỗi đội chở.
+    - Đổi đội cho sự vụ đã tách bị từ chối ở GĐ1.
 
 **Lý do**: cắt im lặng làm người chỉ huy tưởng một chuyến là đủ cho 60 người (AG8). Tách lệnh đụng tới thứ tự bậc và
 nhật ký, nên không kịp kiểm kỹ trước giờ đóng băng mã.

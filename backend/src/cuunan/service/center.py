@@ -2867,6 +2867,8 @@ class CommandCenter:
                 "solver": plan.solver,
                 "solver_version": plan.solver_version,
                 "assignments": [a.model_dump(mode="json") for a in plan.assignments],
+                # F14 T027 (AC-F14-15): đội hỗ trợ của sự vụ được tách, mỗi lệnh ghi số người đội đó chở
+                "support_assignments": [a.model_dump(mode="json") for a in plan.support_assignments],
                 "unassigned": plan.unassigned,
                 "unassigned_reasons": {k: v.value for k, v in plan.unassigned_reasons.items()},  # F14 T013
                 "held_for_review": reserved,
@@ -2999,7 +3001,7 @@ class CommandCenter:
             plan = self.store.plans.get(plan_id)
             if plan is None or plan.status != "DE_XUAT" or plan_id == exclude:
                 continue
-            for a in plan.assignments:
+            for a in [*plan.assignments, *plan.support_assignments]:  # F14 T027: đội hỗ trợ cũng được giữ
                 out.setdefault(a.team_id, plan_id)
             for team_id in self._still_held(plan_id).values():
                 out.setdefault(team_id, plan_id)
@@ -3024,6 +3026,11 @@ class CommandCenter:
         Đổi sang chính đội đã đề xuất không phải đổi, nên không kiểm."""
         orders = {a.incident_id: a for a in plan.assignments}
         others = self._reserved_teams(exclude=plan.plan_id)
+        # F14 T027: đội hỗ trợ của sự vụ sẽ được duyệt trong chính phương án này
+        helpers = {
+            s.team_id: s.incident_id for s in plan.support_assignments if s.incident_id in decision.approve
+        }
+        split = {s.incident_id for s in plan.support_assignments}
         held_here = {t: iid for iid, t in self._still_held(plan.plan_id).items()}
         # Đội của mọi lệnh sẽ được duyệt, sau khi đổi: đổi sang đội đã có lệnh được duyệt khác thì từ chối, vì lệnh sau
         # khi đổi chỉ tính một chặng từ căn cứ (lỗi 2 ở #103). Đổi chéo vẫn được: mỗi đội vẫn một lệnh.
@@ -3041,6 +3048,17 @@ class CommandCenter:
                 continue
             if incident_id not in decision.approve:
                 raise ValueError(f"không đổi được đội: chỉ đổi đội cho lệnh được duyệt ({incident_id})")
+            if incident_id in split:
+                # Thiết kế Vai A duyệt 18/12/2026: đổi đội cho sự vụ đã tách chưa làm ở GĐ1 (đội chính và đội hỗ trợ
+                # được chọn cùng nhau theo sức chứa). Bỏ duyệt lệnh này rồi đề xuất lại.
+                raise ValueError(
+                    f"không đổi được đội: sự vụ {incident_id} đã tách cho nhiều đội, GĐ1 chưa đổi đội cho sự vụ "
+                    "đã tách; bỏ duyệt lệnh này rồi đề xuất lại"
+                )
+            if team_id in helpers:
+                raise ValueError(
+                    f"không đổi được đội: đội {team_id} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
+                )
             team = self.store.teams.get(team_id)
             if team is None:
                 raise ValueError(f"không đổi được đội: không có đội {team_id}")
@@ -3179,11 +3197,16 @@ class CommandCenter:
                 self._walk(inc, [S.ASSIGNED], actor, f"chỉ huy duyệt giao đội {a.team_id}")
                 inc.assigned_team_id = a.team_id
                 inc.arrived_at = None
-                team = self.store.teams.get(a.team_id)
-                if team is not None:
-                    self.store.teams[a.team_id] = team.model_copy(
-                        update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
-                    )
+                # F14 T027 (AC-F14-15): đội hỗ trợ đi cùng lệnh chính; lệnh chính vẫn là lệnh duy nhất chạy máy trạng thái
+                inc.support_team_ids = [
+                    s.team_id for s in plan.support_assignments if s.incident_id == a.incident_id
+                ]
+                for team_id in [a.team_id, *inc.support_team_ids]:
+                    team = self.store.teams.get(team_id)
+                    if team is not None:
+                        self.store.teams[team_id] = team.model_copy(
+                            update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
+                        )
                 self._send(
                     "DA_GIAO_DOI", inc, once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}" if thread else None
                 )
@@ -3217,6 +3240,10 @@ class CommandCenter:
                 "note": d.note,
                 "swaps": swapped,  # bản đề xuất nằm ở PLAN:DE_XUAT; đây là phần người chỉ huy sửa
                 "assignments": [a.model_dump(mode="json") for a in final],
+                # F14 T027: đội hỗ trợ đã đi cùng các lệnh được duyệt
+                "support_assignments": [
+                    s.model_dump(mode="json") for s in plan.support_assignments if s.incident_id in approved
+                ],
                 "travel_time_source": source,
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
@@ -3232,7 +3259,12 @@ class CommandCenter:
             if assignment.incident_id not in approved or assignment.incident_id in self.store.active_card_ids:
                 continue
             card = build_task_card(
-                self.incident(assignment.incident_id), assignment, plan_id, actor.actor_id, approved_at
+                self.incident(assignment.incident_id),
+                assignment,
+                plan_id,
+                actor.actor_id,
+                approved_at,
+                support=[s for s in plan.support_assignments if s.incident_id == assignment.incident_id],
             )
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
@@ -3279,12 +3311,21 @@ class CommandCenter:
             if inc.assigned_team_id != team_id:
                 if inc.assigned_team_id is None:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
+                if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
+                    # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
+                    raise TeamActionError(
+                        "TEAM:DOI_HO_TRO",
+                        f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
+                        "Liên hệ bàn trực nếu cần.",
+                        403,
+                    )
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
                 )
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             team = self.store.teams.get(team_id)
+            helpers = list(inc.support_team_ids)  # F14 T027: nhả cùng lệnh chính
             revoked: str | None = None
             if status == "nhan":
                 if inc.state != S.ASSIGNED:
@@ -3319,10 +3360,15 @@ class CommandCenter:
                     )
                 self._walk(inc, [S.BLOCKED, S.TRIAGED], actor, note)
                 inc.assigned_team_id = None
+                inc.support_team_ids = []  # về hàng chờ: lần đề xuất sau tách lại từ đầu
                 inc.arrived_at = None
                 revoked = CARD_NOT_REACHED_VI  # thẻ giữ cặp đội–sự vụ này cho lần đề xuất sau
             if team is not None and not self._team_tasks(team_id):
                 self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
+            for helper in helpers:
+                helper_team = self.store.teams.get(helper)
+                if helper_team is not None and not self._team_tasks(helper):
+                    self.store.teams[helper] = helper_team.model_copy(update={"status": TeamStatus.SAN_SANG})
             self._emit(inc, actor, revoked)
             result = self._view(inc, detail=True, viewer=actor.actor_id)
             if client_action_id is not None:
@@ -3332,11 +3378,13 @@ class CommandCenter:
             return result
 
     def _team_tasks(self, team_id: str) -> list[str]:
-        """Sự vụ đội còn phải làm. Solver giao mỗi đội tới 3 việc, nên xong một việc chưa chắc đã rảnh."""
+        """Sự vụ đội còn phải làm, cả khi là đội hỗ trợ (F14 T027). Solver giao mỗi đội tới 3 việc, nên xong một việc chưa
+        chắc đã rảnh."""
         return [
             i.incident_id
             for i in self.store.incidents.values()
-            if i.assigned_team_id == team_id and i.state in _TEAM_BUSY_STATES
+            if (i.assigned_team_id == team_id or team_id in i.support_team_ids)
+            and i.state in _TEAM_BUSY_STATES
         ]
 
     # ------------------------------------------------------------------ báo cáo gửi ra ngoài

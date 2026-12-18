@@ -286,3 +286,106 @@ def test_failed_team_yields_before_skill_preference():
     failed = frozenset({(MEDIC_BOAT.team_id, newborn.incident_id)})
     plan = plan_dispatch([newborn], [BOAT, MEDIC_BOAT], T0, skills=SKILLS, failed=failed)
     assert _team(plan, newborn) == BOAT.team_id
+
+
+# ------------------------------------------------------------------ AC-F14-15: tách sự vụ đông người (T023, T027)
+# Thiết kế Vai A duyệt 18/12/2026: một lệnh chính chạy máy trạng thái; đội thêm là đội hỗ trợ ở danh sách riêng, mỗi lệnh
+# ghi số người đội đó chở. Ba đội đường bộ cùng phía bắc sự vụ, gần dần theo thứ tự 20, 12, 8.
+T20 = TEAM.model_copy(update={"team_id": "doi-20", "mode": TeamMode.DUONG_BO, "capacity": 20})
+T12 = TEAM.model_copy(update={"team_id": "doi-12", "mode": TeamMode.DUONG_BO, "capacity": 12, "lat": 12.96})
+T8 = TEAM.model_copy(update={"team_id": "doi-8", "mode": TeamMode.DUONG_BO, "capacity": 8, "lat": 12.97})
+CAP = {t.team_id: t.capacity for t in (T20, T12, T8)}
+
+
+def _no_vroom(monkeypatch, fallback):
+    if fallback:
+        monkeypatch.setattr(
+            solver, "_solve_vroom", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("giả lập"))
+        )
+
+
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_large_household_split_across_teams(monkeypatch, fallback):
+    _no_vroom(monkeypatch, fallback)
+    big = _inc("P1", 12.951, 109.271, people=60)
+    plan = plan_dispatch([big], [T20, T12, T8], T0)
+    [main] = plan.assignments
+    support = plan.support_assignments
+    assert main.team_id == "doi-20"
+    assert [s.team_id for s in support] == ["doi-12", "doi-8"]  # đội tới sớm hơn đi trước
+    assert all(s.incident_id == big.incident_id for s in support)
+    orders = [main, *support]
+    # Không lệnh nào chở quá sức chứa của đội nhận lệnh; mọi lệnh vẫn ghi số người thật của sự vụ (không cắt).
+    assert all(o.people_carried is not None and o.people_carried <= CAP[o.team_id] for o in orders)
+    assert sum(o.people_carried or 0 for o in orders) == 40
+    assert all(o.people_total == 60 for o in orders)
+    # Phần còn thiếu ghi rõ trên lệnh chính; lệnh hỗ trợ không mang cảnh báo riêng.
+    assert main.capacity_warning == "còn thiếu 20 người: 60 người, 3 đội chở 40"
+    assert all(s.capacity_warning is None for s in support)
+    assert not plan.unassigned
+
+
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_split_stops_once_everyone_fits(monkeypatch, fallback):
+    _no_vroom(monkeypatch, fallback)
+    big = _inc("P1", 12.951, 109.271, people=30)
+    plan = plan_dispatch([big], [T20, T12, T8], T0)
+    [main] = plan.assignments
+    [extra] = plan.support_assignments
+    assert (main.team_id, main.people_carried) == ("doi-20", 20)
+    assert (extra.team_id, extra.people_carried) == ("doi-12", 10)
+    assert main.capacity_warning is None
+
+
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+def test_split_never_takes_the_team_of_another_p1(monkeypatch, fallback):
+    """Mọi P1 có đội trước, rồi mới tách: đội duy nhất với tới P1 kia không bị lấy làm đội hỗ trợ."""
+    _no_vroom(monkeypatch, fallback)
+    big = _inc("P1", 12.951, 109.271, people=60)
+    # Tầm với 50 km. P1 nhỏ ở xa phía bắc: chỉ "doi-bac" (cách nó ~44 km) với tới. "doi-bac" lại gần sự vụ đông người
+    # hơn đội 8 (~17 km so với ~28 km), nên nếu tách trước khi mọi P1 có đội thì nó bị lấy làm đội hỗ trợ.
+    small = _inc("P1", 13.50, 109.271, people=2)
+    north = T12.model_copy(update={"team_id": "doi-bac", "lat": 13.10})
+    south8 = T8.model_copy(update={"lat": 12.70})
+    plan = plan_dispatch([big, small], [T20, south8, north], T0, max_km=50)
+    assert _team(plan, big) == "doi-20"
+    assert _team(plan, small) == "doi-bac"
+    assert [s.team_id for s in plan.support_assignments] == ["doi-8"]
+
+
+def test_household_that_fits_is_never_split():
+    small = _inc("P1", 12.951, 109.271, people=15)
+    plan = plan_dispatch([small], [T20, T12, T8], T0)
+    assert plan.support_assignments == []
+    assert plan.assignments[0].people_carried is None  # chỉ ghi khi sự vụ được tách
+
+
+def test_without_a_spare_team_the_gd0_warning_stays():
+    """Không còn đội rảnh để tách: giữ cảnh báo GĐ0 (AC-F14-10), không tách."""
+    big = _inc("P1", 12.951, 109.271, people=60)
+    plan = plan_dispatch([big], [T20], T0)
+    assert plan.support_assignments == []
+    assert plan.assignments[0].capacity_warning == "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20"
+
+
+def test_split_keeps_every_team_an_unserved_p1_could_use():
+    """Lưới an toàn của ``_support``: P1 còn chưa có đội thì mọi đội với tới nó được để dành, không đem đi hỗ trợ."""
+    big = _inc("P1", 12.951, 109.271, people=60)
+    waiting = _inc("P1", 12.96, 109.28, people=2)
+    screened = solver._Screened(
+        jobs=[big, waiting],
+        reach={big.incident_id: {"doi-20", "doi-12", "doi-8"}, waiting.incident_id: {"doi-12"}},
+        reasons={},
+        qualified={},
+    )
+    main = solver._order(big, T20, 5.0)
+    [kept], support = solver._support([main], screened, [T20, T12, T8], solver._travel())
+    assert [s.team_id for s in support] == ["doi-8"]
+    assert kept.capacity_warning == "còn thiếu 32 người: 60 người, 2 đội chở 28"
+
+
+def test_team_that_could_not_get_through_is_not_sent_as_support():
+    big = _inc("P1", 12.951, 109.271, people=60)
+    failed = frozenset({("doi-12", big.incident_id)})
+    plan = plan_dispatch([big], [T20, T12, T8], T0, failed=failed)
+    assert [s.team_id for s in plan.support_assignments] == ["doi-8"]
