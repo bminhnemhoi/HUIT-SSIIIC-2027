@@ -224,12 +224,14 @@ def _slow_scenario(data_dir):
     return {"scenario": "T-RUNNING", "speed": 1}
 
 
-def test_second_replay_start_is_a_conflict(client, data_dir):
+# F04 T046: luật vai của lệnh phát lại là chỉ huy hoặc quản trị (Vai A quyết 16/12/2026), nên cả hai vai đều gặp 409.
+@pytest.mark.parametrize("who", [CHI_HUY, QUAN_TRI], ids=["chi_huy", "quan_tri"])
+def test_second_replay_start_is_a_conflict(client, data_dir, who):
     body = _slow_scenario(data_dir)
-    first = client.post("/api/replay/start", json=body, headers=CHI_HUY)
+    first = client.post("/api/replay/start", json=body, headers=who)
     assert first.status_code == 200
     try:
-        r = client.post("/api/replay/start", json=body, headers=CHI_HUY)
+        r = client.post("/api/replay/start", json=body, headers=who)
         assert r.status_code == 409  # không phải 500
         r = client.post(
             "/api/replay/start", json=body
@@ -237,7 +239,7 @@ def test_second_replay_start_is_a_conflict(client, data_dir):
         assert r.status_code == 409
         assert not [e for e in client.get("/api/ledger").json() if e["action"].startswith("POLICY:")]
     finally:
-        client.post("/api/replay/stop", headers=CHI_HUY)
+        client.post("/api/replay/stop", headers=who)
 
 
 def test_replay_controls_check_a_given_identity_and_are_logged(client, data_dir):

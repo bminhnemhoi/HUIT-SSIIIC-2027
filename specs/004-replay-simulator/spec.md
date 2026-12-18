@@ -575,15 +575,15 @@ hạn mức), nên demo và lượt đo chạy OFFLINE (mục Hành vi theo ch�
 | AC-F04-11 | Một phần | Ở `f79e2cc`, `backend/src/cuunan/replay/runner.py` không kiểm kho đã dùng hay giờ gốc. Cập nhật 11/12 ở `1914888` (PR #61 `f77f49d`, commit `a590093`): từ chối khi kho đã có lượt cũ hoặc giờ gốc sớm hơn bản ghi mới nhất, lệnh dừng báo `stopping`; `test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock`, `test_replay_runner.py::test_stop_answers_stopping_through_the_api` xanh (T014 xong). Kiểm thử nằm trên `feat/khung-du-an`, chưa có trên nhánh spec này nên ghi tên tệp trần; CI xanh ở `f77f49d` và `1914888`. Còn T013 chờ Vai A (kiểm thử cùng commit với mã) và màn Diễn tập (T015) | T013, T015 |
 | AC-F04-12 | Một phần | Tệp mô tả S1 có trạng thái rà nhãn `CHUA_RA_SOAT`: `data/scenarios/S1-dong-dak-lak-2025-11/scenario.json:18`, được nạp ở `backend/src/cuunan/replay/scenario.py:69-71`; bảng chỉ số không in ra: `backend/src/cuunan/replay/evaluate.py:114-138`, `backend/src/cuunan/replay/cli.py:42-45` | T016, T019 |
 | AC-F04-13 | Một phần | Bộ kiểm kịch bản chỉ dùng thư viện chuẩn; S1 cho "ĐẠT (0 lỗi, phân bố đạt)" khi chạy lại ngày 10/12/2026: `data/tools/check_scenario.py`; chưa có trong kiểm thử tự động và chưa có bước trong `.github/workflows/ci.yml` | T018, T020 |
-| AC-F04-14 | Chưa | — | T017 |
-| AC-F04-15 | Chưa | — | T022, T025 |
-| AC-F04-16 | Chưa | — | T023, T026 |
+| AC-F04-14 | Đạt | `backend/tests/test_replay.py::test_s1_replay_has_no_system_p1_downgrade` (đối chiếu 18/12/2026) | T017 |
+| AC-F04-15 | Đạt | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival`; `backend/src/cuunan/replay/runner.py` `Arrival`, `_snapshot` | T022, T025 |
+| AC-F04-16 | Đạt | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false`; `backend/src/cuunan/replay/evaluate.py` `downgraded_as_suspect` | T023, T026 |
 | AC-F04-17 | Chưa | — | T027, T030 |
 | AC-F04-18 | Chưa | — | T028, T031, T032, T033 |
 | AC-F04-19 | Chưa | — | T029, T034, T035 |
-| AC-F04-20 | Chưa | — | T036, T043 |
-| AC-F04-21 | Chưa | — | T037, T044 |
-| AC-F04-22 | Chưa | — | T038, T045 |
-| AC-F04-23 | Chưa | — | T039, T046 |
-| AC-F04-24 | Chưa | — | T040, T047 |
-| AC-F04-25 | Chưa | — | T041, T048 |
+| AC-F04-20 | Đạt | `backend/tests/test_replay_rehearsal.py::test_pause_resume_no_duplicate_no_loss`; `backend/tests/test_replay_rehearsal_api.py::test_pause_resume_through_the_api` (màn Diễn tập T042, T049 là việc giao diện riêng) | T036, T043 |
+| AC-F04-21 | Đạt | `backend/tests/test_replay_rehearsal.py::test_seek_forward_injects_skipped_messages_in_order`; `backend/tests/test_replay_rehearsal_api.py::test_seek_forward_and_refuse_backward` | T037, T044 |
+| AC-F04-22 | Đạt | `backend/tests/test_replay_rehearsal.py::test_clock_keeps_running_after_end`; `backend/tests/test_replay_rehearsal.py::test_periodic_tick_sees_the_clock_after_the_end` (tác vụ I4 của F03 thấy đồng hồ chạy, thêm 18/12/2026) | T038, T045 |
+| AC-F04-23 | Đạt | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged` (sai vai); `backend/tests/test_replay_rehearsal_api.py::test_control_outside_rehearsal_is_refused_and_logged` (không ở chế độ diễn tập); `backend/tests/test_api.py::test_second_replay_start_is_a_conflict` chạy với cả `chi_huy` và `quan_tri` | T039, T046 |
+| AC-F04-24 | Đạt | `backend/tests/test_replay_rehearsal.py::test_new_session_archives_previous_ledger` | T040, T047 |
+| AC-F04-25 | Đạt | `backend/tests/test_replay_rehearsal.py::test_status_reports_max_lag_when_gate_is_slow` (trạng thái); `backend/tests/test_replay_runner.py::test_paced_cli_replay_reports_lag` (bảng chỉ số). Ngưỡng 1 giây là `[Mục tiêu]` | T041, T048 |
