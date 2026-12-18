@@ -43,6 +43,8 @@ class StoreContext:
         inc = self._incident(action)
         p = action.payload
         match action.action:
+            case "GUI_TIN_DAN" if p.get("kind") == "diem_danh":
+                return self._checkin_round(p.get("round_id"))
             case "GUI_TIN_DAN":
                 return {"incident_state": inc.state.value if inc else None}
             case "DOI_MUC_UU_TIEN":
@@ -62,6 +64,17 @@ class StoreContext:
                 return {"approved_report": self._approved_report(p.get("report_id"))}
             case _:
                 return {}
+
+    def _checkin_round(self, round_id: object) -> dict[str, Any]:
+        """F32 POL-012: trạng thái và người duyệt của đợt điểm danh trong kho; không có đợt thì mọi khóa ở giá trị đóng."""
+        rnd = self._store.checkin_rounds.get(str(round_id)) if round_id else None
+        if rnd is None:
+            return {"round_state": None, "approver_id": None, "approver_role": None}
+        return {
+            "round_state": rnd.state,
+            "approver_id": rnd.approved_by,
+            "approver_role": rnd.approved_role.value if rnd.approved_role else None,
+        }
 
     def _approved_report(self, report_id: object) -> dict[str, str] | None:
         """F17 T013: mã duyệt và dấu vết của bản đã duyệt trong kho; chưa duyệt hay không có báo cáo thì ``None``."""

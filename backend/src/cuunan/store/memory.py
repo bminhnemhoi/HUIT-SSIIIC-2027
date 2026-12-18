@@ -67,6 +67,8 @@ class MemoryStore:
     pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
     needs_review: dict[str, NeedsReviewItem] = field(default_factory=dict)  # hàng "Cần người xem" (F03 T007)
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
+    # F32: đợt điểm danh theo mã đợt (CheckInRound). Ở kho để bộ nạp ngữ cảnh của POL-012 đọc người duyệt từ đây.
+    checkin_rounds: dict[str, Any] = field(default_factory=dict)
     cards: dict[str, TaskCard] = field(default_factory=dict)
     active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id

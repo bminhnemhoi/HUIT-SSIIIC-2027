@@ -577,6 +577,7 @@ class CommandCenter:
         Gồm kho PII, bộ gộp trùng, việc đang chờ người và trạng thái các đồ thị (checkpoint của ``interrupt()``).
         Đội nạp lại từ dữ liệu tham chiếu. Bộ đệm LLM được giữ (bộ đệm làm nóng cho kịch bản, dùng chung các phiên).
         """
+        from cuunan.checkin.service import CheckInService
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
@@ -651,6 +652,9 @@ class CommandCenter:
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.silence = SilenceLayer(self)  # F38 US6: tầng vùng im lặng, chỉ đọc
+        # F32: đợt điểm danh; bộ nối kênh đã đăng ký là cấu hình nên được giữ qua lần làm mới dữ liệu demo
+        old_checkin = getattr(self, "checkin", None)
+        self.checkin = CheckInService(self, old_checkin.connectors if old_checkin is not None else None)
         self.durable.attach()
         self.intake_graph = build_intake_graph(self, self.checkpointer)
         self.review_graph = build_review_graph(self, self.checkpointer)
@@ -874,6 +878,8 @@ class CommandCenter:
         images: Sequence[ImageUpload] = (),
         idempotency_key: str | None = None,
         address: str | None = None,
+        contact_ref: str | None = None,
+        on_stored: Callable[[RawMessage], None] | None = None,
     ) -> IngestResult:
         """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
 
@@ -891,6 +897,10 @@ class CommandCenter:
         ``address`` (#16): ô địa chỉ người dân tự gõ trên biểu mẫu web; cũng được che SĐT, chỉ dùng làm gợi ý vị trí
         cục bộ (không gửi ra ngoài).
 
+        ``contact_ref`` (F32 R-06): bộ nối kênh đã biết khóa liên lạc của người gửi (không phải số thô) thì trao khóa đó;
+        ``phone`` vẫn được ưu tiên khi có. ``on_stored`` chạy dưới khóa kho ngay sau khi tin được lưu (F32 ghi liên kết
+        tin–hộ và câu trả lời cùng lúc với tin, để gợi ý của hộ có trước bước gộp).
+
         Ảnh (F21): lưu và xóa EXIF TRƯỚC khi lấy khóa; ghi ``IMAGE:RECEIVED`` cùng lúc lưu tin; mô tả sau khi sự vụ đã
         được xếp mức từ văn bản, ngoài khóa. Tin chỉ có ảnh ghi văn bản "[Tin chỉ có ảnh]".
         """
@@ -902,9 +912,8 @@ class CommandCenter:
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung (cả ảnh). Trùng khóa mà khác nội dung thì vẫn
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
         image_sha = ",".join(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images)
-        body_sha = hashlib.sha256(
-            f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}".encode()
-        ).hexdigest()
+        body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
+        body_sha = hashlib.sha256((body + (f"\x1f{contact_ref}" if contact_ref else "")).encode()).hexdigest()
         msg_id = new_id("msg")
         at = received_at or self.now()
         image_service = self.images
@@ -955,7 +964,9 @@ class CommandCenter:
             # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
             # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
             contact = (
-                self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
+                self.vault.store(phone)
+                if phone and looks_like_phone(phone)
+                else (contact_ref or (refs[0] if refs else None))
             )
             msg = RawMessage(
                 msg_id=msg_id,
@@ -987,6 +998,8 @@ class CommandCenter:
             )
             if stored and image_service is self.images:
                 image_service.record_received(stored, self.now())
+            if on_stored is not None:
+                on_stored(msg)
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             turn = next(self._intake_tickets)
             pending.add(turn)
@@ -1151,7 +1164,9 @@ class CommandCenter:
     def _record_extraction(self, msg_id: str) -> ExtractedRequest:
         """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
         outcome = self._extracted.pop(msg_id)
-        req = outcome.request
+        provenance: dict[str, Origin] = dict(outcome.provenance)
+        # F32 R-05: câu trả lời điểm danh của một hộ: điền trường còn trống từ sổ hộ, trước khi ghi EXTRACT
+        req = self.checkin.apply_household_hint(msg_id, outcome.request, provenance)
         for attempt, fault in outcome.rejected:  # AC-F03-08: mỗi lần validator loại một đầu ra, chỉ ghi mã
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
@@ -1163,7 +1178,7 @@ class CommandCenter:
         if outcome.review_reason is not None:
             self.needs_review.note(msg_id, outcome.review_reason, min(outcome.attempts - 1, 2))
         self._requests[msg_id] = req
-        self._provenance[msg_id] = outcome.provenance
+        self._provenance[msg_id] = provenance
         self._model_only[msg_id] = outcome.model_only  # ghi cả khi rỗng: chạy lại thì thay kết quả cũ
         self.ledger.append(
             actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
@@ -1184,7 +1199,7 @@ class CommandCenter:
                 # F19 T024: đường trích xuất ở DEGRADED (đám mây nhỏ, cục bộ, quy tắc); chế độ khác không có khóa này
                 **({"route": outcome.route} if outcome.route else {}),
                 # F07 T044, T046: nguồn từng trường, giá trị chỉ do mô hình, và đoạn địa chỉ bị bỏ (chỉ mã, không văn bản)
-                "provenance": outcome.provenance,
+                "provenance": provenance,
                 "model_only": list(outcome.model_only),
                 "address_hint_dropped": outcome.address_hint_dropped,
                 "normaliser_version": NORMALISER_VERSION,  # F06 T035: bộ chuẩn hóa tiếng Việt đã dùng
@@ -1236,9 +1251,14 @@ class CommandCenter:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
             is_new = True
         self.dedup.remember(inc.incident_id, msg.text)
-        self._flag_duplicates(inc, decision.candidates, msg_id, now)
+        # F32 AC-F32-13: câu "Cần giúp" của một hộ đã có sự vụ mở khác thì gắn thêm cờ "cùng hộ"
+        flags = (*decision.candidates, *self.checkin.household_flags(msg_id, inc.incident_id))
+        self._flag_duplicates(inc, flags, msg_id, now)
         self.store.msg_to_incident[msg_id] = inc.incident_id
         inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
+        self.checkin.link_incident(
+            msg_id, inc.incident_id
+        )  # F32 R-05: tin từ câu trả lời điểm danh gắn theo mã hộ
         self.households.auto_link(inc.incident_id)  # F38 R-04: chỉ gắn khi đúng một hộ trong bán kính
         return {"incident_id": inc.incident_id, "is_new": is_new}
 
@@ -1930,6 +1950,37 @@ class CommandCenter:
             return self._pending_docs[action_id]
 
     # ------------------------------------------------------------------ duyệt của con người
+    def receive(
+        self,
+        text: str,
+        channel: Channel,
+        at: datetime | None = None,
+        *,
+        contact_ref: str,
+        simulated: bool = False,
+    ) -> dict[str, Any]:
+        """Cổng nhận của bộ nối kênh khi biết khóa liên lạc của người gửi (F32 R-06): câu trả lời điểm danh được định
+        tuyến (``kind = "checkin"``), mọi tin khác vào cổng tiếp nhận như thường (``kind = "intake"``)."""
+        return self.checkin.receive(text, channel, at, contact_ref=contact_ref, simulated=simulated)
+
+    def note_citizen_safe(self, incident_id: str, detail: str, at: datetime) -> None:
+        """Người dân báo an toàn cho một hộ đang có sự vụ mở (F32 AC-F32-16): bằng chứng mâu thuẫn, cờ "người dân báo an
+        toàn" của F16 để bàn trực gọi lại, và hàng chờ duyệt khi sự vụ đã xếp mức. Không bao giờ tự đóng sự vụ."""
+        with self.store.lock:
+            inc = self.store.incidents.get(incident_id)
+            if inc is None or inc.state in (S.RESOLVED, S.REJECTED):
+                return
+            ev = EvidenceItem(type=EvidenceType.MAU_THUAN, detail=detail, source="điểm danh an toàn", at=at)
+            inc.evidence = [*inc.evidence, ev]
+            self._citizen_safe_at.setdefault(incident_id, at)
+            if inc.state == S.TRIAGED:
+                self._walk(
+                    inc, [S.REVIEW], SYSTEM, "người dân báo an toàn qua điểm danh trong khi sự vụ còn mở"
+                )
+            if inc.state == S.REVIEW:
+                self._open_review(inc)
+            self._emit(inc)
+
     def _open_review(self, inc: Incident) -> None:
         if inc.incident_id in self._review_open:
             return
@@ -4160,6 +4211,9 @@ class CommandCenter:
                     self._emit(inc)
             # F38 T027 (AC-F38-04, R-08): "ở lại, an toàn" tới hạn thành sự kiện "hết hạn" trong sổ hộ và nhật ký
             self.households.expire(now)
+        # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
+        # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
+        self.checkin.tick(self.now())
         return alerts
 
     # ------------------------------------------------------------------ truy vấn

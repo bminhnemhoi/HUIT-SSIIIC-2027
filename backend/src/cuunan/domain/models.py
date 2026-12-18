@@ -287,7 +287,7 @@ class DuplicateCandidate(Strict):
     ticket_code: str | None = None  # mã phiếu của sự vụ kia, để bàn trực hiện
     score: Score01
     reasons: list[str] = Field(min_length=1)
-    kind: Literal["VUNG_BIEN", "KHAC_NGUOI", "CUNG_SO_KHAC_HO"]
+    kind: Literal["VUNG_BIEN", "KHAC_NGUOI", "CUNG_SO_KHAC_HO", "CUNG_HO"]
     msg_id: str = Field(min_length=1)  # tin làm phát sinh cờ
     flagged_at: AwareDatetime
 

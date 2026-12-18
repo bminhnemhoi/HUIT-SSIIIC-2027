@@ -9,7 +9,6 @@ import statistics
 import time
 
 from cuunan.checkin.models import AreaSpec
-
 from cuunan.domain.enums import Channel
 from tests.test_checkin_rounds import CMD, SQUARE, TRUC_ACTOR, homes
 

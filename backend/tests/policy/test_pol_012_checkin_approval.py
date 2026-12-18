@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
-from cuunan.policy.rules.pol_012_checkin_approval import RULE_ID, evaluate
 
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import ProposedAction
+from cuunan.policy.rules.pol_012_checkin_approval import RULE_ID, evaluate
 
 
 def _a(**payload) -> ProposedAction:
@@ -55,5 +55,7 @@ def test_other_messages_untouched():
         payload={"template_id": "TIEP_NHAN"},
     )
     assert evaluate(plain) is None
-    other = ProposedAction(action="XUAT_BAO_CAO", actor_kind=ActorKind.SYSTEM, actor_id="x", payload={})
+    other = ProposedAction(
+        action="LAM_MOI_DU_LIEU_DEMO", actor_kind=ActorKind.SYSTEM, actor_id="x", payload={"incidents": 1}
+    )
     assert evaluate(other) is None

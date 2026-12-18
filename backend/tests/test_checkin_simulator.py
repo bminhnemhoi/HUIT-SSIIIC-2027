@@ -7,10 +7,10 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from cuunan.checkin.service import CheckInError
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.checkin.service import CheckInError
 from cuunan.service import CommandCenter
 from tests.conftest import T0, Clock
 from tests.test_api import TRUC

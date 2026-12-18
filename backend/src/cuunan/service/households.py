@@ -305,8 +305,16 @@ class HouseholdService:
                 hid: self.open_check_incident(hid)
                 for hid in {lk.household_id for lk in self._links if lk.active}
             }
+            checkin = getattr(self._c, "checkin", None)  # F32 T039: "không trả lời điểm danh lúc HH:MM"
             return [
-                self._row(h, state, now, open_requests.get(h.household_id), checks.get(h.household_id))
+                self._row(
+                    h,
+                    state,
+                    now,
+                    open_requests.get(h.household_id),
+                    checks.get(h.household_id),
+                    checkin.silent_note(h.household_id) if checkin is not None else None,
+                )
                 for h, state in picked
             ]
 
@@ -329,6 +337,7 @@ class HouseholdService:
         now: datetime,
         request_id: str | None,
         check_id: str | None = None,
+        checkin_note: str | None = None,
     ) -> ReviewRow:
         flags = [label for attr, label in _FLAG_LABELS if getattr(h, attr)]
         silent = (
@@ -338,6 +347,8 @@ class HouseholdService:
         )
         parts = [flags[0], *(f[0].lower() + f[1:] for f in flags[1:])] if flags else []
         parts.append(_silence_vi(silent))
+        if checkin_note:
+            parts.append(checkin_note)
         reason = " · ".join(parts)
         return ReviewRow(
             household_id=h.household_id,
@@ -530,6 +541,23 @@ class HouseholdService:
             return list(self._requests.values())
 
     # ------------------------------------------------------------------ bàn trực ghi tình trạng (F38 US8)
+    def open_incidents(self, household_id: str) -> list[str]:
+        """Mọi sự vụ chưa đóng đang gắn với hộ, theo thứ tự gắn (F32 AC-F32-13: cờ "cùng hộ")."""
+        with self._c.store.lock:
+            out: list[str] = []
+            for lk in self._links:
+                if lk.household_id != household_id or not lk.active or lk.incident_id in out:
+                    continue
+                inc = self._c.store.incidents.get(lk.incident_id)
+                if inc is not None and inc.state not in _CLOSED_INCIDENT:
+                    out.append(lk.incident_id)
+            return out
+
+    def open_incident(self, household_id: str) -> str | None:
+        """Sự vụ chưa đóng đang gắn với hộ, nếu có (F32 R-02: hộ có sự vụ mở không nhận tin điểm danh)."""
+        with self._c.store.lock:
+            return self._open_incident_of(household_id)
+
     def _open_incident_of(self, household_id: str) -> str | None:
         """Sự vụ chưa đóng đang gắn với hộ, nếu có."""
         for lk in reversed(self._links):

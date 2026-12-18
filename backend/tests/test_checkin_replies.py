@@ -9,8 +9,8 @@ from __future__ import annotations
 import time
 
 import pytest
-from cuunan.checkin.replies import parse_checkin_reply
 
+from cuunan.checkin.replies import parse_checkin_reply
 from cuunan.domain.enums import (
     Channel,
     EvidenceType,
@@ -140,7 +140,7 @@ def test_need_help_merges_with_relative_report(center, checkin_template):
         "Nha me toi o thon 1 xa Hoa Thinh bi ngap, me toi 85 tuoi o nha mot minh, nuoc dang len",
         Channel.ZALO,
         sender_kind=SenderKind.NGUOI_THAN,
-        reported_location=ReportedLocation(lat=home.lat, lon=home.lon),
+        reported_location=ReportedLocation(lat=home.lat, lon=home.lon, source="pin"),
     )
     res = center.receive("2", Channel.SMS, contact_ref="ref-l1")
     if res["incident_id"] != first.incident_id:

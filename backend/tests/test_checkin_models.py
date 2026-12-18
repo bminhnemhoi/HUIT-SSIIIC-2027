@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from pydantic import ValidationError
+
 from cuunan.checkin.models import (
     AreaSpec,
     CheckInMessage,
@@ -12,8 +14,6 @@ from cuunan.checkin.models import (
     CheckInRound,
     can_move,
 )
-from pydantic import ValidationError
-
 from cuunan.comms.templates import CHECKIN_TEMPLATES, FOOTER, render_checkin
 from cuunan.domain.enums import Channel, Role
 

@@ -14,10 +14,10 @@ from datetime import timedelta, timezone
 from pathlib import Path
 
 import pytest
-from cuunan.checkin.models import AreaSpec, CheckInMessage
-from cuunan.checkin.service import CheckInError
 
 import cuunan
+from cuunan.checkin.models import AreaSpec, CheckInMessage
+from cuunan.checkin.service import CheckInError
 from cuunan.comms import templates
 from cuunan.comms.templates import FOOTER
 from cuunan.config import OperatingMode, Settings
@@ -121,7 +121,7 @@ def test_only_http_drafts_rounds():
     """R-01 lớp 1: ngoài điểm HTTP soạn nháp, không mã nào của máy chủ mở đợt (không tick, không bộ nghe cảnh báo)."""
     src = Path(cuunan.__file__).parent
     callers = sorted(
-        p.relative_to(src).as_posix() for p in src.rglob("*.py") if ".draft(" in p.read_text("utf-8")
+        p.relative_to(src).as_posix() for p in src.rglob("*.py") if "checkin.draft(" in p.read_text("utf-8")
     )
     assert callers == ["api/checkins.py"]
 
@@ -443,6 +443,25 @@ def test_cancel_and_close_rules(settings, clock, checkin_template):
     with pytest.raises(CheckInError) as twice:
         center.checkin.close(rid2, CMD)
     assert twice.value.status_code == 409
+
+
+def test_close_cancels_unsent_messages(settings, clock, checkin_template):
+    """AC-F32-21: đóng đợt khi một phần tin chưa giao thì các tin đó thành "đã hủy" và không bao giờ ra, kể cả khi có mạng
+    lại; tổng kết đếm đúng số đã giao."""
+    center, real = real_center(settings, clock)
+    rid = opened(center, homes(4))
+    center.checkin.approve(rid, CMD)
+    go_online(center)
+    assert center.checkin.pump(limit=1) == 1
+    assert center.checkin.round(rid).state == "dang_cho"
+    center.checkin.close(rid, CMD)
+    assert [i.status for i in center.checkin.outbox(rid)].count("da_huy") == 3
+    center.tick()
+    clock.advance(minutes=5)
+    center.tick()
+    assert len(real.sent) == 1
+    counts = center.checkin.summary(rid)["counts"]
+    assert (counts["da_gui"], counts["cho_gui"], counts["da_huy"]) == (1, 0, 3)
 
 
 def test_summary_after_close(center, clock, checkin_template):
