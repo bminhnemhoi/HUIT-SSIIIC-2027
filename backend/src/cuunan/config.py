@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 60.0
     # F03 data-model mục 6, F07 T041: số lần thử lại khi đầu ra của mô hình sai cấu trúc hoặc sai nghĩa
     extract_max_retries: int = Field(default=2, ge=0, le=2)
+    # F19 T024 (AC-F19-16, research.md R6): ở DEGRADED, tin đã che không dài quá ngưỡng này đi mô hình đám mây nhỏ; tin
+    # dài hơn đi mô hình cục bộ, không có thì bộ quy tắc. Số đo chọn ngưỡng ở research.md R6 (T025).
+    degraded_cloud_max_chars: int = Field(default=280, ge=1)
+    # Mô hình Ollama cục bộ (ở ``ollama_url``) cho tin dài ở DEGRADED khi máy khách chính là đám mây. Trống: không có
+    # mô hình cục bộ, tin dài dùng bộ quy tắc. Ollama trỏ sang máy khác hay mô hình ``:cloud`` không được nhận làm cục bộ.
+    degraded_local_model: str | None = None
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])

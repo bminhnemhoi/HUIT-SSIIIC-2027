@@ -335,6 +335,21 @@ def make_llm_client(s: Settings) -> LlmClient | None:
     return None
 
 
+def make_degraded_local_client(s: Settings) -> LlmClient | None:
+    """F19 T024: mô hình Ollama ``degraded_local_model`` ở ``ollama_url`` cho tin dài ở DEGRADED. Chỉ tạo khi máy khách
+    chính là đám mây (Ollama chính đã cục bộ thì không cần thêm). Có cục bộ thật hay không, dịch vụ trích xuất xét lúc
+    dùng."""
+    if not s.degraded_local_model or s.llm_provider == LlmProvider.NONE:
+        return None
+    if s.llm_provider == LlmProvider.OLLAMA and s.degraded_local_model == s.ollama_model:
+        return None
+    try:
+        return OllamaClient(s.ollama_url, s.degraded_local_model, s.llm_timeout_s)
+    except LlmError:
+        log.exception("không tạo được mô hình cục bộ cho DEGRADED; tin dài dùng bộ quy tắc")
+        return None
+
+
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 _TEAM_ACTION_RETRY_SECONDS = 3
@@ -405,6 +420,7 @@ class CommandCenter:
         settings: Settings | None = None,
         *,
         client: LlmClient | None = None,
+        local_client: LlmClient | None = None,
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
         text_writer: TextWriter | None = None,
@@ -459,8 +475,14 @@ class CommandCenter:
         )
         # Ma trận Goong cho đội đường bộ chỉ khi CUUNAN_ROUTING_PROVIDER=goong; còn lại như trước (bảng hoặc ước lượng)
         self.routing: GoongMatrix | None = GoongMatrix(self.geo) if s.routing_provider == "goong" else None
+        # F19 T024: mô hình cục bộ cho tin dài ở DEGRADED khi máy khách chính là đám mây
+        local = (
+            local_client
+            if local_client is not None
+            else (make_degraded_local_client(s) if use_configured_client else None)
+        )
         self.extraction = ExtractionService(
-            s, self.resolver, llm, self.cache, self.policy, mode=lambda: self.mode
+            s, self.resolver, llm, self.cache, self.policy, mode=lambda: self.mode, local_client=local
         )
         # F21: mô tả ảnh chỉ bằng mô hình cục bộ; bộ đệm mô tả dùng chung các phiên như bộ đệm LLM
         self.vision_client = (
@@ -1143,6 +1165,8 @@ class CommandCenter:
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
                 "mode": outcome.mode,  # chế độ đã dùng cho tin này (F19 T016)
+                # F19 T024: đường trích xuất ở DEGRADED (đám mây nhỏ, cục bộ, quy tắc); chế độ khác không có khóa này
+                **({"route": outcome.route} if outcome.route else {}),
                 # F07 T044, T046: nguồn từng trường, giá trị chỉ do mô hình, và đoạn địa chỉ bị bỏ (chỉ mã, không văn bản)
                 "provenance": outcome.provenance,
                 "model_only": list(outcome.model_only),
