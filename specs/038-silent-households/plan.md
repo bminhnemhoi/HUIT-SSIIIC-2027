@@ -136,6 +136,12 @@ web/src/components/console/incident-detail.tsx # hộp chọn hộ khi gắn kh�
 web/e2e/silence-map.spec.ts                    # (mới)
 ```
 
+**Bố cục thực tế (cập nhật 18/12/2026, Claude, Minh chưa rà)**: F12 (T043, T046, T047) đã dựng sổ hộ trước F38, ở
+`backend/src/cuunan/domain/households.py` (hợp đồng) và `backend/src/cuunan/service/households.py` (dịch vụ `HouseholdService`,
+thuộc tính `CommandCenter.households`), cùng router `backend/src/cuunan/api/routes_households.py`. F38 xây tiếp trên các tệp đó
+thay vì tạo gói `households/`; lưới 200 m dùng chung ở `backend/src/cuunan/geo/grid.py`. Phép kiểm của F12 "mô-đun sổ hộ không
+có đường tạo sự vụ" vẫn giữ: sự vụ kiểm tra (US3) đi qua `CommandCenter`, đúng như R-03.
+
 **Quyết định cấu trúc**: gom toàn bộ logic hộ vào một gói riêng `households/`, vì đây là một vòng đời khác máy trạng thái
 sự vụ (research.md R-01) và một người có thể nhận trọn. `service/center.py` chỉ thêm ba điểm chạm: thuộc tính `households`,
 ghi nhật ký qua cùng khóa và đồng hồ, hết hạn trong `tick`. Sự vụ kiểm tra không có hàm tạo sự vụ riêng mà đi đường chung,

@@ -16,7 +16,7 @@ from typing import Literal, Self
 from pydantic import AwareDatetime, Field, field_validator, model_validator
 
 from cuunan.domain.enums import Role, Vulnerable
-from cuunan.domain.models import Strict, new_id
+from cuunan.domain.models import Strict, in_vietnam, new_id
 from cuunan.nlp.normalize import PHONE
 
 
@@ -88,6 +88,8 @@ class Household(Strict):
             raise ValueError("lat và lon phải cùng có hoặc cùng không")
         if self.location_resolution == "nha" and self.lat is None:
             raise ValueError("độ phân giải 'nha' cần tọa độ (lat, lon)")
+        if self.lat is not None and self.lon is not None and not in_vietnam(self.lat, self.lon):
+            raise ValueError("tọa độ của hộ phải nằm trong hộp giới hạn Việt Nam")
         if len(set(self.vulnerable)) != len(self.vulnerable):
             raise ValueError("vulnerable không được trùng")
         return self
@@ -130,6 +132,7 @@ class ReviewRow(Strict):
     reason_vi: str
     suggestion: Literal["goi_xac_minh", "di_kiem_tra"]  # goi_xac_minh khi có khóa liên lạc
     open_check_request_id: str | None = None  # đề nghị cử người đang chờ người chỉ huy
+    open_check_incident_id: str | None = None  # F38 US3: sự vụ kiểm tra đang mở của hộ, nếu có
 
 
 class Coverage(Strict):
@@ -139,6 +142,61 @@ class Coverage(Strict):
     has_registry: bool
     flood_layer_version: str
     computed_at: AwareDatetime
+    # F38 AC-F38-17: câu cho ô độ phủ; "Chưa có sổ hộ" thay vì 0% hay 100% khi sổ trống
+    label_vi: str = ""
+
+
+class Episode(Strict):
+    """Đợt của sổ hộ (F38 AC-F38-15). Trạng thái hộ tính trong đợt đang mở; người chỉ huy đóng đợt thì đợt mới bắt đầu
+    với mọi hộ "chưa rõ", lịch sử đợt cũ giữ nguyên."""
+
+    episode_id: str = Field(pattern=r"^EP-\d+$")
+    opened_at: AwareDatetime
+    closed_at: AwareDatetime | None = None
+    closed_by: str | None = None
+
+    @property
+    def number(self) -> int:
+        return int(self.episode_id.removeprefix("EP-"))
+
+
+LinkMethod = Literal["khoang_cach", "khoa_ho", "nguoi_chon", "kiem_tra", "diem_danh"]
+
+
+class HouseholdLink(Strict):
+    """Gắn một sự vụ với một hộ (F38 data-model 2.6). ``active = False`` khi đã gỡ; bản ghi không bị xóa."""
+
+    household_id: str
+    incident_id: str
+    method: LinkMethod
+    distance_m: float | None = Field(None, ge=0)
+    actor_id: str = Field(min_length=1, max_length=64)
+    at: AwareDatetime
+    active: bool = True
+
+    @model_validator(mode="after")
+    def _distance(self) -> Self:
+        if self.method == "khoang_cach" and self.distance_m is None:
+            raise ValueError("gắn theo khoảng cách phải có distance_m")
+        return self
+
+
+class SilenceCell(Strict):
+    """Một ô lưới của tầng vùng im lặng (F38 data-model 2.5). Không cần sổ hộ: số nhà lấy từ lớp số nhà theo ô."""
+
+    cell_id: str
+    buildings_in_flood: int = Field(ge=0)
+    located_messages: int = Field(ge=0)
+    is_silent: bool
+    window_hours: int = Field(ge=1)
+    buildings_source: Literal["tong_hop", "that"]
+    computed_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _silent_means_no_message(self) -> Self:
+        if self.is_silent and self.located_messages > 0:
+            raise ValueError("ô có tin có vị trí thì không phải vùng im lặng")
+        return self
 
 
 class CheckRequest(Strict):

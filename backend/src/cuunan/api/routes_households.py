@@ -41,6 +41,29 @@ def coverage(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.households.coverage_view(actor)
 
 
+@router.get("/api/households/map")
+def household_map(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Tầng hộ (F38 AC-F38-08, AC-F38-18): GeoJSON điểm của hộ trong vùng ngập, tô theo trạng thái; không danh tính."""
+    return center.households.map_view(actor)
+
+
+class EpisodeCloseIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str = Field("", max_length=200)  # lý do ngắn; không ghi họ tên hay số điện thoại
+
+
+@router.post("/api/households/episode:close")
+def close_episode(
+    center: CenterDep,
+    actor: Annotated[Actor, Depends(require("household.episode_close", enforce="service"))],
+    body: EpisodeCloseIn | None = None,
+) -> dict[str, Any]:
+    """Người chỉ huy đóng đợt (F38 AC-F38-15): đợt mới bắt đầu với mọi hộ "chưa rõ"; lịch sử đợt cũ giữ nguyên."""
+    closed = center.households.close_episode(actor, body.note if body else "")
+    return {"episode_id": closed, "next_episode_id": center.households.episode.episode_id}
+
+
 @router.post("/api/households/{household_id}/check-request")
 def check_request(
     household_id: str,

@@ -85,6 +85,8 @@ PERMISSIONS: dict[str, Permission] = {
         # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
         Permission("household.check_request", _DESK, "đề nghị cử người kiểm tra hộ", "F12"),
+        # F38 AC-F38-15: đóng đợt của sổ hộ đưa mọi hộ về "chưa rõ" ở đợt mới, nên chỉ người chỉ huy
+        Permission("household.episode_close", (Role.CHI_HUY,), "đóng đợt của sổ hộ", "F38"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
         Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
         # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo

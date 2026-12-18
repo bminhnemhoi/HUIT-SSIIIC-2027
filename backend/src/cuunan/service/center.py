@@ -3939,6 +3939,8 @@ class CommandCenter:
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
                     self._send("CON_NGUY_HIEM", inc)
                     self._emit(inc)
+            # F38 T027 (AC-F38-04, R-08): "ở lại, an toàn" tới hạn thành sự kiện "hết hạn" trong sổ hộ và nhật ký
+            self.households.expire(now)
         return alerts
 
     # ------------------------------------------------------------------ truy vấn

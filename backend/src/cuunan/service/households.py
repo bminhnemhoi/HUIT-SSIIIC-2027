@@ -12,6 +12,10 @@ tình trạng. Quy tắc của mô-đun này:
 
 Thứ tự hàng rà soát (F38 R-02; F12 data-model 7.1): không tự di chuyển được, sống một mình, nhà một tầng (có trước
 không), rồi im lặng lâu nhất (chưa từng liên lạc được đứng đầu), rồi mã hộ tăng dần để thứ tự không đổi giữa các lần tính.
+
+F38 thêm (``specs/038-silent-households``): đợt của sổ hộ (trạng thái tính trong đợt đang mở, chỉ người chỉ huy đóng
+đợt), sự kiện "hết hạn" ghi trong ``tick`` (R-08), chỉ mục lưới 200 m để tìm hộ gần (R-04), vùng ngập tính lại khi lớp
+ngập đổi (R-06) và điểm bản đồ hộ không lộ danh tính (AC-F38-08).
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from cuunan.domain.households import (
     REVIEW_STATES,
     CheckRequest,
     Coverage,
+    Episode,
     Household,
     HouseholdState,
     HouseholdStatus,
@@ -35,6 +40,8 @@ from cuunan.domain.households import (
     StatusSource,
 )
 from cuunan.domain.state_machine import Actor
+from cuunan.geo.coords import haversine_m
+from cuunan.geo.grid import Cell, cell_of, cells_within
 from cuunan.service.center import NotFoundError
 
 if TYPE_CHECKING:
@@ -79,6 +86,10 @@ class HouseholdService:
         self._in_flood: dict[str, bool] = {}
         self._events: dict[str, list[HouseholdStatus]] = {}
         self._requests: dict[str, CheckRequest] = {}  # request_id → đề nghị
+        self._episodes: dict[str, Episode] = {}  # mọi đợt, đợt đang mở là đợt chưa có closed_at
+        self._flood_key: tuple[int, str] | None = None  # lớp ngập đã dùng để tính _in_flood
+        self._grid: dict[Cell, list[str]] = {}  # ô lưới 200 m → mã hộ có tọa độ trong ô
+        self._open_episode(1)
         s = center.settings
         path = s.data_dir / "scenarios" / s.scenario / "households.json"
         if path.exists():
@@ -94,14 +105,46 @@ class HouseholdService:
         """Thay toàn bộ sổ hộ (xóa trạng thái và đề nghị cũ)."""
         with self._c.store.lock:
             self._households = {h.household_id: h for h in households}
-            self._in_flood = {
-                h.household_id: h.lat is not None
-                and h.lon is not None
-                and self._c.flood.zone_at(h.lat, h.lon) is not None
-                for h in households
-            }
+            self._flood_key = None
+            self._grid = {}
+            for h in households:
+                if h.lat is not None and h.lon is not None:
+                    self._grid.setdefault(cell_of(h.lat, h.lon), []).append(h.household_id)
             self._events.clear()
             self._requests.clear()
+            self._episodes.clear()
+            self._open_episode(1)
+
+    def _open_episode(self, number: int) -> Episode:
+        ep = Episode(episode_id=f"EP-{number}", opened_at=self._c.now())
+        self._episodes[ep.episode_id] = ep
+        return ep
+
+    @property
+    def episode(self) -> Episode:
+        """Đợt đang mở (đợt chưa đóng có số lớn nhất)."""
+        with self._c.store.lock:
+            open_ = [e for e in self._episodes.values() if e.closed_at is None]
+            if (
+                not open_
+            ):  # khôi phục từ bản lưu thiếu đợt mở: mở đợt kế tiếp, không bao giờ tính trạng thái ngoài đợt
+                last = max((e.number for e in self._episodes.values()), default=0)
+                return self._open_episode(last + 1)
+            return max(open_, key=lambda e: e.number)
+
+    def _flooded(self) -> dict[str, bool]:
+        """Hộ nào nằm trong vùng ngập của lớp ngập hiện tại; tính lại khi lớp ngập đổi (R-06, AC-F38-16).
+
+        Hộ chỉ biết thôn (không tọa độ) không tính vào vùng ngập ở GĐ1: sổ mẫu chưa có tâm thôn."""
+        flood = self._c.flood
+        key = (id(flood), flood.version)
+        if key != self._flood_key:
+            self._in_flood = {
+                hid: h.lat is not None and h.lon is not None and flood.zone_at(h.lat, h.lon) is not None
+                for hid, h in self._households.items()
+            }
+            self._flood_key = key
+        return self._in_flood
 
     def _household(self, household_id: str) -> Household:
         try:
@@ -144,6 +187,7 @@ class HouseholdService:
                 at=at,
                 expires_at=expires_at,
                 incident_id=incident_id,
+                episode_id=self.episode.episode_id,
             )
             self._store_event(st)
             payload: dict[str, Any] = {
@@ -171,11 +215,21 @@ class HouseholdService:
             self._household(household_id)
             return self._effective(household_id, now or self._c.now())
 
+    def _episode_events(self, household_id: str, episode_id: str | None = None) -> list[HouseholdStatus]:
+        """Sự kiện của hộ trong một đợt (mặc định đợt đang mở), theo thứ tự thời điểm; cùng giờ thì sự kiện ghi trước
+        đứng trước."""
+        ep = episode_id or self.episode.episode_id
+        events = [e for e in self._events.get(household_id, ()) if e.episode_id == ep]
+        return [e for _, e in sorted(enumerate(events), key=lambda p: (p[1].at, p[0]))]
+
+    def _latest(self, household_id: str) -> HouseholdStatus | None:
+        events = self._episode_events(household_id)
+        return events[-1] if events else None
+
     def _effective(self, household_id: str, now: datetime) -> HouseholdState:
-        events = self._events.get(household_id)
-        if not events:
+        latest = self._latest(household_id)
+        if latest is None:
             return HouseholdState.CHUA_RO
-        latest = max(enumerate(events), key=lambda p: (p[1].at, p[0]))[1]  # cùng giờ: sự kiện ghi sau thắng
         if (
             latest.state == HouseholdState.O_LAI_AN_TOAN
             and latest.expires_at is not None
@@ -190,8 +244,9 @@ class HouseholdService:
             now = now or self._c.now()
             open_requests = {r.household_id: r.request_id for r in self._requests.values()}
             picked: list[tuple[Household, HouseholdState]] = []
+            flooded = self._flooded()
             for hid, h in self._households.items():
-                if not self._in_flood[hid]:
+                if not flooded[hid]:
                     continue
                 state = self._effective(hid, now)
                 if state in REVIEW_STATES:
@@ -239,16 +294,98 @@ class HouseholdService:
         """Số hộ trong vùng ngập đã rõ tình trạng trên số hộ trong vùng ngập. Hộ ngoài vùng ngập không tính."""
         with self._c.store.lock:
             now = now or self._c.now()
-            in_flood = [hid for hid in self._households if self._in_flood[hid]]
+            flooded = self._flooded()
+            in_flood = [hid for hid in self._households if flooded[hid]]
             known = sum(1 for hid in in_flood if self._effective(hid, now) in KNOWN_STATES)
+            ratio = known / len(in_flood) if in_flood else None
+            if not self._households:
+                label = "Chưa có sổ hộ"
+            elif ratio is None:
+                label = "Chưa có hộ nào trong vùng ngập"
+            else:
+                label = f"{round(ratio * 100)}% ({known}/{len(in_flood)} hộ trong vùng ngập đã rõ tình trạng)"
             return Coverage(
                 known=known,
                 in_flood=len(in_flood),
-                ratio=known / len(in_flood) if in_flood else None,
+                ratio=ratio,
                 has_registry=bool(self._households),
                 flood_layer_version=self._c.flood.version,
                 computed_at=now,
+                label_vi=label,
             )
+
+    def all_households(self) -> list[Household]:
+        with self._c.store.lock:
+            return list(self._households.values())
+
+    def history(self, household_id: str, episode_id: str | None = None) -> list[HouseholdStatus]:
+        """Lịch sử trạng thái của hộ trong một đợt (mặc định đợt đang mở), cũ trước. Trả bản sao (AC-F38-07)."""
+        with self._c.store.lock:
+            self._household(household_id)
+            return list(self._episode_events(household_id, episode_id))
+
+    def nearby(self, lat: float, lon: float, radius_m: float) -> list[tuple[Household, float]]:
+        """Hộ có tọa độ cách điểm không quá ``radius_m``, gần trước, cùng khoảng cách thì theo mã (R-04)."""
+        with self._c.store.lock:
+            found: list[tuple[Household, float]] = []
+            for cell in cells_within(lat, lon, radius_m):
+                for hid in self._grid.get(cell, ()):
+                    h = self._households[hid]
+                    if h.lat is None or h.lon is None:  # chỉ hộ có tọa độ vào lưới; phòng khi sổ bị nạp lệch
+                        continue
+                    d = haversine_m(lat, lon, h.lat, h.lon)
+                    if d <= radius_m:
+                        found.append((h, d))
+            return sorted(found, key=lambda p: (p[1], p[0].household_id))
+
+    # ------------------------------------------------------------------ hết hạn và đợt (F38 US4)
+    def expire(self, now: datetime | None = None) -> list[HouseholdStatus]:
+        """Ghi sự kiện "hết hạn" cho mỗi hộ có "ở lại, an toàn" đã tới hạn (R-08). Gọi từ ``CommandCenter.tick``.
+
+        Sự kiện mang đúng thời điểm hết hạn, nguồn ``het_han``, người ghi ``he-thong``; hộ sang "mất liên lạc". Đọc
+        trạng thái thì hạn đã được áp từ trước, nên sự kiện này chỉ làm lịch sử và nhật ký đầy đủ, không đổi kết quả."""
+        with self._c.store.lock:
+            now = now or self._c.now()
+            written: list[HouseholdStatus] = []
+            for hid in sorted(self._households):
+                latest = self._latest(hid)
+                if (
+                    latest is not None
+                    and latest.state == HouseholdState.O_LAI_AN_TOAN
+                    and latest.expires_at is not None
+                    and now >= latest.expires_at
+                ):
+                    written.append(
+                        self.record_status(
+                            hid,
+                            HouseholdState.MAT_LIEN_LAC,
+                            StatusSource.HET_HAN,
+                            SYSTEM_ACTOR_ID,
+                            latest.expires_at,
+                        )
+                    )
+            return written
+
+    def close_episode(self, actor: Actor, note: str = "") -> str:
+        """Người chỉ huy đóng đợt (AC-F38-15): đợt mới bắt đầu với mọi hộ "chưa rõ"; lịch sử đợt cũ giữ nguyên.
+
+        Trả mã đợt vừa đóng. Vai khác: ``RoleDeniedError`` (một bản ghi từ chối, sổ không đổi)."""
+        with self._c.store.lock:
+            self._c.check_role("household.episode_close", actor, None, "đóng đợt của sổ hộ")
+            now = self._c.now()
+            old = self.episode
+            self._episodes[old.episode_id] = old.model_copy(
+                update={"closed_at": now, "closed_by": actor.actor_id}
+            )
+            new = self._open_episode(old.number + 1)
+            self._c.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="HOUSEHOLD:EPISODE_CLOSED",
+                payload={"episode_id": old.episode_id, "next_episode_id": new.episode_id, "note": note},
+                at=now,
+            )
+            return old.episode_id
 
     # ------------------------------------------------------------------ cho API (có kiểm vai)
     def review_page(self, actor: Actor, page: int, size: int) -> dict[str, Any]:
@@ -264,6 +401,31 @@ class HouseholdService:
     def coverage_view(self, actor: Actor) -> dict[str, Any]:
         self._c.check_role("household.view", actor)
         return self.coverage().model_dump(mode="json")
+
+    def map_view(self, actor: Actor) -> dict[str, Any]:
+        """Tầng hộ của bản đồ (AC-F38-08, AC-F38-18): điểm của hộ trong vùng ngập, tô theo trạng thái. Chỉ mã hộ, thôn,
+        số người, trạng thái, cờ không tự di chuyển được và độ phân giải; không tên, không số, không khóa liên lạc."""
+        self._c.check_role("household.view", actor)
+        with self._c.store.lock:
+            now = self._c.now()
+            flooded = self._flooded()
+            features = [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [h.lon, h.lat]},
+                    "properties": {
+                        "household_id": h.household_id,
+                        "thon": h.thon,
+                        "members": h.members,
+                        "state": self._effective(h.household_id, now).value,
+                        "cannot_self_move": h.cannot_self_move,
+                        "location_resolution": h.location_resolution,
+                    },
+                }
+                for h in sorted(self._households.values(), key=lambda h: h.household_id)
+                if flooded[h.household_id] and h.lat is not None and h.lon is not None
+            ]
+            return {"type": "FeatureCollection", "features": features, "computed_at": now.isoformat()}
 
     # ------------------------------------------------------------------ đề nghị cử người kiểm tra
     def request_check(self, household_id: str, actor: Actor, note: str = "") -> tuple[CheckRequest, bool]:
