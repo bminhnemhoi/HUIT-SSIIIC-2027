@@ -52,6 +52,19 @@ if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
 SAFE_STAY_VALID_FOR = timedelta(hours=6)  # [Mục tiêu] hạn mặc định của "ở lại, an toàn" (#13 mục 6.1)
+# F38 US8: cặp (trạng thái, nguồn) bàn trực được ghi tay. "Cần hỗ trợ" chỉ đi kèm một sự vụ (gắn hoặc "đi kiểm tra"),
+# "đã kiểm tra" chỉ do đội ghi qua thẻ (F15), "hết hạn", "sự vụ đóng" và "sự vụ mở" là của hệ thống.
+MANUAL_SOURCES: dict[HouseholdState, frozenset[StatusSource]] = {
+    HouseholdState.DA_SO_TAN: frozenset(
+        {StatusSource.DIEM_SO_TAN, StatusSource.TO_TRUONG, StatusSource.DAN_TRA_LOI, StatusSource.CAN_BO}
+    ),
+    HouseholdState.O_LAI_AN_TOAN: frozenset(
+        {StatusSource.TO_TRUONG, StatusSource.DAN_TRA_LOI, StatusSource.CAN_BO}
+    ),
+    HouseholdState.MAT_LIEN_LAC: frozenset({StatusSource.TO_TRUONG, StatusSource.CAN_BO}),
+    HouseholdState.CHUA_RO: frozenset({StatusSource.CAN_BO}),
+}
+BULK_MAX = 1000
 LINK_RADIUS_M = 100.0  # [Mục tiêu] F38 R-04: bán kính gắn sự vụ với hộ (Q2, chờ Vai A hỏi cán bộ xã)
 CANDIDATE_RADIUS_M = 1_000.0  # hộ gần nhất đưa người chọn khi không gắn chắc được
 MAX_CANDIDATES = 5
@@ -192,6 +205,7 @@ class HouseholdService:
         expires_at: datetime | None = None,
         incident_id: str | None = None,
         actor_kind: ActorKind | None = None,
+        note: str = "",
     ) -> HouseholdStatus:
         """Ghi một sự kiện trạng thái (chỉ ghi thêm) và một dòng ``HOUSEHOLD:STATUS`` vào nhật ký.
 
@@ -229,6 +243,8 @@ class HouseholdService:
             }
             if incident_id:
                 payload["incident_id"] = incident_id
+            if note:
+                payload["note"] = note  # nhật ký tự che PII trong ghi chú (ledger/redact.py)
             if actor_kind is None:
                 actor_kind = ActorKind.SYSTEM if source == StatusSource.HET_HAN else ActorKind.HUMAN
             self._c.ledger.append(
@@ -285,7 +301,14 @@ class HouseholdService:
                 if state in REVIEW_STATES:
                     picked.append((h, state))
             picked.sort(key=lambda p: self._order_key(p[0]))
-            return [self._row(h, state, now, open_requests.get(h.household_id)) for h, state in picked]
+            checks = {
+                hid: self.open_check_incident(hid)
+                for hid in {lk.household_id for lk in self._links if lk.active}
+            }
+            return [
+                self._row(h, state, now, open_requests.get(h.household_id), checks.get(h.household_id))
+                for h, state in picked
+            ]
 
     @staticmethod
     def _order_key(h: Household) -> tuple[bool, bool, bool, bool, float, str]:
@@ -300,7 +323,13 @@ class HouseholdService:
         )
 
     @staticmethod
-    def _row(h: Household, state: HouseholdState, now: datetime, request_id: str | None) -> ReviewRow:
+    def _row(
+        h: Household,
+        state: HouseholdState,
+        now: datetime,
+        request_id: str | None,
+        check_id: str | None = None,
+    ) -> ReviewRow:
         flags = [label for attr, label in _FLAG_LABELS if getattr(h, attr)]
         silent = (
             None
@@ -321,6 +350,7 @@ class HouseholdService:
             reason_vi=reason[0].upper() + reason[1:],
             suggestion="goi_xac_minh" if h.contact_ref else "di_kiem_tra",
             open_check_request_id=request_id,
+            open_check_incident_id=check_id,  # F38: sự vụ kiểm tra đang mở của hộ, nếu có
         )
 
     def coverage(self, now: datetime | None = None) -> Coverage:
@@ -498,6 +528,71 @@ class HouseholdService:
     def pending_requests(self) -> list[CheckRequest]:
         with self._c.store.lock:
             return list(self._requests.values())
+
+    # ------------------------------------------------------------------ bàn trực ghi tình trạng (F38 US8)
+    def _open_incident_of(self, household_id: str) -> str | None:
+        """Sự vụ chưa đóng đang gắn với hộ, nếu có."""
+        for lk in reversed(self._links):
+            if lk.household_id == household_id and lk.active:
+                inc = self._c.store.incidents.get(lk.incident_id)
+                if inc is not None and inc.state not in _CLOSED_INCIDENT:
+                    return lk.incident_id
+        return None
+
+    def write_status(
+        self, household_id: str, state: HouseholdState, source: StatusSource, actor: Actor, note: str = ""
+    ) -> HouseholdStatus:
+        """``POST /api/households/{id}/status`` (AC-F38-23, AC-F38-25): người ghi là cán bộ, nguồn là nơi tin đến.
+
+        Sai vai: ``RoleDeniedError``. Cặp trạng thái và nguồn không ghi tay được: ``ValueError``. "Ở lại, an toàn" cho hộ
+        đang gắn với một sự vụ mở là mâu thuẫn: ``ValueError`` nêu sự vụ đó, không ghi (contracts/household-api.md)."""
+        with self._c.store.lock:
+            self._c.check_role("household.status", actor, None, "ghi tình trạng hộ")
+            self._household(household_id)
+            if source not in MANUAL_SOURCES.get(state, frozenset()):
+                raise ValueError(f"không ghi tay được trạng thái {state.value} với nguồn {source.value}")
+            if (
+                state == HouseholdState.O_LAI_AN_TOAN
+                and (iid := self._open_incident_of(household_id)) is not None
+            ):
+                raise ValueError(
+                    f'Hộ {household_id} đang gắn với sự vụ {iid} chưa đóng: không ghi "ở lại, an toàn". Đóng sự vụ đó '
+                    "trước (gọi lại xác nhận an toàn) nếu đúng là hộ đã ổn."
+                )
+            return self.record_status(
+                household_id, state, source, actor.actor_id, self._c.now(), actor_kind=actor.kind, note=note
+            )
+
+    def bulk_status(
+        self,
+        household_ids: list[str],
+        state: HouseholdState,
+        source: StatusSource,
+        actor: Actor,
+        note: str = "",
+    ) -> dict[str, list[str]]:
+        """Ghi theo danh sách ở điểm sơ tán (AC-F38-24): mã không có trong sổ được trả lại, không bỏ qua lặng lẽ."""
+        with self._c.store.lock:
+            self._c.check_role("household.status", actor, None, "ghi tình trạng hộ")
+            if source not in MANUAL_SOURCES.get(state, frozenset()):
+                raise ValueError(f"không ghi tay được trạng thái {state.value} với nguồn {source.value}")
+            if len(household_ids) > BULK_MAX:
+                raise ValueError(f"tối đa {BULK_MAX} mã hộ một lần")
+            updated: list[str] = []
+            unknown: list[str] = []
+            seen: set[str] = set()
+            for hid in household_ids:
+                if hid in seen:
+                    continue
+                seen.add(hid)
+                if hid not in self._households:
+                    unknown.append(hid)
+                    continue
+                self.record_status(
+                    hid, state, source, actor.actor_id, self._c.now(), actor_kind=actor.kind, note=note
+                )
+                updated.append(hid)
+            return {"updated": updated, "unknown_ids": unknown}
 
     # ------------------------------------------------------------------ gắn sự vụ với hộ (F38 US7, R-04)
     def links_for(self, incident_id: str) -> list[HouseholdLink]:

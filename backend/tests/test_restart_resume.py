@@ -582,3 +582,20 @@ def test_household_links_survive_restart(start):
     assert center.households.current_state("GAN") == HouseholdState.CAN_HO_TRO
     truc = Actor(ActorKind.HUMAN, "truc-xa-b", Role.TRUC_XA)
     assert center.households.unlink(r.incident_id, "GAN", truc, "ghép nhầm nhà bên") == HouseholdState.CHUA_RO
+
+
+def test_area_check_survives_restart(start):
+    """F38 US6: ô đã có sự vụ khảo sát đang mở vẫn trả sự vụ đó sau khi tắt ngang (không tạo sự vụ thứ hai)."""
+    from cuunan.geo.grid import cell_id, cell_of
+
+    cid = cell_id(cell_of(12.8800, 109.2500))
+    truc = Actor(ActorKind.HUMAN, "truc-xa-b", Role.TRUC_XA)
+    center = start()
+    center.silence.load_cells({cid: 35}, source="tong_hop")
+    iid, created = center.create_area_check(cid, truc)
+    assert created
+    center = start()
+    center.silence._cells.update(
+        {cell_of(12.8800, 109.2500): 35}
+    )  # lớp số nhà của đồ gá không nằm trong tệp kịch bản
+    assert center.create_area_check(cid, truc) == (iid, False)

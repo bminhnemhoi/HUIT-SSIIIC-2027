@@ -162,7 +162,10 @@ def test_status_write_requires_role(client):
     body = {"state": "da_so_tan", "source": "diem_so_tan", "note": ""}
     denied = client.post("/api/households/H-1/status", headers=doi, json=body)
     assert denied.status_code == 403
-    assert "không" in denied.json()["detail"].lower()  # thông báo tiếng Việt
+    assert (
+        "ghi tình trạng hộ" in denied.json()["detail"]
+    )  # thông báo tiếng Việt nêu việc bị từ chối và vai cần có
+    assert "Cán bộ trực xã" in denied.json()["detail"]
     assert client.post("/api/households/H-1/status", json=body).status_code == 401
     bulk = {"household_ids": ["H-1"], "state": "da_so_tan", "source": "diem_so_tan"}
     assert client.post("/api/households/status:bulk", headers=doi, json=bulk).status_code == 403

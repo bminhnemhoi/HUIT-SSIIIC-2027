@@ -90,6 +90,8 @@ PERMISSIONS: dict[str, Permission] = {
         # F38 US3: "đi kiểm tra" tạo sự vụ kiểm tra; sự vụ đó vẫn qua bộ quy tắc và cổng duyệt điều động của F14
         Permission("household.check", _DESK, "đi kiểm tra hộ", "F38"),
         Permission("household.link", _DESK, "gắn hoặc gỡ gắn sự vụ với hộ", "F38"),
+        # F38 US8: ghi tình trạng hộ (một hộ hoặc danh sách ở điểm sơ tán); đội trưởng chỉ ghi qua thẻ của F15
+        Permission("household.status", _DESK, "ghi tình trạng hộ", "F38"),
         # F38 T055: nút "Đã kiểm tra" từng nhà trên thẻ của F15; đội đúng nhiệm vụ do dịch vụ sổ hộ tự kiểm
         Permission("household.mark_checked", (Role.DOI_TRUONG,), "đánh dấu đã kiểm tra hộ", "F38"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.

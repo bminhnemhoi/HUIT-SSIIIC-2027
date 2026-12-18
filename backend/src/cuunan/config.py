@@ -139,6 +139,11 @@ class Settings(BaseSettings):
     # mô hình cục bộ, tin dài dùng bộ quy tắc. Ollama trỏ sang máy khác hay mô hình ``:cloud`` không được nhận làm cục bộ.
     degraded_local_model: str | None = None
 
+    # --- F38 US6: tầng vùng im lặng. Ô có từ ngần này nhà trong vùng ngập và không có tin có vị trí trong khung giờ là
+    # "vùng im lặng". Cả hai là [Mục tiêu] (research.md Q2, chờ Vai A hỏi cán bộ xã).
+    silence_min_buildings: int = Field(default=30, ge=1)
+    silence_window_hours: int = Field(default=6, ge=1, le=72)
+
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
     # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới

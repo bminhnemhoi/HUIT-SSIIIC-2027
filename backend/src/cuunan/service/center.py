@@ -122,6 +122,7 @@ from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
+from cuunan.geo.grid import cell_center, parse_cell_id
 from cuunan.geo.locate import GPS_UNCERTAINTY_M
 from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, closures_block_online
 from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, HAMLET_M, STREET_M
@@ -578,6 +579,7 @@ class CommandCenter:
         """
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
         from cuunan.service.households import HouseholdService
+        from cuunan.service.silence import SilenceLayer
 
         self._recent_team_actions: OrderedDict[TeamActionKey, tuple[float, dict[str, Any]]] = OrderedDict()
         s = self.settings
@@ -648,6 +650,7 @@ class CommandCenter:
         self._broken_plans: set[str] = set()
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
+        self.silence = SilenceLayer(self)  # F38 US6: tầng vùng im lặng, chỉ đọc
         self.durable.attach()
         self.intake_graph = build_intake_graph(self, self.checkpointer)
         self.review_graph = build_review_graph(self, self.checkpointer)
@@ -778,6 +781,7 @@ class CommandCenter:
             ]
         # F38 AC-F38-11: sự vụ kiểm tra mang nhãn "Kiểm tra hộ" trên hàng đợi và trỏ về hộ (chỉ mã hộ, không danh tính)
         view["household_check"] = self.households.check_label(inc.incident_id)
+        view["area_check"] = self.silence.area_label(inc.incident_id)  # F38 AC-F38-19: "Khảo sát vùng"
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -1318,30 +1322,91 @@ class CommandCenter:
                 source=ResultSource.RULES,
                 model_version="so-ho-f38",
             )
-            inc = new_incident(req)
-            inc.ticket_code = self._new_ticket()
-            self.store.incidents[inc.incident_id] = inc
-            self.store.tickets[inc.ticket_code] = inc.incident_id
-            # Các bước tiếp nhận là của hệ thống (bảng tác nhân); người yêu cầu nằm ở HOUSEHOLD:CHECK_REQUESTED
-            self._walk(inc, [S.NORMALISED], SYSTEM, "sự vụ kiểm tra hộ từ hàng rà soát")
-            if (why := _needs_place(loc)) is not None:
-                self._walk(inc, [S.NEED_INFO], SYSTEM, why)
-            else:
-                self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ kiểm tra hộ, chưa xác minh")
-            inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
-            self.ledger.append(
-                actor_kind=actor.kind,
-                actor_id=actor.actor_id,
-                action="HOUSEHOLD:CHECK_REQUESTED",
-                incident_id=inc.incident_id,
-                payload={"target": household_id, "incident_id": inc.incident_id, "note": note},
-                at=now,
+
+            def attach(iid: str) -> None:
+                hh.link(household_id, iid, "kiem_tra", actor.actor_id, actor_kind=actor.kind)
+
+            return self._open_check(req, actor, household_id, note, attach, "sự vụ kiểm tra hộ"), True
+
+    def create_area_check(self, value: str, actor: Actor, note: str = "") -> tuple[str, bool]:
+        """Nút "Đề nghị khảo sát vùng" trên một ô im lặng (F38 AC-F38-19): sự vụ kiểm tra ở tâm ô, độ phân giải cấp vùng.
+
+        Đi đúng đường của sự vụ kiểm tra hộ (``_open_check``). Không có hộ, người hay "mất liên lạc" nào được giả định: bộ
+        quy tắc xếp mức theo những gì có (ô trong vùng ngập). Ô đã có sự vụ khảo sát đang mở thì trả sự vụ đó.
+        """
+        with self.store.lock:
+            self.check_role("household.check", actor, None, "đề nghị khảo sát vùng")
+            cell = parse_cell_id(value)
+            if cell is None or not self.silence.has_cell(value):
+                raise NotFoundError(f"không có ô {value} trong lớp số nhà")
+            open_id = self.silence.open_check(value)
+            if open_id is not None:
+                return open_id, False
+            now = self.now()
+            lat, lon = cell_center(cell)
+            loc = Location(
+                raw_text=f"Ô lưới {value} (khảo sát vùng im lặng)",
+                lat=lat,
+                lon=lon,
+                plus_code=pluscode.encode(lat, lon),
+                # Chưa có độ phân giải "vùng" (F38 Q3): cấp thôn/tổ là gần nhất, không phải một nhà cụ thể
+                resolution=LocationResolution.THON_TO,
+                confidence=0.5,
+                uncertainty_m=142.0,  # nửa đường chéo ô 200 m
+                in_area=self.resolver.area.contains(lat, lon),
             )
-            hh.link(household_id, inc.incident_id, "kiem_tra", actor.actor_id, actor_kind=actor.kind)
-            if inc.state == S.UNCONFIRMED:
-                self._retriage(inc)
-            self._emit(inc)
-            return inc.incident_id, True
+            req = ExtractedRequest(
+                report_id=new_id("khao-sat"),
+                channel=Channel.HOTLINE,  # như sự vụ kiểm tra hộ: chờ kênh ``ra_soat``
+                received_at=now,
+                hazards=[Hazard.NUOC_DANG] if self.silence.in_flood(value) else [Hazard.KHAC],
+                contact_ref=None,
+                location=loc,
+                extraction_confidence=1.0,
+                source=ResultSource.RULES,
+                model_version="so-ho-f38",
+            )
+
+            def attach(iid: str) -> None:
+                self.silence.record_check(value, iid)
+
+            return self._open_check(req, actor, value, note, attach, "khảo sát vùng im lặng"), True
+
+    def _open_check(
+        self,
+        req: ExtractedRequest,
+        actor: Actor,
+        target: str,
+        note: str,
+        attach: Callable[[str], None],
+        what: str,
+    ) -> str:
+        """Đường tạo chung của sự vụ kiểm tra (contracts/check-incident.md bước 4–7). Gọi dưới khóa kho."""
+        now = req.received_at
+        inc = new_incident(req)
+        inc.ticket_code = self._new_ticket()
+        self.store.incidents[inc.incident_id] = inc
+        self.store.tickets[inc.ticket_code] = inc.incident_id
+        # Các bước tiếp nhận là của hệ thống (bảng tác nhân); người yêu cầu nằm ở HOUSEHOLD:CHECK_REQUESTED
+        self._walk(inc, [S.NORMALISED], SYSTEM, f"{what} từ hàng rà soát")
+        if (why := _needs_place(req.location)) is not None:
+            self._walk(inc, [S.NEED_INFO], SYSTEM, why)
+        else:
+            self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, f"{what}, chưa xác minh")
+        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action="HOUSEHOLD:CHECK_REQUESTED",
+            incident_id=inc.incident_id,
+            payload={"target": target, "incident_id": inc.incident_id, "note": note},
+            at=now,
+        )
+        attach(inc.incident_id)
+        if inc.state == S.UNCONFIRMED:
+            self._retriage(inc)
+        self._emit(inc)
+        return inc.incident_id
 
     def _flag_duplicates(
         self, inc: Incident, candidates: tuple[FlagCandidate, ...], msg_id: str, now: datetime

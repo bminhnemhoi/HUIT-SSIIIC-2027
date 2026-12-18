@@ -148,6 +148,9 @@ class SessionKeeper:
             hh._before_link.update,
             pair=True,
         )
+        # F38 US6: sự vụ khảo sát vùng theo ô (lớp số nhà nạp lại từ tệp kịch bản mỗi lần mở)
+        si = self._c.silence
+        keep("silence_checks", str, lambda: si._checks, si._checks.update)
 
     def _session(self) -> dict[str, Any]:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""

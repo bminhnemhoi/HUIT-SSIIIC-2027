@@ -186,3 +186,14 @@ def test_survey_cell_creates_area_check(client):
     again = client.post(f"/api/silence-cells/{cell_id(cell)}/check", headers=TRUC, json={"note": "bấm lại"})
     assert again.json() == {"incident_id": iid, "created": False}
     assert client.post("/api/silence-cells/g200:1:1/check", headers=TRUC, json={}).status_code == 404
+
+
+def test_review_row_points_to_open_check(center):
+    """Hộ có sự vụ kiểm tra đang mở rồi tổ trưởng báo mất liên lạc: dòng rà soát trỏ sự vụ đó, không mời tạo sự vụ mới."""
+    _lost(center)
+    iid, _ = center.create_check_incident("H-0001", TRUC_ACTOR)
+    center.households.write_status(
+        "H-0001", S.MAT_LIEN_LAC, StatusSource.TO_TRUONG, TRUC_ACTOR, "tổ trưởng gọi không được"
+    )
+    (row,) = center.households.review_queue()
+    assert row.open_check_incident_id == iid
