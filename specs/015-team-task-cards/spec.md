@@ -309,7 +309,7 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - Mẫu tin gửi người dân thuộc F16; F15 chỉ quy định thời điểm gửi (FR-010).
 - Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung (AC-F15-04 trở đi, trong đó AC-F15-18 và AC-F15-19 theo kế hoạch chung #13).
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 18/12/2026, commit 9116a33)
 
 Đối chiếu bằng cách đọc mã và chạy luồng giao đội qua giao diện lập trình trên `feat/khung-du-an`: đề xuất phương án, từ chối khi cán bộ trực tự duyệt, chỉ huy duyệt. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
@@ -332,8 +332,8 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 | AC-F15-15 | Một phần | `backend/src/cuunan/service/center.py:741-743` (gửi `DOI_DANG_DEN` khi Nhận) | T021 |
 | AC-F15-16 | Chưa | — | T023, T024, T025 (GĐ1) |
 | AC-F15-17 | Chưa | — | T023, T024, T026 (GĐ1) |
-| AC-F15-18 | Chưa | — | T027, T028 (GĐ1, cần F38) |
-| AC-F15-19 | Chưa | — | T027, T028 (GĐ1) |
+| AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |
+| AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
 
 ### Đối chiếu chi tiết
 
