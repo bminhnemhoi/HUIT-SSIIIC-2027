@@ -391,34 +391,34 @@ ký vận hành; không ghi vào nhật ký quyết định vì đây không ph�
   khi nhánh đó gộp, thêm đoạn vết cho lời gọi đó theo cùng danh sách thuộc tính cho phép (không ghi chuỗi địa chỉ).
 - Chủ spec là Tiến (issue #2); bản này là nháp để Tiến dùng hoặc sửa, chưa qua duyệt.
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 19/12/2026, commit d93ddf6)
 
 <!--
-  Đối chiếu bằng cách đọc mã và kiểm thử ở worktree docs/speckit-specs (backend/ giống hệt f79e2cc), không chạy bộ kiểm
-  thử (máy ít bộ nhớ). Dò "langfuse|opentelemetry|otel|span|trace" trong backend/src, backend/pyproject.toml, infra/,
-  web/package.json: không có kết quả. opentelemetry-api chỉ có trong backend/uv.lock dưới dạng phụ thuộc gián tiếp
-  (của fastapi và anthropic), không được mã dùng.
+  Đối chiếu 19/12/2026: chạy các tệp kiểm thử tests/test_obs_*.py và test_eval_metrics.py (xanh), rồi kiểm từng ca bằng
+  cách cố ý làm hỏng đúng một chỗ trong mã và xem ca đỏ (danh sách ở tasks.md). Mã F25 của hieuhcod0904 (#100–#102)
+  vào feat/khung-du-an qua #173; tổng chi phí ở gốc vết và F24 đọc llm_usage làm thêm trên nhánh docs/tick-f25-f05.
+  Bản 10/12 (commit f79e2cc) chưa có mã truy vết nào.
 -->
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F25-01 | Chưa | — | T005, T006, T009, T010 |
-| AC-F25-02 | Một phần | Số di động đã được thay bằng "[SĐT]" ở cổng tiếp nhận trước mọi bước: `backend/src/cuunan/service/center.py:214-224`, `backend/src/cuunan/nlp/normalize.py:14`, `backend/src/cuunan/nlp/normalize.py:131-139`; kiểm thử `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (kho tin và nhật ký không có số). Chưa có vết nên chưa có kiểm thử trên vết | T014, T015 |
-| AC-F25-03 | Chưa | — | T017, T021 |
-| AC-F25-04 | Chưa | — | T006, T009, T010, T011, T012 |
-| AC-F25-05 | Chưa | — | T006, T010 |
-| AC-F25-06 | Chưa | — | T007, T011, T012 |
-| AC-F25-07 | Chưa | — | T007, T012 |
-| AC-F25-08 | Một phần | Lỗi mô hình rơi về quy tắc và được ghi vào bản ghi nhật ký `EXTRACT` (trường `llm_error`, `source`): `backend/src/cuunan/extraction/service.py:183-193`, `backend/src/cuunan/service/center.py:252-272`; kiểm thử `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; chưa có đoạn vết lỗi | T006, T010 |
-| AC-F25-09 | Chưa | — | T008, T013 |
-| AC-F25-10 | Chưa | — | T014, T015 |
-| AC-F25-11 | Chưa | — | T014, T015, T016 |
-| AC-F25-12 | Chưa | — | T017, T020 |
-| AC-F25-13 | Chưa | — | T018, T009 |
-| AC-F25-14 | Chưa | — | T017, T020 |
-| AC-F25-15 | Chưa | — | T017, T021 |
-| AC-F25-16 | Một phần | Điểm kiểm tra sức khỏe đã có chế độ, nhà cung cấp mô hình, số mục bộ đệm, chưa có trạng thái truy vết: `backend/src/cuunan/api/main.py:90-108`; kiểm thử `backend/tests/test_api.py::test_health_and_meta` | T019, T022 |
-| AC-F25-17 | Chưa | — | T023, T024 |
+| AC-F25-01 | Một phần | `backend/tests/test_obs_intake.py::test_intake_trace_has_root_and_four_nodes`; `backend/tests/test_obs_extraction.py::test_local_model_call_has_tokens_and_zero_cost`; `backend/tests/test_obs_cost.py::test_root_total_is_sum_of_model_spans`; vết xuất qua OTLP tới bộ nhận cục bộ: `backend/tests/test_obs_export.py::test_local_collector_receives_traces_offline` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Mở vết trên công cụ xem thật ở máy demo (T003, T028) |
+| AC-F25-02 | Đạt | `backend/tests/test_obs_privacy.py::test_trace_has_no_phone_number` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-03 | Đạt | `backend/tests/test_obs_export.py::test_trace_service_down_pipeline_ok_one_warning`; `backend/tests/test_obs_export.py::test_guarded_exporter_recovers_with_one_info_line` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-04 | Đạt | `backend/tests/test_obs_intake.py::test_intake_trace_has_root_and_four_nodes` (một gốc, mã tin, mã sự vụ, OFFLINE, bốn đoạn theo thứ tự, không có 0900000123); `backend/tests/test_obs_extraction.py::test_local_model_call_has_tokens_and_zero_cost` (nhà cung cấp, mô hình, token, chi phí 0, `mo_hinh_cuc_bo`, `live`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-05 | Đạt | `backend/tests/test_obs_extraction.py::test_cache_hit_has_lookup_span_and_no_model_call`; `backend/tests/test_obs_extraction.py::test_rules_only_has_no_model_spans`; `backend/tests/test_obs_cost.py::test_root_without_model_call_costs_zero` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-06 | Đạt | `backend/tests/test_obs_cost.py::test_escalation_two_model_spans_cost_sum`; `backend/tests/test_obs_cost.py::test_root_total_is_sum_of_model_spans` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-07 | Đạt | `backend/tests/test_obs_cost.py::test_missing_usage_or_price_is_chua_do`; `backend/tests/test_obs_cost.py::test_root_total_is_chua_du_with_count_of_unmeasured_calls` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-08 | Đạt | `backend/tests/test_obs_extraction.py::test_model_error_span_has_only_error_type`; `backend/tests/test_obs_extraction.py::test_model_error_outcome_is_the_same_with_tracing_off` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-09 | Đạt | `backend/tests/test_obs_flows.py::test_review_flow_pause_then_rerun`; `backend/tests/test_obs_flows.py::test_dispatch_flow_pause_then_rerun`; `backend/tests/test_obs_flows.py::test_pause_marks_are_per_desk_and_cleared_on_demo_reset` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-10 | Đạt | `backend/tests/test_obs_privacy.py::test_trace_scrubs_all_phone_forms_email_contact_ref`; `backend/tests/test_obs_privacy.py::test_scrub_masks_each_form` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-11 | Đạt | `backend/tests/test_obs_privacy.py::test_s1_trace_attributes_allowlisted` (S1 đủ 77 tin, bộ đếm thuộc tính bị bỏ bằng 0) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Đo lại SC-002 với mô hình cục bộ thật (T016) |
+| AC-F25-12 | Đạt | `backend/tests/test_obs_export.py::test_disallowed_endpoint_no_connection_one_warning`; `backend/tests/test_obs_export.py::test_offline_refuses_allowed_remote_host` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-13 | Đạt | `backend/tests/test_obs_replay.py::test_s1_same_outcome_with_and_without_tracing`; `backend/tests/test_obs_replay.py::test_replay_comparison_rejects_one_extra_trace_ledger_entry` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-14 | Đạt | `backend/tests/test_obs_export.py::test_offline_tracing_off_opens_no_socket`; `backend/tests/test_obs_export.py::test_local_collector_receives_traces_offline` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-15 | Một phần | `backend/tests/test_obs_export.py::test_hung_service_does_not_slow_intake_and_shutdown_is_bounded` (ngưỡng nới cho CI, tắt máy có hạn, vết bỏ được đếm); quickstart.md mục 6 dòng SC-004: dịch vụ treo 16,31 ms so với tắt 15,14 ms mỗi tin, tức tăng 7,7% (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Trung vị tăng 7,7%, vượt [Mục tiêu] 5%; đo lại trên máy demo với Langfuse thật (T003, T027) |
+| AC-F25-16 | Đạt | `backend/tests/test_obs_export.py::test_health_reports_tracing_state` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F25-17 | Đạt | `backend/tests/test_obs_usage.py::test_replay_json_has_llm_usage_table`; `backend/tests/test_obs_usage.py::test_replay_without_model_counts_rules_only`; F24 đọc bảng: `backend/tests/test_eval_metrics.py::test_cost_reads_the_llm_usage_table_of_the_run` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 
