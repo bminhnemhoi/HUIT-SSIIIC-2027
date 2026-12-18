@@ -173,6 +173,9 @@ kiểm được điều khoản của một dịch vụ, nên điều khoản đ
   10/12/2026). Mỗi lần tìm một thôn tốn 1 lượt gợi ý và tối đa 2 lượt Place Detail.
 - Thời gian của Goong là thời gian đi trên đường bình thường, không biết vùng ngập. Directions V2 không có
   tham số tránh vùng. F23 vẫn cần Valhalla.
+  - Cập nhật 18/12/2026 (F23 T032, AC-F23-14, FR-015): khi lớp chặn có đa giác trong vùng hoạt động, đội đường bộ
+    không dùng ma trận Goong. Hệ thống không gọi mạng và dùng ước lượng đường chim bay; nhãn ghi "không dùng Goong:
+    lớp chặn có vùng ngập trong vùng hoạt động, Goong chưa tránh vùng ngập". Goong chỉ được dùng khi lớp chặn rỗng.
 - Độ phủ và độ chính xác cấp thôn ở vùng Phú Yên cũ **chưa được đo**; mới có một truy vấn thử. Mọi con số
   độ chính xác phải gắn `[Mục tiêu]` cho tới khi đo trên tập địa danh công khai thật.
 - Khi ONLINE, chuỗi người trực gõ vào ô tìm địa chỉ rời khỏi máy. POL-007 chặn số điện thoại, email và cụm
