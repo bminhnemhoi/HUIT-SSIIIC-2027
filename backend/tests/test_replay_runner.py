@@ -216,9 +216,6 @@ def _one_message(data_dir, text: str, name: str = "T-GATE", channel: str = "zalo
 
 
 @pytest.mark.skipif(not HAS_S1, reason="chưa có S1")
-@pytest.mark.xfail(
-    strict=True, reason="chờ F04 T011 (Vai B): trình phát nhận đồng hồ đơn điệu và hàm chờ làm tham số"
-)
 def test_s1_order_and_schedule_at_60x_virtual_clock(center, monkeypatch):
     """AC-F04-01, AC-F04-07: phát S1 ở 60x với đồng hồ ảo. Hàm chờ giả ``wait(stop, giây) -> đã dừng`` tiến đồng hồ
     ảo thay vì ngủ, nên kiểm thử chạy ngay mà vẫn đo được lịch: tin thứ i được tiêm lúc độ lệch / 60 giây."""
@@ -231,7 +228,7 @@ def test_s1_order_and_schedule_at_60x_virtual_clock(center, monkeypatch):
         now[0] += max(seconds, 0.0)
         return stop.is_set()
 
-    runner = ReplayRunner(center, monotonic=lambda: now[0], wait=wait)  # type: ignore[call-arg]
+    runner = ReplayRunner(center, monotonic=lambda: now[0], wait=wait)
     runner.start(s1, speed=60.0, requested_by=CHI_HUY)
     assert runner._thread is not None
     runner._thread.join(10)
@@ -242,9 +239,6 @@ def test_s1_order_and_schedule_at_60x_virtual_clock(center, monkeypatch):
     assert runner.status.errors == []
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F04 T011 (Vai B): trạng thái phát chưa có độ trễ lớn nhất so với lịch"
-)
 def test_injection_lateness_under_one_second(center, data_dir, monkeypatch):
     """AC-F04-01 theo thời gian thực: 5 tin cách nhau 60 giây kịch bản, phát 60x (1 giây thực mỗi tin)."""
     rec = RecordingIngest()
@@ -255,12 +249,14 @@ def test_injection_lateness_under_one_second(center, data_dir, monkeypatch):
     assert runner._thread is not None
     runner._thread.join(15)
     assert len(rec.calls) == 5
-    assert runner.status.max_lateness_s <= 1.0  # type: ignore[attr-defined]  # [Mục tiêu] của tiêu chí 1
+    assert (
+        runner.status.max_lag_s <= 1.0
+    )  # [Mục tiêu] của tiêu chí 1; tên trường theo contracts/replay-api.md
 
 
 def test_injected_messages_pass_the_intake_gate(center, data_dir):
     """AC-F04-05 (phần cổng): mã tin kịch bản làm tham chiếu nguồn, số liên lạc chỉ còn là khóa, đúng một bản ghi
-    nhận tin, nhật ký không chứa số thô. Phần kênh ``replay`` ở kiểm thử dưới, chờ F04 T010."""
+    nhận tin, nhật ký không chứa số thô. Phần kênh ``replay`` ở kiểm thử dưới (F04 T010)."""
     sc = _one_message(data_dir, f"Cuu voi nuoc len toi mai thon My Xuan xa Hoa Thinh, goi {PHONE}")
     assert ReplayRunner(center).run_sync(sc).errors == []
     (msg,) = center.store.messages.values()
@@ -273,14 +269,15 @@ def test_injected_messages_pass_the_intake_gate(center, data_dir):
     assert PHONE not in json.dumps([e.payload for e in center.ledger], ensure_ascii=False, default=str)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F04 T010 (Vai B): tiêm tin với kênh replay (đang giữ kênh gốc zalo)"
-)
 def test_injected_messages_use_replay_channel_and_gate(center, data_dir):
+    """AC-F04-05: tin tiêm mang kênh ``replay``; kênh gốc mô phỏng còn trong tin kịch bản cho bộ chấm và màn Diễn tập."""
     sc = _one_message(data_dir, f"Cuu voi nuoc len toi mai thon My Xuan xa Hoa Thinh, goi {PHONE}")
+    assert sc.messages[0].origin_channel == Channel.ZALO
     assert ReplayRunner(center).run_sync(sc).errors == []
     (msg,) = center.store.messages.values()
     assert msg.channel == Channel.REPLAY
+    assert center.store.outbox  # tin xác nhận của sự vụ phát lại
+    assert {m.channel for m in center.store.outbox} == {Channel.REPLAY}
 
 
 def test_field_text_is_injected_verbatim(center, data_dir):

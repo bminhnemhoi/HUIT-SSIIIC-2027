@@ -59,7 +59,7 @@ def blank_sheet(scenario: Scenario) -> list[dict[str, str]]:
         {
             "msg_id": m.msg_id,
             "gio": (scenario.base_time + timedelta(seconds=m.t_offset_s)).strftime("%d/%m %H:%M"),
-            "kenh": CHANNEL_VI.get(m.channel.value, m.channel.value),
+            "kenh": CHANNEL_VI.get(m.origin_channel.value, m.origin_channel.value),
             "nguoi_gui": SENDER_VI.get(m.sender_kind.value, "không rõ"),
             "tin": m.text,
             **dict.fromkeys(COLUMNS[5:], ""),

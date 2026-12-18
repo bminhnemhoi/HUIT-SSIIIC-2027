@@ -30,11 +30,20 @@ DEFAULT_BASE = "2025-11-19T18:00:00+07:00"
 
 @dataclass(frozen=True, slots=True)
 class ScenarioMessage:
+    """Một tin của kịch bản. ``origin_channel`` là kênh gốc mô phỏng (cột ``channel`` của tệp): bộ chấm, phiếu gán nhãn
+    và màn Diễn tập đọc trường này. Tin được tiêm luôn mang kênh ``replay`` (F04 T010, AC-F04-05), nên mọi tin phản hồi
+    của sự vụ phát lại cũng mang kênh đó và không bao giờ rời hệ thống (``comms/delivery.py``)."""
+
     msg_id: str
     t_offset_s: int
-    channel: Channel
+    origin_channel: Channel
     sender_kind: SenderKind
     text: str
+
+    @property
+    def channel(self) -> Channel:
+        """Kênh tiêm vào cổng: luôn ``replay``."""
+        return Channel.REPLAY
 
 
 @dataclass
@@ -110,7 +119,7 @@ def load_scenario(data_dir: Path, scenario_id: str) -> Scenario:
         ScenarioMessage(
             msg_id=r["msg_id"],
             t_offset_s=int(r.get("t_offset_s", 0)),
-            channel=CHANNEL_MAP.get(r.get("channel", "web"), Channel.REPLAY),
+            origin_channel=CHANNEL_MAP.get(r.get("channel", "web"), Channel.REPLAY),
             sender_kind=SENDER_MAP.get(r.get("sender_kind", ""), SenderKind.KHONG_RO),
             text=r["text"],
         )

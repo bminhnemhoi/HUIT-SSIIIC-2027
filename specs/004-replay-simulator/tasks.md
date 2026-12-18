@@ -62,8 +62,8 @@ người cụ thể do trưởng nhóm (Vai A) phân.
 
 ### Cài đặt
 
-- [ ] T010 [US1] [GĐ0] [Vai B] [~1h] Tiêm tin với kênh `replay`; giữ kênh gốc mô phỏng trong đối tượng tin kịch bản để bộ chấm và màn Diễn tập đọc — backend/src/cuunan/replay/scenario.py — DoD: T007 xanh; backend/tests/test_replay.py vẫn xanh; tin phản hồi của sự vụ phát lại mang kênh `replay`
-- [ ] T011 [US1] [GĐ0] [Vai B] [~1h] Nhận đồng hồ đơn điệu và hàm chờ làm tham số của trình phát (mặc định như cũ) và ghi độ trễ lớn nhất so với lịch vào trạng thái — backend/src/cuunan/replay/runner.py — DoD: T006 và T008 xanh; `GET /api/replay` có trường độ trễ lớn nhất
+- [x] T010 [US1] [GĐ0] [Vai B] [~1h] Tiêm tin với kênh `replay`; giữ kênh gốc mô phỏng trong đối tượng tin kịch bản để bộ chấm và màn Diễn tập đọc — backend/src/cuunan/replay/scenario.py — DoD: T007 xanh; backend/tests/test_replay.py vẫn xanh; tin phản hồi của sự vụ phát lại mang kênh `replay` — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_replay_runner.py::test_injected_messages_use_replay_channel_and_gate` (xfail strict của T007 gỡ, xanh; cố ý trả kênh gốc thì đỏ); `ScenarioMessage.origin_channel` ở `backend/src/cuunan/replay/scenario.py`, phiếu gán nhãn `eval/label_sheet.py` đọc kênh gốc
+- [x] T011 [US1] [GĐ0] [Vai B] [~1h] Nhận đồng hồ đơn điệu và hàm chờ làm tham số của trình phát (mặc định như cũ) và ghi độ trễ lớn nhất so với lịch vào trạng thái — backend/src/cuunan/replay/runner.py — DoD: T006 và T008 xanh; `GET /api/replay` có trường độ trễ lớn nhất — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_replay_runner.py::test_s1_order_and_schedule_at_60x_virtual_clock`, `backend/tests/test_replay_runner.py::test_injection_lateness_under_one_second` (xfail strict của T006, T008 gỡ, xanh; cố ý bỏ hàm chờ tiêm thì đỏ). Trường độ trễ theo contracts/replay-api.md là `max_lag_s` (đã có từ T041), kiểm thử T008 đổi tên trường cho khớp
 
 **Điểm kiểm**: User Story 1 chạy độc lập; demo bước 1 hiển thị kênh "Phát lại".
 

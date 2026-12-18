@@ -16,7 +16,9 @@ dữ liệu demo mở bằng ``LEDGER:CHUOI_MOI`` mang giờ máy.
 GĐ1 (F04 US6): tạm dừng và chạy tiếp (AC-F04-20), tua tới một mốc giờ kịch bản (AC-F04-21), đồng hồ chạy tiếp 1x sau
 tin cuối (AC-F04-22), độ trễ so với lịch (AC-F04-25). Lịch tính theo "giờ kịch bản đã phát": một mốc (giờ kịch bản,
 thời điểm thực) đặt lại mỗi lần bắt đầu, chạy tiếp hay tua; tạm dừng thì giờ kịch bản đứng yên. Đồng hồ thực
-(``monotonic``) truyền vào được để kiểm thử không phải ngủ theo nhịp kịch bản.
+(``monotonic``) và hàm chờ (``wait(cờ dừng, giây) -> đã dừng``) truyền vào được để kiểm thử không phải ngủ theo nhịp
+kịch bản (F04 T011): hàm chờ giả tiến đồng hồ ảo thay vì ngủ. Mặc định chờ trên sự kiện đánh thức của trình phát, nên
+lệnh dừng, tạm dừng và tua cắt ngang được lúc chờ.
 """
 
 from __future__ import annotations
@@ -79,6 +81,7 @@ class ReplayRunner:
         *,
         stop_timeout_s: float = 5.0,
         monotonic: Callable[[], float] = time.monotonic,
+        wait: Callable[[threading.Event, float], bool] | None = None,
     ) -> None:
         self.center = center
         self.status = ReplayStatus()
@@ -88,6 +91,7 @@ class ReplayRunner:
         self._sim_now: datetime | None = None
         self._stop_timeout_s = stop_timeout_s
         self._mono = monotonic
+        self._wait = wait or self._wait_for_wake
         self._wake = threading.Event()  # đánh thức luồng phát khi tạm dừng, chạy tiếp hay tua
         self._sched = threading.Lock()  # mốc lịch và trạng thái dừng, đọc bởi luồng phát
         self._anchor_offset = 0.0  # giờ kịch bản (giây từ giờ gốc) ở mốc
@@ -341,8 +345,7 @@ class ReplayRunner:
             with self._sched:
                 paused = self._paused
             wait = POLL_S if paused else min((m.t_offset_s - due) / self.status.speed, POLL_S)
-            self._wake.wait(max(wait, 0.0))
-            self._wake.clear()
+            self._wait(stop, max(wait, 0.0))
         with self._sched:
             pending_seek = self._seek_offset is not None
         if pending_seek and not stop.is_set():
@@ -377,6 +380,12 @@ class ReplayRunner:
             at=self.center.now(),
         )
         self._emit_control("seek")
+
+    def _wait_for_wake(self, stop: threading.Event, seconds: float) -> bool:
+        """Chờ mặc định: ngủ tối đa ``seconds`` giây hoặc tới khi có lệnh tạm dừng, chạy tiếp, tua hay dừng."""
+        self._wake.wait(seconds)
+        self._wake.clear()
+        return stop.is_set()
 
     def _note_lag(self, lag_s: float) -> None:
         if lag_s > self.status.max_lag_s:

@@ -35,7 +35,7 @@ nghiệp vụ giữ mã tiếng Việt không dấu như quy ước của dự �
 | `RawMessage` | Giá trị |
 |---|---|
 | `msg_id` | sinh mới ở cổng (ngẫu nhiên; loại khỏi phép so của AC-F04-02) |
-| `channel` | `Channel.REPLAY` (sau T010; hiện là kênh gốc) |
+| `channel` | `Channel.REPLAY` (từ T010, 18/12/2026; `ScenarioMessage.channel` là thuộc tính luôn trả `replay`) |
 | `received_at` | `base_time + t_offset_s` |
 | `text` | `text` sau khi cổng thay số bằng `[SĐT]` |
 | `sender_kind` | `sender_kind` |
