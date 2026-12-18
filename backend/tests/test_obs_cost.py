@@ -98,6 +98,46 @@ def _calls(span_sink):
     return [dict(s.attributes or {}) for s in span_sink.spans() if s.name == "Gọi mô hình"]
 
 
+def _root(span_sink) -> dict:
+    (root,) = [dict(s.attributes or {}) for s in span_sink.spans() if s.name == "Tiếp nhận tin"]
+    return root
+
+
+def test_root_total_is_sum_of_model_spans(span_sink):
+    """AC-F25-06: tổng chi phí ở gốc bằng tổng hai đoạn gọi mô hình (nhỏ rồi lớn)."""
+    span_sink.center(client=FakeCloud()).ingest(TEXT, Channel.WEB)
+    small, large = _calls(span_sink)
+    root = _root(span_sink)
+    assert root["cuunan.cost_status"] == "do_duoc"
+    assert root["gen_ai.usage.cost"] == pytest.approx(small["gen_ai.usage.cost"] + large["gen_ai.usage.cost"])
+    assert root["cuunan.calls_unmeasured"] == 0
+
+
+@pytest.mark.parametrize(
+    ("client", "unmeasured"),
+    [
+        pytest.param(FakeCloud(tokens=False), 2, id="phan-hoi-thieu-token"),
+        pytest.param(FakeCloud(small="claude-chua-co-gia"), 1, id="mo-hinh-thieu-gia"),
+    ],
+)
+def test_root_total_is_chua_du_with_count_of_unmeasured_calls(span_sink, client, unmeasured):
+    """AC-F25-07: còn lần gọi chưa đo chi phí thì gốc ghi ``chua_du`` kèm số lần đó, không cộng một phần thành tổng."""
+    span_sink.center(client=client).ingest(TEXT, Channel.WEB)
+    root = _root(span_sink)
+    assert root["cuunan.cost_status"] == "chua_du"
+    assert "gen_ai.usage.cost" not in root
+    assert root["cuunan.calls_unmeasured"] == unmeasured
+
+
+def test_root_without_model_call_costs_zero(span_sink):
+    """AC-F25-05: tin chỉ qua quy tắc không gọi mô hình, chi phí của tin bằng 0."""
+    span_sink.center().ingest(TEXT, Channel.WEB)
+    root = _root(span_sink)
+    assert root["gen_ai.usage.cost"] == 0.0
+    assert root["cuunan.calls_unmeasured"] == 0
+    assert "cuunan.cost_status" not in root  # không có lần gọi nào để xếp trạng thái
+
+
 def test_escalation_two_model_spans_cost_sum(span_sink):
     with counting() as usage:
         span_sink.center(client=FakeCloud()).ingest(TEXT, Channel.WEB)

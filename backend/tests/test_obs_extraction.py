@@ -12,6 +12,7 @@ import pytest
 
 from cuunan.domain.enums import Channel, Hazard, Vulnerable, WaterTrend
 from cuunan.extraction.llm import LlmFields, OllamaClient
+from cuunan.service import CommandCenter
 from tests.obs_scan import scan_spans
 
 pytest.importorskip("opentelemetry.sdk")
@@ -96,7 +97,10 @@ def test_cache_hit_has_lookup_span_and_no_model_call(span_sink, monkeypatch):
     center.ingest(TEXT, Channel.WEB)
     spans = span_sink.spans()
     assert len(calls) == 1
-    assert len(_by_name(spans, "Tra bộ đệm")) == 1
+    (lookup,) = _by_name(spans, "Tra bộ đệm")
+    assert (
+        dict(lookup.attributes or {})["cuunan.source"] == "cached"
+    )  # AC-F25-05: đoạn Tra bộ đệm nhãn cached
     assert not _by_name(spans, "Gọi mô hình")
     (extract,) = _by_name(spans, "Trích xuất")
     assert dict(extract.attributes or {})["cuunan.source"] == "cached"
@@ -126,6 +130,23 @@ def test_model_error_span_has_only_error_type(span_sink, monkeypatch):
     assert "cuunan.cost_status" not in attrs
     (extract,) = _by_name(spans, "Trích xuất")
     assert dict(extract.attributes or {})["cuunan.source"] == "rules"
+
+
+def test_model_error_outcome_is_the_same_with_tracing_off(span_sink, monkeypatch):
+    """AC-F25-08: mô hình lỗi rồi rơi về quy tắc; mức, trạng thái và dãy bản ghi nhật ký giống hệt khi tắt truy vết."""
+    _fake_ollama(monkeypatch, fail=True)
+    traced = span_sink.center(client=OllamaClient("http://127.0.0.1:11434", "qwen3:1.7b"))
+    plain = CommandCenter(
+        span_sink.settings.model_copy(update={"trace_enabled": False}),
+        use_configured_client=False,
+        client=OllamaClient("http://127.0.0.1:11434", "qwen3:1.7b"),
+    )
+    with_trace, without = traced.ingest(TEXT, Channel.WEB), plain.ingest(TEXT, Channel.WEB)
+    assert with_trace is not None
+    assert without is not None
+    assert (with_trace.priority, with_trace.state) == (without.priority, without.state)
+    assert [e.action for e in traced.ledger] == [e.action for e in plain.ledger]
+    assert _by_name(span_sink.spans(), "Gọi mô hình")  # lượt bật truy vết đúng là có đoạn lỗi
 
 
 def test_root_and_four_steps_in_order(span_sink, monkeypatch):

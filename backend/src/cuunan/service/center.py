@@ -146,6 +146,7 @@ from cuunan.nlp.normalize import (
     to_nfc_clean,
 )
 from cuunan.obs import Tracing, set_attrs
+from cuunan.obs.usage import collecting, root_cost_attrs
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
 from cuunan.reports import (
@@ -1279,7 +1280,7 @@ class CommandCenter:
 
     def _process_intake(self, item: IntakeItem) -> IngestResult:
         """Chặng 2 và 3 cho một tin đã có biên nhận, kèm gốc vết "Tiếp nhận tin" khi bật truy vết (F25 T009)."""
-        with self.tracing.span("Tiếp nhận tin", root=True) as span:
+        with self.tracing.span("Tiếp nhận tin", root=True) as span, collecting() as model_calls:
             waiting_since = time.perf_counter()
             with self.store.lock:
                 if self.store.boot_id != item.boot_id:
@@ -1295,6 +1296,7 @@ class CommandCenter:
                     "cuunan.state": result.state,
                     "cuunan.priority": result.priority,
                     "cuunan.is_new": not result.merged,
+                    **root_cost_attrs(model_calls),  # tổng chi phí của tin (AC-F25-06, AC-F25-07)
                 },
             )
             return result
