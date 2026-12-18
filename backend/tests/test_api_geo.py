@@ -15,6 +15,7 @@ from cuunan.api import main as api
 from cuunan.config import OperatingMode
 from cuunan.geo.service import build_geo_service
 from tests.goong_fixtures import FAKE_KEY, FakeGoong, forbid_network, json_response
+from tests.intake_helpers import submit
 
 TRUC = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
 MSG_PII = (
@@ -164,7 +165,7 @@ def test_invalid_key_error_body_never_contains_key(settings, monkeypatch):
 
 
 def test_location_candidates_send_tokens_only_and_are_ledgered(online, fake):
-    iid = online.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
+    iid = submit(online, {"text": MSG_PII})["incident_id"]
     assert online.post(f"/api/incidents/{iid}/location-candidates").status_code == 401
     assert fake.requests == []
     r = online.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
@@ -229,16 +230,14 @@ def test_network_call_happens_outside_store_lock(settings, monkeypatch):
         center = c.app.state.center
         holder["lock"] = center.store.lock
         center.geo = build_geo_service(s, center.policy, center.resolver, transport=fake.transport())
-        iid = c.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
+        iid = submit(c, {"text": MSG_PII})["incident_id"]
         c.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
     assert seen
     assert all(seen)  # luồng khác lấy được khóa kho trong lúc đang "gọi mạng"
 
 
 def test_set_location_records_provenance(client):
-    iid = client.post("/api/messages", json={"text": "cứu với nước lên nhanh quá có em bé 2 tháng"}).json()[
-        "incident_id"
-    ]
+    iid = submit(client, {"text": "cứu với nước lên nhanh quá có em bé 2 tháng"})["incident_id"]
     body = {
         "lat": 12.9010,
         "lon": 109.2610,
@@ -286,21 +285,20 @@ def test_set_location_records_provenance(client):
 
 def test_message_address_field_is_used_as_location_hint(client):
     text = "cứu với nước lên nhanh quá, nhà có 3 người"
-    without = client.post("/api/messages", json={"text": text}).json()
+    without = submit(client, {"text": text})
     assert without["state"] == "NEED_INFO"
-    r = client.post(
-        "/api/messages",
-        json={
+    r = submit(
+        client,
+        {
             "text": text + " xin cứu",
             "address": "thôn Mỹ Xuân, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên 0900000777",
         },
     )
-    assert r.status_code == 201
-    inc = client.get(f"/api/incidents/{r.json()['incident_id']}").json()
+    inc = client.get(f"/api/incidents/{r['incident_id']}").json()
     assert inc["location"]["commune"] == "Xã Hòa Thịnh"
     assert inc["location"]["resolution"] == "thon_to"
     assert "Phú Yên" in inc["location"]["old_admin"]
-    assert "0900000777" not in client.get(f"/api/incidents/{r.json()['incident_id']}").text
+    assert "0900000777" not in client.get(f"/api/incidents/{r['incident_id']}").text
     received = [e for e in client.get("/api/ledger").json() if e["action"] == "MSG:RECEIVED"]
     assert received[-1]["payload"]["has_address"] is True
     assert "has_address" not in received[0]["payload"]  # tin không có ô địa chỉ: nhật ký như cũ
@@ -308,7 +306,7 @@ def test_message_address_field_is_used_as_location_hint(client):
 
 
 def test_key_never_in_any_geo_or_meta_response(online):
-    iid = online.post("/api/messages", json={"text": MSG_PII}).json()["incident_id"]
+    iid = submit(online, {"text": MSG_PII})["incident_id"]
     r = online.post(f"/api/incidents/{iid}/location-candidates", headers=TRUC)
     assert r.status_code == 200
     assert FAKE_KEY not in r.text

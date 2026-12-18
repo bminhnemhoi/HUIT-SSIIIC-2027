@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from tests.intake_helpers import deliver
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 from tests.test_center_flow import MSG_A
 
@@ -38,7 +39,7 @@ def _ledger(client: TestClient) -> list[dict[str, Any]]:
 
 def _proposed_plan(client: TestClient) -> tuple[str, str]:
     """Một sự vụ P1 và một phương án đang chờ duyệt có giao đội cho nó."""
-    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "zalo"}).json()["incident_id"]
+    iid = deliver(client, MSG_A, "zalo")["incident_id"]
     plan = client.post("/api/dispatch/propose", headers=TRUC).json()
     assert plan["status"] == "DE_XUAT", plan
     assert client.get(f"/api/incidents/{iid}").json()["state"] == "PROPOSED"

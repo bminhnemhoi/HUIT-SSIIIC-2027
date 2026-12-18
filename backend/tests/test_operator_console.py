@@ -9,6 +9,7 @@ from cuunan.api import main as api
 from cuunan.domain.enums import LocationResolution, Priority
 from cuunan.domain.models import Incident, Location, TriageDecision
 from tests.conftest import T0
+from tests.intake_helpers import deliver
 from tests.test_center_flow import MSG_A, MSG_B
 
 # Tin không dấu, có SĐT và tên cũ của xã (Hòa Thịnh, Tây Hòa, Phú Yên)
@@ -83,7 +84,7 @@ def test_low_credibility_p1_stays_above_p2(center):
 # ------------------------------------------------------------------ T013: /health đếm tin vào
 def test_health_counts_messages_and_incidents(client):
     for text in (MSG_A, MSG_B, BABY):
-        assert client.post("/api/messages", json={"text": text, "channel": "zalo"}).status_code == 201
+        deliver(client, text, "zalo")
     h = client.get("/health").json()
     assert h["messages"] == 3
     assert h["incidents"] == 2
@@ -95,9 +96,7 @@ def test_health_messages_starts_at_zero(client):
 
 # ------------------------------------------------------------------ T024: bảng bằng chứng
 def _post(client, text: str = MSG_PHONE) -> str:
-    r = client.post("/api/messages", json={"text": text, "channel": "zalo"})
-    assert r.status_code == 201
-    return r.json()["incident_id"]
+    return deliver(client, text, "zalo")["incident_id"]
 
 
 def test_detail_has_masked_original_text(client):

@@ -20,6 +20,7 @@ from cuunan.extraction import llm as llm_mod
 from cuunan.extraction.llm import OpenAICompatibleClient
 from cuunan.geo import AdminResolver
 from cuunan.ledger import DecisionLedger
+from cuunan.obs.usage import counting, model_call
 from cuunan.policy import PolicyEngine
 from cuunan.service import CommandCenter
 from cuunan.service.center import make_llm_client
@@ -96,6 +97,27 @@ def test_extract_live_then_cached(settings, tmp_path, http):
     assert first.source == ResultSource.LIVE
     assert first.model_version == "mo-hinh-nho"
     assert second.source == ResultSource.CACHED
+    assert len(http.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_counts"),
+    [
+        ({"usage": {"prompt_tokens": 412, "completion_tokens": 96}}, (412, 96)),
+        ({"usage": {"prompt_tokens": 0, "completion_tokens": 0}}, (0, 0)),
+        ({}, (None, None)),
+        ({"usage": "không đo"}, (None, None)),
+    ],
+)
+def test_openai_reports_usage_without_requiring_it(http, extra, expected_counts):
+    http.body = {"choices": [{"message": {"content": FIELDS.model_dump_json()}}], **extra}
+    client = _client()
+
+    with counting() as counter, model_call("openai", client.model_for(False), local=False):
+        assert client.extract(TEXT) == FIELDS
+
+    [call] = counter.calls
+    assert (call.input_tokens, call.output_tokens) == expected_counts
     assert len(http.calls) == 1
 
 

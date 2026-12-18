@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { Map as MLMap } from "maplibre-gl";
 
+import { type PostedMessage, postMessage } from "./helpers";
+
 /**
  * F12 T028: kiểm thử trình duyệt bản đồ ngoại tuyến của bàn trực, chạy với MÁY CHỦ THẬT.
  * Đọc bản đồ qua móc T002 (`window.__cuunanMap`, chỉ gắn khi NEXT_PUBLIC_E2E=1).
@@ -59,11 +61,6 @@ async function blockExternal(page: Page): Promise<string[]> {
   return external;
 }
 
-interface MessageOut {
-  incident_id: string;
-  ticket_code: string | null;
-  merged: boolean;
-}
 
 async function resetDemo(request: APIRequestContext): Promise<void> {
   await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
@@ -71,10 +68,9 @@ async function resetDemo(request: APIRequestContext): Promise<void> {
   expect(res.ok(), `Làm mới dữ liệu demo thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
 }
 
-async function sendMessage(request: APIRequestContext, text: string, headers: Record<string, string> = {}): Promise<MessageOut> {
-  const res = await request.post(`${API}/api/messages`, { data: { text }, headers });
-  expect(res.ok(), `Gửi tin thất bại: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()) as MessageOut;
+/** Gửi tin rồi chờ tới khi tin có sự vụ (F05 GĐ1: phản hồi chỉ là biên nhận). */
+async function sendMessage(request: APIRequestContext, text: string, headers: Record<string, string> = {}): Promise<PostedMessage> {
+  return postMessage(request, { text }, { api: API, headers });
 }
 
 /** Chờ bản đồ dựng xong style, tải xong ô và không còn chuyển động khung nhìn. */
@@ -505,7 +501,7 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
   const popup = page.locator(".maplibregl-popup-content");
   await page.mouse.move(box!.x + pt.x - 1, box!.y + pt.y - 1);
   await page.mouse.move(box!.x + pt.x, box!.y + pt.y);
-  await expect(popup).toContainText(commune.ticket_code!, { timeout: 10_000 });
+  await expect(popup).toContainText(commune.ticket_code, { timeout: 10_000 });
   const text = await popup.innerText();
   console.log(`vong bat dinh: chu thich — ô thông tin: ${JSON.stringify(text)}`);
   // Điều kiện tiên quyết: ô thông tin mở đúng sự vụ và đã có một câu về vòng ước lượng.

@@ -9,7 +9,12 @@ from tests.goong_fixtures import FAKE_KEY, FakeGoong, forbid_network, json_respo
 
 
 def _settings(**kw) -> Settings:
-    base = {"_env_file": None, "mode": OperatingMode.OFFLINE, "goong_base_url": "https://goong.test"}
+    base = {
+        "_env_file": None,
+        "mode": OperatingMode.OFFLINE,
+        "goong_base_url": "https://goong.test",
+        "contact_key": SecretStr("khoa-lien-lac-kiem-thu"),  # F05: bắt buộc ở ONLINE
+    }
     return Settings(**{**base, **kw})
 
 

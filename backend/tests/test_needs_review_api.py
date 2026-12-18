@@ -15,6 +15,7 @@ from cuunan.api import main as api
 from cuunan.config import LlmProvider
 from cuunan.extraction import LlmError
 from cuunan.service import CommandCenter
+from tests.intake_helpers import deliver
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 from tests.test_center_flow import MSG_A
 from tests.test_needs_review import BrokenLlm, ContradictoryLlm
@@ -51,9 +52,7 @@ def install(settings, monkeypatch):
 
 
 def _send(client, text: str, phone: str | None = None) -> dict:
-    r = client.post("/api/messages", json={"text": text, "channel": "zalo", "phone": phone})
-    assert r.status_code == 201
-    return r.json()
+    return deliver(client, text, "zalo", phone=phone)  # tin Zalo vào thẳng cổng, như bộ nối kênh
 
 
 def _queue(client, headers=TRUC, **params) -> list[dict]:

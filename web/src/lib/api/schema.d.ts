@@ -807,6 +807,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Call
+         * @description Cán bộ trực nhập tay một cuộc gọi vào cổng tiếp nhận (F05 T041); chỉ vai ``truc_xa``.
+         */
+        post: operations["post_call_api_intake_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{code}": {
         parameters: {
             query?: never;
@@ -2052,6 +2072,16 @@ export interface components {
             xml: string;
         };
         /**
+         * CallIn
+         * @description Cuộc gọi do cán bộ trực nhập tay (F05 T041). Kênh luôn là hotline; số điện thoại chỉ vào kho PII.
+         */
+        CallIn: {
+            /** Text */
+            text: string;
+            /** Phone */
+            phone?: string | null;
+        };
+        /**
          * CallbackAnswers
          * @description Bốn câu cố định của lần gọi lại (F10 GĐ1, data-model mục 7): ai, ở đâu, bao nhiêu người, nguy hiểm gì.
          */
@@ -2090,11 +2120,6 @@ export interface components {
             /** Team Id */
             team_id: string;
         };
-        /**
-         * Channel
-         * @enum {string}
-         */
-        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
         /** CheckInPreview */
         CheckInPreview: {
             /** In Area */
@@ -2211,6 +2236,18 @@ export interface components {
         ClosureRemoveIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * DeviceLocationIn
+         * @description Vị trí từ nút "Gửi vị trí của tôi" (F05 T037). Nguồn luôn là ``device``, người gửi không chọn được.
+         */
+        DeviceLocationIn: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Accuracy M */
+            accuracy_m?: number | null;
         };
         /**
          * DraftIn
@@ -2466,15 +2503,24 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** MessageIn */
+        /**
+         * MessageIn
+         * @description Form người dân (F05 GĐ1, contracts/intake-http.md mục 1): chỉ kênh web, giờ nhận do hệ thống đặt.
+         *
+         *     Bộ nối kênh (Zalo, SMS) và trình phát lại không đi qua đây: chúng gọi thẳng cổng tiếp nhận trong máy chủ.
+         */
         MessageIn: {
             /**
              * Text
              * @default
              */
             text: string;
-            /** @default web */
-            channel: components["schemas"]["Channel"];
+            /**
+             * Channel
+             * @default web
+             * @constant
+             */
+            channel: "web";
             /** @default khong_ro */
             sender_kind: components["schemas"]["SenderKind"];
             /**
@@ -2482,8 +2528,6 @@ export interface components {
              * @description Chỉ lưu trong kho PII; AI không thấy
              */
             phone?: string | null;
-            /** Received At */
-            received_at?: string | null;
             /** Images */
             images?: components["schemas"]["ImageIn"][];
             /**
@@ -2491,23 +2535,7 @@ export interface components {
              * @description Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.
              */
             address?: string | null;
-        };
-        /** MessageOut */
-        MessageOut: {
-            /** Msg Id */
-            msg_id: string;
-            /** Incident Id */
-            incident_id: string;
-            /** Ticket Code */
-            ticket_code: string | null;
-            /** State */
-            state: string;
-            /** Priority */
-            priority: string | null;
-            /** Merged */
-            merged: boolean;
-            /** Image Ids */
-            image_ids?: string[];
+            location?: components["schemas"]["DeviceLocationIn"] | null;
         };
         /**
          * ModeChangeRequest
@@ -2820,6 +2848,19 @@ export interface components {
             note: string;
             /** Client Action Id */
             client_action_id?: string | null;
+        };
+        /** TicketReceiptOut */
+        TicketReceiptOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Ack Vi */
+            ack_vi: string;
+            /**
+             * Automated
+             * @default true
+             * @constant
+             */
+            automated: true;
         };
         /** UnlinkIn */
         UnlinkIn: {
@@ -4345,7 +4386,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageOut"];
+                    "application/json": components["schemas"]["TicketReceiptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_call_api_intake_calls_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketReceiptOut"];
                 };
             };
             /** @description Validation Error */

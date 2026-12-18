@@ -22,6 +22,8 @@ from typing import Any
 
 from cuunan import RULESET_VERSION
 from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
+from cuunan.obs import pricing
+from cuunan.obs.usage import counting
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
 from cuunan.replay.runner import LATE_S, ReplayRunner
@@ -104,6 +106,11 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+    try:
+        prices = pricing.configure(s.llm_pricing_path)  # F25 T012: bảng giá có ngày
+    except (OSError, pricing.PriceTableError) as exc:
+        print(f"Bảng giá {s.llm_pricing_path} không dùng được: {exc}", file=sys.stderr)
+        return 2
     # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     scenario = load_scenario(s.data_dir, args.scenario)
     settings = settings_for(s, scenario).model_copy(
@@ -116,12 +123,16 @@ def main(argv: list[str] | None = None) -> int:
     center = CommandCenter(settings)
     runner = ReplayRunner(center)
     started, t0 = datetime.now(UTC), time.perf_counter()
-    if args.speed is None:
-        status = runner.run_sync(scenario, args.limit)
-    else:
-        runner.start(scenario, speed=args.speed, limit=args.limit)
-        runner.wait()
-        status = runner.status
+    try:
+        with counting() as usage:  # F25 T024: đếm trong tiến trình, có cả khi truy vết tắt
+            if args.speed is None:
+                status = runner.run_sync(scenario, args.limit)
+            else:
+                runner.start(scenario, speed=args.speed, limit=args.limit)
+                runner.wait()
+                status = runner.status
+    finally:
+        center.tracing.shutdown()
     duration_s = time.perf_counter() - t0
     report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
@@ -135,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         }
     report["llm_provider"] = center.llm_provider
     report["llm_cache_entries"] = len(center.cache)
+    report["llm_usage"] = usage.table(prices.version if prices else None)
     if args.rows is not None:
         run: dict[str, Any] = {
             "started_at": started.isoformat(timespec="seconds"),

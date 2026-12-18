@@ -23,11 +23,11 @@ def test_geo_defaults_are_offline_safe(tmp_path):
 
 
 def test_env_file_with_bom_is_read(tmp_path, monkeypatch):
-    for var in ("CUUNAN_MODE", "CUUNAN_GEO_PROVIDER", "CUUNAN_GOONG_API_KEY"):
+    for var in ("CUUNAN_MODE", "CUUNAN_GEO_PROVIDER", "CUUNAN_GOONG_API_KEY", "CUUNAN_CONTACT_KEY"):
         monkeypatch.delenv(var, raising=False)
     env = tmp_path / ".env"
     env.write_bytes(
-        "﻿CUUNAN_MODE=ONLINE\nCUUNAN_GEO_PROVIDER=goong\n".encode()
+        "﻿CUUNAN_MODE=ONLINE\nCUUNAN_GEO_PROVIDER=goong\nCUUNAN_CONTACT_KEY=khoa-lien-lac-kiem-thu\n".encode()
         + f"CUUNAN_GOONG_API_KEY={FAKE_KEY}\n".encode()
     )
     s = Settings(_env_file=env)

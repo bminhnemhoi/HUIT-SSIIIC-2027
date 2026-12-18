@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.api.ratelimit import SlidingWindowLimiter
+from tests.intake_helpers import submit
 
 LIMIT_VI = "Bạn tra cứu quá nhiều lần, thử lại sau ít phút. Khẩn cấp gọi 112."
 
@@ -68,9 +69,9 @@ def test_limiter_never_stores_raw_address():
 def test_valid_codes_do_not_count_toward_probe_limit(client):
     """Nhiều hộ cùng một địa chỉ (NAT, máy trạm xã) tra mã thật không tự khóa nhau."""
     codes = [
-        client.post(
-            "/api/messages", json={"text": f"Nước lên tới mái, {i + 2} người kẹt ở thôn {i + 1} xã Hòa Thịnh"}
-        ).json()["ticket_code"]
+        submit(client, {"text": f"Nước lên tới mái, {i + 2} người kẹt ở thôn {i + 1} xã Hòa Thịnh"})[
+            "ticket_code"
+        ]
         for i in range(12)
     ]
     for c in codes:

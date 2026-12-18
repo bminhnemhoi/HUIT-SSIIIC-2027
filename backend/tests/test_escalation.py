@@ -17,6 +17,7 @@ from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.domain.state_machine import TransitionError
+from tests.intake_helpers import deliver
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 from tests.test_center_flow import MSG_A
 
@@ -107,7 +108,7 @@ def client(settings, monkeypatch) -> Iterator[TestClient]:
 
 
 def _post_incident(client: TestClient) -> str:
-    iid = client.post("/api/messages", json={"text": MSG_A, "channel": "zalo"}).json()["incident_id"]
+    iid = deliver(client, MSG_A, "zalo")["incident_id"]
     assert client.get(f"/api/incidents/{iid}").json()["state"] == S.TRIAGED.value
     return iid
 

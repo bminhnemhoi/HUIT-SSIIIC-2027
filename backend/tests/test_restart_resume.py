@@ -30,6 +30,7 @@ from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 from cuunan.service.durable import RESTORE_ACTION, StateMismatchError
 from cuunan.service.images import ImageUpload
 from tests.durable_tools import durable, kill, snapshot
+from tests.intake_helpers import submit
 from tests.test_api import CHI_HUY, TRUC
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1, RESHARE
 from tests.test_image_intake import AC_F21_04, jpeg_b64
@@ -502,7 +503,7 @@ def test_periodic_tick_while_plan_waiting(settings, monkeypatch):
     fast = durable(settings, tick_interval_s=0.05)
     monkeypatch.setattr(api, "get_settings", lambda: fast)
     with TestClient(api.app) as client:
-        client.post("/api/messages", json={"text": MSG_A, "channel": "web"})
+        submit(client, {"text": MSG_A})
         plan = client.post("/api/dispatch/propose", headers=TRUC).json()
         ticks: list[float] = []
         center = client.app.state.center  # type: ignore[attr-defined]

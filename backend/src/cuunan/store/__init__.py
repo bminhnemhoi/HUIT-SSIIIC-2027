@@ -26,13 +26,18 @@ def open_store(settings: Settings) -> MemoryStore:
     return SqliteStore(settings.state_dir / STORE_FILE, sync=settings.ledger_sync)
 
 
-def open_vault(settings: Settings, *, wipe: bool = False) -> PiiVault:
-    """Kho dữ liệu cá nhân, đi cùng loại với kho chính. ``wipe``: phiên mới, xóa dữ liệu của phiên trước."""
+def open_vault(settings: Settings, *, wipe: bool = False, contact_key: bytes | None = None) -> PiiVault:
+    """Kho dữ liệu cá nhân, đi cùng loại với kho chính. ``wipe``: phiên mới, xóa dữ liệu của phiên trước.
+
+    ``contact_key``: khóa HMAC của mã liên lạc (F05, ``Settings.load_contact_key``); cùng khóa thì cùng số ra cùng mã qua
+    các lần khởi động, nên kho bền tra lại được mã đã lưu."""
     from cuunan.nlp.normalize import PiiVault
 
     salt = settings.ledger_salt.get_secret_value().encode() or None
     if settings.store_backend == "memory":
-        return PiiVault(salt=salt)
+        return PiiVault(salt=salt, contact_key=contact_key)
     from cuunan.store.vault import SqliteVault
 
-    return SqliteVault(settings.state_dir / VAULT_FILE, salt, wipe=wipe, sync=settings.ledger_sync)
+    return SqliteVault(
+        settings.state_dir / VAULT_FILE, salt, wipe=wipe, sync=settings.ledger_sync, contact_key=contact_key
+    )

@@ -23,6 +23,7 @@ from cuunan.replay.runner import ReplayRunner
 from cuunan.service import CommandCenter, PlanDecision
 from cuunan.service.center import NotFoundError
 from tests.conftest import T0
+from tests.intake_helpers import post_incident, submit
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, _slow_scenario
 from tests.test_center_flow import MSG_A
 from tests.test_event_stream import read_stream
@@ -185,7 +186,7 @@ def client(settings, monkeypatch):
 
 
 def test_reset_endpoint_contract(client):
-    posted = client.post("/api/messages", json={"text": MSG_A}).json()
+    posted = submit(client, {"text": MSG_A})
     assert client.post("/api/demo/reset").status_code == 401
     for who in (TRUC, DOI):
         r = client.post("/api/demo/reset", headers=who)
@@ -230,7 +231,7 @@ def test_reset_endpoint_answers_409_in_vietnamese_when_the_ledger_file_is_busy(s
     persisted = settings.model_copy(update={"persist_ledger": True})
     monkeypatch.setattr(api, "get_settings", lambda: persisted)
     with TestClient(api.app) as c:
-        c.post("/api/messages", json={"text": MSG_A})
+        post_incident(c, MSG_A)
         _lock_the_ledger_file(monkeypatch)
         r = c.post("/api/demo/reset", headers=CHI_HUY)
         assert r.status_code == 409
@@ -239,7 +240,7 @@ def test_reset_endpoint_answers_409_in_vietnamese_when_the_ledger_file_is_busy(s
 
 
 def test_open_stream_gets_stream_reset_when_the_demo_is_reset(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     fired = threading.Event()
     answer: dict[str, str] = {}
 
@@ -256,7 +257,7 @@ def test_open_stream_gets_stream_reset_when_the_demo_is_reset(client):
 
 
 def test_reset_timestamp_of_the_new_chain_is_the_real_clock(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     client.post("/api/demo/reset", headers=CHI_HUY)
     [first] = client.get("/api/ledger").json()
     at = datetime.fromisoformat(first["at"])

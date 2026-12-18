@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A
 
 # Danh sách theo F26 data-model.md mục 1. `POST /api/auth/login` chỉ có từ GĐ1 (T020), `GET /docs` và
@@ -46,7 +47,7 @@ def test_public_routes_work_without_identity(client):
 
 def test_ticket_lookup_has_no_personal_data(client):
     """AC-F26-09: tra cứu theo mã phiếu chỉ trả mã, trạng thái và giờ cập nhật; không có số điện thoại, nơi ở, tọa độ."""
-    posted = client.post("/api/messages", json={"text": MSG_A, "channel": "web", "phone": PHONE}).json()
+    posted = submit(client, {"text": MSG_A, "phone": PHONE})
     r = client.get(f"/api/tickets/{posted['ticket_code']}")
     assert r.status_code == 200
     body = r.json()
@@ -64,7 +65,7 @@ def test_ticket_lookup_has_no_personal_data(client):
 
 def test_unknown_ticket_code_is_404_and_leaks_nothing(client):
     """Mã không có thì 404; thân phản hồi không kể gì về sự vụ khác (kể cả khi đã có sự vụ trong kho)."""
-    client.post("/api/messages", json={"text": MSG_A, "channel": "web", "phone": PHONE})
+    submit(client, {"text": MSG_A, "phone": PHONE})
     r = client.get("/api/tickets/ZZZ999")
     assert r.status_code == 404
     for secret in (PHONE, "Mỹ Xuân", "Hòa Thịnh", "85 tuổi"):

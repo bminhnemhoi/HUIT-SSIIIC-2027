@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Role
@@ -139,6 +140,8 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         vision_cache=tmp_path / "cache" / "vision.json",
         geo_provider="none",
         goong_api_key=None,
+        # F05: khóa HMAC tổng hợp của mã liên lạc, để kiểm thử chuyển sang ONLINE (bắt buộc có khóa) vẫn dựng được
+        contact_key=SecretStr("khoa-lien-lac-kiem-thu"),
         geo_cache_path=None,
         routing_provider="haversine",
     )
@@ -198,3 +201,30 @@ def checkin_template(monkeypatch: pytest.MonkeyPatch):
     tpl = replace(templates.CHECKIN_TEMPLATES["DIEM_DANH"], approved_by="kiem-thu", approved_at="2026-12-18")
     monkeypatch.setitem(templates.CHECKIN_TEMPLATES, "DIEM_DANH", tpl)
     return tpl
+
+
+class SpanSink:
+    """F25 T004: truy vết bật, ghi vào bộ nhận trong bộ nhớ; ``spans()`` trả các đoạn đã đóng."""
+
+    def __init__(self, settings: Settings) -> None:
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        from cuunan.obs import Tracing
+
+        self.settings = settings.model_copy(update={"trace_enabled": True})
+        self.exporter = InMemorySpanExporter()
+        self.tracing = Tracing(self.settings, exporter=self.exporter)
+
+    def center(self, **kwargs: object) -> CommandCenter:
+        return CommandCenter(self.settings, tracing=self.tracing, use_configured_client=False, **kwargs)  # pyright: ignore[reportArgumentType]
+
+    def spans(self) -> list:
+        return list(self.exporter.get_finished_spans())
+
+
+@pytest.fixture
+def span_sink(settings: Settings) -> Iterator[SpanSink]:
+    pytest.importorskip("opentelemetry.sdk")
+    sink = SpanSink(settings)
+    yield sink
+    sink.tracing.shutdown()

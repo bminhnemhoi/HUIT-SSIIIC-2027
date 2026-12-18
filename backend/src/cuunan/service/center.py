@@ -15,10 +15,11 @@ import logging
 import secrets
 import threading
 import time
-from collections import OrderedDict
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections import OrderedDict, deque
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -130,6 +131,8 @@ from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundarie
 from cuunan.geo.routing import Router
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
 from cuunan.geo.service import build_geo_service
+from cuunan.intake.models import TICKET_ALPHABET, IntakeReceipt
+from cuunan.intake.queue import IntakeItem, IntakeQueue
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
 from cuunan.modes import ConnectivityMonitor, ModeService, ModeState, http_probe
@@ -140,6 +143,7 @@ from cuunan.nlp.normalize import (
     strip_invisible,
     to_nfc_clean,
 )
+from cuunan.obs import Tracing, set_attrs
 from cuunan.policy import POLICY_VERSION, PolicyDecision, PolicyEngine, PolicyViolationError
 from cuunan.policy.context import StoreContext
 from cuunan.reports import (
@@ -173,6 +177,7 @@ from cuunan.triage.commune_risk import count_open, score_for
 
 if TYPE_CHECKING:
     import httpx
+    from opentelemetry.trace import Span
 
 log = logging.getLogger(__name__)
 
@@ -192,7 +197,6 @@ _PICK_UNCERTAINTY_M = {
     LocationResolution.SO_NHA: float(STREET_M),
     LocationResolution.THON_TO: float(HAMLET_M),
 }
-_TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
     S.RECEIVED: "Đã nhận",
@@ -431,6 +435,7 @@ class CommandCenter:
         vision_client: VisionClient | None = None,
         image_mode: Literal["sync", "thread"] = "sync",
         geo_transport: httpx.BaseTransport | None = None,
+        tracing: Tracing | None = None,
     ) -> None:
         self.settings = s = settings or get_settings()
         if s.mode == OperatingMode.OFFLINE:
@@ -522,6 +527,10 @@ class CommandCenter:
         # Lượt ghi của tin tiếp nhận: số thứ tự lấy lúc nhận tin, chờ trên chính khóa kho (xem ``ingest``).
         self._intake_turn = threading.Condition(self.store.lock)
         self._intake_tickets = itertools.count(1)
+        # F05: khóa HMAC của mã liên lạc (CUUNAN_CONTACT_KEY, hoặc .state/contact.key ở OFFLINE và DEGRADED); cùng khóa
+        # thì cùng số ra cùng mã qua các lần khởi động. F25: truy vết tắt mặc định, đặt trước khi đồ thị chạy lần nào.
+        self._contact_key = s.load_contact_key()
+        self.tracing = tracing if tracing is not None else Tracing(s)
         with self.store.lock:  # kho bền: cả lần dựng lại là một giao dịch
             self._start_session()
             self.durable.recover()
@@ -586,7 +595,9 @@ class CommandCenter:
         s = self.settings
         if (old_vault := getattr(self, "vault", None)) is not None:
             old_vault.close()
-        self.vault = open_vault(s, wipe=not self.store.restored)  # phiên mới không giữ dữ liệu cá nhân cũ
+        self.vault = open_vault(  # phiên mới không giữ dữ liệu cá nhân cũ
+            s, wipe=not self.store.restored, contact_key=self._contact_key
+        )
         from cuunan.store.media import MediaStore
 
         old_images = getattr(self, "images", None)
@@ -621,6 +632,9 @@ class CommandCenter:
         self.replay_running = False
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
+        # F05 GĐ1: biên nhận cấp trước trích xuất, hàng chờ của tiến trình nền (``accept``, ``run_once``)
+        self.intake_queue = IntakeQueue()
+        self._flood: dict[str, deque[datetime]] = {}  # contact_ref → giờ nhận trong cửa sổ trượt (F05 T022)
         # F07 T044: mã tin → giá trị chỉ do mô hình, không có căn cứ trong tin (``vulnerable:tre_so_sinh``)
         self._model_only: dict[str, tuple[str, ...]] = {}
         self._provenance: dict[str, dict[str, Origin]] = {}  # mã tin → nguồn từng trường (chi tiết sự vụ)
@@ -812,8 +826,8 @@ class CommandCenter:
 
     def _new_ticket(self) -> str:
         while True:
-            code = "".join(secrets.choice(_TICKET_ALPHABET) for _ in range(6))
-            if code not in self.store.tickets:
+            code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
+            if code not in self.store.tickets and code not in self.intake_queue.codes:
                 return code
 
     def _walk(
@@ -881,7 +895,11 @@ class CommandCenter:
         contact_ref: str | None = None,
         on_stored: Callable[[RawMessage], None] | None = None,
     ) -> IngestResult:
-        """Lưu bản đã che PII, rồi giao cho đồ thị tiếp nhận (supervisor), qua ba chặng.
+        """Nhận tin và xử lý ngay (trình phát lại, bộ nối kênh, kiểm thử): cấp biên nhận, rồi qua đồ thị tiếp nhận
+        (supervisor) trong cùng lời gọi. Form người dân đi qua ``accept`` (F05 GĐ1): trả biên nhận trước, tiến trình nền
+        xử lý sau. Hai đường dùng chung ``_accept`` và ``_process_intake``.
+
+        Ba chặng:
 
         ``idempotency_key`` (F05 T012): cặp (kênh, khóa) đã gặp thì không tạo tin mới, ghi ``MSG:DUPLICATE`` và trả
         lại kết quả của lần đầu. Không có khóa thì như cũ: trình phát lại gửi cùng tin hai lần vẫn tạo đủ tin.
@@ -904,6 +922,103 @@ class CommandCenter:
         Ảnh (F21): lưu và xóa EXIF TRƯỚC khi lấy khóa; ghi ``IMAGE:RECEIVED`` cùng lúc lưu tin; mô tả sau khi sự vụ đã
         được xếp mức từ văn bản, ngoài khóa. Tin chỉ có ảnh ghi văn bản "[Tin chỉ có ảnh]".
         """
+        accepted = self._accept(
+            text,
+            channel,
+            received_at,
+            sender_kind=sender_kind,
+            phone=phone,
+            source_ref=source_ref,
+            reported_location=reported_location,
+            images=images,
+            idempotency_key=idempotency_key,
+            address=address,
+            contact_ref=contact_ref,
+            on_stored=on_stored,
+            wait_for_first=True,
+        )
+        if isinstance(accepted, IngestResult):  # gửi lặp cùng khóa: kết quả của lần đầu
+            return accepted
+        assert isinstance(accepted, tuple)
+        return self._process_intake(accepted[1])
+
+    def accept(
+        self,
+        text: str,
+        channel: Channel,
+        *,
+        sender_kind: SenderKind = SenderKind.KHONG_RO,
+        phone: str | None = None,
+        reported_location: ReportedLocation | None = None,
+        images: Sequence[ImageUpload] = (),
+        idempotency_key: str | None = None,
+        address: str | None = None,
+    ) -> IntakeReceipt:
+        """Lưu tin và cấp mã phiếu trước khi trích xuất (F05 GĐ1, contracts/intake-http.md mục 1); tiến trình nền
+        (``IntakeWorker`` gọi ``run_once``) xử lý theo thứ tự nhận. Gửi lặp cùng khóa trả lại biên nhận của lần đầu."""
+        accepted = self._accept(
+            text,
+            channel,
+            sender_kind=sender_kind,
+            phone=phone,
+            reported_location=reported_location,
+            images=images,
+            idempotency_key=idempotency_key,
+            address=address,
+            wait_for_first=False,
+        )
+        if isinstance(accepted, IntakeReceipt):
+            return accepted
+        assert isinstance(accepted, tuple)
+        receipt, item = accepted
+        with self.store.lock:
+            self.intake_queue.pending.append(item)
+        return receipt
+
+    def accept_call(self, text: str, phone: str | None, actor: Actor) -> IntakeReceipt:
+        """Cán bộ trực nhập một cuộc gọi (F05 T041, AC-F05-20): kênh hotline, số vào kho dữ liệu cá nhân, một bản ghi
+        ``CALL:ENTERED`` đứng tên người nhập."""
+        with self.store.lock:  # RLock: quyền, biên nhận và bản ghi người nhập là một bước
+            self.check_role("intake.call", actor, None, "nhập cuộc gọi")
+            receipt = self.accept(text, Channel.HOTLINE, phone=phone)
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CALL:ENTERED",
+                payload={"msg_id": receipt.msg_id, "ticket_code": receipt.ticket_code},
+                at=self.now(),
+            )
+            return receipt
+
+    def run_once(self) -> IngestResult | None:
+        """Xử lý tin đến sớm nhất đang chờ trong hàng (tiến trình nền); hàng rỗng thì trả ``None``."""
+        with self.store.lock:
+            if not self.intake_queue.pending:
+                return None
+            item = self.intake_queue.pending.popleft()
+        return self._process_intake(item)
+
+    def _accept(
+        self,
+        text: str,
+        channel: Channel,
+        received_at: datetime | None = None,
+        *,
+        sender_kind: SenderKind = SenderKind.KHONG_RO,
+        phone: str | None = None,
+        source_ref: str | None = None,
+        reported_location: ReportedLocation | None = None,
+        images: Sequence[ImageUpload] = (),
+        idempotency_key: str | None = None,
+        address: str | None = None,
+        contact_ref: str | None = None,
+        on_stored: Callable[[RawMessage], None] | None = None,
+        wait_for_first: bool,
+    ) -> IngestResult | IntakeReceipt | tuple[IntakeReceipt, IntakeItem]:
+        """Chặng 1 (dưới khóa kho): che SĐT, lưu tin, cấp biên nhận, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
+
+        Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
+        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
         if not strip_invisible(text).strip():
             if not images:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
@@ -929,7 +1044,13 @@ class CommandCenter:
             seen = self.store.idempotency.get(idem) if idem is not None else None
             if idem is not None and seen is not None:
                 key_hash = self.vault.identifier_hash(idem[1])  # khóa có thể mang mã người dùng của kênh
-                first = self._await_first_result(idem) if seen[1] == body_sha else None
+                first: IngestResult | IntakeReceipt | None = None
+                if seen[1] == body_sha:
+                    first = (
+                        self._await_first_result(idem)
+                        if wait_for_first
+                        else self.intake_queue.receipts.get(seen[0])
+                    )
                 if first is not None:
                     self.ledger.append(
                         actor_kind=ActorKind.SYSTEM,
@@ -983,6 +1104,8 @@ class CommandCenter:
             self.store.messages[msg.msg_id] = msg
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
                 self.store.idempotency[idem] = (msg.msg_id, body_sha)
+            # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)
+            receipt = self._issue_receipt(msg)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="cong-tiep-nhan",
@@ -992,18 +1115,109 @@ class CommandCenter:
                     "channel": channel.value,
                     "source_ref": source_ref,
                     "pii_masked": len(refs),
+                    "ticket_code": receipt.ticket_code,
                     **({"has_address": True} if msg.address_hint else {}),
                 },
                 at=self.now(),
             )
+            self._note_truncation(msg)
+            self._flag_flood(msg)
             if stored and image_service is self.images:
                 image_service.record_received(stored, self.now())
             if on_stored is not None:
                 on_stored(msg)
-            boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             turn = next(self._intake_tickets)
-            pending.add(turn)
-        return self._run_intake(msg, idem, turn, pending, boot, graph, image_service)
+            self._intake_pending.add(turn)
+            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem)
+
+    def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
+        """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""
+        receipt = IntakeReceipt(
+            ticket_code=self._new_ticket(),
+            msg_id=msg.msg_id,
+            issued_at=max(self.now(), msg.received_at),
+            received_at=msg.received_at,
+        )
+        self.intake_queue.record(receipt)
+        return receipt
+
+    def _receipt_for(self, msg_id: str) -> IntakeReceipt:
+        """(Dưới khóa kho) Biên nhận của tin. Tin dở dang của lần chạy trước (kho bền) chưa có biên nhận trong bộ nhớ
+        thì được cấp lúc chạy lại; biên nhận không được lưu bền."""
+        receipt = self.intake_queue.receipts.get(msg_id)
+        return receipt if receipt is not None else self._issue_receipt(self.store.messages[msg_id])
+
+    def _process_intake(self, item: IntakeItem) -> IngestResult:
+        """Chặng 2 và 3 cho một tin đã có biên nhận, kèm gốc vết "Tiếp nhận tin" khi bật truy vết (F25 T009)."""
+        with self.tracing.span("Tiếp nhận tin", root=True) as span:
+            waiting_since = time.perf_counter()
+            with self.store.lock:
+                if self.store.boot_id != item.boot_id:
+                    raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+                msg = self.store.messages[item.msg_id]
+                graph, pending, image_service = self.intake_graph, self._intake_pending, self.images
+                self._trace_intake(span, msg, (time.perf_counter() - waiting_since) * 1000)
+            result = self._run_intake(msg, item.idem, item.turn, pending, item.boot_id, graph, image_service)
+            set_attrs(
+                span,
+                **{
+                    "cuunan.incident_id": result.incident_id,
+                    "cuunan.state": result.state,
+                    "cuunan.priority": result.priority,
+                    "cuunan.is_new": not result.merged,
+                },
+            )
+            return result
+
+    def _trace_intake(self, span: Span | None, msg: RawMessage, lock_wait_ms: float) -> None:
+        if span is None:
+            return
+        set_attrs(
+            span,
+            **{
+                "cuunan.msg_id": msg.msg_id,
+                "cuunan.channel": msg.channel.value,
+                "cuunan.mode": self.mode.value,
+                "cuunan.scenario_time": self.now().isoformat(),
+                "cuunan.lock_wait_ms": lock_wait_ms,
+            },
+        )
+
+    def _flag_flood(self, msg: RawMessage) -> None:
+        """(Dưới khóa kho) Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Chỉ GẮN CỜ: tin vẫn được lưu và đi
+        qua đủ bộ quy tắc, nên tin tính mạng của cùng số vẫn ra P1; cờ không bao giờ hạ mức hay bỏ tin."""
+        if msg.contact_ref is None:
+            return
+        window = timedelta(seconds=self.settings.intake_flood_window_s)
+        times = self._flood.setdefault(msg.contact_ref, deque())
+        while times and times[0] <= msg.received_at - window:
+            times.popleft()
+        times.append(msg.received_at)
+        if len(times) > self.settings.intake_flood_max:
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="cong-tiep-nhan",
+                action="MSG:FLAGGED_FLOOD",
+                payload={
+                    "msg_id": msg.msg_id,
+                    "count": len(times),
+                    "window_s": self.settings.intake_flood_window_s,
+                },
+                at=self.now(),
+            )
+
+    def _note_truncation(self, msg: RawMessage) -> None:
+        """(Dưới khóa kho) Tin dài hơn ``intake_extract_max_chars``: bản lưu giữ nguyên văn, chỉ phần đầu vào trích
+        xuất (``step_extract``); ghi ``MSG:TRUNCATED`` (F05 T016, AC-F05-09; F01 AC-F01-26)."""
+        cap = self.settings.intake_extract_max_chars
+        if len(msg.text) > cap:
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="cong-tiep-nhan",
+                action="MSG:TRUNCATED",
+                payload={"msg_id": msg.msg_id, "chars": len(msg.text), "kept": cap},
+                at=self.now(),
+            )
 
     def _run_intake(
         self,
@@ -1030,7 +1244,7 @@ class CommandCenter:
                 result = IngestResult(
                     msg_id=msg.msg_id,
                     incident_id=inc.incident_id,
-                    ticket_code=inc.ticket_code,
+                    ticket_code=self._receipt_for(msg.msg_id).ticket_code,  # mã phiếu của chính tin này (F05)
                     state=inc.state.value,
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
@@ -1066,7 +1280,12 @@ class CommandCenter:
         with self.store.lock:
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             image_service = self.images
-            waiting = [m for m in self.store.messages.values() if m.msg_id not in self.store.msg_to_incident]
+            # Tin đã có biên nhận trong phiên này đang nằm ở hàng chờ hoặc đang xử lý: không chạy hai lần
+            waiting = [
+                m
+                for m in self.store.messages.values()
+                if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.receipts
+            ]
             jobs = [(msg, next(self._intake_tickets)) for msg in waiting]
             pending.update(turn for _, turn in jobs)
             keys = {first[0]: key for key, first in self.store.idempotency.items()}
@@ -1157,6 +1376,9 @@ class CommandCenter:
             return {}
         # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
         stopped = self.automation.stopped
+        cap = self.settings.intake_extract_max_chars  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
+        if len(msg.text) > cap:
+            msg = msg.model_copy(update={"text": msg.text[:cap]})
         outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
         self._extracted[msg_id] = outcome
         return {"source": outcome.request.source.value}
@@ -1241,9 +1463,8 @@ class CommandCenter:
             is_new = False
         else:
             inc = new_incident(req)  # ở RECEIVED; các bước sau đều qua transition() và có bản ghi (I7)
-            inc.ticket_code = self._new_ticket()
+            inc.ticket_code = self._receipt_for(msg_id).ticket_code  # mã phiếu đã cấp lúc nhận tin (F05)
             self.store.incidents[inc.incident_id] = inc
-            self.store.tickets[inc.ticket_code] = inc.incident_id
             self._walk(inc, [S.NORMALISED], SYSTEM, "đã chuẩn hóa và trích xuất")
             if (why := _needs_place(req.location)) is not None:
                 self._walk(inc, [S.NEED_INFO], SYSTEM, why)
@@ -1255,6 +1476,10 @@ class CommandCenter:
         flags = (*decision.candidates, *self.checkin.household_flags(msg_id, inc.incident_id))
         self._flag_duplicates(inc, flags, msg_id, now)
         self.store.msg_to_incident[msg_id] = inc.incident_id
+        # Mỗi tin một mã phiếu (F05): mã của tin gộp vào sự vụ có sẵn cũng tra ra sự vụ đó
+        self._receipt_for(msg_id)
+        receipt = self.intake_queue.link(msg_id, inc.incident_id, primary=is_new)
+        self.store.tickets[receipt.ticket_code] = inc.incident_id
         inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
         self.checkin.link_incident(
             msg_id, inc.incident_id
@@ -1735,26 +1960,51 @@ class CommandCenter:
             )
         )
 
-    def step_notify(self, incident_id: str, is_new: bool) -> dict[str, Any]:
+    def step_notify(self, incident_id: str, is_new: bool, msg_id: str | None = None) -> dict[str, Any]:
+        """Câu xác nhận gửi theo biên nhận của chính tin (F05, F16 AC-F16-03): tin gộp vào sự vụ có sẵn mà người gửi có
+        số liên lạc cũng nhận câu xác nhận với mã phiếu của mình. Không có ``msg_id`` (sự vụ tách ra, F09) thì gửi theo
+        mã phiếu của sự vụ như GĐ0."""
         inc = self.incident(incident_id)
-        if is_new:
-            self._send("TIEP_NHAN", inc)
-            if inc.state == S.NEED_INFO:
-                self._send("HOI_VI_TRI", inc)
+        if msg_id is None:
+            if is_new:
+                self._send("TIEP_NHAN", inc)
+                if inc.state == S.NEED_INFO:
+                    self._send("HOI_VI_TRI", inc)
+            return {}
+        receipt = self._receipt_for(msg_id)
+        if is_new or self.store.messages[msg_id].contact_ref is not None:
+            self._send("TIEP_NHAN", inc, receipt=receipt)
+        if is_new and inc.state == S.NEED_INFO:
+            self._send("HOI_VI_TRI", inc, receipt=receipt)
         return {}
 
     # ------------------------------------------------------------------ tin cho người dân
-    def _send(self, template_id: str, inc: Incident, *, once: str | None = None, **slots: object) -> bool:
-        """``once``: khóa chống lặp của tin (F03 T018); khóa đã có trong nhật ký thì tin đã gửi, không gửi nữa."""
-        if not inc.ticket_code or (once is not None and self.ledger.find(once) is not None):
+    def _send(
+        self,
+        template_id: str,
+        inc: Incident,
+        *,
+        once: str | None = None,
+        receipt: IntakeReceipt | None = None,
+        **slots: object,
+    ) -> bool:
+        """``once``: khóa chống lặp của tin (F03 T018); khóa đã có trong nhật ký thì tin đã gửi, không gửi nữa.
+        ``receipt``: gửi cho đúng người gửi của tin đó, theo kênh và mã phiếu của tin (F05)."""
+        ticket = receipt.ticket_code if receipt is not None else inc.ticket_code
+        if not ticket or (once is not None and self.ledger.find(once) is not None):
             return False
-        channel = inc.requests[0].channel if inc.requests else Channel.WEB
+        if receipt is not None:
+            source = self.store.messages[receipt.msg_id]
+            channel, contact = source.channel, source.contact_ref
+        else:
+            channel = inc.requests[0].channel if inc.requests else Channel.WEB
+            contact = _latest_contact(inc)
         try:
             msg = render(
                 template_id,
-                ticket=inc.ticket_code,
+                ticket=ticket,
                 channel=channel,
-                contact_ref=_latest_contact(inc),
+                contact_ref=contact,
                 **slots,
             )
         except TemplateError:
@@ -1985,9 +2235,21 @@ class CommandCenter:
         if inc.incident_id in self._review_open:
             return
         self._review_open.add(inc.incident_id)
-        self.review_graph.invoke(
-            {"incident_id": inc.incident_id}, {"configurable": {"thread_id": f"review:{inc.incident_id}"}}
-        )
+        with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": inc.incident_id}):
+            self.review_graph.invoke(
+                {"incident_id": inc.incident_id}, {"configurable": {"thread_id": f"review:{inc.incident_id}"}}
+            )
+
+    @contextmanager
+    def _flow_root(self, name: str, **attrs: str | None) -> Iterator[Span | None]:
+        """F25 T013: gốc vết của một lượt chạy đồ thị duyệt hoặc điều động (data-model.md mục 1.2)."""
+        with self.tracing.span(name, root=True) as span:
+            set_attrs(
+                span,
+                **attrs,
+                **{"cuunan.mode": self.mode.value, "cuunan.scenario_time": self.now().isoformat()},
+            )
+            yield span
 
     def pending_reviews(self) -> list[str]:
         with self.store.lock:
@@ -2011,9 +2273,10 @@ class CommandCenter:
                 # Phân biệt các lần duyệt của cùng một sự vụ (cùng luồng review:<id>) trong khóa chống lặp (D12)
                 "round": len(self.ledger),
             }
-            self.review_graph.invoke(
-                Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
-            )
+            with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
+                self.review_graph.invoke(
+                    Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
+                )
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
@@ -2302,6 +2565,11 @@ class CommandCenter:
             self.store.incidents[new.incident_id] = new
             self.store.tickets[new.ticket_code] = new.incident_id
             self.store.msg_to_incident[report_id] = new.incident_id
+            if (
+                report_id in self.intake_queue.receipts
+            ):  # mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới
+                moved_receipt = self.intake_queue.link(report_id, new.incident_id, primary=False)
+                self.store.tickets[moved_receipt.ticket_code] = new.incident_id
             why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
             # các bước tiếp nhận là của hệ thống (bảng tác nhân); người tách được ghi ở bản ghi SPLIT
             self._walk(new, [S.NORMALISED], SYSTEM, why)
@@ -2957,7 +3225,11 @@ class CommandCenter:
             if matrix is not None:
                 self._propose_matrix[thread] = matrix
             try:
-                out = self.dispatch_graph.invoke({"thread": thread}, {"configurable": {"thread_id": thread}})
+                with self._flow_root("Điều động") as root:
+                    out = self.dispatch_graph.invoke(
+                        {"thread": thread}, {"configurable": {"thread_id": thread}}
+                    )
+                    set_attrs(root, **{"cuunan.plan_id": out.get("plan_id")})
             finally:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
@@ -3386,9 +3658,11 @@ class CommandCenter:
                 "role": actor.role.value if actor.role else None,
             }
             try:
-                self.dispatch_graph.invoke(
-                    Command(resume=resume), {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}}
-                )
+                with self._flow_root("Điều động", **{"cuunan.plan_id": plan_id}):
+                    self.dispatch_graph.invoke(
+                        Command(resume=resume),
+                        {"configurable": {"thread_id": self._plan_threads.pop(plan_id)}},
+                    )
             except Exception:
                 # Nút áp dụng lỗi giữa chừng: phương án còn chờ thì mở lại luồng, để người chỉ huy trả được sự vụ về hàng
                 # chờ; nếu không, sự vụ P1 kẹt ở PROPOSED và không phương án nào nhận nó nữa.
@@ -4152,6 +4426,7 @@ class CommandCenter:
             self._clock = self._base_clock
             self.store.reset(boot_id)
             self.checkpointer = clear_checkpoints(self.checkpointer)
+            self.tracing.clear_flows()
             self._start_session()
             self._intake_turn.notify_all()  # tin đang chờ lượt ghi thuộc thế hệ cũ: đánh thức để chúng bỏ đi
             return boot_id
@@ -4288,6 +4563,15 @@ class CommandCenter:
 
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
+            norm = code.strip().upper()
+            if norm not in self.store.tickets and (msg_id := self.intake_queue.codes.get(norm)) is not None:
+                # Đã cấp biên nhận, tiến trình nền chưa lập sự vụ (F05 GĐ1): "Đã nhận"
+                return {
+                    "ticket_code": norm,
+                    "status_vi": PUBLIC_STATUS_VI[S.RECEIVED],
+                    "updated_at": self.intake_queue.receipts[msg_id].issued_at.isoformat(),
+                    "merged_into": None,
+                }
             norm, inc, merged_into = self._ticket_incident(code)
             status = PUBLIC_STATUS_VI[inc.state]
             return {

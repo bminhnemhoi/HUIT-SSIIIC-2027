@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.store import MemoryStore
+from tests.intake_helpers import post_incident
 from tests.test_center_flow import MSG_A
 
 NOW = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
@@ -177,7 +178,7 @@ def _names(events: list[SseEvent]) -> list[str]:
 
 
 def test_every_connection_starts_with_hello_without_id(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     health = client.get("/health").json()
     got = read_stream(client, "/api/events?since=0", lambda ev: len(ev) >= 2)
     hello = got[0]
@@ -191,7 +192,7 @@ def test_every_connection_starts_with_hello_without_id(client):
 
 
 def test_client_ahead_of_a_restarted_backend_gets_reset_then_everything(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     last = client.get("/health").json()
     got = read_stream(client, "/api/events?since=9999", lambda ev: len(ev) >= 3)
     assert _names(got)[:3] == ["stream.hello", "stream.reset", "incident.upserted"]
@@ -203,14 +204,14 @@ def test_client_ahead_of_a_restarted_backend_gets_reset_then_everything(client):
 
 
 def test_client_with_an_old_boot_id_gets_reset(client):
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     got = read_stream(client, "/api/events?since=1&boot_id=tien-trinh-cu", lambda ev: len(ev) >= 3)
     assert _names(got)[:3] == ["stream.hello", "stream.reset", "incident.upserted"]
 
 
 def test_open_stream_is_told_when_the_data_generation_changes(client):
     center = api.app.state.center
-    client.post("/api/messages", json={"text": MSG_A})
+    post_incident(client, MSG_A)
     before = client.get("/health").json()
     old_last = center.store.last_seq
     fired = threading.Event()

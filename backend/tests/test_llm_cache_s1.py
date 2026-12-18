@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import REPO_ROOT, LlmProvider, OperatingMode, get_settings
 from cuunan.extraction import ExtractionService, JsonCache, LlmError, LlmFields
@@ -79,6 +80,7 @@ def _offline_settings(cache_path: Path, model: str):  # type: ignore[no-untyped-
             "llm_provider": LlmProvider.OLLAMA,
             "ollama_model": model,
             "llm_cache_path": cache_path,
+            "contact_key": SecretStr("khoa-lien-lac-kiem-thu"),  # F05: ca ONLINE bắt buộc có khóa liên lạc
         }
     )
 

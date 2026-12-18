@@ -82,6 +82,9 @@ CATALOGUE = frozenset(
         # bổ sung 17/12/2026 theo lượt quét tĩnh toàn bộ mã (test_every_action_in_the_code_is_catalogued)
         "MSG:DUPLICATE",
         "MSG:IDEMPOTENCY_MISMATCH",
+        "MSG:TRUNCATED",  # F05 GĐ1 T016 (AC-F05-09): tin dài, chỉ phần đầu vào trích xuất
+        "MSG:FLAGGED_FLOOD",  # F05 GĐ1 T022 (AC-F05-10): cùng một mã liên lạc gửi dồn
+        "CALL:ENTERED",  # F05 GĐ1 T041 (AC-F05-20): cán bộ trực nhập tay một cuộc gọi
         "EDIT_FIELDS",
         "AUTOMATION_STOP",
         "AUTOMATION_RESUME",
