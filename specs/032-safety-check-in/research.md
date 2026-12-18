@@ -114,8 +114,43 @@ cho hộ trong các ô đó; đếm liên hệ dùng chung bằng một bảng �
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định |
 |---|---|---|---|
-| Q1 | Số chính thức của luật "điểm danh cần người chỉ huy" | Chủ F18 (sổ `docs/POLICY.md`) | POL-012 |
+| Q1 | Số chính thức của luật "điểm danh cần người chỉ huy" | Chủ F18 (sổ `docs/POLICY.md`) | **Đã chốt**: POL-012 (sổ mã luật của `docs/POLICY.md` giữ số này cho F32; dùng từ `policy-2026.12.18.2`) |
 | Q2 | Thời hạn mặc định, cửa sổ trả lời muộn | Vai A, sau khi hỏi cán bộ xã | 60 phút (30/60/120), 24 giờ |
 | Q3 | Danh sách từ khóa và câu chữ mẫu `DIEM_DANH` | Vai A (duyệt cùng bộ mẫu của F16) | Như spec mục Giả định và data-model.md mục 5 |
 | Q4 | Chủ F01, F05 có muốn trường gợi ý hộ trong tin thay cho bảng liên kết? | Minh (F01), Tiến (F05) | Không; dùng `checkin_message_link` |
-| Q5 | Cách gắn mới `diem_danh` trong `HouseholdLink` của F38 | Tiến (F38) | Có; thêm khi làm việc T028 của F32 |
+| Q5 | Cách gắn mới `diem_danh` trong `HouseholdLink` của F38 | Tiến (F38) | **Đã có** trong `LinkMethod` của F38; F32 dùng từ 18/12/2026 |
+
+Q2, Q3 chưa có người chốt: mã đang dùng giả định mặc định ở bảng trên. Mẫu `DIEM_DANH` để trống người duyệt, nên tới khi Vai
+A duyệt câu chữ thì mọi đợt dừng ở bước duyệt với "Mẫu tin chưa được duyệt" (đúng AC-F32-10); kiểm thử dùng đồ gá
+`checkin_template` để duyệt mẫu trong phạm vi một kiểm thử.
+
+## Ghi chú cài đặt (18/12/2026, Claude, Minh chưa rà)
+
+- **R-03**: hàng đợi tin ra của F16 hiện chỉ là danh sách `store.outbox`, không thử lại, không chống trùng, nên đợt có hàng đợi
+  riêng (`OutboxItem` trong `checkin/models.py`) với đúng khóa chống gửi trùng của R-03. Mỗi tin vẫn có một bản ghi `OUTBOX`
+  mang dấu vết của cổng (`policy`, `policy_version`) và khóa chống lặp của nhật ký. Kênh nhận tin rồi mà tiến trình tắt trước
+  khi ghi "đã gửi" thì lần chạy sau gửi lại đúng tin đó: bảo đảm "ít nhất một lần", không mất tin; trùng chỉ xảy ra trong
+  khoảng hở đó (AC-F32-02 đo trên trường hợp dừng giữa hai tin).
+- **R-04**: bảng `reply_prompt` và bộ định tuyến của F16 chưa nối vào `CommandCenter` (PR #99 còn nháp, dựng trên kiến trúc
+  tiếp nhận cũ). Bộ nối kênh gọi `CommandCenter.receive(text, channel, at, contact_ref=...)`; câu hỏi gần nhất là tin điểm
+  danh mới nhất đã giao tới liên hệ mà đợt còn chờ, hoặc đã đóng chưa quá 24 giờ. Khi PR #99 vào, so "câu hỏi gần nhất" giữa
+  tin sự vụ của F16 và tin điểm danh theo lúc gửi.
+- **R-08, luật diễn tập**: ngoài phát lại, CAP `Exercise` hoặc `Test` (mặc định GĐ1) cũng ép cả đợt sang bộ nối giả lập,
+  kể cả khi bộ nối thật đã đăng ký (`backend/tests/test_checkin_rounds.py::test_exercise_never_reaches_real_connector`). Bộ
+  giả lập đếm "số hộ đặt dưới bộ giả lập" (cả hộ được giả lập im lặng), không phải số câu trả lời.
+- **R-09**: chưa cần chỉ mục lưới: vòng lặp thẳng trên 2.000 hộ đo được 2 ms (mục Số đo bên dưới).
+- **AC-F32-13**: không tự gộp; sự vụ mới nhận cờ "có thể trùng" loại `CUNG_HO` (thêm vào F09) tới mọi sự vụ mở đang gắn với
+  hộ, người trực chọn gộp hay tách.
+
+## Số đo (18/12/2026, Claude, Minh chưa rà)
+
+Máy dev của đội (Windows 11), chỉ bộ quy tắc, không mô hình, không mạng; mã commit 8b91df3. Chưa đo trên laptop demo.
+
+| SC | Cách đo | Kết quả |
+|---|---|---|
+| SC-001 | Mọi kiểm thử của F32 và POL-012; `backend/tests/policy/test_pol_012_checkin_approval.py::test_checkin_needs_commander` | 0 tin điểm danh ra khi thiếu người duyệt `chi_huy` |
+| SC-002 | `backend/tests/test_checkin_rounds.py::test_each_contact_gets_one_message`: 200 hộ, dừng sau 80 tin, dựng lại dịch vụ từ kho, gửi tiếp | 200/200 hộ nhận đúng một tin, 0 trùng |
+| SC-003 | `backend/tests/test_checkin_perf.py::test_checkin_latency_and_preview`: 40 câu "2" | p95 12 ms, trung vị 9 ms từ lúc nhận tới lúc sự vụ vào hàng đợi |
+| SC-004 | `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety` và phát lại S1 | 0 hộ thành "an toàn" vì im lặng; S1: 14 hộ im lặng vẫn "chưa trả lời" |
+| SC-005 | `backend/tests/test_checkin_s1_replay.py::test_s1_checkin_raises_coverage` | Độ phủ 34/92 → 61/92 sau 20 phút (bảng ở quickstart.md bước 4) |
+| SC-006 | `backend/tests/test_checkin_perf.py::test_checkin_latency_and_preview`: 2.000 hộ | Bản xem trước 2 ms |

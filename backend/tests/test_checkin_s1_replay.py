@@ -50,13 +50,23 @@ def test_s1_checkin_raises_coverage(settings, checkin_template):
     center.checkin.approve(rid, CMD)
     center.checkin.pump()
     center.checkin.start_simulator(rid, TRUC, seed=SEED)
-    rows = [("0 phút (mở đợt)", before.label_vi, str(queue_before))]
+    keys = ("on", "can_giup", "da_so_tan", "tra_loi_khac", "chua_tra_loi")
+    start = center.checkin.counts(rid)
+    rows = [("0 phút (mở đợt)", before.label_vi, str(queue_before), *(str(start[k]) for k in keys))]
     for minute in range(1, 21):
         now[0] = open_at + timedelta(minutes=minute)
         center.tick()
         if minute in (5, 10, 20):
             cov = hh.coverage(now[0])
-            rows.append((f"{minute} phút", cov.label_vi, str(len(hh.review_queue(now[0])))))
+            c = center.checkin.counts(rid)
+            rows.append(
+                (
+                    f"{minute} phút",
+                    cov.label_vi,
+                    str(len(hh.review_queue(now[0]))),
+                    *(str(c[k]) for k in keys),
+                )
+            )
     after = hh.coverage(now[0])
     counts = center.checkin.counts(rid)
     print(f"\nT050 (S1, mở đợt ở +{OPEN_AT_H} giờ, hạt giống {SEED}, chỉ quy tắc)")
@@ -65,8 +75,10 @@ def test_s1_checkin_raises_coverage(settings, checkin_template):
         f"{len(preview.shared_contact)} dùng chung liên hệ, {len(preview.no_contact)} không có liên hệ, "
         f"{len(preview.open_incident)} đang có sự vụ mở, {len(preview.other_round)} trong đợt khác"
     )
-    print("| Sau khi mở đợt | Độ phủ | Số hộ trong hàng rà soát |")
-    print("|---|---|---|")
+    print(
+        "| Sau khi mở đợt | Độ phủ | Hàng rà soát | Ổn | Cần giúp | Đã sơ tán | Trả lời khác | Chưa trả lời |"
+    )
+    print("|---|---|---|---|---|---|---|---|")
     for cells in rows:
         print("| " + " | ".join(cells) + " |")
     print("Số đếm sau 20 phút: " + ", ".join(f"{k} {v}" for k, v in counts.items()))

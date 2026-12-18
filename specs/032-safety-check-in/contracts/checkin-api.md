@@ -28,3 +28,21 @@ kiện này (AC-F32-20).
 `chua_tra_loi` gồm người nhận `da_gui` chưa có câu trả lời. `chua_gui_duoc` không tính vào `chua_tra_loi`. Tổng `da_gui` của
 người nhận chia theo kết quả cộng `chua_gui_duoc` cộng số tin còn chờ gửi bằng số người nhận; giao diện hiện cả số chờ gửi khi
 khác 0.
+
+## Ghi chú cài đặt (18/12/2026, Claude, Minh chưa rà)
+
+Mã ở `backend/src/cuunan/api/checkins.py`, kiểu TypeScript sinh lại ở `web/src/lib/api/schema.d.ts`. Khác bảng trên:
+
+- `POST /api/checkins`: vùng, loại sự kiện và thời hạn do dịch vụ kiểm, nên lỗi là 400 kèm `{"code", "message_vi"}` (không
+  phải 422 của lớp HTTP). Mã lỗi: `CHECKIN:VUNG`, `CHECKIN:LOAI_SU_KIEN`, `CHECKIN:THOI_HAN` (400), `CHECKIN:SO_HO_TRONG` (409).
+- `:approve` trả `{"round": CheckInRound lúc duyệt, "queued": số tin}`, rồi giao tin ngay (bộ nối giả lập, hoặc kênh thật khi
+  có mạng): trạng thái sau khi giao xem ở `GET /api/checkins/{round_id}`. Mã lỗi: `CHECKIN:TRANG_THAI`,
+  `CHECKIN:KHONG_NGUOI_NHAN` (409), `CHECKIN:MAU_CHUA_DUYET` (422, POL-002 trả "hỏi người"), `CHECKIN:BI_CHAN` (422).
+- `GET /api/checkins` và `GET /api/checkins/{round_id}` trả `{"round", "status_vi", "simulated_vi", "deadline_at",
+  "counts"}`. `counts` có chín khóa: bốn trạng thái gửi (`da_gui`, `chua_gui_duoc`, `cho_gui`, `da_huy`) và năm kết quả
+  (`on`, `can_giup`, `da_so_tan`, `tra_loi_khac`, `chua_tra_loi`, chỉ tính trên tin `da_gui`). Đóng hay hủy đợt thì tin còn
+  chờ thành `da_huy`.
+- `/simulator` chỉ nhận `seed` (phân bố cố định theo R-08, chưa cho đổi) và trả `{"scheduled": số hộ đặt dưới bộ giả lập}`,
+  gồm cả hộ được giả lập im lặng. Chạy lần hai cho cùng đợt: 409 `CHECKIN:DA_GIA_LAP`.
+- Sự kiện SSE `checkin` có thêm `status_vi` và `simulated`.
+- Thêm vai `checkin.view` cho các điểm đọc (`truc_xa`, `chi_huy`), như bảng trên.

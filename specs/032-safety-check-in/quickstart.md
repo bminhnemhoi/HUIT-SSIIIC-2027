@@ -21,7 +21,7 @@ Mong đợi sau khi xong các việc GĐ1:
 
 - 23 kiểm thử backend trong ma trận AC → kiểm thử của tasks.md xanh; `web/e2e/checkin.spec.ts` xanh khi API chạy.
 - Kiểm thử đã có vẫn xanh: `tests/policy/test_pol_002_citizen_template.py`,
-  `tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale`, `tests/test_replay.py::test_s1_scenario_safety_bar`.
+  `tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`, `tests/test_replay.py::test_s1_scenario_safety_bar`.
 
 ## 2. Kiểm hiện trạng trước khi làm (trong `backend/`)
 
@@ -53,6 +53,19 @@ PY
 
 Ghi kết quả cùng mã commit (`git rev-parse --short HEAD`). Bước nào chưa đạt thì ghi rõ, không sửa số.
 
-| Mốc | Độ phủ | Ổn | Cần giúp | Đã sơ tán | Chưa trả lời | Ghi chú |
-|---|---|---|---|---|---|---|
-| (điền khi chạy T050) | | | | | | |
+Đo 18/12/2026 (Claude, Minh chưa rà) trên mã commit 8b91df3 bằng
+`uv run pytest -q -s tests/test_checkin_s1_replay.py` (trong `backend/`): phát lại S1 tới +3 giờ, mở một đợt cho mọi thôn có
+trong sổ hộ, loại "mưa lũ", hạn 60 phút, người chỉ huy duyệt, bộ giả lập hạt giống 2026, chỉ bộ quy tắc. Bản xem trước: 132 hộ
+trong vùng, 88 nhận tin, 44 không có liên hệ (sổ hộ mẫu cố ý có hộ thiếu số), 0 dùng chung liên hệ, 0 đang có sự vụ mở, 0 trong
+đợt khác.
+
+| Mốc | Độ phủ | Hàng rà soát | Ổn | Cần giúp | Đã sơ tán | Trả lời khác | Chưa trả lời | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| 0 phút (mở đợt) | 37% (34/92) | 58 | 0 | 0 | 0 | 0 | 88 | 88 tin giao ngay qua bộ nối giả lập |
+| 5 phút | 40% (37/92) | 55 | 13 | 1 | 6 | 2 | 66 | |
+| 10 phút | 49% (45/92) | 47 | 25 | 2 | 10 | 5 | 46 | |
+| 20 phút | 66% (61/92) | 31 | 43 | 4 | 19 | 8 | 14 | SC-005 đạt: độ phủ 34/92 → 61/92 hộ trong vùng ngập |
+
+Độ phủ chỉ tính hộ trong vùng ngập (92/132), nên không tăng bằng số câu "Ổn" và "Đã sơ tán": hộ ngoài vùng ngập trả lời vẫn
+được ghi tình trạng nhưng không làm đổi tử số. 14 hộ im lặng vẫn ở "chưa trả lời" (SC-004). Đây là số của bộ giả lập với phân
+bố cố định (research.md R-08), không phải số đo trên người thật.
