@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { postMessage } from "./helpers";
+
 const api = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 const commander = { "X-Actor-Id": "field-e2e-commander", "X-Actor-Role": "chi_huy" };
 
@@ -17,14 +19,14 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
     return route.abort("blockedbyclient");
   });
 
-  const message = await request.post(`${api}/api/messages`, {
-    data: {
+  const { incident_id: incidentId } = await postMessage(
+    request,
+    {
       text: "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt.",
       sender_kind: "nan_nhan",
     },
-  });
-  expect(message.ok()).toBeTruthy();
-  const incidentId = (await message.json()).incident_id;
+    { api },
+  );
   const proposal = await request.post(`${api}/api/dispatch/propose`, { headers: commander });
   expect(proposal.ok()).toBeTruthy();
   const plan = await proposal.json();
