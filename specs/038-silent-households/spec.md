@@ -405,7 +405,7 @@ F38 không thêm trạng thái sự vụ mới; trạng thái hộ là một vò
   của Vai B và Vai D; spec này khi đó đổi thêm story [GĐ0] và cần sửa phạm vi GĐ0 ở `docs/FEATURES.md` mục 2.
 - Tên sản phẩm đổi theo PR sửa hiến pháp; F38 không tự đổi.
 
-## Hiện trạng (đối chiếu mã ngày 18/12/2026, commit 9116a33)
+## Hiện trạng (đối chiếu mã ngày 18/12/2026, commit dde81ce)
 
 Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, độ phủ và đề nghị kiểm tra đã có từ F12 (T043, T046, T047, ở `backend/src/cuunan/domain/households.py` và `backend/src/cuunan/service/households.py`, không phải gói `households/` như plan.md dự kiến). F38 xây tiếp trên đó: hộp giới hạn Việt Nam, đợt, lịch sử, sự kiện hết hạn trong `tick`, chỉ mục lưới 200 m (`backend/src/cuunan/geo/grid.py`), độ phủ tính lại khi lớp ngập đổi, điểm bản đồ hộ, đóng đợt.
 
@@ -416,7 +416,7 @@ Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, đ
 | AC-F38-03 | Đạt | `backend/tests/test_households_check.py::test_check_incident_goes_through_gates` (18/12/2026) | Kênh `ra_soat` riêng chờ T022 (Q3) |
 | AC-F38-04 | Đạt | `backend/tests/test_households_status.py::test_safe_expires_to_lost_contact` (18/12/2026) | — |
 | AC-F38-05 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood` (18/12/2026) | — |
-| AC-F38-06 | Chưa | — | T033, T036 |
+| AC-F38-06 | Một phần | `backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action`; `backend/tests/test_households_silence.py::test_silence_cells_api` (18/12/2026): máy chủ tính ô im lặng, không tạo hành động | T037 (tô ô trên bản đồ, Vai D) |
 | AC-F38-07 | Đạt | `backend/tests/test_households_status.py::test_status_event_append_only_and_logged` (18/12/2026) | — |
 | AC-F38-08 | Đạt | `backend/tests/test_households_api.py::test_household_views_hide_identity` (18/12/2026) | — |
 | AC-F38-09 | Đạt | `backend/tests/test_households_review.py::test_review_order_matches_issue_13` (18/12/2026) | — |
@@ -428,14 +428,14 @@ Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, đ
 | AC-F38-15 | Đạt | `backend/tests/test_households_status.py::test_evacuated_does_not_expire_in_episode` (18/12/2026) | — |
 | AC-F38-16 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change` (18/12/2026) | — |
 | AC-F38-17 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_without_registry` (18/12/2026) | — |
-| AC-F38-18 | Chưa | — | T034, T037, T038 |
-| AC-F38-19 | Chưa | — | T035, T036, T038 |
+| AC-F38-18 | Một phần | `backend/src/cuunan/api/routes_households.py:46` (tầng hộ) và `backend/src/cuunan/api/routes_households.py:148` (tầng vùng): máy chủ có dữ liệu cho hai tầng (18/12/2026) | T034, T037, T038 (giao diện bản đồ, Vai D) |
+| AC-F38-19 | Một phần | `backend/tests/test_households_check.py::test_survey_cell_creates_area_check` (18/12/2026): máy chủ tạo sự vụ khảo sát ở tâm ô | T038 (nút trên cửa sổ ô, Vai D); độ phân giải "vùng" riêng chờ T022 (Q3) |
 | AC-F38-20 | Đạt | `backend/tests/test_households_link.py::test_link_single_household_within_radius`; `backend/tests/test_households_link.py::test_repin_links_household` (18/12/2026) | — |
 | AC-F38-21 | Một phần | `backend/tests/test_households_link.py::test_ambiguous_link_left_to_human` (18/12/2026): máy chủ không gắn, trả tối đa 5 ứng viên, gắn tay có nhật ký | T044 (hộp chọn hộ trên giao diện, Vai D) |
 | AC-F38-22 | Một phần | `backend/tests/test_households_link.py::test_unlink_restores_previous_state` (18/12/2026): máy chủ gỡ gắn và khôi phục | T044 (nút gỡ gắn trên giao diện, Vai D) |
-| AC-F38-23 | Chưa | — | T045, T048, T049 |
-| AC-F38-24 | Chưa | — | T046, T048, T049 |
-| AC-F38-25 | Chưa | — | T047, T048 |
+| AC-F38-23 | Một phần | `backend/tests/test_households_api.py::test_record_status_from_team_leader` (18/12/2026): điểm ghi của máy chủ | T049 (biểu mẫu ghi, Vai D) |
+| AC-F38-24 | Một phần | `backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids` (18/12/2026): điểm ghi theo danh sách | T049 (ô dán danh sách mã, Vai D) |
+| AC-F38-25 | Đạt | `backend/tests/test_households_api.py::test_status_write_requires_role` (18/12/2026) | — |
 | AC-F38-26 | Đạt | `backend/tests/test_households_card_check.py::test_card_mark_uses_record_status_only`; `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026) | — |
 | AC-F38-27 | Đạt | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark`; `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
 | AC-F38-28 | Đạt | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`; `backend/tests/test_households_card_check.py::test_mark_after_close_returns_current_state`; `backend/tests/test_households_card_check.py::test_record_status_keys_team_check_by_household_and_incident`; `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event` (18/12/2026) | — |

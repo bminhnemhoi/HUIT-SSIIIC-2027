@@ -66,6 +66,18 @@ Trạng thái hiện tại = sự kiện mới nhất của hộ trong đợt; n
 
 Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_ho_tro`, `da_kiem_tra`.
 
+Bàn trực ghi tay (US8, `POST /api/households/{id}/status`; cài đặt 18/12/2026) chỉ được các cặp sau; cặp khác trả 422:
+
+| Trạng thái | Nguồn được ghi tay |
+|---|---|
+| `da_so_tan` | `diem_so_tan`, `to_truong`, `dan_tra_loi`, `can_bo` |
+| `o_lai_an_toan` | `to_truong`, `dan_tra_loi`, `can_bo` (409 nếu hộ đang gắn với sự vụ chưa đóng) |
+| `mat_lien_lac` | `to_truong`, `can_bo` |
+| `chua_ro` | `can_bo` |
+
+`can_ho_tro` chỉ đi kèm một sự vụ (gắn hoặc "đi kiểm tra"); `da_kiem_tra` chỉ do đội ghi qua thẻ (F15); `het_han`,
+`su_vu_dong`, `su_vu_mo` là của hệ thống. Người ghi là cán bộ trực; nguồn là nơi tin đến.
+
 ### 2.3 `ReviewRow`
 
 | Trường | Kiểu | Ghi chú |
@@ -100,6 +112,13 @@ Tập "đã rõ" cho độ phủ: `da_so_tan`, `o_lai_an_toan` còn hạn, `can_
 | `window_hours` | `int` | |
 | `buildings_source` | `Literal["tong_hop", "that"]` | GĐ1 chỉ `tong_hop` |
 | `computed_at` | `datetime` | |
+
+Cài đặt (18/12/2026, `service/silence.py`): ô thuộc tầng vùng khi TÂM ô nằm trong vùng ngập của lớp ngập hiện hành (tính lại
+khi lớp ngập đổi); khi đó `buildings_in_flood` là số nhà của cả ô. "Tin có vị trí" là yêu cầu của một tin thật (có trong kho
+tin) với vị trí đến nhà hoặc tọa độ, nhận trong khung giờ; sự vụ kiểm tra không có tin gốc nên không tính. Ngưỡng và khung
+giờ ở `CUUNAN_SILENCE_MIN_BUILDINGS` (30) và `CUUNAN_SILENCE_WINDOW_HOURS` (6), đều `[Mục tiêu]`. Lớp số nhà nạp từ
+`building_cells.json` của kịch bản: `{"source", "cell_m", "cells": [{"cell_id", "buildings"}]}`. Sự vụ khảo sát theo ô được
+giữ (mã ô → sự vụ) và lưu bền (`silence_checks`).
 
 ### 2.6 `HouseholdLink`
 

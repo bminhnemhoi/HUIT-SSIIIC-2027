@@ -102,3 +102,12 @@ cả khi `tick` chưa chạy.
 | Q3 | Chủ F01 có đồng ý thêm `Channel.RA_SOAT` không? | Minh (F01) | Có; trước đó dùng bảng liên kết để nhận ra sự vụ kiểm tra |
 | Q4 | Có thêm thư viện lưới lục giác (Apache-2.0) không? | Vai A | Không; dùng lưới vuông 200 m |
 | Q5 | Danh sách hộ thật lấy từ xã nào, theo căn cứ nào? | Vai A (sau Chung kết) | Chưa dùng; chỉ sổ tổng hợp |
+| Q6 | SC-006 chưa đạt trên S1 (quickstart.md bước 4): đổi câu chuyện dữ liệu demo (cụ bà S1-HH-0001 sang "mất liên lạc"), đổi thứ tự R-02 (trạng thái trước cờ), hay giữ và ghi chưa đạt? | Vai A | Giữ, ghi chưa đạt; không sửa dữ liệu hay thứ tự khi chưa có quyết định |
+| Q7 | Độ phân giải "vùng" cho sự vụ khảo sát ô (AC-F38-19) | Minh (F01), cùng Q3 | Tạm dùng `thon_to` với bán kính 142 m (nửa đường chéo ô) |
+
+## Số đo
+
+| Ngày, commit | Đo gì | Kết quả | Ghi chú |
+|---|---|---|---|
+| 18/12/2026, dde81ce | SC-005: hàng rà soát, độ phủ, tầng vùng cho 2.000 hộ và 500 ô (`tests/test_households_perf.py -s`) | 22–24 ms tổng (hàng rà soát 17–19 ms, độ phủ 3 ms, tầng vùng 3 ms), ba lần chạy | Máy dev của đội (Windows 11), chưa đo trên laptop demo; ngưỡng 1 giây là `[Mục tiêu]` |
+| 18/12/2026, dde81ce | SC-006 trên S1 (`tests/test_households_s1_replay.py -s`) | Chưa đạt | Xem quickstart.md bước 4 và Q6 |
