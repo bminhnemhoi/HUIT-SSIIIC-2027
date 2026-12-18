@@ -348,7 +348,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 
 ### Yêu cầu chức năng (Functional Requirements)
 
-- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 26 chuyển từ GĐ0 (D3, mục Clarifications phiên tối 10/12); bộ chuyển cuối khỏi `ESCALATED` chốt ở GĐ1 (AC-F01-01, AC-F01-21).
+- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 26 chuyển từ GĐ0 (D3, mục Clarifications phiên tối 10/12); GĐ1 thêm `ESCALATED → TRIAGED` (T036, Vai A duyệt 18/12/2026), nên bộ chuyển cuối là 27 (AC-F01-01, AC-F01-21).
 - **FR-002**: Mọi thay đổi trạng thái sự vụ PHẢI đi qua hàm chuyển trung tâm; hàm này kiểm chuyển hợp lệ và bất biến trước, rồi ghi đúng một bản ghi nhật ký có tác nhân, vai trò, lý do và thời điểm (AC-F01-08, AC-F01-09).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC đổi trạng thái hay ghi nhật ký khi chuyển bị từ chối, và KHÔNG ĐƯỢC để một chuyển thành công mà thiếu bản ghi (AC-F01-01, AC-F01-24).
 - **FR-004**: Chỉ người có vai trò `chi_huy` được đưa sự vụ vào `ASSIGNED` (I1) và vào `ESCALATED` (AC-F01-05, AC-F01-10).
@@ -520,7 +520,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - **SC-004**: 0 tin bị mất vì tọa độ ngoài địa bàn; 0 lần tọa độ ngoài địa bàn được dùng để đề xuất giao đội; 100% tin như vậy mà không còn thông tin vị trí khác thành sự vụ chờ hỏi lại vị trí [Mục tiêu].
 - **SC-005**: GĐ1: 1.000 chuỗi chuyển ngẫu nhiên không có vi phạm I1, I2, I6 nào, số bản ghi nhật ký bằng số chuyển thành công, chạy xong trong ≤ 10 giây trên máy CI [Mục tiêu].
 - **SC-006**: GĐ1: 15/15 hợp đồng có trong lõi miền và có kiểm thử đầu vào sai nghĩa [Mục tiêu]; hiện có 13/15 [Đã đo: kiểm kê lớp ngày 10/12/2026].
-- **SC-007**: Bảng chuyển có 16 trạng thái và 26 chuyển từ GĐ0 [Đã đo: đếm bảng chuyển ở merge `756a361` ngày 10/12/2026; trước PR #46 là 24 chuyển]; bộ chuyển cuối khỏi `ESCALATED` chốt ở GĐ1 [Mục tiêu].
+- **SC-007**: Bảng chuyển có 16 trạng thái và 26 chuyển từ GĐ0 [Đã đo: đếm bảng chuyển ở merge `756a361` ngày 10/12/2026; trước PR #46 là 24 chuyển]; bộ chuyển cuối có 27 chuyển sau T036 [Đã đo: đếm `ALLOWED` ngày 18/12/2026, khớp bảng của tài liệu kiến trúc qua `backend/tests/test_architecture_doc.py`].
 
 ## Phụ thuộc
 
@@ -615,7 +615,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 | AC-F01-18 | Chưa | — | T029 |
 | AC-F01-19 | Chưa | — | T030 |
 | AC-F01-20 | Chưa | — | T029, T031 |
-| AC-F01-21 | Một phần | Đối chiếu lại ở merge `756a361` (PR #46): `backend/src/cuunan/domain/state_machine.py` dòng 34 có `ESCALATED → PROPOSED` và `ESCALATED → RESOLVED`, dòng 78-79 chỉ cho người đóng sự vụ từ `ESCALATED`; kiểm thử trên nhánh tích hợp, ghi tên tệp trần: `test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation` (hệ thống bị từ chối khi đóng, người đóng được), `test_p1_no_team.py::test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up`. Chưa có lối trả về hàng chờ của người chỉ huy và thao tác, endpoint của GĐ1 | T032, T036, T037, T038 |
+| AC-F01-21 | Đạt | Bộ chuyển cuối khỏi `ESCALATED` (Vai A duyệt 18/12/2026): `ESCALATED → TRIAGED` chỉ cho người chỉ huy, `ESCALATED → RESOLVED` chỉ cho người, hệ thống bị từ chối ở cả hai — `backend/tests/test_state_machine.py::test_escalated_has_human_exits`; `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_human_review.py::test_commander_returns_escalated_to_commune_queue`; sự vụ trả về được đề xuất lại: `backend/tests/test_p1_no_team.py::test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up` | T032, T036, T037, T038 |
 | AC-F01-22 | Một phần | `backend/src/cuunan/domain/state_machine.py:59-71` mới kiểm tác nhân cho I1 và I6 | T033, T039 |
 | AC-F01-23 | Chưa | — | T034, T040 |
 | AC-F01-24 | Chưa | — | T035, T041 |

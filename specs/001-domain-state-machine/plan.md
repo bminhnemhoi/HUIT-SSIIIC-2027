@@ -58,7 +58,7 @@ AC-F01-26 đến AC-F01-38 đều chưa có (research.md R-11, R-12, R-13; sổ 
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7); không gửi dữ liệu cá nhân ra ngoài (AG6); không thêm phụ thuộc (hypothesis là MPL-2.0, cần duyệt riêng theo ADR-0007); không đổi bảng chuyển trước giờ đóng băng 16:00 11/12; không sửa phần đang làm — nhánh feat/goong-geo (gợi ý địa chỉ trực tuyến, luật POL-007, `geo/` phía trực tuyến, khung bao địa bàn `AdminResolver.operating_bbox()`); nhánh này cũng sửa `service/center.py`, nên các việc GĐ0 chạm tệp này rebase lên nhánh nếu nhánh gộp trước
 
-**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 26 chuyển từ GĐ0 (D3; trước PR #46 là 24), bộ chuyển cuối chốt ở GĐ1 và GĐ2+ thêm chuyển thu hồi `ASSIGNED → TRIAGED`, 4 vai trò (GĐ2+ thêm 3 vai của F33), 3 loại tác nhân (GĐ2+ thêm loại đối tác của F36), 15 hợp đồng (GĐ1 thêm hợp đồng con `ReportedLocation`); kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
+**Quy mô/Phạm vi (Scale/Scope)**: 16 trạng thái, 26 chuyển từ GĐ0 (D3; trước PR #46 là 24), 27 ở GĐ1 sau T036 (Vai A duyệt 18/12/2026) và GĐ2+ thêm chuyển thu hồi `ASSIGNED → TRIAGED`, 4 vai trò (GĐ2+ thêm 3 vai của F33), 3 loại tác nhân (GĐ2+ thêm loại đối tác của F36), 15 hợp đồng (GĐ1 thêm hợp đồng con `ReportedLocation`); kịch bản S1 (77 tin) dùng để phát lại kiểm hồi quy; một tỉnh hoạt động (Đắk Lắk sau sắp xếp)
 
 ### Mã hiện có liên quan
 
