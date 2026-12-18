@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import CommandCenter, NotFoundError
-from tests.test_center_flow import MSG_A, RELATIVE_P2
+from tests.test_center_flow import MSG_A, MSG_B, RELATIVE_P2
 from tests.test_intake_concurrency import SLOW, GatedLlm
 
 
@@ -46,6 +46,25 @@ def test_each_reporter_gets_own_ticket_on_merge(center):
     assert [center.ticket_status(r.ticket_code)["status_vi"] for r in receipts].count(
         center.ticket_status(receipts[0].ticket_code)["status_vi"]
     ) == 3
+
+
+def test_split_keeps_ticket(center, operator):
+    """AC-F05-07 x F09: tách một tin ra sự vụ riêng không đổi mã phiếu của tin nào. Mã của tin đã tách trỏ sang sự vụ
+    mới, mã của tin còn lại vẫn trỏ sự vụ cũ."""
+    first = center.ingest(MSG_A, Channel.WEB, phone="0900000351")
+    second = center.ingest(MSG_B, Channel.ZALO, phone="0900000352")
+    assert first.incident_id == second.incident_id
+    out = center.split_report(
+        first.incident_id, second.msg_id, "Hai hộ khác nhau, đã gọi lại xác nhận", operator
+    )
+    new_id = out["new"]["incident_id"]
+    assert new_id != first.incident_id
+    assert center.store.tickets[first.ticket_code] == first.incident_id
+    assert center.store.tickets[second.ticket_code] == new_id
+    assert [center._receipt_for(r.msg_id).ticket_code for r in (first, second)] == [
+        first.ticket_code,
+        second.ticket_code,
+    ]
 
 
 def test_repeated_pending_accept_returns_first_receipt(center):

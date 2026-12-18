@@ -2889,9 +2889,10 @@ class CommandCenter:
             self.store.incidents[new.incident_id] = new
             self.store.tickets[new.ticket_code] = new.incident_id
             self.store.msg_to_incident[report_id] = new.incident_id
-            if (
-                report_id in self.intake_queue.receipts
-            ):  # mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới
+            # Mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới. Biên nhận chỉ sống trong phiên: sau khi khởi động
+            # lại, ``_receipt_for`` dựng lại nó từ bản ghi ``MSG:RECEIVED`` (tin cũ không có mã riêng thì bỏ qua).
+            if report_id in self.intake_queue.receipts or report_id in self._logged_ticket_codes():
+                self._receipt_for(report_id)
                 moved_receipt = self.intake_queue.link(report_id, new.incident_id, primary=False)
                 self.store.tickets[moved_receipt.ticket_code] = new.incident_id
             why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
