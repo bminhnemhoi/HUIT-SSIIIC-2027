@@ -499,6 +499,6 @@ Nhánh tích hợp bản đồ trực tuyến nhắc ở các mục trên là đ
 | AC-F23-10 | Chưa | — | T019, T020 |
 | AC-F23-11 | Chưa | — | T021, T023, T024, T027, T028, T042, T043 |
 | AC-F23-12 | Một phần | Phần I1 đã có: `backend/tests/policy/test_pol_004_dispatch_approval.py::test_operator_role_cannot_assign`, `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `route_ref` có trong hợp đồng (`backend/src/cuunan/domain/models.py:256`) nhưng không được gán; nhật ký ghi nguyên lệnh (`backend/src/cuunan/service/center.py:635`), nên nếu `route_ref` chứa hình học thì tọa độ sẽ vào nhật ký; bản đồ chỉ có lớp vùng ngập (`web/src/components/map/incident-map.tsx:156-171`), chưa có lớp tuyến | T022, T023, T025, T026 |
-| AC-F23-13 | Chưa | — | T029, T031 |
-| AC-F23-14 | Chưa | — | T030, T032 |
+| AC-F23-13 | Đạt | `backend/tests/test_routing_fallback.py::test_router_down_falls_back_with_crossing_flag`; `backend/tests/test_routing_fallback.py::test_router_error_falls_back_too`; nhãn và cờ trên màn điều động: `web/test/route-notes.test.mjs` (18/12/2026) | T029, T031 |
+| AC-F23-14 | Đạt | `backend/tests/test_routing_fallback.py::test_online_matrix_not_used_when_closures_present`; `backend/tests/test_routing_fallback.py::test_online_matrix_used_when_closures_empty`; `backend/tests/test_routing_fallback.py::test_closure_drawn_later_also_stops_the_online_source` (18/12/2026) | T030, T032 |
 | AC-F23-15 | Chưa | — | T034, T035, T036 |

@@ -78,7 +78,7 @@ def test_online_matrix_not_used_when_closures_present(settings, clock):
     from tests.test_center_routing import _center, _plan_entry, _triaged
 
     server = MatrixServer()
-    center = _center(settings, clock, server)
+    center = _center(settings, clock, server, keep_flood=True)
     assert center.closures.polygons  # vùng ngập tổng hợp Z-TEST-1 của bộ kiểm thử, trong địa bàn Đắk Lắk
     _triaged(center)
     plan = center.propose_dispatch()
