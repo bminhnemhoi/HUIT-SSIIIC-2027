@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 from collections import OrderedDict, deque
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -28,6 +28,8 @@ from pydantic import BaseModel, Field, ValidationError
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
 from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
+from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, OutboundItem, Recipient
+from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -197,6 +199,7 @@ _PICK_UNCERTAINTY_M = {
     LocationResolution.SO_NHA: float(STREET_M),
     LocationResolution.THON_TO: float(HAMLET_M),
 }
+_REPLY_CHANNELS = frozenset({Channel.ZALO, Channel.SMS, Channel.TELEGRAM})
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
     S.RECEIVED: "Đã nhận",
@@ -634,6 +637,26 @@ class CommandCenter:
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         # F05 GĐ1: biên nhận cấp trước trích xuất, hàng chờ của tiến trình nền (``accept``, ``run_once``)
         self.intake_queue = IntakeQueue()
+        # F16 T032, T033: câu trả lời ngắn qua bot đi qua bộ định tuyến trước hàng đợi tiếp nhận. Bản ghi câu trả lời
+        # nằm trong kho (bản SQLite giữ qua lần khởi động); lời hỏi và lựa chọn đang chờ chỉ sống trong phiên.
+        self._bot_reply_results: dict[tuple[Channel, str, str, str], RouteResult] = {}
+        self.reply_router = ReplyRouter(
+            state_for=self._state_for_reply,
+            apply_reply=self._apply_bot_reply,
+            send_choice=self._send_reply_choice,
+        )
+        self.reply_router.citizen_replies = self.store.citizen_replies
+        # F16 T029, T031: tin trạng thái theo từng lần chuyển, cho từng người báo theo biên nhận của chính họ
+        self.notifier = CitizenNotifier(
+            recipients_for=self._feedback_recipients,
+            authorize=self._authorize_feedback,
+            enqueue=self._enqueue_feedback,
+            clock=self.now,
+        )
+        self._feedback_decisions: dict[
+            int, PolicyDecision
+        ] = {}  # id(tin) → quyết định của cổng, chờ xếp hộp thư
+        self._ticket_codes_from_ledger: dict[str, str] | None = None  # xem ``_logged_ticket_codes``
         self._flood: dict[str, deque[datetime]] = {}  # contact_ref → giờ nhận trong cửa sổ trượt (F05 T022)
         # F07 T044: mã tin → giá trị chỉ do mô hình, không có căn cứ trong tin (``vulnerable:tre_so_sinh``)
         self._model_only: dict[str, tuple[str, ...]] = {}
@@ -837,8 +860,13 @@ class CommandCenter:
         actor: Actor,
         reason: str,
         idempotency_key: str | None = None,
+        *,
+        notify_once: str | None = None,
     ) -> None:
-        """Đi qua các bước; ``idempotency_key`` (F02 D12) gắn vào bản ghi của bước cuối."""
+        """Đi qua các bước; ``idempotency_key`` (F02 D12) gắn vào bản ghi của bước cuối. Sau bước cuối, người báo
+        nhận tin trạng thái nếu trạng thái mới là trạng thái công khai (F16 T029). ``notify_once``: khóa ổn định của
+        lần gửi khi bước có thể chạy lại sau sự cố (F03 T018); không có thì khóa theo bản ghi chuyển trạng thái."""
+        prev = inc.state
         for i, to in enumerate(path):
             key = idempotency_key if i == len(path) - 1 else None
             transition(
@@ -849,6 +877,28 @@ class CommandCenter:
         if inc.state in (S.RESOLVED, S.REJECTED):
             # F38 US3, US4: hộ gắn với sự vụ đổi trạng thái theo cách sự vụ đóng (contracts/check-incident.md)
             self.households.on_incident_closed(inc.incident_id, actor)
+        self._notify_transition(inc, prev, path, notify_once)
+
+    def _notify_transition(
+        self, inc: Incident, prev: IncidentState, path: list[IncidentState], once: str | None
+    ) -> None:
+        """F16 T029: một tin cho mỗi người báo ở mỗi lần chuyển sang trạng thái có trong ``STATUS_TEMPLATES`` (và
+        EN_ROUTE → BLOCKED → TRIAGED: phân công lại). Khóa của lần chuyển là ``once`` hoặc số thứ tự bản ghi
+        ``STATE:`` cuối, nên chạy lại cùng một bước không gửi lần hai."""
+        if not path or (
+            inc.state not in STATUS_TEMPLATES and not (prev == S.EN_ROUTE and inc.state == S.TRIAGED)
+        ):
+            return
+        occurrence: int | str | None = once
+        if occurrence is None:
+            final = f"STATE:{path[-2] if len(path) > 1 else prev}->{inc.state}"
+            occurrence = next(
+                (e.seq for e in reversed(self.ledger.for_incident(inc.incident_id)) if e.action == final),
+                None,
+            )
+            if occurrence is None:
+                return
+        self.notifier.on_transition(inc, prev, inc.state, occurrence)
 
     def check_role(
         self, op: str, actor: Actor, incident_id: str | None = None, action_vi: str | None = None
@@ -953,9 +1003,40 @@ class CommandCenter:
         images: Sequence[ImageUpload] = (),
         idempotency_key: str | None = None,
         address: str | None = None,
-    ) -> IntakeReceipt:
+    ) -> IntakeReceipt | RouteResult:
         """Lưu tin và cấp mã phiếu trước khi trích xuất (F05 GĐ1, contracts/intake-http.md mục 1); tiến trình nền
-        (``IntakeWorker`` gọi ``run_once``) xử lý theo thứ tự nhận. Gửi lặp cùng khóa trả lại biên nhận của lần đầu."""
+        (``IntakeWorker`` gọi ``run_once``) xử lý theo thứ tự nhận. Gửi lặp cùng khóa trả lại biên nhận của lần đầu.
+
+        F16 T033: trên kênh có bot (Zalo, SMS, Telegram), câu trả lời ngắn của người đã báo tin ("AN TOAN", "CON",
+        "15%", mã phiếu) đi qua ``ReplyRouter`` trước hàng đợi và trả ``RouteResult``: không thành tin mới, không gộp."""
+        with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
+            routed = self._route_reply(text, channel, phone, idempotency_key)
+            if routed is not None:
+                return routed
+            return self._enqueue(
+                text,
+                channel,
+                sender_kind=sender_kind,
+                phone=phone,
+                reported_location=reported_location,
+                images=images,
+                idempotency_key=idempotency_key,
+                address=address,
+            )
+
+    def _enqueue(
+        self,
+        text: str,
+        channel: Channel,
+        *,
+        sender_kind: SenderKind = SenderKind.KHONG_RO,
+        phone: str | None = None,
+        reported_location: ReportedLocation | None = None,
+        images: Sequence[ImageUpload] = (),
+        idempotency_key: str | None = None,
+        address: str | None = None,
+    ) -> IntakeReceipt:
+        """(Dưới khóa kho) Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
         accepted = self._accept(
             text,
             channel,
@@ -971,16 +1052,40 @@ class CommandCenter:
             return accepted
         assert isinstance(accepted, tuple)
         receipt, item = accepted
-        with self.store.lock:
-            self.intake_queue.pending.append(item)
+        self.intake_queue.pending.append(item)
         return receipt
+
+    def _route_reply(
+        self, text: str, channel: Channel, phone: str | None, idempotency_key: str | None
+    ) -> RouteResult | None:
+        """(Dưới khóa kho) Kết quả định tuyến nếu tin là câu trả lời ngắn cho sự vụ mở của chính số này; ``None`` thì
+        tin vào cổng tiếp nhận như thường. Bộ nối gửi lại cùng khóa thì nhận lại đúng kết quả lần đầu."""
+        if channel not in _REPLY_CHANNELS or not phone or not looks_like_phone(phone):
+            return None
+        contact = self.vault.store(phone)
+        key = (
+            (channel, idempotency_key, contact, hashlib.sha256(text.encode()).hexdigest())
+            if idempotency_key
+            else None
+        )
+        cached = self._bot_reply_results.get(key) if key is not None else None
+        if cached is not None:
+            return cached
+        if (channel.value, idempotency_key) in self.store.idempotency:
+            return None  # khóa đã là của một tin báo: lần gửi lại của tin đó
+        routed = self.reply_router.try_route(text=text, contact_ref=contact, channel=channel, at=self.now())
+        if routed.kind == "NOT_A_REPLY":
+            return None
+        if key is not None:
+            self._bot_reply_results[key] = routed
+        return routed
 
     def accept_call(self, text: str, phone: str | None, actor: Actor) -> IntakeReceipt:
         """Cán bộ trực nhập một cuộc gọi (F05 T041, AC-F05-20): kênh hotline, số vào kho dữ liệu cá nhân, một bản ghi
         ``CALL:ENTERED`` đứng tên người nhập."""
         with self.store.lock:  # RLock: quyền, biên nhận và bản ghi người nhập là một bước
             self.check_role("intake.call", actor, None, "nhập cuộc gọi")
-            receipt = self.accept(text, Channel.HOTLINE, phone=phone)
+            receipt = self._enqueue(text, Channel.HOTLINE, phone=phone)  # tổng đài không có bot trả lời
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -1142,10 +1247,35 @@ class CommandCenter:
         return receipt
 
     def _receipt_for(self, msg_id: str) -> IntakeReceipt:
-        """(Dưới khóa kho) Biên nhận của tin. Tin dở dang của lần chạy trước (kho bền) chưa có biên nhận trong bộ nhớ
-        thì được cấp lúc chạy lại; biên nhận không được lưu bền."""
+        """(Dưới khóa kho) Biên nhận của tin. Biên nhận chỉ sống trong phiên; sau khi khởi động lại (kho bền), mã phiếu
+        lấy lại từ bản ghi ``MSG:RECEIVED`` của tin để người dân giữ đúng mã đã nhận. Tin chưa có bản ghi nào thì được
+        cấp mã mới."""
         receipt = self.intake_queue.receipts.get(msg_id)
-        return receipt if receipt is not None else self._issue_receipt(self.store.messages[msg_id])
+        if receipt is not None:
+            return receipt
+        msg = self.store.messages[msg_id]
+        code = self._logged_ticket_codes().get(msg_id)
+        if code is None:
+            return self._issue_receipt(msg)
+        receipt = IntakeReceipt(
+            ticket_code=code, msg_id=msg_id, issued_at=msg.received_at, received_at=msg.received_at
+        )
+        self.intake_queue.record(receipt)
+        incident_id = self.store.msg_to_incident.get(msg_id)
+        if incident_id is not None and incident_id in self.store.incidents:
+            primary = self.store.incidents[incident_id].ticket_code == code
+            receipt = self.intake_queue.link(msg_id, incident_id, primary=primary)
+        return receipt
+
+    def _logged_ticket_codes(self) -> dict[str, str]:
+        """msg_id → mã phiếu theo các bản ghi ``MSG:RECEIVED`` của chuỗi hiện tại; dựng một lần mỗi phiên."""
+        if self._ticket_codes_from_ledger is None:
+            self._ticket_codes_from_ledger = {
+                e.payload["msg_id"]: e.payload["ticket_code"]
+                for e in self.ledger
+                if e.action == "MSG:RECEIVED" and "ticket_code" in e.payload
+            }
+        return self._ticket_codes_from_ledger
 
     def _process_intake(self, item: IntakeItem) -> IngestResult:
         """Chặng 2 và 3 cho một tin đã có biên nhận, kèm gốc vết "Tiếp nhận tin" khi bật truy vết (F25 T009)."""
@@ -2010,6 +2140,18 @@ class CommandCenter:
         except TemplateError:
             log.exception("mẫu tin lỗi")
             return False
+        decision = self._gate_feedback(msg, inc, slots)
+        if decision is None:
+            return False
+        self._deliver(msg, inc.incident_id, decision, once=once)
+        return True
+
+    def _gate_feedback(
+        self, msg: CitizenMessage, inc: Incident, slots: Iterable[str], *, ask_human: bool = True
+    ) -> PolicyDecision | None:
+        """Cổng chính sách của một tin gửi người dân (POL-002, POL-009): trả quyết định khi được gửi ngay. ``HOI_NGUOI``
+        vào hàng "Chờ người có thẩm quyền" (F18 T044: tin cần người duyệt không bị bỏ; gửi đúng một lần khi người chỉ
+        huy duyệt), trừ khi ``ask_human`` tắt cho tin chỉ có nghĩa ngay lúc đó (tin hỏi chọn mã phiếu)."""
         action = ProposedAction(
             action="GUI_TIN_DAN",
             actor_kind=ActorKind.SYSTEM,
@@ -2017,7 +2159,7 @@ class CommandCenter:
             incident_id=inc.incident_id,
             # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
             payload={
-                "template_id": template_id,
+                "template_id": msg.template_id,
                 "body_vi": msg.body_vi,
                 "slots": sorted({"ticket", *slots}),
                 "incident_state": inc.state.value,
@@ -2025,13 +2167,88 @@ class CommandCenter:
         )
         decision = self.policy.check(action)
         if decision.verdict == Verdict.HOI_NGUOI:
-            # T044: tin cần người duyệt không bị bỏ; vào hàng chờ, gửi đúng một lần khi người chỉ huy duyệt.
-            self._ask_human(action, decision)
+            if ask_human:
+                self._ask_human(action, decision)
+            return None
+        return decision if decision.allowed else None
+
+    # ------------------------------------------------------------------ F16 GĐ1: tin theo lần chuyển, trả lời qua bot
+    def _feedback_recipients(self, incident_id: str) -> list[Recipient]:
+        """Người báo của sự vụ, mỗi người một lần (tin mới nhất của mỗi số), kèm mã phiếu và kênh của tin họ gửi
+        (F16 T031). Tin không có số liên lạc vẫn là một người nhận: tin nằm ở hộp thư đi, tra được bằng mã phiếu."""
+        recipients: list[Recipient] = []
+        seen: set[str] = set()
+        for report_id in reversed(self.incident(incident_id).report_ids):
+            raw = self.store.messages.get(report_id)
+            if raw is None:
+                continue
+            if raw.contact_ref is not None:
+                if raw.contact_ref in seen:
+                    continue
+                seen.add(raw.contact_ref)
+            receipt = self._receipt_for(report_id)
+            recipients.append(Recipient(raw.contact_ref, receipt.ticket_code, raw.channel))
+        return recipients
+
+    def _authorize_feedback(self, msg: CitizenMessage) -> bool:
+        incident_id = self.store.tickets.get(msg.ticket_code)
+        if incident_id is None:
             return False
-        if not decision.allowed:
+        slots = ("eta",) if msg.template_id == "DOI_DANG_DEN_ETA" else ()
+        decision = self._gate_feedback(msg, self.incident(incident_id), slots)
+        if decision is None:
             return False
-        self._deliver(msg, inc.incident_id, decision, once=once)
+        self._feedback_decisions[id(msg)] = decision
         return True
+
+    def _enqueue_feedback(self, item: OutboundItem) -> bool:
+        """Xếp tin vào hộp thư đi đúng một lần: khóa của tin nằm trên bản ghi ``OUTBOX`` (nhật ký bền), nên chạy lại
+        sau sự cố không gửi lần hai."""
+        with self.store.lock:
+            msg = item.message
+            decision = self._feedback_decisions.pop(id(msg), None)
+            incident_id = self.store.tickets.get(msg.ticket_code)
+            once = f"tin-dan:{item.idempotency_key[:32]}"
+            if decision is None or incident_id is None or self.ledger.find(once) is not None:
+                return False
+            self._deliver(msg, incident_id, decision, once=once)
+            return True
+
+    def _send_reply_choice(self, msg: CitizenMessage) -> bool:
+        """Tin ``CHON_MA`` khi một số có nhiều sự vụ mở (F16 T032). Không vào hàng chờ người duyệt: câu hỏi chỉ có
+        nghĩa lúc này; cổng không cho thì bộ định tuyến báo lỗi cho bộ nối."""
+        incident_id = self.store.tickets.get(msg.ticket_code)
+        if incident_id is None:
+            return False
+        decision = self._gate_feedback(msg, self.incident(incident_id), (), ask_human=False)
+        if decision is None:
+            return False
+        self._deliver(msg, incident_id, decision)
+        return True
+
+    def _state_for_reply(self, incident_id: str) -> IncidentState | None:
+        inc = self.store.incidents.get(incident_id)
+        return inc.state if inc else None
+
+    def _apply_bot_reply(self, reply: CitizenReply) -> None:
+        """(Dưới khóa kho) Câu "an toàn" hay "còn nguy hiểm" qua bot đi đúng đường của nút trả lời theo mã phiếu: sự
+        vụ STALE báo còn nguy hiểm thì về hàng đợi. Báo an toàn thì không tự đóng (quyết định 16/12: dân báo, người
+        trực đóng) mà thành bằng chứng mâu thuẫn, cờ gọi lại, và sự vụ đã xếp mức vào hàng duyệt, như điểm danh F32."""
+        if reply.kind not in ("an_toan", "con_nguy_hiem"):
+            return
+        recipient = next(
+            (r for r in self._feedback_recipients(reply.incident_id) if r.contact_ref == reply.contact_ref),
+            None,
+        )
+        if recipient is None:
+            return
+        self.citizen_reply(recipient.ticket_code, reply.kind)
+        if reply.kind == "an_toan":
+            self.note_citizen_safe(
+                reply.incident_id,
+                "Người dân báo đã an toàn qua kênh tiếp nhận (trả lời bot)",
+                reply.received_at,
+            )
 
     def _deliver(
         self,
@@ -2059,6 +2276,15 @@ class CommandCenter:
             idempotency_key=once,
         )
         self.store.emit("outbox", self.now(), {"incident_id": incident_id, **msg.model_dump(mode="json")})
+        if (
+            msg.template_id == "CON_NGUY_HIEM"
+            and msg.contact_ref is not None
+            and msg.channel in _REPLY_CHANNELS
+        ):
+            # F16 T032: câu trả lời ngắn sau tin này được hiểu là trả lời cho đúng sự vụ này
+            self.reply_router.record_prompt(
+                ReplyPrompt(incident_id, msg.contact_ref, msg.ticket_code, msg.template_id, self.now())
+            )
 
     # ------------------------------------------------------------------ hàng chờ hỏi người (F18 US5)
     def _ask_human(self, action: ProposedAction, decision: PolicyDecision) -> str:
@@ -2457,7 +2683,6 @@ class CommandCenter:
                     self._review_open.discard(incident_id)
                     self._walk(inc, path, actor, "gọi lại: người dân đã an toàn")
                     self._citizen_safe_at.pop(incident_id, None)
-                    self._send("XAC_NHAN_AN_TOAN", inc)
             elif result == CallbackResult.SAI_THONG_TIN and inc.state == S.TRIAGED:
                 self._walk(inc, [S.REVIEW], actor, "gọi lại: thông tin sai, cần duyệt")
             if inc.state == S.RESOLVED:
@@ -3742,7 +3967,14 @@ class CommandCenter:
                         )
                     ).rule_ids
                 )
-                self._walk(inc, [S.ASSIGNED], actor, f"chỉ huy duyệt giao đội {a.team_id}")
+                self._walk(
+                    inc,
+                    [S.ASSIGNED],
+                    actor,
+                    f"chỉ huy duyệt giao đội {a.team_id}",
+                    # F03 T018: nút chạy lại sau sự cố thì tin "đã giao đội" không gửi lần hai
+                    notify_once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}" if thread else None,
+                )
                 inc.assigned_team_id = a.team_id
                 inc.arrived_at = None
                 # F14 T027 (AC-F14-15): đội hỗ trợ đi cùng lệnh chính; lệnh chính vẫn là lệnh duy nhất chạy máy trạng thái
@@ -3755,9 +3987,6 @@ class CommandCenter:
                         self.store.teams[team_id] = team.model_copy(
                             update={"status": TeamStatus.DANG_LAM_NHIEM_VU}
                         )
-                self._send(
-                    "DA_GIAO_DOI", inc, once=f"{thread}:DA_GIAO_DOI:{inc.incident_id}" if thread else None
-                )
                 approved.append(a.incident_id)
             else:  # không duyệt → quay lại hàng chờ, chờ phương án khác
                 self._walk(
@@ -3879,7 +4108,6 @@ class CommandCenter:
                 if inc.state != S.ASSIGNED:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, "Đội đã nhận nhiệm vụ này.")
                 self._walk(inc, [S.EN_ROUTE], actor, "đội bấm Nhận")
-                self._send("DOI_DANG_DEN", inc)
             elif inc.state != S.EN_ROUTE:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, "Bấm Nhận trước khi báo tiến độ.")
             elif status == "da_toi":
@@ -4481,7 +4709,6 @@ class CommandCenter:
                 self._rescore_waiting(inc, now)
                 if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
-                    self._send("CON_NGUY_HIEM", inc)
                     self._emit(inc)
             # F38 T027 (AC-F38-04, R-08): "ở lại, an toàn" tới hạn thành sự kiện "hết hạn" trong sổ hộ và nhật ký
             self.households.expire(now)

@@ -5,6 +5,7 @@ Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback
 
 import pytest
 
+from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
 from cuunan.service import NotFoundError, PlanDecision
@@ -170,7 +171,6 @@ def _new_messages(center, offset: int) -> list[CitizenMessage]:
     return [getattr(item, "message", item) for item in center.store.outbox[offset:]]
 
 
-@pytest.mark.xfail(strict=True, reason="F16 T023 chưa cài")
 def test_each_reporter_gets_own_message(center, clock, commander, team_lead):
     reports = _reporters(center, clock)
     iid = reports[0].incident_id
@@ -203,8 +203,10 @@ def test_multiple_sources_without_callback_do_not_send_confirmed(center, clock):
 
 
 @pytest.mark.parametrize("event", ["confirmed", "blocked"])
-@pytest.mark.xfail(strict=True, reason="F16 T027 chưa cài")
 def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, monkeypatch, event):
+    # POL-002 tiếp tục chặn các mẫu chưa duyệt bên ngoài ca kiểm thử.
+    monkeypatch.setitem(APPROVED_TEMPLATES, "DA_XAC_MINH", "")
+    monkeypatch.setitem(APPROVED_TEMPLATES, "PHAN_CONG_LAI", "")
     if event == "confirmed":
         # Dừng đồ thị ở UNCONFIRMED để gọi lại diễn ra trước khi hệ thống xếp mức.
         with monkeypatch.context() as patch:
@@ -240,7 +242,6 @@ def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, 
         assert not any(char.isdigit() for char in body)
 
 
-@pytest.mark.xfail(strict=True, reason="F16 T028 chưa cài")
 def test_one_message_per_public_transition(center, operator):
     report = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     inc = center.incident(report.incident_id)

@@ -64,8 +64,10 @@ class CitizenNotifier:
         self._clock = clock
 
     def on_transition(
-        self, inc: Incident, prev: S, to: S, seq: int, *, eta_minutes: int | None = None
+        self, inc: Incident, prev: S, to: S, seq: int | str, *, eta_minutes: int | None = None
     ) -> list[OutboundItem]:
+        """``seq``: định danh của lần chuyển (số thứ tự bản ghi ``STATE:``, hoặc khóa ổn định của bước có thể chạy lại),
+        nằm trong khóa chống lặp của từng tin."""
         if prev == to or (to == S.CONFIRMED and not inc.has_successful_callback):
             return []
         template = STATUS_TEMPLATES.get(to)
