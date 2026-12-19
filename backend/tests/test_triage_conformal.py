@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 from cuunan.domain.enums import (
     Channel,
     Hazard,
@@ -61,7 +59,9 @@ def _incident(
         source=ResultSource.RULES,
         model_version="rules+vi-norm-2026.12.11",
     )
-    return new_incident(req)
+    inc = new_incident(req)
+    inc.credibility = 0.7
+    return inc
 
 
 def test_multi_label_prediction_set_abstains(tmp_path):
@@ -120,7 +120,11 @@ def test_life_rule_precedes_conformal():
 
 def test_calibration_split_is_disjoint_and_reports_handoff_rate():
     rows = [
-        {"incident_id": f"INC-{i:02d}", "u": 25.0 + (i % 10) * 4.0, "gold": "P2" if (25.0 + (i % 10) * 4.0) >= 40.0 else "P3"}
+        {
+            "incident_id": f"INC-{i:02d}",
+            "u": 25.0 + (i % 10) * 4.0,
+            "gold": "P2" if (25.0 + (i % 10) * 4.0) >= 40.0 else "P3",
+        }
         for i in range(40)
     ]
     cal, test = split_by_incident(rows, cal_ratio=0.5, seed=2026)
