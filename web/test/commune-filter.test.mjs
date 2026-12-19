@@ -57,7 +57,7 @@ registerHooks({
   },
 });
 
-const { DEFAULT_FILTERS, applyFilters } = await import("@/components/console/queue");
+const { DEFAULT_FILTERS, applyFilters, byCommunes } = await import("@/components/console/queue");
 
 let seq = 0;
 function incident(commune, over = {}) {
@@ -121,5 +121,21 @@ describe("applyFilters — lọc nhiều xã (F12 AC-F12-17)", () => {
     assert.equal(out.length, 1);
     assert.equal(out[0].priority, "P1");
     assert.equal(out[0].location.commune, "Hòa Mỹ");
+  });
+
+  test("byCommunes dùng chung với applyFilters: chỉ lọc xã, giữ sự vụ chưa gán xã, không chọn xã thì trả mảng cũ", () => {
+    assert.deepEqual(ids(byCommunes(rows, ["Xã Hòa Mỹ", "Xã Sơn Thành"])), ["Hòa Mỹ", "Sơn Thành", null, ""]);
+    assert.deepEqual(ids(byCommunes(rows, ["xa hoa thinh"])), ["Hòa Thịnh", null, ""]);
+    assert.equal(byCommunes(rows, []), rows);
+    // Bản đồ dùng byCommunes nên cũng khớp đúng tập hàng đợi sau bộ lọc xã, kể cả tên đầy đủ và tên ngắn.
+    const full = [incident("Xã Hòa Mỹ"), incident("Hòa Mỹ"), incident("Hòa Thịnh")];
+    assert.deepEqual(
+      byCommunes(full, ["Hòa Mỹ"]).map((r) => r.location.commune),
+      ["Xã Hòa Mỹ", "Hòa Mỹ"],
+    );
+    assert.deepEqual(
+      byCommunes(full, ["Hòa Mỹ"]).map((r) => r.incident_id),
+      applyFilters(full, withCommunes(["Hòa Mỹ"])).map((r) => r.incident_id),
+    );
   });
 });
