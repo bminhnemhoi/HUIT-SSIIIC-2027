@@ -42,32 +42,32 @@ export function HouseholdLink({
 }) {
   const identity = useIdentity();
   if (!HOUSEHOLD_ROLES.includes(identity.role)) return null;
-  return <HouseholdLinkPanel incidentId={incidentId} linked={linked} />;
+  // Đổi sự vụ thì dựng lại phần này: mã hộ đã gỡ ở sự vụ trước không được ẩn nhầm hộ của sự vụ mới.
+  return <HouseholdLinkPanel key={incidentId} incidentId={incidentId} linked={linked} />;
 }
 
 function HouseholdLinkPanel({ incidentId, linked }: { incidentId: string; linked: LinkedHousehold[] }) {
   const [gone, setGone] = useState<string[]>([]);
   const visible = linked.filter((l) => !gone.includes(l.household_id));
 
+  // Chưa gắn hộ nào: chỉ hiện hộp chọn khi máy chủ trả ứng viên; không có ứng viên thì phần này không hiện gì.
+  if (visible.length === 0) return <CandidatePicker incidentId={incidentId} />;
+
   return (
     <section>
       <h3 className="mb-2 text-ui-sm font-semibold text-ink-soft">Hộ gắn với sự vụ</h3>
-      {visible.length > 0 ? (
-        <ul className="divide-y divide-rule overflow-hidden rounded-control border border-rule">
-          {visible.map((l) => (
-            <li key={l.household_id} className="px-3 py-2 text-ui-sm">
-              <LinkedRow
-                incidentId={incidentId}
-                householdId={l.household_id}
-                distance={l.distance_m}
-                onUnlinked={() => setGone((g) => [...g, l.household_id])}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <CandidatePicker incidentId={incidentId} />
-      )}
+      <ul className="divide-y divide-rule overflow-hidden rounded-control border border-rule">
+        {visible.map((l) => (
+          <li key={l.household_id} className="px-3 py-2 text-ui-sm">
+            <LinkedRow
+              incidentId={incidentId}
+              householdId={l.household_id}
+              distance={l.distance_m}
+              onUnlinked={() => setGone((g) => [...g, l.household_id])}
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
