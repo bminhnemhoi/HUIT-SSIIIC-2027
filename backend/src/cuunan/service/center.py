@@ -1004,8 +1004,16 @@ class CommandCenter:
     def check_household_scope(
         self, op: str, actor: Actor, household_id: str, commune_code: str | None
     ) -> None:
-        """Hộ ngoài xã của người gọi: một ``AUTH:TU_CHOI`` lý do ``pham_vi_xa`` kèm ``household_id`` rồi 403 "Hộ này không
-        thuộc xã bạn phụ trách". Gọi trước mọi thay đổi."""
+        """Hộ ngoài xã của người gọi: 403 "Hộ này không thuộc xã bạn phụ trách" (xem ``check_commune_scope``)."""
+        self.check_commune_scope(
+            op, actor, commune_code, {"household_id": household_id}, OUT_OF_SCOPE_HOUSEHOLD_VI
+        )
+
+    def check_commune_scope(
+        self, op: str, actor: Actor, commune_code: str | None, ref: Mapping[str, str], message_vi: str
+    ) -> None:
+        """Dữ liệu gắn một xã (hộ, vòng điểm danh) ngoài xã của người gọi: một ``AUTH:TU_CHOI`` lý do ``pham_vi_xa`` kèm mã
+        của đối tượng (``ref``) rồi 403 ``message_vi``. Gọi trước mọi thay đổi."""
         if self.sees_commune(actor, commune_code):
             return
         self.ledger.append(
@@ -1017,11 +1025,11 @@ class CommandCenter:
                 "role": actor.role.value if actor.role else None,
                 "required_roles": [r.value for r in PERMISSIONS[op].roles],
                 "reason": "pham_vi_xa",
-                "household_id": household_id,
+                **ref,
             },
             at=self.now(),
         )
-        raise ScopeDeniedError(op, OUT_OF_SCOPE_HOUSEHOLD_VI)
+        raise ScopeDeniedError(op, message_vi)
 
     @staticmethod
     def _plan_incidents(plan: DispatchPlan) -> list[str]:
