@@ -10,13 +10,15 @@ import { useCallbackAction, useLocationAction, usePriorityAction, useReviewActio
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, type ActionTab } from "@/lib/permissions";
-import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { CALLBACK_VI, CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { EditFieldsForm } from "./edit-fields-form";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { LocationFinder } from "./location-finder";
+import { MergeForm } from "./merge-form";
 import { Kbd } from "./queue";
 import { ReturnQueueForm } from "./return-queue-form";
+import { SplitForm } from "./split-form";
 
 export interface PinControl {
   active: boolean;
@@ -41,13 +43,15 @@ export const ACTION_LABEL: Record<ActionTab, string> = {
   "doi-muc": "Đổi mức",
   duyet: "Duyệt",
   sua: "Sửa thông tin",
+  tach: "Tách tin ra",
+  gop: "Gộp sự vụ khác vào đây",
   chuyen: "Chuyển 113, 114, 115",
   "tra-ve": "Trả về hàng chờ xã",
 };
 
-/** Ba thao tác ít dùng trong menu "⋯"; phần còn lại là bốn thẻ chính trên hàng nút. */
-const MENU_TABS: ActionTab[] = ["sua", "chuyen", "tra-ve"];
-const isMenuTab = (t: ActionTab | null): t is "sua" | "chuyen" | "tra-ve" => t != null && MENU_TABS.includes(t);
+/** Năm thao tác ít dùng trong menu "⋯"; phần còn lại là bốn thẻ chính trên hàng nút. */
+const MENU_TABS: ActionTab[] = ["sua", "tach", "gop", "chuyen", "tra-ve"];
+const isMenuTab = (t: ActionTab | null): t is (typeof MENU_TABS)[number] => t != null && MENU_TABS.includes(t);
 
 /** Nút chính, đặc màu mực tím. Mỗi lúc chỉ một nút như vậy trên khối chi tiết. */
 export const SOLID =
@@ -132,10 +136,10 @@ export function Submit({ pending, children, disabled, joined }: { pending: boole
 }
 
 /**
- * Ba nút thao tác (Gọi lại, Ghim vị trí, Đổi mức; sự vụ chờ duyệt thì "Duyệt" thay "Đổi mức"), nút "⋯" cho ba thao tác ít
- * dùng (sửa thông tin, chuyển 113/114/115, trả về hàng chờ xã) và form của nút đang mở. Form chỉ bung khi bấm, mỗi lúc
- * một form. Khi form mở, nút của nó chuyển nền tím nhạt để nút gửi trong form là nút chính duy nhất. Nút "⋯" nằm ngoài
- * `role="tablist"` vì ba mục của nó là lệnh, không phải thẻ.
+ * Ba nút thao tác (Gọi lại, Ghim vị trí, Đổi mức; sự vụ chờ duyệt thì "Duyệt" thay "Đổi mức"), nút "⋯" cho các thao tác ít
+ * dùng (sửa thông tin, tách tin ra, gộp sự vụ khác vào đây, chuyển 113/114/115, trả về hàng chờ xã) và form của nút đang
+ * mở. Form chỉ bung khi bấm, mỗi lúc một form. Khi form mở, nút của nó chuyển nền tím nhạt để nút gửi trong form là nút
+ * chính duy nhất. Nút "⋯" nằm ngoài `role="tablist"` vì các mục của nó là lệnh, không phải thẻ.
  */
 export function IncidentActions({
   detail,
@@ -156,8 +160,13 @@ export function IncidentActions({
   const pinning = pin.active || pin.pending != null;
 
   // Mục của menu "⋯" theo vai và trạng thái sự vụ (đúng bảng quyền của máy chủ); không có mục nào thì không hiện nút.
+  // Tách và gộp chỉ với sự vụ còn mở (đã đóng thì máy chủ từ chối); tách cần ít nhất hai tin mới đáng mở.
+  const closed = CLOSED_STATES.includes(detail.state);
+  const maySplitMerge = FIELD_EDIT_ROLES.includes(identity.role) && !closed;
   const menu: ActionTab[] = [
     ...(FIELD_EDIT_ROLES.includes(identity.role) ? (["sua"] as const) : []),
+    ...(maySplitMerge && detail.requests.length >= 2 ? (["tach"] as const) : []),
+    ...(maySplitMerge ? (["gop"] as const) : []),
     ...(HANDOVER_ROLES.includes(identity.role) ? (["chuyen"] as const) : []),
     ...(detail.state === "ESCALATED" && ESCALATION_ROLES.includes(identity.role) ? (["tra-ve"] as const) : []),
   ];
@@ -221,6 +230,8 @@ export function IncidentActions({
           {current === "duyet" && <ReviewForm detail={detail} done={() => onOpen(null)} />}
           {current === "sua" && <EditFieldsForm detail={detail} done={() => onOpen(null)} />}
           {current === "chuyen" && <HandoffCard id={detail.incident_id} done={() => onOpen(null)} />}
+          {current === "tach" && <SplitForm detail={detail} done={() => onOpen(null)} />}
+          {current === "gop" && <MergeForm detail={detail} done={() => onOpen(null)} />}
           {current === "tra-ve" && <ReturnQueueForm id={detail.incident_id} done={() => onOpen(null)} />}
         </div>
       )}

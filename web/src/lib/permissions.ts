@@ -15,16 +15,16 @@ export function canDecidePriority(role: Role | string | null | undefined): boole
 export const REASON_PII_HINT = "Không ghi họ tên, số điện thoại";
 
 /**
- * Bốn thẻ chính ("duyet", "goi-lai", "ghim", "doi-muc") và ba thao tác ít dùng gom vào nút "⋯" ("sua", "chuyen",
- * "tra-ve"). Thao tác trong menu còn phụ thuộc trạng thái sự vụ (xem `incident-actions.tsx`).
+ * Bốn thẻ chính ("duyet", "goi-lai", "ghim", "doi-muc") và năm thao tác ít dùng gom vào nút "⋯" ("sua", "tach", "gop",
+ * "chuyen", "tra-ve"). Thao tác trong menu còn phụ thuộc trạng thái sự vụ (xem `incident-actions.tsx`).
  */
-export type ActionTab = "duyet" | "goi-lai" | "ghim" | "doi-muc" | "sua" | "chuyen" | "tra-ve";
+export type ActionTab = "duyet" | "goi-lai" | "ghim" | "doi-muc" | "sua" | "chuyen" | "tra-ve" | "tach" | "gop";
 
 /**
  * Thẻ mở được với vai hiện tại; thẻ đang chọn không dùng được (sự vụ không chờ duyệt) thì về thẻ mặc định.
  * Vai ngoài `truc_xa`, `chi_huy` (kể cả `doi_truong`, `quan_tri`) không có thẻ nào: trả null để hiện chế độ chỉ xem.
- * Ba thao tác trong menu "⋯" ("sua", "chuyen", "tra-ve") theo cùng luật; điều kiện riêng của từng mục (vai, trạng thái
- * ESCALATED) nằm ở `incident-actions.tsx` vì còn phụ thuộc sự vụ.
+ * Năm thao tác trong menu "⋯" ("sua", "tach", "gop", "chuyen", "tra-ve") theo cùng luật; điều kiện riêng của từng mục
+ * (vai, trạng thái ESCALATED, số tin, sự vụ đã đóng) nằm ở `incident-actions.tsx` vì còn phụ thuộc sự vụ.
  */
 export function visibleTab(
   wanted: ActionTab,
