@@ -49,7 +49,7 @@ export function SourceLabel({ source, className }: { source: ResultSource; class
 
 const MODE_DOT: Record<OperatingMode, string> = {
   ONLINE: "bg-ok",
-  DEGRADED: "bg-review",
+  DEGRADED: "bg-ink-soft",
   OFFLINE: "bg-ink-faint",
 };
 
@@ -93,7 +93,7 @@ export function SimulatedLabel({ children = "mô phỏng", className }: { childr
     <span
       data-design-component="simulated"
       className={cn(
-        "inline-flex h-5 items-center rounded-full border border-dashed border-review/70 px-2 text-xs leading-none text-review-ink",
+        "inline-flex h-5 items-center rounded-full border border-dashed border-rule-strong px-2 text-xs leading-none text-ink-soft",
         className,
       )}
     >

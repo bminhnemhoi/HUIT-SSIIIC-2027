@@ -89,9 +89,9 @@
   --color-ok-ink: var(--ok-ink);
   --color-ok-soft: var(--ok-soft);
 
-  /* Vòng tiêu điểm theo chủ đề (F41 T036): cùng biến tokens.css sinh ra. */
+  /* Vòng tiêu điểm theo chủ đề (F41 T036): màu theo token, dày 2 px, lệch 2 px. */
   --color-focus-ring: var(--focus-ring);
-  --shadow-focus: 0 0 0 var(--focus-ring-width) var(--focus-ring);
+  --shadow-focus: 0 0 0 2px var(--focus-ring);
 
   /* Thang chữ và chuyển động: cùng tên biến tokens.css sinh ra (tokens.json → pnpm tokens). */
   --text-ui-xs: var(--text-ui-xs);
@@ -205,8 +205,8 @@
     color: var(--ink);
   }
   :focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
   input,
   textarea {
