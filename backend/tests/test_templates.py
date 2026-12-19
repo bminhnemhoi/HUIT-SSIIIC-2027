@@ -120,6 +120,10 @@ approved_on = 2026-12-19
     [
         ('sms = "Ma {ticket}: cau thu.', 'sms = "Ma {ticket}: cau khac.'),  # bản SMS khác câu đã duyệt
         ('slots = ["ticket"]', 'slots = ["ticket", "eta"]'),  # khe khai mà câu không có
+        (
+            'slots = ["ticket"]',
+            'slots = ["ticket", "codes"]',
+        ),  # khe khai mà câu không có, không dính luật giờ đến
         ('body_vi = "Mã {ticket}: câu thử."', 'body_vi = "Mã {ticket}: câu {la}."'),  # khe lạ
         ("approved_on = 2026-12-19", ""),  # có người duyệt mà thiếu ngày
         ("version = 1", "version = 0"),
