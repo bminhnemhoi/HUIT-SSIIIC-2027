@@ -133,6 +133,14 @@ describe("swapConflicts: lệnh được duyệt trùng đội sau khi đổi", 
     assert.deepEqual(swapConflicts(plan, new Set(["inc-b"]), chosen), []);
   });
 
+  it("máy xếp một đội đi nhiều điểm, chưa đổi gì thì không trùng", () => {
+    const multi = { assignments: [assignment("inc-a", "doi-1"), assignment("inc-b", "doi-1"), assignment("inc-c", "doi-2")] };
+    const all = ["inc-a", "inc-b", "inc-c"];
+    assert.deepEqual(swapConflicts(multi, all, {}), []);
+    assert.deepEqual(swapConflicts(multi, all, { "inc-c": "doi-1" }), all);
+    assert.deepEqual(swapConflicts(multi, all, { "inc-b": "doi-3" }), []);
+  });
+
   it("ba lệnh vào cùng một đội thì báo cả ba", () => {
     const chosen = { "inc-a": "doi-3", "inc-b": "doi-3" };
     assert.deepEqual(swapConflicts(plan, ["inc-a", "inc-b", "inc-c"], chosen), ["inc-a", "inc-b", "inc-c"]);

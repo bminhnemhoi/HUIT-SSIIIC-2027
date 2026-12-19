@@ -456,9 +456,9 @@ function PlanSheet({
                       onChange={(teamId) => setSwap(a.incident_id, teamId)}
                       stale={stale}
                     />
-                    {changed && (
+                    {!changed && stop && (
                       <p className="mt-0.5 text-xs text-ink-soft">
-                        {teamDisplayName(chosenTeam, chosenId)} · {TEAM_MODE_VI[chosenTeam?.mode ?? a.mode] ?? a.mode}
+                        Điểm {stop.n}/{stop.of} của đội này
                       </p>
                     )}
                     {changed && (

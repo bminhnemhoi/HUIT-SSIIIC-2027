@@ -174,8 +174,9 @@ export function swapsFor(
 }
 
 /**
- * Các lệnh được duyệt trùng đội sau khi đổi, theo thứ tự phương án. Đổi chéo hai đội là hợp lệ (mỗi đội vẫn một
- * lệnh); lệnh bỏ tick không được xét.
+ * Các lệnh được duyệt trùng đội vì đổi đội, theo thứ tự phương án. Chỉ tính nhóm có ít nhất một lệnh đã đổi, như
+ * `_check_swaps` của máy chủ: máy xếp một đội đi nhiều điểm là hợp lệ. Đổi chéo hai đội cũng hợp lệ; lệnh bỏ tick
+ * không được xét.
  */
 export function swapConflicts(
   plan: Pick<DispatchPlan, "assignments">,
@@ -184,15 +185,19 @@ export function swapConflicts(
 ): string[] {
   const approved = new Set(picked);
   const byTeam = new Map<string, string[]>();
+  const swappedInto = new Set<string>();
   for (const a of plan.assignments) {
     if (!approved.has(a.incident_id)) continue;
     const teamId = chosen[a.incident_id] ?? a.team_id;
+    if (teamId !== a.team_id) swappedInto.add(teamId);
     const list = byTeam.get(teamId);
     if (list) list.push(a.incident_id);
     else byTeam.set(teamId, [a.incident_id]);
   }
   const clash = new Set<string>();
-  for (const ids of byTeam.values()) if (ids.length > 1) ids.forEach((id) => clash.add(id));
+  for (const [teamId, ids] of byTeam) {
+    if (ids.length > 1 && swappedInto.has(teamId)) ids.forEach((id) => clash.add(id));
+  }
   return plan.assignments.filter((a) => clash.has(a.incident_id)).map((a) => a.incident_id);
 }
 
