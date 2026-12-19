@@ -92,7 +92,7 @@ test.describe("cấp quyền vị trí", () => {
     await expect(page.getByText("Mã phiếu của bạn")).toBeVisible();
     expect(requests).toHaveLength(2);
     expect(requests[0].key).toBeTruthy();
-    expect(requests[0].ticket).toMatch(/^[A-Z2-9]{6}$/);
+    expect(requests[0].ticket).toMatch(/^[A-Z0-9]{6}$/); // máy chủ giả cấp mã dạng MOCK06
     expect(requests[1]).toEqual(requests[0]);
   });
 });

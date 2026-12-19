@@ -194,6 +194,12 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ExtractedRequest.source` | không phải cá nhân |  |  |  |  |  |  |
 | `ExtractedRequest.vulnerable` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ExtractedRequest.water_trend` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.attempts` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.channel` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.msg_id` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.received_at` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.status_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.text_redacted` | cá nhân nhạy cảm | cho người trực đọc tin mà tiến trình nền xử lý lỗi sau 3 lượt thử, để xử lý tay (F05 T022) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | không lưu riêng: dựng lúc xem từ kho tin gốc, đã che số điện thoại, tên và tọa độ | như tin gốc, theo chinh-sach-luu-giu.md | bàn trực xã, chỉ huy (quyền `incident.review`) | không |
 | `FlagReviewIn.conclusion` | không phải cá nhân |  |  |  |  |  |  |
 | `FlagReviewIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `GeoCandidateOut.commune_new` | cá nhân | địa danh của ứng viên vị trí (xếp thận trọng như trên) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | không lưu: phản hồi API; bộ đệm bản đồ `backend/.state/geo_cache.json` giữ kết quả Goong theo truy vấn đã băm | bộ đệm hết hạn sau `CUUNAN_GEO_CACHE_TTL_H` giờ (mặc định 24) | bàn trực xã, chỉ huy | thẻ địa danh (tên thôn, xã, tỉnh) tới Goong khi bật, sau POL-007 |
