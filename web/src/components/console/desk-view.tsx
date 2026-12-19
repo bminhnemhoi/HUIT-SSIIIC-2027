@@ -11,8 +11,32 @@ import { useEventStream } from "@/lib/events";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
+import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, type QueueFilters } from "./queue";
+
+/** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
+const COMMUNES_KEY = "desk.communes";
+
+/** Đọc danh sách xã đã lưu; hỏng, sai dạng hoặc bộ nhớ bị chặn thì trả rỗng. */
+function readSavedCommunes(): string[] {
+  try {
+    const raw = window.localStorage.getItem(COMMUNES_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCommunes(communes: string[]): void {
+  try {
+    if (communes.length) window.localStorage.setItem(COMMUNES_KEY, JSON.stringify(communes));
+    else window.localStorage.removeItem(COMMUNES_KEY);
+  } catch {
+    /* chế độ riêng tư: vẫn lọc trong phiên này */
+  }
+}
 
 /** Kích thước thật của một khối (ResizeObserver): bản đồ chừa đúng phần bị khối che, không đoán theo số cố định. */
 function useBox(el: HTMLElement | null) {
@@ -54,6 +78,8 @@ export function DeskView() {
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);
   const [searchOpen, setSearchOpen] = useState(false);
   const [part, setPart] = useState<DetailPart | null>(null);
+  // Thẻ "Rà soát hộ" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng "N hộ chưa rõ tình trạng".
+  const [households, setHouseholds] = useState(false);
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -149,14 +175,29 @@ export function DeskView() {
     setSearchOpen(open);
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
     // Đóng tìm thì bỏ chữ đã gõ và nhóm trạng thái đã chọn trong ô tìm (nhóm "đã an toàn" ở dòng số liệu giữ nguyên).
+    // Lọc xã KHÔNG bị xóa khi đóng ô tìm (F12 T042).
     else setFilters((f) => ({ ...f, text: "", group: f.group === SAFE_GROUP ? f.group : "open" }));
   }, []);
+  // Lọc xã được nhớ trong trình duyệt: đọc sau khi gắn (tránh lệch SSR), ghi lại mỗi lần người trực đổi lựa chọn.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    const saved = readSavedCommunes();
+    if (saved.length) setFilters((f) => ({ ...f, communes: saved }));
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  const changeFilters = useCallback(
+    (next: QueueFilters) => {
+      if (next.communes !== filters.communes) saveCommunes(next.communes);
+      setFilters(next);
+    },
+    [filters],
+  );
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
   // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, C nhập cuộc gọi, M ẩn hoặc hiện các khối, Esc lùi từng bước.
-  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn });
+  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, households });
   useEffect(() => {
-    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn };
+    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, households };
   });
   useEffect(() => {
     const move = (delta: number) => {
@@ -172,11 +213,12 @@ export function DeskView() {
       const s = state.current;
       if (e.key === "Escape") {
         if (e.defaultPrevented || popupOpen()) return;
-        // Lùi từng bước: bỏ ghim, đóng tìm, đóng form hoặc tab, đóng chi tiết.
+        // Lùi từng bước: bỏ ghim, đóng rà soát hộ, đóng tìm, đóng form hoặc tab, đóng chi tiết.
         if (s.pinActive || s.pendingPin) {
           cancelPin();
           if (s.part === "ghim") setPart(null);
-        } else if (s.searchOpen) openSearch(false);
+        } else if (s.households) setHouseholds(false);
+        else if (s.searchOpen) openSearch(false);
         else if (s.part) setPart(null);
         else if (s.shownId) s.closeDetail();
         else return;
@@ -282,25 +324,32 @@ export function DeskView() {
           (sandboxOn || (full && !narrow)) && "hidden",
         )}
       >
-        <Queue
-          rows={rows}
-          all={all}
-          loading={incidents.isPending}
-          error={incidents.isError}
-          filters={filters}
-          onFilters={setFilters}
-          selectedId={shownId}
-          onSelect={select}
-          hoverId={hoverId}
-          onHover={setHoverId}
-          pending={pendingSet}
-          overdue={overdueSet}
-          now={now}
-          searchRef={searchRef}
-          searchOpen={searchOpen}
-          onSearchOpen={openSearch}
-          teams={teamCount}
-        />
+        {households ? (
+          <HouseholdReview onClose={() => setHouseholds(false)} />
+        ) : (
+          <>
+            <Queue
+              rows={rows}
+              all={all}
+              loading={incidents.isPending}
+              error={incidents.isError}
+              filters={filters}
+              onFilters={changeFilters}
+              selectedId={shownId}
+              onSelect={select}
+              hoverId={hoverId}
+              onHover={setHoverId}
+              pending={pendingSet}
+              overdue={overdueSet}
+              now={now}
+              searchRef={searchRef}
+              searchOpen={searchOpen}
+              onSearchOpen={openSearch}
+              teams={teamCount}
+            />
+            <HouseholdFooter onOpen={() => setHouseholds(true)} />
+          </>
+        )}
       </div>
 
       <div
