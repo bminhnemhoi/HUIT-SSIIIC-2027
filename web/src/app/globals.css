@@ -23,8 +23,9 @@
   --color-risk-4: var(--risk-4);
   --color-risk-5: var(--risk-5);
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
-  --font-display: "Lora", Georgia, "Times New Roman", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* H-07: một họ phông không chân cho cả ứng dụng. Giữ tên biến cũ để mã cũ không vỡ. */
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
   --font-heading: var(--font-display);
 
   --color-background: var(--background);
@@ -111,6 +112,8 @@
   --radius-3xl: var(--radius-control);
   --radius-4xl: var(--radius-control);
   --radius-frame: var(--radius-frame);
+  /* H-07: một kiểu bóng mềm duy nhất, chỉ cho khối nổi trên bản đồ và hộp nổi. */
+  --shadow-float: var(--shadow-float);
   --radius-control: var(--radius-control);
 }
 
@@ -245,12 +248,14 @@
   }
   .font-display {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
   .num {
     font-family: var(--font-display);
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.015em;
     line-height: 1;
   }
 }
@@ -466,7 +471,6 @@
 .vn-isl-label {
   pointer-events: none;
   font-family: var(--font-display);
-  font-style: italic;
   font-size: 0.8125rem;
   color: var(--ink-soft);
   white-space: nowrap;

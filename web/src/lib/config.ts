@@ -1,6 +1,6 @@
 import { resolveProductName } from "./product-name";
 
-/** Tên sản phẩm hiển thị; đặt bằng NEXT_PUBLIC_TEN_SAN_PHAM lúc build (xem README.md). Mặc định là chỗ giữ tên. */
+/** Tên sản phẩm hiển thị; đặt bằng NEXT_PUBLIC_TEN_SAN_PHAM lúc build (xem README.md). Mặc định là "Kairos". */
 export const PRODUCT_NAME = resolveProductName(process.env.NEXT_PUBLIC_TEN_SAN_PHAM);
 
 /** Địa chỉ API FastAPI. Mặc định là máy cục bộ để demo chạy không cần Internet. */

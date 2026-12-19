@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
-import { ChevronUpIcon } from "lucide-react";
+import { ChevronUpIcon, SailboatIcon } from "lucide-react";
 import { type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { PriorityGlyph } from "@/components/console/marks";
+import type { Priority } from "@/lib/api/types";
+import { DEPTH_VI } from "@/lib/vocab";
 import { MAP_COLORS } from "./geo";
 import { type ChoiceStorage, createLegendChoiceStore, legendBottomPx, legendOpen } from "./legend-state";
 
@@ -15,29 +18,15 @@ function sessionStore(): ChoiceStorage | null {
 /** Lựa chọn mở/thu gọn của người trực, dùng chung cho cả phiên (xem legend-state.ts). */
 const legendChoice = createLegendChoiceStore(sessionStore);
 
-/** Chấm mẫu trong chú giải: cùng viền trắng và viền mực ngoài như trên bản đồ. */
-function Dot({ color, ring }: { color: string; ring?: string }) {
-  const inner = ring ? 2.5 : 1.5;
+/** Biểu tượng đội trong chú giải: ô vuông bo nhẹ, cùng hình ca nô như trên bản đồ. */
+function TeamSwatch({ busy }: { busy?: boolean }) {
   return (
     <span
-      className="inline-block size-3 shrink-0 rounded-full"
-      style={{
-        background: color,
-        boxShadow: `0 0 0 ${inner}px ${ring ?? MAP_COLORS.cream}, 0 0 0 ${inner + 1.25}px ${MAP_COLORS.ink}`,
-      }}
-      aria-hidden
-    />
-  );
-}
-
-function P1Tag() {
-  return (
-    <span
-      className="inline-grid h-3.5 shrink-0 place-items-center rounded-full px-1 text-[0.5625rem] leading-none font-bold text-on-solid"
-      style={{ background: MAP_COLORS.P1 }}
+      className="inline-grid size-5 shrink-0 place-items-center rounded-control border"
+      style={{ background: busy ? MAP_COLORS.primary : MAP_COLORS.cream, borderColor: MAP_COLORS.ink, color: MAP_COLORS.ink }}
       aria-hidden
     >
-      P1
+      <SailboatIcon className="size-3.5" strokeWidth={2.25} />
     </span>
   );
 }
@@ -103,64 +92,72 @@ export function MapLegend({ mapBox, ready }: { mapBox: RefObject<HTMLDivElement 
   );
 }
 
+const LEVELS: { priority: Priority; text: string }[] = [
+  { priority: "P1", text: "P1 · nguy hiểm tính mạng" },
+  { priority: "CHO_NGUOI_DUYET", text: "Chờ người duyệt" },
+  { priority: "P2", text: "P2 · khẩn" },
+  { priority: "P3", text: "P3 · cần hỗ trợ" },
+];
+const ROW = "flex items-center gap-2.5";
+
 /** Nội dung chú giải (đủ các mục), dùng chung cho chú giải nổi và bảng chú giải ở thanh nút của Bàn trực. */
 export function LegendList() {
   return (
-    <>
-      <p className="mb-1.5 text-[0.6875rem] font-semibold text-ink-faint">Mức ưu tiên</p>
-      <ul className="flex flex-wrap gap-x-3 gap-y-1.5 leading-4">
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P1} />
-          <P1Tag />
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P2} /> P2
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P3} /> P3
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.CHO_NGUOI_DUYET} /> Chờ duyệt
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Dot color={MAP_COLORS.P3} ring={MAP_COLORS.primary} /> Đã giao đội
-        </li>
-      </ul>
-      <p className="mt-2.5 mb-1.5 border-t border-rule pt-2 text-[0.6875rem] font-semibold text-ink-faint">Trên bản đồ</p>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 leading-4">
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3 shrink-0 border-2 border-background bg-ink outline-1 outline-ink" aria-hidden />
-          Đội cứu hộ
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span
-            className="inline-grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[3px] bg-panel text-[0.625rem] leading-none font-bold text-ink"
-            style={{ borderColor: MAP_COLORS.P2, boxShadow: `0 0 0 1px ${MAP_COLORS.ink}` }}
-            aria-hidden
-          >
-            9
-          </span>
-          Nhóm sự vụ
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-ink-soft" aria-hidden />
-          Vị trí ước lượng
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span
-            className="inline-block h-3 w-4 shrink-0 border"
-            style={{
-              background: `color-mix(in srgb, ${MAP_COLORS.flood} 35%, transparent)`,
-              borderColor: MAP_COLORS.floodLine,
-            }}
-            aria-hidden
-          />
-          Vùng ngập (mô phỏng)
-        </li>
-      </ul>
-      <p className="mt-2 text-[0.6875rem] leading-snug text-ink-faint">
-        Chấm to = nhiều người. Bấm nhóm để phóng to hoặc xem danh sách. Vòng nét đứt là sai số vị trí.
-      </p>
-    </>
+    <div className="space-y-3 text-ui-sm">
+      <div>
+        <p className="mb-2 font-semibold">Nơi cần cứu</p>
+        <ul className="space-y-1.5">
+          {LEVELS.map((l) => (
+            <li key={l.priority} className={ROW}>
+              <span className="grid w-5 place-items-center">
+                <PriorityGlyph priority={l.priority} size={14} />
+              </span>
+              {l.text}
+            </li>
+          ))}
+          <li className={ROW}>
+            <span className="inline-block size-4 shrink-0 rounded-full border-2 border-primary" style={{ marginInline: 2 }} aria-hidden />
+            Viền tím: đã giao đội
+          </li>
+          <li className={ROW}>
+            <span
+              className="inline-grid size-5 shrink-0 place-items-center rounded-full border-2 bg-panel text-xs leading-none font-semibold"
+              style={{ borderColor: MAP_COLORS.P2 }}
+              aria-hidden
+            >
+              9
+            </span>
+            Số trong vòng: nhiều nơi gần nhau
+          </li>
+          <li className={ROW}>
+            <span className="inline-block size-5 shrink-0 rounded-full border border-dashed border-ink-soft" aria-hidden />
+            Vòng nét đứt: chỉ biết vị trí gần đúng
+          </li>
+        </ul>
+      </div>
+      <div className="border-t border-rule pt-3">
+        <p className="mb-2 font-semibold">Đội cứu hộ</p>
+        <ul className="space-y-1.5">
+          <li className={ROW}>
+            <TeamSwatch /> Sẵn sàng
+          </li>
+          <li className={ROW}>
+            <TeamSwatch busy /> Đang làm nhiệm vụ
+          </li>
+        </ul>
+      </div>
+      <div className="border-t border-rule pt-3">
+        <p className="mb-2 font-semibold">Vùng ngập (mô phỏng)</p>
+        <div className="grid grid-cols-4 text-center text-xs text-ink-soft">
+          {Object.entries(DEPTH_VI).map(([code, text], i) => (
+            <span key={code}>
+              <span className="mb-1 block h-3" style={{ background: `color-mix(in srgb, ${MAP_COLORS.flood} ${25 + i * 22}%, transparent)` }} aria-hidden />
+              {text}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-ink-soft">Hình càng to thì càng nhiều người.</p>
+    </div>
   );
 }

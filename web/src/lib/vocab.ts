@@ -339,6 +339,12 @@ export const DEPTH_VI: Record<string, string> = {
   tren_2m: "trên 2 m",
 };
 
+/** Độ sâu để hiện cho người trực; mã lạ thì nói chưa rõ, không in mã ra màn hình. */
+export function depthVi(code: string | null | undefined): string {
+  const known = code ? DEPTH_VI[code] : undefined;
+  return known ? `sâu ${known}` : "chưa rõ độ sâu";
+}
+
 /**
  * Luật xếp mức: giữ mã gốc để đối chiếu nhật ký, thêm mô tả ngắn (cùng ý với backend `triage/scoring.py`; kiểm thử
  * `test/rule-vocab.test.mjs` đòi mọi mã ở đó có mô tả).

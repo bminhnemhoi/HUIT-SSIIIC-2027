@@ -1,15 +1,10 @@
 import type { Metadata, Viewport } from "next";
 // Phông đóng gói cục bộ từ @fontsource (OFL), không gọi CDN khi chạy (demo OFFLINE).
-// Be Vietnam Pro cho giao diện, Lora cho tiêu đề và số lớn, IBM Plex Mono cho giờ và mã.
+// Một họ phông duy nhất: Be Vietnam Pro (H-07). Tiêu đề và số lớn phân biệt bằng cỡ và độ đậm.
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/500.css";
 import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
-import "@fontsource/lora/400.css";
-import "@fontsource/lora/500.css";
-import "@fontsource/lora/400-italic.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { PRODUCT_NAME } from "@/lib/config";

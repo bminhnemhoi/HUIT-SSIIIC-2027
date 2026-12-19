@@ -10,7 +10,7 @@ import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
-import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
+import { OUT_OF_AREA_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
@@ -19,6 +19,7 @@ import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
   type LocationHintProps,
   MAP_COLORS,
+  TEAM_MODES,
   circlePolygon,
   clusterIcon,
   graticule,
@@ -26,6 +27,7 @@ import {
   incidentFeatures,
   locationHintVi,
   p1TagIcon,
+  pinIcon,
   selectedFeature,
   teamFeatures,
   teamIcon,
@@ -44,6 +46,7 @@ import {
   incidentLayers,
   orderSpot,
   parseClusterImage,
+  parsePinImage,
 } from "./incident-layers";
 import { LegendList, MapLegend } from "./map-legend";
 import { SpotList } from "./spot-list";
@@ -333,13 +336,17 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       map.on("load", () => {
         if (!map) return;
         const m = map;
-        m.addImage("team-ready", teamIcon(false), { pixelRatio: 2 });
-        m.addImage("team-busy", teamIcon(true), { pixelRatio: 2 });
+        for (const mode of TEAM_MODES) {
+          m.addImage(`team:${mode}:0`, teamIcon(mode, false), { pixelRatio: 2 });
+          m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
+        }
         m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
         // Dấu nhóm (số sự vụ + màu mức cao nhất) vẽ khi lần đầu cần tới, không cần phông glyph.
         m.setMissingStyleImageResolver((id) => {
           const c = parseClusterImage(id);
           if (c && !m.hasImage(id)) m.addImage(id, clusterIcon(c.count, c.top), { pixelRatio: 2 });
+          const pin = parsePinImage(id);
+          if (pin && !m.hasImage(id)) m.addImage(id, pinIcon(pin.key, pin.assigned), { pixelRatio: 2 });
         });
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
         m.fitBounds(DEFAULT_BOUNDS, { duration: 0 });
@@ -466,7 +473,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           id: "flood-line",
           type: "line",
           source: "flood",
-          paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.7 },
+          paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.25 },
         });
         m.addSource("areas", { type: "geojson", data: empty });
         m.addLayer({
@@ -514,7 +521,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           type: "symbol",
           source: "teams",
           layout: {
-            "icon-image": ["case", ["get", "busy"], "team-busy", "team-ready"],
+            "icon-image": ["concat", "team:", ["get", "mode"], ":", ["case", ["get", "busy"], "1", "0"]],
             "icon-allow-overlap": true,
             "icon-ignore-placement": true,
           },
@@ -589,10 +596,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           }
           const f = e.features?.[0];
           if (!f) return;
-          const p = f.properties as { zone_id: string; depth_class: string };
+          const p = f.properties as { depth_class: string };
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
-          el.textContent = `Vùng ngập ${p.zone_id} · sâu ${DEPTH_VI[p.depth_class] ?? p.depth_class} · dữ liệu tổng hợp`;
+          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · dữ liệu mô phỏng`;
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseleave", "flood-fill", () => popup.remove());

@@ -107,6 +107,7 @@
   --replay-banner-stripe: #d9a92e;
   --replay-banner-stripe-deep: #c8961f;
   --overlay-scrim: #000000;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -12px rgb(0 0 0 / 0.6);
   --shadow-raised: none;
   --shadow-overlay: none;
   --shadow-glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.45);
@@ -252,6 +253,7 @@
   --replay-banner-stripe: #d9a92e;
   --replay-banner-stripe-deep: #c8961f;
   --overlay-scrim: #000000;
+  --shadow-float: 0 1px 2px rgb(31 28 23 / 0.06), 0 16px 36px -12px rgb(31 28 23 / 0.22);
   --shadow-raised: 0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28);
   --shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(31 28 23 / 0.06);
@@ -368,6 +370,7 @@
     --replay-banner-stripe: #d9a92e;
     --replay-banner-stripe-deep: #c8961f;
     --overlay-scrim: #000000;
+    --shadow-float: 0 1px 2px rgb(31 28 23 / 0.06), 0 16px 36px -12px rgb(31 28 23 / 0.22);
     --shadow-raised: 0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28);
     --shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --shadow-glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(31 28 23 / 0.06);

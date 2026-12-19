@@ -1,6 +1,6 @@
 import { TOKENS } from "@/design/tokens";
 import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
-import type { IncidentLocation, IncidentView, Priority, Team } from "@/lib/api/types";
+import type { IncidentLocation, IncidentView, Priority, Team, TeamMode } from "@/lib/api/types";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { fmtMetres } from "@/lib/format";
 import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
@@ -190,7 +190,7 @@ export function teamFeatures(teams: Team[]): GeoJSON.FeatureCollection<GeoJSON.P
     features: teams.map((t) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [t.lon, t.lat] },
-      properties: { id: t.team_id, name: t.name, busy: t.status === "dang_lam_nhiem_vu" },
+      properties: { id: t.team_id, name: t.name, busy: t.status === "dang_lam_nhiem_vu", mode: t.mode },
     })),
   };
 }
@@ -220,27 +220,6 @@ export function graticule(bounds: [[number, number], [number, number]]): GeoJSON
   return { type: "FeatureCollection", features };
 }
 
-/** Biểu tượng đội: hình vuông (khác hình tròn của sự vụ). Vẽ bằng canvas, không cần tải sprite. */
-export function teamIcon(busy: boolean): { width: number; height: number; data: Uint8ClampedArray } {
-  const size = 30;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = MAP_COLORS.cream;
-  ctx.fillRect(3, 3, size - 6, size - 6);
-  ctx.fillStyle = MAP_COLORS.ink;
-  ctx.fillRect(6, 6, size - 12, size - 12);
-  if (busy) {
-    ctx.fillStyle = MAP_COLORS.cream;
-    ctx.fillRect(10, 10, size - 20, size - 20);
-    ctx.fillStyle = MAP_COLORS.primary;
-    ctx.fillRect(12, 12, size - 24, size - 24);
-  }
-  const img = ctx.getImageData(0, 0, size, size);
-  return { width: size, height: size, data: img.data };
-}
-
 type IconData = { width: number; height: number; data: Uint8ClampedArray };
 /** Ảnh vẽ bằng canvas ở mật độ 2× (thêm vào bản đồ với `pixelRatio: 2`). */
 const ICON_SCALE = 2;
@@ -262,6 +241,81 @@ function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.arc(x, y, r, 0, 2 * Math.PI);
   ctx.fillStyle = color;
   ctx.fill();
+}
+
+/** Bán kính gốc (px) của hình sự vụ; bản đồ phóng thu ảnh này theo số người. */
+export const PIN_BASE_RADIUS = 10;
+const PIN_HALF = PIN_BASE_RADIUS + 5;
+
+/** Đường viền hình theo mức, cùng bộ hình với `PriorityGlyph`: tam giác, thoi, tròn; P3 là vòng rỗng. */
+function pinPath(ctx: CanvasRenderingContext2D, key: MarkerKey, r: number) {
+  const c = PIN_HALF;
+  ctx.beginPath();
+  if (key === "P1") {
+    const k = r * 1.22;
+    ctx.moveTo(c, c - k);
+    ctx.lineTo(c + k * 0.95, c + k * 0.72);
+    ctx.lineTo(c - k * 0.95, c + k * 0.72);
+    ctx.closePath();
+  } else if (key === "CHO_NGUOI_DUYET") {
+    const k = r * 1.2;
+    ctx.moveTo(c, c - k);
+    ctx.lineTo(c + k, c);
+    ctx.lineTo(c, c + k);
+    ctx.lineTo(c - k, c);
+    ctx.closePath();
+  } else {
+    ctx.arc(c, c, r, 0, 2 * Math.PI);
+  }
+}
+
+/** Hình của một sự vụ: viền mực ngoài, viền kem (đã giao đội thì viền tím), ruột theo mức. */
+export function pinIcon(key: MarkerKey, assigned: boolean): IconData {
+  const size = PIN_HALF * 2;
+  return drawIcon(size, size, (ctx) => {
+    const color = key === "closed" ? MAP_COLORS.none : MAP_COLORS[key];
+    const edge = assigned ? 4 : 3;
+    ctx.lineJoin = "round";
+    pinPath(ctx, key, PIN_BASE_RADIUS - 1);
+    ctx.strokeStyle = MAP_COLORS.ink;
+    ctx.lineWidth = edge + 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = assigned ? MAP_COLORS.primary : MAP_COLORS.cream;
+    ctx.lineWidth = edge;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (key === "P3") disc(ctx, PIN_HALF, PIN_HALF, PIN_BASE_RADIUS * 0.42, MAP_COLORS.ink);
+  });
+}
+
+/** Phương tiện vẽ trên lưới 24 px: ca nô, xe, đi bộ. Đường nét đơn giản để đọc được ở 24 px. */
+const TEAM_GLYPH: Record<TeamMode, string> = {
+  ca_no: "M4 13.5h16l-2.6 4.5H6.6L4 13.5ZM11 5v7H6.2L11 5Zm2 2.5 4 4.5h-4V7.5Z",
+  duong_bo: "M3 7h10v8H3V7Zm11 2.5h3.4L21 13v2h-7V9.5ZM5 16.2a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z",
+  di_bo: "M12 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9.8 8.4h4.4l2.6 4-1.5 1-1.5-2.2v2.6l2 6h-2.1L12 15.4l-1.7 4.4H8.2l2-6v-2.6L8.700 13.400l-1.5-1 2.600-4Z",
+};
+export const TEAM_MODES: readonly TeamMode[] = ["duong_bo", "ca_no", "di_bo"];
+
+/**
+ * Biểu tượng đội: ô vuông bo nhẹ có hình phương tiện (sự vụ không bao giờ là hình vuông). Nền kem là sẵn sàng, nền
+ * tím là đang làm nhiệm vụ.
+ */
+export function teamIcon(mode: TeamMode, busy: boolean): IconData {
+  const size = 28;
+  return drawIcon(size, size, (ctx) => {
+    ctx.beginPath();
+    ctx.roundRect(1, 1, size - 2, size - 2, 6);
+    ctx.fillStyle = busy ? MAP_COLORS.primary : MAP_COLORS.cream;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = MAP_COLORS.ink;
+    ctx.stroke();
+    ctx.translate(4, 4);
+    ctx.scale(20 / 24, 20 / 24);
+    ctx.fillStyle = MAP_COLORS.ink;
+    ctx.fill(new Path2D(TEAM_GLYPH[mode]));
+  });
 }
 
 /** Đường kính (px CSS) của dấu nhóm theo số sự vụ bên trong. */
