@@ -72,7 +72,7 @@ export function ProvinceView() {
                 vectorEffect="non-scaling-stroke"
                 onMouseEnter={() => setHover(c.name)}
                 onMouseLeave={() => setHover(null)}
-                className="[stroke-dasharray:1] transition-[fill-opacity] duration-150 motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
+                className="[stroke-dasharray:1] transition-[fill-opacity] duration-(--duration-base) motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
                 style={{
                   animationDelay: `${(i % 16) * 40}ms`,
                   fill: hover === c.name && !l ? "var(--ink)" : f.fill,
@@ -146,7 +146,7 @@ export function ProvinceView() {
                   key={name}
                   onMouseEnter={() => setHover(name)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-150", hover === name && "bg-secondary")}
+                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-(--duration-base)", hover === name && "bg-secondary")}
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-ui-base font-medium">{name}</span>

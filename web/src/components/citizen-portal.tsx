@@ -38,7 +38,7 @@ export function CitizenPortal() {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cn(
-              "h-11 rounded-full text-ui-md font-semibold transition-colors duration-150",
+              "h-11 rounded-full text-ui-md font-semibold transition-colors duration-(--duration-base)",
               tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
             )}
           >
@@ -266,7 +266,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                 onClick={() => addQuick(q)}
                 aria-pressed={text.includes(q)}
                 className={cn(
-                  "h-10 rounded-full border px-3.5 text-ui-base transition-colors duration-150",
+                  "h-10 rounded-full border px-3.5 text-ui-base transition-colors duration-(--duration-base)",
                   text.includes(q) ? "border-primary bg-select text-ink" : "border-rule-strong text-ink hover:bg-secondary",
                 )}
               >
@@ -334,7 +334,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               <label
                 key={w.value}
                 className={cn(
-                  "flex h-12 cursor-pointer items-center gap-3 rounded-control border px-4 text-ui-md transition-colors duration-150",
+                  "flex h-12 cursor-pointer items-center gap-3 rounded-control border px-4 text-ui-md transition-colors duration-(--duration-base)",
                   who === w.value ? "border-primary bg-select font-semibold" : "border-rule-strong hover:bg-secondary",
                 )}
               >
@@ -391,7 +391,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         <button
           type="submit"
           disabled={send.isPending || text.trim().length < 3}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
         >
           {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
           Gửi yêu cầu

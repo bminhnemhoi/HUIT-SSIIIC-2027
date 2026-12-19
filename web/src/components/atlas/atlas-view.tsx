@@ -151,7 +151,7 @@ export function AtlasView() {
             </div>
             <Link
               href="/"
-              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-ui-md font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98]"
+              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-ui-md font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98]"
             >
               Mở bàn trực <ArrowRightIcon className="size-4" aria-hidden />
             </Link>
@@ -167,7 +167,7 @@ export function AtlasView() {
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
                   className={cn(
-                    "flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-150",
+                    "flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-(--duration-base)",
                     hover === p.code && "bg-secondary",
                   )}
                 >
@@ -226,7 +226,7 @@ export function AtlasView() {
                   data-land={!r && !island ? "" : undefined}
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn("transition-[fill-opacity] duration-150 [stroke-dasharray:1]", isDL && "cursor-pointer")}
+                  className={cn("transition-[fill-opacity] duration-(--duration-base) [stroke-dasharray:1]", isDL && "cursor-pointer")}
                   style={{
                     fill: r ? RISK_FILL[r.level] : "var(--ink)",
                     fillOpacity: r ? (hover === p.code ? 0.95 : 0.8) : island ? 0.55 : hover === p.code ? 0.16 : 0.07,

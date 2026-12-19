@@ -115,7 +115,7 @@ export function FieldView() {
                   aria-checked={on}
                   onClick={() => setTeamId(t.team_id)}
                   className={cn(
-                    "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-ui-sm whitespace-nowrap transition-colors duration-150",
+                    "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-ui-sm whitespace-nowrap transition-colors duration-(--duration-base)",
                     on ? "border-primary/50 bg-select font-semibold text-primary" : "border-rule text-ink hover:bg-secondary",
                   )}
                 >

@@ -124,8 +124,8 @@ export function ReplayView() {
               className="relative mt-3 h-2 overflow-hidden rounded-full bg-secondary"
             >
               <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300"
-                style={{ width: `${pct}%` }}
+                className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-slow)"
+                style={{ transform: `scaleX(${pct / 100})` }}
               />
             </div>
             {s.errors.length > 0 && (
@@ -182,7 +182,7 @@ export function ReplayView() {
                     aria-pressed={speed === String(v)}
                     onClick={() => setSpeed(String(v))}
                     className={cn(
-                      "-ml-px h-10 border border-rule-strong px-4 text-ui-sm tabular transition-colors duration-150 first:ml-0 first:rounded-l-control last:rounded-r-control",
+                      "-ml-px h-10 border border-rule-strong px-4 text-ui-sm tabular transition-colors duration-(--duration-base) first:ml-0 first:rounded-l-control last:rounded-r-control",
                       speed === String(v)
                         ? "relative z-10 border-primary bg-select font-semibold text-ink"
                         : "text-ink-soft hover:text-ink",
