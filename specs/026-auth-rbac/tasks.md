@@ -93,12 +93,12 @@ nhóm (Vai A) phân sau.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T011 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F26-12 và AC-F26-13: `quan_tri` xem nhật ký, hộp thư đi, tạo nháp báo cáo, đổi chế độ theo F19 thì thành công và bản ghi mang mã người; duyệt điều động, hạ P1, bác bỏ thì bị từ chối — backend/tests/test_rbac_admin.py — DoD: test_admin_cannot_approve_downgrade_reject xanh sau F18-T017; test_admin_operations_logged_with_user_id đỏ
+- [x] T011 [P] [US4] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F26-12 và AC-F26-13: `quan_tri` xem nhật ký, hộp thư đi, tạo nháp báo cáo, đổi chế độ theo F19 thì thành công và bản ghi mang mã người; duyệt điều động, hạ P1, bác bỏ thì bị từ chối — backend/tests/test_rbac_admin.py — DoD: test_admin_cannot_approve_downgrade_reject xanh sau F18-T017; test_admin_operations_logged_with_user_id đỏ — bằng chứng: `backend/tests/test_rbac_admin.py` (4 ca, ngày 19/12/2026). Dòng quyền đã có từ T003 nên kiểm thử xanh ngay; kiểm bằng cách cố ý làm hỏng mã: cho quản trị và đội trưởng duyệt ở bảng quyền và gỡ POL-001, 004, 005 thì ca từ chối đỏ; bỏ quyền lập nháp của quản trị thì ca thao tác đỏ. Hai ca đọc nhật ký và hộp thư đi không chứng minh phân quyền đọc (điểm đọc còn mở, việc của T009)
 - [ ] T012 [P] [US4] [GĐ1] [Vai D] [~1h] Viết kiểm thử trình duyệt AC-F26-14: ô chọn danh tính có "Quản trị viên", có dòng "Danh tính demo" — web/e2e/identity.spec.ts — DoD: đỏ vì giao diện chỉ có ba vai
 
 ### Cài đặt
 
-- [ ] T013 [US4] [GĐ1] [Vai B] [~1h] Thêm các dòng của `quan_tri` vào `PERMISSIONS` theo làm rõ 2 — backend/src/cuunan/auth/permissions.py — DoD: T011 xanh
+- [x] T013 [US4] [GĐ1] [Vai B] [~1h] Thêm các dòng của `quan_tri` vào `PERMISSIONS` theo làm rõ 2 — backend/src/cuunan/auth/permissions.py — DoD: T011 xanh — bằng chứng: `backend/src/cuunan/auth/permissions.py` (`outbox.read`, `ledger.verify_export`, `ledger.export`, `report.draft`, `replay.control`, `mode.lower`, `mode.raise` có `quan_tri`; có từ T003); T011 xanh
 - [ ] T014 [US4] [GĐ1] [Vai D] [~0.5h] Thêm danh tính demo quản trị viên — web/src/lib/identity.ts — DoD: T012 xanh
 
 ---

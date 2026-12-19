@@ -141,11 +141,11 @@ hiệu lực với dịch vụ này.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T026 [P] [US6] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử AC-F19-17 và AC-F19-18: đếm lời gọi máy khách bản đồ giả; DEGRADED với cờ mặc định và OFFLINE cho 0 lời gọi; ONLINE khi chưa bật dịch vụ cho 0 lời gọi; gợi ý chỉ là ứng viên; đổi chế độ lúc chạy có hiệu lực ngay — backend/tests/test_mode_geo_gate.py — DoD: test_no_geo_call_outside_online và test_online_geo_disabled_by_default viết xong; phần đổi lúc chạy đỏ
+- [x] T026 [P] [US6] [GĐ1] [Vai D] [~1.5h] Viết kiểm thử AC-F19-17 và AC-F19-18: đếm lời gọi máy khách bản đồ giả; DEGRADED với cờ mặc định và OFFLINE cho 0 lời gọi; ONLINE khi chưa bật dịch vụ cho 0 lời gọi; gợi ý chỉ là ứng viên; đổi chế độ lúc chạy có hiệu lực ngay — backend/tests/test_mode_geo_gate.py — DoD: test_no_geo_call_outside_online và test_online_geo_disabled_by_default viết xong; phần đổi lúc chạy đỏ — bằng chứng: `backend/tests/test_mode_geo_gate.py` (7 ca, ngày 19/12/2026). Mã cổng đã có từ khi gộp `feat/goong-geo` (#16) nên kiểm thử xanh ngay; kiểm bằng cách cố ý làm hỏng mã: đọc chế độ cấu hình thay chế độ lúc chạy thì 2 ca đỏ; bỏ chặn chế độ ở cả `GeoService.configured()` lẫn POL-007 thì 5 ca đỏ; bỏ điều kiện `geo_provider=goong` ở cả hai lớp thì `test_online_geo_disabled_by_default` đỏ (bỏ một lớp thì lớp kia vẫn giữ)
 
 ### Cài đặt
 
-- [ ] T027 [US6] [GĐ1] [Vai D] [~1h] Cổng cấu hình dịch vụ bản đồ đọc `ModeState` thay `Settings.mode` — backend/src/cuunan/geo/service.py — DoD: T026 xanh; cờ `geo_live_in_degraded` giữ mặc định tắt
+- [x] T027 [US6] [GĐ1] [Vai D] [~1h] Cổng cấu hình dịch vụ bản đồ đọc `ModeState` thay `Settings.mode` — backend/src/cuunan/geo/service.py — DoD: T026 xanh; cờ `geo_live_in_degraded` giữ mặc định tắt — bằng chứng: `backend/src/cuunan/service/center.py` truyền `mode=lambda: self.mode` cho `build_geo_service` (đã có từ #16); `geo_live_in_degraded` mặc định tắt; T026 xanh
 
 ---
 

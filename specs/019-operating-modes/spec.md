@@ -320,8 +320,8 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 | AC-F19-14 | Một phần | `backend/tests/test_mode_monitor.py::test_flapping_no_oscillation_no_auto_upgrade`; `backend/tests/test_mode_monitor.py::test_suggestion_is_withdrawn_when_the_network_drops_again_and_cleared_by_a_change`; `backend/tests/test_mode_monitor.py::test_mode_view_shows_the_suggestion` (không đổi liên tục, không tự nâng, chỉ đề nghị nâng sau khoảng ổn định) | T019, T021: banner đề nghị và nút người xác nhận nâng trên giao diện (Vai D) |
 | AC-F19-15 | Chưa | — | T019, T021 (GĐ1) |
 | AC-F19-16 | Đạt | `backend/tests/test_mode_degraded.py::test_degraded_routes_by_length`; `backend/tests/test_mode_degraded.py::test_degraded_long_message_without_local_model_uses_rules`; `backend/tests/test_mode_degraded.py::test_a_local_client_that_runs_remotely_is_not_local`; ngưỡng 280 có số đo ở research.md R6 (18/12/2026) | T023, T024 (GĐ1) |
-| AC-F19-17 | Chưa | — | T026, T027 (GĐ1, sau khi gộp `feat/goong-geo`); trên nhánh khung dự án chưa có lời gọi nào tới dịch vụ bên thứ ba |
-| AC-F19-18 | Chưa | — | T026, T027 (GĐ1) |
+| AC-F19-17 | Đạt | `backend/tests/test_mode_geo_gate.py::test_no_geo_call_outside_online`, `::test_suggestions_outside_online_are_local_candidates_only`, `::test_lowering_the_mode_at_runtime_stops_the_very_next_call`, `::test_lowering_the_mode_before_a_dispatch_keeps_travel_times_local` | T026, T027 (19/12/2026) |
+| AC-F19-18 | Đạt | `backend/tests/test_mode_geo_gate.py::test_online_geo_disabled_by_default` (đối chứng: `::test_online_with_the_service_enabled_does_call_it`) | T026, T027 (19/12/2026) |
 
 ### Đối chiếu chi tiết
 
