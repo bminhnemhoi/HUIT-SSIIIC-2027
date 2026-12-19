@@ -742,7 +742,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className =
-              "mt-2 inline-flex h-10 items-center rounded-control bg-secondary px-3 font-semibold text-ink transition-colors hover:bg-select";
+              "mt-2 inline-flex h-10 items-center rounded-control bg-secondary px-3 font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
             btn.textContent = "Đề nghị khảo sát vùng";
             btn.addEventListener("click", () => {
               popup.remove();

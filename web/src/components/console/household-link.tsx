@@ -12,7 +12,7 @@ import { ErrorNotice } from "./error-notice";
 
 /** Nút phụ: nền dịu, cao 40 px, cùng kiểu với thẻ rà soát hộ. */
 const QUIET_BUTTON =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select disabled:cursor-default disabled:text-ink-faint";
+  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:text-ink-faint";
 
 const FIELD =
   "w-full rounded-control border border-rule-strong bg-panel px-3 text-ui-base text-ink outline-none placeholder:text-ink-faint focus-visible:border-primary";

@@ -64,7 +64,7 @@ function LayerSwitch({
         role="switch"
         aria-checked={on}
         onClick={() => onChange(!on)}
-        className="flex min-h-10 w-full items-center gap-2 rounded-control px-2 py-1 text-left text-ink transition-colors hover:bg-secondary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+        className="flex min-h-10 w-full items-center gap-2 rounded-control px-2 py-1 text-left text-ink transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {children}
         <span className="min-w-0 flex-1">

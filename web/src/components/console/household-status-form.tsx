@@ -17,7 +17,7 @@ import { ErrorNotice } from "./error-notice";
 
 /** Nút phụ trong thẻ rà soát hộ (F38 T049): nền dịu, cao 40 px. Hai biểu mẫu dùng nút phụ để khối chỉ có một nút chính. */
 const QUIET_BUTTON =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select disabled:cursor-default disabled:text-ink-faint";
+  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:text-ink-faint";
 
 /** Ô nhập và nhãn dùng chung với các biểu mẫu khác của bàn trực. */
 const FIELD =
