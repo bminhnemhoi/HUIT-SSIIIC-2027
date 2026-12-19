@@ -1,0 +1,115 @@
+# Datasheet: Dữ liệu tham chiếu (`data/reference/`) — [Tên dự án]
+
+Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/reference/` theo yêu cầu gói minh bạch F28 (`T051`, `AC-F28-17`). Mọi dữ liệu người/đội/địa chỉ ở đây đều là **dữ liệu tổng hợp** phục vụ phát triển và demo OFFLINE.
+
+---
+
+## `admin_aliases.csv`
+
+- **Mục đích**: Bảng bí danh địa danh giúp bước định vị (F08) ánh xạ nhanh tên đơn vị hành chính cũ (trước sáp nhập 01/07/2025), tên viết tắt và biến thể không dấu sang mã xã mới và tọa độ tâm xã.
+- **Nguồn và mẫu hình**: Tham chiếu danh mục đơn vị hành chính từ gói `vietnamadminunits` (MIT) và `thanglequoc/vietnamese-provinces-database` (MIT); các biến thể gõ thực địa do đội biên soạn (ví dụ biến thể không dấu và tên cũ: `"xa Hoa Thinh huyen Tay Hoa tinh Phu Yen"`, `"Hoa Thinh, Tay Hoa, PY"` → `Xã Hòa Thịnh, Tỉnh Đắk Lắk`, `ward_code = 22276`).
+- **Cách sinh**: Sinh và đối chiếu tự động qua công cụ chuẩn bị dữ liệu trong `data/tools/build_s1.py` (kiểm cột `pkg_parse_ok`).
+- **Tổng hợp hay thật**: Bảng bí danh tổng hợp trên danh mục đơn vị hành chính công khai; không chứa địa chỉ nhà riêng hay tọa độ cá nhân.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân (không số điện thoại, không họ tên).
+- **Trạng thái rà nhãn**: Đã rà tự động khớp `vietnamadminunits`; rà thủ công theo phạm vi tỉnh demo Đắk Lắk.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định cho bước vị trí F08 và các kịch bản phát triển.
+- **Giấy phép**: CC BY 4.0 (biên soạn của đội), kế thừa dữ liệu hành chính MIT từ `vietnamadminunits`.
+- **Giới hạn**: Tọa độ chỉ là tâm xã (không phải cấp thôn/số nhà); chủ yếu bao phủ các xã trọng điểm của kịch bản demo và có thể đổi nếu nâng cấp phiên bản `vietnamadminunits`.
+
+---
+
+## `checkin_sim_replies.json`
+
+- **Mục đích**: Cung cấp tập câu trả lời tự do tổng hợp cho bộ giả lập đợt điểm danh an toàn (F32 `T002`) khi chạy demo ngoại tuyến.
+- **Nguồn và mẫu hình**: Do đội biên soạn mô phỏng lời nhắn tự do không khớp phím chọn `1`, `2`, `3` để kiểm đường chuyển tiếp vào cổng tiếp nhận như tin mới.
+- **Cách sinh**: Viết tay trong kho mã nguồn, không rút từ người dùng thật.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`).
+- **Quy ước dữ liệu cá nhân**: Không chứa số điện thoại, không tên người, không địa chỉ thật.
+- **Trạng thái rà nhãn**: Đã rà thủ công khi gộp F32 (không phải tập có nhãn phân loại).
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho giả lập kiểm thử và demo F32, không dùng làm số đo đánh giá.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Số lượng mẫu ít, chỉ đại diện một số câu trả lời tự do cơ bản.
+
+---
+
+## `commune_risk_static.json`
+
+- **Mục đích**: Lớp nguy cơ cấp xã minh họa tĩnh (`kind = minh_hoa`) hiển thị trên bàn trực ở GĐ0/GĐ1 trước khi có dữ liệu quan trắc mưa/ngập thời gian thực (F22).
+- **Nguồn và mẫu hình**: Dựng quanh tâm các xã trong kịch bản S1 dựa trên mã xã của `vietnamadminunits`.
+- **Cách sinh**: Tạo tĩnh bởi đội từ danh sách xã của S1, ghi rõ phiên bản, hạn hiệu lực và nhãn `"Dữ liệu tổng hợp cho demo, không phải dự báo"`.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`source = tổng hợp của đội`), không phải dự báo khí tượng thủy văn thật.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Đã rà cấu trúc qua kiểm thử F22; không phải nhãn sự vụ thật.
+- **Vai trò trong đánh giá**: `phat-trien` — lớp minh họa cho demo OFFLINE và kiểm thử tích hợp F22.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chỉ mang tính minh họa cho 11 xã S1, không dùng cho quyết định ứng phó thiên tai thật.
+
+---
+
+## `dispatch_skills.json`
+
+- **Mục đích**: Bảng ánh xạ loại hiểm họa / nhóm dễ tổn thương sang kỹ năng đội cứu hộ yêu cầu của bước điều phối (F14 `T025`).
+- **Nguồn và mẫu hình**: Biên soạn theo tên kỹ năng trong `data/reference/teams.json` và yêu cầu nghiệp vụ phòng thủ dân sự cấp xã.
+- **Cách sinh**: Tạo và duyệt thủ công (`approved_by: vai_a`, ngày `2026-12-19`).
+- **Tổng hợp hay thật**: Bảng quy tắc cấu hình tổng hợp của đội, gắn với tập đội cứu hộ tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Đã rà và được Vai A duyệt ngày 19/12/2026.
+- **Vai trò trong đánh giá**: `phat-trien` — cấu hình nghiệp vụ cố định cho bộ giải điều động F14.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Tập kỹ năng tối giản cho demo; triển khai thực tế cần đối chiếu lại với phương tiện thực địa của địa phương.
+
+---
+
+## `flood_zones.geojson`
+
+- **Mục đích**: Cung cấp các đa giác vùng ngập minh họa hiển thị trên bản đồ bàn trực và kiểm luồng bằng chứng vùng ngập (F10, F12).
+- **Nguồn và mẫu hình**: Đa giác tổng hợp đặt quanh chính các tâm xã trong kịch bản S1 (`source = minh_hoa_tong_hop`), **tự sinh bằng chứng vùng ngập cho 44/59 sự vụ của S1** cho tới khi F10 thay bằng lớp ngập vệ tinh thực tế (như Copernicus EMSR848).
+- **Cách sinh**: Sinh bởi `data/tools/build_s1.py` với hạt giống cố định.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp minh họa, không phải quan trắc thủy văn hay ảnh vệ tinh thật.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân (chỉ gồm đa giác vùng cấp xã).
+- **Trạng thái rà nhãn**: Không áp dụng nhãn sự vụ; đã gắn nhãn `minh_hoa_tong_hop` để hệ thống không cộng điểm tin cậy từ lớp tổng hợp này.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng minh họa demo và kiểm thử F10/F23; không dùng để chứng minh năng lực kiểm chứng bằng chứng thật.
+- **Giấy phép**: CC BY 4.0 (đa giác tổng hợp của đội).
+- **Giới hạn**: Vì đặt quanh chính tâm xã nơi các sự vụ S1 bám vào nên sẽ tự sinh bằng chứng cho phần lớn sự vụ S1 nếu không lọc theo nguồn; bắt buộc thay bằng lớp quan trắc/vệ tinh thật khi vận hành.
+
+---
+
+## `handover_targets.json`
+
+- **Mục đích**: Danh mục đầu mối chuyển giao ngoài phạm vi xử lý của xã (113, 114, 115, UBND xã demo) phục vụ luồng chuyển tuyến đúng nơi (F14 `T038`).
+- **Nguồn và mẫu hình**: Căn cứ đề án (issue #13 mục 6.5) và đầu số khẩn cấp quốc gia công khai; số liên hệ UBND xã là số tổng hợp cho demo.
+- **Cách sinh**: Biên soạn và duyệt thủ công (`approved_by: vai_a`, ngày `2026-12-19`).
+- **Tổng hợp hay thật**: Đầu số 113/114/115 là đầu số khẩn cấp công khai; số cấp xã đi kèm là số tổng hợp cho demo.
+- **Quy ước dữ liệu cá nhân**: Không chứa số điện thoại cá nhân thật; số minh họa tuân thủ quy ước số tổng hợp của dự án.
+- **Trạng thái rà nhãn**: Đã rà và được Vai A duyệt ngày 19/12/2026.
+- **Vai trò trong đánh giá**: `phat-trien` — cấu hình đầu mối chuyển tuyến cố định cho kiểm thử và demo.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Khi triển khai thực tế tại địa phương cần thay số đầu mối cấp xã bằng số trực ban chính thức của Ban Chỉ huy PTDS xã.
+
+---
+
+## `llm_pricing.json`
+
+- **Mục đích**: Bảng đơn giá token theo ngày (USD / 1 triệu token) dùng cho F25 và `eval/metrics.py` tính chi phí đo thật khi chạy mô hình đám mây.
+- **Nguồn và mẫu hình**: Ghi nhận mức giá tham khảo công bố công khai của nhà cung cấp tại ngày `2026-12-11` (`version: pricing-2026.12.11`).
+- **Cách sinh**: Biên soạn thủ công dạng JSON có phiên bản và ngày hiệu lực.
+- **Tổng hợp hay thật**: Bảng tham chiếu giá công khai (không có dữ liệu người dùng).
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Đã rà qua kiểm thử chi phí F25 (`test_obs_*`, `test_eval_metrics.py`).
+- **Vai trò trong đánh giá**: `phat-trien` — bảng quy đổi dùng chung cho báo cáo chi phí của F24/F25.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Giá API đám mây có thể thay đổi theo thời điểm; mô hình cục bộ (Ollama) luôn ghi `0 đồng` kèm thời gian máy.
+
+---
+
+## `teams.json`
+
+- **Mục đích**: Danh sách các đội cứu hộ tổng hợp (sức chứa, kỹ năng, loại phương tiện, tọa độ căn cứ) cho bộ giải điều động VROOM (F14) và mô phỏng S1.
+- **Nguồn và mẫu hình**: Mô phỏng các nhóm lực lượng phổ biến (dân quân, tình nguyện, biên phòng, quân đội, chữ thập đỏ) đặt tại tâm xã theo `vietnamadminunits`.
+- **Cách sinh**: Sinh tất định bởi `data/tools/build_s1.py` với `seed = 20251119`.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`), không đại diện đơn vị hay trụ sở thật.
+- **Quy ước dữ liệu cá nhân**: Không chứa họ tên, số điện thoại cá nhân hay địa chỉ thật.
+- **Trạng thái rà nhãn**: Đã kiểm tra cấu trúc và đồng bộ tên kỹ năng với `dispatch_skills.json`.
+- **Vai trò trong đánh giá**: `phat-trien` — danh sách lực lượng cố định cho demo S1 và kiểm thử điều phối.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Tọa độ căn cứ là tâm đơn vị hành chính nên khoảng cách di chuyển chỉ mang tính ước lượng minh họa.
