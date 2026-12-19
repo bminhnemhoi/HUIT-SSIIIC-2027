@@ -13,17 +13,21 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DataState } from "@/components/design/data-state";
+import { PrintMeta } from "@/components/design/print-meta";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
 import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
+import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { previewPrintAnchor, printAnchorOf, type ReportPrintAnchor } from "@/lib/report-state";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { capConfirmCopy } from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
-import { Chip, SourceLabel } from "./marks";
+import { ReportApproval } from "./report-approval";
 
 /** Báo cáo (F17, F16, F02): tờ sitrep từ số liệu kho + CAP 1.2; sổ nhật ký chuỗi băm và hộp thư tin tự động. */
 export function ReportsView() {
@@ -114,6 +118,8 @@ function SitrepSection() {
   const q = useSitrep();
   const identity = useIdentity();
   const canCap = CAP_ROLES.includes(identity.role);
+  // F17 T016: bản báo cáo đã lưu (nháp hoặc đã duyệt). Chưa lưu thì màn hình đang xem bản xem nhanh từ kho.
+  const [report, setReport] = useState<ReportFull | null>(null);
   // F41 T053: tải CAP mở hộp xác nhận trước khi tải; lỗi (403 của lá chắn chính sách) hiện ngay trong hộp.
   const [capOpen, setCapOpen] = useState(false);
   const copy = capConfirmCopy({ role: identity.role });
@@ -121,7 +127,19 @@ function SitrepSection() {
     await downloadCap(identity);
     toast.success("Đã tải tệp CAP 1.2 về máy");
   };
-  const n = q.data?.numbers;
+  const n = report?.numbers ?? q.data?.numbers;
+  // Bản in lấy neo từ dữ liệu báo cáo lúc TẠO (F41 T047); chưa lưu thì chốt neo của bản xem nhanh một lần, không đọc
+  // lại nhật ký lúc in: nhật ký có thêm bản ghi thì neo trên tờ in vẫn giữ nguyên.
+  const [previewAnchor, setPreviewAnchor] = useState<ReportPrintAnchor | null>(null);
+  if (!previewAnchor && q.data) {
+    const anchor = previewPrintAnchor(
+      (q.data as { anchor?: { seq: number; hash: string } | null }).anchor,
+      q.data.numbers.at,
+    );
+    // Chốt neo ngay trong lượt vẽ đầu có dữ liệu (mẫu "chỉnh trạng thái khi dữ liệu đổi" của React), không đợi effect.
+    if (anchor) setPreviewAnchor(anchor);
+  }
+  const printAnchor = report ? printAnchorOf(report) : previewAnchor;
   const big: [string, string, boolean][] = n
     ? [
         [String(n.reports_total), "tin đã nhận", false],
@@ -133,33 +151,47 @@ function SitrepSection() {
   return (
     <section aria-labelledby="sitrep" className="flex min-w-0 flex-col">
       <div className="space-y-5 px-6 pt-6 pb-4 lg:px-8">
-        <div className="flex items-center justify-between gap-2">
-          <Chip tone="warn">Bản nháp, chưa gửi</Chip>
-          <span className="flex items-center gap-2 text-xs text-ink-soft">
-            Số liệu đếm từ kho <SourceLabel source="rules" />
-          </span>
-        </div>
         <h1 id="sitrep" className="font-display text-ui-2xl leading-tight">
           Báo cáo nhanh <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
         </h1>
-        {q.isPending && <div className="h-40 animate-pulse rounded-control bg-secondary" />}
-        {n && (
-          <dl className="flex justify-between gap-4 border-y border-rule py-4">
-            {big.map(([v, l, hot]) => (
-              <div key={l}>
-                <dd className={cn("num text-ui-2xl", hot && "text-p1-ink")}>{v}</dd>
-                <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
+        <DataState
+          status={q.isPending ? "loading" : q.isError && !q.data ? "error" : "ready"}
+          skeleton={
+            <>
+              <div className="h-6 w-48 animate-pulse rounded-control bg-secondary" />
+              <div className="h-20 animate-pulse rounded-control bg-secondary" />
+              <div className="h-40 animate-pulse rounded-control bg-secondary" />
+            </>
+          }
+          empty={{
+            text: "Chưa có số liệu để lập báo cáo. Tin đầu tiên vào kho thì tờ báo cáo tự hiện ở đây; số liệu đếm từ kho, không do mô hình đếm.",
+          }}
+          error={q.error}
+          onRetry={() => void q.refetch()}
+          staleAt={q.isError && q.data ? (q.dataUpdatedAt ? new Date(q.dataUpdatedAt).toISOString() : null) : null}
+        >
+          <ReportApproval report={report} previewText={q.data?.text_vi ?? null} applyReport={setReport} />
+          {n && (
+            <dl className="mt-4 flex justify-between gap-4 border-y border-rule py-4">
+              {big.map(([v, l, hot]) => (
+                <div key={l}>
+                  <dd className={cn("num text-ui-2xl", hot && "text-p1-ink")}>{v}</dd>
+                  <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
+          {q.data && (
+            <>
+              <pre className="mt-4 font-sans text-ui-base leading-[1.75] whitespace-pre-wrap text-ink">
+                {(report?.text_vi ?? q.data.text_vi)}
+              </pre>
+              <div className="mt-3">
+                <Numbers n={n ?? q.data.numbers} />
               </div>
-            ))}
-          </dl>
-        )}
-        {q.data && (
-          <>
-            <pre className="font-sans text-ui-base leading-[1.75] whitespace-pre-wrap text-ink">{q.data.text_vi}</pre>
-            <Numbers n={q.data.numbers} />
-          </>
-        )}
-        <ErrorNotice error={q.error} />
+            </>
+          )}
+        </DataState>
       </div>
       <div className="space-y-2 border-t border-rule px-6 py-4 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
@@ -176,9 +208,11 @@ function SitrepSection() {
             variant="outline"
             className="h-10"
             disabled={!q.data}
-            onClick={() =>
-              q.data && navigator.clipboard.writeText(q.data.text_vi).then(() => toast.success("Đã sao chép báo cáo"))
-            }
+            onClick={() => {
+              // Sao chép đúng bản đang hiện: bản đã lưu (nháp hoặc đã duyệt) chứ không phải số liệu vừa làm mới.
+              const text = report?.text_vi ?? q.data?.text_vi;
+              if (text) navigator.clipboard.writeText(text).then(() => toast.success("Đã sao chép báo cáo"));
+            }}
           >
             <ClipboardCopyIcon aria-hidden /> Sao chép
           </Button>
@@ -207,6 +241,9 @@ function SitrepSection() {
           </p>
         )}
         <p className="text-xs text-ink-soft">Tệp CAP chỉ tải về máy này; hệ thống không tự phát cảnh báo ra ngoài.</p>
+      </div>
+      <div className="px-6 lg:px-8">
+        <PrintMeta anchor={printAnchor} />
       </div>
       <ConfirmDialog
         open={capOpen}

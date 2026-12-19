@@ -483,3 +483,101 @@
 .vn-isl-label[data-show="false"] {
   opacity: 0;
 }
+
+/* Bản in (F41 T041/T047, AC-F41-21): nền trắng chữ đen ở cả hai chủ đề, ẩn điều khiển, neo nhật ký do PrintMeta in. */
+@media print {
+  :root,
+  :root[data-theme="light"],
+  .theme-light,
+  .theme-auto {
+    --background: white;
+    --panel: white;
+    --card: white;
+    --sheet: white;
+    --popover: white;
+    --foreground: black;
+    --ink: black;
+    --ink-soft: black;
+    --ink-faint: black;
+    --chrome-foreground: black;
+    --rule: black;
+    --rule-strong: black;
+    --border: black;
+    --input: black;
+    --secondary: white;
+    --muted: white;
+    --select: white;
+    --accent: white;
+    --primary: black;
+    --primary-foreground: white;
+    --ring: black;
+    --on-solid: white;
+    --p1: black;
+    --p1-ink: black;
+    --p1-solid: black;
+    --p1-soft: white;
+    --p2: black;
+    --p2-ink: black;
+    --p2-solid: black;
+    --p2-soft: white;
+    --p3: black;
+    --p3-ink: black;
+    --p3-soft: white;
+    --review: black;
+    --review-ink: black;
+    --review-soft: white;
+    --ok: black;
+    --ok-ink: black;
+    --ok-soft: white;
+    --destructive: black;
+    --overlay-scrim: transparent;
+    --shadow-float: none;
+    color-scheme: light;
+  }
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+  main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  nav[aria-label="Màn hình"],
+  header,
+  [role="group"][aria-label="Trạng thái hệ thống"],
+  [role="tablist"],
+  button,
+  select,
+  input,
+  textarea,
+  canvas,
+  .maplibregl-map,
+  [role="dialog"],
+  [role="alertdialog"],
+  .print\:hidden {
+    display: none !important;
+  }
+  a {
+    color: black !important;
+    text-decoration: none !important;
+  }
+  pre,
+  p,
+  li,
+  dd,
+  dt {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+}
