@@ -441,8 +441,8 @@ chuyển trạng thái vẫn đi qua hàm chuyển trung tâm của máy trạng
 Chủ F18 cấp số cho mọi luật của cổng, kể cả luật do tính năng khác viết. Bảng dưới đối chiếu sổ đăng ký ở
 `docs/POLICY.md` của nhánh tích hợp (commit 756a361, PR #46) và các PR spec đang mở. Mỗi mã chỉ thuộc một
 luật; mã đã giữ chỗ hay đã bỏ không được dùng lại, kể cả khi PR xin số bị đóng. Giữ chỗ không nâng phiên bản
-bộ luật; chỉ nâng khi luật vào mã (FR-019). POL-021 đến POL-023 cấp thêm ngày 11/12/2026 cho F42 và F43. Số
-trống kế tiếp: **POL-024**.
+bộ luật; chỉ nâng khi luật vào mã (FR-019). POL-021 đến POL-023 cấp thêm ngày 11/12/2026 cho F42 và F43; POL-024 cấp ngày 14/12/2026 cho F13. Số
+trống kế tiếp: **POL-025**.
 
 | Mã | Luật (ý định) | Hành động | Tính năng chủ | Giai đoạn | Trạng thái |
 |---|---|---|---|---|---|
@@ -469,6 +469,7 @@ trống kế tiếp: **POL-024**.
 | POL-021 | Tin dùng mẫu đồng hành chỉ gửi khi mẫu dùng được (bản đã duyệt đúng phiên bản, có duyệt y tế nếu là mẫu y tế, chưa quá hạn rà, xã của người nhận chưa tắt mẫu) và có căn cứ: trả lời tin đến của chính người nhận trong cửa sổ trả lời (24 giờ `[Mục tiêu]`), tin trạng thái tới người thân có đăng ký đang theo dõi, hoặc tin vòng người thân cho yêu cầu đã xác minh; không gửi chủ động. Chỉ trả `CHAN` hoặc `CHO_PHEP` | `GUI_TIN_DAN` có `template_id` thuộc danh mục đồng hành (bộ nạp đặt `companion_kind`; luật không dựa vào cờ `companion` do bên gọi gửi) | F42 (PR #52, T025; kiểm thử T010) | GĐ2+ | Cấp ngày 11/12; tệp `pol_021_companion_reply_only.py` |
 | POL-022 | Chỉ kích hoạt hay quay về gói vùng khi tác nhân là con người; khi kích hoạt, người duyệt khác người đề nghị; lưới tính mạng của gói đích không hẹp hơn gói đang chạy, hoặc hẹp hơn nhưng gói đích đã qua cổng trên bộ ca tính mạng hiện hành cho đúng mã băm và có lý do; đích quay về đã từng chạy và không chứa thành phần đã bị thu hồi; không còn mã chặn nào (thiếu từ khóa tính mạng của một ngôn ngữ, duyệt của đối tác, lời nhắc trong bản phát hành, cổng theo ngôn ngữ, loại gói, giấy phép tệp dữ liệu, đổi nước khi còn sự vụ mở, lưu trữ trong nước khi gói đòi). Chỉ trả `CHAN` hoặc `CHO_PHEP` | `KICH_HOAT_GOI_VUNG` (mới) với `operation` ∈ {`activate`, `rollback`}, dựng lúc người duyệt bấm duyệt | F43 (PR #57, T082; giá trị hành động của T081 vào cùng PR) | GĐ2+ | Cấp ngày 11/12; tệp `pol_022_locale_activation.py`; trả `reason_code` |
 | POL-023 | Gọi mô hình đám mây chỉ khi bên nhận có trong danh sách bên nhận đã duyệt của gói vùng đang chạy (`data_rules.processors`, mỗi mục có căn cứ chuyển dữ liệu); gói cấm chuyển ra nước ngoài thì chỉ cho bên nhận đặt ở nước của gói. Không đọc văn bản tin: việc che dữ liệu cá nhân vẫn là của POL-003 | `GOI_LLM_DAM_MAY` (có sẵn); ngữ cảnh do bộ nạp đặt từ gói đang chạy và cấu hình thật của máy khách, không từ biến vùng do bên gọi khai | F43 (PR #57, T102) | GĐ2+ | Cấp ngày 11/12; tệp `pol_023_data_transfer.py`; trả `reason_code` (data-model.md mục 2, T060) |
+| POL-024 | Chỉ người chỉ huy được bật lại tự động hóa sau nút dừng, phải ghi lý do (tiêu chí nút dừng của spec F13) | `BAT_LAI_TU_DONG_HOA` | F13 (#109) | GĐ1 | Đang dùng: `pol_024_automation_resume.py` (gộp vào nhánh tích hợp ở d2c6b35 ngày 14/12) |
 
 - Hành động ghi "(mới)" chưa có trong danh sách hành động của `ProposedAction` (hợp đồng của F01). PR viết
   luật thêm giá trị đó trong cùng PR với luật, chủ F01 duyệt (spec F01, data-model.md mục 1.7, việc T061 và T062
@@ -495,7 +496,7 @@ trống kế tiếp: **POL-024**.
   không dính tới gói vùng. Danh sách mã chặn cho màn hình (`blocking`) do F43 tính bằng chính hàm chỉ đọc mà bộ nạp
   dùng để đặt khóa `blocking_codes`; `PolicyVerdict` không mang danh sách. Thu hồi duyệt của đối tác không phải
   `ProposedAction`: người duyệt rút chữ ký của chính mình, không luật nào chặn việc đó.
-- Sổ ở `docs/POLICY.md` hiện ghi số trống kế tiếp là POL-012; T051 chép bảng này vào đó.
+- Sổ ở `docs/POLICY.md` đã chép bảng này (T051); cả hai nơi ghi số trống kế tiếp là POL-025 (đối chiếu 19/12/2026).
 
 ## Hành vi theo chế độ vận hành
 
