@@ -1020,7 +1020,9 @@ def test_diacritics_invariance():
     for idx, (acc_a, acc_b, noisy_a, noisy_b) in enumerate(_INVARIANCE_PAIRS, start=1):
         d1 = _dedup()
         inc1 = _seen(d1, f"acc-{idx}-a", acc_a, contact=f"c-{idx}-1")
-        k1 = d1.decide(_req(f"acc-{idx}-b", contact=f"c-{idx}-2", at=T0 + timedelta(minutes=10)), acc_b, [inc1]).kind
+        k1 = d1.decide(
+            _req(f"acc-{idx}-b", contact=f"c-{idx}-2", at=T0 + timedelta(minutes=10)), acc_b, [inc1]
+        ).kind
 
         d2 = _dedup()
         inc2 = _seen(d2, f"noi-{idx}-a", noisy_a, contact=f"c-{idx}-1")
