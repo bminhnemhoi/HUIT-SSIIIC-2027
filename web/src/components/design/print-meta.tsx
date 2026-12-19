@@ -16,12 +16,19 @@ export interface PrintAnchor {
  * nhật ký", không bịa số.
  */
 export function PrintMeta({ anchor, printedAt }: { anchor?: PrintAnchor | null; printedAt?: Date }) {
-  const [now, setNow] = useState<Date>(() => printedAt ?? new Date());
+  // Trang dựng sẵn lúc build: giờ ban đầu phải để trống, không thì tờ in giữ giờ build.
+  const [now, setNow] = useState<Date | null>(printedAt ?? null);
   useEffect(() => {
     if (printedAt) return;
     const bump = () => setNow(new Date());
+    const media = window.matchMedia("print");
+    const onMedia = () => media.matches && bump();
     window.addEventListener("beforeprint", bump);
-    return () => window.removeEventListener("beforeprint", bump);
+    media.addEventListener("change", onMedia);
+    return () => {
+      window.removeEventListener("beforeprint", bump);
+      media.removeEventListener("change", onMedia);
+    };
   }, [printedAt]);
   return (
     <div className="hidden border-t border-rule pt-3 text-ui-sm text-ink print:block">
@@ -33,7 +40,7 @@ export function PrintMeta({ anchor, printedAt }: { anchor?: PrintAnchor | null; 
       ) : (
         <p>Neo nhật ký: chưa có neo nhật ký</p>
       )}
-      <p suppressHydrationWarning>Thời điểm in: {fmtFull(now.toISOString())}</p>
+      {now && <p>Thời điểm in: {fmtFull(now.toISOString())}</p>}
     </div>
   );
 }

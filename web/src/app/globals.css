@@ -175,7 +175,9 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+    /* Màu đặc ngay từ đầu: transition-colors chuyển cả outline-color, để màu nhạt thì vòng tiêu điểm mờ lúc mới hiện. */
+    outline-color: var(--focus-ring);
   }
   html {
     @apply font-sans;

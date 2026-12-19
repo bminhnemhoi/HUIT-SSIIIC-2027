@@ -541,13 +541,13 @@ function PlanSheet({
                 onCheckedChange={(v) => toggle(a.incident_id, v === true)}
               />
               <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate text-ui-md font-semibold">
+                <p className="flex items-center gap-2 text-ui-md font-semibold">
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
-                  <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
+                  <span className="min-w-0 break-words">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
                 </p>
                 {!(canSwapRows && support.length === 0) && (
                   <>
-                    <p className="mt-0.5 truncate text-xs text-ink-soft">
+                    <p className="mt-0.5 break-words text-xs text-ink-soft">
                       {teamDisplayName(team, a.team_id)} · {TEAM_MODE_VI[a.mode] ?? a.mode}
                       {stop && ` · điểm ${stop.n}/${stop.of}`}
                     </p>
@@ -570,7 +570,7 @@ function PlanSheet({
                     <p className="font-medium text-ink">{split}</p>
                     <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
                       {support.map((s) => (
-                        <li key={s.teamId} className="truncate">
+                        <li key={s.teamId} className="break-words">
                           Hỗ trợ: {teamDisplayName(teamById.get(s.teamId), s.teamId)}
                           {s.carried !== null && ` · chở ${s.carried} người`}
                         </li>

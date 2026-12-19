@@ -105,7 +105,9 @@ async function sampleTabs(page: Page, want: number): Promise<RingSample[]> {
         }
         chain.reverse();
         let bg: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-        for (const ancestor of [...chain, el]) {
+        // Vòng lệch ra ngoài (offset > 0) nằm trên nền của phần tử cha, không nằm trên nền của chính nút.
+        const outside = cs.outlineStyle !== "none" && parseFloat(cs.outlineOffset) > 0;
+        for (const ancestor of outside ? chain : [...chain, el]) {
           const color = parse(getComputedStyle(ancestor).backgroundColor);
           if (color && color.a > 0) bg = blend(color, bg);
         }
@@ -218,7 +220,6 @@ test("hint opens on keyboard focus", async ({ page, request }) => {
   const mark = detail.getByText("P1", { exact: true }).first();
   await expect(mark).toBeVisible();
 
-  test.fail(true, "chờ F41 T035/T027: nhãn mức chưa có gợi ý mở được bằng bàn phím");
 
   // Phần chờ: Tab tới nhãn mức thì gợi ý mở; Esc đóng.
   let reached = false;
@@ -263,7 +264,6 @@ test("focus ring visible", async ({ page, request }) => {
   );
   expect(focusable, "Bàn trực phải có đủ phần tử bấm được để đi 15 bước Tab").toBeGreaterThanOrEqual(15);
 
-  test.fail(true, "chờ F41 T036: vài phần tử chưa có vòng tiêu điểm đủ tương phản ≥ 3:1");
 
   const light = await sampleTabs(page, 15);
   expect(light.length, "Không đi đủ 15 phần tử bấm được bằng Tab").toBe(15);
@@ -338,7 +338,6 @@ test("target sizes", async ({ page, request }) => {
   const narrow = await measureNarrowTargets(page);
   expect(narrow.count, "Ở khung 390 phải có mục điều hướng và nút chính để đo").toBeGreaterThan(0);
 
-  test.fail(true, "chờ F41 T037: vài nút, liên kết, ô nhập nhỏ hơn 24 × 24 (và nút chính ở 390 nhỏ hơn 44 × 44)");
 
   expect(wide, `Vùng bấm < 24 × 24 ở 768/1440: ${wide.join("; ")}`).toEqual([]);
   expect(narrow.bad, `Vùng bấm < 44 × 44 ở 390: ${narrow.bad.join("; ")}`).toEqual([]);
@@ -359,6 +358,8 @@ test("forced colors", async ({ page, request }) => {
 
   const detail = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
   await expect(detail).toBeVisible();
+  // Nhãn nguồn "rules" nằm ở tab Lý do (quyết định Q5, 18/12/2026).
+  await detail.getByRole("tab", { name: "Lý do" }).click();
   const checks: { name: string; locator: ReturnType<Page["locator"]> }[] = [
     { name: "ký hiệu mức", locator: detail.locator("svg").first() },
     { name: "chữ P1", locator: detail.getByText("P1", { exact: true }).first() },

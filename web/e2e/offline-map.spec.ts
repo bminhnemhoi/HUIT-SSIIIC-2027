@@ -509,7 +509,6 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
 
   // T034 chưa làm: chú thích đang là "Vị trí ước lượng, sai số khoảng …, (vòng nét đứt)" (geo.ts:107-115),
   // chưa nói vị trí ước lượng theo tâm xã như AC-F12-14.
-  test.fail(true, "chờ T034: chú thích 'vị trí ước lượng theo tâm xã'");
   expect(text).toContain("vị trí ước lượng theo tâm xã");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -529,7 +528,6 @@ test("nhan tong hop: chu giai", async ({ page }) => {
   expect(text).toContain("Vùng ngập");
 
   // Chú giải đang ghi "Vùng ngập (mô phỏng)", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
-  test.fail(true, "chờ AC-F12-16: chú giải ghi 'dữ liệu tổng hợp'");
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -546,7 +544,6 @@ test("nhan tong hop: dong nguon ban do", async ({ page }) => {
   expect(text).toContain("Ngập");
 
   // Dòng ghi công đang là "Ngập: mô phỏng", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
-  test.fail(true, "chờ AC-F12-16: dòng ghi nguồn bản đồ ghi 'dữ liệu tổng hợp'");
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

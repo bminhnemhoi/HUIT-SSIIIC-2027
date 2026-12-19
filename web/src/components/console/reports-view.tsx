@@ -346,7 +346,7 @@ function LedgerSection() {
               <span className="min-w-0">
                 <span className="font-medium">{d.title}</span>
                 {d.detail && <span className="text-ink-soft"> · {d.detail}</span>}
-                <span className="block truncate text-xs text-ink-faint">
+                <span className="block break-words text-xs text-ink-faint">
                   {ACTOR_VI[e.actor_kind]} <span className="font-mono">{e.actor_id}</span>
                   {e.incident_id && <span className="font-mono"> · {e.incident_id}</span>}
                 </span>

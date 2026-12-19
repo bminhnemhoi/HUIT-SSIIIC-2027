@@ -109,12 +109,13 @@ test("print is light with log anchor", async ({ page, request }, testInfo) => {
   await page.emulateMedia({ media: "print" });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  test.fail(true, "chờ F41 T047: chưa có nhánh in, khối PrintMeta và neo nhật ký");
 
   expect(await luminanceOf(page, "body"), "bản in phải nền gần trắng (độ sáng > 0,9)").toBeGreaterThan(0.9);
 
   // Thanh trên và nút bị ẩn khi in.
-  await expect(page.locator("nav[aria-label='Màn hình']"), "thanh điều hướng phải ẩn khi in").toBeHidden();
+  for (const nav of await page.locator("nav[aria-label='Màn hình']").all()) {
+    await expect(nav, "thanh điều hướng phải ẩn khi in").toBeHidden();
+  }
   await expect(page.getByRole("button", { name: "Tải CAP 1.2" }), "nút tải CAP phải ẩn khi in").toBeHidden();
 
   // Khối in: số thứ tự và mã băm của bản ghi neo, lấy từ dữ liệu báo cáo lúc tạo (không tính lại lúc in).

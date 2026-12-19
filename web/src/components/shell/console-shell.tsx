@@ -260,7 +260,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Màn hình"
-      className="fixed inset-x-0 bottom-0 z-40 grid h-13 grid-cols-5 gap-1 border-t border-rule bg-panel px-2 py-1 min-[861px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid h-13 grid-cols-5 gap-1 border-t border-rule bg-panel px-2 pt-0.5 pb-1 min-[861px]:hidden"
     >
       {NAV.filter((n) => n.mobile).map((n) => {
         const Icon = n.icon;
@@ -399,7 +399,9 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           {streamOk && <span className={cn("absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden", modeDot)} />}
           <span className={cn("relative size-2 rounded-full", modeDot)} />
         </span>
-        <span className="font-semibold">{modeLabel}</span>
+        <span data-design-component="mode" className="font-semibold forced-colors:px-1">
+          {modeLabel}
+        </span>
         <span className="sr-only">
           {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
         </span>

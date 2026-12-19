@@ -146,7 +146,7 @@ export function ReportApproval({
           Xuất bản đã duyệt
         </Button>
       </div>
-      {nextStep && <p className="text-xs text-ink-soft [text-wrap:pretty]">{nextStep}</p>}
+      {nextStep && <p className="print:hidden text-xs text-ink-soft [text-wrap:pretty]">{nextStep}</p>}
       <div className="space-y-1 print:hidden">
         {!mayDraft && (
           <p className="text-xs text-ink-soft">Vai {roleLabel(identity.role)} không lập được báo cáo; chỉ xem.</p>

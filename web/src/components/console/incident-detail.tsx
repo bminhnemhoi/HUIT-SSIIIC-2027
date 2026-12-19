@@ -214,7 +214,7 @@ function DetailBody({
           <div className="min-w-0 text-ui-base leading-snug">
             <p className="font-semibold">{need}</p>
             {message ? (
-              <p className="mt-0.5 line-clamp-2 text-ink-soft [text-wrap:pretty]">{message}</p>
+              <p className="mt-0.5 text-ink-soft [text-wrap:pretty]">{message}</p>
             ) : (
               <p className="mt-0.5 text-ink-faint">Tin không kèm nội dung chữ</p>
             )}
@@ -488,7 +488,9 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                   <time className="ml-auto shrink-0 text-xs text-ink-soft">{fmtTime(e.at)}</time>
                 </div>
                 <p className="text-ink">{evidenceDetailVi(e)}</p>
-                <p className="text-xs text-ink-faint">{evidenceSourceVi(e.source)}</p>
+                <p data-design-component="source" className="text-xs text-ink-faint">
+                  {evidenceSourceVi(e.source)}
+                </p>
               </li>
             ))}
           </ol>

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SimulatedLabel } from "@/components/design/labels";
 import { Input } from "@/components/ui/input";
 import { useFloodZones, useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
 import { useActiveCardId, useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
@@ -103,6 +104,7 @@ export function FieldView() {
                 </>
               )}
             </h1>
+            {list.some((t) => /TỔNG HỢP|mô phỏng/i.test(t.name)) && <SimulatedLabel className="mt-2">đội mô phỏng</SimulatedLabel>}
           </header>
 
           <div role="radiogroup" aria-label="Đội của bạn" className="flex gap-1.5 overflow-x-auto border-y border-rule px-4 py-2">

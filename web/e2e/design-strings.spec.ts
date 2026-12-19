@@ -192,6 +192,8 @@ test("long vietnamese strings", async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 720, height: 1000 });
   await openRoute(page, "/");
   await openFirstIncident(page);
+  // Bảng điểm nằm ở tab Lý do (quyết định 18/12/2026).
+  await page.getByRole("tab", { name: "Lý do" }).click();
   const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Tiêu chí" }) }).first();
   if ((await table.count()) === 0) {
     problems.push({

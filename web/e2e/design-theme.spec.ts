@@ -83,7 +83,6 @@ test("dark from first frame", async ({ page }) => {
   expect(res, "Không mở được /").not.toBeNull();
   expect(res!.status(), `/ trả ${res!.status()}`).toBeLessThan(400);
 
-  test.fail(true, "chờ F41 T044: <html> chưa mang lớp dark, nền tối hiện nhờ :root chứ không nhờ đoạn mã chặn");
 
   const classes = await page.evaluate(() => document.documentElement.className);
   expect(classes.split(/\s+/), "<html> phải có lớp dark ngay khung hình đầu").toContain("dark");

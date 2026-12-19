@@ -641,7 +641,7 @@ export const Queue = memo(function Queue({
                 group: showingSafe ? "open" : SAFE_GROUP,
               })
             }
-            className="rounded-control underline-offset-4 transition-colors hover:text-ink hover:underline aria-pressed:text-ink aria-pressed:underline"
+            className="min-h-6 rounded-control underline-offset-4 transition-colors hover:text-ink hover:underline aria-pressed:text-ink aria-pressed:underline"
           >
             {showingSafe ? (
               "Về đang mở"
