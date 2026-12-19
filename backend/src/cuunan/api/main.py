@@ -331,12 +331,15 @@ def health(center: CenterDep) -> dict[str, Any]:
         "valid"
     ]  # cùng phép kiểm với /api/ledger/verify: đọc lại kho lưu (F02 T015)
     geo = center.geo.status()
+    mode = (
+        center.mode_state.get()
+    )  # một lần đọc cho cả ba trường: nhãn, ghi chú và giờ không lệch nhau khi chế độ vừa đổi
     return {
         "status": "ok",
         "version": __version__,
-        "mode": center.mode_state.mode.value,  # chế độ lúc chạy (F19), không phải chỉ chế độ cấu hình
-        "mode_note": center.mode_note(),
-        "mode_changed_at": center.mode_state.get().changed_at.isoformat(),
+        "mode": mode.mode.value,  # chế độ lúc chạy (F19), không phải chỉ chế độ cấu hình
+        "mode_note": center.mode_note(mode.mode),
+        "mode_changed_at": mode.changed_at.isoformat(),
         "llm_provider": center.llm_provider,
         "llm_model": center.llm_model,  # F07 T009: mô hình đang ghim; None khi chỉ dùng quy tắc
         "llm_cache_entries": len(center.cache),
@@ -369,7 +372,7 @@ def _mode_view(center: CommandCenter) -> dict[str, Any]:
     snap = center.mode_state.get()
     return {
         "mode": snap.mode.value,
-        "mode_note": center.mode_note(),
+        "mode_note": center.mode_note(snap.mode),
         "changed_at": snap.changed_at.isoformat(),
         "changed_by": snap.changed_by,
         "kind": snap.kind,
