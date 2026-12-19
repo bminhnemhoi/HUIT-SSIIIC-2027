@@ -5,7 +5,6 @@ Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback
 
 import pytest
 
-from cuunan.comms.templates import APPROVED_TEMPLATES
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
 from cuunan.service import NotFoundError, PlanDecision
@@ -204,9 +203,7 @@ def test_multiple_sources_without_callback_do_not_send_confirmed(center, clock):
 
 @pytest.mark.parametrize("event", ["confirmed", "blocked"])
 def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, monkeypatch, event):
-    # POL-002 tiếp tục chặn các mẫu chưa duyệt bên ngoài ca kiểm thử.
-    monkeypatch.setitem(APPROVED_TEMPLATES, "DA_XAC_MINH", "")
-    monkeypatch.setitem(APPROVED_TEMPLATES, "PHAN_CONG_LAI", "")
+    # DA_XAC_MINH và PHAN_CONG_LAI có trong bộ mẫu, Vai A duyệt ngày 19/12/2026 (F16 US7).
     if event == "confirmed":
         # Dừng đồ thị ở UNCONFIRMED để gọi lại diễn ra trước khi hệ thống xếp mức.
         with monkeypatch.context() as patch:

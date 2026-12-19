@@ -40,6 +40,7 @@ from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, Recipient
 from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, OutboundWorker
 from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
+from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -406,6 +407,12 @@ def _needs_place(loc: Location) -> str | None:
 def plan_inputs_hash(plan: DispatchPlan) -> str:
     """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
     return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+
+
+def _template_version(template_id: str) -> dict[str, int]:
+    """Phiên bản của mẫu trong bộ mẫu, cho cổng POL-002 và bản ghi ``OUTBOX`` (F16 US7)."""
+    tpl = TEMPLATE_CATALOGUE.get(template_id)
+    return {"template_version": tpl.version} if tpl is not None else {}
 
 
 def _latest_contact(inc: Incident) -> str | None:
@@ -2472,6 +2479,7 @@ class CommandCenter:
             # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
             payload={
                 "template_id": msg.template_id,
+                **_template_version(msg.template_id),
                 "body_vi": msg.body_vi,
                 "slots": sorted({"ticket", *slots}),
                 "incident_state": inc.state.value,
@@ -2582,6 +2590,7 @@ class CommandCenter:
             incident_id=incident_id,
             payload={
                 "template_id": msg.template_id,
+                **_template_version(msg.template_id),  # F16 US7 (AC-F16-23): bản câu chữ đã gửi
                 "has_contact": msg.contact_ref is not None,
                 **decision.trace,
                 **(extra or {}),

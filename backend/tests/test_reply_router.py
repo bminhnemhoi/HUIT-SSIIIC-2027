@@ -2,7 +2,7 @@
 
 import pytest
 
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import PlanDecision
 from tests.test_center_flow import RELATIVE_P2
@@ -83,13 +83,18 @@ def test_two_open_incidents_ask_to_choose(center, clock, monkeypatch):
     offset = len(center.store.outbox)
     expected_codes = {first.ticket_code, second.ticket_code}
 
-    # POL-002 vẫn chặn theo cấu hình thật. Chỉ mô phỏng phê duyệt trong ca này.
+    # Mẫu chưa có người duyệt thì POL-002 chặn và tin trả lời không được xếp (F16 US7). Vai A duyệt CHON_MA ngày
+    # 19/12/2026, nên phần sau chạy với bộ mẫu thật.
+    approved = CATALOGUE["CHON_MA"]
+    monkeypatch.setitem(
+        CATALOGUE, "CHON_MA", approved.model_copy(update={"approved_by": None, "approved_on": None})
+    )
     with pytest.raises(RuntimeError, match="chưa xếp được tin hỏi chọn mã phiếu"):
         center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
     assert len(center.store.outbox) == offset
     assert all(inc.state == S.STALE for inc in incidents)
     assert not center.store.citizen_replies
-    monkeypatch.setitem(APPROVED_TEMPLATES, "CHON_MA", "")
+    monkeypatch.setitem(CATALOGUE, "CHON_MA", approved)
 
     result = _route(center, clock, "AN TOAN", contact)
     assert result.kind == "ASKED_TO_CHOOSE"

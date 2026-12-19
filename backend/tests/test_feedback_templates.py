@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from cuunan.comms.feedback_templates import render_feedback
-from cuunan.comms.templates import APPROVED_TEMPLATES, FOOTER, TemplateError
+from cuunan.comms.templates import FOOTER, TemplateError
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from tests.test_center_flow import MSG_A
 
@@ -64,11 +64,9 @@ def test_unknown_template_and_malformed_ticket_are_refused():
         _render("DA_GIAO_DOI", ticket="abc")
 
 
-def test_eta_message_before_en_route_is_blocked_by_pol009(center, monkeypatch):
+def test_eta_message_before_en_route_is_blocked_by_pol009(center):
     """Bộ báo tin gắn khe giờ đến cho ``DOI_DANG_DEN_ETA``, nên POL-009 xét theo trạng thái thật của sự vụ."""
-    monkeypatch.setitem(
-        APPROVED_TEMPLATES, "DOI_DANG_DEN_ETA", ""
-    )  # duyệt trong kiểm thử: chỉ còn POL-009 quyết
+    # DOI_DANG_DEN_ETA đã duyệt trong bộ mẫu (19/12/2026): chỉ còn POL-009 quyết
     r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
     assert center.incident(r.incident_id).state != S.EN_ROUTE
     msg = _render("DOI_DANG_DEN_ETA", ticket=r.ticket_code, state=S.EN_ROUTE, eta_minutes=12)
