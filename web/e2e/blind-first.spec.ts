@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blockExternal } from "./fixtures/console";
+import { postMessage } from "./helpers";
 
 /**
  * F13 T026: đánh giá độc lập trước cho ca có thể là P1 (US5, AC-F13-04, AC-F13-18..20).
@@ -74,9 +75,7 @@ test.describe("Đánh giá độc lập (F13 GĐ1)", () => {
     expect(turnedOn.ok(), `Bật chế độ thất bại: ${turnedOn.status()} ${await turnedOn.text()}`).toBeTruthy();
 
     // Chế độ chỉ áp cho sự vụ tạo SAU khi bật (AC-F13-29).
-    const posted = await request.post(`${API}/api/messages`, { data: { text: P1_TEXT } });
-    expect(posted.ok(), `Gửi tin thất bại: ${posted.status()} ${await posted.text()}`).toBeTruthy();
-    const { incident_id } = (await posted.json()) as { incident_id: string };
+    const { incident_id } = await postMessage(request, { text: P1_TEXT }, { api: API });
 
     // Người trực chưa chọn mức: máy chủ trả cờ chờ đánh giá và KHÔNG có mức của máy (AC-F13-18).
     const detail = await request.get(`${API}/api/incidents/${incident_id}`, { headers: TRUC_XA });

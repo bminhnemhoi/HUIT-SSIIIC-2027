@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CheckCheckIcon, Loader2Icon, NavigationIcon, OctagonXIcon } from "lucide-react";
+import { CheckCheckIcon, Loader2Icon, MapPinIcon, NavigationIcon, OctagonXIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFloodZones, useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
-import { fmtDurationLong, minutesBetween } from "@/lib/format";
+import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
@@ -19,6 +19,12 @@ import { ErrorNotice } from "./error-notice";
 import { PriorityBadge } from "./marks";
 
 const ACTIVE = ["ASSIGNED", "EN_ROUTE"];
+const ACTION_CONFIRMATION: Record<TeamUpdateStatus, string> = {
+  nhan: "Đã nhận nhiệm vụ",
+  da_toi: "Đã ghi giờ tới",
+  da_an_toan: "Đã báo an toàn",
+  khong_tiep_can: "Đã báo không tiếp cận được",
+};
 
 /** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. Thiết kế cho điện thoại. */
 export function FieldView() {
@@ -34,7 +40,17 @@ export function FieldView() {
     () => (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state)),
     [incidents.data, teamId],
   );
-  const withTasks = new Set((incidents.data ?? []).filter((i) => i.assigned_team_id && ACTIVE.includes(i.state)).map((i) => i.assigned_team_id));
+  // F14 T027: sự vụ tách cho nhiều đội. Đội hỗ trợ thấy việc mình đi cùng, nhưng tiến độ do đội chính báo.
+  const helping = useMemo(
+    () => (incidents.data ?? []).filter((i) => i.support_team_ids?.includes(teamId) && ACTIVE.includes(i.state)),
+    [incidents.data, teamId],
+  );
+  const withTasks = new Set(
+    (incidents.data ?? [])
+      .filter((i) => ACTIVE.includes(i.state))
+      .flatMap((i) => [i.assigned_team_id, ...(i.support_team_ids ?? [])])
+      .filter(Boolean),
+  );
   const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
   const flood = useFloodZones();
   const narrow = useMedia(NARROW_QUERY);
@@ -116,7 +132,7 @@ export function FieldView() {
             </p>
           )}
 
-          {(!team || tasks.length === 0) && (
+          {(!team || tasks.length + helping.length === 0) && (
             <div className="px-5 py-4">
               <p className="text-ui-base font-semibold">
                 {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
@@ -134,6 +150,33 @@ export function FieldView() {
               </li>
             ))}
           </ul>
+
+          {helping.length > 0 && (
+            <section aria-label="Đi hỗ trợ đội khác" className="border-t border-rule px-5 py-4">
+              <h2 className="text-ui-md font-semibold">Đi hỗ trợ · {helping.length}</h2>
+              <ul className="mt-2 divide-y divide-rule">
+                {helping.map((i) => {
+                  const lead = list.find((t) => t.team_id === i.assigned_team_id);
+                  return (
+                    <li key={i.incident_id} className="py-2.5 text-ui-sm">
+                      <p className="flex items-center gap-2 font-semibold">
+                        <PriorityBadge priority={i.priority} />
+                        <span className="font-mono">{i.ticket_code}</span>
+                        <span className="truncate text-ink-soft">{i.location.commune ?? ""}</span>
+                      </p>
+                      <p className="mt-1 text-ink-soft">
+                        {i.people_count != null ? `${i.people_count} người` : "chưa rõ số người"} · đội chính{" "}
+                        <span className="text-ink">{lead ? shortName(lead.name) : (i.assigned_team_id ?? "—")}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        Tiến độ (Nhận, Đã an toàn) do đội chính báo. Đội rảnh lại khi đội chính báo xong.
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           {team && !canAct && (
             <p className="px-5 pb-4 text-xs text-ink-soft">
@@ -161,11 +204,12 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
   const m = useTeamStatus();
   const [note, setNote] = useState("");
   const loc = inc.location;
-  const vars = (status: TeamUpdateStatus) => ({ teamId, body: { incident_id: inc.incident_id, status, note: note.trim() } });
+  const vars = (status: TeamUpdateStatus) => ({
+    teamId,
+    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: crypto.randomUUID() },
+  });
   const done = (status: TeamUpdateStatus) => {
-    toast.success(
-      status === "nhan" ? "Đã nhận nhiệm vụ" : status === "da_an_toan" ? "Đã báo an toàn" : "Đã báo không tiếp cận được",
-    );
+    toast.success(ACTION_CONFIRMATION[status]);
     setNote("");
   };
   const send = (status: TeamUpdateStatus) => m.mutate(vars(status), { onSuccess: () => done(status) });
@@ -207,6 +251,12 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
             <dt className="text-xs text-ink-soft">Đã chờ</dt>
             <dd className="tabular">{fmtDurationLong(minutesBetween(inc.first_reported_at, now))}</dd>
           </div>
+          {inc.arrived_at && (
+            <div className="col-span-2">
+              <dt className="text-xs text-ink-soft">Giờ tới</dt>
+              <dd className="tabular">{fmtTime(inc.arrived_at)}</dd>
+            </div>
+          )}
           <div className="col-span-2">
             <dt className="text-xs text-ink-soft">Vị trí</dt>
             <dd className={cn(coarse && "text-review-ink")}>
@@ -248,6 +298,11 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
         )}
         {inc.state === "EN_ROUTE" && (
           <div className="grid gap-2">
+            {!inc.arrived_at && (
+              <Button variant="outline" className="h-12 w-full rounded-full text-base" disabled={busy} onClick={() => send("da_toi")}>
+                <MapPinIcon aria-hidden /> Đã tới
+              </Button>
+            )}
             <ConfirmDialog
               title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
               confirmLabel="Xác nhận đã an toàn"

@@ -5,17 +5,20 @@ from __future__ import annotations
 import atexit
 import json
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
+from cuunan.ledger import DecisionLedger
 from cuunan.service import CommandCenter
 from tests.netguard import NetworkGuard
+from tests.pilot_db import pilot_db  # noqa: F401  (fixture CSDL thí điểm, F02 US4)
 
 TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 21, 0, tzinfo=TZ)
@@ -120,13 +123,27 @@ def data_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(data_dir: Path, tmp_path: Path) -> Settings:
+    # _env_file=None + giá trị tường minh: kiểm thử không bao giờ đọc backend/.env (có thể chứa khóa thật)
     return Settings(
+        _env_file=None,
         mode=OperatingMode.OFFLINE,
         llm_provider=LlmProvider.NONE,
         data_dir=data_dir,
         state_dir=tmp_path / ".state",
         llm_cache_path=tmp_path / "cache" / "llm.json",
+        # F03 T016: kiểm thử chạy trên kho bộ nhớ dù máy dev đặt CUUNAN_STORE_BACKEND=sqlite; bản bền có kiểm thử riêng
+        store_backend="memory",
+        checkpoint_backend="memory",
         operating_provinces=["Đắk Lắk"],
+        # F21: ảnh và bộ đệm mô tả ảnh của kiểm thử nằm trong thư mục tạm, không ghi vào backend/.data của repo
+        media_dir=tmp_path / "media",
+        vision_cache=tmp_path / "cache" / "vision.json",
+        geo_provider="none",
+        goong_api_key=None,
+        # F05: khóa HMAC tổng hợp của mã liên lạc, để kiểm thử chuyển sang ONLINE (bắt buộc có khóa) vẫn dựng được
+        contact_key=SecretStr("khoa-lien-lac-kiem-thu"),
+        geo_cache_path=None,
+        routing_provider="haversine",
     )
 
 
@@ -153,3 +170,61 @@ def operator() -> Actor:
 @pytest.fixture
 def team_lead() -> Actor:
     return Actor(ActorKind.HUMAN, "doi-truong-c", Role.DOI_TRUONG)
+
+
+@pytest.fixture
+def ledger_with() -> Callable[..., DecisionLedger]:
+    """F02 T002: dựng nhật ký ``n`` bản ghi hệ thống tổng hợp; có ``path`` thì ghi kèm ra tệp lưu (JSONL)."""
+
+    def build(n: int, path: Path | None = None) -> DecisionLedger:
+        ledger = DecisionLedger(path)
+        for k in range(n):
+            ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="kiem-thu",
+                action=f"TEST:{k}",
+                payload={"k": k, "vi": "Hòa Thịnh"},
+                at=T0 + timedelta(seconds=k),
+            )
+        return ledger
+
+    return build
+
+
+@pytest.fixture
+def checkin_template(monkeypatch: pytest.MonkeyPatch):
+    """F32: mẫu ``DIEM_DANH`` đã duyệt, cố định trong phạm vi một kiểm thử (kiểm thử không phụ thuộc người duyệt thật)."""
+    from dataclasses import replace
+
+    from cuunan.comms import templates
+
+    tpl = replace(templates.CHECKIN_TEMPLATES["DIEM_DANH"], approved_by="kiem-thu", approved_at="2026-12-18")
+    monkeypatch.setitem(templates.CHECKIN_TEMPLATES, "DIEM_DANH", tpl)
+    return tpl
+
+
+class SpanSink:
+    """F25 T004: truy vết bật, ghi vào bộ nhận trong bộ nhớ; ``spans()`` trả các đoạn đã đóng."""
+
+    def __init__(self, settings: Settings) -> None:
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        from cuunan.obs import Tracing
+
+        self.settings = settings.model_copy(update={"trace_enabled": True})
+        self.exporter = InMemorySpanExporter()
+        self.tracing = Tracing(self.settings, exporter=self.exporter)
+
+    def center(self, **kwargs: object) -> CommandCenter:
+        return CommandCenter(self.settings, tracing=self.tracing, use_configured_client=False, **kwargs)  # pyright: ignore[reportArgumentType]
+
+    def spans(self) -> list:
+        return list(self.exporter.get_finished_spans())
+
+
+@pytest.fixture
+def span_sink(settings: Settings) -> Iterator[SpanSink]:
+    pytest.importorskip("opentelemetry.sdk")
+    sink = SpanSink(settings)
+    yield sink
+    sink.tracing.shutdown()

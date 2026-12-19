@@ -1,0 +1,7 @@
+# F27: dùng khi khởi động từ gói ngoại tuyến (start.sh, reset.sh).
+# `docker load` không giữ digest của ảnh kéo từ kho, nên tham chiếu `ollama/ollama:<thẻ>@sha256:...` trong
+# docker-compose.yml buộc Docker tìm lại trên Internet. Ở đây dùng thẻ thường; start.sh đối chiếu ID ảnh đã nạp với
+# trường `pinned` trong manifest.json, nên ảnh vẫn bị ghim.
+services:
+  ollama:
+    image: ollama/ollama:0.40.21

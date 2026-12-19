@@ -1,5 +1,6 @@
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import LlmProvider, OperatingMode
 from cuunan.domain.enums import Channel, Hazard, Priority, ResultSource, Vulnerable, WaterTrend
@@ -94,6 +95,7 @@ def test_unexpected_client_error_still_falls_back_to_rules(settings):
 def test_cloud_llm_not_called_offline(settings):
     llm = FakeLlm(FIELDS)
     llm.provider = "anthropic"
+    llm.cloud = True  # cục bộ hay không theo chính client (F07 T029), như AnthropicClient thật
     s = settings.model_copy(update={"mode": OperatingMode.OFFLINE, "llm_provider": LlmProvider.ANTHROPIC})
     out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(_msg())
     assert llm.calls == 0
@@ -103,12 +105,40 @@ def test_cloud_llm_not_called_offline(settings):
 def test_cloud_llm_used_online_after_policy(settings):
     llm = FakeLlm(FIELDS)
     llm.provider = "anthropic"
+    llm.cloud = True
     s = settings.model_copy(update={"mode": OperatingMode.ONLINE})
     out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(
         _msg("goi [SĐT] nha o Hoa Thinh Tay Hoa")
     )
     assert llm.calls == 1
     assert out.request.source == ResultSource.LIVE
+
+
+# --- F06 T018 (AC-F06-13): bản gửi tới mô hình đám mây không còn tên người, RawMessage không đổi.
+@pytest.mark.parametrize(("provider", "cloud"), [("anthropic", True), ("ollama", True)])
+def test_cloud_payload_has_no_names(settings, provider, cloud):
+    seen: list[str] = []
+
+    class CapturingLlm(FakeLlm):
+        def extract(self, text, *, large=False):
+            seen.append(text)
+            return super().extract(text, large=large)
+
+    llm = CapturingLlm(FIELDS)
+    llm.provider = provider
+    llm.cloud = cloud
+    s = settings.model_copy(update={"mode": OperatingMode.ONLINE})
+    original = "nha bà Lan va anh Tuấn o xa Hoa Thinh, co bà ngoại 80t, chi H. goi [SĐT]"
+    msg = _msg(original)
+    out = ExtractionService(s, RESOLVER, llm, JsonCache(None)).extract(msg)
+    assert out.request.source == ResultSource.LIVE
+    assert len(seen) == 1
+    assert "Lan" not in seen[0]
+    assert "Tuấn" not in seen[0]
+    assert "H." not in seen[0]
+    assert "[TÊN]" in seen[0]
+    assert "bà ngoại" in seen[0]
+    assert msg.text == original
 
 
 # --- F07 T003 (AC-F07-06): khóa bộ đệm đổi theo nội dung lời nhắc và lược đồ, không chỉ theo số phiên bản.
@@ -265,7 +295,10 @@ def test_ollama_cloud_model_or_other_host_counts_as_cloud(url, model):
         ("http://0.0.0.0:11434", "qwen3:1.7b"),
     ],
 )
-def test_ollama_on_this_machine_is_local(url, model):
+def test_ollama_on_this_machine_is_local(url, model, monkeypatch):
+    # Tên và máy cho biết "có thể cục bộ"; Ollama xác nhận mô hình chạy ở đây (rà #91). Không kết nối thật: kiểm thử
+    # không được rời máy (bất biến 7), mà host.docker.internal, ollama chỉ là máy này khi chạy trong compose.
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"details": {"family": "qwen3"}}))
     assert OllamaClient(url, model).cloud is False
 
 
@@ -308,7 +341,8 @@ def test_configured_ollama_cloud_model_is_never_called_offline(settings, monkeyp
     posts: list[str] = []
 
     def fake_post(url, **kwargs):
-        posts.append(kwargs["json"]["model"])
+        if url.endswith("/api/chat"):  # /api/show chỉ hỏi mô hình chạy ở đâu, không mang văn bản
+            posts.append(kwargs["json"]["model"])
         return _OllamaReply()
 
     monkeypatch.setattr(httpx, "post", fake_post)
@@ -422,7 +456,10 @@ def test_online_cloud_call_never_sees_a_raw_phone(settings, raw):
     """ONLINE, LLM đám mây: số dạng lạ từng tới mô hình nguyên văn và không thành contact_ref. Nay cổng tiếp nhận che
     và giữ số để gọi lại; dạng cổng không nhận ("0900/000/127") thì POL-003 chặn, tin đi bằng bộ quy tắc."""
     spy = _CloudSpy()
-    center = CommandCenter(settings.model_copy(update={"mode": OperatingMode.ONLINE}), client=spy)
+    center = CommandCenter(
+        settings.model_copy(update={"mode": OperatingMode.ONLINE, "contact_key": SecretStr("test-key")}),
+        client=spy,
+    )
     r = center.ingest(f"Nhà bà Lan thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên, gọi {raw}", Channel.ZALO)
     assert all(not any(ch.isdigit() for ch in t) for t in spy.seen), spy.seen
     if raw == "0900/000/127":
@@ -431,3 +468,253 @@ def test_online_cloud_call_never_sees_a_raw_phone(settings, raw):
     else:
         assert len(spy.seen) == 1
         assert center.store.messages[r.msg_id].contact_ref is not None
+
+
+@pytest.mark.parametrize("model", ["gemma4:31b-cloud", "deepseek-v4.1-flash:cloud", "glm-4.6:cloud"])
+def test_cloud_suffixed_local_model_treated_as_cloud(settings, monkeypatch, model):
+    """AC-F18-17 (F18 T032): Ollama trên chính máy này nhưng tên mô hình mang hậu tố đám mây là mô hình đám mây.
+
+    OFFLINE: không gửi gì, kết quả nhãn ``rules``. ONLINE: đi qua POL-003 như mọi mô hình đám mây; văn còn số dạng
+    cổng tiếp nhận không che bị chặn (``POLICY:CHAN``, không gửi), văn sạch được gửi đúng một lần với nhãn ``live``.
+    """
+    posts: list[str] = []
+
+    def fake_post(url, **kwargs):
+        posts.append(kwargs["json"]["messages"][-1]["content"])
+        return _OllamaReply()
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    client = OllamaClient("http://localhost:11434", model)
+    assert client.cloud is True
+
+    offline = CommandCenter(settings.model_copy(update={"mode": OperatingMode.OFFLINE}), client=client)
+    r = offline.ingest("Nhà thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, nước lên", Channel.ZALO)
+    assert posts == []
+    assert _extract_source(offline, r.msg_id) == ResultSource.RULES.value
+
+    online = CommandCenter(settings.model_copy(update={"mode": OperatingMode.ONLINE}), client=client)
+    online.ingest("Nhà thôn Mỹ Xuân xã Hòa Thịnh kẹt trên mái, gọi 0900/000/127", Channel.ZALO)
+    assert posts == []  # POL-003 chặn trước khi tới mạng
+    assert [e.payload["requested"] for e in online.ledger if e.action == "POLICY:CHAN"] == ["GOI_LLM_DAM_MAY"]
+    r = online.ingest("Nhà thôn Phú Thứ xã Hòa Đồng kẹt trên mái, nước lên nhanh", Channel.ZALO)
+    assert len(posts) == 1
+    assert _extract_source(online, r.msg_id) == ResultSource.LIVE.value
+
+
+def _extract_source(center: CommandCenter, msg_id: str) -> str:
+    return next(
+        e.payload["source"] for e in center.ledger if e.action == "EXTRACT" and e.payload["msg_id"] == msg_id
+    )
+
+
+# ------------------------------------------------------------------ rà #91: bí danh của mô hình đám mây (POL-003)
+def _show(payload, status=200, calls=None):
+    def post(url, json=None, timeout=None, **kw):
+        assert url.endswith("/api/show")
+        if calls is not None:
+            calls.append(json)
+        return httpx.Response(status, json=payload, request=httpx.Request("POST", url))
+
+    return post
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"remote_host": "https://ollama.com:443", "remote_model": "gpt-oss:120b"},
+        {"remote_model": "gpt-oss:120b"},
+        {"remote_host": "https://ollama.com:443"},
+    ],
+)
+def test_ollama_alias_of_a_cloud_model_counts_as_cloud(monkeypatch, payload):
+    """``ollama cp gpt-oss:120b-cloud mo-hinh-cua-em`` tạo một tên trông như mô hình cục bộ, nhưng Ollama vẫn gửi văn bản
+    lên máy chủ của nó. Tên không nói được điều đó; ``/api/show`` thì có (``remote_host``, ``remote_model``)."""
+    monkeypatch.setattr(llm_mod.httpx, "post", _show(payload))
+    assert OllamaClient("http://localhost:11434", "mo-hinh-cua-em").cloud is True
+
+
+def test_a_model_ollama_runs_here_is_local_and_asked_once(monkeypatch):
+    calls: list = []
+    monkeypatch.setattr(
+        llm_mod.httpx, "post", _show({"details": {"family": "qwen3"}, "model_info": {}}, calls=calls)
+    )
+    client = OllamaClient("http://localhost:11434", "qwen3:1.7b")
+    assert client.cloud is False
+    assert client.cloud is False
+    assert calls == [{"model": "qwen3:1.7b"}]
+
+
+def test_ollama_not_running_is_not_cloud_and_is_asked_again(monkeypatch):
+    """Không kết nối được tới Ollama trên máy này: không văn bản nào rời máy (lời gọi trích xuất cũng hỏng), nên không
+    coi là đám mây; lần sau hỏi lại vì Ollama có thể vừa bật."""
+    calls: list = []
+
+    def refused(url, json=None, timeout=None, **kw):
+        calls.append(url)
+        raise httpx.ConnectError("refused", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(llm_mod.httpx, "post", refused)
+    client = OllamaClient("http://localhost:11434", "qwen3:1.7b")
+    assert client.cloud is False
+    assert client.cloud is False
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "post",
+    [
+        _show({"error": "lỗi máy chủ"}, status=500),
+        _show(["không phải một đối tượng"]),
+        lambda url, **kw: (_ for _ in ()).throw(
+            httpx.ReadTimeout("chậm", request=httpx.Request("POST", url))
+        ),
+    ],
+    ids=["500", "sai-dang", "qua-gio"],
+)
+def test_an_unclear_answer_from_ollama_counts_as_cloud(monkeypatch, post):
+    """Ollama trả lời nhưng không rõ mô hình chạy ở đâu: đóng khi lỗi, coi như đám mây (OFFLINE không gọi, chế độ khác
+    qua POL-003)."""
+    monkeypatch.setattr(llm_mod.httpx, "post", post)
+    assert OllamaClient("http://localhost:11434", "qwen3:1.7b").cloud is True
+
+
+def test_model_not_pulled_is_not_cloud(monkeypatch):
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"error": "model not found"}, status=404))
+    assert OllamaClient("http://localhost:11434", "chua-tai").cloud is False
+
+
+def test_report_writer_uses_the_same_check(monkeypatch):
+    from cuunan.reports.rewrite import OllamaWriter
+
+    monkeypatch.setattr(llm_mod.httpx, "post", _show({"remote_model": "gpt-oss:120b"}))
+    assert OllamaWriter("http://localhost:11434", "mo-hinh-cua-em").cloud is True
+
+
+# --- F07 T040 (AC-F07-21, AC-F07-22): giá trị chỉ do mô hình và đoạn địa chỉ phải có căn cứ trong tin --------------------
+ADULTS = "nha co 3 nguoi lon, nuoc len toi dau goi"
+INVENTED = LlmFields(
+    reporter_is_victim=True,
+    people_count=3,
+    vulnerable=[Vulnerable.TRE_SO_SINH],
+    hazards=[Hazard.NUOC_DANG],
+    water_trend=WaterTrend.DANG_LEN,
+    says_already_safe=False,
+    address_text=None,
+    confidence=0.9,
+)
+
+
+def _center_with(settings, fields) -> CommandCenter:
+    return CommandCenter(settings, client=FakeLlm(fields))
+
+
+def test_model_only_value_flagged(settings):
+    """Mô hình gắn "trẻ sơ sinh" cho tin chỉ có người lớn: giá trị được giữ nhưng bị đánh dấu, và mỗi trường có nguồn."""
+    out = ExtractionService(settings, RESOLVER, FakeLlm(INVENTED), JsonCache(None)).extract(_msg(ADULTS))
+    assert Vulnerable.TRE_SO_SINH in out.request.vulnerable
+    assert out.model_only == ("vulnerable:tre_so_sinh",)
+    assert out.provenance["vulnerable"] == "mo_hinh"
+    assert out.provenance["hazards"] == "ca_hai"
+    assert out.provenance["says_already_safe"] == "ca_hai"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha co 2 be duoi 1 tuoi, nuoc len toi dau goi",
+        "vợ em mới đẻ, nước lên tới đầu gối",
+        "can sua bim gap, nuoc len toi dau goi",
+        "we have a 6 months old, water rising",
+    ],
+)
+def test_loose_wording_is_enough_ground(settings, text):
+    """Luật có thể không nhận ra cách nói này, nhưng tin có nhắc: giá trị của mô hình không bị đánh dấu."""
+    out = ExtractionService(settings, RESOLVER, FakeLlm(INVENTED), JsonCache(None)).extract(_msg(text))
+    assert "vulnerable:tre_so_sinh" not in out.model_only
+
+
+def test_invented_danger_waits_for_a_human_instead_of_becoming_p1(settings):
+    center = _center_with(settings, INVENTED)
+    inc = center.incident(center.ingest(ADULTS, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET  # không P1 vì mô hình, cũng không tự P2/P3
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert not [h for h in inc.triage.rule_hits if h.startswith("R_TINH_MANG")]
+    assert "gọi lại" in inc.triage.rationale_vi
+    assert center.incident_detail(inc.incident_id)["model_only"] == ["vulnerable:tre_so_sinh"]
+    payload = next(e for e in center.ledger if e.action == "EXTRACT").payload
+    assert payload["model_only"] == ["vulnerable:tre_so_sinh"]
+    assert payload["provenance"]["vulnerable"] == "mo_hinh"
+
+
+def test_rule_danger_keeps_p1_next_to_an_invented_one(settings):
+    """Sàn P1 của luật không đổi: "kẹt trên mái, nước đang lên" vẫn P1 dù mô hình bịa thêm."""
+    center = _center_with(settings, INVENTED)
+    inc = center.incident(center.ingest(LIFE_TEXT, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
+
+
+def test_a_human_who_confirms_the_group_makes_it_count(settings, operator):
+    """Người trực gọi lại, xác nhận có trẻ sơ sinh: từ đó là giá trị của người và luật tính mạng áp dụng như thường."""
+    center = _center_with(settings, INVENTED)
+    iid = center.ingest(ADULTS, Channel.ZALO).incident_id
+    center.fields.edit(
+        iid,
+        operator,
+        "gọi lại: có cháu 2 tháng và người già",
+        vulnerable=[Vulnerable.TRE_SO_SINH, Vulnerable.NGUOI_GIA],
+    )
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert center.incident_detail(iid)["model_only"] == []
+
+
+def test_a_value_set_by_a_human_survives_a_later_invented_claim(settings, operator):
+    """Người trực đặt "trẻ sơ sinh" trước; tin sau của cùng hộ chỉ có mô hình nêu: giá trị của người không bị bỏ theo."""
+    llm = FakeLlm(INVENTED.model_copy(update={"vulnerable": []}))
+    center = CommandCenter(settings, client=llm)
+    text = "nha toi o thon 2 xa hoa dong, co 3 nguoi lon, nuoc len toi dau goi"
+    iid = center.ingest(text, Channel.ZALO, phone="0900000811").incident_id
+    center.fields.edit(
+        iid,
+        operator,
+        "gọi lại: có cháu 2 tháng, bà cụ",
+        vulnerable=[Vulnerable.TRE_SO_SINH, Vulnerable.NGUOI_GIA],
+    )
+    llm.fields = INVENTED
+    again = center.ingest(text + ", van con cho", Channel.ZALO, phone="0900000811")
+    assert again.incident_id == iid
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert center.incident_detail(iid)["model_only"] == []
+
+
+def test_detail_shows_where_each_field_came_from(settings):
+    """Hợp đồng api-health-and-detail: mỗi tin có ``provenance`` là danh sách trường, nguồn và dấu chỉ do mô hình."""
+    center = _center_with(settings, INVENTED)
+    iid = center.ingest(ADULTS, Channel.ZALO).incident_id
+    [row] = center.incident_detail(iid)["requests"]
+    by_field = {p["field"]: p for p in row["provenance"]}
+    assert by_field["vulnerable"] == {"field": "vulnerable", "origin": "mo_hinh", "model_only": True}
+    assert by_field["hazards"] == {"field": "hazards", "origin": "ca_hai", "model_only": False}
+
+
+def test_ungrounded_address_hint_dropped(settings):
+    """Mô hình chép "Hòa Mỹ Đông" trong khi tin nói Hòa Đồng: bỏ đoạn đó, giải vị trí từ chính văn bản tin."""
+    text = "cuu voi nha toi o thon 2 xa hoa dong, nuoc ngap toi nguc"
+    wrong = INVENTED.model_copy(update={"address_text": "xã Hòa Mỹ Đông, huyện Tây Hòa"})
+    svc = ExtractionService(settings, RESOLVER, FakeLlm(wrong), JsonCache(None))
+    out = svc.extract(_msg(text))
+    plain = ExtractionService(settings, RESOLVER).extract(_msg(text))
+    assert out.address_hint_dropped
+    assert out.request.location.commune_code == plain.request.location.commune_code
+    copied = INVENTED.model_copy(update={"address_text": "Thôn 2, xã Hòa Đồng"})  # thêm dấu không phải là bịa
+    assert (
+        not ExtractionService(settings, RESOLVER, FakeLlm(copied), JsonCache(None))
+        .extract(_msg(text))
+        .address_hint_dropped
+    )

@@ -186,7 +186,8 @@ def test_set_location_entry_has_no_raw_coordinates(center, operator):
     assert "lon" not in entry.payload
     assert "12.8896" not in entry.model_dump_json()
     assert "109.257" not in entry.model_dump_json()
-    assert set(entry.payload) == {"from", "to", "commune_code", "loc_hash"}
+    assert set(entry.payload) == {"from", "to", "commune_code", "loc_hash", "source"}
+    assert entry.payload["source"] == "ghim"
     assert (entry.payload["from"], entry.payload["to"]) == ("khong_ro", "toa_do")
     assert len(entry.payload["loc_hash"]) == 16
     assert int(entry.payload["loc_hash"], 16) >= 0

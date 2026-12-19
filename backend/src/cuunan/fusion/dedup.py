@@ -27,20 +27,24 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng), hoặc cùng nêu
     tuổi người cùng lứa mà không tuổi nào gần nhau ("bà cụ 80 tuổi" và "ông cụ 92 tuổi") → không tự gộp; đủ ngưỡng cờ
     thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
-  * ngưỡng cờ ≤ điểm < ngưỡng gộp → sự vụ mới kèm cờ ``VUNG_BIEN``.
+  * ngưỡng cờ ≤ điểm < ngưỡng gộp → sự vụ mới kèm cờ ``VUNG_BIEN``;
+  * tin đến sau cửa sổ gộp nhưng còn trong cửa sổ cờ (``flag_window_min``) → chỉ gắn cờ, không gộp dù đủ điểm: tin cũ
+    đăng lại sau khi hộ đã được cứu là lúc người trực cần thấy sự vụ cũ nhất;
+  * tin tự nói là báo tiếp ("hồi sáng có nhắn", "báo lại") hoặc báo đã xong, cùng xã với sự vụ → cộng FOLLOW_UP_WEIGHT,
+    chỉ để gắn cờ tới FOLLOW_UP_FLAGS sự vụ khớp nhất, không bao giờ đủ để tự gộp.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
-from cuunan.fusion.evidence import count_independent_sources
+from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.geo.coords import haversine_m
 from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, tokens
 
@@ -63,6 +67,9 @@ _NAME_STOP = {
     "cua", "minh", "toi", "tui", "em", "anh", "chi", "xa", "phuong", "huyen", "tinh", "ngap", "len", "cuu",
 }  # fmt: skip
 _AGE = re.compile(r"\b(\d{1,3}) tuoi\b")
+# "83 với 79 tuổi", "3 và 8 tuổi": cả hai tuổi; "bé 9 tháng"
+_AGE_PAIR = re.compile(r"\b(\d{1,3})(?: tuoi)? (?:voi|va) (\d{1,3}) tuoi\b")
+_AGE_MONTHS = re.compile(r"\b(?:be|chau|con|tre)(?: nho| gai| trai| moi| duoc)* (\d{1,2}) thang\b")
 _PREGNANT = re.compile(r"\bbau (\d{1,2}) thang\b")
 _KIN = re.compile(
     r"\b(ong ba (?:noi|ngoai)|(?:ong|ba|me|ma|bo|cha) (?:noi|ngoai)|ba ma|bo me|ba me|chi dau|em gai|"
@@ -87,6 +94,16 @@ KEY_WEIGHTS = {"thon": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.1
 # Từ không phân biệt hộ: chỗ SĐT đã che ("[SĐT]") và lời kêu cứu
 _NOT_HOUSEHOLD_WORDS = frozenset(
     {"sdt", "so", "dien", "thoai", "cuu", "sos", "help", "giup", "dum", "khan", "cap", "gap"}
+)
+# Tin tự nói là báo tiếp về một việc đã báo
+_FOLLOW_UP = re.compile(
+    r"\b(?:nhan|bao|goi|dang) (?:hoi|luc|hom|khi|ban) (?:nay|nai|sang|trua|chieu|toi|qua|truoc)\b"
+    r"|\b(?:hoi|luc|hom|khi|ban) (?:nay|nai|sang|trua|chieu|toi|qua|truoc)(?: \w+){0,2} (?:nhan|bao|goi|nho)\b"
+    r"|\b(?:bao lai|nhan lai|cap nhat|bao tiep|nhan tiep)\b"
+)
+FOLLOW_UP_WEIGHT = 0.15
+FOLLOW_UP_FLAGS = (
+    1  # mỗi tin báo tiếp chỉ gắn cờ tới sự vụ khớp nhất nhờ điểm cộng thêm, để hàng cờ không ngập
 )
 MIN_TEXT_TOKENS = 4  # dưới mức này, độ giống văn bản không là bằng chứng cùng hộ
 _NOT_NAME = _NAME_STOP | _TITLES | _HAMLET_NAMED | _HAMLET_NUMBERED | {"thi", "tran", "pho", "thanh", "tp"}
@@ -162,6 +179,8 @@ def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[
             keys.add(f"moc:{folded[i + 1]}")
     t = " ".join(folded)
     keys |= {f"tuoi:{m.group(1)}" for m in _AGE.finditer(t) if 1 <= int(m.group(1)) <= 120}
+    keys |= {f"tuoi:{a}" for m in _AGE_PAIR.finditer(t) for a in m.groups() if 1 <= int(a) <= 120}
+    keys |= {f"tuoi:{m.group(1)}thang" for m in _AGE_MONTHS.finditer(t)}
     keys |= {f"tuoi:bau{m.group(1)}" for m in _PREGNANT.finditer(t)}
     keys |= {f"than:{m.group(1)}" for m in _KIN.finditer(t)}
     return keys
@@ -219,6 +238,8 @@ class MatchKind(StrEnum):
 
 class FlagKind(StrEnum):
     CUNG_SO_KHAC_HO = "CUNG_SO_KHAC_HO"  # cùng số liên lạc nhưng không có bằng chứng cùng hộ
+    # F32 AC-F32-13: câu trả lời điểm danh của một hộ, trong khi hộ đó đã gắn với một sự vụ mở khác (người thân báo trước)
+    CUNG_HO = "CUNG_HO"
     KHAC_NGUOI = "KHAC_NGUOI"  # đủ điểm gộp nhưng hai tin nêu hai người khác nhau (mâu thuẫn mềm, R2)
     VUNG_BIEN = "VUNG_BIEN"  # ngưỡng cờ ≤ điểm < ngưỡng gộp
 
@@ -406,15 +427,37 @@ class Deduplicator:
         flag_threshold: float = 0.35,
         *,
         admin_names: Iterable[str] = (),
+        flag_window_min: int | None = None,
     ) -> None:
         if not 0 <= flag_threshold <= threshold <= 1:
             raise ValueError(f"cần 0 ≤ ngưỡng cờ ({flag_threshold}) ≤ ngưỡng gộp ({threshold}) ≤ 1")
         self.radius_m = radius_m
         self.window = timedelta(minutes=window_min)
+        # Cửa sổ gắn cờ, không ngắn hơn cửa sổ gộp; không khai thì bằng cửa sổ gộp
+        self.flag_window = timedelta(minutes=max(window_min, flag_window_min or 0))
         self.threshold = threshold
         self.flag_threshold = flag_threshold
         self.admin_names = frozenset(admin_names)  # tên đơn vị hành chính (gấp): không phải tên thôn
         self._profiles: dict[str, _Profile] = {}  # incident_id → hồ sơ văn bản gộp
+        # Cặp sự vụ người đã tách (F09 mục 5): không gộp, không gắn cờ với nhau nữa (AC-F09-16)
+        self._no_reflag: set[frozenset[str]] = set()
+        self._retired: set[str] = set()  # sự vụ đã bị gộp tay vào sự vụ khác: không nhận tin mới nữa
+
+    def retire(self, incident_id: str) -> None:
+        self._retired.add(incident_id)
+        self._profiles.pop(incident_id, None)
+
+    def rebuild(self, incident_id: str, texts: Iterable[str]) -> None:
+        """Dựng lại hồ sơ so khớp của sự vụ từ các tin còn lại (sau khi tách một tin, F09 R5)."""
+        self._profiles.pop(incident_id, None)
+        for text in texts:
+            self.remember(incident_id, text)
+
+    def forbid_pair(self, a: str, b: str) -> None:
+        self._no_reflag.add(frozenset((a, b)))
+
+    def pair_allowed(self, a: str, b: str) -> bool:
+        return frozenset((a, b)) not in self._no_reflag
 
     def remember(self, incident_id: str, text: str) -> None:
         p = self._profiles.setdefault(incident_id, _Profile(set(), set()))
@@ -428,11 +471,13 @@ class Deduplicator:
         return decision.target if decision.kind == MatchKind.GOP else None
 
     def decide(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchDecision:
-        open_ = [i for i in incidents if i.state in _OPEN]
+        open_ = [i for i in incidents if i.state in _OPEN and i.incident_id not in self._retired]
         same = [i for i in open_ if req.contact_ref and req.contact_ref in _contacts(i)]
         new_keys = household_keys(text, self.admin_names)  # một lần cho mọi sự vụ đang mở
         merges: list[MatchResult] = []
         flags: list[FlagCandidate] = []
+        follow_ups: list[FlagCandidate] = []
+        follow_up = self._follow_up(req, text)
         if same:
             merges, flags = self._same_contact(req, text, same, new_keys)
         same_ids = {i.incident_id for i in same}
@@ -443,13 +488,25 @@ class Deduplicator:
             if assessed is None:
                 continue  # đã đóng, ngoài cửa sổ, hoặc chặn cứng: không gộp, không cờ
             m, soft = assessed
-            if m.score >= self.threshold and soft is None:
+            late = req.received_at - inc.last_update_at
+            if late > self.window:
+                m = replace(m, reasons=(*m.reasons, f"tin trước cách {late.total_seconds() / 3600:.0f} giờ"))
+            elif m.score >= self.threshold and soft is None:
                 merges.append(m)
-            elif m.score >= self.flag_threshold:
-                kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
-                flags.append(
-                    FlagCandidate(m.incident_id, m.score, (*m.reasons, soft) if soft else m.reasons, kind)
-                )
+                continue
+            kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
+            reasons = (*m.reasons, soft) if soft else m.reasons
+            if m.score >= self.flag_threshold:
+                flags.append(FlagCandidate(m.incident_id, m.score, reasons, kind))
+            elif (
+                follow_up
+                and soft is None
+                and _same_commune(req.location, inc.location)
+                and m.score + FOLLOW_UP_WEIGHT >= self.flag_threshold
+            ):
+                score = round(m.score + FOLLOW_UP_WEIGHT, 3)
+                follow_ups.append(FlagCandidate(m.incident_id, score, (*reasons, follow_up), kind))
+        flags += sorted(follow_ups, key=lambda f: -f.score)[:FOLLOW_UP_FLAGS]
         if merges:
             best = max(merges, key=lambda m: m.score)
             others = tuple(f for f in flags if f.incident_id != best.incident_id)
@@ -457,6 +514,13 @@ class Deduplicator:
         if flags:
             return MatchDecision(MatchKind.CO, None, tuple(flags))
         return MatchDecision(MatchKind.MOI)
+
+    @staticmethod
+    def _follow_up(req: ExtractedRequest, text: str) -> str | None:
+        """Lý do coi tin là báo tiếp về việc đã báo, hoặc ``None``."""
+        if _FOLLOW_UP.search(_folded_words(text)):
+            return "tin nói là báo tiếp"
+        return "tin báo đã an toàn" if req.says_already_safe else None
 
     def _same_contact(
         self, req: ExtractedRequest, text: str, same: list[Incident], new_keys: set[str]
@@ -566,7 +630,7 @@ class Deduplicator:
         """
         if inc.state not in _OPEN:
             return None
-        if req.received_at - inc.last_update_at > self.window and req.contact_ref not in _contacts(inc):
+        if req.received_at - inc.last_update_at > self.flag_window and req.contact_ref not in _contacts(inc):
             return None
         a, b = req.location, inc.location
         if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
@@ -639,6 +703,10 @@ class Deduplicator:
         return result, _person_conflict(new_keys, prof.keys) or _age_conflict(new_keys, prof.keys)
 
 
+def _same_commune(a: Location, b: Location) -> bool:
+    return a.commune_code is not None and a.commune_code == b.commune_code
+
+
 def _contacts(inc: Incident) -> set[str]:
     return {r.contact_ref for r in inc.requests if r.contact_ref}
 
@@ -655,11 +723,33 @@ def merge_into(inc: Incident, req: ExtractedRequest, now: datetime) -> Incident:
     inc.hazards = list(dict.fromkeys([*inc.hazards, *req.hazards]))
     if req.water_trend.value != "khong_ro":
         inc.water_trend = req.water_trend
-    inc.independent_sources = count_independent_sources(inc.requests)
+    inc.independent_sources = count_sources(inc)  # giữ cả người xác nhận tại hiện trường (F10 GĐ1)
     inc.last_update_at = max(inc.last_update_at, now)
     if req.reporter_is_victim:
         inc.last_confirmed_at = now
     return inc
+
+
+def rebuild_from_requests(
+    inc: Incident, reqs: list[ExtractedRequest], now: datetime, *, keep_location: bool
+) -> None:
+    """Dựng lại trường của sự vụ từ các tin còn lại sau khi tách (F09 R5): vị trí tốt nhất, số người lớn nhất, hợp nhóm
+    dễ tổn thương và nguy hiểm. ``keep_location``: sự vụ đang điều động giữ nguyên vị trí đội đang đi tới."""
+    fresh = new_incident(reqs[0])
+    for r in reqs[1:]:
+        merge_into(fresh, r, r.received_at)
+    inc.last_update_at = max(inc.last_update_at, now)
+    inc.first_reported_at = fresh.first_reported_at
+    inc.requests = fresh.requests
+    inc.report_ids = fresh.report_ids
+    if not keep_location:
+        inc.location = fresh.location
+    inc.people_count = fresh.people_count
+    inc.vulnerable = fresh.vulnerable
+    inc.hazards = fresh.hazards
+    inc.water_trend = fresh.water_trend
+    inc.independent_sources = fresh.independent_sources
+    inc.last_confirmed_at = fresh.last_confirmed_at
 
 
 def new_incident(req: ExtractedRequest) -> Incident:
@@ -675,7 +765,6 @@ def new_incident(req: ExtractedRequest) -> Incident:
         first_reported_at=req.received_at,
         last_update_at=req.received_at,
         last_confirmed_at=req.received_at if req.reporter_is_victim else None,
-        state=IncidentState.CLUSTERED,
     )
 
 

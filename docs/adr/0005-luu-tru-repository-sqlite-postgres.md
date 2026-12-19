@@ -60,8 +60,9 @@ Chọn **phương án 3**:
 ## Xác nhận tuân thủ
 
 - Không mô-đun nghiệp vụ nào nhập trực tiếp `sqlite3` hay trình điều khiển Postgres; rà bằng kiểm tra nhập
-  mô-đun trong CI.
-- Bộ kiểm thử hợp đồng của `store/` chạy trên bản bộ nhớ và bản SQLite (và Postgres khi có).
+  mô-đun trong CI (`backend/tests/store/test_store_contract.py::test_only_the_storage_layer_imports_a_database_driver`).
+- Bộ kiểm thử hợp đồng của `store/` chạy trên bản bộ nhớ và bản SQLite (và Postgres khi có):
+  `backend/tests/store/test_store_contract.py`.
 - Kiểm thử: UPDATE hoặc DELETE trên bảng nhật ký bị từ chối.
 
 ## Ưu và nhược điểm của các phương án

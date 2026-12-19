@@ -10,6 +10,7 @@ import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
+import { LocationFinder } from "./location-finder";
 import { Kbd } from "./queue";
 
 export interface PinControl {
@@ -274,7 +275,7 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
     e.preventDefault();
     if (!p || outside) return;
     m.mutate(
-      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim() } },
+      { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim(), source: "ghim" } },
       {
         onSuccess: () => {
           toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });
@@ -287,11 +288,14 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
   };
   if (!pin.active && !p) {
     return (
-      <div className="flex items-center justify-between gap-3 pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
         <p className="text-ui-sm text-ink-soft">Ghim điểm chính xác sau khi gọi lại xác nhận.</p>
         <button type="button" onClick={pin.start} className={QUIET}>
           <CrosshairIcon className="size-4" aria-hidden /> Chọn trên bản đồ <Kbd>G</Kbd>
         </button>
+        <div className="w-full">
+          <LocationFinder detail={detail} />
+        </div>
       </div>
     );
   }

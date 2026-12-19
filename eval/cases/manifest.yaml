@@ -1,0 +1,75 @@
+# Bảng khai vai trò của các tệp ca đánh giá (F24, specs/024-eval-harness/data-model.md, CaseFileManifest;
+# spec ở specs/024-eval-harness/).
+# role: phat-trien (đã dùng để chỉnh quy tắc), hieu-chuan (chỉ để hiệu chuẩn ngưỡng) hoặc giu-rieng (đóng băng, không ai
+# chỉnh quy tắc theo nó). Tệp ca không có dòng ở đây thì coi là phat-trien.
+- file: tiep-nhan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: loi-da-biet.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: viet-lai-bao-cao.yaml
+  role: phat-trien
+  owner: F17
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/sitrep-rewrite.yaml"
+- file: chen-lenh.yaml
+  role: giu-rieng
+  owner: F18
+  area: [Đắk Lắk]
+  note: "không dùng để chỉnh luật hay quy tắc trích xuất; chưa có băm trong eval/FROZEN.md nên chưa được gọi là kết quả"
+# Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
+- file: ../e2e/01-ket-mai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/02-bao-ho-nhieu-lan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/03-tin-hon-hop.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/04-ngoai-dia-ban.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/05-tra-ve-sau-leo-thang.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/06-hai-p2-khong-vuot-p1.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/07-khong-dau-ten-cu.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/08-giu-p1-khi-nuoc-rut.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/09-doi-khong-toi-duoc.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/10-chia-se-lai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"

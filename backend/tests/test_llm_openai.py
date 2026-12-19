@@ -20,6 +20,7 @@ from cuunan.extraction import llm as llm_mod
 from cuunan.extraction.llm import OpenAICompatibleClient
 from cuunan.geo import AdminResolver
 from cuunan.ledger import DecisionLedger
+from cuunan.obs.usage import counting, model_call
 from cuunan.policy import PolicyEngine
 from cuunan.service import CommandCenter
 from cuunan.service.center import make_llm_client
@@ -99,6 +100,27 @@ def test_extract_live_then_cached(settings, tmp_path, http):
     assert len(http.calls) == 1
 
 
+@pytest.mark.parametrize(
+    ("extra", "expected_counts"),
+    [
+        ({"usage": {"prompt_tokens": 412, "completion_tokens": 96}}, (412, 96)),
+        ({"usage": {"prompt_tokens": 0, "completion_tokens": 0}}, (0, 0)),
+        ({}, (None, None)),
+        ({"usage": "không đo"}, (None, None)),
+    ],
+)
+def test_openai_reports_usage_without_requiring_it(http, extra, expected_counts):
+    http.body = {"choices": [{"message": {"content": FIELDS.model_dump_json()}}], **extra}
+    client = _client()
+
+    with counting() as counter, model_call("openai", client.model_for(False), local=False):
+        assert client.extract(TEXT) == FIELDS
+
+    [call] = counter.calls
+    assert (call.input_tokens, call.output_tokens) == expected_counts
+    assert len(http.calls) == 1
+
+
 def test_request_shape_json_schema_strict(http):
     _client().extract(TEXT)
     call = http.calls[0]
@@ -160,6 +182,7 @@ def test_make_llm_client_builds_openai_client(settings):
         openai_model_small="m",
         openai_base_url=BASE,
         data_dir=settings.data_dir,
+        cloud_llm_synthetic_only=True,  # F07 AC-F07-15
     )
     client = make_llm_client(s)
     assert isinstance(client, OpenAICompatibleClient)
@@ -294,6 +317,7 @@ def test_offline_center_never_calls_openai_even_on_this_machine(
             "openai_api_key": SecretStr(KEY),
             "openai_model_small": "mo-hinh-nho",
             "openai_base_url": base_url,
+            "cloud_llm_synthetic_only": True,  # F07 AC-F07-15: có nhà cung cấp, để kiểm chặn ở OFFLINE
         }
     )
     assert s.mode == OperatingMode.OFFLINE

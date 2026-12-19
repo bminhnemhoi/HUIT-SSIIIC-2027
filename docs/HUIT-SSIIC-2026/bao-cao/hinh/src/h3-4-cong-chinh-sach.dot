@@ -1,0 +1,42 @@
+// Hình 3.5 — Cổng chính sách (backend/src/cuunan/policy/engine.py, policy/rules/, api/main.py).
+// 
+// Mọi ProposedAction (tác nhân, vai trò, loại hành động, sự vụ, dữ liệu) qua PolicyEngine.check: 7 luật POL-001…006,
+// POL-011, phiên bản policy-2026.12.10.2. Nhiều luật cùng áp dụng thì lấy phán quyết nặng nhất: CHAN > HOI_NGUOI >
+// CHO_PHEP; không luật nào áp dụng thì CHO_PHEP. enforce() ném PolicyViolationError khi không phải CHO_PHEP, API trả
+// 403 kèm verdict và mã luật. Phán quyết khác CHO_PHEP được cổng ghi vào nhật ký ("POLICY:<phán quyết>"); hành động
+// được phép thì bước thực hiện ghi nhật ký. Hình dùng ba màu xanh lá, cam, đỏ cho ba phán quyết.
+digraph G {
+  graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,292", pad=0.06,
+         splines=false, outputorder=edgesfirst, bgcolor="white",
+         _background="S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 C 7 -#F2F2F2 P 4 4.0 80.0 452.0 80.0 452.0 24.0 4.0 24.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 L 2 429.0 252.0 446.0 252.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 L 2 429.0 194.0 446.0 194.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 L 2 429.0 136.0 446.0 136.0 S 5 -solid S 17 -setlinewidth(0.9) c 7 -#555555 L 2 446.0 252.0 446.0 85.0 S 5 -solid c 7 -#555555 C 7 -#555555 P 3 446.0 80.0 443.0 85.0 449.0 85.0"];
+  node [fontname="Times New Roman,", fontsize=11, shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#222222", penwidth=0.9, margin="0.06,0.03", height=0.3, width=0.3];
+  edge [fontname="Times New Roman,", fontsize=10, color="#222222", penwidth=0.9, arrowsize=0.6];
+  act [pos="38.0,194.0!", label=<<B>Hành động<BR/>đề xuất</B><BR/><FONT POINT-SIZE="9.5">tác nhân,<BR/>vai trò, loại,<BR/>đối tượng,<BR/>dữ liệu</FONT>>, fillcolor="white", fontsize="10.5"];
+  eng [pos="152.0,194.0!", label=<<TABLE BORDER="0" CELLSPACING="0" CELLPADDING="1"><TR><TD><B>Bộ máy luật</B></TD></TR><TR><TD><FONT FACE="Courier New" POINT-SIZE="9.5">policy-2026.12.10.2</FONT></TD></TR><TR><TD HEIGHT="4"></TD></TR><TR><TD ALIGN="LEFT"><B>POL-001</B> hạ mức P1</TD></TR><TR><TD ALIGN="LEFT"><B>POL-002</B> mẫu tin cho dân</TD></TR><TR><TD ALIGN="LEFT"><B>POL-003</B> PII và LLM đám mây</TD></TR><TR><TD ALIGN="LEFT"><B>POL-004</B> duyệt giao nhiệm vụ</TD></TR><TR><TD ALIGN="LEFT"><B>POL-005</B> ca nguy tính mạng</TD></TR><TR><TD ALIGN="LEFT"><B>POL-006</B> báo cáo ra ngoài</TD></TR><TR><TD ALIGN="LEFT"><B>POL-011</B> làm mới dữ liệu demo</TD></TR></TABLE>>, fillcolor="#DCEBFA", color="#2F5D8A", penwidth="1.2", fontsize="9.5"];
+  dia [pos="251.0,194.0!", label=<phán<BR/>quyết>, shape="diamond", fixedsize="true", width="0.72", height="0.72", fontsize="9.5", style="filled", fillcolor="white"];
+  act -> eng;
+  eng -> dia;
+  ok [pos="382.0,252.0!", label="Thực hiện", fillcolor="white", color="#2E7D32", penwidth="1.4", fontsize="10.5", width="1.3"];
+  ask [pos="382.0,194.0!", label=<Chờ người có<BR/>thẩm quyền>, fillcolor="#FDE7C8", color="#B86E00", penwidth="1.4", fontsize="10.5", width="1.3"];
+  no [pos="382.0,136.0!", label=<Từ chối, trả 403<BR/>kèm mã luật>, fillcolor="white", color="#C0392B", penwidth="1.4", fontsize="10.5", width="1.3"];
+  d_top [pos="251.0,220.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  d_bot [pos="251.0,168.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  k_top [pos="251.0,252.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  k_bot [pos="251.0,136.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
+  d_top -> k_top [arrowhead="none", color="#2E7D32", penwidth="1.3"];
+  k_top -> ok [color="#2E7D32", penwidth="1.3"];
+  dia -> ask [color="#B86E00", penwidth="1.3"];
+  d_bot -> k_bot [arrowhead="none", color="#C0392B", penwidth="1.3"];
+  k_bot -> no [color="#C0392B", penwidth="1.3"];
+  l_ok [pos="288.0,260.0!", label=<<FONT COLOR="#2E7D32"><B>CHO_PHEP</B></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_ask [pos="303.0,202.0!", label=<<FONT COLOR="#B86E00"><B>HOI_NGUOI</B></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  l_no [pos="282.0,144.0!", label=<<FONT COLOR="#C0392B"><B>CHAN</B></FONT>>, fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
+  prec [pos="120.0,106.0!", label=<<I>Nhiều luật cùng áp dụng: lấy phán quyết nặng nhất,</I><BR/><I><B>CHAN</B> thắng <B>HOI_NGUOI</B>, <B>HOI_NGUOI</B> thắng <B>CHO_PHEP</B>.</I>>, shape="note", style="filled", fillcolor="white", color="#7F7F7F", fontsize="9.5"];
+  l_title [pos="64.0,52.0!", label=<<B>Nhật ký chuỗi băm</B><BR/>(ledger/, chỉ ghi thêm,<BR/>SHA-256)>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  c1 [pos="182.0,52.0!", label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1.5" BGCOLOR="white"><TR><TD COLSPAN="2" BGCOLOR="#E0E0E0"><B>mục 40</B></TD></TR><TR><TD ALIGN="LEFT" PORT="p">prev_hash</TD><TD ALIGN="LEFT">= h39</TD></TR><TR><TD ALIGN="LEFT" PORT="h">hash</TD><TD ALIGN="LEFT">= h40</TD></TR></TABLE>>, shape="plain", style="", fontsize="9.5"];
+  c2 [pos="280.0,52.0!", label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1.5" BGCOLOR="white"><TR><TD COLSPAN="2" BGCOLOR="#E0E0E0"><B>mục 41</B></TD></TR><TR><TD ALIGN="LEFT" PORT="p">prev_hash</TD><TD ALIGN="LEFT">= h40</TD></TR><TR><TD ALIGN="LEFT" PORT="h">hash</TD><TD ALIGN="LEFT">= h41</TD></TR></TABLE>>, shape="plain", style="", fontsize="9.5"];
+  c3 [pos="378.0,52.0!", label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1.5" BGCOLOR="white"><TR><TD COLSPAN="2" BGCOLOR="#E0E0E0"><B>mục 42</B></TD></TR><TR><TD ALIGN="LEFT" PORT="p">prev_hash</TD><TD ALIGN="LEFT">= h41</TD></TR><TR><TD ALIGN="LEFT" PORT="h">hash</TD><TD ALIGN="LEFT">= h42</TD></TR></TABLE>>, shape="plain", style="", fontsize="9.5"];
+  c1:h:e -> c2:p:w [arrowsize="0.55"];
+  c2:h:e -> c3:p:w [arrowsize="0.55"];
+  foot [pos="229.0,10.0!", label="CHO_PHEP: bước thực hiện ghi hành động. HOI_NGUOI, CHAN: cổng ghi mục POLICY kèm mã luật.\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
+}

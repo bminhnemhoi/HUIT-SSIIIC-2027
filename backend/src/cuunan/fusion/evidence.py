@@ -22,6 +22,21 @@ from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedR
 from cuunan.geo.coords import FloodLayer, FloodZone
 
 W_BASE, W_INDEP, W_HAZARD, W_CONSIST, W_CALLBACK, W_CONTRA = 0.20, 0.30, 0.20, 0.15, 0.30, 0.30
+# Vị trí đủ chính xác để bằng chứng vùng ngập được tính (F10 GĐ1); cấp thôn, xã là tâm đơn vị: chỉ ghi
+PRECISE_RESOLUTIONS = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
+APPROXIMATE_VI = "theo vị trí gần đúng"
+# Công khai ở /api/meta (F10 T048): đúng các hằng số công thức dùng, không chép tay
+CREDIBILITY_WEIGHTS: dict[str, float] = {
+    "base": W_BASE,
+    "nguon_doc_lap": W_INDEP,
+    "khop_hiem_hoa": W_HAZARD,
+    "nhat_quan": W_CONSIST,
+    "goi_lai": W_CALLBACK,
+    "mau_thuan": W_CONTRA,
+}
+# Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
+DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
+ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
 
 
@@ -89,6 +104,17 @@ def count_independent_sources(requests: Iterable[ExtractedRequest]) -> int:
     return len({r.contact_ref or r.report_id for r in requests if not r.is_reshare})
 
 
+def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
+    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
+    nhiều lần vẫn là một nguồn."""
+    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+
+
+def count_sources(inc: Incident) -> int:
+    """Nguồn độc lập của sự vụ: người báo tin (bỏ tin chia sẻ lại) cộng người xác nhận tại hiện trường."""
+    return count_independent_sources(inc.requests) + count_direct_observers(inc.evidence)
+
+
 def evidence_for_report(
     inc: Incident, req: ExtractedRequest, flood: FloodLayer, now: datetime
 ) -> list[EvidenceItem]:
@@ -106,11 +132,13 @@ def evidence_for_report(
     if (
         loc.lat is not None
         and loc.lon is not None
-        and not any(e.type == EvidenceType.VUNG_NGAP for e in inc.evidence)
+        and not any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence)
     ):
         zone = flood.zone_at(loc.lat, loc.lon)
         if zone is not None:
-            out.append(_zone_evidence(zone, flood.version, now))
+            out.append(
+                _zone_evidence(zone, flood.version, now, precise=loc.resolution in PRECISE_RESOLUTIONS)
+            )
     if loc.resolution != LocationResolution.KHONG_RO:
         out.append(
             EvidenceItem(
@@ -133,40 +161,127 @@ def evidence_for_report(
     return out
 
 
-def _zone_evidence(zone: FloodZone, layer_version: str, now: datetime) -> EvidenceItem:
+def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:
+    """Vị trí sự vụ vừa đổi (ghim tay, tin gộp có vị trí tốt hơn): dựng lại bằng chứng vùng ngập (F10 GĐ1, AC-F10-21).
+
+    Bằng chứng vùng ngập còn hiệu lực mà không còn khớp vị trí mới được giữ lại với nhãn "đã thay bởi ``by_vi``" và
+    trọng số 0, không bị xóa. Vị trí mới nằm trong một vùng thì thêm bằng chứng cho vùng đó. Vị trí mới ở ngoài vùng phủ
+    của lớp thì không sinh bằng chứng phủ định nào (AC-F10-16). Trả ``True`` khi sổ có thay đổi. Không ghi nhật ký:
+    lệnh gọi hàm này ghi bản ghi của chính nó.
+    """
+    loc = inc.location
+    zone = flood.zone_at(loc.lat, loc.lon) if loc.lat is not None and loc.lon is not None else None
+    precise = loc.resolution in PRECISE_RESOLUTIONS
+    fresh = _zone_evidence(zone, flood.version, now, by_vi, precise=precise) if zone is not None else None
+    changed = False
+    kept: list[EvidenceItem] = []
+    for e in inc.evidence:
+        if e.type == EvidenceType.VUNG_NGAP and e.active:
+            if fresh is not None and _same_zone(e, fresh):
+                fresh = None  # vị trí mới vẫn ở đúng vùng đó: giữ nguyên bằng chứng cũ
+            else:
+                e = e.model_copy(
+                    update={
+                        "superseded_by": by_vi,
+                        "weight": 0.0,
+                        "detail": f"{e.detail} [đã thay bởi {by_vi}]",
+                    }
+                )
+                changed = True
+        kept.append(e)
+    if fresh is not None:
+        kept.append(fresh)
+        changed = True
+    if changed:
+        inc.evidence = kept
+    return changed
+
+
+def _same_zone(old: EvidenceItem, fresh: EvidenceItem) -> bool:
+    """Cùng vùng của cùng phiên bản lớp, cùng mức tính (vị trí gần đúng rồi ghim đúng thì thay để được tính): so nguồn,
+    trọng số và phần mô tả trước ghi chú "theo ..." về nguồn vị trí."""
+    return (
+        old.source == fresh.source
+        and old.weight == fresh.weight
+        and old.detail.split(" — ")[0] == fresh.detail.split(" — ")[0]
+    )
+
+
+def _zone_evidence(
+    zone: FloodZone, layer_version: str, now: datetime, located_by: str = "", *, precise: bool = True
+) -> EvidenceItem:
     depth = zone.depth_label or zone.depth_class or "không rõ độ sâu"
+    suffix = f" — theo {located_by}" if located_by else ""
     if zone.illustrative:
         return EvidenceItem(
             type=EvidenceType.VUNG_NGAP,
             detail=f"{ILLUSTRATIVE_FLOOD_VI}: vị trí nằm trong đa giác {zone.zone_id} (độ sâu giả định {depth})."
-            " Không phải quan trắc nên không tính vào độ tin cậy, không phải nguồn độc lập hay xác nhận.",
+            " Không phải quan trắc nên không tính vào độ tin cậy, không phải nguồn độc lập hay xác nhận."
+            + suffix,
             source=f"{ILLUSTRATIVE_FLOOD_VI} [{layer_version}]",
             at=now,
             illustrative=True,
         )
+    detail = f"Vị trí nằm trong vùng ngập {zone.zone_id} ({depth})"
+    if zone.attribution:
+        detail += f". {zone.attribution}"
+    detail += suffix
+    if not precise:
+        # F10 GĐ1 (spec, trường hợp biên): tâm xã hay thôn nằm trong vùng ngập không xác nhận được hộ nào; chỉ ghi
+        detail += f" — {APPROXIMATE_VI}, không tính vào độ tin cậy"
     return EvidenceItem(
         type=EvidenceType.VUNG_NGAP,
-        detail=f"Vị trí nằm trong vùng ngập {zone.zone_id} ({depth})",
-        source=f"lớp ngập {zone.source} [{layer_version}]",
+        detail=detail,
+        source=_observed_source(zone, layer_version),
         at=now,
+        weight=W_HAZARD if precise else 0.0,
     )
 
 
-def callback_evidence(result: CallbackResult, by: str, note: str, at: datetime) -> EvidenceItem:
+def _observed_source(zone: FloodZone, layer_version: str) -> str:
+    """Nguồn của bằng chứng vùng ngập quan trắc: bản lưu, nguồn cấp và thời điểm ảnh (không phải lúc nạp)."""
+    if zone.provider is None and zone.captured_at is None:
+        return f"lớp ngập {zone.source} [{layer_version}]"
+    parts = ["bản lưu lớp ngập quan trắc"]
+    if zone.provider:
+        parts.append(zone.provider)
+    if zone.captured_at is not None:
+        parts.append(f"ảnh {zone.captured_at:%d/%m/%Y %H:%M}")
+    return ", ".join(parts) + f" [{layer_version}]"
+
+
+def callback_evidence(
+    result: CallbackResult, by: str, note: str, at: datetime, answers_vi: str = ""
+) -> EvidenceItem:
+    """``answers_vi``: bốn câu trả lời đã che (F10 GĐ1), ghi trước ghi chú."""
+    detail = "; ".join(part for part in (answers_vi, note) if part)
     return EvidenceItem(
         type=EvidenceType.GOI_LAI,
-        detail=note or result.value,
+        detail=detail or result.value,
         source=f"gọi lại bởi {by}",
         at=at,
         callback_result=result,
     )
 
 
+def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> EvidenceItem:
+    """Xác nhận của người tại chỗ: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
+    role = ON_SITE_ROLE_VI.get(who_role, who_role)
+    return EvidenceItem(
+        type=EvidenceType.NGUOI_TAI_CHO,
+        detail=f"Xác nhận tại chỗ của {role}" + (f": {note}" if note else ""),
+        source=f"{role} (ghi bởi {by})",
+        at=at,
+    )
+
+
 def credibility(inc: Incident) -> tuple[float, dict[str, float]]:
-    ev = [e for e in inc.evidence if not e.illustrative]  # dữ liệu minh họa không bao giờ cộng vào C
+    # dữ liệu minh họa và bằng chứng đã bị thay (F10 GĐ1) không bao giờ cộng vào C
+    ev = [e for e in inc.evidence if not e.illustrative and e.active]
     n_sources = inc.independent_sources
     indep = 0.0 if n_sources <= 1 else (0.6 if n_sources == 2 else 1.0)
-    hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP for e in ev) else 0.0
+    # khớp hiểm họa chỉ khi bằng chứng vùng ngập có trọng số dương: quan trắc và vị trí cấp tọa độ hoặc số nhà
+    hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP and e.weight > 0 for e in ev) else 0.0
     consist = 1.0 if any(e.type == EvidenceType.NHAT_QUAN_NOI_TAI for e in ev) else 0.0
     last = latest_informative_callback(inc)  # F10 T017: "chưa liên lạc được" không xóa lần xác nhận trước
     callback = 0.0

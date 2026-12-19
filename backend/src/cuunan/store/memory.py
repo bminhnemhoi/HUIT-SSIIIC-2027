@@ -1,5 +1,8 @@
-"""Kho dữ liệu trong bộ nhớ cho GĐ0 (demo, kiểm thử). Giao diện giữ ổn định để thay bằng
-Postgres + PostGIS + pgvector ở GĐ1 (ADR-0005; lược đồ ở ``infra/db/schema.sql``).
+"""Kho dữ liệu trong bộ nhớ: bản mặc định cho kiểm thử và phát lại, và là giao diện kho của ADR-0005.
+
+Bản bền một tệp (``store/sqlite.py``, F03 T017) kế thừa lớp này nên có đúng các bảng và hàm dưới đây; bộ kiểm thử hợp đồng
+``tests/store/test_store_contract.py`` chạy trên cả hai. Postgres + PostGIS + pgvector dành cho thí điểm
+(``infra/db/schema.sql``).
 """
 
 from __future__ import annotations
@@ -7,11 +10,26 @@ from __future__ import annotations
 import secrets
 import threading
 from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
-from cuunan.domain.models import CitizenMessage, DispatchPlan, Incident, RawMessage, Team
+from cuunan.cards.builder import TaskCard
+from cuunan.domain.models import (
+    CitizenMessage,
+    DispatchPlan,
+    Incident,
+    NeedsReviewItem,
+    PendingPolicyAction,
+    RawMessage,
+    SitRep,
+    Team,
+)
+
+if TYPE_CHECKING:
+    from cuunan.comms.replies import CitizenReply
+    from cuunan.dispatch.routes import RouteGeometry
 
 
 def new_boot_id() -> str:
@@ -39,14 +57,30 @@ class StreamBatch:
 
 @dataclass
 class MemoryStore:
+    durable: ClassVar[bool] = False  # dữ liệu còn sau khi tiến trình tắt
     messages: dict[str, RawMessage] = field(default_factory=dict)
     msg_to_incident: dict[str, str] = field(default_factory=dict)
     incidents: dict[str, Incident] = field(default_factory=dict)
     teams: dict[str, Team] = field(default_factory=dict)
     plans: dict[str, DispatchPlan] = field(default_factory=dict)
+    # F23 (research.md R5): hình học tuyến theo phương án; chỉ ở bộ nhớ, không vào nhật ký hay tệp trạng thái
+    routes: dict[str, list[RouteGeometry]] = field(default_factory=dict)
+    pending: dict[str, PendingPolicyAction] = field(default_factory=dict)  # hàng chờ HOI_NGUOI (F18 T043)
+    needs_review: dict[str, NeedsReviewItem] = field(default_factory=dict)  # hàng "Cần người xem" (F03 T007)
+    reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
+    # F32: đợt điểm danh theo mã đợt (CheckInRound). Ở kho để bộ nạp ngữ cảnh của POL-012 đọc người duyệt từ đây.
+    checkin_rounds: dict[str, Any] = field(default_factory=dict)
+    cards: dict[str, TaskCard] = field(default_factory=dict)
+    active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
+    citizen_replies: dict[str, CitizenReply] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
+    # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
+    # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
+    # hai tin. Băm nội dung: trùng khóa mà khác nội dung thì không phải tin lặp.
+    idempotency: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
+    ingest_results: dict[str, Any] = field(default_factory=dict)  # msg_id → IngestResult
     boot_id: str = field(default_factory=new_boot_id)
     _events: deque[Event] = field(default_factory=lambda: deque(maxlen=5000))
     _seq: int = 0
@@ -55,6 +89,35 @@ class MemoryStore:
     # Thứ tự khóa luôn là ``lock`` rồi mới tới ``_events_lock``.
     _events_lock: threading.Lock = field(default_factory=threading.Lock)
     lock: threading.RLock = field(default_factory=threading.RLock)
+    restored: bool = False  # kho bền vừa mở có dữ liệu của phiên trước
+    write_ok: bool = True  # lần ghi xuống đĩa gần nhất thành công (kho bộ nhớ: luôn đúng)
+
+    def attach(
+        self,
+        name: str,
+        kind: Any,
+        live: Callable[[], Mapping[Any, Any]],
+        restore: Callable[[dict[Any, Any]], object],
+        *,
+        mutable: bool = False,
+        pair: bool = False,
+    ) -> None:
+        """Đăng ký một phần trạng thái phiên nằm ngoài các bảng của kho, để kho bền lưu nó cùng giao dịch.
+
+        ``live`` trả ánh xạ đang dùng; ``restore`` nhận các dòng của phiên trước, chỉ được gọi khi có. ``kind`` là kiểu
+        của giá trị (Pydantic đọc được), ``mutable``: giá trị bị sửa tại chỗ, ``pair``: khóa là cặp chuỗi. Kho bộ nhớ
+        không giữ gì qua lần khởi động nên bỏ qua.
+        """
+
+    def peek(self, name: str) -> dict[str, Any]:
+        """Dòng đã lưu của một phần chưa đăng ký, dạng JSON thô. Kho bộ nhớ: không có."""
+        return {}
+
+    def commit(self) -> None:
+        """Ghi mọi thay đổi xuống đĩa. Kho bền tự gọi khi nhả khóa kho; kho bộ nhớ không làm gì."""
+
+    def close(self, *, commit: bool = True) -> None:
+        """Đóng kho. Dữ liệu trong bộ nhớ vẫn đọc được."""
 
     def emit(self, kind: str, at: datetime, data: dict[str, Any]) -> Event:
         with self._events_lock:
@@ -98,7 +161,16 @@ class MemoryStore:
                 self.incidents,
                 self.teams,
                 self.plans,
+                self.routes,
+                self.pending,
+                self.needs_review,
+                self.reports,
+                self.cards,
+                self.active_card_ids,
                 self.tickets,
+                self.idempotency,
+                self.ingest_results,
+                self.citizen_replies,
             ):
                 table.clear()
             self.outbox.clear()

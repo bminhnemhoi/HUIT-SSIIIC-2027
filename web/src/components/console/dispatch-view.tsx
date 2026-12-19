@@ -25,8 +25,14 @@ import {
   planStatusVi,
   sendDecision,
   splitPlans,
+  splitSummaryVi,
+  supportOf,
+  floodAware,
+  floodNotesVi,
+  routeNoteVi,
   unassignedReasonVi,
 } from "@/lib/plans";
+import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
@@ -314,6 +320,14 @@ function PlanSheet({
   const [note, setNote] = useState("");
   const isChief = identity.role === "chi_huy";
   const etaBasis = etaBasisVi(plan.closures_snapshot);
+  // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
+  // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
+  const aware = floodAware(plan);
+  const floodNotes = floodNotesVi(plan);
+  const travel =
+    !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
+      ? describeTravelSource(plan.closures_snapshot)
+      : null;
   const stops = stopOrder(plan.assignments);
 
   // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
@@ -353,6 +367,10 @@ function PlanSheet({
           const on = picked.has(a.incident_id);
           const stop = stops.get(a.incident_id);
           const capWarn = capacityWarningVi(a);
+          // F14 T027: sự vụ tách cho nhiều đội: đội hỗ trợ đi cùng lệnh này, duyệt chung một ô.
+          const support = supportOf(plan, a.incident_id);
+          const split = splitSummaryVi(a, support);
+          const route = routeNoteVi(a, aware);
           return (
             <li
               key={a.incident_id}
@@ -382,10 +400,29 @@ function PlanSheet({
                 {inc && inc.state !== "PROPOSED" && (
                   <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
                 )}
+                {split && (
+                  <div className="mt-0.5 text-xs text-ink-soft">
+                    <p className="font-medium text-ink">{split}</p>
+                    <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
+                      {support.map((s) => (
+                        <li key={s.teamId} className="truncate">
+                          Hỗ trợ: {teamById.get(s.teamId)?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? s.teamId}
+                          {s.carried !== null && ` · chở ${s.carried} người`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
                     <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
                     Vượt sức chứa: {capWarn}
+                  </p>
+                )}
+                {route && (
+                  <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
+                    {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
+                    {route.text}
                   </p>
                 )}
               </div>
@@ -404,9 +441,32 @@ function PlanSheet({
         <p className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
           <span>
-            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."} Hỏi đội trước khi duyệt.
+            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."}
+            {travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
           </span>
         </p>
+        {travel && (
+          <dl
+            aria-label="Nguồn thời gian di chuyển theo phương tiện"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 pl-5.5 text-xs text-ink-soft"
+            title={travel.raw}
+          >
+            {travel.lines.map((l) => (
+              <div key={`${l.label}-${l.text}`} className="contents">
+                <dt className="font-semibold text-ink">{l.label}</dt>
+                <dd>{l.text}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {floodNotes.length > 0 && (
+          <ul aria-label="Lớp chặn đường" className="space-y-0.5 pl-5.5 text-xs font-medium text-ink">
+            {floodNotes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        )}
 
         <UnassignedBlock plan={plan} incById={incById} />
 
@@ -478,7 +538,12 @@ function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentVie
     <section aria-label="Lực lượng" className="flex items-center gap-1 overflow-x-auto border-t border-rule px-3 py-2">
       <span className="shrink-0 px-2 text-xs text-ink-soft">Đội</span>
       {teams.map((t) => {
-        const task = incidents.find((i) => i.assigned_team_id === t.team_id && ["ASSIGNED", "EN_ROUTE"].includes(i.state));
+        // F14 T027: đội hỗ trợ cũng đang có việc
+        const task = incidents.find(
+          (i) =>
+            (i.assigned_team_id === t.team_id || i.support_team_ids?.includes(t.team_id)) &&
+            ["ASSIGNED", "EN_ROUTE"].includes(i.state),
+        );
         return (
           <Tooltip key={t.team_id}>
             <TooltipTrigger asChild>

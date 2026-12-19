@@ -17,9 +17,15 @@ node_modules/
 
 # backend runtime state (checkpoints, ledger, local caches)
 backend/.state/
+# F21: ảnh người dân gửi (đã xóa EXIF), không bao giờ commit
+backend/.data/
 # tệp tạm khi ghi bộ đệm LLM (JsonCache ghi qua tệp tạm rồi đổi tên; tắt máy giữa chừng có thể để lại)
 data/cache/.*.tmp
 data/cache/*.corrupt
 data/cache/*.corrupt.*
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 .ruff_cache/

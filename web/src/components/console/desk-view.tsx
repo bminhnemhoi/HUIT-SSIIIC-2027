@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
@@ -54,8 +55,28 @@ export function DeskView() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [part, setPart] = useState<DetailPart | null>(null);
   const [pinActive, setPinActive] = useState(false);
-  const [pendingPin, setPendingPin] = useState<[number, number] | null>(null);
   const [full, setFull] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
+  const [pendingPin, setPendingPin] = useState<[number, number] | null>(null);
+  // Sa bàn 3D (#41): bản đồ báo khi sa bàn mở, lúc đó thu hai bảng bên như chế độ "Mở rộng" để cảnh có chỗ.
+  const [sandboxOn, setSandboxOn] = useState(false);
+  const [sandboxReq, setSandboxReq] = useState<{ center: [number, number]; key: number } | null>(null);
+  const sandboxSeq = useRef(0);
+  const openSandbox = useCallback((center: [number, number]) => {
+    sandboxSeq.current += 1;
+    // Đang chờ bấm bản đồ để ghim thì thôi: trong sa bàn cú bấm không còn là chọn điểm ghim.
+    setPinActive(false);
+    setSandboxReq({ center, key: sandboxSeq.current });
+  }, []);
+  // Bản đồ báo sa bàn mở hay đóng. Yêu cầu mở chỉ có nghĩa khi sa bàn đang mở: để lại thì bản đồ dựng lại (đổi cỡ cửa sổ qua
+  // mốc 1024 px làm bố cục khác) sẽ thấy yêu cầu cũ "chưa xử lý" và tự mở lại sa bàn.
+  const onSandboxActive = useCallback((active: boolean) => {
+    setSandboxOn(active);
+    if (!active) setSandboxReq(null);
+  }, []);
+  const sandboxControl = useMemo(() => ({ open: openSandbox }), [openSandbox]);
+  /** Các khối đang ẩn: người trực bấm "Mở rộng", hoặc sa bàn 3D đang mở. */
+  const hidden = full || sandboxOn;
   const [hoverId, setHoverId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [leftEl, leftRef] = useState<HTMLDivElement | null>(null);
@@ -132,10 +153,10 @@ export function DeskView() {
   }, []);
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
-  // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, M ẩn hoặc hiện các khối, Esc lùi từng bước.
-  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail });
+  // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, C nhập cuộc gọi, M ẩn hoặc hiện các khối, Esc lùi từng bước.
+  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn });
   useEffect(() => {
-    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail };
+    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn };
   });
   useEffect(() => {
     const move = (delta: number) => {
@@ -162,6 +183,9 @@ export function DeskView() {
         e.preventDefault();
         return;
       }
+      // Sa bàn mở thì hai bảng bên đã thu lại (inert) và không còn nút «Mở rộng»: phím tắt chỉ có thể tác động ngầm lên
+      // những thứ người trực không thấy (M đổi trạng thái «mở rộng» bị ẩn, J/K đổi sự vụ, G bật chế độ ghim).
+      if (state.current.sandboxOn) return;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
@@ -178,6 +202,9 @@ export function DeskView() {
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setFull((v) => !v);
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        setCallOpen(true);
       } else if (e.key === "/") {
         e.preventDefault();
         openSearch(true);
@@ -192,19 +219,19 @@ export function DeskView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [select, cancelPin, openSearch]);
 
-  const detailOpen = deferredId != null && !full;
+  const detailOpen = deferredId != null && !hidden;
   const inset: MapInset = useMemo(() => {
     if (narrow) {
       // Bản đồ nằm giữa dải trạng thái và thanh icon đáy; tấm dưới che phần cuối bản đồ.
-      return { top: 52, right: 12, bottom: (detailOpen ? sheetBox.h : leftBox.h) + 12, left: 12 };
+      return { top: 52, right: 12, bottom: (detailOpen ? sheetBox.h : sandboxOn ? 0 : leftBox.h) + 12, left: 12 };
     }
     return {
       top: 56,
       right: (detailOpen ? rightBox.w : 0) + 12,
       bottom: 52,
-      left: (full ? 0 : leftBox.w) + 12,
+      left: (hidden ? 0 : leftBox.w) + 12,
     };
-  }, [narrow, detailOpen, full, leftBox, rightBox, sheetBox]);
+  }, [narrow, detailOpen, hidden, sandboxOn, leftBox, rightBox, sheetBox]);
 
   const detail = (
     <IncidentDetailPanel
@@ -213,6 +240,7 @@ export function DeskView() {
       now={now}
       overdue={deferredId ? overdueSet.has(deferredId) : false}
       pin={pinControl}
+      sandbox={sandboxControl}
       part={part}
       onPart={setPart}
       onClose={closeDetail}
@@ -234,6 +262,9 @@ export function DeskView() {
           pinTarget={selected?.ticket_code ?? null}
           inset={inset}
           deskControls
+          sandbox3d
+          sandboxRequest={sandboxReq}
+          onSandboxActive={onSandboxActive}
           full={full}
           onToggleFull={toggleFull}
           hoverId={hoverId}
@@ -248,7 +279,7 @@ export function DeskView() {
           narrow
             ? "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t"
             : "top-0 left-14 max-h-[calc(100dvh-44px)] w-[348px] rounded-br-frame border-r border-b max-[1180px]:w-[300px]",
-          full && !narrow && "hidden",
+          (sandboxOn || (full && !narrow)) && "hidden",
         )}
       >
         <Queue
@@ -280,14 +311,16 @@ export function DeskView() {
         )}
       >
         <StatusCluster strip />
-        {!narrow && !full && detail}
+        {!narrow && !hidden && detail}
       </div>
 
-      {narrow && deferredId && (
+      {narrow && !sandboxOn && deferredId && (
         <div ref={sheetRef} className="fixed inset-x-0 bottom-13 z-30 flex max-h-[62dvh] flex-col overflow-hidden rounded-t-frame bg-panel">
           {detail}
         </div>
       )}
+      {/* F05 T041: phím C mở hộp nhập tay cuộc gọi. */}
+      <ManualCallDialog open={callOpen} onOpenChange={setCallOpen} />
     </>
   );
 }

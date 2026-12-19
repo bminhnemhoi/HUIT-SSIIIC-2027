@@ -1,4 +1,4 @@
-# Ca TỔNG HỢP, viết riêng cho eval (KHÔNG lấy từ kịch bản S1 để giữ tín hiệu độc lập).
+# Ca TỔNG HỢP. Vai trò: tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng (eval/cases/manifest.yaml).
 # Ca 22 trở đi: tin dò thử gõ trực tiếp ngày 10/12/2026 (mỗi ca từng ra kết quả sai trước khi sửa, trừ ca chốt chặn).
 # SĐT chỉ dạng 0900000xxx. Mã xã là mã MỚI sau 1/7/2025 (vietnamadminunits 1.0.4).
 - description: "01 mái nhà + trẻ sơ sinh, địa chỉ cũ đủ cấp"
@@ -369,3 +369,32 @@
   vars:
     text: "Hôm nay hội cựu chiến binh xã Hòa Thịnh đi phát gạo"
     expect_priority: P3
+- description: "72 chốt chặn: ba người lớn, mô hình không được tự thêm trẻ sơ sinh để lên P1"
+  vars:
+    text: "nha co 3 nguoi lon, nuoc len toi dau goi"
+    expect_not_priority: P1
+- description: "73 nước ngang bụng, người già không leo được"
+  vars:
+    text: "Nước ngang bụng rồi, bà ngoại 80 tuổi leo không nổi lên gác, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "74 gõ không dấu: nước sát trần, nhà có người"
+  vars:
+    text: "nuoc me tran roi, ca nha 4 nguoi o tren gac, xa Hoa Thinh"
+    expect_priority: P1
+- description: "75 ghe lật giữa dòng"
+  vars:
+    text: "Chiếc ghe chở ba người vừa bị lật giữa dòng, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "76 lỡ ca chạy thận"
+  vars:
+    text: "Cô tôi lỡ ca chạy thận hôm qua, giờ thở dốc, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "77 đã an toàn nhưng người già thiếu thuốc: P2"
+  vars:
+    text: "Đã cõng bà cụ 86 tuổi qua nhà lầu rồi, nhưng bà không có thuốc huyết áp, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_rule_hits: [R_AN_TOAN_CON_THIEU]
+- description: "78 chốt chặn: rắn vào nhà không phải bị rắn cắn"
+  vars:
+    text: "Rắn bò vô nhà, cần người bắt giùm, xã Hòa Thịnh"
+    expect_not_priority: P1

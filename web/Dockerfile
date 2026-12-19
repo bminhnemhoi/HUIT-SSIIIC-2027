@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Bàn điều hành xã [Tên dự án] — Next.js "standalone", chạy bằng người dùng không phải root ở cổng 3000.
 #
 #   docker build -t ban-truc-web --build-arg NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 .
@@ -11,7 +11,7 @@
 # Nền bản đồ (.pmtiles) và phông/sprite cho nhãn không nằm trong image (.dockerignore); gắn hai thư mục
 # public/tiles và public/basemaps-assets khi chạy (infra/docker-compose.yml đã gắn sẵn, chỉ đọc).
 
-ARG NODE_IMAGE=node:24-slim
+ARG NODE_IMAGE=node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \

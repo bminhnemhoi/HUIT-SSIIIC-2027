@@ -23,7 +23,7 @@ flowchart TB
   DOI["Đội cứu hộ"]
   DEMO["Người điều khiển demo,<br/>người đánh giá"]
   SYS["[Tên dự án]<br/>trợ lý điều phối cứu nạn cấp xã"]
-  BOT["Telegram, Zalo Bot<br/>long polling"]
+  BOT["Telegram, Zalo Bot<br/>long polling<br/>(chưa nối ở bản 12/12)"]
   LLMC["LLM đám mây<br/>chỉ nhận văn bản đã che PII"]
   ENV["Dữ liệu môi trường lưu sẵn<br/>Copernicus EMS, Open-Meteo"]
   GEO["Dữ liệu địa lý mở<br/>OSM, PMTiles, đơn vị hành chính"]
@@ -50,7 +50,7 @@ liệu mạng xã hội; không tự kích hoạt cảnh báo đại chúng (ch�
 flowchart LR
   subgraph KENH["Kênh vào"]
     FORM["Form web công dân<br/>web/"]
-    BOTW["Worker bot long polling<br/>api/"]
+    BOTW["Worker bot long polling<br/>api/ (chưa có)"]
     RP["Trình phát lại<br/>replay/"]
   end
   subgraph BE["Backend Python, gói cuunan"]
@@ -65,17 +65,17 @@ flowchart LR
     STORE["Repository<br/>store/"]
   end
   subgraph LUU["Lưu trữ cục bộ"]
-    DB[("SQLite: tin gốc, sự vụ,<br/>nhật ký, checkpoint")]
+    DB[("GĐ0: kho trong bộ nhớ,<br/>nhật ký JSONL tùy chọn;<br/>SQLite, Postgres từ GĐ1")]
     PII[("Kho PII tách riêng")]
-    REF[("data/: kịch bản, ánh xạ hành chính,<br/>đa giác ngập, ma trận, bộ đệm")]
+    REF[("data/: kịch bản, ánh xạ hành chính,<br/>vùng ngập tổng hợp, bộ đệm LLM")]
   end
   subgraph MH["Mô hình và công cụ"]
-    OLL["Ollama gemma4:e4b<br/>OFFLINE"]
+    OLL["Ollama cục bộ, OFFLINE<br/>máy dev: qwen3:1.7b;<br/>đích: gemma4:e4b"]
     CLOUD["LLM đám mây<br/>ONLINE"]
-    VR["VROOM trên ma trận tính sẵn<br/>Valhalla từ GĐ1"]
+    VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4;<br/>tránh vùng ngập từ GĐ1"]
   end
   WEB["Bàn trực xã<br/>web/: Next.js, shadcn/ui,<br/>MapLibre GL, PMTiles"]
-  EVAL["eval/: promptfoo,<br/>tập đóng băng, chỉ số"]
+  EVAL["eval/: promptfoo,<br/>tập phát triển, chỉ số"]
   LF["Langfuse<br/>từ GĐ1"]
   FORM --> API
   BOTW --> API
@@ -118,17 +118,18 @@ chưa có trong mã và sẽ được thêm khi làm F17.
 | `dispatch/` | Bài toán VROOM giải theo tầng mức: P1 trước với mọi đội rảnh, P2 sau và chỉ dùng phần đội còn lại (sức chứa, số việc, ETA tính tiếp sau P1), nên P2 không bao giờ chiếm chỗ hay làm chậm P1 (`tests/test_dispatch.py`); phương án cắt giảm; thẻ nhiệm vụ. Một đội nhận tới 3 việc và chỉ rảnh lại khi không còn việc ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` (`tests/test_team_busy.py`) | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
 | `policy/` | Policy Guardian, bộ luật có phiên bản | `ProposedAction` → `PolicyVerdict` | M7 | F18 | 0001 |
 | `ledger/` | Nhật ký chỉ ghi thêm, chuỗi băm, `verify()` | → `DecisionLogEntry` | M7 | F02 | 0008 |
+| `obs/` | Truy vết OpenTelemetry tùy chọn, mặc định tắt: gốc "Tiếp nhận tin" với bốn đoạn nút và tổng chi phí của tin; đoạn gọi mô hình có token và chi phí theo bảng giá có ngày (`data/reference/llm_pricing.json`); nút luồng duyệt và điều động có cờ dừng chờ người, chạy lại, vai người quyết. Mọi thuộc tính qua danh sách cho phép và bộ lọc dữ liệu cá nhân (`obs/scrub.py`); bộ gửi có rào chắn chỉ tới máy cục bộ, hoặc máy trong danh sách cho phép khi không ở OFFLINE; lỗi gửi không chạm tới xử lý tin và không ghi gì vào nhật ký quyết định; bảng `llm_usage` của lượt phát lại cho F24 | đoạn từ `graph/`, `extraction/`, `service/` → OTLP; `llm_usage` | M7 | F25 | 0002, 0007 |
 | `reports/` | Sitrep tiếng Việt, CAP 1.2 XML | kho → `SitRep`, `CAPAlert` | M6 | F17 | 0003 |
 | `graph/` | `StateGraph`, cạnh điều kiện tất định, checkpointer, `interrupt()`, tác vụ định kỳ I4 và I5 | điều phối mọi bước | M2 | F03, F25 | 0001, 0002 |
-| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; bản bộ nhớ và SQLite | — | M2, M7 | F03, F05 | 0005 |
+| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; GĐ0 chỉ có bản bộ nhớ (`memory.py`), SQLite và Postgres từ GĐ1 | — | M2, M7 | F03, F05 | 0005 |
 | `replay/` | Trình phát lại kịch bản JSONL, đồng hồ 1x–600x | tệp kịch bản → `RawMessage` | M5 | F04 | — |
-| `api/` | FastAPI REST + SSE, form công dân, worker bot, phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
+| `api/` | FastAPI REST + SSE, form công dân, worker bot (chưa có ở GĐ0), phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
 | `service/` | Lớp dịch vụ ứng dụng `CommandCenter`: tiếp nhận, duyệt, quyết định phương án; mặt tiền mà `api/` gọi vào supervisor | lệnh từ `api/` → `graph/` | M2, M3 | F03, F13, F14 | 0001 |
 | `comms/` | Mẫu tin đã duyệt cho người dân và đội, chân tin tự động | → `CitizenMessage` | M1 | F16, F18 | — |
 | `config.py` | Chế độ vận hành, ngưỡng θ1, θ2, thời hạn T (I4), X (I5) | — | — | F19 | 0006 |
 | `web/` | Bàn trực xã, form công dân | — | M1, M3 | F05, F12, F13 | 0006 |
-| `data/` | `scenarios/` (kịch bản tổng hợp), `reference/` (ánh xạ hành chính, mẫu tin, đa giác ngập, ma trận) | — | M5 | F04, F08, F22 | 0007 |
-| `eval/` | promptfoo, tập đóng băng, script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
+| `data/` | `scenarios/` (kịch bản tổng hợp), `reference/` (bí danh hành chính `admin_aliases.csv`, đội `teams.json`, vùng ngập tổng hợp `flood_zones.geojson`; chưa có ma trận thời gian) | — | M5 | F04, F08, F22 | 0007 |
+| `eval/` | promptfoo, tập phát triển (tập giữ riêng: GĐ1, F24), script chỉ số; nơi duy nhất được chứa dữ liệu NC | — | M5 | F24 | 0007 |
 | `infra/` | docker-compose, `db/` SQL (gồm trigger chặn sửa nhật ký) | — | M7 | F27 | 0005 |
 | `.github/` | CI: ruff, pytest, promptfoo, kiểm giấy phép, gitleaks | — | M7 | F27 | 0007 |
 
@@ -254,6 +255,7 @@ stateDiagram-v2
   ESCALATED --> ASSIGNED: tỉnh phê duyệt nguồn lực
   ESCALATED --> PROPOSED: có đội xã rảnh
   ESCALATED --> RESOLVED: người xác nhận đã an toàn
+  ESCALATED --> TRIAGED: chỉ huy trả về hàng chờ xã
   TRIAGED --> STALE: quá hạn không cập nhật
   STALE --> TRIAGED: xác nhận còn nguy hiểm
   STALE --> RESOLVED: người dân báo an toàn
@@ -264,7 +266,7 @@ stateDiagram-v2
 
 ### Danh sách chuyển hợp lệ
 
-Hai mươi sáu chuyển giữa các trạng thái, khớp bảng `ALLOWED` trong `domain/state_machine.py`. Mọi chuyển
+Hai mươi bảy chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
 khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RESOLVED` là trạng thái kết thúc;
 `REJECTED` là trạng thái đóng nhưng mở lại được khi có tin mới mâu thuẫn (I6). Giữ P1 khi xếp lại mức (AC-F01-14,
 AC-F18-06) không phải một chuyển: sự vụ ở nguyên trạng thái (dòng `TRIAGED → TRIAGED (không đổi)` trong bảng chuyển
@@ -274,30 +276,31 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 |---|---|---|---|---|---|
 | 1 | `RECEIVED` | `NORMALISED` | Trích xuất trả đối tượng hợp lệ | Hệ thống | AG1 |
 | 2 | `NORMALISED` | `NEED_INFO` | Thiếu vị trí dùng được (không có vị trí, hoặc tọa độ ngoài địa bàn) hoặc liên lạc | Hệ thống | — |
-| 3 | `NEED_INFO` | `NORMALISED` | Người dân bổ sung thông tin | Hệ thống, khi có tin mới | — |
-| 4 | `NORMALISED` | `CLUSTERED` | Đã gộp vào cụm mới hoặc cụm có sẵn | Hệ thống | — |
-| 5 | `CLUSTERED` | `UNCONFIRMED` | Đã dựng sổ bằng chứng | Hệ thống | — |
+| 3 | `NEED_INFO` | `NORMALISED` | Người dân bổ sung thông tin | Hệ thống hoặc người (tin mới của người dân, hoặc người trực bổ sung) | — |
+| 4 | `NORMALISED` | `CLUSTERED` | Đã gộp vào cụm mới hoặc cụm có sẵn | Hệ thống hoặc người | — |
+| 5 | `CLUSTERED` | `UNCONFIRMED` | Đã dựng sổ bằng chứng | Hệ thống hoặc người | — |
 | 6 | `UNCONFIRMED` | `CONFIRMED` | Có bằng chứng gọi lại thành công | Người (cán bộ ghi kết quả gọi lại) | I2 |
-| 7 | `UNCONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống | I3 |
+| 7 | `UNCONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống hoặc người | I3 |
 | 8 | `CONFIRMED` | `TRIAGED` | Đã chấm ưu tiên | Hệ thống | I3 |
-| 9 | `TRIAGED` | `REVIEW` | Từ chối tự động hoặc `CHO_NGUOI_DUYET`; hoặc gọi lại cho kết quả "thông tin sai". Tin mới làm mức tính lại thấp hơn P1 không đi dòng này: sự vụ giữ P1 và ở lại `TRIAGED` (I3) | Hệ thống; người ghi kết quả gọi lại | I3 |
+| 9 | `TRIAGED` | `REVIEW` | Từ chối tự động hoặc `CHO_NGUOI_DUYET`; hoặc gọi lại cho kết quả "thông tin sai". Tin mới làm mức tính lại thấp hơn P1 không đi dòng này: sự vụ giữ P1 và ở lại `TRIAGED` (I3) | Hệ thống hoặc người (người ghi kết quả gọi lại) | I3 |
 | 10 | `REVIEW` | `TRIAGED` | Người duyệt quyết mức | Người | I3 |
-| 11 | `REVIEW` | `REJECTED` | Người bác bỏ, có lý do | Người | I6 |
+| 11 | `REVIEW` | `REJECTED` | Người bác bỏ, có lý do | Người, vai trò `truc_xa` hoặc `chi_huy` | I6 |
 | 12 | `TRIAGED` | `PROPOSED` | Solver trả `DispatchPlan` ở `DE_XUAT` có lệnh cho sự vụ này. Phương án không có lệnh nào được lưu thẳng ở `KHONG_CO_LENH` (trạng thái kết thúc, không có người duyệt, hợp đồng C7): không sự vụ nào rời `TRIAGED`, nhật ký vẫn ghi `PLAN:DE_XUAT` kèm `unassigned` | Hệ thống | — |
 | 13 | `PROPOSED` | `ASSIGNED` | Phê duyệt có `approver_id` | Người, vai trò `chi_huy` | I1 |
 | 14 | `PROPOSED` | `TRIAGED` | Chỉ huy từ chối phương án | Người, vai trò `chi_huy` | — |
-| 15 | `ASSIGNED` | `EN_ROUTE` | Đội bấm "Nhận" | Người (đội) | — |
-| 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người (đội) | — |
-| 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người (đội) | — |
+| 15 | `ASSIGNED` | `EN_ROUTE` | Đội bấm "Nhận" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
+| 16 | `EN_ROUTE` | `RESOLVED` | Đội báo "Đã đưa ra an toàn" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
+| 17 | `EN_ROUTE` | `BLOCKED` | Đội báo "Không tiếp cận được" | Người, vai trò `doi_truong` hoặc `chi_huy` | — |
 | 18 | `BLOCKED` | `TRIAGED` | Phân công lại | Hệ thống hoặc người | — |
-| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã | Chỉ người chỉ huy (`check_invariants()` chặn mọi tác nhân khác). GĐ0 chưa có lệnh API cho bước này: chỉ huy đề nghị cấp trên qua kênh chỉ huy, ngoài hệ thống, và lời nhắc của `ALERT:P1_KHONG_DU_DOI` nói rõ điều đó; các dòng 25, 26 và số `escalated` của báo cáo nhanh dành cho GĐ1. Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_KHONG_DU_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | I4 |
-| 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò chỉ huy | I1 |
-| 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống (tác vụ định kỳ) | I5 |
-| 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Người dân hoặc cán bộ | — |
-| 23 | `STALE` | `RESOLVED` | Người dân báo an toàn | Người dân qua kênh | — |
+| 19 | `TRIAGED` | `ESCALATED` | Vượt năng lực xã hoặc liên xã, có lý do: `POST /api/incidents/{incident_id}/escalate` gọi `CommandCenter.escalate()`. Hệ thống không tự chuyển, chỉ cảnh báo: `ALERT:P1_KHONG_DU_DOI` khi phương án không có đội cho P1 (sự vụ ở lại `TRIAGED`, lần đề xuất sau vẫn xét), `ALERT:P1_QUA_HAN` khi quá T phút | Người, vai trò `chi_huy` (`check_invariants()` chặn mọi tác nhân khác) | I4 |
+| 20 | `ESCALATED` | `ASSIGNED` | Tỉnh phê duyệt nguồn lực, có `approver_id` | Người, vai trò `chi_huy` | I1 |
+| 21 | `TRIAGED` | `STALE` | Sự vụ do người thân báo hộ quá X giờ không có xác nhận mới | Hệ thống hoặc người (tác vụ định kỳ) | I5 |
+| 22 | `STALE` | `TRIAGED` | Xác nhận còn nguy hiểm | Hệ thống hoặc người (người dân hoặc cán bộ xác nhận) | — |
+| 23 | `STALE` | `RESOLVED` | Người dân báo an toàn | Người (người dân qua kênh, hoặc cán bộ ghi lại) | — |
 | 24 | `REJECTED` | `TRIAGED` | Có tin mới mâu thuẫn được gộp vào | Hệ thống | I6 |
 | 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
 | 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
+| 27 | `ESCALATED` | `TRIAGED` | Chỉ huy trả sự vụ về hàng chờ xã, có lý do: `POST /api/incidents/{incident_id}/return-to-queue` gọi `CommandCenter.return_to_queue()` | Người, vai trò `chi_huy` | I4 |
 
 ### Trạng thái phương án điều động
 
@@ -330,7 +333,7 @@ tắc XI).
 
 | Mã | Bất biến | Nơi thực thi |
 |---|---|---|
-| AG1 | Không đầu ra LLM nào rời hệ thống hay ghi CSDL khi chưa qua schema và validator ngữ nghĩa | `domain/models.py` (mô hình nghiêm ngặt, validator); `extraction/` (thử lại có giới hạn: máy khách tương thích OpenAI tối đa hai lần, Anthropic qua SDK; hết lượt thì rơi về bộ quy tắc; ca bất định thì triage từ chối tự quyết, sự vụ vào hàng "Cần người xem"); `graph/` |
+| AG1 | Không đầu ra LLM nào rời hệ thống hay ghi CSDL khi chưa qua schema và validator ngữ nghĩa | `domain/models.py` (mô hình nghiêm ngặt, validator); `extraction/` (thử lại tối đa hai lần khi đầu ra sai cấu trúc hoặc tự mâu thuẫn; hết lượt thì dùng bộ quy tắc và tin vào hàng "Cần người xem", `service/needs_review.py`); `graph/` |
 | AG2 | LLM không quyết định ưu tiên cuối cùng hay phân công | `triage/`, `dispatch/`; `extraction/` chỉ trả `ExtractedRequest` |
 | AG3 | Tác dụng phụ đặt sau `interrupt()` hoặc dùng mẫu đã duyệt, và đi qua policy-as-code | `graph/` (thứ tự nút, khóa idempotency), `policy/`, worker kênh trong `api/`; xuất CAP qua POL-006 trong `CommandCenter.export_cap` |
 | AG4 | Chỉ con người được hạ P1; mọi lần ghi đè được ghi nhật ký | I3 ở trên; `ledger/` |
@@ -345,7 +348,7 @@ tắc XI).
 |---|---|---|---|---|
 | ONLINE | Mô hình nhỏ đám mây; ca khó lên mô hình lớn | Trực tiếp hoặc lưu sẵn | Mọi kênh | Che PII trước khi gọi đám mây |
 | DEGRADED | Đám mây cho văn bản ngắn; phần còn lại cục bộ | Lưu sẵn | Bot nếu có, form cục bộ | Chậm hơn, không bỏ tin |
-| OFFLINE | Ollama `gemma4:e4b` trên chính máy demo; bộ đệm; bộ trích xuất quy tắc | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị; mô hình Ollama `:cloud` không được gọi |
+| OFFLINE | Bộ trích xuất quy tắc (bản demo Vòng Loại chỉ dùng phần này); Ollama trên chính máy demo khi bật (`qwen3:1.7b` trên máy dev, đích `gemma4:e4b` chưa kéo về); bộ đệm | Lưu sẵn | Form cục bộ, trình phát lại | Nhãn `OFFLINE` luôn hiển thị; mô hình Ollama `:cloud` không được gọi |
 
 Mỗi kết quả của mô hình mang `ResultSource` (`live`, `cached`, `rules`, định nghĩa ở `domain/enums.py`). Khi
 quá tải hay xuống cấp, thứ tự hy sinh là: tắt bước viết lý do dài; giảm tỷ lệ lên mô hình lớn; gộp lô
@@ -353,8 +356,9 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
 
 ## 8. Lưu trữ và checkpoint
 
-- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. GĐ0 có bản bộ nhớ (kiểm thử, phát lại) và bản
-  SQLite (demo); thí điểm chuyển sang Postgres + PostGIS + pgvector (ADR-0005).
+- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. GĐ0 chỉ có bản bộ nhớ, dùng cho kiểm thử, phát lại và
+  demo: tắt tiến trình là mất dữ liệu. Bản SQLite là việc GĐ1; thí điểm chuyển sang Postgres + PostGIS + pgvector
+  (ADR-0005).
 - Tin gốc (`REPORT`) tách khỏi sự vụ (`INCIDENT`); dữ liệu cá nhân nằm ở kho riêng, các bước AI chỉ thấy
   `contact_ref`.
 - Kho bộ nhớ GĐ0 có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
@@ -376,9 +380,12 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   xong. Lỗi thì không có gì bị xóa, đồng hồ giữ nguyên, chuỗi đang dùng ghi `DEMO_RESET:THAT_BAI` và API trả 409.
 - Luồng SSE đọc bộ đệm sự kiện bằng khóa riêng, không chờ khóa kho. Mỗi lần nối có `stream.hello`; client có vị
   trí không thuộc thế hệ dữ liệu hiện tại nhận `stream.reset` rồi được phát lại từ 0 (hợp đồng C1).
-- Checkpointer của LangGraph dùng SQLite; `thread_id` gắn với sự vụ, nên tiếp tục được sau `interrupt()` hay
-  sau khi tắt tiến trình.
-- Bảng nhật ký có trigger chặn UPDATE và DELETE (ADR-0008).
+- Kho và checkpointer của LangGraph có hai bản (F03 T016, T017): bộ nhớ cho kiểm thử, phát lại, đánh giá; SQLite cho
+  máy trực (`CUUNAN_STORE_BACKEND`, `CUUNAN_CHECKPOINT_BACKEND`). Với bản SQLite, tiến trình tắt ngang trong lúc chờ
+  người chỉ huy duyệt thì lần mở sau duyệt tiếp được, tác dụng phụ xảy ra đúng một lần
+  (`backend/tests/test_restart_resume.py`). Thao tác bị cắt ngang không tự chạy tiếp: sự vụ vào hàng "Cần người xem".
+- Nhật ký quyết định nằm trong bộ nhớ, hoặc ở kho SQLite chỉ ghi thêm `ledger.sqlite3` khi bật `CUUNAN_PERSIST_LEDGER`
+  (trigger chặn UPDATE và DELETE, ADR-0008). Kho bền bắt buộc bật nhật ký bền.
 
 ## 9. Quy ước khi mở rộng
 

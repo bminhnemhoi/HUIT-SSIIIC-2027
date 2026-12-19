@@ -11,7 +11,7 @@ import type { components } from "./schema";
 type Schemas = components["schemas"];
 
 export type MessageIn = Schemas["MessageIn"];
-export type MessageOut = Schemas["MessageOut"];
+export type TicketReceipt = Schemas["TicketReceiptOut"];
 export type PriorityIn = Schemas["PriorityIn"];
 export type CallbackIn = Schemas["CallbackIn"];
 export type LocationIn = Schemas["LocationIn"];
@@ -20,8 +20,18 @@ export type ReplayIn = Schemas["ReplayIn"];
 export type ReviewDecision = Schemas["ReviewDecision"];
 export type PlanDecision = Schemas["PlanDecision"];
 
+/* Vị trí trực tuyến (Goong) và danh bạ địa danh cục bộ: các endpoint này có schema trong OpenAPI. */
+export type GeoCandidate = Schemas["GeoCandidateOut"];
+export type GeoSuggestion = Schemas["SuggestionOut"];
+export type GeoSuggest = Schemas["GeoSuggestOut"];
+export type GeoStatus = Schemas["GeoStatusOut"];
+export type LocationCandidates = Schemas["LocationCandidatesOut"];
+/** Nguồn của một kết quả vị trí: danh bạ cục bộ, bộ đệm đã lưu, hay gọi trực tiếp nhà cung cấp. */
+export type GeoSource = GeoCandidate["source"];
+
 export type Priority = Schemas["Priority"];
-export type Channel = Schemas["Channel"];
+/** Kênh tin. Không còn trong OpenAPI vì cổng HTTP chỉ nhận "web"; giữ đủ giá trị cho dữ liệu sự vụ (domain/enums.py). */
+export type Channel = "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
 export type SenderKind = Schemas["SenderKind"];
 export type CallbackResult = Schemas["CallbackResult"];
 export type TeamUpdateStatus = TeamUpdateIn["status"];
@@ -142,6 +152,9 @@ export interface IncidentView {
   independent_sources: number;
   result_sources: ResultSource[];
   assigned_team_id: string | null;
+  /** F14 T027: đội hỗ trợ đã được duyệt đi cùng đội chính. Backend cũ không gửi. */
+  support_team_ids?: string[];
+  arrived_at?: string | null;
   first_reported_at: string;
   last_update_at: string;
   /**
@@ -192,11 +205,11 @@ export interface LedgerEntry {
   payload: Record<string, unknown>;
   ruleset_version: string;
   model_version: string | null;
-  /** Người duyệt hành động chờ người có thẩm quyền (F18). Backend cũ không gửi. */
+  /** Người chịu trách nhiệm quyết định của người (F02 D5); `null` ở bản ghi của hệ thống. */
   approver_id?: string | null;
-  /** Băm đầu vào của hành động (F02, hợp đồng C5). Backend cũ không gửi. */
+  /** SHA-256 dạng chuẩn hóa của đầu vào quyết định: kế hoạch được duyệt, mức bị ghi đè (F02 D4). */
   inputs_hash?: string | null;
-  /** Khóa chống trùng của bản ghi (F02 D12). Backend cũ không gửi. */
+  /** Khóa chống lặp của nút áp dụng có thể chạy lại (F02 D12). */
   idempotency_key?: string | null;
   prev_hash: string;
   hash: string;
@@ -236,11 +249,20 @@ export interface Assignment {
   team_id: string;
   mode: TeamMode;
   eta_minutes: number;
+  /** F23: mã tham chiếu `route:<plan_id>:<incident_id>:<team_id>` tới kho tuyến; không chứa hình học. */
   route_ref: string | null;
+  /** F23: nguồn thời gian của lệnh. Backend cũ không gửi (coi như `uoc_luong`). */
+  route_source?: "tranh_ngap" | "uoc_luong" | "mat_nuoc" | "bang_luu_san";
+  /** F23: sự vụ trong vùng ngập, tuyến đường bộ dừng ở mép. */
+  access_point_only?: boolean;
+  /** F23: ước lượng mà đường thẳng cắt vùng chặn: thời gian có thể sai. */
+  crosses_closure?: boolean;
   /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
   people_total?: number | null;
   /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
   capacity_warning?: string | null;
+  /** F14 T027: số người đội của lệnh này chở khi sự vụ được tách cho nhiều đội; null: đội nhận cả sự vụ. */
+  people_carried?: number | null;
 }
 
 /** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
@@ -252,7 +274,15 @@ export interface DispatchPlan {
   solver_version: string;
   objective: string;
   closures_snapshot: string;
+  /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
+  fallback_pairs?: number;
+  /** F23 T024: lớp chặn đường đổi sau khi lập phương án; người chỉ huy nên đề xuất lại. Backend cũ không gửi. */
+  closures_changed?: boolean;
+  /** F14 T029, F23: nguồn thời gian, ví dụ `tranh-ngap:<bộ định tuyến>` hay `uoc-luong-duong-chim-bay-x1.4`. */
+  travel_time_source?: string;
   assignments: Assignment[];
+  /** F14 T027 (AC-F14-15): lệnh của đội hỗ trợ cho sự vụ đông hơn sức chứa đội chính. Backend cũ không gửi. */
+  support_assignments?: Assignment[];
   unassigned: string[];
   /** Lý do cho từng sự vụ trong `unassigned`, cùng tập khóa (F14 T013, GĐ0). Backend cũ không gửi. */
   unassigned_reasons?: Record<string, UnassignedReason>;
@@ -283,6 +313,18 @@ export interface Health {
   now?: string;
   /** Phiên backend (hợp đồng C1): đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
   boot_id?: string;
+  /** Dịch vụ địa chỉ (không bao giờ chứa khóa). Backend cũ không có khối này. */
+  geo?: HealthGeo;
+}
+
+/** Khối `geo` của `/health`: tóm tắt của `GET /api/geo/status`, làm mới cùng nhịp với `/health`. */
+export interface HealthGeo {
+  provider: GeoStatus["provider"];
+  active: boolean;
+  reason: string;
+  quota_remaining: number | null;
+  calls_today: number;
+  cache_entries: number;
 }
 
 export interface Meta {
@@ -353,6 +395,9 @@ export interface LedgerVerify {
   entries?: number;
   head?: string;
   error?: string;
+  /** Số thứ tự đứt đầu tiên khi `valid` là `false` (F02 T015, contracts/ledger-api.md mục 2). */
+  broken_seq?: number;
+  reason?: "seq_gap" | "prev_mismatch" | "hash_mismatch" | "column_mismatch" | "parse_error";
 }
 
 export interface TicketStatus {
@@ -360,6 +405,15 @@ export interface TicketStatus {
   status_vi: string;
   updated_at: string;
 }
+
+/** Trả lời của người báo theo mã phiếu (F16, POST /api/tickets/{code}/reply). */
+export interface CitizenReplyOut {
+  ticket_code: string;
+  status_vi: string;
+  message_vi: string;
+  closed: boolean;
+}
+export type CitizenReplyKind = "an_toan" | "con_nguy_hiem";
 
 export interface FloodZoneProps {
   zone_id: string;

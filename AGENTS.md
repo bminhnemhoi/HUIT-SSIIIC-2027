@@ -70,6 +70,7 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 | Frontend | Next.js + shadcn/ui |
 | Bản đồ | MapLibre GL + PMTiles cục bộ |
 | Địa chỉ | `vietnamadminunits` (MIT) + `thanglequoc/vietnamese-provinces-database` (MIT) |
+| Bản đồ trực tuyến (tùy chọn) | Goong REST API V2 sau cổng `geo/`: thôn/xóm, địa giới cũ → mới, ma trận ô tô cho đội đường bộ. Chỉ khi `CUUNAN_MODE=ONLINE` và đã bật; mặc định tắt. Là dịch vụ, không thêm thư viện, gọi bằng `httpx` (ADR-0009) |
 | Định tuyến | VROOM (pyvroom) trên ma trận OSRM tính sẵn; Valhalla `exclude_polygons` để dành cho Chung kết |
 | LLM offline | Ollama `gemma4:e4b` (máy dev hiện dùng `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`) |
 | LLM online | Mô hình nhỏ chạy trước, khoảng 15% ca khó chuyển lên mô hình lớn |
@@ -87,10 +88,15 @@ backend/                  Python 3.12, quản lý bằng uv (pyproject.toml, uv.
     nlp/                  chuẩn hóa tiếng Việt, bỏ dấu, teencode, che PII
     extraction/           trích xuất: quy tắc (luôn có) + LLM theo schema (Ollama / đám mây) + bộ đệm
     geo/                  giải địa chỉ cũ → mới (vietnamadminunits + gazetteer), Plus Code, tọa độ
+      online/             máy khách Goong REST V2 (tùy chọn); lỗi và log không bao giờ chứa khóa
+      service.py          GeoService: danh bạ cục bộ + bộ đệm + Goong sau cổng chế độ, hạn mức, ngắt mạch, POL-007
+      cache.py            bộ đệm kết quả lúc chạy (backend/.state/geo_cache.json, không commit)
+      matrix.py           ma trận thời gian di chuyển: đường chim bay (mặc định) hoặc Goong cho đội đường bộ
     fusion/               gộp trùng minh bạch (khóa hộ, khoảng cách, thời gian, văn bản)
     triage/               luật tính mạng (sàn P1) + điểm đa tiêu chí + từ chối → người duyệt
     dispatch/             đề xuất phân công bằng VROOM (pyvroom); fallback tham lam
-    policy/               policy-as-code POL-001…006 và POL-011 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
+    policy/               policy-as-code POL-001…011, POL-013 và POL-024 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
+    modes/                chế độ vận hành lúc chạy (ModeState, ModeService đổi chế độ qua POL-013)
     ledger/               nhật ký quyết định chuỗi băm SHA-256
     graph/                3 đồ thị LangGraph: tiếp nhận, duyệt, điều động (interrupt())
     service/              CommandCenter: điều phối các bước, nạp đội và vùng ngập
@@ -123,6 +129,7 @@ uv run pyright src                        # kiểu, phải 0 lỗi
 uv run cuunan-replay --json               # phát lại S1, in chỉ số (chỉ quy tắc, không LLM)
 uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
 uv run cuunan-api                         # API ở http://127.0.0.1:8000 (/docs, /health)
+uv run cuunan-geo-check                   # kiểm khóa Goong bằng 2 lượt gọi thật (--matrix: 3); không in khóa
 ```
 
 Web (chạy trong `web/`, cần API đang chạy):
@@ -139,6 +146,8 @@ Toàn repo (chạy ở gốc):
 ```bash
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
 python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
+python tools/check_specs.py                # kiểm cấu trúc specs/ (docs/FEATURES.md mục 5); thư mục nháp (chỉ có spec.md) chỉ báo lỗi ở luật cứng, còn lại là cảnh báo
+python tools/check_specs.py --strict       # kiểm mọi thư mục như gói đầy đủ (spec, plan, tasks): mọi luật là lỗi
 docker compose -f infra/docker-compose.yml --profile web up --build
 pre-commit run --all-files                # gitleaks + ruff
 ```

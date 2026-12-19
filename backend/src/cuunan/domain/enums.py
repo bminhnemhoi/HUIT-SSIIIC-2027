@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 
 class Channel(StrEnum):
@@ -94,6 +95,9 @@ class EvidenceType(StrEnum):
     ANH = "anh"
     DOI_HIEN_TRUONG = "doi_hien_truong"  # đội cứu hộ báo về
     MAU_THUAN = "mau_thuan"  # tin mới mâu thuẫn (ví dụ "đã được cứu")
+    NGUOI_TAI_CHO = (
+        "nguoi_tai_cho"  # F10 GĐ1: tổ trưởng, trưởng thôn xác nhận; nguồn trực tiếp, không phải gọi lại
+    )
 
 
 class CallbackResult(StrEnum):
@@ -109,6 +113,9 @@ class TeamMode(StrEnum):
     DI_BO = "di_bo"
 
 
+type TeamActionStatus = Literal["nhan", "da_toi", "da_an_toan", "khong_tiep_can"]
+
+
 class TeamStatus(StrEnum):
     SAN_SANG = "san_sang"
     DANG_LAM_NHIEM_VU = "dang_lam_nhiem_vu"
@@ -122,7 +129,11 @@ class UnassignedReason(StrEnum):
 
     THIEU_DOI = "THIEU_DOI"  # có đội trong tầm với nhưng không còn đội rảnh (hoặc đội đã nhận P1 khác)
     NGOAI_DIA_BAN = "NGOAI_DIA_BAN"  # tọa độ ngoài vùng hoạt động (Location.in_area is False)
+    # GĐ1 (AC-F14-14): có đội rảnh trong tầm với nhưng không đội nào có kỹ năng, phương tiện bảng kỹ năng đòi
+    THIEU_KY_NANG = "THIEU_KY_NANG"
     NGOAI_TAM_VOI = "NGOAI_TAM_VOI"  # mọi căn cứ đội cách sự vụ quá ngưỡng tầm với (dispatch_max_km)
+    # F23 (FR-007, AC-F23-07): có đội rảnh trong tầm với nhưng vùng ngập chặn mọi đường bộ và không ca nô nào rảnh
+    KHONG_TOI_DUOC = "KHONG_TOI_DUOC"
 
 
 class ActorKind(StrEnum):

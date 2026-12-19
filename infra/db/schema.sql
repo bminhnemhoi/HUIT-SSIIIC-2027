@@ -1,6 +1,6 @@
 -- =============================================================================
 -- [Tên dự án] — lược đồ CSDL cho giai đoạn THÍ ĐIỂM (ADR-0005)
--- PostgreSQL 17 + PostGIS 3.5 + pgvector 0.8
+-- PostgreSQL 17 + PostGIS 3 + pgvector (ảnh infra/db/Dockerfile; đã chạy 11/12/2026 với 17.12, PostGIS 3.7.0, pgvector 1.0.0)
 --
 -- Bản demo 12/12 chạy bộ nhớ trong (backend/src/cuunan/store/memory.py). File này là HỢP ĐỒNG
 -- dữ liệu cho GĐ1/GĐ2, khớp với backend/src/cuunan/domain/ (Pydantic) và ERD mục 5.4 của bản mô tả.
@@ -34,7 +34,8 @@ CREATE TYPE incident_state AS ENUM (
   'PROPOSED', 'ASSIGNED', 'EN_ROUTE', 'BLOCKED', 'ESCALATED', 'STALE', 'REJECTED', 'RESOLVED'
 );
 CREATE TYPE evidence_type AS ENUM (
-  'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan'
+  'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan',
+  'nguoi_tai_cho'
 );
 CREATE TYPE callback_result AS ENUM ('xac_nhan', 'da_an_toan', 'chua_lien_lac_duoc', 'sai_thong_tin');
 CREATE TYPE team_mode AS ENUM ('duong_bo', 'ca_no', 'di_bo');
@@ -118,6 +119,17 @@ CREATE TABLE pii.contact (
   purge_after    timestamptz NOT NULL              -- xóa khi hết mục đích (đóng sự vụ + thời hạn lưu)
 );
 
+CREATE TABLE pii.audio (                           -- F20: âm thanh tin thoại, tách khỏi nhật ký và bảng tin
+  audio_ref      text PRIMARY KEY CHECK (audio_ref LIKE 'pii://audio/%'),
+  sha256         char(64) NOT NULL,
+  mime           text NOT NULL,
+  duration_s     real NOT NULL,
+  audio_enc      bytea,                            -- NULL sau khi purge; bản ghi còn để đối chiếu mã băm
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  purge_after    timestamptz NOT NULL,
+  purged_at      timestamptz
+);
+
 -- -----------------------------------------------------------------------------
 -- 5. Sự vụ (tạo trước tin vì tin tham chiếu sự vụ)
 -- -----------------------------------------------------------------------------
@@ -142,6 +154,13 @@ CREATE TABLE incident (
   first_reported_at   timestamptz NOT NULL,
   last_update_at      timestamptz NOT NULL,
   last_confirmed_at   timestamptz,
+  -- F09: cờ "có thể trùng" (danh sách DuplicateCandidate, hai chiều), sự vụ gốc khi tin được tách ra và sự vụ giữ
+  -- lại khi sự vụ này bị người gộp tay vào đó (F13 data-model)
+  possible_duplicates jsonb NOT NULL DEFAULT '[]',
+  split_from          text REFERENCES incident,
+  merged_into         text REFERENCES incident,
+  CONSTRAINT incident_not_split_from_itself CHECK (split_from IS NULL OR split_from <> incident_id),
+  CONSTRAINT incident_not_merged_into_itself CHECK (merged_into IS NULL OR merged_into <> incident_id),
   -- Location validator: không rõ vị trí thì không được có tọa độ
   CONSTRAINT incident_unknown_has_no_point CHECK (location_resolution <> 'khong_ro' OR point IS NULL),
   -- I1 (phần dữ liệu): đã giao/đang đi thì phải có đội
@@ -169,7 +188,9 @@ CREATE TABLE report (                              -- RawMessage + ExtractedRequ
   received_at           timestamptz NOT NULL,
   text_redacted         text NOT NULL,             -- SĐT đã thay bằng [SĐT]; bản gốc chỉ ở pii
   source_ref            text,                      -- mã tin trong kịch bản phát lại
+  reported_location     jsonb,                     -- ReportedLocation người dân tự gửi (ghim/thiết bị), F01 T053
   extracted             jsonb,                     -- ExtractedRequest đã qua Pydantic + validator
+  transcript            jsonb,                     -- F20: CHỈ bản phiên âm đã che số (như text_redacted); bản thô không lưu, không chứa khóa âm thanh
   extraction_confidence real CHECK (extraction_confidence BETWEEN 0 AND 1),
   extraction_source     result_source,             -- live | cached | rules (bất biến 7: hiện trên UI)
   model_version         text,
@@ -195,8 +216,15 @@ CREATE TABLE media (
   uri            text NOT NULL,
   sha256         char(64) NOT NULL,
   exif_stripped  boolean NOT NULL DEFAULT false,   -- bỏ EXIF/GPS trước khi lưu hoặc gửi đi
-  created_at     timestamptz NOT NULL DEFAULT now()
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  -- F21 GĐ1 (data-model mục 2, mục 9). phash: dấu vân tay 64 bit, lưu theo bù hai (ứng dụng đổi số không dấu
+  -- 0 … 2^64−1 sang bigint và ngược lại). geo_ref: chỉ khóa tới kho dữ liệu cá nhân, không bao giờ là tọa độ thô.
+  phash          bigint,
+  captured_at    timestamptz,
+  geo_ref        text CHECK (geo_ref IS NULL OR geo_ref LIKE 'pii://geo/%'),
+  position       smallint CHECK (position BETWEEN 0 AND 9)
 );
+CREATE INDEX media_sha256_idx ON media (sha256);   -- chống trùng tệp và tìm ảnh đăng lại
 
 -- -----------------------------------------------------------------------------
 -- 7. Bằng chứng và quyết định triage
@@ -211,8 +239,61 @@ CREATE TABLE evidence (
   callback_result  callback_result,
   weight           real NOT NULL DEFAULT 0 CHECK (weight BETWEEN -1 AND 1),
   actor_id         text,
-  CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL))
+  superseded_by    text,  -- F10 GĐ1: bằng chứng vùng ngập đã thay khi vị trí đổi; giữ để truy vết, trọng số 0
+  CONSTRAINT evidence_callback_iff_result CHECK ((type = 'goi_lai') = (callback_result IS NOT NULL)),
+  CONSTRAINT evidence_superseded_no_weight CHECK (superseded_by IS NULL OR weight = 0)
 );
+
+-- Bản quan sát của mô hình đọc ảnh CỤC BỘ (F21 data-model mục 3, 4). Không có nguồn rules: quy tắc không "nhìn" ảnh.
+-- Mỗi quan sát sinh đúng một bằng chứng loại anh, trọng số 0.
+CREATE TABLE image_observation (
+  media_id           text PRIMARY KEY REFERENCES media,
+  evidence_id        text NOT NULL UNIQUE REFERENCES evidence,
+  water_level        text NOT NULL CHECK (water_level IN ('khong_thay_nuoc', 'duoi_dau_goi', 'ngang_hong',
+                       'ngang_nguc_tro_len', 'ngap_toi_mai', 'khong_ro')),
+  people_visible     smallint CHECK (people_visible BETWEEN 0 AND 50),   -- NULL: không rõ
+  on_roof            text NOT NULL CHECK (on_roof IN ('co', 'khong', 'khong_ro')),
+  boat_visible       text NOT NULL CHECK (boat_visible IN ('co', 'khong', 'khong_ro')),
+  structural_damage  text NOT NULL CHECK (structural_damage IN ('co', 'khong', 'khong_ro')),
+  repost_signs       text[] NOT NULL DEFAULT '{}' CHECK (
+                       cardinality(repost_signs) <= 5
+                       AND repost_signs <@ ARRAY['khung_chup_man_hinh', 'chu_chen', 'bieu_trung_chen',
+                         'vien_hoac_ghep_anh', 'dau_thoi_gian_chen']::text[]),
+  scene_vi           text NOT NULL CHECK (char_length(scene_vi) BETWEEN 1 AND 300),
+  confidence         real NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+  source             result_source NOT NULL CHECK (source <> 'rules'),
+  model_version      text NOT NULL,
+  prompt_version     text NOT NULL,
+  described_at       timestamptz NOT NULL,
+  -- "không thấy người" mà lại "có người trên mái" là đầu ra tự mâu thuẫn (validator VisionFields)
+  CONSTRAINT image_observation_roof_needs_people CHECK (NOT (people_visible = 0 AND on_roof = 'co'))
+);
+
+-- Cờ ảnh cần người xem (F21 data-model mục 5). Không có cột mức, điểm khẩn cấp, trạng thái sự vụ hay C (FR-016).
+CREATE TABLE image_flag (
+  flag_id              text PRIMARY KEY,
+  media_id             text NOT NULL REFERENCES media,
+  incident_id          text NOT NULL REFERENCES incident,
+  kind                 text NOT NULL CHECK (kind IN ('co_the_dang_lai', 'trung_anh_su_vu_khac', 'anh_chup_truoc_su_vu',
+                         'khong_khop_loi_ke', 'anh_cung_tin_khong_khop', 'dau_hieu_tinh_mang_trong_anh',
+                         'chua_mo_ta_duoc', 'dinh_dang_khong_doc_duoc', 'anh_vuot_co')),
+  reason_vi            text NOT NULL CHECK (char_length(reason_vi) BETWEEN 1 AND 300),
+  origin               result_source NOT NULL,   -- rules cho cờ tất định; live/cached cho dấu đăng lại do mô hình thấy
+  related_incident_id  text REFERENCES incident,
+  hamming              smallint CHECK (hamming BETWEEN 0 AND 64),
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  status               text NOT NULL DEFAULT 'mo' CHECK (status IN ('mo', 'da_ket_luan')),
+  conclusion           text CHECK (conclusion IN ('dung_hien_truong', 'anh_cu_hoac_noi_khac', 'khong_ket_luan_duoc')),
+  note                 text CHECK (char_length(note) <= 500),   -- đã che số điện thoại trước khi lưu
+  reviewed_by          text,
+  reviewed_role        app_role CHECK (reviewed_role IN ('truc_xa', 'chi_huy')),
+  CONSTRAINT image_flag_conclusion_iff_closed CHECK ((status = 'da_ket_luan') = (conclusion IS NOT NULL)),
+  CONSTRAINT image_flag_closed_needs_reviewer CHECK (
+    status <> 'da_ket_luan' OR (reviewed_by IS NOT NULL AND reviewed_role IS NOT NULL)),
+  CONSTRAINT image_flag_duplicate_names_incident CHECK (
+    kind <> 'trung_anh_su_vu_khac' OR related_incident_id IS NOT NULL)
+);
+CREATE INDEX image_flag_open_idx ON image_flag (status, kind, created_at);
 CREATE INDEX evidence_incident_idx ON evidence (incident_id);
 
 CREATE TABLE triage_decision (
@@ -320,6 +401,89 @@ CREATE TABLE notification (
 );
 
 -- -----------------------------------------------------------------------------
+-- 9b. Điểm danh an toàn (F32, specs/032-safety-check-in/data-model.md mục 3). Lúc chạy dùng kho SQLite của
+--     backend/src/cuunan/store/sqlite.py; các bảng này là hợp đồng lưu trữ khi F27 bật Postgres. Không cột nào chứa số
+--     điện thoại thô, tên người hay nguyên văn câu trả lời; mã hộ trỏ về sổ hộ của F38 (bảng hộ thêm cùng đợt với F38).
+-- -----------------------------------------------------------------------------
+CREATE TABLE checkin_round (
+  round_id           text PRIMARY KEY CHECK (round_id ~ '^DD[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'),
+  commune_code       text NOT NULL,
+  area               jsonb NOT NULL,                -- AreaSpec: đa giác [[kinh, vĩ], ...] hoặc danh sách thôn
+  event_kind         text NOT NULL CHECK (event_kind IN ('mua_lu', 'bao', 'sat_lo', 'trieu_cuong', 'ngap')),
+  template_id        text NOT NULL,
+  template_version   text NOT NULL,
+  deadline_minutes   smallint NOT NULL CHECK (deadline_minutes IN (30, 60, 120)),
+  created_by         text NOT NULL,
+  approved_by        text,
+  approved_role      app_role,
+  state              text NOT NULL CHECK (state IN ('nhap', 'da_duyet', 'dang_cho', 'da_dong', 'da_huy')),
+  created_at         timestamptz NOT NULL,
+  approved_at        timestamptz,
+  first_delivered_at timestamptz,
+  closed_at          timestamptz,
+  close_reason       text CHECK (close_reason IN ('het_han', 'chi_huy_dong')),
+  simulated          boolean NOT NULL,
+  approval_hash      char(64),
+  close_hash         char(64),
+  -- POL-012 ở tầng lưu trữ: đợt đã duyệt luôn có người duyệt vai chỉ huy (AC-F32-01)
+  CHECK (state NOT IN ('da_duyet', 'dang_cho', 'da_dong')
+         OR (approved_by IS NOT NULL AND approved_role = 'chi_huy' AND approved_at IS NOT NULL)),
+  CHECK (state <> 'dang_cho' OR first_delivered_at IS NOT NULL),
+  CHECK ((state = 'da_dong') = (close_reason IS NOT NULL))
+);
+CREATE INDEX checkin_round_commune_state ON checkin_round (commune_code, state);
+
+CREATE TABLE checkin_target (
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  contact_ref    text NOT NULL,                     -- khóa liên lạc của sổ hộ, không phải số thô
+  send_status    text NOT NULL DEFAULT 'cho_gui'
+                 CHECK (send_status IN ('cho_gui', 'da_gui', 'chua_gui_duoc', 'da_huy')),
+  delivered_at   timestamptz,
+  result         text NOT NULL DEFAULT 'chua_tra_loi'
+                 CHECK (result IN ('chua_tra_loi', 'on', 'can_giup', 'da_so_tan', 'tra_loi_khac')),
+  replied_at     timestamptz,
+  late           boolean NOT NULL DEFAULT false,
+  msg_id         text,
+  PRIMARY KEY (round_id, household_id)
+);
+CREATE INDEX checkin_target_contact ON checkin_target (contact_ref);
+
+CREATE TABLE checkin_reply (
+  reply_id       text PRIMARY KEY,
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  result         text NOT NULL CHECK (result IN ('on', 'can_giup', 'da_so_tan', 'tra_loi_khac')),
+  channel        channel NOT NULL,
+  at             timestamptz NOT NULL,
+  late           boolean NOT NULL,
+  simulated      boolean NOT NULL,
+  msg_id         text,                              -- tin của cổng ("Cần giúp", câu khác); nguyên văn ở bảng report
+  FOREIGN KEY (round_id, household_id) REFERENCES checkin_target
+);
+CREATE INDEX checkin_reply_round_household_at ON checkin_reply (round_id, household_id, at);
+
+CREATE TABLE checkin_outbox (                     -- hàng đợi tin của đợt; khóa chống gửi trùng của R-03
+  key            char(64) PRIMARY KEY,              -- sha256(liên hệ | đợt | mẫu | 0)
+  round_id       text NOT NULL REFERENCES checkin_round,
+  household_id   text NOT NULL,
+  message        jsonb NOT NULL,                    -- CheckInMessage: hai dạng của tin, khóa liên lạc, không số thô
+  status         text NOT NULL DEFAULT 'cho_gui' CHECK (status IN ('cho_gui', 'da_gui', 'chua_gui_duoc', 'da_huy')),
+  simulated      boolean NOT NULL,
+  attempts       smallint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  delivered_at   timestamptz,
+  FOREIGN KEY (round_id, household_id) REFERENCES checkin_target
+);
+CREATE INDEX checkin_outbox_pending ON checkin_outbox (status) WHERE status = 'cho_gui';
+
+CREATE TABLE checkin_message_link (               -- R-05: tin của cổng sinh từ câu trả lời điểm danh
+  msg_id         text PRIMARY KEY,
+  household_id   text NOT NULL,
+  round_id       text NOT NULL REFERENCES checkin_round,
+  incident_id    text
+);
+
+-- -----------------------------------------------------------------------------
 -- 10. Nhật ký quyết định — chỉ ghi thêm, băm nối chuỗi (ledger/ledger.py)
 -- -----------------------------------------------------------------------------
 CREATE TABLE audit_log (
@@ -332,13 +496,20 @@ CREATE TABLE audit_log (
   payload          jsonb NOT NULL DEFAULT '{}'::jsonb,
   ruleset_version  text NOT NULL,
   model_version    text,
+  approver_id      text,                           -- người chịu trách nhiệm quyết định (F02 D5)
+  inputs_hash      text,                           -- SHA-256 của đầu vào quyết định (F02 D4)
+  idempotency_key  text UNIQUE,                    -- khóa chống lặp của nút chạy lại được (F02 D12)
   prev_hash        char(64) NOT NULL,
   hash             char(64) NOT NULL UNIQUE,
+  -- Bản ghi đúng như đã băm (JSON của DecisionLogEntry), nguồn để kiểm chứng như kho SQLite (F02 T043): cột thời gian
+  -- timestamptz đọc lại theo múi giờ của phiên nên không tái dựng đúng chuỗi đã băm; các cột trên chỉ để truy vấn.
+  entry_json       text NOT NULL,
   CONSTRAINT audit_genesis CHECK (seq > 0 OR prev_hash = repeat('0', 64))
 );
 CREATE INDEX audit_log_incident_idx ON audit_log (incident_id, seq);
 
-CREATE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION audit_log_append_only() RETURNS trigger LANGUAGE plpgsql
+  SET search_path = pg_catalog, public AS $$
 BEGIN
   RAISE EXCEPTION 'audit_log chỉ ghi thêm (bất biến I7): không được % ', TG_OP;
 END $$;
@@ -349,10 +520,16 @@ CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON audit_log
 
 -- Nối chuỗi: dòng mới phải nối đúng dòng trước (băm SHA-256 do ứng dụng tính trên JSON chuẩn hóa;
 -- DecisionLedger.verify() kiểm lại toàn chuỗi).
-CREATE FUNCTION audit_log_chain() RETURNS trigger LANGUAGE plpgsql AS $$
+-- F02 D11 (T042): khóa tư vấn theo giao dịch thay cho SELECT … FOR UPDATE. FOR UPDATE cần quyền UPDATE mà cuunan_app
+-- không có (mục 12), và không khóa được gì khi bảng còn rỗng. Khóa tư vấn xếp hàng mọi lần ghi tới khi giao dịch đang ghi
+-- kết thúc, nên hai phiên cùng đọc một đầu chuỗi không thể cùng nối vào đó (AC-F02-18). SECURITY DEFINER với search_path
+-- cố định và tên bảng đủ schema: chạy được dưới quyền tối thiểu mà không bị chiếm search_path.
+CREATE FUNCTION audit_log_chain() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public AS $$
 DECLARE last_seq bigint; last_hash char(64);
 BEGIN
-  SELECT seq, hash INTO last_seq, last_hash FROM audit_log ORDER BY seq DESC LIMIT 1 FOR UPDATE;
+  PERFORM pg_advisory_xact_lock(hashtext('cuunan.audit_log'));
+  SELECT seq, hash INTO last_seq, last_hash FROM cuunan.audit_log ORDER BY seq DESC LIMIT 1;
   IF last_seq IS NULL THEN
     IF NEW.seq <> 0 OR NEW.prev_hash <> repeat('0', 64) THEN
       RAISE EXCEPTION 'audit_log: dòng đầu phải là seq 0 nối với khối gốc';
@@ -389,12 +566,20 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_app') THEN CREATE ROLE cuunan_app NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_readonly') THEN CREATE ROLE cuunan_readonly NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_pii') THEN CREATE ROLE cuunan_pii NOLOGIN; END IF;
+  -- F02 D11 (T042): vai trò đăng nhập của ứng dụng, chỉ mang quyền của cuunan_app; không đặt mật khẩu ở đây. Người vận
+  -- hành đặt bằng ALTER ROLE cuunan_app_login PASSWORD … sau khi nạp lược đồ; compose và CI đăng nhập bằng vai trò này,
+  -- không bằng chủ sở hữu.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cuunan_app_login') THEN
+    CREATE ROLE cuunan_app_login LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT IN ROLE cuunan_app;
+  END IF;
 END $$;
 
 REVOKE ALL ON SCHEMA pii FROM PUBLIC;
 GRANT USAGE ON SCHEMA cuunan TO cuunan_app, cuunan_readonly;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cuunan TO cuunan_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM cuunan_app;      -- nhật ký: chỉ INSERT + SELECT
+REVOKE ALL ON FUNCTION audit_log_chain() FROM PUBLIC;               -- hàm trigger: chỉ trigger gọi
 GRANT SELECT ON ALL TABLES IN SCHEMA cuunan TO cuunan_readonly;
 GRANT USAGE ON SCHEMA pii TO cuunan_pii;
-GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;          -- ứng dụng chỉ giữ contact_ref
+GRANT SELECT, INSERT, DELETE ON pii.contact TO cuunan_pii;
+GRANT SELECT, INSERT, UPDATE ON pii.audio TO cuunan_pii;           -- purge là UPDATE (xóa byte, giữ bản ghi)          -- ứng dụng chỉ giữ contact_ref

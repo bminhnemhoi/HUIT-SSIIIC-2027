@@ -186,6 +186,39 @@ def test_images_pinned():
     assert unpinned == []
 
 
+def test_images_pinned_by_digest():
+    refs = _image_refs()
+    for dockerfile in (API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"):
+        syntax = re.search(r"^# syntax=(\S+)", dockerfile.read_text(encoding="utf-8"), re.M)
+        if syntax:
+            refs.append((dockerfile.relative_to(ROOT).as_posix(), syntax[1]))
+    unpinned = [(where, ref) for where, ref in refs if not re.search(r"@sha256:[0-9a-f]{64}$", ref)]
+    assert unpinned == []
+
+
+def test_image_license_table_complete():
+    readme = (INFRA / "README.md").read_text(encoding="utf-8")
+    refs = {ref.partition("@")[0] for _, ref in _image_refs()}
+    assert {ref for ref in refs if f"| `{ref}` |" not in readme} == set()
+
+
+def test_observability_profile_local_and_licensed():
+    services = _services(INFRA / "docker-compose.observability.yml")
+    readme = (INFRA / "README.md").read_text(encoding="utf-8")
+    for service in services.values():
+        assert service["profiles"] == ["observability"]
+        assert service.get("network_mode") != "host"
+        assert all(str(port).startswith("127.0.0.1:") for port in service.get("ports", ()))
+        image, separator, digest = service["image"].partition("@")
+        assert separator
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+        assert "minio" not in image
+        assert not re.search(r"(?:^|/)redis:8", image)
+        assert f"| `{image}` |" in readme
+    assert any(service["image"].startswith("valkey/valkey:") for service in services.values())
+    assert any(service["image"].startswith("chrislusf/seaweedfs:") for service in services.values())
+
+
 # ------------------------------------------------------------------ AC-F27-05: bộ đệm ở vùng ghi được
 def test_api_cache_in_writable_state():
     steps = _dockerfile_steps(API_DOCKERFILE.read_text(encoding="utf-8"))
@@ -224,3 +257,61 @@ def test_required_checks_match_ci_jobs():
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
     assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)
+
+
+# ------------------------------------------------------------------ AC-F27-02: lệnh lỗi thì bước CI đỏ
+# GitHub chạy ``shell: bash`` ghi rõ bằng ``bash --noprofile --norc -eo pipefail {0}``. Không ghi ``shell`` thì trên
+# ubuntu là ``bash -e {0}``: KHÔNG có pipefail, nên ``lệnh_lỗi | tee tệp`` vẫn xanh (lỗi của bước phát lại S1 trước #54).
+_PIPEFAIL_SHELLS = {"bash"}
+_PIPE = re.compile(r"(?<!\|)\|(?!\|)")  # một dấu ``|``; ``||`` là "hoặc", không phải đường ống
+
+
+def _effective_shell(workflow: dict, job: dict, step: dict) -> str | None:
+    for scope in (step, job.get("defaults", {}).get("run", {}), workflow.get("defaults", {}).get("run", {})):
+        if "shell" in scope:
+            return scope["shell"]
+    return None
+
+
+def _has_pipe(script: str) -> bool:
+    """Có đường ống ở dòng lệnh nào không (bỏ chú thích và chuỗi trong nháy, để ``"a|b"`` không bị tính)."""
+    for line in script.splitlines():
+        code = re.sub(r"'[^']*'|\"[^\"]*\"", "", line.split(" #", 1)[0])
+        if not code.lstrip().startswith("#") and _PIPE.search(code):
+            return True
+    return False
+
+
+def test_has_pipe_detection():
+    assert _has_pipe("a | tee b")
+    assert _has_pipe("curl -sSfL x \\\n  | tar -xz")
+    assert not _has_pipe("a || b")
+    assert not _has_pipe('grep "a|b" c')
+    assert not _has_pipe("echo hi  # a | b")
+
+
+def test_ci_pipelines_fail_on_first_error():
+    """Mọi bước ``run`` có đường ống phải lấy mã thoát lỗi của mọi lệnh: ``shell: bash`` hoặc ``set -o pipefail``."""
+    workflow = _yaml(CI)
+    offenders = []
+    for job_id, job in workflow["jobs"].items():
+        for i, step in enumerate(job.get("steps", [])):
+            script = step.get("run")
+            if not script or not _has_pipe(script):
+                continue
+            if _effective_shell(workflow, job, step) in _PIPEFAIL_SHELLS or re.search(
+                r"set -\w*o pipefail", script
+            ):
+                continue
+            offenders.append(f"{job_id}: bước {i} ({step.get('name', script.splitlines()[0])})")
+    assert offenders == [], "bước có đường ống nhưng thiếu pipefail"
+
+
+def test_pilot_db_job_runs_the_live_schema_suite():
+    steps = _yaml(CI)["jobs"]["pilot-db-schema"]["steps"]
+    startup = next(step["run"] for step in steps if "infra/db" in step.get("run", ""))
+    assert "openssl rand" in startup
+    assert "127.0.0.1::5432" in startup
+    assert "CUUNAN_TEST_DB_URL" in startup
+    suite = next(step["run"] for step in steps if "test_f27_pilot_db.py" in step.get("run", ""))
+    assert "CUUNAN_TEST_DB_URL" in suite

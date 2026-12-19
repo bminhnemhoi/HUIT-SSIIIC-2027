@@ -1,0 +1,24 @@
+# Người nhà ở xa báo lại cùng một hộ. Phải còn một sự vụ, một đội. Hộ khác cùng xã không được gộp theo.
+id: bao-ho-nhieu-lan
+title: Báo hộ nhiều lần cho cùng một hộ
+steps:
+  - ingest:
+      as: A
+      text: "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh nước ngập tới mái, 3 người đang kẹt trên mái, gọi 0900000302"
+      phone: "0900000302"
+      expect: {priority: P1}
+  - ingest:
+      as: B
+      text: "Em ở Sài Gòn, nhờ cứu nhà mẹ em ở thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, liên hệ 0900000302"
+      phone: "0900000302"
+      expect: {same_as: A}
+  - ingest:
+      as: C
+      text: "Nhà tôi ở thôn Phú Hữu xã Hòa Thịnh nước vào nhà nửa mét, có 2 người, còn ở trên gác được, gọi 0900000303"
+      phone: "0900000303"
+      expect: {not_same_as: A}
+  - propose_dispatch: {}
+  - decide_plan: {approve: [A]}
+expect_final:
+  - {incident_count: 2}
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true, same_as: B}

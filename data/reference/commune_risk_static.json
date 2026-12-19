@@ -1,0 +1,123 @@
+{
+  "version": "minh-hoa-s1-2026.12.16",
+  "kind": "minh_hoa",
+  "source": "tổng hợp của đội",
+  "license": "CC-BY-4.0",
+  "attribution": "Dữ liệu tổng hợp cho demo, không phải dự báo",
+  "data_time": "2025-11-19T18:00:00+07:00",
+  "valid_from": "2025-11-19T18:00:00+07:00",
+  "valid_to": "2025-11-21T06:00:00+07:00",
+  "province": "Đắk Lắk",
+  "entries": [
+    {
+      "commune_code": "22015",
+      "commune_name": "Phường Tuy Hòa",
+      "old_names": [
+        "Xã Hòa An, huyện Phú Hòa"
+      ],
+      "lat": 13.0799,
+      "lon": 109.289,
+      "level": 0.4
+    },
+    {
+      "commune_code": "22081",
+      "commune_name": "Xã Đồng Xuân",
+      "old_names": [
+        "Thị trấn La Hai, huyện Đồng Xuân"
+      ],
+      "lat": 13.391,
+      "lon": 109.094,
+      "level": 0.2
+    },
+    {
+      "commune_code": "22111",
+      "commune_name": "Xã Xuân Phước",
+      "old_names": [
+        "Xã Xuân Phước, huyện Đồng Xuân"
+      ],
+      "lat": 13.2968,
+      "lon": 109.066,
+      "level": 0.2
+    },
+    {
+      "commune_code": "22147",
+      "commune_name": "Xã Ô Loan",
+      "old_names": [
+        "Xã An Hiệp, huyện Tuy An"
+      ],
+      "lat": 13.2533,
+      "lon": 109.253,
+      "level": 0.3
+    },
+    {
+      "commune_code": "22165",
+      "commune_name": "Xã Sơn Hòa",
+      "old_names": [
+        "Xã Sơn Hà, huyện Sơn Hòa"
+      ],
+      "lat": 13.106,
+      "lon": 108.991,
+      "level": 0.1
+    },
+    {
+      "commune_code": "22240",
+      "commune_name": "Phường Phú Yên",
+      "old_names": [
+        "Phường Phú Lâm, thành phố Tuy Hòa"
+      ],
+      "lat": 13.044,
+      "lon": 109.315,
+      "level": 0.4
+    },
+    {
+      "commune_code": "22250",
+      "commune_name": "Xã Sơn Thành",
+      "old_names": [
+        "Xã Sơn Thành Đông, huyện Tây Hòa"
+      ],
+      "lat": 12.9447,
+      "lon": 109.083,
+      "level": 0.5
+    },
+    {
+      "commune_code": "22261",
+      "commune_name": "Phường Hòa Hiệp",
+      "old_names": [
+        "Phường Hòa Hiệp Trung, thị xã Đông Hòa"
+      ],
+      "lat": 12.9917,
+      "lon": 109.372,
+      "level": 0.7
+    },
+    {
+      "commune_code": "22276",
+      "commune_name": "Xã Hòa Thịnh",
+      "old_names": [
+        "Xã Hòa Thịnh, huyện Tây Hòa"
+      ],
+      "lat": 12.8896,
+      "lon": 109.257,
+      "level": 0.8
+    },
+    {
+      "commune_code": "22285",
+      "commune_name": "Xã Hòa Mỹ",
+      "old_names": [
+        "Xã Hòa Mỹ Đông, huyện Tây Hòa"
+      ],
+      "lat": 12.8858,
+      "lon": 109.158,
+      "level": 0.7
+    },
+    {
+      "commune_code": "22319",
+      "commune_name": "Xã Phú Hòa 1",
+      "old_names": [
+        "Xã Hòa Thắng, huyện Phú Hòa"
+      ],
+      "lat": 13.0296,
+      "lon": 109.176,
+      "level": 0.5
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import pytest
 
 from cuunan.domain.enums import (
+    ActorKind,
     CallbackResult,
     Channel,
     Hazard,
@@ -12,9 +13,11 @@ from cuunan.domain.enums import (
     SenderKind,
     Vulnerable,
 )
+from cuunan.domain.models import RawMessage
+from cuunan.fusion.evidence import W_CALLBACK, VerificationStatus, verification_status
 from cuunan.nlp.normalize import fold
 from cuunan.policy import PolicyViolationError
-from cuunan.service import PlanDecision, ReviewDecision
+from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 
 S = IncidentState
 MSG_A = "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt. SĐT 0900000123"
@@ -57,6 +60,15 @@ def test_full_rescue_flow(center, clock, commander, operator, team_lead):
     assert templates[:1] == ["TIEP_NHAN"]
     assert "DA_GIAO_DOI" in templates
     assert center.ledger.verify()
+
+
+def test_ack_says_not_a_rescue_confirmation(center):
+    response = center.ingest(MSG_A, Channel.SMS)
+    acknowledgment = next(m for m in center.store.outbox if m.template_id == "TIEP_NHAN")
+    assert acknowledgment.body_vi.startswith("Đã ghi nhận, chưa phải xác nhận cứu hộ.")
+    assert f"Mã theo dõi: {response.ticket_code}." in acknowledgment.body_vi
+    assert "Tin tự động" in acknowledgment.body_vi
+    assert "Đã nhận yêu cầu cứu hộ" not in acknowledgment.body_vi
 
 
 def test_raw_phone_never_stored_outside_vault(center):
@@ -111,7 +123,15 @@ def test_phone_typed_as_keycap_emoji_digits_is_still_masked(center):
     )
     stored = [m.text for m in center.store.messages.values()]
     assert all("[SĐT] nha" in t and _digits(t) == "" for t in stored)
-    assert all("000123" not in _digits(e.model_dump_json()) for e in center.ledger)
+
+    # Chỉ bỏ phần đuôi emoji phím số rồi tìm số: ghép mọi chữ số của bản ghi (mã băm, mã định danh ngẫu nhiên) từng làm
+    # kiểm thử chập chờn khoảng 1 lần trên 200 vì dãy "000123" tình cờ xuất hiện.
+    def unkeycap(text: str) -> str:
+        for mark in ("\ufe0f", "\u20e3", "\\ufe0f", "\\u20e3"):
+            text = text.replace(mark, "")
+        return text
+
+    assert all("000123" not in unkeycap(e.model_dump_json()) for e in center.ledger)
     assert center.incident(r.incident_id).requests[0].contact_ref == center.vault.store("0900000123")
 
 
@@ -168,6 +188,66 @@ def test_human_cannot_be_silently_overridden_downward(center, operator):
     overrides = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
     assert overrides
     assert overrides[0].payload["from"] == "P1"
+
+
+def test_priority_override_ledger_records_actor_levels_reason(center, operator):
+    """AC-F01-15 (F01 T050): người truc_xa hạ P1 xuống P2 kèm lý do; bản ghi PRIORITY_OVERRIDE ghi đủ ai, từ đâu, tới đâu,
+    vì sao và với vai trò gì, nên người rà soát không phải đoán."""
+    from cuunan.domain.enums import ActorKind
+
+    r = center.ingest(MSG_A, Channel.ZALO)
+    assert r.priority == Priority.P1.value
+    reason = "gọi lại: cả nhà đã lên nhà văn hóa thôn, không còn kẹt"
+    center.set_priority(r.incident_id, Priority.P2, reason, operator)
+    overrides = [e for e in center.ledger.for_incident(r.incident_id) if e.action == "PRIORITY_OVERRIDE"]
+    assert len(overrides) == 1
+    entry = overrides[0]
+    assert entry.actor_kind == ActorKind.HUMAN
+    assert entry.actor_id == operator.actor_id
+    assert entry.approver_id == operator.actor_id
+    assert entry.payload["from"] == "P1"
+    assert entry.payload["to"] == "P2"
+    assert entry.payload["reason"] == reason
+    assert entry.payload["role"] == "truc_xa"
+    assert "POL-001" in entry.payload["policy"]  # luật đã cho phép, và phiên bản bộ luật lúc đó (AC-F18-15)
+    assert entry.payload["policy_version"]
+    assert center.incident(r.incident_id).triage.category == Priority.P2
+    assert center.ledger.verify()
+
+
+# Tin P1 thứ hai ở xã khác, để có hai sự vụ riêng (không gộp với MSG_A).
+MSG_OTHER_P1 = (
+    "Cứu với, nước ngập tới mái, hai ông bà 80 tuổi kẹt trên gác ở thôn Phú Thứ, xã Hòa Đồng, huyện Tây Hòa"
+)
+
+
+def test_p1_overdue_alert_fires_once(center, clock, commander):
+    """AC-F01-16 (F01 T025): P1 ở TRIAGED quá T phút có đúng một cảnh báo và một bản ghi ALERT:P1_QUA_HAN, lần kiểm sau
+    không cảnh báo lại; P1 đã ASSIGNED không cảnh báo. T đọc từ Settings (p1_escalation_minutes)."""
+    waiting = center.ingest(MSG_A, Channel.ZALO)
+    served = center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    assert waiting.incident_id != served.incident_id
+    assert served.priority == Priority.P1.value
+    plan = center.propose_dispatch(commander)
+    assert served.incident_id in [a["incident_id"] for a in plan["assignments"]]
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[served.incident_id]), commander)
+    assert center.incident(served.incident_id).state == S.ASSIGNED
+    assert center.incident(waiting.incident_id).state != S.ASSIGNED
+
+    t = center.settings.p1_escalation_minutes
+    clock.advance(minutes=t - 1)
+    assert center.tick() == []  # chưa quá T
+    clock.advance(minutes=2)
+    assert center.tick() == [waiting.incident_id]
+    clock.advance(minutes=30)
+    assert center.tick() == []  # lần kiểm sau: không cảnh báo lại
+
+    def alerts(incident_id: str) -> int:
+        return [e.action for e in center.ledger.for_incident(incident_id)].count("ALERT:P1_QUA_HAN")
+
+    assert alerts(waiting.incident_id) == 1
+    assert alerts(served.incident_id) == 0
+    assert center.ledger.verify()
 
 
 def test_callback_confirms_then_safe_resolves(center, operator):
@@ -680,10 +760,6 @@ def test_out_of_area_pin_becomes_need_info(center):
 # đổi mức, trạng thái hay đội. Điểm của cặp nằm giữa ngưỡng cờ 0,35 và ngưỡng gộp 0,55.
 BORDER_FIRST = "Cứu với nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái, bà 85 tuổi nằm liệt"
 BORDER_SECOND = "xa Hoa Thinh co ba cu nam liet can ca no"  # điểm 0,45 với tin đầu (đo ngày 10/12)
-WAIT_T017 = pytest.mark.xfail(
-    strict=True,
-    reason="chờ F09 T003, T017 (Vai B): step_fuse chưa lưu cờ 'có thể trùng' và chưa ghi DEDUP_FLAG",
-)
 
 
 def _snapshot(center, iid):
@@ -700,7 +776,6 @@ def _border_pair(center, clock):
     return a.incident_id, b.incident_id, before_a
 
 
-@WAIT_T017
 def test_offline_border_pair_flagged_not_merged(center, clock):
     assert center.settings.mode.value == "OFFLINE"
     a, b, _ = _border_pair(center, clock)
@@ -711,15 +786,14 @@ def test_offline_border_pair_flagged_not_merged(center, clock):
     flags = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
     assert len(flags) == 1
     assert flags[0].incident_id in {a, b}
-    assert b in str(center.incident(a).possible_duplicates)  # type: ignore[attr-defined]
-    assert a in str(center.incident(b).possible_duplicates)  # type: ignore[attr-defined]
+    assert b in str(center.incident(a).possible_duplicates)
+    assert a in str(center.incident(b).possible_duplicates)
 
 
 def _last_msg(center, incident_id):
     return [m for m, i in center.store.msg_to_incident.items() if i == incident_id][-1]
 
 
-@WAIT_T017
 def test_flag_visible_and_changes_nothing(settings, center, clock):
     from cuunan.service import CommandCenter
     from cuunan.service.views import incident_view
@@ -734,3 +808,697 @@ def test_flag_visible_and_changes_nothing(settings, center, clock):
     view_b = incident_view(center.incident(b), detail=True)
     assert center.incident(b).ticket_code in str(view_a.get("possible_duplicates"))
     assert center.incident(a).ticket_code in str(view_b.get("possible_duplicates"))
+
+
+# ------------------------------------------------------------------ F11 T034 (AC-F11-15, FR-016): chấm lại định kỳ
+# Tin tổng hợp không có luật tính mạng: P3 lúc nhận (U 27,5), lên P2 khi chờ đủ 6 giờ (W bão hòa ở 360 phút, U 42,5).
+WAITING_P3 = "Nhà em ở thôn Phú Thứ xã Tây Hòa nước vào sân rồi, chưa sao nhưng lo quá"
+
+
+def _triage_entries(center, incident_id):
+    return [e for e in center.ledger.for_incident(incident_id) if e.action == "TRIAGE"]
+
+
+def test_tick_rescores_waiting_time_only_upward(center, clock, operator):
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    assert center.incident(a).triage.category == Priority.P3
+    # Mức do người đặt: tin giống hệt ở xã khác, người trực xếp P3 kèm lý do; vòng định kỳ không đụng vào.
+    h = center.ingest(WAITING_P3.replace("thôn Phú Thứ xã Tây Hòa", "thôn Mỹ Xuân xã Hòa Thịnh"), Channel.WEB)
+    center.set_priority(h.incident_id, Priority.P3, "đã gọi lại: nước chỉ vào sân", operator)
+    assert center.incident(h.incident_id).triage.decided_by == ActorKind.HUMAN
+    before = {i: len(_triage_entries(center, i)) for i in (a, h.incident_id)}
+
+    clock.advance(hours=2)
+    center.tick()  # U 32,5: vẫn P3, không ghi gì thêm
+    assert center.incident(a).triage.category == Priority.P3
+    assert len(_triage_entries(center, a)) == before[a]
+
+    clock.advance(hours=4)
+    center.tick()  # chờ 6 giờ: U 42,5 ≥ 40 → P2, đúng một bản ghi TRIAGE
+    inc = center.incident(a)
+    assert inc.triage.category == Priority.P2
+    assert inc.triage.decided_by == ActorKind.SYSTEM
+    assert inc.state == S.TRIAGED
+    new = _triage_entries(center, a)[before[a] :]
+    assert len(new) == 1
+    assert new[0].payload["category"] == "P2"
+    assert new[0].payload["from"] == "P3"
+    assert new[0].payload["trigger"] == "cham_lai_dinh_ky"
+    assert new[0].at == clock.t
+
+    clock.advance(hours=2)
+    center.tick()  # mức không đổi: không ghi thêm
+    assert len(_triage_entries(center, a)) == before[a] + 1
+
+    human = center.incident(h.incident_id)
+    assert human.triage.category == Priority.P3  # quyết định của người giữ nguyên
+    assert len(_triage_entries(center, h.incident_id)) == before[h.incident_id]
+    assert center.ledger.verify()
+
+
+def test_tick_rescoring_never_lowers_the_level(center, clock, monkeypatch):
+    """Bộ chấm (giả) trả mức thấp hơn: vòng định kỳ giữ mức cũ và không ghi gì."""
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    clock.advance(hours=6)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    n = len(_triage_entries(center, a))
+
+    import cuunan.service.center as center_module
+
+    real = center_module.triage
+
+    def lower(inc, now, **kw):
+        d = real(inc, now, **kw)
+        return d.model_copy(update={"category": Priority.P3, "urgency": 10.0})
+
+    monkeypatch.setattr(center_module, "triage", lower)
+    clock.advance(hours=1)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    assert len(_triage_entries(center, a)) == n
+
+
+def test_tick_rescoring_to_review_goes_through_the_state_machine(center, clock, monkeypatch):
+    """Chấm lại ra "chờ người duyệt" (vd. U vượt θ1 mà không có luật tính mạng, F11 θ1): sự vụ sang REVIEW qua
+    transition(), có bản ghi chuyển trạng thái và vào hàng "Cần người xem"."""
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+
+    import cuunan.service.center as center_module
+
+    real = center_module.triage
+
+    def to_review(inc, now, **kw):
+        d = real(inc, now, **kw)
+        return d.model_copy(update={"category": Priority.CHO_NGUOI_DUYET, "abstained": True})
+
+    monkeypatch.setattr(center_module, "triage", to_review)
+    clock.advance(hours=1)
+    center.tick()
+
+    inc = center.incident(a)
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.state == S.REVIEW
+    assert [e.action for e in center.ledger.for_incident(a)].count("STATE:TRIAGED->REVIEW") == 1
+    assert a in center.pending_reviews()
+    assert center.ledger.verify()
+
+
+def test_tick_rescoring_scores_and_logs_like_ingest(center, clock, monkeypatch):
+    """Luân rà #103: vòng chấm lại phải chấm bằng đúng cấu hình của lần xếp mức lúc nhận tin (cùng tham số gọi
+    ``triage``, kể cả θ1, θ2 khi #56 gộp) và ghi dòng ``TRIAGE`` đủ trường như lần đó (``credibility_parts``, FR-006),
+    cộng ``from`` và ``trigger``."""
+    import cuunan.service.center as center_mod
+
+    calls: list[dict] = []
+    real = center_mod.triage
+
+    def spy(inc, now, **kwargs):
+        calls.append(kwargs)
+        return real(inc, now, **kwargs)
+
+    monkeypatch.setattr(center_mod, "triage", spy)
+    a = center.ingest(WAITING_P3, Channel.WEB).incident_id
+    first = _triage_entries(center, a)[-1].payload
+    ingest_kwargs = calls[-1]
+
+    clock.advance(hours=6)
+    center.tick()
+    assert center.incident(a).triage.category == Priority.P2
+    assert calls[-1] == ingest_kwargs
+    rescored = _triage_entries(center, a)[-1].payload
+    assert rescored["trigger"] == "cham_lai_dinh_ky"
+    assert set(first) <= set(rescored), set(first) - set(rescored)
+    assert set(rescored) - set(first) == {"from", "trigger"}
+
+
+# --- F06 T030: bản ghi EXTRACT mang phiên bản bộ chuẩn hóa; không thêm bản ghi.
+def test_extract_ledger_records_normaliser_version(center):
+    from cuunan.nlp.normalize import NORMALISER_VERSION
+
+    before = len(center.ledger)
+    center.ingest(MSG_B, Channel.ZALO)
+    extracts = [e for e in list(center.ledger)[before:] if e.action == "EXTRACT"]
+    assert len(extracts) == 1
+    assert extracts[0].payload["normaliser_version"] == NORMALISER_VERSION
+    assert "ba 85 tuoi" not in extracts[0].model_dump_json()  # không chứa văn bản tin
+
+
+# --- F07 T039 (AC-F07-20): bàn trực không đứng chờ mô hình. Khóa hành vi đã có từ audit r4 (bước trích xuất chạy ngoài
+# khóa kho, F07 T043); kiểm thử này đo thêm luồng sự kiện và một lệnh duyệt thật, không chỉ hàng đợi.
+def test_console_not_blocked_by_slow_llm(settings, clock, operator):
+    import threading
+    import time
+
+    from cuunan.extraction import LlmError
+    from tests.test_intake_concurrency import SLOW, GatedLlm, Ingest
+
+    class SlowOnA(GatedLlm):
+        """Tin A gặp mô hình chậm (đứng trong lời gọi tới khi được thả, ≤ 5 s); tin khác: mô hình lỗi, dùng quy tắc."""
+
+        def extract(self, text, *, large=False):
+            if SLOW not in text:
+                raise LlmError("mô hình giả chỉ trả lời tin A")
+            return super().extract(text, large=large)
+
+    llm = SlowOnA(gate_on=SLOW)
+    center = CommandCenter(settings, client=llm, clock=clock)
+    other = center.ingest(RESHARE, Channel.ZALO)  # sự vụ đang chờ người duyệt, không đi qua cổng chậm
+    assert center.incident(other.incident_id).state == S.REVIEW
+    seq = center.store.events_since(0)[-1].seq
+    slow = Ingest(center, MSG_A)
+    slow.start()
+    try:
+        assert llm.entered.wait(5)
+        threading.Timer(5.0, llm.release.set).start()  # mô hình trả lời sau 5 giây nếu kiểm thử chưa thả sớm
+
+        t0 = time.monotonic()
+        center.store.events_since(seq)
+        center.review(
+            other.incident_id,
+            ReviewDecision(action="doi_muc", priority=Priority.P3, reason="video cũ, đã xác minh"),
+            operator,
+        )
+        events = center.store.events_since(seq)
+        elapsed = time.monotonic() - t0
+
+        assert elapsed <= 1.0, f"bàn trực chờ mô hình {elapsed:.2f} s"
+        assert center.incident(other.incident_id).state == S.TRIAGED
+        assert events, "luồng cập nhật nhận được thay đổi của lệnh duyệt trong lúc mô hình còn chạy"
+        assert slow.is_alive()  # tin A vẫn đang trích xuất: hai việc thật sự chạy cùng lúc
+    finally:
+        llm.release.set()
+        slow.join(10)
+    assert slow.error is None
+    assert slow.result is not None
+    assert center.ledger.verify()
+
+
+# --- F10 GĐ1 (T038, T049): số từng báo sai và ghi chú gọi lại trong nhật ký.
+@pytest.mark.xfail(strict=True, reason="chờ cờ số từng báo sai (F10 T043, Vai C)")
+def test_number_with_false_history_flagged_not_blocked(center, operator):
+    first = center.ingest("Cứu nước lên tới mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000201", Channel.SMS)
+    center.record_callback(first.incident_id, CallbackResult.SAI_THONG_TIN, "không có ai kẹt", operator)
+    again = center.ingest("Cứu, nước lên tới mái ở thôn Phú Thứ xã Hòa Đồng, gọi 0900000201", Channel.SMS)
+    inc = center.incident(again.incident_id)
+    view = center.incident_view(again.incident_id) if hasattr(center, "incident_view") else {}
+    assert inc.state != S.REJECTED
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1  # mức không đổi
+    assert "so_tung_bao_sai" in view.get("flags", [])
+
+
+def test_callback_note_masked_in_ledger(center, operator):
+    r = center.ingest(MSG_B, Channel.ZALO)
+    center.record_callback(
+        r.incident_id, CallbackResult.CHUA_LIEN_LAC_DUOC, "gọi 0900000199 không ai nghe", operator
+    )
+    entry = [e for e in center.ledger if e.action == "CALLBACK"][-1]
+    assert "0900000199" not in entry.model_dump_json()
+    assert "[SĐT]" in entry.payload["note"]
+
+
+# --- F10 T028 (AC-F10-21): ghim vị trí dựng lại bằng chứng vùng ngập; bằng chứng cũ được thay, không bị xóa.
+PIN = (12.889, 109.257)
+
+
+def _observed_layer(*, around_pin: bool):
+    """Lớp ngập quan trắc thử: phủ cả vùng trừ một lỗ quanh điểm ghim, hoặc chỉ một ô quanh điểm ghim."""
+    from cuunan.geo.coords import FloodLayer, FloodZone
+
+    lat, lon = PIN
+    pin_box = (
+        (lon - 0.01, lat - 0.01),
+        (lon + 0.01, lat - 0.01),
+        (lon + 0.01, lat + 0.01),
+        (lon - 0.01, lat + 0.01),
+    )
+    pin_box = (*pin_box, pin_box[0])
+    if around_pin:
+        polygons = ((pin_box,),)
+    else:
+        outer = ((100.0, 5.0), (115.0, 5.0), (115.0, 25.0), (100.0, 25.0), (100.0, 5.0))
+        polygons = ((outer, pin_box),)
+    return FloodLayer([FloodZone("Z-thu", "quan_trac_thu", "1_2m", polygons, "1 đến 2 m")], "thu:1")
+
+
+def _zone_items(inc):
+    return [e for e in inc.evidence if e.type == "vung_ngap"]
+
+
+def test_pin_location_refreshes_flood_evidence(center, operator):
+    center.flood = _observed_layer(around_pin=False)
+    # tin có tọa độ (F10 GĐ1: chỉ vị trí cấp tọa độ hoặc số nhà mới được tính khớp hiểm họa), ngoài lỗ quanh điểm ghim
+    r = center.ingest(f"{MSG_B}. Toa do 12.951, 109.301", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    [old] = _zone_items(inc)
+    assert old.superseded_by is None
+    assert not old.illustrative
+    assert inc.triage.category == Priority.P1
+    c_before = inc.credibility
+    before = len(center.ledger)
+
+    center.set_location(r.incident_id, *PIN, operator)  # điểm ghim nằm trong lỗ: ngoài mọi vùng ngập
+
+    [replaced] = _zone_items(inc)  # không thêm bằng chứng vùng ngập nào, bằng chứng cũ vẫn còn
+    assert replaced.evidence_id == old.evidence_id
+    assert replaced.superseded_by == "vị trí ghim"
+    assert replaced.weight == 0.0
+    assert "đã thay bởi vị trí ghim" in replaced.detail
+    assert inc.credibility == pytest.approx(c_before - 0.20)  # khớp hiểm họa không còn tính
+    assert inc.triage.category == Priority.P1  # I3: không tự hạ khi bằng chứng cũ bị thay
+    actions = [e.action for e in list(center.ledger)[before:]]
+    assert actions.count("SET_LOCATION") == 1
+    assert not any("EVIDENCE" in a for a in actions)
+
+    center.set_location(r.incident_id, *PIN, operator)  # ghim lại cùng điểm: không thay thêm, không sinh mới
+    assert [e.evidence_id for e in _zone_items(inc)] == [old.evidence_id]
+
+
+def test_pin_into_flood_zone_adds_evidence(center, operator):
+    center.flood = _observed_layer(around_pin=True)
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    assert r.state == "NEED_INFO"
+    assert _zone_items(inc) == []
+    c_before = inc.credibility
+
+    center.set_location(r.incident_id, *PIN, operator)
+
+    [new] = _zone_items(inc)
+    assert new.superseded_by is None
+    assert "Z-thu" in new.detail
+    assert "vị trí ghim" in new.detail
+    assert inc.credibility > c_before
+
+
+def test_merge_with_better_location_refreshes_flood_evidence(center):
+    center.flood = _observed_layer(around_pin=True)
+    r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.ZALO)
+    inc = center.incident(r.incident_id)
+    assert _zone_items(inc) == []  # tâm xã nằm ngoài ô ngập thử
+    lat, lon = PIN
+    center.ingest(
+        f"cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh, tọa độ {lat}, {lon}",
+        Channel.SMS,
+    )
+    assert len(inc.requests) == 2  # tin sau gộp vào sự vụ
+    assert (inc.location.lat, inc.location.lon) == (lat, lon)  # và mang vị trí tốt hơn
+    [zone] = _zone_items(inc)
+    assert zone.superseded_by is None
+    assert "vị trí tốt hơn từ tin" in zone.detail
+
+
+def test_pin_precise_point_in_the_same_zone_makes_it_count(center, operator):
+    """F10 T031: tâm thôn trong vùng chỉ được ghi; ghim đúng điểm trong cùng vùng thì bằng chứng được thay và tính."""
+    center.flood = _observed_layer(around_pin=False)
+    r = center.ingest(MSG_B, Channel.ZALO)  # thôn Mỹ Xuân: vị trí gần đúng
+    inc = center.incident(r.incident_id)
+    [approx] = _zone_items(inc)
+    assert approx.weight == 0.0
+    assert "theo vị trí gần đúng" in approx.detail
+    c_before = inc.credibility
+
+    center.set_location(r.incident_id, 12.951, 109.301, operator)  # vẫn trong vùng Z-thu, ngoài lỗ
+
+    old, new = _zone_items(inc)
+    assert old.evidence_id == approx.evidence_id
+    assert old.superseded_by == "vị trí ghim"
+    assert new.superseded_by is None
+    assert new.weight == pytest.approx(0.20)
+    assert inc.credibility == pytest.approx(c_before + 0.20)
+
+
+# --- F09 T017, T014 (AC-F09-04, AC-F09-11, AC-F09-14): cờ "có thể trùng" hai chiều, một bản ghi mỗi cặp, không đổi gì.
+FLAG_A = "Cứu với, nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái"
+FLAG_B = "nha ong T. o thon Phuoc My xa Hoa Thinh cung bi ngap roi, cuu voi"
+
+
+def test_same_contact_other_household_flags_both_ways(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000301")
+    inc_a = center.incident(a.incident_id)
+    before = (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id)
+    n = len(center.ledger)
+
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000301")
+
+    assert b.incident_id != a.incident_id  # không gộp
+    inc_b = center.incident(b.incident_id)
+    [to_a] = inc_b.possible_duplicates
+    [to_b] = inc_a.possible_duplicates
+    assert (to_a.incident_id, to_a.ticket_code) == (a.incident_id, inc_a.ticket_code)
+    assert (to_b.incident_id, to_b.ticket_code) == (b.incident_id, inc_b.ticket_code)
+    assert to_a.kind == to_b.kind == "CUNG_SO_KHAC_HO"
+    assert to_a.score == to_b.score
+    assert to_a.msg_id == to_b.msg_id == inc_b.report_ids[0]
+    flags = [e for e in list(center.ledger)[n:] if e.action == "DEDUP_FLAG"]
+    assert len(flags) == 1  # đúng một bản ghi cho một cặp
+    assert flags[0].incident_id == b.incident_id
+    assert flags[0].payload["other_incident_id"] == a.incident_id
+    assert flags[0].payload["kind"] == "CUNG_SO_KHAC_HO"
+    assert "0900000301" not in flags[0].model_dump_json()
+    # cờ không đổi mức, trạng thái hay đội của sự vụ đã có
+    assert (inc_a.state, inc_a.triage.category, inc_a.triage.urgency, inc_a.assigned_team_id) == before
+
+
+def test_flag_not_repeated_for_the_same_pair(center):
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000302")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000302")
+    n = len(center.ledger)
+    center.ingest(FLAG_B + " nhanh len", Channel.ZALO, phone="0900000302")  # tin cập nhật của hộ B
+    inc_a = center.incident(a.incident_id)
+    assert [c.incident_id for c in inc_a.possible_duplicates].count(b.incident_id) == 1
+    pairs = {
+        frozenset((e.incident_id, e.payload["other_incident_id"]))
+        for e in list(center.ledger)[n:]
+        if e.action == "DEDUP_FLAG"
+    }
+    assert frozenset((a.incident_id, b.incident_id)) not in pairs
+
+
+def test_flag_listed_in_queue_and_detail(center):
+    from cuunan.service.views import incident_view
+
+    a = center.ingest(FLAG_A, Channel.ZALO, phone="0900000303")
+    b = center.ingest(FLAG_B, Channel.ZALO, phone="0900000303")
+    row = incident_view(center.incident(a.incident_id))
+    assert row["split_from"] is None
+    [flag] = row["possible_duplicates"]
+    assert flag["incident_id"] == b.incident_id
+    assert flag["ticket_code"] == center.incident(b.incident_id).ticket_code
+    assert flag["reasons"]
+    detail = incident_view(center.incident(b.incident_id), detail=True)
+    assert detail["possible_duplicates"][0]["incident_id"] == a.incident_id
+
+
+# --- F09 T019 (AC-F09-03, AC-F09-15, AC-F09-16, AC-F09-17): tách một tin khỏi sự vụ.
+def _merged_pair(center, phone_a="0900000311", phone_b="0900000312"):
+    a = center.ingest(MSG_A, Channel.WEB, phone=phone_a)
+    b = center.ingest(MSG_B, Channel.ZALO, phone=phone_b)
+    assert b.incident_id == a.incident_id  # cùng hộ: đã gộp
+    inc = center.incident(a.incident_id)
+    return inc, inc.report_ids[0], inc.report_ids[1]
+
+
+def test_split_moves_report_keeps_merge_history(center, operator):
+    origin, first, second = _merged_pair(center)
+    merges = [e.seq for e in center.ledger if e.action == "MERGE"]
+    n = len(center.ledger)
+
+    out = center.split_report(origin.incident_id, second, "Gọi lại: đây là nhà bên cạnh, khác hộ", operator)
+
+    new = center.incident(out["new"]["incident_id"])
+    assert origin.report_ids == [first]
+    assert new.report_ids == [second]
+    assert new.split_from == origin.incident_id
+    assert new.ticket_code != origin.ticket_code
+    assert out["new"]["ticket_code"] == new.ticket_code
+    assert out["origin"] == {
+        "incident_id": origin.incident_id,
+        "ticket_code": origin.ticket_code,
+        "report_count": 1,
+        "priority": origin.triage.category.value,
+    }
+    assert out["warnings"] == []
+    assert center.store.msg_to_incident[second] == new.incident_id
+    assert [e.seq for e in center.ledger if e.action == "MERGE"] == merges  # lịch sử gộp giữ nguyên
+    [split] = [e for e in list(center.ledger)[n:] if e.action == "SPLIT"]
+    assert split.incident_id == origin.incident_id
+    assert split.actor_id == operator.actor_id
+    assert split.payload["report_id"] == second
+    assert split.payload["new_incident_id"] == new.incident_id
+    assert split.payload["new_ticket_code"] == new.ticket_code
+    assert split.payload["role"] == "truc_xa"
+    assert split.payload["origin_kept_location"] is False
+
+
+def test_split_keeps_p1_on_origin_and_sends_new_ticket(center, operator):
+    origin, first, _ = _merged_pair(center)
+    assert origin.triage.category == Priority.P1
+    out = center.split_report(origin.incident_id, first, "Gọi lại: tin này là của hộ khác", operator)
+    assert origin.triage.category == Priority.P1  # chỉ người đổi mức có lý do mới hạ được
+    new = center.incident(out["new"]["incident_id"])
+    assert new.triage is not None  # sự vụ mới được xếp mức riêng
+    assert new.state in {S.TRIAGED, S.REVIEW, S.NEED_INFO}
+    acks = [
+        m for m in center.store.outbox if m.template_id == "TIEP_NHAN" and m.ticket_code == new.ticket_code
+    ]
+    assert len(acks) == 1  # người báo tin bị tách nhận mã phiếu mới
+    assert acks[0].contact_ref == new.requests[0].contact_ref
+
+
+def test_split_prevents_remerge_and_reflag(center, operator):
+    origin, _, second = _merged_pair(center)
+    out = center.split_report(origin.incident_id, second, "Gọi lại: khác hộ", operator)
+    new_id = out["new"]["incident_id"]
+    again = center.ingest(MSG_B, Channel.ZALO, phone="0900000312")  # chỉ giống tin đã tách
+    assert again.incident_id == new_id
+    pair = {origin.incident_id, new_id}
+    assert not any(
+        e.action == "DEDUP_FLAG" and {e.incident_id, e.payload["other_incident_id"]} == pair
+        for e in center.ledger
+    )
+    assert all(c.incident_id != new_id for c in center.incident(origin.incident_id).possible_duplicates)
+
+
+@pytest.mark.parametrize(
+    ("text", "phone", "lands_in"),
+    [(BORDER_SECOND, "0900000303", "new"), (BORDER_FIRST, "0900000304", "origin")],
+    ids=["vao-su-vu-tach-ra", "vao-su-vu-goc"],
+)
+def test_split_border_pair_is_not_flagged_again(center, clock, operator, text, phone, lands_in):
+    """AC-F09-16, phần "không bị gắn cờ nữa": cặp vùng biên người trực gộp tay rồi tách ra.
+
+    Cặp của ``_merged_pair`` giống nhau trên ngưỡng gộp nên không bao giờ rơi vào vùng cờ: chỉ cặp vùng biên mới thử
+    được lệnh cấm gắn cờ lại. Đo ngày 17/12/2026: bỏ lệnh cấm thì tin sau tạo đúng một DEDUP_FLAG cho cặp này.
+    """
+    a, b, _ = _border_pair(center, clock)
+    center.merge_incidents(a, b, "Gọi lại: cùng một hộ", operator)
+    out = center.split_report(a, center.incident(a).report_ids[-1], "Gọi lại lần hai: khác hộ", operator)
+    new_id = out["new"]["incident_id"]
+    seen = len(center.ledger)
+    clock.advance(minutes=10)
+    follow_up = center.ingest(text, Channel.ZALO, phone=phone)
+    assert follow_up.incident_id == {"new": new_id, "origin": a}[lands_in]
+    pair = {a, new_id}
+    assert not [
+        e
+        for e in list(center.ledger)[seen:]
+        if e.action == "DEDUP_FLAG" and {e.incident_id, e.payload["other_incident_id"]} == pair
+    ]
+    assert all(c.incident_id != new_id for c in center.incident(a).possible_duplicates)
+    assert all(c.incident_id != a for c in center.incident(new_id).possible_duplicates)
+
+
+def test_split_rejects_invalid_requests(center, operator):
+    origin, _, second = _merged_pair(center)
+    single = center.ingest("Cứu với nhà ông Tư thôn Phú Thứ xã Hòa Thịnh nước vào nhà", Channel.WEB)
+    n = len(center.ledger)
+    with pytest.raises(ValueError, match="lý do"):
+        center.split_report(origin.incident_id, second, "  ", operator)
+    with pytest.raises(ValueError, match="một tin"):
+        center.split_report(
+            single.incident_id, center.incident(single.incident_id).report_ids[0], "khác hộ", operator
+        )
+    with pytest.raises(ValueError, match="không thuộc"):
+        center.split_report(origin.incident_id, "msg-khong-co", "khác hộ", operator)
+    assert len(center.ledger) == n  # bị từ chối thì không đổi gì
+    center.split_report(origin.incident_id, second, "khác hộ", operator)
+    with pytest.raises(ValueError, match="không thuộc"):  # tách lặp lại cùng một tin
+        center.split_report(origin.incident_id, second, "khác hộ", operator)
+
+
+# --- F11 T011 (AC-F11-03): U ≥ θ1 mà không có luật tính mạng thì người trực xem, không tự xếp P2.
+HIGH_U_MSG = "nuoc dang len nhanh, nha 12 nguoi co 4 dua nho o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
+P2_MSG = "nuoc len 4 tac, nha 3 nguoi o thon My Xuan xa Hoa Thinh huyen Tay Hoa"
+
+
+def test_high_urgency_message_goes_to_review(center):
+    r = center.ingest(HIGH_U_MSG, Channel.WEB, phone="0900000631")
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert inc.triage.urgency >= center.settings.triage_theta1
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert "R_U_VUOT_NGUONG" in inc.triage.rule_hits
+    assert "xem xét P1" in inc.triage.rationale_vi
+    assert inc.state == IncidentState.REVIEW
+    assert r.incident_id in center.pending_reviews()
+
+
+def test_proposed_p2_crossing_theta1_keeps_its_state_and_team(center, commander):
+    """Sự vụ đã vào phương án: mức hiển thị đổi sang chờ người, trạng thái giữ nguyên, không bị rút đội."""
+    first = center.ingest(P2_MSG, Channel.ZALO, phone="0900000632")
+    assert center.incident(first.incident_id).triage.category == Priority.P2
+    plan = center.propose_dispatch(commander)
+    [a] = [a for a in plan["assignments"] if a["incident_id"] == first.incident_id]
+    assert center.incident(first.incident_id).state == IncidentState.PROPOSED
+
+    more = center.ingest(HIGH_U_MSG, Channel.ZALO, phone="0900000632")
+    assert more.incident_id == first.incident_id
+    inc = center.incident(first.incident_id)
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert "R_U_VUOT_NGUONG" in inc.triage.rule_hits
+    assert inc.state == IncidentState.PROPOSED
+    assert first.incident_id not in center.pending_reviews()
+    decided = center.decide_plan(plan["plan_id"], PlanDecision(approve=[first.incident_id]), commander)
+    assert decided["status"] == "DA_DUYET"
+    assert center.incident(first.incident_id).state == IncidentState.ASSIGNED
+    assert center.incident(first.incident_id).assigned_team_id == a["team_id"]
+
+
+# --- F10 T013, T014 (AC-F10-03, AC-F10-09): gọi lại trước và sau bước xếp mức.
+def test_callback_before_triage_confirms(center, operator):
+    """Gọi lại đến trước bước xếp mức (dựng bằng hai bước đầu của luồng tiếp nhận): sự vụ đi UNCONFIRMED → CONFIRMED,
+    có bản ghi CALLBACK và bản ghi chuyển trạng thái đều mang mã người gọi."""
+    # Ngoại lệ có chủ ý so với AGENTS.md mục 4 (đi qua supervisor): luồng thật xếp mức ngay sau khi gộp nên không có
+    # đường công khai nào dừng giữa gộp và xếp mức; ca UNCONFIRMED → CONFIRMED chỉ dựng được bằng hai bước đầu.
+    msg = RawMessage(channel=Channel.ZALO, received_at=center.now(), text=MSG_B)
+    center.store.messages[msg.msg_id] = msg
+    center.step_extract(msg.msg_id)
+    with center.store.lock:
+        incident_id = center.step_fuse(msg.msg_id)["incident_id"]
+    assert center.incident(incident_id).state == S.UNCONFIRMED
+
+    mark = len(list(center.ledger))
+    center.record_callback(incident_id, CallbackResult.XAC_NHAN, "còn kẹt", operator)
+    entries = list(center.ledger)[mark:]
+    callbacks = [e for e in entries if e.action == "CALLBACK"]
+    assert [(e.actor_kind.value, e.actor_id) for e in callbacks] == [("human", operator.actor_id)]
+    confirm = [e for e in entries if e.action == "STATE:UNCONFIRMED->CONFIRMED"]
+    assert [(e.actor_kind.value, e.actor_id) for e in confirm] == [("human", operator.actor_id)]
+
+
+def test_callback_on_triaged_marks_verified_without_transition(center, operator):
+    """Luồng thật xếp mức ngay sau khi gộp nên cuộc gọi lại gặp sự vụ đã ở TRIAGED: C tăng đúng phần gọi lại, mức
+    không hạ, đúng một bản ghi CALLBACK mang mã người gọi, không chuyển trạng thái nào, nhãn thành đã xác minh."""
+    r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    before = center.incident(r.incident_id)
+    assert before.state == S.TRIAGED
+    assert before.triage is not None
+    c_before, priority_before = before.credibility, before.triage.category
+
+    mark = len(list(center.ledger))
+    center.record_callback(r.incident_id, CallbackResult.XAC_NHAN, "còn kẹt", operator)
+    after = center.incident(r.incident_id)
+    entries = list(center.ledger)[mark:]
+
+    assert after.credibility == min(1.0, round(c_before + W_CALLBACK, 3))
+    assert after.triage is not None
+    assert after.triage.category == priority_before == Priority.P1
+    assert after.state == S.TRIAGED
+    assert [e.actor_id for e in entries if e.action == "CALLBACK"] == [operator.actor_id]
+    assert [e for e in entries if e.action.startswith("STATE:")] == []
+    assert verification_status(after) == VerificationStatus.DA_XAC_MINH
+
+
+# ------------------------------------------------------------------ F05 GĐ0: câu xác nhận, ô số riêng, tin lặp
+def test_ack_template_says_not_a_rescue_confirmation():
+    """AC-F05-01 (F05 T005): tin xác nhận không được đọc như lời hứa cứu hộ."""
+    from cuunan.comms.templates import FOOTER, render
+
+    msg = render("TIEP_NHAN", ticket="ABC234", channel=Channel.WEB, contact_ref=None)
+    assert "Đã ghi nhận, chưa phải xác nhận cứu hộ" in msg.body_vi
+    assert "ABC234" in msg.body_vi
+    assert msg.body_vi.endswith(FOOTER)
+    assert "Đã nhận yêu cầu cứu hộ" not in msg.body_vi
+
+
+def test_phone_field_goes_to_vault_only(center):
+    """AC-F05-03 (F05 T006): số nhập ở ô riêng chỉ nằm trong kho dữ liệu cá nhân."""
+    from cuunan.service.views import incident_view
+
+    text = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh bị ngập tới mái, cần ca nô gấp"
+    r = center.ingest(text, Channel.WEB, phone="0900000124")
+    msg = center.store.messages[r.msg_id]
+    assert "0900000124" not in msg.text
+    assert msg.contact_ref is not None
+    assert msg.contact_ref != "0900000124"
+    assert all("0900000124" not in e.model_dump_json() for e in center.ledger)
+    assert "0900000124" not in str(incident_view(center.incident(r.incident_id), detail=True))
+    assert center.vault.reveal(msg.contact_ref) == "0900000124"
+
+
+def _actions(center, action: str) -> list:
+    return [e for e in center.ledger if e.action == action]
+
+
+def test_repeated_update_creates_one_message(center):
+    """AC-F05-02 (F05 T011): cùng kênh, cùng khóa → một tin, cùng mã phiếu, một bản ghi "tin lặp"."""
+    first = center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-1001")
+    again = center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-1001")
+    assert again == first
+    assert len(center.store.messages) == 1
+    assert len(_actions(center, "MSG:RECEIVED")) == 1
+    dup = _actions(center, "MSG:DUPLICATE")
+    assert len(dup) == 1
+    assert dup[0].payload["msg_id"] == first.msg_id
+    assert "zalo-update-1001" not in dup[0].model_dump_json()  # khóa chỉ ghi dạng băm
+
+
+def test_same_update_id_other_channel_is_new(center):
+    """AC-F05-05 (F05 T011): khóa idempotency gồm cả kênh."""
+    a = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-42")
+    b = center.ingest(MSG_B, Channel.SMS, idempotency_key="update-42")
+    assert a.msg_id != b.msg_id
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_replay_twice_is_not_deduplicated(center):
+    """F05 T011 (khóa hành vi): không có khóa thì phát lại cùng ``source_ref`` hai lần vẫn tạo đủ tin."""
+    center.ingest(MSG_A, Channel.REPLAY, source_ref="S1-0001")
+    center.ingest(MSG_A, Channel.REPLAY, source_ref="S1-0001")
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_idempotency_index_cleared_on_demo_reset(center, commander):
+    """Chỉ mục khóa xóa khi đặt lại kho (hợp đồng intake-gateway): sau làm mới dữ liệu, cùng khóa là tin mới."""
+    center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-7")
+    center.store.reset()
+    center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-7")
+    assert len(center.store.messages) == 1
+    assert _actions(center, "MSG:DUPLICATE") == []
+
+
+def test_concurrent_same_key_creates_one_message(center):
+    """Hai lần gửi cùng khóa đến cùng lúc (bot gửi lại khi chưa nhận được xác nhận): vẫn một tin, cùng kết quả."""
+    import threading
+
+    results, start = [], threading.Barrier(4)
+
+    def send() -> None:
+        start.wait()
+        results.append(center.ingest(MSG_A, Channel.ZALO, idempotency_key="zalo-update-race"))
+
+    threads = [threading.Thread(target=send) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert len(results) == 4
+    assert len({r.msg_id for r in results}) == 1
+    assert len(center.store.messages) == 1
+    assert len(_actions(center, "MSG:DUPLICATE")) == 3
+
+
+def test_same_key_different_text_is_not_suppressed(center):
+    """Khóa do người gửi chọn: trùng khóa mà khác nội dung thì KHÔNG được nuốt tin kêu cứu, cũng không trả mã phiếu
+    của người khác. Tin mới được xử lý như tin thường; nhật ký ghi ``MSG:IDEMPOTENCY_MISMATCH`` (khóa đã băm)."""
+    a = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")
+    b = center.ingest(MSG_B, Channel.ZALO, idempotency_key="update-9")
+    assert b.msg_id != a.msg_id
+    assert len(center.store.messages) == 2
+    assert _actions(center, "MSG:DUPLICATE") == []
+    mismatch = _actions(center, "MSG:IDEMPOTENCY_MISMATCH")
+    assert len(mismatch) == 1
+    assert "update-9" not in mismatch[0].model_dump_json()
+    c = center.ingest(MSG_A, Channel.ZALO, idempotency_key="update-9")  # khóa vẫn thuộc về tin đầu
+    assert c == a
+
+
+def test_same_key_other_phone_is_not_duplicate(center):
+    """Cùng văn bản, cùng khóa nhưng khác số ở ô riêng: hai người khác nhau, hai tin."""
+    a = center.ingest(MSG_B, Channel.WEB, phone="0900000125", idempotency_key="form-key-01")
+    b = center.ingest(MSG_B, Channel.WEB, phone="0900000126", idempotency_key="form-key-01")
+    assert a.msg_id != b.msg_id

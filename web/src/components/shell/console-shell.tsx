@@ -8,6 +8,7 @@ import {
   HexagonIcon,
   HistoryIcon,
   KeyboardIcon,
+  MapPinnedIcon,
   MegaphoneIcon,
   MoonIcon,
   RadarIcon,
@@ -23,8 +24,8 @@ import { usePageEntrance } from "@/lib/motion";
 import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useHealth, useReplay } from "@/lib/api/queries";
-import type { Role } from "@/lib/api/types";
+import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
+import type { GeoStatus, Health, Role } from "@/lib/api/types";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -294,6 +295,60 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
   );
 }
 
+const count = new Intl.NumberFormat("vi-VN");
+
+/**
+ * Dịch vụ địa chỉ (#16): trạng thái chính đi theo `/health` (5 giây), hạn mức ngày và khóa lấy từ `/api/geo/status`
+ * (30 giây). Lượt còn lại = trần của hệ thống trừ lượt đã gọi, không vượt số Goong báo về.
+ */
+function GeoPill({ health, apiDown }: { health: Health | undefined; apiDown: boolean }) {
+  const status = useGeoStatus();
+  const g = health?.geo;
+  const s: GeoStatus | undefined = status.data;
+  if (apiDown || !health) return null;
+  const provider = g?.provider ?? s?.provider ?? "none";
+  const active = g?.active ?? s?.active ?? false;
+  const reason = g?.reason ?? s?.reason_vi ?? "";
+  const calls = g?.calls_today ?? s?.calls_today ?? 0;
+  const ours = s ? Math.max(0, s.daily_limit - calls) : null;
+  const goongLeft = g ? g.quota_remaining : (s?.quota_remaining ?? null);
+  const left = ours != null && goongLeft != null ? Math.min(ours, goongLeft) : (ours ?? goongLeft);
+  // Đang ONLINE mà Goong không dùng được (thiếu khóa, ngắt mạch, hết lượt): tô màu cảnh báo.
+  const degraded = provider === "goong" && !active && health.mode === "ONLINE";
+  // Dải trạng thái giữ gọn (H-06): chỉ hiện mục này khi dịch vụ địa chỉ có trục trặc.
+  if (!degraded) return null;
+  let text = "địa chỉ cục bộ";
+  if (provider === "goong") {
+    text = active ? `Goong${left != null ? ` · còn ${count.format(left)}` : ""}` : "Goong · bộ đệm";
+  }
+  return (
+    <Pill
+      hint={
+        <span className="block space-y-0.5">
+          <span className="block font-semibold">{reason || "Dịch vụ địa chỉ"}</span>
+          {s && provider === "goong" && (
+            <span className="block">
+              Khóa Goong: {s.key_status} · hôm nay đã gọi {count.format(calls)}/{count.format(s.daily_limit)} lượt
+              {goongLeft != null ? ` · Goong báo còn ${count.format(goongLeft)}` : ""}
+            </span>
+          )}
+          {s && (
+            <span className="block">
+              Bộ đệm địa chỉ: {count.format(g?.cache_entries ?? s.cache_entries)} mục · gửi tọa độ ra ngoài:{" "}
+              {s.coords_online ? "cho phép" : "không"}
+            </span>
+          )}
+          <span className="block">Danh bạ xã/phường cũ và mới luôn có sẵn, không cần mạng.</span>
+        </span>
+      }
+      className="max-xl:hidden"
+    >
+      <MapPinnedIcon className={cn("size-4", degraded ? "text-review-ink" : "text-ink-faint")} aria-hidden />
+      <span className={cn(degraded ? "font-semibold text-review-ink" : "text-ink-faint")}>{text}</span>
+    </Pill>
+  );
+}
+
 /**
  * Trạng thái luôn hiện (bất biến 7): chế độ, nhật ký, giờ hệ thống và menu tài khoản.
  * `strip`: dải phẳng cao 44 px, dính đầu khối chi tiết của Bàn trực (H-05). Mặc định: viên nổi ở thanh trên các màn khác.
@@ -349,6 +404,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
         </span>
       </Pill>
+      <GeoPill health={h} apiDown={apiDown} />
       <Pill
         hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
       >

@@ -5,7 +5,11 @@ Không bao giờ đặt khóa bí mật trực tiếp trong mã. Mẫu biến: b
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import secrets
+import tempfile
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -26,6 +30,20 @@ class OperatingMode(StrEnum):
     OFFLINE = "OFFLINE"  # chỉ mô hình cục bộ (Ollama) + bộ đệm + quy tắc
 
 
+# F11: ngưỡng xếp mức khi không có luật tính mạng. U ≥ θ1 thì chờ người (gợi ý xem xét P1), U ≥ θ2 thì P2, dưới θ2
+# thì P3. Giá trị khởi đầu minh họa, hiệu chuẩn theo địa bàn ở GĐ1. Đổi mặc định thì đổi TRIAGE_MODEL_VERSION.
+TRIAGE_THETA1_DEFAULT = 65.0
+TRIAGE_THETA2_DEFAULT = 40.0
+
+# Lượt đo, đánh giá và phát lại bằng dòng lệnh chạy trên bộ nhớ, dù biến môi trường bật kho bền: chúng không được đọc hay
+# ghi dữ liệu của bàn trực (F03 research R4). Dùng: ``settings.model_copy(update={**EPHEMERAL_STATE, …})``.
+EPHEMERAL_STATE: dict[str, object] = {
+    "store_backend": "memory",
+    "checkpoint_backend": "memory",
+    "persist_ledger": False,
+}
+
+
 class LlmProvider(StrEnum):
     NONE = "none"  # chỉ dùng bộ trích xuất quy tắc (kiểm thử, demo không mô hình)
     OLLAMA = "ollama"
@@ -37,24 +55,79 @@ class LlmProvider(StrEnum):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="CUUNAN_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        # utf-8-sig: file .env do Notepad/PowerShell ghi có BOM vẫn đọc đúng biến đầu tiên
+        env_prefix="CUUNAN_",
+        env_file=".env",
+        env_file_encoding="utf-8-sig",
+        extra="ignore",
     )
 
     mode: OperatingMode = OperatingMode.OFFLINE
+    # F19 US4, research R7: bộ theo dõi kết nối. Không có địa chỉ dò thì không dò gì (mặc định; demo chạy OFFLINE).
+    mode_probe_url: str | None = None
+    mode_probe_interval_s: float = Field(default=15.0, gt=0)  # [Mục tiêu]
+    mode_probe_timeout_s: float = Field(default=5.0, gt=0)
+    mode_probe_failures: int = Field(default=3, ge=1)  # AC-F19-03
+    mode_upgrade_stable_min: float = Field(default=10.0, ge=0)  # [Mục tiêu] AC-F19-14
     data_dir: Path = REPO_ROOT / "data"
     state_dir: Path = REPO_ROOT / "backend" / ".state"  # checkpoint, ledger (không commit)
-    persist_ledger: bool = False  # ghi nhật ký quyết định ra .state/ledger.jsonl
+    # Lưu nhật ký quyết định vào kho chỉ ghi thêm .state/ledger.sqlite3 (F02 T016); tệp .state/ledger.jsonl cũ được
+    # nhập một lần khi kho còn rỗng. Tắt: nhật ký chỉ trong bộ nhớ (vẫn cất vào ledger-archive/ khi làm mới demo).
+    persist_ledger: bool = False
+    # NORMAL: không mất giao dịch đã xác nhận khi tiến trình chết (AC-F02-06). FULL: bền cả khi mất điện, ghi chậm hơn.
+    ledger_sync: Literal["NORMAL", "FULL"] = "NORMAL"
+    # F03 T016, T017: kho và điểm lưu còn sau khi tiến trình tắt (``<state_dir>/store.sqlite``, ``vault.sqlite``,
+    # ``checkpoints.sqlite``). ``memory`` là mặc định cho kiểm thử và phát lại; máy trực dùng ``sqlite`` cho cả hai, kèm
+    # ``persist_ledger``: kho bền mà nhật ký mất thì sự vụ không còn dấu vết quyết định.
+    store_backend: Literal["memory", "sqlite"] = "memory"
+    checkpoint_backend: Literal["memory", "sqlite"] = "memory"
     # Muối của băm vị trí ghim trong nhật ký (F02 research D7, AC-F02-10). Nằm ngoài nhật ký; trống thì kho dữ liệu cá
-    # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động).
+    # nhân tự sinh muối ngẫu nhiên cho mỗi phiên (đối chiếu được hai lần ghim trong cùng phiên, không qua lần khởi động);
+    # với ``store_backend=sqlite`` thì muối tự sinh nằm trong ``vault.sqlite`` và giữ qua lần khởi động.
     ledger_salt: SecretStr = SecretStr("")
+    contact_key: SecretStr = SecretStr("")
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
+    # F21 (research R-04): ảnh đã xóa EXIF, đặt tên theo sha256, không commit. Giới hạn là [Mục tiêu], chỉnh được.
+    media_dir: Path = REPO_ROOT / "backend" / ".data" / "media"
+    image_max_bytes: int = (
+        10 * 1024 * 1024
+    )  # mỗi ảnh sau giải mã base64; lớn hơn thì giữ, gắn cờ, không mô tả
+    max_images: int = 10  # mỗi tin nhận tối đa
+    described_images: int = 3  # chỉ mô tả bấy nhiêu ảnh đầu của một tin
+    # Mô tả ảnh bằng mô hình CỤC BỘ (F21 contracts/vision-output.md). Mặc định tắt: ảnh vẫn được nhận, lưu và gắn cờ
+    # "chưa mô tả được"; bật bằng CUUNAN_VISION_PROVIDER=ollama khi máy demo đã kéo mô hình đọc ảnh về.
+    vision_provider: Literal["none", "ollama"] = "none"
+    vision_url: str | None = None  # trống: dùng ollama_url. Chỉ nhận máy này hoặc tên khai ở local_hosts
+    # Tên máy khai thêm là "máy này" cho bộ đọc ảnh, ví dụ máy GPU trong phòng chỉ huy (CUUNAN_LOCAL_HOSTS=gpu-box,…)
+    local_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    vision_model: str = "gemma4:e4b"
+    vision_timeout_s: float = Field(default=60.0, gt=0)  # [Mục tiêu]
+    vision_max_retries: int = Field(default=2, ge=0, le=2)  # AC-F21-06: tối đa 1 lần gọi và 2 lần thử lại
+    # Bộ đệm mô tả ảnh: chỉ khóa băm và trường quan sát, không chứa ảnh (dữ liệu tổng hợp, không PII)
+    vision_cache: Path = REPO_ROOT / "data" / "cache" / "vision_cache.json"
     # Bộ đệm hạt CHỈ ĐỌC (F27 AC-F27-05), ví dụ bộ đệm làm nóng chép vào ảnh API: nạp trước, mục của llm_cache_path đè
     # lên, không bao giờ bị ghi. None: không có hạt (chạy trực tiếp bằng uv dùng thẳng llm_cache_path).
     llm_cache_seed_path: Path | None = None
 
+    # Truy vết tắt mặc định. Khóa chỉ được nạp từ môi trường hoặc .env.
+    trace_enabled: bool = False
+    trace_endpoint: str = "http://127.0.0.1:3035/api/public/otel/v1/traces"
+    trace_allowed_hosts: list[str] = Field(default_factory=list)
+    trace_headers: SecretStr | None = None
+    # Bảng giá có ngày (F25 T012): chi phí = token đo được × giá; mô hình không có trong bảng thì chi phí là chưa đo.
+    llm_pricing_path: Path = REPO_ROOT / "data" / "reference" / "llm_pricing.json"
+
     # --- LLM: mô hình nhỏ trước, chuyển lên mô hình lớn khi bất định (mục 5 đề án)
     llm_provider: LlmProvider = LlmProvider.NONE
+    # F07 AC-F07-15: khai báo rõ rằng dữ liệu đi qua mô hình ĐẶT Ở NƯỚC NGOÀI (anthropic, openai) chỉ là dữ liệu tổng
+    # hợp (phát lại, đánh giá). Chưa khai báo thì không tạo nhà cung cấp đó, hệ thống chạy bằng quy tắc và ghi lý do.
+    # Bỏ cờ này khi bộ che họ tên của F06 (T019, T020) đã gộp. CLI phát lại và bộ đánh giá tự khai báo.
+    cloud_llm_synthetic_only: bool = False
+
+    # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
+    # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
+    callback_answers_required: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"
@@ -70,6 +143,28 @@ class Settings(BaseSettings):
     openai_response_format: Literal["json_schema", "json_object"] = "json_schema"
     escalate_below_confidence: float = Field(default=0.6, ge=0, le=1)
     llm_timeout_s: float = 60.0
+    # F03 data-model mục 6, F07 T041: số lần thử lại khi đầu ra của mô hình sai cấu trúc hoặc sai nghĩa
+    extract_max_retries: int = Field(default=2, ge=0, le=2)
+    # F19 T024 (AC-F19-16, research.md R6): ở DEGRADED, tin đã che không dài quá ngưỡng này đi mô hình đám mây nhỏ; tin
+    # dài hơn đi mô hình cục bộ, không có thì bộ quy tắc. Số đo chọn ngưỡng ở research.md R6 (T025).
+    degraded_cloud_max_chars: int = Field(default=280, ge=1)
+    # Mô hình Ollama cục bộ (ở ``ollama_url``) cho tin dài ở DEGRADED khi máy khách chính là đám mây. Trống: không có
+    # mô hình cục bộ, tin dài dùng bộ quy tắc. Ollama trỏ sang máy khác hay mô hình ``:cloud`` không được nhận làm cục bộ.
+    degraded_local_model: str | None = None
+
+    # --- F38 US6: tầng vùng im lặng. Ô có từ ngần này nhà trong vùng ngập và không có tin có vị trí trong khung giờ là
+    # "vùng im lặng". Cả hai là [Mục tiêu] (research.md Q2, chờ Vai A hỏi cán bộ xã).
+    silence_min_buildings: int = Field(default=30, ge=1)
+    silence_window_hours: int = Field(default=6, ge=1, le=72)
+
+    # --- Cổng tiếp nhận (F05 T022): tin dài và tin dồn
+    intake_extract_max_chars: int = Field(
+        default=2000, ge=200
+    )  # trích xuất chỉ nhận chừng này ký tự đầu; bản lưu giữ nguyên
+    intake_flood_window_s: float = Field(default=60.0, gt=0)
+    intake_flood_max: int = Field(
+        default=10, ge=1
+    )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
@@ -81,27 +176,102 @@ class Settings(BaseSettings):
     # --- Gộp trùng
     dedup_radius_m: float = 800.0
     dedup_window_min: int = 1440  # tin cập nhật/đăng lại về cùng hộ có thể đến sau cả ngày
+    # Quá cửa sổ gộp nhưng còn trong cửa sổ này thì chỉ gắn cờ: tin cũ đăng lại nhiều ngày sau khi hộ đã được cứu
+    dedup_flag_window_min: int = Field(default=7 * 1440, ge=0)
     dedup_text_threshold: float = 0.55
     # F09: ngưỡng cờ "có thể trùng" ≤ điểm < ngưỡng gộp thì để riêng và gắn cờ cho người trực, không tự gộp.
     dedup_flag_threshold: float = Field(default=0.35, ge=0, le=1)
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
-    p1_escalation_minutes: int = 30  # bất biến I4
+    # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
+    # commune_risk_static.json, lớp này chỉ để vẽ). Điểm xã vào bộ chấm chỉ khi bật cờ; tắt cho tới khi phần chia tầng
+    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029).
+    commune_risk_file: Path | None = None
+    commune_risk_in_triage: bool = False
+    triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
+    triage_theta2: float = TRIAGE_THETA2_DEFAULT
+    p1_escalation_minutes: int = 30  # bất biến I4; Vai A chốt 30 phút ngày 19/12/2026 (F01 research R-07)
     stale_after_hours: float = 6.0  # bất biến I5
-    tick_interval_s: float = Field(default=30.0, gt=0)  # chu kỳ API kiểm I4, I5 (cả khi không phát lại)
+    # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
+    tick_interval_s: float = Field(default=30.0, ge=0)
 
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
     # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".
     dispatch_max_km: float = Field(default=80.0, gt=0)
 
+    # --- Định tuyến tránh vùng ngập (F23 GĐ1). Mặc định ``none``: bộ giải dùng ước lượng như GĐ0, nhãn "ước lượng,
+    # chưa tránh vùng ngập". ``valhalla``: dịch vụ định tuyến chạy cục bộ (profile routing của infra/docker-compose).
+    router: Literal["none", "valhalla"] = "none"
+    # Chỉ dịch vụ trong máy hoặc trong mạng nội bộ của compose: định tuyến không bao giờ gọi ra Internet (F23).
+    router_url: str = "http://127.0.0.1:8002"
+    router_timeout_s: float = Field(default=3.0, gt=0, le=60)
+    # Tuyến được coi là cắt vùng chặn khi đi cách mép đa giác không quá chừng này (m) (data-model F23, crosses).
+    closure_tolerance_m: float = Field(default=5.0, ge=0, le=100)
+    # Ca nô tính theo mặt nước, đường chim bay, không hệ số đường vòng (F23 US3); 12 km/h khớp ước lượng GĐ0.
+    boat_speed_kmh: float = Field(default=12.0, gt=0, le=80)
+
     # --- Báo cáo: CAP 1.2 <status>. Dữ liệu GĐ0 là tổng hợp nên mặc định Exercise; chỉ đặt
     # Actual khi vận hành thật với dữ liệu thật và có chỉ huy ký duyệt (POL-006).
     cap_status: Literal["Actual", "Exercise", "Test"] = "Exercise"
+    # F17 R5: người gửi và tiền tố mã bản CAP. Mặc định là tên của diễn tập, không phải địa chỉ mẫu example.com; vận
+    # hành thật (Actual) phải đặt tên của đơn vị gửi.
+    cap_sender: str = "ban-truc.dien-tap"
+    cap_identifier_prefix: str = "cuunan"
+    # F17 R6: tệp mô tả mẫu báo cáo nhanh (mục, thứ tự, câu chữ). Để trống thì dùng mẫu tám mục của đội đi kèm gói;
+    # khi có mẫu thật của Ban Chỉ huy (T023) thì trỏ tới tệp đó, ví dụ data/reference/sitrep_template.json.
+    sitrep_template: Path | None = None
+    # F17 R7: cho mô hình viết lại câu chữ báo cáo nhanh (chỉ ONLINE, DEGRADED; số phải khớp bảng số, lệch là dùng mẫu)
+    sitrep_rewrite_enabled: bool = False
+    # Dữ liệu đang nạp là tổng hợp (mặc định, vì mọi dữ liệu GĐ0 là tổng hợp). Chỉ đặt False khi vận hành với tin thật;
+    # khi đó CAP mới có thể mang Actual (F17 R5). Dữ liệu nạp từ kịch bản phát lại luôn tính là tổng hợp.
+    data_synthetic: bool = True
+    # F10 T031: tệp lớp ngập làm bằng chứng (lớp quan trắc lưu sẵn, ví dụ EMSR848). Trống: lớp minh họa của kịch bản,
+    # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
+    # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
+    flood_layer_file: Path | None = None
+    # Dữ liệu địa bàn của kịch bản đang phát (đội, tên cũ, vùng ngập), ví dụ data/scenarios/S2-…/reference. Tệp nào
+    # không có ở đây thì lấy ở data/reference. ``cuunan-replay`` tự đặt theo kịch bản (``replay.scenario.settings_for``).
+    area_reference_dir: Path | None = None
+
+    # --- F13 đánh giá độc lập (GĐ1, AC-F13-18): bật thì ca "có thể là P1" không mang đề xuất của máy tới bàn trực
+    # cho tới khi người đó chọn mức của mình. Tắt (mặc định) thì mọi đầu ra giữ nguyên.
+    blind_assessment: bool = False
+    # Độ chính xác nền đo trên tập giữ riêng của F24 (AC-F13-20); thiếu hoặc hỏng thì báo "chưa đo".
+    base_accuracy_path: Path = REPO_ROOT / "eval" / "results" / "base_accuracy.json"
 
     # --- Phân quyền demo (thay bằng đăng nhập thật ở GĐ1)
     demo_commander_id: str = "chi-huy-demo"
+
+    # --- Dịch vụ bản đồ trực tuyến (Goong REST v2). Mặc định TẮT: mọi thứ chạy bằng danh bạ cục bộ.
+    # Chỉ gọi trực tiếp khi provider=goong, có khóa, và mode=ONLINE (hoặc DEGRADED + geo_live_in_degraded).
+    # OFFLINE: không tạo máy khách, chỉ dùng kết quả cục bộ và bộ đệm còn hạn (nhãn "cached").
+    geo_provider: Literal["none", "goong"] = "none"
+    goong_api_key: SecretStr | None = None  # đặt trong backend/.env, KHÔNG commit
+    goong_base_url: str = "https://rsapi.goong.io"  # đổi được để trỏ vào máy chủ giả khi kiểm thử
+    geo_timeout_s: float = Field(default=3.0, gt=0, le=30)
+    # Trần lượt gọi/ngày của riêng hệ thống, dưới hạn mức 1000/ngày của khóa; về 0 lúc 0h giờ Việt Nam
+    geo_daily_limit: int = Field(default=800, ge=0)
+    geo_cache_ttl_h: float = Field(default=24.0, ge=0)
+    geo_cache_path: Path | None = None  # mặc định <state_dir>/geo_cache.json (không commit)
+    geo_live_in_degraded: bool = False
+    # Tọa độ người dân là dữ liệu nhạy cảm (Luật 91/2025, NĐ 356/2025): mặc định không gửi ra ngoài
+    geo_allow_coords_online: bool = False
+    geo_breaker_fails: int = Field(default=3, ge=1)
+    geo_breaker_cooldown_s: int = Field(default=300, ge=1)
+    routing_provider: Literal["haversine", "goong"] = "haversine"
+
+    @property
+    def geo_cache_file(self) -> Path:
+        """Tính lúc dùng (không điền sẵn) để ``model_copy(update={"state_dir": ...})`` vẫn đúng."""
+        return self.geo_cache_path or self.state_dir / "geo_cache.json"
+
+    @property
+    def goong_key_masked(self) -> str:
+        """Chỉ cho biết khóa đã đặt hay chưa, không bao giờ lộ giá trị."""
+        key = self.goong_api_key.get_secret_value().strip() if self.goong_api_key else ""
+        return f"đã đặt ({len(key)} ký tự)" if key else "chưa đặt"
 
     # --- API (``cuunan-api``): nơi lắng nghe và các origin web được gọi API. Mặc định chỉ chính máy này. Demo có
     # điện thoại cùng mạng LAN: CUUNAN_API_HOST=0.0.0.0 và thêm origin web theo IP LAN vào CUUNAN_CORS_ORIGINS
@@ -122,6 +292,155 @@ class Settings(BaseSettings):
                 f"CUUNAN_DEDUP_TEXT_THRESHOLD ({self.dedup_text_threshold})"
             )
         return self
+
+    @model_validator(mode="after")
+    def _cap_identity(self) -> Settings:
+        """F17 R5: người gửi CAP không là tên miền mẫu; vận hành thật phải đặt người gửi của đơn vị."""
+        from cuunan.domain.models import CAP_TOKEN, is_placeholder_sender
+
+        if not CAP_TOKEN.match(self.cap_sender) or is_placeholder_sender(self.cap_sender):
+            raise ValueError(
+                f"CUUNAN_CAP_SENDER '{self.cap_sender}' là tên miền mẫu hoặc kiểm thử, hoặc có ký tự CAP cấm"
+            )
+        if not CAP_TOKEN.match(self.cap_identifier_prefix):
+            raise ValueError(
+                "CUUNAN_CAP_IDENTIFIER_PREFIX: identifier CAP không có khoảng trắng, dấu phẩy, '<', '&'"
+            )
+        if self.cap_status == "Actual" and self.cap_sender == type(self).model_fields["cap_sender"].default:
+            raise ValueError(
+                "CUUNAN_CAP_STATUS=Actual cần đặt cap_sender (CUUNAN_CAP_SENDER) của đơn vị gửi, "
+                "không để mặc định diễn tập"
+            )
+        return self
+
+    @field_validator("flood_layer_file", "area_reference_dir")
+    @classmethod
+    def _from_repo_root(cls, v: Path | None) -> Path | None:
+        """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""
+        if v is None or v.is_absolute() or v.exists():
+            return v
+        return REPO_ROOT / v
+
+    def reference_file(self, name: str) -> Path:
+        """Tệp tham chiếu của địa bàn: ưu tiên thư mục của kịch bản, không có thì ``data/reference``."""
+        if self.area_reference_dir is not None and (local := self.area_reference_dir / name).exists():
+            return local
+        return self.data_dir / "reference" / name
+
+    @field_validator("mode_probe_url")
+    @classmethod
+    def _probe_is_http(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        parts = urlsplit(value.strip())
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            raise ValueError(f"CUUNAN_MODE_PROBE_URL: '{value}' không phải địa chỉ http(s)://<máy>/<đường>")
+        if parts.username or parts.password or parts.query:
+            raise ValueError("CUUNAN_MODE_PROBE_URL: lời dò không mang tên đăng nhập, mật khẩu hay tham số")
+        return value.strip()
+
+    @field_validator("router_url")
+    @classmethod
+    def _router_is_local(cls, value: str) -> str:
+        """Dịch vụ định tuyến phải ở trong máy hoặc mạng nội bộ: loopback, IP riêng, hoặc tên dịch vụ compose (không
+        có dấu chấm). Tên miền công khai bị từ chối để định tuyến không gửi tọa độ sự vụ ra Internet."""
+        import ipaddress
+
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        if parts.scheme not in {"http", "https"} or not host:
+            raise ValueError(f"CUUNAN_ROUTER_URL: '{value}' không phải địa chỉ http://<máy>:<cổng>")
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            local = host == "localhost" or "." not in host
+        else:
+            local = ip.is_loopback or ip.is_private
+        if not local:
+            raise ValueError(
+                f"CUUNAN_ROUTER_URL: '{host}' không phải máy cục bộ hay mạng nội bộ; định tuyến không gọi ra Internet"
+            )
+        return value.rstrip("/")
+
+    @field_validator("local_hosts", mode="before")
+    @classmethod
+    def _parse_hosts(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [h.strip().lower() for h in value.split(",") if h.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _vision_is_local(self) -> Settings:
+        """Ảnh chứa dữ liệu cá nhân không che được: bộ đọc ảnh chỉ gọi máy này (contracts/vision-output.md)."""
+        if self.vision_url is None:
+            return self
+        host = (urlsplit(self.vision_url).hostname or "").lower()
+        allowed = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama", *self.local_hosts}
+        if host not in allowed:
+            raise ValueError(
+                f"CUUNAN_VISION_URL: '{host}' không phải máy cục bộ; ảnh chỉ được mô tả bằng mô hình trên máy này "
+                "(khai thêm tên máy ở CUUNAN_LOCAL_HOSTS)"
+            )
+        return self
+
+    def vision_endpoint(self) -> str:
+        return (self.vision_url or self.ollama_url).rstrip("/")
+
+    @model_validator(mode="after")
+    def _durable_parts_go_together(self) -> Settings:
+        """Kho bền cần cả điểm lưu bền và nhật ký bền; thiếu một phần thì lần khởi động sau không dựng lại được phiên."""
+        if self.store_backend == "sqlite" and not (
+            self.checkpoint_backend == "sqlite" and self.persist_ledger
+        ):
+            raise ValueError(
+                "CUUNAN_STORE_BACKEND=sqlite cần kèm CUUNAN_CHECKPOINT_BACKEND=sqlite và CUUNAN_PERSIST_LEDGER=true"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _triage_thresholds_in_order(self) -> Settings:
+        """θ1, θ2 sai thì từ chối khởi động, không âm thầm dùng giá trị mặc định (F11, AC-F11-08)."""
+        if not 0 <= self.triage_theta2 < self.triage_theta1 <= 100:
+            raise ValueError(
+                "Ngưỡng xếp mức sai: cần 0 ≤ CUUNAN_TRIAGE_THETA2 "
+                f"({self.triage_theta2}) < CUUNAN_TRIAGE_THETA1 ({self.triage_theta1}) ≤ 100"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _require_contact_key(self) -> Settings:
+        if self.mode == OperatingMode.ONLINE and not self.contact_key.get_secret_value().strip():
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        return self
+
+    def load_contact_key(self) -> bytes:
+        configured = self.contact_key.get_secret_value()
+        if configured.strip():
+            return configured.encode()
+        if self.mode == OperatingMode.ONLINE:
+            raise ValueError("CUUNAN_CONTACT_KEY là bắt buộc ở chế độ ONLINE")
+        path = self.state_dir / "contact.key"
+        try:
+            key = path.read_bytes()
+        except FileNotFoundError:
+            self.state_dir.mkdir(parents=True, exist_ok=True)
+            # Publish complete contents without overwriting the key of a concurrent startup.
+            temporary: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=self.state_dir, delete=False) as file:
+                    temporary = Path(file.name)
+                    file.write(secrets.token_bytes(32))
+                    file.flush()
+                    os.fsync(file.fileno())
+                with contextlib.suppress(FileExistsError):
+                    os.link(temporary, path)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+            key = path.read_bytes()
+        if len(key) != 32:
+            raise ValueError("Tệp contact.key phải chứa đúng 32 byte")
+        return key
 
     @field_validator("cors_origins", mode="before")
     @classmethod

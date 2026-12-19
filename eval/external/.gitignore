@@ -1,0 +1,4 @@
+# Chỉ lưu tài liệu NGUON.md trong Git; chặn mọi tệp dữ liệu tải về (NC / không phân phối lại).
+*
+!NGUON.md
+!.gitignore

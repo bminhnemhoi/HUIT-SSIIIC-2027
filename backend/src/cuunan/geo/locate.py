@@ -28,7 +28,7 @@ import math
 import re
 
 from cuunan.domain.enums import LocationResolution as R
-from cuunan.domain.models import Location, in_vietnam
+from cuunan.domain.models import Location, ReportedLocation, in_vietnam
 from cuunan.geo import pluscode
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
@@ -46,10 +46,20 @@ SHORT_CODE_MIN_M = 5_000.0
 SHORT_CODE_MAX_M = 33_000.0
 PLUS_CODE_CONFLICT_CONFIDENCE = 0.3  # mã chỉ ra chỗ ngoài xã người dân nêu
 _M_PER_DEG = 111_320.0
+# Vị trí người dân gửi kèm tin có độ chính xác kém hơn mức này thì không dùng: vòng như vậy rộng hơn cả một xã, tâm xã
+# theo lời người dân đáng tin hơn (bằng trần của ``Location.accuracy_m``).
+MAX_DEVICE_ACCURACY_M = 5000
 
 
-def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Location:
-    """``hint``: chuỗi địa chỉ do LLM tách (nếu có) — chỉ dùng như một nguồn thêm để giải."""
+def locate(
+    text: str, resolver: AdminResolver, hint: str | None = None, reported: ReportedLocation | None = None
+) -> Location:
+    """``hint``: chuỗi địa chỉ do LLM tách (nếu có) — chỉ dùng như một nguồn thêm để giải.
+
+    ``reported``: vị trí người dân gửi kèm tin (ghim hay vị trí thiết bị, F05). Đi trước mọi nguồn trong văn bản; bán
+    kính bất định là độ chính xác thiết bị báo (F08 AC-F08-25), không có thì như ghim GPS. Xã vẫn theo lời người dân
+    cho tới khi có lớp ranh giới (F08 T027).
+    """
     folded = fold(text)
     admin = resolver.resolve(hint) if hint else None
     if admin is None or admin.score < 2:
@@ -65,6 +75,20 @@ def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Locat
     }
 
     area = resolver.area
+
+    if reported is not None and _usable_report(reported):
+        accuracy = max(1, round(reported.accuracy_m)) if reported.accuracy_m is not None else None
+        return Location(
+            **base,
+            lat=reported.lat,
+            lon=reported.lon,
+            plus_code=pluscode.encode(reported.lat, reported.lon),
+            resolution=R.TOA_DO,
+            confidence=0.9,
+            uncertainty_m=float(accuracy) if accuracy is not None else GPS_UNCERTAINTY_M,
+            in_area=area.contains(reported.lat, reported.lon),
+            accuracy_m=accuracy,
+        )
 
     coords = find_coordinates(text)
     if coords is not None:
@@ -122,6 +146,13 @@ def locate(text: str, resolver: AdminResolver, hint: str | None = None) -> Locat
         uncertainty_m=round(area.radius_of(admin.ward_code)),
         in_area=area.contains(admin.lat, admin.lon),
     )
+
+
+def _usable_report(rep: ReportedLocation) -> bool:
+    """Trong lãnh thổ và đủ chính xác (dưới 1 m làm tròn lên 1 m)."""
+    if not in_vietnam(rep.lat, rep.lon):
+        return False
+    return rep.accuracy_m is None or round(rep.accuracy_m) <= MAX_DEVICE_ACCURACY_M
 
 
 def _plus_code_point(

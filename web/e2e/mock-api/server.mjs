@@ -10,6 +10,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
+import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
@@ -19,10 +20,12 @@ let bootId = randomUUID();
 const START = Date.now();
 /** Số tin đã nhận từ đầu phiên (mọi tin, kể cả tin gộp), như `messages` của /health thật. */
 let messages = 0;
+// F05 GĐ1: Idempotency-Key → biên nhận của lần nhận đầu (gửi lại sau khi rớt mạng không tạo tin thứ hai)
+const receipts = new Map();
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -32,7 +35,7 @@ function makeIncident(n, text, overrides = {}) {
   const at = new Date(START - (10 - n) * 60_000).toISOString();
   return {
     incident_id: `inc-mock-${n}`,
-    ticket_code: `MOCK0${n}`,
+    ticket_code: `MOCK${String(n).padStart(2, "0")}`,
     state: "TRIAGED",
     priority: "P1",
     urgency: 0.9 - n * 0.05,
@@ -62,6 +65,7 @@ function makeIncident(n, text, overrides = {}) {
     independent_sources: 1,
     result_sources: ["rules"],
     assigned_team_id: null,
+    arrived_at: null,
     first_reported_at: at,
     last_update_at: at,
     ...overrides,
@@ -108,6 +112,13 @@ const floodZones = {
 };
 
 const ledger = [];
+/** @type {Map<string, any>} phương án điều động (F14): DE_XUAT → DA_DUYET */
+const plans = new Map();
+// Câu trả lời đã duyệt sẵn, chép từ backend/src/cuunan/comms/templates.py (F16).
+const REPLY_VI = {
+  SE_GOI_LAI: "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
+  DANG_XU_LY: "Đã ghi nhận. Cán bộ xã đang xử lý yêu cầu của bạn. Khẩn cấp gọi 112.",
+};
 let seq = 0;
 /** @type {{ seq: number, event: string, data: unknown }[]} */
 const history = [];
@@ -131,6 +142,7 @@ function emit(event, data) {
  * - emit: phát một sự kiện SSE; `incident.upserted` thì ghi luôn vào kho như máy chủ thật.
  */
 function resetState() {
+  plans.clear();
   resetGd1();
   resetLoad();
   incidents.clear();
@@ -139,6 +151,7 @@ function resetState() {
   history.length = 0;
   seq = 0;
   messages = 0;
+  receipts.clear();
 }
 
 function restartState(list) {
@@ -222,6 +235,7 @@ const server = createServer(async (req, res) => {
         flood_layer: "synthetic",
         now: nowIso(),
         boot_id: bootId,
+        geo: healthGeo(),
       });
     if (path === "/api/meta")
       return json(res, 200, {
@@ -286,7 +300,7 @@ const server = createServer(async (req, res) => {
       });
     const t = path.match(/^\/api\/tickets\/([^/]+)$/);
     if (t) {
-      const code = decodeURIComponent(t[1]);
+      const code = decodeURIComponent(t[1]).trim().toUpperCase(); // backend chuẩn hóa mã như vậy (F16)
       const inc = [...incidents.values()].find((i) => i.ticket_code === code);
       return inc
         ? json(res, 200, { ticket_code: code, status_vi: "Đã nhận", updated_at: inc.last_update_at })
@@ -315,6 +329,62 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (method === "POST") {
+    // F16: người dân trả lời theo mã phiếu. Sự vụ đang mở: "đã an toàn" không đóng, chờ cán bộ gọi lại.
+    const reply = path.match(/^\/api\/tickets\/([^/]+)\/reply$/);
+    if (reply) {
+      const code = decodeURIComponent(reply[1]).trim().toUpperCase();
+      const inc = [...incidents.values()].find((i) => i.ticket_code === code);
+      if (!inc) return json(res, 404, { detail: "Không tìm thấy mã này." });
+      const body = await readBody(req);
+      if (body.kind !== "an_toan" && body.kind !== "con_nguy_hiem") {
+        return json(res, 422, { detail: [{ loc: ["body", "kind"], msg: "Input should be 'an_toan' or 'con_nguy_hiem'" }] });
+      }
+      const message = body.kind === "an_toan" ? REPLY_VI.SE_GOI_LAI : REPLY_VI.DANG_XU_LY;
+      return json(res, 200, { ticket_code: code, status_vi: "Đã nhận", message_vi: message, closed: false });
+    }
+    // F14: đề xuất phân công mọi sự vụ đang chờ cho đội đầu tiên; chỉ huy duyệt từng sự vụ.
+    if (path === "/api/dispatch/propose") {
+      const plan_id = `plan-mock-${plans.size + 1}`;
+      const assignments = [...incidents.values()]
+        .filter((i) => i.state === "TRIAGED")
+        .map((i) => ({ incident_id: i.incident_id, team_id: teams[0].team_id }));
+      const plan = { plan_id, status: "DE_XUAT", created_at: nowIso(), assignments };
+      plans.set(plan_id, plan);
+      return json(res, 200, plan);
+    }
+    const decision = path.match(/^\/api\/dispatch\/([^/]+)\/decision$/);
+    if (decision) {
+      const plan = plans.get(decodeURIComponent(decision[1]));
+      if (!plan) return json(res, 404, { detail: "Không tìm thấy phương án." });
+      const body = await readBody(req);
+      for (const a of plan.assignments) {
+        const inc = incidents.get(a.incident_id);
+        if (!inc || !(body.approve ?? []).includes(a.incident_id)) continue;
+        Object.assign(inc, { state: "ASSIGNED", assigned_team_id: a.team_id, last_update_at: nowIso() });
+        emit("incident.upserted", inc);
+      }
+      plan.status = "DA_DUYET";
+      return json(res, 200, plan);
+    }
+    // F15: đội bấm Nhận (ASSIGNED → EN_ROUTE), Đã tới (ghi giờ tới), Đã an toàn (RESOLVED).
+    const team = path.match(/^\/api\/teams\/([^/]+)\/status$/);
+    if (team) {
+      const body = await readBody(req);
+      const inc = incidents.get(body.incident_id);
+      if (!inc || inc.assigned_team_id !== decodeURIComponent(team[1])) {
+        return json(res, 409, { detail: "Sự vụ không giao cho đội này." });
+      }
+      if (body.status === "nhan" && inc.state === "ASSIGNED") inc.state = "EN_ROUTE";
+      else if (body.status === "da_toi" && inc.state === "EN_ROUTE" && !inc.arrived_at) inc.arrived_at = nowIso();
+      else if (body.status === "da_an_toan" && inc.state === "EN_ROUTE") inc.state = "RESOLVED";
+      else return json(res, 409, { detail: "Thao tác không đúng bước." });
+      inc.last_update_at = nowIso();
+      emit("incident.upserted", inc);
+      return json(res, 200, detail(inc));
+    }
+  }
+
   if (method === "POST" && path === "/__mock/reset") {
     resetState();
     return json(res, 200, { ok: true, boot_id: bootId, last_seq: seq });
@@ -337,10 +407,22 @@ const server = createServer(async (req, res) => {
     return json(res, 200, { ok: true, last_seq: seq });
   }
 
-  if (method === "POST" && path === "/api/messages") {
+  if (method === "POST" && (path === "/api/messages" || path === "/api/intake/calls")) {
+    // F05 GĐ1 (contracts/intake-http.md): form người dân chỉ qua kênh web, giờ nhận do hệ thống đặt; trả biên nhận.
+    // Cuộc gọi do cán bộ trực nhập tay (F05 T041) cũng trả biên nhận như vậy.
     const body = await readBody(req);
     if (typeof body.text !== "string" || !body.text.trim()) {
       return json(res, 422, { detail: [{ loc: ["body", "text"], msg: "Field required" }] });
+    }
+    if (path === "/api/messages" && "received_at" in body) {
+      return json(res, 422, { detail: [{ loc: ["body"], msg: "Giờ nhận do hệ thống đặt" }] });
+    }
+    if (path === "/api/messages" && body.channel !== undefined && body.channel !== "web") {
+      return json(res, 422, { detail: [{ loc: ["body"], msg: "Form người dân chỉ gửi được qua kênh web" }] });
+    }
+    const key = req.headers["idempotency-key"];
+    if (path === "/api/messages" && typeof key === "string" && receipts.has(key)) {
+      return json(res, 201, receipts.get(key));
     }
     messages += 1;
     const n = incidents.size + 1;
@@ -360,17 +442,17 @@ const server = createServer(async (req, res) => {
       hash: "1".repeat(64),
     });
     emit("incident.upserted", inc);
-    return json(res, 200, {
-      msg_id: randomUUID(),
-      incident_id: inc.incident_id,
+    const receipt = {
       ticket_code: inc.ticket_code,
-      state: inc.state,
-      priority: inc.priority,
-      merged: false,
-    });
+      ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
+      automated: true,
+    };
+    if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
+    return json(res, 201, receipt);
   }
 
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
+  if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 
   return json(res, 404, { detail: `Máy chủ giả không có ${method} ${path}` });

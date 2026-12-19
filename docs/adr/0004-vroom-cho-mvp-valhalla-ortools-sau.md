@@ -1,6 +1,6 @@
 # ADR-0004: VROOM cho MVP; Valhalla và OR-Tools sau
 
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Chấp nhận; có ghi chú triển khai ngày 16/12/2026 (F14 T044), chờ Vai A duyệt
 - **Ngày:** 2026-12-09
 - **Người quyết định:** Backend/điều phối; Frontend/bản đồ
 - **Liên quan:** hiến pháp nguyên tắc IV, VII, IX; ADR-0003; đề án mục 5.6; báo cáo mục 7.4, 10.1
@@ -77,6 +77,31 @@ cho GĐ1 trở đi?
 | 5a. Valhalla | `exclude_polygons` khi gửi yêu cầu; MIT | Cần dựng đồ thị tỉnh; tài liệu chưa đối chiếu |
 | 5b. GraphHopper | `areas` trong custom model; Apache-2.0 | Thêm một thành phần Java |
 | 5c. openrouteservice | Có `avoid_polygons` | GPL-3.0, bị cấm trong sản phẩm |
+
+## Ghi chú triển khai (16/12/2026, F14 T044, Vai A duyệt ngày 19/12/2026)
+
+Phần "Quyết định" ở trên là ý định ngày 09/12. Mã đã đi khác ở ba điểm sau; ghi lại để lời trình bày không nói quá
+những gì hệ thống làm.
+
+1. **Ưu tiên theo bậc, không theo tổng điểm.** VROOM tối đa hóa TỔNG `priority` của các việc được giao, nên nếu giải
+   chung một lần với `priority = U` thì hai P2 (U khoảng 60) thắng một P1 (100). Bộ giải vì vậy giải theo TẦNG:
+   tầng P1 với mọi đội rảnh, rồi tầng P2 với phần còn lại của từng đội (điểm xuất phát, sức chứa, số việc và giờ
+   rảnh nối tiếp từ tầng trên). `priority = U` chỉ còn có nghĩa TRONG một tầng. Thêm hay bớt P2 không bao giờ đổi
+   việc P1 nào được giao, đội nào, hay ETA của nó (`backend/src/cuunan/dispatch/solver.py`, docstring đầu tệp;
+   kiểm thử `test_dispatch.py::test_many_p2_never_outweigh_one_p1`,
+   `test_p1_outcome_never_depends_on_which_p2_are_waiting`).
+2. **GĐ0 không có ma trận OSRM tính sẵn và không có tuyến tránh ngập tính sẵn.** Thời gian di chuyển của GĐ0 là
+   ước lượng: khoảng cách đường chim bay × 1,4 ÷ tốc độ giả định theo phương tiện, và phương án ghi đúng điều đó
+   (`closures_snapshot = "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)"`, F23 T002 khóa câu chữ này).
+   GĐ1 của F14 thêm trường `travel_time_source` và bảng thời gian theo đường tùy chọn (`dispatch/matrix.py`,
+   nhãn `bang-theo-duong:<phiên bản>`, điểm ngoài bảng quay về ước lượng và nhãn nói rõ). Chưa có bảng thật của
+   Đắk Lắk; phương án S1 vẫn dùng ước lượng.
+3. **Tránh vùng ngập ở GĐ1 (F23) là bản gọn.** Cổng `geo/routing.Router` có bộ giả lập dạng lưới cho kiểm thử; bộ nối
+   Valhalla (F23 T013) chưa có. Khi có bộ định tuyến, mỗi chặng căn cứ → sự vụ của đội đường bộ được định tuyến ngoài
+   khóa kho và kiểm lại bằng phép giao với lớp chặn; mỗi đội đường bộ nhận một điểm mỗi phương án vì chặng nối tiếp
+   chưa được định tuyến; ca nô giữ ước lượng (bỏ hệ số 1,4 cho ca nô còn chờ chủ spec F14); lớp chặn được ghi bằng
+   `closures_snapshot = <layer_id>@<băm>`. Kỹ năng và phương tiện đi vào VROOM bằng `skills` theo bảng ánh xạ
+   `data/reference/dispatch_skills.json` khi bảng đã được Vai A duyệt (F14 T025, T026).
 
 ## Bằng chứng và tham khảo
 

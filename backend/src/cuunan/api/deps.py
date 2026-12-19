@@ -6,10 +6,12 @@ vẫn được cổng chính sách kiểm, nên chỉ ``chi_huy`` mới duyệt 
 
 from __future__ import annotations
 
-from typing import Annotated
+from collections.abc import Callable
+from typing import Annotated, Literal
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from cuunan.auth.permissions import PERMISSIONS
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay.runner import ReplayRunner
@@ -59,15 +61,71 @@ OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
 # huy hoặc quản trị. Bản web GĐ0 chưa gửi danh tính trên nút phát lại, nên thiếu header vẫn được và nhật ký ghi
 # ``khong-ro-danh-tinh`` (header GĐ0 là tự khai, không phải xác thực; GĐ1 bắt buộc đăng nhập). Dừng phát lại là hướng
 # an toàn: không bao giờ bị từ chối vì danh tính.
-REHEARSAL_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
-
-
-def get_rehearsal_operator(actor: OptionalActorDep) -> Actor:
-    if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
-        raise HTTPException(403, "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
-    return actor
+# Đọc từ dòng ``replay.control`` của ma trận quyền (F26) để chỉ có một nguồn: Vai A quyết 16/12/2026 là chỉ huy và
+# quản trị (F04 AC-F04-23).
+REHEARSAL_ROLES = frozenset(PERMISSIONS["replay.control"].roles)
 
 
 CenterDep = Annotated[CommandCenter, Depends(get_center)]
+
+
+def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: CenterDep) -> Actor:
+    """Người điều khiển diễn tập (bắt đầu, tạm dừng, chạy tiếp, tua). Lần bị từ chối ghi ``REPLAY:TU_CHOI`` kèm lệnh,
+    vai trò đã xưng và lý do (F04 AC-F04-23), để buổi diễn tập có dấu vết ai đã thử điều khiển.
+
+    Hai lý do từ chối, xét theo thứ tự: ``sai_vai`` (người xưng vai không phải chỉ huy hay quản trị) và
+    ``khong_phai_dien_tap`` (hệ thống không ở chế độ diễn tập, ``CommandCenter.rehearsal_mode``): khi vận hành thật,
+    phát lại sẽ bơm tin tổng hợp vào cùng kho với tin thật, nên đúng vai cũng không được."""
+
+    def refuse(reason: str, detail: str) -> HTTPException:
+        center.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action="REPLAY:TU_CHOI",
+            payload={
+                "command": request.url.path.rstrip("/").rsplit("/", 1)[-1],
+                "role": actor.role.value if actor.role else None,
+                "reason": reason,
+            },
+            at=center.now(),
+        )
+        return HTTPException(403, detail)
+
+    if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
+        raise refuse("sai_vai", "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập")
+    if not center.rehearsal_mode:
+        raise refuse(
+            "khong_phai_dien_tap",
+            "hệ thống không ở chế độ diễn tập (đang vận hành với dữ liệu thật): không được điều khiển phát lại",
+        )
+    return actor
+
+
+def require(
+    op: str, *, action_vi: str | None = None, enforce: Literal["here", "service"] = "here"
+) -> Callable[..., Actor]:
+    """Phụ thuộc của một điểm vào cần vai (F26 T003, T004): trả ``Actor`` khi người gọi có vai trong dòng ``op`` của
+    ``PERMISSIONS``. Thiếu danh tính thì 401 (như ``get_actor``); sai vai thì ghi một ``AUTH:TU_CHOI`` rồi trả 403
+    "Cần vai … để …" kèm mã thao tác.
+
+    ``enforce="service"`` dành cho điểm vào mà lớp dịch vụ phải xét luật riêng TRƯỚC khi xét vai, hoặc cần dữ liệu trong
+    thân yêu cầu để ghi nhật ký: hạ P1 và bác bỏ (POL-001, POL-005: lần chặn phải là ``POLICY:CHAN``, AC-F13-08,
+    AC-F18-07), duyệt điều động (POL-004), cập nhật đội (nhật ký từ chối mang mã sự vụ trong thân). Khi đó phụ thuộc chỉ
+    đòi danh tính và đánh dấu điểm vào là có kiểm vai; ``CommandCenter.check_role`` vẫn là nơi từ chối (mỗi phương thức
+    dịch vụ tương ứng PHẢI gọi nó, có test hành vi ở ``test_rbac_routes.py``), nên lời gọi trong máy (phát lại, đồ thị)
+    cũng không vượt được ma trận. Điểm vào có sự vụ trong đường dẫn dùng ``"service"`` để sự vụ không tồn tại vẫn là 404
+    và nhật ký không nhận mã sự vụ chưa kiểm chứng; ``"here"`` hiện dành cho điểm không có đối tượng nào để tra.
+    """
+    if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
+        raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")
+
+    def dependency(request: Request, center: CenterDep, actor: ActorDep) -> Actor:
+        if enforce == "here":
+            center.check_role(op, actor, request.path_params.get("incident_id"), action_vi)
+        return actor
+
+    return dependency
+
+
 RunnerDep = Annotated[ReplayRunner, Depends(get_runner)]
 RehearsalDep = Annotated[Actor, Depends(get_rehearsal_operator)]

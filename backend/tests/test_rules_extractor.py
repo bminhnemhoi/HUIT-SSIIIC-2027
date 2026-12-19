@@ -84,6 +84,28 @@ def test_diacritics_do_not_change_findings():
     assert (a.hazards, a.vulnerable, a.water_trend) == (b.hazards, b.vulnerable, b.water_trend)
 
 
+# --- F06 T011 (AC-F06-09): nhiễu thực địa (dấu tổ hợp NFD, ký tự vô hình, emoji, toàn chữ hoa).
+def test_noisy_input_gives_same_findings():
+    import unicodedata
+
+    clean_text = "Cứu với, nhà có 4 người, bà ngoại 80 tuổi nằm liệt, nước đang lên tới mái"
+    clean = analyse(clean_text)
+    variants = [
+        unicodedata.normalize("NFD", clean_text),
+        "Cứu\u200b với, nhà có 4 ng\u2060ười, bà ng\ufeffoại 80 tuổi nằm l\u00adiệt, nước đang lên tới m\u200bái",
+        f"🆘🌊 {clean_text} 🙏",
+        clean_text.upper(),
+    ]
+    for noisy in variants:
+        got = analyse(noisy)
+        assert (got.hazards, got.vulnerable, got.water_trend, got.people_count) == (
+            clean.hazards,
+            clean.vulnerable,
+            clean.water_trend,
+            clean.people_count,
+        )
+
+
 # ---- lỗi thật tìm thấy khi chạy kịch bản S1 (giữ để không tái phát)
 
 
@@ -140,6 +162,7 @@ def test_contact_lost_and_reshare_flags():
     assert analyse("Từ tối qua tới giờ không liên lạc được với mẹ").contact_lost
     assert analyse("gọi hoài không ai bắt máy").contact_lost
     assert analyse("Mọi người xem video này nè, share mạnh để đội cứu hộ thấy").is_reshare
+    assert analyse("share gap: 3 nguoi tren mai nha o Hoa Thinh, nuoc dang len").is_reshare  # AC-F24-08
     assert not analyse("Nhà tui ở thôn 2 nước lên").is_reshare
 
 
@@ -526,3 +549,34 @@ def test_english_emergency_vocabulary():
 def test_zero_width_characters_do_not_hide_hazards():
     f = analyse("k\u200bẹt trên m\u200bái, nước lên, xã Hòa Thịnh")
     assert {Hazard.MAC_KET, Hazard.NUOC_DANG} <= set(f.hazards)
+
+
+# F06, ba ca lỗi đã biết ngày 17/12: câu nói tới mái nhà mà không ai đang ở trên đó không làm ra "mắc kẹt".
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tôi ở thôn 3 xã Hòa Thịnh nước ngập sân, chưa phải lên mái, không ai bị kẹt",
+        "neu dem nay nuoc len toi mai thi goi so nao vay, nha o thon 3 xa Hoa Thinh",
+        "Hồi năm ngoái nước lên tới mái nhà ở Hòa Thịnh, năm nay mong đừng vậy",
+        "nuoc chua toi mai, ca nha van o duoi",
+    ],
+    ids=["chua-phai-len-mai", "gia-dinh", "nam-ngoai", "chua-toi-mai"],
+)
+def test_roof_mentioned_but_nobody_on_it(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+# Chốt chặn của cùng lần sửa: các câu này vẫn là người đang kẹt, không được mất "mắc kẹt".
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nam ngoai lut roi nay lai ngap toi mai cuu voi",
+        "neu khong ai cuu thi ca nha tren mai chet mat",
+        "nuoc len khong len mai duoc ong ba gia",
+        "khong ai giup dang tren mai",
+        "Nhà tôi nước chưa tới mái nhưng ông 85 tuổi bị kẹt trong nhà",
+        "giống năm ngoái, nước lên tới mái rồi, cả nhà đang trên mái",
+    ],
+)
+def test_people_on_the_roof_stay_trapped(text):
+    assert Hazard.MAC_KET in analyse(text).hazards

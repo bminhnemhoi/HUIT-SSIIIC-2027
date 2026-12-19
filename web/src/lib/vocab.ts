@@ -353,11 +353,14 @@ export const RULE_VI: Record<string, string> = {
   R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP: "tính mạng: mất liên lạc với người khó tự sơ tán trong vùng nước",
   R_KEU_CUU: "kêu cứu nhưng chưa rõ nguy hiểm cụ thể: người trực gọi lại",
   R_BAO_DA_AN_TOAN: "có tin báo đã an toàn",
+  R_AN_TOAN_CON_THIEU: "đã an toàn nhưng người yếu còn thiếu thuốc men hoặc đồ dùng",
   R_TIN_LAN_TRUYEN: "chỉ có tin chia sẻ lại, chưa có tin báo trực tiếp",
   R_THIEU_VI_TRI: "thiếu vị trí",
   R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",
   R_VUNG_NGAP_MINH_HOA: "dựa trên vùng ngập minh họa: gọi lại xác minh",
+  R_CHI_DO_MO_HINH: "chỉ mô hình đọc ra nguy hiểm, tin không nhắc tới: gọi lại hỏi rõ",
   R_CHI_NHU_YEU_PHAM: "chỉ cần nhu yếu phẩm",
+  R_U_VUOT_NGUONG: "điểm khẩn cấp vượt ngưỡng θ1, không có luật tính mạng: xem xét P1",
 };
 
 export function ruleLabel(code: string): string {
@@ -440,7 +443,30 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
       const to = asText(p.to);
       const change = from && to ? `${res(from)} → ${res(to)}` : res(to || from);
       const commune = p.commune_code ? `mã xã ${asText(p.commune_code)}` : "";
+      if (p.source === "goi_y_dia_chi") {
+        // Cán bộ chọn một ứng viên của dịch vụ địa chỉ (#16): ghi nguồn, vẫn không hiện tọa độ.
+        const who = p.provider === "goong" ? "Goong" : p.provider === "local" ? "danh bạ cục bộ" : asText(p.provider);
+        return {
+          title: "Đặt vị trí theo gợi ý địa chỉ",
+          detail: [change, commune, who && `nguồn ${who}`].filter(Boolean).join(" · "),
+        };
+      }
       return { title: "Ghim vị trí", detail: [change, commune].filter(Boolean).join(" · ") };
+    }
+    case "GEO:CANDIDATES": {
+      const sources = Array.isArray(p.sources) ? (p.sources as string[]) : [];
+      const named = sources.map((s) => ({ live: "trực tiếp", cached: "bộ đệm", local: "cục bộ" })[s] ?? s);
+      const live = Number(p.live_calls ?? 0);
+      return {
+        title: "Tìm ứng viên vị trí",
+        detail: [
+          `${asText(p.result_count)} ứng viên`,
+          named.length ? `nguồn ${named.join(", ")}` : "",
+          live ? `${live} lượt gọi Goong` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
     }
     case "OUTBOX":
       return { title: "Tin tự động cho người dân", detail: TEMPLATE_VI[asText(p.template_id)] ?? asText(p.template_id) };

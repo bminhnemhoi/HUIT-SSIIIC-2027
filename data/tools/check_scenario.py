@@ -294,7 +294,7 @@ def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> No
     if (lat is None) != (lon is None):
         errors.append(f"{mid}: lat và lon phải cùng có hoặc cùng null")
     if lat is not None and not in_bbox(lat, lon):
-        errors.append(f"{mid}: tọa độ ({lat}, {lon}) ngoài địa bàn Phú Yên cũ")
+        errors.append(f"{mid}: tọa độ ({lat}, {lon}) ngoài địa bàn")
     if (lbl["admin_new"] is None) != (lbl["ward_code"] is None):
         errors.append(f"{mid}: admin_new và ward_code phải cùng có hoặc cùng null")
     if lbl["admin_new"] is not None and lat is None:
@@ -504,6 +504,9 @@ def validate_reference(ref: Path, errors: list[str], info: list[str]) -> list[di
 
 def cross_check_admin(labels: list[dict], errors: list[str], info: list[str]) -> None:
     try:
+        from cuunan.geo.ascii_fold import install  # type: ignore
+
+        install()  # vietnamadminunits không dùng Unidecode (GPL, ADR-0007)
         from vietnamadminunits import convert_address  # type: ignore
     except ImportError:
         info.append("vietnamadminunits chưa cài: bỏ qua đối chiếu admin_old -> admin_new")
@@ -637,6 +640,18 @@ def update_datasheet(path: Path, table: str) -> None:
     path.write_text(f"{head}{begin}\n{table}\n{end}{tail}", encoding="utf-8")
 
 
+def use_scenario_area(meta: dict) -> None:
+    """Optional `check` block of scenario.json: area box, old names, time phases. Absent (S1): the defaults above."""
+    global BBOX, OLD_NAME_PATTERNS, PHASES
+    cfg = meta.get("check") or {}
+    if "bbox" in cfg:
+        BBOX = tuple(cfg["bbox"])
+    if "old_name_patterns" in cfg:
+        OLD_NAME_PATTERNS = [re.compile(p) for p in cfg["old_name_patterns"]]
+    if "phases" in cfg:
+        PHASES = [tuple(p) for p in cfg["phases"]]
+
+
 # ---------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
@@ -651,7 +666,6 @@ def main(argv: list[str] | None = None) -> int:
 
     scn: Path = args.scenario_dir.resolve()
     data_root = scn.parents[1]
-    ref = (args.reference or data_root / "reference").resolve()
     errors: list[str] = []
     warnings: list[str] = []
     info: list[str] = []
@@ -659,6 +673,9 @@ def main(argv: list[str] | None = None) -> int:
     meta = {}
     if (scn / "scenario.json").exists():
         meta = json.loads((scn / "scenario.json").read_text(encoding="utf-8"))
+    use_scenario_area(meta)
+    declared = (meta.get("reference") or {}).get("teams")
+    ref = (args.reference or ((scn / declared).parent if declared else data_root / "reference")).resolve()
     duration = meta.get("duration_s")
     n_range = tuple(meta.get("target_message_count", (60, 80)))
 

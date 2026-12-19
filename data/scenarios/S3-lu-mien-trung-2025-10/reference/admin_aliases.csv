@@ -1,0 +1,206 @@
+alias_text,old_ward,old_district,old_province,new_ward,new_province,ward_code,lat,lon,old_ward_code,new_lat,new_lon,pkg_parse_ok
+"phường Hương Vinh, quận Phú Xuân, thành phố Huế",Phường Hương Vinh,Quận Phú Xuân,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.516065,107.571172,20014,16.545700,107.580000,true
+"Hương Vinh, Phú Xuân, Huế",Phường Hương Vinh,Quận Phú Xuân,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.516065,107.571172,20014,16.545700,107.580000,true
+Hương Vinh Phú Xuân,Phường Hương Vinh,Quận Phú Xuân,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.516065,107.571172,20014,16.545700,107.580000,true
+"phuong Huong Vinh, quan Phu Xuan, thanh pho Hue",Phường Hương Vinh,Quận Phú Xuân,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.516065,107.571172,20014,16.545700,107.580000,true
+huong vinh phu xuan hue,Phường Hương Vinh,Quận Phú Xuân,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.516065,107.571172,20014,16.545700,107.580000,true
+"xã Quảng Thành, huyện Quảng Điền, thành phố Huế",Xã Quảng Thành,Huyện Quảng Điền,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.548956,107.565309,19891,16.545700,107.580000,true
+"Quảng Thành, Quảng Điền, Huế",Xã Quảng Thành,Huyện Quảng Điền,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.548956,107.565309,19891,16.545700,107.580000,true
+Quảng Thành Quảng Điền,Xã Quảng Thành,Huyện Quảng Điền,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.548956,107.565309,19891,16.545700,107.580000,true
+"xa Quang Thanh, huyen Quang Dien, thanh pho Hue",Xã Quảng Thành,Huyện Quảng Điền,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.548956,107.565309,19891,16.545700,107.580000,true
+quang thanh quang dien hue,Xã Quảng Thành,Huyện Quảng Điền,Thành phố Huế,Phường Hóa Châu,Thành phố Huế,20014,16.548956,107.565309,19891,16.545700,107.580000,true
+"xã Quảng Phước, huyện Quảng Điền, thành phố Huế",Xã Quảng Phước,Huyện Quảng Điền,Thành phố Huế,Xã Quảng Điền,Thành phố Huế,19867,16.585610,107.535722,19882,16.569700,107.533000,true
+"Quảng Phước, Quảng Điền, Huế",Xã Quảng Phước,Huyện Quảng Điền,Thành phố Huế,Xã Quảng Điền,Thành phố Huế,19867,16.585610,107.535722,19882,16.569700,107.533000,true
+Quảng Phước Quảng Điền,Xã Quảng Phước,Huyện Quảng Điền,Thành phố Huế,Xã Quảng Điền,Thành phố Huế,19867,16.585610,107.535722,19882,16.569700,107.533000,true
+"xa Quang Phuoc, huyen Quang Dien, thanh pho Hue",Xã Quảng Phước,Huyện Quảng Điền,Thành phố Huế,Xã Quảng Điền,Thành phố Huế,19867,16.585610,107.535722,19882,16.569700,107.533000,true
+quang phuoc quang dien hue,Xã Quảng Phước,Huyện Quảng Điền,Thành phố Huế,Xã Quảng Điền,Thành phố Huế,19867,16.585610,107.535722,19882,16.569700,107.533000,true
+"xã Phong Sơn, thị xã Phong Điền, thành phố Huế",Xã Phong Sơn,Thị xã Phong Điền,Thành phố Huế,Phường Phong Thái,Thành phố Huế,19858,16.491867,107.403324,19864,16.534300,107.425000,true
+"Phong Sơn, Phong Điền, Huế",Xã Phong Sơn,Thị xã Phong Điền,Thành phố Huế,Phường Phong Thái,Thành phố Huế,19858,16.491867,107.403324,19864,16.534300,107.425000,true
+Phong Sơn Phong Điền,Xã Phong Sơn,Thị xã Phong Điền,Thành phố Huế,Phường Phong Thái,Thành phố Huế,19858,16.491867,107.403324,19864,16.534300,107.425000,false
+"xa Phong Son, thi xa Phong Dien, thanh pho Hue",Xã Phong Sơn,Thị xã Phong Điền,Thành phố Huế,Phường Phong Thái,Thành phố Huế,19858,16.491867,107.403324,19864,16.534300,107.425000,true
+phong son phong dien hue,Xã Phong Sơn,Thị xã Phong Điền,Thành phố Huế,Phường Phong Thái,Thành phố Huế,19858,16.491867,107.403324,19864,16.534300,107.425000,true
+"xã Hương Toàn, thị xã Hương Trà, thành phố Huế",Xã Hương Toàn,Thị xã Hương Trà,Thành phố Huế,Phường Kim Trà,Thành phố Huế,20017,16.512836,107.534812,20005,16.494100,107.509000,true
+"Hương Toàn, Hương Trà, Huế",Xã Hương Toàn,Thị xã Hương Trà,Thành phố Huế,Phường Kim Trà,Thành phố Huế,20017,16.512836,107.534812,20005,16.494100,107.509000,true
+Hương Toàn Hương Trà,Xã Hương Toàn,Thị xã Hương Trà,Thành phố Huế,Phường Kim Trà,Thành phố Huế,20017,16.512836,107.534812,20005,16.494100,107.509000,true
+"xa Huong Toan, thi xa Huong Tra, thanh pho Hue",Xã Hương Toàn,Thị xã Hương Trà,Thành phố Huế,Phường Kim Trà,Thành phố Huế,20017,16.512836,107.534812,20005,16.494100,107.509000,true
+huong toan huong tra hue,Xã Hương Toàn,Thị xã Hương Trà,Thành phố Huế,Phường Kim Trà,Thành phố Huế,20017,16.512836,107.534812,20005,16.494100,107.509000,true
+"phường Tứ Hạ, thị xã Hương Trà, thành phố Huế",Phường Tứ Hạ,Thị xã Hương Trà,Thành phố Huế,Phường Hương Trà,Thành phố Huế,19996,16.532299,107.461771,19996,16.406400,107.401000,true
+"Tứ Hạ, Hương Trà, Huế",Phường Tứ Hạ,Thị xã Hương Trà,Thành phố Huế,Phường Hương Trà,Thành phố Huế,19996,16.532299,107.461771,19996,16.406400,107.401000,true
+Tứ Hạ Hương Trà,Phường Tứ Hạ,Thị xã Hương Trà,Thành phố Huế,Phường Hương Trà,Thành phố Huế,19996,16.532299,107.461771,19996,16.406400,107.401000,true
+"phuong Tu Ha, thi xa Huong Tra, thanh pho Hue",Phường Tứ Hạ,Thị xã Hương Trà,Thành phố Huế,Phường Hương Trà,Thành phố Huế,19996,16.532299,107.461771,19996,16.406400,107.401000,true
+tu ha huong tra hue,Phường Tứ Hạ,Thị xã Hương Trà,Thành phố Huế,Phường Hương Trà,Thành phố Huế,19996,16.532299,107.461771,19996,16.406400,107.401000,true
+"phường Kim Long, quận Phú Xuân, thành phố Huế",Phường Kim Long,Quận Phú Xuân,Thành phố Huế,Phường Kim Long,Thành phố Huế,19774,16.465161,107.560504,19774,16.404700,107.543000,true
+"Kim Long, Phú Xuân, Huế",Phường Kim Long,Quận Phú Xuân,Thành phố Huế,Phường Kim Long,Thành phố Huế,19774,16.465161,107.560504,19774,16.404700,107.543000,true
+Kim Long Phú Xuân,Phường Kim Long,Quận Phú Xuân,Thành phố Huế,Phường Kim Long,Thành phố Huế,19774,16.465161,107.560504,19774,16.404700,107.543000,false
+"phuong Kim Long, quan Phu Xuan, thanh pho Hue",Phường Kim Long,Quận Phú Xuân,Thành phố Huế,Phường Kim Long,Thành phố Huế,19774,16.465161,107.560504,19774,16.404700,107.543000,true
+kim long phu xuan hue,Phường Kim Long,Quận Phú Xuân,Thành phố Huế,Phường Kim Long,Thành phố Huế,19774,16.465161,107.560504,19774,16.404700,107.543000,true
+"phường Vỹ Dạ, quận Thuận Hóa, thành phố Huế",Phường Vỹ Dạ,Quận Thuận Hóa,Thành phố Huế,Phường Vỹ Dạ,Thành phố Huế,19777,16.478430,107.598675,19777,16.477900,107.611000,true
+"Vỹ Dạ, Thuận Hóa, Huế",Phường Vỹ Dạ,Quận Thuận Hóa,Thành phố Huế,Phường Vỹ Dạ,Thành phố Huế,19777,16.478430,107.598675,19777,16.477900,107.611000,true
+Vỹ Dạ Thuận Hóa,Phường Vỹ Dạ,Quận Thuận Hóa,Thành phố Huế,Phường Vỹ Dạ,Thành phố Huế,19777,16.478430,107.598675,19777,16.477900,107.611000,true
+"phuong Vy Da, quan Thuan Hoa, thanh pho Hue",Phường Vỹ Dạ,Quận Thuận Hóa,Thành phố Huế,Phường Vỹ Dạ,Thành phố Huế,19777,16.478430,107.598675,19777,16.477900,107.611000,true
+vy da thuan hoa hue,Phường Vỹ Dạ,Quận Thuận Hóa,Thành phố Huế,Phường Vỹ Dạ,Thành phố Huế,19777,16.478430,107.598675,19777,16.477900,107.611000,true
+"xã Thủy Thanh, thị xã Hương Thủy, thành phố Huế",Xã Thủy Thanh,Thị xã Hương Thủy,Thành phố Huế,Phường Thanh Thủy,Thành phố Huế,19969,16.465194,107.641647,19966,16.420500,107.635000,true
+"Thủy Thanh, Hương Thủy, Huế",Xã Thủy Thanh,Thị xã Hương Thủy,Thành phố Huế,Phường Thanh Thủy,Thành phố Huế,19969,16.465194,107.641647,19966,16.420500,107.635000,true
+Thủy Thanh Hương Thủy,Xã Thủy Thanh,Thị xã Hương Thủy,Thành phố Huế,Phường Thanh Thủy,Thành phố Huế,19969,16.465194,107.641647,19966,16.420500,107.635000,true
+"xa Thuy Thanh, thi xa Huong Thuy, thanh pho Hue",Xã Thủy Thanh,Thị xã Hương Thủy,Thành phố Huế,Phường Thanh Thủy,Thành phố Huế,19969,16.465194,107.641647,19966,16.420500,107.635000,true
+thuy thanh huong thuy hue,Xã Thủy Thanh,Thị xã Hương Thủy,Thành phố Huế,Phường Thanh Thủy,Thành phố Huế,19969,16.465194,107.641647,19966,16.420500,107.635000,true
+"thị trấn Khe Tre, huyện Phú Lộc, thành phố Huế",Thị trấn Khe Tre,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.172552,107.719210,20161,16.151300,107.770000,true
+"Khe Tre, Phú Lộc, Huế",Thị trấn Khe Tre,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.172552,107.719210,20161,16.151300,107.770000,true
+Khe Tre Phú Lộc,Thị trấn Khe Tre,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.172552,107.719210,20161,16.151300,107.770000,true
+"thi tran Khe Tre, huyen Phu Loc, thanh pho Hue",Thị trấn Khe Tre,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.172552,107.719210,20161,16.151300,107.770000,true
+khe tre phu loc hue,Thị trấn Khe Tre,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.172552,107.719210,20161,16.151300,107.770000,true
+"xã Hương Phú, huyện Phú Lộc, thành phố Huế",Xã Hương Phú,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.208631,107.728092,20164,16.151300,107.770000,true
+"Hương Phú, Phú Lộc, Huế",Xã Hương Phú,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.208631,107.728092,20164,16.151300,107.770000,true
+Hương Phú Phú Lộc,Xã Hương Phú,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.208631,107.728092,20164,16.151300,107.770000,true
+"xa Huong Phu, huyen Phu Loc, thanh pho Hue",Xã Hương Phú,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.208631,107.728092,20164,16.151300,107.770000,true
+huong phu phu loc hue,Xã Hương Phú,Huyện Phú Lộc,Thành phố Huế,Xã Khe Tre,Thành phố Huế,20161,16.208631,107.728092,20164,16.151300,107.770000,true
+"xã Bình Thành, thị xã Hương Trà, thành phố Huế",Xã Bình Thành,Thị xã Hương Trà,Thành phố Huế,Xã Bình Điền,Thành phố Huế,20035,16.317581,107.515014,20041,16.349200,107.459000,true
+"Bình Thành, Hương Trà, Huế",Xã Bình Thành,Thị xã Hương Trà,Thành phố Huế,Xã Bình Điền,Thành phố Huế,20035,16.317581,107.515014,20041,16.349200,107.459000,true
+Bình Thành Hương Trà,Xã Bình Thành,Thị xã Hương Trà,Thành phố Huế,Xã Bình Điền,Thành phố Huế,20035,16.317581,107.515014,20041,16.349200,107.459000,true
+"xa Binh Thanh, thi xa Huong Tra, thanh pho Hue",Xã Bình Thành,Thị xã Hương Trà,Thành phố Huế,Xã Bình Điền,Thành phố Huế,20035,16.317581,107.515014,20041,16.349200,107.459000,true
+binh thanh huong tra hue,Xã Bình Thành,Thị xã Hương Trà,Thành phố Huế,Xã Bình Điền,Thành phố Huế,20035,16.317581,107.515014,20041,16.349200,107.459000,true
+"xã Lộc An, huyện Phú Lộc, thành phố Huế",Xã Lộc An,Huyện Phú Lộc,Thành phố Huế,Xã Lộc An,Thành phố Huế,20140,16.335459,107.769543,20140,16.274000,107.798000,true
+"Lộc An, Phú Lộc, Huế",Xã Lộc An,Huyện Phú Lộc,Thành phố Huế,Xã Lộc An,Thành phố Huế,20140,16.335459,107.769543,20140,16.274000,107.798000,true
+Lộc An Phú Lộc,Xã Lộc An,Huyện Phú Lộc,Thành phố Huế,Xã Lộc An,Thành phố Huế,20140,16.335459,107.769543,20140,16.274000,107.798000,false
+"xa Loc An, huyen Phu Loc, thanh pho Hue",Xã Lộc An,Huyện Phú Lộc,Thành phố Huế,Xã Lộc An,Thành phố Huế,20140,16.335459,107.769543,20140,16.274000,107.798000,true
+loc an phu loc hue,Xã Lộc An,Huyện Phú Lộc,Thành phố Huế,Xã Lộc An,Thành phố Huế,20140,16.335459,107.769543,20140,16.274000,107.798000,true
+"thị trấn Ái Nghĩa, huyện Đại Lộc, tỉnh Quảng Nam",Thị trấn Ái Nghĩa,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Đại Lộc,Thành phố Đà Nẵng,20500,15.886972,108.113221,20500,15.899000,108.103000,true
+"Ái Nghĩa, Đại Lộc, Quảng Nam",Thị trấn Ái Nghĩa,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Đại Lộc,Thành phố Đà Nẵng,20500,15.886972,108.113221,20500,15.899000,108.103000,true
+Ái Nghĩa Đại Lộc,Thị trấn Ái Nghĩa,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Đại Lộc,Thành phố Đà Nẵng,20500,15.886972,108.113221,20500,15.899000,108.103000,true
+"thi tran Ai Nghia, huyen Dai Loc, tinh Quang Nam",Thị trấn Ái Nghĩa,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Đại Lộc,Thành phố Đà Nẵng,20500,15.886972,108.113221,20500,15.899000,108.103000,true
+ai nghia dai loc quang nam,Thị trấn Ái Nghĩa,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Đại Lộc,Thành phố Đà Nẵng,20500,15.886972,108.113221,20500,15.899000,108.103000,true
+"xã Đại Lãnh, huyện Đại Lộc, tỉnh Quảng Nam",Xã Đại Lãnh,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.878590,107.947258,20506,15.846300,107.890000,true
+"Đại Lãnh, Đại Lộc, Quảng Nam",Xã Đại Lãnh,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.878590,107.947258,20506,15.846300,107.890000,true
+Đại Lãnh Đại Lộc,Xã Đại Lãnh,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.878590,107.947258,20506,15.846300,107.890000,true
+"xa Dai Lanh, huyen Dai Loc, tinh Quang Nam",Xã Đại Lãnh,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.878590,107.947258,20506,15.846300,107.890000,true
+dai lanh dai loc quang nam,Xã Đại Lãnh,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.878590,107.947258,20506,15.846300,107.890000,true
+"xã Đại Hưng, huyện Đại Lộc, tỉnh Quảng Nam",Xã Đại Hưng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.889790,107.882083,20509,15.846300,107.890000,true
+"Đại Hưng, Đại Lộc, Quảng Nam",Xã Đại Hưng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.889790,107.882083,20509,15.846300,107.890000,true
+Đại Hưng Đại Lộc,Xã Đại Hưng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.889790,107.882083,20509,15.846300,107.890000,true
+"xa Dai Hung, huyen Dai Loc, tinh Quang Nam",Xã Đại Hưng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.889790,107.882083,20509,15.846300,107.890000,true
+dai hung dai loc quang nam,Xã Đại Hưng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Thượng Đức,Thành phố Đà Nẵng,20506,15.889790,107.882083,20509,15.846300,107.890000,true
+"xã Đại Đồng, huyện Đại Lộc, tỉnh Quảng Nam",Xã Đại Đồng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Hà Nha,Thành phố Đà Nẵng,20515,15.892004,107.988740,20515,15.863300,107.991000,true
+"Đại Đồng, Đại Lộc, Quảng Nam",Xã Đại Đồng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Hà Nha,Thành phố Đà Nẵng,20515,15.892004,107.988740,20515,15.863300,107.991000,true
+Đại Đồng Đại Lộc,Xã Đại Đồng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Hà Nha,Thành phố Đà Nẵng,20515,15.892004,107.988740,20515,15.863300,107.991000,false
+"xa Dai Dong, huyen Dai Loc, tinh Quang Nam",Xã Đại Đồng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Hà Nha,Thành phố Đà Nẵng,20515,15.892004,107.988740,20515,15.863300,107.991000,true
+dai dong dai loc quang nam,Xã Đại Đồng,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Hà Nha,Thành phố Đà Nẵng,20515,15.892004,107.988740,20515,15.863300,107.991000,true
+"xã Đại Cường, huyện Đại Lộc, tỉnh Quảng Nam",Xã Đại Cường,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Vu Gia,Thành phố Đà Nẵng,20539,15.855122,108.089507,20545,15.852200,108.069000,true
+"Đại Cường, Đại Lộc, Quảng Nam",Xã Đại Cường,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Vu Gia,Thành phố Đà Nẵng,20539,15.855122,108.089507,20545,15.852200,108.069000,true
+Đại Cường Đại Lộc,Xã Đại Cường,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Vu Gia,Thành phố Đà Nẵng,20539,15.855122,108.089507,20545,15.852200,108.069000,true
+"xa Dai Cuong, huyen Dai Loc, tinh Quang Nam",Xã Đại Cường,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Vu Gia,Thành phố Đà Nẵng,20539,15.855122,108.089507,20545,15.852200,108.069000,true
+dai cuong dai loc quang nam,Xã Đại Cường,Huyện Đại Lộc,Tỉnh Quảng Nam,Xã Vu Gia,Thành phố Đà Nẵng,20539,15.855122,108.089507,20545,15.852200,108.069000,true
+"xã Ninh Phước, huyện Quế Sơn, tỉnh Quảng Nam",Xã Ninh Phước,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Quế Phước,Thành phố Đà Nẵng,20669,15.670083,107.941332,20668,15.648400,107.955000,true
+"Ninh Phước, Quế Sơn, Quảng Nam",Xã Ninh Phước,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Quế Phước,Thành phố Đà Nẵng,20669,15.670083,107.941332,20668,15.648400,107.955000,true
+Ninh Phước Quế Sơn,Xã Ninh Phước,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Quế Phước,Thành phố Đà Nẵng,20669,15.670083,107.941332,20668,15.648400,107.955000,true
+"xa Ninh Phuoc, huyen Que Son, tinh Quang Nam",Xã Ninh Phước,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Quế Phước,Thành phố Đà Nẵng,20669,15.670083,107.941332,20668,15.648400,107.955000,true
+ninh phuoc que son quang nam,Xã Ninh Phước,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Quế Phước,Thành phố Đà Nẵng,20669,15.670083,107.941332,20668,15.648400,107.955000,true
+"xã Quế Xuân 1, huyện Quế Sơn, tỉnh Quảng Nam",Xã Quế Xuân 1,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Xuân Phú,Thành phố Đà Nẵng,20650,15.818227,108.288171,20644,15.790400,108.302000,true
+"Quế Xuân 1, Quế Sơn, Quảng Nam",Xã Quế Xuân 1,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Xuân Phú,Thành phố Đà Nẵng,20650,15.818227,108.288171,20644,15.790400,108.302000,true
+Quế Xuân 1 Quế Sơn,Xã Quế Xuân 1,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Xuân Phú,Thành phố Đà Nẵng,20650,15.818227,108.288171,20644,15.790400,108.302000,true
+"xa Que Xuan 1, huyen Que Son, tinh Quang Nam",Xã Quế Xuân 1,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Xuân Phú,Thành phố Đà Nẵng,20650,15.818227,108.288171,20644,15.790400,108.302000,true
+que xuan 1 que son quang nam,Xã Quế Xuân 1,Huyện Quế Sơn,Tỉnh Quảng Nam,Xã Xuân Phú,Thành phố Đà Nẵng,20650,15.818227,108.288171,20644,15.790400,108.302000,true
+"xã Duy Vinh, huyện Duy Xuyên, tỉnh Quảng Nam",Xã Duy Vinh,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Nam Phước,Thành phố Đà Nẵng,20599,15.847955,108.335631,20632,15.843600,108.277000,true
+"Duy Vinh, Duy Xuyên, Quảng Nam",Xã Duy Vinh,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Nam Phước,Thành phố Đà Nẵng,20599,15.847955,108.335631,20632,15.843600,108.277000,true
+Duy Vinh Duy Xuyên,Xã Duy Vinh,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Nam Phước,Thành phố Đà Nẵng,20599,15.847955,108.335631,20632,15.843600,108.277000,true
+"xa Duy Vinh, huyen Duy Xuyen, tinh Quang Nam",Xã Duy Vinh,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Nam Phước,Thành phố Đà Nẵng,20599,15.847955,108.335631,20632,15.843600,108.277000,true
+duy vinh duy xuyen quang nam,Xã Duy Vinh,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Nam Phước,Thành phố Đà Nẵng,20599,15.847955,108.335631,20632,15.843600,108.277000,true
+"xã Duy Tân, huyện Duy Xuyên, tỉnh Quảng Nam",Xã Duy Tân,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Thu Bồn,Thành phố Đà Nẵng,20611,15.809944,108.089507,20608,15.792600,108.112000,true
+"Duy Tân, Duy Xuyên, Quảng Nam",Xã Duy Tân,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Thu Bồn,Thành phố Đà Nẵng,20611,15.809944,108.089507,20608,15.792600,108.112000,true
+Duy Tân Duy Xuyên,Xã Duy Tân,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Thu Bồn,Thành phố Đà Nẵng,20611,15.809944,108.089507,20608,15.792600,108.112000,true
+"xa Duy Tan, huyen Duy Xuyen, tinh Quang Nam",Xã Duy Tân,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Thu Bồn,Thành phố Đà Nẵng,20611,15.809944,108.089507,20608,15.792600,108.112000,true
+duy tan duy xuyen quang nam,Xã Duy Tân,Huyện Duy Xuyên,Tỉnh Quảng Nam,Xã Thu Bồn,Thành phố Đà Nẵng,20611,15.809944,108.089507,20608,15.792600,108.112000,true
+"xã Điện Quang, thị xã Điện Bàn, tỉnh Quảng Nam",Xã Điện Quang,Thị xã Điện Bàn,Tỉnh Quảng Nam,Xã Gò Nổi,Thành phố Đà Nẵng,20587,15.847980,108.172515,20584,15.853300,108.207000,true
+"Điện Quang, Điện Bàn, Quảng Nam",Xã Điện Quang,Thị xã Điện Bàn,Tỉnh Quảng Nam,Xã Gò Nổi,Thành phố Đà Nẵng,20587,15.847980,108.172515,20584,15.853300,108.207000,true
+Điện Quang Điện Bàn,Xã Điện Quang,Thị xã Điện Bàn,Tỉnh Quảng Nam,Xã Gò Nổi,Thành phố Đà Nẵng,20587,15.847980,108.172515,20584,15.853300,108.207000,false
+"xa Dien Quang, thi xa Dien Ban, tinh Quang Nam",Xã Điện Quang,Thị xã Điện Bàn,Tỉnh Quảng Nam,Xã Gò Nổi,Thành phố Đà Nẵng,20587,15.847980,108.172515,20584,15.853300,108.207000,true
+dien quang dien ban quang nam,Xã Điện Quang,Thị xã Điện Bàn,Tỉnh Quảng Nam,Xã Gò Nổi,Thành phố Đà Nẵng,20587,15.847980,108.172515,20584,15.853300,108.207000,true
+"phường Minh An, thành phố Hội An, tỉnh Quảng Nam",Phường Minh An,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.878223,108.328215,20398,15.869700,108.330000,true
+"Minh An, Hội An, Quảng Nam",Phường Minh An,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.878223,108.328215,20398,15.869700,108.330000,true
+Minh An Hội An,Phường Minh An,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.878223,108.328215,20398,15.869700,108.330000,true
+"phuong Minh An, thanh pho Hoi An, tinh Quang Nam",Phường Minh An,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.878223,108.328215,20398,15.869700,108.330000,true
+minh an hoi an quang nam,Phường Minh An,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.878223,108.328215,20398,15.869700,108.330000,true
+"phường Cẩm Nam, thành phố Hội An, tỉnh Quảng Nam",Phường Cẩm Nam,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.870148,108.347300,20428,15.869700,108.330000,true
+"Cẩm Nam, Hội An, Quảng Nam",Phường Cẩm Nam,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.870148,108.347300,20428,15.869700,108.330000,true
+Cẩm Nam Hội An,Phường Cẩm Nam,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.870148,108.347300,20428,15.869700,108.330000,true
+"phuong Cam Nam, thanh pho Hoi An, tinh Quang Nam",Phường Cẩm Nam,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.870148,108.347300,20428,15.869700,108.330000,true
+cam nam hoi an quang nam,Phường Cẩm Nam,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.870148,108.347300,20428,15.869700,108.330000,true
+"xã Cẩm Kim, thành phố Hội An, tỉnh Quảng Nam",Xã Cẩm Kim,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.862381,108.323470,20425,15.869700,108.330000,true
+"Cẩm Kim, Hội An, Quảng Nam",Xã Cẩm Kim,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.862381,108.323470,20425,15.869700,108.330000,true
+Cẩm Kim Hội An,Xã Cẩm Kim,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.862381,108.323470,20425,15.869700,108.330000,true
+"xa Cam Kim, thanh pho Hoi An, tinh Quang Nam",Xã Cẩm Kim,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.862381,108.323470,20425,15.869700,108.330000,true
+cam kim hoi an quang nam,Xã Cẩm Kim,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An,Thành phố Đà Nẵng,20410,15.862381,108.323470,20425,15.869700,108.330000,true
+"phường Thanh Hà, thành phố Hội An, tỉnh Quảng Nam",Phường Thanh Hà,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An Tây,Thành phố Đà Nẵng,20401,15.890617,108.298504,20407,15.896600,108.319000,true
+"Thanh Hà, Hội An, Quảng Nam",Phường Thanh Hà,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An Tây,Thành phố Đà Nẵng,20401,15.890617,108.298504,20407,15.896600,108.319000,true
+Thanh Hà Hội An,Phường Thanh Hà,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An Tây,Thành phố Đà Nẵng,20401,15.890617,108.298504,20407,15.896600,108.319000,true
+"phuong Thanh Ha, thanh pho Hoi An, tinh Quang Nam",Phường Thanh Hà,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An Tây,Thành phố Đà Nẵng,20401,15.890617,108.298504,20407,15.896600,108.319000,true
+thanh ha hoi an quang nam,Phường Thanh Hà,Thành phố Hội An,Tỉnh Quảng Nam,Phường Hội An Tây,Thành phố Đà Nẵng,20401,15.890617,108.298504,20407,15.896600,108.319000,true
+"xã A Vương, huyện Tây Giang, tỉnh Quảng Nam",Xã A Vương,Huyện Tây Giang,Tỉnh Quảng Nam,Xã Avương,Thành phố Đà Nẵng,20458,16.004362,107.597858,20461,15.953400,107.560000,true
+"A Vương, Tây Giang, Quảng Nam",Xã A Vương,Huyện Tây Giang,Tỉnh Quảng Nam,Xã Avương,Thành phố Đà Nẵng,20458,16.004362,107.597858,20461,15.953400,107.560000,true
+A Vương Tây Giang,Xã A Vương,Huyện Tây Giang,Tỉnh Quảng Nam,Xã Avương,Thành phố Đà Nẵng,20458,16.004362,107.597858,20461,15.953400,107.560000,true
+"xa A Vuong, huyen Tay Giang, tinh Quang Nam",Xã A Vương,Huyện Tây Giang,Tỉnh Quảng Nam,Xã Avương,Thành phố Đà Nẵng,20458,16.004362,107.597858,20461,15.953400,107.560000,true
+a vuong tay giang quang nam,Xã A Vương,Huyện Tây Giang,Tỉnh Quảng Nam,Xã Avương,Thành phố Đà Nẵng,20458,16.004362,107.597858,20461,15.953400,107.560000,true
+"xã Trà Tân, huyện Bắc Trà My, tỉnh Quảng Nam",Xã Trà Tân,Huyện Bắc Trà My,Tỉnh Quảng Nam,Xã Trà Tân,Thành phố Đà Nẵng,20923,15.313980,108.154726,20923,15.263600,108.185000,true
+"Trà Tân, Bắc Trà My, Quảng Nam",Xã Trà Tân,Huyện Bắc Trà My,Tỉnh Quảng Nam,Xã Trà Tân,Thành phố Đà Nẵng,20923,15.313980,108.154726,20923,15.263600,108.185000,true
+Trà Tân Bắc Trà My,Xã Trà Tân,Huyện Bắc Trà My,Tỉnh Quảng Nam,Xã Trà Tân,Thành phố Đà Nẵng,20923,15.313980,108.154726,20923,15.263600,108.185000,true
+"xa Tra Tan, huyen Bac Tra My, tinh Quang Nam",Xã Trà Tân,Huyện Bắc Trà My,Tỉnh Quảng Nam,Xã Trà Tân,Thành phố Đà Nẵng,20923,15.313980,108.154726,20923,15.263600,108.185000,true
+tra tan bac tra my quang nam,Xã Trà Tân,Huyện Bắc Trà My,Tỉnh Quảng Nam,Xã Trà Tân,Thành phố Đà Nẵng,20923,15.313980,108.154726,20923,15.263600,108.185000,true
+"xã Tiên Lãnh, huyện Tiên Phước, tỉnh Quảng Nam",Xã Tiên Lãnh,Huyện Tiên Phước,Tỉnh Quảng Nam,Xã Lãnh Ngọc,Thành phố Đà Nẵng,20875,15.447109,108.178446,20869,15.441600,108.203000,true
+"Tiên Lãnh, Tiên Phước, Quảng Nam",Xã Tiên Lãnh,Huyện Tiên Phước,Tỉnh Quảng Nam,Xã Lãnh Ngọc,Thành phố Đà Nẵng,20875,15.447109,108.178446,20869,15.441600,108.203000,true
+Tiên Lãnh Tiên Phước,Xã Tiên Lãnh,Huyện Tiên Phước,Tỉnh Quảng Nam,Xã Lãnh Ngọc,Thành phố Đà Nẵng,20875,15.447109,108.178446,20869,15.441600,108.203000,true
+"xa Tien Lanh, huyen Tien Phuoc, tinh Quang Nam",Xã Tiên Lãnh,Huyện Tiên Phước,Tỉnh Quảng Nam,Xã Lãnh Ngọc,Thành phố Đà Nẵng,20875,15.447109,108.178446,20869,15.441600,108.203000,true
+tien lanh tien phuoc quang nam,Xã Tiên Lãnh,Huyện Tiên Phước,Tỉnh Quảng Nam,Xã Lãnh Ngọc,Thành phố Đà Nẵng,20875,15.447109,108.178446,20869,15.441600,108.203000,true
+"xã Hòa Tiến, huyện Hòa Vang, thành phố Đà Nẵng",Xã Hòa Tiến,Huyện Hòa Vang,Thành phố Đà Nẵng,Xã Hòa Tiến,Thành phố Đà Nẵng,20332,15.972230,108.172515,20326,15.956600,108.100000,true
+"Hòa Tiến, Hòa Vang, Đà Nẵng",Xã Hòa Tiến,Huyện Hòa Vang,Thành phố Đà Nẵng,Xã Hòa Tiến,Thành phố Đà Nẵng,20332,15.972230,108.172515,20326,15.956600,108.100000,true
+Hòa Tiến Hòa Vang,Xã Hòa Tiến,Huyện Hòa Vang,Thành phố Đà Nẵng,Xã Hòa Tiến,Thành phố Đà Nẵng,20332,15.972230,108.172515,20326,15.956600,108.100000,true
+"xa Hoa Tien, huyen Hoa Vang, thanh pho Da Nang",Xã Hòa Tiến,Huyện Hòa Vang,Thành phố Đà Nẵng,Xã Hòa Tiến,Thành phố Đà Nẵng,20332,15.972230,108.172515,20326,15.956600,108.100000,true
+hoa tien hoa vang da nang,Xã Hòa Tiến,Huyện Hòa Vang,Thành phố Đà Nẵng,Xã Hòa Tiến,Thành phố Đà Nẵng,20332,15.972230,108.172515,20326,15.956600,108.100000,true
+"xã Hòa Bắc, huyện Hòa Vang, thành phố Đà Nẵng",Xã Hòa Bắc,Huyện Hòa Vang,Thành phố Đà Nẵng,Phường Hải Vân,Thành phố Đà Nẵng,20194,16.117984,107.982798,20293,16.131500,107.972000,true
+"Hòa Bắc, Hòa Vang, Đà Nẵng",Xã Hòa Bắc,Huyện Hòa Vang,Thành phố Đà Nẵng,Phường Hải Vân,Thành phố Đà Nẵng,20194,16.117984,107.982798,20293,16.131500,107.972000,true
+Hòa Bắc Hòa Vang,Xã Hòa Bắc,Huyện Hòa Vang,Thành phố Đà Nẵng,Phường Hải Vân,Thành phố Đà Nẵng,20194,16.117984,107.982798,20293,16.131500,107.972000,true
+"xa Hoa Bac, huyen Hoa Vang, thanh pho Da Nang",Xã Hòa Bắc,Huyện Hòa Vang,Thành phố Đà Nẵng,Phường Hải Vân,Thành phố Đà Nẵng,20194,16.117984,107.982798,20293,16.131500,107.972000,true
+hoa bac hoa vang da nang,Xã Hòa Bắc,Huyện Hòa Vang,Thành phố Đà Nẵng,Phường Hải Vân,Thành phố Đà Nẵng,20194,16.117984,107.982798,20293,16.131500,107.972000,true
+"xã Nghĩa Dũng, thành phố Quảng Ngãi, tỉnh Quảng Ngãi",Xã Nghĩa Dũng,Thành phố Quảng Ngãi,Tỉnh Quảng Ngãi,Xã An Phú,Tỉnh Quảng Ngãi,21034,15.129797,108.847294,21034,15.121400,108.863000,true
+"Nghĩa Dũng, Quảng Ngãi, Quảng Ngãi",Xã Nghĩa Dũng,Thành phố Quảng Ngãi,Tỉnh Quảng Ngãi,Xã An Phú,Tỉnh Quảng Ngãi,21034,15.129797,108.847294,21034,15.121400,108.863000,true
+Nghĩa Dũng Quảng Ngãi,Xã Nghĩa Dũng,Thành phố Quảng Ngãi,Tỉnh Quảng Ngãi,Xã An Phú,Tỉnh Quảng Ngãi,21034,15.129797,108.847294,21034,15.121400,108.863000,false
+"xa Nghia Dung, thanh pho Quang Ngai, tinh Quang Ngai",Xã Nghĩa Dũng,Thành phố Quảng Ngãi,Tỉnh Quảng Ngãi,Xã An Phú,Tỉnh Quảng Ngãi,21034,15.129797,108.847294,21034,15.121400,108.863000,true
+nghia dung quang ngai quang ngai,Xã Nghĩa Dũng,Thành phố Quảng Ngãi,Tỉnh Quảng Ngãi,Xã An Phú,Tỉnh Quảng Ngãi,21034,15.129797,108.847294,21034,15.121400,108.863000,true
+"xã Hành Dũng, huyện Nghĩa Hành, tỉnh Quảng Ngãi",Xã Hành Dũng,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Phước Giang,Tỉnh Quảng Ngãi,21370,15.063764,108.724458,21370,15.043300,108.738000,true
+"Hành Dũng, Nghĩa Hành, Quảng Ngãi",Xã Hành Dũng,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Phước Giang,Tỉnh Quảng Ngãi,21370,15.063764,108.724458,21370,15.043300,108.738000,true
+Hành Dũng Nghĩa Hành,Xã Hành Dũng,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Phước Giang,Tỉnh Quảng Ngãi,21370,15.063764,108.724458,21370,15.043300,108.738000,true
+"xa Hanh Dung, huyen Nghia Hanh, tinh Quang Ngai",Xã Hành Dũng,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Phước Giang,Tỉnh Quảng Ngãi,21370,15.063764,108.724458,21370,15.043300,108.738000,true
+hanh dung nghia hanh quang ngai,Xã Hành Dũng,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Phước Giang,Tỉnh Quảng Ngãi,21370,15.063764,108.724458,21370,15.043300,108.738000,true
+"xã Hành Tín Đông, huyện Nghĩa Hành, tỉnh Quảng Ngãi",Xã Hành Tín Đông,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Thiện Tín,Tỉnh Quảng Ngãi,21388,14.878517,108.795738,21397,14.917000,108.774000,true
+"Hành Tín Đông, Nghĩa Hành, Quảng Ngãi",Xã Hành Tín Đông,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Thiện Tín,Tỉnh Quảng Ngãi,21388,14.878517,108.795738,21397,14.917000,108.774000,true
+Hành Tín Đông Nghĩa Hành,Xã Hành Tín Đông,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Thiện Tín,Tỉnh Quảng Ngãi,21388,14.878517,108.795738,21397,14.917000,108.774000,true
+"xa Hanh Tin Dong, huyen Nghia Hanh, tinh Quang Ngai",Xã Hành Tín Đông,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Thiện Tín,Tỉnh Quảng Ngãi,21388,14.878517,108.795738,21397,14.917000,108.774000,true
+hanh tin dong nghia hanh quang ngai,Xã Hành Tín Đông,Huyện Nghĩa Hành,Tỉnh Quảng Ngãi,Xã Thiện Tín,Tỉnh Quảng Ngãi,21388,14.878517,108.795738,21397,14.917000,108.774000,true
+"thị trấn Sông Vệ, huyện Tư Nghĩa, tỉnh Quảng Ngãi",Thị trấn Sông Vệ,Huyện Tư Nghĩa,Tỉnh Quảng Ngãi,Xã Vệ Giang,Tỉnh Quảng Ngãi,21238,15.043189,108.850692,21238,15.056000,108.854000,true
+"Sông Vệ, Tư Nghĩa, Quảng Ngãi",Thị trấn Sông Vệ,Huyện Tư Nghĩa,Tỉnh Quảng Ngãi,Xã Vệ Giang,Tỉnh Quảng Ngãi,21238,15.043189,108.850692,21238,15.056000,108.854000,true
+Sông Vệ Tư Nghĩa,Thị trấn Sông Vệ,Huyện Tư Nghĩa,Tỉnh Quảng Ngãi,Xã Vệ Giang,Tỉnh Quảng Ngãi,21238,15.043189,108.850692,21238,15.056000,108.854000,true
+"thi tran Song Ve, huyen Tu Nghia, tinh Quang Ngai",Thị trấn Sông Vệ,Huyện Tư Nghĩa,Tỉnh Quảng Ngãi,Xã Vệ Giang,Tỉnh Quảng Ngãi,21238,15.043189,108.850692,21238,15.056000,108.854000,true
+song ve tu nghia quang ngai,Thị trấn Sông Vệ,Huyện Tư Nghĩa,Tỉnh Quảng Ngãi,Xã Vệ Giang,Tỉnh Quảng Ngãi,21238,15.043189,108.850692,21238,15.056000,108.854000,true
+"thị trấn Châu Ổ, huyện Bình Sơn, tỉnh Quảng Ngãi",Thị trấn Châu Ổ,Huyện Bình Sơn,Tỉnh Quảng Ngãi,Xã Bình Sơn,Tỉnh Quảng Ngãi,21040,15.300580,108.758236,21040,15.331300,108.746000,true
+"Châu Ổ, Bình Sơn, Quảng Ngãi",Thị trấn Châu Ổ,Huyện Bình Sơn,Tỉnh Quảng Ngãi,Xã Bình Sơn,Tỉnh Quảng Ngãi,21040,15.300580,108.758236,21040,15.331300,108.746000,true
+Châu Ổ Bình Sơn,Thị trấn Châu Ổ,Huyện Bình Sơn,Tỉnh Quảng Ngãi,Xã Bình Sơn,Tỉnh Quảng Ngãi,21040,15.300580,108.758236,21040,15.331300,108.746000,true
+"thi tran Chau O, huyen Binh Son, tinh Quang Ngai",Thị trấn Châu Ổ,Huyện Bình Sơn,Tỉnh Quảng Ngãi,Xã Bình Sơn,Tỉnh Quảng Ngãi,21040,15.300580,108.758236,21040,15.331300,108.746000,true
+chau o binh son quang ngai,Thị trấn Châu Ổ,Huyện Bình Sơn,Tỉnh Quảng Ngãi,Xã Bình Sơn,Tỉnh Quảng Ngãi,21040,15.300580,108.758236,21040,15.331300,108.746000,true
+"thị trấn Trà Xuân, huyện Trà Bồng, tỉnh Quảng Ngãi",Thị trấn Trà Xuân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Trà Bồng,Tỉnh Quảng Ngãi,21115,15.257924,108.519603,21115,15.265500,108.502000,true
+"Trà Xuân, Trà Bồng, Quảng Ngãi",Thị trấn Trà Xuân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Trà Bồng,Tỉnh Quảng Ngãi,21115,15.257924,108.519603,21115,15.265500,108.502000,true
+Trà Xuân Trà Bồng,Thị trấn Trà Xuân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Trà Bồng,Tỉnh Quảng Ngãi,21115,15.257924,108.519603,21115,15.265500,108.502000,true
+"thi tran Tra Xuan, huyen Tra Bong, tinh Quang Ngai",Thị trấn Trà Xuân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Trà Bồng,Tỉnh Quảng Ngãi,21115,15.257924,108.519603,21115,15.265500,108.502000,true
+tra xuan tra bong quang ngai,Thị trấn Trà Xuân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Trà Bồng,Tỉnh Quảng Ngãi,21115,15.257924,108.519603,21115,15.265500,108.502000,true
+"xã Trà Hiệp, huyện Trà Bồng, tỉnh Quảng Ngãi",Xã Trà Hiệp,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Thanh Bồng,Tỉnh Quảng Ngãi,21124,15.271550,108.391999,21124,15.271000,108.374000,true
+"Trà Hiệp, Trà Bồng, Quảng Ngãi",Xã Trà Hiệp,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Thanh Bồng,Tỉnh Quảng Ngãi,21124,15.271550,108.391999,21124,15.271000,108.374000,true
+Trà Hiệp Trà Bồng,Xã Trà Hiệp,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Thanh Bồng,Tỉnh Quảng Ngãi,21124,15.271550,108.391999,21124,15.271000,108.374000,true
+"xa Tra Hiep, huyen Tra Bong, tinh Quang Ngai",Xã Trà Hiệp,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Thanh Bồng,Tỉnh Quảng Ngãi,21124,15.271550,108.391999,21124,15.271000,108.374000,true
+tra hiep tra bong quang ngai,Xã Trà Hiệp,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Thanh Bồng,Tỉnh Quảng Ngãi,21124,15.271550,108.391999,21124,15.271000,108.374000,true
+"xã Trà Phong, huyện Trà Bồng, tỉnh Quảng Ngãi",Xã Trà Phong,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Tây Trà,Tỉnh Quảng Ngãi,21154,15.183642,108.368264,21154,15.162400,108.337000,true
+"Trà Phong, Trà Bồng, Quảng Ngãi",Xã Trà Phong,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Tây Trà,Tỉnh Quảng Ngãi,21154,15.183642,108.368264,21154,15.162400,108.337000,true
+Trà Phong Trà Bồng,Xã Trà Phong,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Tây Trà,Tỉnh Quảng Ngãi,21154,15.183642,108.368264,21154,15.162400,108.337000,true
+"xa Tra Phong, huyen Tra Bong, tinh Quang Ngai",Xã Trà Phong,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Tây Trà,Tỉnh Quảng Ngãi,21154,15.183642,108.368264,21154,15.162400,108.337000,true
+tra phong tra bong quang ngai,Xã Trà Phong,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Tây Trà,Tỉnh Quảng Ngãi,21154,15.183642,108.368264,21154,15.162400,108.337000,true
+"xã Trà Tân, huyện Trà Bồng, tỉnh Quảng Ngãi",Xã Trà Tân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Cà Đam,Tỉnh Quảng Ngãi,21136,15.192087,108.534444,21136,15.168700,108.526000,true
+"Trà Tân, Trà Bồng, Quảng Ngãi",Xã Trà Tân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Cà Đam,Tỉnh Quảng Ngãi,21136,15.192087,108.534444,21136,15.168700,108.526000,true
+Trà Tân Trà Bồng,Xã Trà Tân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Cà Đam,Tỉnh Quảng Ngãi,21136,15.192087,108.534444,21136,15.168700,108.526000,true
+"xa Tra Tan, huyen Tra Bong, tinh Quang Ngai",Xã Trà Tân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Cà Đam,Tỉnh Quảng Ngãi,21136,15.192087,108.534444,21136,15.168700,108.526000,true
+tra tan tra bong quang ngai,Xã Trà Tân,Huyện Trà Bồng,Tỉnh Quảng Ngãi,Xã Cà Đam,Tỉnh Quảng Ngãi,21136,15.192087,108.534444,21136,15.168700,108.526000,true

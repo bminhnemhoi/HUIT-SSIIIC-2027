@@ -1,0 +1,131 @@
+# Nghiên cứu (Research): F07 — Trích xuất có kiểu bằng mô hình ngôn ngữ, có bộ đệm
+
+**Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc. Căn cứ mã là commit `f79e2cc` (đọc mã, chưa chạy lại pytest
+vì máy phát triển thiếu bộ nhớ).
+
+## R-01. Hợp nhất kết quả mô hình với bộ quy tắc theo chiều an toàn
+
+**Quyết định**: với mỗi trường, lấy giá trị nguy hiểm hơn giữa mô hình (M) và quy tắc (Q), ghi mọi bất đồng:
+
+| Trường | Quy tắc hợp nhất | Mã hiện tại (`backend/src/cuunan/extraction/service.py`) |
+|---|---|---|
+| `vulnerable` | hợp M ∪ Q (giữ quy tắc bỏ `TRE_EM` khi đã có `TRE_SO_SINH`) | đã có, dòng 43-58 |
+| `hazards` | M ∪ các nguy hiểm tính mạng của Q (`MAC_KET`, `CAP_CUU_Y_TE`, `SAT_LO`, `NUOC_DANG`) | đã có, dòng 43-58 |
+| `contact_lost` | M OR Q | đã có, dòng 93 |
+| `is_reshare` | M AND Q; M bật mà Q không thấy thì tắt và ghi bất đồng | đang OR (dòng 94): mô hình một mình bật được |
+| `says_already_safe` | M AND Q; M bật mà Q không thấy thì tắt và ghi bất đồng | đang lấy M (dòng 91) |
+| `water_trend` | giá trị nguy hiểm hơn theo thứ tự `DANG_LEN` > `KHONG_RO` > `DUNG` > `DANG_RUT` | đang lấy M (dòng 90) |
+| `people_count` | M trống hoặc ngoài 1–500 thì lấy Q; cả hai có mà khác nhau thì lấy số lớn hơn và ghi bất đồng | đang lấy M, ngoài khoảng thì `None` (dòng 85-87) |
+| `reporter_is_victim` | giữ M (không làm giảm mức trực tiếp); khác Q thì ghi bất đồng | lấy M |
+
+**Lý do**: các luật tính mạng ở `backend/src/cuunan/triage/scoring.py:75-111` đọc `water_trend` (luật mắc kẹt cần khác
+`DANG_RUT`, luật người già cần `DANG_LEN`); `_active_view` bỏ báo cáo "đã an toàn" (dòng 114-127); tin chỉ có báo cáo chia sẻ
+lại thì về `CHO_NGUOI_DUYET` (dòng 221-224). Vì vậy một giá trị mô hình bịa ra có thể làm ca mắc kẹt mất P1, trái AG2, AG4 và
+hiến pháp nguyên tắc IV. Thứ tự `KHONG_RO` > `DUNG` vì "không rõ" không phải bằng chứng an toàn. Phát lại S1 chỉ bằng quy
+tắc không đổi (nhánh `_rules_only` không đi qua hợp nhất).
+
+**Phương án đã cân nhắc**: (a) bỏ hẳn ba trường này khỏi lược đồ mô hình: mất thông tin khi quy tắc bỏ sót cách nói lạ,
+nhưng giá trị mô hình vẫn có ích để hiện bất đồng cho cán bộ trực; (b) tin mô hình khi độ chắc cao: độ chắc do chính mô hình
+tự báo, không kiểm được; (c) chuyển mọi bất đồng vào hàng "Cần người xem": làm đầy hàng ở GĐ0, để GĐ1 cân nhắc cùng F03.
+
+## R-02. Khóa bộ đệm và dấu vân tay lời nhắc
+
+**Quyết định**: khóa = sha256 của `provider | model | PROMPT_VERSION | fingerprint | text`, trong đó `fingerprint` là sha256
+rút gọn của `SYSTEM_PROMPT` cộng lược đồ JSON của `LlmFields`. Thêm kiểm thử ghim: một hằng `PROMPT_FINGERPRINT` trong
+kiểm thử phải bằng dấu vân tay tính được; ai sửa lời nhắc mà quên nâng `PROMPT_VERSION` sẽ thấy kiểm thử đỏ.
+
+**Lý do**: khóa hiện tại (`backend/src/cuunan/extraction/llm.py:144-146`) chỉ có số phiên bản; sửa lời nhắc mà quên nâng số
+thì kết quả cũ vẫn được trả với nhãn `cached` như thể đúng với lời nhắc mới (trái AG7 về trung thực). ADR-0006 đã nêu khóa
+gồm phiên bản lời nhắc, đầu vào đã che và mã mô hình. Văn bản đã che dùng hằng `[SĐT]` (`backend/src/cuunan/nlp/normalize.py:131-139`)
+nên khóa ổn định giữa các máy.
+
+**Phương án đã cân nhắc**: chỉ dựa vào kỷ luật nâng số phiên bản: dễ quên, không kiểm được; đưa cả mã nguồn `llm.py` vào
+khóa: đổi một dòng không liên quan cũng làm mất bộ đệm S1.
+
+## R-03. Bộ đệm bền
+
+**Quyết định**: khi khởi tạo, đọc tệp trong `try`; JSON hỏng thì ghi cảnh báo, giữ bản hỏng ở `<tên>.corrupt` và bắt đầu
+rỗng. `get()` bắt `ValidationError` và coi là trượt. `put()` ghi ra tệp tạm cùng thư mục rồi `os.replace` (nguyên tử trên
+Windows và Linux).
+
+**Lý do**: `backend/src/cuunan/extraction/llm.py:141-142` gọi `json.loads` không bắt lỗi nên tệp ghi dở làm máy chủ không
+khởi động được; `put()` (dòng 154-159) ghi đè cả tệp. Tắt laptop giữa lúc làm nóng là tình huống có thật.
+
+**Phương án đã cân nhắc**: chuyển sang SQLite: thêm thay đổi lớn ngay trước đóng băng mã; định dạng JSON dễ duyệt bằng mắt
+khi Vai A rà tệp trước khi đưa vào kho.
+
+## R-04. Mô hình ghim và làm nóng bộ đệm S1
+
+**Quyết định**: mô hình chính `gemma4:e4b`, dự phòng `gemma4:e2b` (ADR-0006); nếu laptop demo không chạy nổi cả hai thì dùng
+`qwen3:1.7b` và nói đúng như vậy. Làm nóng bằng `CUUNAN_OLLAMA_MODEL=<mô hình> uv run cuunan-replay --provider ollama` trên
+chính laptop demo, sau khi T007 xong (khóa cuối cùng). Ghi tên mô hình, digest (`ollama show <mô hình>` hoặc `ollama list`),
+ngày, số mục vào bảng dưới; Vai A duyệt tệp trước khi đưa vào kho.
+
+**Lý do**: khóa chứa tên mô hình nên làm nóng bằng mô hình A rồi chạy với mô hình B thì không trúng tin nào. Máy phát triển
+thiếu bộ nhớ nên không làm việc này. Mỗi lời gọi `live` đều ghi bộ đệm (`backend/src/cuunan/extraction/service.py:192`) nên
+cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
+
+| Mục | Giá trị |
+|---|---|
+| Mô hình | `qwen3:1.7b` (dự phòng cuối của quyết định này; D5), Q4_K_M, 2,0B tham số. Laptop demo chưa chạy `gemma4` |
+| Digest | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`, Ollama 0.40.21 |
+| Ngày làm nóng, máy | 11/12/2026, laptop demo (Vai E, PR #62, gộp ở `1914888`) |
+| Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
+| Thời gian một tin `live` [Đã đo: …] | (điền ở T020) |
+
+**Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
+không trung thực về mô hình chạy trực tiếp.
+
+## R-05. Đầu ra sai: thử lại, quy tắc, "cần người xem"
+
+**Quyết định**: phương án C (đề xuất ở câu hỏi 1 của spec F03, PR #7). GĐ0: rơi về quy tắc, nhãn `rules`, lỗi vào payload
+`EXTRACT` (đã có). GĐ1: thử lại tối đa 2 lần chỉ với lỗi lược đồ và lỗi validator (không thử lại khi máy chủ tắt hoặc quá
+thời hạn, để không nhân thời gian chờ); hết lượt thì dùng quy tắc và trả `needs_review=True` kèm lý do và số lần thử.
+
+**Lý do**: `AGENTS.md` mục 4 bất biến 1 yêu cầu thử lại có giới hạn rồi chuyển "Cần người xem"; bỏ tin là trái hiến pháp
+nguyên tắc II; kết quả quy tắc vẫn cho sàn P1 của F11 hoạt động.
+
+**Phương án đã cân nhắc**: (A) chỉ vào hàng "Cần người xem", không có phiếu: ca P1 bị trễ; (B) chỉ quy tắc, không báo: mất
+dấu lỗi mô hình.
+
+## R-06. Nhà cung cấp tương thích OpenAI, phân loại cục bộ
+
+**Quyết định** (GĐ1): thêm `OpenAICompatibleClient` bằng httpx (`/v1/chat/completions`, `response_format` JSON schema), tạo
+chỉ khi `CUUNAN_LLM_SYNTHETIC_ONLY=true`; mặc định tắt. "Cục bộ" xác định theo địa chỉ máy chủ (loopback hoặc dải riêng),
+không theo tên nhà cung cấp; mọi nhà cung cấp khác đi đường nước ngoài (OFFLINE không gọi, che, POL-003).
+
+**Lý do**: issue #13 mục 10 dòng F07; `backend/src/cuunan/extraction/service.py:170` hiện chỉ so tên `ollama`, nên một
+`CUUNAN_OLLAMA_URL` trỏ ra máy ngoài sẽ được coi là cục bộ.
+
+**Phương án đã cân nhắc**: dùng gói SDK của nhà cung cấp: thêm phụ thuộc, không cần vì httpx đủ.
+
+## R-07. Mốc so sánh phát lại S1 chỉ bằng quy tắc
+
+**Quyết định**: Vai E chạy `uv run cuunan-replay --json` trên máy đủ bộ nhớ ở commit hiện tại và ghi `p1_recall`,
+`incident_p1_recall`, số tin theo nhãn nguồn vào bảng dưới (T001). S1 là tập phát triển: số này để kiểm hồi quy, không
+trình bày như kết quả.
+
+| Chỉ số | Chỉ quy tắc (T001) | Bộ đệm S1 (sau T010) |
+|---|---|---|
+| `p1_recall` | (điền) | (điền) |
+| `incident_p1_recall` | (điền) | (điền) |
+| Tin `rules` / `cached` / `live` | (điền) | (điền) |
+
+## R-08. Gọi mô hình ngoài khóa kho sự vụ
+
+**Quyết định** (GĐ1, cùng F03): tách luồng tiếp nhận thành ba đoạn: (1) giữ khóa để lưu tin và che số; (2) nhả khóa, gọi
+`ExtractionService.extract` (thuần, không đọc ghi kho); (3) giữ khóa lại để chạy phần còn lại của đồ thị.
+
+**Lý do**: `backend/src/cuunan/service/center.py:214` giữ `self.store.lock` qua cả `intake_graph.invoke` (dòng 238).
+`center.queue()` không lấy khóa, nhưng luồng SSE `/api/events` gọi `store.events_since()` (lấy khóa,
+`backend/src/cuunan/store/memory.py:45-47`) ngay trong vòng lặp sự kiện (`backend/src/cuunan/api/main.py:295-307`); khi bàn trực
+đang mở, vòng lặp sự kiện bị chặn nên mọi yêu cầu tới API đều chờ, kể cả đọc hàng đợi. Các thao tác ghi (`review`,
+`decide_plan`, `tick`) cũng chờ khóa. Một lời gọi 20–40 s (mô hình chính trên CPU laptop, ADR-0006) vì vậy làm cả bàn trực
+đứng 20–40 s. Ở GĐ0: S1 chạy từ bộ đệm nên chỉ 1–2 tin trực tiếp bị ảnh hưởng; T020 đo thời gian đứng khi diễn tập; không
+phát lại cùng lúc với tin trực tiếp. Kiểm thử T039 phải đo luồng sự kiện và một thao tác ghi, không chỉ `center.queue()`
+(hàm này không lấy khóa nên sẽ xanh ngay trên mã hiện tại). Spec F03 (PR #7) chưa có tiêu chí về việc này; AC-F07-20 do F07
+đặt, phần tách khóa làm cùng chủ F03.
+
+**Phương án đã cân nhắc**: hàng đợi nền cho trích xuất: đổi thứ tự sự kiện của supervisor, để F03 quyết.

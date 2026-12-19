@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { memo } from "react";
-import { BotIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
+import { memo, useId } from "react";
+import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { isOutOfArea } from "@/components/map/geo";
+import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
@@ -38,11 +39,16 @@ export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
 export type DetailPart = InfoTab | ActionTab;
 const INFO_TABS: InfoTab[] = ["ly-do", "bang-chung", "nhat-ky"];
 export const isInfoTab = (p: DetailPart | null): p is InfoTab => p != null && (INFO_TABS as string[]).includes(p);
+/** Mở sa bàn 3D mô phỏng tại một điểm (#41). Chỉ để xem nên không gắn với vai nào. */
+export interface SandboxControl {
+  open: (center: [number, number]) => void;
+}
 
 interface Props {
   id: string | null;
   now: string | undefined;
   pin: PinControl;
+  sandbox: SandboxControl;
   overdue: boolean;
   /** Phần đang mở (một tab hoặc một form), do Bàn trực giữ để Esc lùi từng bước và đổi sự vụ thì đóng hết. */
   part: DetailPart | null;
@@ -51,7 +57,7 @@ interface Props {
 }
 
 /** Khối chi tiết của Bàn trực (H-05). Không chọn sự vụ thì không vẽ gì: khối chỉ còn dải trạng thái. */
-export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, overdue, part, onPart, onClose }: Props) {
+export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, sandbox, overdue, part, onPart, onClose }: Props) {
   const q = useIncident(id);
   const meta = useMeta();
 
@@ -73,7 +79,7 @@ export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, 
       </div>
     );
   }
-  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} overdue={overdue} part={part} onPart={onPart} onClose={onClose} />;
+  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} part={part} onPart={onPart} onClose={onClose} />;
 });
 
 function CloseButton({ onClose }: { onClose: () => void }) {
@@ -96,6 +102,7 @@ function DetailBody({
   meta,
   now,
   pin,
+  sandbox,
   overdue,
   part,
   onPart,
@@ -105,11 +112,14 @@ function DetailBody({
   meta?: Meta;
   now?: string;
   pin: PinControl;
+  sandbox: SandboxControl;
   overdue: boolean;
   part: DetailPart | null;
   onPart: (p: DetailPart | null) => void;
   onClose: () => void;
 }) {
+  const sandboxTarget = sandboxTargetOf(d.location);
+  const sandboxWhy = useId();
   const closed = d.state === "RESOLVED" || d.state === "REJECTED";
   const wait = minutesBetween(d.first_reported_at, now);
   const loc = d.location;
@@ -144,6 +154,7 @@ function DetailBody({
         <MapPinOffIcon className="size-3" aria-hidden /> Thiếu vị trí
       </Chip>
     ),
+    d.arrived_at && <Chip key="ar" tone="info">Đội tới lúc {fmtTime(d.arrived_at)}</Chip>,
     d.reports > 1 && <Chip key="rp" tone="quiet">{d.reports} tin gộp</Chip>,
   ].filter(Boolean);
 
@@ -161,7 +172,26 @@ function DetailBody({
         </div>
 
         <div className="px-5 pt-3">
-          <h2 className="font-display text-ui-3xl leading-tight [text-wrap:balance]">{loc.commune ?? "Chưa rõ xã"}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-display text-ui-3xl leading-tight [text-wrap:balance]">{loc.commune ?? "Chưa rõ xã"}</h2>
+            <button
+              type="button"
+              disabled={!sandboxTarget.ok}
+              aria-label="Mở sa bàn 3D"
+              aria-describedby={sandboxTarget.ok ? undefined : sandboxWhy}
+              onClick={() => {
+                if (sandboxTarget.ok) sandbox.open(sandboxTarget.center);
+              }}
+              className="mt-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-rule px-2.5 text-ui-sm font-medium text-ink transition-colors hover:bg-secondary disabled:opacity-50"
+            >
+              <BoxIcon className="size-4" aria-hidden /> 3D
+            </button>
+            {!sandboxTarget.ok && (
+              <span id={sandboxWhy} className="sr-only">
+                {sandboxTarget.reason}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-ui-sm text-ink-soft [text-wrap:pretty]">
             {d.ticket_code ?? d.incident_id}
             {loc.old_admin ? `, tên cũ ${loc.old_admin}` : ""}
