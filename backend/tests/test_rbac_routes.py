@@ -9,27 +9,34 @@ hở. Luồng sự kiện `GET /api/events` nằm ngoài (F12-T059 làm phía gi
 from __future__ import annotations
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, RouteContext, iter_route_contexts
 
 from cuunan.api import main as api
 from tests.intake_helpers import submit
 from tests.test_rbac_public import SPEC_PUBLIC_ROUTES
 
-# Điểm có sẵn trong ứng dụng hôm nay mà F26 data-model mục 1 liệt kê là công khai (trừ đăng nhập, chỉ có từ GĐ1).
-PUBLIC_NOW = {r for r in SPEC_PUBLIC_ROUTES if r[1] not in {"/api/auth/login", "/docs", "/openapi.json"}}
+# Điểm có sẵn trong ứng dụng hôm nay mà F26 data-model mục 1 liệt kê là công khai. `/docs`, `/openapi.json` không phải
+# APIRoute. `POST /api/auth/login` có từ F26 GĐ1 (19/12/2026); ở chế độ demo nó trả 404.
+PUBLIC_NOW = {r for r in SPEC_PUBLIC_ROUTES if r[1] not in {"/docs", "/openapi.json"}}
 EXEMPT = {("GET", "/api/events")}
 
 
-def _routes() -> dict[tuple[str, str], APIRoute]:
-    out: dict[tuple[str, str], APIRoute] = {}
-    for route in api.app.routes:
-        if isinstance(route, APIRoute):
-            for method in route.methods - {"HEAD", "OPTIONS"}:
-                out[(method, route.path)] = route
+def _routes() -> dict[tuple[str, str], RouteContext]:
+    """Mọi điểm vào, kể cả của router con gắn bằng ``include_router``.
+
+    Từ FastAPI 0.166, router con nằm trong ``app.routes`` dưới dạng ``_IncludedRouter`` chứ không trải phẳng; duyệt
+    ``app.routes`` trực tiếp thì bỏ sót mọi điểm của router con (lỗ hổng phát hiện ngày 19/12/2026 khi thêm router đăng
+    nhập). ``iter_route_contexts`` là hàm FastAPI dùng để sinh OpenAPI; ``dependant`` của nó gồm cả phụ thuộc mức router.
+    """
+    out: dict[tuple[str, str], RouteContext] = {}
+    for context in iter_route_contexts(api.app.routes):
+        if isinstance(context.original_route, APIRoute):
+            for method in (context.methods or set()) - {"HEAD", "OPTIONS"}:
+                out[(method, str(context.path))] = context
     return out
 
 
-def _guards(route: APIRoute) -> bool:
+def _guards(route: RouteContext) -> bool:
     """Điểm có phụ thuộc `require(op)`: hàm con do `require` trả về (tên đủ `require.<locals>...`).
 
     Chỉ xét các phụ thuộc, không xét chính hàm xử lý, nên một hàm xử lý tên `require_*` không được tính là đã gắn.
@@ -76,6 +83,7 @@ WRITE_EXEMPT = {
     ("POST", "/api/automation/resume"),
     ("POST", "/api/mode"),  # F19: quyền theo hướng đổi, cổng riêng là POL-013
     ("POST", "/api/image-flags/{flag_id}/review"),
+    ("POST", "/api/auth/logout"),  # F26 GĐ1: chỉ kết thúc phiên của chính người gọi, không cần vai; luôn 204
     (
         "POST",
         "/api/tickets/{code}/reply",
