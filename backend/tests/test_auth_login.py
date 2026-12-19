@@ -165,7 +165,12 @@ def test_an_account_with_two_roles_must_pick_one(client: TestClient):
 def test_logout_ends_the_session(client: TestClient):
     login(client, "chi-huy-a")
     assert client.get("/api/auth/me").status_code == 200
+    copied = client.cookies.get("cuunan_phien")
     assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    # Bản sao cookie còn hạn (ví dụ bị lộ) cũng không dùng lại được sau khi đăng xuất
+    client.cookies.clear()
+    client.cookies.set("cuunan_phien", copied)
     assert client.get("/api/auth/me").status_code == 401
 
 
@@ -190,7 +195,11 @@ def test_an_expired_session_is_refused_and_nothing_is_logged_under_it(
     monkeypatch.setattr(api, "get_settings", lambda: configured)
     with TestClient(api.app) as c:
         assert login(c, "chi-huy-a").status_code == 200
+        cookie = c.cookies.get("cuunan_phien")
         time.sleep(1.1)
+        # Gửi lại đúng cookie cũ: máy chủ phải tự từ chối, không trông vào việc trình duyệt bỏ cookie hết hạn
+        c.cookies.clear()
+        c.cookies.set("cuunan_phien", cookie)
         me = c.get("/api/auth/me")
         assert me.status_code == 401
         assert me.json()["detail"] == EXPIRED
