@@ -34,7 +34,7 @@ function candidateKey(c: GeoCandidate): string {
  * địa danh ra ngoài, không gửi nguyên văn tin) và ô tra cứu thủ công. Không có gì tự áp dụng: người trực
  * bấm “Dùng vị trí này” rồi xác nhận, vị trí mới được ghi nhật ký kèm nguồn gốc.
  */
-export function LocationFinder({ detail }: { detail: IncidentDetail }) {
+export function LocationFinder({ detail, onApplied }: { detail: IncidentDetail; onApplied?: () => void }) {
   const id = detail.incident_id;
   const health = useHealth();
   const cands = useLocationCandidates(id);
@@ -68,6 +68,7 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
       },
       {
         onSuccess: () => {
+          onApplied?.();
           toast.success("Đã đặt vị trí theo gợi ý", {
             description: `${c.label} · ${RESOLUTION_VI[c.resolution]}. Sự vụ được xếp lại mức.`,
           });

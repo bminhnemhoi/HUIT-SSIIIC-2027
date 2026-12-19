@@ -96,7 +96,8 @@ test("tre cap nhat", async ({ page, request }) => {
     expect(body.ticket_code, `Không có mã phiếu cho: ${text}`).toBeTruthy();
     tickets.add(body.ticket_code);
     // Hàng đợi cuộn được: đưa dòng vào khung nhìn trước khi kết luận không thấy.
-    const row = queue.getByText(body.ticket_code, { exact: true }).first();
+    // Mã nằm trong chữ ẩn của dòng (H-05 bỏ mã khỏi mắt nhìn), nên tìm cả dòng theo mã.
+    const row = queue.getByRole("option").filter({ hasText: body.ticket_code }).first();
     await row.scrollIntoViewIfNeeded();
     await expect(row).toBeVisible();
     measured.push(Date.now() - startedAt);
@@ -137,7 +138,7 @@ test("bo dem tin vao", async ({ page, request }) => {
   const second = await sendMessage(request, MERGE_B);
   const third = await sendMessage(request, OTHER);
   // Điều kiện dựng cảnh. Phép kiểm số đếm của máy chủ nằm ở ca "bo dem tin vao: may chu"; ở đây kiểm lại để
-  // giao diện chắc chắn có đúng dữ liệu, nhưng đặt TRƯỚC test.fail() để lỗi thật không bị coi là lỗi mong đợi.
+  // giao diện chắc chắn có đúng dữ liệu, để lỗi máy chủ không bị đổ cho giao diện.
   expect(first.merged).toBe(false);
   expect(second.merged).toBe(true);
   expect(third.merged).toBe(false);
@@ -149,10 +150,10 @@ test("bo dem tin vao", async ({ page, request }) => {
   await expect(queue.getByRole("option").first()).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  // T020 chưa làm bộ đếm "N tin vào · M sự vụ (K đang mở)" ở đầu hàng đợi.
-  test.fail(true, "chờ T020: bộ đếm tin vào / sự vụ ở đầu hàng đợi");
-  const counter = page.getByRole("region", { name: "Hàng đợi" }).getByText(/3 tin vào\s*·\s*2 sự vụ \(2 đang mở\)/);
-  await expect(counter).toBeVisible({ timeout: 5000 });
+  // Bố cục đã duyệt (H-05, quyết định Q7): dòng số liệu chỉ ghi số tin nhận, không lặp lại số sự vụ.
+  const desk = page.getByRole("region", { name: "Hàng đợi" });
+  await expect(desk.getByText(/3\s*tin nhận/)).toBeVisible();
+  await expect(queue.getByRole("option")).toHaveCount(2);
 });
 
 test("go nhan qua han", async ({ page, request }) => {
@@ -230,7 +231,7 @@ test("bang bang chung", async ({ page, request }) => {
   await expect(panel).toBeVisible();
 
   // Dòng "tên cũ..." ngay đầu phiếu, mang đúng tên đơn vị hành chính người dân đã dùng.
-  const oldAdmin = panel.getByText(/tên cũ:/i);
+  const oldAdmin = panel.getByText(/tên cũ /i).first();
   await expect(oldAdmin).toBeVisible();
   await expect(oldAdmin).toContainText("Tây Hòa");
   // Nhãn chế độ vận hành luôn hiện (bất biến 7).

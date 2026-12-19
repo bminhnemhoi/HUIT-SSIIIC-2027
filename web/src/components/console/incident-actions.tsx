@@ -373,6 +373,8 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
   const [note, setNote] = useState("");
   const p = pin.pending;
   const outside = p != null && !inVietnam(p[1], p[0]);
+  // Máy chủ từ chối điểm ngoài địa bàn (hợp đồng C2): nói rõ việc cần làm, điểm vẫn giữ trên bản đồ (F13 T022).
+  const outOfArea = m.error instanceof Error && /ngoài địa bàn/i.test(m.error.message);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!p || outside) return;
@@ -402,11 +404,15 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
     );
   }
   if (!p) {
+    // Nút "Ghim vị trí" vào thẳng chế độ bấm bản đồ, nên ô tìm theo địa chỉ phải có ngay ở đây.
     return (
-      <p className="flex items-center gap-2 pb-1 text-ui-base font-medium" role="status">
-        <CrosshairIcon className="size-4 shrink-0 text-primary" aria-hidden />
-        Bấm vào bản đồ để đặt điểm. Esc để bỏ.
-      </p>
+      <div className="space-y-3 pb-1">
+        <p className="flex items-center gap-2 text-ui-base font-medium" role="status">
+          <CrosshairIcon className="size-4 shrink-0 text-primary" aria-hidden />
+          Bấm vào bản đồ để đặt điểm. Esc để bỏ.
+        </p>
+        <LocationFinder detail={detail} onApplied={pin.cancel} />
+      </div>
     );
   }
   return (
@@ -434,6 +440,11 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
         </div>
       </div>
       {outside && <p className="text-ui-sm text-p1-ink">Điểm nằm ngoài lãnh thổ Việt Nam: chọn lại.</p>}
+      {outOfArea && (
+        <p role="alert" className="text-ui-sm font-medium text-p1-ink">
+          Điểm nằm ngoài địa bàn: chọn lại. Sự vụ ở tỉnh khác thì chuyển cho địa phương đó.
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={pin.cancel} className={QUIET}>
           Bỏ điểm
@@ -442,7 +453,7 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
           Xác nhận vị trí
         </Submit>
       </div>
-      <ErrorNotice error={m.error} />
+      {!outOfArea && <ErrorNotice error={m.error} />}
     </form>
   );
 }
