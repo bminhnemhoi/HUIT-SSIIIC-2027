@@ -160,4 +160,12 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
 | Hộp thư đi | tin gắn mã phiếu chứ không gắn sự vụ, chỉ `chi_huy` và `quan_tri` xem |
 | `/api/intake/failed` | tin chưa thành sự vụ nên chưa biết xã |
 
-**Chưa lọc, làm ở bước sau**: sổ hộ (F38), ô im lặng, vòng hỏi an toàn (F16). Hộ có `commune_code` nên lọc được theo cùng luật.
+- **Sổ hộ (F38) và vòng điểm danh (F32)** theo `commune_code` của hộ và của vòng, với mọi vai kể cả đội trưởng
+  (`CommandCenter.check_commune_scope`, `sees_commune`):
+  - hàng rà soát hộ, bản đồ hộ, độ phủ và danh sách vòng chỉ gồm dữ liệu của xã mình;
+  - ghi tình trạng hộ (cả theo lô, từ chối cả lô trước khi ghi), đề nghị kiểm tra, cử người kiểm tra, gắn và gỡ hộ
+    khỏi sự vụ đòi hộ thuộc xã mình. Ngoài xã thì 403 "Hộ này không thuộc xã bạn phụ trách" và `AUTH:TU_CHOI`
+    mang `household_id`;
+  - mọi thao tác trên một vòng đòi vòng thuộc xã mình (403 "Vòng điểm danh này không thuộc xã bạn phụ trách",
+    `AUTH:TU_CHOI` mang `round_id`). Soạn vòng chỉ xét hộ của xã người soạn.
+- **Ô im lặng không lọc, có chủ ý**: ô lưới chỉ có số nhà và số tin, không gắn xã và không có dữ liệu cá nhân.

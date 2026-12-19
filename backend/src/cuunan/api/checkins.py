@@ -57,13 +57,14 @@ def rounds(
     center: CenterDep, actor: Annotated[Actor, Depends(require("checkin.view"))]
 ) -> list[dict[str, Any]]:
     """Mọi đợt, cũ trước, kèm trạng thái bằng chữ, nhãn mô phỏng và số theo kết quả."""
-    return center.checkin.details()
+    return center.checkin.details(actor)
 
 
 @router.get("/api/checkins/{round_id}")
 def detail(
     round_id: str, center: CenterDep, actor: Annotated[Actor, Depends(require("checkin.view"))]
 ) -> dict[str, Any]:
+    center.checkin.round_in_scope(round_id, actor)  # F26 FR-012
     return center.checkin.detail(round_id)
 
 
@@ -72,6 +73,7 @@ def preview(
     round_id: str, center: CenterDep, actor: Annotated[Actor, Depends(require("checkin.view"))]
 ) -> CheckInPreview:
     """Năm nhóm hộ của vùng (AC-F32-06) và hai dạng của tin, để người chỉ huy xem trước khi duyệt."""
+    center.checkin.round_in_scope(round_id, actor)  # F26 FR-012
     return center.checkin.preview(round_id)
 
 
@@ -114,6 +116,7 @@ def summary(
     round_id: str, center: CenterDep, actor: Annotated[Actor, Depends(require("checkin.view"))]
 ) -> dict[str, Any]:
     """Bản tổng kết của đợt đã đóng (AC-F32-22); đợt chưa đóng thì 409."""
+    center.checkin.round_in_scope(round_id, actor)  # F26 FR-012
     return center.checkin.summary(round_id)
 
 
