@@ -116,7 +116,7 @@ export function ReportApproval({
       )}
       {!approved && report && (
         <p className="text-xs text-ink-soft [text-wrap:pretty]">
-          Bản nháp chưa được duyệt, không xuất ra ngoài được. Dấu vết nội dung {report.fingerprint.slice(0, 12)}…
+          Dấu vết nội dung {report.fingerprint.slice(0, 12)}… — dấu vết này là thứ người chỉ huy ký khi duyệt.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
@@ -145,7 +145,6 @@ export function ReportApproval({
           {exporting ? <Loader2Icon className="animate-spin" aria-hidden /> : <DownloadIcon aria-hidden />}
           Xuất bản đã duyệt
         </Button>
-        <span className="ml-auto text-xs text-ink-soft">Bạn là {roleLabel(identity.role)}</span>
       </div>
       {nextStep && <p className="text-xs text-ink-soft [text-wrap:pretty]">{nextStep}</p>}
       <div className="space-y-1 print:hidden">

@@ -1037,28 +1037,18 @@ function UnassignedActions({
         const isHere = (kind: "escalate" | "handover") => open?.id === id && open.kind === kind;
         const toggle = (kind: "escalate" | "handover") => setOpen(isHere(kind) ? null : { id, kind });
         return (
-          <li key={id} className="rounded-control border border-rule bg-panel px-3 py-2">
+          <li key={id} className="border-t border-rule/70 pt-2 first:border-t-0 first:pt-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-semibold">{ticket}</span>
               {inc && <span className="text-xs text-ink-soft">{STATE_VI[inc.state]}</span>}
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 {mayEscalate && !isHere("escalate") && (
-                  <button
-                    type="button"
-                    aria-expanded={isHere("escalate")}
-                    className={cn(QUIET, "px-3 text-ui-sm")}
-                    onClick={() => toggle("escalate")}
-                  >
+                  <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={() => toggle("escalate")}>
                     Chuyển lên cấp trên
                   </button>
                 )}
                 {mayHandover && !isHere("handover") && (
-                  <button
-                    type="button"
-                    aria-expanded={isHere("handover")}
-                    className={cn(QUIET, "px-3 text-ui-sm")}
-                    onClick={() => toggle("handover")}
-                  >
+                  <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={() => toggle("handover")}>
                     Chuyển giao 113/114/115
                   </button>
                 )}
