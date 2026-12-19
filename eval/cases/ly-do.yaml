@@ -1,0 +1,22 @@
+# Tập phát triển (không phải số giữ riêng): 5 ca tổng hợp kiểm cổng lý do xếp mức (F11 T020).
+# Không chứa dữ liệu cá nhân thật; mọi số điện thoại là số tổng hợp 0900000xxx.
+- description: "01 P1 trẻ sơ sinh mắc kẹt nước dâng"
+  vars:
+    text: "Cứu với nước lên tới mái, nhà 4 người có trẻ sơ sinh mắc kẹt ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, SĐT 0900000111"
+    expect_priority: P1
+- description: "02 CHO_NGUOI_DUYET U vượt ngưỡng θ1 không có luật tính mạng"
+  vars:
+    text: "nuoc dang len nhanh, nha 12 nguoi co 4 dua nho o thon My Xuan xa Hoa Thinh huyen Tay Hoa, lh 0900000222"
+    expect_priority: CHO_NGUOI_DUYET
+- description: "03 P2 nước dâng chưa rõ nhóm tính mạng"
+  vars:
+    text: "Nước dâng vào nhà gần nửa mét ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, có 3 người lớn, SĐT 0900000333"
+    expect_priority: P2
+- description: "04 P3 chỉ thiếu nhu yếu phẩm"
+  vars:
+    text: "Khu phố 3 phường 9 thành phố Tuy Hòa hết đồ ăn và nước uống 2 ngày nay, 3 người lớn khỏe mạnh, gọi 0900000444"
+    expect_priority: P3
+- description: "05 tin không dấu teencode P1 người già nước đang lên"
+  vars:
+    text: "cuu voi nuoc dang len nhanh qua nha o thon my xuan xa hoa thinh co ong ngoai 82 tuoi ko di dc sdt 0900000555"
+    expect_priority: P1

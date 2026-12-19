@@ -9,13 +9,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from cuunan.triage.rationale import (
-    TriageRationale,
-    gate_rationale,
-    generate_rationale,
-    rationale_model_input,
-    template_rationale,
-)
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.domain.enums import (
@@ -31,6 +24,13 @@ from cuunan.domain.enums import (
 from cuunan.domain.models import EvidenceItem, ExtractedRequest, Incident, Location, TriageDecision
 from cuunan.service import CommandCenter
 from cuunan.service.views import incident_view
+from cuunan.triage.rationale import (
+    TriageRationale,
+    gate_rationale,
+    generate_rationale,
+    rationale_model_input,
+    template_rationale,
+)
 from cuunan.triage.scoring import triage
 
 T0 = datetime(2025, 11, 19, 18, 0, tzinfo=UTC)
@@ -275,6 +275,7 @@ def test_offline_uses_template_rationale_with_rules_label(tmp_path: Path, mode: 
             llm_provider=LlmProvider.NONE,
             geo_provider="none",
             persist_ledger=False,
+            contact_key="test-key-cho-kiem-thu-online-f11-us3",
         )
         writer = _FakeWriter(
             reply=json.dumps(
