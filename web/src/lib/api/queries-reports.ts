@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { qk } from "./keys";
@@ -23,17 +23,6 @@ export const reportKeys = {
 function useInvalidate() {
   const qc = useQueryClient();
   return (...keys: QueryKey[]) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: k })));
-}
-
-/** Đọc một bản báo cáo đã lưu (`GET /api/reports/{report_id}`), kèm danh tính như các lời gọi GĐ1 khác. */
-export function useReport(id: string | null) {
-  const identity = useIdentity();
-  return useQuery({
-    queryKey: [...reportKeys.report(id ?? "none"), identity.role, identity.actorId],
-    queryFn: ({ signal }) => api<ReportFull>(`/api/reports/${encodeURIComponent(id!)}`, { signal, identity }),
-    enabled: Boolean(id),
-    retry: false,
-  });
 }
 
 /** Lập bản nháp từ kho lúc gọi (`POST /api/reports/drafts`): ảnh chụp bảng số, văn, neo nhật ký và CAP. */
