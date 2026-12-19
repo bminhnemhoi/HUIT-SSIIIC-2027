@@ -121,6 +121,7 @@ CATALOGUE = frozenset(
         "REPLAY:TUA",
         "REPLAY:TU_CHOI",
         "GEO:CANDIDATES",  # #16 (Goong, gộp 18/12/2026): người trực xin ứng viên vị trí cho một sự vụ
+        "RATIONALE_FALLBACK",  # F11 US3 (T021, T022): lý do do mô hình viết rơi về lý do theo mẫu
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")
