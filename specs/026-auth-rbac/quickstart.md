@@ -25,9 +25,12 @@ Mong đợi: xanh; 0 bản ghi của thao tác người mang tác nhân `system`
 ### Bước 3 — Thêm tài khoản và đăng nhập
 
 ```bash
-uv run cuunan-accounts add --user cb-chihuy-xa-a --role chi_huy --commune <mã xã A>
-uv run cuunan-accounts add --user cb-chihuy-xa-b --role chi_huy --commune <mã xã B>
+uv run cuunan-account add --user-id cb-chihuy-xa-a --name "Chỉ huy xã A" --role chi_huy --commune <mã xã A> --by <mã quản trị>
+uv run cuunan-account add --user-id cb-chihuy-xa-b --name "Chỉ huy xã B" --role chi_huy --commune <mã xã B> --by <mã quản trị>
 ```
+
+Lệnh hỏi mật khẩu hai lần; khi chạy bằng script thì thêm `--password-stdin` và đưa mật khẩu vào đầu vào chuẩn. Tệp tài khoản
+chỉ giữ mã băm. Khởi động lại máy chủ sau khi thêm tài khoản.
 
 Đặt `CUUNAN_AUTH_MODE=login` và `CUUNAN_SESSION_SECRET` trong `backend/.env`, chạy `uv run cuunan-api`, rồi trong
 `web/`: `pnpm dev`. Mở `http://localhost:3000`, đăng nhập bằng `cb-chihuy-xa-a`. Mong đợi: thanh trạng thái hiện mã người

@@ -89,7 +89,7 @@ quan trong tasks.md. Ngày 11/12 Tiến đã xác nhận cả ba câu với vai 
 - H: Bản địa hóa ASEAN của F43 (GĐ2+) cần hai vai `quan_tri_trien_khai`, `doi_tac_ban_dia`, các thao tác `locale.*` và hai thuộc tính
   `organization`, `pack_codes` của tài khoản đối tác; F26 có nhận không? → Đ: Nhận, theo bảng "thao tác × vai" ở
   contracts/locale-api.md mục 2 của F43, với năm điều kiện. (1) Hai vai không gắn phạm vi xã, chỉ `quan_tri` cấp bằng lệnh
-  `cuunan-accounts add`, và chỉ làm việc ở máy chủ, như hai vai của F42. Vai `doi_tac_ban_dia` bắt buộc có `organization`
+  `cuunan-account add`, và chỉ làm việc ở máy chủ, như hai vai của F42. Vai `doi_tac_ban_dia` bắt buộc có `organization`
   không rỗng; `pack_codes` chỉ hợp lệ ở vai này; lệnh từ chối cấp khi thiếu một trong hai (cờ `--org`, `--pack`). (2) Hai vai
   không có thao tác nào ngoài các dòng `locale.*` của chính mình; mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối
   mặc định (AC-F26-04). Vai `quan_tri` chỉ có `locale.read`, nên không nạp, duyệt hay kích hoạt gói được. (3) `doi_tac_ban_dia`
