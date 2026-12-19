@@ -198,6 +198,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const [ready, setReady] = useState(false);
   const light = useLightTheme();
+  const builtOnce = useRef(false);
   const [basemap, setBasemap] = useState<BasemapFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -360,7 +361,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         dragRotate: false,
         pitchWithRotate: true,
         cooperativeGestures: false,
+        // Đổi sáng/tối dựng lại bản đồ: bỏ hiệu ứng hiện dần để người trực thấy lại các điểm ngay.
+        fadeDuration: builtOnce.current ? 0 : 300,
       });
+      builtOnce.current = true;
       map.touchZoomRotate.disableRotation();
       map.setPadding(live.current.inset ?? NO_INSET);
       if (live.current.deskControls) {
@@ -862,20 +866,28 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const deskControls = Boolean(props.deskControls);
   const all = useMemo(() => incidentFeatures(incidents), [incidents]);
   // Bàn trực: sự vụ đang chọn tách khỏi nguồn gom cụm (vẽ riêng ở SELECTED_SOURCE), và chỉ nó có vòng sai số.
-  const features = useMemo(() => {
-    if (!deskControls) return all;
+  // Gom cụm lại 2 000 điểm tốn thời gian: bấm J/K liên tiếp thì chờ người trực dừng rồi mới tách sự vụ ra khỏi cụm.
+  // Vòng chọn và vòng sai số vẫn theo `selectedId` ngay.
+  const [splitId, setSplitId] = useState(selectedId);
+  useEffect(() => {
+    const timer = setTimeout(() => setSplitId(selectedId), 250);
+    return () => clearTimeout(timer);
+  }, [selectedId]);
+  const points = useMemo(
+    () => (deskControls ? { ...all.points, features: all.points.features.filter((f) => f.id !== splitId) } : all.points),
+    [all, deskControls, splitId],
+  );
+  const areas = useMemo(() => {
+    if (!deskControls) return all.areas;
     const sel = all.points.features.find((f) => f.id === selectedId);
     const radius = Number(sel?.properties?.radius_m ?? 0);
     const [lon, lat] = (sel?.geometry.coordinates ?? [0, 0]) as [number, number];
     return {
-      points: { ...all.points, features: all.points.features.filter((f) => f.id !== selectedId) },
-      areas: {
-        type: "FeatureCollection" as const,
-        features:
-          sel && radius >= ESTIMATE_RING_MIN_M
-            ? [{ type: "Feature" as const, geometry: circlePolygon(lon, lat, radius / 1000), properties: { id: selectedId } }]
-            : [],
-      },
+      type: "FeatureCollection" as const,
+      features:
+        sel && radius >= ESTIMATE_RING_MIN_M
+          ? [{ type: "Feature" as const, geometry: circlePolygon(lon, lat, radius / 1000), properties: { id: selectedId } }]
+          : [],
     };
   }, [all, deskControls, selectedId]);
   const selection = useMemo(
@@ -909,9 +921,13 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
-    (m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined)?.setData(features.points);
-    (m.getSource("areas") as GeoJSONSource | undefined)?.setData(features.areas);
-  }, [ready, features]);
+    (m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined)?.setData(points);
+  }, [ready, points]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    (m.getSource("areas") as GeoJSONSource | undefined)?.setData(areas);
+  }, [ready, areas]);
 
   // Vòng chọn theo tọa độ thật của sự vụ đang chọn (không theo trọng tâm của dấu nhóm chứa nó, xem SELECT_MIN_ZOOM).
   useEffect(() => {

@@ -25,6 +25,10 @@ export default defineConfig({
         "**/human-review.spec.ts",
         "**/blind-first.spec.ts",
         "**/kill-switch.spec.ts",
+        // Cần bằng chứng, đề xuất điều động, báo cáo và xếp mức thật (F41).
+        "**/design-honesty.spec.ts",
+        "**/design-print.spec.ts",
+        "**/design-priority.spec.ts",
       ]
     : ["**/operator-console-mock.spec.ts", "**/household-review.spec.ts"],
   // Các ca ở chế độ giả dùng CHUNG trạng thái của một máy chủ giả; chạy song song sẽ giẫm lên nhau.

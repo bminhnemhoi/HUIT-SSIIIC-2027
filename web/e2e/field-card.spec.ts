@@ -55,6 +55,9 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
   await expect(card.getByText("Giờ tới", { exact: true })).toBeVisible();
 
   await page.goto("/");
+  // Hàng đợi chỉ vẽ dòng trong khung nhìn (F12 T065): tìm theo mã phiếu như người trực.
+  await page.getByRole("button", { name: /^Tìm/ }).first().click();
+  await page.getByRole("searchbox").or(page.getByPlaceholder(/mã/i)).first().fill(incident.ticket_code);
   await page.getByRole("listbox", { name: "Danh sách sự vụ" })
     .getByRole("button", { name: new RegExp(incident.ticket_code) }).click();
   const detail = page.getByRole("complementary", { name: `Phiếu sự vụ ${incident.ticket_code}` });
