@@ -44,6 +44,7 @@ import {
   SELECT_MIN_ZOOM,
   clusterClickAction,
   clusterSummaryVi,
+  floodSourceVi,
   incidentLayers,
   orderSpot,
   parseClusterImage,
@@ -465,7 +466,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         m.addSource("flood", {
           type: "geojson",
           data: empty,
-          attribution: "Ngập: mô phỏng",
+          attribution: "Ngập: dữ liệu tổng hợp",
         });
         m.addLayer({
           id: "flood-fill",
@@ -614,10 +615,11 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           }
           const f = e.features?.[0];
           if (!f) return;
-          const p = f.properties as { depth_class: string };
+          const p = f.properties as { depth_class: string; source?: unknown };
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
-          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · dữ liệu mô phỏng`;
+          // T058: nguồn ghi theo từng vùng, không gộp mọi vùng vào một nhãn.
+          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · ${floodSourceVi(p.source)}`;
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseleave", "flood-fill", () => popup.remove());

@@ -102,7 +102,13 @@ export interface LocationHintProps {
 }
 
 /** Từ bán kính này trở lên, vị trí là suy ra từ địa danh (thôn, xã), không phải tọa độ đo hay ghim tay. */
-const ESTIMATED_FROM_M = 250;
+export const ESTIMATED_FROM_M = 250;
+
+/** Vị trí ước lượng theo tâm xã/thôn: `uncertainty_m` của máy chủ từ ngưỡng `ESTIMATED_FROM_M` trở lên. */
+export function estimatedFromCommune(loc: IncidentLocation): boolean {
+  const m = uncertaintyMetres(loc);
+  return m !== null && m >= ESTIMATED_FROM_M;
+}
 
 /**
  * Chú thích khi rê chuột lên một sự vụ. Chỉ nêu con số khi backend gửi bán kính; với backend cũ, bán kính theo
@@ -113,8 +119,11 @@ export function locationHintVi(p: LocationHintProps): string[] {
   if (p.out_of_area) lines.push(OUT_OF_AREA_VI);
   if (p.radius_m <= 0) return lines;
   if (!p.radius_known) lines.push("Vị trí ước lượng (vòng nét đứt)");
-  else if (p.radius_m >= ESTIMATED_FROM_M) lines.push(`Vị trí ước lượng, sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
-  else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
+  else if (p.radius_m >= ESTIMATED_FROM_M) {
+    // T034, AC-F12-14: tọa độ là tâm xã dù nhãn là thôn hay số nhà; nói thẳng cách xác định rồi mới nêu sai số.
+    lines.push("Đây là vị trí ước lượng theo tâm xã");
+    lines.push(`Sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
+  } else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
   return lines;
 }
 

@@ -283,3 +283,15 @@ export function clusterSummaryVi(props: Record<string, unknown>): string {
   }
   return parts.join(" · ");
 }
+
+/**
+ * Nhãn tiếng Việt của nguồn vùng ngập (thuộc tính `source` của từng vùng, F12 T058). Bản demo dùng vùng tổng hợp;
+ * khi lớp thật Copernicus EMSR848 vào thì cùng một hàm đọc ra tên nguồn, không đổi chỗ khác.
+ */
+export function floodSourceVi(source: unknown): string {
+  const s = typeof source === "string" ? source.trim() : "";
+  if (!s) return "chưa rõ nguồn";
+  if (s === "minh_hoa_tong_hop") return "dữ liệu tổng hợp";
+  if (/emsr|copernicus/i.test(s)) return "Copernicus EMSR848";
+  return "nguồn khác";
+}

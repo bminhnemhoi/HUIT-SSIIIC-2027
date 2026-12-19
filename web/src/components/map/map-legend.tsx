@@ -147,7 +147,7 @@ export function LegendList() {
         </ul>
       </div>
       <div className="border-t border-rule pt-3">
-        <p className="mb-2 font-semibold">Vùng ngập (mô phỏng)</p>
+        <p className="mb-2 font-semibold">Vùng ngập</p>
         <div className="grid grid-cols-4 text-center text-xs text-ink-soft">
           {Object.entries(DEPTH_VI).map(([code, text], i) => (
             <span key={code}>
@@ -156,6 +156,7 @@ export function LegendList() {
             </span>
           ))}
         </div>
+        <p className="mt-2 text-xs text-ink-soft">Nguồn: dữ liệu tổng hợp (bản demo); ô thông tin ghi nguồn từng vùng.</p>
       </div>
       <p className="text-xs text-ink-soft">Hình càng to thì càng nhiều người.</p>
     </div>
