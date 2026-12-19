@@ -1,0 +1,114 @@
+"""F26 T016 (AC-F26-02, FR-012, research R7): phạm vi xã khi chạy ở chế độ đăng nhập.
+
+Người dùng chỉ mở được sự vụ thuộc xã của tài khoản mình; ngoài phạm vi thì 403 và một dòng ``AUTH:TU_CHOI`` lý do
+"phạm vi xã". Sự vụ chưa có mã xã (đang ``NEED_INFO``) hiện cho mọi người của địa bàn, vì chưa biết thuộc xã nào và không
+được để rơi khỏi hàng đợi. Ở chế độ demo không lọc (danh tính tự khai).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
+from cuunan.config import Settings
+from cuunan.domain.enums import Channel, Role
+from tests.test_auth_login import ledger_actions, login, login_settings, make_account, write_accounts
+
+HOA_THINH = "22276"
+SON_THANH = "22250"
+MSG_HOA_THINH = (
+    "Cứu với nước lên tới mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có 3 người kẹt trên mái"
+)
+MSG_SON_THANH = "Cứu với nước lên tới mái nhà ở xã Sơn Thành, huyện Tây Hòa, Phú Yên, có 3 người kẹt trên mái"
+MSG_NO_PLACE = "cứu với nước lên nhanh lắm, cả nhà đang trên mái"
+OUT_OF_SCOPE = "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách"
+
+
+def _account(user_id: str, role: Role, *communes: str):
+    account = make_account(user_id, role)
+    return account.model_copy(update={"communes": list(communes)})
+
+
+@pytest.fixture
+def scoped(settings: Settings, tmp_path: Path, monkeypatch) -> Iterator[tuple[TestClient, dict[str, str]]]:
+    write_accounts(
+        tmp_path / "accounts.json",
+        _account("chi-huy-hoa-thinh", Role.CHI_HUY, HOA_THINH),
+        _account("truc-hoa-thinh", Role.TRUC_XA, HOA_THINH),
+        _account("chi-huy-hai-xa", Role.CHI_HUY, HOA_THINH, SON_THANH),
+    )
+    configured = login_settings(settings, tmp_path)
+    monkeypatch.setattr(api, "get_settings", lambda: configured)
+    with TestClient(api.app) as c:
+        center = c.app.state.center  # pyright: ignore
+        ids = {
+            name: center.ingest(text, Channel.ZALO).incident_id
+            for name, text in (
+                ("hoa_thinh", MSG_HOA_THINH),
+                ("son_thanh", MSG_SON_THANH),
+                ("no_place", MSG_NO_PLACE),
+            )
+        }
+        assert center.incident(ids["hoa_thinh"]).location.commune_code == HOA_THINH
+        assert center.incident(ids["son_thanh"]).location.commune_code == SON_THANH
+        assert center.incident(ids["no_place"]).location.commune_code is None
+        yield c, ids
+
+
+def test_commander_other_commune_denied(scoped):
+    client, ids = scoped
+    assert login(client, "chi-huy-hoa-thinh").status_code == 200
+    assert client.get(f"/api/incidents/{ids['hoa_thinh']}").status_code == 200
+    r = client.get(f"/api/incidents/{ids['son_thanh']}")
+    assert r.status_code == 403
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    [denial] = [e for e in ledger_actions(client) if e.action == "AUTH:TU_CHOI"]
+    assert denial.actor_id == "chi-huy-hoa-thinh"
+    assert denial.incident_id == ids["son_thanh"]
+    assert denial.payload["reason"] == "phạm vi xã"
+    assert denial.payload["op"] == "incident.read"
+
+
+def test_actions_on_another_commune_are_refused_before_anything_changes(scoped):
+    client, ids = scoped
+    login(client, "truc-hoa-thinh")
+    before = client.app.state.center.incident(ids["son_thanh"]).model_dump()  # pyright: ignore
+    r = client.post(
+        f"/api/incidents/{ids['son_thanh']}/callback", json={"result": "xac_nhan", "note": "đã gọi"}
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    assert client.app.state.center.incident(ids["son_thanh"]).model_dump() == before  # pyright: ignore
+
+
+def test_lists_show_own_communes_and_incidents_without_a_commune(scoped):
+    client, ids = scoped
+    login(client, "chi-huy-hoa-thinh")
+    listed = {row["incident_id"] for row in client.get("/api/incidents").json()}
+    assert ids["hoa_thinh"] in listed
+    assert ids["no_place"] in listed  # chưa biết xã: không được rơi khỏi hàng đợi (R7, I6)
+    assert ids["son_thanh"] not in listed
+    reviews = set(client.get("/api/reviews").json())
+    assert ids["son_thanh"] not in reviews
+
+
+def test_an_account_with_two_communes_sees_both(scoped):
+    client, ids = scoped
+    login(client, "chi-huy-hai-xa")
+    listed = {row["incident_id"] for row in client.get("/api/incidents").json()}
+    assert {ids["hoa_thinh"], ids["son_thanh"], ids["no_place"]} <= listed
+    assert client.get(f"/api/incidents/{ids['son_thanh']}").status_code == 200
+
+
+def test_demo_mode_does_not_filter_by_commune(settings: Settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        center = c.app.state.center  # pyright: ignore
+        a = center.ingest(MSG_HOA_THINH, Channel.ZALO).incident_id
+        b = center.ingest(MSG_SON_THANH, Channel.ZALO).incident_id
+        listed = {row["incident_id"] for row in c.get("/api/incidents").json()}
+        assert {a, b} <= listed
