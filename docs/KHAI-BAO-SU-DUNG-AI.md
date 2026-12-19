@@ -164,6 +164,7 @@ Claude Code (Opus 5.5); spec ở PR riêng ghi công cụ ngay ở cột Spec. C
 | 11/12/2026 | Codex | F16 T033: gỡ yêu cầu gọi lại khi sự vụ sang trạng thái đã giải quyết hoặc bị bác bỏ | Viết chính | *(chờ rà soát)* | Kiểm thử hồi quy `test_team_resolution_clears_pending_citizen_callback`. Không thêm phụ thuộc. |
 | 11/12/2026 | Codex | F05 GĐ1 và F08: dùng vị trí gửi kèm khi định vị, chuyển độ chính xác đến API sự vụ, phân biệt vị trí đã sửa khi gửi lại | Viết chính | *(chờ rà soát)* | `test_intake_location.py`, dữ liệu tổng hợp. Không thêm phụ thuộc. |
 | 11/12/2026 | Codex | F05 GĐ1: giữ tọa độ cùng bản nháp trong phiên và xóa tọa độ sau khi nhận mã phiếu | Viết chính | *(chờ rà soát)* | Playwright `citizen-form.spec.ts` và `citizen-offline.spec.ts`; tọa độ giả lập. Không thêm phụ thuộc. |
+| 19/12/2026 | Claude Code (Sonnet 5.5) | `backend/src/cuunan/policy/rules/pol_013_mode_change.py`, `backend/src/cuunan/modes/state.py`, `backend/src/cuunan/service/center.py`, `backend/src/cuunan/api/main.py`, `backend/tests/test_mode_review_followups.py`: sửa các điểm nhỏ của bản rà PR #153 (F19): POL-013 tính lại hướng đổi (`policy-2026.12.19.1`), giờ của `MODE:KHOI_DONG` lấy lúc ghi, bước tắt vết khi hạ OFFLINE nằm trong đoạn có hoàn tác, `/health` và `GET /api/mode` đọc chế độ một lần | Viết chính | *(chờ rà soát)* | `test_mode_review_followups.py` (viết đỏ trước), `test_rule_coverage.py`, `test_policy_version.py`; ruff, pyright, pytest |
 
 ## 3. Dữ liệu
 
