@@ -215,3 +215,48 @@ def test_rows_survive_a_restart_and_a_half_sent_row_is_retried(tmp_path):
         assert rows == {"k-cho": ("cho_gui", 0), "k-dang": ("cho_gui", 1), "k-xong": ("da_gui", 1)}
     finally:
         again.close(commit=False)
+
+
+@pytest.fixture
+def client(settings, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from cuunan.api import main as api
+
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def test_desk_sees_delivery_status_without_contact_or_text(client):
+    """Bàn trực đọc trạng thái gửi và lọc "chưa gửi được" (AC-F16-19); không có khóa liên lạc, số hay nội dung tin."""
+    center = client.app.state.center
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    queued = len(center.outbound.items())
+    assert queued >= 1
+    center.outbound_worker({Channel.ZALO: FakeTemplateAdapter()}).run_once()  # không có bộ nối SMS: hết đường
+
+    truc = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+    r = client.get("/api/outbox/delivery", params={"status": "chua_gui_duoc"}, headers=truc)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["counts"]["chua_gui_duoc"] == queued
+    assert len(body["items"]) == queued
+    row = body["items"][0]
+    assert set(row) == {
+        "item_id",
+        "incident_id",
+        "ticket_code",
+        "template_id",
+        "channel",
+        "status",
+        "attempts",
+        "fallback_used",
+        "next_attempt_at",
+        "simulated",
+    }
+    assert row["status"] == "chua_gui_duoc"
+    assert "0900000" not in r.text
+    assert "Tin tự động" not in r.text
+    team = {"X-Actor-Id": "doi-1", "X-Actor-Role": "doi_truong"}
+    assert client.get("/api/outbox/delivery", headers=team).status_code == 403
