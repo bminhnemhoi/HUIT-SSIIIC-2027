@@ -56,7 +56,7 @@ export function ProvinceView() {
       <figure className={cn("fixed z-0 m-0", narrow ? "inset-x-0 top-11 bottom-[calc(46dvh+52px)]" : "inset-y-0 right-0 left-14")}>
         <svg
           viewBox="-300 20 1270 960"
-          className={cn("h-full w-full", !narrow && "pl-[348px]")}
+          className={cn("h-full w-full", !narrow && "pl-87")}
           role="img"
           aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở"
         >
@@ -89,7 +89,7 @@ export function ProvinceView() {
           <figcaption
             className={cn(
               "pointer-events-none absolute top-14 rounded-control border border-rule bg-panel px-4 py-2.5 text-xs",
-              narrow ? "left-3" : "left-[364px]",
+              narrow ? "left-3" : "left-91",
             )}
           >
             <span className="block text-ui-base font-semibold">{hovered.name}</span>
@@ -104,7 +104,7 @@ export function ProvinceView() {
             <span className="size-3 border-2 border-p1" aria-hidden /> quá tải
           </span>
         </div>
-        <p className={cn("absolute bottom-3 text-xs text-ink-faint", narrow ? "left-3" : "left-[360px]")}>
+        <p className={cn("absolute bottom-3 text-xs text-ink-faint", narrow ? "left-3" : "left-90")}>
           Ranh xã: © OpenStreetMap contributors (ODbL).
         </p>
       </figure>

@@ -425,7 +425,7 @@ export function SaBanPanel({
     <section
       aria-label="Sa bàn 3D"
       className={cn(
-        "w-72 rounded-xl border border-border/70 bg-background/95 p-3 text-sm shadow-lg shadow-black/5 backdrop-blur",
+        "w-72 rounded-xl border border-border/70 bg-background/95 p-3 text-sm shadow-float",
         "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 motion-safe:duration-(--duration-slow)",
         className,
       )}
