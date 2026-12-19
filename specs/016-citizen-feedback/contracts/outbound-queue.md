@@ -27,9 +27,27 @@ def on_transition(inc: Incident, prev: IncidentState, to: IncidentState, seq: in
 1. Lấy một dòng `cho_gui` có `next_attempt_at ≤ bây giờ` bằng `FOR UPDATE SKIP LOCKED`.
 2. Gọi `ChannelAdapter.send(message)` của kênh (giao diện của F05). Kênh SMS gửi trường `sms` của mẫu.
 3. Thành công: `da_gui`. Lỗi tạm thời: `attempts += 1`, `next_attempt_at` theo dãy 5 giây, 30 giây, 2 phút, 10 phút.
-4. Lỗi hẳn hoặc hết 5 lượt: nếu người báo có số và kênh chưa phải SMS thì tạo dòng mới kênh SMS (`fallback_used = true`);
-   không thì `chua_gui_duoc`, ghi `OUTBOX:FAILED`, bàn trực thấy.
+4. Lỗi hẳn hoặc hết 5 lượt: nếu người báo có số, kênh chưa phải SMS và có bộ nối SMS thì **chính dòng đó** chuyển sang
+   kênh SMS (`fallback_used = true`, đếm lượt lại từ 0); không thì `chua_gui_duoc`, ghi `OUTBOX:FAILED`, bàn trực thấy.
 5. Chế độ OFFLINE: tiến trình không chạy; tin nằm ở `cho_gui` và hiện trong hộp thư đi trên bàn trực.
+
+Cập nhật 19/12 (Claude, Minh chưa rà), bản bộ nhớ ở `backend/src/cuunan/comms/outbound.py`:
+
+- **Đổi dòng thay vì thêm dòng ở bước 4.** Một tin vẫn là một dòng với một khóa chống gửi trùng, và bộ lọc "chưa gửi
+  được" không hiện tin đã tới nơi qua SMS.
+- **Dòng nào vào hàng.** Tin của kênh đẩy (Zalo, SMS, Telegram) có khóa liên lạc thì `cho_gui`; tin phát lại thì `da_gui`
+  ngay. Tin trang web và tin không có khóa liên lạc không có kênh đẩy, nên chỉ ở hộp thư đi. "Có số" nghĩa là khóa liên
+  lạc trỏ tới một số trong kho PII; khóa của bộ nối Zalo thì không.
+- **Bản SMS.** Mỗi dòng mang `sms`: câu đã duyệt đã điền khe, bỏ dấu, một dòng, thay dòng tin tự động bằng
+  "Tin tu dong. Khan cap goi 112." (câu Vai A đã duyệt cho tin điểm danh ngày 19/12). Bộ nối SMS gửi trường này.
+- **Khóa.** Tiến trình gọi `MemoryOutbox` dưới khóa của kho, nên kho SQLite giữ hàng đợi qua lần tắt máy. Dòng đang gửi
+  dở (`dang_gui`) về `cho_gui` khi nạp lại: có thể gửi lại một lần. Bản Postgres (T039) mới khóa được đúng một lần.
+- **Bàn trực đọc** `GET /api/outbox/delivery?status=chua_gui_duoc`. Mỗi dòng gồm mã phiếu, mã mẫu, kênh, trạng thái, số
+  lượt, đã rơi về SMS chưa, và `simulated` (bộ nối giả lập, hiện nhãn "mô phỏng"), kèm số dòng theo trạng thái. Không có
+  khóa liên lạc, số hay nội dung tin. Quyền `outbox.read`.
+- **`OUTBOX:FAILED`** mang `template_id`, `attempts`, `channel`.
+- **Tin hỏi chọn mã** (`CHON_MA`) liệt kê tối đa 5 mã để bản SMS vừa 160 ký tự; bộ định tuyến vẫn nhận mọi mã đang mở
+  của số đó.
 
 ## Bộ nối mẫu tin nhà cung cấp
 
