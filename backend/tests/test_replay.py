@@ -314,16 +314,14 @@ def test_dedup_baselines_reported(settings):
             "t_offset_s": 0,
             "channel": "zalo",
             "sender_kind": "nan_nhan",
-            "contact": "0900001111",
-            "text": "Cứu với nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt",
+            "text": "Cứu với nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt, sdt 0900001111",
         },
         {
             "msg_id": "B-2",
             "t_offset_s": 600,
             "channel": "sms",
             "sender_kind": "nguoi_than",
-            "contact": "0900002222",
-            "text": "nha ba ngoai em thon my xuan hoa thinh tay hoa dang ket tren mai, ba 85 tuoi liet",
+            "text": "nha ba ngoai em thon my xuan hoa thinh tay hoa dang ket tren mai, ba 85 tuoi liet, lh 0900002222",
         },
         # Cùng SĐT 0900001111 nhưng báo cho hộ khác ở xã khác ("chỉ gộp khi trùng số" bị gộp nhầm → FP)
         {
@@ -331,8 +329,7 @@ def test_dedup_baselines_reported(settings):
             "t_offset_s": 1200,
             "channel": "web",
             "sender_kind": "tinh_nguyen",
-            "contact": "0900001111",
-            "text": "nha hang xom o khu pho 3 phuong 9 tp tuy hoa het do an 2 ngay roi",
+            "text": "nha hang xom o khu pho 3 phuong 9 tp tuy hoa het do an 2 ngay roi, goi 0900001111",
         },
     ]
     labels = [
