@@ -14,7 +14,7 @@ import { useThrottledValue } from "@/lib/use-throttled-value";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
-import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, sortBlindPendingFirst, type QueueFilters } from "./queue";
+import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
 /** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
 type LeftPanel = "households" | "needs-review" | null;
@@ -119,9 +119,6 @@ export function DeskView() {
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
   // F13 T030: sự vụ chờ người trực tự đánh giá đứng đầu hàng đợi; không có thì giữ nguyên thứ tự của bộ lọc.
   const rows = useMemo(() => sortBlindPendingFirst(applyFilters(all, filters)), [all, filters]);
-  // Chỉ bản đồ dùng bản tiết lưu (tối đa 4 lần/giây): sự kiện dồn về từng khung thì bản đồ không dựng lại GeoJSON
-  // 2 000 điểm mỗi khung. Hàng đợi và phiếu chi tiết vẫn dùng `all` ngay.
-  const mapIncidents = useThrottledValue(all, 250);
   const pendingSet = useMemo(() => new Set(reviews.data ?? []), [reviews.data]);
   // Cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại nếu đội báo không tiếp cận được (lib/overdue.ts).
   const overdueSet = useMemo(() => activeOverdueIds(overdue, all), [overdue, all]);
@@ -136,6 +133,16 @@ export function DeskView() {
   // (dựng lại 2 000 điểm bản đồ, tải phiếu) chỉ chạy một lần cho sự vụ dừng lại, không chạy cho mỗi lần bấm.
   const deferredId = useDeferredValue(shownId);
   const selected = all.find((i) => i.incident_id === deferredId) ?? null;
+  // F12 T042 (AC-F12-17): bản đồ chỉ theo bộ lọc XÃ; lọc mức, nhóm trạng thái và ô chữ không áp cho bản đồ. Sự vụ
+  // đang mở ở phiếu chi tiết luôn có trên bản đồ, kể cả khi ngoài xã đã chọn.
+  const mapAll = useMemo(() => {
+    const list = byCommunes(all, filters.communes);
+    if (!selected || list.some((r) => r.incident_id === selected.incident_id)) return list;
+    return [...list, selected];
+  }, [all, filters.communes, selected]);
+  // Chỉ bản đồ dùng bản tiết lưu (tối đa 4 lần/giây): sự kiện dồn về từng khung thì bản đồ không dựng lại GeoJSON
+  // 2 000 điểm mỗi khung. Hàng đợi và phiếu chi tiết vẫn dùng `all` ngay.
+  const mapIncidents = useThrottledValue(mapAll, 250);
 
   // Chuyển sang sự vụ khác (kể cả khi sự vụ đầu hàng đợi tự đổi) thì đóng tab và form của sự vụ cũ.
   const [partFor, setPartFor] = useState(shownId);

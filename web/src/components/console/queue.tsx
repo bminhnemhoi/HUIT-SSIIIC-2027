@@ -5,6 +5,7 @@ import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { BellRingIcon, SearchIcon, XIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { isOutOfArea } from "@/components/map/geo";
+import { communeKey } from "@/lib/address";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
@@ -51,21 +52,25 @@ function fold(s: string): string {
 }
 
 /**
- * Tên xã để so khớp: bỏ dấu bằng `fold`, rồi bỏ tiền tố loại đơn vị. Danh mục trả tên đầy đủ ("Xã Hòa Thịnh") còn
- * `location.commune` có thể là tên ngắn ("Hòa Thịnh") hoặc tên mới đầy đủ, nên phải bỏ tiền tố ở cả hai phía.
+ * F12 AC-F12-17: chỉ giữ sự vụ của các xã đã chọn; sự vụ chưa gán xã (chỉ có tọa độ) luôn hiện, không bị lọc ẩn.
+ * Dùng chung cho hàng đợi (`applyFilters`) và bản đồ (Bàn trực): chỉ bộ lọc xã áp cho bản đồ. Tên xã so bằng
+ * `communeKey` (bỏ dấu, bỏ tiền tố loại đơn vị) vì danh mục trả tên đầy đủ còn `location.commune` có thể là tên ngắn.
+ * Không chọn xã nào thì trả lại đúng mảng cũ.
  */
-function communeName(s: string): string {
-  return fold(s.trim())
-    .replace(/^(?:xa|phuong|thi tran|dac khu)\s+/, "")
-    .trim();
+export function byCommunes(rows: IncidentView[], communes: string[]): IncidentView[] {
+  const keys = communes.map(communeKey).filter(Boolean);
+  if (!keys.length) return rows;
+  return rows.filter((r) => {
+    const name = r.location.commune?.trim();
+    return !name || keys.includes(communeKey(name));
+  });
 }
 
 export function applyFilters(rows: IncidentView[], f: QueueFilters): IncidentView[] {
   const safe = f.group === SAFE_GROUP;
   const group = STATE_GROUPS.find((g) => g.id === f.group) ?? STATE_GROUPS[0];
   const q = fold(f.text.trim());
-  const communes = f.communes.map(communeName).filter(Boolean);
-  return rows.filter((r) => {
+  return byCommunes(rows, f.communes).filter((r) => {
     if (safe) {
       if (r.state !== "RESOLVED") return false;
     } else {
@@ -75,11 +80,6 @@ export function applyFilters(rows: IncidentView[], f: QueueFilters): IncidentVie
     if (f.priorities.length) {
       const key: PriorityFilter = r.priority ?? "none";
       if (!f.priorities.includes(key)) return false;
-    }
-    // F12 AC-F12-17: chỉ giữ sự vụ của các xã đã chọn; sự vụ chưa gán xã (chỉ có tọa độ) luôn hiện, không bị lọc ẩn.
-    if (communes.length) {
-      const name = r.location.commune?.trim();
-      if (name && !communes.includes(communeName(name))) return false;
     }
     if (q) {
       const hay = fold(
@@ -344,6 +344,17 @@ export const Queue = memo(function Queue({
   }, [selectedId, virtualizer]);
 
   const open = useMemo(() => all.filter((r) => !CLOSED_STATES.includes(r.state)), [all]);
+  // F12 T042: số sự vụ đang mở theo từng xã (khóa `communeKey`) để chip xã đang lọc ghi kèm, ví dụ "Xã Hòa Mỹ 3".
+  const openByCommune = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const r of open) {
+      const name = r.location.commune?.trim();
+      if (!name) continue;
+      const key = communeKey(name);
+      out[key] = (out[key] ?? 0) + 1;
+    }
+    return out;
+  }, [open]);
   const counts = useMemo(
     () =>
       PRIORITY_ORDER.map((p) => ({
@@ -481,6 +492,7 @@ export const Queue = memo(function Queue({
           </div>
           <CommuneFilter
             value={filters.communes}
+            counts={openByCommune}
             onChange={(communes) => onFilters({ ...filters, communes })}
           />
         </div>
