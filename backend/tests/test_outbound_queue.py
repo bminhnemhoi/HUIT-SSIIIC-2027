@@ -141,15 +141,30 @@ def test_backoff_then_undelivered_after_five_attempts():
 
 
 def test_replay_messages_are_never_sent():
-    """Tin của kênh phát lại không bao giờ tới bộ nối (AC-F16-06)."""
+    """Tin của kênh phát lại không bao giờ tới bộ nối (AC-F16-06), kể cả khi dòng bị đặt nhầm "chờ gửi" và có bộ nối
+    cho kênh đó; dòng đã gửi không bị gửi lại."""
     outbox = MemoryOutbox()
-    assert outbox.add(_item("k-replay", channel=Channel.REPLAY).model_copy(update={"status": "da_gui"}))
-    zalo = FlakyAdapter(Channel.ZALO)
+    assert outbox.add(_item("k-replay", channel=Channel.REPLAY))
+    assert outbox.add(_item("k-xong").model_copy(update={"status": "da_gui", "attempts": 1}))
+    replay, zalo = FlakyAdapter(Channel.REPLAY), FlakyAdapter(Channel.ZALO)
     worker = OutboundWorker(
-        outbox, {Channel.ZALO: zalo}, clock=Clock(), can_sms=lambda _: True, on_failed=lambda _: None
+        outbox,
+        {Channel.REPLAY: replay, Channel.ZALO: zalo},
+        clock=Clock(),
+        can_sms=lambda _: True,
+        on_failed=lambda _: None,
     )
     assert worker.run_once() == 0
+    assert replay.delivered == []
     assert zalo.delivered == []
+
+
+def test_replayed_disaster_messages_are_queued_as_already_sent(center):
+    """Ở trung tâm: tin sinh ra khi phát lại kịch bản vào hàng ở "đã gửi" để diễn tập, không chờ bộ nối nào."""
+    center.ingest(MSG_A, Channel.REPLAY, sender_kind=SenderKind.NAN_NHAN)
+    rows = [i for i in center.outbound.items() if i.message.channel == Channel.REPLAY]
+    assert rows
+    assert {i.status for i in rows} == {"da_gui"}
 
 
 # --- AC-F16-19 ------------------------------------------------------------------------------------------------------
