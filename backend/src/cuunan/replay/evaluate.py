@@ -18,10 +18,13 @@ Bảng chỉ số chỉ chứa mã tin kịch bản và số, không chứa văn
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from itertools import combinations
+from pathlib import Path
 from typing import Any
 
 from cuunan.domain.models import ExtractedRequest, Incident
@@ -131,11 +134,7 @@ def priority_metrics(items: Iterable[Judged]) -> dict[str, Any]:
     }
 
 
-def pairwise_dedup(items: Iterable[Judged]) -> dict[str, float]:
-    """Precision, recall, F1 gộp trùng theo cặp tin: cặp cùng sự vụ vàng so với cặp cùng sự vụ hệ thống."""
-    rows = list(items)
-    gold = {r.msg_id: r.gold.get("incident_id") or r.msg_id for r in rows}
-    system = {r.msg_id: r.incident_id or r.msg_id for r in rows}
+def _pairwise_from_clusters(gold: Mapping[str, str], system: Mapping[str, str]) -> dict[str, float]:
     tp = fp = fn = 0
     for a, b in combinations(gold, 2):
         g = gold[a] == gold[b]
@@ -144,6 +143,67 @@ def pairwise_dedup(items: Iterable[Judged]) -> dict[str, float]:
         fp += s and not g
         fn += g and not s
     return _prf(tp, fp, fn)
+
+
+def pairwise_dedup(items: Iterable[Judged]) -> dict[str, float]:
+    """Precision, recall, F1 gộp trùng theo cặp tin: cặp cùng sự vụ vàng so với cặp cùng sự vụ hệ thống."""
+    rows = list(items)
+    gold = {r.msg_id: str(r.gold.get("incident_id") or r.msg_id) for r in rows}
+    system = {r.msg_id: str(r.incident_id or r.msg_id) for r in rows}
+    return _pairwise_from_clusters(gold, system)
+
+
+def queue_reduction_ratio(message_count: int, incident_count: int) -> float | None:
+    """Tỉ lệ giảm hàng đợi: số tin trên số sự vụ (AC-F09-19); ``None`` khi chưa có sự vụ nào."""
+    return round(message_count / incident_count, 3) if incident_count > 0 else None
+
+
+def dedup_baselines(
+    items: Iterable[Judged], contact_refs: Mapping[str, str | None]
+) -> dict[str, dict[str, Any]]:
+    """Hai cách làm cơ sở để đối chiếu với bộ gộp (F09 T036, AC-F09-19):
+    ``no_merge`` ("không gộp") và ``phone_only`` ("chỉ gộp khi trùng số")."""
+    rows = list(items)
+    n = len(rows)
+    gold = {r.msg_id: str(r.gold.get("incident_id") or r.msg_id) for r in rows}
+    no_merge_pred = {r.msg_id: r.msg_id for r in rows}
+    phone_pred = {
+        r.msg_id: (f"contact:{ref}" if (ref := contact_refs.get(r.msg_id)) else f"msg:{r.msg_id}")
+        for r in rows
+    }
+    phone_incidents = len(set(phone_pred.values()))
+    return {
+        "no_merge": {
+            "label_vi": "không gộp",
+            "pairwise": _pairwise_from_clusters(gold, no_merge_pred),
+            "incidents": n,
+            "queue_reduction_ratio": queue_reduction_ratio(n, n),
+        },
+        "phone_only": {
+            "label_vi": "chỉ gộp khi trùng số",
+            "pairwise": _pairwise_from_clusters(gold, phone_pred),
+            "incidents": phone_incidents,
+            "queue_reduction_ratio": queue_reduction_ratio(n, phone_incidents),
+        },
+    }
+
+
+def _git_commit() -> str | None:
+    """Mã commit đang đo (rút gọn 12 ký tự), ``None`` khi không có git."""
+    git = shutil.which("git")
+    if git is None:
+        return None
+    try:
+        r = subprocess.run(  # noqa: S603 (tham số cố định, không có đầu vào người dùng)
+            [git, "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*"],
+            cwd=Path(__file__).resolve().parents[4],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
 
 
 def duplicate_handling(
@@ -343,6 +403,7 @@ def evaluate(
         "not_injected_msg_ids": sorted((set(scenario_ids) | set(scenario.labels)) - set(src_to_msg)),
     }
     rows = []
+    contact_refs: dict[str, str | None] = {}
     for sid, gold in scenario.labels.items():
         mid = src_to_msg.get(sid)
         if mid is None:
@@ -350,6 +411,10 @@ def evaluate(
         iid = center.store.msg_to_incident.get(mid)
         inc = center.store.incidents.get(iid) if iid else None
         req = center._requests.get(mid)
+        raw = center.store.messages.get(mid)
+        contact_refs[sid] = (req.contact_ref if req and req.contact_ref else None) or (
+            raw.contact_ref if raw and raw.contact_ref else None
+        )
         rows.append((sid, gold, inc, req))
     n = len(rows)
     if n == 0:
@@ -409,12 +474,21 @@ def evaluate(
         if r[3]:
             by_source[r[3].source.value] += 1
 
+    incidents_system = len({j.incident_id or j.msg_id for j in final})
+    flagged_pairs = _flagged_pairs(center)
     return {
         **header,
+        "measured_meta": {
+            "label": "da_do",
+            "scenario": scenario.scenario_id,
+            "dataset_role": header["dataset_role"],
+            "commit": _git_commit(),
+        },
         "scoring": "at_arrival" if at_arrival else "final_state",
         "messages": n,
-        "incidents_system": len({j.incident_id or j.msg_id for j in final}),
+        "incidents_system": incidents_system,
         "incidents_gold": len({r[1].get("incident_id") or r[0] for r in rows}),
+        "queue_reduction_ratio": queue_reduction_ratio(n, incidents_system),
         "p1_recall": main["p1_recall"],
         "p1_precision": main["p1_precision"],
         "p1_missed": main["p1_missed"],
@@ -431,7 +505,9 @@ def evaluate(
         "true_downgraded_as_suspect": main["true_downgraded_as_suspect"],
         "final_state": _priority_block(final),
         "dedup_pairwise": pairwise_dedup(final),
-        "duplicate_handling": duplicate_handling(final, _flagged_pairs(center)),
+        "dedup_flag_count": len(flagged_pairs),
+        "dedup_baselines": dedup_baselines(final, contact_refs),
+        "duplicate_handling": duplicate_handling(final, flagged_pairs),
         "field_f1": field_f1(final),
         "location_commune_accuracy": round(loc_hit / len(with_gold_loc), 3) if with_gold_loc else None,
         "location_resolved_rate": round(resolved / n, 3),
