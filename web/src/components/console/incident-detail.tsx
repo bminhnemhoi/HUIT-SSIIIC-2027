@@ -9,6 +9,7 @@ import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
 import type { ActionTab } from "@/lib/permissions";
+import { CREDIBILITY_BAND_VI, credibilityBand, type CredibilityBand } from "@/lib/credibility";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
 import { decisionProvenance, requestTextVi } from "@/lib/provenance";
 import {
@@ -264,6 +265,13 @@ function DetailBody({
   );
 }
 
+/** Màu ba bậc độ tin cậy (F13 T031, AC-F13-20): không đỏ, không cam; luôn kèm chữ Cao / Vừa / Thấp. */
+const CREDIBILITY_BAND_STYLE: Record<CredibilityBand, string> = {
+  cao: "text-ok-ink",
+  vua: "text-review-ink",
+  thap: "text-ink-soft",
+};
+
 /** Tab Lý do: vì sao mức này, thanh khẩn cấp cạnh bảng điểm, luật đã kích hoạt (tên tiếng Việt) và nguồn quyết định. */
 function ReasonTab({ d, meta, blindPending }: { d: Detail; meta?: Meta; blindPending?: boolean }) {
   // F13 T030: chưa chọn mức độc lập thì chưa hiện bảng điểm, lý do hay luật đã kích hoạt (có thể gợi mức của máy).
@@ -272,8 +280,26 @@ function ReasonTab({ d, meta, blindPending }: { d: Detail; meta?: Meta; blindPen
   }
   const why = splitRationale(d.rationale_vi);
   const reasons = reasonLines(why.main);
+  // F13 T031: độ tin cậy C của đề xuất theo ba bậc; thiếu số hoặc không phải số thì không hiện dòng này.
+  const band = credibilityBand(d.credibility);
   return (
     <>
+      {band && (
+        <section aria-label="Độ tin cậy của đề xuất">
+          <p className="flex flex-wrap items-center gap-2 text-ui-base">
+            <span className="text-ink-soft">Độ tin cậy:</span>
+            <span
+              className={cn(
+                "inline-flex h-5 items-center rounded-full border border-rule bg-panel px-2 text-xs font-semibold",
+                CREDIBILITY_BAND_STYLE[band],
+              )}
+            >
+              {CREDIBILITY_BAND_VI[band]}
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-ink-soft">Ngưỡng tạm, chưa hiệu chỉnh.</p>
+        </section>
+      )}
       <section aria-labelledby="why-title">
         <h3 id="why-title" className="sr-only">
           Vì sao mức này
