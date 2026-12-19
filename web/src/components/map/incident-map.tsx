@@ -10,7 +10,7 @@ import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
-import { OUT_OF_AREA_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
+import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
@@ -22,6 +22,7 @@ import {
   TEAM_MODES,
   circlePolygon,
   clusterIcon,
+  depthLabelIcon,
   graticule,
   inMapArea,
   incidentFeatures,
@@ -336,6 +337,9 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       map.on("load", () => {
         if (!map) return;
         const m = map;
+        for (const [code, text] of Object.entries(DEPTH_VI)) {
+          m.addImage(`depth:${code}`, depthLabelIcon(`Ngập ${text}`), { pixelRatio: 2 });
+        }
         for (const mode of TEAM_MODES) {
           m.addImage(`team:${mode}:0`, teamIcon(mode, false), { pixelRatio: 2 });
           m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
@@ -474,6 +478,20 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           type: "line",
           source: "flood",
           paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.25 },
+        });
+        // Độ sâu ghi thẳng trên mép vùng ngập; mã lạ thì không có nhãn (chú thích khi rê chuột nói "chưa rõ độ sâu").
+        m.addLayer({
+          id: "flood-depth",
+          type: "symbol",
+          source: "flood",
+          minzoom: 9,
+          filter: ["in", ["get", "depth_class"], ["literal", Object.keys(DEPTH_VI)]],
+          layout: {
+            "symbol-placement": "line",
+            "symbol-spacing": 700,
+            "icon-image": ["concat", "depth:", ["get", "depth_class"]],
+            "icon-rotation-alignment": "viewport",
+          },
         });
         m.addSource("areas", { type: "geojson", data: empty });
         m.addLayer({

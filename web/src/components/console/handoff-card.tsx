@@ -27,7 +27,8 @@ export function HandoffCard({ id, done }: { id: string; done: () => void }) {
       </div>
     );
   }
-  if (q.isError || !q.data) {
+  // Đã có thẻ thì giữ form (và chữ đang gõ) kể cả khi lần đọc lại bị lỗi mạng.
+  if (!q.data) {
     // 409: bảng chuyển đúng nơi chưa được duyệt hoặc chưa có: chỉ báo, không có nút gọi hay nút ghi nhận.
     const unapproved = q.error instanceof ApiError && q.error.status === 409;
     return unapproved ? (
@@ -44,6 +45,9 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
   const [target, setTarget] = useState<HandoverTargetCode | "">(card.target ?? "");
   const [note, setNote] = useState("");
   const handed = Boolean(card.handed_over_by);
+  // Số gọi theo nơi đang chọn, không theo gợi ý: chọn nơi khác thì nút gọi phải đổi theo.
+  const chosen = card.targets.find((t) => t.target === target);
+  const call = chosen?.call ?? card.call;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -74,9 +78,9 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
         <p className="text-ui-md text-ink-soft">Chưa gợi ý nơi nhận. Chọn nơi nhận bên dưới.</p>
       )}
       {card.summary_vi && <p className="text-ui-sm leading-snug text-ink-soft [text-wrap:pretty]">{card.summary_vi}</p>}
-      {card.call && (
-        <a href={`tel:${card.call}`} className={cn(QUIET, "w-full")}>
-          <PhoneIcon className="size-4" aria-hidden /> Gọi {card.call}
+      {call && (
+        <a href={`tel:${call}`} className={cn(QUIET, "w-full")}>
+          <PhoneIcon className="size-4" aria-hidden /> Gọi {chosen?.name_vi ?? card.target_name_vi}, số {call}
         </a>
       )}
       {handed ? (

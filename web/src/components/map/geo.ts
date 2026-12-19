@@ -345,6 +345,26 @@ export function clusterIcon(count: number, rank: number): IconData {
   });
 }
 
+/** Nhãn độ sâu đặt trên mép vùng ngập (như số ghi trên đường đồng mức). Vẽ canvas nên không cần phông glyph. */
+export function depthLabelIcon(text: string): IconData {
+  const w = Math.ceil(text.length * 6.4) + 14;
+  const h = 18;
+  return drawIcon(w, h, (ctx) => {
+    ctx.beginPath();
+    ctx.roundRect(1, 1, w - 2, h - 2, (h - 2) / 2);
+    ctx.fillStyle = MAP_COLORS.ink;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = MAP_COLORS.floodLine;
+    ctx.stroke();
+    ctx.fillStyle = MAP_COLORS.cream;
+    ctx.font = `600 11px ${ICON_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, w / 2, h / 2 + 0.5);
+  });
+}
+
 /** Nhãn chữ "P1" gắn cạnh dấu: P1 nhận ra được cả khi không phân biệt màu (chữ than trên đỏ, tương phản ≥ 4,5:1). */
 export function p1TagIcon(): IconData {
   const w = 21;
