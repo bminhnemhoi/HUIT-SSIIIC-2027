@@ -27,6 +27,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Màu mặc định của sonner là cho nền trắng, chìm hẳn trên nền tối của bàn trực.
+          description: "!text-ink-soft",
         },
       }}
       {...props}

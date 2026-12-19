@@ -9,6 +9,7 @@ import type { HandoverCard as Card, HandoverTargetCode } from "@/lib/api/gd1-typ
 import { fmtTime } from "@/lib/format";
 import { REASON_PII_HINT } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { plainSummaryVi } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { FIELD, LABEL, QUIET, Submit } from "./incident-actions";
 
@@ -77,7 +78,7 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
       ) : (
         <p className="text-ui-md text-ink-soft">Chưa gợi ý nơi nhận. Chọn nơi nhận bên dưới.</p>
       )}
-      {card.summary_vi && <p className="text-ui-sm leading-snug text-ink-soft [text-wrap:pretty]">{card.summary_vi}</p>}
+      {card.summary_vi && <p className="text-ui-sm leading-snug text-ink-soft [text-wrap:pretty]">{plainSummaryVi(card.summary_vi)}</p>}
       {call && (
         <a href={`tel:${call}`} className={cn(QUIET, "w-full")}>
           <PhoneIcon className="size-4" aria-hidden /> Gọi {chosen?.name_vi ?? card.target_name_vi}, số {call}

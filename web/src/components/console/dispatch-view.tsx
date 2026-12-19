@@ -342,13 +342,13 @@ function PlanSheet({
     !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
       ? describeTravelSource(plan.closures_snapshot)
       : null;
-  const stops = stopOrder(plan.assignments);
-
   const chosen = useMemo(() => {
     const out: Record<string, string> = {};
     for (const a of plan.assignments) out[a.incident_id] = swapped[a.incident_id] ?? a.team_id;
     return out;
   }, [plan.assignments, swapped]);
+  // Lệnh đã đổi đội không còn nằm trên tuyến của đội cũ, nên không tính vào "điểm 2/2".
+  const stops = stopOrder(plan.assignments.filter((a) => chosen[a.incident_id] === a.team_id));
   const conflicts = useMemo(() => new Set(swapConflicts(plan, picked, chosen)), [plan, picked, chosen]);
   // Đội đã đổi không còn trong danh sách chọn được (vừa nhận nhiệm vụ khác): giữ lựa chọn, khóa nút duyệt cho tới khi
   // chọn lại. Lệnh bỏ tick không xét trùng hay khóa.
@@ -394,10 +394,7 @@ function PlanSheet({
     <article aria-labelledby={`plan-${plan.plan_id}`}>
       <header className="flex items-start justify-between gap-3 px-6 pt-5">
         <div>
-          <p className="text-xs text-ink-soft">
-            Phương án <span className="font-mono">{plan.plan_id}</span>
-          </p>
-          <h2 id={`plan-${plan.plan_id}`} className="mt-1 font-display text-[1.375rem] leading-tight">
+          <h2 id={`plan-${plan.plan_id}`} className="font-display text-ui-xl leading-tight whitespace-nowrap">
             Duyệt từng lệnh
           </h2>
         </div>
@@ -446,35 +443,7 @@ function PlanSheet({
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
                   <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
                 </p>
-                {canSwapRows && support.length === 0 ? (
-                  <div className="mt-1.5">
-                    <TeamSwap
-                      incidentId={a.incident_id}
-                      options={options}
-                      value={chosenId}
-                      chosenTeam={chosenTeam}
-                      onChange={(teamId) => setSwap(a.incident_id, teamId)}
-                      stale={stale}
-                    />
-                    {!changed && stop && (
-                      <p className="mt-0.5 text-xs text-ink-soft">
-                        Điểm {stop.n}/{stop.of} của đội này
-                      </p>
-                    )}
-                    {changed && (
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
-                        <span>Máy đề xuất: {teamDisplayName(team, a.team_id)}</span>
-                        <button
-                          type="button"
-                          onClick={() => setSwap(a.incident_id, a.team_id)}
-                          className="font-medium text-primary underline underline-offset-2"
-                        >
-                          Dùng lại đội đề xuất
-                        </button>
-                      </p>
-                    )}
-                  </div>
-                ) : (
+                {!(canSwapRows && support.length === 0) && (
                   <>
                     <p className="mt-0.5 truncate text-xs text-ink-soft">
                       {teamDisplayName(team, a.team_id)} · {TEAM_MODE_VI[a.mode] ?? a.mode}
@@ -534,6 +503,35 @@ function PlanSheet({
                   <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
                 </p>
               )}
+              {canSwapRows && support.length === 0 && (
+              <div className="col-span-2 col-start-2 mt-2">
+                <TeamSwap
+                  incidentId={a.incident_id}
+                  options={options}
+                  value={chosenId}
+                  chosenTeam={chosenTeam}
+                  onChange={(teamId) => setSwap(a.incident_id, teamId)}
+                  stale={stale}
+                />
+                {!changed && stop && (
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    Điểm {stop.n}/{stop.of} của đội này
+                  </p>
+                )}
+                {changed && (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+                    <span>Máy đề xuất: {teamDisplayName(team, a.team_id)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSwap(a.incident_id, a.team_id)}
+                      className="font-medium text-primary underline underline-offset-2"
+                    >
+                      Dùng lại đội đề xuất
+                    </button>
+                  </p>
+                )}
+              </div>
+              )}
             </li>
           );
         })}
@@ -545,8 +543,13 @@ function PlanSheet({
         <p className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
           <span>
-            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."}
-            {travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+            Thời gian đi chỉ để tham khảo.{travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+            {etaBasis && (
+              <details className="mt-1">
+                <summary className="cursor-pointer font-medium text-ink">Cách tính thời gian</summary>
+                <span className="mt-1 block">{etaBasis}</span>
+              </details>
+            )}
           </span>
         </p>
         {travel && (
@@ -587,7 +590,7 @@ function PlanSheet({
             <div className="flex items-center gap-2">
               <Gate allowed={isChief} tip={roleTip}>
                 <Button
-                  className="h-11 flex-1 rounded-full"
+                  className="h-11 flex-1 rounded-control"
                   disabled={!isChief || decide.isPending || picked.size === 0 || locked}
                   onClick={() => send([...picked])}
                 >
@@ -596,7 +599,7 @@ function PlanSheet({
                 </Button>
               </Gate>
               <Gate allowed={isChief} tip={roleTip}>
-                <Button variant="outline" className="h-11 rounded-full" disabled={!isChief || decide.isPending} onClick={() => send([])}>
+                <Button variant="outline" className="h-11 rounded-control" disabled={!isChief || decide.isPending} onClick={() => send([])}>
                   Từ chối
                 </Button>
               </Gate>

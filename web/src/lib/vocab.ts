@@ -171,6 +171,16 @@ export const EVIDENCE_VI: Record<EvidenceType, string> = {
   mau_thuan: "Mâu thuẫn",
 };
 
+/**
+ * Câu tóm tắt bàn giao do máy chủ dựng có mã bằng chứng ("bao_cao_doc_lap ev-25d…"). Người trực đọc câu này qua điện
+ * thoại cho 113/114/115, nên đổi mã loại thành tên tiếng Việt và bỏ mã số; mã đầy đủ vẫn ở tab Bằng chứng và nhật ký.
+ */
+export function plainSummaryVi(text: string): string {
+  return text
+    .replace(/\s+ev-[0-9a-z]+/gi, "")
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b|\bmua\b(?=[,.])/g, (code) => EVIDENCE_VI[code as EvidenceType]?.toLowerCase() ?? code);
+}
+
 export const CALLBACK_VI: Record<CallbackResult, string> = {
   xac_nhan: "Liên lạc được, còn nguy hiểm",
   da_an_toan: "Người dân đã an toàn",
