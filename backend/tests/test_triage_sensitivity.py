@@ -6,7 +6,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from cuunan.domain.enums import Channel, Hazard, LocationResolution, Priority, Vulnerable, WaterTrend
+from cuunan.domain.enums import (
+    Channel,
+    Hazard,
+    LocationResolution,
+    Priority,
+    ResultSource,
+    Vulnerable,
+    WaterTrend,
+)
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import new_incident
 from cuunan.triage.scoring import WEIGHTS
@@ -48,6 +56,8 @@ def _incident(
             confidence=0.6,
         ),
         extraction_confidence=0.9,
+        source=ResultSource.RULES,
+        model_version="rules+vi-norm-2026.12.11",
     )
     return new_incident(req)
 
@@ -64,10 +74,19 @@ def test_weight_perturbation_never_loses_p1():
     incidents = [
         # Ca tính mạng sàn P1 (trẻ sơ sinh + nước dâng)
         _incident("inc-p1-newborn", hazards=[Hazard.NUOC_DANG], vulnerable=[Vulnerable.TRE_SO_SINH]),
-        # Ca tính mạng sàn P1 (mắc kẹt + người già)
-        _incident("inc-p1-elderly", hazards=[Hazard.MAC_KET], vulnerable=[Vulnerable.NGUOI_GIA]),
+        # Ca tính mạng sàn P1 (mắc kẹt + nước dâng + người già)
+        _incident(
+            "inc-p1-elderly",
+            hazards=[Hazard.MAC_KET, Hazard.NUOC_DANG],
+            vulnerable=[Vulnerable.NGUOI_GIA],
+        ),
         # Ca P2 thông thường
-        _incident("inc-p2", hazards=[Hazard.NUOC_DANG], vulnerable=[Vulnerable.TRE_EM], water_trend=WaterTrend.DANG_LEN),
+        _incident(
+            "inc-p2",
+            hazards=[Hazard.NUOC_DANG],
+            vulnerable=[Vulnerable.TRE_EM],
+            water_trend=WaterTrend.DANG_LEN,
+        ),
         # Ca P3 nhu yếu phẩm
         _incident(
             "inc-p3",
