@@ -343,87 +343,11 @@ LANDLINE = re.compile(
 
 
 # ------------------------------------------------------------------ che tên cho bản gửi ra ngoài (F06 T019, AC-F06-13)
-# Bộ từ nhận diện tên thống nhất với ``pii_patterns.py`` (nhánh feat/goong-geo): danh xưng có dấu và không dấu, từ
-# không phải tên (giữ cụm thân tộc như "bà ngoại", "bà con", "ông bà"), họ phổ biến và tên đệm "Văn"/"Thị".
+# Dùng lại trực tiếp bộ nhận diện tên của ``cuunan.policy.pii_patterns`` (đã gộp từ nhánh feat/goong-geo #162):
+# một định nghĩa duy nhất cho cả POL-007 và bước che gửi ra mô hình đám mây, không giữ bản sao thứ hai.
 NAME_MASK = "[TÊN]"
-_HONORIFICS_VI = frozenset(
-    unicodedata.normalize("NFC", w)
-    for w in ("ông", "bà", "anh", "chị", "em", "cô", "chú", "bác", "cháu", "cụ", "dì", "mợ", "thím", "cậu")
-)
-_HONORIFICS_PLAIN = frozenset(fold(w) for w in _HONORIFICS_VI)
-_DIACRITIC_HONORIFICS = _HONORIFICS_VI - {"anh", "em"}
-_NOT_A_NAME = frozenset(
-    unicodedata.normalize("NFC", w)
-    for w in (
-        "con", "nội", "ngoại", "già", "cả", "ấy", "đó", "này", "kia", "ta", "nó", "mình", "và", "với",
-        "ở", "tại", "bị", "đã", "đang", "cần", "kẹt", "lão", "bà", "ông", "cụ", "cháu", "chủ", "hàng",
-        "xóm", "cũng", "thì", "mà", "đi", "về", "lên", "xuống", "không", "có", "được", "phải", "nhà",
-        "mẹ", "bầu", "bé", "em", "chị", "anh", "ý", "giáo", "mấy", "nào", "đâu", "gì", "trong", "ngoài",
-        "trên", "dưới", "thôn", "buôn", "ấp", "làng", "khu", "tổ", "xã", "phường", "huyện", "tỉnh",
-        "thị", "đường", "số", "người", "tôi", "tui", "chúng", "gọi", "nhờ", "ơi", "ạ",
-    )
-)  # fmt: skip
-_NOT_A_NAME_ASCII = frozenset(fold(w) for w in _NOT_A_NAME)
-_SURNAMES = frozenset(
-    unicodedata.normalize("NFC", w)
-    for w in (
-        "nguyễn", "trần", "lê", "phạm", "hoàng", "huỳnh", "phan", "vũ", "võ", "đặng", "bùi", "đỗ",
-        "hồ", "ngô", "dương", "lý",
-    )
-)  # fmt: skip
-_SURNAMES_ASCII = frozenset(fold(w) for w in _SURNAMES)
-_MIDDLE_NAMES = frozenset({"văn", "thị"})
-_MIDDLE_NAMES_ASCII = frozenset({"van", "thi"})
-_STREET_WORDS = frozenset(
-    {"đường", "phố", "đ", "hẻm", "ngõ", "kiệt", "duong", "pho", "d", "hem", "ngo", "kiet", "khu", "ql"}
-)
 _WORD_TOKEN = re.compile(r"\w+", re.UNICODE)
 _MAX_NAME_WORDS = 4
-
-
-def _is_name_token(honorific: str, token: str) -> bool:
-    if not token[:1].isalpha():
-        return False
-    low = unicodedata.normalize("NFC", token.lower())
-    not_name = _NOT_A_NAME_ASCII if not has_diacritics(low) else _NOT_A_NAME
-    if low in not_name:
-        return False
-    if token[0].isupper():
-        return True
-    h_nfc = unicodedata.normalize("NFC", honorific.lower())
-    return h_nfc in _DIACRITIC_HONORIFICS
-
-
-def _is_full_name_at(words: list[re.Match[str]], text: str, i: int) -> int:
-    """Trả về chỉ số kết thúc (exclusive) nếu ``words[i:]`` là họ + tên đệm + tên, ngược lại 0."""
-    if i + 2 >= len(words):
-        return 0
-    a, b, c = words[i], words[i + 1], words[i + 2]
-    if not (text[a.end() : b.start()].isspace() and text[b.end() : c.start()].isspace()):
-        return 0
-    if not c.group()[:1].isalpha():
-        return 0
-    sa = unicodedata.normalize("NFC", a.group().lower())
-    sb = unicodedata.normalize("NFC", b.group().lower())
-    surname = sa in _SURNAMES or (not has_diacritics(sa) and sa in _SURNAMES_ASCII)
-    middle = sb in _MIDDLE_NAMES or (not has_diacritics(sb) and sb in _MIDDLE_NAMES_ASCII)
-    if not (surname and middle):
-        return 0
-    if fold(sb) == "thi" and fold(c.group()) in {"tran", "xa"}:
-        return 0
-    if i > 0 and text[words[i - 1].end() : a.start()].isspace():
-        prev = unicodedata.normalize("NFC", words[i - 1].group().lower())
-        if prev in _STREET_WORDS:
-            return 0
-    end_idx = i + 3
-    if (
-        end_idx < len(words)
-        and text[words[end_idx - 1].end() : words[end_idx].start()].isspace()
-        and words[end_idx].group()[0].isupper()
-        and unicodedata.normalize("NFC", words[end_idx].group().lower()) not in _NOT_A_NAME
-    ):
-        end_idx += 1
-    return end_idx
 
 
 def mask_for_external(text: str) -> str:
@@ -432,8 +356,11 @@ def mask_for_external(text: str) -> str:
     Giữ nguyên cụm thân tộc ("bà ngoại", "bà con", "ông bà"), số đếm ("ba nguoi") và tên đường
     ("đường Nguyễn Thị Minh Khai"). Hàm thuần, gọi hai lần cho cùng kết quả (AC-F06-13).
     """
+    from cuunan.policy import pii_patterns
+
     s = to_nfc_clean(text)
     words = list(_WORD_TOKEN.finditer(s))
+    word_strs = [m.group() for m in words]
     spans: list[tuple[int, int]] = []
     i = 0
     while i < len(words):
@@ -442,12 +369,12 @@ def mask_for_external(text: str) -> str:
         if w.start() > 0 and s[w.start() - 1] == "[":
             i += 1
             continue
-        if is_title(w.group(), _HONORIFICS_VI, _HONORIFICS_PLAIN):
+        if w.group().lower() in pii_patterns.HONORIFICS:
             j = i + 1
             if (
                 j < len(words)
                 and s[words[j - 1].end() : words[j].start()].isspace()
-                and _is_name_token(w.group(), words[j].group())
+                and pii_patterns.name_follows(w.group(), words[j].group())
             ):
                 j += 1
                 while (
@@ -455,7 +382,6 @@ def mask_for_external(text: str) -> str:
                     and j - i <= _MAX_NAME_WORDS
                     and s[words[j - 1].end() : words[j].start()].isspace()
                     and words[j].group()[0].isupper()
-                    and unicodedata.normalize("NFC", words[j].group().lower()) not in _NOT_A_NAME
                 ):
                     j += 1
                 span_end = words[j - 1].end()
@@ -465,10 +391,21 @@ def mask_for_external(text: str) -> str:
                 spans.append((w.start(), span_end))
                 i = j
                 continue
-        full_end = _is_full_name_at(words, s, i)
-        if full_end:
-            spans.append((w.start(), words[full_end - 1].end()))
-            i = full_end
+        if (
+            i + 2 < len(words)
+            and s[words[i].end() : words[i + 1].start()].isspace()
+            and s[words[i + 1].end() : words[i + 2].start()].isspace()
+            and pii_patterns.full_name_at(word_strs, i)
+        ):
+            end_idx = i + 3
+            if (
+                end_idx < len(words)
+                and s[words[end_idx - 1].end() : words[end_idx].start()].isspace()
+                and words[end_idx].group()[0].isupper()
+            ):
+                end_idx += 1
+            spans.append((w.start(), words[end_idx - 1].end()))
+            i = end_idx
             continue
         i += 1
     for start, end in reversed(spans):

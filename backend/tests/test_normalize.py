@@ -353,6 +353,13 @@ def test_names_masked_only_in_external_payload():
     # Idempotent: gọi hai lần cho cùng kết quả
     assert mask_for_external(masked) == masked
 
+    # Thống nhất hoàn toàn với bộ nhận diện tên của POL-007 (F06 T019)
+    from cuunan.policy.pii_patterns import has_person_name
+
+    assert not has_person_name(masked)
+    assert not has_person_name(full_name_masked)
+    assert not has_person_name(mask_for_external("Nguyễn Văn An dang bi mac ket o thon 3"))
+
 
 # --- F06 T026 (AC-F06-17): hợp đồng NormalizedText và validator.
 def test_normalized_text_contract_validators():
