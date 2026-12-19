@@ -30,7 +30,7 @@ function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" 
 
 /**
  * Dòng cuối khối hàng đợi (F12 T048): số hộ trong vùng ngập chưa rõ tình trạng và độ phủ; cả dòng là một nút mở
- * thẻ "Rà soát hộ". Ẩn với vai không xem được sổ hộ, khi đang tải hoặc lỗi, và khi không còn hộ nào.
+ * thẻ "Rà soát hộ". Ẩn với vai không xem được sổ hộ, khi chưa đọc được lần nào, và khi không còn hộ nào.
  */
 export function HouseholdFooter({ onOpen }: { onOpen: () => void }) {
   const identity = useIdentity();
@@ -42,8 +42,9 @@ function HouseholdFooterButton({ onOpen }: { onOpen: () => void }) {
   // Dòng chỉ cần tổng số hộ của cả hàng nên xin đúng một dòng.
   const review = useHouseholdReview(1, 1);
   const coverage = useHouseholdCoverage();
-  if (review.isPending || review.isError) return null;
-  const total = review.data?.total ?? 0;
+  // Lần đọc lại bị lỗi mạng thì giữ số cũ: dòng này biến mất sẽ bị hiểu là không còn hộ nào.
+  if (!review.data) return null;
+  const total = review.data.total;
   if (total <= 0) return null;
   const cov = coverage.data;
   return (
@@ -86,6 +87,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
   const coverage = useHouseholdCoverage();
   const check = useRequestHouseholdCheck();
   const rows = review.data?.rows ?? [];
+  const total = review.data?.total ?? 0;
   const cov = coverage.data;
   const ask = (householdId: string) => {
     check.mutate(
@@ -127,16 +129,15 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
               <div className="h-10 w-44 animate-pulse rounded-control bg-secondary motion-reduce:animate-none" />
             </li>
           ))}
-        {!review.isPending && review.isError && (
+        {review.isError && !review.data && (
           <li className="px-3 py-3">
             <ErrorNotice error={review.error} />
           </li>
         )}
-        {!review.isPending && !review.isError && rows.length === 0 && (
+        {review.data && rows.length === 0 && (
           <li className="px-3 py-3 text-ui-sm text-ink-soft">Không còn hộ nào chưa rõ tình trạng.</li>
         )}
-        {!review.isPending &&
-          !review.isError &&
+        {review.data &&
           rows.map((r) => (
             <HouseholdRow
               key={r.household_id}
@@ -146,6 +147,11 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
               onRequest={() => ask(r.household_id)}
             />
           ))}
+        {total > rows.length && rows.length > 0 && (
+          <li className="px-3 py-3 text-ui-sm text-ink-soft">
+            Hiện {rows.length} trên {total} hộ, xếp theo thứ tự cần kiểm tra trước.
+          </li>
+        )}
       </ul>
     </section>
   );

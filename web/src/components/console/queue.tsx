@@ -506,7 +506,9 @@ export const Queue = memo(function Queue({
               ? "Không thấy sự vụ nào khớp."
               : showingSafe
                 ? "Chưa có nơi nào đã an toàn."
-                : "Không có sự vụ nào ở mục này."}
+                : filters.communes.length > 0
+                  ? "Không có sự vụ nào ở các xã đang lọc."
+                  : "Không có sự vụ nào ở mục này."}
           </li>
         )}
         {rows.length > 0 && (

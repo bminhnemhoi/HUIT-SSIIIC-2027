@@ -397,7 +397,8 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           Tự động hóa: ĐÃ DỪNG
         </span>
       )}
-      {!automationStopped && (
+      {/* Đang dừng thì nhường chỗ cho nhãn, trừ khi chuỗi băm lỗi: cảnh báo đó luôn phải thấy. */}
+      {(!automationStopped || h?.ledger_valid === false) && (
         <Pill
           hint={
             !h || apiDown

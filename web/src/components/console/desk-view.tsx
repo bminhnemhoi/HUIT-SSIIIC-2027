@@ -173,6 +173,7 @@ export function DeskView() {
   );
   const openSearch = useCallback((open: boolean) => {
     setSearchOpen(open);
+    if (open) setHouseholds(false); // ô tìm nằm trong hàng đợi, đang bị thẻ "Rà soát hộ" thay chỗ
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
     // Đóng tìm thì bỏ chữ đã gõ và nhóm trạng thái đã chọn trong ô tìm (nhóm "đã an toàn" ở dòng số liệu giữ nguyên).
     // Lọc xã KHÔNG bị xóa khi đóng ô tìm (F12 T042).
@@ -228,11 +229,13 @@ export function DeskView() {
       // Sa bàn mở thì hai bảng bên đã thu lại (inert) và không còn nút «Mở rộng»: phím tắt chỉ có thể tác động ngầm lên
       // những thứ người trực không thấy (M đổi trạng thái «mở rộng» bị ẩn, J/K đổi sự vụ, G bật chế độ ghim).
       if (state.current.sandboxOn) return;
-      const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio']");
+      const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio'], [role='dialog']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
       // Mũi tên trên bản đồ đang có tiêu điểm là để di chuyển bản đồ.
       if (arrow && target?.closest(".maplibregl-canvas-container, [role='tablist'], [role='toolbar']")) return;
+      // Đang rà soát hộ thì hàng đợi không hiện: đừng đổi sự vụ ngầm, để mũi tên cuộn danh sách hộ.
+      if (s.households && (e.key === "j" || e.key === "k" || arrow)) return;
       if (e.key === "j" || e.key === "k" || arrow) {
         e.preventDefault();
         const id = move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);

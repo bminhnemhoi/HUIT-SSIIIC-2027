@@ -225,6 +225,11 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.blindMode, qk.incidents, ["incident"]);
     });
+    // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
+    source.addEventListener("automation", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.automation, qk.ledger);
+    });
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
       const data = parse<{ kind?: string; incident_id?: string; message_vi?: string }>(e);
