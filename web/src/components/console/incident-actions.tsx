@@ -9,7 +9,7 @@ import { ESCALATION_ROLES, FIELD_EDIT_ROLES, HANDOVER_ROLES } from "@/lib/api/gd
 import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
-import { canDecidePriority, REASON_PII_HINT, type ActionTab } from "@/lib/permissions";
+import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
 import { EditFieldsForm } from "./edit-fields-form";
 import { ErrorNotice } from "./error-notice";
@@ -158,6 +158,9 @@ export function IncidentActions({
   const mayDecide = canDecidePriority(identity.role);
   const review = detail.pending_review;
   const pinning = pin.active || pin.pending != null;
+  // F13 T030: đang chờ người trực chọn mức độc lập thì chưa mở "Duyệt" và "Đổi mức" (máy chưa hiện đề xuất).
+  const blindPending = detail.blind_pending === true;
+  const tabOpts = { role: identity.role, pendingReview: review, noLocation: false, blindPending };
 
   // Mục của menu "⋯" theo vai và trạng thái sự vụ (đúng bảng quyền của máy chủ); không có mục nào thì không hiện nút.
   // Tách và gộp chỉ với sự vụ còn mở (đã đóng thì máy chủ từ chối); tách cần ít nhất hai tin mới đáng mở.
@@ -171,7 +174,13 @@ export function IncidentActions({
     ...(detail.state === "ESCALATED" && ESCALATION_ROLES.includes(identity.role) ? (["tra-ve"] as const) : []),
   ];
   const hasMenu = menu.length > 0;
-  const raw: ActionTab | null = pinning ? "ghim" : open === "duyet" && !review ? null : open;
+  const raw: ActionTab | null = pinning
+    ? "ghim"
+    : open != null && visibleTab(open, tabOpts) == null
+      ? null
+      : open === "duyet" && !review
+        ? null
+        : open;
   // Thao tác trong menu đã không còn dùng được (đổi vai, sự vụ hết ESCALATED) thì đóng form.
   const current: ActionTab | null = raw != null && isMenuTab(raw) && !menu.includes(raw) ? null : raw;
   // Form nằm trên hàng nút (như file mẫu), nên khi người trực mở form thì đưa con trỏ vào ô đầu tiên của form: dùng
@@ -197,8 +206,9 @@ export function IncidentActions({
     );
   }
 
-  const tabs: ActionTab[] = review ? ["goi-lai", "ghim", "duyet"] : ["goi-lai", "ghim", "doi-muc"];
-  const primary: ActionTab = review ? "duyet" : "goi-lai";
+  const baseTabs: ActionTab[] = review ? ["goi-lai", "ghim", "duyet"] : ["goi-lai", "ghim", "doi-muc"];
+  const tabs: ActionTab[] = baseTabs.filter((t) => visibleTab(t, tabOpts) != null);
+  const primary: ActionTab = review && !blindPending ? "duyet" : "goi-lai";
   const toggle = (t: ActionTab) => {
     if (current === t) {
       fromMenu.current = false;
@@ -242,7 +252,7 @@ export function IncidentActions({
           hasMenu ? "grid-cols-[1fr_1fr_1fr_40px]" : "grid-cols-3",
         )}
       >
-        <div role="tablist" aria-label="Thao tác" className="col-span-3 grid grid-cols-3 gap-2">
+        <div role="tablist" aria-label="Thao tác" className={cn("col-span-3 grid gap-2", tabs.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
           {tabs.map((t) => {
             const on = current === t;
             return (
