@@ -88,7 +88,9 @@ def test_aggregate_median_p90(tmp_path):
                 w.writerow([iid, "tin mẫu", prio, sec])
 
     sheets = [load_participant_sheet(p1_sheet), load_participant_sheet(p2_sheet)]
-    summary = aggregate_sheets(sheets, gold=gold, system={"M1": "P1", "M2": "P2", "M3": "P1", "M4": "P3", "M5": "P2"})
+    summary = aggregate_sheets(
+        sheets, gold=gold, system={"M1": "P1", "M2": "P2", "M3": "P1", "M4": "P3", "M5": "P2"}
+    )
     assert summary["participants"] == 2
     assert summary["total_completed"] == 10
     assert summary["seconds_median"] == pytest.approx(31.0)
@@ -125,19 +127,85 @@ def test_tto_from_ledger(tmp_path):
     t0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=VN_TZ)
     entries = [
         # Sự vụ INC-1 (P1): người trực duyệt sau 120 giây
-        {"seq": 0, "at": t0.isoformat(), "actor_kind": "system", "actor_id": "cong", "action": "MSG:RECEIVED", "incident_id": "INC-1", "payload": {"msg_id": "M1"}},
-        {"seq": 1, "at": (t0 + timedelta(seconds=5)).isoformat(), "actor_kind": "system", "actor_id": "triage", "action": "TRIAGE", "incident_id": "INC-1", "payload": {"category": "P1"}},
-        {"seq": 2, "at": (t0 + timedelta(seconds=120)).isoformat(), "actor_kind": "human", "actor_id": "truc-xa-1", "action": "REVIEW", "incident_id": "INC-1", "payload": {"decision": "DUYET"}},
+        {
+            "seq": 0,
+            "at": t0.isoformat(),
+            "actor_kind": "system",
+            "actor_id": "cong",
+            "action": "MSG:RECEIVED",
+            "incident_id": "INC-1",
+            "payload": {"msg_id": "M1"},
+        },
+        {
+            "seq": 1,
+            "at": (t0 + timedelta(seconds=5)).isoformat(),
+            "actor_kind": "system",
+            "actor_id": "triage",
+            "action": "TRIAGE",
+            "incident_id": "INC-1",
+            "payload": {"category": "P1"},
+        },
+        {
+            "seq": 2,
+            "at": (t0 + timedelta(seconds=120)).isoformat(),
+            "actor_kind": "human",
+            "actor_id": "truc-xa-1",
+            "action": "REVIEW",
+            "incident_id": "INC-1",
+            "payload": {"decision": "DUYET"},
+        },
         # Sự vụ INC-2 (P1): đội nhận nhiệm vụ sau 240 giây
-        {"seq": 3, "at": t0.isoformat(), "actor_kind": "system", "actor_id": "cong", "action": "MSG:RECEIVED", "incident_id": "INC-2", "payload": {"msg_id": "M2"}},
-        {"seq": 4, "at": (t0 + timedelta(seconds=4)).isoformat(), "actor_kind": "system", "actor_id": "triage", "action": "TRIAGE", "incident_id": "INC-2", "payload": {"category": "P1"}},
-        {"seq": 5, "at": (t0 + timedelta(seconds=240)).isoformat(), "actor_kind": "human", "actor_id": "doi-1", "action": "TEAM:UPDATE", "incident_id": "INC-2", "payload": {"status": "DANG_DI"}},
+        {
+            "seq": 3,
+            "at": t0.isoformat(),
+            "actor_kind": "system",
+            "actor_id": "cong",
+            "action": "MSG:RECEIVED",
+            "incident_id": "INC-2",
+            "payload": {"msg_id": "M2"},
+        },
+        {
+            "seq": 4,
+            "at": (t0 + timedelta(seconds=4)).isoformat(),
+            "actor_kind": "system",
+            "actor_id": "triage",
+            "action": "TRIAGE",
+            "incident_id": "INC-2",
+            "payload": {"category": "P1"},
+        },
+        {
+            "seq": 5,
+            "at": (t0 + timedelta(seconds=240)).isoformat(),
+            "actor_kind": "human",
+            "actor_id": "doi-1",
+            "action": "TEAM:UPDATE",
+            "incident_id": "INC-2",
+            "payload": {"status": "DANG_DI"},
+        },
         # Sự vụ INC-3 (P2): chưa có người nhận trách nhiệm nào
-        {"seq": 6, "at": t0.isoformat(), "actor_kind": "system", "actor_id": "cong", "action": "MSG:RECEIVED", "incident_id": "INC-3", "payload": {"msg_id": "M3"}},
-        {"seq": 7, "at": (t0 + timedelta(seconds=6)).isoformat(), "actor_kind": "system", "actor_id": "triage", "action": "TRIAGE", "incident_id": "INC-3", "payload": {"category": "P2"}},
+        {
+            "seq": 6,
+            "at": t0.isoformat(),
+            "actor_kind": "system",
+            "actor_id": "cong",
+            "action": "MSG:RECEIVED",
+            "incident_id": "INC-3",
+            "payload": {"msg_id": "M3"},
+        },
+        {
+            "seq": 7,
+            "at": (t0 + timedelta(seconds=6)).isoformat(),
+            "actor_kind": "system",
+            "actor_id": "triage",
+            "action": "TRIAGE",
+            "incident_id": "INC-3",
+            "payload": {"category": "P2"},
+        },
     ]
     ledger_path = tmp_path / "drill.jsonl"
-    ledger_path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in entries) + "\n", encoding="utf-8")
+    ledger_path.write_text(
+        "\n".join(json.dumps(e, ensure_ascii=False) for e in entries) + "\n", encoding="utf-8"
+    )
 
     loaded = load_ledger_jsonl(ledger_path)
     report = compute_tto(loaded)
