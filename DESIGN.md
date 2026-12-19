@@ -120,17 +120,28 @@ Chỉ động `transform`, `opacity`, `clip-path`. Không `transition: all`. Kh�
 - Chỉ con người hạ được P1; mọi tác dụng ra ngoài đi qua một bước xác nhận (`ConfirmAction`: tiêu đề là động từ + kết quả, focus đầu ở nút Hủy, Esc hủy, bấm ra ngoài không đóng).
 - Chạy OFFLINE: font, icon, bản đồ đều tự host.
 
+## Luật nền
+Người chốt: Lâm Tiến · Ngày: 19/12/2026. Luật này thắng mọi mục mô tả cũ phía trên.
+1. Tối giản, mỗi thông tin chỉ hiện một chỗ.
+2. Khối cao vừa nội dung, dính mép màn hình.
+3. Chỉ ba mức bo góc: `radius-frame`, `radius-control`, `radius-full`.
+4. Một kiểu bóng mềm `shadow-float` cho khối nổi; không kính mờ, vân nền, chuyển màu.
+5. Mỗi lúc chỉ một nút chính màu tím.
+6. Tối đa hai họ phông; hiện dùng một: Be Vietnam Pro.
+7. Không hiện mã lệnh hay mã nội bộ cho cán bộ trực.
+8. Không dùng hộp gợi ý mặc định của trình duyệt.
+9. Ký hiệu nào cũng có chữ đi kèm hoặc gợi ý; không chỉ dựa vào màu.
+
 ## 12. Hướng đã chốt
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
 - **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
 - **H-05** · Người chốt: Lâm Tiến · Ngày: 18/12/2026 · Sắp lại Bàn trực theo `docs/design/ban-truc-xa-layout-v3.html`: khối dính mép, cao vừa nội dung, ba bậc bo góc `radius-frame` 18 px, `radius-control` 8 px, `radius-full`; bỏ kính mờ, vân giấy và mép xé ở Bàn trực và thanh icon. Các màn khác giữ nguyên tới khi làm lại.
+- **H-07** · Người chốt: Lâm Tiến · Ngày: 19/12/2026 · Phông, bóng, ký hiệu và tên. (1) Cả ứng dụng chỉ dùng Be Vietnam Pro; bỏ Lora và IBM Plex Mono. (2) Khối nổi trên bản đồ và hộp nổi có một kiểu bóng mềm `shadow-float`; nút, dòng danh sách và thẻ không có bóng; vẫn không kính mờ, vân nền, chuyển màu (sửa phần "không bóng đổ" của H-05, H-06). (3) Bản đồ và hàng đợi dùng chung bộ hình: P1 tam giác, chờ duyệt thoi, P2 tròn, P3 vòng rỗng; đội là ô vuông bo nhẹ có hình phương tiện; vùng ngập ghi độ sâu bằng lời. (4) Tên sản phẩm là Kairos; logo tạm dùng hướng B của `design/logo/`, chờ Lâm Tiến xác nhận.
 - **H-04** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 15/12/2026 · Thang chữ, khoảng cách, bo góc, bóng và chuyển động theo giá trị đề xuất trong spec F41 (data-model mục 2.2). Mới có trong tệp token, chưa nối vào giao diện.
 
 ## 13. Chưa chốt
-- **N-01** · Người quyết: Lâm Tiến · Logo Kairos.
-- **N-02** · Người quyết: Lâm Tiến · Có dùng PP Neue Montreal cho chữ giao diện không (tệp phông không được đưa lên git công khai).
-- **N-04** · Người quyết: Lâm Tiến · Giữ ba họ phông hay rút còn hai như spec F41.
+- **N-01** · Người quyết: Lâm Tiến · Xác nhận logo Kairos hướng B (đang dùng tạm) hay chọn A, C trong `design/logo/`.
 
 ## 14. Ngoại lệ
 Chưa có.

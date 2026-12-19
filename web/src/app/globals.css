@@ -344,6 +344,9 @@
   filter: none;
 }
 /* Dòng nguồn bản đồ: luôn hiện (giấy phép OSM) nhưng nhỏ, mờ, không có dải nền. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
 .maplibregl-ctrl-attrib {
   font-size: 10px;
   line-height: 1.4;

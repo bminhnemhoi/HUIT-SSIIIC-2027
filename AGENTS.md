@@ -12,7 +12,7 @@
   - Schema: mục 5.4.
   - Phạm vi demo 12/12: mục 10.1.
 - Ghi chú nghiên cứu gốc nằm ở `research_notes/Nâng cấp Aegis cho SSIIC 2026/`, gồm 01 đến 06.
-- Tên sản phẩm **chưa chốt**. Luôn viết đúng placeholder `[Tên dự án]`, không tự đặt tên.
+- Tên sản phẩm là **Kairos** (Tiến chốt 19/12/2026, chờ Minh duyệt trong PR). Tài liệu cũ còn ghi `[Tên dự án]` thì hiểu là Kairos; không tự đặt tên khác.
 
 ## 2. Quy tắc bắt buộc về tính nguyên gốc
 
