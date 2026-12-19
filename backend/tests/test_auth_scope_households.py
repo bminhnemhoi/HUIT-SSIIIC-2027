@@ -15,9 +15,9 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.config import Settings
-from cuunan.domain.enums import Role
+from cuunan.domain.enums import Channel, Role
 from tests.test_auth_login import ledger_actions, login, login_settings, make_account, write_accounts
-from tests.test_auth_scope import HOA_THINH, SON_THANH
+from tests.test_auth_scope import HOA_THINH, MSG_HOA_THINH, SON_THANH
 from tests.test_household_review import hh
 
 OUT_OF_SCOPE_HOUSEHOLD = "Hộ này không thuộc xã bạn phụ trách"
@@ -79,3 +79,15 @@ def test_writing_another_communes_household_is_refused_and_logged(scoped: TestCl
 def test_own_commune_household_can_be_written(scoped: TestClient):
     r = scoped.post(f"/api/households/{MINE}/status", json={"state": "o_lai_an_toan", "source": "to_truong"})
     assert r.status_code == 200, r.text
+
+
+def test_linking_another_communes_household_to_an_own_incident_is_refused(scoped: TestClient):
+    center = scoped.app.state.center  # pyright: ignore
+    incident_id = center.ingest(MSG_HOA_THINH, Channel.ZALO).incident_id
+    r = scoped.post(f"/api/incidents/{incident_id}/household-link", json={"household_id": THEIRS})
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == OUT_OF_SCOPE_HOUSEHOLD
+    assert (
+        scoped.post(f"/api/incidents/{incident_id}/household-link", json={"household_id": MINE}).status_code
+        == 200
+    )
