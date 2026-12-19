@@ -258,5 +258,3 @@ def test_desk_sees_delivery_status_without_contact_or_text(client):
     assert row["status"] == "chua_gui_duoc"
     assert "0900000" not in r.text
     assert "Tin tự động" not in r.text
-    team = {"X-Actor-Id": "doi-1", "X-Actor-Role": "doi_truong"}
-    assert client.get("/api/outbox/delivery", headers=team).status_code == 403

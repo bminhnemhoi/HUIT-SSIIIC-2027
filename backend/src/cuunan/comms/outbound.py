@@ -61,6 +61,7 @@ class OutboundItem(BaseModel):
     attempts: int = Field(default=0, ge=0, le=MAX_ATTEMPTS)
     fallback_used: bool = False
     incident_id: str | None = None
+    simulated: bool = False  # lượt gửi gần nhất đi qua bộ nối giả lập: bàn trực hiện nhãn "mô phỏng"
 
 
 class ChannelAdapter(Protocol):
@@ -138,13 +139,14 @@ class OutboundWorker:
         return sum(self._send(item) for item in picked)
 
     def _send(self, item: OutboundItem) -> bool:
+        adapter = self._adapters[item.message.channel]
         try:
-            outcome = self._adapters[item.message.channel].send(item)
+            outcome = adapter.send(item)
         except Exception:  # bộ nối lỗi không được làm dừng lượt gửi; tin thử lại ở lượt sau
             log.exception("bộ nối kênh lỗi khi gửi tin cho người dân")
             outcome = "loi_tam"
         with self._lock:
-            self._settle(item, outcome)
+            self._settle(item.model_copy(update={"simulated": adapter.simulated}), outcome)
         return outcome == "da_gui"
 
     def _settle(self, item: OutboundItem, outcome: SendOutcome) -> None:
