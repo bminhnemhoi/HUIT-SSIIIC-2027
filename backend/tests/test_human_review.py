@@ -233,6 +233,21 @@ def test_merge_keeps_higher_priority_and_old_ticket(center, operator):
     assert [e.action for e in list(center.ledger)[n:]].count("MANUAL_MERGE") == 1
 
 
+def test_merge_keeps_a_manually_raised_priority(center, operator):
+    """AC-F13-27, ca sàn mức: sự vụ bị gộp đã được người nâng lên P1 dù văn bản tin chỉ ra P2 hoặc P3. Sau khi gộp, lần xếp
+    lại theo văn bản không được hạ sự vụ giữ lại dưới P1. Ca trên không bắt được lỗi này vì tin của nó tự ra P1."""
+    src = center.incident(center.ingest(NOT_P1, Channel.ZALO, phone="0900000345").incident_id)
+    dst = center.incident(center.ingest(PLAIN_P2, Channel.ZALO, phone="0900000346").incident_id)
+    assert src.incident_id != dst.incident_id
+    assert {src.triage.category, dst.triage.category} <= {Priority.P2, Priority.P3}
+    center.set_priority(src.incident_id, Priority.P1, "gọi lại: cả nhà đã lên gác, nước đang lên", operator)
+
+    center.merge_incidents(dst.incident_id, src.incident_id, "Cùng một hộ, đã gọi lại", operator)
+
+    assert dst.triage.category == Priority.P1
+    assert dst.triage.decided_by == ActorKind.HUMAN
+
+
 # --- F13 T007 (AC-F13-01, AC-F13-05): hạ P1 phải có lý do, ở mức lệnh và qua API. Khóa hành vi.
 BLANK_REASONS = ["", "   ", "\n\t ", "\u200b \ufeff"]
 TRUC = {"X-Actor-Id": "truc-xa-b", "X-Actor-Role": "truc_xa"}
