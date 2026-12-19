@@ -56,6 +56,7 @@ from cuunan.domain.models import (
 )
 from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
 from cuunan.triage.commune_risk import worsening_with_risk
+from cuunan.triage.conformal import CONFORMAL_RULE, ConformalThresholds, prediction_set
 
 WEIGHTS = {"L": 0.30, "V": 0.20, "W": 0.15, "R": 0.15, "N": 0.10, "I": 0.10}
 CRITERIA_VI = {
@@ -287,6 +288,7 @@ def triage(
     theta1: float = TRIAGE_THETA1_DEFAULT,
     theta2: float = TRIAGE_THETA2_DEFAULT,
     unsupported: Mapping[str, Collection[str]] | None = None,
+    conformal: ConformalThresholds | None = None,
 ) -> TriageDecision:
     """``commune_risk`` (F22, tùy chọn): điểm nguy cơ của xã. Trong hạn thì R = max(R theo xu hướng nước, điểm xã);
     ngoài hạn thì R như cũ và lý do ghi "lớp nguy cơ ngoài thời hạn, không dùng". Không đổi tiêu chí khác, luật tính
@@ -388,6 +390,12 @@ def triage(
         why_abstain = f"U cao (từ θ1 = {theta1:g} trở lên) nhưng không có luật tính mạng, xem xét P1"
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
+    elif conformal is not None and len(prediction_set(u, conformal)) >= 2:
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(CONFORMAL_RULE)
+        why_abstain = (
+            f"tập dự đoán hiệu chuẩn ({conformal.version}) có nhiều mức quanh ngưỡng θ2 = {theta2:g}"
+        )
     else:
         category = Priority.P2 if u >= theta2 else Priority.P3
 
