@@ -11,6 +11,18 @@ import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/l
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
+import {
+  priorityConfirmCopy,
+  priorityConfirmSnapshot,
+  prioritySnapshotValid,
+  rejectConfirmSnapshot,
+  rejectIncidentCopy,
+  rejectSnapshotValid,
+  type ConfirmCopy,
+  type PriorityConfirmSnapshot,
+  type RejectConfirmSnapshot,
+} from "./confirm-copy";
 import { EditFieldsForm } from "./edit-fields-form";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
@@ -493,105 +505,199 @@ export function ReasonField({ id, value, onChange, label }: { id: string; value:
 }
 
 function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
+  const identity = useIdentity();
   const m = usePriorityAction();
   const [priority, setPriority] = useState<Priority | "">("");
   const [reason, setReason] = useState("");
+  // F41 T053: hạ P1 mở hộp xác nhận; chốt sẵn mức mới và lý do đang hiển thị để hộp gửi đúng những gì nó hiện.
+  const [confirm, setConfirm] = useState<{ snap: PriorityConfirmSnapshot; copy: ConfirmCopy } | null>(null);
   const lowering = detail.priority === "P1" && priority !== "" && priority !== "P1";
+  // Dữ liệu tự làm mới: sự vụ không còn là P1 đó nữa thì hộp đóng, không gửi.
+  const confirmLive = confirm != null && prioritySnapshotValid(confirm.snap, detail);
+  if (confirm && !confirmLive) setConfirm(null);
+  const send = async (to: Priority | "", text: string) => {
+    if (!to || text.length < 3) return;
+    await m.mutateAsync({ id: detail.incident_id, body: { priority: to, reason: text } });
+    toast.success(`Đã đổi mức sang ${to}`);
+    setReason("");
+    done();
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!priority || reason.trim().length < 3) return;
-    m.mutate(
-      { id: detail.incident_id, body: { priority, reason: reason.trim() } },
-      {
-        onSuccess: () => {
-          toast.success(`Đã đổi mức sang ${priority}`);
-          setReason("");
-          done();
-        },
-      },
-    );
+    const snap = priorityConfirmSnapshot({ incidentId: detail.incident_id, from: detail.priority, to: priority, reason });
+    const copy = priorityConfirmCopy({ from: detail.priority, to: priority, reason, role: identity.role });
+    if (snap && copy) {
+      setConfirm({ snap, copy });
+      return;
+    }
+    void send(priority, reason.trim()).catch(() => undefined);
   };
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <Segmented
-        name="pr-level"
-        legend="Mức mới"
-        value={priority}
-        onChange={setPriority}
-        options={LEVELS.map((p) => ({ value: p, label: p, disabled: p === detail.priority }))}
-      />
-      <ReasonField id="pr-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} />
-      <p className={cn("text-ui-sm", lowering ? "font-medium text-p1-ink" : "text-ink-soft")}>
-        {lowering
-          ? "Hạ mức P1: chỉ người được làm, phải có lý do, ghi nhật ký với danh tính của bạn."
-          : priority
-            ? PRIORITY_LONG_VI[priority]
-            : "Mọi lần đổi mức đều ghi nhật ký."}
-      </p>
-      <div className="flex justify-end">
-        <Submit pending={m.isPending} disabled={!priority || reason.trim().length < 3}>
-          Đổi mức
-        </Submit>
-      </div>
-      <ErrorNotice error={m.error} />
-    </form>
+    <>
+      <form onSubmit={submit} className="space-y-3">
+        <Segmented
+          name="pr-level"
+          legend="Mức mới"
+          value={priority}
+          onChange={setPriority}
+          options={LEVELS.map((p) => ({ value: p, label: p, disabled: p === detail.priority }))}
+        />
+        <ReasonField id="pr-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} />
+        <p className={cn("text-ui-sm", lowering ? "font-medium text-p1-ink" : "text-ink-soft")}>
+          {lowering
+            ? "Hạ mức P1: chỉ người được làm, phải có lý do, ghi nhật ký với danh tính của bạn."
+            : priority
+              ? PRIORITY_LONG_VI[priority]
+              : "Mọi lần đổi mức đều ghi nhật ký."}
+        </p>
+        <div className="flex justify-end">
+          <Submit pending={m.isPending} disabled={!priority || reason.trim().length < 3}>
+            Đổi mức
+          </Submit>
+        </div>
+        <ErrorNotice error={m.error} />
+      </form>
+      {confirm && confirmLive && (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => !next && setConfirm(null)}
+          title={confirm.copy.title}
+          confirmLabel={confirm.copy.confirmLabel}
+          tone={confirm.copy.destructive ? "destructive" : "default"}
+          owner={confirm.copy.owner}
+          entered={confirm.copy.entered}
+          onConfirm={async () => {
+            if (!prioritySnapshotValid(confirm.snap, detail)) {
+              setConfirm(null);
+              return;
+            }
+            await send(confirm.snap.to, confirm.snap.reason);
+          }}
+        >
+          <p>{confirm.copy.consequence}</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 
 function ReviewForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
+  const identity = useIdentity();
   const m = useReviewAction();
   const canKeep = detail.priority != null && detail.priority !== "CHO_NGUOI_DUYET";
   const [action, setAction] = useState<ReviewAction>(canKeep ? "giu_muc" : "doi_muc");
   const [priority, setPriority] = useState<Priority | "">("");
   const [reason, setReason] = useState("");
+  // F41 T053: bác bỏ và hạ P1 qua thẻ Duyệt mở hộp xác nhận; giữ mức hoặc đổi mức khác gửi ngay như trước.
+  const [confirm, setConfirm] = useState<
+    | { kind: "reject"; snap: RejectConfirmSnapshot; copy: ConfirmCopy }
+    | { kind: "priority"; snap: PriorityConfirmSnapshot; copy: ConfirmCopy }
+    | null
+  >(null);
+  const confirmLive =
+    confirm != null &&
+    (confirm.kind === "reject"
+      ? rejectSnapshotValid(confirm.snap, detail)
+      : prioritySnapshotValid(confirm.snap, detail));
+  if (confirm && !confirmLive) setConfirm(null);
   const needPriority = action === "doi_muc";
   const valid = reason.trim().length >= 3 && (!needPriority || priority !== "");
+  const sendReview = async (body: { action: ReviewAction; priority: Priority | null; reason: string }) => {
+    await m.mutateAsync({ id: detail.incident_id, body });
+    toast.success(body.action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên");
+    setReason("");
+    done();
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
-      {
-        id: detail.incident_id,
-        body: { action, priority: needPriority ? (priority as Priority) : null, reason: reason.trim() },
-      },
-      {
-        onSuccess: () => {
-          toast.success(action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên");
-          setReason("");
-          done();
-        },
-      },
-    );
+    const text = reason.trim();
+    if (action === "bac_bo") {
+      const snap = rejectConfirmSnapshot({ incidentId: detail.incident_id, ticketCode: detail.ticket_code, reason: text });
+      const copy = rejectIncidentCopy({ ticketCode: detail.ticket_code, incidentId: detail.incident_id, reason: text, role: identity.role });
+      setConfirm({ kind: "reject", snap, copy });
+      return;
+    }
+    if (needPriority) {
+      const snap = priorityConfirmSnapshot({
+        incidentId: detail.incident_id,
+        from: detail.priority,
+        to: priority,
+        reason: text,
+        viaReview: true,
+      });
+      const copy = priorityConfirmCopy({ from: detail.priority, to: priority, reason: text, role: identity.role, viaReview: true });
+      if (snap && copy) {
+        setConfirm({ kind: "priority", snap, copy });
+        return;
+      }
+    }
+    void sendReview({
+      action,
+      priority: needPriority ? (priority as Priority) : null,
+      reason: text,
+    }).catch(() => undefined);
   };
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <Segmented
-        name="rv-action"
-        legend="Quyết định duyệt"
-        value={action}
-        onChange={setAction}
-        options={[
-          { value: "giu_muc", label: `Giữ mức${canKeep ? ` ${detail.priority}` : ""}`, disabled: !canKeep },
-          { value: "doi_muc", label: "Mức khác" },
-          { value: "bac_bo", label: "Bác bỏ" },
-        ]}
-      />
-      {!canKeep && <p className="text-ui-sm text-ink-soft">Hệ thống chưa tự xếp mức: người duyệt chọn P1, P2 hoặc P3.</p>}
-      {needPriority && (
-        <Segmented name="rv-level" legend="Mức" value={priority} onChange={setPriority} options={LEVELS.map((p) => ({ value: p, label: p }))} />
+    <>
+      <form onSubmit={submit} className="space-y-3">
+        <Segmented
+          name="rv-action"
+          legend="Quyết định duyệt"
+          value={action}
+          onChange={setAction}
+          options={[
+            { value: "giu_muc", label: `Giữ mức${canKeep ? ` ${detail.priority}` : ""}`, disabled: !canKeep },
+            { value: "doi_muc", label: "Mức khác" },
+            { value: "bac_bo", label: "Bác bỏ" },
+          ]}
+        />
+        {!canKeep && <p className="text-ui-sm text-ink-soft">Hệ thống chưa tự xếp mức: người duyệt chọn P1, P2 hoặc P3.</p>}
+        {needPriority && (
+          <Segmented name="rv-level" legend="Mức" value={priority} onChange={setPriority} options={LEVELS.map((p) => ({ value: p, label: p }))} />
+        )}
+        <ReasonField
+          id="rv-reason"
+          label={`Lý do (bắt buộc${action === "bac_bo" ? "; chỉ người được bác bỏ, tin mới mâu thuẫn sẽ mở lại sự vụ" : ""})`}
+          value={reason}
+          onChange={setReason}
+        />
+        <div className="flex justify-end">
+          <Submit pending={m.isPending} disabled={!valid}>
+            {action === "bac_bo" ? "Bác bỏ" : "Duyệt"}
+          </Submit>
+        </div>
+        <ErrorNotice error={m.error} />
+      </form>
+      {confirm && confirmLive && (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => !next && setConfirm(null)}
+          title={confirm.copy.title}
+          confirmLabel={confirm.copy.confirmLabel}
+          tone={confirm.copy.destructive ? "destructive" : "default"}
+          owner={confirm.copy.owner}
+          entered={confirm.copy.entered}
+          onConfirm={async () => {
+            if (confirm.kind === "reject") {
+              if (!rejectSnapshotValid(confirm.snap, detail)) {
+                setConfirm(null);
+                return;
+              }
+              await sendReview({ action: "bac_bo", priority: null, reason: confirm.snap.reason });
+              return;
+            }
+            if (!prioritySnapshotValid(confirm.snap, detail)) {
+              setConfirm(null);
+              return;
+            }
+            await sendReview({ action: "doi_muc", priority: confirm.snap.to, reason: confirm.snap.reason });
+          }}
+        >
+          <p>{confirm.copy.consequence}</p>
+        </ConfirmDialog>
       )}
-      <ReasonField
-        id="rv-reason"
-        label={`Lý do (bắt buộc${action === "bac_bo" ? "; chỉ người được bác bỏ, tin mới mâu thuẫn sẽ mở lại sự vụ" : ""})`}
-        value={reason}
-        onChange={setReason}
-      />
-      <div className="flex justify-end">
-        <Submit pending={m.isPending} disabled={!valid}>
-          {action === "bac_bo" ? "Bác bỏ" : "Duyệt"}
-        </Submit>
-      </div>
-      <ErrorNotice error={m.error} />
-    </form>
+    </>
   );
 }

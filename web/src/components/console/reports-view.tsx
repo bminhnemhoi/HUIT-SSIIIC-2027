@@ -20,6 +20,8 @@ import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
+import { capConfirmCopy } from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
 import { Chip, SourceLabel } from "./marks";
 
@@ -112,20 +114,12 @@ function SitrepSection() {
   const q = useSitrep();
   const identity = useIdentity();
   const canCap = CAP_ROLES.includes(identity.role);
-  const [busy, setBusy] = useState(false);
-  // Lỗi tải CAP (403 của lá chắn chính sách) hiện ngay dưới nút, không chỉ trong thông báo nổi rồi biến mất.
-  const [capError, setCapError] = useState<unknown>(null);
+  // F41 T053: tải CAP mở hộp xác nhận trước khi tải; lỗi (403 của lá chắn chính sách) hiện ngay trong hộp.
+  const [capOpen, setCapOpen] = useState(false);
+  const copy = capConfirmCopy({ role: identity.role });
   const cap = async () => {
-    setBusy(true);
-    setCapError(null);
-    try {
-      await downloadCap(identity);
-      toast.success("Đã tải tệp CAP 1.2 về máy");
-    } catch (err) {
-      setCapError(err);
-    } finally {
-      setBusy(false);
-    }
+    await downloadCap(identity);
+    toast.success("Đã tải tệp CAP 1.2 về máy");
   };
   const n = q.data?.numbers;
   const big: [string, string, boolean][] = n
@@ -171,11 +165,11 @@ function SitrepSection() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             className="h-10 px-5"
-            onClick={cap}
-            disabled={busy || !canCap}
+            onClick={() => setCapOpen(true)}
+            disabled={!canCap}
             aria-describedby={canCap ? undefined : "cap-role"}
           >
-            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
+            <FileDownIcon aria-hidden />
             Tải CAP 1.2
           </Button>
           <Button
@@ -206,16 +200,26 @@ function SitrepSection() {
             <button
               type="button"
               className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
-              disabled={busy}
-              onClick={cap}
+              onClick={() => setCapOpen(true)}
             >
               Gửi thử để xem lá chắn chính sách
             </button>
           </p>
         )}
-        <ErrorNotice error={capError} />
         <p className="text-xs text-ink-soft">Tệp CAP chỉ tải về máy này; hệ thống không tự phát cảnh báo ra ngoài.</p>
       </div>
+      <ConfirmDialog
+        open={capOpen}
+        onOpenChange={setCapOpen}
+        title={copy.title}
+        confirmLabel={copy.confirmLabel}
+        tone={copy.destructive ? "destructive" : "default"}
+        owner={copy.owner}
+        entered={copy.entered}
+        onConfirm={cap}
+      >
+        <p>{copy.consequence}</p>
+      </ConfirmDialog>
     </section>
   );
 }

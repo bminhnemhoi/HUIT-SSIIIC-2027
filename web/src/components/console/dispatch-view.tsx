@@ -39,6 +39,14 @@ import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
+import {
+  dispatchConfirmCopy,
+  dispatchConfirmSnapshot,
+  dispatchSnapshotValid,
+  type ConfirmCopy,
+  type DispatchConfirmSnapshot,
+} from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
 import { TeamSwap, teamDisplayName } from "./team-swap";
@@ -330,6 +338,8 @@ function PlanSheet({
   const [note, setNote] = useState("");
   // F14 T022: đổi đội trước khi duyệt (incident_id → team_id). Giữ nguyên qua các lần danh sách đội tự cập nhật.
   const [swapped, setSwapped] = useState<Record<string, string>>({});
+  // F41 T053: duyệt điều động mở hộp xác nhận; hộp chốt sẵn lệnh, đổi đội, ghi chú đang hiển thị để gửi đúng nội dung đó.
+  const [confirm, setConfirm] = useState<{ snap: DispatchConfirmSnapshot; copy: ConfirmCopy } | null>(null);
   const isChief = identity.role === "chi_huy";
   const deciding = planStatus(plan) === "DE_XUAT";
   const canSwapRows = isChief && deciding;
@@ -382,6 +392,42 @@ function PlanSheet({
       },
     );
 
+  // Hộp xác nhận gửi đúng nội dung đã chốt lúc mở; lỗi ném ra để hộp hiện ngay bên trong và thử lại được.
+  const sendConfirmed = async (snap: DispatchConfirmSnapshot) => {
+    const p = await decide.mutateAsync({
+      planId: snap.planId,
+      body: { approve: snap.approve, note: snap.note, swaps: snap.swaps },
+    });
+    const { title, description } = decisionToastVi(p, snap.approve.length);
+    toast.success(title, { description });
+    onApproved(snap.approve.length);
+  };
+  const snapshotValid = (snap: DispatchConfirmSnapshot) =>
+    dispatchSnapshotValid(snap, {
+      planId: plan.plan_id,
+      status: planStatus(plan),
+      assignments: plan.assignments,
+      support: plan.support_assignments,
+      stateOf: (id) => incById.get(id)?.state,
+      locked,
+    });
+  // Phương án hoặc sự vụ đổi tới mức nội dung trong hộp không còn đúng (dữ liệu tự làm mới) thì đóng hộp, không gửi.
+  const confirmLive = confirm != null && snapshotValid(confirm.snap);
+  if (confirm && !confirmLive) setConfirm(null);
+  const askApprove = () => {
+    const approve = [...picked];
+    const snap = dispatchConfirmSnapshot(plan, picked, chosen, note);
+    const copy = dispatchConfirmCopy({
+      assignments: plan.assignments,
+      support: plan.support_assignments,
+      approve,
+      chosen,
+      note,
+      role: identity.role,
+    });
+    setConfirm({ snap, copy });
+  };
+
   const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
   const toggle = (id: string, on: boolean) => {
     const next = new Set(picked);
@@ -391,6 +437,7 @@ function PlanSheet({
   };
 
   return (
+    <>
     <article aria-labelledby={`plan-${plan.plan_id}`}>
       <header className="flex items-start justify-between gap-3 px-6 pt-5">
         <div>
@@ -592,7 +639,7 @@ function PlanSheet({
                 <Button
                   className="h-11 flex-1 rounded-control"
                   disabled={!isChief || decide.isPending || picked.size === 0 || locked}
-                  onClick={() => send([...picked])}
+                  onClick={askApprove}
                 >
                   {decide.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
                   Phê duyệt {picked.size} lệnh
@@ -629,6 +676,27 @@ function PlanSheet({
         )}
       </div>
     </article>
+    {confirm && confirmLive && (
+      <ConfirmDialog
+        open
+        onOpenChange={(next) => !next && setConfirm(null)}
+        title={confirm.copy.title}
+        confirmLabel={confirm.copy.confirmLabel}
+        tone={confirm.copy.destructive ? "destructive" : "default"}
+        owner={confirm.copy.owner}
+        entered={confirm.copy.entered}
+        onConfirm={async () => {
+          if (!snapshotValid(confirm.snap)) {
+            setConfirm(null);
+            return;
+          }
+          await sendConfirmed(confirm.snap);
+        }}
+      >
+        <p>{confirm.copy.consequence}</p>
+      </ConfirmDialog>
+    )}
+    </>
   );
 }
 
