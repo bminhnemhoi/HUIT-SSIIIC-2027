@@ -94,7 +94,7 @@ export function SourceLabel({ source }: { source: ResultSource }) {
     <span
       aria-label={`Nguồn kết quả: ${SOURCE_VI[source]}`}
       className={cn(
-        "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-[0.6875rem] leading-none",
+        "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-xs leading-none",
         SOURCE_STYLE[source],
       )}
     >

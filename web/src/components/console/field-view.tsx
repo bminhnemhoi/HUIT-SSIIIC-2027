@@ -276,7 +276,7 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
       <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
         <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
           {STEPS.map((s, i) => (
-            <li key={s.key} className="text-center text-[0.6875rem]" aria-current={i === step ? "step" : undefined}>
+            <li key={s.key} className="text-center text-xs" aria-current={i === step ? "step" : undefined}>
               <span className={cn("mb-1.5 block h-1 rounded-full", i <= step ? "bg-primary" : "bg-rule")} aria-hidden />
               <span className={cn(i === step ? "font-semibold text-ink" : "text-ink-soft")}>{s.label}</span>
             </li>

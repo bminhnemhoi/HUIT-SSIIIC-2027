@@ -113,14 +113,14 @@ export function AtlasView() {
                 {[1, 2, 3, 4, 5].map((l) => (
                   <li
                     key={l}
-                    className="grid h-6 flex-1 place-items-center rounded-control text-[0.6875rem] font-semibold text-atlas-risk-ink"
+                    className="grid h-6 flex-1 place-items-center rounded-control text-xs font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[l] }}
                   >
                     {l}
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 flex justify-between text-[0.6875rem] text-ink-soft">
+              <p className="mt-1.5 flex justify-between text-xs text-ink-soft">
                 <span>rủi ro nhỏ</span>
                 <span>thảm họa</span>
               </p>
@@ -137,7 +137,7 @@ export function AtlasView() {
               </span>
               <span className="text-xs text-ink-soft">Lũ, ngập lụt</span>
             </p>
-            <h2 className="mt-2 font-display text-[1.75rem] leading-none">
+            <h2 className="mt-2 font-display text-ui-3xl leading-none">
               Đắk Lắk
             </h2>
             <div className="mt-3 flex items-end gap-3">
@@ -265,7 +265,7 @@ export function AtlasView() {
               <text
                 x="262"
                 y="440"
-                className="fill-ink-soft font-display text-[16px] italic"
+                className="fill-ink-soft font-display text-ui-md italic"
                 opacity="0.5"
               >
                 Biển Đông
@@ -278,7 +278,7 @@ export function AtlasView() {
               {RISK[hovered.code] && ` · ${RISK_VI[RISK[hovered.code].level]}`}
             </figcaption>
           )}
-          <p className="absolute bottom-2 left-0 text-[0.6875rem] text-ink-faint">
+          <p className="absolute bottom-2 left-0 text-xs text-ink-faint">
             Sơ đồ minh họa, không phải bản đồ chính thức. Ranh giới: OCHA, Cục
             Thống kê Việt Nam (CC BY-IGO 3.0).
           </p>

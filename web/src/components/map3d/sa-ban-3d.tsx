@@ -584,7 +584,7 @@ export function SaBanPanel({
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{terrainTextVi(ready.reliefM)}</p>
           {ready.demNotice !== null && (
-            <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+            <p className="mt-1 text-xs leading-snug text-muted-foreground">
               {ready.demNotice.notice}. {ready.demNotice.disclaimer}
             </p>
           )}

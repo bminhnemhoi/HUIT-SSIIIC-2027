@@ -917,7 +917,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         {mode3d && !sandboxOpen && !pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink"
           >
             <BoxIcon className="size-4 shrink-0" aria-hidden />
             Chế độ 3D: bấm một sự vụ hoặc một điểm trên bản đồ để mở sa bàn

@@ -96,7 +96,7 @@ export function ProvinceView() {
             {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
           </figcaption>
         )}
-        <div className={cn("absolute right-3 flex items-center gap-3 text-[0.6875rem] text-ink-soft", narrow ? "top-3" : "bottom-3")}>
+        <div className={cn("absolute right-3 flex items-center gap-3 text-xs text-ink-soft", narrow ? "top-3" : "bottom-3")}>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-12 rounded-full bg-gradient-to-r from-risk-3/20 to-risk-3" aria-hidden /> ít → nhiều sự vụ
           </span>
@@ -104,7 +104,7 @@ export function ProvinceView() {
             <span className="size-3 border-2 border-p1" aria-hidden /> quá tải
           </span>
         </div>
-        <p className={cn("absolute bottom-3 text-[0.6875rem] text-ink-faint", narrow ? "left-3" : "left-[360px]")}>
+        <p className={cn("absolute bottom-3 text-xs text-ink-faint", narrow ? "left-3" : "left-[360px]")}>
           Ranh xã: © OpenStreetMap contributors (ODbL).
         </p>
       </figure>
