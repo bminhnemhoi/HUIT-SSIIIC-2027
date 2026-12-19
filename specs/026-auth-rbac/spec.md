@@ -388,10 +388,10 @@ Tính năng không dùng LLM.
 | AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
 | AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |
 | AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | T012, T014 (GĐ1) |
-| AC-F26-15 | Chưa | `backend/src/cuunan/api/deps.py:27-38` (vai trò lấy từ giá trị người gọi gửi kèm) | T015, T020 (GĐ1) |
-| AC-F26-16 | Chưa | — | T017, T023 (GĐ1) |
-| AC-F26-17 | Chưa | — | T015, T018, T020, T024 (GĐ1) |
-| AC-F26-18 | Chưa | — | T015, T020 (GĐ1) |
+| AC-F26-15 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`, demo vẫn dùng tiêu đề): `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`, `backend/tests/test_auth_login.py::test_headers_alone_are_not_an_identity_in_login_mode` | — |
+| AC-F26-16 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; phía máy chủ, giao diện nhập lại mật khẩu thuộc T024): `backend/tests/test_auth_reauth.py::test_dispatch_approval_requires_reauth`, `backend/tests/test_auth_reauth.py::test_a_reauth_token_is_single_use_and_bound_to_its_plan` | — |
+| AC-F26-17 | Một phần | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_an_expired_session_is_refused_and_nothing_is_logged_under_it` (401 và không ghi gì dưới danh tính cũ) | T018, T024: giao diện yêu cầu đăng nhập lại mà không mất nội dung đang gõ (Vai D) |
+| AC-F26-18 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_repeated_failures_lock_the_account_and_are_logged` | — |
 
 ### Đối chiếu chi tiết
 
