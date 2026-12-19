@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import ValidationError
 
+from cuunan.auth.scope import OUT_OF_SCOPE_ROUND_VI
 from cuunan.checkin.connectors import Connector, SimulatedConnector
 from cuunan.checkin.models import (
     ROUND_ALPHABET,
@@ -160,6 +161,15 @@ class CheckInService:
             raise NotFoundError(f"không có đợt điểm danh {round_id}")
         return rnd
 
+    def round_in_scope(self, round_id: str, actor: Actor, op: str = "checkin.view") -> CheckInRound:
+        """Vòng có thật (không thì ``NotFoundError``) và thuộc xã của người gọi (F26 FR-012; demo thì luôn thuộc)."""
+        with self._c.store.lock:
+            rnd = self._round(round_id)
+            self._c.check_commune_scope(
+                op, actor, rnd.commune_code, {"round_id": round_id}, OUT_OF_SCOPE_ROUND_VI
+            )
+            return rnd
+
     def target(self, round_id: str, household_id: str) -> CheckInTarget:
         with self._c.store.lock:
             t = self._targets.get((round_id, household_id))
@@ -202,9 +212,14 @@ class CheckInService:
             "counts": self._counts(rnd.round_id),
         }
 
-    def details(self) -> list[dict[str, Any]]:
+    def details(self, viewer: Actor | None = None) -> list[dict[str, Any]]:
+        """Mọi vòng, cũ trước; ``viewer``: chỉ vòng thuộc xã của người xem (F26 FR-012)."""
         with self._c.store.lock:
-            return [self._detail(r) for r in sorted(self._rounds.values(), key=lambda r: r.created_at)]
+            return [
+                self._detail(r)
+                for r in sorted(self._rounds.values(), key=lambda r: r.created_at)
+                if self._c.sees_commune(viewer, r.commune_code)
+            ]
 
     # ------------------------------------------------------------------ soạn, xem trước
     def draft(
@@ -213,7 +228,10 @@ class CheckInService:
         """Lưu nháp một đợt (cán bộ trực hoặc người chỉ huy). Không gửi gì; chưa có danh sách nhận tin."""
         with self._c.store.lock:
             self._c.check_role("checkin.draft", actor, None, "soạn đợt điểm danh")
-            households = self._c.households.all_households()
+            # F26 FR-012: chỉ hộ thuộc xã của người soạn, nên vòng luôn thuộc xã đó
+            households = [
+                h for h in self._c.households.all_households() if self._c.sees_commune(actor, h.commune_code)
+            ]
             if not households:
                 raise CheckInError(
                     "CHECKIN:SO_HO_TRONG", "Chưa có sổ hộ: nạp sổ hộ trước khi mở đợt điểm danh", 409
@@ -367,7 +385,7 @@ class CheckInService:
         hỏi người thì cả đợt ở lại nháp, không tin nào vào hàng đợi (AC-F32-10). Trả (đợt, số tin đã xếp)."""
         with self._c.store.lock:
             self._c.check_role("checkin.approve", actor, None, "duyệt đợt điểm danh")
-            rnd = self._round(round_id)
+            rnd = self.round_in_scope(round_id, actor, "checkin.approve")
             if not can_move(rnd.state, "da_duyet"):
                 raise CheckInError(
                     "CHECKIN:TRANG_THAI",
@@ -557,7 +575,7 @@ class CheckInService:
         """Người chỉ huy hủy đợt CHƯA giao tin nào (AC-F32-21): mọi tin chờ thành "đã hủy". Đợt đã giao tin thì chỉ đóng."""
         with self._c.store.lock:
             self._c.check_role("checkin.cancel", actor, None, "hủy đợt điểm danh")
-            rnd = self._round(round_id)
+            rnd = self.round_in_scope(round_id, actor, "checkin.cancel")
             keys = [k for k, i in self._outbox.items() if i.round_id == round_id]
             if not can_move(rnd.state, "da_huy") or any(k in self._sending for k in keys):
                 raise CheckInError(
@@ -582,7 +600,7 @@ class CheckInService:
         """Người chỉ huy đóng sớm một đợt đang chờ trả lời (AC-F32-21)."""
         with self._c.store.lock:
             self._c.check_role("checkin.close", actor, None, "đóng đợt điểm danh")
-            rnd = self._round(round_id)
+            rnd = self.round_in_scope(round_id, actor, "checkin.close")
             if not can_move(rnd.state, "da_dong"):
                 raise CheckInError(
                     "CHECKIN:TRANG_THAI",
@@ -913,7 +931,7 @@ class CheckInService:
         từ chối (AC-F32-24). Trả số hộ đặt dưới bộ giả lập (gồm cả hộ được giả lập là im lặng)."""
         with self._c.store.lock:
             self._c.check_role("checkin.simulator", actor, None, "bật bộ giả lập trả lời")
-            rnd = self._round(round_id)
+            rnd = self.round_in_scope(round_id, actor, "checkin.simulator")
             if not rnd.simulated:
                 raise CheckInError(
                     "CHECKIN:KENH_THAT", "Đợt có người nhận trên kênh thật: không bật bộ giả lập trả lời", 409

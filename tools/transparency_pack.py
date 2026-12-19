@@ -737,6 +737,9 @@ MUST_BE_PERSONAL = {
     "MessageIn.phone",
     "CallIn.phone",  # F05 T041: cán bộ trực nhập tay cuộc gọi
     "CallIn.text",
+    "FailedIntakeOut.text_redacted",  # F05 T022: chữ tự do của tin, đã che
+    "LoginRequest.password",  # F26 GĐ1: mật khẩu, không bao giờ lưu hay ghi ra
+    "ReauthRequest.password",
     "PiiVault.so_that",
     "MessageIn.text",
     "RawMessage.text",

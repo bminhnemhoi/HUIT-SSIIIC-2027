@@ -3,7 +3,7 @@
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
 
 Mọi lệnh lấy từ `AGENTS.md` mục 8 (chỉ thu hẹp `pytest` và Playwright về các tệp của F42), từ lệnh `cuunan-companion` của tasks.md (T024),
-lệnh `cuunan-accounts` của F26 và `data/tools/gen_households.py` của F38. Kiểm thử dùng mô hình giả trả đầu ra ghi sẵn theo câu và thứ tự danh
+lệnh `cuunan-account` của F26 và `data/tools/gen_households.py` của F38. Kiểm thử dùng mô hình giả trả đầu ra ghi sẵn theo câu và thứ tự danh
 sách, đồng hồ tiêm vào và kho trong bộ nhớ; mọi socket ra ngoài bị chặn, nên không cần mạng và không cần Ollama (`mode=OFFLINE`). Mọi tin, câu
 hỏi, hộ, người thân và số liên lạc là tổng hợp, số chỉ trong dải `0900000xxx`. Trên Windows đặt `PYTHONIOENCODING=utf-8` trước khi chạy lệnh
 in tiếng Việt. F42 cần cổng và mã cập nhật của F05, bộ mẫu dữ liệu, `ReplyRouter` và hàng tin ra của F16, sổ hộ của F38, đợt điểm danh của
@@ -74,10 +74,10 @@ không mở cổng mới. Tin ra của trợ lý nằm ở hàng tin ra (`GET /a
 python data/tools/gen_households.py          # F38: sổ hộ tổng hợp của S1 (số trong dải 0900000xxx)
 cd backend
 # tài khoản thử (F26): một cán bộ trực, một chỉ huy, một người duyệt nội dung, một người duyệt y tế
-uv run cuunan-accounts add --user cb-truc --role truc_xa --commune 22276
-uv run cuunan-accounts add --user cb-chihuy --role chi_huy --commune 22276
-uv run cuunan-accounts add --user nd-duyet --role duyet_noi_dung
-uv run cuunan-accounts add --user yt-duyet --role y_te
+uv run cuunan-account add --user-id cb-truc --name "<tên hiển thị>" --by <mã quản trị> --role truc_xa --commune 22276
+uv run cuunan-account add --user-id cb-chihuy --name "<tên hiển thị>" --by <mã quản trị> --role chi_huy --commune 22276
+uv run cuunan-account add --user-id nd-duyet --name "<tên hiển thị>" --by <mã quản trị> --role duyet_noi_dung
+uv run cuunan-account add --user-id yt-duyet --name "<tên hiển thị>" --by <mã quản trị> --role y_te
 
 # cửa sổ 1: API bàn trực, trợ lý và vòng người thân bật, mô hình cục bộ
 CUUNAN_COMPANION_ENABLED=true CUUNAN_RELATIVES_ENABLED=true CUUNAN_LLM_PROVIDER=ollama uv run cuunan-api

@@ -89,7 +89,7 @@ class ReportedLocation(Strict):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     source: Literal["pin", "device"]
 
 
@@ -244,6 +244,8 @@ class TriageDecision(Strict):
     abstained: bool
     rule_hits: list[str] = Field(default_factory=list)
     rationale_vi: str = Field(max_length=800)
+    rationale_source: ResultSource = ResultSource.RULES
+    rationale_model_version: str = "template"
     evidence_ids: list[str] = Field(min_length=1)
     ruleset_version: str
     model_version: str

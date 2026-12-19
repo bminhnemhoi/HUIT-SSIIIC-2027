@@ -1,7 +1,9 @@
-"""Danh tính người dùng cho bản demo GĐ0: header ``X-Actor-Id`` + ``X-Actor-Role``.
+"""Danh tính người gọi API.
 
-Đây KHÔNG phải xác thực. GĐ1 thay bằng đăng nhập (OIDC) + RBAC (docs/FEATURES.md). Vai trò
-vẫn được cổng chính sách kiểm, nên chỉ ``chi_huy`` mới duyệt được kế hoạch điều động.
+- ``auth_mode=demo`` (mặc định, bản demo): header ``X-Actor-Id`` + ``X-Actor-Role`` do người gọi tự khai. Đây KHÔNG
+  phải xác thực; vai trò vẫn được bảng quyền và cổng chính sách kiểm, nên chỉ ``chi_huy`` duyệt được điều động.
+- ``auth_mode=login`` (F26 GĐ1): danh tính lấy từ cookie phiên đã ký (``cuunan.auth.sessions``); header tự khai bị bỏ
+  qua hoàn toàn (AC-F26-15). Thiếu, sai hay hết hạn phiên thì 401 "Phiên đăng nhập đã hết hạn…" (AC-F26-17).
 """
 
 from __future__ import annotations
@@ -11,7 +13,8 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, Header, HTTPException, Request
 
-from cuunan.auth.permissions import PERMISSIONS
+from cuunan.auth.permissions import PERMISSIONS, is_allowed
+from cuunan.auth.sessions import MSG_EXPIRED, SESSION_COOKIE, AuthError, AuthService
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay.runner import ReplayRunner
@@ -26,10 +29,25 @@ def get_runner(request: Request) -> ReplayRunner:
     return request.app.state.runner
 
 
+def _session_actor(request: Request) -> Actor | None:
+    """Người gọi theo phiên khi ``auth_mode`` là login; ``None`` ở chế độ demo."""
+    auth: AuthService | None = getattr(request.app.state, "auth", None)
+    if auth is None:
+        return None
+    try:
+        actor, _, _ = auth.session_actor(request.cookies.get(SESSION_COOKIE))
+    except AuthError as exc:
+        raise HTTPException(exc.status, exc.detail) from None
+    return actor
+
+
 def get_actor(
+    request: Request,
     x_actor_id: Annotated[str | None, Header()] = None,
     x_actor_role: Annotated[str | None, Header()] = None,
 ) -> Actor:
+    if (from_session := _session_actor(request)) is not None:
+        return from_session
     if not x_actor_id or not x_actor_role:
         raise HTTPException(401, "thiếu X-Actor-Id / X-Actor-Role (bản demo)")
     try:
@@ -46,13 +64,21 @@ UNKNOWN_ACTOR = Actor(ActorKind.HUMAN, "khong-ro-danh-tinh")
 
 
 def get_optional_actor(
+    request: Request,
     x_actor_id: Annotated[str | None, Header()] = None,
     x_actor_role: Annotated[str | None, Header()] = None,
 ) -> Actor:
-    """Như ``get_actor`` khi có header; thiếu header thì là ``UNKNOWN_ACTOR`` thay vì 401."""
+    """Như ``get_actor`` khi có danh tính; không có thì là ``UNKNOWN_ACTOR`` thay vì 401.
+
+    Ở chế độ đăng nhập: không có cookie phiên thì ``UNKNOWN_ACTOR``; có cookie mà sai hay hết hạn thì vẫn 401, để người
+    dùng biết phải đăng nhập lại thay vì âm thầm bị coi là người lạ (AC-F26-17)."""
+    if getattr(request.app.state, "auth", None) is not None:
+        if SESSION_COOKIE not in request.cookies:
+            return UNKNOWN_ACTOR
+        return get_actor(request)
     if not x_actor_id and not x_actor_role:
         return UNKNOWN_ACTOR
-    return get_actor(x_actor_id, x_actor_role)
+    return get_actor(request, x_actor_id, x_actor_role)
 
 
 OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
@@ -102,7 +128,11 @@ def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: Ce
 
 
 def require(
-    op: str, *, action_vi: str | None = None, enforce: Literal["here", "service"] = "here"
+    op: str,
+    *,
+    action_vi: str | None = None,
+    enforce: Literal["here", "service"] = "here",
+    read: bool = False,
 ) -> Callable[..., Actor]:
     """Phụ thuộc của một điểm vào cần vai (F26 T003, T004): trả ``Actor`` khi người gọi có vai trong dòng ``op`` của
     ``PERMISSIONS``. Thiếu danh tính thì 401 (như ``get_actor``); sai vai thì ghi một ``AUTH:TU_CHOI`` rồi trả 403
@@ -115,13 +145,42 @@ def require(
     dịch vụ tương ứng PHẢI gọi nó, có test hành vi ở ``test_rbac_routes.py``), nên lời gọi trong máy (phát lại, đồ thị)
     cũng không vượt được ma trận. Điểm vào có sự vụ trong đường dẫn dùng ``"service"`` để sự vụ không tồn tại vẫn là 404
     và nhật ký không nhận mã sự vụ chưa kiểm chứng; ``"here"`` hiện dành cho điểm không có đối tượng nào để tra.
+
+    ``read=True`` dành cho điểm ĐỌC (F26 T009): ở chế độ đăng nhập thì đòi phiên (401) rồi kiểm vai như ``"here"`` (sai vai
+    ghi ``AUTH:TU_CHOI`` không kèm mã sự vụ, vì sự vụ chưa được tra). Ở chế độ demo thì không kiểm gì và trả người gọi
+    như ``get_optional_actor``: danh tính demo là tiêu đề tự khai, kiểm ở điểm đọc không thêm an toàn nào mà làm hỏng giao
+    diện đang đọc không kèm danh tính (F12-T059).
+
+    Phạm vi (F26 T022, T010; data-model mục 8): ở chế độ đăng nhập, điểm vào có ``{incident_id}`` trên đường dẫn còn đòi
+    sự vụ thuộc xã của tài khoản (đội trưởng: đội của mình). Ngoài phạm vi thì ``AUTH:TU_CHOI`` mang mã sự vụ và 403, kể cả
+    khi vai do lớp dịch vụ xét (``"service"``). Sự vụ không tồn tại thì bỏ qua để điểm vào trả 404 như cũ.
     """
     if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
         raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")
 
+    if read:
+
+        def read_dependency(request: Request, center: CenterDep, actor: OptionalActorDep) -> Actor:
+            if getattr(request.app.state, "auth", None) is None:
+                return actor
+            if actor is UNKNOWN_ACTOR:
+                raise HTTPException(401, MSG_EXPIRED)
+            with center.store.lock:
+                center.check_role(op, actor, None, action_vi)
+                center.check_scope(op, actor, request.path_params.get("incident_id"))
+            return actor
+
+        return read_dependency
+
     def dependency(request: Request, center: CenterDep, actor: ActorDep) -> Actor:
-        if enforce == "here":
-            center.check_role(op, actor, request.path_params.get("incident_id"), action_vi)
+        incident_id = request.path_params.get("incident_id")
+        with center.store.lock:
+            if enforce == "here":
+                center.check_role(op, actor, incident_id, action_vi)
+            elif is_allowed(op, actor):
+                # Phạm vi xét ở đây cho mọi điểm vào có sự vụ trên đường dẫn, kể cả khi vai do lớp dịch vụ xét: ngoài
+                # phạm vi thì không được chạm vào sự vụ, dù luật nào xét trước (F26 FR-012). Sai vai vẫn để lớp dịch vụ.
+                center.check_scope(op, actor, incident_id)
         return actor
 
     return dependency

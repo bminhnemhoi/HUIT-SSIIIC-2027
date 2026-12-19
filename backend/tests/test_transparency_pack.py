@@ -363,12 +363,29 @@ def test_dpia_outbound_channels_zero_real_pii(tmp_path):
     assert any("khác 0" in p for p in tp.dpia_outbound_problems(nonzero, ROOT / "backend" / "src" / "cuunan"))
 
 
-# ------------------------------------------------------------------ datasheet (T050)
-@pytest.mark.xfail(
-    strict=True, reason="chờ datasheet dữ liệu tham chiếu và tệp ca đánh giá (F28 T051, T052, Vai E)"
-)
+# ------------------------------------------------------------------ datasheet (T050, T051, T052)
 def test_datasheet_for_every_dataset():
     assert tp.datasheet_problems(ROOT) == []
+
+
+def test_reference_and_cases_datasheets_cover_required_notes():
+    """F28 T050–T052: datasheet vùng ngập nêu tự sinh bằng chứng S1; bí danh có ví dụ không dấu tên cũ."""
+    ref_md = (ROOT / "data" / "reference" / "datasheet.md").read_text(encoding="utf-8").lower()
+    assert "tự sinh bằng chứng" in ref_md
+    assert "hoa thinh" in ref_md
+    assert "phu yen" in ref_md
+
+    cases_md = (ROOT / "eval" / "cases" / "datasheet.md").read_text(encoding="utf-8").lower()
+    assert "phat-trien" in cases_md
+    assert "eval/frozen.md" in cases_md
+
+
+def test_dpia_open_risks_and_ledger_listed():
+    """F28 T032, T033 (phần DPIA): rủi ro mở trung thực, không tuyên bố 'đã che hết', có rủi ro nhật ký."""
+    dpia = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8").lower()
+    assert "đã che hết" not in dpia
+    assert "nhật ký quyết định" in dpia
+    assert "f02" in dpia
 
 
 def test_missing_datasheet_is_reported(tmp_path):

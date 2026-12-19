@@ -147,6 +147,11 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
   có thể làm trong `eval/` nếu cần so sánh); bỏ conformal, chỉ dùng θ1 (không có bảo đảm tỷ lệ sai).
 - **Giao thức**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
   ai chỉnh luật hay ngưỡng trên phần kiểm thử; Vai A duyệt giao thức.
+  - **Ngày viết giao thức**: 19/12/2026 (Vai C — Luân; **chờ Vai A duyệt** trước khi chạy đo trên S2).
+  - **Cách tách tập**: tách tập sự vụ không trúng luật tính mạng (`P2`, `P3`) của S2 theo `incident_id` bằng `split_by_incident(..., cal_ratio=0.5, seed=2026)` — bảo đảm 0 sự vụ chung giữa phần hiệu chuẩn và phần kiểm thử đóng băng.
+  - **Mức sai cho phép**: `alpha = 0,05` `[Mục tiêu]` (bảo đảm phủ ≥ 95% `[Mục tiêu]` dưới giả định trao đổi được).
+  - **Quy tắc chống rò rỉ**: không chỉnh trọng số, luật tính mạng hay `q_hat` sau khi đã xem phần kiểm thử; nếu cần đổi luật phải lập tập kiểm thử phiên bản mới và ghi lại trong `eval/FROZEN.md`.
+  - **Cách báo cáo**: ghi rõ cỡ mẫu `n`, tỷ lệ chuyển cho người (`handoff_rate`), tỷ lệ sai trong phần tự chấp nhận (`accepted_error_rate`), khoảng tin cậy Wilson 95%, phiên bản `ConformalThresholds`, commit và ngày đo; không bỏ nhãn `[Mục tiêu]` ở SC-006 cho tới khi có số đo thật trên phần kiểm thử đóng băng.
 
 ## R-10. Phân tích độ nhạy trọng số (GĐ1)
 

@@ -324,6 +324,7 @@ STORE_READS = [
     "/api/teams",
     "/api/dispatch/plans",
     "/api/outbox",
+    "/api/outbox/delivery",
     "/api/reports/sitrep",
     "/api/tickets/{code}",
 ]

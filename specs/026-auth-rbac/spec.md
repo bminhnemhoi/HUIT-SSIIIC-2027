@@ -89,7 +89,7 @@ quan trong tasks.md. Ngày 11/12 Tiến đã xác nhận cả ba câu với vai 
 - H: Bản địa hóa ASEAN của F43 (GĐ2+) cần hai vai `quan_tri_trien_khai`, `doi_tac_ban_dia`, các thao tác `locale.*` và hai thuộc tính
   `organization`, `pack_codes` của tài khoản đối tác; F26 có nhận không? → Đ: Nhận, theo bảng "thao tác × vai" ở
   contracts/locale-api.md mục 2 của F43, với năm điều kiện. (1) Hai vai không gắn phạm vi xã, chỉ `quan_tri` cấp bằng lệnh
-  `cuunan-accounts add`, và chỉ làm việc ở máy chủ, như hai vai của F42. Vai `doi_tac_ban_dia` bắt buộc có `organization`
+  `cuunan-account add`, và chỉ làm việc ở máy chủ, như hai vai của F42. Vai `doi_tac_ban_dia` bắt buộc có `organization`
   không rỗng; `pack_codes` chỉ hợp lệ ở vai này; lệnh từ chối cấp khi thiếu một trong hai (cờ `--org`, `--pack`). (2) Hai vai
   không có thao tác nào ngoài các dòng `locale.*` của chính mình; mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối
   mặc định (AC-F26-04). Vai `quan_tri` chỉ có `locale.read`, nên không nạp, duyệt hay kích hoạt gói được. (3) `doi_tac_ban_dia`
@@ -375,23 +375,23 @@ Tính năng không dùng LLM.
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F26-01 | Đạt | `backend/tests/test_api.py::test_actions_need_identity_and_role` (cán bộ trực bị 403, chỉ huy được 200); `backend/tests/policy/test_pol_004_dispatch_approval.py` | — |
-| AC-F26-02 | Chưa | `backend/src/cuunan/api/deps.py:27` (danh tính chỉ có mã và vai trò, chưa có xã phụ trách) | T016, T022 (GĐ1) |
+| AC-F26-02 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`; cả sổ hộ và vòng điểm danh, data-model mục 8): `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`, `backend/tests/test_auth_scope.py::test_every_incident_route_refuses_another_commune_first` | — |
 | AC-F26-03 | Một phần | `backend/tests/test_api.py::test_actions_need_identity_and_role` (người đề xuất ghi dưới dạng mã người và vai trò) | T005: quét mọi bản ghi do thao tác người |
 | AC-F26-04 | Chưa | `backend/src/cuunan/service/center.py:117,734` (chỉ hai thao tác kiểm vai trò: duyệt điều động và cập nhật đội) | T001 khóa các ô đang đúng (GĐ0); T002, T003, T004 cho mọi ô (GĐ1) |
 | AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | T002, T003 (GĐ1) |
 | AC-F26-06 | Chưa | — | T005 |
 | AC-F26-07 | Chưa | — | T005 |
-| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện ở F12-T059 |
-| AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
+| AC-F26-08 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`; giao diện gửi cookie phiên ở mọi yêu cầu và luồng sự kiện là T024, F12-T059): `backend/tests/test_auth_read_guard.py::test_every_read_needs_a_session_in_login_mode`, `backend/tests/test_auth_read_guard.py::test_the_event_stream_needs_a_session_in_login_mode`, `backend/tests/test_rbac_routes.py::test_every_route_is_public_or_guarded` | — |
+| AC-F26-09 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_rbac_public.py::test_ticket_lookup_has_no_personal_data`, `backend/tests/test_rbac_public.py::test_public_routes_listed`, `backend/tests/test_auth_read_guard.py::test_citizen_routes_work_without_a_session_in_login_mode` | — |
 | AC-F26-10 | Một phần | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`, `backend/tests/test_api.py::test_replay_controls_check_a_given_identity_and_are_logged`; chưa chặn lời gọi không kèm danh tính: `backend/tests/test_api.py::test_replay_controls_without_identity_still_work_and_are_logged_as_unknown` | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
-| AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
-| AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
-| AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |
+| AC-F26-11 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ đăng nhập; giao diện sự vụ không mang số điện thoại, chỉ cờ `has_contact`): `backend/tests/test_rbac_team_scope.py::test_team_leader_sees_only_own_team` | — |
+| AC-F26-12 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_cannot_approve_downgrade_reject`, `::test_admin_cannot_approve_a_report_for_release`; `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` | T011 (19/12/2026); ở chế độ demo danh tính còn tự khai; chế độ đăng nhập lấy vai từ phiên (US5) |
+| AC-F26-13 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_operations_logged_with_user_id` | T011, T013 (19/12/2026); ở chế độ demo danh tính còn tự khai; chế độ đăng nhập lấy vai từ phiên (US5) |
 | AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | T012, T014 (GĐ1) |
-| AC-F26-15 | Chưa | `backend/src/cuunan/api/deps.py:27-38` (vai trò lấy từ giá trị người gọi gửi kèm) | T015, T020 (GĐ1) |
-| AC-F26-16 | Chưa | — | T017, T023 (GĐ1) |
-| AC-F26-17 | Chưa | — | T015, T018, T020, T024 (GĐ1) |
-| AC-F26-18 | Chưa | — | T015, T020 (GĐ1) |
+| AC-F26-15 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`, demo vẫn dùng tiêu đề): `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`, `backend/tests/test_auth_login.py::test_headers_alone_are_not_an_identity_in_login_mode` | — |
+| AC-F26-16 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; phía máy chủ, giao diện nhập lại mật khẩu thuộc T024): `backend/tests/test_auth_reauth.py::test_dispatch_approval_requires_reauth`, `backend/tests/test_auth_reauth.py::test_a_reauth_token_is_single_use_and_bound_to_its_plan` | — |
+| AC-F26-17 | Một phần | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_an_expired_session_is_refused_and_nothing_is_logged_under_it` (401 và không ghi gì dưới danh tính cũ) | T018, T024: giao diện yêu cầu đăng nhập lại mà không mất nội dung đang gõ (Vai D) |
+| AC-F26-18 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_repeated_failures_lock_the_account_and_are_logged` | — |
 
 ### Đối chiếu chi tiết
 

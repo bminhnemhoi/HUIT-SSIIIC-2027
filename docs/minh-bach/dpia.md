@@ -194,6 +194,12 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ExtractedRequest.source` | không phải cá nhân |  |  |  |  |  |  |
 | `ExtractedRequest.vulnerable` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ExtractedRequest.water_trend` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.attempts` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.channel` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.msg_id` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.received_at` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.status_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `FailedIntakeOut.text_redacted` | cá nhân nhạy cảm | cho người trực đọc tin mà tiến trình nền xử lý lỗi sau 3 lượt thử, để xử lý tay (F05 T022) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | không lưu riêng: dựng lúc xem từ kho tin gốc, đã che số điện thoại, tên và tọa độ | như tin gốc, theo chinh-sach-luu-giu.md | bàn trực xã, chỉ huy (quyền `incident.review`) | không |
 | `FlagReviewIn.conclusion` | không phải cá nhân |  |  |  |  |  |  |
 | `FlagReviewIn.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `GeoCandidateOut.commune_new` | cá nhân | địa danh của ứng viên vị trí (xếp thận trọng như trên) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | không lưu: phản hồi API; bộ đệm bản đồ `backend/.state/geo_cache.json` giữ kết quả Goong theo truy vấn đã băm | bộ đệm hết hạn sau `CUUNAN_GEO_CACHE_TTL_H` giờ (mặc định 24) | bàn trực xã, chỉ huy | thẻ địa danh (tên thôn, xã, tỉnh) tới Goong khi bật, sau POL-007 |
@@ -285,6 +291,9 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `LocationIn.provider` | không phải cá nhân |  |  |  |  |  |  |
 | `LocationIn.resolution` | không phải cá nhân |  |  |  |  |  |  |
 | `LocationIn.source` | không phải cá nhân |  |  |  |  |  |  |
+| `LoginRequest.password` | cá nhân | đăng nhập (F26 GĐ1) | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | không lưu: chỉ so với băm scrypt có muối trong tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); không vào nhật ký, log hay thông báo lỗi | không lưu | không ai (chỉ máy chủ so khớp) | không |
+| `LoginRequest.role` | không phải cá nhân |  |  |  |  |  |  |
+| `LoginRequest.user_id` | cá nhân | đăng nhập (F26 GĐ1) | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); nhật ký quyết định khi sai mật khẩu hay bị khóa tạm, chỉ với mã có thật | tới khi quản trị xóa tài khoản [Mục tiêu]; bản ghi nhật ký theo chinh-sach-luu-giu.md | quản trị; chỉ huy xem nhật ký | không |
 | `MergeIncidentsIn.absorb_incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `MergeIncidentsIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `MessageIn.address` | cá nhân nhạy cảm | địa chỉ người dân tự gõ ở biểu mẫu web, gợi ý cho bước giải vị trí | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho tin gốc (đã che số điện thoại) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không gửi nguyên văn; thẻ địa danh rút ra chỉ tới Goong khi người trực xin ứng viên vị trí, sau POL-007 |
@@ -343,6 +352,10 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `RawMessage.source_ref` | không phải cá nhân |  |  |  |  |  |  |
 | `RawMessage.text` | cá nhân nhạy cảm | trích xuất yêu cầu cứu nạn từ tin gốc | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho tin gốc (bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | văn bản đã che số và tên tới mô hình đám mây chỉ ở ONLINE, qua POL-003 |
 | `ReasonIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `ReauthOut.expires_at` | không phải cá nhân |  |  |  |  |  |  |
+| `ReauthOut.reauth_token` | cá nhân | xác thực lại trước khi duyệt điều động (F26 GĐ1, FR-013); gắn với một cán bộ và một phương án | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | bộ nhớ máy chủ, không vào nhật ký hay log | 5 phút hoặc tới lần dùng đầu [Mục tiêu]; mất khi tắt máy chủ | chính cán bộ đó (trình duyệt) | không |
+| `ReauthRequest.password` | cá nhân | xác thực lại trước khi duyệt điều động (F26 GĐ1) | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | không lưu: chỉ so với băm scrypt trong tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); không vào nhật ký, log hay thông báo lỗi | không lưu | không ai (chỉ máy chủ so khớp) | không |
+| `ReauthRequest.plan_id` | không phải cá nhân |  |  |  |  |  |  |
 | `ReplayIn.limit` | không phải cá nhân |  |  |  |  |  |  |
 | `ReplayIn.scenario` | không phải cá nhân |  |  |  |  |  |  |
 | `ReplayIn.speed` | không phải cá nhân |  |  |  |  |  |  |
@@ -360,6 +373,12 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ReviewDecision.action` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.priority` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `SessionOut.communes` | không phải cá nhân |  |  |  |  |  |  |
+| `SessionOut.display_name` | cá nhân | hiện tên người đang đăng nhập trên giao diện (F26 GĐ1) | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); không vào nhật ký quyết định | tới khi quản trị xóa tài khoản [Mục tiêu] | chính cán bộ đó; quản trị | không |
+| `SessionOut.expires_at` | không phải cá nhân |  |  |  |  |  |  |
+| `SessionOut.role` | không phải cá nhân |  |  |  |  |  |  |
+| `SessionOut.team_id` | không phải cá nhân |  |  |  |  |  |  |
+| `SessionOut.user_id` | cá nhân | định danh phiên đăng nhập (F26 GĐ1); cookie phiên đã ký mang mã này | thực hiện nhiệm vụ của Ban Chỉ huy; kiểm soát ai được thao tác trên hệ thống (Luật 134/2025/QH15) [chưa xác minh điều khoản] | cookie `cuunan_phien` trên trình duyệt (HttpOnly) và tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); nhật ký quyết định ghi mã người làm từng thao tác | phiên 8 giờ [Mục tiêu]; tài khoản tới khi quản trị xóa tài khoản [Mục tiêu] | chính cán bộ đó; chỉ huy, quản trị qua nhật ký | không |
 | `SitRep.anchor_taken_at` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.approval` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `SitRep.cap` | không phải cá nhân |  |  |  |  |  |  |
@@ -432,6 +451,8 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `TriageDecision.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.model_version` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.override_reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `TriageDecision.rationale_model_version` | không phải cá nhân |  |  |  |  |  |  |
+| `TriageDecision.rationale_source` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.rationale_vi` | cá nhân | lý do xếp mức có trích bằng chứng | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `TriageDecision.rule_hits` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.ruleset_version` | không phải cá nhân |  |  |  |  |  |  |

@@ -869,6 +869,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Failed Intake */
+        get: operations["failed_intake_api_intake_failed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -2120,6 +2137,11 @@ export interface components {
             /** Team Id */
             team_id: string;
         };
+        /**
+         * Channel
+         * @enum {string}
+         */
+        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
         /** CheckInPreview */
         CheckInPreview: {
             /** In Area */
@@ -2290,6 +2312,23 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** FailedIntakeOut */
+        FailedIntakeOut: {
+            /** Msg Id */
+            msg_id: string;
+            /** Status Vi */
+            status_vi: string;
+            channel: components["schemas"]["Channel"];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Text Redacted */
+            text_redacted: string;
+            /** Attempts */
+            attempts: number;
         };
         /**
          * FlagConclusion
@@ -4491,6 +4530,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitizenReplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    failed_intake_api_intake_failed_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedIntakeOut"][];
                 };
             };
             /** @description Validation Error */

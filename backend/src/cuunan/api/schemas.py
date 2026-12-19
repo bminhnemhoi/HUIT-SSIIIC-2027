@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from cuunan.domain.enums import (
     CallbackResult,
+    Channel,
     LocationResolution,
     Priority,
+    Role,
     SenderKind,
     TeamActionStatus,
 )
@@ -26,6 +28,15 @@ class ImageIn(BaseModel):
     data_b64: str = Field(min_length=1)
 
 
+class FailedIntakeOut(BaseModel):
+    msg_id: str
+    status_vi: str
+    channel: Channel
+    received_at: datetime
+    text_redacted: str
+    attempts: int
+
+
 class DeviceLocationIn(BaseModel):
     """Vị trí từ nút "Gửi vị trí của tôi" (F05 T037). Nguồn luôn là ``device``, người gửi không chọn được."""
 
@@ -33,7 +44,7 @@ class DeviceLocationIn(BaseModel):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     def to_reported(self) -> ReportedLocation:
         return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")
@@ -305,3 +316,37 @@ class LocationCandidatesOut(BaseModel):
     note_vi: str | None = None
     geo_active: bool
     geo_reason_vi: str
+
+
+# ------------------------------------------------------------------ đăng nhập (F26 GĐ1, contracts/auth-api.md)
+class LoginRequest(Strict):
+    """Thân ``POST /api/auth/login`` (data-model mục 3). Mật khẩu là ``SecretStr``: không in ra log hay lỗi kiểm dữ liệu."""
+
+    user_id: str = Field(min_length=1, max_length=64)
+    password: SecretStr = Field(min_length=1, max_length=256)
+    role: Role | None = None
+
+
+class SessionOut(BaseModel):
+    """Phiên vừa mở hay đang mở. ``display_name`` chỉ có ở ``GET /api/auth/me`` (giao diện), không vào nhật ký."""
+
+    user_id: str
+    display_name: str | None = None
+    role: Role
+    communes: list[str]
+    team_id: str | None
+    expires_at: AwareDatetime
+
+
+class ReauthRequest(Strict):
+    """Thân ``POST /api/auth/reauth``: nhập lại mật khẩu cho đúng một phương án điều động."""
+
+    password: SecretStr = Field(min_length=1, max_length=256)
+    plan_id: str = Field(min_length=1, max_length=64)
+
+
+class ReauthOut(BaseModel):
+    """Mã dùng một lần cho tiêu đề ``X-Reauth-Token`` của lần duyệt phương án ``plan_id``."""
+
+    reauth_token: str
+    expires_at: AwareDatetime

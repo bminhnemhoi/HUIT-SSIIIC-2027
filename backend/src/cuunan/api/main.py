@@ -22,6 +22,7 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
+from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
@@ -33,6 +34,7 @@ from cuunan.api.schemas import (
     CallIn,
     CitizenReplyIn,
     CitizenReplyOut,
+    FailedIntakeOut,
     FlagReviewIn,
     GeoCandidateOut,
     GeoStatusOut,
@@ -53,10 +55,14 @@ from cuunan.api.schemas import (
     TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
+from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
+from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.comms.outbound import OutboundStatus
+from cuunan.comms.outbound import statuses as outbound_statuses
 from cuunan.comms.replies import RouteResult
 from cuunan.comms.templates import APPROVED_TEMPLATES, render
-from cuunan.config import get_settings
+from cuunan.config import Settings, get_settings
 from cuunan.domain import enums
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
@@ -119,13 +125,43 @@ async def _probe_forever(center: CommandCenter, interval_s: float) -> None:
             log.exception("nhịp dò kết nối lỗi; thử lại ở nhịp sau")
 
 
+def refuse_demo_identity_in_actual_operation(settings: Settings) -> None:
+    """F26 T021 (AC-F26-19): vận hành với dữ liệu thật (CAP ``Actual``) thì không nhận danh tính tự khai của bản demo.
+
+    Kiểm ở đây, lúc máy chủ khởi động, chứ không ở ``Settings``: công cụ khác (xuất CAP, phát lại) vẫn đọc được cấu hình
+    ``Actual`` mà không cần phần đăng nhập của API."""
+    if settings.cap_status == "Actual" and settings.auth_mode != "login":
+        raise RuntimeError(
+            "Không khởi động máy chủ: vận hành với dữ liệu thật (CUUNAN_CAP_STATUS=Actual) phải bật đăng nhập "
+            "(CUUNAN_AUTH_MODE=login, kèm CUUNAN_SESSION_SECRET và tệp tài khoản)"
+        )
+
+
+def make_auth(settings: Settings, center: CommandCenter) -> AuthService | None:
+    """Phần đăng nhập khi ``auth_mode`` là login; ``None`` ở demo (các điểm ``/api/auth/*`` khi đó trả 404)."""
+    if settings.auth_mode != "login":
+        return None
+    path = settings.accounts_file()
+    book = AccountBook.load(path)
+    if not len(book):
+        log.warning(
+            "chế độ đăng nhập nhưng chưa có tài khoản nào ở %s; thêm bằng lệnh cuunan-account add", path
+        )
+    auth = AuthService(settings, book, center.ledger, ledger_clock=center.now)
+    auth.record_account_changes()  # thay đổi tài khoản có hiệu lực từ lần khởi động này (F26 data-model mục 6)
+    center.scope_of = auth.scope_of  # F26 T022, T010: phạm vi xã hoặc đội theo tài khoản
+    return auth
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = settings_at_startup(get_settings())
+    refuse_demo_identity_in_actual_operation(settings)
     # F21: mô tả ảnh chạy ở luồng nền để mã phiếu trả về ngay, không chờ mô hình đọc ảnh
     center = CommandCenter(settings)
     center.set_image_mode("thread")
     app.state.center = center
+    app.state.auth = make_auth(settings, center)
     app.state.ticket_limiter = SlidingWindowLimiter()
     app.state.runner = ReplayRunner(center)
     app.state.ticker = ticker = (
@@ -173,17 +209,40 @@ app = FastAPI(
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,
 )
+# F26 T009 (data-model mục 1): điểm vào không cần danh tính. Mọi điểm khác gắn ``require(op)``; điểm đọc dùng
+# ``read=True`` (chỉ kiểm khi CUUNAN_AUTH_MODE=login). ``tests/test_rbac_routes.py`` duyệt mọi điểm theo danh sách này.
+PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("GET", "/health"),
+        ("GET", "/api/meta"),
+        ("GET", "/api/reference/flood-zones"),
+        ("POST", "/api/messages"),
+        ("GET", "/api/tickets/{code}"),
+        ("POST", "/api/auth/login"),
+        ("GET", "/docs"),
+        ("GET", "/openapi.json"),
+    }
+)
+app.include_router(auth_router)  # F26 GĐ1: chỉ có tác dụng khi CUUNAN_AUTH_MODE=login
 app.include_router(blind_router)
 app.include_router(fields_router)
 app.include_router(needs_review_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):
-    """CORS theo ``CUUNAN_CORS_ORIGINS`` (mặc định chỉ web trên chính máy này), đọc khi ứng dụng dựng middleware."""
+    """CORS theo ``CUUNAN_CORS_ORIGINS`` (mặc định chỉ web trên chính máy này), đọc khi ứng dụng dựng middleware.
+
+    Ở chế độ đăng nhập, trình duyệt phải gửi cookie phiên sang API: bật ``allow_credentials`` (an toàn vì danh sách
+    nguồn không bao giờ là ``*``, xem ``Settings._parse_origins``)."""
 
     def __init__(self, app: ASGIApp) -> None:
+        settings = get_settings()
         super().__init__(
-            app, allow_origins=get_settings().cors_origins, allow_methods=["*"], allow_headers=["*"]
+            app,
+            allow_origins=settings.cors_origins,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            allow_credentials=settings.auth_mode == "login",
         )
 
 
@@ -383,7 +442,7 @@ def _mode_view(center: CommandCenter) -> dict[str, Any]:
     }
 
 
-@app.get("/api/mode")
+@app.get("/api/mode", dependencies=[Depends(require("console.read", read=True))])
 def get_mode(center: CenterDep) -> dict[str, Any]:
     """Chế độ vận hành hiện tại. Công khai: mọi màn hình đều hiện nhãn chế độ (F19, ``contracts/mode-api.md``)."""
     return _mode_view(center)
@@ -438,7 +497,7 @@ def flood_zones(center: CenterDep) -> Response:
     return Response(body, media_type="application/geo+json")
 
 
-@app.get("/api/reference/commune-risk")
+@app.get("/api/reference/commune-risk", dependencies=[Depends(require("console.read", read=True))])
 def commune_risk(center: CenterDep) -> Response:
     """Lớp nguy cơ theo xã (F22, contracts/commune-risk-api.md): tệp lưu sẵn qua bộ nạp có kiểm, luôn ``cached``.
 
@@ -557,7 +616,12 @@ def ticket_reply(code: str, body: CitizenReplyIn, request: Request, center: Cent
 
 
 # ------------------------------------------------------------------ bàn trực xã
-@app.get("/api/incidents")
+@app.get("/api/intake/failed", dependencies=[Depends(require("incident.review", read=True))])
+def failed_intake(center: CenterDep, actor: ActorDep) -> list[FailedIntakeOut]:
+    return [FailedIntakeOut.model_validate(row) for row in center.failed_intake(actor)]
+
+
+@app.get("/api/incidents", dependencies=[Depends(require("incident.read", read=True))])
 def incidents(
     center: CenterDep,
     viewer: OptionalActorDep,
@@ -565,6 +629,8 @@ def incidents(
     priority: str | None = None,
 ) -> list[dict[str, Any]]:
     rows = center.queue(viewer.actor_id)
+    with center.store.lock:  # F26 T022, T010: chỉ sự vụ trong xã hoặc đội của người đăng nhập (demo: tất cả)
+        rows = [r for r in rows if center.sees(viewer, r["incident_id"])]
     if state:
         rows = [r for r in rows if r["state"] == state]
     if priority:
@@ -572,7 +638,7 @@ def incidents(
     return rows
 
 
-@app.get("/api/incidents/{incident_id}")
+@app.get("/api/incidents/{incident_id}", dependencies=[Depends(require("incident.read", read=True))])
 def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     # Nguyên văn tin (đã che số) chỉ cho bàn trực; vai đội hay quản trị không thấy địa chỉ thô (F15 FR-006, AC-F15-03).
     # Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ.
@@ -584,13 +650,15 @@ def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> d
 _MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
-@app.get("/api/media/{image_id}")
+@app.get("/api/media/{image_id}", dependencies=[Depends(require("incident.read", read=True))])
 def media(image_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Byte ảnh ĐÃ xóa EXIF. Bản gốc không được lưu, nên không có điểm cuối nào trả ảnh gốc."""
     center.require_image_role(actor)
     att = center.images.attachments.get(image_id)
     if att is None:
         raise HTTPException(404, "không có ảnh này")
+    with center.store.lock:  # F26 T022, T010: ảnh của sự vụ ngoài phạm vi thì từ chối như mở chính sự vụ đó
+        center.check_scope("incident.read", actor, center.store.msg_to_incident.get(att.msg_id))
     if att.mime not in _MEDIA_TYPES:
         body = {
             "detail": "ảnh có định dạng chưa đọc được",
@@ -604,7 +672,7 @@ def media(image_id: str, center: CenterDep, actor: ActorDep) -> Response:
     return Response(data, media_type=att.mime, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/api/image-flags")
+@app.get("/api/image-flags", dependencies=[Depends(require("incident.read", read=True))])
 def image_flags(
     center: CenterDep,
     actor: ActorDep,
@@ -614,7 +682,8 @@ def image_flags(
     """Hàng "Cần người xem" tạm cho ảnh: cờ dấu hiệu tính mạng đứng đầu, cùng loại thì cờ cũ trước."""
     center.require_image_role(actor)
     with center.store.lock:
-        return [flag_view(f) for f in center.images.flags(status=status, incident_id=incident_id)]
+        flags = center.images.flags(status=status, incident_id=incident_id)
+        return [flag_view(f) for f in flags if center.sees(actor, f.incident_id)]  # F26 T022, T010
 
 
 @app.post("/api/image-flags/{flag_id}/review")
@@ -702,7 +771,7 @@ def on_site(
     return center.record_on_site(incident_id, body.who_role, body.note, actor)
 
 
-@app.get("/api/callback-queue")
+@app.get("/api/callback-queue", dependencies=[Depends(require("callback_queue.view", read=True))])
 def callback_queue(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Danh sách cần gọi lại (F10 GĐ1) cho bàn trực và chỉ huy; không đổi ``/api/incidents``."""
     return center.callback_queue(actor)
@@ -761,10 +830,13 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
     }
 
 
-@app.get("/api/policy/pending")
+@app.get("/api/policy/pending", dependencies=[Depends(require("review.read", read=True))])
 def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
-    return [_pending_view(p) for p in center.pending_actions()]
+    with center.store.lock:  # F26 T022, T010: hành động gắn sự vụ ngoài phạm vi thì không hiện
+        return [
+            _pending_view(p) for p in center.pending_actions() if center.sees(actor, p.action.incident_id)
+        ]
 
 
 @app.post("/api/policy/pending/{action_id}/decision")
@@ -778,7 +850,7 @@ def policy_decide(
     return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
 
 
-@app.get("/api/policy/pending/{action_id}/result")
+@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("review.read", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
     media_type, content = center.pending_result(action_id)
@@ -818,7 +890,7 @@ class ClosureRemoveIn(BaseModel):
 
 
 # Vùng chặn đường (F23 US4, contracts/routing-api.md mục 2–4). Đọc lớp không cần danh tính; vẽ, gỡ: truc_xa, chi_huy.
-@app.get("/api/reference/closures")
+@app.get("/api/reference/closures", dependencies=[Depends(require("console.read", read=True))])
 def closures(center: CenterDep) -> dict[str, Any]:
     return center.closures_view()
 
@@ -850,13 +922,13 @@ def remove_closure(
 
 
 # Tuyến tránh ngập (F23 T025, contracts/routing-api.md mục 1 và 5)
-@app.get("/api/routing/status")
+@app.get("/api/routing/status", dependencies=[Depends(require("console.read", read=True))])
 def routing_status(center: CenterDep) -> dict[str, Any]:
     """Bộ định tuyến và lớp chặn đang dùng; không cần danh tính (không có dữ liệu cá nhân)."""
     return center.routing_status()
 
 
-@app.get("/api/dispatch/{plan_id}/routes")
+@app.get("/api/dispatch/{plan_id}/routes", dependencies=[Depends(require("routes.view", read=True))])
 def plan_routes(plan_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Hình học tuyến của phương án cho bản đồ màn điều động: chỉ ``truc_xa`` và ``chi_huy``; không có phương án: 404."""
     try:
@@ -871,7 +943,9 @@ class HandoverIn(BaseModel):
 
 
 # Chuyển giao (F14 FR-018, contracts/dispatch-api.md mục GĐ1): gợi ý và ghi lần người bấm "Đã chuyển"; không gọi ra ngoài.
-@app.get("/api/incidents/{incident_id}/handover")
+@app.get(
+    "/api/incidents/{incident_id}/handover", dependencies=[Depends(require("incident.handover", read=True))]
+)
 def handover_card(incident_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Thẻ chuyển giao gợi ý cho bàn trực. Vai khác: 403; bảng chưa có hoặc chưa duyệt: 409."""
     return center.handover_card(incident_id, actor)
@@ -899,19 +973,26 @@ def resolve_escalated(
     return center.resolve_escalated(incident_id, body.reason, actor)
 
 
-@app.get("/api/reviews")
-def reviews(center: CenterDep) -> list[str]:
-    return center.pending_reviews()
+@app.get("/api/reviews", dependencies=[Depends(require("review.read", read=True))])
+def reviews(center: CenterDep, viewer: OptionalActorDep) -> list[str]:
+    with center.store.lock:  # F26 T022, T010
+        return [iid for iid in center.pending_reviews() if center.sees(viewer, iid)]
 
 
 # ------------------------------------------------------------------ vị trí trực tuyến (Goong)
-@app.get("/api/geo/status", response_model=GeoStatusOut)
+@app.get(
+    "/api/geo/status", dependencies=[Depends(require("console.read", read=True))], response_model=GeoStatusOut
+)
 def geo_status(center: CenterDep) -> dict[str, Any]:
     """Nhà cung cấp, có đang gọi trực tiếp được không (và vì sao), hạn mức, bộ đệm. Không chứa khóa."""
     return center.geo.status().to_dict()
 
 
-@app.get("/api/geo/suggest", response_model=GeoSuggestOut)
+@app.get(
+    "/api/geo/suggest",
+    dependencies=[Depends(require("console.read", read=True))],
+    response_model=GeoSuggestOut,
+)
 def geo_suggest(
     center: CenterDep,
     actor: OptionalActorDep,
@@ -935,7 +1016,11 @@ def geo_suggest(
     return {"q": q, "items": [s.to_dict() for s in r.items], "live_used": r.live_used, "note_vi": note}
 
 
-@app.get("/api/geo/place", response_model=GeoCandidateOut)
+@app.get(
+    "/api/geo/place",
+    dependencies=[Depends(require("console.read", read=True))],
+    response_model=GeoCandidateOut,
+)
 def geo_place(
     center: CenterDep, actor: OptionalActorDep, ref: str = Query(min_length=7, max_length=600)
 ) -> dict[str, Any]:
@@ -951,7 +1036,7 @@ def geo_place(
 
 
 # ------------------------------------------------------------------ điều động
-@app.get("/api/teams")
+@app.get("/api/teams", dependencies=[Depends(require("team.read", read=True))])
 def teams(center: CenterDep) -> list[dict[str, Any]]:
     with center.store.lock:
         return [t.model_dump(mode="json") for t in center.store.teams.values()]
@@ -962,19 +1047,31 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
     return center.propose_dispatch(actor)
 
 
-@app.get("/api/dispatch/plans")
-def plans(center: CenterDep) -> list[dict[str, Any]]:
+@app.get("/api/dispatch/plans", dependencies=[Depends(require("plan.read", read=True))])
+def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
-        return [plan_view(p) for p in center.store.plans.values()]
+        # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
+        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
 def decide(
     plan_id: str,
     body: PlanDecision,
+    request: Request,
     center: CenterDep,
     actor: Annotated[Actor, Depends(require("plan.decide", enforce="service"))],
+    x_reauth_token: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
+    # F26 T023 (FR-013): ở chế độ đăng nhập, người có quyền duyệt phải xác thực lại cho đúng phương án này. Người không
+    # có quyền vẫn đi tiếp để bộ điều phối từ chối và ghi AUTH:TU_CHOI như mọi lần sai vai.
+    auth: AuthService | None = getattr(request.app.state, "auth", None)
+    if (
+        auth is not None
+        and is_allowed("plan.decide", actor)
+        and not auth.consume_reauth(actor, plan_id, x_reauth_token)
+    ):
+        raise HTTPException(403, MSG_NEED_REAUTH)
     return center.decide_plan(plan_id, body, actor)
 
 
@@ -991,7 +1088,7 @@ def team_status(
 
 
 # ------------------------------------------------------------------ nhật ký, báo cáo, hộp thư đi
-@app.get("/api/ledger")
+@app.get("/api/ledger", dependencies=[Depends(require("ledger.read", read=True))])
 def ledger(
     center: CenterDep,
     viewer: OptionalActorDep,
@@ -1003,13 +1100,13 @@ def ledger(
     return [e.model_dump(mode="json") for e in entries[-limit:]]
 
 
-@app.get("/api/ledger/verify")
+@app.get("/api/ledger/verify", dependencies=[Depends(require("ledger.verify_export", read=True))])
 def ledger_verify(center: CenterDep) -> dict[str, Any]:
     """Hợp lệ: ``{valid, entries, head}``; đứt: thêm ``broken_seq``, ``reason``, ``error`` (contracts/ledger-api.md mục 2)."""
     return center.ledger.check()
 
 
-@app.get("/api/ledger/export")
+@app.get("/api/ledger/export", dependencies=[Depends(require("ledger.export", read=True))])
 def ledger_export(
     center: CenterDep, actor: ActorDep, audience: Literal["noi_bo", "ben_ngoai"] = "noi_bo"
 ) -> Response:
@@ -1038,7 +1135,7 @@ def ledger_export(
     )
 
 
-@app.get("/api/ledger/anchor")
+@app.get("/api/ledger/anchor", dependencies=[Depends(require("ledger.read", read=True))])
 def ledger_anchor_check(
     center: CenterDep,
     seq: int = Query(..., ge=0),
@@ -1050,13 +1147,47 @@ def ledger_anchor_check(
     return {**anchor, "status": status, "message_vi": anchor_message_vi(anchor, status)}
 
 
-@app.get("/api/outbox")
+@app.get("/api/outbox", dependencies=[Depends(require("outbox.read", read=True))])
 def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
     with center.store.lock:
         return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
 
 
-@app.get("/api/reports/sitrep")
+@app.get("/api/outbox/delivery", dependencies=[Depends(require("outbox.read", read=True))])
+def outbox_delivery(
+    center: CenterDep,
+    status: Annotated[
+        OutboundStatus | None, Query(description="lọc theo trạng thái gửi, ví dụ chua_gui_duoc")
+    ] = None,
+    limit: int = Query(100, ge=1, le=1000),
+) -> dict[str, Any]:
+    """F16 T038 (AC-F16-19): trạng thái gửi từng tin có kênh đẩy, để bàn trực thấy tin "chưa gửi được". Không có khóa
+    liên lạc, số hay nội dung tin; nội dung xem ở ``/api/outbox``."""
+    with center.store.lock:
+        rows = center.outbound.items()
+        counts = outbound_statuses(rows)
+        picked = [r for r in rows if status is None or r.status == status][-limit:]
+        return {
+            "counts": counts,
+            "items": [
+                {
+                    "item_id": r.item_id,
+                    "incident_id": r.incident_id,
+                    "ticket_code": r.message.ticket_code,
+                    "template_id": r.message.template_id,
+                    "channel": r.message.channel.value,
+                    "status": r.status,
+                    "attempts": r.attempts,
+                    "fallback_used": r.fallback_used,
+                    "next_attempt_at": r.next_attempt_at.isoformat(),
+                    "simulated": r.simulated,
+                }
+                for r in picked
+            ],
+        }
+
+
+@app.get("/api/reports/sitrep", dependencies=[Depends(require("report.view", read=True))])
 def sitrep(center: CenterDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
@@ -1075,13 +1206,13 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
     return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
 
-@app.get("/api/reports/cap")
+@app.get("/api/reports/cap", dependencies=[Depends(require("report.view", read=True))])
 def cap(center: CenterDep, actor: ActorDep) -> Response:
     """CAP 1.2 gửi ra ngoài (hợp đồng C3): chỉ người chỉ huy, qua POL-006, có ghi nhật ký; người khác nhận 403."""
     return Response(center.export_cap(actor), media_type="application/xml")
 
 
-@app.get("/api/reports/cap.xml", deprecated=True)
+@app.get("/api/reports/cap.xml", dependencies=[Depends(require("report.view", read=True))], deprecated=True)
 def cap_legacy(center: CenterDep, actor: ActorDep) -> Response:
     """Đường cũ, giữ cho bản web trước C3. Cùng một cổng như ``/api/reports/cap``."""
     return cap(center, actor)
@@ -1097,7 +1228,7 @@ def create_report(
     return center.create_report(actor)
 
 
-@app.get("/api/reports/{report_id}")
+@app.get("/api/reports/{report_id}", dependencies=[Depends(require("report.view", read=True))])
 def get_report(report_id: str, center: CenterDep, actor: ActorDep) -> SitRep:
     return center.view_report(report_id, actor)
 
@@ -1113,13 +1244,13 @@ def approve_report(
     return center.approve_report(report_id, body.fingerprint, actor)
 
 
-@app.get("/api/reports/{report_id}/anchor-check")
+@app.get("/api/reports/{report_id}/anchor-check", dependencies=[Depends(require("report.view", read=True))])
 def report_anchor_check(report_id: str, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Đối chiếu neo nhật ký in trên báo cáo với nhật ký hiện tại; nêu bản ghi đầu tiên bị sửa nếu có."""
     return center.check_report_anchor(report_id, actor)
 
 
-@app.get("/api/reports/{report_id}/export")
+@app.get("/api/reports/{report_id}/export", dependencies=[Depends(require("report.view", read=True))])
 def export_report(
     report_id: str,
     center: CenterDep,
@@ -1135,7 +1266,7 @@ def export_report(
 
 
 # ------------------------------------------------------------------ trình phát lại
-@app.get("/api/replay")
+@app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
     return {**runner.status.__dict__, "available": list_scenarios(center.settings.data_dir)}
 
@@ -1215,10 +1346,11 @@ def _sse(kind: str, data: dict[str, Any], seq: int | None = None) -> dict[str, s
     return msg
 
 
-@app.get("/api/events")
+@app.get("/api/events", dependencies=[Depends(require("events.read", read=True))])
 async def events(
     request: Request,
     center: CenterDep,
+    viewer: OptionalActorDep,
     since: int | None = Query(None, ge=0),
     boot_id: str | None = Query(None, max_length=64),
 ) -> EventSourceResponse:
@@ -1247,7 +1379,9 @@ async def events(
                 seq = 0
             for ev in batch.events:
                 seq = ev.seq
-                yield _sse(ev.kind, ev.data, ev.seq)
+                # F26 T022, T010: sự kiện ngoài phạm vi không chuyển
+                if center.sees_event(viewer, ev.kind, ev.data):
+                    yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
             if await request.is_disconnected():
                 return

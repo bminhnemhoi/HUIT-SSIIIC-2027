@@ -1,7 +1,7 @@
 """Bước "Vị trí": từ văn bản ra ``Location`` có độ phân giải và độ tin cậy trung thực.
 
-Thứ tự ưu tiên: tọa độ/ghim GPS → Plus Code (mã ngắn khôi phục quanh tâm xã) → đơn vị
-hành chính (tâm xã). Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
+Thứ tự ưu tiên: tọa độ hay ghim GPS trong tin → Plus Code trong tin (mã ngắn khôi phục quanh tâm xã) → vị trí
+gửi kèm tin → đơn vị hành chính (tâm xã). Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
 
 Mỗi vị trí có tọa độ đều mang hai thông tin trung thực (hợp đồng C2 với web):
 
@@ -52,13 +52,14 @@ MAX_DEVICE_ACCURACY_M = 5000
 
 
 def locate(
-    text: str, resolver: AdminResolver, hint: str | None = None, reported: ReportedLocation | None = None
+    text: str, resolver: AdminResolver, hint: str | None = None, *, reported: ReportedLocation | None = None
 ) -> Location:
     """``hint``: chuỗi địa chỉ do LLM tách (nếu có) — chỉ dùng như một nguồn thêm để giải.
 
-    ``reported``: vị trí người dân gửi kèm tin (ghim hay vị trí thiết bị, F05). Đi trước mọi nguồn trong văn bản; bán
-    kính bất định là độ chính xác thiết bị báo (F08 AC-F08-25), không có thì như ghim GPS. Xã vẫn theo lời người dân
-    cho tới khi có lớp ranh giới (F08 T027).
+    ``reported``: vị trí người dân gửi kèm tin (ghim hay vị trí thiết bị, F05). Đứng sau tọa độ và Plus Code người
+    gửi ghi trong tin, vì đó là chỗ người gửi chỉ rõ cần cứu; đứng trước tâm xã. Bán kính bất định là độ chính xác
+    thiết bị báo (F08 AC-F08-25), không có thì như ghim GPS. Xã vẫn theo lời người dân cho tới khi có lớp ranh giới
+    (F08 T027).
     """
     folded = fold(text)
     admin = resolver.resolve(hint) if hint else None
@@ -75,20 +76,6 @@ def locate(
     }
 
     area = resolver.area
-
-    if reported is not None and _usable_report(reported):
-        accuracy = max(1, round(reported.accuracy_m)) if reported.accuracy_m is not None else None
-        return Location(
-            **base,
-            lat=reported.lat,
-            lon=reported.lon,
-            plus_code=pluscode.encode(reported.lat, reported.lon),
-            resolution=R.TOA_DO,
-            confidence=0.9,
-            uncertainty_m=float(accuracy) if accuracy is not None else GPS_UNCERTAINTY_M,
-            in_area=area.contains(reported.lat, reported.lon),
-            accuracy_m=accuracy,
-        )
 
     coords = find_coordinates(text)
     if coords is not None:
@@ -120,6 +107,20 @@ def locate(
                 uncertainty_m=_cell_radius_m(code, lat),
                 in_area=area.contains(lat, lon),
             )
+
+    if reported is not None and _usable_report(reported):
+        accuracy = max(1, round(reported.accuracy_m)) if reported.accuracy_m is not None else None
+        return Location(
+            **base,
+            lat=reported.lat,
+            lon=reported.lon,
+            plus_code=pluscode.encode(reported.lat, reported.lon),
+            resolution=R.TOA_DO,
+            confidence=0.9,
+            uncertainty_m=float(accuracy) if accuracy is not None else GPS_UNCERTAINTY_M,
+            in_area=area.contains(reported.lat, reported.lon),
+            accuracy_m=accuracy,
+        )
 
     if admin is None or admin.score < 1:
         return Location(**base, resolution=R.KHONG_RO, confidence=0.0)

@@ -46,7 +46,7 @@ from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.geo.coords import haversine_m
-from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, tokens
+from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, normalize_for_match, tokens
 
 # Chỉ so khoảng cách khi CẢ HAI tọa độ là điểm thật. Ở GĐ0 độ phân giải so_nha vẫn mang tọa độ tâm xã (F08 data-model
 # mục 3), nên hai số nhà cùng xã từng được tính "cách nhau 0 m" (AC-F08-19). Tương đương is_precise(loc, 800 m) của F08
@@ -157,10 +157,15 @@ def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[
             continue
         if kind in _HAMLET_NUMBERED:
             continue
+        # Tin có dấu một phần ("Cứu nha e o thon my xuan"): các từ khóa chỉ thôn rõ nghĩa ("thon", "buon", "ap",
+        # "lang", "khom") vẫn nhận tên viết thường; riêng "xom" giữ điều kiện cả tin không dấu để tránh khóa rác.
+        allow_lower_hamlet = lower_ok or kind != "xom"
         name: list[str] = []
         while j < n and len(name) < 3:
             w, fw = orig[j], folded[j]
-            if (w[:1].isupper() or (lower_ok and fw not in _NAME_STOP and len(fw) > 1)) and not w.isdigit():
+            if (
+                w[:1].isupper() or (allow_lower_hamlet and fw not in _NAME_STOP and len(fw) > 1)
+            ) and not w.isdigit():
                 name.append(fw)
                 j += 1
             else:
@@ -169,7 +174,10 @@ def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[
             keys.add(f"thon:{kind} {' '.join(name)}")
     for i, f in enumerate(folded[:-1]):
         nxt = orig[i + 1]
-        if f in _TITLES and len(nxt) == 1 and nxt.isupper():  # "bà H.", "ông T."
+        is_initial = len(nxt) == 1 and (
+            nxt.isupper() or (words[i + 1].end() < len(text) and text[words[i + 1].end()] == ".")
+        )
+        if f in _TITLES and is_initial:  # "bà H.", "ông T.", "ba h."
             keys.add(f"nguoi:{f} {nxt.lower()}")
         elif f in _TITLES and _name_title(orig[i]):
             full = _proper_name(orig, folded, spaced, i + 1)  # "ông Tư", "bà Nguyễn Thị Năm"
@@ -177,7 +185,8 @@ def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[
                 keys.add(f"ten:{f} {full}")
         if f in _LANDMARK_PREP and folded[i + 1] in _LANDMARKS:
             keys.add(f"moc:{folded[i + 1]}")
-    t = " ".join(folded)
+    # Dùng dạng chuẩn hóa (giải "80t" → "80 tuoi", "2th" → "2 thang", teencode) để khóa tuổi/tháng bất biến dấu (F09 T037).
+    t = normalize_for_match(text)
     keys |= {f"tuoi:{m.group(1)}" for m in _AGE.finditer(t) if 1 <= int(m.group(1)) <= 120}
     keys |= {f"tuoi:{a}" for m in _AGE_PAIR.finditer(t) for a in m.groups() if 1 <= int(a) <= 120}
     keys |= {f"tuoi:{m.group(1)}thang" for m in _AGE_MONTHS.finditer(t)}

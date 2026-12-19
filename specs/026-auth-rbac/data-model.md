@@ -35,6 +35,7 @@ Các dòng của F26 (theo ma trận ở spec):
 | `mode.raise` (F19) | `chi_huy`, `quan_tri` | `tat_ca` |
 | `replay.control` (F04) | `chi_huy`, `quan_tri` (quyết định Vai A 16/12/2026) | `tat_ca` |
 | `team.read`, `review.read`, `plan.read`, `replay.read`, `events.read` | bốn vai | như `incident.read` |
+| `console.read` (bổ sung 19/12/2026, T009): trạng thái chung của bàn trực: chế độ vận hành, trạng thái tự động hóa và đánh giá độc lập, danh mục xã, rủi ro theo xã, vùng chặn đường, trạng thái bản đồ và định tuyến | bốn vai | `tat_ca` |
 | `geo.live` (F08, gộp từ #16 ngày 18/12/2026): gợi ý địa chỉ gọi Goong trực tiếp; thiếu vai thì `/api/geo/suggest` chỉ trả danh bạ cục bộ, `/api/geo/place` chỉ đọc cục bộ và bộ đệm | `truc_xa`, `chi_huy` | `tat_ca` |
 
 Spec F32, F38, F40 thêm dòng theo hợp đồng điểm vào của họ khi làm điểm vào.
@@ -57,8 +58,14 @@ thông báo "Cần vai <danh sách vai tiếng Việt> để <label_vi>".
 | `password_hash` | `str` | dạng `scrypt$n$r$p$<muối base64>$<băm base64>` |
 | `is_demo` | `bool` | mặc định `False` |
 | `disabled` | `bool` | mặc định `False` |
+| `updated_by` | `str \| None` | mã người quản trị chạy lệnh `cuunan-account` lần cuối (bổ sung 19/12/2026, T019) |
+| `updated_at` | `datetime \| None` | giờ sửa lần cuối, có múi giờ (bổ sung 19/12/2026, T019) |
 
 Hợp đồng strict, `extra=forbid`. Tệp chỉ đọc khi khởi động và khi lệnh dòng lệnh thêm tài khoản ghi lại.
+
+Lệnh dòng lệnh không ghi nhật ký quyết định (bổ sung 19/12/2026): kho nhật ký SQLite chỉ có một người ghi là máy chủ,
+tiến trình khác ghi chen sẽ giành số thứ tự của chuỗi băm. Lúc khởi động, máy chủ ghi `AUTH:TAI_KHOAN` cho mỗi cặp
+(`user_id`, `updated_at`) chưa có trong nhật ký, tức đúng lúc thay đổi có hiệu lực.
 
 ## 3. Lệnh đăng nhập `LoginRequest`
 
@@ -94,11 +101,11 @@ còn trong tài khoản thì 401.
 
 | `action` | Tác nhân | `payload` | Khi nào |
 |---|---|---|---|
-| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` ("vai", "phạm vi đội", "phạm vi xã"); phạm vi đội có mã `pham_vi_doi` và `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
-| `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan` | mỗi lần sai mật khẩu |
-| `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id`, `het_khoa_luc` | đủ số lần sai |
+| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` (`vai`; `pham_vi_xa`, `pham_vi_doi` khi đúng vai mà sự vụ ngoài xã hoặc đội của tài khoản, T022, T010); nút "Đã kiểm tra" từng hộ ghi `pham_vi_doi` kèm `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
+| `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan`; mã không có thật ghi `user_id` rỗng và `tai_khoan_co_that` sai (người dùng hay gõ nhầm mật khẩu vào ô mã, mà nhật ký không xóa được) | mỗi lần sai mật khẩu, kể cả khi xác thực lại |
+| `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id` (như trên), `het_khoa_luc` | đủ số lần sai |
 | `AUTH:XAC_THUC_LAI` (GĐ1) | người | `plan_id` | cấp mã xác thực lại |
-| `AUTH:TAI_KHOAN` (GĐ1) | người chạy lệnh (`human`, mã người, `quan_tri`) | `user_id`, `roles`, `communes`, `team_id` | thêm hoặc sửa tài khoản |
+| `AUTH:TAI_KHOAN` (GĐ1) | người chạy lệnh (`human`, mã người, `quan_tri`); `system` / `auth` khi tệp sửa tay không có `updated_by` | `user_id`, `roles`, `communes`, `team_id`, `is_demo`, `disabled`, `cap_nhat_luc`, `role` | lần khởi động đầu tiên sau khi thêm hoặc sửa tài khoản (mục 2) |
 
 Không bản ghi nào chứa mật khẩu, mã băm, cookie, mã xác thực lại hay họ tên hiển thị. Đăng nhập thành công không ghi
 nhật ký quyết định (không phải quyết định); số lần đăng nhập thuộc nhật ký truy cập của F25.
@@ -114,3 +121,51 @@ nhật ký quyết định (không phải quyết định); số lần đăng nh
 | `login_lock_min` | `int` | 15 [Mục tiêu] |
 | `reauth_ttl_min` | `int` | 5 [Mục tiêu] |
 | `accounts_path` | `Path \| None` | `None` nghĩa là `<state_dir>/accounts.json` |
+
+## 8. Phạm vi xã và đội (`backend/src/cuunan/auth/scope.py`, GĐ1: T022, T010)
+
+Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là tiêu đề tự khai, nên không có xã hay đội của người dùng để xét.
+
+**Luật** (research R7):
+
+- `truc_xa`, `chi_huy`, `quan_tri` thấy sự vụ có `commune_code` thuộc `Account.communes`. Sự vụ chưa có mã xã hiện cho mọi người.
+- `doi_truong` thấy sự vụ có đội mình là đội chính (`assigned_team_id`) hoặc đội hỗ trợ (`support_team_ids`, F14 T027).
+  Với vai này phạm vi đội thay cho phạm vi xã, vì đội có thể được điều sang xã bên cạnh.
+
+**Cách áp**:
+
+- **Mở hay thao tác trên một sự vụ.** Ngoài phạm vi thì 403 "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách".
+  Nhật ký ghi một dòng `AUTH:TU_CHOI` mang mã sự vụ và lý do `pham_vi_xa` hoặc `pham_vi_doi`. Có hai chỗ xét:
+  - phụ thuộc `require(op)` với mọi điểm có `{incident_id}` trên đường dẫn;
+  - `CommandCenter.check_role` với mọi thao tác dịch vụ nhận mã sự vụ, kể cả mã nằm trong thân yêu cầu (cập nhật đội,
+    hành động chờ người có thẩm quyền).
+  Phạm vi xét với mọi thao tác chạm vào sự vụ, không theo cột `scope` ở mục 1, vì FR-012 nói mọi điểm vào dữ liệu sự vụ.
+  Sự vụ không tồn tại vẫn trả 404.
+- **Danh sách** chỉ gồm sự vụ trong phạm vi:
+  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`;
+  - luồng `/api/events`, với sự kiện của sự vụ, phương án và hành động chờ;
+  - ảnh `/api/media/{image_id}`, xét theo sự vụ của tin kèm ảnh.
+- **Điều động.**
+  - Nút đề xuất chỉ đưa vào bộ giải các sự vụ trong phạm vi của người bấm.
+  - Phương án chỉ hiện và chỉ được duyệt hay xem tuyến khi mọi sự vụ trong đó thuộc phạm vi. Duyệt một phần cũng trả
+    các sự vụ còn lại về hàng chờ, nên xét cả phương án.
+  - Danh sách đội không lọc, vì đội có thể được điều sang xã khác.
+
+**Không lọc, có chủ ý**:
+
+| Điểm | Vì sao |
+|---|---|
+| Nhật ký (`/api/ledger*`) | kiểm chuỗi băm cần cả chuỗi; bản ghi không chứa dữ liệu cá nhân |
+| Báo cáo nhanh và CAP | số đếm của cả trạm chỉ huy |
+| Hộp thư đi | tin gắn mã phiếu chứ không gắn sự vụ, chỉ `chi_huy` và `quan_tri` xem |
+| `/api/intake/failed` | tin chưa thành sự vụ nên chưa biết xã |
+
+- **Sổ hộ (F38) và vòng điểm danh (F32)** theo `commune_code` của hộ và của vòng, với mọi vai kể cả đội trưởng
+  (`CommandCenter.check_commune_scope`, `sees_commune`):
+  - hàng rà soát hộ, bản đồ hộ, độ phủ và danh sách vòng chỉ gồm dữ liệu của xã mình;
+  - ghi tình trạng hộ (cả theo lô, từ chối cả lô trước khi ghi), đề nghị kiểm tra, cử người kiểm tra, gắn và gỡ hộ
+    khỏi sự vụ đòi hộ thuộc xã mình. Ngoài xã thì 403 "Hộ này không thuộc xã bạn phụ trách" và `AUTH:TU_CHOI`
+    mang `household_id`;
+  - mọi thao tác trên một vòng đòi vòng thuộc xã mình (403 "Vòng điểm danh này không thuộc xã bạn phụ trách",
+    `AUTH:TU_CHOI` mang `round_id`). Soạn vòng chỉ xét hộ của xã người soạn.
+- **Ô im lặng không lọc, có chủ ý**: ô lưới chỉ có số nhà và số tin, không gắn xã và không có dữ liệu cá nhân.

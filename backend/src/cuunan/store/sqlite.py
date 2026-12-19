@@ -32,6 +32,7 @@ from typing import Any, Literal, cast
 from pydantic import TypeAdapter, ValidationError
 
 from cuunan.cards.builder import TaskCard
+from cuunan.comms.outbound import OutboundItem
 from cuunan.comms.replies import CitizenReply
 from cuunan.domain.models import (
     CitizenMessage,
@@ -254,6 +255,7 @@ class SqliteStore(MemoryStore):
             lambda: {str(i): m for i, m in enumerate(self.outbox)},
             lambda rows: self.outbox.extend(rows.values()),
         )
+        self.attach("outbound", OutboundItem, lambda: self.outbound.rows, self.outbound.restore, mutable=True)
         self.attach(
             "alerts_sent", bool, lambda: dict.fromkeys(self.alerts_sent, True), self.alerts_sent.update
         )

@@ -299,3 +299,102 @@ def test_every_shipped_scenario_starts_in_its_own_area(scenario_id):
     assert center.store.teams
     first = scenario.messages[0]
     assert center.ingest(first.text, first.channel, received_at=scenario.base_time).incident_id
+
+
+# --- F09 T034 (AC-F09-19): báo cáo đánh giá có tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở
+def test_dedup_baselines_reported(settings):
+    """AC-F09-19 / T034: báo cáo gồm dedup_pairwise, queue_reduction_ratio, dedup_flag_count,
+    hai cách làm cơ sở ("không gộp", "chỉ gộp khi trùng số") và nhãn đã đo kèm commit."""
+    folder = settings.data_dir / "scenarios" / "T_BASE"
+    folder.mkdir(parents=True)
+    msgs = [
+        # Hai tin cùng hộ nhưng khác SĐT (hệ thống gộp được; "chỉ gộp khi trùng số" bỏ sót)
+        {
+            "msg_id": "B-1",
+            "t_offset_s": 0,
+            "channel": "zalo",
+            "sender_kind": "nan_nhan",
+            "text": "Cứu với nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt, sdt 0900001111",
+        },
+        {
+            "msg_id": "B-2",
+            "t_offset_s": 600,
+            "channel": "sms",
+            "sender_kind": "nguoi_than",
+            "text": "nha ba ngoai em thon my xuan hoa thinh tay hoa dang ket tren mai, ba 85 tuoi liet, lh 0900002222",
+        },
+        # Cùng SĐT 0900001111 nhưng báo cho hộ khác ở xã khác ("chỉ gộp khi trùng số" bị gộp nhầm → FP)
+        {
+            "msg_id": "B-3",
+            "t_offset_s": 1200,
+            "channel": "web",
+            "sender_kind": "tinh_nguyen",
+            "text": "nha hang xom o khu pho 3 phuong 9 tp tuy hoa het do an 2 ngay roi, goi 0900001111",
+        },
+    ]
+    labels = [
+        {
+            "msg_id": "B-1",
+            "incident_id": "I1",
+            "urgency": "P1",
+            "vulnerable": ["nguoi_gia", "nam_liet"],
+            "admin_new": "Xã Hòa Thịnh, Tỉnh Đắk Lắk",
+            "is_false_or_stale": False,
+        },
+        {
+            "msg_id": "B-2",
+            "incident_id": "I1",
+            "urgency": "P1",
+            "vulnerable": ["nguoi_gia", "nam_liet"],
+            "admin_new": "Xã Hòa Thịnh, Tỉnh Đắk Lắk",
+            "is_false_or_stale": False,
+        },
+        {
+            "msg_id": "B-3",
+            "incident_id": "I2",
+            "urgency": "P3",
+            "vulnerable": [],
+            "admin_new": "Phường Tuy Hòa, Tỉnh Đắk Lắk",
+            "is_false_or_stale": False,
+        },
+    ]
+    (folder / "messages.jsonl").write_text(
+        "\n".join(json.dumps(m, ensure_ascii=False) for m in msgs), encoding="utf-8"
+    )
+    (folder / "labels.jsonl").write_text(
+        "\n".join(json.dumps(m, ensure_ascii=False) for m in labels), encoding="utf-8"
+    )
+    (folder / "scenario.json").write_text(
+        json.dumps({"base_time": "2025-11-19T18:00:00+07:00"}), encoding="utf-8"
+    )
+
+    center = CommandCenter(settings, use_configured_client=False)
+    scenario = load_scenario(settings.data_dir, "T_BASE")
+    assert not ReplayRunner(center).run_sync(scenario).errors
+    report = evaluate(center, scenario)
+
+    assert set(report["dedup_pairwise"]) == {"precision", "recall", "f1"}
+    assert report["queue_reduction_ratio"] == round(report["messages"] / report["incidents_system"], 3)
+    assert report["dedup_flag_count"] == report["duplicate_handling"]["flags"]
+    assert report["dedup_flag_count"] >= 1  # B-3 cùng SĐT B-1 nhưng khác xã → gắn cờ CUNG_SO_KHAC_HO
+
+    baselines = report["dedup_baselines"]
+    assert set(baselines) == {"no_merge", "phone_only"}
+    no_merge = baselines["no_merge"]
+    assert no_merge["label_vi"] == "không gộp"
+    assert no_merge["incidents"] == 3
+    assert no_merge["queue_reduction_ratio"] == 1.0
+    assert no_merge["pairwise"] == {"precision": 0.0, "recall": 0.0, "f1": 0.0}
+
+    phone_only = baselines["phone_only"]
+    assert phone_only["label_vi"] == "chỉ gộp khi trùng số"
+    assert phone_only["incidents"] == 2
+    assert phone_only["queue_reduction_ratio"] == 1.5
+    # B-1 & B-3 bị gộp nhầm (FP=1), B-1 & B-2 bị bỏ sót (FN=1), TP=0
+    assert phone_only["pairwise"] == {"precision": 0.0, "recall": 0.0, "f1": 0.0}
+
+    meta = report["measured_meta"]
+    assert meta["label"] == "da_do"
+    assert meta["scenario"] == "T_BASE"
+    assert meta["dataset_role"] == "phat_trien"
+    assert "commit" in meta

@@ -67,6 +67,10 @@ CATALOGUE = frozenset(
         "MODE:XUNG_DOT",
         # có ở mã, bổ sung vào mục 3 cùng T051
         "AUTH:TU_CHOI",  # F26: sai vai
+        "AUTH:DANG_NHAP_SAI",  # F26 GĐ1: sai mật khẩu (chế độ đăng nhập)
+        "AUTH:KHOA_TAM",
+        "AUTH:XAC_THUC_LAI",  # F26 GĐ1 T023: nhập lại mật khẩu trước khi duyệt điều động
+        "AUTH:TAI_KHOAN",  # F26 GĐ1 T019: thay đổi tài khoản có hiệu lực lúc khởi động
         "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ
         "POLICY_QUEUE:DA_DUYET",
         "POLICY_QUEUE:TU_CHOI",
@@ -84,6 +88,7 @@ CATALOGUE = frozenset(
         "MSG:IDEMPOTENCY_MISMATCH",
         "MSG:TRUNCATED",  # F05 GĐ1 T016 (AC-F05-09): tin dài, chỉ phần đầu vào trích xuất
         "MSG:FLAGGED_FLOOD",  # F05 GĐ1 T022 (AC-F05-10): cùng một mã liên lạc gửi dồn
+        "MSG:PROCESS_FAILED",  # F05 GĐ1 T022: tiến trình nền hết lượt thử, tin vào hàng "Cần xử lý tay"
         "CALL:ENTERED",  # F05 GĐ1 T041 (AC-F05-20): cán bộ trực nhập tay một cuộc gọi
         "EDIT_FIELDS",
         "AUTOMATION_STOP",
@@ -96,6 +101,7 @@ CATALOGUE = frozenset(
         "HANDOVER",
         "TEAM:DA_TOI",
         "CITIZEN:REPLY",
+        "OUTBOX:FAILED",  # F16 GĐ1 T038: hết đường gửi, bàn trực thấy "chưa gửi được"
         "CLOSURE:THEM",
         "CLOSURE:GO",
         "HOUSEHOLD:STATUS",
@@ -121,6 +127,7 @@ CATALOGUE = frozenset(
         "REPLAY:TUA",
         "REPLAY:TU_CHOI",
         "GEO:CANDIDATES",  # #16 (Goong, gộp 18/12/2026): người trực xin ứng viên vị trí cho một sự vụ
+        "RATIONALE_FALLBACK",  # F11 US3 (T021, T022): lý do do mô hình viết rơi về lý do theo mẫu
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")

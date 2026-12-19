@@ -91,14 +91,22 @@ NOT_REHEARSAL = {
 
 
 @pytest.fixture(params=sorted(NOT_REHEARSAL))
-def live_client(request, settings, monkeypatch):
+def live_client(request, settings, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from cuunan.api import main as api
+    from tests.test_auth_login import login, login_settings, write_default_accounts
 
     live = settings.model_copy(update=NOT_REHEARSAL[request.param])
+    actual = live.cap_status == "Actual"
+    if actual:
+        # F26 T021: CAP Actual chỉ khởi động được ở chế độ đăng nhập; danh tính lấy từ phiên, tiêu đề bị bỏ qua
+        live = login_settings(live, tmp_path)
+        write_default_accounts(tmp_path / "accounts.json")
     monkeypatch.setattr(api, "get_settings", lambda: live)
     with TestClient(api.app) as c:
+        if actual:
+            assert login(c, "chi-huy-a").status_code == 200
         yield c
 
 

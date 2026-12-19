@@ -284,6 +284,7 @@ SPEC_MATRIX: dict[str, set[Role]] = {
     "plan.read": _ALL,
     "replay.read": _ALL,
     "events.read": _ALL,
+    "console.read": _ALL,  # T009: trạng thái chung của bàn trực
 }
 NOT_YET = frozenset(op for op in SPEC_MATRIX if op not in PERMISSIONS)
 
