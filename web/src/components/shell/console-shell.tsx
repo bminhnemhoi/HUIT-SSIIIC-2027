@@ -293,7 +293,7 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
         <span
           tabIndex={0}
           className={cn(
-            "inline-flex h-full items-center gap-2 px-3 text-ui-sm whitespace-nowrap outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
+            "inline-flex h-full items-center gap-2 px-2 text-ui-sm whitespace-nowrap outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
             className,
           )}
         >
@@ -415,7 +415,11 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
         )}
         <span>
-          <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
+          <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span
+            className={cn("text-ink-soft", strip && "max-[1180px]:sr-only", strip && (h?.ledger_entries ?? 0) > 999 && "sr-only")}
+          >
+            nhật ký
+          </span>
         </span>
       </Pill>
       <GeoPill health={h} apiDown={apiDown} />
@@ -435,7 +439,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
         aria-label="Vai trò demo"
         className={cn(
           "min-w-0 border-0 text-ui-sm font-semibold text-ink shadow-none",
-          strip ? "ml-auto h-full! rounded-none bg-transparent px-3 hover:bg-secondary" : "chrome-surface h-9! rounded-full px-3",
+          strip ? "ml-auto h-full! rounded-none bg-transparent px-2 hover:bg-secondary" : "chrome-surface h-9! rounded-full px-3",
         )}
       >
         <SelectValue />

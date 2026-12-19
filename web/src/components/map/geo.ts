@@ -128,7 +128,8 @@ export function incidentFeatures(incidents: IncidentView[]): {
   const areas = new Map<string, { rank: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }>();
   for (const i of incidents) {
     const { lat, lon } = i.location;
-    if (lat == null || lon == null) continue;
+    // Thiếu tọa độ hoặc ngoài khung bản đồ: không vẽ; bản đồ đếm vào "chưa có vị trí dùng được" (F12 T038).
+    if (lat == null || lon == null || !inMapArea(lon, lat)) continue;
     const color = priorityColor(i.priority);
     const key = markerKey(i);
     const closed = key === "closed";

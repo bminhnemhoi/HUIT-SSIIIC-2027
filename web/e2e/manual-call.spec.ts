@@ -36,6 +36,8 @@ test("Phím C mở hộp thoại Nhập cuộc gọi, nhập xong thấy mã phi
 test("Gõ chữ c trong ô tìm kiếm không mở hộp thoại", async ({ page }) => {
   await blockExternal(page);
   await page.goto("/");
+  // Ô tìm mở bằng icon kính lúp (H-05).
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
   const search = page.getByLabel("Tìm theo mã phiếu hoặc địa danh");
   await search.click();
   await page.keyboard.type("c");

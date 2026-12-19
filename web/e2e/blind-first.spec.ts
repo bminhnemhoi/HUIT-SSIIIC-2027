@@ -85,7 +85,6 @@ test.describe("Đánh giá độc lập (F13 GĐ1)", () => {
     expect(view.priority).toBeNull();
     expect(external).toEqual([]);
 
-    test.fail(true, "chờ F13 T030, T031: giao diện đánh giá độc lập");
 
     // Phần giao diện: nhóm "Chờ bạn đánh giá" đứng đầu hàng đợi (AC-F13-18).
     const sheet = await openIncidentAs(page, incident_id, "truc_xa", "truc-xa-demo");
@@ -93,7 +92,11 @@ test.describe("Đánh giá độc lập (F13 GĐ1)", () => {
     await expect(queue.getByText("Chờ bạn đánh giá")).toBeVisible();
 
     // Chưa chọn mức thì chưa thấy mức của máy (AC-F13-04).
-    await expect(sheet.getByText("P1", { exact: true })).toHaveCount(0);
+    // "P1" duy nhất được phép thấy là nút để người trực chọn, không phải đề xuất của máy.
+    await expect(sheet.getByText("P1", { exact: true })).toHaveCount(1);
+    await expect(sheet.getByRole("button", { name: "P1" })).toBeVisible();
+    // Sự vụ chưa có mức vẫn có thể là P1: tiêu đề không được trấn an (chỉ đúng khi chưa có sự vụ P1 nào khác).
+    await expect(page.getByText("Không còn nơi cần cứu ngay")).toHaveCount(0);
 
     // Chọn mức của mình (P2) — nhãn nút của T030: CHƯA RÕ chữ, dùng vai trò nút.
     await sheet.getByRole("button", { name: "P2" }).click();

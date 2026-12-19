@@ -10,7 +10,7 @@ import { useLightTheme } from "@/lib/console-theme";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
-import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
+import { DEPTH_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
@@ -756,10 +756,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   // Thông báo nổi trên bản đồ: Bàn trực dùng nền phẳng (H-05, không kính mờ).
   const note = deskControls ? "border border-rule bg-panel" : "glass";
   const spotItems = useMemo(() => (spot ? orderSpot(spot.ids, incidents) : []), [spot, incidents]);
-  const missing = useMemo(() => incidents.filter((i) => i.location.lat == null).length, [incidents]);
-  // Bản đồ khóa trong tỉnh: điểm ngoài khung không thể hiện ra, nên phải báo thay vì lặng lẽ giấu đi.
-  const offMap = useMemo(
-    () => incidents.filter(({ location: l }) => l.lat != null && l.lon != null && !inMapArea(l.lon, l.lat)).length,
+  // Thiếu tọa độ, hoặc tọa độ ngoài khung khóa của bản đồ: không vẽ được, nên phải báo thay vì lặng lẽ giấu đi (F12 T038).
+  const unplaced = useMemo(
+    () =>
+      incidents.filter(({ location: l }) => l.lat == null || l.lon == null || !inMapArea(l.lon, l.lat)).length,
     [incidents],
   );
 
@@ -931,17 +931,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             Chưa có nền bản đồ offline, đang dùng ranh xã và lưới 0,1°.
           </p>
         )}
-        {!pinMode && !sandboxOpen && missing > 0 && (
+        {!pinMode && !sandboxOpen && unplaced > 0 && (
           <p className={cn(note, "pointer-events-auto flex items-center gap-1.5 rounded-control px-3 py-2 text-xs text-review-ink")}>
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
-            {missing} sự vụ chưa có tọa độ, chỉ xem được ở hàng đợi.
-          </p>
-        )}
-        {!pinMode && !sandboxOpen && offMap > 0 && (
-          <p className={cn(note, "pointer-events-auto flex items-center gap-1.5 rounded-control px-3 py-2 text-xs text-review-ink")}>
-            <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
-            {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
-            Xem ở hàng đợi, nhãn “{OUT_OF_AREA_VI}”.
+            {unplaced} sự vụ chưa có vị trí dùng được, chỉ xem ở hàng đợi.
           </p>
         )}
         {error && (

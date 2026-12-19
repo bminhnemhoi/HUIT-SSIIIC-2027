@@ -219,7 +219,7 @@ export function AutomationSwitch({
             aria-haspopup="dialog"
             aria-expanded={open}
             className={cn(
-              "inline-flex h-full items-center gap-2 px-3 text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "inline-flex h-full items-center gap-2 px-2 pl-3 text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
               className,
             )}
           >

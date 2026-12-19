@@ -33,12 +33,12 @@ export const SAFE_GROUP = "safe";
 
 const PRIORITY_ORDER: PriorityFilter[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3", "none"];
 /** Chip lọc mức: chữ ngắn để năm chip vừa một hàng 300 px; tên đầy đủ đọc qua aria-label. */
-const CHIP_TEXT: Record<PriorityFilter, string | null> = {
+const CHIP_TEXT: Record<PriorityFilter, string> = {
   P1: "P1",
-  CHO_NGUOI_DUYET: null,
+  CHO_NGUOI_DUYET: "Chờ duyệt",
   P2: "P2",
   P3: "P3",
-  none: null,
+  none: "Chưa xếp",
 };
 
 /** Chiều cao một dòng đo ở 1440×900; `measureElement` chỉnh lại khi phông chữ hoặc bề rộng đổi. */
@@ -353,6 +353,7 @@ export const Queue = memo(function Queue({
     [open],
   );
   const p1 = counts[0].n;
+  const unranked = counts.reduce((s, c) => s + (c.p === "none" || c.p === "CHO_NGUOI_DUYET" ? c.n : 0), 0);
   const reports = useMemo(() => all.reduce((s, i) => s + i.reports, 0), [all]);
   const safe = useMemo(() => all.filter((i) => i.state === "RESOLVED").length, [all]);
   const overdueOpen = useMemo(() => open.filter((r) => overdue.has(r.incident_id)).length, [open, overdue]);
@@ -386,6 +387,9 @@ export const Queue = memo(function Queue({
           <>
             {p1} nơi cần cứu <em className="text-primary">ngay lúc này</em>
           </>
+        ) : unranked > 0 ? (
+          // Sự vụ chưa có mức (chờ duyệt, chờ đánh giá độc lập, hoặc tự động hóa đã dừng) vẫn có thể là P1: không được trấn an.
+          <>{unranked} nơi chờ bạn xếp mức</>
         ) : (
           "Không còn nơi cần cứu ngay"
         )}
@@ -427,7 +431,7 @@ export const Queue = memo(function Queue({
                       className={CHIP}
                     >
                       <PriorityGlyph priority={p === "none" ? null : p} size={10} />
-                      {CHIP_TEXT[p] && <span className="font-semibold">{CHIP_TEXT[p]}</span>}
+                      <span className="font-semibold">{CHIP_TEXT[p]}</span>
                       <span className="text-ink-soft tabular">{n}</span>
                     </button>
                   ))}

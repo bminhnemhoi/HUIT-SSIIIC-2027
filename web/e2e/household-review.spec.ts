@@ -46,8 +46,8 @@ test("the ra soat ho", async ({ page, request }) => {
   await expect(card.getByRole("listbox", { name: "Danh sách sự vụ" })).toHaveCount(0);
 
   // Đủ hai hàng, nhận bằng lý do của chính hai hộ trong dữ liệu giả; hàng im lặng ghi số phút.
-  await expect(card.getByText(/chưa từng liên lạc được/)).toBeVisible();
-  await expect(card.getByText(/im lặng 45 phút/)).toBeVisible();
+  await expect(card.getByText(/chưa từng liên lạc được/i)).toBeVisible();
+  await expect(card.getByText(/im lặng 45 phút/i)).toBeVisible();
 
   // Quay lại hàng đợi: thấy lại danh sách sự vụ.
   await card.getByRole("button", { name: "Về hàng đợi" }).click();

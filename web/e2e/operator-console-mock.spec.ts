@@ -205,7 +205,6 @@ test("ngoai dia ban", async ({ page, request }) => {
   await waitMapSettled(page);
   expect(await mapCenter(page), "Bản đồ tự bay tới tọa độ ngoài địa bàn").toEqual(centerBefore);
 
-  test.fail(true, "chờ T038: bỏ qua tọa độ ngoài địa bàn");
   // Điểm Hà Nội không được đưa vào nguồn dữ liệu bản đồ.
   await expect
     .poll(() => mapHasPoint(page, point.lat, point.lon), { timeout: 10_000, message: "Chờ nguồn sự vụ cập nhật" })
@@ -236,8 +235,8 @@ test("loc nhieu xa", async ({ page, request }) => {
     await expect(page.locator(`[data-id="${id}"]`)).toBeVisible();
   }
 
-  test.fail(true, "chờ T042: ô chọn nhiều xã");
-  // Chọn hai xã trong ô chọn xã.
+  // Chọn hai xã trong ô chọn xã (nằm trong ô tìm, mở bằng icon kính lúp).
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
   const filter = page.getByRole("combobox", { name: /xã/i });
   await expect(filter, "Ô chọn xã của bộ lọc nhiều xã").toBeVisible();
   await filter.click();
@@ -253,7 +252,7 @@ test("loc nhieu xa", async ({ page, request }) => {
 
   // Sự vụ chưa gán xã vẫn hiện trong nhóm "Chưa rõ xã", không bị bộ lọc ẩn.
   await expect(page.locator('[data-id="inc-chua-ro-xa"]')).toBeVisible();
-  await expect(page.getByText("Chưa rõ xã", { exact: true }).first()).toBeVisible();
+  await expect(page.locator('[data-id="inc-chua-ro-xa"]')).toContainText("Chưa rõ xã");
 
   // Tải lại trang vẫn giữ hai xã đã chọn: chỉ còn hai xã đó cộng nhóm "Chưa rõ xã".
   await page.reload();
