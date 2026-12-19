@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeftIcon, Loader2Icon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import { useHouseholdCoverage, useHouseholdReview, useRequestHouseholdCheck } from "@/lib/api/gd1-queries";
 import type { HouseholdCoverage, HouseholdReviewRow } from "@/lib/api/gd1-types";
 import { useIdentity } from "@/lib/identity";
 import { ErrorNotice } from "./error-notice";
+import { BulkStatusForm, HouseholdStatusForm } from "./household-status-form";
 
 /** Tỉ lệ hộ trong vùng ngập đã rõ tình trạng dưới mức này thì ô độ phủ chuyển sang cảnh báo. */
 const COVERAGE_WARN_BELOW = 0.8;
@@ -117,6 +119,8 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
   const review = useHouseholdReview(1, REVIEW_PAGE_SIZE);
   const coverage = useHouseholdCoverage();
   const check = useRequestHouseholdCheck();
+  // Một biểu mẫu mở mỗi lúc: ghi một hộ hoặc dán nhiều mã. Dữ liệu tự cập nhật không đụng tới lựa chọn này.
+  const [form, setForm] = useState<{ kind: "bulk" } | { kind: "row"; id: string } | null>(null);
   const rows = review.data?.rows ?? [];
   const total = review.data?.total ?? 0;
   const cov = coverage.data;
@@ -135,6 +139,20 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
         <p className="shrink-0 px-5 pb-3 text-ui-sm">
           <CoverageText coverage={cov} />
         </p>
+      )}
+
+      {form?.kind === "bulk" ? (
+        <BulkStatusForm onDone={() => setForm(null)} />
+      ) : (
+        <div className="shrink-0 px-5 pb-3">
+          <button
+            type="button"
+            onClick={() => setForm({ kind: "bulk" })}
+            className="text-ui-sm font-semibold text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+          >
+            Ghi hàng loạt cho điểm sơ tán
+          </button>
+        </div>
       )}
 
       <ul
@@ -166,6 +184,11 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
               busy={check.isPending && check.variables?.householdId === r.household_id}
               error={check.variables?.householdId === r.household_id ? check.error : null}
               onRequest={() => ask(r.household_id)}
+              statusOpen={form?.kind === "row" && form.id === r.household_id}
+              onToggleStatus={() =>
+                setForm(form?.kind === "row" && form.id === r.household_id ? null : { kind: "row", id: r.household_id })
+              }
+              onStatusDone={() => setForm(null)}
             />
           ))}
         {total > rows.length && rows.length > 0 && (
@@ -183,11 +206,17 @@ function HouseholdRow({
   busy,
   error,
   onRequest,
+  statusOpen,
+  onToggleStatus,
+  onStatusDone,
 }: {
   row: HouseholdReviewRow;
   busy: boolean;
   error: unknown;
   onRequest: () => void;
+  statusOpen: boolean;
+  onToggleStatus: () => void;
+  onStatusDone: () => void;
 }) {
   return (
     <li className="px-3 py-3">
@@ -197,7 +226,7 @@ function HouseholdRow({
       </div>
       {r.flags.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{r.flags.join(", ")}</p>}
       <p className="mt-1 text-ui-sm text-ink">{householdReason(r)}</p>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {r.open_check_request_id ? (
           <p className="text-ui-sm text-ink-soft">Đã đề nghị, chờ người chỉ huy</p>
         ) : (
@@ -206,7 +235,16 @@ function HouseholdRow({
             Đề nghị cử người kiểm tra
           </button>
         )}
+        <button
+          type="button"
+          aria-expanded={statusOpen}
+          onClick={onToggleStatus}
+          className={QUIET_BUTTON}
+        >
+          Ghi tình trạng
+        </button>
       </div>
+      {statusOpen && <HouseholdStatusForm householdId={r.household_id} onDone={onStatusDone} />}
       {error ? <ErrorNotice error={error} /> : null}
     </li>
   );

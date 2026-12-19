@@ -1,0 +1,49 @@
+/**
+ * Hàm thuần cho biểu mẫu ghi tình trạng hộ (F38 T049): lựa chọn ghi tay, nhãn tiếng Việt, và cách đọc ô dán nhiều mã hộ.
+ * Không phụ thuộc React để kiểm thử node gọi được. Danh sách trạng thái khớp `MANUAL_SOURCES` của
+ * `backend/src/cuunan/service/households.py`; nguồn ghi tay của bàn trực là "cán bộ".
+ */
+
+/** Trạng thái ghi tay được từ bàn trực. "Cần hỗ trợ" đi qua "Đi kiểm tra", "đã kiểm tra" do đội ghi trên thẻ. */
+export type ManualHouseholdState = "da_so_tan" | "o_lai_an_toan" | "mat_lien_lac" | "chua_ro";
+
+/** Nguồn ghi tay dùng chung cho cả bốn trạng thái trên (máy chủ nhận `can_bo` cho từng trạng thái đó). */
+export const MANUAL_SOURCE = "can_bo" as const;
+
+/** Lựa chọn trong biểu mẫu, theo thứ tự hiển thị. */
+export const MANUAL_STATE_OPTIONS: readonly { value: ManualHouseholdState; label: string }[] = [
+  { value: "da_so_tan", label: "Đã sơ tán" },
+  { value: "o_lai_an_toan", label: "Ở lại, an toàn" },
+  { value: "mat_lien_lac", label: "Mất liên lạc" },
+  { value: "chua_ro", label: "Chưa rõ tình trạng" },
+];
+
+/** Nhãn tiếng Việt của một trạng thái ghi tay. */
+export function manualStateLabel(state: ManualHouseholdState): string {
+  return MANUAL_STATE_OPTIONS.find((o) => o.value === state)?.label ?? state;
+}
+
+/** Trần số mã hộ mỗi lượt dán, khớp `BULK_MAX` của máy chủ. */
+export const BULK_LIMIT = 1000;
+
+/**
+ * Đọc ô dán nhiều mã hộ: tách theo xuống dòng, dấu phẩy, chấm phẩy và khoảng trắng; bỏ ô rỗng; bỏ mã lặp mà giữ thứ
+ * tự lần đầu; cắt ở `BULK_LIMIT` để không gửi quá trần của máy chủ.
+ */
+export function parseHouseholdIds(raw: string): string[] {
+  const seen = new Set<string>();
+  for (const part of raw.split(/[\s,;]+/)) {
+    const id = part.trim();
+    if (id) seen.add(id);
+  }
+  return [...seen].slice(0, BULK_LIMIT);
+}
+
+/** Câu báo sau khi máy chủ trả `updated` và `unknown_ids`, để người trực biết mã nào vào sổ, mã nào không. */
+export function bulkResultText(updated: string[], unknownIds: string[]): string {
+  const ok = `${updated.length} hộ đã ghi "đã sơ tán"`;
+  if (unknownIds.length === 0) return ok;
+  const shown = unknownIds.slice(0, 5).join(", ");
+  const more = unknownIds.length > 5 ? ` và ${unknownIds.length - 5} mã nữa` : "";
+  return `${ok}. ${unknownIds.length} mã không có trong sổ: ${shown}${more}.`;
+}
