@@ -1,0 +1,174 @@
+"""F16 US4: định tuyến câu trả lời của bot giả lập trước luồng tiếp nhận."""
+
+import pytest
+
+from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.service import PlanDecision
+from tests.test_center_flow import RELATIVE_P2
+
+S = IncidentState
+PHONE = "0900000104"
+SECOND_REPORT = (
+    "Nhà bà ngoại em ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, "
+    "nước vào nhà, 2 người cần nước uống. Em ở xa không về được."
+)
+
+
+def _report(center, text: str = RELATIVE_P2):
+    return center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=PHONE)
+
+
+def _route(center, clock, text: str, contact_ref: str):
+    return center.reply_router.try_route(text=text, contact_ref=contact_ref, channel=Channel.ZALO, at=clock())
+
+
+def _merges(center) -> list:
+    return [entry for entry in center.ledger if entry.action == "MERGE"]
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "battery"),
+    [
+        ("CON", "con_nguy_hiem", None),
+        ("con nguy hiem", "con_nguy_hiem", None),
+        ("AN TOAN", "an_toan", None),
+        ("an toan roi", "an_toan", None),
+        ("15%", "pin", 15),
+    ],
+)
+def test_short_reply_routed_not_fused(center, clock, text, kind, battery):
+    report = _report(center)
+    contact = center.store.messages[report.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    inc = center.incident(report.incident_id)
+    assert inc.state == S.STALE
+    incidents = set(center.store.incidents)
+    messages = set(center.store.messages)
+    merges = _merges(center)
+
+    result = _route(center, clock, text, contact)
+    assert result.kind == "ROUTED"
+    assert result.incident_id == inc.incident_id
+    reply = center.store.citizen_replies[result.reply_id]
+    assert (reply.incident_id, reply.contact_ref, reply.channel) == (inc.incident_id, contact, Channel.ZALO)
+    assert (reply.kind, reply.battery_pct) == (kind, battery)
+    assert set(center.store.incidents) == incidents
+    assert set(center.store.messages) == messages
+    assert _merges(center) == merges
+
+
+def test_new_flood_report_is_not_a_short_reply(center, clock):
+    report = _report(center)
+    contact = center.store.messages[report.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    assert center.incident(report.incident_id).state == S.STALE
+
+    result = _route(center, clock, "nuoc len toi mai roi", contact)
+    assert result.kind == "NOT_A_REPLY"
+
+
+def test_two_open_incidents_ask_to_choose(center, clock, monkeypatch):
+    first = _report(center)
+    second = _report(center, SECOND_REPORT)
+    assert first.incident_id != second.incident_id
+    contact = center.store.messages[first.msg_id].contact_ref
+    assert contact == center.store.messages[second.msg_id].contact_ref
+    clock.advance(hours=7)
+    center.tick()
+    incidents = [center.incident(report.incident_id) for report in (first, second)]
+    assert all(inc.state == S.STALE for inc in incidents)
+    offset = len(center.store.outbox)
+    expected_codes = {first.ticket_code, second.ticket_code}
+
+    # POL-002 vẫn chặn theo cấu hình thật. Chỉ mô phỏng phê duyệt trong ca này.
+    with pytest.raises(RuntimeError, match="chưa xếp được tin hỏi chọn mã phiếu"):
+        center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
+    assert len(center.store.outbox) == offset
+    assert all(inc.state == S.STALE for inc in incidents)
+    assert not center.store.citizen_replies
+    monkeypatch.setitem(APPROVED_TEMPLATES, "CHON_MA", "")
+
+    result = _route(center, clock, "AN TOAN", contact)
+    assert result.kind == "ASKED_TO_CHOOSE"
+    assert set(result.ticket_codes) == expected_codes
+    [item] = center.store.outbox[offset:]
+    message = getattr(item, "message", item)
+    assert message.template_id == "CHON_MA"
+    assert message.contact_ref == contact
+    assert message.channel == Channel.ZALO
+    assert all(code in message.body_vi for code in expected_codes)
+    assert all(inc.state == S.STALE for inc in incidents)
+
+
+def test_safe_reply_on_active_goes_to_review(center, clock):
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()  # Hệ thống gửi CON_NGUY_HIEM.
+    center.citizen_reply(report.ticket_code, "con_nguy_hiem")
+    inc = center.incident(report.incident_id)
+    assert inc.state == S.TRIAGED
+    assert inc.incident_id not in center.pending_reviews()
+    before = {evidence.evidence_id for evidence in inc.evidence}
+
+    messages = set(center.store.messages)
+    merges = _merges(center)
+    center.accept("an toan", Channel.ZALO, phone=PHONE)
+    assert set(center.store.messages) == messages
+    assert _merges(center) == merges
+    assert inc.state != S.RESOLVED
+    assert any(
+        evidence.evidence_id not in before and "người dân báo đã an toàn" in evidence.detail.lower()
+        for evidence in inc.evidence
+    )
+    assert inc.incident_id in center.pending_reviews()
+
+
+def test_safe_reply_while_team_en_route_flags_a_callback(center, clock, operator, commander, team_lead):
+    """Đội đang đến mà người dân báo an toàn qua bot: đội giữ nhiệm vụ, sự vụ không tự đóng (quyết định 16/12: dân
+    báo, người trực đóng) mà có cờ "người dân báo an toàn" trong danh sách gọi lại; đội đóng sự vụ thì cờ hết."""
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()
+    center.citizen_reply(report.ticket_code, "con_nguy_hiem")
+    incident_id = report.incident_id
+
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[incident_id]), commander)
+    inc = center.incident(incident_id)
+    center.team_update(inc.assigned_team_id, incident_id, "nhan", team_lead)
+
+    result = center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
+    assert result.kind == "ROUTED"
+    assert inc.state == S.EN_ROUTE
+    flagged = {row["incident_id"]: row for row in center.callback_queue(operator)}
+    assert flagged[incident_id]["citizen_reported_safe_at"] is not None
+    assert any("người dân báo đã an toàn" in e.detail.lower() for e in inc.evidence)
+
+    center.team_update(inc.assigned_team_id, incident_id, "da_an_toan", team_lead)
+    assert inc.state == S.RESOLVED
+    assert incident_id not in {row["incident_id"] for row in center.callback_queue(operator)}
+
+
+def test_bot_reply_retry_returns_same_result(center, clock, operator):
+    """Bộ nối gửi lại cùng câu trả lời: cùng kết quả, một bản ghi trả lời, không thêm tin. Sự vụ STALE báo an toàn
+    không tự đóng (quyết định 16/12) mà chờ cán bộ gọi lại."""
+    report = _report(center)
+    clock.advance(hours=7)
+    center.tick()
+    assert center.incident(report.incident_id).state == S.STALE
+    kwargs = {"phone": PHONE, "idempotency_key": "bot-retry"}
+
+    first = center.accept("AN TOAN", Channel.ZALO, **kwargs)
+    assert center.incident(report.incident_id).state == S.STALE
+    assert report.incident_id in {row["incident_id"] for row in center.callback_queue(operator)}
+    replies = [e for e in center.ledger if e.action == "CITIZEN:REPLY"]
+    second = center.accept("AN TOAN", Channel.ZALO, **kwargs)
+
+    assert second == first
+    assert [e for e in center.ledger if e.action == "CITIZEN:REPLY"] == replies
+    assert len(center.store.citizen_replies) == 1
+    assert len(center.store.messages) == 1
+    assert center.ledger.verify()

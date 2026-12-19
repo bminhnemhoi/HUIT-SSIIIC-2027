@@ -1,0 +1,177 @@
+# Nghiên cứu (Phase 0): F22 — Lớp dự báo nguy cơ theo xã
+
+**Ngày**: 2026-12-10 · **Đối chiếu mã**: commit `f79e2cc` · **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
+
+Mỗi mục: quyết định, lý do, phương án bị loại. Mọi con số là [Mục tiêu] cho tới khi đo.
+
+## R-01 Phạm vi GĐ0 và điều kiện cắt
+
+**Quyết định**: GĐ0 chỉ có lớp tĩnh minh họa cho 11 xã của S1 (User Story 1). Làm sau khối bản đồ GĐ0 của F12 (nền
+ngoại tuyến, móc kiểm thử, khóa khung nhìn, gom cụm, vòng bất định: T001, T002, T032, T033, T034 của
+`specs/012-operator-console/tasks.md`). Lúc 12:00 ngày 11/12, Vai A xem khối đó: xong thì làm tiếp T004–T009 của F22;
+chưa xong thì đổi nhãn User Story 1 và các việc của nó sang GĐ1, và buổi demo 12/12 nói F22 là kế hoạch Chung kết.
+Hợp đồng và bộ nạp (T002, T003) vẫn nên làm ở GĐ0 vì là phần backend nhỏ, không chạm bản đồ.
+
+**Lý do**: `docs/FEATURES.md` mục 2 xếp F22 vào GĐ0 ("Lớp tĩnh minh họa") nhưng mục 5.3 xếp F22 "sau 12/12, cho GĐ1",
+và bảng demo của báo cáo mục 10.1 không có F22. Đối chiếu bản đồ ngày 10/12 ghi lớp nguy cơ "không bắt buộc cho 12/12".
+Vai D đang gánh khối bản đồ GĐ0 của F12; thêm lớp trước khi khối đó xong là lấy giờ của phần bắt buộc.
+
+**Phương án bị loại**: (a) bỏ hẳn GĐ0: mất cơ hội cho hội đồng thấy hướng "nơi sắp xấu đi" khi chi phí chỉ vài giờ;
+(b) tính điểm thật ở GĐ0: chưa có dữ liệu mưa lưu sẵn (F10 làm ở GĐ1), điểm sẽ là số bịa trình bày như dự báo, trái
+nguyên tắc "không trình bày mục tiêu như kết quả".
+
+**Quyết định của Vai A** (điền lúc 12:00 ngày 11/12): ……
+
+## R-02 Cách điểm xã vào tiêu chí R
+
+**Quyết định**: R = max(R theo xu hướng nước, điểm xã), chỉ khi lớp có kiểu "đã tính", hợp lệ và đồng hồ nằm trong khoảng
+hiệu lực. Ngoài ra R như hiện nay (`backend/src/cuunan/triage/scoring.py:150-152`).
+
+**Lý do**: đề án mục 5.1 nói điểm "nâng tiêu chí nguy cơ xấu đi". Tin "nước đang lên" từ người trong cuộc là tín hiệu
+trực tiếp hơn dữ liệu mưa theo xã; thay hẳn R bằng điểm xã (như chú thích ở `scoring.py:151`) sẽ để một xã điểm thấp kéo
+R của ca đó từ 1,0 xuống, tức là lớp dự báo làm giảm khẩn cấp của một ca có người báo nước lên. Issue #13 mục 6.1:
+"im lặng không được tính là an toàn"; tương tự, dự báo thấp không được tính là an toàn. Với max, trọng số R = 0,15 cho trần
+cấu trúc: chênh lệch U do lớp ≤ 15 điểm.
+
+**Phương án bị loại**: (a) thay hẳn: như trên; (b) cộng thêm vào U ngoài công thức: phá tổng trọng số bằng 1
+(`backend/tests/test_triage.py::test_weights_sum_to_one`) và khó giải thích; (c) trung bình của hai giá trị: vẫn kéo R
+xuống khi xã điểm thấp.
+
+## R-03 Điểm vượt 1
+
+**Quyết định**: điểm = min(1, p × e × (1 + n)); lưu `raw`, `capped`, p, e, n.
+
+**Lý do**: công thức của danh mục vượt 1 ngay khi n ≥ 1 và p × e > 0,5. Cắt ở 1 giữ được nghĩa "trong [0, 1]" của
+AC-F22-01 và vẫn đơn điệu theo từng thành phần. Lưu giá trị thô để người xem thấy hai xã cùng điểm 1,0 khác nhau thế nào.
+
+**Phương án bị loại**: (a) chuẩn hóa theo xã cao nhất: điểm một xã đổi khi xã khác đổi, không ổn định giữa hai lần xem;
+(b) hàm mũ 1 − e^(−x): khó giải thích cho cán bộ xã, khó kiểm bằng tay; (c) đổi công thức thành p × e × min(1, n/k): đổi
+nghĩa của danh mục mà không cần thiết.
+
+## R-04 Nguồn p và kiểu p
+
+**Quyết định**: p lấy từ bảng mưa lưu sẵn theo xã của F10 (`data/reference/rainfall_s1.json`, T032 của
+`specs/010-evidence-credibility/tasks.md`, nguồn ứng viên Open-Meteo). Hai kiểu:
+
+- `tap_du_bao`: khi nguồn có tập dự báo nhiều thành viên, p = tỷ lệ thành viên có lượng mưa 6 giờ lớn nhất trong khoảng
+  hiệu lực đạt ngưỡng T_cao.
+- `xap_xi`: khi chỉ có một giá trị, p = min(1, max(0, (R6 − T_thap) / (T_cao − T_thap))) với R6 là lượng mưa 6 giờ lớn
+  nhất trong khoảng hiệu lực; T_cao = 50 mm trong 6 giờ (cùng ngưỡng mưa của F10), T_thap = 25 mm trong 6 giờ
+  [Mục tiêu]; giao diện ghi "mức vượt ngưỡng (xấp xỉ)", không ghi "xác suất".
+
+Google Flood Forecasting chỉ dùng nếu Vai A quyết đăng ký danh sách chờ (câu hỏi mở). Sản phẩm ngập từ ảnh vệ tinh
+(GFM, EMSR848) có sau khoảng 8 giờ, chỉ dùng để đối chứng sau sự kiện, không làm đầu vào p (đề án mục 5.6).
+
+**Lý do**: F10 đã có việc lưu sẵn mưa theo xã; dùng lại tránh hai công cụ lấy cùng dữ liệu. Ghi rõ kiểu p để không trình
+bày một đường dốc tự đặt như xác suất thống kê.
+
+**Phương án bị loại**: (a) gọi nguồn mưa trực tiếp lúc chạy: trái chế độ OFFLINE và FR-021; (b) mô hình học máy dự báo
+ngập (kể cả hướng nghiên cứu JEPA ở báo cáo): ngoài phạm vi, không kiểm chứng kịp; (c) bản tin khí tượng thủy văn nhập
+tay: giữ cho thí điểm, không có trong S1.
+
+## R-05 Mức phơi nhiễm e
+
+**Quyết định**: GĐ1 dùng bảng tổng hợp `data/reference/commune_exposure_s1.csv` (mã xã, e trong [0, 1], ghi chú cách đặt,
+nhãn "tổng hợp"), do Vai E đặt theo vị trí tương đối với sông Đà Rằng và vùng trũng ven biển trong bối cảnh S1, ghi rõ
+là giả định. Khi F08 có ranh giới xã và F10 có lớp ngập thật, e = tỷ lệ diện tích xã nằm trong vùng ngập lịch sử (việc
+sau GĐ1).
+
+**Lý do**: chưa có ranh giới xã, chưa có lớp ngập thật (lớp hiện có là tổng hợp và tự khẳng định bằng chứng cho phần lớn
+sự vụ S1). Không dùng lớp ngập tổng hợp để tính e, tránh vòng tự khẳng định thứ hai.
+
+**Phương án bị loại**: (a) e theo số hộ dễ tổn thương: phụ thuộc quyết định về sổ hộ (issue #13 mục 6.1, đang chờ
+quyết), và đụng dữ liệu cá nhân; (b) e = 1 cho mọi xã: điểm chỉ còn p × (1 + n), mất ý nghĩa "phơi nhiễm".
+
+## R-06 Định nghĩa n
+
+**Quyết định**: n = số sự vụ của xã ở trạng thái "đang mở" theo định nghĩa của báo cáo tình hình
+(`backend/src/cuunan/reports/sitrep.py:16`: mọi trạng thái trừ `RESOLVED`, `REJECTED`), bỏ sự vụ mà mọi tin đều là tin
+chia sẻ lại; khi F10 có cờ "đồng loạt" thì bỏ cả sự vụ mang cờ đó. Đếm tại lúc chấm, theo mã xã mới, gồm cả sự vụ đang
+được chấm.
+
+**Lý do**: dùng chung một định nghĩa với báo cáo để con số trên bản đồ và trong báo cáo khớp nhau. Bỏ tin chia sẻ lại vì
+một đợt dán lại hàng loạt có thể đẩy điểm một xã lên trần (một đường thao túng). Không có gì bị "loại": sự vụ chia sẻ lại
+vẫn ở hàng đợi, chỉ không được tính vào n.
+
+**Phương án bị loại**: (a) chỉ đếm `TRIAGED`, `ASSIGNED`: bỏ sót ca đang chờ thông tin hay chờ duyệt; (b) đếm số tin thay
+vì số sự vụ: tin trùng làm phồng n.
+
+## R-07 Khoảng hiệu lực và đồng hồ
+
+**Quyết định**: tệp lớp đã tính có `valid_from`, `valid_to`; mặc định bằng cửa sổ dữ liệu của S1 (18:00 ngày 19/11/2025
+tới 06:00 ngày 21/11/2025, `data/scenarios/S1-dong-dak-lak-2025-11/scenario.json`). Chấm chỉ dùng điểm khi đồng hồ của bộ
+điều phối (`CommandCenter.now()`, bộ phát lại đặt qua `set_clock`) nằm trong khoảng đó. Bản đồ vẫn vẽ lớp ngoài thời hạn,
+mờ, ghi "ngoài thời hạn".
+
+**Lý do**: buổi demo dùng đồng hồ của bộ phát lại (năm 2025) nên lớp có hiệu lực trong phát lại; tin gửi trực tiếp ở hội
+trường mang đồng hồ thật (năm 2026) nên không bị nâng R bởi dữ liệu mưa của một năm trước. Đây là hành vi trung thực.
+
+**Phương án bị loại**: (a) không có khoảng hiệu lực: dữ liệu cũ một năm vẫn nâng R; (b) ẩn lớp khi hết hạn: người xem
+không biết vì sao lớp biến mất.
+
+## R-08 Không chấm lại hàng loạt khi nạp lớp
+
+**Quyết định**: nạp lớp (lúc khởi động) không gọi `_retriage` cho sự vụ nào. Điểm mới có hiệu lực ở lần chấm lại tự nhiên
+tiếp theo (tin mới, gọi lại, ghim vị trí, duyệt, vòng chấm lại định kỳ GĐ1 của F11).
+
+**Lý do**: chấm lại hàng loạt là một hành động do lớp kích hoạt, trái AC-F22-02; nó còn sinh hàng loạt bản ghi `TRIAGE`
+không gắn với thông tin mới nào.
+
+**Phương án bị loại**: chấm lại mọi sự vụ mở khi nạp: như trên.
+
+## R-09 Giấy phép và ghi công dữ liệu
+
+**Quyết định**: tệp lớp mang `source`, `license`, `attribution`. Cửa sổ chi tiết hiện câu ghi công (AC-F22-19). Lớp minh họa
+ghi `source = "tổng hợp của đội"`, `license = "CC-BY-4.0"`. Vai A kiểm lại điều khoản của nguồn mưa F10 chọn và chép câu ghi
+công đúng nguyên văn (T011).
+
+**Lý do**: ADR-0007 yêu cầu ghi công trên giao diện với dữ liệu CC BY 4.0; đề án mục 5.6 liệt kê điều khoản của các nguồn.
+
+**Bảng nguồn** (theo đề án mục 5.6, chưa mở lại trang gốc trong lần soạn này):
+
+| Nguồn | Dùng ở F22 | Điều khoản | Việc |
+|---|---|---|---|
+| Open-Meteo (qua F10) | p | CC BY 4.0; miễn phí cho dùng phi thương mại | Ghi công; Vai A xác nhận điều khoản gói miễn phí cho cuộc thi |
+| Google Flood Forecasting | Không, trừ khi Vai A quyết | CC BY 4.0; có danh sách chờ | Câu hỏi mở |
+| Copernicus GFM, EMSR848 | Đối chứng sau sự kiện | Điều khoản Copernicus, ghi công | Không làm đầu vào |
+| Bản tin khí tượng thủy văn | Không ở GĐ1 | Nhập tay | Để thí điểm |
+
+## R-10 Bậc hiển thị, màu, vị trí lớp
+
+**Quyết định**: ba bậc: thấp < 0,33; trung bình 0,33–0,66; cao ≥ 0,66 [Mục tiêu]. Một sắc độ (cam đậm dần), không dùng xanh
+lá, không chữ "an toàn"; xã "chưa có dữ liệu" vẽ viền xám đứt, không tô. Ở GĐ0 và khi chưa có ranh giới: vòng tròn bán kính
+cố định tại tâm xã, độ trong suốt cao, chèn trước lớp sự vụ đầu tiên (hiện là `inc-points`) để nằm dưới chấm sự vụ. Có ranh giới (GĐ1): tô đa giác,
+cùng thang màu. Ngoài thời hạn: độ mờ giảm một nửa. Không dùng nhãn chữ trên bản đồ; thông tin đọc qua cửa sổ chi tiết dựng
+bằng `textContent`.
+
+**Lý do**: màu xanh lá đọc thành "an toàn", trái issue #13 mục 6.1. Bản đồ hiện không có bộ glyph khi thiếu gói nền nên
+nhãn chữ có thể không hiện. Lớp đặt dưới chấm để không che sự vụ.
+
+**Phương án bị loại**: (a) thang xanh–vàng–đỏ: xanh đọc là an toàn; (b) bản đồ nhiệt nội suy: tạo cảm giác chính xác giả
+giữa các tâm xã.
+
+## R-11 Quan hệ với tính năng khác
+
+- **F08**: lớp khóa bằng mã xã mới; F22 không đoán xã từ tâm gần nhất (R-06 của F08: không dùng tâm gần nhất làm mã xã).
+  Ranh giới `data/reference/communes.geojson` do F08 chọn (T025–T028 của `specs/008-admin-unit-location/tasks.md`).
+- **F10**: bảng mưa lưu sẵn (T032 của F10), kiểm giấy phép (T029 của F10); lớp ngập tổng hợp có trọng số bằng 0. F22 không
+  sinh bằng chứng và không đổi C (issue #13 mục 6.2: hai trục nguy hiểm và tin cậy tách nhau).
+- **F11**: trọng số, ngưỡng chờ người θ1 và phiên bản mô hình xếp mức. F11 nâng phiên bản lên `mcda-v3` (T015 của F11); F22
+  ghi thêm hậu tố cho phiên bản khi lớp được dùng, phối hợp với chủ F11 để không đụng nhau. Vòng chấm lại định kỳ GĐ1 của
+  F11 (T034, T035 của F11) là lúc điểm mới có hiệu lực cho sự vụ không có tin mới.
+- **F12**: bản đồ, móc kiểm thử `window.__cuunanMap` (T002 của F12), khối bản đồ GĐ0, nhãn nguồn lớp ngập (T058 của F12).
+- **F14**: chia tầng P1 trong bộ giải (T009 của F14, kiểm thử `test_many_p2_never_outweigh_one_p1`). Vì lớp nâng U của
+  P2, story 3 chỉ bật khi phần này đã gộp; chưa gộp thì cờ `commune_risk_in_triage` để tắt.
+- **F01**: hàm giữ sàn P1 khi xếp lại (T020–T023 của F01). F22 không sửa lại.
+- **F38** (chờ quyết): cờ "xã im lặng" cấp vùng. F22 chỉ có câu nhắc trong cửa sổ chi tiết.
+- **Tích hợp địa chỉ trực tuyến** đang làm — nhánh `feat/goong-geo`: F22 không dùng.
+
+## R-12 Đo trước và sau trên S1
+
+**Quyết định**: Vai C chạy bộ phát lại S1 OFFLINE hai lần (lớp đã tính bật và tắt, cùng commit) và ghi bảng dưới. Không
+chạy khi máy thiếu bộ nhớ; ghi "chưa đo" thay vì đoán.
+
+| Lần đo | Commit | recall P1 theo sự vụ | Số ca P3 lên P2 | Số ca vào hàng chờ duyệt | Chênh U lớn nhất | Số hành động đề xuất thêm |
+|---|---|---|---|---|---|---|
+| Tắt lớp | chưa đo | chưa đo | — | chưa đo | — | — |
+| Bật lớp | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |

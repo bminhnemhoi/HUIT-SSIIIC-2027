@@ -1,0 +1,55 @@
+# Hợp đồng: hàng đợi tin ra và người gửi tin, GĐ1
+
+**Chủ spec**: Tiến (theo #2) | **Spec**: [../spec.md](../spec.md)
+
+## Thông báo theo trạng thái (`CitizenNotifier`, `backend/src/cuunan/comms/notifier.py`)
+
+```python
+STATUS_TEMPLATES: dict[IncidentState, str] = {
+    S.ASSIGNED: "DA_GIAO_DOI",
+    S.EN_ROUTE: "DOI_DANG_DEN",      # hoặc DOI_DANG_DEN_ETA khi có giờ đến ước lượng
+    S.CONFIRMED: "DA_XAC_MINH",
+    S.BLOCKED: "PHAN_CONG_LAI",
+    S.STALE: "CON_NGUY_HIEM",
+    S.RESOLVED: "XAC_NHAN_AN_TOAN",
+}
+
+def on_transition(inc: Incident, prev: IncidentState, to: IncidentState, seq: int) -> list[OutboundItem]: ...
+```
+
+- Gọi sau mỗi `_walk` của `CommandCenter`, với trạng thái đích cuối của đường đi; trạng thái trung gian không sinh tin.
+- Một tin cho mỗi người báo của sự vụ (theo biên nhận của F05), mỗi tin mang mã phiếu của người đó.
+- Khóa chống gửi trùng: `sha256(contact_ref | incident_id | template_id | seq)`, `seq` là số thứ tự lần chuyển trạng thái.
+- Tin của sự vụ có kênh `replay` vào hàng đợi với trạng thái `da_gui` ngay, không giao cho bộ nối (AC-F16-06).
+
+## Tiến trình gửi (`OutboundWorker`, `backend/src/cuunan/comms/outbound.py`)
+
+1. Lấy một dòng `cho_gui` có `next_attempt_at ≤ bây giờ` bằng `FOR UPDATE SKIP LOCKED`.
+2. Gọi `ChannelAdapter.send(message)` của kênh (giao diện của F05). Kênh SMS gửi trường `sms` của mẫu.
+3. Thành công: `da_gui`. Lỗi tạm thời: `attempts += 1`, `next_attempt_at` theo dãy 5 giây, 30 giây, 2 phút, 10 phút.
+4. Lỗi hẳn hoặc hết 5 lượt: nếu người báo có số, kênh chưa phải SMS và có bộ nối SMS thì **chính dòng đó** chuyển sang
+   kênh SMS (`fallback_used = true`, đếm lượt lại từ 0); không thì `chua_gui_duoc`, ghi `OUTBOX:FAILED`, bàn trực thấy.
+5. Chế độ OFFLINE: tiến trình không chạy; tin nằm ở `cho_gui` và hiện trong hộp thư đi trên bàn trực.
+
+Cập nhật 19/12 (Claude, Minh chưa rà), bản bộ nhớ ở `backend/src/cuunan/comms/outbound.py`:
+
+- **Đổi dòng thay vì thêm dòng ở bước 4.** Một tin vẫn là một dòng với một khóa chống gửi trùng, và bộ lọc "chưa gửi
+  được" không hiện tin đã tới nơi qua SMS.
+- **Dòng nào vào hàng.** Tin của kênh đẩy (Zalo, SMS, Telegram) có khóa liên lạc thì `cho_gui`; tin phát lại thì `da_gui`
+  ngay. Tin trang web và tin không có khóa liên lạc không có kênh đẩy, nên chỉ ở hộp thư đi. "Có số" nghĩa là khóa liên
+  lạc trỏ tới một số trong kho PII; khóa của bộ nối Zalo thì không.
+- **Bản SMS.** Mỗi dòng mang `sms`: câu đã duyệt đã điền khe, bỏ dấu, một dòng, thay dòng tin tự động bằng
+  "Tin tu dong. Khan cap goi 112." (câu Vai A đã duyệt cho tin điểm danh ngày 19/12). Bộ nối SMS gửi trường này.
+- **Khóa.** Tiến trình gọi `MemoryOutbox` dưới khóa của kho, nên kho SQLite giữ hàng đợi qua lần tắt máy. Dòng đang gửi
+  dở (`dang_gui`) về `cho_gui` khi nạp lại: có thể gửi lại một lần. Bản Postgres (T039) mới khóa được đúng một lần.
+- **Bàn trực đọc** `GET /api/outbox/delivery?status=chua_gui_duoc`. Mỗi dòng gồm mã phiếu, mã mẫu, kênh, trạng thái, số
+  lượt, đã rơi về SMS chưa, và `simulated` (bộ nối giả lập, hiện nhãn "mô phỏng"), kèm số dòng theo trạng thái. Không có
+  khóa liên lạc, số hay nội dung tin. Quyền `outbox.read`.
+- **`OUTBOX:FAILED`** mang `template_id`, `attempts`, `channel`.
+- **Tin hỏi chọn mã** (`CHON_MA`) liệt kê tối đa 5 mã để bản SMS vừa 160 ký tự; bộ định tuyến vẫn nhận mọi mã đang mở
+  của số đó.
+
+## Bộ nối mẫu tin nhà cung cấp
+
+Giao diện `TemplateMessageAdapter.send_template(template_ref, slots, contact_ref)`; bản giả lập
+`backend/src/cuunan/comms/channels/fake_template.py` trả "chưa duyệt" theo cấu hình để kiểm AC-F16-19. Bản thật thuộc F30.

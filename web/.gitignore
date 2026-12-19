@@ -1,0 +1,37 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing (Playwright)
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+
+# env files: chỉ đặt biến môi trường cục bộ, không commit
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Bản đồ ngoại tuyến: tệp nhị phân lớn, tải bằng scripts/fetch-tiles.mjs, KHÔNG commit
+/public/tiles/*.pmtiles
+/public/basemaps-assets/
+/tmp-tiles/
+
+# Worker MapLibre được chép từ node_modules mỗi lần dev/build
+/public/vendor/

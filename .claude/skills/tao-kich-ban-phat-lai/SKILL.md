@@ -31,7 +31,7 @@ Kịch bản là trục của demo và của phần đánh giá: thể lệ cho 
 
 ## Định dạng đầu ra
 
-Tạo thư mục `data/scenarios/<ma_kich_ban>/` gồm ba file.
+Tạo thư mục `data/scenarios/<ma_kich_ban>/` gồm bốn file, theo mẫu `data/scenarios/S1-dong-dak-lak-2025-11/`. Script sinh đặt ở `data/tools/build_<ma>.py`, tất định (có `seed`).
 
 `messages.jsonl` chứa mỗi dòng một tin:
 
@@ -42,8 +42,12 @@ Tạo thư mục `data/scenarios/<ma_kich_ban>/` gồm ba file.
 `labels.jsonl` chứa nhãn vàng, khóa theo `msg_id`:
 
 ```json
-{"msg_id": "S1-0001", "incident_id": "S1-I-012", "is_duplicate_of": null, "urgency": "P1|P2|P3", "people_count": 4, "vulnerable": ["nguoi_gia", "tre_so_sinh"], "admin_old": "xã ..., huyện ..., tỉnh Phú Yên", "admin_new": "xã ..., tỉnh Đắk Lắk", "lat": 0.0, "lon": 0.0, "is_false_or_stale": false, "notes": "..."}
+{"msg_id": "S1-0001", "incident_id": "S1-I-012", "is_duplicate_of": null, "urgency": "P1|P2|P3", "people_count": 4, "vulnerable": ["nguoi_gia", "tre_so_sinh"], "hazards": ["nuoc_dang", "mac_ket"], "water_trend": "dang_len|dung|dang_rut|khong_ro", "reporter_is_victim": true, "admin_old": "xã ..., huyện ..., tỉnh Phú Yên", "admin_new": "xã ..., tỉnh Đắk Lắk", "ward_code": "22276", "lat": 0.0, "lon": 0.0, "is_false_or_stale": false, "tags": ["khong_dau", "ten_cu"], "notes": "..."}
 ```
+
+Giá trị `vulnerable`, `hazards`, `water_trend` phải khớp enum trong `backend/src/cuunan/domain/enums.py`; `ward_code` là mã xã **mới** (sau 01/07/2025) theo `vietnamadminunits`.
+
+`scenario.json` chứa mốc thời gian gốc (`base_time`, múi giờ `Asia/Ho_Chi_Minh`), `seed`, danh sách xã của địa bàn và `label_review_status` (`CHUA_RA_SOAT` cho tới khi hai người rà xong).
 
 `datasheet.md` gồm:
 - mục đích của kịch bản;
@@ -55,6 +59,13 @@ Tạo thư mục `data/scenarios/<ma_kich_ban>/` gồm ba file.
 
 ## Sau khi tạo
 
-1. Chạy script đếm phân bố và đối chiếu với các tỷ lệ ở trên. Nếu lệch quá 5 điểm phần trăm thì sinh lại phần thiếu.
-2. Thêm một dòng vào `docs/KHAI-BAO-SU-DUNG-AI.md`: công cụ AI nào sinh kịch bản, ai đã rà soát nhãn.
-3. Nếu kịch bản dùng cho đánh giá Chung kết: hai người gán nhãn độc lập, tính Cohen's kappa, rồi **đóng băng** bằng cách ghi hash vào `eval/FROZEN.md` trước khi tinh chỉnh prompt.
+1. Kiểm tra định dạng, PII và phân bố (mã thoát 0 mới đạt; lệch quá 5 điểm phần trăm thì sinh lại phần thiếu):
+
+   ```bash
+   export PYTHONIOENCODING=utf-8
+   uv run --no-project --with vietnamadminunits python data/tools/check_scenario.py data/scenarios/<ma_kich_ban> --update-datasheet
+   ```
+
+2. Phát lại và đo chỉ số bằng pipeline thật: `cd backend && uv run cuunan-replay --scenario <ma_kich_ban> --json`. Kịch bản dùng để **báo cáo** số đo phải là kịch bản chưa dùng để chỉnh quy tắc (S1 đã dùng để chỉnh).
+3. Thêm một dòng vào `docs/KHAI-BAO-SU-DUNG-AI.md`: công cụ AI nào sinh kịch bản, ai đã rà soát nhãn.
+4. Nếu kịch bản dùng cho đánh giá Chung kết: hai người gán nhãn độc lập, tính Cohen's kappa, rồi **đóng băng** bằng cách ghi hash vào `eval/FROZEN.md` trước khi tinh chỉnh prompt.

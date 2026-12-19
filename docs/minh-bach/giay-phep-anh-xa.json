@@ -1,0 +1,157 @@
+{
+  "_huong_dan": "Vai A điền vai_duyet và ngay_duyet (dd/mm/yyyy) sau khi tự đọc tệp giấy phép trong gói; dòng thiếu một trong hai bị bỏ qua và lệnh check báo THIẾU DUYỆT. Gói chỉ có trên nền tảng khác (uvloop, httpx2-jsfetch, @img/sharp-*, @next/swc-*) chưa cài trên máy soạn nên chưa có đề xuất.",
+  "anh_xa": [
+    {
+      "chuoi": "MIT License",
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn phân loại PyPI chỉ có một văn bản MIT",
+      "ngay_duyet": "",
+      "spdx": "MIT",
+      "vai_duyet": ""
+    },
+    {
+      "chuoi": "Mozilla Public License 2.0 (MPL 2.0)",
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn ghi rõ phiên bản 2.0",
+      "ngay_duyet": "",
+      "spdx": "MPL-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0; gói kèm LICENSE-MIT và mã vendored _vendor/httpx_aiohttp (Vai A đọc cả hai tệp)",
+      "goi": "anthropic",
+      "ngay_duyet": "",
+      "phien_ban": "2.18.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT; tệp dist-info/licenses/LICENSE",
+      "goi": "charset-normalizer",
+      "ngay_duyet": "",
+      "phien_ban": "3.5.3",
+      "spdx": "MIT",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn 'BSD License'; tệp LICENSE.txt có ba điều khoản (có điều khoản 'Neither the name')",
+      "goi": "colorama",
+      "ngay_duyet": "",
+      "phien_ban": "0.4.6",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache License, Version 2.0",
+      "goi": "distro",
+      "ngay_duyet": "",
+      "phien_ban": "1.9.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT",
+      "goi": "geographiclib",
+      "ngay_duyet": "",
+      "phien_ban": "2.1",
+      "spdx": "MIT",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD 3-Clause License; tệp LICENSE có điều khoản 3",
+      "goi": "pg8000",
+      "ngay_duyet": "",
+      "phien_ban": "1.31.8",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD-3-Clause; tệp LICENSE có điều khoản 'Neither the name'",
+      "goi": "python-dotenv",
+      "ngay_duyet": "",
+      "phien_ban": "1.2.4",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0; có tệp NOTICE",
+      "goi": "requests",
+      "ngay_duyet": "",
+      "phien_ban": "2.34.2",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache 2.0",
+      "goi": "requests-toolbelt",
+      "ngay_duyet": "",
+      "phien_ban": "1.0.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT OR Apache-2.0; kèm hai tệp LICENSE.MIT, LICENSE.APACHE2",
+      "goi": "sniffio",
+      "ngay_duyet": "",
+      "phien_ban": "1.3.1",
+      "spdx": "MIT OR Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi 'MIT License, Apache License, Version 2.0'; gói không kèm tệp giấy phép, Vai A kiểm kho mã nguồn",
+      "goi": "sqlite-vec",
+      "ngay_duyet": "",
+      "phien_ban": "0.1.9",
+      "spdx": "MIT OR Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MPL-2.0 AND MIT; tệp LICENCE",
+      "goi": "tqdm",
+      "ngay_duyet": "",
+      "phien_ban": "4.70.1",
+      "spdx": "MPL-2.0 AND MIT",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0",
+      "goi": "tzdata",
+      "ngay_duyet": "",
+      "phien_ban": "2026.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn 'GNU General Public License v2 or later (GPLv2+)'; GPL bị cấm trong sản phẩm (ADR-0007), xem PR #120",
+      "goi": "unidecode",
+      "ngay_duyet": "",
+      "phien_ban": "1.4.0",
+      "spdx": "GPL-2.0-or-later",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD-2-Clause; tệp LICENSE không có điều khoản 3",
+      "goi": "xxhash",
+      "ngay_duyet": "",
+      "phien_ban": "4.1.0",
+      "spdx": "BSD-2-Clause",
+      "vai_duyet": ""
+    }
+  ],
+  "ngoai_le": [
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: chờ Vai A duyệt (F28 T018)",
+      "goi": "certifi",
+      "ly_do": "gián tiếp qua httpx, requests, geopy; dùng nguyên bản, không sửa mã; MPL-2.0 chỉ đòi công bố sửa đổi của chính tệp MPL",
+      "ngay_duyet": "",
+      "spdx": "MPL-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: chờ Vai A duyệt (F28 T018)",
+      "goi": "tqdm",
+      "ly_do": "gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã",
+      "ngay_duyet": "",
+      "spdx": "MPL-2.0 AND MIT",
+      "vai_duyet": ""
+    }
+  ]
+}

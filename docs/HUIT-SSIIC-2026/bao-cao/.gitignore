@@ -1,0 +1,12 @@
+# Bản xem thử điền bìa bằng giá trị giả (sinh bởi build_report.py --config bia.example.json)
+_preview_filled.docx
+_preview_filled.pdf
+# Cấu hình bìa thật (họ tên, mã sinh viên) và bản nộp đã điền: chỉ để trên máy, không đưa lên repo
+*.local.json
+*_nop.docx
+*_nop.pdf
+# Tệp tạm của Word và của bước bật updateFields
+~$*
+*.tmp.docx
+# Bộ nhớ đệm Python của các script dựng hình
+__pycache__/

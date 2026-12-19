@@ -1,0 +1,102 @@
+"""Dấu vân tay ảnh 64 bit (F21 T011; research.md R-05). Viết thay Vai C (Minh, 16/12/2026); chủ F21 rà lại."""
+
+from __future__ import annotations
+
+import io
+import random
+import time
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+from cuunan.fusion.image_hash import (
+    fingerprint,
+    fingerprints,
+    from_signed,
+    match_distance,
+    nearest,
+    to_signed,
+)
+
+
+def _scene(seed: int) -> Image.Image:
+    """Ảnh vẽ sẵn: 25 hình chữ nhật và hình elip màu ngẫu nhiên theo ``seed`` (tất định)."""
+    r = random.Random(seed)
+    img = Image.new("RGB", (640, 480), tuple(r.randrange(256) for _ in range(3)))
+    d = ImageDraw.Draw(img)
+    for _ in range(25):
+        x0, y0 = r.randrange(600), r.randrange(440)
+        box = (x0, y0, x0 + r.randrange(40, 260), y0 + r.randrange(40, 200))
+        fill = tuple(r.randrange(256) for _ in range(3))
+        if r.random() < 0.5:
+            d.rectangle(box, fill=fill)
+        else:
+            d.ellipse(box, fill=fill)
+    return img
+
+
+def _jpeg(img: Image.Image, quality: int = 92) -> bytes:
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=quality)
+    return out.getvalue()
+
+
+def test_phash_robust_to_recompress_and_crop():
+    base = _scene(1)
+    h = fingerprints(_jpeg(base))
+    w, hh = base.size
+    variants = {
+        "nén lại 60": _jpeg(base, 60),
+        "đổi cỡ 50%": _jpeg(base.resize((w // 2, hh // 2))),
+        "cắt 10% mỗi cạnh": _jpeg(base.crop((w // 10, hh // 10, w - w // 10, hh - hh // 10))),
+    }
+    texted = base.copy()
+    ImageDraw.Draw(texted).text((10, 10), "CHIA SE NGAY", fill=(255, 255, 255))
+    variants["chèn chữ"] = _jpeg(texted)
+    for name, data in variants.items():
+        d = match_distance(h, fingerprints(data))
+        assert d <= 10, f"{name}: khoảng cách {d}"
+        assert match_distance(fingerprints(data), h) == d
+
+
+def test_different_images_are_far_apart():
+    prints = [fingerprints(_jpeg(_scene(s))) for s in range(12)]
+    for i, a in enumerate(prints):
+        for b in prints[:i]:
+            assert match_distance(a, b) > 10
+
+
+def test_fingerprint_is_unsigned_64_bit_and_deterministic():
+    data = _jpeg(_scene(2))
+    h = fingerprint(data)
+    assert 0 <= h < 2**64
+    assert fingerprint(data) == h
+    assert fingerprints(data)[0] == h
+    assert from_signed(to_signed(h)) == h
+    assert -(2**63) <= to_signed(h) < 2**63
+
+
+def test_nearest_returns_closest_within_threshold():
+    a = fingerprints(_jpeg(_scene(1)))
+    b = fingerprints(_jpeg(_scene(4)))
+    probe = fingerprints(_jpeg(_scene(1), 60))
+    assert nearest(probe, {"img_a": a, "img_b": b}, max_distance=10) == ("img_a", match_distance(probe, a))
+    assert nearest(probe, {"img_b": b}, max_distance=10) is None
+
+
+def test_fingerprint_is_fast_enough():
+    data = _jpeg(_scene(3))
+    fingerprint(data)
+    t0 = time.perf_counter()
+    for _ in range(5):
+        fingerprint(data)
+    # Ngưỡng 50 ms là DoD trên máy dev; CI dùng chung máy nên nới gấp ba để không đỏ ngẫu nhiên
+    assert (time.perf_counter() - t0) / 5 < 0.15
+
+
+def test_fingerprint_module_does_not_import_numpy():
+    import cuunan.fusion.image_hash as m
+
+    src = Path(m.__file__).read_text(encoding="utf-8")
+    assert "import numpy" not in src
+    assert "from numpy" not in src

@@ -1,0 +1,749 @@
+"use client";
+
+import { CountUp } from "@/lib/count-up";
+import { cn } from "cn";
+import { Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { IncidentMap, type MapInset, type MapRoute } from "@/components/map/incident-map";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useDecidePlan, useFloodZones, useIncidents, usePlans, useProposeDispatch, useTeams } from "@/lib/api/queries";
+import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
+import { fmtDateTime, fmtTime } from "@/lib/format";
+import { roleLabel, useIdentity } from "@/lib/identity";
+import {
+  canDecide,
+  capacityWarningVi,
+  decisionToastVi,
+  noOrderSummaryVi,
+  planP1Alerts,
+  planStatus,
+  planStatusVi,
+  sendDecision,
+  splitPlans,
+  splitSummaryVi,
+  supportOf,
+  floodAware,
+  floodNotesVi,
+  routeNoteVi,
+  unassignedReasonVi,
+} from "@/lib/plans";
+import { describeTravelSource } from "@/lib/travel-source";
+import { useMedia } from "@/lib/use-media";
+import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
+import { ErrorNotice } from "./error-notice";
+import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
+
+/** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
+const DISPATCH_INSET: MapInset = { top: 72, right: 460, bottom: 80, left: 452 };
+const NO_INSET: MapInset = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** Điều động (F14): solver đề xuất, chỉ người chỉ huy phê duyệt từng lệnh (I1). Bản đồ vẽ tuyến đề xuất. */
+export function DispatchView() {
+  const plans = usePlans();
+  const incidents = useIncidents();
+  const teams = useTeams();
+  const flood = useFloodZones();
+  const propose = useProposeDispatch();
+  const wide = useMedia("(min-width: 1024px)");
+  const [focus, setFocus] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Record<string, Set<string>>>({});
+  const [stamp, setStamp] = useState<number | null>(null);
+
+  const incById = useMemo(() => new Map((incidents.data ?? []).map((i) => [i.incident_id, i])), [incidents.data]);
+  const teamById = useMemo(() => new Map((teams.data ?? []).map((t) => [t.team_id, t])), [teams.data]);
+  const priorityOf = (id: string) => incById.get(id)?.priority;
+  // Phương án không có lệnh (C7) vào lịch sử, không bao giờ nằm trong danh sách chờ duyệt.
+  const { pending, history, latest } = useMemo(() => splitPlans(plans.data ?? []), [plans.data]);
+  const latestEmpty = latest && planStatus(latest) === "KHONG_CO_LENH" ? latest : null;
+  const plan = pending[0] ?? null;
+  const picked = useMemo(
+    () => (plan ? (checked[plan.plan_id] ?? new Set(plan.assignments.map((a) => a.incident_id))) : new Set<string>()),
+    [plan, checked],
+  );
+  const setPicked = (next: Set<string>) => plan && setChecked((c) => ({ ...c, [plan.plan_id]: next }));
+
+  useEffect(() => {
+    if (stamp == null) return;
+    const t = setTimeout(() => setStamp(null), 1900);
+    return () => clearTimeout(t);
+  }, [stamp]);
+
+  const ready = (incidents.data ?? []).filter((i) => i.state === "TRIAGED");
+  const freeTeams = (teams.data ?? []).filter((t) => t.status === "san_sang").length;
+
+  const routes = useMemo<MapRoute[]>(() => {
+    if (!plan) return [];
+    return plan.assignments.flatMap((a) => {
+      const inc = incById.get(a.incident_id);
+      const team = teamById.get(a.team_id);
+      if (!inc || !team || inc.location.lat == null || inc.location.lon == null) return [];
+      return [
+        {
+          id: a.incident_id,
+          from: [team.lon, team.lat] as [number, number],
+          to: [inc.location.lon, inc.location.lat] as [number, number],
+          on: picked.has(a.incident_id),
+          focus: focus === a.incident_id,
+        },
+      ];
+    });
+  }, [plan, incById, teamById, picked, focus]);
+
+  const doPropose = () =>
+    propose.mutate(undefined, {
+      onSuccess: (p) =>
+        p.assignments.length === 0
+          ? toast.warning("Phương án không có lệnh nào", {
+              description: `${noOrderSummaryVi(p, priorityOf)}. Chi tiết ở “Lịch sử phương án”.`,
+            })
+          : toast.success("Đã có phương án đề xuất", {
+              description: `${p.assignments.length} lệnh, ${p.unassigned.length} sự vụ chưa có đội phù hợp.`,
+            }),
+    });
+
+  const summary = (
+    <PlanSummary
+      plan={plan}
+      ready={ready}
+      freeTeams={freeTeams}
+      totalTeams={teams.data?.length ?? 0}
+      incById={incById}
+      proposing={propose.isPending}
+      onPropose={doPropose}
+      latestEmpty={latestEmpty}
+      priorityOf={priorityOf}
+    />
+  );
+  const sheet = plan ? (
+    <PlanSheet
+      key={plan.plan_id}
+      plan={plan}
+      incById={incById}
+      teamById={teamById}
+      picked={picked}
+      onPicked={setPicked}
+      focus={focus}
+      onFocus={setFocus}
+      onApproved={(n) => n > 0 && setStamp(n)}
+    />
+  ) : null;
+  const historyCard = (
+    <HistoryCard history={history} incById={incById} priorityOf={priorityOf} latestEmptyId={latestEmpty?.plan_id ?? null} />
+  );
+  const map = (
+    <IncidentMap
+      incidents={incidents.data ?? []}
+      teams={teams.data ?? []}
+      flood={flood.data}
+      selectedId={focus}
+      onSelect={setFocus}
+      pinMode={false}
+      pendingPin={null}
+      onPick={() => {}}
+      inset={wide ? DISPATCH_INSET : NO_INSET}
+      routes={routes}
+    />
+  );
+
+  if (!wide) {
+    return (
+      <div className="flex flex-col gap-3 px-3 pb-6">
+        {summary}
+        <ErrorNotice error={propose.error} />
+        <div className="h-[46vh] overflow-hidden rounded-3xl border border-rule">{map}</div>
+        {sheet}
+        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
+        {historyCard}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="fixed inset-0 z-0">{map}</div>
+      <div className="map-vignette pointer-events-none fixed inset-0 z-10" aria-hidden />
+      <div className="fixed top-[72px] bottom-[84px] left-[88px] z-20 flex w-[22rem] flex-col gap-3">
+        {summary}
+        <ErrorNotice error={propose.error} />
+        <div className="min-h-0 flex-1 overflow-y-auto">{historyCard}</div>
+      </div>
+      <div className="fixed top-[72px] right-4 bottom-4 z-20 w-[27rem] overflow-y-auto pb-1">{sheet ?? <EmptySheet />}</div>
+      <div className="fixed bottom-4 left-[88px] right-[460px] z-20">
+        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
+      </div>
+      {stamp != null && <ApprovedStamp count={stamp} />}
+    </>
+  );
+}
+
+/** Thẻ tóm tắt: một câu lớn và bốn con số; khi chưa có phương án thì là nút đề xuất. */
+function PlanSummary({
+  plan,
+  ready,
+  freeTeams,
+  totalTeams,
+  incById,
+  proposing,
+  onPropose,
+  latestEmpty,
+  priorityOf,
+}: {
+  plan: DispatchPlan | null;
+  ready: IncidentView[];
+  freeTeams: number;
+  totalTeams: number;
+  incById: Map<string, IncidentView>;
+  proposing: boolean;
+  onPropose: () => void;
+  latestEmpty: DispatchPlan | null;
+  priorityOf: (id: string) => Priority | null | undefined;
+}) {
+  const readyP1 = ready.filter((i) => i.priority === "P1").length;
+  let stats: [string, string][];
+  if (plan) {
+    const p1Ids = plan.assignments.filter((a) => incById.get(a.incident_id)?.priority === "P1");
+    const p1Total = p1Ids.length + plan.unassigned.filter((id) => incById.get(id)?.priority === "P1").length;
+    const avg = plan.assignments.length
+      ? Math.round(plan.assignments.reduce((s, a) => s + a.eta_minutes, 0) / plan.assignments.length)
+      : 0;
+    const teamsUsed = new Set(plan.assignments.map((a) => a.team_id)).size;
+    stats = [
+      [`${p1Ids.length}/${p1Total}`, "P1 có đội"],
+      [`${avg}′`, "đi trung bình"],
+      [`${teamsUsed}/${totalTeams}`, "đội được giao"],
+      [String(plan.unassigned.length), "chưa có đội"],
+    ];
+  } else {
+    stats = [
+      [String(ready.length), "chờ ghép đội"],
+      [String(readyP1), "trong đó P1"],
+      [`${freeTeams}/${totalTeams}`, "đội sẵn sàng"],
+      ["0", "chờ duyệt"],
+    ];
+  }
+  return (
+    <section aria-label="Tóm tắt điều động" className="glass rounded-3xl p-5">
+      <p className="flex items-center gap-2 text-xs text-ink-soft">
+        {plan ? (
+          <>
+            Máy đề xuất lúc <time className="tabular">{fmtTime(plan.created_at)}</time>
+            <SourceLabel source="rules" />
+          </>
+        ) : (
+          "Chưa có phương án chờ duyệt"
+        )}
+      </p>
+      <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
+        {plan ? (
+          <>
+            {plan.assignments.length} lệnh
+            <br />
+            <em className="text-primary">chờ chỉ huy duyệt</em>
+          </>
+        ) : (
+          <>
+            {ready.length} sự vụ
+            <br />
+            <em className="text-primary">chờ phân công</em>
+          </>
+        )}
+      </h1>
+      <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
+        {stats.map(([v, l]) => (
+          <div key={l} className="min-w-0">
+            <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
+          </div>
+        ))}
+      </dl>
+      {!plan && (
+        <>
+          <Button className="mt-4 h-10 w-full rounded-full" onClick={onPropose} disabled={proposing}>
+            {proposing ? <Loader2Icon className="animate-spin" aria-hidden /> : <RouteIcon aria-hidden />}
+            Đề xuất phương án
+          </Button>
+          {latestEmpty && (
+            <p className="mt-2 text-xs text-ink-soft">
+              Lần trước ({fmtTime(latestEmpty.created_at)}) không có lệnh: {lowerFirst(noOrderSummaryVi(latestEmpty, priorityOf))}.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function EmptySheet() {
+  return (
+    <div className="paper rounded-3xl px-6 py-7">
+      <p className="font-display text-[1.375rem] leading-tight">Chưa có lệnh nào để duyệt</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-soft">
+        Bấm “Đề xuất phương án” để solver ghép đội sẵn sàng với các sự vụ P1, P2 đã xếp mức. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.
+      </p>
+    </div>
+  );
+}
+
+/** Tờ lệnh: mỗi lệnh một dòng giấy với thời gian đi viết to; chỉ huy chọn rồi phê duyệt. */
+function PlanSheet({
+  plan,
+  incById,
+  teamById,
+  picked,
+  onPicked,
+  focus,
+  onFocus,
+  onApproved,
+}: {
+  plan: DispatchPlan;
+  incById: Map<string, IncidentView>;
+  teamById: Map<string, Team>;
+  picked: Set<string>;
+  onPicked: (s: Set<string>) => void;
+  focus: string | null;
+  onFocus: (id: string | null) => void;
+  onApproved: (n: number) => void;
+}) {
+  const identity = useIdentity();
+  const decide = useDecidePlan();
+  const [note, setNote] = useState("");
+  const isChief = identity.role === "chi_huy";
+  const etaBasis = etaBasisVi(plan.closures_snapshot);
+  // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
+  // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
+  const aware = floodAware(plan);
+  const floodNotes = floodNotesVi(plan);
+  const travel =
+    !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
+      ? describeTravelSource(plan.closures_snapshot)
+      : null;
+  const stops = stopOrder(plan.assignments);
+
+  // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
+  const send = (approve: string[]) =>
+    void sendDecision(decide.mutateAsync, { planId: plan.plan_id, body: { approve, note: note.trim() } }, (p) => {
+      const { title, description } = decisionToastVi(p, approve.length);
+      toast.success(title, { description });
+      onApproved(approve.length);
+    });
+
+  const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(picked);
+    if (on) next.add(id);
+    else next.delete(id);
+    onPicked(next);
+  };
+
+  return (
+    <article className="paper rounded-3xl" aria-labelledby={`plan-${plan.plan_id}`}>
+      <header className="flex items-start justify-between gap-3 px-6 pt-5">
+        <div>
+          <p className="text-xs text-ink-soft">
+            Phương án <span className="font-mono">{plan.plan_id}</span>
+          </p>
+          <h2 id={`plan-${plan.plan_id}`} className="mt-1 font-display text-[1.375rem] leading-tight">
+            Duyệt từng lệnh
+          </h2>
+        </div>
+        <Chip tone={planStatusVi(plan).tone}>{planStatusVi(plan).text}</Chip>
+      </header>
+
+      <ul className="mt-3" aria-label="Các lệnh phân công đề xuất">
+        {plan.assignments.map((a, i) => {
+          const inc = incById.get(a.incident_id);
+          const team = teamById.get(a.team_id);
+          const on = picked.has(a.incident_id);
+          const stop = stops.get(a.incident_id);
+          const capWarn = capacityWarningVi(a);
+          // F14 T027: sự vụ tách cho nhiều đội: đội hỗ trợ đi cùng lệnh này, duyệt chung một ô.
+          const support = supportOf(plan, a.incident_id);
+          const split = splitSummaryVi(a, support);
+          const route = routeNoteVi(a, aware);
+          return (
+            <li
+              key={a.incident_id}
+              onMouseEnter={() => onFocus(a.incident_id)}
+              onMouseLeave={() => onFocus(null)}
+              className={cn(
+                "relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-rule px-6 py-3 transition-colors duration-150",
+                i === 0 && "border-t-0",
+                focus === a.incident_id && "bg-select/40",
+                !on && "opacity-55",
+              )}
+            >
+              <Checkbox
+                aria-label={`Duyệt lệnh cho ${inc?.ticket_code ?? a.incident_id}`}
+                checked={on}
+                onCheckedChange={(v) => toggle(a.incident_id, v === true)}
+              />
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 truncate text-[0.9375rem] font-semibold">
+                  <PriorityGlyph priority={inc?.priority ?? null} size={11} />
+                  <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
+                </p>
+                <p className="mt-0.5 truncate text-xs text-ink-soft">
+                  {team?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? a.team_id} · {TEAM_MODE_VI[a.mode] ?? a.mode}
+                  {stop && ` · điểm ${stop.n}/${stop.of}`}
+                </p>
+                {inc && inc.state !== "PROPOSED" && (
+                  <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
+                )}
+                {split && (
+                  <div className="mt-0.5 text-xs text-ink-soft">
+                    <p className="font-medium text-ink">{split}</p>
+                    <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
+                      {support.map((s) => (
+                        <li key={s.teamId} className="truncate">
+                          Hỗ trợ: {teamById.get(s.teamId)?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? s.teamId}
+                          {s.carried !== null && ` · chở ${s.carried} người`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {capWarn && (
+                  <p className="flex items-start gap-1 text-xs font-medium text-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Vượt sức chứa: {capWarn}
+                  </p>
+                )}
+                {route && (
+                  <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
+                    {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
+                    {route.text}
+                  </p>
+                )}
+              </div>
+              <p className="text-right">
+                <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
+                <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="tear mx-6 my-1" aria-hidden />
+
+      <div className="space-y-3 px-6 pt-3 pb-5">
+        <p className="flex items-start gap-2 text-xs text-ink-soft">
+          <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
+          <span>
+            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."}
+            {travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+          </span>
+        </p>
+        {travel && (
+          <dl
+            aria-label="Nguồn thời gian di chuyển theo phương tiện"
+            className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 pl-5.5 text-xs text-ink-soft"
+            title={travel.raw}
+          >
+            {travel.lines.map((l) => (
+              <div key={`${l.label}-${l.text}`} className="contents">
+                <dt className="font-semibold text-ink">{l.label}</dt>
+                <dd>{l.text}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {floodNotes.length > 0 && (
+          <ul aria-label="Lớp chặn đường" className="space-y-0.5 pl-5.5 text-xs font-medium text-ink">
+            {floodNotes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        )}
+
+        <UnassignedBlock plan={plan} incById={incById} />
+
+        {canDecide(plan) && (
+          <>
+            <Input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              placeholder="Ghi chú của chỉ huy (tùy chọn)"
+              aria-label="Ghi chú của chỉ huy"
+              className="h-9"
+            />
+            <div className="flex items-center gap-2">
+              <Gate allowed={isChief} tip={roleTip}>
+                <Button
+                  className="h-11 flex-1 rounded-full"
+                  disabled={!isChief || decide.isPending || picked.size === 0}
+                  onClick={() => send([...picked])}
+                >
+                  {decide.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
+                  Phê duyệt {picked.size} lệnh
+                </Button>
+              </Gate>
+              <Gate allowed={isChief} tip={roleTip}>
+                <Button variant="outline" className="h-11 rounded-full" disabled={!isChief || decide.isPending} onClick={() => send([])}>
+                  Từ chối
+                </Button>
+              </Gate>
+            </div>
+            {!isChief && (
+              <p className="text-xs text-ink-soft">
+                Bạn đang là {roleLabel(identity.role)}, không phê duyệt được.{" "}
+                <button
+                  type="button"
+                  className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
+                  disabled={decide.isPending || picked.size === 0}
+                  onClick={() => send([...picked])}
+                >
+                  Gửi thử để xem lá chắn chính sách
+                </button>
+              </p>
+            )}
+            <ErrorNotice error={decide.error} />
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Con dấu "ĐÃ DUYỆT": khoảnh khắc chuyển động duy nhất của màn Điều động. */
+function ApprovedStamp({ count }: { count: number }) {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center" role="status" aria-live="polite">
+      <div className="grid size-56 animate-[stamp-in_520ms_cubic-bezier(0.23,1,0.32,1)_both] place-items-center rounded-full border-[5px] border-double border-p1 text-center text-p1 opacity-90 mix-blend-screen">
+        <div>
+          <p className="font-display text-[2rem] leading-none tracking-wide">ĐÃ DUYỆT</p>
+          <p className="mt-2 font-mono text-xs">{count} lệnh · chỉ huy ký</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Dải đội ở đáy màn: mỗi đội một chấm trạng thái, ô vuông là ký hiệu đội như trên bản đồ. */
+function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentView[] }) {
+  return (
+    <section aria-label="Lực lượng" className="chrome-surface flex items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5">
+      <span className="shrink-0 px-3 text-xs text-ink-soft">Đội</span>
+      {teams.map((t) => {
+        // F14 T027: đội hỗ trợ cũng đang có việc
+        const task = incidents.find(
+          (i) =>
+            (i.assigned_team_id === t.team_id || i.support_team_ids?.includes(t.team_id)) &&
+            ["ASSIGNED", "EN_ROUTE"].includes(i.state),
+        );
+        return (
+          <Tooltip key={t.team_id}>
+            <TooltipTrigger asChild>
+              <span
+                tabIndex={0}
+                className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs whitespace-nowrap hover:bg-secondary"
+              >
+                <span className="size-2 border border-ink/70 bg-ink/80" aria-hidden />
+                {shortTeam(t.name)}
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    t.status === "san_sang" ? "bg-ok" : t.status === "dang_lam_nhiem_vu" ? "bg-primary" : "bg-rule-strong",
+                  )}
+                  aria-hidden
+                />
+                <span className="sr-only">{TEAM_STATUS_VI[t.status]}</span>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {t.name} · {TEAM_MODE_VI[t.mode]}, chở {t.capacity} người · {TEAM_STATUS_VI[t.status]}
+              {task ? ` · ${task.ticket_code}` : ""}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </section>
+  );
+}
+
+/** Tên đội ngắn cho dải đội: bỏ phần "(TỔNG HỢP)" và cụm mô tả dài. */
+function shortTeam(name: string): string {
+  return name
+    .replace(/\s*\(TỔNG HỢP\)/i, "")
+    .replace(/^(Đội|Nhóm|Tổ)\s+/i, "")
+    .replace(/mô phỏng.*$/i, "")
+    .replace(/tình nguyện\s*/i, "")
+    .trim();
+}
+
+/** Lịch sử phương án: danh sách gọn, phương án không có lệnh mở được chi tiết. */
+function HistoryCard({
+  history,
+  incById,
+  priorityOf,
+  latestEmptyId,
+}: {
+  history: DispatchPlan[];
+  incById: Map<string, IncidentView>;
+  priorityOf: (id: string) => Priority | null | undefined;
+  latestEmptyId: string | null;
+}) {
+  if (history.length === 0) return null;
+  return (
+    <section aria-labelledby="hist" className="glass rounded-3xl p-4">
+      <h2 id="hist" className="px-1 text-[0.875rem] font-semibold">
+        Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
+      </h2>
+      <ul className="mt-2 divide-y divide-rule">
+        {history.map((p) => {
+          const status = planStatus(p);
+          const label = planStatusVi(p);
+          return (
+            <li key={p.plan_id} className="px-1 py-2 text-[0.8125rem]">
+              <div className="flex items-center gap-2">
+                <time className="font-mono text-xs text-ink-soft tabular">{fmtDateTime(p.created_at)}</time>
+                <span className="ml-auto">
+                  <Chip tone={label.tone}>{label.text}</Chip>
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-ink-soft">
+                {p.assignments.length} lệnh
+                {status !== "KHONG_CO_LENH" && p.approver_id && (
+                  <>
+                    {" · "}
+                    <span className="font-mono">{p.approver_id}</span>
+                  </>
+                )}
+              </p>
+              {status === "KHONG_CO_LENH" && (
+                <NoOrderDetail plan={p} incById={incById} priorityOf={priorityOf} open={p.plan_id === latestEmptyId} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Chi tiết một phương án không có lệnh trong lịch sử: sự vụ chưa có đội và cảnh báo P1, không có nút quyết. */
+function NoOrderDetail({
+  plan,
+  incById,
+  priorityOf,
+  open,
+}: {
+  plan: DispatchPlan;
+  incById: Map<string, IncidentView>;
+  priorityOf: (id: string) => Priority | null | undefined;
+  open: boolean;
+}) {
+  const summary = noOrderSummaryVi(plan, priorityOf);
+  const held = plan.held_for_review ?? [];
+  if (plan.unassigned.length === 0 && held.length === 0) {
+    return <p className="text-xs text-ink-soft">{summary}.</p>;
+  }
+  return (
+    <details open={open} className="text-xs">
+      <summary className="cursor-pointer text-ink-soft select-none hover:text-ink">{summary}</summary>
+      <UnassignedBlock plan={plan} incById={incById} className="mt-1.5" />
+    </details>
+  );
+}
+
+/** Sự vụ chưa có đội phù hợp và lời cảnh báo P1 của một phương án (cả phương án chờ duyệt lẫn không có lệnh). */
+function UnassignedBlock({
+  plan,
+  incById,
+  className,
+}: {
+  plan: DispatchPlan;
+  incById: Map<string, IncidentView>;
+  className?: string;
+}) {
+  const alerts = planP1Alerts(plan, (id) => incById.get(id));
+  if (plan.unassigned.length === 0 && alerts.length === 0) return null;
+  return (
+    <div className={cn("space-y-2", className)}>
+      {plan.unassigned.length > 0 && (
+        <section className="rounded-sm border border-p1/30 bg-p1-soft/60 px-3 py-2">
+          <h3 className="text-[0.8125rem] font-semibold text-p1-ink">
+            Chưa có đội phù hợp: {plan.unassigned.length} sự vụ
+          </h3>
+          <p className="text-xs text-ink-soft">
+            Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau; trạng thái hiện tại ghi cạnh từng mã.
+          </p>
+          <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id)} />
+        </section>
+      )}
+      {alerts.map((a) => (
+        <section key={a.kind} className="rounded-sm border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
+          <h3 className="flex items-start gap-1.5 text-[0.8125rem] font-semibold">
+            <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span>
+              Cảnh báo {a.title}:{" "}
+              <span className="font-mono">{a.incidentIds.map((id) => incById.get(id)?.ticket_code ?? id).join(", ")}</span>
+            </span>
+          </h3>
+          <p className="text-xs">{a.text}</p>
+          {/* P1 chờ xem lại không nằm trong danh sách chưa có đội ở trên: cho mở thẳng từ đây. */}
+          {a.kind === "P1_CHO_DUYET" && <IncidentChips ids={a.incidentIds} incById={incById} />}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function IncidentChips({
+  ids,
+  incById,
+  reasonOf,
+}: {
+  ids: readonly string[];
+  incById: Map<string, IncidentView>;
+  /** Lý do chưa có đội (F14 T014); không có thì không hiện. */
+  reasonOf?: (incidentId: string) => string | null;
+}) {
+  return (
+    <ul className="mt-1.5 flex flex-wrap gap-1.5">
+      {ids.map((id) => {
+        const inc = incById.get(id);
+        const reason = reasonOf?.(id);
+        return (
+          <li key={id}>
+            <Link
+              href={`/?id=${encodeURIComponent(id)}`}
+              className="inline-flex items-center gap-1.5 rounded-sm border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
+            >
+              <PriorityBadge priority={inc?.priority ?? null} />
+              <span className="font-mono">{inc?.ticket_code ?? id}</span>
+              {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
+              {reason && <span className="text-ink-soft">· {reason}</span>}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Gate({ allowed, tip, children }: { allowed: boolean; tip: string; children: React.ReactNode }) {
+  if (allowed) return <>{children}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className="inline-flex rounded-md">
+          {children}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{tip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Chữ đầu viết thường, cho câu tóm tắt đứng sau dấu hai chấm. */
+function lowerFirst(s: string): string {
+  return s.charAt(0).toLocaleLowerCase("vi") + s.slice(1);
+}

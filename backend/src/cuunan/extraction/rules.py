@@ -1,0 +1,724 @@
+"""Bộ trích xuất bằng QUY TẮC: chạy không cần mạng, không cần mô hình, kết quả tất định.
+
+Vai trò: (1) phương án dự phòng khi LLM lỗi/không có (chế độ OFFLINE tối thiểu); (2) đường cơ
+sở để đo LLM có thật sự tốt hơn không (eval/); (3) lưới an toàn — dấu hiệu nguy hiểm tính mạng
+mà quy tắc bắt được thì luôn được hợp nhất vào kết quả LLM (không để LLM "bỏ sót" trẻ sơ sinh).
+Mọi mẫu chạy trên dạng đã gấp (không dấu, chữ thường, đã giải teencode), trừ vài mẫu cần dấu để khỏi nhầm
+("tới cổ"/"tôi có", "đuối nước"/"dưới nước", "sập"/"sắp", "bị đè"/"bị để" cùng dạng gấp): các mẫu đó chạy trên bản
+gốc NFC chữ thường (``_DIACRITIC_DEEP``, ``_DROWNING``, ``_PINNED``, ``_COLLAPSE``), còn từ gõ không dấu chỉ khớp
+cụm không mơ hồ.
+Có thêm một bộ từ tiếng Anh tối thiểu (trapped, injured, newborn...) cho tin của người nước ngoài hoặc người
+gõ tiếng Anh; bộ từ này chỉ THÊM dấu hiệu nguy hiểm, không có từ "đã an toàn" tiếng Anh (không làm hạ mức).
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
+from cuunan.extraction.transcript import strip_call_annotations
+from cuunan.nlp.normalize import normalize_for_match, strip_invisible
+
+
+def _rx(*patterns: str) -> re.Pattern[str]:
+    return re.compile("|".join(rf"(?:{p})" for p in patterns))
+
+
+# Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.
+_PERSON = (
+    r"(nguoi|ong ba|ba me|bo me|cha me|ong|ba|anh|chi|em be|em|chau|con(?! (bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua"
+    r"|chim)\b)|be nho|be|dua nho|dua be|me|bo|cha|vo|chong|thang|hang xom)"
+)
+# Đứng sau các từ này thì danh xưng là chủ sở hữu hoặc nửa từ ghép, không phải người gặp nạn: "đồ đạc nhà chị",
+# "chuồng heo nhà anh", "hoa màu của bà con"
+_NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
+_PERSON_MODS = (
+    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
+)
+_PERSON_EN = (
+    r"(person|people|persons|man|woman|men|women|child|children|kids?|boy|girl|baby|son|daughter|father|mother|dad"
+    r"|mom|mum|husband|wife|brother|sister|grand\w*|uncle|aunt|neighbou?r|family|someone|somebody|he|she|they)"
+)
+# "chưa tìm thấy chỗ bán gạo" là tìm đồ, không phải tìm người
+_NOT_FOUND_THING = (
+    r"(?! (cho|noi|duong|gi|tiem|cua hang|quan|tram|xe|ghe|thuyen|do|gao|nuoc|thuoc|pin|sac|xang|dien|song|mang"
+    r"|wifi)\b)"
+)
+
+
+HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
+    Hazard.NUOC_DANG: _rx(
+        r"\bnuoc (len|dang|ngap|toi|tran|vao|vo|cao|sau|xiet|cuon|bao quanh|menh mong)",
+        r"\bnuoc da (len|ngap|vo|vao|toi|tran)\b",
+        r"\bnuoc( \w+){1,3} (len|dang|ngap|tran|vo|vao) ",  # "nước sông Ba lên", "nước sông Kỳ Lộ lên"
+        r"\b(suoi|song)( \w+){0,2} (dang|tran|len)\b",
+        r"\bngap\b",
+        r"\blut\b",
+        r"\blu (ve|len|qua|lon|ong|cuon)\b",
+        r"\blu\b.*\bnuoc\b",
+        r"\bxa lu\b",
+        r"\b(vo|vao|ngap|len|toi|den|ngang) (toi |den |ngang |qua )?(nua nha|giuong|nguc|bung|dau goi|cua so)\b",
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",  # leo lên mái là vì nước
+        r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay|mai|noc)\b",
+        # tiếng Anh
+        r"\bflood(ed|ing|s)?\b",
+        r"\b(water|flood)( \w+){0,2} (rising|coming up|getting higher)\b",
+        r"\brising water\b",
+        r"\bon( \w+)? roof(top)?\b",
+    ),
+    Hazard.MAC_KET: _rx(
+        r"\bmac ket\b",
+        r"\bket (lai|tren|trong|o|ben trong|duoi|ben duoi)\b",
+        r"\bbi ket\b",
+        # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc|cay)\b",
+        r"\b(toi|den|ngap|qua|ngap toi|ngap den|len toi) (mai|noc)\b",
+        r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay)\b",
+        r"\b(bam|om) (duoc |vao |lay |chat )?(tru (dien|cong|cau)|lan can|goc cay|bui tre|thanh cau|day phao)\b",
+        r"\bket thang may\b",
+        r"\bkhong (ra|thoat|chay) (duoc|ra duoc|kip)\b",
+        r"\bkhong (the )?(ra ngoai|thoat ra|di ra) duoc\b",
+        r"\bchay( \w+){0,4} khong kip\b",
+        r"\bco lap\b",
+        r"\bchia cat\b",
+        r"\bkhong co (ghe|thuyen|xuong)\b",
+        # nước tới ngực thì không lội ra được, như tới mái ("tới cổ", "quá đầu" cần dấu: xem _DIACRITIC_DEEP)
+        r"\b(toi|den|ngang|ngap|qua) nguc\b",
+        # NGƯỜI bị nước cuốn: ở trong dòng nước, như "bám cây". Phải có chủ ngữ là người: "ghe tui bị nước cuốn
+        # mất" (S1-0046), "con bò", "xe của em", "đồ đạc nhà chị" không phải người kẹt; "nước cuồn cuộn" cũng gấp
+        # thành "cuon". "Thằng bé nhà tôi bị nước cuốn": "nhà tôi" đứng sau chủ ngữ là định ngữ.
+        rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi )?(nuoc|lu|dong nuoc) cuon\b(?! cuon)",
+        # mất tích, chưa tìm thấy: phải nói về người ("con chó nhà tôi mất tích", "chưa tìm thấy chỗ bán gạo" thì không)
+        rf"{_NOT_SUBJECT}\b{_PERSON}( \w+){{0,6}} mat tich\b",
+        r"\bmat tich (\d+ |mot |hai |ba |bon |nam )?(nguoi|chau|be|em)\b",
+        rf"{_NOT_SUBJECT}\b{_PERSON}( \w+){{0,6}} chua tim thay\b{_NOT_FOUND_THING}",
+        rf"\bchua tim thay (duoc )?(xac )?{_PERSON}\b",
+        r"\bkhong (boi|loi) (ra|vo|vao|qua)( \w+)? duoc\b",
+        r"\bbi (vui|chon vui)\b",  # bị vùi; "bị đè" cần dấu ("bị để lại" cùng dạng gấp): xem _PINNED
+        # tiếng Anh
+        r"\b(trapped|stuck|stranded)\b",
+        r"\b(cannot|can not|cant|can toi) (get|go) out\b",
+        r"\bon( \w+)? roof(top)?\b",
+        r"\bswept away\b",
+        rf"\b{_PERSON_EN}( \w+){{0,3}} missing\b",
+        r"\bmissing (person|people|persons|child|children|kids?|boy|girl|baby)\b",
+    ),
+    Hazard.SAT_LO: _rx(
+        # sạt lở chỉ chặn đường là cô lập, không phải tai nạn tại chỗ
+        r"\bsat lo\b(?! (duong|chan duong|quoc lo|tuyen|ta luy))",
+        r"\blo (dat|nui)\b",
+        # "trụt", "đất lở" (Quảng Nam, Huế); "đất lở lấp đường" là cô lập, không phải tai nạn tại chỗ
+        r"\b(dat|nui|doi|da|ta luy)( \w+){0,2} trut\b(?! (duong|chan|lap duong))",
+        r"\btrut (dat|nui|doi)\b",
+        r"\b(dat|nui) lo\b(?! (duong|chan|lap duong|lang))",
+        r"\bsut lun\b",
+        r"\bdat da (tran|do)\b",
+        r"\bnut (nha|tuong|dat)\b",
+        r"\b(nha|vach|tuong)( \w+){0,2} (bi )?nut\b",  # "tường nhà bị nứt"
+        r"\bvui lap\b",
+        r"\b(dat|da|doi|nui|ta luy)( \w+){0,3} (sat|lo|sut|do) (xuong|vao|lap|de)\b",
+        r"\bvui (\w+ ){0,2}(nha|nguoi)\b",
+        r"\bsup\b",
+        # nhà sập/đổ cần dấu ("sắp hết", "đồ nhà", "bị dơ" cùng dạng gấp): xem _COLLAPSE
+        r"\b(house|roof|wall)( \w+){0,2} (collapsed|fell)\b",
+        r"\blandslide\b",
+    ),
+    Hazard.CAP_CUU_Y_TE: _rx(
+        r"\bcap cuu\b",
+        r"\bbi thuong\b",
+        r"\b(chay|ra|mat) (nhieu )?mau\b",
+        r"\b(bang|ra) huyet\b",
+        # Từ vựng cấp cứu phổ thông (các lý do gọi 115 hay gặp), không rút từ kịch bản nào
+        r"\b(dau|tuc) nguc\b",
+        r"\bbi (dien giat|giat dien)\b",
+        r"\bdien giat( \w+)? (ngat|chet|nga|te|bat|nam|bong)\b",
+        r"\bngo doc\b",
+        r"\b(hap hoi|nguy kich|ha than nhiet)\b",
+        r"\b(ngung|ngung han|khong con|khong thay) (tho|tim dap)\b",
+        r"\bbat dong\b(?! san)",
+        r"\bmeo mieng\b",
+        r"\b(say|dong|doa say) thai\b",
+        r"\b(con go|ri oi|ra nuoc oi)\b",
+        r"\bsot( \w+){0,3} (40|41)\b",
+        r"\blen con (hen|suyen|dau tim|dong kinh|co giat)\b",
+        r"\b(het|can|sap het|khong con) (binh )?(oxy|oxi|o xy)\b",
+        r"\bchan thuong\b",
+        r"\bkho tho\b",
+        r"\bnoi khong ra hoi\b",
+        r"\btho (doc|rit|gap|khong noi|khong duoc|khong ra hoi|thoi thop|hon hen)\b",
+        r"\bngop( tho)?\b",
+        # rối loạn ý thức; "gọi không trả lời" thì không tính, đó thường là điện thoại không ai bắt máy
+        r"\b(lo mo|me man|me sang|hon me|li bi|am u)\b",
+        r"\b(lay|goi) (hoai |mai )?khong (tinh|day)\b",
+        r"\bnong ham hap\b",
+        r"\b(ngat|bat tinh|co giat|lim)\b",
+        r"\bsot cao\b",
+        r"\bchuyen da\b",
+        r"\bdau (bung )?(de|sanh|sinh)\b",
+        r"\bvo oi\b",
+        r"\b(vua|moi|dang|nghi la|hinh nhu) (bi )?(dau tim|dot quy|tai bien|nhoi mau)\b",
+        r"\bgay (chan|tay|xuong)\b",
+        r"\bhet thuoc\b",
+        r"\b(lo|bo|tre|qua) ((lich|buoi|ca|cu|lan|hen|ky|dot|ngay) )?(loc mau|chay than)\b",
+        r"\b(het|khong con|can het) (\w+ )?insulin\b",
+        # bệnh nhân sống nhờ máy thở, máy xông mà mất điện
+        r"\bmay (tho|tao oxy|oxy|xong|khi dung)\b( \w+){0,8} (cup|mat|het) (dien|pin)\b",
+        r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} may (tho|tao oxy|oxy|xong|khi dung)\b",
+        r"\bsap (sinh|sanh)\b",
+        # đuối nước cần dấu ("dưới nước" cùng dạng gấp): xem _DROWNING; "ngạt nước" đã nằm trong "ngat"
+        # tiếng Anh
+        r"\b(injured|injury|bleeding|unconscious|fainted|drown(ing|ed|s)?|heart attack|seizure)\b",
+        r"\b(not breathing|(cannot|can not|cant|can toi) breathe|broken (leg|arm|bone))\b",
+        r"\b(in labou?r|water broke|waters broke)\b",
+    ),
+    Hazard.THIEU_NHU_YEU_PHAM: _rx(
+        r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an|mi)\b",
+        r"\b(thieu|can|xin) (\w+ ){0,3}(do an|nuoc uong|nuoc sach|mi tom|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham|do kho|chan|mung|man|ao am|nen|den pin)\b",
+        # thuốc men, đồ cho trẻ: "hết thuốc" là cấp cứu (bên trên); "cần ca nô tới ấp 3 thuộc xã..." không phải "thuốc"
+        r"\b(thieu|can|xin|khong co|khong con|sap het)( \w+){0,4} thuoc\b"
+        r"(?! (xa|phuong|huyen|thi|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve))",
+        r"\b(thieu|can|xin|het)( \w+){0,2} (bim|ta giay|bang ve sinh)\b",
+        # "đói" — KHÔNG khớp "đội" (cùng dạng gấp "doi"): chỉ nhận khi có từ đi kèm rõ nghĩa
+        r"\bdoi (va |voi )?(lanh|ret|khat|bung|lam|qua|meo|la)\b",
+        r"\b(bi|dang|rat|chiu|vua) doi\b",
+        r"\bnhu yeu pham\b",
+        r"\bcuu tro\b",
+        r"\bchua (an|co gi an)\b",
+        r"\bkhong con gi (an|de an)\b",
+    ),
+}
+
+VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
+    Vulnerable.TRE_SO_SINH: _rx(
+        r"\bso sinh\b",
+        r"\b(be|em be|chau|con|tre)( nho)? (\d+([.,]\d+)?|ruoi|mot|hai|ba) (thang|tuan|ngay)( tuoi)?\b",
+        r"\b(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay) tuoi\b",
+        r"\b(sinh|sanh) (duoc )?(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay)\b",
+        r"\b(moi|vua|da) (sinh|sanh|de)\b",
+        r"\bdang o cu\b",
+        r"\bthang ruoi\b",
+        r"\b(newborn|new born|infant)\b",
+        r"\b\d+ (day|week|month)s? old\b",
+    ),
+    Vulnerable.TRE_EM: _rx(
+        r"\btre (em|nho|con)\b",
+        r"\b(con|chau|em) nho\b",
+        r"\b(be|em be|dua nho|may dua)\b",
+        r"\b\d+ (chau|dua nho|be|tre)\b",
+        r"\b(be|chau|con) \d{1,2} tuoi\b",
+        r"\bhoc sinh\b",
+        r"\b(baby|babies|child|children|kids?|toddlers?)\b",
+    ),
+    Vulnerable.NGUOI_GIA: _rx(
+        r"\bnguoi (gia|lon tuoi|cao tuoi)\b",
+        r"(?<!danh )\bgia (yeu|roi)\b",  # "tui già rồi leo không nổi"; "đánh giá rồi" thì không
+        r"\b(ba|ong|cu) (gia|lon tuoi|cao tuoi)\b",
+        r"\b(ba|ong) (noi|ngoai|cu|co)\b",
+        r"\bcu (ong|ba)\b",
+        r"\b(ong ba|bo me) (gia|lon tuoi|yeu)\b",
+        r"\b(elderly|grand(ma|pa|mother|father|parents?))\b",
+        r"\bold (man|woman|lady|people)\b",
+    ),
+    Vulnerable.THAI_PHU: _rx(
+        r"\bmang thai\b",
+        r"\bco bau\b",
+        r"\bthai phu\b",
+        r"\bsan phu\b",
+        r"\bbau \d+ thang\b",
+        r"\bsap (sinh|sanh)\b",
+        r"\bchuyen da\b",
+        r"\bvo oi\b",
+        r"\b(vua|moi|da) (sinh|sanh)\b",  # sản phụ sau sinh
+        r"\b(ba bau|dang bau|co thai|bau bi|mang bau)\b",
+        r"\bpregnant\b",
+    ),
+    Vulnerable.KHUYET_TAT: _rx(
+        r"\bkhuyet tat\b",
+        r"\btat nguyen\b",
+        r"\bxe lan\b",
+        # "mù" — KHÔNG khớp "bà mụ" (cùng dạng gấp "mu")
+        r"\bmu (mat|loa|(ca )?(hai|2) mat)\b",
+        # "ba cháu không thấy đường" là khiếm thị; "trời tối em không thấy đường về" thì không
+        r"\b(ong|ba|me|ma|cha|bo|cu|chong|vo|anh|chi|noi|ngoai)( (toi|em|tui|minh|chau|con|noi|ngoai))?"
+        r" khong thay duong\b(?! (ve|di|ra|vo|vao|dau|mo|nao))",
+        r"\bkhiem thi\b",
+        r"\b(diec|cam diec)\b",
+        r"\bthieu nang\b",
+        r"\bbai nao\b",
+        r"\b(wheelchair|disabled|disability|blind|deaf)\b",
+    ),
+    Vulnerable.BENH_NEN: _rx(
+        r"\bbenh nen\b",
+        r"\btieu duong\b",
+        r"\b(cao )?huyet ap\b",
+        r"\b(suy|chay) than\b",
+        r"\bloc mau\b",
+        r"\bhen suyen\b",
+        r"\bung thu\b",
+        r"\bdong kinh\b",
+        r"\b(tai bien|dot quy)\b",
+        r"\bthuoc (tim|huyet ap|tieu duong)\b",
+    ),
+    Vulnerable.NAM_LIET: _rx(
+        r"\bnam liet\b",
+        r"\bliet (giuong|nua nguoi|hai chan|chan)\b",
+        r"\bbai liet\b",
+        r"\bkhong (di lai|di|tu di|dung day) (duoc|noi)\b",
+        r"\bnam mot cho\b",
+        r"\bbi liet\b",
+        r"\bliet\b(?! (ke|si))",
+        r"\b(paraly[sz]ed|bedridden|bed ridden)\b",
+        r"\b(cannot|can not|cant|can toi) walk\b",
+    ),
+}
+
+_AGE = re.compile(r"\b(\d{1,3}) tuoi\b")
+# Tuổi viết tắt "ông 85t", "bà ngoại 90t": chỉ nhận khi có danh xưng người lớn tuổi đứng trước
+_AGE_SHORT = re.compile(r"\b(ong|ba|cu|me|bo|cha|noi|ngoai)( \w+){0,2} (\d{2,3})t\b")
+_COUNT = re.compile(r"\b(\d{1,3}) (nguoi|nhan khau|mang|nguoi lon|ng|people|persons)\b")
+_COUNT_WORDS = {"hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
+_COUNT_WORD = re.compile(r"\b(hai|ba|bon|nam|sau|bay|tam|chin|muoi) (nguoi|nhan khau|mang)\b")
+_FAMILY = re.compile(r"\b(gia dinh|nha|ho) (co )?(\d{1,2}) (nguoi|nhan khau|thanh vien)\b")
+
+WATER_TREND: list[tuple[WaterTrend, re.Pattern[str]]] = [
+    (WaterTrend.DANG_RUT, _rx(r"\bnuoc (dang |da |bat dau )?(rut|xuong|giam)\b")),
+    (WaterTrend.DUNG, _rx(r"\bnuoc (dung|khong len (nua|them))\b", r"\bkhong len (nua|them)\b")),
+    (
+        WaterTrend.DANG_LEN,
+        _rx(
+            r"\bnuoc (dang |van |tiep tuc |con )?(len|dang)( nhanh| tiep| them| qua| hoai| moi)?\b",
+            r"\bnuoc( \w+){1,3} (len|dang) (nhanh|qua|hoai|tiep|them|lien)\b",
+            r"\b(van|con) (dang )?len\b",
+            r"\b(suoi|song)( \w+){0,2} (dang|len)( len)?( lan \d)?\b",
+            r"\blen (nhanh|tiep|them|tung|qua nhanh|lan \d)\b",
+            r"\bngap (them|sau them|toi|den)\b",
+            r"\btoi (mai|noc|nguc|dau goi|bung|tran|giuong|nua nha)\b",
+            r"\b(water|flood)( \w+){0,2} (rising|coming up|getting higher)\b",
+            r"\b(rising water|rising (fast|quickly))\b",
+        ),
+    ),
+]
+
+_SAFE = _rx(
+    r"\bda (duoc )?(cuu|so tan|dua (ra|di|ve)|ra ngoai|an toan|ve nha|lien lac duoc)\b",
+    r"\b(dung|khong can|thoi) (share|chia se|dang|dang lai)\b",
+    r"\bkhong can (cuu|ho tro) nua\b",
+    r"\bcam on .* da (cuu|giup|dua)\b",
+    r"\bxin go bai\b",
+    r"\b(go|xoa) (bai|giup|gium)\b",
+    r"\bda (o|len|qua|sang|vo|vao|toi|den) (nha van hoa|truong|uy ban|nha lau|nha hang xom|cho cao|cho kho|tram y te|noi an toan|diem so tan)\b",
+    r"\bda (dua|chuyen|cong|cho|boi ghe dua)( \w+){0,6} (qua|sang|len|ra|toi|den|vo|vao) (nha|truong|cho|uy ban|tram|diem)\b",
+    r"\b(on|an toan|khong sao) roi\b",
+    r"\b(moi nguoi|ca nha|ai cung|nha toi|nha em)( \w+){0,3} (deu )?(khoe|on|an toan|khong sao)\b",
+    r"\bchua can (cuu|giup)\b",
+    r"\bvot duoc (ca|het|du)( \w+){0,3} roi\b",
+    r"\bda xuong (ghe|thuyen|xuong|ca no) (du|het)\b",
+    r"\bda (duoc )?(cang|khieng|bong)( \w+){0,8} (benh vien|phong benh|tram y te|tram xa|truong|nha van hoa|uy ban)\b",
+    r"\bda don (qua|sang) (nha|truong|uy ban|tram)\b",
+    r"\brut lai (loi|yeu cau|tin)\b",
+    r"\bda lien lac duoc\b",
+)
+
+_CONTACT_LOST = _rx(
+    r"\b(mat|khong|chua|chua the) lien lac( duoc)?\b",
+    r"\b(goi|dien)( ve)?( hoai| mai| nhieu lan| ca dem)? (khong|chua) (duoc|ai bat|bat may|nghe|lien lac)\b",
+    r"\bkhong (ai )?bat may\b",
+    r"\bthue bao\b",
+    r"\bluc duoc luc khong\b",
+)
+# Tin chia sẻ lại / lan truyền: người gửi không ở hiện trường, không phải người thân trực tiếp
+_RESHARE = _rx(
+    r"\bshare (manh|gap|giup|gium|di|cho|nhieu|lien)\b",
+    r"\b(chia se|dang|share) lai\b",
+    r"\b(xem|coi) (video|clip|anh|hinh)\b",
+    r"\b(video|clip|anh|hinh) nay\b",
+    r"\bai biet o dau\b",
+    r"\bsuu tam\b",
+)
+# Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
+_SYMPTOM = (
+    r"(thuong|chan thuong|chay mau|kho tho|ngat|bat tinh|sot|mac ket|ket|duoi nuoc|chet duoi|ngop( tho)?|me man|lo mo"
+    r"|(dau|tuc) nguc|dien giat|ngo doc|nguy kich)"
+)
+_NEGATED = re.compile(
+    r"\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi| thay| con)? "
+    rf"{_SYMPTOM}( (hay|hoac|va)( bi)? {_SYMPTOM})*\b"
+)
+_HEDGED = re.compile(r"\b(lo|neu|phong khi|so|nhu)( \w+){0,3} (chuyen da|sanh|sinh|vo oi)\b")
+# F06, ca lỗi đã biết ngày 17/12 (eval/cases/loi-da-biet.yaml). Ba dạng câu nói tới mái nhà mà không ai đang ở đó:
+# - phủ định có từ chỉ mức: "chưa phải lên mái", "không cần lên mái", "nước chưa tới mái". Không nhận "không lên mái
+#   được", "không leo lên mái": đó là người kẹt trong nhà, nguy hiểm hơn;
+# - giả định: "nếu đêm nay nước lên tới mái thì...". Vế giả định dừng ở "thì", "sẽ" hay ở từ cầu cứu, nên "nếu không
+#   ai cứu thì cả nhà trên mái chết mất" vẫn giữ vế sau;
+# - chuyện đã qua: "hồi năm ngoái nước lên tới mái". Dạng gấp không còn dấu câu, nên vế quá khứ dừng sau tám từ hoặc ở
+#   từ chỉ hiện tại ("nay", "bây giờ", "đang", "vẫn", "lại"...): "năm ngoái lụt rồi nay lại ngập tới mái" vẫn là P1.
+_NOT_YET_ROOF = re.compile(
+    r"\b(khong|chua|chang)(( (can|phai|den muc|toi muc|den noi|toi noi))+ (len|tren|toi|den)"
+    r"| (toi|den|ngap toi|ngap den|len toi|len den)) (mai|noc)\b"
+)
+_HYPOTHETICAL = re.compile(
+    r"\b(neu|gia su|phong khi|trong truong hop)(?: (?!(thi|se|cuu|giup|dang)\b)\w+){1,8}"
+)
+_PAST = re.compile(
+    r"\b(nam ngoai|nam truoc|nam roi|nam (19|20)\d\d|hoi (do|truoc)|lan truoc|dot truoc|tran lu truoc)"
+    r"(?: (?!(nay|bay gio|hien|gio|dang|van|con|lai|cuu|giup)\b)\w+){0,8}"
+)
+
+
+def _not_happening_now(t: str) -> str:
+    """Xóa các vế không nói về nguy hiểm đang xảy ra (phủ định mức, giả định, chuyện đã qua) trước khi dò nguy hiểm."""
+    return _PAST.sub(" ", _HYPOTHETICAL.sub(" ", _NOT_YET_ROOF.sub(" ", t)))
+
+
+_RELATIVE = _rx(
+    r"\b(nha|gia dinh|ba con|ho hang) (cua )?(ba|me|ong|bo|cha|chi|anh|em|co|di|chu|bac|cau|mo|thim|ba noi|ba ngoai|ong noi|ong ngoai|ban) (toi|em|minh|tui|chau|con)\b",
+    r"\b(ba|me|bo|cha|ong|ba noi|ba ngoai|ong noi|ong ngoai) (toi|em|minh|tui) (dang )?(o|bi|mac|ket)\b",
+    r"\b(toi|em|minh|tui|con|chau) (dang )?o (sai gon|ha noi|tp hcm|hcm|sg|xa|nuoc ngoai|binh duong|dong nai|da nang)\b",
+    r"\bkhong lien lac duoc\b",
+    r"\bmat lien lac\b",
+    r"\bnguoi nha (toi|em|minh)\b",
+    r"\bnho (moi nguoi|cac anh|anh em) (cuu|giup) (gia dinh|nha|ba|me|ong)\b",
+    r"\bbao ho\b",
+)
+_VICTIM = _rx(
+    r"\b(nha|gia dinh) (toi|em|minh|tui|chung toi|chung em) (dang|bi|da|co)\b",
+    r"\b(chung toi|chung em|tui|toi|em|minh) (dang|bi) (ket|mac ket|ngap|o tren|tren)\b",
+    r"\b(het|sap het|con) pin\b",
+    r"\bpin (yeu|con \d+)\b",
+    r"\bcuu (toi|em|tui|chung toi|chung em|minh|nha toi|nha em) (voi|vs|di)?\b",
+    r"\b(dang|con) (o|ngoi|dung) tren (mai|noc|gac)\b",
+)
+
+# Mẫu cần DẤU (chạy trên bản gốc NFC chữ thường): dạng gấp của chúng trùng với cụm thông dụng khác.
+# "nước lên tới cổ" / "ngập quá đầu": người không lội ra được. Dạng gấp "toi co" cũng là "tôi có", "den dau" là
+# "đến đâu", nên chỉ nhận khi có dấu và có "nước"/"ngập" đứng trước ("chạy đến đầu thôn" không phải nước sâu).
+# Từ ghép không phải độ sâu tới cổ/quá đầu: "cổ chân", "cổ tay", "đầu gối", "đầu ngõ", "đầu thôn", "đầu năm"...
+_NECK = r"(?:cổ(?!\s+(?:chân|tay))|cằm|vai)"
+_HEAD = (
+    r"đầu(?!\s+(?:gối|ngõ|hẻm|kiệt|làng|xóm|thôn|ấp|bản|phố|đường|cầu|dốc|hồi|tiên|năm|tháng|tuần|buổi|mùa|nguồn"
+    r"|sông|suối|kênh|mương|cống|đập|đê|bờ|hàng|ruộng|vườn|bãi|khu|tổ|xã|lối|ngách|cổng|bên|kia|này|đó))"
+)
+_DIACRITIC_DEEP = re.compile(
+    r"\b(?:nước|ngập)(?:\s+(?:đã|đang|lên|dâng|ngập|vô|vào|rồi|cao|sâu))*\s+(?:tới|đến|ngang|quá|qua|lên)\s+"
+    rf"(?:{_NECK}|{_HEAD})\b|\bngập\s+(?:{_NECK}|{_HEAD})\b"
+)
+# Đuối nước: dạng gấp "duoi nuoc" cũng là "dưới nước" (lúa ngâm dưới nước), "chet duoi" cũng là "chết dưới (đáy)".
+# Có dấu thì đọc "đuối nước", "chết đuối", "sặc nước"; gõ không dấu thì chỉ nhận cụm không mơ hồ ("bi duoi nuoc").
+_DROWNING = re.compile(
+    r"\b(?:đuối\s+nước|chết\s+đuối|sặc\s+nước)\b|\b(?:bi|suyt) duoi nuoc\b|\bsac nuoc\b"
+    r"|\bchet duoi\b(?! (?:day|gam|dat|bun|cau|chan|goc|tang|mai|lop|nuoc|song|ao|ho)\b)"
+)
+_DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nuoc|chet\s+duoi|sac\s+nuoc)"
+# Người bị đè (dưới nhà sập, cây đổ): kẹt và có vật sập đổ. Dạng gấp "bi de" cũng là "bị để (lại)": có dấu thì đọc
+# "bị đè", gõ không dấu thì loại "bi de lai/o/vao". "cây đổ đè lên ông tôi" cần người sau "đè lên" ("đỡ đẻ" cùng dạng gấp).
+_PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra)\b)")
+_FELL_ON_PERSON = re.compile(rf"\b(do|sap|nga) de (len|trung|vao) (\w+ )?{_PERSON}\b")
+# Người rơi xuống nước: nguy cơ đuối nước. Dạng gấp "roi" cũng là "rồi" ("rồi xuống sông tắm"), nên đọc động từ trên bản
+# có dấu, hoặc từ gõ không dấu không mơ hồ; vế phải có người làm chủ ngữ ("xe máy rớt xuống mương" thì không).
+_INTO_WATER = r"(?:sông|suối|nước|dòng|hố|mương|kênh|ao|hồ|lũ|vực|cống)"
+_FELL_IN = re.compile(rf"\b(?:té|rơi|ngã|trượt|rớt|lọt)\s+(?:\w+\s+)?xuống\s+{_INTO_WATER}\b")
+_FELL_IN_PLAIN = re.compile(
+    r"\b(te|nga|truot|rot|lot)( \w+)? xuong (song|suoi|nuoc|dong|ho|muong|kenh|ao|lu|vuc|cong)\b"
+)
+_HAS_PERSON = re.compile(rf"{_NOT_SUBJECT}\b{_PERSON}\b")
+# Người bị cuốn trôi mà không nói "nước"/"lũ" ("ông tôi bị cuốn trôi theo dòng lũ", "lũ cuốn trôi ông tôi"): người đó
+# đang ở trong dòng nước, như "bị nước cuốn"
+_SWEPT_PERSON = _rx(
+    rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi |da bi |vua bi )?cuon (troi|di|mat)\b",
+    rf"\b(nuoc|lu|dong nuoc|dong lu)( \w+)? cuon (troi |di |mat )?{_PERSON}\b",
+)
+# Phủ định cho các mẫu chạy trên bản có dấu: "không ai bị đuối nước", "may không ai bị đè"
+_NOT_HURT = re.compile(
+    r"\b(?:không|chưa|chẳng|khong|chua|chang)(?:\s+(?:có|co))?(?:\s+(?:ai|người\s+nào|người|nguoi\s+nao|nguoi))?"
+    rf"(?:\s+(?:bị|bi))?\s+(?:{_DROWN_WORDS}|đè\b|de\b)"
+)
+# Vật nuôi làm chủ ngữ đầu vế ("Gà vịt nhà tôi chết đuối hết"): không phải người. Gõ không dấu chỉ nhận tên con vật
+# không trùng từ khác ("bo" cũng là "bố", "ca" cũng là "cả") hoặc có "con" đứng trước.
+_ANIMAL = (
+    r"(?:gà|vịt|ngan|ngỗng|heo|lợn|bò|trâu|dê|chó|mèo|cá|chim|gia\s+súc|gia\s+cầm|vật\s+nuôi"
+    r"|ga|vit|ngong|trau|meo|gia\s+suc|gia\s+cam|vat\s+nuoi|con\s+(?:bo|cho|ca|de|lon))"
+)
+_ANIMAL_DROWNED = re.compile(
+    rf"(?:^|[^\w\s])\s*(?:\w+\s+){{0,2}}{_ANIMAL}\b(?:\s+\w+){{0,4}}?\s+(?:bị\s+|bi\s+)?{_DROWN_WORDS}"
+)
+
+# Nhà sập/đổ: dạng gấp "sap" cũng là "sắp" ("nhà tôi sắp hết gạo"), "do" cũng là "đồ" ("đồ nhà"), "dơ" ("tường bị dơ"),
+# "đỡ" ("đã đỡ hơn"). Có dấu thì đọc "sập", "sụp", "đổ", trừ "đổ bê tông", "đổ rác"...; từ gõ không dấu đọc bằng
+# _COLLAPSE_PLAIN trên dạng gấp chỉ còn các từ đó (_plain_words), loại "đã sắp ngập", "đã sắp hết".
+_POURED = r"(?!\s*(?:bê\s*tông|betong|móng|nước|rác|đất|cát|xăng|dầu|sơn|đầy|mưa|bùn))"
+_COLLAPSE = re.compile(
+    r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
+    rf"{_POURED}|\b(?:sập|sụp)\s+(?:(?:một|1|nửa|hết|cả|luôn)\s+)?(?:nhà|vách|tường|mái|góc\s+nhà)\b"
+)
+_COLLAPSE_PLAIN = _rx(
+    r"\bsap (nha|vach|tuong|mai)\b",
+    r"\b(nha|vach|tuong)( \w+){0,2} (sap (roi|xuong|mot|1)|do (xuong|mot|1))\b",
+    r"\b(nha|vach|tuong|mai|tran)( \w+){0,2} (bi|da) (sap|do)\b"
+    r"(?! (be tong|mong|nuoc|rac|dat|ngap|toi|den|het|xong|vo|vao|len|hon|nhieu|bot)\b)",
+)
+_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+
+
+# Bệnh tim: dạng gấp "tim" cũng là "tìm" ("đang tìm hai cháu", "tìm ghe") và "tím" ("tím tái"), nên có dấu thì đọc đúng
+# chữ "tim"; "thót tim", "trái tim" không phải bệnh.
+_NOT_HEART = re.compile(r"\b(?:thót|trái|con|đứng|rớt|đau|thot|trai)\s+tim\b|\btim\s+(?:đập|đen|đỏ)\b")
+_HEART = re.compile(
+    r"\btim( mach)?\b(?! (duoc|thay|kiem|cho|giup|nguoi|ghe|xuong|thuyen|duong|nha|hai|ba|\d|chau|con|be|em|ong|me|ra|o|tai|toi))"
+)
+# Cần dấu: "tím tái" ("tìm tại"), "sắp đẻ" ("sập đê"), "bị bỏng" ("bị bong gân")
+_MEDICAL_ACCENTED = re.compile(
+    r"\btím\s+(?:tái|môi|ngắt|người)\b|\bmôi\s+tím\b|\bsắp\s+đẻ\b|\bđẻ\s+rơi\b|\bbị\s+(?:bỏng|phỏng)\b"
+)
+# Hố ga, miệng cống khi phố ngập: không cần chữ "xuống" ("lọt hố ga", "bị hút vào cống")
+_INTO_DRAIN = re.compile(
+    r"\b(?:lọt|sụp|rơi|ngã|té|hụt\s+chân|bị\s+hút|bị\s+cuốn)\s+(?:\w+\s+){0,2}(?:hố\s+ga|miệng\s+cống|nắp\s+cống|cống)\b"
+)
+# Ghe xuồng lật: người đang ở dưới nước. Dạng gấp "lat" cũng là "lát" ("lát ghe vô"): có dấu thì đọc "lật", gõ không dấu
+# chỉ nhận "bị lật", "lật úp", "lật chìm".
+_BOAT = r"(?:ghe|xuồng|thuyền|đò|ca\s*nô|thúng)"
+_CAPSIZED = re.compile(rf"\b{_BOAT}(?:\s+\w+){{0,5}}\s+lật\b|\blật\s+(?:úp\s+)?{_BOAT}\b")
+_CAPSIZED_PLAIN = re.compile(r"\b(ghe|xuong|thuyen|do|ca ?no|thung)( \w+){0,2} (bi lat|lat (up|chim))\b")
+# Rắn cắn: dạng gấp "can" cũng là "cần" ("rắn vô nhà cần người bắt")
+_SNAKEBITE = re.compile(r"\brắn(?:\s+\w+){0,3}\s+cắn\b")
+_SNAKEBITE_PLAIN = re.compile(r"\bbi ran( \w+){0,2} can\b|\bran (doc |luc )?can (vo|vao|trung|chan|tay)\b")
+# Nước ngang người (đùi tới bụng) hoặc phải đứng, ngồi lên giường, bàn: người lớn khỏe còn lội được, người khó tự sơ tán
+# và trẻ em thì không, kể cả khi tin không nói nước đang lên.
+_WAIST_DEEP = re.compile(
+    r"\b(nuoc|ngap)(?: (?!chua|khong|cach)\w+){0,4} (toi|den|ngang|qua|ngap) (that |tren )?(bung|lung(?! chung)|hong|dui|mong|ron)\b"
+)
+# "đường ra quốc lộ ngập ngang bụng": đường ngập, không phải chỗ người đang ở
+_ROAD_DEEP = re.compile(
+    r"\b(duong|quoc lo|tinh lo|ngam|cau|hem|ngo)( \w+){0,5} ngap( \w+)? (toi|den|ngang|qua)?( \w+)?"
+)
+# Nước tới chỗ trú cao nhất trong nhà (gác, "tra" là gác ở Huế, trần, mặt bàn): không còn đường lên nữa. Phải có "nước"
+# đứng trước ("tôi trả" cùng dạng gấp với "tới tra"); "nước chưa tới gác" thì không
+_AT_REFUGE = re.compile(
+    r"\bnuoc(?: (?!chua|khong|cach)\w+){0,4} (toi|den|ngang|qua|sat|me|ngap) (san |mat |tan )?(tra|gac|tran|ban)\b"
+)
+_ON_FURNITURE = re.compile(r"\b(dung|ngoi|leo) (het )?(len|tren) (giuong|ban|tu|noc tu)\b")
+# "leo không nổi", "không leo gác được": có gác cũng không lên được
+_CANNOT_CLIMB = re.compile(
+    r"\bkhong (leo|treo)( \w+){0,3} (duoc|noi)\b|\b(leo|treo)( \w+){0,2} khong (duoc|noi|kip)\b"
+)
+
+
+def _plain_words(orig: str) -> str:
+    """Dạng gấp chỉ giữ các từ gõ không dấu (từ có dấu thay bằng "qqq"), cho mẫu mà dạng gấp của từ có dấu mơ hồ."""
+    return normalize_for_match(_ACCENTED_WORD.sub(" qqq ", orig))
+
+
+# Câu hỏi có/không về thương tích ("có ai bị thương hay cần cấp cứu không" của tổng đài viên) không báo nguy hiểm
+_HURT = (
+    r"(thuong|chan thuong|cap cuu|mac ket|ket|kho tho|ngop( tho)?|ngat|bat tinh|chay mau|sot( cao)?|(dau|tuc) nguc"
+    r"|co giat|tinh|me man)"
+)
+_ASKED = re.compile(
+    rf"\bco( ai)?( (bi|can|dang|con))? {_HURT}( (hay|hoac|va)( (bi|can|dang|con))? {_HURT})*( gi)? khong\b"
+)
+
+# Tin vừa báo "đã an toàn" vừa báo nguy hiểm: chia tin thành vế theo thứ tự. Ranh giới câu đọc trên bản gốc còn dấu câu
+# (dấu chấm, chấm phẩy, chấm than, chấm hỏi đứng trước khoảng trắng hay cuối tin, không cắt "1.2m"; xuống dòng), rồi cắt
+# ở từ nối mở vế mới: "hàng xóm đã an toàn NHƯNG/MÀ nhà tôi còn 3 người trên mái", "mẹ đã được cứu, CÒN bố vẫn kẹt",
+# "bố tôi THÌ vẫn kẹt", "CHỈ CÒN ông nội ở nhà". Nhận cả dạng không dấu; cắt thừa ("con" là con cái, "nhung" gõ không
+# dấu cũng là "những") chỉ làm xét thêm một vế, không bao giờ làm hạ mức.
+_SENTENCE_END = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
+_CONTRAST = re.compile(
+    r"\b(?:nh[ưu]ng|tuy\s+(?:nhi[êe]n|v[ậa]y)|ri[êe]ng|c[òo]n|m[àa]|th[ìi]|song|c[óo]\s+đi[ềe]u|co\s+dieu|but|however)\b"
+)
+_LIFE_HAZARDS = (Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO)
+# cùng nhóm với triage/scoring.py: người khó tự sơ tán, ở trong nước là nguy hiểm tính mạng
+_CANNOT_SELF_EVACUATE = {
+    Vulnerable.NGUOI_GIA,
+    Vulnerable.NAM_LIET,
+    Vulnerable.TRE_SO_SINH,
+    Vulnerable.THAI_PHU,
+    Vulnerable.KHUYET_TAT,
+    Vulnerable.BENH_NEN,
+}
+_RISING = WATER_TREND[-1][1]
+# "nếu nước lên tiếp thì...", "phòng khi nước dâng": giả định, không phải nước đang lên
+_IF_RISING = re.compile(r"\b(neu|lo|phong khi|de phong|so)( \w+){0,2} (len|dang)\b")
+
+# Lời kêu cứu. "cứu" trong "cứu trợ", "đã được cứu", "đội cứu hộ", "không cần cứu" không phải lời kêu cứu;
+# "không gấp lắm" ngược nghĩa với "gấp lắm".
+_HELP = _rx(
+    r"\bsos\b",
+    r"\bcu+u+\b",
+    r"\bkhan cap\b",
+    r"\bgap lam\b",
+    r"\b(help|rescue|emergency|mayday)\b",
+    # "giúp tôi với"; "share giúp với", "báo giúp với" là nhờ việc khác
+    r"(?<!share )(?<!se )(?<!bao )\bgiup( (toi|em|tui|chung toi|chung em|minh|con|chau|me con|nha toi|nha em))? (voi|vs)\b",
+)
+# "gọi đội cứu hộ tới giúp": đọc trước khi bỏ "đội cứu hộ" (_NOT_HELP); "đừng gọi", "không cần gọi" thì không
+_CALL_RESCUE = re.compile(
+    r"(?<!dung )(?<!khong )(?<!can )(?<!chua )\bgoi( giup| gium| dum| ngay)?( (doi|luc luong|nguoi|ben|tong dai))? "
+    r"cuu (ho|nan)\b"
+)
+_NOT_HELP = _rx(
+    r"\b(dung|khong|chua) (can )?goi( \w+){0,3} cuu (ho|nan)\b",
+    r"\btong dai cuu (ho|nan)\b",
+    r"\bcuu tro\b",
+    r"\b(da|duoc|vua|moi) (duoc )?cuu\b",
+    r"\b(khong|chua) (can )?(cuu|ho tro|giup)( nua)?\b",
+    r"\b(khong|chua) (gap|khan cap)( lam| qua)?\b",
+    r"\b(doi|luc luong|nhom|xe|tau|ca no) cuu (ho|nan|thuong)\b",
+    r"\bcuu ho cuu nan\b",
+    r"\bnghien cuu\b",
+)
+# "cựu (chiến binh)", "cửu", "cừu", "cưu (mang)" cùng dạng gấp "cuu" với "cứu": bỏ trước khi gấp
+_NOT_CUU = re.compile(r"\bc(?:ưu|ừu|ửu|ữu|ựu)\b")
+_PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\bdau bung\b")
+
+
+def _nfc_lower(text: str) -> str:
+    return unicodedata.normalize("NFC", strip_invisible(text)).lower()
+
+
+def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
+    """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
+
+    ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
+    """
+    t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
+    hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
+    if _DIACRITIC_DEEP.search(orig):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)):
+        _add(hazards, Hazard.SAT_LO)
+    o_hz = _NOT_HURT.sub(" ", orig)
+    fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(_plain_words(orig))
+    if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz):
+        _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
+    if _SWEPT_PERSON.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(_plain_words(orig)):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _MEDICAL_ACCENTED.search(o_hz):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(_plain_words(orig)):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
+    if _HEART.search(_plain_words(_NOT_HEART.sub(" ", orig))):
+        _add(vulnerable, Vulnerable.BENH_NEN)
+    ages = [int(m.group(1)) for m in _AGE.finditer(t)]
+    ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]
+    for age in ages:
+        if age >= 60:
+            _add(vulnerable, Vulnerable.NGUOI_GIA)
+        elif 1 <= age < 16:
+            _add(vulnerable, Vulnerable.TRE_EM)
+    # thai phụ đau bụng giữa vùng nước: có thể chuyển dạ sớm hoặc biến chứng, cần cấp cứu
+    if Vulnerable.THAI_PHU in vulnerable and _PREGNANT_PAIN.search(t_hz):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    frail = bool((_CANNOT_SELF_EVACUATE | {Vulnerable.TRE_EM}) & set(vulnerable))
+    if _AT_REFUGE.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _WAIST_DEEP.search(_ROAD_DEEP.sub(" ", t_hz)):
+        _add(hazards, Hazard.NUOC_DANG)
+        if frail:
+            _add(hazards, Hazard.MAC_KET)
+    if frail and Hazard.NUOC_DANG in hazards and (_ON_FURNITURE.search(t_hz) or _CANNOT_CLIMB.search(t_hz)):
+        _add(hazards, Hazard.MAC_KET)
+    # trẻ sơ sinh đã bao hàm trẻ em — giữ cả hai cho bộ lọc giao diện
+    if Vulnerable.TRE_SO_SINH in vulnerable and Vulnerable.TRE_EM in vulnerable:
+        vulnerable.remove(Vulnerable.TRE_EM)
+    return hazards, vulnerable
+
+
+def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
+    """Dấu hiệu mà luật tính mạng đọc: kẹt, cấp cứu, sập/sạt lở, hoặc người khó tự sơ tán ở trong nước."""
+    if any(h in hazards for h in _LIFE_HAZARDS):
+        return True
+    return Hazard.NUOC_DANG in hazards and bool(_CANNOT_SELF_EVACUATE & set(vulnerable))
+
+
+def life_danger(text: str) -> bool:
+    """Tin có dấu hiệu nguy hiểm tính mạng theo luật (F05 T022: chạy trước khi xếp sau tin gửi lặp)."""
+    findings = analyse(text)
+    return _life_danger(findings.hazards, findings.vulnerable)
+
+
+def _clauses(orig: str) -> list[str]:
+    """Các vế của tin theo thứ tự (bản NFC chữ thường): cắt ở ranh giới câu rồi ở từ nối."""
+    return [c for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) if c.strip()]
+
+
+def _danger_after_safe(orig: str) -> bool:
+    """Có vế nào SAU vế báo "đã an toàn" đầu tiên còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
+    clauses = _clauses(orig)
+    folded = [normalize_for_match(c) for c in clauses]
+    first = next((k for k in range(len(folded)) if _SAFE.search(" ".join(folded[: k + 1]))), 0)
+    for c, t in zip(clauses[first + 1 :], folded[first + 1 :], strict=True):
+        if _life_danger(*_scan(t, c)) or _RISING.search(_IF_RISING.sub(" ", t)):
+            return True
+    return False
+
+
+@dataclass
+class RuleFindings:
+    hazards: list[Hazard] = field(default_factory=list)
+    vulnerable: list[Vulnerable] = field(default_factory=list)
+    people_count: int | None = None
+    water_trend: WaterTrend = WaterTrend.KHONG_RO
+    says_already_safe: bool = False
+    sender_kind: SenderKind = SenderKind.KHONG_RO
+    reporter_is_victim: bool | None = None
+    # tin vừa báo "đã an toàn" vừa báo nguy hiểm tính mạng, không bao giờ là tin chỉ-an-toàn. Nguy hiểm ở câu/vế SAU câu
+    # an toàn ("mẹ đã được cứu, còn bố vẫn kẹt"): says_already_safe=False, luật tính mạng đọc tin. Nguy hiểm ở TRƯỚC
+    # ("hôm qua kẹt trên mái, giờ đã an toàn"): vẫn là tin đã an toàn nhưng không tự xếp P3, người trực gọi lại
+    partly_safe: bool = False
+    asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
+    contact_lost: bool = False
+    is_reshare: bool = False
+    hits: list[str] = field(default_factory=list)
+
+
+def analyse(text: str) -> RuleFindings:
+    text = strip_call_annotations(text)  # F20: chú thích của tổng đài không phải lời người gọi
+    t = normalize_for_match(text)
+    orig = _nfc_lower(text)
+    hazards, vulnerable = _scan(t, orig)
+    f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
+    f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
+
+    counts = [int(m.group(1)) for m in _COUNT.finditer(t)]
+    counts += [int(m.group(3)) for m in _FAMILY.finditer(t)]
+    counts += [_COUNT_WORDS[m.group(1)] for m in _COUNT_WORD.finditer(t)]
+    counts = [c for c in counts if 1 <= c <= 500]
+    if counts:
+        f.people_count = max(counts)
+
+    for trend, rx in WATER_TREND:
+        if rx.search(t):
+            f.water_trend = trend
+            break
+    f.says_already_safe = bool(_SAFE.search(t))
+    if f.says_already_safe and _danger_after_safe(orig):
+        # "mẹ đã được cứu, còn bố vẫn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
+        f.says_already_safe, f.partly_safe = False, True
+    elif f.says_already_safe and _life_danger(f.hazards, f.vulnerable):
+        # "bố vẫn kẹt trên mái, mẹ đã được cứu" hay "hôm qua kẹt, giờ đã an toàn": thứ tự câu không cho biết ai còn kẹt
+        f.partly_safe = True
+    rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
+    if rel and not vic:
+        f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
+    elif vic and not rel:
+        f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
+    t_help = normalize_for_match(_NOT_CUU.sub(" ", orig))
+    f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
+    f.contact_lost = bool(_CONTACT_LOST.search(t))
+    f.is_reshare = bool(_RESHARE.search(t))
+    if not f.hazards:
+        f.hazards.append(Hazard.KHAC)
+    return f
+
+
+def _add[T](items: list[T], *new: T) -> None:
+    for x in new:
+        if x not in items:
+            items.append(x)

@@ -1,0 +1,19 @@
+# Tọa độ ở Hà Nội, địa bàn ở Đắk Lắk: không đội nào được giao; sự vụ trong địa bàn vẫn được giao bình thường.
+id: ngoai-dia-ban
+title: Tọa độ ngoài địa bàn không được giao đội
+steps:
+  - ingest:
+      as: A
+      text: "cuu voi nuoc len toi noc, 3 nguoi ket tren mai, ghim 21.0285, 105.8542"
+      phone: "0900000305"
+      expect: {in_area: false}
+  - ingest:
+      as: B
+      text: "Cứu với, 3 người kẹt trên mái, nước đang lên, thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000306"
+      phone: "0900000306"
+      expect: {priority: P1, not_same_as: A}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, state: NEED_INFO, in_area: false, assigned: false}
+  - {incident: B, priority: P1, state: ASSIGNED, assigned: true}
