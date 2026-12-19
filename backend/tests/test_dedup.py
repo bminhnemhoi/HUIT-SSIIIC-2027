@@ -885,3 +885,151 @@ def test_settings_refuse_a_flag_threshold_above_the_merge_threshold(monkeypatch)
     monkeypatch.setenv("CUUNAN_DEDUP_TEXT_THRESHOLD", "0.55")
     with pytest.raises(ValidationError, match="CUUNAN_DEDUP_FLAG_THRESHOLD"):
         Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+# --- F09 T035, T037 (AC-F09-20): bất biến dấu tiếng Việt và teencode trên 20 cặp tổng hợp.
+_INVARIANCE_PAIRS: list[tuple[str, str, str, str]] = [
+    # (acc_a, acc_b, noisy_a, noisy_b) — mỗi cặp phải cho cùng MatchKind giữa bản có dấu và bản không dấu/teencode
+    (
+        "Nhà bà ngoại 80 tuổi ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái",
+        "Cứu nhà bà ngoại 80 tuổi thôn Mỹ Xuân xã Hòa Thịnh, nước đang dâng",
+        "nha ba ngoai 80t o thon my xuan xa hoa thinh, nc len toi mai",
+        "Cứu nha ba ngoai 80t thon my xuan xa hoa thinh, nc dang dang",
+    ),
+    (
+        "Nhà có em bé 2 tháng ở thôn 3 xã Hòa Thịnh, không ra được",
+        "Cứu giúp em bé 2 tháng thôn 3 xã Hòa Thịnh, nước ngập tới giường",
+        "nha co e be 2th o thon 3 xa hoa thinh, ko ra dc",
+        "cuu giup e be 2th thon 3 xa hoa thinh, nc ngap toi giuong",
+    ),
+    (
+        "Chị có bầu 8 tháng ở thôn Phú Thứ xã Hòa Đồng, mắc kẹt trên mái",
+        "Gấp lắm chị bầu 8 tháng thôn Phú Thứ xã Hòa Đồng, nước lên nhanh",
+        "chi co bau 8th o thon phu thu xa hoa dong, mac ket tren mai",
+        "gap lam chi bau 8th thon phu thu xa hoa dong, nc len nhanh",
+    ),
+    (
+        "Nhà bà H. gần chợ xã Hòa Thịnh có 4 người kẹt trên mái",
+        "Mọi người ơi cứu nhà bà H. gần chợ Hòa Thịnh, 4 người mắc kẹt",
+        "nha ba H. gan cho xa hoa thinh co 4 ng ket tren mai",
+        "mn oi cuu nha ba h. gan cho hoa thinh, 4 ng mac ket",
+    ),
+    (
+        "Nhà ông T. cạnh cầu xã Hòa Thịnh, nước ngập nửa nhà",
+        "Gọi cứu hộ cho ông T. cạnh cầu xã Hòa Thịnh, không liên lạc được",
+        "nha ong T. canh cau xa hoa thinh, nc ngap nua nha",
+        "goi cuu ho cho ong t. canh cau xa hoa thinh, ko lien lac dc",
+    ),
+    (
+        "Ông bà nội 85 tuổi ở thôn 2 xã Hòa Thịnh, không có ghe",
+        "Cứu ông bà nội 85 tuổi thôn 2 xã Hòa Thịnh nước lên tới cổ",
+        "ong ba noi 85t o thon 2 xa hoa thinh, ko co ghe",
+        "Cứu ong ba noi 85t thon 2 xa hoa thinh nc len toi co",
+    ),
+    (
+        "Gia đình ở buôn Ea Bar xã Hòa Thịnh có 5 người kẹt trên mái",
+        "Cứu hộ buôn Ea Bar xã Hòa Thịnh 5 người đang mắc kẹt",
+        "gia dinh o buon ea bar xa hoa thinh co 5 ng ket tren mai",
+        "Cứu ho buon ea bar xa hoa thinh 5 ng dang mac ket",
+    ),
+    (
+        "Nhà ở khu phố 4 xã Hòa Thịnh gần trường, có 3 người",
+        "Cứu nhà khu phố 4 xã Hòa Thịnh gần trường, nước lên nhanh",
+        "nha o kp4 xa hoa thinh gan truong, co 3 ng",
+        "cuu nha kp 4 xa hoa thinh gan truong, nc len nhanh",
+    ),
+    (
+        "Nhà ở xóm 5 xã Hòa Thịnh có mẹ con bị kẹt trên gác",
+        "Mọi người ơi xóm 5 xã Hòa Thịnh mẹ con đang kẹt nước lên",
+        "nha o xom 5 xa hoa thinh co me con bi ket tren gac",
+        "mn oi xom 5 xa hoa thinh me con dang ket nc len",
+    ),
+    (
+        "Nhà ở ấp Tân Lập xã Hòa Thịnh gần trạm y tế, bà 82 tuổi",
+        "Gấp ấp Tân Lập xã Hòa Thịnh gần trạm, bà 82 tuổi không đi được",
+        "nha o ap tan lap xa hoa thinh gan tram y te, ba 82t",
+        "Cứu ap tan lap xa hoa thinh gan tram, ba 82t ko di dc",
+    ),
+    (
+        "Làng Mỹ Xuân xã Hòa Thịnh có 6 người trên mái nhà",
+        "Thôn Mỹ Xuân xã Hòa Thịnh 6 người đang ngồi trên mái",
+        "lang my xuan xa hoa thinh co 6 ng tren mai nha",
+        "Cứu thon my xuan xa hoa thinh 6 ng dang ngoi tren mai",
+    ),
+    (
+        "Nhà ở thôn 1 xã Hòa Thịnh cạnh chùa có bé 6 tháng",
+        "Cứu thôn 1 xã Hòa Thịnh cạnh chùa, em bé 6 tháng đang khóc",
+        "nha o thon 1 xa hoa thinh canh chua co be 6th",
+        "cuu thon 1 xa hoa thinh canh chua, e be 6th dang khoc",
+    ),
+    (
+        "Ông ngoại 79 tuổi và bà ngoại 83 tuổi ở thôn 4 xã Hòa Thịnh",
+        "Cứu ông ngoại 79 tuổi thôn 4 xã Hòa Thịnh, nước vào nhà rồi",
+        "ong ngoai 79t vs ba ngoai 83t o thon 4 xa hoa thinh",
+        "cuu ong ngoai 79t thon 4 xa hoa thinh, nc vao nha r",
+    ),
+    (
+        "Nhà anh K. gần cống thôn 6 xã Hòa Thịnh nước dâng cao",
+        "Mọi người cứu nhà anh K. gần cống thôn 6 Hòa Thịnh gấp",
+        "nha anh K. gan cong thon 6 xa hoa thinh nc dang cao",
+        "mn cuu nha anh k. gan cong thon 6 hoa thinh gap",
+    ),
+    (
+        "Bố mẹ tôi ở thôn Phú Mỹ xã Hòa Thịnh sát mương nước lớn",
+        "Cứu bố mẹ ở thôn Phú Mỹ xã Hòa Thịnh sát mương không ra được",
+        "bo me toi o thon phu my xa hoa thinh sat muong nc lon",
+        "Cứu bo me o thon phu my xa hoa thinh sat muong ko ra dc",
+    ),
+    (
+        "Chị dâu ở thôn 7 xã Hòa Thịnh có bầu 7 tháng bị cô lập",
+        "Nhờ đội cứu chị dâu thôn 7 xã Hòa Thịnh bầu 7 tháng nước lên",
+        "chi dau o thon 7 xa hoa thinh co bau 7th bi co lap",
+        "nho doi cuu chi dau thon 7 xa hoa thinh bau 7th nc len",
+    ),
+    # 4 cặp âm tính (khác thôn / khác người cùng lứa): KHÔNG được gộp ở cả bản có dấu lẫn bản không dấu/teencode
+    (
+        "Nhà ở thôn 1 xã Hòa Thịnh có 4 người kẹt trên mái",
+        "Nhà ở thôn 5 xã Hòa Thịnh có 4 người kẹt trên mái",
+        "nha o thon 1 xa hoa thinh co 4 ng ket tren mai",
+        "nha o thon 5 xa hoa thinh co 4 ng ket tren mai",
+    ),
+    (
+        "Nhà ở thôn Mỹ Xuân xã Hòa Thịnh có bà cụ 80 tuổi",
+        "Nhà ở thôn Phú Thứ xã Hòa Thịnh có bà cụ 80 tuổi",
+        "nha o thon my xuan xa hoa thinh co ba cu 80t",
+        "Cứu nha o thon phu thu xa hoa thinh co ba cu 80t",
+    ),
+    (
+        "Nhà ông Tư ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái",
+        "Nhà bà Năm ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái",
+        "nha ong Tu o thon my xuan xa hoa thinh nc len toi mai",
+        "nha ba Nam o thon my xuan xa hoa thinh nc len toi mai",
+    ),
+    (
+        "Nhà ở thôn 2 xã Hòa Thịnh có ông cụ 80 tuổi nằm liệt",
+        "Nhà ở thôn 2 xã Hòa Thịnh có ông cụ 93 tuổi nằm liệt",
+        "nha o thon 2 xa hoa thinh co ong cu 80t nam liet",
+        "nha o thon 2 xa hoa thinh co ong cu 93t nam liet",
+    ),
+]
+
+
+def test_diacritics_invariance():
+    assert len(_INVARIANCE_PAIRS) == 20
+    mismatches: list[tuple[int, MatchKind, MatchKind]] = []
+    for idx, (acc_a, acc_b, noisy_a, noisy_b) in enumerate(_INVARIANCE_PAIRS, start=1):
+        d1 = _dedup()
+        inc1 = _seen(d1, f"acc-{idx}-a", acc_a, contact=f"c-{idx}-1")
+        k1 = d1.decide(
+            _req(f"acc-{idx}-b", contact=f"c-{idx}-2", at=T0 + timedelta(minutes=10)), acc_b, [inc1]
+        ).kind
+
+        d2 = _dedup()
+        inc2 = _seen(d2, f"noi-{idx}-a", noisy_a, contact=f"c-{idx}-1")
+        k2 = d2.decide(
+            _req(f"noi-{idx}-b", contact=f"c-{idx}-2", at=T0 + timedelta(minutes=10)), noisy_b, [inc2]
+        ).kind
+
+        if k1 != k2:
+            mismatches.append((idx, k1, k2))
+    assert mismatches == [], f"cặp lệch giữa có dấu và không dấu/teencode: {mismatches}"
