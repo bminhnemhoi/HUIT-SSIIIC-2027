@@ -243,6 +243,23 @@ def test_reporters_keep_their_ticket_codes_after_a_restart(start, operator):
     assert {m.ticket_code for m in sent if m.template_id == "XAC_NHAN_AN_TOAN"} == codes
 
 
+def test_split_after_a_restart_moves_the_reporter_ticket(start, operator):
+    """F05 AC-F05-07 x F09: biên nhận chỉ sống trong phiên. Tách tin sau khi khởi động lại vẫn đưa mã phiếu riêng của
+    tin sang sự vụ mới, để người báo tra mã thấy đúng sự vụ của mình."""
+    center = start()
+    first = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000211")
+    second = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000212")
+    assert second.incident_id == first.incident_id
+    again = start()
+    out = again.split_report(
+        first.incident_id, second.msg_id, "Tổng hợp: hai hộ khác nhau, đã gọi lại.", operator
+    )
+    new_id = out["new"]["incident_id"]
+    assert again.store.tickets[second.ticket_code] == new_id
+    assert again.store.tickets[first.ticket_code] == first.incident_id
+    assert again._receipt_for(second.msg_id).incident_id == new_id
+
+
 def test_a_failing_apply_leaves_a_plan_the_commander_can_return(start, operator, commander, monkeypatch):
     center = start()
     r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)

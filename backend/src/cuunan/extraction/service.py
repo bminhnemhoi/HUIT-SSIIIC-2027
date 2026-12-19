@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from cuunan.config import OperatingMode, Settings
 from cuunan.domain.enums import ActorKind, Hazard, ResultSource, SenderKind, Vulnerable, WaterTrend
-from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage
+from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage, ReportedLocation
 from cuunan.extraction.grounding import address_grounded, ungrounded
 from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFault, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
@@ -283,7 +283,7 @@ class ExtractionService:
                 _locate_text(msg),
                 self._resolver,
                 hint=msg.address_hint or hint or address_hint(msg.text),
-                reported=msg.reported_location,
+                reported=self._reported(msg),
             )
             data = {
                 "reporter_is_victim": fields.reporter_is_victim,
@@ -312,7 +312,7 @@ class ExtractionService:
                 _locate_text(msg),
                 self._resolver,
                 hint=msg.address_hint or address_hint(msg.text),
-                reported=msg.reported_location,
+                reported=self._reported(msg),
             )
             source, model = ResultSource.RULES, RULES_VERSION
             data = {
@@ -376,12 +376,21 @@ class ExtractionService:
             route=run.route,
         )
 
+    @staticmethod
+    def _reported(msg: RawMessage) -> ReportedLocation | None:
+        """Vị trí gửi kèm dùng để định vị. Vị trí điện thoại của người báo hộ là chỗ người báo đứng, có thể khác chỗ
+        người cần cứu, nên bỏ; ghim người báo hộ tự chọn thì vẫn dùng."""
+        reported = msg.reported_location
+        if msg.sender_kind == SenderKind.NGUOI_THAN and reported is not None and reported.source == "device":
+            return None
+        return reported
+
     def _rules_only(self, msg: RawMessage, rules: RuleFindings) -> ExtractedRequest:
         loc = locate(
             _locate_text(msg),
             self._resolver,
             hint=msg.address_hint or address_hint(msg.text),
-            reported=msg.reported_location,
+            reported=self._reported(msg),
         )
         return ExtractedRequest(
             report_id=msg.msg_id,

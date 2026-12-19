@@ -386,27 +386,27 @@ F05 không đổi trạng thái sự vụ nào. Tin cổng giao cho bộ điều
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F05-01 | Một phần | Điểm nhận form trả mã phiếu `backend/src/cuunan/api/main.py:138-143`; form gửi kênh `web` cố định `web/src/components/citizen-portal.tsx:44` và hiện mã `web/src/components/citizen-portal.tsx:49-58`; mẫu xác nhận thiếu câu "chưa phải xác nhận cứu hộ" `backend/src/cuunan/comms/templates.py:13-16`; mã chỉ cấp sau trích xuất và gộp `backend/src/cuunan/service/center.py:292-296`; `backend/tests/test_api.py::test_post_message_and_ticket` không đo thời gian | T005, T007, T008, T009, T010 |
-| AC-F05-02 | Chưa | Cổng chưa kiểm khóa idempotency; `source_ref` được lưu nhưng không dùng để bỏ tin lặp `backend/src/cuunan/service/center.py:203-237` | T011, T012 |
-| AC-F05-03 | Một phần | Số trong tin: `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`; ô số điện thoại riêng vào kho `backend/src/cuunan/service/center.py:216` nhưng chưa có kiểm thử | T006 |
-| AC-F05-04 | Một phần | Kiểm thử khói chặn yêu cầu ra ngoài và gửi tin qua điểm nhận `web/e2e/smoke.spec.ts:25-44`, nhưng tự bỏ qua khi máy chủ tắt `web/e2e/smoke.spec.ts:18` và không kiểm có mã phiếu | T008 |
-| AC-F05-05 | Chưa | — | T011, T012 |
-| AC-F05-06 | Chưa | Trích xuất chạy trong lời gọi của điểm nhận `backend/src/cuunan/service/center.py:238-240` | T013, T019 |
-| AC-F05-07 | Chưa | Chỉ người báo sau cùng của sự vụ có khóa liên lạc được dùng để gửi tin `backend/src/cuunan/service/center.py:380` | T014, T020 |
-| AC-F05-08 | Chưa | Kho tin trong bộ nhớ `backend/src/cuunan/store/memory.py` | T015, T021 |
-| AC-F05-09 | Chưa | Điểm nhận từ chối tin quá 2.000 ký tự `backend/src/cuunan/api/schemas.py:14` | T016, T022 |
-| AC-F05-10 | Chưa | — | T016, T022 |
-| AC-F05-11 | Chưa | Điểm nhận công khai nhận `channel` và `received_at` từ người gửi `backend/src/cuunan/api/schemas.py:15-18`; trả lời có mức ưu tiên và mã sự vụ `backend/src/cuunan/api/schemas.py:21-27` | T017, T023 |
-| AC-F05-12 | Chưa | Chưa có bộ nối bot | T025, T029, T030, T032 |
-| AC-F05-13 | Chưa | — | T026, T030 |
-| AC-F05-14 | Chưa | — | T027, T031 |
-| AC-F05-15 | Chưa | — | T028, T032 |
-| AC-F05-16 | Chưa | Form chưa có nút gửi vị trí `web/src/components/citizen-portal.tsx` | T033, T037, T038 |
-| AC-F05-17 | Một phần | F08 đọc đường dẫn có `q=` `backend/tests/test_geo.py::test_find_coordinates_ignores_out_of_vn`; chưa có kiểm thử đi qua cổng (che số rồi định vị) | T034, T037 |
-| AC-F05-18 | Một phần | Lựa chọn "Tôi báo giúp người thân" `web/src/components/citizen-portal.tsx:13`; phía cổng: `backend/tests/test_center_flow.py::test_tick_marks_a_relative_reported_p2_stale_and_asks_the_citizen`, `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued` (I5 trên tin người thân); chưa có kiểm thử đi qua điểm nhận | T035 |
-| AC-F05-19 | Chưa | — | T036, T039 |
-| AC-F05-20 | Chưa | — | T040, T041, T042 |
-| AC-F05-21 | Chưa | Băm SHA-256 không khóa `backend/src/cuunan/nlp/normalize.py:102-104` | T018, T024 |
+| AC-F05-01 | Đạt | `backend/tests/test_center_flow.py::test_ack_says_not_a_rescue_confirmation`; `backend/tests/test_api.py::test_ticket_p95_under_5s_offline`; GĐ1 mã phiếu trả trước trích xuất: `backend/tests/test_intake_queue.py::test_ticket_before_ai_with_slow_model`; màn "Đã ghi nhận": `web/e2e/citizen-offline.spec.ts` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-02 | Đạt | ở cổng tiếp nhận: `backend/tests/test_center_flow.py::test_repeated_update_creates_one_message`; `backend/tests/test_api.py::test_idempotency_header_returns_first_result` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | bộ nối bot đưa `update_id` vào cổng ở T029, T030 |
+| AC-F05-03 | Đạt | `backend/tests/test_api.py::test_phone_field_goes_to_vault_only`; `backend/tests/test_center_flow.py::test_phone_field_goes_to_vault_only` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-04 | Đạt | `web/e2e/citizen-offline.spec.ts` (chặn mọi yêu cầu ra ngoài, có mã phiếu) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-05 | Đạt | `backend/tests/test_center_flow.py::test_same_update_id_other_channel_is_new` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-06 | Đạt | `backend/tests/test_intake_queue.py::test_ticket_before_ai_with_slow_model`; `backend/tests/test_intake_http.py::test_public_form_returns_before_background_extraction` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-07 | Đạt | `backend/tests/test_intake_queue.py::test_each_reporter_gets_own_ticket_on_merge`; `backend/tests/test_intake_queue.py::test_split_keeps_ticket`; sau khởi động lại: `backend/tests/test_restart_resume.py::test_split_after_a_restart_moves_the_reporter_ticket` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-08 | Một phần | bản SQLite: tin dở dang chạy lại đúng một lần sau khi tiến trình bị tắt `backend/tests/test_restart_resume.py::test_a_killed_process_is_resumed_by_the_next_one`; lược đồ bốn bảng hàng đợi ở `infra/db/schema.sql` (`backend/tests/test_schema_sql.py::test_f05_intake_sql_tables`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | bản Postgres của hàng đợi và kiểm thử trên Postgres (T015, T021) |
+| AC-F05-09 | Đạt | `backend/tests/test_intake_limits.py::test_long_message_kept_and_truncated`; `backend/tests/test_intake_limits.py::test_short_message_is_not_truncated` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-10 | Đạt | `backend/tests/test_intake_limits.py::test_flood_flagged_but_life_threat_first`; `backend/tests/test_intake_limits.py::test_flood_deferred_after_normal_but_life_threat_goes_now`; `backend/tests/test_intake_limits.py::test_deferred_not_starved_by_steady_normal_stream` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-11 | Đạt | `backend/tests/test_intake_http.py::test_public_form_cannot_set_channel_or_time`; `backend/tests/test_intake_http.py::test_public_reply_hides_internal_fields` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-12 | Chưa | bộ nối kênh làm ở #106, ngoài phạm vi chuyển nền Vai A đã duyệt ngày 19/12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T025, T029, T030, T032 |
+| AC-F05-13 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T026, T030 |
+| AC-F05-14 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T027, T031 |
+| AC-F05-15 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T028, T032 |
+| AC-F05-16 | Đạt | `web/e2e/citizen-form.spec.ts` ("cấp quyền vị trí", "từ chối quyền vị trí"); phía máy chủ `backend/tests/test_intake_location.py::test_device_location_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-17 | Đạt | `backend/tests/test_intake_location.py::test_map_link_survives_gateway`; `backend/tests/test_intake_location.py::test_short_link_is_not_fetched` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-18 | Đạt | `backend/tests/test_intake_location.py::test_form_sender_kind_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-19 | Một phần | `web/e2e/citizen-form.spec.ts` ("mạng yếu": nội dung còn, "Gửi lại" mang cùng `Idempotency-Key`, chỉ một tin; tải lại vẫn còn bản nháp) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T036, T039: khung 360 px, 3G giả lập, tải ≤ 3 giây (#107, ngoài phạm vi đã duyệt) |
+| AC-F05-20 | Đạt | `backend/tests/test_intake_calls.py::test_manual_call_requires_truc_xa`; `web/e2e/manual-call.spec.ts` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-21 | Đạt | `backend/tests/test_intake_contact.py::test_contact_ref_is_keyed`; `backend/tests/test_intake_contact.py::test_online_requires_contact_key` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

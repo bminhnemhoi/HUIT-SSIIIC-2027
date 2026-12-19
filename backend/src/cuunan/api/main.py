@@ -33,6 +33,7 @@ from cuunan.api.schemas import (
     CallIn,
     CitizenReplyIn,
     CitizenReplyOut,
+    FailedIntakeOut,
     FlagReviewIn,
     GeoCandidateOut,
     GeoStatusOut,
@@ -560,6 +561,11 @@ def ticket_reply(code: str, body: CitizenReplyIn, request: Request, center: Cent
 
 
 # ------------------------------------------------------------------ bàn trực xã
+@app.get("/api/intake/failed")
+def failed_intake(center: CenterDep, actor: ActorDep) -> list[FailedIntakeOut]:
+    return [FailedIntakeOut.model_validate(row) for row in center.failed_intake(actor)]
+
+
 @app.get("/api/incidents")
 def incidents(
     center: CenterDep,
