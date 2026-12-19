@@ -1,7 +1,12 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { Priority, ResultSource } from "@/lib/api/types";
-import { PRIORITY_LONG_VI, PRIORITY_VI, SOURCE_VI } from "@/lib/vocab";
+import { PRIORITY_LONG_VI, PRIORITY_VI } from "@/lib/vocab";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SourceLabel } from "@/components/design/labels";
+
+/** Nhãn trung thực dùng chung (F41 T050): xuất lại để các màn không phải đổi import. */
+export { SourceLabel };
 
 const PRIORITY_STYLE: Record<Priority, string> = {
   P1: "bg-p1-solid text-on-solid border-p1-solid",
@@ -62,44 +67,35 @@ export function PriorityBadge({
   className?: string;
 }) {
   const text = priority ? PRIORITY_VI[priority] : "Chưa xếp";
+  const hint = priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức";
   return (
-    <span
-      aria-label={priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức"}
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
-        size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-ui-sm",
-        priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
-        className,
-      )}
-    >
-      {priority === "P1" && (
-        <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
-          <path d="M6 0.8L11.4 11H0.6Z" fill="currentColor" />
-        </svg>
-      )}
-      {text}
-    </span>
-  );
-}
-
-const SOURCE_STYLE: Record<ResultSource, string> = {
-  live: "bg-ok-soft text-ok-ink border-ok-ink",
-  cached: "border-ink-faint text-ink-soft",
-  rules: "border-dashed border-primary text-primary",
-};
-
-/** Nhãn trung thực về nguồn kết quả (bất biến 7): live / cached / rules. */
-export function SourceLabel({ source }: { source: ResultSource }) {
-  return (
-    <span
-      aria-label={`Nguồn kết quả: ${SOURCE_VI[source]}`}
-      className={cn(
-        "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-[0.6875rem] leading-none",
-        SOURCE_STYLE[source],
-      )}
-    >
-      {source}
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* span nhận tiêu điểm, không phải nút: nhãn nằm trong listbox hàng đợi nên không được lồng nút. Esc đóng gợi ý. */}
+        <span
+          data-design-component="priority"
+          data-level={priority ?? "NONE"}
+          tabIndex={0}
+          aria-label={hint}
+          className={cn(
+            "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
+            size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-ui-sm",
+            priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
+            className,
+          )}
+        >
+          {priority === "P1" && (
+            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
+              <path d="M6 0.8L11.4 11H0.6Z" fill="currentColor" />
+            </svg>
+          )}
+          {text}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="max-w-64">
+        {hint}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

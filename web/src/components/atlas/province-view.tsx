@@ -56,7 +56,7 @@ export function ProvinceView() {
       <figure className={cn("fixed z-0 m-0", narrow ? "inset-x-0 top-11 bottom-[calc(46dvh+52px)]" : "inset-y-0 right-0 left-14")}>
         <svg
           viewBox="-300 20 1270 960"
-          className={cn("h-full w-full", !narrow && "pl-[348px]")}
+          className={cn("h-full w-full", !narrow && "pl-87")}
           role="img"
           aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở"
         >
@@ -72,7 +72,7 @@ export function ProvinceView() {
                 vectorEffect="non-scaling-stroke"
                 onMouseEnter={() => setHover(c.name)}
                 onMouseLeave={() => setHover(null)}
-                className="[stroke-dasharray:1] transition-[fill-opacity] duration-150 motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
+                className="[stroke-dasharray:1] transition-[fill-opacity] duration-(--duration-base) motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
                 style={{
                   animationDelay: `${(i % 16) * 40}ms`,
                   fill: hover === c.name && !l ? "var(--ink)" : f.fill,
@@ -89,14 +89,14 @@ export function ProvinceView() {
           <figcaption
             className={cn(
               "pointer-events-none absolute top-14 rounded-control border border-rule bg-panel px-4 py-2.5 text-xs",
-              narrow ? "left-3" : "left-[364px]",
+              narrow ? "left-3" : "left-91",
             )}
           >
             <span className="block text-ui-base font-semibold">{hovered.name}</span>
             {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
           </figcaption>
         )}
-        <div className={cn("absolute right-3 flex items-center gap-3 text-[0.6875rem] text-ink-soft", narrow ? "top-3" : "bottom-3")}>
+        <div className={cn("absolute right-3 flex items-center gap-3 text-xs text-ink-soft", narrow ? "top-3" : "bottom-3")}>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-12 rounded-full bg-gradient-to-r from-risk-3/20 to-risk-3" aria-hidden /> ít → nhiều sự vụ
           </span>
@@ -104,7 +104,7 @@ export function ProvinceView() {
             <span className="size-3 border-2 border-p1" aria-hidden /> quá tải
           </span>
         </div>
-        <p className={cn("absolute bottom-3 text-[0.6875rem] text-ink-faint", narrow ? "left-3" : "left-[360px]")}>
+        <p className={cn("absolute bottom-3 text-xs text-ink-faint", narrow ? "left-3" : "left-90")}>
           Ranh xã: © OpenStreetMap contributors (ODbL).
         </p>
       </figure>
@@ -146,7 +146,7 @@ export function ProvinceView() {
                   key={name}
                   onMouseEnter={() => setHover(name)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-150", hover === name && "bg-secondary")}
+                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-(--duration-base)", hover === name && "bg-secondary")}
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-ui-base font-medium">{name}</span>

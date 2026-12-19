@@ -67,8 +67,12 @@ function useConsoleTheme() {
   const light = useLightTheme();
   const toggle = () => {
     const next = !light;
-    if (next) document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
+    const root = document.documentElement;
+    // Giữ lớp dark/light khớp thuộc tính data-theme: biến thể dark của Tailwind đọc theo lớp (F41 T044).
+    root.classList.toggle("light", next);
+    root.classList.toggle("dark", !next);
+    if (next) root.dataset.theme = "light";
+    else delete root.dataset.theme;
     try {
       localStorage.setItem("theme.console", next ? "light" : "dark");
     } catch {
@@ -131,7 +135,7 @@ function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void })
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onClose();
       }}
-      className="fixed bottom-2 left-16 z-50 w-64 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float outline-none max-[860px]:bottom-16 max-[860px]:left-2"
+      className="fixed bottom-2 left-16 z-50 w-64 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float max-[860px]:bottom-16 max-[860px]:left-2"
     >
       <p className="mb-2 font-semibold">Phím tắt</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -293,7 +297,7 @@ function Pill({ children, hint, className }: { children: ReactNode; hint: ReactN
         <span
           tabIndex={0}
           className={cn(
-            "inline-flex h-full items-center gap-2 px-2 text-ui-sm whitespace-nowrap outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
+            "inline-flex h-full items-center gap-2 px-2 text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60",
             className,
           )}
         >

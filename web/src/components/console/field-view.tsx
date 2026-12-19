@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFloodZones, useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
+import { useActiveCardId, useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
@@ -115,7 +116,7 @@ export function FieldView() {
                   aria-checked={on}
                   onClick={() => setTeamId(t.team_id)}
                   className={cn(
-                    "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-ui-sm whitespace-nowrap transition-colors duration-150",
+                    "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-ui-sm whitespace-nowrap transition-colors duration-(--duration-base)",
                     on ? "border-primary/50 bg-select font-semibold text-primary" : "border-rule text-ink hover:bg-secondary",
                   )}
                 >
@@ -146,7 +147,7 @@ export function FieldView() {
           <ul className="mt-3">
             {tasks.map((i) => (
               <li key={i.incident_id}>
-                <TaskCard inc={i} teamId={teamId} now={health.data?.now} />
+                <TaskCard inc={i} teamId={teamId} now={health.data?.now} canCheck={identity.role === "doi_truong"} />
               </li>
             ))}
           </ul>
@@ -200,7 +201,93 @@ const STEPS = [
   { key: "RESOLVED", label: "An toàn" },
 ] as const;
 
-function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now?: string }) {
+/** Tình trạng hộ trong sổ hộ F38; chỉ hiện khi đã có câu tiếng Việt, không hiện mã kỹ thuật. */
+const HOUSEHOLD_STATE_VI: Record<string, string> = {
+  can_ho_tro: "cần hỗ trợ",
+  mat_lien_lac: "mất liên lạc",
+  da_so_tan: "đã sơ tán",
+  o_lai_an_toan: "ở lại an toàn",
+  chua_ro: "chưa rõ tình trạng",
+  da_kiem_tra: "đã kiểm tra",
+};
+
+/**
+ * Hộ cần kiểm tra trên thẻ (F15 T020, T029): mã thẻ lấy từ nhật ký của sự vụ, danh sách hộ và nút "Đã kiểm tra"
+ * lấy từ máy chủ. Không hiện số điện thoại; chưa có đăng nhập nên hộ có liên lạc được coi như gọi qua bàn trực.
+ */
+function Households({ incidentId, teamId, canCheck }: { incidentId: string; teamId: string; canCheck: boolean }) {
+  const card = useActiveCardId(canCheck ? incidentId : "", canCheck ? teamId : "");
+  const list = useCardHouseholds(card.data ?? null, teamId);
+  const mark = useMarkHouseholdChecked();
+  const [marking, setMarking] = useState<string | null>(null);
+  if (!canCheck) return null;
+  const rows = list.data ?? [];
+  const error = card.error ?? list.error ?? mark.error;
+  const loading = card.isFetching || list.isFetching;
+  // Chưa có hộ nào và không có lỗi thì không chiếm chỗ; lỗi và danh sách có hộ thì hiện đủ ba trạng thái.
+  if (!error && !loading && rows.length === 0) return null;
+  return (
+    <section aria-label="Hộ cần kiểm tra" className="mt-4 border-t border-rule pt-3">
+      <h3 className="text-ui-sm font-semibold">Hộ cần kiểm tra</h3>
+      {loading && rows.length === 0 && !error && (
+        <p role="status" className="mt-1 text-xs text-ink-soft">
+          Đang tải danh sách hộ…
+        </p>
+      )}
+      {rows.length > 0 && (
+        <ul className="mt-1 divide-y divide-rule">
+          {rows.map((h) => (
+            <li key={h.household_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="min-w-0 text-ui-sm">
+                <p className="font-semibold">
+                  Hộ <span className="font-mono">{h.household_id}</span>
+                </p>
+                <p className="text-xs text-ink-soft">
+                  {h.thon}
+                  {h.members != null && ` · ${h.members} người`}
+                  {h.cannot_self_move && " · không tự di chuyển được"}
+                </p>
+                {h.plus_code && <p className="font-mono text-xs text-ink-soft">{h.plus_code}</p>}
+                {HOUSEHOLD_STATE_VI[h.state] && <p className="text-xs text-ink-soft">{HOUSEHOLD_STATE_VI[h.state]}</p>}
+              </div>
+              {h.checked ? (
+                <span className="inline-flex h-11 items-center gap-1.5 text-ui-sm font-semibold text-ok-ink">
+                  <CheckCheckIcon className="size-4" aria-hidden /> Đã kiểm tra
+                </span>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="h-11 shrink-0 px-3 text-ui-sm"
+                  disabled={marking !== null}
+                  onClick={() => {
+                    setMarking(h.household_id);
+                    mark.mutate(
+                      { cardId: card.data ?? "", householdId: h.household_id, teamId },
+                      {
+                        onSuccess: () => toast.success(`Đã ghi hộ ${h.household_id} đã kiểm tra`),
+                        onSettled: () => setMarking(null),
+                      },
+                    );
+                  }}
+                >
+                  {marking === h.household_id ? (
+                    <Loader2Icon className="animate-spin" aria-hidden />
+                  ) : (
+                    <CheckCheckIcon aria-hidden />
+                  )}
+                  Đã kiểm tra
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorNotice error={error} />
+    </section>
+  );
+}
+
+function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: string; now?: string; canCheck: boolean }) {
   const m = useTeamStatus();
   const [note, setNote] = useState("");
   const loc = inc.location;
@@ -271,12 +358,14 @@ function TaskCard({ inc, teamId, now }: { inc: IncidentView; teamId: string; now
             </dd>
           </div>
         </dl>
+
+        <Households incidentId={inc.incident_id} teamId={teamId} canCheck={canCheck} />
       </div>
 
       <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
         <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
           {STEPS.map((s, i) => (
-            <li key={s.key} className="text-center text-[0.6875rem]" aria-current={i === step ? "step" : undefined}>
+            <li key={s.key} className="text-center text-xs" aria-current={i === step ? "step" : undefined}>
               <span className={cn("mb-1.5 block h-1 rounded-full", i <= step ? "bg-primary" : "bg-rule")} aria-hidden />
               <span className={cn(i === step ? "font-semibold text-ink" : "text-ink-soft")}>{s.label}</span>
             </li>

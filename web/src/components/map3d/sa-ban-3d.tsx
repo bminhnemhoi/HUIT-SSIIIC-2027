@@ -425,8 +425,8 @@ export function SaBanPanel({
     <section
       aria-label="Sa bàn 3D"
       className={cn(
-        "w-72 rounded-xl border border-border/70 bg-background/95 p-3 text-sm shadow-lg shadow-black/5 backdrop-blur",
-        "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 motion-safe:duration-300",
+        "w-72 rounded-xl border border-border/70 bg-background/95 p-3 text-sm shadow-float",
+        "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 motion-safe:duration-(--duration-slow)",
         className,
       )}
     >
@@ -461,8 +461,8 @@ export function SaBanPanel({
           {confidence !== null && (
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
               <div
-                className="h-full rounded-full bg-primary/70 transition-[width] duration-500"
-                style={{ width: `${Math.round(confidence * 100)}%` }}
+                className="h-full w-full origin-left rounded-full bg-primary/70 transition-transform duration-(--duration-slow)"
+                style={{ transform: `scaleX(${confidence})` }}
               />
             </div>
           )}
@@ -584,7 +584,7 @@ export function SaBanPanel({
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{realShareVi(ready.scene)}.</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{terrainTextVi(ready.reliefM)}</p>
           {ready.demNotice !== null && (
-            <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+            <p className="mt-1 text-xs leading-snug text-muted-foreground">
               {ready.demNotice.notice}. {ready.demNotice.disclaimer}
             </p>
           )}

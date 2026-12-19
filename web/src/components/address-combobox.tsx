@@ -141,8 +141,8 @@ export function AddressCombobox({
             className={cn(
               "w-full min-w-0 rounded-md bg-panel text-ink placeholder:text-ink-soft/80 focus-visible:border-ring",
               lg
-                ? "h-12 border-2 border-input pr-10 pl-3 text-[1.0625rem]"
-                : "h-8 border border-input pr-8 pl-2 text-[0.8125rem] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                ? "h-12 border-2 border-input pr-10 pl-3 text-ui-lg"
+                : "h-8 border border-input pr-8 pl-2 text-ui-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             )}
           />
           {open && ready && q.isFetching && (
@@ -198,11 +198,11 @@ export function AddressCombobox({
               >
                 <MapPinIcon className={cn("shrink-0 text-ink-soft", lg ? "mt-0.5 size-5" : "mt-px size-3.5")} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block font-medium text-ink", lg ? "text-[1.0625rem] leading-snug" : "text-[0.8125rem]")}>
+                  <span className={cn("block font-medium text-ink", lg ? "text-ui-lg leading-snug" : "text-ui-sm")}>
                     {s.label}
                   </span>
                   {s.secondary && (
-                    <span className={cn("block text-ink-soft", lg ? "text-[0.9375rem] leading-snug" : "text-xs")}>
+                    <span className={cn("block text-ink-soft", lg ? "text-ui-md leading-snug" : "text-xs")}>
                       {s.secondary}
                     </span>
                   )}

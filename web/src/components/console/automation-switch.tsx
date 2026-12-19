@@ -90,13 +90,13 @@ function copyOf(c: Confirm): Copy {
 
 /** Nút trong bảng điều khiển: nền bg-secondary, không tím (nút tím chỉ dành cho bước xác nhận). */
 const PANEL_BUTTON =
-  "inline-flex h-10 w-full items-center justify-center rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex h-10 w-full items-center justify-center rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 const QUIET =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-secondary px-4 font-semibold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:text-ink-faint";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-secondary px-4 font-semibold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-default disabled:text-ink-faint";
 const SOLID =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint max-[860px]:min-h-11";
 const FIELD =
-  "min-h-16 w-full rounded-control border border-input bg-background px-3 py-2 text-ui-md text-ink outline-none placeholder:text-ink-faint focus-visible:border-primary";
+  "min-h-16 w-full rounded-control border border-input bg-background px-3 py-2 text-ui-md text-ink placeholder:text-ink-faint focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
 
 /**
@@ -219,7 +219,7 @@ export function AutomationSwitch({
             aria-haspopup="dialog"
             aria-expanded={open}
             className={cn(
-              "inline-flex h-full items-center gap-2 px-2 pl-3 text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "inline-flex h-full items-center gap-2 px-2 pl-3 text-ui-sm whitespace-nowrap transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
               className,
             )}
           >
@@ -239,7 +239,7 @@ export function AutomationSwitch({
                 e.preventDefault();
               }
             }}
-            className="z-50 max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-control border border-rule bg-panel p-4 shadow-float text-ui-sm text-ink outline-none"
+            className="z-50 max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-control border border-rule bg-panel p-4 shadow-float text-ui-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <div className="space-y-2">
               {!data ? (
@@ -291,7 +291,7 @@ export function AutomationSwitch({
                           if (!current) openDialog({ kind: "mode", from: modeState.mode, to: m });
                         }}
                         className={cn(
-                          "h-10 flex-1 bg-secondary px-2 text-ui-sm font-semibold whitespace-nowrap text-ink transition-colors first:rounded-l-control last:rounded-r-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          "h-10 flex-1 bg-secondary px-2 text-ui-sm font-semibold whitespace-nowrap text-ink transition-colors first:rounded-l-control last:rounded-r-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
                           current ? "bg-select" : "hover:bg-muted disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint",
                         )}
                       >
@@ -343,7 +343,7 @@ export function AutomationSwitch({
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay-scrim/45" />
           <DialogPrimitive.Content
-            className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-control border border-rule-strong bg-panel p-5 shadow-float text-ink outline-none"
+            className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-control border border-rule-strong bg-panel p-5 shadow-float text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               triggerRef.current?.focus();

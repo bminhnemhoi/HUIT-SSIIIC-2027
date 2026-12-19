@@ -21,6 +21,7 @@
   --primary-foreground: #1a1814;
   --select: #2d2a3c;
   --ring: #bab6f5;
+  --focus-ring: #bab6f5;
   --secondary: #2c2822;
   --muted: #2c2822;
   --accent: #2e2a35;
@@ -167,6 +168,7 @@
   --primary-foreground: #fbf8f1;
   --select: #e6e4f6;
   --ring: #3f3a8f;
+  --focus-ring: #3f3a8f;
   --secondary: #ede6d8;
   --muted: #ede6d8;
   --accent: #e6e4f6;
@@ -284,6 +286,7 @@
     --primary-foreground: #fbf8f1;
     --select: #e6e4f6;
     --ring: #3f3a8f;
+    --focus-ring: #3f3a8f;
     --secondary: #ede6d8;
     --muted: #ede6d8;
     --accent: #e6e4f6;

@@ -32,5 +32,9 @@
 
   { "fg": "ring", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
   { "fg": "ring", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
-  { "fg": "ring", "bg": "card", "kind": "ui", "themes": ["light", "dark"] }
+  { "fg": "ring", "bg": "card", "kind": "ui", "themes": ["light", "dark"] },
+
+  { "fg": "focus-ring", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "focus-ring", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "focus-ring", "bg": "chrome", "kind": "ui", "themes": ["light", "dark"] }
 ]

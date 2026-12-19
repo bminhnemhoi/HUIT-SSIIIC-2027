@@ -113,14 +113,14 @@ export function AtlasView() {
                 {[1, 2, 3, 4, 5].map((l) => (
                   <li
                     key={l}
-                    className="grid h-6 flex-1 place-items-center rounded-control text-[0.6875rem] font-semibold text-atlas-risk-ink"
+                    className="grid h-6 flex-1 place-items-center rounded-control text-xs font-semibold text-atlas-risk-ink"
                     style={{ background: RISK_FILL[l] }}
                   >
                     {l}
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 flex justify-between text-[0.6875rem] text-ink-soft">
+              <p className="mt-1.5 flex justify-between text-xs text-ink-soft">
                 <span>rủi ro nhỏ</span>
                 <span>thảm họa</span>
               </p>
@@ -137,7 +137,7 @@ export function AtlasView() {
               </span>
               <span className="text-xs text-ink-soft">Lũ, ngập lụt</span>
             </p>
-            <h2 className="mt-2 font-display text-[1.75rem] leading-none">
+            <h2 className="mt-2 font-display text-ui-3xl leading-none">
               Đắk Lắk
             </h2>
             <div className="mt-3 flex items-end gap-3">
@@ -151,7 +151,7 @@ export function AtlasView() {
             </div>
             <Link
               href="/"
-              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-ui-md font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98]"
+              className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-ui-md font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98]"
             >
               Mở bàn trực <ArrowRightIcon className="size-4" aria-hidden />
             </Link>
@@ -167,7 +167,7 @@ export function AtlasView() {
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
                   className={cn(
-                    "flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-150",
+                    "flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors duration-(--duration-base)",
                     hover === p.code && "bg-secondary",
                   )}
                 >
@@ -226,7 +226,7 @@ export function AtlasView() {
                   data-land={!r && !island ? "" : undefined}
                   onMouseEnter={() => setHover(p.code)}
                   onMouseLeave={() => setHover(null)}
-                  className={cn("transition-[fill-opacity] duration-150 [stroke-dasharray:1]", isDL && "cursor-pointer")}
+                  className={cn("transition-[fill-opacity] duration-(--duration-base) [stroke-dasharray:1]", isDL && "cursor-pointer")}
                   style={{
                     fill: r ? RISK_FILL[r.level] : "var(--ink)",
                     fillOpacity: r ? (hover === p.code ? 0.95 : 0.8) : island ? 0.55 : hover === p.code ? 0.16 : 0.07,
@@ -265,7 +265,7 @@ export function AtlasView() {
               <text
                 x="262"
                 y="440"
-                className="fill-ink-soft font-display text-[16px] italic"
+                className="fill-ink-soft font-display text-ui-md italic"
                 opacity="0.5"
               >
                 Biển Đông
@@ -278,7 +278,7 @@ export function AtlasView() {
               {RISK[hovered.code] && ` · ${RISK_VI[RISK[hovered.code].level]}`}
             </figcaption>
           )}
-          <p className="absolute bottom-2 left-0 text-[0.6875rem] text-ink-faint">
+          <p className="absolute bottom-2 left-0 text-xs text-ink-faint">
             Sơ đồ minh họa, không phải bản đồ chính thức. Ranh giới: OCHA, Cục
             Thống kê Việt Nam (CC BY-IGO 3.0).
           </p>

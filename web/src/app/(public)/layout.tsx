@@ -13,7 +13,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <span className="grid size-8 place-items-center rounded-full border border-rule-strong font-display text-ui-lg italic" aria-hidden>
                 K
               </span>
-              <span className="font-display text-[1.125rem]">{PRODUCT_NAME}</span>
+              <span className="font-display text-ui-lg">{PRODUCT_NAME}</span>
             </p>
             <a
               href="tel:112"
