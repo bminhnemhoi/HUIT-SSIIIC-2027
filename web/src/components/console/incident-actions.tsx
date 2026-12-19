@@ -284,7 +284,7 @@ export function IncidentActions({
                       fromMenu.current = true;
                       toggle(t);
                     }}
-                    className="flex h-10 cursor-pointer items-center rounded-control px-3 text-ui-sm text-ink outline-none select-none data-[highlighted]:bg-secondary"
+                    className="flex h-10 cursor-pointer items-center rounded-control px-3 text-ui-sm whitespace-nowrap text-ink outline-none select-none data-[highlighted]:bg-secondary"
                   >
                     {ACTION_LABEL[t]}
                   </DropdownMenu.Item>
