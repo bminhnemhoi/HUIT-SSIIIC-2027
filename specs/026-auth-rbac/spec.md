@@ -385,8 +385,8 @@ Tính năng không dùng LLM.
 | AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
 | AC-F26-10 | Một phần | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`, `backend/tests/test_api.py::test_replay_controls_check_a_given_identity_and_are_logged`; chưa chặn lời gọi không kèm danh tính: `backend/tests/test_api.py::test_replay_controls_without_identity_still_work_and_are_logged_as_unknown` | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
 | AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
-| AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
-| AC-F26-13 | Chưa | — | T011, T013 (GĐ1) |
+| AC-F26-12 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_cannot_approve_downgrade_reject`, `::test_admin_cannot_approve_a_report_for_release`; `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` | T011 (19/12/2026); danh tính còn tự khai cho tới US5 |
+| AC-F26-13 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_operations_logged_with_user_id` | T011, T013 (19/12/2026); danh tính còn tự khai cho tới US5 |
 | AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | T012, T014 (GĐ1) |
 | AC-F26-15 | Chưa | `backend/src/cuunan/api/deps.py:27-38` (vai trò lấy từ giá trị người gọi gửi kèm) | T015, T020 (GĐ1) |
 | AC-F26-16 | Chưa | — | T017, T023 (GĐ1) |
