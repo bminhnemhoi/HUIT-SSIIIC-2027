@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import timedelta
+
+# Nhập lúc chạy, không chỉ khi kiểm kiểu: kho SQLite dựng lược đồ Pydantic của ``CitizenReply`` từ chú thích kiểu.
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
 from cuunan.comms.feedback_templates import MAX_CHOICE_CODES, TICKET_CODE, render_feedback
@@ -14,7 +16,6 @@ from cuunan.nlp.normalize import fold
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import datetime
 
     from cuunan.domain.models import CitizenMessage
 
