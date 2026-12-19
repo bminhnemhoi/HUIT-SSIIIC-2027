@@ -114,6 +114,7 @@ const SHORTCUTS: [string, string][] = [
   ["↑ ↓ hoặc J K", "chuyển sự vụ"],
   ["/", "tìm mã, xã, tên cũ"],
   ["G", "ghim vị trí"],
+  ["C", "nhập cuộc gọi"],
   ["M", "ẩn hoặc hiện các khối"],
   ["Esc", "lùi một bước"],
   ["?", "mở bảng này"],

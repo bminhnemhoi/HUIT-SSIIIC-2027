@@ -611,6 +611,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         const clickable = live.current.deskControls ? CLICKABLE_LAYERS_DETACHED : CLICKABLE_LAYERS;
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
+        // Ô vùng im lặng có nút bấm nên cần ô riêng: ô chú thích rê chuột ở trên đổi nội dung theo con trỏ.
+        const surveyPopup: Popup = new ml.Popup({ closeButton: true, closeOnClick: true, offset: 12, maxWidth: "280px" });
         let hovered: string | null = null;
         const setHovered = (id: string | null) => {
           if (hovered === id) return;
@@ -745,7 +747,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
               "mt-2 inline-flex h-10 items-center rounded-control bg-secondary px-3 font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
             btn.textContent = "Đề nghị khảo sát vùng";
             btn.addEventListener("click", () => {
-              popup.remove();
+              surveyPopup.remove();
               const cellId = String(p.cell_id);
               surveyRef.current.mutate(cellId, {
                 onSuccess: (r) =>
@@ -758,7 +760,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             });
             el.appendChild(btn);
           }
-          popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+          popup.remove();
+          surveyPopup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
 
         /** Bấm một nhóm: phóng tới mức tách nhóm, hoặc mở danh sách nếu trùng tọa độ / đã ở mức tối đa. */

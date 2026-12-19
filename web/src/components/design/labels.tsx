@@ -23,13 +23,22 @@ const SOURCE_STYLE: Record<ResultSource, string> = {
  * Nguồn kết quả (bất biến 7): live / cached / rules. Kiểu viền tách nguồn (đặc, liền, gạch);
  * chữ dài tiếng Việt chỉ hiện trong gợi ý để nhãn giữ một dòng.
  */
-export function SourceLabel({ source, className }: { source: ResultSource; className?: string }) {
+export function SourceLabel({
+  source,
+  className,
+  focusable = true,
+}: {
+  source: ResultSource;
+  className?: string;
+  /** `false` khi nhãn nằm trong nút hoặc dòng của listbox. */
+  focusable?: boolean;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span
           data-design-component="source"
-          tabIndex={0}
+          tabIndex={focusable ? 0 : undefined}
           aria-label={`Nguồn kết quả: ${SOURCE_VI[source]}`}
           className={cn(
             "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-xs leading-none",

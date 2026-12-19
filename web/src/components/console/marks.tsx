@@ -61,7 +61,10 @@ export function PriorityBadge({
   priority,
   size = "sm",
   className,
+  focusable = true,
 }: {
+  /** `false` khi nhãn nằm trong nút hoặc liên kết: không tạo thêm điểm dừng bàn phím lồng bên trong. */
+  focusable?: boolean;
   priority: Priority | null;
   size?: "sm" | "lg";
   className?: string;
@@ -75,7 +78,7 @@ export function PriorityBadge({
         <span
           data-design-component="priority"
           data-level={priority ?? "NONE"}
-          tabIndex={0}
+          tabIndex={focusable ? 0 : undefined}
           aria-label={hint}
           className={cn(
             "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
@@ -99,12 +102,12 @@ export function PriorityBadge({
   );
 }
 
-export function SourceLabels({ sources }: { sources: ResultSource[] }) {
+export function SourceLabels({ sources, focusable }: { sources: ResultSource[]; focusable?: boolean }) {
   if (!sources.length) return null;
   return (
     <span className="inline-flex gap-1">
       {sources.map((s) => (
-        <SourceLabel key={s} source={s} />
+        <SourceLabel key={s} source={s} focusable={focusable} />
       ))}
     </span>
   );

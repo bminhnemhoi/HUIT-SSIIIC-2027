@@ -178,12 +178,15 @@ export function householdIcon(state: HouseholdMapState) {
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.arc(c, c, shape === "open" ? r - 0.75 : r - 0.75, 0, 2 * Math.PI);
-      if (shape === "open") {
-        ctx.lineWidth = 1.25;
+      ctx.arc(c, c, r - 0.75, 0, 2 * Math.PI);
+      if (shape === "open" || shape === "ring") {
+        // Đĩa mực viền kem: đọc được trên cả nền tối lẫn nền sáng (viền mực đơn lẻ chìm hẳn trên nền tối).
+        ctx.lineWidth = shape === "ring" ? 5 : 4;
         ctx.stroke();
-      } else if (shape === "ring") {
-        ctx.lineWidth = 2.5;
+        ctx.fillStyle = MAP_COLORS.ink;
+        ctx.fill();
+        ctx.strokeStyle = MAP_COLORS.cream;
+        ctx.lineWidth = shape === "ring" ? 2.75 : 1.25;
         ctx.stroke();
       } else {
         ctx.fill();

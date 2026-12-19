@@ -89,7 +89,7 @@ export function SpotList({
                 )}
               >
                 <span className="flex items-center gap-2">
-                  <PriorityBadge priority={i.priority} />
+                  <PriorityBadge priority={i.priority} focusable={false} />
                   <span className="font-mono text-ui-sm font-semibold tracking-wide text-ink">{i.ticket_code ?? "—"}</span>
                   <span className={cn("min-w-0 flex-1 truncate text-right text-xs", closed ? "text-ink-soft" : "text-ink")}>
                     {STATE_VI[i.state]}

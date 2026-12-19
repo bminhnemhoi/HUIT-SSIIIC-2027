@@ -153,7 +153,7 @@ export function BulkStatusForm({ onDone }: { onDone: () => void }) {
         </button>
         <button type="submit" disabled={m.isPending || ids.length === 0} className={QUIET_BUTTON}>
           {m.isPending && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
-          Ghi đã sơ tán
+          {ids.length > 0 ? `Ghi ${ids.length} hộ đã sơ tán` : "Ghi đã sơ tán"}
         </button>
       </div>
       {m.data && (

@@ -254,24 +254,16 @@ export function DispatchView() {
             {summary}
           </DataState>
           <ErrorNotice error={propose.error} />
+          {sheetStatus === "empty" && (
+            <DataState status="empty" skeleton={null} empty={emptySheet} className={sheetPad} />
+          )}
           {teamLine}
           {historyCard}
         </div>
       </div>
       <div className={cn(DOCK_RIGHT, DOCK_RIGHT_WIDE)}>
         <StatusCluster strip />
-        <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule">
-          <DataState
-            status={sheetStatus}
-            skeleton={sheetSkeleton}
-            empty={emptySheet}
-            error={plans.error}
-            onRetry={() => void plans.refetch()}
-            className={sheetPad}
-          >
-            {sheet}
-          </DataState>
-        </div>
+        {sheet && <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule">{sheet}</div>}
       </div>
       {stamp != null && <ApprovedStamp count={stamp} />}
     </>
@@ -983,7 +975,7 @@ function IncidentChips({
               href={`/?id=${encodeURIComponent(id)}`}
               className="inline-flex items-center gap-1.5 rounded-control border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
             >
-              <PriorityBadge priority={inc?.priority ?? null} />
+              <PriorityBadge priority={inc?.priority ?? null} focusable={false} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
               {reason && <span className="text-ink-soft">· {reason}</span>}

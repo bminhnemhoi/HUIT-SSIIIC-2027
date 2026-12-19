@@ -286,7 +286,7 @@ const QueueRow = memo(function QueueRow({
               </span>
             )}
             <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
-            {sources.length > 0 && <SourceLabels sources={sources} />}
+            {sources.length > 0 && <SourceLabels sources={sources} focusable={false} />}
           </span>
         </span>
         {!closed && (
