@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from cuunan.comms.delivery import is_deliverable
 from cuunan.domain.enums import Channel
 from cuunan.domain.models import CitizenMessage
 
@@ -94,11 +95,15 @@ class MemoryOutbox:
         self.rows[item.idempotency_key] = item
 
     def due(self, now: datetime, channels: Collection[Channel]) -> list[OutboundItem]:
-        """Dòng ``cho_gui`` đã tới giờ thử và có bộ nối, cũ trước."""
+        """Dòng ``cho_gui`` đã tới giờ thử và có bộ nối, cũ trước. Tin của kênh phát lại không bao giờ đến hạn, kể cả
+        khi dòng bị đặt nhầm "chờ gửi" (``is_deliverable``, AC-F16-06)."""
         rows = [
             i
             for i in self.rows.values()
-            if i.status == "cho_gui" and i.next_attempt_at <= now and i.message.channel in channels
+            if i.status == "cho_gui"
+            and i.next_attempt_at <= now
+            and i.message.channel in channels
+            and is_deliverable(i.message)
         ]
         return sorted(rows, key=lambda i: i.next_attempt_at)
 
