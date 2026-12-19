@@ -1,0 +1,200 @@
+"""F16 US5 (T034, T036): hàng đợi tin ra có thử lại, chống gửi trùng và rơi về SMS (contracts/outbound-queue.md).
+
+Bộ nối ở đây là bản giả lập: không có mạng, không có số thật. Đồng hồ là đồng hồ giả của ``conftest``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from datetime import timedelta
+
+import pytest
+from cuunan.comms.channels.fake_template import FakeTemplateAdapter
+from cuunan.comms.outbound import (
+    BACKOFF,
+    MAX_ATTEMPTS,
+    MemoryOutbox,
+    OutboundItem,
+    OutboundWorker,
+    SendOutcome,
+)
+
+from cuunan.comms.templates import render
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.service import PlanDecision
+from tests.conftest import T0, Clock
+from tests.test_center_flow import MSG_A, MSG_OTHER_P1
+
+S = IncidentState
+
+
+class FlakyAdapter:
+    """Bộ nối giả lập: lỗi tạm thời ``fail_first[template_id]`` lần đầu của mỗi mẫu, sau đó nhận tin."""
+
+    simulated = True
+
+    def __init__(self, channel: Channel, fail_first: dict[str, int] | None = None) -> None:
+        self.channel = channel
+        self._left = dict(fail_first or {})
+        self.delivered: list[tuple[str, str]] = []  # (mã mẫu, mã phiếu)
+
+    def send(self, item: OutboundItem) -> SendOutcome:
+        tpl = item.message.template_id
+        if self._left.get(tpl, 0) > 0:
+            self._left[tpl] -= 1
+            return "loi_tam"
+        self.delivered.append((tpl, item.message.ticket_code))
+        return "da_gui"
+
+
+def _item(
+    key: str = "k-1", *, channel: Channel = Channel.ZALO, contact: str | None = "ref-1"
+) -> OutboundItem:
+    msg = render("DOI_DANG_DEN", ticket="ABC234", channel=channel, contact_ref=contact)
+    return OutboundItem(
+        item_id=f"out-{key}", idempotency_key=key, message=msg, status="cho_gui", next_attempt_at=T0
+    )
+
+
+def _en_route(center, commander, team_lead, text: str = MSG_A, **ingest) -> str:
+    r = center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, **ingest)
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    center.team_update(center.incident(r.incident_id).assigned_team_id, r.incident_id, "nhan", team_lead)
+    assert center.incident(r.incident_id).state == S.EN_ROUTE
+    return r.incident_id
+
+
+def _row(center, template_id: str):
+    [row] = [i for i in center.outbound.items() if i.message.template_id == template_id]
+    return row
+
+
+# --- AC-F16-17 ------------------------------------------------------------------------------------------------------
+
+
+def test_transient_failure_retried_once_delivered(center, clock, commander, team_lead):
+    """Bộ nối lỗi tạm thời hai lần: tin "đội đang tới" tới nơi đúng một lần, ở lần thử thứ ba; khóa chống gửi trùng
+    chặn dòng thứ hai cùng khóa."""
+    iid = _en_route(center, commander, team_lead)
+    row = _row(center, "DOI_DANG_DEN")
+    assert (row.status, row.attempts, row.incident_id) == ("cho_gui", 0, iid)
+    assert not center.outbound.add(dataclasses.replace(row, item_id="out-lan-hai"))
+    assert len([i for i in center.outbound.items() if i.idempotency_key == row.idempotency_key]) == 1
+
+    zalo = FlakyAdapter(Channel.ZALO, {"DOI_DANG_DEN": 2})
+    worker = center.outbound_worker({Channel.ZALO: zalo})
+    worker.run_once()
+    assert _row(center, "DOI_DANG_DEN").next_attempt_at == clock() + BACKOFF[0]
+    clock.advance(seconds=4)
+    worker.run_once()  # chưa tới giờ thử lại
+    assert _row(center, "DOI_DANG_DEN").attempts == 1
+    clock.advance(seconds=1)
+    worker.run_once()
+    clock.advance(seconds=30)
+    worker.run_once()
+    clock.advance(hours=1)
+    worker.run_once()
+
+    sent = [d for d in zalo.delivered if d[0] == "DOI_DANG_DEN"]
+    assert len(sent) == 1
+    row = _row(center, "DOI_DANG_DEN")
+    assert (row.status, row.attempts, row.fallback_used) == ("da_gui", 3, False)
+    assert not [e for e in center.ledger.for_incident(iid) if e.action == "OUTBOX:FAILED"]
+
+
+def test_backoff_then_undelivered_after_five_attempts():
+    """Dãy chờ 5 giây, 30 giây, 2 phút, 10 phút; hết 5 lượt, không có số để rơi về SMS thì "chưa gửi được"."""
+    clock = Clock()
+    outbox = MemoryOutbox()
+    assert outbox.add(_item(contact=None))
+    failed: list[OutboundItem] = []
+    zalo = FlakyAdapter(Channel.ZALO, {"DOI_DANG_DEN": 99})
+    worker = OutboundWorker(
+        outbox, {Channel.ZALO: zalo}, clock=clock, can_sms=lambda _: False, on_failed=failed.append
+    )
+    waits = []
+    for _ in range(MAX_ATTEMPTS):
+        worker.run_once()
+        [row] = outbox.items()
+        if row.status == "cho_gui":
+            waits.append(row.next_attempt_at - clock())
+            clock.t = row.next_attempt_at
+    assert (
+        waits
+        == list(BACKOFF)
+        == [
+            timedelta(seconds=5),
+            timedelta(seconds=30),
+            timedelta(minutes=2),
+            timedelta(minutes=10),
+        ]
+    )
+    [row] = outbox.items()
+    assert (row.status, row.attempts) == ("chua_gui_duoc", MAX_ATTEMPTS) == ("chua_gui_duoc", 5)
+    assert [f.idempotency_key for f in failed] == ["k-1"]
+    clock.advance(days=1)
+    assert worker.run_once() == 0
+    assert zalo.delivered == []
+
+
+def test_replay_messages_are_never_sent():
+    """Tin của kênh phát lại không bao giờ tới bộ nối (AC-F16-06)."""
+    outbox = MemoryOutbox()
+    assert outbox.add(dataclasses.replace(_item("k-replay", channel=Channel.REPLAY), status="da_gui"))
+    zalo = FlakyAdapter(Channel.ZALO)
+    worker = OutboundWorker(
+        outbox, {Channel.ZALO: zalo}, clock=Clock(), can_sms=lambda _: True, on_failed=lambda _: None
+    )
+    assert worker.run_once() == 0
+    assert zalo.delivered == []
+
+
+# --- AC-F16-19 ------------------------------------------------------------------------------------------------------
+
+
+def test_fallback_to_sms_then_undelivered(center, clock, commander, team_lead):
+    """Mẫu tin của nhà cung cấp "chưa duyệt": người báo có số thì tin rơi về SMS (bản không dấu); không có số thì dòng ở
+    "chưa gửi được" và có đúng một bản ghi ``OUTBOX:FAILED``, không mang số hay nội dung tin."""
+    with_phone = _en_route(center, commander, team_lead)  # MSG_A có số 0900000123
+    zalo = FakeTemplateAdapter(approved=frozenset())
+    sms = FlakyAdapter(Channel.SMS)
+    worker = center.outbound_worker({Channel.ZALO: zalo, Channel.SMS: sms})
+    worker.run_once()
+    worker.run_once()
+    row = _row(center, "DOI_DANG_DEN")
+    assert (row.status, row.fallback_used, row.message.channel) == ("da_gui", True, Channel.SMS)
+    assert ("DOI_DANG_DEN", row.message.ticket_code) in sms.delivered
+    assert zalo.simulated
+    assert zalo.label_vi == "mô phỏng"
+    assert not [e for e in center.ledger.for_incident(with_phone) if e.action == "OUTBOX:FAILED"]
+
+    clock.advance(hours=2)
+    no_phone = _en_route(center, commander, team_lead, MSG_OTHER_P1, contact_ref="zalo-nguoi-dung-7")
+    [row] = [
+        i
+        for i in center.outbound.items()
+        if i.incident_id == no_phone and i.message.template_id == "DOI_DANG_DEN"
+    ]
+    worker.run_once()
+    row = next(i for i in center.outbound.items() if i.idempotency_key == row.idempotency_key)
+    assert (row.status, row.fallback_used, row.message.channel) == ("chua_gui_duoc", False, Channel.ZALO)
+    [failed] = [
+        e
+        for e in center.ledger.for_incident(no_phone)
+        if e.action == "OUTBOX:FAILED" and e.payload["template_id"] == "DOI_DANG_DEN"
+    ]
+    assert failed.payload["attempts"] == 1
+    assert "0900000" not in str(failed.payload)
+    assert "zalo-nguoi-dung-7" not in str(failed.payload)
+    assert "body" not in str(failed.payload)
+
+
+@pytest.mark.parametrize("approved", [frozenset({"DOI_DANG_DEN"})])
+def test_provider_template_approved_is_sent_on_the_first_channel(center, commander, team_lead, approved):
+    _en_route(center, commander, team_lead)
+    zalo = FakeTemplateAdapter(approved=approved)
+    worker = center.outbound_worker({Channel.ZALO: zalo, Channel.SMS: FlakyAdapter(Channel.SMS)})
+    worker.run_once()
+    row = _row(center, "DOI_DANG_DEN")
+    assert (row.status, row.fallback_used, row.message.channel) == ("da_gui", False, Channel.ZALO)
