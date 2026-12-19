@@ -13,6 +13,9 @@ from cuunan.domain.enums import IncidentState
 from cuunan.domain.models import CitizenMessage
 
 TICKET_CODE = re.compile(r"[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}")
+# Tin hỏi chọn mã liệt kê tối đa từng này mã, để bản SMS vừa 160 ký tự (AC-F16-18). Người báo vẫn trả lời được mọi mã
+# đang mở của số mình; bộ định tuyến nhận cả mã không có trong danh sách.
+MAX_CHOICE_CODES = 5
 
 _STATUS_COPY = {
     "DA_GIAO_DOI": "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại.",
@@ -44,6 +47,8 @@ def render_feedback(
     elif template_id == "CHON_MA":
         if len(set(ticket_codes)) < 2 or ticket not in ticket_codes:
             raise TemplateError("cần ít nhất hai mã phiếu khác nhau")
+        if len(ticket_codes) > MAX_CHOICE_CODES:
+            raise TemplateError(f"tin hỏi chọn mã liệt kê tối đa {MAX_CHOICE_CODES} mã phiếu")
         if any(not TICKET_CODE.fullmatch(code) for code in ticket_codes):
             raise TemplateError("mã phiếu không hợp lệ")
         body = f"Bạn muốn trả lời cho yêu cầu nào? Nhắn lại một mã: {', '.join(ticket_codes)}."

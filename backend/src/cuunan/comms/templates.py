@@ -64,6 +64,25 @@ def render(
     )
 
 
+# ------------------------------------------------------------------ F16 US5: bản SMS (AC-F16-18, data-model.md mục 2.4)
+SMS_MAX = 160
+# Dòng tin tự động ngắn cho SMS; cùng câu với dòng của tin điểm danh mà Vai A đã duyệt ngày 19/12/2026.
+SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
+
+
+def sms_text(msg: CitizenMessage) -> str:
+    """Bản SMS của một tin đã điền khe: đúng câu đã duyệt, bỏ dấu, một dòng, thay dòng tin tự động bằng ``SMS_FOOTER``.
+
+    Bộ nối SMS gửi bản này, không gửi câu có dấu. Bản quá ``SMS_MAX`` ký tự hay còn ký tự ngoài ASCII in được thì
+    ``TemplateError`` (``tests/test_templates.py`` giữ mọi mẫu trong giới hạn với khe dài nhất).
+    """
+    body = msg.body_vi.removesuffix(FOOTER).strip()
+    text = " ".join(f"{ascii_fold(body)} {SMS_FOOTER}".split())
+    if len(text) > SMS_MAX or not text.isascii() or not text.isprintable():
+        raise TemplateError(f"bản SMS của mẫu {msg.template_id} quá {SMS_MAX} ký tự hoặc còn ký tự lạ")
+    return text
+
+
 # ------------------------------------------------------------------ F32: tin điểm danh an toàn (data-model.md mục 5)
 # Loại sự kiện đã duyệt cho khe ``su_kien`` (AC-F32-10): mã → chữ trong tin. Bản SMS bỏ dấu.
 CHECKIN_EVENTS: dict[str, str] = {
@@ -73,7 +92,7 @@ CHECKIN_EVENTS: dict[str, str] = {
     "trieu_cuong": "triều cường",
     "ngap": "ngập",
 }
-CHECKIN_SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
+CHECKIN_SMS_FOOTER = SMS_FOOTER
 
 
 @dataclass(frozen=True, slots=True)

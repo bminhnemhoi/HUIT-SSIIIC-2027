@@ -40,7 +40,7 @@ from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, Recipient
 from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, OutboundWorker
 from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
-from cuunan.comms.templates import REPLY_ACK, TemplateError, render
+from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.flood import FloodRouting, prefetch_routes
@@ -2621,6 +2621,7 @@ class CommandCenter:
                 status=status,
                 next_attempt_at=self.now(),
                 incident_id=incident_id,
+                sms=sms_text(msg),
             )
         )
 

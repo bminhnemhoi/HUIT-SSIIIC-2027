@@ -62,6 +62,7 @@ class OutboundItem(BaseModel):
     fallback_used: bool = False
     incident_id: str | None = None
     simulated: bool = False  # lượt gửi gần nhất đi qua bộ nối giả lập: bàn trực hiện nhãn "mô phỏng"
+    sms: str | None = None  # bản không dấu ≤ 160 ký tự mà bộ nối SMS gửi (F16 T040)
 
 
 class ChannelAdapter(Protocol):

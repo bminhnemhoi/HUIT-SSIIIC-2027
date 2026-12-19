@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
-from cuunan.comms.feedback_templates import TICKET_CODE, render_feedback
+from cuunan.comms.feedback_templates import MAX_CHOICE_CODES, TICKET_CODE, render_feedback
 from cuunan.domain.enums import Channel, IncidentState
 from cuunan.domain.models import new_id
 from cuunan.nlp.normalize import fold
@@ -163,7 +163,7 @@ class ReplyRouter:
         if not candidates:
             return _NOT_A_REPLY
         if len(candidates) > 1:
-            codes = tuple(sorted(candidates))
+            codes = tuple(sorted(candidates))[:MAX_CHOICE_CODES]
             message = render_feedback(
                 "CHON_MA", ticket=codes[0], channel=channel, contact_ref=contact_ref, ticket_codes=codes
             )
