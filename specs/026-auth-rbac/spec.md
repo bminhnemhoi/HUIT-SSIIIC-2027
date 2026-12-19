@@ -381,8 +381,8 @@ Tính năng không dùng LLM.
 | AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | T002, T003 (GĐ1) |
 | AC-F26-06 | Chưa | — | T005 |
 | AC-F26-07 | Chưa | — | T005 |
-| AC-F26-08 | Chưa | `backend/src/cuunan/api/main.py:152,166,226,242,247,258,295` (các điểm đọc không đòi danh tính) | T006, T009 (GĐ1); luồng sự kiện ở F12-T059 |
-| AC-F26-09 | Một phần | `backend/src/cuunan/api/main.py:138-150`; `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T007, T009 (GĐ1) |
+| AC-F26-08 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`; giao diện gửi cookie phiên ở mọi yêu cầu và luồng sự kiện là T024, F12-T059): `backend/tests/test_auth_read_guard.py::test_every_read_needs_a_session_in_login_mode`, `backend/tests/test_auth_read_guard.py::test_the_event_stream_needs_a_session_in_login_mode`, `backend/tests/test_rbac_routes.py::test_every_route_is_public_or_guarded` | — |
+| AC-F26-09 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_rbac_public.py::test_ticket_lookup_has_no_personal_data`, `backend/tests/test_rbac_public.py::test_public_routes_listed`, `backend/tests/test_auth_read_guard.py::test_citizen_routes_work_without_a_session_in_login_mode` | — |
 | AC-F26-10 | Một phần | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`, `backend/tests/test_api.py::test_replay_controls_check_a_given_identity_and_are_logged`; chưa chặn lời gọi không kèm danh tính: `backend/tests/test_api.py::test_replay_controls_without_identity_still_work_and_are_logged_as_unknown` | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
 | AC-F26-11 | Chưa | `backend/src/cuunan/api/main.py:152` (danh sách trả mọi sự vụ cho mọi người gọi) | T008, T010 (GĐ1); khớp F15 |
 | AC-F26-12 | Một phần | `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` (chính sách chỉ đòi là người, có vai trò, có lý do) | F18-T012, F18-T017 (GĐ0) cho hạ P1 và bác bỏ; T011 (GĐ1) cho `quan_tri` |
