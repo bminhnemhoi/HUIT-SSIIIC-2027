@@ -1,4 +1,5 @@
-"""F16 US5 (T035, AC-F16-18): bản SMS của mọi mẫu tin gửi người dân.
+"""F16 US5 (T035, AC-F16-18): bản SMS của mọi mẫu tin gửi người dân; US7 (T049, AC-F16-23): bộ mẫu có phiên bản và
+người duyệt.
 
 Điền khe dài nhất đã khai báo (mã phiếu 6 ký tự, giờ đến 3 chữ số, tối đa ``MAX_CHOICE_CODES`` mã phiếu ở tin hỏi chọn
 mã): bản SMS chỉ có ký tự ASCII in được, dài tối đa 160 ký tự, vẫn có mã phiếu và "112".
@@ -9,18 +10,27 @@ from __future__ import annotations
 import pytest
 
 from cuunan.comms.feedback_templates import MAX_CHOICE_CODES, render_feedback
-from cuunan.comms.templates import APPROVED_TEMPLATES, SMS_MAX, TemplateError, render, sms_text
-from cuunan.domain.enums import Channel, IncidentState
+from cuunan.comms.templates import (
+    CATALOGUE,
+    CATALOGUE_PATH,
+    SMS_MAX,
+    TemplateError,
+    load_catalogue,
+    render,
+    sms_text,
+)
+from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.service import PlanDecision
+from tests.test_center_flow import MSG_A
 
 TICKET = "WWWWWW"  # 6 ký tự, chữ rộng nhất của bảng mã phiếu
 OTHERS = ("XXXXXX", "YYYYYY", "ZZZZZZ", "VVVVVV", "UUUUUU", "TTTTTT")
 
 
 def _all_messages():
-    for tid in APPROVED_TEMPLATES:
-        yield render(tid, ticket=TICKET, channel=Channel.SMS, contact_ref="ref-1")
-    for tid in ("DA_GIAO_DOI", "DA_XAC_MINH", "PHAN_CONG_LAI"):
-        yield render_feedback(tid, ticket=TICKET, channel=Channel.SMS, contact_ref="ref-1")
+    for tid, tpl in CATALOGUE.items():
+        if tpl.slots == ("ticket",):
+            yield render(tid, ticket=TICKET, channel=Channel.SMS, contact_ref="ref-1")
     yield render_feedback(
         "DOI_DANG_DEN_ETA",
         ticket=TICKET,
@@ -46,7 +56,7 @@ def test_every_template_sms_fits_160_ascii():
         assert TICKET in sms, msg.template_id
         assert "112" in sms, msg.template_id
         assert "Tin tu dong" in sms, msg.template_id
-    assert seen >= set(APPROVED_TEMPLATES) | {"DA_XAC_MINH", "PHAN_CONG_LAI", "DOI_DANG_DEN_ETA", "CHON_MA"}
+    assert seen == set(CATALOGUE)
 
 
 def test_sms_is_the_approved_sentence_without_diacritics():
@@ -63,3 +73,116 @@ def test_choice_message_lists_at_most_the_codes_that_fit():
         render_feedback(
             "CHON_MA", ticket=TICKET, channel=Channel.SMS, contact_ref="ref-1", ticket_codes=codes
         )
+
+
+# --- US7: bộ mẫu có phiên bản và người duyệt (T049, T051, AC-F16-23) ------------------------------------------------
+
+LIVE = {
+    "TIEP_NHAN",
+    "HOI_VI_TRI",
+    "DA_GIAO_DOI",
+    "DOI_DANG_DEN",
+    "DOI_DANG_DEN_ETA",
+    "DA_XAC_MINH",
+    "PHAN_CONG_LAI",
+    "CON_NGUY_HIEM",
+    "XAC_NHAN_AN_TOAN",
+    "CHON_MA",
+}
+
+
+def test_catalogue_file_holds_every_template_with_an_approver():
+    """Câu chữ là dữ liệu: mười mẫu đang chạy và hai mẫu US6, mỗi mẫu có phiên bản, người duyệt và ngày duyệt."""
+    catalogue = load_catalogue(CATALOGUE_PATH)
+    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"}
+    for tpl in catalogue.values():
+        assert tpl.version >= 1
+        assert tpl.approved_by == "vai_a"
+        assert tpl.approved_on is not None
+    assert catalogue["DOI_DANG_DEN_ETA"].allowed_states == (IncidentState.EN_ROUTE,)
+
+
+GOOD = """
+[[mau]]
+id = "THU"
+version = 1
+body_vi = "Mã {ticket}: câu thử."
+sms = "Ma {ticket}: cau thu. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+"""
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ('sms = "Ma {ticket}: cau thu.', 'sms = "Ma {ticket}: cau khac.'),  # bản SMS khác câu đã duyệt
+        ('slots = ["ticket"]', 'slots = ["ticket", "eta"]'),  # khe khai mà câu không có
+        ('body_vi = "Mã {ticket}: câu thử."', 'body_vi = "Mã {ticket}: câu {la}."'),  # khe lạ
+        ("approved_on = 2026-12-19", ""),  # có người duyệt mà thiếu ngày
+        ("version = 1", "version = 0"),
+        ('id = "THU"', 'id = "thu"'),
+        ("câu thử.", "câu thử " + "rất dài " * 20 + "."),  # bản SMS quá 160 ký tự
+    ],
+)
+def test_loader_rejects_a_bad_template(tmp_path, old, new):
+    bad = GOOD.replace(old, new)
+    assert bad != GOOD
+    if old.startswith("câu"):
+        bad = bad.replace("cau thu.", "cau thu " + "rat dai " * 20 + ".")
+    path = tmp_path / "mau.toml"
+    path.write_text(GOOD.replace("THU", "OK") + bad, encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_catalogue(path)
+
+
+def test_loader_rejects_eta_outside_en_route_and_duplicate_ids(tmp_path):
+    eta = GOOD.replace("{ticket}: câu thử.", "{ticket}: còn {eta} phút.").replace(
+        "{ticket}: cau thu.", "{ticket}: con {eta} phut."
+    )
+    eta = eta.replace('slots = ["ticket"]', 'slots = ["ticket", "eta"]')
+    path = tmp_path / "mau.toml"
+    path.write_text(eta.replace("allowed_states = []", 'allowed_states = ["ASSIGNED"]'), encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_catalogue(path)
+    path.write_text(eta.replace("allowed_states = []", 'allowed_states = ["EN_ROUTE"]'), encoding="utf-8")
+    assert load_catalogue(path)["THU"].slots == ("ticket", "eta")
+    path.write_text(GOOD + GOOD, encoding="utf-8")
+    with pytest.raises(TemplateError):
+        load_catalogue(path)
+
+
+def _en_route(center, commander, team_lead) -> str:
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    center.team_update(center.incident(r.incident_id).assigned_team_id, r.incident_id, "nhan", team_lead)
+    return r.incident_id
+
+
+def test_unapproved_template_needs_human(center, commander, team_lead, monkeypatch):
+    """Mẫu thiếu người duyệt: cổng POL-002 trả "hỏi người", tin vào hàng chờ người có thẩm quyền, hộp thư đi không có."""
+    tpl = CATALOGUE["DOI_DANG_DEN"]
+    monkeypatch.setitem(
+        CATALOGUE, "DOI_DANG_DEN", tpl.model_copy(update={"approved_by": None, "approved_on": None})
+    )
+    _en_route(center, commander, team_lead)
+    assert not [m for m in center.store.outbox if m.template_id == "DOI_DANG_DEN"]
+    assert not [i for i in center.outbound.items() if i.message.template_id == "DOI_DANG_DEN"]
+    waiting = [
+        p for p in center.store.pending.values() if p.action.payload.get("template_id") == "DOI_DANG_DEN"
+    ]
+    assert len(waiting) == 1
+
+
+def test_approved_template_logs_id_and_version(center, commander, team_lead):
+    """Mẫu đã duyệt: bản ghi ``OUTBOX`` của tin có mã mẫu và phiên bản mẫu."""
+    iid = _en_route(center, commander, team_lead)
+    [out] = [
+        e
+        for e in center.ledger.for_incident(iid)
+        if e.action == "OUTBOX" and e.payload["template_id"] == "DOI_DANG_DEN"
+    ]
+    assert out.payload["template_version"] == CATALOGUE["DOI_DANG_DEN"].version == 1
